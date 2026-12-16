@@ -122,6 +122,41 @@ static func _profile(prof: String, L: float, H: float) -> Dictionary:
 	return d
 
 
+## Raio dos cantos em planta e largura do teto em relação à cintura.
+static func _section(profile: String) -> Vector2:
+	match profile:
+		"van": return Vector2(0.14, 0.94)
+		"picape": return Vector2(0.17, 0.87)
+		"suv": return Vector2(0.19, 0.86)
+		"minivan", "perua": return Vector2(0.21, 0.83)
+		"cupe": return Vector2(0.26, 0.72)
+		"hatch": return Vector2(0.24, 0.8)
+		_: return Vector2(0.22, 0.78)
+
+
+## Casco convexo com quinas chanfradas e teto recuado conforme o perfil da cabine.
+static func car_hull(def: Dictionary, size: Vector3, bottom: float) -> ConvexPolygonShape3D:
+	var profile: Dictionary = def["lateral"] if def.has("lateral") else _profile(def.get("perfil", "sedan"), size.z, size.y)
+	var cab: Array = profile["cab"]
+	var pts := PackedVector3Array()
+	var x := size.x * 0.49
+	var z := size.z * 0.49
+	var section := _section(def.get("perfil", "sedan"))
+	var bevel := section.x * 0.65
+	for side: float in [-1.0, 1.0]:
+		for end: float in [-1.0, 1.0]:
+			for y: float in [bottom, size.y * 0.5]:
+				pts.append(Vector3(side * x, y, end * (z - bevel)))
+				pts.append(Vector3(side * (x - bevel), y, end * z))
+		for i in 4:
+			var w := x if i == 0 or i == 3 else x * section.y
+			pts.append(Vector3(side * w, size.y * float(cab[i][1]), size.z * float(cab[i][0])))
+	var hull := ConvexPolygonShape3D.new()
+	hull.points = pts
+	hull.margin = 0.01
+	return hull
+
+
 static func _poly(pts: Array, L: float, H: float) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for q in pts:
@@ -144,12 +179,12 @@ class CarShape:
 	var y_bot0 := 0.29
 	var n_top := 4.5
 	var n_bot := 9.0
-	var ng := 4.0
+	var roof_ratio := 0.8
 	var u_cf := 0.2
 	var u_cr := -0.33
 
 	static func se(c: float, e: float) -> float:
-		return signf(c) * pow(absf(c), e)
+		return 0.0 if absf(c) < 1e-6 else signf(c) * pow(absf(c), e)
 
 	static func poly_top(pts: Array, u: float) -> float:
 		var best := -1.0
@@ -211,7 +246,7 @@ class CarShape:
 		var raw := cab_top(z)
 		var sm := 0.0
 		for k in 5:
-			sm += cab_top(z + (k - 2) * 0.014 * L)
+			sm += cab_top(z + (k - 2) * 0.006 * L)
 		var w := smoothstep(0.0, 0.05, minf(u - u_cr, u_cf - u))
 		return maxf(lerpf(raw, sm / 5.0, w), ytop(z) - 0.03)
 
@@ -220,9 +255,16 @@ class CarShape:
 		var y0 := ytop(z) - 0.03
 		var y1 := yroof(z)
 		var gb := side_x(z, y0) - 0.004
-		var gt := gb * 0.8
-		var yf := pow(maxf(sin(t), 0.0), 2.0 / ng)
-		return Vector3(se(cos(t), 2.0 / ng) * lerpf(gb, gt, yf), y0 + (y1 - y0) * yf, z)
+		# Vidro quase plano até a calha, chanfro curto e leve coroa no teto.
+		var angle := minf(t, PI - t)
+		var sign_x := 1.0 if t < PI * 0.5 else -1.0
+		var top := gb * roof_ratio
+		if angle <= ROOF_T:
+			var u := angle / ROOF_T
+			return Vector3(sign_x * lerpf(gb, top, u), lerpf(y0, y1, u * 0.94), z)
+		var f := (angle - ROOF_T) / (PI * 0.5 - ROOF_T)
+		var crown := 0.94 + 0.038 * minf(f * 10.0, 1.0) + 0.022 * f * (2.0 - f)
+		return Vector3(sign_x * top * (1.0 - f), lerpf(y0, y1, crown), z)
 
 
 	func top_y(z: float, x: float) -> float:
@@ -311,10 +353,8 @@ class CarShape:
 		if y >= y1:
 			return 0.0
 		var yf := clampf((y - y0) / maxf(y1 - y0, 0.01), 0.0, 1.0)
-		var sn := pow(yf, ng * 0.5)
-		var cs := sqrt(maxf(1.0 - sn * sn, 0.0))
 		var gb := side_x(z, y0) - 0.004
-		return pow(cs, 2.0 / ng) * lerpf(gb, gb * 0.8, yf)
+		return gb * lerpf(1.0, roof_ratio, minf(yf / 0.94, 1.0))
 
 
 const ROOF_T := 0.694   # ângulo da borda do teto (acima dele é chapa, abaixo é janela)
@@ -335,7 +375,11 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 	sh.H = H
 	sh.low = pr["low"]
 	sh.cab = pr["cab"]
-	sh.rc = minf(0.42, W * 0.24)
+	var section := _section(base)
+	sh.rc = section.x
+	sh.roof_ratio = section.y
+	sh.n_top = 9.0 if base in ["van", "picape", "suv"] else 7.0
+	sh.n_bot = 11.0
 	var mkey := "%s|%.3f|%.3f|%.3f" % [def.get("id", prof), L, W, H]
 	if not _shape_memo.has(mkey):
 		_shape_memo[mkey] = {}
@@ -343,8 +387,8 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 	p.wheel_r = float(def.get("roda", 0.31 if base != "suv" and base != "picape" else 0.36))
 	sh.wr = p.wheel_r
 	sh.arch = p.wheel_r + 0.06
-	var ax := float(def.get("eixos", 0.33 if base == "hatch" else 0.32))
-	sh.axles = [L * ax, -L * ax] as Array[float]
+	var half_base := float(def.get("entre_eixos", L * 2.0 * float(def.get("eixos", 0.32)))) * 0.5
+	sh.axles = [half_base, -half_base] as Array[float]
 	# a saia da carroceria desce até perto do chão (carro de verdade não mostra meia roda)
 	var tall := base in ["suv", "picape", "van"] or H > 1.62
 	sh.y_bot0 = minf(float(sh.low[0][1]) * H, p.wheel_r * (0.78 if tall else 0.6))
@@ -372,7 +416,7 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 		if st.is_empty() or z - st[-1] > 0.006:
 			st.append(z)
 	# carroceria de baixo (anel fechado por estação; parte de baixo escura)
-	var M := 30
+	var M := 36
 	var rings: Array = []
 	var cols: Array = []
 	for z in st:
@@ -388,12 +432,19 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 	for z in st:
 		if z >= z_cr - 1e-4 and z <= z_cf + 1e-4:
 			cab_st.append(z)
-	var G := 17
+	# Os anéis do vidro e das colunas coincidem nos dois lados da calha.
+	var glass_angles: Array[float] = []
+	for k in 6:
+		glass_angles.append(PI - ROOF_T * k / 6.0)
+	for k in 11:
+		glass_angles.append(PI - ROOF_T - (PI - 2.0 * ROOF_T) * k / 10.0)
+	for k in 6:
+		glass_angles.append(ROOF_T * (5 - k) / 6.0)
 	var g_rings: Array = []
 	for z in cab_st:
 		var r := PackedVector3Array()
-		for i in G:
-			r.append(sh.glass_pt(z, PI - PI * i / (G - 1)))
+		for angle in glass_angles:
+			r.append(sh.glass_pt(z, angle))
 		g_rings.append(r)
 	b.loft(g_rings, glass, false)
 	var roof_rings: Array = []
@@ -429,7 +480,15 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 		for k in 7:
 			pb.append(_out(sh.glass_pt(z_b, lerpf(t0, t1, k / 6.0)), 0.01))
 			rb.append(0.03)
-		b.tube(pb, rb, black if four_doors else paint, color, 8)
+		b.tube(pb, rb, black if four_doors else paint, Color.WHITE if four_doors else color, 8)
+		# Travessas entre os vidros laterais das vans de passageiros.
+		if base == "van" and not def.get("painel_traseiro", false):
+			for k in [1, 2]:
+				var post_z := lerpf(z_b, z_c, k / 3.0)
+				var post := PackedVector3Array()
+				for i in 3:
+					post.append(_out(sh.glass_pt(post_z, lerpf(t0, t1, i * 0.5)), 0.008))
+				b.tube(post, PackedFloat32Array([0.031, 0.031, 0.031]), black, Color.WHITE, 6)
 		# coluna C: chapa larga entre a janela de trás e o vidro traseiro
 		var c_rings: Array = []
 		for z in cab_st:
@@ -451,10 +510,33 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 			pt.append(_out(sh.glass_pt(z, t0), 0.004))
 			rt.append(0.011)
 		b.tube(pt, rt, black, Color.WHITE, 6)
+		# Moldura acompanha a curva real do para-lama, inclusive junto à soleira.
+		for axle: float in sh.axles:
+			var lip := PackedVector3Array()
+			var radii := PackedFloat32Array()
+			for k in 21:
+				var angle := PI * k / 20.0
+				var z := axle + cos(angle) * sh.arch
+				var y := sh.ybot(z) + 0.022
+				lip.append(Vector3(side * (sh.side_x(z, y) + 0.002), y, z))
+				radii.append(0.019 if tall else 0.009)
+			b.tube(lip, radii, plastic if tall else paint, Color.WHITE if tall else color, 6)
+		# Vinco de ombro começa na caixa traseira e sobe até a dianteira.
+		var crease := PackedVector3Array()
+		var widths := PackedFloat32Array()
+		for i in 17:
+			var f := i / 16.0
+			var z := lerpf(sh.axles[1] + sh.arch, sh.axles[0] - sh.arch, f)
+			var y := sh.ytop(z) - lerpf(0.17, 0.145, f)
+			crease.append(Vector3(side * sh.side_x(z, y), y, z))
+			widths.append(0.002 + sin(PI * f) * 0.009)
+		b.tube(crease, widths, paint, color, 4)
 		# portas: vincos e maçanetas na lateral
 		var seams: Array[float] = [z_cf + 0.06, z_b]
-		if four_doors:
-			seams.append(z_c - 0.04)
+		var rear_door: bool = four_doors and not def.get("painel_traseiro", false)
+		var rear_edge := maxf(z_c - 0.04, z_b - 1.22) if base == "van" else z_c - 0.04
+		if rear_door:
+			seams.append(rear_edge)
 		for zs_: float in seams:
 			var ps := PackedVector3Array()
 			var rs := PackedFloat32Array()
@@ -465,7 +547,7 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 				ps.append(Vector3(side * (sh.side_x(zs_, y) + 0.001), y, zs_))
 				rs.append(0.006)
 			b.tube(ps, rs, black, Color.WHITE, 4)
-		for hz: float in ([z_b + 0.14, z_c + 0.1] if four_doors else [z_b + 0.14]):
+		for hz: float in ([z_b + 0.14, rear_edge + 0.14] if rear_door else [z_b + 0.14]):
 			var hy := sh.ytop(hz) - 0.11
 			b.rbox(Transform3D(Basis.IDENTITY, Vector3(side * (sh.side_x(hz, hy) + 0.008), hy, hz)), Vector3(0.025, 0.03, 0.15), 0.01, chrome)
 		# retrovisor (peça separada: solta numa raspada de lado)
@@ -553,7 +635,7 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 	if not p.seats.is_empty():
 		var s0: Dictionary = p.seats[0]
 		p.seat_driver = (s0["p"] as Vector3) + Vector3(0, float(s0["h"]), 0)
-	p.exit_left = Vector3(W * 0.5 + 0.8, 0.0, 0.1)
+	p.exit_left = Vector3(W * 0.5 + 0.65, 0.0, p.seat_driver.z + 0.12)
 
 
 static func _bumpers(p: Parts, sh: CarShape, def: Dictionary, color: Color, under: Color) -> void:
@@ -618,12 +700,19 @@ static func _bumpers(p: Parts, sh: CarShape, def: Dictionary, color: Color, unde
 		var white := Mats.painted(Color(0.95, 0.95, 0.95), 0.4)
 		bb.box_at(Vector3(0, py, fz), Vector3(0.4, 0.13, 0.012), white)
 		bb.box_at(Vector3(0, py + 0.05, fz + e * 0.007), Vector3(0.4, 0.03, 0.004), Mats.painted(Color(0.1, 0.25, 0.6), 0.4))
-		bb.box_at(Vector3(0, py - 0.012, fz + e * 0.007), Vector3(0.3, 0.05, 0.003), Mats.painted(Color(0.08, 0.08, 0.09), 0.5))
+		for side: float in [-1.0, 1.0]:
+			bb.box_at(Vector3(side * 0.185, py, fz + e * 0.008), Vector3(0.009, 0.009, 0.004), Mats.painted(Color.DIM_GRAY, 0.4))
 		var plastic := Mats.painted(Color(0.06, 0.06, 0.065), 0.7)
 		if e > 0.0:
 			# tomada de ar e faróis de neblina no para-choque da frente
 			var nose := sh.W * 0.5 - sh.rc
-			bb.rbox(Transform3D(Basis.IDENTITY, Vector3(0, lerpf(y0, y1, 0.2), fz - 0.004)), Vector3(nose * 1.5, bh * 0.22, 0.02), 0.01, plastic)
+			# Entradas laterais deixam a placa livre no centro.
+			for side: float in [-1.0, 1.0]:
+				var span := nose - 0.245
+				var mid := Vector3(side * (0.225 + span * 0.5), py - 0.012, fz - 0.006)
+				bb.rbox(Transform3D(Basis.IDENTITY, mid), Vector3(span, bh * 0.48, 0.023), 0.012, plastic)
+				for dy: float in [-0.014, 0.014]:
+					bb.box_at(mid + Vector3(0, dy, 0.013), Vector3(span * 0.88, 0.006, 0.007), Mats.painted(Color(0.22, 0.23, 0.24), 0.45, 0.5))
 			for s: float in [-1.0, 1.0]:
 				bb.cyl(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(s * nose * 1.05, lerpf(y0, y1, 0.3), fz - 0.03)), 0.035, 0.035, 0.02, Mats.painted(Color(0.85, 0.87, 0.9), 0.1, 0.6), Color.WHITE, 12)
 		else:
@@ -632,7 +721,25 @@ static func _bumpers(p: Parts, sh: CarShape, def: Dictionary, color: Color, unde
 			var ex := Vector3(-sh.W * 0.27, y0 + 0.035, -L * 0.5 + 0.1)
 			bb.cyl(Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), ex), 0.032, 0.032, 0.14, chrome, Color.WHITE, 12, false)
 			bb.cyl(Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), ex + Vector3(0, 0, -0.005)), 0.024, 0.024, 0.14, plastic, Color.WHITE, 10, true)
-		_loose_piece(p, "frente" if e > 0.0 else "tras", "para_choque", bb)
+		var region := "frente" if e > 0.0 else "tras"
+		_loose_piece(p, region, "para_choque", bb)
+		var bumper: Node3D = p.loose[region].back()
+		# A inscrição acompanha a peça mesmo quando o para-choque se solta.
+		for header in [false, true]:
+			var label := Label3D.new()
+			label.name = "pais" if header else "placa"
+			label.font = preload("res://assets/fonts/BarlowCondensed-Bold.ttf")
+			label.font_size = 80
+			label.outline_size = 0
+			label.text = "BRASIL" if header else ""
+			label.modulate = Color.WHITE if header else Color(0.035, 0.04, 0.055)
+			label.pixel_size = 0.00035 if header else 0.00125
+			label.position = Vector3(0, py + (0.05 if header else -0.013), fz + e * 0.012)
+			label.rotation.y = 0.0 if e > 0 else PI
+			label.double_sided = false
+			label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			label.visibility_range_end = 140.0
+			bumper.add_child(label)
 
 
 static func _end_patch(b: MeshBatch, sh: CarShape, e: float, x0: float, x1: float, y0: float, y1: float, off: float, mat: Material, col := Color.WHITE, nx := 8, ny := 3) -> void:
@@ -666,13 +773,21 @@ static func _front_rear(p: Parts, b: MeshBatch, sh: CarShape, def: Dictionary, b
 	for s: float in [-1.0, 1.0]:
 		var xa := s * edge
 		var xb := s * (edge - hl_w)
-		# farol: caixa preta, lente (acende), refletor cromado por dentro
+		# Farol com fundo escuro, projetores individuais e assinatura de luz.
 		var hb := MeshBatch.new()
 		_end_patch(hb, sh, 1.0, xa + s * 0.012, xb - s * 0.012, hy0 - 0.012, hy1 + 0.01, 0.004, gloss)
-		_end_patch(hb, sh, 1.0, xa, xb, hy0, hy1, 0.008, p.head_mat)
-		_end_patch(hb, sh, 1.0, lerpf(xa, xb, 0.12), lerpf(xa, xb, 0.38), lerpf(hy0, hy1, 0.25), lerpf(hy0, hy1, 0.8), 0.011, chrome, Color.WHITE, 3, 2)
-		_end_patch(hb, sh, 1.0, lerpf(xa, xb, 0.5), lerpf(xa, xb, 0.78), lerpf(hy0, hy1, 0.25), lerpf(hy0, hy1, 0.8), 0.011, chrome, Color.WHITE, 3, 2)
+		_end_patch(hb, sh, 1.0, xa, xb, hy0, hy1, 0.008, chrome)
+		for f: float in [0.36, 0.72]:
+			var cx := lerpf(xa, xb, f)
+			var cy := lerpf(hy0, hy1, 0.46)
+			var radius := minf(0.051, (hy1 - hy0) * 0.39)
+			var center := Vector3(cx, cy, sh.end_z(1.0, cx, cy) + 0.012)
+			var axis := Basis(Vector3.RIGHT, PI * 0.5)
+			hb.cyl(Transform3D(axis, center), radius, radius, 0.006, gloss, Color.WHITE, 12, true)
+			hb.cyl(Transform3D(axis, center + Vector3.BACK * 0.006), radius * 0.72, radius * 0.62, 0.006, p.head_mat, Color.WHITE, 12, true)
 		_end_patch(hb, sh, 1.0, xa, lerpf(xa, xb, 0.18), hy0 - 0.03, hy0 - 0.014, 0.007, Mats.emissive(Color(1.0, 0.55, 0.1), 0.5), Color.WHITE, 3, 1)
+		if def.get("led", false):
+			_end_patch(hb, sh, 1.0, xa, xb, hy1 - 0.016, hy1 - 0.003, 0.015, Mats.emissive(Color(0.82, 0.93, 1.0), 1.2))
 		_loose_piece(p, "frente", "farol", hb)
 		if base == "picape" or def.get("cacamba", false):
 			# picape: lanterna em pé na quina da caçamba
@@ -701,10 +816,17 @@ static func _front_rear(p: Parts, b: MeshBatch, sh: CarShape, def: Dictionary, b
 	if gx > 0.12 and gy1 - gy0 > 0.04:
 		_end_patch(b, sh, 1.0, -gx - 0.012, gx + 0.012, gy0 - 0.01, gy1 + 0.01, 0.004, chrome, Color.WHITE, 8, 2)
 		_end_patch(b, sh, 1.0, -gx, gx, gy0, gy1, 0.007, black, Color.WHITE, 8, 2)
-		var n_sl := clampi(int((gy1 - gy0) / 0.03), 1, 4)
-		for k in n_sl:
-			var yk := lerpf(gy0, gy1, (k + 1.0) / (n_sl + 1.0))
-			_end_patch(b, sh, 1.0, -gx * 0.96, gx * 0.96, yk - 0.004, yk + 0.004, 0.01, chrome, Color.WHITE, 6, 1)
+		var grille := String(def.get("grade", "cromada"))
+		if grille == "vertical":
+			for k in 11:
+				var x := lerpf(-gx * 0.9, gx * 0.9, k / 10.0)
+				_end_patch(b, sh, 1.0, x - 0.008, x + 0.008, gy0, gy1, 0.013, chrome, Color.WHITE, 1, 4)
+		else:
+			var n_sl := 2 if grille == "simples" else clampi(int((gy1 - gy0) / 0.03), 1, 5)
+			var finish := chrome if grille == "cromada" else Mats.painted(Color(0.19, 0.2, 0.22), 0.36, 0.5)
+			for k in n_sl:
+				var yk := lerpf(gy0, gy1, (k + 1.0) / (n_sl + 1.0))
+				_end_patch(b, sh, 1.0, -gx * 0.96, gx * 0.96, yk - 0.006, yk + 0.006, 0.012, finish, Color.WHITE, 6, 1)
 		# emblema (original, sem marca): oval cromado
 		var ez := sh.end_z(1.0, 0.0, (gy0 + gy1) * 0.5)
 		b.sphere(Transform3D(Basis.IDENTITY, Vector3(0, (gy0 + gy1) * 0.5, ez + 0.014)), Vector3(0.05, 0.028, 0.008), chrome, Color.WHITE, 4, 12)
@@ -829,17 +951,40 @@ static func _cabin(p: Parts, b: MeshBatch, sh: CarShape, def: Dictionary, z_cf: 
 		var hw := minf(sh.side_x(za, sh.ytop(za) - 0.03), sh.side_x(zb, sh.ytop(zb) - 0.03)) - 0.035
 		b.box_at(Vector3(0, deck, (za + zb) * 0.5), Vector3(hw * 2.0, 0.012, zb - za + 0.002), carpet)
 	var hw_in := sh.side_x((z_cf + z_cr) * 0.5, belt - 0.03) - 0.05
-	var seat_y := clampf(deck - 0.36, 0.38, deck - 0.18)
-	var x_d := minf(W * 0.21, hw_in - 0.26)
+	# Referência em metros a partir do solo. O piso físico fica sob a forração
+	# visual da cintura. Não elevar o banco de um cupê até a linha da janela.
+	var footwell := clampf(sh.y_bot0 - (0.045 if H < 1.42 else 0.0), 0.14, 0.34)
+	var cushion := clampf(H - 1.01, footwell + 0.15, footwell + 0.39)
+	var x_d := minf(W * 0.225, hw_in - 0.23)
 	var z_d := maxf(z_cf - float(def.get("banco_frente", 0.86)), z_cr + 0.42)
-	var rows := int(def.get("fileiras", 9))
-	var pitch := float(def.get("passo_fileira", 0.86))
+	var places := int(def.get("assentos", 5))
+	var bench := places in [3, 15] and W >= 1.95
+	if bench:
+		x_d = minf(hw_in - 0.23, 0.53)
+	var rows := int(def.get("fileiras", 3 if places > 5 else 2))
+	var layout: Array = def.get("lugares_por_fileira", [])
+	var pitch := float(def.get("passo_fileira", 0.82))
+	if rows > 1:
+		pitch = clampf((z_d - z_cr - 0.35) / (rows - 1), 0.71, pitch)
 	var z := z_d
 	var row := 0
 	while row < rows and z - 0.3 > z_cr - 0.02:
 		var room := sh.yroof(z - 0.28) - deck
 		var back_h := clampf(room - 0.32, 0.18, 0.44)
-		var xs: Array = [x_d, -x_d] if row == 0 else ([x_d, 0.0, -x_d] if hw_in > 0.72 else [x_d, -x_d])
+		var count := (3 if bench else 2) if row == 0 else mini(3, places - p.seats.size())
+		if row < layout.size():
+			count = int(layout[row])
+		if count <= 0:
+			break
+		var spread := minf(hw_in - 0.22, 0.47) if count == 3 else x_d
+		if row == 0:
+			spread = x_d
+		var xs: Array = [spread, 0.0, -spread] if count == 3 else [spread, -spread]
+		if count == 1:
+			xs = [-spread]
+		# No vidro inclinado a altura disponível muda com a fileira.
+		var ceiling := minf(sh.yroof(z - 0.14), sh.yroof(z + 0.05)) - 0.055
+		var seat_y := maxf(footwell + 0.13, minf(cushion, ceiling - 0.93))
 		if row == 0:
 			for x: float in xs:
 				var bk := Transform3D(Basis(Vector3.RIGHT, -0.22), Vector3(x, deck + back_h * 0.5 - 0.04, z - 0.27))
@@ -858,7 +1003,9 @@ static func _cabin(p: Parts, b: MeshBatch, sh: CarShape, def: Dictionary, z_cf: 
 				for s: float in [-1.0, 1.0]:
 					b.cyl(Transform3D(Basis.IDENTITY, Vector3(x + s * 0.07, hr_y - 0.12, z - 0.31)), 0.008, 0.008, 0.06, alu, Color.WHITE, 5)
 			var role := "motorista" if row == 0 and x > 0.0 else "passageiro"
-			_seat(p, Vector3(x, 0.0, z), seat_y, "dirigir" if role == "motorista" else "sentado", role)
+			_seat(p, Vector3(x, footwell, z), seat_y - footwell, "dirigir" if role == "motorista" else "sentado", role)
+			p.seats[-1]["ceiling"] = ceiling - footwell
+			p.seats[-1]["foot_z"] = 0.59 if row == 0 else pitch - 0.22
 		z -= pitch
 		row += 1
 	# painel, instrumentos e central multimídia
@@ -876,7 +1023,9 @@ static func _cabin(p: Parts, b: MeshBatch, sh: CarShape, def: Dictionary, z_cf: 
 	for s: float in [-1.0, 1.0]:
 		b.cyl(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(s * (dw * 0.5 - 0.09), deck + 0.12, zd1 - 0.005)), 0.035, 0.035, 0.02, alu, Color.WHITE, 10)
 	# volante (aro, cubo e coluna) inclinado para o motorista
-	var wc := Vector3(x_d, deck + 0.13, z_d + 0.43)
+	var driver: Dictionary = p.seats[0]
+	var wc := Vector3(x_d, minf(deck + 0.085, footwell + float(driver["h"]) + 0.52), z_d + 0.37)
+	driver["wheel_center"] = wc - (driver["p"] as Vector3)
 	var n := Vector3(0, 0.5, -0.866)
 	var u := Vector3.RIGHT
 	var v := n.cross(u).normalized()
@@ -892,9 +1041,10 @@ static func _cabin(p: Parts, b: MeshBatch, sh: CarShape, def: Dictionary, z_cf: 
 		b.tube(PackedVector3Array([wc, wc + (u * cos(a) + v * sin(a)) * 0.17]), PackedFloat32Array([0.016, 0.012]), dash, Color.WHITE, 5)
 	b.tube(PackedVector3Array([wc - n * 0.02, wc - n * 0.02 + Vector3(0, -0.06, 0.2)]), PackedFloat32Array([0.035, 0.04]), dash, Color.WHITE, 8)
 	# console, câmbio e freio de mão
-	b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, deck + 0.05, z_d + 0.08)), Vector3(0.2, 0.1, 0.62), 0.035, dash)
-	b.cyl(Transform3D(Basis.IDENTITY, Vector3(0, deck + 0.08, z_d + 0.26)), 0.008, 0.01, 0.09, alu, Color.WHITE, 6)
-	b.sphere(Transform3D(Basis.IDENTITY, Vector3(0, deck + 0.18, z_d + 0.26)), Vector3(0.025, 0.025, 0.025), dash, Color.WHITE, 5, 8)
+	if not bench:
+		b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, deck + 0.05, z_d + 0.08)), Vector3(0.2, 0.1, 0.62), 0.035, dash)
+		b.cyl(Transform3D(Basis.IDENTITY, Vector3(0, deck + 0.08, z_d + 0.26)), 0.008, 0.01, 0.09, alu, Color.WHITE, 6)
+		b.sphere(Transform3D(Basis.IDENTITY, Vector3(0, deck + 0.18, z_d + 0.26)), Vector3(0.025, 0.025, 0.025), dash, Color.WHITE, 5, 8)
 	# retrovisor interno, colado no alto do para-brisa
 	var zm := z_cf - 0.02
 	for k in 30:
@@ -1059,7 +1209,17 @@ static func _wheel(r: float, width: float, rim_mat: Material, style := 0) -> Nod
 		var rr := r * (0.64 if r < 0.4 else 0.6)
 		# pneu: flanco de dentro (fechado), banda e flanco de fora
 		_xcyl(b, -hw + sh, -hw, r * 0.985, rr * 1.12, side, 28, true)
-		_xcyl(b, hw - sh, -hw + sh, r, r, tire, 28)
+		# Três sulcos circunferenciais com ombros inclinados e fundo rebaixado.
+		var edge := hw - sh
+		var groove := edge * 0.075
+		var start := edge
+		for offset: float in [0.5, 0.0, -0.5]:
+			var center := edge * offset
+			_xcyl(b, start, center + groove, r, r, tire, 28)
+			_xcyl(b, center + groove, center, r, r - 0.006, well, 28)
+			_xcyl(b, center, center - groove, r - 0.006, r, well, 28)
+			start = center - groove
+		_xcyl(b, start, -edge, r, r, tire, 28)
 		_xcyl(b, hw, hw - sh, rr * 1.1, r * 0.985, side, 28)
 		# fundo do aro (escuro) e disco de freio
 		_xcyl(b, hw - 0.06, hw - 0.07, rr * 0.98, rr * 0.98, well, 20, true)
