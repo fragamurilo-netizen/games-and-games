@@ -64,6 +64,40 @@ static func build(def: Dictionary, parent: Node3D) -> Result:
 
 # ------------------------------------------------------------------ relevo e mar
 
+## Poças de lama: decalque escuro e brilhante projetado no relevo (o efeito no andar e no
+## carro vem de Terrain.surface_at).
+static func _build_mud(r: Result) -> void:
+	if r.terrain.mud.is_empty():
+		return
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0.22, 0.15, 0.09, 0.95))
+	grad.set_color(1, Color(0.32, 0.23, 0.14, 0.0))
+	grad.add_point(0.55, Color(0.26, 0.18, 0.11, 0.9))
+	grad.add_point(0.8, Color(0.3, 0.21, 0.13, 0.5))
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = 256
+	tex.height = 256
+	for i in r.terrain.mud.size():
+		var m: Dictionary = r.terrain.mud[i]
+		var c: Vector2 = m["c"]
+		var rad := float(m["r"])
+		var d := Decal.new()
+		d.name = "lama_%d" % i
+		d.texture_albedo = tex
+		d.size = Vector3(rad * 2.3, 6.0, rad * 2.3)
+		d.position = Vector3(c.x, r.terrain.height(c.x, c.y), c.y)
+		d.rotation.y = float(i) * 1.7
+		d.modulate = Color(1, 1, 1, 1)
+		d.albedo_mix = 1.0
+		d.upper_fade = 0.2
+		d.lower_fade = 0.2
+		r.root.add_child(d)
+
+
 static func _build_terrain(r: Result) -> void:
 	var flats: Array = []
 	for rd: RoadNet.Road in r.net.roads.values():
@@ -82,6 +116,7 @@ static func _build_terrain(r: Result) -> void:
 	body.collision_mask = 0
 	body.add_child(r.terrain.build_collision())
 	r.root.add_child(body)
+	_build_mud(r)
 	# mar
 	var sea := MeshInstance3D.new()
 	sea.name = "mar"

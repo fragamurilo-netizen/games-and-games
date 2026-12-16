@@ -57,6 +57,7 @@ func _run() -> void:
 		await _nudge_test(sim)
 	await _tire_test()
 	await _breakable_test()
+	await _ground_test()
 	if _fails > 0:
 		printerr("%d falha(s)" % _fails)
 		get_tree().quit(1)
@@ -457,3 +458,33 @@ func _breakable_test() -> void:
 		if c[0] == "hidrante" and not b.is_spraying():
 			_fail("o hidrante quebrado não está esguichando")
 		x += 12.0
+
+
+## Piso: acelerando 3 s, o carro no asfalto vai mais longe que na terra, e na terra mais que
+## na lama; o passo a pé na lama é mais curto.
+func _ground_test() -> void:
+	var prev := Terrain.current
+	var t := Terrain.new()
+	t.setup({"limites": [5900, 5900, 6100, 6100], "praia": {"z_areia": 99999.0, "z_agua": 99999.0}, "lama": [{"c": [6040, 6000], "r": 30}]}, [Rect2(5985, 5900, 10, 200)])
+	var yard := _yard()
+	yard.position = Vector3(6000, 0, 5960)
+	await get_tree().physics_frame
+	var lanes := {"asfalto": 5990.0, "terra": 6080.0, "lama": 6040.0}
+	var dist := {}
+	for k: String in lanes:
+		var v := _car(yard, "sedan", Vector3(lanes[k], 0, 5975))
+		await get_tree().physics_frame
+		var z0 := v.global_position.z
+		for i in 180:
+			v.drive(1.0 / 60.0, 1.0, 0.0, 0.0, false)
+			await get_tree().physics_frame
+		print("  %s: %.0f km/h" % [k, v.speed * 3.6])
+		dist[k] = v.global_position.z - z0
+		v.queue_free()
+	print("piso: em 3 s o carro andou %.0f m no asfalto, %.0f m na terra, %.0f m na lama (piso %s / %s / %s)" % [
+		dist["asfalto"], dist["terra"], dist["lama"], t.surface_at(5990, 6000), t.surface_at(6080, 6000), t.surface_at(6040, 6000)])
+	if not (dist["asfalto"] > dist["terra"] and dist["terra"] > dist["lama"] * 1.3 and dist["lama"] > 3.0):
+		_fail("o piso não mudou o carro como esperado")
+	if float(Terrain.ground(6040, 6000)["anda"]) >= 0.8:
+		_fail("andar na lama deveria ser mais lento")
+	Terrain.current = prev

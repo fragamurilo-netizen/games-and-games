@@ -47,6 +47,7 @@ var _roll := 0.0               # inclinação para fora da curva
 var _last_speed := 0.0
 var _yaw_rate := 0.0           # rad/s (pneus)
 var grip := 1.0                # atrito do chão debaixo do carro
+var _ground: Dictionary = {}   # piso atual (Terrain.GROUND)
 var slip := 0.0                # velocidade lateral (m/s): derrapando quando passa de ~1,5
 # suspensão por roda (só visual; a colisão continua sendo a caixa do carro)
 var _wheel_nodes: Array = []   # suporte de cada roda, fora da carroceria (não inclina com ela)
@@ -165,7 +166,7 @@ func drive(delta: float, throttle: float, brake: float, steer_in: float, handbra
 		if speed < -0.5:
 			speed = move_toward(speed, 0.0, brk * delta)
 		else:
-			speed += accel * throttle * (1.0 - clampf(speed / vmax, 0.0, 1.0) * 0.85) * delta
+			speed += accel * throttle * minf(grip * 1.25, 1.0) * (1.0 - clampf(speed / vmax, 0.0, 1.0) * 0.85) * delta
 	elif brake > 0.0:
 		if speed > 0.5:
 			speed = move_toward(speed, 0.0, brk * brake * delta)
@@ -175,6 +176,12 @@ func drive(delta: float, throttle: float, brake: float, steer_in: float, handbra
 		speed = move_toward(speed, 0.0, (1.5 + absf(speed) * 0.05) * delta)
 	if handbrake:
 		speed = move_toward(speed, 0.0, brk * 0.6 * delta)
+	# piso mole: areia fofa e lama seguram o carro e o pneu patina ao acelerar
+	var sink := float(_ground.get("atolar", 0.0)) * (1.6 if two_wheels() else (0.7 if kind == "onibus" else 1.0))
+	if sink > 0.0:
+		# cresce com a velocidade: devagar o carro sai do lugar, rápido não passa de ~30 km/h
+		# na areia fofa nem de ~13 km/h na lama
+		speed = move_toward(speed, 0.0, sink * clampf(absf(speed) / 8.0, 0.1, 1.5) * delta)
 	set_brake(brake > 0.0 and speed > 0.3 or handbrake)
 	# esterço: menos ângulo em alta velocidade
 	var steer_target := steer_in * lerpf(0.6, 0.18, clampf(absf(speed) / vmax, 0.0, 1.0))
@@ -290,9 +297,10 @@ static func tire_curve(alpha: float, scale := 0.07) -> float:
 	return sin(1.4 * atan(x)) / sin(1.4 * atan(1.6)) * 0.98
 
 
-## Atrito do chão sob o carro (1 = asfalto seco). Terreno mole entra aqui.
+## Atrito do chão sob o carro (1 = asfalto seco): areia, terra e lama escorregam.
 func surface_grip() -> float:
-	return 1.0
+	_ground = Terrain.ground(global_position.x, global_position.z)
+	return float(_ground.get("grip", 1.0))
 
 
 ## Objetos soltos na frente (lixeira, vaso, cone): o carro não para neles como num muro.

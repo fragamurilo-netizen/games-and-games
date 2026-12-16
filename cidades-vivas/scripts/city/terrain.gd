@@ -18,6 +18,19 @@ var flats: Array = []          # Array[Rect2] (ruas e quarteirões, já com folg
 var _nx := 0
 var _nz := 0
 var _heights := PackedFloat32Array()
+var mud: Array = []            # [{c: Vector2, r}] poças de lama ("relevo.lama" no JSON da cidade)
+static var current: Terrain    # terreno da cidade carregada (piso sob pés e pneus)
+
+## Como cada piso muda o andar e o dirigir:
+##   anda: multiplica a velocidade a pé; grip: atrito do pneu (1 = asfalto seco);
+##   atolar: resistência ao rolar do pneu, em m/s² (areia fofa e lama seguram o carro).
+const GROUND := {
+	"asfalto": {"anda": 1.0, "grip": 1.0, "atolar": 0.0},
+	"areia": {"anda": 0.75, "grip": 0.55, "atolar": 4.5},
+	"areia_molhada": {"anda": 0.92, "grip": 0.72, "atolar": 1.2},
+	"terra": {"anda": 0.95, "grip": 0.7, "atolar": 0.8},
+	"lama": {"anda": 0.6, "grip": 0.32, "atolar": 6.0},
+}
 
 
 func setup(relevo: Dictionary, flat_rects: Array) -> void:
@@ -31,6 +44,9 @@ func setup(relevo: Dictionary, flat_rects: Array) -> void:
 	for m in relevo.get("morros", []):
 		hills.append({"c": Vector2(m["c"][0], m["c"][1]), "r": float(m["r"]), "h": float(m["h"]), "rock": m.get("rocha", false)})
 	flats = flat_rects
+	for m in relevo.get("lama", []):
+		mud.append({"c": Vector2(m["c"][0], m["c"][1]), "r": float(m["r"])})
+	current = self
 	_nx = int(ceil(limits.size.x / STEP)) + 1
 	_nz = int(ceil(limits.size.y / STEP)) + 1
 	_heights.resize(_nx * _nz)
@@ -119,6 +135,28 @@ func height(x: float, z: float) -> float:
 	if tx + tz <= 1.0:
 		return h00 + (h10 - h00) * tx + (h01 - h00) * tz
 	return h11 + (h01 - h11) * (1.0 - tx) + (h10 - h11) * (1.0 - tz)
+
+
+## Piso num ponto: asfalto (ruas e quarteirões), areia fofa, areia molhada perto do mar,
+## terra nos morros e lama nas poças marcadas.
+func surface_at(x: float, z: float) -> String:
+	for m: Dictionary in mud:
+		if (m["c"] as Vector2).distance_to(Vector2(x, z)) < float(m["r"]):
+			return "lama"
+	for r: Rect2 in flats:
+		if r.has_point(Vector2(x, z)):
+			return "asfalto"
+	if z > sand_z:
+		return "areia_molhada" if height(x, z) < sea_level + 0.35 else "areia"
+	if limits.has_point(Vector2(x, z)):
+		return "terra"
+	return "asfalto"
+
+
+static func ground(x: float, z: float) -> Dictionary:
+	if current == null:
+		return GROUND["asfalto"]
+	return GROUND.get(current.surface_at(x, z), GROUND["asfalto"])
 
 
 func is_water(x: float, z: float) -> bool:

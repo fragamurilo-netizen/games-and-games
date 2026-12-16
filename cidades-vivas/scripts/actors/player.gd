@@ -121,6 +121,12 @@ func _foot(delta: float) -> void:
 	if binoculars:
 		spd = 0.0
 	var hv := wish * spd
+	# piso: areia fofa e lama pesam no passo (correr pesa mais)
+	var gnd := Terrain.ground(global_position.x, global_position.z)
+	var slow := float(gnd.get("anda", 1.0))
+	if spd > WALK:
+		slow = slow * slow
+	hv *= slow
 	velocity.x = move_toward(velocity.x, hv.x, delta * 18.0)
 	velocity.z = move_toward(velocity.z, hv.z, delta * 18.0)
 	if is_on_floor():
