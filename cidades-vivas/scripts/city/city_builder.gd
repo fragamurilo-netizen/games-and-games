@@ -32,6 +32,9 @@ class Result:
 	var ramp_points: Array = []      # Vector2 no meio-fio, na ponta de cada faixa de pedestre
 	var curb_sides: Array = []       # StreetDressing.CurbSide: lados das quadras com rampas e trechos
 	var street_items: Dictionary = {} # objeto -> [Transform3D] (postes, árvores, palmeiras da rua)
+	var pole_lines: Array = []       # [[Transform3D]] postes de um lado de uma rua, em ordem (fiação)
+	var occupied: Array = []         # Vector2 de coisas no chão da calçada (bocas de lobo, mobiliário)
+	var humps: Array = []            # lombadas pintadas: {road, t}
 
 
 static func build(def: Dictionary, parent: Node3D) -> Result:
@@ -64,6 +67,7 @@ static func build(def: Dictionary, parent: Node3D) -> Result:
 	_build_parking(r)
 	_build_signals(r)
 	RoadMarking.build(r)
+	StreetProps.build(r)
 	print("cidade %s: rede %d ms, relevo %d ms, ruas %d ms, prédios %d ms, resto %d ms — %d prédios, %d objetos, %d arestas" % [
 		def.get("id", "?"), t1 - t0, t2 - t1, t3 - t2, t4 - t3, Time.get_ticks_msec() - t4,
 		r.buildings.size(), r.index.objects.size(), r.net.edges.size()])
@@ -517,6 +521,12 @@ static func _build_street_furniture(r: Result) -> void:
 	var lamp_every := float(arb.get("poste_cada", 26.0))
 	var palm_every := float(arb.get("palmeira_canteiro_cada", 14.0))
 	var coco_every := float(arb.get("coqueiro_calcadao_cada", 16.0))
+	var mob: Dictionary = DB.street.get("mobiliario", {})
+	var pole_id := str(mob.get("poste", "poste_luz"))
+	var trafo_every := int(mob.get("poste_trafo_cada", 0))
+	var bin_every := int(mob.get("poste_lixeira_cada", 0))
+	var poles: Array = []
+	var pole_i := 0
 	var groups := {}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2026
@@ -544,15 +554,30 @@ static func _build_street_furniture(r: Result) -> void:
 			var lat := _sidewalk_line(r, rd, side)
 			# postes: braço apontando para a rua
 			var t := 6.0 + (lamp_every * 0.5 if side > 0 else 0.0)
+			var line: Array = []
 			while t < length - 4.0:
 				var p := _road_pt(rd, t, lat)
 				if _inside_any_quadra(r, p) and not _blocked_point(r, p, 1.0):
 					var to_road := -Vector2(-d.y, d.x) * side
 					var yaw := atan2(to_road.x, to_road.y)
-					add.call("poste_luz", Vector3(p.x, CURB_H, p.y), yaw, 0.15)
-					var head := Vector3(p.x, CURB_H, p.y) + Basis(Vector3.UP, yaw) * Vector3(0, 6.8, 1.5)
-					r.lamps.append(head)
+					# poste de concreto: um a cada tantos leva transformador, outro a lixeira laranja
+					var obj := pole_id
+					if trafo_every > 0 and pole_i % trafo_every == 2:
+						obj = pole_id + "_trafo"
+					elif bin_every > 0 and pole_i % bin_every == 1:
+						obj = pole_id + "_lixeira"
+					if not DB.objects.has(obj):
+						obj = pole_id
+					pole_i += 1
+					var pxf := Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, CURB_H, p.y))
+					add.call(obj, pxf.origin, yaw, 0.18)
+					poles.append(pxf)
+					line.append(pxf)
+					var lr: Array = DB.objects.get(obj, {}).get("luz_rua", {}).get("t", [0, 6.8, 1.5])
+					r.lamps.append(pxf * DB.v3(lr))
 				t += lamp_every
+			if line.size() > 1:
+				r.pole_lines.append(line)
 			# árvores (não na calçada da praia, onde vão coqueiros)
 			var piso_sul: String = rd.def.get("piso_calcada_sul", "")
 			var is_beach_side := piso_sul != "" and side > 0.0 and rd.axis == 0
@@ -569,13 +594,13 @@ static func _build_street_furniture(r: Result) -> void:
 			t = 22.0 + (20.0 if side > 0 else 0.0)
 			while t < length - 6.0:
 				var p := _road_pt(rd, t, lat + side * 0.35)
-				if _inside_any_quadra(r, p) and not _blocked_point(r, p, 2.0) and _far_from(groups.get("poste_luz", []), p, 3.0):
+				if _inside_any_quadra(r, p) and not _blocked_point(r, p, 2.0) and _far_from(poles, p, 3.0):
 					r.hydrant_spots.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(p.x, CURB_H, p.y)))
 				t += 70.0
 			t = 10.0 + rng.randf() * 4.0
 			while t < length - 4.0:
 				var p := _road_pt(rd, t, lat)
-				if _inside_any_quadra(r, p) and not _blocked_point(r, p, 2.5) and _far_from(groups.get("poste_luz", []), p, 4.0) and _far_from(r.hydrant_spots, p, 2.0):
+				if _inside_any_quadra(r, p) and not _blocked_point(r, p, 2.5) and _far_from(poles, p, 4.0) and _far_from(r.hydrant_spots, p, 2.0):
 					var kind := "arvore_ipe" if rng.randf() < 0.25 else "arvore_copa"
 					add.call(kind, Vector3(p.x, CURB_H, p.y), rng.randf() * TAU, 0.3)
 				t += tree_every * rng.randf_range(0.85, 1.2)

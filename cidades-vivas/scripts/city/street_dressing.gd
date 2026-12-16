@@ -481,6 +481,7 @@ static func _curb_side(r: CityBuilder.Result, st: Dictionary, s: CurbSide, bocas
 			solid.quad(s.p3(ta, CHAMFER, H), s.p3(tb, CHAMFER, H), s.p3(tb, K, H), s.p3(ta, K, H), Vector3.UP, m)
 	for u: float in bocas:
 		_boca(st, s, u, decal)
+		r.occupied.append(s.p(u, K + 0.38))
 
 
 static func _inside(ivs: Array, x: float) -> bool:

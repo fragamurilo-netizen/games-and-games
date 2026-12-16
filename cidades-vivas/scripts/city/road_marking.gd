@@ -281,6 +281,7 @@ static func _school_zones(r: CityBuilder.Result, cfg: Dictionary, paint: MeshBat
 		var m_y := RoadSurface.paint_mat(yellow, wear)
 		var m_w := RoadSurface.paint_mat(white, wear)
 		_hump(solid, paint, rd, te, length, height, m_asph, m_y)
+		r.humps.append({"road": rd.id, "t": te})
 		for direction: int in [1, -1]:
 			var n_l := rd.fwd if direction > 0 else rd.back
 			for li in n_l:

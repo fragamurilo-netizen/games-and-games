@@ -681,6 +681,147 @@
   "r": 0.9,
   "bump": 0.4
  },
+ "concreto_poste": {
+  "p": "concreto",
+  "a": "#a39f96",
+  "b": "#8a867e",
+  "s": 3.0,
+  "v": 1.4,
+  "r": 0.9
+ },
+ "porcelana": {
+  "p": "liso",
+  "a": "#c9c7bf",
+  "r": 0.25
+ },
+ "trafo_cinza": {
+  "p": "metal",
+  "a": "#7c837d",
+  "r": 0.55,
+  "m": 0.3
+ },
+ "lata_laranja": {
+  "p": "liso",
+  "a": "#e2661c",
+  "r": 0.5
+ },
+ "plastico_cinza": {
+  "p": "liso",
+  "a": "#9a9b98",
+  "r": 0.55
+ },
+ "vidro_escuro": {
+  "p": "liso",
+  "a": "#1c2428",
+  "r": 0.1
+ },
+ "saco_lixo": {
+  "p": "couro",
+  "a": "#161617",
+  "r": 0.35
+ },
+ "saco_lixo_azul": {
+  "p": "couro",
+  "a": "#2c4f86",
+  "r": 0.35
+ },
+ "metal_cinza": {
+  "p": "metal",
+  "a": "#8c8f92",
+  "r": 0.5,
+  "m": 0.4
+ },
+ "fibra_laranja": {
+  "p": "liso",
+  "a": "#e7772a",
+  "r": 0.35
+ },
+ "fibra_azul": {
+  "p": "liso",
+  "a": "#2f6db3",
+  "r": 0.35
+ },
+ "revista_vermelha": {
+  "p": "liso",
+  "a": "#c0392b",
+  "r": 0.3
+ },
+ "revista_azul": {
+  "p": "liso",
+  "a": "#2e6fb0",
+  "r": 0.3
+ },
+ "revista_amarela": {
+  "p": "liso",
+  "a": "#e8c33a",
+  "r": 0.3
+ },
+ "revista_branca": {
+  "p": "liso",
+  "a": "#eeece6",
+  "r": 0.3
+ },
+ "revista_verde": {
+  "p": "liso",
+  "a": "#2f8f5b",
+  "r": 0.3
+ },
+ "revista_rosa": {
+  "p": "liso",
+  "a": "#d9668e",
+  "r": 0.3
+ },
+ "cacamba_laranja": {
+  "p": "metal",
+  "a": "#d9661f",
+  "r": 0.7,
+  "v": 2.0
+ },
+ "entulho": {
+  "p": "concreto",
+  "a": "#8d877c",
+  "b": "#5d584f",
+  "s": 0.25,
+  "v": 2.5
+ },
+ "entulho_tijolo": {
+  "p": "concreto",
+  "a": "#9b5a3c",
+  "b": "#6c4a38",
+  "s": 0.2,
+  "v": 2.5
+ },
+ "madeira_obra": {
+  "p": "madeira",
+  "a": "#b48a5a",
+  "b": "#8e6a42"
+ },
+ "placa_amarela": {
+  "p": "liso",
+  "a": "#efc22b",
+  "r": 0.45
+ },
+ "placa_branca": {
+  "p": "liso",
+  "a": "#f1f0ea",
+  "r": 0.45
+ },
+ "placa_cinza": {
+  "p": "metal",
+  "a": "#9da1a4",
+  "r": 0.5,
+  "m": 0.5
+ },
+ "placa_preta": {
+  "p": "liso",
+  "a": "#141414",
+  "r": 0.5
+ },
+ "placa_vermelha": {
+  "p": "liso",
+  "a": "#c8281e",
+  "r": 0.45
+ },
  "terra_gola": {
   "p": "areia",
   "a": "#4a3828",
