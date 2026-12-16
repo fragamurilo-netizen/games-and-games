@@ -973,6 +973,24 @@ Combinado com a frente da IA (PR 179) e da multidão (PR 185): elas ficam com o 
 4. Molde de carro em disco (`user://`), para a primeira abertura também ser rápida.
 5. Meta: dá para andar em < 5 s e nenhum quadro passa de 50 ms no `perf_test`.
 
+## Noite com chuva: contornos claros e chiado (branch `claude/project-thread-1303zd`, base main)
+
+Sintoma (foto da v7, 21:30, garoa, câmera aberta): contorno claro em volta de tudo (árvores,
+fios e prédios parecendo arame), árvores como manchas escuras, chão com chiado.
+
+- Causa: a nitidez do filtro de lente (`assets/shaders/post/lens.glsl`) somava até ±0,08 de
+  brilho fixo nas quinas. De dia isso é pouco; de noite a cena inteira tem brilho ~0,02, então
+  cada quina (e a linha escura do `outline.gdshader`) ganhava um halo claro do tamanho da cena,
+  e a textura do chão molhado virava chiado. O grão também subia 2,5x à noite e 1,6x no escuro.
+- Correção: limite da nitidez proporcional ao brilho local (no máximo ~10%); grão à noite
+  1,4x (era 2,5x) e no escuro 1,15x (era 1,6x).
+- Segunda causa (achada depois): a linha do `outline.gdshader` tinha cor fixa 0,06, que à noite
+  fica MAIS clara que o fundo (~0,02) e a exposição automática ainda aumenta. Agora a cor da
+  linha cai para 10% com `cv_night` e a força para 60%. Conferido com cena pequena no lavapipe:
+  com `cv_night=0` as caixas ganham contorno lilás claro; com `cv_night=1` o contorno some.
+- Falta: conferir no jogo inteiro, à noite com chuva, no PC da Marcia. Se ainda sobrar brilho,
+  olhar o SSIL/volumétrica com chuva.
+
 ## Controle: DualSense, Xbox e 8BitDo (branch `claude/project-thread-vjf3ro`)
 
 Feito: `scripts/core/pad.gd` (classe `Pad`) cria as ações no controle ao lado do teclado e guarda
