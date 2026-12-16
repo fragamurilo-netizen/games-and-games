@@ -2,7 +2,8 @@
 
 O coração do jogo. Cada morador é uma pessoa completa, simulada o tempo todo, em qualquer
 lugar do mapa. A base já existe (`sim/person.gd`, `needs.json`, `traits.json`,
-`activities.json`); este capítulo diz até onde ela vai.
+`activities.json`); este capítulo diz até onde ela vai. O como fica no cap. 33, e a mente a
+fundo (crenças, planos, conversa, segredos, aprendizado, vida em anos) no cap. 43.
 
 ## 2.1 A ficha de cada morador
 

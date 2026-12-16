@@ -2,7 +2,8 @@
 
 Como a cabeça de cada morador funciona, por dentro. Complementa o cap. 2 (o quê) com o
 **como**, no nível de detalhe que um programador precisa para implementar e um designer
-precisa para ajustar.
+precisa para ajustar. O cap. 43 aprofunda a mente: crenças, planejamento, conversa,
+segredos, aprendizado e a vida em anos.
 
 ## 33.1 As quatro camadas da decisão
 

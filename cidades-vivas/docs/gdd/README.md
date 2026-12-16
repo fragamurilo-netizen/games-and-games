@@ -57,6 +57,7 @@ As obras que inspiram cada parte (jogos, filmes, séries, livros) e as regras de
 | 40 | [40-clubes-e-esportes.md](40-clubes-e-esportes.md) | mais de 40 modalidades, 19 clubes e academias nas cidades, aulas, campeonatos, ranking, carreira |
 | 41 | [41-referencias.md](41-referencias.md) | referências e inspirações: jogos, cinema, séries, livros, música, arquitetura, dados reais; regras de uso |
 | 42 | [42-amor-e-traicao.md](42-amor-e-traicao.md) | vida amorosa dos moradores: perfil afetivo, namoro, vida a dois, traição e sua logística, desconfiança, descoberta, separação; o jogador nos dois lados |
+| 43 | [43-mente-dos-moradores.md](43-mente-dos-moradores.md) | IA a fundo: crenças e o que cada um sabe, planejar e resolver problemas, conversa, segredo e mentira, manias, aprendizado, a vida em anos, grupos, medo, trânsito, a mente no corpo |
 
 **Dossiês das cidades** (pasta `cidades/`): [Porto Aurora](cidades/porto-aurora.md),
 [Nova Paulânia](cidades/nova-paulania.md), [Serra Azul](cidades/serra-azul.md),
@@ -171,6 +172,8 @@ primeiro e depois nos capítulos.
   Mundo (1×/h de jogo). O morador muda de camada sem salto (cap. 7.3).
 - **Célula**: quadrado de 256 m que entra e sai da memória conforme o jogador anda; prédios
   carregam também por andar (cap. 7).
+- **Crença**: o que um morador acha que é verdade, com grau de certeza e fonte. Ele age pelas
+  crenças, não pela verdade do jogo (cap. 43.3).
 - **Diretor da cidade**: sistema que dosa o ritmo dos acontecimentos naturais, sem criar gente
   do nada (cap. 19).
 - **Ficha**: tudo o que um morador é: nome, família, casa, trabalho, agenda, memória, traços.
