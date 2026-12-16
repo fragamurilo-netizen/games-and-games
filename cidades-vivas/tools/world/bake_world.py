@@ -312,6 +312,8 @@ ROAD_CLASSES = {
     "vicinal": (8, 2.8, 0.14, 16.0),
     "passarela": (9, 1.2, 0.5, 0.0),
 }
+MAX_CUT = 12.0   # corte máximo de uma via no morro (m)
+MAX_FILL = 22.0  # aterro/viaduto máximo fora da água (m)
 PROFILED = {"rodovia", "rodovia_dupla", "estrada_terra", "ferrovia", "pista_aviao", "vicinal"}
 
 
@@ -333,6 +335,14 @@ def road_profile(g, h, water_any, pts, cls, levels_fn):
             y[i] = np.clip(y[i], y[i - 1] - grade * ds[i - 1], y[i - 1] + grade * ds[i - 1])
         for i in range(len(y) - 2, -1, -1):
             y[i] = np.clip(y[i], y[i + 1] - grade * ds[i], y[i + 1] + grade * ds[i])
+        y = np.where(wet, np.maximum(y, wl + 6.5), y)
+    # serra: quando a rampa máxima não vence o desnível, a via sobe junto com o morro em vez
+    # de virar um corte de centenas de metros (ou um viaduto no ar). Corte até MAX_CUT e
+    # aterro até MAX_FILL; fora disso a via acompanha o relevo suavizado.
+    ts = ndimage.gaussian_filter1d(t, 1.0, mode="nearest")
+    for _ in range(3):
+        y = np.clip(y, ts - MAX_CUT, np.where(wet, np.inf, ts + MAX_FILL))
+        y = ndimage.gaussian_filter1d(y, 1.5, mode="nearest")
         y = np.where(wet, np.maximum(y, wl + 6.5), y)
     flags = np.zeros(len(pts), dtype=np.uint8)
     above = y - t

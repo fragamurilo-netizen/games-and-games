@@ -132,6 +132,12 @@ func _terrain(all_roads: Array) -> void:
 				continue
 			var a := j * n + i
 			idx.append_array([a, a + 1, a + n, a + 1, a + n + 1, a + n])
+	# colisão: triângulos do relevo (HeightMapShape3D com escala não uniforme não é aceito em
+	# toda física; a malha côncava funciona igual em Godot Physics e Jolt)
+	var faces := PackedVector3Array()
+	faces.resize(idx.size())
+	for q in idx.size():
+		faces[q] = verts[idx[q]]
 	# saias nas bordas (escondem frestas entre células de passo diferente)
 	var edges := [[0, 1, 0], [n * (n - 1), 1, 0], [0, n, 1], [n - 1, n, 1]]
 	for e in edges:
@@ -147,7 +153,7 @@ func _terrain(all_roads: Array) -> void:
 			var b := a + stride
 			idx.append_array([a, base + k, b, b, base + k, base + k + 1])
 			idx.append_array([a, b, base + k, b, base + k + 1, base + k])
-	terrain = {"v": verts, "n": norms, "i": idx, "heights": heights, "n_side": n, "step": step}
+	terrain = {"v": verts, "n": norms, "i": idx, "heights": heights, "faces": faces, "n_side": n, "step": step}
 
 
 func grid_h(x: float, z: float) -> float:
@@ -212,6 +218,22 @@ func _road(rd: Dictionary, mine: bool) -> void:
 	if np < 2:
 		return
 	var profiled := cls in WorldData.PROFILED
+	if not profiled and mine:
+		# rua que segue o chão: pontos a cada passo do relevo, senão o chão fura o asfalto
+		var dp := PackedVector3Array()
+		var df := PackedByteArray()
+		for i in np - 1:
+			var a := pts[i]
+			var b := pts[i + 1]
+			var m := maxi(1, int(ceil(Vector2(b.x - a.x, b.z - a.z).length() / step)))
+			for k in m:
+				dp.append(a.lerp(b, float(k) / m))
+				df.append(fl[i] if k == 0 else (((fl[i] | fl[i + 1]) & 1) | (fl[i] & fl[i + 1] & 2)))
+		dp.append(pts[np - 1])
+		df.append(fl[np - 1])
+		pts = dp
+		fl = df
+		np = pts.size()
 	var city := cls == WorldData.RUA or cls == WorldData.AVENIDA
 	var sw := 3.5 if cls == WorldData.AVENIDA else (2.4 if cls == WorldData.RUA else 0.0)
 	# ocupação (plantas não nascem no leito)
@@ -265,7 +287,7 @@ func _road(rd: Dictionary, mine: bool) -> void:
 		for c in nc - 1:
 			var a := rows_base + i * nc + c
 			var b := a + nc
-			roads.idx.append_array([a, a + 1, b, a + 1, b + 1, b])
+			roads.idx.append_array([a, b, a + 1, a + 1, b, b + 1])  # horário visto de cima (frente no Godot)
 	# calçadas e meio-fio (não nos cruzamentos)
 	if city and sw > 0.0:
 		var arc2 := 0.0

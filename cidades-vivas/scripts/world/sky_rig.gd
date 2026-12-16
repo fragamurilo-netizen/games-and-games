@@ -43,6 +43,14 @@ func _ready() -> void:
 	env.glow_intensity = 0.55
 	env.glow_bloom = 0.04
 	env.glow_hdr_threshold = 1.1
+	# neblina de distância (o mapa do estado vai longe: serra e vales ficam azulados)
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	env.fog_density = 0.00035
+	env.fog_sky_affect = 0.0
+	env.fog_aerial_perspective = 0.35
+	env.fog_height = 120.0
+	env.fog_height_density = 0.0
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.08
 	env.adjustment_contrast = 1.04
@@ -102,5 +110,7 @@ func update_sky() -> void:
 	env.ambient_light_energy = lerpf(0.1, 0.62, day)
 	env.ambient_light_sky_contribution = 1.0
 	env.background_color = Color("#0d121b").lerp(Color("#33404c"), day)
+	env.fog_light_color = Color("#141c2a").lerp(Color("#b9cbd8"), day).lerp(Color("#e6b48a"), golden * 0.6)
+	env.fog_light_energy = lerpf(0.4, 1.0, day)
 	env.tonemap_exposure = lerpf(1.1, 1.0, day)
 	RenderingServer.global_shader_parameter_set("cv_night", night)

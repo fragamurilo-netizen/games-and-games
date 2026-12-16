@@ -14,6 +14,7 @@ global uniform float cv_xray;
 
 varying vec3 wpos;
 varying vec4 vcol;
+varying vec3 wnrm;
 
 float hash12(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -34,6 +35,7 @@ float box2(vec2 p, vec2 lo, vec2 hi) {
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vcol = COLOR;
+	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
 void fragment() {
@@ -59,7 +61,7 @@ void fragment() {
 	float L = max(vcol.a * 100.0, 1.0);
 	float u = UV.x;
 	float v = UV.y;
-	bool wall = abs(NORMAL.y) < 0.5;
+	bool wall = abs(wnrm.y) < 0.5;   // normal do mundo (NORMAL aqui é da câmera)
 	vec2 wp = wpos.xz + wpos.y;
 	float fine = vnoise(vec2(u, v) * 7.0 + seed * 50.0);
 	float mid = vnoise(vec2(u, v) * 0.6 + seed * 13.0);
@@ -209,8 +211,8 @@ void fragment() {
 				col = mix(g, base * 0.75, mull * 0.85);
 				rough = mix(0.06, 0.4, mull);
 				metal = mix(0.5, 0.3, mull);
-				float lit = step(hash12(vec2(floor(u / 1.5) + seed * 13.0, fi)), 0.45);
-				emit += vec3(0.85, 0.9, 1.0) * lit * cv_night * 0.9 * (1.0 - mull);
+				float lit = step(hash12(vec2(floor(u / 1.5) + seed * 13.0, fi)), 0.3);
+				emit += vec3(1.0, 0.86, 0.66) * lit * cv_night * 0.55 * (1.0 - mull);
 				win = 0.0;
 			}
 			if (win > 0.5) {

@@ -82,15 +82,20 @@ func _materials() -> void:
 
 # ------------------------------------------------------------------ água
 
-func _water_mat(kind: String) -> ShaderMaterial:
+func _water_mat(kind: String, flow := 0.0) -> ShaderMaterial:
+	## Mar: water.gdshader. Rios e lagos: water_calm.gdshader (quase sem onda, correnteza).
 	var m := ShaderMaterial.new()
-	m.shader = load("res://assets/shaders/water.gdshader")
-	if WATER_COLORS.has(kind):
-		var cc: Array = WATER_COLORS[kind]
-		m.set_shader_parameter("shallow", cc[0])
-		m.set_shader_parameter("deep", cc[1])
-		m.set_shader_parameter("depth_scale", 1.4 if kind in ["barrento", "escuro", "poluido"] else 0.7)
-		m.set_shader_parameter("still", 1.0)
+	if not WATER_COLORS.has(kind):
+		m.shader = load("res://assets/shaders/water.gdshader")
+		return m
+	m.shader = load("res://assets/shaders/water_calm.gdshader")
+	var cc: Array = WATER_COLORS[kind]
+	var muddy := kind in ["barrento", "escuro", "poluido"]
+	m.set_shader_parameter("shallow", cc[0])
+	m.set_shader_parameter("deep", cc[1])
+	m.set_shader_parameter("depth_scale", 1.4 if muddy else 0.7)
+	m.set_shader_parameter("murk", 0.8 if muddy else 0.0)
+	m.set_shader_parameter("flow", flow)
 	return m
 
 
@@ -114,7 +119,12 @@ func _rivers() -> void:
 	add_child(holder)
 	for r: Dictionary in data.meta.get("rios", []):
 		var pts: Array = r["pts"]
-		var mat := _water_mat(String(r.get("cor", "verde")))
+		var mat := _water_mat(String(r.get("cor", "verde")), 0.6)
+		var arcs := PackedFloat32Array([0.0])
+		for i in range(1, pts.size()):
+			var a: Array = pts[i - 1]
+			var b: Array = pts[i]
+			arcs.append(arcs[i - 1] + Vector2(float(b[0]) - float(a[0]), float(b[1]) - float(a[1])).length())
 		var start := 0
 		while start < pts.size() - 1:
 			var end := mini(start + 40, pts.size() - 1)
@@ -128,8 +138,8 @@ func _rivers() -> void:
 				var hw := float(p[3]) * 0.5 + 1.5
 				var y := maxf(float(p[2]), data.sea_level + 0.04) + 0.02
 				var c := Vector3(float(p[0]), y, float(p[1]))
-				g.vert(c - nrm * hw, Vector3.UP, Color.WHITE, Vector2(-hw, 0), Vector2.ZERO)
-				g.vert(c + nrm * hw, Vector3.UP, Color.WHITE, Vector2(hw, 0), Vector2.ZERO)
+				g.vert(c - nrm * hw, Vector3.UP, Color.WHITE, Vector2(-hw, arcs[i]), Vector2.ZERO)
+				g.vert(c + nrm * hw, Vector3.UP, Color.WHITE, Vector2(hw, arcs[i]), Vector2.ZERO)
 			for k in end - start:
 				var q := k * 2
 				g.idx.append_array([q, q + 2, q + 1, q + 1, q + 2, q + 3])
@@ -328,16 +338,11 @@ func _instantiate(k: Vector2i, wc: WorldCell, mm: Dictionary) -> void:
 	c.body.collision_layer = 1
 	c.body.collision_mask = 0
 	c.root.add_child(c.body)
-	var ns: int = tr["n_side"]
-	var step: float = tr["step"]
-	var hm := HeightMapShape3D.new()
-	hm.map_width = ns
-	hm.map_depth = ns
-	hm.map_data = tr["heights"]
+	var cp := ConcavePolygonShape3D.new()
+	cp.backface_collision = true
+	cp.set_faces(tr["faces"])
 	var cs := CollisionShape3D.new()
-	cs.shape = hm
-	cs.position = Vector3(wc.ox + WorldData.CELL * 0.5, 0, wc.oz + WorldData.CELL * 0.5)
-	cs.scale = Vector3(step, 1.0, step)
+	cs.shape = cp
 	c.body.add_child(cs)
 	var owner_id := c.body.create_shape_owner(c.body)
 	var first := true

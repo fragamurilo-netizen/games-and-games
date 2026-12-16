@@ -650,8 +650,14 @@ class MiniMap:
 	var origin := Vector2.ZERO
 	var scale_px := 2.1
 	var taxi: Vehicle
+	var world_tex: ImageTexture        # mapa do estado (fora da fatia feita à mão)
+	var world_data: WorldData
 
 	func build_image() -> void:
+		if game.get("costa") != null:
+			world_data = game.costa.data
+			if world_data.map_img and not world_data.map_img.is_empty():
+				world_tex = ImageTexture.create_from_image(world_data.map_img)
 		var nav: Nav = game.nav
 		var city: CityBuilder.Result = game.city
 		var img := Image.create(nav.size.x, nav.size.y, false, Image.FORMAT_RGBA8)
@@ -714,6 +720,12 @@ class MiniMap:
 		var c := size * 0.5 + Vector2(0, 30)
 		var pp: Vector2 = _to_map(game.player.global_position)
 		draw_set_transform(c, ang, Vector2(scale_px, scale_px))
+		if world_tex:
+			# recorte do mapa do estado em volta do jogador (20 m por pixel), embaixo da fatia
+			var wp: Vector3 = game.player.global_position
+			var r := 260.0
+			var src := Rect2((wp.x - r - world_data.x0) / world_data.res, (wp.z - r - world_data.z0) / world_data.res, r * 2.0 / world_data.res, r * 2.0 / world_data.res)
+			draw_texture_rect_region(world_tex, Rect2(Vector2(wp.x - r, wp.z - r) - Vector2(origin.x, origin.y) - pp, Vector2(r, r) * 2.0), src)
 		draw_texture(tex, -pp)
 		# pontos de ônibus
 		for st: Dictionary in game.city.bus_stops:

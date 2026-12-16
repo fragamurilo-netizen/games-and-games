@@ -6,6 +6,7 @@ extends Node
 var world: Node3D
 var sky: SkyRig
 var city: CityBuilder.Result
+var costa: CostaVerde            ## o resto do estado de Costa Verde, em células em volta da câmera
 var nav: Nav
 var traffic: Traffic
 var sim: SimWorld
@@ -39,6 +40,13 @@ func _ready() -> void:
 	for b: Building in city.buildings:
 		for d in b.doors:
 			doors.append(d)
+	costa = CostaVerde.new()
+	world.add_child(costa)
+	if costa.setup(city.terrain, city.root):
+		costa.preload_around(city.spawn, 1)
+	else:
+		costa.queue_free()
+		costa = null
 	nav = Nav.new()
 	nav.build(city)
 	traffic = Traffic.new()
@@ -72,6 +80,15 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	hud.setup(self)
+	if costa:
+		var map_layer := CanvasLayer.new()
+		map_layer.name = "MapaEstado"
+		map_layer.layer = 20
+		map_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(map_layer)
+		var wm := WorldMap.new()
+		map_layer.add_child(wm)
+		wm.setup(self, costa.data)
 	player.prompt_changed.connect(hud.set_prompt)
 	player.taxi_menu.connect(hud.show_taxi_menu)
 	traffic.taxi_arrived.connect(player.on_taxi_arrived)
@@ -104,7 +121,7 @@ func _inputs() -> void:
 		"mover_frente": [KEY_W, KEY_UP], "mover_tras": [KEY_S, KEY_DOWN], "mover_esq": [KEY_A, KEY_LEFT], "mover_dir": [KEY_D, KEY_RIGHT],
 		"correr": [KEY_SHIFT], "agachar": [KEY_C], "interagir": [KEY_E], "veiculo": [KEY_F], "taxi": [KEY_T], "binoculo": [KEY_B],
 		"girar_esq": [KEY_Q], "girar_dir": [KEY_R], "freio_mao": [KEY_SPACE], "buzina": [KEY_H], "sirene": [KEY_G],
-		"arma_1": [KEY_1], "arma_2": [KEY_2], "arma_3": [KEY_3], "pausar": [KEY_ESCAPE], "sair": [KEY_F10],
+		"arma_1": [KEY_1], "arma_2": [KEY_2], "arma_3": [KEY_3], "pausar": [KEY_ESCAPE], "sair": [KEY_F10], "mapa": [KEY_M],
 	}
 	for a in keys:
 		if InputMap.has_action(a):
@@ -153,6 +170,8 @@ func _process(delta: float) -> void:
 			hud.show_person(null)
 	var focus := camera.focus
 	npcs.focus = focus
+	if costa:
+		costa.focus = focus
 	traffic.focus = focus
 	RenderingServer.global_shader_parameter_set("cv_focus", player.global_position)
 	RenderingServer.global_shader_parameter_set("cv_xray", 3.2 if player.mode == Player.FOOT else 0.0)
@@ -227,6 +246,8 @@ func _update_lights(focus: Vector3) -> void:
 			l.visible = false
 		return
 	var lamps: Array = city.lamps.duplicate()
+	if costa:
+		lamps.append_array(costa.lights_near(focus, 120.0))
 	lamps.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(focus) < b.distance_squared_to(focus))
 	for i in _lamp_pool.size():
 		var l: OmniLight3D = _lamp_pool[i]
@@ -285,6 +306,8 @@ func sidewalk_near(p: Vector3) -> Vector3:
 
 
 func place_name(p: Vector3) -> String:
+	if costa and not costa.in_handmade_slice(p):
+		return costa.place_name(p)
 	var info := city.index.building_at(p)
 	if info["building"] != null:
 		var b: Building = info["building"]
