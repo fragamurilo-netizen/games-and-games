@@ -139,6 +139,7 @@ func _build() -> void:
 		region_traffic = RegionTraffic.new()
 		add_child(region_traffic)
 		region_traffic.setup(self, region)
+		region.prime(city.spawn, 250.0)    # famílias de perto já prontas; o resto entra aos poucos
 	life = LifeSystem.new()
 	add_child(life)
 	life.setup(self)
