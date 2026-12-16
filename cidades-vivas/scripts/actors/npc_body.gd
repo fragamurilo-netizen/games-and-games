@@ -12,6 +12,7 @@ var body: Node3D
 var anim: HumanAnimator
 var head_h := 1.7
 var _uniform := false
+var _bump := 0                       # último encontrão já animado (Person.bump)
 var _looks_rev := 0
 var _last_pos := Vector3.ZERO
 var _speed := 0.0
@@ -124,7 +125,7 @@ func _process(delta: float) -> void:
 	var pose := p.pose
 	match p.state:
 		Person.WALK:
-			pose = "andar"
+			pose = "andar" if p.pace > 0.08 else "em_pe"   # esperando alguém passar
 		Person.FLEE:
 			pose = "correr"
 		Person.DEAD:
@@ -142,9 +143,14 @@ func _process(delta: float) -> void:
 	elif not pose in ["caido", "morto"]:
 		_down_pose = ""
 	anim.set_pose(pose, 0.3)
+	anim.dodge = lerpf(anim.dodge, person.dodge, clampf(delta * 9.0, 0.0, 1.0))
+	if person.bump != _bump:
+		# encontrão: quem levou a pancada de alguém correndo cambaleia; o resto recua o ombro
+		_bump = person.bump
+		anim.play_action("cambalear" if person.bump_hard else "esbarrao", person.bump_side)
 	if pose == "nadando" and Ocean.current:
 		global_position.y = Swimmer.float_y(target)   # boia e sobe e desce com a onda
-	anim.speed = (Sim_speed(p) if p.state in [Person.WALK, Person.FLEE] else 0.0)
+	anim.speed = (Sim_speed(p) * p.pace if p.state in [Person.WALK, Person.FLEE] else 0.0)
 	if p.state == Person.ACT and pose in ["andar", "correr", "nadando"]:
 		anim.speed = _speed     # no mar e no resgate quem move é NpcWater/BeachSafety
 	if p.seat > 0.0:

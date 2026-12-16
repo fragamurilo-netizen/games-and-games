@@ -62,6 +62,15 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
   `SimWorld.scare` (tiro, assalto, arrombamento, barulho), o `SimWorld.hurt` (agressão), a morte
   de alguém (`person_died`) e o `Bus.noise` (buzina, batida). Cada pessoa no alcance ouve e/ou
   vê (visão para a frente, sono e parede reduzem), do mais perto para o mais longe.
+- **Multidão:** `life/crowd.gd` (`Crowd`, em `life.crowd`, rodado a cada quadro só para quem
+  tem corpo na tela). Desvio pela direita de quem vem de frente (`Person.dodge` vira o ombro no
+  `HumanAnimator`), contorno de parado e caído, ceder a vez ao cruzar (só vê quem está no campo
+  de visão: quem vem pelo lado pega de surpresa), fila atrás de quem parou, separação de quem se
+  encosta, desvio limitado à linha da rota (`_keep_on_route`) e o jogador a pé como obstáculo.
+  `Person.pace` (0..1) freia o passo em `SimWorld._walk` e `RegionSim._step`. Encontrão: os dois
+  perdem o passo (`Person.bump`, `bump_side`, `bump_hard`; o `NpcBody` toca "esbarrao" de ombro
+  ou "cambalear") e falam pelo jeito (desculpa, "tudo bem" ou reclamação). Teste: `crowd_test`
+  (a parte de lógica roda sem o jogo a 60 quadros por segundo; `--so-logica` roda só ela).
 - **Sentir e lembrar:** `life/mind.gd` (`Mind`, em `Person.mind`, criada só quando precisa):
   jeito em seis eixos (fixo por pessoa, puxado pelos traços), emoções com meia-vida, memória com
   peso (o que marcou fica), opinião sobre conhecidos e sobre o jogador.
