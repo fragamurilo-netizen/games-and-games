@@ -1028,3 +1028,40 @@ Pendente / ideias seguintes:
    de florestas entrar; ícones de loja/posto de gasolina quando houver uso para eles no CivicPlan.
 4. Montar `cell_mesh` em thread (hoje é na hora do desenho; cada célula leva alguns ms).
 5. Não rodei `sim_test`, `play_test` nem `physics_test`; só `check` (passou) e as fotos.
+
+## Ruas, calçadas, quarteirões e chão (thread "Detalhar ruas, calçadas e cenário")
+
+Feito e na main: PR #178 (asfalto, calçada por lote, meio-fio, rampas, piso tátil, sinalização,
+postes de concreto com fiação, mobiliário), PR #189 (quarteirões cheios: modelos pequenos
+`sobrado_geminado`, `casa_estreita`, `loja_sobreloja`, `predio_pequeno` e quintais no miolo pelo
+`scripts/city/backyard_fill.gd`). PR deste fechamento: chão realista e muro de loja.
+
+Chão realista (`assets/shaders/ground.gdshaderinc`): grama em três escalas de folha alongada
+(sem Voronoi, que deixava cara de calçamento), terra com pedrinhas e rachadura, areia, rocha
+com camadas e fendas tortas, folhiço de mata em três camadas de folhas. Parallax occlusion
+(`g_pom`, até 14 passos, some quando o pixel passa de ~10 cm) e normal por diferença finita
+(`g_normal`). Usado por `terrain.gdshader` (Porto Aurora), `terrain_world.gdshader` (mapa
+inteiro, por bioma: o bioma que mais pesa decide o parallax) e `surface.gdshader` (padrões
+`grama`, `areia` e o novo `terra` = 22). Os nomes do include começam com `g_` e o `out` se
+chama `rgh` (o surface já tem uniform `rough`). Fotos de conferência: `tools/preview_city.gd`
+(`gramado`, `gramado_perto`, `morro`, `areia_perto`) e `preview_world --ponto=nome:x:z:zoom`.
+
+Muro de loja: `BackyardFill` deixa livre a faixa entre fachada e calçada de todo prédio e só
+faz muro de frente em casa (loja, escola e delegacia ficam abertas).
+
+Falta (próximo passo óbvio, em ordem):
+1. **Postes nas ruas do mapa inteiro** (`world_cell.gd` `_street_furniture`): conferi
+   Nova Paulânia de dia e de noite e quase não aparece poste; à noite a rua fica sem luz. Pôr
+   poste de concreto dos dois lados alternados a cada ~30 m, nunca no cruzamento nem na
+   porta de prédio, braço para a rua, e ligar a luz de verdade (o `lights` da célula entra no
+   `StreetLights`? conferir `costa_verde.gd` `lights_near` e quem usa).
+2. **Ruas do mapa inteiro mais largas com faixa de vaga**: `HALF_WIDTH` em
+   `world_data.gd` (rua 4,0 m de meia largura = 8 m de leito) não cabe duas faixas de 3 m e
+   vaga de 2,2 m. Subir rua para ~5,2 e calçada 2,4 → 3,0 exige mudar `ROAD_CLASSES` em
+   `tools/world/bake_world.py` e `CORRIDOR` em `tools/world/cityplan.py` e gerar o mapa de novo
+   (`data/world/*.dat`). A frente de mata/animais também gera o mapa: puxe a main antes.
+   Depois disso, carros estacionados nas ruas do mapa (hoje só Porto Aurora tem vaga).
+3. Ruas do mapa ainda sem meio-fio, faixa pintada e calçada com piso por lote (o que Porto
+   Aurora já tem pelo `StreetDressing`/`RoadMarking`); portar para `world_cell.gd`.
+4. `physics_test` falha na main por conteúdo de outra frente: "carrinho_camareira é pegável
+   mas pesa mais que o limite" (não é deste PR).
