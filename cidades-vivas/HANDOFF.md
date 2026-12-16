@@ -358,8 +358,37 @@ Pedido do Murilo: mapa inteiro com detalhe e realismo extremos, sem limite de ta
   7 cemitérios, 4 rodoviárias. `--tool=check` passa.
 
 Falta refinar: mancha de Nova Paulânia ainda arredondada; bordas de bioma um pouco geométricas;
-campo visto de longe fica lavado e os pivôs mal aparecem; túmulos sem colisão; rodovias acabam
-na borda das cidades em vez de virar avenida.
+campo visto de longe fica lavado e os pivôs mal aparecem; túmulos sem colisão.
+
+### Feito na rodada praias + estradas (branch `claude/project-thread-mphh09`, base `main` 18ed012)
+
+- Praias: `info["beach_w"]` (55 a 130 m, ruído) no `bake_world.py`; o `cityplan.py` recua a
+  cidade atrás da areia (menos porto/industrial/palafitas/aeroporto). `build_beaches()` grava
+  `praias` no `mundo.json`: `{nome, urbana, pts:[[x,z,nx,nz,w,urb]]}` a cada 24 m (42 praias,
+  112 km, 10 urbanas). Formato combinado com a frente do surf: não mudar.
+- Jogo: `WorldData.beach_points_in_cell()`; `WorldCell._beach()` põe calçadão contínuo, meio-fio,
+  postes, coqueiros, ducha, lixeira, quiosque, posto de guarda-vidas, rede de vôlei, guarda-sóis
+  com cadeira/canga/isopor; praia rural tem coqueiro, canoa perto de vila, tronco, quiosque rústico.
+  Shader `terrain_world.gdshader`: areia seca, pegadas, ondulação, linha de maré e de sargaço,
+  faixa molhada, conchas, restinga.
+- Banhistas: `region_sim.gd` `_plan` manda gente à praia (fim de semana 55%, dia útil 18% no
+  fim da tarde), troca para roupa de praia (`_dress(lk,"praia")`), sempre com parte de cima em
+  mulheres e menores.
+- Estradas: `build_links()` liga cada vila (asfalto se r>=0.3, senão terra) e cada marco
+  (farol, cachoeira, mosteiro...) à malha; rodovia que acabava a menos de 700 m de cidade segue
+  como avenida até o centro. Traçado pelo Dijkstra `terra.route` (custo por rampa ao quadrado,
+  água, mar, cidade). Nome: `_art()` usa do/da para substantivo comum e "de" para nome próprio.
+- Vicinais (estrada de fazenda) não ganham túnel: cortadas 3 pontos antes do primeiro túnel.
+- Pontes de rua sem perfil: `WorldCell._anchor_bridges()` ancora o tabuleiro no chão do jogo nas
+  cabeceiras.
+- `drive_test.gd` desliga o trânsito da região (`region_traffic`) para medir só a via.
+- Bug corrigido em `costa_verde.gd` `_multimesh_buffers`: `(dict[k] as PackedFloat32Array).append`
+  escrevia numa cópia e os grupos de plantas ficavam vazios.
+
+Estado do `drive_test` (16/12, 21:30 UTC): túneis passam. Ainda falham 3 pontes de rua classe 0
+(vias 6997 fora da via 4,1 m; 7011 bate e prende a 54 m; 6374 bate 1 vez) e a fatia
+("bateu (1) ou perdeu lataria (66)"; conferir se já falhava na main antes destas mudanças).
+Próximo: olhar a geometria dessas pontes (`--so=costa` se existir) e fotos com `--ponto=`.
 
 ### Próximos passos (na ordem)
 

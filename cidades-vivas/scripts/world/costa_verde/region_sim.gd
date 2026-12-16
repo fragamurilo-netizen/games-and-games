@@ -41,6 +41,7 @@ var _body_t := 0.0
 var _space: PhysicsDirectSpaceState3D
 var _work_cache: Dictionary = {}          # Vector2i da célula -> Array de [id prédio, tipo]
 var _area_cache: Dictionary = {}          # Vector2i -> Array de áreas
+var _beach_cache: Dictionary = {}         # célula -> ponto de praia mais perto
 var cost_ms := 0.0                        ## tempo médio do _process (para medir)
 
 
@@ -370,6 +371,19 @@ func _plan(p: Person, day: int) -> Array:
 	var weekend := wd == 0 or wd == 6
 	var work: Dictionary = p.get_meta("trabalho", {})
 	var praca := _nearest_area(home["pos"], "praca", 900.0)
+	var beach := _nearest_beach(home["pos"], 1400.0)
+	# praia: fim de semana de manhã e à tarde; dia de semana, fim de tarde
+	if not beach.is_empty() and r.randf() < (0.55 if weekend else 0.18):
+		var t0 := (r.randf_range(8.5, 14.5) if weekend else r.randf_range(16.0, 17.3)) * 60.0
+		var stay := r.randf_range(90, 240) if weekend else r.randf_range(45, 100)
+		var bspot := _beach_spot(beach, r)
+		var plan_b: Array = [[0.0, home]]
+		if p.job == "estudante" and not work.is_empty() and not weekend:
+			pass
+		elif not (not weekend and p.age >= 18 and not work.is_empty()):
+			plan_b.append([t0, bspot])
+			plan_b.append([t0 + stay, home])
+			return plan_b
 	var campo := _nearest_area(home["pos"], "campo", 1200.0)
 	if p.job == "estudante" and not work.is_empty() and not weekend:
 		var t0 := 6.7 * 60.0 if int(p.get_meta("turno", 0)) == 0 else 12.6 * 60.0
@@ -412,6 +426,34 @@ func _plan(p: Person, day: int) -> Array:
 		life.extend_plan(p, day, out, self)
 	out.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 	return out
+
+
+func _nearest_beach(p: Vector3, max_d: float) -> Dictionary:
+	var c := CostaVerde.cell_of(p)
+	var key := Vector2i(c.x, c.y)
+	if not _beach_cache.has(key):
+		var best: Dictionary = {}
+		var bd := max_d
+		for dz in range(-6, 7):
+			for dx in range(-6, 7):
+				for bp: Dictionary in data.beach_points_in_cell(c.x + dx, c.y + dz):
+					var d := Vector2(float(bp["x"]) - p.x, float(bp["z"]) - p.z).length()
+					if d < bd:
+						bd = d
+						best = bp
+		_beach_cache[key] = best
+	return _beach_cache[key]
+
+
+func _beach_spot(bp: Dictionary, r: RandomNumberGenerator) -> Dictionary:
+	var nn := Vector3(float(bp["nx"]), 0, float(bp["nz"]))
+	var tt := Vector3(-nn.z, 0, nn.x)
+	var q := Vector3(float(bp["x"]), 0, float(bp["z"])) + nn * float(bp["w"]) * r.randf_range(0.2, 0.75) + tt * r.randf_range(-60.0, 60.0)
+	q.y = data.height(q.x, q.z)
+	if q.y < 0.25:
+		q = Vector3(float(bp["x"]), 0, float(bp["z"])) + nn * float(bp["w"]) * 0.5
+		q.y = data.height(q.x, q.z)
+	return {"pos": q, "nome": "Na praia", "dentro": false}
 
 
 func _spot(a: Dictionary, r: RandomNumberGenerator, label: String) -> Dictionary:
@@ -485,6 +527,15 @@ func _arrive_at(p: Person, place: Dictionary, until: float) -> void:
 	else:
 		p.state = Person.ACT
 		p.label = String(place.get("nome", "Passeando"))
+		if p.label == "Na praia" and not p.in_uniform:
+			# roupa de praia (bermuda, short, regata); sem tirar a blusa mulher nem menor de idade
+			var lk: Dictionary = p.looks.duplicate()
+			_dress(lk, "praia")
+			if lk.get("blusa", "") == "nenhuma" and (p.sex != "m" or p.age < 18):
+				lk["blusa"] = "regata" if p.age >= 18 else "camiseta"
+			lk["chinelo"] = true
+			p.work_looks = lk
+			p.in_uniform = true
 		p.pose = "celular" if p.id % 4 == 0 else "em_pe"
 		p.yaw = float(p.id % 628) / 100.0
 
