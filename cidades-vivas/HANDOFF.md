@@ -64,7 +64,7 @@ Feito: os anexos da Marcia viraram `docs/gdd/historia/mare-alta-elenco.md` (do .
 `docs/gdd/historia/mare-alta-campanha.md` (do .html); notas no topo dos caps. 11 e 30
 apontam para eles (o material ampliado prevalece); README atualizado.
 Falta:
-1. Adicionar os dois arquivos ao `index.json` da página do GDD (grupo "História") e republicar.
+1. (Feito) Arquivos no `index.json` da página do GDD, grupo "História", e página republicada.
 2. Unificar caps. 11 e 30 com o material ampliado (nomes, idades, papéis; resolver conflitos
    a favor do material da Marcia, conferindo as regras de idade acima).
 3. Atualizar o corpo da PR #161 (ragdoll, pegar/arremessar, soco em objetos, novos objetos
