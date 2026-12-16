@@ -111,7 +111,7 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
   proximidade (pessoa, porta, móvel, gaveta, balcão).
 - `sim/crime.gd` + `actors/cop.gd`: crimes de `crimes.json`, testemunhas no raio, estrelas,
   viatura com sirene, policiais que perseguem pelo `Nav`, prendem ou atiram.
-- `ui/hud.gd`: minimapa, relógio, dinheiro, estrelas, avisos, teclas, dossiê, táxi, pausa.
+- `ui/hud.gd`: minimapa com GPS, bússola, vida/fôlego, relógio, dinheiro, estrelas, avisos, ações, dossiê, táxi, pausa. `ui/speedometer.gd` (velocímetro), `ui/weapon_wheel.gd` (roda de armas, Tab), `ui/title_screen.gd` (abertura e opções).
 
 ## Testes (`tools/`)
 

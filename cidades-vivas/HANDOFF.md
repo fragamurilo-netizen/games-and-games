@@ -496,3 +496,41 @@ O que falta, além dos itens 2 a 6 acima:
 Última conferência (2026-12-16): `check`, `anatomy_test` e `play_test` passaram. `water_test`,
 `sim_test --horas=24` e `physics_test` não foram rodados depois das mudanças do rosto e do cabelo.
 Fotos: `xvfb-run` + `mesa-vulkan-drivers`, `--tool=preview_anatomy --so=rosto|corpo|cabeca`.
+
+## Interface nova, velocímetro, abertura e câmera · branch `claude/project-thread-fzzode` (base main)
+
+Pedido do Murilo (16/12/2026): UI/UX inspirada no layout do GTA 6 (só a organização da tela,
+nada de logo, nome ou arte), velocímetro nos carros, uma abertura antes de cair no mundo e
+câmera mais fácil de girar e inclinar. Tudo em português, reais e km/h.
+
+Feito:
+- `scripts/ui/hud.gd` reorganizado: vida e fôlego (barrinhas com ícone) e dicas no alto à
+  esquerda; bússola em arco no alto (destino rosa, casa coral); hora, estrelas e dinheiro no
+  alto à direita, com entradas/saídas de dinheiro aparecendo embaixo (toasts "dinheiro");
+  minimapa arredondado embaixo à esquerda com ficha do veículo em cima, rota do GPS em rosa e
+  distância; ações empilhadas embaixo à direita (texto + tecla redonda). API antiga mantida
+  (`toast`, `set_prompt`, `show_person`, `show_taxi_menu`, `mark_taxi`, `dialogue`...).
+- GPS: botão direito no mapa M marca/tira destino (`hud.set_waypoint(pos)`, `Vector3.INF`
+  tira). A rota usa `RoadNet.find_path` do trânsito; fora da rede, linha reta. Táxi também
+  vira destino. Ao chegar (<12 m) o destino some.
+- `scripts/ui/speedometer.gd`: mostrador 240°, faixa vermelha na máxima do veículo,
+  conta-giros e marcha simulados, luzes (farol, freio de mão, sirene, motor).
+- `scripts/ui/weapon_wheel.gd`: segure Tab (0,18 s) → câmera lenta, 8 fatias por categoria,
+  rodinha troca dentro da fatia, solta o Tab equipa. Usa `p.weapon_slots()`/`p.select_weapon()`
+  da frente de armas (branch `claude/project-thread-nouzfw`) se existirem; senão a lista antiga.
+  Arma/munição do canto usam `p.weapon_label()`/`p.ammo_label()` se existirem.
+- `scripts/ui/title_screen.gd`: abertura com a baía desenhada à mão, menu Novo jogo /
+  Continuar (lê `user://save/partida.json`, ainda não existe save) / Opções (tela cheia, VSync,
+  inverter Y, sensibilidade, volume, em `user://opcoes.cfg`) / Sair. `main.gd` ganhou
+  `start_game(opts)`; a frente "Carregar a cidade por partes" vai trocar só o corpo dele pela
+  tela de carregamento. `-- --direto` pula a abertura.
+- `camera_rig.gd`: inclinação variável (-82° a -16°). Segurar Q/R gira contínuo; botão do
+  meio arrastando gira e inclina; PgUp/PgDn e Ctrl+rodinha inclinam; Home ou clique duplo no
+  meio volta ao isométrico.
+- `tools/hud_shots.gd`: fotos e checagens da interface.
+
+Próximos passos:
+- Juntar com a PR de armas quando ela entrar (só conferir `hud.gd` no canto da arma).
+- Save de verdade para o "Continuar". Sons de menu e clique.
+- Minimapa: ícones de lojas/serviços e zoom automático com a velocidade.
+- Controle: ainda não há suporte a controle (gamepad) na câmera nem na roda.
