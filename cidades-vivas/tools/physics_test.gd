@@ -569,10 +569,15 @@ func _foot_test() -> void:
 		var f: Dictionary = DB.objects[oid].get("fisica", {})
 		if f.get("pegavel", false) and float(f.get("massa", 0)) > Player.CARRY_MAX_KG:
 			_fail("%s é pegável mas pesa mais que o limite" % oid)
-	if not PhysProp.make(DB.objects["lixeira"], "lixeira", Node3D.new(), Transform3D.IDENTITY).pickable:
+	# (soltos fora da árvore: libera na hora, senão o Jolt acusa corpo vazado na saída)
+	var probe_bin := PhysProp.make(DB.objects["lixeira"], "lixeira", Node3D.new(), Transform3D.IDENTITY)
+	var probe_chair := PhysProp.make(DB.objects["poltrona"], "poltrona", Node3D.new(), Transform3D.IDENTITY)
+	if not probe_bin.pickable:
 		_fail("a lixeira deveria ser pegável")
-	if PhysProp.make(DB.objects["poltrona"], "poltrona", Node3D.new(), Transform3D.IDENTITY).pickable:
+	if probe_chair.pickable:
 		_fail("a poltrona não deveria ser pegável")
+	probe_bin.free()
+	probe_chair.free()
 	var yard := _yard()
 	yard.position = Vector3(-3500, 0, 0)
 	await get_tree().physics_frame
