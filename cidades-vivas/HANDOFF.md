@@ -539,6 +539,21 @@ O que falta, além dos itens 2 a 6 acima:
 `sim_test --horas=24` e `physics_test` não foram rodados depois das mudanças do rosto e do cabelo.
 Fotos: `xvfb-run` + `mesa-vulkan-drivers`, `--tool=preview_anatomy --so=rosto|corpo|cabeca`.
 
+### Rodada 3 (2026-12-16) · branch `claude/project-thread-we5vc8` (PR 170, base main)
+
+Feito: `body/hand_mesh.gd` (mão emendada no pulso, 5 dedos com 3 falanges, unhas; ossos dos
+dedos no lugar), `body/foot_mesh.gd` (pé do anel do tornozelo com dedos; calçados como casca:
+tênis, sapato, sapatilha, salto, bota, coturno, chinelo/sandália com solado e tira; material 16
+no shader), texturas próprias em `assets/textures/gente/` (gerador
+`tools/content/texturas_gente.py`, mipmaps montados em `HumanBuilder._textures`), pele com SSS,
+cabelo anisotrópico, e no `HumanAnimator` a camada `_face_layer`: piscar, olhar, mandíbula ao
+falar (`talking`), sorriso (`smile`), punho/pegada. `preview_anatomy --expr=piscar|punho|sorriso|falando`.
+
+Falta: salto alto de verdade (calcanhar levantado), costura/cadarço no tênis, polegar no punho
+ainda meio solto, emenda do polegar na palma com quina, forma da cabeça e cabelo "capacete"
+(ver acima), gola/alça do sutiã, ligar `smile` ao humor da pessoa e `talking` às conversas,
+docs (ARQUITETURA, ESTILO: texturas próprias, GDD 7/27, PROGRESSO) e republicar o GDD.
+
 ## Armas, tiros, ferimentos e desmembramento · PR 181, branch `claude/project-thread-nouzfw` (base main)
 
 **Pedido do Murilo (2026-12-16):** sistema de armas (~120, GDD cap. 4.2, 4.3, 16, 47 e 48), tiros e
@@ -1164,3 +1179,67 @@ Falta (em ordem):
    Aurora já tem pelo `StreetDressing`/`RoadMarking`); portar para `world_cell.gd`.
 4. `physics_test` falha na main por conteúdo de outra frente: "carrinho_camareira é pegável
    mas pesa mais que o limite" (não é deste PR).
+## Mira das armas · PR 202, branch `claude/project-thread-wqspxy` (base main)
+
+Feito:
+- `scripts/ui/hud_crosshair.gd` (`HudCrosshair`, filho do `Hud` antes da roda de armas): mira
+  na tela com arma de fogo ou de arremesso; esconde a setinha do mouse enquanto aparece.
+  Segue `player.aim_point` projetado na tela, então serve para mouse, controle e ferramentas
+  com `aim_lock`.
+- Abertura dos traços = dispersão real (`Weapon.spread`) convertida em pixels na distância do
+  alvo; espingarda vira anel. Com alguém sob a mira (`Player._aim_body`, 0,9 m do ponto) fica
+  vermelha, desliza para o ponto do tiro e marca a pessoa com cantoneiras; criança em cinza.
+- Mirando (botão direito): linha tracejada do cano ao alvo, distância em metros, câmera
+  adianta até 7 m para o alvo (`game_root._process`) e não corre (`Player._foot`).
+- Arco de recarga, aviso "TRAVADA · X" / "VAZIA · X". Granada: círculo de 1,8 m onde cai,
+  preso no alcance (`Weapon.reach`, o mesmo limite de `_throw_weapon`) e vermelho além dele.
+- `Player.aim_info()` junta tudo que a mira lê.
+- Opções (tela de abertura, `TitleScreen`): "Tamanho da mira" (`mira_tamanho`, 0,6 a 1,8),
+  "Cor da mira" (`mira_cor`: branco, verde, amarelo, ciano, rosa; preso numa pessoa continua
+  vermelho) e "Linha do cano ao mirar" (`mira_linha`). A mira lê em `HudCrosshair.apply_options`.
+- Arremesso: o arco de verdade desenhado no mundo (`Player._throw_arc`, a parábola com a mesma
+  saída e velocidade do arremesso, `Player._throw_launch`, usado pelos dois). Termina na primeira
+  coisa que o objeto toca; se for parede, um X âmbar no lugar do círculo.
+- Algo no caminho do cano: `Ballistics.preview` refaz o caminho do tiro com a mesma penetração
+  por material, sem efeito. X âmbar só onde a bala para (alvenaria, motor); anel âmbar pequeno
+  onde ela atravessa (vidro, cerca, lataria, poste fino).
+
+Testado: `check` passou. `hud_shots --so_mira` (só a parte da mira) tira as fotos 07 a 15:
+chão vazio, mirando (abre 15 px, fecha 10 px), pessoa (vermelha com cantoneiras), espingarda
+(anel), recarga (arco âmbar), parede no caminho (X), carro no caminho (anel onde passa pelo
+vidro), granada perto e além do alcance (arco e círculo vermelho). Sem `--out` só confere.
+
+Próximos passos:
+1. Num lugar aberto, a granada além do alcance às vezes cai antes (o arco bate em algo do
+   cenário no caminho); conferir no jogo se o arremesso real cai no mesmo ponto da prévia.
+2. Opções da mira dentro do jogo (hoje só na tela de abertura, porque o menu de pausa não tem
+   opções).
+
+## Câmera aberta dentro dos prédios · branch `claude/project-thread-hplq4r` (base main)
+
+Pedido da Marcia: na câmera aberta em perspectiva (tecla V, atrás do jogador) dentro de um
+prédio não precisa enxergar pelas paredes. Na isométrica o recorte continua como era.
+
+Feito:
+- `game_root.gd` `_update_cut()`: com `camera.is_perspective()` e o jogador dentro, não liga o
+  recorte (telhado, andares de cima e `cv_cut_building`) nem o raio-x (`cv_xray` = 0); avisa a
+  câmera com `camera.indoor`.
+- `camera_rig.gd`: dentro de casa a câmera aberta chega perto (até 3,4 m, inclinação -12°, FOV 62,
+  near 0,05) e faz `cast_motion` de uma esfera (raio 0,22, camada 1) do olho do jogador para trás:
+  encosta na parede/teto em vez de atravessar, e volta a se afastar devagar quando o caminho abre.
+  Vale também na rua (atrás de prédio a câmera se aproxima, como câmera comum de terceira pessoa).
+
+- Porta fechada: cada folha de porta (menos portão de grade) tem um corpo na camada 12
+  ("camera", `Door.LAYER_CAMERA`) que gira junto com a folha. Só a câmera bate nele; fechada, a
+  câmera não recua pela porta para a rua.
+- Teste `tools/indoor_cam_shots.gd` (no CI): põe o jogador no meio de um cômodo e logo atrás da
+  porta da frente fechada, gira a câmera aberta em 8 ângulos e confere que não há recorte nem
+  raio-x, que nada fica entre o olho e a câmera e que a câmera continua dentro da casa; no fim
+  volta para a isométrica e confere que o recorte volta. Sem a camada da porta ele falha.
+  Com `--out=PASTA` e tela (xvfb + Vulkan) salva uma foto por ângulo.
+
+Falta / conferir:
+- Fotos: na nuvem o lavapipe passa de 10 min sem terminar. Rodar no PC
+  (`godot --path . -- --tool=indoor_cam_shots --out=D:/CidadesVivas/fotos/camera`) ou jogar:
+  entrar numa casa, apertar V, girar com Q/R.
+- Se a câmera ficar perto demais em corredor estreito, ajustar `0.35` (mínimo) em `_clear_dist`.

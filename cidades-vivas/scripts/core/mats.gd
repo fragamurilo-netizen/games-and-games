@@ -114,7 +114,19 @@ static func car_paint() -> Material:
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
 	m.vertex_color_is_srgb = true
-	m.roughness = 0.26
+	# Granulação fina sob o verniz. Mipmaps evitam cintilar à distância.
+	var flakes := Image.create(128, 128, false, Image.FORMAT_R8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1741
+	for y in 128:
+		for x in 128:
+			flakes.set_pixel(x, y, Color(rng.randf_range(0.55, 1.0), 0, 0))
+	flakes.generate_mipmaps()
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3.ONE * 3.0
+	m.roughness_texture = ImageTexture.create_from_image(flakes)
+	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	m.roughness = 0.34
 	m.metallic = 0.3
 	m.clearcoat_enabled = true
 	m.clearcoat = 0.9

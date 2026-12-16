@@ -12,6 +12,7 @@ extends CanvasLayer
 ##     com a câmera, rota do GPS até o destino marcado e a distância que falta
 ##   · canto de baixo à direita: ações disponíveis empilhadas (texto + tecla) e, embaixo, a arma
 ##     com a munição ou o velocímetro quando está dirigindo
+##   · mira no lugar do cursor com arma de fogo ou de arremesso (hud_crosshair.gd)
 ##   · roda de armas (segurar Tab), dossiê do binóculo, menu do táxi e pausa com os comandos
 
 const ACCENT := Color("ff6b4a")
@@ -52,6 +53,7 @@ var car_card: PanelContainer
 var lbl_car: Label
 var lbl_car_sub: Label
 var wheel: WeaponWheel
+var crosshair: HudCrosshair           # mira na tela com arma de fogo ou de arremesso
 var dossier: PanelContainer
 var dossier_body: VBoxContainer
 var taxi_panel: PanelContainer
@@ -103,6 +105,9 @@ func setup(g: Node) -> void:
 	dialogue = DialogueBox.new()
 	root.add_child(dialogue)
 	dialogue.setup(f_cond, f_body, f_med)
+	crosshair = HudCrosshair.new()
+	root.add_child(crosshair)
+	crosshair.setup(game, f_cond)
 	wheel = WeaponWheel.new()
 	root.add_child(wheel)
 	wheel.setup(game, f_cond, f_med, f_body)

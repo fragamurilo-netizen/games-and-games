@@ -17,6 +17,8 @@ signal prompt_changed(text: String)
 signal binoculars_changed(on: bool)
 signal taxi_menu(open: bool, options: Array)
 
+var _walk_shape: CapsuleShape3D
+
 enum { FOOT, DRIVE, TAXI, USE, SLEEP, SURF, FALLEN, RIDE, FISH }
 
 const WALK := 1.55
@@ -52,6 +54,7 @@ var _use_obj := -1
 var _use_slot := -1
 var _taxi: Vehicle
 var _taxi_dest := Vector3.ZERO
+var _arrival_fare := 0
 var _taxi_start := Vector3.ZERO
 var _taxi_options: Array = []
 var _taxi_pick := 0               # destino marcado no controle (direcional ↑↓, ✕ confirma)
@@ -97,6 +100,7 @@ func setup(g: Node, lk: Dictionary) -> void:
 	floor_snap_length = 0.35
 	var cs := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
+	_walk_shape = cap
 	cap.radius = 0.3
 	cap.height = float(lk.get("altura", 1.75))
 	cs.shape = cap
@@ -194,6 +198,9 @@ func _ride_body() -> void:
 	var st: Dictionary = seats[si]
 	body.visible = true
 	body.global_transform = v.parts.root.global_transform * Transform3D(Basis(Vector3.UP, float(st.get("yaw", 0.0))), st["p"])
+	if st.has("ceiling"):
+		anim.sit_in_car(st)
+		return
 	if float(st.get("h", 0.0)) > 0.0:
 		anim.seat_h = float(st["h"])
 	if mode == DRIVE and v.ride:
@@ -222,7 +229,7 @@ func _foot(delta: float) -> void:
 	var inp := Input.get_vector("mover_esq", "mover_dir", "mover_frente", "mover_tras")
 	var wish := cam.right_flat() * inp.x - cam.forward_flat() * inp.y
 	_crouch = Input.is_action_pressed("agachar")
-	var spd := (SNEAK if _crouch else (RUN if _run_held() else WALK)) * _ground_walk(delta)
+	var spd := (SNEAK if _crouch else (RUN if _run_held() and not (aim and _firearm()) else WALK)) * _ground_walk(delta)
 	if binoculars:
 		spd = 0.0
 	var hv := wish * spd
@@ -641,6 +648,17 @@ func _weapon_tick(delta: float) -> void:
 ## na cabeça), ou na altura do peito no chão vazio.
 func _aim_target() -> Vector3:
 	var t := aim_point + Vector3(0, 1.15, 0)
+	var best := _aim_body()
+	if best:
+		var h := best.head_h
+		if best.ragdoll and best.ragdoll.active:
+			return best.ragdoll.pelvis_position() + Vector3(0, 0.1, 0)
+		t = best.global_position + Vector3(0, h * (0.9 if aim else 0.72), 0)
+	return t
+
+
+## Quem está sob a mira (a pessoa mais perto do ponto do cursor, até 0,9 m), ou null.
+func _aim_body() -> NpcBody:
 	var best: NpcBody = null
 	var bd := 0.9
 	for nb: NpcBody in game.npcs.bodies.values():
@@ -648,12 +666,55 @@ func _aim_target() -> Vector3:
 		if d < bd:
 			bd = d
 			best = nb
-	if best:
-		var h := best.head_h
-		if best.ragdoll and best.ragdoll.active:
-			return best.ragdoll.pelvis_position() + Vector3(0, 0.1, 0)
-		t = best.global_position + Vector3(0, h * (0.9 if aim else 0.72), 0)
-	return t
+	return best
+
+
+## Tudo que a mira na tela precisa saber (hud_crosshair.gd). `tipo` é "fogo", "arremesso" ou ""
+## (soco e arma branca não têm mira). `dispersao` em graus, `recarga` 0..1 ou -1.
+func aim_info() -> Dictionary:
+	if mode != FOOT or binoculars or carrying or not arsenal.has(weapon):
+		return {"tipo": ""}
+	var w: Weapon = arsenal[weapon]
+	if w.is_throw():
+		# o mesmo limite de _throw_weapon: mais longe que o alcance, cai no alcance
+		var flat := Vector3(aim_point.x - global_position.x, 0, aim_point.z - global_position.z)
+		var far := flat.length() > w.reach()
+		var arc := _throw_arc(w)
+		return {"tipo": "arremesso", "alvo": arc["fim"], "arco": arc["pontos"], "parede": arc["parede"], "longe": far, "mirando": aim}
+	if not w.is_firearm():
+		return {"tipo": ""}
+	var wd: Wounds = get_meta("dano") if has_meta("dano") else null
+	var nb := _aim_body()
+	var from := held.muzzle() if held and is_instance_valid(held) else global_position + Vector3(0, 1.38, 0)
+	var tgt := _aim_target()
+	# o que está no caminho do cano até o alvo: onde a bala para de verdade (parede, motor, poste)
+	# e por onde ela passa (vidro, cerca, lataria), com a mesma penetração do tiro, sem contar gente
+	var block := Vector3.INF
+	var seg := tgt - from
+	var pv := Ballistics.preview(get_world_3d(), from, seg.normalized(), seg.length(), w.penetration(), [get_rid()])
+	var stop: Vector3 = pv["para"]
+	if stop != Vector3.INF and stop.distance_to(tgt) > 0.4:
+		block = stop
+	var thru: Array = []
+	for tp: Vector3 in pv["atravessa"]:
+		if tp.distance_to(tgt) > 0.4 and (block == Vector3.INF or from.distance_to(tp) < from.distance_to(block)):
+			thru.append(tp)
+	return {
+		"tipo": "fogo",
+		"alvo": tgt,
+		"bloqueio": block,
+		"atravessa": thru,
+		"chao": aim_point,
+		"de": from,
+		"pessoa": nb,
+		"crianca": nb != null and nb.person != null and nb.person.is_child(),
+		"dispersao": w.spread(clampf(_speed / RUN, 0.0, 1.0), aim, wd.arm_hurt if wd else 0.0, 0.55),
+		"chumbo": w.pellets() > 1,
+		"mirando": aim,
+		"recarga": (1.0 - w.reload_t / maxf(w.reload_len, 0.01)) if w.reloading() else -1.0,
+		"travada": w.jammed,
+		"vazia": w.mag <= 0,
+	}
 
 
 func _shoot(w: Weapon) -> void:
@@ -772,14 +833,9 @@ func _attack() -> void:
 		break
 
 
-## Arremessa granada, coquetel, pedra ou garrafa na direção do cursor, num arco que chega lá.
-func _throw_weapon(w: Weapon) -> void:
-	if int(reserve.get(weapon, 0)) <= 0:
-		game.hud.toast("Acabou: %s" % w.nome(), "info")
-		return
-	reserve[weapon] = int(reserve[weapon]) - 1
-	_cool = 1.0
-	anim.play_action("arremessar")
+## De onde sai e com que velocidade sai o arremesso: [from, vel]. Usado pelo arremesso de
+## verdade e pela prévia da mira (`aim_info`), para os dois darem o mesmo arco.
+func _throw_launch(w: Weapon) -> Array:
 	var from := global_position + Vector3(0, 1.7, 0) + global_transform.basis.z * 0.3
 	var to := aim_point
 	var flat := Vector3(to.x - from.x, 0, to.z - from.z)
@@ -790,7 +846,50 @@ func _throw_weapon(w: Weapon) -> void:
 	var v2 := g * dist * dist / (2.0 * cos(ang) * cos(ang) * maxf(dist * tan(ang) - dy, 0.3))
 	var spd := clampf(sqrt(maxf(v2, 1.0)), 4.0, 26.0)
 	var dir := flat.normalized() if flat.length() > 0.01 else global_transform.basis.z
-	Thrown.launch(w.def, from, dir * cos(ang) * spd + Vector3.UP * sin(ang) * spd, self, self)
+	return [from, dir * cos(ang) * spd + Vector3.UP * sin(ang) * spd]
+
+
+## O arco do arremesso no mundo: pontos da parábola (com a gravidade do projeto) até a primeira
+## coisa que o objeto toca ou até cair abaixo do chão mirado. {pontos, fim, parede}.
+func _throw_arc(w: Weapon) -> Dictionary:
+	var l := _throw_launch(w)
+	var p: Vector3 = l[0]
+	var v: Vector3 = l[1]
+	var g := float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
+	var space := get_world_3d().direct_space_state
+	var pts := PackedVector3Array([p])
+	var floor_y := aim_point.y
+	var dt := 0.04
+	for i in 120:
+		var nv := v + Vector3.DOWN * g * dt
+		var np := p + (v + nv) * 0.5 * dt
+		var q := PhysicsRayQueryParameters3D.create(p, np, 1 | 4 | 32 | 64 | 128)
+		q.exclude = [get_rid()]
+		var hit := space.intersect_ray(q)
+		if hit:
+			pts.append(hit["position"])
+			return {"pontos": pts, "fim": hit["position"], "parede": (hit["normal"] as Vector3).y < 0.6}
+		if np.y <= floor_y and nv.y < 0.0:
+			var t := (p.y - floor_y) / maxf(p.y - np.y, 0.0001)
+			var land := p.lerp(np, clampf(t, 0.0, 1.0))
+			pts.append(land)
+			return {"pontos": pts, "fim": land, "parede": false}
+		p = np
+		v = nv
+		pts.append(p)
+	return {"pontos": pts, "fim": p, "parede": false}
+
+
+## Arremessa granada, coquetel, pedra ou garrafa na direção do cursor, num arco que chega lá.
+func _throw_weapon(w: Weapon) -> void:
+	if int(reserve.get(weapon, 0)) <= 0:
+		game.hud.toast("Acabou: %s" % w.nome(), "info")
+		return
+	reserve[weapon] = int(reserve[weapon]) - 1
+	_cool = 1.0
+	anim.play_action("arremessar")
+	var l := _throw_launch(w)
+	Thrown.launch(w.def, l[0], l[1], self, self)
 	if int(reserve[weapon]) <= 0:
 		weapons.erase(weapon)
 		arsenal.erase(weapon)
@@ -1193,6 +1292,48 @@ func wake_if_morning() -> void:
 
 # ------------------------------------------------------------------ veículos
 
+## Mede até a porta do lado em que a pessoa está, com passagem até a maçaneta.
+func _door_distance(v: Vehicle) -> float:
+	var local := v.to_local(global_position)
+	if absf(local.x) < v.width * 0.42 or absf(local.y) > 0.65 or not v.can_board():
+		return INF
+	var door := Vector3(signf(local.x) * v.width * 0.5, 0, v.parts.exit_left.z)
+	var d := local.distance_to(door)
+	if d > 1.4:
+		return INF
+	var ray := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP,
+		v.to_global(door) + Vector3.UP, collision_mask, [get_rid(), v.get_rid()])
+	return d if get_world_3d().direct_space_state.intersect_ray(ray).is_empty() else INF
+
+
+## Confere chão, passagem e espaço para a cápsula inteira antes de soltar o jogador.
+func _car_exit(v: Vehicle, passenger := false) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = _walk_shape
+	query.collision_mask = collision_mask
+	query.exclude = [get_rid()]
+	for side: float in ([-1.0, 1.0] if passenger else [1.0, -1.0]):
+		var door := v.parts.exit_left
+		door.x *= side
+		var point := v.to_global(door)
+		var floor_ray := PhysicsRayQueryParameters3D.create(point + Vector3.UP * 0.55,
+			point + Vector3.DOWN * 0.85, 1, [v.get_rid(), get_rid()])
+		var ground := space.intersect_ray(floor_ray)
+		if ground.is_empty() or ground.normal.y < cos(floor_max_angle):
+			continue
+		var feet: Vector3 = ground.position + Vector3.UP * 0.06
+		var start := v.to_global(Vector3(side * v.width * 0.45, 0.9, door.z))
+		var path := PhysicsRayQueryParameters3D.create(start, feet + Vector3.UP * 0.9,
+			collision_mask, [get_rid(), v.get_rid()])
+		if not space.intersect_ray(path).is_empty():
+			continue
+		query.transform = Transform3D(Basis.IDENTITY, feet + Vector3.UP * (_walk_shape.height * 0.5))
+		if space.intersect_shape(query, 1).is_empty():
+			return feet
+	return Vector3.INF
+
+
 func _nearest_vehicle(r: float, rideable := false) -> Vehicle:
 	var best: Vehicle = null
 	var bd := r
@@ -1200,6 +1341,10 @@ func _nearest_vehicle(r: float, rideable := false) -> Vehicle:
 		if v == board or rideable and not v.is_light():
 			continue
 		var d := v.global_position.distance_to(global_position) - v.width * 0.5
+		if v.def.get("classe") == "carro":
+			if d > r:
+				continue
+			d = _door_distance(v)
 		if d < bd:
 			bd = d
 			best = v
@@ -1207,11 +1352,11 @@ func _nearest_vehicle(r: float, rideable := false) -> Vehicle:
 
 
 func _try_enter_vehicle() -> void:
-	if carrying:
-		_drop()
 	var v := _nearest_vehicle(3.2)
 	if v == null:
 		return
+	if carrying:
+		_drop()
 	if v.is_light() and not _pay_rental(v):
 		return
 	if v.is_board():
@@ -1256,14 +1401,22 @@ func _try_enter_vehicle() -> void:
 func _exit_vehicle(force := false) -> void:
 	var out := global_position + Vector3(2.0, 0, 0)
 	if is_instance_valid(vehicle):
-		out = vehicle.exit_point()
+		out = vehicle.exit_point() + Vector3.UP * 0.3
+		if vehicle.def.get("classe") == "carro":
+			if not force and not vehicle.can_board():
+				game.hud.toast("Reduza a velocidade para sair.", "info")
+				return
+			var safe := _car_exit(vehicle)
+			if safe.is_finite():
+				out = safe
+			elif not force:
+				game.hud.toast("Portas bloqueadas. Estacione em outro lugar.", "info")
+				return
 		vehicle.set_mode(Vehicle.PARKED)
 		vehicle.velocity = Vector3.ZERO
 		vehicle.speed = 0.0
 		vehicle.driver_id = -1
 		vehicle.locked = false
-		if not force and absf(vehicle.speed) > 6.0:
-			health -= 25.0
 		if vehicle.ride:
 			vehicle.set_brake(false)
 			vehicle.parts.root.rotation.z = -0.25 if vehicle.ride is BikeRide else 0.0
@@ -1271,7 +1424,7 @@ func _exit_vehicle(force := false) -> void:
 	mode = FOOT
 	body.visible = true
 	_collide(true)
-	global_position = out + Vector3(0, 0.3, 0)
+	global_position = out
 	game.camera.set_target(self)
 
 
@@ -1346,9 +1499,7 @@ func _fare() -> int:
 
 
 func _taxi_finish() -> void:
-	var fare := _fare()
-	Game.add_money(-mini(fare, Game.money))
-	game.hud.toast("Corrida: R$ %d" % fare, "dinheiro")
+	_arrival_fare = _fare()
 	_taxi_leave()
 
 
@@ -1358,6 +1509,7 @@ func _taxi_skip() -> void:
 	var fare := 6 + int((_taxi_start.distance_to(_taxi_dest)) * 0.035)
 	Game.add_money(-mini(fare, Game.money))
 	game.hud.toast("Corrida: R$ %d" % fare, "dinheiro")
+	_arrival_fare = 0
 	game.traffic.free_taxi(_taxi)
 	mode = FOOT
 	body.visible = true
@@ -1370,10 +1522,21 @@ func _taxi_skip() -> void:
 
 
 func _taxi_leave() -> void:
-	taxi_menu.emit(false, [])
 	if is_instance_valid(_taxi):
+		if not _taxi.can_board():
+			game.hud.toast("Espere o táxi parar.", "info")
+			return
+		var safe := _car_exit(_taxi, true)
+		if not safe.is_finite():
+			game.hud.toast("As duas portas estão bloqueadas.", "info")
+			return
 		game.traffic.free_taxi(_taxi)
-		global_position = _taxi.exit_point() + Vector3(0, 0.3, 0)
+		global_position = safe
+	if _arrival_fare > 0:
+		Game.add_money(-mini(_arrival_fare, Game.money))
+		game.hud.toast("Corrida: R$ %d" % _arrival_fare, "dinheiro")
+		_arrival_fare = 0
+	taxi_menu.emit(false, [])
 	mode = FOOT
 	body.visible = true
 	_collide(true)

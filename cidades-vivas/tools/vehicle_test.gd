@@ -43,7 +43,42 @@ func _fail(msg: String) -> void:
 	push_error(msg)
 
 
+func _check_car(v: Vehicle, occupants: Array, plates: Dictionary) -> void:
+	if plates.has(v.plate) or v.plate.length() != 7:
+		_fail("%s: placa inválida ou repetida" % v.kind)
+	plates[v.plate] = true
+	for region in ["frente", "tras"]:
+		var bumper: Node3D = v.parts.loose[region][0]
+		var label := bumper.get_node_or_null("placa") as Label3D
+		if not label or label.text != v.plate:
+			_fail("%s: placa ausente ou diferente em %s" % [v.kind, region])
+	if not is_equal_approx(v.chassis.wheelbase(), float(v.def.entre_eixos)):
+		_fail("%s: distância entre eixos divergente" % v.kind)
+	for st: Dictionary in v.parts.seats:
+		for anim: HumanAnimator in occupants:
+			anim.sit_in_car(st)
+			anim.update(0.1)
+			var sk := anim.sk
+			var head := sk.get_bone_global_pose(HumanBuilder.CABECA)
+			var crown := head * (Vector3.UP * (anim.H - sk.get_bone_global_rest(HumanBuilder.CABECA).origin.y))
+			if crown.y > float(st.ceiling) + 0.035:
+				_fail("%s: cabeça acima do teto em %s (%.2f m, excesso %.3f)" % [v.kind, st.p, anim.H, crown.y - float(st.ceiling)])
+			var foot := sk.get_bone_global_pose(HumanBuilder.PE_E).origin
+			var knee := sk.get_bone_global_pose(HumanBuilder.CANELA_E).origin
+			if foot.y < 0.0 or knee.z > float(st.foot_z) + 0.05:
+				_fail("%s: perna fora do espaço do banco" % v.kind)
+
+
 func _run() -> void:
+	var occupants := []
+	var plates := {}
+	for height: float in [1.55, 1.85, 1.95]:
+		var body := HumanBuilder.instantiate({"sexo": "m", "idade": 32, "altura": height})
+		add_child(body)
+		body.visible = false
+		var anim := HumanAnimator.new()
+		anim.setup(body.get_node("esqueleto"), body.get_meta("j"), 1)
+		occupants.append(anim)
 	# 1) catálogo: todo modelo monta, tem lugar de motorista e cabine
 	var t0 := Time.get_ticks_msec()
 	var n_models := 0
@@ -60,10 +95,18 @@ func _run() -> void:
 		if not has_driver:
 			_fail("%s: sem lugar de motorista" % id)
 		var want := int(vd.get("assentos", 1))
+		if vd.get("classe") == "carro":
+			_check_car(v, occupants, plates)
+		if vd.get("classe") == "carro" and seats.size() != want:
+			_fail("%s: esperava %d lugares, montou %d" % [id, want, seats.size()])
 		if vd.get("classe", "") in ["carro", "caminhao", "onibus"] and seats.size() < mini(want, 2):
 			_fail("%s: só %d lugares (catálogo diz %d)" % [id, seats.size(), want])
 		v.free()
 	print("catálogo: %d modelos montados em %d ms" % [n_models, Time.get_ticks_msec() - t0])
+	print("Carros verificados: ", plates.size())
+	if "--catalogo" in OS.get_cmdline_user_args():
+		get_tree().quit(0 if fails.is_empty() else 1)
+		return
 	# 2) partida de verdade
 	g = load("res://scripts/game_root.gd").new()
 	g.name = "Jogo"

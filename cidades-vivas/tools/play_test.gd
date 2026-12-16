@@ -101,6 +101,12 @@ func _run() -> void:
 			pl.global_position = car.global_position
 			await get_tree().process_frame
 		await _shot("05_dirigindo")
+		Input.action_press("freio_mao")
+		for frame in 180:
+			if car.can_board():
+				break
+			await get_tree().physics_frame
+		Input.action_release("freio_mao")
 		pl._exit_vehicle()
 	# crime e polícia
 	await _frames(5)

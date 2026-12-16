@@ -16,15 +16,11 @@ var v: Vehicle
 var region := {"frente": 0.0, "tras": 0.0, "esquerda": 0.0, "direita": 0.0}
 var dents := 0
 var dropped: Array = []          # peças que já caíram (para o teste e para a oficina)
-var _cool := 0.0
+var _last_hit := {}
 
 
 func setup(vehicle: Vehicle) -> void:
 	v = vehicle
-
-
-func tick(delta: float) -> void:
-	_cool = maxf(_cool - delta, 0.0)
 
 
 ## Região do carro de um ponto no espaço do visual.
@@ -46,14 +42,23 @@ func hit(at: Vector3, normal: Vector3, impact: float) -> void:
 	if dent.length() < 0.5:
 		return
 	var rg := region_of(lp)
+	# Um contato prolongado conta uma vez. Outro painel pode receber a segunda
+	# pancada no mesmo quadro, inclusive em carros estacionados empurrados.
+	var frame := Engine.get_physics_frames()
+	var last: Dictionary = _last_hit.get(rg, {})
+	var previous := 0.0
+	if not last.is_empty() and frame - int(last.frame) < Engine.physics_ticks_per_second * 0.2:
+		if lp.distance_squared_to(last.point) < 0.36:
+			previous = float(last.peak)
+			if impact <= previous:
+				return
+	_last_hit[rg] = {"frame": frame, "point": lp, "peak": impact}
 	if impact >= COUNT_MIN:
-		region[rg] = float(region[rg]) + impact
-	# a lataria só amassa de novo depois de um instante (a mesma batida dura vários quadros)
-	if _cool <= 0.0:
-		_cool = 0.2
-		var depth := clampf(impact * 0.016, 0.01, 0.22)
-		var radius := clampf(0.3 + impact * 0.035, 0.3, 0.95)
-		deform(lp, dent, depth, radius)
+		region[rg] = float(region[rg]) + impact - (previous if previous >= COUNT_MIN else 0.0)
+	var crush := 0.019 if rg in ["frente", "tras"] else 0.012
+	var depth := minf(impact * crush, 0.28) - minf(previous * crush, 0.28)
+	if depth > 0.001:
+		deform(lp, dent, depth, minf(0.4 + impact * 0.038, 1.05))
 	if float(region[rg]) >= float(DETACH[rg]) or impact >= float(DETACH[rg]) * 1.4:
 		_detach(rg, dent)
 
@@ -69,16 +74,29 @@ func deform(lp: Vector3, dent: Vector3, depth: float, radius: float) -> void:
 	for si in mesh.get_surface_count():
 		var arrays := mesh.surface_get_arrays(si)
 		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var folds := Vector3(17, 21, 13)
 		for i in verts.size():
 			var p := verts[i]
-			var d2 := p.distance_squared_to(lp)
-			if d2 < r2:
-				var f := 1.0 - sqrt(d2) / radius
-				f *= f
-				# chapa amassa irregular (dobras), não como uma esfera lisa
-				var wob := 0.75 + 0.5 * sin(p.x * 23.0 + p.y * 17.0 + p.z * 29.0)
-				verts[i] = p + dent * depth * f * wob
-				moved += 1
+			var offset := p - lp
+			var t := 1.0 - offset.length_squared() / r2
+			if t <= 0.0:
+				continue
+			# A dobra perde força e inclinação na borda. A derivada do deslocamento
+			# gira a normal original sem apagar os vincos da malha nem criar costuras.
+			var phase := p.dot(folds)
+			var wrinkle := 0.91 + 0.09 * sin(phase)
+			var falloff := t * t * (3.0 - 2.0 * t)
+			var grad := -12.0 * t * (1.0 - t) * offset * wrinkle / r2
+			grad += folds * (falloff * 0.09 * cos(phase))
+			grad *= depth
+			var n := normals[i]
+			var bent := n * (1.0 + dent.dot(grad)) - grad * n.dot(dent)
+			if bent.length_squared() > 0.0001:
+				normals[i] = bent.normalized()
+			verts[i] = p + dent * depth * falloff * wrinkle
+			moved += 1
+		arrays[Mesh.ARRAY_NORMAL] = normals
 		arrays[Mesh.ARRAY_VERTEX] = verts
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		out.surface_set_material(si, mesh.surface_get_material(si))
