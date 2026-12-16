@@ -593,3 +593,38 @@ Falta (próximos passos, por ordem de ganho):
 5. Briga entre moradores, com tudo passando pelo `ActionGate`.
 6. Necessidades (fome, sono...) dos moradores do mapa gerado mudarem a agenda do dia.
 7. Som: buzina, freada e batida ainda são só acontecimento (`Bus.noise`), sem áudio.
+
+## Moradores que não se atravessam (branch `claude/project-thread-pnvid9`, em cima da `claude/project-thread-a69srh`)
+
+Pedido do dono: moradores desviando uns dos outros, sem ocupar o mesmo espaço, com animação de
+desvio e de esbarrão. Partiu do rascunho que a frente da IA deixou.
+
+Feito:
+- `scripts/life/crowd.gd` (`Crowd`, rodado pelo `LifeSystem._crowd_step` a cada quadro só para
+  quem tem corpo na tela): desvio pela direita de quem vem de frente, contorna parado e caído,
+  quem cruza o caminho de outro cede a vez (`Person.pace` freia o passo), fila atrás de quem
+  parou, separação de quem se encosta, limite para o desvio não sair da linha da rota
+  (`_keep_on_route`: 1,3 m na rua, 0,4 m dentro de prédio), jogador a pé conta como obstáculo.
+- Encontrão (alguém correndo ou dois que se cruzam sem ver): os dois param um instante; quem
+  levou de alguém correndo cambaleia (`bump_hard`), o resto faz o "esbarrao" de ombro
+  (`HumanAnimator`, lado em `action_side`). Falas pelo jeito (`Mind` amabilidade e
+  neuroticismo): desculpa, "tudo bem" ou reclamação (`data/lines.json`: `esbarrao`,
+  `esbarrao_desculpa`, `esbarrao_tudo_bem`). `LifeSystem.say_later` para a resposta.
+- `Person.pace` multiplica o passo em `SimWorld._walk` e `RegionSim._step` (uma linha em cada).
+- Teste: `-- --tool=crowd_test` (uns 40 s; `--so-logica` roda só a parte sem o jogo, em 1 s, a
+  60 quadros por segundo: de frente, parado no caminho, cruzando, corredor, fila, mesmo lugar,
+  multidão de 16). No CI. Fotos das animações: `--tool=crowd_shots --out=pasta` (precisa de tela).
+- Armadilha: sem tela o jogo roda a ~4 quadros por segundo aqui; teste de movimento dentro do
+  jogo fica instável por isso. A lógica é testada fora do jogo; dentro, só a integração.
+
+Estado: pronto para revisão; `check`, `life_test` e `crowd_test` passam.
+
+Falta (por ordem de ganho):
+1. Pedestre distraído no celular andando (não desvia, esbarra mais) e grupos que andam juntos
+   (casal, família de mãos dadas) desviando como um bloco.
+2. Desvio em volta de obstáculos fixos (poste, banca, mesa de bar) e de carro parado na
+   calçada: hoje só gente e o jogador contam.
+3. Encontrão que vira discussão ou briga para quem é esquentado, passando pelo `ActionGate`.
+4. Criança correndo que esbarra em adulto e pede desculpa; idoso que cai com encontrão forte
+   (cuidar das regras de idade).
+5. Som do encontrão.
