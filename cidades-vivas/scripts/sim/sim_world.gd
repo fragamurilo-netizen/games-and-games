@@ -1104,6 +1104,25 @@ func fall_down(p: Person, minutes := 4.0) -> void:
 	p.label = "Caído"
 
 
+## Ferido grave (tiro, facada, membro perdido): cai, sangra, rasteja e pede ajuda até ser
+## socorrido ou morrer (GDD cap. 4.3). Quem decide a morte é o sangramento (`Wounds`).
+func wound_down(p: Person) -> void:
+	if not ActionGate.allows("tiro", {"age": 30}, p):
+		knock_out(p)
+		return
+	_release(p)
+	p.talk_to = -1
+	p.goal = {"act": "ferido_grave", "bid": p.bid, "floor": p.floor_i}
+	p.state = Person.ACT
+	p.act_until = Clock.minutes + 600.0
+	p.pose = "caido"
+	p.seat = 0.0
+	p.running = false
+	p.label = "Ferido grave"
+	p.fear = 1.0
+	p.say(_line("agredido"), 4.0)
+
+
 ## Cai e fica um tempo no chão; depois levanta com pouca vida e vai embora.
 func knock_out(p: Person, minutes := 25.0) -> void:
 	_release(p)

@@ -5,6 +5,7 @@ extends CharacterBody3D
 ## (camada "atores"). Some quando a pessoa fica longe da câmera; a pessoa continua vivendo.
 
 const LAYER_ACTOR := 2
+const Bn = preload("res://scripts/actors/body/bones.gd")
 
 var person: Person
 var sim: SimWorld
@@ -25,6 +26,9 @@ var _getup_pos := Vector3.ZERO
 const MAX_RAGDOLLS := 14
 static var _active_ragdolls := 0
 
+
+var weapon_def: Dictionary = {}     # arma na mão (policial, soldado de facção, morador armado)
+var held: HeldWeapon
 
 var _job: HumanBuilder.BuildJob      # corpo novo sendo montado em segundo plano (troca de roupa)
 
@@ -77,6 +81,12 @@ func _apply_body(built: Dictionary) -> void:
 		anim.set_pose(old_pose, 0.01)
 		anim.update(0.016)
 	head_h = float((body.get_meta("j") as Dictionary)["H"])
+	# membros perdidos continuam perdidos quando o corpo é refeito (troca de roupa, volta à tela)
+	if person.has_meta("membros_perdidos"):
+		for c: int in person.get_meta("membros_perdidos"):
+			Dismember.cut(self, c, Vector3.ZERO, false)
+	if weapon_def.size() > 0:
+		held = HeldWeapon.equip(body, weapon_def)
 
 
 ## A aparência mudou (uniforme, roupa, corpo): monta o corpo novo em segundo plano; o antigo
@@ -93,6 +103,15 @@ func has_key_for(building: Node, unit: String) -> bool:
 
 func _process(delta: float) -> void:
 	var p := person
+	if has_meta("dano"):
+		var wd: Wounds = get_meta("dano")
+		wd.tick(delta)
+		if anim:
+			anim.limp = wd.leg_hurt
+			anim.arm_hurt = wd.arm_hurt
+	if held and is_instance_valid(held):
+		var fwd := global_transform.basis.z
+		held.place(fwd, anim.aiming if anim else false, fwd)
 	if ragdoll and ragdoll.active:
 		_ragdoll_tick(delta)
 		return
@@ -135,6 +154,10 @@ func _process(delta: float) -> void:
 			pose = "em_pe"
 	if p.fear > 0.6 and p.state == Person.ACT:
 		pose = "encolhido"
+	if p.state == Person.ACT and p.goal.get("act", "") == "ferido_grave":
+		pose = "rastejar" if _down_pose == "caido_brucos" and fmod(Time.get_ticks_msec() * 0.001 + p.id, 14.0) < 5.0 else ("caido_brucos" if _down_pose == "caido_brucos" else "agonia")
+	elif p.alive() and has_meta("dano") and (get_meta("dano") as Wounds).shock > 0.5 and p.state != Person.FLEE:
+		pose = "choque"
 	if wpose != "":
 		pose = wpose
 	if pose in ["caido", "morto"] and _down_pose == "caido_brucos":
@@ -190,12 +213,13 @@ func knock_down(impulse: Vector3) -> void:
 			return
 		var kg := Anatomy.kg(person.looks)
 		ragdoll = Ragdoll.build(body.get_node("esqueleto"), kg)
+		_ragdoll_skip_severed()
 	if not ragdoll.active:
 		_active_ragdolls += 1
 	ragdoll.start(impulse)
 	_rag_t = 0.0
 	_cap.disabled = true
-	if person.alive() and person.goal.get("act", "") != "nocaute":
+	if person.alive() and not person.goal.get("act", "") in ["nocaute", "ferido_grave"]:
 		sim.fall_down(person, 4.0)
 
 
@@ -253,7 +277,7 @@ func _should_get_up() -> bool:
 	if _down_pose == "" or not person.alive():
 		return false
 	var act: String = person.goal.get("act", "")
-	return not (person.state == Person.ACT and act in ["caido_chao", "nocaute"])
+	return not (person.state == Person.ACT and act in ["caido_chao", "nocaute", "ferido_grave"])
 
 
 ## Levantar animado (de costas: senta, ajoelha, fica de pé; de bruços: flexão, de quatro,
@@ -360,3 +384,58 @@ func hit(dmg: float, from: Vector3, action := "soco", impulse := Vector3.ZERO) -
 		knock_down(impulse)
 	else:
 		anim.play_action("cambalear")
+
+
+# ------------------------------------------------------------------ armas e ferimentos
+
+## O corpo reage a um acerto já aplicado por `Wounds` (tiro, golpe, explosão, objeto): cambaleia
+## ou cai de verdade (ragdoll), com o impulso no osso atingido.
+func on_hit_physics(dmg: float, from: Vector3, action: String, dir: Vector3, hit: Dictionary) -> void:
+	var down: bool = not person.alive() or person.goal.get("act", "") in ["nocaute", "ferido_grave"]
+	var strong := dmg >= 26.0 or action in ["explosao", "atropelamento", "arremesso"] and dmg >= 10.0
+	if ragdoll and ragdoll.active:
+		var bi := int(hit.get("osso", 0))
+		var pb: PhysicalBone3D = ragdoll.bones.get(bi, ragdoll.bones.get(Bn.RAIZ))
+		if pb:
+			pb.apply_central_impulse(dir.normalized() * minf(dmg, 120.0) * 0.12)
+		return
+	if strong or down:
+		var d := dir
+		d.y = 0.0
+		d = d.normalized() if d.length() > 0.01 else (global_position - from).normalized()
+		var impulse := (d * 1.6 + Vector3.UP * 0.35) * minf(dmg, 90.0) * (1.6 if action == "explosao" else 1.0)
+		knock_down(impulse)
+		if ragdoll and ragdoll.active:
+			var bi2 := int(hit.get("osso", 0))
+			if ragdoll.bones.has(bi2):
+				(ragdoll.bones[bi2] as PhysicalBone3D).apply_central_impulse(d * minf(dmg, 90.0) * 0.08)
+
+
+## Perdeu um membro: larga a arma se foi a mão que a segurava; perna perdida derruba.
+func on_severed(cut: int, impulse: Vector3) -> void:
+	if cut in [Bn.BRACO_D, Bn.ANTEBRACO_D, Bn.MAO_D] and held:
+		held.queue_free()
+		held = null
+		weapon_def = {}
+	if cut in [Bn.COXA_E, Bn.COXA_D, Bn.CANELA_E, Bn.CANELA_D, Bn.PE_E, Bn.PE_D] and not (ragdoll and ragdoll.active):
+		knock_down(impulse * 0.5)
+
+
+func _ragdoll_skip_severed() -> void:
+	if not person.has_meta("membros_perdidos"):
+		return
+	for c: int in person.get_meta("membros_perdidos"):
+		for bi: int in Wounds.subtree(c):
+			if ragdoll.bones.has(bi):
+				var pb: PhysicalBone3D = ragdoll.bones[bi]
+				pb.collision_layer = 0
+				pb.collision_mask = 0
+
+
+## Põe (ou tira) uma arma na mão do morador.
+func arm_with(weapon_id: String) -> void:
+	weapon_def = DB.weapons.get(weapon_id, {})
+	if anim:
+		anim.hold = String(weapon_def.get("empunhadura", "")) if weapon_def.size() > 0 else ""
+	if body:
+		held = HeldWeapon.equip(body, weapon_def)

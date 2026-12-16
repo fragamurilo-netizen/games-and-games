@@ -1,0 +1,4201 @@
+{
+ "_doc": "Catálogo de armas (GDD cap. 16.4): modelos inventados, sem nome, marca ou desenho de arma real. Distâncias em metros, tempos em segundos, peso em kg, preço em reais. dispersao em graus; recuo sobe a mira por tiro; corte (0 a 1, branca) ou o do calibre decide o desmembramento. Toda arma passa pelo ActionGate pela 'acao': crianças e adolescentes nunca são atingidos.",
+ "calibres": [
+  {
+   "id": "22lr",
+   "nome": ".22 curto e longo",
+   "dano": 14,
+   "penetracao": 6,
+   "corte": 0.05,
+   "velocidade": 330,
+   "preco_caixa": 60,
+   "caixa": 50
+  },
+  {
+   "id": "32",
+   "nome": ".32",
+   "dano": 18,
+   "penetracao": 8,
+   "corte": 0.08,
+   "velocidade": 290,
+   "preco_caixa": 90,
+   "caixa": 50
+  },
+  {
+   "id": "38",
+   "nome": ".38",
+   "dano": 26,
+   "penetracao": 12,
+   "corte": 0.14,
+   "velocidade": 270,
+   "preco_caixa": 120,
+   "caixa": 50
+  },
+  {
+   "id": "357",
+   "nome": ".357",
+   "dano": 38,
+   "penetracao": 20,
+   "corte": 0.3,
+   "velocidade": 430,
+   "preco_caixa": 220,
+   "caixa": 50
+  },
+  {
+   "id": "44",
+   "nome": ".44 pesado",
+   "dano": 46,
+   "penetracao": 24,
+   "corte": 0.45,
+   "velocidade": 450,
+   "preco_caixa": 300,
+   "caixa": 50
+  },
+  {
+   "id": "380",
+   "nome": ".380",
+   "dano": 22,
+   "penetracao": 10,
+   "corte": 0.1,
+   "velocidade": 290,
+   "preco_caixa": 110,
+   "caixa": 50
+  },
+  {
+   "id": "9mm",
+   "nome": "9 mm",
+   "dano": 30,
+   "penetracao": 16,
+   "corte": 0.18,
+   "velocidade": 360,
+   "preco_caixa": 140,
+   "caixa": 50
+  },
+  {
+   "id": "40",
+   "nome": ".40",
+   "dano": 34,
+   "penetracao": 18,
+   "corte": 0.24,
+   "velocidade": 330,
+   "preco_caixa": 170,
+   "caixa": 50
+  },
+  {
+   "id": "45",
+   "nome": ".45",
+   "dano": 38,
+   "penetracao": 16,
+   "corte": 0.3,
+   "velocidade": 260,
+   "preco_caixa": 200,
+   "caixa": 50
+  },
+  {
+   "id": "57",
+   "nome": "5,7 mm",
+   "dano": 26,
+   "penetracao": 34,
+   "corte": 0.16,
+   "velocidade": 650,
+   "preco_caixa": 320,
+   "caixa": 50
+  },
+  {
+   "id": "12_chumbo",
+   "nome": "12 (chumbo grosso)",
+   "dano": 11,
+   "penetracao": 7,
+   "corte": 0.42,
+   "velocidade": 400,
+   "preco_caixa": 160,
+   "caixa": 25
+  },
+  {
+   "id": "12_balote",
+   "nome": "12 (balote)",
+   "dano": 82,
+   "penetracao": 20,
+   "corte": 1.1,
+   "velocidade": 450,
+   "preco_caixa": 180,
+   "caixa": 25
+  },
+  {
+   "id": "20_chumbo",
+   "nome": "20 (chumbo)",
+   "dano": 8,
+   "penetracao": 5,
+   "corte": 0.3,
+   "velocidade": 390,
+   "preco_caixa": 130,
+   "caixa": 25
+  },
+  {
+   "id": "36_chumbo",
+   "nome": "36 (chumbo fino)",
+   "dano": 5,
+   "penetracao": 3,
+   "corte": 0.12,
+   "velocidade": 360,
+   "preco_caixa": 90,
+   "caixa": 25
+  },
+  {
+   "id": "556",
+   "nome": "5,56 mm",
+   "dano": 44,
+   "penetracao": 40,
+   "corte": 0.55,
+   "velocidade": 920,
+   "preco_caixa": 260,
+   "caixa": 30
+  },
+  {
+   "id": "762c",
+   "nome": "7,62 curto",
+   "dano": 52,
+   "penetracao": 44,
+   "corte": 0.75,
+   "velocidade": 720,
+   "preco_caixa": 280,
+   "caixa": 30
+  },
+  {
+   "id": "762l",
+   "nome": "7,62 longo",
+   "dano": 64,
+   "penetracao": 60,
+   "corte": 1.0,
+   "velocidade": 840,
+   "preco_caixa": 340,
+   "caixa": 20
+  },
+  {
+   "id": "308_caca",
+   "nome": ".308 de caça",
+   "dano": 62,
+   "penetracao": 48,
+   "corte": 0.95,
+   "velocidade": 820,
+   "preco_caixa": 300,
+   "caixa": 20
+  },
+  {
+   "id": "338",
+   "nome": ".338 de longa distância",
+   "dano": 92,
+   "penetracao": 80,
+   "corte": 1.6,
+   "velocidade": 900,
+   "preco_caixa": 900,
+   "caixa": 10
+  },
+  {
+   "id": "50",
+   "nome": ".50 pesado",
+   "dano": 160,
+   "penetracao": 140,
+   "corte": 3.0,
+   "velocidade": 890,
+   "preco_caixa": 1800,
+   "caixa": 10
+  },
+  {
+   "id": "granada_40",
+   "nome": "Granada de 40 mm",
+   "dano": 0,
+   "penetracao": 0,
+   "corte": 0.0,
+   "velocidade": 76,
+   "preco_caixa": 1200,
+   "caixa": 6
+  },
+  {
+   "id": "borracha_12",
+   "nome": "12 (borracha)",
+   "dano": 9,
+   "penetracao": 0,
+   "corte": 0.0,
+   "velocidade": 120,
+   "preco_caixa": 140,
+   "caixa": 25
+  },
+  {
+   "id": "pressao",
+   "nome": "Chumbinho de pressão",
+   "dano": 3,
+   "penetracao": 1,
+   "corte": 0.0,
+   "velocidade": 180,
+   "preco_caixa": 25,
+   "caixa": 250
+  },
+  {
+   "id": "prego",
+   "nome": "Prego de pistola de pregos",
+   "dano": 9,
+   "penetracao": 6,
+   "corte": 0.0,
+   "velocidade": 120,
+   "preco_caixa": 40,
+   "caixa": 300
+  },
+  {
+   "id": "dardo_choque",
+   "nome": "Cartucho de choque",
+   "dano": 0,
+   "penetracao": 0,
+   "corte": 0.0,
+   "velocidade": 55,
+   "preco_caixa": 200,
+   "caixa": 2
+  }
+ ],
+ "municao_tipos": [
+  {
+   "id": "comum",
+   "nome": "Comum",
+   "dano": 1.0,
+   "penetracao": 1.0,
+   "corte": 1.0,
+   "preco": 1.0
+  },
+  {
+   "id": "ponta_oca",
+   "nome": "Ponta oca",
+   "dano": 1.3,
+   "penetracao": 0.6,
+   "corte": 1.25,
+   "preco": 1.6
+  },
+  {
+   "id": "perfurante",
+   "nome": "Perfurante",
+   "dano": 0.9,
+   "penetracao": 1.9,
+   "corte": 0.85,
+   "preco": 2.4
+  }
+ ],
+ "mods": [
+  {
+   "id": "mira_ponto",
+   "nome": "Mira de ponto vermelho",
+   "dispersao": 0.8,
+   "preco": 1800
+  },
+  {
+   "id": "luneta",
+   "nome": "Luneta",
+   "dispersao": 0.55,
+   "alcance": 1.3,
+   "preco": 3200
+  },
+  {
+   "id": "lanterna",
+   "nome": "Lanterna",
+   "luz": true,
+   "preco": 600
+  },
+  {
+   "id": "laser",
+   "nome": "Laser",
+   "dispersao": 0.85,
+   "preco": 900
+  },
+  {
+   "id": "silenciador",
+   "nome": "Silenciador",
+   "barulho": 0.35,
+   "dano": 0.95,
+   "preco": 7000,
+   "legal": "proibido"
+  },
+  {
+   "id": "carregador_estendido",
+   "nome": "Carregador estendido",
+   "capacidade": 1.6,
+   "recarga": 1.15,
+   "preco": 700
+  },
+  {
+   "id": "empunhadura",
+   "nome": "Empunhadura frontal",
+   "recuo": 0.8,
+   "preco": 500
+  },
+  {
+   "id": "coronha",
+   "nome": "Coronha ajustável",
+   "recuo": 0.85,
+   "preco": 900
+  },
+  {
+   "id": "bipe",
+   "nome": "Bipé",
+   "recuo": 0.5,
+   "dispersao": 0.7,
+   "preco": 700
+  }
+ ],
+ "resistencia": {
+  "_doc": "Quanto cada material segura de penetração por espessura típica (mesma escala do calibre).",
+  "vidro": 2,
+  "tecido": 1,
+  "madeira": 14,
+  "drywall": 10,
+  "lataria": 10,
+  "porta_carro": 18,
+  "motor": 220,
+  "alvenaria": 70,
+  "concreto": 160,
+  "metal": 60,
+  "carne": 14,
+  "agua": 40,
+  "pneu": 20,
+  "terra": 300
+ },
+ "violencia": {
+  "_doc": "Opção do menu (cap. 4.3). Gore só existe em adultos, em qualquer opção.",
+  "padrao": "brutal",
+  "niveis": {
+   "contida": {
+    "sangue": 0.25,
+    "desmembrar": false,
+    "decalques": 60
+   },
+   "realista": {
+    "sangue": 1.0,
+    "desmembrar": true,
+    "corte": 0.7,
+    "decalques": 400
+   },
+   "brutal": {
+    "sangue": 1.6,
+    "desmembrar": true,
+    "corte": 1.0,
+    "decalques": 900
+   }
+  }
+ },
+ "regioes": {
+  "_doc": "Multiplicador de dano, integridade da parte (dano acumulado para separar) e efeito.",
+  "cabeca": {
+   "dano": 3.2,
+   "integridade": 95,
+   "efeito": "desmaio"
+  },
+  "pescoco": {
+   "dano": 2.4,
+   "integridade": 70,
+   "efeito": "sangramento"
+  },
+  "peito": {
+   "dano": 1.35,
+   "efeito": "pulmao"
+  },
+  "costas": {
+   "dano": 1.25,
+   "efeito": "pulmao"
+  },
+  "abdomen": {
+   "dano": 1.15,
+   "efeito": "sangramento"
+  },
+  "pelve": {
+   "dano": 1.05,
+   "efeito": "manca"
+  },
+  "ombro": {
+   "dano": 0.8,
+   "efeito": "mira"
+  },
+  "braco": {
+   "dano": 0.65,
+   "integridade": 70,
+   "efeito": "mira"
+  },
+  "antebraco": {
+   "dano": 0.6,
+   "integridade": 55,
+   "efeito": "mira"
+  },
+  "mao": {
+   "dano": 0.45,
+   "integridade": 30,
+   "efeito": "larga_arma"
+  },
+  "coxa": {
+   "dano": 0.8,
+   "integridade": 95,
+   "efeito": "manca"
+  },
+  "perna": {
+   "dano": 0.7,
+   "integridade": 70,
+   "efeito": "manca"
+  },
+  "pe": {
+   "dano": 0.5,
+   "integridade": 35,
+   "efeito": "manca"
+  }
+ },
+ "armas": [
+  {
+   "id": "faca_cozinha",
+   "nome": "Faca de cozinha",
+   "categoria": "branca",
+   "fabricante": "Objeto doméstico",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "faca",
+   "golpe": "estocada",
+   "dano": 22,
+   "corte": 0.12,
+   "alcance": 0.9,
+   "cadencia": 0.45,
+   "peso": 0.25,
+   "preco": 25,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 4,
+   "ferimento": "perfuracao",
+   "modelo": {
+    "tipo": "faca",
+    "lamina": 0.32
+   }
+  },
+  {
+   "id": "faca_pao",
+   "nome": "Faca de pão serrilhada",
+   "categoria": "branca",
+   "fabricante": "Objeto doméstico",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "faca",
+   "golpe": "corte",
+   "dano": 18,
+   "corte": 0.08,
+   "alcance": 0.95,
+   "cadencia": 0.5,
+   "peso": 0.2,
+   "preco": 18,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 4,
+   "ferimento": "corte",
+   "modelo": {
+    "tipo": "faca",
+    "lamina": 0.33
+   }
+  },
+  {
+   "id": "faca_churrasco",
+   "nome": "Faca de churrasco",
+   "categoria": "branca",
+   "fabricante": "Objeto doméstico",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "faca",
+   "golpe": "estocada",
+   "dano": 24,
+   "corte": 0.14,
+   "alcance": 0.9,
+   "cadencia": 0.45,
+   "peso": 0.25,
+   "preco": 60,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 4,
+   "ferimento": "perfuracao",
+   "modelo": {
+    "tipo": "faca",
+    "lamina": 0.32
+   }
+  },
+  {
+   "id": "peixeira",
+   "nome": "Peixeira de 10 polegadas",
+   "categoria": "branca",
+   "fabricante": "Metalúrgica Serrana",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "faca",
+   "golpe": "estocada",
+   "dano": 28,
+   "corte": 0.22,
+   "alcance": 1.0,
+   "cadencia": 0.5,
+   "peso": 0.3,
+   "preco": 70,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 4,
+   "ferimento": "perfuracao",
+   "modelo": {
+    "tipo": "faca",
+    "lamina": 0.35
+   }
+  },
+  {
+   "id": "canivete",
+   "nome": "Canivete de bolso",
+   "categoria": "branca",
+   "fabricante": "Metalúrgica Serrana",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "faca",
+   "golpe": "estocada",
+   "dano": 16,
+   "corte": 0.04,
+   "alcance": 0.75,
+   "cadencia": 0.4,
+   "peso": 0.12,
+   "preco": 40,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 4,
+   "ferimento": "perfuracao",
+   "modelo": {
+    "tipo": "faca",
+    "lamina": 0.26
+   }
+  },
+  {
+   "id": "canivete_mola",
+   "nome": "Canivete de mola",
+   "categoria": "branca",
+   "fabricante": "Importada (sem fabricante nacional)",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "faca",
+   "golpe": "estocada",
+   "dano": 18,
+   "corte": 0.05,
+   "alcance": 0.75,
+   "cadencia": 0.38,
+   "peso": 0.14,
+   "preco": 120,
+   "legal": "proibido",
+   "acao": "golpe_arma",
+   "barulho": 4,
+   "ferimento": "perfuracao",
+   "modelo": {
+    "tipo": "faca",
+    "lamina": 0.26
+   }
+  },
+  {
+   "id": "faca_tatica",
+   "nome": "Faca tática de lâmina fixa",
+   "categoria": "branca",
+   "fabricante": "Tapajós Defesa",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "faca",
+   "golpe": "estocada",
+   "dano": 30,
+   "corte": 0.2,
+   "alcance": 0.95,
+   "cadencia": 0.42,
+   "peso": 0.35,
+   "preco": 320,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 4,
+   "ferimento": "perfuracao",
+   "modelo": {
+    "tipo": "faca",
+    "lamina": 0.33
+   }
+  },
+  {
+   "id": "faca_acougueiro",
+   "nome": "Faca de açougueiro",
+   "categoria": "branca",
+   "fabricante": "Metalúrgica Serrana",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "faca",
+   "golpe": "corte",
+   "dano": 32,
+   "corte": 0.3,
+   "alcance": 1.0,
+   "cadencia": 0.55,
+   "peso": 0.35,
+   "preco": 90,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 4,
+   "ferimento": "corte",
+   "modelo": {
+    "tipo": "faca",
+    "lamina": 0.35
+   }
+  },
+  {
+   "id": "cutelo",
+   "nome": "Cutelo de açougue",
+   "categoria": "branca",
+   "fabricante": "Metalúrgica Serrana",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "machado_curto",
+   "golpe": "corte",
+   "dano": 40,
+   "corte": 0.55,
+   "alcance": 0.95,
+   "cadencia": 0.7,
+   "peso": 0.9,
+   "preco": 110,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 4,
+   "ferimento": "corte",
+   "modelo": {
+    "tipo": "machado_curto",
+    "lamina": 0.33
+   }
+  },
+  {
+   "id": "facao",
+   "nome": "Facão de mato",
+   "categoria": "branca",
+   "fabricante": "Metalúrgica Serrana",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "facao",
+   "golpe": "corte",
+   "dano": 42,
+   "corte": 0.6,
+   "alcance": 1.25,
+   "cadencia": 0.75,
+   "peso": 0.7,
+   "preco": 65,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 4,
+   "ferimento": "corte",
+   "modelo": {
+    "tipo": "facao",
+    "lamina": 0.44
+   }
+  },
+  {
+   "id": "facao_cana",
+   "nome": "Facão de cana",
+   "categoria": "branca",
+   "fabricante": "Ferramenta comum",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "facao",
+   "golpe": "corte",
+   "dano": 44,
+   "corte": 0.65,
+   "alcance": 1.3,
+   "cadencia": 0.8,
+   "peso": 0.75,
+   "preco": 55,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 4,
+   "ferimento": "corte",
+   "modelo": {
+    "tipo": "facao",
+    "lamina": 0.45
+   }
+  },
+  {
+   "id": "machado",
+   "nome": "Machado de lenha",
+   "categoria": "branca",
+   "fabricante": "Ferramenta comum",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "machado",
+   "golpe": "corte",
+   "dano": 58,
+   "corte": 0.85,
+   "alcance": 1.35,
+   "cadencia": 1.15,
+   "peso": 1.8,
+   "preco": 140,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 4,
+   "ferimento": "corte",
+   "modelo": {
+    "tipo": "machado",
+    "lamina": 0.47
+   }
+  },
+  {
+   "id": "machadinha",
+   "nome": "Machadinha",
+   "categoria": "branca",
+   "fabricante": "Ferramenta comum",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "machado_curto",
+   "golpe": "corte",
+   "dano": 44,
+   "corte": 0.6,
+   "alcance": 1.05,
+   "cadencia": 0.85,
+   "peso": 0.9,
+   "preco": 80,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 4,
+   "ferimento": "corte",
+   "modelo": {
+    "tipo": "machado_curto",
+    "lamina": 0.37
+   }
+  },
+  {
+   "id": "foice",
+   "nome": "Foice de roçado",
+   "categoria": "branca",
+   "fabricante": "Ferramenta comum",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "machado",
+   "golpe": "corte",
+   "dano": 40,
+   "corte": 0.5,
+   "alcance": 1.55,
+   "cadencia": 1.0,
+   "peso": 1.1,
+   "preco": 75,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 4,
+   "ferimento": "corte",
+   "modelo": {
+    "tipo": "machado",
+    "lamina": 0.54
+   }
+  },
+  {
+   "id": "tesoura",
+   "nome": "Tesoura grande",
+   "categoria": "branca",
+   "fabricante": "Objeto doméstico",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "faca",
+   "golpe": "estocada",
+   "dano": 14,
+   "corte": 0.03,
+   "alcance": 0.8,
+   "cadencia": 0.45,
+   "peso": 0.2,
+   "preco": 30,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 4,
+   "ferimento": "perfuracao",
+   "modelo": {
+    "tipo": "faca",
+    "lamina": 0.28
+   }
+  },
+  {
+   "id": "chave_fenda",
+   "nome": "Chave de fenda",
+   "categoria": "branca",
+   "fabricante": "Ferramenta comum",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "faca",
+   "golpe": "estocada",
+   "dano": 15,
+   "corte": 0.0,
+   "alcance": 0.85,
+   "cadencia": 0.45,
+   "peso": 0.2,
+   "preco": 20,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 4,
+   "ferimento": "perfuracao",
+   "modelo": {
+    "tipo": "faca",
+    "lamina": 0.3
+   }
+  },
+  {
+   "id": "caco_vidro",
+   "nome": "Caco de vidro",
+   "categoria": "branca",
+   "fabricante": "Objeto doméstico",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "faca",
+   "golpe": "corte",
+   "dano": 16,
+   "corte": 0.04,
+   "alcance": 0.7,
+   "cadencia": 0.45,
+   "peso": 0.1,
+   "preco": 0,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 4,
+   "ferimento": "corte",
+   "modelo": {
+    "tipo": "faca",
+    "lamina": 0.24
+   }
+  },
+  {
+   "id": "estilete",
+   "nome": "Estilete",
+   "categoria": "branca",
+   "fabricante": "Ferramenta comum",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "faca",
+   "golpe": "corte",
+   "dano": 14,
+   "corte": 0.03,
+   "alcance": 0.75,
+   "cadencia": 0.38,
+   "peso": 0.05,
+   "preco": 12,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 4,
+   "ferimento": "corte",
+   "modelo": {
+    "tipo": "faca",
+    "lamina": 0.26
+   }
+  },
+  {
+   "id": "navalha",
+   "nome": "Navalha de barbeiro",
+   "categoria": "branca",
+   "fabricante": "Metalúrgica Serrana",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "faca",
+   "golpe": "corte",
+   "dano": 20,
+   "corte": 0.05,
+   "alcance": 0.75,
+   "cadencia": 0.4,
+   "peso": 0.08,
+   "preco": 80,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 4,
+   "ferimento": "corte",
+   "modelo": {
+    "tipo": "faca",
+    "lamina": 0.26
+   }
+  },
+  {
+   "id": "baioneta",
+   "nome": "Baioneta antiga",
+   "categoria": "branca",
+   "fabricante": "Importada (sem fabricante nacional)",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "faca",
+   "golpe": "estocada",
+   "dano": 30,
+   "corte": 0.22,
+   "alcance": 1.0,
+   "cadencia": 0.5,
+   "peso": 0.45,
+   "preco": 260,
+   "legal": "restrito",
+   "acao": "golpe_arma",
+   "barulho": 4,
+   "ferimento": "perfuracao",
+   "modelo": {
+    "tipo": "faca",
+    "lamina": 0.35
+   }
+  },
+  {
+   "id": "espeto",
+   "nome": "Espeto de churrasco",
+   "categoria": "branca",
+   "fabricante": "Objeto doméstico",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "faca",
+   "golpe": "estocada",
+   "dano": 18,
+   "corte": 0.0,
+   "alcance": 1.0,
+   "cadencia": 0.5,
+   "peso": 0.3,
+   "preco": 25,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 4,
+   "ferimento": "perfuracao",
+   "modelo": {
+    "tipo": "faca",
+    "lamina": 0.35
+   }
+  },
+  {
+   "id": "picareta",
+   "nome": "Picareta",
+   "categoria": "branca",
+   "fabricante": "Ferramenta comum",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "machado",
+   "golpe": "golpe",
+   "dano": 52,
+   "corte": 0.4,
+   "alcance": 1.4,
+   "cadencia": 1.25,
+   "peso": 2.6,
+   "preco": 130,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 4,
+   "ferimento": "corte",
+   "modelo": {
+    "tipo": "machado",
+    "lamina": 0.49
+   }
+  },
+  {
+   "id": "enxada",
+   "nome": "Enxada",
+   "categoria": "branca",
+   "fabricante": "Ferramenta comum",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "machado",
+   "golpe": "corte",
+   "dano": 38,
+   "corte": 0.45,
+   "alcance": 1.6,
+   "cadencia": 1.1,
+   "peso": 1.9,
+   "preco": 70,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 4,
+   "ferimento": "corte",
+   "modelo": {
+    "tipo": "machado",
+    "lamina": 0.56
+   }
+  },
+  {
+   "id": "serrote",
+   "nome": "Serrote",
+   "categoria": "branca",
+   "fabricante": "Ferramenta comum",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "facao",
+   "golpe": "corte",
+   "dano": 20,
+   "corte": 0.18,
+   "alcance": 0.95,
+   "cadencia": 0.9,
+   "peso": 0.6,
+   "preco": 45,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 4,
+   "ferimento": "corte",
+   "modelo": {
+    "tipo": "facao",
+    "lamina": 0.33
+   }
+  },
+  {
+   "id": "motosserra",
+   "nome": "Motosserra a gasolina",
+   "categoria": "branca",
+   "fabricante": "Ferramenta comum",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "motosserra",
+   "golpe": "serra",
+   "dano": 22,
+   "corte": 1.0,
+   "alcance": 1.15,
+   "cadencia": 0.12,
+   "peso": 6.2,
+   "preco": 1400,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 70,
+   "ferimento": "corte",
+   "modelo": {
+    "tipo": "motosserra",
+    "lamina": 0.4
+   }
+  },
+  {
+   "id": "tesourao",
+   "nome": "Tesourão de poda",
+   "categoria": "branca",
+   "fabricante": "Ferramenta comum",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "machado",
+   "golpe": "corte",
+   "dano": 26,
+   "corte": 0.35,
+   "alcance": 1.1,
+   "cadencia": 0.8,
+   "peso": 1.4,
+   "preco": 160,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 4,
+   "ferimento": "corte",
+   "modelo": {
+    "tipo": "machado",
+    "lamina": 0.39
+   }
+  },
+  {
+   "id": "taco_madeira",
+   "nome": "Taco de madeira",
+   "categoria": "contundente",
+   "fabricante": "Ferramenta comum",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "taco",
+   "golpe": "golpe",
+   "dano": 24,
+   "corte": 0.0,
+   "alcance": 1.15,
+   "cadencia": 0.75,
+   "peso": 0.9,
+   "preco": 90,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 6,
+   "ferimento": "hematoma",
+   "fratura": 0.48,
+   "modelo": {
+    "tipo": "taco"
+   }
+  },
+  {
+   "id": "taco_aluminio",
+   "nome": "Taco de alumínio",
+   "categoria": "contundente",
+   "fabricante": "Importada (sem fabricante nacional)",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "taco",
+   "golpe": "golpe",
+   "dano": 26,
+   "corte": 0.0,
+   "alcance": 1.1,
+   "cadencia": 0.7,
+   "peso": 0.85,
+   "preco": 180,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 6,
+   "ferimento": "hematoma",
+   "fratura": 0.52,
+   "modelo": {
+    "tipo": "taco"
+   }
+  },
+  {
+   "id": "porrete",
+   "nome": "Porrete de madeira",
+   "categoria": "contundente",
+   "fabricante": "Caseira",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "taco",
+   "golpe": "golpe",
+   "dano": 20,
+   "corte": 0.0,
+   "alcance": 0.95,
+   "cadencia": 0.65,
+   "peso": 0.8,
+   "preco": 0,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 6,
+   "ferimento": "hematoma",
+   "fratura": 0.4,
+   "modelo": {
+    "tipo": "taco"
+   }
+  },
+  {
+   "id": "pe_de_cabra",
+   "nome": "Pé de cabra",
+   "categoria": "contundente",
+   "fabricante": "Ferramenta comum",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "taco",
+   "golpe": "golpe",
+   "dano": 26,
+   "corte": 0.0,
+   "alcance": 1.0,
+   "cadencia": 0.75,
+   "peso": 1.5,
+   "preco": 60,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 6,
+   "ferimento": "hematoma",
+   "fratura": 0.52,
+   "modelo": {
+    "tipo": "taco"
+   }
+  },
+  {
+   "id": "martelo",
+   "nome": "Martelo de unha",
+   "categoria": "contundente",
+   "fabricante": "Ferramenta comum",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "machado_curto",
+   "golpe": "golpe",
+   "dano": 24,
+   "corte": 0.0,
+   "alcance": 0.75,
+   "cadencia": 0.55,
+   "peso": 0.6,
+   "preco": 35,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 6,
+   "ferimento": "hematoma",
+   "fratura": 0.48,
+   "modelo": {
+    "tipo": "machado_curto"
+   }
+  },
+  {
+   "id": "marreta",
+   "nome": "Marreta de 5 kg",
+   "categoria": "contundente",
+   "fabricante": "Ferramenta comum",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "machado",
+   "golpe": "golpe",
+   "dano": 50,
+   "corte": 0.0,
+   "alcance": 1.2,
+   "cadencia": 1.4,
+   "peso": 5.0,
+   "preco": 120,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 6,
+   "ferimento": "hematoma",
+   "fratura": 1.0,
+   "modelo": {
+    "tipo": "machado"
+   }
+  },
+  {
+   "id": "soco_ingles",
+   "nome": "Soco-inglês",
+   "categoria": "contundente",
+   "fabricante": "Importada (sem fabricante nacional)",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "punho",
+   "golpe": "golpe",
+   "dano": 16,
+   "corte": 0.0,
+   "alcance": 0.55,
+   "cadencia": 0.45,
+   "peso": 0.25,
+   "preco": 80,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 6,
+   "ferimento": "hematoma",
+   "fratura": 0.32,
+   "modelo": {
+    "tipo": "punho"
+   }
+  },
+  {
+   "id": "tijolo",
+   "nome": "Tijolo",
+   "categoria": "contundente",
+   "fabricante": "Objeto doméstico",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "punho",
+   "golpe": "golpe",
+   "dano": 20,
+   "corte": 0.0,
+   "alcance": 0.65,
+   "cadencia": 0.8,
+   "peso": 2.4,
+   "preco": 0,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 6,
+   "ferimento": "hematoma",
+   "fratura": 0.4,
+   "modelo": {
+    "tipo": "punho"
+   }
+  },
+  {
+   "id": "barra_ferro",
+   "nome": "Barra de ferro",
+   "categoria": "contundente",
+   "fabricante": "Ferramenta comum",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "taco",
+   "golpe": "golpe",
+   "dano": 28,
+   "corte": 0.0,
+   "alcance": 1.15,
+   "cadencia": 0.85,
+   "peso": 2.2,
+   "preco": 0,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 6,
+   "ferimento": "hematoma",
+   "fratura": 0.56,
+   "modelo": {
+    "tipo": "taco"
+   }
+  },
+  {
+   "id": "extintor",
+   "nome": "Extintor de incêndio",
+   "categoria": "contundente",
+   "fabricante": "Objeto doméstico",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "duas_maos_peso",
+   "golpe": "golpe",
+   "dano": 30,
+   "corte": 0.0,
+   "alcance": 0.8,
+   "cadencia": 1.1,
+   "peso": 6.0,
+   "preco": 0,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 6,
+   "ferimento": "hematoma",
+   "fratura": 0.6,
+   "modelo": {
+    "tipo": "duas_maos_peso"
+   }
+  },
+  {
+   "id": "cadeira",
+   "nome": "Cadeira de bar",
+   "categoria": "contundente",
+   "fabricante": "Objeto doméstico",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "duas_maos_peso",
+   "golpe": "golpe",
+   "dano": 22,
+   "corte": 0.0,
+   "alcance": 1.0,
+   "cadencia": 1.2,
+   "peso": 4.0,
+   "preco": 0,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 6,
+   "ferimento": "hematoma",
+   "fratura": 0.44,
+   "modelo": {
+    "tipo": "duas_maos_peso"
+   }
+  },
+  {
+   "id": "garrafa",
+   "nome": "Garrafa de vidro",
+   "categoria": "contundente",
+   "fabricante": "Objeto doméstico",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "machado_curto",
+   "golpe": "golpe",
+   "dano": 16,
+   "corte": 0.0,
+   "alcance": 0.75,
+   "cadencia": 0.55,
+   "peso": 0.7,
+   "preco": 0,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 6,
+   "ferimento": "hematoma",
+   "fratura": 0.32,
+   "modelo": {
+    "tipo": "machado_curto"
+   }
+  },
+  {
+   "id": "cassetete",
+   "nome": "Cassetete de polícia",
+   "categoria": "contundente",
+   "fabricante": "Tapajós Defesa",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "taco",
+   "golpe": "golpe",
+   "dano": 18,
+   "corte": 0.0,
+   "alcance": 0.85,
+   "cadencia": 0.55,
+   "peso": 0.6,
+   "preco": 150,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 6,
+   "ferimento": "hematoma",
+   "fratura": 0.36,
+   "modelo": {
+    "tipo": "taco"
+   }
+  },
+  {
+   "id": "tonfa",
+   "nome": "Tonfa",
+   "categoria": "contundente",
+   "fabricante": "Tapajós Defesa",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "taco",
+   "golpe": "golpe",
+   "dano": 18,
+   "corte": 0.0,
+   "alcance": 0.8,
+   "cadencia": 0.5,
+   "peso": 0.65,
+   "preco": 170,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 6,
+   "ferimento": "hematoma",
+   "fratura": 0.36,
+   "modelo": {
+    "tipo": "taco"
+   }
+  },
+  {
+   "id": "chave_roda",
+   "nome": "Chave de roda",
+   "categoria": "contundente",
+   "fabricante": "Ferramenta comum",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "taco",
+   "golpe": "golpe",
+   "dano": 24,
+   "corte": 0.0,
+   "alcance": 0.85,
+   "cadencia": 0.7,
+   "peso": 1.4,
+   "preco": 50,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 6,
+   "ferimento": "hematoma",
+   "fratura": 0.48,
+   "modelo": {
+    "tipo": "taco"
+   }
+  },
+  {
+   "id": "cano_pvc",
+   "nome": "Cano de chumbo",
+   "categoria": "contundente",
+   "fabricante": "Ferramenta comum",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "taco",
+   "golpe": "golpe",
+   "dano": 22,
+   "corte": 0.0,
+   "alcance": 1.0,
+   "cadencia": 0.7,
+   "peso": 1.8,
+   "preco": 0,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 6,
+   "ferimento": "hematoma",
+   "fratura": 0.44,
+   "modelo": {
+    "tipo": "taco"
+   }
+  },
+  {
+   "id": "capacete",
+   "nome": "Capacete de moto",
+   "categoria": "contundente",
+   "fabricante": "Objeto doméstico",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "punho",
+   "golpe": "golpe",
+   "dano": 16,
+   "corte": 0.0,
+   "alcance": 0.6,
+   "cadencia": 0.65,
+   "peso": 1.3,
+   "preco": 0,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 6,
+   "ferimento": "hematoma",
+   "fratura": 0.32,
+   "modelo": {
+    "tipo": "punho"
+   }
+  },
+  {
+   "id": "remo",
+   "nome": "Remo de canoa",
+   "categoria": "contundente",
+   "fabricante": "Ferramenta comum",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "taco",
+   "golpe": "golpe",
+   "dano": 20,
+   "corte": 0.0,
+   "alcance": 1.4,
+   "cadencia": 0.9,
+   "peso": 1.6,
+   "preco": 120,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "barulho": 6,
+   "ferimento": "hematoma",
+   "fratura": 0.4,
+   "modelo": {
+    "tipo": "taco"
+   }
+  },
+  {
+   "id": "rev_cruzeiro_38",
+   "nome": "Revólver Cruzeiro R38 de 4 polegadas",
+   "categoria": "revolver",
+   "fabricante": "Armaria Cruzeiro",
+   "classe": "fogo",
+   "empunhadura": "revolver",
+   "calibre": "38",
+   "capacidade": 6,
+   "cadencia": 0.42,
+   "modos": [
+    "dupla"
+   ],
+   "dispersao": 2.2,
+   "recuo": 0.9,
+   "alcance": 40,
+   "peso": 0.95,
+   "comprimento": 0.24,
+   "recarga": 4.2,
+   "chance_trava": 0.002,
+   "preco": 3600,
+   "legal": "civil",
+   "quem": [
+    "civil",
+    "seguranca",
+    "policia"
+   ],
+   "barulho": 91,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.1,
+    "tambor": 6
+   },
+   "mods": []
+  },
+  {
+   "id": "rev_cruzeiro_38c",
+   "nome": "Revólver Cruzeiro R38 de cano curto",
+   "categoria": "revolver",
+   "fabricante": "Armaria Cruzeiro",
+   "classe": "fogo",
+   "empunhadura": "revolver",
+   "calibre": "38",
+   "capacidade": 5,
+   "cadencia": 0.42,
+   "modos": [
+    "dupla"
+   ],
+   "dispersao": 3.2,
+   "recuo": 1.0,
+   "alcance": 25,
+   "peso": 0.62,
+   "comprimento": 0.17,
+   "recarga": 4.0,
+   "chance_trava": 0.002,
+   "preco": 3200,
+   "legal": "civil",
+   "quem": [
+    "civil",
+    "seguranca"
+   ],
+   "barulho": 91,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.05,
+    "tambor": 5
+   },
+   "mods": []
+  },
+  {
+   "id": "rev_serrana_32",
+   "nome": "Revólver Serrana 32 antigo",
+   "categoria": "revolver",
+   "fabricante": "Metalúrgica Serrana",
+   "classe": "fogo",
+   "empunhadura": "revolver",
+   "calibre": "32",
+   "capacidade": 6,
+   "cadencia": 0.45,
+   "modos": [
+    "dupla"
+   ],
+   "dispersao": 3.0,
+   "recuo": 0.6,
+   "alcance": 30,
+   "peso": 0.7,
+   "comprimento": 0.2,
+   "recarga": 4.4,
+   "chance_trava": 0.01,
+   "preco": 1400,
+   "legal": "civil",
+   "quem": [
+    "civil"
+   ],
+   "barulho": 81,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.075,
+    "tambor": 6,
+    "gasto": true
+   },
+   "mods": []
+  },
+  {
+   "id": "rev_guapore_357",
+   "nome": "Revólver Guaporé M357 de 6 polegadas",
+   "categoria": "revolver",
+   "fabricante": "Arsenal Guaporé",
+   "classe": "fogo",
+   "empunhadura": "revolver",
+   "calibre": "357",
+   "capacidade": 6,
+   "cadencia": 0.55,
+   "modos": [
+    "dupla"
+   ],
+   "dispersao": 1.8,
+   "recuo": 1.8,
+   "alcance": 55,
+   "peso": 1.2,
+   "comprimento": 0.3,
+   "recarga": 4.5,
+   "chance_trava": 0.002,
+   "preco": 6800,
+   "legal": "restrito",
+   "quem": [
+    "cac",
+    "policia"
+   ],
+   "barulho": 105,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.15,
+    "tambor": 6,
+    "inox": true
+   },
+   "mods": [
+    "luneta"
+   ]
+  },
+  {
+   "id": "rev_guapore_357c",
+   "nome": "Revólver Guaporé M357 de 3 polegadas",
+   "categoria": "revolver",
+   "fabricante": "Arsenal Guaporé",
+   "classe": "fogo",
+   "empunhadura": "revolver",
+   "calibre": "357",
+   "capacidade": 7,
+   "cadencia": 0.55,
+   "modos": [
+    "dupla"
+   ],
+   "dispersao": 2.6,
+   "recuo": 2.0,
+   "alcance": 40,
+   "peso": 0.98,
+   "comprimento": 0.22,
+   "recarga": 4.6,
+   "chance_trava": 0.002,
+   "preco": 6200,
+   "legal": "restrito",
+   "quem": [
+    "cac",
+    "faccao"
+   ],
+   "barulho": 105,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.075,
+    "tambor": 7
+   },
+   "mods": []
+  },
+  {
+   "id": "rev_pa_44",
+   "nome": "Revólver Paranapanema 44 de caça",
+   "categoria": "revolver",
+   "fabricante": "Paranapanema Armas",
+   "classe": "fogo",
+   "empunhadura": "revolver",
+   "calibre": "44",
+   "capacidade": 6,
+   "cadencia": 0.7,
+   "modos": [
+    "dupla"
+   ],
+   "dispersao": 1.9,
+   "recuo": 2.8,
+   "alcance": 60,
+   "peso": 1.4,
+   "comprimento": 0.34,
+   "recarga": 4.8,
+   "chance_trava": 0.002,
+   "preco": 9800,
+   "legal": "restrito",
+   "quem": [
+    "cac",
+    "cacador"
+   ],
+   "barulho": 115,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.19,
+    "tambor": 6,
+    "inox": true
+   },
+   "mods": [
+    "luneta"
+   ]
+  },
+  {
+   "id": "rev_es_22",
+   "nome": "Revólver Estrela 22 de oito tiros",
+   "categoria": "revolver",
+   "fabricante": "Estrela do Sul",
+   "classe": "fogo",
+   "empunhadura": "revolver",
+   "calibre": "22lr",
+   "capacidade": 8,
+   "cadencia": 0.35,
+   "modos": [
+    "dupla"
+   ],
+   "dispersao": 1.9,
+   "recuo": 0.3,
+   "alcance": 35,
+   "peso": 0.8,
+   "comprimento": 0.25,
+   "recarga": 5.0,
+   "chance_trava": 0.003,
+   "preco": 2600,
+   "legal": "civil",
+   "quem": [
+    "civil",
+    "cac"
+   ],
+   "barulho": 76,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.1,
+    "tambor": 8
+   },
+   "mods": []
+  },
+  {
+   "id": "rev_ac_38_inox",
+   "nome": "Revólver Cruzeiro R38 inox de 3 polegadas",
+   "categoria": "revolver",
+   "fabricante": "Armaria Cruzeiro",
+   "classe": "fogo",
+   "empunhadura": "revolver",
+   "calibre": "38",
+   "capacidade": 6,
+   "cadencia": 0.42,
+   "modos": [
+    "dupla"
+   ],
+   "dispersao": 2.5,
+   "recuo": 0.95,
+   "alcance": 35,
+   "peso": 0.85,
+   "comprimento": 0.21,
+   "recarga": 4.1,
+   "chance_trava": 0.002,
+   "preco": 4200,
+   "legal": "civil",
+   "quem": [
+    "civil",
+    "seguranca"
+   ],
+   "barulho": 91,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.075,
+    "tambor": 6,
+    "inox": true
+   },
+   "mods": []
+  },
+  {
+   "id": "pst_tapajos_t9",
+   "nome": "Pistola Tapajós T9 policial",
+   "categoria": "pistola",
+   "fabricante": "Tapajós Defesa",
+   "classe": "fogo",
+   "empunhadura": "pistola",
+   "calibre": "9mm",
+   "capacidade": 17,
+   "cadencia": 0.16,
+   "modos": [
+    "semi"
+   ],
+   "dispersao": 1.8,
+   "recuo": 0.8,
+   "alcance": 45,
+   "peso": 0.78,
+   "comprimento": 0.2,
+   "recarga": 2.0,
+   "chance_trava": 0.003,
+   "preco": 5400,
+   "legal": "restrito",
+   "quem": [
+    "policia",
+    "faccao",
+    "milicia"
+   ],
+   "barulho": 96,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.11,
+    "carregador": 17
+   },
+   "mods": [
+    "mira_ponto",
+    "lanterna",
+    "laser",
+    "silenciador",
+    "carregador_estendido"
+   ]
+  },
+  {
+   "id": "pst_tapajos_t9c",
+   "nome": "Pistola Tapajós T9 compacta",
+   "categoria": "pistola",
+   "fabricante": "Tapajós Defesa",
+   "classe": "fogo",
+   "empunhadura": "pistola",
+   "calibre": "9mm",
+   "capacidade": 13,
+   "cadencia": 0.17,
+   "modos": [
+    "semi"
+   ],
+   "dispersao": 2.3,
+   "recuo": 0.95,
+   "alcance": 35,
+   "peso": 0.66,
+   "comprimento": 0.17,
+   "recarga": 1.9,
+   "chance_trava": 0.003,
+   "preco": 5100,
+   "legal": "restrito",
+   "quem": [
+    "policia",
+    "faccao",
+    "seguranca"
+   ],
+   "barulho": 96,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.09,
+    "carregador": 13
+   },
+   "mods": [
+    "mira_ponto",
+    "lanterna",
+    "laser",
+    "silenciador",
+    "carregador_estendido"
+   ]
+  },
+  {
+   "id": "pst_tapajos_t40",
+   "nome": "Pistola Tapajós T40",
+   "categoria": "pistola",
+   "fabricante": "Tapajós Defesa",
+   "classe": "fogo",
+   "empunhadura": "pistola",
+   "calibre": "40",
+   "capacidade": 15,
+   "cadencia": 0.19,
+   "modos": [
+    "semi"
+   ],
+   "dispersao": 2.0,
+   "recuo": 1.15,
+   "alcance": 45,
+   "peso": 0.82,
+   "comprimento": 0.2,
+   "recarga": 2.0,
+   "chance_trava": 0.003,
+   "preco": 5600,
+   "legal": "restrito",
+   "quem": [
+    "policia",
+    "milicia"
+   ],
+   "barulho": 100,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.11,
+    "carregador": 15
+   },
+   "mods": [
+    "mira_ponto",
+    "lanterna",
+    "laser",
+    "silenciador",
+    "carregador_estendido"
+   ]
+  },
+  {
+   "id": "pst_guapore_g380",
+   "nome": "Pistola Guaporé G380",
+   "categoria": "pistola",
+   "fabricante": "Arsenal Guaporé",
+   "classe": "fogo",
+   "empunhadura": "pistola",
+   "calibre": "380",
+   "capacidade": 15,
+   "cadencia": 0.15,
+   "modos": [
+    "semi"
+   ],
+   "dispersao": 2.2,
+   "recuo": 0.6,
+   "alcance": 35,
+   "peso": 0.68,
+   "comprimento": 0.18,
+   "recarga": 1.8,
+   "chance_trava": 0.004,
+   "preco": 4300,
+   "legal": "civil",
+   "quem": [
+    "civil",
+    "seguranca",
+    "cac"
+   ],
+   "barulho": 86,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.09,
+    "carregador": 15
+   },
+   "mods": [
+    "lanterna",
+    "laser"
+   ]
+  },
+  {
+   "id": "pst_guapore_g380p",
+   "nome": "Pistola Guaporé G380 de bolso",
+   "categoria": "pistola",
+   "fabricante": "Arsenal Guaporé",
+   "classe": "fogo",
+   "empunhadura": "pistola",
+   "calibre": "380",
+   "capacidade": 7,
+   "cadencia": 0.17,
+   "modos": [
+    "semi"
+   ],
+   "dispersao": 3.0,
+   "recuo": 0.75,
+   "alcance": 20,
+   "peso": 0.42,
+   "comprimento": 0.14,
+   "recarga": 1.7,
+   "chance_trava": 0.006,
+   "preco": 3200,
+   "legal": "civil",
+   "quem": [
+    "civil"
+   ],
+   "barulho": 86,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.07,
+    "carregador": 7
+   },
+   "mods": []
+  },
+  {
+   "id": "pst_serrana_s45",
+   "nome": "Pistola Serrana S45 de aço",
+   "categoria": "pistola",
+   "fabricante": "Metalúrgica Serrana",
+   "classe": "fogo",
+   "empunhadura": "pistola",
+   "calibre": "45",
+   "capacidade": 8,
+   "cadencia": 0.24,
+   "modos": [
+    "semi"
+   ],
+   "dispersao": 1.9,
+   "recuo": 1.35,
+   "alcance": 45,
+   "peso": 1.1,
+   "comprimento": 0.22,
+   "recarga": 2.1,
+   "chance_trava": 0.004,
+   "preco": 6400,
+   "legal": "restrito",
+   "quem": [
+    "cac",
+    "milicia"
+   ],
+   "barulho": 105,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.127,
+    "carregador": 8,
+    "aco": true
+   },
+   "mods": [
+    "lanterna",
+    "silenciador"
+   ]
+  },
+  {
+   "id": "pst_es_competicao",
+   "nome": "Pistola Estrela de competição",
+   "categoria": "pistola",
+   "fabricante": "Estrela do Sul",
+   "classe": "fogo",
+   "empunhadura": "pistola",
+   "calibre": "9mm",
+   "capacidade": 20,
+   "cadencia": 0.14,
+   "modos": [
+    "semi"
+   ],
+   "dispersao": 1.2,
+   "recuo": 0.65,
+   "alcance": 55,
+   "peso": 1.15,
+   "comprimento": 0.26,
+   "recarga": 1.8,
+   "chance_trava": 0.002,
+   "preco": 11800,
+   "legal": "restrito",
+   "quem": [
+    "cac"
+   ],
+   "barulho": 96,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.15,
+    "carregador": 20,
+    "compensador": true
+   },
+   "mods": [
+    "mira_ponto",
+    "lanterna",
+    "laser",
+    "silenciador",
+    "carregador_estendido"
+   ]
+  },
+  {
+   "id": "pst_es_22",
+   "nome": "Pistola Estrela 22 de tiro ao alvo",
+   "categoria": "pistola",
+   "fabricante": "Estrela do Sul",
+   "classe": "fogo",
+   "empunhadura": "pistola",
+   "calibre": "22lr",
+   "capacidade": 10,
+   "cadencia": 0.13,
+   "modos": [
+    "semi"
+   ],
+   "dispersao": 1.3,
+   "recuo": 0.25,
+   "alcance": 45,
+   "peso": 0.9,
+   "comprimento": 0.25,
+   "recarga": 1.8,
+   "chance_trava": 0.004,
+   "preco": 3800,
+   "legal": "civil",
+   "quem": [
+    "cac",
+    "civil"
+   ],
+   "barulho": 76,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.14,
+    "carregador": 10
+   },
+   "mods": []
+  },
+  {
+   "id": "pst_tapajos_t9r",
+   "nome": "Pistola Tapajós T9 com rajada (alterada)",
+   "categoria": "pistola",
+   "fabricante": "Tapajós Defesa",
+   "classe": "fogo",
+   "empunhadura": "pistola",
+   "calibre": "9mm",
+   "capacidade": 33,
+   "cadencia": 0.06,
+   "modos": [
+    "semi",
+    "auto"
+   ],
+   "dispersao": 3.4,
+   "recuo": 1.5,
+   "alcance": 30,
+   "peso": 0.92,
+   "comprimento": 0.2,
+   "recarga": 2.2,
+   "chance_trava": 0.012,
+   "preco": 14000,
+   "legal": "proibido",
+   "quem": [
+    "faccao"
+   ],
+   "barulho": 96,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.11,
+    "carregador": 33,
+    "kit_rajada": true
+   },
+   "mods": [
+    "lanterna",
+    "laser"
+   ]
+  },
+  {
+   "id": "pst_im_57",
+   "nome": "Pistola importada 5,7",
+   "categoria": "pistola",
+   "fabricante": "Importada (sem fabricante nacional)",
+   "classe": "fogo",
+   "empunhadura": "pistola",
+   "calibre": "57",
+   "capacidade": 20,
+   "cadencia": 0.15,
+   "modos": [
+    "semi"
+   ],
+   "dispersao": 1.6,
+   "recuo": 0.6,
+   "alcance": 55,
+   "peso": 0.74,
+   "comprimento": 0.21,
+   "recarga": 2.0,
+   "chance_trava": 0.004,
+   "preco": 19000,
+   "legal": "proibido",
+   "quem": [
+    "faccao",
+    "milicia"
+   ],
+   "barulho": 91,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.12,
+    "carregador": 20
+   },
+   "mods": [
+    "mira_ponto",
+    "lanterna",
+    "laser",
+    "silenciador",
+    "carregador_estendido"
+   ]
+  },
+  {
+   "id": "pst_ac_9_aco",
+   "nome": "Pistola Cruzeiro P9 de aço",
+   "categoria": "pistola",
+   "fabricante": "Armaria Cruzeiro",
+   "classe": "fogo",
+   "empunhadura": "pistola",
+   "calibre": "9mm",
+   "capacidade": 15,
+   "cadencia": 0.17,
+   "modos": [
+    "semi"
+   ],
+   "dispersao": 1.9,
+   "recuo": 0.85,
+   "alcance": 45,
+   "peso": 0.98,
+   "comprimento": 0.21,
+   "recarga": 2.0,
+   "chance_trava": 0.004,
+   "preco": 5800,
+   "legal": "restrito",
+   "quem": [
+    "policia",
+    "seguranca"
+   ],
+   "barulho": 96,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.12,
+    "carregador": 15,
+    "aco": true
+   },
+   "mods": [
+    "mira_ponto",
+    "lanterna",
+    "laser",
+    "silenciador",
+    "carregador_estendido"
+   ]
+  },
+  {
+   "id": "pst_pa_40c",
+   "nome": "Pistola Paranapanema P40 compacta",
+   "categoria": "pistola",
+   "fabricante": "Paranapanema Armas",
+   "classe": "fogo",
+   "empunhadura": "pistola",
+   "calibre": "40",
+   "capacidade": 11,
+   "cadencia": 0.2,
+   "modos": [
+    "semi"
+   ],
+   "dispersao": 2.5,
+   "recuo": 1.25,
+   "alcance": 35,
+   "peso": 0.7,
+   "comprimento": 0.17,
+   "recarga": 1.9,
+   "chance_trava": 0.005,
+   "preco": 4800,
+   "legal": "restrito",
+   "quem": [
+    "policia",
+    "seguranca"
+   ],
+   "barulho": 100,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.09,
+    "carregador": 11
+   },
+   "mods": [
+    "lanterna"
+   ]
+  },
+  {
+   "id": "pst_im_45_longa",
+   "nome": "Pistola importada 45 de ferrolho longo",
+   "categoria": "pistola",
+   "fabricante": "Importada (sem fabricante nacional)",
+   "classe": "fogo",
+   "empunhadura": "pistola",
+   "calibre": "45",
+   "capacidade": 13,
+   "cadencia": 0.21,
+   "modos": [
+    "semi"
+   ],
+   "dispersao": 1.7,
+   "recuo": 1.3,
+   "alcance": 50,
+   "peso": 1.05,
+   "comprimento": 0.23,
+   "recarga": 2.0,
+   "chance_trava": 0.003,
+   "preco": 16000,
+   "legal": "proibido",
+   "quem": [
+    "faccao",
+    "cac"
+   ],
+   "barulho": 105,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.13,
+    "carregador": 13
+   },
+   "mods": [
+    "mira_ponto",
+    "lanterna",
+    "laser",
+    "silenciador",
+    "carregador_estendido"
+   ]
+  },
+  {
+   "id": "pst_sr_32_antiga",
+   "nome": "Pistola Serrana 32 antiga",
+   "categoria": "pistola",
+   "fabricante": "Metalúrgica Serrana",
+   "classe": "fogo",
+   "empunhadura": "pistola",
+   "calibre": "32",
+   "capacidade": 8,
+   "cadencia": 0.2,
+   "modos": [
+    "semi"
+   ],
+   "dispersao": 3.0,
+   "recuo": 0.6,
+   "alcance": 25,
+   "peso": 0.62,
+   "comprimento": 0.16,
+   "recarga": 2.2,
+   "chance_trava": 0.02,
+   "preco": 1500,
+   "legal": "civil",
+   "quem": [
+    "civil"
+   ],
+   "barulho": 81,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.08,
+    "carregador": 8,
+    "gasto": true
+   },
+   "mods": []
+  },
+  {
+   "id": "esp_cruzeiro_bomba",
+   "nome": "Espingarda Cruzeiro E12 de bombeamento",
+   "categoria": "espingarda",
+   "fabricante": "Armaria Cruzeiro",
+   "classe": "fogo",
+   "empunhadura": "espingarda",
+   "calibre": "12_chumbo",
+   "capacidade": 7,
+   "cadencia": 0.85,
+   "modos": [
+    "bomba"
+   ],
+   "dispersao": 5.5,
+   "recuo": 2.8,
+   "alcance": 35,
+   "peso": 3.3,
+   "comprimento": 1.0,
+   "recarga": 0.55,
+   "chance_trava": 0.004,
+   "preco": 5200,
+   "legal": "restrito",
+   "quem": [
+    "policia",
+    "seguranca",
+    "faccao"
+   ],
+   "barulho": 73,
+   "projeteis": 9,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.5,
+    "bomba": true
+   },
+   "mods": [
+    "lanterna",
+    "mira_ponto"
+   ]
+  },
+  {
+   "id": "esp_cruzeiro_curta",
+   "nome": "Espingarda Cruzeiro E12 de cano curto",
+   "categoria": "espingarda",
+   "fabricante": "Armaria Cruzeiro",
+   "classe": "fogo",
+   "empunhadura": "espingarda",
+   "calibre": "12_chumbo",
+   "capacidade": 5,
+   "cadencia": 0.85,
+   "modos": [
+    "bomba"
+   ],
+   "dispersao": 7.5,
+   "recuo": 3.1,
+   "alcance": 25,
+   "peso": 2.8,
+   "comprimento": 0.75,
+   "recarga": 0.55,
+   "chance_trava": 0.004,
+   "preco": 4800,
+   "legal": "restrito",
+   "quem": [
+    "policia",
+    "faccao"
+   ],
+   "barulho": 73,
+   "projeteis": 9,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.36,
+    "bomba": true,
+    "punho_pistola": true
+   },
+   "mods": [
+    "lanterna"
+   ]
+  },
+  {
+   "id": "esp_serrana_dois_canos",
+   "nome": "Espingarda Serrana de dois canos",
+   "categoria": "espingarda",
+   "fabricante": "Metalúrgica Serrana",
+   "classe": "fogo",
+   "empunhadura": "espingarda",
+   "calibre": "12_chumbo",
+   "capacidade": 2,
+   "cadencia": 0.22,
+   "modos": [
+    "dupla"
+   ],
+   "dispersao": 5.0,
+   "recuo": 3.0,
+   "alcance": 35,
+   "peso": 3.2,
+   "comprimento": 1.1,
+   "recarga": 2.6,
+   "chance_trava": 0.002,
+   "preco": 2800,
+   "legal": "civil",
+   "quem": [
+    "cacador",
+    "civil"
+   ],
+   "barulho": 73,
+   "projeteis": 9,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.7,
+    "dois_canos": true
+   },
+   "mods": []
+  },
+  {
+   "id": "esp_serrana_serrada",
+   "nome": "Espingarda de dois canos serrada",
+   "categoria": "espingarda",
+   "fabricante": "Metalúrgica Serrana",
+   "classe": "fogo",
+   "empunhadura": "espingarda",
+   "calibre": "12_chumbo",
+   "capacidade": 2,
+   "cadencia": 0.22,
+   "modos": [
+    "dupla"
+   ],
+   "dispersao": 11.0,
+   "recuo": 3.6,
+   "alcance": 15,
+   "peso": 2.1,
+   "comprimento": 0.55,
+   "recarga": 2.6,
+   "chance_trava": 0.006,
+   "preco": 2400,
+   "legal": "proibido",
+   "quem": [
+    "faccao",
+    "civil"
+   ],
+   "barulho": 73,
+   "projeteis": 9,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.3,
+    "dois_canos": true,
+    "serrada": true
+   },
+   "mods": []
+  },
+  {
+   "id": "esp_pa_cano_unico",
+   "nome": "Espingarda Paranapanema de um cano",
+   "categoria": "espingarda",
+   "fabricante": "Paranapanema Armas",
+   "classe": "fogo",
+   "empunhadura": "espingarda",
+   "calibre": "20_chumbo",
+   "capacidade": 1,
+   "cadencia": 0.9,
+   "modos": [
+    "semi"
+   ],
+   "dispersao": 4.5,
+   "recuo": 2.2,
+   "alcance": 35,
+   "peso": 2.6,
+   "comprimento": 1.15,
+   "recarga": 1.6,
+   "chance_trava": 0.003,
+   "preco": 1500,
+   "legal": "civil",
+   "quem": [
+    "cacador",
+    "civil"
+   ],
+   "barulho": 69,
+   "projeteis": 12,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.72,
+    "basculante": true
+   },
+   "mods": []
+  },
+  {
+   "id": "esp_es_semi",
+   "nome": "Espingarda Estrela semiautomática",
+   "categoria": "espingarda",
+   "fabricante": "Estrela do Sul",
+   "classe": "fogo",
+   "empunhadura": "espingarda",
+   "calibre": "12_chumbo",
+   "capacidade": 8,
+   "cadencia": 0.32,
+   "modos": [
+    "semi"
+   ],
+   "dispersao": 5.2,
+   "recuo": 2.6,
+   "alcance": 40,
+   "peso": 3.6,
+   "comprimento": 1.05,
+   "recarga": 0.5,
+   "chance_trava": 0.006,
+   "preco": 9800,
+   "legal": "restrito",
+   "quem": [
+    "cac",
+    "policia"
+   ],
+   "barulho": 73,
+   "projeteis": 9,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.55,
+    "semi": true
+   },
+   "mods": [
+    "mira_ponto",
+    "lanterna",
+    "carregador_estendido"
+   ]
+  },
+  {
+   "id": "esp_td_balote",
+   "nome": "Espingarda Tapajós E12 com balote",
+   "categoria": "espingarda",
+   "fabricante": "Tapajós Defesa",
+   "classe": "fogo",
+   "empunhadura": "espingarda",
+   "calibre": "12_balote",
+   "capacidade": 7,
+   "cadencia": 0.85,
+   "modos": [
+    "bomba"
+   ],
+   "dispersao": 1.8,
+   "recuo": 3.2,
+   "alcance": 70,
+   "peso": 3.4,
+   "comprimento": 1.0,
+   "recarga": 0.55,
+   "chance_trava": 0.004,
+   "preco": 5600,
+   "legal": "restrito",
+   "quem": [
+    "policia",
+    "cacador"
+   ],
+   "barulho": 158,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.5,
+    "bomba": true
+   },
+   "mods": [
+    "mira_ponto",
+    "luneta"
+   ]
+  },
+  {
+   "id": "esp_ca_36",
+   "nome": "Espingarda velha de cartucho 36",
+   "categoria": "espingarda",
+   "fabricante": "Caseira",
+   "classe": "fogo",
+   "empunhadura": "espingarda",
+   "calibre": "36_chumbo",
+   "capacidade": 1,
+   "cadencia": 1.1,
+   "modos": [
+    "semi"
+   ],
+   "dispersao": 5.0,
+   "recuo": 1.3,
+   "alcance": 25,
+   "peso": 2.2,
+   "comprimento": 1.1,
+   "recarga": 1.8,
+   "chance_trava": 0.02,
+   "preco": 500,
+   "legal": "civil",
+   "quem": [
+    "cacador",
+    "civil"
+   ],
+   "barulho": 66,
+   "projeteis": 14,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.68,
+    "basculante": true,
+    "gasto": true
+   },
+   "mods": []
+  },
+  {
+   "id": "smg_tapajos_m9",
+   "nome": "Submetralhadora Tapajós M9",
+   "categoria": "submetralhadora",
+   "fabricante": "Tapajós Defesa",
+   "classe": "fogo",
+   "empunhadura": "smg",
+   "calibre": "9mm",
+   "capacidade": 30,
+   "cadencia": 0.075,
+   "modos": [
+    "semi",
+    "rajada3",
+    "auto"
+   ],
+   "dispersao": 2.4,
+   "recuo": 0.9,
+   "alcance": 60,
+   "peso": 2.9,
+   "comprimento": 0.68,
+   "recarga": 2.4,
+   "chance_trava": 0.004,
+   "preco": 21000,
+   "legal": "proibido",
+   "quem": [
+    "policia",
+    "faccao"
+   ],
+   "barulho": 96,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.22,
+    "carregador": 30,
+    "coronha_retratil": true
+   },
+   "mods": [
+    "mira_ponto",
+    "luneta",
+    "lanterna",
+    "laser",
+    "silenciador",
+    "carregador_estendido",
+    "empunhadura",
+    "coronha"
+   ]
+  },
+  {
+   "id": "smg_tapajos_m9c",
+   "nome": "Submetralhadora Tapajós M9 compacta",
+   "categoria": "submetralhadora",
+   "fabricante": "Tapajós Defesa",
+   "classe": "fogo",
+   "empunhadura": "smg",
+   "calibre": "9mm",
+   "capacidade": 30,
+   "cadencia": 0.06,
+   "modos": [
+    "semi",
+    "auto"
+   ],
+   "dispersao": 3.4,
+   "recuo": 1.15,
+   "alcance": 40,
+   "peso": 2.1,
+   "comprimento": 0.45,
+   "recarga": 2.3,
+   "chance_trava": 0.005,
+   "preco": 19000,
+   "legal": "proibido",
+   "quem": [
+    "faccao",
+    "seguranca"
+   ],
+   "barulho": 96,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.14,
+    "carregador": 30
+   },
+   "mods": [
+    "mira_ponto",
+    "lanterna",
+    "silenciador"
+   ]
+  },
+  {
+   "id": "smg_ac_45",
+   "nome": "Submetralhadora Cruzeiro 45 de seguranca",
+   "categoria": "submetralhadora",
+   "fabricante": "Armaria Cruzeiro",
+   "classe": "fogo",
+   "empunhadura": "smg",
+   "calibre": "45",
+   "capacidade": 25,
+   "cadencia": 0.1,
+   "modos": [
+    "semi",
+    "auto"
+   ],
+   "dispersao": 2.8,
+   "recuo": 1.3,
+   "alcance": 50,
+   "peso": 3.4,
+   "comprimento": 0.7,
+   "recarga": 2.6,
+   "chance_trava": 0.006,
+   "preco": 18000,
+   "legal": "proibido",
+   "quem": [
+    "seguranca",
+    "milicia"
+   ],
+   "barulho": 105,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.2,
+    "carregador": 25
+   },
+   "mods": [
+    "mira_ponto",
+    "lanterna"
+   ]
+  },
+  {
+   "id": "smg_im_57",
+   "nome": "Submetralhadora importada 5,7",
+   "categoria": "submetralhadora",
+   "fabricante": "Importada (sem fabricante nacional)",
+   "classe": "fogo",
+   "empunhadura": "smg",
+   "calibre": "57",
+   "capacidade": 50,
+   "cadencia": 0.065,
+   "modos": [
+    "semi",
+    "auto"
+   ],
+   "dispersao": 2.0,
+   "recuo": 0.6,
+   "alcance": 70,
+   "peso": 2.8,
+   "comprimento": 0.5,
+   "recarga": 2.8,
+   "chance_trava": 0.004,
+   "preco": 42000,
+   "legal": "proibido",
+   "quem": [
+    "faccao"
+   ],
+   "barulho": 91,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.26,
+    "carregador": 50,
+    "bullpup": true
+   },
+   "mods": [
+    "mira_ponto",
+    "silenciador",
+    "laser"
+   ]
+  },
+  {
+   "id": "smg_ca_artesanal",
+   "nome": "Submetralhadora artesanal de oficina",
+   "categoria": "submetralhadora",
+   "fabricante": "Caseira",
+   "classe": "fogo",
+   "empunhadura": "smg",
+   "calibre": "9mm",
+   "capacidade": 30,
+   "cadencia": 0.07,
+   "modos": [
+    "auto"
+   ],
+   "dispersao": 5.0,
+   "recuo": 1.6,
+   "alcance": 30,
+   "peso": 2.6,
+   "comprimento": 0.55,
+   "recarga": 3.2,
+   "chance_trava": 0.05,
+   "preco": 6500,
+   "legal": "proibido",
+   "quem": [
+    "faccao"
+   ],
+   "barulho": 96,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.2,
+    "carregador": 30,
+    "artesanal": true
+   },
+   "mods": []
+  },
+  {
+   "id": "smg_ca_artesanal_380",
+   "nome": "Submetralhadora artesanal .380",
+   "categoria": "submetralhadora",
+   "fabricante": "Caseira",
+   "classe": "fogo",
+   "empunhadura": "smg",
+   "calibre": "380",
+   "capacidade": 20,
+   "cadencia": 0.08,
+   "modos": [
+    "auto"
+   ],
+   "dispersao": 5.5,
+   "recuo": 1.2,
+   "alcance": 25,
+   "peso": 2.2,
+   "comprimento": 0.48,
+   "recarga": 3.0,
+   "chance_trava": 0.06,
+   "preco": 4800,
+   "legal": "proibido",
+   "quem": [
+    "faccao"
+   ],
+   "barulho": 86,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.16,
+    "carregador": 20,
+    "artesanal": true
+   },
+   "mods": []
+  },
+  {
+   "id": "smg_gp_40",
+   "nome": "Submetralhadora Guaporé G40",
+   "categoria": "submetralhadora",
+   "fabricante": "Arsenal Guaporé",
+   "classe": "fogo",
+   "empunhadura": "smg",
+   "calibre": "40",
+   "capacidade": 30,
+   "cadencia": 0.08,
+   "modos": [
+    "semi",
+    "rajada3",
+    "auto"
+   ],
+   "dispersao": 2.6,
+   "recuo": 1.1,
+   "alcance": 60,
+   "peso": 3.1,
+   "comprimento": 0.66,
+   "recarga": 2.5,
+   "chance_trava": 0.004,
+   "preco": 23000,
+   "legal": "proibido",
+   "quem": [
+    "policia"
+   ],
+   "barulho": 100,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.22,
+    "carregador": 30
+   },
+   "mods": [
+    "mira_ponto",
+    "luneta",
+    "lanterna",
+    "laser",
+    "silenciador",
+    "carregador_estendido",
+    "empunhadura",
+    "coronha"
+   ]
+  },
+  {
+   "id": "smg_es_22",
+   "nome": "Carabina Estrela 22 semiautomática",
+   "categoria": "submetralhadora",
+   "fabricante": "Estrela do Sul",
+   "classe": "fogo",
+   "empunhadura": "fuzil",
+   "calibre": "22lr",
+   "capacidade": 25,
+   "cadencia": 0.12,
+   "modos": [
+    "semi"
+   ],
+   "dispersao": 1.4,
+   "recuo": 0.3,
+   "alcance": 80,
+   "peso": 2.3,
+   "comprimento": 0.9,
+   "recarga": 2.2,
+   "chance_trava": 0.005,
+   "preco": 4900,
+   "legal": "civil",
+   "quem": [
+    "cac",
+    "cacador"
+   ],
+   "barulho": 76,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.46,
+    "carregador": 25
+   },
+   "mods": [
+    "luneta",
+    "mira_ponto"
+   ]
+  },
+  {
+   "id": "fz_guapore_a556",
+   "nome": "Fuzil Guaporé A556 de assalto",
+   "categoria": "fuzil",
+   "fabricante": "Arsenal Guaporé",
+   "classe": "fogo",
+   "empunhadura": "fuzil",
+   "calibre": "556",
+   "capacidade": 30,
+   "cadencia": 0.075,
+   "modos": [
+    "semi",
+    "rajada3",
+    "auto"
+   ],
+   "dispersao": 1.2,
+   "recuo": 1.3,
+   "alcance": 300,
+   "peso": 3.6,
+   "comprimento": 0.88,
+   "recarga": 2.7,
+   "chance_trava": 0.003,
+   "preco": 48000,
+   "legal": "proibido",
+   "quem": [
+    "faccao",
+    "policia",
+    "milicia"
+   ],
+   "barulho": 112,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.4,
+    "carregador": 30,
+    "trilho": true
+   },
+   "mods": [
+    "mira_ponto",
+    "luneta",
+    "lanterna",
+    "laser",
+    "silenciador",
+    "carregador_estendido",
+    "empunhadura",
+    "coronha"
+   ]
+  },
+  {
+   "id": "fz_guapore_a556c",
+   "nome": "Carabina Guaporé A556 de cano curto",
+   "categoria": "fuzil",
+   "fabricante": "Arsenal Guaporé",
+   "classe": "fogo",
+   "empunhadura": "fuzil",
+   "calibre": "556",
+   "capacidade": 30,
+   "cadencia": 0.07,
+   "modos": [
+    "semi",
+    "auto"
+   ],
+   "dispersao": 1.6,
+   "recuo": 1.5,
+   "alcance": 200,
+   "peso": 3.1,
+   "comprimento": 0.72,
+   "recarga": 2.6,
+   "chance_trava": 0.004,
+   "preco": 46000,
+   "legal": "proibido",
+   "quem": [
+    "policia",
+    "faccao"
+   ],
+   "barulho": 112,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.26,
+    "carregador": 30,
+    "trilho": true
+   },
+   "mods": [
+    "mira_ponto",
+    "luneta",
+    "lanterna",
+    "laser",
+    "silenciador",
+    "carregador_estendido",
+    "empunhadura",
+    "coronha"
+   ]
+  },
+  {
+   "id": "fz_im_762c",
+   "nome": "Fuzil importado 7,62 curto",
+   "categoria": "fuzil",
+   "fabricante": "Importada (sem fabricante nacional)",
+   "classe": "fogo",
+   "empunhadura": "fuzil",
+   "calibre": "762c",
+   "capacidade": 30,
+   "cadencia": 0.1,
+   "modos": [
+    "semi",
+    "auto"
+   ],
+   "dispersao": 1.9,
+   "recuo": 2.0,
+   "alcance": 250,
+   "peso": 4.1,
+   "comprimento": 0.88,
+   "recarga": 2.9,
+   "chance_trava": 0.002,
+   "preco": 38000,
+   "legal": "proibido",
+   "quem": [
+    "faccao"
+   ],
+   "barulho": 122,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.42,
+    "carregador": 30,
+    "carregador_curvo": true,
+    "madeira": true
+   },
+   "mods": [
+    "mira_ponto",
+    "lanterna",
+    "carregador_estendido"
+   ]
+  },
+  {
+   "id": "fz_im_762c_dobravel",
+   "nome": "Fuzil importado 7,62 curto de coronha dobrável",
+   "categoria": "fuzil",
+   "fabricante": "Importada (sem fabricante nacional)",
+   "classe": "fogo",
+   "empunhadura": "fuzil",
+   "calibre": "762c",
+   "capacidade": 30,
+   "cadencia": 0.1,
+   "modos": [
+    "semi",
+    "auto"
+   ],
+   "dispersao": 2.2,
+   "recuo": 2.1,
+   "alcance": 220,
+   "peso": 3.8,
+   "comprimento": 0.7,
+   "recarga": 2.9,
+   "chance_trava": 0.003,
+   "preco": 40000,
+   "legal": "proibido",
+   "quem": [
+    "faccao"
+   ],
+   "barulho": 122,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.42,
+    "carregador": 30,
+    "carregador_curvo": true,
+    "coronha_retratil": true
+   },
+   "mods": [
+    "mira_ponto",
+    "lanterna"
+   ]
+  },
+  {
+   "id": "fz_tapajos_b762",
+   "nome": "Fuzil Tapajós B762 de batalha",
+   "categoria": "fuzil",
+   "fabricante": "Tapajós Defesa",
+   "classe": "fogo",
+   "empunhadura": "fuzil",
+   "calibre": "762l",
+   "capacidade": 20,
+   "cadencia": 0.1,
+   "modos": [
+    "semi",
+    "auto"
+   ],
+   "dispersao": 1.1,
+   "recuo": 2.6,
+   "alcance": 450,
+   "peso": 4.5,
+   "comprimento": 1.1,
+   "recarga": 3.0,
+   "chance_trava": 0.002,
+   "preco": 62000,
+   "legal": "proibido",
+   "quem": [
+    "policia",
+    "milicia"
+   ],
+   "barulho": 136,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.53,
+    "carregador": 20
+   },
+   "mods": [
+    "mira_ponto",
+    "luneta",
+    "lanterna",
+    "laser",
+    "silenciador",
+    "carregador_estendido",
+    "empunhadura",
+    "coronha"
+   ]
+  },
+  {
+   "id": "fz_tapajos_b762c",
+   "nome": "Fuzil Tapajós B762 para tropa de elite",
+   "categoria": "fuzil",
+   "fabricante": "Tapajós Defesa",
+   "classe": "fogo",
+   "empunhadura": "fuzil",
+   "calibre": "762l",
+   "capacidade": 20,
+   "cadencia": 0.1,
+   "modos": [
+    "semi",
+    "auto"
+   ],
+   "dispersao": 1.3,
+   "recuo": 2.8,
+   "alcance": 350,
+   "peso": 4.2,
+   "comprimento": 0.95,
+   "recarga": 3.0,
+   "chance_trava": 0.002,
+   "preco": 64000,
+   "legal": "proibido",
+   "quem": [
+    "policia"
+   ],
+   "barulho": 136,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.4,
+    "carregador": 20,
+    "trilho": true
+   },
+   "mods": [
+    "mira_ponto",
+    "luneta",
+    "lanterna",
+    "laser",
+    "silenciador",
+    "carregador_estendido",
+    "empunhadura",
+    "coronha"
+   ]
+  },
+  {
+   "id": "fz_pa_ferrolho",
+   "nome": "Carabina Paranapanema de ferrolho",
+   "categoria": "fuzil",
+   "fabricante": "Paranapanema Armas",
+   "classe": "fogo",
+   "empunhadura": "fuzil",
+   "calibre": "308_caca",
+   "capacidade": 5,
+   "cadencia": 1.2,
+   "modos": [
+    "ferrolho"
+   ],
+   "dispersao": 0.45,
+   "recuo": 2.4,
+   "alcance": 600,
+   "peso": 3.6,
+   "comprimento": 1.12,
+   "recarga": 3.2,
+   "chance_trava": 0.001,
+   "preco": 12000,
+   "legal": "restrito",
+   "quem": [
+    "cacador",
+    "cac"
+   ],
+   "barulho": 134,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.56,
+    "carregador": 5,
+    "madeira": true
+   },
+   "mods": [
+    "luneta"
+   ]
+  },
+  {
+   "id": "fz_pa_precisao",
+   "nome": "Fuzil Paranapanema de precisão",
+   "categoria": "fuzil",
+   "fabricante": "Paranapanema Armas",
+   "classe": "fogo",
+   "empunhadura": "fuzil",
+   "calibre": "338",
+   "capacidade": 5,
+   "cadencia": 1.5,
+   "modos": [
+    "ferrolho"
+   ],
+   "dispersao": 0.25,
+   "recuo": 3.4,
+   "alcance": 1200,
+   "peso": 6.8,
+   "comprimento": 1.25,
+   "recarga": 3.6,
+   "chance_trava": 0.001,
+   "preco": 72000,
+   "legal": "proibido",
+   "quem": [
+    "policia"
+   ],
+   "barulho": 170,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.68,
+    "carregador": 5,
+    "bipe": true
+   },
+   "mods": [
+    "luneta",
+    "silenciador",
+    "bipe"
+   ]
+  },
+  {
+   "id": "fz_es_marcador",
+   "nome": "Fuzil Estrela de atirador designado",
+   "categoria": "fuzil",
+   "fabricante": "Estrela do Sul",
+   "classe": "fogo",
+   "empunhadura": "fuzil",
+   "calibre": "762l",
+   "capacidade": 10,
+   "cadencia": 0.3,
+   "modos": [
+    "semi"
+   ],
+   "dispersao": 0.6,
+   "recuo": 2.5,
+   "alcance": 800,
+   "peso": 4.9,
+   "comprimento": 1.05,
+   "recarga": 3.0,
+   "chance_trava": 0.002,
+   "preco": 58000,
+   "legal": "proibido",
+   "quem": [
+    "policia"
+   ],
+   "barulho": 136,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.5,
+    "carregador": 10,
+    "trilho": true
+   },
+   "mods": [
+    "luneta",
+    "silenciador",
+    "bipe"
+   ]
+  },
+  {
+   "id": "fz_sr_alavanca",
+   "nome": "Carabina Serrana de alavanca",
+   "categoria": "fuzil",
+   "fabricante": "Metalúrgica Serrana",
+   "classe": "fogo",
+   "empunhadura": "fuzil",
+   "calibre": "357",
+   "capacidade": 10,
+   "cadencia": 0.55,
+   "modos": [
+    "alavanca"
+   ],
+   "dispersao": 1.0,
+   "recuo": 1.4,
+   "alcance": 160,
+   "peso": 2.8,
+   "comprimento": 0.95,
+   "recarga": 4.6,
+   "chance_trava": 0.002,
+   "preco": 7600,
+   "legal": "restrito",
+   "quem": [
+    "cacador",
+    "cac"
+   ],
+   "barulho": 105,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.5,
+    "madeira": true,
+    "alavanca": true
+   },
+   "mods": [
+    "luneta"
+   ]
+  },
+  {
+   "id": "fz_sr_alavanca_44",
+   "nome": "Carabina Serrana de alavanca 44",
+   "categoria": "fuzil",
+   "fabricante": "Metalúrgica Serrana",
+   "classe": "fogo",
+   "empunhadura": "fuzil",
+   "calibre": "44",
+   "capacidade": 9,
+   "cadencia": 0.6,
+   "modos": [
+    "alavanca"
+   ],
+   "dispersao": 1.0,
+   "recuo": 1.9,
+   "alcance": 180,
+   "peso": 3.0,
+   "comprimento": 0.98,
+   "recarga": 4.8,
+   "chance_trava": 0.002,
+   "preco": 8800,
+   "legal": "restrito",
+   "quem": [
+    "cacador"
+   ],
+   "barulho": 115,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.5,
+    "madeira": true,
+    "alavanca": true
+   },
+   "mods": [
+    "luneta"
+   ]
+  },
+  {
+   "id": "fz_ca_ferrolho_velho",
+   "nome": "Fuzil velho de ferrolho (guerra)",
+   "categoria": "fuzil",
+   "fabricante": "Importada (sem fabricante nacional)",
+   "classe": "fogo",
+   "empunhadura": "fuzil",
+   "calibre": "762l",
+   "capacidade": 5,
+   "cadencia": 1.4,
+   "modos": [
+    "ferrolho"
+   ],
+   "dispersao": 0.9,
+   "recuo": 2.8,
+   "alcance": 500,
+   "peso": 4.0,
+   "comprimento": 1.11,
+   "recarga": 4.0,
+   "chance_trava": 0.01,
+   "preco": 6000,
+   "legal": "proibido",
+   "quem": [
+    "cacador",
+    "faccao"
+   ],
+   "barulho": 136,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.6,
+    "madeira": true,
+    "gasto": true
+   },
+   "mods": [
+    "luneta"
+   ]
+  },
+  {
+   "id": "fz_gp_pistolao",
+   "nome": "Fuzil Guaporé A556 de cano curtíssimo",
+   "categoria": "fuzil",
+   "fabricante": "Arsenal Guaporé",
+   "classe": "fogo",
+   "empunhadura": "fuzil",
+   "calibre": "556",
+   "capacidade": 30,
+   "cadencia": 0.07,
+   "modos": [
+    "semi",
+    "auto"
+   ],
+   "dispersao": 2.2,
+   "recuo": 1.8,
+   "alcance": 140,
+   "peso": 2.7,
+   "comprimento": 0.6,
+   "recarga": 2.6,
+   "chance_trava": 0.005,
+   "preco": 45000,
+   "legal": "proibido",
+   "quem": [
+    "faccao"
+   ],
+   "barulho": 112,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.19,
+    "carregador": 30,
+    "trilho": true
+   },
+   "mods": [
+    "mira_ponto",
+    "lanterna",
+    "laser"
+   ]
+  },
+  {
+   "id": "fz_im_50",
+   "nome": "Fuzil importado .50 antimaterial",
+   "categoria": "fuzil",
+   "fabricante": "Importada (sem fabricante nacional)",
+   "classe": "fogo",
+   "empunhadura": "fuzil",
+   "calibre": "50",
+   "capacidade": 10,
+   "cadencia": 0.9,
+   "modos": [
+    "semi"
+   ],
+   "dispersao": 0.4,
+   "recuo": 5.5,
+   "alcance": 1800,
+   "peso": 13.0,
+   "comprimento": 1.45,
+   "recarga": 4.2,
+   "chance_trava": 0.002,
+   "preco": 160000,
+   "legal": "proibido",
+   "quem": [
+    "faccao"
+   ],
+   "barulho": 252,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.74,
+    "carregador": 10,
+    "bipe": true,
+    "freio_boca": true
+   },
+   "mods": [
+    "luneta",
+    "bipe"
+   ]
+  },
+  {
+   "id": "lg_td_40",
+   "nome": "Lança-granadas Tapajós L40",
+   "categoria": "pesada",
+   "fabricante": "Tapajós Defesa",
+   "classe": "fogo",
+   "empunhadura": "fuzil",
+   "calibre": "granada_40",
+   "capacidade": 6,
+   "cadencia": 0.7,
+   "modos": [
+    "semi"
+   ],
+   "dispersao": 2.0,
+   "recuo": 2.2,
+   "alcance": 220,
+   "peso": 5.4,
+   "comprimento": 0.78,
+   "recarga": 6.0,
+   "chance_trava": 0.002,
+   "preco": 90000,
+   "legal": "proibido",
+   "quem": [
+    "policia",
+    "faccao"
+   ],
+   "barulho": 60,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "explosao",
+   "modelo": {
+    "cano": 0.3,
+    "tambor_granada": true
+   },
+   "mods": []
+  },
+  {
+   "id": "mt_im_762",
+   "nome": "Metralhadora de apoio importada",
+   "categoria": "pesada",
+   "fabricante": "Importada (sem fabricante nacional)",
+   "classe": "fogo",
+   "empunhadura": "fuzil",
+   "calibre": "762l",
+   "capacidade": 100,
+   "cadencia": 0.075,
+   "modos": [
+    "auto"
+   ],
+   "dispersao": 2.6,
+   "recuo": 3.0,
+   "alcance": 800,
+   "peso": 11.0,
+   "comprimento": 1.2,
+   "recarga": 7.5,
+   "chance_trava": 0.004,
+   "preco": 120000,
+   "legal": "proibido",
+   "quem": [
+    "faccao"
+   ],
+   "barulho": 136,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.56,
+    "cinta": true,
+    "bipe": true
+   },
+   "mods": [
+    "bipe"
+   ]
+  },
+  {
+   "id": "art_garrucha",
+   "nome": "Garrucha de dois canos",
+   "categoria": "artesanal",
+   "fabricante": "Caseira",
+   "classe": "fogo",
+   "empunhadura": "pistola",
+   "calibre": "32",
+   "capacidade": 2,
+   "cadencia": 0.4,
+   "modos": [
+    "dupla"
+   ],
+   "dispersao": 5.0,
+   "recuo": 1.0,
+   "alcance": 12,
+   "peso": 0.7,
+   "comprimento": 0.22,
+   "recarga": 6.0,
+   "chance_trava": 0.06,
+   "preco": 600,
+   "legal": "proibido",
+   "quem": [
+    "civil",
+    "faccao"
+   ],
+   "barulho": 81,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.12,
+    "dois_canos": true,
+    "artesanal": true
+   },
+   "mods": []
+  },
+  {
+   "id": "art_cano_ferro",
+   "nome": "Espingarda de cano de ferro",
+   "categoria": "artesanal",
+   "fabricante": "Caseira",
+   "classe": "fogo",
+   "empunhadura": "espingarda",
+   "calibre": "12_chumbo",
+   "capacidade": 1,
+   "cadencia": 2.5,
+   "modos": [
+    "semi"
+   ],
+   "dispersao": 9.0,
+   "recuo": 3.4,
+   "alcance": 15,
+   "peso": 2.4,
+   "comprimento": 0.8,
+   "recarga": 8.0,
+   "chance_trava": 0.12,
+   "preco": 400,
+   "legal": "proibido",
+   "quem": [
+    "faccao",
+    "civil"
+   ],
+   "barulho": 73,
+   "projeteis": 9,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.5,
+    "artesanal": true
+   },
+   "mods": []
+  },
+  {
+   "id": "art_pistola_caseira",
+   "nome": "Pistola caseira de um tiro",
+   "categoria": "artesanal",
+   "fabricante": "Caseira",
+   "classe": "fogo",
+   "empunhadura": "pistola",
+   "calibre": "38",
+   "capacidade": 1,
+   "cadencia": 2.0,
+   "modos": [
+    "semi"
+   ],
+   "dispersao": 6.0,
+   "recuo": 1.3,
+   "alcance": 10,
+   "peso": 0.6,
+   "comprimento": 0.18,
+   "recarga": 7.0,
+   "chance_trava": 0.15,
+   "preco": 350,
+   "legal": "proibido",
+   "quem": [
+    "faccao",
+    "civil"
+   ],
+   "barulho": 91,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.08,
+    "artesanal": true
+   },
+   "mods": []
+  },
+  {
+   "id": "art_pistola_caseira_9",
+   "nome": "Pistola caseira de 9 mm com carregador",
+   "categoria": "artesanal",
+   "fabricante": "Caseira",
+   "classe": "fogo",
+   "empunhadura": "pistola",
+   "calibre": "9mm",
+   "capacidade": 10,
+   "cadencia": 0.3,
+   "modos": [
+    "semi"
+   ],
+   "dispersao": 4.0,
+   "recuo": 1.3,
+   "alcance": 20,
+   "peso": 0.9,
+   "comprimento": 0.2,
+   "recarga": 3.0,
+   "chance_trava": 0.08,
+   "preco": 1800,
+   "legal": "proibido",
+   "quem": [
+    "faccao"
+   ],
+   "barulho": 96,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.09,
+    "carregador": 10,
+    "artesanal": true
+   },
+   "mods": []
+  },
+  {
+   "id": "art_pressao",
+   "nome": "Carabina de pressão",
+   "categoria": "artesanal",
+   "fabricante": "Importada (sem fabricante nacional)",
+   "classe": "fogo",
+   "empunhadura": "fuzil",
+   "calibre": "pressao",
+   "capacidade": 1,
+   "cadencia": 1.4,
+   "modos": [
+    "semi"
+   ],
+   "dispersao": 0.9,
+   "recuo": 0.2,
+   "alcance": 40,
+   "peso": 3.0,
+   "comprimento": 1.05,
+   "recarga": 2.2,
+   "chance_trava": 0.0,
+   "preco": 900,
+   "legal": "civil",
+   "quem": [
+    "civil"
+   ],
+   "barulho": 8,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.45,
+    "madeira": true
+   },
+   "mods": [
+    "luneta"
+   ]
+  },
+  {
+   "id": "art_pregos",
+   "nome": "Pistola de pregos de obra",
+   "categoria": "artesanal",
+   "fabricante": "Ferramenta comum",
+   "classe": "fogo",
+   "empunhadura": "pistola",
+   "calibre": "prego",
+   "capacidade": 60,
+   "cadencia": 0.25,
+   "modos": [
+    "semi"
+   ],
+   "dispersao": 6.0,
+   "recuo": 0.4,
+   "alcance": 6,
+   "peso": 3.0,
+   "comprimento": 0.4,
+   "recarga": 3.0,
+   "chance_trava": 0.01,
+   "preco": 1400,
+   "legal": "civil",
+   "quem": [
+    "civil"
+   ],
+   "barulho": 30,
+   "projeteis": 1,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.12,
+    "ferramenta": true
+   },
+   "mods": []
+  },
+  {
+   "id": "spray_pimenta",
+   "nome": "Spray de pimenta",
+   "categoria": "nao_letal",
+   "fabricante": "Tapajós Defesa",
+   "classe": "spray",
+   "empunhadura": "spray",
+   "dano": 0,
+   "alcance": 3.5,
+   "cadencia": 0.6,
+   "capacidade": 8,
+   "peso": 0.1,
+   "preco": 90,
+   "legal": "civil",
+   "acao": "arremesso",
+   "efeito": "cegueira",
+   "barulho": 2,
+   "modelo": {
+    "tipo": "spray"
+   }
+  },
+  {
+   "id": "arma_choque",
+   "nome": "Arma de choque de dardos",
+   "categoria": "nao_letal",
+   "fabricante": "Tapajós Defesa",
+   "classe": "choque",
+   "empunhadura": "pistola",
+   "calibre": "dardo_choque",
+   "dano": 2,
+   "alcance": 7.0,
+   "cadencia": 1.2,
+   "capacidade": 1,
+   "recarga": 2.5,
+   "peso": 0.3,
+   "preco": 2600,
+   "legal": "restrito",
+   "acao": "tiro",
+   "efeito": "choque",
+   "barulho": 6,
+   "modelo": {
+    "tipo": "choque"
+   }
+  },
+  {
+   "id": "choque_contato",
+   "nome": "Aparelho de choque de contato",
+   "categoria": "nao_letal",
+   "fabricante": "Importada (sem fabricante nacional)",
+   "classe": "corpo_a_corpo",
+   "empunhadura": "punho",
+   "golpe": "choque",
+   "dano": 4,
+   "corte": 0.0,
+   "alcance": 0.6,
+   "cadencia": 0.9,
+   "peso": 0.25,
+   "preco": 180,
+   "legal": "civil",
+   "acao": "golpe_arma",
+   "efeito": "choque",
+   "barulho": 10,
+   "ferimento": "hematoma",
+   "modelo": {
+    "tipo": "choque_contato"
+   }
+  },
+  {
+   "id": "esp_borracha",
+   "nome": "Espingarda com bala de borracha",
+   "categoria": "nao_letal",
+   "fabricante": "Armaria Cruzeiro",
+   "classe": "fogo",
+   "empunhadura": "espingarda",
+   "calibre": "borracha_12",
+   "capacidade": 7,
+   "cadencia": 0.85,
+   "modos": [
+    "bomba"
+   ],
+   "dispersao": 4.0,
+   "recuo": 2.2,
+   "alcance": 30,
+   "peso": 3.3,
+   "comprimento": 1.0,
+   "recarga": 0.55,
+   "chance_trava": 0.004,
+   "preco": 5200,
+   "legal": "restrito",
+   "quem": [
+    "policia"
+   ],
+   "barulho": 70,
+   "projeteis": 3,
+   "mult_dano": 1.0,
+   "acao": "tiro",
+   "modelo": {
+    "cano": 0.5,
+    "bomba": true,
+    "laranja": true
+   },
+   "mods": []
+  },
+  {
+   "id": "algema",
+   "nome": "Algema",
+   "categoria": "nao_letal",
+   "fabricante": "Tapajós Defesa",
+   "classe": "contencao",
+   "empunhadura": "punho",
+   "dano": 0,
+   "alcance": 0.8,
+   "cadencia": 1.0,
+   "peso": 0.3,
+   "preco": 120,
+   "legal": "civil",
+   "acao": "assalto",
+   "efeito": "algemar",
+   "barulho": 1,
+   "modelo": {
+    "tipo": "algema"
+   }
+  },
+  {
+   "id": "gas_lacrimogeneo",
+   "nome": "Granada de gás lacrimogêneo",
+   "categoria": "nao_letal",
+   "fabricante": "Tapajós Defesa",
+   "classe": "arremesso",
+   "empunhadura": "arremesso",
+   "dano": 0,
+   "alcance": 28,
+   "cadencia": 1.2,
+   "capacidade": 1,
+   "peso": 0.45,
+   "preco": 380,
+   "legal": "restrito",
+   "acao": "arremesso",
+   "efeito": "gas",
+   "raio": 6.0,
+   "barulho": 20,
+   "modelo": {
+    "tipo": "granada_gas"
+   }
+  },
+  {
+   "id": "pedra",
+   "nome": "Pedra",
+   "categoria": "arremesso",
+   "fabricante": "Objeto doméstico",
+   "classe": "arremesso",
+   "empunhadura": "arremesso",
+   "dano": 14,
+   "corte": 0.0,
+   "raio": 0.0,
+   "alcance": 22,
+   "cadencia": 1.0,
+   "capacidade": 1,
+   "peso": 0.6,
+   "preco": 0,
+   "legal": "civil",
+   "efeito": "contusao",
+   "acao": "arremesso",
+   "barulho": 10,
+   "modelo": {
+    "tipo": "pedra"
+   }
+  },
+  {
+   "id": "garrafa_arremesso",
+   "nome": "Garrafa para arremessar",
+   "categoria": "arremesso",
+   "fabricante": "Objeto doméstico",
+   "classe": "arremesso",
+   "empunhadura": "arremesso",
+   "dano": 12,
+   "corte": 0.0,
+   "raio": 0.0,
+   "alcance": 20,
+   "cadencia": 1.0,
+   "capacidade": 1,
+   "peso": 0.7,
+   "preco": 0,
+   "legal": "civil",
+   "efeito": "contusao",
+   "acao": "arremesso",
+   "barulho": 10,
+   "modelo": {
+    "tipo": "garrafa"
+   }
+  },
+  {
+   "id": "coquetel",
+   "nome": "Coquetel incendiário",
+   "categoria": "arremesso",
+   "fabricante": "Importada (sem fabricante nacional)",
+   "classe": "arremesso",
+   "empunhadura": "arremesso",
+   "dano": 10,
+   "corte": 0.0,
+   "raio": 3.0,
+   "alcance": 20,
+   "cadencia": 1.0,
+   "capacidade": 1,
+   "peso": 0.8,
+   "preco": 30,
+   "legal": "proibido",
+   "efeito": "fogo",
+   "acao": "fogo",
+   "barulho": 10,
+   "modelo": {
+    "tipo": "coquetel"
+   }
+  },
+  {
+   "id": "rojao",
+   "nome": "Rojão de doze tiros",
+   "categoria": "arremesso",
+   "fabricante": "Objeto doméstico",
+   "classe": "arremesso",
+   "empunhadura": "arremesso",
+   "dano": 14,
+   "corte": 0.2,
+   "raio": 1.5,
+   "alcance": 30,
+   "cadencia": 1.0,
+   "capacidade": 1,
+   "peso": 0.4,
+   "preco": 45,
+   "legal": "civil",
+   "efeito": "explosao",
+   "acao": "explosao",
+   "barulho": 160,
+   "modelo": {
+    "tipo": "rojao"
+   }
+  },
+  {
+   "id": "granada",
+   "nome": "Granada de fragmentação",
+   "categoria": "arremesso",
+   "fabricante": "Importada (sem fabricante nacional)",
+   "classe": "arremesso",
+   "empunhadura": "arremesso",
+   "dano": 140,
+   "corte": 1.6,
+   "raio": 7.0,
+   "alcance": 30,
+   "cadencia": 1.0,
+   "capacidade": 1,
+   "peso": 0.4,
+   "preco": 2500,
+   "legal": "proibido",
+   "efeito": "explosao",
+   "acao": "explosao",
+   "barulho": 160,
+   "modelo": {
+    "tipo": "granada"
+   }
+  },
+  {
+   "id": "granada_caseira",
+   "nome": "Granada caseira de cano",
+   "categoria": "arremesso",
+   "fabricante": "Importada (sem fabricante nacional)",
+   "classe": "arremesso",
+   "empunhadura": "arremesso",
+   "dano": 90,
+   "corte": 1.1,
+   "raio": 5.0,
+   "alcance": 25,
+   "cadencia": 1.0,
+   "capacidade": 1,
+   "peso": 0.6,
+   "preco": 600,
+   "legal": "proibido",
+   "efeito": "explosao",
+   "acao": "explosao",
+   "barulho": 160,
+   "modelo": {
+    "tipo": "granada_cano"
+   }
+  },
+  {
+   "id": "dinamite",
+   "nome": "Banana de dinamite de pedreira",
+   "categoria": "arremesso",
+   "fabricante": "Importada (sem fabricante nacional)",
+   "classe": "arremesso",
+   "empunhadura": "arremesso",
+   "dano": 180,
+   "corte": 2.2,
+   "raio": 6.0,
+   "alcance": 22,
+   "cadencia": 1.0,
+   "capacidade": 1,
+   "peso": 0.3,
+   "preco": 400,
+   "legal": "proibido",
+   "efeito": "explosao",
+   "acao": "explosao",
+   "barulho": 160,
+   "modelo": {
+    "tipo": "dinamite"
+   }
+  },
+  {
+   "id": "botijao",
+   "nome": "Botijão de gás (com tiro)",
+   "categoria": "arremesso",
+   "fabricante": "Objeto doméstico",
+   "classe": "arremesso",
+   "empunhadura": "arremesso",
+   "dano": 220,
+   "corte": 2.4,
+   "raio": 8.0,
+   "alcance": 3,
+   "cadencia": 1.0,
+   "capacidade": 1,
+   "peso": 13.0,
+   "preco": 120,
+   "legal": "civil",
+   "efeito": "explosao",
+   "acao": "explosao",
+   "barulho": 160,
+   "modelo": {
+    "tipo": "botijao"
+   }
+  },
+  {
+   "id": "bomba_fumaca",
+   "nome": "Bomba de fumaça",
+   "categoria": "arremesso",
+   "fabricante": "Objeto doméstico",
+   "classe": "arremesso",
+   "empunhadura": "arremesso",
+   "dano": 0,
+   "corte": 0.0,
+   "raio": 6.0,
+   "alcance": 28,
+   "cadencia": 1.0,
+   "capacidade": 1,
+   "peso": 0.4,
+   "preco": 60,
+   "legal": "civil",
+   "efeito": "fumaca",
+   "acao": "arremesso",
+   "barulho": 10,
+   "modelo": {
+    "tipo": "fumaca"
+   }
+  },
+  {
+   "id": "explosivo_plastico",
+   "nome": "Carga de explosivo plástico com detonador",
+   "categoria": "arremesso",
+   "fabricante": "Importada (sem fabricante nacional)",
+   "classe": "arremesso",
+   "empunhadura": "arremesso",
+   "dano": 320,
+   "corte": 3.0,
+   "raio": 9.0,
+   "alcance": 4,
+   "cadencia": 1.0,
+   "capacidade": 1,
+   "peso": 0.8,
+   "preco": 9000,
+   "legal": "proibido",
+   "efeito": "explosao",
+   "acao": "explosao",
+   "barulho": 160,
+   "modelo": {
+    "tipo": "carga"
+   }
+  }
+ ]
+}
