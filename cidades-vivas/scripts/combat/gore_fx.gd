@@ -440,16 +440,16 @@ func _tick_jets(delta: float) -> void:
 	var keep: Array = []
 	for j: Dictionary in _jets:
 		j["t"] = float(j["t"]) - delta
-		var node: Node3D = j["node"]
-		if float(j["t"]) <= 0.0 or not is_instance_valid(node):
+		if float(j["t"]) <= 0.0 or not is_instance_valid(j["node"]):
 			continue
+		var node: Node3D = j["node"]
 		j["beat"] = float(j["beat"]) + delta
 		var pulse := fmod(float(j["beat"]), 0.75) < 0.16
 		if pulse:
 			var at: Vector3
 			var dir: Vector3
-			var sk: Skeleton3D = j["sk"]
-			if sk and is_instance_valid(sk):
+			var sk: Skeleton3D = j["sk"] if j["sk"] != null and is_instance_valid(j["sk"]) else null
+			if sk:
 				var a := (sk.global_transform * sk.get_bone_global_pose(int(j["pb"]))).origin
 				var b := (sk.global_transform * sk.get_bone_global_pose(int(j["cb"]))).origin
 				at = b

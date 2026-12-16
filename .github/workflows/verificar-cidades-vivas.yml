@@ -42,6 +42,8 @@ jobs:
         run: bash tools/ci_run.sh play_test
       - name: Física (Jolt, objetos soltos, batidas)
         run: bash tools/ci_run.sh physics_test
+      - name: Armas (catálogo, gatilho, tiro, penetração, explosão, desmembramento e proteção de menores)
+        run: bash tools/ci_run.sh combat_test
       - name: Anatomia (corpo, cabeça e cabelo de gente de todas as idades)
         run: bash tools/ci_run.sh anatomy_test
       - name: Direção (meio-fio, rampa, beirada, batidas, fatia e vias de Costa Verde com ponte e túnel)

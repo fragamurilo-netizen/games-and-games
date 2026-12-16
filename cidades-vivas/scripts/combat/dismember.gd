@@ -402,7 +402,42 @@ static func _pose_arrays(a: Array, sk: Skeleton3D, mat: Material, fmt := 0) -> D
 	out[Mesh.ARRAY_NORMAL] = PN
 	out[Mesh.ARRAY_BONES] = null
 	out[Mesh.ARRAY_WEIGHTS] = null
-	return {"arrays": out, "mat": mat, "fmt": fmt & ~Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS}
+	return {"arrays": _compact(out, used), "mat": mat, "fmt": fmt & ~Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS}
+
+
+## Tira os vértices que nenhum triângulo usa (a parte solta fica só com o que é dela).
+static func _compact(a: Array, used: PackedByteArray) -> Array:
+	var nv := used.size()
+	var remap := PackedInt32Array()
+	remap.resize(nv)
+	var n := 0
+	for v in nv:
+		remap[v] = n if used[v] else -1
+		if used[v]:
+			n += 1
+	var out := a.duplicate()
+	for k in Mesh.ARRAY_MAX:
+		if k == Mesh.ARRAY_INDEX or a[k] == null:
+			continue
+		var src = a[k]
+		var size: int = src.size()
+		if size == 0 or size % nv != 0:
+			continue
+		var per := size / nv
+		var dst = src.duplicate()
+		dst.resize(n * per)
+		var w := 0
+		for v in nv:
+			if used[v]:
+				for c in per:
+					dst[w * per + c] = src[v * per + c]
+				w += 1
+		out[k] = dst
+	var I: PackedInt32Array = (a[Mesh.ARRAY_INDEX] as PackedInt32Array).duplicate()
+	for i in I.size():
+		I[i] = remap[I[i]]
+	out[Mesh.ARRAY_INDEX] = I
+	return out
 
 
 static func _make_piece(surfs: Array, sk: Skeleton3D, _mesh: ArrayMesh, _mats: Array, kg: float) -> RigidBody3D:

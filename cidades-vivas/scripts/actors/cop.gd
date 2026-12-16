@@ -19,6 +19,8 @@ var _fire := 0.0
 var _grab := 0.0
 var _dead_t := 0.0
 var rng := RandomNumberGenerator.new()
+var gun: Weapon                     # pistola de serviço (a balística é a mesma do jogador)
+var held: HeldWeapon
 
 
 func setup(g: Node, c: CrimeSystem, seed_v: int) -> void:
@@ -45,6 +47,10 @@ func setup(g: Node, c: CrimeSystem, seed_v: int) -> void:
 	add_child(body)
 	anim = HumanAnimator.new()
 	anim.setup(body.get_node("esqueleto"), body.get_meta("j"), seed_v)
+	gun = Weapon.make("pst_tapajos_t9", rng)
+	anim.hold = gun.hold()
+	anim.recoil = gun.recoil()
+	held = HeldWeapon.equip(body, gun.def)
 
 
 func alive() -> bool:
@@ -96,20 +102,35 @@ func _physics_process(delta: float) -> void:
 	if shooting:
 		var to := target - global_position
 		rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), delta * 8.0)
-		anim.set_pose("mirar", 0.15)
+		anim.set_pose("em_pe", 0.15)
+		anim.aiming = true
+		gun.tick(delta)
+		var aim_at := target + Vector3(0, 1.2, 0)
+		var from := held.muzzle() if held else global_position + Vector3(0, 1.38, 0)
+		anim.aim_pitch = rad_to_deg(atan2(aim_at.y - from.y, Vector2(aim_at.x - from.x, aim_at.z - from.z).length()))
+		if held:
+			held.place(aim_at - from, true, global_transform.basis.z)
 		_fire -= delta
-		if _fire <= 0.0:
-			_fire = rng.randf_range(1.0, 1.8)
-			var from := global_position + Vector3(0, 1.38, 0)
-			var miss := rng.randf() > clampf(0.7 - d * 0.03, 0.1, 0.7)
-			var aim := target + Vector3(0, 1.2, 0) + (Vector3(rng.randf_range(-2, 2), rng.randf_range(-0.5, 1), rng.randf_range(-2, 2)) if miss else Vector3.ZERO)
-			game.fx.shot(from, aim)
-			if not miss:
-				if pl.mode == Player.DRIVE and is_instance_valid(pl.vehicle):
+		if gun.reload_len > 0.0 and not gun.reloading():
+			gun.finish_reload(999)
+			gun.reload_len = 0.0
+		elif gun.mag <= 0 and not gun.reloading():
+			anim.play_action("recarregar", gun.start_reload(999))
+		if _fire <= 0.0 and not gun.reloading():
+			_fire = rng.randf_range(0.45, 1.1)
+			if pl.mode == Player.DRIVE and is_instance_valid(pl.vehicle):
+				game.fx.shot(from, aim_at)
+				if rng.randf() < clampf(0.7 - d * 0.03, 0.1, 0.7):
 					pl.vehicle.health -= 6.0
 					pl.hurt(2.0, from)
-				else:
-					pl.hurt(rng.randf_range(4, 7), from)
+			elif gun.pull(true, rng) == 1:
+				gun.pull(false, rng)
+				var spread := 2.0 + d * 0.12 + gun.bloom
+				var r := Ballistics.fire(gun, self, {"age": 30}, from, (aim_at - from).normalized(), spread, rng, [get_rid()])
+				game.fx.shot(from, r["fim"])
+				if held:
+					held.flash_now()
+				anim.play_action("disparo")
 			game.sim.scare(global_position, 30.0, "disparo", false)
 	elif lvl == 1 and d < 1.7 and pl.mode == Player.FOOT:
 		anim.set_pose("em_pe_falando", 0.2)
@@ -119,6 +140,9 @@ func _physics_process(delta: float) -> void:
 			game.on_player_down("preso")
 	else:
 		_grab = 0.0
+		anim.aiming = false
+		if held:
+			held.place(global_transform.basis.z, false, global_transform.basis.z)
 		_follow(delta)
 	anim.update(delta)
 

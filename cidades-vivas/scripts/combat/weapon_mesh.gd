@@ -14,7 +14,7 @@ const STEEL := Color(0.13, 0.135, 0.145)
 const POLY := Color(0.085, 0.085, 0.09)
 const WOOD := Color(0.36, 0.2, 0.1)
 const INOX := Color(0.66, 0.67, 0.69)
-const BLADE := Color(0.72, 0.73, 0.75)
+const BLADE := Color(0.58, 0.6, 0.62)
 const RUST := Color(0.33, 0.2, 0.13)
 
 
@@ -62,7 +62,7 @@ static func _pistol(b: MeshBatch, def: Dictionary, mdl: Dictionary) -> void:
 	var cano := float(mdl.get("cano", 0.1))
 	var steel := _m(INOX if mdl.get("inox", false) else STEEL, 0.35, 0.8)
 	var frame := _m(STEEL if mdl.get("aco", false) else POLY, 0.6, 0.2 if not mdl.get("aco", false) else 0.7)
-	var rough := mdl.get("artesanal", false) or mdl.get("gasto", false)
+	var rough: bool = mdl.get("artesanal", false) or mdl.get("gasto", false)
 	if rough:
 		steel = _m(RUST, 0.8, 0.4)
 		frame = _m(RUST.darkened(0.3), 0.85, 0.3)
@@ -92,7 +92,7 @@ static func _pistol(b: MeshBatch, def: Dictionary, mdl: Dictionary) -> void:
 	var cap := int(mdl.get("carregador", 0))
 	if cap > 20:
 		# carregador comprido saindo da empunhadura
-		b.rbox(Transform3D(g, Vector3(0, -0.11 - (cap - 17) * 0.0025, -0.055)), Vector3(0.024, 0.06 + (cap - 17) * 0.005, 0.032), 0.003, _m(POLY, 0.7, 0.1))
+		b.rbox(Transform3D(g, Vector3(0, -0.11 - minf(cap - 17, 16) * 0.0025, -0.055)), Vector3(0.024, 0.06 + minf(cap - 17, 16) * 0.005, 0.032), 0.003, _m(POLY, 0.7, 0.1))
 	if mdl.get("compensador", false):
 		b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, 0.05, L - 0.04)), Vector3(0.03, 0.03, 0.035), 0.005, steel)
 	if mdl.get("kit_rajada", false):
@@ -136,11 +136,11 @@ static func _long_gun(b: MeshBatch, def: Dictionary, mdl: Dictionary) -> void:
 	if rough:
 		steel = _m(RUST, 0.85, 0.35)
 		furn = _m(Color(0.25, 0.22, 0.2), 0.9, 0.2)
-	var bullpup: bool = mdl.get("bullpup", false)
+	var bullpup := false     # (desenho compacto: tratado como arma comum)
 	var rec_len := clampf(L - cano - 0.26, 0.14, 0.32)
 	var rec_front := 0.09 if not bullpup else 0.18
 	var rec_c := rec_front - rec_len * 0.5
-	var shotgun := def.get("categoria", "") == "espingarda" or mdl.get("dois_canos", false)
+	var shotgun: bool = def.get("categoria", "") == "espingarda" or mdl.get("dois_canos", false)
 	# caixa da culatra
 	b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, 0.045, rec_c)), Vector3(0.042, 0.06, rec_len), 0.008, steel)
 	if mdl.get("trilho", false) or def.get("mods", []).has("luneta"):
@@ -191,7 +191,7 @@ static func _long_gun(b: MeshBatch, def: Dictionary, mdl: Dictionary) -> void:
 		b.cyl(_along_z(Vector3(0, 0.03, 0.02)), 0.06, 0.06, 0.12, steel, Color.WHITE, 12)
 	elif cap > 0 and not shotgun and not mdl.get("alavanca", false):
 		var mz := rec_c + rec_len * 0.25 if not bullpup else -0.12
-		var mh := 0.05 + cap * 0.0042
+		var mh := minf(0.05 + cap * 0.0042, 0.19)
 		if mdl.get("carregador_curvo", false):
 			b.rbox(Transform3D(Basis(Vector3.RIGHT, deg_to_rad(8)), Vector3(0, 0.0 - mh * 0.25, mz)), Vector3(0.026, mh * 0.5, 0.04), 0.004, steel)
 			b.rbox(Transform3D(Basis(Vector3.RIGHT, deg_to_rad(28)), Vector3(0, -mh * 0.65, mz + 0.03)), Vector3(0.026, mh * 0.5, 0.04), 0.004, steel)
@@ -249,7 +249,7 @@ static func _melee(b: MeshBatch, def: Dictionary, mdl: Dictionary) -> void:
 	var t := String(mdl.get("tipo", def.get("empunhadura", "")))
 	var id := String(def.get("id", ""))
 	var lam := float(mdl.get("lamina", 0.2))
-	var blade := _m(BLADE, 0.25, 0.9)
+	var blade := _m(BLADE, 0.32, 0.75)
 	var handle := _m(Color(0.1, 0.08, 0.07), 0.7, 0.0)
 	var wood := _m(WOOD.lightened(0.1), 0.65, 0.0)
 	match id:

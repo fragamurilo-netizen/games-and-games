@@ -357,7 +357,10 @@ func tick(delta: float) -> void:
 	if p.alive():
 		p.health -= bleed * delta
 		# ferimento pequeno coagula; amputação e pescoço não
-		var big := severed.size() > 0
+		var grave: bool = p.goal.get("act", "") == "ferido_grave"
+		if grave:
+			bleed = maxf(bleed, 0.05)      # ferido grave sem socorro não para de sangrar
+		var big := severed.size() > 0 or grave
 		if not big:
 			bleed = maxf(bleed - delta * 0.004 * (1.0 + 30.0 / maxf(bleed * 30.0, 1.0)), 0.0)
 		if p.health <= 0.0:

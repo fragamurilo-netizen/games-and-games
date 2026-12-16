@@ -619,8 +619,8 @@ func _process(_delta: float) -> void:
 	else:
 		lbl_speed.text = ""
 		lbl_unit.text = ""
-		lbl_weapon.text = String((DB.items.get(p.weapon, {}) as Dictionary).get("nome", p.weapon)).to_upper()
-		lbl_ammo.text = "%d balas" % p.ammo if p.weapon == "pistola" else ""
+		lbl_weapon.text = p.weapon_label().to_upper()
+		lbl_ammo.text = p.ammo_label()
 	lbl_place.text = game.place_name(p.global_position)
 	map.queue_redraw()
 	_update_bubbles()

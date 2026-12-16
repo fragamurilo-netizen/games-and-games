@@ -53,7 +53,8 @@ static func equip(body: Node3D, weapon_def: Dictionary) -> HeldWeapon:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.albedo_color = Color(1.0, 0.8, 0.4)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ADD
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	m.albedo_texture = _star_tex()
 	q.material = m
