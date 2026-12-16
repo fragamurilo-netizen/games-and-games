@@ -27,7 +27,10 @@ func commit(kind: String, pos: Vector3, victim := -1) -> void:
 		return
 	var r := float(cd.get("raio", 12))
 	var witnesses := 0
-	for p: Person in game.sim.near(pos, r):
+	var around: Array = game.sim.near(pos, r)
+	if game.get("region") != null and game.region:
+		around.append_array(game.region.near(pos, r))
+	for p: Person in around:
 		if p.alive() and p.id != victim and p.state != Person.AWAY:
 			witnesses += 1
 			p.remember(Clock.minutes, "Viu: " + String(cd.get("nome", kind)))
@@ -47,6 +50,18 @@ func commit(kind: String, pos: Vector3, victim := -1) -> void:
 		game.hud.toast("%s · %d testemunha%s" % [cd.get("nome", kind), witnesses, "" if witnesses == 1 else "s"], "crime")
 	else:
 		game.hud.toast(String(cd.get("nome", kind)), "crime")
+
+
+## Uma testemunha ligou para a polícia (LifeSystem): o jogador passa a ser procurado ali, mesmo
+## que ninguém fardado tenha visto.
+func reported(pos: Vector3, stars := 1) -> void:
+	last_pos = pos
+	if wanted < stars:
+		_set_wanted(stars)
+		seen_t = 0.0
+		searching = false
+		if game.hud:
+			game.hud.toast("Alguém chamou a polícia", "crime")
 
 
 func _set_wanted(v: int) -> void:

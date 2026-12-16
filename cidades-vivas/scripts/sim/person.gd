@@ -51,6 +51,9 @@ var memory: Array = []              # [{t: minutos, texto}]
 var killed_by_player := false
 var swim: Dictionary = {}           # na água (NpcWater): vaga, cansaço, afogando, rebocado
 var ride: Dictionary = {}           # dentro de um veículo (RIDE): {v: Vehicle, seat: int} (VehicleCrew)
+var mind: RefCounted               # a cabeça (Mind): jeito, emoções, memória, opiniões; criada pelo LifeSystem quando precisa
+var mind_t := 0.0                   # minuto de jogo da última atualização das emoções
+var sim_t := 0.0                    # minuto de jogo da última passada da simulação (quem está longe roda espaçado)
 var origin := ""                    # quem mora fora da cidade: bairro e cidade de onde veio
 
 

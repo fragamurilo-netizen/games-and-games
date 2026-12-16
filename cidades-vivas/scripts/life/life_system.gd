@@ -33,6 +33,7 @@ var _lines: Array = []                # falas marcadas: [segundo real, Person, t
 var _clock := 0.0
 var _raining := false
 var _place_cache := ""
+var _event_count: Dictionary = {}     # resposta -> quantos já escolheram neste acontecimento
 
 
 func setup(g: Node) -> void:
@@ -126,9 +127,16 @@ func stimulus(kind: String, pos: Vector3, opts: Dictionary = {}) -> void:
 	_place_cache = String(game.place_name(pos)) if game.has_method("place_name") else ""
 	if _place_cache == "":
 		_place_cache = "uma rua perto de casa"
+	# quem está mais perto reage primeiro; cada resposta tem um teto por acontecimento (ninguém
+	# precisa de trinta pessoas ligando para a polícia ao mesmo tempo)
+	var who: Array = []
 	for w: SimWorld in worlds():
 		for p: Person in w.near(pos, reach):
-			_perceive(w, p, kind, sd, pos, hear, see, opts)
+			who.append([p.pos.distance_squared_to(pos), p, w])
+	who.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	_event_count = {}
+	for e: Array in who:
+		_perceive(e[2], e[1], kind, sd, pos, hear, see, opts)
 
 
 func _perceive(w: SimWorld, p: Person, kind: String, sd: Dictionary, pos: Vector3, hear: float, see: float, opts: Dictionary) -> void:
@@ -186,6 +194,7 @@ func _perceive(w: SimWorld, p: Person, kind: String, sd: Dictionary, pos: Vector
 	if p.state == Person.FLEE and pri < 5:
 		return
 	(stats["respostas"] as Dictionary)[resp] = int((stats["respostas"] as Dictionary).get(resp, 0)) + 1
+	_event_count[resp] = int(_event_count.get(resp, 0)) + 1
 	_do(w, p, m, resp, rd, pos, opts, found)
 	reacted.emit(p, kind, resp)
 
@@ -205,6 +214,9 @@ func _choose(w: SimWorld, p: Person, m: Mind, sd: Dictionary, d: float, sleeping
 		if wgt <= 0.0 or d < float(r.get("dist_min", 0.0)) or d > float(r.get("dist_max", 1e9)):
 			continue
 		if bool(r.get("sem_perigo", false)) and by_player:
+			continue
+		var cap := int(((cfg.get("respostas", {}) as Dictionary).get(id, {}) as Dictionary).get("teto", 0))
+		if cap > 0 and int(_event_count.get(id, 0)) >= cap:
 			continue
 		if sleeping and not id in ["fugir", "abaixar", "ignorar"]:
 			continue
@@ -452,6 +464,7 @@ func _rain(seen: Array) -> void:
 			var w := world_of(p)
 			var resp := _choose(w, p, m, sd, 0.0, false, false, false, found)
 			if resp != "" and resp != "ignorar":
+				(stats["respostas"] as Dictionary)[resp] = int((stats["respostas"] as Dictionary).get(resp, 0)) + 1
 				_do(w, p, m, resp, (cfg.get("respostas", {}) as Dictionary).get(resp, {}), p.pos, {}, found)
 	_raining = on
 

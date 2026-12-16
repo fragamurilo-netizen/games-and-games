@@ -496,3 +496,41 @@ O que falta, além dos itens 2 a 6 acima:
 Última conferência (2026-12-16): `check`, `anatomy_test` e `play_test` passaram. `water_test`,
 `sim_test --horas=24` e `physics_test` não foram rodados depois das mudanças do rosto e do cabelo.
 Fotos: `xvfb-run` + `mesa-vulkan-drivers`, `--tool=preview_anatomy --so=rosto|corpo|cabeca`.
+
+
+## Vida dos moradores e trânsito (PR da branch `claude/project-thread-a69srh`)
+
+Pedido do dono: "toda a base do amplo sistema de vida e IA dos NPCs + tráfego realista". Leia as
+seções "Vida interior dos moradores" e "Trânsito do mapa gerado" do `docs/ARQUITETURA.md`.
+
+Feito:
+- `scripts/life/` (`LifeSystem`, `Mind`) + `data/life/vida.json`: percepção, emoção, memória,
+  opinião, reação por jeito e idade (com teto por acontecimento), ligação para a polícia que
+  vira estrela (`CrimeSystem.reported`), curiosos, socorro, conversa de rua, notícia de boca em
+  boca, fama do jogador, chuva, acontecimentos do dia, agenda pelo jeito. Vale na fatia e no
+  mapa gerado (antes os moradores do mapa gerado não reagiam a nada).
+- `scripts/traffic/flow/` (`LaneNet`, `SignalPoles`) + `region_traffic.gd` reescrito +
+  `data/traffic/fluxo.json`: ver a lista no `ARQUITETURA.md`.
+- `street_graph.gd`: cruzamentos calculados (eram 24 nós de cruzamento em 5x5 células; são 198)
+  e o balde de vizinhança corrigido. **Armadilha do GDScript:** `(dic[k] as PackedInt32Array)
+  .append(x)` não grava nada (o `as` copia). O mesmo padrão ainda existe em
+  `costa_verde.gd` (grupos de plantas, linha ~373) e em `actors/body/wear.gd` (fileiras de
+  gola e cinto): não mexi, são de outras frentes, mas provavelmente estão perdendo dados.
+- `region_sim.gd`: quem está fora da tela roda 1 quadro a cada 8 (`FAR_EVERY`, `Person.sim_t`);
+  o custo caiu de ~45 ms para ~4,5 ms por quadro com 5.700 moradores ativos.
+- `crime.gd`: testemunhas do mapa gerado contam; `reported()`.
+- Testes novos no CI: `traffic_test`, `life_test`.
+
+Falta (próximos passos, por ordem de ganho):
+1. Viagem de morador no próprio carro: quem trabalha longe hoje anda até a borda do mapa. O
+   `RegionTraffic.add_car(kind, a, b, s, veiculo)` e o `route_to(carro, nó)` já existem para
+   isso; falta estacionar o carro na porta, a pessoa entrar (`Person.ride`) e sair dirigindo.
+2. Carros estacionados no meio-fio das ruas do mapa gerado.
+3. Ônibus, táxi, viatura, ambulância e caminhão de lixo no mapa gerado (hoje só na fatia). O
+   sinal `LifeSystem.emergency_call(tipo, pos, quem)` já sai; falta alguém atender (viatura e
+   ambulância indo até o lugar, guincho tirando o destroço).
+4. Pedestre atravessar na faixa com o sinal (hoje atravessa pela calçada do grafo e o carro
+   freia para ele) e semáforo de pedestre.
+5. Briga entre moradores, com tudo passando pelo `ActionGate`.
+6. Necessidades (fome, sono...) dos moradores do mapa gerado mudarem a agenda do dia.
+7. Som: buzina, freada e batida ainda são só acontecimento (`Bus.noise`), sem áudio.

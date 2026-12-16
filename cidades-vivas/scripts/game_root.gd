@@ -12,6 +12,7 @@ var crew: VehicleCrew              ## gente de verdade dentro de todo veículo e
 var state_map: StateMap
 var region: RegionSim              ## moradores do mapa gerado (fora da fatia)
 var region_traffic: RegionTraffic  ## carros nas ruas geradas
+var life: LifeSystem               ## percepção, emoção, memória, reação e conversa dos moradores
 var nav: Nav
 var traffic: Traffic
 var sim: SimWorld
@@ -84,6 +85,9 @@ func _ready() -> void:
 		region_traffic = RegionTraffic.new()
 		add_child(region_traffic)
 		region_traffic.setup(self, region)
+	life = LifeSystem.new()
+	add_child(life)
+	life.setup(self)
 	crime = CrimeSystem.new()
 	crime.name = "Policia"
 	world.add_child(crime)

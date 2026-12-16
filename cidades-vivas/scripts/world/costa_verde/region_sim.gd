@@ -12,6 +12,7 @@ extends SimWorld
 const ID0 := 1_000_000
 const PER_BUILDING := 64
 const DAY := 1440.0
+const FAR_EVERY := 8                      ## quem está fora da tela é simulado um quadro a cada tantos
 const RESIDENTIAL_KINDS := ["casa", "sobrado", "predio", "torre", "barraco", "bloco", "mansao", "chale", "enxaimel", "lamina", "sitio", "palafita"]
 
 class RegionNav extends Nav:
@@ -82,17 +83,31 @@ func _process(delta: float) -> void:
 	_last_min = now
 	var mult := Clock.boost
 	var t_us := Time.get_ticks_usec()
-	for p: Person in people:
+	# quem está na tela roda todo quadro; o resto, um oitavo por quadro, com o tempo acumulado
+	var frame := Engine.get_process_frames()
+	var n := people.size()
+	for i in n:
+		var p: Person = people[i]
 		if p.state == Person.DEAD:
 			continue
+		var dt := delta
+		var dm := dmin
+		if p.on_screen or p.line_t > 0.0:
+			p.sim_t = now
+		else:
+			if (i + frame) % FAR_EVERY != 0:
+				continue
+			dm = clampf(now - p.sim_t, 0.0, 600.0) if p.sim_t > 0.0 else dmin
+			dt = delta * FAR_EVERY
+			p.sim_t = now
 		if p.line_t > 0.0:
-			p.line_t -= delta
+			p.line_t -= dt
 			if p.line_t <= 0.0:
 				p.line = ""
-		p.fear = maxf(p.fear - delta * 0.05, 0.0)
+		p.fear = maxf(p.fear - dt * 0.05, 0.0)
 		match p.state:
 			Person.WALK, Person.FLEE:
-				_step(p, delta * mult, dmin)
+				_step(p, dt * mult, dm)
 			Person.ACT, Person.AWAY, Person.IDLE, Person.WAIT:
 				if now >= p.act_until or p.state == Person.IDLE:
 					_next(p)
@@ -393,6 +408,8 @@ func _plan(p: Person, day: int) -> Array:
 		if not dest.is_empty() and t < 22.0 * 60.0:
 			out.append([t, dest])
 			out.append([minf(t + r.randf_range(60, 150), 23.5 * 60.0), home])
+	if life:
+		life.extend_plan(p, day, out, self)
 	out.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 	return out
 
@@ -462,6 +479,8 @@ func _arrive_at(p: Person, place: Dictionary, until: float) -> void:
 		p.state = Person.AWAY
 		var nm := String(place.get("nome", ""))
 		p.label = "Em casa" if nm == "casa" else ("Na escola" if nm == "escola" else ("No trabalho" if nm != "comércio" else "Fazendo compras"))
+		if String(place.get("rotulo", "")) != "":
+			p.label = String(place["rotulo"])
 		p.in_uniform = false
 	else:
 		p.state = Person.ACT
@@ -536,6 +555,8 @@ func _step(p: Person, delta: float, dmin := 0.0) -> void:
 				p.label = "No trabalho"
 			else:
 				_arrive_at(p, pl, float(g["until"]))
+		elif g.has("then"):
+			apply_then(p, g["then"])
 		else:
 			p.state = Person.IDLE
 

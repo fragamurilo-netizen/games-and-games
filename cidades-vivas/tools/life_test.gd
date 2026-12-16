@@ -219,6 +219,10 @@ func _run() -> void:
 		for p: Person in life._on_screen():
 			if p.bid < 0 and p.state == Person.ACT:
 				out0 += 1
+		for p: Person in life._on_screen():
+			if p.mind != null:
+				(p.mind as Mind).clear_reaction()
+				(p.mind as Mind).react_until = 0.0
 		var rr0 := int((life.stats["respostas"] as Dictionary).get("abrigar", 0))
 		Weather.current.force("temporal")
 		Weather.current.rain = 1.0

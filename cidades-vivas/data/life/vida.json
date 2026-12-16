@@ -1,5 +1,5 @@
 {
- "_comentario": "Vida interior dos moradores (LifeSystem + Mind). Personalidade em seis eixos de 0 a 1 (o traço da pessoa puxa cada eixo), emoções que sobem com o que acontece e somem com o tempo (meia-vida em minutos de jogo), o que cada acontecimento provoca (até onde se ouve e se vê, o que se sente, o que fica na memória, o que muda na opinião sobre quem fez) e as respostas possíveis com o peso de cada uma: o peso é multiplicado por (1 + k x (eixo - 0,5) x 2) para cada eixo em 'jeito'. Criança só usa respostas marcadas com 'crianca'. Resposta 'so_adulto' nunca é escolhida por menor de 18.",
+ "_comentario": "Vida interior dos moradores (LifeSystem + Mind). Personalidade em seis eixos de 0 a 1 (o traço da pessoa puxa cada eixo), emoções que sobem com o que acontece e somem com o tempo (meia-vida em minutos de jogo), o que cada acontecimento provoca (até onde se ouve e se vê, o que se sente, o que fica na memória, o que muda na opinião sobre quem fez) e as respostas possíveis com o peso de cada uma: o peso é multiplicado por (1 + k x (eixo - 0,5) x 2) para cada eixo em 'jeito'. Criança só usa respostas marcadas com 'crianca'. Resposta 'so_adulto' nunca é escolhida por menor de 18. Em 'respostas', 'teto' é o máximo de pessoas que escolhem aquela resposta num mesmo acontecimento.",
  "eixos": [
   "abertura",
   "disciplina",
@@ -637,7 +637,8 @@
    "dura": [
     10,
     24
-   ]
+   ],
+   "teto": 5
   },
   "aproximar": {
    "prioridade": 2,
@@ -651,7 +652,8 @@
     6,
     10
    ],
-   "fala": "curioso"
+   "fala": "curioso",
+   "teto": 9
   },
   "ligar_policia": {
    "prioridade": 3,
@@ -662,7 +664,8 @@
     12
    ],
    "chamado": "policia",
-   "fala": "ligar_policia"
+   "fala": "ligar_policia",
+   "teto": 3
   },
   "ligar_socorro": {
    "prioridade": 3,
@@ -673,7 +676,8 @@
     12
    ],
    "chamado": "socorro",
-   "fala": "ligar_socorro"
+   "fala": "ligar_socorro",
+   "teto": 2
   },
   "socorrer": {
    "prioridade": 4,
@@ -685,7 +689,8 @@
    ],
    "chamado": "socorro",
    "fala": "socorrer",
-   "corre": true
+   "corre": true,
+   "teto": 2
   },
   "repreender": {
    "prioridade": 2,
@@ -695,7 +700,8 @@
     3,
     6
    ],
-   "fala": "repreender"
+   "fala": "repreender",
+   "teto": 2
   },
   "reclamar": {
    "prioridade": 1,

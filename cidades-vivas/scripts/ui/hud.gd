@@ -542,6 +542,9 @@ func show_person(p: Person) -> void:
 	_row("Jeito", ", ".join(tn))
 	_row("Humor", p.mood_label())
 	_row("Agora", p.label)
+	if game.get("life") != null and game.life:
+		for extra: Array in game.life.dossier(p):
+			_row(String(extra[0]), String(extra[1]))
 	if p.money > 0 and p.is_adult():
 		_row("Carteira", "R$ %d" % p.money)
 	var sp := Control.new()

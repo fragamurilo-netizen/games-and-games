@@ -54,6 +54,55 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
   cima ligadas pelas escadas. Rua custa caro; faixa de pedestre é barata.
 - `actors/npc_manager.gd` dá corpo (`npc_body.gd`) a quem está a ~60 m da câmera.
 
+## Vida interior dos moradores (`scripts/life/`)
+
+- `life/life_system.gd` (`LifeSystem`, `game.life`) fica por cima da rotina (SimWorld na fatia,
+  RegionSim no mapa gerado) e vale para os dois. Dados em `data/life/vida.json`.
+- **Perceber:** `life.stimulus(tipo, pos, {radius, by_player, victim})`. Chegam aqui o
+  `SimWorld.scare` (tiro, assalto, arrombamento, barulho), o `SimWorld.hurt` (agressão), a morte
+  de alguém (`person_died`) e o `Bus.noise` (buzina, batida). Cada pessoa no alcance ouve e/ou
+  vê (visão para a frente, sono e parede reduzem), do mais perto para o mais longe.
+- **Sentir e lembrar:** `life/mind.gd` (`Mind`, em `Person.mind`, criada só quando precisa):
+  jeito em seis eixos (fixo por pessoa, puxado pelos traços), emoções com meia-vida, memória com
+  peso (o que marcou fica), opinião sobre conhecidos e sobre o jogador.
+- **Reagir:** a resposta é sorteada pelos pesos de `estimulos.*.respostas`, multiplicados pelo
+  jeito: fugir, abaixar, olhar, filmar, chegar perto, ligar para a polícia ou para o socorro,
+  socorrer, mandar parar, proteger a criança da casa, correr para um adulto. Cada resposta tem
+  prioridade e teto por acontecimento. Quem liga para a polícia depois de ver o jogador chama
+  `CrimeSystem.reported`. A reação usa os estados que já existiam (`flee`, `ACT` com pose) e o
+  gancho `SimWorld.apply_then` (andar até um ponto e ficar lá numa pose).
+- **Regras de idade:** criança só usa as respostas de `LifeSystem.CHILD_OK` (nunca se aproxima
+  do perigo); resposta `so_adulto` nunca sai para menor de 18. Aqui ninguém fere ninguém: dano
+  continua só em `SimWorld.hurt`, pelo `ActionGate`.
+- **Conviver:** vizinhos e colegas que se cruzam na rua se cumprimentam ou param para conversar;
+  na conversa cada um conta o que mais marcou e o outro passa a saber de ouvir falar (a opinião
+  sobre o jogador corre de boca em boca). Com fama ruim, as pessoas evitam o jogador.
+- **Dia a dia:** acontecimentos sorteados por pessoa e por dia (`eventos`), com sorteio fixo.
+  `LifeSystem.extend_plan` acrescenta à agenda do `RegionSim._plan` a missa de domingo, a
+  caminhada cedo, a saída à noite e o futebol, conforme o jeito de cada um (`agenda`).
+- A ficha da pessoa ganhou "Sente", "Pensa em" e "De você" (`LifeSystem.dossier`).
+- Teste: `tools/life_test.gd` (CI).
+
+## Trânsito do mapa gerado (`scripts/traffic/flow/` + `region_traffic.gd`)
+
+- `world/costa_verde/street_graph.gd`: além de ligar as pontas, agora calcula onde as ruas se
+  cruzam (o gerador traça cada rua como uma linha solta) e onde uma ponta encosta em outra (T).
+  Vértices a menos de 13 m de um cruzamento saem, para o trecho de chegada ficar reto.
+- `traffic/flow/lane_net.gd` (`LaneNet`): faixas por sentido e hierarquia de cada classe de via,
+  raio e linha de retenção de cada cruzamento e quem manda nele: semáforo (duas fases por eixo,
+  onda verde), preferencial (a via menor tem PARE e espera brecha) ou livre (preferência de quem
+  vem pela direita). `traffic/flow/signal_poles.gd` desenha os semáforos perto do jogador.
+- `world/costa_verde/region_traffic.gd` (`RegionTraffic`): cada carro tem rota (A*), perfil de
+  motorista (`data/traffic/fluxo.json`: calmo, normal, apressado, agressivo, idoso, aprendiz;
+  a idade e os traços de quem dirige pesam), modelo IDM, curva suave dentro do cruzamento, troca
+  de faixa (ultrapassar, virar, voltar para a direita), brecha para entrar e para virar à
+  esquerda, não fecha o cruzamento, contorna carro parado pela contramão, buzina, abre para
+  sirene, moto no corredor, mais devagar na chuva e na curva, vermelho tratado como PARE por
+  parte dos motoristas de madrugada. A quantidade segue a hora (`por_hora`) e o tipo de veículo
+  segue a via. O que o motorista enxerga é o que está no caminho dele (`_scan`): carro,
+  destroço, jogador, pedestre. Todo carro leva gente (`VehicleCrew._staff`).
+- Teste: `tools/traffic_test.gd` (CI).
+
 ## Regras por idade (`ActionGate`)
 
 - `core/action_gate.gd`: ponto único que decide se uma ação (catálogo em `data/actions.json`)
@@ -109,5 +158,7 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
 | `play_test [--out=]` | partida inteira; com `--out` salva fotos (CI roda sem tela) |
 | `physics_test` | Jolt, física de todos os objetos, carro x lixeira, vaso e muro, moto x muro, freada (CI) |
 | `drive_test [--so=patio\|fatia\|costa]` | meio-fio, rampa, beirada, raspada, batida em carro; fatia e vias de Costa Verde sem bater (CI) |
+| `traffic_test [--out=]` | malha (faixas, cruzamentos, semáforos), pico sem carro encavalado nem sinal furado, contorno de carro quebrado, buzina, madrugada (CI) |
+| `life_test` | reação a tiros por jeito e idade, ligação para a polícia, curiosos na batida, conversa e notícia de boca em boca, dia a dia, agenda (CI) |
 | `interact_shots [--out=]` | fotos antes e depois de sentar e deitar; falha se o recorte do prédio sumir |
 | `preview_*` | fotos de prédios, cidade, pessoas, veículos e trânsito |
