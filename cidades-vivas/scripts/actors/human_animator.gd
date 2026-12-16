@@ -20,6 +20,9 @@ var look := 0.0                # giro da cabeça (rad)
 var action := ""               # ação curta por cima da pose (soco, aceno)
 var action_t := 0.0
 var t := 0.0
+var pose_t := 0.0              # tempo desde que a pose atual começou (levantar, debruçar)
+var lean_h := 1.0              # altura do apoio ao debruçar (parapeito, balcão)
+var lean_off := 0.0            # quanto o quadril vai para a frente (+) ou para trás (-) até o apoio
 var _phase := 0.0
 var _blend := 1.0
 var _fade := 0.25
@@ -51,8 +54,38 @@ func set_pose(p: String, fade := 0.25) -> void:
 	_from_rot = _cur_rot.duplicate()
 	_from_root = _cur_root
 	pose = p
+	pose_t = 0.0
 	_fade = maxf(fade, 0.01)
 	_blend = 0.0
+
+
+## Troca de pose partindo de uma pose dada de fora (a do ragdoll quando ele desliga), para o
+## corpo sair da física e entrar na animação sem pular.
+func set_pose_from(p: String, rots: Array, root: Vector3, fade := 0.4) -> void:
+	pose = p
+	pose_t = 0.0
+	_from_rot = rots.duplicate()
+	_from_root = root
+	_cur_rot = rots.duplicate()
+	_cur_root = root
+	_fade = maxf(fade, 0.01)
+	_blend = 0.0
+
+
+## O corpo andou `off` no chão sem a pose mudar de lugar (fim do levantar): desconta do quadril.
+func shift_root(off: Vector3) -> void:
+	_from_root -= off
+	_cur_root -= off
+
+
+## Duração das poses que acabam sozinhas.
+static func pose_length(p: String) -> float:
+	return {"levantar_costas": 1.7, "levantar_brucos": 1.9}.get(p, 0.0)
+
+
+## Onde o quadril termina no chão (frente do corpo) ao fim de uma pose de levantar.
+static func getup_offset(p: String, H: float) -> float:
+	return {"levantar_costas": 0.26 * H, "levantar_brucos": -0.06 * H}.get(p, 0.0)
 
 
 func play_action(a: String) -> void:
@@ -62,6 +95,7 @@ func play_action(a: String) -> void:
 
 func update(delta: float) -> void:
 	t += delta
+	pose_t += delta
 	var stride := 0.0
 	var hip_h := float(j.get("hip", 0.9))
 	if speed > 2.6:
@@ -149,6 +183,29 @@ func _compute(p: String) -> Array:
 			root = _sit(r, p, hip)
 		"deitado", "dormir", "intimidade", "morto", "caido":
 			root = _lie(r, p, hip)
+		"caido_brucos", "morto_brucos":
+			root = _prone(r, hip)
+		"levantar_costas", "levantar_brucos":
+			return _getup(p, hip)
+		"debrucado":
+			root = _lean_over(r, hip)
+		"encostado":
+			root = _lean_back(r)
+		"beirada":
+			_stand(r)
+			_arm(r, 1, 4, 8, 12)
+			_arm(r, -1, 4, 8, 12)
+			r[B.COLUNA] = r[B.COLUNA] * qx(10)
+			_head(r, 32 + 4 * sin(t * 0.6))
+		"empurrar":
+			var pw := sin(t * 5.0) * 4.0
+			_leg(r, 1, 26 + pw, 30, -10)
+			_leg(r, -1, -18 - pw, 8, 18)
+			r[B.COLUNA] = qx(22)
+			_arm(r, 1, 80, 6, 35)
+			_arm(r, -1, 80, 6, 35)
+			root = Vector3(0, -0.03 * H, -0.05 * H)
+			_head(r, -14)
 		"reclinado":
 			root = _lie(r, p, hip)
 		"nadando":
@@ -258,6 +315,13 @@ func _compute(p: String) -> Array:
 		var k := sin(clampf(action_t / 0.35, 0.0, 1.0) * PI)
 		_arm(r, -1, 20 + 70 * k, 6, 100 * (1.0 - k))
 		r[B.PEITO] = r[B.PEITO] * qy(-20 * k)
+	elif action == "cambalear":
+		# esbarrão: tronco joga para o lado, braços abrem para se equilibrar
+		var k3 := sin(clampf(action_t / 0.6, 0.0, 1.0) * PI)
+		r[B.COLUNA] = r[B.COLUNA] * qz(14 * k3) * qx(-8 * k3)
+		_arm(r, 1, 10 + 35 * k3, 40 * k3, 20)
+		_arm(r, -1, 10 + 35 * k3, 40 * k3, 20)
+		_head(r, 10 * k3)
 	elif action == "aceno":
 		var k2 := sin(clampf(action_t / 0.6, 0.0, 1.0) * PI)
 		_arm(r, -1, 30 * k2, 130 * k2, 40 + 30 * sin(action_t * 20.0))
@@ -395,3 +459,161 @@ func _swim(r: Array) -> Vector3:
 	_leg(r, -1, 10 * sin(a * 2.0 + PI), 10)
 	r[B.CABECA] = qx(-40)
 	return Vector3(0, -float(j.get("hip", 0.9)) + 0.05, 0)
+
+
+func _prone(r: Array, hip: float) -> Vector3:
+	## De bruços: barriga no chão, cabeça para a frente (+Z), rosto virado de lado.
+	r[B.RAIZ] = qx(90)
+	_arm(r, 1, 150, 30, 70)
+	_arm(r, -1, 20, 30, 20)
+	_leg(r, 1, -4, 18, -30, 6)
+	_leg(r, -1, 2, 6, -30, 3)
+	r[B.CABECA] = qy(55)
+	var br := sin(t * 1.2 + _var * 4.0)
+	r[B.PEITO] = r[B.PEITO] * qx(-1.2 * br)
+	return Vector3(0, 0.12 - hip, 0)
+
+
+## Uma pose-chave do levantar: [rotações, quadril].
+func _key(name: String, hip: float) -> Array:
+	var r := _base()
+	var root := Vector3.ZERO
+	var knee_h := float(j.get("knee", 0.5))
+	match name:
+		"costas":
+			_lie(r, "caido", hip)
+			r[B.RAIZ] = qx(-90)
+			_arm(r, 1, 10, 40, 20)
+			_arm(r, -1, 10, 40, 20)
+			_leg(r, 1, 4, 10, 15)
+			_leg(r, -1, 4, 12, 15)
+			r[B.CABECA] = Quaternion.IDENTITY
+			root = Vector3(0, 0.12 - hip, 0)
+		"sentar_chao":
+			# senta no chão, pernas para a frente, mãos apoiadas atrás
+			r[B.RAIZ] = qx(-18)
+			r[B.COLUNA] = qx(10)
+			_leg(r, 1, 95, 45, 10, 6)
+			_leg(r, -1, 88, 70, 5, 6)
+			_arm(r, 1, -35, 14, 8)
+			_arm(r, -1, -35, 14, 8)
+			_head(r, 10)
+			root = Vector3(0, 0.1 - hip, 0)
+		"ajoelhar":
+			# um joelho no chão, o outro pé plantado na frente, mão no joelho
+			r[B.COLUNA] = qx(22)
+			r[B.PEITO] = qx(6)
+			_leg(r, 1, 4, 92, -40)
+			_leg(r, -1, 88, 92, 0, 4)
+			_arm(r, 1, 30, 10, 30)
+			_arm(r, -1, 55, 6, 40)
+			_head(r, -8)
+			root = Vector3(0, 0.06 + (hip - knee_h) - hip, 0)
+		"agachar":
+			_leg(r, 1, 55, 85, -30, 5)
+			_leg(r, -1, 62, 95, -30, 5)
+			r[B.COLUNA] = qx(30)
+			_arm(r, 1, 40, 10, 40)
+			_arm(r, -1, 40, 10, 40)
+			_head(r, -10)
+			root = Vector3(0, -hip * 0.3, -0.05 * H)
+		"brucos":
+			_prone(r, hip)
+			_arm(r, 1, 150, 20, 90)
+			_arm(r, -1, 150, 20, 90)
+			r[B.CABECA] = qy(30)
+			root = Vector3(0, 0.12 - hip, 0)
+		"flexao":
+			# empurra o chão: braços esticados embaixo do peito, peito sobe, quadril baixo
+			r[B.RAIZ] = qx(72)
+			r[B.COLUNA] = qx(-14)
+			r[B.PEITO] = qx(-12)
+			_arm(r, 1, 78, 12, 6)
+			_arm(r, -1, 78, 12, 6)
+			_leg(r, 1, -8, 10, -40)
+			_leg(r, -1, -8, 10, -40)
+			_head(r, -25)
+			root = Vector3(0, 0.22 - hip, 0)
+		"quatro":
+			# de quatro: quadril volta para cima dos joelhos
+			r[B.RAIZ] = qx(70)
+			r[B.COLUNA] = qx(8)
+			_leg(r, 1, 80, 100, -30)
+			_leg(r, -1, 80, 100, -30)
+			_arm(r, 1, 62, 10, 4)
+			_arm(r, -1, 62, 10, 4)
+			_head(r, -40)
+			root = Vector3(0, 0.08 + (hip - knee_h) - hip, -0.1 * H)
+		_:
+			_stand(r)
+	return [r, root]
+
+
+func _getup(p: String, hip: float) -> Array:
+	## Levantar de costas: deitado -> senta -> um joelho -> agacha -> em pé, indo para a frente.
+	## De bruços: deitado -> flexão -> de quatro -> um joelho -> em pé.
+	var keys: Array
+	var times: Array
+	var fwd := getup_offset(p, H)
+	if p == "levantar_costas":
+		keys = ["costas", "sentar_chao", "ajoelhar", "agachar", "em_pe"]
+		times = [0.0, 0.45, 0.95, 1.3, 1.7]
+	else:
+		keys = ["brucos", "flexao", "quatro", "ajoelhar", "em_pe"]
+		times = [0.0, 0.45, 0.85, 1.35, 1.9]
+	var shift: Array = [0.0, 0.0, fwd * 0.75, fwd, fwd] if p == "levantar_costas" else [0.0, 0.0, fwd * 0.6, fwd, fwd]
+	var i := 0
+	while i < times.size() - 2 and pose_t > float(times[i + 1]):
+		i += 1
+	var k := clampf((pose_t - float(times[i])) / maxf(float(times[i + 1]) - float(times[i]), 0.01), 0.0, 1.0)
+	k = smoothstep(0.0, 1.0, k)
+	var a := _key(keys[i], hip)
+	var b := _key(keys[i + 1], hip)
+	var ra: Array = a[0]
+	var rb: Array = b[0]
+	var out: Array = []
+	out.resize(ra.size())
+	for n in ra.size():
+		out[n] = (ra[n] as Quaternion).slerp(rb[n], k)
+	var root := (a[1] as Vector3).lerp(b[1], k)
+	root.z += lerpf(float(shift[i]), float(shift[i + 1]), k)
+	return [out, root]
+
+
+func _lean_over(r: Array, hip: float) -> Vector3:
+	## Debruçado num parapeito ou balcão à frente: antebraços em cima, tronco inclinado,
+	## peso numa perna, cabeça olhando para longe e de vez em quando para baixo.
+	var sway := sin(t * 0.5 + _var * 3.0)
+	_leg(r, 1, -6, 4, 6, 3)
+	_leg(r, -1, 8, 16, 0, 2)
+	var chest_y := float(j.get("chest", 1.2))
+	var lean := clampf(rad_to_deg(acos(clampf((lean_h - hip * 0.95) / maxf(chest_y - hip, 0.1), -1.0, 1.0))) * 0.55, 12.0, 48.0)
+	r[B.RAIZ] = qx(8) * qy(sway * 3.0)
+	r[B.COLUNA] = qx(lean * 0.55)
+	r[B.PEITO] = qx(lean * 0.35)
+	_arm(r, 1, 62 - lean * 0.3, 16, 105, 0, 22)
+	_arm(r, -1, 60 - lean * 0.3, 16, 110, 0, 26)
+	look = sin(t * 0.25 + _var * 7.0) * 0.5
+	_head(r, -lean * 0.7 + 18.0 * maxf(sin(t * 0.18 + _var), 0.0))
+	_breath(r, 0.8)
+	return Vector3(0, -0.01 * H, -0.05 * H + lean_off)
+
+
+func _lean_back(r: Array) -> Vector3:
+	## Encostado na parede de costas: quadril para a frente, um pé apoiado na parede,
+	## braços cruzados ou mão no bolso, olhando o movimento.
+	var sway := sin(t * 0.6 + _var * 2.0)
+	r[B.RAIZ] = qx(-7)
+	r[B.COLUNA] = qx(-3)
+	_leg(r, 1, 6, 4, 0, 4)
+	_leg(r, -1, 32, 78, -10, 8)
+	if int(_var * 10.0) % 2 == 0:
+		_arm(r, 1, 30, 4, 118, 0, 45)
+		_arm(r, -1, 32, 4, 115, 0, 45)
+	else:
+		_arm(r, 1, -6, 10, 35, 30)
+		_arm(r, -1, 2, 8, 12)
+	look = sin(t * 0.3 + _var * 5.0) * 0.7
+	_head(r, -4 + sway * 2.0)
+	_breath(r)
+	return Vector3(0, 0, 0.04 * H + lean_off)

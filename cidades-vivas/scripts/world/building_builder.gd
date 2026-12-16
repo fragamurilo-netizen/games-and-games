@@ -40,6 +40,7 @@ class Ctx:
 	var m_leaf: Material
 	var m_metal: Material
 	var glass_mat: Material
+	var panes: Array = []          # vitrines quebráveis deste andar: [Transform3D, Vector3]
 
 
 static func build(def: Dictionary, lot: Dictionary, bid: int, index: WorldIndex) -> Building:
@@ -87,6 +88,7 @@ static func build(def: Dictionary, lot: Dictionary, bid: int, index: WorldIndex)
 		c.trims = MeshBatch.new()
 		c.floors = MeshBatch.new()
 		c.glass = MeshBatch.new()
+		c.panes = []
 		c.coll = PackedVector3Array()
 		var fnode := Node3D.new()
 		fnode.name = "andar_%d" % fi
@@ -102,6 +104,11 @@ static func build(def: Dictionary, lot: Dictionary, bid: int, index: WorldIndex)
 			var g := _emit_mesh(fnode, c.glass, "vidros", bid, c.yb, true)
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			b.glass_meshes.append(g)
+		for pn: Array in c.panes:
+			# vitrine: vidro de verdade, sólido até quebrar (Breakable)
+			var bk := Breakable.pane(pn[0], pn[1], c.glass_mat)
+			fnode.add_child(bk)
+			b.breakables.append(bk)
 		if c.coll.size() > 0:
 			var shape := ConcavePolygonShape3D.new()
 			shape.set_faces(c.coll)
@@ -434,7 +441,12 @@ static func _opening(c: Ctx, x: int, z: int, k: int, axis: int, y0: float, top: 
 			_piece(c, x, z, axis, -0.5, 0.5, [[y0, yb + s0], [yb + s1, top]], false, false, true)
 			var mid := Vector3(cc.x, yb + (s0 + s1) * 0.5, cc.z)
 			var gh := s1 - s0
-			c.glass.box(Transform3D(Basis(Vector3.UP, yaw), mid), Vector3(1.0, gh, 0.012), c.glass_mat)
+			if k == Plan.VITRINE:
+				c.panes.append([Transform3D(Basis(Vector3.UP, yaw), mid), Vector3(1.0, gh, 0.012)])
+			else:
+				c.glass.box(Transform3D(Basis(Vector3.UP, yaw), mid), Vector3(1.0, gh, 0.012), c.glass_mat)
+				# o vidro da janela também é sólido (ninguém nem nada atravessa a vidraça)
+				_coll_box(c, mid, Vector3(1.0, gh, 0.06) if axis == 0 else Vector3(0.06, gh, 1.0))
 			# caixilho: moldura + travessa
 			var fm := c.m_frame
 			var fd := 0.05
@@ -1058,11 +1070,19 @@ static func _build_furniture(c: Ctx, index: WorldIndex) -> void:
 		var node := ObjectBuilder.instantiate(pl["obj"], vi)
 		node.position = pl["local"]
 		node.rotation.y = yaw
-		c.b.floor_nodes[fi].add_child(node)
+		var loose := PhysProp.is_loose(def)
+		var prop: PhysProp = null
+		if loose:
+			# solto: vira corpo rígido (congelado até alguém esbarrar); sem colisão estática
+			var lxf := Transform3D(Basis(Vector3.UP, yaw), pl["local"])
+			prop = PhysProp.make(def, pl["obj"], node, lxf)
+			c.b.floor_nodes[fi].add_child(prop)
+		else:
+			c.b.floor_nodes[fi].add_child(node)
 		var size := DB.v3(def.get("tam", [0.5, 0.5, 0.5]))
 		var tam: Array = def.get("tam", [0.5, 0.5, 0.5])
 		size = Vector3(tam[0], tam[2] if tam.size() > 2 else 0.8, tam[1])
-		if def.get("bloqueia", true):
+		if def.get("bloqueia", true) and not loose:
 			var cs := CollisionShape3D.new()
 			var bs := BoxShape3D.new()
 			bs.size = Vector3(max(size.x - 0.06, 0.05), max(size.y, 0.05), max(size.z - 0.06, 0.05))
@@ -1084,6 +1104,9 @@ static func _build_furniture(c: Ctx, index: WorldIndex) -> void:
 		var unit: String = Building.unit_name(rd, fi, c.b.kind)
 		var gxf := xf * Transform3D(Basis(Vector3.UP, yaw), pl["local"])
 		var uid := index.add_object(pl["obj"], gxf, c.b, unit, pl["room"], fi, vi, node)
+		if prop:
+			prop.index = index
+			prop.index_uid = uid
 		c.b.object_uids.append(uid)
 		if "cama" in def.get("tags", []) and c.b.units.has(unit):
 			c.b.units[unit]["beds"].append(uid)

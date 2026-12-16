@@ -19,6 +19,7 @@ class Parts:
 	var seat_driver := Vector3.ZERO
 	var exit_left := Vector3.ZERO
 	var wheel_r := 0.31
+	var loose := {}               # peças que soltam numa batida: região -> [Node3D]
 
 
 static func build(def: Dictionary, color: Color, extra := {}) -> Parts:
@@ -333,11 +334,13 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 		for hz: float in ([z_b + 0.14, z_c + 0.1] if four_doors else [z_b + 0.14]):
 			var hy := sh.ytop(hz) - 0.11
 			b.rbox(Transform3D(Basis.IDENTITY, Vector3(side * (sh.side_x(hz, hy) + 0.008), hy, hz)), Vector3(0.025, 0.03, 0.15), 0.01, chrome)
-		# retrovisor
+		# retrovisor (peça separada: solta numa raspada de lado)
 		var mz := z_cf - 0.06
 		var mg := sh.glass_pt(mz, t0)
-		b.rbox(Transform3D(Basis.IDENTITY, Vector3(side * (absf(mg.x) + 0.11), mg.y + 0.07, mz)), Vector3(0.13, 0.1, 0.08), 0.03, paint, color)
-		b.box_at(Vector3(side * (absf(mg.x) + 0.04), mg.y + 0.05, mz + 0.01), Vector3(0.08, 0.025, 0.04), black)
+		var mb := MeshBatch.new()
+		mb.rbox(Transform3D(Basis.IDENTITY, Vector3(side * (absf(mg.x) + 0.11), mg.y + 0.07, mz)), Vector3(0.13, 0.1, 0.08), 0.03, paint, color)
+		mb.box_at(Vector3(side * (absf(mg.x) + 0.04), mg.y + 0.05, mz + 0.01), Vector3(0.08, 0.025, 0.04), black)
+		_loose_piece(p, "esquerda" if side > 0.0 else "direita", "retrovisor", mb)
 	# para-choques que contornam a frente e a traseira (cor do carro + friso preto)
 	for e: float in [1.0, -1.0]:
 		var yb_end := sh.ybot(e * (L * 0.5 - 0.02))
@@ -353,12 +356,15 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 		for q in pts:
 			up.append(Vector3(q.x, by, q.y))
 			low_pts.append(Vector3(q.x, by - 0.075, q.y + 0.0))
-		b.tube(up, rr, paint, color, 10)
-		b.tube(low_pts, rl, plastic, Color.WHITE, 8)
+		# para-choque e placa numa peça só (solta numa batida forte de frente ou de trás)
+		var bb := MeshBatch.new()
+		bb.tube(up, rr, paint, color, 10)
+		bb.tube(low_pts, rl, plastic, Color.WHITE, 8)
 		# placa Mercosul sobre o para-choque
 		var pz := e * (L * 0.5 + 0.05)
-		b.box_at(Vector3(0, by + 0.005, pz), Vector3(0.4, 0.13, 0.012), Mats.painted(Color(0.95, 0.95, 0.95), 0.4))
-		b.box_at(Vector3(0, by + 0.055, pz + e * 0.007), Vector3(0.4, 0.03, 0.004), Mats.painted(Color(0.1, 0.25, 0.6), 0.4))
+		bb.box_at(Vector3(0, by + 0.005, pz), Vector3(0.4, 0.13, 0.012), Mats.painted(Color(0.95, 0.95, 0.95), 0.4))
+		bb.box_at(Vector3(0, by + 0.055, pz + e * 0.007), Vector3(0.4, 0.03, 0.004), Mats.painted(Color(0.1, 0.25, 0.6), 0.4))
+		_loose_piece(p, "frente" if e > 0.0 else "tras", "para_choque", bb)
 	# grade e faróis (no bico inclinado), lanternas atrás
 	var f_y := (sh.ytop(L * 0.5 - 0.005) + sh.ytop(L * 0.5 - sh.rc * 0.3)) * 0.5
 	var nose_w := W - sh.rc * 2.0
@@ -368,6 +374,7 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 	var r_y := sh.ytop(-L * 0.5 + 0.005) - 0.085
 	for s: float in [-1.0, 1.0]:
 		var fl := MeshInstance3D.new()
+		fl.name = "farol"
 		var fm := BoxMesh.new()
 		fm.size = Vector3(0.3, 0.085, 0.07)
 		fl.mesh = fm
@@ -375,7 +382,9 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 		fl.position = Vector3(s * (W * 0.5 - sh.rc * 0.62), f_y, L * 0.5 - sh.rc * 0.12)
 		fl.rotation.y = s * 0.32
 		p.root.add_child(fl)
+		_loose_add(p, "frente", fl)
 		var tl := MeshInstance3D.new()
+		tl.name = "lanterna"
 		var tm := BoxMesh.new()
 		tm.size = Vector3(0.32, 0.1, 0.07)
 		tl.mesh = tm
@@ -383,6 +392,7 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 		tl.position = Vector3(s * (W * 0.5 - sh.rc * 0.62), r_y, -L * 0.5 + sh.rc * 0.12)
 		tl.rotation.y = -s * 0.32
 		p.root.add_child(tl)
+		_loose_add(p, "tras", tl)
 		b.box_at(Vector3(s * (W * 0.5 - sh.rc * 0.3), f_y - 0.005, L * 0.5 - sh.rc * 0.38), Vector3(0.06, 0.04, 0.08), Mats.emissive(Color(1.0, 0.55, 0.1), 0.6), Color.WHITE, s * 0.9)
 	if base == "picape":
 		var z0 := -L * 0.5 + 0.06
@@ -453,6 +463,24 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 				p.front_wheels.append(holder)
 	p.seat_driver = Vector3(W * 0.2, 0.45, 0.0)
 	p.exit_left = Vector3(W * 0.5 + 0.8, 0.0, 0.1)
+
+
+## Peça separada (para-choque, retrovisor): malha própria, presa no visual e registrada
+## na região do carro de onde ela solta numa batida forte.
+static func _loose_piece(p: Parts, region: String, nm: String, batch: MeshBatch) -> void:
+	if batch.is_empty():
+		return
+	var mi := MeshInstance3D.new()
+	mi.name = nm
+	mi.mesh = batch.commit()
+	p.root.add_child(mi)
+	_loose_add(p, region, mi)
+
+
+static func _loose_add(p: Parts, region: String, n: Node3D) -> void:
+	if not p.loose.has(region):
+		p.loose[region] = []
+	(p.loose[region] as Array).append(n)
 
 
 static func _out(q: Vector3, d: float) -> Vector3:

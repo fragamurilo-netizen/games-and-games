@@ -48,6 +48,10 @@ var bag: Array = []               # itens de valor no bolso
 var _hurt_t := 99.0
 var age := 31                     # o protagonista é sempre adulto (ActionGate)
 var swim := Swimmer.new()         # água: andar no raso, nadar, correnteza, afogar
+var carrying: PhysProp            # objeto na mão (pegar com E, arremessar com o botão de ataque)
+const CARRY_MAX_KG := 30.0
+const THROW_SPEED := 13.0
+var contact := FootContact.new()  # empurrar de propósito, debruçar, encostar
 
 
 func is_player_actor() -> bool:
@@ -60,7 +64,7 @@ func setup(g: Node, lk: Dictionary) -> void:
 	looks = lk
 	name = "Jogador"
 	collision_layer = LAYER_ACTOR
-	collision_mask = 1 | 4 | 8 | 32
+	collision_mask = 1 | 2 | 4 | 8 | 32 | PhysProp.LAYER_PROP   # não atravessa gente nem objeto solto
 	floor_max_angle = deg_to_rad(50)
 	floor_snap_length = 0.35
 	var cs := CollisionShape3D.new()
@@ -116,7 +120,7 @@ func _foot(delta: float) -> void:
 	var inp := Input.get_vector("mover_esq", "mover_dir", "mover_frente", "mover_tras")
 	var wish := cam.right_flat() * inp.x - cam.forward_flat() * inp.y
 	_crouch = Input.is_action_pressed("agachar")
-	var spd := SNEAK if _crouch else (RUN if Input.is_action_pressed("correr") else WALK)
+	var spd := (SNEAK if _crouch else (RUN if Input.is_action_pressed("correr") else WALK)) * _ground_walk(delta)
 	if binoculars:
 		spd = 0.0
 	var hv := wish * spd
@@ -131,7 +135,10 @@ func _foot(delta: float) -> void:
 		velocity.y = -0.5
 	else:
 		velocity.y -= GRAV * delta
+	var vel_before := velocity
 	move_and_slide()
+	_bump(vel_before)
+	_carry_tick()
 	# sobe meio-fio e degrau baixo
 	if is_on_wall() and wish.length() > 0.1:
 		var up := Vector3(0, 0.34, 0)
@@ -158,7 +165,17 @@ func _foot(delta: float) -> void:
 		pose = "esgueirar" if _crouch else ("correr" if _speed > 2.6 else "andar")
 	elif _crouch:
 		pose = "agachado"
-	anim.set_pose(pose, 0.2)
+	if contact.pushing and _speed > 0.05:
+		pose = "empurrar"
+	# parado perto de um apoio: debruça, encosta ou olha a beirada
+	var still := pose == "em_pe" and wish.length() < 0.1 and carrying == null and _speed < 0.15
+	var lp := contact.idle(self, still, delta)
+	if lp != "":
+		pose = lp
+		anim.lean_h = float(contact.lean.get("h", 1.0))
+		anim.lean_off = float(contact.lean.get("off", 0.0))
+		rotation.y = lerp_angle(rotation.y, float(contact.lean["yaw"]), clampf(delta * 6.0, 0.0, 1.0))
+	anim.set_pose(pose, 0.35 if lp != "" else 0.2)
 	anim.speed = _speed
 	# segurando E para arrombar
 	if _break_t > 0.0:
@@ -190,6 +207,17 @@ func _swim_frame(wish: Vector3, water: Dictionary, delta: float) -> void:
 		if health <= 0.0:
 			swim.stamina = 1.0
 			game.on_player_down("afogado")
+## Areia fofa, lama e terra deixam o passo mais lento (data/config.json, "chao").
+var _ground_t := 0.0
+var _ground_k := 1.0
+
+
+func _ground_walk(delta: float) -> float:
+	_ground_t -= delta
+	if _ground_t <= 0.0:
+		_ground_t = 0.25
+		_ground_k = float(Terrain.ground_at(global_position).get("andar", 1.0))
+	return _ground_k
 
 
 func _drive(delta: float) -> void:
@@ -223,6 +251,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 			_exit_vehicle()
 		elif mode == FOOT:
 			_try_enter_vehicle()
+	elif ev.is_action_pressed("interagir") and carrying and mode == FOOT:
+		_drop()
 	elif ev.is_action_pressed("interagir"):
 		if mode == USE or mode == SLEEP:
 			_stop_use()
@@ -267,6 +297,10 @@ func _attack() -> void:
 	var it: Dictionary = DB.items.get(weapon, {})
 	if _cool > 0.0:
 		return
+	if carrying:
+		_throw()
+		_cool = 0.5
+		return
 	_cool = float(it.get("cadencia", 0.5))
 	if it.get("corpo_a_corpo", false):
 		anim.play_action("soco")
@@ -287,6 +321,22 @@ func _attack() -> void:
 		elif best:
 			best.hit(float(it.get("dano", 10)), global_position, act)
 			game.crime.commit("homicidio" if not best.person.alive() else "agressao", global_position, best.person.id)
+		else:
+			# soco ou golpe num objeto solto: empurra, derruba, faz voar se for leve
+			var reach := float(it.get("alcance", 1.4))
+			var xf := Transform3D(global_transform.basis, global_position + fwd * (reach * 0.5 + 0.3) + Vector3(0, 0.9, 0))
+			# vidro, cerca ou hidrante bem na frente: o golpe vai nele
+			var rq := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 1.1, 0), global_position + Vector3(0, 1.1, 0) + fwd * (reach + 0.4), 1)
+			rq.exclude = [get_rid()]
+			var rh := get_world_3d().direct_space_state.intersect_ray(rq)
+			if rh and rh["collider"] is Breakable:
+				(rh["collider"] as Breakable).hit(float(it.get("dano", 10)) * (1.6 if act != "soco" else 1.0), global_position)
+				return
+			for p: PhysProp in PhysProp.overlapping(get_world_3d(), xf, Vector3(0.45, 0.9, reach * 0.5 + 0.3)):
+				var force := float(it.get("dano", 10)) * (3.2 if p.kind == "leve" else 2.2)
+				p.knock((fwd + Vector3.UP * 0.25).normalized() * force, p.global_position + Vector3(0, p.size.y * 0.7, 0))
+				game.sim.scare(p.global_position, 5.0, "barulho", true)
+				break
 		return
 	if weapon == "pistola":
 		if ammo <= 0:
@@ -320,12 +370,111 @@ func _attack() -> void:
 					game.crime.commit("homicidio", end, nb.person.id)
 			elif col is Vehicle:
 				(col as Vehicle).health -= 12.0
+				(col as Vehicle).damage_at(end, -dir, 2.0)
+			elif col is Breakable:
+				(col as Breakable).hit(float(it.get("dano", 30)), from)
 			elif col and col.has_method("hit"):
 				col.hit(float(it.get("dano", 30)), from)
 				game.crime.commit("ataque_policial", end)
 		game.fx.shot(from, end)
 		game.crime.commit("disparo", global_position)
 		game.sim.scare(global_position, float(it.get("barulho", 45)), "disparo", true)
+
+
+# ------------------------------------------------------------------ pegar e arremessar
+
+func _pick(p: PhysProp) -> void:
+	if carrying or not is_instance_valid(p):
+		return
+	carrying = p
+	p.knock(Vector3.ZERO)
+	p.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+	p.freeze = true
+	p.add_collision_exception_with(self)
+	add_collision_exception_with(p)
+	game.hud.toast("Segurando: %s  ·  clique para arremessar, E para largar" % p.display_name(), "info")
+
+
+func _carry_tick() -> void:
+	if carrying == null:
+		return
+	if not is_instance_valid(carrying):
+		carrying = null
+		return
+	var fwd := global_transform.basis.z
+	var hold := global_position + fwd * (0.45 + carrying.size.z * 0.5) + Vector3(0, 1.05 - carrying.size.y * 0.5, 0)
+	carrying.global_transform = Transform3D(global_transform.basis, hold)
+
+
+func _drop(throw_vel := Vector3.ZERO) -> void:
+	if carrying == null:
+		return
+	var p := carrying
+	carrying = null
+	p.freeze = false
+	p.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
+	p.sleeping = false
+	p.linear_velocity = throw_vel
+	p.angular_velocity = Vector3(randf_range(-4, 4), randf_range(-2, 2), randf_range(-4, 4)) if throw_vel != Vector3.ZERO else Vector3.ZERO
+	if throw_vel != Vector3.ZERO:
+		p.thrown_by(self)
+	# volta a colidir com o jogador depois de sair da mão
+	get_tree().create_timer(0.4).timeout.connect(func() -> void:
+		if is_instance_valid(p):
+			p.remove_collision_exception_with(self)
+			remove_collision_exception_with(p))
+
+
+func _throw() -> void:
+	var target := aim_point
+	var from := global_position + Vector3(0, 1.2, 0)
+	var dir := target - from
+	dir.y = 0.0
+	if dir.length() < 0.5:
+		dir = global_transform.basis.z
+	dir = dir.normalized()
+	rotation.y = atan2(dir.x, dir.z)
+	anim.play_action("soco")
+	var spd := THROW_SPEED * clampf(sqrt(8.0 / maxf(carrying.mass, 1.0)), 0.55, 1.3)
+	_drop(dir * spd + Vector3.UP * spd * 0.22)
+
+
+## Contato a pé: objeto leve é empurrado (correndo, voa um pouco); médio desliza devagar.
+## Esbarrar correndo numa pessoa faz ela cambalear para o lado e reclamar.
+var _bump_cool := 0.0
+
+
+func _bump(v: Vector3) -> void:
+	_bump_cool = maxf(_bump_cool - get_physics_process_delta_time(), 0.0)
+	var hv := Vector3(v.x, 0.0, v.z)
+	if hv.length() < 0.3:
+		contact.end_frame()
+		return
+	for i in get_slide_collision_count():
+		var col := get_slide_collision(i)
+		var other: Object = col.get_collider()
+		if other is PhysProp:
+			# encostar não mexe; empurrar é andar contra o objeto de propósito (FootContact)
+			if other != carrying:
+				contact.touch_prop(other as PhysProp, col.get_normal(), col.get_position(), hv, get_physics_process_delta_time())
+		elif other is NpcBody and _bump_cool <= 0.0 and hv.length() > 2.6:
+			var nb := other as NpcBody
+			var per := nb.person
+			if not per.alive():
+				continue
+			_bump_cool = 0.8
+			var side := (nb.global_position - global_position)
+			side.y = 0.0
+			per.pos += side.normalized() * 0.35
+			nb.global_position = per.pos
+			nb.anim.play_action("cambalear")
+			if per.line == "":
+				per.say(game.sim._line("esbarrao"), 2.5)
+			if not per.rel.has(-1):
+				per.rel[-1] = {"tipo": "conhecido", "afeto": -0.1}
+			else:
+				per.rel[-1]["afeto"] = maxf(float(per.rel[-1]["afeto"]) - 0.05, -1.0)
+	contact.end_frame()
 
 
 func hurt(dmg: float, _from: Vector3) -> void:
@@ -400,7 +549,7 @@ func _find_interaction() -> Array:
 			bd = d
 			best = o
 	if best.is_empty():
-		return ["", Callable()]
+		return _pick_prompt(pos)
 	var od: Dictionary = DB.objects.get(best["def"], {})
 	var nome: String = od.get("nome", best["def"])
 	var mine: bool = int(best["building"]) == int(game.sim.player_home.get("bid", -2)) and best["unit"] == game.sim.player_home.get("unit", "")
@@ -424,7 +573,23 @@ func _find_interaction() -> Array:
 			"banho":
 				verb = "Tomar banho"
 		return ["E  %s · %s" % [verb, nome.to_lower()], func() -> void: _use(best, si, verb == "Dormir")]
-	return ["", Callable()]
+	return _pick_prompt(pos)
+
+
+func _pick_prompt(pos: Vector3) -> Array:
+	if carrying:
+		return ["Clique  Arremessar     E  Largar", Callable()]
+	var xf := Transform3D(Basis.IDENTITY, pos + global_transform.basis.z * 0.6 + Vector3(0, 0.6, 0))
+	var best: PhysProp = null
+	var bd := 1.6
+	for p: PhysProp in PhysProp.overlapping(get_world_3d(), xf, Vector3(0.9, 0.8, 0.9)):
+		var d := p.global_position.distance_to(pos)
+		if p.pickable and p.mass <= CARRY_MAX_KG and d < bd and p != carrying:
+			bd = d
+			best = p
+	if best == null:
+		return ["", Callable()]
+	return ["E  Pegar %s" % best.display_name().to_lower(), func() -> void: _pick(best)]
 
 
 func _worker_at(o: Dictionary) -> bool:
@@ -571,6 +736,8 @@ func _nearest_vehicle(r: float) -> Vehicle:
 
 
 func _try_enter_vehicle() -> void:
+	if carrying:
+		_drop()
 	var v := _nearest_vehicle(3.2)
 	if v == null:
 		return
@@ -592,6 +759,8 @@ func _try_enter_vehicle() -> void:
 	v.set_lights(game.is_night())
 	if not v.crashed.is_connected(_on_crash):
 		v.crashed.connect(_on_crash)
+	if not v.pushed_person.is_connected(_on_push_person):
+		v.pushed_person.connect(_on_push_person)
 	mode = DRIVE
 	body.visible = false
 	_collide(false)
@@ -622,8 +791,15 @@ func _on_crash(impact: float, other: Object) -> void:
 	if other is NpcBody:
 		var nb := other as NpcBody
 		if nb.person.alive() and ActionGate.allows("atropelamento", self, nb.person):
-			nb.hit(impact * 9.0, global_position, "atropelamento")
+			var kg := 70.0
+			nb.hit(impact * 9.0, global_position, "atropelamento", vehicle.velocity * kg * 0.55 + Vector3.UP * impact * kg * 0.25 if vehicle else Vector3.ZERO)
 			game.crime.commit("homicidio" if not nb.person.alive() else "atropelamento", nb.global_position, nb.person.id)
+
+
+## Derrubou alguém empurrando devagar com o carro: é agressão (não atropelamento).
+func _on_push_person(nb: Node, fell: bool) -> void:
+	if fell and mode == DRIVE and nb is NpcBody:
+		game.crime.commit("agressao", (nb as NpcBody).global_position, (nb as NpcBody).person.id)
 
 
 # ------------------------------------------------------------------ táxi

@@ -834,6 +834,9 @@ func _finish(p: Person) -> void:
 	if p.goal.get("act", "") == "nocaute":
 		p.health = maxf(p.health, 40.0)
 		p.say(_line("agredido"), 3.0)
+	elif p.goal.get("act", "") == "caido_chao":
+		p.say(_line("agredido"), 3.0)
+		p.fear = maxf(p.fear, 0.7)
 	var jd: Dictionary = DB.jobs.get(p.job, {})
 	if p.goal.get("act", "") == jd.get("atividade", "#"):
 		p.money += int(jd.get("salario", 0))
@@ -1025,6 +1028,19 @@ func hurt(p: Person, dmg: float, from: Vector3, by_player := true, action := "so
 		p.say(_line("agredido"), 3.0)
 		flee(p, from)
 	return applied
+
+
+## Derrubado (empurrão forte, carro, objeto): fica no chão uns instantes e levanta.
+func fall_down(p: Person, minutes := 4.0) -> void:
+	_release(p)
+	p.talk_to = -1
+	p.goal = {"act": "caido_chao", "bid": p.bid, "floor": p.floor_i}
+	p.state = Person.ACT
+	p.act_until = Clock.minutes + minutes
+	p.pose = "caido"
+	p.seat = 0.0
+	p.running = false
+	p.label = "Caído"
 
 
 ## Cai e fica um tempo no chão; depois levanta com pouca vida e vai embora.

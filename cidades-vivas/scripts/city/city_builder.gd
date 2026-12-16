@@ -27,6 +27,8 @@ class Result:
 	var spawn := Vector3.ZERO
 	var walk_rects: Array = []       # Rect2 por onde se anda (calçadas, quarteirões, praia)
 	var crosswalks: Array = []       # Rect2 das faixas de pedestre
+	var hydrant_spots: Array = []    # Transform3D dos hidrantes da calçada (viram Breakable)
+	var breakables: Array = []       # Breakable (vitrines, cercas, hidrantes)
 
 
 static func build(def: Dictionary, parent: Node3D) -> Result:
@@ -499,10 +501,17 @@ static func _build_street_furniture(r: Result) -> void:
 				continue
 			if rd.sidewalk < 2.9:
 				continue
+			# hidrantes perto do meio-fio, longe dos postes e das entradas
+			t = 22.0 + (20.0 if side > 0 else 0.0)
+			while t < length - 6.0:
+				var p := _road_pt(rd, t, lat + side * 0.35)
+				if _inside_any_quadra(r, p) and not _blocked_point(r, p, 2.0) and _far_from(groups.get("poste_luz", []), p, 3.0):
+					r.hydrant_spots.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(p.x, CURB_H, p.y)))
+				t += 70.0
 			t = 10.0 + rng.randf() * 4.0
 			while t < length - 4.0:
 				var p := _road_pt(rd, t, lat)
-				if _inside_any_quadra(r, p) and not _blocked_point(r, p, 2.5) and _far_from(groups.get("poste_luz", []), p, 4.0):
+				if _inside_any_quadra(r, p) and not _blocked_point(r, p, 2.5) and _far_from(groups.get("poste_luz", []), p, 4.0) and _far_from(r.hydrant_spots, p, 2.0):
 					var kind := "arvore_ipe" if rng.randf() < 0.25 else "arvore_copa"
 					add.call(kind, Vector3(p.x, CURB_H, p.y), rng.randf() * TAU, 0.3)
 				t += tree_every * rng.randf_range(0.85, 1.2)
@@ -559,8 +568,19 @@ static func _build_props(r: Result) -> void:
 		var vi: int = int(p.get("cor", abs(hash("%s%s" % [obj, at])) % 97))
 		var node := ObjectBuilder.instantiate(obj, vi)
 		node.transform = xf
-		holder.add_child(node)
-		if def.get("bloqueia", true):
+		if Breakable.is_breakable(def):
+			var bk := Breakable.make(def, obj, node, xf)
+			holder.add_child(bk)
+			r.breakables.append(bk)
+			continue
+		var loose := PhysProp.is_loose(def)
+		var prop: PhysProp = null
+		if loose:
+			prop = PhysProp.make(def, obj, node, xf)
+			holder.add_child(prop)
+		else:
+			holder.add_child(node)
+		if def.get("bloqueia", true) and not loose:
 			var tam: Array = def.get("tam", [0.5, 0.5, 0.5])
 			var cs := CollisionShape3D.new()
 			var bs := BoxShape3D.new()
@@ -577,10 +597,22 @@ static func _build_props(r: Result) -> void:
 			cs.transform = xf * Transform3D(Basis.IDENTITY, Vector3(0, hgt * 0.5, 0))
 			body.add_child(cs)
 		if def.get("slots", []).size() > 0 or def.get("atividades", []).size() > 0:
-			r.index.add_object(obj, xf, null, "publico", "", 0, vi, node)
+			var uid := r.index.add_object(obj, xf, null, "publico", "", 0, vi, node)
+			if prop:
+				prop.index = r.index
+				prop.index_uid = uid
 		if def.has("luz_rua"):
 			var lr: Dictionary = def["luz_rua"]
 			r.lamps.append(xf * DB.v3(lr["t"]) + Vector3(0, float(lr["t"][1]), 0))
+
+
+	# hidrantes da calçada (quebráveis: batida forte solta a tampa e sobe o esguicho)
+	var hdef: Dictionary = DB.objects.get("hidrante", {})
+	if not hdef.is_empty():
+		for xf: Transform3D in r.hydrant_spots:
+			var bk := Breakable.make(hdef, "hidrante", ObjectBuilder.instantiate("hidrante", 0), xf)
+			holder.add_child(bk)
+			r.breakables.append(bk)
 
 
 static func ground_y(r: Result, p: Vector2) -> float:

@@ -166,6 +166,20 @@
   "Ai! Olha por onde anda!",
   "Tá cego?!"
  ],
+ "empurrado_carro": [
+  "Ei! Tá maluco? Tem gente aqui!",
+  "Para esse carro! Para!",
+  "Olha a pessoa na frente, motorista!",
+  "Quase me passa por cima, cara!",
+  "Vai me empurrar com o carro, é?"
+ ],
+ "esbarrao": [
+  "Ô, olha por onde anda!",
+  "Opa! Calma aí, ô apressado.",
+  "Ei, cuidado!",
+  "Tá cego, é?",
+  "Desculpa... ah, não, quem esbarrou foi você."
+ ],
  "agredido": [
   "Ai! Qual é a tua?!",
   "Para com isso!",
