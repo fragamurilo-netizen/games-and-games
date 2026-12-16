@@ -1,3 +1,6 @@
+> **Atualizado:** a visão completa e os marcos novos estão em [`gdd/`](gdd/README.md) (cap. 8).
+> Este arquivo fica como histórico do plano inicial.
+
 # Roteiro
 
 Cinco cidades, feitas uma de cada vez, cada uma inspirada em lugares reais do Brasil (sem

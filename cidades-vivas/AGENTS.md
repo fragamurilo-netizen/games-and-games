@@ -1,8 +1,9 @@
 # AGENTS.md — Cidades Vivas
 
 Mundo aberto isométrico em Godot 4.7.2 (Forward+, PC), ambientado em 2026, com cinco cidades
-feitas uma por vez. Jogo +18: crime, violência e vida adulta dos moradores (intimidade mostrada
-sem cena explícita, como nos simuladores de vida). Leia também o `AGENTS.md` da raiz.
+feitas uma por vez. Jogo +18: crime, violência e vida adulta dos moradores. Sexo só entre adultos, com
+mosaico na versão inicial; crianças e adolescentes ficam fora de todo conteúdo sexual e não
+podem ser atacados. Design completo em `docs/gdd/`. Leia também o `AGENTS.md` da raiz.
 
 ## Regras
 

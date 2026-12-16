@@ -12,7 +12,8 @@ sem cara de "low-poly" nem de jogo feito às pressas. Tudo com identidade própr
   pedra portuguesa, piso, carpete, telha…), com bump, variação e sujeira leve; cores em
   `data/surfaces.json`.
 - Contorno fino de "maquete" (`outline.gdshader`) e oclusão de ambiente.
-- Recorte do prédio onde o jogador entra (andar de cima some) e raio-x curto em volta dele.
+- Interiores só aparecem depois de abertos (porta, janela, buraco). Recorte do prédio onde o
+  jogador está (andar de cima some) e raio-x curto em volta dele só dentro desse prédio.
 - Dia e noite com sol, lua, céu procedural, postes e janelas acesas.
 
 ## Gente e veículos
