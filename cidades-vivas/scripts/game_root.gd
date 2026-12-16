@@ -8,6 +8,7 @@ var sky: SkyRig
 var city: CityBuilder.Result
 var costa: CostaVerde              ## o resto do estado em volta da fatia feita à mão (pode ser null)
 var interiors: InteriorStreamer    ## prédios do mapa grande montados por dentro ao chegar perto
+var crew: VehicleCrew              ## gente de verdade dentro de todo veículo em movimento
 var state_map: StateMap
 var nav: Nav
 var traffic: Traffic
@@ -67,6 +68,9 @@ func _ready() -> void:
 	add_child(sim)
 	sim.setup(city, nav)
 	traffic.bus_at_stop.connect(sim.on_bus_at_stop)
+	crew = VehicleCrew.new()
+	add_child(crew)
+	crew.setup(sim, traffic, costa.data.districts if costa else city.def.get("bairros", []))
 	npcs = NpcManager.new()
 	npcs.name = "Pessoas"
 	world.add_child(npcs)

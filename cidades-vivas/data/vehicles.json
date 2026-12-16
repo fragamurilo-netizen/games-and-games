@@ -22,7 +22,8 @@
   "freio": 16,
   "giro": 2.2,
   "assentos": 4,
-  "valor": 38000
+  "valor": 38000,
+  "transito": 0.2
  },
  {
   "id": "sedan",
@@ -46,7 +47,8 @@
   "freio": 16,
   "giro": 2.0,
   "assentos": 4,
-  "valor": 62000
+  "valor": 62000,
+  "transito": 0.17
  },
  {
   "id": "suv",
@@ -69,7 +71,8 @@
   "freio": 15,
   "giro": 1.9,
   "assentos": 5,
-  "valor": 120000
+  "valor": 120000,
+  "transito": 0.1
  },
  {
   "id": "picape",
@@ -91,7 +94,8 @@
   "freio": 14,
   "giro": 1.7,
   "assentos": 4,
-  "valor": 150000
+  "valor": 150000,
+  "transito": 0.06
  },
  {
   "id": "taxi",
@@ -113,7 +117,10 @@
   "giro": 2.0,
   "assentos": 4,
   "valor": 60000,
-  "servico": "taxi"
+  "servico": "taxi",
+  "tripulacao": {
+   "motorista": "taxista"
+  }
  },
  {
   "id": "viatura",
@@ -135,7 +142,13 @@
   "giro": 2.2,
   "assentos": 4,
   "valor": 90000,
-  "servico": "policia"
+  "servico": "policia",
+  "tripulacao": {
+   "motorista": "policial",
+   "extra": [
+    "policial"
+   ]
+  }
  },
  {
   "id": "onibus",
@@ -156,7 +169,15 @@
   "giro": 1.0,
   "assentos": 40,
   "valor": 500000,
-  "servico": "onibus"
+  "servico": "onibus",
+  "tripulacao": {
+   "motorista": "motorista_onibus",
+   "cobrador": "cobrador",
+   "passageiros": [
+    5,
+    22
+   ]
+  }
  },
  {
   "id": "moto",
@@ -178,7 +199,8 @@
   "freio": 14,
   "giro": 2.8,
   "assentos": 2,
-  "valor": 16000
+  "valor": 16000,
+  "transito": 0.08
  },
  {
   "id": "bicicleta",
@@ -242,6 +264,9 @@
   "giro": 1.2,
   "assentos": 5,
   "valor": 180000,
-  "agua": true
+  "agua": true,
+  "tripulacao": {
+   "motorista": "marinheiro"
+  }
  }
 ]

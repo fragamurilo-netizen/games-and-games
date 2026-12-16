@@ -111,8 +111,41 @@ func _physics_process(delta: float) -> void:
 			global_position = _taxi.global_position
 		USE, SLEEP:
 			pass
+	_ride_body()
 	_update_prompt()
 	anim.update(delta)
+
+
+var _body_rest: Transform3D
+var _riding := false
+
+
+func _ride_body() -> void:
+	## Dirigindo ou de táxi, o protagonista aparece no banco (vidro de verdade: dá para ver).
+	var v: Vehicle = vehicle if mode == DRIVE else (_taxi if mode == TAXI else null)
+	if v == null or not is_instance_valid(v) or v.parts == null or v.parts.seats.is_empty():
+		if _riding:
+			_riding = false
+			body.transform = _body_rest
+		return
+	if not _riding:
+		_riding = true
+		_body_rest = body.transform
+	var seats: Array = v.parts.seats
+	var si := 0
+	if mode == TAXI:
+		# de táxi vai atrás, do lado do passageiro
+		si = seats.size() - 1
+		for i in seats.size():
+			if String(seats[i]["papel"]) == "passageiro" and (seats[i]["p"] as Vector3).x < 0.0 and i > 1:
+				si = i
+				break
+	var st: Dictionary = seats[si]
+	body.visible = true
+	body.global_transform = v.parts.root.global_transform * Transform3D(Basis(Vector3.UP, float(st.get("yaw", 0.0))), st["p"])
+	if float(st.get("h", 0.0)) > 0.0:
+		anim.seat_h = float(st["h"])
+	anim.set_pose("dirigir" if mode == DRIVE else String(st.get("pose", "sentado")), 0.25)
 
 
 func _foot(delta: float) -> void:

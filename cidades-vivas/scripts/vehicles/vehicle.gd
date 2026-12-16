@@ -74,8 +74,8 @@ func setup(vdef: Dictionary, col: Color, extra := {}) -> void:
 	width = float(vdef.get("larg", 1.75))
 	service = vdef.get("servico", "")
 	is_bus = service == "onibus"
-	is_taxi = kind == "taxi"
-	is_police = kind == "viatura"
+	is_taxi = kind == "taxi" or service == "taxi"
+	is_police = kind == "viatura" or service == "policia"
 	mass = float(vdef.get("massa", 1300.0))
 	name = "%s_%d" % [kind, get_instance_id()]
 	parts = VehicleBuilder.build(vdef, col, extra)

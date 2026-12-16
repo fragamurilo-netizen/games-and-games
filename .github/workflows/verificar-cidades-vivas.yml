@@ -44,3 +44,9 @@ jobs:
         run: bash tools/ci_run.sh physics_test
       - name: Direção (meio-fio, rampa, beirada, batidas, fatia e vias de Costa Verde com ponte e túnel)
         run: CI_TIMEOUT=1500 bash tools/ci_run.sh drive_test
+      - name: Interiores (planta única por prédio, sem repetir, coerente com a fachada)
+        run: bash tools/ci_run.sh interior_test --n=48
+      - name: Prédios de Costa Verde por dentro ao chegar perto
+        run: bash tools/ci_run.sh cv_interior_test
+      - name: Veículos (catálogo com interior e gente da simulação dentro)
+        run: bash tools/ci_run.sh vehicle_test

@@ -1033,7 +1033,7 @@ func _come_back(p: Person, where := Vector3.INF) -> void:
 
 func scare(pos: Vector3, radius: float, kind: String, by_player := true) -> void:
 	for p: Person in people:
-		if p.state == Person.DEAD or p.state == Person.AWAY:
+		if p.state == Person.DEAD or p.state == Person.AWAY or p.state == Person.RIDE:
 			continue
 		var d := p.pos.distance_to(pos)
 		if d > radius:
@@ -1150,3 +1150,52 @@ func household_of(p: Person) -> Array:
 	if p.household < 0:
 		return []
 	return (households[p.household]["members"] as Array).map(func(i: int) -> Person: return people[i])
+
+
+# ------------------------------------------------------------------ gente de fora (trânsito)
+
+## Quem passa de carro, moto, caminhão ou ônibus pela cidade e mora em outro bairro ou cidade do
+## mapa: gente de verdade da simulação (nome, família, idade, corpo, emprego e uniforme), que
+## fica "fora" (AWAY) quando não está num veículo daqui e volta a ser usada na próxima viagem.
+func make_visitor(age_lo: int, age_hi: int, job: String, origin: String, surname := "", sex := "") -> Person:
+	var sx := sex if sex != "" else ("m" if rng.randf() < 0.5 else "f")
+	var p := _make_person(sx, rng.randi_range(age_lo, age_hi), surname if surname != "" else _family_name(), null, null)
+	p.origin = origin
+	p.home_bid = -1
+	p.state = Person.AWAY
+	p.away_until = 1e12
+	p.label = "Fora da cidade (mora em %s)" % origin
+	if job != "":
+		_give_job(p, job, -1)
+	return p
+
+
+func make_relative(of: Person, tipo: String) -> Person:
+	## Cônjuge, filho, filha, irmão ou amigo de quem já existe (mesma origem, laço criado).
+	var age := of.age
+	var sex := "m" if rng.randf() < 0.5 else "f"
+	var surname := of.last
+	match tipo:
+		"conjuge":
+			age = clampi(of.age + rng.randi_range(-6, 6), 18, 90)
+			sex = "f" if of.sex == "m" and rng.randf() < 0.9 else ("m" if of.sex == "f" and rng.randf() < 0.9 else of.sex)
+		"filho":
+			age = clampi(of.age - rng.randi_range(20, 36), 0, 40)
+		"amigo":
+			age = clampi(of.age + rng.randi_range(-8, 8), 14 if of.age < 20 else 18, 85)
+			surname = ""
+	if age < 0:
+		age = 0
+	var p := make_visitor(age, age, "", of.origin, surname, sex)
+	if p.age >= 6 and p.age <= 17:
+		_give_job(p, "estudante", -1)
+	match tipo:
+		"conjuge":
+			_link(of, p, "conjuge", 0.7)
+		"filho":
+			_link(of, p, "filho" if p.sex == "m" else "filha", 0.85)
+			_link(p, of, "pai" if of.sex == "m" else "mae", 0.85)
+		"amigo":
+			_link(of, p, "amigo", 0.6)
+	return p
+

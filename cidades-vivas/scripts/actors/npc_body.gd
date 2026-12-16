@@ -69,6 +69,13 @@ func _process(delta: float) -> void:
 	if ragdoll and ragdoll.active:
 		_ragdoll_tick(delta)
 		return
+	if not p.ride.is_empty():
+		_ride_tick(delta)
+		return
+	if _cap.disabled:
+		# acabou de descer do veículo: volta a ficar em pé, com colisão
+		_cap.disabled = false
+		global_transform.basis = Basis(Vector3.UP, p.yaw)
 	if p.in_uniform != _uniform:
 		_rebuild()
 	if _getup_t > 0.0 or _should_get_up():
@@ -111,6 +118,32 @@ func _process(delta: float) -> void:
 	if p.seat > 0.0:
 		anim.seat_h = p.seat
 		anim.lie_h = p.seat
+	anim.update(delta)
+
+
+## Dentro de um veículo: o corpo vai preso ao lugar (banco do motorista, do passageiro, em pé
+## no corredor do ônibus), na pose do lugar, sem colisão própria (quem bate é o veículo).
+func _ride_tick(delta: float) -> void:
+	var p := person
+	var o: Variant = p.ride.get("v")
+	if not is_instance_valid(o):
+		return
+	var v := o as Vehicle
+	if v == null or v.parts == null:
+		return
+	var seats: Array = v.parts.seats
+	var si := int(p.ride.get("seat", 0))
+	if si < 0 or si >= seats.size():
+		return
+	var st: Dictionary = seats[si]
+	_cap.disabled = true
+	global_transform = v.parts.root.global_transform * Transform3D(Basis(Vector3.UP, float(st.get("yaw", 0.0))), st["p"])
+	_last_pos = global_position
+	var h := float(st.get("h", 0.0))
+	if h > 0.0:
+		anim.seat_h = h
+	anim.speed = 0.0
+	anim.set_pose(String(st.get("pose", "sentado")), 0.3)
 	anim.update(delta)
 
 

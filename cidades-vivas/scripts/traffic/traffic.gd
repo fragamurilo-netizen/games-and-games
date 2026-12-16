@@ -52,6 +52,8 @@ var _signal_state: Dictionary = {}
 var focus := Vector3.ZERO        # onde está a câmera (para checagens caras só por perto)
 var _probe_shapes: Dictionary = {}  # largura (dm) -> BoxShape3D do sensor à frente
 var night := false
+var _weights: Array = []         # [id, peso] dos modelos que andam no trânsito
+var _weight_sum := 0.0
 
 
 func setup(res: CityBuilder.Result) -> void:
@@ -76,16 +78,42 @@ func setup(res: CityBuilder.Result) -> void:
 
 
 func _pick_kind() -> String:
-	var r := rng.randf()
-	if r < 0.32:
-		return "hatch"
-	if r < 0.6:
+	## Sorteio pelo peso de trânsito de cada modelo (data/vehicles*, "transito"): carro popular
+	## aparece muito, cupê esportivo e caminhão truck aparecem pouco.
+	if _weights.is_empty():
+		for id in DB.vehicles:
+			var w := float((DB.vehicles[id] as Dictionary).get("transito", 0.0))
+			if w > 0.0:
+				_weights.append([id, w])
+				_weight_sum += w
+	if _weights.is_empty():
 		return "sedan"
-	if r < 0.78:
-		return "suv"
-	if r < 0.88:
-		return "picape"
-	return "moto"
+	var r := rng.randf() * _weight_sum
+	for e: Array in _weights:
+		r -= float(e[1])
+		if r <= 0.0:
+			return e[0]
+	return _weights[-1][0]
+
+
+func _service_fleet() -> void:
+	## Veículos de serviço que circulam sempre (ambulância, coleta de lixo, polícia, carro-forte):
+	## quantos de cada um vêm de "frota_cidade" no modelo, ou de "transito.servicos" da cidade.
+	var want: Dictionary = (city.def.get("transito", {}) as Dictionary).get("servicos", {}).duplicate()
+	for id in DB.vehicles:
+		var n := int((DB.vehicles[id] as Dictionary).get("frota_cidade", 0))
+		if n > 0 and not want.has(id):
+			want[id] = n
+	var have := {}
+	for c: Car in cars:
+		if is_instance_valid(c.v):
+			have[c.v.kind] = int(have.get(c.v.kind, 0)) + 1
+	for id in want:
+		if int(have.get(id, 0)) < int(want[id]):
+			var entry: int = net.entries[rng.randi() % net.entries.size()]
+			if _free_at(entry, 0.0, 16.0):
+				_spawn(id, entry, 0.5)
+				return
 
 
 func _color_for(kind: String) -> Color:
@@ -110,7 +138,13 @@ func _spawn_parked() -> void:
 		if rng.randf() > occ:
 			continue
 		var kind := _pick_kind()
-		if kind == "moto" and rng.randf() < 0.5:
+		# vaga de rua: só carro de passeio e moto que caibam nela
+		for k in 12:
+			var vd: Dictionary = DB.vehicles.get(kind, {})
+			if vd.get("classe", "") in ["carro", "moto"] and float(vd.get("comp", 4.0)) <= 5.4:
+				break
+			kind = _pick_kind()
+		if DB.vehicles.get(kind, {}).get("classe", "") == "moto" and rng.randf() < 0.5:
 			kind = "hatch"
 		var v := make_vehicle(kind)
 		v.global_position = spot["pos"]
@@ -165,7 +199,7 @@ func _spawn(kind: String, edge: int, s: float, extra := {}) -> Car:
 	cars.append(c)
 	_place(c)
 	c.v.set_lights(night)
-	if kind == "viatura":
+	if kind == "viatura" or c.v.service == "policia":
 		c.v.is_police = true
 	return c
 
@@ -232,8 +266,9 @@ func _maintain() -> void:
 	for c: Car in cars:
 		if c.v.is_taxi:
 			n_taxi += 1
-		elif not c.v.is_bus and not c.v.is_police:
+		elif not c.v.is_bus and not c.v.is_police and c.v.service == "":
 			n_car += 1
+	_service_fleet()
 	if n_car < target_cars or n_taxi < target_taxis:
 		var kind := "taxi" if n_taxi < target_taxis else _pick_kind()
 		var entry: int = net.entries[rng.randi() % net.entries.size()]
