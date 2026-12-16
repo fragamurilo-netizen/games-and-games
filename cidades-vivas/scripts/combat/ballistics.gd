@@ -104,7 +104,7 @@ static func trace(world: World3D, from: Vector3, dir: Vector3, max_d: float, pen
 		if pen_left <= 0.0:
 			end = p
 			break
-		if GoreFx.current and mat != "vidro":
+		if GoreFx.current and mat != "vidro" and mat != "carne":
 			GoreFx.current.bullet_hole(p, hit["normal"], mat)
 		if col is CollisionObject3D and (col is Vehicle or col is Breakable or col is RigidBody3D):
 			ex.append((col as CollisionObject3D).get_rid())

@@ -24841,7 +24841,7 @@
   "fisica": {
    "tipo": "medio",
    "massa": 35,
-   "pegavel": true
+   "pegavel": false
   },
   "tam": [
    1.2,

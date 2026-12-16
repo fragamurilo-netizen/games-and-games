@@ -65,6 +65,12 @@ static func sample(x: float, z: float) -> Dictionary:
 		if Geometry2D.is_point_in_polygon(Vector2(x, z), poly):
 			var lv := float(l["nivel"]) + 0.02
 			return _finish({"tipo": "lago", "fundo": maxf(lv - h, 1.2), "nivel": lv}, x, z)
+	# lagoas do campo (Wilds)
+	if data.wilds:
+		var pond := data.wilds.in_pond(x, z)
+		if not pond.is_empty():
+			var lv := float(pond["nivel"])
+			return _finish({"tipo": "lago", "fundo": maxf(lv - h, 0.8), "nivel": lv}, x, z)
 	# rios
 	var k := Vector2i(int(floor(x / WorldData.CELL)), int(floor(z / WorldData.CELL)))
 	var rivers: Array = data.meta.get("rios", [])

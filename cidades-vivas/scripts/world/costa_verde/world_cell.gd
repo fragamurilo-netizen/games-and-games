@@ -54,6 +54,11 @@ var poles: Dictionary = {}            # poste de rua (id do objeto) -> [Transfor
 var glows: Array = []                 # Vector3: chão iluminado embaixo de cada luz (poça de luz à noite)
 var _doors: PackedVector2Array = []   # porta (meio da fachada) de cada prédio perto da célula
 var _pole_i := 0
+var trails_buf := GeoBuf.new()        # trilhas e caminhos de terra (WildBuilder)
+var falls_buf := GeoBuf.new()         # lâminas e espuma das cachoeiras
+var waters: Array = []                # [{poly: PackedVector2Array, y, kind, flow?}] lagoas e poços
+var fires: Array = []                 # Vector3 de fogueiras (chama e fumaça)
+var mists: Array = []                 # Vector3 de névoa no pé das quedas
 
 
 static func build(d: WorldData, v: Vegetation, ccx: int, ccz: int) -> WorldCell:
@@ -93,6 +98,8 @@ func _run() -> void:
 		var home := (rd["pts"] as PackedVector3Array)[0]
 		var mine := int(floor(home.x / CELL)) == cx and int(floor(home.z / CELL)) == cz
 		_road(rd, mine)
+	WildBuilder.build(self)
+	WildBuilder.scree(self)
 	_vegetation()
 
 
@@ -1409,6 +1416,40 @@ func _plant(sp: String, p: Vector3, s: float) -> void:
 		trunks.append([p, cr * s, 4.0])
 
 
+func _plant_xf(sp: String, xf: Transform3D) -> void:
+	## Planta (ou pedra) com transformação livre: escala diferente por eixo, virada.
+	if data.pa_rect.grow(4.0).has_point(Vector2(xf.origin.x, xf.origin.z)):
+		return
+	if not plants.has(sp):
+		plants[sp] = []
+	(plants[sp] as Array).append(xf)
+
+
+func trails_buf_strip(a: Vector3, b: Vector3, width: float, col: Color) -> void:
+	## Caminho de terra reto de a até b (entrada de casa, acesso ao sítio).
+	var L := Vector2(b.x - a.x, b.z - a.z).length()
+	if L < 0.5:
+		return
+	var dir := Vector3(b.x - a.x, 0, b.z - a.z) / L
+	var nn := Vector3(-dir.z, 0, dir.x) * (width * 0.5)
+	var segs := maxi(1, int(ceil(L / 2.5)))
+	var pl := Vector3.ZERO
+	var pr := Vector3.ZERO
+	for k in segs + 1:
+		var p := a + dir * (L * k / segs)
+		var l := p - nn
+		var r := p + nn
+		l.y = _ground(l.x, l.z) + 0.07
+		r.y = _ground(r.x, r.z) + 0.07
+		if k > 0:
+			trails_buf.quad(pl, pr, r, l, Vector3.UP, col, Vector2(-width * 0.5, 0), Vector2(width * 0.5, 0), Vector2(width * 0.5, 2.5), Vector2(-width * 0.5, 2.5), Vector2(0, 0))
+		pl = l
+		pr = r
+		_occ_mark(p.x, p.z)
+		_occ_mark(l.x, l.z)
+		_occ_mark(r.x, r.z)
+
+
 func _biome_key(b: int, hh: float) -> String:
 	match b:
 		WorldData.MATA:
@@ -1490,11 +1531,26 @@ func _vegetation() -> void:
 			if capim > 0.0 and rng.randf() < capim * 0.5:
 				_plant(String(bd.get("capim_tipo", "capim")), Vector3(x + rng.randf_range(-1, 1), hh - 0.05, z + rng.randf_range(-1, 1)), rng.randf_range(0.7, 1.4))
 			if bd.get("fileiras", false):
+				if bd.has("sub_bosque") and rng.randf() < (base * base) / pow(float((bd["sub_bosque"] as Dictionary).get("espaco", 7.0)), 2.0):
+					_plant(_choose((bd["sub_bosque"] as Dictionary)["especies"]), Vector3(x, hh - 0.08, z), rng.randf_range(0.7, 1.2))
 				continue
 			var esp: float = bd.get("espaco", 10.0)
-			if rng.randf() < (base * base) / (esp * esp):
+			# mata fechada e clareiras: a densidade muda devagar pelo terreno
+			var dens := 1.0
+			if bd.has("densidade_ruido"):
+				var dr: Array = bd["densidade_ruido"]
+				var nz := WorldData._vnoise(x / 95.0 + 17.0, z / 95.0 - 9.0) * 0.7 + WorldData._vnoise(x / 31.0, z / 31.0) * 0.3
+				dens = lerpf(float(dr[0]), float(dr[1]), smoothstep(0.25, 0.75, nz))
+			if rng.randf() < (base * base) / (esp * esp) * dens:
 				var sp := _choose(bd["especies"])
 				_plant(sp, Vector3(x, hh - 0.1, z), rng.randf_range(0.75, 1.3))
+			elif bd.has("sub_bosque"):
+				var sb: Dictionary = bd["sub_bosque"]
+				var se: float = sb.get("espaco", 3.0)
+				if rng.randf() < (base * base) / (se * se) * clampf(dens, 0.6, 1.4):
+					var sq := Vector3(x + rng.randf_range(-1.2, 1.2), 0, z + rng.randf_range(-1.2, 1.2))
+					sq.y = grid_h(sq.x, sq.z) - 0.08
+					_plant(_choose(sb["especies"]), sq, rng.randf_range(0.7, 1.3))
 	# 2) lavouras em fileiras: talhões de 60 m com ângulo próprio
 	var tile := 62.5
 	for tj in 4:

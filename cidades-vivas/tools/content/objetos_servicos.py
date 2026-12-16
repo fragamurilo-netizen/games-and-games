@@ -493,7 +493,7 @@ add("carrinho_camareira", "Carrinho da camareira", (1.2, 0.55, 1.2),
     [box((0, 0.6, 0), (1.0, 1.0, 0.5), "plastico_preto", "#3a3a3a"), box((0, 1.12, 0), (1.05, 0.03, 0.52), "plastico_preto", "#2a2a2a")] +
     [p for i in range(3) for p in packs_row(-0.45, 0.45, 0.15 + i * 0.33, 0.1, 0.4, 7 + i * 5, 0.12, 0.2)] +
     [rbox((0.58, 0.6, 0), (0.15, 0.75, 0.45), "tecido_bege", 0.04, "#e8e2d6"), cyl((-0.6, 0.1, 0), 0.15, 0.5, "plastico_amarelo", None, 12)] + wheels4(0.95, 0.45),
-    MEDIO(35, True), ["hotel", "limpeza"], [], [slot((0, 0, -0.55), (0, 0, -0.6), 0, "em_pe_usando", None, "funcionario")], None, 1600, monta="chao")
+    MEDIO(35, False), ["hotel", "limpeza"], [], [slot((0, 0, -0.55), (0, 0, -0.6), 0, "em_pe_usando", None, "funcionario")], None, 1600, monta="chao")
 
 add("frigobar", "Frigobar", (0.5, 0.5, 0.85),
     [rbox((0, 0.42, 0), (0.48, 0.84, 0.48), "plastico_branco", 0.02, "$cor"), box((0, 0.42, 0.245), (0.44, 0.8, 0.01), "plastico_branco", "$cor"), handle_bar(0.18, 0.55, 0.26, True, 0.2)],
