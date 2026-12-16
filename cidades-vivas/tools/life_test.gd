@@ -61,6 +61,7 @@ func _run() -> void:
 	var m_again := Mind.axes_for(some, life.cfg)
 	if m_again != m.axes:
 		_fail("o jeito da pessoa muda de uma conta para outra")
+	m.emo.clear()                      # pode já estar com raiva de um encontrão na rua
 	m.feel("raiva", 0.8)
 	m.decay(25.0, life.cfg)
 	if absf(float(m.emo.get("raiva", 0.0)) - 0.4) > 0.02:
