@@ -324,6 +324,8 @@ func _real_world(c: VBoxContainer) -> void:
 			UIManager.toast("Elenco do jogo de volta.")
 			refresh()))
 	rows.append(_photos_row())
+	if world() != null and RealWorld.is_real(world()) and PhotoModel.ready():
+		rows.append(_scan_row())
 	if RealPhotos.count() > 0 and not RealPhotoFetcher.running():
 		rows.append(UIKit.menu_row("close", "Apagar as fotos", "Os retratos voltam a ser desenhados.", func():
 			UIManager.confirm("Apagar as fotos?", "As fotos baixadas saem do aparelho.", "Apagar", func():
@@ -361,6 +363,41 @@ func _photos_row() -> Control:
 
 
 var _photo_label: Label = null
+
+
+## 3.30: escanear todos os atletas reais de uma vez (o mesmo do botão da galeria, sem prévia).
+func _scan_row() -> Control:
+	var run := AthleteScan.running()
+	var sub := I18n.t("Rosto, cabelo e corpo pelas fotos. Começa pela sua equipe.")
+	if run:
+		var s := AthleteScan.current
+		sub = I18n.t("%s · %d de %d. Toque para parar.") % [s.now, mini(s.done + 1, s.total), s.total]
+		if not s.progress.is_connected(_on_scan_progress):
+			s.progress.connect(_on_scan_progress)
+			s.finished.connect(_on_scan_finished)
+	return UIKit.menu_row("palette", "Parar o escaneamento" if run else "Escanear todos os atletas", sub, func():
+		if AthleteScan.running():
+			AthleteScan.current.cancel()
+			UIManager.toast("Para depois do atleta da vez.")
+			refresh()
+			return
+		var s := AthleteScan.start(get_tree(), world())
+		if s.total == 0:
+			UIManager.toast("Todos os atletas já estão escaneados.", UIColors.GREEN)
+			return
+		UIManager.toast(I18n.t("Escaneando %d atletas. Pode jogar enquanto isso.") % s.total)
+		refresh())
+
+
+func _on_scan_progress(_done: int, _total: int, _ok: int, _name: String) -> void:
+	if is_inside_tree():
+		refresh()
+
+
+func _on_scan_finished(ok: int, total: int) -> void:
+	UIManager.toast(I18n.t("%d de %d atletas escaneados.") % [ok, total], UIColors.GREEN)
+	if is_inside_tree():
+		refresh()
 
 
 func _watch_photos(f: RealPhotoFetcher) -> void:

@@ -399,6 +399,20 @@ func _show_batch() -> void:
 	else:
 		var text := I18n.t("Elenco importado e lendas") if RealWorld.has_user_file() else I18n.t("Mundo real")
 		_batch.add_child(UIKit.menu_row("down", I18n.t("Baixar fotos que faltam"), _last_result if _last_result != "" else text, _start_batch))
+	# 3.30: todos de uma vez, em segundo plano (o mesmo do botão abaixo, já aplicado).
+	if world() != null and RealWorld.is_real(world()) and PhotoModel.ready():
+		if AthleteScan.running():
+			var scan := AthleteScan.current
+			if not scan.progress.is_connected(_on_scan_all):
+				scan.progress.connect(_on_scan_all)
+				scan.finished.connect(_on_scan_all_end)
+			_batch.add_child(UIKit.bar(scan.done, maxi(scan.total, 1), UIColors.ACCENT))
+			_batch.add_child(UIKit.menu_row("close", I18n.t("Parar o escaneamento"), I18n.t("%s · %d de %d") % [scan.now, mini(scan.done + 1, scan.total), scan.total], func():
+				if AthleteScan.running():
+					AthleteScan.current.cancel()
+				UIManager.toast(I18n.t("Para depois do atleta da vez."))))
+		else:
+			_batch.add_child(UIKit.menu_row("palette", I18n.t("Escanear todos os atletas"), I18n.t("Rosto, cabelo e corpo. Começa pela sua equipe e pelos rankings."), _scan_all))
 	if _fighter != null and _applicable() and PhotoModel.ready():
 		var key := RealPhotos.slug(_fighter.first, _fighter.last)
 		var stored := PhotoModel.stored(key)
@@ -418,6 +432,26 @@ func _show_batch() -> void:
 		var saved := RealPhotos.credit_for(_name, "")
 		if not saved.is_empty():
 			_batch.add_child(UIKit.menu_row("globe", I18n.t("Fonte do retrato salvo"), saved.credit, _open_source.bind(saved.page)))
+
+
+func _scan_all() -> void:
+	var s := AthleteScan.start(get_tree(), world())
+	if s.total == 0:
+		UIManager.toast(I18n.t("Todos os atletas já estão escaneados."), UIColors.GREEN)
+		return
+	UIManager.toast(I18n.t("Escaneando %d atletas. Pode jogar enquanto isso.") % s.total)
+	_show_batch()
+
+
+func _on_scan_all(_done: int, _total: int, _ok: int, _name: String) -> void:
+	if is_inside_tree():
+		_show_batch()
+
+
+func _on_scan_all_end(ok: int, total: int) -> void:
+	UIManager.toast(I18n.t("%d de %d atletas escaneados.") % [ok, total], UIColors.GREEN)
+	if is_inside_tree():
+		_show_batch.call_deferred()
 
 
 func _start_batch() -> void:

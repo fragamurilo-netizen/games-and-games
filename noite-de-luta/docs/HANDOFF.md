@@ -1,5 +1,13 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 145 de 16/12/2026 — CagePulse MMA 3.30.0 (versionCode 173) — Escanear todos os atletas
+
+- Pedido do Murilo (16/12, com a 3.29 instalada): "cara ta sem os rostos aqui" / "ta o de antes". O rosto só mudava depois do botão de cada atleta. No cartão ele escolheu "Botão Escanear todos no celular" (contra pôr os rostos prontos no APK). Branch `claude/project-thread-whcbj8`, sobre a 3.29.0 (PR 160, juntado). `Portraits.VERSION` segue 69.
+- `AthleteScan` (`scripts/generation/athlete_scan.gd`, nó como o `RealPhotoFetcher`, só um por vez em `AthleteScan.current`): fila dos atletas reais (`RealPhotos.eligible`) sem rosto escaneado, na ordem equipe do jogador, campeões e ranqueados (1º ao 15º), depois o resto pelo nível. Cada um passa pelo mesmo caminho do botão da galeria, sem prévia: busca em todas as fontes (até 12 fotos), mede fora da linha da tela, monta o modelo, corpo pela foto de corpo inteiro, tatuagens que faltam e rosto e cabelo da melhor foto de frente (`scan_one`). Só grava quando sai rosto (`scan`); quem não tem foto de frente fica para a próxima sessão (`_failed`). Penteado escolhido no editor continua valendo (`_photo_hair_rule`), e o lote não chama `forget_hair_choice`.
+- Telas: **Escanear todos os atletas** em Configurações → Mundo real (com carreira do Mundo real) e em Fotos online, com barra e "nome · X de Y" enquanto roda; tocar de novo para depois do atleta da vez. Continua ao trocar de tela; fechar o jogo só perde o atleta da vez (quem terminou fica, e o próximo lote pula).
+- Conferido com a internet (`tools/athlete_scan_probe.gd`): carreira nova tem 1.362 atletas na fila; Islam, Gane e Petr Yan escaneados com rosto e corpo (Islam e Yan com cabelo), 17 a 24 s por atleta no servidor; parar no meio do segundo termina ele e deixa o terceiro. Capturas: `tools/scan_all_shots_runner.gd` (ficha antes, Configurações, Fotos online, lote rodando, ficha depois).
+- Limites: no celular cada atleta deve levar de 1 a 2 minutos (a fila inteira leva horas; a ordem põe primeiro quem aparece mais); o jogo pode engasgar um pouco enquanto escaneia; usa internet.
+
 ## Rodada 144 de 16/12/2026 — CagePulse MMA 3.29.0 (versionCode 172) — Corpo pela foto e o escaneado na transmissão da luta 2D
 
 - Pedido do Murilo (16/12, depois da 3.28.0): "tem como o corpo ser tbm? e tem como tentarmos fazer algo no 2d?". Branch `claude/project-thread-whcbj8`, sobre a 3.28.0 (PR 160). `Portraits.VERSION` segue 69 (o retrato não mudou).

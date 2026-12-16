@@ -53,6 +53,15 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 3.30.0 (código 173, `Portraits.VERSION` 69)
+
+Rodada 145 do HANDOFF, branch `claude/project-thread-whcbj8`, sobre a 3.29.0.
+
+- **Escanear todos os atletas** (Configurações → Mundo real e Fotos online):
+  `AthleteScan` escaneia em segundo plano, sem prévia, quem ainda não tem o
+  rosto escaneado, começando pela equipe do jogador e pelos rankings. Mesmo
+  caminho do botão de um atleta. Confira com `tools/athlete_scan_probe.gd`.
+
 ## O que entrou na 3.29.0 (código 172, `Portraits.VERSION` 69)
 
 Rodada 144 do HANDOFF, branch `claude/project-thread-whcbj8`, sobre a 3.28.0.
