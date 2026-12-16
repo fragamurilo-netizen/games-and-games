@@ -78,6 +78,8 @@ func _process(delta: float) -> void:
 	if p.fear > 0.6 and p.state == Person.ACT:
 		pose = "encolhido"
 	anim.set_pose(pose, 0.3)
+	if pose == "nadando" and Ocean.current:
+		global_position.y = Swimmer.float_y(target)   # boia e sobe e desce com a onda
 	anim.speed = (Sim_speed(p) if p.state in [Person.WALK, Person.FLEE] else 0.0)
 	if p.seat > 0.0:
 		anim.seat_h = p.seat

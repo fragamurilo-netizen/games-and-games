@@ -47,6 +47,7 @@ var _footstep_noise := 0.0
 var bag: Array = []               # itens de valor no bolso
 var _hurt_t := 99.0
 var age := 31                     # o protagonista é sempre adulto (ActionGate)
+var swim := Swimmer.new()         # água: andar no raso, nadar, correnteza, afogar
 
 
 func is_player_actor() -> bool:
@@ -118,6 +119,11 @@ func _foot(delta: float) -> void:
 	if binoculars:
 		spd = 0.0
 	var hv := wish * spd
+	var water := swim.update(self, wish, Input.is_action_pressed("correr"), delta)
+	if water["swim"]:
+		_swim_frame(wish, water, delta)
+		return
+	hv = hv * float(water["slow"]) + (water["push"] as Vector3)
 	velocity.x = move_toward(velocity.x, hv.x, delta * 18.0)
 	velocity.z = move_toward(velocity.z, hv.z, delta * 18.0)
 	if is_on_floor():
@@ -166,6 +172,23 @@ func _foot(delta: float) -> void:
 	# barulho de passos correndo assusta pouco; agachado não faz barulho
 	if _speed > 3.0:
 		_footstep_noise += delta
+
+
+func _swim_frame(wish: Vector3, water: Dictionary, delta: float) -> void:
+	## O corpo já foi movido pelo Swimmer; aqui só a pose, o giro e o afogamento.
+	binoculars = false
+	_crouch = false
+	_speed = Vector2(velocity.x, velocity.z).length()
+	if wish.length() > 0.1:
+		rotation.y = lerp_angle(rotation.y, atan2(wish.x, wish.z), clampf(delta * 5.0, 0.0, 1.0))
+	anim.set_pose("nadando", 0.35)
+	anim.speed = _speed
+	if water.get("drown", false):
+		health -= float(Ocean.current.cfg.get("nado", {}).get("dano_afogando", 9.0)) * delta
+		_hurt_t = 0.0
+		if health <= 0.0:
+			swim.stamina = 1.0
+			game.on_player_down("afogado")
 
 
 func _drive(delta: float) -> void:

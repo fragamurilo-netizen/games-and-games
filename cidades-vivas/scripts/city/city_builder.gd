@@ -15,6 +15,7 @@ class Result:
 	var root: Node3D
 	var net: RoadNet
 	var terrain: Terrain
+	var ocean: Ocean
 	var index: WorldIndex
 	var buildings: Array = []
 	var quadras: Array = []          # [{id, rect: Rect2, def}]
@@ -82,31 +83,8 @@ static func _build_terrain(r: Result) -> void:
 	body.collision_mask = 0
 	body.add_child(r.terrain.build_collision())
 	r.root.add_child(body)
-	# mar
-	var sea := MeshInstance3D.new()
-	sea.name = "mar"
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(1600, 700)
-	pm.subdivide_width = 160
-	pm.subdivide_depth = 70
-	sea.mesh = pm
-	var wm := ShaderMaterial.new()
-	wm.shader = load("res://assets/shaders/water.gdshader")
-	sea.material_override = wm
-	sea.position = Vector3(0, r.terrain.sea_level, r.terrain.water_z + 250.0)
-	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	r.root.add_child(sea)
-	var water_body := Area3D.new()
-	water_body.name = "agua"
-	water_body.collision_layer = 16
-	water_body.collision_mask = 0
-	var wcs := CollisionShape3D.new()
-	var wb := BoxShape3D.new()
-	wb.size = Vector3(1600, 6, 700)
-	wcs.shape = wb
-	wcs.position = sea.position + Vector3(0, -3.0 + 0.0, 0)
-	water_body.add_child(wcs)
-	r.root.add_child(water_body)
+	# mar com física (ondas, quebra, maré, correntes, empuxo): scripts/world/ocean.gd
+	r.ocean = Ocean.build(r.terrain, r.root, r.def)
 	# mata nos morros (MultiMesh)
 	var pts := r.terrain.forest_points(int(DB.cfg("semente", 2026)), 0.012)
 	var kinds := ["arvore_copa", "arvore_ipe", "arvore_copa", "palmeira"]
