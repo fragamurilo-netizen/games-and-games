@@ -984,6 +984,65 @@ fios e prédios parecendo arame), árvores como manchas escuras, chão com chiad
   e a textura do chão molhado virava chiado. O grão também subia 2,5x à noite e 1,6x no escuro.
 - Correção: limite da nitidez proporcional ao brilho local (no máximo ~10%); grão à noite
   1,4x (era 2,5x) e no escuro 1,15x (era 1,6x).
-- Falta: conferir com foto no PC da Marcia (no container o Vulkan é por software e a cena
-  demora muito). Se ainda sobrar contorno, olhar o `outline.gdshader` à noite (a linha escura
-  pode precisar de `strength` menor com `cv_night`) e o SSIL/volumétrica com chuva.
+- Segunda causa (achada depois): a linha do `outline.gdshader` tinha cor fixa 0,06, que à noite
+  fica MAIS clara que o fundo (~0,02) e a exposição automática ainda aumenta. Agora a cor da
+  linha cai para 10% com `cv_night` e a força para 60%. Conferido com cena pequena no lavapipe:
+  com `cv_night=0` as caixas ganham contorno lilás claro; com `cv_night=1` o contorno some.
+- Falta: conferir no jogo inteiro, à noite com chuva, no PC da Marcia. Se ainda sobrar brilho,
+  olhar o SSIL/volumétrica com chuva.
+
+## Controle: DualSense, Xbox e 8BitDo (branch `claude/project-thread-vjf3ro`)
+
+Feito: `scripts/core/pad.gd` (classe `Pad`) cria as ações no controle ao lado do teclado e guarda
+qual aparelho foi usado por último. Um mapeamento só serve para todos (o Godot 4.7 lê pelo SDL na
+posição do botão); só o rótulo muda (`Pad.style`: "ps", "xbox" ou "nintendo", pelo nome do
+controle; 8BitDo em modo Switch/D-input vira "nintendo", em modo XInput vira "xbox").
+- Analógico esquerdo anda; direito mira a pé (com ajuda de mira de 9° segurando L2/R2), espia no
+  binóculo e gira a câmera no carro/cavalo (ou a pé segurando R1). L3 corre (toque trava até
+  soltar o analógico). R2 atira/acelera, L2 mira/freia. Mapa: Create/Back ou touchpad.
+- Ícones desenhados (`scripts/ui/pad_glyph.gd`) nos avisos, na pausa, no táxi e no mapa; os
+  avisos de player.gd continuam escritos com teclas ("E  Conversar") e `Pad.prompt_key` traduz.
+- Vibração em tiro, dano, batida de carro e queda; luz do DualSense (âmbar, vermelho com pouca
+  vida, vermelho/azul com a polícia atrás) via `Input.set_joy_light`.
+- Menu inicial, opções (foco do Godot), pausa (○/B fecha), mapa, roda de armas (L1 + analógico
+  direito, direcional ← → troca dentro da fatia), táxi (↑↓ e ✕) e pesca (← → troca isca).
+- Teste: `tools/pad_test.gd` (no CI). Fotos: `xvfb-run ... -- --tool=pad_test --out=/tmp/pad`.
+
+Falta (não testado com controle de verdade, só eventos simulados):
+1. Conferir no PC da Marcia com DualSense (USB e Bluetooth) e 8BitDo nos três modos; ajustar
+   zona morta (`Pad.DEAD`), velocidade da câmera e da mira se ficar ruim.
+2. Gatilhos adaptativos e áudio háptico do DualSense: o Godot não expõe; precisaria de GDExtension.
+3. Giroscópio para ajuste fino da mira (`Input.get_joy_gyroscope` existe no 4.7) com opção no menu.
+4. Remapeamento de botões no menu de opções e opção de inverter/sensibilidade do analógico.
+5. Alguns textos ainda citam teclas (ex.: "Esc mostra os comandos" no aviso de boas-vindas).
+
+## Minimapa detalhado · branch `claude/project-thread-ue0fxw` (PR para a `main`)
+
+Feito:
+- `scripts/ui/state_map.gd`, `cell_mesh()`: o desenho de perto de cada célula de 250 m (usado
+  pelo minimapa e pelo mapa do estado com zoom) agora tem camadas: copas de árvore por bioma
+  (mata, amazônia, parque, eucalipto, mangue, cerrado, pasto...), praças (piso, grama, caminhos,
+  chafariz), campos com as linhas, cemitérios com covas, pátio de escola com quadra, rodoviária;
+  calçada, meio-fio, asfalto escuro, pintura (tracejado, faixa dupla amarela, faixas de rolamento,
+  acostamento, canteiro central, trilhos com dormentes, marcas de pneu na terra), faixa de
+  pedestre antes dos cruzamentos, ponte mais escura; prédios com sombra (maior quanto mais
+  andares), telhado por tipo (duas águas com cumeeira, galpão ondulado, laje com mureta, casa
+  de máquinas e ar), piscina, e telhado colorido nos prédios de serviço (cruz vermelha na saúde).
+  O mapa do estado monta no máximo 6 células novas por quadro; o minimapa 2 (a do jogador sempre).
+- `scripts/ui/hud.gd`, `MiniMap`: carros na cor de cada um (estacionados, trânsito da fatia e
+  do mapa grande), ônibus e táxi; ícones de serviço (saúde, polícia, bombeiros, escola, hotel,
+  mercado) vindos do `CivicPlan`; nomes de rua girados ao longo da via (até 4, sem sobrepor);
+  casa e destino presos na borda quando saem do quadro; pontos cardeais N/L/S/O; barra de escala;
+  zoom que abre dirigindo rápido (2,1 → 1,0 px/m); borda pisca vermelho/azul com polícia atrás.
+- `tools/minimap_shots.gd`: fotos do minimapa em Porto Aurora, Canto do Forte, um bairro de
+  outra cidade, mata e procurado (`--out=/tmp/mm`).
+
+Pendente / ideias seguintes:
+1. O fundo (mapa assado a 20 m por pixel) ainda fica borrado entre os prédios; dá para pintar o
+   chão urbano por lote (quintal, muro) ou assar o `mapa.dat` com mais resolução.
+2. A fatia feita à mão (`MiniMap.build_image`, 1 px/m) não ganhou os mesmos detalhes; hoje a
+   fatia quase não aparece porque o jogo começa no mapa grande.
+3. Rios e lagos de perto (margem desenhada), cachoeiras, trilhas e acampamentos quando a frente
+   de florestas entrar; ícones de loja/posto de gasolina quando houver uso para eles no CivicPlan.
+4. Montar `cell_mesh` em thread (hoje é na hora do desenho; cada célula leva alguns ms).
+5. Não rodei `sim_test`, `play_test` nem `physics_test`; só `check` (passou) e as fotos.

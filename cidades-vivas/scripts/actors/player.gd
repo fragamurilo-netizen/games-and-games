@@ -54,6 +54,9 @@ var _taxi: Vehicle
 var _taxi_dest := Vector3.ZERO
 var _taxi_start := Vector3.ZERO
 var _taxi_options: Array = []
+var _taxi_pick := 0               # destino marcado no controle (direcional ↑↓, ✕ confirma)
+var _crash_ms := 0
+var _crash_v := 0.0               # velocidade do veículo no quadro anterior (vibração de batida)
 var _break_t := 0.0
 var _speed := 0.0
 var _crouch := false
@@ -219,14 +222,14 @@ func _foot(delta: float) -> void:
 	var inp := Input.get_vector("mover_esq", "mover_dir", "mover_frente", "mover_tras")
 	var wish := cam.right_flat() * inp.x - cam.forward_flat() * inp.y
 	_crouch = Input.is_action_pressed("agachar")
-	var spd := (SNEAK if _crouch else (RUN if Input.is_action_pressed("correr") else WALK)) * _ground_walk(delta)
+	var spd := (SNEAK if _crouch else (RUN if _run_held() else WALK)) * _ground_walk(delta)
 	if binoculars:
 		spd = 0.0
 	var hv := wish * spd
 	if board and _board_water_ok():
 		_start_surf()
 		return
-	var water := swim.update(self, wish, Input.is_action_pressed("correr"), delta)
+	var water := swim.update(self, wish, _run_held(), delta)
 	if water["swim"]:
 		_swim_frame(wish, water, delta)
 		return
@@ -325,9 +328,14 @@ func _drive(delta: float) -> void:
 	if not is_instance_valid(vehicle):
 		_exit_vehicle(true)
 		return
-	var thr := Input.get_action_strength("mover_frente")
-	var brk := Input.get_action_strength("mover_tras")
+	var thr := Input.get_action_strength("acelerar")
+	var brk := Input.get_action_strength("frear")
+	if not Pad.active:
+		# no controle o analógico só esterça; acelera e freia nos gatilhos
+		thr = maxf(thr, Input.get_action_strength("mover_frente"))
+		brk = maxf(brk, Input.get_action_strength("mover_tras"))
 	var st := Input.get_action_strength("mover_esq") - Input.get_action_strength("mover_dir")
+	_crash_rumble(delta)
 	if vehicle.ride:
 		_ride_drive(delta, thr, brk, st)
 		return
@@ -372,6 +380,15 @@ func _unhandled_input(ev: InputEvent) -> void:
 			var k: int = (ev as InputEventKey).keycode - KEY_1
 			if k >= 0 and k < _taxi_options.size() and _taxi_dest == Vector3.ZERO:
 				_taxi_go(_taxi_options[k])
+		if _taxi_dest == Vector3.ZERO and not _taxi_options.is_empty() and ev is InputEventJoypadButton and ev.pressed:
+			var jb := (ev as InputEventJoypadButton).button_index
+			if jb in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN]:
+				_taxi_pick = posmod(_taxi_pick + (1 if jb == JOY_BUTTON_DPAD_DOWN else -1), _taxi_options.size())
+				game.hud.taxi_highlight(_taxi_pick)
+				return
+			if jb == JOY_BUTTON_A:
+				_taxi_go(_taxi_options[clampi(_taxi_pick, 0, _taxi_options.size() - 1)])
+				return
 		if ev.is_action_pressed("freio_mao") and _taxi_dest != Vector3.ZERO:
 			_taxi_skip()
 		if ev.is_action_pressed("veiculo"):
@@ -433,6 +450,24 @@ func _unhandled_input(ev: InputEvent) -> void:
 		aim = true
 	elif ev.is_action_released("mirar"):
 		aim = false
+
+
+## Shift no teclado; no controle, L3 segurado ou tocado (fica correndo até soltar o analógico).
+func _run_held() -> bool:
+	return Input.is_action_pressed("correr") or Pad.running()
+
+
+## Batida forte de carro: a velocidade cai de uma vez de um quadro para o outro.
+func _crash_rumble(delta: float) -> void:
+	var v := absf(vehicle.speed)
+	var now := Time.get_ticks_msec()
+	if now - _crash_ms > 250:
+		_crash_v = v
+	_crash_ms = now
+	var drop := _crash_v - v
+	_crash_v = v
+	if delta > 0.0 and drop / delta > 25.0 and drop > 2.0:
+		Pad.rumble(0.6, clampf(drop / 12.0, 0.3, 1.0), clampf(drop / 30.0, 0.15, 0.5))
 
 
 func _slot_key(ev: InputEvent) -> int:
@@ -591,9 +626,9 @@ func _weapon_tick(delta: float) -> void:
 	var w: Weapon = arsenal[weapon]
 	var n := w.pull(Input.is_action_pressed("atacar") and not game.get_tree().paused, _shot_rng)
 	if n == -1 and Input.is_action_just_pressed("atacar"):
-		game.hud.toast("A arma travou. X para destravar.", "arma")
+		game.hud.toast("A arma travou. %s para destravar." % (Pad.label("x") if Pad.active else "X"), "arma")
 	elif n == -2 and Input.is_action_just_pressed("atacar"):
-		game.hud.toast("Clique. Sem bala." if int(reserve.get(w.calibre(), 0)) <= 0 else "Carregador vazio. X recarrega.", "arma")
+		game.hud.toast("Clique. Sem bala." if int(reserve.get(w.calibre(), 0)) <= 0 else "Carregador vazio. %s recarrega." % (Pad.label("x") if Pad.active else "X"), "arma")
 	if n == 1:
 		if swim.gun_misfires(game.rng):
 			game.hud.toast("Clique. A arma molhada falhou.", "arma")
@@ -635,6 +670,7 @@ func _shoot(w: Weapon) -> void:
 			GoreFx.current.eject_casing(held.global_transform * Vector3(0, 0.06, 0.02), held.ejection_side())
 	game.fx.shot(from, r["fim"])
 	game.camera.shake = maxf(game.camera.shake, 0.06 * w.recoil())
+	Pad.rumble(0.25 + 0.1 * w.recoil(), clampf(0.12 * w.recoil(), 0.08, 0.9), 0.07 + 0.02 * w.recoil())
 	var killed := false
 	for h: Dictionary in r["acertos"]:
 		if h.get("matou", false):
@@ -861,6 +897,7 @@ func hurt(dmg: float, _from: Vector3) -> void:
 	health -= dmg
 	_hurt_t = 0.0
 	game.camera.shake = 0.6
+	Pad.rumble(0.4, clampf(dmg / 30.0, 0.25, 1.0), 0.25)
 	if health <= 0.0:
 		game.on_player_down("morto")
 
@@ -1280,6 +1317,7 @@ func _board_taxi(t: Vehicle) -> void:
 	_collide(false)
 	game.camera.set_target(t)
 	_taxi_options = game.destinations()
+	_taxi_pick = 0
 	taxi_menu.emit(true, _taxi_options)
 
 
@@ -1439,7 +1477,8 @@ func _surf_tick(delta: float) -> void:
 	var wish := cam.right_flat() * inp.x - cam.forward_flat() * inp.y
 	var turn := Input.get_action_strength("mover_esq") - Input.get_action_strength("mover_dir")
 	var fwd := Input.get_action_strength("mover_frente") - Input.get_action_strength("mover_tras")
-	surf.step(delta, wish, turn, fwd, _jump_q, Input.is_action_pressed("correr"), Input.is_action_pressed("agachar"))
+	fwd = clampf(fwd + Input.get_action_strength("acelerar") - Input.get_action_strength("frear"), -1.0, 1.0)
+	surf.step(delta, wish, turn, fwd, _jump_q, _run_held(), Input.is_action_pressed("agachar"))
 	swim.stamina = surf.stamina
 	swim.breath = surf.breath
 	swim.wet = 1.0
@@ -1527,6 +1566,7 @@ const FALL_TEXT := {
 ## O ciclista/skatista voa para a frente, rola no chão e levanta. A bicicleta tomba; o skate
 ## segue sozinho.
 func _ride_fall(why: String, vel: Vector3) -> void:
+	Pad.rumble(0.7, 0.9, 0.35)
 	var v := vehicle
 	var at := v.seat_world()
 	var spd := vel.length()
@@ -1650,6 +1690,7 @@ func _on_thrown(h: Horse) -> void:
 	_dismount(true)
 	_thrown_t = 2.6
 	health -= float(DB.horses.get("montaria", {}).get("dano_queda", 12.0)) * (1.0 + spd / 6.0)
+	Pad.rumble(0.7, 1.0, 0.4)
 	_hurt_t = 0.0
 	game.camera.shake = 0.4
 	game.hud.toast("%s se assustou e derrubou você." % h.display_name, "info")
