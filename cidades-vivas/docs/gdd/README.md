@@ -40,6 +40,7 @@ Nada de nome, personagem, mapa, missão ou visual copiado: tudo aqui é original
 | 24 | [24-casa-do-protagonista.md](24-casa-do-protagonista.md) | apartamento 1104 do Mirante da Maré: planta, cômodo por cômodo, interações; casas do elenco |
 | 25 | [25-trabalhos.md](25-trabalhos.md) | trabalhos de verdade: contratação, expediente jogável, 40 profissões detalhadas, economia do trabalho |
 | 26 | [26-animacoes-para-tudo.md](26-animacoes-para-tudo.md) | catálogo de animações: água, mergulho, trilha, camping, cotidiano, esporte; gente fazendo cada possibilidade |
+| 27 | [27-corpo-que-muda.md](27-corpo-que-muda.md) | metabolismo, peso, músculo, academia, cabelo e barba que crescem, aparência que muda; protagonista e NPCs |
 
 **Dossiês das cidades** (pasta `cidades/`): [Porto Aurora](cidades/porto-aurora.md),
 [Nova Paulânia](cidades/nova-paulania.md), [Serra Azul](cidades/serra-azul.md),
