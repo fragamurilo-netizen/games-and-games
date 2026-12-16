@@ -27,7 +27,7 @@ Nada de nome, personagem, mapa, missão ou visual copiado: tudo aqui é original
 | 11 | [11-elenco.md](11-elenco.md) | personagens da história por cidade e arcos secundários |
 | 12 | [12-natureza-e-campo.md](12-natureza-e-campo.md) | biomas, animais, vida no campo, desastres, mar e rios |
 | 13 | [13-interface-e-controles.md](13-interface-e-controles.md) | câmera, HUD, controles, tempo, salvar, opções |
-| 14 | [14-lugares-por-dentro.md](14-lugares-por-dentro.md) | catálogo de ~420 interiores: moradias, comércio, Estado, indústria, submundo |
+| 14 | [14-lugares-por-dentro.md](14-lugares-por-dentro.md) | interiores únicos e coerentes com a fachada; catálogo de ~420 tipos |
 
 ## Visão em uma frase
 
@@ -70,7 +70,7 @@ em cinco cidades brasileiras originais.
 | Colisão | tudo que se vê bate: poste, banca, cerca, carro, gente | nenhum objeto atravessável no `check` |
 | NPC ciente | morador reage ao que vê, ao lugar, à hora e a quem você é | cap. 2, "Percepção" |
 | Densidade | nenhuma rua sem motivo para parar | ≥ 1 ponto de interesse a cada 40 m de calçada |
-| Interiores | 100% dos prédios entráveis | `check` falha se um lote não tiver planta |
+| Interiores | 100% dos prédios entráveis, todos únicos e coerentes com a fachada | `check` confere janelas, portas, andares e área |
 | População | ~34 mil moradores simulados no total | todos com nome, casa, agenda e memória |
 | Vida | moradores passam 7 dias sem repetir o mesmo dia | `sim_test --dias=7` mede variedade |
 | Violência | dano por região do corpo, sangramento, ragdoll ativo | 14 regiões de impacto, 6 tipos de ferimento |

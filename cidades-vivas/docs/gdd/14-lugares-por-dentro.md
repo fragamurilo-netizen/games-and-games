@@ -1,9 +1,8 @@
 # 14. Lugares por dentro
 
-Catálogo dos interiores que o jogo precisa ter. Cada tipo vira plantas em
-`data/buildings/` (formato atual de texto, 1 caractere = 1 m), com variações por classe
-social e bairro. Meta: **~420 plantas** na versão 1.0, mais variação procedural de móveis,
-cores e bagunça, para que dois apartamentos iguais nunca pareçam iguais.
+Catálogo dos interiores que o jogo precisa ter. Regra do dono: **todo interior é único,
+explorável, realista e coerente com o prédio visto de fora.** O catálogo abaixo lista os
+*tipos*; cada prédio do mapa ganha o seu interior próprio (seção 14.7).
 
 ## 14.1 Moradias
 
@@ -72,3 +71,43 @@ apartamento de "base" para operações, túnel de fuga.
 - Cada interior tem **sons próprios** (geladeira, ventilador, rádio, chuveiro, máquina).
 - Iluminação própria (lâmpada fria do mercado, luz quente do bar, neon da boate).
 - Estado muda com a vida: sujo, arrumado, vandalizado, queimado, em reforma.
+
+## 14.7 Todo interior é único e bate com o lado de fora
+
+**Único**
+- Não existe interior repetido no mapa. Os ~420 tipos acima são **regras de programa**
+  (que cômodos um tipo precisa, tamanhos mínimos, ligações), não plantas para copiar.
+- Cada prédio tem uma **semente própria** e passa pelo gerador de interiores
+  (`world/interior_gen.gd`, a criar), que monta a planta dentro da forma real do prédio:
+  divide o espaço em cômodos, liga por corredores e portas, escolhe móveis, cores,
+  revestimentos, estado de conservação e objetos pessoais de quem mora ou trabalha ali.
+- Em prédio de apartamentos, a **estrutura** se repete andar a andar (como na vida real:
+  pilares, poço do elevador, prumada de banheiro), mas **cada apartamento é diferente por
+  dentro**: reforma, paredes derrubadas, piso trocado, móveis, cores e a vida da família.
+- Lugares marcantes (mansão, delegacia, hospital, cassino, estádio, prédios da história)
+  são **feitos à mão** em planta de texto, como hoje, e não passam pelo gerador.
+- Todo interior gerado é **salvo** com a semente: volta igual na próxima visita, com o que
+  mudou desde então (bagunça, dano, móveis novos).
+
+**Coerente com o lado de fora**
+- **Interior e fachada nascem juntos**: a mesma planta gera paredes de fora e de dentro,
+  então não existe "prédio maior por dentro".
+- **Janela de fora = janela de dentro**, no cômodo certo: banheiro com janela pequena e
+  alta, sala com janela grande ou varanda, cozinha com basculante, loja com vitrine.
+  Cômodo sem janela só onde faz sentido (closet, depósito, corredor).
+- **Andares**: número de andares, pé-direito, escada e elevador visíveis na fachada
+  conferem com os de dentro. Varanda, sacada e marquise têm acesso por dentro.
+- **Classe e uso**: casa simples por fora é simples por dentro (e uma casa simples
+  reformada por um traficante pode surpreender, mas o portão novo e a câmera já avisam).
+  Loja de fachada luxuosa tem interior luxuoso.
+- **Luz e vida**: janela acesa de fora corresponde a cômodo com luz e alguém dentro;
+  cortina, ar-condicionado, grade, varal e plantas na varanda vêm do interior real.
+- **Teste automático** (`check`): confere que toda janela dá para um cômodo, toda porta de
+  fora leva a um espaço, nenhum cômodo fica sem acesso, nenhuma escada termina no nada, e
+  a área de dentro bate com a de fora.
+
+**Explorável**
+- Tudo se abre: armários, gavetas, geladeira, guarda-roupa, cofre, porão, sótão, forro,
+  casa de máquinas, telhado, poço de elevador, garagem subterrânea.
+- Cada interior guarda algo que conta uma história: cartas, fotos, contas, diário,
+  computador, remédios, esconderijo de dinheiro ou arma, segredo do morador.
