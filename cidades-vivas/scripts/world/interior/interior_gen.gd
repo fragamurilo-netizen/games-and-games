@@ -181,13 +181,15 @@ static func _cache_path(spec: Dictionary) -> String:
 	if _data_tag == "":
 		# muda se qualquer dado ou código do gerador mudar
 		var parts := PackedStringArray([str(VERSION)])
-		for dir in ["res://data/interiors", "res://data/objects", "res://scripts/world/interior"]:
+		for dir in ["res://data/interiors", "res://data/objects"]:
 			var da := DirAccess.open(dir)
 			if da:
 				var files := da.get_files()
 				files.sort()
 				for f in files:
 					parts.append(FileAccess.get_md5(dir + "/" + f))
+		for f in ["interior_gen.gd", "furnisher.gd", "household_plan.gd"]:
+			parts.append(FileAccess.get_md5("res://scripts/world/interior/" + f))
 		parts.append(FileAccess.get_md5("res://data/objects.json"))
 		_data_tag = "-".join(parts).md5_text().substr(0, 12)
 	var key := (JSON.stringify(spec, "", true) + _data_tag).md5_text()

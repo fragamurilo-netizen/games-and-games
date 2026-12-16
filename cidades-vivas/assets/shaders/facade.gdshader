@@ -11,6 +11,24 @@ global uniform float cv_night;
 global uniform float cv_wet;
 global uniform vec3 cv_focus;
 global uniform float cv_xray;
+// prédios do mapa trocados pela versão com interior (InteriorStreamer): até 8 caixas por vez,
+// a = (centro x, centro z, cos rot, sen rot), b = (meia largura, meia fundura, chão, 0)
+global uniform vec4 cv_hide_a0;
+global uniform vec4 cv_hide_b0;
+global uniform vec4 cv_hide_a1;
+global uniform vec4 cv_hide_b1;
+global uniform vec4 cv_hide_a2;
+global uniform vec4 cv_hide_b2;
+global uniform vec4 cv_hide_a3;
+global uniform vec4 cv_hide_b3;
+global uniform vec4 cv_hide_a4;
+global uniform vec4 cv_hide_b4;
+global uniform vec4 cv_hide_a5;
+global uniform vec4 cv_hide_b5;
+global uniform vec4 cv_hide_a6;
+global uniform vec4 cv_hide_b6;
+global uniform vec4 cv_hide_a7;
+global uniform vec4 cv_hide_b7;
 
 varying vec3 wpos;
 varying vec4 vcol;
@@ -31,12 +49,23 @@ float box2(vec2 p, vec2 lo, vec2 hi) {
 	return a.x * a.y;
 }
 
+bool hidden_by(vec4 a, vec4 b) {
+	if (b.x <= 0.0 || wpos.y < b.z) return false;
+	vec2 v = wpos.xz - a.xy;
+	// local = rotação inversa (Basis(UP, rot)): x' = x·cos − z·sen, z' = x·sen + z·cos
+	vec2 l = vec2(v.x * a.z - v.y * a.w, v.x * a.w + v.y * a.z);
+	return abs(l.x) < b.x && abs(l.y) < b.y;
+}
+
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vcol = COLOR;
 }
 
 void fragment() {
+	if (hidden_by(cv_hide_a0, cv_hide_b0) || hidden_by(cv_hide_a1, cv_hide_b1) || hidden_by(cv_hide_a2, cv_hide_b2) || hidden_by(cv_hide_a3, cv_hide_b3) || hidden_by(cv_hide_a4, cv_hide_b4) || hidden_by(cv_hide_a5, cv_hide_b5) || hidden_by(cv_hide_a6, cv_hide_b6) || hidden_by(cv_hide_a7, cv_hide_b7)) {
+		discard;
+	}
 	// visão através do prédio que tapa o jogador (só a pé)
 	if (cv_xray > 0.0 && wpos.y > cv_focus.y + 1.6) {
 		vec3 fwd = -INV_VIEW_MATRIX[2].xyz;

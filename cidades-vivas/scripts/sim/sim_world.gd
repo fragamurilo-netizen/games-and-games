@@ -662,6 +662,8 @@ func _find_target(p: Person, ad: Dictionary) -> Dictionary:
 				if not home:
 					if ob >= 0:
 						var b: Building = res.index.building(ob)
+						if b == null:
+							continue
 						if b.kind == "residencia" or b.kind == "apartamentos" or o["unit"] == "restrito" or o["unit"] == "cela":
 							continue
 						if not b.is_open_at(h, wd):

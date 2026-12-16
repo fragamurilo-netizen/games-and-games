@@ -18,6 +18,8 @@ var height := 2.1
 var is_gate := false
 var swing_sign := 1.0
 
+static var _leaf_cache: Dictionary = {}   # folha igual (tamanho, material) = mesma malha
+
 var _leaf_pivot: Node3D
 var _blocker: StaticBody3D
 var _area: Area3D
@@ -34,6 +36,18 @@ func setup(w: float, h: float, mat_leaf: Material, mat_handle: Material, gate :=
 	_leaf_pivot = Node3D.new()
 	_leaf_pivot.position = Vector3(-w * 0.5, 0, 0)
 	add_child(_leaf_pivot)
+	var key := "%.3f|%.3f|%d|%d|%s" % [w, h, mat_leaf.get_instance_id(), mat_handle.get_instance_id(), gate]
+	var mi := MeshInstance3D.new()
+	if _leaf_cache.has(key):
+		mi.mesh = _leaf_cache[key]
+	else:
+		mi.mesh = _leaf_mesh(w, h, mat_leaf, mat_handle, gate)
+		_leaf_cache[key] = mi.mesh
+	_leaf_pivot.add_child(mi)
+	_setup_bodies(w, h)
+
+
+func _leaf_mesh(w: float, h: float, mat_leaf: Material, mat_handle: Material, gate: bool) -> ArrayMesh:
 	var b := MeshBatch.new()
 	if gate:
 		for i in 7:
@@ -51,9 +65,10 @@ func setup(w: float, h: float, mat_leaf: Material, mat_handle: Material, gate :=
 		for s: float in [-1.0, 1.0]:
 			b.cyl(Transform3D(Basis(Vector3.RIGHT, PI * 0.5 * s), Vector3(w - 0.1, 1.0, 0.03 * s)), 0.012, 0.012, 0.05, mat_handle, Color.WHITE, 8)
 			b.rbox(Transform3D(Basis.IDENTITY, Vector3(w - 0.14, 1.0, 0.07 * s)), Vector3(0.11, 0.022, 0.022), 0.01, mat_handle)
-	var mi := MeshInstance3D.new()
-	mi.mesh = b.commit()
-	_leaf_pivot.add_child(mi)
+	return b.commit()
+
+
+func _setup_bodies(w: float, h: float) -> void:
 	_blocker = StaticBody3D.new()
 	_blocker.collision_layer = LAYER_DOOR
 	_blocker.collision_mask = 0

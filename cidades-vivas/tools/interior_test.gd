@@ -59,6 +59,9 @@ func _ready() -> void:
 		var def: Dictionary = InteriorGen.generate(spec)
 		var ms := Time.get_ticks_msec() - t1
 		_check(def, spec, ms)
+		# a mesma semente tem de dar sempre o mesmo prédio (é assim que ele volta igual)
+		if i % 12 == 0 and JSON.stringify(InteriorGen.generate(spec)) != JSON.stringify(def):
+			fails.append("%s: a mesma semente gerou outro prédio" % spec["id"])
 		if args.has("v"):
 			print("  %s %s %dx%d x%d %s: %d ms, %d móveis" % [spec["id"], uso, w, d, fl, spec["classe"], ms, (def.get("mobilia_extra", []) as Array).size()])
 		total_items += (def.get("mobilia_extra", []) as Array).size()

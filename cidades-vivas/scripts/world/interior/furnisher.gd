@@ -1181,7 +1181,7 @@ static func _place_on(c: InteriorGen.Ctx, o: Occ, obj: String, rule: Dictionary)
 		for it: Item in o.items:
 			if not it.surf.is_empty() and it.y < 0.01:
 				hosts.append(it)
-		hosts.shuffle()
+		_shuffle(c, hosts)
 	for host: Item in hosts:
 		if host.surf.is_empty():
 			continue
@@ -1583,7 +1583,7 @@ static func _nightstands(c: InteriorGen.Ctx, o: Occ, bed: Item, double: bool) ->
 		return
 	var tam := _tam(obj)
 	var sides := [-1.0, 1.0]
-	sides.shuffle()
+	_shuffle(c, sides)
 	var placed := 0
 	for sg: float in sides:
 		if placed >= (2 if double else 1):
@@ -1615,3 +1615,13 @@ static func _emit(c: InteriorGen.Ctx, o: Occ) -> void:
 		if it.dono != "":
 			e["dono"] = it.dono
 		c.extras.append(e)
+
+
+static func _shuffle(c: InteriorGen.Ctx, arr: Array) -> void:
+	## Embaralha com a semente do prédio (Array.shuffle usa o sorteio global e o mesmo prédio
+	## sairia diferente a cada vez).
+	for i in range(arr.size() - 1, 0, -1):
+		var j := c.rng.randi() % (i + 1)
+		var tmp: Variant = arr[i]
+		arr[i] = arr[j]
+		arr[j] = tmp

@@ -7,6 +7,7 @@ var world: Node3D
 var sky: SkyRig
 var city: CityBuilder.Result
 var costa: CostaVerde              ## o resto do estado em volta da fatia feita à mão (pode ser null)
+var interiors: InteriorStreamer    ## prédios do mapa grande montados por dentro ao chegar perto
 var state_map: StateMap
 var nav: Nav
 var traffic: Traffic
@@ -45,6 +46,13 @@ func _ready() -> void:
 	world.add_child(costa)
 	if costa.setup(city.terrain, city.root):
 		costa.preload_around(city.spawn, 1)
+		interiors = InteriorStreamer.new()
+		world.add_child(interiors)
+		interiors.setup(costa, city.index)
+		interiors.built.connect(func(b: Building) -> void: doors.append_array(b.doors))
+		interiors.dropped.connect(func(b: Building) -> void:
+			for d in b.doors:
+				doors.erase(d))
 	else:
 		costa.queue_free()
 		costa = null
@@ -180,6 +188,9 @@ func _process(delta: float) -> void:
 	traffic.focus = focus
 	if costa:
 		costa.focus = focus
+	if interiors:
+		interiors.focus = player.global_position
+		interiors.night = is_night()
 	RenderingServer.global_shader_parameter_set("cv_focus", player.global_position)
 	RenderingServer.global_shader_parameter_set("cv_xray", 3.2 if player.mode in [Player.FOOT, Player.USE, Player.SLEEP] else 0.0)
 	_update_cut()
