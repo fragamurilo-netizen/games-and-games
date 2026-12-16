@@ -214,5 +214,46 @@
  "corredor_moto": {
   "vel_fila": 4.0,
   "vel_max": 7.0
+ },
+ "atendimento": {
+  "_doc": "Viatura e ambulância que atendem os chamados dos moradores no mapa gerado (Responders). Tempos em segundos reais (1 s = 1 min de jogo).",
+  "veiculo": {
+   "policia": [
+    "viatura",
+    "viatura",
+    "viatura_suv",
+    "camburao"
+   ],
+   "socorro": [
+    "ambulancia"
+   ]
+  },
+  "espera_s": [
+   10,
+   28
+  ],
+  "nasce_m": [
+   240,
+   420
+  ],
+  "junta_m": 90,
+  "max_ativos": 4,
+  "vel_chamado": 1.4,
+  "encosta_m": 28,
+  "no_local_s": {
+   "policia": [
+    40,
+    80
+   ],
+   "socorro": [
+    25,
+    45
+   ]
+  },
+  "desiste_s": 150,
+  "internado_min": [
+   600,
+   2880
+  ]
  }
 }

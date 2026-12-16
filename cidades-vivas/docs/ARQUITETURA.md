@@ -111,6 +111,16 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
   segue a via. O que o motorista enxerga é o que está no caminho dele (`_scan`): carro,
   destroço, jogador, pedestre. Todo carro leva gente (`VehicleCrew._staff`).
 - Teste: `tools/traffic_test.gd` (CI).
+- `flow/responders.gd` (`Responders`, `region_traffic.responders`): atende o sinal
+  `LifeSystem.emergency_call`. Viatura ("policia") ou ambulância ("socorro") nasce a 240–420 m,
+  vem pela rota com sirene (`RCar.duty`: acima do limite, passa o vermelho devagar depois de
+  olhar, contorna fila pela contramão; os outros encostam), encosta perto do local (`RCar.halt`,
+  vira obstáculo fixo e o trânsito contorna), a equipe desce (gente da `VehicleCrew`): PM
+  conversa com quem ligou e os outros vigiam; socorrista corre até a vítima e se abaixa. Ferido
+  espera no chão; leve levanta, grave vai para o hospital (`AWAY`), morto fica com óbito
+  constatado. A equipe volta, embarca, a sirene desliga e o carro segue no trânsito comum.
+  Chamados a menos de 90 m viram um só. Números em `fluxo.json`, "atendimento". Teste:
+  `tools/responders_test.gd` (CI).
 
 ## Regras por idade (`ActionGate`)
 
@@ -168,6 +178,7 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
 | `physics_test` | Jolt, física de todos os objetos, carro x lixeira, vaso e muro, moto x muro, freada (CI) |
 | `drive_test [--so=patio\|fatia\|costa]` | meio-fio, rampa, beirada, raspada, batida em carro; fatia e vias de Costa Verde sem bater (CI) |
 | `traffic_test [--out=]` | malha (faixas, cruzamentos, semáforos), pico sem carro encavalado nem sinal furado, contorno de carro quebrado, buzina, madrugada (CI) |
+| `responders_test` | chamado de socorro e de polícia: veículo chega com sirene, equipe desce, ferido vai ao hospital, equipe embarca e sirene desliga; chamados do mesmo lugar juntados (CI) |
 | `life_test` | reação a tiros por jeito e idade, ligação para a polícia, curiosos na batida, conversa e notícia de boca em boca, dia a dia, agenda (CI) |
 | `interact_shots [--out=]` | fotos antes e depois de sentar e deitar; falha se o recorte do prédio sumir |
 | `preview_*` | fotos de prédios, cidade, pessoas, veículos e trânsito |

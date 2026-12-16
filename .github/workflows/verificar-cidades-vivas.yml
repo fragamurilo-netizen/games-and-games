@@ -58,3 +58,5 @@ jobs:
         run: bash tools/ci_run.sh life_test
       - name: Moradores que não se atravessam (desvio, ceder a vez, fila, encontrão)
         run: bash tools/ci_run.sh crowd_test
+      - name: Chamados atendidos (viatura e ambulância com sirene pelo trânsito)
+        run: bash tools/ci_run.sh responders_test

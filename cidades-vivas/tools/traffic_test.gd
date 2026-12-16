@@ -9,6 +9,8 @@ var _out := ""
 var g: Node
 var tr: RegionTraffic
 var _fails := 0
+var _start_t0 := 0
+var _home := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -78,6 +80,7 @@ func _measure(secs: float) -> Dictionary:
 func _run() -> void:
 	var t0 := Time.get_ticks_msec()
 	g = load("res://scripts/game_root.gd").new()
+	_start_t0 = t0
 	g.name = "Jogo"
 	add_child(g)
 	tr = g.region_traffic
@@ -87,6 +90,7 @@ func _run() -> void:
 		return
 	Clock.advance(maxf(8.0 * 60.0 - Clock.minute_of_day(), 0.0))
 	await _frames(90)
+	_home = g.player.global_position
 	var net: LaneNet = tr.net
 	if net == null:
 		_fail("a malha de faixas não foi montada")
@@ -252,3 +256,4 @@ func _run() -> void:
 	print("contadores finais: ", tr.stats)
 	print("%s em %d ms" % ["ok" if _fails == 0 else "%d FALHAS" % _fails, Time.get_ticks_msec() - t0])
 	get_tree().quit(0 if _fails == 0 else 1)
+

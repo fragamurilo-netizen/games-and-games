@@ -519,16 +519,23 @@ Feito:
 - `region_sim.gd`: quem está fora da tela roda 1 quadro a cada 8 (`FAR_EVERY`, `Person.sim_t`);
   o custo caiu de ~45 ms para ~4,5 ms por quadro com 5.700 moradores ativos.
 - `crime.gd`: testemunhas do mapa gerado contam; `reported()`.
-- Testes novos no CI: `traffic_test`, `life_test`.
+- Testes novos no CI: `traffic_test`, `life_test`, `responders_test`.
+- `scripts/traffic/flow/responders.gd` (`Responders`): viatura e ambulância atendem os chamados
+  dos moradores no mapa gerado, com sirene pelo trânsito, equipe descendo e atendendo, ferido
+  indo ao hospital (ver `ARQUITETURA.md`). No teste a ambulância chegou em ~65 s e a viatura em
+  ~87 s (1 s = 1 min de jogo).
+- O desvio e o esbarrão entre moradores passaram para outra frente ("Fazer moradores desviarem
+  uns dos outros"). O meu rascunho (`Crowd`, não testado) ficou em
+  `/mnt/project-files/vida-e-transito/desvio-rascunho.patch` para ela.
 
 Falta (próximos passos, por ordem de ganho):
 1. Viagem de morador no próprio carro: quem trabalha longe hoje anda até a borda do mapa. O
    `RegionTraffic.add_car(kind, a, b, s, veiculo)` e o `route_to(carro, nó)` já existem para
    isso; falta estacionar o carro na porta, a pessoa entrar (`Person.ride`) e sair dirigindo.
 2. Carros estacionados no meio-fio das ruas do mapa gerado.
-3. Ônibus, táxi, viatura, ambulância e caminhão de lixo no mapa gerado (hoje só na fatia). O
-   sinal `LifeSystem.emergency_call(tipo, pos, quem)` já sai; falta alguém atender (viatura e
-   ambulância indo até o lugar, guincho tirando o destroço).
+3. Ônibus com itinerário e pontos, táxi e caminhão de lixo no mapa gerado (hoje só na fatia).
+   Viatura e ambulância já atendem os chamados (`Responders`); falta guincho tirar destroço,
+   rabecão para morto, bombeiro (`auto_bomba`) para fogo, e a viatura em ronda sem chamado.
 4. Pedestre atravessar na faixa com o sinal (hoje atravessa pela calçada do grafo e o carro
    freia para ele) e semáforo de pedestre.
 5. Briga entre moradores, com tudo passando pelo `ActionGate`.
