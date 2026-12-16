@@ -837,7 +837,7 @@ static func make_lut(k: Vector4, n := 17) -> ImageTexture3D:
 func _update_lens(rain: float) -> void:
 	var cam := _cam()
 	var persp := cam != null and cam.projection == Camera3D.PROJECTION_PERSPECTIVE
-	lens.grain = float(q("grao", 0.035)) * (1.0 + night * 1.5)
+	lens.grain = float(q("grao", 0.035)) * (1.0 + night * 0.4)
 	lens.vignette = float(cfg.get("vinheta", 0.22))
 	lens.chroma = float(cfg.get("borda_colorida", 0.0025))
 	lens.sharpen = float(q("nitidez", 0.25))
