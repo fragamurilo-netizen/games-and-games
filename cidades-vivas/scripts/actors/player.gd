@@ -680,9 +680,18 @@ func aim_info() -> Dictionary:
 	var wd: Wounds = get_meta("dano") if has_meta("dano") else null
 	var nb := _aim_body()
 	var from := held.muzzle() if held and is_instance_valid(held) else global_position + Vector3(0, 1.38, 0)
+	var tgt := _aim_target()
+	# o que está no caminho do cano até o alvo (parede, carro, poste), sem contar gente
+	var block := Vector3.INF
+	var q := PhysicsRayQueryParameters3D.create(from, tgt, Ballistics.MASK_SHOT & ~2)
+	q.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit and (hit["position"] as Vector3).distance_to(tgt) > 0.4:
+		block = hit["position"]
 	return {
 		"tipo": "fogo",
-		"alvo": _aim_target(),
+		"alvo": tgt,
+		"bloqueio": block,
 		"chao": aim_point,
 		"de": from,
 		"pessoa": nb,

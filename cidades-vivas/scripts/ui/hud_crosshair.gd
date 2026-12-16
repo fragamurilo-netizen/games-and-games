@@ -8,6 +8,7 @@ extends Control
 ##     fica em cinza (não dá para atacar criança).
 ##   · mirando (botão direito): fica mais nítida, aparece a linha do cano até o alvo e a
 ##     distância em metros.
+##   · parede, carro ou poste entre o cano e o alvo: um X âmbar onde a bala bate primeiro.
 ##   · recarregando, um arco em volta da mira mostra quanto falta; travada ou vazia, um aviso
 ##     curto embaixo.
 ##   · arremesso: um círculo no chão onde a granada cai; com o cursor além do alcance ele para
@@ -158,7 +159,14 @@ func _draw_gun() -> void:
 				var sy := 1.0 if corner.y < r.get_center().y else -1.0
 				_line(corner, corner + Vector2(l * sx, 0), bc, 1.6)
 				_line(corner, corner + Vector2(0, l * sy), bc, 1.6)
-	# recarga: arco que se completa
+	# algo no caminho do cano: um X âmbar onde a bala vai bater primeiro
+	var blk: Vector3 = _info.get("bloqueio", Vector3.INF)
+	if blk != Vector3.INF and not cam.is_position_behind(blk):
+		var b := cam.unproject_position(blk)
+		if b.distance_to(c) > 6.0:
+			_line(b + Vector2(-6, -6), b + Vector2(6, 6), AMBER, 2.2)
+			_line(b + Vector2(-6, 6), b + Vector2(6, -6), AMBER, 2.2)
+		# recarga: arco que se completa
 	var rl := float(_info["recarga"])
 	var ring := _gap + tick + 7.0
 	if rl >= 0.0:

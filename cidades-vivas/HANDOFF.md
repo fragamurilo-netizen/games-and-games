@@ -1053,5 +1053,6 @@ Próximos passos:
 1. Foto própria da mira em `tools/hud_shots.gd` (chão vazio, pessoa, espingarda, recarga, granada).
 2. Opção nas configurações para tamanho/cor da mira e para desligar a linha do cano.
 3. Arco do arremesso desenhado no mundo (parábola), não só o círculo no chão.
-4. Mira ainda não considera parede no caminho: poderia ficar com "X" quando um raio do cano
-   até o alvo bate em parede.
+4. Feito depois: parede, carro ou poste entre o cano e o alvo aparece como um X âmbar onde a
+   bala bate primeiro (raio com `Ballistics.MASK_SHOT` sem a camada de gente). Falta conferir
+   em foto e talvez ignorar coisas que a bala atravessa (vidro, cerca).
