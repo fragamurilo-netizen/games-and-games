@@ -157,12 +157,29 @@ func _process(delta: float) -> void:
 	if is_open:
 		var c := size * 0.5
 		var m := get_local_mouse_position() - c
+		if Pad.active:
+			# controle: o analógico direito aponta a fatia (solto, fica na última)
+			var rs := Pad.stick(true)
+			m = rs * 200.0 if rs.length() > 0.45 else Vector2.ZERO
 		if _forced >= 0:
 			_hover = _forced
 		elif m.length() > 60.0:
 			var a := fposmod(atan2(m.y, m.x) + PI * 0.5 + PI / SLICES.size(), TAU)
 			_hover = int(a / (TAU / SLICES.size())) % SLICES.size()
 		queue_redraw()
+
+
+## Controle: direcional ← → troca a arma dentro da fatia; soltar L1 confirma.
+func _input(ev: InputEvent) -> void:
+	if not is_open or not (ev is InputEventJoypadButton) or not ev.pressed:
+		return
+	var jb := (ev as InputEventJoypadButton).button_index
+	if _hover >= 0 and jb in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
+		var n: int = (_buckets[_hover] as Array).size()
+		if n > 1:
+			_pick[_hover] = posmod(_pick[_hover] + (1 if jb == JOY_BUTTON_DPAD_RIGHT else -1), n)
+			queue_redraw()
+	get_viewport().set_input_as_handled()
 
 
 func _gui_input(ev: InputEvent) -> void:

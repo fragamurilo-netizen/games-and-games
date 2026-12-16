@@ -28,11 +28,14 @@ func _ready() -> void:
 
 
 ## Começa a partida. A tela de título chama isto (opts {"continuar": true} para carregar o
-## jogo salvo). A tela de carregamento por partes vai trocar só o corpo desta função.
+## jogo salvo). A partida é montada em etapas, um quadro por etapa, debaixo da tela de
+## carregamento (LoadingScreen), que some quando dá para jogar.
 func start_game(opts := {}) -> void:
 	var game_scene: Script = load("res://scripts/game_root.gd")
 	var g: Node = game_scene.new()
 	g.name = "Jogo"
 	if not opts.is_empty():
 		g.set_meta("opcoes_inicio", opts)
-	add_child(g)
+	var ls := LoadingScreen.new()
+	add_child(ls)
+	ls.begin(g, self)

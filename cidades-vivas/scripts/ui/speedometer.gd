@@ -70,7 +70,7 @@ func feed(v: Vehicle, delta: float) -> void:
 		var t := (frac - lo) / maxf(edges[gi] - lo, 0.001)
 		g = str(gi + 1)
 		r = lerpf(0.30, 0.92, clampf(t, 0.0, 1.0))
-	if Input.is_action_pressed("mover_frente") and real < 2.0:
+	if (Input.is_action_pressed("mover_frente") or Input.is_action_pressed("acelerar")) and real < 2.0:
 		r = maxf(r, 0.45)
 	if g != _last_gear and g != "N" and _last_gear != "N":
 		_shift_t = 0.18

@@ -138,6 +138,15 @@ func handle_input(ev: InputEvent) -> bool:
 				_reel_in()
 			_say_bait()
 			return true
+	# controle: direcional ← → troca a isca
+	if ev is InputEventJoypadButton and ev.pressed and (state == READY or state == WAIT):
+		var jb := (ev as InputEventJoypadButton).button_index
+		if jb in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
+			bait_i = posmod(bait_i + (1 if jb == JOY_BUTTON_DPAD_RIGHT else -1), 4)
+			if state == WAIT:
+				_reel_in()
+			_say_bait()
+			return true
 	if ev.is_action_pressed("atacar"):
 		match state:
 			READY:

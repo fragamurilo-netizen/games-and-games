@@ -14,7 +14,8 @@ const NO_RECOLOR := ["moto", "bicicleta", "skate", "lancha"]   ## a cor delas va
 
 
 class Mold:
-	var parts: VehicleBuilder.Parts
+	var parts: VehicleBuilder.Parts       # dados do molde (o root dele já foi liberado)
+	var scene: PackedScene                # o visual do molde, empacotado (não deixa nó vivo)
 	var body: Array = []
 	var wheels: Array = []
 	var front_wheels: Array = []
@@ -86,10 +87,6 @@ static func _repaint(mesh: ArrayMesh, color: Color) -> Mesh:
 
 
 static func clear() -> void:
-	for k in _molds:
-		var m: Mold = _molds[k]
-		if is_instance_valid(m.parts.root):
-			m.parts.root.free()
 	_molds.clear()
 	_painted.clear()
 
@@ -110,13 +107,30 @@ static func _mold(p: VehicleBuilder.Parts) -> Mold:
 		for n: Node in p.loose[rg]:
 			arr.append(_ipath(r, n))
 		m.loose[rg] = arr
+	# guarda empacotado: nó solto vivo até o fim do jogo vaza (e o CI reprova a saída)
+	_own(r, r)
+	m.scene = PackedScene.new()
+	m.scene.pack(r)
+	r.free()
+	p.root = null
+	p.body = null
+	p.wheels = []
+	p.front_wheels = []
+	p.siren = []
+	p.loose = {}
 	return m
+
+
+static func _own(n: Node, owner: Node) -> void:
+	for c in n.get_children():
+		c.owner = owner
+		_own(c, owner)
 
 
 static func _copy(m: Mold) -> VehicleBuilder.Parts:
 	var src := m.parts
 	var p := VehicleBuilder.Parts.new()
-	p.root = src.root.duplicate() as Node3D
+	p.root = m.scene.instantiate() as Node3D
 	p.body = _at(p.root, m.body) as MeshInstance3D
 	for np: Array in m.wheels:
 		p.wheels.append(_at(p.root, np))

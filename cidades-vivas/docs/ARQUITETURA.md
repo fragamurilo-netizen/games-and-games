@@ -124,6 +124,11 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
   segue a via. O que o motorista enxerga é o que está no caminho dele (`_scan`): carro,
   destroço, jogador, pedestre. Todo carro leva gente (`VehicleCrew._staff`).
 - Teste: `tools/traffic_test.gd` (CI).
+- `flow/curb_parking.gd` (`CurbParking`, `region_traffic.parking`): carros parados no
+  meio-fio perto do jogador, um por vaga fixa (sorteio pela chave da vaga, então o mesmo carro
+  volta), lotação por hora e por classe de via (`fluxo.json`, "estacionados"). Rua de mão dupla
+  tem vaga de um lado só (`LaneNet.parks`, `curb_off`) e a faixa desse lado anda mais perto do
+  eixo. Entram como obstáculo fixo no `_scan` e na lista de veículos do jogo.
 - `flow/responders.gd` (`Responders`, `region_traffic.responders`): atende o sinal
   `LifeSystem.emergency_call`. Viatura ("policia") ou ambulância ("socorro") nasce a 240–420 m,
   vem pela rota com sirene (`RCar.duty`: acima do limite, passa o vermelho devagar depois de
@@ -224,7 +229,7 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
 | `combat_shots [--out=]` | fotos das armas, da mira, do tiro, do braço arrancado, do facão e da granada |
 | `physics_test` | Jolt, física de todos os objetos, carro x lixeira, vaso e muro, moto x muro, freada (CI) |
 | `drive_test [--so=patio\|fatia\|costa]` | meio-fio, rampa, beirada, raspada, batida em carro; fatia e vias de Costa Verde sem bater (CI) |
-| `traffic_test [--out=]` | malha (faixas, cruzamentos, semáforos), pico sem carro encavalado nem sinal furado, contorno de carro quebrado, buzina, madrugada (CI) |
+| `traffic_test [--out=]` | malha (faixas, cruzamentos, semáforos), pico sem carro encavalado nem sinal furado, carros estacionados (fora da faixa, longe da esquina, mesmo carro na mesma vaga), contorno de carro quebrado, buzina, madrugada (CI) |
 | `responders_test` | chamado de socorro e de polícia: veículo chega com sirene, equipe desce, ferido vai ao hospital, equipe embarca e sirene desliga; chamados do mesmo lugar juntados (CI) |
 | `life_test` | reação a tiros por jeito e idade, ligação para a polícia, curiosos na batida, conversa e notícia de boca em boca, dia a dia, agenda (CI) |
 | `interact_shots [--out=]` | fotos antes e depois de sentar e deitar; falha se o recorte do prédio sumir |

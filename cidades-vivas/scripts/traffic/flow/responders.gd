@@ -116,34 +116,50 @@ func _dispatch(j: Job) -> void:
 		j.state = DONE
 		stats["desistiu"] += 1
 		return
+	# a central manda quem está mais perto pelas ruas: sorteia alguns pontos de partida e fica com
+	# o de rota mais curta (no grafo gerado, ponto perto em linha reta pode ser longe de carro)
 	var nm: Array = cfg.get("nasce_m", [240, 420])
-	for tries in 6:
+	var best := Vector2i(-1, -1)
+	var best_len := 1e9
+	for tries in 8:
 		var e := graph.random_car_edge(rng, j.pos, float(nm[0]), float(nm[1]))
 		if e.x < 0:
 			continue
-		var opts: Array = (cfg.get("veiculo", {}) as Dictionary).get(j.kind, ["viatura"])
-		var kind := String(opts[rng.randi() % opts.size()])
-		if not DB.vehicles.has(kind):
-			kind = "viatura" if j.kind == "policia" else "ambulancia"
-		var c := traffic.add_car(kind, e.x, e.y, 0.0)
-		c.duty = j.kind
-		c.prof_id = "chamado"
-		c.prof = (traffic.cfg.get("perfis", {}) as Dictionary).get("apressado", c.prof)
-		c.k_vel = 1.0
-		traffic._edge_speed(c)
-		if not traffic.route_to(c, j.dest):
-			traffic._drop(c)
-			c.v.queue_free()
+		var path := graph.astar.get_id_path(e.y, j.dest)
+		if path.size() < 2:
 			continue
-		c.v.siren_on = true
-		c.v.set_lights(true)
-		c.v.locked = true
-		j.car = c
-		j.state = DRIVE
-		j.t = _clock + float(cfg.get("desiste_s", 150))
-		stats["despachados"] += 1
+		var plen := graph.pos[e.x].distance_to(graph.pos[e.y])
+		for i in path.size() - 1:
+			plen += graph.pos[path[i]].distance_to(graph.pos[path[i + 1]])
+		if plen < best_len:
+			best_len = plen
+			best = e
+	if best.x < 0:
+		j.t = _clock + 5.0             # sem rua livre agora: tenta de novo daqui a pouco
 		return
-	j.t = _clock + 5.0             # sem rua livre agora: tenta de novo daqui a pouco
+	var opts: Array = (cfg.get("veiculo", {}) as Dictionary).get(j.kind, ["viatura"])
+	var kind := String(opts[rng.randi() % opts.size()])
+	if not DB.vehicles.has(kind):
+		kind = "viatura" if j.kind == "policia" else "ambulancia"
+	var c := traffic.add_car(kind, best.x, best.y, 0.0)
+	c.duty = j.kind
+	c.prof_id = "chamado"
+	c.prof = (traffic.cfg.get("perfis", {}) as Dictionary).get("apressado", c.prof)
+	c.k_vel = 1.0
+	traffic._edge_speed(c)
+	if not traffic.route_to(c, j.dest):
+		traffic._drop(c)
+		c.v.queue_free()
+		j.t = _clock + 5.0
+		return
+	c.v.siren_on = true
+	c.v.set_lights(true)
+	c.v.locked = true
+	j.car = c
+	j.state = DRIVE
+	# desiste se demorar demais para o caminho que tem (trânsito travado, rua fechada)
+	j.t = _clock + maxf(float(cfg.get("desiste_s", 150)), best_len / 6.0 + 60.0)
+	stats["despachados"] += 1
 
 
 func _drive(j: Job) -> void:

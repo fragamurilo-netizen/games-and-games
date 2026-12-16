@@ -1,0 +1,19 @@
+{
+  "saude": {
+    "consulta_particular": 350,
+    "espera_sus_min": 40,
+    "espera_sus_extra": 140,
+    "espera_particular": 25,
+    "sem_queixa": "A recepcionista confere o cadastro: sem queixa, sem ficha de atendimento.",
+    "sem_dinheiro": "Sem saldo para a consulta particular. O SUS atende na UPA ou no posto."
+  },
+  "policia": {
+    "espera_min": 45,
+    "ocorrencia": [
+      "Boletim de ocorrência registrado. O escrivão entrega a via com o número do protocolo.",
+      "Ocorrência registrada. O investigador anota a descrição e pede para aguardar contato.",
+      "Depoimento tomado e boletim registrado. A cópia sai carimbada no balcão.",
+      "O plantão registra a ocorrência e encaminha para a equipe de investigação do distrito."
+    ]
+  }
+}

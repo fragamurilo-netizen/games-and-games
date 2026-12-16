@@ -34,6 +34,10 @@ var _light_t := 0.0
 var _cut: Building
 var _night := false
 var _down := false
+var _wanted := 0                   ## nível de procurado (luz do DualSense)
+var _pad_dir := Vector3.FORWARD    ## mira do controle: direção no chão
+var _pad_dist := 3.0
+var _pad_bino := Vector3.ZERO      ## binóculo no controle: quanto o ponto de vista andou
 
 signal progress(frac: float, label: String)   ## em etapas: quanto da abertura já foi e o que vem
 signal ready_to_play                           ## partida montada (em etapas ou de uma vez)
@@ -43,6 +47,7 @@ var stage_ms: Dictionary = {}                  ## etapa -> ms (para medir a aber
 var stage_max_block_ms := 0.0                  ## maior tempo sem desenhar um quadro, em etapas
 var _st_t := 0
 var _st_i := 0
+var _blk_t := 0
 const STAGE_COUNT := 16
 const STAGE_LABELS := {
 	"cidade": "Erguendo Porto Aurora", "mapa": "Abrindo o mapa da Costa Verde",
@@ -66,12 +71,21 @@ func _stage(done: String, next: String) -> void:
 	var now := Time.get_ticks_msec()
 	var ms := now - _st_t
 	stage_ms[done] = float(stage_ms.get(done, 0.0)) + ms
-	stage_max_block_ms = maxf(stage_max_block_ms, ms)
+	stage_max_block_ms = maxf(stage_max_block_ms, now - maxi(_blk_t, _st_t))
 	_st_i += 1
 	if staged:
 		progress.emit(clampf(float(_st_i) / STAGE_COUNT, 0.0, 1.0), String(STAGE_LABELS.get(next, "")))
 		await get_tree().process_frame
 	_st_t = Time.get_ticks_msec()
+	_blk_t = _st_t
+
+
+func _frame() -> void:
+	## Pausa de um quadro no meio de uma etapa longa (só em etapas); conta para o maior bloco.
+	var now := Time.get_ticks_msec()
+	stage_max_block_ms = maxf(stage_max_block_ms, now - _blk_t)
+	await get_tree().process_frame
+	_blk_t = Time.get_ticks_msec()
 
 
 func _build() -> void:
@@ -86,7 +100,10 @@ func _build() -> void:
 	world.add_child(sky)
 	var cid: String = DB.cfg("cidade_inicial", "porto_aurora")
 	await _stage("inicio", "cidade")
-	city = CityBuilder.build(DB.cities[cid], world)
+	if staged:
+		city = await CityBuilder.build_staged(DB.cities[cid], world, _frame)
+	else:
+		city = CityBuilder.build(DB.cities[cid], world)
 	for b: Building in city.buildings:
 		for d in b.doors:
 			doors.append(d)
@@ -102,6 +119,7 @@ func _build() -> void:
 		world.add_child(interiors)
 		interiors.setup(costa, city.index)
 		interiors.built.connect(func(b: Building) -> void: doors.append_array(b.doors))
+		interiors.built.connect(CivicService.on_built)
 		interiors.dropped.connect(func(b: Building) -> void:
 			for d in b.doors:
 				doors.erase(d))
@@ -139,6 +157,7 @@ func _build() -> void:
 		region_traffic = RegionTraffic.new()
 		add_child(region_traffic)
 		region_traffic.setup(self, region)
+		region.prime(city.spawn, 250.0)    # famílias de perto já prontas; o resto entra aos poucos
 	life = LifeSystem.new()
 	add_child(life)
 	life.setup(self)
@@ -200,6 +219,7 @@ func _build() -> void:
 		_lamp_pool.append(l)
 	Clock.hour_changed.connect(func(_h: int) -> void: player.wake_if_morning())
 	# vidro, cerca ou hidrante quebrado: barulho assusta quem está perto; de propósito é crime
+	Bus.wanted_changed.connect(func(lv: int) -> void: _wanted = lv)
 	Bus.broken.connect(func(pos: Vector3, kind: String, by_player: bool) -> void:
 		sim.scare(pos, 12.0 if kind == "vidro" else 8.0, "barulho", by_player)
 		if by_player:
@@ -276,6 +296,18 @@ func _inputs() -> void:
 			var mb := InputEventMouseButton.new()
 			mb.button_index = pair[1]
 			InputMap.action_add_event(pair[0], mb)
+	# controle (DualSense, Xbox, 8BitDo...): ver scripts/core/pad.gd
+	Pad.bind_actions()
+
+
+func _input(ev: InputEvent) -> void:
+	if Pad.note(ev) and hud:
+		hud.on_pad_switched()
+	# R1 + R3 alterna a câmera isométrica/aberta (para controles sem touchpad)
+	if ev is InputEventJoypadButton and ev.pressed and (ev as InputEventJoypadButton).button_index == JOY_BUTTON_RIGHT_STICK \
+			and Pad.button(JOY_BUTTON_RIGHT_SHOULDER) and not get_tree().paused:
+		camera.toggle_view()
+		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(ev: InputEvent) -> void:
@@ -307,7 +339,10 @@ func _process(delta: float) -> void:
 	if player == null:
 		return
 	var mouse := get_viewport().get_mouse_position()
-	if not player.aim_lock:
+	if Pad.active:
+		_pad_frame(delta)
+		mouse = camera.cam.unproject_position(player.aim_point)
+	elif not player.aim_lock:
 		player.aim_point = camera.ground_point(mouse, player.global_position.y)
 	# binóculo: a câmera vai até onde o mouse aponta
 	if player.binoculars:
@@ -334,6 +369,71 @@ func _process(delta: float) -> void:
 	if _light_t <= 0.0:
 		_light_t = 0.5
 		_update_lights(focus)
+
+
+## Controle: o analógico direito mira (a pé), espia (binóculo) ou gira a câmera (no veículo e no
+## cavalo, ou a pé segurando R1). Também cuida da luz do DualSense.
+func _pad_frame(delta: float) -> void:
+	var rs := Pad.stick(true)
+	Pad.update_light(delta, player.health, _wanted)
+	var cam_mode := player.mode != Player.FOOT or Pad.button(JOY_BUTTON_RIGHT_SHOULDER)
+	if hud.wheel and hud.wheel.is_open:
+		return
+	if cam_mode and not player.binoculars:
+		if rs != Vector2.ZERO:
+			camera.yaw_deg -= rs.x * CameraRig.KEY_YAW_SPEED * 1.2 * delta
+			camera.tilt(rs.y * CameraRig.KEY_PITCH_SPEED * delta * (-1.0 if camera.invert_y else 1.0))
+		if player.mode != Player.FOOT:
+			return
+		rs = Vector2.ZERO
+	if player.aim_lock:
+		return
+	var pos := player.global_position
+	var world := camera.right_flat() * rs.x - camera.forward_flat() * rs.y
+	if player.binoculars:
+		# espia: o analógico empurra o ponto de vista, que fica onde parou
+		_pad_bino = (_pad_bino + world * 45.0 * delta).limit_length(75.0)
+		player.aim_point = pos + _pad_bino
+		return
+	_pad_bino = Vector3.ZERO
+	var aiming: bool = player.aim or Input.is_action_pressed("atacar")
+	if world.length() > 0.05:
+		_pad_dir = world.normalized()
+		_pad_dist = lerpf(3.0, 18.0, rs.length())
+	elif not aiming:
+		# sem mira: a frente do personagem (soco, empurrão e arremesso vão para onde ele olha)
+		var f: Vector3 = player.global_transform.basis.z
+		f.y = 0.0
+		if f.length() > 0.01:
+			_pad_dir = f.normalized()
+		_pad_dist = 3.0
+	var aim_p := pos + _pad_dir * _pad_dist
+	if aiming:
+		aim_p = _pad_assist(pos, aim_p)
+	player.aim_point = aim_p
+
+
+## Ajuda de mira do controle: puxa para a pessoa mais perto da linha (até 9°, 32 m).
+func _pad_assist(pos: Vector3, aim_p: Vector3) -> Vector3:
+	var best: NpcBody = null
+	var bd := deg_to_rad(9.0)
+	for nb: NpcBody in npcs.bodies.values():
+		if not nb.visible:
+			continue
+		var to := nb.global_position - pos
+		to.y = 0.0
+		var dl := to.length()
+		if dl < 1.0 or dl > 32.0:
+			continue
+		var ang := absf(to.normalized().signed_angle_to(_pad_dir, Vector3.UP))
+		if ang < bd:
+			bd = ang
+			best = nb
+	if best == null:
+		return aim_p
+	var p := best.global_position
+	p.y = pos.y
+	return p
 
 
 func _person_under_mouse(mouse: Vector2) -> Person:
@@ -499,6 +599,36 @@ func place_name(p: Vector3) -> String:
 	return String(city.def.get("nome", ""))
 
 
+func _civic_down(kind: String) -> Dictionary:
+	## Fora da fatia feita à mão: preso vai para a delegacia (ou batalhão) mais perto, quem apagou
+	## acorda no hospital ou UPA mais perto. Público não cobra; particular cobra a conta.
+	if costa == null or interiors == null or interiors.civic == null:
+		return {}
+	var p := player.global_position
+	if costa.data.pa_rect.has_point(Vector2(p.x, p.z)):
+		return {}
+	var preso := kind == "preso"
+	var e := CivicService.nearest(costa.data, interiors.civic, p, ["delegacia", "batalhao"] if preso else ["hospital", "upa"])
+	if e.is_empty():
+		return {}
+	var porta: Vector3 = e["porta"]
+	costa.preload_around(porta, 1)
+	porta.y = costa.ground_height(porta.x, porta.z) + 0.5
+	var msg := ""
+	if preso:
+		var cost := int(Game.money * 0.2)
+		Game.add_money(-cost)
+		player.ammo = mini(player.ammo, 12)
+		msg = "PRESO · levado para %s, fiança de R$ %d. Solto na manhã seguinte." % [String(e["nome"]), cost]
+	elif String(e["rede"]) == "publica":
+		msg = "VOCÊ APAGOU · acordou em %s. Atendimento pelo SUS." % String(e["nome"])
+	else:
+		var cost := maxi(int(Game.money * 0.1), mini(Game.money, 350))
+		Game.add_money(-cost)
+		msg = "VOCÊ APAGOU · acordou em %s, conta de R$ %d." % [String(e["nome"]), cost]
+	return {"porta": porta, "msg": msg}
+
+
 func on_player_down(kind: String) -> void:
 	if _down:
 		return
@@ -509,7 +639,11 @@ func on_player_down(kind: String) -> void:
 		player._exit_vehicle(true)
 	var where: Vector3
 	var msg := ""
-	if kind == "preso":
+	var civ := _civic_down(kind)
+	if not civ.is_empty():
+		where = civ["porta"]
+		msg = civ["msg"]
+	elif kind == "preso":
 		var cost := int(Game.money * 0.2)
 		Game.add_money(-cost)
 		var del: Building = null
@@ -528,7 +662,7 @@ func on_player_down(kind: String) -> void:
 	crime.clear()
 	Clock.advance(6 * 60.0)
 	player.health = 100.0
-	player.global_position = sidewalk_near(where)
+	player.global_position = where if not civ.is_empty() else sidewalk_near(where)
 	player.velocity = Vector3.ZERO
 	camera.set_target(player)
 	hud.toast(msg, "crime")
