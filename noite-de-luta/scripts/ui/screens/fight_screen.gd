@@ -10,6 +10,7 @@ extends BaseScreen
 ## Com o aparelho deitado, o placar e o palco ficam à esquerda e as abas, o conteúdo e o rodapé
 ## vão para uma coluna à direita.
 
+const RoundTV := preload("res://scripts/ui/fight2d/round_broadcast.gd")
 const TABS := [["lances", "Lances"], ["numeros", "Números"], ["placar", "Placar"]]
 ## Gritos do corner durante o round: [chave, texto do botão, o que muda no plano, o que volta ao soltar].
 const SHOUTS := {
@@ -39,13 +40,13 @@ var _b: Bout
 var _side := 0
 ## Campeão da categoria antes da luta (para o anúncio: "e ainda" ou "e o novo").
 var _champ_before := -1
-var _state := "round" # round | corner | done
+var _state := "round" # round | recap | corner | done
 var _events: Array = []
 var _shown := 0
 var _clock := 0.0
 var _paused := false
 var _live_damage: Array = []
-var _speed := 1
+var _speed := 0
 ## Batida dos 10 segundos já tocou neste round.
 var _clap_done := false
 var _plan: Dictionary = {}
@@ -65,10 +66,16 @@ var _spectator := false
 var _ctx := "pe"
 var _shout_row: HBoxContainer
 ## Luta animada (lances do motor encenados) e onde ela está na lista de lances.
-var _stage: FightStage2D
+var _stage: RoundTV
+var _tv_tag: Label
+var _recap_take := -1
+var _recap_pause := false
+var _recap_caption: VBoxContainer
+var _recap_marks: Array[ProgressBar] = []
 var _stage_holder: MarginContainer
 var _view3d: FightView3D
 var _bi := 0
+var _cue_i := 0
 var _skip := false
 ## Abas embaixo do palco e os números ao vivo: `_base` soma os rounds que já acabaram e
 ## `_live` é o round atual até o último lance mostrado (o motor corre o round inteiro antes).
@@ -113,7 +120,7 @@ func _ready() -> void:
 	_b = w.bout(int(params["bout"]))
 	var ev := w.event(_b.event_id)
 	screen_title = ev.name
-	screen_subtitle = "%s × %s" % [w.fighter(_b.a).short_name(), w.fighter(_b.b).short_name()]
+	screen_subtitle = "%s vs %s" % [w.fighter(_b.a).short_name(), w.fighter(_b.b).short_name()]
 	_spectator = bool(params.get("spectator", false))
 	_side = -1 if _spectator else (0 if w.is_user_fighter(w.fighter(_b.a)) else 1)
 	_base = [FightHud.blank(), FightHud.blank()]
@@ -129,7 +136,7 @@ func _ready() -> void:
 		# `fresh`: a luta acabou de ser simulada a pedido (o resultado ainda é novidade).
 		_show_result(bool(params.get("fresh", false)))
 		return
-	_champ_before = int(w.champions.get(_b.division, -1))
+	_champ_before = _holder(w, _b)
 	# A torcida da casa: ginásio pequeno, arena ou noite grande (1.56.0).
 	Sfx.crowd_start([0.55, 0.9, 1.12][clampi(FightStage2D.production_for(w, ev), 0, 2)])
 	_plan = (params.get("plan", {}) as Dictionary).duplicate()
@@ -210,6 +217,8 @@ func _stage_h() -> float:
 	if _land:
 		return 220.0
 	var h := FightStage2D.stage_height()
+	if _state == "recap":
+		return clampf(UILayout.viewport.y - 650.0, 280.0, h)
 	if _state == "round":
 		# Reserva lugar para ler o lance mais recente ou o quadro de alvos.
 		var free := UILayout.viewport.y - (698.0 if _tab == "lances" else 936.0)
@@ -276,12 +285,9 @@ func _build_board(w: GameWorld) -> void:
 			mid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			var clock_box := PanelContainer.new()
 			var cb := StyleBoxFlat.new()
-			cb.bg_color = Color("#070707")
-			cb.border_color = UIColors.ACCENT
+			cb.bg_color = Color("#000000")
+			cb.border_color = OrgMarks.UFC_RED
 			cb.border_width_top = 3
-			cb.set_corner_radius_all(UITokens.CUT_SM)
-			cb.corner_detail = 1
-			cb.anti_aliasing = true
 			cb.content_margin_left = 14
 			cb.content_margin_right = 14
 			cb.content_margin_top = 6
@@ -348,16 +354,17 @@ func _build_board(w: GameWorld) -> void:
 	_pos_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(_pos_lbl)
 	_board.add_child(v)
-	# Placar de transmissão: a cor de cada corner vem da sua ponta e some antes do meio.
-	_board.draw.connect(func():
-		var sz := _board.size
-		var reach := sz.x * 0.46
-		for i in 2:
-			var c := FightHud.corner_color(i)
-			var x0 := 0.0 if i == 0 else sz.x
-			var x1 := reach if i == 0 else sz.x - reach
-			_board.draw_polygon(PackedVector2Array([Vector2(x0, 0), Vector2(x1, 0), Vector2(x1, sz.y), Vector2(x0, sz.y)]),
-				PackedColorArray([Color(c, 0.26), Color(c, 0.0), Color(c, 0.0), Color(c, 0.26)])))
+	# Placar de transmissão chapado, como o da TV do UFC: preto liso, o corner só no filete de
+	# cada ponta (sem brilho de cor), e uma linha vermelha embaixo da faixa da noite.
+	var flat := StyleBoxFlat.new()
+	flat.bg_color = Color("#141414")
+	flat.border_color = Color("#2A2A2A")
+	flat.border_width_bottom = 1
+	flat.content_margin_left = 12
+	flat.content_margin_right = 12
+	flat.content_margin_top = 10
+	flat.content_margin_bottom = 10
+	_board.add_theme_stylebox_override(&"panel", flat)
 	_board_holder = UIKit.margin(_board, UITokens.GUTTER_DENSE, UITokens.S2, UITokens.GUTTER_DENSE, 0)
 
 
@@ -392,6 +399,7 @@ func _broadcast_strip(w: GameWorld) -> Control:
 	live.add_theme_stylebox_override(&"panel", sb)
 	var ll := UIKit.label(I18n.t("AO VIVO") if _b.status != "feita" else I18n.t("REPRISE"), "Caps")
 	ll.add_theme_color_override(&"font_color", Color.WHITE)
+	_tv_tag = ll
 	live.add_child(ll)
 	h.add_child(live)
 	return h
@@ -416,8 +424,9 @@ func _board_done() -> void:
 
 
 func _build_stage(w: GameWorld) -> void:
-	_stage = FightStage2D.new()
+	_stage = RoundTV.new()
 	_stage.setup(w, w.fighter(_b.a), w.fighter(_b.b))
+	_stage.set_weigh(_b.weigh if _b.status == "feita" else Career.weigh_in(w, _b))
 	# Quem provocou na coletiva chega à encarada mais perto e sem tocar as luvas.
 	_stage.heated = Press.done(_b) and String(_b.press.get("k", "")) == "provocar"
 	var ev0 := w.event(_b.event_id)
@@ -430,7 +439,11 @@ func _build_stage(w: GameWorld) -> void:
 	var fa := w.fighter(_b.a)
 	var fb := w.fighter(_b.b)
 	var title := ""
-	if _b.title:
+	if _b.lg == "vfl:f":
+		title = ("Final da %s · %s" % [Leagues.short_of("vfl"), Matchmaker.division_name(_b.division)]).to_upper()
+	elif _b.lg == "zen:t":
+		title = ("Cinturão %s · %s" % [Matchmaker.division_name(_b.division), Leagues.short_of("zen")]).to_upper()
+	elif _b.title:
 		title = ("Cinturão %s do %s" % [Matchmaker.division_name(_b.division), Promotions.top_short()]).to_upper()
 	elif _b.belt != "":
 		title = ("Cinturão %s · %s" % [Matchmaker.division_name(_b.division), Promotions.circuit_name(_b.belt)]).to_upper()
@@ -442,7 +455,7 @@ func _build_stage(w: GameWorld) -> void:
 	if ev0 != null:
 		_stage.bout_info = {"event": ev0.name, "city": ev0.city, "venue": Promotions.venue(w, ev0), "ppv": ev0.ppv,
 			"slot": Card.slot_name(Card.slot(w, ev0, _b)), "div": Matchmaker.division_name(_b.division),
-			"rounds": _b.rounds, "title": _b.title or _b.interim or _b.belt != ""}
+			"rounds": _b.rounds, "title": _b.title or _b.interim or _b.belt != "" or _b.lg in ["zen:t", "vfl:f"]}
 	_stage_holder = MarginContainer.new()
 	# Em pé o palco vai de ponta a ponta, como a imagem da transmissão.
 	_stage_holder.add_theme_constant_override(&"margin_left", 0)
@@ -482,10 +495,19 @@ func _feed_stage() -> void:
 	if _stage == null:
 		return
 	var before := _bi
-	_stage.time_scale = [1.0, 1.4, 2.4][clampi(_speed, 0, 2)]
+	_stage.time_scale = AppSettings.FIGHT_MOTION[clampi(_speed, 0, 2)]
+	# A preparação usa o espaço anterior ao lance. O mapa, as reservas
+	# e a narração continuam presos ao relógio oficial. No intervalo
+	# uma avaliação médica pode ter chegado diretamente ao palco.
+	_cue_i = maxi(_cue_i, _bi)
+	while _cue_i < _e.beats.size():
+		var next: Dictionary = _e.beats[_cue_i]
+		if float(next.get("cue", next.t)) > _clock:
+			break
+		_stage.add_beat(next)
+		_cue_i += 1
 	while _bi < _e.beats.size() and float((_e.beats[_bi] as Dictionary)["t"]) <= _clock:
 		var beat: Dictionary = _e.beats[_bi]
-		_stage.add_beat(beat)
 		if is_instance_valid(_floor_map):
 			_floor_map.receive(beat)
 		_live_damage = beat["damage"]
@@ -619,6 +641,7 @@ func _set_tab(k: String) -> void:
 # --- Round ao vivo ----------------------------------------------------------------------
 
 func _start_round() -> void:
+	_stage.reset_round()
 	_state = "round"
 	_clap_done = false
 	# Na vista em texto o palco não toca o sino; a tela toca.
@@ -649,6 +672,8 @@ func _start_round() -> void:
 	_pos_lbl.visible = false
 	_size_stage(true)
 	_controls()
+	_clock_lbl.text = Fmt.clock(FightEngine.ROUND_S)
+	_feed_stage()
 	set_process(true)
 
 
@@ -784,10 +809,14 @@ func _push_line(h: Control) -> void:
 
 
 func _process(delta: float) -> void:
+	if _state == "recap":
+		_update_recap()
+		return
 	if _state != "round" or _paused:
 		return
 	# Na apresentação dos lutadores (round 1, vista 2D) o relógio espera; "Pular" passa por cima.
 	var held := _stage != null and _stage_holder.visible and _stage.holding() and _clock < 9000.0
+	var previous := _clock
 	if not held:
 		_clock += delta * AppSettings.FIGHT_SPEEDS[clampi(_speed, 0, AppSettings.FIGHT_SPEEDS.size() - 1)]
 	var guard := 0
@@ -804,7 +833,8 @@ func _process(delta: float) -> void:
 		_refresh_live()
 	_feed_stage()
 	var shown_clock := minf(_clock, FightEngine.ROUND_S)
-	if _shown > 0 and _shown >= _events.size():
+	# No intervalo entre ações, o último texto não determina o relógio da luta.
+	if _e.finished and _shown > 0 and _shown >= _events.size():
 		shown_clock = float((_events.back() as Dictionary)["t"])
 	_clock_lbl.text = Fmt.clock(FightEngine.ROUND_S - shown_clock)
 	var closing := FightEngine.ROUND_S - shown_clock <= 10.0
@@ -814,7 +844,7 @@ func _process(delta: float) -> void:
 		else:
 			_clock_lbl.remove_theme_color_override(&"font_color")
 	# Batida de madeira dos 10 segundos finais (como na transmissão).
-	if not _clap_done and _e.round_live and FightEngine.ROUND_S - shown_clock <= 10.0 and FightEngine.ROUND_S - shown_clock > 7.0:
+	if not _clap_done and previous < FightEngine.ROUND_S - 10.0 and closing and shown_clock < FightEngine.ROUND_S and not _e.finished:
 		_clap_done = true
 		Sfx.play("batida_10s", -5.0)
 	if not _stage_audible():
@@ -871,10 +901,127 @@ func _end_round() -> void:
 			while _bi < _e.beats.size():
 				_stage.add_beat(_e.beats[_bi])
 				_bi += 1
+	# Sem interrupção, o gongo abre a janela da TV antes da próxima
+	# decisão. Uma avaliação médica na fila do palco tem prioridade.
+	if not _e.finished and _stage_audible() and _stage.play_round(_e.round_no, _speed):
+		_begin_recap()
+		return
+	_after_round()
+
+
+func _after_round() -> void:
 	if _e.finished or _e.round_no >= _e.rounds:
 		_finish()
+	else:
+		_corner()
+
+
+# --- CagePulse TV · intervalo -------------------------------------------------------------
+
+func _begin_recap() -> void:
+	_state = "recap"
+	_tabs_holder.visible = false
+	_tv_tag.text = I18n.t("REPRISE")
+	_bars_box.visible = false
+	_pos_lbl.visible = false
+	_mini.visible = false
+	_recap_take = -1
+	_recap_pause = false
+	_size_stage()
+	var c := reset()
+	_feed = null
+	_shout_row = null
+	_num_panel = null
+	_lean_bar = null
+	scroll().scroll_vertical = 0
+	var marks := UIKit.hbox(UITokens.S1)
+	c.add_child(marks)
+	for i in _stage.clips.size():
+		var mark := UIKit.bar(0, 1, UIColors.ACCENT, 6)
+		mark.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mark.step = 0.001
+		marks.add_child(mark)
+		_recap_marks.append(mark)
+	_recap_caption = UIKit.vbox(UITokens.S1)
+	c.add_child(_recap_caption)
+	var rs: Array = _e.round_stats.back()
+	var second := "td"
+	if int(rs[0].kd) + int(rs[1].kd) > 0:
+		second = "kd"
+	elif int(rs[0].sub_att) + int(rs[1].sub_att) > 0:
+		second = "sub_att"
+	var stats := FightHud.StatPanel.new(["sig", second])
+	stats.set_stats(rs[0], rs[1])
+	c.add_child(stats)
+	_recap_controls()
+	_update_recap()
+	set_process(true)
+
+
+func _recap_controls() -> void:
+	var foot := footer()
+	UIKit.clear(foot)
+	var row := UIKit.hbox(UITokens.S1)
+	var pause := UIKit.button(I18n.t("Continuar") if _recap_pause else I18n.t("Pausar"), "GhostButton", _pause_recap)
+	UIKit.shrink_button(pause)
+	row.add_child(pause)
+	var skip := UIKit.button(I18n.t("Pular reprise"), "PrimaryButton", _leave_recap, "forward")
+	UIKit.shrink_button(skip)
+	row.add_child(skip)
+	foot.add_child(row)
+
+
+func _pause_recap() -> void:
+	if _state != "recap":
 		return
-	_corner()
+	_recap_pause = not _recap_pause
+	_stage.set_process(not _recap_pause)
+	_recap_controls()
+
+
+func _update_recap() -> void:
+	if AppSettings.reduce_motion or not _stage_audible() or not _stage.in_replay():
+		_leave_recap()
+		return
+	var take := _stage.replay_take()
+	if take < 0 or take >= _stage.clips.size():
+		return
+	var clip: Dictionary = _stage.clips[take]
+	if _recap_take != take:
+		_recap_take = take
+		for i in _recap_marks.size():
+			_recap_marks[i].value = 1.0 if i < take else 0.0
+		var beat: Dictionary = clip.beat
+		_clock_lbl.text = Fmt.clock(FightEngine.ROUND_S - beat.t)
+		_clock_lbl.remove_theme_color_override(&"font_color")
+		UIKit.clear(_recap_caption)
+		var row := UIKit.hbox(UITokens.S2)
+		var person := _e.f[beat.side] as Fighter
+		var who := UIKit.fit_font(UIKit.colored(person.display_name().to_upper(), FightHud.corner_ink(beat.side), "Section"), UITokens.F_META)
+		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		who.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		row.add_child(who)
+		var label := UIKit.label("%02d / %02d" % [take + 1, _stage.clips.size()], "Caps")
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(label)
+		_recap_caption.add_child(row)
+		_recap_caption.add_child(UIKit.fit_font(UIKit.label(RoundTV.label_for(beat), "H3"), UITokens.F_META))
+	_recap_marks[take].value = float(_stage.replay.t) / (clip.finish - clip.start)
+
+
+func _leave_recap() -> void:
+	if _state != "recap":
+		return
+	set_process(false)
+	_stage.leave_round()
+	_stage.set_process(true)
+	_recap_marks.clear()
+	_recap_pause = false
+	_recap_caption = null
+	_clock_lbl.text = Fmt.clock(0.0)
+	_tv_tag.text = I18n.t("AO VIVO")
+	_bars_box.visible = true
+	_after_round()
 
 
 # --- Corner -----------------------------------------------------------------------------
@@ -1112,25 +1259,41 @@ func _show_result(fresh: bool = false) -> void:
 		(psb as StyleBoxFlat).set_border_width_all(0)
 		(psb as StyleBoxFlat).border_width_left = 10
 		plate.add_theme_stylebox_override(&"panel", psb)
+	# 3.26: no jeito do site do UFC. A foto do vencedor com a etiqueta vermelha "VITÓRIA", a
+	# categoria em cima ("PESO-LEVE · LUTA"), o nome e "VS" o outro, e embaixo Round, Tempo e
+	# Método lado a lado.
 	var hrow := UIKit.hbox(UITokens.S3)
 	if wid >= 0:
 		var wf := w.fighter(wid)
+		var pcol := UIKit.vbox(0)
+		pcol.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var pr := FightKit.portrait(w, wf, 112, FightKit.tone_of(w, wf))
-		pr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		hrow.add_child(pr)
+		pcol.add_child(pr)
+		pcol.add_child(FightKit.win_tag())
+		hrow.add_child(pcol)
 	var hv := UIKit.vbox(0)
 	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var mine_won := me != null and wid == me.id
-	var kick := "Empate" if wid < 0 else ("Vitória da sua equipe" if mine_won else ("Derrota" if me != null else "Vencedor"))
+	var bout_kind := ("Luta pelo cinturão" if _b.title else "Luta")
+	var kick := "%s · %s" % [Matchmaker.division_name(_b.division), I18n.t(bout_kind)]
+	if me != null:
+		kick = "Vitória da sua equipe" if mine_won else ("Empate" if wid < 0 else "Derrota da sua equipe")
 	hv.add_child(UIKit.kicker(kick, Color("#3FC380") if mine_won else (UIColors.RED if me != null and wid >= 0 else Color(0, 0, 0, 0))))
 	var hl := UIKit.label("Empate" if wid < 0 else w.fighter(wid).display_name(), "Title", true)
 	hl.uppercase = true
 	hl.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED if wid >= 0 else Node.AUTO_TRANSLATE_MODE_INHERIT
 	hv.add_child(hl)
-	hv.add_child(UIKit.label(FightKit.result_text(_b), "H3", true))
+	var other := w.fighter(_b.b if wid == _b.a else _b.a) if wid >= 0 else null
+	var vs := UIKit.label(("VS " + other.display_name()) if other != null else ("%s VS %s" % [fa.display_name(), fb.display_name()]), "Caps", true)
+	vs.uppercase = true
+	vs.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	vs.add_theme_color_override(&"font_color", UIColors.MUTED)
+	hv.add_child(vs)
 	hrow.add_child(hv)
 	card.add_child(hrow)
+	card.add_child(UIKit.separator())
+	card.add_child(FightKit.result_trio(_b))
 	card.add_child(UIKit.separator())
 	if dec and not has_cards and not res.has("ballots"):
 		card.add_child(UIKit.kv("Juízes", FightKit.cards_text(_b)))
@@ -1144,6 +1307,8 @@ func _show_result(fresh: bool = false) -> void:
 		var share := UIKit.button("Salvar imagem", "GhostButton", func(): Moment.save(func() -> Control: return Moment.win_poster(w, bb), "vitoria-" + me.short_name()), "save")
 		share.size_flags_horizontal = Control.SIZE_SHRINK_END
 		card.add_child(share)
+	if not _b.reel.is_empty():
+		card.add_child(UIKit.button("CagePulse TV", "InkButton", func(): UIManager.push("replay", {"bout": _b.id})))
 	if _b.result.has("damage"):
 		card.add_child(UIKit.button(I18n.t("Mapa de danos"), "GhostButton", _open_damage))
 	var result_panel := UIKit.card_panel(card)
@@ -1232,6 +1397,17 @@ func _show_result(fresh: bool = false) -> void:
 			Anim.stagger(c.get_children())
 
 
+## A final da temporada e o título da outra liga são apurados fora
+## de w.champions. Uma semifinal nunca deve disparar a cerimônia.
+static func _holder(w: GameWorld, bout: Bout) -> int:
+	if bout.lg in ["vfl:f", "zen:t"]:
+		var league: Dictionary = w.leagues.get(bout.lg.left(3), {})
+		return int(league.get("champ", {}).get(bout.division, -1))
+	if bout.belt != "":
+		return int(w.cont_belts.get(Promotions.cont_key(bout.belt, bout.division), -1))
+	return int(w.champions.get(bout.division, -1)) if bout.title else -1
+
+
 ## No palco, o árbitro levanta o braço do vencedor; quem sai com o cinturão leva ele na cintura e
 ## o locutor diz se é o novo campeão ou se o campeão continua.
 func _announce(w: GameWorld, wid: int) -> void:
@@ -1240,9 +1416,11 @@ func _announce(w: GameWorld, wid: int) -> void:
 	var f := w.fighter(wid)
 	var belt := false
 	var caption := ""
-	if f != null and _b.title and int(w.champions.get(_b.division, -1)) == wid:
+	if f != null and _holder(w, _b) == wid:
 		belt = true
-		if _champ_before == wid:
+		if _b.lg == "vfl:f":
+			caption = "CAMPEÃ DA TEMPORADA!" if f.is_female() else "CAMPEÃO DA TEMPORADA!"
+		elif _champ_before == wid:
 			caption = "E AINDA CAMPEÃ!" if f.is_female() else "E AINDA CAMPEÃO!"
 		else:
 			caption = "E A NOVA CAMPEÃ!" if f.is_female() else "E O NOVO CAMPEÃO!"

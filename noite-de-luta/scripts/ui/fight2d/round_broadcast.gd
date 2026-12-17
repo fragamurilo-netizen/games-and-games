@@ -1,0 +1,219 @@
+extends FightStage2D
+## Transmissão ao vivo. Os cortes compartilham as amostras de pose do palco
+## (inclusive dano e árbitro). Nunca chamam o motor de luta de novo.
+const Reel := preload("res://scripts/systems/fight_reel.gd")
+const LEAD := 1.04
+const TAIL := 0.96
+const MAX_PICKS := 3
+var clips: Array[Dictionary] = []
+var _pending: Array[Dictionary] = []
+var _start_at := 0.0
+var _at_bell := false
+var _sounds: Array[Dictionary] = []
+var _heard := 0
+var _bypass := false
+
+
+## Substitui o replay isolado no corner e a montagem antiga sobre os votos.
+## O nocaute e a finalização continuam com suas próprias câmeras.
+func _highlight(_score: float) -> void:
+	pass
+
+
+func _play_reel() -> void:
+	pass
+
+
+func reset_round() -> void:
+	clips.clear()
+	_pending.clear()
+	_sounds.clear()
+	_at_bell = false
+	_bypass = false
+	_start_at = _rec_clock
+
+
+func skip() -> void:
+	_bypass = true
+	clips.clear()
+	_pending.clear()
+	super.skip()
+
+
+func _start(b: Dictionary) -> void:
+	super._start(b)
+	if b.type == "fim_round":
+		_at_bell = true
+		_collect(true)
+		return
+	if _bypass or AppSettings.reduce_motion or not is_visible_in_tree() or b.side < 0:
+		return
+	# Marca a tomada no contato, não na entrada do golpe. No chão,
+	# pega a parte central da transição ou da defesa da finalização.
+	match b.type:
+		"golpe", "gnp", "queda":
+			if b.get("hit", b.get("ok", false)):
+				_act["capture_at_hit"] = true
+		"kd", "balanca", "fin", "escapa", "raspa", "passa", "mat_return", "segura_chute":
+			if b.type != "segura_chute" or b.ok:
+				_mark_play(b, 0.0 if b.type in ["kd", "balanca"] else 0.38 * float(_act.dur) / time_scale)
+
+
+func _mark_play(b: Dictionary, offset: float) -> void:
+	var score := Reel._weight(b.type, b)
+	var at := _rec_clock + offset
+	# O golpe e o abalo/knockdown que vieram juntos formam um só lance.
+	for previous: Dictionary in _pending:
+		if absf(at - previous.at) < 0.68:
+			if previous.score >= score:
+				return
+			if b.type in ["kd", "balanca"] and previous.beat.type in ["golpe", "gnp"] and previous.beat.side == b.side:
+				at = previous.at
+			_pending.erase(previous)
+			break
+	_pending.append({"at": at, "score": score, "beat": b})
+
+
+func _record(dt: float) -> void:
+	super._record(dt)
+	if _bypass or _at_bell or AppSettings.reduce_motion:
+		return
+	if _act.get("capture_at_hit", false) and _act.hit:
+		_act.erase("capture_at_hit")
+		_mark_play(_act.b, 0.0)
+	if not _pending.is_empty():
+		_collect(false)
+
+
+## Apenas janelas completas e sem interseção. Atrasar um pouco a seleção
+## permite incluir a reação ou um knockdown da mesma troca. No gongo o
+## recorte termina na última pose real, antes da entrada dos técnicos.
+func _collect(bell: bool) -> void:
+	for i in range(_pending.size() - 1, -1, -1):
+		var choice: Dictionary = _pending[i]
+		if not bell and _rec_clock < choice.at + TAIL:
+			continue
+		_pending.remove_at(i)
+		if choice.at > _rec_clock:
+			continue
+		var first := maxf(_start_at, choice.at - LEAD)
+		var last := minf(_rec_clock, choice.at + TAIL)
+		var replaced := []
+		var discard := false
+		for item: Dictionary in clips:
+			if (first <= item.finish and last >= item.start) or absf(choice.beat.t - item.beat.t) < 4.0:
+				if item.score >= choice.score:
+					discard = true
+					break
+				replaced.append(item)
+		if discard:
+			continue
+		var frames := []
+		for fr: Dictionary in _hist:
+			if fr.at > first and fr.at <= last:
+				frames.append(fr)
+		if frames.size() < 5 or frames.back().at - frames.front().at < 0.4:
+			continue
+		for item: Dictionary in replaced:
+			clips.erase(item)
+		var sounds := _sounds.filter(func(sound: Dictionary) -> bool: return sound.at > first and sound.at <= last)
+		choice.merge({"frames":frames, "start":frames.front().at, "finish":frames.back().at, "sounds":sounds})
+		clips.append(choice)
+		# Mantém só os melhores de cada lado, sem copiar as poses.
+		var side := int(choice.beat.side)
+		var same := clips.filter(func(it: Dictionary) -> bool: return it.beat.side == side)
+		if same.size() > MAX_PICKS:
+			same.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.score > b.score)
+			clips.erase(same.back())
+
+
+## Um lance muito acima dos demais sempre entra. Nos demais desempata
+## a favor do outro corner e de uma técnica diferente.
+func play_round(number: int, speed: int) -> bool:
+	if _bypass or not _at_bell or not idle() or clips.is_empty() or not is_visible_in_tree() or AppSettings.reduce_motion:
+		return false
+	var picks: Array[Dictionary] = []
+	var count := [3, 2, 1][speed] as int
+	while not clips.is_empty() and picks.size() < count:
+		var best := 0
+		var high := -1.0
+		for i in clips.size():
+			var score := float(clips[i].score)
+			for selected: Dictionary in picks:
+				if selected.beat.side == clips[i].beat.side:
+					score *= 0.74
+				if selected.beat.type == clips[i].beat.type:
+					score *= 0.83
+			if score > high:
+				high = score
+				best = i
+		picks.append(clips.pop_at(best))
+	clips = picks
+	clips.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at < b.at)
+	var frames := []
+	var wins := []
+	var rounds := []
+	for item: Dictionary in clips:
+		frames.append_array(item.frames)
+		wins.append([item.start, item.finish, rate(speed), item.at])
+		rounds.append(number)
+	_heard = 0
+	_start_replay(frames, wins, {"reel": true, "rounds": rounds, "snap": _frame(0.0)})
+	_caption_t = 0.0
+	return in_replay()
+
+
+## Guarda somente contatos ouvidos na janela do palco. O vídeo em câmera
+## lenta dispara cada som no quadro original, sem tocar o sino duas vezes.
+func _sound(sound: String, db: float, chan: String = "fx", gap: float = 0.06, pitch: float = 0.0) -> bool:
+	var heard := super._sound(sound, db, chan, gap, pitch)
+	if heard and chan in ["hit", "lona"] and not _at_bell and not _bypass and not in_replay() and is_visible_in_tree():
+		while not _sounds.is_empty() and _sounds.front().at < _rec_clock - 3.0:
+			_sounds.pop_front()
+		_sounds.append({"at":_rec_clock + _record_tick, "key":sound, "db":db, "beat":_audio_beat()})
+	return heard
+
+
+func _play_replay(delta: float) -> void:
+	var take := replay_take()
+	super._play_replay(delta)
+	if not replay.get("reel", false) or replay.get("pend") == "start":
+		return
+	if take != replay_take():
+		_heard = 0
+	var clip: Dictionary = clips[replay_take()]
+	while _heard < clip.sounds.size() and clip.sounds[_heard].at <= clip.start + replay.t:
+		var hit: Dictionary = clip.sounds[_heard]
+		_heard += 1
+		if _audible():
+			Sfx.fight(hit.key, hit.db - 2.0, 0.0, hit.beat)
+
+
+static func rate(speed: int) -> float:
+	return [0.88, 1.25, 1.65][speed]
+
+
+func leave_round() -> void:
+	if in_replay() and replay.has("snap"):
+		_end_replay()
+		_wipe = 0.0
+	clips.clear()
+	_pending.clear()
+	_sounds.clear()
+
+
+static func label_for(b: Dictionary) -> String:
+	match b.type:
+		"golpe":
+			var name_t := String(FightEngine.STRIKE_NAMES.get(b.k, "um golpe")).trim_prefix("uma ").trim_prefix("um ")
+			return name_t.left(1).to_upper() + name_t.substr(1)
+		"gnp": return I18n.t("Golpe no chão")
+		"queda": return I18n.t("Queda")
+		"escapa": return I18n.t("Defesa de finalização")
+		"fin": return I18n.t("Finalização encaixada") if b.lock else I18n.t("Tentativa de finalização")
+		"raspa": return I18n.t("Raspagem")
+		"passa": return I18n.t("Passagem de guarda")
+		"segura_chute": return I18n.t("Chute agarrado")
+		"mat_return": return I18n.t("Volta ao chão")
+		"kd": return I18n.t("Knockdown")
+	return I18n.t("Golpe contundente")

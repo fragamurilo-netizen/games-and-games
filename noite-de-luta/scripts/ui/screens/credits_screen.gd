@@ -37,7 +37,7 @@ func refresh() -> void:
 
 	var game := UIKit.card()
 	game.add_child(UIKit.section("O jogo"))
-	game.add_child(UIKit.label("Noite de Luta é um jogo de gestão de MMA. Como empresário, você monta uma equipe e leva seus lutadores até o cinturão. Como presidente, você comanda a liga: monta os eventos, negocia a TV e responde aos sócios.", "Muted", true))
+	game.add_child(UIKit.label("CagePulse MMA é um jogo de gestão de MMA. Como empresário, você monta uma equipe e leva seus lutadores até o cinturão. Como presidente, você comanda a liga: monta os eventos, negocia a TV e responde aos sócios.", "Muted", true))
 	for line: Array in signature():
 		game.add_child(UIKit.kv(String(line[0]), String(line[1])))
 	c.add_child(UIKit.card_panel(game))
@@ -45,7 +45,8 @@ func refresh() -> void:
 	c.add_child(UIKit.section_header("Feito com"))
 	c.add_child(UIKit.menu_group([
 		UIKit.menu_row("gear", "Godot Engine %s" % _engine_version(), "Motor do jogo. Licença MIT.", func(): UIManager.push("licenses", {"doc": "godot"})),
-		UIKit.menu_row("book", "Saira", "Fonte de Omnibus-Type. SIL Open Font License 1.1.", func(): UIManager.push("licenses", {"doc": "saira"})),
+		UIKit.menu_row("book", "Barlow", "Fonte dos textos, de Jeremy Tribby. SIL Open Font License 1.1.", func(): UIManager.push("licenses", {"doc": "barlow"})),
+		UIKit.menu_row("book", "Saira", "Fonte da marca, de Omnibus-Type. SIL Open Font License 1.1.", func(): UIManager.push("licenses", {"doc": "saira"})),
 		UIKit.menu_row("book", "Noto Sans", "Fontes do russo e do chinês, do Google. SIL Open Font License 1.1.", func(): UIManager.push("licenses", {"doc": "noto"})),
 		UIKit.menu_row("archive", "Componentes da Godot", "Avisos de direitos autorais e licenças de terceiros.", func(): UIManager.push("licenses")),
 	]))

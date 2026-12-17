@@ -41,17 +41,9 @@ func _emblem(size: int, radius: float) -> Image:
 	return _render(GameEmblem.svg(false), size, radius)
 
 
-## Uma cor só: aro, lua e punho brancos, com uma folga transparente em volta do punho.
+## Mantém os recortes do monograma na paleta do Android.
 func _mono(size: int, radius: float) -> Image:
-	var base := _render(GameEmblem.svg(true), size, radius)
-	var gap := _render(GameEmblem.fist_mask_svg(22.0), size, radius)
-	var fist := _render(GameEmblem.fist_mask_svg(0.0), size, radius)
-	for y in size:
-		for x in size:
-			var a := base.get_pixel(x, y).a * (1.0 - gap.get_pixel(x, y).a)
-			a = maxf(a, fist.get_pixel(x, y).a)
-			base.set_pixel(x, y, Color(1, 1, 1, a))
-	return base
+	return _render(GameEmblem.svg(true), size, radius)
 
 
 ## Fundo escuro com a luz no meio (o mesmo da abertura), com ou sem os cantos arredondados.

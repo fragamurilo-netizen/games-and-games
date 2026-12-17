@@ -70,17 +70,31 @@ func _sponsor(w: GameWorld) -> Control:
 	card.add_child(UIKit.label("Patrocínio", "Section"))
 	var s := Business.sponsor(w)
 	if not s.is_empty():
-		card.add_child(_brand(s, false))
-		card.add_child(UIKit.label("Faltam %s" % Fmt.plural(maxi(0, int(s["until"]) - w.week), "semana", "semanas"), "Small"))
-	var lst := Business.offers(w)
+		card.add_child(_brand(w, s, false))
+		var left := int(s.until) - w.week + 1
+		card.add_child(UIKit.kv("Parcelas a vencer", str(left)))
+		card.add_child(UIKit.kv("Receita restante", Fmt.money(left * Business.receipt(w, s)), UIColors.GREEN))
+		if float(s.get("upfront", 0.0)) > 0.0:
+			card.add_child(UIKit.kv("Já adiantado", Fmt.money(s.upfront)))
+		if s.has("next"):
+			card.add_child(UIKit.separator())
+			card.add_child(UIKit.eyebrow("A partir de " + GameWorld.week_short(int(s.next.start))))
+			card.add_child(_brand(w, s.next, false))
+	var lst := Business.offers(w).filter(func(offer: Dictionary) -> bool: return int(offer.expires) >= w.week)
+	if not lst.is_empty():
+		card.add_child(UIKit.label("Assine com repasses semanais ou antecipe 20% do valor fixo. O desconto de 6% vale só para a parte antecipada. O contrato atual será cumprido até o fim.", "Small", true))
 	for o: Dictionary in lst:
-		var oo := o
-		var v := UIKit.vbox(UITokens.S1)
-		v.add_child(_brand(o, true))
-		v.add_child(UIKit.button("Fechar com a marca", "InkButton", func():
-			Business.accept_offer(w, oo)
-			_done("", "Patrocínio fechado.")))
-		card.add_child(v)
+		var offer := o
+		var quote := Business.sponsor_quote(w, o, true)
+		card.add_child(UIKit.separator())
+		card.add_child(_brand(w, o, true))
+		card.add_child(UIKit.kv("Prazo para assinar", GameWorld.week_short(int(o.expires))))
+		card.add_child(UIKit.kv("Total sem antecipação", Fmt.money(float(quote.total) + float(quote.fee))))
+		card.add_child(UIKit.button("Receber por semana", "InkButton", func(): _accept(w, offer, false)))
+		card.add_child(UIKit.kv("Adiantamento líquido", Fmt.money(quote.upfront), UIColors.GREEN))
+		card.add_child(UIKit.kv("Custo financeiro", Fmt.money(-float(quote.fee)), UIColors.RED))
+		card.add_child(UIKit.kv("Parcela com antecipação", Fmt.money(quote.net)))
+		card.add_child(UIKit.button("Antecipar ao assinar", "GhostButton", func(): _accept(w, offer, true)))
 	if not lst.is_empty():
 		card.add_child(UIKit.button("Recusar todas", "GhostButton", func():
 			Business.decline_offers(w)
@@ -90,8 +104,21 @@ func _sponsor(w: GameWorld) -> Control:
 	return UIKit.card_panel(card)
 
 
+func _accept(w: GameWorld, offer: Dictionary, advance: bool) -> void:
+	var terms := Business.sponsor_quote(w, offer, advance)
+	var text := "De %s a %s, %s por semana. Total de %s com o estúdio atual, sem contar bônus." % [GameWorld.week_short(terms.start), GameWorld.week_short(terms.until), Fmt.money(terms.net), Fmt.money(terms.total)]
+	if advance:
+		text += " Você recebe %s hoje, já com o desconto de %s." % [Fmt.money(terms.upfront), Fmt.money(terms.fee)]
+	UIManager.confirm("Assinar com %s?" % String(offer.name), text, "Assinar", func():
+		if Business.accept_offer(w, offer, advance):
+			_done("", "Patrocínio fechado.")
+		else:
+			UIManager.toast("Esta proposta perdeu a validade.", UIColors.RED)
+			refresh())
+
+
 ## Uma marca: nome, ramo, quanto paga e por quanto tempo.
-func _brand(o: Dictionary, offer: bool) -> Control:
+func _brand(w: GameWorld, o: Dictionary, offer: bool) -> Control:
 	var v := UIKit.vbox(2)
 	var h := UIKit.hbox(8)
 	var n := UIKit.label(String(o["name"]), "H3")
@@ -99,7 +126,7 @@ func _brand(o: Dictionary, offer: bool) -> Control:
 	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	h.add_child(n)
-	h.add_child(UIKit.colored("+%s/sem" % Fmt.money(float(o["wk"])), UIColors.GREEN, "Caps"))
+	h.add_child(UIKit.colored("+%s/sem" % Fmt.money(Business.receipt(w, o)), UIColors.GREEN, "Caps"))
 	v.add_child(h)
 	v.add_child(UIKit.colored(String(o["kind"]), UIColors.GOLD, "Caps"))
 	var line := Business.deal_name(o)

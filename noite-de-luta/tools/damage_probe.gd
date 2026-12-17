@@ -10,6 +10,74 @@ func check(ok: bool, what: String) -> void:
 		printerr("Falha em ", what)
 
 
+## As marcas seguem o perfil. A gota livre precisa nascer no mesmo ponto
+## em que termina o filete, mesmo com o atleta voltado para o outro lado.
+func _skin(stage: FightStage2D) -> void:
+	for r: Rig2D in stage.rigs:
+		r._prep()
+		r.swelling = 0.76
+		r._damage_alpha = 1.0
+		r.face_marks = Vector4(0.0, 0.0, 0.86, 0.91)
+		check(r._orbital_edema() == 0.0, "trauma de nariz e lábio não fecha o olho")
+		r.face_marks = Vector4(0.0, 0.58, 0.0, 0.0)
+		var malar := r._orbital_edema()
+		r.face_marks = Vector4(0.58, 0.0, 0.0, 0.0)
+		check(malar > 0.0 and malar < r._orbital_edema(), "edema local da maçã e do olho")
+		var masks := {}
+		for zone in [Rig2D.RIBS, Rig2D.THIGH, Rig2D.CALF, Rig2D.ORBIT, Rig2D.CHEEK]:
+			r._damage_alpha = 1.0
+			var normal := r._injury_colors(zone, 0.63, 12)
+			masks[hash(normal)] = true
+			r._damage_alpha = 0.3
+			var reduced := r._injury_colors(zone, 0.63, 12)
+			r._damage_alpha = 0.0
+			var off := r._injury_colors(zone, 0.63, 12)
+			var maximum := 0.0
+			var valid := true
+			for j in normal.size():
+				maximum = maxf(maximum, normal[j].a)
+				valid = valid and is_zero_approx(off[j].a) and absf(reduced[j].a - normal[j].a * 0.3) < 0.003
+			check(valid and maximum > 0.41, "intensidade dos danos na zona %d" % zone)
+			r._damage_alpha = 1.0
+			check(normal == r._injury_colors(zone, 0.63, 12), "máscara estável no replay")
+		check(masks.size() == 5, "texturas distintas por zona")
+		for tone in [Color("#4C2C21"), Color("#A6694B"), Color("#EBB18C")]:
+			var red := Rig2D._bruise_color(tone, 0.02)
+			var deep := Rig2D._bruise_color(tone, 0.98)
+			check(deep.get_luminance() < red.get_luminance() and red.r > red.g, "progressão de cor por pele")
+		r.face_marks = Vector4(0.46, 0.56, 0.12, 0.09)
+		r._damage_alpha = 0.0
+		check(r._orbital_edema() == 0.0, "inchaço desligado")
+		r._damage_alpha = 1.0
+		check(r._orbital_edema() > 0.53, "inchaço estreita a abertura do olho")
+		for i in 4:
+			var site: Vector2 = FightDamage.SITES[i]
+			var channel := Vector2(0.0, -0.74)
+			var path := r._blood_path(site, channel)
+			check(path.size() >= 4, "canal em " + FightDamage.NAMES[i])
+			for pt in path:
+				check(r._inside_face(pt), "limite da pele em " + FightDamage.NAMES[i])
+			r.sites = [0, 0, 0, 0]
+			r.sites[i] = 0.46
+			r.flows = [0, 0, 0, 0]
+			r.flows[i] = 0.41
+			r.tracks.fill(Vector2.ZERO)
+			r.tracks[i] = channel
+			r.bleed = 0.41
+			r.cut = 0.46
+			r.wound = site
+			stage._fx.clear()
+			stage._drip_t = [1.0, 1.0]
+			stage._bleed_fx(0.01)
+			check(stage._fx.size() == 1, "uma gota por foco")
+			if stage._fx.size() == 1:
+				var tip := FightStage2D._skin_frame(r, r.joints(0, 0, 1), "head") * (path[path.size() - 1] * Rig2D.R_HEAD)
+				var drop: Dictionary = stage._fx[0]
+				check(absf(tip.x - drop.x) < 0.0001, "origem da gota em " + FightDamage.NAMES[i])
+			r.bleed = 0.0
+			r.cut = 0.0
+
+
 func _initialize() -> void:
 	var w := GameWorld.new()
 	w.rng.seed = 182
@@ -34,7 +102,14 @@ func _initialize() -> void:
 	e._bleeding(1, 1.0, "direto", 0.2)
 	check(before["flows"][1][2] == 0.0 and state["flows"][2] > 0.0, "fluxo independente")
 	check(before["sites"][1][2] == 0.0 and state["sites"][2] == 0.2, "instantâneo independente")
-	check(before["sites"][1][0] == 0.25 and state["source"] == 2, "supercílio e nariz")
+	# O foco principal segue o maior fluxo ativo, independentemente do
+	# último contato. Isolamos a segunda reabertura do teste do corner.
+	check(before["sites"][1][0] == 0.25 and state.sites[2] == 0.2, "supercílio e nariz")
+	check(state.flows[0] > state.flows[2] and state.source == 0, "predomínio do supercílio")
+	e.s[1] = state.duplicate(true)
+	e._bleeding(1, 1.0, "direto", 0.18)
+	check(e.s[1].flows[2] > e.s[1].flows[0] and e.s[1].source == 2, "predomínio do nariz após reabertura")
+	e.s[1] = state
 	var flow := float(state["bleed"])
 	e.between_rounds()
 	check(is_equal_approx(state["bleed"], flow * 0.35) and is_equal_approx(state["cut"], 0.45), "o corner reduz o fluxo e preserva o corte")
@@ -53,6 +128,7 @@ func _initialize() -> void:
 	stage._restore_damage(frame)
 	check(rig.wound == FightDamage.SITES[0] and rig.sites[0] == 0.25, "replay guarda o local da marca")
 	check(rig.flows == before["flows"][1] and rig.local_flow(0) > 0 and rig.local_flow(2) == 0, "replay preserva fluxos")
+	_skin(stage)
 	stage.free()
 	e._absorb(1, 0.64, 0.9, "direto")
 	state.guard_load = 0.8

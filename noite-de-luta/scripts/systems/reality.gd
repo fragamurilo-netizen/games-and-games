@@ -119,7 +119,7 @@ static func _open(w: GameWorld) -> void:
 ## entre os três primeiros; rivalidade conta. Só categoria com prospectos para a chave.
 static func options(w: GameWorld) -> Array:
 	var scored: Array = []
-	for d: Dictionary in DataDB.divisions():
+	for d: Dictionary in Promotions.divisions(w):
 		var div := String(d["id"])
 		var np := prospects(w, div).size()
 		if np < 8:
@@ -153,6 +153,8 @@ static func prospects(w: GameWorld, div: String) -> Array:
 	var out: Array = []
 	for f: Fighter in w.in_division(div):
 		if f.retired or not f.is_pro() or Org.eligible(w, f) or busy(f) or Rival.signed(f) or Leagues.signed(f):
+			continue
+		if Promotions.expanded(w) and not Promotions._outside(w, f):
 			continue
 		if not _free(w, f) or not f.injury.is_empty() or w.age_of(f) > MAX_AGE or int(f.record["l"]) > MAX_LOSSES:
 			continue
@@ -353,7 +355,7 @@ static func _book_finale(w: GameWorld) -> void:
 				c.promo.erase("rc")
 	s["fin"] = ev.id
 	s["st"] = "final"
-	w.add_news("organizacao", "Final de %s %d na %s (%s): %s × %s%s." % [SHOW, int(s["n"]), ev.name, GameWorld.fight_date_text(ev.week),
+	w.add_news("organizacao", "Final de %s %d na %s (%s): %s vs %s%s." % [SHOW, int(s["n"]), ev.name, GameWorld.fight_date_text(ev.week),
 		f1.display_name(), f2.display_name(), (", e os técnicos %s e %s na luta principal" % [ca.short_name(), cb.short_name()]) if coaches_ok else ""], [f1.id, f2.id], true)
 
 
@@ -374,6 +376,8 @@ static func _finale(w: GameWorld) -> void:
 		wid = f1.id if f1.level() >= f2.level() else f2.id
 	var champ := w.fighter(wid)
 	Fame.add(w, champ, 12.0)
+	if Promotions.expanded(w) and not Promotions.on_roster(w, champ):
+		Promotions.sign_up(w, champ, "reality", Promotions.CONTRACT, false)
 	champ.promo["rsw"] = int(s["n"])
 	# Lugar na liga: entra no ranking perto do 15º da categoria.
 	var lst: Array = w.rankings.get(champ.division, [])

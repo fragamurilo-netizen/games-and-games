@@ -32,6 +32,7 @@ const CATS := [
 	["Saída dos antigos", "socios"],
 	["Folha e estrutura", "folha"],
 	["Multa da comissão", "multas"],
+	[": acordo de sede", "sede"],
 	[": bilheteria", "bilheteria"],
 	[": pay-per-view", "ppv"],
 	[": direitos de TV", "tv"],

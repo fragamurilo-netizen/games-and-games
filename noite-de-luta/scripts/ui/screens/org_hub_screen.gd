@@ -1,4 +1,9 @@
 extends BaseScreen
+const Desk := preload("res://scripts/ui/season_desk.gd")
+var _desk_open := false
+var _desk_goal := ""
+var _desk_event := -1
+const Secretary := preload("res://scripts/ui/assistant_link.gd")
 ## Início do presidente: o painel da semana. Em cima, a organização (caixa com tendência,
 ## prestígio e os números); depois a noite desta semana ou a próxima, o que espera decisão (a
 ## caixa de entrada), a agenda, os campeões numa faixa e as notícias. O botão principal leva à
@@ -30,6 +35,7 @@ func refresh() -> void:
 	screen_subtitle = "Semana de " + GameWorld.week_short(w.week)
 	UIManager.refresh_chrome()
 	var c := reset()
+	c.add_theme_constant_override(&"separation", UITokens.S2)
 	var t := w.user_team()
 	var champs := 0
 	for div: String in w.champions:
@@ -56,7 +62,21 @@ func refresh() -> void:
 	var guide := TutorialKit.hub_card(w, refresh)
 	if guide != null:
 		c.add_child(guide)
+	c.add_child(Desk.shortcut(w, _toggle_desk, _desk_open))
+	if _desk_open:
+		var desk := Desk.new()
+		c.add_child(desk)
+		desk.setup(w, _refresh_desk, _desk_goal, _desk_event)
+	var reserved := 0
+	for div: String in Org.Eliminators.entries(w):
+		if Org.Eliminators.priority(w, div) >= 0 and Org.title_booked(w, div) == null:
+			reserved += 1
+	var queue := Fmt.plural(reserved, "desafiante à espera", "desafiantes à espera") if reserved > 0 else "Eliminatórias e defesas de cinturão"
+	c.add_child(UIKit.menu_row("belt", "Divisões", queue, UIManager.push.bind("org", {"tab": "divisoes"})))
+	if w.plays_ufc():
+		c.add_child(UIKit.menu_row("users", "Elenco UFC", I18n.t("Contratos, agenda e departamento médico") if Promotions.ready(w) else I18n.t("Elegíveis, agendados e departamento médico"), UIManager.push.bind("ufc_roster", {"career":true})))
 	c.add_child(InboxKit.todo_block(w, refresh))
+	c.add_child(Secretary.make(w))
 	var scn := DashKit.scenario_card(w)
 	if scn != null:
 		c.add_child(scn)
@@ -71,6 +91,9 @@ func refresh() -> void:
 	c.add_child(_champions_strip(w))
 	OrgKit.awards_banner(w, c)
 	OrgKit.followed_section(w, c)
+	c.add_child(UIKit.menu_group([
+		UIKit.menu_row("globe", "Circuito mundial", "", UIManager.push.bind("circuito")),
+		UIKit.menu_row("play", "CagePulse TV", "Lutas e especiais", UIManager.push.bind("highlights"))]))
 	c.add_child(DashKit.combate_card(w))
 	var nb := UIKit.vbox(UITokens.S1)
 	DashKit.news(w, nb, HATS)
@@ -103,22 +126,35 @@ func refresh() -> void:
 
 
 func _night_card(w: GameWorld, ev: FightEvent) -> Control:
-	var card := UIKit.card("CardHighlight", UITokens.S1)
+	return UIKit.ink_link(func(card: VBoxContainer): _night_body(w, ev, card),
+		func(): UIManager.push("org_event", {"id": ev.id}), UITokens.S1)
+
+
+func _night_body(w: GameWorld, ev: FightEvent, card: VBoxContainer) -> void:
 	var head := UIKit.hbox(8)
 	var k := UIKit.kicker("Noite de luta")
 	k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(k)
 	head.add_child(UIKit.pill("Hoje", UIColors.RED))
 	card.add_child(head)
-	var nm := UIKit.label(ev.name, "Section")
-	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	card.add_child(nm)
+	var nm := UIKit.label(ev.name, "Title")
+	card.add_child(UIKit.fit_font(nm, UITokens.F_SECTION))
 	var lst := Org.event_bouts(w, ev)
 	var done := lst.filter(func(b: Bout) -> bool: return b.status == "feita").size()
-	card.add_child(UIKit.label("%s · %s · %d de %d lutas feitas" % [GameWorld.fight_date_text(ev.week), ev.city, done, lst.size()], "Small"))
+	card.add_child(UIKit.label("%s · %s" % [GameWorld.fight_date_text(ev.week), ev.city], "Small", true))
+	if not lst.is_empty():
+		var progress := UIKit.hbox(4)
+		for i in lst.size():
+			var bar := ColorRect.new()
+			bar.custom_minimum_size.y = 7
+			bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			bar.color = UIColors.GREEN if i < done else (UIColors.INK_ACCENT if i == done else UIColors.INK_LINE)
+			progress.add_child(bar)
+		card.add_child(progress)
+		card.add_child(UIKit.kicker(I18n.t("%d de %d lutas feitas") % [done, lst.size()], UIColors.ON_INK_MUTED))
 	if not lst.is_empty():
 		var main: Bout = lst.back()
-		card.add_child(FightKit.faceoff(w, w.fighter(main.a), w.fighter(main.b), 120))
+		card.add_child(FightKit.faceoff(w, w.fighter(main.a), w.fighter(main.b), 200 if UILayout.viewport.y >= 1200 else 128))
 		if main.title:
 			card.add_child(UIKit.colored("Valendo o cinturão dos %s" % Matchmaker.division_name(main.division, true), UIColors.GOLD, "Small"))
 		elif main.interim:
@@ -132,7 +168,6 @@ func _night_card(w: GameWorld, ev: FightEvent) -> Control:
 		card.add_child(EventKit.hype_tag(hv, true))
 	else:
 		card.add_child(UIKit.colored("O card está vazio: a noite vai ser cancelada se ninguém lutar.", UIColors.RED, "Small", true))
-	return UIKit.card_panel(card)
 
 
 ## As próximas noites (menos a que já está em destaque), a venda de ingressos, o fim do contrato
@@ -194,3 +229,13 @@ func _champions_strip(w: GameWorld) -> Control:
 			col = UIColors.ORANGE
 		tiles.append(DashKit.fighter_tile(w, f, tag, UIColors.GOLD, line, col, func(): UIManager.push("fighter", {"id": fid})))
 	return DashKit.strip("Campeões", tiles, "Cinturões", func(): UIManager.switch_area("titles"))
+
+func _toggle_desk() -> void:
+	_desk_open = not _desk_open
+	refresh()
+
+
+func _refresh_desk(goal: String, event_id: int) -> void:
+	_desk_goal = goal
+	_desk_event = event_id
+	refresh()

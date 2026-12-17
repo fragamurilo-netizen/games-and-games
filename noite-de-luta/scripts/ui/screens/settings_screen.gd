@@ -14,6 +14,8 @@ func setup(p: Dictionary) -> void:
 
 func refresh() -> void:
 	var c := reset()
+	if world() != null:
+		c.add_child(UIKit.menu_group([UIKit.menu_row("tactics", I18n.t("Editor de carreira"), I18n.t("Atletas, equipes e valores"), func(): UIManager.push("career_editor"))]))
 	c.add_child(UIKit.section_header("Idioma"))
 	var langs := GridContainer.new()
 	langs.columns = 2
@@ -138,7 +140,7 @@ func refresh() -> void:
 
 	c.add_child(UIKit.section_header("Sobre"))
 	c.add_child(UIKit.menu_group([
-		UIKit.menu_row("book", "Créditos e licenças", "Noite de Luta, versão %s" % GameManager.app_version(), func(): UIManager.push("credits")),
+		UIKit.menu_row("book", "Créditos e licenças", "CagePulse MMA, versão %s" % GameManager.app_version(), func(): UIManager.push("credits")),
 	]))
 
 
@@ -313,6 +315,7 @@ func _real_world(c: VBoxContainer) -> void:
 		what += I18n.t(" Inclui os visuais editados nesta carreira.")
 	var rows: Array = [
 		UIKit.menu_row("archive", "Exportar elenco", what, _real_export),
+		UIKit.menu_row("globe", "Buscar fotos online", "Nome ou elenco importado", func(): UIManager.push("photo_gallery")),
 		UIKit.menu_row("book", "Importar elenco", "Vale para as próximas carreiras de mundo real.", _real_import),
 	]
 	if own:
@@ -331,14 +334,14 @@ func _real_world(c: VBoxContainer) -> void:
 	c.add_child(UIKit.menu_group(rows))
 
 
-## Fotos de verdade (1.80): baixa no aparelho, do site do UFC (e da Wikipédia), e mostra o andamento.
+## Fotos de verdade (1.80): baixa no aparelho, do UFC, da PFL e da Wikipédia, e mostra o andamento.
 func _photos_row() -> Control:
 	var run := RealPhotoFetcher.running()
 	var sub := I18n.t("%d fotos no aparelho. Busca só as que faltam.") % RealPhotos.count()
 	if run:
 		var f := RealPhotoFetcher.current
 		sub = I18n.t("Baixando: %d de %d. Toque para parar.") % [f.done, f.total]
-	var row := UIKit.menu_row("down", "Parar as fotos" if run else "Baixar fotos do UFC", sub, func():
+	var row := UIKit.menu_row("down", "Parar as fotos" if run else "Baixar fotos", sub, func():
 		if RealPhotoFetcher.running():
 			RealPhotoFetcher.current.cancel()
 			UIManager.toast("Parando depois das fotos que já estão a caminho.")

@@ -6,18 +6,20 @@ extends RefCounted
 ## - **UFC** (licenciado; nas Configurações dá para voltar ao nome inventado, Liga Global de
 ##   Combate). Quem luta lá tem contrato (`Fighter.promo`): um número de lutas, a bolsa e o jeito
 ##   como chegou. O ranking põe o elenco do UFC na frente; o resto luta no continental e no
-##   regional (ver Rankings). Três derrotas seguidas no UFC (quatro para ex-campeão) e o contrato
-##   acaba; o fim do contrato vira renovação.
+##   regional (ver Rankings). No elenco completo, o fim do contrato e as sequências de derrotas
+##   abrem uma análise do desempenho e da qualidade da oposição.
 ## - **Entrada**: campeão de circuito continental, vitória que impressiona no Contender Series
 ##   (agosto e setembro), substituto de última hora que vence e a vaga que abre no elenco para
 ##   quem está em alta no ranking. Na equipe do jogador, a proposta vem como decisão com prazo.
 ## - **Circuitos continentais** têm cinturão próprio (`w.cont_belts`), defendido na luta
 ##   principal de uma noite do circuito.
-## - **Regras** de cada organização (gaiola ou ringue, cotoveladas, joelhada e tiro de meta no
+## - **Regras** de cada organização (gaiola ou ringue, cotoveladas, joelhada na cabeça no
 ##   chão, julgamento por round ou pela luta inteira, pesagem na véspera, no mesmo dia ou com
 ##   teste de hidratação) entram no motor da luta e na pesagem.
 ##
 ## Nada aqui gasta `w.rng`: os sorteios saem de hash da semana e dos ids.
+
+const ScaleDesk = preload("res://scripts/systems/scale_desk.gd")
 
 const ROSTER_V := 1
 const CONTRACT := 4
@@ -103,7 +105,7 @@ static func apply_name(w: GameWorld) -> void:
 ## "UFC 341" nas numeradas (a cada quatro semanas) e "UFC Fight Night 263" nas outras.
 static func event_name(w: GameWorld, wk: int, ppv: bool = false) -> String:
 	var short := top_short()
-	if wk % 4 == 0 or ppv:
+	if ppv or (not Calendar.ufc_calendar(w) and wk % 4 == 0):
 		var n := int(w.event_counters.get("UFC_PPV", Calendar.num_at(w, "ufc_ppv", "", wk) - 1)) + 1
 		w.event_counters["UFC_PPV"] = n
 		return "%s %d" % [short, n]
@@ -120,6 +122,16 @@ static func circuit_of_nation(nat: String) -> String:
 
 static func circuit_of(f: Fighter) -> String:
 	return circuit_of_nation(f.nation)
+
+
+## O circuito de uma noite continental pelo nome dela ("Southern Cross FC 114" é da Oceania
+## mesmo em Sydney, que no mapa do jogo é da Ásia); sem nome conhecido, pelo país da noite.
+static func circuit_of_event(ev: FightEvent) -> String:
+	var cont: Dictionary = DataDB.mma().get("continental", {})
+	for confed: String in cont:
+		if ev.name.begins_with(String(cont[confed]) + " "):
+			return confed
+	return circuit_of_nation(ev.nation)
 
 
 static func circuit_name(confed: String) -> String:
@@ -142,15 +154,27 @@ static func org_key(w: GameWorld, ev: FightEvent) -> String:
 	if ev.kind == "reality":
 		return "reality"
 	if ev.tier == 1:
-		return circuit_of_nation(ev.nation)
+		return circuit_of_event(ev)
 	return "reg"
 
 
 ## Identidade de um circuito continental (para o emblema fora da noite: cinturões, rankings).
 static func circuit_ident(confed: String) -> Dictionary:
 	var o: Dictionary = ORGS.get(confed, ORGS["lgc"])
-	return {"key": confed, "name": circuit_name(confed), "logo": RealWorld.circuit_logo(confed, String(o.get("logo", confed))), "c1": Color(String(o["c1"])),
-		"c2": Color(String(o["c2"])), "shape": String(o["shape"])}
+	return RealOrgs.dress({"key": confed, "name": circuit_name(confed), "logo": RealWorld.circuit_logo(confed, String(o.get("logo", confed))), "c1": Color(String(o["c1"])),
+		"c2": Color(String(o["c2"])), "shape": String(o["shape"])})
+
+
+## Mesmo emblema nos cards, no histórico e na página da liga. Os
+## símbolos são os desenhos originais do jogo, com a sigla configurada.
+static func _league_ident(o: String) -> Dictionary:
+	var label := Leagues.short_of(o).to_upper()
+	var season := o == "vfl"
+	var mark := {"s": label, "sub": "", "m": "louros" if season else "cinturao",
+		"f": "escudo" if season else "hexagono", "c1": "#B01C36" if season else "#15171A",
+		"c2": "#101B35" if season else "#D0AA57", "c3": "#FFFFFF"}
+	return RealOrgs.dress({"key": "reg", "league": o, "name": Leagues.name_of(o), "logo": label,
+		"shape": mark.f, "c1": Color(mark.c1), "c2": Color(mark.c2), "mark": mark})
 
 
 static func _series(ev: FightEvent) -> String:
@@ -158,6 +182,10 @@ static func _series(ev: FightEvent) -> String:
 
 
 static func identity(w: GameWorld, ev: FightEvent) -> Dictionary:
+	return RealOrgs.dress(_identity(w, ev))
+
+
+static func _identity(w: GameWorld, ev: FightEvent) -> Dictionary:
 	var k := org_key(w, ev)
 	var out := {"key": k}
 	if k == "org":
@@ -169,9 +197,7 @@ static func identity(w: GameWorld, ev: FightEvent) -> Dictionary:
 		out["shape"] = "octogono"
 		return out
 	if k in Leagues.KINDS:
-		k = "reg"
-		out["key"] = "reg"
-		out["league"] = ev.kind
+		return _league_ident(k)
 	if k == "rival":
 		# A liga rival do presidente (Rival): preto e dourado, escudo.
 		out["name"] = Rival.name(w)
@@ -198,9 +224,6 @@ static func identity(w: GameWorld, ev: FightEvent) -> Dictionary:
 		out["c2"] = Color(String(mk["c2"]))
 		out["shape"] = String(MARK_SHAPE.get(String(mk["f"]), "octogono"))
 		out["mark"] = mk
-		if out.has("league"):
-			out["name"] = Leagues.name_of(String(out["league"]))
-			out["logo"] = Leagues.short_of(String(out["league"])).to_upper()
 		return out
 	var o: Dictionary = ORGS.get(k, ORGS["lgc"])
 	out["c1"] = Color(String(o["c1"]))
@@ -233,6 +256,17 @@ const UFC_VENUES := {
 static func venue(w: GameWorld, ev: FightEvent) -> String:
 	if ev == null or ev.tier != 2 or not licensed() or org_key(w, ev) != "ufc":
 		return ""
+	if Calendar.ufc_calendar(w):
+		if ev.city == "Las Vegas" and not ev.ppv:
+			return "Meta APEX"
+		if ev.city == "Sydney":
+			return "Afterpay Arena"
+		if ev.city == "Nagoya":
+			return "IG Arena"
+		if ev.city == "Orlando":
+			return "Kia Center"
+		if ev.city == "Cleveland":
+			return "Rocket Arena"
 	if ev.city == "Las Vegas":
 		return "T-Mobile Arena" if ev.ppv else "UFC APEX"
 	return String(UFC_VENUES.get(ev.city, ""))
@@ -241,6 +275,10 @@ static func venue(w: GameWorld, ev: FightEvent) -> String:
 ## Identidade pelo nome da noite (o histórico do lutador só guarda o nome): o topo (UFC ou LGC),
 ## a liga do presidente, o Contender, um circuito continental ou a série regional.
 static func ident_of_name(w: GameWorld, ev_name: String) -> Dictionary:
+	return RealOrgs.dress(_ident_of_name(w, ev_name))
+
+
+static func _ident_of_name(w: GameWorld, ev_name: String) -> Dictionary:
 	var series := ev_name.rstrip("0123456789 ").strip_edges()
 	if series == "":
 		return {}
@@ -254,6 +292,10 @@ static func ident_of_name(w: GameWorld, ev_name: String) -> Dictionary:
 		var o: Dictionary = ORGS[k]
 		return {"key": k, "name": "UFC" if k == "ufc" else fictional_name(), "logo": "UFC" if k == "ufc" else "LGC",
 			"c1": Color(String(o["c1"])), "c2": Color(String(o["c2"])), "shape": "octogono"}
+	for league: String in Leagues.KINDS:
+		var label := Leagues.short_of(league)
+		if series == label or series.begins_with(label + " World Tournament"):
+			return _league_ident(league)
 	if series.begins_with("Contender Series"):
 		var d: Dictionary = ORGS["dwcs"]
 		return {"key": "dwcs", "name": String(d["name"]), "logo": String(d["logo"]), "c1": Color(String(d["c1"])), "c2": Color(String(d["c2"])), "shape": "estrela"}
@@ -268,12 +310,27 @@ static func ident_of_name(w: GameWorld, ev_name: String) -> Dictionary:
 
 ## Ano de fundação, sede e lema da organização da noite ({} nos eventos regionais).
 static func profile(w: GameWorld, ev: FightEvent) -> Dictionary:
+	return _real_profile(_profile(w, ev), RealOrgs.of(identity(w, ev)) if RealOrgs.active() and ev != null else {})
+
+
+## Mundo real: fundação, sede e lema de verdade por cima da ficha do jogo.
+static func _real_profile(p: Dictionary, e: Dictionary) -> Dictionary:
+	if e.is_empty():
+		return p
+	var out := p.duplicate()
+	for k: String in ["desde", "sede", "lema"]:
+		if e.has(k) and str(e[k]) != "" and str(e[k]) != "0":
+			out[k] = e[k]
+	return out
+
+
+static func _profile(w: GameWorld, ev: FightEvent) -> Dictionary:
 	var k := org_key(w, ev)
 	if k == "org":
 		var t := w.user_team()
 		return {"desde": 1993, "sede": t.city if t != null else "", "lema": ""}
 	if k in Leagues.KINDS:
-		var od: Dictionary = Leagues.ORGS[k]
+		var od := Leagues.spec(w, k)
 		return {"desde": int(od["desde"]), "sede": String(od["sede"]), "lema": String(od["lema"])}
 	if PROFILE.has(k):
 		return PROFILE[k]
@@ -296,6 +353,10 @@ static func profile(w: GameWorld, ev: FightEvent) -> Dictionary:
 
 ## Ficha (desde, sede, lema) de uma identidade, sem precisar de uma noite (página da competição).
 static func profile_of(w: GameWorld, ident: Dictionary) -> Dictionary:
+	return _real_profile(_profile_of(w, ident), RealOrgs.of(ident))
+
+
+static func _profile_of(w: GameWorld, ident: Dictionary) -> Dictionary:
 	var k := String(ident.get("key", ""))
 	if k == "org" and w != null and w.user_team() != null:
 		return {"desde": 1993, "sede": w.user_team().city, "lema": ""}
@@ -341,6 +402,12 @@ static func _initials(series: String) -> String:
 ## mma.json › promo_marks, com o nome e a sede em volta do selo; as de nome genérico ("Curitiba
 ## Fight Night") saem do pedaço fixo do nome e de uma cor sorteada pelo nome.
 static func series_mark(series: String) -> Dictionary:
+	var real := RealOrgs.of_name(series)
+	var mk := _series_mark(series)
+	return RealOrgs.mark_dict(real, mk) if not real.is_empty() else mk
+
+
+static func _series_mark(series: String) -> Dictionary:
 	var marks: Dictionary = DataDB.mma().get("promo_marks", {})
 	if marks.has(series):
 		var mk: Dictionary = (marks[series] as Dictionary).duplicate()
@@ -388,6 +455,22 @@ static func rules_key(w: GameWorld, ev: FightEvent) -> String:
 static func rules(w: GameWorld, ev: FightEvent) -> Dictionary:
 	var r: Dictionary = (RULES[rules_key(w, ev)] as Dictionary).duplicate()
 	r["key"] = rules_key(w, ev)
+	r["league"] = org_key(w, ev)
+	# No ONE simulado, a sede define a arena. Em Bangcoc e Tóquio continuam as cordas.
+	# O julgamento global, os golpes permitidos e o protocolo de peso são os mesmos.
+	if r.league == "zen" and RealWorld.is_real(w) and Leagues.short_of("zen") == "ONE" and ev.city != "" and ev.city not in ["Bangcoc", "Tóquio"]:
+		r["cage"] = true
+		r["circle"] = true
+	# Mundo real: o regulamento publicado pela casa (3.13.0). O ONE segue a sede acima.
+	if RealOrgs.active() and ev != null:
+		var e := RealOrgs.of(identity(w, ev))
+		if not e.is_empty():
+			var ring_one: bool = r.league == "zen" and not bool(r.get("cage", true))
+			RealOrgs.apply_rules(r, e)
+			if r.league == "zen":
+				r["cage"] = not ring_one
+				r["circle"] = not ring_one
+				r["stage"] = "ringue" if ring_one else "circular"
 	return r
 
 
@@ -398,24 +481,46 @@ static func rules_for_bout(w: GameWorld, b: Bout) -> Dictionary:
 ## As regras em frases curtas para a tela do evento.
 static func rules_lines(r: Dictionary) -> Array:
 	var out: Array = []
-	out.append("Octógono" if bool(r.get("cage", true)) else "Ringue com cordas")
+	out.append(RealOrgs.stage_name(r))
 	out.append("Cotoveladas liberadas" if bool(r.get("elbows", true)) else "Sem cotoveladas")
 	if bool(r.get("ground_knees", false)):
-		out.append("Joelhada e tiro de meta no chão")
+		out.append("Joelhada na cabeça permitida no chão")
+	else:
+		out.append("No chão, joelhada só no corpo")
+	if not bool(r.get("soccer", false)):
+		out.append("Sem chutes na cabeça de quem está no chão")
 	out.append("Juízes avaliam a luta inteira" if String(r.get("judging", "round")) == "luta" else "Pontuação por round")
 	out.append(String(WEIGH_TEXT.get(String(r.get("weigh", "vespera")), "")))
+	out.append_array(RealOrgs.rule_lines(r))
 	return out
 
 
 # --- Elenco do UFC ---------------------------------------------------------------------------
 
-## O elenco já foi montado neste save (e não é o papel de presidente)?
+## A presidência antiga trabalha por faixa do ranking. A nova do UFC usa contratos
+## durante toda a carreira, mesmo depois de trocar de papel ou de editar o elenco.
+static func expanded(w: GameWorld) -> bool:
+	return w.event_counters.has("_ufc_full")
+
+
+## O peso-pena feminino continua no mundo e em seu histórico. O UFC desta
+## edição não tem cinturão nem contratos nessa categoria.
+static func has_division(w: GameWorld, div: String) -> bool:
+	return div != "F66" or not expanded(w)
+
+
+static func divisions(w: GameWorld) -> Array:
+	if not expanded(w):
+		return DataDB.divisions()
+	return DataDB.divisions().filter(func(d: Dictionary) -> bool: return has_division(w, d.id))
+
+
 static func ready(w: GameWorld) -> bool:
-	return not w.is_president() and int(w.event_counters.get("_roster", 0)) >= ROSTER_V
+	return (not w.is_president() or expanded(w)) and int(w.event_counters.get("_roster", 0)) >= ROSTER_V
 
 
 static func on_roster(w: GameWorld, f: Fighter) -> bool:
-	return f != null and not f.retired and String(f.promo.get("org", "")) == "ufc"
+	return f != null and not f.retired and String(f.promo.get("org", "")) == "ufc" and (not expanded(w) or (has_division(w, f.division) and not Rival.signed(f)))
 
 
 static func target(div: String) -> int:
@@ -428,20 +533,32 @@ static func roster(w: GameWorld, div: String) -> Array:
 
 ## Monta o elenco do UFC uma vez por save: o campeão e os primeiros do ranking de cada categoria
 ## (quem já lutava na organização de topo). Também acerta o nome da organização.
-static func ensure(w: GameWorld) -> void:
+static func ensure(w: GameWorld, official_start: bool = false) -> void:
 	if w.is_president():
 		return
 	apply_name(w)
 	if int(w.event_counters.get("_roster", 0)) >= ROSTER_V:
 		return
 	w.event_counters["_roster"] = ROSTER_V
-	for d: Dictionary in DataDB.divisions():
+	for d: Dictionary in divisions(w):
 		var div := String(d["id"])
 		var champ := w.fighter(int(w.champions.get(div, -1)))
+		if expanded(w):
+			var contracts := 0
+			for f: Fighter in w.in_division(div):
+				if f.vida.erase("ufc_start") and f.is_pro() and not Leagues.signed(f):
+					sign_up(w, f, "inicial", 1 + absi(hash([f.id, "contrato"])) % 5, false)
+					contracts += 1
+			w.event_counters["_ufc_slots_" + div] = contracts
+			continue
 		if champ != null:
 			sign_up(w, champ, "inicial", 2 + absi(hash([champ.id, "contrato"])) % 4, false)
 		var lst: Array = w.rankings.get(div, [])
-		for i in mini(Rankings.lgc_size(div), lst.size()):
+		# Até nas categorias menores há 15 desafiantes no ranking da mídia.
+		var seats := Rankings.lgc_size(div)
+		if official_start and RealWorld.is_real_fighter(champ):
+			seats = maxi(seats, 15)
+		for i in mini(seats, lst.size()):
 			var f := w.fighter(int(lst[i]))
 			if f != null and f.is_pro():
 				sign_up(w, f, "inicial", 1 + absi(hash([f.id, "contrato"])) % 5, false)
@@ -451,13 +568,31 @@ static func ensure(w: GameWorld) -> void:
 ## Contrato com o UFC. `how`: inicial, ranking, cinturao (campeão continental), dwcs,
 ## substituto, estreia.
 static func sign_up(w: GameWorld, f: Fighter, how: String, n: int = CONTRACT, announce: bool = true) -> void:
-	if f == null or f.retired:
+	if f == null or f.retired or not has_division(w, f.division) or (expanded(w) and Rival.signed(f)):
 		return
+	if expanded(w) and how != "inicial":
+		if on_roster(w, f) or Leagues.signed(f) or f.bout_id >= 0 or Doping.suspended(f) or _waiting(w, f):
+			return
 	# Quem vem de uma liga rival (contrato acabado) deixa a ficha dela para trás.
 	var ex_champ := Leagues.former_champ(w, f) if announce else ""
 	if Leagues.signed(f):
 		Leagues.let_go(w, f, "assinou com o %s" % top_name())
+	if expanded(w) and how != "inicial":
+		var reason := String({"reality": "Vitória no reality", "dwcs": "Contender Series", "substituto": "Substituição de última hora",
+			"estreia": "Vitória na estreia", "cinturao": "Título continental", "presidente": "Escolha da presidência"}.get(how, "Destaque regional"))
+		if how == "olheiro":
+			reason = String(_candidate(w, f).get("reason", reason))
+		if ex_champ != "":
+			reason = "Ex-campeão da %s" % ex_champ
+		var returning := f.promo.has("ex")
+		_log(w, f, "volta" if returning else "entrada", reason, n)
+		if returning:
+			how = "retorno"
 	f.promo = {"org": "ufc", "n": n, "s": w.week, "how": how, "k": 1.0, "l": 0}
+	if expanded(w) and how == "inicial":
+		# O cartel inicial já incorpora as lutas publicadas. Uma sequência negativa
+		# anterior dá contexto à primeira avaliação sem demissão retroativa.
+		f.promo["l"] = clampi(-f.streak, 0, 2)
 	_drop_cont_belt(w, f)
 	w.offers = w.offers.filter(func(o: Dictionary) -> bool: return int(o["fighter"]) != f.id or (w.event(int(o["event"])) != null and w.event(int(o["event"])).tier == 2))
 	if not announce:
@@ -471,9 +606,9 @@ static func sign_up(w: GameWorld, f: Fighter, how: String, n: int = CONTRACT, an
 		if mine:
 			Morale.bump(w, f, 10.0, "Assinou com o %s" % top_name())
 		return
-	if mine or w.is_followed(f) or how in ["cinturao", "dwcs"] or f.level() >= 70:
+	if mine or w.is_followed(f) or how in ["cinturao", "dwcs", "retorno", "presidente"] or f.level() >= 70:
 		var why: String = {"cinturao": "campeão do %s" % circuit_name(circuit_of(f)), "dwcs": "impressionou no Contender Series",
-			"substituto": "venceu como substituto de última hora", "estreia": "venceu na estreia", "ranking": "em alta no ranking"}.get(how, "")
+			"substituto": "venceu como substituto de última hora", "estreia": "venceu na estreia", "ranking": "em alta no ranking", "retorno": "de volta depois de vencer fora", "olheiro": "destaque nos circuitos", "presidente": "escolha da presidência"}.get(how, "")
 		w.add_news("contrato", ("%s assina com o %s: %s, %s." % [f.display_name(), top_name(), Fmt.plural(n, "luta", "lutas"), why]) if why != "" else ("%s assina com o %s: %s." % [f.display_name(), top_name(), Fmt.plural(n, "luta", "lutas")]), [f.id], mine)
 	if mine:
 		Morale.bump(w, f, 10.0, "Assinou com o %s" % top_name())
@@ -484,7 +619,13 @@ static func release(w: GameWorld, f: Fighter, why: String) -> void:
 	if f == null or not on_roster(w, f):
 		return
 	var was_champ := int(w.champions.get(f.division, -1)) == f.id
-	f.promo = {"ex": w.week, "why": why}
+	if expanded(w):
+		exit_record(w, f, why)
+		if w.is_interim(f):
+			w.interim.erase(f.division)
+		w.offers = w.offers.filter(func(o: Dictionary) -> bool: return int(o.get("fighter", -1)) != f.id and int(o.get("opp", -1)) != f.id)
+	else:
+		f.promo = {"ex": w.week, "why": why}
 	var mine := w.is_user_fighter(f)
 	if was_champ:
 		Org.record_vacate(w, f.division, f, "saiu da organização e deixou o cinturão vago")
@@ -514,6 +655,8 @@ static func after_fight(w: GameWorld, b: Bout, winner_id: int) -> void:
 	var ev := w.event(b.event_id)
 	if ev == null:
 		return
+	if expanded(w) and (bool(b.result.get("overturned", false)) or b.result.get("method") == "SR"):
+		return
 	if b.belt != "":
 		_cont_result(w, b, winner_id)
 	for fid: int in [b.a, b.b]:
@@ -525,6 +668,11 @@ static func after_fight(w: GameWorld, b: Bout, winner_id: int) -> void:
 			f.promo["n"] = int(f.promo.get("n", 1)) - 1
 			if winner_id >= 0:
 				f.promo["l"] = 0 if won else ufc_losses(f) + 1
+			if expanded(w):
+				if winner_id < 0:
+					f.promo["l"] = 0
+				_review(w, f)
+				continue
 			var limit := CUT_STREAK + (1 if f.titles_won > 0 else 0)
 			if ufc_losses(f) >= limit and int(w.champions.get(f.division, -1)) != f.id:
 				release(w, f, "%d derrotas seguidas" % ufc_losses(f))
@@ -532,6 +680,8 @@ static func after_fight(w: GameWorld, b: Bout, winner_id: int) -> void:
 			if int(f.promo["n"]) <= 0:
 				_renewal(w, f)
 		elif won and not on_roster(w, f) and f.is_pro():
+			if expanded(w) and (Reality.busy(f) or f.id in b.weigh.get("missed", [])):
+				continue # A vaga da final é concedida em Reality._finale.
 			# Quem chega de fora e vence na organização de topo (estreia ou substituto) ganha
 			# contrato; no Contender Series, só quem impressiona.
 			if ev.tier == 2:
@@ -543,6 +693,14 @@ static func after_fight(w: GameWorld, b: Bout, winner_id: int) -> void:
 					pf = int((f.history.back() as Dictionary).get("pf", 50))
 				var fin := String(b.result.get("method", "DEC")) != "DEC"
 				var p := 0.8 if fin else (0.5 if pf >= 70 else 0.15)
+				if expanded(w):
+					# Uma decisão dominante e uma finalização podem render contrato.
+					# A qualidade da oposição é a diferença de rating anterior à luta.
+					var gap := float(b.result.get("edge", 0)) * (1 if side == 0 else -1)
+					var room := openings(w, f.division) > 0
+					p = 0.25 + (0.33 if fin else 0.0) + clampf((pf - 50) * 0.01, -0.22, 0.30)
+					p += clampf(-gap / 500.0, -0.16, 0.16) + (0.12 if room else 0.0)
+					p = clampf(p, 0.08, 0.95)
 				if float(absi(hash([w.seed, b.id, side, "contrato"])) % 100) / 100.0 < p:
 					_offer(w, f, "dwcs")
 				elif w.is_user_fighter(f):
@@ -552,6 +710,8 @@ static func after_fight(w: GameWorld, b: Bout, winner_id: int) -> void:
 ## Proposta de contrato: lutador do jogador decide (com prazo); o resto assina na hora.
 static func _offer(w: GameWorld, f: Fighter, how: String) -> void:
 	if on_roster(w, f):
+		return
+	if expanded(w) and (not _outside(w, f) or f.bout_id >= 0 or not Decisions.find(w, "promo", f.id).is_empty()):
 		return
 	if not w.is_user_fighter(f):
 		sign_up(w, f, how)
@@ -575,13 +735,20 @@ static func _renewal(w: GameWorld, f: Fighter) -> void:
 				wins += 1
 	if not w.is_user_fighter(f):
 		# A organização renova com quem ganha; quem perde mais do que ganha e está longe do topo sai.
-		if wins * 2 < fights and w.rank_of(f) > 10 and int(w.champions.get(f.division, -1)) != f.id:
+		if not expanded(w) and wins * 2 < fights and w.rank_of(f) > 10 and int(w.champions.get(f.division, -1)) != f.id:
 			release(w, f, "contrato não renovado")
 			return
-		f.promo["n"] = CONTRACT
+		var n := CONTRACT
+		if expanded(w):
+			if ufc_losses(f) >= 2 and not _protected(w, f):
+				n = 2
+			elif _protected(w, f):
+				n = 6
+			_log(w, f, "renovacao", "Contrato curto após derrotas" if n == 2 else "Fim do contrato anterior", n)
+		f.promo["n"] = n
 		f.promo["k"] = float(f.promo.get("k", 1.0)) + (0.15 if wins * 2 >= fights else 0.0)
 		return
-	var raise := 0.15 if wins * 2 >= fights else 0.0
+	var raise := (0.15 if wins * 2 >= fights else 0.0) + ScaleDesk.raise_bonus(w, f)
 	var text := ("O contrato de %s com o %s acabou. A proposta de renovação: %s, com bolsa %d%% maior." % [f.short_name(), top_name(), Fmt.plural(CONTRACT, "luta", "lutas"), int(round(raise * 100.0))]) if raise > 0.0 else ("O contrato de %s com o %s acabou. A proposta de renovação: %s, com a mesma bolsa." % [f.short_name(), top_name(), Fmt.plural(CONTRACT, "luta", "lutas")])
 	var opts := [
 		["Renovar", "Mais %s no %s." % [Fmt.plural(CONTRACT, "luta", "lutas"), top_name()]],
@@ -597,10 +764,15 @@ static func apply_choice(w: GameWorld, f: Fighter, d: Dictionary, i: int) -> Str
 	var a: Dictionary = d.get("a", {})
 	match String(a.get("k", "")):
 		"assinar":
+			if expanded(w) and (not _outside(w, f) or f.bout_id >= 0):
+				return "A proposta perdeu a validade."
 			if i == 0:
 				sign_up(w, f, String(a.get("how", "ranking")))
 				return "%s agora é do %s." % [f.short_name(), top_name()]
-			f.promo = {"decl": w.week}
+			if expanded(w):
+				f.promo["decl"] = w.week
+			else:
+				f.promo = {"decl": w.week}
 			return "%s segue nos circuitos." % f.short_name()
 		"renovar":
 			if not on_roster(w, f):
@@ -608,6 +780,8 @@ static func apply_choice(w: GameWorld, f: Fighter, d: Dictionary, i: int) -> Str
 			if i == 0:
 				f.promo["n"] = CONTRACT
 				f.promo["k"] = float(f.promo.get("k", 1.0)) + float(a.get("raise", 0.0))
+				if expanded(w):
+					_log(w, f, "renovacao", "Acordo com a equipe", CONTRACT)
 				return "%s renovou com o %s." % [f.short_name(), top_name()]
 			release(w, f, "não renovou o contrato")
 			return "%s deixou o %s." % [f.short_name(), top_name()]
@@ -619,18 +793,23 @@ static func apply_choice(w: GameWorld, f: Fighter, d: Dictionary, i: int) -> Str
 static func month(w: GameWorld) -> void:
 	if not ready(w):
 		return
-	for d: Dictionary in DataDB.divisions():
+	if expanded(w):
+		_scout_month(w)
+		return
+	for d: Dictionary in divisions(w):
 		var div := String(d["id"])
 		var champ := w.fighter(int(w.champions.get(div, -1)))
 		if champ != null and not on_roster(w, champ):
 			sign_up(w, champ, "ranking", CONTRACT, false)
 		var have := roster(w, div).size()
-		var need := target(div) - have
+		var need := int(w.event_counters.get("_ufc_slots_" + div, target(div))) - have
 		if need <= 0:
 			continue
 		var cands: Array = []
 		for f: Fighter in w.in_division(div):
 			if on_roster(w, f) or Leagues.signed(f) or not f.is_pro() or f.retired or w.age_of(f) > 36:
+				continue
+			if expanded(w) and (Rival.signed(f) or Reality.busy(f) or f.bout_id >= 0):
 				continue
 			if w.week - int(f.promo.get("decl", -99)) < 12 or w.week - int(f.promo.get("ex", -99)) < 26:
 				continue
@@ -652,7 +831,12 @@ static func month(w: GameWorld) -> void:
 static func dwcs_week(w: GameWorld, wk: int) -> bool:
 	if w.is_president():
 		return false
-	var m := int(GameWorld.date_of(wk)["month"])
+	var d := GameWorld.date_of(wk)
+	var m := int(d["month"])
+	if expanded(w):
+		# 3.19: no elenco completo, uma noite por semana de agosto ao começo de outubro, como o
+		# Contender Series de verdade (dez noites, uns 40 contratos por temporada).
+		return m == 8 or m == 9 or (m == 10 and int(d["day"]) <= 10)
 	return (m == 8 or m == 9) and wk % 2 == 1
 
 
@@ -664,16 +848,23 @@ static func dwcs_event(w: GameWorld, wk: int) -> void:
 
 
 ## Quem pode ir ao Contender Series: fora do UFC, até 31 anos, no máximo duas derrotas e pelo
-## menos três vitórias.
+## menos três vitórias. No elenco completo também entram veteranos em boa fase.
 static func dwcs_eligible(w: GameWorld, f: Fighter) -> bool:
-	return f.is_pro() and not on_roster(w, f) and not Leagues.signed(f) and w.age_of(f) <= 31 and int(f.record["l"]) <= 2 and int(f.record["w"]) >= 3
+	if expanded(w):
+		if not _outside(w, f) or f.promo.has("ex") or w.age_of(f) > 35:
+			return false
+		var wins := int(f.record.w)
+		var defeats := int(f.record.l)
+		# Espaço para campeões regionais e veteranos que embalaram mais tarde.
+		return wins >= 3 and wins > defeats and ((f.streak >= 1 and wins - defeats >= 2) or (defeats <= 1 and wins >= 4) or _holds_cont_belt(w, f))
+	return has_division(w, f.division) and f.is_pro() and not on_roster(w, f) and not Leagues.signed(f) and w.age_of(f) <= 31 and int(f.record["l"]) <= 2 and int(f.record["w"]) >= 3
 
 
 ## Monta os cards do Contender Series (quem é das academias rivais).
 static func book_dwcs(w: GameWorld) -> void:
 	if not ready(w):
 		return
-	for ev: FightEvent in Calendar.open_events(w, 1, w.week + 2, w.week + 8):
+	for ev: FightEvent in Calendar.open_events(w, 1, w.week + 2, w.week + (10 if expanded(w) else 8)):
 		if ev.kind != "dwcs":
 			continue
 		var by_div := {}
@@ -756,7 +947,7 @@ static func book_cont_titles(w: GameWorld) -> void:
 	for ev: FightEvent in Calendar.open_events(w, 1, w.week + 3, w.week + 9):
 		if ev.kind != "" or _has_cont_belt(w, ev):
 			continue
-		var confed := circuit_of_nation(ev.nation)
+		var confed := circuit_of_event(ev)
 		var divs: Array = DataDB.divisions().map(func(d: Dictionary) -> String: return String(d["id"]))
 		var start := absi(hash([ev.id, "cinturao"])) % divs.size()
 		for i in divs.size():
@@ -844,6 +1035,11 @@ static func _cont_result(w: GameWorld, b: Bout, winner_id: int) -> void:
 	else:
 		w.add_news("cinturao", "%s vence %s e é %s do %s (%s)." % [wf.display_name(), lf.display_name(), "a nova campeã" if wf.is_female() else "o novo campeão", circuit_name(b.belt), Matchmaker.division_name(b.division, true)], [wf.id, lf.id], mine)
 	# Campeão continental chama a atenção do UFC.
+	if expanded(w):
+		if wf.id in b.weigh.get("missed", []) or w.is_president():
+			return
+		if openings(w, wf.division) == 0 and (wf.streak < 3 or before != winner_id):
+			return
 	if float(absi(hash([w.seed, b.id, "chamado"])) % 100) < 55.0:
 		_offer(w, wf, "cinturao")
 
@@ -853,23 +1049,38 @@ static func _cont_result(w: GameWorld, b: Bout, winner_id: int) -> void:
 ## A luta do UFC perdeu um lado a poucas semanas: entra um substituto, às vezes de fora do elenco.
 ## Devolve true se a luta foi salva.
 static func replace(w: GameWorld, b: Bout, out_id: int) -> bool:
-	if not ready(w):
+	if w.is_president() or not ready(w):
 		return false
 	var ev := w.event(b.event_id)
 	if ev == null or ev.tier != 2 or ev.week - w.week > 4 or ev.week - w.week < 1 or b.title:
 		return false
 	var stay := w.fighter(b.other(out_id))
+	if expanded(w) and (b.interim or ev.closed or ev.done or not b.has(out_id)):
+		return false
 	if stay == null or stay.retired:
 		return false
 	var best: Fighter = null
 	var best_d := 9999.0
 	for f: Fighter in w.in_division(b.division):
+		if expanded(w) and (f.id == out_id or Leagues.signed(f) or Rival.signed(f) or Reality.busy(f)):
+			continue
+		if expanded(w) and not on_roster(w, f) and (b.main_event or w.rank_of(stay) <= 15 or _candidate(w, f).is_empty()):
+			continue
 		if f.id == stay.id or not f.is_pro() or not Matchmaker.can_fight_on(w, f, ev.week) or not Matchmaker.can_face(w, stay, f):
 			continue
 		var r := w.rank_of(f)
 		if r < 0 or r == 0:
 			continue
 		var d := absf(f.level() - stay.level()) + (0.0 if on_roster(w, f) else 3.0)
+		if expanded(w):
+			if not f.injury.is_empty() or w.is_interim(f):
+				continue
+			if f.nation == ev.nation:
+				d -= 2.0
+			if ev.week - w.week < 2 and f.nation != ev.nation:
+				d += 3.0
+			if not on_roster(w, f):
+				d -= minf(3.0, f.streak * 0.75)
 		if d < best_d:
 			best_d = d
 			best = f
@@ -895,3 +1106,263 @@ static func replace(w: GameWorld, b: Bout, out_id: int) -> bool:
 	if mine or w.is_followed(best) or not on_roster(w, best):
 		w.add_news("contrato", "%s substitui em cima da hora e enfrenta %s na %s." % [best.display_name(), stay.display_name(), ev.name], [best.id, stay.id], mine)
 	return true
+
+# --- Mercado da edição com elenco completo ----------------------------------------------------
+
+## A consulta não cria ids nem avança o sorteio. A chave é opcional em carreiras anteriores.
+static func movements(w: GameWorld) -> Array:
+	var rows: Array = w.event_counters.get("_ufc_moves", []).duplicate(true)
+	# O JSON do save lê números como float. A interface usa ids e semanas inteiros.
+	for row: Dictionary in rows:
+		row.id = int(row.id)
+		row.week = int(row.week)
+		row.fights = int(row.fights)
+	return rows
+
+
+static func _log(w: GameWorld, f: Fighter, kind: String, reason: String, fights: int = 0) -> void:
+	var rows: Array = w.event_counters.get("_ufc_moves", [])
+	rows.push_front({"id": f.id, "week": w.week, "div": f.division, "kind": kind, "reason": reason, "fights": fights})
+	if rows.size() > 160:
+		rows.resize(160)
+	w.event_counters["_ufc_moves"] = rows
+
+
+## A aposentadoria e a mudança para a rival já têm suas próprias rotinas de cinturão e notícias.
+static func exit_record(w: GameWorld, f: Fighter, cause: String) -> void:
+	if not expanded(w) or not on_roster(w, f):
+		return
+	_log(w, f, "saida", cause)
+	f.promo = {"ex": w.week, "why": cause}
+
+
+static func openings(w: GameWorld, div: String) -> int:
+	if not expanded(w) or not has_division(w, div):
+		return 0
+	return maxi(0, int(w.event_counters.get("_ufc_slots_" + div, 0)) - roster(w, div).size())
+
+
+## Um retorno exige atividade depois da saída, inclusive quando a passagem anterior foi breve.
+static func _waiting(w: GameWorld, f: Fighter) -> bool:
+	if w.week - int(f.promo.get("decl", -99)) < 12:
+		return true
+	if not f.promo.has("ex"):
+		return false
+	var since := int(f.promo.ex)
+	if w.week - since < 26:
+		return true
+	var wins := 0
+	for idx in range(f.history.size() - 1, -1, -1):
+		var h: Dictionary = f.history[idx]
+		if int(h.get("week", -1)) <= since:
+			break
+		if h.get("res") == "V" and int(h.get("tier", 0)) < 2:
+			wins += 1
+			if wins >= 2 or _holds_cont_belt(w, f):
+				return false
+	return true
+
+
+static func _outside(w: GameWorld, f: Fighter) -> bool:
+	return f != null and not f.retired and f.is_pro() and has_division(w, f.division) and not on_roster(w, f) and not Leagues.signed(f) and not Rival.signed(f) and not Reality.busy(f) and not Doping.suspended(f) and not _waiting(w, f)
+
+
+## Até quatro resultados. O ranking e a vantagem no rating são os da noite da luta.
+## Assim, perder uma dividida para um favorito e perder sem reação têm custos diferentes.
+static func _form(w: GameWorld, f: Fighter, inside: bool) -> Dictionary:
+	var score := 0.0
+	var wins := 0
+	var losses := 0
+	var stops := 0
+	var misses := 0
+	var count := 0
+	var tests := 0
+	var start := int(f.promo.get("s", 0)) if inside else int(f.promo.get("ex", -1)) + 1
+	for i in range(f.history.size() - 1, -1, -1):
+		var h: Dictionary = f.history[i]
+		var age := w.week - int(h.get("week", -999))
+		if count == 4 or age > 104 or int(h.get("week", -999)) < start:
+			break
+		if (int(h.get("tier", 0)) == 2) != inside or h.get("res") not in ["V", "D", "E"]:
+			continue
+		var b := w.bout(int(h.get("bout", -1)))
+		var upset := false
+		var ranked := false
+		var emergency := false
+		if b != null and b.has(f.id):
+			if b.result.get("overturned", false):
+				continue
+			var pos := int(b.result.get("rb" if b.a == f.id else "ra", -1))
+			ranked = pos >= 0 and pos <= 15
+			upset = float(b.result.get("edge", 0)) * (1 if b.a == f.id else -1) < -55
+			emergency = b.short_notice == f.id
+			if f.id in b.weigh.get("missed", []):
+				misses += 1
+		var tough := ranked or upset
+		var weight := (1.0 - count * 0.14) * (0.65 if age > 60 else 1.0)
+		if h.res == "V":
+			wins += 1
+			var stop: bool = h.get("method") in ["KO", "TKO", "FIN"]
+			if stop:
+				stops += 1
+			score += weight * (1.0 + (0.55 if tough else 0.0) + (0.25 if stop else 0.0))
+		elif h.res == "D":
+			losses += 1
+			var close := String(h.get("detail", "")).contains("dividida")
+			if tough or close or emergency:
+				tests += 1
+			score -= weight * (0.45 if close or emergency else (0.7 if tough else 1.0))
+		count += 1
+	return {"score": score - misses * 0.6, "wins": wins, "losses": losses, "stops": stops, "misses": misses, "tests": tests}
+
+
+## Mercado regional. A observação aceita estreantes invictos e campeões de circuito,
+## mas nunca tira alguém de uma luta já assinada ou de um contrato de outra liga.
+static func _candidate(w: GameWorld, f: Fighter) -> Dictionary:
+	if f == null or f.bout_id >= 0 or not _outside(w, f) or w.age_of(f) > 39:
+		return {}
+	if f.suspension > 12 or int(f.injury.get("weeks", 0)) > 12 or not Decisions.find(w, "promo", f.id).is_empty():
+		return {}
+	var belt := _holds_cont_belt(w, f)
+	var wins := int(f.record.w)
+	var defeats := int(f.record.l)
+	var idle := w.week - f.last_fight_week
+	if not belt and (wins < 3 or wins <= defeats or f.streak < 1 or idle > 60):
+		return {}
+	var form := _form(w, f, false)
+	var score := prospect_score(w, f, form)
+	var reason := Fmt.plural(f.streak, "vitória consecutiva", "vitórias consecutivas") if f.streak > 1 else "Vitória na última luta"
+	if belt:
+		reason = "Cinturão do %s" % circuit_name(circuit_of(f))
+	elif f.promo.has("ex"):
+		reason = "%s desde a saída" % Fmt.plural(int(form.wins), "vitória", "vitórias")
+	elif int(form.stops) >= 2:
+		reason = "%d vitórias antes da decisão" % int(form.stops)
+	elif defeats == 0:
+		reason = "%d vitórias sem derrota" % wins
+	return {"id": f.id, "div": f.division, "score": roundi(score), "reason": reason}
+
+
+## A nota do olheiro do UFC para quem está fora (a mesma da contratação; 62 ou mais assina quando
+## abre vaga). `form` é o `_form` de fora do UFC ({} para calcular aqui).
+static func prospect_score(w: GameWorld, f: Fighter, form: Dictionary = {}) -> float:
+	if form.is_empty():
+		form = _form(w, f, false)
+	var wins := int(f.record.w)
+	var defeats := int(f.record.l)
+	var idle := w.week - f.last_fight_week
+	var score := f.level() * 0.60 + minf(wins, 10) * 1.2 + 12.0 * wins / maxi(1, wins + defeats)
+	score += float(form.score) * 4.0 + clampi(f.streak, -2, 5) * 2.0
+	score += (15.0 if _holds_cont_belt(w, f) else 0.0) + (3.0 if w.age_of(f) <= 26 else 0.0)
+	score -= maxf(0.0, float(idle - 26) / 3.0) + maxi(0, w.age_of(f) - 33)
+	return score
+
+
+static func prospects(w: GameWorld, div: String = "") -> Array:
+	var result := []
+	if not expanded(w):
+		return result
+	for f: Fighter in w.fighters.values():
+		if div != "" and f.division != div:
+			continue
+		var entry := _candidate(w, f)
+		if not entry.is_empty():
+			result.append(entry)
+	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.id < b.id if a.score == b.score else a.score > b.score)
+	return result
+
+
+static func recruit_block(w: GameWorld, f: Fighter) -> String:
+	if not expanded(w) or not w.plays_ufc():
+		return "A contratação é da presidência do UFC."
+	if f == null or w.fighter(f.id) != f or _candidate(w, f).is_empty():
+		return "O atleta não está disponível para assinar."
+	var seats := int(w.event_counters.get("_ufc_slots_" + f.division, 0))
+	if roster(w, f.division).size() >= seats + maxi(1, ceili(seats * 0.05)):
+		return "Categoria cheia. Aguarde uma saída."
+	return ""
+
+
+static func recruit(w: GameWorld, f: Fighter) -> String:
+	var block := recruit_block(w, f)
+	if block != "":
+		return block
+	sign_up(w, f, "presidente")
+	Rankings.rebuild(w)
+	return "%s assinou por %d lutas." % [f.short_name(), CONTRACT]
+
+
+static func _protected(w: GameWorld, f: Fighter) -> bool:
+	return w.rank_of(f) == 0 or w.is_interim(f) or (w.is_president() and Org.Eliminators.priority(w, f.division) == f.id)
+
+
+static func dismiss_block(w: GameWorld, f: Fighter) -> String:
+	if not expanded(w) or not w.plays_ufc() or f == null or w.fighter(f.id) != f or not on_roster(w, f):
+		return "Sem contrato com a sua organização."
+	if _protected(w, f):
+		return "Atleta com cinturão ou disputa prometida."
+	if f.bout_id >= 0 or Reality.busy(f):
+		return "Há um compromisso no calendário."
+	if int(w.rival.get("raid", {}).get("f", -1)) == f.id:
+		return "Resolva primeiro a proposta da liga rival."
+	if roster(w, f.division).size() <= 16:
+		return "A categoria precisa de pelo menos 16 atletas."
+	return ""
+
+
+static func dismiss(w: GameWorld, f: Fighter) -> String:
+	var block := dismiss_block(w, f)
+	if block != "":
+		return block
+	release(w, f, "dispensa pela presidência")
+	Rankings.rebuild(w)
+	return "%s deixou o elenco." % f.short_name()
+
+
+## A presidência administra as vagas. A reposição de emergência só atua em divisões
+## abaixo de 90% da lotação inicial. Contratações comuns competem por mérito dentro do peso.
+static func _scout_month(w: GameWorld) -> void:
+	var demand := {}
+	for d: Dictionary in divisions(w):
+		var div := String(d.id)
+		var need := openings(w, div)
+		if w.is_president():
+			need -= floori(0.10 * int(w.event_counters.get("_ufc_slots_" + div, 0)))
+		if need > 0:
+			demand[div] = mini(2, need)
+	if demand.is_empty():
+		return
+	for entry: Dictionary in prospects(w):
+		var div := String(entry.div)
+		if int(demand.get(div, 0)) <= 0:
+			continue
+		var f := w.fighter(int(entry.id))
+		# Quem deve participar da seletiva não assina direto na véspera do torneio.
+		if w.month() in [6, 7, 8] and not w.is_president() and dwcs_eligible(w, f) and not _holds_cont_belt(w, f):
+			continue
+		if not _holds_cont_belt(w, f) and f.streak < 2 and int(entry.score) < 62:
+			continue
+		_offer(w, f, "cinturao" if _holds_cont_belt(w, f) else "olheiro")
+		demand[div] -= 1
+
+
+## O prazo contratual pesa. Derrotas apertadas, histórico de título, cobertura de última
+## hora e força da oposição podem dar uma luta a mais. Um revés isolado não causa corte.
+static func _review(w: GameWorld, f: Fighter) -> void:
+	var losses := ufc_losses(f)
+	var expired := int(f.promo.n) <= 0
+	if not expired and losses < CUT_STREAK:
+		return
+	var form := _form(w, f, true)
+	var rank := w.rank_of(f)
+	var grace := f.titles_won > 0 or (rank >= 0 and rank <= 10) or int(form.tests) >= 2
+	var threshold := CUT_STREAK + (1 if grace else 0)
+	if not _protected(w, f):
+		if losses >= threshold and (float(form.score) <= -1.15 or (expired and float(form.score) <= -0.95)):
+			release(w, f, "%d derrotas seguidas" % losses)
+			return
+		if expired and not grace and losses >= 2 and float(form.score) <= -1.4:
+			release(w, f, "fim de contrato após %d derrotas" % losses)
+			return
+	if expired:
+		_renewal(w, f)

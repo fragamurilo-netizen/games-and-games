@@ -144,7 +144,7 @@ static func render(build: Callable) -> Image:
 	col.add_child(body)
 	col.add_child(UIKit.separator())
 	var foot := UIKit.hbox(8)
-	var brand := UIKit.label("NOITE DE LUTA", "Section")
+	var brand := UIKit.label("CAGEPULSE MMA", "Section")
 	brand.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(brand)

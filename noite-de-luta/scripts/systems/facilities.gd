@@ -1,6 +1,6 @@
 class_name Facilities
 extends RefCounted
-## A estrutura da academia do jogador: cinco partes que crescem em obras, de uma sala alugada a um
+## A estrutura da academia do jogador: oito partes que crescem em obras, de uma sala alugada a um
 ## centro de alto rendimento. Cada nível custa caro, leva semanas de obra (uma por vez), aumenta a
 ## manutenção da semana e muda o jogo de verdade: mais alunos, treino que rende mais, menos lesão,
 ## estrangeiro que topa vir morar e treinar aqui. As equipes rivais não têm obra: a reputação faz
@@ -157,6 +157,11 @@ static func week(w: GameWorld) -> void:
 
 # --- O que cada parte muda no jogo ---------------------------------------------------------------
 
+## Uma turma individual simultânea por área de tatame, contando a sala inicial.
+static func lesson_slots(t: Team) -> int:
+	return 1 + level(t, "tatame")
+
+
 ## Alunos a mais que a casa atende e quanto a procura e a mensalidade sobem.
 static func student_room(t: Team) -> float:
 	return 35.0 * level(t, "tatame")
@@ -287,4 +292,26 @@ static func effect_text(t: Team, key: String) -> String:
 			return "Corte de peso mais leve, recupera mais rápido" if lv > 0 else "Dieta por conta de cada um"
 		"midia":
 			return "Patrocínios %+d%%, mais gente quer treinar aqui" % int(round((media_k(t) - 1.0) * 100.0)) if lv > 0 else "Ninguém vê o que acontece na casa"
+	return ""
+
+
+## Prévia incremental da próxima obra. Não altera a equipe para simular a compra.
+static func upgrade_text(key: String, next: int) -> String:
+	match key:
+		"tatame":
+			return I18n.t("+35 alunos e %d horários individuais ao todo") % (1 + next)
+		"ringue":
+			return I18n.t("+12% de treino técnico e +7% no camp")
+		"fisico":
+			return I18n.t("+15% de treino físico e +3% no camp")
+		"recup":
+			return I18n.t("Risco de lesão no treino −%d%% ao todo") % (15 * next)
+		"aloja":
+			return I18n.t("Mais facilidade para trazer atletas de fora")
+		"video":
+			return I18n.t("Estudo do rival +%d%% ao todo") % (12 * next)
+		"nutri":
+			return I18n.t("+0,5 de recuperação por semana e corte de peso mais seguro")
+		"midia":
+			return I18n.t("Patrocínios +%d%% ao todo") % (8 * next)
 	return ""

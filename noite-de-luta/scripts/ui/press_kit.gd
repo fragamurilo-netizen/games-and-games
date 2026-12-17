@@ -81,6 +81,10 @@ static func _option(o: Dictionary, cb: Callable) -> PanelContainer:
 		v.add_child(effects(fx))
 	elif String(o.get("tag", "")) != "":
 		v.add_child(UIKit.colored(String(o["tag"]), UIColors.MUTED, "Caps", true))
+	var fit := int(o.get("fit", 0))
+	if fit != 0:
+		var note := I18n.t("Combina com o atleta. A moral sobe.") if fit > 0 else I18n.t("Foge do perfil. A moral cai.")
+		v.add_child(UIKit.colored(note, UIColors.GREEN if fit > 0 else UIColors.ORANGE, "Small", true))
 	h.add_child(v)
 	var arrow := UIKit.icon_rect("forward", 24, UIColors.DIM)
 	arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -118,7 +122,9 @@ static func presser_block(w: GameWorld, b: Bout, on_change: Callable) -> Control
 		v.add_child(line(w, me, String(b.press.get("q", "")), _tone(b, me)))
 		v.add_child(UIKit.label(String(b.press.get("r", "")), "H3", true))
 		return v
-	v.add_child(UIKit.kicker("A resposta de %s" % me.short_name()))
+	v.add_child(UIKit.kicker(I18n.t("Pergunta da imprensa")))
+	v.add_child(UIKit.label(Press.question(w, b), "H3", true))
+	v.add_child(UIKit.colored(Persona.mic_advice(me), UIColors.MUTED, "Small", true))
 	for o: Dictionary in Press.presser_options(w, b):
 		var oo := o
 		v.add_child(_option(o, func():
@@ -139,6 +145,11 @@ static func _result_sheet(head: String, me: Fighter, w: GameWorld, said: String,
 	v.add_child(line(w, me, said, UIColors.GOLD))
 	v.add_child(UIKit.label(String(res.get("text", "")), "H3", true))
 	v.add_child(effects(res.get("fx", [])))
+	var post: Dictionary = res.get("post", {})
+	var other := w.fighter(int(post.get("o", -1)))
+	if post.has("reply") and other != null:
+		v.add_child(UIKit.kicker(I18n.t("Resposta nas redes")))
+		v.add_child(line(w, other, String(post.reply), UIColors.ACCENT))
 	v.add_child(UIKit.button("Continuar", "PrimaryButton", func(): UIManager.close_modal()))
 	UIManager.show_modal(v, true)
 
@@ -168,8 +179,16 @@ static func _fill_talk(w: GameWorld, b: Bout, me: Fighter, body: VBoxContainer, 
 	if Press.talk_done(b):
 		body.add_child(line(w, me, String(b.press.get("tq", "")), _tone(b, me)))
 		body.add_child(UIKit.label(String(b.press.get("tr", "")), "H3", true))
+		var other := w.fighter(int(b.press.get("respondent", -1)))
+		if b.press.has("reply") and other != null:
+			body.add_child(UIKit.kicker(I18n.t("Resposta nas redes")))
+			body.add_child(line(w, other, String(b.press.reply), UIColors.ACCENT))
+		if not Social.timeline(w, "todas", b.id).is_empty():
+			body.add_child(UIKit.button(I18n.t("Ver repercussão"), "GhostButton", func(): UIManager.push("combate", {"tab": "redes", "bout": b.id}), "chat"))
 		return
-	body.add_child(UIKit.kicker("O microfone é de %s" % me.short_name()))
+	body.add_child(UIKit.kicker(I18n.t("Ao vivo com %s") % me.short_name()))
+	body.add_child(UIKit.label(Press.question(w, b), "H3", true))
+	body.add_child(UIKit.colored(Persona.mic_advice(me), UIColors.MUTED, "Small", true))
 	for o: Dictionary in opts:
 		var oo := o
 		body.add_child(_option(o, func():

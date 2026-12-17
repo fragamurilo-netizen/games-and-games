@@ -3,7 +3,8 @@ extends BaseScreen
 ## as notícias, as matérias (com leitura), o peso por peso, as listas, as promessas, os
 ## aposentados e os bastidores. Os dois papéis abrem pelo Início.
 
-const HATS := {"cinturao": "Cinturão", "resultado": "Resultado", "equipe": "Academia", "organizacao": "Liga", "aposentadoria": "Aposentadoria",
+const Reel := preload("res://scripts/systems/fight_reel.gd")
+const HATS := {"coletiva": "Coletiva", "perfil": "Perfil", "cinturao": "Cinturão", "resultado": "Resultado", "equipe": "Academia", "organizacao": "Liga", "aposentadoria": "Aposentadoria",
 	"marco": "Marco", "olheiro": "Olheiro", "mercado": "Mercado", "rivalidade": "Rivalidade", "tv": "Contrato de TV", "premio": "Prêmios",
 	"hall": "Hall da Fama", "categoria": "Categoria", "visual": "Visual", "meta": "Temporada", "apoio": "Cidade", "conquista": "Conquista",
 	"noite": "A noite", "circuito": "Pelo mundo", "anuncio": "Luta marcada", "ranking": "Ranking", "baixa": "Fora da luta", "vida": "Vida", "liga": "Outras ligas", "dinheiro": "Dinheiro", "contrato": "Contrato",
@@ -13,6 +14,11 @@ const TABS := [["capa", "Capa"], ["noticias", "Notícias"], ["redes", "Redes"], 
 	["listas", "Listas"], ["promessas", "Promessas"], ["aposentados", "Aposentados"], ["bastidores", "Bastidores"]]
 
 var _tab := "capa"
+var _news_mode := "todas"
+var _news_count := 20
+var _feed_mode := "todas"
+var _feed_count := 12
+var _bout_filter := -1
 var _fem := false
 ## Matéria aberta para leitura (vazia = as abas).
 var _art: Dictionary = {}
@@ -22,6 +28,8 @@ func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = "Combate"
 	_tab = String(p.get("tab", "capa"))
+	_bout_filter = int(p.get("bout", -1))
+	_feed_mode = String(p.get("mode", "todas"))
 	_art = p.get("art", {})
 
 
@@ -30,15 +38,17 @@ func refresh() -> void:
 	if w == null:
 		return
 	Combate.ensure(w)
-	screen_subtitle = "Edição de %s" % GameWorld.week_short(w.week)
+	screen_subtitle = (I18n.t("Simulação · %s") if RealWorld.is_real(w) else I18n.t("Edição de %s")) % GameWorld.week_short(w.week)
 	UIManager.refresh_chrome()
 	var c := reset()
 	if not _art.is_empty():
 		_reader(w, c, _art)
 		return
-	c.add_child(_masthead())
+	if _tab not in ["noticias", "redes"]:
+		c.add_child(_masthead())
 	c.add_child(UIKit.scroll_tabs(TABS, _tab, func(k: String):
 		_tab = k
+		_bout_filter = -1
 		scroll().scroll_vertical = 0
 		refresh()))
 	match _tab:
@@ -86,9 +96,11 @@ func _masthead() -> Control:
 	logo.add_theme_color_override(&"font_color", UIColors.ON_INK)
 	logo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(logo)
-	var ic := UIKit.icon_rect("news", 40, UIColors.ON_INK)
-	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(ic)
+	var watch := UIKit.button("CagePulse TV", "TextButton", func(): UIManager.push("highlights"), "play")
+	watch.add_theme_color_override(&"font_color", UIColors.ON_INK)
+	watch.add_theme_color_override(&"icon_normal_color", UIColors.INK_ACCENT)
+	UIKit.fit_font(logo, UITokens.F_SECTION)
+	h.add_child(watch)
 	p.add_child(h)
 	return p
 
@@ -149,7 +161,7 @@ func _front(w: GameWorld, c: VBoxContainer) -> void:
 func _headline(w: GameWorld, a: Dictionary) -> Control:
 	var p := UIKit.ink_card(func(card: VBoxContainer):
 		var ids: Array = a.get("f", [])
-		if ids.size() >= 2 and String(a["k"]) in ["resultado", "previa", "rivalidade", "memoria"] and w.fighter(int(ids[0])) != null and w.fighter(int(ids[1])) != null:
+		if ids.size() >= 2 and String(a["k"]) in ["resultado", "previa", "rivalidade", "memoria", "analise"] and w.fighter(int(ids[0])) != null and w.fighter(int(ids[1])) != null:
 			card.add_child(FightKit.faceoff(w, w.fighter(int(ids[0])), w.fighter(int(ids[1])), 150, false))
 		elif not ids.is_empty() and w.fighter(int(ids[0])) != null:
 			var pr := FightKit.portrait(w, w.fighter(int(ids[0])), 190, FightKit.tone_of(w, w.fighter(int(ids[0]))))
@@ -256,7 +268,7 @@ func _reader(w: GameWorld, c: VBoxContainer, a: Dictionary) -> void:
 		var f := w.fighter(int(id))
 		if f != null:
 			fs.append(f)
-	if fs.size() >= 2 and String(a["k"]) in ["resultado", "previa", "rivalidade", "memoria"]:
+	if fs.size() >= 2 and String(a["k"]) in ["resultado", "previa", "rivalidade", "memoria", "analise"]:
 		card.add_child(FightKit.faceoff(w, fs[0], fs[1], 150, false))
 	elif not fs.is_empty():
 		var pr := FightKit.portrait(w, fs[0], 160, FightKit.tone_of(w, fs[0]))
@@ -264,7 +276,7 @@ func _reader(w: GameWorld, c: VBoxContainer, a: Dictionary) -> void:
 		card.add_child(pr)
 	card.add_child(UIKit.label(String(a["l"]), "H3", true))
 	for p: String in a.get("p", []):
-		if p.begins_with("\""):
+		if p.begins_with("\"") or p.begins_with("“"):
 			card.add_child(UIKit.colored(p, UIColors.ACCENT, "", true))
 		else:
 			card.add_child(UIKit.label(p, "", true))
@@ -274,6 +286,7 @@ func _reader(w: GameWorld, c: VBoxContainer, a: Dictionary) -> void:
 		var pa := int(a["poll"])
 		card.add_child(UIKit.versus_row("", "%d%%" % pa, "%d%%" % (100 - pa), float(pa), float(100 - pa)))
 	c.add_child(UIKit.card_panel(card))
+	_coverage(w, c, w.bout(int(a.get("bout", -1))), true)
 	var rows: Array = []
 	for f: Fighter in fs:
 		var fid := f.id
@@ -290,34 +303,87 @@ func _news_rows(w: GameWorld, limit: int) -> Array:
 	for i in range(w.news.size() - 1, -1, -1):
 		if rows.size() >= limit:
 			break
-		rows.append(DashKit._news_row(w, w.news[i], HATS))
+		rows.append(DashKit._news_row(w, w.news[i], HATS, true))
 	return rows
 
 
+## Notícias e posts compartilham a mesma lista de atletas acompanhados.
 func _news(w: GameWorld, c: VBoxContainer) -> void:
-	if w.news.is_empty():
-		c.add_child(UIKit.state_block("empty", "Semana calma no mundo do MMA."))
+	c.add_child(UIKit.segment([["todas", "Últimas"], ["seguindo", "Seguindo"], ["lutas", "Lutas"], ["mercado", "Mercado"]], _news_mode, func(k: String):
+		_news_mode = k
+		_news_count = 20
+		scroll().scroll_vertical = 0
+		refresh()))
+	var news: Array = []
+	for i in range(w.news.size() - 1, -1, -1):
+		var item: Dictionary = w.news[i]
+		var kind := String(item.get("kind", ""))
+		if _news_mode == "seguindo" and not (item.get("fighters", []) as Array).any(func(id):
+			var f := w.fighter(int(id))
+			return w.is_followed(f) or w.is_user_fighter(f)):
+			continue
+		if _news_mode == "lutas" and kind not in ["coletiva", "cinturao", "resultado", "noite", "circuito", "anuncio", "baixa", "ranking", "rivalidade", "premio"]:
+			continue
+		if _news_mode == "mercado" and kind not in ["mercado", "liga", "dinheiro", "contrato", "tv", "organizacao", "equipe", "aposentadoria"]:
+			continue
+		news.append(item)
+	if _news_mode == "todas":
+		var arts := Combate.articles(w)
+		for a: Dictionary in arts:
+			if int(a.get("wk", -1)) < w.week - 1:
+				break
+			if a.has("bout"):
+				c.add_child(_story_lead(w, a))
+				break
+	if news.is_empty():
+		var msg := I18n.t("Sem notícias dos atletas que você segue ou da sua equipe.") if _news_mode == "seguindo" else I18n.t("Ainda não há notícias nesta seção.")
+		c.add_child(UIKit.state_block("empty", msg))
 		return
 	var wk := -1
 	var rows: Array = []
-	var n := 0
-	for i in range(w.news.size() - 1, -1, -1):
-		var it: Dictionary = w.news[i]
+	for it: Dictionary in news.slice(0, _news_count):
 		if int(it["week"]) != wk:
 			if not rows.is_empty():
 				c.add_child(UIKit.menu_group(rows))
 				rows = []
 			wk = int(it["week"])
-			c.add_child(UIKit.section_header("Semana de " + GameWorld.week_short(wk)))
-		rows.append(DashKit._news_row(w, it, HATS))
-		n += 1
-		if n >= 80:
-			break
+			c.add_child(UIKit.section_header(GameWorld.week_short(wk)))
+		rows.append(DashKit._news_row(w, it, HATS, true))
 	if not rows.is_empty():
 		c.add_child(UIKit.menu_group(rows))
+	if news.size() > _news_count:
+		c.add_child(UIKit.button(I18n.t("Notícias anteriores"), "GhostButton", func():
+			_news_count += 20
+			refresh()))
 
 
-# --- Matérias --------------------------------------------------------------------------------
+func _story_lead(w: GameWorld, a: Dictionary) -> Control:
+	var p := UIKit.ink_card(func(card: VBoxContainer):
+		var k := I18n.t("Em destaque") + "   /   " + String(a.get("ev", Combate.kind_name(String(a.k))))
+		card.add_child(UIKit.colored(k.to_upper(), UIColors.ON_INK, "Caps", true))
+		var h := UIKit.hbox(UITokens.S2)
+		var ids: Array = a.get("f", [])
+		if ids.size() >= 2:
+			var f := w.fighter(int(ids[0]))
+			var o := w.fighter(int(ids[1]))
+			if f != null and o != null:
+				var faces := FightKit.faceoff(w, f, o, 80, false)
+				faces.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				faces.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+				h.add_child(faces)
+		var headline := UIKit.label(String(a.t), "Section", true)
+		headline.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		h.add_child(headline)
+		var arrow := UIKit.icon_rect("forward", 24, UIColors.ON_INK)
+		arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(arrow)
+		card.add_child(h), UITokens.S2)
+	var tap := Button.new()
+	tap.theme_type_variation = "RowOverlay"
+	tap.pressed.connect(func(): _open(a))
+	UIKit.attach_row_overlay(p, tap)
+	return p
+
 
 func _articles(w: GameWorld, c: VBoxContainer) -> void:
 	var lst := Combate.articles(w)
@@ -493,68 +559,221 @@ func _gossip_row(w: GameWorld, g: Dictionary) -> PanelContainer:
 
 # --- Redes (1.56.0) --------------------------------------------------------------------------
 
-## O que os atletas postaram, das últimas semanas para trás (ver Social).
+## Redes. O atleta dá acesso à ficha e a discussão abre a cobertura da luta.
 func _social(w: GameWorld, c: VBoxContainer) -> void:
-	var lst: Array = Social.feed(w).duplicate()
-	if lst.is_empty():
-		c.add_child(UIKit.state_block("empty", "Ninguém postou nada que valesse a pena ainda."))
+	if _bout_filter >= 0:
+		var b := w.bout(_bout_filter)
+		var a := w.fighter(b.a) if b != null else null
+		var o := w.fighter(b.b) if b != null else null
+		var title := I18n.t("Repercussão") if a == null or o == null else "%s vs %s" % [a.short_name(), o.short_name()]
+		c.add_child(UIKit.section_header(title, I18n.t("Ver tudo"), func():
+			_bout_filter = -1
+			_feed_mode = "todas"
+			scroll().scroll_vertical = 0
+			refresh()))
+	else:
+		c.add_child(UIKit.segment([["todas", "Recentes"], ["alta", "Em alta"], ["seguindo", "Seguindo"]], _feed_mode, func(k: String):
+			_feed_mode = k
+			_feed_count = 12
+			scroll().scroll_vertical = 0
+			refresh()))
+		_desk(w, c)
+	if _bout_filter >= 0:
+		_coverage(w, c, w.bout(_bout_filter), false)
+	var rows := Social.timeline(w, _feed_mode, _bout_filter)
+	if rows.is_empty():
+		var msg := I18n.t("Siga atletas pela estrela ao lado do nome. As publicações e menções da equipe também aparecem aqui.") if _feed_mode == "seguindo" else I18n.t("Nenhuma publicação neste período.")
+		c.add_child(UIKit.state_block("empty", msg))
 		return
-	lst.reverse()
 	var wk := -1
-	var rows: Array = []
-	for p: Dictionary in lst.slice(0, 60):
-		if w.fighter(int(p["f"])) == null:
+	for i in mini(_feed_count, rows.size()):
+		var p: Dictionary = rows[i]
+		if _feed_mode != "alta" and int(p.wk) != wk:
+			wk = int(p.wk)
+			c.add_child(UIKit.section_header(GameWorld.week_short(wk)))
+		c.add_child(_post_row(w, p, i == 0 and _feed_mode == "alta"))
+	if rows.size() > _feed_count:
+		c.add_child(UIKit.button(I18n.t("Mais publicações"), "GhostButton", func():
+			_feed_count += 12
+			refresh()))
+
+
+func _desk(w: GameWorld, c: VBoxContainer) -> void:
+	if w.is_president():
+		return
+	for d: Dictionary in w.decisions:
+		if d.k != "crise" or not w.is_user_fighter(w.fighter(int(d.f))):
 			continue
-		if int(p["wk"]) != wk:
-			if not rows.is_empty():
-				c.add_child(UIKit.menu_group(rows))
-				rows = []
-			wk = int(p["wk"])
-			c.add_child(UIKit.section_header("Semana de " + GameWorld.week_short(wk)))
-		rows.append(_post_row(w, p))
-	if not rows.is_empty():
-		c.add_child(UIKit.menu_group(rows))
+		var id := int(d.id)
+		c.add_child(UIKit.menu_group([UIKit.menu_row("bell", String(d.t), Decisions.due_text(w, d), func(): DecisionSheet.open(w, id, refresh))]))
+	var roster := w.user_fighters().filter(func(f: Fighter): return f.is_pro())
+	if roster.is_empty():
+		return
+	var ready := roster.filter(func(f: Fighter): return Social.can_publish(w, f))
+	if not ready.is_empty():
+		c.add_child(UIKit.section_header(I18n.t("Assessoria"), I18n.t("Publicar pela equipe"), func():
+			if ready.size() == 1:
+				_compose(w, ready[0])
+				return
+			var v := UIKit.vbox(UITokens.S2)
+			v.custom_minimum_size.x = 540
+			v.add_child(UIKit.label(I18n.t("Quem vai falar?"), "Section"))
+			for f: Fighter in ready:
+				v.add_child(FightKit.fighter_row(w, f, func():
+					UIManager.close_modal()
+					_compose(w, f), I18n.t("%s seguidores") % Social.followers_text(f)))
+			UIManager.show_modal(v, true)))
+	elif int(w.site.get("team_post", -1)) == w.week:
+		c.add_child(UIKit.colored(I18n.t("A equipe já publicou nesta semana."), UIColors.MUTED, "Small", true))
+	else:
+		var next := 999
+		for f: Fighter in roster:
+			if Decisions.find(w, "crise", f.id).is_empty():
+				next = mini(next, int(f.social.get("campaign", -999)) + Social.CAMPAIGN_GAP - w.week)
+		if next > 0 and next < 999:
+			c.add_child(UIKit.colored(I18n.t("Próxima publicação da equipe em %s.") % GameWorld.week_short(w.week + next), UIColors.MUTED, "Small", true))
 
 
-func _post_row(w: GameWorld, p: Dictionary) -> PanelContainer:
-	var f := w.fighter(int(p["f"]))
-	var h := UIKit.hbox(UITokens.S2)
-	var pr := FightKit.portrait(w, f, 56)
-	pr.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	h.add_child(pr)
-	var v := UIKit.vbox(2)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var top := UIKit.hbox(6)
-	var nm := UIKit.label(f.display_name(), "H3")
-	nm.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(nm)
-	var k := String(p.get("k", ""))
-	var col := UIColors.BLUE
-	match k:
-		"provoca", "resposta":
-			col = UIColors.RED
-		"polemica":
-			col = UIColors.ORANGE
-		"vitoria":
-			col = UIColors.GREEN
-		"derrota":
-			col = UIColors.MUTED
-		"publi":
-			col = UIColors.GOLD
-	top.add_child(UIKit.colored(String(Social.KIND_NAMES.get(k, "Post")), col, "Caps"))
-	v.add_child(top)
-	var hd := UIKit.colored("%s · %s seguidores" % [Social.handle(f), Social.followers_text(f)], UIColors.MUTED, "Small")
-	hd.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	v.add_child(hd)
-	var t := UIKit.label(String(p["t"]), "", true)
-	t.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	v.add_child(t)
-	v.add_child(UIKit.colored("%s curtidas" % Fmt.thousands(int(p.get("lk", 0))), UIColors.MUTED, "Small"))
-	h.add_child(v)
-	var fid := f.id
-	return UIKit.tap_row(h, func(): UIManager.push("fighter", {"id": fid}))
+func _compose(w: GameWorld, f: Fighter) -> void:
+	var options := Social.pitches(w, f)
+	if options.is_empty():
+		refresh()
+		return
+	var v := UIKit.vbox(UITokens.S2)
+	v.custom_minimum_size.x = 540
+	v.add_child(UIKit.label(I18n.t("Publicar pela equipe"), "Section"))
+	v.add_child(_author(w, f, false))
+	v.add_child(UIKit.label(Persona.mic_advice(f), "Body", true))
+	v.add_child(UIKit.colored(I18n.t("Uma publicação por semana. Cada atleta espera quatro semanas para publicar de novo."), UIColors.MUTED, "Small", true))
+	for option: Dictionary in options:
+		var choice := option
+		var lines := UIKit.vbox(6)
+		lines.add_child(UIKit.label(String(choice.title), "H3", true))
+		lines.add_child(PressKit.quote(String(choice.quote), "Body"))
+		lines.add_child(UIKit.colored(String(choice.tag), UIColors.ORANGE if int(choice.fit) < 0 else UIColors.GREEN, "Small", true))
+		v.add_child(UIKit.tap_row(lines, func():
+			var post := Social.publish(w, f, String(choice.k), int(choice.get("target", -1)))
+			UIManager.close_modal()
+			if post.is_empty():
+				refresh()
+				return
+			GameManager.save_now()
+			_feed_mode = "todas"
+			scroll().scroll_vertical = 0
+			refresh()
+			UIManager.toast(I18n.t("Publicação no ar.")), "CardFlat"))
+	v.add_child(UIKit.button(I18n.t("Cancelar"), "GhostButton", func(): UIManager.close_modal()))
+	UIManager.show_modal(v, true)
+
+
+func _author(w: GameWorld, f: Fighter, interactive: bool = true) -> Control:
+	var body := UIKit.hbox(UITokens.S2)
+	var pic := FightKit.portrait(w, f, 68, FightKit.tone_of(w, f))
+	pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	body.add_child(pic)
+	var labels := UIKit.vbox(0)
+	labels.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	labels.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var name_tag := UIKit.fit_font(UIKit.label(f.display_name(), "H3"), 18)
+	name_tag.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	labels.add_child(name_tag)
+	var who := I18n.t("%s · %s seguidores") % [Social.handle(f), Social.followers_text(f)]
+	labels.add_child(UIKit.colored(who, UIColors.MUTED, "Small", true))
+	body.add_child(labels)
+	if not interactive:
+		return body
+	var row := UIKit.hbox(UITokens.S2)
+	var tap := UIKit.tap_row(body, func(): UIManager.push("fighter", {"id": f.id}))
+	tap.add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
+	tap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(tap)
+	var follows := w.is_followed(f)
+	var star := UIKit.icon_button("star" if not follows else "check", func():
+		w.toggle_follow(f)
+		GameManager.save_now()
+		refresh(), I18n.t("Deixar de seguir") if follows else I18n.t("Seguir atleta"))
+	star.modulate = UIColors.GOLD if follows else UIColors.DIM
+	row.add_child(star)
+	return row
+
+
+func _post_row(w: GameWorld, p: Dictionary, featured: bool = false) -> PanelContainer:
+	var fill := func(card: VBoxContainer):
+		var f := w.fighter(int(p.f))
+		var other := w.fighter(int(p.get("o", -1)))
+		var kind := String(p.get("k", ""))
+		var accent := UIColors.ACCENT
+		if kind in ["provoca", "resposta", "desafio", "polemica"]:
+			accent = UIColors.RED
+		elif kind in ["vitoria", "equipe"]:
+			accent = UIColors.GREEN
+		elif kind in ["coletiva", "pesagem", "entrevista", "promessa"]:
+			accent = UIColors.GOLD
+		var tag := I18n.t(String(Social.KIND_NAMES.get(kind, "Post"))).to_upper()
+		var b := w.bout(int(p.get("b", -1)))
+		if b != null and _bout_filter < 0 and w.event(b.event_id) != null and _feed_mode != "alta":
+			tag += "   /   " + w.event(b.event_id).name.to_upper()
+		if _feed_mode == "alta":
+			tag += "   /   " + GameWorld.week_short(int(p.wk)).to_upper()
+		if featured:
+			tag = I18n.t("EM ALTA") + "   /   " + tag
+		card.add_child(UIKit.colored(tag, accent, "Caps", true))
+		card.add_child(_author(w, f))
+		var t := UIKit.label(String(p.t), "H3" if featured else "Body", true)
+		t.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		card.add_child(t)
+		if other != null and p.has("reply"):
+			var inset := UIKit.hbox(12)
+			var bar := ColorRect.new()
+			bar.color = UIColors.RED
+			bar.custom_minimum_size.x = 4
+			inset.add_child(bar)
+			var reply := UIKit.vbox(4)
+			reply.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			reply.add_child(_author(w, other))
+			reply.add_child(UIKit.label(String(p.reply), "Body", true))
+			inset.add_child(reply)
+			card.add_child(inset)
+		elif other != null and not String(p.t).contains(Social.handle(other)) and not String(p.t).contains(other.short_name()):
+			var mention := UIKit.button(Social.handle(other), "TextButton", func(): UIManager.push("fighter", {"id": other.id}))
+			mention.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			mention.custom_minimum_size.y = 46
+			card.add_child(mention)
+		var reactions := UIKit.hbox(8)
+		var heart := UIKit.icon_rect("heart", 22, UIColors.RED)
+		heart.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		reactions.add_child(heart)
+		var count := Fmt.plural(int(p.get("lk", 0)), I18n.t("curtida"), I18n.t("curtidas"))
+		if int(p.get("gain", 0)) > 0:
+			count += I18n.t(" · +%s seguidores") % Fmt.thousands(int(p.gain))
+		var likes := UIKit.colored(count, UIColors.MUTED, "Small", true)
+		likes.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		reactions.add_child(likes)
+		if b != null and _bout_filter < 0:
+			reactions.add_child(UIKit.button(I18n.t("Ver cobertura"), "TextButton", func(): UIManager.push("combate", {"tab": "redes", "bout": b.id})))
+		card.add_child(reactions)
+	if featured:
+		return UIKit.ink_card(fill, 10)
+	var card := UIKit.card("Card", 10)
+	fill.call(card)
+	return UIKit.card_panel(card)
+
+
+func _coverage(w: GameWorld, c: VBoxContainer, b: Bout, reader: bool) -> void:
+	if b == null:
+		return
+	if Reel.playable(w, b):
+		c.add_child(UIKit.button("CagePulse TV", "InkButton", func(): UIManager.push("replay", {"bout": b.id}), "play"))
+	elif w.event(b.event_id) != null:
+		c.add_child(UIKit.button(I18n.t("Ver o card"), "GhostButton", func(): UIManager.push("event", {"id": b.event_id})))
+	if reader:
+		if not Social.timeline(w, "todas", b.id).is_empty():
+			c.add_child(UIKit.menu_group([UIKit.menu_row("chat", I18n.t("Reações à luta"), I18n.t("Acompanhar a conversa nas redes"), func(): UIManager.push("combate", {"tab": "redes", "bout": b.id}))]))
+		return
+	for a: Dictionary in Combate.articles(w):
+		if int(a.get("bout", -1)) == b.id:
+			c.add_child(article_row(w, a))
+			break
 
 
 # --- Outras ligas (1.56.0) -------------------------------------------------------------------
@@ -567,7 +786,7 @@ func _leagues(w: GameWorld, c: VBoxContainer) -> void:
 			_real_orgs(c)
 		return
 	for o: String in Leagues.KINDS:
-		var od: Dictionary = Leagues.ORGS[o]
+		var od := Leagues.spec(w, o)
 		var card := UIKit.card("Card", UITokens.S1)
 		var h := UIKit.hbox(UITokens.S2)
 		var ident := Promotions.ident_of_name(w, Leagues.short_of(o) + " 1")
@@ -641,7 +860,7 @@ func _vfl_season(w: GameWorld, c: VBoxContainer) -> void:
 	var b: Dictionary = s.get("b", {})
 	if b.is_empty():
 		return
-	c.add_child(UIKit.section_header("Temporada %d da VFL" % int(s.get("y", w.year()))))
+	c.add_child(UIKit.section_header("Temporada %d da %s" % [int(s.get("y", w.year())), Leagues.short_of("vfl")]))
 	var rows: Array = []
 	for div: String in b:
 		var br: Dictionary = b[div]

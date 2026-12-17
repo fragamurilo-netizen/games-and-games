@@ -36,13 +36,19 @@ func refresh() -> void:
 	var challenger := w.fighter(int(params.get("challenger", -1)))
 	if challenger != null and _div == "p4p":
 		_div = challenger.division
-	screen_subtitle = ("Escolha quem %s vai desafiar" % challenger.short_name()) if challenger != null else ("Peso por peso" if _div == "p4p" else Matchmaker.division_title(_div))
+	if challenger != null and _div == "bmf":
+		_div = challenger.division
+	screen_subtitle = ("Escolha quem %s vai desafiar" % challenger.short_name()) if challenger != null else ("Peso por peso" if _div == "p4p" else ("Cinturão BMF" if _div == "bmf" else Matchmaker.division_title(_div)))
 	UIManager.refresh_chrome()
 	var c := reset()
 	if challenger == null:
+		if w.plays_ufc() or (Promotions.licensed() and Promotions.ready(w)):
+			c.add_child(UIKit.button("Elenco UFC", "GhostButton", UIManager.push.bind("ufc_roster", {"career":true, "div":"" if _div == "bmf" else _div}), "users"))
 		c.add_child(UIKit.segment([["m", "Masculino"], ["f", "Feminino"]], _sex, func(k: String):
 			_sex = k
 			_shown = 50
+			if _div != "p4p":
+				_div = "p4p" if _div == "bmf" else _div
 			if _div != "p4p":
 				for d: Dictionary in DataDB.divisions():
 					if String(d["sex"]) == k:
@@ -51,6 +57,8 @@ func refresh() -> void:
 			_switch_view()))
 		# O peso por peso vem antes das categorias, como na página de rankings do UFC.
 		var items: Array = [["p4p", "Peso por peso"]]
+		if _sex == "m":
+			items.append(["bmf", "BMF"])
 		for d: Dictionary in DataDB.divisions():
 			if String(d["sex"]) == _sex:
 				items.append([String(d["id"]), String(d["name"])])
@@ -61,12 +69,23 @@ func refresh() -> void:
 	if _div == "p4p":
 		_p4p(c, w)
 		return
+	if _div == "bmf":
+		_bmf(c, w)
+		return
 	var limit := float(DataDB.division(_div).get("limit_kg", 0.0))
 	var roster_on := Promotions.ready(w)
 	var n_rank := (w.rankings.get(_div, []) as Array).size()
 	var metrics := UIKit.hbox(10)
 	var in_league := Promotions.roster(w, _div).size() if roster_on else Rankings.lgc_size(_div)
-	for datum: Array in [[Fmt.kg(limit), I18n.t("Pesagem")], [str(n_rank), I18n.t("No ranking")], [str(in_league), Promotions.top_short()]]:
+	var metric := Promotions.top_short() if Promotions.has_division(w, _div) else I18n.t("Fora do UFC")
+	# Categoria que o UFC desta edição não tem (peso-pena feminino): todas estão fora dele.
+	var no_belt := roster_on and not Promotions.has_division(w, _div)
+	if no_belt:
+		in_league = n_rank
+	if w.plays_ufc() and not Promotions.expanded(w):
+		in_league = Org.roster(w, _div).filter(func(f: Fighter) -> bool: return not Rival.signed(f) and not Leagues.signed(f)).size()
+		metric = "Elegíveis"
+	for datum: Array in [[Fmt.kg(limit), I18n.t("Pesagem")], [str(n_rank), I18n.t("No ranking")], [str(in_league), metric]]:
 		if metrics.get_child_count() > 0:
 			var rule := ColorRect.new()
 			rule.color = UIColors.LINE
@@ -84,7 +103,10 @@ func refresh() -> void:
 		metrics.add_child(v)
 	c.add_child(metrics)
 	var champ := w.fighter(int(w.champions.get(_div, -1)))
-	if champ != null:
+	if no_belt:
+		c.add_child(UIKit.state_block("empty", I18n.t("Sem cinturão no %s") % Promotions.top_short(),
+			I18n.t("O %s encerrou esta categoria. Elas lutam em eventos regionais e podem descer de peso para entrar no %s.") % [Promotions.top_short(), Promotions.top_short()]))
+	elif champ != null:
 		# O campeão no alto da categoria, numa faixa preta, como na página de rankings dos sites de
 		# liga: o rosto com o cinturão, o nome em letra de cartaz, o cartel e as defesas.
 		var band := UIKit.ink_link(func(card: VBoxContainer): _champ_body(w, champ, card), func(): _open(w, champ, challenger), UITokens.S1)
@@ -95,7 +117,7 @@ func refresh() -> void:
 		c.add_child(band)
 	else:
 		c.add_child(UIKit.state_block("empty", "Cinturão vago", I18n.t("A liga procura dois desafiantes disponíveis para a disputa.")))
-	if challenger == null:
+	if challenger == null and not no_belt:
 		c.add_child(DivisionDesk.title_race(w, _div))
 	var lst: Array = w.rankings.get(_div, [])
 	c.add_child(RosterKit.view_switch(_switch_view))
@@ -221,6 +243,41 @@ func _p4p(c: VBoxContainer, w: GameWorld) -> void:
 			line = "#%d %s" % [w.rank_of(f), line]
 		var col := UIColors.ACCENT if mine else (UIColors.GOLD if champ else Color(0, 0, 0, 0))
 		c.add_child(FightKit.fighter_row(w, f, func(): _open(w, f, null), line, col, "", null, "", Color(0, 0, 0, 0), _rank_number(i + 1, mine)))
+
+
+## 3.31: o cinturão BMF, fora das categorias: o dono, a próxima luta que vale o título e a linhagem.
+func _bmf(c: VBoxContainer, w: GameWorld) -> void:
+	c.add_child(UIKit.label("Título simbólico do lutador mais casca-grossa. Não é de categoria e não mexe no ranking: vale em lutas de cinco rounds escolhidas pelo espetáculo.", "Small", true))
+	var h := Bmf.holder(w)
+	if h != null:
+		var line := "%s · %s" % [Matchmaker.division_title(h.division), h.record_text()]
+		var since := int(w.bmf.get("since", 0))
+		if since != 0:
+			line += " · desde %d" % int(GameWorld.date_of(since)["year"])
+		c.add_child(FightKit.fighter_row(w, h, func(): _open(w, h, null), line, UIColors.GOLD))
+	else:
+		c.add_child(UIKit.state_block("empty", "Cinturão vago", "A liga junta dois nomes populares dos leves ou dos meio-médios para a disputa."))
+	var nb := Bmf.booked(w)
+	if nb != null:
+		var ev := w.event(nb.event_id)
+		var fa := w.fighter(nb.a)
+		var fb := w.fighter(nb.b)
+		c.add_child(UIKit.section_header("Próxima luta pelo título"))
+		c.add_child(UIKit.label("%s vs %s · %s" % [fa.display_name(), fb.display_name(), ev.name if ev != null else GameWorld.week_short(nb.week)], "H3", true))
+	var line_items := Bmf.lineage(w)
+	if not line_items.is_empty():
+		c.add_child(UIKit.section_header("Linhagem"))
+		for x: Array in line_items:
+			var f := w.fighter(int(x[1]))
+			var yr := int(GameWorld.date_of(int(x[0]))["year"])
+			var txt := "%d · %s %s" % [yr, String(x[2]), String(x[3])]
+			if String(x[4]) != "":
+				txt += " (%s)" % String(x[4])
+			var lb := UIKit.label(txt, "", true)
+			if f != null:
+				c.add_child(UIKit.tap_row(lb, func(): _open(w, f, null)))
+			else:
+				c.add_child(lb)
 
 
 ## A posição em número grande, na coluna da esquerda, como nas tabelas de ranking dos sites.

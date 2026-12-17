@@ -28,7 +28,7 @@ static func open(w: GameWorld, done: Callable) -> void:
 		var mid := UIKit.vbox(2)
 		mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		mid.add_child(UIKit.label("%s × %s" % [ca.short_name(), cb.short_name()], "H3", true))
+		mid.add_child(UIKit.label("%s vs %s" % [ca.short_name(), cb.short_name()], "H3", true))
 		var tag := ""
 		if w.rank_of(ca) == 0 or w.rank_of(cb) == 0:
 			tag = " · cinturão em jogo na final"

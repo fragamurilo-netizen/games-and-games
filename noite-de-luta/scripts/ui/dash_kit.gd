@@ -264,7 +264,20 @@ static func news(w: GameWorld, c: VBoxContainer, hats: Dictionary, limit: int = 
 		c.add_child(UIKit.menu_group(rows))
 
 
-static func _news_row(w: GameWorld, n: Dictionary, hats: Dictionary) -> PanelContainer:
+## Manchete e resumo à moda do ufc.com.br: o que vem antes dos dois-pontos vira o título em caixa
+## alta ("ROCÍO GARCÍA ASSINA COM O UFC") e o resto, o resumo; frase curta vira só título. Frase
+## longa sem dois-pontos fica como texto. Devolve [título, resumo].
+static func headline_split(text: String) -> Array:
+	var s := text.strip_edges()
+	var k := s.find(": ")
+	if k >= 12 and k <= 78:
+		return [s.substr(0, k), s.substr(k + 2).strip_edges()]
+	if s.length() <= 72 and not s.contains("\n"):
+		return [s.trim_suffix("."), ""]
+	return ["", s]
+
+
+static func _news_row(w: GameWorld, n: Dictionary, hats: Dictionary, site: bool = false) -> PanelContainer:
 	var h := UIKit.hbox(UITokens.S2)
 	var ids: Array = n.get("fighters", [])
 	if not ids.is_empty() and w.fighter(int(ids[0])) != null:
@@ -282,7 +295,20 @@ static func _news_row(w: GameWorld, n: Dictionary, hats: Dictionary) -> PanelCon
 	elif kind == "rivalidade":
 		cap.add_theme_color_override(&"font_color", UIColors.ORANGE)
 	v.add_child(cap)
-	v.add_child(UIKit.label(String(n["text"]), "H3" if bool(n.get("important", false)) else "", true))
+	if site:
+		# 3.26: no site Combate a notícia vem como no ufc.com.br, manchete condensada em caixa
+		# alta e o resumo embaixo, em cinza.
+		var parts := headline_split(String(n["text"]))
+		if String(parts[0]) != "":
+			var hl := UIKit.label(String(parts[0]), "H3", true)
+			hl.uppercase = true
+			hl.add_theme_font_override(&"font", BrandLogo.font(820, 72))
+			hl.add_theme_font_size_override(&"font_size", 26 if bool(n.get("important", false)) else 23)
+			v.add_child(hl)
+		if String(parts[1]) != "":
+			v.add_child(UIKit.label(String(parts[1]), "Small" if String(parts[0]) != "" else "", true))
+	else:
+		v.add_child(UIKit.label(String(n["text"]), "H3" if bool(n.get("important", false)) else "", true))
 	h.add_child(v)
 	var cb := Callable()
 	if not ids.is_empty():

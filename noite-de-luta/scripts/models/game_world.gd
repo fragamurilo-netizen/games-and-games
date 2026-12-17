@@ -34,6 +34,8 @@ var staff_market: Array = []
 var played_this_week: Array = []
 ## Numeração dos eventos por nome ("LGC" → 41) e semanas do calendário já montadas.
 var event_counters: Dictionary = {}
+## Índice derivado do ranking em memória. Refeito sob demanda ao abrir um save.
+var circuit_tiers: Dictionary = {}
 var calendar_weeks: Array = []
 ## Desafios recusados: "meu_id:alvo_id" → semana em que pode tentar de novo.
 var challenge_block: Dictionary = {}
@@ -74,6 +76,9 @@ var cont_belts: Dictionary = {}
 var rivalries: Dictionary = {}
 ## Campeão interino de cada categoria (só existe a chave enquanto houver um). Ver Titles.
 var interim: Dictionary = {}
+## Cinturão BMF (3.31): {"id": dono (-1 vago), "since": semana, "line": [[semana, id, como, evento]]}.
+## Ver Bmf.
+var bmf: Dictionary = {}
 ## Categoria -> semana até a qual a liga espera a resposta do jogador para a disputa de interino.
 var belt_wait: Dictionary = {}
 ## Presidente: contrato de TV em vigor e as propostas na mesa. Ver TVDeal.
@@ -328,7 +333,7 @@ func to_dict() -> Dictionary:
 		"sign_block": sign_block, "role": role, "followed": followed, "titles": title_history, "lp": league_past, "lore": lore,
 		"delegate": delegate_cards, "bout_block": bout_block, "incidents": incidents,
 		"season": season, "awards": awards, "hall": hall, "scouting": scouting,
-		"rival": rivalries, "cbelt": cont_belts, "interim": interim, "tv": tv, "tv_offers": tv_offers, "belt_wait": belt_wait, "rprev": rank_prev, "rweek": rank_week,
+		"rival": rivalries, "cbelt": cont_belts, "interim": interim, "bmf": bmf, "tv": tv, "tv_offers": tv_offers, "belt_wait": belt_wait, "rprev": rank_prev, "rweek": rank_week,
 		"inbox": inbox, "inbox_seq": inbox_seq, "inbox_nw": inbox_news_week,
 		"goals": goals, "support": support, "life": life, "feats": feats, "gala": gala, "tut": tut, "asst": assist, "biz": biz, "site": site,
 		"dec": decisions, "decq": decision_seq, "attr_v": attr_v, "scn": scenario, "lgs": leagues, "swap": swap, "rv": rival, "rs": reality}
@@ -360,6 +365,8 @@ static func from_dict(d: Dictionary) -> GameWorld:
 	if w.attr_v < AttrModel.VERSION:
 		AttrModel.migrate(w)
 		w.attr_v = AttrModel.VERSION
+	RealRep.migrate(w)
+	RealBouts.migrate(w)
 	for ed: Dictionary in d.get("events", []):
 		var e := FightEvent.from_dict(ed)
 		w.events[e.id] = e
@@ -394,6 +401,7 @@ static func from_dict(d: Dictionary) -> GameWorld:
 	w.cont_belts = d.get("cbelt", {})
 	for k in (d.get("interim", {}) as Dictionary):
 		w.interim[String(k)] = int(d["interim"][k])
+	w.bmf = d.get("bmf", {})
 	w.tv = d.get("tv", {})
 	w.tv_offers = d.get("tv_offers", [])
 	w.belt_wait = d.get("belt_wait", {})

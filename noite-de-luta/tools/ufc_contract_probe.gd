@@ -1,0 +1,115 @@
+extends SceneTree
+## Mercado de uma carreira com o UFC. A consulta não consome sorteios nem altera a agenda.
+const GM := preload("res://scripts/autoload/game_manager.gd")
+var errors := 0
+
+
+func _check(ok: bool, label: String) -> void:
+	if not ok:
+		errors += 1
+		push_error(label)
+
+
+func _initialize() -> void:
+	AppSettings.real_ufc = true
+	RealWorld.pending = true
+	var w := Org.new_career("UFC", "UFC", "USA", Color.RED, Color.BLACK, 50000000., 2027, "Las Vegas", "UFC APEX", true)
+	var state := w.rng.state
+	var next := w.next_id
+	var pool := Promotions.prospects(w)
+	_check(not pool.is_empty() and Promotions.movements(w).is_empty(), "mercado de abertura")
+	if pool.is_empty():
+		quit(1)
+		return
+	for p: Dictionary in pool:
+		var athlete := w.fighter(int(p.id))
+		_check(Promotions.recruit_block(w, athlete) == "" and athlete.bout_id < 0 and athlete.streak > 0, "prospecto livre")
+		_check(not Rival.signed(athlete) and not Leagues.signed(athlete) and not Promotions.on_roster(w, athlete), "sem conflito entre ligas")
+	_check(w.rng.state == state and w.next_id == next, "consulta sem alterar o mundo")
+	var new_face := w.fighter(int(pool[0].id))
+	var div := new_face.division
+	var champ := w.fighter(int(w.champions[div]))
+	_check(Promotions.dismiss_block(w, champ) != "", "campeão protegido")
+	new_face.bout_id = 123
+	_check(Promotions.recruit_block(w, new_face) != "", "revalidar ao assinar")
+	new_face.bout_id = -1
+	Promotions.recruit(w, new_face)
+	_check(Promotions.on_roster(w, new_face) and not Promotions.movements(w).is_empty(), "contratação")
+	Promotions.recruit(w, new_face)
+	_check(Promotions.movements(w).size() == 1 and Promotions.movements(w).front().kind == "entrada", "contrato único")
+	new_face.bout_id = 234
+	_check(Promotions.dismiss_block(w, new_face) != "", "luta agendada protege o contrato")
+	new_face.bout_id = -1
+	Promotions.dismiss(w, new_face)
+	_check(not Promotions.on_roster(w, new_face) and Promotions.movements(w).front().kind == "saida", "saída")
+	var packed := GM.encode({"week": w.week}, w.to_dict())
+	var back := GameWorld.from_dict(GM.decode(packed).data)
+	var f := back.fighter(new_face.id)
+	_check(JSON.stringify(Promotions.movements(back)) == JSON.stringify(Promotions.movements(w)), "movimentações no arquivo de carreira")
+	Promotions.sign_up(back, f, "substituto")
+	_check(not Promotions.on_roster(back, f) and not Promotions.dwcs_eligible(back, f), "sem retorno imediato")
+	back.week += 28
+	_check(Promotions.recruit_block(back, f) != "", "tempo sozinho não basta")
+	for i in 2:
+		f.history.append({"week": back.week - (1 - i) * 12, "tier": 1, "res": "V", "method": "FIN"})
+	f.streak = 2
+	f.last_fight_week = back.week
+	Promotions.recruit(back, f)
+	_check(Promotions.on_roster(back, f) and Promotions.movements(back).front().kind == "volta", "retorno por mérito")
+	_review(back, f)
+	_short_notice(w, w.fighter(int(pool[-1].id)))
+	for i in 161:
+		Promotions._log(back, f, "renovacao", str(i), 4)
+	_check(Promotions.movements(back).size() == 160 and Promotions.movements(back).front().reason == "160", "histórico limitado e decrescente")
+	print("Contratos UFC · %d atletas no radar · %d falhas" % [pool.size(), errors])
+	quit(0 if errors == 0 else 1)
+
+
+func _review(w: GameWorld, f: Fighter) -> void:
+	w.week += 26
+	f.history.clear()
+	f.titles_won = 0
+	f.promo.l = 3
+	f.promo.n = 0
+	# Mesmo retrospecto de três derrotas, contra adversários e em condições diferentes.
+	for i in 3:
+		var b := Bout.new()
+		b.id = w.new_id()
+		b.a = f.id
+		b.b = int(w.champions[f.division])
+		b.short_notice = f.id
+		b.result = {"rb": 2, "edge": -80}
+		w.bouts[b.id] = b
+		f.history.append({"week": w.week - (2 - i) * 12, "tier": 2, "res": "D", "method": "DEC", "bout": b.id})
+	Promotions._review(w, f)
+	_check(Promotions.on_roster(w, f) and Promotions.movements(w).front().kind == "renovacao", "oposição forte e pouco aviso")
+	for hist: Dictionary in f.history:
+		var b := w.bout(int(hist.bout))
+		b.result = {"rb": 40, "edge": 75}
+		b.short_notice = -1
+	f.promo.n = 0
+	Promotions._review(w, f)
+	_check(not Promotions.on_roster(w, f), "baixa performance e contrato encerrado")
+
+
+func _short_notice(w: GameWorld, f: Fighter) -> void:
+	var ev := Calendar._new_event(w, w.week, 2, "Teste", "Recife", "BRA", 12)
+	var b := Bout.new()
+	b.id = w.new_id()
+	b.division = f.division
+	b.event_id = ev.id
+	b.a = f.id
+	b.b = int(w.champions[f.division])
+	b.short_notice = f.id
+	b.status = "feita"
+	b.result = {"method": "DEC", "winner_id": f.id}
+	b.weigh = {"missed": [f.id]}
+	Promotions.after_fight(w, b, f.id)
+	_check(not Promotions.on_roster(w, f), "não estreia com contrato se falhar na balança")
+	b.weigh.missed.clear()
+	b.result.overturned = true
+	Promotions.after_fight(w, b, f.id)
+	_check(not Promotions.on_roster(w, f), "vitória anulada não garante contrato")
+	b.result.overturned = false
+	Promotions.after_fight(w, b, f.id)
+	_check(Promotions.on_roster(w, f) and f.promo.how == "substituto", "substituto que venceu ganha contrato")

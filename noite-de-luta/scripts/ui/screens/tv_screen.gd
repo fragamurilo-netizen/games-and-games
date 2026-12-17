@@ -5,6 +5,9 @@ extends BaseScreen
 ## parceiro sair da mesa.
 
 
+const CashPlan := preload("res://scripts/systems/cash_plan.gd")
+
+
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	show_nav = false
@@ -21,6 +24,7 @@ func refresh() -> void:
 	screen_subtitle = w.user_team().name
 	UIManager.refresh_chrome()
 	c.add_child(_current(w))
+	c.add_child(_economics(w))
 	c.add_child(_leverage(w))
 	if TVDeal.pending(w):
 		c.add_child(UIKit.section_header("Propostas na mesa"))
@@ -42,6 +46,25 @@ func refresh() -> void:
 	columnize(c, 0, 2)
 	TutorialKit.tip(self, "tv")
 	Tutorial.mark(world(), "tv")
+
+
+func _economics(w: GameWorld) -> Control:
+	var panel := UIKit.card("Card", UITokens.S1)
+	panel.add_child(UIKit.label("Receita comercial", "Section"))
+	var projection := CashPlan.tv_year(w, w.tv)
+	var refs := Fmt.plural(int(projection.count), "noite recente", "noites recentes")
+	panel.add_child(UIKit.label("Projeção anual de 13 Fight Nights e 13 eventos numerados com o contrato atual. Considera até seis noites de cada formato.", "Small", true))
+	panel.add_child(UIKit.kv("Direitos fixos", Fmt.money(projection.fixed)))
+	panel.add_child(UIKit.kv("Bônus de audiência", Fmt.money(projection.bonus)))
+	panel.add_child(UIKit.kv("Pay-per-view", Fmt.money(projection.ppv)))
+	panel.add_child(UIKit.kv("Patrocínio", Fmt.money(projection.sponsor)))
+	panel.add_child(UIKit.separator())
+	panel.add_child(UIKit.kv("Total estimado", Fmt.money(projection.total), UIColors.GREEN))
+	var note := "Base de cálculo com %s." % refs
+	if projection.estimated:
+		note += " Sem histórico, o interesse de referência é 48 nas Fight Nights e 62 nas numeradas."
+	panel.add_child(UIKit.label(note, "Muted", true))
+	return UIKit.card_panel(panel)
 
 
 func _current(w: GameWorld) -> Control:
@@ -120,7 +143,14 @@ func _offer_card(w: GameWorld, o: Dictionary) -> Control:
 	var fk := float(p["fame_k"])
 	if absf(fk - 1.0) >= 0.02:
 		card.add_child(UIKit.kv("Fama dos lutadores", "cresce %d%% %s" % [int(round(absf(fk - 1.0) * 100.0)), "mais rápido" if fk > 1.0 else "mais devagar"], UIColors.GREEN if fk > 1.0 else UIColors.RED))
-	card.add_child(UIKit.kv("Garantido por ano (26 noites)", Fmt.money((fee + fee_ppv) * 13.0)))
+	var annual := CashPlan.tv_year(w, o)
+	var current := CashPlan.tv_year(w, w.tv)
+	var change := float(annual.total) - float(current.total)
+	card.add_child(UIKit.kv("Direitos em 26 noites", Fmt.money(annual.fixed)))
+	card.add_child(UIKit.kv("PPV e patrocínio", Fmt.money(float(annual.ppv) + float(annual.sponsor))))
+	card.add_child(UIKit.kv("Bônus de audiência", Fmt.money(annual.bonus)))
+	card.add_child(UIKit.kv("Total anual estimado", Fmt.money(annual.total), UIColors.GREEN))
+	card.add_child(UIKit.kv("Diferença por ano", ("+" if change > 0.0 else "") + Fmt.money(change), UIColors.GREEN if change >= 0.0 else UIColors.RED))
 	var oid := int(o["id"])
 	var asked := int(o.get("asks", 0))
 	var row := UIKit.flow(8)

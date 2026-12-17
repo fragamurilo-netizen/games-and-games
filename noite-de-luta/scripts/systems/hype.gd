@@ -145,6 +145,8 @@ static func bout(w: GameWorld, b: Bout) -> Dictionary:
 	var h := pair(w, w.fighter(b.a), w.fighter(b.b), b.title, b.interim, ev.nation if ev != null else "")
 	# O que saiu da coletiva do lutador do jogador (Press).
 	var extra := Press.hype_reasons(b)
+	if b.weigh.has("mic"):
+		extra.append(["Entrevista na pesagem", float(b.weigh.mic.hype)])
 	if not extra.is_empty() and b.status == "marcada":
 		var v := float(h["value"])
 		for r: Array in extra:
@@ -159,7 +161,7 @@ static func bout_value(w: GameWorld, b: Bout) -> float:
 
 
 static func _names(w: GameWorld, b: Bout) -> String:
-	return "%s × %s" % [w.fighter(b.a).short_name(), w.fighter(b.b).short_name()]
+	return "%s vs %s" % [w.fighter(b.a).short_name(), w.fighter(b.b).short_name()]
 
 
 ## Hype da noite: {value, reasons, main: hype da luta principal (com os motivos dela)}.
