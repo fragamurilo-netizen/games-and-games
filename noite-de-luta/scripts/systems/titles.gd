@@ -103,7 +103,7 @@ static func on_result(w: GameWorld, b: Bout, win: int, champ_before: int) -> voi
 			w.add_news("cinturao", "Cinturão unificado nos %s: %s é campeão sem discussão." % [Matchmaker.division_name(div, true), wf.display_name()], [b.a, b.b], true)
 		return
 	if b.interim:
-		if win < 0:
+		if win < 0 or (b.title_for >= 0 and b.title_for != win):
 			return
 		var wf2 := w.fighter(win)
 		var lf := w.fighter(b.other(win))
@@ -141,7 +141,7 @@ static func week(w: GameWorld) -> void:
 	for div: String in w.belt_wait.keys():
 		if champion_out(w, div) == "" or interim_of(w, div) != null:
 			w.belt_wait.erase(div)
-	for d: Dictionary in DataDB.divisions():
+	for d: Dictionary in Promotions.divisions(w):
 		var div := String(d["id"])
 		var champ := w.fighter(int(w.champions.get(div, -1)))
 		if champ == null or champ.retired:

@@ -17,7 +17,7 @@ extends RefCounted
 const KEEP := 12
 ## Matérias por edição.
 const PER_EDITION := 4
-const KIND_NAMES := {"resultado": "Resultado", "previa": "Prévia", "perfil": "Perfil", "promessa": "Promessa",
+const KIND_NAMES := {"analise": "Análise", "resultado": "Resultado", "previa": "Prévia", "perfil": "Perfil", "promessa": "Promessa",
 	"adeus": "Aposentadoria", "ano": "Retrospectiva", "memoria": "Memória", "rivalidade": "Rivalidade", "invicto": "Sequência", "vida": "Vida", "noite": "A noite", "coluna": "Coluna"}
 
 
@@ -68,7 +68,9 @@ static func week(w: GameWorld) -> void:
 		w.site["wire"] = w.week
 		Noticiario.week(w)
 	var lst: Array = []
-	for a: Variant in [_year_review(w), _recap(w), _preview(w), _farewell(w), _profile(w), _prospect(w), _memory(w), _rivalry(w), _streak(w), _life(w), Noticiario.night_article(w), Noticiario.column(w)]:
+	var recap: Variant = _recap(w)
+	var more: Variant = Noticiario.aftermath(w, -1 if recap == null else int(recap.bout))
+	for a: Variant in [_year_review(w), recap, more, _preview(w), _farewell(w), _profile(w), _prospect(w), _memory(w), _rivalry(w), _streak(w), _life(w), Noticiario.night_article(w), Noticiario.column(w)]:
 		if a != null:
 			(a as Dictionary)["wk"] = w.week
 			lst.append(a)
@@ -110,33 +112,6 @@ static func _notable(w: GameWorld, f: Fighter) -> bool:
 # --- Resultado da semana -----------------------------------------------------------------------
 
 const WIN_LINES := {"KO": "%s venceu %s por nocaute.", "TKO": "%s venceu %s por nocaute.", "FIN": "%s venceu %s por finalização.", "DEC": "%s venceu %s na decisão."}
-const QUOTE_WIN := {
-	"falastrao": ["\"Eu avisei que ia acontecer e agora quero o cinturão\", disparou %s.", "\"Mais um que falou demais e foi dormir cedo\", provocou %s.", "\"Coloquem o campeão na minha frente, chega de aquecimento\", cobrou %s."],
-	"humilde": ["\"Respeito total ao adversário, foi uma honra dividir o octógono\", disse %s.", "\"Ainda tenho muito a aprender, mas hoje deu certo\", disse %s.", "\"Agradeço a quem acordou cedo para ver a luta\", disse %s."],
-	"frio": ["\"Fiz o que treinei, nada além disso\", resumiu %s.", "\"Era o plano. Segunda-feira estou no treino\", resumiu %s."],
-	"guerreiro": ["\"Podem marcar a próxima, eu luto com qualquer um\", avisou %s.", "\"Apanhei, bati, é isso que eu amo\", disse %s, ainda sangrando."],
-	"mercenario": ["\"Agora é sentar e conversar sobre uma bolsa à altura\", disse %s.", "\"Meu empresário já pode atender o telefone\", brincou %s."],
-	"nervoso": ["\"Confesso que a mão tremia na entrada, mas deu tudo certo\", contou %s.", "\"Não dormi a semana inteira, agora vou dormir dois dias\", contou %s."],
-	"disciplinado": ["\"Foram meses acordando cedo e o resultado veio\", disse %s.", "\"A dieta foi dura, mas cada grama valeu\", disse %s."],
-	"preguicoso": ["\"Nem treinei tanto assim e olha no que deu\", brincou %s.", "\"Agora é churrasco, depois a gente pensa em treino\", brincou %s."],
-	"encrenqueiro": ["\"Falei que ia bater e bati. Quem mais quer?\", gritou %s, ainda no octógono.", "\"Ele me desrespeitou na coletiva e pagou caro\", disparou %s."],
-	"showman": ["\"Vocês vieram para ver espetáculo e eu entreguei\", disse %s, para a plateia.", "\"Esse nocaute vai rodar a internet a semana toda\", disse %s."],
-	"": ["\"Essa vitória é da minha equipe e da minha família\", disse %s.", "\"Trabalhamos muito para essa noite\", disse %s.", "\"Agora é descansar e voltar mais forte\", disse %s."],
-}
-
-
-const QUOTE_CHAMP := {
-	"falastrao": ["\"Quem é o próximo? Esse cinturão não sai daqui\", disparou %s.", "\"Eu disse que era o dono da categoria. Agora é oficial\", disparou %s."],
-	"humilde": ["\"O cinturão é de todo mundo que treinou comigo\", disse %s.", "\"Vou levar o cinturão para a academia onde comecei\", disse %s."],
-	"frio": ["\"Ainda tem muito trabalho pela frente\", resumiu %s.", "\"Cinturão é responsabilidade. Amanhã volto a treinar\", resumiu %s."],
-	"guerreiro": ["\"Tragam o próximo, campeão luta com todo mundo\", avisou %s.", "\"Quero defender em três meses, contra quem for\", avisou %s."],
-	"showman": ["\"Agora o show tem cinturão\", disse %s, desfilando com ele pelo octógono."],
-	"encrenqueiro": ["\"Quem duvidou de mim pode vir buscar\", provocou %s, de cinturão no ombro."],
-	"mercenario": ["\"Cinturão bonito. Agora a bolsa tem que ser de campeão\", disse %s."],
-	"": ["\"Esse cinturão é da minha equipe e da minha família\", disse %s.", "\"Sonhei com isso a vida inteira\", disse %s, chorando."],
-}
-
-
 static func _trait(f: Fighter) -> String:
 	for t: String in ["falastrao", "encrenqueiro", "showman", "humilde", "frio", "guerreiro", "mercenario", "nervoso", "disciplinado", "preguicoso"]:
 		if Persona.has(f, t):
@@ -198,13 +173,15 @@ static func _recap(w: GameWorld) -> Variant:
 		title = "Zebra: %s derruba %s" % [wf.display_name(), lf.display_name()]
 	else:
 		title = {"KO": "%s nocauteia %s", "TKO": "%s nocauteia %s", "FIN": "%s finaliza %s"}.get(method, "%s vence %s na decisão") % [wf.display_name(), lf.display_name()]
+	if method == "DEC" and FightWeek._split(b) and not (lost_belt or defended or upset or b.title):
+		title = I18n.t("%s vence %s por decisão dividida") % [wf.display_name(), lf.display_name()]
 	var lede := String(WIN_LINES.get(method, WIN_LINES["DEC"])) % [wf.display_name(), lf.display_name()]
 	if method != "DEC":
 		lede = _then(lede, "Acabou no %dº round, aos %s." % [int(b.result.get("round", 1)), Fmt.elapsed(float(b.result.get("time", 0.0)))])
 	else:
 		var cards := _cards(b)
 		if cards != "":
-			lede = _then(lede, "Os juízes marcaram %s." % cards)
+			lede = I18n.t("Os juízes marcaram %s, na ordem %s vs %s.") % [cards, w.fighter(b.a).short_name(), w.fighter(b.b).short_name()]
 	var paras: Array = []
 	if method != "DEC" and _behind_on_all_cards(b, 0 if win_id == b.a else 1):
 		paras.append("Antes do desfecho, %s estava atrás nos três cartões." % wf.short_name())
@@ -226,11 +203,16 @@ static func _recap(w: GameWorld) -> Variant:
 		if w.rank_of(wf) > 0:
 			paras.append("No ranking, %s aparece agora em #%d." % [wf.short_name(), w.rank_of(wf)])
 		paras.append("%s cai para %s." % [lf.short_name(), lf.record_text()])
-	var quotes: Dictionary = QUOTE_CHAMP if b.title and w.rank_of(wf) == 0 else QUOTE_WIN
-	paras.append(_quote(quotes, _trait(wf), hash([b.id, "fala"])) % wf.short_name())
+	paras.append_array(Noticiario.insights(w, b))
+	if not b.press.has("tq") and not b.press.has("followup"):
+		for post: Dictionary in Social.timeline(w, "todas", b.id):
+			if int(post.f) == wf.id and post.k == "vitoria":
+				paras.append(I18n.t("“%s” — %s, nas redes.") % [post.t, wf.short_name()])
+				break
 	var ev := w.event(b.event_id)
 	var s := best_s + (20.0 if lost_belt else 0.0)
 	var art := _art("resultado", s, title, lede, paras, [wf.id, lf.id])
+	art["bout"] = b.id
 	if ev != null:
 		art["ev"] = ev.name
 	return art
@@ -304,7 +286,7 @@ static func teaser(w: GameWorld) -> String:
 			continue
 		var fa := w.fighter(b.a)
 		var fb := w.fighter(b.b)
-		return ("%s × %s vale o cinturão" if b.title else "%s × %s: o que esperar da luta") % [fa.display_name(), fb.display_name()]
+		return ("%s vs %s vale o cinturão" if b.title else "%s vs %s: o que esperar da luta") % [fa.display_name(), fb.display_name()]
 	return ""
 
 
@@ -322,7 +304,7 @@ static func _preview(w: GameWorld) -> Variant:
 	var fb := w.fighter(b.b)
 	var ev := w.event(b.event_id)
 	var evn := ev.name if ev != null else ""
-	var title := ("%s × %s vale o cinturão" if b.title else "%s × %s: o que esperar da luta") % [fa.display_name(), fb.display_name()]
+	var title := ("%s vs %s vale o cinturão" if b.title else "%s vs %s: o que esperar da luta") % [fa.display_name(), fb.display_name()]
 	var lede := ("O cinturão está em jogo no %s." % evn) if b.title else ("%s e %s fazem a luta principal do %s." % [fa.short_name(), fb.short_name(), evn] if b.main_event else "%s e %s se enfrentam no %s." % [fa.short_name(), fb.short_name(), evn])
 	var paras: Array = []
 	paras.append("%s chega com cartel de %s; %s, com %s." % [fa.short_name(), fa.record_text(), fb.short_name(), fb.record_text()])
@@ -353,6 +335,7 @@ static func _preview(w: GameWorld) -> Variant:
 		paras.append("Para %s, %s, quem leva é %s." % [pd.display_name(), who, pick.short_name()])
 	var s := 45.0 + (50.0 if b.title else 0.0) + (15.0 if b.main_event else 0.0) + ((25.0 if w.is_user_fighter(fa) or w.is_user_fighter(fb) else 0.0))
 	var art := _art("previa", s, title, lede, paras, [fa.id, fb.id])
+	art["bout"] = b.id
 	art["ev"] = evn
 	art["poll"] = int(round(odds(fa, fb) * 100.0))
 	return art
@@ -661,7 +644,7 @@ static func _memory(w: GameWorld) -> Variant:
 	for f: Fighter in [wa, wb]:
 		if f != null:
 			ids.append(f.id)
-	var a := _art("memoria", 46.0 + (10.0 if title_fight else 0.0), "Há %d anos: %s × %s" % [years, na, nb], History.note_of(e), paras, ids)
+	var a := _art("memoria", 46.0 + (10.0 if title_fight else 0.0), "Há %d anos: %s vs %s" % [years, na, nb], History.note_of(e), paras, ids)
 	# Marca a luta (não o lutador) como lembrada
 	var seen: Dictionary = w.site.get("seen", {})
 	var mm: Dictionary = seen.get("memoria", {})
@@ -788,7 +771,7 @@ static func _year_review(w: GameWorld) -> Variant:
 			var fa := w.fighter(int(it["a"]))
 			var fb := w.fighter(int(it["b"]))
 			if fa != null and fb != null:
-				paras.append("%s: %s × %s." % [String(it["title"]), fa.display_name(), fb.display_name()])
+				paras.append("%s: %s vs %s." % [String(it["title"]), fa.display_name(), fb.display_name()])
 		else:
 			var f := w.fighter(int(it.get("id", -1)))
 			if f != null:

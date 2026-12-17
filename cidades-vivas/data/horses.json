@@ -1,0 +1,122 @@
+{
+ "_sobre": "Cavalos (cap. 12 e 15 do GDD). Raças com altura na cernelha, massa e velocidade de cada andamento (m/s); pelagens com as cores do pelo, da crina e das marcas; nomes de cavalo; quanto cada bioma do mapa tem de cavalo solto no pasto. O código (scripts/actors/horse*.gd) não tem número de raça nem nome.",
+ "racas": {
+  "mangalarga_marchador": {
+   "nome": "Mangalarga Marchador",
+   "cernelha": [1.47, 1.57],
+   "massa": [400, 470],
+   "andamentos": {"passo": 1.7, "marcha": 4.2, "trote": 3.6, "galope": 7.4, "corrida": 12.5},
+   "marcha": true,
+   "folego": 1.15,
+   "susto": 0.35,
+   "pelagens": ["castanho", "alazao", "tordilho", "baio", "preto", "rosilho", "pampa_castanho"]
+  },
+  "crioulo": {
+   "nome": "Crioulo",
+   "cernelha": [1.40, 1.50],
+   "massa": [420, 490],
+   "andamentos": {"passo": 1.6, "trote": 3.5, "galope": 7.0, "corrida": 12.0},
+   "marcha": false,
+   "folego": 1.35,
+   "susto": 0.25,
+   "pelagens": ["gateado", "lobuno", "tostado", "zaino", "baio", "tordilho", "rosilho"]
+  },
+  "quarto_de_milha": {
+   "nome": "Quarto de Milha",
+   "cernelha": [1.45, 1.58],
+   "massa": [450, 540],
+   "andamentos": {"passo": 1.7, "trote": 3.7, "galope": 7.8, "corrida": 15.5},
+   "marcha": false,
+   "folego": 0.9,
+   "susto": 0.4,
+   "pelagens": ["alazao", "castanho", "preto", "baio", "palomino", "tordilho"]
+  },
+  "campolina": {
+   "nome": "Campolina",
+   "cernelha": [1.55, 1.65],
+   "massa": [470, 560],
+   "andamentos": {"passo": 1.8, "marcha": 4.4, "trote": 3.8, "galope": 7.6, "corrida": 12.8},
+   "marcha": true,
+   "folego": 1.0,
+   "susto": 0.3,
+   "pelagens": ["tordilho", "castanho", "baio", "pampa_preto", "alazao", "preto"]
+  },
+  "pantaneiro": {
+   "nome": "Pantaneiro",
+   "cernelha": [1.36, 1.46],
+   "massa": [340, 400],
+   "andamentos": {"passo": 1.6, "trote": 3.4, "galope": 6.8, "corrida": 11.5},
+   "marcha": false,
+   "folego": 1.4,
+   "susto": 0.3,
+   "pelagens": ["tordilho", "castanho", "baio", "alazao", "lobuno"]
+  },
+  "srd": {
+   "nome": "Sem raça definida",
+   "cernelha": [1.32, 1.50],
+   "massa": [300, 430],
+   "andamentos": {"passo": 1.5, "trote": 3.3, "galope": 6.6, "corrida": 11.0},
+   "marcha": false,
+   "folego": 1.0,
+   "susto": 0.5,
+   "pelagens": ["castanho", "alazao", "tordilho", "baio", "preto", "pampa_castanho", "tostado", "zaino"]
+  }
+ },
+ "pelagens": {
+  "castanho": {"nome": "Castanho", "pelo": "#6b3a1e", "crina": "#1a110c", "pernas": "#211510", "variacao": 0.10},
+  "alazao": {"nome": "Alazão", "pelo": "#9a4f22", "crina": "#b4652e", "pernas": "#8a461f", "variacao": 0.10},
+  "tostado": {"nome": "Alazão tostado", "pelo": "#5a2c16", "crina": "#3b1d10", "pernas": "#4a2412", "variacao": 0.08},
+  "zaino": {"nome": "Zaino", "pelo": "#3a2216", "crina": "#120c09", "pernas": "#160f0b", "variacao": 0.06},
+  "preto": {"nome": "Preto", "pelo": "#1b1714", "crina": "#0d0b0a", "pernas": "#110e0c", "variacao": 0.05},
+  "tordilho": {"nome": "Tordilho", "pelo": "#b9b6b0", "crina": "#d8d5cf", "pernas": "#6f6b66", "variacao": 0.22, "rodado": true},
+  "rosilho": {"nome": "Rosilho", "pelo": "#8e6d5d", "crina": "#3a2a22", "pernas": "#2e231e", "variacao": 0.18, "rodado": true},
+  "baio": {"nome": "Baio", "pelo": "#c49a5c", "crina": "#1e1612", "pernas": "#241b15", "variacao": 0.10},
+  "palomino": {"nome": "Palomino", "pelo": "#d2a85c", "crina": "#efe6cf", "pernas": "#c9a05a", "variacao": 0.08},
+  "gateado": {"nome": "Gateado", "pelo": "#a8834f", "crina": "#1c1510", "pernas": "#211812", "variacao": 0.10, "listra": true},
+  "lobuno": {"nome": "Lobuno", "pelo": "#7f7a6c", "crina": "#1a1816", "pernas": "#1e1c19", "variacao": 0.10, "listra": true},
+  "pampa_castanho": {"nome": "Pampa castanho", "pelo": "#6b3a1e", "crina": "#2a1a11", "pernas": "#efe9df", "variacao": 0.08, "manchas": "#efe9df"},
+  "pampa_preto": {"nome": "Pampa preto", "pelo": "#1c1815", "crina": "#151210", "pernas": "#ece7dd", "variacao": 0.06, "manchas": "#ece7dd"}
+ },
+ "marcas_cara": ["nenhuma", "nenhuma", "estrela", "estrela", "frente_aberta", "filete"],
+ "nomes": [
+  "Sereno", "Trovador", "Jatobá", "Ventania", "Ouro Preto", "Cigano", "Faceiro", "Brasino", "Andorinha",
+  "Lampião", "Baronesa", "Tupã", "Corisco", "Estrela", "Malhado", "Gaúcho", "Imperador", "Rajado",
+  "Serena", "Diamante", "Carijó", "Pinhão", "Aroeira", "Ipê", "Tropeiro", "Boiadeiro", "Zagaia",
+  "Cristal", "Sertanejo", "Pitanga", "Guarani", "Sabiá", "Coronel", "Tição", "Fumaça", "Garoa",
+  "Brigadeiro", "Jangada", "Piatã", "Bonança", "Valente", "Querência", "Paçoca", "Cacique"
+ ],
+ "biomas": {
+  "pasto": {"manadas_km2": 5.0, "tamanho": [2, 6], "racas": {"srd": 4, "mangalarga_marchador": 3, "quarto_de_milha": 2, "campolina": 1}},
+  "cerrado": {"manadas_km2": 1.2, "tamanho": [1, 4], "racas": {"srd": 4, "pantaneiro": 2, "quarto_de_milha": 1}},
+  "campo_altitude": {"manadas_km2": 2.5, "tamanho": [2, 5], "racas": {"crioulo": 4, "srd": 2}},
+  "lavoura": {"manadas_km2": 0.6, "tamanho": [1, 2], "racas": {"srd": 3, "mangalarga_marchador": 1}},
+  "terra": {"manadas_km2": 1.0, "tamanho": [1, 3], "racas": {"srd": 3, "crioulo": 1}},
+  "restinga": {"manadas_km2": 0.4, "tamanho": [1, 2], "racas": {"srd": 1}}
+ },
+ "selados_chance": 0.25,
+ "jogador": {
+  "nome": "Sereno",
+  "raca": "mangalarga_marchador",
+  "pelagem": "castanho",
+  "marca": "estrela",
+  "cernelha": 1.54,
+  "vinculo": 0.35,
+  "_sobre": "O cavalo do protagonista fica no pasto mais perto do começo da partida. H assobia e ele vem."
+ },
+ "montaria": {
+  "giro_parado": 1.9,
+  "giro_corrida": 0.65,
+  "folego_galope": 0.06,
+  "folego_corrida": 0.15,
+  "folego_recupera": 0.05,
+  "folego_minimo_corrida": 0.15,
+  "salto_altura": 1.25,
+  "assobio_raio": 450,
+  "derruba_chance": 0.55,
+  "susto_raio_tiro": 45,
+  "dano_queda": 12,
+  "vinculo_por_minuto_montado": 0.012,
+  "vinculo_escovar": 0.03,
+  "vinculo_comer": 0.04
+ }
+}

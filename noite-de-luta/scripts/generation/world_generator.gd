@@ -21,7 +21,7 @@ const TEAMS_BY_NATION := {"USA": 8, "BRA": 6, "RUS": 5, "ENG": 2, "POL": 2, "MEX
 const RUS_TEAM_CULT := ["dag", "dag", "chech", "ru", "ru"]
 
 
-static func generate(seed_v: int) -> GameWorld:
+static func generate(seed_v: int, ufc_calendar: bool = true) -> GameWorld:
 	var w := GameWorld.new()
 	w.seed = seed_v
 	w.rng.seed = seed_v
@@ -40,6 +40,8 @@ static func generate(seed_v: int) -> GameWorld:
 	# Mundo real: os lutadores, as academias e as organizações de verdade no topo.
 	if real:
 		RealWorld.pending = false
+		if ufc_calendar and Promotions.licensed() and not RealWorld.has_user_file():
+			w.event_counters["_ufc_full"] = 1
 		RealWorld.apply(w)
 	# Famílias de lutadores (irmãos na mesma equipe), antes de qualquer retrato ser desenhado.
 	Vida.seed_families(w)
@@ -51,7 +53,7 @@ static func generate(seed_v: int) -> GameWorld:
 	# A história feita à mão antes disso: lendas, linhagem desde 1993, Hall e prêmios.
 	History.build(w)
 	# O elenco do UFC: o campeão e os primeiros de cada categoria (ver Promotions).
-	Promotions.ensure(w)
+	Promotions.ensure(w, real and not RealWorld.has_user_file())
 	StaffMarket.refresh(w)
 	Calendar.ensure_events(w)
 	for _i in 2:
@@ -260,7 +262,7 @@ static func _pick_team(pool: Array, f: Fighter, rng: RandomNumberGenerator) -> T
 
 
 static func _crown_champions(w: GameWorld) -> void:
-	for d: Dictionary in DataDB.divisions():
+	for d: Dictionary in Promotions.divisions(w):
 		var div := String(d["id"])
 		var lst: Array = w.rankings.get(div, [])
 		if lst.is_empty():

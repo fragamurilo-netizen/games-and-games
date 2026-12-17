@@ -19,36 +19,23 @@ static func mesh(c: Control, alpha: float) -> void:
 			c.draw_line(Vector2(x, 0), Vector2(x + h * 0.86 * float(sign_x), h), Color(Color.WHITE, alpha), 1.2, true)
 
 
-## Recorte gráfico na lateral do busto. A área do nome fica livre mesmo em tela estreita.
+## Fundo do busto: um painel liso na cor da casa, escurecida, atrás do retrato. Sem cortes,
+## anéis nem degradê (desde a 3.15): o retrato é o desenho.
 static func backdrop(stage: Control, accent: Color, width: float) -> void:
 	stage.draw.connect(func():
-		var x := maxf(stage.size.x * 0.56, stage.size.x - width * 0.82)
-		var h := stage.size.y
-		slash(stage, x, 0, width + h, h, UIColors.INK_LINE)
-		slash(stage, x + 16, 0, width * 0.46, h, accent.darkened(0.22))
-		slash(stage, x + width * 0.54, 0, 5, h, accent)
-		var center := stage.size - Vector2(width * 0.32, h * 0.48)
-		for k in 3:
-			var pts := PackedVector2Array()
-			for j in 9:
-				pts.append(center + Vector2.from_angle((j + 0.5) * PI / 4.0) * width * (0.42 + k * 0.04))
-			stage.draw_polyline(pts, Color(Color.WHITE, 0.13), 2, true))
+		var x := maxf(stage.size.x * 0.4, stage.size.x - width * 1.2)
+		stage.draw_rect(Rect2(x, 0, stage.size.x - x, stage.size.y), Color(accent.darkened(0.55), 0.6)))
 
 
+## Fundo do frente a frente: cada metade lisa na cor do seu corner, escurecida, com um vão preto
+## no meio, como nos cartazes dos sites de luta. Sem cortes, listras, trama nem degradê (3.15).
 static func poster(c: Control, left: Color, right: Color, arena := false) -> void:
 	var h := c.size.y
 	var w := c.size.x
-	var x := w * 0.5 + h * 0.145
+	var mid := w * 0.5
 	c.draw_rect(Rect2(Vector2.ZERO, c.size), UIColors.INK)
-	for i in 2:
-		var accent := left if i == 0 else right
-		var dx := -1.0 if i == 0 else 1.0
-		slash(c, x - w if i == 0 else x, 0, w, h, accent.darkened(0.72))
-		slash(c, x - w * 0.42 if i == 0 else x + w * 0.11, 0, w * 0.31, h, accent.darkened(0.36))
-		for j in 3:
-			slash(c, x + dx * w * (0.43 + 0.018 * j), 0, w * 0.007, h, accent)
-	mesh(c, 0.078)
-	slash(c, x - 6, 0, 12, h, UIColors.INK)
+	c.draw_rect(Rect2(0, 0, mid - 1, h), left.darkened(0.55))
+	c.draw_rect(Rect2(mid + 1, 0, w - mid - 1, h), right.darkened(0.55))
 	if not arena:
 		return
 	# Arquibancada em sombra, duas linhas de refletores. O plano fica atrás da guarda.
@@ -71,11 +58,3 @@ static func poster(c: Control, left: Color, right: Color, arena := false) -> voi
 	c.draw_rect(Rect2(0, h * 0.94, w, h * 0.06), UIColors.INK_LINE)
 	for j in 36:
 		c.draw_rect(Rect2(w * j / 36, h * 0.905, w / 44, 4), left if j < 18 else right)
-
-
-static func corner_marks(c: Control, color: Color) -> void:
-	# A marca continua visível com o botão pressionado. Em botões curtos preserva o texto.
-	c.draw.connect(func():
-		if c.size.x > 174:
-			for i in 3:
-				slash(c, c.size.x - 33 + 9 * i, 0, 4, 19, color))

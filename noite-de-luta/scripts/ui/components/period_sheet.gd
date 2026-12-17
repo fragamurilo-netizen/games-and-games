@@ -42,7 +42,7 @@ static func lines(w: GameWorld, snap: Dictionary) -> Array:
 		var opp := w.fighter(b.other(f.id))
 		var wid := int(b.result.get("winner_id", -1))
 		var col := UIColors.GREEN if wid == f.id else (UIColors.RED if wid >= 0 else UIColors.TEXT)
-		out.append(["%s × %s: %s" % [f.short_name(), opp.short_name() if opp != null else "?", FightKit.result_text(b, f.id)], col])
+		out.append(["%s vs %s: %s" % [f.short_name(), opp.short_name() if opp != null else "?", FightKit.result_text(b, f.id)], col])
 		# Uma frase do porquê: a que combina com o resultado, se houver.
 		var why := FightReading.lines_of(b)
 		if not why.is_empty():

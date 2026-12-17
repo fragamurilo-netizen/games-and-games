@@ -619,25 +619,13 @@
  "apelidos": {
   "José": [
    "Zé",
-   "Zezinho",
    "Zé Carlos"
   ],
-  "João": [
-   "Joãozinho",
-   "Jão"
-  ],
   "Francisco": [
-   "Chico",
-   "Chicão"
+   "Chico"
   ],
   "Antônio": [
-   "Tonho",
-   "Toninho",
-   "Tonhão"
-  ],
-  "Raimundo": [
-   "Mundinho",
-   "Mundico"
+   "Tonho"
   ],
   "Severino": [
    "Biu"
@@ -646,24 +634,11 @@
    "Tião",
    "Bastião"
   ],
-  "Manoel": [
-   "Mané",
-   "Manezinho"
-  ],
   "Benedito": [
    "Dito"
   ],
-  "Geraldo": [
-   "Gera"
-  ],
-  "Osvaldo": [
-   "Vado"
-  ],
   "Aparecido": [
    "Cido"
-  ],
-  "Expedito": [
-   "Pedito"
   ],
   "Eduardo": [
    "Dudu",
@@ -673,12 +648,10 @@
    "Rafa"
   ],
   "Rodrigo": [
-   "Digão",
-   "Digo"
+   "Digão"
   ],
   "Fernando": [
-   "Nando",
-   "Fernandinho"
+   "Nando"
   ],
   "Alexandre": [
    "Xande",
@@ -700,19 +673,6 @@
   "Vinícius": [
    "Vini"
   ],
-  "Matheus": [
-   "Teteu"
-  ],
-  "Ricardo": [
-   "Ricardão",
-   "Cacá"
-  ],
-  "Marcelo": [
-   "Marcelinho"
-  ],
-  "Anderson": [
-   "Dedé"
-  ],
   "Wellington": [
    "Tom"
   ],
@@ -722,20 +682,8 @@
   "Roberto": [
    "Beto"
   ],
-  "Luiz Fernando": [
-   "Luizão"
-  ],
-  "Júlio César": [
-   "Julinho"
-  ],
-  "Marcos Paulo": [
-   "MP"
-  ],
   "Cristiano": [
    "Cris"
-  ],
-  "Washington": [
-   "Wash"
   ],
   "Pedro Henrique": [
    "PH"
@@ -743,53 +691,20 @@
   "João Vitor": [
    "JV"
   ],
-  "João Miguel": [
-   "Joca"
-  ],
-  "Arthur": [
-   "Tutu"
-  ],
-  "Bernardo": [
-   "Bê"
-  ],
-  "Benício": [
-   "Bené"
-  ],
   "Gabriel": [
    "Biel"
-  ],
-  "Lucas": [
-   "Luquinhas"
-  ],
-  "Thiago": [
-   "Thiaguinho"
   ],
   "Daniel": [
    "Dani"
   ],
-  "Fabrício": [
-   "Fabinho"
-  ],
-  "Fábio": [
-   "Fabinho"
-  ],
   "Maria Eduarda": [
    "Duda"
-  ],
-  "Ana Júlia": [
-   "Aninha"
-  ],
-  "Maria Clara": [
-   "Clarinha"
   ],
   "Maria Alice": [
    "Malu"
   ],
   "Maria Cecília": [
    "Ciça"
-  ],
-  "Ana Clara": [
-   "Aninha"
   ],
   "Gabriela": [
    "Gabi"
@@ -810,9 +725,6 @@
   ],
   "Mariana": [
    "Mari"
-  ],
-  "Letícia": [
-   "Lelê"
   ],
   "Beatriz": [
    "Bia"
@@ -857,15 +769,6 @@
   "Viviane": [
    "Vivi"
   ],
-  "Andréa": [
-   "Déia"
-  ],
-  "Elisângela": [
-   "Lili"
-  ],
-  "Rosângela": [
-   "Rô"
-  ],
   "Valéria": [
    "Val"
   ],
@@ -876,56 +779,26 @@
    "Fabi"
   ],
   "Francisca": [
-   "Chica",
-   "Chiquinha"
-  ],
-  "Antônia": [
-   "Toninha"
-  ],
-  "Raimunda": [
-   "Mundica"
-  ],
-  "Benedita": [
-   "Dita"
-  ],
-  "Sebastiana": [
-   "Tiana"
+   "Chica"
   ],
   "Aparecida": [
    "Cida"
-  ],
-  "Conceição": [
-   "Ceiça"
-  ],
-  "Lourdes": [
-   "Lurdinha"
-  ],
-  "Socorro": [
-   "Corrinha"
-  ],
-  "Tereza": [
-   "Tetê"
-  ],
-  "Maria": [
-   "Mariazinha"
   ]
  },
  "apelidos_jeito": {
-  "_doc": "Apelidos pelo corpo, sorteados às vezes no lugar do apelido do nome. m = masculino, f = feminino.",
+  "_doc": "Apelidos pelo corpo, sorteados às vezes no lugar do apelido do nome. São os que adultos usam de verdade, sem deboche. m = masculino, f = feminino.",
   "loiro": {
    "m": [
     "Alemão",
     "Galego"
    ],
    "f": [
-    "Alemoa",
     "Galega"
    ]
   },
   "ruivo": {
    "m": [
-    "Ferrugem",
-    "Cenoura"
+    "Ruivo"
    ],
    "f": [
     "Ruiva"
@@ -933,52 +806,27 @@
   },
   "alto_magro": {
    "m": [
-    "Magrão",
-    "Varapau"
-   ],
-   "f": [
-    "Magrela"
+    "Magrão"
    ]
   },
   "alto": {
    "m": [
-    "Grandão",
-    "Girafa"
-   ],
-   "f": [
-    "Girafa"
+    "Grandão"
    ]
   },
   "baixo": {
    "m": [
-    "Baixinho",
-    "Tampinha"
-   ],
-   "f": [
-    "Baixinha",
-    "Pequena"
-   ]
-  },
-  "forte": {
-   "m": [
-    "Tanque",
-    "Armário",
-    "Monstro"
-   ],
-   "f": [
-    "Marombeira"
+    "Baixinho"
    ]
   },
   "careca": {
    "m": [
-    "Careca",
-    "Bola Sete"
+    "Careca"
    ]
   },
   "barbudo": {
    "m": [
-    "Barba",
-    "Barbudo"
+    "Barba"
    ]
   }
  }

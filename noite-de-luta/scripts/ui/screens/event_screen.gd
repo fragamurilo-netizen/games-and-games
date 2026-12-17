@@ -4,6 +4,10 @@ extends BaseScreen
 ## luta mostra por que ela vende e leva ao perfil dos dois.
 
 
+const UfcCard := preload("res://scripts/ui/ufc_card.gd")
+const ScaleKit = preload("res://scripts/ui/scale_kit.gd")
+
+
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	show_nav = false
@@ -17,13 +21,94 @@ func refresh() -> void:
 		c.add_child(UIKit.state_block("empty", "Evento não encontrado"))
 		return
 	screen_title = ev.name
-	var venue := Promotions.venue(w, ev)
-	screen_subtitle = "%s · %s" % [("%s, %s" % [venue, ev.city]) if venue != "" else ev.city, GameWorld.fight_date_text(ev.week)]
+	screen_subtitle = "%s · %s" % [ev.city, GameWorld.fight_date_text(ev.week)]
 	UIManager.refresh_chrome()
 	var lst := Card.bouts(w, ev)
 	# Cartaz da noite (logo, nome, luta principal e grade da transmissão) e, embaixo, a ficha da
 	# organização com as regras da casa.
 	c.add_child(EventPoster.make(w, ev))
+	if lst.any(func(b: Bout) -> bool: return not b.reel.is_empty()):
+		c.add_child(UIKit.button("CagePulse TV", "InkButton", func(): UIManager.push("highlights", {"event": ev.id})))
+	var ufc := Promotions.org_key(w, ev) == "ufc"
+	var groups := Card.air_blocks(w, ev) if ufc else {}
+	var selection := "ufc_tab" if ufc else "event_tab"
+	if ufc:
+		c.add_child(UfcCard.tabs(groups, params, "Evento", refresh))
+	else:
+		var items := [["main", "Resultados" if ev.done else "Card"]]
+		var has_draw := ev.kind == "vfl" and lst.any(func(b: Bout) -> bool: return b.lg.begins_with("vfl:"))
+		if has_draw:
+			items.append(["bracket", "Torneio"])
+		elif params.get(selection) == "bracket":
+			params[selection] = "main"
+		items.append(["info", "Evento"])
+		var tabs := UIKit.tabs(items, String(params.get(selection, "main")), func(key: String):
+			params[selection] = key
+			refresh())
+		var look := OrgLook.of_event(w, ev)
+		var active := StyleBoxFlat.new()
+		active.bg_color = look.panel
+		active.border_color = look.stripe
+		active.border_width_bottom = 4
+		for button: Button in tabs.get_children():
+			for state in ["pressed", "hover_pressed"]:
+				button.add_theme_stylebox_override(state, active)
+				button.add_theme_color_override("font_" + state + "_color", look.accent)
+		c.add_child(tabs)
+	var tab := String(params.get(selection, "main"))
+	if tab == "info":
+		if ufc:
+			UfcCard.agenda_link(c, w, ev)
+		_details(c, w, ev, lst)
+		if not lst.is_empty() and not ev.done and ev.week >= w.week:
+			c.add_child(EventKit.thermometer(Hype.event(w, ev)))
+		return
+	if lst.is_empty():
+		c.add_child(UIKit.state_block("empty", "Card ainda vazio", "As lutas desta noite ainda não foram anunciadas."))
+		return
+	if ev.done and ev.week < w.week - 38 and not (w.is_president() and ev.tier == 2 and ev.week >= w.week - 104):
+		c.add_child(UIKit.label("Noite antiga: do card ficam guardadas as lutas de cinturão%s." % ("" if w.is_president() else " e as da sua equipe"), "Muted", true))
+	var show_fight := func(b: Bout): _bout_sheet(w, ev, b)
+	if ufc:
+		c.add_child(UfcCard.fights(w, ev, tab, groups[tab], show_fight))
+	elif tab == "bracket":
+		c.add_child(EventKit.tournament(w, ev, show_fight))
+	else:
+		c.add_child(EventKit.card_blocks(w, ev, show_fight))
+
+
+func _bout_sheet(w: GameWorld, ev: FightEvent, b: Bout) -> void:
+	var fa := w.fighter(b.a)
+	var fb := w.fighter(b.b)
+	var v := UIKit.vbox(UITokens.S2)
+	v.custom_minimum_size.x = 560
+	var head := UIKit.hbox(8)
+	var nm := UIKit.label("%s vs %s" % [fa.short_name(), fb.short_name()], "Section")
+	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	head.add_child(nm)
+	head.add_child(UIKit.label(Card.slot_name(Card.air_slot(w, ev, b)), "Caps"))
+	v.add_child(head)
+	if b.weigh.get("kg",[]).size() == 2 or (b.week == w.week and b.status == "marcada" and not FightWeek.has_incident(w,b.id)):
+		v.add_child(ScaleKit.entry(w,b,refresh))
+	if b.status == "marcada":
+		v.add_child(EventKit.thermometer(Hype.bout(w, b), "Hype da luta", "", false, 5))
+		EventKit.add_journeys(v, w, b)
+	var rows: Array = []
+	for fid: int in [b.a, b.b]:
+		var f := w.fighter(fid)
+		rows.append(UIKit.menu_row("user", f.display_name(), "%s · %s" % [w.rank_text(f), f.record_text()], func():
+			UIManager.close_modal()
+			UIManager.push("fighter", {"id": fid})))
+	if not b.reel.is_empty():
+		rows.push_front(UIKit.menu_row("play", "CagePulse TV", "", func(): UIManager.push("replay", {"bout": b.id})))
+	v.add_child(UIKit.menu_group(rows))
+	if b.result.has("damage"):
+		v.add_child(UIKit.button(I18n.t("Mapa de danos"), "InkButton", func(): DamageMap.show_report(w, b, b.result["damage"])))
+	UIManager.show_modal(v, true)
+
+
+func _details(c: VBoxContainer, w: GameWorld, ev: FightEvent, lst: Array) -> void:
 	var ident := Promotions.identity(w, ev)
 	var head := UIKit.card("Card", UITokens.S1)
 	var hh := UIKit.hbox(8)
@@ -35,6 +120,16 @@ func refresh() -> void:
 	hh.add_child(tl)
 	hh.add_child(UIKit.label(Fmt.plural(lst.size(), "luta", "lutas"), "H3"))
 	head.add_child(hh)
+	if OrgMarks.logo(ident) == null:
+		var look := OrgLook.of(ident)
+		if not ev.done:
+			head.add_child(UIKit.label("%s (%s)" % [Broadcast.schedule_line(ev, w), Broadcast.time_zone(w, ev)], "Meta", true))
+			head.add_child(UIKit.label(Broadcast.week_line(w, ev), "Meta", true))
+			if not String(look.channel).is_empty():
+				head.add_child(UIKit.label(I18n.t("Ao vivo: %s") % look.channel, "Meta"))
+		var phase := Leagues.event_line(w, ev)
+		if phase != "":
+			head.add_child(UIKit.label(phase, "Meta", true))
 	var pl := Promotions.profile_line(w, ev)
 	if pl != "":
 		var pll := UIKit.label(pl, "Meta", true)
@@ -50,38 +145,3 @@ func refresh() -> void:
 	about.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	head.add_child(about)
 	c.add_child(UIKit.card_panel(head))
-	if lst.is_empty():
-		c.add_child(UIKit.state_block("empty", "Card ainda vazio", "As lutas desta noite ainda não foram anunciadas."))
-		return
-	if ev.done and ev.week < w.week - 38 and not (w.is_president() and ev.tier == 2 and ev.week >= w.week - 104):
-		c.add_child(UIKit.label("Noite antiga: do card ficam guardadas as lutas de cinturão%s." % ("" if w.is_president() else " e as da sua equipe"), "Muted", true))
-	if not ev.done and ev.week >= w.week:
-		c.add_child(EventKit.thermometer(Hype.event(w, ev)))
-	c.add_child(EventKit.card_blocks(w, ev, func(b: Bout): _bout_sheet(w, ev, b)))
-
-
-func _bout_sheet(w: GameWorld, ev: FightEvent, b: Bout) -> void:
-	var fa := w.fighter(b.a)
-	var fb := w.fighter(b.b)
-	var v := UIKit.vbox(UITokens.S2)
-	v.custom_minimum_size.x = 560
-	var head := UIKit.hbox(8)
-	var nm := UIKit.label("%s × %s" % [fa.short_name(), fb.short_name()], "Section")
-	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	head.add_child(nm)
-	head.add_child(UIKit.label(Card.slot_name(Card.slot(w, ev, b)), "Caps"))
-	v.add_child(head)
-	if b.status == "marcada":
-		v.add_child(EventKit.thermometer(Hype.bout(w, b), "Hype da luta", "", false, 5))
-		EventKit.add_journeys(v, w, b)
-	var rows: Array = []
-	for fid: int in [b.a, b.b]:
-		var f := w.fighter(fid)
-		rows.append(UIKit.menu_row("user", f.display_name(), "%s · %s" % [w.rank_text(f), f.record_text()], func():
-			UIManager.close_modal()
-			UIManager.push("fighter", {"id": fid})))
-	v.add_child(UIKit.menu_group(rows))
-	if b.result.has("damage"):
-		v.add_child(UIKit.button(I18n.t("Mapa de danos"), "InkButton", func(): DamageMap.show_report(w, b, b.result["damage"])))
-	UIManager.show_modal(v, true)

@@ -1,31 +1,31 @@
 {
  "cumprimento": [
-  "Bom dia!",
-  "E aí, tudo bem?",
-  "Opa!",
-  "Fala!",
-  "Boa tarde!",
-  "Oi, sumido!",
-  "Tudo joia?"
+  "Bom dia.",
+  "E aí, tudo certo?",
+  "Opa, beleza?",
+  "Fala.",
+  "Boa tarde.",
+  "Quanto tempo.",
+  "Tudo bem?"
  ],
  "cumprimento_noite": [
-  "Boa noite!",
-  "Noite boa, hein?",
-  "Ainda acordado?"
+  "Boa noite.",
+  "Noite, hein.",
+  "Ainda na rua a essa hora?"
  ],
  "acordar": [
-  "Mais cinco minutinhos...",
-  "Que sono...",
-  "Bora que hoje tem trabalho."
+  "Mais cinco minutos...",
+  "Dormi mal pra caramba.",
+  "Bora, que hoje tem trabalho."
  ],
  "dormir": [
-  "Boa noite, gente.",
+  "Boa noite.",
   "Amanhã acordo cedo.",
-  "Ufa, cama."
+  "Que dia longo."
  ],
  "fome": [
   "Tô morrendo de fome.",
-  "Bateu uma fome agora.",
+  "Não comi nada hoje.",
   "O que tem pra comer?"
  ],
  "banheiro": [
@@ -59,10 +59,34 @@
   "Pendura não, hein!"
  ],
  "praia": [
-  "Que mar lindo hoje.",
-  "Bora dar um mergulho?",
-  "Esqueci o protetor!",
+  "O mar tá bonito hoje.",
+  "Vamos dar um mergulho?",
+  "Esqueci o protetor.",
   "Olha o mate!"
+ ],
+ "salva_vidas_resgate": [
+  "Segura em mim e não briga com a água.",
+  "Calma, eu tô com você. Respira.",
+  "Deixa o corpo boiar, eu te levo."
+ ],
+ "salva_vidas_apito": [
+  "Sai da água! Bandeira vermelha!",
+  "Ô, sai do retorno! Nada de lado!",
+  "Hoje o mar tá de ressaca, fica na areia."
+ ],
+ "salva_vidas_reanima": [
+  "Volta... isso. Respira, respira.",
+  "Vira de lado, põe a água para fora.",
+  "Fica deitado. A ambulância já foi chamada."
+ ],
+ "resgatado": [
+  "Achei que não voltava mais.",
+  "A corrente me puxou do nada.",
+  "Obrigado, moço. Obrigado mesmo."
+ ],
+ "fuga_onda": [
+  "Vem onda!",
+  "Olha a série!"
  ],
  "mercado": [
   "Tudo caro, meu Deus.",
@@ -71,8 +95,8 @@
  ],
  "escola": [
   "Professora, posso ir ao banheiro?",
-  "Que horas é o recreio?",
-  "Esqueci o dever!"
+  "Que horas é o intervalo?",
+  "Esqueci o trabalho em casa."
  ],
  "aula": [
   "Abram o livro na página 42.",
@@ -80,24 +104,27 @@
   "Quem fez a lição?"
  ],
  "conversa": [
-  "Você soube da novidade?",
-  "Rapaz, nem te conto...",
+  "Você soube do que aconteceu?",
+  "Nem te conto o que eu vi ontem.",
   "Tá quente hoje, né?",
   "Como vai a família?",
   "O ônibus atrasou de novo.",
   "Vai ter festa sábado.",
-  "O preço da gasolina, hein?",
-  "Meu filho passou na prova!"
+  "A gasolina subiu de novo.",
+  "Meu filho passou na prova.",
+  "O aluguel aumentou outra vez.",
+  "Tô devendo até a alma."
  ],
  "conversa_casal": [
   "Te amo, viu?",
   "Vamos ver um filme hoje?",
   "Você viu minha chave?",
-  "O que a gente janta?"
+  "O que a gente janta?",
+  "Precisamos conversar sobre as contas."
  ],
  "panico": [
   "Socorro!",
-  "Corre, gente!",
+  "Corre!",
   "Tá maluco?!",
   "Chama a polícia!",
   "Meu Deus!"
@@ -105,7 +132,7 @@
  "luto": [
   "Não acredito...",
   "Por quê?",
-  "Ele era tão bom..."
+  "Ele não merecia isso."
  ],
  "invasor": [
   "Ei! O que você tá fazendo na minha casa?!",
@@ -139,32 +166,61 @@
   "Lotado de novo."
  ],
  "atropelado": [
-  "Ai! Olha por onde anda!",
+  "Olha por onde anda!",
   "Tá cego?!"
  ],
+ "empurrado_carro": [
+  "Ei! Tá maluco? Tem gente aqui!",
+  "Para esse carro! Para!",
+  "Olha a pessoa na frente, motorista!",
+  "Quase me passa por cima, cara!",
+  "Vai me empurrar com o carro, é?"
+ ],
+ "esbarrao": [
+  "Ô, olha por onde anda!",
+  "Opa! Calma aí, ô apressado.",
+  "Ei, cuidado!",
+  "Tá cego, é?",
+  "Desculpa... ah, não, quem esbarrou foi você."
+ ],
+ "esbarrao_desculpa": [
+  "Opa, desculpa!",
+  "Foi mal, não vi.",
+  "Desculpa aí.",
+  "Perdão, perdão.",
+  "Ih, desculpa, tava distraído."
+ ],
+ "esbarrao_tudo_bem": [
+  "Tudo bem.",
+  "Nada não.",
+  "Tranquilo.",
+  "Sem problema.",
+  "Tá tudo certo."
+ ],
+ "empurrado_carro": ["Ei! Tá me empurrando com o carro?!", "Calma aí, motorista!", "Para esse carro, rapaz!", "Quer passar por cima de mim, é?"],
  "agredido": [
-  "Ai! Qual é a tua?!",
+  "Qual é a sua?!",
   "Para com isso!",
-  "Vou te processar!"
+  "Encosta em mim de novo pra você ver."
  ],
  "elogio": [
-  "Obrigado! Você também.",
-  "Que gentil!",
-  "Ah, para..."
+  "Obrigado. Você também.",
+  "Que gentileza.",
+  "Valeu."
  ],
  "insulto": [
-  "Fala isso de novo!",
-  "Folgado!",
-  "Vai catar coquinho!"
+  "Fala isso de novo.",
+  "Vai se ferrar.",
+  "Some da minha frente."
  ],
  "paquera": [
-  "Hum... quem sabe um dia?",
-  "Você é engraçado.",
-  "Me liga amanhã."
+  "Quem sabe um dia.",
+  "Você tem conversa, hein.",
+  "Me passa seu número."
  ],
  "vizinho": [
-  "Bom dia, vizinho!",
+  "Bom dia, vizinho.",
   "O cachorro do 102 não para de latir.",
-  "Viu que vão asfaltar a rua?"
+  "Vão asfaltar a rua, você viu?"
  ]
 }

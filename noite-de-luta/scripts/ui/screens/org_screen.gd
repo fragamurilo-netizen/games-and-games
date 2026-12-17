@@ -3,9 +3,28 @@ extends BaseScreen
 ## as últimas noites e os lançamentos.
 
 
+const CashBoard := preload("res://scripts/ui/cash_board.gd")
+const Divisions := preload("res://scripts/ui/org_divisions.gd")
+var _tab := "geral"
+var _division := ""
+var _kind := ""
+var _selected: Array = []
+
+
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = "Organização"
+	_tab = String(p.get("tab", "geral"))
+	_division = String(p.get("div", ""))
+	if _division != "":
+		screen_title = Matchmaker.division_title(_division)
+		show_nav = false
+
+
+func _select(key: String) -> void:
+	_tab = key
+	refresh()
+	scroll_to_top()
 
 
 func refresh() -> void:
@@ -16,6 +35,35 @@ func refresh() -> void:
 	screen_subtitle = t.name
 	UIManager.refresh_chrome()
 	var c := reset()
+	if w.is_president() and _division != "":
+		Divisions.detail(self, w, c, _division)
+		return
+	c.add_child(UIKit.tabs([["geral", "Panorama"], ["divisoes", "Divisões"], ["caixa", "Caixa"], ["extrato", "Extrato"]], _tab, _select))
+	if _tab == "divisoes":
+		Divisions.list(w, c)
+		columnize(c, 2, 2)
+		return
+	if _tab == "extrato":
+		c.add_child(UIKit.kv("Saldo em caixa", Fmt.money(t.balance)))
+		c.add_child(CashBoard.ledger(t))
+		return
+	if _tab == "caixa":
+		var board := CashBoard.new()
+		board.setup(w)
+		c.add_child(board)
+		var budget := UIKit.card("Card", 6)
+		budget.add_child(UIKit.label("Reserva operacional", "Section"))
+		budget.add_child(UIKit.kv("Em caixa", Fmt.money(t.balance)))
+		budget.add_child(UIKit.kv("Meta de 8 semanas", Fmt.money(Org.budget(w) * Org.RESERVE_WEEKS)))
+		budget.add_child(UIKit.bar(t.balance, Org.budget(w) * Org.RESERVE_WEEKS, UIColors.GREEN))
+		budget.add_child(UIKit.kv("Custo desta semana", Fmt.money(Org.overhead(w))))
+		budget.add_child(UIKit.label("Os dividendos preservam seis semanas de orçamento. Os cenários mantêm o prestígio atual e não antecipam distribuição de lucros.", "Small", true))
+		for ev: FightEvent in Org.upcoming_events(w).slice(0, 2):
+			var id := ev.id
+			budget.add_child(UIKit.menu_row("money", ev.name, "Sede, ingressos e loja", func(): UIManager.push("venue", {"id": id})))
+		c.add_child(UIKit.card_panel(budget))
+		columnize(c, 1, 2)
+		return
 	var card := UIKit.card("CardHighlight", UITokens.S2)
 	var h := UIKit.hbox(UITokens.S3)
 	var badge := TeamBadge.new()
@@ -38,6 +86,10 @@ func refresh() -> void:
 	fin.add_child(UIKit.label("Finanças", "Section"))
 	fin.add_child(UIKit.kv("Caixa", Fmt.money(t.balance), UIColors.GREEN if t.balance >= 0.0 else UIColors.RED))
 	fin.add_child(UIKit.kv("Folha e estrutura", Fmt.money(-Org.overhead(w)) + "/sem.", UIColors.RED))
+	var saving := Org.budget(w) - Org.overhead(w)
+	if saving > 0.0:
+		fin.add_child(UIKit.kv("Economia semanal", Fmt.money(saving), UIColors.GREEN))
+		fin.add_child(UIKit.label("Com menos de oito semanas de reserva, a liga reduz campanhas e adia a expansão. Bolsas e bônus são mantidos.", "Small", true))
 	fin.add_child(UIKit.kv("Bônus da noite", "4 × " + Fmt.money(Org.BONUS)))
 	var past := Org.past_events(w)
 	var total := 0.0
@@ -55,16 +107,8 @@ func refresh() -> void:
 		for ev: FightEvent in past.slice(0, 3):
 			var id := ev.id
 			c.add_child(OrgKit.event_card(w, ev, func(): UIManager.push("org_event", {"id": id})))
-	c.add_child(UIKit.section_header("Lançamentos"))
-	var shown := 0
-	for i in range(t.ledger.size() - 1, -1, -1):
-		var l: Dictionary = t.ledger[i]
-		var val := float(l["value"])
-		c.add_child(UIKit.kv(String(l["label"]), Fmt.money(val), UIColors.GREEN if val >= 0.0 else UIColors.RED))
-		shown += 1
-		if shown >= 30:
-			break
-	columnize(c, 0, 2, 1)
+	c.add_child(UIKit.button("Abrir extrato", "GhostButton", func(): _select("extrato")))
+	columnize(c, 1, 2, 1)
 	TutorialKit.tip(self, "org")
 
 
@@ -102,7 +146,7 @@ func _reality_card(w: GameWorld) -> Control:
 				var ev := w.event(int(s.get("fin", -1)))
 				if fb != null and ev != null:
 					var id := ev.id
-					card.add_child(UIKit.tap_row(UIKit.label("Final: %s × %s na %s, %s" % [w.fighter(fb.a).short_name(), w.fighter(fb.b).short_name(), ev.name, GameWorld.fight_date_text(ev.week)], "Small", true),
+					card.add_child(UIKit.tap_row(UIKit.label("Final: %s vs %s na %s, %s" % [w.fighter(fb.a).short_name(), w.fighter(fb.b).short_name(), ev.name, GameWorld.fight_date_text(ev.week)], "Small", true),
 						func(): UIManager.push("org_event", {"id": id}), "CardFlat"))
 		_:
 			card.add_child(UIKit.label("Uma temporada por ano, aberta em fevereiro. Quem vence a final ganha lugar na liga.", "Small", true))

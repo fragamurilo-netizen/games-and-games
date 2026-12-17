@@ -1,0 +1,2835 @@
+{
+	"_doc": "Competições reais do Mundo real (RealOrgs). Chave = nome da organização no jogo (mundo_real.json › organizacoes). cores: fundo/barra/tinta/destaque/destaque2/painel do site; letra: [peso, largura, inclinação] da Saira mais parecida com a letra do site; menu: [rótulo, conteúdo] na ordem do site (eventos, campeoes, atletas, regras, sobre); capa: cartaz, cartao ou faixa; tv: escudo, ouro, bilhete, asas, faixa, medalha ou fina; regras: palco (octogono, gaiola, circular, ringue, decagono, hexagono), cotovelos, joelho_chao, chute_chao, julgamento (round/luta), pesagem (vespera/mesmo_dia/hidratacao), rounds [normal, título], var, ponto_peso, cartao, sem_empate, extra (frases). numero: próxima noite numerada; cidades: [cidade, país, peso] onde o circuito continental monta as noites. Pesquisa de 15/12/2026 nos sites oficiais.",
+	"orgs": {
+		"UFC": {
+			"completo": "Ultimate Fighting Championship",
+			"site": "ufc.com.br",
+			"desde": 1993,
+			"sede": "Las Vegas",
+			"tema": "claro",
+			"cores": {
+				"fundo": "#F3F3F3",
+				"barra": "#FFFFFF",
+				"tinta": "#191919",
+				"destaque": "#D20A0A",
+				"destaque2": "#19191E",
+				"painel": "#050506"
+			},
+			"letra": [
+				800,
+				80,
+				0.0
+			],
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Rankings",
+					"campeoes"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Onde assistir",
+					"sobre"
+				]
+			],
+			"capa": "cartaz",
+			"canal": "Paramount+",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"estrutura": [
+				"Luta principal em 5 rounds, mesmo sem cinturão",
+				"Ranking oficial por categoria e libra por libra"
+			],
+			"fontes": [
+				"https://www.ufc.com.br"
+			],
+			"id": "ufc"
+		},
+		"Professional Fighters League": {
+			"completo": "Professional Fighters League",
+			"site": "pflmma.com",
+			"desde": 2018,
+			"tema": "claro",
+			"cores": {
+				"fundo": "#EDEFF4",
+				"barra": "#FFFFFF",
+				"tinta": "#18212B",
+				"destaque": "#FF0404",
+				"destaque2": "#052383",
+				"painel": "#18212B"
+			},
+			"letra": [
+				900,
+				125,
+				0.0
+			],
+			"corte": "chanfro",
+			"textura": "grade",
+			"cinturao": [
+				"#0B0A0D",
+				"#CA9E54",
+				"#911322",
+				"pfl"
+			],
+			"logo": "pfl",
+			"logo_fundo": "#18212B",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Rankings",
+					"campeoes"
+				],
+				[
+					"Onde assistir",
+					"sobre"
+				]
+			],
+			"capa": "cartaz",
+			"tv": "escudo",
+			"canal": "ESPN",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "decagono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"estrutura": [
+				"2026: os cards globais deixam o torneio; um campeão por categoria e lutas casadas",
+				"16 eventos globais na ESPN, 10 ou mais nos EUA",
+				"8 eventos regionais (PFL Africa e PFL MENA) mantêm o torneio",
+				"2025 foi o World Tournament: quartas, semi e final por US$ 500 mil",
+				"SmartCage de 10 lados"
+			],
+			"fontes": [
+				"https://pflmma.com",
+				"https://www.lowkickmma.com"
+			],
+			"id": "pfl"
+		},
+		"ONE Championship": {
+			"completo": "ONE Championship",
+			"site": "onefc.com",
+			"desde": 2011,
+			"sede": "Singapura",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#000000",
+				"barra": "#292A2F",
+				"tinta": "#FFFFFF",
+				"destaque": "#FACB00",
+				"destaque2": "#33343B",
+				"painel": "#13100F"
+			},
+			"letra": [
+				640,
+				76,
+				0.0
+			],
+			"corte": "inclinada",
+			"textura": "raios",
+			"cinturao": [
+				"#151414",
+				"#DFAF58",
+				"#251604",
+				"one"
+			],
+			"logo": "one",
+			"logo_fundo": "#000000",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Campeões mundiais",
+					"campeoes"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Regras",
+					"regras"
+				],
+				[
+					"Como assistir",
+					"sobre"
+				]
+			],
+			"capa": "cartao",
+			"tv": "ouro",
+			"canal": "Prime Video",
+			"regras": {
+				"nome": "Regras globais do ONE",
+				"palco": "circular",
+				"cotovelos": true,
+				"joelho_chao": true,
+				"chute_chao": false,
+				"julgamento": "luta",
+				"pesagem": "hidratacao",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": true,
+				"sem_empate": false,
+				"extra": [
+					"Torneio de uma noite: lutas de 2 rounds"
+				]
+			},
+			"estrutura": [
+				"Campeões mundiais e campeões do World Grand Prix",
+				"ONE Friday Fights toda sexta no Lumpinee, em Bangcoc, no ringue",
+				"ONE Fight Night uma vez por mês no Prime Video",
+				"Pesagem com teste de hidratação dois dias antes, na véspera e no dia",
+				"Cartão amarelo custa 10% da bolsa"
+			],
+			"fontes": [
+				"https://www.onefc.com",
+				"https://combatsportslaw.com"
+			],
+			"id": "one",
+			"elenco": "one"
+		},
+		"Cage Warriors": {
+			"completo": "Cage Warriors Fighting Championship",
+			"site": "cagewarriors.com",
+			"desde": 2002,
+			"sede": "Londres",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0F0F28",
+				"barra": "#0E0E26",
+				"tinta": "#FFFFFF",
+				"destaque": "#F0F028",
+				"destaque2": "#FFFFFF",
+				"painel": "#16161E"
+			},
+			"letra": [
+				820,
+				122,
+				0.0
+			],
+			"corte": "reta",
+			"textura": "grade",
+			"cinturao": [
+				"#0B0B0D",
+				"#D4B15A",
+				"#F0F028",
+				"redonda"
+			],
+			"logo": "cw",
+			"logo_fundo": "#0F0F28",
+			"botao": "pilula",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Regras",
+					"regras"
+				],
+				[
+					"Sobre",
+					"sobre"
+				]
+			],
+			"capa": "faixa",
+			"tv": "fina",
+			"canal": "UFC Fight Pass",
+			"evento": "CW {n}: {cidade}",
+			"hashtag": "#CW{n}",
+			"numero": 220,
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"estrutura": [
+				"Fundado em Londres em 2002, a vitrine europeia do UFC",
+				"Conor McGregor foi campeão em duas categorias ao mesmo tempo",
+				"Transmissão no UFC Fight Pass"
+			],
+			"fontes": [
+				"https://www.cagewarriors.com"
+			],
+			"id": "cw",
+			"cidades": [
+				[
+					"Manchester",
+					"ENG",
+					6
+				],
+				[
+					"London",
+					"ENG",
+					3
+				],
+				[
+					"Roma",
+					"ITA",
+					3
+				],
+				[
+					"Dublin",
+					"IRL",
+					2
+				],
+				[
+					"Newcastle",
+					"ENG",
+					2
+				],
+				[
+					"Glasgow",
+					"SCO",
+					1
+				]
+			]
+		},
+		"Jungle Fight": {
+			"completo": "Jungle Fight Championship",
+			"site": "junglefc.com.br",
+			"desde": 2003,
+			"sede": "Rio de Janeiro",
+			"lema": "O maior evento de MMA da América Latina",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#000000",
+				"barra": "#0A0A0A",
+				"tinta": "#FFFFFF",
+				"destaque": "#DD1111",
+				"destaque2": "#959595",
+				"painel": "#0C0C0C"
+			},
+			"letra": [
+				700,
+				86,
+				0.0
+			],
+			"corte": "chanfro",
+			"textura": "riscos",
+			"cinturao": [
+				"#101010",
+				"#C7CDD2",
+				"#DD1111",
+				"octogono"
+			],
+			"logo": "jungle",
+			"logo_fundo": "#000000",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Hall dos Campeões",
+					"campeoes"
+				],
+				[
+					"História",
+					"sobre"
+				]
+			],
+			"capa": "cartaz",
+			"tv": "faixa",
+			"canal": "Combate · TV Globo",
+			"evento": "Jungle Fight {n}",
+			"numero": 160,
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"estrutura": [
+				"Criado por Wallid Ismail em Manaus, em 2003",
+				"Noites no Riocentro, no Rio, com Combate, SporTV e TV Globo",
+				"Fight do Milhão (2025): torneio com prêmio de R$ 1 milhão",
+				"Onde nascem campeões: o caminho sul-americano até o UFC"
+			],
+			"fontes": [
+				"https://junglefc.com.br"
+			],
+			"id": "jungle",
+			"cidades": [
+				[
+					"Rio de Janeiro",
+					"BRA",
+					5
+				],
+				[
+					"São Paulo",
+					"BRA",
+					5
+				],
+				[
+					"Belém",
+					"BRA",
+					2
+				],
+				[
+					"Manaus",
+					"BRA",
+					2
+				],
+				[
+					"Fortaleza",
+					"BRA",
+					1
+				],
+				[
+					"Brasília",
+					"BRA",
+					1
+				]
+			]
+		},
+		"LFA": {
+			"completo": "Legacy Fighting Alliance",
+			"site": "lfa.com",
+			"desde": 2017,
+			"tema": "claro",
+			"cores": {
+				"fundo": "#F4EDE6",
+				"barra": "#16120F",
+				"tinta": "#24211C",
+				"destaque": "#FF3A2D",
+				"destaque2": "#16120F",
+				"painel": "#16120F"
+			},
+			"letra": [
+				820,
+				82,
+				0.12
+			],
+			"corte": "inclinada",
+			"textura": "listras",
+			"cinturao": [
+				"#16120F",
+				"#D4B15A",
+				"#FF3A2D",
+				"estrela"
+			],
+			"logo": "lfa",
+			"logo_fundo": "#16120F",
+			"botao": "pilula",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Assistir ao vivo",
+					"sobre"
+				]
+			],
+			"capa": "cartaz",
+			"tv": "bilhete",
+			"canal": "FloCombat",
+			"patrocinio": "Monster Energy",
+			"evento": "LFA {n}",
+			"numero": 249,
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"estrutura": [
+				"Nasceu em 2017 da fusão do Legacy FC com o RFA",
+				"O maior celeiro de estreantes do UFC e do Contender Series",
+				"Noites de sexta, quase todo mês, com cinturão em jogo"
+			],
+			"fontes": [
+				"https://www.lfa.com"
+			],
+			"id": "lfa",
+			"cidades": [
+				[
+					"Prior Lake",
+					"USA",
+					3
+				],
+				[
+					"Sioux Falls",
+					"USA",
+					2
+				],
+				[
+					"Lemoore",
+					"USA",
+					2
+				],
+				[
+					"Niagara Falls",
+					"USA",
+					2
+				],
+				[
+					"Mashantucket",
+					"USA",
+					2
+				],
+				[
+					"Las Vegas",
+					"USA",
+					1
+				],
+				[
+					"Phoenix",
+					"USA",
+					1
+				],
+				[
+					"Louisville",
+					"USA",
+					1
+				],
+				[
+					"Clarksville",
+					"USA",
+					1
+				],
+				[
+					"Ventura",
+					"USA",
+					1
+				]
+			]
+		},
+		"EFC": {
+			"completo": "Extreme Fighting Championship",
+			"site": "efcworldwide.com",
+			"desde": 2009,
+			"sede": "Joanesburgo",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0B",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#EA492E",
+				"destaque2": "#FFFFFF",
+				"painel": "#111111"
+			},
+			"letra": [
+				800,
+				100,
+				0.0
+			],
+			"corte": "reta",
+			"textura": "raios",
+			"logo": "efc",
+			"logo_fundo": "#000000",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				],
+				[
+					"Assistir",
+					"sobre"
+				]
+			],
+			"capa": "faixa",
+			"tv": "asas",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"estrutura": [
+				"A maior organização de MMA da África, com sede em Joanesburgo"
+			],
+			"fontes": [
+				"https://efcworldwide.com"
+			],
+			"id": "efc",
+			"cidades": [
+				[
+					"Johannesburg",
+					"RSA",
+					9
+				],
+				[
+					"Cape Town",
+					"RSA",
+					1
+				]
+			],
+			"evento": "EFC {n}",
+			"numero": 141
+		},
+		"Brave CF": {
+			"completo": "Brave Combat Federation",
+			"site": "bravecf.com",
+			"desde": 2016,
+			"sede": "Manama (Bahrein)",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#000000",
+				"barra": "#111418",
+				"tinta": "#FFFFFF",
+				"destaque": "#D4AF6A",
+				"destaque2": "#FFD700",
+				"painel": "#111418"
+			},
+			"letra": [
+				700,
+				80,
+				0.0
+			],
+			"corte": "ponta",
+			"textura": "losangos",
+			"cinturao": [
+				"#111418",
+				"#D4AF6A",
+				"#B8975A",
+				"estrela"
+			],
+			"logo": "brave",
+			"logo_fundo": "#000000",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Rankings",
+					"campeoes"
+				],
+				[
+					"Assistir",
+					"sobre"
+				]
+			],
+			"capa": "cartaz",
+			"tv": "medalha",
+			"canal": "BRAVE TV",
+			"evento": "BRAVE CF {n}",
+			"numero": 109,
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"estrutura": [
+				"Criada no Bahrein em 2016 pelo xeque Khalid bin Hamad Al Khalifa",
+				"Eventos pelo mundo inteiro, do Oriente Médio à Europa e à Ásia"
+			],
+			"fontes": [
+				"https://www.bravecf.com"
+			],
+			"id": "brave",
+			"cidades": [
+				[
+					"Isa Town",
+					"BHR",
+					3
+				],
+				[
+					"Zhengzhou",
+					"CHN",
+					2
+				],
+				[
+					"Bukhara",
+					"UZB",
+					1
+				]
+			]
+		},
+		"Eternal MMA": {
+			"completo": "Eternal MMA",
+			"site": "eternalmma.com",
+			"sede": "Gold Coast",
+			"lema": "O principal MMA da Austrália",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0A0C1B",
+				"barra": "#020303",
+				"tinta": "#FFFFFF",
+				"destaque": "#B12028",
+				"destaque2": "#D6BE81",
+				"painel": "#0A0C1B"
+			},
+			"letra": [
+				640,
+				118,
+				0.0
+			],
+			"corte": "reta",
+			"textura": "estrelas",
+			"cinturao": [
+				"#0A0C1B",
+				"#D6BE81",
+				"#B12028",
+				"redonda"
+			],
+			"logo": "eternal",
+			"logo_fundo": "#0A0C1B",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Assistir",
+					"sobre"
+				]
+			],
+			"capa": "faixa",
+			"tv": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"fontes": [
+				"https://eternalmma.com"
+			],
+			"id": "eternal",
+			"evento": "Eternal MMA {n}",
+			"numero": 114
+		},
+		"KSW": {
+			"completo": "Konfrontacja Sztuk Walki",
+			"site": "kswmma.com",
+			"desde": 2004,
+			"sede": "Varsóvia",
+			"cidade": "Warszawa",
+			"tema": "claro",
+			"cores": {
+				"fundo": "#F9F9F9",
+				"barra": "#0B0B0B",
+				"tinta": "#111111",
+				"destaque": "#C70B0B",
+				"destaque2": "#FFDC00",
+				"painel": "#0B0B0B"
+			},
+			"letra": [
+				760,
+				72,
+				0.0
+			],
+			"corte": "inclinada",
+			"textura": "riscos",
+			"cinturao": [
+				"#0B0B0B",
+				"#D4B15A",
+				"#C70B0B",
+				"escudo"
+			],
+			"logo": "ksw",
+			"logo_fundo": "#FFFFFF",
+			"menu": [
+				[
+					"Galas",
+					"eventos"
+				],
+				[
+					"Ranking",
+					"campeoes"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Regras KSW",
+					"regras"
+				],
+				[
+					"Sobre",
+					"sobre"
+				]
+			],
+			"capa": "cartaz",
+			"tv": "asas",
+			"canal": "CANAL+ · KSW TV",
+			"patrocinio": "XTB",
+			"evento": "XTB KSW {n}",
+			"numero": 125,
+			"regras": {
+				"nome": "Regras KSW",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "mesmo_dia",
+				"rounds": [
+					3,
+					5
+				],
+				"var": true,
+				"ponto_peso": true,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Sem joelhadas nem chutes na cabeça de quem está no chão, e sem pisões",
+					"Pesagem oficial na manhã da luta, das 9h às 11h",
+					"Quem perde o peso começa o 1º round com 1 ponto a menos e paga multa de 10% a 50%",
+					"Campeão fora do peso perde o cinturão; desafiante fora do peso tira o título da luta",
+					"Vídeo (VAR) embaixo da gaiola para o árbitro rever um lance",
+					"Categoria acima dos pesados: mais de 120,2 kg"
+				]
+			},
+			"estrutura": [
+				"A maior organização da Europa, em Varsóvia desde 2004",
+				"Galas com patrocínio da XTB e transmissão do CANAL+",
+				"Título em 5 rounds; luta sem cinturão em 3"
+			],
+			"fontes": [
+				"https://www.kswmma.com",
+				"https://www.kswmma.com/zasady-ksw"
+			],
+			"id": "ksw",
+			"elenco": "ksw"
+		},
+		"FEN": {
+			"completo": "Fight Exclusive Night",
+			"site": "fen-mma.com",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0B",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#E3B04B",
+				"destaque2": "#FFFFFF",
+				"painel": "#111111"
+			},
+			"letra": [
+				800,
+				90,
+				0.08
+			],
+			"corte": "inclinada",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"menu": [
+				[
+					"Galas",
+					"eventos"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				],
+				[
+					"Sobre",
+					"sobre"
+				]
+			],
+			"capa": "faixa",
+			"id": "fen",
+			"fontes": []
+		},
+		"Oktagon MMA": {
+			"completo": "OKTAGON MMA",
+			"site": "oktagonmma.com",
+			"desde": 2016,
+			"sede": "Praga",
+			"cidade": "Praha",
+			"tema": "claro",
+			"cores": {
+				"fundo": "#EEEEEE",
+				"barra": "#222222",
+				"tinta": "#222222",
+				"destaque": "#FFD100",
+				"destaque2": "#222222",
+				"painel": "#1A1A1A"
+			},
+			"letra": [
+				760,
+				70,
+				0.0
+			],
+			"corte": "reta",
+			"textura": "grade",
+			"cinturao": [
+				"#111111",
+				"#D4B15A",
+				"#FFD100",
+				"octogono"
+			],
+			"logo": "oktagon",
+			"logo_fundo": "#FFD100",
+			"icone": "oktagon_icone",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				],
+				[
+					"Sobre",
+					"sobre"
+				]
+			],
+			"capa": "cartao",
+			"tv": "bilhete",
+			"canal": "OKTAGON+TV",
+			"patrocinio": "Tipsport",
+			"evento": "OKTAGON {n}",
+			"numero": 101,
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"estrutura": [
+				"Tcheca e eslovaca, desde 2016; OKTAGON 100 na O2 Arena de Praga",
+				"Transmissão própria no OKTAGON+TV",
+				"Torneio Tipsport Gamechanger"
+			],
+			"fontes": [
+				"https://oktagonmma.com"
+			],
+			"id": "oktagon",
+			"elenco": "oktagon"
+		},
+		"ACA": {
+			"completo": "Absolute Championship Akhmat",
+			"site": "aca-mma.com",
+			"desde": 2014,
+			"sede": "Moscou",
+			"cidade": "Moskva",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#1E191E",
+				"barra": "#090909",
+				"tinta": "#FFFFFF",
+				"destaque": "#F71735",
+				"destaque2": "#BD9B5E",
+				"painel": "#140F14"
+			},
+			"letra": [
+				900,
+				75,
+				0.1
+			],
+			"corte": "inclinada",
+			"textura": "riscos",
+			"cinturao": [
+				"#140F14",
+				"#BD9B5E",
+				"#F71735",
+				"escudo"
+			],
+			"logo": "aca",
+			"logo_fundo": "#090909",
+			"menu": [
+				[
+					"Torneios",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				],
+				[
+					"Sobre",
+					"sobre"
+				]
+			],
+			"capa": "cartaz",
+			"tv": "asas",
+			"evento": "ACA {n}",
+			"numero": 212,
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"estrutura": [
+				"A maior organização da Rússia, com cards a cada duas ou três semanas",
+				"ACA 211 em São Petersburgo testou um novo formato de pesagem"
+			],
+			"fontes": [
+				"https://aca-mma.com"
+			],
+			"id": "aca",
+			"elenco": "aca"
+		},
+		"Eagle FC": {
+			"completo": "Eagle Fighting Championship",
+			"desde": 2021,
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0B",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#C9A227",
+				"destaque2": "#FFFFFF",
+				"painel": "#111111"
+			},
+			"letra": [
+				800,
+				92,
+				0.0
+			],
+			"corte": "chanfro",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				],
+				[
+					"Sobre",
+					"sobre"
+				]
+			],
+			"capa": "faixa",
+			"estrutura": [
+				"A organização de Khabib Nurmagomedov, desde 2021"
+			],
+			"id": "eagle",
+			"fontes": []
+		},
+		"RIZIN": {
+			"completo": "RIZIN Fighting Federation",
+			"site": "jp.rizinff.com",
+			"desde": 2015,
+			"sede": "Tóquio",
+			"cidade": "Tokyo",
+			"tema": "claro",
+			"cores": {
+				"fundo": "#FFFFFF",
+				"barra": "#000000",
+				"tinta": "#111111",
+				"destaque": "#FF0000",
+				"destaque2": "#C9A54C",
+				"painel": "#0A0A0A"
+			},
+			"letra": [
+				900,
+				100,
+				0.0
+			],
+			"corte": "reta",
+			"textura": "raios",
+			"cinturao": [
+				"#0A0A0A",
+				"#D4B15A",
+				"#FF0000",
+				"redonda"
+			],
+			"logo": "rizin",
+			"logo_fundo": "#FFFFFF",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				],
+				[
+					"Regras",
+					"regras"
+				],
+				[
+					"Sobre",
+					"sobre"
+				]
+			],
+			"capa": "cartaz",
+			"tv": "faixa",
+			"canal": "RIZIN.tv",
+			"evento": "RIZIN.{n}",
+			"numero": 55,
+			"regras": {
+				"nome": "Regras RIZIN",
+				"palco": "ringue",
+				"cotovelos": true,
+				"joelho_chao": true,
+				"chute_chao": true,
+				"julgamento": "luta",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					3
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Ringue quadrado com cordas, como o kickboxing do mesmo evento",
+					"Chute de futebol, pisão e joelhada na cabeça de quem está no chão são permitidos",
+					"Com 15 kg ou mais de diferença, o mais leve decide sobre a joelhada no chão",
+					"Juízes olham a luta inteira: dano, depois agressividade, depois controle",
+					"Luta oficial em 3 rounds de 5 min ou 10 + 5 min"
+				]
+			},
+			"estrutura": [
+				"Tóquio, desde 2015; a grande noite é a de 31 de dezembro",
+				"Pay-per-view próprio no RIZIN.tv"
+			],
+			"fontes": [
+				"https://jp.rizinff.com",
+				"https://jp.rizinff.com/rule"
+			],
+			"id": "rizin",
+			"elenco": "rizin"
+		},
+		"DEEP": {
+			"completo": "DEEP",
+			"site": "deep2001.com",
+			"desde": 2001,
+			"sede": "Tóquio",
+			"cidade": "Tokyo",
+			"tema": "claro",
+			"cores": {
+				"fundo": "#FFFFFF",
+				"barra": "#111111",
+				"tinta": "#111111",
+				"destaque": "#FF4B33",
+				"destaque2": "#FFCC00",
+				"painel": "#111111"
+			},
+			"letra": [
+				900,
+				100,
+				0.12
+			],
+			"corte": "inclinada",
+			"logo": "deep",
+			"logo_fundo": "#111111",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				],
+				[
+					"Sobre",
+					"sobre"
+				]
+			],
+			"capa": "faixa",
+			"tv": "faixa",
+			"regras": {
+				"nome": "Regras DEEP",
+				"palco": "ringue",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					3
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"estrutura": [
+				"Desde 2001; o DEEP JEWELS é a série só de mulheres"
+			],
+			"fontes": [
+				"https://www.deep2001.com"
+			],
+			"id": "deep"
+		},
+		"Road FC": {
+			"completo": "Road Fighting Championship",
+			"site": "roadfc.com",
+			"desde": 2010,
+			"sede": "Seul",
+			"cidade": "Seoul",
+			"lema": "The future of MMA",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#1A0A0A",
+				"barra": "#431414",
+				"tinta": "#FFFFFF",
+				"destaque": "#E03A2F",
+				"destaque2": "#FFFFFF",
+				"painel": "#2A0E0E"
+			},
+			"letra": [
+				900,
+				90,
+				0.15
+			],
+			"corte": "inclinada",
+			"textura": "riscos",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				],
+				[
+					"Sobre",
+					"sobre"
+				]
+			],
+			"capa": "faixa",
+			"tv": "asas",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"fontes": [
+				"https://www.roadfc.com"
+			],
+			"id": "roadfc"
+		},
+		"Superior Challenge": {
+			"completo": "Superior Challenge",
+			"site": "superiorchallenge.com",
+			"sede": "Estocolmo",
+			"cidade": "Stockholm",
+			"lema": "A principal noite de MMA do Norte",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0A0A0A",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#D90F1E",
+				"destaque2": "#FFFFFF",
+				"painel": "#111111"
+			},
+			"letra": [
+				800,
+				74,
+				0.0
+			],
+			"corte": "reta",
+			"logo": "superior",
+			"logo_fundo": "#0A0A0A",
+			"patrocinio": "Betsafe",
+			"menu": [
+				[
+					"Galas",
+					"eventos"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				],
+				[
+					"Regras",
+					"regras"
+				]
+			],
+			"capa": "faixa",
+			"tv": "faixa",
+			"regras": {
+				"nome": "Regras profissionais suecas",
+				"palco": "octogono",
+				"cotovelos": false,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					3
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": true,
+				"extra": [
+					"Sem cotoveladas em nenhuma posição",
+					"Pesagem entre 40 e 3 horas antes da luta",
+					"Disputa de título tem de ter vencedor",
+					"Categoria acima dos pesados: mais de 120,2 kg"
+				]
+			},
+			"fontes": [
+				"https://www.superiorchallenge.com"
+			],
+			"id": "superior"
+		},
+		"UAE Warriors": {
+			"completo": "UAE Warriors",
+			"site": "uaewarriors.com",
+			"desde": 2012,
+			"sede": "Abu Dhabi",
+			"cidade": "Abu Dhabi",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#001A4D",
+				"barra": "#003399",
+				"tinta": "#FFFFFF",
+				"destaque": "#FDB913",
+				"destaque2": "#FFFFFF",
+				"painel": "#001A4D"
+			},
+			"letra": [
+				800,
+				80,
+				0.12
+			],
+			"corte": "chanfro",
+			"textura": "raios",
+			"cinturao": [
+				"#001A4D",
+				"#FDB913",
+				"#003399",
+				"escudo"
+			],
+			"logo": "uaew",
+			"logo_fundo": "#FFFFFF",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				],
+				[
+					"Sobre",
+					"sobre"
+				]
+			],
+			"capa": "cartaz",
+			"tv": "medalha",
+			"evento": "UAEW {n}",
+			"numero": 75,
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"estrutura": [
+				"Abu Dhabi, na Etihad Arena; desde 2012"
+			],
+			"fontes": [
+				"https://www.uaewarriors.com"
+			],
+			"id": "uaew"
+		},
+		"Shooto Brasil": {
+			"completo": "Shooto Brasil",
+			"sede": "Rio de Janeiro",
+			"cidade": "Rio de Janeiro",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0B",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#E30613",
+				"destaque2": "#FFFFFF",
+				"painel": "#111111"
+			},
+			"letra": [
+				850,
+				96,
+				0.08
+			],
+			"corte": "inclinada",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				]
+			],
+			"capa": "faixa",
+			"evento": "Shooto Brasil {n}",
+			"numero": 143,
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"id": "shooto",
+			"fontes": []
+		},
+		"Thunder Fight": {
+			"completo": "Thunder Fight",
+			"site": "thunderfight.com.br",
+			"sede": "São Paulo",
+			"cidade": "São Paulo",
+			"lema": "MMA e jiu-jitsu",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0A0A0C",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#EAA51A",
+				"destaque2": "#E4202C",
+				"painel": "#121214"
+			},
+			"letra": [
+				850,
+				100,
+				0.15
+			],
+			"corte": "inclinada",
+			"textura": "riscos",
+			"logo": "thunder",
+			"logo_fundo": "#0A0A0C",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Rankings",
+					"campeoes"
+				],
+				[
+					"Quem somos",
+					"sobre"
+				]
+			],
+			"capa": "cartaz",
+			"tv": "asas",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"fontes": [
+				"https://thunderfight.com.br"
+			],
+			"id": "thunder"
+		},
+		"Future FC": {
+			"completo": "Future FC",
+			"sede": "São Paulo",
+			"cidade": "São Paulo",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B10",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#00B2FF",
+				"destaque2": "#FFFFFF",
+				"painel": "#0E1018"
+			},
+			"letra": [
+				800,
+				100,
+				0.0
+			],
+			"corte": "reta",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"id": "future",
+			"fontes": []
+		},
+		"Imortal FC": {
+			"completo": "Imortal FC",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0B",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#C9A227",
+				"destaque2": "#FFFFFF",
+				"painel": "#111111"
+			},
+			"letra": [
+				850,
+				96,
+				0.0
+			],
+			"corte": "chanfro",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"id": "imortal",
+			"fontes": []
+		},
+		"Fury FC": {
+			"completo": "Fury Fighting Championship",
+			"sede": "Houston",
+			"cidade": "Houston",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0B",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#E4572E",
+				"destaque2": "#FFFFFF",
+				"painel": "#111111"
+			},
+			"letra": [
+				880,
+				96,
+				0.1
+			],
+			"corte": "inclinada",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"id": "fury",
+			"fontes": []
+		},
+		"CFFC": {
+			"completo": "Cage Fury Fighting Championships",
+			"site": "cffc.tv",
+			"desde": 2006,
+			"sede": "Filadélfia",
+			"cidade": "Philadelphia",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#112233",
+				"barra": "#0B1622",
+				"tinta": "#FFFFFF",
+				"destaque": "#CC3B3B",
+				"destaque2": "#FFFFFF",
+				"painel": "#0B1622"
+			},
+			"letra": [
+				880,
+				96,
+				0.08
+			],
+			"corte": "inclinada",
+			"logo": "cffc",
+			"logo_fundo": "#112233",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Campeões e lendas",
+					"campeoes"
+				],
+				[
+					"Atletas",
+					"atletas"
+				]
+			],
+			"capa": "cartaz",
+			"tv": "asas",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"fontes": [
+				"https://www.cffc.tv"
+			],
+			"id": "cffc"
+		},
+		"Tuff-N-Uff": {
+			"completo": "Tuff-N-Uff",
+			"site": "tuffnuff.com",
+			"sede": "Las Vegas",
+			"lema": "As futuras estrelas do MMA",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#04194E",
+				"barra": "#021034",
+				"tinta": "#FFFFFF",
+				"destaque": "#FFCD2A",
+				"destaque2": "#D72333",
+				"painel": "#021034"
+			},
+			"letra": [
+				800,
+				70,
+				0.0
+			],
+			"corte": "reta",
+			"logo": "tuffnuff",
+			"logo_fundo": "#04194E",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Assistir",
+					"sobre"
+				]
+			],
+			"capa": "faixa",
+			"tv": "bilhete",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					3
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Vitrine amadora de Las Vegas"
+				]
+			},
+			"fontes": [
+				"https://tuffnuff.com"
+			],
+			"id": "tuffnuff"
+		},
+		"Cage Titans": {
+			"completo": "Cage Titans",
+			"site": "cagetitans.com",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B213C",
+				"barra": "#071629",
+				"tinta": "#FFFFFF",
+				"destaque": "#FFFF00",
+				"destaque2": "#FFFFFF",
+				"painel": "#071629"
+			},
+			"letra": [
+				800,
+				100,
+				0.0
+			],
+			"corte": "chanfro",
+			"menu": [
+				[
+					"Próximo evento",
+					"eventos"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Sobre",
+					"sobre"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"fontes": [
+				"https://cagetitans.com"
+			],
+			"id": "cagetitans"
+		},
+		"Contenders": {
+			"completo": "Contenders",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0B",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#E30613",
+				"destaque2": "#FFFFFF",
+				"painel": "#111111"
+			},
+			"letra": [
+				800,
+				96,
+				0.0
+			],
+			"corte": "reta",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Atletas",
+					"atletas"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"id": "contenders",
+			"fontes": []
+		},
+		"Caged Steel": {
+			"completo": "Caged Steel",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#101214",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#9FA8B2",
+				"destaque2": "#E30613",
+				"painel": "#16181B"
+			},
+			"letra": [
+				850,
+				96,
+				0.0
+			],
+			"corte": "chanfro",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Atletas",
+					"atletas"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"id": "cagedsteel",
+			"fontes": []
+		},
+		"Clan Wars": {
+			"completo": "Clan Wars",
+			"site": "clanwarsmma.com",
+			"lema": "Arena de combate de MMA",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#000000",
+				"barra": "#0B0B0B",
+				"tinta": "#FFFFFF",
+				"destaque": "#DD3333",
+				"destaque2": "#D4AF37",
+				"painel": "#0B0B0B"
+			},
+			"letra": [
+				760,
+				100,
+				0.0
+			],
+			"corte": "chanfro",
+			"logo": "clanwars",
+			"logo_fundo": "#000000",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Competição",
+					"campeoes"
+				],
+				[
+					"Atletas",
+					"atletas"
+				]
+			],
+			"capa": "faixa",
+			"tv": "medalha",
+			"evento": "Clan Wars {n}",
+			"numero": 55,
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"fontes": [
+				"https://clanwarsmma.com"
+			],
+			"id": "clanwars"
+		},
+		"RCC": {
+			"completo": "Russian Cagefighting Championship",
+			"sede": "Ecaterimburgo",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0B",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#D7262E",
+				"destaque2": "#FFFFFF",
+				"painel": "#111111"
+			},
+			"letra": [
+				850,
+				92,
+				0.0
+			],
+			"corte": "inclinada",
+			"menu": [
+				[
+					"Torneios",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"id": "rcc",
+			"fontes": []
+		},
+		"Ares FC": {
+			"completo": "Ares Fighting Championship",
+			"desde": 2021,
+			"sede": "Paris",
+			"cidade": "Paris",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0B",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#C9A227",
+				"destaque2": "#FFFFFF",
+				"painel": "#111111"
+			},
+			"letra": [
+				700,
+				110,
+				0.0
+			],
+			"corte": "reta",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"id": "ares",
+			"fontes": []
+		},
+		"We Love MMA": {
+			"completo": "We Love MMA",
+			"site": "welovemma.de",
+			"tema": "claro",
+			"cores": {
+				"fundo": "#FFFFFF",
+				"barra": "#000000",
+				"tinta": "#111111",
+				"destaque": "#D7262E",
+				"destaque2": "#111111",
+				"painel": "#111111"
+			},
+			"letra": [
+				700,
+				72,
+				0.0
+			],
+			"corte": "reta",
+			"logo": "welovemma",
+			"logo_fundo": "#FFFFFF",
+			"menu": [
+				[
+					"Eventos e ingressos",
+					"eventos"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Ao vivo",
+					"sobre"
+				]
+			],
+			"capa": "faixa",
+			"tv": "bilhete",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"fontes": [
+				"https://welovemma.de"
+			],
+			"id": "welovemma"
+		},
+		"Full Metal Dojo": {
+			"completo": "Full Metal Dojo",
+			"sede": "Bangcoc",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0B",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#E30613",
+				"destaque2": "#FFFFFF",
+				"painel": "#111111"
+			},
+			"letra": [
+				850,
+				90,
+				0.0
+			],
+			"corte": "chanfro",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"id": "fmd",
+			"fontes": []
+		},
+		"Lux Fight League": {
+			"completo": "Lux Fight League",
+			"site": "luxfightleague.com",
+			"sede": "Cidade do México",
+			"cidade": "Ciudad de México",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0B",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#C9A65A",
+				"destaque2": "#FFFFFF",
+				"painel": "#111111"
+			},
+			"letra": [
+				500,
+				112,
+				0.0
+			],
+			"corte": "reta",
+			"textura": "listras",
+			"cinturao": [
+				"#0B0B0B",
+				"#C9A65A",
+				"#C9A65A",
+				"redonda"
+			],
+			"logo": "lux",
+			"logo_fundo": "#0B0B0B",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Peleadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				]
+			],
+			"capa": "cartaz",
+			"tv": "medalha",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"fontes": [
+				"https://luxfightleague.com"
+			],
+			"id": "lux"
+		},
+		"UWC Mexico": {
+			"completo": "Ultimate Warrior Challenge",
+			"sede": "Tijuana",
+			"cidade": "Tijuana",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0B",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#C8F02D",
+				"destaque2": "#FFFFFF",
+				"painel": "#111111"
+			},
+			"letra": [
+				900,
+				95,
+				0.15
+			],
+			"corte": "inclinada",
+			"logo": "uwc",
+			"logo_fundo": "#0B0B0B",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Peleadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				]
+			],
+			"capa": "faixa",
+			"tv": "asas",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"id": "uwc",
+			"fontes": []
+		},
+		"TKO MMA": {
+			"completo": "TKO Major League MMA",
+			"sede": "Montreal",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0B",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#E30613",
+				"destaque2": "#FFFFFF",
+				"painel": "#111111"
+			},
+			"letra": [
+				850,
+				92,
+				0.0
+			],
+			"corte": "chanfro",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"id": "tko",
+			"fontes": []
+		},
+		"Hex Fight Series": {
+			"completo": "Hex Fight Series",
+			"site": "hexfightseries.com",
+			"sede": "Melbourne",
+			"cidade": "Melbourne",
+			"lema": "A principal organização de MMA da Austrália",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#07050C",
+				"barra": "#0E0A18",
+				"tinta": "#FFFFFF",
+				"destaque": "#A855F7",
+				"destaque2": "#6D28D9",
+				"painel": "#0E0A18"
+			},
+			"letra": [
+				850,
+				110,
+				0.0
+			],
+			"corte": "ponta",
+			"textura": "colmeia",
+			"cinturao": [
+				"#0E0A18",
+				"#C7CDD2",
+				"#6D28D9",
+				"hexagono"
+			],
+			"logo": "hex",
+			"logo_fundo": "#07050C",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"PPV",
+					"sobre"
+				]
+			],
+			"capa": "faixa",
+			"tv": "asas",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "hexagono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"estrutura": [
+				"Gaiola de seis lados, em Melbourne"
+			],
+			"fontes": [
+				"https://hexfightseries.com"
+			],
+			"id": "hex"
+		},
+		"Alash Pride": {
+			"completo": "Alash Pride",
+			"sede": "Almaty",
+			"cidade": "Almaty",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#002B49",
+				"barra": "#001A2E",
+				"tinta": "#FFFFFF",
+				"destaque": "#00AFCA",
+				"destaque2": "#FEC50C",
+				"painel": "#001A2E"
+			},
+			"letra": [
+				850,
+				92,
+				0.0
+			],
+			"corte": "chanfro",
+			"menu": [
+				[
+					"Torneios",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"id": "alash",
+			"fontes": []
+		},
+		"WWFC": {
+			"completo": "World Warriors Fighting Championship",
+			"sede": "Kiev",
+			"cidade": "Kyiv",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0B",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#FFD500",
+				"destaque2": "#005BBB",
+				"painel": "#111111"
+			},
+			"letra": [
+				850,
+				92,
+				0.0
+			],
+			"corte": "inclinada",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"id": "wwfc",
+			"fontes": []
+		},
+		"Levels Fight League": {
+			"completo": "Levels Fight League",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0B",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#FF6B00",
+				"destaque2": "#FFFFFF",
+				"painel": "#111111"
+			},
+			"letra": [
+				800,
+				100,
+				0.0
+			],
+			"corte": "reta",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false
+			},
+			"id": "levels",
+			"fontes": []
+		}
+	}
+}

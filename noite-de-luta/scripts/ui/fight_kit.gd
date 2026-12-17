@@ -267,6 +267,73 @@ static func attr_card(f: Fighter, against: Fighter = null) -> Control:
 	return UIKit.card_panel(card)
 
 
+## O método como o site do UFC escreve ("KO/TKO", "Finalização", "Decisão unânime"), com o golpe
+## entre parênteses quando há ("KO/TKO (socos)", "Finalização (mata-leão)").
+static func method_line(r: Dictionary) -> String:
+	var how := String(r.get("detail", ""))
+	var inner := ""
+	var a := how.find("(")
+	var z := how.rfind(")")
+	if a >= 0 and z > a:
+		inner = how.substr(a + 1, z - a - 1)
+	var head := how.substr(0, a).strip_edges() if a >= 0 else how
+	match String(r.get("method", "")):
+		"KO", "TKO":
+			if not (head.begins_with("nocaute")):
+				inner = head + (", " + inner if inner != "" else "")
+			return "KO/TKO" + (" (%s)" % inner if inner != "" else "")
+		"FIN":
+			return ("Finalização técnica" if head.begins_with("finalização técnica") else "Finalização") + (" (%s)" % inner if inner != "" else "")
+		"EMP":
+			return "Empate" + (" (%s)" % inner if inner != "" and inner != "luta inteira" else "")
+	return (head.substr(0, 1).to_upper() + head.substr(1)) if head != "" else "Decisão"
+
+
+## A linha do resultado do site do UFC: Round, Tempo e Método lado a lado, o rótulo pequeno em
+## cima e o valor embaixo. `light`: letra para fundo claro (a cor do tema).
+static func result_trio(b: Bout) -> HBoxContainer:
+	return result_trio_of(b.result, b.rounds)
+
+
+## O mesmo para um resultado guardado (a linha do histórico tem method, detail, round e time).
+static func result_trio_of(r: Dictionary, rounds: int) -> HBoxContainer:
+	var h := UIKit.hbox(UITokens.S3)
+	var dec := String(r.get("method", "")) in ["DEC", "EMP"]
+	var rows := [["Round", str(int(r.get("round", rounds)))], ["Tempo", Fmt.elapsed(FightEngine.ROUND_S if dec else float(r.get("time", 0.0)))], ["Método", method_line(r)]]
+	for i in rows.size():
+		var v := UIKit.vbox(0)
+		var cap := UIKit.label(String(rows[i][0]), "Caps")
+		cap.add_theme_color_override(&"font_color", UIColors.MUTED)
+		v.add_child(cap)
+		var val := UIKit.label(String(rows[i][1]), "H3", i == 2)
+		val.uppercase = true
+		if i < 2:
+			val.add_theme_font_override(&"font", DataTable.tabular_font())
+		v.add_child(val)
+		if i == 2:
+			v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(v)
+	return h
+
+
+## A etiqueta vermelha "VITÓRIA" debaixo da foto do vencedor, como no site do UFC.
+static func win_tag(text: String = "Vitória") -> PanelContainer:
+	var p := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = OrgMarks.UFC_RED
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 1
+	sb.content_margin_bottom = 1
+	p.add_theme_stylebox_override(&"panel", sb)
+	var l := UIKit.label(text, "Caps")
+	l.uppercase = true
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_color_override(&"font_color", Color.WHITE)
+	p.add_child(l)
+	return p
+
+
 ## Texto do resultado do ponto de vista do lutador `fid` ("Vitória por nocaute (gancho), R2 3:12").
 static func result_text(b: Bout, fid: int = -1) -> String:
 	var r := b.result
@@ -413,7 +480,7 @@ static func physique_text(f: Fighter, age: int = 27) -> String:
 
 
 ## Frente a frente em forma de cartaz: os dois recortados sobre o campo do seu corner (vermelho à
-## esquerda, azul à direita, cortados em diagonal), o "VS" no meio e, embaixo, o sobrenome em
+## esquerda, azul à direita, esmaecendo até o preto no meio), o "VS" no meio e, embaixo, o sobrenome em
 ## letra de cartaz, o apelido ou o primeiro nome, a bandeira e o cartel. `px` é a altura do palco.
 ## `corners` falso: antes de a luta ser marcada ainda não há corner (campos neutros).
 static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corners: bool = true) -> VBoxContainer:

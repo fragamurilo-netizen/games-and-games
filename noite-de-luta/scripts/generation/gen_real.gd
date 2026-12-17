@@ -59,27 +59,27 @@ static func age_for(rng: RandomNumberGenerator, level: float, div: String, fem: 
 ## pouco de sorte. Quem é alto para a categoria anda mais pesado e corta mais.
 static func body(f: Fighter, rng: RandomNumberGenerator, div: String, known_height: int = 0) -> void:
 	var fem := f.is_female()
-	var hmean := float(HEIGHT.get(div, 176.0)) + 0.5 * float(NATION_HEIGHT.get(f.nation, 0.0))
-	var sd := 4.4 if fem else 5.0
+	var hmean := float(HEIGHT.get(div, 176.0)) + 0.3 * float(NATION_HEIGHT.get(f.nation, 0.0))
+	var sd := 4.8 if fem else (6.3 if div == "M120" else 5.4)
 	# O peso segura a altura: no meio-médio quase ninguém passa de 1,91 m.
 	var z := clampf(rng.randfn(0.0, 1.0), -2.2, 2.0)
-	f.height_cm = int(round(clampf(hmean + z * sd, float(HEIGHT.get(div, 176.0)) - 11.0, float(HEIGHT.get(div, 176.0)) + 9.0)))
+	f.height_cm = int(round(clampf(hmean + z * sd, float(HEIGHT.get(div, 176.0)) - 14.0, float(HEIGHT.get(div, 176.0)) + 13.0)))
 	if known_height > 0:
 		f.height_cm = known_height
 		z = clampf((known_height - hmean) / sd, -2.2, 2.0)
-	var ape := float(APE.get(div, 3.0)) + float(NATION_APE.get(f.nation, 0.0))
-	var ape_sd := 4.2 if fem else 5.2
-	var dape := clampf(rng.randfn(0.0, ape_sd), -2.0 * ape_sd, 2.3 * ape_sd)
-	f.reach_cm = f.height_cm + int(round(ape + dape))
+	var ape := float(APE.get(div, 3.0)) + 0.5 * float(NATION_APE.get(f.nation, 0.0))
+	var ape_sd := 4.6 if fem else 5.6
+	var dape := clampf(rng.randfn(0.0, ape_sd), -2.45 * ape_sd, 2.3 * ape_sd)
+	f.reach_cm = f.height_cm + clampi(roundi(ape + dape), -15, 25)
 	var d := DataDB.division(div)
 	var limit := float(d.get("limit_kg", 70.0))
 	if div == "M120":
-		# O pesado não corta (ou corta pouco para caber em 120 kg): de 100 a 120, os altos mais pesados.
-		f.natural_kg = snappedf(clampf(112.0 + z * 4.5 + rng.randfn(0.0, 4.5), 98.0, limit), 0.1)
+		# Pesados naturais e atletas que chegam acima do teto coexistem na mesma divisão.
+		f.natural_kg = snappedf(clampf(112.0 + z * 4.1 + rng.randfn(0.0, 6.3), 94.0, 129.0), 0.1)
 	else:
-		# Fora da balança, a maioria anda 9% a 15% acima do limite; o alto da categoria passa disso.
-		var pct := (0.115 if not fem else 0.10) + 0.016 * z + rng.randfn(0.0, 0.022)
-		f.natural_kg = snappedf(limit * (1.0 + clampf(pct, 0.03, 0.2)), 0.1)
+		var avg := 0.095 if fem else (0.09 if div == "M93" else 0.111)
+		var pct := avg + 0.014 * z + rng.randfn(0.0, 0.028)
+		f.natural_kg = snappedf(limit * (1.0 + clampf(pct, 0.01, 0.2)), 0.1)
 	# Canhoto: 1 em cada 5 no UFC; mais entre quem veio do boxe e da trocação.
 	var fam := Styles.family(f.base)
 	f.southpaw = rng.randf() < (0.24 if fam == "trocacao" else 0.18)
@@ -95,7 +95,7 @@ static func size_mult(sz: float, wt: float) -> float:
 
 ## O cartel, luta a luta. Devolve {record, streak, debut, last5} e deixa o resto com quem chamou.
 ## `level`: o nível de hoje; `path`: o caminho até o MMA (de onde vem a idade da estreia).
-static func career(f: Fighter, rng: RandomNumberGenerator, level: float, age: int, path: String) -> Dictionary:
+static func career(f: Fighter, rng: RandomNumberGenerator, level: float, age: int, path: String, generated: bool = false, capacity: int = 46) -> Dictionary:
 	var fem := f.is_female()
 	var kind := path.split(":")[0] if path != "" else "academia"
 	var dd: Array = DEBUT.get(kind, DEBUT["academia"])
@@ -103,7 +103,12 @@ static func career(f: Fighter, rng: RandomNumberGenerator, level: float, age: in
 	# Ninguém chega à elite com cinco lutas: o nível alto pede estrada (e puxa a estreia para trás).
 	var min_years := maxf(0.0, (level - 60.0) / 2.2) / (2.9 * (0.82 if fem else 1.0))
 	debut = minf(debut, float(age) - min_years)
-	debut = clampf(debut, 18.0, float(age) - 0.3)
+	var floor_age := 18.0
+	if generated:
+		# A experiência vem de outras modalidades. Não inventar anos de MMA
+		# antes da fase universitária, da faixa ou da mudança de esporte.
+		floor_age = float({"tardio": 23, "universitario": 22, "faixa_preta": 21, "selecao": 20, "estadio": 20}.get(kind, 18))
+	debut = clampf(debut, floor_age, maxf(floor_age, float(age) - 0.3))
 	var years := maxf(0.3, float(age) - debut + rng.randf())
 	# O auge: a idade em que ele foi (ou vai ser) o melhor que pode. Passou dela, o nível de hoje
 	# já é a queda, e o auge foi mais alto.
@@ -123,7 +128,7 @@ static func career(f: Fighter, rng: RandomNumberGenerator, level: float, age: in
 	var fin: Array = FINISH.get(f.division, [33.0, 17.0, 50.0])
 	var style := _style_tilt(f, level)
 	var pace_k := (0.82 if fem else 1.0) * rng.randf_range(0.8, 1.2)
-	while t < years and out.size() < 46:
+	while t < years and out.size() < capacity:
 		# Nível naquela altura da carreira.
 		if t <= t_peak:
 			lvl_t = lerpf(start, peak_lvl, pow(clampf(t / t_peak, 0.0, 1.0), 0.8))

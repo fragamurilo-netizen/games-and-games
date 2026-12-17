@@ -1,0 +1,44 @@
+{
+	"CUB": {
+		"culture": "latam",
+		"male": ["Yuniel", "Dayron", "Yordan", "Adrián", "Lázaro", "Yoandry", "Dairon", "Yosvany", "Yasser", "Osmani", "Livan", "Yunior", "Orlando", "Raúl", "Yasiel", "Maikel", "Dariel", "Yosbel", "Ariel", "Yuniesky"],
+		"female": ["Yusleidy", "Lisandra", "Yanelis", "Yaimara", "Dayana", "Ariadna", "Yamila", "Yarisleidy", "Lisset", "Yunaisy", "Yuliet", "Dailyn", "Idalys", "Mariela", "Lianet", "Yanara", "Yenisel", "Yailin", "Niurka", "Yamile"],
+		"last": ["Valdés", "González", "Arencibia", "Guerra", "Pérez", "Fernández", "Despaigne", "Matos", "Hechavarría", "Betancourt", "Borrero", "Mesa", "Pichardo", "Díaz", "Quintana", "Figueredo", "Carbonell", "Gutiérrez", "Delgado", "Méndez", "Cabrera", "Castañeda", "Céspedes", "Marrero", "Sardiñas", "Linares"]
+	},
+	"DOM": {
+		"culture": "latam",
+		"male": ["José Luis", "Jeison", "Yordano", "Kelvin", "Luis Miguel", "Yoel", "Francis", "Starlin", "Emmanuel", "Rafael", "Jhoan", "Jesús", "Darío", "Wander", "Vladimir", "Leury", "Jairo", "Yefri", "Ronny", "Brayan"],
+		"female": ["Yudelka", "Marileidy", "Yamilet", "Dahiana", "Yocasta", "Lisvel", "Yulissa", "Massiel", "Rosa María", "Altagracia", "Carolina", "Estefany", "Elizabeth", "Yamiris", "Lisbeth", "Juana", "Camila", "Yajaira", "Paola", "Dariana"],
+		"last": ["De la Cruz", "Peña", "Reyes", "Batista", "Santana", "Rosario", "Peralta", "Mota", "Almonte", "Báez", "Encarnación", "Presinal", "Guerrero", "Valdez", "Santos", "Mejía", "Polanco", "Soriano", "Frías", "Gil", "Puello", "Montero", "Tejada", "Núñez", "Taveras", "Peguero"]
+	},
+	"PUR": {
+		"culture": "latam",
+		"male": ["Luis Ángel", "Carlos Javier", "Ángel", "Javier", "Iván", "Yadier", "Cristian", "José Juan", "Yamil", "Orlando", "Edgardo", "Enrique", "Ismael", "Rafael", "Wilfredo", "José Antonio", "Omar", "Emmanuel", "Álex", "Ramón"],
+		"female": ["Mónica", "Natalia", "Nicole", "Mariel", "Yahaira", "Tania", "Kiara", "Karina", "Yarelis", "Stephanie", "Amanda", "María Elena", "Yaritza", "Nydia", "Glorimar", "Andrea", "Alejandra", "Adriana", "Noelia", "Gabriela"],
+		"last": ["Rivera", "Colón", "Santiago", "Rodríguez", "Figueroa", "Vázquez", "Del Valle", "Rosado", "Ortiz", "Cintrón", "Avilés", "Cruz", "Vélez", "Serrano", "Ayala", "Negrón", "Cotto", "Caraballo", "López", "Maldonado", "Pabón", "Dávila", "Matos", "Ramos", "Pagán", "Miranda"]
+	},
+	"BLR": {
+		"culture": "ru",
+		"male": ["Maksim", "Siarhei", "Dzmitry", "Ihar", "Ivan", "Ales", "Vitali", "Vadzim", "Uladzimir", "Kiryl", "Aliaksei", "Mikita", "Raman", "Yauheni", "Andrei", "Pavel", "Artsyom", "Viktar", "Anton", "Vladzislau"],
+		"female": ["Nastassia", "Volha", "Darya", "Yuliya", "Natallia", "Alena", "Sviatlana", "Viktoryia", "Hanna", "Maryia", "Katsiaryna", "Iryna", "Tatsiana", "Marharyta", "Yana", "Karalina", "Valeryia", "Veranika", "Aryna", "Sofiya"],
+		"last": ["Kavalenka", "Zhuk", "Shulha", "Kuzniatsou", "Kavalchuk", "Hryshchuk", "Klimovich", "Karpenka", "Kozel", "Novik", "Mikhnevich", "Navitski", "Yarmolenka", "Barysevich", "Savich", "Shyshko", "Markevich", "Kaval", "Dubrouski", "Yurchanka", "Lukashuk", "Mialeshka", "Kulesh", "Stasevich", "Bondaŕ", "Zaitsau"]
+	},
+	"CAN": {
+		"culture": "fr",
+		"male": ["Alexandre", "Mathieu", "Maxime", "Félix", "Antoine", "Francis", "Xavier", "Olivier", "Pier-Luc", "Marc-André", "Étienne", "Jean-Philippe", "Kevin", "Alexis", "Samuel", "Vincent", "Gabriel", "Pascal", "Charles", "Émile"],
+		"female": ["Marie-Ève", "Stéphanie", "Geneviève", "Catherine", "Julie", "Véronique", "Karine", "Justine", "Maude", "Laurence", "Gabrielle", "Joannie", "Mélanie", "Émilie", "Andréanne", "Audrey", "Marie-Pier", "Roxane", "Élodie", "Annie"],
+		"last": ["Tremblay", "Gagnon", "Roy", "Côté", "Bouchard", "Gauthier", "Morin", "Lavoie", "Fortin", "Gagné", "Ouellet", "Bélanger", "Pelletier", "Lévesque", "Bergeron", "Simard", "Leblanc", "Girard", "Lefebvre", "Cloutier", "Lemieux", "Leduc", "Lachance", "Beaudoin", "Blais", "Dufour"]
+	},
+	"IND": {
+		"culture": "sas",
+		"male": ["Rohit", "Rahul", "Abhishek", "Arjun", "Manish", "Vikram", "Amit", "Ankit", "Naveen", "Sandeep", "Ravi", "Gaurav", "Akash", "Mohit", "Deepak", "Sahil", "Nikhil", "Pankaj", "Karan", "Rakesh"],
+		"female": ["Priya", "Pooja", "Divya", "Neha", "Aditi", "Sakshi", "Ritu", "Preeti", "Shivani", "Komal", "Sunita", "Simran", "Sonia", "Muskan", "Kavita", "Suman", "Anjali", "Ritika", "Manisha", "Deepika"],
+		"last": ["Sharma", "Singh", "Kumar", "Verma", "Joshi", "Yadav", "Rana", "Thakur", "Rao", "Patel", "Gupta", "Mehta", "Kapoor", "Malik", "Gill", "Bhat", "Ghosh", "Das", "Saini", "Mishra", "Agarwal", "Nair", "Gaikwad", "Chauhan", "Garg", "Biswas"]
+	},
+	"TPE": {
+		"culture": "cn",
+		"male": ["Chih-Wei", "Chia-Hao", "Chien-Hao", "Yu-Hsiang", "Chun-Hao", "Chun-Chieh", "Wei-Ting", "Yu-Cheng", "Ming-Hao", "Chih-Ming", "Wei-Lun", "Po-Han", "Kuan-Yu", "Po-Yu", "Chih-Hao", "Cheng-Yu", "Yu-Ting", "Chien-Chih", "Chia-Wei", "Ming-Chieh"],
+		"female": ["Ya-Ting", "I-Chun", "Hui-Ling", "Yu-Hsuan", "Hsin-Yi", "Yi-Ting", "Chia-Ling", "Yi-Chen", "Chia-Yi", "Pei-Yu", "Ching-Wen", "Chun-Yi", "Chia-Hsin", "Szu-Yu", "Chia-Wen", "Pei-Chun", "Yu-Ju", "Hui-Chen", "Shu-Fen", "Hsin-Ju"],
+		"last": ["Chen", "Lin", "Huang", "Chang", "Lee", "Wang", "Wu", "Liu", "Tsai", "Yang", "Hsu", "Cheng", "Hsieh", "Kuo", "Lai", "Chiu", "Tseng", "Liao", "Ho", "Yeh", "Su", "Chuang", "Chiang", "Lu", "Hsiao", "Lo"]
+	}
+}

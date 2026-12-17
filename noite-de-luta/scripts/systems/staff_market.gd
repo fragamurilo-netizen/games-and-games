@@ -3,6 +3,7 @@ extends RefCounted
 ## Staff da academia: quem melhora os lutadores. Mais velho e mais rodado custa mais e rende
 ## mais (como no LEATHER). Os candidatos do mercado mudam todo mês.
 
+const Coaching := preload("res://scripts/systems/coaching.gd")
 const ROLES := {
 	"assistente": {"name": "Assistente", "help": "Toca o que você delegar. Cada um é forte numa coisa e fraco em outra."},
 	"striking": {"name": "Técnico de striking", "help": "Treino de mãos, chutes, potência, clinch, movimentação e defesa."},
@@ -113,13 +114,33 @@ static func hire(w: GameWorld, cand: Dictionary) -> String:
 	return ""
 
 
+## Troca em um só ato. Valida o candidato, o titular e a reserva antes de pagar
+## a rescisão. A saída encerra a formação e libera as sessões não realizadas.
+static func replace_member(w: GameWorld, current: Dictionary, cand: Dictionary) -> String:
+	var t := w.user_team()
+	if t == null or w.is_president() or not w.staff_market.has(cand) or t.staff_of(String(cand.role)) != current:
+		return I18n.t("A vaga ou o candidato mudou.")
+	if not current.is_empty():
+		var severance := float(current.wage) * 2.0
+		if t.balance + Coaching.refund(current) - severance < float(cand.wage) * 4.0:
+			return I18n.t("A troca exige quatro salários em caixa após a rescisão.")
+		fire(w, int(current.id))
+	return hire(w, cand)
+
+
+## Aulas pré-pagas voltam ao caixa também na saída por dívida ou por convite rival.
+static func leave(w: GameWorld, s: Dictionary) -> void:
+	Coaching.cancel(w, s)
+	w.user_team().staff.erase(s)
+
+
 static func fire(w: GameWorld, staff_id: int) -> void:
 	var t := w.user_team()
 	for s: Dictionary in t.staff:
 		if int(s["id"]) == staff_id:
 			# Multa: duas semanas de salário.
 			t.add_money(w.week, "Rescisão de %s" % String(s["name"]), -float(s["wage"]) * 2.0)
-			t.staff.erase(s)
+			leave(w, s)
 			if String(s["role"]) == "assistente":
 				Assistant.log_line(w, "Dispensado: tudo volta para as suas mãos.", 0, "")
 			return

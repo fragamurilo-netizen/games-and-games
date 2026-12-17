@@ -75,8 +75,6 @@ const PLATE_BUTTONS := ["PrimaryButton", "InkButton"]
 static func button(text: String, variation: String = "", cb: Callable = Callable(), icon_name: String = "") -> Button:
 	var b := Button.new()
 	b.text = text
-	if variation == "PrimaryButton":
-		Ringside.corner_marks(b, Color(Color.WHITE, 0.48))
 	if variation in PLATE_BUTTONS:
 		# Caixa alta no texto em português: a tradução tem as chaves em maiúsculas também.
 		b.text = text.to_upper()
@@ -272,7 +270,7 @@ static func _switch_texture(on: bool, disabled: bool, dark: bool = false) -> Tex
 		svg = "<svg xmlns='http://www.w3.org/2000/svg' width='60' height='34' viewBox='0 0 60 34' opacity='%s'><rect x='1.5' y='1.5' width='57' height='31' rx='15.5' fill='#2E2E2E' stroke='#6E6E6E' stroke-width='3'/><circle cx='17' cy='17' r='10' fill='#C4C4C4'/></svg>" % a
 	# Ligado é a chapa vermelha com o pino branco; desligado, cinza (claro ou escuro).
 	elif on:
-		svg = "<svg xmlns='http://www.w3.org/2000/svg' width='60' height='34' viewBox='0 0 60 34' opacity='%s'><rect x='0' y='0' width='60' height='34' rx='17' fill='#C40A0A'/><circle cx='43' cy='17' r='12' fill='#FFFFFF'/></svg>" % a
+		svg = "<svg xmlns='http://www.w3.org/2000/svg' width='60' height='34' viewBox='0 0 60 34' opacity='%s'><rect x='0' y='0' width='60' height='34' rx='17' fill='#D20A0A'/><circle cx='43' cy='17' r='12' fill='#FFFFFF'/></svg>" % a
 	else:
 		svg = "<svg xmlns='http://www.w3.org/2000/svg' width='60' height='34' viewBox='0 0 60 34' opacity='%s'><rect x='1.5' y='1.5' width='57' height='31' rx='15.5' fill='#E4E4E4' stroke='#B5B5B5' stroke-width='3'/><circle cx='17' cy='17' r='10' fill='#FFFFFF' stroke='#B5B5B5' stroke-width='2'/></svg>" % a
 	var img := Image.new()
@@ -313,7 +311,7 @@ static var ink_bg := UIColors.INK
 
 
 ## Bloco de peso da tela (a luta da noite, a próxima luta, a capa do Combate, o topo da ficha):
-## faixa preta com a régua vermelha em cima e o conteúdo montado na paleta escura. `build` recebe a
+## faixa preta, lisa, com o conteúdo montado na paleta escura. `build` recebe a
 ## coluna e a enche; a paleta volta a ser a de antes no fim. No modo escuro dos menus é a mesma
 ## faixa, em preto puro sobre o fundo quase preto.
 static func ink_card(build: Callable, sep: int = 10) -> PanelContainer:
@@ -332,10 +330,6 @@ static func ink_card(build: Callable, sep: int = 10) -> PanelContainer:
 	sb.content_margin_bottom = 20
 	sb.border_color = UIColors.L_RED
 	sb.border_width_top = 0
-	p.draw.connect(func():
-		p.draw_rect(Rect2(0, 0, 76, 6), UIColors.L_RED)
-		for i in 3:
-			Ringside.slash(p, 81 + 10 * i, 0, 6, 6, UIColors.L_RED))
 	p.add_theme_stylebox_override(&"panel", sb)
 	ink_bg = sb.bg_color
 	build.call(v)
@@ -657,12 +651,8 @@ static func section_header(text: String, action: String = "", cb: Callable = Cal
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.custom_minimum_size.y = 46
 	var rule := UIColors.LINE
-	h.draw.connect(func():
-		h.draw_rect(Rect2(0, h.size.y - 1, h.size.x, 1), rule)
-		Ringside.slash(h, 7, (h.size.y - 25) * 0.5, 7, 25, UIColors.L_RED, 0.24))
-	var inset := gap(1)
-	inset.custom_minimum_size.x = 11
-	h.add_child(inset)
+	# Só o título e o fio, como nos sites de verdade (sem o corte vermelho antes, desde a 3.13).
+	h.draw.connect(func(): h.draw_rect(Rect2(0, h.size.y - 1, h.size.x, 1), rule))
 	var l := label(text, "Section")
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1007,7 +997,8 @@ static func tile_grid(tiles: Array, cols: int = 2) -> GridContainer:
 ## Grade de opções escolhíveis (foco de treino, setor de captação...): cada opção é um ladrilho
 ## com ícone, nome e uma linha de efeito; a escolhida fica destacada. Substitui fileiras de chips
 ## quando a escolha merece explicação. `items` = [[chave, título, subtítulo, ícone], ...].
-static func option_grid(items: Array, selected: String, cb: Callable, cols: int = 2, check: bool = true) -> GridContainer:
+## help_on_pick: a explicação só aparece na opção escolhida (listas longas ficam enxutas).
+static func option_grid(items: Array, selected: String, cb: Callable, cols: int = 2, check: bool = true, help_on_pick: bool = false) -> GridContainer:
 	var grid := GridContainer.new()
 	grid.columns = cols
 	grid.add_theme_constant_override(&"h_separation", UITokens.S3)
@@ -1027,7 +1018,7 @@ static func option_grid(items: Array, selected: String, cb: Callable, cols: int 
 		if on and check:
 			head.add_child(icon_rect("check", 22, UIColors.ACCENT))
 		v.add_child(head)
-		if it.size() > 2 and String(it[2]) != "":
+		if it.size() > 2 and String(it[2]) != "" and (on or not help_on_pick):
 			var s := label(String(it[2]), "Small", true)
 			s.max_lines_visible = 2
 			v.add_child(s)

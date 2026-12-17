@@ -18,6 +18,15 @@ var flats: Array = []          # Array[Rect2] (ruas e quarteirões, já com folg
 var _nx := 0
 var _nz := 0
 var _heights := PackedFloat32Array()
+var _surf := PackedByteArray()    # tipo de chão por ponto da grade (SURFACES)
+var _m_cache := PackedFloat32Array()
+var _h_cache := PackedFloat32Array()
+var _last_m := 0.0
+var _last_hl := 0.0
+
+## Tipos de chão (índice na grade). A física de cada um mora em data/config.json, "chao".
+const SURFACES := ["pavimento", "terra", "rocha", "areia", "areia_molhada", "lama"]
+static var current: Terrain       # o relevo da cidade carregada (para quem pisa e quem dirige)
 
 
 func setup(relevo: Dictionary, flat_rects: Array) -> void:
@@ -34,9 +43,73 @@ func setup(relevo: Dictionary, flat_rects: Array) -> void:
 	_nx = int(ceil(limits.size.x / STEP)) + 1
 	_nz = int(ceil(limits.size.y / STEP)) + 1
 	_heights.resize(_nx * _nz)
+	_m_cache.resize(_nx * _nz)
+	_h_cache.resize(_nx * _nz)
 	for iz in _nz:
 		for ix in _nx:
 			_heights[iz * _nx + ix] = _raw_height(limits.position.x + ix * STEP, limits.position.y + iz * STEP)
+			_m_cache[iz * _nx + ix] = _last_m
+			_h_cache[iz * _nx + ix] = _last_hl
+	_build_surfaces()
+	_m_cache = PackedFloat32Array()
+	_h_cache = PackedFloat32Array()
+	current = self
+
+
+## Classifica o chão de cada ponto da grade: cidade (pavimento), praia (areia seca, molhada perto
+## da água), morro (terra ou rocha) e baixadas de terra perto do mangue e dos rios (lama).
+func _build_surfaces() -> void:
+	_surf.resize(_nx * _nz)
+	for iz in _nz:
+		for ix in _nx:
+			var x := limits.position.x + ix * STEP
+			var z := limits.position.y + iz * STEP
+			var h := _heights[iz * _nx + ix]
+			var s := 0
+			var flat := _m_cache[iz * _nx + ix]
+			var hl := _h_cache[iz * _nx + ix]
+			if flat >= 0.98 and z <= sand_z:
+				s = 0
+			elif z > sand_z - 1.0 and hl < 2.0:
+				s = 4 if z > water_z - 14.0 else 3
+			else:
+				var rock := false
+				for m in hills:
+					if m["rock"] and Vector2(x, z).distance_to(m["c"]) < float(m["r"]) * 1.1 and h > float(m["h"]) * 0.35:
+						rock = true
+				if rock:
+					s = 2
+				elif h < 1.2 and _noise(x * 0.04 + 7.0, z * 0.04) > 0.62:
+					s = 5
+				else:
+					s = 1
+			_surf[iz * _nx + ix] = s
+
+
+## Tipo de chão no ponto (o mais perto na grade).
+func surface_at(x: float, z: float) -> String:
+	if _surf.is_empty():
+		return "pavimento"
+	var ix := clampi(int(round((x - limits.position.x) / STEP)), 0, _nx - 1)
+	var iz := clampi(int(round((z - limits.position.y) / STEP)), 0, _nz - 1)
+	return SURFACES[_surf[iz * _nx + ix]]
+
+
+## Física do chão num ponto: {"atrito", "andar", "rolamento", "afunda", "poeira"}.
+static func ground_at(p: Vector3) -> Dictionary:
+	var kind := "pavimento"
+	if current:
+		kind = current.surface_at(p.x, p.z)
+		# em cima de laje, calçada ou piso de prédio, é pavimento mesmo sobre o morro
+		if p.y > current.height(p.x, p.z) + 0.12:
+			kind = "pavimento"
+	var all: Dictionary = DB.cfg("chao", {})
+	var d: Dictionary = all.get(kind, {})
+	if d.is_empty():
+		d = {"atrito": 1.0, "andar": 1.0, "rolamento": 0.0, "afunda": 0.0}
+	d = d.duplicate()
+	d["tipo"] = kind
+	return d
 
 
 func _flat_mask(x: float, z: float) -> float:
@@ -78,6 +151,8 @@ func _raw_height(x: float, z: float) -> float:
 	var base := _beach(z)
 	var hl := _hills(x, z)
 	var m := _flat_mask(x, z)
+	_last_m = m
+	_last_hl = hl
 	var h := base + hl * (1.0 - m)
 	if m >= 1.0:
 		return FLAT_Y if z <= sand_z else base

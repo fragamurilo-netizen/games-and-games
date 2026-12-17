@@ -4,15 +4,24 @@ extends Node
 
 const SCREENS := {
 	"menu": "res://scripts/ui/screens/menu_screen.gd",
+	"boxing": "res://scripts/ui/screens/boxing_screen.gd",
+	"boxing_fight": "res://scripts/ui/screens/boxing_fight_screen.gd",
 	"new_career": "res://scripts/ui/screens/new_career_screen.gd",
 	"hub": "res://scripts/ui/screens/hub_screen.gd",
 	"hub_world": "res://scripts/ui/screens/hub_world_screen.gd",
 	"team": "res://scripts/ui/screens/team_screen.gd",
+	"talentos": "res://scripts/ui/screens/talent_screen.gd",
+	"perfis_mma": "res://scripts/ui/screens/athlete_files_screen.gd",
+	"ufc_roster": "res://scripts/ui/screens/ufc_roster_screen.gd",
 	"rankings": "res://scripts/ui/screens/rankings_screen.gd",
 	"market": "res://scripts/ui/screens/market_screen.gd",
 	"gym": "res://scripts/ui/screens/gym_screen.gd",
 	"fighter": "res://scripts/ui/screens/fighter_screen.gd",
 	"look": "res://scripts/ui/screens/look_screen.gd",
+	"photo_ref": "res://scripts/ui/screens/photo_reference_screen.gd",
+	"ink_reference": "res://scripts/ui/screens/ink_reference_screen.gd",
+	"photo_gallery": "res://scripts/ui/screens/photo_gallery_screen.gd",
+	"scout": "res://scripts/ui/screens/scout_screen.gd",
 	"offer": "res://scripts/ui/screens/offer_screen.gd",
 	"offer_set": "res://scripts/ui/screens/offer_set_screen.gd",
 	"challenge": "res://scripts/ui/screens/challenge_screen.gd",
@@ -20,6 +29,7 @@ const SCREENS := {
 	"fight": "res://scripts/ui/screens/fight_screen.gd",
 	"event": "res://scripts/ui/screens/event_screen.gd",
 	"settings": "res://scripts/ui/screens/settings_screen.gd",
+	"career_editor": "res://scripts/ui/screens/career_editor_screen.gd",
 	"credits": "res://scripts/ui/screens/credits_screen.gd",
 	"licenses": "res://scripts/ui/screens/licenses_screen.gd",
 	# Os dois papéis (acompanhar o mundo como fã)
@@ -29,8 +39,12 @@ const SCREENS := {
 	"gym_logo": "res://scripts/ui/screens/gym_logo_screen.gd",
 	"combate": "res://scripts/ui/screens/combate_screen.gd",
 	"results": "res://scripts/ui/screens/results_screen.gd",
+	"highlights": "res://scripts/ui/screens/highlights_screen.gd",
+	"tv_specials": "res://scripts/ui/screens/tv_specials_screen.gd",
+	"replay": "res://scripts/ui/screens/replay_screen.gd",
 	"legacy": "res://scripts/ui/screens/legacy_screen.gd",
 	"competicao": "res://scripts/ui/screens/competition_screen.gd",
+	"circuito": "res://scripts/ui/screens/circuit_screen.gd",
 	"history": "res://scripts/ui/screens/history_screen.gd",
 	"inbox": "res://scripts/ui/screens/inbox_screen.gd",
 	"season": "res://scripts/ui/screens/season_screen.gd",
@@ -54,7 +68,7 @@ const TABS_BY_ROLE := {
 	"presidente": ["hub", "events", "rankings", "titles", "org"],
 }
 ## Telas de noite: ficam no escuro (paleta e tema escuros) enquanto os menus são claros.
-const DARK_SCREENS := ["fight", "gala", "menu", "night"]
+const DARK_SCREENS := ["talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "night", "boxing", "boxing_fight"]
 const DARK_THEME := "res://assets/theme/dark_theme.tres"
 const WARMUP := "res://scripts/ui/screen_warmup.gd"
 ## 0: o aquecimento ainda não começou; 1: compilando em segundo plano; 2: pronto.

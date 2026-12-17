@@ -19,7 +19,7 @@ func refresh() -> void:
 		UIKit.menu_row("trophy", "Legado da liga", "", func(): UIManager.push("legacy")),
 		UIKit.menu_row("bolt", "Rivalidades", "Quem não se suporta, e por quê", func(): UIManager.push("rivalidade")),
 		UIKit.menu_row("globe", "Organizações do mundo", "Circuitos, promoções e os cinturões de cada casa", func(): UIManager.push("competicao"))]))
-	for d: Dictionary in DataDB.divisions():
+	for d: Dictionary in Promotions.divisions(w):
 		var div := String(d["id"])
 		c.add_child(_division(w, div))
 	columnize(c, 1, 2)
@@ -61,7 +61,7 @@ func _division(w: GameWorld, div: String) -> Control:
 			var ib := Titles.booked(w, div)
 			if ib != null and ib.interim:
 				var iev := w.event(ib.event_id)
-				card.add_child(UIKit.colored("Cinturão interino em jogo: %s × %s na %s, %s." % [w.fighter(ib.a).short_name(), w.fighter(ib.b).short_name(), iev.name if iev != null else "", w.weeks_from_now(ib.week)], UIColors.GOLD, "Small", true))
+				card.add_child(UIKit.colored("Cinturão interino em jogo: %s vs %s na %s, %s." % [w.fighter(ib.a).short_name(), w.fighter(ib.b).short_name(), iev.name if iev != null else "", w.weeks_from_now(ib.week)], UIColors.GOLD, "Small", true))
 	# Fora do UFC: os cinturões dos circuitos continentais (o campeão de lá entra na fila do UFC).
 	if Promotions.ready(w):
 		var cont: Array = []

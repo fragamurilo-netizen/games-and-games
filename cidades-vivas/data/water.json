@@ -1,0 +1,124 @@
+{
+ "_doc": "Física da água (cap. 12.5 e 22.4). Lido por scripts/world/ocean.gd. Distâncias em metros, tempos em segundos reais, maré em horas de jogo.",
+ "condicoes": {
+  "calmo": {
+   "swell_altura": 0.45,
+   "swell_periodo": 8.0,
+   "vento": 3.0
+  },
+  "normal": {
+   "swell_altura": 1.1,
+   "swell_periodo": 9.5,
+   "vento": 6.5
+  },
+  "agitado": {
+   "swell_altura": 1.8,
+   "swell_periodo": 11.0,
+   "vento": 11.0
+  },
+  "ressaca": {
+   "swell_altura": 2.8,
+   "swell_periodo": 13.0,
+   "vento": 16.0
+  }
+ },
+ "condicao_inicial": "normal",
+ "bandeiras": {
+  "_doc": "bandeira do salva-vidas por condição do mar; o retorno leva bandeira vermelha sempre que o mar não está calmo",
+  "calmo": "verde",
+  "normal": "verde",
+  "agitado": "amarela",
+  "ressaca": "vermelha"
+ },
+ "bandeira_cores": {
+  "verde": "#2e9e55",
+  "amarela": "#f1c40f",
+  "vermelha": "#c0392b"
+ },
+ "vento_direcao_graus": 200,
+ "mare": {
+  "amplitude": 0.45,
+  "periodo_horas": 12.42,
+  "fase_horas": 2.0
+ },
+ "grade_m": 4.0,
+ "malha_perto_m": 192,
+ "malha_perto_passo": 1.0,
+ "retornos": [
+  {
+   "x": -95,
+   "largura": 9,
+   "comprimento": 85,
+   "velocidade": 0.95
+  },
+  {
+   "x": 120,
+   "largura": 11,
+   "comprimento": 70,
+   "velocidade": 0.8
+  }
+ ],
+ "nado": {
+  "profundidade_nado": 1.2,
+  "profundidade_pe": 0.95,
+  "velocidade": 1.05,
+  "velocidade_rapida": 1.85,
+  "folego_s": 150,
+  "dano_afogando": 9.0,
+  "apneia_s": 40,
+  "profundidade_mergulho": 2.6,
+  "velocidade_mergulho": 1.2
+ },
+ "molhado": {
+  "_doc": "roupa e coisas no bolso",
+  "secar_s": 300,
+  "secar_sol_mult": 1.8,
+  "pistola_secar_s": 240,
+  "falha_pistola": 0.8
+ },
+ "salva_vidas": {
+  "_doc": "resgate (cap. 12.5)",
+  "alcance": 260,
+  "corrida": 5.4,
+  "nado": 2.3,
+  "reboque": 1.4,
+  "saude_resgate": 35,
+  "minutos_resgate": 25
+ },
+ "npc": {
+  "_doc": "moradores na água; afogar_s = tempo afogando até a onda jogar para o raso (criança e adolescente) ou o adulto morrer",
+  "fadiga_retorno_s": 60,
+  "afogar_s": 30,
+  "chance_sabe_sair": 0.6,
+  "fuga_onda_altura": 0.45,
+  "longe_da_vaga_m": 7
+ },
+ "densidades": {
+  "_doc": "kg/m³ por tipo físico; objeto sem tipo usa massa/volume da colisão",
+  "madeira": 600,
+  "plastico": 300,
+  "isopor": 40,
+  "borracha": 1100,
+  "vidro": 2500,
+  "metal": 7800,
+  "corpo": 985,
+  "agua": 1025
+ },
+ "picos": [
+  {
+   "_doc": "canto oeste: bancada de areia",
+   "nome": "Pico do Canto",
+   "x": -40,
+   "profundidade": 2.4,
+   "raio": 24,
+   "ganho": 0.4
+  },
+  {
+   "nome": "Pico da Laje",
+   "x": 40,
+   "profundidade": 3.0,
+   "raio": 20,
+   "ganho": 0.3
+  }
+ ]
+}

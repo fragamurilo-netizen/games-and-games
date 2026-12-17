@@ -7,7 +7,7 @@ func _initialize() -> void:
 	w.rng.seed = 116
 	var a := FighterGenerator.make(w, "M70", 70)
 	var b := FighterGenerator.make(w, "M70", 70)
-	var failures := 0
+	var failures := int(not is_equal_approx(AppSettings.FIGHT_SPEEDS[0], 1.0))
 	for seed_value in [7, 41, 76, 2027]:
 		var r := RandomNumberGenerator.new()
 		r.seed = seed_value
@@ -24,15 +24,15 @@ func _initialize() -> void:
 			stage.size = Vector2(600, 620)
 			root.add_child(stage)
 			stage.set_process(false)
-			stage.time_scale = [1.0, 1.4, 2.4][speed]
+			stage.time_scale = AppSettings.FIGHT_MOTION[speed]
 			var at := 0
 			var clock := 0.0
 			var wall := 0.0
 			var max_queue := 0
 			var fed_at := 0.0
-			while wall < 150.0:
+			while wall < FightEngine.ROUND_S / AppSettings.FIGHT_SPEEDS[speed] + 20.0:
 				clock += AppSettings.FIGHT_SPEEDS[speed] / 30.0
-				while at < e.beats.size() and float(e.beats[at]["t"]) <= clock:
+				while at < e.beats.size() and float(e.beats[at].get("cue", e.beats[at].t)) <= clock:
 					stage.add_beat(e.beats[at])
 					at += 1
 					fed_at = wall
@@ -42,7 +42,7 @@ func _initialize() -> void:
 				if at == e.beats.size() and stage.idle():
 					break
 			var drain := wall - fed_at
-			if not stage.idle() or max_queue > 14 or drain > 15.0 or r.state != rng_before:
+			if at != e.beats.size() or not stage.idle() or max_queue > 14 or drain > 15.0 or r.state != rng_before:
 				failures += 1
 				printerr("Falha de fila/tempo/semente: ", seed_value, " / ", speed)
 			# Pular deve consumir toda a fila sem acumular dicionários nem mudar o motor.

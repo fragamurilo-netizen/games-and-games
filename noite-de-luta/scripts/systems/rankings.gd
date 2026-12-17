@@ -1,6 +1,7 @@
 class_name Rankings
 extends RefCounted
-## Ranking de cada categoria: sai do rating público (tipo Elo, só resultados e adversários),
+## Ranking de cada categoria. O top 15 é o do painel (ver `rebuild`, 3.31); o resto da fila sai do
+## rating público (tipo Elo, só resultados e adversários),
 ## com desconto para quem está parado e um empurrão para a sequência. O campeão fica à parte.
 ## Os mais bem colocados lutam na Liga Global (camada 2); o meio, no circuito continental (1);
 ## o resto, nos eventos regionais (0).
@@ -117,9 +118,25 @@ static func title_queue(w: GameWorld, div: String, limit := 5) -> Array:
 	return list
 
 
+## 3.31: o top 15 funciona como o painel de jornalistas do UFC, não como uma tabela de pontos.
+## Quem está na lista só sobe ou desce por resultado (ver `shifted`): vencer alguém acima toma o
+## lugar dele, vencer alguém abaixo anda pouco, perder para quem está acima custa pouco e perder
+## para quem está abaixo derruba para baixo do vencedor. O campeão que perde o cinturão vira o nº 1.
+## Quem fica parado mais de um ano escorrega (uma posição a cada oito semanas) e, com um ano e
+## meio sem lutar nem luta marcada, sai da lista. A vaga aberta vai para o melhor de fora pela conta
+## de antes (rating público, sequência). Quem troca de categoria entra pela fama que traz
+## (`vida.rank_in`, ver WeightPlan.change). Abaixo do 15º a fila segue a conta de antes.
+const RANKED := 15
+## Semanas sem lutar até começar a escorregar e até sair do top 15.
+const IDLE_SLIDE := 52
+const IDLE_OUT := 78
+
+
 static func rebuild(w: GameWorld) -> void:
+	w.circuit_tiers.clear()
 	# Na primeira vez da semana guarda o topo de antes: é a base do "Subiu 2" / "Desceu 1" / "Novo".
-	if w.week != w.rank_week:
+	var new_week := w.week != w.rank_week
+	if new_week:
 		w.rank_week = w.week
 		w.rank_prev = {}
 		for div: String in w.rankings:
@@ -134,14 +151,118 @@ static func rebuild(w: GameWorld) -> void:
 		if int(w.champions.get(f.division, -1)) == f.id:
 			continue
 		if not by_div.has(f.division):
-			by_div[f.division] = []
-		# O campeão interino é o primeiro da fila.
-		by_div[f.division].append([score(w, f) + (100000.0 if w.is_interim(f) else 0.0) + (50000.0 if roster and Promotions.on_roster(w, f) else 0.0), f.id])
+			by_div[f.division] = {}
+		by_div[f.division][f.id] = score(w, f) + (100000.0 if w.is_interim(f) else 0.0) + (50000.0 if roster and Promotions.on_roster(w, f) else 0.0)
 	for d: Dictionary in DataDB.divisions():
 		var div := String(d["id"])
-		var lst: Array = by_div.get(div, [])
-		lst.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
-		w.rankings[div] = lst.map(func(x: Array) -> int: return int(x[1]))
+		var keys: Dictionary = by_div.get(div, {})
+		var top: Array = []
+		var it := Titles.interim_of(w, div)
+		if it != null and keys.has(it.id):
+			top.append(it.id)
+		for fid: int in w.rankings.get(div, []):
+			if top.size() >= RANKED:
+				break
+			var f := w.fighter(fid)
+			if not keys.has(fid) or top.has(fid) or (roster and not Promotions.on_roster(w, f)):
+				continue
+			if _idle(w, f) > IDLE_OUT and f.bout_id < 0:
+				continue
+			top.append(fid)
+		# Quem chegou de outra categoria com nome entra direto no lugar que a fama dá.
+		for fid: int in keys:
+			var f := w.fighter(fid)
+			if not f.vida.has("rank_in"):
+				continue
+			var at := int(f.vida["rank_in"])
+			f.vida.erase("rank_in")
+			if top.has(fid) or (roster and not Promotions.on_roster(w, f)):
+				continue
+			top.insert(clampi(at - 1, 0 if it == null else 1, top.size()), fid)
+		if top.size() > RANKED:
+			top.resize(RANKED)
+		# Parado há mais de um ano: escorrega uma posição a cada oito semanas.
+		if new_week:
+			for i in range(top.size() - 2, -1, -1):
+				var f := w.fighter(int(top[i]))
+				var idle := _idle(w, f)
+				if idle > IDLE_SLIDE and f.bout_id < 0 and (idle - IDLE_SLIDE) % 8 == 0 and not w.is_interim(f):
+					var tmp: int = top[i + 1]
+					top[i + 1] = top[i]
+					top[i] = tmp
+		var rest: Array = []
+		for fid: int in keys:
+			if not top.has(fid):
+				rest.append([float(keys[fid]), fid])
+		rest.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+		w.rankings[div] = top + rest.map(func(x: Array) -> int: return int(x[1]))
+
+
+static func _idle(w: GameWorld, f: Fighter) -> int:
+	return maxi(0, w.week - f.last_fight_week) if f.last_fight_week > -900 else 0
+
+
+## A lista depois de uma luta, como o painel faria (não mexe no mundo). `lst` é a fila da categoria
+## antes da luta (sem o campeão); `champ` o campeão antes da luta. Quem não está na fila e não é da
+## categoria (o campeão de outra que veio para a superluta) não entra nela.
+static func shifted(w: GameWorld, lst: Array, champ: int, winner: int, loser: int, finish: bool, close: bool, title: bool, div: String) -> Array:
+	var out := lst.duplicate()
+	var deep := maxi(out.size(), RANKED + 10)
+	var pw := out.find(winner)
+	var pl := out.find(loser)
+	var w_here := pw >= 0 or _belongs(w, winner, div)
+	var l_here := pl >= 0 or _belongs(w, loser, div)
+	pw = pw if pw >= 0 else deep
+	pl = pl if pl >= 0 else deep
+	var tw := pw
+	var tl := pl
+	if title and loser == champ:
+		# O cinturão trocou de mão: o vencedor sai da fila e o ex-campeão é o primeiro dela.
+		out.erase(winner)
+		if l_here:
+			out.erase(loser)
+			out.insert(0, loser)
+		return out
+	if title or winner == champ:
+		# Defesa do cinturão (ou cinturão vago): quem perdeu cai pouco, quem ganhou sai da fila.
+		out.erase(winner)
+		tl = pl + (1 if finish else 0)
+		if pl < deep and tl != pl:
+			out.erase(loser)
+			out.insert(clampi(tl, 0, out.size()), loser)
+		return out
+	if pw > pl:
+		# Zebra: o vencedor toma o lugar de quem venceu (vindo de muito longe, um pouco abaixo) e
+		# o derrotado cai para baixo dele.
+		var gap := pw - pl
+		tw = pl + (0 if gap <= 5 else mini(5, ceili((gap - 5) * 0.25)))
+		if close:
+			tw += 1
+		tl = tw + 1 + (1 if finish else 0) + (1 if pw >= RANKED else 0)
+	else:
+		# O favorito venceu: anda pouco; o derrotado perde uma ou duas posições.
+		var up := 0
+		if pl < RANKED:
+			up = (1 if pl - pw <= 4 else 0) + (1 if finish and pw >= 5 else 0)
+		elif finish and pw >= 8:
+			up = 1
+		tw = maxi(0, pw - up)
+		tl = pl if pw <= 2 and not finish else pl + 1 + (1 if finish else 0)
+	out.erase(winner)
+	out.erase(loser)
+	var first := [winner, tw, w_here] if tw <= tl else [loser, tl, l_here]
+	var second := [loser, tl, l_here] if tw <= tl else [winner, tw, w_here]
+	for x: Array in [first, second]:
+		if bool(x[2]) and int(x[1]) < deep:
+			out.insert(clampi(int(x[1]), 0, out.size()), int(x[0]))
+		elif bool(x[2]):
+			out.append(int(x[0]))
+	return out
+
+
+static func _belongs(w: GameWorld, fid: int, div: String) -> bool:
+	var f := w.fighter(fid) if w != null else null
+	return f != null and f.division == div
 
 
 ## Ranking peso por peso (como o da página de rankings do UFC): os 15 melhores de todas as
@@ -202,12 +323,32 @@ static func lgc_size(div: String) -> int:
 	return clampi(int(int(d.get("count", 60)) * 0.3), 10, 32)
 
 
+## Com uma categoria de quase 100 contratos, classificar os demais pelo tamanho
+## global deixaria o circuito continental vazio. Separamos só os livres, na ordem
+## do ranking do jogo, mantendo vagas nos dois níveis de acesso.
+static func _circuit_tiers(w: GameWorld, div: String) -> Dictionary:
+	var ids := []
+	for fid: int in w.rankings.get(div, []):
+		var candidate := w.fighter(fid)
+		if candidate == null or candidate.retired or Promotions.on_roster(w, candidate) or Leagues.signed(candidate) or Rival.signed(candidate):
+			continue
+		ids.append(fid)
+	var tiers := {}
+	for i in ids.size():
+		tiers[ids[i]] = 1 if i < floori(ids.size() * 0.5) else 0
+	return tiers
+
+
 static func tier_of(w: GameWorld, f: Fighter) -> int:
 	var r := w.rank_of(f)
 	if Promotions.ready(w):
 		# Com o elenco montado, o UFC é de quem tem contrato (ver Promotions).
 		if r == 0 or Promotions.on_roster(w, f):
 			return 2
+		if Promotions.expanded(w):
+			if not w.circuit_tiers.has(f.division):
+				w.circuit_tiers[f.division] = _circuit_tiers(w, f.division)
+			return int(w.circuit_tiers[f.division].get(f.id, 0))
 		var n0: int = (w.rankings.get(f.division, []) as Array).size()
 		return 1 if r > 0 and r <= int(n0 * 0.62) else 0
 	if r == 0 or (r > 0 and r <= lgc_size(f.division)):
@@ -249,6 +390,11 @@ static func apply_result(w: GameWorld, b: Bout) -> void:
 		else:
 			f.streak = f.streak - 1 if f.streak <= 0 else -1
 	var champ_was := int(w.champions.get(b.division, -1))
+	if win >= 0 and not b.lg.begins_with("vfl") and not b.lg.begins_with("zen"):
+		var lost := b.other(win)
+		var counted := b.title and (b.title_for < 0 or b.title_for == win)
+		w.rankings[b.division] = shifted(w, w.rankings.get(b.division, []), champ_was, win, lost,
+			method in ["KO", "TKO", "FIN"], String(b.result.get("detail", "")).begins_with("decisão dividida"), counted, b.division)
 	if b.title and win >= 0 and (b.title_for < 0 or b.title_for == win):
 		var champ_before := int(w.champions.get(b.division, -1))
 		w.champions[b.division] = win
@@ -257,9 +403,13 @@ static func apply_result(w: GameWorld, b: Bout) -> void:
 			wf.title_defenses += 1
 		else:
 			wf.titles_won += 1
-			wf.title_defenses = 0
+			# 3.31: o campeão que ganha a superluta na categoria de cima segue com as defesas da dele.
+			if wf.division == b.division:
+				wf.title_defenses = 0
 			var ev := w.event(b.event_id)
 			var lf := w.fighter(b.other(win))
 			var how := ("venceu %s" % lf.display_name()) if champ_before == lf.id else ("cinturão vago, venceu %s" % lf.display_name() if champ_before < 0 else "venceu %s" % lf.display_name())
 			Org.record_title(w, b.division, wf, how, ev.name if ev != null else "")
 	Titles.on_result(w, b, win, champ_was)
+	Bmf.on_result(w, b, win)
+	Superfight.on_result(w, b, win)

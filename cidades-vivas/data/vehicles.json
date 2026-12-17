@@ -1,8 +1,11 @@
 [
  {
   "id": "hatch",
+  "massa": 1050,
   "nome": "Hatch compacto",
   "classe": "carro",
+  "entre_eixos": 2.51,
+  "roda": 0.302,
   "comp": 3.9,
   "larg": 1.72,
   "alt": 1.48,
@@ -21,12 +24,17 @@
   "freio": 16,
   "giro": 2.2,
   "assentos": 4,
-  "valor": 38000
+  "valor": 38000,
+  "transito": 0.2,
+  "portas": 4
  },
  {
   "id": "sedan",
+  "massa": 1300,
   "nome": "Sedã",
   "classe": "carro",
+  "entre_eixos": 2.7,
+  "roda": 0.321,
   "comp": 4.6,
   "larg": 1.78,
   "alt": 1.45,
@@ -44,12 +52,16 @@
   "freio": 16,
   "giro": 2.0,
   "assentos": 4,
-  "valor": 62000
+  "valor": 62000,
+  "transito": 0.17
  },
  {
   "id": "suv",
+  "massa": 1800,
   "nome": "SUV",
   "classe": "carro",
+  "entre_eixos": 2.69,
+  "roda": 0.355,
   "comp": 4.5,
   "larg": 1.86,
   "alt": 1.7,
@@ -66,12 +78,17 @@
   "freio": 15,
   "giro": 1.9,
   "assentos": 5,
-  "valor": 120000
+  "valor": 120000,
+  "transito": 0.1,
+  "grade": "vertical"
  },
  {
   "id": "picape",
+  "massa": 1900,
   "nome": "Picape",
   "classe": "carro",
+  "entre_eixos": 3.12,
+  "roda": 0.382,
   "comp": 5.2,
   "larg": 1.88,
   "alt": 1.8,
@@ -86,13 +103,19 @@
   "acel": 7.0,
   "freio": 14,
   "giro": 1.7,
-  "assentos": 4,
-  "valor": 150000
+  "assentos": 2,
+  "valor": 150000,
+  "transito": 0.06,
+  "grade": "vertical",
+  "farol_alt": 0.16
  },
  {
   "id": "taxi",
+  "massa": 1300,
   "nome": "Táxi",
   "classe": "carro",
+  "entre_eixos": 2.7,
+  "roda": 0.321,
   "comp": 4.6,
   "larg": 1.78,
   "alt": 1.45,
@@ -108,12 +131,18 @@
   "giro": 2.0,
   "assentos": 4,
   "valor": 60000,
-  "servico": "taxi"
+  "servico": "taxi",
+  "tripulacao": {
+   "motorista": "taxista"
+  }
  },
  {
   "id": "viatura",
+  "massa": 1450,
   "nome": "Viatura da PM",
   "classe": "carro",
+  "entre_eixos": 2.78,
+  "roda": 0.334,
   "comp": 4.7,
   "larg": 1.8,
   "alt": 1.5,
@@ -129,10 +158,17 @@
   "giro": 2.2,
   "assentos": 4,
   "valor": 90000,
-  "servico": "policia"
+  "servico": "policia",
+  "tripulacao": {
+   "motorista": "policial",
+   "extra": [
+    "policial"
+   ]
+  }
  },
  {
   "id": "onibus",
+  "massa": 11500,
   "nome": "Ônibus urbano",
   "classe": "onibus",
   "comp": 12.0,
@@ -149,10 +185,19 @@
   "giro": 1.0,
   "assentos": 40,
   "valor": 500000,
-  "servico": "onibus"
+  "servico": "onibus",
+  "tripulacao": {
+   "motorista": "motorista_onibus",
+   "cobrador": "cobrador",
+   "passageiros": [
+    5,
+    22
+   ]
+  }
  },
  {
   "id": "moto",
+  "massa": 180,
   "nome": "Moto 160",
   "classe": "moto",
   "comp": 2.0,
@@ -170,10 +215,12 @@
   "freio": 14,
   "giro": 2.8,
   "assentos": 2,
-  "valor": 16000
+  "valor": 16000,
+  "transito": 0.08
  },
  {
   "id": "bicicleta",
+  "massa": 14,
   "nome": "Bicicleta",
   "classe": "bicicleta",
   "comp": 1.75,
@@ -195,6 +242,7 @@
  },
  {
   "id": "skate",
+  "massa": 4,
   "nome": "Skate",
   "classe": "skate",
   "comp": 0.82,
@@ -215,6 +263,7 @@
  },
  {
   "id": "lancha",
+  "massa": 1600,
   "nome": "Lancha",
   "classe": "barco",
   "comp": 6.2,
@@ -231,6 +280,9 @@
   "giro": 1.2,
   "assentos": 5,
   "valor": 180000,
-  "agua": true
+  "agua": true,
+  "tripulacao": {
+   "motorista": "marinheiro"
+  }
  }
 ]

@@ -13,7 +13,7 @@ extends Node
 ## resolução) ou o desenho da versão anterior, e trocava pelo certo quando ficava pronto.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 46
+const VERSION := 69
 ## No Android os arquivos ficam na pasta de cache do sistema, fora do `user://`: o backup do
 ## Android leva o `user://` inteiro e desiste se passar de 25 MB (e os retratos passam). O sistema
 ## pode limpar essa pasta quando faltar espaço; o retrato só é montado de novo.
@@ -52,6 +52,7 @@ class Job:
 	var path := ""
 	## Retrato de passagem (as miniaturas do editor de visual): não vai para o disco.
 	var temp := false
+	var photograph := false
 	## O que montar, quando o arquivo não está no disco (o PortraitView nasce, monta e some na
 	## própria thread: fora da árvore, nada dele passa pela thread principal).
 	var spec: Dictionary = {}
@@ -88,7 +89,7 @@ func _ready() -> void:
 	set_process(false)
 	# As tabelas preguiçosas do gerador nascem aqui, antes de qualquer thread precisar delas.
 	FaceGen.features(1, 1, 25, {})
-	_disk_ok = DirAccess.make_dir_recursive_absolute(VDIR) == OK or DirAccess.dir_exists_absolute(VDIR)
+	_disk_ok = _cache_ready()
 	# Celular de 8 núcleos: 3 montando ao mesmo tempo (eram 4, e os núcleos rápidos ficavam todos
 	# ocupados: a tela engasgava enquanto as listas montavam os retratos).
 	var n := clampi(int(OS.get_processor_count() * 0.5), 1, 3)
@@ -132,10 +133,38 @@ static func spec_of(w: GameWorld, f: Fighter) -> Dictionary:
 	var spec := {"seed": f.face_seed, "eth": f.eth, "age": w.age_of(f) if w != null else 28, "look": RealPhotos.portrait_look(f, w),
 		"trim": kit.trim, "gear": kit.color}
 	# Mundo real com foto de verdade guardada no aparelho (1.80): o retrato é a foto.
-	if RealPhotos.eligible(f, w) and int(f.look.get("drawn_portrait", 0)) == 0:
+	var real := RealPhotos.eligible(f, w)
+	if not real and w != null and not f.injury.is_empty():
+		var mark := _recovery(f, w.week)
+		if mark.x != PortraitView.Recovery.NONE:
+			# A imagem de uma fase dura poucas semanas. Mantém o cache
+			# em memória sem enviar a textura de recuperação ao disco.
+			spec["recovery"] = mark
+			spec["temp"] = true
+	if real and int(f.look.get("drawn_portrait", 0)) == 0:
 		spec["photo_path"] = RealPhotos.path_of(f)
 		RealPhotos.bind_photo(spec)
 	return spec
+
+
+## Somente lesões faciais documentadas. O prontuário não guarda o lado,
+## então a foto usa um lado constante durante toda a mesma ocorrência.
+static func _recovery(f: Fighter, week: int) -> Vector3i:
+	var injury := f.injury
+	if injury.get("part") != "rosto" or int(injury.get("weeks", 0)) <= 0 or not injury.has("w0"):
+		return Vector3i.ZERO
+	var start := int(injury.w0)
+	var elapsed := week - start
+	if elapsed < 0 or elapsed > 3:
+		return Vector3i.ZERO
+	var kind := PortraitView.Recovery.NONE
+	match String(injury.get("key", "")):
+		"corte": kind = PortraitView.Recovery.BROW
+		"nariz": kind = PortraitView.Recovery.NOSE
+		"orbita": kind = PortraitView.Recovery.ORBIT
+		_: return Vector3i.ZERO
+	var side := 1 if (hash([f.face_seed, start, kind]) & 1) == 0 else -1
+	return Vector3i(kind, mini(elapsed + 1, 3), side)
 
 
 static func key_of(spec: Dictionary, bucket: int) -> int:
@@ -144,9 +173,10 @@ static func key_of(spec: Dictionary, bucket: int) -> int:
 
 ## A chave do mesmo retrato no desenho da versão `ver` (o nome do arquivo que ela gravou).
 static func key_v(spec: Dictionary, bucket: int, ver: int) -> int:
-	return hash([ver, bucket, int(spec.get("seed", 0)), int(spec.get("eth", 0)), int(spec.get("age", 0)), spec.get("look", {}),
+	var base := hash([ver, bucket, int(spec.get("seed", 0)), int(spec.get("eth", 0)), int(spec.get("age", 0)), spec.get("look", {}),
 		bool(spec.get("suit", false)), spec.get("trim", Color.BLACK), spec.get("accent", Color.BLACK), spec.get("gear",Color("16161a")),
 		String(spec.get("photo", ""))])
+	return hash([base, spec.recovery]) if ver >= 58 and spec.has("recovery") else base
 
 
 ## A textura, se já estiver na memória.
@@ -186,7 +216,7 @@ func want(spec: Dictionary, px: int, who: Object = null) -> int:
 	job.frame = Engine.get_process_frames() if who != null else 0
 	_seq += 1
 	job.seq = _seq
-	job.path = "%s/%d.webp" % [VDIR, key]
+	job.path = VDIR.path_join("%d.webp" % key) if _disk_ok else ""
 	job.temp = bool(spec.get("temp", false))
 	job.spec = spec.duplicate() if spec.has("photo_path") else spec
 	_jobs[key] = job
@@ -231,6 +261,7 @@ func _view(spec: Dictionary, logical: int) -> PortraitView:
 		v.fight_body = false
 		v.set_person(int(spec.get("seed", 1)), int(spec.get("eth", 1)), int(spec.get("age", 40)), spec.get("accent", Color("#C8102E")), spec.get("look", {}))
 	else:
+		v.recovery = spec.get("recovery", Vector3i.ZERO)
 		v.gear_trim = spec.get("trim", Color("#C8102E"))
 		v.gear_color = spec.get("gear",Color("16161a"))
 		v.set_face(int(spec.get("seed", 1)), int(spec.get("eth", 1)), int(spec.get("age", 28)), spec.get("look", {}))
@@ -257,7 +288,17 @@ func _worker() -> void:
 			continue
 		if job.want > 0 or job.keep:
 			if job.spec.has("photo"):
-				job.image = RealPhotos.image_at(String(job.spec["photo"]).get_slice("#", 0), int(SIZES[job.bucket][1]))
+				var photo := String(job.spec.photo).get_slice("#", 0)
+				var px := int(SIZES[job.bucket][1])
+				if job.spec.get("bust", false):
+					job.image = RealPhotos.image_at(photo + ".bust.webp", px)
+				if job.image == null:
+					job.image = RealPhotos.image_at(photo, px)
+				job.photograph = job.image != null
+				if not job.photograph and job.spec.get("photo_only", false):
+					# O diretório exibe a inicial do nome se a foto falhar.
+					job.image = Image.create(2, 2, false, Image.FORMAT_RGBA8)
+					job.image.fill(Color(0, 0, 0, 0))
 			if job.image == null and _disk_ok and not job.temp and FileAccess.file_exists(job.path):
 				var img := Image.load_from_file(job.path)
 				if img != null and not img.is_empty() and img.get_width() == int(SIZES[job.bucket][1]):
@@ -319,25 +360,70 @@ func _pick() -> Job:
 static func _dir() -> String:
 	if OS.get_name() == "Android":
 		var c := OS.get_cache_dir()
-		if not c.is_empty():
+		if c.is_absolute_path() and c != "/":
 			return c.path_join("retratos")
 	return OLD_DIR
 
 
+## Em uma falha de inicialização, abrir "" pode devolver a pasta de trabalho.
+## Só os dois caminhos do aplicativo são válidos. Não seguir links sob eles.
+static func _cache_root_allowed(path: String) -> bool:
+	if path.is_empty() or (path != OLD_DIR and path != _dir()):
+		return false
+	if path == OLD_DIR:
+		var user := DirAccess.open("user://")
+		if user == null or user.is_link("cache"):
+			return false
+	var parent := DirAccess.open(path.get_base_dir())
+	return parent == null or not parent.is_link("retratos")
+
+
+static func _cache_ready() -> bool:
+	if DIR != _dir() or VDIR != DIR.path_join("v%d" % VERSION) or not _cache_root_allowed(DIR):
+		return false
+	var root := DirAccess.open(DIR)
+	if root != null and root.is_link(VDIR.get_file()):
+		return false
+	return DirAccess.make_dir_recursive_absolute(VDIR) == OK or DirAccess.dir_exists_absolute(VDIR)
+
+
+static func _portrait_file(name: String) -> bool:
+	return name.get_extension() == "webp" and name.get_basename().is_valid_int()
+
+
+## Limpeza rasa. Arquivos alheios ao jogo e subpastas desconhecidas
+## ficam intactos, inclusive se estiverem em um cache antigo.
+static func _clear_previous(path: String, keep: String) -> void:
+	if not _cache_root_allowed(path):
+		return
+	var root := DirAccess.open(path)
+	if root == null:
+		return
+	for name in root.get_files():
+		if _portrait_file(name) and not root.is_link(name):
+			root.remove(name)
+	for sub in root.get_directories():
+		if sub == keep or not sub.begins_with("v") or not sub.substr(1).is_valid_int() or root.is_link(sub):
+			continue
+		var old := DirAccess.open(path.path_join(sub))
+		if old == null:
+			continue
+		for name in old.get_files():
+			if _portrait_file(name) and not old.is_link(name):
+				old.remove(name)
+		if old.get_files().is_empty() and old.get_directories().is_empty():
+			root.remove(sub)
+
+
 func _trim_disk() -> void:
-	# Até a 1.32 o Android guardava os retratos no `user://`: a pasta velha sai uma vez.
-	if DIR != OLD_DIR and DirAccess.dir_exists_absolute(OLD_DIR):
-		_remove_tree(OLD_DIR)
-	# Desenhos de versões anteriores: os arquivos soltos (até a 1.74) e as pastas `v<n>` de outras
-	# versões. Nenhum deles volta a ser lido.
-	var base := DirAccess.open(DIR)
-	if base != null:
-		for name in base.get_files():
-			base.remove(name)
-		for sub in base.get_directories():
-			if sub.begins_with("v") and DIR.path_join(sub) != VDIR:
-				_remove_tree(DIR.path_join(sub))
-	var d := DirAccess.open(VDIR)
+	if not _cache_ready():
+		return
+	var root := DIR
+	var version := VDIR
+	if root != OLD_DIR:
+		_clear_previous(OLD_DIR, "")
+	_clear_previous(root, version.get_file())
+	var d := DirAccess.open(version)
 	if d == null:
 		return
 	var files := d.get_files()
@@ -345,21 +431,13 @@ func _trim_disk() -> void:
 		return
 	var rows: Array = []
 	for name in files:
-		rows.append([FileAccess.get_modified_time(VDIR.path_join(name)), name])
+		if _portrait_file(name) and not d.is_link(name):
+			rows.append([FileAccess.get_modified_time(version.path_join(name)), name])
+	if rows.size() <= DISK_MAX:
+		return
 	rows.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]))
 	for i in rows.size() - DISK_MAX * 3 / 4:
 		d.remove(String(rows[i][1]))
-
-
-static func _remove_tree(path: String) -> void:
-	var d := DirAccess.open(path)
-	if d == null:
-		return
-	for name in d.get_files():
-		d.remove(name)
-	for sub in d.get_directories():
-		_remove_tree(path.path_join(sub))
-	DirAccess.remove_absolute(path)
 
 
 # ---------------------------------------------------------------------------
@@ -482,6 +560,8 @@ func _finish(job: Job, img: Image, fresh: bool) -> void:
 	if img.get_format() != Image.FORMAT_RGBA8:
 		img.convert(Image.FORMAT_RGBA8)
 	var tex := ImageTexture.create_from_image(img)
+	if job.photograph:
+		tex.set_meta(&"photograph", true)
 	var bytes := img.get_width() * img.get_height() * 4
 	_mem[job.key] = [tex, bytes]
 	_order.append(job.key)

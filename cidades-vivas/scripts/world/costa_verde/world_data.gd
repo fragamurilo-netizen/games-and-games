@@ -19,10 +19,15 @@ const F_URB := 128
 const V_JUNCTION := 1
 const V_BRIDGE := 2
 const V_TUNNEL := 4
+const BRIDGE_GRADE := 0.10
 
 ## classes de via (mesmos ids do assador)
 enum { RUA, AVENIDA, VIELA, RODOVIA, RODOVIA_DUPLA, ESTRADA_TERRA, FERROVIA, PISTA_AVIAO, VICINAL, PASSARELA }
-const HALF_WIDTH := [4.0, 8.5, 1.6, 6.0, 11.0, 3.6, 3.0, 30.0, 2.8, 1.2]
+## Meia largura do leito por classe. Rua: duas faixas de 3 m e vaga de 2,2 m dos dois lados
+## (mudar junto com ROAD_CLASSES em tools/world/bake_world.py e assar o mapa de novo).
+const HALF_WIDTH := [5.2, 8.5, 1.6, 6.0, 11.0, 3.6, 3.0, 30.0, 2.8, 1.2]
+## Largura da calçada de cada lado (só rua e avenida têm calçada; CORRIDOR em cityplan.py).
+const SIDEWALK := [3.0, 3.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 const PROFILED := [RODOVIA, RODOVIA_DUPLA, ESTRADA_TERRA, FERROVIA, PISTA_AVIAO, VICINAL]
 ## ruído fino do chão por bioma (m)
 const MICRO := [0.3, 0.2, 0.8, 1.1, 0.9, 0.35, 0.3, 1.6, 0.12, 0.0, 0.25, 1.1, 0.5, 0.15, 0.9, 0.6, 0.6, 0.6]
@@ -52,6 +57,11 @@ var _pred_n := 0
 var _pred_idx: Dictionary = {}
 var districts: Array = []
 var road_names: Array = []
+var _beach_idx: Dictionary = {}      # Vector2i da célula -> Array de pontos de praia (beira d'água)
+var beaches: Array = []               # [{nome, urbana}] na ordem do mundo.json
+var wilds: Wilds                     # lagoas, cabanas, acampamentos, cavernas, povoados, trilhas (campo.json)
+var _mtn_cfg: Dictionary = {}
+var _areas_idx: Dictionary = {}      # Vector2i da célula -> Array de áreas (praça, campo, cemitério...)
 
 
 func load_all() -> bool:
@@ -79,6 +89,12 @@ func load_all() -> bool:
 	map_img.load_png_from_buffer(FileAccess.get_file_as_bytes(DIR + "mapa.dat"))
 	_load_vias()
 	_load_predios()
+	_index_areas()
+	_index_beaches()
+	wilds = Wilds.new()
+	wilds.setup(self)
+	_mtn_cfg = wilds.mtn
+	print("[costa_verde] campo: %s em %.0f ms" % [str(wilds.counts) + str(wilds.dbg), wilds.ms_index])
 	ok = true
 	return true
 
@@ -189,6 +205,41 @@ func _amp_px(i: int, j: int) -> float:
 	return MICRO[v & 31]
 
 
+## Serra mais real: cristas e ravinas (ruído em crista) que crescem com a altura e com a
+## inclinação. Some perto de via, cidade e água (a máscara é interpolada entre os pixels).
+func mountain_detail(x: float, z: float, rh: float) -> float:
+	if _mtn_cfg.is_empty():
+		return 0.0
+	var a0 := float(_mtn_cfg.get("altura_min", 140.0))
+	if rh < a0:
+		return 0.0
+	var fx := (x - x0) / res
+	var fz := (z - z0) / res
+	var i := int(floor(fx))
+	var j := int(floor(fz))
+	var tx := fx - i
+	var tz := fz - j
+	var m := lerpf(lerpf(_mtn_px(i, j), _mtn_px(i + 1, j), tx), lerpf(_mtn_px(i, j + 1), _mtn_px(i + 1, j + 1), tx), tz)
+	if m <= 0.001:
+		return 0.0
+	var ha := _hpx(i, j)
+	var slope := maxf(absf(_hpx(i + 1, j) - ha), absf(_hpx(i, j + 1) - ha)) / res
+	var alt := smoothstep(a0, float(_mtn_cfg.get("altura_cheia", 650.0)), rh)
+	var flat := float(_mtn_cfg.get("base_plana", 0.3))
+	var amp := float(_mtn_cfg.get("amplitude", 15.0)) * alt * (flat + (1.0 - flat) * clampf(slope / 0.35, 0.0, 1.0)) * m
+	return Wilds.ridged(x, z) * amp
+
+
+func _mtn_px(i: int, j: int) -> float:
+	var v := relevo[_px(i, j) + 2]
+	if v & (F_VIA | F_URB | F_AGUA):
+		return 0.0
+	match v & 31:
+		MATA, ROCHA, CAMPO_ALTO, AMAZONIA, CERRADO, PASTO, TERRA, EUCALIPTO:
+			return 1.0
+	return 0.0
+
+
 static func micro_noise(x: float, z: float) -> float:
 	return (_vnoise(x / 7.0, z / 7.0) - 0.5) * 0.45 + (_vnoise(x / 23.0 + 11.0, z / 23.0 - 5.0) - 0.5) * 1.2 + (_vnoise(x / 61.0 - 3.0, z / 61.0 + 7.0) - 0.5) * 1.4
 
@@ -210,7 +261,10 @@ static func _h2(x: float, z: float) -> float:
 
 func base_height(x: float, z: float) -> float:
 	## Relevo + ruído fino + emenda com a fatia de Porto Aurora (sem o ajuste fino das vias).
-	var hh := raster_height(x, z) + micro_noise(x, z) * micro_amp(x, z)
+	var rh := raster_height(x, z)
+	var hh := rh + micro_noise(x, z) * micro_amp(x, z) + mountain_detail(x, z, rh)
+	if wilds:
+		hh = wilds.carve(x, z, hh)
 	if pa_terrain:
 		var dx := maxf(maxf(pa_rect.position.x - x, x - pa_rect.end.x), 0.0)
 		var dz := maxf(maxf(pa_rect.position.y - z, z - pa_rect.end.y), 0.0)
@@ -236,6 +290,45 @@ func height(x: float, z: float) -> float:
 			continue
 		hh = road_blend(rd, x, z, hh)
 	return hh
+
+
+## Pontes de vias sem perfil próprio (rua, avenida, vicinal): o tabuleiro vem do assado, mas o
+## chão do jogo nas cabeceiras pode ficar mais alto ou mais baixo. Corrige a altura de cada trecho
+## de ponte para casar com o chão nas duas pontas, repartindo a diferença ao longo do vão. Usa só
+## os dados (igual em todas as células e no teste de direção).
+func anchor_bridges(pts: PackedVector3Array, fl: PackedByteArray) -> PackedVector3Array:
+	var out := pts.duplicate()
+	var n_p := pts.size()
+	var i := 0
+	while i < n_p:
+		if (fl[i] & V_BRIDGE) == 0:
+			i += 1
+			continue
+		var j := i
+		while j + 1 < n_p and (fl[j + 1] & V_BRIDGE) != 0:
+			j += 1
+		var a := i - 1
+		var b := j + 1
+		var a0 := maxi(a, 0)
+		var b0 := mini(b, n_p - 1)
+		var ca := height(pts[a].x, pts[a].z) - pts[a].y if a >= 0 else 0.0
+		var cb := height(pts[b].x, pts[b].z) - pts[b].y if b < n_p else 0.0
+		var arc := PackedFloat32Array()
+		arc.resize(b0 - a0 + 1)
+		for k in range(a0 + 1, b0 + 1):
+			arc[k - a0] = arc[k - a0 - 1] + Vector2(pts[k].x - pts[k - 1].x, pts[k].z - pts[k - 1].z).length()
+		var total := maxf(arc[b0 - a0], 0.01)
+		var ya := pts[a].y + ca if a >= 0 else INF
+		var yb := pts[b].y + cb if b < n_p else INF
+		for k in range(i, j + 1):
+			var y := pts[k].y + lerpf(ca, cb, arc[k - a0] / total)
+			# rampa de no máximo 10% a partir de cada cabeceira: o assado punha o tabuleiro todo
+			# na altura do vão (até 7 m acima do chão logo no primeiro ponto) e o carro batia na
+			# ponta da ponte; nunca abaixo do chão
+			y = minf(y, minf(ya + BRIDGE_GRADE * arc[k - a0], yb + BRIDGE_GRADE * (total - arc[k - a0])))
+			out[k].y = maxf(y, height(pts[k].x, pts[k].z) + 0.4)
+		i = j + 1
+	return out
 
 
 static func road_blend(rd: Dictionary, x: float, z: float, hh: float) -> float:
@@ -317,6 +410,87 @@ func building(id: int) -> Dictionary:
 		"floors": _pred.decode_u8(p + 14), "kind": _pred.decode_u8(p + 15), "pal": _pred.decode_u8(p + 16),
 		"flags": _pred.decode_u8(p + 17), "dist": _pred.decode_u16(p + 18), "base": _pred.decode_float(p + 20),
 	}
+
+
+# ------------------------------------------------------------------ áreas (praças, campos...)
+
+func _index_areas() -> void:
+	## Cada área entra em todas as células que ela toca (a célula do centro é a que desenha).
+	_areas_idx.clear()
+	var id := 0
+	for a: Dictionary in meta.get("areas", []):
+		var c: Array = a["c"]
+		var area := {"id": id, "tipo": String(a["tipo"]), "x": float(c[0]), "z": float(c[1]), "w": float(a["w"]), "d": float(a["d"]),
+			"rot": float(a["rot"]), "dist": int(a.get("bairro", 0))}
+		id += 1
+		var r := 0.5 * sqrt(float(area["w"]) * float(area["w"]) + float(area["d"]) * float(area["d"]))
+		var c0 := Vector2i(int(floor((float(area["x"]) - r) / CELL)), int(floor((float(area["z"]) - r) / CELL)))
+		var c1 := Vector2i(int(floor((float(area["x"]) + r) / CELL)), int(floor((float(area["z"]) + r) / CELL)))
+		for j in range(c0.y, c1.y + 1):
+			for i in range(c0.x, c1.x + 1):
+				var k := Vector2i(i, j)
+				if not _areas_idx.has(k):
+					_areas_idx[k] = []
+				(_areas_idx[k] as Array).append(area)
+
+
+func _index_beaches() -> void:
+	## Cada ponto de praia (beira d'água a cada 24 m, com a direção da terra e a largura da areia)
+	## entra na célula onde está.
+	_beach_idx.clear()
+	beaches.clear()
+	var bi := 0
+	for b: Dictionary in meta.get("praias", []):
+		beaches.append({"nome": String(b["nome"]), "urbana": bool(b["urbana"])})
+		var pts: Array = b["pts"]
+		# largura e direção suavizadas (o calçadão e a linha de quiosques não fazem degrau)
+		var sw := PackedFloat32Array()
+		var snx := PackedFloat32Array()
+		var snz := PackedFloat32Array()
+		for i in pts.size():
+			var aw := 0.0
+			var ax := 0.0
+			var az := 0.0
+			var cnt := 0.0
+			for k in range(maxi(i - 3, 0), mini(i + 4, pts.size())):
+				var q2: Array = pts[k]
+				aw += float(q2[4])
+				ax += float(q2[2])
+				az += float(q2[3])
+				cnt += 1.0
+			var ln := maxf(Vector2(ax, az).length(), 0.001)
+			sw.append(aw / cnt)
+			snx.append(ax / ln)
+			snz.append(az / ln)
+		var list: Array = []
+		for i in pts.size():
+			var q: Array = pts[i]
+			var pt := {"x": float(q[0]), "z": float(q[1]), "nx": snx[i], "nz": snz[i], "w": sw[i],
+				"urb": int(q[5]) == 1, "i": i, "praia": bi}
+			list.append(pt)
+		# a fatia de Porto Aurora tem a praia dela, feita à mão: nada de móvel de praia por cima
+		var keep: Array = []
+		for pt: Dictionary in list:
+			keep.append(not pa_rect.grow(float(pt["w"]) + 60.0).has_point(Vector2(pt["x"], pt["z"])))
+		for i in list.size():
+			var pt: Dictionary = list[i]
+			if not keep[i]:
+				continue
+			if i + 1 < list.size() and keep[i + 1]:
+				pt["next"] = list[i + 1]
+			var k := Vector2i(int(floor(pt["x"] / CELL)), int(floor(pt["z"] / CELL)))
+			if not _beach_idx.has(k):
+				_beach_idx[k] = []
+			(_beach_idx[k] as Array).append(pt)
+		bi += 1
+
+
+func beach_points_in_cell(cx: int, cz: int) -> Array:
+	return _beach_idx.get(Vector2i(cx, cz), [])
+
+
+func areas_in_cell(cx: int, cz: int) -> Array:
+	return _areas_idx.get(Vector2i(cx, cz), [])
 
 
 # ------------------------------------------------------------------ nomes

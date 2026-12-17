@@ -1,5 +1,5 @@
 {
- "_doc": "Superfícies do mundo. p = padrão (liso, reboco, tijolo, ceramica, madeira, asfalto, concreto, areia, grama, telha, tecido, metal, pedra_portuguesa, carpete, couro, cimento); a/b = cores; s = escala; r = aspereza; m = metal; bump = relevo; v = variação. 'comodos' traz o acabamento padrão de cada tipo de cômodo.",
+ "_doc": "Superfícies do mundo. p = padrão (liso, reboco, tijolo, ceramica, madeira, asfalto, concreto, areia, grama, telha, tecido, metal, pedra_portuguesa, carpete, couro, cimento, ladrilho_hidraulico, intertravado, piso_tatil (s 1 alerta, 2 barras em x, 3 barras em z), granito, meio_fio_pintado, folhas); a/b = cores; s = escala; r = aspereza; m = metal; bump = relevo; v = variação. 'comodos' traz o acabamento padrão de cada tipo de cômodo.",
  "reboco_creme": {
   "p": "reboco",
   "a": "#e8d9bb",
@@ -563,6 +563,271 @@
   "s": 0.4,
   "r": 0.8
  },
+ "calcada_cimento_velho": {
+  "p": "concreto",
+  "a": "#a8a397",
+  "b": "#6f6b63",
+  "s": 1.2,
+  "v": 1.8
+ },
+ "calcada_queimado": {
+  "p": "cimento",
+  "a": "#8f8b82",
+  "r": 0.6,
+  "v": 1.6
+ },
+ "ladrilho_hidraulico_vermelho": {
+  "p": "ladrilho_hidraulico",
+  "a": "#9b3b2b",
+  "b": "#d9c9a3",
+  "s": 0.3,
+  "r": 0.7
+ },
+ "ladrilho_hidraulico_amarelo": {
+  "p": "ladrilho_hidraulico",
+  "a": "#c9a03a",
+  "b": "#3a3632",
+  "s": 0.3,
+  "r": 0.7
+ },
+ "ladrilho_hidraulico_cinza": {
+  "p": "ladrilho_hidraulico",
+  "a": "#8e8c86",
+  "b": "#5a5853",
+  "s": 0.3,
+  "r": 0.7
+ },
+ "intertravado_cinza": {
+  "p": "intertravado",
+  "a": "#8f8b84",
+  "b": "#6d6a64",
+  "r": 0.9
+ },
+ "intertravado_vermelho": {
+  "p": "intertravado",
+  "a": "#8a4b3a",
+  "b": "#6e3a2d",
+  "r": 0.9
+ },
+ "ceramica_antiderrapante": {
+  "p": "ceramica",
+  "a": "#b8ab98",
+  "b": "#8a8072",
+  "s": 0.4,
+  "r": 0.75
+ },
+ "granito_calcada": {
+  "p": "granito",
+  "a": "#8a8781",
+  "r": 0.5
+ },
+ "piso_tatil_alerta": {
+  "p": "piso_tatil",
+  "a": "#d8a425",
+  "s": 1.0,
+  "r": 0.8
+ },
+ "piso_tatil_direcional_x": {
+  "p": "piso_tatil",
+  "a": "#d8a425",
+  "s": 2.0,
+  "r": 0.8
+ },
+ "piso_tatil_direcional_z": {
+  "p": "piso_tatil",
+  "a": "#d8a425",
+  "s": 3.0,
+  "r": 0.8
+ },
+ "piso_tatil_cinza_alerta": {
+  "p": "piso_tatil",
+  "a": "#7d7b76",
+  "s": 1.0,
+  "r": 0.85
+ },
+ "meio_fio_granito": {
+  "p": "granito",
+  "a": "#a7a59f",
+  "r": 0.6
+ },
+ "meio_fio_amarelo": {
+  "p": "meio_fio_pintado",
+  "a": "#d9ae2b",
+  "r": 0.6
+ },
+ "meio_fio_branco": {
+  "p": "meio_fio_pintado",
+  "a": "#e6e4dc",
+  "r": 0.6
+ },
+ "folhas_secas": {
+  "p": "folhas",
+  "a": "#8a5a2b",
+  "b": "#b88a3e",
+  "r": 0.95,
+  "bump": 0.5
+ },
+ "folhas_amendoeira": {
+  "p": "folhas",
+  "a": "#a2361e",
+  "b": "#c7892e",
+  "r": 0.95,
+  "bump": 0.5
+ },
+ "flores_ipe": {
+  "p": "folhas",
+  "a": "#d9a521",
+  "b": "#f2cf45",
+  "r": 0.9,
+  "bump": 0.4
+ },
+ "concreto_poste": {
+  "p": "concreto",
+  "a": "#a39f96",
+  "b": "#8a867e",
+  "s": 3.0,
+  "v": 1.4,
+  "r": 0.9
+ },
+ "porcelana": {
+  "p": "liso",
+  "a": "#c9c7bf",
+  "r": 0.25
+ },
+ "trafo_cinza": {
+  "p": "metal",
+  "a": "#7c837d",
+  "r": 0.55,
+  "m": 0.3
+ },
+ "lata_laranja": {
+  "p": "liso",
+  "a": "#e2661c",
+  "r": 0.5
+ },
+ "plastico_cinza": {
+  "p": "liso",
+  "a": "#9a9b98",
+  "r": 0.55
+ },
+ "vidro_escuro": {
+  "p": "liso",
+  "a": "#1c2428",
+  "r": 0.1
+ },
+ "saco_lixo": {
+  "p": "couro",
+  "a": "#161617",
+  "r": 0.35
+ },
+ "saco_lixo_azul": {
+  "p": "couro",
+  "a": "#2c4f86",
+  "r": 0.35
+ },
+ "metal_cinza": {
+  "p": "metal",
+  "a": "#8c8f92",
+  "r": 0.5,
+  "m": 0.4
+ },
+ "fibra_laranja": {
+  "p": "liso",
+  "a": "#e7772a",
+  "r": 0.35
+ },
+ "fibra_azul": {
+  "p": "liso",
+  "a": "#2f6db3",
+  "r": 0.35
+ },
+ "revista_vermelha": {
+  "p": "liso",
+  "a": "#c0392b",
+  "r": 0.3
+ },
+ "revista_azul": {
+  "p": "liso",
+  "a": "#2e6fb0",
+  "r": 0.3
+ },
+ "revista_amarela": {
+  "p": "liso",
+  "a": "#e8c33a",
+  "r": 0.3
+ },
+ "revista_branca": {
+  "p": "liso",
+  "a": "#eeece6",
+  "r": 0.3
+ },
+ "revista_verde": {
+  "p": "liso",
+  "a": "#2f8f5b",
+  "r": 0.3
+ },
+ "revista_rosa": {
+  "p": "liso",
+  "a": "#d9668e",
+  "r": 0.3
+ },
+ "cacamba_laranja": {
+  "p": "metal",
+  "a": "#d9661f",
+  "r": 0.7,
+  "v": 2.0
+ },
+ "entulho": {
+  "p": "concreto",
+  "a": "#8d877c",
+  "b": "#5d584f",
+  "s": 0.25,
+  "v": 2.5
+ },
+ "entulho_tijolo": {
+  "p": "concreto",
+  "a": "#9b5a3c",
+  "b": "#6c4a38",
+  "s": 0.2,
+  "v": 2.5
+ },
+ "madeira_obra": {
+  "p": "madeira",
+  "a": "#b48a5a",
+  "b": "#8e6a42"
+ },
+ "placa_amarela": {
+  "p": "liso",
+  "a": "#efc22b",
+  "r": 0.45
+ },
+ "placa_branca": {
+  "p": "liso",
+  "a": "#f1f0ea",
+  "r": 0.45
+ },
+ "placa_cinza": {
+  "p": "metal",
+  "a": "#9da1a4",
+  "r": 0.5,
+  "m": 0.5
+ },
+ "placa_preta": {
+  "p": "liso",
+  "a": "#141414",
+  "r": 0.5
+ },
+ "placa_vermelha": {
+  "p": "liso",
+  "a": "#c8281e",
+  "r": 0.45
+ },
+ "terra_gola": {
+  "p": "terra",
+  "a": "#4a3828",
+  "b": "#33261b",
+  "s": 0.5
+ },
  "meio_fio": {
   "p": "cimento",
   "a": "#c7c3ba"
@@ -570,7 +835,7 @@
  "pedra_portuguesa": {
   "p": "pedra_portuguesa",
   "a": "#e6e0d2",
-  "b": "#6a655e",
+  "b": "#2e2c2a",
   "s": 1.0,
   "r": 0.95
  },
@@ -595,9 +860,9 @@
   "b": "#a59c58"
  },
  "terra": {
-  "p": "areia",
+  "p": "terra",
   "a": "#7a5a3c",
-  "b": "#5e4430"
+  "b": "#8a6a48"
  },
  "rocha": {
   "p": "concreto",
@@ -711,7 +976,7 @@
   "r": 0.92
  },
  "canteiro_terra": {
-  "p": "areia",
+  "p": "terra",
   "a": "#5d4632",
   "b": "#3f2f22",
   "s": 0.6

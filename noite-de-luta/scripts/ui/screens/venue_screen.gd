@@ -25,6 +25,7 @@ func refresh() -> void:
 	var locked := Venue.locked(w, ev)
 	var frozen := ev.done or ev.closed or ev.week <= w.week
 	c.add_child(_summary(w, ev, pr, locked, frozen))
+	c.add_child(_retail(w, ev, pr))
 	c.add_child(_ticket_card(w, ev, frozen))
 	c.add_child(_arena_card(w, ev, locked))
 	var cities := UIKit.vbox(UITokens.S2)
@@ -71,7 +72,12 @@ func _summary(w: GameWorld, ev: FightEvent, pr: Dictionary, locked: bool, frozen
 		note = "Casa cheia: dá prestígio para a organização."
 	card.add_child(UIKit.label(note, "Small", true))
 	card.add_child(UIKit.kv("Bilheteria", Fmt.money(float(pr["gate"])), UIColors.GREEN))
+	card.add_child(UIKit.kv("Acordo de sede", Fmt.money(float(pr.get("host_fee",0.0))), UIColors.GREEN))
+	card.add_child(UIKit.label("O apoio local acompanha o público e o interesse. Repetir a cidade reduz o valor. Com três visitas em seis meses, o incentivo acaba.", "Small", true))
 	card.add_child(UIKit.kv("Aluguel e produção", Fmt.money(-float(pr["production"])), UIColors.RED))
+	if pr.has("retail"):
+		var net := float(pr.retail.net)
+		card.add_child(UIKit.kv("Resultado da loja", Fmt.money(net), UIColors.GREEN if net >= 0.0 else UIColors.RED))
 	var pf := float(pr["profit"])
 	card.add_child(UIKit.kv("Resultado previsto da noite", Fmt.money(pf), UIColors.GREEN if pf >= 0.0 else UIColors.RED))
 	var facts := Venue.crowd_factors(w, ev)
@@ -96,6 +102,61 @@ func _summary(w: GameWorld, ev: FightEvent, pr: Dictionary, locked: bool, frozen
 	else:
 		card.add_child(UIKit.colored("Sede e arena travam em %s, quando os ingressos vão à venda." % Fmt.plural(ev.week - w.week - Venue.LOCK_WEEKS, "semana", "semanas"), UIColors.MUTED, "Small", true))
 	return UIKit.card_panel(card)
+
+
+func _retail(w: GameWorld, ev: FightEvent, pr: Dictionary) -> Control:
+	var card := UIKit.card("Card", UITokens.S1)
+	card.name = "EventShop"
+	card.add_child(UIKit.label("Loja da arena", "Section"))
+	if ev.report.has("retail"):
+		var sale: Dictionary = ev.report.retail if ev.closed else pr.retail
+		card.add_child(UIKit.eyebrow("Licença assinada" if sale.mode == "license" else "Lote contratado"))
+		OrgKit.shop_lines(card, sale, not ev.closed)
+		card.add_child(UIKit.kv("Resultado da loja", Fmt.money(sale.net), UIColors.GREEN if sale.net >= 0.0 else UIColors.RED))
+		return UIKit.card_panel(card)
+	var blocked := Venue.retail_block(w, ev)
+	if not blocked.is_empty():
+		card.add_child(UIKit.label(blocked, "Small", true))
+		return UIKit.card_panel(card)
+	var license := Venue.retail_terms(ev, pr, "license")
+	var stock := Venue.retail_terms(ev, pr, "own")
+	var direct := Venue.retail_result(stock, pr.crowd, pr.draw)
+	card.add_child(UIKit.label("Uma loja por noite. A licenciada assume o estoque e paga um valor fixo se houver evento.", "Small", true))
+	card.add_child(UIKit.kv("Licença", Fmt.money(license.minimum), UIColors.GREEN))
+	card.add_child(UIKit.button("Licenciar a loja", "GhostButton", func(): _sign(w, ev, license)))
+	card.add_child(UIKit.separator())
+	card.add_child(UIKit.eyebrow("Operação própria"))
+	card.add_child(UIKit.label("A liga encomenda camisetas exclusivas. A arena recebe 15% das vendas e as sobras perdem o valor.", "Small", true))
+	card.add_child(UIKit.kv("Preço por peça", Fmt.money(direct.price)))
+	OrgKit.shop_lines(card, direct, true)
+	var left := float(direct.price) * (1.0 - Venue.ARENA_SHARE)
+	var required := ceili((float(direct.batch) + float(direct.staff) + float(license.minimum)) / left)
+	if required <= int(stock.stock):
+		card.add_child(UIKit.label("Com %s vendas, a operação própria alcança o valor da licença." % Fmt.thousands(required), "Muted", true))
+	else:
+		card.add_child(UIKit.label("Mesmo com todas as peças vendidas, a licença rende mais.", "Muted", true))
+	card.add_child(UIKit.kv("Líquido previsto", Fmt.money(direct.net), UIColors.GREEN if direct.net >= 0.0 else UIColors.RED))
+	card.add_child(UIKit.button("Encomendar o lote", "InkButton", func(): _sign(w, ev, stock)))
+	return UIKit.card_panel(card)
+
+
+func _sign(w: GameWorld, ev: FightEvent, terms: Dictionary) -> void:
+	var text := ""
+	if terms.mode == "license":
+		text = "A liga recebe %s na realização do evento. Se a noite for cancelada, o acordo fica sem efeito." % Fmt.money(terms.minimum)
+	else:
+		var wasted := Venue.retail_result(terms, 0, 0.0, true)
+		text = "São %s peças. O lote e a equipe custam %s, além da taxa de 15%% sobre as vendas. Em caso de cancelamento, o custo é de %s." % [
+			Fmt.thousands(terms.stock), Fmt.money(float(terms.batch) + float(terms.staff)), Fmt.money(wasted.cost)]
+	UIManager.confirm("Fechar o contrato da loja?", text + " O contrato não poderá ser trocado.", "Assinar", func():
+		var error := Venue.sign_retail(w, ev, terms.mode)
+		if error != "":
+			UIManager.toast(error, UIColors.RED)
+		else:
+			GameManager.save_now()
+			Sfx.play("sign", -4.0)
+			UIManager.toast("Contrato assinado. O acerto será no fechamento da noite.", UIColors.GREEN)
+		refresh())
 
 
 func _ticket_card(w: GameWorld, ev: FightEvent, frozen: bool) -> Control:
@@ -167,6 +228,8 @@ func _city_row(w: GameWorld, ev: FightEvent, city: String, nation: String, pr: D
 	var sub := UIKit.label(" · ".join(bits), "Small")
 	sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(sub)
+	if float(pr.get("host_fee",0.0)) > 0.0:
+		v.add_child(UIKit.colored("Sede  +%s" % Fmt.money(float(pr.host_fee)), UIColors.GREEN, "Small", true))
 	var facts: Array = []
 	var wl := Venue.wealth(city)
 	if wl >= 1.3:

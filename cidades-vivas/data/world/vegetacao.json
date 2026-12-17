@@ -25,17 +25,31 @@
     {"id": "capim", "forma": "touceira", "altura": 0.55, "raio": 0.45, "folhas": 7, "a": "#6d8a3a", "b": "#b4bb68"},
     {"id": "capim_alto", "forma": "touceira", "altura": 1.1, "raio": 0.6, "folhas": 9, "a": "#8a8c45", "b": "#d0c27a"},
     {"id": "arvore_rua", "forma": "copa", "altura": 7.0, "raio": 2.7, "copas": 8, "tronco": 0.22, "a": "#2f5e26", "b": "#77a23a", "colisao": 0.22},
-    {"id": "rocha", "forma": "rocha", "altura": 1.6, "raio": 1.8, "a": "#7a756c", "b": "#a19b90"}
+    {"id": "rocha", "forma": "rocha", "altura": 1.6, "raio": 1.8, "a": "#7a756c", "b": "#a19b90"},
+    {"id": "samambaia", "forma": "samambaia", "altura": 0.9, "raio": 1.1, "folhas": 10, "a": "#2f5a25", "b": "#7aa63e"},
+    {"id": "samambaia_alta", "forma": "samambaia", "altura": 1.4, "raio": 1.6, "folhas": 12, "a": "#2a5222", "b": "#6c9a36"},
+    {"id": "xaxim", "forma": "palmeira", "altura": 4.2, "raio": 2.1, "folhas": 14, "tronco": 0.2, "a": "#2c5524", "b": "#78a43c", "tronco_cor": "#3b2c22", "curva": 0.3, "colisao": 0.2},
+    {"id": "palmito", "forma": "palmeira", "altura": 9.0, "raio": 2.2, "folhas": 9, "tronco": 0.08, "a": "#335f24", "b": "#82a83a", "tronco_cor": "#8d8a7a", "curva": 0.2, "colisao": 0.1},
+    {"id": "bromelia", "forma": "touceira", "altura": 0.45, "raio": 0.55, "folhas": 14, "a": "#7a2f2a", "b": "#8fb24a"},
+    {"id": "tronco_caido", "forma": "tronco_caido", "altura": 7.0, "raio": 1.0, "tronco": 0.32, "a": "#3c6a2a", "b": "#7fa548", "tronco_cor": "#5a4632"},
+    {"id": "toco", "forma": "toco", "altura": 0.55, "raio": 0.6, "tronco": 0.32, "tronco_cor": "#5a4632"},
+    {"id": "taboa", "forma": "touceira", "altura": 2.0, "raio": 0.5, "folhas": 16, "a": "#5a7a2e", "b": "#a8b45a"},
+    {"id": "horta", "forma": "touceira", "altura": 0.4, "raio": 0.45, "folhas": 12, "a": "#3f7a2a", "b": "#8ec454"},
+    {"id": "mangueira", "forma": "copa", "altura": 10.0, "raio": 4.8, "copas": 14, "tronco": 0.45, "a": "#1f4a1c", "b": "#3f6f26", "colisao": 0.45},
+    {"id": "cipoal", "forma": "arbusto", "altura": 2.4, "raio": 1.9, "a": "#2a5021", "b": "#5c8a30"}
   ],
   "biomas": {
-    "mata": {"espaco": 6.5, "especies": {"mata_alta": 3, "mata_media": 4, "mata_escura": 2, "embauba": 1.2, "ipe_roxo": 0.25, "ipe_amarelo": 0.2, "arbusto": 2.5}, "capim": 0.1},
-    "mata_serra": {"espaco": 6.5, "especies": {"araucaria": 3, "mata_media": 3, "mata_escura": 2, "pinus": 0.6, "arbusto": 2}, "capim": 0.1},
-    "amazonia": {"espaco": 6.0, "especies": {"mata_alta": 4, "mata_escura": 3, "samauma": 0.12, "acai": 1.6, "embauba": 0.8, "arbusto": 2}, "capim": 0.05},
-    "cerrado": {"espaco": 11.0, "especies": {"cerrado_torto": 5, "pequizeiro": 1.5, "arbusto_seco": 3, "buriti": 0.15}, "capim": 0.75, "capim_tipo": "capim_alto"},
+    "mata": {"espaco": 4.6, "densidade_ruido": [0.45, 1.6], "especies": {"mata_alta": 3, "mata_media": 4, "mata_escura": 2.5, "embauba": 1.2, "ipe_roxo": 0.25, "ipe_amarelo": 0.2, "palmito": 1.0, "xaxim": 0.5, "arbusto": 2.5, "cipoal": 1.0}, "capim": 0.05,
+      "sub_bosque": {"espaco": 2.8, "especies": {"samambaia": 4, "samambaia_alta": 2, "bromelia": 1.5, "arbusto": 2, "tronco_caido": 0.35, "toco": 0.25, "rocha": 0.3}}},
+    "mata_serra": {"espaco": 5.0, "densidade_ruido": [0.5, 1.5], "especies": {"araucaria": 3, "mata_media": 3, "mata_escura": 2, "pinus": 0.6, "xaxim": 1.2, "arbusto": 2}, "capim": 0.08,
+      "sub_bosque": {"espaco": 3.0, "especies": {"samambaia": 4, "samambaia_alta": 3, "bromelia": 1.2, "tronco_caido": 0.4, "toco": 0.3, "rocha": 0.5}}},
+    "amazonia": {"espaco": 4.3, "densidade_ruido": [0.6, 1.5], "especies": {"mata_alta": 4, "mata_escura": 3, "samauma": 0.12, "acai": 1.6, "palmito": 0.8, "embauba": 0.8, "arbusto": 2, "cipoal": 1.4}, "capim": 0.03,
+      "sub_bosque": {"espaco": 2.6, "especies": {"samambaia": 3, "samambaia_alta": 3, "bromelia": 2, "arbusto": 2, "tronco_caido": 0.4, "toco": 0.2}}},
+    "cerrado": {"espaco": 11.0, "densidade_ruido": [0.4, 1.7], "sub_bosque": {"espaco": 9.0, "especies": {"toco": 0.5, "rocha": 1, "arbusto_seco": 2, "tronco_caido": 0.15}}, "especies": {"cerrado_torto": 5, "pequizeiro": 1.5, "arbusto_seco": 3, "buriti": 0.15}, "capim": 0.75, "capim_tipo": "capim_alto"},
     "pasto": {"espaco": 38.0, "especies": {"mata_media": 2, "ipe_amarelo": 0.3, "ipe_roxo": 0.3, "arbusto": 2}, "capim": 0.55},
     "lavoura": {"espaco": 3.2, "fileiras": true, "especies": {"soja": 1}, "capim": 0.0},
     "cana": {"espaco": 3.4, "fileiras": true, "especies": {"cana": 1}, "capim": 0.0},
-    "eucalipto": {"espaco": 4.5, "fileiras": true, "especies": {"eucalipto": 1}, "capim": 0.15},
+    "eucalipto": {"espaco": 4.5, "fileiras": true, "especies": {"eucalipto": 1}, "capim": 0.15, "sub_bosque": {"espaco": 7.0, "especies": {"toco": 1, "arbusto_seco": 1, "samambaia": 1}}},
     "bananal": {"espaco": 4.0, "fileiras": true, "especies": {"bananeira": 1}, "capim": 0.2},
     "restinga": {"espaco": 9.0, "especies": {"arbusto": 4, "arbusto_seco": 2, "coqueiro": 0.8}, "capim": 0.45},
     "mangue": {"espaco": 4.5, "especies": {"mangue": 1}, "capim": 0.0},
@@ -46,5 +60,5 @@
     "parque": {"espaco": 14.0, "especies": {"mata_media": 3, "ipe_roxo": 1, "ipe_amarelo": 1, "arvore_rua": 2, "coqueiro": 0.5, "arbusto": 2}, "capim": 0.25},
     "urbano": {"espaco": 26.0, "especies": {"arvore_rua": 3, "mata_media": 1, "coqueiro": 0.6, "bananeira": 0.6, "arbusto": 2}, "capim": 0.12}
   },
-  "rua": {"arvore_cada": 17.0, "poste_cada": 32.0}
+  "rua": {"arvore_cada": 17.0, "poste_cada": 30.0, "poste_esquina": 11.0}
 }

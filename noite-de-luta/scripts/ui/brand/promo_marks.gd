@@ -187,8 +187,44 @@ static func _haloed(name: String, box: Rect2, a: String, b: String, c: String) -
 	return _place(halo, box) + _place(_motif(name, a, b, c), box)
 
 
+## Silhuetas que ligam o símbolo solto à placa. O recorte acompanha a
+## marca da promoção e continua legível quando a inscrição menor some.
+static func _crest(p: Dictionary) -> String:
+	var a := String(p["key"])
+	var b := String(p["field"])
+	var c := String(p["acc"])
+	var d := ""
+	match String(p["m"]):
+		"folhas", "arvore":
+			d = "M101 82Q47 70 29 21Q79 26 101 82ZM139 82Q193 70 211 21Q161 26 139 82Z"
+		"colmeia":
+			var cells := ""
+			for side in [-1,1]:
+				for i in 2:
+					var pt := Vector2(120 + side*(42+i*32),48+i*11)
+					cells += '<path d="%s" fill="%s" stroke="%s" stroke-width="4"/>' % [OrgEmblems._ngon(pt,19,6,PI*0.5),b,a]
+			return cells
+		"torres", "pagode":
+			d = "M32 79V63H43V46H52V62H58V34L66 18L74 34V62H79V47H85V79ZM208 79V63H197V46H188V62H182V34L174 18L166 34V62H161V47H155V79Z"
+		"garras":
+			return '<path d="M59 74Q66 19 120 13Q174 19 181 74Z" fill="%s" stroke="%s" stroke-width="5"/>' % [b,a]
+		"falcao":
+			d = "M104 77L82 44L15 19L35 42L75 57L27 45L44 59L81 74L41 62L52 78ZM136 77L158 44L225 19L205 42L165 57L213 45L196 59L159 74L199 62L188 78Z"
+		"montanhas":
+			d = "M25 82L59 33L73 48L90 26L109 77ZM131 77L154 31L166 48L187 24L214 81Z"
+		"sol_disco":
+			d = "M36 61L90 40L84 55ZM149 31L204 17L153 45ZM55 34L83 32L80 40ZM160 52L188 47L161 60Z"
+		"raio", "delta":
+			d = "M38 36L79 41L72 51L95 62L55 59L64 52ZM140 49L181 32L173 44L204 42L157 63L166 50Z"
+		"malha":
+			d = "M60 74V31L84 17V67ZM180 74V31L156 17V67Z"
+	if d.is_empty():
+		return ""
+	return '<path d="%s" fill="%s" stroke="%s" stroke-width="3" stroke-linejoin="round"/><path d="%s" fill="url(#metal)"/>' % [d,c if c != b else a,INK,d]
+
+
 static func _placa(p: Dictionary) -> String:
-	var s := ""
+	var s := _crest(p)
 	if String(p["m"]) != "":
 		s += _haloed(p["m"], Rect2(78, 2, 84, 68), p["key"], p["field"], p["acc"])
 	s += OrgEmblems._keyed(OrgEmblems._slant(16, 72, 224, 172, 14), OrgEmblems._slant(23, 79, 217, 165, 13), p["key"], p["field"])
@@ -207,9 +243,10 @@ static func _escudo(p: Dictionary) -> String:
 	if String(p["m"]) != "":
 		s += _place(_motif(p["m"], p["key"], p["field"], p["acc"]), Rect2(88, 24, 64, 52))
 	var t: String = p["s"]
-	s += '<path d="M57 79 L182 74 V125 L58 132 Z" fill="%s"/>' % p["deep"]
-	s += '<path d="M57 79 L182 74 M182 125 L58 132" stroke="%s" stroke-width="2.8"/>' % p["key"]
-	s += OrgEmblems._letters(t, _word_spec(t, 0.05), Rect2(62, 82, 116, 40), p["ink"])
+	# Faixa dobrada sobre as laterais do escudo.
+	s += '<path d="M46 132L12 148L21 126L9 105L46 99ZM194 129L228 140L220 119L232 99L194 94Z" fill="%s" stroke="%s" stroke-width="3"/>' % [p["key"],INK]
+	s += OrgEmblems._keyed("M28 77L212 70V128L28 136Z","M33 82L207 75V123L33 131Z",p["key"],p["deep"])
+	s += OrgEmblems._letters(t, _word_spec(t, 0.05), Rect2(40, 83, 160, 39), p["ink"])
 	s += _sub_line(p["sub"], 120, 139, 10, 84, p["key"], 0.0, false)
 	s += '<path d="M 120 151 L 126 157 L 120 163 L 114 157 Z" fill="%s"/>' % p["acc"]
 	s += '<path d="M 96 157 L 108 157 M 132 157 L 144 157" stroke="%s" stroke-width="2"/>' % p["key"]
@@ -231,8 +268,9 @@ static func _circulo(p: Dictionary) -> String:
 		var t: String = p["s"]
 		var sub: String = p["sub"]
 		if sub == "" or String(p["r1"]).contains(sub):
-			s += OrgEmblems._letters(t, _word_spec(t, 0.08), Rect2(70, 80, 100, 42), p["ink"])
-			s += '<path d="M 104 133 L 136 133" stroke="%s" stroke-width="2.4"/>' % p["key"]
+			s += OrgEmblems._letters(t, _word_spec(t, 0.08), Rect2(64, 79, 112, 42), p["ink"])
+			s += '<path d="M76 128Q120 154 164 128L145 144L120 151L95 144Z" fill="%s"/>' % p["key"]
+			s += OrgEmblems._star(Vector2(120,137),10.0,p["acc"])
 		else:
 			s += OrgEmblems._letters(t, _word_spec(t, 0.08), Rect2(72, 80, 96, 36), p["ink"])
 			s += _sub_line(sub, 120, 128, 8, 64, p["key"], 0.08, false)
@@ -271,7 +309,8 @@ static func _hexagono(p: Dictionary) -> String:
 	if String(p["m"]) != "":
 		s += _place(_motif(p["m"], p["key"], p["field"], p["acc"]), Rect2(94, 22, 52, 42))
 	var t: String = p["s"]
-	s += OrgEmblems._letters(t, _word_spec(t, 0.12), Rect2(50, 70, 140, 48), p["ink"])
+	s += '<path d="M50 63L92 42L86 61ZM190 63L148 42L154 61ZM38 81L26 100L38 119ZM202 81L214 100L202 119Z" fill="%s"/>' % p["key"]
+	s += OrgEmblems._letters(t, _word_spec(t, 0.12), Rect2(45, 69, 150, 50), p["ink"])
 	s += _sub_line(p["sub"], 120, 133, 11, 104, p["key"], 0.12, true)
 	s += '<path d="%s" fill="%s"/>' % [OrgEmblems._slant(102, 156, 138, 161, 1.5), p["acc"]]
 	return s
@@ -291,7 +330,7 @@ static func _losango(p: Dictionary) -> String:
 
 
 static func _palavra(p: Dictionary) -> String:
-	var s := ""
+	var s := _crest(p)
 	if String(p["m"]) != "":
 		s += _haloed(p["m"], Rect2(80, 0, 80, 64), p["mc"], INK, p["acc"])
 	var t: String = p["s"]

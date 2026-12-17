@@ -1,0 +1,2471 @@
+[
+ {
+  "id": "hatch_popular",
+  "nome": "Hatch popular (geração 2008)",
+  "classe": "carro",
+  "perfil": "hatch",
+  "entre_eixos": 2.4,
+  "roda": 0.288,
+  "comp": 3.75,
+  "larg": 1.64,
+  "alt": 1.46,
+  "massa": 930,
+  "cores": [
+   "#ecf0f1",
+   "#bdc3c7",
+   "#922b21",
+   "#1f3a5f",
+   "#7f8c8d",
+   "#f4f6f7"
+  ],
+  "vel_max": 38,
+  "acel": 6.5,
+  "freio": 16,
+  "giro": 2.0,
+  "assentos": 5,
+  "valor": 24000,
+  "transito": 0.12,
+  "interior": "#3a3a3c",
+  "grade": "simples",
+  "farol_alt": 0.16
+ },
+ {
+  "id": "hatch_premium",
+  "nome": "Hatch médio turbo",
+  "classe": "carro",
+  "perfil": "hatch",
+  "entre_eixos": 2.57,
+  "roda": 0.312,
+  "comp": 4.1,
+  "larg": 1.78,
+  "alt": 1.47,
+  "massa": 1250,
+  "cores": [
+   "#17202a",
+   "#ecf0f1",
+   "#7b241c",
+   "#566573",
+   "#1a5276"
+  ],
+  "vel_max": 48,
+  "acel": 9.0,
+  "freio": 16,
+  "giro": 2.0,
+  "assentos": 5,
+  "valor": 115000,
+  "transito": 0.05,
+  "interior": "#1d1e21",
+  "portas": 4,
+  "grade": "esportiva",
+  "led": true,
+  "farol_alt": 0.088,
+  "farol_larg": 0.422
+ },
+ {
+  "id": "sedan_compacto",
+  "nome": "Sedã compacto",
+  "classe": "carro",
+  "perfil": "sedan",
+  "entre_eixos": 2.58,
+  "roda": 0.305,
+  "comp": 4.3,
+  "larg": 1.7,
+  "alt": 1.47,
+  "massa": 1080,
+  "cores": [
+   "#ecf0f1",
+   "#bdc3c7",
+   "#7f8c8d",
+   "#2c3e50",
+   "#17202a",
+   "#922b21",
+   "#1f618d",
+   "#7d6608",
+   "#5d6d7e",
+   "#d5d8dc"
+  ],
+  "vel_max": 44,
+  "acel": 7.8,
+  "freio": 16,
+  "giro": 2.0,
+  "assentos": 5,
+  "valor": 72000,
+  "transito": 0.09,
+  "interior": "#2b2d31"
+ },
+ {
+  "id": "sedan_executivo",
+  "nome": "Sedã executivo",
+  "classe": "carro",
+  "perfil": "sedan",
+  "entre_eixos": 2.89,
+  "roda": 0.341,
+  "comp": 4.9,
+  "larg": 1.85,
+  "alt": 1.46,
+  "massa": 1550,
+  "cores": [
+   "#17202a",
+   "#212f3c",
+   "#f4f6f7",
+   "#5d6d7e"
+  ],
+  "vel_max": 52,
+  "acel": 9.5,
+  "freio": 16,
+  "giro": 2.0,
+  "assentos": 5,
+  "valor": 260000,
+  "transito": 0.03,
+  "interior": "#c9b38f",
+  "grade": "esportiva",
+  "led": true,
+  "farol_alt": 0.088,
+  "farol_larg": 0.422
+ },
+ {
+  "id": "perua",
+  "nome": "Perua (station wagon)",
+  "classe": "carro",
+  "perfil": "perua",
+  "entre_eixos": 2.67,
+  "roda": 0.315,
+  "comp": 4.55,
+  "larg": 1.74,
+  "alt": 1.5,
+  "massa": 1220,
+  "cores": [
+   "#ecf0f1",
+   "#bdc3c7",
+   "#7f8c8d",
+   "#2c3e50",
+   "#17202a",
+   "#922b21",
+   "#1f618d",
+   "#7d6608",
+   "#5d6d7e",
+   "#d5d8dc"
+  ],
+  "vel_max": 44,
+  "acel": 7.8,
+  "freio": 16,
+  "giro": 2.0,
+  "assentos": 5,
+  "valor": 58000,
+  "transito": 0.04,
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.34
+    ],
+    [
+     0.485,
+     0.45
+    ],
+    [
+     0.44,
+     0.5
+    ],
+    [
+     0.2,
+     0.55
+    ],
+    [
+     -0.44,
+     0.58
+    ],
+    [
+     -0.5,
+     0.56
+    ],
+    [
+     -0.5,
+     0.36
+    ]
+   ],
+   "cab": [
+    [
+     0.2,
+     0.55
+    ],
+    [
+     0.02,
+     1.0
+    ],
+    [
+     -0.44,
+     0.99
+    ],
+    [
+     -0.49,
+     0.58
+    ]
+   ]
+  },
+  "interior": "#3b3b3d",
+  "coluna_c": 0.08
+ },
+ {
+  "id": "cupe",
+  "nome": "Cupê esportivo",
+  "classe": "carro",
+  "perfil": "cupe",
+  "entre_eixos": 2.63,
+  "roda": 0.334,
+  "comp": 4.45,
+  "larg": 1.82,
+  "alt": 1.37,
+  "massa": 1400,
+  "cores": [
+   "#c0392b",
+   "#f1c40f",
+   "#17202a",
+   "#ecf0f1",
+   "#1f618d"
+  ],
+  "vel_max": 60,
+  "acel": 11.5,
+  "freio": 16,
+  "giro": 2.4,
+  "assentos": 4,
+  "valor": 310000,
+  "transito": 0.015,
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.34
+    ],
+    [
+     0.485,
+     0.45
+    ],
+    [
+     0.44,
+     0.5
+    ],
+    [
+     0.2,
+     0.55
+    ],
+    [
+     -0.27,
+     0.57
+    ],
+    [
+     -0.45,
+     0.55
+    ],
+    [
+     -0.5,
+     0.48
+    ],
+    [
+     -0.5,
+     0.36
+    ]
+   ],
+   "cab": [
+    [
+     0.18,
+     0.55
+    ],
+    [
+     0.019,
+     1.0
+    ],
+    [
+     -0.275,
+     0.99
+    ],
+    [
+     -0.38,
+     0.57
+    ]
+   ]
+  },
+  "portas": 2,
+  "fileiras": 2,
+  "interior": "#1a1a1c",
+  "grade": "esportiva"
+ },
+ {
+  "id": "suv_compacto",
+  "nome": "SUV compacto",
+  "classe": "carro",
+  "perfil": "suv",
+  "entre_eixos": 2.6,
+  "comp": 4.25,
+  "larg": 1.78,
+  "alt": 1.62,
+  "massa": 1280,
+  "cores": [
+   "#ecf0f1",
+   "#bdc3c7",
+   "#7f8c8d",
+   "#2c3e50",
+   "#17202a",
+   "#922b21",
+   "#1f618d",
+   "#7d6608",
+   "#5d6d7e",
+   "#d5d8dc"
+  ],
+  "vel_max": 44,
+  "acel": 7.8,
+  "freio": 16,
+  "giro": 2.0,
+  "assentos": 5,
+  "valor": 110000,
+  "transito": 0.09,
+  "interior": "#2a2c30",
+  "roda": 0.34,
+  "grade": "vertical",
+  "led": true,
+  "farol_alt": 0.088,
+  "farol_larg": 0.422
+ },
+ {
+  "id": "suv_grande",
+  "nome": "SUV grande (sete lugares)",
+  "classe": "carro",
+  "perfil": "suv",
+  "entre_eixos": 2.95,
+  "comp": 4.95,
+  "larg": 1.92,
+  "alt": 1.8,
+  "massa": 2150,
+  "cores": [
+   "#17202a",
+   "#f4f6f7",
+   "#5d6d7e",
+   "#4a235a"
+  ],
+  "vel_max": 44,
+  "acel": 7.8,
+  "freio": 16,
+  "giro": 2.0,
+  "assentos": 7,
+  "valor": 330000,
+  "transito": 0.025,
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.25
+    ],
+    [
+     0.5,
+     0.25
+    ],
+    [
+     0.5,
+     0.42
+    ],
+    [
+     0.49,
+     0.53
+    ],
+    [
+     0.45,
+     0.6
+    ],
+    [
+     0.26,
+     0.63
+    ],
+    [
+     -0.46,
+     0.64
+    ],
+    [
+     -0.5,
+     0.61
+    ],
+    [
+     -0.5,
+     0.42
+    ]
+   ],
+   "cab": [
+    [
+     0.26,
+     0.63
+    ],
+    [
+     0.1,
+     1.0
+    ],
+    [
+     -0.46,
+     1.0
+    ],
+    [
+     -0.49,
+     0.64
+    ]
+   ]
+  },
+  "interior": "#3e2f25",
+  "fileiras": 3,
+  "passo_fileira": 0.82,
+  "roda": 0.38,
+  "grade": "vertical",
+  "led": true,
+  "farol_alt": 0.16
+ },
+ {
+  "id": "minivan",
+  "nome": "Minivan familiar",
+  "classe": "carro",
+  "perfil": "minivan",
+  "entre_eixos": 2.83,
+  "roda": 0.329,
+  "comp": 4.6,
+  "larg": 1.8,
+  "alt": 1.68,
+  "massa": 1500,
+  "cores": [
+   "#ecf0f1",
+   "#bdc3c7",
+   "#7f8c8d",
+   "#2c3e50",
+   "#17202a",
+   "#922b21",
+   "#1f618d",
+   "#7d6608",
+   "#5d6d7e",
+   "#d5d8dc"
+  ],
+  "vel_max": 44,
+  "acel": 7.8,
+  "freio": 16,
+  "giro": 2.0,
+  "assentos": 7,
+  "valor": 95000,
+  "transito": 0.02,
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.36
+    ],
+    [
+     0.49,
+     0.46
+    ],
+    [
+     0.44,
+     0.53
+    ],
+    [
+     0.27,
+     0.57
+    ],
+    [
+     -0.48,
+     0.59
+    ],
+    [
+     -0.5,
+     0.56
+    ],
+    [
+     -0.5,
+     0.36
+    ]
+   ],
+   "cab": [
+    [
+     0.27,
+     0.57
+    ],
+    [
+     0.08,
+     1.0
+    ],
+    [
+     -0.46,
+     0.98
+    ],
+    [
+     -0.49,
+     0.6
+    ]
+   ]
+  },
+  "interior": "#33353a",
+  "fileiras": 3,
+  "passo_fileira": 0.8
+ },
+ {
+  "id": "picape_pequena",
+  "nome": "Picape pequena",
+  "classe": "carro",
+  "perfil": "picape",
+  "entre_eixos": 2.74,
+  "comp": 4.45,
+  "larg": 1.7,
+  "alt": 1.55,
+  "massa": 1150,
+  "cores": [
+   "#f4f6f7",
+   "#c0392b",
+   "#7f8c8d",
+   "#17202a"
+  ],
+  "vel_max": 44,
+  "acel": 7.8,
+  "freio": 16,
+  "giro": 2.0,
+  "assentos": 2,
+  "valor": 82000,
+  "transito": 0.05,
+  "interior": "#2e3034",
+  "fileiras": 1,
+  "roda": 0.32,
+  "grade": "simples"
+ },
+ {
+  "id": "picape_cabine_dupla",
+  "nome": "Picape cabine dupla 4x4",
+  "classe": "carro",
+  "perfil": "picape",
+  "entre_eixos": 3.22,
+  "comp": 5.35,
+  "larg": 1.9,
+  "alt": 1.84,
+  "massa": 2100,
+  "cores": [
+   "#f4f6f7",
+   "#17202a",
+   "#7d6608",
+   "#566573",
+   "#922b21"
+  ],
+  "vel_max": 44,
+  "acel": 7.8,
+  "freio": 16,
+  "giro": 2.0,
+  "assentos": 5,
+  "valor": 270000,
+  "transito": 0.04,
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.24
+    ],
+    [
+     0.5,
+     0.24
+    ],
+    [
+     0.5,
+     0.4
+    ],
+    [
+     0.49,
+     0.52
+    ],
+    [
+     0.45,
+     0.6
+    ],
+    [
+     0.24,
+     0.64
+    ],
+    [
+     -0.5,
+     0.65
+    ],
+    [
+     -0.5,
+     0.42
+    ]
+   ],
+   "cab": [
+    [
+     0.24,
+     0.64
+    ],
+    [
+     0.1,
+     1.0
+    ],
+    [
+     -0.17,
+     1.0
+    ],
+    [
+     -0.2,
+     0.64
+    ]
+   ]
+  },
+  "cacamba": true,
+  "portas": 4,
+  "interior": "#2b2b2b",
+  "roda": 0.38,
+  "grade": "vertical"
+ },
+ {
+  "id": "autoescola",
+  "nome": "Carro de autoescola",
+  "classe": "carro",
+  "perfil": "hatch",
+  "entre_eixos": 2.51,
+  "roda": 0.302,
+  "comp": 3.9,
+  "larg": 1.7,
+  "alt": 1.48,
+  "massa": 1000,
+  "cores": [
+   "#f4f6f7"
+  ],
+  "vel_max": 44,
+  "acel": 7.8,
+  "freio": 16,
+  "giro": 2.0,
+  "assentos": 5,
+  "valor": 40000,
+  "transito": 0.01,
+  "interior": "#3a3a3c",
+  "pintura": {
+   "faixa": "#1f5aa6",
+   "faixa_y": [
+    0.36,
+    0.42
+   ],
+   "texto": "AUTOESCOLA",
+   "texto_cor": "#1f5aa6",
+   "texto_y": 0.3,
+   "texto_tam": 0.003
+  },
+  "portas": 4
+ },
+ {
+  "id": "van_passageiros",
+  "nome": "Van de passageiros",
+  "classe": "carro",
+  "perfil": "van",
+  "entre_eixos": 3.66,
+  "comp": 5.4,
+  "larg": 2.0,
+  "alt": 2.4,
+  "massa": 2400,
+  "cores": [
+   "#f4f6f7",
+   "#d5d8dc",
+   "#17202a"
+  ],
+  "vel_max": 36,
+  "acel": 5.5,
+  "freio": 16,
+  "giro": 1.6,
+  "assentos": 15,
+  "valor": 230000,
+  "transito": 0.025,
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.18
+    ],
+    [
+     0.5,
+     0.18
+    ],
+    [
+     0.5,
+     0.33
+    ],
+    [
+     0.49,
+     0.43
+    ],
+    [
+     0.44,
+     0.5
+    ],
+    [
+     0.37,
+     0.53
+    ],
+    [
+     -0.49,
+     0.54
+    ],
+    [
+     -0.5,
+     0.5
+    ],
+    [
+     -0.5,
+     0.3
+    ]
+   ],
+   "cab": [
+    [
+     0.37,
+     0.53
+    ],
+    [
+     0.22,
+     1.0
+    ],
+    [
+     -0.49,
+     1.0
+    ],
+    [
+     -0.5,
+     0.54
+    ]
+   ]
+  },
+  "interior": "#2e3238",
+  "fileiras": 5,
+  "passo_fileira": 0.84,
+  "banco_frente": 0.8,
+  "roda": 0.36,
+  "coluna_b": 0.095,
+  "coluna_c": 0.07,
+  "grade": "simples",
+  "farol_alt": 0.16
+ },
+ {
+  "id": "van_escolar",
+  "nome": "Van escolar",
+  "classe": "carro",
+  "perfil": "van",
+  "entre_eixos": 3.66,
+  "comp": 5.4,
+  "larg": 2.0,
+  "alt": 2.4,
+  "massa": 2400,
+  "cores": [
+   "#f4d03f"
+  ],
+  "vel_max": 34,
+  "acel": 5.0,
+  "freio": 16,
+  "giro": 1.6,
+  "assentos": 15,
+  "valor": 220000,
+  "transito": 0.01,
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.18
+    ],
+    [
+     0.5,
+     0.18
+    ],
+    [
+     0.5,
+     0.33
+    ],
+    [
+     0.49,
+     0.43
+    ],
+    [
+     0.44,
+     0.5
+    ],
+    [
+     0.37,
+     0.53
+    ],
+    [
+     -0.49,
+     0.54
+    ],
+    [
+     -0.5,
+     0.5
+    ],
+    [
+     -0.5,
+     0.3
+    ]
+   ],
+   "cab": [
+    [
+     0.37,
+     0.53
+    ],
+    [
+     0.22,
+     1.0
+    ],
+    [
+     -0.49,
+     1.0
+    ],
+    [
+     -0.5,
+     0.54
+    ]
+   ]
+  },
+  "interior": "#2e3238",
+  "fileiras": 5,
+  "passo_fileira": 0.84,
+  "banco_frente": 0.8,
+  "roda": 0.36,
+  "coluna_b": 0.095,
+  "coluna_c": 0.07,
+  "pintura": {
+   "faixa": "#17202a",
+   "faixa_y": [
+    0.38,
+    0.45
+   ],
+   "texto": "ESCOLAR",
+   "texto_cor": "#17202a",
+   "texto_y": 0.3,
+   "texto_tam": 0.006
+  },
+  "grade": "simples"
+ },
+ {
+  "id": "furgao",
+  "nome": "Furgão de entregas",
+  "classe": "carro",
+  "perfil": "van",
+  "entre_eixos": 3.45,
+  "comp": 5.2,
+  "larg": 1.98,
+  "alt": 2.45,
+  "massa": 2300,
+  "cores": [
+   "#f4f6f7",
+   "#d5d8dc",
+   "#1f618d",
+   "#c0392b"
+  ],
+  "vel_max": 36,
+  "acel": 5.2,
+  "freio": 16,
+  "giro": 1.6,
+  "assentos": 3,
+  "valor": 190000,
+  "transito": 0.04,
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.18
+    ],
+    [
+     0.5,
+     0.18
+    ],
+    [
+     0.5,
+     0.33
+    ],
+    [
+     0.49,
+     0.43
+    ],
+    [
+     0.44,
+     0.5
+    ],
+    [
+     0.37,
+     0.53
+    ],
+    [
+     -0.49,
+     0.54
+    ],
+    [
+     -0.5,
+     0.5
+    ],
+    [
+     -0.5,
+     0.3
+    ]
+   ],
+   "cab": [
+    [
+     0.37,
+     0.53
+    ],
+    [
+     0.22,
+     1.0
+    ],
+    [
+     -0.49,
+     1.0
+    ],
+    [
+     -0.5,
+     0.54
+    ]
+   ]
+  },
+  "painel_traseiro": true,
+  "fileiras": 1,
+  "banco_frente": 0.8,
+  "interior": "#2e3238",
+  "roda": 0.36,
+  "coluna_b": 0.095,
+  "coluna_c": 0.07,
+  "grade": "simples"
+ },
+ {
+  "id": "utilitario",
+  "nome": "Utilitário pequeno (furgãozinho)",
+  "classe": "carro",
+  "perfil": "minivan",
+  "entre_eixos": 2.73,
+  "roda": 0.324,
+  "comp": 4.3,
+  "larg": 1.75,
+  "alt": 1.85,
+  "massa": 1250,
+  "cores": [
+   "#f4f6f7",
+   "#bdc3c7"
+  ],
+  "vel_max": 44,
+  "acel": 7.8,
+  "freio": 16,
+  "giro": 2.0,
+  "assentos": 2,
+  "valor": 78000,
+  "transito": 0.03,
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.36
+    ],
+    [
+     0.49,
+     0.46
+    ],
+    [
+     0.44,
+     0.53
+    ],
+    [
+     0.27,
+     0.57
+    ],
+    [
+     -0.48,
+     0.59
+    ],
+    [
+     -0.5,
+     0.56
+    ],
+    [
+     -0.5,
+     0.36
+    ]
+   ],
+   "cab": [
+    [
+     0.27,
+     0.57
+    ],
+    [
+     0.08,
+     1.0
+    ],
+    [
+     -0.46,
+     0.98
+    ],
+    [
+     -0.49,
+     0.6
+    ]
+   ]
+  },
+  "painel_traseiro": true,
+  "fileiras": 1,
+  "interior": "#2e3238",
+  "grade": "simples",
+  "farol_alt": 0.16
+ },
+ {
+  "id": "ambulancia",
+  "nome": "Ambulância",
+  "classe": "carro",
+  "perfil": "van",
+  "entre_eixos": 3.72,
+  "comp": 5.6,
+  "larg": 2.0,
+  "alt": 2.55,
+  "massa": 2700,
+  "cores": [
+   "#f4f6f7"
+  ],
+  "vel_max": 44,
+  "acel": 6.5,
+  "freio": 16,
+  "giro": 1.7,
+  "assentos": 4,
+  "valor": 280000,
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.18
+    ],
+    [
+     0.5,
+     0.18
+    ],
+    [
+     0.5,
+     0.33
+    ],
+    [
+     0.49,
+     0.43
+    ],
+    [
+     0.44,
+     0.5
+    ],
+    [
+     0.37,
+     0.53
+    ],
+    [
+     -0.49,
+     0.54
+    ],
+    [
+     -0.5,
+     0.5
+    ],
+    [
+     -0.5,
+     0.3
+    ]
+   ],
+   "cab": [
+    [
+     0.37,
+     0.53
+    ],
+    [
+     0.22,
+     1.0
+    ],
+    [
+     -0.49,
+     1.0
+    ],
+    [
+     -0.5,
+     0.54
+    ]
+   ]
+  },
+  "painel_traseiro": true,
+  "fileiras": 2,
+  "banco_frente": 0.8,
+  "interior": "#2e3238",
+  "roda": 0.36,
+  "coluna_b": 0.095,
+  "coluna_c": 0.07,
+  "servico": "ambulancia",
+  "pintura": {
+   "faixa": "#c0392b",
+   "faixa_y": [
+    0.36,
+    0.44
+   ],
+   "faixa2": "#e67e22",
+   "faixa2_y": [
+    0.45,
+    0.48
+   ],
+   "texto": "AMBULÂNCIA",
+   "texto_cor": "#c0392b",
+   "texto_y": 0.6,
+   "texto_tam": 0.006,
+   "sirene": true,
+   "sirene_cores": [
+    "#ff1a1a",
+    "#ff1a1a"
+   ]
+  },
+  "tripulacao": {
+   "motorista": "socorrista",
+   "extra": [
+    "socorrista"
+   ]
+  },
+  "frota_cidade": 1,
+  "grade": "simples",
+  "farol_alt": 0.16
+ },
+ {
+  "id": "camburao",
+  "nome": "Camburão da PM",
+  "classe": "carro",
+  "perfil": "van",
+  "entre_eixos": 3.45,
+  "comp": 5.2,
+  "larg": 1.98,
+  "alt": 2.45,
+  "massa": 2500,
+  "cores": [
+   "#f4f6f7"
+  ],
+  "vel_max": 44,
+  "acel": 6.0,
+  "freio": 16,
+  "giro": 1.7,
+  "assentos": 3,
+  "valor": 210000,
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.18
+    ],
+    [
+     0.5,
+     0.18
+    ],
+    [
+     0.5,
+     0.33
+    ],
+    [
+     0.49,
+     0.43
+    ],
+    [
+     0.44,
+     0.5
+    ],
+    [
+     0.37,
+     0.53
+    ],
+    [
+     -0.49,
+     0.54
+    ],
+    [
+     -0.5,
+     0.5
+    ],
+    [
+     -0.5,
+     0.3
+    ]
+   ],
+   "cab": [
+    [
+     0.37,
+     0.53
+    ],
+    [
+     0.22,
+     1.0
+    ],
+    [
+     -0.49,
+     1.0
+    ],
+    [
+     -0.5,
+     0.54
+    ]
+   ]
+  },
+  "painel_traseiro": true,
+  "fileiras": 1,
+  "banco_frente": 0.8,
+  "interior": "#2e3238",
+  "roda": 0.36,
+  "coluna_b": 0.095,
+  "coluna_c": 0.07,
+  "servico": "policia",
+  "pintura": {
+   "faixa": "#1b2a4a",
+   "faixa_y": [
+    0.3,
+    0.46
+   ],
+   "texto": "POLÍCIA MILITAR",
+   "texto_cor": "#1b2a4a",
+   "texto_y": 0.62,
+   "texto_tam": 0.005,
+   "sirene": true
+  },
+  "tripulacao": {
+   "motorista": "policial",
+   "extra": [
+    "policial"
+   ]
+  },
+  "frota_cidade": 1,
+  "grade": "simples"
+ },
+ {
+  "id": "viatura_suv",
+  "nome": "Viatura da Força Tática",
+  "classe": "carro",
+  "perfil": "suv",
+  "entre_eixos": 2.7,
+  "comp": 4.5,
+  "larg": 1.86,
+  "alt": 1.72,
+  "massa": 1900,
+  "cores": [
+   "#f4f6f7"
+  ],
+  "vel_max": 50,
+  "acel": 9.0,
+  "freio": 16,
+  "giro": 2.0,
+  "assentos": 5,
+  "valor": 190000,
+  "interior": "#1d1e21",
+  "roda": 0.36,
+  "servico": "policia",
+  "pintura": {
+   "faixa": "#1b2a4a",
+   "faixa_y": [
+    0.3,
+    0.48
+   ],
+   "texto": "FORÇA TÁTICA",
+   "texto_y": 0.4,
+   "sirene": true
+  },
+  "tripulacao": {
+   "motorista": "policial",
+   "extra": [
+    "policial",
+    "policial",
+    "policial"
+   ]
+  },
+  "frota_cidade": 1,
+  "grade": "vertical"
+ },
+ {
+  "id": "policia_civil",
+  "nome": "Viatura da Polícia Civil",
+  "classe": "carro",
+  "perfil": "sedan",
+  "entre_eixos": 2.69,
+  "roda": 0.321,
+  "comp": 4.6,
+  "larg": 1.78,
+  "alt": 1.45,
+  "massa": 1350,
+  "cores": [
+   "#17202a",
+   "#2c3e50"
+  ],
+  "vel_max": 50,
+  "acel": 9.0,
+  "freio": 16,
+  "giro": 2.0,
+  "assentos": 5,
+  "valor": 90000,
+  "interior": "#1d1e21",
+  "servico": "policia",
+  "pintura": {
+   "texto": "POLÍCIA CIVIL",
+   "texto_y": 0.4,
+   "texto_tam": 0.003,
+   "sirene": true
+  },
+  "tripulacao": {
+   "motorista": "policial",
+   "extra": [
+    "policial"
+   ]
+  },
+  "frota_cidade": 1
+ },
+ {
+  "id": "moto_entrega",
+  "nome": "Moto de entrega (com baú)",
+  "classe": "moto",
+  "perfil": "moto",
+  "estilo": "entrega",
+  "comp": 2.0,
+  "larg": 0.78,
+  "alt": 1.15,
+  "massa": 170,
+  "cores": [
+   "#c0392b",
+   "#17202a",
+   "#f4f6f7"
+  ],
+  "vel_max": 40,
+  "acel": 9.0,
+  "freio": 14,
+  "giro": 2.8,
+  "assentos": 1,
+  "valor": 15000,
+  "transito": 0.06,
+  "cor_bau": "#c0392b"
+ },
+ {
+  "id": "scooter",
+  "nome": "Scooter 150",
+  "classe": "moto",
+  "perfil": "moto",
+  "estilo": "scooter",
+  "comp": 1.9,
+  "larg": 0.78,
+  "alt": 1.15,
+  "massa": 130,
+  "cores": [
+   "#f4f6f7",
+   "#17202a",
+   "#a9cce3",
+   "#e59866"
+  ],
+  "vel_max": 34,
+  "acel": 9.0,
+  "freio": 14,
+  "giro": 2.8,
+  "assentos": 2,
+  "valor": 17000,
+  "transito": 0.03
+ },
+ {
+  "id": "moto_trail",
+  "nome": "Moto trail 300",
+  "classe": "moto",
+  "perfil": "moto",
+  "estilo": "trail",
+  "comp": 2.15,
+  "larg": 0.78,
+  "alt": 1.15,
+  "massa": 160,
+  "cores": [
+   "#d35400",
+   "#1e8449",
+   "#f4f6f7"
+  ],
+  "vel_max": 44,
+  "acel": 9.0,
+  "freio": 14,
+  "giro": 2.8,
+  "assentos": 2,
+  "valor": 28000,
+  "transito": 0.02
+ },
+ {
+  "id": "moto_policia",
+  "nome": "Moto da PM (Rocam)",
+  "classe": "moto",
+  "perfil": "moto",
+  "estilo": "policia",
+  "comp": 2.1,
+  "larg": 0.78,
+  "alt": 1.15,
+  "massa": 220,
+  "cores": [
+   "#f4f6f7"
+  ],
+  "vel_max": 48,
+  "acel": 9.0,
+  "freio": 14,
+  "giro": 2.8,
+  "assentos": 1,
+  "valor": 45000,
+  "servico": "policia",
+  "tripulacao": {
+   "motorista": "policial"
+  },
+  "frota_cidade": 1
+ },
+ {
+  "id": "micro_onibus",
+  "nome": "Micro-ônibus",
+  "classe": "onibus",
+  "perfil": "onibus",
+  "tipo_onibus": "micro",
+  "comp": 8.2,
+  "larg": 2.3,
+  "alt": 2.95,
+  "piso": 0.78,
+  "janela": [
+   1.26,
+   2.5
+  ],
+  "massa": 7500,
+  "cores": [
+   "#2e86c1",
+   "#e67e22",
+   "#f4f6f7"
+  ],
+  "faixa": "#17202a",
+  "vel_max": 32,
+  "acel": 3.8,
+  "freio": 8,
+  "giro": 1.3,
+  "assentos": 26,
+  "valor": 500000,
+  "roda": 0.42,
+  "eixo_frente": 1.6,
+  "eixo_tras": 2.2,
+  "passo_janela": 1.2,
+  "tripulacao": {
+   "motorista": "motorista_onibus",
+   "passageiros": [
+    4,
+    20
+   ]
+  },
+  "frota_cidade": 1
+ },
+ {
+  "id": "onibus_rodoviario",
+  "nome": "Ônibus rodoviário (intermunicipal)",
+  "classe": "onibus",
+  "perfil": "onibus",
+  "tipo_onibus": "rodoviario",
+  "comp": 13.2,
+  "larg": 2.6,
+  "alt": 3.6,
+  "piso": 1.25,
+  "janela": [
+   1.85,
+   3.25
+  ],
+  "massa": 15500,
+  "cores": [
+   "#f4f6f7",
+   "#1f618d",
+   "#922b21"
+  ],
+  "faixa": "#1f618d",
+  "vel_max": 34,
+  "acel": 3.2,
+  "freio": 8,
+  "giro": 1.0,
+  "assentos": 44,
+  "valor": 1200000,
+  "roda": 0.52,
+  "eixo_frente": 2.4,
+  "eixo_tras": 3.2,
+  "passo_janela": 1.7,
+  "portas": [
+   5.5
+  ],
+  "tripulacao": {
+   "motorista": "motorista_onibus",
+   "passageiros": [
+    8,
+    26
+   ]
+  },
+  "frota_cidade": 1
+ },
+ {
+  "id": "onibus_escolar",
+  "nome": "Ônibus escolar",
+  "classe": "onibus",
+  "perfil": "onibus",
+  "tipo_onibus": "micro",
+  "comp": 9.0,
+  "larg": 2.35,
+  "alt": 3.0,
+  "piso": 0.82,
+  "janela": [
+   1.3,
+   2.55
+  ],
+  "massa": 8200,
+  "cores": [
+   "#f4d03f"
+  ],
+  "faixa": "#17202a",
+  "vel_max": 30,
+  "acel": 3.2,
+  "freio": 8,
+  "giro": 1.0,
+  "assentos": 30,
+  "valor": 500000,
+  "roda": 0.44,
+  "eixo_frente": 1.7,
+  "eixo_tras": 2.4,
+  "passo_janela": 1.25,
+  "ar": false,
+  "pintura": {
+   "texto": "ESCOLAR",
+   "texto_cor": "#17202a",
+   "texto_tam": 0.007
+  },
+  "tripulacao": {
+   "motorista": "motorista_onibus",
+   "passageiros": [
+    8,
+    26
+   ],
+   "idade_passageiros": [
+    6,
+    15
+   ],
+   "monitor": true
+  },
+  "frota_cidade": 1
+ },
+ {
+  "id": "caminhao_bau",
+  "nome": "Caminhão baú 3/4 (VUC)",
+  "classe": "caminhao",
+  "perfil": "caminhao",
+  "carga": "bau",
+  "comp": 6.6,
+  "larg": 2.2,
+  "alt": 3.2,
+  "massa": 6500,
+  "cores": [
+   "#f4f6f7",
+   "#1f618d",
+   "#c0392b"
+  ],
+  "cor_carga": "#ecf0f1",
+  "vel_max": 30,
+  "acel": 3.2,
+  "freio": 7,
+  "giro": 1.2,
+  "assentos": 3,
+  "valor": 380000,
+  "fragil": 0.5,
+  "transito": 0.025,
+  "roda": 0.42,
+  "comp_cabine": 1.85,
+  "alt_cabine": 2.6,
+  "eixo_tras": -1.4
+ },
+ {
+  "id": "truck_bau",
+  "nome": "Caminhão truck baú",
+  "classe": "caminhao",
+  "perfil": "caminhao",
+  "carga": "bau",
+  "comp": 9.8,
+  "larg": 2.5,
+  "alt": 3.8,
+  "massa": 14000,
+  "cores": [
+   "#f4f6f7",
+   "#922b21",
+   "#1f618d",
+   "#7d6608"
+  ],
+  "cor_carga": "#d5d8dc",
+  "vel_max": 28,
+  "acel": 2.8,
+  "freio": 7,
+  "giro": 1.0,
+  "assentos": 3,
+  "valor": 620000,
+  "fragil": 0.5,
+  "transito": 0.01,
+  "comp_cabine": 2.1,
+  "alt_cabine": 3.0,
+  "truck": true,
+  "eixo_tras": -2.4,
+  "defletor": true
+ },
+ {
+  "id": "caminhao_carroceria",
+  "nome": "Caminhão toco carroceria",
+  "classe": "caminhao",
+  "perfil": "caminhao",
+  "carga": "carroceria",
+  "comp": 8.2,
+  "larg": 2.45,
+  "alt": 3.0,
+  "massa": 9000,
+  "cores": [
+   "#1f618d",
+   "#922b21",
+   "#f4f6f7",
+   "#196f3d"
+  ],
+  "cor_carga": "#8a6a4a",
+  "vel_max": 28,
+  "acel": 2.8,
+  "freio": 7,
+  "giro": 1.0,
+  "assentos": 3,
+  "valor": 380000,
+  "fragil": 0.5,
+  "transito": 0.012,
+  "comp_cabine": 2.0,
+  "alt_cabine": 2.95,
+  "eixo_tras": -1.9
+ },
+ {
+  "id": "caminhao_frigorifico",
+  "nome": "Caminhão frigorífico",
+  "classe": "caminhao",
+  "perfil": "caminhao",
+  "carga": "frigorifico",
+  "comp": 7.6,
+  "larg": 2.4,
+  "alt": 3.5,
+  "massa": 9000,
+  "cores": [
+   "#f4f6f7"
+  ],
+  "cor_carga": "#f4f6f7",
+  "vel_max": 28,
+  "acel": 2.8,
+  "freio": 7,
+  "giro": 1.0,
+  "assentos": 3,
+  "valor": 380000,
+  "fragil": 0.5,
+  "transito": 0.008,
+  "comp_cabine": 2.0,
+  "alt_cabine": 2.9,
+  "eixo_tras": -1.8
+ },
+ {
+  "id": "caminhao_tanque",
+  "nome": "Caminhão-tanque",
+  "classe": "caminhao",
+  "perfil": "caminhao",
+  "carga": "tanque",
+  "comp": 8.6,
+  "larg": 2.45,
+  "alt": 3.2,
+  "massa": 11000,
+  "cores": [
+   "#f4f6f7",
+   "#922b21"
+  ],
+  "cor_carga": "#d5d8dc",
+  "vel_max": 28,
+  "acel": 2.8,
+  "freio": 7,
+  "giro": 1.0,
+  "assentos": 3,
+  "valor": 380000,
+  "fragil": 0.5,
+  "transito": 0.006,
+  "comp_cabine": 2.0,
+  "alt_cabine": 2.95,
+  "eixo_tras": -2.0,
+  "truck": true
+ },
+ {
+  "id": "caminhao_cacamba",
+  "nome": "Caminhão caçamba",
+  "classe": "caminhao",
+  "perfil": "caminhao",
+  "carga": "cacamba",
+  "comp": 7.8,
+  "larg": 2.45,
+  "alt": 3.0,
+  "massa": 12000,
+  "cores": [
+   "#f39c12",
+   "#922b21",
+   "#f4f6f7"
+  ],
+  "cor_carga": "#e67e22",
+  "vel_max": 28,
+  "acel": 2.8,
+  "freio": 7,
+  "giro": 1.0,
+  "assentos": 3,
+  "valor": 380000,
+  "fragil": 0.5,
+  "transito": 0.008,
+  "comp_cabine": 2.0,
+  "alt_cabine": 2.95,
+  "eixo_tras": -1.7,
+  "truck": true
+ },
+ {
+  "id": "caminhao_lixo",
+  "nome": "Caminhão de lixo (coletor compactador)",
+  "classe": "caminhao",
+  "perfil": "caminhao",
+  "carga": "lixo",
+  "comp": 8.4,
+  "larg": 2.5,
+  "alt": 3.4,
+  "massa": 13000,
+  "cores": [
+   "#f4f6f7"
+  ],
+  "cor_carga": "#1e8449",
+  "vel_max": 28,
+  "acel": 2.8,
+  "freio": 7,
+  "giro": 1.0,
+  "assentos": 3,
+  "valor": 380000,
+  "fragil": 0.5,
+  "comp_cabine": 2.0,
+  "alt_cabine": 2.95,
+  "eixo_tras": -1.8,
+  "servico": "lixo",
+  "pintura": {
+   "texto": "COLETA DE LIXO",
+   "texto_cor": "#f4f6f7",
+   "texto_tam": 0.009,
+   "sirene": true,
+   "sirene_cores": [
+    "#ffb000",
+    "#ffb000"
+   ]
+  },
+  "tripulacao": {
+   "motorista": "motorista_caminhao",
+   "extra": [
+    "gari",
+    "gari",
+    "gari"
+   ]
+  },
+  "frota_cidade": 1
+ },
+ {
+  "id": "guincho",
+  "nome": "Guincho plataforma",
+  "classe": "caminhao",
+  "perfil": "caminhao",
+  "carga": "plataforma",
+  "comp": 7.4,
+  "larg": 2.4,
+  "alt": 2.9,
+  "massa": 7800,
+  "cores": [
+   "#f4f6f7",
+   "#f39c12",
+   "#17202a"
+  ],
+  "cor_carga": "#7f8c8d",
+  "vel_max": 28,
+  "acel": 2.8,
+  "freio": 7,
+  "giro": 1.0,
+  "assentos": 3,
+  "valor": 380000,
+  "fragil": 0.5,
+  "transito": 0.004,
+  "comp_cabine": 1.9,
+  "alt_cabine": 2.75,
+  "eixo_tras": -1.6,
+  "servico": "guincho",
+  "pintura": {
+   "sirene": true,
+   "sirene_cores": [
+    "#ffb000",
+    "#ffb000"
+   ]
+  },
+  "frota_cidade": 1
+ },
+ {
+  "id": "auto_bomba",
+  "nome": "Auto-bomba dos bombeiros",
+  "classe": "caminhao",
+  "perfil": "caminhao",
+  "carga": "bombeiro",
+  "comp": 8.8,
+  "larg": 2.5,
+  "alt": 3.3,
+  "massa": 15000,
+  "cores": [
+   "#b71c1c"
+  ],
+  "cor_carga": "#b71c1c",
+  "vel_max": 34,
+  "acel": 3.4,
+  "freio": 7,
+  "giro": 1.0,
+  "assentos": 3,
+  "valor": 380000,
+  "fragil": 0.5,
+  "comp_cabine": 2.4,
+  "alt_cabine": 3.0,
+  "eixo_tras": -2.0,
+  "servico": "bombeiros",
+  "bancos_cabine": [
+   0.68,
+   0.0,
+   -0.68
+  ],
+  "pintura": {
+   "faixa": "#f4f6f7",
+   "texto": "BOMBEIROS",
+   "texto_cor": "#f4f6f7",
+   "texto_tam": 0.009,
+   "sirene": true,
+   "sirene_cores": [
+    "#ff1a1a",
+    "#ff1a1a"
+   ]
+  },
+  "tripulacao": {
+   "motorista": "bombeiro",
+   "extra": [
+    "bombeiro",
+    "bombeiro"
+   ]
+  }
+ },
+ {
+  "id": "carro_forte",
+  "nome": "Carro-forte",
+  "classe": "caminhao",
+  "perfil": "caminhao",
+  "carga": "forte",
+  "comp": 6.8,
+  "larg": 2.3,
+  "alt": 3.0,
+  "massa": 9500,
+  "cores": [
+   "#7f8c8d"
+  ],
+  "cor_carga": "#7f8c8d",
+  "vel_max": 28,
+  "acel": 2.8,
+  "freio": 7,
+  "giro": 1.0,
+  "assentos": 3,
+  "valor": 380000,
+  "fragil": 0.5,
+  "comp_cabine": 1.9,
+  "alt_cabine": 2.7,
+  "eixo_tras": -1.5,
+  "servico": "valores",
+  "pintura": {
+   "texto": "TRANSPORTE DE VALORES",
+   "texto_cor": "#f4d03f",
+   "texto_tam": 0.006
+  },
+  "tripulacao": {
+   "motorista": "vigilante",
+   "extra": [
+    "vigilante",
+    "vigilante"
+   ]
+  },
+  "frota_cidade": 1
+ },
+ {
+  "id": "hatch_urbano",
+  "nome": "Hatch urbano de três portas",
+  "classe": "carro",
+  "perfil": "hatch",
+  "entre_eixos": 2.36,
+  "comp": 3.54,
+  "larg": 1.61,
+  "alt": 1.49,
+  "massa": 865,
+  "cores": [
+   "#e9b54a",
+   "#4f8798",
+   "#e0e1dd",
+   "#b84131"
+  ],
+  "vel_max": 36,
+  "acel": 6.9,
+  "freio": 15,
+  "giro": 2.2,
+  "assentos": 4,
+  "valor": 38900,
+  "transito": 0.045,
+  "interior": "#37383b",
+  "roda": 0.285,
+  "aro": 3,
+  "portas": 2,
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.22
+    ],
+    [
+     0.5,
+     0.22
+    ],
+    [
+     0.5,
+     0.36
+    ],
+    [
+     0.485,
+     0.48
+    ],
+    [
+     0.435,
+     0.5249999999999999
+    ],
+    [
+     0.23,
+     0.58
+    ],
+    [
+     -0.46,
+     0.595
+    ],
+    [
+     -0.5,
+     0.46
+    ]
+   ],
+   "cab": [
+    [
+     0.23,
+     0.58
+    ],
+    [
+     0.055,
+     1
+    ],
+    [
+     -0.31,
+     0.985
+    ],
+    [
+     -0.46,
+     0.595
+    ]
+   ]
+  },
+  "fileiras": 2,
+  "lugares_por_fileira": [
+   2,
+   2
+  ],
+  "passo_fileira": 0.78,
+  "farol_larg": 0.31,
+  "farol_alt": 0.14,
+  "lanterna_larg": 0.25,
+  "lanterna_alt": 0.17
+ },
+ {
+  "id": "sedan_classico",
+  "nome": "Sedã clássico dos anos 90",
+  "classe": "carro",
+  "perfil": "sedan",
+  "entre_eixos": 2.62,
+  "comp": 4.51,
+  "larg": 1.71,
+  "alt": 1.42,
+  "massa": 1140,
+  "cores": [
+   "#314b43",
+   "#76363e",
+   "#a8adae",
+   "#242c39"
+  ],
+  "vel_max": 43,
+  "acel": 7.1,
+  "freio": 14,
+  "giro": 1.8,
+  "assentos": 5,
+  "valor": 22500,
+  "transito": 0.024,
+  "interior": "#574438",
+  "roda": 0.3,
+  "aro": 1,
+  "portas": 4,
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.22
+    ],
+    [
+     0.5,
+     0.22
+    ],
+    [
+     0.5,
+     0.36
+    ],
+    [
+     0.485,
+     0.48
+    ],
+    [
+     0.435,
+     0.5249999999999999
+    ],
+    [
+     0.19,
+     0.58
+    ],
+    [
+     -0.35,
+     0.595
+    ],
+    [
+     -0.5,
+     0.46
+    ]
+   ],
+   "cab": [
+    [
+     0.19,
+     0.58
+    ],
+    [
+     0.046,
+     1
+    ],
+    [
+     -0.23,
+     0.985
+    ],
+    [
+     -0.35,
+     0.595
+    ]
+   ]
+  },
+  "fileiras": 2,
+  "lugares_por_fileira": [
+   2,
+   3
+  ],
+  "passo_fileira": 0.78,
+  "farol_larg": 0.405,
+  "farol_alt": 0.14,
+  "lanterna_larg": 0.44,
+  "lanterna_alt": 0.15,
+  "grade": "simples"
+ },
+ {
+  "id": "fastback_turbo",
+  "nome": "Fastback turbo",
+  "classe": "carro",
+  "perfil": "sedan",
+  "entre_eixos": 2.82,
+  "comp": 4.68,
+  "larg": 1.85,
+  "alt": 1.39,
+  "massa": 1490,
+  "cores": [
+   "#283956",
+   "#883734",
+   "#b4b9bc",
+   "#353334"
+  ],
+  "vel_max": 61,
+  "acel": 12,
+  "freio": 19,
+  "giro": 1.87,
+  "assentos": 5,
+  "valor": 213000,
+  "transito": 0.016,
+  "interior": "#29282c",
+  "roda": 0.338,
+  "aro": 2,
+  "portas": 4,
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.22
+    ],
+    [
+     0.5,
+     0.22
+    ],
+    [
+     0.5,
+     0.36
+    ],
+    [
+     0.485,
+     0.48
+    ],
+    [
+     0.435,
+     0.5249999999999999
+    ],
+    [
+     0.23,
+     0.58
+    ],
+    [
+     -0.44,
+     0.595
+    ],
+    [
+     -0.5,
+     0.46
+    ]
+   ],
+   "cab": [
+    [
+     0.23,
+     0.58
+    ],
+    [
+     0.012,
+     1
+    ],
+    [
+     -0.135,
+     0.985
+    ],
+    [
+     -0.44,
+     0.595
+    ]
+   ]
+  },
+  "fileiras": 2,
+  "lugares_por_fileira": [
+   2,
+   3
+  ],
+  "passo_fileira": 0.78,
+  "farol_larg": 0.44,
+  "farol_alt": 0.074,
+  "lanterna_larg": 0.49,
+  "lanterna_alt": 0.08,
+  "banco_frente": 1.015,
+  "grade": "esportiva",
+  "led": true
+ },
+ {
+  "id": "perua_aventura",
+  "nome": "Perua aventureira",
+  "classe": "carro",
+  "perfil": "perua",
+  "entre_eixos": 2.7,
+  "comp": 4.57,
+  "larg": 1.8,
+  "alt": 1.57,
+  "massa": 1430,
+  "cores": [
+   "#69704d",
+   "#b45b38",
+   "#414850",
+   "#d2cabc"
+  ],
+  "vel_max": 48,
+  "acel": 8.6,
+  "freio": 17,
+  "giro": 1.77,
+  "assentos": 5,
+  "valor": 139500,
+  "transito": 0.023,
+  "interior": "#37383b",
+  "roda": 0.345,
+  "aro": 0,
+  "portas": 4,
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.22
+    ],
+    [
+     0.5,
+     0.22
+    ],
+    [
+     0.5,
+     0.36
+    ],
+    [
+     0.485,
+     0.48
+    ],
+    [
+     0.435,
+     0.5249999999999999
+    ],
+    [
+     0.22,
+     0.58
+    ],
+    [
+     -0.48,
+     0.595
+    ],
+    [
+     -0.5,
+     0.46
+    ]
+   ],
+   "cab": [
+    [
+     0.22,
+     0.58
+    ],
+    [
+     0.02,
+     1
+    ],
+    [
+     -0.385,
+     0.985
+    ],
+    [
+     -0.48,
+     0.595
+    ]
+   ]
+  },
+  "fileiras": 2,
+  "lugares_por_fileira": [
+   2,
+   3
+  ],
+  "passo_fileira": 0.78,
+  "farol_larg": 0.355,
+  "farol_alt": 0.108,
+  "lanterna_larg": 0.28,
+  "lanterna_alt": 0.19,
+  "grade": "esportiva",
+  "led": true
+ },
+ {
+  "id": "cupe_gt",
+  "nome": "Cupê gran turismo",
+  "classe": "carro",
+  "perfil": "cupe",
+  "entre_eixos": 2.66,
+  "comp": 4.43,
+  "larg": 1.91,
+  "alt": 1.35,
+  "massa": 1540,
+  "cores": [
+   "#8a2029",
+   "#253a49",
+   "#e4dfcb",
+   "#413c44"
+  ],
+  "vel_max": 69,
+  "acel": 14,
+  "freio": 21,
+  "giro": 1.93,
+  "assentos": 2,
+  "valor": 372000,
+  "transito": 0.006,
+  "interior": "#574438",
+  "roda": 0.34,
+  "aro": 0,
+  "portas": 2,
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.22
+    ],
+    [
+     0.5,
+     0.22
+    ],
+    [
+     0.5,
+     0.36
+    ],
+    [
+     0.485,
+     0.48
+    ],
+    [
+     0.435,
+     0.5249999999999999
+    ],
+    [
+     0.145,
+     0.58
+    ],
+    [
+     -0.39,
+     0.595
+    ],
+    [
+     -0.5,
+     0.46
+    ]
+   ],
+   "cab": [
+    [
+     0.145,
+     0.58
+    ],
+    [
+     -0.032,
+     1
+    ],
+    [
+     -0.195,
+     0.985
+    ],
+    [
+     -0.39,
+     0.595
+    ]
+   ]
+  },
+  "fileiras": 1,
+  "lugares_por_fileira": [
+   2
+  ],
+  "passo_fileira": 0.78,
+  "farol_larg": 0.395,
+  "farol_alt": 0.08,
+  "lanterna_larg": 0.395,
+  "lanterna_alt": 0.098,
+  "grade": "esportiva",
+  "led": true
+ },
+ {
+  "id": "suv_familiar",
+  "nome": "SUV familiar de sete lugares",
+  "classe": "carro",
+  "perfil": "suv",
+  "entre_eixos": 2.94,
+  "comp": 4.91,
+  "larg": 1.96,
+  "alt": 1.83,
+  "massa": 2075,
+  "cores": [
+   "#2c3840",
+   "#8b8175",
+   "#e6e6e3",
+   "#3a574e"
+  ],
+  "vel_max": 51,
+  "acel": 8.9,
+  "freio": 17,
+  "giro": 1.55,
+  "assentos": 7,
+  "valor": 258000,
+  "transito": 0.018,
+  "interior": "#29282c",
+  "roda": 0.39,
+  "aro": 1,
+  "portas": 4,
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.22
+    ],
+    [
+     0.5,
+     0.22
+    ],
+    [
+     0.5,
+     0.36
+    ],
+    [
+     0.485,
+     0.54
+    ],
+    [
+     0.435,
+     0.585
+    ],
+    [
+     0.25,
+     0.64
+    ],
+    [
+     -0.478,
+     0.655
+    ],
+    [
+     -0.5,
+     0.46
+    ]
+   ],
+   "cab": [
+    [
+     0.25,
+     0.64
+    ],
+    [
+     0.076,
+     1
+    ],
+    [
+     -0.395,
+     0.985
+    ],
+    [
+     -0.478,
+     0.655
+    ]
+   ]
+  },
+  "fileiras": 3,
+  "lugares_por_fileira": [
+   2,
+   3,
+   2
+  ],
+  "passo_fileira": 0.78,
+  "farol_larg": 0.425,
+  "farol_alt": 0.15,
+  "lanterna_larg": 0.465,
+  "lanterna_alt": 0.16,
+  "grade": "vertical",
+  "led": true
+ }
+]

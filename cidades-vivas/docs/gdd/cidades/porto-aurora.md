@@ -109,7 +109,7 @@ demanda de cada bairro pedir.
 ## 2b. Bairros-âncora a fundo
 
 ### Orla da Aurora (A/B)
-- **Ruas**: Av. Almirante Saldanha da Gama (beira-mar, 3 faixas por sentido, canteiro com
+- **Ruas**: Av. Almirante Teodoro Brandão (beira-mar, 3 faixas por sentido, canteiro com
   ciclovia), Rua Almirante Barroso, Rua Professora Iracema Lacerda.
 - **Prédios**: Edifício Maison Netuno, Mirante da Maré, Princesa do Atlântico, Solar do
   Farol, Residencial Brisa do Mar, Recanto do Coral; hotel Atlântico Palace (18 andares).

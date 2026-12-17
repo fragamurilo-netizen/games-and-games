@@ -10,7 +10,7 @@ const R_LOAD := 2            ## células carregadas em volta do foco (5 × 5 = 1
 const R_KEEP := 3            ## descarrega o que passar disso
 const MAX_TASKS := 3
 const SUB := 2               ## plantas divididas em 2 × 2 blocos por célula (corte por câmera)
-const NO_SHADOW := ["capim", "capim_alto", "soja", "cana", "arbusto", "arbusto_seco", "rocha"]
+const NO_SHADOW := ["capim", "capim_alto", "soja", "cana", "arbusto", "arbusto_seco", "rocha", "samambaia", "samambaia_alta", "bromelia", "toco", "horta", "taboa"]
 const WATER_COLORS := {
 	"barrento": [Color(0.55, 0.45, 0.30), Color(0.33, 0.25, 0.15)],
 	"escuro": [Color(0.32, 0.22, 0.12), Color(0.07, 0.05, 0.04)],
@@ -38,6 +38,12 @@ var m_terrain: ShaderMaterial
 var m_road: ShaderMaterial
 var m_facade: ShaderMaterial
 var lamp_mesh: Mesh
+var glow_mesh: Mesh                    ## disco no chão que acende à noite embaixo dos postes
+var _pole_meshes: Dictionary = {}      ## id do poste -> Mesh
+var m_trail: Material
+var m_fall: ShaderMaterial
+var m_flame: ShaderMaterial
+var _water_mats: Dictionary = {}     # "tipo|correnteza" -> material das lagoas e poços
 var ocean: MeshInstance3D
 var far: MeshInstance3D
 var _map_tex: ImageTexture
@@ -64,6 +70,7 @@ func setup(pa_terrain: Terrain, city_root: Node3D) -> bool:
 	veg.build_meshes()
 	_materials()
 	lamp_mesh = ObjectBuilder.mesh_for("poste_luz", 0)
+	glow_mesh = _make_glow_mesh()
 	# o mar da fatia vira o mar do estado inteiro
 	if city_root:
 		for nm in ["mar"]:
@@ -91,6 +98,14 @@ func _materials() -> void:
 	m_road.shader = load("res://assets/shaders/road.gdshader")
 	m_facade = ShaderMaterial.new()
 	m_facade.shader = load("res://assets/shaders/facade.gdshader")
+	var tm := StandardMaterial3D.new()
+	tm.vertex_color_use_as_albedo = true
+	tm.roughness = 1.0
+	m_trail = tm
+	m_fall = ShaderMaterial.new()
+	m_fall.shader = load("res://assets/shaders/cachoeira.gdshader")
+	m_flame = ShaderMaterial.new()
+	m_flame.shader = load("res://assets/shaders/chama.gdshader")
 
 
 func _district_kinds() -> ImageTexture:
@@ -216,9 +231,19 @@ func _rivers() -> void:
 		var arcs := PackedFloat32Array([0.0])
 		for i in range(1, pts.size()):
 			arcs.append(arcs[i - 1] + Vector2(float(pts[i][0]) - float(pts[i - 1][0]), float(pts[i][1]) - float(pts[i - 1][1])).length())
+		# trechos que viraram cachoeira (Wilds) saem do rio: lá a água é a dos poços e quedas
+		var skip: Array = data.wilds.river_skip.get(String(r.get("nome", "")), []) if data.wilds else []
 		var start := 0
 		while start < pts.size() - 1:
+			for sk: Array in skip:
+				if start >= int(sk[0]) and start < int(sk[1]):
+					start = int(sk[1])
+			if start >= pts.size() - 1:
+				break
 			var end := mini(start + 40, pts.size() - 1)
+			for sk: Array in skip:
+				if int(sk[0]) > start and int(sk[0]) < end:
+					end = int(sk[0])
 			var g := GeoBuf.new()
 			for i in range(start, end + 1):
 				var p: Array = pts[i]
@@ -339,6 +364,23 @@ func _process(_delta: float) -> void:
 	_update_far_hole(c0)
 
 
+func _pole_mesh(obj: String) -> Mesh:
+	if not _pole_meshes.has(obj):
+		_pole_meshes[obj] = ObjectBuilder.mesh_for(obj, 0) if DB.objects.has(obj) else lamp_mesh
+	return _pole_meshes[obj]
+
+
+static func _make_glow_mesh() -> Mesh:
+	## Luz de poste vista de longe: só as luzes de verdade mais perto da câmera (pool do
+	## GameRoot) iluminam; o resto da rua ganha esta poça de luz somada ao chão, que some de dia.
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(22.0, 22.0)
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://assets/shaders/lamp_glow.gdshader")
+	pm.material = sm
+	return pm
+
+
 func _inside(k: Vector2i) -> bool:
 	var x := k.x * WorldData.CELL
 	var z := k.y * WorldData.CELL
@@ -367,18 +409,40 @@ func _multimesh_buffers(wc: WorldCell) -> Dictionary:
 			var sj := clampi(int((xf.origin.z - wc.oz) / sub_size), 0, SUB - 1)
 			var g := sj * SUB + si
 			if not groups.has(g):
-				groups[g] = PackedFloat32Array()
-			var b := xf.basis
-			var o := xf.origin
-			(groups[g] as PackedFloat32Array).append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z])
-		out[sp] = groups
+				groups[g] = []
+			(groups[g] as Array).append(xf)
+		var packed := {}
+		for g: int in groups:
+			var arr := PackedFloat32Array()
+			for t: Transform3D in groups[g]:
+				var b := t.basis
+				var o := t.origin
+				arr.append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z])
+			packed[g] = arr
+		out[sp] = packed
 	var lb := PackedFloat32Array()
 	for xf: Transform3D in wc.lamps:
 		var b := xf.basis
 		var o := xf.origin
 		lb.append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z])
 	out["__postes"] = {0: lb}
+	for obj: String in wc.poles:
+		out["__poste:" + obj] = {0: _pack(wc.poles[obj])}
+	# poça de luz no chão embaixo de cada poste (só aparece à noite, pelo shader)
+	var gl: Array = []
+	for g: Vector3 in wc.glows:
+		gl.append(Transform3D(Basis.IDENTITY, g + Vector3(0, 0.12, 0)))
+	out["__brilho"] = {0: _pack(gl)}
 	return out
+
+
+static func _pack(xfs: Array) -> PackedFloat32Array:
+	var arr := PackedFloat32Array()
+	for t: Transform3D in xfs:
+		var b := t.basis
+		var o := t.origin
+		arr.append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z])
+	return arr
 
 
 func _instantiate(k: Vector2i, wc: WorldCell, mm: Dictionary) -> void:
@@ -406,9 +470,18 @@ func _instantiate(k: Vector2i, wc: WorldCell, mm: Dictionary) -> void:
 		_mesh(c.root, "estruturas", wc.structs.to_mesh(m_facade), true)
 	if not wc.facades.is_empty():
 		_mesh(c.root, "predios", wc.facades.to_mesh(m_facade), true)
+	_wild_meshes(c, wc)
 	# plantas
 	for sp: String in mm:
-		var mesh: Mesh = lamp_mesh if sp == "__postes" else veg.meshes.get(sp)
+		var mesh: Mesh
+		if sp == "__postes":
+			mesh = lamp_mesh
+		elif sp == "__brilho":
+			mesh = glow_mesh
+		elif sp.begins_with("__poste:"):
+			mesh = _pole_mesh(sp.substr(8))
+		else:
+			mesh = veg.meshes.get(sp)
 		if mesh == null:
 			continue
 		var groups: Dictionary = mm[sp]
@@ -423,7 +496,7 @@ func _instantiate(k: Vector2i, wc: WorldCell, mm: Dictionary) -> void:
 			m.buffer = buf
 			var mmi := MultiMeshInstance3D.new()
 			mmi.multimesh = m
-			if sp in NO_SHADOW:
+			if sp in NO_SHADOW or sp == "__brilho":
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			c.root.add_child(mmi)
 	# colisão: relevo, prédios, troncos
@@ -439,15 +512,13 @@ func _instantiate(k: Vector2i, wc: WorldCell, mm: Dictionary) -> void:
 		var cs := CollisionShape3D.new()
 		cs.shape = cp
 		c.body.add_child(cs)
-	var owner_id := c.body.create_shape_owner(c.body)
-	var first := true
+	# caixas e troncos: em vários corpos de até 48 formas (o Jolt refaz o composto a cada forma
+	# somada, então um corpo só com milhares de troncos travava a thread principal)
+	var items: Array = []
 	for bx: Array in wc.boxes:
 		var bs := BoxShape3D.new()
 		bs.size = bx[1]
-		var oid := owner_id if first else c.body.create_shape_owner(c.body)
-		first = false
-		c.body.shape_owner_set_transform(oid, bx[0])
-		c.body.shape_owner_add_shape(oid, bs)
+		items.append([bs, bx[0]])
 	for tk: Array in wc.trunks:
 		var r: float = tk[1]
 		var key := int(round(r * 20.0))
@@ -456,14 +527,131 @@ func _instantiate(k: Vector2i, wc: WorldCell, mm: Dictionary) -> void:
 			cy.radius = maxf(key / 20.0, 0.08)
 			cy.height = 4.0
 			_shapes_trunk[key] = cy
-		var oid := owner_id if first else c.body.create_shape_owner(c.body)
-		first = false
-		c.body.shape_owner_set_transform(oid, Transform3D(Basis.IDENTITY, (tk[0] as Vector3) + Vector3(0, 2.0, 0)))
-		c.body.shape_owner_add_shape(oid, _shapes_trunk[key])
+		items.append([_shapes_trunk[key], Transform3D(Basis.IDENTITY, (tk[0] as Vector3) + Vector3(0, 2.0, 0))])
+	var holder: StaticBody3D = c.body
+	var in_holder := 1 if not faces.is_empty() else 0
+	for it: Array in items:
+		if in_holder >= 48:
+			holder = StaticBody3D.new()
+			holder.collision_layer = 1
+			holder.collision_mask = 0
+			c.root.add_child(holder)
+			in_holder = 0
+		var oid := holder.create_shape_owner(holder)
+		holder.shape_owner_set_transform(oid, it[1])
+		holder.shape_owner_add_shape(oid, it[0])
+		in_holder += 1
 	c.lights = wc.lights
 	cells[k] = c
 	stats["cells"] += 1
 	stats["ms_inst"] += (Time.get_ticks_usec() - t0) / 1000.0
+
+
+func _wild_meshes(c: Cell, wc: WorldCell) -> void:
+	## Trilhas, lagoas, poços e quedas de cachoeira, fogueiras e névoa (WildBuilder).
+	if not wc.trails_buf.is_empty():
+		_mesh(c.root, "trilhas", wc.trails_buf.to_mesh(m_trail), false)
+	if not wc.falls_buf.is_empty():
+		_mesh(c.root, "cachoeiras", wc.falls_buf.to_mesh(m_fall), false)
+	for wd: Dictionary in wc.waters:
+		var poly: PackedVector2Array = wd["poly"]
+		var tri := Geometry2D.triangulate_polygon(poly)
+		if tri.is_empty():
+			continue
+		var key := "%s|%.1f" % [wd["kind"], float(wd.get("flow", 0.0))]
+		if not _water_mats.has(key):
+			_water_mats[key] = _water_mat(String(wd["kind"]), float(wd.get("flow", 0.0)))
+		var g := GeoBuf.new()
+		var y: float = wd["y"]
+		for p in poly:
+			g.vert(Vector3(p.x, y, p.y), Vector3.UP, Color.WHITE, p, Vector2.ZERO)
+		for i in range(0, tri.size(), 3):
+			var a := poly[tri[i]]
+			var b := poly[tri[i + 1]]
+			var cc := poly[tri[i + 2]]
+			if (b - a).cross(cc - a) > 0.0:
+				g.idx.append_array([tri[i], tri[i + 1], tri[i + 2]])
+			else:
+				g.idx.append_array([tri[i], tri[i + 2], tri[i + 1]])
+		_mesh(c.root, "agua", g.to_mesh(_water_mats[key]), false)
+	for f: Vector3 in wc.fires:
+		c.root.add_child(_campfire(f))
+	for m: Vector3 in wc.mists:
+		c.root.add_child(_mist(m))
+
+
+func _campfire(p: Vector3) -> Node3D:
+	var n := Node3D.new()
+	n.name = "fogueira"
+	n.position = p
+	for k in 3:
+		var mi := MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2(0.7, 1.1)
+		qm.center_offset = Vector3(0, 0.55, 0)
+		mi.mesh = qm
+		mi.material_override = m_flame
+		mi.rotation.y = k * PI / 3.0
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(mi)
+	var smoke := GPUParticles3D.new()
+	smoke.amount = 24
+	smoke.lifetime = 4.0
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3(0, 1, 0)
+	pm.spread = 12.0
+	pm.initial_velocity_min = 0.6
+	pm.initial_velocity_max = 1.1
+	pm.gravity = Vector3(0.15, 0.25, 0.0)
+	pm.scale_min = 0.6
+	pm.scale_max = 1.6
+	pm.color = Color(0.55, 0.55, 0.55, 0.35)
+	smoke.process_material = pm
+	var sq := QuadMesh.new()
+	sq.size = Vector2(0.9, 0.9)
+	var sm := StandardMaterial3D.new()
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.vertex_color_use_as_albedo = true
+	sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	sm.albedo_color = Color(0.6, 0.6, 0.6, 0.3)
+	sq.material = sm
+	smoke.draw_pass_1 = sq
+	smoke.position = Vector3(0, 0.9, 0)
+	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(smoke)
+	return n
+
+
+func _mist(p: Vector3) -> GPUParticles3D:
+	var g := GPUParticles3D.new()
+	g.name = "nevoa_cachoeira"
+	g.position = p
+	g.amount = 40
+	g.lifetime = 3.0
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = 2.0
+	pm.direction = Vector3(0, 1, 0)
+	pm.spread = 50.0
+	pm.initial_velocity_min = 0.4
+	pm.initial_velocity_max = 1.4
+	pm.gravity = Vector3(0, 0.1, 0)
+	pm.scale_min = 1.5
+	pm.scale_max = 3.5
+	pm.color = Color(1, 1, 1, 0.22)
+	g.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(1.6, 1.6)
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	q.material = m
+	g.draw_pass_1 = q
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return g
 
 
 func _mesh(parent: Node3D, nm: String, mesh: Mesh, shadows: bool) -> MeshInstance3D:

@@ -8,7 +8,12 @@ import numpy as np
 from scipy import ndimage
 from scipy.spatial import cKDTree
 
-from geo import km, fractal, catmull
+from numba import njit
+
+from geo import km, fractal, catmull, Grid, FieldAcc
+from noise import smoothstep
+import streets as streetgen
+from nomes import StreetNamer
 
 KIND_NAMES = ["casa", "sobrado", "predio", "torre", "comercio", "barraco", "bloco", "galpao", "conteineres",
               "mansao", "chale", "enxaimel", "igreja", "campus", "lamina", "ministerio", "palacio", "terminal",
@@ -23,28 +28,28 @@ FL_WALL = 8          # muro com portão na frente (casas)
 # bx, bz: quadra (m); warp: distorção (m); wl: comprimento de onda da distorção
 # lots: (tipo, peso); front/depth: faixa de testada e fundo; floors por tipo; setback; gap entre lotes
 STYLES = {
-    "orla_alta": dict(bx=92, bz=70, warp=10, wl=700, av_every=4, lots=[("predio", .82), ("comercio", .18)], front=(20, 30), depth=(20, 30), setback=3, gap=(2, 6)),
-    "residencial_medio": dict(bx=110, bz=86, warp=20, wl=600, av_every=5, lots=[("predio", .38), ("casa", .44), ("comercio", .18)], front=(12, 24), depth=(14, 24), setback=2, gap=(2, 8), empty=0.15),
-    "casas": dict(bx=130, bz=78, warp=24, wl=550, av_every=6, lots=[("casa", .8), ("sobrado", .1), ("comercio", .1)], front=(10, 15), depth=(12, 18), setback=2, gap=(1.5, 7), empty=0.25),
-    "centro_historico": dict(bx=72, bz=58, warp=26, wl=380, av_every=5, lots=[("sobrado", .7), ("comercio", .22), ("predio", .06), ("igreja", .02)], front=(8, 12), depth=(14, 22), setback=0, gap=(0, 1.5), empty=0.1),
-    "centro_alto": dict(bx=88, bz=80, warp=12, wl=650, av_every=4, lots=[("predio", .74), ("torre", .1), ("comercio", .16)], front=(16, 28), depth=(18, 28), setback=1, gap=(0, 3)),
-    "torres": dict(bx=125, bz=100, warp=8, wl=900, av_every=3, lots=[("torre", .86), ("comercio", .14)], front=(30, 44), depth=(26, 38), setback=7, gap=(6, 14)),
-    "favela": dict(bx=68, bz=54, warp=34, wl=180, av_every=0, street="viela", lots=[("barraco", 1.0)], front=(5.5, 8.5), depth=(7, 11), setback=0, gap=(0.8, 3.0), fill=1.0, empty=0.15, drop=0.25, steep=1.0),
-    "palafitas": dict(bx=64, bz=52, warp=26, wl=200, av_every=0, street="viela", lots=[("palafita", 1.0)], front=(5.5, 8), depth=(6, 9), setback=0.5, gap=(1.5, 4), fill=0.5, empty=0.2, drop=0.2, steep=0.8, water_ok=True),
-    "conjunto": dict(bx=150, bz=115, warp=8, wl=800, av_every=4, lots=[("bloco", .88), ("comercio", .12)], front=(26, 34), depth=(11, 14), setback=9, gap=(10, 16)),
-    "industrial": dict(bx=190, bz=150, warp=10, wl=900, av_every=3, lots=[("galpao", 1.0)], front=(34, 80), depth=(28, 64), setback=8, gap=(6, 14)),
-    "porto": dict(bx=210, bz=160, warp=6, wl=900, av_every=3, lots=[("galpao", .55), ("conteineres", .45)], front=(40, 90), depth=(26, 50), setback=8, gap=(6, 12)),
-    "casas_nobres": dict(bx=150, bz=92, warp=40, wl=520, av_every=0, lots=[("casa", 1.0)], front=(16, 24), depth=(14, 22), setback=6, gap=(3, 8), pool=0.35, empty=0.1),
-    "mansoes": dict(bx=200, bz=130, warp=60, wl=420, av_every=0, lots=[("mansao", 1.0)], front=(26, 40), depth=(20, 30), setback=12, gap=(10, 22), pool=0.8, steep=0.5),
-    "condominio": dict(bx=170, bz=110, warp=55, wl=380, av_every=0, lots=[("mansao", .55), ("casa", .45)], front=(18, 28), depth=(16, 24), setback=8, gap=(6, 14), pool=0.6),
-    "chales": dict(bx=160, bz=110, warp=55, wl=420, av_every=0, lots=[("chale", .9), ("comercio", .1)], front=(12, 18), depth=(10, 14), setback=6, gap=(6, 16), steep=0.55, empty=0.25),
-    "alpino": dict(bx=82, bz=70, warp=20, wl=450, av_every=5, lots=[("enxaimel", .72), ("comercio", .24), ("igreja", .04)], front=(10, 16), depth=(12, 18), setback=1, gap=(0.5, 3)),
-    "vila": dict(bx=92, bz=74, warp=26, wl=420, av_every=0, lots=[("casa", .74), ("comercio", .2), ("igreja", .06)], front=(9, 14), depth=(10, 16), setback=1.5, gap=(1, 6), drop=0.35, empty=0.15),
-    "campus": dict(bx=230, bz=180, warp=40, wl=600, av_every=0, lots=[("campus", 1.0)], front=(40, 70), depth=(18, 30), setback=16, gap=(20, 40), park=True),
-    "parque": dict(bx=170, bz=170, warp=70, wl=300, av_every=0, street="viela", lots=[], front=(10, 10), depth=(10, 10), setback=0, gap=(0, 0), park=True),
+    "orla_alta": dict(org=0.12, bx=92, bz=70, warp=10, wl=700, av_every=4, lots=[("predio", .82), ("comercio", .18)], front=(20, 30), depth=(22, 30), setback=3, gap=(1.5, 5)),
+    "residencial_medio": dict(org=0.22, bx=112, bz=70, warp=20, wl=600, av_every=5, lots=[("predio", .38), ("casa", .44), ("comercio", .18)], front=(11, 22), depth=(16, 26), setback=2, gap=(1, 4), empty=0.06),
+    "casas": dict(org=0.3, bx=124, bz=62, warp=24, wl=550, av_every=6, lots=[("casa", .8), ("sobrado", .1), ("comercio", .1)], front=(9, 14), depth=(14, 20), setback=2.5, gap=(0.6, 3), empty=0.08),
+    "centro_historico": dict(org=0.45, bx=76, bz=52, warp=26, wl=380, av_every=5, lots=[("sobrado", .7), ("comercio", .22), ("predio", .06), ("igreja", .02)], front=(8, 12), depth=(14, 22), setback=0, gap=(0, 1.5), empty=0.1),
+    "centro_alto": dict(org=0.15, bx=92, bz=72, warp=12, wl=650, av_every=4, lots=[("predio", .74), ("torre", .1), ("comercio", .16)], front=(14, 26), depth=(22, 30), setback=0.5, gap=(0, 1.5)),
+    "torres": dict(org=0.1, bx=125, bz=100, warp=8, wl=900, av_every=3, lots=[("torre", .86), ("comercio", .14)], front=(30, 44), depth=(26, 38), setback=7, gap=(6, 14)),
+    "favela": dict(bx=46, bz=27, warp=34, wl=180, av_every=5, street="viela", lots=[("barraco", .94), ("comercio", .05), ("igreja", .01)], front=(4.5, 7.5), depth=(6.5, 10), setback=0, gap=(0.0, 1.2), fill=0.9, empty=0.04, drop=0.25, steep=1.0, org=1.0),
+    "palafitas": dict(org=0.9, bx=52, bz=30, warp=26, wl=200, av_every=0, street="viela", lots=[("palafita", 1.0)], front=(5.5, 8), depth=(6, 9), setback=0.5, gap=(1.5, 4), fill=0.5, empty=0.2, drop=0.2, steep=0.8, water_ok=True),
+    "conjunto": dict(org=0.1, bx=150, bz=115, warp=8, wl=800, av_every=4, lots=[("bloco", .88), ("comercio", .12)], front=(26, 34), depth=(11, 14), setback=9, gap=(10, 16)),
+    "industrial": dict(org=0.08, bx=190, bz=150, warp=10, wl=900, av_every=3, lots=[("galpao", 1.0)], front=(34, 80), depth=(28, 64), setback=8, gap=(6, 14)),
+    "porto": dict(org=0.05, bx=210, bz=160, warp=6, wl=900, av_every=3, lots=[("galpao", .55), ("conteineres", .45)], front=(40, 90), depth=(26, 50), setback=8, gap=(6, 12)),
+    "casas_nobres": dict(org=0.7, bx=150, bz=92, warp=40, wl=520, av_every=0, lots=[("casa", 1.0)], front=(16, 24), depth=(14, 22), setback=6, gap=(3, 8), pool=0.35, empty=0.1),
+    "mansoes": dict(org=1.0, bx=200, bz=130, warp=60, wl=420, av_every=0, lots=[("mansao", 1.0)], front=(26, 40), depth=(20, 30), setback=12, gap=(10, 22), pool=0.8, steep=0.5),
+    "condominio": dict(org=0.9, bx=170, bz=110, warp=55, wl=380, av_every=0, lots=[("mansao", .55), ("casa", .45)], front=(18, 28), depth=(16, 24), setback=8, gap=(6, 14), pool=0.6),
+    "chales": dict(org=1.0, bx=160, bz=110, warp=55, wl=420, av_every=0, lots=[("chale", .9), ("comercio", .1)], front=(12, 18), depth=(10, 14), setback=6, gap=(6, 16), steep=0.55, empty=0.25),
+    "alpino": dict(org=0.5, bx=82, bz=70, warp=20, wl=450, av_every=5, lots=[("enxaimel", .72), ("comercio", .24), ("igreja", .04)], front=(10, 16), depth=(12, 18), setback=1, gap=(0.5, 3)),
+    "vila": dict(org=0.6, bx=92, bz=74, warp=26, wl=420, av_every=0, lots=[("casa", .74), ("comercio", .2), ("igreja", .06)], front=(9, 14), depth=(10, 16), setback=1.5, gap=(1, 6), drop=0.35, empty=0.15),
+    "campus": dict(org=0.7, bx=230, bz=180, warp=40, wl=600, av_every=0, lots=[("campus", 1.0)], front=(40, 70), depth=(18, 30), setback=16, gap=(20, 40), park=True),
+    "parque": dict(org=1.0, bx=170, bz=170, warp=70, wl=300, av_every=0, street="viela", lots=[], front=(10, 10), depth=(10, 10), setback=0, gap=(0, 0), park=True),
     "superquadra": dict(bx=300, bz=300, warp=0, wl=1000, av_every=0, lots=[], front=(1, 1), depth=(1, 1), setback=0, gap=(0, 0), park=True),
     "eixo": dict(bx=400, bz=400, warp=0, wl=1000, av_every=0, lots=[], front=(1, 1), depth=(1, 1), setback=0, gap=(0, 0), park=True),
-    "aeroporto": dict(bx=320, bz=240, warp=10, wl=900, av_every=0, lots=[("hangar", 1.0)], front=(50, 90), depth=(40, 60), setback=10, gap=(20, 40), drop=0.5),
+    "aeroporto": dict(org=0.05, bx=320, bz=240, warp=10, wl=900, av_every=0, lots=[("hangar", 1.0)], front=(50, 90), depth=(40, 60), setback=10, gap=(20, 40), drop=0.5),
 }
 
 FLOORS = {
@@ -58,7 +63,59 @@ FLOORS_BY_STYLE = {
     ("torres", "torre"): (20, 58), ("centro_historico", "predio"): (4, 9),
 }
 FLAT = {"favela": 0.25, "palafitas": 0.55, "chales": 0.45, "mansoes": 0.5, "condominio": 0.6, "parque": 0.5}
-CORRIDOR = {"rua": 6.5, "avenida": 12.0, "viela": 2.2, "passarela": 1.6}
+CORRIDOR = {"rua": 8.3, "avenida": 12.0, "viela": 2.2, "passarela": 1.6}
+
+
+@njit(cache=True)
+def _occ_line(a, ox, oz, res, pts, hw):
+    H, W = a.shape
+    for k in range(len(pts) - 1):
+        ax, az, bx, bz = pts[k, 0], pts[k, 1], pts[k + 1, 0], pts[k + 1, 1]
+        c0 = max(0, int((min(ax, bx) - hw - ox) / res))
+        c1 = min(W, int(math.ceil((max(ax, bx) + hw - ox) / res)) + 1)
+        r0 = max(0, int((min(az, bz) - hw - oz) / res))
+        r1 = min(H, int(math.ceil((max(az, bz) + hw - oz) / res)) + 1)
+        abx, abz = bx - ax, bz - az
+        l2 = max(abx * abx + abz * abz, 1e-9)
+        for r in range(r0, r1):
+            z = oz + r * res
+            for c in range(c0, c1):
+                x = ox + c * res
+                t = ((x - ax) * abx + (z - az) * abz) / l2
+                t = min(1.0, max(0.0, t))
+                dx = x - ax - t * abx
+                dz = z - az - t * abz
+                if dx * dx + dz * dz < hw * hw:
+                    a[r, c] = True
+
+
+@njit(cache=True)
+def _occ_rect(a, ox, oz, res, cx, cz, w, d, rot, pad, mark):
+    H, W = a.shape
+    hw, hd = w * 0.5 + pad, d * 0.5 + pad
+    cr, sr = math.cos(rot), math.sin(rot)
+    ex = abs(hw * cr) + abs(hd * sr)
+    ez = abs(hw * sr) + abs(hd * cr)
+    c0 = max(0, int((cx - ex - ox) / res))
+    c1 = min(W, int(math.ceil((cx + ex - ox) / res)) + 1)
+    r0 = max(0, int((cz - ez - oz) / res))
+    r1 = min(H, int(math.ceil((cz + ez - oz) / res)) + 1)
+    if c0 >= c1 or r0 >= r1:
+        return False
+    for r in range(r0, r1):
+        Z = oz + r * res - cz
+        for c in range(c0, c1):
+            X = ox + c * res - cx
+            if abs(X * cr - Z * sr) <= hw and abs(X * sr + Z * cr) <= hd and a[r, c]:
+                return False
+    if mark:
+        for r in range(r0, r1):
+            Z = oz + r * res - cz
+            for c in range(c0, c1):
+                X = ox + c * res - cx
+                if abs(X * cr - Z * sr) <= hw and abs(X * sr + Z * cr) <= hd:
+                    a[r, c] = True
+    return True
 
 
 class Occ:
@@ -68,47 +125,15 @@ class Occ:
         self.x0, self.z0, self.res = x0, z0, res
         self.w = int(math.ceil((x1 - x0) / res)) + 1
         self.h = int(math.ceil((z1 - z0) / res)) + 1
-        self.a = np.zeros((self.h, self.w), dtype=bool)
-
-    def _box(self, x0, z0, x1, z1):
-        c0 = max(0, int((x0 - self.x0) / self.res))
-        c1 = min(self.w, int(math.ceil((x1 - self.x0) / self.res)) + 1)
-        r0 = max(0, int((z0 - self.z0) / self.res))
-        r1 = min(self.h, int(math.ceil((z1 - self.z0) / self.res)) + 1)
-        return c0, c1, r0, r1
+        self.a = np.zeros((self.h, self.w), dtype=np.bool_)
 
     def mark_line(self, pts, hw):
-        for a, b in zip(pts[:-1], pts[1:]):
-            c0, c1, r0, r1 = self._box(min(a[0], b[0]) - hw, min(a[1], b[1]) - hw, max(a[0], b[0]) + hw, max(a[1], b[1]) + hw)
-            if c0 >= c1 or r0 >= r1:
-                continue
-            X = self.x0 + np.arange(c0, c1)[None, :] * self.res
-            Z = self.z0 + np.arange(r0, r1)[:, None] * self.res
-            ab = b - a
-            l2 = max(ab @ ab, 1e-9)
-            t = np.clip(((X - a[0]) * ab[0] + (Z - a[1]) * ab[1]) / l2, 0, 1)
-            d = np.hypot(X - a[0] - t * ab[0], Z - a[1] - t * ab[1])
-            self.a[r0:r1, c0:c1] |= d < hw
+        if len(pts) >= 2:
+            _occ_line(self.a, self.x0, self.z0, self.res, np.ascontiguousarray(pts, dtype=np.float64), float(hw))
 
     def try_rect(self, cx, cz, w, d, rot, pad=0.5, mark=True):
-        hw, hd = w * 0.5 + pad, d * 0.5 + pad
-        cr, sr = math.cos(rot), math.sin(rot)
-        ext = abs(hw * cr) + abs(hd * sr), abs(hw * sr) + abs(hd * cr)
-        c0, c1, r0, r1 = self._box(cx - ext[0], cz - ext[1], cx + ext[0], cz + ext[1])
-        if c0 >= c1 or r0 >= r1:
-            return False
-        X = self.x0 + np.arange(c0, c1)[None, :] * self.res - cx
-        Z = self.z0 + np.arange(r0, r1)[:, None] * self.res - cz
         # eixo local: X' = (cos, -sin), Z' = (sin, cos)  (giro em torno de Y, como no Godot)
-        lx = X * cr - Z * sr
-        lz = X * sr + Z * cr
-        inside = (np.abs(lx) <= hw) & (np.abs(lz) <= hd)
-        sub = self.a[r0:r1, c0:c1]
-        if (sub & inside).any():
-            return False
-        if mark:
-            sub |= inside
-        return True
+        return _occ_rect(self.a, self.x0, self.z0, self.res, float(cx), float(cz), float(w), float(d), float(rot), float(pad), mark)
 
 
 class CityPlan:
@@ -123,17 +148,43 @@ class CityPlan:
         self.water = None
         self.slope = None
         self.highways = []
+        self.namer = StreetNamer(np.random.default_rng(int(src.get("semente", 1)) + 77))
+        self.areas = []          # praças, campos, cemitérios, pátios de escola...
+        self.water_u8 = None
+        self.wcls = None         # 0 seco, 1 córrego, 2 rio, 3 água larga (lago, mar)
+        self.edge_d = None
 
     # ------------------------------------------------------------------ bairros
 
-    def build_districts(self):
+    def build_districts(self, h=None, roads=None):
+        """Mancha urbana e bairros. O contorno desenhado é só o ponto de partida: a cidade real
+        tem borda rasgada, estica ao longo das rodovias, não sobe encosta forte (só a favela
+        sobe) e deixa morros verdes no meio."""
         g, rng, nz = self.g, self.rng, self.nz
         X, Z = self.info["X"], self.info["Z"]
         land = self.info["land"]
-        style_map = {}
-        for c in self.src["cidades"]:
+        res = g.res
+        slope = None
+        if h is not None:
+            gz, gx = np.gradient(ndimage.gaussian_filter(h, 40.0 / res), res)
+            slope = np.hypot(gx, gz)
+        road_d = None
+        if roads:
+            rm = np.ones(g.shape(), bool)
+            for pts in roads:
+                ix = np.clip(np.rint((pts[:, 0] - g.x0) / res).astype(int), 0, g.w - 1)
+                iz = np.clip(np.rint((pts[:, 1] - g.z0) / res).astype(int), 0, g.h - 1)
+                rm[iz, ix] = False
+            road_d = ndimage.distance_transform_edt(rm) * res
+        for ci, c in enumerate(self.src["cidades"]):
             polys = [fractal(km(o), rng, depth=5, rough=0.14, closed=True) for o in c["contornos"]]
-            m = (g.mask_array(polys, scale=1) > 0.5) & land
+            m0 = (g.mask_array(polys, scale=1) > 0.5)
+            sd = (ndimage.distance_transform_edt(m0) - ndimage.distance_transform_edt(~m0)) * res
+            grow = nz.fbm(X / 2700.0 + ci * 7.1, Z / 2700.0 - ci * 3.3, 3) * 950.0 + nz.fbm(X / 800.0 - ci, Z / 800.0 + ci * 2.0, 3) * 320.0 \
+                + nz.fbm(X / 240.0 + ci, Z / 240.0, 2) * 90.0
+            if road_d is not None:
+                grow = grow + 850.0 * np.exp(-road_d / 300.0)
+            m = ((sd + grow) > 0) & land & (sd > -2200.0)
             ids = []
             seeds = []
             for b in c["bairros"]:
@@ -145,10 +196,35 @@ class CityPlan:
             jj, ii = np.nonzero(m)
             px = g.xs[ii]
             pz = g.zs[jj]
-            wpx = px + 260 * nz.fbm(px / 900.0, pz / 900.0, 3)
-            wpz = pz + 260 * nz.fbm(px / 900.0 + 31, pz / 900.0 - 7, 3)
+            wpx = px + 430 * nz.fbm(px / 1000.0, pz / 1000.0, 3) + 110 * nz.fbm(px / 230.0 + 5, pz / 230.0, 3)
+            wpz = pz + 430 * nz.fbm(px / 1000.0 + 31, pz / 1000.0 - 7, 3) + 110 * nz.fbm(px / 230.0, pz / 230.0 + 9, 3)
             _, k = cKDTree(np.array(seeds)).query(np.stack([wpx, wpz], axis=1))
-            self.district_map[jj, ii] = np.array(ids, np.uint8)[k]
+            dm = np.zeros(g.shape(), np.uint8)
+            dm[jj, ii] = np.array(ids, np.uint8)[k]
+            if slope is not None:
+                lim = np.full(g.shape(), 9.0, np.float32)
+                for did in ids:
+                    lim[dm == did] = STYLES[self.districts[did - 1]["estilo"]].get("steep", 0.4) * 0.8 + 0.06
+                keep_pa = self._in_pa(X, Z, pad=120.0)
+                m &= (slope <= lim) | keep_pa
+                # pedaços soltos pequenos somem; buraco pequeno no meio da cidade fecha
+                lab, n = ndimage.label(m)
+                if n > 1:
+                    sizes = ndimage.sum(m, lab, np.arange(1, n + 1)) * res * res
+                    small = np.concatenate([[False], sizes < 90000.0])
+                    m &= ~small[lab]
+                dm[~m] = 0
+                # a cidade para atrás da areia: praia de verdade na frente da orla (menos porto,
+                # pátio industrial, palafita e aeroporto, que vão até a água)
+                if "beach_w" in self.info:
+                    shore_ok = np.ones(g.shape(), bool)
+                    for did in ids:
+                        if self.districts[did - 1]["estilo"] in ("porto", "industrial", "palafitas", "aeroporto"):
+                            shore_ok[dm == did] = False
+                    cut = (self.info["d_land"] < self.info["beach_w"]) & (h < 5.0) & (slope < 0.25) & shore_ok & ~keep_pa
+                    m &= ~cut
+                    dm[~m] = 0
+            self.district_map[m] = dm[m]
             self.city_mask |= m
             self.cities.append({"id": c["id"], "nome": c["nome"], "ordem": c.get("ordem", 0), "mask": m, "def": c, "ids": ids})
         for v in self.src["vilas"]:
@@ -158,16 +234,23 @@ class CityPlan:
             circ = np.stack([c[0] + np.cos(ang) * r, c[1] + np.sin(ang) * r], axis=1)
             poly = fractal(circ, rng, depth=4, rough=0.25, closed=True)
             m = (g.mask_array([poly], scale=1) > 0.5) & land
+            if road_d is not None:
+                near = np.hypot(X - c[0], Z - c[1]) < r * 2.6
+                m |= near & land & (road_d < 90.0 + 60.0 * nz.fbm(X / 300.0, Z / 300.0, 2))
+            if slope is not None:
+                m &= slope < 0.34
             did = len(self.districts) + 1
             self.districts.append({"id": did, "nome": v["nome"], "cidade": v["nome"], "cidade_id": "vila", "classe": "—",
                                    "estilo": v.get("estilo", "vila"), "c": c, "ang": rng.uniform(-0.5, 0.5)})
-            self.district_map[m & (self.district_map == 0)] = did
+            m &= self.district_map == 0
+            self.district_map[m] = did
             self.city_mask |= m
             self.cities.append({"id": "vila_%d" % did, "nome": v["nome"], "ordem": 0, "mask": m, "def": None, "ids": [did], "vila": True})
         for d in self.districts:
             fs = FLAT.get(d["estilo"], 0.9)
             self.flat_strength[self.district_map == d["id"]] = fs
-        self.flat_strength = ndimage.gaussian_filter(self.flat_strength, 3.0)
+        self.flat_strength = ndimage.gaussian_filter(self.flat_strength, 60.0 / res)
+        self.edge_d = (ndimage.distance_transform_edt(self.city_mask) * res).astype(np.float32)
 
     # ------------------------------------------------------------------ ruas
 
@@ -178,7 +261,7 @@ class CityPlan:
     def _ok_street(self, did_dil, pts, steep):
         g = self.g
         ok = g.nearest(did_dil, pts[:, 0], pts[:, 1]) > 0
-        ok &= g.nearest(self.water.astype(np.uint8), pts[:, 0], pts[:, 1]) == 0
+        ok &= g.nearest(self.water_u8, pts[:, 0], pts[:, 1]) == 0
         ok &= g.nearest(self.slope, pts[:, 0], pts[:, 1]) < steep
         ok &= ~self._in_pa(pts[:, 0], pts[:, 1])
         return ok
@@ -245,14 +328,219 @@ class CityPlan:
 
     def _authored_avenues(self, c):
         out = []
+        g = self.g
         for av in c.get("avenidas", []):
             pts = catmull(km(av["pontos"]), 10.0)
-            ok = ~self._in_pa(pts[:, 0], pts[:, 1], pad=4.0)
-            ok &= self.g.nearest(self.water.astype(np.uint8), pts[:, 0], pts[:, 1]) == 0
+            wc = g.nearest(self.wcls, pts[:, 0], pts[:, 1])
+            wet = wc > 0
+            bridge = np.zeros(len(pts), bool)
+            # água estreita no caminho vira ponte; água larga corta a avenida
+            runs = np.split(np.arange(len(pts)), np.nonzero(np.diff(wet.astype(np.int8)) != 0)[0] + 1)
+            for r in runs:
+                if wet[r[0]] and r[0] > 0 and r[-1] < len(pts) - 1 and len(r) * 10.0 <= 340.0 and wc[r].max() < 3:
+                    bridge[max(0, r[0] - 1):r[-1] + 2] = True
+            ok = ~self._in_pa(pts[:, 0], pts[:, 1], pad=4.0) & (~wet | bridge)
             runs = np.split(np.arange(len(pts)), np.nonzero(np.diff(ok.astype(np.int8)) != 0)[0] + 1)
             for r in runs:
                 if ok[r[0]] and len(r) >= 3:
-                    out.append({"pts": pts[r], "cls": "avenida", "nome": av["nome"], "dist": 0})
+                    out.append({"pts": pts[r], "cls": "avenida", "nome": av["nome"], "dist": 0, "autoral": True, "bridge": np.where(bridge[r], 2, 0).astype(np.uint8)})
+        return out
+
+    def _reserve(self, city, occ):
+        """Terrenos grandes que existem antes das ruas (cemitério): a malha desvia deles e uma
+        rua contorna o muro."""
+        g, rng = self.g, self.rng
+        city["reservas"] = []
+        out = []
+        if city["def"] is None:
+            return out
+        cand = [self.districts[i - 1] for i in city["ids"] if self.districts[i - 1]["estilo"] in ("casas", "residencial_medio", "conjunto", "centro_historico", "vila")]
+        n = 2 if len(city["ids"]) > 18 else 1
+        for _ in range(200):
+            if n <= 0 or not cand:
+                break
+            d = cand[int(rng.integers(len(cand)))]
+            jj, ii = np.nonzero(self.district_map == d["id"])
+            if len(jj) < 50:
+                continue
+            k = int(rng.integers(len(jj)))
+            c = np.array([g.xs[ii[k]], g.zs[jj[k]]])
+            w, dd = rng.uniform(150, 220), rng.uniform(110, 160)
+            rot = d["ang"] + rng.normal(0, 0.08)
+            a = {"tipo": "cemiterio", "x": float(c[0]), "z": float(c[1]), "w": float(w), "d": float(dd), "rot": float(rot), "dist": d["id"]}
+            poly = _rect_poly(a, 0.0)
+            ok = True
+            for q in list(poly) + [c]:
+                if g.nearest(self.district_map, q[0], q[1]) != d["id"] or g.nearest(self.water_u8, q[0], q[1]) or g.nearest(self.slope, q[0], q[1]) > 0.1 \
+                        or g.nearest(self.edge_d, q[0], q[1]) < 120.0 or self._in_pa(q[0], q[1], pad=60.0):
+                    ok = False
+                    break
+            if not ok or not occ.try_rect(c[0], c[1], w + 16.0, dd + 16.0, rot, pad=2.0, mark=False):
+                continue
+            occ.try_rect(c[0], c[1], w, dd, rot, pad=0.5, mark=True)
+            self.areas.append(a)
+            city["reservas"].append(_rect_poly(a, 5.0))
+            rp = _rect_poly(a, 7.5)
+            ring = _densify_closed(np.vstack([rp, rp[:1]]))
+            out.append({"pts": ring, "cls": "rua", "dist": d["id"], "nome": self.namer.name("rua", d["id"], d["estilo"]),
+                        "bridge": np.zeros(len(ring), np.uint8)})
+            n -= 1
+        return out
+
+    def _trace_city(self, city, pre):
+        """Campo de direções da cidade e ruas traçadas sobre ele (ver streets.py)."""
+        g, nz = self.g, self.nz
+        res = g.res
+        m = city["mask"]
+        jj, ii = np.nonzero(m)
+        r0, r1 = max(0, jj.min() - 6), min(g.h, jj.max() + 7)
+        c0, c1 = max(0, ii.min() - 6), min(g.w, ii.max() + 7)
+        sl = (slice(r0, r1), slice(c0, c1))
+        dm = self.district_map[sl]
+        H, W = dm.shape
+        ox, oz = g.xs[c0], g.zs[r0]
+        sub = Grid(ox, oz, ox + (W - 1) * res, oz + (H - 1) * res, res)
+        X, Z = np.meshgrid(sub.xs, sub.zs)
+        c2 = np.zeros((H, W))
+        s2 = np.zeros((H, W))
+        dsa = np.zeros((H, W))
+        dsb = np.zeros((H, W))
+        avn = np.zeros((H, W), np.uint8)
+        allow = np.zeros((H, W), np.uint8)
+        steep = np.full((H, W), 0.5)
+        wig = np.zeros((H, W))
+        terr = np.zeros((H, W))
+        for did in city["ids"]:
+            d = self.districts[did - 1]
+            st = STYLES[d["estilo"]]
+            if d["estilo"] in ("superquadra", "eixo"):
+                continue
+            sel = (dm == did) & m[sl]
+            if not sel.any():
+                continue
+            org = st.get("org", 0.3)
+            wgt = 1.25 - org
+            c2[sel] = math.cos(2 * d["ang"]) * wgt
+            s2[sel] = math.sin(2 * d["ang"]) * wgt
+            dsa[sel] = st["bz"]
+            dsb[sel] = st["bx"]
+            avn[sel] = st["av_every"]
+            allow[sel] = 1
+            steep[sel] = st.get("steep", 0.4) + 0.15
+            wig[sel] = 0.10 + 0.5 * org
+            terr[sel] = 0.7 + 2.8 * org
+        if not allow.any():
+            return []
+        sig = 70.0 / res
+        c2 = ndimage.gaussian_filter(c2, sig)
+        s2 = ndimage.gaussian_filter(s2, sig)
+        a_f = np.maximum(ndimage.gaussian_filter(allow.astype(np.float64), 30.0 / res), 1e-3)
+        fill_a = ndimage.gaussian_filter(dsa, 30.0 / res) / a_f
+        fill_b = ndimage.gaussian_filter(dsb, 30.0 / res) / a_f
+        dsa = np.where(allow > 0, fill_a, dsa)
+        dsb = np.where(allow > 0, fill_b, dsb)
+        # relevo: na encosta a rua segue a curva de nível
+        hs = ndimage.gaussian_filter(self.h[sl], 30.0 / res)
+        gz, gx = np.gradient(hs, res)
+        slope = np.hypot(gx, gz)
+        phi = np.arctan2(gz, gx) + math.pi / 2
+        wt = smoothstep(0.035, 0.2, slope) * terr
+        c2 += np.cos(2 * phi) * wt
+        s2 += np.sin(2 * phi) * wt
+        # água: perto da praia, do rio e do lago a rua corre paralela à margem
+        big = (self.wcls[sl] >= 2)
+        if big.any():
+            dw = ndimage.distance_transform_edt(~big) * res
+            gz, gx = np.gradient(ndimage.gaussian_filter(dw, 50.0 / res), res)
+            phi = np.arctan2(gz, gx) + math.pi / 2
+            ww = 2.0 * np.exp(-dw / 190.0)
+            c2 += np.cos(2 * phi) * ww
+            s2 += np.sin(2 * phi) * ww
+        # avenidas desenhadas e rodovias puxam a malha para o próprio rumo
+        acc = FieldAcc(sub, ["c", "s"])
+        for ln in pre:
+            p = ln["pts"]
+            t = np.gradient(p, axis=0)
+            a2 = 2 * np.arctan2(t[:, 1], t[:, 0])
+            acc.add(p, {"c": np.cos(a2), "s": np.sin(a2)}, 330.0)
+        near = np.isfinite(acc.d)
+        wr = np.where(near, 3.0 * np.exp(-np.where(near, acc.d, 0.0) / 120.0), 0.0)
+        c2 += acc.v["c"] * wr
+        s2 += acc.v["s"] * wr
+        # ruído: ninguém traça rua com régua (menos ainda na favela)
+        o = city["ids"][0] * 3.7
+        th = 0.5 * np.arctan2(s2, c2) + nz.fbm(X / 340.0 + o, Z / 340.0 - o, 3) * wig * (1.0 - 0.8 * np.clip(wr / 3.0, 0, 1))
+        c2 = np.cos(2 * th)
+        s2 = np.sin(2 * th)
+        allow &= (np.hypot(*np.gradient(ndimage.gaussian_filter(self.h[sl], 1.0), res)[::-1]) < steep).astype(np.uint8)
+        allow &= (~self._in_pa(X, Z, pad=12.0)).astype(np.uint8)
+        for hw in self.highways:
+            if hw["cls"] == "pista_aviao":
+                ra = FieldAcc(sub, [])
+                ra.add(hw["pts"], {}, hw.get("largura", 50) * 0.5 + 90.0)
+                allow[np.isfinite(ra.d)] = 0
+        if city.get("reservas"):
+            allow[sub.mask_array(city["reservas"], scale=2) > 0.3] = 0
+        wcl = self.wcls[sl].astype(np.uint8)
+        # sementes: centro de cada bairro e uma malha de reserva (para ilhas e cantos isolados)
+        seeds = []
+        for did in city["ids"]:
+            d = self.districts[did - 1]
+            seeds.append((d["c"][0] - ox, d["c"][1] - oz, 0))
+            seeds.append((d["c"][0] - ox, d["c"][1] - oz, 1))
+        jj2, ii2 = np.nonzero(allow[::5, ::5])
+        for k in self.rng.permutation(len(jj2)):
+            seeds.append((ii2[k] * 5 * res, jj2[k] * 5 * res, k % 2))
+        pre_x, pre_z, pre_start = [], [], [0]
+        for ln in pre:
+            pre_x.append(ln["pts"][:, 0] - ox)
+            pre_z.append(ln["pts"][:, 1] - oz)
+            pre_start.append(pre_start[-1] + len(ln["pts"]))
+        pre_x = np.concatenate(pre_x) if pre_x else np.zeros(0)
+        pre_z = np.concatenate(pre_z) if pre_z else np.zeros(0)
+        area = float(allow.sum()) * res * res
+        max_pts = int(area / 40.0) + 200000
+        px, pz, pf, ls, lf, lav = streetgen.trace(c2, s2, dsa, dsb, allow, wcl, avn, res, pre_x, pre_z, np.array(pre_start, np.int64),
+                                                  np.array(seeds, np.float64).reshape(-1, 3), 8.0, max_pts, int(city["ids"][0]))
+        out = []
+        for li in range(len(ls) - 1):
+            a, b = ls[li], ls[li + 1]
+            if b - a < 3:
+                continue
+            pts = np.stack([px[a:b] + ox, pz[a:b] + oz], axis=1)
+            fl = pf[a:b].copy()
+            # a cabeceira da ponte também é ponte (rampa suave)
+            br = ndimage.binary_dilation(fl > 0, iterations=1)
+            did = g.nearest(self.district_map, pts[:, 0], pts[:, 1]).astype(np.int64)
+            code = np.zeros(len(pts), np.int64)
+            for u in np.unique(did):
+                if u == 0:
+                    continue
+                st = STYLES[self.districts[u - 1]["estilo"]]
+                base = st.get("street", "rua")
+                cls = base
+                if lav[li]:
+                    cls = "rua" if base == "viela" else "avenida"
+                code[did == u] = u * 4 + {"rua": 0, "avenida": 1, "viela": 2}[cls]
+            # fora de bairro (ponte, beirada): herda do vizinho
+            for k in range(1, len(code)):
+                if code[k] == 0:
+                    code[k] = code[k - 1]
+            for k in range(len(code) - 2, -1, -1):
+                if code[k] == 0:
+                    code[k] = code[k + 1]
+            cuts = np.nonzero(np.diff(code) != 0)[0] + 1
+            mid = int(code[len(code) // 2])
+            nome = ""
+            if mid:
+                nome = self.namer.name(["rua", "avenida", "viela"][mid % 4], mid // 4, self.districts[mid // 4 - 1]["estilo"])
+            i0 = 0
+            for cut in list(cuts) + [len(code)]:
+                i1 = min(cut + 1, len(code))
+                if i1 - i0 >= 2 and code[i0] != 0:
+                    out.append({"pts": pts[i0:i1], "cls": ["rua", "avenida", "viela"][code[i0] % 4], "dist": int(code[i0] // 4), "nome": nome,
+                                "bridge": np.where(br[i0:i1], 2, 0).astype(np.uint8)})
+                i0 = cut
         return out
 
     # ------------------------------------------------------------------ prédios
@@ -266,10 +554,10 @@ class CityPlan:
                 return k
         return lots[-1][0]
 
-    def _floors(self, style, kind):
+    def _floors(self, style, kind, central=0.5):
         lo, hi = FLOORS_BY_STYLE.get((style, kind), FLOORS[kind])
-        # mais baixos são mais comuns
-        t = self.rng.random() ** 1.6
+        # mais baixos são mais comuns; no miolo da cidade os prédios sobem
+        t = self.rng.random() ** (2.3 - 1.4 * central)
         return int(round(lo + (hi - lo) * t))
 
     def _place_along(self, occ, st_line, d, out):
@@ -306,19 +594,25 @@ class CityPlan:
                 fx, fz = -nrm
                 rot = math.atan2(fx, fz)
                 s += w + self.rng.uniform(*st["gap"])
-                if self.rng.random() < st.get("empty", 0.0):
+                edge = float(g.nearest(self.edge_d, cpos[0], cpos[1]))
+                if self.rng.random() < st.get("empty", 0.0) + 0.5 * (1.0 - min(1.0, edge / 240.0)) ** 2:
                     continue
                 if self._in_pa(cpos[0], cpos[1], pad=8.0 + max(w, dd) * 0.5):
                     continue
                 if g.nearest(self.district_map, cpos[0], cpos[1]) != d["id"] and self.rng.random() < 0.7:
                     continue
-                water = g.nearest(self.water.astype(np.uint8), cpos[0], cpos[1]) > 0
+                water = g.nearest(self.water_u8, cpos[0], cpos[1]) > 0
                 if water and not st.get("water_ok"):
                     continue
                 if g.nearest(self.slope, cpos[0], cpos[1]) > st.get("steep", 0.45):
                     continue
                 if not occ.try_rect(cpos[0], cpos[1], w, dd, rot, pad=0.3):
-                    continue
+                    # não coube: tenta um lote mais raso (fundo de quadra apertado)
+                    dd2 = dd * 0.62
+                    cpos = p + nrm * (corr + setback + dd2 * 0.5)
+                    if dd2 < 5.0 or not occ.try_rect(cpos[0], cpos[1], w, dd2, rot, pad=0.3):
+                        continue
+                    dd = dd2
                 b = self._make(cpos, w, dd, rot, kind, d)
                 if water or kind == "palafita":
                     self._stilts(b)
@@ -333,7 +627,8 @@ class CityPlan:
             flags |= FL_GLASS
         if kind in ("casa", "sobrado", "mansao") and dist["estilo"] in ("casas", "casas_nobres", "mansoes", "condominio", "residencial_medio"):
             flags |= FL_WALL
-        return {"x": float(c[0]), "z": float(c[1]), "w": float(w), "d": float(d), "rot": float(rot), "floors": self._floors(dist["estilo"] if dist else "", kind),
+        central = float(np.clip(self.g.nearest(self.edge_d, c[0], c[1]) / 1700.0, 0, 1))
+        return {"x": float(c[0]), "z": float(c[1]), "w": float(w), "d": float(d), "rot": float(rot), "floors": self._floors(dist["estilo"] if dist else "", kind, central),
                 "kind": K[kind], "pal": int(self.rng.integers(0, 256)), "flags": flags, "dist": dist["id"] if dist else 0}
 
     def _stilts(self, b):
@@ -359,7 +654,7 @@ class CityPlan:
             x, z = xs[k] + self.rng.uniform(-8, 8), zs[k] + self.rng.uniform(-8, 8)
             if self._in_pa(x, z, 10):
                 continue
-            water = g.nearest(self.water.astype(np.uint8), x, z) > 0
+            water = g.nearest(self.water_u8, x, z) > 0
             if water and not st.get("water_ok"):
                 continue
             if g.nearest(self.slope, x, z) > st.get("steep", 0.9):
@@ -392,7 +687,7 @@ class CityPlan:
                 cx, cz = c[0] + qx * S + S / 2, c[1] + qz * S + S / 2
                 if g.nearest(self.district_map, cx, cz) != d["id"]:
                     continue
-                if g.nearest(self.water.astype(np.uint8), cx, cz):
+                if g.nearest(self.water_u8, cx, cz):
                     continue
                 # via interna em anel
                 ring = np.array([[cx - 110, cz - 110], [cx + 110, cz - 110], [cx + 110, cz + 110], [cx - 110, cz + 110], [cx - 110, cz - 110]])
@@ -426,6 +721,122 @@ class CityPlan:
             out.append({"x": c[0] + 940, "z": c[1] + dz, "w": 22.0, "d": 22.0, "rot": 0.0, "floors": 28, "kind": K["torre"], "pal": 1, "flags": FL_GLASS, "dist": d["id"]})
         out.append({"x": c[0] - 200, "z": c[1] + 60, "w": 60.0, "d": 60.0, "rot": 0.0, "floors": 3, "kind": K["igreja"], "pal": 250, "flags": 0, "dist": d["id"]})
 
+    def _squares(self, city, occ, traced, out):
+        """Praças, campos de futebol, cemitérios, igreja matriz, escolas e postos: o que todo
+        bairro brasileiro tem. Entram antes das casas, encostados numa rua."""
+        g, rng = self.g, self.rng
+        by_d = {}
+        for ln in traced:
+            if ln["cls"] != "viela" or STYLES[self.districts[ln["dist"] - 1]["estilo"]].get("street") == "viela":
+                by_d.setdefault(ln["dist"], []).append(ln)
+        res2 = g.res * g.res
+
+        def spot(d, w, dd, tries=30, only_av=False, max_slope=0.16):
+            lines = by_d.get(d["id"], [])
+            if only_av:
+                lines = [ln for ln in lines if ln["cls"] == "avenida"]
+            for _ in range(tries):
+                if not lines:
+                    return None
+                ln = lines[int(rng.integers(len(lines)))]
+                p = ln["pts"]
+                if len(p) < 4:
+                    continue
+                k = int(rng.integers(1, len(p) - 2))
+                if ln["bridge"][k]:
+                    continue
+                tg = p[k + 1] - p[k - 1]
+                tg = tg / max(np.linalg.norm(tg), 1e-6)
+                nrm = np.array([-tg[1], tg[0]]) * rng.choice([-1, 1])
+                c = p[k] + nrm * (CORRIDOR.get(ln["cls"], 6.5) + 1.0 + dd * 0.5)
+                rot = math.atan2(-nrm[0], -nrm[1])
+                if g.nearest(self.district_map, c[0], c[1]) != d["id"] or g.nearest(self.water_u8, c[0], c[1]):
+                    continue
+                if g.nearest(self.slope, c[0], c[1]) > max_slope or self._in_pa(c[0], c[1], pad=20.0 + max(w, dd)):
+                    continue
+                if occ.try_rect(c[0], c[1], w, dd, rot, pad=1.0, mark=True):
+                    return c, rot, nrm
+            return None
+
+        def area(tipo, d, c, w, dd, rot):
+            self.areas.append({"tipo": tipo, "x": float(c[0]), "z": float(c[1]), "w": float(w), "d": float(dd), "rot": float(rot), "dist": d["id"]})
+
+        first_church = True
+        for did in city["ids"]:
+            d = self.districts[did - 1]
+            est = d["estilo"]
+            if est in ("superquadra", "eixo", "parque", "aeroporto", "porto"):
+                continue
+            a_km2 = float((self.district_map == did).sum()) * res2 / 1e6
+            if a_km2 <= 0.01:
+                continue
+            fav = est in ("favela", "palafitas")
+            ind = est == "industrial"
+            # igreja matriz de frente para a praça (centros e vilas)
+            if est in ("centro_historico", "vila", "alpino") or (first_church and not fav and not ind):
+                sp = spot(d, 84.0, 62.0)
+                if sp:
+                    c, rot, nrm = sp
+                    area("praca", d, c, 84.0, 62.0, rot)
+                    ch = c + nrm * (31.0 + 4.0 + 17.0)
+                    if occ.try_rect(ch[0], ch[1], 20.0, 34.0, rot, pad=1.0):
+                        out.append({"x": float(ch[0]), "z": float(ch[1]), "w": 20.0, "d": 34.0, "rot": float(rot), "floors": 3, "kind": K["igreja"],
+                                    "pal": int(rng.integers(0, 256)), "flags": 0, "dist": did})
+                    first_church = False
+            if not ind:
+                n_pr = int(rng.poisson(a_km2 * (0.9 if fav else 2.6)))
+                for _ in range(n_pr):
+                    w, dd = rng.uniform(46, 96), rng.uniform(36, 70)
+                    if fav:
+                        w, dd = rng.uniform(18, 30), rng.uniform(14, 24)
+                    sp = spot(d, w, dd)
+                    if sp:
+                        area("praca", d, sp[0], w, dd, sp[1])
+                # campo de futebol: de terra na periferia, gramado no bairro bom
+                n_cp = int(rng.poisson(a_km2 * (1.5 if fav or est in ("casas", "conjunto", "vila") else 0.5)))
+                if est in ("orla_alta", "centro_alto", "torres", "centro_historico", "alpino"):
+                    n_cp = 0          # no miolo da cidade não sobra terreno para campo
+                for _ in range(n_cp):
+                    w, dd = (rng.uniform(52, 70), rng.uniform(32, 42)) if fav else (rng.uniform(90, 105), rng.uniform(58, 68))
+                    sp = spot(d, w, dd, max_slope=0.10 if fav else 0.06)
+                    if sp:
+                        area("campo_terra" if fav or est in ("casas", "conjunto", "vila") else "campo_grama", d, sp[0], w, dd, sp[1])
+                # escola (uma a cada ~0,7 km²)
+                for _ in range(int(rng.poisson(a_km2 * (1.0 if fav else 1.4)))):
+                    w, dd = rng.uniform(44, 64), rng.uniform(22, 30)
+                    sp = spot(d, w + 16.0, dd + 26.0)
+                    if sp:
+                        c, rot, _n = sp
+                        out.append({"x": float(c[0]), "z": float(c[1]), "w": float(w), "d": float(dd), "rot": float(rot), "floors": int(rng.integers(2, 4)),
+                                    "kind": K["campus"], "pal": int(rng.integers(0, 256)), "flags": 0, "dist": did})
+                        area("escola", d, c, w + 16.0, dd + 26.0, rot)
+                # igrejas de bairro
+                for _ in range(int(rng.poisson(a_km2 * 1.1))):
+                    sp = spot(d, 16.0, 28.0)
+                    if sp:
+                        c, rot, _n = sp
+                        out.append({"x": float(c[0]), "z": float(c[1]), "w": 14.0, "d": 24.0, "rot": float(rot), "floors": 2, "kind": K["igreja"],
+                                    "pal": int(rng.integers(0, 256)), "flags": 0, "dist": did})
+            # posto de gasolina na avenida
+            for _ in range(int(rng.poisson(a_km2 * 0.9))):
+                sp = spot(d, 36.0, 26.0, tries=12, only_av=True)
+                if sp:
+                    c, rot, _n = sp
+                    out.append({"x": float(c[0]), "z": float(c[1]), "w": 30.0, "d": 20.0, "rot": float(rot), "floors": 1, "kind": K["posto"],
+                                "pal": int(rng.integers(0, 256)), "flags": 0, "dist": did})
+        # cemitério e rodoviária: um por cidade (dois cemitérios nas grandes)
+        if city["def"] is not None:
+            cand = [self.districts[i - 1] for i in city["ids"] if self.districts[i - 1]["estilo"] in ("casas", "residencial_medio", "conjunto", "vila", "centro_historico")]
+            rng.shuffle(cand)
+            for d in cand:
+                sp = spot(d, 120.0, 80.0, tries=60, only_av=True) or spot(d, 120.0, 80.0, tries=60)
+                if sp:
+                    c, rot, _n = sp
+                    out.append({"x": float(c[0]), "z": float(c[1]), "w": 86.0, "d": 34.0, "rot": float(rot), "floors": 2, "kind": K["terminal"],
+                                "pal": 9, "flags": 0, "dist": d["id"]})
+                    area("rodoviaria", d, c, 120.0, 80.0, rot)
+                    break
+
     def build_streets_and_buildings(self):
         g = self.g
         streets = []
@@ -447,37 +858,45 @@ class CityPlan:
                 inb = (p[:, 0] > x0) & (p[:, 0] < x1) & (p[:, 1] > z0) & (p[:, 1] < z1)
                 if inb.any():
                     occ.mark_line(p[inb], 14.0 if hw["cls"] != "pista_aviao" else hw.get("largura", 50) * 0.5 + 30)
-            per_district = {}
-            for did in city["ids"]:
-                d = self.districts[did - 1]
-                dm = self.district_map == did
-                dil = ndimage.binary_dilation(dm, iterations=1).astype(np.uint8)
-                st = STYLES[d["estilo"]]
-                lines = []
-                if d["estilo"] not in ("superquadra", "eixo"):
-                    lines = self._grid_lines(d, dil, st.get("steep", 0.4) + 0.15)
-                per_district[did] = (d, dm, lines)
-                city_streets += lines
+            pre = list(city_streets)
+            for hw in self.highways:
+                if hw["cls"] in ("rodovia", "rodovia_dupla", "estrada_terra"):
+                    p = hw["pts"]
+                    inb = (p[:, 0] > x0) & (p[:, 0] < x1) & (p[:, 1] > z0) & (p[:, 1] < z1)
+                    if inb.sum() >= 2:
+                        runs = np.split(np.arange(len(p)), np.nonzero(np.diff(inb.astype(np.int8)) != 0)[0] + 1)
+                        for r in runs:
+                            if inb[r[0]] and len(r) >= 2:
+                                pre.append({"pts": p[r]})
+            for s_ in city_streets:
+                occ.mark_line(s_["pts"], CORRIDOR["avenida"])
+            ring = self._reserve(city, occ)
+            pre += ring
+            city_streets += ring
+            traced = self._trace_city(city, pre)
+            city_streets += traced
             # ordem: avenidas primeiro (ocupam o espaço), depois ruas, depois becos
             rank = {"avenida": 0, "rua": 1, "viela": 2, "passarela": 3}
             city_streets.sort(key=lambda s: rank.get(s["cls"], 4))
             for s_ in city_streets:
                 occ.mark_line(s_["pts"], CORRIDOR.get(s_["cls"], 6.0) - 0.2)
-            for did, (d, dm, lines) in per_district.items():
-                st = STYLES[d["estilo"]]
+            self._squares(city, occ, traced, buildings)
+            for did in city["ids"]:
+                d = self.districts[did - 1]
+                dm = self.district_map == did
                 if d["estilo"] == "superquadra":
                     self._superquadras(occ, d, dm, buildings, city_streets)
-                    continue
-                if d["estilo"] == "eixo":
+                elif d["estilo"] == "eixo":
                     self._eixo(occ, d, buildings)
-                    continue
-                for ln in lines:
-                    self._place_along(occ, ln, d, buildings)
-                if st.get("fill"):
-                    self._fill(occ, d, buildings, dm)
+            for ln in traced:
+                self._place_along(occ, ln, self.districts[ln["dist"] - 1], buildings)
+            for did in city["ids"]:
+                d = self.districts[did - 1]
+                if STYLES[d["estilo"]].get("fill"):
+                    self._fill(occ, d, buildings, self.district_map == did)
             # avenidas desenhadas também ganham prédios (do bairro onde estão)
             for s_ in city_streets:
-                if s_.get("nome"):
+                if s_.get("autoral"):
                     mid = s_["pts"][len(s_["pts"]) // 2]
                     did = int(g.nearest(self.district_map, mid[0], mid[1]))
                     if did:
@@ -522,7 +941,7 @@ class CityPlan:
                 side = self.rng.choice([-1, 1])
                 nrm = np.array([-tg[1], tg[0]]) * side
                 c = p[k] + nrm * 34.0
-                if not g.nearest(self.city_mask.astype(np.uint8), c[0], c[1]) and not g.nearest(self.water.astype(np.uint8), c[0], c[1]) and g.nearest(self.slope, c[0], c[1]) < 0.2:
+                if not g.nearest(self.city_mask.astype(np.uint8), c[0], c[1]) and not g.nearest(self.water_u8, c[0], c[1]) and g.nearest(self.slope, c[0], c[1]) < 0.2:
                     rot = math.atan2(-nrm[0], -nrm[1])
                     out.append({"x": c[0], "z": c[1], "w": 34.0, "d": 22.0, "rot": rot, "floors": 1, "kind": K["posto"], "pal": int(self.rng.integers(0, 256)), "flags": 0, "dist": 0})
                     # povoado de beira de estrada em volta de alguns postos
@@ -533,7 +952,7 @@ class CityPlan:
                             sd = self.rng.choice([-1, 1])
                             nn = np.array([-tg[1], tg[0]]) * sd
                             cc = p[kk] + nn * self.rng.uniform(22, 40)
-                            if g.nearest(self.slope, cc[0], cc[1]) > 0.25 or g.nearest(self.water.astype(np.uint8), cc[0], cc[1]):
+                            if g.nearest(self.slope, cc[0], cc[1]) > 0.25 or g.nearest(self.water_u8, cc[0], cc[1]):
                                 continue
                             kind = "casa" if self.rng.random() < 0.8 else "comercio"
                             out.append({"x": cc[0], "z": cc[1], "w": self.rng.uniform(8, 12), "d": self.rng.uniform(9, 13), "rot": math.atan2(-nn[0], -nn[1]) + self.rng.normal(0, 0.05),
@@ -556,7 +975,7 @@ class CityPlan:
                 nrm = np.array([-tg[1], tg[0]]) * side
                 off = self.rng.uniform(30, 70)
                 c = p[k] + nrm * off
-                if g.nearest(self.slope, c[0], c[1]) < 0.18 and not g.nearest(self.water.astype(np.uint8), c[0], c[1]) and not g.nearest(self.city_mask.astype(np.uint8), c[0], c[1]):
+                if g.nearest(self.slope, c[0], c[1]) < 0.18 and not g.nearest(self.water_u8, c[0], c[1]) and not g.nearest(self.city_mask.astype(np.uint8), c[0], c[1]):
                     rot = math.atan2(-nrm[0], -nrm[1]) + self.rng.normal(0, 0.2)
                     out.append({"x": c[0], "z": c[1], "w": self.rng.uniform(9, 13), "d": self.rng.uniform(8, 11), "rot": rot, "floors": 1, "kind": K["sitio"], "pal": int(self.rng.integers(0, 256)), "flags": 0, "dist": 0})
                     if self.rng.random() < 0.7:
@@ -572,7 +991,7 @@ class CityPlan:
         for i, s in enumerate(streets):
             allp.append(s["pts"])
             owner.append(np.full(len(s["pts"]), i))
-            s["flags"] = np.zeros(len(s["pts"]), np.uint8)
+            s["flags"] = s["bridge"].copy() if "bridge" in s else np.zeros(len(s["pts"]), np.uint8)
         if not allp:
             return
         P = np.vstack(allp)
@@ -628,6 +1047,12 @@ class CityPlan:
                         "bbox": [float(g.xs[ii].min()), float(g.zs[jj].min()), float(g.xs[ii].max()), float(g.zs[jj].max())],
                         "area_km2": round(len(jj) * g.res * g.res / 1e6, 2)})
         return out
+
+
+def _rect_poly(a, grow):
+    hw, hd = a["w"] * 0.5 + grow, a["d"] * 0.5 + grow
+    c, s = math.cos(a["rot"]), math.sin(a["rot"])
+    return np.array([(a["x"] + lx * c + lz * s, a["z"] - lx * s + lz * c) for lx, lz in ((-hw, -hd), (hw, -hd), (hw, hd), (-hw, hd))])
 
 
 def _densify_closed(ring):

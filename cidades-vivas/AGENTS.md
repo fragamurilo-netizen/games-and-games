@@ -2,8 +2,9 @@
 
 Mundo aberto isométrico em Godot 4.7.2 (Forward+, PC), ambientado em 2026, com cinco cidades
 feitas uma por vez. Jogo +18: crime, violência e vida adulta dos moradores. Sexo só entre adultos, mostrado
-com realismo mas sem ser explícito, e nunca violência sexual; crianças e adolescentes ficam fora de todo conteúdo sexual e não
-podem ser atacados. Design completo em `docs/gdd/`. Leia também o `AGENTS.md` da raiz.
+com realismo mas sem ser explícito, e nunca violência sexual; crianças e adolescentes ficam fora de todo conteúdo sexual.
+Crianças (até 12) não podem ser atacadas; adolescentes (13 a 17) brigam mas nunca morrem e só
+namoram entre eles, de forma inocente (`docs/gdd/04`, `07` e `42`). Design completo em `docs/gdd/`. Leia também o `AGENTS.md` da raiz.
 
 ## Regras
 
@@ -18,6 +19,9 @@ podem ser atacados. Design completo em `docs/gdd/`. Leia também o `AGENTS.md` d
   Assets externos só CC0 e anotados em `docs/ESTILO.md`.
 - O dono quer gráfico detalhado (nível The Sims 1 / The Precinct / Project Zomboid), nunca
   "low-poly". Quinas arredondadas, normais suaves, padrões nos materiais, contorno leve.
+- Sem medo de tamanho: o jogo pode passar de 50 GB e a máquina-alvo é o PC do dono. Não corte
+  detalhe para economizar disco; dados pesados gerados ficam fora do git
+  (`docs/gdd/README.md`, "Tamanho e máquina-alvo").
 - Nada de `.godot/`, `*.import` nem `build/` no git.
 
 ## Rodar
@@ -47,6 +51,8 @@ xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver vulkan 
   (`game.rng`, `game.sim`): escreva o tipo.
 - Números de JSON chegam como `float`: `1 in [1.0]` é falso. Compare com `int(x) == y`.
 - Frente dos personagens e veículos é +Z; esquerda é +X. Trânsito é mão direita.
+- `(dic[k] as PackedInt32Array).append(x)` não grava: o `as` devolve uma cópia. Guarde `Array`
+  comum dentro de `Dictionary`/`Array`, ou leia, altere e grave de volta.
 
 ## Mapa do código
 

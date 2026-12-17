@@ -1,0 +1,189 @@
+# Progresso — o que já foi feito e o que falta
+
+Checklist vivo do GDD, por marco (cap. 8.2) e por sistema. **Atualizado a cada entrega**:
+quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda não completo.
+
+Última atualização: 16/12/2026.
+
+## Resumo
+
+| Marco | Situação |
+|---|---|
+| 0 · Base | feito (PRs 157 e 158) |
+| 1 · Fundação técnica | em andamento |
+| 2 a 14 | não começados |
+
+## Marco 0 · Base (PRs 157 e 158)
+
+- [x] Porto Aurora inicial: orla, praia, morros, quadras, ruas de mão e contramão (#157)
+- [x] Prédios montados por planta em texto, com interior andável e corte de paredes (#157)
+- [x] Trânsito com ~40 veículos, semáforos, PARE, ônibus nos pontos e táxis (#157)
+- [x] Moradores com família, necessidades, empregos, rotina e relações (#157)
+- [x] Crime, testemunhas, estrelas e polícia (#157)
+- [x] Nomes brasileiros por época e região (#158)
+- [x] GDD completo, 46 capítulos e dossiês das cidades (#159)
+
+## Marco 1 · Fundação técnica
+
+**Segurança e regras**
+- [x] `ActionGate` com catálogo de ações e regras por idade (#161)
+- [x] Teste automático por idade no `check`, 0 a 17 anos (#161)
+
+**Interiores**
+- [x] Interior continua visível ao sentar, deitar ou usar um móvel (#161)
+- [ ] Interiores só aparecem ao abrir a porta (cap. 1.7)
+- [ ] Raio-x só dentro do prédio do jogador
+- [ ] Gerador de interiores únicos coerentes com a fachada (cap. 14.7)
+
+**Mundo e streaming**
+- [ ] Streaming por células (fim do travamento ao carregar) (cap. 7.4)
+- [ ] Streaming por andar
+- [ ] Mapa de Costa Verde inteiro em base (terreno, litoral, rios, rodovias)
+
+**Simulação**
+- [ ] Camadas de simulação Perto / Bairro / Cidade (cap. 7.3)
+- [ ] Teste de consistência entre camadas (cap. 33.9)
+- [ ] Núcleo da simulação em C++
+
+**Física e colisão** (cap. 1.6 e 7.2)
+- [x] Jolt como motor de física, com massa e tipo físico por objeto (#161)
+- [x] Objetos leves e médios que tombam, voam e rolam (#161)
+- [x] Carro arremessa ou empurra objetos e sofre dano pela velocidade do impacto (#161)
+- [x] Balanço da carroceria (frenagem, aceleração e curva) (#161)
+- [x] Não atravessar gente: esbarrão faz cambalear e reclamar (#161)
+- [x] Teste de física no CI (`physics_test`) (#161)
+- [x] Ragdoll volta para a animação: levanta de costas ou de bruços (#166)
+- [x] Soco empurra objetos soltos (#161)
+- [x] Pegar objeto (E), largar (E) e arremessar (clique); objeto arremessado machuca e derruba (#161)
+- [x] Mais objetos soltos: poltrona, mesas de bar e café, banqueta, carteira, guarda-sol (#161)
+- [x] Veículo com suspensão por roda e pneus com deriva e limite de aderência (#166)
+- [x] Pessoas empurradas pelo carro em baixa velocidade (#166)
+- [x] Colisão em tudo, com o `check` percorrendo cada andar (cap. 23) (#166, #169)
+- [x] Vidro que quebra, cerca que quebra, hidrante que esguicha (#166)
+- [~] Areia, lama e água mudando como se anda e dirige (água feita; areia e lama em #166)
+- [x] Deformação da lataria por região e peças que soltam (#166, #169)
+
+**Água** (cap. 12.5 e 22.4) — PR da física da água
+- [x] Ondas com refração pelo fundo, empinamento, quebra na arrebentação e séries de ondas
+- [x] Espraiamento na areia, maré pelo relógio do jogo, faixa molhada acompanhando a maré
+- [x] Correntes de retorno (faixa escura sem espuma) e corrente ao longo da praia
+- [x] Espuma da quebra, da espuma que sobra, da beira e do rastro; cáustica e cor pela profundidade
+- [x] Condições do mar: calmo, normal, agitado, ressaca (`data/water.json`)
+- [x] Empuxo (`Floater`): madeira e isopor boiam, metal afunda, onda e corrente levam
+- [x] Nado do jogador: boia na onda, fôlego, correnteza, afogamento; NPC nadando boia
+- [x] Lancha acompanha a onda (arfagem e balanço), encalha no raso; carro afoga o motor
+- [~] Teste `water_test` no CI e fotos; falta conferir o visual numa GPU de verdade
+- [x] Salva-vidas resgatando (jogador e moradores; reanimação na areia), bandeira por condição e no retorno, condição do mar ligada ao clima sem salto nas ondas
+- [x] Moradores no mar: entram andando, ficam no raso, fogem da onda grande, o retorno leva, quem sabe nada de lado, saem com bandeira vermelha
+- [x] Molhado: roupa escurece até onde a água chegou e seca (sol mais rápido, chuva não), pistola falha, celular estraga; fôlego na HUD
+- [~] Clima básico (`Weather`): sol, nublado, chuva, temporal, ressaca; chuva molha o chão (`cv_wet`). Falta o visual da chuva e do céu nublado
+- [~] Rios com correnteza, lagos e piscinas (WaterBody, falta ligar no mapa novo); mergulho; chuva na água e céu fechado; falta surf
+
+**Salvar**
+- [ ] Salvar e carregar o mundo inteiro (cap. 13.5)
+
+**Controles**
+- [ ] Jogar inteiro com controle, ícones do DualSense (cap. 13.3.1)
+
+## Marco 2 · Corpo e movimento
+- [ ] Esqueleto de 65 ossos
+- [ ] Captura própria + motion matching
+- [ ] IK de pés e mãos
+- [x] Ragdoll básico: soco forte, atropelamento, tiro e arremesso derrubam o corpo (#161)
+- [ ] Ragdoll ativo (corpo que tenta se equilibrar e levanta animado)
+- [ ] Rosto e emoções
+- [ ] Criador de personagem
+- [ ] Corpo que muda (cap. 27)
+- [ ] Primeira pessoa
+
+## Marco 3 · Vida funda
+- [ ] Decisão em quatro camadas e planejador do dia
+- [x] Memória e fofoca: base no `LifeSystem` (memória com peso, notícia de boca em boca, fama do jogador). Falta: segredos, mentira, memória de anos
+- [ ] Relações, família e gerações
+- [ ] Economia doméstica e trabalhos de verdade (cap. 25)
+- [ ] Acontecimentos naturais com diretor (cap. 19)
+- [ ] Mente a fundo: crenças, conversa, segredos (cap. 43). Feito: jeito em seis eixos, emoções com meia-vida, percepção (ouvir e ver), reação por jeito e idade, conversa de rua, acontecimentos do dia, agenda pelo jeito
+- [ ] Amor e traição entre adultos (cap. 42)
+- [ ] Namoro adolescente, só entre adolescentes (cap. 42.0)
+- [ ] Camada de linguagem local opcional (cap. 44)
+
+## Marco 4 · Porto Aurora completa
+- [ ] Gerador de território, 6 zonas e 22 bairros
+- [ ] Serviços do dia a dia por bairro
+- [ ] Casa do protagonista (cap. 24)
+- [ ] Celular (cap. 31)
+- [ ] Comprar e possuir (cap. 29)
+- [x] Trânsito realista (cap. 10 e 17): base no mapa gerado (faixas, semáforos, preferencial, perfis de motorista, rota, contorno, buzina, corredor de moto, hora do dia). Falta: viagem do morador no próprio carro, estacionados, ônibus e serviços no mapa gerado, acidente com socorro e guincho
+- [ ] Ônibus com itinerário e rodoviária (cap. 46)
+- [ ] Casas que fazem sentido (cap. 45)
+- [ ] Praia viva no nível da régua visual (cap. 21.10)
+
+**Ruas e calçadas** (cap. 17, 23 e 34)
+- [x] Asfalto com agregado, trilha de pneu, óleo na vaga, remendo, vala de obra, trinca selada, sarjeta de concreto e poça na chuva; tinta das faixas gasta pela idade da rua
+- [x] Calçada por lote (cada casa, loja e prédio calça o seu trecho), calçada verde, faixa de serviço, junta entre vizinhos
+- [x] Meio-fio com quina chanfrada (granito, caiado, concreto) e amarelo nas esquinas e nos prédios públicos
+- [x] Rampa rebaixada com abas e piso tátil de alerta em toda faixa de pedestre, com colisão inclinada
+- [x] Piso tátil direcional na praça e nos prédios públicos, com ramal até a porta
+- [x] Boca de lobo com grelha e tampa, gola de árvore, tronco caiado, folhas e flores de ipê no chão, capim nas juntas
+- [x] Sinalização pintada: PARE, setas, vagas, área de ônibus, lombada com ESCOLA, nariz dos canteiros
+- [x] Poste de concreto com transformador, fiação de média e baixa tensão, cabos de telefonia, ramal até o padrão de cada casa
+- [x] Lixeira de grade, lixeira laranja no poste, orelhão, banca de jornal, frades, placas de trânsito, caçamba de entulho, pingo-de-ouro nos canteiros
+- [x] Quarteirões cheios: lotes nas ruas laterais e nos vãos (sobrado geminado, casa estreita, loja com sobreloja e letreiro, prédio pequeno), miolo repartido em quintais com muro, edícula de laje e caixa d'água, árvore, varal com roupa, tanque e as coisas de cada casa
+- [x] Mapa inteiro: postes de concreto dos dois lados de toda rua e avenida (alternados a cada ~30 m, fora das esquinas, das pontes e das portas), com transformador e lixeira, colisão e poça de luz à noite até onde a vista alcança
+- [x] Mapa inteiro: rua com duas faixas de 3 m e vaga de 2,2 m dos dois lados (10,4 m de leito, calçada de 3 m), eixo amarelo tracejado e marcação das vagas; carros estacionados nos dois meios-fios
+- [ ] Mapa inteiro: meio-fio, faixa de pedestre e calçada por lote como em Porto Aurora
+- [ ] Raiz de árvore levantando a calçada, buraco no asfalto, lixo e entulho que mudam com o dia
+- [ ] Pichação e grafite nos muros, ambulantes e carrinho de pipoca
+
+## Marco 5 · Violência e emergências
+- [~] Brigas com adolescentes sem morte, criança intocável (regra pronta no `ActionGate`)
+- [ ] Lutas e armas (cap. 16)
+- [ ] Dano por região, sangue persistente, desmembramento (só adultos)
+- [ ] SAMU, polícia e bombeiros
+- [ ] Fogo que se alastra e destruição
+
+## Marco 6 · Noite e desejo
+- [ ] Atração, sedução, vida noturna (só adultos)
+- [ ] Motéis, Solar das Gaivotas, cenas não explícitas
+- [ ] Sete pecados, vícios e drogas (cap. 18)
+
+## Marco 7 · Crime fundo
+- [ ] Facções e favela com tráfico
+- [ ] Investigação, justiça e vida civil (cap. 36)
+- [ ] Presídio e assaltos planejados
+
+## Marco 8 · Atividades e esporte
+- [ ] Os ~120 minijogos (cap. 15)
+- [ ] Clubes, futebol jogável e assistido (cap. 28 e 40)
+- [ ] Eventos com público
+
+## Marco 9 · Primeira estrada e a serra
+- [ ] Rodovia Litorânea e Estrada da Serra
+- [ ] Vilarejos do Vale e linhas intermunicipais
+- [ ] Serra Azul completa e cavernas
+
+## Marco 10 · Metrópole
+- [ ] Nova Paulânia completa (7 zonas, 32 bairros)
+- [ ] Metrô, aeroporto, Paulânia Arena, reality
+
+## Marco 11 · Norte e capital
+- [ ] Ribeira do Norte completa (rio com cheia, barcos)
+- [ ] Planalto Central completa (aviões, cerrado, canaviais)
+
+## Marco 12 · História "Maré Alta"
+- [x] Elenco e catálogo da campanha enviados pela Marcia no GDD (`historia/`) (#161)
+- [x] Unificar caps. 11 e 30 com o material ampliado (#176)
+- [x] Retrato e caixa de fala nas conversas (cap. 20.2, estilo em ESTILO.md) (#176); faltam as artes dos retratos
+- [ ] 57 missões, escolhas e 6 finais (cap. 30)
+- [ ] Modos Vida Livre, Assumir morador, Dinastia e Observador
+
+## Marco 13 · Cultura e mundo
+- [ ] Sotaques e falas, fé, futebol estadual, carnaval
+- [ ] Calendário completo, rádios e TV, moda, saúde
+- [ ] Natureza, desastres e microdetalhes
+
+## Marco 14 · Acabamento
+- [ ] Interface no padrão do cap. 13.7
+- [ ] Opções, acessibilidade e legendas
+- [ ] DualSense completo: gatilhos, háptica, barra de luz, alto-falante
+- [ ] Áudio completo e otimização final

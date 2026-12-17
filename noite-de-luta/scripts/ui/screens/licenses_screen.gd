@@ -1,9 +1,10 @@
 extends BaseScreen
 ## Licenças. Sem parâmetro, a lista dos componentes que a Godot traz dentro dela (vem da própria
 ## engine: `Engine.get_copyright_info`). Com `component`, os avisos de um deles. Com `license`,
-## o texto de uma licença. Com `doc`, o texto da licença da Godot ("godot") ou das fontes ("saira", "noto").
+## o texto de uma licença. Com `doc`, o texto da licença da Godot ("godot") ou das fontes ("saira", "barlow", "noto").
 
 const SAIRA := "res://assets/fonts/OFL-Saira.txt"
+const BARLOW := "res://assets/fonts/OFL-Barlow.txt"
 const NOTO := ["res://assets/fonts/OFL-NotoSans.txt", "res://assets/fonts/OFL-NotoSansSC.txt"]
 
 
@@ -12,7 +13,7 @@ func setup(p: Dictionary) -> void:
 	show_nav = false
 	max_content_width = 820.0
 	if p.has("doc"):
-		screen_title = {"godot": "Godot Engine", "noto": "Noto Sans"}.get(String(p["doc"]), "Saira")
+		screen_title = {"godot": "Godot Engine", "noto": "Noto Sans", "barlow": "Barlow"}.get(String(p["doc"]), "Saira")
 	elif p.has("license"):
 		screen_title = String(p["license"])
 	elif p.has("component"):
@@ -44,6 +45,11 @@ func _doc(c: VBoxContainer, which: String) -> void:
 			var nf := FileAccess.open(path, FileAccess.READ)
 			if nf != null:
 				_text(c, nf.get_as_text())
+		return
+	if which == "barlow":
+		c.add_child(UIKit.label("Os textos do jogo usam a fonte Barlow (larga, semicondensada e condensada), de Jeremy Tribby, distribuída sob a SIL Open Font License 1.1. O texto da licença segue abaixo.", "Muted", true))
+		var bf := FileAccess.open(BARLOW, FileAccess.READ)
+		_text(c, bf.get_as_text() if bf != null else "SIL Open Font License 1.1: https://openfontlicense.org")
 		return
 	c.add_child(UIKit.label("O jogo usa a fonte Saira, de Omnibus-Type, distribuída sob a SIL Open Font License 1.1. O texto da licença segue abaixo.", "Muted", true))
 	var f := FileAccess.open(SAIRA, FileAccess.READ)

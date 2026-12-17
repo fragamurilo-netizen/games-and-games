@@ -67,9 +67,8 @@ static func chance(f: Fighter, opp: Fighter) -> float:
 	return Combate.odds(f, opp)
 
 
-## Lugar previsto no ranking depois da luta: 0 = campeão, -1 = fora do ranking (amador). Usa a
-## mesma conta do Rankings.apply_result (rating tipo Elo e sequência) com a vitória por decisão,
-## e põe o adversário no lugar novo dele também.
+## Lugar previsto no ranking depois da luta: 0 = campeão, -1 = fora do ranking (amador). 3.31: a
+## mesma regra do painel (Rankings.shifted), com a vitória por decisão.
 static func rank_after(w: GameWorld, f: Fighter, opp: Fighter, win: bool, title: bool = false) -> int:
 	if f == null or opp == null or not f.is_pro():
 		return -1
@@ -78,40 +77,12 @@ static func rank_after(w: GameWorld, f: Fighter, opp: Fighter, win: bool, title:
 		return 0
 	if champ == f.id and not title:
 		return 0
-	var k := 36.0 * (1.2 if title else 1.0)
-	var ea := 1.0 / (1.0 + pow(10.0, (opp.rating - f.rating) / 400.0))
-	var s := 1.0 if win else 0.0
-	var mine := f.rating + k * (s - ea)
-	var opp_r := opp.rating + k * ((1.0 - s) - (1.0 - ea))
-	var streak := (f.streak + 1 if f.streak >= 0 else 1) if win else (f.streak - 1 if f.streak <= 0 else -1)
-	var opp_streak := (opp.streak - 1 if opp.streak <= 0 else -1) if win else (opp.streak + 1 if opp.streak >= 0 else 1)
-	var key := _key(w, f, mine, streak, true)
-	var above := 0
-	for id in w.rankings.get(f.division, []):
-		var o := w.fighter(int(id))
-		if o == null or o.id == f.id:
-			continue
-		# Quem vence a disputa de cinturão sai da fila (vira o campeão).
-		if title and not win and o.id == opp.id:
-			continue
-		var ko := _key(w, o, opp_r, opp_streak, true) if o.id == opp.id else _key(w, o, o.rating, o.streak, false)
-		if ko > key:
-			above += 1
-	return above + 1
-
-
-## A chave com que o Rankings.rebuild ordena a fila (score, interino na frente, elenco do UFC antes).
-static func _key(w: GameWorld, f: Fighter, rating: float, streak: int, fought: bool) -> float:
-	var sc := rating
-	var idle := 0 if fought else w.week - f.last_fight_week
-	if idle > 40:
-		sc -= (idle - 40) * 3.0
-	sc += clampi(streak, -3, 5) * 6.0
-	if w.is_interim(f):
-		sc += 100000.0
-	if Promotions.ready(w) and Promotions.on_roster(w, f):
-		sc += 50000.0
-	return sc
+	var lst: Array = w.rankings.get(f.division, [])
+	var winner := f.id if win else opp.id
+	var loser := opp.id if win else f.id
+	var out := Rankings.shifted(w, lst, champ, winner, loser, false, false, title, f.division)
+	var i := out.find(f.id)
+	return i + 1 if i >= 0 else lst.size() + 1
 
 
 ## "sobe para 6º", "fica em 6º", "cai para 14º", "fica com o cinturão".

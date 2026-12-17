@@ -18,14 +18,20 @@ uniform vec4 glow : source_color = vec4(1.0, 0.78, 0.48, 1.0);
 uniform float opacity = 0.38;
 
 varying vec3 wpos;
+// recortes (raio-x, parede cortada) valem só para a câmera: na passada de sombra o telhado e a
+// parede continuam fazendo sombra, senão a sombra ganha um buraco sem sentido
+varying vec3 main_fwd;
+varying float shadow_pass;
 
 void vertex() {
+	main_fwd = -MAIN_CAM_INV_VIEW_MATRIX[2].xyz;
+	shadow_pass = distance(INV_VIEW_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz) > 0.01 ? 1.0 : 0.0;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
 	if (abs(building_id - cv_cut_building) < 0.5) {
-		vec3 fwd = -INV_VIEW_MATRIX[2].xyz;
+		vec3 fwd = normalize(main_fwd);
 		float side = dot(wpos.xz - cv_focus.xz, normalize(fwd.xz));
 		if (side < 0.6 && wpos.y > base_y + cv_cut_height) {
 			discard;

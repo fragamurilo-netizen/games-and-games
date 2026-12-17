@@ -14,23 +14,46 @@ extends RefCounted
 ## Os símbolos, na ordem dos botões da criação.
 ## Os novos entram no fim (o save guarda o índice em `Team.logo_icon`).
 const ICONS := ["lobo", "leao", "aguia", "cobra", "touro", "urso", "tubarao", "escorpiao", "felino", "punho", "elmo",
-	"kabuto", "coroa", "raio", "montanha", "fenix", "dragao", "bulldog", "espadas", "tigre"]
+	"kabuto", "coroa", "raio", "montanha", "fenix", "dragao", "bulldog", "espadas", "tigre",
+	"coruja", "labareda", "rino", "lotus", "corvo", "orbita", "tridente", "louva", "vespa", "cavalo", "oni", "bisao", "estrela", "mar", "gema", "torre"]
 const ICON_NAMES := {"lobo": "Lobo", "leao": "Leão", "aguia": "Águia", "cobra": "Cobra", "touro": "Touro", "urso": "Urso",
 	"tubarao": "Tubarão", "escorpiao": "Escorpião", "felino": "Onça", "punho": "Luva", "elmo": "Elmo", "kabuto": "Samurai",
 	"coroa": "Coroa", "raio": "Raio", "montanha": "Montanha", "fenix": "Fênix", "dragao": "Dragão", "bulldog": "Buldogue",
-	"espadas": "Espadas", "tigre": "Tigre"}
+	"espadas": "Espadas", "tigre": "Tigre",
+	"coruja": "Coruja", "labareda": "Chama", "rino": "Rinoceronte", "lotus": "Lótus", "corvo": "Corvo", "orbita": "Órbita", "tridente": "Tridente", "louva": "Louva-a-deus", "vespa": "Vespa", "cavalo": "Cavalo", "oni": "Máscara", "bisao": "Bisão", "estrela": "Estrela", "mar": "Onda", "gema": "Cristal", "torre": "Fortaleza"}
 ## As molduras.
 const STYLES := ["selo", "brasao", "mascote", "hexagono", "octogono", "monograma", "asas"]
+# Novos perfis são opt-in. STYLES conserva os índices de sorteio de mundos legados.
+const EDIT_STYLES := STYLES + ["raio", "vitoria", "arena", "sol", "placa"]
 const STYLE_NAMES := {"selo": "Selo", "brasao": "Brasão", "mascote": "Mascote", "hexagono": "Hexágono", "octogono": "Octógono",
-	"monograma": "Monograma", "asas": "Asas"}
+	"monograma": "Monograma", "asas": "Asas", "raio":"Raio", "vitoria":"Vitória", "arena":"Arena", "sol":"Poente", "placa":"Placa"}
 ## As marcas de liga, da organização inventada pelo presidente (1.54; ver OrgEmblems.mark_svg): a
 ## sigla numa forma chapada, como as marcas das ligas de verdade. O mesmo `Team.logo_style`
 ## escolhe entre elas quando a equipe é uma organização.
-const ORG_STYLES := ["liga_octogono", "liga_escudo", "liga_faixa", "liga_circulo"]
-const ORG_STYLE_NAMES := {"liga_octogono": "Octógono", "liga_escudo": "Escudo", "liga_faixa": "Faixa", "liga_circulo": "Círculo"}
+const ORG_STYLES := ["liga_octogono", "liga_escudo", "liga_faixa", "liga_circulo",
+	"liga_losango", "liga_hexagono", "liga_sprint", "liga_podio", "liga_ponte", "liga_falco", "liga_sol", "liga_anel"]
+const ORG_STYLE_NAMES := {"liga_octogono": "Octógono", "liga_escudo": "Escudo", "liga_faixa": "Faixa", "liga_circulo": "Círculo",
+	"liga_losango":"Losango", "liga_hexagono":"Hexágono", "liga_sprint":"Sprint", "liga_podio":"Pódio",
+	"liga_ponte":"Viaduto", "liga_falco":"Falcão", "liga_sol":"Sol", "liga_anel":"Órbita"}
 
 ## O símbolo pelo nome da equipe (como as academias de verdade: o bicho ou a coisa do nome).
 const ICON_WORDS := {
+	"coruja": ["coruja", "owl"],
+	"labareda": ["chama", "flame"],
+	"rino": ["rhino", "rinoceronte"],
+	"lotus": ["lotus", "lótus"],
+	"corvo": ["corvo", "raven", "gralha"],
+	"orbita": ["orbital", "órbita", "cosmos"],
+	"tridente": ["tridente", "trident", "neptune", "netuno"],
+	"louva": ["louva", "mantis"],
+	"vespa": ["vespa", "wasp", "hornet", "abelha"],
+	"cavalo": ["cavalo", "equino", "mustang", "horse"],
+	"oni": ["oni ", "máscara", "mask"],
+	"bisao": ["bisão", "bison", "bisao"],
+	"estrela": ["estrela", "star ", "astra"],
+	"mar": ["onda", "oceano", "surf", "wave"],
+	"gema": ["cristal", "gema", "diamante"],
+	"torre": ["torre", "torres", "castelo"],
 	"lobo": ["lobo", "wolf", "volk", "matilha", "coyote", "dingo", "wolfhound", "lupo", "loup", "pack", "fianna", "kurt", "börü", "ookami"],
 	"leao": ["leão", "leões", "leao", "lion", "lev ", "leone", "león", "simba", "arslan", "shir"],
 	"aguia": ["águia", "aguia", "eagle", "falc", "sokol", "yastreb", "berkut", "condor", "hawk", "gavião", "kea", "carcará", "burevestnik",
@@ -83,7 +106,7 @@ static func icon_for_name(n0: String) -> String:
 
 ## As molduras que a equipe pode usar: as de liga para a organização do presidente.
 static func styles_for(t: Team) -> Array:
-	return ORG_STYLES if t != null and t.kind == "organizacao" else STYLES
+	return ORG_STYLES if t != null and t.kind == "organizacao" else EDIT_STYLES
 
 
 static func is_league(style: String) -> bool:
@@ -105,8 +128,8 @@ static func style_of(t: Team) -> String:
 		return "brasao"
 	if t.kind == "organizacao":
 		return String(ORG_STYLES[posmod(t.logo_style, ORG_STYLES.size())]) if t.logo_style >= 0 else "liga_octogono"
-	if t.logo_style >= 0 and t.logo_style < STYLES.size():
-		return String(STYLES[t.logo_style])
+	if t.logo_style >= 0 and t.logo_style < EDIT_STYLES.size():
+		return String(EDIT_STYLES[t.logo_style])
 	return String(["brasao", "monograma", "selo", "octogono", "hexagono", "mascote"][clampi(t.crest_shape, 0, 5)])
 
 
@@ -187,7 +210,9 @@ static func layout(style: String) -> Dictionary:
 			return {"band": Rect2(0.15, 0.72, 0.7, 0.12), "band_fs": 0.1}
 		"monograma":
 			return {"letters": Rect2(0.2, 0.43, 0.6, 0.3), "letters_fs": 0.25}
-		"asas":
+		"raio", "arena":
+			return {"short": Rect2(0.28, 0.682, 0.44, 0.14), "short_fs": 0.138}
+		"vitoria", "placa", "asas":
 			return {"band": Rect2(0.13, 0.735, 0.74, 0.13), "band_fs": 0.105}
 	return {}
 
@@ -227,7 +252,26 @@ static func _frame(style: String, p: Dictionary, mode: int) -> Array:
 	var c2 := _h(p["c2"])
 	var c1d := _h((p["c1"] as Color).darkened(0.45))
 	var gloss := '<path d="%s" fill="#FFFFFF" fill-opacity="0.08"/>'
+	var crests := {
+		"raio":"M9 27H191L159 72H186L138 130H166L100 195L34 130H62L14 72H41Z",
+		"vitoria":"M7 15L48 41L100 7L152 41L193 15L172 146L100 196L28 146Z",
+		"arena":"M10 55Q100 -35 190 55V152Q100 218 10 152Z",
+		"sol":"M7 121A93 93 0 0 1 193 121ZM13 131H187L181 144H19ZM28 154H172L158 167H42ZM57 177H143L121 190H79Z",
+		"placa":"M8 24H50L63 9H137L150 24H192V166H147L132 185H68L53 166H8Z"}
+	if style in crests:
+		var path: String = crests[style]
+		var back := '<path d="%s" stroke="%s" stroke-width="5" stroke-linejoin="round" fill="url(#met)"/>' % [path, ink]
+		if style == "sol":
+			back += '<path d="M13 120A87 87 0 0 1 187 120Z" fill="url(#fld)"/>'
+			return [back, [100.0, 87.0, 148.0], ""]
+		back += '<path d="%s" transform="translate(9 9) scale(.91)" stroke="%s" stroke-width="3" fill="url(#glow)"/>' % [path, ink]
+		back += '<path d="M43 53L100 76L157 53L100 108ZM47 84L100 109L153 84L100 128Z" fill="%s" opacity=".22"/>' % c2
+		var ribbon := style in ["vitoria", "placa"]
+		var overlay := _ribbon(18.0, 182.0, 147.0, 26.0, p) if ribbon else ""
+		return [back, [100.0, 91.0 if ribbon else 82.0, 120.0 if ribbon else 109.0], overlay]
 	match style:
+		"avulso":
+			return ["", [100.0, 100.0, 178.0], ""]
 		"selo":
 			var a := '<circle cx="100" cy="100" r="98" fill="%s"/><circle cx="100" cy="100" r="94" fill="url(#met)"/>' % ink
 			a += '<circle cx="100" cy="100" r="94" fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.2"/>'

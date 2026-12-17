@@ -1,6 +1,6 @@
 class_name BrandLogo
 extends Control
-## A marca do jogo: o emblema, "NOITE DE", "LUTA", o filete dourado e a chamada. As peças são
+## A marca do jogo: o emblema, "CAGEPULSE", "MMA MANAGER", o filete vermelho e a chamada. As peças são
 ## postas à mão (não por contêiner) porque a abertura anima cada uma: `mix` vai de 0 (só o
 ## emblema, no meio) a 1 (o conjunto todo no meio). Em tela deitada o nome fica ao lado.
 
@@ -31,14 +31,14 @@ var bar_grow := 1.0:
 		place()
 
 
+## A letra da interface (Barlow, ver Fonts.ui) no peso e na largura da escala da Saira.
 static func font(weight: float, width: float, spacing: int = 0) -> FontVariation:
-	var f := FontVariation.new()
-	f.base_font = FONT
-	f.variation_opentype = {"weight": weight, "width": width}
-	f.spacing_glyph = spacing
-	f.spacing_top = -2
-	f.spacing_bottom = -3
-	return Fonts.add_fallbacks(f, weight, width)
+	return Fonts.ui(weight, width, spacing)
+
+
+## A letra da marca (Saira): o "CAGEPULSE" e as siglas das ligas.
+static func saira(weight: float, width: float, spacing: int = 0) -> FontVariation:
+	return Fonts.saira(weight, width, spacing)
 
 
 func _init(p_emblem := 200.0, p_big := 118, p_side := false, with_tagline := false) -> void:
@@ -53,10 +53,14 @@ func _init(p_emblem := 200.0, p_big := 118, p_side := false, with_tagline := fal
 	emblem.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(emblem)
-	word_a = _word("NOITE DE", int(round(big_px * 0.39)), 800.0, maxi(1, int(round(big_px * 0.022))))
-	word_b = _word("LUTA", big_px, 900.0, 1)
+	word_a = _word("CAGEPULSE", int(round(big_px * 0.57)), 900.0, -1)
+	var face := saira(900.0, 72.0, -1)
+	face.variation_transform = Transform2D(Vector2(1, 0.14), Vector2.DOWN, Vector2.ZERO)
+	word_a.add_theme_font_override(&"font", face)
+	word_b = _word("MMA MANAGER", int(round(big_px * 0.208)), 740.0, maxi(1, int(round(big_px * 0.041))))
+	word_b.add_theme_color_override(&"font_color", Color("#D1D6DE"))
 	bar = ColorRect.new()
-	bar.color = UIColors.L_RED
+	bar.color = Color("#FF293B")
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bar)
 	tagline = UIKit.label(TAGLINE, "Muted")
@@ -72,7 +76,7 @@ func _word(text: String, px: int, weight: float, spacing: int) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	l.add_theme_font_override(&"font", font(weight, 87.5, spacing))
+	l.add_theme_font_override(&"font", saira(weight, 87.5, spacing))
 	l.add_theme_font_size_override(&"font_size", px)
 	l.add_theme_color_override(&"font_color", UIColors.D_TEXT)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -89,7 +93,7 @@ func _bar_size() -> Vector2:
 
 
 ## A fonte (Saira) guarda muito espaço acima das maiúsculas e abaixo da linha de base; o bloco
-## é medido pela tinta: do topo de "NOITE DE" até a base da chamada.
+## é medido pela tinta: do topo de "CAGEPULSE" até a base da chamada.
 const ASCENT := 1.135
 const CAP := 0.69
 
@@ -100,7 +104,7 @@ func _px(l: Label) -> float:
 
 ## Altura das duas palavras e do filete (sem a chamada), pela tinta.
 func _mark_height() -> float:
-	return _px(word_a) * CAP + big_px * 0.15 + big_px * CAP + big_px * 0.17 + _bar_size().y
+	return _px(word_a) * CAP + big_px * 0.095 + _px(word_b) * CAP + big_px * 0.13 + _bar_size().y
 
 
 func _words_size() -> Vector2:
@@ -160,7 +164,7 @@ func place() -> void:
 		# `y` é o topo das maiúsculas; a caixa do texto começa acima dele.
 		l.position = Vector2(x if side_by_side else x + (w.x - m.x) * 0.5, y - px * (ASCENT - CAP) + 2.0)
 		l.pivot_offset = Vector2(m.x * 0.5, px * (ASCENT - CAP * 0.5))
-		y += px * CAP + big_px * (0.15 if l == word_a else 0.17)
+		y += px * CAP + big_px * (0.095 if l == word_a else 0.13)
 	var bs := _bar_size()
 	bar.size = Vector2(bs.x * clampf(bar_grow, 0.0, 1.0), bs.y)
 	bar.position = Vector2(x if side_by_side else x + (w.x - bs.x) * 0.5, y)

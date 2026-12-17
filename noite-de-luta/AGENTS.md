@@ -180,10 +180,19 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
   `data/i18n/` ficam para quando ele pedir tradução de novo. O português é a chave; não há `pt.json`. O chinês usa uma fonte recortada:
   caractere novo em `zh.json` pede atualizar o recorte (ver HANDOFF, seção de tradução).
 - **Identidade visual** (desde a 1.35.0, pedido do dono: "mais próxima do ufc.com.br, menos cara de
-  IA"): menus claros (papel branco sobre cinza `#EFEFEF`, tinta `#111111`), vermelho de ação
-  `#D20A0A` (botão principal, aba ativa, marca da seção), faixas pretas para o que pesa na tela
-  (`UIKit.ink_card`: a luta da noite, a próxima luta, a capa do Combate, o topo da ficha do atleta,
-  o campeão do ranking), cantos retos, títulos em Saira bem comprimida e pesada, em maiúsculas.
+  IA"): menus claros (papel branco sobre cinza `#F3F3F3`, tinta `#111111`, cinza de apoio
+  `#585B63`), vermelho de ação `#D20A0A` (botão principal, aba ativa, marca da seção), faixas pretas
+  para o que pesa na tela (`UIKit.ink_card`: a luta da noite, a próxima luta, a capa do Combate, o
+  topo da ficha do atleta, o campeão do ranking), cantos retos, títulos condensados em maiúsculas.
+  Desde a 3.26.0 a letra da interface é a Barlow (OFL; `Fonts.ui(peso, largura)` na escala da
+  Saira, `BrandLogo.font` chama ela): larga no texto, semicondensada e condensada nos títulos, como
+  a sans do ufc.com.br. A Saira fica para a marca (`BrandLogo.saira`: o "CAGEPULSE", as siglas e
+  letreiros das ligas, brasões). Confronto escreve "vs" ("Oliveira vs Lopes"); resultado traz
+  Round, Tempo e Método lado a lado (`FightKit.result_trio`) e a etiqueta vermelha "VITÓRIA"
+  (`FightKit.win_tag`); notícia do Combate vem com manchete em caixa alta e resumo
+  (`DashKit.headline_split`). O topo da ficha mostra a arte da competição do atleta
+  (`CompetitionArt`: painel, palco, logo oficial; chapado). O editor de atleta abre no menu do
+  lutador (`career_editor_screen` aba `hub`, `SlantButton`, barra vermelha Aceitar/Aleatório/Sair).
   Desde a 1.67.0 o topo (`TopBar`) e a barra de abas (`BottomNav`) são pretos nos menus claros, como
   o cabeçalho do site, e o vermelho cheio fica só para a ação principal da tela (o botão do rodapé):
   botão de ação dentro de cartão é preto (`InkButton`; `InboxKit.card_style` troca o
@@ -193,7 +202,14 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
   fundo preto chapado, barras pretas, cinzas neutros, `InkButton` em chapa branca com letra preta;
   o fundo de arena (clarão e cantos coloridos) e a barra de cima transparente são só das telas de
   noite (`UIManager.is_night`). Nos menus, nada de degradê, brilho, halo, cone de luz, esmaecido no
-  pé da lista ou ladrilho atrás de ícone. Página de atleta: corpo inteiro à direita
+  pé da lista ou ladrilho atrás de ícone. Desde a 3.15.0 (pedido do dono: "menos vibe-coded") também
+  nada de cortes "///" em botão, barra, aba ou título de seção, nem listras e trama nos cartazes:
+  `Ringside.poster` e `Ringside.backdrop` são chapados. Perfil do atleta desde a 3.24.0 (pedido do
+  dono: "mais jogo de luta, tipo EA Sports UFC e UFC Undisputed 3, menos textos e mais visual, menos
+  info de editor ou das infos oficiais"): nota geral e três notas no topo, forma recente, medidas em
+  grade e golpes marcantes; nada de fonte (UFCStats, ficha pública), aviso de estimativa ou parágrafo
+  explicando a tela. Opção com explicação longa usa `UIKit.option_grid(..., help_on_pick = true)`.
+  Página de atleta: corpo inteiro à direita
   (`FightKit.body`), campeão com o cinturão na cintura (`BodyView.belt`). Navegação (1.72): o
   Menu do cabeçalho (`TopBar.menu_btn`, tela `secoes`) leva busca de atletas e todas as seções;
   seção nova do jogo entra num grupo dele. Página de leitura mostra a barra de baixo (`show_nav`);
@@ -205,15 +221,31 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
   cartões arredondados ou parágrafos explicando a tela: o jogo ensina jogando.
 - O dono quer menos números, menos telas e menos toques, e a luta 2D cada vez mais realista
   (movimentos reais de boxe, muay thai, wrestling, jiu-jitsu, judô, caratê).
-- Nomes, organizações e lutadores são fictícios. Nada de nome de lutador, equipe ou evento real.
-  **Exceção (pedido do dono na 1.22.0):** o UFC é licenciado no jogo, que é próprio e não será
-  comercializado. A organização de topo do modo carreira se chama UFC (eventos "UFC 341" e
+- O mundo fictício usa atletas e equipes gerados. O projeto é independente, sem vínculo oficial
+  com as organizações. O objetivo para a Play Store é oferecer lutadores fictícios e um mundo
+  real opcional separado. A versão pessoal ainda inclui os dados reais.
+  **Nome da liga na versão pessoal (1.22.0):** a organização de topo se chama UFC (eventos "UFC 341" e
   "UFC Fight Night 263", Contender Series). A opção "Nome real do UFC" (Opções) volta para a Liga
   Global de Combate (`AppSettings.real_ufc`, `Promotions.apply_name`). Lutadores, equipes e os
   outros eventos continuam fictícios.
   **Exceção (pedido da dona na 1.77.0, versão pessoal):** a carreira nova pode ser "Mundo real"
   (`RealWorld`, elenco em `data/world/mundo_real.json`): lutadores, academias e organizações de
-  verdade no topo, com rostos gerados pelo jogo. Desde a 1.78.0 o Mundo real tem também a história de verdade do UFC (`data/world/historia_real.json`, de `tools/historia_build.py --real`), a PFL e o ONE no lugar das ligas inventadas e o perfil de cada lutador (rosto, corpo, personalidade, história; `tools/mundo_real_perfis.py`). Desde a 1.80.0 o lutador real pode ter foto de verdade (`RealPhotos`, `RealPhotoFetcher`): baixada no aparelho do site do UFC ou da Wikipédia, ou escolhida na galeria, guardada só em `user://fotos_reais/` (nunca no git). O mundo fictício continua o padrão e não muda.
+  verdade no topo, com rostos gerados pelo jogo. Desde a 1.78.0 o Mundo real tem também a história de verdade do UFC (`data/world/historia_real.json`, de `tools/historia_build.py --real`), a PFL e o ONE no lugar das ligas inventadas e o perfil de cada lutador (rosto, corpo, personalidade, história; `tools/mundo_real_perfis.py`). Desde a 1.80.0 o lutador real pode ter foto de verdade (`RealPhotos`, `RealPhotoFetcher`): baixada no aparelho do site do UFC ou da Wikipédia, ou escolhida na galeria, guardada só em `user://fotos_reais/` (nunca no git). O mundo fictício continua o padrão e não muda. Desde a 3.15.0 cada competição real tem ficha em `data/world/competicoes_reais.json` (site, cores, letra, menu, placar de TV, patrocinador, regulamento, cidades, numeração) lida só por `RealOrgs`; logos oficiais em `assets/brand/real/` (origem em `FONTES.md`). Desde a 3.24.0 o elenco atual de ONE, KSW, Oktagon, ACA e RIZIN fica em `data/world/elenco_regional.json` (refazer com `tools/elenco_regional.py` a partir das listas "List of current … fighters" da Wikipedia); `RealWorld._regional` os põe no mundo (marca `vida.liga_real`), fora do arquivo editável do elenco. A carreira luta a luta deles e da PFL vem da ESPN em `data/world/lutas_ligas.json` (`tools/lutas_ligas.py baixar CACHE` com rede, depois `montar CACHE`; o cache fica fora do repositório), lida por `RealBouts` pela chave `vida.ligas`; a linha escrita no elenco sempre prevalece sobre o que a ESPN completa.
+- **Rosto modelado pelas fotos (3.16.0, pedido do dono: "o boneco tem que ficar o mais próximo
+  possível"; ele permite usar fotos não livres só para modelar).** Tudo roda no aparelho, sem rede:
+  `FaceFinder` (cascata Haar do OpenCV, `data/modelagem/rosto_haar.json`) → `FacePoints` (60 pontos,
+  `data/modelagem/pontos.bin`, treinado em `tools/modelagem/treinar_pontos.py`) → `PhotoModel`
+  (22 proporções e o solver que acha os eixos `an_*`, com `data/modelagem/calibracao.json` de
+  `tools/modelagem/calibrar.py`). O boneco da luta e o corpo usam o mesmo rosto do retrato
+  (`RealPhotos.model_look`). Ordem das camadas: ficha < `data/world/modelos_foto.json` (gravado
+  por `tools/photo_model_bake.gd`, só completa) < `retratos_reais.json` (estudo à mão) <
+  `user://modelos_foto.json` (botão "Modelar boneco pelas fotos") < edição do jogador. A foto em si
+  nunca vai para o save nem para o git. Mudou o desenho do retrato? Refaça a calibração (renders com
+  `tools/modelagem/render_retratos.gd`) e o modelos_foto.json. Desde a 3.23.0 o cabelo, a barba e a
+  pele também vêm da foto (`PhotoLayers`, `data/modelagem/camadas.json` e `cabelos.json`) e o
+  `PhotoModel` grava um ajuste fino `fxf`. Mudou um corte, uma barba ou uma cor? Refaça a tabela
+  (`tools/modelagem/tabela_cabelos.py`). A grade de `tools/modelagem/grade.py` e a de
+  `photo_layers.gd` têm de ser a mesma conta.
 - Lutadoras: atletas adultas com roupa de luta, sem nudez.
 - Mudou o desenho dos retratos (`portrait_view.gd`, `face_shade.gd`)? Suba `Portraits.VERSION`
   (`scripts/autoload/portraits.gd`), senão o aparelho mostra os retratos antigos guardados.
@@ -227,8 +259,8 @@ A lista completa de comandos, com resoluções do `xvfb-run`, está no fim de `d
   muda no `project.godot` e publica a Release `noite-de-luta-v<versão>` com o APK. Ela assina com a
   chave fixa dos segredos `NDL_KEYSTORE_BASE64`, `NDL_KEYSTORE_PASSWORD` e `NDL_KEY_ALIAS` (a chave
   mora fora do git, nos arquivos do projeto); sem eles, sai com chave de debug e a Release fica como
-  prévia. APK de um branch antes do PR: rode a mesma Action à mão nesse branch (sai só como
-  artefato). Não precisa mais de uma Action por versão.
+  prévia. Fora da `main`, a execução manual entrega um artefato por padrão. A opção
+  `previa=true` também publica um link de teste em uma Release pública quando solicitado.
 - Exportar à mão: `export_presets.cfg` tem o preset "Android" (sem gradle, arm64 e armeabi-v7a).
   Modelos 4.7.2 (`TEMPLATES=1 bash tools/setup_godot.sh`), Android SDK com `build-tools;34.0.0` e
   uma chave (`GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `_USER`, `_PASSWORD` para `--export-release`;

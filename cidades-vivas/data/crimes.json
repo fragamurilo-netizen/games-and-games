@@ -14,6 +14,13 @@
   "grave": false
  },
  {
+  "id": "dano_patrimonio",
+  "nome": "Dano ao patrimônio",
+  "estrelas": 1,
+  "raio": 14,
+  "grave": false
+ },
+ {
   "id": "furto",
   "nome": "Furto",
   "estrelas": 1,
@@ -68,5 +75,27 @@
   "estrelas": 4,
   "raio": 40,
   "grave": true
- }
+ },
+ {
+  "id": "dano",
+  "nome": "Dano ao patrimônio",
+  "estrelas": 1,
+  "raio": 14,
+  "grave": false
+ },
+ {
+  "id": "furto_animal",
+  "nome": "Furto de animal (abigeato)",
+  "estrelas": 1,
+  "raio": 25,
+  "grave": false
+ },
+ {
+  "id": "maus_tratos_animal",
+  "nome": "Maus-tratos a animal",
+  "estrelas": 1,
+  "raio": 30,
+  "grave": false
+ },
+  {"id": "caca_ilegal", "nome": "Caça de animal silvestre", "estrelas": 1, "raio": 45, "grave": false}
 ]

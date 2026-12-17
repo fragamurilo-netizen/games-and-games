@@ -42,6 +42,26 @@ assunto certo com a pessoa certa é a habilidade; a ficha mostra pistas do que e
   confiança e cria dívida.
 - **Negociar**: preço em loja informal, salário, aluguel, resgate, acordo de paz.
 
+### Retrato e caixa de fala
+
+Quando um **personagem da história** fala (elenco de `data/personagens.json`, fichas 01 a 48
+de Maré Alta), a fala não vai no balão sobre a cabeça: abre a **caixa de fala** na parte de
+baixo da tela, com o **retrato** à esquerda, o nome, o papel e a fala escrita aos poucos.
+Interagir (E) completa a fala ou passa para a próxima; sem toque, a caixa segue sozinha no
+tempo de leitura. Moradores comuns continuam só com o balão, sem retrato.
+
+- **Estilo do retrato**: busto semi-realista pintado, vista 3/4, luz quente de fim de tarde,
+  fundo da cidade do personagem desfocado (ver `docs/ESTILO.md`, "Retratos").
+- **Expressões**: no mínimo `neutra`, `feliz`, `brava` e `triste` por personagem.
+- **Arquivo**: `assets/retratos/<id_personagem>_<expressao>.png`, 512×512, PNG. O id é o de
+  `data/personagens.json` (ex.: `rosangela_bastos_brava.png`).
+- **Faltando arquivo**: sem a expressão pedida usa a `neutra`; sem nenhuma, desenha uma
+  silhueta neutra na mesma moldura, para o jogo nunca travar por falta de arte.
+- **Moldura**: painel escuro da interface, borda verde-água `#3cc8c0` no retrato e faixa coral
+  `#ff6b4a` no topo da caixa.
+- Código: `scripts/ui/dialogue_box.gd` (`hud.dialogue.show_line(id, fala, expressao)`); fotos
+  de conferência com `tools/dialogue_shots.gd`.
+
 ## 20.3 Interações físicas com pessoas
 
 Cumprimentos (mão, abraço, beijo no rosto, toque de punho), tapinha nas costas, pegar na

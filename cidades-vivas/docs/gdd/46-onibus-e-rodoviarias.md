@@ -47,7 +47,7 @@ As linhas ligam bairros residenciais a centros de emprego, escolas, hospitais e 
 
 **Exemplo de linha: 112 Morro do Farol – Centro Velho** (Porto Aurora, Viação Atlântica)
 - **Ida**: sai do ponto final no pé do Morro do Farol, passa por Vila Progresso e pela
-  Av. Almirante Saldanha da Gama na orla, sobe a Rua do Comércio e chega ao Terminal Largo do Rosário.
+  Av. Almirante Teodoro Brandão na orla, sobe a Rua do Comércio e chega ao Terminal Largo do Rosário.
   São 23 pontos e 7,8 km.
 - **Volta**: sai do terminal e desce pela Rua Direita (mão única). O trajeto muda em quatro
   quadras.

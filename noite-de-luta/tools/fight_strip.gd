@@ -4,6 +4,7 @@ extends SceneTree
 ## para conferir câmera, passos, impacto e apresentação, que não aparecem numa pose parada.
 ## xvfb-run -a -s "-screen 0 700x520x24" godot --path . --resolution 600x420 --script res://tools/fight_strip.gd -- --out=/tmp/tira.png --case=troca [--every=5] [--from=0] [--max=48] [--at=30,90,150] [--cols=6] [--scale=0.5] [--fem] [--div=M77]
 ## --frames=DIR salva a sequência a 60/--every FPS, sem montar a tira. Caso "impacto" cobre pé, clinch e chão.
+## --normal reproduz no ritmo Normal da tela da luta.
 ## --medir mede 180 quadros após 30 de aquecimento. Use --fixed-fps 30, sem vsync e sem gravar filme.
 ## --contatos captura o quadro de contato de cada golpe, respeitando o tempo da animação.
 ## --filme usa --write-movie /tmp/arena.avi --fixed-fps 30 e grava o áudio da arena.
@@ -151,6 +152,10 @@ func _cases() -> Dictionary:
 			_b("levanta", 0, S), {"wait": 0.8},
 		],
 		"cerimonia": [],
+		"golpes14": _each(["jab_finta", "jab_vertical", "jab_ombro", "direto_esquiva", "direto_troca", "direto_plexo", "overhand_passo", "gancho_pivo", "gancho_ombro", "uppercut_intercepta", "uppercut_curto", "cruzado_finta"]),
+		"golpes15": _each(["chute_baixo_passo", "chute_baixo_externo", "chute_panturrilha_troca", "chute_frontal_passo", "chute_frontal_troca", "chute_lateral_tras", "chute_medio_troca", "chute_medio_pivo", "chute_alto_passo", "chute_pergunta_frente"]),
+		"golpes16": _each(["joelhada_entrada", "joelhada_tras", "joelhada_coxa_interna", "cotovelada_cruzada", "cotovelada_subida", "cotovelada_corte"]),
+		"golpes13": _each(["jab_peito", "jab_angulo", "direto_alto", "direto_baixo", "gancho_retorno", "gancho_interno", "uppercut_saida", "uppercut_costela", "cruzado_salto", "chute_baixo_dentro", "chute_panturrilha_frente", "chute_joelho_falso", "chute_costela", "chute_pontape", "chute_alto_troca", "joelhada_coxa_frente", "joelhada_lateral", "cotovelada_interna", "cotovelada_recuo", "soco_cintura"]),
 		"golpes12": _each(["jab_recuo","direto_passo","gancho_longo","cruzado_corpo","overhand_frente","chute_lateral_passo","chute_redondo_frente","chute_baixo_recuo","joelhada_diagonal","cotovelada_volta"]),
 		"corner": [_b("fim_round", -1, S, {"n": 1}), {"wait": 20.0}],
 		"exame": [_b("fim_round", -1, S, {"n": 1}), _b("medico", 0, S), {"wait": 9.0}],
@@ -466,6 +471,8 @@ func _initialize() -> void:
 	root.add_child(bg)
 	var st := FightStage2D.new()
 	st.setup(w, fa, fb)
+	if "--normal" in OS.get_cmdline_user_args():
+		st.time_scale = AppSettings.FIGHT_MOTION[0]
 	if org_arg != "":
 		var o: Dictionary = Promotions.ORGS.get(org_arg, Promotions.ORGS["lgc"])
 		st.production = 2
@@ -491,6 +498,8 @@ func _initialize() -> void:
 	var movie := measure or "--filme" in OS.get_cmdline_user_args()
 	var tm := 0
 	var draws := 0.0
+	var verts := 0
+	var primitives := 0.0
 	if measure:
 		max_n = 210
 	if movie:
@@ -624,8 +633,11 @@ func _initialize() -> void:
 						tm = Time.get_ticks_usec()
 					if saved > 30:
 						draws += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+						primitives += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+						for fighter: Rig2D in st.rigs:
+							verts += fighter._mp.size()
 					if saved == 210:
-						print("BENCH 180 quadros ms=", (Time.get_ticks_usec()-tm) / 180000.0, " chamadas=", draws / 180.0)
+						print("BENCH 180 quadros ms=", (Time.get_ticks_usec()-tm) / 180000.0, " chamadas=", draws / 180.0, " primitivas=", primitives / 180.0, " vértices da dupla=", verts / 180.0)
 		elif frames != "":
 			if frame >= from and frame % maxi(1, every) == 0:
 				await process_frame

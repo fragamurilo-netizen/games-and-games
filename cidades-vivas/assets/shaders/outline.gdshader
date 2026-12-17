@@ -4,6 +4,8 @@ shader_type spatial;
 // desenha a linha por cima (com transparência), para não apagar água, vidro e outros transparentes.
 render_mode unshaded, blend_mix, depth_draw_never, depth_test_disabled, cull_disabled, fog_disabled, shadows_disabled;
 
+global uniform float cv_night;
+
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform sampler2D normal_tex : hint_normal_roughness_texture, filter_nearest;
 uniform float strength = 0.45;
@@ -44,8 +46,12 @@ void fragment() {
 	float edge = clamp(max(edge_d, edge_n), 0.0, 1.0);
 	vec2 c = uv - 0.5;
 	float vig = clamp(vignette * dot(c, c) * 1.6, 0.0, 1.0);
-	float a_line = edge * strength;
+	// À noite a cena inteira fica perto de 0.02 de brilho: a cor fixa da linha (0.06) ficava MAIS
+	// clara que o fundo e virava contorno claro (prédios e fios parecendo arame). A linha escurece
+	// junto com a noite e fica mais fraca, para continuar sempre abaixo do brilho em volta.
+	vec3 lc = line_color * mix(1.0, 0.1, cv_night);
+	float a_line = edge * strength * mix(1.0, 0.6, cv_night);
 	float a = 1.0 - (1.0 - a_line) * (1.0 - vig);
-	ALBEDO = mix(vec3(0.0), line_color, a_line / max(a, 0.001));
+	ALBEDO = mix(vec3(0.0), lc, a_line / max(a, 0.001));
 	ALPHA = a;
 }

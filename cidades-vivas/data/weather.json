@@ -1,0 +1,123 @@
+{
+ "_doc": "Clima (cap. 12.4 e 22). Lido por scripts/world/weather.gd. O tempo muda de tantas em tantas horas de jogo; o vento decide o mar (data/water.json, condicoes) e a chuva molha o chão e as roupas (cv_wet). Ressaca é um evento à parte: swell de tempestade longe, com ou sem vento aqui. Neblina é à parte do tempo (campo neblina): nasce de madrugada em noite úmida e calma, mais grossa no baixo e na serra, e some com o sol da manhã.",
+ "estados": {
+  "sol": {
+   "nome": "Sol",
+   "vento": [
+    2.0,
+    6.0
+   ],
+   "chuva": 0.0,
+   "peso": 5.0
+  },
+  "nublado": {
+   "nome": "Nublado",
+   "vento": [
+    4.0,
+    9.0
+   ],
+   "chuva": 0.0,
+   "peso": 3.0
+  },
+  "garoa": {
+   "nome": "Garoa",
+   "vento": [
+    3.0,
+    7.0
+   ],
+   "chuva": 0.22,
+   "peso": 1.6
+  },
+  "chuva": {
+   "nome": "Chuva",
+   "vento": [
+    6.0,
+    11.0
+   ],
+   "chuva": 0.6,
+   "peso": 1.4,
+   "raios_s": [
+    40.0,
+    160.0
+   ]
+  },
+  "temporal": {
+   "nome": "Temporal",
+   "vento": [
+    11.0,
+    17.0
+   ],
+   "chuva": 1.0,
+   "peso": 0.35,
+   "raios_s": [
+    4.0,
+    20.0
+   ]
+  }
+ },
+ "inicial": "sol",
+ "troca_horas": [
+  3.0,
+  8.0
+ ],
+ "mar_por_vento": [
+  [
+   0.0,
+   "calmo"
+  ],
+  [
+   4.5,
+   "normal"
+  ],
+  [
+   10.0,
+   "agitado"
+  ],
+  [
+   14.5,
+   "ressaca"
+  ]
+ ],
+ "ressaca": {
+  "chance_por_troca": 0.05,
+  "horas": [
+   12.0,
+   36.0
+  ]
+ },
+ "transicao_mar_s": 90.0,
+ "secar_chao_s": 240.0,
+ "visual": {
+  "_doc": "WeatherFx: quanto o céu fecha em cada tempo (0..1), gotas em volta da câmera e neblina na chuva",
+  "nuvens": {
+   "sol": 0.12,
+   "nublado": 0.68,
+   "garoa": 0.8,
+   "chuva": 0.88,
+   "temporal": 1.0
+  },
+  "gotas": 6000,
+  "neblina_chuva": 0.012
+ },
+ "ordem": [
+  "sol",
+  "nublado",
+  "garoa",
+  "chuva",
+  "temporal"
+ ],
+ "neblina": {
+  "_doc": "decide às 4 h se haverá neblina na manhã; mais chance depois de chuva e com pouco vento. Visibilidade em metros no auge; some entre as horas de some_entre",
+  "chance": 0.15,
+  "chance_apos_chuva": 0.55,
+  "vento_max": 5.5,
+  "visibilidade_m": [
+   70.0,
+   400.0
+  ],
+  "some_entre": [
+   8.0,
+   10.5
+  ]
+ }
+}

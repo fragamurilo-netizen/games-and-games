@@ -14,12 +14,44 @@ var j: Dictionary
 var H := 1.72
 var pose := "em_pe"
 var speed := 0.0               # m/s (para o ciclo de passos)
+var _wheel_center := Vector3.ZERO
+var _car_foot_z := 0.0
+var _car_recline := 0.0
 var seat_h := 0.46             # altura do assento quando sentado
 var lie_h := 0.58              # altura do colchão quando deitado
 var look := 0.0                # giro da cabeça (rad)
+var dodge := 0.0               # desvio de ombro ao passar por alguém: -1 (esquerda) a 1 (direita)
 var action := ""               # ação curta por cima da pose (soco, aceno)
 var action_t := 0.0
+var action_side := 1.0         # de que lado veio o golpe (cambalear, esbarrao)
+var action_len := 0.6
+## Arma na mão (GDD cap. 4.2): empunhadura da ficha ("pistola", "revolver", "fuzil", "smg",
+## "espingarda", "faca", "facao", "machado", "machado_curto", "taco", "duas_maos_peso",
+## "motosserra", "arremesso", "spray", "punho"); "" = mãos livres.
+var hold := ""
+var aiming := false
+var aim_pitch := 0.0           # graus (+ = mira para cima)
+var recoil := 1.0              # força do coice da arma atual (escala da ficha)
+var limp := 0.0                # 0..1: perna ferida (manca)
+var arm_hurt := 0.0            # 0..1: braço ferido (a mira treme)
+
+## Duração das ações curtas por cima da pose (s).
+const ACTION_LEN := {"soco": 0.6, "cambalear": 0.6, "aceno": 0.6, "disparo": 0.18, "bombear": 0.55,
+	"ferrolho": 0.8, "recarregar": 2.0, "corte": 0.5, "estocada": 0.38, "golpe_duplo": 0.85,
+	"arremessar": 0.7, "serrar": 0.3, "reacao_cabeca": 0.5, "reacao_peito": 0.55, "reacao_barriga": 0.8,
+	"reacao_costas": 0.55, "reacao_braco": 0.5, "reacao_perna": 0.7, "destravar": 0.9}
 var t := 0.0
+var pose_t := 0.0              # tempo desde que a pose atual começou (levantar, debruçar)
+var lean_h := 1.0              # altura do apoio ao debruçar (parapeito, balcão)
+var lean_off := 0.0            # quanto o quadril vai para a frente (+) ou para trás (-) até o apoio
+## Bicicleta, skate e surf (ver BikeRide, SkateRide, SurfRide): quem anda põe aqui o estado.
+var crank := 0.0               # ângulo do pedivela (rad); 0 = pedal esquerdo embaixo
+var ride_bb := Vector3(0, 0.3, 0.15)   # movimento central no corpo (y, z) e raio do pedivela em x
+var crank_r := 0.17
+var bars := Vector3(0, 0.94, 0.58)     # pegada do guidão no corpo (y, z); x = meia largura
+var ride_crouch := 0.0         # 0..1 o quanto dobra os joelhos (skate, surf, bike em pé)
+var ride_lean := 0.0           # graus de inclinação do tronco para dentro da curva
+var push_phase := 0.0          # 0..1 ciclo da remada do skate ou da braçada na prancha
 var _phase := 0.0
 var _blend := 1.0
 var _fade := 0.25
@@ -29,6 +61,19 @@ var _cur_rot: Array = []
 var _cur_root := Vector3.ZERO
 var _rest_root := Vector3.ZERO
 var _var := 0.0                # variação pessoal (cada um mexe um pouco diferente)
+## Rosto e mãos (camada por cima da pose): piscar, olhar, falar, sorriso e mão fechada.
+var talking := false           # mexe a boca (além das poses de conversa)
+var smile := 0.0               # -1 (bravo/triste) .. 1 (sorriso)
+var face_on := true            # longe da câmera dá para desligar
+var _blink_in := 2.0
+var _blink_t := -1.0
+var _gaze := Vector2.ZERO
+var _gaze_to := Vector2.ZERO
+var _gaze_in := 1.0
+var _grip := 0.0
+var _hand_a: Array = [Vector3.BACK, Vector3.BACK]
+var _thumb_a: Array = [Vector3.BACK, Vector3.BACK]
+var _face_rest: Dictionary = {}
 
 
 func setup(skeleton: Skeleton3D, proportions: Dictionary, seed_v: int) -> void:
@@ -43,25 +88,94 @@ func setup(skeleton: Skeleton3D, proportions: Dictionary, seed_v: int) -> void:
 	for i in _cur_rot.size():
 		_cur_rot[i] = Quaternion.IDENTITY
 		_from_rot[i] = Quaternion.IDENTITY
+	_blink_in = 1.0 + _var * 4.0
+	if j.has("child_w"):
+		var g := B.joint_positions(j)
+		for k in 2:
+			var hj: Dictionary = B.Hand.joints(j, g, 1 if k == 0 else -1)
+			var hf: Dictionary = hj["frame"]
+			_hand_a[k] = hf["A"] as Vector3
+			var dt: Vector3 = ((hj["f"] as Array)[0]["d"] as Array)[0]
+			_thumb_a[k] = dt.cross(-(hf["Nd"] as Vector3) - (hf["A"] as Vector3) * 0.6).normalized()
+	for b: int in [B.Bn.BOCA_E, B.Bn.BOCA_D, B.Bn.SOBRANCELHA_E, B.Bn.SOBRANCELHA_D]:
+		if b < sk.get_bone_count():
+			_face_rest[b] = sk.get_bone_rest(b).origin
+
+
+## O mesmo ajuste para jogador e pedestres. As medidas do esqueleto permanecem
+## em metros. O banco abaixa no trilho e o encosto reclina para quem é alto.
+func sit_in_car(st: Dictionary) -> void:
+	var hip := float(j.get("hip", H * 0.527))
+	var torso := H - hip
+	var ceiling := float(st["ceiling"])
+	var height := float(st["h"])
+	var hip_y := height + H * 0.055
+	var room := ceiling - hip_y
+	var drop := clampf(torso - room, 0.0, minf(0.095, height - 0.075))
+	seat_h = height - drop
+	_car_recline = clampf(rad_to_deg(acos(clampf((room + drop) / torso, 0.0, 1.0))), 8.0, 28.0)
+	_car_foot_z = float(st["foot_z"])
+	_wheel_center = st.get("wheel_center", Vector3.ZERO)
+	speed = 0.0
+	set_pose("car_driver" if st["papel"] == "motorista" else "car_passenger")
+	# A transição a partir da pose em pé atravessaria o teto.
+	_blend = 1.0
 
 
 func set_pose(p: String, fade := 0.25) -> void:
 	if p == pose:
 		return
+	if pose.begins_with("skate") or pose.begins_with("surf"):
+		look = 0.0
 	_from_rot = _cur_rot.duplicate()
 	_from_root = _cur_root
 	pose = p
+	pose_t = 0.0
 	_fade = maxf(fade, 0.01)
 	_blend = 0.0
 
 
-func play_action(a: String) -> void:
+## Troca de pose partindo de uma pose dada de fora (a do ragdoll quando ele desliga), para o
+## corpo sair da física e entrar na animação sem pular.
+func set_pose_from(p: String, rots: Array, root: Vector3, fade := 0.4) -> void:
+	pose = p
+	pose_t = 0.0
+	_from_rot = rots.duplicate()
+	_from_root = root
+	_cur_rot = rots.duplicate()
+	_cur_root = root
+	_fade = maxf(fade, 0.01)
+	_blend = 0.0
+
+
+## O corpo andou `off` no chão sem a pose mudar de lugar (fim do levantar): desconta do quadril.
+func shift_root(off: Vector3) -> void:
+	_from_root -= off
+	_cur_root -= off
+
+
+## Duração das poses que acabam sozinhas.
+static func pose_length(p: String) -> float:
+	return {"levantar_costas": 1.7, "levantar_brucos": 1.9}.get(p, 0.0)
+
+
+## Onde o quadril termina no chão (frente do corpo) ao fim de uma pose de levantar.
+static func getup_offset(p: String, H: float) -> float:
+	return {"levantar_costas": 0.26 * H, "levantar_brucos": -0.06 * H}.get(p, 0.0)
+
+
+## `side` (cambalear, esbarrao): de que lado veio o golpe, 1 = esquerda (+X), -1 = direita.
+## `length`: duração da ação em s (padrão em ACTION_LEN).
+func play_action(a: String, side := 1.0, length := -1.0) -> void:
 	action = a
 	action_t = 0.0
+	action_side = side
+	action_len = length if length > 0.0 else float(ACTION_LEN.get(a, 0.6))
 
 
 func update(delta: float) -> void:
 	t += delta
+	pose_t += delta
 	var stride := 0.0
 	var hip_h := float(j.get("hip", 0.9))
 	if speed > 2.6:
@@ -71,7 +185,7 @@ func update(delta: float) -> void:
 	_phase = fposmod(_phase + delta * speed / maxf(stride, 0.1), 1.0)
 	if action != "":
 		action_t += delta
-		if action_t > 0.6:
+		if action_t > action_len:
 			action = ""
 	var tgt := _compute(pose)
 	var rots: Array = tgt[0]
@@ -87,6 +201,94 @@ func update(delta: float) -> void:
 	for i in rots.size():
 		sk.set_bone_pose_rotation(i, rots[i])
 	sk.set_bone_pose_position(B.RAIZ, _rest_root + root)
+	if face_on and sk.get_bone_count() >= B.Bn.TOTAL:
+		_face_layer(delta)
+
+
+## Camada do rosto e das mãos: as pálpebras piscam, os olhos passeiam (e acompanham o giro da
+## cabeça), a mandíbula e os cantos da boca mexem quando fala, a sobrancelha sobe e desce com o
+## humor e os dedos fecham para socar ou segurar.
+func _face_layer(delta: float) -> void:
+	var Bn = B.Bn
+	var dead := pose in ["morto", "desmaiado", "dormir", "deitado_dormindo", "agonia"]
+	# piscar: a cada 2 a 6 s, 0,16 s fechando e abrindo; às vezes duas seguidas
+	var lid := 0.0
+	if dead:
+		lid = 34.0 if pose != "agonia" else 18.0
+	else:
+		_blink_in -= delta
+		if _blink_in <= 0.0 and _blink_t < 0.0:
+			_blink_t = 0.0
+			_blink_in = 2.0 + fposmod(t * 7.31 + _var * 13.0, 4.0)
+			if fposmod(t * 3.7, 1.0) < 0.15:
+				_blink_in = 0.3
+		if _blink_t >= 0.0:
+			_blink_t += delta
+			var k := _blink_t / 0.16
+			lid = 34.0 * sin(PI * minf(k, 1.0))
+			if k >= 1.0:
+				_blink_t = -1.0
+		# olhar meio baixo quando vê o celular, lê ou está sentado cabisbaixo
+		lid = maxf(lid, 6.0 if pose in ["celular", "ler", "sentar_celular"] else 0.0)
+	var lq := qx(lid)
+	sk.set_bone_pose_rotation(Bn.PALPEBRA_E, lq)
+	sk.set_bone_pose_rotation(Bn.PALPEBRA_D, lq)
+	# olhos: pulinhos (sacadas) para pontos perto, liderando o giro da cabeça
+	_gaze_in -= delta
+	if _gaze_in <= 0.0:
+		_gaze_in = 0.6 + fposmod(t * 5.17 + _var * 7.0, 2.4)
+		var a := fposmod(t * 12.9898 + _var * 78.233, TAU)
+		var r := fposmod(t * 4.1414, 1.0)
+		_gaze_to = Vector2(cos(a) * 11.0 * r, sin(a) * 5.0 * r - 1.5)
+	var tgt := _gaze_to + Vector2(rad_to_deg(look) * 0.35, 0.0)
+	_gaze = _gaze.lerp(tgt, minf(delta * 22.0, 1.0))
+	if dead:
+		_gaze = Vector2.ZERO
+	var eq := qy(_gaze.x) * qx(-_gaze.y + lid * 0.12)
+	sk.set_bone_pose_rotation(Bn.OLHO_E, eq)
+	sk.set_bone_pose_rotation(Bn.OLHO_D, eq)
+	# boca: mandíbula abre e fecha nas sílabas, com pausas entre as palavras
+	var speak := talking or pose in ["em_pe_falando", "conversar", "sentar_falando", "telefone"]
+	var jaw := 0.0
+	if speak and not dead:
+		var word := smoothstep(-0.2, 0.4, sin(t * 2.1 + _var * 6.0) + 0.35 * sin(t * 3.7))
+		jaw = (2.0 + 5.5 * absf(sin(t * 11.0 + 1.7 * sin(t * 3.1)))) * word
+	elif dead:
+		jaw = 9.0
+	sk.set_bone_pose_rotation(Bn.MANDIBULA, qx(jaw))
+	# cantos da boca e sobrancelhas pelo humor (posição, em metros da cabeça)
+	var hh: float = float(j.get("head_h", 0.23))
+	var sm := clampf(smile, -1.0, 1.0)
+	for side: int in [1, -1]:
+		var bb: int = Bn.BOCA_E if side == 1 else Bn.BOCA_D
+		if _face_rest.has(bb):
+			var off := Vector3(0.006 * side * maxf(sm, 0.0), 0.008 * sm, -0.004 * maxf(sm, 0.0)) * hh
+			sk.set_bone_pose_position(bb, (_face_rest[bb] as Vector3) + off)
+		var sb: int = Bn.SOBRANCELHA_E if side == 1 else Bn.SOBRANCELHA_D
+		if _face_rest.has(sb):
+			var lift := 0.006 * sin(t * 1.3 + _var * 4.0) * (1.0 if speak else 0.3) - 0.008 * maxf(-sm, 0.0)
+			sk.set_bone_pose_position(sb, (_face_rest[sb] as Vector3) + Vector3(0, lift * hh, 0))
+	# mãos: punho no soco e na briga, pegada quando segura algo, solta no resto
+	var grip := 0.0
+	if action == "soco" or pose in ["brigar", "guarda"]:
+		grip = 1.0
+	elif hold != "" or aiming:
+		grip = 0.75
+	elif dead:
+		grip = 0.15
+	_grip = move_toward(_grip, grip, delta * 6.0)
+	for k in 2:
+		var s := 1 if k == 0 else -1
+		var ax: Vector3 = _hand_a[k]
+		for f in range(1, 5):
+			for sg in 3:
+				var ang := deg_to_rad([62.0, 78.0, 48.0][sg]) * _grip
+				sk.set_bone_pose_rotation(Bn.finger(s, f, sg), Quaternion(ax, -float(s) * ang))
+		# polegar dobra por cima dos dedos
+		var tax: Vector3 = _thumb_a[k]
+		sk.set_bone_pose_rotation(Bn.finger(s, 0, 0), Quaternion(tax, 0.5 * _grip))
+		sk.set_bone_pose_rotation(Bn.finger(s, 0, 1), Quaternion(tax, 0.5 * _grip))
+		sk.set_bone_pose_rotation(Bn.finger(s, 0, 2), Quaternion(tax, 0.45 * _grip))
 
 
 # ------------------------------------------------------------------ ajudas
@@ -145,10 +347,33 @@ func _compute(p: String) -> Array:
 	match p:
 		"andar", "correr", "esgueirar":
 			root = _locomotion(r, p)
-		"sentado", "sentado_mesa", "sentado_alto", "dirigir", "comer", "balanco":
+		"sentado", "sentado_mesa", "sentado_alto", "dirigir", "car_driver", "car_passenger", "comer", "balanco":
 			root = _sit(r, p, hip)
 		"deitado", "dormir", "intimidade", "morto", "caido":
 			root = _lie(r, p, hip)
+		"caido_brucos", "morto_brucos":
+			root = _prone(r, hip)
+		"levantar_costas", "levantar_brucos":
+			return _getup(p, hip)
+		"debrucado":
+			root = _lean_over(r, hip)
+		"encostado":
+			root = _lean_back(r)
+		"beirada":
+			_stand(r)
+			_arm(r, 1, 4, 8, 12)
+			_arm(r, -1, 4, 8, 12)
+			r[B.COLUNA] = r[B.COLUNA] * qx(10)
+			_head(r, 32 + 4 * sin(t * 0.6))
+		"empurrar":
+			var pw := sin(t * 5.0) * 4.0
+			_leg(r, 1, 26 + pw, 30, -10)
+			_leg(r, -1, -18 - pw, 8, 18)
+			r[B.COLUNA] = qx(22)
+			_arm(r, 1, 80, 6, 35)
+			_arm(r, -1, 80, 6, 35)
+			root = Vector3(0, -0.03 * H, -0.05 * H)
+			_head(r, -14)
 		"reclinado":
 			root = _lie(r, p, hip)
 		"nadando":
@@ -248,19 +473,144 @@ func _compute(p: String) -> Array:
 			_arm(r, 1, 70, -10, 40)
 			_arm(r, -1, 55, -10, 70 + 15 * sin(t * 1.5))
 			_head(r, -25)
+		"agonia":
+			# ferido grave no chão: aperta o ferimento, dobra e estica as pernas, vira a cabeça
+			root = _lie(r, "caido", hip)
+			var w := sin(t * 0.9 + _var * 5.0)
+			_arm(r, 1, 35, 10, 115, 0, 70)
+			_arm(r, -1, 40 + 35 * maxf(sin(t * 0.45), 0.0), 25, 50 + 30 * w)
+			_leg(r, 1, 30 + 25 * w, 45 + 35 * w, 10)
+			_leg(r, -1, 10 - 8 * w, 15 + 10 * w, 15)
+			r[B.CABECA] = qy(30 * sin(t * 0.35)) * qx(-10 - 8 * w)
+			r[B.PEITO] = r[B.PEITO] * qx(-4 * absf(sin(t * 2.4)))
+		"rastejar":
+			root = _prone(r, hip)
+			var a2 := t * 1.6
+			_arm(r, 1, 150 + 25 * sin(a2), 30, 60 + 45 * maxf(sin(a2), 0.0))
+			_arm(r, -1, 150 + 25 * sin(a2 + PI), 30, 60 + 45 * maxf(sin(a2 + PI), 0.0))
+			_leg(r, 1, -4 + 12 * maxf(sin(a2 + PI), 0.0), 18 + 30 * maxf(sin(a2 + PI), 0.0), -30, 10)
+			_leg(r, -1, 2, 6 + 10 * maxf(sin(a2), 0.0), -30, 3)
+			r[B.CABECA] = qx(-25)
+			root += Vector3(0.012 * H * sin(a2), 0, 0)
+		"choque":
+			# de pé, em choque: curvado, segura o toco ou o ferimento, treme
+			_stand(r)
+			var tr := sin(t * 31.0) * 1.6
+			r[B.COLUNA] = qx(18 + tr)
+			r[B.PEITO] = r[B.PEITO] * qx(10)
+			_arm(r, 1, 45, 5, 105 + tr, 0, 65)
+			_arm(r, -1, 40, 5, 100 - tr, 0, 60)
+			_leg(r, 1, 12, 22)
+			_leg(r, -1, 8, 18)
+			_head(r, 20 + tr)
+			root = Vector3(0, -0.035 * H, -0.02 * H)
+		"montado", "montado_galope":
+			# a cavalo: pernas abertas em volta do lombo, pés no estribo, mãos nas rédeas
+			var gal := p == "montado_galope"
+			var sw := sin(t * (6.0 if gal else 2.0)) * (3.0 if gal else 1.5)
+			_leg(r, 1, 50 + sw - (12 if gal else 0), 78 + (22 if gal else 0), -14, 24)
+			_leg(r, -1, 50 - sw - (12 if gal else 0), 78 + (22 if gal else 0), -14, 24)
+			_arm(r, 1, 42 + (14 if gal else 0), 10, 72, 0, 10)
+			_arm(r, -1, 42 + (14 if gal else 0), 10, 72, 0, 10)
+			r[B.COLUNA] = qx(22 if gal else 4)
+			r[B.PEITO] = qx(6 if gal else 0)
+			root = Vector3(0, 0.04 * H if gal else 0.0, 0)
+			_head(r, -10 if gal else 2)
+		"pescar":
+			# vara na frente, as duas mãos no cabo, olhando a boia
+			_stand(r)
+			_arm(r, -1, 48, 6, 62, 0, 18)
+			_arm(r, 1, 30, 4, 78, 0, 30)
+			r[B.COLUNA] = r[B.COLUNA] * qx(4)
+			_head(r, 14 + 2 * sin(t * 0.7))
+		"pescar_puxar":
+			# brigando com o peixe: corpo para trás, vara alta, mão esquerda girando a manivela
+			_leg(r, 1, 14, 20, -6, 4)
+			_leg(r, -1, -8, 6, 4, 4)
+			var crank := t * 9.0
+			_arm(r, -1, 95 + 6 * sin(t * 3.0), 6, 40, 0, 12)
+			_arm(r, 1, 55 + 10 * sin(crank), 14 + 8 * cos(crank), 80, 0, 24)
+			r[B.COLUNA] = qx(-12)
+			root = Vector3(0, -0.02 * H, -0.03 * H)
+			_head(r, 6)
+		"escovar":
+			# escovando o cavalo: braço direito em círculos na altura do lombo
+			_stand(r)
+			var c := t * 4.5
+			_arm(r, -1, 70 + 18 * sin(c), 14 + 10 * cos(c), 35, 0, 8)
+			_arm(r, 1, 50, 18, 40, 0, 6)
+			r[B.COLUNA] = r[B.COLUNA] * qx(6)
+			_head(r, 10)
 		"fora":
 			_stand(r)
+		"pedalar", "pedalar_em_pe", "bike_parado", "bike_solto":
+			root = _pedal(r, p)
+		"skate", "skate_remar", "skate_freio", "skate_ar":
+			root = _skate(r, p)
+		"surf_remar", "surf_sentado", "surf_em_pe", "surf_furar":
+			root = _surf(r, p)
+		"caldo":
+			r[B.RAIZ] = qx(fmod(pose_t * 260.0, 360.0)) * qz(30.0 * sin(pose_t * 3.1))
+			_arm(r, 1, 120 + 50 * sin(pose_t * 5.0), 60, 40)
+			_arm(r, -1, 90 + 60 * sin(pose_t * 4.3 + 1.0), 70, 60)
+			_leg(r, 1, 40 + 30 * sin(pose_t * 3.7), 70)
+			_leg(r, -1, 20 + 30 * sin(pose_t * 4.1 + 2.0), 50)
+			root = Vector3(0, -float(j.get("hip", 0.9)) * 0.5, 0)
 		_:
 			_stand(r)
 			_head(r)
+	if hold != "" and p in ["em_pe", "andar", "correr", "esgueirar", "encolhido", "choque"]:
+		_weapon_layer(r)
+	if limp > 0.0 and p in ["andar", "correr", "esgueirar"]:
+		var ph := sin(_phase * TAU)
+		r[B.RAIZ] = r[B.RAIZ] * qz(7.0 * limp * ph)
+		r[B.COLUNA] = r[B.COLUNA] * qz(-5.0 * limp * ph)
+		root.y -= 0.025 * H * limp * maxf(ph, 0.0)
 	# ações curtas por cima
+	if action != "" and _action_layer(r):
+		return [r, root]
 	if action == "soco":
 		var k := sin(clampf(action_t / 0.35, 0.0, 1.0) * PI)
 		_arm(r, -1, 20 + 70 * k, 6, 100 * (1.0 - k))
 		r[B.PEITO] = r[B.PEITO] * qy(-20 * k)
+	elif action == "cambalear":
+		# encontrão forte: tronco joga para o lado oposto ao golpe, braços abrem para se equilibrar
+		var k3 := sin(clampf(action_t / 0.6, 0.0, 1.0) * PI)
+		r[B.COLUNA] = r[B.COLUNA] * qz(14 * k3 * action_side) * qx(-8 * k3)
+		_arm(r, 1, 8 + 14 * k3, 6 + 34 * k3, 25 + 30 * k3)
+		_arm(r, -1, 8 + 14 * k3, 6 + 34 * k3, 25 + 30 * k3)
+		_head(r, 10 * k3)
+	elif action == "esbarrao":
+		# ombro com ombro: o ombro batido vai para trás (tronco gira para o lado do outro), o
+		# corpo recua meio passo e se inclina para fora, a cabeça vira para quem bateu
+		var s := action_side
+		var k4 := sin(clampf(action_t / 0.5, 0.0, 1.0) * PI)
+		var snap := k4 * k4 * (3.0 - 2.0 * k4)
+		r[B.COLUNA] = r[B.COLUNA] * qy(22 * snap * s) * qz(7 * snap * s) * qx(-5 * snap)
+		r[B.PEITO] = r[B.PEITO] * qy(12 * snap * s)
+		r[B.CABECA] = r[B.CABECA] * qy(25 * snap * s)
+		_arm(r, 1 if s > 0.0 else -1, 4 + 6 * snap, 6 + 10 * snap, 20 + 30 * snap)
+		root += Vector3(-0.02 * H * snap * s, 0, -0.035 * H * snap)
+	elif action == "lancar":
+		# arremesso da vara: puxa por cima do ombro e solta para a frente
+		var u := clampf(action_t / 0.6, 0.0, 1.0)
+		var back := 1.0 - smoothstep(0.0, 0.35, u)
+		var fwd := smoothstep(0.3, 0.7, u)
+		_arm(r, -1, 150 * back + 60 * fwd, 8, 60 * back + 20 * fwd, 0, 14)
+		_arm(r, 1, 120 * back + 40 * fwd, 10, 70, 0, 26)
+		r[B.COLUNA] = r[B.COLUNA] * qx(-10 * back + 14 * fwd)
 	elif action == "aceno":
 		var k2 := sin(clampf(action_t / 0.6, 0.0, 1.0) * PI)
 		_arm(r, -1, 30 * k2, 130 * k2, 40 + 30 * sin(action_t * 20.0))
+	if absf(dodge) > 0.02 and pose in ["andar", "correr"]:
+		# passa de lado (dodge > 0: desvia para a direita, o outro fica à esquerda, +X): o ombro
+		# de dentro recua (tronco gira para o lado do outro), o corpo inclina para fora e a cabeça
+		# olha quem está passando
+		r[B.COLUNA] = r[B.COLUNA] * qy(20 * dodge) * qz(5 * dodge)
+		r[B.PEITO] = r[B.PEITO] * qy(16 * dodge)
+		r[B.CABECA] = r[B.CABECA] * qy(14 * dodge)
+		var inner := 1 if dodge > 0.0 else -1
+		_arm(r, inner, 6, 2, 25)                   # o braço de dentro vem junto ao corpo
 	return [r, root]
 
 
@@ -306,6 +656,27 @@ func _locomotion(r: Array, p: String) -> Vector3:
 	return Vector3(sin(a) * 0.006 * H, bob + drop - (0.02 * H if run else 0.0), 0)
 
 
+## Resolve o cotovelo no plano do braço até o aro, sem alongar os ossos.
+func _hold_wheel(r: Array, side: int, root: Vector3) -> void:
+	var arm := B.BRACO_E if side == 1 else B.BRACO_D
+	var shoulder := _rest_root + root
+	var parent := Quaternion.IDENTITY
+	for bone in [B.COLUNA, B.PEITO, arm - 1, arm]:
+		shoulder += parent * sk.get_bone_rest(bone).origin
+		parent *= r[bone]
+	var upper := sk.get_bone_rest(arm + 1).origin
+	var lower := sk.get_bone_rest(arm + 2).origin
+	var wrist := _wheel_center + Vector3(side * 0.175, -0.015, -0.065)
+	var axis := (wrist - shoulder).normalized()
+	var distance := clampf(shoulder.distance_to(wrist), 0.05, upper.length() + lower.length() - 0.001)
+	var along := (upper.length_squared() - lower.length_squared() + distance * distance) / (2.0 * distance)
+	var bend := Vector3(side * 0.3, -1, 0).slide(axis).normalized()
+	var elbow := axis * along + bend * sqrt(maxf(0.0, upper.length_squared() - along * along))
+	r[arm] = Quaternion(upper.normalized(), parent.inverse() * elbow.normalized())
+	var forearm := parent * (r[arm] as Quaternion)
+	r[arm + 1] = Quaternion(lower.normalized(), forearm.inverse() * (axis * distance - elbow).normalized())
+
+
 func _sit(r: Array, p: String, hip: float) -> Vector3:
 	var thigh := hip - float(j.get("knee", 0.5))
 	_leg(r, 1, 88, 88, 0, 5)
@@ -316,6 +687,20 @@ func _sit(r: Array, p: String, hip: float) -> Vector3:
 		_leg(r, -1, 80, 70, 10, 4)
 	var root := Vector3(0, target_hip - hip, -thigh * 0.1)
 	match p:
+		"car_driver", "car_passenger":
+			var driver := p == "car_driver"
+			r[B.COLUNA] = qx(-_car_recline)
+			_head(r, _car_recline * 0.75)
+			# Crianças não precisam esticar as pernas até o piso. Adultos
+			# apoiam os pés à frente do banco, sob o painel ou a fileira anterior.
+			var ankle := float(j.get("ankle", 0.07))
+			var foot := Vector3(0, maxf(ankle, target_hip - thigh), minf(_car_foot_z, thigh * 1.44))
+			for side in [-1, 1]:
+				_leg_ik(r, side, root, foot, 0.0, 4.0)
+				if driver:
+					_hold_wheel(r, side, root)
+				else:
+					_arm(r, side, 28, 9, 55)
 		"sentado_mesa":
 			_arm(r, 1, 48, 8, 78 + 6 * sin(t * 1.3))
 			_arm(r, -1, 48, 8, 80 + 6 * sin(t * 1.1 + 1.0))
@@ -395,3 +780,457 @@ func _swim(r: Array) -> Vector3:
 	_leg(r, -1, 10 * sin(a * 2.0 + PI), 10)
 	r[B.CABECA] = qx(-40)
 	return Vector3(0, -float(j.get("hip", 0.9)) + 0.05, 0)
+
+
+func _prone(r: Array, hip: float) -> Vector3:
+	## De bruços: barriga no chão, cabeça para a frente (+Z), rosto virado de lado.
+	r[B.RAIZ] = qx(90)
+	_arm(r, 1, 150, 30, 70)
+	_arm(r, -1, 20, 30, 20)
+	_leg(r, 1, -4, 18, -30, 6)
+	_leg(r, -1, 2, 6, -30, 3)
+	r[B.CABECA] = qy(55)
+	var br := sin(t * 1.2 + _var * 4.0)
+	r[B.PEITO] = r[B.PEITO] * qx(-1.2 * br)
+	return Vector3(0, 0.12 - hip, 0)
+
+
+## Uma pose-chave do levantar: [rotações, quadril].
+func _key(name: String, hip: float) -> Array:
+	var r := _base()
+	var root := Vector3.ZERO
+	var knee_h := float(j.get("knee", 0.5))
+	match name:
+		"costas":
+			_lie(r, "caido", hip)
+			r[B.RAIZ] = qx(-90)
+			_arm(r, 1, 10, 40, 20)
+			_arm(r, -1, 10, 40, 20)
+			_leg(r, 1, 4, 10, 15)
+			_leg(r, -1, 4, 12, 15)
+			r[B.CABECA] = Quaternion.IDENTITY
+			root = Vector3(0, 0.12 - hip, 0)
+		"sentar_chao":
+			# senta no chão, pernas para a frente, mãos apoiadas atrás
+			r[B.RAIZ] = qx(-18)
+			r[B.COLUNA] = qx(10)
+			_leg(r, 1, 95, 45, 10, 6)
+			_leg(r, -1, 88, 70, 5, 6)
+			_arm(r, 1, -35, 14, 8)
+			_arm(r, -1, -35, 14, 8)
+			_head(r, 10)
+			root = Vector3(0, 0.1 - hip, 0)
+		"ajoelhar":
+			# um joelho no chão, o outro pé plantado na frente, mão no joelho
+			r[B.COLUNA] = qx(22)
+			r[B.PEITO] = qx(6)
+			_leg(r, 1, 4, 92, -40)
+			_leg(r, -1, 88, 92, 0, 4)
+			_arm(r, 1, 30, 10, 30)
+			_arm(r, -1, 55, 6, 40)
+			_head(r, -8)
+			root = Vector3(0, 0.06 + (hip - knee_h) - hip, 0)
+		"agachar":
+			_leg(r, 1, 55, 85, -30, 5)
+			_leg(r, -1, 62, 95, -30, 5)
+			r[B.COLUNA] = qx(30)
+			_arm(r, 1, 40, 10, 40)
+			_arm(r, -1, 40, 10, 40)
+			_head(r, -10)
+			root = Vector3(0, -hip * 0.3, -0.05 * H)
+		"brucos":
+			_prone(r, hip)
+			_arm(r, 1, 150, 20, 90)
+			_arm(r, -1, 150, 20, 90)
+			r[B.CABECA] = qy(30)
+			root = Vector3(0, 0.12 - hip, 0)
+		"flexao":
+			# empurra o chão: braços esticados embaixo do peito, peito sobe, quadril baixo
+			r[B.RAIZ] = qx(72)
+			r[B.COLUNA] = qx(-14)
+			r[B.PEITO] = qx(-12)
+			_arm(r, 1, 78, 12, 6)
+			_arm(r, -1, 78, 12, 6)
+			_leg(r, 1, -8, 10, -40)
+			_leg(r, -1, -8, 10, -40)
+			_head(r, -25)
+			root = Vector3(0, 0.22 - hip, 0)
+		"quatro":
+			# de quatro: quadril volta para cima dos joelhos
+			r[B.RAIZ] = qx(70)
+			r[B.COLUNA] = qx(8)
+			_leg(r, 1, 80, 100, -30)
+			_leg(r, -1, 80, 100, -30)
+			_arm(r, 1, 62, 10, 4)
+			_arm(r, -1, 62, 10, 4)
+			_head(r, -40)
+			root = Vector3(0, 0.08 + (hip - knee_h) - hip, -0.1 * H)
+		_:
+			_stand(r)
+	return [r, root]
+
+
+func _getup(p: String, hip: float) -> Array:
+	## Levantar de costas: deitado -> senta -> um joelho -> agacha -> em pé, indo para a frente.
+	## De bruços: deitado -> flexão -> de quatro -> um joelho -> em pé.
+	var keys: Array
+	var times: Array
+	var fwd := getup_offset(p, H)
+	if p == "levantar_costas":
+		keys = ["costas", "sentar_chao", "ajoelhar", "agachar", "em_pe"]
+		times = [0.0, 0.45, 0.95, 1.3, 1.7]
+	else:
+		keys = ["brucos", "flexao", "quatro", "ajoelhar", "em_pe"]
+		times = [0.0, 0.45, 0.85, 1.35, 1.9]
+	var shift: Array = [0.0, 0.0, fwd * 0.75, fwd, fwd] if p == "levantar_costas" else [0.0, 0.0, fwd * 0.6, fwd, fwd]
+	var i := 0
+	while i < times.size() - 2 and pose_t > float(times[i + 1]):
+		i += 1
+	var k := clampf((pose_t - float(times[i])) / maxf(float(times[i + 1]) - float(times[i]), 0.01), 0.0, 1.0)
+	k = smoothstep(0.0, 1.0, k)
+	var a := _key(keys[i], hip)
+	var b := _key(keys[i + 1], hip)
+	var ra: Array = a[0]
+	var rb: Array = b[0]
+	var out: Array = []
+	out.resize(ra.size())
+	for n in ra.size():
+		out[n] = (ra[n] as Quaternion).slerp(rb[n], k)
+	var root := (a[1] as Vector3).lerp(b[1], k)
+	root.z += lerpf(float(shift[i]), float(shift[i + 1]), k)
+	return [out, root]
+
+
+func _lean_over(r: Array, hip: float) -> Vector3:
+	## Debruçado num parapeito ou balcão à frente: antebraços em cima, tronco inclinado,
+	## peso numa perna, cabeça olhando para longe e de vez em quando para baixo.
+	var sway := sin(t * 0.5 + _var * 3.0)
+	_leg(r, 1, -6, 4, 6, 3)
+	_leg(r, -1, 8, 16, 0, 2)
+	var chest_y := float(j.get("chest", 1.2))
+	var lean := clampf(rad_to_deg(acos(clampf((lean_h - hip * 0.95) / maxf(chest_y - hip, 0.1), -1.0, 1.0))) * 0.55, 12.0, 48.0)
+	r[B.RAIZ] = qx(8) * qy(sway * 3.0)
+	r[B.COLUNA] = qx(lean * 0.55)
+	r[B.PEITO] = qx(lean * 0.35)
+	_arm(r, 1, 62 - lean * 0.3, 16, 105, 0, 22)
+	_arm(r, -1, 60 - lean * 0.3, 16, 110, 0, 26)
+	look = sin(t * 0.25 + _var * 7.0) * 0.5
+	_head(r, -lean * 0.7 + 18.0 * maxf(sin(t * 0.18 + _var), 0.0))
+	_breath(r, 0.8)
+	return Vector3(0, -0.01 * H, -0.05 * H + lean_off)
+
+
+func _lean_back(r: Array) -> Vector3:
+	## Encostado na parede de costas: quadril para a frente, um pé apoiado na parede,
+	## braços cruzados ou mão no bolso, olhando o movimento.
+	var sway := sin(t * 0.6 + _var * 2.0)
+	r[B.RAIZ] = qx(-7)
+	r[B.COLUNA] = qx(-3)
+	_leg(r, 1, 6, 4, 0, 4)
+	_leg(r, -1, 32, 78, -10, 8)
+	if int(_var * 10.0) % 2 == 0:
+		_arm(r, 1, 30, 4, 118, 0, 45)
+		_arm(r, -1, 32, 4, 115, 0, 45)
+	else:
+		_arm(r, 1, -6, 10, 35, 30)
+		_arm(r, -1, 2, 8, 12)
+	look = sin(t * 0.3 + _var * 5.0) * 0.7
+	_head(r, -4 + sway * 2.0)
+	_breath(r)
+	return Vector3(0, 0, 0.04 * H + lean_off)
+
+
+# ------------------------------------------------------------------ armas
+
+## Braços e tronco segurando a arma (por cima do andar, da corrida e do parado).
+func _weapon_layer(r: Array) -> void:
+	var pitch := clampf(aim_pitch, -50.0, 50.0)
+	var shake := arm_hurt * 3.0 * sin(t * 17.0)
+	match hold:
+		"pistola", "revolver", "spray":
+			if aiming:
+				_arm(r, -1, 84 + pitch + shake, 0, 12, 0, 14)
+				_arm(r, 1, 78 + pitch + shake, 0, 42, 0, 28)
+				r[B.PEITO] = r[B.PEITO] * qy(-6)
+				r[B.MAO_E] = qz(-25)
+				_head(r, -pitch * 0.6)
+			else:
+				_arm(r, -1, 30, 4, 35, 0, 12)
+		"fuzil", "smg", "espingarda":
+			if aiming:
+				_arm(r, -1, 48 + pitch * 0.8 + shake, -8, 98, 0, 30)
+				_arm(r, 1, 74 + pitch + shake, 0, 32, 0, 42)
+				r[B.PEITO] = r[B.PEITO] * qy(-18)
+				r[B.COLUNA] = r[B.COLUNA] * qy(-6)
+				r[B.CABECA] = r[B.CABECA] * qy(16) * qz(-6)
+				_head(r, -pitch * 0.6)
+			else:
+				# arma atravessada no peito, cano para baixo
+				_arm(r, -1, 22, -6, 80, 0, 22)
+				_arm(r, 1, 42, 0, 72, 0, 48)
+				r[B.PEITO] = r[B.PEITO] * qy(-8)
+		"faca", "machado_curto", "punho":
+			_arm(r, -1, 22, 6, 62, 0, 6)
+		"facao", "taco":
+			_arm(r, -1, 12, 8, 38, 0, 4)
+		"machado", "duas_maos_peso", "motosserra":
+			_arm(r, -1, 38, 0, 62, 0, 30)
+			_arm(r, 1, 42, 0, 55, 0, 38)
+		"arremesso":
+			_arm(r, -1, 26, 8, 70, 0, 10)
+
+
+## Ações de combate (disparo, recarga, golpes, arremesso, reação ao tiro). Devolve true se tratou.
+func _action_layer(r: Array) -> bool:
+	var u := clampf(action_t / maxf(action_len, 0.01), 0.0, 1.0)
+	var k := sin(u * PI)
+	match action:
+		"disparo":
+			# coice: os braços sobem e voltam, o tronco cede
+			var kick := (1.0 - u) * (1.0 - u) * recoil
+			r[B.BRACO_D] = qx(-9.0 * kick) * r[B.BRACO_D]
+			r[B.BRACO_E] = qx(-7.0 * kick) * r[B.BRACO_E]
+			r[B.ANTEBRACO_D] = r[B.ANTEBRACO_D] * qx(-6.0 * kick)
+			r[B.PEITO] = r[B.PEITO] * qx(-3.0 * kick)
+			r[B.CABECA] = r[B.CABECA] * qx(-2.0 * kick)
+		"bombear", "ferrolho", "destravar":
+			if action == "bombear":
+				_arm(r, 1, 74 - 18 * k, 0, 32 + 38 * k, 0, 42)
+			else:
+				_arm(r, -1, 60 + 14 * k, -8, 110 + 25 * k, 0, 40 + 20 * k)
+		"recarregar":
+			if hold == "revolver":
+				# abre o tambor, vira o cano para cima, põe uma por uma
+				_arm(r, -1, 55, 0, 95, 0, 40)
+				_arm(r, 1, 45 + 10 * sin(action_t * 9.0), 0, 100, 0, 55)
+				r[B.MAO_D] = qx(40)
+				_head(r, 28)
+			elif hold in ["espingarda"] and action_len > 1.5:
+				# cartucho por cartucho no tubo
+				_arm(r, -1, 48, -8, 98, 0, 30)
+				var c := fmod(action_t, 0.55) / 0.55
+				_arm(r, 1, 30 + 30 * c, 15 - 15 * c, 80, 0, 20 + 25 * c)
+				_head(r, 22)
+			else:
+				# tira o carregador vazio, busca outro na cintura, encaixa, puxa o ferrolho
+				var arm_fwd := 30.0
+				var arm_in := 10.0
+				var elb := 60.0
+				if u < 0.3:
+					var q := u / 0.3
+					arm_fwd = lerpf(70.0, 5.0, q)
+					arm_in = lerpf(40.0, 8.0, q)
+					elb = lerpf(40.0, 75.0, q)
+				elif u < 0.65:
+					var q2 := (u - 0.3) / 0.35
+					arm_fwd = lerpf(5.0, 62.0, q2)
+					arm_in = lerpf(8.0, 42.0, q2)
+					elb = lerpf(75.0, 70.0, q2)
+				else:
+					var q3 := (u - 0.65) / 0.35
+					arm_fwd = 62.0 + 8.0 * sin(q3 * PI)
+					arm_in = 42.0
+					elb = 70.0 - 30.0 * sin(q3 * PI)
+				if hold in ["fuzil", "smg", "espingarda"]:
+					_arm(r, -1, 30, -6, 85, 0, 28)
+				else:
+					_arm(r, -1, 50, 0, 70, 0, 25)
+				_arm(r, 1, arm_fwd, 0, elb, 0, arm_in)
+				_head(r, 25)
+		"corte":
+			var e := smoothstep(0.0, 1.0, clampf((u - 0.25) / 0.45, 0.0, 1.0))
+			var wind := smoothstep(0.0, 1.0, clampf(u / 0.25, 0.0, 1.0)) * (1.0 - e)
+			_arm(r, -1, lerpf(35.0, 145.0, wind) * (1.0 - e) + 35.0 * e, lerpf(10.0, 45.0, wind) * (1.0 - e) - 15.0 * e, lerpf(60.0, 50.0, wind) * (1.0 - e) + 10.0 * e, 0, 45.0 * e)
+			r[B.PEITO] = r[B.PEITO] * qy(28.0 * wind - 32.0 * e)
+			r[B.COLUNA] = r[B.COLUNA] * qx(10.0 * e)
+		"estocada":
+			var e2 := smoothstep(0.25, 0.55, u) * (1.0 - smoothstep(0.7, 1.0, u))
+			var pull := smoothstep(0.0, 0.25, u) * (1.0 - smoothstep(0.25, 0.5, u))
+			_arm(r, -1, 20.0 - 10.0 * pull + 68.0 * e2, 4, 95.0 * (1.0 - e2) + 5.0, 0, 12)
+			r[B.PEITO] = r[B.PEITO] * qy(15.0 * pull - 20.0 * e2)
+			r[B.COLUNA] = r[B.COLUNA] * qx(12.0 * e2)
+		"golpe_duplo":
+			var e3 := smoothstep(0.0, 1.0, clampf((u - 0.35) / 0.35, 0.0, 1.0))
+			var up := smoothstep(0.0, 1.0, clampf(u / 0.35, 0.0, 1.0)) * (1.0 - e3)
+			var f := 40.0 + 125.0 * up - 10.0 * e3
+			_arm(r, -1, f, 5, 45.0 * up + 10.0, 0, 30)
+			_arm(r, 1, f - 6.0, 5, 50.0 * up + 15.0, 0, 38)
+			r[B.COLUNA] = r[B.COLUNA] * qx(-12.0 * up + 28.0 * e3)
+			r[B.PEITO] = r[B.PEITO] * qx(-6.0 * up + 10.0 * e3)
+		"serrar":
+			r[B.COLUNA] = r[B.COLUNA] * qx(6.0 * sin(action_t * 40.0))
+		"arremessar":
+			var e4 := smoothstep(0.0, 1.0, clampf((u - 0.4) / 0.3, 0.0, 1.0))
+			var back := smoothstep(0.0, 1.0, clampf(u / 0.4, 0.0, 1.0)) * (1.0 - e4)
+			_arm(r, -1, 30.0 + 120.0 * back + 30.0 * e4, 35.0 * back, 95.0 * back + 15.0, 0, 20.0 * e4)
+			_arm(r, 1, 50.0 + 20.0 * back, 10, 40)
+			r[B.PEITO] = r[B.PEITO] * qy(35.0 * back - 30.0 * e4)
+			r[B.COLUNA] = r[B.COLUNA] * qx(-8.0 * back + 14.0 * e4)
+		"reacao_cabeca":
+			r[B.CABECA] = r[B.CABECA] * qx(-30.0 * k) * qz(10.0 * k)
+			r[B.PESCOCO] = r[B.PESCOCO] * qx(-12.0 * k)
+			r[B.COLUNA] = r[B.COLUNA] * qx(-8.0 * k)
+		"reacao_peito":
+			r[B.PEITO] = r[B.PEITO] * qx(-16.0 * k) * qy(12.0 * k)
+			r[B.COLUNA] = r[B.COLUNA] * qx(-6.0 * k)
+			_arm(r, 1, 20 + 30 * k, 30 * k, 40 * k)
+			_head(r, 12 * k)
+		"reacao_barriga":
+			r[B.COLUNA] = r[B.COLUNA] * qx(30.0 * k)
+			r[B.PEITO] = r[B.PEITO] * qx(14.0 * k)
+			_arm(r, 1, 40 * k, 0, 100 * k, 0, 65 * k)
+			_arm(r, -1, 38 * k, 0, 95 * k, 0, 60 * k)
+			_leg(r, 1, 18 * k, 30 * k)
+			_leg(r, -1, 10 * k, 22 * k)
+		"reacao_costas":
+			r[B.PEITO] = r[B.PEITO] * qx(-22.0 * k)
+			r[B.COLUNA] = r[B.COLUNA] * qx(-10.0 * k)
+			_head(r, -18 * k)
+			_arm(r, 1, -20 * k, 30 * k, 20 * k)
+			_arm(r, -1, -20 * k, 30 * k, 20 * k)
+		"reacao_braco":
+			_arm(r, -1, 10 + 30 * k, 40 * k, 70 * k, 0, 30 * k)
+			_arm(r, 1, 35 * k, 0, 100 * k, 0, 70 * k)
+			r[B.PEITO] = r[B.PEITO] * qy(-18.0 * k)
+		"reacao_perna":
+			_leg(r, -1, 25 * k, 55 * k)
+			r[B.RAIZ] = r[B.RAIZ] * qz(-8.0 * k)
+			r[B.COLUNA] = r[B.COLUNA] * qx(14.0 * k)
+		_:
+			return false
+	return true
+# ------------------------------------------------------------------ bicicleta, skate e surf
+
+## Perna por cinemática inversa no plano do corpo (y, z): leva o tornozelo até `foot` (no corpo),
+## com o quadril já deslocado por `root`. Devolve o quanto faltou para alcançar (m).
+func _leg_ik(r: Array, side: int, root: Vector3, foot: Vector3, foot_pitch := 0.0, out := 3.0) -> float:
+	var a := float(j.get("hip", 0.9)) - float(j.get("knee", 0.5))
+	var bl := float(j.get("knee", 0.5)) - float(j.get("ankle", 0.07))
+	var hip_p := Vector3(0, float(j.get("hip", 0.9)), 0) + root
+	var dy := foot.y - hip_p.y
+	var dz := foot.z - hip_p.z
+	var d0 := sqrt(dy * dy + dz * dz)
+	var d := clampf(d0, 0.08, a + bl - 0.002)
+	var phi := atan2(dz, -dy)
+	var th1 := phi + acos(clampf((a * a + d * d - bl * bl) / (2.0 * a * d), -1.0, 1.0))
+	var knee := PI - acos(clampf((a * a + bl * bl - d * d) / (2.0 * a * bl), -1.0, 1.0))
+	_leg(r, side, rad_to_deg(th1), rad_to_deg(knee), foot_pitch - rad_to_deg(th1 - knee) * 0.6, out)
+	return maxf(d0 - (a + bl), 0.0)
+
+
+func _pedal(r: Array, p: String) -> Vector3:
+	## Sentado no selim com os pés nos pedais (a perna segue o pedal por IK), tronco inclinado até
+	## o guidão. Em pé ("pedalar_em_pe") o quadril sobe e o corpo balança com a pedalada; parado
+	## um pé vai ao chão.
+	var leg := float(j.get("hip", 0.9)) - float(j.get("ankle", 0.07))
+	var low := ride_bb.y - crank_r
+	var reach := sqrt(maxf(pow(leg * 0.985, 2.0) - pow(ride_bb.z, 2.0), 0.0))
+	var hip_y := minf(seat_h + 0.03 * H, low + reach)
+	var standing := p == "pedalar_em_pe"
+	if standing:
+		hip_y = low + leg * 0.97
+	var root := Vector3(0, hip_y - float(j.get("hip", 0.9)), -0.02 if not standing else 0.08)
+	if standing:
+		root.x = 0.03 * sin(crank)
+	for side: int in [1, -1]:
+		var ang := crank + (0.0 if side == 1 else PI)
+		var foot := Vector3(0, ride_bb.y - crank_r * cos(ang), ride_bb.z - crank_r * sin(ang))
+		if p == "bike_parado" and side == -1:
+			foot = Vector3(0, 0.06, ride_bb.z + 0.1)
+			root.x = -0.04
+		_leg_ik(r, side, root, foot, 0.0, 6.0)
+	var lean := 32.0 if not standing else 38.0
+	r[B.COLUNA] = qx(lean * 0.6) * qz(ride_lean * 0.3 + (6.0 * sin(crank) if standing else 0.0))
+	r[B.PEITO] = qx(lean * 0.4)
+	var arm_f := 62.0 if not standing else 52.0
+	if p == "bike_solto":
+		_arm(r, 1, 8, 12, 20)
+		_arm(r, -1, 8, 12, 20)
+	else:
+		_arm(r, 1, arm_f, 14, 24, 0, 6)
+		_arm(r, -1, arm_f, 14, 24, 0, 6)
+	_head(r, -(lean - 6.0))
+	_breath(r, 1.6)
+	return root
+
+
+func _skate(r: Array, p: String) -> Vector3:
+	## De lado em cima do shape (o corpo já vem girado 90° pelo lugar do skate): pés abertos ao
+	## longo da prancha, joelhos dobrados, braços para equilibrar. Remando, o pé de trás desce e
+	## empurra o chão; no ar encolhe as pernas.
+	var c := ride_crouch
+	match p:
+		"skate_ar":
+			c = 1.0
+		"skate_freio":
+			c = 0.35
+	var hip := float(j.get("hip", 0.9))
+	var knee := 18.0 + 70.0 * c
+	var fwd := 8.0 + 40.0 * c
+	var drop := hip * (0.03 + 0.2 * c)
+	_leg(r, 1, fwd, knee, -fwd * 0.6, 13.0)
+	if p == "skate_remar":
+		# o pé de trás (direito) vai ao chão atrás do shape e empurra
+		var ph := push_phase * TAU
+		var push := 0.5 - 0.5 * cos(ph)
+		_leg(r, -1, 10.0 - 25.0 * sin(ph), 8.0 + 30.0 * (1.0 - push), 5.0, 14.0 + 22.0 * push)
+		r[B.RAIZ] = qy(38) * qz(-4.0 * push)
+		drop = hip * 0.06
+	elif p == "skate_freio":
+		_leg(r, -1, -6, 4, 10, 30)
+		r[B.RAIZ] = qy(25)
+	else:
+		_leg(r, -1, fwd, knee, -fwd * 0.6, 13.0)
+		r[B.RAIZ] = qz(-ride_lean * 0.25)
+	r[B.COLUNA] = r[B.COLUNA] * qx(10.0 + 18.0 * c) * qz(ride_lean * 0.5)
+	_arm(r, 1, 18 + 10 * c, 55 + 6 * sin(t * 1.3), 20)
+	_arm(r, -1, 14 + 10 * c, 45 - 6 * sin(t * 1.1), 26)
+	look = deg_to_rad(65.0)
+	_head(r, 8)
+	_breath(r)
+	return Vector3(0, -drop, 0)
+
+
+func _surf(r: Array, p: String) -> Vector3:
+	var hip := float(j.get("hip", 0.9))
+	match p:
+		"surf_remar", "surf_furar":
+			# deitado na prancha, braçada alternada por baixo dela, cabeça levantada
+			var dive := p == "surf_furar"
+			r[B.RAIZ] = qx(90.0 + (22.0 if dive else 0.0))
+			var ph := push_phase * TAU
+			if dive:
+				_arm(r, 1, 95, 18, 70)
+				_arm(r, -1, 95, 18, 70)
+			else:
+				_arm(r, 1, 95 + 80 * sin(ph), 16, 18 + 25 * maxf(cos(ph), 0.0))
+				_arm(r, -1, 95 + 80 * sin(ph + PI), 16, 18 + 25 * maxf(cos(ph + PI), 0.0))
+			_leg(r, 1, -6, 12 + 8 * sin(ph * 2.0), 30)
+			_leg(r, -1, -6, 12 - 8 * sin(ph * 2.0), 30)
+			r[B.PEITO] = qx(-12)
+			r[B.CABECA] = qx(-40)
+			return Vector3(0, 0.12 - hip, 0)
+		"surf_sentado":
+			_leg(r, 1, 55, 70, 10, 24)
+			_leg(r, -1, 55, 70, 10, 24)
+			_arm(r, 1, 18, 14, 50)
+			_arm(r, -1, 18, 14, 50)
+			r[B.COLUNA] = qx(-4)
+			look = sin(t * 0.3) * 0.6
+			_head(r, -4)
+			_breath(r)
+			return Vector3(0, 0.04 - hip, -0.02)
+		_:
+			# em pé de lado: base larga, joelhos dobrados, braço da frente apontando a linha
+			var c := 0.45 + 0.5 * ride_crouch
+			var knee := 30.0 + 70.0 * c
+			var fwd := 14.0 + 40.0 * c
+			_leg(r, 1, fwd, knee, -fwd * 0.6, 17.0)
+			_leg(r, -1, fwd * 0.9, knee * 0.95, -fwd * 0.5, 17.0)
+			r[B.RAIZ] = qz(-ride_lean * 0.3)
+			r[B.COLUNA] = qx(12.0 + 22.0 * c) * qz(ride_lean * 0.6)
+			_arm(r, 1, 30, 70 + 8 * sin(t * 1.7), 18)
+			_arm(r, -1, 26, 40 - 8 * sin(t * 1.5), 34)
+			look = deg_to_rad(70.0)
+			_head(r, 6)
+			return Vector3(0, -hip * (0.05 + 0.22 * c), 0)

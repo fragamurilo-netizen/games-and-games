@@ -1,0 +1,180 @@
+class_name CurbParking
+extends Node
+## Carros estacionados no meio-fio das ruas do mapa gerado, em volta do jogador. Cada vaga é
+## fixa (a cada ~6,5 m do lado direito de cada mão, longe das esquinas) e tem sorte própria: o
+## mesmo carro, da mesma cor, está na mesma vaga quando o jogador volta. A lotação segue a hora
+## e o tipo de via: rua de bairro cheia à noite e mais vazia de dia; avenida, rodovia e estrada
+## de terra sem vaga. Rua estreita de mão dupla tem vaga de um lado só (a larga, dos dois), e a mão desse
+## lado anda mais perto do eixo para sobrar espaço (LaneNet.parks). Vaga que muda de ocupada
+## para livre com a hora só muda longe da vista. São carros de verdade: o jogador pode tomar um, e o trânsito desvia deles.
+## Números em data/traffic/fluxo.json, "estacionados".
+
+const STEP := 1.0                      ## segundos entre as revisões
+
+var traffic: RegionTraffic
+var cfg: Dictionary = {}
+var spots: Dictionary = {}             # chave da vaga -> Vehicle
+var stats := {"vagas": 0, "ocupadas": 0, "tomados": 0}
+var _t := 0.0
+var _seen_edges: Dictionary = {}       # mãos de rua que já passaram pela revisão
+var _weights: Array = []
+var _wsum := 0.0
+var _seed := 0
+
+
+func setup(t: RegionTraffic) -> void:
+	traffic = t
+	name = "Estacionados"
+	cfg = t.cfg.get("estacionados", {})
+	_seed = int(DB.cfg("semente", 2026)) * 7919
+	for id in DB.vehicles:
+		var d: Dictionary = DB.vehicles[id]
+		var w := float(d.get("transito", 0.0))
+		if w > 0.0 and String(d.get("classe", "")) in ["carro", "moto"] and float(d.get("comp", 4.0)) <= 5.4 and String(d.get("servico", "")) == "":
+			_weights.append([id, w])
+			_wsum += w
+
+
+func vehicles() -> Array:
+	var out: Array = []
+	for v: Variant in spots.values():
+		if is_instance_valid(v):
+			out.append(v)
+	return out
+
+
+func clear() -> void:
+	for v: Variant in spots.values():
+		if is_instance_valid(v):
+			(v as Vehicle).queue_free()
+	spots.clear()
+	_seen_edges.clear()
+
+
+## Lotação agora (0..1) para a classe de via.
+func occupancy(cls: int) -> float:
+	var by: Dictionary = cfg.get("lotacao", {})
+	var row: Variant = by.get(str(cls), null)
+	if row == null:
+		return 0.0
+	var h := Clock.hour_f()
+	var night := Clock.in_window(h, 19.0, 7.0)
+	return float((row as Array)[1 if night else 0])
+
+
+func update(delta: float, focus: Vector3) -> void:
+	_t -= delta
+	if _t > 0.0 or traffic.net == null:
+		return
+	_t = STEP
+	var graph: StreetGraph = traffic._graph
+	var net: LaneNet = traffic.net
+	var r_in := float(cfg.get("raio", 150.0))
+	var r_out := r_in + 40.0
+	var hide_r := float(cfg.get("fora_da_vista", 95.0))
+	var gap := float(cfg.get("vaga_m", 6.5))
+	var budget := int(cfg.get("por_revisao", 6))
+	# quem foi tomado pelo jogador, batido ou ficou longe sai da lista
+	for k: Variant in spots.keys():
+		var v: Variant = spots[k]
+		if not is_instance_valid(v):
+			spots.erase(k)
+			continue
+		var veh := v as Vehicle
+		if veh.mode != Vehicle.PARKED or veh.wrecked:
+			spots.erase(k)
+			stats["tomados"] += 1
+			if not veh in traffic.game.loose_vehicles:
+				traffic.game.loose_vehicles.append(veh)
+			continue
+		if Vector2(veh.global_position.x - focus.x, veh.global_position.z - focus.z).length() > r_out:
+			veh.queue_free()
+			spots.erase(k)
+	# vagas perto
+	var seen := 0
+	var filled := 0
+	for e: Vector2i in _edges_near(graph, focus, r_in):
+		var a := e.x
+		var b := e.y
+		var cls := graph.cls_of(a, b)
+		var occ := occupancy(cls)
+		if occ <= 0.0:
+			continue
+		if not net.parks(a, b):
+			continue
+		var L := net.length(a, b)
+		# longe da esquina (o trecho pode ser só um pedaço da rua: no meio dela não perde vaga)
+		var s0 := net.radius(a) + 7.0 if net.is_junction(a) else 0.0
+		var s1 := L - net.radius(b) - 9.0 if net.is_junction(b) else L
+		var n := int(floor((s1 - s0) / gap))
+		for i in maxi(n, 0):
+			var key := Vector3i(a, b, i)
+			var s := s0 + (float(i) + 0.5) * gap
+			var at := net.point(a, b, s, net.curb_off(a, b, 0.92))
+			var d := Vector2(at.x - focus.x, at.z - focus.z).length()
+			if d > r_in:
+				continue
+			seen += 1
+			var r := RandomNumberGenerator.new()
+			r.seed = hash(Vector3i(a, b, i)) ^ _seed
+			var want := r.randf() < occ
+			var has := spots.has(key)
+			if has:
+				filled += 1
+			if want == has:
+				continue
+			# muda só fora da vista (menos na primeira vez em que a vaga aparece)
+			if d < hide_r and (has or _seen_edges.has(e)):
+				continue
+			if want and budget > 0:
+				budget -= 1
+				var v := _park(r, at, net.dir(a, b))
+				if v:
+					spots[key] = v
+					filled += 1
+			elif not want:
+				(spots[key] as Vehicle).queue_free()
+				spots.erase(key)
+				filled -= 1
+		_seen_edges[e] = true
+	stats["vagas"] = seen
+	stats["ocupadas"] = filled
+
+
+func _edges_near(graph: StreetGraph, focus: Vector3, r: float) -> Array:
+	var out: Array = []
+	var seen := {}
+	var nodes := graph.nodes_near(focus, r + 60.0)
+	for a: int in nodes:
+		for b: int in graph.car_neighbors(a):
+			var k := Vector2i(a, b)
+			if seen.has(k):
+				continue
+			seen[k] = true
+			out.append(k)
+	return out
+
+
+func _park(r: RandomNumberGenerator, at: Vector3, d: Vector3) -> Vehicle:
+	if _weights.is_empty():
+		return null
+	var x := r.randf() * _wsum
+	var kind := String(_weights[0][0])
+	for w: Array in _weights:
+		x -= float(w[1])
+		if x <= 0.0:
+			kind = String(w[0])
+			break
+	var def: Dictionary = DB.vehicles[kind]
+	var cols: Array = def.get("cores", ["#7f8c8d"])
+	var v: Vehicle = traffic.game.traffic.make_vehicle(kind, Color(String(cols[r.randi() % cols.size()])))
+	if v.get_parent():
+		v.get_parent().remove_child(v)
+	traffic.add_child(v)
+	v.set_mode(Vehicle.PARKED)
+	v.driver_id = -1
+	v.locked = r.randf() < float(cfg.get("trancado", 0.7))
+	var y: float = traffic.region.data.height(at.x, at.z) if traffic.region and traffic.region.data else at.y
+	v.global_position = Vector3(at.x, y, at.z)
+	v.rotation.y = atan2(d.x, d.z) + (PI if r.randf() < 0.04 else 0.0) + r.randf_range(-0.03, 0.03)
+	return v

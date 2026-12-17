@@ -1,0 +1,22 @@
+{
+ "_doc": "Superfícies dos prédios de serviço (escola, saúde, bombeiros, polícia, hotel, mercado). Somam às de surfaces.json.",
+ "vinilico_hospitalar": {"p": "liso", "a": "#cfd6d2", "r": 0.3},
+ "vinilico_verde": {"p": "liso", "a": "#9fc0b0", "r": 0.3},
+ "vinilico_azul": {"p": "liso", "a": "#9fb4c8", "r": 0.3},
+ "epoxi_cinza": {"p": "cimento", "a": "#8c9096", "r": 0.25},
+ "epoxi_vermelho": {"p": "cimento", "a": "#8a3a32", "r": 0.25},
+ "tinta_hospital": {"p": "reboco", "a": "#e8eeec", "s": 0.5, "bump": 0.3},
+ "tinta_verde_hospital": {"p": "reboco", "a": "#cfe3dc", "s": 0.5, "bump": 0.3},
+ "tinta_escola_amarela": {"p": "reboco", "a": "#efe0a8", "s": 0.6, "bump": 0.4},
+ "tinta_escola_azul": {"p": "reboco", "a": "#bcd2e6", "s": 0.6, "bump": 0.4},
+ "tinta_creche": {"p": "reboco", "a": "#f2d4c4", "s": 0.6, "bump": 0.4},
+ "tinta_cinza_policia": {"p": "reboco", "a": "#b8bcc0", "s": 0.6, "bump": 0.5},
+ "tinta_bege_hotel": {"p": "reboco", "a": "#e6d8c0", "s": 0.5, "bump": 0.3},
+ "papel_parede_hotel": {"p": "tecido", "a": "#c8b89a", "b": "#b0a080"},
+ "carpete_hotel": {"p": "carpete", "a": "#6a3a3a"},
+ "carpete_hotel_azul": {"p": "carpete", "a": "#3a4a6a"},
+ "marmore_bege": {"p": "cimento", "a": "#d8ccb4", "r": 0.2},
+ "piso_cela": {"p": "cimento", "a": "#7c7a74", "v": 1.6},
+ "parede_cela": {"p": "reboco", "a": "#a8a49a", "bump": 1.4, "v": 2.2},
+ "tinta_vermelha_bombeiros": {"p": "reboco", "a": "#a8382c", "s": 0.6, "bump": 0.4}
+}

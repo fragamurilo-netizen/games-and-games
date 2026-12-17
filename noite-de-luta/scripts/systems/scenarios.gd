@@ -213,6 +213,40 @@ static func progress(w: GameWorld) -> String:
 	return ""
 
 
+## Quanto ainda falta. O ritmo é a média necessária, sem supor renda ou prestígio garantidos.
+static func checkpoint(w: GameWorld) -> String:
+	if not active(w) or state(w) != "":
+		return ""
+	if reached(w):
+		return I18n.t("Objetivo atingido. Mantenha até a virada da semana.")
+	var left := weeks_left(w)
+	if left == 0:
+		return I18n.t("Última semana do desafio.")
+	var t := w.user_team()
+	match id_of(w):
+		"vermelho":
+			var weekly := ceili(maxf(0.0, VERMELHO_CASH - t.balance) / left)
+			return I18n.t("Meta de saldo líquido por semana  ·  %s") % Fmt.money(weekly)
+		"liga":
+			var gap := maxf(0.0, LIGA_PRESTIGE - t.reputation)
+			return I18n.t("Faltam %s de prestígio. Evite saldo negativo.") % ("%.1f" % gap).replace(".", ",")
+		"promessa":
+			var f := w.fighter(int(w.scenario.get("fid", -1)))
+			if f == null or f.retired:
+				return I18n.t("O atleta encerrou a carreira.")
+			if f.team_id != w.user_team_id:
+				return I18n.t("Traga o atleta de volta à equipe.")
+			if not f.is_pro():
+				return I18n.t("Próximo passo  ·  Estreia profissional")
+			if Promotions.ready(w) and not Promotions.on_roster(w, f):
+				return I18n.t("Próximo passo  ·  Entrar no elenco do %s") % Promotions.top_short()
+			var position := w.rank_of(f)
+			if position < 0:
+				return I18n.t("Próximo passo  ·  Entrar no ranking")
+			return I18n.t("Até o top 15  ·  %s") % Fmt.plural(position - PROMESSA_TOP, "posição", "posições")
+	return ""
+
+
 ## Uma linha para o Início: o objetivo e o prazo (ou como terminou).
 static func line(w: GameWorld) -> String:
 	if not active(w):

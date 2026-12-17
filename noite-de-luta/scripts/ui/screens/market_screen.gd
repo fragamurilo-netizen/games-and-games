@@ -12,6 +12,7 @@ var _from := ""
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = "Mercado"
+	_tab = p.get("tab", "lutadores")
 
 
 func refresh() -> void:
@@ -23,6 +24,7 @@ func refresh() -> void:
 	if _tab == "staff":
 		_staff(w, c)
 		return
+	c.add_child(UIKit.menu_row("search", I18n.t("Buscar talentos"), I18n.t("Circuitos, viagens e relatórios"), UIManager.push.bind("talentos")))
 	_scout_finds(w, c)
 	c.add_child(UIKit.segment([["amador", "Amadores"], ["profissional", "Profissionais"], ["veterano", "Veteranos"]], _stage, func(k: String):
 		_stage = k
@@ -41,7 +43,7 @@ func refresh() -> void:
 	var m := w.month()
 	var lst: Array = w.fighters.values().filter(func(f: Fighter) -> bool:
 		return not f.retired and f.team_id < 0 and f.stage(y, m) == _stage and (_div == "" or f.division == _div) and (_from == "" or f.nation == home))
-	lst.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.level() > b.level())
+	Scouting.sort_market(w, lst)
 	screen_subtitle = Fmt.plural(lst.size(), "lutador livre", "lutadores livres")
 	UIManager.refresh_chrome()
 	if lst.is_empty():

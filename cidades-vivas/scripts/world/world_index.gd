@@ -13,6 +13,9 @@ var by_tag: Dictionary = {}           # tag -> Array[int]
 var by_activity: Dictionary = {}      # atividade -> Array[int]
 var bus_stops: Array = []             # [{uid, pos, name}]
 var _grid: Dictionary = {}            # Vector2i -> Array[int]
+## prédios fora da simulação da cidade (interiores do mapa grande montados na hora): os objetos
+## deles servem ao jogador (busca por perto), mas não entram nas listas por tag e por atividade
+var sim_off: Dictionary = {}          # bid -> true
 
 
 func add_object(def_id: String, gxf: Transform3D, building: Building, unit: String, room: String, floor_i: int, variant: int, node: Node3D) -> int:
@@ -40,11 +43,13 @@ func add_object(def_id: String, gxf: Transform3D, building: Building, unit: Stri
 		"node": weakref(node) if node else null, "household": -1, "worker": -1,
 	}
 	objects.append(rec)
-	for t in rec["tags"]:
+	if building and sim_off.has(building.bid):
+		rec["fora_sim"] = true
+	for t in ([] if rec.has("fora_sim") else rec["tags"]):
 		if not by_tag.has(t):
 			by_tag[t] = []
 		by_tag[t].append(uid)
-	for a in rec["activities"]:
+	for a in ([] if rec.has("fora_sim") else rec["activities"]):
 		if not by_activity.has(a):
 			by_activity[a] = []
 		by_activity[a].append(uid)
@@ -91,6 +96,8 @@ func building(bid: int) -> Building:
 func building_at(pos: Vector3) -> Dictionary:
 	## {building, floor, room, unit, inside} do prédio que contém o ponto (ou building = null).
 	for b in buildings:
+		if b == null:
+			continue
 		var bb: Building = b
 		var half := Vector2(bb.plan.w, bb.plan.d) * 0.5 + Vector2(0.6, 0.6)
 		var local := bb.world_xf().affine_inverse() * pos
@@ -117,3 +124,28 @@ func release_slots_of(person_id: int) -> void:
 		for s in o["slots"]:
 			if s["user"] == person_id:
 				s["user"] = -1
+
+
+func remove_building(bid: int) -> void:
+	## Tira do índice um prédio montado na hora (interiores do mapa grande) e todos os objetos
+	## dele. Os uids continuam reservados (o registro fica marcado "removido"), então quem guardou
+	## um uid antigo só encontra um objeto com todas as vagas tomadas.
+	if bid < 0 or bid >= buildings.size():
+		return
+	buildings[bid] = null
+	var gone := {}
+	for o: Dictionary in objects:
+		if o["building"] == bid and not o.get("removido", false):
+			o["removido"] = true
+			for sl: Dictionary in o["slots"]:
+				sl["user"] = 1 << 30
+			o["node"] = null
+			gone[o["uid"]] = true
+			var gk := _key(o["pos"])
+			if _grid.has(gk):
+				(_grid[gk] as Array).erase(o["uid"])
+	if gone.is_empty():
+		return
+	for d: Dictionary in [by_tag, by_activity]:
+		for k in d:
+			d[k] = (d[k] as Array).filter(func(u: int) -> bool: return not gone.has(u))

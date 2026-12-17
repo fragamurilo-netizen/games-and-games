@@ -374,10 +374,14 @@ static func _last_fight_body(w: GameWorld, f: Fighter, o: Fighter, hst: Dictiona
 	var names := _name_label(w, "%s  VS  %s" % [ln, lo], 24)
 	names.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(UIKit.fit_font(names, 18))
-	var how := FightKit.result_text_hist(hst)
 	if evn.begins_with("UFC ") and OrgMarks.ufc(true) != null:
 		evn = evn.substr(4)
-	var sub := UIKit.label("%s · %s · %s" % [how, evn, GameWorld.fight_date_text(int(hst["week"]), true).trim_prefix("sáb, ")], "Small", true)
+	var sub := UIKit.label("%s · %s" % [evn, GameWorld.fight_date_text(int(hst["week"]), true).trim_prefix("sáb, ")], "Small", true)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_color_override(&"font_color", UIColors.MUTED)
 	v.add_child(sub)
+	# 3.26: como na página de atleta do site do UFC, Round, Tempo e Método lado a lado.
+	if hst.has("method"):
+		var trio := FightKit.result_trio_of(hst, 3)
+		trio.alignment = BoxContainer.ALIGNMENT_CENTER
+		v.add_child(trio)

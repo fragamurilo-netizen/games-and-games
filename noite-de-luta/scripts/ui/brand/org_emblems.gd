@@ -315,7 +315,8 @@ static func _letters(text: String, spec: Array, box: Rect2, fill: String, stroke
 		s += '<path transform="translate(0 3)" d="%s" fill="#05070B" fill-opacity=".59"/>' % d
 	s += '<path d="%s" fill="%s"/>' % [d, fill]
 	if sz.y * k >= 24.0:
-		s += '<path d="%s" fill="url(#metal)"/>' % d
+		if Color(fill).get_luminance() >= 0.10:
+			s += '<path d="%s" fill="url(#metal)"/>' % d
 	return s
 
 
@@ -434,6 +435,14 @@ static func _imperium(c1: Color, c2: Color) -> String:
 	var navy := _h(c1)
 	var s := _keyed(_shield(42, 6, 198, 196), _shield(50, 13, 190, 186), gold, navy)
 	s += '<path d="%s" fill="none" stroke="%s" stroke-width="1.6"/>' % [_shield(57, 20, 183, 177), gold]
+	# As três lâminas externas lembram as ombreiras do elmo imperial.
+	for side in 2:
+		var mirror := ' transform="translate(240 0) scale(-1 1)"' if side else ''
+		s += '<g%s>' % mirror
+		var crest := "M38 42L7 34L17 63L38 71ZM38 77L11 67L22 95L39 102ZM39 108L20 99L34 125L45 132Z"
+		s += '<path d="%s" fill="%s" stroke="%s" stroke-width="3"/>' % [crest,gold,INK]
+		s += '<path d="%s" fill="url(#metal)"/>' % crest
+		s += '<path d="M38 64L11 38L38 49ZM38 96L16 72L38 83ZM40 119L25 104L39 113Z" fill="%s"/></g>' % navy
 	# Coroa chapada de três pontas, com a faixa vazada.
 	s += '<path d="M 94 52 L 90 28 L 104 38 L 120 22 L 136 38 L 150 28 L 146 52 Z" fill="%s"/>' % gold
 	s += '<path d="M 96 45 L 144 45" stroke="%s" stroke-width="2.4"/>' % navy
@@ -442,7 +451,8 @@ static func _imperium(c1: Color, c2: Color) -> String:
 	for side: int in [-1, 1]:
 		for row in 3:
 			s += '<path d="M%d %d l%d 7 v6 l%d -7 Z" fill="%s"/>' % [120 + side * 56, 31 + row * 9, -side * 17, side * 17, gold]
-	s += _letters("IFC", [820.0, 118.0, 0.0, 0.04], Rect2(66, 64, 108, 58), gold)
+	s += _letters("IFC", [888.0, 104.0, 0.0, 0.06], Rect2(63, 63, 114, 59), gold, INK, 3.6)
+	s += '<path d="M95 29L104 38L120 22L136 38L145 29L136 43H104Z" fill="url(#metal)"/>'
 	# Filete com o losango no meio e o "rabo" do escudo.
 	s += '<path d="M 76 140 L 110 140 M 130 140 L 164 140" stroke="%s" stroke-width="2.6"/>' % gold
 	s += '<path d="M 120 133 L 127 140 L 120 147 L 113 140 Z" fill="%s"/>' % gold
@@ -455,6 +465,11 @@ static func _condor(c1: Color, c2: Color) -> String:
 	var yellow := _h(c2)
 	var bird := "#111214"
 	var s := ""
+	# Sol dos Andes e as cristas nevadas por trás das penas.
+	s += '<circle cx="120" cy="66" r="57" fill="%s" stroke="%s" stroke-width="4"/>' % [green, yellow]
+	s += '<circle cx="120" cy="66" r="48" fill="%s"/>' % yellow
+	s += '<path d="M61 62L87 29L107 63L129 62L151 24L184 62V92H61Z" fill="%s"/>' % green
+	s += '<path d="M80 46L87 29L99 49L88 42L87 47ZM138 46L151 24L169 46L153 38L151 44Z" fill="#F4F2EC"/>'
 	# O condor geométrico: asas com as primárias abertas, faixa branca, gola e a cabeça.
 	var wing := PackedVector2Array([Vector2(114, 82), Vector2(96, 60), Vector2(70, 46), Vector2(36, 38), Vector2(8, 42), Vector2(30, 48),
 		Vector2(14, 54), Vector2(38, 56), Vector2(24, 63), Vector2(48, 63), Vector2(40, 70), Vector2(66, 69), Vector2(62, 76), Vector2(88, 74)])
@@ -466,13 +481,15 @@ static func _condor(c1: Color, c2: Color) -> String:
 		var bp := PackedVector2Array()
 		for p in bar:
 			bp.append(Vector2(120.0 + (p.x - 120.0) * sd, p.y))
-		s += '<path d="%s" fill="%s"/><path d="%s" fill="#F4F2EC"/>' % [_poly(wp), bird, _poly(bp)]
+		s += '<path d="%s" fill="%s" stroke="%s" stroke-width="3" stroke-linejoin="round"/><path d="%s" fill="#F4F2EC"/>' % [_poly(wp), bird, yellow, _poly(bp)]
 	s += '<path d="M 108 58 L 132 58 L 128 96 L 112 96 Z" fill="%s"/>' % bird
 	s += '<path d="M 104 58 L 112 50 L 128 50 L 136 58 L 128 64 L 112 64 Z" fill="#F4F2EC"/>'
 	s += '<path d="M 112 50 L 114 34 L 124 30 L 130 38 L 128 50 Z" fill="%s"/>' % bird
-	s += '<path d="M 124 33 L 136 40 L 128 44 Z" fill="%s"/>' % yellow
+	s += '<path d="M124 33L138 39L136 45L133 42L126 43Z" fill="%s"/><circle cx="121" cy="36" r="1.8" fill="#FFF"/>' % bird
+	s += '<path d="M51 85L78 76L106 88ZM189 85L162 76L134 88Z" fill="%s"/>' % yellow
 	# A placa inclinada com filete amarelo e os riscos de velocidade.
 	s += _keyed(_slant(26, 92, 222, 182, 14), _slant(32, 98, 216, 176, 13), yellow, green)
+	s += '<path d="M37 137L53 108H64ZM28 169L49 140L42 169ZM211 105L198 134L197 105ZM205 140L192 167H181Z" fill="%s"/>' % yellow
 	s += _letters("CFC", [900.0, 92.0, 0.22, 0.02], Rect2(46, 106, 148, 60), yellow, INK, 7.0)
 	return s
 
@@ -480,13 +497,19 @@ static func _condor(c1: Color, c2: Color) -> String:
 static func _frontier(c1: Color, c2: Color) -> String:
 	var navy := _h(c1)
 	var red := _h(c2)
-	var s := _keyed(_slant(30, 52, 230, 166, 14), _slant(36, 58, 224, 160, 13), "#FFFFFF", navy)
+	# Silhueta escalonada das montanhas do oeste.
+	var s := '<path d="M76 50L111 18L126 33L152 8L206 50Z" fill="%s" stroke="#FFFFFF" stroke-width="4"/>' % navy
+	s += '<path d="M91 45L111 18L124 34L113 30L110 37L105 33ZM133 38L152 8L184 35L158 26L159 34L151 27Z" fill="#FFFFFF"/>'
+	s += _keyed(_slant(29, 49, 222, 169, 14), _slant(35, 55, 216, 163, 13), "#FFFFFF", navy)
 	# A estrela vermelha com filete branco, saindo pelo canto.
 	s += '<path d="%s" fill="#FFFFFF"/>' % _poly(_star_pts(Vector2(54, 58), 50.0, 21.0))
 	s += '<path d="%s" fill="%s"/>' % [_poly(_star_pts(Vector2(54, 58), 42.0, 17.0)), red]
-	s += _letters("FFC", [900.0, 112.0, 0.18, 0.03], Rect2(88, 72, 124, 62), "#FFFFFF")
-	# O risco vermelho embaixo das letras.
-	s += '<path d="%s" fill="%s"/>' % [_slant(86, 142, 210, 150, 2), red]
+	s += '<path d="M38 96L70 85L76 97L34 113ZM32 123L74 107L70 125L28 141ZM28 151L68 135L64 155H28Z" fill="%s"/>' % red
+	s += _star(Vector2(54, 58), 21.0, "#FFFFFF", 5, 0.41)
+	s += _letters("FFC", [900.0, 98.0, 0.18, 0.03], Rect2(78, 69, 131, 65), "#FFFFFF")
+	s += '<path d="M78 140H202L198 154H74Z" fill="%s"/>' % red
+	for x in [78,120,162]:
+		s += _star(Vector2(x,183), 10.0, "#FFFFFF")
 	return s
 
 
@@ -504,14 +527,18 @@ static func _savanna(c1: Color, c2: Color) -> String:
 		rays += "M %.1f %.1f L %.1f %.1f L %.1f %.1f Z " % [120.0 + cos(b0) * 62.0, 104.0 + sin(b0) * 62.0, 120.0 + cos(a) * 96.0, 104.0 + sin(a) * 96.0, 120.0 + cos(b1) * 62.0, 104.0 + sin(b1) * 62.0]
 	s += '<path d="%s" fill="%s"/>' % [rays, orange]
 	s += '<path d="M 64 104 A 56 56 0 0 1 176 104 Z" fill="%s"/>' % orange
-	# A acácia na frente do sol.
-	s += '<path d="M 142 104 L 145 80 L 138 72 L 141 71 L 147 77 L 152 70 L 155 71 L 149 80 L 147 104 Z" fill="%s"/>' % green
-	s += '<path d="M 124 74 C 130 64 150 62 160 66 C 172 62 186 66 190 72 C 178 77 160 76 150 75 C 140 78 130 78 124 74 Z" fill="%s"/>' % green
+	# Estratos do pôr do sol. A copa da acácia avança sobre o horizonte.
+	s += '<path d="M69 85H171M64 95H176" stroke="%s" stroke-width="4"/>' % cream
+	s += '<path d="M28 103L70 81L83 85L100 72L129 91L181 92L217 103Z" fill="%s"/>' % green
+	s += '<path d="M133 104L144 81L130 70L133 68L148 76L154 67H159L152 79L151 88L161 104Z" fill="%s"/>' % green
+	s += '<path d="M106 67Q114 58 124 59Q128 52 143 53Q157 46 167 56Q178 54 188 65L166 67Q150 74 128 68L118 72Z" fill="%s" stroke="%s" stroke-width="2"/>' % [green,orange]
+	s += '<path d="M85 51Q94 47 99 55Q103 49 111 50Q102 53 99 61Q95 54 85 51Z" fill="%s"/>' % green
 	# A placa com os cantos cortados.
 	var plate := _poly(PackedVector2Array([Vector2(22, 104), Vector2(218, 104), Vector2(232, 118), Vector2(232, 172), Vector2(218, 186), Vector2(22, 186), Vector2(8, 172), Vector2(8, 118)]))
 	var inner := _poly(PackedVector2Array([Vector2(25, 110), Vector2(215, 110), Vector2(226, 121), Vector2(226, 169), Vector2(215, 180), Vector2(25, 180), Vector2(14, 169), Vector2(14, 121)]))
 	s += _keyed(plate, inner, orange, green)
-	s += _letters("SFC", [860.0, 108.0, 0.08, 0.06], Rect2(42, 118, 156, 54), cream)
+	s += '<path d="M20 120L42 145L20 170L30 145ZM220 120L198 145L220 170L210 145Z" fill="%s"/>' % orange
+	s += _letters("SFC", [900.0, 108.0, 0.08, 0.06], Rect2(44, 118, 152, 54), cream)
 	return s
 
 
@@ -523,7 +550,7 @@ static func _lotus(c1: Color, c2: Color) -> String:
 	s += '<path d="%s" fill="none" stroke="%s" stroke-width="1.6"/>' % [_circle(c, 84.0), gold]
 	# A lótus em pétalas chapadas, com o vão na cor do fundo entre elas.
 	var base := Vector2(120, 94)
-	for pk: Array in [[-1.15, 40.0, 13.0], [1.15, 40.0, 13.0], [-0.55, 52.0, 15.0], [0.55, 52.0, 15.0], [0.0, 64.0, 17.0]]:
+	for pk: Array in [[-1.58, 60.0, 11.0], [1.58, 60.0, 11.0], [-1.15, 68.0, 15.0], [1.15, 68.0, 15.0], [-0.55, 65.0, 18.0], [0.55, 65.0, 18.0], [0.0, 70.0, 19.0]]:
 		var ang := -PI * 0.5 + float(pk[0])
 		var dv := Vector2(cos(ang), sin(ang))
 		var n := Vector2(-dv.y, dv.x)
@@ -536,9 +563,11 @@ static func _lotus(c1: Color, c2: Color) -> String:
 		var b1 := base + dv * ln * 0.35 - n * wd
 		var d := "M %.1f %.1f C %.1f %.1f %.1f %.1f %.1f %.1f C %.1f %.1f %.1f %.1f %.1f %.1f Z" % [base.x, base.y, a1.x, a1.y, a2.x, a2.y, tip.x, tip.y, b2.x, b2.y, b1.x, b1.y, base.x, base.y]
 		s += '<path d="%s" fill="%s" stroke="%s" stroke-width="3.5" stroke-linejoin="round"/>' % [d, gold, red]
-	s += '<path d="M 72 104 L 168 104" stroke="%s" stroke-width="2.4"/>' % gold
-	s += _letters("LFC", [760.0, 112.0, 0.0, 0.45], Rect2(68, 114, 104, 36), gold)
-	s += '<path d="M 104 160 L 136 160" stroke="%s" stroke-width="2.4"/>' % gold
+		s += '<path d="M120 94Q%.1f %.1f %.1f %.1fQ%.1f %.1f 120 94" fill="url(#metal)"/>' % [a1.x,a1.y,tip.x,tip.y,b2.x,b2.y]
+	s += '<path d="M120 91Q108 69 120 44Q132 69 120 91Z" fill="%s"/>' % red
+	s += '<path d="M53 105H187M89 162H151" stroke="%s" stroke-width="2.6"/>' % gold
+	s += _letters("LFC", [850.0, 99.0, 0.0, 0.24], Rect2(61, 111, 118, 45), gold)
+	s += _star(Vector2(120, 163), 11.0, gold, 4)
 	return s
 
 
@@ -551,16 +580,17 @@ static func _cross(c1: Color, c2: Color) -> String:
 	for st: Array in [[Vector2(120, 26), 13.0], [Vector2(120, 172), 14.0], [Vector2(46, 92), 11.0], [Vector2(194, 80), 10.0], [Vector2(170, 140), 6.0]]:
 		s += _star(st[0], st[1], cream, 7, 0.45)
 	s += '<path d="M42 79 Q119 5 198 69 M46 121 Q100 196 191 124" stroke="%s" stroke-width="3" fill="none"/>' % cream
-	s += _letters("SXFC", [900.0, 96.0, 0.12, 0.02], Rect2(62, 72, 116, 50), cream)
-	s += '<path d="M 70 132 Q 95 124 120 132 T 170 132" fill="none" stroke="%s" stroke-width="3" stroke-linecap="round"/>' % cream
+	s += '<path d="M64 73Q96 71 129 45Q118 61 112 59Q148 52 177 66Q153 65 150 73Q110 64 64 73ZM56 116Q93 135 128 120Q150 111 179 119Q156 120 140 128Q89 150 56 116Z" fill="%s"/>' % cream
+	s += _letters("SXFC", [900.0, 84.0, 0.12, 0.02], Rect2(58, 73, 124, 44), cream, INK, 2.2)
+	s += '<path d="M92 139Q115 143 138 134T169 132" fill="none" stroke="%s" stroke-width="3" stroke-linecap="round"/>' % cream
 	return s
 
 
 static func _contender(c1: Color, c2: Color) -> String:
 	var gold := _h(c1)
 	var black := _h(c2)
-	var plate := _poly(PackedVector2Array([Vector2(36, 6), Vector2(204, 6), Vector2(226, 28), Vector2(226, 172), Vector2(204, 194), Vector2(36, 194), Vector2(14, 172), Vector2(14, 28)]))
-	var inner := _poly(PackedVector2Array([Vector2(39, 12), Vector2(201, 12), Vector2(220, 31), Vector2(220, 169), Vector2(201, 188), Vector2(39, 188), Vector2(20, 169), Vector2(20, 31)]))
+	var plate := "M120 3L217 31L230 124L206 165L120 198L34 165L10 124L23 31Z"
+	var inner := "M120 10L211 36L223 123L201 159L120 191L39 159L17 123L29 36Z"
 	var s := _keyed(plate, inner, gold, black)
 	for side: int in [-1, 1]:
 		for line in 3:
@@ -569,9 +599,10 @@ static func _contender(c1: Color, c2: Color) -> String:
 			s += '<path d="M%d %d h%d l%d 7 h%d Z" fill="%s"/>' % [x, y, side * (42 - 7 * line), -side * 8, -side * (37 - 7 * line), gold]
 	s += _star(Vector2(120, 56), 35.0, gold, 5, 0.42)
 	s += _star(Vector2(120, 56), 17.0, black, 5, 0.42)
-	s += _letters("CONTENDER", [900.0, 96.0, 0.12, 0.02], Rect2(32, 102, 176, 40), gold)
-	s += _letters("SERIES", [700.0, 118.0, 0.12, 0.5], Rect2(82, 152, 76, 18), gold)
-	s += '<path d="M 36 161 L 72 161 M 168 161 L 204 161" stroke="%s" stroke-width="2.6"/>' % gold
+	s += _keyed("M12 88H237L225 140H2Z","M16 92H231L221 136H8Z",black,gold)
+	s += _letters("CONTENDER", [900.0, 82.0, 0.12, 0.02], Rect2(19, 96, 201, 36), black)
+	s += _letters("SERIES", [800.0, 118.0, 0.12, 0.4], Rect2(78, 147, 84, 18), gold)
+	s += '<path d="M42 155H70M166 155H198M96 171L120 181L144 171" fill="none" stroke="%s" stroke-width="3.5"/>' % gold
 	return s
 
 
@@ -581,12 +612,15 @@ static func _lgc(c1: Color, c2: Color) -> String:
 	var c := Vector2(120, 100)
 	var s := _keyed(_oct(c, 99.0, 1.18), _oct(c, 92.0, 1.18), red, black)
 	s += '<path d="%s" fill="none" stroke="%s" stroke-width="1.6"/>' % [_oct(c, 85.0, 1.18), red]
-	# O meridiano por cima e o risco embaixo.
-	s += '<path d="M 62 66 Q 120 30 178 66" fill="none" stroke="%s" stroke-width="4" stroke-linecap="round"/>' % red
-	s += '<path d="M 84 58 Q 120 40 156 58" fill="none" stroke="%s" stroke-width="2" stroke-linecap="round"/>' % red
-	s += _letters("LGC", [900.0, 116.0, 0.16, 0.02], Rect2(52, 70, 136, 58), "#FFFFFF")
-	s += '<path d="%s" fill="%s"/>' % [_slant(62, 136, 178, 145, 3), red]
-	s += _star(Vector2(120, 160), 7.0, red)
+	# Duas metades do globo divididas pela faixa da sigla. O vermelho
+	# continua visível nos emblemas pequenos, mesmo sem o filete interno.
+	s += '<path d="M56 70Q120 -13 184 70ZM62 138Q120 211 178 138Z" fill="%s"/>' % red
+	s += '<path d="M56 70Q120 -13 184 70ZM62 138Q120 211 178 138Z" fill="url(#metal)" opacity=".28"/>'
+	s += '<path d="M120 29V74M86 73Q99 34 120 29Q141 34 154 73M63 49Q120 68 177 49M92 135L109 170M148 135L131 170" fill="none" stroke="%s" stroke-width="4.5"/>' % black
+	s += '<path d="M33 69H209L202 83H24ZM37 117H214L203 133H30Z" fill="%s"/>' % black
+	s += _letters("LGC", [900.0, 102.0, 0.19, 0.06], Rect2(33, 71, 174, 58), "#FFFFFF", INK, 4.0)
+	s += _star(Vector2(120, 150), 15.0, black)
+	s += _star(Vector2(120, 150), 9.0, "#FFFFFF")
 	return s
 
 
@@ -602,8 +636,36 @@ static func mark_svg(letters: String, frame: String, c1: Color, c2: Color, accen
 	var t := letters.to_upper().substr(0, 4)
 	var s := _open()
 	var box := Rect2(58, 70, 124, 56)
-	var cc := Vector2(120, 100)
+	var cc := Vector2(120, 140)
+	var decoration := "estrela"
 	match frame:
+		"sprint":
+			s += _keyed("M5 39H237L198 161H1L22 119H9L31 76H18L42 53Z", "M40 46H226L192 154H20L39 111H26L49 69H34L58 46Z", key, field)
+			s += '<path d="M200 158L228 84L216 158ZM221 158L235 110V158Z" fill="%s"/>' % key
+			box = Rect2(62, 63, 125, 57)
+			cc = Vector2(114, 135)
+			decoration = "riscos"
+		"podio":
+			s += _keyed("M8 50H45V30H84V10H156V30H195V50H232V143L120 187L8 143Z", "M16 58H53V38H92V18H148V38H187V58H224V137L120 178L16 137Z", key, field)
+			s += '<path d="M36 135L120 152L204 135L120 167Z" fill="%s"/>' % key
+			box = Rect2(43, 70, 154, 58)
+		"ponte":
+			s += _keyed("M9 175V65L120 10L231 65V175H187C183 119 57 119 53 175Z", "M16 168V69L120 18L224 69V168H193C178 112 62 112 47 168Z", key, field)
+			box = Rect2(43, 69, 154, 49)
+			decoration = "arco"
+		"falco":
+			s += _keyed("M4 20L120 48L236 20L214 53H233L214 79H227L199 129L120 187L41 129L13 79H26L7 53H26Z", "M21 32L120 56L219 32L199 60H218L199 86H214L193 124L120 178L47 124L26 86H41L22 60H41Z", key, field)
+			box = Rect2(53, 72, 134, 47)
+			decoration = "grade"
+		"sol":
+			s += _keyed("M13 134A107 107 0 0 1 227 134ZM24 143H216L201 159H39ZM54 168H186L161 183H79Z", "M22 126A98 98 0 0 1 218 126Z", key, field)
+			box = Rect2(52, 74, 136, 43)
+			decoration = "sol"
+		"anel":
+			s += _keyed("M8 100A112 78 0 1 1 232 100A112 78 0 1 1 8 100Z", "M15 100A105 71 0 1 1 225 100A105 71 0 1 1 15 100Z", key, field)
+			s += '<path d="M1 142Q57 185 237 99Q73 198 1 142Z" fill="%s"/>' % key
+			box = Rect2(44, 67, 152, 54)
+			decoration = "lua"
 		"escudo":
 			s += _keyed(_shield(46, 8, 194, 194), _shield(54, 15, 186, 184), key, field)
 			box = Rect2(66, 56, 108, 54)
@@ -633,7 +695,7 @@ static func mark_svg(letters: String, frame: String, c1: Color, c2: Color, accen
 			cc = Vector2(120, 148)
 	if t.length() >= 4:
 		box = box.grow_individual(8, 2, 8, 2)
-	var acc := accent if accent != "" else "estrela"
+	var acc := accent if accent != "" else decoration
 	# Na faixa não cabe nada em cima das letras: o detalhe vai embaixo.
 	if frame == "faixa" and not acc in ["riscos", "grade"]:
 		acc = "riscos"
