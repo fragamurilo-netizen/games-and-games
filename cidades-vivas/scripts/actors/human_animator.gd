@@ -70,6 +70,12 @@ var _blink_t := -1.0
 var _gaze := Vector2.ZERO
 var _gaze_to := Vector2.ZERO
 var _gaze_in := 1.0
+var follow_lines := false       # nos NPCs, só quem tem a palavra articula a boca
+var focused := false
+var focus := Vector2.ZERO       # direção do interlocutor em graus, no referencial do corpo
+var _turn := Vector2.ZERO
+var _jaw := 0.0
+var _mesh: MeshInstance3D
 var _grip := 0.0
 var _hand_a: Array = [Vector3.BACK, Vector3.BACK]
 var _thumb_a: Array = [Vector3.BACK, Vector3.BACK]
@@ -78,6 +84,7 @@ var _face_rest: Dictionary = {}
 
 func setup(skeleton: Skeleton3D, proportions: Dictionary, seed_v: int) -> void:
 	sk = skeleton
+	_mesh = sk.get_node_or_null("malha") as MeshInstance3D
 	j = proportions
 	H = float(j.get("H", 1.72))
 	_rest_root = sk.get_bone_rest(B.RAIZ).origin
@@ -210,8 +217,8 @@ func update(delta: float) -> void:
 ## humor e os dedos fecham para socar ou segurar.
 func _face_layer(delta: float) -> void:
 	var Bn = B.Bn
-	var dead := pose in ["morto", "desmaiado", "dormir", "deitado_dormindo", "agonia"]
-	# piscar: a cada 2 a 6 s, 0,16 s fechando e abrindo; às vezes duas seguidas
+	var dead := pose in ["morto", "morto_brucos", "desmaiado", "dormir", "deitado_dormindo", "agonia"]
+	# piscar: a cada 2 a 6 s, fecha em 60 ms e reabre em 125 ms; às vezes duas seguidas
 	var lid := 0.0
 	if dead:
 		lid = 34.0 if pose != "agonia" else 18.0
@@ -224,9 +231,8 @@ func _face_layer(delta: float) -> void:
 				_blink_in = 0.3
 		if _blink_t >= 0.0:
 			_blink_t += delta
-			var k := _blink_t / 0.16
-			lid = 34.0 * sin(PI * minf(k, 1.0))
-			if k >= 1.0:
+			lid = 36.0 * smoothstep(0.0, 0.06, _blink_t) * (1.0 - smoothstep(0.06, 0.185, _blink_t))
+			if _blink_t >= 0.185:
 				_blink_t = -1.0
 		# olhar meio baixo quando vê o celular, lê ou está sentado cabisbaixo
 		lid = maxf(lid, 6.0 if pose in ["celular", "ler", "sentar_celular"] else 0.0)
@@ -241,21 +247,34 @@ func _face_layer(delta: float) -> void:
 		var r := fposmod(t * 4.1414, 1.0)
 		_gaze_to = Vector2(cos(a) * 11.0 * r, sin(a) * 5.0 * r - 1.5)
 	var tgt := _gaze_to + Vector2(rad_to_deg(look) * 0.35, 0.0)
-	_gaze = _gaze.lerp(tgt, minf(delta * 22.0, 1.0))
+	var goal := Vector2.ZERO if dead or not focused else focus.clamp(Vector2(-53, -35), Vector2(53, 30))
+	_turn = _turn.lerp(goal * 0.64, 1.0 - exp(-7.0 * delta))
+	if focused and not dead:
+		tgt = goal - _turn + _gaze_to * 0.18
+	elif pose in ["celular", "ler", "sentar_celular"]:
+		tgt = _gaze_to * 0.4 + Vector2(0, -12)
+	var head: Quaternion = _cur_rot[B.CABECA]
+	sk.set_bone_pose_rotation(B.CABECA, head * qy(_turn.x) * qx(-_turn.y))
+	_gaze = _gaze.lerp(tgt.clamp(Vector2(-23, -16), Vector2(23, 16)), 1.0 - exp(-32.0 * delta))
 	if dead:
 		_gaze = Vector2.ZERO
 	var eq := qy(_gaze.x) * qx(-_gaze.y + lid * 0.12)
 	sk.set_bone_pose_rotation(Bn.OLHO_E, eq)
 	sk.set_bone_pose_rotation(Bn.OLHO_D, eq)
 	# boca: mandíbula abre e fecha nas sílabas, com pausas entre as palavras
-	var speak := talking or pose in ["em_pe_falando", "conversar", "sentar_falando", "telefone"]
+	var speak := talking or (not follow_lines and pose in ["em_pe_falando", "em_pe_conversar", "conversar", "sentar_falando", "telefone"])
 	var jaw := 0.0
 	if speak and not dead:
 		var word := smoothstep(-0.2, 0.4, sin(t * 2.1 + _var * 6.0) + 0.35 * sin(t * 3.7))
-		jaw = (2.0 + 5.5 * absf(sin(t * 11.0 + 1.7 * sin(t * 3.1)))) * word
+		jaw = (1.0 + 8.0 * absf(sin(t * 11.0 + 1.7 * sin(t * 3.1)))) * (0.35 + 0.65 * word)
 	elif dead:
 		jaw = 9.0
-	sk.set_bone_pose_rotation(Bn.MANDIBULA, qx(jaw))
+	_jaw = lerpf(_jaw, jaw, 1.0 - exp(-32.0 * delta))
+	sk.set_bone_pose_rotation(Bn.MANDIBULA, qx(_jaw))
+	if _mesh and _jaw > 0.0:
+		if _jaw < 0.01:
+			_jaw = 0.0
+		_mesh.set_instance_shader_parameter("speech", _jaw / 9.0 if not dead else 0.0)
 	# cantos da boca e sobrancelhas pelo humor (posição, em metros da cabeça)
 	var hh: float = float(j.get("head_h", 0.23))
 	var sm := clampf(smile, -1.0, 1.0)
@@ -274,6 +293,8 @@ func _face_layer(delta: float) -> void:
 		grip = 1.0
 	elif hold != "" or aiming:
 		grip = 0.75
+	elif pose in ["car_driver", "dirigir", "pedalar", "pedalar_em_pe", "bike_parado"]:
+		grip = 0.68
 	elif dead:
 		grip = 0.15
 	_grip = move_toward(_grip, grip, delta * 6.0)
@@ -282,7 +303,11 @@ func _face_layer(delta: float) -> void:
 		var ax: Vector3 = _hand_a[k]
 		for f in range(1, 5):
 			for sg in 3:
-				var ang := deg_to_rad([62.0, 78.0, 48.0][sg]) * _grip
+				# O mínimo curva antes do indicador e as pontas acompanham a base.
+				var curl := clampf(_grip + (0.035 * (f - 2) - 0.03 * sg) * (1.0 - _grip), 0.0, 1.0)
+				# A malha de repouso já inclui uma parte da flexão.
+				var rest := float(B.Hand.CURL[sg]) * (1.0 + 0.15 * (f - 1))
+				var ang := (deg_to_rad([75.0, 92.0, 56.0][sg]) - rest) * curl
 				sk.set_bone_pose_rotation(Bn.finger(s, f, sg), Quaternion(ax, -float(s) * ang))
 		# polegar dobra por cima dos dedos
 		var tax: Vector3 = _thumb_a[k]
@@ -395,10 +420,11 @@ func _compute(p: String) -> Array:
 			_arm(r, -1, 40 - 8 * w2, 8, 68 + 12 * w)
 			r[B.COLUNA] = r[B.COLUNA] * qx(6)
 			_head(r, 18)
-		"em_pe_falando", "conversar":
+		"em_pe_falando", "em_pe_conversar", "conversar":
 			_stand(r)
-			var g1 := sin(t * 1.7 + _var * 9.0)
-			var g2 := sin(t * 2.3 + 2.0 + _var * 3.0)
+			var gesture := 1.0 if talking or not follow_lines else 0.18
+			var g1 := gesture * sin(t * 1.7 + _var * 9.0)
+			var g2 := gesture * sin(t * 2.3 + 2.0 + _var * 3.0)
 			_arm(r, 1, 18 + 22 * maxf(g1, 0.0), 10, 30 + 55 * maxf(g1, 0.0), -10)
 			_arm(r, -1, 14 + 26 * maxf(g2, 0.0), 10, 25 + 60 * maxf(g2, 0.0), -10)
 			_head(r, 4 * sin(t * 2.9))

@@ -606,20 +606,20 @@ static func row(fam_i: int, side: int, s: float) -> PackedInt32Array:
 # ------------------------------------------------------------------ forma do corpo (por pessoa)
 
 ## Dimensões base dos anéis T0..T6 em frações da altura: [meia largura, frente, costas, centro z, expoente]
-const AM := [[0.094, 0.047, 0.062, -0.004, 2.3], [0.1, 0.054, 0.072, -0.006, 2.4], [0.093, 0.058, 0.056, -0.002, 2.5],
+const AM := [[0.099, 0.047, 0.062, -0.004, 2.3], [0.1, 0.054, 0.072, -0.006, 2.4], [0.093, 0.058, 0.056, -0.002, 2.5],
 	[0.086, 0.06, 0.052, 0.002, 2.5], [0.088, 0.06, 0.058, 0.0, 2.6], [0.092, 0.062, 0.062, -0.002, 2.6], [0.096, 0.066, 0.062, -0.004, 2.7]]
-const AF := [[0.098, 0.044, 0.064, -0.006, 2.3], [0.111, 0.052, 0.078, -0.008, 2.4], [0.097, 0.056, 0.058, -0.002, 2.5],
+const AF := [[0.109, 0.044, 0.064, -0.006, 2.3], [0.111, 0.052, 0.078, -0.008, 2.4], [0.097, 0.056, 0.058, -0.002, 2.5],
 	[0.079, 0.054, 0.05, 0.002, 2.4], [0.081, 0.055, 0.054, 0.0, 2.5], [0.083, 0.057, 0.058, -0.002, 2.5], [0.087, 0.059, 0.058, -0.004, 2.6]]
-const CH := [[0.09, 0.048, 0.055, -0.002, 2.2], [0.093, 0.054, 0.06, -0.003, 2.2], [0.09, 0.062, 0.055, 0.0, 2.2],
+const CH := [[0.097, 0.048, 0.055, -0.002, 2.2], [0.093, 0.054, 0.06, -0.003, 2.2], [0.09, 0.062, 0.055, 0.0, 2.2],
 	[0.089, 0.066, 0.052, 0.004, 2.2], [0.09, 0.064, 0.057, 0.002, 2.3], [0.091, 0.06, 0.06, 0.0, 2.3], [0.093, 0.058, 0.06, -0.002, 2.4]]
 
 ## Braço: [anel, segmento (0 braço, 1 antebraço), t no osso, deslocamento de fora, de frente, raios frente/fora/trás/dentro]
-const ARM := [[1, 0, 0.3, 0.004, 0.0, [0.029, 0.031, 0.03, 0.026]], [2, 0, 0.58, 0.002, 0.001, [0.03, 0.026, 0.03, 0.025]],
+const ARM := [[1, 0, 0.3, 0.001, 0.0, [0.028, 0.028, 0.029, 0.025]], [2, 0, 0.58, 0.002, 0.001, [0.03, 0.026, 0.03, 0.025]],
 	[3, 0, 0.86, 0.0, -0.001, [0.024, 0.026, 0.026, 0.026]], [4, 0, 1.0, 0.0, -0.003, [0.021, 0.025, 0.024, 0.026]],
 	[5, 1, 0.2, 0.001, 0.002, [0.026, 0.027, 0.022, 0.024]], [6, 1, 0.6, 0.0, 0.001, [0.02, 0.017, 0.019, 0.016]],
 	[7, 1, 0.97, 0.0, 0.0, [0.0165, 0.0105, 0.016, 0.0105]]]
 ## Perna: [segmento (0 coxa, 1 canela), t, deslocamento de fora, de frente, raios frente/fora/trás/dentro]
-const LEG := [[0, -1.0, 0.004, 0.002, [0.05, 0.054, 0.054, 0.046]], [0, 0.42, 0.002, 0.0, [0.046, 0.046, 0.045, 0.042]],
+const LEG := [[0, -1.0, 0.001, 0.002, [0.05, 0.049, 0.054, 0.046]], [0, 0.49, 0.002, 0.0, [0.046, 0.046, 0.045, 0.042]],
 	[0, 0.78, 0.0, 0.003, [0.039, 0.036, 0.034, 0.039]], [0, 1.0, 0.0, 0.004, [0.035, 0.033, 0.031, 0.035]],
 	[1, 0.12, 0.0, 0.0, [0.033, 0.032, 0.034, 0.032]], [1, 0.32, 0.0, -0.006, [0.027, 0.031, 0.04, 0.034]],
 	[1, 0.66, 0.0, -0.002, [0.022, 0.024, 0.026, 0.023]], [1, 0.95, 0.0, 0.0, [0.021, 0.019, 0.021, 0.02]]]
@@ -929,7 +929,7 @@ static func _targets(ids: Dictionary, nv: int, j: Dictionary, g: Array, fit: Dic
 			c += l * float(spec[3]) * H + f * float(spec[4]) * H
 			var ease := ease_arm * (1.0 if float(ri + 1) <= sleeve_s + 0.01 else 0.0)
 			if ease > 0.0 and ri <= 2 and sleeve_s < 4.0:
-				ease *= 1.25    # manga curta é larga
+				ease *= 1.08    # manga curta é larga
 			var row: PackedInt32Array = rows[ri]
 			for m in KA:
 				var ps := TAU * float(m) / KA
@@ -956,7 +956,7 @@ static func _targets(ids: Dictionary, nv: int, j: Dictionary, g: Array, fit: Dic
 			var bpt := Kn if int(spec[0]) == 0 else An
 			var t := float(spec[1])
 			if t < 0.0:
-				t = (Hj.y - (float(j["crotch"]) - 0.025 * H)) / maxf(Hj.y - Kn.y, 0.01)
+				t = (Hj.y - (float(j["crotch"]) - 0.012 * H)) / maxf(Hj.y - Kn.y, 0.01)
 			var d := (bpt - a).normalized()
 			var c := a.lerp(bpt, t)
 			var f := (Vector3.BACK - d * Vector3.BACK.dot(d)).normalized()
@@ -1028,6 +1028,14 @@ static func surface(j: Dictionary, g: Array, fit: Dictionary) -> Dictionary:
 	var T := topo()
 	var P := _targets(T["ids"], int(T["nv"]), j, g, fit)
 	var C := _fit(T["lim"], P)
+	# Menos correção no tecido e nas articulações. Interpolar cada medida à risca
+	# forma quinas onde o quadril encontra as pernas e onde a manga termina.
+	var cloth := fit.has("ease_leg") or fit.has("ease_top")
+	for i in C.size():
+		var y := P[i].y / float(j["H"])
+		var hip := 1.0 - smoothstep(0.06, 0.15, absf(y - 0.49))
+		var upper := smoothstep(0.68, 0.77, y) * (1.0 - smoothstep(0.8, 0.84, y))
+		C[i] = C[i].lerp(P[i], (0.72 if cloth else 0.52) * maxf(hip, upper))
 	var V := _apply_v(T["s2"], _apply_v(T["s1"], C))
 	return {"pos": V, "nrm": normals(V)}
 
