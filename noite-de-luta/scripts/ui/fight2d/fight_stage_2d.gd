@@ -11525,7 +11525,7 @@ func _balcony(w: float, y: float) -> void:
 		_quad(PackedVector2Array([a,a+dx,a+dx+dy,a+dy]), PackedColorArray([left,right,right.darkened(0.41),left.darkened(0.41)]))
 		_ci.draw_line(a, a+dx, Color(edge,0.58), unit*0.022)
 		var b := a + dx * 0.5 + dy * 0.48
-		_ci.draw_line(b-dx*0.095, b+dx*0.095, Color("#D9E8F8",0.36), unit*0.048)
+		_ci.draw_line(b-dx*0.095, b+dx*0.095, Color("#F4F7FB",0.5), unit*0.048)
 
 
 ## As treliças recuam com a câmera. Os vãos têm LEDs e travessas de aço, com a
@@ -11947,6 +11947,12 @@ func _canvas_surface() -> void:
 			var axis := center.normalized().rotated(r.randf_range(-1.2, 1.2)) * r.randf_range(0.10, 0.50)
 			_floor_wear.append(center - axis)
 			_floor_wear.append(center + axis)
+		# Trama curta da lona, gerada uma vez: lê como tecido sem custo por quadro além do traço.
+		for i in 24:
+			var at := Vector2(r.randf_range(-6.5, 6.5), r.randf_range(-5.5, 7.5))
+			var stitch := Vector2.from_angle(r.randf_range(0.0, PI)) * r.randf_range(0.16, 0.42)
+			_floor_wear.append(at - stitch)
+			_floor_wear.append(at + stitch)
 		for corner in 8:
 			var v := _oct_v(corner)
 			var next := _oct_v(corner + 1)
@@ -12003,7 +12009,7 @@ func _draw_canvas(w: float, h: float) -> void:
 	var sq := _lens_height / _lens_distance
 	_view(ec, Vector2(1.0, sq))
 	for k in 5:
-		_ci.draw_circle(Vector2.ZERO, _U * (11.0 - float(k) * 1.9), Color(0.95, 0.98, 1.0, 0.024))
+		_ci.draw_circle(Vector2.ZERO, _U * (11.0 - float(k) * 1.9), Color(1.0, 0.96, 0.88, 0.032))
 	_view()
 	var ec2 := ec + Vector2(0, _U * 0.15)
 	if _mark != null:

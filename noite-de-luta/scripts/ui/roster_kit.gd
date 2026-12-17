@@ -101,8 +101,8 @@ static func fighter_card(w: GameWorld, f: Fighter, cb: Callable, tag: String = "
 		top.add_child(chip)
 	v.add_child(top)
 	var rule := ColorRect.new()
-	rule.color = LINE
-	rule.custom_minimum_size = Vector2(0, 2)
+	rule.color = UIColors.L_RED
+	rule.custom_minimum_size = Vector2(0, 3)
 	v.add_child(rule)
 	var body := UIKit.vbox(0)
 	if f.nickname != "":
@@ -120,9 +120,9 @@ static func fighter_card(w: GameWorld, f: Fighter, cb: Callable, tag: String = "
 	var dv := UIKit.label(Matchmaker.division_short(f.division), "Small")
 	dv.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(dv)
-	var rec := UIKit.label("%s (V-D-E)" % f.record_text() if f.is_pro() else I18n.t("Estreante"), "Small")
+	var rec := UIKit.label("%s (V-D-E)" % f.record_text() if f.is_pro() else I18n.t("Estreante"), "H3")
 	rec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rec.add_theme_color_override(&"font_color", UIColors.MUTED)
+	rec.add_theme_font_size_override(&"font_size", 20)
 	body.add_child(rec)
 	if note != "":
 		var nl := UIKit.label(note, "Meta")
@@ -238,7 +238,7 @@ static func bout_card(w: GameWorld, b: Bout, cb: Callable, hype: float = -1.0) -
 			var vs := UIKit.label("VS", "")
 			vs.add_theme_font_override(&"font", name_font(w))
 			vs.add_theme_font_size_override(&"font_size", 20)
-			vs.add_theme_color_override(&"font_color", UIColors.DIM)
+			vs.add_theme_color_override(&"font_color", UIColors.L_RED)
 			vs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			row.add_child(UIKit.margin(vs, 4, 0, 4, 0))
 		else:

@@ -1,0 +1,87 @@
+{
+	"_doc": "Promessas que ainda não estão no elenco principal nem no regional (passagem de 17/12/2026). O jogo só coloca quem cabe numa vaga livre da categoria. Cartel publicado sujeito à mesma ressalva do elenco principal. Quem já estiver no arquivo principal é ignorado.",
+	"categorias": {
+		"M61": [
+			{
+				"nome": "Cortavious",
+				"sobrenome": "Romious",
+				"pais": "USA",
+				"nascimento": 1998,
+				"cartel": "8-0",
+				"estilo": "wrestling",
+				"cidade": "Sacramento",
+				"altura": 170,
+				"bio": ["Promessa dos galos, queda e pressão, ainda sem o contrato da liga de cima."]
+			}
+		],
+		"M66": [
+			{
+				"nome": "Felipe",
+				"sobrenome": "Bunes",
+				"pais": "BRA",
+				"nascimento": 1997,
+				"mes": 6,
+				"cartel": "14-1",
+				"estilo": "kickboxing",
+				"academia": "Fighting Nerds",
+				"cidade": "São Paulo",
+				"altura": 175,
+				"bio": ["Promessa do circuito brasileiro, da mesma academia de vários nomes que já subiram."]
+			}
+		],
+		"M77": [
+			{
+				"nome": "Danny",
+				"sobrenome": "Barlow",
+				"pais": "USA",
+				"nascimento": 1995,
+				"cartel": "9-0",
+				"estilo": "boxe",
+				"academia": "Elevation Fight Team",
+				"cidade": "Las Vegas",
+				"altura": 183,
+				"bio": ["Invicto do circuito americano, mãos na frente e ainda sem ranking de liga grande."]
+			},
+			{
+				"nome": "Daniel",
+				"sobrenome": "Frunza",
+				"pais": "CAN",
+				"nascimento": 1996,
+				"cartel": "9-1",
+				"estilo": "mma",
+				"cidade": "Montreal",
+				"altura": 185,
+				"bio": ["Promessa canadense dos meio-médios, ainda fora da lista principal."]
+			}
+		],
+		"M70": [
+			{
+				"nome": "Rongzhu",
+				"sobrenome": "Rongzhu",
+				"pais": "CHN",
+				"nascimento": 2000,
+				"mes": 3,
+				"cartel": "29-6",
+				"estilo": "sanda",
+				"cidade": "Pequim",
+				"altura": 175,
+				"bio": ["Leve chinês de sanda, cartel longo no circuito e ainda fora da lista principal do jogo."]
+			}
+		],
+		"M57": [
+			{
+				"nome": "Sumudaerji",
+				"sobrenome": "Sumudaerji",
+				"pais": "CHN",
+				"nascimento": 1996,
+				"mes": 1,
+				"cartel": "20-7",
+				"estilo": "wrestling",
+				"canhoto": true,
+				"cidade": "Hohhot",
+				"altura": 173,
+				"bio": ["Mosca canhoto do circuito chinês, com sequência de noites na liga de cima e fora da lista principal."]
+			}
+		]
+	}
+}

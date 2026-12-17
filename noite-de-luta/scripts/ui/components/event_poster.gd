@@ -1,5 +1,6 @@
 class_name EventPoster
 extends PanelContainer
+const UfcArt := preload("res://scripts/ui/brand/ufc_art.gd")
 ## Cartaz da noite no topo do evento (1.24.0), como a arte oficial de uma organização grande:
 ## fundo preto com a cor da casa vindo de baixo e faixas inclinadas, o logo (oficial no UFC
 ## licenciado), o tipo de noite, o nome do evento na fonte da casa, os dois da luta principal
@@ -322,6 +323,12 @@ class _Bg:
 		var c1: Color = poster.ident.get("c1", UIColors.GOLD)
 		if poster._house != "ufc":
 			_bill_ground(w, h)
+			return
+		var night := UfcArt.night()
+		if night != null:
+			draw_texture_rect(night, Rect2(Vector2.ZERO, size), false)
+			draw_rect(Rect2(0, h * 0.72, w, h * 0.28), Color(0.45, 0.02, 0.02, 0.55))
+			draw_line(Vector2(0, 1), Vector2(w, 1), poster._accent, 2.0)
 			return
 		var cut := 14.0
 		var shape := PackedVector2Array([Vector2(cut, 0), Vector2(w, 0), Vector2(w, h - cut), Vector2(w - cut, h), Vector2(0, h), Vector2(0, cut)])

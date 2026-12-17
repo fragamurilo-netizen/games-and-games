@@ -107,6 +107,8 @@ func refresh() -> void:
 		AppSettings.save_settings()
 		if AppSettings.dark_ui() != was:
 			UIManager.restyle.call_deferred()))
+	screen.add_child(_toggle("Sem bonecos 2D", AppSettings.no_rigs, func(on: bool): AppSettings.no_rigs = on))
+	screen.add_child(UIKit.label("Menus ficam no retrato ou na foto. A luta corre só em texto, sem montar o palco.", "Meta", true))
 	screen.add_child(_toggle("Menos animação", AppSettings.reduce_motion, func(on: bool): AppSettings.reduce_motion = on))
 	screen.add_child(UIKit.label("Encurta as transições entre as telas e pula a abertura do jogo.", "Meta", true))
 	screen.add_child(_toggle("Luz e câmera de cinema na luta", AppSettings.cinema, func(on: bool): AppSettings.cinema = on))

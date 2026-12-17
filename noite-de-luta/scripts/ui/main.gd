@@ -1,5 +1,6 @@
 extends Control
 ## Raiz da interface: área segura, navegação e relayout coalescido fora do sinal de resize.
+const UfcArt := preload("res://scripts/ui/brand/ufc_art.gd")
 
 @onready var safe_area: MarginContainer = $SafeArea
 @onready var top_bar: TopBar = $SafeArea/Layout/TopBar
@@ -83,6 +84,7 @@ func _ready() -> void:
 	bottom_nav.tab_selected.connect(_on_tab)
 	GameManager.world_changed.connect(func(): UIManager.refresh_chrome())
 	UIKit.install_switches()
+	(func(): UfcArt.warm()).call_deferred()
 	UIManager.goto("menu")
 
 

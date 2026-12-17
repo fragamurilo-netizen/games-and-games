@@ -1255,6 +1255,12 @@ static func prospect_score(w: GameWorld, f: Fighter, form: Dictionary = {}) -> f
 	score += float(form.score) * 4.0 + clampi(f.streak, -2, 5) * 2.0
 	score += (15.0 if _holds_cont_belt(w, f) else 0.0) + (3.0 if w.age_of(f) <= 26 else 0.0)
 	score -= maxf(0.0, float(idle - 26) / 3.0) + maxi(0, w.age_of(f) - 33)
+	# No mundo real, finalização e sequência pesam como na contratação de verdade.
+	if f.vida.has("real") or f.vida.has("liga_real") or f.vida.has("promessa"):
+		var stops := int(f.record.get("ko_w", 0)) + int(f.record.get("sub_w", 0))
+		score += minf(5.0, float(stops) * 0.25)
+		if f.streak >= 4:
+			score += 2.0
 	return score
 
 

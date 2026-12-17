@@ -36,10 +36,18 @@ var _solo_width := 0.0
 var _in := 1.0
 var _elapsed := 0.0
 var _credit := 0.0
+var _photos := false
+var _world: GameWorld
+var _cast: Array = []
 
 
 static func of(w: GameWorld, fighters: Array) -> FighterStage:
 	var s := FighterStage.new()
+	s._world = w
+	s._cast = fighters
+	if AppSettings.no_rigs:
+		s._photos = true
+		return s
 	for i in fighters.size():
 		s.add(Rig2D.from_fighter(w, fighters[i], 1.0 if i == 0 else -1.0))
 	return s
@@ -49,6 +57,11 @@ static func of(w: GameWorld, fighters: Array) -> FighterStage:
 static func lineup(w: GameWorld, fighters: Array) -> FighterStage:
 	var s := FighterStage.new()
 	s.row = true
+	s._world = w
+	s._cast = fighters
+	if AppSettings.no_rigs:
+		s._photos = true
+		return s
 	for f: Fighter in fighters:
 		s.add(Rig2D.from_fighter(w, f, 1.0))
 	s.need_w = 2.7 * float(maxi(2, fighters.size())) + 1.6
@@ -73,6 +86,19 @@ func add(r: Rig2D, mood: String = "guarda") -> void:
 
 
 func _ready() -> void:
+	if _photos:
+		var row := HBoxContainer.new()
+		row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var px := 140
+		for f: Fighter in _cast:
+			if f == null:
+				continue
+			row.add_child(FightKit.cutout(_world, f, px))
+		add_child(row)
+		set_process(false)
+		return
 	_in = 0.0 if entry and Anim.on() else 1.0
 	set_process(Anim.on())
 	visibility_changed.connect(func(): set_process(Anim.on() and is_visible_in_tree()))

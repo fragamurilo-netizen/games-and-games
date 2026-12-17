@@ -127,7 +127,7 @@ func _ready() -> void:
 	_base = [FightHud.blank(), FightHud.blank()]
 	_live = [FightHud.blank(), FightHud.blank()]
 	_build_board(w)
-	if _b.status != "feita":
+	if _b.status != "feita" and not AppSettings.no_rigs:
 		_build_stage(w)
 	_build_tabs()
 	_layout()
@@ -473,6 +473,10 @@ func _build_tabs() -> void:
 
 ## Põe a luta na vista escolhida (2D, 3D ou escondida no modo texto, onde ela segue tocando).
 func _mount_view() -> void:
+	if _stage == null:
+		if _stage_holder != null:
+			_stage_holder.visible = false
+		return
 	if _view3d != null:
 		_view3d.release()
 		_view3d.queue_free()
@@ -536,8 +540,9 @@ func _open_damage() -> void:
 	if rounds.is_empty():
 		return
 	_paused = true
-	var playing := _stage.is_processing()
-	_stage.set_process(false)
+	var playing := _stage != null and _stage.is_processing()
+	if _stage != null:
+		_stage.set_process(false)
 	var modal := DamageMap.show_report(world(), _b, rounds, live)
 	modal.tree_exited.connect(func():
 		_paused = false
@@ -642,7 +647,8 @@ func _set_tab(k: String) -> void:
 # --- Round ao vivo ----------------------------------------------------------------------
 
 func _start_round() -> void:
-	_stage.reset_round()
+	if _stage != null:
+		_stage.reset_round()
 	_state = "round"
 	_clap_done = false
 	# Na vista em texto o palco não toca o sino; a tela toca.
@@ -1017,8 +1023,9 @@ func _leave_recap() -> void:
 	if _state != "recap":
 		return
 	set_process(false)
-	_stage.leave_round()
-	_stage.set_process(true)
+	if _stage != null:
+		_stage.leave_round()
+		_stage.set_process(true)
 	_recap_marks.clear()
 	_recap_pause = false
 	_recap_pause_button = null
@@ -1456,9 +1463,10 @@ func _announce(w: GameWorld, wid: int) -> void:
 	var when := ""
 	if not String(_b.result.get("method", "")) in ["DEC", "EMP"]:
 		when = "%s %d · %s" % [I18n.t("ROUND"), int(_b.result.get("round", 1)), Fmt.elapsed(float(_b.result.get("time", 0.0)))]
-	_stage.result_info = {"side": 0 if wid == _b.a else 1, "name": f.display_name() if f != null else "", "method": how.substr(0, 1).to_upper() + how.substr(1),
-		"when": when, "caption": caption, "cards": cards, "round": int(_b.result.get("round", 1)), "secs": float(_b.result.get("time", 0.0)), "rounds": _b.rounds}
-	_stage.announce(belt, caption)
+	if _stage != null:
+		_stage.result_info = {"side": 0 if wid == _b.a else 1, "name": f.display_name() if f != null else "", "method": how.substr(0, 1).to_upper() + how.substr(1),
+			"when": when, "caption": caption, "cards": cards, "round": int(_b.result.get("round", 1)), "secs": float(_b.result.get("time", 0.0)), "rounds": _b.rounds}
+		_stage.announce(belt, caption)
 
 
 ## Depois dos cartões, a rolagem desce o que faltar para o anúncio aparecer inteiro.

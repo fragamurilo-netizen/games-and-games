@@ -1284,8 +1284,8 @@ func _light_pass() -> void:
 	var light := func(p: Vector2, _t: float, _i: int) -> Color:
 		var d := (p - top) / (_s * 0.85)
 		var fall := clampf(d.length(), 0.0, 1.4)
-		var hot := Color(1.0, 0.96, 0.9, 0.09 * (1.0 - smoothstep(0.0, 0.55, fall)))
-		var shade := 0.15 * smoothstep(0.75, 1.35, fall) * (1.0 - 0.45 * _soft)
+		var hot := Color(1.0, 0.94, 0.84, 0.13 * (1.0 - smoothstep(0.0, 0.55, fall)))
+		var shade := 0.2 * smoothstep(0.75, 1.35, fall) * (1.0 - 0.45 * _soft)
 		if shade > hot.a:
 			return Color(0.02, 0.02, 0.05, shade)
 		return hot

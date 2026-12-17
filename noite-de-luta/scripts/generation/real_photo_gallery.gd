@@ -17,9 +17,11 @@ const ESPN_HEADSHOTS := "https://a.espncdn.com/i/headshots/mma/players/full/"
 const ESPN_STANCE := "https://a.espncdn.com/i/headshots/mma/players/stance/left/"
 const ESPN_ATHLETE := "https://site.web.api.espn.com/apis/common/v3/sports/mma/athletes/"
 const SHERDOG := "https://www.sherdog.com"
-const GROUPS := [["ufc", "UFC"], ["pfl", "PFL"], ["one", "ONE"], ["wiki", "Wiki"], ["espn", "ESPN"], ["sherdog", "Sherdog"]]
-## Fontes da busca completa do "Modelar pelas fotos" (3.16), na ordem.
-const ALL_SOURCES := ["ufc", "pfl", "one", "espn", "sherdog", "wiki"]
+## Banco público de fichas (chave de teste do TheSportsDB). Só entra quem é de luta.
+const SPORTSDB := "https://www.thesportsdb.com/api/v1/json/3/searchplayers.php?p="
+const GROUPS := [["ufc", "UFC"], ["pfl", "PFL"], ["one", "ONE"], ["wiki", "Wiki"], ["espn", "ESPN"], ["sherdog", "Sherdog"], ["banco", "Banco"]]
+## Fontes da busca completa do "Modelar pelas fotos" (3.16), na ordem. O banco é o último recurso.
+const ALL_SOURCES := ["ufc", "pfl", "one", "espn", "sherdog", "wiki", "banco"]
 
 
 static func slugs(key: String, suggested: String, source := "ufc") -> Array[String]:
@@ -70,7 +72,7 @@ static func allowed(url: String, image: bool) -> bool:
 		return false
 	if not image:
 		for root: String in [UFC, PFL, ONE, "https://www.ufc.com/athlete/", "https://ufc.com/athlete/", "https://pflmma.com/fighter/", WIKI, COMMONS,
-				ESPN, ESPN_ATHLETE, SHERDOG + "/stats/fightfinder?", SHERDOG + "/fighter/"]:
+				ESPN, ESPN_ATHLETE, SHERDOG + "/stats/fightfinder?", SHERDOG + "/fighter/", SPORTSDB]:
 			if url.begins_with(root):
 				return true
 		return false
@@ -92,6 +94,8 @@ static func allowed(url: String, image: bool) -> bool:
 		return url.get_file().get_basename().is_valid_int()
 	if url.begins_with(SHERDOG + "/image_crop/"):
 		return "/_images/fighter/" in path
+	if host in ["www.thesportsdb.com", "r2.thesportsdb.com"]:
+		return "/images/media/player/" in path
 	return host in ["upload.wikimedia.org", "thumb.wikimedia.org"] and path.begins_with("https://" + host + "/wikipedia/commons/")
 
 
@@ -362,6 +366,33 @@ static func sherdog(html: String, key: String, link: String) -> Array:
 	if path.begins_with("/image_crop/") and "/_images/fighter/" in path:
 		var original := path.get_slice("/_images/", 1)
 		_add(out, SHERDOG + "/image_crop/600/900/_images/" + original, "sherdog", "portrait", link, "Sherdog")
+	return out
+
+
+static func sportsdb_url(first: String, last: String) -> String:
+	return SPORTSDB + (first + " " + last).strip_edges().left(96).uri_encode()
+
+
+## Só ficha de luta com o nome certo. Futebol e outros esportes ficam de fora.
+static func sportsdb(raw: String, key: String) -> Array:
+	var out := []
+	var answer: Variant = JSON.parse_string(raw)
+	if not answer is Dictionary or not answer.get("player") is Array:
+		return out
+	for row: Variant in answer.player:
+		if not row is Dictionary or not _matches(_text(row.get("strPlayer", "")), key):
+			continue
+		var sport := _text(row.get("strSport", "")).to_lower()
+		if sport not in ["fighting", "mma", "mixed martial arts"]:
+			continue
+		var page_url := _text(row.get("strWebsite", ""))
+		if not page_url.begins_with("https://"):
+			page_url = "https://www.thesportsdb.com/player/" + _text(row.get("idPlayer", ""))
+		for field: String in ["strCutout", "strThumb", "strRender"]:
+			var url := _text(row.get(field, ""))
+			if url.begins_with("https://"):
+				var kind := "body" if field == "strRender" else "portrait"
+				_add(out, url, "banco", kind, page_url, "TheSportsDB")
 	return out
 
 

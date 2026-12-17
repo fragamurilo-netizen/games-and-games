@@ -1,5 +1,6 @@
 class_name FightKit
 extends RefCounted
+const UfcArt := preload("res://scripts/ui/brand/ufc_art.gd")
 ## Peças de interface próprias do jogo de luta: retrato do lutador, linha de lista, barras de
 ## atributo, cartel, ficha comparativa (tale of the tape) e textos de resultado.
 
@@ -143,11 +144,11 @@ static func fighter_row(w: GameWorld, f: Fighter, cb: Callable, line2: String = 
 	if right_node != null:
 		right_node.size_flags_horizontal = Control.SIZE_SHRINK_END
 		rv.add_child(right_node)
+	elif right == "":
+		rv.add_child(rank_badge(w, f))
 	else:
-		var rk := UIKit.label(right if right != "" else w.rank_text(f), "Caps")
+		var rk := UIKit.label(right, "Caps")
 		rk.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		if w.rank_of(f) == 0:
-			rk.add_theme_color_override(&"font_color", UIColors.GOLD)
 		rv.add_child(rk)
 	var lv := UIKit.badge(str(f.level()), UIColors.attr_color(f.level()))
 	lv.tooltip_text = "Nível geral"
@@ -156,6 +157,38 @@ static func fighter_row(w: GameWorld, f: Fighter, cb: Callable, line2: String = 
 	var row := UIKit.tap_row(h, cb)
 	row.custom_minimum_size.y = 96
 	return row
+
+
+## Posição no ranking como na tabela do site: número em chapa preta, campeão em dourado.
+static func rank_badge(w: GameWorld, f: Fighter) -> Control:
+	var pos := w.rank_of(f)
+	var txt := w.rank_text(f)
+	if pos < 0:
+		var off := UIKit.label(txt, "Caps")
+		off.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		off.add_theme_color_override(&"font_color", UIColors.MUTED)
+		return off
+	var p := PanelContainer.new()
+	p.size_flags_horizontal = Control.SIZE_SHRINK_END
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	var champ := pos == 0
+	sb.bg_color = UIColors.INK if not champ else Color(0, 0, 0, 0)
+	if champ:
+		sb.border_color = ChampBelt.GOLD
+		sb.border_width_bottom = 3
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 2
+	sb.content_margin_bottom = 2
+	p.add_theme_stylebox_override(&"panel", sb)
+	p.custom_minimum_size.x = 52 if not champ else 0
+	var l := UIKit.label(txt, "Caps")
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_color_override(&"font_color", ChampBelt.GOLD if champ else UIColors.ON_INK)
+	p.add_child(l)
+	p.tooltip_text = txt
+	return p
 
 
 ## Estrelas do potencial como a equipe enxerga (faixa quando há dúvida). Null sem olheiro.
@@ -421,7 +454,12 @@ static func tape(w: GameWorld, fa: Fighter, fb: Fighter) -> VBoxContainer:
 
 
 ## Corpo inteiro do lutador (pesagem): `ref_cm` igual nos dois lados compara a altura de verdade.
-static func body(w: GameWorld, f: Fighter, h: int, ref_cm: int = 0) -> BodyView:
+static func body(w: GameWorld, f: Fighter, h: int, ref_cm: int = 0) -> Control:
+	if AppSettings.no_rigs:
+		var photo := cutout(w, f, mini(h, 280))
+		photo.custom_minimum_size = Vector2(h * 0.48, h)
+		photo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		return photo
 	var b := BodyView.new()
 	b.live = false
 	b.set_fighter(w, f)
@@ -485,6 +523,11 @@ static func physique_text(f: Fighter, age: int = 27) -> String:
 ## `corners` falso: antes de a luta ser marcada ainda não há corner (campos neutros).
 static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corners: bool = true) -> VBoxContainer:
 	var big := px >= 100
+	# Cartaz grande só usa os bonecos quando os dois estão sem foto e a opção de boneco está ligada.
+	# Com retrato oficial, ou no modo sem bonecos, os dois saem no recorte (foto ou busto).
+	var banner := UfcArt.versus()
+	# O banner metálico já traz o VS. Com ele, os dois saem no retrato (foto ou busto), sem boneco.
+	var dolls := banner == null and px >= 200 and not AppSettings.no_rigs and not RealPhotos.show_photo(fa, w) and not RealPhotos.show_photo(fb, w)
 	var box := UIKit.vbox(6)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var stage := Control.new()
@@ -493,8 +536,18 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ca := UIColors.CORNER_RED if corners else UIColors.SURFACE_3
 	var cb := UIColors.CORNER_BLUE if corners else UIColors.SURFACE_3
-	stage.draw.connect(func(): Ringside.poster(stage, ca, cb))
-	if px >= 200:
+	if banner != null:
+		stage.draw.connect(func():
+			var bw := stage.size.x
+			var bh := bw * float(banner.get_height()) / maxf(1.0, float(banner.get_width()))
+			if bh > stage.size.y:
+				bh = stage.size.y
+				bw = bh * float(banner.get_width()) / maxf(1.0, float(banner.get_height()))
+			var origin := Vector2((stage.size.x - bw) * 0.5, (stage.size.y - bh) * 0.5)
+			stage.draw_texture_rect(banner, Rect2(origin, Vector2(bw, bh)), false))
+	else:
+		stage.draw.connect(func(): Ringside.poster(stage, ca, cb))
+	if dolls:
 		# Cartaz grande (a luta da semana, a noite de luta): os dois de corpo, na guarda de cada um,
 		# frente a frente e vivos, do joelho para cima, com o calção na cor do córner.
 		var live := FighterStage.of(w, [fa, fb])
@@ -520,31 +573,44 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 			pair.append(p)
 		# Os dois ficam perto do meio mesmo em tela larga (deitado, tablet): frente a frente.
 		var place := func():
+			if banner != null:
+				var bw := stage.size.x
+				var bh := bw * float(banner.get_height()) / maxf(1.0, float(banner.get_width()))
+				if bh > stage.size.y:
+					bh = stage.size.y
+					bw = bh * float(banner.get_width()) / maxf(1.0, float(banner.get_height()))
+				var origin := Vector2((stage.size.x - bw) * 0.5, (stage.size.y - bh) * 0.5)
+				var face := minf(bh * 0.70, bw * 0.24)
+				for i in 2:
+					var cx := origin.x + bw * (0.25 if i == 0 else 0.75)
+					var cy := origin.y + bh * 0.50
+					(pair[i] as Control).position = Vector2(cx - face * 0.5, cy - face * 0.5)
+					(pair[i] as Control).size = Vector2(face, face)
+				return
 			var off := minf(stage.size.x * 0.25, px * 1.15)
 			for i in 2:
 				(pair[i] as Control).position = Vector2(stage.size.x * 0.5 + (-off if i == 0 else off) - side * 0.5, stage.size.y - side + px * 0.04)
 		stage.resized.connect(place)
 		place.call()
-	var vs := UIKit.label("VS", "Section" if not big else "Title")
-	vs.add_theme_color_override(&"font_color", UIColors.ON_INK)
-	vs.add_theme_color_override(&"font_outline_color", UIColors.INK)
-	vs.add_theme_constant_override(&"outline_size", 10)
-	vs.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vs.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	vs.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	if px >= 200:
-		# Com os dois de corpo as luvas se encontram no meio: o VS desce para a altura da cintura.
-		vs.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		vs.offset_bottom = -px * 0.05
-		vs.add_theme_font_size_override(&"font_size", int(px * 0.2))
-	stage.add_child(vs)
-	if Anim.on():
-		# O VS bate na tela depois que os dois chegam.
-		vs.modulate.a = 0.0
-		vs.pivot_offset = Vector2(0, 0)
-		var tw := vs.create_tween()
-		tw.tween_interval(0.38)
-		tw.tween_property(vs, "modulate:a", 1.0, 0.12)
+	if banner == null:
+		var vs := UIKit.label("VS", "Section" if not big else "Title")
+		vs.add_theme_color_override(&"font_color", UIColors.ON_INK)
+		vs.add_theme_color_override(&"font_outline_color", UIColors.INK)
+		vs.add_theme_constant_override(&"outline_size", 10)
+		vs.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vs.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		vs.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		if dolls:
+			# Com os dois de corpo as luvas se encontram no meio: o VS desce para a altura da cintura.
+			vs.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+			vs.offset_bottom = -px * 0.05
+			vs.add_theme_font_size_override(&"font_size", int(px * 0.2))
+		stage.add_child(vs)
+		if Anim.on():
+			vs.modulate.a = 0.0
+			var tw := vs.create_tween()
+			tw.tween_interval(0.38)
+			tw.tween_property(vs, "modulate:a", 1.0, 0.12)
 	box.add_child(stage)
 	var names := UIKit.hbox(UITokens.S2)
 	for i in 2:

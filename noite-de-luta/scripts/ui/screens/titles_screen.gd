@@ -1,4 +1,5 @@
 extends BaseScreen
+const UfcArt := preload("res://scripts/ui/brand/ufc_art.gd")
 ## Cinturões: o campeão de cada categoria e a linhagem (quem teve o cinturão, quando e contra
 ## quem). É a página que o fã abre para saber quem manda em cada divisão.
 
@@ -36,9 +37,20 @@ func _division(w: GameWorld, div: String) -> Control:
 	card.add_child(head)
 	var champ := w.fighter(int(w.champions.get(div, -1)))
 	# 1.62.0: o cinturão da casa desenhado (vago fica em prata apagada).
-	var belt := BeltArt.make(OrgLook.top(w), 170.0, champ == null)
-	belt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	card.add_child(belt)
+	var photo := UfcArt.belt() if w.plays_ufc() else null
+	if photo != null:
+		var shown := TextureRect.new()
+		shown.texture = photo
+		shown.custom_minimum_size = Vector2(220, 96)
+		shown.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		shown.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		shown.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		shown.modulate = Color(1, 1, 1, 0.45) if champ == null else Color.WHITE
+		card.add_child(shown)
+	else:
+		var belt := BeltArt.make(OrgLook.top(w), 170.0, champ == null)
+		belt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		card.add_child(belt)
 	if champ == null:
 		card.add_child(UIKit.colored("Cinturão vago", UIColors.GOLD, "H3"))
 	else:

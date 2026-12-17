@@ -139,8 +139,12 @@ func _initialize() -> void:
 	var everyone := w.fighters.values().filter(func(f: Fighter) -> bool: return RealWorld.is_real_fighter(f))
 	# O elenco regional e do ONE (3.18) fica à parte: não está no arquivo editável do elenco.
 	var regional := everyone.filter(func(f: Fighter) -> bool: return f.vida.has("liga_real"))
-	var reals := everyone.filter(func(f: Fighter) -> bool: return not f.vida.has("liga_real"))
+	var prospects := everyone.filter(func(f: Fighter) -> bool: return f.vida.has("promessa"))
+	var reals := everyone.filter(func(f: Fighter) -> bool: return not f.vida.has("liga_real") and not f.vida.has("promessa"))
 	_ok(reals.size() == RealWorld.count(), "todos os %d do arquivo estão no mundo (%d)" % [RealWorld.count(), reals.size()])
+	_ok(prospects.size() == 6, "as seis promessas novas entraram (%d)" % prospects.size())
+	for need: String in ["Bunes", "Barlow", "Frunza", "Romious", "Rongzhu", "Sumudaerji"]:
+		_ok(prospects.any(func(f: Fighter) -> bool: return f.last == need), "promessa " + need)
 	var reg_rows := 0
 	var reg_champs := {}
 	for div: String in (DataDB._load(RealWorld.REGIONAL).get("categorias", {}) as Dictionary):
@@ -243,6 +247,25 @@ func _initialize() -> void:
 	var ade: Array = reals.filter(func(f: Fighter) -> bool: return f.last == "Adesanya")
 	_ok(not ade.is_empty() and (ade[0] as Fighter).traits == ["showman", "falastrao"] and not Bio.lines(w, ade[0]).is_empty() and String(Bio.lines(w, ade[0])[0]).contains("Lagos"),
 		"Adesanya showman, com a história de Lagos")
+	var off := 0
+	var persona := 0
+	var summed := 0
+	for athlete: Fighter in everyone:
+		var fam := Styles.family(athlete.base)
+		var hands := athlete.a("maos") + athlete.a("chutes")
+		var ground := athlete.a("queda") + athlete.a("finalizacao")
+		if fam == "agarrada" and ground + 6.0 < hands:
+			off += 1
+		elif fam == "trocacao" and hands + 6.0 < ground:
+			off += 1
+		if athlete.traits.size() == 2 and Persona.TRAITS.has(String(athlete.traits[0])) and Persona.TRAITS.has(String(athlete.traits[1])) and not Persona._clashes(String(athlete.traits[0]), [String(athlete.traits[1])]):
+			persona += 1
+		var rec: Dictionary = athlete.record
+		if int(rec.w) == int(rec.ko_w) + int(rec.sub_w) + int(rec.dec_w) and int(rec.l) == int(rec.ko_l) + int(rec.sub_l) + int(rec.dec_l):
+			summed += 1
+	_ok(off * 20 <= everyone.size(), "estilo e atributos contam a mesma história (%d fora de %d)" % [off, everyone.size()])
+	_ok(persona == everyone.size(), "cada atleta real tem dois traços que combinam (%d de %d)" % [persona, everyone.size()])
+	_ok(summed == everyone.size(), "o cartel fecha a conta dos métodos (%d de %d)" % [summed, everyone.size()])
 	var mor: Array = reals.filter(func(f: Fighter) -> bool: return f.last == "Morales")
 	_ok(not mor.is_empty() and Bio.lines(w, mor[0]).size() >= 3, "sem história no arquivo, a biografia gerada continua")
 	# A história de verdade do UFC (1.78).

@@ -131,6 +131,9 @@ func search(source: String, first: String, last: String, hint := "") -> Array:
 	if source == "espn":
 		var found := await _bytes(Catalog.espn_url(first, last), false)
 		return Catalog.espn(found.get_string_from_utf8(), key)
+	if source == "banco":
+		var found := await _bytes(Catalog.sportsdb_url(first, last), false)
+		return Catalog.sportsdb(found.get_string_from_utf8(), key)
 	if source == "sherdog":
 		var listing := await _bytes(Catalog.sherdog_search(first, last), false)
 		for link: String in Catalog.sherdog_pages(listing.get_string_from_utf8(), key):
@@ -163,4 +166,9 @@ func search(source: String, first: String, last: String, hint := "") -> Array:
 		for old: Dictionary in rows:
 			Catalog._add(fresh, old.url, old.source, old.kind, old.page, old.credit)
 		return fresh
+	if source == "ufc" and rows.is_empty() and not stopped and not slugs.is_empty():
+		var en := "https://www.ufc.com/athlete/" + slugs[0]
+		var page := await _bytes(en, false)
+		if not page.is_empty():
+			return Catalog.ufc(page.get_string_from_utf8(), key, en)
 	return rows

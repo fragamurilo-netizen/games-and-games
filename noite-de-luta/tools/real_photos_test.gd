@@ -99,6 +99,19 @@ func _initialize() -> void:
 	torso.fill_rect(Rect2i(180, 52, 136, 188), Color.WHITE)
 	torso.fill_rect(Rect2i(98, 240, 304, 400), Color.WHITE)
 	torso.fill_rect(Rect2i(8, 62, 98, 146), Color.WHITE)
+	var loose := Image.create(512, 512, false, Image.FORMAT_RGBA8)
+	loose.fill(Color(0, 0, 0, 0))
+	loose.fill_rect(Rect2i(300, 280, 150, 180), Color.WHITE)
+	var fit := RealPhotos.normalize_square(loose)
+	var body := fit.get_used_rect()
+	_ok(fit.get_width() == RealPhotos.SIDE and absf(float(body.get_center().x) - float(RealPhotos.SIDE) * 0.5) < 24.0, "foto deslocada volta ao centro (x %d)" % body.get_center().x)
+	_ok(body.position.y < int(RealPhotos.SIDE * 0.12) and body.size.y > int(RealPhotos.SIDE * 0.7), "o busto enche o quadro, com margem curta em cima (y %d, h %d)" % [body.position.y, body.size.y])
+	var tight := Image.create(512, 512, false, Image.FORMAT_RGBA8)
+	tight.fill(Color.WHITE)
+	_ok(RealPhotos.normalize_square(tight) == tight, "retrato já no padrão do Makhachev não mexe")
+	var face_box := RealPhotos.frame_around_face(Rect2(180, 40, 80, 96), 420, 640)
+	_ok(face_box.size.x == face_box.size.y and face_box.position.y < 40 and Rect2(face_box).has_point(Vector2(220, 88)), "o rosto achado fica no alto e inteiro no quadro")
+	_ok(RealPhotos.frame_around_face(Rect2(0, 0, 4, 4), 100, 100).size.x == 0, "rosto pequeno demais não vira quadro")
 	var box := RealPhotos.framing(torso)
 	_ok(absi(box.get_center().x - 248) < 8 and box.position.y <= 52 and box.end.y > 286,
 		"o recorte inclui cabelo, queixo e ombros mesmo com a guarda alta")
@@ -157,7 +170,7 @@ func _initialize() -> void:
 	_ok(RealPhotos.changed_since(real.first, real.last, rev0) and not RealPhotos.changed_since(fake.first, fake.last, rev0), "a galeria prevalece sobre downloads em andamento só para essa foto")
 	_ok(RealPhotos.show_photo(real), "a ficha usa a foto por padrão")
 	real.look["drawn_portrait"] = 1
-	_ok(not RealPhotos.show_photo(real) and RealPhotos.has_photo(real), "o desenho preserva a foto no aparelho")
+	_ok(RealPhotos.show_photo(real) and RealPhotos.has_photo(real), "a foto oficial continua na ficha mesmo com o desenho marcado")
 	real.look.erase("drawn_portrait")
 	_ok(RealPhotos.show_photo(real), "a foto volta sem novo download")
 	var im := RealPhotos.image_at(RealPhotos.path_of(real), 256)
@@ -224,9 +237,9 @@ func _profiles(w: GameWorld, real: Fighter, fake: Fighter) -> void:
 		var before := hash(f.look)
 		var look := RealPhotos.portrait_look(f, w)
 		var key := RealPhotos.slug(f.first, f.last)
-		# Elenco das ligas regionais e do ONE (3.24): fora do estudo de retratos, o rosto é o
-		# gerado pela vaga e a foto/modelagem do aparelho corrige um a um. Não pode mudar sozinho.
-		if f.vida.has("liga_real") and RealPhotos.profile(key).is_empty():
+		# Regional, ONE e promessa sem estudo de retrato: o rosto é o gerado pela vaga.
+		# A foto do aparelho entra por cima quando existe. Não pode mudar sozinho.
+		if (f.vida.has("liga_real") or f.vida.has("promessa")) and RealPhotos.profile(key).is_empty():
 			if look != f.look or hash(f.look) != before:
 				missing.append([key, "regional mudou sem estudo"])
 			regional += 1

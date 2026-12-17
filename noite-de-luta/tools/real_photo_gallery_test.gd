@@ -139,5 +139,9 @@ func _initialize() -> void:
 	var imported := RealPhotos.wanted()
 	_check(imported.front() == ["Rafa","Coral",key] and imported.filter(func(row): return row[0] == "Rafa").size() == 1, "Importado por nome, uma vez")
 	RealWorld._doc = saved
-	print("Busca por nome e catálogo · UFC, PFL, ONE, Wikimedia, ESPN e Sherdog · %d falhas" % _errors)
+	var banco := '{"player":[{"strPlayer":"Rafa Coral","strSport":"Fighting","idPlayer":"9","strCutout":"https://www.thesportsdb.com/images/media/player/cutout/rafa.png","strThumb":"https://r2.thesportsdb.com/images/media/player/thumb/rafa.jpg","strRender":null},{"strPlayer":"Rafa Coral","strSport":"Soccer","strCutout":"https://www.thesportsdb.com/images/media/player/cutout/bola.png"}]}'
+	var banco_rows := G.sportsdb(banco, key)
+	_check(banco_rows.size() == 2 and banco_rows[0].source == "banco" and G.allowed(banco_rows[0].url, true) and G.allowed(banco_rows[1].url, true), "Banco: só ficha de luta")
+	_check(G.sportsdb(banco, "bruno-luz").is_empty() and not G.allowed("https://www.thesportsdb.com/images/logo.png", true) and G.allowed(G.sportsdb_url("Rafa", "Coral"), false), "Banco: nome errado e endereço")
+	print("Busca por nome e catálogo · UFC, PFL, ONE, Wikimedia, ESPN, Sherdog e banco · %d falhas" % _errors)
 	quit(int(_errors > 0))

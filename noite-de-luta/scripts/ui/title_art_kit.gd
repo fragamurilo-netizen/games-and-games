@@ -1,4 +1,5 @@
 extends RefCounted
+const UfcArt := preload("res://scripts/ui/brand/ufc_art.gd")
 ## Gravuras de placar originais do Cage Pulse. Um bake por emblema; sem shader, fontes
 ## externas, animações ou marcas de promotora. 112 px de fonte para mostrar em 40/64 UI px.
 const WARM := Color("#FFE0A3")
@@ -66,7 +67,7 @@ static func style(kind: String) -> Array:
 		"defended": return [Color("#172A3D"), Color("#7297B8"), ICE, "NOVA DEFESA"]
 		"retained": return [Color("#172A3D"), Color("#577C9C"), ICE, "REINADO MANTIDO"]
 		"lost": return [Color("#2E242C"), Color("#84636D"), ROSE, "FIM DO REINADO"]
-	return [Color("#182A3C"), Color("#567895"), ICE, "REINADO ATUAL"]
+	return [Color("#1A140C"), Color("#C4A15A"), WARM, "REINADO ATUAL"]
 
 
 static func band(kind: String, headline: String, subtitle: String = "", compact := false, quiet := false) -> PanelContainer:
@@ -88,8 +89,9 @@ static func band(kind: String, headline: String, subtitle: String = "", compact 
 	p.add_child(row)
 	var emblem := TextureRect.new()
 	emblem.name = "Emblema"
-	emblem.texture = texture(kind)
-	emblem.custom_minimum_size = Vector2(42,42) if compact else Vector2(64,64)
+	var photo := UfcArt.belt() if kind in ["current", "won", "defended", "retained"] else null
+	emblem.texture = photo if photo != null else texture(kind)
+	emblem.custom_minimum_size = (Vector2(78, 44) if compact else Vector2(112, 62)) if photo != null else (Vector2(42,42) if compact else Vector2(64,64))
 	emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	emblem.size_flags_vertical = Control.SIZE_SHRINK_CENTER

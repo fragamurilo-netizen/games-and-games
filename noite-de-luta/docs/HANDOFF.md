@@ -1,5 +1,30 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 151 de 17/12/2026 — CagePulse MMA 3.34.2 (versionCode 179) — Artes do dono e confronto sem VS duplicado
+
+- Fundos em `assets/brand/ufc/`: octógono dourado no perfil de campeão, octógono vermelho nos cards de campeões do Início, grade escura com feixes no cartaz da noite, cinturão horizontal no Reinado atual e na tela de Cinturões, cinturão no ombro do retrato de campeão. Os PNG grandes foram reduzidos antes de entrar no jogo.
+- O confronto lutador x lutador (Sugestões do Matchmaker e os outros cartazes do mesmo tipo) usa o banner vermelho e azul com o selo VS da arte. O texto "VS" desenhado por código saiu desse cartaz. Os dois retratos ficam no centro dos octógonos, a 25% e a 75% da largura.
+- A foto normalizada fica em memória (o quadrado inteiro e até 48 tamanhos). Outro tamanho só redimensiona; não relê o PNG nem passa de novo pelo detector de rosto. As artes do dono são decodificadas uma vez, no quadro seguinte à abertura.
+- Na largada, a fila oficial não perde quem está há mais de um ano e meio sem lutar. Essa conta passa a valer só das semanas do jogo em diante.
+
+## Rodada 150 de 17/12/2026 — CagePulse MMA 3.34.1 (versionCode 178) — Retrato no padrão do Makhachev
+
+- Foto salva com o atleta pequeno ou deslocado (como a da Mackenzie Dern no perfil) é ampliada e recentrada ao abrir: cabeça no alto, no centro, ombros no quadro, no mesmo lugar do busto do Islam Makhachev. Vale em todas as telas que usam a foto. O recorte feito à mão não é desfeito.
+- No perfil do lutador e na ficha do UFC, **Recortar** / **Ajustar recorte** deixa arrastar e dar zoom, salvar no aparelho, ou voltar ao recorte automático.
+- O painel do campeão deixa de ser um retângulo chapado: bronze escuro, luz dourada em cima e filete. O frente a frente azul e vermelho ganha luz em cada canto e um vão escuro no meio.
+
+## Rodada 149 de 17/12/2026 — CagePulse MMA 3.34.0 (versionCode 177) — Menus de transmissão, elenco alinhado e luta sem boneco
+
+- Menus no calendário e na tabela do ufc.com.br, chapados, sem degradê nem ladrilho de ícone. Cabeçalho de seção com a barra vermelha `#D20A0A`. Lista de noites com o dia na cor da casa, mês, ano, nome em caixa alta, logo da organização e a luta principal em "VS" vermelho, com o cartel e os dois retratos (foto oficial quando existe no aparelho, busto desenhado quando não existe). O boneco 2D não entra nessa lista. No cartaz grande, o boneco só aparece se os dois estão sem foto e a opção de bonecos está ligada. Rankings em lista têm a faixa Pos · Atleta · Mov. A posição vira chapa (campeão no dourado). A notícia do Início usa manchete e resumo.
+- Lista de noites: o cartão não monta mais os dois bustos. Em 24 linhas, a montagem caiu de 12,6 ms para 4,3 ms (2,9×), antes de desenhar o retrato.
+- Luta: do segundo round em diante quem tem pouco cardio solta menos golpes (até 22% no quinto). Na sonda, cardio 18 soltou 26,8 golpes no terceiro round e cardio 96 soltou 43,4. Sem gás, o grappler procura a queda (12,3 tentativas) e o strikador deixa de mergulhar (0,3). Corte já grave e sangrando pode parar no meio do round; o sorteio só roda nesse caso. Trocação contra agarrada aproxima a luta; dois da mesma família se afastam um pouco.
+- Opções → Sem bonecos 2D, gravado em `user://settings.cfg`. Menus mostram retrato ou foto e a luta corre só em texto, sem montar o palco. Desligado, o 2D de hoje continua.
+- Foto oficial no aparelho entra na ficha, nas listas e nos cards mesmo com o desenho marcado. O desenho só aparece quando não há foto.
+- Gráficos, sem geometria nova por quadro: trama da lona gerada uma vez, luz dos refletores mais quente, filete na arquibancada. Retrato grande com luz de testa (`Portraits.VERSION` 76). Miniatura abaixo de 50 px continua sem esse passe.
+- Elenco: 35 cartéis do UFC com a consulta de 15/12/2026 ficaram mais novos (ninguém encolhe; Makhachev segue 29-1). Seis promessas que ainda não estão na lista principal entram numa vaga livre (Romious, Bunes, Barlow, Frunza, Rongzhu e Sumudaerji). Wikłacz e Ruchała já estavam no elenco, com acento, e não foram duplicados. Na montagem, "mma" genérico com amostra longa vira a escola que os números mostram. Atributos sobem na arma do cartel (nocaute, finalização, decisão) e a soma da escola fica à frente do outro lado; atributo escrito no arquivo não mexe. Quem não tem traço escrito ganha um par que combina com o cartel e com a escola. Traço escrito (Adesanya showman) e o traço da ESPN ficam. Lutador gerado da carreira fictícia continua no sorteio de sempre.
+- Contratação de atleta real: finalização e sequência de quatro vitórias pesam na nota, sem mudar o mundo fictício. O relatório de observação diz o degrau rumo ao UFC. A busca de foto tenta a ficha em inglês do ufc.com quando a brasileira não responde. TheSportsDB entra por último, só com ficha de luta. Foto com fundo passa pelo detector de rosto.
+- Conferido no Godot 4.7.2: 618 scripts, mundo real (2 semanas, 1188 atletas reais com cartel fechado e traços que combinam) e a sonda de ritmo da lista. A impressão de 26 semanas desta árvore, medida antes do alinhamento de atributos do mundo real, é `38030e34a1f6489c` (618 lutas), igual em sequência e em paralelo. Não testado em aparelho Android.
+
 ## Rodada 148 de 17/12/2026 — CagePulse MMA 3.33.0 (versionCode 176) — Simulação da noite e retratos gerados
 
 - Na Noite de luta da presidência, **Simular** oferece a próxima luta, a sequência até antes da principal ou o card até o fim. Permite interromper entre lutas. Exibe andamento, resultados, método, cartões e consequências. É possível voltar a assistir e escolher bônus. A simulação continua usando `Career.simulate`. Teste com perfil isolado em `tools/night_sim_probe.tscn`.
