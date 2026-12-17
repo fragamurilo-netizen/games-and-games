@@ -13,6 +13,26 @@ func _ready() -> void:
 	Bus.noise.connect(_on_noise)
 
 
+func ui_blip() -> void:
+	## Clique curto de interface. Não depende da câmera: é o aparelho na mão.
+	if _voices >= MAX_VOICES:
+		return
+	var player := AudioStreamPlayer.new()
+	player.bus = &"Master"
+	player.volume_db = -8.0
+	player.pitch_scale = randf_range(0.96, 1.04)
+	add_child(player)
+	_voices += 1
+	player.finished.connect(_voice_done.bind(player))
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = RATE
+	wav.stereo = false
+	wav.data = _clip("ui")
+	player.stream = wav
+	player.play()
+
+
 func _on_noise(pos: Vector3, _radius: float, kind: String, _source: Node) -> void:
 	if kind != "buzina" and kind != "freada" and kind != "batida":
 		return
@@ -56,7 +76,10 @@ func _clip(kind: String) -> PackedByteArray:
 		var t := float(i) / RATE
 		var env := 1.0
 		var s := 0.0
-		if kind == "buzina":
+		if kind == "ui":
+			env = exp(-t * 18.0)
+			s = sin(TAU * 880.0 * t) * 0.4
+		elif kind == "buzina":
 			env = smoothstep(0.0, 0.02, t) * (1.0 - smoothstep(dur - 0.04, dur, t))
 			var f := 392.0 if sin(t * 28.0) > 0.0 else 466.0
 			s = sin(TAU * f * t) * 0.7 + sin(TAU * f * 2.0 * t) * 0.15

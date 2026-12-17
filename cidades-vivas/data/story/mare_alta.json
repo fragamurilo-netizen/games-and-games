@@ -1,0 +1,714 @@
+{
+ "titulo": "Maré Alta",
+ "missoes": [
+  {
+   "id": 1,
+   "capitulo": "Chegada",
+   "cidade": "Porto Aurora",
+   "nome": "Rodoviária",
+   "quem": "Rô Bastos",
+   "resumo": "Chegar à rodoviária, pegar um táxi e encontrar Rô.",
+   "escolha": false,
+   "recompensa": 135,
+   "proxima": 2
+  },
+  {
+   "id": 2,
+   "capitulo": "Chegada",
+   "cidade": "Porto Aurora",
+   "nome": "O 1104",
+   "quem": "Rô Bastos",
+   "resumo": "Primeira noite no apartamento 1104. O porteiro conta que reviraram o lugar.",
+   "escolha": false,
+   "recompensa": 150,
+   "proxima": 3
+  },
+  {
+   "id": 3,
+   "capitulo": "Chegada",
+   "cidade": "Porto Aurora",
+   "nome": "Velório",
+   "quem": "Kaique Farol",
+   "resumo": "Ir ao velório. Três visitas cobram algo de você.",
+   "escolha": false,
+   "recompensa": 165,
+   "proxima": 4
+  },
+  {
+   "id": 4,
+   "capitulo": "Herança",
+   "cidade": "Porto Aurora",
+   "nome": "O quiosque",
+   "quem": "Rô Bastos",
+   "resumo": "Reabrir o quiosque por um dia e atender clientes.",
+   "escolha": false,
+   "recompensa": 180,
+   "proxima": 5
+  },
+  {
+   "id": 5,
+   "capitulo": "Herança",
+   "cidade": "Porto Aurora",
+   "nome": "A dívida",
+   "quem": "Kaique Farol",
+   "resumo": "Subir o morro e negociar a dívida.",
+   "escolha": false,
+   "recompensa": 195,
+   "proxima": 6
+  },
+  {
+   "id": 6,
+   "capitulo": "Herança",
+   "cidade": "Porto Aurora",
+   "nome": "Escritório do tio",
+   "quem": "—",
+   "resumo": "Abrir o arquivo de aço e achar a primeira página cifrada.",
+   "escolha": false,
+   "recompensa": 210,
+   "proxima": 7
+  },
+  {
+   "id": 7,
+   "capitulo": "Herança",
+   "cidade": "Porto Aurora",
+   "nome": "Mestre Joca",
+   "quem": "Mestre Joca",
+   "resumo": "Pescar de madrugada até o velho explicar o código.",
+   "escolha": false,
+   "recompensa": 225,
+   "proxima": 8
+  },
+  {
+   "id": 8,
+   "capitulo": "Herança",
+   "cidade": "Porto Aurora",
+   "nome": "Contêiner 14",
+   "quem": "Kaique Farol",
+   "resumo": "Tirar a carga do porto antes da alfândega.",
+   "escolha": false,
+   "recompensa": 240,
+   "proxima": 9
+  },
+  {
+   "id": 9,
+   "capitulo": "Herança",
+   "cidade": "Porto Aurora",
+   "nome": "Primeira noite no Solar",
+   "quem": "Rodolfo Valadares",
+   "resumo": "Ir à festa. Rodolfo quer o caderno. Lívia oferece outro caminho.",
+   "escolha": false,
+   "recompensa": 255,
+   "proxima": 10
+  },
+  {
+   "id": 10,
+   "capitulo": "Herança",
+   "cidade": "Porto Aurora",
+   "nome": "O delegado",
+   "quem": "Aurélio Farias",
+   "resumo": "Encarar o delegado. Cláudia dá a pista de que a queda não foi acidente.",
+   "escolha": false,
+   "recompensa": 270,
+   "proxima": 11
+  },
+  {
+   "id": 11,
+   "capitulo": "Herança",
+   "cidade": "Porto Aurora",
+   "nome": "Câmeras do prédio",
+   "quem": "Seu Valdir",
+   "resumo": "Recuperar a gravação da noite da morte.",
+   "escolha": false,
+   "recompensa": 285,
+   "proxima": 12
+  },
+  {
+   "id": 12,
+   "capitulo": "Herança",
+   "cidade": "Porto Aurora",
+   "nome": "Tainá",
+   "quem": "Tainá Rocha",
+   "resumo": "Falar com a salva-vidas que viu a noite da queda.",
+   "escolha": false,
+   "recompensa": 300,
+   "proxima": 13
+  },
+  {
+   "id": 13,
+   "capitulo": "Herança",
+   "cidade": "Porto Aurora",
+   "nome": "Operação",
+   "quem": "Kaique Farol",
+   "resumo": "A polícia sobe o morro. Sobreviver e escolher lado.",
+   "escolha": false,
+   "recompensa": 315,
+   "proxima": 14
+  },
+  {
+   "id": 14,
+   "capitulo": "Herança",
+   "cidade": "Porto Aurora",
+   "nome": "Quem empurrou",
+   "quem": "Aurélio Farias",
+   "resumo": "A gravação mostra quem esteve com Ciro. Confronto.",
+   "escolha": false,
+   "recompensa": 330,
+   "proxima": 15
+  },
+  {
+   "id": 15,
+   "capitulo": "Herança",
+   "cidade": "Porto Aurora",
+   "nome": "O caderno",
+   "quem": "—",
+   "resumo": "Entregar o caderno, guardar ou publicar uma página.",
+   "escolha": true,
+   "recompensa": 345,
+   "proxima": 16,
+   "opcoes": [
+    {
+     "id": "aurelio",
+     "texto": "Entregar uma cópia a Aurélio"
+    },
+    {
+     "id": "kaique",
+     "texto": "Entregar a Kaique"
+    },
+    {
+     "id": "rodolfo",
+     "texto": "Vender a Rodolfo"
+    },
+    {
+     "id": "ninguem",
+     "texto": "Não entregar a ninguém"
+    },
+    {
+     "id": "publicar",
+     "texto": "Publicar uma página"
+    }
+   ]
+  },
+  {
+   "id": 16,
+   "capitulo": "Concreto",
+   "cidade": "Nova Paulânia",
+   "nome": "Estrada",
+   "quem": "—",
+   "resumo": "Primeira viagem pela Rodovia Litorânea: posto, pedágio, blitz.",
+   "escolha": false,
+   "recompensa": 360,
+   "proxima": 17
+  },
+  {
+   "id": 17,
+   "capitulo": "Concreto",
+   "cidade": "Nova Paulânia",
+   "nome": "Marina Kato",
+   "quem": "Marina Kato",
+   "resumo": "A jornalista quer o caderno e oferece proteção.",
+   "escolha": false,
+   "recompensa": 375,
+   "proxima": 18
+  },
+  {
+   "id": 18,
+   "capitulo": "Concreto",
+   "cidade": "Nova Paulânia",
+   "nome": "A construtora",
+   "quem": "Heitor Prado",
+   "resumo": "Entrar na Construtora Prado com a entrevista falsa.",
+   "escolha": false,
+   "recompensa": 390,
+   "proxima": 19
+  },
+  {
+   "id": 19,
+   "capitulo": "Concreto",
+   "cidade": "Nova Paulânia",
+   "nome": "Dentro da torre",
+   "quem": "Cris Prado",
+   "resumo": "Subir a torre até o cofre sem ser visto.",
+   "escolha": false,
+   "recompensa": 405,
+   "proxima": 20
+  },
+  {
+   "id": 20,
+   "capitulo": "Concreto",
+   "cidade": "Nova Paulânia",
+   "nome": "O Professor",
+   "quem": "Wagner Lins",
+   "resumo": "Visita no presídio. Ele já sabe quem você é.",
+   "escolha": false,
+   "recompensa": 420,
+   "proxima": 21
+  },
+  {
+   "id": 21,
+   "capitulo": "Concreto",
+   "cidade": "Nova Paulânia",
+   "nome": "Celular na cela",
+   "quem": "Wagner Lins",
+   "resumo": "Levar um recado para dentro, ou recusar.",
+   "escolha": false,
+   "recompensa": 435,
+   "proxima": 22
+  },
+  {
+   "id": 22,
+   "capitulo": "Concreto",
+   "cidade": "Nova Paulânia",
+   "nome": "Desmanche",
+   "quem": "Ernesto Acosta",
+   "resumo": "Conseguir um carro limpo. O Gringo cobra em serviço.",
+   "escolha": false,
+   "recompensa": 450,
+   "proxima": 23
+  },
+  {
+   "id": 23,
+   "capitulo": "Concreto",
+   "cidade": "Nova Paulânia",
+   "nome": "Baile",
+   "quem": "Nádia Lopes",
+   "resumo": "Uma noite no baile para saber quem entrega a lavagem.",
+   "escolha": false,
+   "recompensa": 465,
+   "proxima": 24
+  },
+  {
+   "id": 24,
+   "capitulo": "Concreto",
+   "cidade": "Nova Paulânia",
+   "nome": "Milícia",
+   "quem": "Valter Paes",
+   "resumo": "A milícia quer o território. Você está no meio.",
+   "escolha": false,
+   "recompensa": 480,
+   "proxima": 25
+  },
+  {
+   "id": 25,
+   "capitulo": "Concreto",
+   "cidade": "Nova Paulânia",
+   "nome": "Velvet 22",
+   "quem": "Bia Monteiro",
+   "resumo": "Segredos dos clientes. Bia quer sair do país.",
+   "escolha": false,
+   "recompensa": 495,
+   "proxima": 26
+  },
+  {
+   "id": 26,
+   "capitulo": "Concreto",
+   "cidade": "Nova Paulânia",
+   "nome": "O viaduto",
+   "quem": "Marina Kato",
+   "resumo": "O encontro no viaduto termina em atentado.",
+   "escolha": false,
+   "recompensa": 510,
+   "proxima": 27
+  },
+  {
+   "id": 27,
+   "capitulo": "Concreto",
+   "cidade": "Nova Paulânia",
+   "nome": "Prado ou Lins",
+   "quem": "—",
+   "resumo": "Derrubar a construtora, o Sindicato, ou negociar com os dois.",
+   "escolha": true,
+   "recompensa": 525,
+   "proxima": 28,
+   "opcoes": [
+    {
+     "id": "prado",
+     "texto": "Derrubar a construtora"
+    },
+    {
+     "id": "lins",
+     "texto": "Derrubar o Sindicato"
+    },
+    {
+     "id": "negociar",
+     "texto": "Negociar com os dois"
+    }
+   ]
+  },
+  {
+   "id": 28,
+   "capitulo": "Neblina",
+   "cidade": "Serra Azul",
+   "nome": "Subida da serra",
+   "quem": "—",
+   "resumo": "A Curva do Diabo à noite, com neblina e um carro atrás.",
+   "escolha": false,
+   "recompensa": 540,
+   "proxima": 29
+  },
+  {
+   "id": 29,
+   "capitulo": "Neblina",
+   "cidade": "Serra Azul",
+   "nome": "Hóspede",
+   "quem": "Marcos Rinaldi",
+   "resumo": "Hospedar-se e entrar no cassino do subsolo.",
+   "escolha": false,
+   "recompensa": 555,
+   "proxima": 30
+  },
+  {
+   "id": 30,
+   "capitulo": "Neblina",
+   "cidade": "Serra Azul",
+   "nome": "Dona Helga",
+   "quem": "Helga Brandt",
+   "resumo": "Chá com a matriarca. Ela conheceu Ciro jovem.",
+   "escolha": false,
+   "recompensa": 570,
+   "proxima": 31
+  },
+  {
+   "id": 31,
+   "capitulo": "Neblina",
+   "cidade": "Serra Azul",
+   "nome": "Otto e Frida",
+   "quem": "Otto Brandt",
+   "resumo": "Os herdeiros puxam você cada um para um lado.",
+   "escolha": false,
+   "recompensa": 585,
+   "proxima": 32
+  },
+  {
+   "id": 32,
+   "capitulo": "Neblina",
+   "cidade": "Serra Azul",
+   "nome": "Greta",
+   "quem": "Greta Lenz",
+   "resumo": "A chocolatier sabe do casamento de fachada.",
+   "escolha": false,
+   "recompensa": 600,
+   "proxima": 33
+  },
+  {
+   "id": 33,
+   "capitulo": "Neblina",
+   "cidade": "Serra Azul",
+   "nome": "Gruta do Sino",
+   "quem": "Raul Pires",
+   "resumo": "Descer a caverna até o corpo que ninguém procurou.",
+   "escolha": false,
+   "recompensa": 615,
+   "proxima": 34
+  },
+  {
+   "id": 34,
+   "capitulo": "Neblina",
+   "cidade": "Serra Azul",
+   "nome": "O mosteiro",
+   "quem": "Dom Bento",
+   "resumo": "O arquivo guarda a outra metade do código.",
+   "escolha": false,
+   "recompensa": 630,
+   "proxima": 35
+  },
+  {
+   "id": 35,
+   "capitulo": "Neblina",
+   "cidade": "Serra Azul",
+   "nome": "Festival de inverno",
+   "quem": "—",
+   "resumo": "A noite do concerto é a noite em que um Brandt morre.",
+   "escolha": false,
+   "recompensa": 645,
+   "proxima": 36
+  },
+  {
+   "id": 36,
+   "capitulo": "Neblina",
+   "cidade": "Serra Azul",
+   "nome": "A Liga",
+   "quem": "—",
+   "resumo": "Entregar o cassino, assumir o lugar de Rinaldi, ou fazer Frida herdar.",
+   "escolha": true,
+   "recompensa": 660,
+   "proxima": 37,
+   "opcoes": [
+    {
+     "id": "policia",
+     "texto": "Entregar o cassino à polícia"
+    },
+    {
+     "id": "rinaldi",
+     "texto": "Assumir o lugar de Rinaldi"
+    },
+    {
+     "id": "frida",
+     "texto": "Fazer Frida herdar"
+    }
+   ]
+  },
+  {
+   "id": 37,
+   "capitulo": "Correnteza",
+   "cidade": "Ribeira do Norte",
+   "nome": "Balsa",
+   "quem": "—",
+   "resumo": "Atravessar o rio Jaraqui com o carro.",
+   "escolha": false,
+   "recompensa": 675,
+   "proxima": 38
+  },
+  {
+   "id": 38,
+   "capitulo": "Correnteza",
+   "cidade": "Ribeira do Norte",
+   "nome": "Recreio",
+   "quem": "Francisca Batista",
+   "resumo": "Dois dias de barco. Um passageiro vai armado.",
+   "escolha": false,
+   "recompensa": 690,
+   "proxima": 39
+  },
+  {
+   "id": 39,
+   "capitulo": "Correnteza",
+   "cidade": "Ribeira do Norte",
+   "nome": "Comandante",
+   "quem": "Jurandir Lobo",
+   "resumo": "A frota de Os Barqueiros e uma proposta.",
+   "escolha": false,
+   "recompensa": 705,
+   "proxima": 40
+  },
+  {
+   "id": 40,
+   "capitulo": "Correnteza",
+   "cidade": "Ribeira do Norte",
+   "nome": "Iara",
+   "quem": "Iara Tavares",
+   "resumo": "A bióloga mostra a madeireira e o garimpo.",
+   "escolha": false,
+   "recompensa": 720,
+   "proxima": 41
+  },
+  {
+   "id": 41,
+   "capitulo": "Correnteza",
+   "cidade": "Ribeira do Norte",
+   "nome": "Aldeia",
+   "quem": "Cacique Aruã",
+   "resumo": "Entrar como convidado. O ouro tirado do rio.",
+   "escolha": false,
+   "recompensa": 735,
+   "proxima": 42
+  },
+  {
+   "id": 42,
+   "capitulo": "Correnteza",
+   "cidade": "Ribeira do Norte",
+   "nome": "Lancha",
+   "quem": "Kauã Pereira",
+   "resumo": "Perseguição de lancha à noite no lago.",
+   "escolha": false,
+   "recompensa": 750,
+   "proxima": 43
+  },
+  {
+   "id": 43,
+   "capitulo": "Correnteza",
+   "cidade": "Ribeira do Norte",
+   "nome": "Agente Prates",
+   "quem": "Hugo Prates",
+   "resumo": "A Federal quer um informante.",
+   "escolha": false,
+   "recompensa": 765,
+   "proxima": 44
+  },
+  {
+   "id": 44,
+   "capitulo": "Correnteza",
+   "cidade": "Ribeira do Norte",
+   "nome": "Cheia",
+   "quem": "—",
+   "resumo": "A cheia invade as palafitas. Salvar gente ou a carga.",
+   "escolha": false,
+   "recompensa": 780,
+   "proxima": 45
+  },
+  {
+   "id": 45,
+   "capitulo": "Correnteza",
+   "cidade": "Ribeira do Norte",
+   "nome": "O rio",
+   "quem": "—",
+   "resumo": "Dinheiro, floresta ou a Federal.",
+   "escolha": true,
+   "recompensa": 795,
+   "proxima": 46,
+   "opcoes": [
+    {
+     "id": "jurandir",
+     "texto": "Ficar com o dinheiro de Jurandir"
+    },
+    {
+     "id": "floresta",
+     "texto": "Ficar com Iara e Aruã"
+    },
+    {
+     "id": "federal",
+     "texto": "Ficar com a Federal"
+    }
+   ]
+  },
+  {
+   "id": 46,
+   "capitulo": "Poder",
+   "cidade": "Planalto Central",
+   "nome": "Capital",
+   "quem": "—",
+   "resumo": "Chegar à capital pela BR-090.",
+   "escolha": false,
+   "recompensa": 810,
+   "proxima": 47
+  },
+  {
+   "id": 47,
+   "capitulo": "Poder",
+   "cidade": "Planalto Central",
+   "nome": "Assessor",
+   "quem": "Caio Valadares",
+   "resumo": "O sobrinho de Rodolfo abre o gabinete.",
+   "escolha": false,
+   "recompensa": 825,
+   "proxima": 48
+  },
+  {
+   "id": 48,
+   "capitulo": "Poder",
+   "cidade": "Planalto Central",
+   "nome": "Jantar no Lago",
+   "quem": "Augusto Quintela",
+   "resumo": "Jantar de negócios. Ele oferece um cargo.",
+   "escolha": false,
+   "recompensa": 840,
+   "proxima": 49
+  },
+  {
+   "id": 49,
+   "capitulo": "Poder",
+   "cidade": "Planalto Central",
+   "nome": "Thiago",
+   "quem": "Thiago Quintela",
+   "resumo": "O filho do senador e as dívidas dele.",
+   "escolha": false,
+   "recompensa": 855,
+   "proxima": 50
+  },
+  {
+   "id": 50,
+   "capitulo": "Poder",
+   "cidade": "Planalto Central",
+   "nome": "Procuradora",
+   "quem": "Celina Andrade",
+   "resumo": "Delação: proteção em troca do caderno inteiro.",
+   "escolha": false,
+   "recompensa": 870,
+   "proxima": 51
+  },
+  {
+   "id": 51,
+   "capitulo": "Poder",
+   "cidade": "Planalto Central",
+   "nome": "Coronel Moura",
+   "quem": "Dário Moura",
+   "resumo": "O homem que faz o serviço sujo.",
+   "escolha": false,
+   "recompensa": 885,
+   "proxima": 52
+  },
+  {
+   "id": 52,
+   "capitulo": "Poder",
+   "cidade": "Planalto Central",
+   "nome": "Deputada Raquel",
+   "quem": "Raquel Moura",
+   "resumo": "A oposição quer o caderno para a eleição.",
+   "escolha": false,
+   "recompensa": 900,
+   "proxima": 53
+  },
+  {
+   "id": 53,
+   "capitulo": "Poder",
+   "cidade": "Planalto Central",
+   "nome": "Aterro",
+   "quem": "Neide Conceição",
+   "resumo": "A milícia e o voto comprado.",
+   "escolha": false,
+   "recompensa": 915,
+   "proxima": 54
+  },
+  {
+   "id": 54,
+   "capitulo": "Poder",
+   "cidade": "Planalto Central",
+   "nome": "Operação no lago",
+   "quem": "—",
+   "resumo": "A Federal invade a mansão. Você está dentro.",
+   "escolha": false,
+   "recompensa": 930,
+   "proxima": 55
+  },
+  {
+   "id": 55,
+   "capitulo": "Poder",
+   "cidade": "Planalto Central",
+   "nome": "Escolha final",
+   "quem": "Augusto Quintela",
+   "resumo": "Delatar, chantagear, assumir o lugar ou destruir o caderno.",
+   "escolha": true,
+   "recompensa": 945,
+   "proxima": 56,
+   "opcoes": [
+    {
+     "id": "delatar",
+     "texto": "Delatar"
+    },
+    {
+     "id": "chantagear",
+     "texto": "Chantagear"
+    },
+    {
+     "id": "senador",
+     "texto": "Assumir o lugar de Quintela"
+    },
+    {
+     "id": "destruir",
+     "texto": "Destruir o caderno"
+    }
+   ]
+  },
+  {
+   "id": 56,
+   "capitulo": "Maré Baixa",
+   "cidade": "Porto Aurora",
+   "nome": "Volta",
+   "quem": "Rô Bastos",
+   "resumo": "Voltar ao quiosque e ver o que a cidade lembra.",
+   "escolha": false,
+   "recompensa": 960,
+   "proxima": 57
+  },
+  {
+   "id": 57,
+   "capitulo": "Maré Baixa",
+   "cidade": "Porto Aurora",
+   "nome": "O farol",
+   "quem": "—",
+   "resumo": "A última conversa no alto do farol. O mundo continua.",
+   "escolha": false,
+   "recompensa": 975,
+   "proxima": 0
+  }
+ ]
+}

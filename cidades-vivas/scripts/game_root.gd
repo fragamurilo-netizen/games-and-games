@@ -16,6 +16,9 @@ var life: LifeSystem               ## percepção, emoção, memória, reação 
 var nav: Nav
 var traffic: Traffic
 var sim: SimWorld
+var missions: Missions
+var phone: Phone
+var minigames: Minigames
 var npcs: NpcManager
 var crime: CrimeSystem
 var fx: Fx
@@ -234,7 +237,31 @@ func _build() -> void:
 		if by_player:
 			crime.commit("dano", pos))
 	hud.show_intro(String(city.def.get("nome", "Porto Aurora")), "Cidade %d de 5  ·  %s" % [int(city.def.get("ordem", 1)), Clock.long_label()])
-	hud.toast("Bem-vindo a %s. Esc mostra os comandos." % city.def.get("nome", "Porto Aurora"), "missao")
+	hud.toast("Bem-vindo a %s. Esc mostra os comandos. J abre o celular." % city.def.get("nome", "Porto Aurora"), "missao")
+	missions = Missions.new()
+	missions.name = "Missoes"
+	add_child(missions)
+	missions.setup(self)
+	minigames = Minigames.new()
+	minigames.name = "Minijogos"
+	add_child(minigames)
+	minigames.setup(self)
+	phone = Phone.new()
+	phone.name = "Celular"
+	hud.add_child(phone)
+	phone.setup(self)
+	var start_opts: Dictionary = get_meta("opcoes_inicio", {})
+	if start_opts.get("continuar", false):
+		if SaveGame.restore(self):
+			hud.toast("Partida carregada.", "info")
+		else:
+			hud.toast("Não achei um save válido. Começando do zero.", "info")
+	var tool := false
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--tool="):
+			tool = true
+	if not tool:
+		Clock.hour_changed.connect(func(_h: int) -> void: SaveGame.write(self))
 	await _stage("final", "")
 	built = true
 	if staged:
@@ -289,6 +316,7 @@ func _inputs() -> void:
 		"mapa": [KEY_M], "arma_1": [KEY_1], "arma_2": [KEY_2], "arma_3": [KEY_3], "arma_4": [KEY_4], "arma_5": [KEY_5],
 		"arma_6": [KEY_6], "arma_7": [KEY_7], "arma_8": [KEY_8], "arma_9": [KEY_9],
 		"recarregar": [KEY_X], "modo_tiro": [KEY_N], "pausar": [KEY_ESCAPE], "sair": [KEY_F10],
+		"celular": [KEY_J], "salvar": [KEY_F5],
 		"roda_armas": [KEY_TAB], "camera_cima": [KEY_PAGEUP], "camera_baixo": [KEY_PAGEDOWN], "camera_padrao": [KEY_HOME],
 	}
 	for a in keys:

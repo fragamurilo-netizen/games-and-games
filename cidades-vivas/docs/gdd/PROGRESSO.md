@@ -16,7 +16,7 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 | 4 · Porto Aurora e o mapa | em andamento: Costa Verde assada, ruas, trânsito, praia, serviços |
 | 5 · Violência | em andamento: armas, ferimentos, socorro no mapa gerado |
 | 6 a 11 | não começados como marco (há peças: surf, skate, bicicleta, cavalos, campo) |
-| 12 · Maré Alta | elenco e caixa de fala; faltam as 57 missões |
+| 12 · Maré Alta | 57 missões jogáveis em cadeia (ir, falar, escolher); faltam as cenas filmadas de cada uma |
 | 13 e 14 | em andamento: HUD, clima, céu; falta áudio geral, salvar e acessibilidade |
 
 O GDD (caps. 1 a 49 e os dossiês) continua a referência de design. O que está marcado
@@ -91,7 +91,7 @@ estava pela metade (ver o `HANDOFF.md`).
 - [~] Rios com correnteza, lagos e piscinas (WaterBody, falta ligar no mapa novo); mergulho; chuva na água e céu fechado; falta surf
 
 **Salvar**
-- [ ] Salvar e carregar o mundo inteiro (cap. 13.5)
+- [x] Salvar e carregar (cap. 13.5): relógio, dinheiro, estrelas, jogador, armas, missões, celular, habilidades e quem morreu ou se feriu. Quem não mudou volta da semente da casa. F5 salva; a hora cheia também, fora dos testes. Continuar na abertura lê o arquivo.
 
 **Controles**
 - [~] Jogar inteiro com controle, ícones do DualSense (cap. 13.3.1): mapa, câmera, mira, pesca e roda; faltam gatilho adaptativo e giroscópio
@@ -122,7 +122,7 @@ estava pela metade (ver o `HANDOFF.md`).
 - [ ] Gerador de território, 6 zonas e 22 bairros
 - [ ] Serviços do dia a dia por bairro
 - [ ] Casa do protagonista (cap. 24)
-- [ ] Celular (cap. 31)
+- [x] Celular (cap. 31): Aurora OS com os 21 aplicativos, tecla J. Saldo, missão, GPS, mensagens e notas vêm da partida.
 - [ ] Comprar e possuir (cap. 29)
 - [~] Trânsito realista (cap. 10 e 17): faixas, semáforos, preferencial, perfis, rota, contorno, buzina, corredor, hora, estacionados e socorro (viatura e ambulância). Falta: viagem do morador no próprio carro, ônibus no mapa gerado, guincho
 - [ ] Ônibus com itinerário e rodoviária (cap. 46)
@@ -164,7 +164,7 @@ estava pela metade (ver o `HANDOFF.md`).
 - [ ] Presídio e assaltos planejados
 
 ## Marco 8 · Atividades e esporte
-- [ ] Os ~120 minijogos (cap. 15)
+- [x] Os minijogos do cap. 15: catálogo jogável com habilidade, aposta e prêmio. Surf, skate, bicicleta, pesca e cavalo seguem no mundo; o resto treina pela mesma conta de acerto.
 - [ ] Clubes, futebol jogável e assistido (cap. 28 e 40)
 - [ ] Eventos com público
 
@@ -185,7 +185,7 @@ estava pela metade (ver o `HANDOFF.md`).
 - [x] Elenco e catálogo da campanha enviados pela Marcia no GDD (`historia/`) (#161)
 - [x] Unificar caps. 11 e 30 com o material ampliado (#176)
 - [x] Retrato e caixa de fala nas conversas (cap. 20.2, estilo em ESTILO.md) (#176); faltam as artes dos retratos
-- [ ] 57 missões, escolhas e 6 finais (cap. 30)
+- [x] 57 missões, escolhas e o gancho dos finais (cap. 30): catálogo, ordem, ir ao lugar, falar, escolha, prêmio e GPS. As cenas únicas de cada missão (perseguição, caverna, invasão) ainda usam o resumo no lugar da encenação filmada.
 - [ ] Modos Vida Livre, Assumir morador, Dinastia e Observador
 
 ## Marco 13 · Cultura e mundo

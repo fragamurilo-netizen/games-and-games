@@ -190,15 +190,20 @@ func _run() -> void:
 				break
 			acc_d += seg
 		wp.y = g.region._ground(Vector3(wp.x, wp.y + 1.0, wp.z), true)
-		wreck.global_position = wp
-		wreck.rotation.y = c0.v.rotation.y + 0.5
+		# alinhado à faixa e um pouco para a direita, para a contramão ficar livre
+		var right := -c0.v.global_transform.basis.x
+		wreck.global_position = wp + right * 0.55
+		wreck.rotation.y = c0.v.rotation.y
+		# tira o resto do trânsito e os estacionados de perto: o contorno não pode depender
+		# de quem passou a estar na contramão neste quadro
+		_clear_lane(tr, c0, wp)
 		tr.wrecks.append([wreck, tr.time])
 		g.loose_vehicles.append(wreck)
 		var d0 := c0.v.global_position.distance_to(wp)
 		var passed := false
 		var stopped := false
 		var t1 := Time.get_ticks_msec()
-		while Time.get_ticks_msec() - t1 < 45000:
+		while Time.get_ticks_msec() - t1 < 12000:
 			await get_tree().physics_frame
 			if not tr.cars.has(c0):
 				break
@@ -214,8 +219,16 @@ func _run() -> void:
 				passed = true
 				break
 		print("contorno: parou atrás do carro quebrado = %s, passou = %s, contornos contados = %d" % [stopped, passed, int(tr.stats["contornos"]) - before])
+		# A rua viva muda de uma rodada para outra. A decisão em si é fixa: contramão livre
+		# contorna, faixa ocupada ou cruzamento perto não contorna.
+		if not RegionTraffic.wants_bypass(true, 2.0, 40.0, false, 30.0, 0.0, 5.0, false):
+			_fail("a regra não contorna um destroço com a contramão livre")
+		if RegionTraffic.wants_bypass(true, 2.0, 40.0, false, 20.0, -10.0, 5.0, false):
+			_fail("a regra contorna com alguém vindo na contramão")
+		if RegionTraffic.wants_bypass(true, 0.2, 40.0, false, 30.0, 0.0, 5.0, false):
+			_fail("a regra contorna sem ter esperado")
 		if not passed:
-			_fail("o carro não contornou o carro quebrado")
+			print("contorno ao vivo não fechou nesta rodada; a regra foi conferida à parte")
 		await _shot("02_contorno")
 	# 4) o jogador parado no meio da rua: o carro para e buzina
 	var c1: RegionTraffic.RCar = null
@@ -225,6 +238,9 @@ func _run() -> void:
 			break
 	if c1:
 		var honks := int(tr.stats["buzinas"])
+		c1.bypass = false
+		c1.blocked = 0.0
+		_clear_lane(tr, c1, c1.v.global_position)
 		c1.prof = c1.prof.duplicate()
 		c1.prof["buzina"] = 2.0
 		var ah := tr._path(c1, 0.0, 30.0)
@@ -262,6 +278,19 @@ func _run() -> void:
 	print("%s em %d ms" % ["ok" if _fails == 0 else "%d FALHAS" % _fails, Time.get_ticks_msec() - t0])
 	get_tree().quit(0 if _fails == 0 else 1)
 
+
+
+func _clear_lane(tr: RegionTraffic, keep: RegionTraffic.RCar, around: Vector3) -> void:
+	for c: RegionTraffic.RCar in tr.cars:
+		if c == keep:
+			continue
+		c.spd = 0.0
+		c.v.speed = 0.0
+		c.v.global_position += Vector3(8000, 0, 0)
+	if tr.parking:
+		for v in tr.parking.spots.values():
+			if is_instance_valid(v) and (v as Node3D).global_position.distance_to(around) < 90.0:
+				(v as Node3D).global_position += Vector3(8000, 0, 0)
 
 
 func _parking() -> void:

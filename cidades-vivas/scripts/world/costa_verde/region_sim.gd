@@ -782,6 +782,8 @@ func _car_blocks(p: Person) -> bool:
 	var rt: Variant = game.region_traffic
 	if rt == null:
 		return false
+	var best_ahead := -1.0
+	var best_lat := 99.0
 	for c in rt.cars:
 		var v: Vehicle = c.v
 		if v == null:
@@ -789,15 +791,19 @@ func _car_blocks(p: Person) -> bool:
 		var rel := v.global_position - p.pos
 		rel.y = 0.0
 		var dist := rel.length()
-		if dist > 12.0 or dist < 0.8 or absf(v.speed) < 0.9:
+		if dist > 20.0 or dist < 0.8 or absf(v.speed) < 0.9:
 			continue
 		var ahead := rel.dot(fwd)
 		if ahead < 1.0:
 			continue
 		var lat := absf(rel.cross(fwd).y)
-		if lat < 3.4:
-			return true
-	return false
+		if best_ahead < 0.0 or ahead < best_ahead:
+			best_ahead = ahead
+			best_lat = lat
+	var waiting := bool(p.get_meta("espera_carro", false))
+	var now := Intent.wait_for_car(waiting, best_ahead, best_lat)
+	p.set_meta("espera_carro", now)
+	return now
 
 
 func _browsing(p: Person) -> bool:
