@@ -6,6 +6,15 @@
   "grafico": {"ssil": true, "contorno": true},
   "_jogador": "arsenal: ids de data/weapons.json na ordem dos atalhos 1-9 (Tab passa para a próxima). municao: calibre ou id do arremessável -> quantidade. O arsenal grande do começo é o de teste do sistema de armas.",
   "jogador": {"dinheiro_inicial": 350,
+    "_aparencia": "Bastos 01, Maré Alta: figurino de partida, ajustável. A chave com abridor só aparece no passador de uma peça compatível.",
+    "aparencia": {
+      "semente_visual": 1104, "sexo": "m", "idade": 31, "altura": 1.79, "peso": 0.38, "musculo": 0.62,
+      "pele": "#c68a63", "cabelo": "curto", "cabelo_cor": "#1b1410", "barba": "rala",
+      "rosto": {"olhos_cor": "#67432a", "mandibula": 0.32, "nariz_ponte": 0.41, "macas": 0.35,
+        "olhos_incl": -0.18, "sobrancelha_grossa": 0.39, "assimetria": -0.47, "covinhas": 0.64, "sardas": 0.28},
+      "blusa": "camisa_curta", "cor_blusa": "#2a5665", "calca": "calca_jeans", "cor_calca": "#34495e",
+      "cor_calcado": "#c39a5b", "cinto": true, "chave_abridor": true
+    },
     "arsenal": ["punhos", "pe_de_cabra", "pst_tapajos_t9", "rev_cruzeiro_38", "esp_cruzeiro_bomba", "fz_guapore_a556", "smg_tapajos_m9", "facao", "machado", "granada", "coquetel", "fz_pa_precisao", "motosserra"],
     "municao": {"9mm": 150, "38": 36, "12_chumbo": 40, "556": 180, "338": 20, "granada": 4, "coquetel": 3}},
   "violencia": "brutal",

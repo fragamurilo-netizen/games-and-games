@@ -55,6 +55,21 @@ static func derive(p: Dictionary) -> Dictionary:
 	if rng.randf() < 0.25:
 		eye_default = eyes.get("castanho_escuro", "#3b2416")
 	f["olhos_cor"] = str(r.get("olhos_cor", p.get("olhos_cor", eye_default)))
+	f["olho_d_cor"] = str(r.get("olho_d_cor", f["olhos_cor"]))
+	# Não consumir o RNG de famílias: recriar a malha ou vestir outro uniforme
+	# conserva a identidade e não muda a sequência dos próximos moradores.
+	var asym := rng.randf_range(-1.0, 1.0)
+	f["assimetria"] = clampf(float(r.get("assimetria", asym)), -1.0, 1.0)
+	f["covinhas"] = clampf(float(r.get("covinhas", (rng.randf() - 0.69) * 3.2)), 0.0, 1.0)
+	f["queixo_fendido"] = clampf(float(r.get("queixo_fendido", (rng.randf() - 0.78) * 4.5)), 0.0, 1.0)
+	f["sardas"] = clampf(float(r.get("sardas", (rng.randf() - 0.65) * 2.85)), 0.0, 1.0)
+	f["oleosidade"] = clampf(float(r.get("oleosidade", rng.randf())), 0.0, 1.0)
+	f["fase"] = rng.randf()
+	# Pinta nas maçãs ou acima da boca, em fração da altura da cabeça.
+	var x := rng.randf_range(0.13, 0.205) * (1 if rng.randf() < 0.5 else -1)
+	var y := rng.randf_range(0.26, 0.397)
+	var radius := clampf((rng.randf() - 0.72) * 0.03, 0.0, 0.008)
+	f["pinta"] = Vector3(x, y, radius)
 	return {"corpo": b, "rosto": f, "textura": texture_of(p)}
 
 
@@ -72,6 +87,12 @@ static func texture_of(p: Dictionary) -> String:
 
 
 static func _seed_of(p: Dictionary) -> int:
+	# O id não depende de aparência, emprego ou ordem de streaming. A parte alta
+	# distingue mundos sem comprimir o endereço do morador num hash de string.
+	if p.has("semente_visual"):
+		return int(p["semente_visual"])
+	if p.has("morador_id"):
+		return ((int(DB.cfg("semente", 2026)) & 0x7fffffff) << 32) | (int(p["morador_id"]) & 0xffffffff)
 	var s := "%s|%s|%.3f|%s|%s|%s|%.3f|%.3f|%s" % [p.get("sexo", "m"), p.get("idade", 30), float(p.get("altura", 1.7)),
 		p.get("pele", ""), p.get("cabelo", ""), p.get("cabelo_cor", ""), float(p.get("peso", 0.4)),
 		float(p.get("musculo", 0.3)), p.get("nome", "")]

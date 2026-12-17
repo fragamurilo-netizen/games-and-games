@@ -644,6 +644,9 @@ static func _sculpt(q: Dictionary, G: PackedVector3Array, N: PackedVector3Array,
 	var g_lab := float(gn.get("labios", 0.0))
 	var g_qp := float(gn.get("queixo_proj", 0.0))
 	var g_mand := float(gn.get("mandibula", 0.0))
+	var asym := float(gn.get("assimetria", 0.0))
+	var dimples := float(gn.get("covinhas", 0.0))
+	var cleft := float(gn.get("queixo_fendido", 0.0))
 	var g_ponte := float(gn.get("nariz_ponte", 0.0))
 	var g_fundo := float(gn.get("olhos_fundo", 0.0))
 	var soft := lerpf(0.55, 1.0, mat)       # criança tem tudo mais suave
@@ -721,7 +724,8 @@ static func _sculpt(q: Dictionary, G: PackedVector3Array, N: PackedVector3Array,
 		var cy := (y - y_sn - 0.03) / 0.055
 		if absf(cy) < 2.6:
 			var cx := (ax - 0.15) / 0.072
-			d += a_apple * exp(-cx * cx - cy * cy)
+			# Pequena diferença de volume entre os lados, até 1,5 mm.
+			d += (a_apple + 0.006 * asym * signf(x)) * exp(-cx * cx - cy * cy)
 		var hy := (y - y_st - 0.02) / 0.065
 		if absf(hy) < 2.6:
 			var hx := (ax - 0.205) / 0.062
@@ -741,6 +745,10 @@ static func _sculpt(q: Dictionary, G: PackedVector3Array, N: PackedVector3Array,
 				d += la * 1.25 * pow(xs, 0.6) * exp(-pow((my + hl * 0.48) / (hl * 0.62), 2.0))
 				if i / NC == row_m:
 					d -= (0.6 * la + 0.004) * pow(xs, 0.3)
+			if dimples > 0.0 and absf(my) < 0.07:
+				var dx := (ax - mw - 0.035) / 0.021
+				var dy := (my - 0.014) / 0.023
+				d -= 0.012 * dimples * exp(-dx * dx - dy * dy)
 			var kx := (ax - mw) / 0.022
 			d -= 0.009 * exp(-kx * kx - pow(my / 0.018, 2.0))
 			if my > hu * 0.85 and y < y_sn:
@@ -752,6 +760,8 @@ static func _sculpt(q: Dictionary, G: PackedVector3Array, N: PackedVector3Array,
 		var qy := (y - y_ch) / 0.048
 		if absf(qy) < 2.6:
 			d += a_chin * exp(-pow(x / chin_w, 2.0) - qy * qy)
+			if cleft > 0.0 and ax < 0.07:
+				d -= 0.012 * cleft * mat * exp(-pow(x / 0.018, 2.0) - qy * qy * 2.1)
 		# --- sulco nasogeniano
 		if y < y_sn + 0.06 and y > y_st - 0.08 and ax < mw + 0.08:
 			var pp := Vector2(ax, y)
@@ -856,6 +866,8 @@ static func _face_params(q: Dictionary, j: Dictionary, lk: Dictionary) -> Dictio
 	var hp := hairline_params(q, receding)
 	var makeup := float(lk.get("makeup", 0.0))
 	var mel := 1.0 - skin.get_luminance()
+	var f: Dictionary = j["f"]
+	var mark: Vector3 = f["pinta"]
 	var lash := (0.5 + 0.3 * fdev + 0.35 * makeup) * lerpf(0.6, 1.0, mat)
 	return {
 		"face_a": Vector4(float(q["ex"]) * sx, q["ey"], q["y_br"], thick),
@@ -864,11 +876,12 @@ static func _face_params(q: Dictionary, j: Dictionary, lk: Dictionary) -> Dictio
 		"face_d": Vector4(hp.x, hp.y, hp.z, q["old"]),
 		"face_e": Vector4(brow_col.r, brow_col.g, brow_col.b, 0.5 + 0.5 * fdev - 0.2 * float(j["mdev"])),
 		"face_f": Vector4(lips.r, lips.g, lips.b, makeup),
-		"face_g": Vector4(hair.r, hair.g, hair.b, float(lk.get("freckles", 0.0))),
+		"face_g": Vector4(hair.r, hair.g, hair.b, f["sardas"]),
 		"face_h": Vector4(q["nw"], q["fsv"], mel, float(q["kid"])),
 		"face_i": Vector4(float(q["ez"]) * float(q["sz"]), q["eye_al"], q["eye_am"], q["eye_tilt"]),
 		"face_j": Vector4(q["eye_hu"], q["eye_hl"], q["eye_crease"], lash),
-		"face_k": Vector4(q["rl"], q["dm"], 0.0, 0.0),
+		"face_k": Vector4(q["rl"], q["dm"], f["assimetria"], f["oleosidade"]),
+		"face_l": Vector4(f["fase"], mark.x * sx, mark.y * float(q["fsv"]), mark.z),
 	}
 
 
@@ -903,7 +916,7 @@ static func _eye(o: MO, q: Dictionary, j: Dictionary, lk: Dictionary, s: int) ->
 	var rl: float = q["rl"]
 	var eb := Bn.OLHO_E if s == 1 else Bn.OLHO_D
 	var lb := Bn.PALPEBRA_E if s == 1 else Bn.PALPEBRA_D
-	var iris: Color = lk["eye_col"]
+	var iris: Color = lk["eye_col"] if s == 1 else lk["eye_right"]
 	var skin: Color = lk["skin"]
 	var hh: float = q["hh"]
 	var org: Vector3 = q["origin"]

@@ -134,6 +134,12 @@ A ambição é oferecer mais possibilidades de jogo por percurso do que GTA 6. I
 - [ ] Corpo que muda (cap. 27)
 - [ ] Primeira pessoa
 
+### Cobertura de animações (caps. [7.1](07-animacao-e-tecnologia.md) e [26](26-animacoes-para-tudo.md))
+
+- [ ] Inventariar todas as ações do jogador e dos NPCs por identificador, ator, objeto, contexto, entrada, ciclo, interrupção e saída. Meta do capítulo: cerca de 2.400 clipes-base, com pelo menos três variantes por ação. Ambição mínima de variedade e fluidez: GTA San Andreas, sem reutilizar arquivos ou declarar equivalência sem medição.
+- [ ] Cobrir locomoção e mudanças de direção, degraus, nado, embarque e desembarque por assento, sentar, levantar, montar e desmontar, trabalho, rotina doméstica, esporte, lazer, uso e transporte de objetos, gestos e turnos de fala.
+- [ ] Comparar ações disponíveis com o catálogo e reportar cada lacuna. Testar transições nas duas câmeras com corpos, roupas e superfícies diferentes, sem salto de pose, deslizamento de pés ou mãos atravessando o objeto. Conferir também um morador fazendo a ação por iniciativa própria.
+
 ## Marco 3 · Vida funda
 - [ ] Decisão em quatro camadas e planejador do dia
 - [x] Memória e fofoca: base no `LifeSystem` (memória com peso, notícia de boca em boca, fama do jogador). Falta: segredos, mentira, memória de anos
@@ -183,6 +189,11 @@ A ambição é oferecer mais possibilidades de jogo por percurso do que GTA 6. I
 - [ ] Mapa inteiro: meio-fio, faixa de pedestre e calçada por lote como em Porto Aurora
 - [ ] Raiz de árvore levantando a calçada, buraco no asfalto, lixo e entulho que mudam com o dia
 - [ ] Pichação e grafite nos muros, ambulantes e carrinho de pipoca
+
+### Frota e oficina (caps. [17](17-veiculos-e-ruas.md) e [29](29-comprar-e-possuir.md))
+
+- [ ] Ampliar quantidade, variedade e detalhe geométrico da frota com a ambição de grandes jogos de mundo aberto como GTA. Marcas, nomes e formas originais e fictícios. Separar modelos distintos de variações de pintura. Conferir por categoria silhueta, rodas, faróis, cabine, ocupantes e peças móveis de perto e à distância.
+- [ ] Permitir escolher, visualizar, comprar, equipar e reverter modificações compatíveis com cada veículo. Preservar a identidade e a configuração do exemplar na garagem, ao trocar de cidade e ao recarregar. Testar saldo insuficiente, cancelamento e dois veículos iguais com configurações diferentes.
 
 ## Marco 5 · Violência e emergências
 - [~] Brigas com adolescentes sem morte, criança intocável (regra pronta no `ActionGate`)
@@ -255,3 +266,9 @@ A ambição é oferecer mais possibilidades de jogo por percurso do que GTA 6. I
 - [ ] Opções, acessibilidade e legendas
 - [ ] DualSense completo: gatilhos, háptica, barra de luz, alto-falante
 - [ ] Áudio completo e otimização final
+
+### Revisão visual, desempenho e bugs
+
+- [ ] Aprimorar texturas, materiais, geometria, luz e sombras de personagens, veículos e ambientes (caps. [22](22-luz-clima-e-agua.md) e [23](23-altura-densidade-e-detalhe.md)). Comparar as mesmas cenas antes e depois, de perto e de longe, em interiores, vias, praia e mata, com chuva e à noite. Conferir escala, repetição, reflexos e trocas de nível de detalhe.
+- [ ] Medir na mesma máquina, versão de driver, resolução e percurso: FPS mediano e 1% mais lento, percentil 95 e 99 do tempo por quadro, memória, pausas e tempo até poder jogar. Distinguir quadros renderizados de tempos isolados de geração de células. Repetir com cache frio e quente antes e depois de otimizar.
+- [ ] Rodada final de bugs: reproduzir e classificar P0 (perda de dados ou jogo não abre), P1 (travamento ou progressão bloqueada), P2 (função incorreta) e P3 (acabamento). Para cada caso, registrar versão, passos, esperado, observado e teste de regressão. Não liberar com P0 ou P1 abertos. Conferir versão candidata no Windows, partida nova, save antigo, as duas câmeras, teclado e controle.

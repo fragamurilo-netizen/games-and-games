@@ -32,6 +32,7 @@ const PROFILED := [RODOVIA, RODOVIA_DUPLA, ESTRADA_TERRA, FERROVIA, PISTA_AVIAO,
 ## ruído fino do chão por bioma (m)
 const MICRO := [0.3, 0.2, 0.8, 1.1, 0.9, 0.35, 0.3, 1.6, 0.12, 0.0, 0.25, 1.1, 0.5, 0.15, 0.9, 0.6, 0.6, 0.6]
 
+var cache := WorldCache.new()
 var ok := false
 var meta: Dictionary = {}
 var x0 := 0.0
@@ -64,7 +65,7 @@ var _mtn_cfg: Dictionary = {}
 var _areas_idx: Dictionary = {}      # Vector2i da célula -> Array de áreas (praça, campo, cemitério...)
 
 
-func load_all() -> bool:
+func load_all(cache_dir := "") -> bool:
 	if not FileAccess.file_exists(DIR + "mundo.json"):
 		push_warning("mapa de Costa Verde não encontrado (rode tools/world/bake_world.py)")
 		return false
@@ -91,6 +92,7 @@ func load_all() -> bool:
 	_load_predios()
 	_index_areas()
 	_index_beaches()
+	cache.setup(cache_dir)
 	wilds = Wilds.new()
 	wilds.setup(self)
 	_mtn_cfg = wilds.mtn

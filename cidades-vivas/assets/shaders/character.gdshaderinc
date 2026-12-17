@@ -27,8 +27,10 @@ instance uniform vec4 face_h = vec4(1.0, 1.0, 0.4, 0.0);
 // j = (pálpebra de cima, de baixo, dobra, cílios)
 instance uniform vec4 face_i = vec4(0.3, 56.0, -56.0, 5.5);
 instance uniform vec4 face_j = vec4(15.5, 17.5, 8.0, 0.6);
-// k = (raio da esfera das pálpebras, quanto a linha dos lábios sobe para os lados)
-instance uniform vec4 face_k = vec4(0.076, 0.1, 0.0, 0.0);
+// k = (raio das pálpebras, subida dos lábios, assimetria, oleosidade)
+// l = (fase da íris e da pele, posição xy e raio da pinta)
+instance uniform vec4 face_k = vec4(0.076, 0.1, 0.0, 0.5);
+instance uniform vec4 face_l = vec4(0.0);
 
 // Texturas de detalhe (tools/content/texturas_gente.py): RG = relevo, B = cavidade, A = cor.
 // Ladrilhos repetidos pela coordenada de padrão (UV2, em metros); tamanhos em TILE_*.
@@ -96,11 +98,15 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 	rim = 0.0;
 	dn = vec2(0.0);
 	// dobras largas do tecido (só roupa): mais na horizontal, como em cintura, cotovelo e joelho
-	float fold = vnoise(vec2(uv.x * 7.0, uv.y * 16.0)) + 0.5 * vnoise(vec2(uv.x * 15.0 + 3.1, uv.y * 31.0));
+	float fold = 0.0;
+	if (m == 1 || m == 2 || m == 7 || m == 13 || m == 14) {
+		fold = vnoise(vec2(uv.x * 7.0, uv.y * 16.0)) + 0.5 * vnoise(vec2(uv.x * 15.0 + 3.1, uv.y * 31.0));
+	}
 	if (m == 0) {
 		// pele: tom que varia de leve, poros e linhas finas só de perto, brilho suave
-		float tone = vnoise(uv * 7.0);
-		vec4 tx = dtx(tex_pele, uv, vec2(0.06), dx, dy);
+		vec2 skin_uv = uv + face_l.x * vec2(0.207, 0.379);
+		float tone = vnoise(skin_uv * 7.0);
+		vec4 tx = dtx(tex_pele, skin_uv, vec2(0.06), dx, dy);
 		c *= 0.965 + 0.05 * tone;
 		apply_tx(tx, 0.55, 0.35, 0.18, c, dn);
 		// pele não é plástico: brilho baixo e espalhado, menos ainda no fundo dos poros
@@ -166,9 +172,16 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		float r = length(uv);
 		float aa = max(fw * 1.5, 0.01);
 		vec3 iris = c;
-		float ang = atan(uv.y, uv.x);
-		float fib = vnoise(vec2(ang * 9.0, r * 30.0));
-		iris *= 0.75 + 0.5 * fib;
+		// Fibras em coordenadas circulares: sem emenda no ângulo de ±π.
+		// Se a íris tem poucos pixels, fica só o anel externo antisserrilhado.
+		if (fw < 0.12 && r < 0.55) {
+			vec2 spoke = uv / max(r, 0.001);
+			vec2 seed = vec2(53.1, 19.7) * face_l.x;
+			float fib = vnoise(spoke * (13.0 + 2.4 * r) + seed);
+			float ring = 1.0 - smoothstep(0.21, 0.32, r + (fib - 0.5) * 0.09);
+			float fade_fib = 1.0 - smoothstep(0.012, 0.12, fw);
+			iris *= mix(vec3(1.0), (0.7 + 0.6 * fib) * mix(vec3(1.0), vec3(1.36, 1.09, 0.78), ring), fade_fib);
+		}
 		iris = mix(iris * 1.25, iris * 0.6, smoothstep(0.15, 0.48, r));
 		vec3 sclera = vec3(0.86, 0.83, 0.79) * mix(1.0, 0.82, smoothstep(0.6, 1.0, r));
 		float ir = 1.0 - smoothstep(0.47 - aa, 0.47 + aa, r);
@@ -250,7 +263,7 @@ void face_paint(vec3 hp, float px, inout vec3 c, inout float rough, inout float 
 	float front = smoothstep(0.02, 0.18, hp.z);
 	float ex = face_a.x;
 	float ey = face_a.y;
-	float ybr = face_a.z;
+	float ybr = face_a.z + 0.008 * face_k.z * sign(hp.x);
 	float mw = face_b.x;
 	float yst = face_b.y;
 	float hu = face_b.z;
@@ -318,15 +331,21 @@ void face_paint(vec3 hp, float px, inout vec3 c, inout float rough, inout float 
 	c *= mix(vec3(1.0), vec3(0.83, 0.78, 0.82), under * (0.25 + 0.5 * old));
 	// testa e dorso do nariz um pouco mais claros e lisos (zona oleosa)
 	float tz = (g2(ax / 0.16, (y - ybr - 0.1) / 0.08) + g2(ax / (0.03 * nw), (y - ysn - 0.12 * fsv) / 0.08)) * front;
-	rough -= 0.07 * tz;
-	// --- sardas
-	if (face_g.w > 0.01) {
-		vec2 fq = vec2(hp.x, y) * 150.0;
+	rough -= (0.025 + 0.1 * face_k.w) * tz;
+	// --- pinta e sardas fixas na pele, inclusive ao trocar de roupa ou animar
+	if (face_l.w > 0.0 && front > 0.0) {
+		float mr = length(hp.xy - face_l.yz);
+		float ma = 1.0 - smoothstep(0.55 * face_l.w - 0.5 * px, face_l.w + 0.5 * px, mr);
+		c *= 1.0 - 0.68 * ma * front * (1.0 - smoothstep(0.004, 0.018, px));
+	}
+	if (face_g.w > 0.01 && det > 0.0 && front > 0.0) {
+		vec2 fq = hp.xy * 105.0 + vec2(35.4, 73.3) * face_l.x;
 		vec2 cell = floor(fq);
 		vec2 ff = fract(fq) - 0.5 - (vec2(hash12(cell), hash12(cell + 5.7)) - 0.5) * 0.6;
-		float dot_k = (1.0 - smoothstep(0.08, 0.2, length(ff))) * step(0.45, hash12(cell + 2.3));
+		float spot_r = 0.16 + 0.085 * hash12(cell + 8.2);
+		float dot_k = (1.0 - smoothstep(0.04, spot_r + px * 32.0, length(ff))) * step(0.45, hash12(cell + 2.3));
 		float area = g2(ax / 0.2, (y - ysn - 0.07) / 0.085) * front;
-		c *= 1.0 - 0.3 * dot_k * area * face_g.w * det;
+		c *= 1.0 - 0.52 * dot_k * area * face_g.w * det;
 	}
 	// --- narinas
 	float nos = 1.0 - smoothstep(0.5, 1.0, length(vec2((ax - 0.03 * nw) / (0.018 * nw), (y - ysn - 0.012 * fsv) / (0.0095 * fsv))));

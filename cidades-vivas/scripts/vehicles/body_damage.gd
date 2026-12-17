@@ -142,6 +142,5 @@ func _detach(rg: String, dent: Vector3) -> void:
 		rb.linear_velocity = v.velocity * 0.5 + out_dir * 2.0 + Vector3.UP * 1.8
 		rb.angular_velocity = Vector3(randf_range(-5, 5), randf_range(-5, 5), randf_range(-5, 5))
 		dropped.append(String(n.name))
-		world.get_tree().create_timer(60.0).timeout.connect(func() -> void:
-			if is_instance_valid(rb):
-				rb.queue_free())
+		# A conexão se desfaz sozinha se a célula sair da memória antes do minuto.
+		world.get_tree().create_timer(60.0).timeout.connect(rb.queue_free)

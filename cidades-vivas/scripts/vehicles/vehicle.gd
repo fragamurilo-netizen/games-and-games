@@ -306,7 +306,10 @@ func drive(delta: float, throttle: float, brake: float, steer_in: float, handbra
 		if speed < -0.5:
 			speed = move_toward(speed, 0.0, brk * delta)
 		else:
-			speed += accel * throttle * (1.0 - clampf(speed / vmax, 0.0, 1.0) * 0.85) * delta
+			# Não dar mais potência acima do limite, nem apagar velocidade extra
+			# recebida numa colisão. Antes a aceleração nunca caía abaixo de 15%.
+			if speed < vmax:
+				speed = minf(vmax, speed + accel * throttle * (1.0 - maxf(speed / vmax, 0.0) * 0.85) * delta)
 	elif brake > 0.0:
 		if speed > 0.5:
 			speed = move_toward(speed, 0.0, brk * brake * delta)
@@ -326,7 +329,8 @@ func drive(delta: float, throttle: float, brake: float, steer_in: float, handbra
 	# esterço: menos ângulo em alta velocidade
 	var steer_target := steer_in * lerpf(0.6, 0.18, clampf(absf(speed) / vmax, 0.0, 1.0))
 	steer = move_toward(steer, steer_target, delta * 2.5)
-	var yaw_kin := speed * tan(steer) / maxf(length * 0.62, 0.5) * (turn_rate / 2.2)
+	var wheelbase := chassis.wheelbase() if def.get("classe") == "moto" else length * 0.62
+	var yaw_kin := speed * tan(steer) / maxf(wheelbase, 0.5) * (turn_rate / 2.2)
 	if handbrake and absf(speed) > 4.0:
 		yaw_kin *= 1.6
 	var lat0 := global_transform.basis.x

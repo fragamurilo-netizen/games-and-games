@@ -85,7 +85,13 @@ func alive() -> bool:
 
 
 func current_looks() -> Dictionary:
-	return work_looks if in_uniform and not work_looks.is_empty() else looks
+	# Costa Verde só define o id definitivo depois de criar a família. A semente vai
+	# numa cópia para a montagem, nunca no save ou numa roupa compartilhada.
+	var uniform := in_uniform and not work_looks.is_empty()
+	var snapshot := (work_looks if uniform else looks).duplicate()
+	snapshot["morador_id"] = id
+	snapshot["uniforme"] = uniform
+	return snapshot
 
 
 func mood() -> float:

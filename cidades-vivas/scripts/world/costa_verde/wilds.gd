@@ -14,7 +14,12 @@ const CELL := 250.0
 const KINDS := ["lagoa", "cabana", "casa_campo", "acampamento", "caverna", "mirante", "povoado", "cachoeira"]
 const RURAL_ROADS := [WorldData.ESTRADA_TERRA, WorldData.VICINAL, WorldData.RODOVIA, WorldData.RUA]
 
-var data: WorldData
+# O índice pertence ao WorldData. Uma referência forte de volta retinha o mapa inteiro
+# (inclusive os .dat) depois de sair da partida.
+var _world: WeakRef
+var data: WorldData:
+	get: return _world.get_ref()
+var cache_hit := false
 var cfg: Dictionary = {}
 var mtn: Dictionary = {}
 var sites: Array = []                 # [{id, tipo, x, z, rot, r, nome, ...}]
@@ -30,15 +35,33 @@ var ms_index := 0.0
 
 
 func setup(d: WorldData) -> void:
-	data = d
+	_world = weakref(d)
 	var f := FileAccess.open("res://data/world/campo.json", FileAccess.READ)
 	if f:
 		cfg = JSON.parse_string(f.get_as_text())
 	mtn = cfg.get("montanha", {})
 	_biome_names = data.meta.get("biomas", [])
 	var t0 := Time.get_ticks_usec()
-	_index_all()
+	var saved := d.cache.read_entry("campo", d.cache.signature)
+	if saved.has_all(["sites", "trails", "site_cells", "trail_cells", "mods", "counts", "river_skip", "dbg"]):
+		sites = saved["sites"]
+		trails = saved["trails"]
+		_site_cells = saved["site_cells"]
+		_trail_cells = saved["trail_cells"]
+		_mods = saved["mods"]
+		counts = saved["counts"]
+		river_skip = saved["river_skip"]
+		dbg = saved["dbg"]
+		cache_hit = true
+	else:
+		_index_all()
+		d.cache.write_entry("campo", d.cache.signature, snapshot())
 	ms_index = (Time.get_ticks_usec() - t0) / 1000.0
+
+
+func snapshot() -> Dictionary:
+	return {"sites": sites, "trails": trails, "site_cells": _site_cells, "trail_cells": _trail_cells,
+		"mods": _mods, "counts": counts, "river_skip": river_skip, "dbg": dbg}
 
 
 # ------------------------------------------------------------------ consultas
@@ -467,7 +490,13 @@ func _water_dir(p: Vector2, reach: float) -> Vector2:
 
 func _roadside_house(r: RandomNumberGenerator, cx: int, cz: int, hd: Dictionary, mine: Array) -> Dictionary:
 	var roads := data.roads_in_cell(cx, cz)
-	roads.shuffle()
+	# Array.shuffle() usa a semente global: casas mudavam de lugar entre duas aberturas,
+	# descolando o índice dos platôs e da geometria gravada.
+	for i in range(roads.size() - 1, 0, -1):
+		var j := r.randi_range(0, i)
+		var tmp: Dictionary = roads[i]
+		roads[i] = roads[j]
+		roads[j] = tmp
 	for rd: Dictionary in roads:
 		if not int(rd["cls"]) in RURAL_ROADS:
 			continue

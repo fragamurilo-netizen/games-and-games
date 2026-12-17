@@ -1,5 +1,12 @@
 {
  "_doc": "Paletas de aparência. Pele, cabelo e roupas são sorteados daqui; uniformes vêm do emprego.",
+ "detalhes": {
+  "_doc": "Óculos podem ser redondo, retangular, gatinho ou nenhum. A estampa casual automática não substitui a de uma peça nem aparece no uniforme.",
+  "armacoes": ["retangular", "retangular", "redondo", "gatinho"],
+  "cores_armacao": ["#221f20", "#4c3026", "#a07b47", "#475465", "#553043", "#2c3837"],
+  "estampas": ["listras", "listras_finas", "xadrez", "risca", "poa", "floral"],
+  "acentos": ["#edd9ae", "#e6e2da", "#27364d", "#8e3937", "#18554f", "#4a3946"]
+ },
  "pele": [
   "#f3d3be",
   "#e8bfa0",

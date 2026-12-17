@@ -50,6 +50,7 @@ func _run() -> void:
 	_report("parado", still)
 	var moving := {}
 	if g.costa:
+		print("  mapa: %s · índice rural %s" % [g.costa.stats_text(), "do cache" if g.costa.data.wilds.cache_hit else "gerado"])
 		# atravessa o mapa gerado a ~70 km/h (19 m/s) a partir de onde o jogador está
 		moving = await _measure(_frames, Vector3(19.0, 0, 6.0))
 		_report("andando", moving)

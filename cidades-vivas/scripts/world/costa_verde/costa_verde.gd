@@ -31,9 +31,11 @@ var veg := Vegetation.new()
 var focus := Vector3.ZERO
 var ready_ok := false
 var cells: Dictionary = {}           # Vector2i -> Cell
-var _tasks: Dictionary = {}          # Vector2i -> id da tarefa
-var _done: Array = []                # [Vector2i, WorldCell, Dictionary multimesh]
-var _mutex := Mutex.new()
+var _tasks: Dictionary = {}          # Vector2i -> BuildJob; só a thread principal mexe na fila
+var _want: Array[Vector2i] = []
+var _center := Vector2i.ZERO
+var _dirty := true                   # recalcula a janela ao mudar de célula ou fazer pré-carga
+var _signature := PackedByteArray()
 var m_terrain: ShaderMaterial
 var m_road: ShaderMaterial
 var m_facade: ShaderMaterial
@@ -45,12 +47,21 @@ var m_fall: ShaderMaterial
 var m_flame: ShaderMaterial
 var _water_mats: Dictionary = {}     # "tipo|correnteza" -> material das lagoas e poços
 var ocean: MeshInstance3D
-var far: MeshInstance3D
+var far: Node3D
 var _map_tex: ImageTexture
 var m_far: ShaderMaterial
+const FAR_TILE := 32           ## 3,2 km: recorte da câmera por bloco, sem simplificar a malha
 const FAR_STEP := 5            ## relevo distante: 1 vértice a cada 5 pixels (100 m)
 var _shapes_trunk: Dictionary = {}   # raio em cm -> CylinderShape3D
-var stats := {"cells": 0, "ms_build": 0.0, "ms_inst": 0.0}
+var stats := {"cells": 0, "ms_build": 0.0, "ms_inst": 0.0, "hits": 0, "windows": 0}
+
+
+class BuildJob:
+	var id: int
+	var cell: WorldCell
+	var mm: Dictionary
+	var hit: bool
+	var ms: float
 
 
 class Cell:
@@ -58,14 +69,16 @@ class Cell:
 	var root: Node3D
 	var body: StaticBody3D
 	var lights: Array = []
+	var light_bounds := Rect2()
 
 
-func setup(pa_terrain: Terrain, city_root: Node3D) -> bool:
+func setup(pa_terrain: Terrain, city_root: Node3D, cache_dir := WorldCache.DIR) -> bool:
 	name = "CostaVerde"
 	var t0 := Time.get_ticks_msec()
-	if not data.load_all():
+	if not data.load_all(cache_dir):
 		return false
 	data.pa_terrain = pa_terrain
+	_signature = data.cache.cell_signature(pa_terrain)
 	veg.load_defs()
 	veg.build_meshes()
 	_materials()
@@ -138,33 +151,52 @@ func _far_terrain() -> void:
 	## do alto, mapa, horizonte) nunca fica buraco. Some onde a célula de verdade já chegou.
 	var cols := (data.w - 1) / FAR_STEP + 1
 	var rows := (data.h - 1) / FAR_STEP + 1
-	var verts := PackedVector3Array()
-	verts.resize(cols * rows)
+	m_far = m_terrain.duplicate() as ShaderMaterial
+	m_far.set_shader_parameter("bump_strength", 0.4)
+	m_far.set_shader_parameter("hole_b", Vector4(data.pa_rect.position.x, data.pa_rect.position.y, data.pa_rect.end.x, data.pa_rect.end.y))
+	far = Node3D.new()
+	far.name = "relevo_distante"
+	add_child(far)
 	var hs := PackedFloat32Array()
 	hs.resize(cols * rows)
 	for j in rows:
 		for i in cols:
 			hs[j * cols + i] = data._hpx(i * FAR_STEP, j * FAR_STEP) - 0.6
+	# Uma malha única obrigava a enviar o estado inteiro mesmo em visão isométrica a 400 m.
+	# As bordas compartilham amostras e calculam normais com os vizinhos da grade global.
+	for z in range(0, rows - 1, FAR_TILE):
+		for x in range(0, cols - 1, FAR_TILE):
+			_far_tile(hs, cols, rows, x, z)
+
+
+func _far_tile(hs: PackedFloat32Array, cols: int, rows: int, x: int, z: int) -> void:
+	var w := mini(FAR_TILE + 1, cols - x)
+	var h := mini(FAR_TILE + 1, rows - z)
+	var idx := PackedInt32Array()
+	for j in h - 1:
+		for i in w - 1:
+			var a := (z + j) * cols + x + i
+			# só onde há terra (fundo do mar fica por conta do plano d'água)
+			if maxf(maxf(hs[a], hs[a + 1]), maxf(hs[a + cols], hs[a + cols + 1])) < data.sea_level - 6.0:
+				continue
+			var k := j * w + i
+			idx.append_array([k, k + 1, k + w, k + 1, k + w + 1, k + w])
+	if idx.is_empty():
+		return
+	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
-	norms.resize(cols * rows)
+	verts.resize(w * h)
+	norms.resize(w * h)
 	var st := data.res * FAR_STEP
-	for j in rows:
-		for i in cols:
-			var k := j * cols + i
-			verts[k] = Vector3(data.x0 + i * st, hs[k], data.z0 + j * st)
+	for j in range(z, z + h):
+		for i in range(x, x + w):
+			var k := (j - z) * w + (i - x)
+			verts[k] = Vector3(data.x0 + i * st, hs[j * cols + i], data.z0 + j * st)
 			var hl := hs[j * cols + maxi(i - 1, 0)]
 			var hr := hs[j * cols + mini(i + 1, cols - 1)]
 			var hu := hs[maxi(j - 1, 0) * cols + i]
 			var hd := hs[mini(j + 1, rows - 1) * cols + i]
 			norms[k] = Vector3(hl - hr, 2.0 * st, hu - hd).normalized()
-	var idx := PackedInt32Array()
-	for j in rows - 1:
-		for i in cols - 1:
-			var a := j * cols + i
-			# só onde há terra (fundo do mar fica por conta do plano d'água)
-			if maxf(maxf(hs[a], hs[a + 1]), maxf(hs[a + cols], hs[a + cols + 1])) < data.sea_level - 6.0:
-				continue
-			idx.append_array([a, a + 1, a + cols, a + 1, a + cols + 1, a + cols])
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = verts
@@ -172,15 +204,8 @@ func _far_terrain() -> void:
 	arr[Mesh.ARRAY_INDEX] = idx
 	var am := ArrayMesh.new()
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	m_far = m_terrain.duplicate() as ShaderMaterial
-	m_far.set_shader_parameter("bump_strength", 0.4)
-	m_far.set_shader_parameter("hole_b", Vector4(data.pa_rect.position.x, data.pa_rect.position.y, data.pa_rect.end.x, data.pa_rect.end.y))
 	am.surface_set_material(0, m_far)
-	far = MeshInstance3D.new()
-	far.name = "relevo_distante"
-	far.mesh = am
-	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(far)
+	_mesh(far, "bloco_%d_%d" % [x, z], am, false)
 
 
 func _update_far_hole(c0: Vector2i) -> void:
@@ -311,57 +336,96 @@ static func cell_of(p: Vector3) -> Vector2i:
 
 
 func preload_around(p: Vector3, radius := 1) -> void:
-	## Monta já (sem thread) as células em volta de p; usado no começo e no teletransporte.
+	## Início e teletransporte exigem o chão pronto na volta. Processa em paralelo e aproveita
+	## inclusive os pedidos em andamento (antes, esses eram pulados mesmo sem ter colisão).
 	focus = p
 	var c0 := cell_of(p)
+	var batch: Array[Vector2i] = []
 	for dz in range(-radius, radius + 1):
 		for dx in range(-radius, radius + 1):
 			var k := c0 + Vector2i(dx, dz)
-			if cells.has(k) or _tasks.has(k):
+			if cells.has(k):
 				continue
-			var t := Time.get_ticks_usec()
-			var wc := WorldCell.build(data, veg, k.x, k.y)
-			var mm := _multimesh_buffers(wc)
-			stats["ms_build"] += (Time.get_ticks_usec() - t) / 1000.0
-			_instantiate(k, wc, mm)
+			if not _tasks.has(k):
+				# Inclui os pedidos assíncronos no mesmo limite de memória da pré-carga.
+				if _tasks.size() >= MAX_TASKS:
+					var first: Vector2i = _tasks.keys()[0]
+					_finish(first, c0, batch.has(first))
+				_request(k)
+			batch.append(k)
+	for k: Vector2i in batch:
+		if _tasks.has(k):
+			_finish(k, c0, true)
+	_dirty = true
 	_update_far_hole(c0)
+
+
+func _plan(c0: Vector2i) -> void:
+	_center = c0
+	_want.clear()
+	for k: Vector2i in cells.keys():
+		if not _keep(k, c0):
+			_free_cell(k)
+	for dz in range(-R_LOAD, R_LOAD + 1):
+		for dx in range(-R_LOAD, R_LOAD + 1):
+			var k := c0 + Vector2i(dx, dz)
+			if not cells.has(k) and not _tasks.has(k) and _inside(k):
+				_want.append(k)
+	_want.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - c0).length_squared() < (b - c0).length_squared())
+	_dirty = false
+	stats["windows"] += 1
+
+
+static func _keep(k: Vector2i, c0: Vector2i) -> bool:
+	return absi(k.x - c0.x) <= R_KEEP and absi(k.y - c0.y) <= R_KEEP
 
 
 func _process(_delta: float) -> void:
 	if not ready_ok:
 		return
-	ocean.global_position = Vector3(snappedf(focus.x, 50.0), data.sea_level, snappedf(focus.z, 50.0))
+	var sea_pos := Vector3(snappedf(focus.x, 50.0), data.sea_level, snappedf(focus.z, 50.0))
+	if ocean.global_position != sea_pos:
+		ocean.global_position = sea_pos
 	var c0 := cell_of(focus)
-	# 1) pede as que faltam (mais perto primeiro)
-	if _tasks.size() < MAX_TASKS:
-		var want: Array = []
-		for dz in range(-R_LOAD, R_LOAD + 1):
-			for dx in range(-R_LOAD, R_LOAD + 1):
-				var k := c0 + Vector2i(dx, dz)
-				if not cells.has(k) and not _tasks.has(k) and _inside(k):
-					want.append(k)
-		want.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - c0).length_squared() < (b - c0).length_squared())
-		for k: Vector2i in want:
-			if _tasks.size() >= MAX_TASKS:
-				break
-			_tasks[k] = WorkerThreadPool.add_task(_build_task.bind(k), false, "celula")
-	# 2) monta no máximo uma pronta por quadro
-	var item: Array = []
-	_mutex.lock()
-	if not _done.is_empty():
-		item = _done.pop_front()
-	_mutex.unlock()
-	if not item.is_empty():
-		var k: Vector2i = item[0]
-		WorkerThreadPool.wait_for_task_completion(_tasks[k])
-		_tasks.erase(k)
-		if absi(k.x - c0.x) <= R_KEEP and absi(k.y - c0.y) <= R_KEEP and not cells.has(k):
-			_instantiate(k, item[1], item[2])
-	# 3) solta as longe
-	for k: Vector2i in cells.keys():
-		if absi(k.x - c0.x) > R_KEEP or absi(k.y - c0.y) > R_KEEP:
-			_free_cell(k)
-	_update_far_hole(c0)
+	var changed := _dirty or c0 != _center
+	if changed:
+		_plan(c0)
+	# Ao andar na mesma célula, não reordena a fila, varre o dicionário nem atualiza o shader.
+	if not _tasks.is_empty():
+		var nearest := Vector2i.ZERO
+		var best := INF
+		for k: Vector2i in _tasks:
+			var job: BuildJob = _tasks[k]
+			var dist := (k - c0).length_squared()
+			if dist < best and WorkerThreadPool.is_task_completed(job.id):
+				best = dist
+				nearest = k
+		if best < INF:
+			# no máximo uma montagem na árvore por quadro, e só depois de a thread terminar
+			_finish(nearest, c0)
+			changed = true
+	while not _want.is_empty() and _tasks.size() < MAX_TASKS:
+		_request(_want.pop_front())
+	if changed:
+		_update_far_hole(c0)
+
+
+func _request(k: Vector2i) -> void:
+	var job := BuildJob.new()
+	job.id = WorkerThreadPool.add_task(_build_task.bind(k, job), false, "celula")
+	_tasks[k] = job
+
+
+func _finish(k: Vector2i, c0: Vector2i, required := false) -> void:
+	var job: BuildJob = _tasks[k]
+	WorkerThreadPool.wait_for_task_completion(job.id)
+	_tasks.erase(k)
+	if (not required and not _keep(k, c0)) or cells.has(k):
+		return
+	stats["ms_build"] += job.ms
+	if job.hit:
+		stats["hits"] += 1
+	_instantiate(k, job.cell, job.mm)
 
 
 func _pole_mesh(obj: String) -> Mesh:
@@ -387,15 +451,21 @@ func _inside(k: Vector2i) -> bool:
 	return x >= data.x0 and z >= data.z0 and x < data.x0 + data.w * data.res and z < data.z0 + data.h * data.res
 
 
-func _build_task(k: Vector2i) -> void:
+func _build_task(k: Vector2i, job: BuildJob) -> void:
+	## Somente este worker escreve em job. A thread principal lê após wait_for_task_completion.
 	var t := Time.get_ticks_usec()
-	var wc := WorldCell.build(data, veg, k.x, k.y)
-	var mm := _multimesh_buffers(wc)
-	var ms := (Time.get_ticks_usec() - t) / 1000.0
-	_mutex.lock()
-	stats["ms_build"] += ms
-	_done.append([k, wc, mm])
-	_mutex.unlock()
+	var key := "%d_%d" % [k.x, k.y]
+	var saved := data.cache.read_entry(key, _signature)
+	if not saved.is_empty():
+		job.cell = WorldCell.new()
+		job.hit = job.cell.restore(saved)
+	if job.hit:
+		job.mm = saved["mm"]
+	else:
+		job.cell = WorldCell.build(data, veg, k.x, k.y)
+		job.mm = _multimesh_buffers(job.cell)
+		data.cache.write_entry(key, _signature, job.cell.snapshot(job.mm))
+	job.ms = (Time.get_ticks_usec() - t) / 1000.0
 
 
 func _multimesh_buffers(wc: WorldCell) -> Dictionary:
@@ -542,6 +612,12 @@ func _instantiate(k: Vector2i, wc: WorldCell, mm: Dictionary) -> void:
 		holder.shape_owner_add_shape(oid, it[0])
 		in_holder += 1
 	c.lights = wc.lights
+	# Postes de uma rua podem cair fora da célula de origem. Usa a área real, não a grade.
+	if not c.lights.is_empty():
+		var first: Vector3 = c.lights[0]
+		c.light_bounds = Rect2(first.x, first.z, 0.0, 0.0)
+		for lamp: Vector3 in c.lights:
+			c.light_bounds = c.light_bounds.expand(Vector2(lamp.x, lamp.z))
 	cells[k] = c
 	stats["cells"] += 1
 	stats["ms_inst"] += (Time.get_ticks_usec() - t0) / 1000.0
@@ -667,13 +743,15 @@ func _mesh(parent: Node3D, nm: String, mesh: Mesh, shadows: bool) -> MeshInstanc
 func _free_cell(k: Vector2i) -> void:
 	var c: Cell = cells[k]
 	cells.erase(k)
+	_dirty = true
 	c.root.queue_free()
 
 
 func _exit_tree() -> void:
-	for k in _tasks:
-		WorkerThreadPool.wait_for_task_completion(_tasks[k])
+	for job: BuildJob in _tasks.values():
+		WorkerThreadPool.wait_for_task_completion(job.id)
 	_tasks.clear()
+	_dirty = true
 
 
 # ------------------------------------------------------------------ serviços
@@ -681,7 +759,11 @@ func _exit_tree() -> void:
 func lights_near(p: Vector3, radius: float) -> Array:
 	var out: Array = []
 	var r2 := radius * radius
-	for c: Cell in cells.values():
+	var pos := Vector2(p.x, p.z)
+	for k in cells:
+		var c: Cell = cells[k]
+		if c.lights.is_empty() or not c.light_bounds.grow(radius).has_point(pos):
+			continue
 		for l: Vector3 in c.lights:
 			if Vector2(l.x - p.x, l.z - p.z).length_squared() < r2:
 				out.append(l)
@@ -710,8 +792,8 @@ func _missing() -> int:
 
 func stats_text() -> String:
 	var nc := maxi(int(stats["cells"]), 1)
-	return "%d células · montar %.1f ms/célula (thread) · virar nó %.1f ms/célula" % [
-		int(stats["cells"]), float(stats["ms_build"]) / nc, float(stats["ms_inst"]) / nc]
+	return "%d células (%d do cache) · preparar %.1f ms/célula (thread) · virar nó %.1f ms/célula" % [
+		int(stats["cells"]), int(stats["hits"]), float(stats["ms_build"]) / nc, float(stats["ms_inst"]) / nc]
 
 
 func map_texture() -> ImageTexture:

@@ -46,8 +46,11 @@ static func build(o: MO, head: Dictionary, j: Dictionary, lk: Dictionary, body_p
 	var hh: float = q["hh"]
 	var tex: String = lk.get("textura", "liso")
 	var st: Array = STYLES[style]
-	var t_top: float = st[0]
-	var t_side: float = st[1]
+	# Volume individual com a mesma topologia. A raiz, as pontas e o topo
+	# usam a mesma medida para não abrir frestas entre as camadas.
+	var volume := lerpf(0.83, 1.17, float(j["f"]["fase"]))
+	var t_top := float(st[0]) * volume
+	var t_side := float(st[1]) * volume
 	var vol: float = st[4]
 	var amp := 0.0          # cachos (relevo)
 	var wave := 0.0

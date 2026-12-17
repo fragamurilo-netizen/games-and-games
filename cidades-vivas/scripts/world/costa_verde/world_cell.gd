@@ -74,6 +74,41 @@ static func build(d: WorldData, v: Vegetation, ccx: int, ccz: int) -> WorldCell:
 	return c
 
 
+func snapshot(mm: Dictionary) -> Dictionary:
+	## Só o resultado consumido pelo CostaVerde._instantiate. Plantas e postes já estão em mm.
+	## Dispensa as grades temporárias, ocupação, sorteador e referências a WorldData.
+	var meshes := []
+	for geo: GeoBuf in [roads, structs, facades, trails_buf, falls_buf]:
+		meshes.append([geo.v, geo.n, geo.c, geo.uv, geo.uv2, geo.idx])
+	return {"meshes": meshes, "terrain": terrain, "boxes": boxes, "trunks": trunks, "lights": lights,
+		"waters": waters, "fires": fires, "mists": mists, "mm": mm}
+
+
+func restore(saved: Dictionary) -> bool:
+	if not saved.has_all(["meshes", "terrain", "boxes", "trunks", "lights", "waters", "fires", "mists", "mm"]):
+		return false
+	var buffers := [roads, structs, facades, trails_buf, falls_buf]
+	if saved["meshes"].size() != buffers.size():
+		return false
+	for i in buffers.size():
+		var geo: GeoBuf = buffers[i]
+		var a: Array = saved["meshes"][i]
+		geo.v = a[0]
+		geo.n = a[1]
+		geo.c = a[2]
+		geo.uv = a[3]
+		geo.uv2 = a[4]
+		geo.idx = a[5]
+	terrain = saved["terrain"]
+	boxes = saved["boxes"]
+	trunks = saved["trunks"]
+	lights = saved["lights"]
+	waters = saved["waters"]
+	fires = saved["fires"]
+	mists = saved["mists"]
+	return true
+
+
 func _run() -> void:
 	occ.resize(OCC_N * OCC_N)
 	var all_roads := data.roads_in_cell(cx, cz)

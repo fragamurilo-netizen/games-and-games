@@ -215,18 +215,21 @@ static func shell(o: MO, j: Dictionary, Vc: PackedVector3Array, Nc: PackedVector
 	# vértices usados: os cantos de todo quadrado com algum canto dentro da peça
 	var need := PackedByteArray()
 	need.resize(nv2)
-	var q: PackedInt32Array = T["quads"]
-	var nq := q.size() / 4
-	for f in nq:
-		var a := q[f * 4]
-		var b := q[f * 4 + 1]
-		var c := q[f * 4 + 2]
-		var d := q[f * 4 + 3]
-		if keep[a] + keep[b] + keep[c] + keep[d] > 0:
-			need[a] = 1
-			need[b] = 1
-			need[c] = 1
-			need[d] = 1
+	# Uma face simplificada cobre vários quadrados finos. Sem incluir os
+	# cantos mais distantes, uma gola ou bainha recebe índices -1 nos LODs.
+	for layer: String in ["quads", "quads1", "quads0"]:
+		var q: PackedInt32Array = T[layer]
+		var nq := q.size() / 4
+		for f in nq:
+			var a := q[f * 4]
+			var b := q[f * 4 + 1]
+			var c := q[f * 4 + 2]
+			var d := q[f * 4 + 3]
+			if keep[a] + keep[b] + keep[c] + keep[d] > 0:
+				need[a] = 1
+				need[b] = 1
+				need[c] = 1
+				need[d] = 1
 	var H: float = j["H"]
 	var uvk: PackedFloat32Array = T["uvk"]
 	var tb: PackedInt32Array = T["bones"]

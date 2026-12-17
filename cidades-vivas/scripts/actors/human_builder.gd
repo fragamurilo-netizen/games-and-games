@@ -12,6 +12,7 @@ const Bn = preload("res://scripts/actors/body/bones.gd")
 const Rig = preload("res://scripts/actors/body/rig.gd")
 const Cage = preload("res://scripts/actors/body/body_cage.gd")
 const MO = preload("res://scripts/actors/body/mesh_out.gd")
+const Accessories = preload("res://scripts/actors/body/accessories.gd")
 const Head = preload("res://scripts/actors/body/head_mesh.gd")
 const Hair = preload("res://scripts/actors/body/hair_mesh.gd")
 const Wear = preload("res://scripts/actors/body/wear.gd")
@@ -299,10 +300,13 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 			Wear.skirt(ow, j, g, Vc, float(top.get("barra", 1.0)) + 0.75, float(skirt_t.get("ate", 3.6)), float(skirt_t.get("roda", 0.2)), look["top_style"])
 		if look["cinto"] and not bottom.is_empty():
 			Wear.belt(ow, j, Vc, Nc, float(bottom.get("cos", 1.85)), Color(0.07, 0.06, 0.055), look["coldre"])
+		if p.get("chave_abridor", false):
+			Accessories.opener(ow, j, Vc, Nc, bottom)
 	ob.add_tris(Cage.tris(0, hidden, 1), Cage.tris(1, hidden, 1), Cage.tris(2, hidden, 1))
 	# --- cabeça, mãos e pés no corpo; cabelo, chapéu e calçado por cima
 	var head := Head.build(ob, j, look, Cage.row(Cage.FAM_T, 0, 12.0), Vn)
 	Hair.build(ow, head, j, look, Vn)
+	Accessories.glasses(ow, head, look)
 	_hat(ow, j, look)
 	look["shoe"] = fit_d["shoe"]
 	for s: int in [1, -1]:
@@ -353,6 +357,9 @@ static func _look(p: Dictionary, j: Dictionary) -> Dictionary:
 		"lips": skin.darkened(0.25).lerp(Color(0.55, 0.2, 0.2), 0.3 + 0.25 * j["fem"]),
 		"eye_col": _c((j["f"] as Dictionary).get("olhos_cor", "#5a3a22")), "textura": j["textura"],
 	}
+	lk["eye_right"] = _c(j["f"]["olho_d_cor"])
+	lk["makeup"] = clampf(float(p.get("maquiagem", 0.0)), 0.0, 1.0) if float(j["age"]) >= 18.0 else 0.0
+	Accessories.dress(p, lk)
 	# compatibilidade com as peças antigas
 	var H: float = j["H"]
 	lk["pants_top"] = float(j["hip"]) + 0.018 * H
@@ -420,7 +427,7 @@ static func _outfit(p: Dictionary, j: Dictionary, lk: Dictionary) -> Dictionary:
 			bra = true
 	lk["top_mat"] = Wear.fabric(top)
 	lk["bottom_mat"] = Wear.fabric(bottom)
-	lk["top_style"] = _style(_c(p.get("cor_blusa", "#2980b9")), lk["top_mat"], p.get("estampa_blusa", "liso"))
+	lk["top_style"] = _style(_c(p.get("cor_blusa", "#2980b9")), lk["top_mat"], lk["print"])
 	lk["bottom_style"] = _style(_c(p.get("cor_calca", "#34495e")), lk["bottom_mat"], p.get("estampa_calca", "liso"))
 	var shoe_id: String = p.get("calcado", "chinelo" if p.get("chinelo", false) else str((DB.clothes.get("padrao", {}) as Dictionary).get("calcado", "tenis")))
 	var shoe := Wear.shoe(shoe_id)

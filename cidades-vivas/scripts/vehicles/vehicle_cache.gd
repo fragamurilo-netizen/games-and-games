@@ -8,9 +8,10 @@ class_name VehicleCache
 static var enabled := true
 static var _molds: Dictionary = {}       # chave -> Mold
 static var stats := {"built": 0, "copied": 0}
+static var _fixed_finish := {}         # malhas que nunca recebem tinta, independentemente da cor
 static var _painted: Dictionary = {}     # "id da malha|cor" -> malha repintada
 const MARK := Color(0.137, 0.871, 0.412)  ## cor-marcadora (não existe em nenhum carro)
-const NO_RECOLOR := ["moto", "bicicleta", "skate", "lancha"]   ## a cor delas vai no material
+const NO_RECOLOR := ["bicicleta", "skate", "lancha"]   ## a cor delas vai no material
 
 
 class Mold:
@@ -27,7 +28,7 @@ class Mold:
 static func build(def: Dictionary, color: Color, extra := {}) -> VehicleBuilder.Parts:
 	if not enabled:
 		return VehicleBuilder.build(def, color, extra)
-	# carro, ônibus e caminhão: a cor da lataria vai nas cores dos vértices, então o molde é
+	# carro, moto, ônibus e caminhão: a cor da lataria vai nas cores dos vértices, então o molde é
 	# montado com uma cor-marcadora e cada cópia troca a marcadora pela cor dela
 	var prof := String(def.get("perfil", def.get("classe", "sedan")))
 	var recolor := not prof in NO_RECOLOR
@@ -50,24 +51,37 @@ static func build(def: Dictionary, color: Color, extra := {}) -> VehicleBuilder.
 static func _recolor(n: Node, color: Color) -> void:
 	if n is MeshInstance3D:
 		var mi := n as MeshInstance3D
-		if mi.mesh is ArrayMesh:
+		if mi.mesh is ArrayMesh and not _fixed_finish.has(mi.mesh.get_instance_id()):
 			var k := "%d|%s" % [mi.mesh.get_instance_id(), color.to_html()]
 			var nm: Mesh = _painted.get(k)
 			if nm == null:
 				nm = _repaint(mi.mesh as ArrayMesh, color)
-				_painted[k] = nm
+				if nm == mi.mesh:
+					_fixed_finish[mi.mesh.get_instance_id()] = true
+				else:
+					_painted[k] = nm
 			mi.mesh = nm
 	for c in n.get_children():
 		_recolor(c, color)
 
 
 static func _repaint(mesh: ArrayMesh, color: Color) -> Mesh:
+	# Pneus, lanternas e acabamentos não usam tinta. Só lê os vértices de
+	# uma malha se houver pelo menos uma superfície de carroceria nela.
+	var enamel := Mats.car_paint()
+	var marked := false
+	for si in mesh.get_surface_count():
+		if mesh.surface_get_material(si) == enamel:
+			marked = true
+			break
+	if not marked:
+		return mesh
 	var any := false
 	var surfaces: Array = []
 	for si in mesh.get_surface_count():
 		var arrays := mesh.surface_get_arrays(si)
 		var cols: Variant = arrays[Mesh.ARRAY_COLOR]
-		if cols is PackedColorArray:
+		if mesh.surface_get_material(si) == enamel and cols is PackedColorArray:
 			var pc: PackedColorArray = cols
 			for i in pc.size():
 				var c := pc[i]
@@ -89,6 +103,7 @@ static func _repaint(mesh: ArrayMesh, color: Color) -> Mesh:
 static func clear() -> void:
 	_molds.clear()
 	_painted.clear()
+	_fixed_finish.clear()
 
 
 static func _mold(p: VehicleBuilder.Parts) -> Mold:
@@ -137,7 +152,10 @@ static func _copy(m: Mold) -> VehicleBuilder.Parts:
 	for np: Array in m.front_wheels:
 		p.front_wheels.append(_at(p.root, np))
 	for np: Array in m.siren:
-		p.siren.append(_at(p.root, np))
+		var light := _at(p.root, np) as MeshInstance3D
+		if light.material_override:
+			light.material_override = light.material_override.duplicate() as Material
+		p.siren.append(light)
 	for rg in m.loose:
 		var arr: Array = []
 		for np: Array in m.loose[rg]:

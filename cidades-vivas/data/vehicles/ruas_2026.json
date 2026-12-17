@@ -1,0 +1,2217 @@
+[
+ {
+  "id": "duna_10",
+  "nome": "Duna 1.0 · Duas portas",
+  "classe": "carro",
+  "perfil": "hatch",
+  "comp": 3.61,
+  "larg": 1.604,
+  "alt": 1.421,
+  "entre_eixos": 2.34,
+  "roda": 0.278,
+  "massa": 829,
+  "assentos": 4,
+  "vel_max": 34,
+  "acel": 6.1,
+  "freio": 13,
+  "giro": 2.22,
+  "valor": 14400,
+  "transito": 0.037,
+  "cores": [
+   "#ae3932",
+   "#d8d5c6",
+   "#2d4964",
+   "#404446"
+  ],
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.34
+    ],
+    [
+     0.486,
+     0.454
+    ],
+    [
+     0.435,
+     0.486
+    ],
+    [
+     0.223,
+     0.548
+    ],
+    [
+     -0.461,
+     0.568
+    ],
+    [
+     -0.5,
+     0.478
+    ]
+   ],
+   "cab": [
+    [
+     0.223,
+     0.548
+    ],
+    [
+     0.047,
+     1
+    ],
+    [
+     -0.329,
+     0.99
+    ],
+    [
+     -0.461,
+     0.568
+    ]
+   ]
+  },
+  "grade": "simples",
+  "aro": 3,
+  "interior": "#434244",
+  "farol_alt": 0.163,
+  "farol_larg": 0.31,
+  "lanterna_alt": 0.167,
+  "lanterna_larg": 0.28,
+  "led": false,
+  "portas": 2
+ },
+ {
+  "id": "vira",
+  "nome": "Vira · Compacto urbano",
+  "classe": "carro",
+  "perfil": "hatch",
+  "comp": 3.42,
+  "larg": 1.603,
+  "alt": 1.55,
+  "entre_eixos": 2.31,
+  "roda": 0.284,
+  "massa": 886,
+  "assentos": 4,
+  "vel_max": 35,
+  "acel": 6.7,
+  "freio": 13,
+  "giro": 2.38,
+  "valor": 45800,
+  "transito": 0.033,
+  "cores": [
+   "#55a899",
+   "#972627",
+   "#f2edd9",
+   "#575d60"
+  ],
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.34
+    ],
+    [
+     0.486,
+     0.468
+    ],
+    [
+     0.435,
+     0.5
+    ],
+    [
+     0.267,
+     0.576
+    ],
+    [
+     -0.47,
+     0.588
+    ],
+    [
+     -0.5,
+     0.498
+    ]
+   ],
+   "cab": [
+    [
+     0.267,
+     0.576
+    ],
+    [
+     0.085,
+     1
+    ],
+    [
+     -0.31,
+     0.99
+    ],
+    [
+     -0.47,
+     0.588
+    ]
+   ]
+  },
+  "grade": "simples",
+  "aro": 1,
+  "interior": "#413d39",
+  "farol_alt": 0.14,
+  "farol_larg": 0.326,
+  "lanterna_alt": 0.153,
+  "lanterna_larg": 0.285,
+  "led": false,
+  "portas": 4,
+  "teto_contraste": "#23262c"
+ },
+ {
+  "id": "minuano",
+  "nome": "Minuano LX · Hatch de família",
+  "classe": "carro",
+  "perfil": "hatch",
+  "comp": 4.07,
+  "larg": 1.74,
+  "alt": 1.495,
+  "entre_eixos": 2.59,
+  "roda": 0.306,
+  "massa": 1130,
+  "assentos": 5,
+  "vel_max": 43,
+  "acel": 7.9,
+  "freio": 15,
+  "giro": 2.11,
+  "valor": 75900,
+  "transito": 0.045,
+  "cores": [
+   "#463845",
+   "#416a68",
+   "#d8d9d3",
+   "#747a7d"
+  ],
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.34
+    ],
+    [
+     0.486,
+     0.475
+    ],
+    [
+     0.435,
+     0.507
+    ],
+    [
+     0.235,
+     0.557
+    ],
+    [
+     -0.436,
+     0.598
+    ],
+    [
+     -0.5,
+     0.508
+    ]
+   ],
+   "cab": [
+    [
+     0.235,
+     0.557
+    ],
+    [
+     0.012,
+     1
+    ],
+    [
+     -0.306,
+     0.99
+    ],
+    [
+     -0.436,
+     0.598
+    ]
+   ]
+  },
+  "grade": "cromada",
+  "aro": 1,
+  "interior": "#4a4745",
+  "farol_alt": 0.12,
+  "farol_larg": 0.404,
+  "lanterna_alt": 0.139,
+  "lanterna_larg": 0.414,
+  "led": false,
+  "portas": 4
+ },
+ {
+  "id": "guaiba",
+  "nome": "Guaíba 1.4 · Compacto 1997",
+  "classe": "carro",
+  "perfil": "hatch",
+  "comp": 3.825,
+  "larg": 1.625,
+  "alt": 1.407,
+  "entre_eixos": 2.43,
+  "roda": 0.29,
+  "massa": 967,
+  "assentos": 5,
+  "vel_max": 37,
+  "acel": 6.9,
+  "freio": 13,
+  "giro": 2.12,
+  "valor": 16800,
+  "transito": 0.022,
+  "cores": [
+   "#2f4a43",
+   "#aa8d6a",
+   "#7a2f38",
+   "#7a898e"
+  ],
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.34
+    ],
+    [
+     0.486,
+     0.474
+    ],
+    [
+     0.435,
+     0.506
+    ],
+    [
+     0.184,
+     0.553
+    ],
+    [
+     -0.459,
+     0.588
+    ],
+    [
+     -0.5,
+     0.498
+    ]
+   ],
+   "cab": [
+    [
+     0.184,
+     0.553
+    ],
+    [
+     0.043,
+     1
+    ],
+    [
+     -0.339,
+     1
+    ],
+    [
+     -0.459,
+     0.588
+    ]
+   ]
+  },
+  "grade": "simples",
+  "aro": 3,
+  "interior": "#5e5042",
+  "farol_alt": 0.12,
+  "farol_larg": 0.404,
+  "lanterna_alt": 0.139,
+  "lanterna_larg": 0.414,
+  "led": false,
+  "portas": 4
+ },
+ {
+  "id": "jangada_rs",
+  "nome": "Jangada RS · Hatch esportivo",
+  "classe": "carro",
+  "perfil": "hatch",
+  "comp": 4.153,
+  "larg": 1.805,
+  "alt": 1.439,
+  "entre_eixos": 2.594,
+  "roda": 0.327,
+  "massa": 1295,
+  "assentos": 4,
+  "vel_max": 59,
+  "acel": 11.6,
+  "freio": 18,
+  "giro": 2.19,
+  "valor": 186500,
+  "transito": 0.008,
+  "cores": [
+   "#d0a524",
+   "#243857",
+   "#b13431"
+  ],
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.34
+    ],
+    [
+     0.486,
+     0.448
+    ],
+    [
+     0.435,
+     0.48
+    ],
+    [
+     0.218,
+     0.587
+    ],
+    [
+     -0.438,
+     0.609
+    ],
+    [
+     -0.5,
+     0.519
+    ]
+   ],
+   "cab": [
+    [
+     0.218,
+     0.587
+    ],
+    [
+     -0.015,
+     1
+    ],
+    [
+     -0.245,
+     0.971
+    ],
+    [
+     -0.438,
+     0.609
+    ]
+   ]
+  },
+  "grade": "esportiva",
+  "aro": 2,
+  "interior": "#29272a",
+  "farol_alt": 0.078,
+  "farol_larg": 0.43,
+  "lanterna_alt": 0.089,
+  "lanterna_larg": 0.467,
+  "led": true,
+  "portas": 2,
+  "aerofolio": true
+ },
+ {
+  "id": "cambui",
+  "nome": "Cambuí · Hatch alto",
+  "classe": "carro",
+  "perfil": "hatch",
+  "comp": 3.934,
+  "larg": 1.756,
+  "alt": 1.596,
+  "entre_eixos": 2.544,
+  "roda": 0.317,
+  "massa": 1189,
+  "assentos": 5,
+  "vel_max": 41,
+  "acel": 7.7,
+  "freio": 14,
+  "giro": 2.14,
+  "valor": 96300,
+  "transito": 0.023,
+  "cores": [
+   "#ae6438",
+   "#34473f",
+   "#d4cebd"
+  ],
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.34
+    ],
+    [
+     0.486,
+     0.497
+    ],
+    [
+     0.435,
+     0.529
+    ],
+    [
+     0.246,
+     0.601
+    ],
+    [
+     -0.452,
+     0.625
+    ],
+    [
+     -0.5,
+     0.535
+    ]
+   ],
+   "cab": [
+    [
+     0.246,
+     0.601
+    ],
+    [
+     0.063,
+     1
+    ],
+    [
+     -0.321,
+     0.99
+    ],
+    [
+     -0.452,
+     0.625
+    ]
+   ]
+  },
+  "grade": "vertical",
+  "aro": 0,
+  "interior": "#36393a",
+  "farol_alt": 0.14,
+  "farol_larg": 0.326,
+  "lanterna_alt": 0.153,
+  "lanterna_larg": 0.285,
+  "led": false,
+  "portas": 4,
+  "rack": true
+ },
+ {
+  "id": "flor",
+  "nome": "Flor L · Citadino de dois lugares",
+  "classe": "carro",
+  "perfil": "hatch",
+  "comp": 3.178,
+  "larg": 1.533,
+  "alt": 1.511,
+  "entre_eixos": 2.15,
+  "roda": 0.27,
+  "massa": 782,
+  "assentos": 2,
+  "vel_max": 31,
+  "acel": 6.2,
+  "freio": 12,
+  "giro": 2.44,
+  "valor": 38700,
+  "transito": 0.013,
+  "cores": [
+   "#a6cfc0",
+   "#b64f42",
+   "#365878"
+  ],
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.34
+    ],
+    [
+     0.486,
+     0.409
+    ],
+    [
+     0.435,
+     0.441
+    ],
+    [
+     0.273,
+     0.548
+    ],
+    [
+     -0.412,
+     0.569
+    ],
+    [
+     -0.5,
+     0.479
+    ]
+   ],
+   "cab": [
+    [
+     0.273,
+     0.548
+    ],
+    [
+     0.1,
+     1
+    ],
+    [
+     -0.279,
+     0.99
+    ],
+    [
+     -0.412,
+     0.569
+    ]
+   ]
+  },
+  "grade": "cromada",
+  "aro": 1,
+  "interior": "#684737",
+  "farol_alt": 0.163,
+  "farol_larg": 0.31,
+  "lanterna_alt": 0.167,
+  "lanterna_larg": 0.28,
+  "led": false,
+  "portas": 2,
+  "teto_contraste": "#dfd4b8"
+ },
+ {
+  "id": "tijuco",
+  "nome": "Tijuco 1.6 · Hatch médio",
+  "classe": "carro",
+  "perfil": "hatch",
+  "comp": 4.25,
+  "larg": 1.781,
+  "alt": 1.471,
+  "entre_eixos": 2.642,
+  "roda": 0.314,
+  "massa": 1297,
+  "assentos": 5,
+  "vel_max": 51,
+  "acel": 9.5,
+  "freio": 16,
+  "giro": 2.06,
+  "valor": 124800,
+  "transito": 0.017,
+  "cores": [
+   "#234147",
+   "#7d858a",
+   "#2d303b"
+  ],
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.34
+    ],
+    [
+     0.486,
+     0.465
+    ],
+    [
+     0.435,
+     0.497
+    ],
+    [
+     0.215,
+     0.567
+    ],
+    [
+     -0.42,
+     0.583
+    ],
+    [
+     -0.5,
+     0.493
+    ]
+   ],
+   "cab": [
+    [
+     0.215,
+     0.567
+    ],
+    [
+     0.029,
+     1
+    ],
+    [
+     -0.239,
+     0.99
+    ],
+    [
+     -0.42,
+     0.583
+    ]
+   ]
+  },
+  "grade": "cromada",
+  "aro": 2,
+  "interior": "#977458",
+  "farol_alt": 0.078,
+  "farol_larg": 0.43,
+  "lanterna_alt": 0.089,
+  "lanterna_larg": 0.467,
+  "led": true,
+  "portas": 4,
+  "panoramico": true
+ },
+ {
+  "id": "leste_18",
+  "nome": "Leste 1.8 · Hatch 1988",
+  "classe": "carro",
+  "perfil": "hatch",
+  "comp": 4.115,
+  "larg": 1.69,
+  "alt": 1.435,
+  "entre_eixos": 2.477,
+  "roda": 0.295,
+  "massa": 1062,
+  "assentos": 5,
+  "vel_max": 39,
+  "acel": 7.4,
+  "freio": 13,
+  "giro": 1.96,
+  "valor": 27900,
+  "transito": 0.012,
+  "cores": [
+   "#85382b",
+   "#c3ab82",
+   "#394355"
+  ],
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.34
+    ],
+    [
+     0.486,
+     0.455
+    ],
+    [
+     0.435,
+     0.487
+    ],
+    [
+     0.179,
+     0.54
+    ],
+    [
+     -0.462,
+     0.567
+    ],
+    [
+     -0.5,
+     0.477
+    ]
+   ],
+   "cab": [
+    [
+     0.179,
+     0.54
+    ],
+    [
+     0.039,
+     1
+    ],
+    [
+     -0.29,
+     1
+    ],
+    [
+     -0.462,
+     0.567
+    ]
+   ]
+  },
+  "grade": "simples",
+  "aro": 1,
+  "interior": "#5b392a",
+  "farol_alt": 0.12,
+  "farol_larg": 0.404,
+  "lanterna_alt": 0.139,
+  "lanterna_larg": 0.414,
+  "led": false,
+  "portas": 2
+ },
+ {
+  "id": "sereno",
+  "nome": "Sereno · Sedã de aplicativo",
+  "classe": "carro",
+  "perfil": "sedan",
+  "comp": 4.42,
+  "larg": 1.731,
+  "alt": 1.489,
+  "entre_eixos": 2.648,
+  "roda": 0.306,
+  "massa": 1180,
+  "assentos": 5,
+  "vel_max": 44,
+  "acel": 7.7,
+  "freio": 15,
+  "giro": 2.02,
+  "valor": 87600,
+  "transito": 0.038,
+  "cores": [
+   "#e8e8df",
+   "#b1b5b8",
+   "#282831",
+   "#586775"
+  ],
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.34
+    ],
+    [
+     0.486,
+     0.463
+    ],
+    [
+     0.435,
+     0.495
+    ],
+    [
+     0.21,
+     0.574
+    ],
+    [
+     -0.364,
+     0.602
+    ],
+    [
+     -0.5,
+     0.512
+    ]
+   ],
+   "cab": [
+    [
+     0.21,
+     0.574
+    ],
+    [
+     0.022,
+     1
+    ],
+    [
+     -0.202,
+     0.99
+    ],
+    [
+     -0.364,
+     0.602
+    ]
+   ]
+  },
+  "grade": "simples",
+  "aro": 3,
+  "interior": "#282c31",
+  "farol_alt": 0.12,
+  "farol_larg": 0.404,
+  "lanterna_alt": 0.139,
+  "lanterna_larg": 0.414,
+  "led": false,
+  "portas": 4
+ },
+ {
+  "id": "castelo",
+  "nome": "Castelo 2.0 · Sedã executivo",
+  "classe": "carro",
+  "perfil": "sedan",
+  "comp": 4.93,
+  "larg": 1.877,
+  "alt": 1.492,
+  "entre_eixos": 2.901,
+  "roda": 0.342,
+  "massa": 1661,
+  "assentos": 5,
+  "vel_max": 59,
+  "acel": 10.7,
+  "freio": 18,
+  "giro": 1.98,
+  "valor": 274300,
+  "transito": 0.014,
+  "cores": [
+   "#1d2731",
+   "#344443",
+   "#872d35",
+   "#babec3"
+  ],
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.34
+    ],
+    [
+     0.486,
+     0.466
+    ],
+    [
+     0.435,
+     0.498
+    ],
+    [
+     0.205,
+     0.557
+    ],
+    [
+     -0.378,
+     0.581
+    ],
+    [
+     -0.5,
+     0.491
+    ]
+   ],
+   "cab": [
+    [
+     0.205,
+     0.557
+    ],
+    [
+     -0.012,
+     1
+    ],
+    [
+     -0.224,
+     0.99
+    ],
+    [
+     -0.378,
+     0.581
+    ]
+   ]
+  },
+  "grade": "vertical",
+  "aro": 2,
+  "interior": "#ad8e69",
+  "farol_alt": 0.078,
+  "farol_larg": 0.43,
+  "lanterna_alt": 0.089,
+  "lanterna_larg": 0.467,
+  "led": true,
+  "portas": 4,
+  "panoramico": true
+ },
+ {
+  "id": "dois_irmaos",
+  "nome": "Dois Irmãos · Sedã de coleção",
+  "classe": "carro",
+  "perfil": "sedan",
+  "comp": 4.817,
+  "larg": 1.83,
+  "alt": 1.454,
+  "entre_eixos": 2.771,
+  "roda": 0.335,
+  "massa": 1498,
+  "assentos": 5,
+  "vel_max": 46,
+  "acel": 8.3,
+  "freio": 14,
+  "giro": 1.88,
+  "valor": 87600,
+  "transito": 0.009,
+  "cores": [
+   "#44675d",
+   "#602632",
+   "#b4966b"
+  ],
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.34
+    ],
+    [
+     0.486,
+     0.47
+    ],
+    [
+     0.435,
+     0.502
+    ],
+    [
+     0.145,
+     0.56
+    ],
+    [
+     -0.321,
+     0.575
+    ],
+    [
+     -0.5,
+     0.485
+    ]
+   ],
+   "cab": [
+    [
+     0.145,
+     0.56
+    ],
+    [
+     0.021,
+     1
+    ],
+    [
+     -0.212,
+     1
+    ],
+    [
+     -0.321,
+     0.575
+    ]
+   ]
+  },
+  "grade": "cromada",
+  "aro": 1,
+  "interior": "#644833",
+  "farol_alt": 0.163,
+  "farol_larg": 0.31,
+  "lanterna_alt": 0.167,
+  "lanterna_larg": 0.28,
+  "led": false,
+  "portas": 4,
+  "teto_contraste": "#d6c9a9"
+ },
+ {
+  "id": "barra_gt",
+  "nome": "Barra GT · Sedã de turismo",
+  "classe": "carro",
+  "perfil": "sedan",
+  "comp": 4.717,
+  "larg": 1.835,
+  "alt": 1.408,
+  "entre_eixos": 2.794,
+  "roda": 0.33,
+  "massa": 1527,
+  "assentos": 5,
+  "vel_max": 63,
+  "acel": 12.7,
+  "freio": 18,
+  "giro": 2.08,
+  "valor": 219900,
+  "transito": 0.009,
+  "cores": [
+   "#973632",
+   "#293a5f",
+   "#37373d"
+  ],
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.34
+    ],
+    [
+     0.486,
+     0.461
+    ],
+    [
+     0.435,
+     0.493
+    ],
+    [
+     0.19,
+     0.58
+    ],
+    [
+     -0.371,
+     0.606
+    ],
+    [
+     -0.5,
+     0.516
+    ]
+   ],
+   "cab": [
+    [
+     0.19,
+     0.58
+    ],
+    [
+     -0.003,
+     1
+    ],
+    [
+     -0.194,
+     0.99
+    ],
+    [
+     -0.371,
+     0.606
+    ]
+   ]
+  },
+  "grade": "esportiva",
+  "aro": 0,
+  "interior": "#432e2f",
+  "farol_alt": 0.078,
+  "farol_larg": 0.43,
+  "lanterna_alt": 0.089,
+  "lanterna_larg": 0.467,
+  "led": true,
+  "portas": 4,
+  "aerofolio": true
+ },
+ {
+  "id": "aurora_l",
+  "nome": "Aurora L · Entre-eixos longo",
+  "classe": "carro",
+  "perfil": "sedan",
+  "comp": 5.235,
+  "larg": 1.948,
+  "alt": 1.532,
+  "entre_eixos": 3.196,
+  "roda": 0.359,
+  "massa": 2150,
+  "assentos": 4,
+  "vel_max": 57,
+  "acel": 9.7,
+  "freio": 18,
+  "giro": 1.73,
+  "valor": 568000,
+  "transito": 0.005,
+  "cores": [
+   "#22262b",
+   "#243543",
+   "#938e82"
+  ],
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.34
+    ],
+    [
+     0.486,
+     0.479
+    ],
+    [
+     0.435,
+     0.511
+    ],
+    [
+     0.201,
+     0.572
+    ],
+    [
+     -0.358,
+     0.589
+    ],
+    [
+     -0.5,
+     0.499
+    ]
+   ],
+   "cab": [
+    [
+     0.201,
+     0.572
+    ],
+    [
+     0.013,
+     1
+    ],
+    [
+     -0.257,
+     0.99
+    ],
+    [
+     -0.358,
+     0.589
+    ]
+   ]
+  },
+  "grade": "vertical",
+  "aro": 2,
+  "interior": "#b29976",
+  "farol_alt": 0.12,
+  "farol_larg": 0.404,
+  "lanterna_alt": 0.139,
+  "lanterna_larg": 0.414,
+  "led": false,
+  "portas": 4,
+  "panoramico": true,
+  "passo_fileira": 1.01
+ },
+ {
+  "id": "bruma",
+  "nome": "Bruma 1.6 · SUV compacto",
+  "classe": "carro",
+  "perfil": "suv",
+  "comp": 4.276,
+  "larg": 1.788,
+  "alt": 1.639,
+  "entre_eixos": 2.635,
+  "roda": 0.334,
+  "massa": 1350,
+  "assentos": 5,
+  "vel_max": 47,
+  "acel": 8.56,
+  "freio": 16,
+  "giro": 2.02,
+  "valor": 133700,
+  "transito": 0.031,
+  "cores": [
+   "#733534",
+   "#3d5864",
+   "#e3dfd3"
+  ],
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.34
+    ],
+    [
+     0.486,
+     0.488
+    ],
+    [
+     0.435,
+     0.52
+    ],
+    [
+     0.231,
+     0.584
+    ],
+    [
+     -0.447,
+     0.619
+    ],
+    [
+     -0.5,
+     0.529
+    ]
+   ],
+   "cab": [
+    [
+     0.231,
+     0.584
+    ],
+    [
+     0.055,
+     1
+    ],
+    [
+     -0.314,
+     0.99
+    ],
+    [
+     -0.447,
+     0.619
+    ]
+   ]
+  },
+  "grade": "cromada",
+  "aro": 0,
+  "interior": "#373336",
+  "farol_alt": 0.078,
+  "farol_larg": 0.43,
+  "lanterna_alt": 0.089,
+  "lanterna_larg": 0.467,
+  "led": true,
+  "portas": 4,
+  "teto_contraste": "#21232a"
+ },
+ {
+  "id": "divisa",
+  "nome": "Divisa 4x4 · Utilitário curto",
+  "classe": "carro",
+  "perfil": "suv",
+  "comp": 3.93,
+  "larg": 1.764,
+  "alt": 1.795,
+  "entre_eixos": 2.435,
+  "roda": 0.362,
+  "massa": 1430,
+  "assentos": 4,
+  "vel_max": 40,
+  "acel": 7.6,
+  "freio": 14,
+  "giro": 2.07,
+  "valor": 132900,
+  "transito": 0.012,
+  "cores": [
+   "#626a4b",
+   "#c49351",
+   "#cecab8"
+  ],
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.34
+    ],
+    [
+     0.486,
+     0.541
+    ],
+    [
+     0.435,
+     0.573
+    ],
+    [
+     0.183,
+     0.601
+    ],
+    [
+     -0.465,
+     0.632
+    ],
+    [
+     -0.5,
+     0.542
+    ]
+   ],
+   "cab": [
+    [
+     0.183,
+     0.601
+    ],
+    [
+     0.104,
+     1
+    ],
+    [
+     -0.376,
+     1
+    ],
+    [
+     -0.465,
+     0.632
+    ]
+   ]
+  },
+  "grade": "vertical",
+  "aro": 1,
+  "interior": "#493f32",
+  "farol_alt": 0.163,
+  "farol_larg": 0.31,
+  "lanterna_alt": 0.167,
+  "lanterna_larg": 0.28,
+  "led": false,
+  "portas": 2,
+  "bagageiro": true
+ },
+ {
+  "id": "cume",
+  "nome": "Cume VX · Sete lugares",
+  "classe": "carro",
+  "perfil": "suv",
+  "comp": 5.138,
+  "larg": 1.98,
+  "alt": 1.875,
+  "entre_eixos": 3.05,
+  "roda": 0.386,
+  "massa": 2240,
+  "assentos": 7,
+  "vel_max": 52,
+  "acel": 9.4,
+  "freio": 17,
+  "giro": 1.81,
+  "valor": 319000,
+  "transito": 0.011,
+  "cores": [
+   "#404f57",
+   "#663336",
+   "#b7af9f"
+  ],
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.34
+    ],
+    [
+     0.486,
+     0.523
+    ],
+    [
+     0.435,
+     0.555
+    ],
+    [
+     0.254,
+     0.624
+    ],
+    [
+     -0.475,
+     0.642
+    ],
+    [
+     -0.5,
+     0.552
+    ]
+   ],
+   "cab": [
+    [
+     0.254,
+     0.624
+    ],
+    [
+     0.074,
+     1
+    ],
+    [
+     -0.394,
+     0.99
+    ],
+    [
+     -0.475,
+     0.642
+    ]
+   ]
+  },
+  "grade": "vertical",
+  "aro": 2,
+  "interior": "#9c7756",
+  "farol_alt": 0.12,
+  "farol_larg": 0.404,
+  "lanterna_alt": 0.139,
+  "lanterna_larg": 0.414,
+  "led": false,
+  "portas": 4,
+  "panoramico": true,
+  "passo_fileira": 0.786,
+  "lugares_por_fileira": [
+   2,
+   3,
+   2
+  ]
+ },
+ {
+  "id": "rancho",
+  "nome": "Rancho 2.4 · Picape de campo",
+  "classe": "carro",
+  "perfil": "picape",
+  "comp": 5.278,
+  "larg": 1.957,
+  "alt": 1.838,
+  "entre_eixos": 3.227,
+  "roda": 0.381,
+  "massa": 1897,
+  "assentos": 2,
+  "vel_max": 43,
+  "acel": 7.3,
+  "freio": 14,
+  "giro": 1.79,
+  "valor": 171900,
+  "transito": 0.012,
+  "cores": [
+   "#44533b",
+   "#b9884b",
+   "#d5d5cf"
+  ],
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.34
+    ],
+    [
+     0.486,
+     0.565
+    ],
+    [
+     0.435,
+     0.597
+    ],
+    [
+     0.218,
+     0.633
+    ],
+    [
+     -0.133,
+     0.64
+    ],
+    [
+     -0.5,
+     0.55
+    ]
+   ],
+   "cab": [
+    [
+     0.218,
+     0.633
+    ],
+    [
+     0.069,
+     1
+    ],
+    [
+     -0.099,
+     0.99
+    ],
+    [
+     -0.133,
+     0.64
+    ]
+   ]
+  },
+  "grade": "vertical",
+  "aro": 1,
+  "interior": "#463931",
+  "farol_alt": 0.163,
+  "farol_larg": 0.31,
+  "lanterna_alt": 0.167,
+  "lanterna_larg": 0.28,
+  "led": false,
+  "portas": 2,
+  "santo_antonio": true
+ },
+ {
+  "id": "morro_alto",
+  "nome": "Morro Alto · Picape de cabine dupla",
+  "classe": "carro",
+  "perfil": "picape",
+  "comp": 5.371,
+  "larg": 1.996,
+  "alt": 1.879,
+  "entre_eixos": 3.269,
+  "roda": 0.397,
+  "massa": 2247,
+  "assentos": 5,
+  "vel_max": 49,
+  "acel": 8.53,
+  "freio": 16,
+  "giro": 1.73,
+  "valor": 285000,
+  "transito": 0.017,
+  "cores": [
+   "#252729",
+   "#583e35",
+   "#97978f"
+  ],
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.34
+    ],
+    [
+     0.486,
+     0.547
+    ],
+    [
+     0.435,
+     0.579
+    ],
+    [
+     0.244,
+     0.643
+    ],
+    [
+     -0.226,
+     0.646
+    ],
+    [
+     -0.5,
+     0.556
+    ]
+   ],
+   "cab": [
+    [
+     0.244,
+     0.643
+    ],
+    [
+     0.075,
+     1
+    ],
+    [
+     -0.181,
+     0.99
+    ],
+    [
+     -0.226,
+     0.646
+    ]
+   ]
+  },
+  "grade": "cromada",
+  "aro": 0,
+  "interior": "#624d40",
+  "farol_alt": 0.12,
+  "farol_larg": 0.404,
+  "lanterna_alt": 0.139,
+  "lanterna_larg": 0.414,
+  "led": false,
+  "portas": 4,
+  "santo_antonio": true
+ },
+ {
+  "id": "lagoa",
+  "nome": "Lagoa · Picape compacta",
+  "classe": "carro",
+  "perfil": "picape",
+  "comp": 4.524,
+  "larg": 1.774,
+  "alt": 1.586,
+  "entre_eixos": 2.793,
+  "roda": 0.321,
+  "massa": 1284,
+  "assentos": 2,
+  "vel_max": 43,
+  "acel": 7.8,
+  "freio": 15,
+  "giro": 1.97,
+  "valor": 95800,
+  "transito": 0.024,
+  "cores": [
+   "#c7c8c9",
+   "#e6e7dd",
+   "#85442e"
+  ],
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.34
+    ],
+    [
+     0.486,
+     0.489
+    ],
+    [
+     0.435,
+     0.521
+    ],
+    [
+     0.222,
+     0.582
+    ],
+    [
+     -0.16,
+     0.604
+    ],
+    [
+     -0.5,
+     0.514
+    ]
+   ],
+   "cab": [
+    [
+     0.222,
+     0.582
+    ],
+    [
+     0.024,
+     1
+    ],
+    [
+     -0.127,
+     0.99
+    ],
+    [
+     -0.16,
+     0.604
+    ]
+   ]
+  },
+  "grade": "simples",
+  "aro": 3,
+  "interior": "#3c4140",
+  "farol_alt": 0.14,
+  "farol_larg": 0.326,
+  "lanterna_alt": 0.153,
+  "lanterna_larg": 0.285,
+  "led": false,
+  "portas": 2
+ },
+ {
+  "id": "talvegue",
+  "nome": "Talvegue S · Cupê de pista",
+  "classe": "carro",
+  "perfil": "cupe",
+  "comp": 4.494,
+  "larg": 1.926,
+  "alt": 1.327,
+  "entre_eixos": 2.67,
+  "roda": 0.339,
+  "massa": 1433,
+  "assentos": 2,
+  "vel_max": 73,
+  "acel": 14.3,
+  "freio": 20,
+  "giro": 2.13,
+  "valor": 649000,
+  "transito": 0.003,
+  "cores": [
+   "#c04329",
+   "#275372",
+   "#e4b13b"
+  ],
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.34
+    ],
+    [
+     0.486,
+     0.414
+    ],
+    [
+     0.435,
+     0.446
+    ],
+    [
+     0.239,
+     0.597
+    ],
+    [
+     -0.358,
+     0.613
+    ],
+    [
+     -0.5,
+     0.523
+    ]
+   ],
+   "cab": [
+    [
+     0.239,
+     0.597
+    ],
+    [
+     0.014,
+     1
+    ],
+    [
+     -0.146,
+     0.959
+    ],
+    [
+     -0.358,
+     0.613
+    ]
+   ]
+  },
+  "grade": "esportiva",
+  "aro": 2,
+  "interior": "#762c2d",
+  "farol_alt": 0.078,
+  "farol_larg": 0.43,
+  "lanterna_alt": 0.089,
+  "lanterna_larg": 0.467,
+  "led": true,
+  "portas": 2,
+  "aerofolio": true,
+  "banco_frente": 1.06
+ },
+ {
+  "id": "sobrado",
+  "nome": "Sobrado 1976 · Cupê clássico",
+  "classe": "carro",
+  "perfil": "cupe",
+  "comp": 4.617,
+  "larg": 1.807,
+  "alt": 1.399,
+  "entre_eixos": 2.738,
+  "roda": 0.326,
+  "massa": 1417,
+  "assentos": 2,
+  "vel_max": 52,
+  "acel": 9.4,
+  "freio": 14,
+  "giro": 1.89,
+  "valor": 116000,
+  "transito": 0.007,
+  "cores": [
+   "#ba8036",
+   "#623531",
+   "#2e4242"
+  ],
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.34
+    ],
+    [
+     0.486,
+     0.46
+    ],
+    [
+     0.435,
+     0.492
+    ],
+    [
+     0.115,
+     0.533
+    ],
+    [
+     -0.34,
+     0.572
+    ],
+    [
+     -0.5,
+     0.482
+    ]
+   ],
+   "cab": [
+    [
+     0.115,
+     0.533
+    ],
+    [
+     -0.006,
+     1
+    ],
+    [
+     -0.231,
+     0.99
+    ],
+    [
+     -0.34,
+     0.572
+    ]
+   ]
+  },
+  "grade": "cromada",
+  "aro": 1,
+  "interior": "#6c4c34",
+  "farol_alt": 0.12,
+  "farol_larg": 0.404,
+  "lanterna_alt": 0.139,
+  "lanterna_larg": 0.414,
+  "led": false,
+  "portas": 2,
+  "teto_contraste": "#2d2929"
+ },
+ {
+  "id": "oceano",
+  "nome": "Oceano V6 · Gran turismo",
+  "classe": "carro",
+  "perfil": "cupe",
+  "comp": 4.795,
+  "larg": 1.939,
+  "alt": 1.388,
+  "entre_eixos": 2.861,
+  "roda": 0.343,
+  "massa": 1714,
+  "assentos": 2,
+  "vel_max": 67,
+  "acel": 12.5,
+  "freio": 19,
+  "giro": 2.01,
+  "valor": 393500,
+  "transito": 0.004,
+  "cores": [
+   "#1b344f",
+   "#372c3b",
+   "#9f9d92"
+  ],
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.34
+    ],
+    [
+     0.486,
+     0.446
+    ],
+    [
+     0.435,
+     0.478
+    ],
+    [
+     0.157,
+     0.571
+    ],
+    [
+     -0.372,
+     0.579
+    ],
+    [
+     -0.5,
+     0.489
+    ]
+   ],
+   "cab": [
+    [
+     0.157,
+     0.571
+    ],
+    [
+     -0.035,
+     1
+    ],
+    [
+     -0.174,
+     0.99
+    ],
+    [
+     -0.372,
+     0.579
+    ]
+   ]
+  },
+  "grade": "cromada",
+  "aro": 0,
+  "interior": "#924b32",
+  "farol_alt": 0.078,
+  "farol_larg": 0.43,
+  "lanterna_alt": 0.089,
+  "lanterna_larg": 0.467,
+  "led": true,
+  "portas": 2,
+  "panoramico": true,
+  "banco_frente": 1.016
+ },
+ {
+  "id": "garoa",
+  "nome": "Garoa GL · Perua de viagem",
+  "classe": "carro",
+  "perfil": "perua",
+  "comp": 4.785,
+  "larg": 1.858,
+  "alt": 1.563,
+  "entre_eixos": 2.825,
+  "roda": 0.341,
+  "massa": 1546,
+  "assentos": 5,
+  "vel_max": 51,
+  "acel": 9.8,
+  "freio": 16,
+  "giro": 1.94,
+  "valor": 151400,
+  "transito": 0.015,
+  "cores": [
+   "#3c586c",
+   "#354b42",
+   "#733736"
+  ],
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.34
+    ],
+    [
+     0.486,
+     0.486
+    ],
+    [
+     0.435,
+     0.518
+    ],
+    [
+     0.227,
+     0.596
+    ],
+    [
+     -0.465,
+     0.608
+    ],
+    [
+     -0.5,
+     0.518
+    ]
+   ],
+   "cab": [
+    [
+     0.227,
+     0.596
+    ],
+    [
+     0.036,
+     1
+    ],
+    [
+     -0.371,
+     0.99
+    ],
+    [
+     -0.465,
+     0.608
+    ]
+   ]
+  },
+  "grade": "cromada",
+  "aro": 1,
+  "interior": "#4a4942",
+  "farol_alt": 0.12,
+  "farol_larg": 0.404,
+  "lanterna_alt": 0.139,
+  "lanterna_larg": 0.414,
+  "led": false,
+  "portas": 4,
+  "bagageiro": true
+ },
+ {
+  "id": "ilha",
+  "nome": "Ilha 7 · Minivan",
+  "classe": "carro",
+  "perfil": "minivan",
+  "comp": 4.672,
+  "larg": 1.88,
+  "alt": 1.771,
+  "entre_eixos": 2.874,
+  "roda": 0.334,
+  "massa": 1616,
+  "assentos": 7,
+  "vel_max": 44,
+  "acel": 8.5,
+  "freio": 15,
+  "giro": 1.88,
+  "valor": 157400,
+  "transito": 0.018,
+  "cores": [
+   "#922f36",
+   "#7a8086",
+   "#ccc5b2"
+  ],
+  "lateral": {
+   "low": [
+    [
+     -0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.2
+    ],
+    [
+     0.5,
+     0.34
+    ],
+    [
+     0.486,
+     0.444
+    ],
+    [
+     0.435,
+     0.476
+    ],
+    [
+     0.293,
+     0.58
+    ],
+    [
+     -0.477,
+     0.59
+    ],
+    [
+     -0.5,
+     0.5
+    ]
+   ],
+   "cab": [
+    [
+     0.293,
+     0.58
+    ],
+    [
+     0.057,
+     1
+    ],
+    [
+     -0.391,
+     1
+    ],
+    [
+     -0.477,
+     0.59
+    ]
+   ]
+  },
+  "grade": "simples",
+  "aro": 1,
+  "interior": "#493c32",
+  "farol_alt": 0.14,
+  "farol_larg": 0.326,
+  "lanterna_alt": 0.153,
+  "lanterna_larg": 0.285,
+  "led": false,
+  "portas": 4,
+  "rack": true,
+  "passo_fileira": 0.77,
+  "lugares_por_fileira": [
+   2,
+   3,
+   2
+  ]
+ }
+]
