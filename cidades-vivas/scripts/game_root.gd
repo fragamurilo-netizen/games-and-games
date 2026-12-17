@@ -23,7 +23,8 @@ var gore: GoreFx                 # sangue, furos de bala, cápsulas, explosões 
 var player: Player
 var camera: CameraRig
 var hud: Hud
-var horses: HorseHerds             ## manadas nos pastos e o cavalo do jogador
+var horses: HorseHerds             ## cavalos nos piquetes e o cavalo do jogador
+var wildlife: Wildlife             ## bichos do campo e do mato (data/animais.json)
 var piers: Array = []              ## píeres de pesca da cidade
 var doors: Array = []
 var rng := RandomNumberGenerator.new()
@@ -34,6 +35,10 @@ var _light_t := 0.0
 var _cut: Building
 var _night := false
 var _down := false
+var _wanted := 0                   ## nível de procurado (luz do DualSense)
+var _pad_dir := Vector3.FORWARD    ## mira do controle: direção no chão
+var _pad_dist := 3.0
+var _pad_bino := Vector3.ZERO      ## binóculo no controle: quanto o ponto de vista andou
 
 signal progress(frac: float, label: String)   ## em etapas: quanto da abertura já foi e o que vem
 signal ready_to_play                           ## partida montada (em etapas ou de uma vez)
@@ -189,6 +194,10 @@ func _build() -> void:
 	world.add_child(horses)
 	horses.setup(self, costa)
 	horses.place_player_horse(player.global_position)
+	if costa:
+		wildlife = Wildlife.new()
+		world.add_child(wildlife)
+		wildlife.setup(self, costa)
 	camera.zoom = 22.0
 	camera._apply(true)
 	await _stage("jogador", "interface")
@@ -203,7 +212,8 @@ func _build() -> void:
 	player.taxi_menu.connect(hud.show_taxi_menu)
 	traffic.taxi_arrived.connect(player.on_taxi_arrived)
 	await _stage("interface", "luzes")
-	for i in 14:
+	# luzes de poste de verdade perto da câmera (o resto da rua usa a poça de luz do CostaVerde)
+	for i in 22:
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.82, 0.58)
 		l.light_energy = 2.6
@@ -215,6 +225,7 @@ func _build() -> void:
 		_lamp_pool.append(l)
 	Clock.hour_changed.connect(func(_h: int) -> void: player.wake_if_morning())
 	# vidro, cerca ou hidrante quebrado: barulho assusta quem está perto; de propósito é crime
+	Bus.wanted_changed.connect(func(lv: int) -> void: _wanted = lv)
 	Bus.broken.connect(func(pos: Vector3, kind: String, by_player: bool) -> void:
 		sim.scare(pos, 12.0 if kind == "vidro" else 8.0, "barulho", by_player)
 		if by_player:
@@ -291,6 +302,18 @@ func _inputs() -> void:
 			var mb := InputEventMouseButton.new()
 			mb.button_index = pair[1]
 			InputMap.action_add_event(pair[0], mb)
+	# controle (DualSense, Xbox, 8BitDo...): ver scripts/core/pad.gd
+	Pad.bind_actions()
+
+
+func _input(ev: InputEvent) -> void:
+	if Pad.note(ev) and hud:
+		hud.on_pad_switched()
+	# R1 + R3 alterna a câmera isométrica/aberta (para controles sem touchpad)
+	if ev is InputEventJoypadButton and ev.pressed and (ev as InputEventJoypadButton).button_index == JOY_BUTTON_RIGHT_STICK \
+			and Pad.button(JOY_BUTTON_RIGHT_SHOULDER) and not get_tree().paused:
+		camera.toggle_view()
+		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(ev: InputEvent) -> void:
@@ -322,7 +345,10 @@ func _process(delta: float) -> void:
 	if player == null:
 		return
 	var mouse := get_viewport().get_mouse_position()
-	if not player.aim_lock:
+	if Pad.active:
+		_pad_frame(delta)
+		mouse = camera.cam.unproject_position(player.aim_point)
+	elif not player.aim_lock:
 		player.aim_point = camera.ground_point(mouse, player.global_position.y)
 	# binóculo: a câmera vai até onde o mouse aponta
 	if player.binoculars:
@@ -331,6 +357,13 @@ func _process(delta: float) -> void:
 		camera.offset = camera.offset.lerp(off.limit_length(75.0), clampf(delta * 3.0, 0.0, 1.0))
 		camera.zoom = 11.0
 		hud.show_person(_person_under_mouse(mouse))
+	elif player.aim and player.mode == Player.FOOT and player.call("_firearm"):
+		# mirando com arma de fogo: a câmera adianta um pouco para o lado do alvo
+		var off2 := player.aim_point - player.global_position
+		off2.y = 0
+		camera.offset = camera.offset.lerp((off2 * 0.35).limit_length(7.0), clampf(delta * 4.0, 0.0, 1.0))
+		if hud.dossier.visible:
+			hud.show_person(null)
 	else:
 		camera.offset = camera.offset.lerp(Vector3.ZERO, clampf(delta * 5.0, 0.0, 1.0))
 		if hud.dossier.visible:
@@ -344,12 +377,76 @@ func _process(delta: float) -> void:
 		interiors.focus = player.global_position
 		interiors.night = is_night()
 	RenderingServer.global_shader_parameter_set("cv_focus", player.global_position)
-	RenderingServer.global_shader_parameter_set("cv_xray", 3.2 if player.mode in [Player.FOOT, Player.USE, Player.SLEEP] else 0.0)
 	_update_cut()
 	_light_t -= delta
 	if _light_t <= 0.0:
 		_light_t = 0.5
 		_update_lights(focus)
+
+
+## Controle: o analógico direito mira (a pé), espia (binóculo) ou gira a câmera (no veículo e no
+## cavalo, ou a pé segurando R1). Também cuida da luz do DualSense.
+func _pad_frame(delta: float) -> void:
+	var rs := Pad.stick(true)
+	Pad.update_light(delta, player.health, _wanted)
+	var cam_mode := player.mode != Player.FOOT or Pad.button(JOY_BUTTON_RIGHT_SHOULDER)
+	if hud.wheel and hud.wheel.is_open:
+		return
+	if cam_mode and not player.binoculars:
+		if rs != Vector2.ZERO:
+			camera.yaw_deg -= rs.x * CameraRig.KEY_YAW_SPEED * 1.2 * delta
+			camera.tilt(rs.y * CameraRig.KEY_PITCH_SPEED * delta * (-1.0 if camera.invert_y else 1.0))
+		if player.mode != Player.FOOT:
+			return
+		rs = Vector2.ZERO
+	if player.aim_lock:
+		return
+	var pos := player.global_position
+	var world := camera.right_flat() * rs.x - camera.forward_flat() * rs.y
+	if player.binoculars:
+		# espia: o analógico empurra o ponto de vista, que fica onde parou
+		_pad_bino = (_pad_bino + world * 45.0 * delta).limit_length(75.0)
+		player.aim_point = pos + _pad_bino
+		return
+	_pad_bino = Vector3.ZERO
+	var aiming: bool = player.aim or Input.is_action_pressed("atacar")
+	if world.length() > 0.05:
+		_pad_dir = world.normalized()
+		_pad_dist = lerpf(3.0, 18.0, rs.length())
+	elif not aiming:
+		# sem mira: a frente do personagem (soco, empurrão e arremesso vão para onde ele olha)
+		var f: Vector3 = player.global_transform.basis.z
+		f.y = 0.0
+		if f.length() > 0.01:
+			_pad_dir = f.normalized()
+		_pad_dist = 3.0
+	var aim_p := pos + _pad_dir * _pad_dist
+	if aiming:
+		aim_p = _pad_assist(pos, aim_p)
+	player.aim_point = aim_p
+
+
+## Ajuda de mira do controle: puxa para a pessoa mais perto da linha (até 9°, 32 m).
+func _pad_assist(pos: Vector3, aim_p: Vector3) -> Vector3:
+	var best: NpcBody = null
+	var bd := deg_to_rad(9.0)
+	for nb: NpcBody in npcs.bodies.values():
+		if not nb.visible:
+			continue
+		var to := nb.global_position - pos
+		to.y = 0.0
+		var dl := to.length()
+		if dl < 1.0 or dl > 32.0:
+			continue
+		var ang := absf(to.normalized().signed_angle_to(_pad_dir, Vector3.UP))
+		if ang < bd:
+			bd = ang
+			best = nb
+	if best == null:
+		return aim_p
+	var p := best.global_position
+	p.y = pos.y
+	return p
 
 
 func _person_under_mouse(mouse: Vector2) -> Person:
@@ -377,7 +474,12 @@ func _update_cut() -> void:
 	var b: Building = info["building"]
 	# sentado, deitado ou usando um móvel o jogador continua dentro: o recorte não pode sumir
 	var inside: bool = b != null and bool(info["inside"]) and player.mode in [Player.FOOT, Player.USE, Player.SLEEP]
-	if inside:
+	camera.indoor = inside
+	# câmera aberta (V) dentro de casa é uma câmera comum: paredes e teto ficam, nada de raio-x
+	var persp := camera.is_perspective()
+	var xray := player.mode in [Player.FOOT, Player.USE, Player.SLEEP] and not (persp and inside)
+	RenderingServer.global_shader_parameter_set("cv_xray", 3.2 if xray else 0.0)
+	if inside and not persp:
 		var fi: int = info["floor"]
 		if _cut != b:
 			if _cut:

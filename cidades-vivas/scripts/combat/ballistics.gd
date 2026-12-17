@@ -104,7 +104,7 @@ static func trace(world: World3D, from: Vector3, dir: Vector3, max_d: float, pen
 		if pen_left <= 0.0:
 			end = p
 			break
-		if GoreFx.current and mat != "vidro":
+		if GoreFx.current and mat != "vidro" and mat != "carne":
 			GoreFx.current.bullet_hole(p, hit["normal"], mat)
 		if col is CollisionObject3D and (col is Vehicle or col is Breakable or col is RigidBody3D):
 			ex.append((col as CollisionObject3D).get_rid())
@@ -114,6 +114,47 @@ static func trace(world: World3D, from: Vector3, dir: Vector3, max_d: float, pen
 			start = p + dir * (0.12 if mat in ["drywall", "madeira"] else 0.22)
 			left -= 0.2
 	return {"fim": end, "acertos": hits}
+
+
+## Prévia sem efeito de um projétil (a mira usa): segue o mesmo caminho de `trace`, com a mesma
+## penetração por material, mas não fere, não fura e passa por gente. Devolve {para: onde a bala
+## para (Vector3.INF se chega a `max_d`), atravessa: [pontos onde passa por vidro, madeira, lataria]}.
+static func preview(world: World3D, from: Vector3, dir: Vector3, max_d: float, pen: float, exclude: Array = []) -> Dictionary:
+	var space := world.direct_space_state
+	var res: Dictionary = DB.arms.get("resistencia", {})
+	var start := from
+	var left := max_d
+	var pen_left := pen
+	var ex: Array = exclude.duplicate()
+	var through: Array = []
+	for step in 10:
+		if left <= 0.01:
+			break
+		var q := PhysicsRayQueryParameters3D.create(start, start + dir * left, MASK_SHOT)
+		q.exclude = ex
+		q.collide_with_areas = false
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			break
+		var p: Vector3 = hit["position"]
+		var col: Object = hit["collider"]
+		left -= (p - start).length()
+		if _actor_of(col) != null or (col is RigidBody3D and (col as Node).is_in_group("partes_soltas")):
+			ex.append((col as CollisionObject3D).get_rid())
+			start = p + dir * 0.01
+			continue
+		var mat := material_of(col, p, dir)
+		pen_left -= float(res.get(mat, 70))
+		if pen_left <= 0.0:
+			return {"para": p, "atravessa": through}
+		through.append(p)
+		if col is CollisionObject3D and (col is Vehicle or col is Breakable or col is RigidBody3D):
+			ex.append((col as CollisionObject3D).get_rid())
+			start = p + dir * 0.02
+		else:
+			start = p + dir * (0.12 if mat in ["drywall", "madeira"] else 0.22)
+			left -= 0.2
+	return {"para": Vector3.INF, "atravessa": through}
 
 
 ## Pessoa (NpcBody, Player, Cop) atrás de um colisor (cápsula ou osso do ragdoll).

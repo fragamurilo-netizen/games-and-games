@@ -418,7 +418,7 @@ def build_creeks(src, g, nz, h, info, rivers, river_acc, lakes, water_big, plan,
 
 ROAD_CLASSES = {
     # classe: (id, meia largura do leito, rampa máx, faixa de transição)
-    "rua": (0, 4.0, 0.16, 6.0),
+    "rua": (0, 5.2, 0.16, 6.0),     # 2 faixas de 3 m + vaga de 2,2 m dos dois lados
     "avenida": (1, 8.5, 0.10, 10.0),
     "viela": (2, 1.6, 0.4, 3.0),
     "rodovia": (3, 6.0, 0.10, 34.0),

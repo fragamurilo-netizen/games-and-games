@@ -50,6 +50,15 @@ var trunks: Array = []                # [Vector3 pos, raio, altura]
 var plants: Dictionary = {}           # espécie -> Array[Transform3D]
 var lamps: Array = []                 # Transform3D
 var lights: Array = []                # Vector3 (luz de rua)
+var poles: Dictionary = {}            # poste de rua (id do objeto) -> [Transform3D]
+var glows: Array = []                 # Vector3: chão iluminado embaixo de cada luz (poça de luz à noite)
+var _doors: PackedVector2Array = []   # porta (meio da fachada) de cada prédio perto da célula
+var _pole_i := 0
+var trails_buf := GeoBuf.new()        # trilhas e caminhos de terra (WildBuilder)
+var falls_buf := GeoBuf.new()         # lâminas e espuma das cachoeiras
+var waters: Array = []                # [{poly: PackedVector2Array, y, kind, flow?}] lagoas e poços
+var fires: Array = []                 # Vector3 de fogueiras (chama e fumaça)
+var mists: Array = []                 # Vector3 de névoa no pé das quedas
 
 
 static func build(d: WorldData, v: Vegetation, ccx: int, ccz: int) -> WorldCell:
@@ -74,6 +83,9 @@ func _run() -> void:
 		if int(floor(float(b["x"]) / CELL)) == cx and int(floor(float(b["z"]) / CELL)) == cz:
 			_building(b)
 		_occ_rect(b["x"], b["z"], b["w"] + 2.0, b["d"] + 2.0, b["rot"])
+		# frente = +Z local, virada para a rua: poste não fica na porta
+		var fr := Basis(Vector3.UP, float(b["rot"])) * Vector3(0, 0, float(b["d"]) * 0.5)
+		_doors.append(Vector2(float(b["x"]) + fr.x, float(b["z"]) + fr.z))
 	for a: Dictionary in data.areas_in_cell(cx, cz):
 		var tipo := String(a["tipo"])
 		if tipo == "campo_terra" or tipo == "campo_grama" or tipo == "cemiterio":
@@ -86,6 +98,8 @@ func _run() -> void:
 		var home := (rd["pts"] as PackedVector3Array)[0]
 		var mine := int(floor(home.x / CELL)) == cx and int(floor(home.z / CELL)) == cz
 		_road(rd, mine)
+	WildBuilder.build(self)
+	WildBuilder.scree(self)
 	_vegetation()
 
 
@@ -288,7 +302,7 @@ func _road(rd: Dictionary, mine: bool) -> void:
 	var city := cls == WorldData.RUA or cls == WorldData.AVENIDA
 	if not profiled:
 		pts = data.anchor_bridges(pts, fl)
-	var sw := 3.5 if cls == WorldData.AVENIDA else (2.4 if cls == WorldData.RUA else 0.0)
+	var sw: float = WorldData.SIDEWALK[cls]
 	# ocupação (plantas não nascem no leito)
 	var s_acc := 0.0
 	for i in np:
@@ -513,12 +527,10 @@ func _portal(out_p: Vector3, in_p: Vector3, hw: float) -> void:
 
 
 func _street_furniture(rd: Dictionary, pts: PackedVector3Array, fl: PackedByteArray, normals: Array, hw: float, sw: float) -> void:
+	_street_poles(pts, fl, normals, hw)
 	var every_tree: float = veg.street.get("arvore_cada", 17.0)
-	var every_lamp: float = veg.street.get("poste_cada", 32.0)
 	var arc := 0.0
 	var next_tree := rng.randf_range(2.0, every_tree)
-	var next_lamp := rng.randf_range(4.0, every_lamp)
-	var side := 1.0 if rng.randf() < 0.5 else -1.0
 	var di := data.district_info(pts[0].x, pts[0].z)
 	var orla := String(di.get("estilo", "")) == "orla_alta"
 	for i in pts.size() - 1:
@@ -526,17 +538,6 @@ func _street_furniture(rd: Dictionary, pts: PackedVector3Array, fl: PackedByteAr
 		var p1 := pts[i + 1]
 		var seg := Vector2(p1.x - p0.x, p1.z - p0.z).length()
 		var junction := ((fl[i] | fl[i + 1]) & 3) != 0
-		while next_lamp < arc + seg:
-			var t := (next_lamp - arc) / maxf(seg, 0.01)
-			var p := p0.lerp(p1, t)
-			var nn: Vector3 = normals[i]
-			if not junction:
-				var lp := p + nn * side * (hw + 0.6)
-				var dir := -nn * side
-				lamps.append(Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.z)), Vector3(lp.x, _ground(lp.x, lp.z) + 0.2, lp.z)))
-				lights.append(lp + dir * 1.6 + Vector3(0, 6.6, 0))
-				side = -side
-			next_lamp += every_lamp
 		while next_tree < arc + seg:
 			var t := (next_tree - arc) / maxf(seg, 0.01)
 			var p := p0.lerp(p1, t)
@@ -552,6 +553,87 @@ func _street_furniture(rd: Dictionary, pts: PackedVector3Array, fl: PackedByteAr
 				_plant(sp, Vector3(tp.x, _ground(tp.x, tp.z) + 0.15, tp.z), rng.randf_range(0.8, 1.15))
 			next_tree += every_tree * rng.randf_range(0.8, 1.25)
 		arc += seg
+
+
+func _street_poles(pts: PackedVector3Array, fl: PackedByteArray, normals: Array, hw: float) -> void:
+	## Postes de concreto com braço para a rua nos dois lados, alternados (um lado começa meio
+	## vão depois do outro), a cada `poste_cada` metros de cada lado. Nunca no cruzamento (a
+	## distância ao longo da via até o ponto de cruzamento tem de passar de `poste_esquina`),
+	## nem em ponte, nem na frente da porta de um prédio. Um a cada tantos leva transformador,
+	## outro a lixeira (como em Porto Aurora, data/rua.json "mobiliario").
+	var every: float = veg.street.get("poste_cada", 30.0)
+	var corner: float = veg.street.get("poste_esquina", 12.0)
+	var mob: Dictionary = DB.street.get("mobiliario", {})
+	var pole_id := str(mob.get("poste", "poste_concreto"))
+	var trafo_every := int(mob.get("poste_trafo_cada", 0))
+	var bin_every := int(mob.get("poste_lixeira_cada", 0))
+	var np := pts.size()
+	# comprimento acumulado e onde ficam os cruzamentos
+	var arcs := PackedFloat32Array()
+	arcs.resize(np)
+	var junc := PackedFloat32Array()
+	var run_a := -1.0
+	for i in np:
+		if i > 0:
+			arcs[i] = arcs[i - 1] + Vector2(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z).length()
+		# o assador marca uns 3 pontos seguidos em volta de cada cruzamento: o meio deles é a esquina
+		if fl[i] & WorldData.V_JUNCTION:
+			if run_a < 0.0:
+				run_a = arcs[i]
+		elif run_a >= 0.0:
+			junc.append((run_a + arcs[i - 1]) * 0.5)
+			run_a = -1.0
+	if run_a >= 0.0:
+		junc.append((run_a + arcs[np - 1]) * 0.5)
+	var total := arcs[np - 1]
+	var phase := rng.randf_range(0.0, every)
+	for side: float in [-1.0, 1.0]:
+		var t := phase + (every * 0.5 if side > 0.0 else 0.0)
+		var i := 0
+		while t < total:
+			while i < np - 2 and arcs[i + 1] < t:
+				i += 1
+			var ok := true
+			for ja in junc:
+				if absf(ja - t) < corner:
+					ok = false
+					break
+			if ok and ((fl[i] | fl[i + 1]) & (WorldData.V_BRIDGE | WorldData.V_TUNNEL)) != 0:
+				ok = false
+			if not ok:
+				t += 3.0     # passou do cruzamento: tenta logo depois
+				continue
+			var f := (t - arcs[i]) / maxf(arcs[i + 1] - arcs[i], 0.01)
+			var nn: Vector3 = (normals[i] as Vector3).lerp(normals[i + 1], f).normalized()
+			var lp := pts[i].lerp(pts[i + 1], f) + nn * side * (hw + 0.6)
+			var lp2 := Vector2(lp.x, lp.z)
+			var at_door := false
+			for d in _doors:
+				if d.distance_squared_to(lp2) < 6.25:
+					at_door = true
+					break
+			if at_door:
+				t += 2.5
+				continue
+			var obj := pole_id
+			_pole_i += 1
+			if trafo_every > 0 and _pole_i % trafo_every == 2:
+				obj = pole_id + "_trafo"
+			elif bin_every > 0 and _pole_i % bin_every == 1:
+				obj = pole_id + "_lixeira"
+			if not DB.objects.has(obj):
+				obj = pole_id if DB.objects.has(pole_id) else "poste_luz"
+			var dir := -nn * side
+			var xf := Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.z)), Vector3(lp.x, _ground(lp.x, lp.z) + 0.2, lp.z))
+			if not poles.has(obj):
+				poles[obj] = []
+			(poles[obj] as Array).append(xf)
+			var lr: Array = (DB.objects[obj] as Dictionary).get("luz_rua", {}).get("t", [0, 6.8, 1.6])
+			var lpos := xf * Vector3(float(lr[0]), float(lr[1]), float(lr[2]))
+			lights.append(lpos)
+			glows.append(Vector3(lpos.x, _ground(lpos.x, lpos.z), lpos.z))
+			trunks.append([xf.origin, 0.2, 4.0])
+			t += every
 
 
 func _rural_fence(pts: PackedVector3Array, fl: PackedByteArray, normals: Array, off: float) -> void:
@@ -1021,6 +1103,7 @@ func _area(a: Dictionary) -> void:
 				var lp: Vector3 = corners[k].lerp(origin, 0.28)
 				lamps.append(Transform3D(Basis(Vector3.UP, float(a["rot"]) + k * PI * 0.5), Vector3(lp.x, _ground(lp.x, lp.z) + 0.1, lp.z)))
 				lights.append(Vector3(lp.x, _ground(lp.x, lp.z) + 6.4, lp.z))
+				glows.append(Vector3(lp.x, _ground(lp.x, lp.z), lp.z))
 		"campo_terra", "campo_grama":
 			var grass := tipo == "campo_grama"
 			var gmin := 1e9
@@ -1189,6 +1272,7 @@ func _beach(bp: Dictionary) -> void:
 			var lp: Vector3 = at.call(w + 5.4, 0.0)
 			lamps.append(Transform3D(Basis(Vector3.UP, face + PI), lp + Vector3(0, 0.1, 0)))
 			lights.append(lp + Vector3(0, 6.4, 0))
+			glows.append(lp)
 		if r.randf() < 0.75:
 			_plant("coqueiro", at.call(w - 4.0, r.randf_range(-9.0, 9.0)), r.randf_range(0.85, 1.15))
 		if i % 5 == 2:
@@ -1332,6 +1416,40 @@ func _plant(sp: String, p: Vector3, s: float) -> void:
 		trunks.append([p, cr * s, 4.0])
 
 
+func _plant_xf(sp: String, xf: Transform3D) -> void:
+	## Planta (ou pedra) com transformação livre: escala diferente por eixo, virada.
+	if data.pa_rect.grow(4.0).has_point(Vector2(xf.origin.x, xf.origin.z)):
+		return
+	if not plants.has(sp):
+		plants[sp] = []
+	(plants[sp] as Array).append(xf)
+
+
+func trails_buf_strip(a: Vector3, b: Vector3, width: float, col: Color) -> void:
+	## Caminho de terra reto de a até b (entrada de casa, acesso ao sítio).
+	var L := Vector2(b.x - a.x, b.z - a.z).length()
+	if L < 0.5:
+		return
+	var dir := Vector3(b.x - a.x, 0, b.z - a.z) / L
+	var nn := Vector3(-dir.z, 0, dir.x) * (width * 0.5)
+	var segs := maxi(1, int(ceil(L / 2.5)))
+	var pl := Vector3.ZERO
+	var pr := Vector3.ZERO
+	for k in segs + 1:
+		var p := a + dir * (L * k / segs)
+		var l := p - nn
+		var r := p + nn
+		l.y = _ground(l.x, l.z) + 0.07
+		r.y = _ground(r.x, r.z) + 0.07
+		if k > 0:
+			trails_buf.quad(pl, pr, r, l, Vector3.UP, col, Vector2(-width * 0.5, 0), Vector2(width * 0.5, 0), Vector2(width * 0.5, 2.5), Vector2(-width * 0.5, 2.5), Vector2(0, 0))
+		pl = l
+		pr = r
+		_occ_mark(p.x, p.z)
+		_occ_mark(l.x, l.z)
+		_occ_mark(r.x, r.z)
+
+
 func _biome_key(b: int, hh: float) -> String:
 	match b:
 		WorldData.MATA:
@@ -1413,11 +1531,26 @@ func _vegetation() -> void:
 			if capim > 0.0 and rng.randf() < capim * 0.5:
 				_plant(String(bd.get("capim_tipo", "capim")), Vector3(x + rng.randf_range(-1, 1), hh - 0.05, z + rng.randf_range(-1, 1)), rng.randf_range(0.7, 1.4))
 			if bd.get("fileiras", false):
+				if bd.has("sub_bosque") and rng.randf() < (base * base) / pow(float((bd["sub_bosque"] as Dictionary).get("espaco", 7.0)), 2.0):
+					_plant(_choose((bd["sub_bosque"] as Dictionary)["especies"]), Vector3(x, hh - 0.08, z), rng.randf_range(0.7, 1.2))
 				continue
 			var esp: float = bd.get("espaco", 10.0)
-			if rng.randf() < (base * base) / (esp * esp):
+			# mata fechada e clareiras: a densidade muda devagar pelo terreno
+			var dens := 1.0
+			if bd.has("densidade_ruido"):
+				var dr: Array = bd["densidade_ruido"]
+				var nz := WorldData._vnoise(x / 95.0 + 17.0, z / 95.0 - 9.0) * 0.7 + WorldData._vnoise(x / 31.0, z / 31.0) * 0.3
+				dens = lerpf(float(dr[0]), float(dr[1]), smoothstep(0.25, 0.75, nz))
+			if rng.randf() < (base * base) / (esp * esp) * dens:
 				var sp := _choose(bd["especies"])
 				_plant(sp, Vector3(x, hh - 0.1, z), rng.randf_range(0.75, 1.3))
+			elif bd.has("sub_bosque"):
+				var sb: Dictionary = bd["sub_bosque"]
+				var se: float = sb.get("espaco", 3.0)
+				if rng.randf() < (base * base) / (se * se) * clampf(dens, 0.6, 1.4):
+					var sq := Vector3(x + rng.randf_range(-1.2, 1.2), 0, z + rng.randf_range(-1.2, 1.2))
+					sq.y = grid_h(sq.x, sq.z) - 0.08
+					_plant(_choose(sb["especies"]), sq, rng.randf_range(0.7, 1.3))
 	# 2) lavouras em fileiras: talhões de 60 m com ângulo próprio
 	var tile := 62.5
 	for tj in 4:

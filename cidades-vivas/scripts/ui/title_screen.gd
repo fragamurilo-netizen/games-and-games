@@ -26,6 +26,8 @@ var loading: Label
 var _items: Array = []         # [Label, id, habilitado]
 var _sel := 0
 var _busy := false
+var _hint: Label
+var _stick_dir := 0              # analógico no menu: só anda um item por empurrada
 var main: Node
 
 
@@ -80,8 +82,9 @@ func _ready() -> void:
 	foot.offset_bottom = -36
 	add_child(foot)
 	var hint := _label("↑ ↓  escolher     Enter  confirmar", f_med, 20, Color(1, 1, 1, 0.6))
+	_hint = hint
 	hint.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	hint.offset_left = -420
+	hint.offset_left = -620
 	hint.offset_top = -64
 	hint.offset_right = -60
 	hint.offset_bottom = -36
@@ -141,6 +144,11 @@ func _refresh() -> void:
 
 
 func _unhandled_input(ev: InputEvent) -> void:
+	if Pad.note(ev):
+		_hint.text = ("↑ ↓  escolher     %s  confirmar" % Pad.label("a")) if Pad.active else "↑ ↓  escolher     Enter  confirmar"
+	if not _busy and (ev is InputEventJoypadButton or ev is InputEventJoypadMotion):
+		_pad_input(ev)
+		return
 	if _busy or not (ev is InputEventKey) or not ev.is_pressed():
 		return
 	var k := (ev as InputEventKey).physical_keycode
@@ -159,6 +167,43 @@ func _unhandled_input(ev: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+## Controle no menu: direcional ou analógico escolhe, ✕/A confirma, ○/B volta das opções.
+## Dentro das opções a navegação é a do Godot (foco), que já entende o controle.
+func _pad_input(ev: InputEvent) -> void:
+	var step := 0
+	if ev is InputEventJoypadMotion:
+		var m := ev as InputEventJoypadMotion
+		if m.axis != JOY_AXIS_LEFT_Y:
+			return
+		var dir := 0 if absf(m.axis_value) < 0.5 else signi(int(signf(m.axis_value)))
+		if dir == _stick_dir:
+			return
+		_stick_dir = dir
+		step = dir
+	else:
+		var b := ev as InputEventJoypadButton
+		if not b.pressed:
+			return
+		if options_panel.visible:
+			if b.button_index == JOY_BUTTON_B:
+				_close_options()
+				get_viewport().set_input_as_handled()
+			return
+		match b.button_index:
+			JOY_BUTTON_DPAD_DOWN:
+				step = 1
+			JOY_BUTTON_DPAD_UP:
+				step = -1
+			JOY_BUTTON_A, JOY_BUTTON_START:
+				_activate()
+				get_viewport().set_input_as_handled()
+				return
+	if step != 0 and not options_panel.visible:
+		_sel = posmod(_sel + step, _items.size())
+		_refresh()
+		get_viewport().set_input_as_handled()
+
+
 func _activate() -> void:
 	if _busy:
 		return
@@ -173,6 +218,8 @@ func _activate() -> void:
 		"opcoes":
 			options_panel.visible = true
 			menu.modulate.a = 0.35
+			if Pad.active:
+				_first_focus(options_panel)
 		"sair":
 			get_tree().quit()
 
@@ -212,9 +259,9 @@ func _build_options() -> void:
 	options_panel.add_theme_stylebox_override("panel", s)
 	options_panel.set_anchors_preset(Control.PRESET_CENTER)
 	options_panel.offset_left = -60
-	options_panel.offset_top = -220
+	options_panel.offset_top = -310
 	options_panel.offset_right = 560
-	options_panel.offset_bottom = 220
+	options_panel.offset_bottom = 310
 	options_panel.visible = false
 	add_child(options_panel)
 	var o := load_options()
@@ -239,10 +286,39 @@ func _build_options() -> void:
 	v.add_child(_style_ctrl(inv))
 	v.add_child(_slider("Sensibilidade da câmera", "sens_camera", 0.08, 0.8, float(o["sens_camera"])))
 	v.add_child(_slider("Volume geral", "volume", 0.0, 1.0, float(o["volume"])))
+	# mira das armas (hud_crosshair.gd)
+	v.add_child(_slider("Tamanho da mira", "mira_tamanho", 0.6, 1.8, float(o["mira_tamanho"])))
+	var cor := HBoxContainer.new()
+	cor.add_theme_constant_override("separation", 16)
+	cor.add_child(_label("Cor da mira", f_body, 20, DIM))
+	var ob := OptionButton.new()
+	var keys: Array = HudCrosshair.COLORS.keys()
+	for i in keys.size():
+		ob.add_item(String(keys[i]).capitalize(), i)
+		if keys[i] == String(o["mira_cor"]):
+			ob.select(i)
+	ob.item_selected.connect(func(i: int) -> void: _set_opt("mira_cor", keys[i]))
+	cor.add_child(_style_ctrl(ob))
+	v.add_child(cor)
+	var ln := CheckButton.new()
+	ln.text = "Linha do cano ao mirar"
+	ln.button_pressed = bool(o["mira_linha"])
+	ln.toggled.connect(func(on: bool) -> void: _set_opt("mira_linha", on))
+	v.add_child(_style_ctrl(ln))
 	var back := Button.new()
 	back.text = "Voltar (Esc)"
 	back.pressed.connect(_close_options)
 	v.add_child(_style_ctrl(back))
+
+
+func _first_focus(n: Node) -> bool:
+	for c in n.get_children():
+		if c is BaseButton or c is Range:
+			(c as Control).grab_focus()
+			return true
+		if _first_focus(c):
+			return true
+	return false
 
 
 func _style_ctrl(c: Control) -> Control:
@@ -282,7 +358,8 @@ func _set_opt(key: String, val: Variant) -> void:
 
 
 static func load_options() -> Dictionary:
-	var o := {"tela_cheia": false, "vsync": true, "inverter_y": false, "sens_camera": 0.28, "volume": 0.8}
+	var o := {"tela_cheia": false, "vsync": true, "inverter_y": false, "sens_camera": 0.28, "volume": 0.8,
+		"mira_tamanho": 1.0, "mira_cor": "branco", "mira_linha": true}
 	var cf := ConfigFile.new()
 	if cf.load(OPTIONS_PATH) == OK:
 		for k: String in o:

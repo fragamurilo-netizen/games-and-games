@@ -868,9 +868,11 @@ func _sense(c: RCar, near: bool) -> void:
 			stats["contornos"] += 1
 	# sirene atrás: encosta à direita e quase para
 	var yield_now := false
-	for sv: Vehicle in _sirens:
-		if not is_instance_valid(sv):
+	# A viatura pode sair do mapa entre duas atualizações da lista.
+	for entry: Variant in _sirens:
+		if not is_instance_valid(entry):
 			continue
+		var sv := entry as Vehicle
 		var rel := sv.global_position - c.v.global_position
 		var fwd := c.v.global_transform.basis.z
 		if rel.length() < 70.0 and rel.dot(fwd) < 4.0 and sv.global_transform.basis.z.dot(fwd) > 0.3 and absf(sv.speed) > 2.0:

@@ -145,6 +145,18 @@ static func _quadra(r: CityBuilder.Result, cfg: Dictionary, q: Dictionary, solid
 		s.lots.append(lt)
 	if s.lots.is_empty():
 		return
+	# faixa entre a fachada e a calçada: fica livre (nada de muro na frente de loja ou de casa)
+	var fronts: Array = []
+	for lt: Lot in s.lots:
+		var fr := lt.rect
+		if lt.front.y > 0.5:
+			fronts.append(Rect2(fr.position.x - 0.5, fr.end.y - 0.3, fr.size.x + 1.0, s.R.end.y - fr.end.y + 1.0))
+		elif lt.front.y < -0.5:
+			fronts.append(Rect2(fr.position.x - 0.5, s.R.position.y - 0.7, fr.size.x + 1.0, fr.position.y - s.R.position.y + 1.0))
+		elif lt.front.x > 0.5:
+			fronts.append(Rect2(fr.end.x - 0.3, fr.position.y - 0.5, s.R.end.x - fr.end.x + 1.0, fr.size.y + 1.0))
+		elif lt.front.x < -0.5:
+			fronts.append(Rect2(s.R.position.x - 0.7, fr.position.y - 0.5, fr.position.x - s.R.position.x + 1.0, fr.size.y + 1.0))
 	# áreas que não são de ninguém: quadra de esporte e o que estiver solto no miolo
 	var open_rects: Array = []
 	for qe in qd.get("quadras_esporte", []):
@@ -175,6 +187,10 @@ static func _quadra(r: CityBuilder.Result, cfg: Dictionary, q: Dictionary, solid
 				var in_open := false
 				for orr: Rect2 in open_rects:
 					if orr.has_point(p):
+						in_open = true
+						break
+				for frr: Rect2 in fronts:
+					if frr.has_point(p):
 						in_open = true
 						break
 				if not in_open:
@@ -288,6 +304,8 @@ static func _walls(r: CityBuilder.Result, cfg: Dictionary, s: Q, solid: MeshBatc
 			za -= _ext(s, line_i - 1, line_i, j0 - 1, true)
 			zb += _ext(s, line_i - 1, line_i, j, true)
 			var lt: Lot = s.lots[int(e[1])]
+			if e[0] == "frente" and lt.kind != "casa":
+				continue
 			_wall_run(r, s, solid, body, Vector2(x, za), Vector2(x, zb), h_fr if e[0] == "frente" else h_div, t, lt.wall_mat, e[0] == "frente" and lt.kind == "casa" and zb - za >= gate_min)
 	for line_j in range(0, s.nz + 1):
 		var i := 0
@@ -305,6 +323,8 @@ static func _walls(r: CityBuilder.Result, cfg: Dictionary, s: Q, solid: MeshBatc
 			xa -= _ext(s, line_j - 1, line_j, i0 - 1, false)
 			xb += _ext(s, line_j - 1, line_j, i, false)
 			var lt: Lot = s.lots[int(e[1])]
+			if e[0] == "frente" and lt.kind != "casa":
+				continue
 			_wall_run(r, s, solid, body, Vector2(xa, z), Vector2(xb, z), h_fr if e[0] == "frente" else h_div, t, lt.wall_mat, e[0] == "frente" and lt.kind == "casa" and xb - xa >= gate_min)
 
 

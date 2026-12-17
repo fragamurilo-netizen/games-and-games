@@ -539,6 +539,21 @@ O que falta, além dos itens 2 a 6 acima:
 `sim_test --horas=24` e `physics_test` não foram rodados depois das mudanças do rosto e do cabelo.
 Fotos: `xvfb-run` + `mesa-vulkan-drivers`, `--tool=preview_anatomy --so=rosto|corpo|cabeca`.
 
+### Rodada 3 (2026-12-16) · branch `claude/project-thread-we5vc8` (PR 170, base main)
+
+Feito: `body/hand_mesh.gd` (mão emendada no pulso, 5 dedos com 3 falanges, unhas; ossos dos
+dedos no lugar), `body/foot_mesh.gd` (pé do anel do tornozelo com dedos; calçados como casca:
+tênis, sapato, sapatilha, salto, bota, coturno, chinelo/sandália com solado e tira; material 16
+no shader), texturas próprias em `assets/textures/gente/` (gerador
+`tools/content/texturas_gente.py`, mipmaps montados em `HumanBuilder._textures`), pele com SSS,
+cabelo anisotrópico, e no `HumanAnimator` a camada `_face_layer`: piscar, olhar, mandíbula ao
+falar (`talking`), sorriso (`smile`), punho/pegada. `preview_anatomy --expr=piscar|punho|sorriso|falando`.
+
+Falta: salto alto de verdade (calcanhar levantado), costura/cadarço no tênis, polegar no punho
+ainda meio solto, emenda do polegar na palma com quina, forma da cabeça e cabelo "capacete"
+(ver acima), gola/alça do sutiã, ligar `smile` ao humor da pessoa e `talking` às conversas,
+docs (ARQUITETURA, ESTILO: texturas próprias, GDD 7/27, PROGRESSO) e republicar o GDD.
+
 ## Armas, tiros, ferimentos e desmembramento · PR 181, branch `claude/project-thread-nouzfw` (base main)
 
 **Pedido do Murilo (2026-12-16):** sistema de armas (~120, GDD cap. 4.2, 4.3, 16, 47 e 48), tiros e
@@ -972,3 +987,259 @@ Combinado com a frente da IA (PR 179) e da multidão (PR 185): elas ficam com o 
 3. Jogador (~15 ms): ver o que roda todo quadro no `player.gd` (frente da física/veículos).
 4. Molde de carro em disco (`user://`), para a primeira abertura também ser rápida.
 5. Meta: dá para andar em < 5 s e nenhum quadro passa de 50 ms no `perf_test`.
+
+## Campo, mata, bichos e cavalos (branch `claude/project-thread-8sni8l`)
+
+Pedido da Marcia: animais, casas de campo, cabanas no mato, lagoas, cachoeiras, acampamentos,
+povoados, NPCs nesses lugares (trilheiros, caçadores, assassinos), montanhas mais reais, mata
+densa, cavernas; depois "cavalos nos lugares certos" (estavam soltos no meio do pasto).
+
+Feito (código novo em `scripts/world/costa_verde/wilds.gd`, `wild_builder.gd`,
+`scripts/actors/animal.gd`, `animal_builder.gd`, `wildlife.gd`; dados em `data/world/campo.json`
+e `data/animais.json`):
+- `Wilds` (em `WorldData.wilds`): sorteio fixo por célula, ao carregar (~1,6 s): 669 lagoas,
+  722 cabanas (22% abandonadas), ~206 casas de campo na beira de estrada rural, 357
+  acampamentos (perto de água), 716 cavernas (lapas nas encostas), 401 mirantes nos picos, 141
+  cachoeiras (trechos íngremes dos rios, fora de cidade), 19 povoados (casas, capela, venda,
+  bar, escola, pracinha, postes), 413 piquetes de cavalo e ~3.500 trilhas ligando tudo.
+  `Wilds.carve` mexe no relevo: cova das lagoas, platô das construções, leito em degraus das
+  cachoeiras (o trecho do rio vira poços planos + quedas; `river_skip` tira esse trecho da fita
+  do rio em `CostaVerde._rivers`).
+- Serras: `WorldData.mountain_detail` (cristas e ravinas por ruído em crista, cresce com altura
+  e inclinação, some perto de via/cidade/água). Pedras soltas nas encostas (`WildBuilder.scree`).
+- Mata: `vegetacao.json` com sub-bosque (samambaias, xaxim, palmito, bromélia, tronco caído,
+  toco, cipoal), densidade variando por ruído (mata fechada e clareiras). Formas novas em
+  `Vegetation._build` (samambaia, tronco_caido, toco).
+- Desempenho: colisão de troncos e caixas da célula repartida em corpos de até 48 formas
+  (Jolt refazia o composto a cada forma): célula de mata foi de ~320 ms para ~18 ms na thread
+  principal.
+- Cavalos: `HorseHerds._spawn_cell` agora só põe cavalos dentro dos piquetes cercados (cerca de
+  3 tábuas, porteira, baia coberta, cocho, feno); o cavalo do jogador fica no piquete mais perto.
+- Bichos (`Wildlife` em `game.wildlife`): 16 espécies (capivara, veado, tatu, quati,
+  cachorro-do-mato, onça-parda, onça-pintada, anta, javali, jacaré, gado, galinha, cachorro,
+  garça, urubu, arara). Fogem, pastam, deitam; onça caça outros bichos e ataca gente de perto à
+  noite ou provocada; javali e jacaré atacam feridos/encurralados; cachorro late; garça voa no
+  susto; urubu e arara planam. Tiro (`Ballistics` chama `Animal.hit`) e golpe
+  (`Wildlife.melee`); matar silvestre protegido = crime "caca_ilegal", criação = maus-tratos.
+  "E  Carnear" põe a carne na caixa de isopor (vende junto com o peixe).
+- Lagoas servem para pescar (`FishWater.sample`).
+
+Falta (próximo agente):
+1. **NPCs do campo** (não começou): `campo.json` já tem "gente" (morador_campo, povoado,
+   campista, trilheiro, caçador, assassino) com rótulos, estilos de roupa (adicionados em
+   `appearance.json`: campo, trilha, caca, assassino), armas e falas. Ideia: no
+   `RegionSim._activate`, popular os lugares de `wilds.sites_in_cell` (famílias nas casas de
+   campo/cabanas/povoados; campistas no acampamento; trilheiros andando pelas `wilds.trails`;
+   caçadores com espingarda atirando em bichos via `wildlife.near` + `Animal.hit`; assassino na
+   cabana abandonada/caverna que persegue adultos e o jogador). Usar `ActionGate` em tudo
+   (assassino nunca mira criança; adolescente só desmaia). `_plan` precisa de um ramo para
+   `p.get_meta("papel")` e `_next` precisa de caminho em linha reta fora das ruas.
+2. (Feito em 16/12, 2ª rodada) Main juntada (conflito em `horse_herds.gd`: ficou o piquete
+   desta frente + `_track`, `ground_at` e `_open_pasture` da main). `horse_fish_test` passa:
+   o cavalo do jogador mora num piquete cercado, então o teste galopa num pasto aberto perto
+   (`HorseHerds.open_pasture_near`) e confere os cavalos dentro do piquete mais perto
+   (`nearest_paddock_with_horses`, `in_paddock`). Assobio de perto com o cavalo fechado no
+   piquete agora tira ele pela porteira (`paddock_gate`). Os outros passos ficam com o CI.
+   Atenção: o sorteio do `Wilds` muda um pouco de uma partida para outra (piquetes 410–418),
+   então não dá para fixar coordenada de piquete em teste.
+3. Fotos e ajuste visual: preview_world com `--ponto=nome:x:z:zoom` (lugares perto do começo:
+   acampamento -5166,-888; cabana 383,-4968; lagoa -4548,-1626; caverna 2281,-4361; casa de campo
+   -1930,-4606; mirante 2156,-5719; povoado -6024,1298; piquete -4992,291; cachoeira
+   681,-4011). Pedras (`rocha`) ficam com cara de bola; trilha poderia ter shader próprio.
+4. Interior das cabanas/casas de campo/povoados (os prédios sintéticos têm id -1 e o
+   `InteriorStreamer` não monta interior para eles).
+5. Bichos não aparecem no mapa do estado nem no minimapa; onça/javali não têm som.
+
+## Noite com chuva: contornos claros e chiado (branch `claude/project-thread-1303zd`, base main)
+
+Sintoma (foto da v7, 21:30, garoa, câmera aberta): contorno claro em volta de tudo (árvores,
+fios e prédios parecendo arame), árvores como manchas escuras, chão com chiado.
+
+- Causa: a nitidez do filtro de lente (`assets/shaders/post/lens.glsl`) somava até ±0,08 de
+  brilho fixo nas quinas. De dia isso é pouco; de noite a cena inteira tem brilho ~0,02, então
+  cada quina (e a linha escura do `outline.gdshader`) ganhava um halo claro do tamanho da cena,
+  e a textura do chão molhado virava chiado. O grão também subia 2,5x à noite e 1,6x no escuro.
+- Correção: limite da nitidez proporcional ao brilho local (no máximo ~10%); grão à noite
+  1,4x (era 2,5x) e no escuro 1,15x (era 1,6x).
+- Segunda causa (achada depois): a linha do `outline.gdshader` tinha cor fixa 0,06, que à noite
+  fica MAIS clara que o fundo (~0,02) e a exposição automática ainda aumenta. Agora a cor da
+  linha cai para 10% com `cv_night` e a força para 60%. Conferido com cena pequena no lavapipe:
+  com `cv_night=0` as caixas ganham contorno lilás claro; com `cv_night=1` o contorno some.
+- Falta: conferir no jogo inteiro, à noite com chuva, no PC da Marcia. Se ainda sobrar brilho,
+  olhar o SSIL/volumétrica com chuva.
+
+## Controle: DualSense, Xbox e 8BitDo (branch `claude/project-thread-vjf3ro`)
+
+Feito: `scripts/core/pad.gd` (classe `Pad`) cria as ações no controle ao lado do teclado e guarda
+qual aparelho foi usado por último. Um mapeamento só serve para todos (o Godot 4.7 lê pelo SDL na
+posição do botão); só o rótulo muda (`Pad.style`: "ps", "xbox" ou "nintendo", pelo nome do
+controle; 8BitDo em modo Switch/D-input vira "nintendo", em modo XInput vira "xbox").
+- Analógico esquerdo anda; direito mira a pé (com ajuda de mira de 9° segurando L2/R2), espia no
+  binóculo e gira a câmera no carro/cavalo (ou a pé segurando R1). L3 corre (toque trava até
+  soltar o analógico). R2 atira/acelera, L2 mira/freia. Mapa: Create/Back ou touchpad.
+- Ícones desenhados (`scripts/ui/pad_glyph.gd`) nos avisos, na pausa, no táxi e no mapa; os
+  avisos de player.gd continuam escritos com teclas ("E  Conversar") e `Pad.prompt_key` traduz.
+- Vibração em tiro, dano, batida de carro e queda; luz do DualSense (âmbar, vermelho com pouca
+  vida, vermelho/azul com a polícia atrás) via `Input.set_joy_light`.
+- Menu inicial, opções (foco do Godot), pausa (○/B fecha), mapa, roda de armas (L1 + analógico
+  direito, direcional ← → troca dentro da fatia), táxi (↑↓ e ✕) e pesca (← → troca isca).
+- Teste: `tools/pad_test.gd` (no CI). Fotos: `xvfb-run ... -- --tool=pad_test --out=/tmp/pad`.
+
+Falta (não testado com controle de verdade, só eventos simulados):
+1. Conferir no PC da Marcia com DualSense (USB e Bluetooth) e 8BitDo nos três modos; ajustar
+   zona morta (`Pad.DEAD`), velocidade da câmera e da mira se ficar ruim.
+2. Gatilhos adaptativos e áudio háptico do DualSense: o Godot não expõe; precisaria de GDExtension.
+3. Giroscópio para ajuste fino da mira (`Input.get_joy_gyroscope` existe no 4.7) com opção no menu.
+4. Remapeamento de botões no menu de opções e opção de inverter/sensibilidade do analógico.
+5. Alguns textos ainda citam teclas (ex.: "Esc mostra os comandos" no aviso de boas-vindas).
+
+## Minimapa detalhado · branch `claude/project-thread-ue0fxw` (PR para a `main`)
+
+Feito:
+- `scripts/ui/state_map.gd`, `cell_mesh()`: o desenho de perto de cada célula de 250 m (usado
+  pelo minimapa e pelo mapa do estado com zoom) agora tem camadas: copas de árvore por bioma
+  (mata, amazônia, parque, eucalipto, mangue, cerrado, pasto...), praças (piso, grama, caminhos,
+  chafariz), campos com as linhas, cemitérios com covas, pátio de escola com quadra, rodoviária;
+  calçada, meio-fio, asfalto escuro, pintura (tracejado, faixa dupla amarela, faixas de rolamento,
+  acostamento, canteiro central, trilhos com dormentes, marcas de pneu na terra), faixa de
+  pedestre antes dos cruzamentos, ponte mais escura; prédios com sombra (maior quanto mais
+  andares), telhado por tipo (duas águas com cumeeira, galpão ondulado, laje com mureta, casa
+  de máquinas e ar), piscina, e telhado colorido nos prédios de serviço (cruz vermelha na saúde).
+  O mapa do estado monta no máximo 6 células novas por quadro; o minimapa 2 (a do jogador sempre).
+- `scripts/ui/hud.gd`, `MiniMap`: carros na cor de cada um (estacionados, trânsito da fatia e
+  do mapa grande), ônibus e táxi; ícones de serviço (saúde, polícia, bombeiros, escola, hotel,
+  mercado) vindos do `CivicPlan`; nomes de rua girados ao longo da via (até 4, sem sobrepor);
+  casa e destino presos na borda quando saem do quadro; pontos cardeais N/L/S/O; barra de escala;
+  zoom que abre dirigindo rápido (2,1 → 1,0 px/m); borda pisca vermelho/azul com polícia atrás.
+- `tools/minimap_shots.gd`: fotos do minimapa em Porto Aurora, Canto do Forte, um bairro de
+  outra cidade, mata e procurado (`--out=/tmp/mm`).
+
+Pendente / ideias seguintes:
+1. O fundo (mapa assado a 20 m por pixel) ainda fica borrado entre os prédios; dá para pintar o
+   chão urbano por lote (quintal, muro) ou assar o `mapa.dat` com mais resolução.
+2. A fatia feita à mão (`MiniMap.build_image`, 1 px/m) não ganhou os mesmos detalhes; hoje a
+   fatia quase não aparece porque o jogo começa no mapa grande.
+3. Rios e lagos de perto (margem desenhada), cachoeiras, trilhas e acampamentos quando a frente
+   de florestas entrar; ícones de loja/posto de gasolina quando houver uso para eles no CivicPlan.
+4. Montar `cell_mesh` em thread (hoje é na hora do desenho; cada célula leva alguns ms).
+5. Não rodei `sim_test`, `play_test` nem `physics_test`; só `check` (passou) e as fotos.
+
+## Ruas, calçadas, quarteirões e chão (thread "Detalhar ruas, calçadas e cenário")
+
+Feito e na main: PR #178 (asfalto, calçada por lote, meio-fio, rampas, piso tátil, sinalização,
+postes de concreto com fiação, mobiliário), PR #189 (quarteirões cheios: modelos pequenos
+`sobrado_geminado`, `casa_estreita`, `loja_sobreloja`, `predio_pequeno` e quintais no miolo pelo
+`scripts/city/backyard_fill.gd`). PR deste fechamento: chão realista e muro de loja.
+
+Chão realista (`assets/shaders/ground.gdshaderinc`): grama em três escalas de folha alongada
+(sem Voronoi, que deixava cara de calçamento), terra com pedrinhas e rachadura, areia, rocha
+com camadas e fendas tortas, folhiço de mata em três camadas de folhas. Parallax occlusion
+(`g_pom`, até 14 passos, some quando o pixel passa de ~10 cm) e normal por diferença finita
+(`g_normal`). Usado por `terrain.gdshader` (Porto Aurora), `terrain_world.gdshader` (mapa
+inteiro, por bioma: o bioma que mais pesa decide o parallax) e `surface.gdshader` (padrões
+`grama`, `areia` e o novo `terra` = 22). Os nomes do include começam com `g_` e o `out` se
+chama `rgh` (o surface já tem uniform `rough`). Fotos de conferência: `tools/preview_city.gd`
+(`gramado`, `gramado_perto`, `morro`, `areia_perto`) e `preview_world --ponto=nome:x:z:zoom`.
+
+Muro de loja: `BackyardFill` deixa livre a faixa entre fachada e calçada de todo prédio e só
+faz muro de frente em casa (loja, escola e delegacia ficam abertas).
+
+Feito depois (postes e ruas largas, mesma PR 208):
+- **Postes** (`WorldCell._street_poles`): poste de concreto (`poste_concreto`, com transformador e
+  lixeira como em Porto Aurora, `data/rua.json` "mobiliario") dos dois lados de toda rua e
+  avenida, alternados (um lado começa meio vão depois), a cada `poste_cada` = 30 m de cada lado
+  (`data/world/vegetacao.json` "rua"). Pula a esquina (`poste_esquina` = 11 m do meio dos pontos
+  marcados como cruzamento), ponte, túnel e a porta de prédio (2,5 m do meio da fachada). Tem
+  colisão (entra em `trunks`). Nova Paulânia: de ~20 para ~45–95 postes por célula.
+- **Luz à noite**: `GameRoot` agora tem 22 luzes de verdade (eram 14) nos postes mais perto;
+  o resto da rua ganha uma poça de luz no chão (`assets/shaders/lamp_glow.gdshader`, disco
+  aditivo que só aparece com `cv_night`; `CostaVerde.glow_mesh`, posição em `WorldCell.glows`,
+  também nos postes de praça e de praia).
+- **Ruas largas**: rua = 5,2 m de meia largura (duas faixas de 3 m e vaga de 2,2 m dos dois
+  lados), calçada 3,0 m (`WorldData.HALF_WIDTH`, `WorldData.SIDEWALK`, `ROAD_CLASSES` no
+  `bake_world.py`, `CORRIDOR` rua 8,3 no `cityplan.py`). Mapa reassado (ruas 15.003, prédios
+  323 mil; eram 339 mil, as ruas largas comem um pouco dos lotes). Pintura no `road.gdshader`:
+  eixo amarelo tracejado, linha da vaga a 3 m e marca a cada 6,5 m; minimapa igual.
+- **Vagas dos dois lados**: `LaneNet.both_sides` (meia largura ≥ `dois_lados_meia_largura` em
+  `data/traffic/fluxo.json`): as duas mãos estacionam no meio-fio e a faixa fica a 1,5 m do eixo.
+- Fotos: `preview_world --ponto=np_noite:5735:-11299:45:135:21.5`.
+
+Falta (em ordem):
+1. Postes em viela de favela (hoje só rua e avenida têm), com gambiarra de fio.
+2. `drive_test` (parte Costa Verde) falha também na main antes desta mudança: via 10187 (rua
+   íngreme, 27% antes de uma ponte, perto de x 1183 z -2160) e, depois do reassado, via 9973
+   (x 2313 z -3940, 35% numa lombada): o carro a 36 km/h decola e "bate" ao pousar. Não é poste
+   nem caixa; é o relevo das ruas de morro. Suavizar o relevo embaixo das ruas íngremes no
+   assador (ou rampa máxima para rua) resolve.
+3. `life_test` falhou uma vez ("a raiva não caiu pela metade na meia-vida", 0.48): não tem
+   relação com mapa; conferir se é instável.
+4. Conferir numa GPU de verdade a força da poça de luz (`strength` no shader) junto com as
+   luzes reais.
+3. Ruas do mapa ainda sem meio-fio, faixa pintada e calçada com piso por lote (o que Porto
+   Aurora já tem pelo `StreetDressing`/`RoadMarking`); portar para `world_cell.gd`.
+4. `physics_test` falha na main por conteúdo de outra frente: "carrinho_camareira é pegável
+   mas pesa mais que o limite" (não é deste PR).
+## Mira das armas · PR 202, branch `claude/project-thread-wqspxy` (base main)
+
+Feito:
+- `scripts/ui/hud_crosshair.gd` (`HudCrosshair`, filho do `Hud` antes da roda de armas): mira
+  na tela com arma de fogo ou de arremesso; esconde a setinha do mouse enquanto aparece.
+  Segue `player.aim_point` projetado na tela, então serve para mouse, controle e ferramentas
+  com `aim_lock`.
+- Abertura dos traços = dispersão real (`Weapon.spread`) convertida em pixels na distância do
+  alvo; espingarda vira anel. Com alguém sob a mira (`Player._aim_body`, 0,9 m do ponto) fica
+  vermelha, desliza para o ponto do tiro e marca a pessoa com cantoneiras; criança em cinza.
+- Mirando (botão direito): linha tracejada do cano ao alvo, distância em metros, câmera
+  adianta até 7 m para o alvo (`game_root._process`) e não corre (`Player._foot`).
+- Arco de recarga, aviso "TRAVADA · X" / "VAZIA · X". Granada: círculo de 1,8 m onde cai,
+  preso no alcance (`Weapon.reach`, o mesmo limite de `_throw_weapon`) e vermelho além dele.
+- `Player.aim_info()` junta tudo que a mira lê.
+- Opções (tela de abertura, `TitleScreen`): "Tamanho da mira" (`mira_tamanho`, 0,6 a 1,8),
+  "Cor da mira" (`mira_cor`: branco, verde, amarelo, ciano, rosa; preso numa pessoa continua
+  vermelho) e "Linha do cano ao mirar" (`mira_linha`). A mira lê em `HudCrosshair.apply_options`.
+- Arremesso: o arco de verdade desenhado no mundo (`Player._throw_arc`, a parábola com a mesma
+  saída e velocidade do arremesso, `Player._throw_launch`, usado pelos dois). Termina na primeira
+  coisa que o objeto toca; se for parede, um X âmbar no lugar do círculo.
+- Algo no caminho do cano: `Ballistics.preview` refaz o caminho do tiro com a mesma penetração
+  por material, sem efeito. X âmbar só onde a bala para (alvenaria, motor); anel âmbar pequeno
+  onde ela atravessa (vidro, cerca, lataria, poste fino).
+
+Testado: `check` passou. `hud_shots --so_mira` (só a parte da mira) tira as fotos 07 a 15:
+chão vazio, mirando (abre 15 px, fecha 10 px), pessoa (vermelha com cantoneiras), espingarda
+(anel), recarga (arco âmbar), parede no caminho (X), carro no caminho (anel onde passa pelo
+vidro), granada perto e além do alcance (arco e círculo vermelho). Sem `--out` só confere.
+
+Próximos passos:
+1. Num lugar aberto, a granada além do alcance às vezes cai antes (o arco bate em algo do
+   cenário no caminho); conferir no jogo se o arremesso real cai no mesmo ponto da prévia.
+2. Opções da mira dentro do jogo (hoje só na tela de abertura, porque o menu de pausa não tem
+   opções).
+
+## Câmera aberta dentro dos prédios · branch `claude/project-thread-hplq4r` (base main)
+
+Pedido da Marcia: na câmera aberta em perspectiva (tecla V, atrás do jogador) dentro de um
+prédio não precisa enxergar pelas paredes. Na isométrica o recorte continua como era.
+
+Feito:
+- `game_root.gd` `_update_cut()`: com `camera.is_perspective()` e o jogador dentro, não liga o
+  recorte (telhado, andares de cima e `cv_cut_building`) nem o raio-x (`cv_xray` = 0); avisa a
+  câmera com `camera.indoor`.
+- `camera_rig.gd`: dentro de casa a câmera aberta chega perto (até 3,4 m, inclinação -12°, FOV 62,
+  near 0,05) e faz `cast_motion` de uma esfera (raio 0,22, camada 1) do olho do jogador para trás:
+  encosta na parede/teto em vez de atravessar, e volta a se afastar devagar quando o caminho abre.
+  Vale também na rua (atrás de prédio a câmera se aproxima, como câmera comum de terceira pessoa).
+
+- Porta fechada: cada folha de porta (menos portão de grade) tem um corpo na camada 12
+  ("camera", `Door.LAYER_CAMERA`) que gira junto com a folha. Só a câmera bate nele; fechada, a
+  câmera não recua pela porta para a rua.
+- Teste `tools/indoor_cam_shots.gd` (no CI): põe o jogador no meio de um cômodo e logo atrás da
+  porta da frente fechada, gira a câmera aberta em 8 ângulos e confere que não há recorte nem
+  raio-x, que nada fica entre o olho e a câmera e que a câmera continua dentro da casa; no fim
+  volta para a isométrica e confere que o recorte volta. Sem a camada da porta ele falha.
+  Com `--out=PASTA` e tela (xvfb + Vulkan) salva uma foto por ângulo.
+
+Falta / conferir:
+- Fotos: na nuvem o lavapipe passa de 10 min sem terminar. Rodar no PC
+  (`godot --path . -- --tool=indoor_cam_shots --out=D:/CidadesVivas/fotos/camera`) ou jogar:
+  entrar numa casa, apertar V, girar com Q/R.
+- Se a câmera ficar perto demais em corredor estreito, ajustar `0.35` (mínimo) em `_clear_dist`.

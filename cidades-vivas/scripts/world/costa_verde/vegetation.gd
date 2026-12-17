@@ -161,6 +161,47 @@ func _build(s: Dictionary) -> ArrayMesh:
 					b.quad(prev_l, prev_r, rr, l, dv, leaf, Color(rng.randf(), 0.55 + t * 0.45, 0, t))
 					prev_l = l
 					prev_r = rr
+		"samambaia":
+			# frondes arqueadas saindo do centro, com folíolos
+			var n: int = s.get("folhas", 9)
+			for k in n:
+				var a := TAU * k / n + rng.randf() * 0.4
+				var dv := Vector3(cos(a), 0, sin(a))
+				var side := dv.cross(Vector3.UP)
+				var lift := rng.randf_range(0.5, 0.9)
+				var prev_l := Vector3(0, 0.05, 0)
+				var prev_r := prev_l
+				for seg in 5:
+					var t := (seg + 1) / 5.0
+					var c := dv * r * t + Vector3(0, h * (lift * t * 1.6 - t * t * 1.1), 0)
+					var wd := r * 0.22 * sin(t * PI * 0.92) + 0.02
+					var l := c - side * wd
+					var rr := c + side * wd
+					b.quad(prev_l, prev_r, rr, l, Vector3.UP, leaf, Color(rng.randf(), 0.6 + t * 0.4, 0, t))
+					prev_l = l
+					prev_r = rr
+		"tronco_caido":
+			# tronco deitado, meio enterrado, com musgo por cima e galhos quebrados
+			var L := h
+			var moss := Mats.foliage(ca, cb, 0)
+			b.tube(PackedVector3Array([Vector3(0, tr * 0.6, -L * 0.5), Vector3(0.1, tr * 0.7, 0), Vector3(-0.05, tr * 0.55, L * 0.5)]),
+				PackedFloat32Array([tr * 1.15, tr, tr * 0.8]), trunk, Color(1, 1, 1, 0), 9)
+			b.sphere(Transform3D(Basis.IDENTITY, Vector3(0, tr * 1.25, -L * 0.15)), Vector3(tr * 0.9, tr * 0.25, L * 0.3), moss, Color(0.5, 0.7, 0, 1), 4, 8)
+			for k in 3:
+				var z := rng.randf_range(-0.4, 0.4) * L
+				var a := rng.randf_range(-1.0, 1.0)
+				b.tube(PackedVector3Array([Vector3(0, tr, z), Vector3(sin(a) * 0.8, tr + 0.6, z + cos(a) * 0.3)]), PackedFloat32Array([tr * 0.3, tr * 0.12]), trunk, Color(1, 1, 1, 0.3), 5)
+			# raiz arrancada numa ponta
+			for k in 6:
+				var a := TAU * k / 6.0
+				b.tube(PackedVector3Array([Vector3(0, tr * 0.6, -L * 0.5), Vector3(cos(a) * tr * 2.2, tr * 0.6 + sin(a) * tr * 2.2, -L * 0.5 - 0.3)]), PackedFloat32Array([tr * 0.35, tr * 0.1]), trunk, Color(1, 1, 1, 0.2), 5)
+		"toco":
+			b.tube(PackedVector3Array([Vector3(0, -0.1, 0), Vector3(0, h * 0.6, 0), Vector3(0, h, 0)]), PackedFloat32Array([tr * 1.35, tr * 1.05, tr]), trunk, Color(1, 1, 1, 0), 10)
+			var cut := Mats.surface({"p": "madeira", "a": "#c8a878", "b": "#9c7c52", "s": 4.0})
+			b.cyl(Transform3D(Basis.IDENTITY, Vector3(0, h, 0)), tr * 0.95, tr * 0.95, 0.02, cut, Color.WHITE, 10)
+			for k in 4:
+				var a := TAU * k / 4.0 + 0.4
+				b.tube(PackedVector3Array([Vector3(0, 0.15, 0), Vector3(cos(a) * tr * 2.0, -0.05, sin(a) * tr * 2.0)]), PackedFloat32Array([tr * 0.45, tr * 0.15]), trunk, Color(1, 1, 1, 0), 5)
 		"rocha":
 			var rock := Mats.surface({"p": "concreto", "a": s.get("b", "#a19b90"), "b": s.get("a", "#7a756c"), "s": 0.6, "r": 0.95})
 			for k in 3:

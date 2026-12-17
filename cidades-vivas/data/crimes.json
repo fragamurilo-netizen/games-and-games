@@ -96,5 +96,6 @@
   "estrelas": 1,
   "raio": 30,
   "grave": false
- }
+ },
+  {"id": "caca_ilegal", "nome": "Caça de animal silvestre", "estrelas": 1, "raio": 45, "grave": false}
 ]
