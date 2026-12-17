@@ -159,11 +159,16 @@ func _physics_process(delta: float) -> void:
 			pass
 	_jump_q = false
 	_ride_body()
-	_update_prompt()
+	# a busca do que dá para fazer perto (portas, carros, gente) custa ~1,7 ms: 10 vezes por segundo
+	_prompt_t -= delta
+	if _prompt_t <= 0.0:
+		_prompt_t = 0.1
+		_update_prompt()
 	anim.update(delta)
 
 
 var _body_rest: Transform3D
+var _prompt_t := 0.0
 var _riding := false
 
 

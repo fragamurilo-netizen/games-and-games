@@ -160,7 +160,9 @@ func _run() -> void:
 		gone.queue_free()
 		await _frames(6)
 		for p: Person in rs:
-			if p.state != Person.AWAY or not p.ride.is_empty():
+			# solto, o visitante pode já ter embarcado em outro carro (reaproveitado): só é erro
+			# se continua preso ao que saiu
+			if (p.ride.has("v") and p.ride["v"] == gone) or (p.ride.is_empty() and p.state != Person.AWAY):
 				_fail("%s ficou preso num veículo que já saiu" % p.full_name())
 	# 5) passa o tempo: ninguém some nem duplica
 	for k in 20:
@@ -183,6 +185,9 @@ func _check_crews(crew: VehicleCrew, tr: Traffic) -> void:
 		if not is_instance_valid(v) or v.mode != Vehicle.AI:
 			continue
 		var riders := crew.riders_of(v)
+		# carro que acabou de nascer ganha gente na próxima passada da tripulação (a cada TICK)
+		if riders.is_empty() and c.life < VehicleCrew.TICK * 2.0:
+			continue
 		if riders.is_empty():
 			_fail("%s andando sem ninguém dentro" % v.kind)
 			continue

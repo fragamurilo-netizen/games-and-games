@@ -12,6 +12,8 @@ signal taxi_arrived(taxi: Vehicle)
 
 const LOOK_AHEAD := 60.0
 const STOP_GAP := 4.6        # para antes da linha de retenção (fim da faixa)
+const FAR_R := 150.0         ## longe da câmera: o carro anda em passos espaçados (FAR_EVERY ticks)
+const FAR_EVERY := 4
 
 class Car:
 	var v: Vehicle
@@ -35,6 +37,7 @@ class Car:
 	var gone := false
 	var reason := ""
 	var stop_done := -1          # aresta onde já cumpriu o PARE
+	var acc_t := 0.0             # tempo acumulado de quem está longe (anda em passos espaçados)
 
 
 var net: RoadNet
@@ -234,8 +237,23 @@ func _spawn_bus(ln: Dictionary, anywhere := false) -> void:
 func _physics_process(delta: float) -> void:
 	time += delta
 	_update_signals()
+	var tick := Engine.get_physics_frames()
+	var i := 0
 	for c: Car in cars:
-		if not c.gone:
+		i += 1
+		if c.gone:
+			continue
+		# longe da câmera ninguém vê o passo a passo: um tick a cada FAR_EVERY, com o tempo somado
+		if is_instance_valid(c.v) and c.v.mode == Vehicle.AI and c.wait_t <= 0.0 \
+				and Vector2(c.v.global_position.x - focus.x, c.v.global_position.z - focus.z).length_squared() > FAR_R * FAR_R:
+			c.acc_t += delta
+			if (i + tick) % FAR_EVERY != 0:
+				continue
+			var dt := minf(c.acc_t, delta * FAR_EVERY * 2.0)
+			c.acc_t = 0.0
+			_drive(c, dt)
+		else:
+			c.acc_t = 0.0
 			_drive(c, delta)
 	_cleanup()
 	_spawn_t -= delta
