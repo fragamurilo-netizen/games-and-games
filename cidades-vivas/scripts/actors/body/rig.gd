@@ -11,7 +11,7 @@ const Anat = preload("res://scripts/actors/body/anatomy.gd")
 const AGES := [1.0, 3.0, 6.0, 10.0, 14.0, 18.0]
 ## frações da altura por idade (masculino; o feminino ajusta pela puberdade)
 const LM := {
-	"chin": [0.755, 0.8, 0.82, 0.842, 0.858, 0.868],
+	"chin": [0.755, 0.8, 0.82, 0.839, 0.854, 0.861],
 	"neck": [0.735, 0.775, 0.795, 0.815, 0.828, 0.836],
 	"shoulder": [0.71, 0.75, 0.773, 0.792, 0.805, 0.814],
 	"armpit": [0.655, 0.695, 0.715, 0.735, 0.747, 0.755],
@@ -26,7 +26,7 @@ const LM := {
 	"ankle": [0.048, 0.045, 0.043, 0.041, 0.04, 0.04],
 	"elbow": [0.555, 0.585, 0.603, 0.617, 0.625, 0.63],
 	"wrist": [0.41, 0.44, 0.458, 0.472, 0.48, 0.485],
-	"acromion": [0.12, 0.117, 0.114, 0.113, 0.115, 0.118],
+	"acromion": [0.118, 0.114, 0.109, 0.107, 0.109, 0.111],
 	"hip_x": [0.062, 0.058, 0.055, 0.053, 0.052, 0.05],
 }
 
@@ -89,7 +89,7 @@ static func proportions(p: Dictionary) -> Dictionary:
 	y["hip"] -= 0.004 * fem
 	y["acromion"] -= 0.01 * fdev
 	y["hip_x"] += 0.005 * fdev
-	y["chin"] += 0.003 * fdev
+	y["chin"] += 0.001 * fdev
 	# genes: comprimento da perna (o tronco compensa), braço, pescoço, cabeça
 	var lf := 1.0 + 0.025 * float(b["perna"])
 	var hip0: float = y["hip"]

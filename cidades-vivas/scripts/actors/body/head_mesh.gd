@@ -30,17 +30,17 @@ const M_FACE := 10      # pele do rosto pintada no shader
 # O expoente diz o corte visto de cima: 2 é elipse; mais alto fica mais reto na frente (olhos e
 # testa, onde o rosto é plano de lado a lado); mais baixo fica mais em ponta (boca e queixo).
 const KEYS := [
-	[0.372, 0.0, 0.236, 0.175, 0.27, 0.43, 1.6, 2.0, 3],     # 0 borda da mandíbula (mento ... gônio)
-	[0.398, 0.065, 0.244, 0.235, 0.33, 0.49, 1.68, 2.0, 3],  # 1 queixo
+	[0.363, 0.0, 0.223, 0.175, 0.27, 0.43, 1.6, 2.0, 3],     # 0 borda da mandíbula (mento ... gônio)
+	[0.388, 0.065, 0.241, 0.235, 0.33, 0.49, 1.68, 2.0, 3],  # 1 queixo
 	[0.39, 0.14, 0.252, 0.295, 0.37, 0.55, 1.75, 2.0, 8],    # 2 sulco do queixo
 	[0.402, 0.215, 0.264, 0.355, 0.395, 0.6, 1.9, 2.0, 10],  # 3 boca (a fileira passa na linha dos lábios)
 	[0.41, 0.3, 0.282, 0.415, 0.41, 0.66, 2.1, 2.0, 7],      # 4 base do nariz
 	[0.404, 0.39, 0.3, 0.465, 0.415, 0.71, 2.3, 2.1, 8],     # 5 meio do nariz, maçãs
 	[0.396, 0.5, 0.306, 0.53, 0.41, 0.76, 2.45, 2.1, 7],     # 6 olhos
-	[0.418, 0.575, 0.306, 0.6, 0.4, 0.81, 2.45, 2.1, 6],     # 7 arcada, têmpora
-	[0.432, 0.69, 0.326, 0.69, 0.37, 0.87, 2.3, 2.1, 3],     # 8 testa
-	[0.392, 0.81, 0.32, 0.8, 0.31, 0.92, 2.2, 2.1, 3],       # 9 alto da testa
-	[0.29, 0.92, 0.25, 0.92, 0.21, 0.965, 2.1, 2.1, 2],      # 10
+	[0.408, 0.575, 0.306, 0.6, 0.4, 0.81, 2.45, 2.1, 6],     # 7 arcada, têmpora
+	[0.414, 0.69, 0.318, 0.69, 0.37, 0.87, 2.3, 2.1, 3],     # 8 testa
+	[0.384, 0.81, 0.314, 0.8, 0.31, 0.92, 2.2, 2.1, 5],       # 9 alto da testa
+	[0.29, 0.92, 0.25, 0.92, 0.21, 0.965, 2.1, 2.1, 4],      # 10
 	[0.145, 0.982, 0.13, 0.983, 0.11, 0.99, 2.0, 2.0, 0],    # 11
 ]
 const SUBJ := 4         # fileiras por baixo da mandíbula, do anel do pescoço até a borda
@@ -97,10 +97,12 @@ static func params(j: Dictionary) -> Dictionary:
 		rs += (0.035 * fx + 0.012 * _gene(j, "bochechas") - 0.008 * lean + 0.006 * fdev) * float(W_CHEEK[i])
 		rs += 0.02 * kid * float(W_KID[i])
 		rs += 0.008 * maxf(mr, 0.0) * float(W_MAS[i])
-		rs += 0.01 * _gene(j, "macas") * _g(float(i) - 5.0, 0, 1.3, 1)
+		# A maçã avança antes da têmpora, sem escavar a face infantil.
+		rs += (0.008 + 0.009 * _gene(j, "macas")) * _g(float(i) - 5.0, 0, 1.4, 1)
+		rs -= 0.006 * mat * _g(float(i) - 7.0, 0, 0.95, 1)
 		rs -= 0.008 * old * _g(float(i) - 7.5, 0, 1.2, 1)
 		k[2] = rs
-		k[0] = float(k[0]) - 0.035 * (1.0 - mat) * float(W_JAW[i]) + 0.03 * kid * _g(float(i) - 8.5, 0, 1.2, 1)
+		k[0] = float(k[0]) - 0.043 * (1.0 - mat) * float(W_JAW[i]) + 0.03 * kid * _g(float(i) - 8.5, 0, 1.2, 1)
 		# o rosto feminino é mais oval (queixo mais estreito); o masculino, mais quadrado
 		k[6] = float(k[6]) + (0.12 * mdev - 0.04 * fdev + 0.1 * _gene(j, "mandibula")) * float(W_JAW[i]) + 0.25 * kid * float(W_CHEEK[i])
 		match i:
@@ -122,8 +124,8 @@ static func params(j: Dictionary) -> Dictionary:
 	q["y_sn"] = y_sn
 	q["y_nas"] = y_sn + 0.228 * fsv * nl
 	q["y_tip"] = y_sn + (0.055 + 0.012 * _gene(j, "nariz_ponta")) * fsv * nl
-	q["nw"] = (1.0 + 0.16 * _gene(j, "nariz_larg")) * lerpf(0.78, 1.0, mat) * (1.0 + 0.05 * mdev) * (1.0 + 0.06 * old)
-	q["npr"] = 0.09 * lerpf(0.5, 1.0, mat) * (1.0 + 0.08 * mdev - 0.06 * fdev) * (1.0 + 0.1 * _gene(j, "nariz_comp") + 0.06 * _gene(j, "nariz_ponte"))
+	q["nw"] = (0.94 + 0.16 * _gene(j, "nariz_larg")) * lerpf(0.78, 1.0, mat) * (1.0 + 0.05 * mdev) * (1.0 + 0.06 * old)
+	q["npr"] = 0.072 * lerpf(0.5, 1.0, mat) * (1.0 + 0.08 * mdev - 0.06 * fdev) * (1.0 + 0.1 * _gene(j, "nariz_comp") + 0.06 * _gene(j, "nariz_ponte"))
 	q["nbr"] = (0.022 + 0.014 * _gene(j, "nariz_ponte")) * lerpf(0.3, 1.0, mat)
 	var lsup := _gene(j, "labio_sup")
 	q["y_st"] = y_sn - 0.088 * fsv * (1.0 + 0.1 * lsup)
@@ -137,7 +139,7 @@ static func params(j: Dictionary) -> Dictionary:
 	q["hl"] = (0.04 + 0.012 * lab) * lerpf(0.75, 1.0, mat) * (1.0 - 0.25 * old) * (1.0 + 0.08 * fdev)
 	q["ey"] = float(q["y_nas"]) - 0.03 * fsv
 	q["ex"] = lerpf(0.156, 0.137, mat) * (1.0 + 0.05 * _gene(j, "olhos_dist"))
-	q["y_br"] = float(q["ey"]) + (0.07 + 0.008 * fdev) * fsv
+	q["y_br"] = float(q["ey"]) + (0.076 + 0.008 * fdev + 0.005 * kid) * fsv
 	q["y_ch"] = 0.065 * fsv
 	# Olhos. As pálpebras são a própria pele do rosto assentada numa esfera (raio `rl`) em volta
 	# do globo (raio `re`, um pouco maior que o real, como em boneco: a esclera enche a fenda e o
@@ -153,13 +155,13 @@ static func params(j: Dictionary) -> Dictionary:
 	var esc := (1.0 + 0.06 * ot) * (1.0 + 0.04 * fdev)
 	# ângulos em graus na esfera das pálpebras: canto de fora (o de dentro é o oposto), inclinação
 	# da fenda, altura da pálpebra de cima e da de baixo, dobra da pálpebra
-	var al := rad_to_deg(asin(clampf(0.066 * esc / rl, 0.2, 0.92)))
+	var al := rad_to_deg(asin(clampf(0.062 * esc / rl, 0.2, 0.92)))
 	q["eye_al"] = al
 	q["eye_am"] = -al * (1.0 - 0.07 * maxf(pal, 0.0))
 	q["eye_bm"] = -3.0
 	q["eye_tilt"] = 5.5 + 6.0 * _gene(j, "olhos_incl") + 2.0 * maxf(pal, 0.0) + 1.5 * fdev
-	q["eye_hu"] = (17.0 + 3.0 * ot - 4.0 * maxf(pal, 0.0) + 1.5 * fdev) * lerpf(1.12, 1.0, mat) * (1.0 - 0.2 * old)
-	q["eye_hl"] = (18.5 + 2.0 * ot) * lerpf(1.05, 1.0, mat)
+	q["eye_hu"] = (15.0 + 2.4 * ot - 4.0 * maxf(pal, 0.0) + 1.5 * fdev) * lerpf(1.12, 1.0, mat) * (1.0 - 0.2 * old)
+	q["eye_hl"] = (14.4 + 1.8 * ot) * lerpf(1.05, 1.0, mat)
 	q["eye_crease"] = maxf(8.0 - 9.0 * maxf(pal, 0.0) + 3.0 * maxf(-pal, 0.0), 0.0) * (1.0 - 0.3 * old)
 	q["pal"] = pal
 	q["ear_h"] = 0.265 * (1.0 + 0.1 * _gene(j, "orelhas")) * (1.0 + 0.12 * old) * lerpf(0.78, 1.0, mat)
@@ -174,7 +176,7 @@ static func params(j: Dictionary) -> Dictionary:
 	q["mr"] = mr
 	# córnea: quase rente à superfície do rosto na altura do olho; centro do globo atrás dela
 	var az := atan2(float(q["ex"]), 0.37)
-	var z_cor := _key_r(q, K_EYE, az) * cos(az) + 0.002 + 0.004 * fdev - 0.007 * float(q["eye_fundo"])
+	var z_cor := _key_r(q, K_EYE, az) * cos(az) - 0.004 + 0.003 * fdev - 0.007 * float(q["eye_fundo"])
 	q["ez"] = z_cor + (gap - rl) / float(q["sz"])
 	j["_hq"] = q
 	return q
@@ -384,6 +386,17 @@ static func build(o: MO, j: Dictionary, lk: Dictionary, ring: PackedInt32Array, 
 		var pm := M[i]
 		P[i] = Vector3(pm.x / sx, pm.y, pm.z / sz)
 	var N2 := _grid_normals(M, nr)
+	# Suaviza a passagem da bochecha para o maxilar, preservando os lábios e o nariz.
+	for pass_i in 2:
+		var source := N2.duplicate()
+		for i in range(NC * 2, (nr - 1) * NC):
+			var point := M[i]
+			if point.y > 0.72 or point.z < 0.0:
+				continue
+			var blend := maxf(smoothstep(0.065, 0.17, absf(point.x)), smoothstep(0.45, 0.55, point.y)) * 0.78
+			var row := i - i % NC
+			var adj := source[row + (i + NC - 1) % NC] + source[row + (i + 1) % NC] + source[i - NC] + source[i + NC]
+			N2[i] = source[i].lerp(adj.normalized(), blend).normalized()
 	# --- vértices
 	var org: Vector3 = q["origin"]
 	var skin: Color = lk["skin"]
@@ -647,12 +660,12 @@ static func _sculpt(q: Dictionary, G: PackedVector3Array, N: PackedVector3Array,
 	var g_ponte := float(gn.get("nariz_ponte", 0.0))
 	var g_fundo := float(gn.get("olhos_fundo", 0.0))
 	var soft := lerpf(0.55, 1.0, mat)       # criança tem tudo mais suave
-	var a_br := (0.008 + 0.02 * mdev * (1.0 + 0.6 * g_brow) + 0.007 * g_brow) * mat
+	var a_br := (0.005 + 0.011 * mdev * (1.0 + 0.6 * g_brow) + 0.005 * g_brow) * mat
 	var a_orb := (0.01 + 0.006 * g_fundo + 0.005 * old + 0.004 * mdev) * lerpf(0.6, 1.0, mat)
 	var a_zyg := (0.011 + 0.012 * g_macas + 0.004 * lean) * soft
 	var a_apple := 0.008 + 0.01 * g_boch + 0.022 * fx + 0.02 * kid - 0.006 * lean - 0.004 * old
 	var a_hollow := 0.006 * lean + 0.007 * old * maxf(0.5 - fx, 0.0) + 0.004 * mdev * maxf(0.4 - fx, 0.0)
-	var a_chin := (0.018 + 0.02 * g_qp + 0.012 * mdev) * mat
+	var a_chin := (0.012 + 0.014 * g_qp + 0.008 * mdev) * mat
 	var chin_w := 0.085 * (1.0 + 0.15 * g_mand + 0.12 * mdev - 0.08 * fdev)
 	var nl_a := Vector2(0.078 * nw + 0.012, y_sn + 0.024)
 	var nl_b := Vector2(mw + 0.024, y_st - 0.04)
@@ -707,20 +720,20 @@ static func _sculpt(q: Dictionary, G: PackedVector3Array, N: PackedVector3Array,
 		# --- arcada da sobrancelha e glabela
 		var by := (y - y_br - 0.006) / 0.03
 		if absf(by) < 2.6:
-			var bx := (ax - 0.115) / 0.12
+			var bx := (ax - 0.135) / 0.093
 			d += a_br * exp(-bx * bx - by * by)
 			var gx := x / 0.05
 			var gy := (y - y_br + 0.01) / 0.034
-			d += 0.6 * a_br * exp(-gx * gx - gy * gy)
+			d += 0.22 * a_br * exp(-gx * gx - gy * gy)
 		var side := smoothstep(-0.12, 0.12, p.z) / maxf(front, 0.05)
 		# --- maçã do rosto (osso), maçã da bochecha (gordura) e fundo da bochecha
-		var zy := (y - ey + 0.09 * fsv) / 0.062
+		var zy := (y - ey + 0.09 * fsv) / 0.083
 		if absf(zy) < 2.6:
 			var zx := (ax - 0.212) / 0.078
 			d += side * a_zyg * exp(-zx * zx - zy * zy)
-		var cy := (y - y_sn - 0.03) / 0.055
+		var cy := (y - y_sn - 0.03) / 0.083
 		if absf(cy) < 2.6:
-			var cx := (ax - 0.15) / 0.072
+			var cx := (ax - 0.15) / 0.094
 			d += a_apple * exp(-cx * cx - cy * cy)
 		var hy := (y - y_st - 0.02) / 0.065
 		if absf(hy) < 2.6:
@@ -908,8 +921,8 @@ static func _eye(o: MO, q: Dictionary, j: Dictionary, lk: Dictionary, s: int) ->
 	var hh: float = q["hh"]
 	var org: Vector3 = q["origin"]
 	var c := eye_center_m(q, s)
-	# --- globo: esfera com o polo na frente (a córnea sobe um pouco sobre a íris, de 5,9 mm de raio)
-	var iris_ang := asin(clampf(0.0059 / (re * hh), 0.1, 0.9))
+	# --- globo: esfera com o polo na frente (a córnea sobe um pouco sobre a íris, de 6,1 mm de raio)
+	var iris_ang := asin(clampf(0.0061 / (re * hh), 0.1, 0.9))
 	var uvk := 0.47 / sin(iris_ang)
 	var gams := [0.0, 6.0, 12.0, 17.0, 21.0, 25.0, 31.0, 40.0, 52.0, 66.0, 82.0, 100.0]
 	var nseg := 20
@@ -991,8 +1004,8 @@ static func _ear(o: MO, q: Dictionary, lk: Dictionary, s: int, P: PackedVector3A
 	var ew := eh * 0.56
 	var y_e := (float(q["y_br"]) + float(q["y_sn"])) * 0.5 - 0.015
 	var side := _side_x(P, nr, y_e)
-	var oc := Vector3((side - 0.014) * s, y_e, -0.035)
-	var prot: float = q["ear_open"]
+	var oc := Vector3((side - 0.018) * s, y_e, -0.018)
+	var prot: float = q["ear_open"] + deg_to_rad(4.0)
 	var tilt := deg_to_rad(14.0)
 	var nrm := Vector3(cos(prot) * s, 0, sin(prot))
 	var back := Vector3(sin(prot) * s, 0, -cos(prot))
@@ -1003,19 +1016,35 @@ static func _ear(o: MO, q: Dictionary, lk: Dictionary, s: int, P: PackedVector3A
 	var c_out := skin.lerp(Color(0.78, 0.42, 0.4), 0.1)
 	var c_in := skin.darkened(0.16).lerp(Color(0.7, 0.35, 0.33), 0.14)
 	var bones := [[Bn.CABECA, 1.0]]
-	var nu := 17
+	# Raiz da orelha. A base oval entra na têmpora e fecha por trás do trago
+	# e do lóbulo mesmo quando a face é estreita.
+	var base_rows: Array = []
+	for i in 13:
+		var arc := lerpf(-1.56, 1.56, i / 12.0)
+		var ring := PackedInt32Array()
+		for k in 16:
+			var a := TAU * k / 16
+			var x := cos(arc) * cos(a)
+			var z := cos(arc) * sin(a)
+			var coord := oc + up2 * (eh * 0.45 * sin(arc)) + back2 * ew * (0.37 + 0.41 * z)
+			coord += nrm * eh * (0.214 * x - 0.107)
+			var normal := (up2 * sin(arc) * 0.5 + back2 * z + nrm * x).normalized()
+			ring.append(o.add(to_body(q, coord), normal, c_out, M_SKIN, Vector2(coord.z, coord.y) * float(q["hh"]), bones))
+		base_rows.append(ring)
+	o.grid(base_rows, true, false)
+	var nu := 25
 	var phis := PackedFloat32Array()
 	for k in nu:
-		phis.append(deg_to_rad(lerpf(112.0, -116.0, float(k) / (nu - 1))))
+		phis.append(deg_to_rad(lerpf(121.0, -126.0, float(k) / (nu - 1))))
 	var outline := func(ph: float) -> Vector2:
-		var w := ew * 0.5 * (0.82 if ph < -0.5 else 1.0)
+		var w := ew * 0.5 * (1.0 - 0.23 * smoothstep(0.1, 1.35, -ph))
 		var bb := cos(ph) * w + ew * 0.42
 		var yy := sin(ph) * eh * 0.5 * (1.05 if ph < 0.0 else 1.0)
 		return Vector2(bb, yy)
 	var conch := Vector2(ew * 0.25, -eh * 0.05)
 	var thick := 0.045 * eh
 	# frente: v = 0 borda, 1 concha; [v, altura para fora]: hélice enrolada, fossa, anti-hélice, concha funda
-	var fv := [[0.0, 0.0], [0.07, 0.05], [0.17, 0.062], [0.27, 0.03], [0.38, 0.018], [0.5, 0.05], [0.63, 0.045], [0.8, -0.02], [1.0, -0.06]]
+	var fv := [[0.0, 0.0], [0.07, 0.05], [0.17, 0.062], [0.27, 0.03], [0.38, 0.018], [0.5, 0.05], [0.61, 0.042], [0.72, 0.01], [0.83, -0.018], [0.93, -0.04], [1.0, -0.045]]
 	var rows: Array = []
 	for f: Array in fv:
 		var row := PackedInt32Array()
@@ -1023,12 +1052,17 @@ static func _ear(o: MO, q: Dictionary, lk: Dictionary, s: int, P: PackedVector3A
 			var ol: Vector2 = outline.call(phis[k])
 			var v: float = f[0]
 			var pp := ol.lerp(conch, v)
-			var hgt: float = float(f[1]) * eh
+			# Bifurcação da anti-hélice e trago à frente da concha.
+			var fork := _g(phis[k] - 1.1, v - 0.58, 0.46, 0.13)
+			var tragus := _g(phis[k] + 1.92, v - 0.81, 0.34, 0.14)
+			var hgt := (float(f[1]) - 0.034 * fork) * eh
 			# a hélice não fecha embaixo: o lóbulo é liso e mais grosso
 			if phis[k] < -1.0 and v > 0.0:
-				hgt = lerpf(hgt, 0.035 * eh * (1.0 - v * 0.5), smoothstep(-1.0, -1.6, phis[k]))
-			var p := oc + back2 * pp.x + up2 * pp.y + nrm * (hgt + thick)
-			var c := c_out.lerp(c_in, smoothstep(0.2, 0.75, v))
+				hgt = lerpf(hgt, 0.035 * eh * (1.0 - v * 0.5), smoothstep(1.0, 1.6, -phis[k]))
+			hgt += 0.061 * eh * tragus
+			var anchor := 0.24 * eh * smoothstep(1.27, 2.0, absf(phis[k])) * (1.0 - v)
+			var p := oc + back2 * pp.x + up2 * pp.y + nrm * (hgt + thick - anchor)
+			var c := c_out.lerp(c_in, 1.0 - smoothstep(-0.025, 0.055, hgt / eh))
 			row.append(o.add(to_body(q, p), nrm, c, M_SKIN, Vector2(pp.x, pp.y) * float(q["hh"]), bones, true))
 		rows.append(row)
 	o.grid(rows, false, false)
@@ -1040,8 +1074,9 @@ static func _ear(o: MO, q: Dictionary, lk: Dictionary, s: int, P: PackedVector3A
 		for k in nu:
 			var ol: Vector2 = outline.call(phis[k])
 			var v: float = bv[bi]
-			var pp := ol.lerp(Vector2(ew * 0.12, 0.0), v * 0.8)
-			var p := oc + back2 * pp.x + up2 * pp.y + nrm * (thick * (1.0 - v) * cos(v * 1.2) - 0.035 * v * eh)
+			var pp := ol.lerp(Vector2(ew * 0.12, ol.y * 0.74), v)
+			var anchor := 0.24 * eh * smoothstep(1.27, 2.0, absf(phis[k])) * (1.0 - v)
+			var p := oc + back2 * pp.x + up2 * pp.y + nrm * (thick * (1.0 - v) * cos(v * 1.2) - 0.22 * v * eh - anchor)
 			row.append(o.add(to_body(q, p), -nrm, c_out, M_SKIN, Vector2(pp.x, pp.y) * float(q["hh"]), bones, true))
 		brows.append(row)
 	o.grid(brows, false, false)

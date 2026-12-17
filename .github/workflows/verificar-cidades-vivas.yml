@@ -48,6 +48,8 @@ jobs:
         run: bash tools/ci_run.sh combat_test
       - name: Anatomia (corpo, cabeça e cabelo de gente de todas as idades)
         run: bash tools/ci_run.sh anatomy_test
+      - name: Texturas da fauna e dos cavalos
+        run: bash tools/ci_run.sh fauna_test
       - name: Direção (meio-fio, rampa, beirada, batidas, fatia e vias de Costa Verde com ponte e túnel)
         run: CI_TIMEOUT=1500 bash tools/ci_run.sh drive_test
       - name: Interiores (planta única por prédio, sem repetir, coerente com a fachada)
