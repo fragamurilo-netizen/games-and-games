@@ -55,6 +55,7 @@ class RCar:
 	var t1 := Vector3.ZERO
 	var t2 := Vector3.ZERO
 	var turn_v := 6.0
+	var turn_shift := 0.0        # desvio com que a curva foi traçada (curva de rua, sem cruzamento)
 	var r_out := 0.0
 	var lane_out := 0
 	var in_j := -1               # cruzamento ocupado agora
@@ -115,6 +116,7 @@ var _ob_bucket: Dictionary = {}
 var _sirens: Array = []
 var responders: Responders          ## viatura e ambulância que atendem os chamados dos moradores
 var parking: CurbParking            ## carros estacionados no meio-fio
+var commuters: Commuters            ## moradores que vão de carro (o carro deles)
 var _weights: Dictionary = {}       # classe da via -> [[id, peso], ...]
 var _dawn := false
 var _rain := 0.0
@@ -139,6 +141,9 @@ func setup(g: Node, r: RegionSim) -> void:
 	parking = CurbParking.new()
 	add_child(parking)
 	parking.setup(self)
+	commuters = Commuters.new()
+	add_child(commuters)
+	commuters.setup(self)
 
 
 func vehicles() -> Array:
@@ -151,6 +156,11 @@ func vehicles() -> Array:
 			out.append(w[0])
 	if parking:
 		out.append_array(parking.vehicles())
+	if commuters:
+		# carros dos moradores parados no destino (os que estão andando já estão em `cars`)
+		for v: Variant in commuters.cars.values():
+			if is_instance_valid(v) and not v in out:
+				out.append(v)
 	return out
 
 
@@ -190,6 +200,8 @@ func _physics_process(delta: float) -> void:
 		return
 	var t_us := Time.get_ticks_usec()
 	if region.graph != _graph:
+		if OS.has_environment("CV_DEBUG_TRANSITO"):
+			print("  [grafo novo] foco %s, %d carros" % [region.focus, cars.size()])
 		_graph = region.graph
 		net = LaneNet.new()
 		net.build(_graph, cfg)
@@ -224,6 +236,7 @@ func _physics_process(delta: float) -> void:
 				c.acc_t = 0.0
 	poles.update(time, focus)
 	parking.update(delta, focus)
+	commuters.update(delta)
 	cost_ms = lerpf(cost_ms, (Time.get_ticks_usec() - t_us) / 1000.0, 0.05)
 
 
@@ -336,7 +349,7 @@ func _spawn(focus: Vector3, anywhere: bool) -> bool:
 
 
 ## Põe um carro no trânsito no trecho a->b (usado pelo sorteio e pelas viagens dos moradores).
-func add_car(kind: String, a: int, b: int, s: float, v: Vehicle = null) -> RCar:
+func add_car(kind: String, a: int, b: int, s: float, v: Vehicle = null, staff := true) -> RCar:
 	if v == null:
 		v = game.traffic.make_vehicle(kind)
 	if v.get_parent() != self:
@@ -357,7 +370,7 @@ func add_car(kind: String, a: int, b: int, s: float, v: Vehicle = null) -> RCar:
 	c.half_w = v.width * 0.5
 	c.lane = rng.randi() % net.lanes(a, b)
 	c.lat = net.lane_off(a, b, c.lane)
-	if game.get("crew") != null and game.crew:
+	if staff and game.get("crew") != null and game.crew:
 		game.crew._staff(v)
 	_profile(c)
 	_edge_speed(c)
@@ -410,7 +423,9 @@ func _profile(c: RCar) -> void:
 			break
 	# o jeito de quem dirige pesa: idade e traços da pessoa ao volante
 	var drv: Person = null
-	if c.v.driver_id >= 0 and game.sim and c.v.driver_id < game.sim.people.size():
+	if c.v.driver_id >= RegionSim.ID0 and region:
+		drv = region.by_id.get(c.v.driver_id)          # morador daqui no carro dele
+	elif c.v.driver_id >= 0 and game.sim and c.v.driver_id < game.sim.people.size():
 		drv = game.sim.people[c.v.driver_id]
 	if drv:
 		if drv.age >= 70 and rng.randf() < 0.7:
@@ -634,8 +649,15 @@ func _path(c: RCar, sh: float, look: float) -> PackedVector3Array:
 	var ri := c.ri
 	var rem := look
 	if c.tu >= 0.0:
-		pts.append(c.v.global_position)
-		pts.append(c.t2)
+		# curva de rua sem cruzamento: o caminho pedido (sh) também vale na curva
+		var street := not net.junctions.has(c.b) and c.nxt != c.a
+		var extra := (sh - c.shift) if street else 0.0
+		var d_out := net.dir(c.b, c.nxt)
+		var here := c.v.global_position
+		if absf(extra) > 0.001:
+			here += LaneNet.right_of(Vector3(c.v.global_transform.basis.z.x, 0, c.v.global_transform.basis.z.z).normalized()) * extra
+		pts.append(here)
+		pts.append(c.t2 + LaneNet.right_of(d_out) * ((sh - c.turn_shift) if street else 0.0))
 		rem -= maxf(c.tlen - c.tu, 0.0)
 		a = c.b
 		b = c.nxt
@@ -643,7 +665,7 @@ func _path(c: RCar, sh: float, look: float) -> PackedVector3Array:
 		lane = c.lane_out
 		ri += 1
 		var L0 := net.length(a, b)
-		pts.append(net.point(a, b, L0, net.lane_off(a, b, lane)))
+		pts.append(net.point(a, b, L0, net.lane_off(a, b, lane) + (sh if street else 0.0)))
 		rem -= L0 - s
 	else:
 		pts.append(net.point(a, b, s, c.lat + sh))
@@ -651,7 +673,7 @@ func _path(c: RCar, sh: float, look: float) -> PackedVector3Array:
 		pts.append(net.point(a, b, L, c.lat + sh))
 		rem -= L - s
 	var guard := 0
-	var keep := sh if c.tu < 0.0 else 0.0     # o desvio vale até o próximo cruzamento de verdade
+	var keep := sh if c.tu < 0.0 or (not net.junctions.has(c.b) and c.nxt != c.a) else 0.0     # o desvio vale até o próximo cruzamento de verdade
 	while rem > 0.0 and guard < 10:
 		guard += 1
 		if net.junctions.has(b):
@@ -857,15 +879,18 @@ func _sense(c: RCar, near: bool) -> void:
 			c.shift_target = 0.0
 		elif c.shift_target == 0.0 and absf(c.shift) < 0.15:
 			c.bypass = false
-	elif static_lead and c.blocked > (0.8 if c.duty != "" else 3.0) and dist_line > 10.0 and c.tu < 0.0:
-		var ds := -(c.lead_hw + c.half_w + 1.0) - maxf(c.shift, 0.0)
-		var side := _scan(c, ds, 60.0)
-		# contramão livre: nada parado em 26 m e, se vem alguém, ele demora mais de 6 s
-		if float(side[0]) > 26.0 and (float(side[1]) > -0.5 or float(side[0]) / -float(side[1]) > 6.0):
-			c.shift_target = ds
-			c.bypass = true
-			c.blocked = 0.0
-			stats["contornos"] += 1
+	elif static_lead and c.blocked > (0.8 if c.duty != "" else 3.0) and dist_line > 10.0 and (c.tu < 0.0 or not net.junctions.has(c.b)):
+		# tenta a volta folgada e, se do outro lado tem carro estacionado, a justa
+		for gap_side: float in [1.0, 0.4]:
+			var ds := -(c.lead_hw + c.half_w + gap_side) - maxf(c.shift, 0.0)
+			var side := _scan(c, ds, 60.0)
+			# contramão livre: nada parado em 26 m e, se vem alguém, ele demora mais de 6 s
+			if float(side[0]) > 26.0 and (float(side[1]) > -0.5 or float(side[0]) / -float(side[1]) > 6.0):
+				c.shift_target = ds
+				c.bypass = true
+				c.blocked = 0.0
+				stats["contornos"] += 1
+				break
 	# sirene atrás: encosta à direita e quase para
 	var yield_now := false
 	# A viatura pode sair do mapa entre duas atualizações da lista.
@@ -1129,6 +1154,7 @@ func _start_turn(c: RCar) -> void:
 	var keep := c.shift if j == null and n != a else 0.0     # curva de rua: o desvio continua
 	c.t0 = net.point(a, b, L - r_in, c.lat + c.shift)
 	c.t2 = net.point(b, n, c.r_out, net.lane_off(b, n, c.lane_out) + keep)
+	c.turn_shift = keep
 	var d1 := net.dir(a, b)
 	var d2 := net.dir(b, n)
 	if n == a:
@@ -1195,6 +1221,12 @@ func _place(c: RCar, delta: float, near: bool) -> void:
 		var t := clampf(c.tu / c.tlen, 0.0, 1.0)
 		at = _bez(c, t)
 		d = (c.t1 - c.t0) * (1.0 - t) + (c.t2 - c.t1) * t
+		if not net.junctions.has(c.b) and c.nxt != c.a:
+			# curva de rua (sem cruzamento): o desvio pedido (contorno, sirene) vale aqui também
+			c.shift = move_toward(c.shift, c.shift_target, 1.6 * delta)
+			var dn := Vector3(d.x, 0.0, d.z)
+			if dn.length_squared() > 1e-6 and absf(c.shift - c.turn_shift) > 0.001:
+				at += LaneNet.right_of(dn.normalized()) * (c.shift - c.turn_shift)
 	else:
 		# desliza até o centro da faixa e até o desvio pedido
 		var want := net.lane_off(c.a, c.b, c.lane)

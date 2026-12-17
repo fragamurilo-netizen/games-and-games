@@ -204,7 +204,7 @@ func _run() -> void:
 				break
 			if c0.spd < 0.3 and c0.v.global_position.distance_to(wp) < 12.0:
 				stopped = true
-			if OS.has_environment("CV_DEBUG_TRANSITO") and Engine.get_physics_frames() % 120 == 0:
+			if (OS.has_environment("CV_DEBUG_TRANSITO") or Time.get_ticks_msec() - t1 > 30000) and Engine.get_physics_frames() % 120 == 0:
 				var sd: Array = tr._scan(c0, -(c0.lead_hw + c0.half_w + 1.0), 60.0)
 				print("  [contorno] vel %.1f gap %.1f tipo %d bloqueado %.1f nj_dist %.1f bypass %s desvio %.1f lado %s" % [c0.spd, c0.gap, c0.lead_kind, c0.blocked, c0.nj_dist, c0.bypass, c0.shift, sd])
 			var dn := c0.v.global_position.distance_to(wp)

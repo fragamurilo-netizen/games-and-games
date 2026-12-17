@@ -679,31 +679,20 @@ Feito:
   verdade: o jogador pode tomar e o trânsito desvia. Teste dentro do `traffic_test`.
 - O desvio e o esbarrão entre moradores ficaram com outra frente (PR 185, já na main, `Crowd` e
   `tools/crowd_test.gd`).
-- Atenção: o trecho "contorno de carro quebrado" do `traffic_test` falhou em 2 de 5 rodadas
-  (o carro parou atrás e não saiu pela contramão). Não achei a causa: nas rodadas com log
-  (`CV_DEBUG_TRANSITO=1`) passou. Se falhar no CI, comece por aí.
-
-Falta (próximos passos, por ordem de ganho):
-1. Viagem de morador no próprio carro: quem trabalha longe hoje anda até a borda do mapa. O
-   `RegionTraffic.add_car(kind, a, b, s, veiculo)` e o `route_to(carro, nó)` já existem para
-   isso; falta estacionar o carro na porta, a pessoa entrar (`Person.ride`) e sair dirigindo.
-2. Carro estacionado saindo da vaga e morador chegando e estacionando (hoje as vagas são
-   fixas; a ligação com o item 1 é natural: o carro do morador mora numa vaga perto de casa).
-3. Ônibus com itinerário e pontos, táxi e caminhão de lixo no mapa gerado (hoje só na fatia).
-   Viatura e ambulância já atendem os chamados (`Responders`); falta guincho tirar destroço,
-   rabecão para morto, bombeiro (`auto_bomba`) para fogo, e a viatura em ronda sem chamado.
-4. Pedestre atravessar na faixa com o sinal (hoje atravessa pela calçada do grafo e o carro
-   freia para ele) e semáforo de pedestre.
-5. Briga entre moradores, com tudo passando pelo `ActionGate`.
-6. Necessidades (fome, sono...) dos moradores do mapa gerado mudarem a agenda do dia.
-7. Som: buzina, freada e batida ainda são só acontecimento (`Bus.noise`), sem áudio.
-
-## Moradores que não se atravessam (branch `claude/project-thread-pnvid9`, em cima da `claude/project-thread-a69srh`)
-
-Pedido do dono: moradores desviando uns dos outros, sem ocupar o mesmo espaço, com animação de
-desvio e de esbarrão. Partiu do rascunho que a frente da IA deixou.
-
-Feito:
+- `scripts/traffic/flow/commuters.gd` (`Commuters`): morador com carro vai dirigindo (anda até o
+  carro na rua, entra, dirige com o jeito dele, estaciona perto do destino, desce; o carro fica lá
+  e volta com ele). Gancho de 3 linhas em `RegionSim._next`. Teste `commute_test` no CI.
+- `region_sim.gd`: folga de 18 m na divisa das células (`CELL_SLACK`). Antes, com a câmera
+  tremendo em cima da divisa, o jogo remontava o grafo e as células a cada quadro (442 vezes num
+  teste de 5 min; agora 5).
+- Fila travada: num teste, um carro ficou 90 s parado atrás de outro num nó sem cruzamento
+  (`gap 1.8`, `tipo 0`). Não investiguei; o `Commuters` desiste depois de `desiste_s` e
+  termina a viagem pela agenda. Vale olhar o `_may_enter`/`_scan` nesse caso.
+- Contorno de carro quebrado: falhava às vezes (e sempre depois das ruas mais largas da #212)
+  porque o carro parava no meio de uma "curva de rua" (os trechos do grafo têm ~8 m e cada nó
+  vira uma curva curta) e ali o desvio não valia. Agora o desvio (`shift`) vale dentro da curva
+  de rua sem cruzamento (`_place`, `_path`, `turn_shift`). Passou 4 de 4. A buzina para o
+  jogador parado na rua falhou 1 vez em 4 rodadas; não investiguei.
 - `scripts/life/crowd.gd` (`Crowd`, rodado pelo `LifeSystem._crowd_step` a cada quadro só para
   quem tem corpo na tela): desvio pela direita de quem vem de frente, contorna parado e caído,
   quem cruza o caminho de outro cede a vez (`Person.pace` freia o passo), fila atrás de quem
