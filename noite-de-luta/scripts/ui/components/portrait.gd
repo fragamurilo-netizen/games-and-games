@@ -81,15 +81,11 @@ static func for_slug(key: String, px: int, scale_k: float, placeholder: Control,
 const PHOTO_SHADER := "
 uniform bool photograph = false;
 uniform bool studio = false;
-// Luz frontal ampla, recorte frio nos ombros e contraste local no rosto.
-vec3 studio_light(vec3 c, vec2 uv, vec4 avg) {
-	vec2 d = (uv - vec2(0.47, 0.34)) * vec2(2.4, 1.75);
-	float key = exp(-dot(d,d));
-	float edge = smoothstep(0.22, 0.46, abs(uv.x - 0.5));
+vec3 studio_light(vec3 c, vec4 avg) {
+	// A exposição já foi calculada antes de guardar o retrato. Aqui só
+	// compensamos a perda de nitidez ao reduzir a foto para a ficha.
 	vec3 detail = c - avg.rgb / max(avg.a, 0.004);
-	vec3 lit = c * (0.91 + 0.24 * key) + clamp(detail, vec3(-0.05), vec3(0.05)) * 0.64;
-	lit += vec3(0.045, 0.074, 0.108) * edge * smoothstep(0.12, 0.58, uv.y);
-	return clamp(lit + 0.018 * key, 0.0, 1.0);
+	return clamp(c + clamp(detail, vec3(-0.045), vec3(0.045)) * 0.42, 0.0, 1.0);
 }
 vec3 develop(vec4 avg, vec2 uv, vec4 pixel) {
 	vec3 c = pixel.rgb / max(pixel.a, 0.004);
@@ -138,7 +134,7 @@ void fragment() {
 			vec2 dx = vec2(TEXTURE_PIXEL_SIZE.x, 0.0);
 			vec2 dy = vec2(0.0, TEXTURE_PIXEL_SIZE.y);
 			vec4 avg = 0.25 * (texture(TEXTURE, UV + dx) + texture(TEXTURE, UV - dx) + texture(TEXTURE, UV + dy) + texture(TEXTURE, UV - dy));
-			t.rgb = photograph ? develop(avg, UV, t) : studio_light(t.rgb / t.a, UV, avg) * t.a;
+			t.rgb = photograph ? develop(avg, UV, t) : studio_light(t.rgb / t.a, avg) * t.a;
 		} else {
 			t.rgb = grade(t.rgb / t.a * falloff(UV)) * t.a;
 		}
@@ -200,7 +196,7 @@ void fragment() {
 			vec2 dx = vec2(TEXTURE_PIXEL_SIZE.x, 0.0);
 			vec2 dy = vec2(0.0, TEXTURE_PIXEL_SIZE.y);
 			vec4 avg = 0.25 * (texture(TEXTURE, UV + dx) + texture(TEXTURE, UV - dx) + texture(TEXTURE, UV + dy) + texture(TEXTURE, UV - dy));
-			t.rgb = photograph ? develop(avg, UV, t) : studio_light(t.rgb / t.a, UV, avg) * t.a;
+			t.rgb = photograph ? develop(avg, UV, t) : studio_light(t.rgb / t.a, avg) * t.a;
 		} else {
 			t.rgb = grade(t.rgb / t.a * falloff(UV)) * t.a;
 		}

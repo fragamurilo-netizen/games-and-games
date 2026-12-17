@@ -13,6 +13,8 @@ uniform float clarity = 0.6;
 uniform float contrast = 0.24;
 uniform float saturation = 0.92;
 uniform float grain = 0.02;
+uniform bool skin_finish = false;
+uniform bool studio = false;
 uniform float seed = 0.0;
 
 float luma(vec3 c) {
@@ -23,6 +25,48 @@ float hash(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
 	p += dot(p, p + 45.32);
 	return fract(p.x * p.y);
+}
+
+// Variação contínua de pigmentação em duas escalas. O padrão fica preso
+// ao retrato e não muda entre quadros nem depende do relógio.
+float pigment(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = smoothstep(vec2(0.0), vec2(1.0), fract(p));
+	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x),
+		mix(hash(i + vec2(0, 1)), hash(i + vec2(1)), f.x), f.y) - 0.5;
+}
+
+float softbox(vec2 p) {
+	return exp(-dot(p, p));
+}
+
+// A pose frontal do UFC permite posicionar os refletores em relação
+// ao eixo do rosto. Fora dela, seguimos apenas o relevo do próprio desenho.
+vec3 finish_skin(vec3 c, vec2 uv, float y, float relief, float detail, float noise) {
+	float skin = smoothstep(0.015, 0.105, c.r - c.b) * smoothstep(0.07, 0.26, y)
+		* (1.0 - smoothstep(0.90, 1.0, y));
+	vec2 p = uv * 512.0 + seed;
+	float mottling = pigment(p * 0.104);
+	float pores = pigment(p * 0.46);
+	c += skin * detail * (vec3(0.028, 0.012, 0.009) * mottling + 0.036 * pores + 0.010 * noise);
+	if (studio) {
+		vec2 q = vec2(abs(uv.x - 0.5), uv.y);
+		float cheeks = softbox((q - vec2(0.145, 0.49)) * vec2(14.0, 23.0));
+		float brow = softbox((q - vec2(0.045, 0.312)) * vec2(9.0, 19.0));
+		float nose = softbox((q - vec2(0.0, 0.465)) * vec2(39.0, 13.0));
+		float sockets = softbox((q - vec2(0.105, 0.418)) * vec2(11.0, 20.0));
+		float rim = smoothstep(0.145, 0.265, q.x) * (1.0 - smoothstep(0.58, 0.82, q.y));
+		float key = softbox((uv - vec2(0.44, 0.39)) * vec2(3.4, 2.25));
+		float shine = skin * (0.062 * cheeks + 0.055 * brow + 0.071 * nose);
+		c *= 0.84 + 0.20 * key - 0.12 * sockets;
+		c += vec3(0.058, 0.085, 0.14) * rim;
+		c += shine * clamp(1.0 + 3.5 * relief + detail * (0.50 * pores + 0.28 * noise), 0.0, 2.0);
+		c += vec3(0.034, -0.012, -0.013) * skin * (0.45 + cheeks);
+		// Resposta gradual nos brancos da pele e preenchimento frio nas sombras.
+		c -= 0.25 * max(c - 0.78, vec3(0.0));
+		c += vec3(0.0, 0.006, 0.021) * (1.0 - smoothstep(0.12, 0.52, y));
+	}
+	return c;
 }
 
 void fragment() {
@@ -66,5 +110,8 @@ void fragment() {
 	// Grão fino, mais visível nas sombras
 	float g = hash(FRAGCOORD.xy + seed) - 0.5;
 	c += g * grain * (1.0 - l2 * 0.6);
+	if (skin_finish && src.a > 0.98) {
+		c = finish_skin(c, UV, l2, relief, smoothstep(1.05, 2.7, radius_px), g);
+	}
 	COLOR = vec4(clamp(c, 0.0, 1.0), src.a);
 }

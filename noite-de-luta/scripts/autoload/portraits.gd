@@ -13,7 +13,7 @@ extends Node
 ## resolução) ou o desenho da versão anterior, e trocava pelo certo quando ficava pronto.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 70
+const VERSION := 75
 ## No Android os arquivos ficam na pasta de cache do sistema, fora do `user://`: o backup do
 ## Android leva o `user://` inteiro e desiste se passar de 25 MB (e os retratos passam). O sistema
 ## pode limpar essa pasta quando faltar espaço; o retrato só é montado de novo.
@@ -267,6 +267,8 @@ func _view(spec: Dictionary, logical: int) -> PortraitView:
 		v.fight_body = false
 		v.set_person(int(spec.get("seed", 1)), int(spec.get("eth", 1)), int(spec.get("age", 40)), spec.get("accent", Color("#C8102E")), spec.get("look", {}))
 	else:
+		var look: Dictionary = spec.get("look", {})
+		v.athlete_portrait = not (look.has("geo") or look.has("scan") or look.has("scanb"))
 		v.recovery = spec.get("recovery", Vector3i.ZERO)
 		v.gear_trim = spec.get("trim", Color("#C8102E"))
 		v.gear_color = spec.get("gear",Color("16161a"))
@@ -525,7 +527,7 @@ func _render(job: Job) -> void:
 	r.size = Vector2(logical, logical)
 	r.scale = Vector2(px / logical, px / logical)
 	vp.add_child(r)
-	vp.add_child(photo_grade(px))
+	vp.add_child(photo_grade(px, Vector2.ZERO, job.spec))
 	add_child(vp)
 	await RenderingServer.frame_post_draw
 	var img: Image = null
@@ -548,12 +550,17 @@ func _render(job: Job) -> void:
 const GRADE := preload("res://assets/portrait/photo_grade.gdshader")
 
 
-static func photo_grade(px: int, rect_size := Vector2.ZERO) -> ColorRect:
+static func photo_grade(px: int, rect_size := Vector2.ZERO, spec: Dictionary = {}) -> ColorRect:
 	var g := ColorRect.new()
 	g.size = rect_size if rect_size != Vector2.ZERO else Vector2(px, px)
 	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var m := ShaderMaterial.new()
 	m.shader = GRADE
+	# Referências do scanner e catálogos usam somente a revelação base.
+	if not spec.is_empty() and not spec.get("suit", false):
+		m.set_shader_parameter(&"skin_finish", true)
+		m.set_shader_parameter(&"studio", spec.get("studio", false))
+		m.set_shader_parameter(&"seed", float(int(spec.get("seed", 0)) & 1023) * 0.125)
 	m.set_shader_parameter(&"radius_px", maxf(0.8, px * 0.006))
 	# Miniatura: menos microcontraste (com poucos pixels ele vira serrilhado)
 	m.set_shader_parameter(&"clarity", lerpf(0.3, 0.65, clampf((px - 144.0) / 368.0, 0.0, 1.0)))
