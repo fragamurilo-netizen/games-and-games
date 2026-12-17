@@ -486,20 +486,24 @@ func _retry_collision(id: int) -> void:
 	var bd := costa.data.building(id)
 	var p := Vector2(bd["x"], bd["z"])
 	var c0 := CostaVerde.cell_of(Vector3(p.x, 0, p.y))
-	for dz in range(-1, 2):
-		for dx in range(-1, 2):
-			var cell: Variant = costa.cells.get(c0 + Vector2i(dx, dz))
-			if cell == null or cell.body == null:
+	# WorldCell só instancia o prédio na célula do seu centro. CostaVerde
+	# divide as formas em corpos de 48: na favela a caixa raramente está
+	# no primeiro. Procurar só em cell.body deixava uma parede invisível.
+	var cell: CostaVerde.Cell = costa.cells.get(c0)
+	if cell == null or cell.root == null:
+		return
+	for child in cell.root.get_children():
+		var body := child as StaticBody3D
+		if body == null:
+			continue
+		for oid in body.get_shape_owners():
+			if body.shape_owner_get_shape_count(oid) != 1 or not (body.shape_owner_get_shape(oid, 0) is BoxShape3D):
 				continue
-			var body: StaticBody3D = cell.body
-			for oid in body.get_shape_owners():
-				if body.shape_owner_get_shape_count(oid) != 1 or not (body.shape_owner_get_shape(oid, 0) is BoxShape3D):
-					continue
-				var o := body.shape_owner_get_transform(oid).origin
-				if absf(o.x - p.x) < 0.02 and absf(o.z - p.y) < 0.02:
-					body.shape_owner_set_disabled(oid, true)
-					e["owner"] = [body, oid]
-					return
+			var o := body.shape_owner_get_transform(oid).origin
+			if absf(o.x - p.x) < 0.02 and absf(o.z - p.y) < 0.02:
+				body.shape_owner_set_disabled(oid, true)
+				e["owner"] = [body, oid]
+				return
 
 
 func _lights(b: Building, on: bool) -> void:

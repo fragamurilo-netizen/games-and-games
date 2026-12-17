@@ -75,6 +75,7 @@ class Occ:
 	var dirty := true
 	var items: Array = []
 	var keys := {}
+	var landings: Array[Vector2] = [] # passagens sem folha e patamares
 	var doors: Array = []          # {p: Vector2, n: Vector2, side, t, main}
 	var windows: Array = []        # {p, n, side, t, kind}
 	var kinds: Array = [PackedByteArray(), PackedByteArray(), PackedByteArray(), PackedByteArray()]
@@ -213,10 +214,18 @@ static func _furnish_room(c: InteriorGen.Ctx, o: Occ) -> void:
 		rules = _ints.get("programas", {}).get(rm.shop, {}).get("loja", [])
 	else:
 		rules = _ints.get("arranjos", {}).get(rm.tipo, [])
+	var style_rules: Array = []
+	if unit_hp != null and rm.tipo == "sala":
+		style_rules = _ints.get("estilos", {}).get(unit_hp.taste, {}).get("objetos", [])
+	# Sofá e televisão primeiro. Depois entram as preferências dos moradores,
+	# antes de os itens genéricos consumirem as paredes disponíveis.
 	for rule: Dictionary in rules:
-		if not _rule_ok(c, o, rule):
-			continue
-		_apply_rule(c, o, rule)
+		if _rule_ok(c, o, rule):
+			_apply_rule(c, o, rule)
+		if not style_rules.is_empty() and rule.get("chave", "") == "tv":
+			for piece: Dictionary in style_rules:
+				if _rule_ok(c, o, piece):
+					_apply_rule(c, o, piece)
 
 
 # =================================================================== grade do cômodo
@@ -257,6 +266,7 @@ static func _occ(c: InteriorGen.Ctx, rm: InteriorGen.Room) -> Occ:
 						if _inside(o, o.x0 + (i + 0.5) * o.r, pz):
 							o.f[k * o.nx + i] = F_FREE
 	_scan_openings(o)
+	_scan_passages(o)
 	_scan_kinds(o)
 	_mark_stairs(c, o)
 	o.dirty = true
@@ -366,6 +376,28 @@ static func _scan_kinds(o: Occ) -> void:
 		o.kpre[s] = pres
 
 
+static func _scan_passages(o: Occ) -> void:
+	## Um vão de corredor, sem porta, também precisa de passagem livre para a sala.
+	var r := o.rm.rect
+	for n: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		var edge := Vector2i(r.end.x - 1 if n.x > 0 else r.position.x, r.end.y - 1 if n.y > 0 else r.position.y)
+		var along := Vector2i(absi(n.y), absi(n.x))
+		for i in r.size.x if n.x == 0 else r.size.y:
+			var p := edge + along * i
+			var cl := p + n
+			if o.g.rid(p.x, p.y) != o.rm.id or o.g.at(cl.x, cl.y) != InteriorGen.C_ROOM:
+				continue
+			if o.g.wallish(cl.x + along.x, cl.y + along.y) and o.g.wallish(cl.x - along.x, cl.y - along.y):
+				_landing(o, p)
+
+
+static func _landing(o: Occ, cell: Vector2i) -> void:
+	if o.g.rid(cell.x, cell.y) != o.rm.id:
+		return
+	o.landings.append(Vector2(cell) + Vector2(0.5, 0.5))
+	_mark_rect(o, Rect2(Vector2(cell), Vector2.ONE), F_PASS, true)
+
+
 static func _mark_stairs(c: InteriorGen.Ctx, o: Occ) -> void:
 	var dirs := {"N": Vector2i(0, -1), "S": Vector2i(0, 1), "E": Vector2i(1, 0), "W": Vector2i(-1, 0)}
 	for st: Dictionary in c.stairs:
@@ -378,11 +410,9 @@ static func _mark_stairs(c: InteriorGen.Ctx, o: Occ) -> void:
 			for k in comp:
 				var cl := c0 + dv * k
 				_mark_rect(o, Rect2(Vector2(cl.x - 0.05, cl.y - 0.05), Vector2(1.1, 1.1)), F_SOLID, false)
-			var land := c0 - dv
-			_mark_rect(o, Rect2(Vector2(land.x, land.y), Vector2(1, 1)), F_PASS, true)
+			_landing(o, c0 - dv)
 		elif fi == o.fi - 1:
-			var top := c0 + dv * comp
-			_mark_rect(o, Rect2(Vector2(top.x, top.y), Vector2(1, 1)), F_PASS, true)
+			_landing(o, c0 + dv * comp)
 
 
 static func _rect_from(a: Vector2, b: Vector2) -> Rect2:
@@ -729,6 +759,15 @@ static func _clear_depth(o: Occ, obj: String, tam: Vector3) -> float:
 static func _place_floor_wall(c: InteriorGen.Ctx, o: Occ, obj: String, rule: Dictionary, onde: String, dono := "") -> Item:
 	var tam := _tam(obj)
 	var cd := _clear_depth(o, obj, tam)
+	# O funcionário fica atrás do balcão. Encostá-lo na parede deixaria
+	# a posição de atendimento dentro da alvenaria.
+	var aisle := 0.0
+	if o.rm.shop != "":
+		for slot: Dictionary in _def(obj).get("slots", []):
+			var approach: Array = slot.get("chegar", [])
+			if slot.get("papel", "") == "funcionario" and approach.size() >= 3 and float(approach[2]) < 0:
+				aisle = maxf(aisle, maxf(1.0, -float(approach[2]) - tam.y * 0.5 + 0.45))
+	var envelope := Vector3(tam.x, tam.y + aisle, tam.z)
 	var key_it: Item = o.keys.get(String(rule.get("frente", "")), null)
 	var near_door: Dictionary = o.doors[0] if not o.doors.is_empty() else {}
 	var diag := maxf(1.0, Vector2(o.x1 - o.x0, o.z1 - o.z0).length())
@@ -765,10 +804,14 @@ static func _place_floor_wall(c: InteriorGen.Ctx, o: Occ, obj: String, rule: Dic
 				var dt := absf(t - float(near_door["t"]))
 				if dt < 0.6 + tam.x * 0.5 or dt > 1.8 + tam.x * 0.5:
 					continue
-			if not _fits_wall(o, s, t, tam, cd):
+			if not _fits_wall(o, s, t, envelope, cd):
 				continue
 			var p := _side_point(o, s, t, tam.y)
 			var sc := c.rng.randf() * 0.6
+			# Em banheiros mínimos, o canto pode cair no encontro de duas
+			# paredes. Mantém o eixo da louça dentro da faixa do cômodo.
+			if o.rm.tipo == "banheiro" and o.rm.area() <= 2:
+				sc -= absf(t - (span.x + span.y) * 0.5) * 2.0
 			var dmin := _door_dist(o, p)
 			if far:
 				sc += dmin / diag * 3.0
@@ -794,6 +837,12 @@ static func _place_floor_wall(c: InteriorGen.Ctx, o: Occ, obj: String, rule: Dic
 	cands.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]))
 	for k in mini(cands.size(), 6):
 		var it := _wall_item(o, obj, tam, int(cands[k][1]), float(cands[k][2]), cd)
+		if aisle > 0.0:
+			it.pos += it.facing() * aisle
+			it.clear = [
+				_local_rect(it.pos, it.rot, Rect2(-tam.x * 0.5, tam.y * 0.5, tam.x, cd)),
+				_local_rect(it.pos, it.rot, Rect2(-tam.x * 0.5, -tam.y * 0.5 - aisle, tam.x, aisle)),
+			]
 		if _commit(o, it):
 			it.dono = dono
 			return it
@@ -982,7 +1031,7 @@ static func _finish(o: Occ, it: Item) -> void:
 static func _connected(o: Occ, new_it: Item) -> bool:
 	## Todas as portas ligadas entre si e todo espaço de uso alcançável, com folga de ~0,5 m.
 	## Roda numa grade de 0,2 m (célula ruim se qualquer pedaço dela tem parede ou móvel).
-	if o.doors.is_empty():
+	if o.doors.is_empty() and o.landings.is_empty():
 		return true
 	var q := maxi(1, int(round(0.2 / o.r)))
 	var cr := o.r * q
@@ -1006,6 +1055,12 @@ static func _connected(o: Occ, new_it: Item) -> bool:
 					and bad[b - mx - 1] + bad[b - mx + 1] + bad[b + mx - 1] + bad[b + mx + 1] <= 1:
 				walk[b] = 1
 	var seeds: Array = []
+	for p: Vector2 in o.landings:
+		var x := int(floor((p.x - o.x0) / cr))
+		var z := int(floor((p.y - o.z0) / cr))
+		if x < 0 or z < 0 or x >= mx or z >= mz or walk[z * mx + x] == 0:
+			return false
+		seeds.append(z * mx + x)
 	for d: Dictionary in o.doors:
 		var p: Vector2 = d["p"] + d["n"] * 0.75
 		var i := int(floor((p.x - o.x0) / cr))
@@ -1024,13 +1079,16 @@ static func _connected(o: Occ, new_it: Item) -> bool:
 		seeds.append(sd)
 	var seen := PackedByteArray()
 	seen.resize(mx * mz)
+	var offsets := PackedInt32Array([-1, 1, -mx, mx])
 	var stack := PackedInt32Array([seeds[0]])
 	seen[seeds[0]] = 1
 	while not stack.is_empty():
 		var cur := stack[stack.size() - 1]
 		stack.remove_at(stack.size() - 1)
-		for nb: int in [cur - 1, cur + 1, cur - mx, cur + mx]:
-			if nb >= 0 and nb < mx * mz and seen[nb] == 0 and walk[nb] == 1:
+		for offset: int in offsets:
+			var nb := cur + offset
+			# A borda nunca está em walk: só visitamos o miolo da grade.
+			if seen[nb] == 0 and walk[nb] == 1:
 				seen[nb] = 1
 				stack.append(nb)
 	for sd: int in seeds:
@@ -1401,18 +1459,39 @@ static func _windows_dress(c: InteriorGen.Ctx, o: Occ, obj: String) -> void:
 static func _rows(c: InteriorGen.Ctx, o: Occ, obj: String, rule: Dictionary) -> void:
 	## Fileiras deixam corredor entre si: monta tudo de uma vez e confere o caminho só no fim
 	## (sala de aula com 40 carteiras levava segundos conferindo carteira por carteira). Se o
-	## caminho fechar, desfaz e monta de novo conferindo uma a uma.
+	## caminho fechar, divide só o lote que falhou até retirar o obstáculo.
 	var backup := o.f.duplicate()
 	var n0 := o.items.size()
-	var placed := _rows_pass(c, o, obj, rule, false)
-	if placed > 0 and not _connected(o, o.items[o.items.size() - 1]):
+	var placed := _rows_pass(o, obj, rule)
+	if placed > 0 and not _connected(o, o.items.back()):
+		var trial := o.items.slice(n0)
 		o.f = backup
 		o.items.resize(n0)
 		o.dirty = true
-		_rows_pass(c, o, obj, rule, true)
+		_retry_rows(o, trial, 0, placed)
 
 
-static func _rows_pass(c: InteriorGen.Ctx, o: Occ, obj: String, rule: Dictionary, check: bool) -> int:
+static func _retry_rows(o: Occ, items: Array, start: int, end: int) -> void:
+	## As posições foram testadas juntas e não se sobrepõem. Reaproveitar
+	## subconjuntos evita recalcular a grade do supermercado a cada gôndola.
+	if start >= end:
+		return
+	var backup := o.f.duplicate()
+	var n0 := o.items.size()
+	for i in range(start, end):
+		_commit(o, items[i], false, false)
+	if _connected(o, items[end - 1]):
+		return
+	o.f = backup
+	o.items.resize(n0)
+	o.dirty = true
+	if end - start > 1:
+		var mid := (start + end) / 2
+		_retry_rows(o, items, start, mid)
+		_retry_rows(o, items, mid, end)
+
+
+static func _rows_pass(o: Occ, obj: String, rule: Dictionary) -> int:
 	var tam := _tam(obj)
 	var maxn := int(rule.get("max", 12))
 	var aisle := float(rule.get("corredor", 1.2))
@@ -1452,8 +1531,8 @@ static func _rows_pass(c: InteriorGen.Ctx, o: Occ, obj: String, rule: Dictionary
 				var cu := u + ext_u * 0.5
 				var cv := v + ext_v * 0.5
 				var p := _uv_to_plan(wall_p, n, u_axis, cu, cv)
-				var it := _row_item(obj, tam, p, it_rot + PI if pairs and cols_done % 2 == 0 else it_rot)
-				if (_fits_center(o, it, tam) if check else _fits_direct(o, it, tam)) and _commit(o, it, false, check):
+				var it := _row_item(obj, tam, p, it_rot + 180.0 if pairs and cols_done % 2 == 0 else it_rot)
+				if _fits_direct(o, it, tam) and _commit(o, it, false, false):
 					placed += 1
 					col += 1
 					run += 1
@@ -1480,7 +1559,7 @@ static func _rows_pass(c: InteriorGen.Ctx, o: Occ, obj: String, rule: Dictionary
 					continue
 				var p := _uv_to_plan(wall_p, n, u_axis, u + ext_u * 0.5, v + ext_v * 0.5)
 				var it := _row_item(obj, tam, p, it_rot)
-				if (_fits_center(o, it, tam) if check else _fits_direct(o, it, tam)) and _commit(o, it, false, check):
+				if _fits_direct(o, it, tam) and _commit(o, it, false, false):
 					placed += 1
 					row += 1
 					u += ext_u + 0.08
@@ -1678,6 +1757,7 @@ static func _on_host(c: InteriorGen.Ctx, o: Occ, host: Item, obj: String) -> voi
 static func _emit(c: InteriorGen.Ctx, o: Occ) -> void:
 	for it: Item in o.items:
 		var e := {"obj": it.obj, "andar": o.fi, "at": [snappedf(it.pos.x, 0.001), snappedf(it.pos.y, 0.001)], "rot": snappedf(fmod(it.rot + 360.0, 360.0), 0.1), "var": _variant(c, o, it.obj)}
+		e["unidade"] = o.rm.unit
 		if it.y > 0.001:
 			e["y"] = snappedf(it.y, 0.001)
 		if it.dono != "":

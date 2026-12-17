@@ -404,16 +404,16 @@ func _fill_pause_keys() -> void:
 	var keys: Array
 	if Pad.active:
 		keys = [
-			["pad:lstick", "Andar / esterçar"], ["pad:rstick", "Mirar (no carro e no cavalo: girar a câmera)"],
+			["pad:lstick", "Andar / esterçar"], ["pad:rstick", "Mirar na isométrica / girar a câmera em terceira pessoa ou dirigindo"],
 			["pad:ls", "Correr (toque liga até soltar o analógico)"], ["pad:b", "Agachar (sem barulho)"],
 			["pad:a", "Interagir / segure para arrombar"], ["pad:y", "Entrar, roubar ou sair do veículo / montar e desmontar"],
 			["pad:rt", "Bater / atirar / acelerar"], ["pad:lt", "Mirar / frear e ré"],
-			["pad:rb", "Freio de mão / pular / saltar"], ["pad:rb+pad:rstick", "A pé: girar e inclinar a câmera"],
+			["pad:rb", "Freio de mão / pular / saltar"], ["pad:rb+pad:rstick", "Girar e inclinar a câmera isométrica a pé"],
 			["pad:x", "Recarregar"], ["pad:lb", "Toque: próxima arma  ·  segure: roda de armas"],
 			["pad:du", "Binóculo (analógico direito espia)"], ["pad:dd", "Modo de tiro / sirene (viatura)"],
 			["pad:dl", "Chamar táxi"], ["pad:dr", "Buzina / assobiar para o cavalo"],
-			["pad:rs", "Câmera de volta ao padrão"], ["pad:touch", "Câmera isométrica ou aberta (R1 + R3 também)"],
-			["pad:back", "Mapa (✕ marca destino, gatilhos dão zoom)"], ["pad:start", "Pausa"],
+			["pad:rs", "Câmera de volta ao padrão"], ["pad:rb+pad:rs", "Alternar entre isométrica e terceira pessoa"],
+			["pad:back", "Mapa (touchpad também; gatilhos dão zoom)"], ["pad:start", "Pausa"],
 			["pad:ls+pad:b", "A cavalo: sobe e desce o andamento"], ["pad:dh", "Pescando: troca a isca"],
 		]
 		_pause_hint.text = "%s ou %s para voltar  ·  F10 para sair do jogo" % [Pad.label("start"), Pad.label("b")]
@@ -421,7 +421,7 @@ func _fill_pause_keys() -> void:
 		keys = [
 			["WASD", "Andar / dirigir"], ["Shift", "Correr"], ["C", "Agachar (sem barulho)"], ["E", "Interagir / segure para arrombar"],
 			["F", "Entrar, roubar ou sair do veículo / montar e desmontar do cavalo"], ["T", "Chamar táxi"], ["B", "Binóculo (espiar e ver o dossiê)"], ["Q / R", "Girar a câmera (segure)"],
-			["Roda", "Zoom"], ["Botão do meio", "Arrastar: girar e inclinar a câmera"], ["PgUp / PgDn", "Inclinar a câmera"], ["Home", "Câmera de volta ao padrão"], ["V", "Câmera isométrica ou aberta (vê o horizonte)"],
+			["Roda", "Zoom"], ["Botão do meio", "Arrastar: girar e inclinar a câmera"], ["PgUp / PgDn", "Inclinar a câmera"], ["Home", "Câmera de volta ao padrão"], ["V", "Alternar entre isométrica e terceira pessoa"],
 			["1 a 9", "Atalhos de arma"], ["Tab (segure)", "Roda de armas"], ["X", "Recarregar"], ["N", "Modo de tiro"], ["Clique", "Bater / atirar"], ["Botão dir.", "Mirar"],
 			["Espaço", "Freio de mão / pular corrida"], ["H", "Buzina / assobiar para o cavalo"], ["G", "Sirene (viatura)"], ["M", "Mapa (botão dir. marca destino)"],
 			["Esc", "Pausa"], ["Shift / C", "A cavalo: sobe e desce o andamento"], ["E", "Na beira da água: pescar (1-4 isca)"],

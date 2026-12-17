@@ -7,6 +7,7 @@ extends Control
 ## com o balão sobre a cabeça).
 ##   hud.dialogue.show_line("rosangela_bastos", "Eu sei. Por isso que eu joguei.", "brava")
 
+const StoryPortrait = preload("res://scripts/story/portrait.gd")
 const PORTRAIT_DIR := "res://assets/retratos"
 const EXPRESSIONS := ["neutra", "feliz", "brava", "triste"]
 const CHARS_PER_SEC := 45.0
@@ -27,6 +28,9 @@ var _hold := 0.0
 var current_id := ""
 var current_expr := ""
 var used_fallback := false
+var manual := false
+var appearance_provider: Callable
+var story_portrait: StoryPortrait
 
 
 func setup(f_title: Font, f_body: Font, f_small: Font) -> void:
@@ -84,6 +88,10 @@ func setup(f_title: Font, f_body: Font, f_small: Font) -> void:
 	silhouette = _Silhouette.new()
 	silhouette.custom_minimum_size = Vector2(210, 210)
 	frame.add_child(silhouette)
+	story_portrait = StoryPortrait.new()
+	story_portrait.custom_minimum_size = Vector2(210, 210)
+	story_portrait.hide()
+	frame.add_child(story_portrait)
 	var vb := VBoxContainer.new()
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.add_theme_constant_override("separation", 4)
@@ -144,8 +152,15 @@ func advance() -> void:
 		return
 	if lbl_text.visible_ratio < 1.0:
 		lbl_text.visible_ratio = 1.0
+		_t = float(lbl_text.text.length()) / CHARS_PER_SEC
 		return
 	_next()
+
+
+func cancel() -> void:
+	_queue.clear()
+	hide()
+	current_id = ""
 
 
 func _next() -> void:
@@ -165,10 +180,14 @@ func _next() -> void:
 	_t = 0.0
 	_hold = float(it[3]) if float(it[3]) > 0.0 else 2.5 + lbl_text.text.length() / 18.0
 	var tex := find_portrait(current_id, current_expr)
-	used_fallback = tex == null
+	var look: Dictionary = appearance_provider.call(current_id) if appearance_provider.is_valid() else {}
+	used_fallback = tex == null and look.is_empty()
 	portrait.texture = tex
 	portrait.visible = tex != null
-	silhouette.visible = tex == null
+	silhouette.visible = used_fallback
+	story_portrait.visible = tex == null and not look.is_empty()
+	if story_portrait.visible:
+		story_portrait.show_person(current_id, look, current_expr)
 	visible = true
 
 
@@ -178,7 +197,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	var n := maxi(lbl_text.text.length(), 1)
 	lbl_text.visible_ratio = minf(_t * CHARS_PER_SEC / float(n), 1.0)
-	if lbl_text.visible_ratio >= 1.0:
+	if lbl_text.visible_ratio >= 1.0 and not manual:
 		_hold -= delta
 		if _hold <= 0.0:
 			_next()

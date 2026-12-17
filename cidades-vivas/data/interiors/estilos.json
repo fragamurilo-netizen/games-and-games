@@ -1,0 +1,35 @@
+{
+ "_doc": "A sala dá pistas de quem mora ali. O gosto da família orienta pintura, temperatura de luz e objetos preferidos, sem substituir a mobília essencial nem apagar reformas.",
+ "simples": {
+  "paredes":["tinta_areia","tinta_branca","tinta_verde_agua"], "luz":"#ffdeb6",
+  "objetos":[{"obj":["calendario_parede","relogio_parede"],"onde":"parede_alta"}]
+ },
+ "religioso": {
+  "paredes":["tinta_azul_claro","tinta_areia","tinta_off_white"], "luz":"#ffe5c5",
+  "objetos":[{"obj":["quadro_familia","quadro_flores"],"onde":"parede_alta"},{"obj":["cadeira_balanco"],"onde":"parede","perto_janela":true,"se":{"idoso":true}}]
+ },
+ "colecionador": {
+  "paredes":["tinta_verde_musgo","tinta_cinza_claro","tinta_areia"], "luz":"#ffcf99",
+  "objetos":[{"obj":["estante_trofeus","estante_livros","cristaleira"],"onde":"parede"},{"obj":["quadro_formatura","quadro_familia"],"onde":"parede_alta","n":2}]
+ },
+ "minimalista": {
+  "paredes":["tinta_off_white","tinta_cinza_claro","tinta_branca"], "luz":"#fff3e7",
+  "objetos":[{"obj":["quadro_abstrato"],"onde":"parede_alta"},{"obj":["luminaria_chao"],"onde":"canto"}]
+ },
+ "exagerado": {
+  "paredes":["tinta_coral","tinta_mostarda","tinta_lilas"], "luz":"#ffdaac",
+  "objetos":[{"obj":["aquario","cristaleira"],"onde":"parede"},{"obj":["quadro_mar","quadro_abstrato","quadro_flores"],"onde":"parede_alta","n":3}]
+ },
+ "rustico": {
+  "paredes":["tinta_terracota","tinta_areia","tinta_verde_musgo"], "luz":"#ffcd90",
+  "objetos":[{"obj":["cadeira_balanco"],"onde":"parede","perto_janela":true},{"obj":["quadro_paisagem"],"onde":"parede_alta"}]
+ },
+ "moderno": {
+  "paredes":["tinta_cinza_claro","tinta_azul_marinho","tinta_off_white"], "luz":"#fff2e7",
+  "objetos":[{"obj":["quadro_abstrato"],"onde":"parede_alta"},{"obj":["vaso_planta_grande"],"onde":"canto"}]
+ },
+ "antigo": {
+  "paredes":["tinta_pessego","tinta_menta","tinta_salmao"], "luz":"#ffd498",
+  "objetos":[{"obj":["cristaleira","cadeira_balanco"],"onde":"parede"},{"obj":["quadro_familia","quadro_flores"],"onde":"parede_alta","n":2}]
+ }
+}

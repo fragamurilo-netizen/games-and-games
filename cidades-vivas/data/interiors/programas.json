@@ -1,6 +1,7 @@
 {
  "_doc": "Programas de comércio gerado (cap. 23 e 45). Cada loja de rua escolhe um programa: quem trabalha, horário, piso, parede e o arranjo do salão de vendas (mesmo formato de arranjos.json, com fileiras, encher, perto_porta e acompanha). Estoque, copa, escritório e banheiro usam arranjos.json.",
  "mercadinho": {
+  "rua": true,
   "nome": "Mercadinho",
   "horario": [
    7,
@@ -158,6 +159,7 @@
   ]
  },
  "farmacia": {
+  "rua": true,
   "nome": "Farmácia",
   "horario": [
    7,
@@ -316,6 +318,7 @@
   ]
  },
  "salao": {
+  "rua": true,
   "nome": "Salão de beleza",
   "horario": [
    9,
@@ -503,6 +506,7 @@
   ]
  },
  "barbearia": {
+  "rua": true,
   "nome": "Barbearia",
   "horario": [
    9,
@@ -682,6 +686,7 @@
   ]
  },
  "lanchonete": {
+  "rua": true,
   "nome": "Lanchonete",
   "horario": [
    10,
@@ -861,6 +866,7 @@
   ]
  },
  "loja_roupa": {
+  "rua": true,
   "nome": "Loja de roupas",
   "horario": [
    9,
@@ -1033,6 +1039,7 @@
   ]
  },
  "acougue": {
+  "rua": true,
   "nome": "Açougue",
   "horario": [
    7,
@@ -1181,6 +1188,7 @@
   ]
  },
  "loterica": {
+  "rua": true,
   "nome": "Lotérica",
   "horario": [
    8,

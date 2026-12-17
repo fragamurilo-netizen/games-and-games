@@ -1,7 +1,7 @@
 [
  {
   "id": "hatch_popular",
-  "nome": "Hatch popular (geração 2008)",
+  "nome": "Bento 1.0 · Hatch 2008",
   "classe": "carro",
   "perfil": "hatch",
   "entre_eixos": 2.4,
@@ -31,7 +31,7 @@
  },
  {
   "id": "hatch_premium",
-  "nome": "Hatch médio turbo",
+  "nome": "Lago GT · Hatch turbo",
   "classe": "carro",
   "perfil": "hatch",
   "entre_eixos": 2.57,
@@ -63,7 +63,7 @@
  },
  {
   "id": "sedan_compacto",
-  "nome": "Sedã compacto",
+  "nome": "Amparo LS · Sedã compacto",
   "classe": "carro",
   "perfil": "sedan",
   "entre_eixos": 2.58,
@@ -95,7 +95,7 @@
  },
  {
   "id": "sedan_executivo",
-  "nome": "Sedã executivo",
+  "nome": "Montevila · Sedã executivo",
   "classe": "carro",
   "perfil": "sedan",
   "entre_eixos": 2.89,
@@ -125,7 +125,7 @@
  },
  {
   "id": "perua",
-  "nome": "Perua (station wagon)",
+  "nome": "Colina GL · Perua",
   "classe": "carro",
   "perfil": "perua",
   "entre_eixos": 2.67,
@@ -216,7 +216,7 @@
  },
  {
   "id": "cupe",
-  "nome": "Cupê esportivo",
+  "nome": "Estrela 2.0 · Cupê esportivo",
   "classe": "carro",
   "perfil": "cupe",
   "entre_eixos": 2.63,
@@ -308,7 +308,7 @@
  },
  {
   "id": "suv_compacto",
-  "nome": "SUV compacto",
+  "nome": "Campo Belo · SUV compacto",
   "classe": "carro",
   "perfil": "suv",
   "entre_eixos": 2.6,
@@ -344,7 +344,7 @@
  },
  {
   "id": "suv_grande",
-  "nome": "SUV grande (sete lugares)",
+  "nome": "Rochedo XL · SUV de sete lugares",
   "classe": "carro",
   "perfil": "suv",
   "entre_eixos": 2.95,
@@ -433,7 +433,7 @@
  },
  {
   "id": "minivan",
-  "nome": "Minivan familiar",
+  "nome": "Travessia 7 · Minivan",
   "classe": "carro",
   "perfil": "minivan",
   "entre_eixos": 2.83,
@@ -525,7 +525,7 @@
  },
  {
   "id": "picape_pequena",
-  "nome": "Picape pequena",
+  "nome": "Mangue 1.6 · Picape leve",
   "classe": "carro",
   "perfil": "picape",
   "entre_eixos": 2.74,
@@ -553,7 +553,7 @@
  },
  {
   "id": "picape_cabine_dupla",
-  "nome": "Picape cabine dupla 4x4",
+  "nome": "Porteira CD · Picape 4x4",
   "classe": "carro",
   "perfil": "picape",
   "entre_eixos": 3.22,
@@ -637,7 +637,7 @@
  },
  {
   "id": "autoescola",
-  "nome": "Carro de autoescola",
+  "nome": "Bento Escola · Autoescola",
   "classe": "carro",
   "perfil": "hatch",
   "entre_eixos": 2.51,
@@ -672,7 +672,7 @@
  },
  {
   "id": "van_passageiros",
-  "nome": "Van de passageiros",
+  "nome": "Guaicá 16 · Van de passageiros",
   "classe": "carro",
   "perfil": "van",
   "entre_eixos": 3.66,
@@ -762,7 +762,7 @@
  },
  {
   "id": "van_escolar",
-  "nome": "Van escolar",
+  "nome": "Guaicá E · Van escolar",
   "classe": "carro",
   "perfil": "van",
   "entre_eixos": 3.66,
@@ -860,7 +860,7 @@
  },
  {
   "id": "furgao",
-  "nome": "Furgão de entregas",
+  "nome": "Guaicá Cargo · Furgão",
   "classe": "carro",
   "perfil": "van",
   "entre_eixos": 3.45,
@@ -950,7 +950,7 @@
  },
  {
   "id": "utilitario",
-  "nome": "Utilitário pequeno (furgãozinho)",
+  "nome": "Travessia F · Utilitário",
   "classe": "carro",
   "perfil": "minivan",
   "entre_eixos": 2.73,
@@ -1036,7 +1036,7 @@
  },
  {
   "id": "ambulancia",
-  "nome": "Ambulância",
+  "nome": "Guaicá Resgate · Ambulância",
   "classe": "carro",
   "perfil": "van",
   "entre_eixos": 3.72,
@@ -1152,7 +1152,7 @@
  },
  {
   "id": "camburao",
-  "nome": "Camburão da PM",
+  "nome": "Guaicá PM · Transporte policial",
   "classe": "carro",
   "perfil": "van",
   "entre_eixos": 3.45,
@@ -1258,7 +1258,7 @@
  },
  {
   "id": "viatura_suv",
-  "nome": "Viatura da Força Tática",
+  "nome": "Rochedo FT · Força Tática",
   "classe": "carro",
   "perfil": "suv",
   "entre_eixos": 2.7,
@@ -1301,7 +1301,7 @@
  },
  {
   "id": "policia_civil",
-  "nome": "Viatura da Polícia Civil",
+  "nome": "Montevila PC · Polícia Civil",
   "classe": "carro",
   "perfil": "sedan",
   "entre_eixos": 2.69,
@@ -1338,7 +1338,7 @@
  },
  {
   "id": "moto_entrega",
-  "nome": "Moto de entrega (com baú)",
+  "nome": "Viração 150 F · Entregas",
   "classe": "moto",
   "perfil": "moto",
   "estilo": "entrega",
@@ -1362,7 +1362,7 @@
  },
  {
   "id": "scooter",
-  "nome": "Scooter 150",
+  "nome": "Urca 150 · Scooter",
   "classe": "moto",
   "perfil": "moto",
   "estilo": "scooter",
@@ -1386,7 +1386,7 @@
  },
  {
   "id": "moto_trail",
-  "nome": "Moto trail 300",
+  "nome": "Uru 300 · Trail",
   "classe": "moto",
   "perfil": "moto",
   "estilo": "trail",
@@ -1409,7 +1409,7 @@
  },
  {
   "id": "moto_policia",
-  "nome": "Moto da PM (Rocam)",
+  "nome": "Uru 400 P · Patrulhamento",
   "classe": "moto",
   "perfil": "moto",
   "estilo": "policia",
@@ -1434,7 +1434,7 @@
  },
  {
   "id": "micro_onibus",
-  "nome": "Micro-ônibus",
+  "nome": "Estiva M8 · Micro-ônibus",
   "classe": "onibus",
   "perfil": "onibus",
   "tipo_onibus": "micro",
@@ -1474,7 +1474,7 @@
  },
  {
   "id": "onibus_rodoviario",
-  "nome": "Ônibus rodoviário (intermunicipal)",
+  "nome": "Estiva R14 · Rodoviário",
   "classe": "onibus",
   "perfil": "onibus",
   "tipo_onibus": "rodoviario",
@@ -1517,7 +1517,7 @@
  },
  {
   "id": "onibus_escolar",
-  "nome": "Ônibus escolar",
+  "nome": "Estiva E10 · Escolar",
   "classe": "onibus",
   "perfil": "onibus",
   "tipo_onibus": "micro",
@@ -1566,7 +1566,7 @@
  },
  {
   "id": "caminhao_bau",
-  "nome": "Caminhão baú 3/4 (VUC)",
+  "nome": "Várzea 7 · Baú urbano",
   "classe": "caminhao",
   "perfil": "caminhao",
   "carga": "bau",
@@ -1595,7 +1595,7 @@
  },
  {
   "id": "truck_bau",
-  "nome": "Caminhão truck baú",
+  "nome": "Várzea 23 · Truck baú",
   "classe": "caminhao",
   "perfil": "caminhao",
   "carga": "bau",
@@ -1626,7 +1626,7 @@
  },
  {
   "id": "caminhao_carroceria",
-  "nome": "Caminhão toco carroceria",
+  "nome": "Várzea 12 · Carroceria aberta",
   "classe": "caminhao",
   "perfil": "caminhao",
   "carga": "carroceria",
@@ -1655,7 +1655,7 @@
  },
  {
   "id": "caminhao_frigorifico",
-  "nome": "Caminhão frigorífico",
+  "nome": "Várzea 14 F · Frigorífico",
   "classe": "caminhao",
   "perfil": "caminhao",
   "carga": "frigorifico",
@@ -1681,7 +1681,7 @@
  },
  {
   "id": "caminhao_tanque",
-  "nome": "Caminhão-tanque",
+  "nome": "Pedreira 22 T · Caminhão-tanque",
   "classe": "caminhao",
   "perfil": "caminhao",
   "carga": "tanque",
@@ -1709,7 +1709,7 @@
  },
  {
   "id": "caminhao_cacamba",
-  "nome": "Caminhão caçamba",
+  "nome": "Pedreira 26 C · Caçamba",
   "classe": "caminhao",
   "perfil": "caminhao",
   "carga": "cacamba",
@@ -1738,7 +1738,7 @@
  },
  {
   "id": "caminhao_lixo",
-  "nome": "Caminhão de lixo (coletor compactador)",
+  "nome": "Pedreira 17 L · Coleta urbana",
   "classe": "caminhao",
   "perfil": "caminhao",
   "carga": "lixo",
@@ -1783,7 +1783,7 @@
  },
  {
   "id": "guincho",
-  "nome": "Guincho plataforma",
+  "nome": "Várzea 10 P · Guincho plataforma",
   "classe": "caminhao",
   "perfil": "caminhao",
   "carga": "plataforma",
@@ -1820,7 +1820,7 @@
  },
  {
   "id": "auto_bomba",
-  "nome": "Auto-bomba dos bombeiros",
+  "nome": "Pedreira 21 B · Auto-bomba",
   "classe": "caminhao",
   "perfil": "caminhao",
   "carga": "bombeiro",
@@ -1869,7 +1869,7 @@
  },
  {
   "id": "carro_forte",
-  "nome": "Carro-forte",
+  "nome": "Muralha 12 · Carro-forte",
   "classe": "caminhao",
   "perfil": "caminhao",
   "carga": "forte",
@@ -1908,7 +1908,7 @@
  },
  {
   "id": "hatch_urbano",
-  "nome": "Hatch urbano de três portas",
+  "nome": "Tainha 1.0 · Hatch urbano",
   "classe": "carro",
   "perfil": "hatch",
   "entre_eixos": 2.36,
@@ -2000,7 +2000,7 @@
  },
  {
   "id": "sedan_classico",
-  "nome": "Sedã clássico dos anos 90",
+  "nome": "Mirante GL · Sedã 1994",
   "classe": "carro",
   "perfil": "sedan",
   "entre_eixos": 2.62,
@@ -2093,7 +2093,7 @@
  },
  {
   "id": "fastback_turbo",
-  "nome": "Fastback turbo",
+  "nome": "Planalto TS · Fastback turbo",
   "classe": "carro",
   "perfil": "sedan",
   "entre_eixos": 2.82,
@@ -2188,7 +2188,7 @@
  },
  {
   "id": "perua_aventura",
-  "nome": "Perua aventureira",
+  "nome": "Colina X · Perua aventureira",
   "classe": "carro",
   "perfil": "perua",
   "entre_eixos": 2.7,
@@ -2282,7 +2282,7 @@
  },
  {
   "id": "cupe_gt",
-  "nome": "Cupê gran turismo",
+  "nome": "Estrela GT · Gran turismo",
   "classe": "carro",
   "perfil": "cupe",
   "entre_eixos": 2.66,
@@ -2375,7 +2375,7 @@
  },
  {
   "id": "suv_familiar",
-  "nome": "SUV familiar de sete lugares",
+  "nome": "Rochedo V7 · Familiar",
   "classe": "carro",
   "perfil": "suv",
   "entre_eixos": 2.94,

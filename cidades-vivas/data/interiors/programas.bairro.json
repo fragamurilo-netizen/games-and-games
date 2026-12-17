@@ -1,0 +1,89 @@
+{
+ "_doc_bairro": "Comércios de vizinhança. A porta, a circulação dos dois lados do balcão e os postos de trabalho têm prioridade sobre mesas e adereços.",
+ "padaria": {
+  "rua": true,
+  "nome": "Padaria",
+  "horario": [5, 21],
+  "dias": [0, 1, 2, 3, 4, 5, 6],
+  "piso": "ceramica_cinza",
+  "parede": "azulejo_metro",
+  "luz": "#fff1da",
+  "empregos": [{"job":"padeiro","vagas":1},{"job":"atendente_padaria","vagas":1},{"job":"caixa_padaria","vagas":1}],
+  "loja": [
+   {"obj":["balcao_padaria"],"onde":"parede","chave":"balcao","longe_porta":true},
+   {"obj":["forno_padaria"],"onde":"parede","longe_porta":true},
+   {"obj":["caixa_balcao"],"onde":"parede","perto_porta":true},
+   {"obj":["estufa_salgados"],"onde":"sobre","sobre":"balcao"},
+   {"obj":["expositor_bebidas"],"onde":"parede"},
+   {"obj":["prateleira_mercado"],"onde":"parede","n":[1,2]},
+   {"obj":["mesa_cafe"],"onde":"fileiras","eixo":"frente","corredor":1.15,"max":5},
+   {"obj":["quadro_alvara"],"onde":"parede_alta"},
+   {"obj":["extintor"],"onde":"parede_alta"},
+   {"obj":["foto_fundador","relogio_parede"],"onde":"parede_alta","n":2},
+   {"obj":["luminaria_tubo"],"onde":"teto","grade":3.2}
+  ]
+ },
+ "bar": {
+  "rua": true,
+  "nome": "Bar de bairro",
+  "horario": [16, 1],
+  "dias": [0, 2, 3, 4, 5, 6],
+  "piso": "cimento_vermelho",
+  "parede": "tinta_verde_musgo",
+  "luz": "#ffbc79",
+  "empregos": [{"job":"bartender","vagas":1}],
+  "loja": [
+   {"obj":["balcao_bar"],"onde":"parede","chave":"balcao","longe_porta":true},
+   {"obj":["prateleira_bebidas"],"onde":"parede","longe_porta":true},
+   {"obj":["expositor_bebidas","freezer_horizontal"],"onde":"parede","n":[1,2]},
+   {"obj":["sinuca"],"onde":"centro","p":0.65},
+   {"obj":["mesa_bar"],"onde":"fileiras","eixo":"atravessado","corredor":1.2,"max":7},
+   {"obj":["tv_parede"],"onde":"parede_alta"},
+   {"obj":["bandeira_time","foto_fundador"],"onde":"parede_alta","n":[1,2]},
+   {"obj":["quadro_alvara"],"onde":"parede_alta"},
+   {"obj":["ventilador_teto"],"onde":"teto","grade":4.2,"se":{"clima":["quente"]}}
+  ]
+ },
+ "livraria": {
+  "rua": true,
+  "nome": "Livraria",
+  "horario": [9, 19],
+  "dias": [1, 2, 3, 4, 5, 6],
+  "piso": "porcelanato_madeira",
+  "parede": "tinta_areia",
+  "luz": "#ffe7c4",
+  "empregos": [{"job":"vendedor_loja","vagas":1}],
+  "loja": [
+   {"obj":["caixa_registradora"],"onde":"parede","perto_porta":true},
+   {"obj":["estante_livros"],"onde":"parede","n":"encher","max":13},
+   {"obj":["mesa_cafe"],"onde":"centro","chave":"leitura"},
+   {"obj":["livro_aberto"],"onde":"sobre","sobre":"leitura"},
+   {"obj":["estante_livros"],"onde":"fileiras","eixo":"frente","corredor":1.4,"max":10},
+   {"obj":["poltrona"],"onde":"parede","perto_janela":true,"n":[1,2]},
+   {"obj":["quadro_abstrato","poster"],"onde":"parede_alta","n":2},
+   {"obj":["vaso_planta_grande"],"onde":"canto"},
+   {"obj":["luminaria_tubo"],"onde":"teto","grade":3.4}
+  ]
+ },
+ "cafeteria": {
+  "rua": true,
+  "nome": "Cafeteria",
+  "horario": [7, 20],
+  "dias": [0, 1, 2, 3, 4, 5, 6],
+  "piso": "cimento_queimado",
+  "parede": "tinta_terracota",
+  "luz": "#ffce9d",
+  "empregos": [{"job":"atendente_lanchonete","vagas":1}],
+  "loja": [
+   {"obj":["caixa_balcao"],"onde":"parede","perto_porta":true},
+   {"obj":["balcao_padaria"],"onde":"parede","chave":"balcao","longe_porta":true},
+   {"obj":["cafeteira"],"onde":"sobre","sobre":"balcao"},
+   {"obj":["caneca_cafe"],"onde":"sobre","sobre":"balcao","n":2},
+   {"obj":["buffet_cafe"],"onde":"parede"},
+   {"obj":["mesa_cafe"],"onde":"fileiras","eixo":"atravessado","corredor":1.2,"max":8},
+   {"obj":["quadro_alvara"],"onde":"parede_alta"},
+   {"obj":["quadro_mar","quadro_paisagem","quadro_abstrato"],"onde":"parede_alta","n":[2,3]},
+   {"obj":["planta_vaso","vaso_planta_grande"],"onde":"canto","n":[1,2]}
+  ]
+ }
+}

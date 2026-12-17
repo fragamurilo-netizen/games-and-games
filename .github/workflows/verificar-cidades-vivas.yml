@@ -34,6 +34,16 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Scripts, dados, cidade, trânsito e moradores
         run: bash tools/ci_run.sh check
+      - name: Células, cache de relevo e retorno à mesma região
+        run: bash tools/ci_run.sh stream_test
+      - name: Identidade, roupas e níveis de detalhe dos personagens
+        run: bash tools/ci_run.sh identity_test
+      - name: Acesso a cômodos, escadas e unidades
+        run: bash tools/ci_run.sh interior_routes_test
+      - name: Câmeras alternáveis a pé e no veículo
+        run: bash tools/ci_run.sh chase_camera_test
+      - name: Maré Alta, escolhas, retratos e retomada
+        run: bash tools/ci_run.sh mare_alta_test
       - name: Física da água (ondas, maré, retorno, empuxo, nado, lancha)
         run: bash tools/ci_run.sh water_test
       - name: Céu, luz, névoa e clima (sol pela data, lua, neblina, raio e trovão, filtro)

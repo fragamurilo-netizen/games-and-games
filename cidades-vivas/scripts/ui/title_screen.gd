@@ -14,6 +14,7 @@ const ACCENT := Color("ff6b4a")
 const TXT := Color(0.96, 0.95, 0.93)
 const DIM := Color(0.74, 0.74, 0.78)
 const OPTIONS_PATH := "user://opcoes.cfg"
+const Journal = preload("res://scripts/story/journal.gd")
 const SAVE_PATH := "user://save/partida.json"
 
 var f_title: Font
@@ -69,9 +70,10 @@ func _ready() -> void:
 	menu = VBoxContainer.new()
 	menu.add_theme_constant_override("separation", 6)
 	col.add_child(menu)
-	var has_save := FileAccess.file_exists(SAVE_PATH)
-	_add_item("NOVO JOGO", "novo", true)
+	var has_save := FileAccess.file_exists(SAVE_PATH) or Journal.has_checkpoint()
+	_add_item("MARÉ ALTA  ·  NOVO JOGO", "novo", true)
 	_add_item("CONTINUAR", "continuar", has_save)
+	_add_item("MUNDO LIVRE", "livre", true)
 	_add_item("OPÇÕES", "opcoes", true)
 	_add_item("SAIR", "sair", true)
 	var foot := _label("Jogo para maiores de 18 anos. Violência, crime e temas adultos.", f_body, 17, Color(1, 1, 1, 0.55))
@@ -212,6 +214,11 @@ func _activate() -> void:
 		return
 	match String(it[1]):
 		"novo":
+			if Journal.has_checkpoint():
+				_confirm_new_story()
+			else:
+				_start({"historia": true})
+		"livre":
 			_start({})
 		"continuar":
 			_start({"continuar": true})
@@ -222,6 +229,23 @@ func _activate() -> void:
 				_first_focus(options_panel)
 		"sair":
 			get_tree().quit()
+
+
+func _confirm_new_story() -> void:
+	_busy = true
+	var confirm := ConfirmationDialog.new()
+	confirm.title = "Recomeçar Maré Alta?"
+	confirm.dialog_text = "A nova partida substitui o checkpoint atual da história."
+	confirm.ok_button_text = "Recomeçar"
+	confirm.cancel_button_text = "Voltar"
+	add_child(confirm)
+	confirm.confirmed.connect(func() -> void:
+		confirm.queue_free()
+		_start({"historia": true}), CONNECT_ONE_SHOT)
+	confirm.canceled.connect(func() -> void:
+		_busy = false
+		confirm.queue_free(), CONNECT_ONE_SHOT)
+	confirm.popup_centered()
 
 
 func _start(opts: Dictionary) -> void:

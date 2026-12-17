@@ -5,6 +5,10 @@ extends Node
 ##   godot --headless --path . -- --tool=check
 
 
+const Campaign = preload("res://scripts/story/campaign.gd")
+const Journal = preload("res://scripts/story/journal.gd")
+
+
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--tool="):
@@ -19,6 +23,9 @@ func _ready() -> void:
 			add_child(n)
 			return
 	# sem ferramenta: abertura com menu; a partida começa quando o jogador escolhe
+	if "--mare-alta" in OS.get_cmdline_user_args():
+		start_game({"historia": true, "continuar": "--retomar" in OS.get_cmdline_user_args()})
+		return
 	if "--direto" in OS.get_cmdline_user_args():
 		start_game()
 		return
@@ -39,3 +46,13 @@ func start_game(opts := {}) -> void:
 	var ls := LoadingScreen.new()
 	add_child(ls)
 	ls.begin(g, self)
+	var resume := bool(opts.get("continuar", false))
+	if opts.get("historia", false) or (resume and Journal.has_checkpoint()):
+		ls.finished.connect(_start_campaign.bind(g, resume), CONNECT_ONE_SHOT)
+
+
+func _start_campaign(g: Node, resume: bool) -> void:
+	var campaign := Campaign.new()
+	campaign.name = "MareAlta"
+	g.add_child(campaign)
+	campaign.setup(g, resume)

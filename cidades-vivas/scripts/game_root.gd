@@ -199,6 +199,7 @@ func _build() -> void:
 		world.add_child(wildlife)
 		wildlife.setup(self, costa)
 	camera.zoom = 22.0
+	camera.view = CameraRig.load_view(camera.profile_path)
 	camera._apply(true)
 	await _stage("jogador", "interface")
 	hud = Hud.new()
@@ -309,24 +310,36 @@ func _inputs() -> void:
 func _input(ev: InputEvent) -> void:
 	if Pad.note(ev) and hud:
 		hud.on_pad_switched()
-	# R1 + R3 alterna a câmera isométrica/aberta (para controles sem touchpad)
+	# R1 + R3 alterna a vista sem disputar o touchpad do mapa.
 	if ev is InputEventJoypadButton and ev.pressed and (ev as InputEventJoypadButton).button_index == JOY_BUTTON_RIGHT_STICK \
-			and Pad.button(JOY_BUTTON_RIGHT_SHOULDER) and not get_tree().paused:
-		camera.toggle_view()
+			and Pad.button(JOY_BUTTON_RIGHT_SHOULDER) and _camera_input_ok():
+		_toggle_camera()
 		get_viewport().set_input_as_handled()
+
+
+func _camera_input_ok() -> bool:
+	return camera != null and hud != null and not get_tree().paused and not (hud.wheel and hud.wheel.is_open)
+
+
+func _toggle_camera() -> void:
+	camera.toggle_view()
+	hud.toast("Câmera: terceira pessoa" if camera.is_perspective() else "Câmera: isométrica")
 
 
 func _unhandled_input(ev: InputEvent) -> void:
 	if ev.is_action_pressed("mapa") and state_map and not get_tree().paused:
 		state_map.open()
 		get_viewport().set_input_as_handled()
+	elif not _camera_input_ok():
+		return
 	elif ev.is_action_pressed("camera_padrao"):
 		camera.reset_view()
 	elif ev is InputEventMouseMotion and (ev as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_MIDDLE:
 		# botão do meio arrastando: gira para os lados e inclina para cima e para baixo
 		camera.orbit((ev as InputEventMouseMotion).relative)
 	elif ev.is_action_pressed("camera_vista"):
-		camera.toggle_view()
+		_toggle_camera()
+		get_viewport().set_input_as_handled()
 	elif ev is InputEventMouseButton and ev.pressed:
 		var mb := ev as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_MIDDLE and mb.double_click:
@@ -350,14 +363,17 @@ func _process(delta: float) -> void:
 		mouse = camera.cam.unproject_position(player.aim_point)
 	elif not player.aim_lock:
 		player.aim_point = camera.ground_point(mouse, player.global_position.y)
-	# binóculo: a câmera vai até onde o mouse aponta
+	camera.aim_lens = player.aim and player.mode == Player.FOOT and player.call("_firearm")
+	camera.scope_lens = player.binoculars
+	# Isométrica desloca o ponto de vista; em terceira pessoa o binóculo aproxima a lente.
 	if player.binoculars:
 		var off := player.aim_point - player.global_position
 		off.y = 0
 		camera.offset = camera.offset.lerp(off.limit_length(75.0), clampf(delta * 3.0, 0.0, 1.0))
-		camera.zoom = 11.0
+		if not camera.is_perspective():
+			camera.zoom = 11.0
 		hud.show_person(_person_under_mouse(mouse))
-	elif player.aim and player.mode == Player.FOOT and player.call("_firearm"):
+	elif camera.aim_lens:
 		# mirando com arma de fogo: a câmera adianta um pouco para o lado do alvo
 		var off2 := player.aim_point - player.global_position
 		off2.y = 0
@@ -389,13 +405,13 @@ func _process(delta: float) -> void:
 func _pad_frame(delta: float) -> void:
 	var rs := Pad.stick(true)
 	Pad.update_light(delta, player.health, _wanted)
-	var cam_mode := player.mode != Player.FOOT or Pad.button(JOY_BUTTON_RIGHT_SHOULDER)
+	var third := camera.is_perspective()
+	var cam_mode := third or player.mode != Player.FOOT or Pad.button(JOY_BUTTON_RIGHT_SHOULDER)
 	if hud.wheel and hud.wheel.is_open:
 		return
 	if cam_mode and not player.binoculars:
 		if rs != Vector2.ZERO:
-			camera.yaw_deg -= rs.x * CameraRig.KEY_YAW_SPEED * 1.2 * delta
-			camera.tilt(rs.y * CameraRig.KEY_PITCH_SPEED * delta * (-1.0 if camera.invert_y else 1.0))
+			camera.orbit_pad(rs, delta)
 		if player.mode != Player.FOOT:
 			return
 		rs = Vector2.ZERO
@@ -410,6 +426,13 @@ func _pad_frame(delta: float) -> void:
 		return
 	_pad_bino = Vector3.ZERO
 	var aiming: bool = player.aim or Input.is_action_pressed("atacar")
+	if third:
+		# Na terceira pessoa o analógico enquadra o alvo, em vez de mover uma mira solta.
+		var size := get_viewport().get_visible_rect().size
+		var p := camera.ground_point(size * Vector2(0.5, 0.62), pos.y)
+		_pad_dir = (p - pos).normalized()
+		player.aim_point = _pad_assist(pos, p) if aiming else p
+		return
 	if world.length() > 0.05:
 		_pad_dir = world.normalized()
 		_pad_dist = lerpf(3.0, 18.0, rs.length())
@@ -475,9 +498,9 @@ func _update_cut() -> void:
 	# sentado, deitado ou usando um móvel o jogador continua dentro: o recorte não pode sumir
 	var inside: bool = b != null and bool(info["inside"]) and player.mode in [Player.FOOT, Player.USE, Player.SLEEP]
 	camera.indoor = inside
-	# câmera aberta (V) dentro de casa é uma câmera comum: paredes e teto ficam, nada de raio-x
+	# Em terceira pessoa mantém paredes e teto, sem recorte ou raio-x.
 	var persp := camera.is_perspective()
-	var xray := player.mode in [Player.FOOT, Player.USE, Player.SLEEP] and not (persp and inside)
+	var xray := player.mode in [Player.FOOT, Player.USE, Player.SLEEP] and not persp
 	RenderingServer.global_shader_parameter_set("cv_xray", 3.2 if xray else 0.0)
 	if inside and not persp:
 		var fi: int = info["floor"]

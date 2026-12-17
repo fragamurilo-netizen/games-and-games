@@ -1,5 +1,5 @@
 extends Node
-## Câmera aberta (tecla V) dentro de casa: sem recorte, sem raio-x, e a câmera nunca fica do outro
+## Câmera em terceira pessoa (tecla V) dentro de casa: sem recorte, sem raio-x, e a câmera nunca fica do outro
 ## lado de uma parede ou da porta fechada. Gira a câmera em volta do jogador em dois lugares (no
 ## meio de um cômodo e logo atrás da porta da frente, fechada) e confere cada ângulo.
 ##   godot --headless --path . -- --tool=indoor_cam_shots                    (só confere)
@@ -53,7 +53,7 @@ func _run() -> void:
 	if not spots.is_empty():
 		pl.global_position = spots[0]["pos"]
 	g.camera.view = 0
-	await _frames(90)
+	await _frames(8 if DisplayServer.get_name() == "headless" else 90)
 	if g._cut == null:
 		_fail("isométrica dentro de casa sem recorte")
 	await _shot("isometrica")
@@ -96,19 +96,23 @@ func _check_spot(nm: String, pos: Vector3, b: Building) -> void:
 	g.camera.view = 1
 	g.camera.zoom = 14.0
 	g.camera.set_target(pl)
-	await _frames(90)
+	var headless := DisplayServer.get_name() == "headless"
+	await _frames(8 if headless else 90)
 	var space: PhysicsDirectSpaceState3D = pl.get_world_3d().direct_space_state
 	for i in YAWS:
 		g.camera.yaw_deg = 360.0 * i / YAWS
-		await _frames(45)
-		var eye: Vector3 = pl.global_position + Vector3(0, 1.55, 0)
+		if headless:
+			# Valida o mesmo ângulo final, sem centenas de quadros de HUD, NPCs e trânsito.
+			g.camera._apply(true)
+		await _frames(2 if headless else 45)
+		var eye: Vector3 = g.camera._anchor
 		var cam: Vector3 = g.camera.cam.global_position
 		var tag := "%s_%03d" % [nm, int(g.camera.yaw_deg)]
 		if g._cut != null:
-			_fail("%s: recorte ligado na câmera aberta" % tag)
+			_fail("%s: recorte ligado em terceira pessoa" % tag)
 		var xr: Variant = RenderingServer.global_shader_parameter_get("cv_xray")
 		if xr != null and float(xr) > 0.0:
-			_fail("%s: raio-x ligado na câmera aberta" % tag)
+			_fail("%s: raio-x ligado em terceira pessoa" % tag)
 		var q := PhysicsRayQueryParameters3D.create(eye, cam, 1 | Door.LAYER_CAMERA)
 		var hit := space.intersect_ray(q)
 		if not hit.is_empty():

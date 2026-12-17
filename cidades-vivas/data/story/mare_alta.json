@@ -1,0 +1,132 @@
+{
+ "inicio": "rodoviaria",
+ "locais": {
+  "parada": {"nome": "Orla · ponto de chegada", "at": [6, 39.7]},
+  "avenida": {"nome": "Avenida da Orla", "at": [31, 21]},
+  "toldo": {"nome": "Esquina do toldo", "at": [25, -19]},
+  "mirante": {"nome": "Portaria do Mirante", "predio": "Edifício Mirante da Maré"},
+  "sala": {"nome": "Apartamento da família", "predio": "Edifício Mirante da Maré", "comodo": "sala", "andar": 0},
+  "velorio": {"nome": "Velório de Ciro na Orla", "at": [34, 45]},
+  "quiosque": {"nome": "Pé na Areia", "predio": "Quiosque Pé na Areia"},
+  "farol": {"nome": "Encontro no Farol", "at": [75, -97]}
+ },
+ "missoes": [
+  {"id": "01", "titulo": "Rodoviária"},
+  {"id": "02", "titulo": "O 1104"},
+  {"id": "03", "titulo": "Velório"},
+  {"id": "04", "titulo": "O quiosque"},
+  {"id": "05", "titulo": "A dívida"}
+ ],
+ "etapas": {
+  "rodoviaria": {
+   "missao": "01", "local": "parada", "objetivo": "Fale com o taxista no ponto de chegada.",
+   "elenco": ["motorista_mare_alta"],
+   "falas": [["motorista_mare_alta", "Mirante tem mais de um por aqui. Me dá um ponto de referência.", "neutra"]],
+   "escolhas": [
+    {"texto": "Edifício Mirante da Maré.", "definir": {"rota": "avenida"}, "proxima": "avenida"},
+    {"texto": "O prédio do homem que caiu.", "definir": {"rota": "toldo"}, "proxima": "toldo"}
+   ]
+  },
+  "avenida": {
+   "missao": "01", "local": "avenida", "objetivo": "Siga a Orla até a esquina da avenida.", "acao": "Chegar pela avenida",
+   "falas": [["protagonista", "Dá para ver o Mirante daqui. Rô deve estar na portaria.", "neutra"]],
+   "proxima": "ro"
+  },
+  "toldo": {
+   "missao": "01", "local": "toldo", "objetivo": "Passe pela esquina do toldo antes de subir.", "acao": "Examinar a esquina",
+   "falas": [["protagonista", "A ponta arrancada do toldo ainda está presa no suporte. De baixo, parece longe demais da janela.", "neutra"]],
+   "evidencias": {"toldo": "Toldo rasgado visto pelo lado da rua."}, "proxima": "ro"
+  },
+  "ro": {
+   "missao": "01", "local": "mirante", "objetivo": "Encontre Rô na entrada do Mirante.",
+   "elenco": ["rosangela_bastos"],
+   "falas": [["rosangela_bastos", "Enjoou na estrada? Trouxe pão. Essa aqui é a chave do 1104. A luz lá dentro só pegou de um lado.", "neutra"]],
+   "escolhas": [
+    {"texto": "Voltei porque você chamou.", "definir": {"motivo": "afeto"}, "proxima": "valdir"},
+    {"texto": "Eu devia ter voltado antes.", "definir": {"motivo": "culpa"}, "proxima": "valdir"},
+    {"texto": "Preciso de um lugar para ficar.", "definir": {"motivo": "necessidade"}, "proxima": "valdir"}
+   ],
+   "evidencias": {"chave": "Chave de Ciro, presa a um abridor."}
+  },
+  "valdir": {
+   "missao": "02", "local": "mirante", "objetivo": "Pegue a extensão com Valdir, na portaria.",
+   "elenco": ["valdir_nascimento"],
+   "falas": [["valdir_nascimento", "Pega a extensão. Tem tomada boa na sala. Quem abriu a gaveta do escritório não deixou nem as etiquetas no lugar.", "neutra"]],
+   "proxima": "sala"
+  },
+  "sala": {
+   "missao": "02", "local": "sala", "objetivo": "Entre no Mirante e examine a sala da família.", "acao": "Examinar a sala",
+   "falas": [["protagonista", "No pó dá para ver onde o móvel ficava. Um dos pés deixou um risco novo no piso.", "neutra"]],
+   "escolhas": [
+    {"texto": "Registrar a bagunça para mostrar a Valdir.", "evidencias": {"foto": "Registro das marcas de móvel no piso; o cartão ainda não apareceu."}, "proxima": "velorio"},
+    {"texto": "Arrumar a sala para Rô.", "evidencias": {"cartao_remo": "Cartão do clube de remo debaixo do sofá; a sala já não pode ser fotografada como estava."}, "proxima": "velorio"}
+   ]
+  },
+  "velorio": {
+   "missao": "03", "local": "velorio", "objetivo": "Vá ao velório e decida quem acompanhar até a saída.",
+   "elenco": ["rosangela_bastos", "kaique_dos_santos", "aurelio_farias", "rodolfo_valadares"],
+   "descobrir": ["ciro_bastos"],
+   "falas": [
+    ["kaique_dos_santos", "Quando acabar aqui, passa lá em cima. É sobre uma conta do seu tio.", "neutra"],
+    ["aurelio_farias", "Preciso da senha do computador para fechar a papelada. A gente fala na saída.", "neutra"],
+    ["rodolfo_valadares", "As chaves do quiosque, Bastos. É só assinar o termo. Posso explicar lá fora.", "neutra"],
+    ["rosangela_bastos", "Vão fechar. Você fica comigo ou vai atrás de um deles?", "triste"]
+   ],
+   "escolhas": [
+    {"texto": "Acompanhar Kaique.", "proxima": "saida_kaique"},
+    {"texto": "Sair com Aurélio.", "proxima": "saida_aurelio"},
+    {"texto": "Escutar Rodolfo.", "proxima": "saida_rodolfo"},
+    {"texto": "Ficar ao lado de Rô.", "proxima": "saida_ro"}
+   ]
+  },
+  "saida_kaique": {
+   "missao": "03", "local": "velorio", "objetivo": "Escute Kaique longe da família.", "elenco": ["kaique_dos_santos"],
+   "falas": [["kaique_dos_santos", "O dinheiro não era só meu. A gente combinou segunda-feira. Ele não chegou a me pagar.", "neutra"]],
+   "evidencias": {"emprestimo": "Kaique admite que emprestou a Ciro dinheiro de terceiros."}, "proxima": "quiosque"
+  },
+  "saida_aurelio": {
+   "missao": "03", "local": "velorio", "objetivo": "Acompanhe o delegado até a saída.", "elenco": ["aurelio_farias"],
+   "falas": [["aurelio_farias", "Se a senha aparecer, chama no meu número, não no distrito. O Otávio me espera no carro.", "neutra"]],
+   "evidencias": {"carro_otavio": "Otávio esperava Aurélio em um carro fora do velório."}, "proxima": "quiosque"
+  },
+  "saida_rodolfo": {
+   "missao": "03", "local": "velorio", "objetivo": "Ouça o que Rodolfo diz sobre as despesas.", "elenco": ["rodolfo_valadares"],
+   "falas": [["rodolfo_valadares", "Não deixe sua tia se apertar com a funerária. Já pedi à empresa que acertasse tudo.", "neutra"]],
+   "evidencias": {"enterro_pago": "A empresa de Rodolfo já havia pago o enterro."}, "proxima": "quiosque"
+  },
+  "saida_ro": {
+   "missao": "03", "local": "velorio", "objetivo": "Fique com Rô até a saída.", "elenco": ["rosangela_bastos"],
+   "falas": [["rosangela_bastos", "A última vez que vi teu tio, saí batendo a porta. Foi por causa de uma folha. Não agora, tá?", "triste"]],
+   "evidencias": {"discussao": "Rô discutiu com Ciro por causa de uma folha na véspera da queda."}, "proxima": "quiosque"
+  },
+  "quiosque": {
+   "missao": "04", "local": "quiosque", "objetivo": "Cubra o turno de Rô no Pé na Areia.", "elenco": ["rosangela_bastos", "dalva_ferreira"],
+   "falas": [
+    ["rosangela_bastos", "Confere as comandas. Se sobrar, deixa pra compra de amanhã. Tem um homem esperando o caixa abrir.", "neutra"],
+    ["dalva_ferreira", "Faz o de sexta e põe na conta. Pode prender este recibo junto com a comanda.", "neutra"]
+   ],
+   "escolhas": [
+    {"texto": "Servir Dalva fiado e guardar o recibo.", "definir": {"dalva_confia": true}, "evidencias": {"recibo_dalva": "Recibo de Dalva entregue como garantia no Pé na Areia."}, "proxima": "fechar_caixa"},
+    {"texto": "Não anotar fiado hoje.", "definir": {"dalva_confia": false}, "proxima": "fechar_caixa"}
+   ]
+  },
+  "fechar_caixa": {
+   "missao": "04", "local": "quiosque", "objetivo": "Feche o caixa com Rô e decida o que fazer com a parcela.", "elenco": ["rosangela_bastos"],
+   "falas": [["rosangela_bastos", "Se pagar agora, amanhã não entra peixe. Se fechar, o homem volta. Eu posso chamar Joca antes que ele arraste outra cadeira.", "neutra"]],
+   "escolhas": [
+    {"texto": "Pagar a parcela com o caixa de amanhã.", "definir": {"caixa": "vazio"}, "proxima": "divida"},
+    {"texto": "Fechar mais cedo e preservar a compra.", "definir": {"caixa": "preservado"}, "proxima": "divida"},
+    {"texto": "Aceitar a ajuda de Joca.", "definir": {"caixa": "joca"}, "proxima": "divida"}
+   ]
+  },
+  "divida": {
+   "missao": "05", "local": "farol", "objetivo": "Encontre Kaique no Farol para conferir a conta.", "elenco": ["kaique_dos_santos"],
+   "falas": [["kaique_dos_santos", "Aqui tá a conta. Cento e vinte e nove mil. Posso descontar um serviço no porto, ou a gente fala de dividir renda.", "neutra"]],
+   "escolhas": [
+    {"texto": "Aceitar o serviço no porto.", "definir": {"divida": "servico"}, "proxima": ""},
+    {"texto": "Propor dividir a renda.", "definir": {"divida": "renda"}, "proxima": ""},
+    {"texto": "Contestar os juros com o recibo de Dalva.", "exigir": "dalva_confia", "definir": {"divida": "contestada"}, "evidencias": {"juros": "O recibo preservou o caixa por uma semana, enquanto Kaique verifica os juros."}, "proxima": ""}
+   ]
+  }
+ }
+}

@@ -13,6 +13,14 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 | 1 · Fundação técnica | em andamento |
 | 2 a 14 | ver entregas e pendências em cada marco |
 
+## Critério de conclusão para o GDD inteiro
+
+O trabalho inclui **revisar e melhorar o que já existe**, além de implementar as partes ausentes. Uma caixa marcada registra uma entrega anterior; não dispensa a nova revisão. Código, arte, texto de design ou opção de menu, por si sós, não demonstram que o recurso funciona.
+
+- [ ] Por capítulo, inventariar o comportamento esperado, o que o jogador consegue fazer hoje, onde encontra a função e quais entradas, estados e casos de erro estão sem cobertura. Registrar o teste e a versão de referência.
+- [ ] Corrigir o que for superficial, incorreto ou inacessível. Demonstrar pelo fluxo normal de jogo o resultado da ação, a resposta dos moradores e a persistência quando aplicáveis. Conferir também interrupções, recusa e retomada.
+- [ ] Repetir o mesmo roteiro antes e depois da mudança. Comparar resultados, capturas nas câmeras aplicáveis e custo de CPU, GPU e memória na mesma configuração. Reexecutar testes dos sistemas vizinhos. Só concluir com evidências, sem regressões abertas que impeçam o uso; documentar separadamente o que ainda não foi validado.
+
 ## Marco 0 · Base (PRs 157 e 158)
 
 - [x] Porto Aurora inicial: orla, praia, morros, quadras, ruas de mão e contramão (#157)
@@ -154,6 +162,14 @@ A ambição é oferecer mais possibilidades de jogo por percurso do que GTA 6. I
 - [ ] Namoro adolescente, só entre adolescentes (cap. 42.0)
 - [ ] Camada de linguagem local opcional (cap. 44)
 
+### Cada morador e cada profissão (caps. [2](02-vida-simulada.md), [25](25-trabalhos.md), [33](33-simulacao-a-fundo.md) e [43](43-mente-dos-moradores.md))
+
+- [ ] Manter uma ficha de autoria individual para cada morador: nome, história, motivação, casa, família e vínculos, trabalho ou motivo para não trabalhar, rotina e mudanças de vida. Identificar autor, revisão e pendências por ficha. Separar o que foi escrito à mão do que a simulação inventou depois. Números de combinações procedurais não comprovam autoria.
+- [ ] Ao observar uma ação, conseguir explicar a intenção, o destino, o que a pessoa espera conseguir e por que mudou de ideia. Conferir se um imprevisto altera os planos e se a vida continua fora de tela, inclusive na passagem entre regiões e depois de salvar.
+- [ ] Tornar os trabalhos jogáveis por pessoas e NPCs, com vaga, contratação, deslocamento, entrada, tarefas concretas por profissão, colegas e clientes, pausas, fim de turno e pagamento. Verificar atraso, falta, troca de turno, demissão e efeito no estabelecimento quando o funcionário não chega.
+- [ ] Testar a mesma função com o jogador e um morador em dias diferentes. Comparar jornada, produção, estoque, serviço prestado, contracheque e orçamento da casa. Voltar após um dia fora do bairro sem duplicar turnos ou salários.
+- [ ] Combinar liberdade urbana, simulação doméstica, gestão da cidade, individualidade dos moradores e vida nas ruas. GTA, The Sims, SimCity, inZOI e The Precinct são referências de ambição, sem copiar nomes, personagens, mapas, imagens, animações ou código.
+
 ### Casa, necessidades e animais adotáveis
 
 - [ ] **Comprar e ocupar uma casa** (caps. [24](24-casa-do-protagonista.md), [29](29-comprar-e-possuir.md) e [45](45-casas-que-fazem-sentido.md)): visitar o imóvel, conferir preço e situação, pagar uma única vez e receber acesso. Distinguir a nova residência do 1104 da história. Testar saldo insuficiente, compra repetida, mudança e propriedade após recarregar.
@@ -240,9 +256,9 @@ A ambição é oferecer mais possibilidades de jogo por percurso do que GTA 6. I
 - [ ] Ligar cada ficha do [cap. 11](11-elenco.md) a um personagem persistente, com nome, voz, retrato, residência, vínculos e rotina. Seguir as regras de ausência do roteiro: outra pessoa pode entregar uma pista, mas não herda confiança nem promessa.
 - [ ] **Bastos livre para personalizar** ([ficha 01](historia/mare-alta-elenco.md), caps. [3](03-criacao-e-casa.md), [27](27-corpo-que-muda.md) e [39](39-moda-e-estilo.md)): editar nome, gênero, idade entre 25 e 38, rosto, corpo, pele, cabelo, barba, marcas, voz, postura, roupas, acessórios, traços e passado profissional. Espelhar as mudanças no modelo 3D, nas duas câmeras, nos retratos e na galeria.
 - [ ] Preservar a identidade narrativa de Bastos, a família, a chave com abridor e a herança do 1104. Refletir a motivação escolhida (afeto, necessidade ou culpa) nas falas. Salvar por partida sem sobrescrever outros perfis. Criar duas versões bem diferentes, recarregar cada uma e conferir aparência, vínculos, escolhas e continuidade nas missões 01, 55 e 57.
-- [ ] **Identidade visual do elenco**: produzir modelo 3D próprio para cada uma das 48 fichas de `data/personagens.json`, com rosto, silhueta, cabelo, roupa e gestos identificáveis nas duas câmeras. Respeitar a personalização do protagonista. Usar arte original do projeto; registrar autoria e procedência em [ESTILO](../ESTILO.md), inclusive para componentes externos CC0 permitidos. Não reproduzir personagens ou arquivos de outros jogos.
+- [ ] **Identidade visual do elenco**: produzir modelo 3D próprio para cada uma das 48 fichas principais de `data/personagens.json` e para os participantes adicionais da história, com rosto, silhueta, cabelo, roupa e gestos identificáveis nas duas câmeras. Respeitar a personalização do protagonista. Usar arte original do projeto; registrar autoria e procedência em [ESTILO](../ESTILO.md), inclusive para componentes externos CC0 permitidos. Não reproduzir personagens ou arquivos de outros jogos.
 - [ ] **Retratos e galeria**: associar pelo mesmo identificador o modelo, a arte do retrato, as falas e a história individual. Conferir que a imagem mude com o interlocutor e que a galeria no menu permita consultar a arte e o que o jogador já descobriu. Não antecipar nomes, alianças, segredos, destinos ou capítulos ainda bloqueados, nem em miniatura.
-- [ ] **Aceite por personagem**: comparar lado a lado modelo, retrato em diálogo e galeria. Validar as 48 associações sem imagem genérica ou trocada. Testar antes do encontro, após uma revelação, ao recarregar e em outra partida: a biografia deve mostrar apenas os fatos descobertos naquele arquivo.
+- [ ] **Aceite por personagem**: comparar lado a lado modelo, retrato em diálogo e galeria. Validar as 48 associações principais e as adicionais sem imagem genérica ou trocada. Testar antes do encontro, após uma revelação, ao recarregar e em outra partida: a biografia deve mostrar apenas os fatos descobertos naquele arquivo.
 - [ ] Controlar pré-requisitos, objetivos no mapa, horários, escolhas, falhas, retomada e efeitos persistentes. Validar cada missão desde o ponto de entrada até a cena de saída e recarregar antes e depois da decisão sem duplicar pistas nem recompensas.
 - [ ] Escrever e ligar falas por personagem e situação, com legenda, indicação de quem fala, escolhas, interrupção e retomada. Experimentar respostas diferentes e conferir se a próxima conversa lembra a escolha sem revelar pistas não obtidas.
 - [ ] M01 a M03, **Chegada**: escolher o trajeto do táxi, encontrar Rô, explorar o 1104 com Valdir e decidir com quem sair do velório de Ciro. Comparar as pistas de Kaique, Aurélio e Rodolfo com a alternativa de ficar com Rô.

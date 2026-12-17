@@ -1,10 +1,8 @@
 class_name CameraRig
 extends Node3D
-## Câmera isométrica: projeção ortográfica, zoom na rodinha, segue o alvo com suavidade. Leva o
-## pós-processo de contorno (estilo "maquete") colado na lente.
-## Controle (pensado para ser fácil): segurar Q/R gira em volta do jogador; arrastar com o botão
-## do meio gira para os lados e inclina para cima e para baixo; PgUp/PgDn inclinam; Home (ou
-## clique duplo no botão do meio) volta para a vista isométrica padrão.
+## Isométrica ortográfica ou terceira pessoa. Cada vista conserva a própria órbita e zoom.
+## V alterna; botão do meio ou analógico direito gira; Home/R3 reenquadra o alvo.
+## A terceira pessoa colide com o cenário, cede em espaços apertados e segue o veículo.
 
 signal rotated(yaw: float)
 
@@ -14,6 +12,12 @@ const PITCH_MAX := -16.0      ## quase rente ao chão
 const YAW_DEFAULT := 45.0
 const KEY_YAW_SPEED := 120.0  ## graus por segundo segurando Q/R
 const KEY_PITCH_SPEED := 60.0
+const VIEW_PATH := "user://camera.cfg"
+const CAMERA_MASK := 1 | Door.LAYER_CAMERA | Vehicle.LAYER_VEHICLE | Vehicle.LAYER_TRAFFIC
+const THIRD_PITCH := -11.0
+const THIRD_RADIUS := 0.22
+const THIRD_RETURN_DELAY := 1.35
+enum { ISOMETRIC, THIRD_PERSON }
 
 var cam: Camera3D
 var target: Node3D
@@ -32,21 +36,64 @@ var distance := 90.0
 var offset := Vector3.ZERO      ## deslocamento extra (binóculo)
 var outline: MeshInstance3D
 var shake := 0.0
-## 0 = isométrica (padrão); 1 = câmera aberta em perspectiva atrás do jogador, que mostra o
-## horizonte, a serra ao longe e o céu (tecla V). Mesmo zoom e mesmo giro nas duas.
-var view := 0
-var _view_k := 0.0              ## 0..1, transição suave entre as duas
-## Dentro de um prédio (avisado pelo GameRoot). Na câmera aberta não há recorte: ela chega perto,
-## fica abaixo do teto e não atravessa parede (as paredes e o teto continuam lá).
+var view := ISOMETRIC:
+	set(value):
+		var next := THIRD_PERSON if value == THIRD_PERSON else ISOMETRIC
+		if view == next:
+			return
+		if next == THIRD_PERSON:
+			_iso_pose = Vector3(yaw_deg, pitch_deg, zoom)
+			yaw_deg = _behind_target() if not _third_started or is_instance_valid(target) and (target is Vehicle or target is Horse) else _third_yaw
+			_third_started = true
+			pitch_deg = _third_pitch
+		else:
+			_third_yaw = yaw_deg
+			_third_pitch = pitch_deg
+			yaw_deg = _iso_pose.x
+			pitch_deg = _iso_pose.y
+			zoom = _iso_pose.z
+		view = next
+		_apply(true)
+
 var indoor := false
-var _indoor_k := 0.0
-var _pull := -1.0               ## distância livre até a parede, suavizada (-1 = sem limite)
+var profile_path := VIEW_PATH
+var aim_lens := false
+var scope_lens := false
+var _third_started := false
+var _iso_pose := Vector3(YAW_DEFAULT, PITCH, 26.0)
+var _third_yaw := YAW_DEFAULT
+var _third_pitch := THIRD_PITCH
+var _arm_scale := 1.0
+var _manual_time := 0.0
+var _pull := -1.0
+var _anchor := Vector3.ZERO
+var _aim_blend := 0.0
+var _speed_blend := 0.0
+var _physics_delta := 1.0 / 60.0
+var _probe := SphereShape3D.new()
+var _sweep := PhysicsShapeQueryParameters3D.new()
+
+
+static func load_view(path := VIEW_PATH) -> int:
+	var cf := ConfigFile.new()
+	if cf.load(path) == OK and cf.get_value("camera", "vista", "") == "terceira_pessoa":
+		return THIRD_PERSON
+	return ISOMETRIC
+
+
+static func save_view(mode: int, path := VIEW_PATH) -> Error:
+	var cf := ConfigFile.new()
+	cf.set_value("camera", "vista", "terceira_pessoa" if mode == THIRD_PERSON else "isometrica")
+	return cf.save(path)
 
 
 func _ready() -> void:
 	var o := TitleScreen.load_options()
 	mouse_sens = float(o.get("sens_camera", mouse_sens))
 	invert_y = bool(o.get("inverter_y", false))
+	_probe.radius = THIRD_RADIUS
+	_sweep.shape = _probe
+	_sweep.collision_mask = CAMERA_MASK
 	cam = Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.size = zoom
@@ -70,39 +117,70 @@ func _ready() -> void:
 
 
 func set_target(n: Node3D) -> void:
+	var changed := target != n
 	target = n
 	if n:
 		focus = n.global_position
+	if changed and is_perspective():
+		# Ao entrar, alinha com o veículo. Ao sair dele, conserva a direção que o jogador via.
+		if n is Vehicle or n is Horse:
+			yaw_deg = _behind_target()
+		pitch_deg = THIRD_PITCH
+		_aim_blend = 0.0
+		_speed_blend = 0.0
+		_manual_time = 0.0
 	_apply(true)
 
 
+func _behind_target() -> float:
+	if not is_instance_valid(target):
+		return YAW_DEFAULT
+	var forward := target.global_basis.z
+	return rad_to_deg(atan2(-forward.x, -forward.z))
+
+
 func rotate_step(dir: int) -> void:
-	yaw_deg += (90.0 if view == 0 else 30.0) * dir
+	yaw_deg += (30.0 if is_perspective() else 90.0) * dir
+	_manual_time = THIRD_RETURN_DELAY
 
 
 func toggle_view() -> void:
-	view = 1 - view
-	_apply(false)
+	view = ISOMETRIC if is_perspective() else THIRD_PERSON
+	if save_view(view, profile_path) != OK:
+		push_warning("Não foi possível salvar a vista da câmera.")
 
 
-## Gira e inclina pelo arrasto do mouse (pixels).
 func orbit(rel: Vector2) -> void:
 	yaw_deg -= rel.x * mouse_sens
 	tilt(rel.y * mouse_sens * (-1.0 if invert_y else 1.0))
 
 
+func orbit_pad(stick: Vector2, delta: float) -> void:
+	yaw_deg -= stick.x * KEY_YAW_SPEED * 1.2 * delta
+	tilt(stick.y * KEY_PITCH_SPEED * delta * (-1.0 if invert_y else 1.0))
+
+
 func tilt(deg: float) -> void:
-	pitch_deg = clampf(pitch_deg - deg, PITCH_MIN, PITCH_MAX)
+	_manual_time = THIRD_RETURN_DELAY
+	pitch_deg = clampf(pitch_deg - deg, -62.0, 24.0) if is_perspective() else clampf(pitch_deg - deg, PITCH_MIN, PITCH_MAX)
 
 
 func reset_view() -> void:
-	# volta ao ângulo isométrico mais próximo do atual (não dá meia-volta)
-	yaw_deg = YAW_DEFAULT + roundf((yaw_deg - YAW_DEFAULT) / 90.0) * 90.0
-	pitch_deg = PITCH
+	if is_perspective():
+		yaw_deg = _behind_target()
+		pitch_deg = THIRD_PITCH
+		_manual_time = 0.0
+	else:
+		# Volta ao ângulo isométrico mais próximo sem dar meia-volta.
+		yaw_deg = YAW_DEFAULT + roundf((yaw_deg - YAW_DEFAULT) / 90.0) * 90.0
+		pitch_deg = PITCH
 
 
 func zoom_by(f: float) -> void:
-	zoom = clampf(zoom * f, zoom_min, zoom_max)
+	if is_perspective():
+		_arm_scale = clampf(_arm_scale * f, 0.82, 1.45)
+	else:
+		zoom = clampf(zoom * f, zoom_min, zoom_max)
 
 
 func yaw_rad() -> float:
@@ -121,32 +199,48 @@ func right_flat() -> Vector3:
 
 
 func _process(delta: float) -> void:
-	if target and is_instance_valid(target):
-		var tp := target.global_position + offset
-		focus = focus.lerp(tp, clampf(delta * 8.0, 0.0, 1.0))
-	else:
-		focus = focus.lerp(focus + offset * 0.0, 1.0)
+	var tracking := is_instance_valid(target)
+	if tracking:
+		var tp := target.global_position + (offset if not is_perspective() else Vector3.ZERO)
+		if focus.distance_squared_to(tp) > 49.0 and is_perspective():
+			focus = tp
+		else:
+			focus = focus.lerp(tp, clampf(delta * 8.0, 0.0, 1.0))
+	_manual_time = maxf(0.0, _manual_time - delta)
 	var turn := Input.get_axis("girar_esq", "girar_dir") if InputMap.has_action("girar_esq") else 0.0
 	if turn != 0.0:
 		yaw_deg += turn * KEY_YAW_SPEED * delta
+		_manual_time = THIRD_RETURN_DELAY
 	if InputMap.has_action("camera_cima"):
 		var t := Input.get_axis("camera_baixo", "camera_cima")
 		if t != 0.0:
 			tilt(t * KEY_PITCH_SPEED * delta)
-	_pitch_cur = lerpf(_pitch_cur, pitch_deg, clampf(delta * 12.0, 0.0, 1.0))
-	_yaw_cur = lerpf(_yaw_cur, yaw_deg, clampf(delta * 12.0, 0.0, 1.0))
-	if absf(_yaw_cur - yaw_deg) > 0.01:
+	if is_perspective() and tracking and target is Vehicle and absf((target as Vehicle).speed) > 1.8 and _manual_time <= 0.0:
+		yaw_deg = rad_to_deg(lerp_angle(deg_to_rad(yaw_deg), deg_to_rad(_behind_target()), _damp(3.0, delta)))
+		pitch_deg = lerpf(pitch_deg, THIRD_PITCH, _damp(2.4, delta))
+	if is_perspective():
+		_pitch_cur = lerpf(_pitch_cur, pitch_deg, _damp(12.0, delta))
+		_yaw_cur = rad_to_deg(lerp_angle(deg_to_rad(_yaw_cur), deg_to_rad(yaw_deg), _damp(12.0, delta)))
+	else:
+		_pitch_cur = lerpf(_pitch_cur, pitch_deg, clampf(delta * 12.0, 0.0, 1.0))
+		_yaw_cur = lerpf(_yaw_cur, yaw_deg, clampf(delta * 12.0, 0.0, 1.0))
+	if absf(angle_difference(deg_to_rad(_yaw_cur), deg_to_rad(yaw_deg))) > 0.0002:
 		rotated.emit(deg_to_rad(_yaw_cur))
 	_zoom_cur = lerpf(_zoom_cur, zoom, clampf(delta * 10.0, 0.0, 1.0))
 	shake = move_toward(shake, 0.0, delta * 2.0)
-	_view_k = move_toward(_view_k, float(view), delta * 2.5)
-	_indoor_k = move_toward(_indoor_k, 1.0 if indoor else 0.0, delta * 3.0)
+	_aim_blend = lerpf(_aim_blend, float(aim_lens), _damp(9.0, delta))
+	var fast := clampf(absf((target as Vehicle).speed) / 32.0, 0.0, 1.0) if tracking and target is Vehicle else 0.0
+	_speed_blend = lerpf(_speed_blend, fast, _damp(3.0, delta))
+	_physics_delta = delta
 	_apply(false)
 
 
-## Câmera aberta em perspectiva (atrás do jogador) — é quando o recorte de prédio fica desligado.
+static func _damp(v: float, delta: float) -> float:
+	return 1.0 - exp(-v * delta)
+
+
 func is_perspective() -> bool:
-	return _view_k > 0.5
+	return view == THIRD_PERSON
 
 
 func _apply(snap: bool) -> void:
@@ -154,67 +248,118 @@ func _apply(snap: bool) -> void:
 		_yaw_cur = yaw_deg
 		_pitch_cur = pitch_deg
 		_zoom_cur = zoom
+		_pull = -1.0
 	if cam == null:
 		return
-	var basis := Basis.from_euler(Vector3(deg_to_rad(_pitch_cur), deg_to_rad(_yaw_cur), 0.0), EULER_ORDER_YXZ)
-	var back := basis.z
 	var jitter := Vector3.ZERO
 	if shake > 0.0:
 		jitter = Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * shake * 0.15
 	global_position = focus
-	if snap:
-		_view_k = float(view)
-	if _view_k > 0.5:
-		# perspectiva: mais baixa e mais perto quanto menor o zoom; enxerga até o horizonte
-		var zk := clampf((_zoom_cur - zoom_min) / maxf(minf(zoom_max, 70.0) - zoom_min, 1.0), 0.0, 1.0)
-		var pitch := lerpf(-9.0, -32.0, zk)
-		var dist := lerpf(5.5, 60.0, zk * zk)
-		# dentro de casa: ombro do jogador, quase na altura dos olhos, abaixo do teto
-		pitch = lerpf(pitch, -12.0, _indoor_k)
-		dist = lerpf(dist, minf(dist, 3.4), _indoor_k)
-		var pb := Basis.from_euler(Vector3(deg_to_rad(pitch), deg_to_rad(_yaw_cur), 0.0), EULER_ORDER_YXZ)
-		var eye := focus + Vector3(0, lerpf(1.6, 1.55, _indoor_k), 0)
-		dist = _clear_dist(eye, pb.z, dist, snap)
-		cam.projection = Camera3D.PROJECTION_PERSPECTIVE
-		cam.fov = lerpf(52.0, 62.0, _indoor_k)
-		cam.near = lerpf(0.15, 0.05, _indoor_k)
-		cam.far = 16000.0
-		cam.global_transform = Transform3D(pb, eye + pb.z * dist + pb * jitter)
+	if is_perspective():
+		_third_person(jitter, snap)
 	else:
+		var basis := _basis(_pitch_cur)
 		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 		cam.near = 1.0
 		cam.far = maxf(400.0, distance * 3.0)
-		cam.global_transform = Transform3D(basis, focus + back * distance + basis * jitter)
+		cam.global_transform = Transform3D(basis, focus + basis.z * distance + basis * jitter)
 		cam.size = _zoom_cur
 
 
-## Distância até onde a câmera pode recuar sem entrar em parede, teto ou chão. Aproxima na hora
-## (nunca mostra o outro lado da parede) e se afasta devagar quando o caminho abre.
-func _clear_dist(eye: Vector3, back: Vector3, want: float, snap: bool) -> float:
-	var free := want
+func _basis(pitch: float) -> Basis:
+	return Basis.from_euler(Vector3(deg_to_rad(pitch), deg_to_rad(_yaw_cur), 0.0), EULER_ORDER_YXZ)
+
+
+func _third_person(jitter: Vector3, snap: bool) -> void:
+	var basis := _basis(_pitch_cur)
+	var subject := target if is_instance_valid(target) else null
+	var vehicle := subject as Vehicle
+	var walking := vehicle == null and not (subject is Horse)
+	var player := subject as Player
+	var height := 1.42
+	var arm := 3.9
+	var side := lerpf(0.58, 0.82, _aim_blend)
+	var lead := 0.0
+	if vehicle:
+		height = clampf(float(vehicle.def.get("alt", 1.45)) * 0.7 + 0.56, 1.5, 3.1)
+		arm = clampf(vehicle.length * 0.84 + 2.1, 4.0, 12.0)
+		side = 0.0
+		lead = lerpf(0.5, 2.4, _speed_blend)
+	elif subject is Horse:
+		height = (subject as Horse).seat().origin.y - subject.global_position.y + 0.6
+		arm = 4.8
+		side = 0.0
+	elif player and player._crouch:
+		height = 1.03
+	if walking:
+		arm = lerpf(arm, 2.15, _aim_blend)
+		if indoor:
+			arm = minf(arm, 2.8)
+	var pos := subject.global_position if subject else focus
+	_anchor = pos + Vector3.UP * height
+	# O início da varredura acompanha o alvo real, não um pivot atrasado do outro lado da parede.
+	# Só a posição desejada é suavizada. O ombro e o tremor também passam pela varredura.
+	var shoulder := basis.x * side
+	var wanted := (focus - pos).limit_length(1.1) + basis.z * arm * _arm_scale + shoulder + basis * jitter
+	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+	cam.fov = lerpf(58.0, 46.0, _aim_blend) if walking else 63.0 + 8.0 * _speed_blend
+	if scope_lens:
+		cam.fov = 31.0
+	cam.far = 16000.0
+	var resolved := _clear_arm(_anchor, wanted, snap)
+	cam.near = clampf(resolved.length() * 0.32, 0.025, 0.12)
+	# O enquadramento do carro enxerga mais pista à frente sem puxar a câmera para a lataria.
+	var orientation := basis
+	if vehicle and resolved.length_squared() > 0.2:
+		var gaze := -basis.z * lead - resolved
+		orientation = Basis.looking_at(gaze, Vector3.UP)
+	cam.global_transform = Transform3D(orientation, _anchor + resolved)
+
+
+func _clear_arm(anchor: Vector3, arm: Vector3, snap: bool) -> Vector3:
+	var wanted := arm.length()
+	if wanted <= 0.001:
+		return Vector3.ZERO
+	var free := wanted
 	if is_inside_tree():
 		var space := get_world_3d().direct_space_state
-		var sph := SphereShape3D.new()
-		sph.radius = 0.22
-		var q := PhysicsShapeQueryParameters3D.new()
-		q.shape = sph
-		q.transform = Transform3D(Basis(), eye)
-		q.motion = back * want
-		q.collision_mask = 1 | Door.LAYER_CAMERA   # paredes, pisos, lajes e folha de porta fechada
-		var r := space.cast_motion(q)
-		if r.size() == 2 and r[0] < 1.0:
-			free = maxf(want * r[0], 0.35)
+		var exclude: Array[RID] = []
+		if is_instance_valid(target) and target is CollisionObject3D:
+			exclude.append((target as CollisionObject3D).get_rid())
+		_sweep.exclude = exclude
+		_sweep.transform = Transform3D(Basis.IDENTITY, anchor)
+		_sweep.motion = Vector3.ZERO
+		# Cast_motion ignora formas já sobrepostas. Perto de parede/teto, usa uma esfera menor
+		# para partir do limite, não permite atravessar o obstáculo e nunca força recuo mínimo.
+		_probe.radius = THIRD_RADIUS
+		while not space.intersect_shape(_sweep, 1).is_empty():
+			if _probe.radius < 0.045:
+				free = 0.0
+				break
+			_probe.radius *= 0.5
+		if free > 0.0:
+			_sweep.motion = arm
+			var limits := space.cast_motion(_sweep)
+			if limits.size() == 2 and limits[0] < 1.0:
+				free = maxf(wanted * limits[0] - 0.05, 0.0)
 	if snap or _pull < 0.0 or free < _pull:
 		_pull = free
 	else:
-		_pull = lerpf(_pull, free, clampf(get_process_delta_time() * 4.0, 0.0, 1.0))
-	return minf(_pull, want)
+		_pull = lerpf(_pull, free, _damp(5.0, _physics_delta))
+	return arm * (minf(_pull, wanted) / wanted)
 
 
 func ground_point(screen_pos: Vector2, plane_y := 0.0) -> Vector3:
 	var o := cam.project_ray_origin(screen_pos)
 	var d := cam.project_ray_normal(screen_pos)
 	if absf(d.y) < 0.0001:
+		if is_perspective():
+			return Vector3(o.x + d.x * 45.0, plane_y, o.z + d.z * 45.0)
 		return o
 	var t := (plane_y - o.y) / d.y
+	if is_perspective() and (t <= 0.0 or t > 80.0):
+		# Um raio para o céu não deve fazer o personagem mirar para trás.
+		var fallback := o + d * 45.0
+		fallback.y = plane_y
+		return fallback
 	return o + d * t

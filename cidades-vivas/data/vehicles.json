@@ -2,7 +2,7 @@
  {
   "id": "hatch",
   "massa": 1050,
-  "nome": "Hatch compacto",
+  "nome": "Arari 1.2 · Hatch compacto",
   "classe": "carro",
   "entre_eixos": 2.51,
   "roda": 0.302,
@@ -31,7 +31,7 @@
  {
   "id": "sedan",
   "massa": 1300,
-  "nome": "Sedã",
+  "nome": "Arari S · Sedã",
   "classe": "carro",
   "entre_eixos": 2.7,
   "roda": 0.321,
@@ -58,7 +58,7 @@
  {
   "id": "suv",
   "massa": 1800,
-  "nome": "SUV",
+  "nome": "Rochedo LX · SUV",
   "classe": "carro",
   "entre_eixos": 2.69,
   "roda": 0.355,
@@ -85,7 +85,7 @@
  {
   "id": "picape",
   "massa": 1900,
-  "nome": "Picape",
+  "nome": "Porteira 2.5 · Picape",
   "classe": "carro",
   "entre_eixos": 3.12,
   "roda": 0.382,
@@ -112,7 +112,7 @@
  {
   "id": "taxi",
   "massa": 1300,
-  "nome": "Táxi",
+  "nome": "Arari TX · Táxi",
   "classe": "carro",
   "entre_eixos": 2.7,
   "roda": 0.321,
@@ -139,7 +139,7 @@
  {
   "id": "viatura",
   "massa": 1450,
-  "nome": "Viatura da PM",
+  "nome": "Arari S-P · Polícia Militar",
   "classe": "carro",
   "entre_eixos": 2.78,
   "roda": 0.334,
@@ -169,7 +169,7 @@
  {
   "id": "onibus",
   "massa": 11500,
-  "nome": "Ônibus urbano",
+  "nome": "Estiva U12 · Ônibus urbano",
   "classe": "onibus",
   "comp": 12.0,
   "larg": 2.5,
@@ -198,7 +198,7 @@
  {
   "id": "moto",
   "massa": 180,
-  "nome": "Moto 160",
+  "nome": "Viração 160 · Urbana",
   "classe": "moto",
   "comp": 2.0,
   "larg": 0.75,
@@ -221,7 +221,7 @@
  {
   "id": "bicicleta",
   "massa": 14,
-  "nome": "Bicicleta",
+  "nome": "Catavento 26 · Passeio",
   "classe": "bicicleta",
   "comp": 1.75,
   "larg": 0.6,
@@ -243,7 +243,7 @@
  {
   "id": "skate",
   "massa": 4,
-  "nome": "Skate",
+  "nome": "Laje 8 · Skate",
   "classe": "skate",
   "comp": 0.82,
   "larg": 0.22,
@@ -264,7 +264,7 @@
  {
   "id": "lancha",
   "massa": 1600,
-  "nome": "Lancha",
+  "nome": "Garça 24 · Lancha",
   "classe": "barco",
   "comp": 6.2,
   "larg": 2.3,

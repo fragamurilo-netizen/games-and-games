@@ -15,6 +15,7 @@ var jobs: Dictionary = {}
 var traits: Dictionary = {}
 var names: Dictionary = {}
 var looks: Dictionary = {}
+var characters: Dictionary = {}      # perfis do elenco por id
 var anatomy: Dictionary = {}        # crescimento, corpo e ancestralidade (data/anatomy.json)
 var clothes: Dictionary = {}        # peças de roupa, roupa de baixo e calçados (data/clothes.json)
 var vehicles: Dictionary = {}
@@ -55,6 +56,7 @@ func load_all() -> void:
 	traits = _by_id(_read("traits.json", []))
 	names = _read("names.json", {})
 	looks = _read("appearance.json", {})
+	characters = _by_id(_read("personagens.json", []))
 	anatomy = _read("anatomy.json", {})
 	clothes = _read("clothes.json", {})
 	vehicles = _by_id(_read("vehicles.json", []))

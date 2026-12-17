@@ -12,7 +12,7 @@ extends RefCounted
 ## Nada de interior repetido: a semente é única por prédio e cada apartamento usa a sua; a
 ## estrutura (pilares, hall, escada, prumada) se repete andar a andar, a vida não.
 
-const VERSION := 1               # mude quando o algoritmo mudar: invalida as plantas guardadas
+const VERSION := 2               # mude quando o algoritmo mudar: invalida as plantas guardadas
 const CACHE_DIR := "user://cache/interiores"
 const RC_BASE := 0x4E00          # caracteres dos cômodos na planta em texto (fora do ASCII reservado)
 
@@ -594,6 +594,10 @@ static func layout_unit(c: Ctx, fi: int, region: Rect2i, entry_side: int, entry_
 			rm.bed = String(gq["cama"])
 			if gq.get("berco", false):
 				rm.extra["berco"] = true
+	if made[0].tipo != "sala" and made.size() > 1 and made[1].tipo == "sala":
+		var first: Room = made[0]
+		made[0] = made[1]
+		made[1] = first
 	var sala: Room = made[0]
 	sala.extra["dorme_na_sala"] = prog.get("dorme_na_sala", [])
 	if prog["jantar"]:
@@ -638,7 +642,13 @@ static func _front_corridor(c: Ctx, fi: int, fr: Frame, sala_a: float, rooms: Ar
 	for side in 2:
 		if _cols_need(c, groups[side], dv) > maxi(0, int(spans[side][1]) - int(spans[side][0])):
 			return []
-	# reserva: confere que nada foi marcado antes
+	# Se todos os cômodos couberam num lado só, o espaço do lado vazio
+	# pertence à sala: não pode virar um buraco na laje.
+	if groups[0].is_empty():
+		ws += su0
+		su0 = 0
+	if groups[1].is_empty():
+		ws = U - su0
 	var sala := c.add_room("sala", unit, fi, fr.rect(su0, 0, ws, V))
 	var made: Array = [sala]
 	var rooms_made: Array = []
@@ -680,10 +690,12 @@ static func _front_corridor(c: Ctx, fi: int, fr: Frame, sala_a: float, rooms: Ar
 					var cl := fr.cell(u, v)
 					g.put(cl.x, cl.y, C_WALL)
 				u += 1
-		_door_between(c, fi, sala, cor)
+		if _door_between(c, fi, sala, cor):
+			cor.parent = sala.id
 		for rm: Room in rooms_made:
 			if rm.unit == unit and rm.fi == fi and _shared_wall(c, fi, cor, rm).size() > 0 and not rm in made:
-				_door_between(c, fi, cor, rm)
+				if _door_between(c, fi, cor, rm):
+					rm.parent = cor.id
 				made.append(rm)
 				if rm.tipo == "cozinha" and _shared_wall(c, fi, sala, rm).size() > 0:
 					_door_between(c, fi, sala, rm)
@@ -777,9 +789,13 @@ static func _bands(c: Ctx, fi: int, fr: Frame, vs: int, front: Array, back: Arra
 		fsizes = _nudge_splits(c, fi, fr, fsizes, fmins, true, 0)
 	var made: Array = []
 	var u := 0
-	# a sala fica do lado da porta de entrada
-	if front.size() > 1 and entry_u >= int(fsizes[0]):
-		front.reverse()
+	# Sem largura para tirar a divisória do caminho da entrada: cozinha
+	# integrada à sala (Furnisher acrescenta a bancada de canto).
+	if front.size() > 1 and entry_u == int(fsizes[0]) and entry_u == int(fsizes[1]):
+		front = [front[0]]
+		fsizes = [U]
+	elif front.size() > 1 and entry_u >= int(fsizes[0]):
+		front = [front[1], front[0]]
 		fsizes.reverse()
 	var americana := front.size() > 1 and c.rng.randf() < 0.6
 	for i in front.size():
@@ -810,11 +826,13 @@ static func _bands(c: Ctx, fi: int, fr: Frame, vs: int, front: Array, back: Arra
 			g.put(cl.x, cl.y, C_WALL)
 		# o corredor abre direto na sala (vão sem porta), perto da entrada
 		var open_u := clampi(entry_u + (1 if entry_u < U / 2 else -1), 1, U - 2)
-		if fr.cell(open_u, vs) != Vector2i(-99, -99):
-			var oc := fr.cell(open_u, vs)
-			if g.rid(fr.cell(open_u, vs - 1).x, fr.cell(open_u, vs - 1).y) == made[0].id or front.size() == 1:
-				g.put(oc.x, oc.y, C_ROOM, cor.id)
-				cor.parent = made[0].id
+		var inside := fr.cell(open_u, vs - 1)
+		if g.rid(inside.x, inside.y) < 0:
+			open_u = entry_u
+			inside = fr.cell(open_u, vs - 1)
+		var oc := fr.cell(open_u, vs)
+		g.put(oc.x, oc.y, C_ROOM, cor.id)
+		cor.parent = g.rid(inside.x, inside.y)
 	u = 0
 	for i in back.size():
 		var du: int = sizes[i]
@@ -888,8 +906,11 @@ static func _side_corridor(c: Ctx, fi: int, fr: Frame, vs: int, front: Array, ba
 		fsizes = [U]
 		front = [front[0]]
 	if front.size() > 1 and entry_u >= int(fsizes[0]):
-		front.reverse()
+		front = [front[1], front[0]]
 		fsizes.reverse()
+	if front.size() > 1 and int(fsizes[0]) in [cu, entry_u]:
+		front = [front[0] if front[0]["tipo"] == "sala" else front[1]]
+		fsizes = [U]
 	var u := 0
 	for i in front.size():
 		var rm := _mk(c, fi, fr, front[i], unit, u, 0, fsizes[i], vs)
@@ -907,7 +928,8 @@ static func _side_corridor(c: Ctx, fi: int, fr: Frame, vs: int, front: Array, ba
 	made.append(cor)
 	var oc := fr.cell(cu, vs)
 	g.put(oc.x, oc.y, C_ROOM, cor.id)
-	cor.parent = made[0].id
+	var doorway := fr.cell(cu, vs - 1)
+	cor.parent = g.rid(doorway.x, doorway.y)
 	for sgn in [-1, 1]:
 		var wu: int = cu + sgn
 		if wu < 0 or wu >= U:
@@ -1012,12 +1034,12 @@ static func _shared_wall(c: Ctx, fi: int, a: Room, b: Room) -> Array:
 		if p.end.y + 1 == q.position.y:
 			var z := p.end.y
 			for x in range(maxi(p.position.x, q.position.x), mini(p.end.x, q.end.x)):
-				if g.at(x, z) == C_WALL and g.at(x - 1, z) == C_WALL and g.at(x + 1, z) == C_WALL:
+				if g.at(x, z) == C_WALL and g.wallish(x - 1, z) and g.wallish(x + 1, z) and g.rid(x, z - 1) in [a.id, b.id] and g.rid(x, z + 1) in [a.id, b.id]:
 					out.append(Vector2i(x, z))
 		if p.end.x + 1 == q.position.x:
 			var x := p.end.x
 			for z in range(maxi(p.position.y, q.position.y), mini(p.end.y, q.end.y)):
-				if g.at(x, z) == C_WALL and g.at(x, z - 1) == C_WALL and g.at(x, z + 1) == C_WALL:
+				if g.at(x, z) == C_WALL and g.wallish(x, z - 1) and g.wallish(x, z + 1) and g.rid(x - 1, z) in [a.id, b.id] and g.rid(x + 1, z) in [a.id, b.id]:
 					out.append(Vector2i(x, z))
 	return out
 
@@ -1036,9 +1058,8 @@ static func _door_between(c: Ctx, fi: int, a: Room, b: Room) -> bool:
 			var k := g.at(cl.x + dv.x, cl.y + dv.y)
 			if k == C_DOOR or k == C_MAIN:
 				near_door = true
-		if near_door:
-			continue
-		var s := 0.0
+		# Duas portas próximas são preferíveis a um cômodo sem saída.
+		var s := -4.0 if near_door else 0.0
 		# distância às pontas da parede compartilhada
 		var ends := 99
 		for dv in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
@@ -1046,7 +1067,7 @@ static func _door_between(c: Ctx, fi: int, a: Room, b: Room) -> bool:
 			while g.at(cl.x + dv.x * k2, cl.y + dv.y * k2) == C_WALL and k2 < 20:
 				k2 += 1
 			ends = mini(ends, k2)
-		s = -absf(ends - 1.6) + c.rng.randf() * 0.4
+		s += -absf(ends - 1.6) + c.rng.randf() * 0.4
 		if s > bs:
 			bs = s
 			best = cl
@@ -1219,7 +1240,7 @@ static func _house(c: Ctx, uso: String) -> void:
 		by = 2
 	var sx := 1 if yard and c.w >= 10 and c.rng.randf() < 0.5 else 0
 	var body := Rect2i(1 + (sx if c.rng.randf() < 0.5 else 0), 1 + by, c.w - 2 - sx, c.d - 2 - by - fy)
-	if body.size.x < 4 or body.size.y < 4:
+	if body.size.x < 4 or body.size.y < 4 or (two and (body.size.x < 6 or body.size.y < 6)):
 		body = Rect2i(1, 1, c.w - 2, c.d - 2)
 		fy = 0
 		by = 0
@@ -1249,7 +1270,7 @@ static func _house(c: Ctx, uso: String) -> void:
 		entry_u = clampi(c.forced_door - body.position.x, 0, body.size.x - 1)
 	var door := Vector2i(body.position.x + entry_u, body.end.y)
 	if two:
-		_sobrado(c, body, hp, entry_u)
+		door.x = _sobrado(c, body, hp, entry_u)
 	else:
 		var made := layout_unit(c, 0, body, S, entry_u, hp, "casa", {"quintal": yard and by > 0})
 		_windows_all(c, 0, made)
@@ -1328,54 +1349,73 @@ static func _windows_all(c: Ctx, fi: int, made: Array) -> void:
 		_windows_for(c, fi, rm, [S, N, E, W])
 
 
-static func _sobrado(c: Ctx, body: Rect2i, hp: HouseholdPlan, entry_u: int) -> void:
-	## Dois andares: hall com escada encostada numa parede lateral; social embaixo, quartos em cima.
-	var g0: Grid = c.grids[0]
-	var g1: Grid = c.grids[1]
-	var U := body.size.x
-	var V := body.size.y
+static func _wing_space(body: Rect2i, left: bool) -> Rect2i:
+	## Faixa livre depois de reservar escada, circulação paralela e parede.
+	return Rect2i(body.position.x + (3 if left else 0), body.position.y, body.size.x - 3, body.size.y)
+
+
+static func _flight(c: Ctx, fi: int, body: Rect2i, sx: int) -> void:
+	## Primeiro e último metros são patamares (os mesmos de Nav._descend).
+	## Não se abre uma porta na coluna da escada nem se usa o vão como corredor.
+	var g: Grid = c.grids[fi]
+	var run := mini(5, body.size.y - 2)
+	var base := body.end.y - 2
+	if fi < c.nfl - 1:
+		var stair := {"andar": fi, "de": [sx, base], "dir": "N", "comp": run, "larg": 0.95}
+		if c.era in ["autoconstrucao", "ribeirinha"]:
+			stair["material"] = "cimento_liso"
+			stair["lateral"] = "reboco_sem_pintura"
+		c.stairs.append(stair)
+	if fi > 0:
+		for k in run:
+			g.put(sx, base - k, C_HOLE)
+
+
+static func _wing(c: Ctx, fi: int, body: Rect2i, left: bool, unit := "comum") -> Room:
+	var g: Grid = c.grids[fi]
+	var hx := body.position.x if left else body.end.x - 2
+	var hall := c.add_room("hall" if fi == 0 else "corredor", unit, fi, Rect2i(hx, body.position.y, 2, body.size.y))
+	var wall_x := hx + 2 if left else hx - 1
+	for z in range(body.position.y, body.end.y):
+		g.put(wall_x, z, C_WALL)
+	_flight(c, fi, body, hx if left else hx + 1)
+	return hall
+
+
+static func _sobrado(c: Ctx, body: Rect2i, hp: HouseholdPlan, entry_u: int) -> int:
+	## A porta da rua precisa coincidir com o hall, não com a divisória dele.
 	var left := c.rng.randf() < 0.5
-	var hx0 := body.position.x if left else body.end.x - 2
-	var hall := Rect2i(hx0, body.position.y, 2, V)
-	var rest := Rect2i(body.position.x + 3 if left else body.position.x, body.position.y, U - 3, V)
-	if rest.size.x < 4 or V < 9:
+	var rest := _wing_space(body, left)
+	if rest.size.x < 2 or body.size.y < 6:
 		var made := layout_unit(c, 0, body, S, entry_u, hp, "casa")
 		_windows_all(c, 0, made)
 		c.nfl = 1
 		c.grids.resize(1)
-		return
-	# térreo: hall + cozinha/sala/lavabo; em cima: quartos e banheiros
-	var h0 := c.add_room("hall", "casa", 0, hall)
-	var wx := hall.end.x if left else hall.position.x - 1
-	for z in range(body.position.y, body.end.y):
-		g0.put(wx, z, C_WALL)
-	var sx := hx0 if left else hx0 + 1
-	var z0 := body.end.y - 2
-	# escada sobe do fundo da frente para trás (dir N), 5 degraus de 1 m
-	c.stairs.append({"andar": 0, "de": [sx, z0], "dir": "N", "comp": 5, "larg": 0.95})
-	# térreo social (sem quartos)
-	var social := HouseholdPlan.new()
-	var made0 := _social_floor(c, 0, rest, hp)
-	# porta do hall para a sala
-	for rm: Room in made0:
-		if rm.tipo == "sala":
-			_door_between(c, 0, h0, rm)
-	_windows_all(c, 0, [h0] + made0)
-	# andar de cima
-	for x in range(body.position.x - 1, body.end.x + 1):
-		for z in range(body.position.y - 1, body.end.y + 1):
-			g1.put(x, z, C_VOID)
-	g1.ring(body)
-	var h1 := c.add_room("corredor", "casa", 1, hall)
-	for z in range(body.position.y, body.end.y):
-		g1.put(wx, z, C_WALL)
-	for k in 5:
-		g1.put(sx, z0 - k, C_HOLE)
-	var up := _private_floor(c, 1, rest, hp, h1)
-	_windows_all(c, 1, [h1] + up)
-	# porta de entrada leva ao hall
-	var door_u := hall.position.x + (1 if left else 0)
-	c.forced_door = door_u
+		return body.position.x + entry_u
+	for fi in c.nfl:
+		var g: Grid = c.grids[fi]
+		g.ring(body)
+		var hall := _wing(c, fi, body, left, "casa")
+		var made: Array
+		if fi == 0:
+			made = _social_floor(c, fi, rest, hp)
+			_door_between(c, fi, hall, made[0])
+		elif fi == 1:
+			made = _private_floor(c, fi, rest, hp, hall)
+		else:
+			# Piso adicional: um ambiente de trabalho/estudo e um de convívio.
+			var split := rest.position.y + rest.size.y / 2
+			for x in range(rest.position.x, rest.end.x):
+				g.put(x, split, C_WALL)
+			var work := c.add_room("escritorio", "casa", fi, Rect2i(rest.position.x, rest.position.y, rest.size.x, split - rest.position.y))
+			var lounge := c.add_room("sala", "casa", fi, Rect2i(rest.position.x, split + 1, rest.size.x, rest.end.y - split - 1))
+			made = [work, lounge]
+			_connect(c, fi, [hall] + made, hall)
+		_windows_all(c, fi, [hall] + made)
+	var street_x := body.position.x + entry_u
+	if c.forced_door >= 0 and (c.grids[0] as Grid).at(street_x, body.end.y - 1) == C_ROOM:
+		return street_x
+	return body.position.x + 1 if left else body.end.x - 2
 
 
 static func _social_floor(c: Ctx, fi: int, r: Rect2i, hp: HouseholdPlan) -> Array:
@@ -1477,53 +1517,46 @@ static func _private_floor(c: Ctx, fi: int, r: Rect2i, hp: HouseholdPlan, hall: 
 
 
 static func _shack(c: Ctx, uso: String) -> void:
-	## Barraco ou palafita: cresce por andar; cada andar é a casa de uma família (o térreo da
-	## avó, o primeiro do filho...). Escada interna estreita.
+	## Uma família por andar. A escada não exige cruzar a sala de outra família.
 	c.kind = "residencia"
 	c.era = "ribeirinha" if uso == "palafita" else "autoconstrucao"
 	if _cls_i(c.cls) < 3:
 		c.cls = "D"
 	var body := Rect2i(1, 1, c.w - 2, c.d - 2)
+	if body.size.y < 6 or body.size.x < 5:
+		c.nfl = 1
+		c.grids.resize(1)
+	var left := c.nfl > 1 and c.rng.randf() < 0.5
+	var r := _wing_space(body, left) if c.nfl > 1 else body
+	var dx := body.position.x + body.size.x / 2
+	if c.nfl > 1:
+		dx = body.position.x + 1 if left else body.end.x - 2
+	elif c.forced_door >= 0:
+		dx = clampi(c.forced_door, body.position.x, body.end.x - 1)
 	for fi in c.nfl:
 		var g: Grid = c.grids[fi]
 		g.ring(body)
-	var stair_ok := c.nfl > 1 and body.size.y >= 7 and body.size.x >= 4
-	if not stair_ok:
-		c.nfl = 1
-		c.grids.resize(1)
-	for fi in c.nfl:
-		var g: Grid = c.grids[fi]
 		var unit := "casa" if fi == 0 else "casa_%d" % (fi + 1)
-		var hp := HouseholdPlan.make(int(c.spec.get("semente", 1)) * 13 + fi, c.cls, _beds_hint(body.size.x * body.size.y), c.region)
+		var hp := HouseholdPlan.make(int(c.spec.get("semente", 1)) * 13 + fi, c.cls, _beds_hint(r.get_area()), c.region)
 		c.units[unit] = {"plano": hp}
-		var r := body
-		if stair_ok:
-			# coluna da escada encostada na parede leste, com 1 m de passagem
-			r = Rect2i(body.position.x, body.position.y, body.size.x - 2, body.size.y)
-			var col := Rect2i(body.end.x - 1, body.position.y, 1, body.size.y)
-			var st := c.add_room("hall" if fi < c.nfl - 1 else "corredor", unit, fi, col)
-			for z in range(body.position.y, body.end.y):
-				g.put(body.end.x - 2, z, C_WALL)
-			if fi < c.nfl - 1:
-				c.stairs.append({"andar": fi, "de": [col.position.x, body.end.y - 2], "dir": "N", "comp": 5, "larg": 0.8, "material": "cimento_liso", "lateral": "reboco_sem_pintura"})
-			if fi > 0:
-				for k in 5:
-					g.put(col.position.x, body.end.y - 2 - k, C_HOLE)
-			var made := layout_unit(c, fi, r, S, r.size.x / 2, hp, unit)
-			# liga a unidade à coluna da escada
-			for rm: Room in made:
-				if rm.tipo == "sala":
-					_door_between(c, fi, st, rm)
-					break
-			_windows_all(c, fi, made)
+		if c.nfl > 1:
+			var hall := _wing(c, fi, body, left)
+			_wing_flat(c, fi, r, left, hall, unit, hp)
 		else:
-			var made := layout_unit(c, fi, r, S, r.size.x / 2, hp, unit)
+			var made := layout_unit(c, fi, r, S, dx - r.position.x, hp, unit)
 			_windows_all(c, fi, made)
-	var g0: Grid = c.grids[0]
-	var dx := body.end.x - 1 if stair_ok else body.position.x + body.size.x / 2
-	if c.forced_door >= 0 and not stair_ok:
-		dx = clampi(c.forced_door, body.position.x, body.end.x - 1)
-	g0.put(dx, c.d - 1, C_MAIN)
+	c.grid(0).put(dx, c.d - 1, C_MAIN)
+
+
+static func _wing_flat(c: Ctx, fi: int, r: Rect2i, left: bool, hall: Room, unit: String, hp: HouseholdPlan) -> void:
+	## Nos lotes estreitos, a sala se estende até o hall. Nos demais o eixo da porta
+	## varia, sem mudar a posição da escada do prédio.
+	var side := W if left else E
+	var u := c.rng.randi_range(r.size.y / 3, r.size.y * 2 / 3)
+	var made := layout_unit(c, fi, r, side, u, hp, unit)
+	var cell := Frame.new(r, side).cell(u, -1)
+	c.grid(fi).put(cell.x, cell.y, C_DOOR)
+	_windows_all(c, fi, [hall] + made)
 
 
 static func _apartments(c: Ctx) -> void:
@@ -1531,15 +1564,33 @@ static func _apartments(c: Ctx) -> void:
 	## se repete por andar (pilares, prumada), cada apartamento é outra casa por dentro.
 	c.kind = "apartamentos"
 	var body := Rect2i(1, 1, c.w - 2, c.d - 2)
-	var core_w := 3 if c.w >= 14 else 2
+	# Quando não há largura para duas unidades e três colunas no núcleo,
+	# uma unidade por andar em vez de uma ala vazia ou uma porta dando no vão.
+	if body.size.x < 11:
+		var west := c.rng.randf() < 0.5
+		var space := _wing_space(body, west)
+		for fi in c.nfl:
+			c.grid(fi).ring(body)
+			var hall := _wing(c, fi, body, west)
+			var unit := "%d01" % (fi + 1)
+			if fi == 0 and bool(c.spec.get("loja_terreo", false)):
+				var shop_room := c.add_room("loja", unit, fi, space)
+				shop_room.shop = _pick_shop(c)
+				_door_between(c, fi, hall, shop_room)
+				_windows_for(c, fi, shop_room, [S])
+			else:
+				var hp := _apartment_family(c, unit, fi, 1, space.get_area())
+				_wing_flat(c, fi, space, west, hall, unit, hp)
+		c.grid(0).put(body.position.x + 1 if west else body.end.x - 2, c.d - 1, C_MAIN)
+		return
+	var core_w := 3
 	var cx0 := body.position.x + (body.size.x - core_w) / 2
 	var core := Rect2i(cx0, body.position.y, core_w, body.size.y)
 	var left := Rect2i(body.position.x, body.position.y, cx0 - 1 - body.position.x, body.size.y)
 	var right := Rect2i(core.end.x + 1, body.position.y, body.end.x - core.end.x - 1, body.size.y)
 	# dois apartamentos por lado só se cada um ainda tiver tamanho de casa (≥ 50 m² de célula)
 	var split := body.size.y >= 16 and mini(left.size.x, right.size.x) * (body.size.y / 2) >= 50 and c.rng.randf() < 0.75
-	var stair_x := core.position.x
-	var stair_z := body.end.y - 2
+	var stair_x := core.position.x + 1
 	var shop_ground := bool(c.spec.get("loja_terreo", false))
 	for fi in c.nfl:
 		var g: Grid = c.grids[fi]
@@ -1548,11 +1599,7 @@ static func _apartments(c: Ctx) -> void:
 		for z in range(body.position.y, body.end.y):
 			g.put(core.position.x - 1, z, C_WALL)
 			g.put(core.end.x, z, C_WALL)
-		if fi < c.nfl - 1:
-			c.stairs.append({"andar": fi, "de": [stair_x, stair_z], "dir": "N", "comp": 5, "larg": 0.95})
-		if fi > 0:
-			for k in 5:
-				g.put(stair_x, stair_z - k, C_HOLE)
+		_flight(c, fi, body, stair_x)
 		var regions: Array = []
 		for side_r: Rect2i in [left, right]:
 			if side_r.size.x < 3:
@@ -1578,14 +1625,7 @@ static func _apartments(c: Ctx) -> void:
 				_door_between(c, fi, hall, shop_r)
 				_windows_for(c, fi, shop_r, [S])
 				continue
-			var hp := HouseholdPlan.make(int(c.spec.get("semente", 1)) * 101 + fi * 17 + k, c.cls, _beds_hint(rg.size.x * rg.size.y), c.region, true)
-			if unit == c.player_unit:
-				hp = HouseholdPlan.make(7, c.cls, 1, c.region, false)
-				hp.members = [{"papel": "morador", "sexo": "m", "idade": 30, "oficio": ""}]
-				hp.kind = "sozinho"
-				hp.pet = ""
-				hp.vices = []
-			c.units[unit] = {"plano": hp}
+			var hp := _apartment_family(c, unit, fi, k, rg.get_area())
 			var made := layout_unit(c, fi, rg, entry_side, eu, hp, unit)
 			# porta do apartamento no hall
 			var sala: Room = made[0]
@@ -1600,152 +1640,133 @@ static func _apartments(c: Ctx) -> void:
 	g0.put(core.position.x + core_w / 2, c.d - 1, C_MAIN)
 
 
+static func _apartment_family(c: Ctx, unit: String, fi: int, k: int, area: int) -> HouseholdPlan:
+	var hp := HouseholdPlan.make(int(c.spec.get("semente", 1)) * 101 + fi * 17 + k, c.cls, _beds_hint(area), c.region, true)
+	if unit == c.player_unit:
+		hp = HouseholdPlan.make(7, c.cls, 1, c.region, false)
+		hp.members = [{"papel": "morador", "sexo": "m", "idade": 30, "oficio": ""}]
+		hp.kind = "sozinho"
+		hp.pet = ""
+		hp.vices = []
+	c.units[unit] = {"plano": hp}
+	return hp
+
+
 static func _pick_shop(c: Ctx) -> String:
-	var shops := ["mercadinho", "farmacia", "salao", "barbearia", "lanchonete", "loja_roupa", "acougue", "loterica"]
 	if c.spec.has("loja"):
 		return String(c.spec["loja"])
+	var shops: Array = []
+	for key: String in Furnisher._ints.get("programas", {}):
+		var program: Variant = Furnisher._ints["programas"][key]
+		if program is Dictionary and program.get("rua", false):
+			shops.append(key)
+	# Ordem dos arquivos no disco não pode mudar a loja da esquina.
+	shops.sort()
 	return shops[c.rng.randi() % shops.size()]
 
 
 static func _shop_building(c: Ctx) -> void:
-	## Comércio de rua: salão de vendas com vitrine, estoque, banheiro e copa nos fundos; casa do
-	## dono em cima quando tem andar.
+	## Vitrine e loja no térreo, moradias em cima. O patamar fica no hall,
+	## não em cima da vitrine, e a escada não intercepta o estoque.
 	c.kind = "comercio"
-	var body := Rect2i(1, 1, c.w - 2, c.d - 2)
-	var g0: Grid = c.grids[0]
-	g0.ring(body)
 	var shop := _pick_shop(c)
-	var V := body.size.y
-	var back_d := clampi(int(V * 0.3), 2, 4) if V >= 7 else 0
-	var main_r := Rect2i(body.position.x, body.position.y + (back_d + 1 if back_d > 0 else 0), body.size.x, V - (back_d + 1 if back_d > 0 else 0))
-	var sales := c.add_room("loja", "publico", 0, main_r)
-	sales.shop = shop
-	var made: Array = [sales]
-	if back_d > 0:
-		for x in range(body.position.x, body.end.x):
-			g0.put(x, main_r.position.y - 1, C_WALL)
-		var items: Array = [{"tipo": "estoque", "area": 6.0}, {"tipo": "banheiro_publico", "area": 3.0}]
-		if body.size.x >= 9:
-			items.append({"tipo": "copa", "area": 4.0})
-		var stair_room := c.nfl > 1
-		var wants: Array = []
-		var mins: Array = []
-		for it in items:
-			wants.append(float(it["area"]))
-			mins.append(1)
-		var fr := Frame.new(Rect2i(body.position.x, body.position.y, body.size.x, back_d), S)
-		var sizes := _alloc(fr.U, wants, mins)
-		if sizes.is_empty():
-			sizes = [fr.U]
-			items = [items[0]]
-		var u := 0
-		for i in items.size():
-			var rm := _mk(c, 0, fr, items[i], "restrito" if items[i]["tipo"] != "banheiro_publico" else "publico", u, 0, sizes[i], back_d)
-			made.append(rm)
-			u += int(sizes[i])
-			if i < items.size() - 1:
-				for v in back_d:
-					var cl := fr.cell(u, v)
-					g0.put(cl.x, cl.y, C_WALL)
-				u += 1
-		_connect(c, 0, made, sales)
-	# vitrine na frente inteira, porta no meio
-	var dx := clampi(c.forced_door if c.forced_door >= 0 else body.position.x + body.size.x / 2, body.position.x, body.end.x - 1)
-	for x in range(body.position.x, body.end.x):
-		if x != dx and g0.at(x, body.end.y) == C_WALL and absi(x - dx) >= 1:
-			g0.put(x, body.end.y, C_VIT)
-	g0.put(dx, body.end.y, C_MAIN)
-	_windows_all(c, 0, made.slice(1))
-	c.jobs = _shop_jobs(shop, body.size.x * body.size.y)
-	c.hours = Furnisher._ints.get("programas", {}).get(shop, {}).get("horario", [8, 19])
-	c.tags = ["comercio", shop]
-	# casa do dono no andar de cima (escada pelo fundo)
-	if c.nfl > 1:
-		var stx := body.end.x - 1
-		var stz := main_r.end.y - 1
-		for fi in range(1, c.nfl):
-			var g: Grid = c.grids[fi]
-			g.ring(body)
+	var program: Dictionary = Furnisher._ints.get("programas", {}).get(shop, {})
+	var body := Rect2i(1, 1, c.w - 2, c.d - 2)
+	var west := c.nfl > 1 and c.rng.randf() < 0.5
+	var space := _wing_space(body, west) if c.nfl > 1 else body
+	for fi in c.nfl:
+		var g := c.grid(fi)
+		g.ring(body)
+		var hall: Room = _wing(c, fi, body, west) if c.nfl > 1 else null
+		if fi > 0:
 			var unit := "%d01" % (fi + 1)
-			var hp := HouseholdPlan.make(int(c.spec.get("semente", 1)) * 31 + fi, c.cls, _beds_hint(body.size.x * body.size.y), c.region)
+			var hp := HouseholdPlan.make(int(c.spec.get("semente", 1)) * 31 + fi, c.cls, _beds_hint(space.get_area()), c.region)
 			c.units[unit] = {"plano": hp}
-			var col := Rect2i(body.end.x - 1, body.position.y, 1, body.size.y)
-			var cor := c.add_room("corredor", unit, fi, col)
-			for z in range(body.position.y, body.end.y):
-				g.put(body.end.x - 2, z, C_WALL)
-			for k in 5:
-				g.put(col.position.x, stz - k, C_HOLE)
-			var r := Rect2i(body.position.x, body.position.y, body.size.x - 2, body.size.y)
-			var up := layout_unit(c, fi, r, E, r.size.y / 2, hp, unit)
-			for rm: Room in up:
-				if rm.tipo == "sala":
-					_door_between(c, fi, cor, rm)
-					break
-			_windows_all(c, fi, up)
-			if fi < c.nfl - 1:
-				c.stairs.append({"andar": fi, "de": [stx, stz], "dir": "N", "comp": 5, "larg": 0.9})
-		c.stairs.push_front({"andar": 0, "de": [stx, stz], "dir": "N", "comp": 5, "larg": 0.9})
+			_wing_flat(c, fi, space, west, hall, unit, hp)
+			continue
+		var back: Array = ["estoque", "banheiro_publico"]
+		if space.size.x >= 9:
+			back.append("copa")
+		var sales := _business_floor(c, fi, space, "loja", "publico", back, "restrito", hall)
+		sales.shop = shop
+		var mid := space.position.x + space.size.x / 2
+		var dx := clampi(c.forced_door if c.forced_door >= 0 else mid, space.position.x, space.end.x - 1)
+		for x in range(space.position.x, space.end.x):
+			g.put(x, space.end.y, C_MAIN if x == dx else C_VIT)
+		# Entrada independente dos moradores: podem voltar para casa com a loja fechada.
+		if hall != null:
+			g.put(body.position.x + 1 if west else body.end.x - 2, body.end.y, C_DOOR)
+	c.jobs = program.get("empregos", [])
+	c.hours = program.get("horario", [8, 19])
+	c.days = program.get("dias", [])
+	c.tags = ["comercio", shop]
+	if c.name.is_empty():
+		c.name = String(program.get("nome", ""))
 
 
-static func _shop_jobs(shop: String, area: int) -> Array:
-	var p: Dictionary = Furnisher._ints.get("programas", {}).get(shop, {})
-	return p.get("empregos", [])
+static func _business_floor(c: Ctx, fi: int, space: Rect2i, kind: String, unit: String, back: Array, rear_unit: String, hall: Room) -> Room:
+	## Faz as divisórias ANTES de calcular adjacência. Se o salão ocupasse o
+	## retângulo inteiro, as salas dos fundos pareciam sobrepostas, e não vizinhas:
+	## a busca de portas retornava vazia até para salas de reunião e banheiros.
+	var g := c.grid(fi)
+	var span := space.size.x
+	var depth := space.size.y
+	var rooms := back.duplicate()
+	if depth < 7:
+		rooms.clear()
+	while rooms.size() * 3 - 1 > span:
+		rooms.pop_back()
+	var back_d := 0 if rooms.is_empty() else c.rng.randi_range(2, mini(5, depth / 3))
+	var front := space
+	if back_d > 0:
+		front.position.y += back_d + 1
+		front.size.y -= back_d + 1
+	var main := c.add_room(kind, unit, fi, front)
+	var made := [main]
+	if back_d > 0:
+		for x in range(space.position.x, space.end.x):
+			g.put(x, front.position.y - 1, C_WALL)
+		Furnisher._shuffle(c, rooms)
+		var weights: Array = []
+		var mins: Array = []
+		for t: String in rooms:
+			weights.append(_target_area(c, t) * c.rng.randf_range(0.85, 1.15))
+			mins.append(2)
+		var fr := Frame.new(Rect2i(space.position.x, space.position.y, span, back_d), S)
+		var sizes := _nudge_splits(c, fi, fr, _alloc(span, weights, mins), mins, true, back_d - 1)
+		var x := space.position.x
+		for i in rooms.size():
+			var t: String = rooms[i]
+			var r := Rect2i(x, space.position.y, sizes[i], back_d)
+			made.append(c.add_room(t, "publico" if t == "banheiro_publico" else rear_unit, fi, r))
+			x = r.end.x
+			if x < space.end.x:
+				for z in range(space.position.y, front.position.y - 1):
+					g.put(x, z, C_WALL)
+				x += 1
+		_connect(c, fi, made, main)
+		_windows_all(c, fi, made.slice(1))
+	if hall != null:
+		_door_between(c, fi, main, hall)
+		_windows_for(c, fi, hall, [S, N])
+	return main
 
 
 static func _offices(c: Ctx) -> void:
-	## Prédio de escritórios: núcleo (escada, elevador, banheiros) e, em cada andar, uma empresa
-	## diferente (open space, salas, reunião, copa); recepção e portaria no térreo.
+	## Escada lateral contínua: pé e topo livres em todos os andares. A ala
+	## de salas fechadas muda de ordem e profundidade de empresa para empresa.
 	c.kind = "escritorio"
 	var body := Rect2i(1, 1, c.w - 2, c.d - 2)
-	var core_w := 3
-	var cx0 := body.position.x + (body.size.x - core_w) / 2
-	var core := Rect2i(cx0, body.position.y + body.size.y / 3, core_w, maxi(6, body.size.y / 3))
+	var west := c.rng.randf() < 0.5
+	var space := _wing_space(body, west) if c.nfl > 1 else body
 	for fi in c.nfl:
-		var g: Grid = c.grids[fi]
-		g.ring(body)
-		var floor_r := c.add_room("recepcao" if fi == 0 else "open_space", "publico" if fi == 0 else "escritorio_%d" % fi, fi, body)
-		g.ring(core)
-		var hall := c.add_room("hall", "comum", fi, core)
-		_door_between(c, fi, floor_r, hall)
-		# a porta do núcleo dá para o salão do andar
-		var dz := core.end.y
-		g.put(core.position.x + 1, dz, C_DOOR)
-		if fi < c.nfl - 1:
-			c.stairs.append({"andar": fi, "de": [core.position.x, core.end.y - 1], "dir": "N", "comp": 5, "larg": 0.95})
-		if fi > 0:
-			for k in 5:
-				g.put(core.position.x, core.end.y - 1 - k, C_HOLE)
-		# salas fechadas na faixa do fundo (diretoria, reunião), copa e banheiros
-		if body.size.y >= 12 and fi > 0:
-			var bz := body.position.y + 3
-			for x in range(body.position.x, body.end.x):
-				if g.rid(x, bz) == floor_r.id:
-					g.put(x, bz, C_WALL)
-			var items := ["diretoria", "sala_reuniao", "copa", "banheiro_publico"]
-			var fr := Frame.new(Rect2i(body.position.x, body.position.y, body.size.x, 3), N)
-			var wants: Array = [4.0, 4.0, 2.0, 1.5]
-			var mins: Array = [3, 3, 2, 1]
-			var sizes := _alloc(fr.U, wants, mins)
-			if not sizes.is_empty():
-				var u := 0
-				var made: Array = []
-				for i in items.size():
-					var rm := _mk(c, fi, fr, {"tipo": items[i]}, "escritorio_%d" % fi, u, 0, sizes[i], 3)
-					made.append(rm)
-					u += int(sizes[i])
-					if i < items.size() - 1:
-						for v in 3:
-							var cl := fr.cell(u, v)
-							if g.at(cl.x, cl.y) == C_ROOM:
-								g.put(cl.x, cl.y, C_WALL)
-						u += 1
-				for rm: Room in made:
-					_door_between(c, fi, floor_r, rm)
-				_windows_all(c, fi, made)
-			floor_r.rect = Rect2i(body.position.x, bz + 1, body.size.x, body.end.y - bz - 1)
-		_windows_for(c, fi, floor_r, [S, N, E, W])
-	var g0: Grid = c.grids[0]
-	g0.put(body.position.x + body.size.x / 2, c.d - 1, C_MAIN)
+		c.grid(fi).ring(body)
+		var hall: Room = _wing(c, fi, body, west) if c.nfl > 1 else null
+		var unit := "publico" if fi == 0 else "escritorio_%d" % fi
+		var rooms := ["portaria", "banheiro_publico"] if fi == 0 else ["sala_reuniao", "banheiro_publico", "diretoria", "copa"]
+		var main := _business_floor(c, fi, space, "recepcao" if fi == 0 else "open_space", unit, rooms, unit, hall)
+		_windows_all(c, fi, [main])
+	c.grid(0).put(space.position.x + space.size.x / 2, body.end.y, C_MAIN)
 	c.hours = [8, 19]
 	c.days = [1, 2, 3, 4, 5]
 	c.tags = ["escritorio"]
@@ -1753,26 +1774,18 @@ static func _offices(c: Ctx) -> void:
 
 static func _warehouse(c: Ctx) -> void:
 	c.kind = "comercio"
-	c.nfl = 1
-	c.grids.resize(1)
 	var body := Rect2i(1, 1, c.w - 2, c.d - 2)
-	var g: Grid = c.grids[0]
-	g.ring(body)
-	var main := c.add_room("galpao", "restrito", 0, body)
-	if body.size.x >= 10 and body.size.y >= 8:
-		var off := Rect2i(body.position.x, body.end.y - 4, 4, 4)
-		for x in range(off.position.x, off.end.x + 1):
-			g.put(x, off.position.y - 1, C_WALL)
-		for z in range(off.position.y - 1, off.end.y):
-			g.put(off.end.x, z, C_WALL)
-		var o := c.add_room("escritorio_loja", "restrito", 0, off)
-		_door_between(c, 0, main, o)
-		main.rect = Rect2i(body.position.x, body.position.y, body.size.x, body.size.y - 5)
-		_windows_for(c, 0, o, [S, W])
-	var g0: Grid = c.grids[0]
-	var dx := body.position.x + body.size.x / 2
-	g0.put(dx, c.d - 1, C_MAIN)
-	g0.put(dx - 1, c.d - 1, C_GATE)
+	var west := c.rng.randf() < 0.5
+	var space := _wing_space(body, west) if c.nfl > 1 else body
+	for fi in c.nfl:
+		c.grid(fi).ring(body)
+		var hall: Room = _wing(c, fi, body, west) if c.nfl > 1 else null
+		var rooms := ["escritorio_loja", "banheiro_publico", "copa"] if fi == 0 else ["estoque", "escritorio_loja"]
+		var main := _business_floor(c, fi, space, "galpao" if fi == 0 else "estoque", "restrito", rooms, "restrito", hall)
+		_windows_for(c, fi, main, [E, W])
+	var dx := space.position.x + space.size.x / 2
+	c.grid(0).put(dx, body.end.y, C_MAIN)
+	c.grid(0).put(dx - 1, body.end.y, C_GATE)
 	c.tags = ["galpao"]
 	c.jobs = [{"job": "repositor", "vagas": 1}]
 	c.hours = [7, 18]
@@ -1780,29 +1793,16 @@ static func _warehouse(c: Ctx) -> void:
 
 static func _church(c: Ctx) -> void:
 	c.kind = "comercio"
-	c.nfl = 1
-	c.grids.resize(1)
 	var body := Rect2i(1, 1, c.w - 2, c.d - 2)
-	var g: Grid = c.grids[0]
-	g.ring(body)
-	var nave := c.add_room("nave", "publico", 0, body)
-	if body.size.y >= 10:
-		var bz := body.position.y + 3
-		for x in range(body.position.x, body.end.x):
-			g.put(x, bz, C_WALL)
-		var fr := Frame.new(Rect2i(body.position.x, body.position.y, body.size.x, 3), N)
-		var sizes := _alloc(fr.U, [3.0, 1.0], [2, 1])
-		if not sizes.is_empty():
-			var a := _mk(c, 0, fr, {"tipo": "escritorio_loja"}, "restrito", 0, 0, sizes[0], 3)
-			for v in 3:
-				var cl := fr.cell(sizes[0], v)
-				g.put(cl.x, cl.y, C_WALL)
-			var b := _mk(c, 0, fr, {"tipo": "banheiro_publico"}, "publico", sizes[0] + 1, 0, sizes[1], 3)
-			_door_between(c, 0, nave, a)
-			_door_between(c, 0, nave, b)
-		nave.rect = Rect2i(body.position.x, bz + 1, body.size.x, body.end.y - bz - 1)
-	_windows_for(c, 0, nave, [E, W])
-	c.grids[0].put(body.position.x + body.size.x / 2, c.d - 1, C_MAIN)
+	var west := c.rng.randf() < 0.5
+	var space := _wing_space(body, west) if c.nfl > 1 else body
+	for fi in c.nfl:
+		c.grid(fi).ring(body)
+		var hall: Room = _wing(c, fi, body, west) if c.nfl > 1 else null
+		var rooms := ["escritorio_loja", "banheiro_publico"] if fi == 0 else ["copa", "banheiro_publico"]
+		var main := _business_floor(c, fi, space, "nave" if fi == 0 else "sala_reuniao", "publico", rooms, "restrito", hall)
+		_windows_for(c, fi, main, [E, W])
+	c.grid(0).put(space.position.x + space.size.x / 2, body.end.y, C_MAIN)
 	c.tags = ["igreja"]
 	c.hours = [7, 21]
 
@@ -1875,11 +1875,22 @@ static func _finishes(c: Ctx) -> void:
 		if "em_obra" in rf and c.rng.randf() < 0.35 and not wet:
 			f["piso"] = "cimento_queimado"
 			f["parede"] = "reboco_sem_pintura"
+		# A mesma família conserva suas preferências em todas as salas.
+		if rm.tipo == "sala" and c.units.has(u):
+			var hp: HouseholdPlan = c.units[u]["plano"]
+			var style: Dictionary = Furnisher._ints.get("estilos", {}).get(hp.taste, {})
+			var shades: Array = style.get("paredes", [])
+			if not shades.is_empty() and not "em_obra" in rf and not "pintura_nova" in rf:
+				f["parede"] = shades[c.rng.randi() % shades.size()]
+			if style.has("luz"):
+				f["luz"] = style["luz"]
 		# lojas e trabalho: piso e parede do programa
 		var prog: Dictionary = Furnisher._ints.get("programas", {}).get(rm.shop, {}) if rm.shop != "" else {}
 		if not prog.is_empty():
 			f["piso"] = prog.get("piso", f["piso"])
 			f["parede"] = prog.get("parede", f["parede"])
+			if prog.has("luz"):
+				f["luz"] = prog["luz"]
 		match rm.tipo:
 			"galpao", "estoque":
 				f["piso"] = "piso_industrial"
@@ -1912,8 +1923,10 @@ static func _to_def(c: Ctx) -> Dictionary:
 		for key in rm.finish:
 			rd[key] = rm.finish[key]
 		var cr := _rd(c, rm.tipo)
-		if cr.has("luz"):
+		if cr.has("luz") and not rd.has("luz"):
 			rd["luz"] = cr["luz"]
+		if rm.shop != "":
+			rd["programa"] = rm.shop
 		comodos[ch] = rd
 	var floors: Array = []
 	for fi in c.nfl:
@@ -1994,23 +2007,40 @@ static func _default_name(c: Ctx) -> String:
 # =================================================================== assinatura (testes)
 
 static func signature(def: Dictionary, unit := "") -> String:
-	## Impressão digital de uma planta (ou de uma unidade): cômodos, paredes, acabamentos e móveis.
-	## O teste de unicidade compara essas assinaturas.
-	var parts: PackedStringArray = []
+	## Compara o que se vê: planta, acabamento e móveis. Sem número do apartamento,
+	## andar absoluto nem mobília dos vizinhos (duas cópias eram tidas como únicas).
+	var parts := PackedStringArray()
 	var cm: Dictionary = def.get("comodos", {})
-	for fl in def.get("andares", []):
-		for row in fl:
-			var s := ""
-			for ch in String(row):
-				if cm.has(ch):
-					var rd: Dictionary = cm[ch]
-					if unit != "" and String(rd.get("unidade", "")) != unit:
-						s += "."
-						continue
-					s += String(rd.get("tipo", "?")).substr(0, 2)
-				else:
-					s += ch if unit == "" else "."
-			parts.append(s)
-	for e in def.get("mobilia_extra", []):
-		parts.append("%s@%.1f,%.1f" % [e["obj"], float(e["at"][0]), float(e["at"][1])])
-	return str(hash("|".join(parts)))
+	var origin := Vector3i.ZERO
+	if unit != "":
+		origin = Vector3i(100000, 100000, 100000)
+		for fi in def["andares"].size():
+			var rows: Array = def["andares"][fi]
+			for z in rows.size():
+				var row: String = rows[z]
+				for x in row.length():
+					if cm.has(row[x]) and cm[row[x]].get("unidade") == unit:
+						origin = origin.min(Vector3i(x, z, fi))
+	var styles := {}
+	for ch in cm:
+		var rd: Dictionary = cm[ch]
+		if unit != "" and rd.get("unidade") != unit:
+			continue
+		var look := rd.duplicate()
+		look.erase("unidade")
+		styles[ch] = JSON.stringify(look).md5_text()
+	for fi in def["andares"].size():
+		var rows: Array = def["andares"][fi]
+		for z in rows.size():
+			var row: String = rows[z]
+			for x in row.length():
+				var ch := row[x]
+				if unit == "" or styles.has(ch):
+					parts.append("%s:%s" % [Vector3i(x, z, fi) - origin, styles.get(ch, ch)])
+	for e: Dictionary in def.get("mobilia_extra", []):
+		if unit != "" and e.get("unidade", "") != unit:
+			continue
+		parts.append("%s@%.3f,%.3f,%d:%.2f/%.1f/%d" % [e.obj, float(e.at[0]) - origin.x, float(e.at[1]) - origin.y,
+			int(e.andar) - origin.z, float(e.get("y", 0)), float(e.get("rot", 0)), int(e.get("var", 0))])
+	parts.sort()
+	return "|".join(parts).md5_text()
