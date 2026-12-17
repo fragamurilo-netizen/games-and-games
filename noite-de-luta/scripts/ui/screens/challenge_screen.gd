@@ -21,12 +21,18 @@ func refresh() -> void:
 		c.add_child(UIKit.state_block("empty", "Alvo do desafio indisponível"))
 		return
 	var options := w.user_fighters().filter(func(m: Fighter) -> bool: return m.division == target.division)
+	var eligible_only := bool(params.get("eligible_only",false))
+	if eligible_only:
+		options = options.filter(func(m: Fighter) -> bool: return Matchmaker.challenge_block_reason(w,m,target) == "")
+		if _mine >= 0 and not options.any(func(m: Fighter) -> bool: return m.id == _mine):
+			_mine = -1
 	if _mine < 0 and options.size() == 1:
 		_mine = (options[0] as Fighter).id
 	screen_subtitle = "contra " + target.display_name()
 	UIManager.refresh_chrome()
 	if options.is_empty():
-		c.add_child(UIKit.state_block("empty", "Ninguém da academia nessa categoria"))
+		var reason := "Não há representante elegível para esta luta agora." if eligible_only else "Ninguém da academia nessa categoria"
+		c.add_child(UIKit.state_block("empty", reason))
 		return
 	if _mine < 0:
 		c.add_child(UIKit.section_header("Quem desafia?"))

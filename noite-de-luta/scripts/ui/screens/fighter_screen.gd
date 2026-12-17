@@ -4,6 +4,7 @@ extends BaseScreen
 
 const AthleteBook := preload("res://scripts/systems/athlete_book.gd")
 const MarketKit := preload("res://scripts/ui/components/athlete_market_kit.gd")
+const AthleteRoutes := preload("res://scripts/ui/components/athlete_routes_kit.gd")
 const ReignArt := preload("res://scripts/ui/title_art_kit.gd")
 var _tab := "ficha"
 var _f: Fighter
@@ -437,10 +438,12 @@ func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	# pé da página) e o atleta (o corpo e os dados do site numa grade). Depois como ele está agora
 	# (saúde, moral, plano, potencial, rivais e cinturão) e, por último, quem ele é (história,
 	# noite de luta com as marcas dele, reputação, redes e dinheiro).
-	var cards: Array = [MarketKit.card(w, f, false), _fight_card(f), _athlete_card(w, f)]
+	c.add_child(AthleteRoutes.card(w,f,refresh))
+	var start := c.get_child_count()
+	var cards: Array = [MarketKit.card(w, f, false, false), _fight_card(f), _athlete_card(w, f)]
 	if WeightPlan.can_talk(w, f):
 		cards.insert(1, UIKit.button("Conversar sobre categoria e título", "GhostButton", _talk_weight.bind(w, f), "users"))
-	if w.plays_ufc() and Promotions.expanded(w) and not f.retired and f.is_pro() and Promotions.has_division(w, f.division):
+	if w.is_president() and w.plays_ufc() and Promotions.expanded(w) and not f.retired and Promotions.on_roster(w,f):
 		cards.push_front(UIKit.menu_row("users", I18n.t("Contrato com o UFC"), I18n.t("Ver situação e decisões"), UIManager.push.bind("talentos", {"id":f.id})))
 	if not f.retired:
 		var comeback := DivisionDesk.return_card(w, f)
@@ -470,7 +473,7 @@ func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 		cards.append(sm)
 	for x: Control in cards:
 		c.add_child(x)
-	columnize(c, 2, 2)
+	columnize(c, start, 2)
 
 
 ## 3.31: quem está fora do UFC vê o degrau em que está e o que falta para o contrato (UfcPath).
@@ -1375,59 +1378,21 @@ func _contrato(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 
 
 func _actions(w: GameWorld, f: Fighter) -> void:
+	# A ficha já mostra as duas rotas com contexto. Nas demais abas, mantenha
+	# o atalho de rodapé sob os mesmos guardas, sem duplicar controles na ficha.
+	if _tab == "ficha":
+		hide_footer()
+		return
+	var contract := AthleteRoutes.contract_button(w,f,refresh)
+	var book := AthleteRoutes.agenda_button(w,f,AthleteRoutes.agenda(w,f),refresh,"PrimaryButton")
+	if contract == null and book == null:
+		hide_footer()
+		return
 	var foot := footer()
-	if w.is_president():
-		_president_actions(w, f, foot)
-		return
-	if w.is_user_fighter(f):
-		var offers := w.offers.filter(func(o: Dictionary) -> bool: return int(o["fighter"]) == f.id)
-		if not offers.is_empty():
-			var lot := OfferRead.siblings(w, offers[0])
-			if lot.size() >= 2:
-				var sid := OfferRead.set_of(offers[0])
-				foot.add_child(UIKit.button("Comparar caminhos (%d)" % lot.size(), "PrimaryButton", func(): UIManager.push("offer_set", {"set": sid})))
-			else:
-				foot.add_child(UIKit.button("Ver proposta (%d)" % offers.size(), "PrimaryButton", func(): UIManager.push("offer", {"id": int(offers[0]["id"])})))
-		elif f.bout_id < 0 and f.is_pro():
-			foot.add_child(UIKit.button("Desafiar alguém", "PrimaryButton", func(): UIManager.push("rankings", {"challenger": f.id, "div": f.division})))
-		else:
-			hide_footer()
-		return
-	if Signing.block_reason(w, f).is_empty():
-		foot.add_child(UIKit.button("Fazer proposta", "PrimaryButton", func(): ContractSheet.open(w, f, func(): refresh())))
-		return
-	var mine := w.user_fighters().filter(func(m: Fighter) -> bool: return m.division == f.division)
-	if not mine.is_empty() and not f.retired:
-		foot.add_child(UIKit.button("Desafiar", "PrimaryButton", func(): UIManager.push("challenge", {"target": f.id})))
-	else:
-		hide_footer()
-
-
-
-## Presidente: marcar luta para este lutador na próxima noite da liga em que ele pode lutar, ou
-## ver o card em que ele já está.
-func _president_actions(w: GameWorld, f: Fighter, foot: VBoxContainer) -> void:
-	var b := w.bout(f.bout_id)
-	if b != null and b.status == "marcada":
-		var ev := w.event(b.event_id)
-		if ev != null and ev.tier == 2:
-			foot.add_child(UIKit.button("Ver o card da %s" % ev.name, "GhostButton", func(): UIManager.push("org_event", {"id": ev.id})))
-		else:
-			foot.add_child(UIKit.button("Ver o card da %s" % (ev.name if ev != null else "noite"), "GhostButton", func(): UIManager.push("event", {"id": b.event_id})))
-		return
-	if not Org.eligible(w, f) or not f.injury.is_empty() or f.retired:
-		hide_footer()
-		return
-	var target: FightEvent = null
-	for ev: FightEvent in Org.upcoming_events(w):
-		if ev.week - w.week >= 2 and Org.event_bouts(w, ev).size() < ev.slots and Matchmaker.ready_to_book(w, f, ev.week - w.week) and f.suspension <= ev.week - w.week:
-			target = ev
-			break
-	if target == null:
-		hide_footer()
-		return
-	var tid := target.id
-	foot.add_child(UIKit.button("Marcar luta na %s" % target.name, "PrimaryButton", func(): UIManager.push("book", {"event": tid, "a": f.id})))
+	if contract != null:
+		foot.add_child(contract)
+	if book != null:
+		foot.add_child(book)
 
 
 ## Nota em repouso e referência da categoria no momento da consulta.

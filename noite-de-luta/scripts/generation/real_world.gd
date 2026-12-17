@@ -443,6 +443,9 @@ static func apply(w: GameWorld) -> void:
 		var profiles: Dictionary = DataDB._load(UFC_PROFILES).get("atletas", {})
 		var ranking: Dictionary = DataDB._load(UFC_RANKINGS).get("categorias", {})
 		cats = _opening_categories(cats, profiles, ranking)
+		if not ranking.is_empty() and Promotions.expanded(w):
+			# O painel oficial é a decisão inicial. A regra de inatividade volta na primeira virada.
+			w.event_counters[Rankings.UFC_OPENING_WEEK] = w.week
 	for div: String in cats:
 		if DataDB.division(div).is_empty():
 			continue

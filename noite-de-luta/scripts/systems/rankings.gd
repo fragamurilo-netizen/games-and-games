@@ -130,10 +130,16 @@ const RANKED := 15
 ## Semanas sem lutar até começar a escorregar e até sair do top 15.
 const IDLE_SLIDE := 52
 const IDLE_OUT := 78
+## Só existe nos saves novos que partiram do ranking oficial embutido.
+const UFC_OPENING_WEEK := "_ufc_rank_open_week"
 
 
 static func rebuild(w: GameWorld) -> void:
 	w.circuit_tiers.clear()
+	var opening_week := int(w.event_counters.get(UFC_OPENING_WEEK, -1))
+	if opening_week >= 0 and w.week > opening_week:
+		w.event_counters.erase(UFC_OPENING_WEEK)
+	var official_opening := opening_week >= 0 and opening_week == w.week and Promotions.expanded(w)
 	# Na primeira vez da semana guarda o topo de antes: é a base do "Subiu 2" / "Desceu 1" / "Novo".
 	var new_week := w.week != w.rank_week
 	if new_week:
@@ -156,6 +162,7 @@ static func rebuild(w: GameWorld) -> void:
 	for d: Dictionary in DataDB.divisions():
 		var div := String(d["id"])
 		var keys: Dictionary = by_div.get(div, {})
+		var official_panel := official_opening and Promotions.has_division(w, div)
 		var top: Array = []
 		var it := Titles.interim_of(w, div)
 		if it != null and keys.has(it.id):
@@ -166,7 +173,7 @@ static func rebuild(w: GameWorld) -> void:
 			var f := w.fighter(fid)
 			if not keys.has(fid) or top.has(fid) or (roster and not Promotions.on_roster(w, f)):
 				continue
-			if _idle(w, f) > IDLE_OUT and f.bout_id < 0:
+			if _idle(w, f) > IDLE_OUT and f.bout_id < 0 and not (official_panel and _opening_athlete(w, f)):
 				continue
 			top.append(fid)
 		# Quem chegou de outra categoria com nome entra direto no lugar que a fama dá.
@@ -186,7 +193,8 @@ static func rebuild(w: GameWorld) -> void:
 			for i in range(top.size() - 2, -1, -1):
 				var f := w.fighter(int(top[i]))
 				var idle := _idle(w, f)
-				if idle > IDLE_SLIDE and f.bout_id < 0 and (idle - IDLE_SLIDE) % 8 == 0 and not w.is_interim(f):
+				if (idle > IDLE_SLIDE and f.bout_id < 0 and (idle - IDLE_SLIDE) % 8 == 0
+					and not w.is_interim(f) and not (official_panel and _opening_athlete(w, f))):
 					var tmp: int = top[i + 1]
 					top[i + 1] = top[i]
 					top[i] = tmp
@@ -196,6 +204,11 @@ static func rebuild(w: GameWorld) -> void:
 				rest.append([float(keys[fid]), fid])
 		rest.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 		w.rankings[div] = top + rest.map(func(x: Array) -> int: return int(x[1]))
+
+
+## O elenco oficial é marcado antes da assinatura, e contratado em Promotions.ensure.
+static func _opening_athlete(w: GameWorld, f: Fighter) -> bool:
+	return RealWorld.is_real_fighter(f) and (f.vida.has("ufc_start") or Promotions.on_roster(w, f))
 
 
 static func _idle(w: GameWorld, f: Fighter) -> int:
