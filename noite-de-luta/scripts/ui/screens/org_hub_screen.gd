@@ -1,5 +1,7 @@
 extends BaseScreen
-const Desk := preload("res://scripts/ui/season_desk.gd")
+const SeasonRollup := preload("res://scripts/ui/components/hub_season_rollup.gd")
+var _season_rollup: VBoxContainer
+var _season_focus := ""
 var _desk_open := false
 var _desk_goal := ""
 var _desk_event := -1
@@ -21,9 +23,16 @@ func setup(p: Dictionary) -> void:
 
 func on_show() -> void:
 	super.on_show()
+	if is_instance_valid(_season_rollup):
+		_season_rollup.restore_action(self, _season_focus)
+	_season_focus = ""
 	var w := world()
 	if w != null:
 		(func(): SeasonKit.board_event(w, refresh)).call_deferred()
+
+
+func on_hide() -> void:
+	_season_focus = _season_rollup.focused_action() if is_instance_valid(_season_rollup) else ""
 
 
 func refresh() -> void:
@@ -62,11 +71,10 @@ func refresh() -> void:
 	var guide := TutorialKit.hub_card(w, refresh)
 	if guide != null:
 		c.add_child(guide)
-	c.add_child(Desk.shortcut(w, _toggle_desk, _desk_open))
-	if _desk_open:
-		var desk := Desk.new()
-		c.add_child(desk)
-		desk.setup(w, _refresh_desk, _desk_goal, _desk_event)
+	_season_rollup = SeasonRollup.new()
+	c.add_child(_season_rollup)
+	_season_rollup.expanded_changed.connect(func(expanded: bool): _desk_open = expanded)
+	_season_rollup.setup(w, _desk_open, _desk_goal, _desk_event, _refresh_desk)
 	var reserved := 0
 	for div: String in Org.Eliminators.entries(w):
 		if Org.Eliminators.priority(w, div) >= 0 and Org.title_booked(w, div) == null:
@@ -229,11 +237,6 @@ func _champions_strip(w: GameWorld) -> Control:
 			col = UIColors.ORANGE
 		tiles.append(DashKit.fighter_tile(w, f, tag, UIColors.GOLD, line, col, func(): UIManager.push("fighter", {"id": fid})))
 	return DashKit.strip("Campeões", tiles, "Cinturões", func(): UIManager.switch_area("titles"))
-
-func _toggle_desk() -> void:
-	_desk_open = not _desk_open
-	refresh()
-
 
 func _refresh_desk(goal: String, event_id: int) -> void:
 	_desk_goal = goal
