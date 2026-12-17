@@ -2,6 +2,8 @@ extends BaseScreen
 ## Central de resultados: todas as noites de uma semana, da liga ao circuito regional, com o
 ## resultado de cada luta. É como o fã acompanha quem está subindo antes de chegar à elite.
 
+static var _studio_runtime: GDScript
+const Report := preload("res://scripts/systems/post_fight_report.gd")
 var _wk := -1
 
 
@@ -32,27 +34,109 @@ func refresh() -> void:
 		refresh()))
 	c.add_child(UIKit.button("CagePulse TV", "InkButton", func(): UIManager.push("highlights")))
 	var evs := Calendar.events_in_week(w, _wk)
-	var any := false
+	# Uma fila para a semana inteira (não uma por evento). Monta primeiro o que cabe
+	# na tela; retornar rolado reconstrói tudo antes de restaurar a posição.
+	var lines: Array = []
 	for ev: FightEvent in evs:
 		var done := Org.event_bouts(w, ev).filter(func(b: Bout) -> bool: return b.status == "feita")
 		if done.is_empty():
 			continue
-		any = true
-		var tier_name := w.league_name() if ev.tier == 2 else Rankings.tier_name(ev.tier)
-		var eid := ev.id
-		c.add_child(UIKit.section_header("%s · %s" % [ev.name, tier_name], "Card", func(): UIManager.push("event", {"id": eid})))
-		var ids: Array = done.map(func(b: Bout) -> int: return b.id)
-		ids.reverse()
-		for bid: int in ids:
-			var b := w.bout(bid)
-			var row := OrgKit.bout_row(w, b, func(): UIManager.push("fighter", {"id": b.a}))
-			if b.reel.is_empty():
-				c.add_child(row)
-			else:
-				var strip := UIKit.hbox(4)
-				row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				strip.add_child(row)
-				strip.add_child(UIKit.icon_button("play", func(): UIManager.push("replay", {"bout": b.id}), "CagePulse TV"))
-				c.add_child(strip)
-	if not any:
-		c.add_child(UIKit.state_block("empty", "Sem lutas nessa semana", "Os resultados aparecem depois do sábado."))
+		var scope_: Dictionary = _studio().scope(Promotions.identity(w, ev))
+		lines.append([ev, null, scope_])
+		done.reverse()
+		for bout: Bout in done:
+			lines.append([ev, bout, scope_])
+	if lines.is_empty():
+		_studio().state(c, _studio().scope(), "empty", I18n.t("Sem lutas nessa semana"), I18n.t("Os resultados aparecem depois do sábado."))
+		return
+	var feed := UIKit.vbox(UITokens.S2)
+	c.add_child(feed)
+	var first := lines.size() if int(get_meta(&"scroll_y", 0)) > 200 else 6
+	UIKit.fill_rows(feed, lines.size(), func(i: int) -> Control:
+		var line: Array = lines[i]
+		var ev: FightEvent = line[0]
+		var bout: Bout = line[1]
+		var scope_: Dictionary = line[2]
+		if bout != null:
+			return _bulletin(w, bout, scope_)
+		var tier := w.league_name() if ev.tier == 2 else Rankings.tier_name(ev.tier)
+		return UIKit.section_header("%s · %s" % [ev.name, tier], "Card", UIManager.push.bind("event", {"id":ev.id})), first, 5)
+
+
+## Uma ficha por corner: em decisão B, empate ou luta anulada nenhum toque é
+## desviado para A. Os resultados históricos vêm do combate, nunca do ranking atual.
+static func _winner(b: Bout) -> int:
+	if Report.voided(b):
+		return -1
+	var id := int(b.result.get("winner_id", -1))
+	return id if id >= 0 and b.has(id) else -1
+
+
+func _bulletin(w: GameWorld, b: Bout, s: Dictionary) -> Control:
+	var panel := PanelContainer.new()
+	panel.theme_type_variation = &"RowPanel"
+	_studio().apply_scope(panel, s)
+	panel.set_meta(&"studio_bout", b.id)
+	var body := UIKit.vbox(5)
+	panel.add_child(body)
+	var meta: Array[String] = []
+	if b.main_event: meta.append(I18n.t("Luta principal"))
+	meta.append(Matchmaker.division_short(b.division))
+	meta.append(I18n.t("%d rounds") % b.rounds)
+	var rematch := EventKit.rematch_text(w, b)
+	if rematch != "": meta.append(rematch)
+	if not (b.weigh.get("missed", []) as Array).is_empty(): meta.append(I18n.t("Peso combinado"))
+	var tag := EventKit.bout_tag(w, b)
+	if String(tag[0]) != "": meta.append(String(tag[0]))
+	body.add_child(UIKit.label(" · ".join(meta), "Caps", true))
+	var winner := _winner(b)
+	for i in 2:
+		var fid := b.a if i == 0 else b.b
+		var f := w.fighter(fid)
+		if f == null: continue
+		var row := UIKit.hbox(8)
+		body.add_child(row)
+		var stripe := ColorRect.new()
+		stripe.color = UIColors.CORNER_RED if i == 0 else UIColors.CORNER_BLUE
+		stripe.custom_minimum_size.x = 3
+		stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(stripe)
+		row.add_child(FightKit.portrait(w, f, 48))
+		var face: Button = _studio().button(row, s, f.display_name(), UIManager.push.bind("fighter", {"id":fid}), "secondary")
+		face.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		face.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		face.custom_minimum_size.y = 84
+		var name_ := f.display_name()
+		var detail := "%s · %s · %s" % [f.nation, w.rank_text(f), f.record_text()]
+		face.text = name_+"\n"+detail
+		face.accessibility_name = I18n.t("Ficha") + ": " + name_
+		face.tooltip_text = face.accessibility_name
+		face.set_meta(&"studio_fighter", fid)
+		face.set_meta(&"studio_won", winner == fid)
+		if winner == fid:
+			face.accessibility_name += " · "+I18n.t("Vitória")
+			var won: Label = _studio().badge(row, s, I18n.t("V"), "gain")
+			won.tooltip_text = I18n.t("Vitória")
+			won.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var method := String(b.result.get("method", ""))
+	var detail := AthleteKit.method_text(String(b.result.get("detail", "")), method)
+	if Report.voided(b): detail = I18n.t("Sem resultado")
+	elif winner < 0: detail = I18n.t("Empate")
+	var rd := int(b.result.get("round", b.rounds))
+	var tm := float(b.result.get("time", 300.0))
+	if method in ["DEC", "EMP"]: rd = b.rounds; tm = 300.0
+	var score := UIKit.label("R%d  ·  %s  ·  %s" % [rd, Fmt.elapsed(tm), detail], "Small", true)
+	_studio().number(score, s)
+	score.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	body.add_child(score)
+	if method == "DEC" or b.result.has("ballots") or (winner < 0 and not (b.result.get("cards", []) as Array).is_empty()):
+		body.add_child(UIKit.label(I18n.t("Juízes: %s") % FightKit.cards_text(b), "Small", true))
+	if not b.reel.is_empty():
+		_studio().button(body, s, I18n.t("CagePulse TV"), UIManager.push.bind("replay", {"bout": b.id}), "secondary")
+	return panel
+
+
+static func _studio() -> GDScript:
+	if _studio_runtime == null:
+		_studio_runtime = load("res://scripts/ui/studio/studio_ui.gd")
+	return _studio_runtime

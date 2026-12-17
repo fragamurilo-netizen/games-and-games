@@ -1,4 +1,5 @@
 extends BaseScreen
+static var _studio_runtime: GDScript
 ## A transmissão roda as ações arquivadas sem voltar a simular a luta.
 const Reel := preload("res://scripts/systems/fight_reel.gd")
 const TV := preload("res://scripts/ui/cagepulse_tv.gd")
@@ -95,9 +96,10 @@ func refresh() -> void:
 	_b = target
 	if not Reel.playable(w, _b):
 		set_process(false)
-		c.add_child(UIKit.state_block("empty", I18n.t("Luta sem gravação")))
+		_studio().state(c, _studio().scope({}, true), "empty", I18n.t("Luta sem gravação"))
 		return
 	var ev := w.event(_b.event_id)
+	var studio: Dictionary = _studio().scope(Promotions.identity(w, ev), true)
 	screen_subtitle = ev.name.trim_prefix(TV.NAME + " · ")
 	UIManager.refresh_chrome()
 	var details := UIKit.vbox(UITokens.S2)
@@ -114,11 +116,14 @@ func refresh() -> void:
 		c.add_child(details)
 	var bar := UIKit.hbox(UITokens.S1)
 	var title := UIKit.fit_font(UIKit.label(TV.names(w, _b), "Section"), UITokens.F_META)
+	title.add_theme_font_override(&"font", studio.display_font)
+	title.tooltip_text = TV.names(w, _b)
 	title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	bar.add_child(title)
 	_round_label = UIKit.label("", "Caps")
+	_studio().number(_round_label, studio)
 	_round_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	bar.add_child(_round_label)
 	if not params.has("tv_world"):
@@ -432,3 +437,9 @@ func _toggle_play() -> void:
 	set_process(not _pause)
 	_stage.set_process(not _pause and _countdown <= 0.0)
 	_update_controls()
+
+
+static func _studio() -> GDScript:
+	if _studio_runtime == null:
+		_studio_runtime = load("res://scripts/ui/studio/studio_ui.gd")
+	return _studio_runtime

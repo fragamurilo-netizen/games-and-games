@@ -7,6 +7,12 @@ extends BaseScreen
 ## casa, quem saiu dali para a organização de topo, as próximas noites e as últimas.
 
 
+var Studio: GDScript
+const STUDIO_PATH := "res://scripts/ui/studio/studio_ui.gd"
+var _catalog: Array[String] = []
+var _saved_views := {}
+var _switch_generation := 0
+
 const Circuit := preload("res://scripts/systems/circuit.gd")
 const Tournament := preload("res://scripts/systems/tournament_path.gd")
 const STAGES := ["qf", "sf", "f"]
@@ -21,6 +27,7 @@ var _stage := ""
 
 func setup(p: Dictionary) -> void:
 	super.setup(p)
+	Studio = load(STUDIO_PATH) as GDScript
 	screen_title = "Organizações"
 	_stage = String(p.get("stage",""))
 
@@ -44,6 +51,11 @@ func _directory(w: GameWorld) -> void:
 	screen_subtitle = "Da liga de bairro ao topo"
 	UIManager.refresh_chrome()
 	var c := reset()
+	var directory_scope: Dictionary = Studio.scope()
+	Studio.header(c,directory_scope,I18n.t("Circuito"),I18n.t("Organizações do mundo"))
+	var pick: Button = Studio.button(c,directory_scope,I18n.t("Buscar organização"),_picker.bind("",{}),"secondary")
+	pick.name = "DirectoryPicker"
+	pick.custom_minimum_size.y = 84
 	var tops: Array = [Promotions.top_short(), "Contender Series"]
 	c.add_child(UIKit.menu_row("globe", "Circuito mundial", "Agenda e resultados por organização", UIManager.push.bind("circuito", {"tab": "agenda"})))
 	var rows: Array = []
@@ -80,11 +92,146 @@ func _directory(w: GameWorld) -> void:
 			continue
 		c.add_child(UIKit.section_header(I18n.t("Promoções · %s") % I18n.t(String({"UEFA": "Europa", "CONMEBOL": "América do Sul", "CONCACAF": "América do Norte e Central",
 			"CAF": "África", "AFC": "Ásia", "OFC": "Oceania"}.get(confed, confed)))))
-		var prow: Array = []
+		var records := UIKit.vbox(0)
 		for it: Array in by_conf[confed]:
-			prow.append(_org_row(w, String(it[0]), Promotions.ident_of_name(w, String(it[0]) + " 1"), DataDB.nation_name(String(it[1]))))
-		c.add_child(UIKit.menu_group(prow))
+			var series := String(it[0])
+			var ident := Promotions.ident_of_name(w,series+" 1")
+			var tag := String(ident.get("name",series)) + "  ·  " + DataDB.nation_name(String(it[1]))
+			var b: Button = Studio.button(records,directory_scope,tag,UIManager.push.bind("competicao",{"series":series}),"secondary")
+			b.custom_minimum_size.y = 84
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			var profile := Promotions.profile_of(w,ident)
+			b.tooltip_text = I18n.t("Desde %d · %s") % [int(profile.get("desde",1993)),String(profile.get("sede",""))] if not profile.is_empty() else tag
+			b.accessibility_name = tag
+			b.accessibility_description = b.tooltip_text
+		c.add_child(records)
 
+
+## Identificadores de rota, não o letreiro traduzido. A ordem acompanha o diretório.
+func _other_series(w: GameWorld) -> Array[String]:
+	if not _catalog.is_empty():
+		return _catalog
+	_catalog.append(Promotions.top_short())
+	_catalog.append("Contender Series")
+	for kind: String in Leagues.KINDS:
+		_catalog.append(Leagues.short_of(kind))
+	var data := DataDB.mma()
+	var continents: Dictionary = data.get("continental", {})
+	for confed: String in continents:
+		_catalog.append(String(continents[confed]))
+	var national: Dictionary = data.get("national_promos", {})
+	for confed: String in continents:
+		for nat: String in national:
+			if nat.begins_with("_") or Promotions.circuit_of_nation(nat) != confed:
+				continue
+			for promotion: Array in national[nat]:
+				var route := String(promotion[0])
+				if not _catalog.has(route):
+					_catalog.append(route)
+	return _catalog
+
+
+func _switch_series(wanted: String) -> void:
+	var old := String(params.get("series",""))
+	if wanted.is_empty() or old == wanted or not _other_series(world()).has(wanted):
+		return
+	var prior := get_viewport().gui_get_focus_owner()
+	var nav_focus := String(prior.name) if is_instance_valid(prior) and is_ancestor_of(prior) and String(prior.name) in ["OrgPrev","OrgNext","OrgPicker"] else ""
+	var sc := scroll()
+	_saved_views[old] = {"params":params.duplicate(), "tab":_tab, "rtab":_rtab,
+		"div":_div, "stage":_stage, "y":sc.scroll_vertical if sc != null else 0}
+	var cache: Dictionary = _saved_views.get(wanted, {})
+	params = (cache.get("params", {"series":wanted}) as Dictionary).duplicate()
+	_tab = String(cache.get("tab","home"))
+	_rtab = String(cache.get("rtab",""))
+	_div = String(cache.get("div",""))
+	_stage = String(cache.get("stage",""))
+	_switch_generation += 1
+	var generation := _switch_generation
+	set_meta(&"scroll_y",int(cache.get("y",0)))
+	# Não iniciar um tween da tela antiga: ele atropelaria a rolagem restituída.
+	if sc != null: sc.scroll_vertical = 0
+	refresh()
+	if is_inside_tree():
+		get_tree().process_frame.connect(_restore_switch.bind(generation,nav_focus,int(cache.get("y",0))),CONNECT_ONE_SHOT)
+
+
+func _restore_switch(generation:int, nav_focus:String, y:int) -> void:
+	if not is_inside_tree() or generation != _switch_generation: return
+	if not nav_focus.is_empty():
+		var candidate := find_child(nav_focus,true,false) as Button
+		if candidate == null or candidate.disabled:
+			candidate = find_child("OrgPicker",true,false) as Button
+		if candidate != null and candidate.is_visible_in_tree():
+			candidate.grab_focus()
+	if y > 0 and is_instance_valid(scroll()):
+		scroll().scroll_vertical = y
+
+
+func _picker(series: String, ident: Dictionary) -> void:
+	var choices := _other_series(world())
+	var box := UIKit.vbox(UITokens.S1)
+	var scope_: Dictionary = Studio.scope(ident)
+	Studio.header(box,scope_,I18n.t("Circuito"),I18n.t("Trocar organização"))
+	var search := LineEdit.new()
+	search.placeholder_text = I18n.t("Buscar organização")
+	search.accessibility_name = search.placeholder_text
+	search.clear_button_enabled = true
+	box.add_child(search)
+	var list := ScrollContainer.new()
+	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	list.custom_minimum_size.y = minf(480.0,get_viewport_rect().size.y * 0.38)
+	box.add_child(list)
+	var rows := UIKit.vbox(0)
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_child(rows)
+	var items: Array[Dictionary] = []
+	for choice: String in choices:
+		var target := choice
+		var tag := String(Promotions.ident_of_name(world(),choice+" 1").get("name",choice))
+		var b: Button = Studio.button(rows,scope_,tag,func():
+			UIManager.close_modal()
+			if series.is_empty():
+				UIManager.push("competicao",{"series":target})
+			else:
+				_switch_series(target), "secondary")
+		b.custom_minimum_size.y = 84
+		b.disabled = choice == series
+		b.accessibility_name = tag + (" · "+I18n.t("Atual") if b.disabled else "")
+		if b.disabled: b.text += " · " + I18n.t("Atual")
+		items.append({"node":b,"key":tag.to_lower()+" "+choice.to_lower()})
+	var no_match: VBoxContainer = Studio.state(rows,scope_,"empty",I18n.t("Nenhuma organização encontrada"))
+	no_match.hide()
+	search.text_changed.connect(func(value:String):
+		var term := value.strip_edges().to_lower()
+		var count := 0
+		for it: Dictionary in items:
+			var match_: bool = String(it.key).contains(term)
+			(it.node as Button).visible = match_
+			if match_: count += 1
+		no_match.visible = count == 0
+		list.scroll_vertical = 0)
+	Studio.button(box,scope_,I18n.t("Fechar"),UIManager.close_modal,"secondary")
+	UIManager.show_modal(box,true)
+
+
+func _switch_bar(c:VBoxContainer,w:GameWorld,series:String,ident:Dictionary) -> void:
+	var choices := _other_series(w)
+	var idx := choices.find(series)
+	var scope_: Dictionary = Studio.scope(ident)
+	var bar := UIKit.hbox(UITokens.S1)
+	c.add_child(bar)
+	var prior := String(choices[idx-1]) if idx > 0 else ""
+	var next := String(choices[idx+1]) if idx >= 0 and idx < choices.size()-1 else ""
+	for spec: Array in [[prior,"OrgPrev","Anterior"],["*","OrgPicker","Organizações"],[next,"OrgNext","Próxima"]]:
+		var route := String(spec[0])
+		var cb := _picker.bind(series,ident) if route == "*" else _switch_series.bind(route)
+		var b: Button = Studio.button(bar,scope_,I18n.t(String(spec[2])),cb,"secondary")
+		b.name = String(spec[1])
+		b.custom_minimum_size.y = 84
+		b.disabled = route == ""
+		b.accessibility_name = I18n.t("Trocar organização") if route == "*" else I18n.t(String(spec[2])) + " · " + route
+		b.tooltip_text = b.accessibility_name
 
 func _org_row(w: GameWorld, series: String, ident: Dictionary, sub: String = "") -> Control:
 	var p := Promotions.profile_of(w, ident)
@@ -119,6 +266,7 @@ func _page(w: GameWorld, series: String) -> void:
 	screen_subtitle = String(p.get("sede", ""))
 	UIManager.refresh_chrome()
 	var c := reset()
+	_switch_bar(c,w,series,ident)
 	# Eventos da casa (pelo nome da identidade de cada noite).
 	var mine: Array = []
 	var names := {}
@@ -789,6 +937,7 @@ func _real_page(w: GameWorld, series: String, ident: Dictionary, real: Dictionar
 		if _rtab not in kinds:
 			_rtab = kinds[0]
 	c.add_child(SiteBar.make(real, lk))
+	_switch_bar(c,w,series,ident)
 	c.add_child(_site_nav(real, tabs))
 	var dark := RealOrgs.color(real, "fundo").get_luminance() < 0.5
 	var ink := RealOrgs.color(real, "tinta", Color.WHITE if dark else Color("#111111"))

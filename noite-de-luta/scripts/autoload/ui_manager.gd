@@ -533,7 +533,7 @@ func show_modal(content: Control, as_sheet: bool = false, dismissable: bool = tr
 		dim.gui_input.connect(func(ev: InputEvent):
 			if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 				close_modal())
-	_modals.append(dim)
+	_claim_modal(dim,content)
 	if as_sheet:
 		Sfx.play("sheet", -9.0)
 	# Entrada: o fundo escurece e o painel sobe um pouco (a folha inferior vem de baixo).
@@ -594,12 +594,11 @@ func popover(content: Control, anchor: Control, width: float = 460.0) -> Control
 	catcher.mouse_filter = Control.MOUSE_FILTER_STOP
 	catcher.set_meta(&"popover", true)
 	layer.add_child(catcher)
-	_modals.append(catcher)
+	_claim_modal(catcher,content)
 	catcher.gui_input.connect(func(ev: InputEvent):
 		if ev is InputEventMouseButton and ev.pressed:
-			if _modals.has(catcher):
-				_modals.erase(catcher)
-				catcher.queue_free())
+			if not _modals.is_empty() and _modals.back() == catcher:
+				close_modal())
 	var panel := PanelContainer.new()
 	panel.theme_type_variation = "Popover"
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -626,10 +625,51 @@ func popover(content: Control, anchor: Control, width: float = 460.0) -> Control
 	return catcher
 
 
+## Uma folha só captura foco ao ser mostrada; a anterior recupera o dono original ao fechar.
+## Sem teclado virtual automático no celular: mostramos o foco num botão, não num campo de texto.
+func _claim_modal(layer: Control, content: Control) -> void:
+	var prior := get_viewport().gui_get_focus_owner()
+	var backdrop: Control = main.safe_area if _modals.is_empty() else _modals.back()
+	if is_instance_valid(prior):
+		layer.set_meta(&"return_control",prior.get_instance_id())
+	if is_instance_valid(backdrop):
+		layer.set_meta(&"backdrop",backdrop.get_instance_id())
+		layer.set_meta(&"previous_focus_mode",int(backdrop.focus_behavior_recursive))
+		backdrop.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	_modals.append(layer)
+	_focus_modal.call_deferred(layer,content)
+
+func _focus_modal(layer: Control, content: Control) -> void:
+	if not is_instance_valid(content) or not is_instance_valid(layer) or _modals.is_empty() or _modals.back() != layer:
+		return
+	var focus_owner := get_viewport().gui_get_focus_owner()
+	if focus_owner != null and layer.is_ancestor_of(focus_owner):
+		return
+	for button: BaseButton in content.find_children("*","BaseButton",true,false):
+		if button.is_visible_in_tree() and not button.disabled and button.get_focus_mode_with_override() == Control.FOCUS_ALL:
+			button.grab_focus()
+			return
+	# Texto informativo sem botões também isola o teclado da tela ao fundo.
+	layer.focus_mode = Control.FOCUS_ALL
+	layer.grab_focus()
+
+func _release_modal(layer: Control) -> void:
+	layer.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	var shadow := int(layer.get_meta(&"backdrop",0))
+	var backdrop := instance_from_id(shadow) as Control if shadow != 0 and is_instance_id_valid(shadow) else null
+	if is_instance_valid(backdrop):
+		backdrop.focus_behavior_recursive = int(layer.get_meta(&"previous_focus_mode",Control.FOCUS_BEHAVIOR_INHERITED)) as Control.FocusBehaviorRecursive
+	var ref_id := int(layer.get_meta(&"return_control",0))
+	if ref_id != 0 and is_instance_id_valid(ref_id):
+		var prior := instance_from_id(ref_id) as Control
+		if is_instance_valid(prior) and prior.is_visible_in_tree() and prior.get_focus_mode_with_override() != Control.FOCUS_NONE:
+			prior.grab_focus()
+
 func close_modal() -> void:
 	if _modals.is_empty():
 		return
 	var m: Control = _modals.pop_back()
+	_release_modal(m)
 	if AppSettings.reduce_motion or not m.is_inside_tree() or DisplayServer.get_name() == "headless":
 		m.queue_free()
 		return

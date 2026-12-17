@@ -333,12 +333,16 @@ func _open_source(url: String) -> void:
 func _preview(texture: ImageTexture, item: Dictionary) -> void:
 	if not _applicable():
 		return
+	var image := texture.get_image() if texture != null else null
+	if image == null or image.is_empty():
+		UIManager.toast(I18n.t("Foto indisponível. Tente outra imagem."), UIColors.RED)
+		return
 	var first := _fighter.first if _fighter != null else String(_wanted[RealPhotos.slug(_name, "")][0])
 	var last := _fighter.last if _fighter != null else String(_wanted[RealPhotos.slug(_name, "")][1])
 	var box := UIKit.vbox(UITokens.S2)
 	box.custom_minimum_size.x = minf(480.0, content_width() * 0.83)
 	box.add_child(UIKit.fit_font(UIKit.label(_name, "Section"), UITokens.F_META))
-	var frame = load("res://scripts/ui/screens/fighter_screen.gd").PhotoFrame.new(texture.get_image())
+	var frame := PhotoCrop.Frame.new(image)
 	var controls := box
 	if UILayout.is_landscape():
 		var columns := UIKit.hbox(UITokens.S2)
@@ -356,14 +360,14 @@ func _preview(texture: ImageTexture, item: Dictionary) -> void:
 	slider.max_value = 8.0
 	slider.step = 0.01
 	slider.custom_minimum_size.y = 58
-	slider.value = minf(texture.get_width(), texture.get_height()) / frame.side
+	slider.value = minf(image.get_width(), image.get_height()) / frame.side
 	slider.accessibility_name = I18n.t("Zoom do retrato")
 	slider.value_changed.connect(frame.zoom_to)
 	controls.add_child(slider)
 	controls.add_child(UIKit.label(I18n.t("Arraste para enquadrar o rosto."), "Small", true))
 	var replace := FileAccess.file_exists(RealPhotos.path_for(first, last))
 	controls.add_child(UIKit.button(I18n.t("Substituir retrato") if replace else I18n.t("Salvar retrato"), "PrimaryButton", func():
-		var err := RealPhotos.save_for(first, last, texture.get_image(), frame.frame(), item)
+		var err := RealPhotos.save_for(first, last, image, frame.frame(), item)
 		if err != "":
 			UIManager.toast(err, UIColors.RED)
 			return
