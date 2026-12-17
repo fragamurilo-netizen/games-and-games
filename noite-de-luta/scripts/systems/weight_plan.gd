@@ -434,3 +434,41 @@ static func moves_lines(w: GameWorld, f: Fighter) -> Array:
 		var up2 := limit_of(String(c[2])) > limit_of(String(c[1]))
 		out.append("%d: %s dos %s para os %s (%s)" % [yr, "subiu" if up2 else "desceu", Matchmaker.division_name(String(c[1]), true), Matchmaker.division_name(String(c[2]), true), String(c[3])])
 	return out
+
+
+## A presidência pode conversar com o elenco e com atletas de fora, inclusive
+## do pena feminino. Na representação, a decisão é da equipe do jogador.
+static func can_talk(w: GameWorld, f: Fighter) -> bool:
+	return f != null and w.fighter(f.id) == f and f.is_pro() and not f.retired and (w.plays_ufc() or (not w.is_president() and w.is_user_fighter(f)))
+
+
+static func talk_block(w: GameWorld, f: Fighter, target: String) -> String:
+	if not can_talk(w, f) or target == "" or not target in [neighbor(f, -1), neighbor(f, 1)]:
+		return "Essa mudança não está disponível."
+	if (w.plays_ufc() or Promotions.on_roster(w, f)) and not Promotions.has_division(w, target):
+		return "O UFC não tem essa categoria."
+	var why := block_reason(w, f)
+	if why != "":
+		return why
+	if Leagues.signed(f) or Rival.signed(f):
+		return "Preciso resolver o contrato com a outra organização primeiro."
+	if Reality.busy(f) or Doping.suspended(f) or not Decisions.find(w, "div", f.id).is_empty():
+		return "Tenho uma pendência na carreira. Vamos conversar depois."
+	if w.is_interim(f) or f.vida.has("duplo"):
+		return "Antes preciso resolver a situação dos cinturões."
+	if cut_for(f, target) >= DANGER:
+		return "Esse corte seria perigoso para mim. Prefiro ficar onde estou."
+	var moves: Array = f.vida.get("cats", [])
+	if not moves.is_empty() and w.week - int(moves.back()[0]) < 12:
+		return "Ainda estou me adaptando. Vamos esperar 12 semanas desde a última troca."
+	return ""
+
+
+static func talk(w: GameWorld, f: Fighter, target: String) -> String:
+	var why := talk_block(w, f, target)
+	if why != "":
+		return why
+	var result := change(w, f, target, "acordo após conversa sobre a categoria")
+	Rankings.rebuild(w)
+	UfcPath._cache.clear()
+	return result

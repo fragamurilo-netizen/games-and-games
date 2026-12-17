@@ -103,3 +103,49 @@ static func _doubles(w: GameWorld) -> void:
 			w.champions[up] = -1
 			w.add_news("cinturao", "%s volta para os %s e deixa vago o cinturão dos %s." % [f.display_name(), Matchmaker.division_name(f.division, true), Matchmaker.division_name(up, true)], [f.id], true)
 			Titles.promote(w, up)
+
+
+## A conversa apenas consulta o calendário. Revalida tudo na confirmação.
+static func proposal(w: GameWorld, f: Fighter) -> Dictionary:
+	if not WeightPlan.can_talk(w, f) or int(w.champions.get(f.division, -1)) != f.id:
+		return {"reason":"Só quem tem o cinturão pode pedir essa disputa."}
+	if f.title_defenses < MIN_DEF:
+		return {"reason":"Quero defender meu cinturão mais %s antes de subir." % Fmt.plural(MIN_DEF - f.title_defenses, "vez", "vezes")}
+	var up := WeightPlan.neighbor(f, 1)
+	if up == "" or not Promotions.has_division(w, up):
+		return {"reason":"Não há categoria acima na organização."}
+	var other := w.fighter(int(w.champions.get(up, -1)))
+	if other == null or other.division != up or Titles.interim_of(w, up) != null or Titles.interim_of(w, f.division) != null:
+		return {"reason":"Vamos esperar a definição dos dois cinturões."}
+	if f.team_id >= 0 and f.team_id == other.team_id:
+		return {"reason":"Não vou desafiar alguém da minha equipe."}
+	if booked(w) != null or f.vida.has("duplo"):
+		return {"reason":"Já existe uma disputa ou um segundo cinturão em aberto."}
+	if WeightPlan.cut_for(f, up) > MAX_CUT:
+		return {"reason":"Ainda preciso ajustar o peso para essa luta."}
+	for athlete: Fighter in [f, other]:
+		if not athlete.injury.is_empty() or athlete.bout_id >= 0 or w.week - athlete.last_fight_week < 8 or Reality.busy(athlete):
+			return {"reason":"%s precisa estar livre e ter oito semanas de descanso." % athlete.short_name()}
+	for ev: FightEvent in Calendar.open_events(w, 2, w.week + 6, w.week + 12):
+		if ev.closed or ev.kind == "dwcs" or Card.has_belt(w, ev):
+			continue
+		if Matchmaker.can_fight_on(w, f, ev.week) and Matchmaker.can_fight_on(w, other, ev.week):
+			return {"reason":"", "event":ev, "opponent":other}
+	return {"reason":"Não há card livre para nós dois nas próximas 6 a 12 semanas."}
+
+
+static func accept(w: GameWorld, f: Fighter, event_id: int, opponent_id: int) -> String:
+	var plan := proposal(w, f)
+	if plan.reason != "":
+		return plan.reason
+	var ev: FightEvent = plan.event
+	var other: Fighter = plan.opponent
+	if ev.id != event_id or other.id != opponent_id:
+		return "O calendário ou o campeão mudou. Consulte a disputa novamente."
+	var text := "%s enfrenta %s pelo cinturão dos %s em %s." % [f.display_name(), other.display_name(), Matchmaker.division_name(other.division, true), ev.name]
+	if w.is_president():
+		Org.book(w, ev, other, f, true, true, 1.0)
+	else:
+		Matchmaker.make_bout(w, ev, other, f, true, true)
+		w.add_news("cinturao", text, [f.id, other.id], true)
+	return text

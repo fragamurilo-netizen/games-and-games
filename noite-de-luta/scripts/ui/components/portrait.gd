@@ -80,6 +80,17 @@ static func for_slug(key: String, px: int, scale_k: float, placeholder: Control,
 ## opaco, sem halo nos fios nem ganho de saturação nos tons de pele.
 const PHOTO_SHADER := "
 uniform bool photograph = false;
+uniform bool studio = false;
+// Luz frontal ampla, recorte frio nos ombros e contraste local no rosto.
+vec3 studio_light(vec3 c, vec2 uv, vec4 avg) {
+	vec2 d = (uv - vec2(0.47, 0.34)) * vec2(2.4, 1.75);
+	float key = exp(-dot(d,d));
+	float edge = smoothstep(0.22, 0.46, abs(uv.x - 0.5));
+	vec3 detail = c - avg.rgb / max(avg.a, 0.004);
+	vec3 lit = c * (0.91 + 0.24 * key) + clamp(detail, vec3(-0.05), vec3(0.05)) * 0.64;
+	lit += vec3(0.045, 0.074, 0.108) * edge * smoothstep(0.12, 0.58, uv.y);
+	return clamp(lit + 0.018 * key, 0.0, 1.0);
+}
 vec3 develop(vec4 avg, vec2 uv, vec4 pixel) {
 	vec3 c = pixel.rgb / max(pixel.a, 0.004);
 	vec3 detail = c - avg.rgb / max(0.004, avg.a);
@@ -123,11 +134,11 @@ void fragment() {
 	vec4 t = texture(TEXTURE, UV) * (1.0 - empty);
 	t.rgb = min(t.rgb, vec3(t.a));
 	if (t.a > 0.004) {
-		if (photograph) {
+		if (photograph || studio) {
 			vec2 dx = vec2(TEXTURE_PIXEL_SIZE.x, 0.0);
 			vec2 dy = vec2(0.0, TEXTURE_PIXEL_SIZE.y);
 			vec4 avg = 0.25 * (texture(TEXTURE, UV + dx) + texture(TEXTURE, UV - dx) + texture(TEXTURE, UV + dy) + texture(TEXTURE, UV - dy));
-			t.rgb = develop(avg, UV, t);
+			t.rgb = photograph ? develop(avg, UV, t) : studio_light(t.rgb / t.a, UV, avg) * t.a;
 		} else {
 			t.rgb = grade(t.rgb / t.a * falloff(UV)) * t.a;
 		}
@@ -185,11 +196,11 @@ void fragment() {
 	vec4 t = texture(TEXTURE, UV);
 	t.rgb = min(t.rgb, vec3(t.a));
 	if (t.a > 0.004) {
-		if (photograph) {
+		if (photograph || studio) {
 			vec2 dx = vec2(TEXTURE_PIXEL_SIZE.x, 0.0);
 			vec2 dy = vec2(0.0, TEXTURE_PIXEL_SIZE.y);
 			vec4 avg = 0.25 * (texture(TEXTURE, UV + dx) + texture(TEXTURE, UV - dx) + texture(TEXTURE, UV + dy) + texture(TEXTURE, UV - dy));
-			t.rgb = develop(avg, UV, t);
+			t.rgb = photograph ? develop(avg, UV, t) : studio_light(t.rgb / t.a, UV, avg) * t.a;
 		} else {
 			t.rgb = grade(t.rgb / t.a * falloff(UV)) * t.a;
 		}
@@ -204,6 +215,8 @@ static var _mat_empty: ShaderMaterial
 static var _mat_photo: ShaderMaterial
 static var _mat_pose: ShaderMaterial
 static var _mat_cut: ShaderMaterial
+static var _studio_cut: ShaderMaterial
+static var _studio_tile: ShaderMaterial
 static var _blank: Texture2D
 
 ## Cor do fundo. Transparente = o tom neutro do tema.
@@ -294,6 +307,10 @@ static func _prepare() -> void:
 	b.code = SHADER_CUT
 	_mat_cut = ShaderMaterial.new()
 	_mat_cut.shader = b
+	_studio_cut = _mat_cut.duplicate()
+	_studio_tile = _mat_tile.duplicate()
+	_studio_cut.set_shader_parameter(&"studio", true)
+	_studio_tile.set_shader_parameter(&"studio", true)
 	_mat_photo = ShaderMaterial.new()
 	_mat_photo.shader = a
 	_mat_photo.set_shader_parameter(&"photograph", true)
@@ -319,6 +336,8 @@ func _pick_material() -> void:
 		_placeholder.visible = not photo
 	if photo:
 		material = _mat_pose if cutout else _mat_photo
+	elif _tex != null and _spec.get("studio", false):
+		material = _studio_cut if cutout else _studio_tile
 	else:
 		material = _mat_cut if cutout else (_mat_tile if _tex != null else _mat_empty)
 
@@ -457,9 +476,9 @@ func _draw() -> void:
 		if _tex != null:
 			if zoom > 1.0 and not _tex.has_meta(&"photograph"):
 				var ts := _tex.get_size()
-				var cw := ts / zoom
+				var cw := ts / (minf(zoom, 1.055) if _spec.get("studio", false) else zoom)
 				# Mantém o alto da cabeça no quadro: o corte sai dos lados e de baixo.
-				var src := Rect2(Vector2((ts.x - cw.x) * 0.5, ts.y * 0.04), cw)
+				var src := Rect2(Vector2((ts.x - cw.x) * 0.5, minf(ts.y * 0.012, ts.y - cw.y)), cw)
 				draw_texture_rect_region(_tex, r, src)
 			else:
 				draw_texture_rect(_tex, r, false)

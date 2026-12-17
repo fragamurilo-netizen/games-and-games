@@ -1,5 +1,12 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 147 de 17/12/2026 — CagePulse MMA 3.32.0 (versionCode 175) — Retratos, contratos e conversas de categoria
+
+- **Ficha**. Atletas gerados aceitam foto do aparelho com recorte, alternância e remoção. A chave em `vida.portrait_key` acompanha a carreira e resiste a renomeações. A imagem continua local, fora do arquivo do save. Nos desenhos do elenco UFC, luz de estúdio e recorte com mais espaço para cabeça e ombros. `Portraits.VERSION` 70.
+- **Mercado**. Prazo de revisão, lutas restantes e impedimentos na ficha. Seguir o atleta ativa avisos na caixa de entrada sobre proximidade do fim, renovação, saída e abertura de proposta. O histórico fica em `scouting.contract_watch`.
+- **Conversar sobre categoria e título**. A resposta leva em conta corte de peso, saúde, contrato e agenda. A pena feminina pode negociar a descida ao galo antes de tentar contrato com o UFC. Após duas defesas, o campeão pode propor uma superluta pelo título de cima e manter o de origem. Uma troca definitiva continua liberando o cinturão.
+- **Verificação**. Godot 4.7.2, 615 scripts sem erro, 52 semanas no UFC e `godot --headless res://tools/contract_talk_probe.tscn`. Em sessão gráfica, acrescente `-- --out=/tmp/retratos.png` para conferir os retratos. Falta validar o seletor de imagens e o recorte por toque em Android físico.
+
 ## Rodada 146 de 17/12/2026 — CagePulse MMA 3.31.0 (versionCode 174) — Ranking do painel, cinturões por categoria, BMF, superluta, troca de peso com motivo e radar de prospectos
 
 - Pedido do Murilo (17/12): ranking que sobe e desce como na vida real; monitorar melhor os prospectos para o UFC; deixar claro o cinturão ("Volkanovski informa que é campeão mas no histórico perdeu a luta, pq era outra categoria"); subida e descida de peso realista, inclusive para disputar a categoria de cima, e o porquê; cinturão BMF. Branch `claude/project-thread-kkcx2x`, sobre a 3.29.0 (`codex/ndl-197-luz`, PR 160). A 3.30.0/173 (PR 175, escanear todos) ficou de fora: ainda esperava o ok do dono. `Portraits.VERSION` segue 69.

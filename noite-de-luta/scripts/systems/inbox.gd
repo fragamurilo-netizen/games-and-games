@@ -495,7 +495,10 @@ static func _import_news(w: GameWorld) -> int:
 			var f := w.fighter(int(id))
 			if f != null and w.is_user_fighter(f):
 				mine = true
-		if kind == "olheiro":
+		if kind == "market_watch":
+			cat = "olheiro"
+			from = "Mercado"
+		elif kind == "olheiro":
 			cat = "olheiro"
 			from = Scouting.scout_name(w)
 		elif kind == "premio" or kind == "hall":
@@ -530,7 +533,7 @@ static func _import_news(w: GameWorld) -> int:
 		have[key] = true
 		var act := "fighter" if not ids.is_empty() else ("tv" if kind == "tv" else "none")
 		var arg: Dictionary = {"id": int(ids[0])} if not ids.is_empty() else {}
-		var title := String(NEWS_TITLES.get(kind, "Notícia"))
+		var title := "Atleta em observação" if kind == "market_watch" else String(NEWS_TITLES.get(kind, "Notícia"))
 		if kind in ["meta", "apoio", "conquista"]:
 			act = "season"
 			arg = {"tab": {"meta": "metas", "apoio": "apoio", "conquista": "conquistas"}[kind]}
