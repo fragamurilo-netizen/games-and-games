@@ -1,0 +1,104 @@
+{
+  "_doc": "Criador do protagonista de Maré Alta. As chaves são caminhos na ficha consumida por HumanBuilder. Sem faixa explícita, o controle é um gene de -1 a +1. Nunca substitui a identidade do roteiro ou a chave de Ciro.",
+  "grupos": [
+    {"nome": "Corpo", "vista": 0, "campos": [
+      ["prenome", "Nome", "nome"],
+      ["sexo", "Estrutura", {"m": "Masculina", "f": "Feminina"}],
+      ["idade", "Idade", [25, 38, 1]],
+      ["altura", "Altura", [1.50, 2.02, 0.01]],
+      ["peso", "Gordura corporal", [0, 1, 0.01]],
+      ["musculo", "Massa muscular", [0, 1, 0.01]],
+      ["corpo.androide", "Volume: quadril a tronco", [0, 1, 0.01]],
+      ["corpo.postura", "Curvatura das costas", [0, 1, 0.01]],
+      ["pele", "Tom de pele", "cor", "#c68a63"]
+    ]},
+    {"nome": "Proporções", "vista": 0, "campos": [
+      ["corpo.cabeca", "Cabeça"],
+      ["corpo.pescoco", "Pescoço"],
+      ["corpo.ombros", "Largura dos ombros"],
+      ["corpo.caixa", "Caixa torácica"],
+      ["corpo.busto", "Busto"],
+      ["corpo.cintura", "Cintura marcada"],
+      ["corpo.barriga", "Volume abdominal"],
+      ["corpo.quadril", "Largura do quadril"],
+      ["corpo.gluteo", "Volume dos glúteos"],
+      ["corpo.braco", "Comprimento dos braços"],
+      ["corpo.perna", "Comprimento das pernas"]
+    ]},
+    {"nome": "Músculos", "vista": 0, "campos": [
+      ["corpo.m_ombros", "Ombros"],
+      ["corpo.m_peito", "Peitoral"],
+      ["corpo.m_costas", "Costas"],
+      ["corpo.m_bracos", "Braços"],
+      ["corpo.m_abdomen", "Abdômen"],
+      ["corpo.m_gluteos", "Glúteos"],
+      ["corpo.m_coxas", "Coxas"],
+      ["corpo.m_panturrilhas", "Panturrilhas"]
+    ]},
+    {"nome": "Rosto", "vista": 2, "campos": [
+      ["rosto.cabeca_larg", "Largura da cabeça"],
+      ["rosto.cabeca_comp", "Profundidade do crânio"],
+      ["rosto.rosto_comp", "Comprimento do rosto"],
+      ["rosto.testa", "Testa"],
+      ["rosto.macas", "Maçãs do rosto"],
+      ["rosto.bochechas", "Bochechas"],
+      ["rosto.mandibula", "Mandíbula"],
+      ["rosto.queixo", "Queixo"],
+      ["rosto.queixo_proj", "Projeção do queixo"],
+      ["rosto.orelhas", "Tamanho das orelhas"],
+      ["rosto.orelhas_abertas", "Abertura das orelhas"]
+    ]},
+    {"nome": "Olhos", "vista": 2, "campos": [
+      ["rosto.olhos_cor", "Íris esquerda", "cor", "#67432a"],
+      ["rosto.olho_d_cor", "Íris direita", "cor", "#67432a"],
+      ["rosto.olhos_tam", "Tamanho dos olhos"],
+      ["rosto.olhos_dist", "Distância entre os olhos"],
+      ["rosto.olhos_incl", "Inclinação"],
+      ["rosto.palpebra", "Pálpebras"],
+      ["rosto.olhos_fundo", "Profundidade dos olhos"],
+      ["rosto.sobrancelha_osso", "Arco das sobrancelhas"],
+      ["rosto.sobrancelha_grossa", "Espessura dos pelos"]
+    ]},
+    {"nome": "Nariz e boca", "vista": 2, "campos": [
+      ["rosto.nariz_larg", "Largura do nariz"],
+      ["rosto.nariz_comp", "Comprimento do nariz"],
+      ["rosto.nariz_ponte", "Ponte nasal"],
+      ["rosto.nariz_ponta", "Ponta do nariz"],
+      ["rosto.boca_larg", "Largura da boca"],
+      ["rosto.labios", "Volume dos lábios"],
+      ["rosto.labio_sup", "Lábio superior"]
+    ]},
+    {"nome": "Pele", "vista": 2, "campos": [
+      ["rosto.assimetria", "Assimetria facial"],
+      ["rosto.sardas", "Sardas", [0, 1, 0.01]],
+      ["rosto.covinhas", "Covinhas", [0, 1, 0.01]],
+      ["rosto.queixo_fendido", "Fenda no queixo", [0, 1, 0.01]],
+      ["rosto.oleosidade", "Oleosidade", [0, 1, 0.01]],
+      ["maquiagem", "Maquiagem", [0, 1, 0.01], 0]
+    ]},
+    {"nome": "Cabelo e barba", "vista": 2, "campos": [
+      ["cabelo", "Corte", {"curto": "Curto", "militar": "Militar", "topete": "Topete", "medio": "Médio", "chanel": "Chanel", "longo": "Longo", "rabo": "Rabo de cavalo", "coque": "Coque", "trancas": "Tranças", "cacheado": "Cachos longos", "cacheado_curto": "Cachos curtos", "black": "Black power", "raspado": "Raspado", "careca": "Sem cabelo"}],
+      ["textura", "Tipo do fio", {"liso": "Liso", "ondulado": "Ondulado", "cacheado": "Cacheado", "crespo": "Crespo"}],
+      ["cabelo_cor", "Cor dos fios", "cor", "#1b1410"],
+      ["barba", "Barba", {"nenhuma": "Rosto liso", "rala": "Por fazer", "cheia": "Cheia", "bigode": "Bigode", "cavanhaque": "Cavanhaque"}]
+    ]},
+    {"nome": "Roupa", "vista": 1, "campos": [
+      ["blusa", "Parte de cima", {"camisa_curta": "Camisa curta", "camisa": "Camisa social", "camisa_polo": "Polo", "camiseta": "Camiseta", "camiseta_longa": "Manga longa", "regata": "Regata", "moletom": "Moletom", "blusa_social": "Blusa social", "baby_look": "Baby look", "cropped": "Cropped", "blusa_alca": "Blusa de alça"}],
+      ["cor_blusa", "Cor principal", "cor", "#2a5665"],
+      ["estampa_blusa.tipo", "Estampa", {"liso": "Lisa", "listras": "Listras", "listras_finas": "Listras finas", "risca": "Risca", "xadrez": "Xadrez", "poa": "Poá", "floral": "Floral", "faixa_peito": "Faixa no peito"}],
+      ["estampa_blusa.cor2", "Cor do desenho", "cor", "#edd9ae"],
+      ["estampa_blusa.escala", "Escala do desenho", [0.5, 2, 0.05], 1],
+      ["calca", "Parte de baixo", {"calca_jeans": "Calça jeans", "calca_social": "Calça social", "calca_moletom": "Calça de moletom", "legging": "Legging", "bermuda": "Bermuda", "bermuda_jeans": "Bermuda jeans", "short": "Short", "short_jeans": "Short jeans", "saia_social": "Saia social", "saia_curta": "Saia curta", "saia_rodada": "Saia rodada", "saia_longa": "Saia longa"}],
+      ["cor_calca", "Cor da peça", "cor", "#34495e"],
+      ["estampa_calca", "Padronagem", {"liso": "Lisa", "listras": "Listras", "listras_finas": "Listras finas", "risca": "Risca", "xadrez": "Xadrez", "poa": "Poá", "floral": "Floral"}],
+      ["cinto", "Cinto", "sim_nao"]
+    ]},
+    {"nome": "Acessórios", "vista": 0, "campos": [
+      ["oculos", "Óculos", {"nenhum": "Sem óculos", "redondo": "Redondos", "retangular": "Retangulares", "gatinho": "Gatinho"}],
+      ["cor_armacao", "Cor da armação", "cor", "#221f20"],
+      ["chapeu", "Chapéu", {"": "Sem chapéu", "bone": "Boné", "boina": "Boina", "touca_branca": "Touca branca"}],
+      ["calcado", "Calçado", {"tenis": "Tênis", "sapato": "Sapato", "sapatenis": "Sapatênis", "bota": "Bota", "coturno": "Coturno", "chinelo": "Chinelo", "sandalia": "Sandália", "sapatilha": "Sapatilha", "salto": "Salto"}],
+      ["cor_calcado", "Cor do calçado", "cor", "#c39a5b"]
+    ]}
+  ]
+}

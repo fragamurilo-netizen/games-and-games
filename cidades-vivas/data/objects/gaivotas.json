@@ -1,0 +1,575 @@
+[
+ {
+  "id": "balcao_cafe_gaivotas",
+  "nome": "Balcão de freijó",
+  "tam": [
+   2.8,
+   0.72,
+   1.13
+  ],
+  "tags": [
+   "balcao",
+   "balcao_padaria"
+  ],
+  "atividades": [
+   "trabalhar_balcao",
+   "comprar_pao"
+  ],
+  "slots": [
+   {
+    "usar": [
+     -0.66,
+     0,
+     -0.93
+    ],
+    "chegar": [
+     -0.66,
+     0,
+     -0.93
+    ],
+    "pose": "em_pe",
+    "papel": "funcionario"
+   },
+   {
+    "usar": [
+     0.74,
+     0,
+     1.09
+    ],
+    "chegar": [
+     0.74,
+     0,
+     1.09
+    ],
+    "pose": "em_pe",
+    "papel": "cliente"
+   }
+  ],
+  "partes": [
+   {
+    "f": "rbox",
+    "t": [
+     0,
+     0.075,
+     0
+    ],
+    "s": [
+     2.76,
+     0.15,
+     0.68
+    ],
+    "m": "metal_escuro",
+    "r": 0.012
+   },
+   {
+    "f": "rbox",
+    "t": [
+     0,
+     0.55,
+     0
+    ],
+    "s": [
+     2.7,
+     0.94,
+     0.63
+    ],
+    "m": "madeira_movel",
+    "r": 0.012
+   },
+   {
+    "f": "rbox",
+    "t": [
+     0,
+     1.06,
+     0
+    ],
+    "s": [
+     2.8,
+     0.11,
+     0.72
+    ],
+    "m": "granito_preto",
+    "r": 0.022
+   },
+   {
+    "f": "rbox",
+    "t": [
+     0,
+     0.54,
+     0.33
+    ],
+    "s": [
+     2.53,
+     0.63,
+     0.04
+    ],
+    "m": "azulejo_hidraulico",
+    "r": 0.012
+   },
+   {
+    "f": "rbox",
+    "t": [
+     0,
+     0.24,
+     0.365
+    ],
+    "s": [
+     2.6,
+     0.036,
+     0.034
+    ],
+    "m": "metal_cinza",
+    "r": 0.012
+   },
+   {
+    "f": "ref",
+    "obj": "cafeteira",
+    "t": [
+     -0.58,
+     1.11,
+     -0.09
+    ],
+    "rot": [
+     0,
+     180,
+     0
+    ]
+   },
+   {
+    "f": "ref",
+    "obj": "caneca_cafe",
+    "t": [
+     -0.26,
+     1.12,
+     0.08
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ]
+   }
+  ]
+ },
+ {
+  "id": "balcao_leitura_gaivotas",
+  "nome": "Balcão da sala de leitura",
+  "tam": [
+   2.4,
+   0.77,
+   1.13
+  ],
+  "tags": [
+   "balcao",
+   "biblioteca"
+  ],
+  "atividades": [
+   "trabalhar_balcao",
+   "esperar"
+  ],
+  "slots": [
+   {
+    "usar": [
+     -0.55,
+     0,
+     -0.93
+    ],
+    "chegar": [
+     -0.55,
+     0,
+     -0.93
+    ],
+    "pose": "em_pe",
+    "papel": "funcionario"
+   },
+   {
+    "usar": [
+     0.55,
+     0,
+     1.0
+    ],
+    "chegar": [
+     0.55,
+     0,
+     1.0
+    ],
+    "pose": "em_pe",
+    "papel": "cliente"
+   }
+  ],
+  "partes": [
+   {
+    "f": "rbox",
+    "t": [
+     0,
+     0.53,
+     0
+    ],
+    "s": [
+     2.31,
+     0.95,
+     0.7
+    ],
+    "m": "madeira_clara",
+    "r": 0.012
+   },
+   {
+    "f": "rbox",
+    "t": [
+     0,
+     1.04,
+     0
+    ],
+    "s": [
+     2.4,
+     0.105,
+     0.77
+    ],
+    "m": "madeira_escura",
+    "r": 0.025
+   },
+   {
+    "f": "rbox",
+    "t": [
+     0,
+     0.58,
+     0.36
+    ],
+    "s": [
+     1.5,
+     0.7,
+     0.03
+    ],
+    "m": "reboco_azul",
+    "r": 0.012
+   },
+   {
+    "f": "rbox",
+    "t": [
+     0.79,
+     0.6,
+     0.38
+    ],
+    "s": [
+     0.37,
+     0.04,
+     0.05
+    ],
+    "m": "metal_cinza",
+    "r": 0.012
+   },
+   {
+    "f": "rbox",
+    "t": [
+     0.79,
+     0.77,
+     0.38
+    ],
+    "s": [
+     0.37,
+     0.04,
+     0.05
+    ],
+    "m": "metal_cinza",
+    "r": 0.012
+   },
+   {
+    "f": "ref",
+    "obj": "computador_mesa",
+    "t": [
+     -0.65,
+     1.095,
+     -0.04
+    ],
+    "rot": [
+     0,
+     180,
+     0
+    ]
+   },
+   {
+    "f": "rbox",
+    "t": [
+     0.78,
+     1.109,
+     -0.04
+    ],
+    "s": [
+     0.28,
+     0.048,
+     0.2
+    ],
+    "m": "madeira_porta_branca",
+    "r": 0.012
+   }
+  ]
+ },
+ {
+  "id": "mesa_leitura_gaivotas",
+  "nome": "Mesa coletiva de leitura",
+  "tam": [
+   2.08,
+   1.76,
+   0.8
+  ],
+  "tags": [
+   "assento",
+   "convivencia"
+  ],
+  "atividades": [
+   "descansar",
+   "esperar"
+  ],
+  "slots": [
+   {
+    "usar": [
+     -0.52,
+     0,
+     0.7
+    ],
+    "chegar": [
+     -0.52,
+     0,
+     1.09
+    ],
+    "pose": "sentado_mesa",
+    "altura": 0.45
+   },
+   {
+    "usar": [
+     0.52,
+     0,
+     -0.7
+    ],
+    "chegar": [
+     0.52,
+     0,
+     -1.09
+    ],
+    "pose": "sentado_mesa",
+    "altura": 0.45
+   }
+  ],
+  "partes": [
+   {
+    "f": "rbox",
+    "t": [
+     0,
+     0.755,
+     0
+    ],
+    "s": [
+     2.02,
+     0.08,
+     0.92
+    ],
+    "m": "madeira_clara",
+    "r": 0.028
+   },
+   {
+    "f": "rbox",
+    "t": [
+     -0.88,
+     0.35,
+     -0.32
+    ],
+    "s": [
+     0.069,
+     0.7,
+     0.069
+    ],
+    "m": "metal_escuro",
+    "r": 0.012
+   },
+   {
+    "f": "rbox",
+    "t": [
+     -0.88,
+     0.35,
+     0.32
+    ],
+    "s": [
+     0.069,
+     0.7,
+     0.069
+    ],
+    "m": "metal_escuro",
+    "r": 0.012
+   },
+   {
+    "f": "rbox",
+    "t": [
+     0.88,
+     0.35,
+     -0.32
+    ],
+    "s": [
+     0.069,
+     0.7,
+     0.069
+    ],
+    "m": "metal_escuro",
+    "r": 0.012
+   },
+   {
+    "f": "rbox",
+    "t": [
+     0.88,
+     0.35,
+     0.32
+    ],
+    "s": [
+     0.069,
+     0.7,
+     0.069
+    ],
+    "m": "metal_escuro",
+    "r": 0.012
+   },
+   {
+    "f": "ref",
+    "obj": "cadeira_plastico",
+    "t": [
+     -0.52,
+     0,
+     0.7
+    ],
+    "rot": [
+     0,
+     180,
+     0
+    ]
+   },
+   {
+    "f": "ref",
+    "obj": "cadeira_plastico",
+    "t": [
+     0.52,
+     0,
+     -0.7
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "f": "rbox",
+    "t": [
+     0.34,
+     0.815,
+     0.11
+    ],
+    "s": [
+     0.26,
+     0.034,
+     0.18
+    ],
+    "m": "reboco_azul",
+    "r": 0.012
+   },
+   {
+    "f": "rbox",
+    "t": [
+     -0.24,
+     0.809,
+     -0.13
+    ],
+    "s": [
+     0.29,
+     0.027,
+     0.195
+    ],
+    "m": "madeira_porta_branca",
+    "r": 0.012
+   }
+  ]
+ },
+ {
+  "id": "sinuca_lacerda",
+  "nome": "Mesa de sinuca do Lacerda",
+  "fisica": {
+   "tipo": "fixo",
+   "massa": 350
+  },
+  "tam": [
+   2.5,
+   1.45,
+   0.85
+  ],
+  "tags": [
+   "sinuca"
+  ],
+  "atividades": [
+   "jogar_sinuca"
+  ],
+  "slots": [
+   {
+    "usar": [
+     -1.6,
+     0,
+     0
+    ],
+    "chegar": [
+     -1.56,
+     0,
+     0
+    ],
+    "rot": 90,
+    "pose": "taco"
+   },
+   {
+    "usar": [
+     1.6,
+     0,
+     0
+    ],
+    "chegar": [
+     1.56,
+     0,
+     0
+    ],
+    "rot": 270,
+    "pose": "taco"
+   }
+  ],
+  "valor": 2500,
+  "partes": [
+   {
+    "f": "ref",
+    "obj": "sinuca"
+   },
+   {
+    "f": "rbox",
+    "t": [
+     0,
+     0.68,
+     0.725
+    ],
+    "s": [
+     0.43,
+     0.075,
+     0.035
+    ],
+    "r": 0.012,
+    "m": "metal_amarelo"
+   },
+   {
+    "f": "rbox",
+    "t": [
+     0,
+     0.68,
+     -0.725
+    ],
+    "s": [
+     0.43,
+     0.075,
+     0.035
+    ],
+    "r": 0.012,
+    "m": "metal_amarelo"
+   }
+  ]
+ }
+]

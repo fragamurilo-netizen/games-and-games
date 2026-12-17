@@ -141,6 +141,24 @@ func _physics_process(delta: float) -> void:
 	swim.dry(self, delta)
 	if _hurt_t > 6.0 and health < 100.0:
 		health = minf(health + delta * 4.0, 100.0)
+	if Game.aurora_phone and Game.aurora_phone.open_now:
+		match mode:
+			FOOT:
+				velocity.x = 0.0
+				velocity.z = 0.0
+				velocity.y = -0.5 if is_on_floor() else velocity.y - GRAV * delta
+				move_and_slide()
+				anim.set_pose("celular", 0.25)
+			DRIVE:
+				if is_instance_valid(vehicle):
+					vehicle.drive(delta, 0.0, 0.65, 0.0, true)
+					global_position = vehicle.global_position
+			TAXI:
+				if is_instance_valid(_taxi):
+					global_position = _taxi.global_position
+		_ride_body()
+		anim.update(delta)
+		return
 	match mode:
 		FOOT:
 			_foot(delta)
@@ -355,6 +373,8 @@ func _drive(delta: float) -> void:
 # ------------------------------------------------------------------ entrada
 
 func _unhandled_input(ev: InputEvent) -> void:
+	if Game.aurora_phone and Game.aurora_phone.open_now:
+		return
 	if ev.is_action_pressed("pausar"):
 		return
 	if mode == FISH:
@@ -1300,11 +1320,15 @@ func _use(o: Dictionary, si: int, sleep: bool, is_job := false) -> void:
 		game.hud.toast("Dormindo… (E para acordar)", "info")
 
 
+	if Game.aurora_phone and not is_job and o.get("activities", []).has("malhar"):
+		Game.aurora_phone.services.begin_training()
 	if Game.domestic and not is_job:
 		Game.domestic.start_use(o, si, sleep)
 
 
 func _stop_use() -> void:
+	if Game.aurora_phone:
+		Game.aurora_phone.services.finish_training()
 	if Game.domestic:
 		Game.domestic.finish_use()
 	if _use_obj >= 0:

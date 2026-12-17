@@ -1,7 +1,7 @@
 {
  "inicio": "rodoviaria",
- "continuacoes": {"05": "reflexo", "09": "delegado"},
- "valores": {"caixa_quiosque": 560, "saldo_divida": 129000},
+ "continuacoes": {"05": "reflexo", "09": "delegado", "15": "passagem", "17": "prado_praca"},
+ "valores": {"caixa_quiosque": 560, "saldo_divida": 129000, "reserva_estrada": 180},
  "locais": {
   "parada": {"nome": "Orla · ponto de chegada", "at": [6, 39.7]},
   "avenida": {"nome": "Avenida da Orla", "at": [31, 21]},
@@ -20,7 +20,10 @@
   "conselho": {"nome": "Mirante · reunião de moradores", "predio": "Edifício Mirante da Maré", "comodo": "hall", "andar": 0},
   "posto": {"nome": "Orla · ponto de atendimento", "at": [40, 37]},
   "quadra": {"nome": "Bairro do Farol · quadra", "at": [84, -106]},
-  "arquivo_dp": {"nome": "1º DP · janela do arquivo", "at": [60, -77]}
+  "arquivo_dp": {"nome": "1º DP · janela do arquivo", "at": [60, -77]},
+  "passagem": {"nome": "Ponto de embarque na Orla", "at": [6, 39.7]},
+  "terminal_np": {"nome": "Rodoviária de Nova Paulânia", "cidade": "Nova Paulânia", "area": "rodoviaria"},
+  "prado_praca": {"nome": "Praça da Zona Industrial · encontro provisório", "area": "praca", "bairro": "Zona Industrial Leste", "cidade": "Nova Paulânia", "limite_bairro": 2250.0}
  },
  "missoes": [
   {"id": "01", "titulo": "Rodoviária"},
@@ -37,7 +40,10 @@
   {"id": "12", "titulo": "Tainá"},
   {"id": "13", "titulo": "Operação"},
   {"id": "14", "titulo": "Quem empurrou"},
-  {"id": "15", "titulo": "Escolha do caderno"}
+  {"id": "15", "titulo": "Escolha do caderno"},
+  {"id": "16", "titulo": "Estrada"},
+  {"id": "17", "titulo": "Marina Kato"},
+  {"id": "18", "titulo": "A construtora"}
  ],
  "etapas": {
   "rodoviaria": {
@@ -495,11 +501,65 @@
    "falas": [["rosangela_bastos", "Você pode guardar ou entregar. Só não deixa alguém contar a nossa história como se fosse um número numa planilha.", "neutra"]],
    "adereco": "caderno",
    "escolhas": [
-    {"texto": "Entregar cópia a Aurélio.", "proxima": "", "definir": {"caderno_destino": "aurelio", "pressao_predio": false}},
-    {"texto": "Entregar cópia a Kaique.", "proxima": "", "definir": {"caderno_destino": "kaique", "cobranca_kaique": true}},
-    {"texto": "Negociar com Rodolfo.", "proxima": "", "definir": {"caderno_destino": "rodolfo", "acordo_livia_encerrado": true}},
-    {"texto": "Guardar caderno e cópias com Rô.", "proxima": "", "definir": {"caderno_destino": "ro", "ro_presente": true}},
-    {"texto": "Publicar a folha e procurar Marina.", "proxima": "", "definir": {"caderno_destino": "publico", "rb_exposta": true}, "evidencias": {"onus_publicacao": "A folha foi publicada. A assinatura RB passou a ser discutida publicamente."}}
+    {"texto": "Entregar cópia a Aurélio.", "proxima": "passagem", "definir": {"caderno_destino": "aurelio", "pressao_predio": false}},
+    {"texto": "Entregar cópia a Kaique.", "proxima": "passagem", "definir": {"caderno_destino": "kaique", "cobranca_kaique": true}},
+    {"texto": "Negociar com Rodolfo.", "proxima": "passagem", "definir": {"caderno_destino": "rodolfo", "acordo_livia_encerrado": true}},
+    {"texto": "Guardar caderno e cópias com Rô.", "proxima": "passagem", "definir": {"caderno_destino": "ro", "ro_presente": true}},
+    {"texto": "Publicar a folha e procurar Marina.", "proxima": "passagem", "definir": {"caderno_destino": "publico", "rb_exposta": true}, "evidencias": {"onus_publicacao": "A folha foi publicada. A assinatura RB passou a ser discutida publicamente."}}
+   ]
+  },
+  "passagem": {
+   "missao": "16",
+   "local": "passagem",
+   "objetivo": "Encontre o micro-ônibus que segue para Nova Paulânia.",
+   "elenco": ["motorista_mare_alta"],
+   "adereco": "registro",
+   "transferencia": "terminal_np",
+   "falas": [["motorista_mare_alta", "A gente para na entrada de Nova Paulânia. O ônibus da obra ficou sem pagamento. Você quer ajudar com o diesel ou prefere chegar antes do fechamento da redação?", "neutra"]],
+   "escolhas": [
+    {"texto": "Ajudar os trabalhadores com R$ 75 da reserva da viagem.", "definir": {"estrada": "ajuda", "encarregado_aberto": true}, "valores": {"reserva_estrada": -75}, "proxima": "posto_np"},
+    {"texto": "Seguir sem esperar o ônibus da obra.", "definir": {"estrada": "direto"}, "proxima": "posto_np"}
+   ]
+  },
+  "posto_np": {
+   "missao": "16",
+   "local": "terminal_np",
+   "objetivo": "Desembarque e confira os recados para a chegada à cidade.",
+   "acao": "Conferir os recados",
+   "falas": [["protagonista", "Cheguei. Marina pediu um encontro público, longe da redação, enquanto não sabe quem leu a folha.", "neutra"]],
+   "variantes": [
+    {"se": {"encarregado_aberto": true}, "falas": [["protagonista", "O encarregado anotou o meu nome. Disse que pode confirmar quem ficou sem voltar para casa.", "neutra"]]},
+    {"se": {"caderno_destino": "aurelio"}, "falas": [["protagonista", "Na parada, o agente já sabia meu sobrenome. A cópia que entreguei ao delegado chegou antes de mim.", "neutra"]]}
+   ],
+   "proxima": "marina_terminal"
+  },
+  "marina_terminal": {
+   "missao": "17",
+   "local": "terminal_np",
+   "objetivo": "Fale com Marina na rodoviária, onde ela combinou o encontro.",
+   "elenco": ["marina_kato"],
+   "falas": [["marina_kato", "Eu posso ler a folha sem publicar agora. Se você quer proteger sua tia, começa me contando quem recebeu os originais.", "neutra"]],
+   "variantes": [
+    {"se": {"rb_exposta": true}, "falas": [["marina_kato", "Já publicaram o trecho sem o verso. A internet pôs a assinatura da Rô no título. Se a gente quer corrigir isso, vai precisar de mais que um desmentido.", "neutra"]]},
+    {"se": {"ro_presente": true}, "falas": [["marina_kato", "Você guardou o caderno com Rô. Posso ouvir o que ela tem a dizer antes de decidir o que vira notícia.", "neutra"]]}
+   ],
+   "escolhas": [
+    {"texto": "Pedir sigilo e comparar os registros antes da publicação.", "definir": {"marina_pacto": "sigilo"}, "evidencias": {"marina": "Marina vai comparar as vias antes de publicar."}, "proxima": "prado_praca"},
+    {"texto": "Autorizar uma matéria sem identificar Rô.", "definir": {"marina_pacto": "publicar"}, "evidencias": {"marina": "A repórter recebeu autorização para apurar sem citar Rô por nome."}, "proxima": "prado_praca"}
+   ]
+  },
+  "prado_praca": {
+   "missao": "18",
+   "local": "prado_praca",
+   "objetivo": "Encontre Heitor na praça. A visita ao prédio da construtora ainda não faz parte desta versão.",
+   "elenco": ["heitor_prado", "cristina_prado"],
+   "adereco": "registro",
+   "falas": [["heitor_prado", "Na planilha são quarenta e três famílias em dois dias. Você vem pela vaga? Me diz se consegue prometer isso olhando para estes nomes.", "neutra"]],
+   "variantes": [{"se": {"encarregado_aberto": true}, "falas": [["cristina_prado", "O encarregado reconhece seu nome da rodovia. Se vier com a comissão, eu consigo pedir outro horário para ouvir os trabalhadores.", "neutra"]]}],
+   "escolhas": [
+    {"texto": "Aceitar o prazo e receber o crachá temporário.", "definir": {"entrada_prado": "cracha"}, "evidencias": {"cracha_prado": "Heitor autorizou um crachá temporário depois de ouvir a estimativa."}, "proxima": ""},
+    {"texto": "Recusar o prazo e pedir a Cris que confira a lista.", "definir": {"entrada_prado": "cris"}, "evidencias": {"cris_recebeu_lista": "Cris ficou com a lista depois que Bastos contestou o prazo."}, "proxima": ""},
+    {"texto": "Pedir entrada com a comissão de trabalhadores.", "exigir": "encarregado_aberto", "definir": {"entrada_prado": "comissao"}, "evidencias": {"comissao_prado": "A apresentação do encarregado abriu uma visita com a comissão."}, "proxima": ""}
    ]
   }
  }

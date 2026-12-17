@@ -74,6 +74,7 @@ func _ready() -> void:
 	_add_item("MARÉ ALTA  ·  NOVO JOGO", "novo", true)
 	_add_item("CONTINUAR", "continuar", has_save)
 	_add_item("MUNDO LIVRE", "livre", true)
+	_add_item("PERSONALIZAR BASTOS", "bastos", true)
 	_add_item("OPÇÕES", "opcoes", true)
 	_add_item("SAIR", "sair", true)
 	var foot := _label("Jogo para maiores de 18 anos. Violência, crime e temas adultos.", f_body, 17, Color(1, 1, 1, 0.55))
@@ -222,6 +223,11 @@ func _activate() -> void:
 			_start({})
 		"continuar":
 			_start({"continuar": true})
+		"bastos":
+			_busy = true
+			var creator := preload("res://scripts/ui/bastos_editor.gd").new()
+			creator.tree_exited.connect(func() -> void: _busy = false, CONNECT_ONE_SHOT)
+			add_child(creator)
 		"opcoes":
 			options_panel.visible = true
 			menu.modulate.a = 0.35

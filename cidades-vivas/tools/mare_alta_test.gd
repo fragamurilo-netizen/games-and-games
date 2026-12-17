@@ -21,6 +21,11 @@ func _expect(condition: bool, label: String) -> void:
 
 
 func _run() -> void:
+	if "--mapa-estatico" in OS.get_cmdline_user_args():
+		_region_test()
+		print("mare_alta_test mapa %s" % ("OK" if _fail == 0 else "%d falhas" % _fail))
+		get_tree().quit(0 if _fail == 0 else 1)
+		return
 	if "--elenco" in OS.get_cmdline_user_args():
 		_cast_test()
 		print("mare_alta_test elenco %s" % ("OK" if _fail == 0 else "%d falhas" % _fail))
@@ -88,6 +93,8 @@ func _run() -> void:
 	for i in 2:
 		game.hud.dialogue.advance()
 	_expect(script.journal.current == "caderno", "a partilha não desbloqueou o caderno")
+	if "--viagem" in OS.get_cmdline_user_args():
+		await _travel_test(game, script)
 
 	print("mare_alta_test %s" % ("OK" if _fail == 0 else "%d falhas" % _fail))
 	get_tree().quit(0 if _fail == 0 else 1)
@@ -171,7 +178,16 @@ func _journal_test() -> void:
 		_expect(diary.confirm("alinhar_horario", 0) and diary.confirm("armario_clube"), "gravação não identificou o visitante")
 		_expect(diary.evidence.has("gravacao_ciro"), "gravação não registrada")
 		_expect(diary.confirm("destino_caderno", 4 if i == 3 else i), "escolha do caderno não avançou")
-		_expect(diary.completed.size() == 15 and diary.current == "", "fim do capítulo não registrado")
+		_expect(diary.completed.size() == 15 and diary.current == "passagem", "fim do capítulo não registrado")
+		_expect(diary.confirm("passagem", i % 2), "viagem não avançou")
+		_expect(diary.ledger["reserva_estrada"] == (105 if i % 2 == 0 else 180), "viagem não debitou apenas a ajuda consentida")
+		_expect(diary.lines(diary.step()).size() == 1 + int(i % 2 == 0) + int(i == 0), "recados não lembraram escolhas anteriores")
+		_expect(diary.confirm("posto_np"), "chegada à rodoviária não registrada")
+		_expect(diary.lines(diary.step()).size() == (2 if i == 3 else 1), "Marina não reagiu à publicação da folha")
+		_expect(diary.confirm("marina_terminal", i % 2) and diary.completed.size() == 17, "entrevista não registrou acordo e capítulo")
+		_expect(diary.options(diary.step()).size() == (3 if i % 2 == 0 else 2), "a comissão não reconheceu a ajuda da estrada")
+		_expect(diary.confirm("prado_praca", 2 if i % 2 == 0 else i / 2), "entrevista da construtora não registrou acesso")
+		_expect(diary.evidence.has("comissao_prado") == (i % 2 == 0) and diary.completed.size() == 18, "via de entrada da Prado não persistiu")
 		_expect(diary.checkpoint(TEST_SAVE) == OK, "checkpoint não foi gravado")
 		var load_back := Journal.new()
 		load_back.setup()
@@ -215,3 +231,60 @@ func _cast_test() -> void:
 		_expect(appearance["surfaces"].size() == 2 and sample.is_finite(), "malha inválida: " + id)
 	_expect(ficha.size() == 48 and looks.size() == 49, "faltam fichas numeradas ou o taxista")
 	print("%d fichas de Maré Alta + 1 voz de rua, %d perfis únicos" % [ficha.size(), looks.size()])
+
+
+func _region_test() -> void:
+	var data := WorldData.new()
+	if not data.load_all():
+		_expect(false, "metadados da Costa Verde indisponíveis")
+		return
+	var loc := Campaign._map_location(data, {"cidade": "Nova Paulânia", "area": "rodoviaria"})
+	_expect(loc.has("at"), "terminal não encontrado em Nova Paulânia")
+	if not loc.has("at"):
+		return
+	var point: Vector3 = loc["at"]
+	_expect(point.is_finite() and not data.is_water(point.x, point.z), "ponto de desembarque inválido")
+	_expect(not data.pa_rect.has_point(Vector2(point.x, point.z)), "desembarque ficou na fatia do prólogo")
+	_expect(Vector2(point.x, point.z).distance_to(Vector2(10358.8, -13194.6)) < 90.0, "escolheu o terminal de outra cidade")
+	_expect(Campaign._map_location(data, {"cidade": "Nova Paulânia", "area": "mosteiro"}).is_empty(), "mapa inventou um local inexistente")
+	var prado := Campaign._map_location(data, {"cidade": "Nova Paulânia", "bairro": "Zona Industrial Leste", "area": "praca", "limite_bairro": 2250.0})
+	var at: Vector3 = prado.get("at", Vector3.INF)
+	_expect(at.is_finite() and Vector2(at.x, at.z).distance_to(Vector2(8439.2, -10725.1)) < 100.0, "não usou a praça pública do encontro provisório")
+
+
+
+func _travel_test(game: Node, campaign: Node) -> void:
+	var local: Vector3 = game.player.global_position
+	campaign.journal.current = "passagem"
+	campaign._load_target()
+	game.player.global_position = campaign.target + Vector3.UP * 0.18
+	_expect(campaign.begin(), "guichê de embarque não abriu")
+	for i in 2:
+		game.hud.dialogue.advance()
+	_expect(campaign.choices.visible, "o ônibus não apresentou a escolha")
+	var before := Clock.minutes
+	campaign._resolve(0)
+	_expect(campaign.journal.current == "posto_np" and Clock.minutes >= before + 76.0, "viagem não simulou o tempo")
+	var arrived: Vector3 = game.player.global_position
+	_expect(arrived.distance_to(campaign.target) < 2.0 and arrived.distance_to(local) > 6000.0, "jogador não chegou na região de destino")
+	_expect(game.costa.cells.has(CostaVerde.cell_of(arrived)), "terminal fora das células carregadas")
+	_expect(not get_tree().paused, "cidade ficou pausada na viagem")
+	var saved := Journal.new()
+	saved.setup()
+	_expect(saved.restore(TEST_SAVE) and saved.current == "posto_np" and saved.ledger["reserva_estrada"] == 105 and absf(saved.moment - Clock.minutes) < 0.25, "checkpoint da chegada perdeu estado")
+	_expect(campaign.begin(), "recados do terminal indisponíveis")
+	for i in 4:
+		game.hud.dialogue.advance()
+	_expect(campaign.journal.current == "marina_terminal", "Marina não entrou após os recados")
+	var expected: Dictionary = campaign._appearance("marina_kato")
+	_expect(campaign.roles.size() == 1 and campaign.roles[0]["look"] == expected, "Marina não usa a ficha autoral")
+	# Voltar fisicamente a uma região antiga não volta o capítulo nem perde o
+	# destino ou a aparência ainda não montada da personagem no terminal.
+	campaign._arrive(local)
+	await get_tree().process_frame
+	_expect(campaign.journal.current == "marina_terminal" and campaign.roles[0]["actor"] == null, "retorno ao litoral desmontou ou refez a missão")
+	campaign._arrive(arrived)
+	await get_tree().process_frame
+	_expect(campaign.begin() and game.hud.dialogue.current_id == "marina_kato", "Marina não fala ao voltar ao terminal")
+	campaign.dialogue.cancel()
+	campaign._close_choice()

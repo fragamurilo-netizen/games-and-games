@@ -13,6 +13,7 @@ var evidence: Dictionary = {}
 var seen: Array = []
 var completed: Array = []
 var ledger: Dictionary = {}
+var moment := -1.0
 
 
 static func read(path: String) -> Dictionary:
@@ -32,6 +33,7 @@ func setup() -> void:
 	flags = {}
 	evidence = {}
 	completed = []
+	moment = -1.0
 	ledger = spec.get("valores", {}).duplicate()
 	for key: String in ledger:
 		ledger[key] = maxi(0, int(ledger[key]))
@@ -52,7 +54,7 @@ func checkpoint(path := SAVE) -> Error:
 		return FileAccess.get_open_error()
 	f.store_string(JSON.stringify({
 		"versao": SCHEMA, "etapa": current, "decisoes": flags, "evidencias": evidence,
-		"elenco": seen, "concluidas": completed, "valores": ledger,
+		"elenco": seen, "concluidas": completed, "valores": ledger, "momento": moment,
 	}, "", true, true))
 	f.flush()
 	err = f.get_error()
@@ -71,6 +73,10 @@ func restore(path := SAVE) -> bool:
 	if not (d.get("decisoes") is Dictionary and d.get("evidencias") is Dictionary and d.get("elenco") is Array and d.get("concluidas") is Array):
 		return false
 	current = s
+	var stamp: Variant = d.get("momento", -1.0)
+	moment = float(stamp) if stamp is int or stamp is float else -1.0
+	if not is_finite(moment) or moment > 5256000.0:
+		moment = -1.0
 	flags = d["decisoes"]
 	evidence = d["evidencias"]
 	seen.assign(d["elenco"].filter(func(id: Variant) -> bool: return id is String and DB.characters.has(id)))
@@ -91,6 +97,21 @@ func restore(path := SAVE) -> bool:
 		if steps.has(hook):
 			current = hook
 	return true
+
+
+func _matches(requirements: Dictionary) -> bool:
+	for key: String in requirements:
+		if flags.get(key) != requirements[key]:
+			return false
+	return true
+
+
+func lines(beat: Dictionary) -> Array:
+	var result: Array = beat.get("falas", []).duplicate()
+	for version: Dictionary in beat.get("variantes", []):
+		if _matches(version.get("se", {})):
+			result.append_array(version.get("falas", []))
+	return result
 
 
 func options(beat: Dictionary) -> Array:
@@ -145,13 +166,7 @@ func confirm(expected: String, option := -1) -> bool:
 	evidence.merge(beat.get("evidencias", {}), true)
 	evidence.merge(chosen.get("evidencias", {}), true)
 	for reaction: Dictionary in beat.get("reacoes", []):
-		var condition: Dictionary = reaction.get("se", {})
-		var apply := true
-		for key: String in condition:
-			if flags.get(key) != condition[key]:
-				apply = false
-				break
-		if apply:
+		if _matches(reaction.get("se", {})):
 			flags.merge(reaction.get("definir", {}), true)
 			evidence.merge(reaction.get("evidencias", {}), true)
 	for id: String in beat.get("elenco", []) + beat.get("descobrir", []):

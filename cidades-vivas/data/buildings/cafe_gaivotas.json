@@ -1,0 +1,111 @@
+{
+ "id": "cafe_gaivotas",
+ "nome": "Café da Iracema",
+ "tipo": "comercio",
+ "_planta": "Café da manhã de frente para a praça: balcão em freijó, cozinha compacta e mesas que recebem a luz da rua.",
+ "tags": [
+  "padaria",
+  "cafeteria"
+ ],
+ "andares": [
+  [
+   "##W#####W##",
+   "#k1k#aaa7a#",
+   "#kkk#aa2aa#",
+   "#kkk#aaaaa#",
+   "###D#aaaa5#",
+   "#aaaaaaaaa#",
+   "#a4aaaa3a6#",
+   "#8aaaaaaa9#",
+   "##V##P##V##"
+  ]
+ ],
+ "comodos": {
+  "a": {
+   "tipo": "restaurante",
+   "piso": "ladrilho_hidraulico_amarelo",
+   "parede": "reboco_creme"
+  },
+  "k": {
+   "tipo": "cozinha_industrial",
+   "piso": "ceramica_antiderrapante",
+   "unidade": "restrito"
+  }
+ },
+ "mobilia": {
+  "1": {
+   "obj": "forno_padaria",
+   "rot": 0
+  },
+  "2": {
+   "obj": "balcao_cafe_gaivotas",
+   "rot": 0
+  },
+  "3": {
+   "obj": "mesa_cafe",
+   "rot": 90
+  },
+  "4": {
+   "obj": "mesa_cafe",
+   "rot": 90
+  },
+  "5": {
+   "obj": "geladeira",
+   "rot": 270
+  },
+  "6": {
+   "obj": "bebedouro",
+   "rot": 270
+  },
+  "7": {
+   "obj": "vaso_planta_grande",
+   "rot": 0
+  },
+  "8": {
+   "obj": "planta_vaso",
+   "rot": 0
+  },
+  "9": {
+   "obj": "poltrona",
+   "rot": 270
+  }
+ },
+ "horario": [
+  6,
+  14
+ ],
+ "dias": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6
+ ],
+ "empregos": [
+  {
+   "job": "atendente_padaria",
+   "vagas": 1
+  },
+  {
+   "job": "padeiro",
+   "vagas": 1
+  }
+ ],
+ "fachada": {
+  "parede": "reboco_salmao",
+  "base": "granito_preto",
+  "tipo_telhado": "duas_aguas",
+  "telhado": "telha_ceramica",
+  "letreiro": "CAFÉ DA IRACEMA",
+  "letreiro_fundo": "#6e3026",
+  "letreiro_cor": "#fff1d5",
+  "caixilho": "aluminio_branco",
+  "toldo": [
+   "#883a31",
+   "#e8c7a0"
+  ],
+  "toldo_largura": 7.4
+ }
+}

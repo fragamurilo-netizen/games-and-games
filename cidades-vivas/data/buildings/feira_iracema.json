@@ -1,0 +1,110 @@
+{
+ "id": "feira_iracema",
+ "nome": "Mercadinho da Iracema",
+ "tipo": "comercio",
+ "_planta": "Hortifruti no salão iluminado pela rua; estoque refrigerado separado por porta e caixa expresso perto da saída.",
+ "tags": [
+  "mercado",
+  "hortifruti"
+ ],
+ "andares": [
+  [
+   "#W########W#",
+   "#aaaaa#eeee#",
+   "#a81aa#ee4e#",
+   "#aaaa3#eeee#",
+   "#9aaaa##D###",
+   "#aa2aaaaaa7#",
+   "#aaaaaaaa5a#",
+   "#a6aaaaaaaa#",
+   "###V##P##V##"
+  ]
+ ],
+ "comodos": {
+  "a": {
+   "tipo": "mercado",
+   "piso": "ceramica_cinza"
+  },
+  "e": {
+   "tipo": "estoque",
+   "piso": "cimento_liso",
+   "unidade": "restrito"
+  }
+ },
+ "mobilia": {
+  "1": {
+   "obj": "banca_hortifruti",
+   "rot": 90
+  },
+  "2": {
+   "obj": "prateleira_mercado",
+   "rot": 90
+  },
+  "3": {
+   "obj": "prateleira_mercado",
+   "rot": 180
+  },
+  "4": {
+   "obj": "estante_aco",
+   "rot": 0
+  },
+  "5": {
+   "obj": "caixa_mercado",
+   "rot": 180
+  },
+  "6": {
+   "obj": "caixa_autoatendimento",
+   "rot": 180
+  },
+  "7": {
+   "obj": "expositor_refrigerado",
+   "rot": 270
+  },
+  "8": {
+   "obj": "vaso_planta_grande",
+   "rot": 0
+  },
+  "9": {
+   "obj": "estante_aco",
+   "rot": 90
+  }
+ },
+ "horario": [
+  8,
+  16
+ ],
+ "dias": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6
+ ],
+ "empregos": [
+  {
+   "job": "caixa_mercado",
+   "vagas": 1
+  },
+  {
+   "job": "repositor",
+   "vagas": 1
+  }
+ ],
+ "fachada": {
+  "parede": "reboco_verde",
+  "base": "granito_cinza",
+  "tipo_telhado": "laje",
+  "telhado": "telha_ceramica",
+  "letreiro": "MERCADINHO DA IRACEMA",
+  "letreiro_fundo": "#1e4337",
+  "letreiro_cor": "#fff4c9",
+  "caixilho": "aluminio_branco",
+  "toldo": [
+   "#2b624a",
+   "#e8cb87"
+  ],
+  "toldo_largura": 7.4
+ }
+}

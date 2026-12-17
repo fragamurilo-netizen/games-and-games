@@ -211,6 +211,10 @@ func _build() -> void:
 	add_child(household)
 	Game.domestic = household
 	household.setup(self, get_meta("opcoes_inicio", {}), staged)
+	var handset := AuroraPhone.new()
+	add_child(handset)
+	Game.aurora_phone = handset
+	handset.setup(self, get_meta("opcoes_inicio", {}), staged)
 	player.prompt_changed.connect(hud.set_prompt)
 	if costa:
 		state_map = StateMap.new()
@@ -282,7 +286,7 @@ func _player_looks() -> Dictionary:
 		lk = {"sexo": "m", "idade": 31, "altura": 1.79, "peso": 0.38, "musculo": 0.62, "pele": "#c68a63",
 			"cabelo": "curto", "cabelo_cor": "#1b1410", "barba": "rala", "blusa": "camiseta", "cor_blusa": "#1c2833",
 			"calca": "calca_jeans", "cor_calca": "#34495e", "cor_calcado": "#ecf0f1"}
-	return lk
+	return preload("res://scripts/actors/bastos_profile.gd").new().active_looks(lk)
 
 
 func _inputs() -> void:

@@ -33,8 +33,11 @@ func setup(g: Node, resume: bool) -> void:
 		push_error("Maré Alta: roteiro não carregado")
 		queue_free()
 		return
-	if resume and not journal.restore(checkpoint_path):
-		game.hud.toast("Checkpoint indisponível. A história voltou à chegada.", "missao")
+	if resume:
+		if not journal.restore(checkpoint_path):
+			game.hud.toast("Checkpoint indisponível. A história voltou à chegada.", "missao")
+		elif journal.moment >= 0.0:
+			Clock.advance(journal.moment - Clock.minutes)
 	layer = 25
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	dialogue = game.hud.dialogue
@@ -53,10 +56,7 @@ func setup(g: Node, resume: bool) -> void:
 	_make_ui()
 	_load_target()
 	if launch_at.is_finite():
-		game.player.global_position = launch_at + Vector3.UP * 0.18
-		game.player.velocity = Vector3.ZERO
-		game.camera.focus = game.player.global_position
-		game.camera._apply(true)
+		_arrive(launch_at)
 	if not resume:
 		_checkpoint()
 	game.hud.show_intro("MARÉ ALTA", "Porto Aurora · J abre o diário")
@@ -73,6 +73,9 @@ func _location(key: String) -> Dictionary:
 	var loc: Dictionary = journal.spec["locais"].get(key, {})
 	if loc.is_empty():
 		return {}
+	if loc.has("area"):
+		var coast: CostaVerde = game.get("costa")
+		return _map_location(coast.data, loc) if is_instance_valid(coast) else {}
 	if loc.has("pier"):
 		for pier: Pier in game.piers:
 			if pier.def.get("nome", "") == loc["pier"]:
@@ -105,6 +108,47 @@ func _location(key: String) -> Dictionary:
 	return {}
 
 
+## Usa uma área pública publicada no mapa, nunca um prédio inventado ou
+## coordenadas da fatia de Porto Aurora como se fossem outra cidade.
+static func _map_location(data: WorldData, loc: Dictionary) -> Dictionary:
+	var districts: Array = data.meta.get("bairros", [])
+	var best: Dictionary = {}
+	var nearest := INF
+	for area: Dictionary in data.meta.get("areas", []):
+		if area.get("tipo", "") != loc["area"]:
+			continue
+		var i := int(area.get("bairro", -1))
+		if i < 0 or i >= districts.size() or districts[i].get("cidade") != loc["cidade"]:
+			continue
+		if loc.has("bairro") and districts[i].get("nome") != loc["bairro"]:
+			continue
+		var center := DB.v3(area["c"])
+		var reference := DB.v3(districts[i].get("c", area["c"]))
+		var score := center.distance_to(reference)
+		if score > float(loc.get("limite_bairro", INF)) or score >= nearest:
+			continue
+		var r := float(area.get("rot", 0.0))
+		for s: float in [1.0, -1.0]:
+			var point := center + Basis(Vector3.UP, r) * Vector3(0, 0, s * (float(area.get("d", 12.0)) * 0.5 + 7.0))
+			if data.is_water(point.x, point.z):
+				continue
+			point.y = data.height(point.x, point.z)
+			nearest = score
+			best = {"at": point, "outside": point, "state_map": true}
+			break
+	return best
+
+
+func _arrive(point: Vector3) -> void:
+	var coast: CostaVerde = game.get("costa")
+	if is_instance_valid(coast) and not coast.in_handmade_slice(point):
+		coast.preload_around(point, 1)
+	game.player.global_position = point + Vector3.UP * 0.18
+	game.player.velocity = Vector3.ZERO
+	game.camera.focus = game.player.global_position
+	game.camera._apply(true)
+
+
 func _load_target() -> void:
 	for actor in casting.get_children():
 		if actor != _marker:
@@ -119,8 +163,8 @@ func _load_target() -> void:
 	var loc := _location(beat["local"])
 	if loc.is_empty():
 		target = Vector3.INF
-		bar.text = "Local da história indisponível  ·  J  Diário"
-		push_error("Maré Alta: não encontrou " + str(beat["local"]))
+		_marker.hide()
+		bar.text = "Destino não disponível nesta versão  ·  J  Diário"
 		return
 	target = loc["at"]
 	_marker.global_position = target + Vector3.UP * 2.37
@@ -140,7 +184,9 @@ func _load_target() -> void:
 		if look.is_empty():
 			continue
 		var at := target + Vector3((float(i) - (ids.size() - 1) * 0.5) * 1.05, 0, -0.7)
-		if not loc.get("deck", false):
+		if loc.get("state_map", false):
+			at.y = game.costa.ground_height(at.x, at.z)
+		elif not loc.get("deck", false):
 			at.y = game.city.terrain.height(at.x, at.z)
 		roles.append({"id": id, "look": look, "at": at, "actor": null, "job": null})
 	game.hud.set_waypoint(launch_at)
@@ -154,14 +200,25 @@ func _process(dt: float) -> void:
 	var close := distance < 32.0
 	_marker.visible = close and speaking.is_empty()
 	for role: Dictionary in roles:
-		if role["actor"] != null:
-			if not get_tree().paused and close:
-				role["anim"].update(dt)
+		var existing: Node3D = role["actor"]
+		if is_instance_valid(existing):
+			if distance > 96.0:
+				existing.queue_free()
+				role["actor"] = null
+				role.erase("anim")
+			else:
+				existing.visible = close
+				if not get_tree().paused and close:
+					role["anim"].update(dt)
 			continue
 		if role["job"] == null and close:
 			role["job"] = HumanBuilder.start(role["look"])
 		var job: HumanBuilder.BuildJob = role["job"]
 		if job != null and job.done():
+			if not close:
+				job.drop()
+				role["job"] = null
+				continue
 			var actor := HumanBuilder.assemble(job.take())
 			casting.add_child(actor)
 			actor.global_position = role["at"]
@@ -173,6 +230,8 @@ func _process(dt: float) -> void:
 			role["job"] = null
 	var nearby := player.global_position.distance_to(target) <= REACH and player.mode == Player.FOOT
 	var beat := journal.step()
+	if not target.is_finite():
+		return
 	var act := str(beat.get("acao", "Conversar"))
 	var prompt := ("E  " + act) if nearby else ("%d m" % ceili(player.global_position.distance_to(target)) if target.is_finite() else "")
 	bar.text = "%s  ·  %s  |  %s  ·  J Diário" % [beat["missao"], journal.spec["locais"][beat["local"]]["nome"], prompt]
@@ -217,7 +276,7 @@ func begin() -> bool:
 		return true
 	dialogue.manual = true
 	_pause()
-	for line: Array in beat.get("falas", []):
+	for line: Array in journal.lines(beat):
 		dialogue.show_line(line[0], line[1], line[2])
 	if not dialogue.visible:
 		_dialogue_done()
@@ -299,6 +358,13 @@ func _dialogue_done() -> void:
 
 func _resolve(i: int) -> void:
 	var beat := journal.step()
+	var destination: Dictionary = {}
+	if beat.has("transferencia"):
+		destination = _location(beat["transferencia"])
+		if destination.is_empty():
+			_close_choice()
+			game.hud.toast("O terminal de destino não está disponível neste mapa. Seu progresso foi mantido.", "missao")
+			return
 	var next := journal.confirm(speaking, i)
 	if not next:
 		return
@@ -308,13 +374,19 @@ func _resolve(i: int) -> void:
 	_unpause()
 	if beat.has("espera_ate"):
 		Clock.advance(fposmod(float(beat["espera_ate"]) * 60.0 - Clock.minute_of_day(), 1440.0) + 0.1)
+	if not destination.is_empty():
+		Clock.advance(76.0)
 	_checkpoint()
 	_load_target()
+	if not destination.is_empty():
+		_arrive(destination["outside"])
+		game.hud.show_intro("NOVA PAULÂNIA", "Capítulo 2 · Concreto")
 	if journal.current.is_empty():
 		game.hud.toast("Trecho disponível concluído. O diário guarda as decisões.", "missao")
 
 
 func _checkpoint() -> void:
+	journal.moment = Clock.minutes
 	if journal.checkpoint(checkpoint_path) != OK:
 		game.hud.toast("Não foi possível salvar o diário de Maré Alta.", "missao")
 
@@ -459,6 +531,8 @@ func _line(text: String, size: int) -> Label:
 
 func _exit_tree() -> void:
 	_drop_roles()
+	if is_instance_valid(casting):
+		casting.queue_free()
 
 
 func _drop_roles() -> void:

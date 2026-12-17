@@ -1,0 +1,111 @@
+{
+ "id": "sala_leitura_gaivotas",
+ "nome": "Sala de Leitura Raul Pimentel",
+ "tipo": "comercio",
+ "_planta": "Sala comunitária com recepção, mesa coletiva, nicho de acervo e canto silencioso de frente para a Rua do Farol Velho.",
+ "tags": [
+  "biblioteca",
+  "cultura",
+  "convivencia"
+ ],
+ "andares": [
+  [
+   "###W##W##W##",
+   "#aaaaa#bb4b#",
+   "#a*aaa#bbbb#",
+   "#8aa1a#bb5b#",
+   "#aaaaa##D###",
+   "#a2aaaaaaaa#",
+   "#aaaaaaa3a9#",
+   "#a6aaaaaaaa#",
+   "#aaaaaa@a7a#",
+   "##W##P###W##"
+  ]
+ ],
+ "comodos": {
+  "a": {
+   "tipo": "biblioteca",
+   "piso": "ceramica_bege",
+   "parede": "reboco_branco"
+  },
+  "b": {
+   "tipo": "biblioteca",
+   "piso": "madeira_clara",
+   "parede": "reboco_branco"
+  }
+ },
+ "mobilia": {
+  "1": {
+   "obj": "balcao_leitura_gaivotas",
+   "rot": 0
+  },
+  "2": {
+   "obj": "mesa_leitura_gaivotas",
+   "rot": 90
+  },
+  "3": {
+   "obj": "poltrona",
+   "rot": 270
+  },
+  "4": {
+   "obj": "estante_biblioteca",
+   "rot": 0
+  },
+  "5": {
+   "obj": "estante_biblioteca",
+   "rot": 180
+  },
+  "6": {
+   "obj": "poltrona",
+   "rot": 90
+  },
+  "7": {
+   "obj": "planta_vaso",
+   "rot": 0
+  },
+  "8": {
+   "obj": "estante_biblioteca",
+   "rot": 90
+  },
+  "9": {
+   "obj": "bebedouro",
+   "rot": 270
+  },
+  "*": {
+   "obj": "estante_livros",
+   "rot": 0
+  },
+  "@": {
+   "obj": "quadro_mar",
+   "rot": 180
+  }
+ },
+ "horario": [
+  8,
+  17
+ ],
+ "dias": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6
+ ],
+ "empregos": [
+  {
+   "job": "bibliotecario",
+   "vagas": 1
+  }
+ ],
+ "fachada": {
+  "parede": "reboco_azul",
+  "base": "soco_pedra",
+  "tipo_telhado": "laje",
+  "telhado": "telha_ceramica",
+  "letreiro": "SALA DE LEITURA RAUL PIMENTEL",
+  "letreiro_fundo": "#253c56",
+  "letreiro_cor": "#fff2d6",
+  "caixilho": "aluminio_branco"
+ }
+}

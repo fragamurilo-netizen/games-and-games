@@ -1,0 +1,15 @@
+{
+ "radio":[
+  {"id":"mar","nome":"88,5 Costa FM","faixa":"Mar de Dentro","arquivo":"res://assets/audio/aurora/mar_de_dentro.ogg"},
+  {"id":"avenida","nome":"101,3 Avenida","faixa":"Avenida Laranja","arquivo":"res://assets/audio/aurora/avenida_laranja.ogg"}
+ ],
+ "entrega":{"servico":"Rango","coleta":"padaria","taxa":5,"pratos":["pao_frances","coxinha"]},
+ "corrida":{"servico":"Roda Livre","tarifa_base":8,"por_metro":0.045},
+ "mensagens":{
+  "turno":"Tem uma diária no caixa de manhã. Das 8h ao meio-dia. Posso deixar o endereço e o lembrete pra você?",
+  "turno_sim":"Combinado. Se a vaga estiver livre, apresente-se no caixa durante o horário.",
+  "entrega":"O pedido saiu da padaria. Encontre o entregador no ponto marcado para receber.",
+  "encontro_sim":"Topo um café no calçadão. Sem pressa. Se mudar de ideia, pode cancelar.",
+  "encontro_nao":"Hoje não. Prefiro deixar por aqui."
+ }
+}

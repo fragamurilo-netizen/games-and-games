@@ -1,0 +1,109 @@
+{
+ "id": "sala_jogos_gaivotas",
+ "nome": "Salão de Jogos Lacerda",
+ "tipo": "comercio",
+ "_planta": "Antigo salão de bairro: azulejo nos banheiros, balcão de madeira escura, sinuca ao fundo e salão de mesas junto à praça.",
+ "tags": [
+  "bar",
+  "sinuca",
+  "jogos"
+ ],
+ "andares": [
+  [
+   "#W###W##W###",
+   "#7aaaaa#bbb#",
+   "#aa1aaa#b56#",
+   "#aaaaaa#bbb#",
+   "#aaaaaa##D##",
+   "#aaa2aaaaaa#",
+   "#9aaaaaa3aa#",
+   "#aa4aaaaaa8#",
+   "#*aaaaaaaaa#",
+   "###W##P##W##"
+  ]
+ ],
+ "comodos": {
+  "a": {
+   "tipo": "bar",
+   "piso": "ladrilho_xadrez",
+   "parede": "tijolo_aparente"
+  },
+  "b": {
+   "tipo": "banheiro",
+   "piso": "ceramica_antiderrapante",
+   "parede": "azulejo_verde"
+  }
+ },
+ "mobilia": {
+  "1": {
+   "obj": "balcao_bar",
+   "rot": 0
+  },
+  "2": {
+   "obj": "sinuca_lacerda",
+   "off": [0.2, 0],
+   "rot": 0
+  },
+  "3": {
+   "obj": "mesa_bar",
+   "rot": 0
+  },
+  "4": {
+   "obj": "mesa_bar",
+   "rot": 0
+  },
+  "5": {
+   "obj": "vaso_sanitario",
+   "rot": 180
+  },
+  "6": {
+   "obj": "pia_banheiro",
+   "rot": 270
+  },
+  "7": {
+   "obj": "prateleira_bebidas",
+   "rot": 90
+  },
+  "8": {
+   "obj": "planta_vaso",
+   "rot": 0
+  },
+  "9": {
+   "obj": "banco_praca",
+   "rot": 90
+  },
+  "*": {
+   "obj": "estante_trofeus",
+   "rot": 90
+  }
+ },
+ "horario": [
+  17,
+  1
+ ],
+ "dias": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6
+ ],
+ "empregos": [
+  {
+   "job": "bartender",
+   "vagas": 1
+  }
+ ],
+ "fachada": {
+  "parede": "tijolo_aparente",
+  "base": "soco_pedra",
+  "tipo_telhado": "duas_aguas",
+  "telhado": "telha_escura",
+  "letreiro": "SALÃO DE JOGOS LACERDA",
+  "letreiro_fundo": "#292c24",
+  "letreiro_cor": "#f7e2a2",
+  "caixilho": "aluminio_branco"
+ }
+}

@@ -19,6 +19,54 @@ func _key(code: Key) -> void:
 		root.push_input(key, true)
 
 
+func _select(title: Node, id: String) -> bool:
+	for _i in title._items.size():
+		if title._items[title._sel][1] == id:
+			_key(KEY_ENTER)
+			return true
+		_key(KEY_DOWN)
+	return false
+
+
+func _check_editor(title: Node) -> bool:
+	if not _select(title, "bastos"):
+		return false
+	await process_frame
+	var editor := title.get_node_or_null("CriadorBastos")
+	if not editor or not title._busy:
+		return false
+	var start := Time.get_ticks_msec()
+	while editor.preview.actor == null:
+		if Time.get_ticks_msec() - start > 20000:
+			return false
+		await process_frame
+	_key(KEY_ESCAPE)
+	await process_frame
+	return not title._busy and not title.has_node("CriadorBastos")
+
+
+func _check_phone() -> bool:
+	var phone: Node = root.get_node("Game").aurora_phone
+	if not phone:
+		return false
+	_key(KEY_F4)
+	await process_frame
+	if not phone.open_now or not phone.panel.visible:
+		return false
+	phone.show_page("Música")
+	var radio: Node = phone.services.radio
+	if radio.presets.size() < 2:
+		return false
+	for station: Dictionary in radio.presets:
+		if not radio.tune(station.id):
+			return false
+		if radio.player.stream.get_length() <= 0 or not radio.player.stream.loop:
+			return false
+	_key(KEY_F4)
+	await process_frame
+	return not phone.open_now and not phone.panel.visible and not paused
+
+
 func _run() -> void:
 	var isolated := OS.get_environment("CV_TEST_DIR").replace("\\", "/")
 	if isolated.is_empty() or not OS.get_user_data_dir().replace("\\", "/").begins_with(isolated + "/"):
@@ -34,7 +82,13 @@ func _run() -> void:
 		return
 	await scene_changed
 	await process_frame
-	_key(KEY_ENTER)
+	var title := current_scene.get_child(0)
+	if not await _check_editor(title):
+		_fail("Não abriu e fechou o editor de Bastos com prévia 3D.")
+		return
+	if not _select(title, "novo"):
+		_fail("Não encontrou o item de nova campanha.")
+		return
 	var start := Time.get_ticks_msec()
 	while not current_scene.has_node("Jogo/MareAlta"):
 		if Time.get_ticks_msec() - start > 150000:
@@ -57,6 +111,9 @@ func _run() -> void:
 	if story.card.visible or paused:
 		_fail("O diário não devolveu o controle ao jogador.")
 		return
+	if not await _check_phone():
+		_fail("O celular da campanha ou o áudio empacotado falhou.")
+		return
 	var initial: bool = game.camera.is_perspective()
 	_key(KEY_V)
 	await process_frame
@@ -73,5 +130,5 @@ func _run() -> void:
 	if game.hud.dialogue.current_id != "motorista_mare_alta" or not game.hud.dialogue.story_portrait.visible:
 		_fail("E não iniciou a conversa com retrato na chegada.")
 		return
-	print("PACOTE OK: menu, campanha, checkpoint, diário, duas câmeras, conversa e retrato.")
+	print("PACOTE OK: menu, prévia de Bastos, campanha, checkpoint, diário, celular, rádio, duas câmeras, conversa e retrato.")
 	quit(0)

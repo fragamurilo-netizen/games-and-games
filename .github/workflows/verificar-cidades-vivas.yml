@@ -38,16 +38,24 @@ jobs:
         run: bash tools/ci_run.sh stream_test
       - name: Identidade, roupas e níveis de detalhe dos personagens
         run: bash tools/ci_run.sh identity_test
+      - name: Menu de Bastos, perfis de aparência e prévia 3D
+        run: bash tools/ci_run.sh bastos_test --rapido
       - name: Acesso a cômodos, escadas e unidades
         run: bash tools/ci_run.sh interior_routes_test
+      - name: Portas, acesso e interações da Praça das Gaivotas
+        run: bash tools/ci_run.sh density_loop_test
       - name: Casa, emprego, necessidades e adoção
         run: bash tools/ci_run.sh domestic_test
+      - name: Aplicativos do Aurora OS e continuidade do rádio
+        run: bash tools/ci_run.sh aurora_test
       - name: Câmeras alternáveis a pé e no veículo
         run: bash tools/ci_run.sh chase_camera_test
       - name: Maré Alta, escolhas, retratos e retomada
         run: bash tools/ci_run.sh mare_alta_test
       - name: Fichas, biografias e modelos do elenco da campanha
         run: bash tools/ci_run.sh mare_alta_test --elenco
+      - name: Viagem, saldo e retorno entre cidades em Maré Alta
+        run: bash tools/ci_run.sh mare_alta_test --viagem
       - name: Física da água (ondas, maré, retorno, empuxo, nado, lancha)
         run: bash tools/ci_run.sh water_test
       - name: Céu, luz, névoa e clima (sol pela data, lua, neblina, raio e trovão, filtro)
