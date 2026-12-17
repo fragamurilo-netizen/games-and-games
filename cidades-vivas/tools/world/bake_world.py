@@ -813,6 +813,27 @@ def build_links(src, g, h, info, plan, water_any, highways, rng):
     return links
 
 
+def smooth_street_ground(g, h, streets, water_any, sigma_m=30.0):
+    """Tira as lombadas do chão embaixo das ruas (o carro decolava no alto da ladeira e o pouso
+    contava como batida). Média ponderada só pela terra (não puxa a rua para dentro do rio ou do
+    mar); rampa reta continua reta, só a curvatura some. Contínuo nos cruzamentos."""
+    m = np.zeros(g.shape(), bool)
+    for st in streets:
+        pts = resample(np.asarray(st["pts"], np.float64), g.res * 0.5)
+        ix = np.clip(np.rint((pts[:, 0] - g.x0) / g.res).astype(int), 0, g.w - 1)
+        iz = np.clip(np.rint((pts[:, 1] - g.z0) / g.res).astype(int), 0, g.h - 1)
+        m[iz, ix] = True
+    d = ndimage.distance_transform_edt(~m) * g.res
+    land = (~water_any).astype(np.float64)
+    sig = sigma_m / g.res
+    num = ndimage.gaussian_filter(h * land, sig)
+    den = ndimage.gaussian_filter(land, sig)
+    hs = np.where(den > 1e-3, num / np.maximum(den, 1e-3), h)
+    w = 1.0 - smoothstep(14.0, 40.0, d)
+    w[water_any] = 0.0
+    return h * (1.0 - w) + hs * w
+
+
 def slope_of(h, g):
     gz, gx = np.gradient(h, g.res)
     return np.hypot(gx, gz)
@@ -1133,6 +1154,8 @@ def main():
     plan.wl = wl_grid
     plan.wcls = np.where(info["ocean"] | water_l, 3, np.where(water_r, 2, np.where(water_c, 1, 0))).astype(np.uint8)
     streets, buildings = plan.build_streets_and_buildings()
+    h = smooth_street_ground(g, h, streets, water_any)
+    plan.h = h
     farms = plan.build_farms(vic)
     buildings += farms
     log("ruas: %d, prédios: %d (sítios %d)" % (len(streets), len(buildings), len(farms)))
