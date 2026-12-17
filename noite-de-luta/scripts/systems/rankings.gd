@@ -199,7 +199,13 @@ static func rebuild(w: GameWorld) -> void:
 
 
 static func _idle(w: GameWorld, f: Fighter) -> int:
-	return maxi(0, w.week - f.last_fight_week) if f.last_fight_week > -900 else 0
+	if f.last_fight_week <= -900:
+		return 0
+	# A fila publicada na largada é a de verdade. Semanas anteriores ao jogo não
+	# tiram um atleta real da lista; a inatividade passa a contar da primeira semana.
+	if f.last_fight_week < 0 and RealWorld.is_real_fighter(f):
+		return maxi(0, w.week)
+	return maxi(0, w.week - f.last_fight_week)
 
 
 ## A lista depois de uma luta, como o painel faria (não mexe no mundo). `lst` é a fila da categoria

@@ -580,9 +580,9 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 					bh = stage.size.y
 					bw = bh * float(banner.get_width()) / maxf(1.0, float(banner.get_height()))
 				var origin := Vector2((stage.size.x - bw) * 0.5, (stage.size.y - bh) * 0.5)
-				var face := minf(bh * 0.72, bw * 0.28)
+				var face := minf(bh * 0.70, bw * 0.24)
 				for i in 2:
-					var cx := origin.x + bw * (0.22 if i == 0 else 0.78)
+					var cx := origin.x + bw * (0.25 if i == 0 else 0.75)
 					var cy := origin.y + bh * 0.50
 					(pair[i] as Control).position = Vector2(cx - face * 0.5, cy - face * 0.5)
 					(pair[i] as Control).size = Vector2(face, face)

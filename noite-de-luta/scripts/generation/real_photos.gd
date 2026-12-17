@@ -104,6 +104,8 @@ static func eligible(f: Fighter, w: GameWorld = null) -> bool:
 static func _changed(path: String) -> void:
 	_shown.clear()
 	_shown_order.clear()
+	_master.clear()
+	_master_order.clear()
 	rev += 1
 	if path == "":
 		_has.clear()
@@ -818,30 +820,41 @@ static func gallery_image(src: String) -> Image:
 ## Portraits), ou null. Roda na thread dos retratos.
 static var _shown: Dictionary = {}
 static var _shown_order: Array[String] = []
+## Quadrado já normalizado e pré-multiplicado, no tamanho do arquivo. Outro px só redimensiona.
+static var _master: Dictionary = {}
+static var _master_order: Array[String] = []
 
 
 static func image_at(path: String, px: int) -> Image:
 	var key := "%s@%d" % [path, px]
 	if _shown.has(key):
 		return _shown[key]
-	if not FileAccess.file_exists(path):
-		return null
-	var img := image_from_buffer(FileAccess.get_file_as_bytes(path))
-	if img == null or img.is_empty() or img.get_width() != img.get_height() or not img.get_used_rect().has_area():
-		return null
-	if img.get_format() != Image.FORMAT_RGBA8:
-		img.convert(Image.FORMAT_RGBA8)
-	# Arquivo antigo com o atleta pequeno no canto entra no padrão do busto antes de ir à tela.
-	if not manual_crop(path):
-		img = normalize_square(img)
-	# Reduzir depois da pré-multiplicação impede que a cor de fundo
-	# invisível se misture aos fios de cabelo em miniatura.
-	img.premultiply_alpha()
-	if img.get_width() != px:
+	var src: Image = _master.get(path)
+	if src == null:
+		if not FileAccess.file_exists(path):
+			return null
+		src = image_from_buffer(FileAccess.get_file_as_bytes(path))
+		if src == null or src.is_empty() or src.get_width() != src.get_height() or not src.get_used_rect().has_area():
+			return null
+		if src.get_format() != Image.FORMAT_RGBA8:
+			src.convert(Image.FORMAT_RGBA8)
+		# Arquivo antigo com o atleta pequeno no canto entra no padrão do busto antes de ir à tela.
+		if not manual_crop(path):
+			src = normalize_square(src)
+		# Reduzir depois da pré-multiplicação impede que a cor de fundo
+		# invisível se misture aos fios de cabelo em miniatura.
+		src.premultiply_alpha()
+		_master[path] = src
+		_master_order.append(path)
+		while _master_order.size() > 16:
+			_master.erase(_master_order.pop_front())
+	var img := src
+	if src.get_width() != px:
+		img = src.duplicate()
 		img.resize(px, px, Image.INTERPOLATE_LANCZOS)
 	_shown[key] = img
 	_shown_order.append(key)
-	while _shown_order.size() > 24:
+	while _shown_order.size() > 48:
 		_shown.erase(_shown_order.pop_front())
 	return img
 
