@@ -13,6 +13,8 @@ var body: Node3D
 var anim: HumanAnimator
 var head_h := 1.7
 var _uniform := false
+var _mood_in := 0.0
+var _expression := 0.0
 var _bump := 0                       # último encontrão já animado (Person.bump)
 var _looks_rev := 0
 var _last_pos := Vector3.ZERO
@@ -102,6 +104,28 @@ func has_key_for(building: Node, unit: String) -> bool:
 	return b != null and b.bid == person.home_bid and (unit == person.home_unit or unit == "" or unit == "comum")
 
 
+func _update_expression(delta: float) -> void:
+	var p := person
+	anim.follow_lines = true
+	anim.talking = p.line_t > 0.0 and p.line != "" and p.alive()
+	anim.focused = false
+	anim.focus = Vector2.ZERO
+	if sim and p.talk_to >= 0 and p.talk_to < sim.people.size() and p.ride.is_empty():
+		var other: Person = sim.people[p.talk_to]
+		var d := (other.pos - p.pos).rotated(Vector3.UP, -rotation.y)
+		var distance := Vector2(d.x, d.z).length()
+		if d.z > 0.0 and distance < 3.5:
+			# Altura aproximada dos olhos, inclusive ao falar com crianças.
+			var dy := d.y + 0.93 * (float(other.looks.get("altura", 1.7)) - head_h)
+			anim.focused = true
+			anim.focus = Vector2(rad_to_deg(atan2(d.x, d.z)), rad_to_deg(atan2(dy, distance)))
+	_mood_in -= delta
+	if _mood_in <= 0.0:
+		_mood_in = 0.45
+		_expression = p.mood() if p.alive() else 0.0
+	anim.smile = move_toward(anim.smile, _expression, delta * 1.8)
+
+
 func _process(delta: float) -> void:
 	var p := person
 	if has_meta("dano"):
@@ -120,6 +144,7 @@ func _process(delta: float) -> void:
 		var built := _job.take()
 		_job = null
 		_apply_body(built)
+	_update_expression(delta)
 	if not p.ride.is_empty():
 		_ride_tick(delta)
 		return

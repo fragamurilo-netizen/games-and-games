@@ -47,6 +47,8 @@ func _ready() -> void:
 		if err != "":
 			fails += 1
 			print("FALHOU %s %d anos (%s, %s): %s" % [sexo, int(age), p["cabelo"], p["textura"], err])
+		if i == 8:
+			fails += _expressions(r)
 	# genética: pais e filhos, cidades
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
@@ -94,3 +96,52 @@ func _check(arrays: Array) -> String:
 	if I.size() % 3 != 0:
 		return "índices não formam triângulos"
 	return ""
+
+## Confere o vínculo entre a fala simulada e os ossos, inclusive ao voltar a escutar.
+func _expressions(result: Dictionary) -> int:
+	var world := SimWorld.new()
+	var actor := NpcBody.new()
+	var p := Person.new()
+	var partner := Person.new()
+	partner.pos = Vector3(0.65, 0, 1.0)
+	partner.looks = {"altura": 1.23}
+	world.people = [p, partner]
+	p.talk_to = 1
+	actor.person = p
+	actor.sim = world
+	actor._apply_body(HumanBuilder.finish(result))
+	var anim := actor.anim
+	var sk := anim.sk
+	var bn = HumanBuilder.Bn
+	anim.set_pose("em_pe_conversar", 0.01)
+	anim._blink_in = 0.0
+	p.say("Oi")
+	actor._update_expression(0.06)
+	anim.update(0.06)
+	var failures := 0
+	for b: int in [bn.PALPEBRA_E, bn.PALPEBRA_D, bn.OLHO_E, bn.OLHO_D, bn.MANDIBULA]:
+		if sk.get_bone_pose_rotation(b).get_angle() < 0.005:
+			print("FALHOU movimento de ", sk.get_bone_name(b))
+			failures += 1
+	if not anim.focused or anim.focus.x < 10.0 or anim.focus.y > -5.0:
+		print("FALHOU olhar para o interlocutor")
+		failures += 1
+	p.line_t = 0.0
+	actor._update_expression(0.35)
+	anim.update(0.35)
+	for b: int in [bn.MANDIBULA, bn.PALPEBRA_E, bn.PALPEBRA_D]:
+		if sk.get_bone_pose_rotation(b).get_angle() > 0.005:
+			print("FALHOU repouso de ", sk.get_bone_name(b))
+			failures += 1
+	for pose: String in ["car_driver", "em_pe"]:
+		anim.set_pose(pose, 0.01)
+		anim.update(0.3)
+		for side: int in [1, -1]:
+			for finger in 5:
+				var angle := sk.get_bone_pose_rotation(bn.finger(side, finger, 1)).get_angle()
+				if (angle > 0.2) != (pose == "car_driver"):
+					print("FALHOU pegada na pose ", pose)
+					failures += 1
+	actor.free()
+	world.free()
+	return failures

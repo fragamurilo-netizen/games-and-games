@@ -26,33 +26,11 @@ const PARENTS := [-1, 0, 1, 0, 3, 0, 5, 6, 0, 8, 9, 0, 11, 12, 0, 14, 15]
 const RING := 26
 const BASE_H := 1.52     ## cernelha do molde
 
-static var _mat: StandardMaterial3D
-static var _mat_hair: StandardMaterial3D
+const Coats = preload("res://scripts/actors/animal_textures.gd")
 
 
 static func leg_bone(leg: int, part: int) -> int:
 	return 5 + leg * 3 + part
-
-
-static func material() -> StandardMaterial3D:
-	if _mat == null:
-		_mat = StandardMaterial3D.new()
-		_mat.vertex_color_use_as_albedo = true
-		_mat.roughness = 0.58
-		_mat.rim_enabled = true
-		_mat.rim = 0.25
-		_mat.rim_tint = 0.6
-		_mat.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
-	return _mat
-
-
-static func material_hair() -> StandardMaterial3D:
-	if _mat_hair == null:
-		_mat_hair = StandardMaterial3D.new()
-		_mat_hair.vertex_color_use_as_albedo = true
-		_mat_hair.roughness = 0.85
-		_mat_hair.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return _mat_hair
 
 
 # ------------------------------------------------------------------ esqueleto
@@ -149,10 +127,15 @@ class Buf:
 	var bones := PackedInt32Array()
 	var w := PackedFloat32Array()
 	var idx := PackedInt32Array()
+	var rest_xy := PackedVector2Array()
+	var rest_z := PackedVector2Array()
+	var coat := 1.0
 
 	func add(p: Vector3, col: Color, bw: Array) -> int:
 		var i := v.size()
 		v.append(p)
+		rest_xy.append(Vector2(p.x, p.y))
+		rest_z.append(Vector2(p.z, coat))
 		n.append(Vector3.ZERO)
 		c.append(col)
 		var tot := 0.0
@@ -194,6 +177,8 @@ class Buf:
 		arr[Mesh.ARRAY_VERTEX] = v
 		arr[Mesh.ARRAY_NORMAL] = n
 		arr[Mesh.ARRAY_COLOR] = c
+		arr[Mesh.ARRAY_TEX_UV] = rest_xy
+		arr[Mesh.ARRAY_TEX_UV2] = rest_z
 		arr[Mesh.ARRAY_BONES] = bones
 		arr[Mesh.ARRAY_WEIGHTS] = w
 		arr[Mesh.ARRAY_INDEX] = idx
@@ -505,10 +490,12 @@ static func build_mesh(lk: Dictionary) -> ArrayMesh:
 			_sec(e0 + Vector3(0.03 * sd, 0.13, 0.0) * s, Vector3(0.1 * sd, 1, 0.05), 0.008 * s, 0.006 * s, wh),
 		]
 		_loft(b, ear, head_paint, true, true, 8)
+		b.coat = 0.0
 		var eye := h0 + hd * 0.13 * s + up_h * 0.035 * s + Vector3(0.098 * sd, 0, 0) * s
 		_blob(b, eye, Vector3(0.02, 0.022, 0.026) * s, Color(0.05, 0.035, 0.03), wh, 5, 8)
 		var nos := h0 + hd * 0.55 * s + up_h * 0.01 * s + Vector3(0.04 * sd, 0, 0) * s
 		_blob(b, nos, Vector3(0.016, 0.022, 0.012) * s, Color(0.04, 0.03, 0.03), wh, 4, 8)
+		b.coat = 1.0
 	# ---- crina: faixa que sai da crista do pescoço e cai para o lado esquerdo
 	var mpts: Array = []
 	var mw: Array = []
@@ -574,6 +561,7 @@ static func build_mesh(lk: Dictionary) -> ArrayMesh:
 		_loft(b, secs, paint)
 		# boleto: tufo de pelo atrás
 		_blob(b, fet + Vector3(0, -0.01, -0.035) * s, Vector3(0.035, 0.03, 0.03) * s, c_legs.darkened(0.1), b2, 4, 8)
+	b.coat = 0.0
 	# ---- arreio
 	if bool(lk.get("sela", false)):
 		_tack(b, s, fat, int(lk.get("semente", 7)))
@@ -581,7 +569,7 @@ static func build_mesh(lk: Dictionary) -> ArrayMesh:
 		_halter(b, s, hd, up_h, h0, Color(0.42, 0.18, 0.12))
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b.arrays())
-	mesh.surface_set_material(0, material())
+	mesh.surface_set_material(0, Coats.material("pelo", true))
 	return mesh
 
 

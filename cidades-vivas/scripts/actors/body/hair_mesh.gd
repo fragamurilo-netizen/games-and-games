@@ -9,7 +9,7 @@ const MO = preload("res://scripts/actors/body/mesh_out.gd")
 const Head = preload("res://scripts/actors/body/head_mesh.gd")
 
 const M_HAIR := 4
-const NCAP := 10
+const NCAP := 14
 
 # corte: [espessura em cima, espessura dos lados, fim da cortina dos lados (y), fim atrás (y), volume redondo, franja, caimento]
 # (y em unidades da cabeça a partir do queixo; sem cortina = 9; franja = 0 sem, 1 até a sobrancelha;
@@ -86,6 +86,7 @@ static func build(o: MO, head: Dictionary, j: Dictionary, lk: Dictionary, body_p
 		var th := absf(atan2(P[k + NC * (nr - 1)].x, P[k + NC * (nr - 1)].z))
 		var thk := atan2(P[NC * 8 + k].x, P[NC * 8 + k].z)
 		var yh := Head.hairline_at(hl_tab, absf(thk)) - ROOT_UNDER
+		yh += 0.009 * sin(thk * 7.0) + 0.004 * sin(thk * 19.0 + 1.2)
 		if flow == 1:
 			# risca no meio: o cabelo cai da risca por cima dos cantos da testa e da têmpora
 			var drape := Head.hairline_at(hl_tab, 0.0) + 0.012 - (Head.hairline_at(hl_tab, 0.0) - float(q["y_br"]) + 0.01) * smoothstep(0.08, 0.82, absf(thk))
@@ -133,12 +134,22 @@ static func build(o: MO, head: Dictionary, j: Dictionary, lk: Dictionary, body_p
 				thick += t_top * 0.75 * (1.0 - smoothstep(0.5, 1.0, th)) * smoothstep(0.0, 0.14, fv) * (1.0 - smoothstep(0.3, 0.75, fv))
 			if style == "topete":
 				thick += 0.06 * _g(th, fv - 0.55, 0.5, 0.25)
+			# Mechas inclinadas variam de largura, afinam nas pontas e se unem na coroa.
+			var sweep := thk + (0.32 if flow == 0 else 0.13) * sin(fv * PI) + 0.05 * sin(4.0 * thk + fv * 5.0)
+			var envelope := smoothstep(0.0, 0.2, fv) * (1.0 - smoothstep(0.69, 1.0, fv))
+			var ridge := 0.14 * sin(sweep * 12.0) + 0.09 * sin(sweep * 19.0 + 1.3)
+			var part := 0.0
+			if flow == 1:
+				part = 0.66 * _g(base.x, minf(base.z, 0.0), 0.038, 0.15)
+			elif flow == 0 and amp == 0.0:
+				part = 0.48 * _g(thk + 0.48 - fv * 0.22, fv - 0.55, 0.115, 0.36)
+			thick *= 1.0 + envelope * (ridge - part)
 			var p := base + n * thick
 			if vol > 0.0:
 				var dirc := (p - center).normalized()
 				var rv := 0.47 + t_top
 				var sph := center + dirc * maxf(rv, (p - center).length())
-				p = p.lerp(sph, vol * smoothstep(0.1, 0.6, fv))
+				p = p.lerp(sph, vol * 0.68 * smoothstep(0.1, 0.6, fv))
 			if amp > 0.0:
 				p += n * amp * _curl(p, 34.0 if tex == "cacheado" else 60.0) * smoothstep(0.0, 0.25, fv)
 			# fio liso e ondulado não fecha num capacete: a borda ondula de coluna em coluna
@@ -236,12 +247,17 @@ static func _locks(o: MO, q: Dictionary, cap_pos: Array, NC: int, col: Color, ce
 			var p: Vector3 = (cap_pos[v] as Array)[k]
 			var n := (p - center).normalized()
 			var up := smoothstep(float(v0 - 2), float(v0 + 2), float(v))
-			var pp := p + n * (lift * (0.4 + 0.6 * up) * (0.5 + t_top * 10.0))
+			var fv := float(v) / NCAP
+			var a := TAU * k / NC + 0.2 * sin(PI * fv) + seed_u
+			var lock := 0.5 + 0.32 * sin(13.0 * a) + 0.18 * sin(23.0 * a)
+			var taper := 1.0 - smoothstep(0.72, 1.0, fv)
+			var height := lerpf(1.0, 0.69 + lock * 0.56 * up, taper)
+			var pp := p + n * lift * height * minf(1.3, 0.5 + t_top * 10.0)
 			var bp := Head.to_body(q, pp)
-			var th := atan2(p.x, p.z)
-			var vi := o.add(bp, n, col, mat, Vector2(_flow_u(p, flow) + seed_u, -bp.y), [[Bn.CABECA, 1.0]], true)
+			var tint := col.darkened(0.23 * (1.0 - lock) * taper)
+			var vi := o.add(bp, n, tint, mat, Vector2(_flow_u(p, flow) + seed_u, -bp.y), [[Bn.CABECA, 1.0]], true)
 			var along: float = p.distance_to((cap_pos[v0 - 2] as Array)[k]) * hh
-			_fray(o, vi, along - fray, fray)
+			_fray(o, vi, along - fray * (1.35 - 0.7 * lock), fray)
 			row.append(vi)
 		rows.append(row)
 	o.grid(rows, true, true)
@@ -381,7 +397,7 @@ static func _curtain(o: MO, q: Dictionary, cap_pos: Array, NC: int, col: Color, 
 	ks.sort_custom(func(a: int, b: int) -> bool:
 		return fposmod(atan2(sp[a].x, sp[a].z), TAU) < fposmod(atan2(sp[b].x, sp[b].z), TAU))
 	var back := _back_table(body_pos, org.y - 1.4 * hh, org.y + 0.2 * hh, 32)
-	var NRW := 12
+	var NRW := 20
 	var th_l := 0.02 + t_side * 0.4
 	var loop_rows: Array = []
 	for ri in NRW + 1:
@@ -393,12 +409,19 @@ static func _curtain(o: MO, q: Dictionary, cap_pos: Array, NC: int, col: Color, 
 			var th := atan2(s0.x, s0.z)
 			var ath := absf(th)
 			var y_end := lerpf(y_side, y_back, smoothstep(1.7, 2.5, ath))
+			# Comprimentos escalonados e pontas viradas para dentro.
+			y_end += 0.081 * sin(11.0 * th + 0.8) + 0.05 * sin(19.0 * th)
+			y_end += 0.19 * (1.0 - smoothstep(0.9, 1.6, ath))
 			var y := lerpf(s0.y, y_end, fr)
 			var r0 := Vector2(s0.x, s0.z).length() - 0.004
 			# perto do rosto o cabelo cai rente à bochecha e entra para o pescoço
 			var r := (r0 + t_side * 0.3 * fr) * lerpf(1.0, 0.86, smoothstep(0.15, 0.9, fr) * (1.0 - smoothstep(1.0, 1.45, ath)))
 			if tex == "cacheado" or tex == "crespo":
 				r += 0.06 * fr
+			var fall := smoothstep(0.0, 0.4, fr)
+			th += fall * (0.07 * sin(5.0 * th + y * 4.0) + 0.03 * sin(y * 9.0))
+			r += fall * (0.017 * sin(th * 13.0 + y * 3.0) + 0.013 * sin(th * 21.0))
+			r += 0.035 * sin(fr * PI) - 0.035 * smoothstep(0.8, 1.0, fr)
 			var p := Vector3(sin(th) * r, y, cos(th) * r)
 			if wave > 0.0:
 				p += Vector3(sin(th), 0, cos(th)) * wave * sin(y * 28.0 + th * 3.0)
@@ -408,8 +431,10 @@ static func _curtain(o: MO, q: Dictionary, cap_pos: Array, NC: int, col: Color, 
 			var bp := Head.to_body(q, p)
 			var bi := clampi(roundi((bp.y - (org.y - 1.4 * hh)) / (1.6 * hh / 32.0)), 0, 32)
 			var bz := back[bi]
-			if bz < 0.0 and bp.y < org.y + 0.05 * hh:
-				bp.z = minf(bp.z, bz - 0.012)
+			if bz < 0.0 and y < 0.12:
+				# As mechas da frente passam por cima dos ombros. Só a nuca segue as costas.
+				var drape := smoothstep(1.24, 2.0, ath) * (1.0 - smoothstep(-0.32, 0.12, y))
+				bp.z = lerpf(bp.z, minf(bp.z, bz - 0.012), drape)
 				p = Head.from_body(q, bp)
 			outer.append(p)
 			var dir := Vector3(p.x, 0, p.z).normalized()
@@ -431,15 +456,17 @@ static func _curtain(o: MO, q: Dictionary, cap_pos: Array, NC: int, col: Color, 
 			var tip: Vector3 = (loop_rows[NRW][0] as PackedVector3Array)[i]
 			# borda: a ponta e as duas beiradas da frente se desfazem em mechas
 			var edge := float(mini(i, outer.size() - 1 - i)) * 0.009 + 0.006 + 0.03 * (1.0 - smoothstep(0.0, 0.25, fr))
-			var dist := minf((p.y - tip.y) * hh, edge) - 0.035
-			var uu := _flow_u(p, flow)
-			var vo := o.add(bp, dir, c, mat, Vector2(uu, -bp.y), _bones_at(p.y), true)
-			_fray(o, vo, dist, 0.035)
+			var dist := minf((p.y - tip.y) * hh, edge * 1.35) - 0.025
+			# Coordenada fixa ao longo de cada mecha, sem a emenda angular nas costas.
+			var uu := float(i) * 0.009 + 0.002 * sin(p.y * 6.0 + i * 0.6)
+			var tint := c.darkened(0.13 * (0.5 + 0.5 * sin(2.25 * i)))
+			var vo := o.add(bp, dir, tint, mat, Vector2(uu, -bp.y), _bones_at(p.y), true)
+			_fray(o, vo, dist, 0.025)
 			ro.append(vo)
 			var pi_ := inner[i]
 			var bpi := Head.to_body(q, pi_)
 			var vn := o.add(bpi, -dir, c.darkened(0.2), mat, Vector2(uu + 2.1, -bpi.y), _bones_at(pi_.y), true)
-			_fray(o, vn, dist, 0.035)
+			_fray(o, vn, dist, 0.025)
 			rin.append(vn)
 		outs.append(ro)
 		ins.append(rin)
@@ -484,8 +511,8 @@ static func _tail(o: MO, q: Dictionary, col: Color, tex: String, body_pos: Packe
 		var t := float(i) / 8.0
 		var y := lerpf(0.62, -0.35 if not curly else -0.1, t)
 		var z := lerpf(-0.47, -0.52, t) - 0.08 * sin(t * PI * 0.8)
-		path.append(Vector3(0, y, z))
-		radii.append(lerpf(0.06, 0.03, t) * (1.6 if curly else 1.0) * (1.0 + 0.4 * sin(t * PI)))
+		path.append(Vector3(0.035 * sin(t * 5.0), y, z - 0.04 * sin(t * 6.0)))
+		radii.append(lerpf(0.072, 0.018, t) * (1.6 if curly else 1.0) * (1.0 + 0.4 * sin(t * PI)))
 		bones.append(_bones_at(y))
 	_tube(o, q, path, radii, col, bones)
 	# prendedor

@@ -491,15 +491,22 @@ func _retry_collision(id: int) -> void:
 			var cell: Variant = costa.cells.get(c0 + Vector2i(dx, dz))
 			if cell == null or cell.body == null:
 				continue
-			var body: StaticBody3D = cell.body
-			for oid in body.get_shape_owners():
-				if body.shape_owner_get_shape_count(oid) != 1 or not (body.shape_owner_get_shape(oid, 0) is BoxShape3D):
-					continue
-				var o := body.shape_owner_get_transform(oid).origin
-				if absf(o.x - p.x) < 0.02 and absf(o.z - p.y) < 0.02:
-					body.shape_owner_set_disabled(oid, true)
-					e["owner"] = [body, oid]
-					return
+			# as caixas da célula ficam em vários corpos de até 48 formas (irmãos do cell.body);
+			# procurar só no primeiro deixava a caixa de prédio dos outros corpos ligada
+			var bodies: Array = [cell.body]
+			if cell.root:
+				for nd in cell.root.get_children():
+					if nd is StaticBody3D and nd != cell.body:
+						bodies.append(nd)
+			for body: StaticBody3D in bodies:
+				for oid in body.get_shape_owners():
+					if body.shape_owner_get_shape_count(oid) != 1 or not (body.shape_owner_get_shape(oid, 0) is BoxShape3D):
+						continue
+					var o := body.shape_owner_get_transform(oid).origin
+					if absf(o.x - p.x) < 0.02 and absf(o.z - p.y) < 0.02:
+						body.shape_owner_set_disabled(oid, true)
+						e["owner"] = [body, oid]
+						return
 
 
 func _lights(b: Building, on: bool) -> void:
