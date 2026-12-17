@@ -11,7 +11,7 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 |---|---|
 | 0 · Base | feito (PRs 157 e 158) |
 | 1 · Fundação técnica | em andamento |
-| 2 a 14 | não começados |
+| 2 a 14 | ver entregas e pendências em cada marco |
 
 ## Marco 0 · Base (PRs 157 e 158)
 
@@ -85,6 +85,44 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 **Controles**
 - [ ] Jogar inteiro com controle, ícones do DualSense (cap. 13.3.1)
 
+### Câmeras alternáveis e interação no mapa (caps. [13](13-interface-e-controles.md) e [20](20-interacao.md))
+
+- [ ] Manter a isométrica e oferecer terceira pessoa sobre o ombro como opção, com enquadramento original. Trocar nos dois sentidos por teclado, controle e menu, sem reiniciar, mudar o destino ou perder o foco. Guardar a escolha por perfil.
+- [ ] A pé, permitir órbita, troca de ombro e recentralização. Suavizar arrancada, parada, escadas e passagem por portas. Recolher a câmera diante de obstáculos e devolver a distância aos poucos, sem atravessar paredes ou revelar ambientes fechados.
+- [ ] Ao dirigir, acompanhar curvas, velocidade e marcha à ré. Permitir olhar ao redor. Ao sair, voltar ao modo a pé que estava em uso. Testar garagem, túnel, ponte e beco nas duas câmeras, com mouse e analógico.
+- [ ] No mapa, selecionar rua, comércio, imóvel, ponto de ônibus ou objetivo. Ver nome, horário, acesso e serviços, criar ou remover um marcador e recalcular a rota se mudar de caminho. Conferir a correspondência entre mapa, minimapa e a entrada real.
+- [ ] No local, oferecer ações por proximidade, horário e permissão: tocar a campainha, conversar, comprar, usar um objeto, pegar transporte. Explicar indisponibilidade ou recusa. Testar chegada, cancelamento e volta após salvar, sem duplicar cobrança ou recompensa.
+
+### Detalhamento de Costa Verde por zona (marcos 4 e 9 a 11)
+
+Meta dos dossiês: **26 zonas, 98 bairros**, além do campo, do litoral e das ligações entre cidades. O terreno gerado não comprova que uma zona está pronta. Acompanhar cada zona separadamente.
+
+- [ ] [Porto Aurora](cidades/porto-aurora.md), 6 zonas e 22 bairros: calçadões da orla, armazéns do porto, ladeiras dos morros, Centro Velho, áreas residenciais e travessias para as ilhas.
+- [ ] [Nova Paulânia](cidades/nova-paulania.md), 7 zonas e 32 bairros: diferenciar o Centro Expandido, as duas áreas da Zona Sul, Leste, Norte, Oeste, aeroporto e marginais. Ligar calçadas, estações de metrô e terminais.
+- [ ] [Serra Azul](cidades/serra-azul.md), 4 zonas e 12 bairros: conectar cidade alta, vales, cidade baixa e estrada. Testar aclives, trilhas, hospedagens, cachoeiras e neblina.
+- [ ] [Ribeira do Norte](cidades/ribeira-do-norte.md), 5 zonas e 16 bairros: ancoradouros, passarelas nos igarapés, distrito industrial, lago e mata. Conferir rotas na cheia e na vazante.
+- [ ] [Planalto Central](cidades/planalto-central.md), 4 zonas e 16 bairros: quadras e travessias do Plano Piloto, margem do lago, cidades-satélite e entorno rural, com linhas de ônibus e rotas de trabalho.
+- [ ] [Campo e litoral](01-mundo-e-cidades.md): Vale do Capim-Santo, Canaviais de Santa Edwiges, Cerrado do Buriti, Mata do Jaraqui e Litoral Sul. Ligar vilas, fazendas, praias, píeres e trilhas a paradas e serviços com rotina local.
+- [ ] [Deslocamentos entre cidades](cidades/campo-e-estradas.md): fechar os trajetos de ida e volta pela Litorânea, Estrada da Serra, Tropeiros, BR-090 e BR-417. Conferir os acessos por ponte, túnel e balsa, a ferrovia, os terminais e as conexões de [ônibus](46-onibus-e-rodoviarias.md).
+
+**Critérios para fechar cada zona ou trecho** (caps. [7.4](07-animacao-e-tecnologia.md), [14](14-lugares-por-dentro.md) e [23](23-altura-densidade-e-detalhe.md)). Anexar à PR o nome da zona, o trajeto, as medições e os defeitos em aberto.
+
+- [ ] Percorrer rotas em dois sentidos, a pé e no transporte adequado, cruzando células sem buracos, degraus falsos, bloqueios invisíveis nem duplicação de moradores.
+- [ ] Conferir a fachada contra a planta: acessos, andares, portas, janelas, uso e interiores. Entrar e sair sem perder posição ou estado de objetos.
+- [ ] Comparar capturas nos dois modos, de dia e à noite. Reconhecer o lugar sem o nome do mapa, pela arquitetura, vegetação, placas, mobiliário, iluminação e sons.
+- [ ] Acompanhar um dia de moradores: casa, trabalho, comércio, transporte e lazer. Verificar horários, fila e reações locais ao jogador.
+- [ ] Fixar orçamento de memória e tempo por quadro na máquina de referência antes da medição. Registrar pico de RAM/VRAM, tempo por quadro no percentil 95 e pior pausa com cache frio e quente. Repetir a rota em alta velocidade e conferir três níveis de detalhe e descarte de células.
+
+### Densidade jogável por bairro (caps. [19](19-cidade-acontecendo.md), [23.4](23-altura-densidade-e-detalhe.md) e [33](33-simulacao-a-fundo.md))
+
+A ambição é oferecer mais possibilidades de jogo por percurso do que GTA 6. Isso não é uma comparação medida. A régua de aceite é uma referência própria de Cidades Vivas, fixada **antes** de cada rodada de mudanças. Contar carros, casas ou pedestres desenhados não basta.
+
+- [ ] Fixar um circuito a pé por bairro, com ponto de partida, trajeto, duração, velocidade, versão, equipamento e sementes registrados. Repetir a mesma caminhada de manhã, à tarde e à noite, com tempo seco e chuva. Separar a primeira visita das voltas ao bairro.
+- [ ] Contar ações distintas alcançáveis que mudem algo no mundo ou no personagem, por volta e por minuto. Descontar ícones sem ação, repetições e opções bloqueadas. Registrar lotes construídos, portas abertas ou abertas pelo jogador e fração de lotes com interior acessível naquele horário.
+- [ ] Por faixa horária, medir quantos moradores têm destino e atividade verificáveis e quantas rotinas diferentes aparecem. Registrar eventos e atividades com consequência observável no retorno, como uma loja fechada, um convite ou uma alteração de estoque.
+- [ ] Cronometrar o maior trecho sem escolha ou interação útil e localizar as quadras vazias. Distinguir uma pausa prevista no desenho da paisagem de uma rua comercial sem função.
+- [ ] Repetir as medições com outras sementes e janelas de tempo. Publicar mediana, faixa de variação e pior percurso por bairro; comparar com a referência da mesma rota e com bairros de perfil semelhante. Fechar o item só se atingir as metas locais sem exceder o orçamento de quadros, memória e carregamento definido acima.
+
 ## Marco 2 · Corpo e movimento
 - [ ] Esqueleto de 65 ossos
 - [ ] Captura própria + motion matching
@@ -104,8 +142,19 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 - [ ] Acontecimentos naturais com diretor (cap. 19)
 - [ ] Mente a fundo: crenças, conversa, segredos (cap. 43). Feito: jeito em seis eixos, emoções com meia-vida, percepção (ouvir e ver), reação por jeito e idade, conversa de rua, acontecimentos do dia, agenda pelo jeito
 - [ ] Amor e traição entre adultos (cap. 42)
+- [ ] **Namoradas e relacionamentos do protagonista adulto** (caps. [31](31-celular.md) e [42.9](42-amor-e-traicao.md)): conhecer pessoas adultas com interesses, limites, rotina e iniciativa próprios. Só avançar quando houver interesse e consentimento mútuos. Impedir convites românticos do jogador a menores e parentes.
+- [ ] Propor um encontro por mensagem ou conversa, combinar hora e local no mapa e permitir aceitar, recusar, remarcar ou cancelar. Manter a recusa sem insistência automática. Testar indisponibilidade, atraso e chegada ao local.
+- [ ] Ligar decisões e lembranças a confiança, namoro, convivência e término. Salvar por pessoa, preservar a autonomia de cada uma e manter a história principal acessível sem namoro. Testar recusa, término e retomada da partida.
 - [ ] Namoro adolescente, só entre adolescentes (cap. 42.0)
 - [ ] Camada de linguagem local opcional (cap. 44)
+
+### Casa, necessidades e animais adotáveis
+
+- [ ] **Comprar e ocupar uma casa** (caps. [24](24-casa-do-protagonista.md), [29](29-comprar-e-possuir.md) e [45](45-casas-que-fazem-sentido.md)): visitar o imóvel, conferir preço e situação, pagar uma única vez e receber acesso. Distinguir a nova residência do 1104 da história. Testar saldo insuficiente, compra repetida, mudança e propriedade após recarregar.
+- [ ] **Usar a casa** (caps. [2](02-vida-simulada.md) e [20](20-interacao.md)): dormir na cama avança o relógio e recupera energia; cozinhar consome ingredientes e produz uma refeição; comer reduz a fome; o banho melhora a higiene; descansar no sofá recupera conforto. Comparar o tempo, o estoque e as necessidades antes e depois, inclusive se o jogador interromper a ação.
+- [ ] **Autonomia dos moradores** (cap. [33](33-simulacao-a-fundo.md)): o morador escolhe segundo a necessidade, caminha até o mesmo objeto que o jogador usaria, reserva a vaga e recebe os mesmos efeitos pelo tempo de uso. Se estiver ocupado, aguarda ou procura outro. Ao cancelar ou sair, libera a vaga. Testar duas pessoas disputando um chuveiro e um único prato.
+- [ ] **Adotar cães e gatos** (caps. [2.11](02-vida-simulada.md) e [12](12-natureza-e-campo.md)): apresentar o animal, confirmar a adoção, escolher nome e lar, alimentar, brincar e cuidar. Dar ao animal rotina, descanso e vínculo próprios. Conferir o retorno ao lar e a mudança de endereço sem duplicar o animal.
+- [ ] **Salvar e recarregar** durante o preparo da refeição, o sono e o cuidado com o animal. Conferir dono e acesso, necessidades, inventário, hora, ações em curso, reservas válidas, identidade e vínculo dos animais. Repetir após descarregar a célula e voltar, sem cobranças nem efeitos em dobro.
 
 ## Marco 4 · Porto Aurora completa
 - [ ] Gerador de território, 6 zonas e 22 bairros
@@ -174,7 +223,21 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 - [x] Elenco e catálogo da campanha enviados pela Marcia no GDD (`historia/`) (#161)
 - [x] Unificar caps. 11 e 30 com o material ampliado (#176)
 - [x] Retrato e caixa de fala nas conversas (cap. 20.2, estilo em ESTILO.md) (#176); faltam as artes dos retratos
-- [ ] 57 missões, escolhas e 6 finais (cap. 30)
+
+**Implementação jogável ainda a verificar** ([elenco](historia/mare-alta-elenco.md), [campanha](historia/mare-alta-campanha.md), [cap. 30](30-historia-mare-alta.md)). Os textos e a caixa de fala já registrados acima não equivalem a missões jogáveis.
+
+- [ ] Ligar cada ficha do [cap. 11](11-elenco.md) a um personagem persistente, com nome, voz, retrato, residência, vínculos e rotina. Seguir as regras de ausência do roteiro: outra pessoa pode entregar uma pista, mas não herda confiança nem promessa.
+- [ ] Controlar pré-requisitos, objetivos no mapa, horários, escolhas, falhas, retomada e efeitos persistentes. Validar cada missão desde o ponto de entrada até a cena de saída e recarregar antes e depois da decisão sem duplicar pistas nem recompensas.
+- [ ] Escrever e ligar falas por personagem e situação, com legenda, indicação de quem fala, escolhas, interrupção e retomada. Experimentar respostas diferentes e conferir se a próxima conversa lembra a escolha sem revelar pistas não obtidas.
+- [ ] M01 a M03, **Chegada**: escolher o trajeto do táxi, encontrar Rô, explorar o 1104 com Valdir e decidir com quem sair do velório de Ciro. Comparar as pistas de Kaique, Aurélio e Rodolfo com a alternativa de ficar com Rô.
+- [ ] M04 a M15, **Herança**, Porto Aurora: reabrir o quiosque, reconstruir o caso do caderno e testar as consequências de entregar, guardar ou divulgar a informação.
+- [ ] M16 a M27, **Concreto**, Nova Paulânia: encadear a apuração de Marina Kato e registrar os efeitos das escolhas na imprensa e nas alianças.
+- [ ] M28 a M36, **Neblina**, Serra Azul: ligar os encontros no hotel e as pistas da serra ao histórico da investigação.
+- [ ] M37 a M45, **Correnteza**, Ribeira do Norte: integrar rotas fluviais, agenda dos moradores e decisões da assembleia.
+- [ ] M46 a M55, **Poder**, Planalto Central: conferir as consequências das provas, dos aliados e da escolha final.
+- [ ] M56 e M57, **Maré Baixa**: voltar ao quiosque e ao farol com diálogos e presenças coerentes. Testar os seis desfechos (Delator, Jornalista, Chefe, Senador, Fugitivo e Morto) e o estado do mundo após cada um.
+- [ ] Verificar as seis histórias paralelas e ocorrências que avançam sem o jogador. Testar um encontro perdido e uma ausência importante sem bloquear a investigação.
+
 - [ ] Modos Vida Livre, Assumir morador, Dinastia e Observador
 
 ## Marco 13 · Cultura e mundo
