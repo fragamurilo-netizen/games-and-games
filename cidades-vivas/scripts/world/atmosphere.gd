@@ -129,7 +129,8 @@ func _apply_quality() -> void:
 	RenderingServer.directional_soft_shadow_filter_set_quality(int(q("sombra_filtro", RenderingServer.SHADOW_QUALITY_SOFT_HIGH)))
 	RenderingServer.positional_soft_shadow_filter_set_quality(int(q("sombra_filtro", RenderingServer.SHADOW_QUALITY_SOFT_HIGH)))
 	var sun := sky.sun
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	var cuts := int(q("sombra_cortes", 2))
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if cuts >= 4 else (DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if cuts >= 2 else DirectionalLight3D.SHADOW_ORTHOGONAL)
 	sun.directional_shadow_blend_splits = true
 	sun.light_angular_distance = float(cfg.get("sol_diametro_graus", 0.53))
 	sun.shadow_blur = float(q("sombra_blur", 0.8))
@@ -156,9 +157,9 @@ func _apply_quality() -> void:
 	# oclusão de ambiente mais firme perto (pé no chão, quina, embaixo do carro)
 	env.ssao_enabled = bool(q("ssao", true))
 	env.ssao_radius = 1.1
-	env.ssao_intensity = 2.4
-	env.ssao_power = 1.6
-	env.ssao_detail = 0.8
+	env.ssao_intensity = float(q("ssao_forca", 1.35))
+	env.ssao_power = 1.4
+	env.ssao_detail = float(q("ssao_detalhe", 0.28))
 	env.ssao_horizon = 0.06
 	env.ssao_sharpness = 0.98
 	env.ssao_light_affect = 0.2
@@ -837,7 +838,7 @@ static func make_lut(k: Vector4, n := 17) -> ImageTexture3D:
 func _update_lens(rain: float) -> void:
 	var cam := _cam()
 	var persp := cam != null and cam.projection == Camera3D.PROJECTION_PERSPECTIVE
-	lens.grain = float(q("grao", 0.035)) * (1.0 + night * 0.4)
+	lens.grain = float(q("grao", 0.0))
 	lens.vignette = float(cfg.get("vinheta", 0.22))
 	lens.chroma = float(cfg.get("borda_colorida", 0.0025))
 	lens.sharpen = float(q("nitidez", 0.25))

@@ -315,13 +315,13 @@ vec2 g_pom(int kind, vec2 p, vec3 V, float fw, float y, float len, float amount)
 	}
 	float depth = g_depth(kind) * amount * (kind == G_GRASS ? len : 1.0);
 	vec2 dir = -V.xz / max(V.y, 0.3) * depth;
-	int n = int(mix(6.0, 14.0, amount));
+	int n = int(mix(3.0, 5.0, amount));
 	float st = 1.0 / float(n);
 	float cur = 0.0;
 	vec2 q = p;
 	float hd = 1.0 - g_height(kind, q, fw, y, len);
 	float prev_hd = hd;
-	for (int i = 0; i < 14; i++) {
+	for (int i = 0; i < 5; i++) {
 		if (i >= n || cur >= hd) {
 			break;
 		}

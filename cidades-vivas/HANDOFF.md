@@ -3,6 +3,22 @@
 Prompt para o próximo agente. Leia tudo antes de começar. Responda à Marcia sempre em
 português do Brasil.
 
+## Gráfico no PC da dona (RTX 3060)
+
+O padrão "alta" estava com grão de filme, nitidez que realçava o ruído, SSIL, névoa volumétrica em resolução baixa, SSR de 48 passos, sombra 8192 em 4 cascatas e MSAA 2x. Isso granulava a imagem e comia o quadro.
+
+Agora o padrão "alta" (o do `config.json`) fica limpo: grão zero, sem SSIL, sem névoa volumétrica, SSAO mais firme e com menos detalhe ruidoso, reflexo com 16 passos, sombra 4096 em 2 cascatas, TAA em vez de MSAA, e o relevo do chão com no máximo 5 passos de parallax. Ultra continua mais caro, também sem grão. O filtro de lente só aplica grão se o número for maior que zero.
+
+## Entrega seguinte · save, celular, Maré Alta, minijogos
+
+- Save versionado em `user://save/partida.json` (F5 e a cada hora fora dos testes). Continuar na abertura restaura relógio, dinheiro, estrelas, jogador, armas, missões, celular e habilidades. Mortos e feridos voltam; o resto da população sai da semente.
+- Celular na tecla J, Aurora OS, 21 aplicativos ligados ao saldo, à missão e ao GPS.
+- 57 missões em `data/story/mare_alta.json`, com as 5 escolhas. Cada uma é um nó de fala (`DialogueGraph`): a linha, as opções e o fim. A caixa de retrato abre quando o elenco existe. Ir ao marcador, falar (E) ou escolher. O prêmio entra no Banco Sol e toca um clique.
+- Catálogo do cap. 15 em `data/minigames.json` (mais de 120), com habilidade, aposta e prêmio. Teste: `--tool=story_test`.
+- Contorno do carro quebrado: a espera não zera enquanto o destroço continua na frente, e um destroço que aparece dos dois lados na mesma distância não trava a contramão.
+
+Ainda não é o GDD inteiro: cada missão ainda não tem a encenação própria (perseguição, caverna, invasão, baile). Facções, presídio jogável, os 10 mil acontecimentos e a economia doméstica completa continuam no papel.
+
 ## Entrega de 17/12/2026 · ruas, cidade e gente
 
 Pedido seguinte do dono, fechado nesta mesma entrega:
