@@ -150,7 +150,7 @@ func _process(delta: float) -> void:
 		Person.DEAD:
 			pose = "morto"
 		Person.WAIT:
-			pose = "celular" if p.id % 3 == 0 else "em_pe"
+			pose = _idle_pose(p)
 		Person.IDLE:
 			pose = "em_pe"
 	if p.fear > 0.6 and p.state == Person.ACT:
@@ -171,6 +171,7 @@ func _process(delta: float) -> void:
 	elif not pose in ["caido", "morto"]:
 		_down_pose = ""
 	anim.set_pose(pose, 0.3)
+	_face(p, pose, delta)
 	anim.dodge = lerpf(anim.dodge, person.dodge, clampf(delta * 9.0, 0.0, 1.0))
 	if person.bump != _bump:
 		# encontrão: quem levou a pancada de alguém correndo cambaleia; o resto recua o ombro
@@ -185,6 +186,31 @@ func _process(delta: float) -> void:
 		anim.seat_h = p.seat
 		anim.lie_h = p.seat
 	anim.update(delta)
+
+
+func _idle_pose(p: Person) -> String:
+	## Quem espera não fica em posição de sentido: encosta, debruça, olha o celular ou fica em pé.
+	if p.age >= 16 and p.id % 5 == 0:
+		return "encostado"
+	if p.age >= 18 and p.id % 5 == 1:
+		return "debrucado"
+	if p.id % 3 == 0:
+		return "celular"
+	return "em_pe"
+
+
+func _face(p: Person, pose: String, delta: float) -> void:
+	## O rosto acompanha o que a pessoa sente e se a boca está numa conversa.
+	var smile := 0.0
+	var talking := pose in ["conversar", "em_pe_falando", "sentar_falando", "telefone"]
+	if p.mind != null:
+		var m := p.mind as Mind
+		smile = float(m.emo.get("alegria", 0.0)) - float(m.emo.get("raiva", 0.0)) * 0.85 - float(m.emo.get("tristeza", 0.0)) * 0.7 - float(m.emo.get("medo", 0.0)) * 0.35
+		if String(p.goal.get("act", "")) == "conversar":
+			talking = true
+	var k := clampf(delta * 4.0, 0.0, 1.0)
+	anim.smile = lerpf(anim.smile, clampf(smile, -1.0, 1.0), k)
+	anim.talking = talking
 
 
 ## Dentro de um veículo: o corpo vai preso ao lugar (banco do motorista, do passageiro, em pé

@@ -30,18 +30,18 @@ const M_FACE := 10      # pele do rosto pintada no shader
 # O expoente diz o corte visto de cima: 2 é elipse; mais alto fica mais reto na frente (olhos e
 # testa, onde o rosto é plano de lado a lado); mais baixo fica mais em ponta (boca e queixo).
 const KEYS := [
-	[0.372, 0.0, 0.236, 0.175, 0.27, 0.43, 1.6, 2.0, 3],     # 0 borda da mandíbula (mento ... gônio)
-	[0.398, 0.065, 0.244, 0.235, 0.33, 0.49, 1.68, 2.0, 3],  # 1 queixo
-	[0.39, 0.14, 0.252, 0.295, 0.37, 0.55, 1.75, 2.0, 8],    # 2 sulco do queixo
-	[0.402, 0.215, 0.264, 0.355, 0.395, 0.6, 1.9, 2.0, 10],  # 3 boca (a fileira passa na linha dos lábios)
-	[0.41, 0.3, 0.282, 0.415, 0.41, 0.66, 2.1, 2.0, 7],      # 4 base do nariz
-	[0.404, 0.39, 0.3, 0.465, 0.415, 0.71, 2.3, 2.1, 8],     # 5 meio do nariz, maçãs
-	[0.396, 0.5, 0.306, 0.53, 0.41, 0.76, 2.45, 2.1, 7],     # 6 olhos
-	[0.418, 0.575, 0.306, 0.6, 0.4, 0.81, 2.45, 2.1, 6],     # 7 arcada, têmpora
-	[0.432, 0.69, 0.326, 0.69, 0.37, 0.87, 2.3, 2.1, 3],     # 8 testa
-	[0.392, 0.81, 0.32, 0.8, 0.31, 0.92, 2.2, 2.1, 3],       # 9 alto da testa
-	[0.29, 0.92, 0.25, 0.92, 0.21, 0.965, 2.1, 2.1, 2],      # 10
-	[0.145, 0.982, 0.13, 0.983, 0.11, 0.99, 2.0, 2.0, 0],    # 11
+	[0.36, 0.0, 0.278, 0.142, 0.305, 0.39, 1.55, 2.15, 3],    # 0 borda da mandíbula (mento estreito, gônio aberto)
+	[0.386, 0.062, 0.262, 0.22, 0.34, 0.47, 1.65, 2.05, 3],   # 1 queixo
+	[0.382, 0.138, 0.258, 0.285, 0.375, 0.53, 1.72, 2.05, 8], # 2 sulco do queixo
+	[0.396, 0.214, 0.268, 0.348, 0.4, 0.585, 1.88, 2.05, 10], # 3 boca (a fileira passa na linha dos lábios)
+	[0.404, 0.3, 0.286, 0.41, 0.415, 0.65, 2.05, 2.05, 7],    # 4 base do nariz
+	[0.398, 0.39, 0.308, 0.46, 0.42, 0.7, 2.25, 2.15, 8],     # 5 meio do nariz, maçãs
+	[0.388, 0.5, 0.318, 0.525, 0.418, 0.75, 2.4, 2.15, 7],    # 6 olhos (um pouco mais fundos e largos)
+	[0.41, 0.575, 0.338, 0.595, 0.41, 0.8, 2.35, 2.15, 6],    # 7 arcada; têmpora preenchida
+	[0.418, 0.688, 0.342, 0.685, 0.385, 0.86, 2.25, 2.15, 3], # 8 testa
+	[0.378, 0.808, 0.328, 0.795, 0.33, 0.91, 2.15, 2.15, 3],  # 9 alto da testa
+	[0.255, 0.915, 0.228, 0.915, 0.22, 0.958, 2.05, 2.15, 2], # 10 crânio menos em bulbo
+	[0.118, 0.978, 0.112, 0.98, 0.105, 0.988, 2.0, 2.1, 0],   # 11 topo
 ]
 const SUBJ := 4         # fileiras por baixo da mandíbula, do anel do pescoço até a borda
 const K_EYE := 6
@@ -763,6 +763,17 @@ static func _sculpt(q: Dictionary, G: PackedVector3Array, N: PackedVector3Array,
 			d -= side * 0.012 * (0.3 * lean + old) * exp(-pow((ax - 0.29) / 0.05, 2.0) - pow((y - y_br - 0.03) / 0.06, 2.0))
 			d += side * 0.025 * old * (0.4 + fx) * exp(-pow((ax - 0.2) / 0.06, 2.0) - pow((y - 0.09 * fsv) / 0.05, 2.0))
 		P[i] = p + N[i] * (d * front)
+	# Nuca, mastoide e occipital: a superelipse deixa a parte de trás reta e o topo em bulbo.
+	for i in range(NC, nr * NC):
+		var p := G[i]
+		if p.z > 0.02:
+			continue
+		var back := smoothstep(0.04, -0.22, p.z)
+		var d2 := 0.0
+		d2 += 0.022 * back * exp(-pow((p.y - 0.2) / 0.16, 2.0) - pow(p.x / 0.2, 2.0))
+		d2 -= 0.016 * back * exp(-pow((p.y - 0.86) / 0.1, 2.0) - pow(p.x / 0.18, 2.0))
+		d2 += 0.012 * exp(-pow((absf(p.x) - 0.24) / 0.055, 2.0) - pow((p.y - 0.36) / 0.07, 2.0)) * smoothstep(0.08, -0.12, p.z)
+		P[i] = P[i] + N[i] * d2
 	return P
 
 
@@ -1013,9 +1024,9 @@ static func _ear(o: MO, q: Dictionary, lk: Dictionary, s: int, P: PackedVector3A
 		var yy := sin(ph) * eh * 0.5 * (1.05 if ph < 0.0 else 1.0)
 		return Vector2(bb, yy)
 	var conch := Vector2(ew * 0.25, -eh * 0.05)
-	var thick := 0.045 * eh
+	var thick := 0.058 * eh
 	# frente: v = 0 borda, 1 concha; [v, altura para fora]: hélice enrolada, fossa, anti-hélice, concha funda
-	var fv := [[0.0, 0.0], [0.07, 0.05], [0.17, 0.062], [0.27, 0.03], [0.38, 0.018], [0.5, 0.05], [0.63, 0.045], [0.8, -0.02], [1.0, -0.06]]
+	var fv := [[0.0, 0.0], [0.07, 0.07], [0.16, 0.095], [0.26, 0.048], [0.36, 0.022], [0.48, 0.062], [0.62, 0.05], [0.78, -0.018], [1.0, -0.07]]
 	var rows: Array = []
 	for f: Array in fv:
 		var row := PackedInt32Array()

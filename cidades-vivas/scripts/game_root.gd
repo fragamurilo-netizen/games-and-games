@@ -16,6 +16,9 @@ var life: LifeSystem               ## percepção, emoção, memória, reação 
 var nav: Nav
 var traffic: Traffic
 var sim: SimWorld
+var missions: Missions
+var phone: Phone
+var minigames: Minigames
 var npcs: NpcManager
 var crime: CrimeSystem
 var fx: Fx
@@ -175,6 +178,9 @@ func _build() -> void:
 	Weather.build(self, rng.randi())
 	WeatherFx.build(world, sky)
 	Atmosphere.build(world, sky)
+	var city_audio := CityAudio.new()
+	city_audio.name = "SomDaCidade"
+	add_child(city_audio)
 	BeachSafety.build(world, city, sim, self)
 	rides = RideSpots.new()
 	rides.name = "BicicletasSkatesPranchas"
@@ -231,7 +237,31 @@ func _build() -> void:
 		if by_player:
 			crime.commit("dano", pos))
 	hud.show_intro(String(city.def.get("nome", "Porto Aurora")), "Cidade %d de 5  ·  %s" % [int(city.def.get("ordem", 1)), Clock.long_label()])
-	hud.toast("Bem-vindo a %s. Esc mostra os comandos." % city.def.get("nome", "Porto Aurora"), "missao")
+	hud.toast("Bem-vindo a %s. Esc mostra os comandos. J abre o celular." % city.def.get("nome", "Porto Aurora"), "missao")
+	missions = Missions.new()
+	missions.name = "Missoes"
+	add_child(missions)
+	missions.setup(self)
+	minigames = Minigames.new()
+	minigames.name = "Minijogos"
+	add_child(minigames)
+	minigames.setup(self)
+	phone = Phone.new()
+	phone.name = "Celular"
+	hud.add_child(phone)
+	phone.setup(self)
+	var start_opts: Dictionary = get_meta("opcoes_inicio", {})
+	if start_opts.get("continuar", false):
+		if SaveGame.restore(self):
+			hud.toast("Partida carregada.", "info")
+		else:
+			hud.toast("Não achei um save válido. Começando do zero.", "info")
+	var tool := false
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--tool="):
+			tool = true
+	if not tool:
+		Clock.hour_changed.connect(func(_h: int) -> void: SaveGame.write(self))
 	await _stage("final", "")
 	built = true
 	if staged:
@@ -272,9 +302,9 @@ func _start_point() -> Vector3:
 func _player_looks() -> Dictionary:
 	var lk: Dictionary = DB.cfg("jogador.aparencia", {})
 	if lk.is_empty():
-		lk = {"sexo": "m", "idade": 31, "altura": 1.79, "peso": 0.38, "musculo": 0.62, "pele": "#c68a63",
-			"cabelo": "curto", "cabelo_cor": "#1b1410", "barba": "rala", "blusa": "camiseta", "cor_blusa": "#1c2833",
-			"calca": "calca_jeans", "cor_calca": "#34495e", "cor_calcado": "#ecf0f1"}
+		lk = {"sexo": "m", "idade": 31, "altura": 1.8, "peso": 0.42, "musculo": 0.58, "pele": "#c4865c",
+			"cabelo": "curto", "cabelo_cor": "#1a120e", "barba": "rala", "blusa": "camisa_curta", "cor_blusa": "#243044",
+			"calca": "calca_jeans", "cor_calca": "#2c3a4a", "cor_calcado": "#d8d4cc", "cinto": true}
 	return lk
 
 
@@ -286,6 +316,7 @@ func _inputs() -> void:
 		"mapa": [KEY_M], "arma_1": [KEY_1], "arma_2": [KEY_2], "arma_3": [KEY_3], "arma_4": [KEY_4], "arma_5": [KEY_5],
 		"arma_6": [KEY_6], "arma_7": [KEY_7], "arma_8": [KEY_8], "arma_9": [KEY_9],
 		"recarregar": [KEY_X], "modo_tiro": [KEY_N], "pausar": [KEY_ESCAPE], "sair": [KEY_F10],
+		"celular": [KEY_J], "salvar": [KEY_F5],
 		"roda_armas": [KEY_TAB], "camera_cima": [KEY_PAGEUP], "camera_baixo": [KEY_PAGEDOWN], "camera_padrao": [KEY_HOME],
 	}
 	for a in keys:

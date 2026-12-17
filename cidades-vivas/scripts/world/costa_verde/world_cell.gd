@@ -95,7 +95,10 @@ func _run() -> void:
 	for bp: Dictionary in data.beach_points_in_cell(cx, cz):
 		_beach(bp)
 	for rd: Dictionary in all_roads:
-		var home := (rd["pts"] as PackedVector3Array)[0]
+		rd["home"] = (rd["pts"] as PackedVector3Array)[0]
+	_join_dangling(all_roads)
+	for rd: Dictionary in all_roads:
+		var home: Vector3 = rd["home"]
 		var mine := int(floor(home.x / CELL)) == cx and int(floor(home.z / CELL)) == cz
 		_road(rd, mine)
 	WildBuilder.build(self)
@@ -290,6 +293,73 @@ func _occ_rect(x: float, z: float, w: float, d: float, rot: float) -> void:
 
 # ------------------------------------------------------------------ vias
 
+func _join_dangling(roads: Array) -> void:
+	## Ponta de rua que para a poucos metros de outra via é puxada até o eixo dela e vira
+	## cruzamento. Sem isso a malha acaba no vazio mesmo quando a outra rua está do lado.
+	for rd: Dictionary in roads:
+		var cls := int(rd["cls"])
+		if cls == WorldData.FERROVIA or cls == WorldData.PISTA_AVIAO:
+			continue
+		var pts: PackedVector3Array = rd["pts"]
+		if pts.size() < 2:
+			continue
+		var ends: Array[Vector3] = [pts[0], pts[pts.size() - 1]]
+		for ei in 2:
+			var fl: PackedByteArray = rd["flags"]
+			var at_start := ei == 0
+			var idx := 0 if at_start else fl.size() - 1
+			if idx < 0 or idx >= fl.size():
+				continue
+			if (fl[idx] & (WorldData.V_JUNCTION | WorldData.V_BRIDGE | WorldData.V_TUNNEL)) != 0:
+				continue
+			var e: Vector3 = ends[ei]
+			var q := _snap_end(roads, rd, e)
+			if q == Vector3.INF:
+				continue
+			if at_start:
+				pts.insert(0, q)
+				fl.insert(0, WorldData.V_JUNCTION)
+				fl[1] = fl[1] | WorldData.V_JUNCTION
+			else:
+				pts.append(q)
+				fl.append(WorldData.V_JUNCTION)
+				fl[fl.size() - 2] = fl[fl.size() - 2] | WorldData.V_JUNCTION
+			rd["pts"] = pts
+			rd["flags"] = fl
+
+
+func _snap_end(roads: Array, rd: Dictionary, e: Vector3) -> Vector3:
+	var best := Vector3.INF
+	var best_d := 1e9
+	for other: Dictionary in roads:
+		if other == rd:
+			continue
+		var ocls := int(other["cls"])
+		if ocls == WorldData.FERROVIA or ocls == WorldData.PISTA_AVIAO:
+			continue
+		var op: PackedVector3Array = other["pts"]
+		var reach := float(other["hw"]) + 8.0
+		for i in op.size() - 1:
+			var a := op[i]
+			var b := op[i + 1]
+			var ab := Vector2(b.x - a.x, b.z - a.z)
+			var l2 := ab.length_squared()
+			if l2 < 1e-4:
+				continue
+			var t := clampf(Vector2(e.x - a.x, e.z - a.z).dot(ab) / l2, 0.0, 1.0)
+			var q := a.lerp(b, t)
+			var d := Vector2(q.x - e.x, q.z - e.z).length()
+			if d < 1.0 or d > reach or d >= best_d or absf(q.y - e.y) > 2.5:
+				continue
+			if t < 0.08:
+				q = a
+			elif t > 0.92:
+				q = b
+			best = q
+			best_d = d
+	return best
+
+
 func _road(rd: Dictionary, mine: bool) -> void:
 	var cls: int = rd["cls"]
 	var pts: PackedVector3Array = rd["pts"]
@@ -369,23 +439,38 @@ func _road(rd: Dictionary, mine: bool) -> void:
 			var b := a + nc
 			# sentido horário visto de cima (a frente no Godot)
 			roads.idx.append_array([a, b, a + 1, a + 1, b, b + 1])
-	# calçadas e meio-fio (não nos cruzamentos)
+	# calçadas e meio-fio. No cruzamento a calçada para na boca (não atravessa o leito) e
+	# ganha um canto; no resto da rua ela segue sem corte. Ponta solta fecha em meia-lua.
 	if city and sw > 0.0:
 		var arc2 := 0.0
 		for i in np - 1:
 			var p0 := pts[i]
 			var p1 := pts[i + 1]
 			var seglen := Vector2(p1.x - p0.x, p1.z - p0.z).length()
-			if ((fl[i] | fl[i + 1]) & 3) != 0:
+			if ((fl[i] | fl[i + 1]) & (WorldData.V_BRIDGE | WorldData.V_TUNNEL)) != 0:
 				arc2 += seglen
 				continue
+			var j0 := (fl[i] & WorldData.V_JUNCTION) != 0
+			var j1 := (fl[i + 1] & WorldData.V_JUNCTION) != 0
+			var inset0 := minf(hw * 0.82, seglen * 0.46) if j0 else 0.0
+			var inset1 := minf(hw * 0.82, seglen * 0.46) if j1 else 0.0
+			if seglen < inset0 + inset1 + 0.35:
+				arc2 += seglen
+				continue
+			var f0 := inset0 / seglen
+			var f1 := 1.0 - inset1 / seglen
 			var n0: Vector3 = normals[i]
 			var n1: Vector3 = normals[i + 1]
+			var a := p0.lerp(p1, f0)
+			var b := p0.lerp(p1, f1)
+			var na := n0.lerp(n1, f0).normalized()
+			var nb := n0.lerp(n1, f1).normalized()
+			var span := seglen * (f1 - f0)
 			for side: float in [-1.0, 1.0]:
-				var ia := p0 + n0 * side * hw
-				var ib := p1 + n1 * side * hw
-				var oa := p0 + n0 * side * (hw + sw)
-				var ob := p1 + n1 * side * (hw + sw)
+				var ia := a + na * side * hw
+				var ib := b + nb * side * hw
+				var oa := a + na * side * (hw + sw)
+				var ob := b + nb * side * (hw + sw)
 				var ya := _ground(ia.x, ia.z) + 0.05
 				var yb := _ground(ib.x, ib.z) + 0.05
 				var ta := maxf(_ground(oa.x, oa.z), ya) + 0.17
@@ -396,14 +481,19 @@ func _road(rd: Dictionary, mine: bool) -> void:
 				tb = maxf(tb, top_b)
 				var st := Vector2(20, 0)
 				roads.quad(Vector3(ia.x, top_a, ia.z), Vector3(ib.x, top_b, ib.z), Vector3(ob.x, tb, ob.z), Vector3(oa.x, ta, oa.z), Vector3.UP, Color.WHITE,
-					Vector2(side * hw, arc2), Vector2(side * hw, arc2 + seglen), Vector2(side * (hw + sw), arc2 + seglen), Vector2(side * (hw + sw), arc2), st)
-				var cn := -n0 * side
+					Vector2(side * hw, arc2), Vector2(side * hw, arc2 + span), Vector2(side * (hw + sw), arc2 + span), Vector2(side * (hw + sw), arc2), st)
+				var cn := -na * side
 				roads.quad(Vector3(ia.x, ya - 0.05, ia.z), Vector3(ib.x, yb - 0.05, ib.z), Vector3(ib.x, top_b, ib.z), Vector3(ia.x, top_a, ia.z), cn, Color.WHITE,
-					Vector2(arc2, 0), Vector2(arc2 + seglen, 0), Vector2(arc2 + seglen, 0.22), Vector2(arc2, 0.22), Vector2(21, 0))
-				var on := n0 * side
+					Vector2(arc2, 0), Vector2(arc2 + span, 0), Vector2(arc2 + span, 0.22), Vector2(arc2, 0.22), Vector2(21, 0))
+				var on := na * side
 				roads.quad(Vector3(oa.x, ta - 0.6, oa.z), Vector3(ob.x, tb - 0.6, ob.z), Vector3(ob.x, tb, ob.z), Vector3(oa.x, ta, oa.z), on, Color.WHITE,
-					Vector2(arc2, 0), Vector2(arc2 + seglen, 0), Vector2(arc2 + seglen, 0.6), Vector2(arc2, 0.6), Vector2(21, 0))
+					Vector2(arc2, 0), Vector2(arc2 + span, 0), Vector2(arc2 + span, 0.6), Vector2(arc2, 0.6), Vector2(21, 0))
+			if j0:
+				_walk_corner(a, na, hw, sw)
+			if j1:
+				_walk_corner(b, nb, hw, sw)
 			arc2 += seglen
+		_street_ends(pts, fl, normals, hw, sw)
 		_street_furniture(rd, pts, fl, normals, hw, sw)
 	# ponte: tabuleiro, guarda-corpo e pilares
 	for i in np - 1:
@@ -504,6 +594,201 @@ func _road(rd: Dictionary, mine: bool) -> void:
 						Vector2.ZERO, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(S_PLAIN, 30.0))
 				structs.quad(Vector3(a.x - n0.x * 0.04, y0 + 0.15, a.z - n0.z * 0.04), Vector3(b.x - n1.x * 0.04, y1 + 0.15, b.z - n1.z * 0.04), Vector3(b.x + n1.x * 0.04, y1 + 0.15, b.z + n1.z * 0.04), Vector3(a.x + n0.x * 0.04, y0 + 0.15, a.z + n0.z * 0.04), Vector3.UP, Color("#a9a7a3"),
 					Vector2.ZERO, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(S_PLAIN, 30.0))
+	if city:
+		_crosswalks(pts, fl, normals, hw, profiled)
+	elif cls == WorldData.VIELA:
+		_alley(pts, fl, normals, hw)
+
+
+func _walk_corner(at: Vector3, nrm: Vector3, hw: float, sw: float) -> void:
+	## Quadrado de calçada na boca do cruzamento, do lado de fora do meio-fio, para a calçada
+	## não acabar num corte reto.
+	for side: float in [-1.0, 1.0]:
+		var c := at + nrm * side * (hw + sw * 0.5)
+		var y := _ground(c.x, c.z) + 0.17
+		var x := nrm * side * sw * 0.48
+		var z := Vector3(-nrm.z, 0, nrm.x) * sw * 0.48
+		var p := Vector3(c.x, y, c.z)
+		roads.quad(p - x - z, p - x + z, p + x + z, p + x - z, Vector3.UP, Color.WHITE,
+			Vector2(0, 0), Vector2(0, sw), Vector2(sw, sw), Vector2(sw, 0), Vector2(20, 0))
+
+
+func _street_ends(pts: PackedVector3Array, fl: PackedByteArray, normals: Array, hw: float, sw: float) -> void:
+	## Ponta que não encontrou outra rua fecha em meia-lua (asfalto e calçada), em vez de um corte.
+	for end_i in [0, pts.size() - 1]:
+		if (fl[end_i] & (WorldData.V_JUNCTION | WorldData.V_BRIDGE | WorldData.V_TUNNEL)) != 0:
+			continue
+		var out_n: Vector3 = normals[end_i]
+		var tangent := Vector3(-out_n.z, 0, out_n.x)
+		if end_i == 0:
+			tangent = -tangent
+		_bulb(pts[end_i], tangent, hw, sw)
+
+
+func _bulb(end: Vector3, out_dir: Vector3, hw: float, sw: float) -> void:
+	var side := Vector3(-out_dir.z, 0, out_dir.x)
+	var steps := 6
+	var prev_i := end + side * hw
+	var prev_o := end + side * (hw + sw)
+	for k in steps:
+		var ang := PI * float(k + 1) / steps
+		var dir := side * cos(ang) + out_dir * sin(ang)
+		var inn := end + dir * hw
+		var outp := end + dir * (hw + sw)
+		var yi := _ground(prev_i.x, prev_i.z)
+		var yj := _ground(inn.x, inn.z)
+		roads.quad(Vector3(end.x, yi + 0.06, end.z), Vector3(end.x, yj + 0.06, end.z), Vector3(inn.x, yj + 0.06, inn.z), Vector3(prev_i.x, yi + 0.06, prev_i.z), Vector3.UP, Color.WHITE,
+			Vector2(0, 0), Vector2(0, 1), Vector2(hw, 1), Vector2(hw, 0), Vector2(0, 0))
+		var yo0 := _ground(prev_o.x, prev_o.z)
+		var yo1 := _ground(outp.x, outp.z)
+		roads.quad(Vector3(prev_i.x, yi + 0.17, prev_i.z), Vector3(inn.x, yj + 0.17, inn.z), Vector3(outp.x, yo1 + 0.17, outp.z), Vector3(prev_o.x, yo0 + 0.17, prev_o.z), Vector3.UP, Color.WHITE,
+			Vector2(hw, 0), Vector2(hw, 1), Vector2(hw + sw, 1), Vector2(hw + sw, 0), Vector2(20, 0))
+		prev_i = inn
+		prev_o = outp
+
+
+func _crosswalks(pts: PackedVector3Array, fl: PackedByteArray, normals: Array, hw: float, profiled: bool) -> void:
+	## Faixa logo antes de cada esquina, no leito. A pintura (listras) fica no shader, classe 22.
+	for i in pts.size() - 1:
+		var j0 := (fl[i] & WorldData.V_JUNCTION) != 0
+		var j1 := (fl[i + 1] & WorldData.V_JUNCTION) != 0
+		if j0 == j1:
+			continue
+		if ((fl[i] | fl[i + 1]) & (WorldData.V_BRIDGE | WorldData.V_TUNNEL)) != 0:
+			continue
+		var seg := Vector2(pts[i + 1].x - pts[i].x, pts[i + 1].z - pts[i].z).length()
+		if seg < 5.0:
+			continue
+		var into := 1.0 if j1 else 0.0
+		var sign_b := -1.0 if j1 else 1.0
+		var f_near := clampf(into + sign_b * 0.7 / seg, 0.02, 0.98)
+		var f_far := clampf(into + sign_b * 3.6 / seg, 0.02, 0.98)
+		var a := pts[i].lerp(pts[i + 1], minf(f_near, f_far))
+		var b := pts[i].lerp(pts[i + 1], maxf(f_near, f_far))
+		var n0: Vector3 = normals[i]
+		var ya := (a.y if profiled else _ground(a.x, a.z)) + 0.075
+		var yb := (b.y if profiled else _ground(b.x, b.z)) + 0.075
+		var la := a - n0 * (hw - 0.15)
+		var ra := a + n0 * (hw - 0.15)
+		var lb := b - n0 * (hw - 0.15)
+		var rb := b + n0 * (hw - 0.15)
+		roads.quad(Vector3(la.x, ya, la.z), Vector3(lb.x, yb, lb.z), Vector3(rb.x, yb, rb.z), Vector3(ra.x, ya, ra.z), Vector3.UP, Color.WHITE,
+			Vector2(-(hw - 0.15), 0.0), Vector2(-(hw - 0.15), 3.2), Vector2(hw - 0.15, 3.2), Vector2(hw - 0.15, 0.0), Vector2(22, 0))
+
+
+func _alley(pts: PackedVector3Array, fl: PackedByteArray, normals: Array, hw: float) -> void:
+	## Viela de favela: uma faixa de cimento estreita, poste torto e fio de gambiarra.
+	var wood := Color("#6a5344")
+	var wire := Color("#2a2c30")
+	var sw := 0.85
+	var arc := 0.0
+	var next := rng.randf_range(6.0, 14.0)
+	var prev := Vector3.ZERO
+	var has_prev := false
+	for i in pts.size() - 1:
+		var p0 := pts[i]
+		var p1 := pts[i + 1]
+		var seg := Vector2(p1.x - p0.x, p1.z - p0.z).length()
+		var blocked := ((fl[i] | fl[i + 1]) & (WorldData.V_JUNCTION | WorldData.V_BRIDGE | WorldData.V_TUNNEL)) != 0
+		if not blocked:
+			var n0: Vector3 = normals[i]
+			var n1: Vector3 = normals[i + 1]
+			for side: float in [-1.0, 1.0]:
+				var ia := p0 + n0 * side * hw
+				var ib := p1 + n1 * side * hw
+				var oa := p0 + n0 * side * (hw + sw)
+				var ob := p1 + n1 * side * (hw + sw)
+				var ya := _ground(ia.x, ia.z) + 0.04
+				var yb := _ground(ib.x, ib.z) + 0.04
+				var ta := _ground(oa.x, oa.z) + 0.1
+				var tb := _ground(ob.x, ob.z) + 0.1
+				roads.quad(Vector3(ia.x, ya, ia.z), Vector3(ib.x, yb, ib.z), Vector3(ob.x, tb, ob.z), Vector3(oa.x, ta, oa.z), Vector3.UP, Color.WHITE,
+					Vector2(side * hw, arc), Vector2(side * hw, arc + seg), Vector2(side * (hw + sw), arc + seg), Vector2(side * (hw + sw), arc), Vector2(20, 0))
+		while next < arc + seg:
+			var t := (next - arc) / maxf(seg, 0.01)
+			if not blocked:
+				var nn: Vector3 = normals[i]
+				var side := 1.0 if int(next) % 2 == 0 else -1.0
+				var lp := p0.lerp(p1, t) + nn * side * (hw + 0.35)
+				lp.y = _ground(lp.x, lp.z)
+				var lean := nn * side * 0.12
+				structs.cyl(lp + Vector3(0, -0.15, 0), 0.07, 5.2, 6, wood, Vector2(S_PLAIN, 30.0), false)
+				structs.cyl(lp + lean + Vector3(0, 4.6, 0), 0.04, 0.7, 5, wood, Vector2(S_PLAIN, 30.0), false)
+				var top := lp + Vector3(0, 5.0, 0)
+				if has_prev and prev.distance_to(top) < 22.0:
+					var sag := Vector3(0, -0.35, 0)
+					var mid := prev.lerp(top, 0.5) + sag
+					var nnw := Vector3(-(top.z - prev.z), 0, top.x - prev.x).normalized()
+					structs.quad(prev, mid, mid + nnw * 0.02, prev + nnw * 0.02, nnw, wire, Vector2.ZERO, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(S_PLAIN, 30.0))
+					structs.quad(mid, top, top + nnw * 0.02, mid + nnw * 0.02, nnw, wire, Vector2.ZERO, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(S_PLAIN, 30.0))
+				if int(next) % 3 == 0:
+					lights.append(top)
+					glows.append(Vector3(lp.x, lp.y, lp.z))
+				trunks.append([lp, 0.12, 4.2])
+				prev = top
+				has_prev = true
+			next += rng.randf_range(14.0, 20.0)
+		arc += seg
+
+
+func _sidewalk_life(pts: PackedVector3Array, fl: PackedByteArray, normals: Array, hw: float, sw: float) -> void:
+	## Banco, lixeira e placa na calçada, alternando o lado, fora do leito e da esquina.
+	var arc := 0.0
+	var next := rng.randf_range(10.0, 28.0)
+	var side := -1.0
+	for i in pts.size() - 1:
+		var p0 := pts[i]
+		var p1 := pts[i + 1]
+		var seg := Vector2(p1.x - p0.x, p1.z - p0.z).length()
+		var junction := ((fl[i] | fl[i + 1]) & (WorldData.V_JUNCTION | WorldData.V_BRIDGE | WorldData.V_TUNNEL)) != 0
+		while next < arc + seg:
+			if not junction:
+				var t := (next - arc) / maxf(seg, 0.01)
+				var nn: Vector3 = normals[i]
+				var p := p0.lerp(p1, t) + nn * side * (hw + sw * 0.58)
+				if not _occ_free(p.x, p.z):
+					next += rng.randf_range(8.0, 14.0)
+					continue
+				var y := _ground(p.x, p.z)
+				var along := Vector3(-nn.z, 0, nn.x)
+				var basis := Basis(Vector3.UP, atan2(along.x, along.z))
+				var pick := int(next) % 3
+				if pick == 0:
+					_bench(Vector3(p.x, y, p.z), basis)
+				elif pick == 1:
+					_bin(Vector3(p.x, y, p.z))
+				else:
+					_sign(Vector3(p.x, y, p.z), basis, side)
+				side = -side
+			next += rng.randf_range(32.0, 48.0)
+		arc += seg
+
+
+func _bench(p: Vector3, basis: Basis) -> void:
+	var wood := Color("#6e5340")
+	var iron := Color("#3c3e40")
+	var xf := Transform3D(basis, p)
+	# comprimento ao longo da rua (Z local), fundo para a calçada (X local)
+	structs.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, 0.22, 0)), Vector3(0.46, 0.44, 0.08), iron, S_PLAIN, S_PLAIN, 0.2, p.y)
+	structs.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, 0.22, 1.35)), Vector3(0.46, 0.44, 0.08), iron, S_PLAIN, S_PLAIN, 0.2, p.y)
+	structs.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, 0.46, 0.67)), Vector3(0.42, 0.06, 1.5), wood, S_WOOD, S_WOOD, 0.3, p.y)
+	structs.box(xf * Transform3D(Basis.IDENTITY, Vector3(-0.18, 0.78, 0.67)), Vector3(0.05, 0.42, 1.5), wood, S_WOOD, S_WOOD, 0.3, p.y)
+	boxes.append([xf * Transform3D(Basis.IDENTITY, Vector3(0, 0.4, 0.67)), Vector3(0.5, 0.8, 1.5)])
+
+
+func _bin(p: Vector3) -> void:
+	var green := Color("#2f6a45")
+	structs.cyl(p, 0.22, 0.85, 8, green, Vector2(S_PLAIN, 30.0), true)
+	structs.cyl(p + Vector3(0, 0.85, 0), 0.24, 0.06, 8, Color("#1e1f20"), Vector2(S_PLAIN, 30.0), true)
+	boxes.append([Transform3D(Basis.IDENTITY, p + Vector3(0, 0.45, 0)), Vector3(0.5, 0.9, 0.5)])
+
+
+func _sign(p: Vector3, basis: Basis, side: float) -> void:
+	var xf := Transform3D(basis, p)
+	structs.cyl(p, 0.045, 2.3, 6, Color("#c8c4ba"), Vector2(S_PLAIN, 30.0), false)
+	var plate := Color("#c0392b") if int(p.x + p.z) % 2 == 0 else Color("#1e4e8c")
+	structs.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, 2.15, side * 0.04)), Vector3(0.55, 0.55, 0.04), plate, S_PLAIN, S_PLAIN, 0.4, p.y)
+	trunks.append([p, 0.08, 2.2])
 
 
 func _portal(out_p: Vector3, in_p: Vector3, hw: float) -> void:
@@ -553,6 +838,7 @@ func _street_furniture(rd: Dictionary, pts: PackedVector3Array, fl: PackedByteAr
 				_plant(sp, Vector3(tp.x, _ground(tp.x, tp.z) + 0.15, tp.z), rng.randf_range(0.8, 1.15))
 			next_tree += every_tree * rng.randf_range(0.8, 1.25)
 		arc += seg
+	_sidewalk_life(pts, fl, normals, hw, sw)
 
 
 func _street_poles(pts: PackedVector3Array, fl: PackedByteArray, normals: Array, hw: float) -> void:
@@ -889,6 +1175,7 @@ func _building(b: Dictionary) -> void:
 			total_h = floors * FH
 			_body(xf, w, d, total_h, _pick(PASTEL, pal), S_PLASTER, seed_v, FH, floor_y)
 			_flat_roof(xf, w, d, total_h, Color.WHITE, seed_v, pal)
+	_frontage(xf, kind, w, d, floors, pal, seed_v, floor_y, total_h)
 	if kind == K_ESTADIO:
 		for k in 16:
 			var a := TAU * k / 16.0
@@ -898,6 +1185,44 @@ func _building(b: Dictionary) -> void:
 		boxes.append([Transform3D(basis, origin + Vector3(0, total_h * 0.5, 0)), Vector3(w, maxf(total_h, 2.0), d)])
 	elif kind == K_CONTEINERES:
 		boxes.append([Transform3D(basis, origin + Vector3(0, total_h * 0.5, 0)), Vector3(w, maxf(total_h, 2.0), d)])
+
+
+func _frontage(xf: Transform3D, kind: int, w: float, d: float, floors: int, pal: int, seed_v: float, floor_y: float, total_h: float) -> void:
+	## Degrau da porta, ar-condicionado, varal e um painel pintado: o prédio não acaba na caixa.
+	if kind in [K_CASA, K_SOBRADO, K_CHALE, K_ENXAIMEL, K_SITIO]:
+		var stone := Color("#c4beb2")
+		facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, 0.07, d * 0.5 + 0.45)), Vector3(1.3, 0.14, 0.7), stone, S_PLAIN, S_PLAIN, seed_v, floor_y)
+		if kind != K_SITIO:
+			facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(w * 0.28, 0.55, d * 0.5 + 0.15)), Vector3(0.55, 0.35, 0.55), Color("#3d6b45"), S_PLAIN, S_PLAIN, seed_v, floor_y)
+	if kind == K_PREDIO or kind == K_BLOCO or kind == K_LAMINA:
+		var n := mini(4, maxi(1, floors / 2))
+		for i in n:
+			var yy := 2.2 + float(i) * FH * 1.6
+			if yy > total_h - 0.8:
+				break
+			var side := 1.0 if i % 2 == 0 else -1.0
+			facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(side * (w * 0.5 + 0.18), yy, -d * 0.15 + float(i) * 0.4)), Vector3(0.36, 0.32, 0.7), Color("#d9dde0"), S_PLAIN, S_PLAIN, seed_v + i, floor_y)
+	if kind == K_BARRACO or kind == K_PALAFITA:
+		var ax := -w * 0.5 - 0.3
+		var bx := w * 0.5 + 0.3
+		var zc := -d * 0.15
+		structs.cyl(xf * Vector3(ax, 0, zc), 0.04, 2.3, 5, Color("#6a5344"), Vector2(S_WOOD, 30.0), false)
+		structs.cyl(xf * Vector3(bx, 0, zc), 0.04, 2.3, 5, Color("#6a5344"), Vector2(S_WOOD, 30.0), false)
+		var a := xf * Vector3(ax, 2.15, zc)
+		var b := xf * Vector3(bx, 2.05, zc)
+		var nn := (xf.basis * Vector3.FORWARD)
+		structs.quad(a, b, b + Vector3(0, 0.015, 0), a + Vector3(0, 0.015, 0), nn, Color("#2c2e32"), Vector2.ZERO, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(S_PLAIN, 30.0))
+		var cloth := [Color("#c23b3b"), Color("#2f6ea8"), Color("#e6d27a"), Color("#f4f1ea"), Color("#3d7a52")]
+		var span := maxf(w - 0.4, 0.8)
+		var pieces := mini(5, maxi(2, int(span / 0.7)))
+		for i in pieces:
+			var f := (float(i) + 0.5) / float(pieces)
+			var c := a.lerp(b, f) + Vector3(0, -0.28, 0)
+			facades.box(Transform3D(xf.basis, c), Vector3(0.42, 0.5, 0.02), cloth[(pal + i) % cloth.size()], S_PLAIN, S_PLAIN, seed_v, floor_y)
+		if pal % 3 == 0:
+			facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(w * 0.5 + 0.03, total_h * 0.45, 0)), Vector3(0.04, total_h * 0.38, d * 0.32), _pick(VIVID, pal + 2), S_PLAIN, S_PLAIN, seed_v, floor_y)
+	if kind == K_COMERCIO:
+		facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(-w * 0.28, 0.28, d * 0.5 + 0.55)), Vector3(0.7, 0.45, 0.7), Color("#2f6a45"), S_PLAIN, S_PLAIN, seed_v, floor_y)
 
 
 func _body(xf: Transform3D, w: float, d: float, h: float, col: Color, style: int, seed_v: float, fh: float, ground: float, front := -1, ground_floor := 0.0) -> void:

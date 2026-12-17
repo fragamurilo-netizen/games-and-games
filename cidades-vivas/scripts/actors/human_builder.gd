@@ -304,6 +304,7 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	var head := Head.build(ob, j, look, Cage.row(Cage.FAM_T, 0, 12.0), Vn)
 	Hair.build(ow, head, j, look, Vn)
 	_hat(ow, j, look)
+	_glasses(ow, j, look)
 	look["shoe"] = fit_d["shoe"]
 	for s: int in [1, -1]:
 		Hand.build(ob, j, look, g, s, Cage.row(Cage.FAM_A, s, 8.0))
@@ -348,7 +349,7 @@ static func _look(p: Dictionary, j: Dictionary) -> Dictionary:
 	var hair := _c(p.get("cabelo_cor", "#2b1d15"))
 	var lk := {
 		"skin": skin, "hair": hair, "hair_style": p.get("cabelo", "curto"), "beard": p.get("barba", "nenhuma"),
-		"shoe_col": _c(p.get("cor_calcado", "#1c1c1c")), "hat": p.get("chapeu", ""), "cinto": p.get("cinto", false),
+		"shoe_col": _c(p.get("cor_calcado", "#1c1c1c")), "hat": p.get("chapeu", ""), "glasses": _glasses_of(p), "cinto": p.get("cinto", false),
 		"coldre": p.get("coldre", p.get("blusa", "") == "farda"), "chinelo": p.get("chinelo", false), "fem": j["fem"] > 0.5,
 		"lips": skin.darkened(0.25).lerp(Color(0.55, 0.2, 0.2), 0.3 + 0.25 * j["fem"]),
 		"eye_col": _c((j["f"] as Dictionary).get("olhos_cor", "#5a3a22")), "textura": j["textura"],
@@ -606,6 +607,56 @@ static func _blob(o: MO, center: Vector3, radii: Vector3, col: Color, mat: int, 
 		for k in segs:
 			o.tri(a[k], b[k], a[k + 1])
 			o.tri(a[k + 1], b[k], b[k + 1])
+
+
+static func _glasses_of(p: Dictionary) -> String:
+	## Óculos explícito, ou um sorteio estável: grau em quem é mais velho, sol em adulto.
+	## Criança pequena não usa sol. Sem id (o protagonista, por exemplo) não ganha óculos sozinho.
+	var asked := str(p.get("oculos", ""))
+	if asked != "":
+		return asked
+	if not p.has("id"):
+		return ""
+	var age := int(p.get("idade", 30))
+	var n := int(p.get("id", 0))
+	if age >= 48 and n % 5 == 0:
+		return "grau"
+	if age >= 8 and age < 18 and n % 17 == 0:
+		return "grau"
+	if age >= 16 and n % 9 == 1:
+		return "sol"
+	return ""
+
+
+static func _glasses(o: MO, j: Dictionary, lk: Dictionary) -> void:
+	## Armação na frente dos olhos: grau (aro fino, lente clara) ou sol (lente escura).
+	var kind: String = lk.get("glasses", "")
+	if kind == "":
+		return
+	var q := Head.params(j)
+	var sun := kind == "sol"
+	var frame := Color(0.1, 0.1, 0.11) if sun else Color(0.22, 0.18, 0.14)
+	var lens := Color(0.04, 0.045, 0.05) if sun else Color(0.72, 0.8, 0.86)
+	var hb := [[CABECA, 1.0]]
+	var hh: float = q["hh"]
+	var centers: Array[Vector3] = []
+	for s: int in [1, -1]:
+		var e := Head.eye_center(q, s)
+		e.z += 0.055
+		var p := Head.to_body(q, e)
+		centers.append(p)
+		var rw := 0.016 * hh * (1.15 if sun else 1.0)
+		var rh := 0.011 * hh
+		_blob(o, p, Vector3(rw, rh, 0.0035 * hh), lens, M_METAL, hb, 3, 10)
+		_blob(o, p, Vector3(rw * 1.18, rh * 1.22, 0.0022 * hh), frame, M_METAL, hb, 3, 12)
+	if centers.size() == 2:
+		var mid := ((centers[0] + centers[1]) * 0.5) + Vector3(0, 0.002 * hh, 0.004 * hh)
+		_blob(o, mid, Vector3(0.012 * hh, 0.003 * hh, 0.003 * hh), frame, M_METAL, hb, 2, 6)
+		for s: int in [0, 1]:
+			var side := 1.0 if s == 0 else -1.0
+			var hinge := centers[s] + Vector3(side * 0.014 * hh, 0.002 * hh, -0.004 * hh)
+			var ear := hinge + Vector3(side * 0.01 * hh, -0.004 * hh, -0.045 * hh)
+			_blob(o, hinge.lerp(ear, 0.5), Vector3(0.0022 * hh, 0.0022 * hh, 0.024 * hh), frame, M_METAL, hb, 2, 6)
 
 
 static func _hat(o: MO, j: Dictionary, lk: Dictionary) -> void:

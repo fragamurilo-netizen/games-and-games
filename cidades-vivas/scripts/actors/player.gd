@@ -355,6 +355,23 @@ func _drive(delta: float) -> void:
 func _unhandled_input(ev: InputEvent) -> void:
 	if ev.is_action_pressed("pausar"):
 		return
+	if ev.is_action_pressed("celular") and game and game.phone:
+		game.phone.toggle()
+		get_viewport().set_input_as_handled()
+		return
+	if ev.is_action_pressed("salvar") and game:
+		if SaveGame.write(game) and game.hud:
+			game.hud.toast("Partida salva.", "info")
+		get_viewport().set_input_as_handled()
+		return
+	if game and game.phone and game.phone.visible:
+		return
+	if ev.is_action_pressed("interagir") and game and game.missions and mode == FOOT:
+		var said: String = game.missions.talk()
+		if said != "":
+			game.hud.toast(said, "missao")
+			get_viewport().set_input_as_handled()
+			return
 	if mode == FISH:
 		if ev.is_action_pressed("interagir") or ev.is_action_pressed("veiculo"):
 			_stop_fishing()
@@ -431,6 +448,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 		binoculars_changed.emit(binoculars)
 	elif ev.is_action_pressed("buzina") and mode == DRIVE:
 		game.sim.scare(vehicle.global_position + vehicle.global_transform.basis.z * 6.0, 7.0, "buzina", false)
+		Bus.noise.emit(vehicle.global_position, 28.0, "buzina", vehicle)
 		game.hud.toast("Bííí!", "info")
 	elif ev.is_action_pressed("sirene") and mode == DRIVE and vehicle.is_police:
 		vehicle.siren_on = not vehicle.siren_on

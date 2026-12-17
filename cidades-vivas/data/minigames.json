@@ -1,0 +1,1089 @@
+{
+ "jogos": [
+  {
+   "id": "sinuca",
+   "nome": "Sinuca",
+   "categoria": "mesa",
+   "aposta": 20,
+   "premio": 80
+  },
+  {
+   "id": "bilhar",
+   "nome": "Bilhar",
+   "categoria": "mesa",
+   "aposta": 20,
+   "premio": 80
+  },
+  {
+   "id": "pebolim",
+   "nome": "Pebolim",
+   "categoria": "mesa",
+   "aposta": 20,
+   "premio": 80
+  },
+  {
+   "id": "dardos",
+   "nome": "Dardos",
+   "categoria": "mesa",
+   "aposta": 20,
+   "premio": 80
+  },
+  {
+   "id": "domino",
+   "nome": "Dominó",
+   "categoria": "mesa",
+   "aposta": 20,
+   "premio": 80
+  },
+  {
+   "id": "truco",
+   "nome": "Truco",
+   "categoria": "mesa",
+   "aposta": 20,
+   "premio": 80
+  },
+  {
+   "id": "buraco",
+   "nome": "Buraco",
+   "categoria": "mesa",
+   "aposta": 20,
+   "premio": 80
+  },
+  {
+   "id": "xadrez",
+   "nome": "Xadrez",
+   "categoria": "mesa",
+   "aposta": 20,
+   "premio": 80
+  },
+  {
+   "id": "damas",
+   "nome": "Damas",
+   "categoria": "mesa",
+   "aposta": 20,
+   "premio": 80
+  },
+  {
+   "id": "poquer",
+   "nome": "Pôquer",
+   "categoria": "mesa",
+   "aposta": 20,
+   "premio": 80
+  },
+  {
+   "id": "bingo",
+   "nome": "Bingo",
+   "categoria": "mesa",
+   "aposta": 20,
+   "premio": 80
+  },
+  {
+   "id": "carteado",
+   "nome": "Carteado",
+   "categoria": "mesa",
+   "aposta": 20,
+   "premio": 80
+  },
+  {
+   "id": "fliperama",
+   "nome": "Fliperama",
+   "categoria": "mesa",
+   "aposta": 20,
+   "premio": 80
+  },
+  {
+   "id": "caca_niquel",
+   "nome": "Caça-níquel",
+   "categoria": "mesa",
+   "aposta": 20,
+   "premio": 80
+  },
+  {
+   "id": "karaoke",
+   "nome": "Karaokê",
+   "categoria": "mesa",
+   "aposta": 20,
+   "premio": 80
+  },
+  {
+   "id": "surf",
+   "nome": "Surf",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "bodyboard",
+   "nome": "Bodyboard",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "stand_up",
+   "nome": "Stand-up",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "futebol",
+   "nome": "Futebol",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "pelada",
+   "nome": "Pelada",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "society",
+   "nome": "Society",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "futevolei",
+   "nome": "Futevôlei",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "altinha",
+   "nome": "Altinha",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "volei",
+   "nome": "Vôlei",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "de",
+   "nome": "de",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "praia",
+   "nome": "praia",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "basquete",
+   "nome": "Basquete",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "rua",
+   "nome": "rua",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "tenis",
+   "nome": "Tênis",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "skate",
+   "nome": "Skate",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "patins",
+   "nome": "Patins",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "ciclismo",
+   "nome": "Ciclismo",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "corrida",
+   "nome": "Corrida",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "maratona",
+   "nome": "Maratona",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "natacao",
+   "nome": "Natação",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "canoagem",
+   "nome": "Canoagem",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "remo",
+   "nome": "Remo",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "escalada",
+   "nome": "Escalada",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "rapel",
+   "nome": "Rapel",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "parapente",
+   "nome": "Parapente",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "mergulho",
+   "nome": "Mergulho",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "pesca",
+   "nome": "Pesca",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "esportiva",
+   "nome": "esportiva",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "golfe",
+   "nome": "Golfe",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "boxe",
+   "nome": "Boxe",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "jiu_jitsu",
+   "nome": "Jiu-jítsu",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "muay",
+   "nome": "Muay",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "thai",
+   "nome": "thai",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "capoeira",
+   "nome": "Capoeira",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "musculacao",
+   "nome": "Musculação",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "crossfit",
+   "nome": "Crossfit",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "ioga",
+   "nome": "Ioga",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "danca",
+   "nome": "Dança",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "salao",
+   "nome": "salão",
+   "categoria": "esporte",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "racha",
+   "nome": "Racha",
+   "categoria": "motor",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "kart",
+   "nome": "Kart",
+   "categoria": "motor",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "autodromo",
+   "nome": "Autódromo",
+   "categoria": "motor",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "motocross",
+   "nome": "Motocross",
+   "categoria": "motor",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "rally",
+   "nome": "Rally",
+   "categoria": "motor",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "lancha",
+   "nome": "lancha",
+   "categoria": "motor",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "jet",
+   "nome": "Jet",
+   "categoria": "motor",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "ski",
+   "nome": "ski",
+   "categoria": "motor",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "montaria",
+   "nome": "Montaria",
+   "categoria": "cavalo",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "cavalgada",
+   "nome": "Cavalgada",
+   "categoria": "cavalo",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "laco",
+   "nome": "Laço",
+   "categoria": "cavalo",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "rodeio",
+   "nome": "Rodeio",
+   "categoria": "cavalo",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "vaquejada",
+   "nome": "Vaquejada",
+   "categoria": "cavalo",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "cavalo",
+   "nome": "cavalo",
+   "categoria": "cavalo",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "hipismo",
+   "nome": "Hipismo",
+   "categoria": "cavalo",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "arar",
+   "nome": "Arar",
+   "categoria": "fazenda",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "plantar",
+   "nome": "Plantar",
+   "categoria": "fazenda",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "colher",
+   "nome": "Colher",
+   "categoria": "fazenda",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "ordenhar",
+   "nome": "Ordenhar",
+   "categoria": "fazenda",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "engenho",
+   "nome": "Engenho",
+   "categoria": "fazenda",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "rapadura",
+   "nome": "Rapadura",
+   "categoria": "fazenda",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "cafe",
+   "nome": "Café",
+   "categoria": "fazenda",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "farinha",
+   "nome": "Farinha",
+   "categoria": "fazenda",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "cerca",
+   "nome": "Cerca",
+   "categoria": "fazenda",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "trator",
+   "nome": "Trator",
+   "categoria": "fazenda",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "feira",
+   "nome": "Feira",
+   "categoria": "fazenda",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "leilao",
+   "nome": "Leilão",
+   "categoria": "fazenda",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "linha",
+   "nome": "linha",
+   "categoria": "agua",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "rede",
+   "nome": "rede",
+   "categoria": "agua",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "arpao",
+   "nome": "Arpão",
+   "categoria": "agua",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "vela",
+   "nome": "Vela",
+   "categoria": "agua",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "lancha",
+   "nome": "Lancha",
+   "categoria": "agua",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "caranguejo",
+   "nome": "Caranguejo",
+   "categoria": "agua",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "marisco",
+   "nome": "Marisco",
+   "categoria": "agua",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "boia",
+   "nome": "Boia",
+   "categoria": "agua",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "no",
+   "nome": "no",
+   "categoria": "agua",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "rio",
+   "nome": "rio",
+   "categoria": "agua",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "cozinhar",
+   "nome": "Cozinhar",
+   "categoria": "oficio",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "churrasco",
+   "nome": "Churrasco",
+   "categoria": "oficio",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "violao",
+   "nome": "Violão",
+   "categoria": "oficio",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "cavaquinho",
+   "nome": "Cavaquinho",
+   "categoria": "oficio",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "pandeiro",
+   "nome": "Pandeiro",
+   "categoria": "oficio",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "bateria",
+   "nome": "Bateria",
+   "categoria": "oficio",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "teclado",
+   "nome": "Teclado",
+   "categoria": "oficio",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "sanfona",
+   "nome": "Sanfona",
+   "categoria": "oficio",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "grafite",
+   "nome": "Grafite",
+   "categoria": "oficio",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "pintura",
+   "nome": "Pintura",
+   "categoria": "oficio",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "fotografia",
+   "nome": "Fotografia",
+   "categoria": "oficio",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "tatuagem",
+   "nome": "Tatuagem",
+   "categoria": "oficio",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "costura",
+   "nome": "Costura",
+   "categoria": "oficio",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "marcenaria",
+   "nome": "Marcenaria",
+   "categoria": "oficio",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "mecânica",
+   "nome": "Mecânica",
+   "categoria": "oficio",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "eletronica",
+   "nome": "Eletrônica",
+   "categoria": "oficio",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "programar",
+   "nome": "Programar",
+   "categoria": "oficio",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "jardinagem",
+   "nome": "Jardinagem",
+   "categoria": "oficio",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "artesanato",
+   "nome": "Artesanato",
+   "categoria": "oficio",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "cerâmica",
+   "nome": "Cerâmica",
+   "categoria": "oficio",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "cinema",
+   "nome": "Cinema",
+   "categoria": "lazer",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "teatro",
+   "nome": "Teatro",
+   "categoria": "lazer",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "show",
+   "nome": "Show",
+   "categoria": "lazer",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "museu",
+   "nome": "Museu",
+   "categoria": "lazer",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "zoologico",
+   "nome": "Zoológico",
+   "categoria": "lazer",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "aquario",
+   "nome": "Aquário",
+   "categoria": "lazer",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "roda_gigante",
+   "nome": "Roda-gigante",
+   "categoria": "lazer",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "bate_bate",
+   "nome": "Bate-bate",
+   "categoria": "lazer",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "circo",
+   "nome": "Circo",
+   "categoria": "lazer",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "festa",
+   "nome": "Festa",
+   "categoria": "noite",
+   "aposta": 20,
+   "premio": 80
+  },
+  {
+   "id": "antiguidades",
+   "nome": "antiguidades",
+   "categoria": "lazer",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "objetos",
+   "nome": "objetos",
+   "categoria": "lazer",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "beneficente",
+   "nome": "beneficente",
+   "categoria": "lazer",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "piquenique",
+   "nome": "Piquenique",
+   "categoria": "lazer",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "na",
+   "nome": "na",
+   "categoria": "noite",
+   "aposta": 20,
+   "premio": 80
+  },
+  {
+   "id": "laje",
+   "nome": "laje",
+   "categoria": "lazer",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "teleferico",
+   "nome": "Teleférico",
+   "categoria": "lazer",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "mirante",
+   "nome": "Mirante",
+   "categoria": "lazer",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "cachoeira",
+   "nome": "Cachoeira",
+   "categoria": "lazer",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "camping",
+   "nome": "Camping",
+   "categoria": "lazer",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "trilha",
+   "nome": "Trilha",
+   "categoria": "lazer",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "observatorio",
+   "nome": "Observatório",
+   "categoria": "lazer",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "balada",
+   "nome": "Balada",
+   "categoria": "noite",
+   "aposta": 20,
+   "premio": 80
+  },
+  {
+   "id": "mansao",
+   "nome": "mansão",
+   "categoria": "noite",
+   "aposta": 20,
+   "premio": 80
+  },
+  {
+   "id": "roleta",
+   "nome": "Roleta",
+   "categoria": "noite",
+   "aposta": 20,
+   "premio": 80
+  },
+  {
+   "id": "blackjack",
+   "nome": "Blackjack",
+   "categoria": "noite",
+   "aposta": 20,
+   "premio": 80
+  },
+  {
+   "id": "jogo",
+   "nome": "Jogo",
+   "categoria": "noite",
+   "aposta": 20,
+   "premio": 80
+  },
+  {
+   "id": "do",
+   "nome": "do",
+   "categoria": "noite",
+   "aposta": 20,
+   "premio": 80
+  },
+  {
+   "id": "bicho",
+   "nome": "bicho",
+   "categoria": "noite",
+   "aposta": 20,
+   "premio": 80
+  },
+  {
+   "id": "compras",
+   "nome": "Compras",
+   "categoria": "cotidiano",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "lavar",
+   "nome": "Lavar",
+   "categoria": "cotidiano",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "roupa",
+   "nome": "roupa",
+   "categoria": "cotidiano",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "limpar",
+   "nome": "Limpar",
+   "categoria": "cotidiano",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "a",
+   "nome": "a",
+   "categoria": "cotidiano",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "casa",
+   "nome": "casa",
+   "categoria": "cotidiano",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "passear",
+   "nome": "Passear",
+   "categoria": "cotidiano",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "com",
+   "nome": "com",
+   "categoria": "cotidiano",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "o",
+   "nome": "o",
+   "categoria": "cotidiano",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "cachorro",
+   "nome": "cachorro",
+   "categoria": "cotidiano",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "oficina",
+   "nome": "Oficina",
+   "categoria": "cotidiano",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "banco",
+   "nome": "Banco",
+   "categoria": "cotidiano",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "medico",
+   "nome": "Médico",
+   "categoria": "cotidiano",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "dentista",
+   "nome": "Dentista",
+   "categoria": "cotidiano",
+   "aposta": 0,
+   "premio": 80
+  },
+  {
+   "id": "cabeleireiro",
+   "nome": "Cabeleireiro",
+   "categoria": "cotidiano",
+   "aposta": 0,
+   "premio": 80
+  }
+ ]
+}

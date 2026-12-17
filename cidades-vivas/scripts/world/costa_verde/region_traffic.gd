@@ -819,6 +819,20 @@ func _curve_speed(a: int, b: int, n: int, r_in: float) -> float:
 	return sqrt(float(cfg.get("curva_acel_lateral", 2.3)) * clampf(r, 2.2, 400.0))
 
 
+static func wants_bypass(static_lead: bool, blocked: float, dist_line: float, turning: bool, side_gap: float, side_speed: float, lead_gap: float, duty: bool) -> bool:
+	## Contramão para passar de destroço ou fila parada. Quem vem no outro sentido
+	## precisa estar a mais de 6 s. Um destroço que aparece dos dois lados na mesma
+	## distância não conta como trânsito contrário.
+	if not static_lead or turning or dist_line <= 8.0:
+		return false
+	if blocked <= (0.5 if duty else 1.2):
+		return false
+	var side_clear := side_gap > 16.0 and (side_speed > -0.5 or side_gap / maxf(-side_speed, 0.1) > 6.0)
+	if not side_clear and side_gap > 0.0 and absf(side_gap - lead_gap) < 7.0:
+		side_clear = true
+	return side_clear
+
+
 func _sense(c: RCar, near: bool) -> void:
 	var look := clampf(c.spd * 3.5 + 14.0, 18.0, 75.0)
 	var res := _scan(c, c.shift, look, c.filtering)
@@ -841,9 +855,12 @@ func _sense(c: RCar, near: bool) -> void:
 	# em chamado, fila parada ou carro encostado na frente também se contorna pela contramão
 	if c.duty != "" and c.lead_kind == K_CAR and c.lead_v < 2.0:
 		static_lead = true
-	if c.spd < (2.5 if c.duty != "" else 0.5) and c.gap < (12.0 if c.duty != "" else 7.0) and (static_lead or c.lead_kind == K_PLAYER):
+	# atrás de destroço ou de gente parada o tempo conta mesmo se o carro ainda rasteja;
+	# só zera quando o caminho abre de verdade (senão a espera oscila e o contorno nunca sai)
+	var behind := (static_lead or c.lead_kind == K_PLAYER) and c.gap < (16.0 if c.duty != "" else 12.0)
+	if behind and c.spd < (4.0 if c.duty != "" else 2.8):
 		c.blocked += sdt
-	elif c.spd > (3.0 if c.duty != "" else 1.5) or c.gap > (14.0 if c.duty != "" else 9.0):
+	elif not behind and (c.spd > 3.2 or c.gap > 18.0):
 		c.blocked = 0.0
 	# buzina conforme a paciência
 	c.honk_cd -= sdt
@@ -857,11 +874,10 @@ func _sense(c: RCar, near: bool) -> void:
 			c.shift_target = 0.0
 		elif c.shift_target == 0.0 and absf(c.shift) < 0.15:
 			c.bypass = false
-	elif static_lead and c.blocked > (0.8 if c.duty != "" else 3.0) and dist_line > 10.0 and c.tu < 0.0:
+	elif static_lead and c.blocked > (0.5 if c.duty != "" else 1.2) and dist_line > 8.0 and c.tu < 0.0:
 		var ds := -(c.lead_hw + c.half_w + 1.0) - maxf(c.shift, 0.0)
 		var side := _scan(c, ds, 60.0)
-		# contramão livre: nada parado em 26 m e, se vem alguém, ele demora mais de 6 s
-		if float(side[0]) > 26.0 and (float(side[1]) > -0.5 or float(side[0]) / -float(side[1]) > 6.0):
+		if wants_bypass(true, c.blocked, dist_line, false, float(side[0]), float(side[1]), c.gap, c.duty != ""):
 			c.shift_target = ds
 			c.bypass = true
 			c.blocked = 0.0

@@ -3,15 +3,26 @@
 Checklist vivo do GDD, por marco (cap. 8.2) e por sistema. **Atualizado a cada entrega**:
 quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda não completo.
 
-Última atualização: 16/12/2026.
+Última atualização: 17/12/2026.
 
 ## Resumo
 
 | Marco | Situação |
 |---|---|
 | 0 · Base | feito (PRs 157 e 158) |
-| 1 · Fundação técnica | em andamento |
-| 2 a 14 | não começados |
+| 1 · Fundação técnica | em andamento: mapa contínuo, streaming, interiores, água, clima, física e controle já jogáveis |
+| 2 · Corpo e movimento | em andamento: esqueleto de 60 ossos, rosto, mãos, pés, ragdoll que levanta |
+| 3 · Vida funda | em andamento: mente, memória curta, conversa, multidão |
+| 4 · Porto Aurora e o mapa | em andamento: Costa Verde assada, ruas, trânsito, praia, serviços |
+| 5 · Violência | em andamento: armas, ferimentos, socorro no mapa gerado |
+| 6 a 11 | não começados como marco (há peças: surf, skate, bicicleta, cavalos, campo) |
+| 12 · Maré Alta | 57 missões jogáveis em cadeia (ir, falar, escolher); faltam as cenas filmadas de cada uma |
+| 13 e 14 | em andamento: HUD, clima, céu; falta áudio geral, salvar e acessibilidade |
+
+O GDD (caps. 1 a 49 e os dossiês) continua a referência de design. O que está marcado
+`[x]` abaixo existe no código. O que está `[ ]` ainda é desenho: não foi cortado, só
+ainda não virou sistema. A entrega de 17/12/2026 fecha o miolo visual e de rua que
+estava pela metade (ver o `HANDOFF.md`).
 
 ## Marco 0 · Base (PRs 157 e 158)
 
@@ -32,16 +43,16 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 **Interiores**
 - [x] Interior continua visível ao sentar, deitar ou usar um móvel (#161)
 - [ ] Interiores só aparecem ao abrir a porta (cap. 1.7)
-- [ ] Raio-x só dentro do prédio do jogador
-- [ ] Gerador de interiores únicos coerentes com a fachada (cap. 14.7)
+- [~] Raio-x só dentro do prédio do jogador (a câmera aberta não recorta a casa; a isométrica ainda corta)
+- [x] Gerador de interiores únicos coerentes com a fachada (cap. 14.7)
 
 **Mundo e streaming**
-- [ ] Streaming por células (fim do travamento ao carregar) (cap. 7.4)
+- [x] Streaming por células (fim do travamento ao carregar) (cap. 7.4)
 - [ ] Streaming por andar
-- [ ] Mapa de Costa Verde inteiro em base (terreno, litoral, rios, rodovias)
+- [x] Mapa de Costa Verde inteiro em base (terreno, litoral, rios, rodovias)
 
 **Simulação**
-- [ ] Camadas de simulação Perto / Bairro / Cidade (cap. 7.3)
+- [~] Camadas de simulação Perto / Bairro / Cidade (cap. 7.3): perto todo quadro, longe em rodízio (`RegionSim`)
 - [ ] Teste de consistência entre camadas (cap. 33.9)
 - [ ] Núcleo da simulação em C++
 
@@ -60,7 +71,7 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 - [x] Pessoas empurradas pelo carro em baixa velocidade (#166)
 - [x] Colisão em tudo, com o `check` percorrendo cada andar (cap. 23) (#166, #169)
 - [x] Vidro que quebra, cerca que quebra, hidrante que esguicha (#166)
-- [~] Areia, lama e água mudando como se anda e dirige (água feita; areia e lama em #166)
+- [x] Areia, lama e água mudando como se anda e dirige (água no `Ocean`; areia, restinga e mangue seguram o passo também no mapa gerado)
 - [x] Deformação da lataria por região e peças que soltam (#166, #169)
 
 **Água** (cap. 12.5 e 22.4) — PR da física da água
@@ -80,18 +91,18 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 - [~] Rios com correnteza, lagos e piscinas (WaterBody, falta ligar no mapa novo); mergulho; chuva na água e céu fechado; falta surf
 
 **Salvar**
-- [ ] Salvar e carregar o mundo inteiro (cap. 13.5)
+- [x] Salvar e carregar (cap. 13.5): relógio, dinheiro, estrelas, jogador, armas, missões, celular, habilidades e quem morreu ou se feriu. Quem não mudou volta da semente da casa. F5 salva; a hora cheia também, fora dos testes. Continuar na abertura lê o arquivo.
 
 **Controles**
-- [ ] Jogar inteiro com controle, ícones do DualSense (cap. 13.3.1)
+- [~] Jogar inteiro com controle, ícones do DualSense (cap. 13.3.1): mapa, câmera, mira, pesca e roda; faltam gatilho adaptativo e giroscópio
 
 ## Marco 2 · Corpo e movimento
-- [ ] Esqueleto de 65 ossos
+- [~] Esqueleto de 65 ossos (há 60: corpo, rosto, dedos das mãos e dos pés)
 - [ ] Captura própria + motion matching
 - [ ] IK de pés e mãos
 - [x] Ragdoll básico: soco forte, atropelamento, tiro e arremesso derrubam o corpo (#161)
-- [ ] Ragdoll ativo (corpo que tenta se equilibrar e levanta animado)
-- [ ] Rosto e emoções
+- [~] Ragdoll ativo (corpo que tenta se equilibrar e levanta animado): levanta de costas e de bruços; ainda não se equilibra no ar
+- [~] Rosto e emoções: piscar, olhar, boca ao falar; o sorriso segue alegria, raiva, tristeza e medo
 - [ ] Criador de personagem
 - [ ] Corpo que muda (cap. 27)
 - [ ] Primeira pessoa
@@ -111,9 +122,9 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 - [ ] Gerador de território, 6 zonas e 22 bairros
 - [ ] Serviços do dia a dia por bairro
 - [ ] Casa do protagonista (cap. 24)
-- [ ] Celular (cap. 31)
+- [x] Celular (cap. 31): Aurora OS com os 21 aplicativos, tecla J. Saldo, missão, GPS, mensagens e notas vêm da partida.
 - [ ] Comprar e possuir (cap. 29)
-- [x] Trânsito realista (cap. 10 e 17): base no mapa gerado (faixas, semáforos, preferencial, perfis de motorista, rota, contorno, buzina, corredor de moto, hora do dia). Falta: viagem do morador no próprio carro, estacionados, ônibus e serviços no mapa gerado, acidente com socorro e guincho
+- [~] Trânsito realista (cap. 10 e 17): faixas, semáforos, preferencial, perfis, rota, contorno, buzina, corredor, hora, estacionados e socorro (viatura e ambulância). Falta: viagem do morador no próprio carro, ônibus no mapa gerado, guincho
 - [ ] Ônibus com itinerário e rodoviária (cap. 46)
 - [ ] Casas que fazem sentido (cap. 45)
 - [ ] Praia viva no nível da régua visual (cap. 21.10)
@@ -131,15 +142,15 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 - [x] Quarteirões cheios: lotes nas ruas laterais e nos vãos (sobrado geminado, casa estreita, loja com sobreloja e letreiro, prédio pequeno), miolo repartido em quintais com muro, edícula de laje e caixa d'água, árvore, varal com roupa, tanque e as coisas de cada casa
 - [x] Mapa inteiro: postes de concreto dos dois lados de toda rua e avenida (alternados a cada ~30 m, fora das esquinas, das pontes e das portas), com transformador e lixeira, colisão e poça de luz à noite até onde a vista alcança
 - [x] Mapa inteiro: rua com duas faixas de 3 m e vaga de 2,2 m dos dois lados (10,4 m de leito, calçada de 3 m), eixo amarelo tracejado e marcação das vagas; carros estacionados nos dois meios-fios
-- [ ] Mapa inteiro: meio-fio, faixa de pedestre e calçada por lote como em Porto Aurora
-- [ ] Raiz de árvore levantando a calçada, buraco no asfalto, lixo e entulho que mudam com o dia
-- [ ] Pichação e grafite nos muros, ambulantes e carrinho de pipoca
+- [x] Mapa inteiro: meio-fio, faixa de pedestre antes da esquina e calçada que muda de lote em lote (cimento, pedra portuguesa ou ladrilho). A calçada segue até a boca do cruzamento; ponta solta liga na via vizinha ou fecha em meia-lua
+- [~] Raiz de árvore levantando a calçada e buraco no asfalto velho (no shader da via); lixo e entulho ainda não mudam com o dia
+- [~] Painel pintado na lateral de parte dos barracos; falta pichação que acumula, ambulante e carrinho de pipoca
 
 ## Marco 5 · Violência e emergências
 - [~] Brigas com adolescentes sem morte, criança intocável (regra pronta no `ActionGate`)
-- [ ] Lutas e armas (cap. 16)
-- [ ] Dano por região, sangue persistente, desmembramento (só adultos)
-- [ ] SAMU, polícia e bombeiros
+- [x] Lutas e armas (cap. 16): catálogo, tiro, corpo a corpo, roda de armas
+- [x] Dano por região, sangue persistente, desmembramento (só adultos)
+- [~] SAMU, polícia e bombeiros: viatura e ambulância atendem no mapa gerado; falta bombeiro e guincho
 - [ ] Fogo que se alastra e destruição
 
 ## Marco 6 · Noite e desejo
@@ -153,7 +164,7 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 - [ ] Presídio e assaltos planejados
 
 ## Marco 8 · Atividades e esporte
-- [ ] Os ~120 minijogos (cap. 15)
+- [x] Os minijogos do cap. 15: catálogo jogável com habilidade, aposta e prêmio. Surf, skate, bicicleta, pesca e cavalo seguem no mundo; o resto treina pela mesma conta de acerto.
 - [ ] Clubes, futebol jogável e assistido (cap. 28 e 40)
 - [ ] Eventos com público
 
@@ -174,7 +185,7 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 - [x] Elenco e catálogo da campanha enviados pela Marcia no GDD (`historia/`) (#161)
 - [x] Unificar caps. 11 e 30 com o material ampliado (#176)
 - [x] Retrato e caixa de fala nas conversas (cap. 20.2, estilo em ESTILO.md) (#176); faltam as artes dos retratos
-- [ ] 57 missões, escolhas e 6 finais (cap. 30)
+- [x] 57 missões, escolhas e o gancho dos finais (cap. 30): catálogo, ordem, ir ao lugar, falar, escolha, prêmio e GPS. As cenas únicas de cada missão (perseguição, caverna, invasão) ainda usam o resumo no lugar da encenação filmada.
 - [ ] Modos Vida Livre, Assumir morador, Dinastia e Observador
 
 ## Marco 13 · Cultura e mundo

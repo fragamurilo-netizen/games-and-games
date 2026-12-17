@@ -29,7 +29,11 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
 - `city/city_builder.gd` monta a cidade de `data/cities/*.json`: relevo (`terrain.gd`), mar,
   avenidas com canteiro, faixas, semáforos, PARE, placas, calçadas, praças, quadras, postes,
   árvores, pontos de ônibus, vagas e todos os prédios dos lotes.
-- Rua por cima disso, tudo regrado por `data/rua.json`:
+- No mapa gerado, `world/costa_verde/world_cell.gd` completa a rua: faixa de pedestre
+  antes da esquina, calçada por lote e meio-fio no `road.gdshader`, banco, lixeira e placa,
+  viela com poste e fio, e um acabamento na fachada (degrau, vaso, ar-condicionado, varal).
+- Som de buzina, freada e batida: `world/city_audio.gd` (`CityAudio`), ouvindo `Bus.noise`.
+- Rua da fatia feita à mão, tudo regrado por `data/rua.json`:
   `city/road_surface.gd` (`RoadSurface`, malha do asfalto com coordenadas da própria rua para o
   shader `rua.gdshader`: trilha de pneu, sarjeta, remendos, trincas, poças; tinta gasta pela
   idade da rua), `city/street_dressing.gd` (`StreetDressing`: calçada por lote, meio-fio,

@@ -104,8 +104,8 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		c *= 0.965 + 0.05 * tone;
 		apply_tx(tx, 0.55, 0.35, 0.18, c, dn);
 		// pele não é plástico: brilho baixo e espalhado, menos ainda no fundo dos poros
-		rough = 0.6 - 0.06 * tone + 0.12 * (1.0 - tx.b);
-		spec = 0.3 * mix(0.6, 1.0, tx.b);
+		rough = 0.72 - 0.05 * tone + 0.16 * (1.0 - tx.b);
+		spec = 0.2 * mix(0.5, 1.0, tx.b);
 		rim = 0.12;
 	} else if (m == 1) {
 		// malha: canelado fino, fibra e dobras

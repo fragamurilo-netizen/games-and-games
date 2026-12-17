@@ -32,6 +32,7 @@ var parts: VehicleBuilder.Parts
 var length := 4.3
 var width := 1.75
 var speed := 0.0               # m/s ao longo da frente (negativo = ré)
+var _squeal := 0.0             # segundos até a próxima freada cantar o pneu
 var steer := 0.0
 var health := 100.0
 var locked := true
@@ -317,6 +318,10 @@ func drive(delta: float, throttle: float, brake: float, steer_in: float, handbra
 	if handbrake:
 		speed = move_toward(speed, 0.0, brk * 0.6 * delta)
 	set_brake(brake > 0.0 and speed > 0.3 or handbrake)
+	_squeal = maxf(_squeal - delta, 0.0)
+	if _squeal <= 0.0 and absf(s_in) > 8.0 and (brake > 0.65 or handbrake):
+		_squeal = 1.6
+		Bus.noise.emit(global_position, 24.0, "freada", self)
 	# o chão limita tração e freio (asfalto quase nada; areia e lama patinam e seguram)
 	if not is_boat():
 		if _vy < -0.5:

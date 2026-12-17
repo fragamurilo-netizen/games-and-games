@@ -3,6 +3,59 @@
 Prompt para o próximo agente. Leia tudo antes de começar. Responda à Marcia sempre em
 português do Brasil.
 
+## Gráfico no PC da dona (RTX 3060)
+
+O padrão "alta" estava com grão de filme, nitidez que realçava o ruído, SSIL, névoa volumétrica em resolução baixa, SSR de 48 passos, sombra 8192 em 4 cascatas e MSAA 2x. Isso granulava a imagem e comia o quadro.
+
+Agora o padrão "alta" (o do `config.json`) fica limpo: grão zero, sem SSIL, sem névoa volumétrica, SSAO mais firme e com menos detalhe ruidoso, reflexo com 16 passos, sombra 4096 em 2 cascatas, TAA em vez de MSAA, e o relevo do chão com no máximo 5 passos de parallax. Ultra continua mais caro, também sem grão. O filtro de lente só aplica grão se o número for maior que zero.
+
+## Entrega seguinte · save, celular, Maré Alta, minijogos
+
+- Save versionado em `user://save/partida.json` (F5 e a cada hora fora dos testes). Continuar na abertura restaura relógio, dinheiro, estrelas, jogador, armas, missões, celular e habilidades. Mortos e feridos voltam; o resto da população sai da semente.
+- Celular na tecla J, Aurora OS, 21 aplicativos ligados ao saldo, à missão e ao GPS.
+- 57 missões em `data/story/mare_alta.json`, com as 5 escolhas. Cada uma é um nó de fala (`DialogueGraph`): a linha, as opções e o fim. A caixa de retrato abre quando o elenco existe. Ir ao marcador, falar (E) ou escolher. O prêmio entra no Banco Sol e toca um clique.
+- Catálogo do cap. 15 em `data/minigames.json` (mais de 120), com habilidade, aposta e prêmio. Teste: `--tool=story_test`.
+- Contorno do carro quebrado: a espera não zera enquanto o destroço continua na frente, e um destroço que aparece dos dois lados na mesma distância não trava a contramão.
+
+Ainda não é o GDD inteiro: cada missão ainda não tem a encenação própria (perseguição, caverna, invasão, baile). Facções, presídio jogável, os 10 mil acontecimentos e a economia doméstica completa continuam no papel.
+
+## Entrega de 17/12/2026 · ruas, cidade e gente
+
+Pedido seguinte do dono, fechado nesta mesma entrega:
+
+- **Ruas cortadas.** Ponta que para a até 8 m do eixo de outra via é puxada até ela na malha e vira cruzamento. A calçada e o meio-fio não somem mais no quarteirão inteiro em volta da esquina: param na boca e ganham um canto. Ponta que não acha ninguém fecha em meia-lua. Banco e lixeira não nascem em cima de prédio. O grafo de carro continua com o encaixe em T de antes (meia largura + 5 m), para não mudar o contorno do trânsito.
+- **Organização.** O zoneamento dos 300 mil prédios continua o do mapa assado (não dá para redesenhar a cidade sem assar de novo). O que se via solto — calçada interrompida, rua no vazio, móvel no meio do lote — foi o que esta entrega corrigiu na hora de montar a célula.
+- **NPCs.** O caminho a pé tira laço, fica na calçada da direita e, na curva fechada, atravessa pelo meio do cruzamento em vez de cortar a quina. Na faixa, espera carro que vem na frente (o da faixa ao lado não conta). Adulto para dois segundos na calçada de vez em quando. Se a rota trava mais de 1,6 s, pula o ponto.
+
+## Entrega de 17/12/2026 · rua, gente e som
+
+O GDD (caps. 1–49) segue sendo o desenho completo. Esta entrega não fecha os marcos 6 a 12
+(missões, os ~120 minijogos, facções, celular, salvar). Fecha o que estava pela metade no
+mapa, no corpo e no retorno do trânsito, e o `docs/gdd/PROGRESSO.md` passou a bater com o
+código.
+
+Feito:
+- Mapa gerado: faixa de pedestre antes da esquina; calçada por lote (cimento, pedra
+  portuguesa ou ladrilho) e meio-fio de concreto, granito ou caiado; raiz na calçada e
+  buraco no asfalto velho; banco, lixeira e placa na calçada; viela com poste, fio e
+  calçada estreita; degrau, vaso, ar-condicionado, varal e painel pintado nos prédios.
+- Gente: mandíbula com gônio, têmpora preenchida, nuca e crânio menos em bulbo, orelha com
+  hélice mais funda, cabelo liso sem fechar em capacete, pele menos brilhante. Óculos de
+  grau e de sol por idade (sorteio estável; o protagonista não ganha sozinho). Quem espera
+  encosta, debruça ou olha o celular. O sorriso segue a emoção e a boca mexe na conversa.
+  Areia, restinga e mangue seguram o passo no mapa gerado.
+- Carros: maçaneta em cada porta e para-barro atrás da roda de trás. O protagonista de
+  fallback usa camisa curta, cinto e um tom de pele um pouco mais quente.
+- Som: buzina (H e o trânsito), freada forte e batida saem em áudio sintetizado
+  (`scripts/world/city_audio.gd`), mais baixo quanto mais longe da câmera.
+
+Ainda em aberto, na ordem em que mais se sente ao jogar:
+1. Viagem do morador no próprio carro, ônibus no mapa gerado, guincho e bombeiro.
+2. As 57 missões da Maré Alta e os retratos pintados.
+3. Salvar a partida. Celular. Os minijogos que o cap. 15 lista e ainda não existem.
+4. Forma da cabeça ainda é grelha esculpida: o próximo salto é volume assado (crânio,
+   mandíbula, nariz) em vez de só gaussianas.
+
 Frente de cavalos e pesca: veja `docs/HANDOFF-cavalos-pesca.md`.
 
 ## Contexto

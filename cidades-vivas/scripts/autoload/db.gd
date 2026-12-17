@@ -33,6 +33,9 @@ var rides: Dictionary = {}          # bicicleta, skate e surf (data/rides.json)
 var horses: Dictionary = {}         # raças, pelagens, nomes e montaria (data/horses.json)
 var animals: Dictionary = {}        # bichos do campo e do mato (data/animais.json)
 var fishing: Dictionary = {}        # peixes, iscas, águas e briga (data/fishing.json)
+var story: Dictionary = {}          # campanha Maré Alta (data/story/mare_alta.json)
+var characters: Dictionary = {}     # elenco da história (data/personagens.json)
+var minigames: Dictionary = {}      # catálogo do cap. 15 (data/minigames.json)
 var interiors: Dictionary = {}      # regras do gerador de interiores (data/interiors/*.json, por nome do arquivo)
 var errors: PackedStringArray = []
 
@@ -71,6 +74,9 @@ func load_all() -> void:
 	horses = _read("horses.json", {})
 	animals = _read("animais.json", {})
 	fishing = _read("fishing.json", {})
+	story = _read("story/mare_alta.json", {})
+	characters = _by_id(_read("personagens.json", []))
+	minigames = _read("minigames.json", {})
 	buildings = _read_dir("buildings")
 	cities = _read_dir("cities")
 	# catálogos extras: data/objects/*.json e data/vehicles/*.json somam aos arquivos principais

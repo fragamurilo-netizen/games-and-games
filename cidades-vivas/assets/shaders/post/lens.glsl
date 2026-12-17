@@ -54,10 +54,11 @@ void main() {
 	}
 	float r = length(c * vec2(p.size.x / p.size.y, 1.0)) / 0.9;
 	col *= 1.0 - p.vignette * smoothstep(0.35, 1.1, r);
-	float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
-	float g = hash(vec2(px) + fract(p.time * 13.7) * 100.0) - 0.5;
-	// mais grão no escuro, mas sem virar chiado (à noite o grão já vem maior do Atmosphere)
-	float amt = p.grain * mix(1.15, 0.4, clamp(lum * 4.0, 0.0, 1.0));
-	col *= 1.0 + g * amt;
+	if (p.grain > 0.001) {
+		float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+		float g = hash(vec2(px) + fract(p.time * 13.7) * 100.0) - 0.5;
+		float amt = p.grain * mix(0.55, 0.25, clamp(lum * 4.0, 0.0, 1.0));
+		col *= 1.0 + g * amt;
+	}
 	imageStore(color_image, px, vec4(col, base.a));
 }
