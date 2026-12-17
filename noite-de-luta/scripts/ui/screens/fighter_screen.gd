@@ -107,6 +107,11 @@ func _header_body(w: GameWorld, f: Fighter, card: VBoxContainer) -> void:
 	tag.add_theme_color_override(&"font_color", ChampBelt.GOLD if champ else UIColors.MUTED)
 	v.add_child(UIKit.fit_font(tag, 15))
 	var pfp := Rankings.p4p_rank(w, f) if f.is_pro() and not f.retired else 0
+	if Bmf.holder(w) == f:
+		var bm := UIKit.label("Cinturão BMF", "Eyebrow")
+		bm.uppercase = true
+		bm.add_theme_color_override(&"font_color", ChampBelt.GOLD)
+		v.add_child(bm)
 	if pfp > 0:
 		var pl := UIKit.label("#%d peso por peso" % pfp, "Eyebrow")
 		pl.uppercase = true
@@ -416,6 +421,9 @@ func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 		if w.is_user_fighter(f):
 			cards.append(_plan_card(w, f))
 		cards.append(_potential_card(w, f))
+		var road := _ufc_road_card(w, f)
+		if road != null:
+			cards.append(road)
 		var rv := _rivals_card(w, f)
 		if rv != null:
 			cards.append(rv)
@@ -431,6 +439,23 @@ func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	for x: Control in cards:
 		c.add_child(x)
 	columnize(c, 2, 2)
+
+
+## 3.31: quem está fora do UFC vê o degrau em que está e o que falta para o contrato (UfcPath).
+func _ufc_road_card(w: GameWorld, f: Fighter) -> Control:
+	if not Promotions.ready(w) or not f.is_pro() or Promotions.on_roster(w, f):
+		return null
+	var st := UfcPath.status(w, f)
+	if st.stage == "dentro":
+		return null
+	var card := UIKit.card("Card", UITokens.S1)
+	card.add_child(UIKit.label("Rumo ao UFC", "Section"))
+	card.add_child(UIKit.colored(String(st.label), UfcPath.stage_color(String(st.stage)), "H3", true))
+	for m: String in st.missing:
+		card.add_child(UIKit.label("Falta: " + m, "Small", true))
+	for r: String in st.route:
+		card.add_child(UIKit.label(r, "Small", true))
+	return UIKit.card_panel(card)
 
 
 ## O atleta: de frente na balança e de lado na guarda da escola dele, vivo (balança, respira,
@@ -814,8 +839,14 @@ func _carreira(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	if not RealWorld.is_real_fighter(f):
 		sum.add_child(UIKit.kv(I18n.t("Vitórias no 1º round"), str(AthleteKit.first_round_wins(w, f))))
 		sum.add_child(UIKit.kv("Cartel amador", "%d-%d" % [int(f.amateur.get("w", 0)), int(f.amateur.get("l", 0))]))
-	if f.titles_won > 0:
-		sum.add_child(UIKit.kv("Cinturões", "%d (%d defesas)" % [f.titles_won, f.title_defenses], UIColors.GOLD))
+	# 3.31: cada cinturão com a categoria, o que ele tem hoje primeiro (ver BeltBook).
+	for it: Dictionary in BeltBook.summary(w, f):
+		var bl := UIKit.vbox(0)
+		bl.add_child(UIKit.colored(String(it["text"]), ChampBelt.GOLD if bool(it["gold"]) else UIColors.TEXT, "H3", true))
+		bl.add_child(UIKit.label(String(it["detail"]), "Small", true))
+		sum.add_child(bl)
+	for mv: String in WeightPlan.moves_lines(w, f):
+		sum.add_child(UIKit.label(mv, "Small", true))
 	for hn: String in Legacy.honors(w, f):
 		var hl := UIKit.colored(hn, UIColors.GOLD, "Small", true)
 		sum.add_child(UIKit.tap_row(hl, func(): UIManager.push("legacy", {"tab": "hall" if hn.begins_with("Hall") else "premios"})))
@@ -967,8 +998,11 @@ func _fight_row(w: GameWorld, hst: Dictionary) -> Control:
 	var res := String(hst["res"])
 	var top := UIKit.hbox(UITokens.S2)
 	top.add_child(AthleteKit.result_tag(res))
-	if bool(hst.get("title", false)):
-		top.add_child(UIKit.kicker("Cinturão", UIColors.ACCENT))
+	# 3.31: a etiqueta diz qual cinturão (categoria, interino, BMF): a disputa numa categoria
+	# vizinha não se confunde com as defesas na dele.
+	var belt := BeltBook.tag(w, hst)
+	if belt != "":
+		top.add_child(UIKit.kicker(belt, UIColors.ACCENT))
 	var when := UIKit.label(GameWorld.fight_date_text(int(hst["week"]), true).trim_prefix("sáb, "), "Small")
 	when.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	when.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

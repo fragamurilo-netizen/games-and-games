@@ -1230,10 +1230,7 @@ static func _candidate(w: GameWorld, f: Fighter) -> Dictionary:
 	if not belt and (wins < 3 or wins <= defeats or f.streak < 1 or idle > 60):
 		return {}
 	var form := _form(w, f, false)
-	var score := f.level() * 0.60 + minf(wins, 10) * 1.2 + 12.0 * wins / maxi(1, wins + defeats)
-	score += float(form.score) * 4.0 + clampi(f.streak, -2, 5) * 2.0
-	score += (15.0 if belt else 0.0) + (3.0 if w.age_of(f) <= 26 else 0.0)
-	score -= maxf(0.0, float(idle - 26) / 3.0) + maxi(0, w.age_of(f) - 33)
+	var score := prospect_score(w, f, form)
 	var reason := Fmt.plural(f.streak, "vitória consecutiva", "vitórias consecutivas") if f.streak > 1 else "Vitória na última luta"
 	if belt:
 		reason = "Cinturão do %s" % circuit_name(circuit_of(f))
@@ -1244,6 +1241,21 @@ static func _candidate(w: GameWorld, f: Fighter) -> Dictionary:
 	elif defeats == 0:
 		reason = "%d vitórias sem derrota" % wins
 	return {"id": f.id, "div": f.division, "score": roundi(score), "reason": reason}
+
+
+## A nota do olheiro do UFC para quem está fora (a mesma da contratação; 62 ou mais assina quando
+## abre vaga). `form` é o `_form` de fora do UFC ({} para calcular aqui).
+static func prospect_score(w: GameWorld, f: Fighter, form: Dictionary = {}) -> float:
+	if form.is_empty():
+		form = _form(w, f, false)
+	var wins := int(f.record.w)
+	var defeats := int(f.record.l)
+	var idle := w.week - f.last_fight_week
+	var score := f.level() * 0.60 + minf(wins, 10) * 1.2 + 12.0 * wins / maxi(1, wins + defeats)
+	score += float(form.score) * 4.0 + clampi(f.streak, -2, 5) * 2.0
+	score += (15.0 if _holds_cont_belt(w, f) else 0.0) + (3.0 if w.age_of(f) <= 26 else 0.0)
+	score -= maxf(0.0, float(idle - 26) / 3.0) + maxi(0, w.age_of(f) - 33)
+	return score
 
 
 static func prospects(w: GameWorld, div: String = "") -> Array:

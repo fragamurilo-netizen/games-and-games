@@ -13,6 +13,8 @@ var title: bool = false
 var main_event: bool = false
 ## Vale o cinturão interino (campeão fora de combate). Ver Titles.
 var interim: bool = false
+## Vale o cinturão BMF (3.31): o título simbólico do "mais casca-grossa", fora das categorias. Ver Bmf.
+var bmf: bool = false
 ## Lugar no card combinado na negociação: 0 = o matchmaker decide, 1 = card principal,
 ## 2 = co-principal, 3 = luta principal. Ver Card.
 var billing: int = 0
@@ -125,6 +127,8 @@ func to_dict() -> Dictionary:
 		d["log"] = log
 	if interim:
 		d["int"] = true
+	if bmf:
+		d["bmf"] = true
 	if billing != 0:
 		d["bill"] = billing
 	if not press.is_empty():
@@ -161,6 +165,7 @@ static func from_dict(d: Dictionary) -> Bout:
 	x.weigh = d.get("weigh", {})
 	x.title_for = int(d.get("tf", -1))
 	x.interim = bool(d.get("int", false))
+	x.bmf = bool(d.get("bmf", false))
 	x.billing = int(d.get("bill", 0))
 	x.press = d.get("press", {})
 	x.belt = String(d.get("belt", ""))

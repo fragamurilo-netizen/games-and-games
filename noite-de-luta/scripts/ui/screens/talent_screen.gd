@@ -39,6 +39,9 @@ func refresh() -> void:
 		return
 	UIManager.refresh_chrome()
 	var tabs := [["radar","Em alta"], ["events","Viagens"], ["reports","Relatórios"]]
+	# 3.31: o radar de quem está fora do UFC e o que falta para cada um (UfcPath).
+	if Promotions.ready(w):
+		tabs.insert(0, ["rumo", "Rumo ao UFC"])
 	if expanded:
 		tabs.push_front(["ufc","Mercado UFC"])
 		tabs.insert(1,["moves","Movimentações"])
@@ -67,9 +70,13 @@ func refresh() -> void:
 		filters = [["all","Candidatos"],["renew","Fim de contrato"],["comeback","Ex-UFC"],["roster","Elenco"]]
 	elif view == "reports":
 		filters = [["all","Todos"],["visit","Viagens"],["seen","Observados"],["watch","Em estudo"],["follow","Seguindo"]]
+	elif view == "rumo":
+		filters = [["all","Todos"],["pronto","Prontos"],["perto","Perto"],["longe","Longe"],["follow","Seguindo"]]
+		if not w.is_president():
+			filters.insert(4, ["mine","Minha equipe"])
 	controls.add_child(UIKit.scroll_tabs(filters, focus, _filter))
 	var divs: Array = [["","Todas"]]
-	for item: Dictionary in (Promotions.divisions(w) if view in ["ufc","moves"] else DataDB.divisions()):
+	for item: Dictionary in (Promotions.divisions(w) if view in ["ufc","moves","rumo"] else DataDB.divisions()):
 		divs.append([item.id,Matchmaker.division_short(item.id)])
 	controls.add_child(UIKit.scroll_tabs(divs,weight,_division))
 	var field := LineEdit.new()
@@ -204,6 +211,27 @@ func _build(w: GameWorld) -> void:
 				_entry(w,f,row.reason,origin)
 	elif view == "reports":
 		_reports(w)
+	elif view == "rumo":
+		var pos := {}
+		for row: Dictionary in UfcPath.board(w, weight):
+			var f := w.fighter(int(row.id))
+			if f == null or (focus in ["pronto","perto","longe"] and row.stage != focus) or (focus == "follow" and not w.is_followed(f)) or (focus == "mine" and not w.is_user_fighter(f)):
+				continue
+			pos[f.division] = int(pos.get(f.division, 0)) + 1
+			var note := String(row.label)
+			if not (row.missing as Array).is_empty():
+				note += "  ·  falta: " + ", ".join(row.missing)
+			elif not (row.route as Array).is_empty():
+				note += "  ·  " + String(row.route[0])
+			var mv := int(row.move)
+			var tag := "Nº %d no radar" % int(pos[f.division]) if weight != "" else Matchmaker.division_short(f.division)
+			if mv == 999:
+				tag += "  ·  novo"
+			elif mv > 0:
+				tag += "  ·  subiu %d" % mv
+			elif mv < 0:
+				tag += "  ·  caiu %d" % -mv
+			_entry(w, f, note, tag, UIColors.D_GREEN if row.stage == "pronto" else (UIColors.D_ORANGE if row.stage == "perto" else UIColors.D_MUTED))
 	else:
 		var pool := w.fighters.values().filter(func(f: Fighter) -> bool: return _matches(w,f))
 		Scouting.sort_market(w,pool)

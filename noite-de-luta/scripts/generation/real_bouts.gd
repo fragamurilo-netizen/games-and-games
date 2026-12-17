@@ -6,7 +6,9 @@ extends RefCounted
 ## continuam sorteadas, mas sempre antes da estreia (ou depois da saída, para quem deixou o UFC).
 ##
 ## Cada item do arquivo: [data AAAA-MM-DD, V/D/E/SR, adversário, método, detalhe, round, m:ss,
-## evento, cinturão 0/1, identificador do adversário no UFCStats].
+## evento, cinturão, identificador do adversário no UFCStats, categoria da luta]. 3.31: o cinturão
+## diz o tipo (0 nenhum, 1 cinturão, 2 interino, 3 BMF, 4 final de torneio: TUF ou Road to UFC) e a
+## categoria ("M70"...) separa a disputa numa categoria vizinha das defesas na dele.
 ##
 ## 3.23: quem é das outras ligas (PFL do elenco, ONE, KSW, Oktagon, ACA, RIZIN) tem a carreira
 ## da ESPN em `data/world/lutas_ligas.json` (feito por `tools/lutas_ligas.py`), pela chave
@@ -159,10 +161,20 @@ static func entry(w: GameWorld, f: Fighter, b: Array) -> Dictionary:
 	var method := String(b[3])
 	if not method in ["KO", "TKO", "FIN", "DEC", "EMP", "SR"]:
 		method = "DEC"
-	return {"method": method, "detail": String(b[4]), "round": int(b[5]), "time": secs, "week": wk,
+	var kind := int(b[8]) if b.size() > 8 else 0
+	var out := {"method": method, "detail": String(b[4]), "round": int(b[5]), "time": secs, "week": wk,
 		"opp": o.id if o != null else -1, "opp_name": o.display_name() if o != null else String(b[2]),
 		"opp_nation": o.nation if o != null else "", "res": String(b[1]), "event": String(b[7]), "tier": tier_of(String(b[7])),
-		"title": int(b[8]) == 1, "bout": -1, "past": true, "real": true}
+		"title": kind == 1, "bout": -1, "past": true, "real": true}
+	if kind == 2:
+		out["interim"] = true
+	elif kind == 3:
+		out["bmf"] = true
+	elif kind == 4:
+		out["final"] = true
+	if b.size() > 10 and String(b[10]) != "":
+		out["div"] = String(b[10])
+	return out
 
 
 ## Quem ainda luta no UFC chega ao jogo com a última luta na data de verdade.

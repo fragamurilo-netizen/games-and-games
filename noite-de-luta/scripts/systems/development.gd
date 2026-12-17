@@ -375,9 +375,30 @@ static func _maybe_change_division(w: GameWorld, f: Fighter, age: int) -> void:
 	var losses := recent.filter(func(h: Dictionary) -> bool: return String(h["res"]) == "D").size()
 	var to := -1
 	var why := ""
+	# 3.31: os motivos de verdade para trocar de peso. O corpo cresceu; o companheiro de equipe é o
+	# campeão; duas derrotas para o mesmo campeão fecham o caminho; e a idade pesa no corte.
+	var rank := w.rank_of(f)
+	var champ := w.fighter(int(w.champions.get(f.division, -1)))
+	var cut_here := WeightPlan.cut_for(f, f.division)
+	var up_ok := idx < divs.size() - 1 and Promotions.has_division(w, String(divs[idx + 1]["id"]))
+	var down_ok := idx > 0 and Promotions.has_division(w, String(divs[idx - 1]["id"])) and WeightPlan.cut_for(f, String(divs[idx - 1]["id"])) < WeightPlan.DANGER
+	var lost_to_champ := 0
+	if champ != null:
+		for h: Dictionary in f.history:
+			if int(h.get("opp", -1)) == champ.id and String(h.get("res", "")) == "D" and bool(h.get("title", false)):
+				lost_to_champ += 1
 	if idx < divs.size() - 1 and f.natural_kg > limit * 1.2 and w.rng.randf() < 0.12:
 		to = idx + 1
 		why = "não consegue mais bater o peso"
+	elif champ != null and champ.team_id >= 0 and champ.team_id == f.team_id and rank >= 1 and rank <= 6 and (up_ok or down_ok) and w.rng.randf() < 0.15:
+		to = idx - 1 if down_ok and cut_here < WeightPlan.SAFE else (idx + 1 if up_ok else idx - 1)
+		why = "não luta com %s, companheiro de equipe e campeão da categoria" % champ.display_name()
+	elif lost_to_champ >= 2 and rank >= 1 and rank <= 6 and age < 34 and (up_ok or down_ok) and w.rng.randf() < 0.1:
+		to = idx - 1 if down_ok and cut_here < WeightPlan.SAFE else (idx + 1 if up_ok else idx - 1)
+		why = "perdeu duas vezes para o campeão %s e vai buscar o cinturão em outra categoria" % champ.display_name()
+	elif up_ok and age >= 32 and cut_here >= 0.11 and w.rng.randf() < 0.012:
+		to = idx + 1
+		why = "aos %d anos, o corte de %d%% pesa demais" % [age, int(round(cut_here * 100.0))]
 	elif idx > 0 and losses >= 2 and f.natural_kg < float(divs[idx - 1].get("limit_kg", 0.0)) * 1.17 and age < 33 and w.rng.randf() < 0.1:
 		to = idx - 1
 		why = "depois de %d derrotas, tenta a sorte numa categoria abaixo" % losses
@@ -386,7 +407,7 @@ static func _maybe_change_division(w: GameWorld, f: Fighter, age: int) -> void:
 		why = "%s de cortar peso depois de %d derrotas" % ["cansada" if f.is_female() else "cansado", losses]
 	elif idx < divs.size() - 1 and f.title_defenses >= 3 and f.streak >= 4 and w.rng.randf() < 0.04:
 		to = idx + 1
-		why = "busca um segundo cinturão numa categoria acima"
+		why = "ex-campeão, vai buscar o cinturão da categoria de cima"
 	elif idx > 0 and not Promotions.has_division(w, f.division) and f.streak >= 2 and age < 34 \
 			and f.natural_kg < float(divs[idx - 1].get("limit_kg", 0.0)) * 1.22 and w.rng.randf() < 0.08:
 		# Mundo real: o UFC fechou o peso-pena feminino; quem vence desce para os galos para entrar.

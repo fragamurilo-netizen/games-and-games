@@ -53,6 +53,20 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 3.31.0 (código 174, `Portraits.VERSION` 69)
+
+Rodada 146 do HANDOFF, branch `claude/project-thread-kkcx2x`, sobre a 3.29.0
+(a 3.30.0 do PR #175 ficou de fora).
+
+- Ranking do painel (`Rankings.shifted`): o top 15 só mexe por resultado e
+  quem fica parado escorrega. Compare com `tools/ranking_probe.gd`.
+- Cada luta de cinturão diz a categoria e o tipo (`BeltBook`, campos 8 e 10 de
+  `lutas_ufc.json`); a ficha lista os cinturões por categoria e as trocas de
+  peso com o motivo (`WeightPlan.moves_lines`).
+- Cinturão BMF (`Bmf`), superluta de campeões na categoria de cima
+  (`Superfight`) e o radar **Rumo ao UFC** (`UfcPath`). Veja
+  `tools/cinturoes_probe.gd`.
+
 ## O que entrou na 3.29.0 (código 172, `Portraits.VERSION` 69)
 
 Rodada 144 do HANDOFF, branch `claude/project-thread-whcbj8`, sobre a 3.28.0.

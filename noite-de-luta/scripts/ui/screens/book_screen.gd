@@ -252,6 +252,14 @@ func _offer_sheet(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter) -> voi
 		opts.add_child(ib)
 		var out := Titles.champion_out(w, fa.division)
 		opts.add_child(UIKit.label("%s. O vencedor fica com o interino e enfrenta o campeão na volta." % (out.substr(0, 1).to_upper() + out.substr(1)), "Small", true))
+	# 3.31: o presidente do UFC pode pôr o cinturão BMF em jogo (Bmf.reason).
+	state["bmf"] = false
+	if not bool(state["title"]) and not can_interim and Bmf.reason(w, fa, fb) == "":
+		var bb := CheckButton.new()
+		bb.text = "Valendo o cinturão BMF (5 rounds)"
+		bb.custom_minimum_size.y = UITokens.H_BUTTON_SM
+		bb.toggled.connect(func(on: bool): state["bmf"] = on)
+		opts.add_child(bb)
 	var mb := CheckButton.new()
 	mb.text = "Luta principal da noite"
 	mb.button_pressed = bool(state["main"])
@@ -276,6 +284,8 @@ func _offer_sheet(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter) -> voi
 		UIManager.close_modal()
 		GameManager.save_now()
 		if bool(r["ok"]):
+			if bool(state["bmf"]) and not bool(state["title"]) and w.bout(int(r.get("bout", -1))) != null:
+				Bmf.mark(w, w.bout(int(r["bout"])))
 			Sfx.play("sign", -4.0)
 			UIManager.toast(String(r["text"]), UIColors.GREEN)
 			UIManager.back()

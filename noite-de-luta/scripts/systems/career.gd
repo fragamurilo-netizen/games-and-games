@@ -289,6 +289,10 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 			(f.history.back() as Dictionary)["dethroned"] = true
 		if b.interim:
 			(f.history.back() as Dictionary)["interim"] = true
+		if b.bmf:
+			(f.history.back() as Dictionary)["bmf"] = true
+		# 3.31: a categoria da luta, para separar a disputa numa categoria vizinha das lutas na dele.
+		(f.history.back() as Dictionary)["div"] = b.division
 		f.last_fight_week = w.week
 		f.bout_id = -1
 		if f.contract.has("fights"):
@@ -614,6 +618,7 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 		Signing.cpu_signings(w)
 		Signing.cpu_moves(w)
 		Scouting.month(w)
+		UfcPath.month(w)
 		t = _lap("mês (elenco, base, mercado, vida)", t)
 	Scouting.week(w)
 	t = _lap("olheiros", t)
@@ -633,6 +638,8 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	Rivalry.week(w)
 	t = _lap("rivalidades", t)
 	Titles.week(w)
+	Bmf.week(w)
+	Superfight.week(w)
 	t = _lap("cinturões", t)
 	TVDeal.week(w)
 	t = _lap("TV", t)

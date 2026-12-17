@@ -6,7 +6,10 @@ Execute na raiz do jogo com a pasta dos CSVs do UFCStats (mesma revisão de ufc_
 
 Grava data/world/lutas_ufc.json: identificador do UFCStats → lista, da mais antiga para a mais
 nova, de [data AAAA-MM-DD, resultado V/D/E/SR, adversário, método KO/TKO/FIN/DEC/EMP/SR, detalhe,
-round, tempo m:ss, evento, cinturão 0/1, identificador do adversário no elenco (vazio se ele não estiver). O jogo usa essa lista no lugar das lutas reconstruídas
+round, tempo m:ss, evento, cinturão (0 nenhum, 1 cinturão, 2 interino, 3 BMF, 4 final de torneio: TUF ou
+Road to UFC), identificador do adversário no elenco (vazio se ele não estiver), categoria da luta (M70...,
+vazio no peso combinado ou aberto). A categoria e o tipo de cinturão separam, por exemplo, a disputa do
+cinturão dos leves de Volkanovski (campeão dos penas) das defesas dele nos penas. O jogo usa essa lista no lugar das lutas reconstruídas
 na liga (PastFights): antes, as lutas reais que não eram de cinturão viravam lutas inventadas em
 circuitos regionais, algumas com data recente em eventos onde o atleta lutou há muitos anos.
 """
@@ -59,6 +62,35 @@ def method_of(result, method, detail):
 	return "DEC", "decisão"
 
 
+DIVS = {"Flyweight": "M57", "Bantamweight": "M61", "Featherweight": "M66", "Lightweight": "M70", "Welterweight": "M77",
+	"Middleweight": "M84", "Light Heavyweight": "M93", "Heavyweight": "M120", "Women's Strawweight": "F52",
+	"Women's Flyweight": "F57", "Women's Bantamweight": "F61", "Women's Featherweight": "F66"}
+## O cinturão BMF não aparece no UFCStats: as lutas que valeram o título, pela data e pelo par.
+BMF = {("2019-11-02", "Jorge Masvidal", "Nate Diaz"), ("2023-07-29", "Justin Gaethje", "Dustin Poirier"),
+	("2024-04-13", "Max Holloway", "Justin Gaethje"), ("2025-07-19", "Max Holloway", "Dustin Poirier"),
+	("2026-03-07", "Charles Oliveira", "Max Holloway")}
+
+
+def division_of(weightclass):
+	"""Categoria da luta pelo texto do UFCStats ("UFC Interim Lightweight Title Bout" -> M70)."""
+	for name in sorted(DIVS, key=len, reverse=True):
+		if name in weightclass:
+			return DIVS[name]
+	return ""
+
+
+def title_kind(weightclass, day, names):
+	if (day, names[0], names[1]) in BMF or (day, names[1], names[0]) in BMF:
+		return 3
+	if "Title" not in weightclass:
+		return 0
+	if "Tournament" in weightclass or "Ultimate Fighter" in weightclass or "Road" in weightclass:
+		return 4
+	if "Superfight" in weightclass:
+		return 1
+	return 2 if "Interim" in weightclass else 1
+
+
 def main(folder):
 	roster = json.loads((WORLD / "mundo_real.json").read_text(encoding="utf8"))
 	tott = {r["URL"].split("/")[-1]: r for r in rows(folder, "fighter_tott")}
@@ -94,9 +126,10 @@ def main(folder):
 				continue
 			res = {"W": "V", "L": "D", "D": "E"}.get(outcome[i], "SR")
 			method, detail = method_of(res, fight["METHOD"], fight["DETAILS"])
-			title = 1 if "Title" in fight["WEIGHTCLASS"] else 0
+			title = title_kind(fight["WEIGHTCLASS"], day, names)
 			opp = wanted.get(norm(names[1 - i]), "")
-			out[wanted[key]].append([day, res, names[1 - i], method, detail, int(fight["ROUND"]), fight["TIME"], event, title, opp])
+			out[wanted[key]].append([day, res, names[1 - i], method, detail, int(fight["ROUND"]), fight["TIME"], event, title, opp,
+				division_of(fight["WEIGHTCLASS"])])
 	# Homônimos (dois Bruno Silva, dois Jean Silva): só liga o adversário se a mesma luta está nos dois lados.
 	names = {uid: norm(tott[uid]["FIGHTER"]) for uid in out}
 	for uid, fights in out.items():

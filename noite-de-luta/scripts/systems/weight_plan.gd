@@ -286,8 +286,10 @@ static func options(w: GameWorld, f: Fighter) -> Array:
 			detail = "Corte de %d%%, %s." % [int(round(c * 100.0)), cut_label(c).to_lower()]
 		if champ:
 			detail += " " + "O cinturão fica vago."
-		elif not small:
-			detail += " " + "Recomeça um pouco abaixo no ranking."
+		else:
+			var rk := w.rank_of(f)
+			var at := 8 if rk >= 1 and rk <= 5 else (13 if rk >= 6 and rk <= 10 else 0)
+			detail += " " + ("Entra no ranking de lá perto do %dº." % at if at > 0 else "Recomeça fora do top 15 de lá.")
 		out.append([label, detail, div])
 	var c0 := cut_for(f, f.division)
 	out.append(["Ficar nos %s" % Matchmaker.division_name(f.division, true), "Segue com corte de %d%%." % int(round(c0 * 100.0)), f.division])
@@ -347,10 +349,25 @@ static func change(w: GameWorld, f: Fighter, div: String, why: String) -> String
 	for o: Dictionary in w.offers.duplicate():
 		if int(o["fighter"]) == f.id:
 			w.offers.erase(o)
+	# 3.31: quem tem nome entra direto no ranking da nova categoria (como o painel do UFC faz com
+	# ex-campeão e top 5 que mudam de peso); o resto recomeça de fora do top 15.
+	var was := w.rank_of(f)
+	var champ_here := int(w.champions.get(div, -1)) == f.id
 	Rivalry.archive_all(w, f, "mudou de categoria")
 	f.division = div
 	f.look["wt"] = float(DataDB.division(div).get("wt", 0.5))
-	f.rating -= 60.0
+	if not champ_here:
+		if was == 0:
+			f.vida["rank_in"] = 4
+		elif was >= 1 and was <= 5:
+			f.vida["rank_in"] = 8
+		elif was >= 6 and was <= 10:
+			f.vida["rank_in"] = 13
+		else:
+			f.rating -= 60.0
+	var cats: Array = f.vida.get("cats", [])
+	cats.append([w.week, old, div, why])
+	f.vida["cats"] = cats
 	var t := "%s vai para os %s." % [f.display_name(), Matchmaker.division_name(div, true)]
 	if f.level() >= 66 or w.is_user_fighter(f) or w.is_followed(f):
 		w.add_news("categoria", "%s sai dos %s para os %s: %s." % [f.display_name(), Matchmaker.division_name(old, true), Matchmaker.division_name(div, true), why], [f.id], w.is_user_fighter(f))
@@ -373,3 +390,47 @@ static func after_fight(w: GameWorld, f: Fighter) -> void:
 		var cd := cut_for(f, down)
 		if cd < DANGER:
 			ask(w, f, "%s perdeu %d das últimas três. Na categoria de baixo, o corte seria de %d%%." % [f.short_name(), losses, int(round(cd * 100.0))], 0)
+
+
+## As mudanças de categoria da carreira, com o porquê (3.31), para a ficha. As de verdade vêm das
+## lutas reais (a categoria de cada luta do UFCStats): uma ou duas lutas fora e a volta é visita
+## (superluta, BMF, substituição); a troca que fica é mudança. As do jogo vêm de `vida.cats`.
+static func moves_lines(w: GameWorld, f: Fighter) -> Array:
+	var out: Array = []
+	var runs: Array = []
+	for h: Dictionary in PastFights.of(w, f):
+		var d := String(h.get("div", ""))
+		if d == "":
+			continue
+		if runs.is_empty() or String((runs.back() as Dictionary)["div"]) != d:
+			runs.append({"div": d, "n": 0, "y": int(GameWorld.date_of(int(h.get("week", 0)))["year"]), "title": false, "bmf": false})
+		var r: Dictionary = runs.back()
+		r["n"] = int(r["n"]) + 1
+		if bool(h.get("title", false)) or bool(h.get("interim", false)):
+			r["title"] = true
+		if bool(h.get("bmf", false)):
+			r["bmf"] = true
+	var base := String((runs[0] as Dictionary)["div"]) if not runs.is_empty() else ""
+	for i in range(1, runs.size()):
+		var r: Dictionary = runs[i]
+		if String(r["div"]) == base:
+			continue
+		var up := limit_of(String(r["div"])) > limit_of(base)
+		var dn := Matchmaker.division_name(String(r["div"]), true)
+		var back := String((runs[i + 1] as Dictionary)["div"]) == base if i + 1 < runs.size() else f.division == base
+		var visit := int(r["n"]) <= 2 and back
+		if visit:
+			var why := "pelo cinturão de cima, sem largar a categoria" if bool(r["title"]) and up else ("pelo cinturão BMF" if bool(r["bmf"]) else ("pelo cinturão" if bool(r["title"]) else "numa luta fora da categoria"))
+			var line := "%d: %s nos %s %s" % [r["y"], "subiu para lutar" if up else "desceu para lutar", dn, why]
+			if not out.is_empty() and String(out.back()).trim_suffix(" (duas vezes)") == line:
+				out[out.size() - 1] = line + " (duas vezes)"
+			else:
+				out.append(line)
+		else:
+			out.append("%d: %s para os %s" % [r["y"], "subiu" if up else "desceu", dn])
+			base = String(r["div"])
+	for c: Array in f.vida.get("cats", []):
+		var yr := int(GameWorld.date_of(int(c[0]))["year"])
+		var up2 := limit_of(String(c[2])) > limit_of(String(c[1]))
+		out.append("%d: %s dos %s para os %s (%s)" % [yr, "subiu" if up2 else "desceu", Matchmaker.division_name(String(c[1]), true), Matchmaker.division_name(String(c[2]), true), String(c[3])])
+	return out
