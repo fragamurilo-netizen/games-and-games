@@ -152,7 +152,7 @@ func _process(delta: float) -> void:
 		Person.WAIT:
 			pose = _idle_pose(p)
 		Person.IDLE:
-			pose = _idle_pose(p)
+			pose = "em_pe"
 	if p.fear > 0.6 and p.state == Person.ACT:
 		pose = "encolhido"
 	if p.state == Person.ACT and p.goal.get("act", "") == "revidar":
