@@ -3,6 +3,7 @@ extends BaseScreen
 ## usa id da carreira. O retorno de uma ficha preserva filtros e posição de leitura.
 const PublicPortrait := preload("res://scripts/ui/components/public_portrait.gd")
 const PhotoCrop := preload("res://scripts/ui/components/photo_crop.gd")
+const UfcArt := preload("res://scripts/ui/brand/ufc_art.gd")
 const Directory := preload("res://scripts/systems/ufc_directory.gd")
 const Progressive := preload("res://scripts/ui/components/progressive_roster.gd")
 const GOLD := Color("#E7BF70")
@@ -305,7 +306,16 @@ func _hero(v: VBoxContainer, r: Dictionary) -> void:
 	stage.custom_minimum_size.y = 209
 	var art := Control.new()
 	art.clip_contents = true
-	Ringside.backdrop(art, accent, 244)
+	var plate := UfcArt.gold() if r.rank == 0 else UfcArt.red()
+	if plate != null:
+		art.draw.connect(func():
+			var dst := Rect2(maxf(0.0, art.size.x - 280.0), -8.0, 300.0, art.size.y + 16.0)
+			art.draw_texture_rect(plate, dst, false)
+			art.draw_rect(Rect2(0, 0, art.size.x * 0.5, art.size.y), Color(0, 0, 0, 0.82))
+			art.draw_rect(Rect2(art.size.x * 0.42, 0, art.size.x * 0.16, art.size.y), Color(0, 0, 0, 0.4))
+			art.draw_rect(Rect2(art.size.x * 0.54, 0, art.size.x * 0.08, art.size.y), Color(0, 0, 0, 0.18)))
+	else:
+		Ringside.backdrop(art, accent, 244)
 	var face := _portrait(r, 238, 1.1)
 	face.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	face.offset_left = -224

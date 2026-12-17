@@ -1,5 +1,11 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 151 de 17/12/2026 — CagePulse MMA 3.34.2 (versionCode 179) — Artes do dono e confronto sem VS duplicado
+
+- Fundos em `assets/brand/ufc/`: octógono dourado no perfil de campeão, octógono vermelho nos cards de campeões do Início, grade escura com feixes no cartaz da noite, cinturão horizontal no Reinado atual e na tela de Cinturões, cinturão no ombro do retrato de campeão. Os PNG grandes foram reduzidos antes de entrar no jogo.
+- O confronto lutador x lutador (Sugestões do Matchmaker e os outros cartazes do mesmo tipo) usa o banner vermelho e azul com o selo VS da arte. O texto "VS" desenhado por código saiu desse cartaz. Os retratos ficam no centro de cada octógono.
+- A foto já normalizada fica numa memória curta (24 tamanhos) para a lista não reler o arquivo a cada passagem.
+
 ## Rodada 150 de 17/12/2026 — CagePulse MMA 3.34.1 (versionCode 178) — Retrato no padrão do Makhachev
 
 - Foto salva com o atleta pequeno ou deslocado (como a da Mackenzie Dern no perfil) é ampliada e recentrada ao abrir: cabeça no alto, no centro, ombros no quadro, no mesmo lugar do busto do Islam Makhachev. Vale em todas as telas que usam a foto. O recorte feito à mão não é desfeito.

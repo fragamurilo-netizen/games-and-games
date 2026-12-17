@@ -1,5 +1,6 @@
 class_name DashKit
 extends RefCounted
+const UfcArt := preload("res://scripts/ui/brand/ufc_art.gd")
 ## Peças do painel inicial dos dois papéis: o cartão da casa (identidade, caixa com tendência e
 ## números), a agenda das próximas semanas e as faixas que rolam para o lado (equipe, campeões).
 
@@ -173,9 +174,27 @@ static func fighter_tile(w: GameWorld, f: Fighter, tag: String, tag_color: Color
 	var v := UIKit.vbox(4)
 	v.custom_minimum_size.x = 148
 	if f != null:
-		var p := FightKit.portrait(w, f, 148, FightKit.tone_of(w, f))
+		var holder := Control.new()
+		holder.custom_minimum_size = Vector2(148, 148)
+		holder.clip_contents = true
+		holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var metal := UfcArt.red() if tag_color == UIColors.GOLD else null
+		if metal != null:
+			var bg := TextureRect.new()
+			bg.texture = metal
+			bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			holder.add_child(bg)
+		var p := FightKit.cutout(w, f, 148, false, 1.05) if metal != null else FightKit.portrait(w, f, 148, FightKit.tone_of(w, f))
+		if metal != null:
+			p.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			p.offset_top = 6
+			p.offset_bottom = 8
 		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		v.add_child(p)
+		holder.add_child(p)
+		v.add_child(holder)
 	else:
 		var hole := PanelContainer.new()
 		hole.theme_type_variation = "IconTile"

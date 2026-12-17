@@ -102,6 +102,8 @@ static func eligible(f: Fighter, w: GameWorld = null) -> bool:
 
 
 static func _changed(path: String) -> void:
+	_shown.clear()
+	_shown_order.clear()
 	rev += 1
 	if path == "":
 		_has.clear()
@@ -814,7 +816,14 @@ static func gallery_image(src: String) -> Image:
 
 ## A foto no tamanho pedido, com a cor já multiplicada pela opacidade (como os retratos do
 ## Portraits), ou null. Roda na thread dos retratos.
+static var _shown: Dictionary = {}
+static var _shown_order: Array[String] = []
+
+
 static func image_at(path: String, px: int) -> Image:
+	var key := "%s@%d" % [path, px]
+	if _shown.has(key):
+		return _shown[key]
 	if not FileAccess.file_exists(path):
 		return null
 	var img := image_from_buffer(FileAccess.get_file_as_bytes(path))
@@ -830,6 +839,10 @@ static func image_at(path: String, px: int) -> Image:
 	img.premultiply_alpha()
 	if img.get_width() != px:
 		img.resize(px, px, Image.INTERPOLATE_LANCZOS)
+	_shown[key] = img
+	_shown_order.append(key)
+	while _shown_order.size() > 24:
+		_shown.erase(_shown_order.pop_front())
 	return img
 
 

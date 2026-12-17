@@ -1,5 +1,6 @@
 class_name ChampBelt
 extends Control
+const UfcArt := preload("res://scripts/ui/brand/ufc_art.gd")
 ## Cinturão de campeão por cima do ombro do retrato (1.24.0; placa no desenho do cinturão oficial
 ## do UFC na 1.25.0): a placa central é um octógono largo com aro cromado de dentes, aro dourado
 ## cravejado, fundo preto e a faixa dourada no meio com o logo gravado (UFC licenciado) ou uma
@@ -39,6 +40,10 @@ func _draw() -> void:
 	var s := minf(size.x, size.y)
 	if s < 20.0:
 		return
+	var plate := UfcArt.shoulder()
+	if plate != null and Promotions.licensed():
+		_draw_photo(plate, s)
+		return
 	var o := (size - Vector2(s, s)) * 0.5
 	var base := Transform2D.IDENTITY
 	if mirror:
@@ -55,6 +60,18 @@ func _draw() -> void:
 	draw_side_plate(self, p0.lerp(p1, 0.84), s * 0.06, ang)
 	draw_plate(self, p0.lerp(p1, 0.42) - nrm * s * 0.01, s * 0.165, ang, logo, gem, base)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## Foto do cinturão no ombro: encosta no peito, sem flutuar nem sair do quadro.
+func _draw_photo(plate: Texture2D, s: float) -> void:
+	var aspect := float(plate.get_width()) / maxf(1.0, float(plate.get_height()))
+	var th := s * 0.78
+	var tw := th * aspect
+	var center := Vector2(size.x * (0.62 if not mirror else 0.38), size.y * 0.74)
+	var ang := deg_to_rad(36.0 if not mirror else -36.0)
+	draw_set_transform(center, ang, Vector2.ONE)
+	draw_texture_rect(plate, Rect2(Vector2(-tw, -th) * 0.5, Vector2(tw, th)), false)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## Tira de couro de `a` a `b` com meia largura `hw`: costura dourada nas beiras e as pontas de
