@@ -93,6 +93,8 @@ func _build() -> void:
 	_st_t = Time.get_ticks_msec()
 	_inputs()
 	Game.reset()
+	if staged:
+		Clock.setup()
 	rng.seed = int(DB.cfg("semente", 2026)) + 5
 	world = Node3D.new()
 	world.name = "Mundo"
@@ -205,6 +207,10 @@ func _build() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	hud.setup(self)
+	var household := DomesticLife.new()
+	add_child(household)
+	Game.domestic = household
+	household.setup(self, get_meta("opcoes_inicio", {}), staged)
 	player.prompt_changed.connect(hud.set_prompt)
 	if costa:
 		state_map = StateMap.new()

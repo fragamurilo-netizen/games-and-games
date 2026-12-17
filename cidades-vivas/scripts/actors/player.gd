@@ -126,6 +126,8 @@ func has_key_for(building: Node, unit: String) -> bool:
 	if b == null:
 		return false
 	var home: Dictionary = game.sim.player_home
+	if Game.domestic and Game.domestic.is_home(b.bid, unit):
+		return true
 	if CivicService.has_key(b, unit):
 		return true
 	return b.bid == int(home.get("bid", -2)) and (unit == home.get("unit", "") or unit == "" or unit == "comum")
@@ -405,6 +407,13 @@ func _unhandled_input(ev: InputEvent) -> void:
 		_jump_q = true
 	if mode == FALLEN:
 		return
+	if mode == USE and Game.domestic and Game.domestic.in_job():
+		if ev.is_action_pressed("interagir"):
+			Game.domestic.serve_order()
+			return
+		if ev.is_action_pressed("veiculo"):
+			_stop_use()
+			return
 	if ev.is_action_pressed("veiculo"):
 		if mode == DRIVE:
 			_exit_vehicle()
@@ -1035,7 +1044,7 @@ func _update_prompt() -> void:
 		FISH:
 			txt = "E  Parar de pescar"
 		USE:
-			txt = "E  Levantar"
+			txt = Game.domestic.counter_prompt() if Game.domestic and Game.domestic.in_job() else "E  Levantar / interromper"
 		SLEEP:
 			txt = "E  Acordar"
 		FOOT:
@@ -1074,6 +1083,13 @@ func _find_interaction() -> Array:
 		if armed and ActionGate.allows("assalto", self, p):
 			return ["E  Assaltar %s" % p.display_name(), func() -> void: _rob_person(p)]
 		return ["E  Conversar com %s" % p.display_name(), func() -> void: _talk(p)]
+	if Game.domestic:
+		var pet: Array = Game.domestic.pet_prompt(pos)
+		if not pet.is_empty():
+			return pet
+		var property: Array = Game.domestic.property_prompt(pos)
+		if not property.is_empty():
+			return property
 	# porta trancada perto
 	for d: Door in game.doors:
 		if not is_instance_valid(d) or d.global_position.distance_to(pos) > 1.5 or absf(d.global_position.y - pos.y) > 1.5:
@@ -1125,12 +1141,20 @@ func _find_interaction() -> Array:
 	var cs := CivicService.prompt(self, best, idx)
 	if not cs.is_empty():
 		return cs
+	if Game.domestic:
+		var job_offer: Array = Game.domestic.job_prompt(best)
+		if not job_offer.is_empty():
+			return job_offer
 	if ("caixa" in tags or "balcao_padaria" in tags or "balcao_quiosque" in tags or "balcao_bar" in tags) and _worker_at(best):
 		return ["E  Comprar (%s)" % _shop_item(best)["nome"], func() -> void: _buy(best)]
 	if cont != "" and not best.get("looted", false):
 		return ["E  Revirar %s" % nome.to_lower(), func() -> void: _loot(best, mine)]
 	var si := idx.free_slot(best)
 	if si >= 0:
+		if Game.domestic:
+			var domestic_verb: String = Game.domestic.use_prompt(best, si)
+			if domestic_verb != "":
+				return ["E  %s · %s" % [domestic_verb, nome.to_lower()], func() -> void: _use(best, si, domestic_verb == "Dormir")]
 		var s: Dictionary = best["slots"][si]
 		var verb := "Usar"
 		match String(s["pose"]):
@@ -1189,6 +1213,8 @@ func _buy(o: Dictionary) -> void:
 		game.hud.toast("Dinheiro insuficiente", "info")
 		return
 	Game.add_money(-price)
+	if Game.domestic and not ("balcao_bar" in o["tags"] or "balcao_quiosque" in o["tags"]):
+		Game.domestic.eat_prepared()
 	game.hud.toast("Comprou %s  −R$ %d" % [it.get("nome", "?"), price], "dinheiro")
 
 
@@ -1216,7 +1242,7 @@ func _talk(p: Person) -> void:
 	var lines := "cumprimento_noite" if Clock.hour_f() > 19.0 or Clock.hour_f() < 5.0 else "cumprimento"
 	if p.fear > 0.4 or p.relation_to(-1) == "inimigo":
 		lines = "panico"
-	p.say(game.sim._line(lines), 4.0)
+	p.say(String(p.get_meta("fala_propria", game.sim._line(lines))) if lines != "panico" else game.sim._line(lines), 6.0)
 	p.yaw = atan2(global_position.x - p.pos.x, global_position.z - p.pos.z)
 	if not p.rel.has(-1):
 		p.rel[-1] = {"tipo": "conhecido", "afeto": 0.1}
@@ -1254,8 +1280,10 @@ func _break_door(d: Door) -> void:
 	game.sim.scare(global_position, 12.0, "arrombamento", true)
 
 
-func _use(o: Dictionary, si: int, sleep: bool) -> void:
+func _use(o: Dictionary, si: int, sleep: bool, is_job := false) -> void:
 	var s: Dictionary = o["slots"][si]
+	if int(s["user"]) != -1:
+		return
 	s["user"] = -2
 	_use_obj = o["uid"]
 	_use_slot = si
@@ -1272,11 +1300,18 @@ func _use(o: Dictionary, si: int, sleep: bool) -> void:
 		game.hud.toast("Dormindo… (E para acordar)", "info")
 
 
+	if Game.domestic and not is_job:
+		Game.domestic.start_use(o, si, sleep)
+
+
 func _stop_use() -> void:
+	if Game.domestic:
+		Game.domestic.finish_use()
 	if _use_obj >= 0:
 		var o: Dictionary = game.city.index.objects[_use_obj]
 		var s: Dictionary = o["slots"][_use_slot]
-		s["user"] = -1
+		if int(s["user"]) == -2:
+			s["user"] = -1
 		global_position = s["approach"] + Vector3(0, 0.05, 0)
 	_use_obj = -1
 	Clock.boost = 1.0
@@ -1285,7 +1320,7 @@ func _stop_use() -> void:
 
 
 func wake_if_morning() -> void:
-	if mode == SLEEP and Clock.hour_f() > 6.9 and Clock.hour_f() < 8.0:
+	if mode == SLEEP and (not Game.domestic or Game.domestic.active == "") and Clock.hour_f() > 6.9 and Clock.hour_f() < 8.0:
 		_stop_use()
 		game.hud.toast("Bom dia! %s" % Clock.long_label(), "info")
 

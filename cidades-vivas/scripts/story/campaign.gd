@@ -4,6 +4,7 @@ extends CanvasLayer
 
 const Journal = preload("res://scripts/story/journal.gd")
 const Portrait = preload("res://scripts/story/portrait.gd")
+const Clues = preload("res://scripts/story/clues.gd")
 const REACH := 3.4
 
 var game: Node
@@ -39,6 +40,7 @@ func setup(g: Node, resume: bool) -> void:
 	dialogue = game.hud.dialogue
 	dialogue.appearance_provider = _appearance
 	dialogue.finished.connect(_dialogue_done)
+	game.player.fishing.caught.connect(_fish_caught)
 	game.world.add_child(casting)
 	casting.name = "ElencoMareAlta"
 	_marker = Label3D.new()
@@ -71,13 +73,22 @@ func _location(key: String) -> Dictionary:
 	var loc: Dictionary = journal.spec["locais"].get(key, {})
 	if loc.is_empty():
 		return {}
+	if loc.has("pier"):
+		for pier: Pier in game.piers:
+			if pier.def.get("nome", "") == loc["pier"]:
+				var x := float(pier.def["x"])
+				var z := float(pier.def["z0"])
+				return {"at": Vector3(x, pier.deck_y, z + float(loc.get("avanco", 6.0))),
+					"outside": Vector3(x, game.city.terrain.height(x, z - 6.0), z - 6.0), "deck": true}
 	if loc.has("at"):
 		var q := DB.v3(loc["at"])
 		q.y = game.city.terrain.height(q.x, q.z)
 		var point: Vector3 = game.sidewalk_near(q)
 		return {"at": point, "outside": point}
 	for b: Building in game.city.buildings:
-		if b.display_name != loc.get("predio", ""):
+		var match_name: bool = loc.has("predio") and b.display_name == loc["predio"]
+		var match_kind: bool = loc.has("tipo_predio") and String(b.def.get("id", "")).get_slice("_", 0) == loc["tipo_predio"]
+		if not (match_name or match_kind):
 			continue
 		if not loc.has("comodo"):
 			return {"at": b.entrance_world, "outside": b.entrance_world}
@@ -114,6 +125,10 @@ func _load_target() -> void:
 	target = loc["at"]
 	_marker.global_position = target + Vector3.UP * 2.37
 	_marker.text = beat.get("acao", "MARÉ ALTA")
+	if beat.has("adereco"):
+		var prop := Clues.create(beat["adereco"])
+		casting.add_child(prop)
+		prop.global_position = target + Vector3(0, 0, -1.55)
 	launch_at = loc["outside"]
 	house = _location("sala")
 	if not house.is_empty() and journal.evidence.has("chave"):
@@ -125,7 +140,8 @@ func _load_target() -> void:
 		if look.is_empty():
 			continue
 		var at := target + Vector3((float(i) - (ids.size() - 1) * 0.5) * 1.05, 0, -0.7)
-		at.y = game.city.terrain.height(at.x, at.z)
+		if not loc.get("deck", false):
+			at.y = game.city.terrain.height(at.x, at.z)
 		roles.append({"id": id, "look": look, "at": at, "actor": null, "job": null})
 	game.hud.set_waypoint(launch_at)
 
@@ -191,6 +207,14 @@ func begin() -> bool:
 	if beat.is_empty():
 		return false
 	speaking = journal.current
+	var event: String = beat.get("evento", "")
+	var hours: Array = beat.get("horario", [])
+	var too_early := hours.size() == 2 and not Clock.in_window(Clock.hour_f(), float(hours[0]), float(hours[1]))
+	if too_early or (event != "" and not journal.flags.get(event, false)):
+		_pause()
+		var reason := str(beat.get("fora_horario", "Ainda não é hora. A oferta pode chegar por escrito.")) if too_early else "Pesque perto do Joca ou ajude a remendar a rede."
+		_alternative_panel(reason, too_early)
+		return true
 	dialogue.manual = true
 	_pause()
 	for line: Array in beat.get("falas", []):
@@ -198,6 +222,56 @@ func begin() -> bool:
 	if not dialogue.visible:
 		_dialogue_done()
 	return true
+
+
+func _fish_caught(fish: Dictionary) -> void:
+	if journal.current != "pesca_joca" or not target.is_finite() or game.player.global_position.distance_to(target) > 32.0:
+		return
+	var name_pt := "Pescado"
+	for species: Dictionary in DB.fishing.get("peixes", []):
+		if species.get("id", "") == fish.get("id", ""):
+			name_pt = str(species.get("nome", name_pt))
+			break
+	journal.flags["pescou_joca"] = true
+	journal.evidence["pescado_joca"] = "%s · %.2f kg. Joca espera para conferir a partilha." % [name_pt, fish.get("kg", 0.0)]
+	_checkpoint()
+	game.hud.toast("Mostre a captura a Joca.", "missao")
+
+
+func _alternative_panel(label: String, wait_allowed: bool) -> void:
+	for child in answers.get_children():
+		answers.remove_child(child)
+		child.queue_free()
+	answers.add_child(_line(label, 21))
+	var alt := Button.new()
+	alt.text = journal.step().get("sem_horario", "Encontrar Lívia no cais") if wait_allowed else "Ajudar Joca a remendar a rede"
+	answers.add_child(alt)
+	alt.pressed.connect(func() -> void:
+		if journal.fallback(speaking):
+			_checkpoint()
+			_load_target()
+		_close_choice())
+	if wait_allowed:
+		var wait := Button.new()
+		wait.text = "Esperar o horário de atendimento"
+		answers.add_child(wait)
+		wait.pressed.connect(func() -> void:
+			Clock.advance(fposmod(float(journal.step()["horario"][0]) * 60.0 - Clock.minute_of_day(), 1440.0) + 0.1)
+			_close_choice()
+			begin())
+	var again := Button.new()
+	again.text = "Voltar"
+	answers.add_child(again)
+	again.pressed.connect(_close_choice)
+	choices.show()
+	alt.grab_focus()
+
+
+func _close_choice() -> void:
+	speaking = ""
+	dialogue.manual = false
+	choices.hide()
+	_unpause()
 
 
 func _dialogue_done() -> void:
@@ -224,6 +298,7 @@ func _dialogue_done() -> void:
 
 
 func _resolve(i: int) -> void:
+	var beat := journal.step()
 	var next := journal.confirm(speaking, i)
 	if not next:
 		return
@@ -231,6 +306,8 @@ func _resolve(i: int) -> void:
 	dialogue.manual = false
 	choices.hide()
 	_unpause()
+	if beat.has("espera_ate"):
+		Clock.advance(fposmod(float(beat["espera_ate"]) * 60.0 - Clock.minute_of_day(), 1440.0) + 0.1)
 	_checkpoint()
 	_load_target()
 	if journal.current.is_empty():
@@ -325,6 +402,8 @@ func _show_journal() -> void:
 		content.add_child(_line("Pistas registradas", 27))
 		for evidence: String in journal.evidence.values():
 			content.add_child(_line(evidence, 19))
+	if "04" in journal.completed and journal.ledger.has("caixa_quiosque"):
+		content.add_child(_line("Caixa do quiosque: R$ %d  ·  saldo da dívida: R$ %d" % [journal.ledger["caixa_quiosque"], journal.ledger["saldo_divida"]], 20))
 	content.add_child(_line("Pessoas conhecidas", 27))
 	var list := HFlowContainer.new()
 	content.add_child(list)
@@ -350,6 +429,9 @@ func _show_bio(id: String) -> void:
 	content.add_child(portrait)
 	portrait.show_person(id, _appearance(id))
 	content.add_child(_line(row.get("bio", ""), 24))
+	for id_evidence: String in row.get("revelacoes", {}):
+		if journal.evidence.has(id_evidence):
+			content.add_child(_line("Descoberto: " + str(row["revelacoes"][id_evidence]), 19))
 	_button("Voltar ao diário", _show_journal)
 
 

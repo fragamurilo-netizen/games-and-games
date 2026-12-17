@@ -114,7 +114,7 @@ func free_slot(o: Dictionary, role := "") -> int:
 	var slots: Array = o["slots"]
 	for i in slots.size():
 		var s: Dictionary = slots[i]
-		if s["user"] < 0 and (role == "" or s["role"] == role or (role == "cliente" and s["role"] == "")):
+		if int(s["user"]) == -1 and (role == "" or s["role"] == role or (role == "cliente" and s["role"] == "")):
 			return i
 	return -1
 

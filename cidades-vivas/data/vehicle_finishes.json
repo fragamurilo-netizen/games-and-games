@@ -1,0 +1,45 @@
+{
+ "tinta": [
+  ["Original", ""],
+  ["Vermelho goiaba", "#b53431"],
+  ["Azul enseada", "#19548c"],
+  ["Verde canela", "#416450"],
+  ["Amarelo açafrão", "#e5a623"],
+  ["Branco pérola", "#e9e6d9"],
+  ["Preto ônix", "#17191e"],
+  ["Cobre antigo", "#ad6037"],
+  ["Prata neblina", "#a3adb3"],
+  ["Violeta ameixa", "#623e68"],
+  ["Azul piscina", "#3cb2b3"],
+  ["Cinza pedra", "#4c555f"],
+  ["Areia", "#c4a37c"]
+ ],
+ "teto": [
+  ["Original", ""],
+  ["Na cor da carroceria", "lataria"],
+  ["Preto acetinado", "#1c1e23"],
+  ["Marfim", "#e6d8b7"],
+  ["Prata", "#b1b7bc"]
+ ],
+ "estofado": [
+  ["Original", ""],
+  ["Grafite", "#373639"],
+  ["Caramelo", "#a76640"],
+  ["Linho cru", "#cfbd9e"],
+  ["Vinho", "#722834"],
+  ["Azul-marinho", "#273954"]
+ ],
+ "rodas": [
+  ["Originais", -1],
+  ["5 raios duplos", 0],
+  ["6 raios largos", 1],
+  ["10 raios finos", 2],
+  ["Aço e calota", 3]
+ ],
+ "aros": [
+  ["Originais", -1],
+  ["6 raios", 6],
+  ["9 raios", 9],
+  ["24 raios finos", 24]
+ ]
+}

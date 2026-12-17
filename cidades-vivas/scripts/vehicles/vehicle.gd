@@ -26,7 +26,11 @@ signal pushed_person(nb: Node, fell: bool)   # encostou devagar numa pessoa e a 
 
 var def: Dictionary = {}
 var kind := ""
+const Finish = preload("res://scripts/vehicles/vehicle_finish.gd")
+const GaragePanel = preload("res://scripts/vehicles/garage_panel.gd")
 var color := Color.WHITE
+var factory_color := Color.WHITE
+var finish := {}
 var mode := PARKED
 var parts: VehicleBuilder.Parts
 var length := 4.3
@@ -90,6 +94,7 @@ func setup(vdef: Dictionary, col: Color, extra := {}) -> void:
 	def = vdef
 	kind = vdef.get("id", "sedan")
 	color = col
+	factory_color = col
 	length = float(vdef.get("comp", 4.3))
 	width = float(vdef.get("larg", 1.75))
 	service = vdef.get("servico", "")
@@ -150,12 +155,58 @@ func setup(vdef: Dictionary, col: Color, extra := {}) -> void:
 
 func set_mode(m: int) -> void:
 	mode = m
+	var has_workshop := m == PLAYER and Finish.supported(def)
+	set_process_unhandled_input(has_workshop)
+	if has_workshop and _f6_available():
+		Bus.say("Com o veículo parado, use F6 para personalizar.")
 	if m == AI:
 		collision_layer = LAYER_TRAFFIC
 		collision_mask = 0
 	else:
 		collision_layer = LAYER_VEHICLE
 		collision_mask = 1 | LAYER_VEHICLE | LAYER_TRAFFIC | 2 if m == PLAYER else 0
+
+
+## Gancho público para um ponto físico de oficina, além do atalho provisório.
+func can_customize() -> bool:
+	return mode == PLAYER and driver_id == -2 and Finish.supported(def) and not wrecked \
+			and absf(speed) < 0.15 and velocity.length_squared() < 0.0225
+
+
+func apply_finish(design: Dictionary) -> void:
+	if not Finish.supported(def):
+		return
+	finish = Finish.clean(def, design)
+	color = Finish.apply(parts, def, factory_color, color, finish)
+
+
+func open_garage(path := Finish.PATH) -> bool:
+	if not is_inside_tree() or get_tree().paused or not can_customize():
+		return false
+	var panel := GaragePanel.new()
+	panel.vehicle = self
+	panel.name = "Oficina"
+	panel.path = path
+	add_child(panel)
+	return true
+
+
+func _f6_available() -> bool:
+	for action in InputMap.get_actions():
+		for e: InputEvent in InputMap.action_get_events(action):
+			if e is InputEventKey and (e.keycode == KEY_F6 or e.physical_keycode == KEY_F6):
+				return false
+	return true
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not event is InputEventKey or not event.pressed or event.echo or event.is_command_or_control_pressed() or event.alt_pressed or event.shift_pressed:
+		return
+	if (event.keycode != KEY_F6 and event.physical_keycode != KEY_F6) or not _f6_available() or driver_id != -2:
+		return
+	if not open_garage():
+		Bus.say("Estacione para abrir a oficina.")
+	get_viewport().set_input_as_handled()
 
 
 func is_board() -> bool:

@@ -11,6 +11,8 @@ var camera_rig: Node3D
 var hud: CanvasLayer
 var crime: Node           ## CrimeSystem (nível de procurado, polícia)
 
+var domestic: Node
+
 var money: int = 0
 var wanted: int = 0
 var binoculars := false
@@ -23,6 +25,7 @@ func add_money(v: int) -> void:
 
 
 func reset() -> void:
+	domestic = null
 	money = int(DB.cfg("jogador.dinheiro_inicial", 300))
 	wanted = 0
 	binoculars = false

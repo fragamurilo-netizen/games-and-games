@@ -21,7 +21,16 @@ func _expect(condition: bool, label: String) -> void:
 
 
 func _run() -> void:
+	if "--elenco" in OS.get_cmdline_user_args():
+		_cast_test()
+		print("mare_alta_test elenco %s" % ("OK" if _fail == 0 else "%d falhas" % _fail))
+		get_tree().quit(0 if _fail == 0 else 1)
+		return
 	_journal_test()
+	if "--estado" in OS.get_cmdline_user_args():
+		print("mare_alta_test estado %s" % ("OK" if _fail == 0 else "%d falhas" % _fail))
+		get_tree().quit(0 if _fail == 0 else 1)
+		return
 	# Entrada de produção sem escrever o save de produção. Conecta o módulo
 	# no mesmo evento da LoadingScreen que o botão Novo jogo.
 	var main: Node = get_parent()
@@ -63,6 +72,23 @@ func _run() -> void:
 	_expect(script.content.get_child_count() == 5, "ficha e retrato não abriram")
 	script._hide_journal()
 	_expect(not get_tree().paused, "diário deixou a cidade pausada")
+	for place: String in script.journal.spec["locais"]:
+		var resolved: Dictionary = script._location(place)
+		_expect(resolved.has("at") and (resolved["at"] as Vector3).is_finite(), "endereço jogável ausente: " + place)
+	script.journal.current = "pesca_joca"
+	script._load_target()
+	var pier: Dictionary = script._location("pier")
+	_expect(pier.get("deck", false) and absf(script.target.y - game.piers[0].deck_y) < 0.01, "Joca não está no deque")
+	game.player.global_position = script.target + Vector3.UP * 0.18
+	_expect(script.begin() and script.choices.visible, "sem pesca, deveria permitir a rede em vez de concluir")
+	script._close_choice()
+	game.player.fishing.caught.emit({"id": "robalo", "kg": 1.4, "valor": 22})
+	_expect(script.journal.flags.get("pescou_joca", false) and script.journal.evidence.has("pescado_joca"), "a captura não se conectou ao diário")
+	_expect(script.begin() and game.hud.dialogue.current_id == "joaquim_vieira", "Joca não recebeu a captura")
+	for i in 2:
+		game.hud.dialogue.advance()
+	_expect(script.journal.current == "caderno", "a partilha não desbloqueou o caderno")
+
 	print("mare_alta_test %s" % ("OK" if _fail == 0 else "%d falhas" % _fail))
 	get_tree().quit(0 if _fail == 0 else 1)
 
@@ -104,5 +130,88 @@ func _journal_test() -> void:
 		_expect(diary.confirm("quiosque", i % 2) and diary.confirm("fechar_caixa", i % 3), "turno não fechou")
 		_expect(diary.options(diary.step()).size() == (3 if avenue else 2), "contestar dívida ignora confiança de Dalva")
 		_expect(diary.confirm("divida", 2 if avenue else 1), "dívida não fechou")
-		_expect(diary.completed.size() == 5 and diary.current == "", "fim do trecho não registrado")
+		_expect(diary.completed.size() == 5 and diary.current == "reflexo", "M05 não encadeou nova missão")
+		_expect(diary.confirm("reflexo") and diary.confirm("bazar") and diary.confirm("duas_chaves"), "gaveta não abriu com duas chaves")
+		_expect(diary.evidence.has("chave_bazar") and diary.evidence.has("folha_gaveta"), "pistas da gaveta ausentes")
+		_expect(diary.confirm("encontrar_joca", 0), "Joca não propôs pesca")
+		_expect(not diary.confirm("pesca_joca"), "aceitou sem captura")
+		if i % 2 == 0:
+			diary.flags["pescou_joca"] = true
+			_expect(diary.confirm("pesca_joca"), "captura real não liberou a conversa")
+		else:
+			_expect(diary.fallback("pesca_joca") and diary.confirm("remendo_joca"), "alternativa da rede não avançou")
+		_expect(diary.confirm("caderno") and diary.evidence.has("caderno"), "caderno não chegou ao diário")
+		var before: int = diary.ledger["caixa_quiosque"]
+		_expect(diary.options(diary.step()).size() == (2 if before < 420 else 3), "não aplicou limite do caixa")
+		var selected := 0 if i == 0 else (1 if i == 1 else diary.options(diary.step()).size() - 1)
+		_expect(diary.confirm("carga", selected), "escolha da carga não avançou")
+		_expect(diary.ledger["saldo_divida"] == (117000 if i == 0 else 129000), "abate de dívida incorreto")
+		_expect(diary.ledger["caixa_quiosque"] == (before - 420 if i == 1 else before), "compra não saiu do caixa")
+		_expect(diary.evidence.has("enderecos_carga") == (i >= 2), "lista da carga vazou entre rotas")
+		if i == 0:
+			_expect(diary.confirm("solar") and diary.confirm("livia_solar", 0), "visita ao Solar não fechou")
+			_expect("600 mil" in diary.evidence["oferta_solar"], "oferta no Solar incorreta")
+		else:
+			_expect(diary.fallback("solar") and diary.confirm("cais_livia", 1), "o caminho do cais não fechou")
+			_expect("300 mil" in diary.evidence["oferta_solar"], "oferta atrasada incorreta")
+		_expect(diary.completed.size() == 9 and diary.current == "delegado", "saída do Solar não levou ao delegado")
+		if i == 0:
+			_expect(diary.confirm("delegado"), "atendimento do delegado não avançou")
+		else:
+			_expect(diary.fallback("delegado") and diary.confirm("protocolo_noite"), "protocolo noturno não avançou")
+		_expect(diary.evidence.has("horario_boletim") and diary.flags.get("aurelio_alertado", false) == (i != 0), "distrito perdeu o ramo escolhido")
+		_expect(diary.options(diary.step()).size() == (2 if avenue else 1), "rota para Valdir ignorou a fotografia")
+		_expect(diary.confirm("conselho", 0) and diary.confirm(diary.current), "anexo das câmeras não avançou")
+		_expect(diary.evidence.has("video_elevador") and diary.evidence.has("livro_portaria") == avenue, "portaria misturou as provas")
+		_expect(diary.confirm("taina", 0 if i == 0 else 1) and diary.confirm(diary.current), "cena dos irmãos não avançou")
+		_expect(diary.confirm("quadra", i % 3) and diary.confirm(diary.current), "escolha da operação não avançou")
+		_expect(diary.evidence.has("wesley_ausente") == (i >= 2), "ausência de Wesley não respeitou exposição e ajuda")
+		if i == 2:
+			_expect(diary.confirm("alinhar_horario", 1) and diary.confirm("corrigir_horario"), "alinhamento errado não voltou à pista")
+		_expect(diary.confirm("alinhar_horario", 0) and diary.confirm("armario_clube"), "gravação não identificou o visitante")
+		_expect(diary.evidence.has("gravacao_ciro"), "gravação não registrada")
+		_expect(diary.confirm("destino_caderno", 4 if i == 3 else i), "escolha do caderno não avançou")
+		_expect(diary.completed.size() == 15 and diary.current == "", "fim do capítulo não registrado")
 		_expect(diary.checkpoint(TEST_SAVE) == OK, "checkpoint não foi gravado")
+		var load_back := Journal.new()
+		load_back.setup()
+		_expect(load_back.restore(TEST_SAVE) and load_back.ledger == diary.ledger and load_back.evidence == diary.evidence, "saldo e evidências se perderam na recarga")
+	# Importa save gerado no primeiro pacote (sem ledger).
+	var legacy := FileAccess.open(TEST_SAVE, FileAccess.WRITE)
+	if legacy:
+		legacy.store_string('{"versao":1,"etapa":"","decisoes":{"caixa":"vazio"},"evidencias":{},"elenco":["protagonista"],"concluidas":["01","02","03","04","05"]}')
+		legacy.close()
+		diary.setup()
+		_expect(diary.restore(TEST_SAVE) and diary.current == "reflexo" and diary.ledger["caixa_quiosque"] == 240, "save v1 não retomou nem reconstituiu o caixa")
+	for prop: String in ["chave", "monitor", "arquivo", "caderno", "rede", "conteiner", "registro", "gravador"]:
+		var n := Campaign.Clues.create(prop)
+		var model := n.get_node_or_null("Malha") as MeshInstance3D
+		_expect(model != null and model.mesh.get_surface_count() == 1, "adereço ausente ou sem batching: " + prop)
+		n.free()
+
+
+func _cast_test() -> void:
+	var ficha := {}
+	var seeds := {}
+	var looks := {}
+	for id: String in DB.characters:
+		var row: Dictionary = DB.characters[id]
+		if row.has("ficha"):
+			_expect(not ficha.has(int(row["ficha"])), "número de ficha repetido: " + id)
+			ficha[int(row["ficha"])] = true
+		var look: Dictionary = DB.cfg("jogador.aparencia", {}) if id == "protagonista" else row.get("aparencia", {})
+		_expect(not look.is_empty() and str(row.get("bio", "")).length() > 48, "ficha incompleta: " + id)
+		var seed := Anatomy._seed_of(look)
+		_expect(not seeds.has(seed), "semente repetida: " + id)
+		seeds[seed] = true
+		if look.is_empty():
+			continue
+		_expect(DB.clothes["pecas"].has(look["blusa"]), "figurino ausente: " + id)
+		var appearance := HumanBuilder.build_arrays(look)
+		var face: Dictionary = appearance["face"]
+		var sample: Vector4 = face.get("face_l", Vector4.ZERO)
+		_expect(not looks.has(sample.x), "padrão de íris repetido: " + id)
+		looks[sample.x] = true
+		_expect(appearance["surfaces"].size() == 2 and sample.is_finite(), "malha inválida: " + id)
+	_expect(ficha.size() == 48 and looks.size() == 49, "faltam fichas numeradas ou o taxista")
+	print("%d fichas de Maré Alta + 1 voz de rua, %d perfis únicos" % [ficha.size(), looks.size()])

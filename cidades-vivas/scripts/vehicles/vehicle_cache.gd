@@ -55,7 +55,7 @@ static func _recolor(n: Node, color: Color) -> void:
 			var k := "%d|%s" % [mi.mesh.get_instance_id(), color.to_html()]
 			var nm: Mesh = _painted.get(k)
 			if nm == null:
-				nm = _repaint(mi.mesh as ArrayMesh, color)
+				nm = repaint(mi.mesh as ArrayMesh, color)
 				if nm == mi.mesh:
 					_fixed_finish[mi.mesh.get_instance_id()] = true
 				else:
@@ -65,7 +65,8 @@ static func _recolor(n: Node, color: Color) -> void:
 		_recolor(c, color)
 
 
-static func _repaint(mesh: ArrayMesh, color: Color) -> Mesh:
+## A oficina também usa a cópia local para conservar amassados e peças já soltas.
+static func repaint(mesh: ArrayMesh, color: Color, old := MARK, roof := Color.TRANSPARENT) -> Mesh:
 	# Pneus, lanternas e acabamentos não usam tinta. Só lê os vértices de
 	# uma malha se houver pelo menos uma superfície de carroceria nela.
 	var enamel := Mats.car_paint()
@@ -85,7 +86,10 @@ static func _repaint(mesh: ArrayMesh, color: Color) -> Mesh:
 			var pc: PackedColorArray = cols
 			for i in pc.size():
 				var c := pc[i]
-				if absf(c.r - MARK.r) < 0.004 and absf(c.g - MARK.g) < 0.004 and absf(c.b - MARK.b) < 0.004:
+				if roof.a > 0.0 and absf(c.a - 0.75) < 0.004:
+					pc[i] = Color(roof.r, roof.g, roof.b, c.a)
+					any = true
+				elif absf(c.r - old.r) < 0.004 and absf(c.g - old.g) < 0.004 and absf(c.b - old.b) < 0.004:
 					pc[i] = Color(color.r, color.g, color.b, c.a)
 					any = true
 			arrays[Mesh.ARRAY_COLOR] = pc

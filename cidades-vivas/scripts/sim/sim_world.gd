@@ -22,6 +22,8 @@ var nav: Nav
 var people: Array = []                 # Array[Person]
 var households: Array = []             # [{id, bid, unit, members: Array[int], name}]
 var school_bid := -1
+var sale_home := {}                    # imóvel desocupado, fora da geração de moradores
+var domestic_spec := {}
 var player_home := {}                  # {bid, unit}
 var rng := RandomNumberGenerator.new()
 var focus := Vector3.ZERO
@@ -43,6 +45,20 @@ func setup(r: CityBuilder.Result, n: Nav) -> void:
 		for b: Building in res.buildings:
 			if str(b.lot.get("predio", "")) == "escola":
 				school_bid = b.bid
+	var source: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/life/domestica.json"))
+	if source is Dictionary and source.get("cidade", "") == res.def.get("id", ""):
+		domestic_spec = source
+		var sale: Dictionary = source["imovel"]
+		for b: Building in res.buildings:
+			var lot: Array = b.lot.get("pos", [])
+			var wanted: Array = sale["pos"]
+			if b.lot.get("predio", "") != sale["lote"] or lot.size() != 2 or not is_equal_approx(float(lot[0]), float(wanted[0])) or not is_equal_approx(float(lot[1]), float(wanted[1])):
+				continue
+			for u: String in b.units:
+				if not (b.units[u]["beds"] as Array).is_empty():
+					sale_home = {"bid": b.bid, "unit": u}
+					break
+			break
 	_generate()
 	_last_min = Clock.minutes
 
@@ -80,8 +96,11 @@ func _generate() -> void:
 				continue
 			if b.bid == int(player_home.get("bid", -1)) and u == player_home.get("unit", ""):
 				continue
+			if b.bid == int(sale_home.get("bid", -1)) and u == sale_home.get("unit", ""):
+				continue
 			_make_household(b, u)
 	_assign_jobs()
+	_author_people()
 	_make_social()
 	for p: Person in people:
 		_place_at_home(p)
@@ -390,6 +409,25 @@ func _give_job(p: Person, job: String, bid: int) -> void:
 		_dress(p.work_looks, uni)
 
 
+func _author_people() -> void:
+	var spec: Dictionary = domestic_spec.get("diaria", {})
+	for row: Dictionary in domestic_spec.get("pessoas", []):
+		for p: Person in people:
+			if p.job != String(row["papel"]):
+				continue
+			var job: Building = res.index.building(p.work_bid)
+			if job == null or job.lot.get("predio", "") != spec.get("predio", ""):
+				continue
+			p.first = String(row["nomes"].get(p.sex, p.first))
+			p.set_meta("historia", row["historia"])
+			p.set_meta("fala_propria", row["fala"])
+			p.set_meta("antecedencia", row["antecedencia"])
+			for t: String in row.get("tracos", []):
+				if DB.traits.has(t) and not t in p.traits:
+					p.traits.append(t)
+			break
+
+
 func _make_social() -> void:
 	var by_bld: Dictionary = {}
 	var by_work: Dictionary = {}
@@ -454,6 +492,7 @@ func _process(delta: float) -> void:
 	for p: Person in people:
 		if p.state == Person.DEAD:
 			continue
+		_tick_wage(p, now, dm)
 		_update_needs(p, dm)
 		if p.line_t > 0.0:
 			p.line_t -= delta
@@ -488,19 +527,34 @@ func _process(delta: float) -> void:
 func _update_needs(p: Person, dm: float) -> void:
 	if dm <= 0.0 or p.state == Person.AWAY and p.job == "":
 		return
-	var sleeping: bool = p.state == Person.ACT and p.goal.get("act", "") == "dormir"
-	var eff: Dictionary = {}
-	if p.state == Person.ACT:
-		eff = (DB.activities.get(p.goal.get("act", ""), {}) as Dictionary).get("efeitos", {})
-	for nd: Dictionary in DB.needs:
-		var k: String = nd["id"]
-		var rate := float(nd["decai"])
-		if sleeping:
-			rate *= float(nd.get("sono", 1.0))
-		for t in p.traits:
-			rate *= float(((DB.traits.get(t, {}) as Dictionary).get("decai", {}) as Dictionary).get(k, 1.0))
-		var v := float(p.needs[k]) - rate * dm / 60.0 + float(eff.get(k, 0.0)) * dm / 60.0
-		p.needs[k] = clampf(v, 0.0, 1.0)
+	NeedRules.step(p.needs, dm, String(p.goal.get("act", "")) if p.state == Person.ACT else "", p.traits)
+
+
+func _tick_wage(p: Person, now: float, dm: float) -> void:
+	if p.job.is_empty() or p.job == "estudante":
+		return
+	var on_post: bool = p.state == Person.ACT and p.goal.get("ponto", false)
+	if p.job == "trabalho_fora" and p.state == Person.AWAY:
+		on_post = true
+	var ledger: Dictionary = p.get_meta("folha", {})
+	var shift_: Dictionary = ledger.get("turno", {})
+	if on_post and shift_.is_empty():
+		var jd: Dictionary = DB.jobs.get(p.job, {})
+		shift_ = NeedRules.shift(jd, now - dm, 48.0)
+		if not shift_.is_empty():
+			ledger = {"turno":shift_, "minutos":0.0, "pagos":ledger.get("pagos", {})}
+			p.set_meta("folha", ledger)
+	if shift_.is_empty():
+		return
+	if on_post:
+		ledger["minutos"] = float(ledger["minutos"]) + maxf(0.0, minf(now, float(shift_["fim"])) - maxf(now - dm, float(shift_["inicio"])))
+	if now >= float(shift_["fim"]):
+		var wage := int(DB.jobs.get(p.job, {}).get("salario", 0))
+		var pay := NeedRules.credits(ledger["pagos"], shift_, float(ledger["minutos"]), wage)
+		p.money += pay
+		if pay > 0 and p.has_meta("historia"):
+			p.remember(now, "Terminou o turno com R$ %d." % pay)
+		ledger.erase("turno")
 
 
 func _need_done(p: Person) -> bool:
@@ -543,7 +597,7 @@ func _decide(p: Person) -> void:
 	if p.in_uniform and not _on_shift(p, h, wd, 0.0):
 		p.in_uniform = false
 	# 1) trabalho / escola
-	if p.job != "" and _on_shift(p, h, wd, 0.8):
+	if p.job != "" and _on_shift(p, h, wd, float(p.get_meta("antecedencia", 48.0)) / 60.0):
 		if _go_work(p):
 			return
 	# 2) dormir
@@ -614,16 +668,7 @@ func _decide(p: Person) -> void:
 
 func _on_shift(p: Person, h: float, wd: int, lead: float) -> bool:
 	var jd: Dictionary = DB.jobs.get(p.job, {})
-	if jd.is_empty():
-		return false
-	var days: Array = jd.get("dias", [1, 2, 3, 4, 5])
-	var tn: Array = jd.get("turno", [8, 17])
-	var start := float(tn[0])
-	var end := float(tn[1])
-	if not _has_day(days, wd):
-		# turno da noite que começou ontem
-		return end < start and Clock.in_window(h, 0.0, end) and _has_day(days, (wd + 6) % 7)
-	return Clock.in_window(h + lead, start, end) and Clock.in_window(h, start - lead, end - 0.25)
+	return not NeedRules.shift(jd, Clock.minutes, lead * 60.0).is_empty()
 
 
 static func _has_day(days: Array, wd: int) -> bool:
@@ -880,13 +925,14 @@ func _start_act(p: Person, aid: String, uid: int, si: int) -> void:
 		if mins > 11 * 60:
 			mins = rng.randf_range(60, 120)
 	var jd: Dictionary = DB.jobs.get(p.job, {})
-	if aid == jd.get("atividade", "#"):
-		# trabalha até o fim do turno
-		var tn: Array = jd.get("turno", [8, 17])
-		var end_h := float(tn[1])
-		var h := Clock.hour_f()
-		var left := fposmod(end_h - h, 24.0) * 60.0
-		mins = clampf(left, 10.0, 16.0 * 60.0)
+	if not jd.is_empty() and aid == jd.get("atividade", "#"):
+		var shift_ := NeedRules.shift(jd, Clock.minutes, 48.0)
+		if shift_.is_empty():
+			_release(p)
+			p.state = Person.IDLE
+			return
+		p.goal["ponto"] = p.job != "estudante" and uid >= 0
+		mins = float(shift_["fim"]) - Clock.minutes
 		p.label = "Trabalhando" if p.job != "estudante" else "Na aula"
 		if rng.randf() < 0.4:
 			p.say(_line("trabalho"))
@@ -922,9 +968,7 @@ func _finish(p: Person) -> void:
 	elif p.goal.get("act", "") == "caido_chao":
 		p.say(_line("agredido"), 3.0)
 		p.fear = maxf(p.fear, 0.7)
-	var jd: Dictionary = DB.jobs.get(p.job, {})
-	if p.goal.get("act", "") == jd.get("atividade", "#"):
-		p.money += int(jd.get("salario", 0))
+	var follow := String(DB.activities.get(p.goal.get("act", ""), {}).get("depois", ""))
 	_release(p)
 	if p.talk_to >= 0:
 		var o: Person = people[p.talk_to]
@@ -933,6 +977,8 @@ func _finish(p: Person) -> void:
 	p.state = Person.IDLE
 	p.pose = "em_pe"
 	p.seat = 0.0
+	if follow != "" and _go_home_act(p, follow):
+		return
 
 
 func _release(p: Person) -> void:
@@ -1047,7 +1093,6 @@ func _come_back(p: Person, where := Vector3.INF) -> void:
 		var st: Dictionary = _pick(res.bus_stops)
 		where = st["pos"] if st else res.spawn
 	p.pos = where + Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1))
-	p.money += int((DB.jobs.get(p.job, {}) as Dictionary).get("salario", 90))
 	p.state = Person.IDLE
 	p.bid = -1
 	p.floor_i = 0

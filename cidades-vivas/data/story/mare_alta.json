@@ -1,5 +1,7 @@
 {
  "inicio": "rodoviaria",
+ "continuacoes": {"05": "reflexo", "09": "delegado"},
+ "valores": {"caixa_quiosque": 560, "saldo_divida": 129000},
  "locais": {
   "parada": {"nome": "Orla · ponto de chegada", "at": [6, 39.7]},
   "avenida": {"nome": "Avenida da Orla", "at": [31, 21]},
@@ -8,18 +10,40 @@
   "sala": {"nome": "Apartamento da família", "predio": "Edifício Mirante da Maré", "comodo": "sala", "andar": 0},
   "velorio": {"nome": "Velório de Ciro na Orla", "at": [34, 45]},
   "quiosque": {"nome": "Pé na Areia", "predio": "Quiosque Pé na Areia"},
-  "farol": {"nome": "Encontro no Farol", "at": [75, -97]}
+  "farol": {"nome": "Encontro no Farol", "at": [75, -97]},
+  "balcao": {"nome": "Bazar Aurora · balcão de chaves", "predio": "Bazar Aurora"},
+  "pier": {"nome": "Píer da Aurora", "pier": "Píer da Aurora", "avanco": 8.0},
+  "redes": {"nome": "Redes de Joca no calçadão", "at": [106, 47]},
+  "carga": {"nome": "Carga 14 · pátio costeiro", "at": [105, 5]},
+  "solar": {"nome": "Entrada do Solar", "predio": "Edifício Solar do Farol"},
+  "delegacia": {"nome": "1º DP · protocolo", "tipo_predio": "delegacia"},
+  "conselho": {"nome": "Mirante · reunião de moradores", "predio": "Edifício Mirante da Maré", "comodo": "hall", "andar": 0},
+  "posto": {"nome": "Orla · ponto de atendimento", "at": [40, 37]},
+  "quadra": {"nome": "Bairro do Farol · quadra", "at": [84, -106]},
+  "arquivo_dp": {"nome": "1º DP · janela do arquivo", "at": [60, -77]}
  },
  "missoes": [
   {"id": "01", "titulo": "Rodoviária"},
   {"id": "02", "titulo": "O 1104"},
   {"id": "03", "titulo": "Velório"},
   {"id": "04", "titulo": "O quiosque"},
-  {"id": "05", "titulo": "A dívida"}
+  {"id": "05", "titulo": "A dívida"},
+  {"id": "06", "titulo": "Escritório do tio"},
+  {"id": "07", "titulo": "Mestre Joca"},
+  {"id": "08", "titulo": "Contêiner 14"},
+  {"id": "09", "titulo": "Primeira noite no Solar"},
+  {"id": "10", "titulo": "O delegado"},
+  {"id": "11", "titulo": "Câmeras do prédio"},
+  {"id": "12", "titulo": "Tainá"},
+  {"id": "13", "titulo": "Operação"},
+  {"id": "14", "titulo": "Quem empurrou"},
+  {"id": "15", "titulo": "Escolha do caderno"}
  ],
  "etapas": {
   "rodoviaria": {
-   "missao": "01", "local": "parada", "objetivo": "Fale com o taxista no ponto de chegada.",
+   "missao": "01",
+   "local": "parada",
+   "objetivo": "Fale com o taxista no ponto de chegada.",
    "elenco": ["motorista_mare_alta"],
    "falas": [["motorista_mare_alta", "Mirante tem mais de um por aqui. Me dá um ponto de referência.", "neutra"]],
    "escolhas": [
@@ -28,17 +52,26 @@
    ]
   },
   "avenida": {
-   "missao": "01", "local": "avenida", "objetivo": "Siga a Orla até a esquina da avenida.", "acao": "Chegar pela avenida",
+   "missao": "01",
+   "local": "avenida",
+   "objetivo": "Siga a Orla até a esquina da avenida.",
+   "acao": "Chegar pela avenida",
    "falas": [["protagonista", "Dá para ver o Mirante daqui. Rô deve estar na portaria.", "neutra"]],
    "proxima": "ro"
   },
   "toldo": {
-   "missao": "01", "local": "toldo", "objetivo": "Passe pela esquina do toldo antes de subir.", "acao": "Examinar a esquina",
+   "missao": "01",
+   "local": "toldo",
+   "objetivo": "Passe pela esquina do toldo antes de subir.",
+   "acao": "Examinar a esquina",
    "falas": [["protagonista", "A ponta arrancada do toldo ainda está presa no suporte. De baixo, parece longe demais da janela.", "neutra"]],
-   "evidencias": {"toldo": "Toldo rasgado visto pelo lado da rua."}, "proxima": "ro"
+   "evidencias": {"toldo": "Toldo rasgado visto pelo lado da rua."},
+   "proxima": "ro"
   },
   "ro": {
-   "missao": "01", "local": "mirante", "objetivo": "Encontre Rô na entrada do Mirante.",
+   "missao": "01",
+   "local": "mirante",
+   "objetivo": "Encontre Rô na entrada do Mirante.",
    "elenco": ["rosangela_bastos"],
    "falas": [["rosangela_bastos", "Enjoou na estrada? Trouxe pão. Essa aqui é a chave do 1104. A luz lá dentro só pegou de um lado.", "neutra"]],
    "escolhas": [
@@ -49,13 +82,18 @@
    "evidencias": {"chave": "Chave de Ciro, presa a um abridor."}
   },
   "valdir": {
-   "missao": "02", "local": "mirante", "objetivo": "Pegue a extensão com Valdir, na portaria.",
+   "missao": "02",
+   "local": "mirante",
+   "objetivo": "Pegue a extensão com Valdir, na portaria.",
    "elenco": ["valdir_nascimento"],
    "falas": [["valdir_nascimento", "Pega a extensão. Tem tomada boa na sala. Quem abriu a gaveta do escritório não deixou nem as etiquetas no lugar.", "neutra"]],
    "proxima": "sala"
   },
   "sala": {
-   "missao": "02", "local": "sala", "objetivo": "Entre no Mirante e examine a sala da família.", "acao": "Examinar a sala",
+   "missao": "02",
+   "local": "sala",
+   "objetivo": "Entre no Mirante e examine a sala da família.",
+   "acao": "Examinar a sala",
    "falas": [["protagonista", "No pó dá para ver onde o móvel ficava. Um dos pés deixou um risco novo no piso.", "neutra"]],
    "escolhas": [
     {"texto": "Registrar a bagunça para mostrar a Valdir.", "evidencias": {"foto": "Registro das marcas de móvel no piso; o cartão ainda não apareceu."}, "proxima": "velorio"},
@@ -63,7 +101,9 @@
    ]
   },
   "velorio": {
-   "missao": "03", "local": "velorio", "objetivo": "Vá ao velório e decida quem acompanhar até a saída.",
+   "missao": "03",
+   "local": "velorio",
+   "objetivo": "Vá ao velório e decida quem acompanhar até a saída.",
    "elenco": ["rosangela_bastos", "kaique_dos_santos", "aurelio_farias", "rodolfo_valadares"],
    "descobrir": ["ciro_bastos"],
    "falas": [
@@ -80,27 +120,46 @@
    ]
   },
   "saida_kaique": {
-   "missao": "03", "local": "velorio", "objetivo": "Escute Kaique longe da família.", "elenco": ["kaique_dos_santos"],
+   "missao": "03",
+   "local": "velorio",
+   "objetivo": "Escute Kaique longe da família.",
+   "elenco": ["kaique_dos_santos"],
    "falas": [["kaique_dos_santos", "O dinheiro não era só meu. A gente combinou segunda-feira. Ele não chegou a me pagar.", "neutra"]],
-   "evidencias": {"emprestimo": "Kaique admite que emprestou a Ciro dinheiro de terceiros."}, "proxima": "quiosque"
+   "evidencias": {"emprestimo": "Kaique admite que emprestou a Ciro dinheiro de terceiros."},
+   "proxima": "quiosque"
   },
   "saida_aurelio": {
-   "missao": "03", "local": "velorio", "objetivo": "Acompanhe o delegado até a saída.", "elenco": ["aurelio_farias"],
+   "missao": "03",
+   "local": "velorio",
+   "objetivo": "Acompanhe o delegado até a saída.",
+   "elenco": ["aurelio_farias"],
    "falas": [["aurelio_farias", "Se a senha aparecer, chama no meu número, não no distrito. O Otávio me espera no carro.", "neutra"]],
-   "evidencias": {"carro_otavio": "Otávio esperava Aurélio em um carro fora do velório."}, "proxima": "quiosque"
+   "evidencias": {"carro_otavio": "Otávio esperava Aurélio em um carro fora do velório."},
+   "proxima": "quiosque"
   },
   "saida_rodolfo": {
-   "missao": "03", "local": "velorio", "objetivo": "Ouça o que Rodolfo diz sobre as despesas.", "elenco": ["rodolfo_valadares"],
+   "missao": "03",
+   "local": "velorio",
+   "objetivo": "Ouça o que Rodolfo diz sobre as despesas.",
+   "elenco": ["rodolfo_valadares"],
    "falas": [["rodolfo_valadares", "Não deixe sua tia se apertar com a funerária. Já pedi à empresa que acertasse tudo.", "neutra"]],
-   "evidencias": {"enterro_pago": "A empresa de Rodolfo já havia pago o enterro."}, "proxima": "quiosque"
+   "evidencias": {"enterro_pago": "A empresa de Rodolfo já havia pago o enterro."},
+   "proxima": "quiosque"
   },
   "saida_ro": {
-   "missao": "03", "local": "velorio", "objetivo": "Fique com Rô até a saída.", "elenco": ["rosangela_bastos"],
+   "missao": "03",
+   "local": "velorio",
+   "objetivo": "Fique com Rô até a saída.",
+   "elenco": ["rosangela_bastos"],
    "falas": [["rosangela_bastos", "A última vez que vi teu tio, saí batendo a porta. Foi por causa de uma folha. Não agora, tá?", "triste"]],
-   "evidencias": {"discussao": "Rô discutiu com Ciro por causa de uma folha na véspera da queda."}, "proxima": "quiosque"
+   "evidencias": {"discussao": "Rô discutiu com Ciro por causa de uma folha na véspera da queda."},
+   "proxima": "quiosque"
   },
   "quiosque": {
-   "missao": "04", "local": "quiosque", "objetivo": "Cubra o turno de Rô no Pé na Areia.", "elenco": ["rosangela_bastos", "dalva_ferreira"],
+   "missao": "04",
+   "local": "quiosque",
+   "objetivo": "Cubra o turno de Rô no Pé na Areia.",
+   "elenco": ["rosangela_bastos", "dalva_ferreira"],
    "falas": [
     ["rosangela_bastos", "Confere as comandas. Se sobrar, deixa pra compra de amanhã. Tem um homem esperando o caixa abrir.", "neutra"],
     ["dalva_ferreira", "Faz o de sexta e põe na conta. Pode prender este recibo junto com a comanda.", "neutra"]
@@ -111,21 +170,336 @@
    ]
   },
   "fechar_caixa": {
-   "missao": "04", "local": "quiosque", "objetivo": "Feche o caixa com Rô e decida o que fazer com a parcela.", "elenco": ["rosangela_bastos"],
+   "missao": "04",
+   "local": "quiosque",
+   "objetivo": "Feche o caixa com Rô e decida o que fazer com a parcela.",
+   "elenco": ["rosangela_bastos"],
    "falas": [["rosangela_bastos", "Se pagar agora, amanhã não entra peixe. Se fechar, o homem volta. Eu posso chamar Joca antes que ele arraste outra cadeira.", "neutra"]],
    "escolhas": [
-    {"texto": "Pagar a parcela com o caixa de amanhã.", "definir": {"caixa": "vazio"}, "proxima": "divida"},
+    {"texto": "Pagar a parcela com o caixa de amanhã.", "definir": {"caixa": "vazio"}, "proxima": "divida", "valores": {"caixa_quiosque": -320}},
     {"texto": "Fechar mais cedo e preservar a compra.", "definir": {"caixa": "preservado"}, "proxima": "divida"},
-    {"texto": "Aceitar a ajuda de Joca.", "definir": {"caixa": "joca"}, "proxima": "divida"}
+    {"texto": "Aceitar a ajuda de Joca.", "definir": {"caixa": "joca"}, "proxima": "divida", "valores": {"caixa_quiosque": 120}}
    ]
   },
   "divida": {
-   "missao": "05", "local": "farol", "objetivo": "Encontre Kaique no Farol para conferir a conta.", "elenco": ["kaique_dos_santos"],
+   "missao": "05",
+   "local": "farol",
+   "objetivo": "Encontre Kaique no Farol para conferir a conta.",
+   "elenco": ["kaique_dos_santos"],
    "falas": [["kaique_dos_santos", "Aqui tá a conta. Cento e vinte e nove mil. Posso descontar um serviço no porto, ou a gente fala de dividir renda.", "neutra"]],
    "escolhas": [
-    {"texto": "Aceitar o serviço no porto.", "definir": {"divida": "servico"}, "proxima": ""},
-    {"texto": "Propor dividir a renda.", "definir": {"divida": "renda"}, "proxima": ""},
-    {"texto": "Contestar os juros com o recibo de Dalva.", "exigir": "dalva_confia", "definir": {"divida": "contestada"}, "evidencias": {"juros": "O recibo preservou o caixa por uma semana, enquanto Kaique verifica os juros."}, "proxima": ""}
+    {"texto": "Aceitar o serviço no porto.", "definir": {"divida": "servico"}, "proxima": "reflexo"},
+    {"texto": "Propor dividir a renda.", "definir": {"divida": "renda"}, "proxima": "reflexo"},
+    {"texto": "Contestar os juros com o recibo de Dalva.", "exigir": "dalva_confia", "definir": {"divida": "contestada"}, "evidencias": {"juros": "O recibo preservou o caixa por uma semana, enquanto Kaique verifica os juros."}, "proxima": "reflexo"}
+   ]
+  },
+  "reflexo": {
+   "missao": "06",
+   "local": "sala",
+   "objetivo": "Volte ao Mirante para conferir as fotos do cardápio.",
+   "elenco": [],
+   "falas": [["protagonista", "Na foto do peixe de sexta, o vidro refletiu a gaveta aberta. A etiqueta é do balcão de chaves do bazar. Ciro não fez só uma cópia.", "neutra"]],
+   "acao": "Examinar o computador",
+   "adereco": "monitor",
+   "evidencias": {"reflexo": "O reflexo no vidro indicou o balcão de chaves do Bazar Aurora."},
+   "proxima": "bazar"
+  },
+  "bazar": {
+   "missao": "06",
+   "local": "balcao",
+   "objetivo": "Busque no bazar a chave que corresponde à etiqueta.",
+   "elenco": [],
+   "falas": [["protagonista", "O envelope tem o mesmo número gravado no metal. Uma chave só não abre as duas travas.", "neutra"]],
+   "acao": "Recolher a segunda chave",
+   "adereco": "chave",
+   "evidencias": {"chave_bazar": "Segunda chave da gaveta de Ciro."},
+   "proxima": "duas_chaves"
+  },
+  "duas_chaves": {
+   "missao": "06",
+   "local": "sala",
+   "objetivo": "Reúna as chaves e verifique a gaveta com Rô.",
+   "elenco": ["rosangela_bastos"],
+   "falas": [["rosangela_bastos", "Tem duas fechaduras por causa de uma conta que não podia aparecer. Uma chave ficou comigo. A folha não é cobrança de piso, olha o verso.", "neutra"]],
+   "adereco": "arquivo",
+   "evidencias": {"folha_gaveta": "Recibo de piso e folha com códigos na gaveta de Ciro."},
+   "proxima": "encontrar_joca"
+  },
+  "encontrar_joca": {
+   "missao": "07",
+   "local": "pier",
+   "objetivo": "Encontre Joca no Píer da Aurora.",
+   "elenco": ["joaquim_vieira"],
+   "falas": [["joaquim_vieira", "Eu saio às quatro. Hoje dá para aprender daqui. Puxa um peixe e a gente lê essa folha; se não tiver paciência, me ajuda a remendar a rede no calçadão.", "neutra"]],
+   "escolhas": [
+    {"texto": "Pescar no píer com Joca.", "proxima": "pesca_joca"},
+    {"texto": "Remendar a rede no calçadão.", "proxima": "remendo_joca"}
+   ]
+  },
+  "pesca_joca": {
+   "missao": "07",
+   "local": "pier",
+   "objetivo": "Pegue um peixe com a vara junto ao píer, depois mostre a Joca.",
+   "elenco": ["joaquim_vieira"],
+   "falas": [["joaquim_vieira", "Primeiro pesa, depois divide. É assim no barco. Agora, aplica a mesma conta à folha da gaveta.", "neutra"]],
+   "evento": "pescou_joca",
+   "alternativa": "remendo_joca",
+   "proxima": "caderno"
+  },
+  "remendo_joca": {
+   "missao": "07",
+   "local": "redes",
+   "objetivo": "Ajude Joca a remendar a rede no calçadão.",
+   "elenco": ["joaquim_vieira"],
+   "falas": [["joaquim_vieira", "Puxa o canto até alinhar o chumbo. Na lista, cada risco representa uma parte. A conta do peixe e a do aluguel fecham de um jeito só.", "neutra"]],
+   "acao": "Conferir a rede",
+   "adereco": "rede",
+   "evidencias": {"rede": "Joca explicou a partilha usando a rede do calçadão."},
+   "proxima": "caderno"
+  },
+  "caderno": {
+   "missao": "07",
+   "local": "quiosque",
+   "objetivo": "Compare o código com o caderno do carrinho.",
+   "elenco": ["rosangela_bastos"],
+   "falas": [["rosangela_bastos", "Ainda estava no saco de pão. Repara no nome que rasparam. Não anota o meu no lugar, hein.", "neutra"]],
+   "adereco": "caderno",
+   "evidencias": {"caderno": "Original de Ciro, recuperado do carrinho do Pé na Areia."},
+   "proxima": "carga"
+  },
+  "carga": {
+   "missao": "08",
+   "local": "carga",
+   "objetivo": "Encontre Abílio junto à carga 14 e decida o destino dos móveis.",
+   "elenco": ["abilio_ferreira", "kaique_dos_santos"],
+   "falas": [
+    ["abilio_ferreira", "Eu que montei essa cristaleira. Reconheço o puxador e onde a porta empenou. Minha mãe ainda está na Vila. Quem disse que ela entregou as chaves?", "neutra"],
+    ["kaique_dos_santos", "Se a carga seguir, eu risco uma parte da conta. Se não, tu me diz por escrito o que prefere fazer.", "neutra"]
+   ],
+   "adereco": "conteiner",
+   "escolhas": [
+    {"texto": "Entregar a carga e abater R$ 12 mil da dívida.", "definir": {"carga": "entregue"}, "valores": {"saldo_divida": -12000}, "proxima": "solar"},
+    {"texto": "Recomprar os móveis de Dalva com R$ 420 do caixa.", "definir": {"carga": "recomprada"}, "valores": {"caixa_quiosque": -420}, "evidencias": {"cristaleira": "Móveis de Dalva separados para devolução."}, "proxima": "solar"},
+    {"texto": "Apoiar a reclamação de Abílio e segurar a lista.", "definir": {"carga": "retida"}, "evidencias": {"enderecos_carga": "Lista original dos endereços da carga 14."}, "proxima": "solar"}
+   ]
+  },
+  "solar": {
+   "missao": "09",
+   "local": "solar",
+   "objetivo": "Visite Rodolfo à noite ou encontre Lívia no cais.",
+   "elenco": ["rodolfo_valadares"],
+   "falas": [["rodolfo_valadares", "Seiscentos mil na entrega. Não me serve cópia. Pensa no que esse dinheiro compra pra tua tia.", "neutra"]],
+   "horario": [18.0, 23.0],
+   "alternativa": "cais_livia",
+   "evidencias": {"oferta_solar": "Proposta de Rodolfo: R$ 600 mil, só com a entrega do original."},
+   "proxima": "livia_solar"
+  },
+  "livia_solar": {
+   "missao": "09",
+   "local": "solar",
+   "objetivo": "Fale com Lívia fora da conversa de Rodolfo.",
+   "elenco": ["livia_valadares"],
+   "falas": [["livia_valadares", "Ele não sabe mais quanto custa manter aquilo tudo aberto. Você acha os documentos da garantia, eu tiro o voto decisivo dele.", "neutra"]],
+   "escolhas": [
+    {"texto": "Investigar a garantia com Lívia.", "definir": {"livia": "aliada"}, "proxima": "delegado"},
+    {"texto": "Não prometer nada antes de ler o caderno.", "definir": {"livia": "sem_pacto"}, "proxima": "delegado"}
+   ]
+  },
+  "cais_livia": {
+   "missao": "09",
+   "local": "pier",
+   "objetivo": "Encontre Lívia no cais e abra a proposta por escrito.",
+   "elenco": ["livia_valadares"],
+   "falas": [["livia_valadares", "Ele deixou uma carta. Trezentos mil; perdeu metade depois que tu não apareceu. A minha proposta não mudou: os papéis do banco pelo voto no conselho.", "neutra"]],
+   "evidencias": {"oferta_solar": "Proposta por escrito: R$ 300 mil pelo original."},
+   "escolhas": [
+    {"texto": "Buscar os papéis do banco com Lívia.", "definir": {"livia": "aliada"}, "proxima": "delegado"},
+    {"texto": "Guardar a carta e investigar por conta própria.", "definir": {"livia": "sem_pacto"}, "proxima": "delegado"}
+   ]
+  },
+  "delegado": {
+   "missao": "10",
+   "local": "delegacia",
+   "objetivo": "Entregue o pedido de cópia no 1º DP.",
+   "elenco": ["aurelio_farias", "claudia_reis"],
+   "falas": [
+    ["aurelio_farias", "O horário do boletim bate com a queda. Se tiver uma pergunta, faz aqui, antes de abrir outro protocolo.", "neutra"],
+    ["claudia_reis", "O papel diz uma coisa. O chamado do socorro veio quarenta e quatro minutos antes. Não deixa isso só na conversa.", "neutra"]
+   ],
+   "horario": [9.0, 17.0],
+   "sem_horario": "Registrar requerimento noturno",
+   "fora_horario": "O distrito fechou. O protocolo noturno continua atendendo.",
+   "alternativa": "protocolo_noite",
+   "adereco": "registro",
+   "evidencias": {"horario_boletim": "Cláudia identificou 44 minutos entre o socorro e o registro."},
+   "proxima": "conselho"
+  },
+  "protocolo_noite": {
+   "missao": "10",
+   "local": "delegacia",
+   "objetivo": "Deposite o pedido escrito e volte na abertura do distrito.",
+   "elenco": [],
+   "falas": [["protagonista", "A janela do arquivo está fechada. Deixo uma via no protocolo e guardo o número.", "neutra"]],
+   "acao": "Protocolar a solicitação",
+   "adereco": "registro",
+   "espera_ate": 9.0,
+   "definir": {"aurelio_alertado": true},
+   "evidencias": {"horario_boletim": "A cópia retirada pelo protocolo confirma 44 minutos de diferença."},
+   "proxima": "conselho"
+  },
+  "conselho": {
+   "missao": "11",
+   "local": "conselho",
+   "objetivo": "Suba no Mirante e peça a cópia da câmera ao síndico.",
+   "elenco": ["otavio_salles", "valdir_nascimento"],
+   "falas": [
+    ["otavio_salles", "Não apareceu cópia no sistema da portaria. Se alguém viu o trecho, precisaria mostrar de onde saiu.", "neutra"],
+    ["valdir_nascimento", "Aquela porta do elevador já travava. A moradora mandou um anexo pro conselho. Pode ser que ela ainda tenha.", "neutra"]
+   ],
+   "escolhas": [
+    {"texto": "Mostrar a Valdir a foto da sala e buscar o anexo juntos.", "proxima": "anexo_valdir", "exigir_evidencia": "foto"},
+    {"texto": "Pedir a via particular da moradora que reclamou.", "proxima": "anexo_moradora"}
+   ]
+  },
+  "anexo_valdir": {
+   "missao": "11",
+   "local": "mirante",
+   "objetivo": "Compare as anotações de Valdir com o anexo do conselho.",
+   "elenco": ["valdir_nascimento"],
+   "falas": [["valdir_nascimento", "O homem que abriu espaço com a mão eu reconheço. A cor do casaco, não. O livro tem a hora exata que o elevador voltou.", "neutra"]],
+   "evidencias": {"video_elevador": "O anexo mostra um visitante segurando a porta para outro.", "livro_portaria": "Valdir conservou a anotação do elevador."},
+   "proxima": "taina"
+  },
+  "anexo_moradora": {
+   "missao": "11",
+   "local": "conselho",
+   "objetivo": "Abra a cópia que a moradora deixou com o conselho.",
+   "elenco": [],
+   "falas": [["protagonista", "O vídeo termina com uma mão segurando a porta para outra pessoa. Não dá para ver o rosto nesse quadro.", "neutra"]],
+   "adereco": "monitor",
+   "acao": "Abrir o anexo",
+   "evidencias": {"video_elevador": "O anexo mostra um visitante segurando a porta para outro."},
+   "proxima": "taina"
+  },
+  "taina": {
+   "missao": "12",
+   "local": "posto",
+   "objetivo": "Encontre Tainá e acompanhe sua saída do posto.",
+   "elenco": ["taina_rocha"],
+   "falas": [["taina_rocha", "Quem desceu correndo era o delegado. Reconheci pela voz no vidro. Se deixar, eu falo com Wesley hoje à noite.", "neutra"]],
+   "escolhas": [
+    {"texto": "Dar uma noite aos dois irmãos.", "proxima": "esperar_wesley", "definir": {"wesley_exposto": false}},
+    {"texto": "Pedir o aparelho a Wesley ainda hoje.", "proxima": "pressionar_wesley", "definir": {"wesley_exposto": true}}
+   ],
+   "evidencias": {"testemunho_taina": "Tainá reconheceu Aurélio voltando à rua."}
+  },
+  "esperar_wesley": {
+   "missao": "12",
+   "local": "redes",
+   "objetivo": "Encontre Wesley depois que Tainá falar com ele.",
+   "elenco": ["wesley_rocha"],
+   "falas": [["wesley_rocha", "Eu ia na quadra. Agora vou esperar no remo. Se ninguém me achar, procura o treinador antes de ir lá em casa.", "neutra"]],
+   "proxima": "quadra"
+  },
+  "pressionar_wesley": {
+   "missao": "12",
+   "local": "quadra",
+   "objetivo": "Vá à quadra conversar com Wesley.",
+   "elenco": ["wesley_rocha"],
+   "falas": [["wesley_rocha", "Tava todo mundo ouvindo. Não vou sair levando aparelho no meio dessa gente. Se der ruim, eu deixei onde tu sabe.", "neutra"]],
+   "proxima": "quadra"
+  },
+  "quadra": {
+   "missao": "13",
+   "local": "quadra",
+   "objetivo": "Escolha onde ajudar quando a partida for interrompida.",
+   "elenco": ["claudia_reis", "kaique_dos_santos"],
+   "falas": [
+    ["claudia_reis", "O pessoal do posto está fechando o portão. Deixa livre para a ambulância passar.", "neutra"],
+    ["kaique_dos_santos", "Wesley não devia estar na quadra. Se viu ele, vem comigo até o calçadão.", "neutra"]
+   ],
+   "escolhas": [
+    {"texto": "Acompanhar os moradores ao posto.", "proxima": "escolta_civis", "definir": {"acao_operacao": "moradores"}},
+    {"texto": "Acompanhar Kaique e localizar Wesley.", "proxima": "proteger_wesley", "definir": {"acao_operacao": "wesley"}},
+    {"texto": "Ajudar Cláudia a preservar o registro.", "proxima": "registro_operacao", "definir": {"acao_operacao": "registro"}}
+   ]
+  },
+  "escolta_civis": {
+   "missao": "13",
+   "local": "posto",
+   "objetivo": "Chegue ao posto e avise que os moradores estão seguros.",
+   "elenco": ["taina_rocha"],
+   "falas": [["taina_rocha", "O portão pode abrir. O Wesley escondeu o aparelho no clube; não aqui.", "neutra"]],
+   "evidencias": {"posto_aberto": "A escolta manteve o atendimento aberto."},
+   "reacoes": [{"se": {"wesley_exposto": true}, "definir": {"wesley_ausente": true}, "evidencias": {"wesley_ausente": "Wesley não voltou da operação. Tainá recolheu seus pertences no clube."}}],
+   "proxima": "alinhar_horario"
+  },
+  "proteger_wesley": {
+   "missao": "13",
+   "local": "redes",
+   "objetivo": "Encontre Wesley no calçadão.",
+   "elenco": ["wesley_rocha"],
+   "falas": [["wesley_rocha", "Voltei pelo treinador. Tem uma cópia com ele. A primeira gravação não saiu do armário.", "neutra"]],
+   "evidencias": {"copia_clube": "O treinador conservou uma cópia entregue por Wesley."},
+   "proxima": "alinhar_horario"
+  },
+  "registro_operacao": {
+   "missao": "13",
+   "local": "arquivo_dp",
+   "objetivo": "Confirme com Cláudia onde ficará guardado o registro.",
+   "elenco": ["claudia_reis"],
+   "falas": [["claudia_reis", "Etiquetei a ocorrência para não misturarem os horários. Se o registro sumir daqui, a cópia fica comigo.", "neutra"]],
+   "evidencias": {"registro_operacao": "Cláudia preservou a ocorrência."},
+   "reacoes": [{"se": {"wesley_exposto": true}, "definir": {"wesley_ausente": true}, "evidencias": {"wesley_ausente": "Wesley não voltou da operação. Tainá recolheu seus pertences no clube."}}],
+   "proxima": "alinhar_horario"
+  },
+  "alinhar_horario": {
+   "missao": "14",
+   "local": "sala",
+   "objetivo": "Cruze o vídeo e o depoimento no computador do 1104.",
+   "elenco": [],
+   "falas": [["protagonista", "O anexo termina no elevador. Tainá ouviu a voz de Aurélio na rua. O registro do socorro dá a sequência, não o horário do boletim.", "neutra"]],
+   "acao": "Cruzar as provas",
+   "adereco": "monitor",
+   "escolhas": [
+    {"texto": "Aurélio voltou à rua antes do pedido de socorro.", "proxima": "armario_clube", "evidencias": {"sincronia": "Aurélio já estava na rua; o último visitante permaneceu lá em cima."}},
+    {"texto": "Usar a hora tardia do boletim como se fosse a do socorro.", "proxima": "corrigir_horario"}
+   ]
+  },
+  "corrigir_horario": {
+   "missao": "14",
+   "local": "sala",
+   "objetivo": "Revise a divergência entre o chamado e a ficha do distrito.",
+   "elenco": [],
+   "falas": [["protagonista", "O boletim veio quarenta e quatro minutos depois. Se eu usar o horário errado, encaixo a pessoa errada na janela.", "neutra"]],
+   "acao": "Rever os horários",
+   "adereco": "registro",
+   "proxima": "alinhar_horario"
+  },
+  "armario_clube": {
+   "missao": "14",
+   "local": "redes",
+   "objetivo": "Abra o armário do clube e identifique o visitante restante.",
+   "elenco": [],
+   "falas": [["protagonista", "O primeiro trecho registra o acordo com Kaique. Depois, outro homem entra. Na foto da obra, o mesmo rosto aparece ao lado do pessoal da Prado: Moura.", "neutra"]],
+   "acao": "Conferir a gravação",
+   "adereco": "gravador",
+   "evidencias": {"gravacao_ciro": "A gravação e a foto da obra identificam Moura no 1104."},
+   "proxima": "destino_caderno"
+  },
+  "destino_caderno": {
+   "missao": "15",
+   "local": "quiosque",
+   "objetivo": "Decida com quem ficará uma cópia do caderno.",
+   "elenco": ["rosangela_bastos"],
+   "falas": [["rosangela_bastos", "Você pode guardar ou entregar. Só não deixa alguém contar a nossa história como se fosse um número numa planilha.", "neutra"]],
+   "adereco": "caderno",
+   "escolhas": [
+    {"texto": "Entregar cópia a Aurélio.", "proxima": "", "definir": {"caderno_destino": "aurelio", "pressao_predio": false}},
+    {"texto": "Entregar cópia a Kaique.", "proxima": "", "definir": {"caderno_destino": "kaique", "cobranca_kaique": true}},
+    {"texto": "Negociar com Rodolfo.", "proxima": "", "definir": {"caderno_destino": "rodolfo", "acordo_livia_encerrado": true}},
+    {"texto": "Guardar caderno e cópias com Rô.", "proxima": "", "definir": {"caderno_destino": "ro", "ro_presente": true}},
+    {"texto": "Publicar a folha e procurar Marina.", "proxima": "", "definir": {"caderno_destino": "publico", "rb_exposta": true}, "evidencias": {"onus_publicacao": "A folha foi publicada. A assinatura RB passou a ser discutida publicamente."}}
    ]
   }
  }

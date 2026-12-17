@@ -116,6 +116,16 @@ def main() -> None:
             print(log)
             raise SystemExit("A partida não concluiu o carregamento de Costa Verde.")
 
+        # Usa o menu de verdade no pacote e um perfil novo. O script de teste
+        # fica fora do ZIP. A partida livre acima não substitui essa cobertura.
+        os.environ["CV_TEST_DIR"] = str(state)
+        print("Abrindo Maré Alta pelo menu do pacote...", flush=True)
+        result = run_godot(dist, "--main-pack", str(exe), "--script", str(ROOT / "tools/windows_smoke.gd"))
+        if "PACOTE OK:" not in result:
+            print(result)
+            raise SystemExit("A validação do menu do pacote não terminou.")
+        print(next(line for line in result.splitlines() if "PACOTE OK:" in line), flush=True)
+
         with ZipFile(work / output.name, "w", compression=ZIP_DEFLATED) as z:
             for f in sorted(dist.rglob("*")):
                 if f.is_file():

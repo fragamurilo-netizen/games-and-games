@@ -935,6 +935,8 @@ static func _trim(b: MeshBatch, sh: CarShape, def: Dictionary, base: String, col
 static func _roof(b: MeshBatch, rings: Array, def: Dictionary, color: Color) -> void:
 	var enamel := Mats.car_paint()
 	var finish := DB.col(def["teto_contraste"]) if def.has("teto_contraste") else color
+	# A tinta é opaca; o canal alfa identifica o teto sem separar outra superfície.
+	finish.a = 0.75
 	if not def.get("panoramico", false) or rings.size() < 6:
 		b.loft(rings, enamel, false, false, finish)
 		return
@@ -1867,6 +1869,13 @@ static func _band(b: MeshBatch, sh: CarShape, side: float, z0: float, z1: float,
 
 ## Ao contrário da roda do carro, os dois lados são visíveis. Banda arredondada,
 ## sulcos, aros, raios, disco e cubo numa malha compartilhada pelo par raio/largura.
+static func moto_spokes(def: Dictionary) -> int:
+	var style := String(def.get("estilo", "rua"))
+	if style in ["classica", "scrambler", "trail", "custom"] or def.get("retro", false):
+		return 24
+	return 6 if style in ["scooter", "ciclomotor"] else 9
+
+
 static func _moto_wheel(r: float, width: float, spokes: int) -> Node3D:
 	var key := "m|%.3f|%.3f|%d" % [r, width, spokes]
 	var mesh: ArrayMesh = _wheel_cache.get(key)
@@ -1975,7 +1984,7 @@ static func _moto(p: Parts, b: MeshBatch, def: Dictionary, color: Color, L: floa
 	var rake := axle * (0.34 if cruiser else 0.196)
 	var bars_y := minf(H - 0.045, seat + (0.204 if sportive else 0.336))
 	var neck := Vector3(0, bars_y - 0.12, axle - rake)
-	var spokes := 24 if road else (6 if scooter else 9)
+	var spokes := moto_spokes(def)
 	for front: bool in [true, false]:
 		var tire_w := 0.104 if front else (0.184 if cruiser or sportive else 0.135)
 		var w := _moto_wheel(r, tire_w, spokes)

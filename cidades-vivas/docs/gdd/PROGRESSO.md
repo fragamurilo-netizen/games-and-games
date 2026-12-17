@@ -21,6 +21,13 @@ O trabalho inclui **revisar e melhorar o que já existe**, além de implementar 
 - [ ] Corrigir o que for superficial, incorreto ou inacessível. Demonstrar pelo fluxo normal de jogo o resultado da ação, a resposta dos moradores e a persistência quando aplicáveis. Conferir também interrupções, recusa e retomada.
 - [ ] Repetir o mesmo roteiro antes e depois da mudança. Comparar resultados, capturas nas câmeras aplicáveis e custo de CPU, GPU e memória na mesma configuração. Reexecutar testes dos sistemas vizinhos. Só concluir com evidências, sem regressões abertas que impeçam o uso; documentar separadamente o que ainda não foi validado.
 
+### Cobertura do mundo, menus e nome do jogo
+
+- [ ] Cobrir 100% do território definido no GDD, com inventário de zonas, células, bairros, lotes, interiores, travessias, ilhas e áreas rurais. Usar dois totais separados: áreas construídas e áreas validadas no jogo. Registrar lacunas por coordenada. Uma amostra de trajetos ou a presença de terreno não fecha a cobertura.
+- [ ] Testar o minimapa e o mapa grande juntos: posição, rumo, escala, destino, caminho válido, mudança de rota e chegada. Percorrer a pé e de veículo, atravessar bairros e entrar e sair de interiores nas duas câmeras. Conferir o retorno da rota após salvar.
+- [ ] Inventariar e percorrer todos os menus e submenus do [cap. 13](13-interface-e-controles.md): foco inicial, ordem de navegação, seleção, confirmação, cancelar, voltar, restaurar e fechar. Exercitar teclado, mouse e controle, resoluções e escalas de texto, sem perder a seleção ou acionar o mundo por trás da interface.
+- [ ] Rever o título de trabalho, testar legibilidade no menu e recolher a decisão do responsável pelo projeto. Manter o nome, o repositório, os identificadores e os arquivos salvos atuais até essa decisão.
+
 ## Marco 0 · Base (PRs 157 e 158)
 
 - [x] Porto Aurora inicial: orla, praia, morros, quadras, ruas de mão e contramão (#157)
@@ -162,6 +169,12 @@ A ambição é oferecer mais possibilidades de jogo por percurso do que GTA 6. I
 - [ ] Namoro adolescente, só entre adolescentes (cap. 42.0)
 - [ ] Camada de linguagem local opcional (cap. 44)
 
+### Conversas, vínculos e observação
+
+- [ ] Fazer os diálogos responderem a lugar, horário, profissão, humor, relação, lembranças, testemunhas e escolhas. Uma pessoa só conhece o que viveu ou soube por uma fonte identificável. Testar a mesma pergunta com um estranho, uma amiga e uma parceira adulta antes e depois de uma promessa não cumprida.
+- [ ] Ligar conversas a consequências: convite, recusa, mudança de planos, confiança, pedido de ajuda ou pista. Persistir os efeitos sem repetir automaticamente a mesma resposta, esquecer um limite expresso ou antecipar a história.
+- [ ] Com o binóculo do jogo, permitir observar cenas públicas e ambientes autorizados através de janelas, respeitando distância e linha de visão ([cap. 28.3](28-assistir-e-observar.md)). Testar vidros, paredes, cortinas, mudança de luz e distância. Nunca exibir menores, cenas íntimas nem ambientes privados sem permissão nesse modo.
+
 ### Cada morador e cada profissão (caps. [2](02-vida-simulada.md), [25](25-trabalhos.md), [33](33-simulacao-a-fundo.md) e [43](43-mente-dos-moradores.md))
 
 - [ ] Manter uma ficha de autoria individual para cada morador: nome, história, motivação, casa, família e vínculos, trabalho ou motivo para não trabalhar, rotina e mudanças de vida. Identificar autor, revisão e pendências por ficha. Separar o que foi escrito à mão do que a simulação inventou depois. Números de combinações procedurais não comprovam autoria.
@@ -212,6 +225,7 @@ A ambição é oferecer mais possibilidades de jogo por percurso do que GTA 6. I
 - [ ] Permitir escolher, visualizar, comprar, equipar e reverter modificações compatíveis com cada veículo. Preservar a identidade e a configuração do exemplar na garagem, ao trocar de cidade e ao recarregar. Testar saldo insuficiente, cancelamento e dois veículos iguais com configurações diferentes.
 
 ## Marco 5 · Violência e emergências
+- [ ] Limitar as mecânicas de armas à ficção e a efeitos narrativos abstratos, sem instruções reais. Revisar textos, tutoriais e conteúdo de interface sob esse critério.
 - [~] Brigas com adolescentes sem morte, criança intocável (regra pronta no `ActionGate`)
 - [ ] Lutas e armas (cap. 16)
 - [ ] Dano por região, sangue persistente, desmembramento (só adultos)
@@ -232,6 +246,12 @@ A ambição é oferecer mais possibilidades de jogo por percurso do que GTA 6. I
 - [ ] Os ~120 minijogos (cap. 15)
 - [ ] Clubes, futebol jogável e assistido (cap. 28 e 40)
 - [ ] Eventos com público
+
+### Circuito esportivo de MMA (caps. [15](15-atividades.md), [16](16-lutas-e-armas.md), [28](28-assistir-e-observar.md) e [40](40-clubes-e-esportes.md))
+
+- [ ] Criar clubes, academias, ginásios, atletas e uma organização fictícia de MMA. O UFC serve apenas como referência de formato esportivo. Não usar nomes, imagens, marcas ou identidade visual de terceiros.
+- [ ] Permitir treino esportivo, inscrição, calendário de eventos, participação e presença como espectador. Simular disputas por regras abstratas do jogo, sem instruções reproduzíveis de combate. Incluir atletas, equipe, árbitros, funcionários e público com horários e deslocamentos.
+- [ ] Conectar resultados a classificação, carreira, convites e agenda futura. Simular ausência, adiamento e um evento fora de tela. Confirmar que o resultado, o histórico e a classificação sobrevivem ao recarregamento sem contar o mesmo evento duas vezes.
 
 ## Marco 9 · Primeira estrada e a serra
 - [ ] Rodovia Litorânea e Estrada da Serra
@@ -276,6 +296,14 @@ A ambição é oferecer mais possibilidades de jogo por percurso do que GTA 6. I
 - [ ] Sotaques e falas, fé, futebol estadual, carnaval
 - [ ] Calendário completo, rádios e TV, moda, saúde
 - [ ] Natureza, desastres e microdetalhes
+
+### Aurora OS e áudio no mundo ([31](31-celular.md), [37](37-calendario.md) e [38](38-radio-tv-e-musica.md))
+
+- [ ] Fazer o Aurora OS funcionar de ponta a ponta com aplicativos originais. Testar abrir, voltar, alternar, receber notificação e retomar depois de salvar. Cada tela precisa ler ou alterar o estado real da partida, sem contatos, saldos ou estatísticas de demonstração.
+- [ ] Oferecer transporte e entregas por aplicativo: solicitar uma corrida e acompanhar a chegada; trabalhar como motorista ou entregador, aceitar ou recusar, cumprir o trajeto, pegar e deixar a pessoa ou encomenda. Conferir custo, ganho, tempo, cancelamento e efeito na agenda. Usar nome e identidade próprios, sem marcas de serviços reais.
+- [ ] Ligar mapa, música, contatos, mensagens contextuais, estatísticas da academia, encontros entre adultos e configurações à simulação. Testar se o contato lembra o combinado, se treino de fato muda a ficha e se aceitar, recusar ou cancelar um encontro respeita os limites de cada pessoa.
+- [ ] Produzir sons de ambiente, passos, objetos, interface e veículos, trilha original e estações com grade, locução e notícias do jogo. Documentar a procedência e a permissão de uso de cada faixa e efeito.
+- [ ] Ouvir a mesma estação nos fones a pé e no rádio de carros e motos. Ao entrar, sair ou trocar de veículo, manter a programação no horário correto, sem voltar ao início da música nem tocar duas fontes ao mesmo tempo. Salvar estação, volumes separados por saída, efeitos, música e demais preferências. Conferir também após recarregar a partida.
 
 ## Marco 14 · Acabamento
 - [ ] Interface no padrão do cap. 13.7

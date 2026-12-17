@@ -1,0 +1,20 @@
+{
+ "cidade": "porto_aurora",
+ "imovel": {"id":"casa_da_amendoeira", "lote":"casa_terrea", "pos":[-83.9,-28.5], "nome":"Casa da Amendoeira", "preco":1320},
+ "diaria": {"predio":"padaria", "atividade":"trabalhar_caixa", "turno":[8,12], "dias":[1,2,3,4,5,6], "salario":110, "nome":"Caixa da manhã"},
+ "adocao": {"id":"pingo", "nome":"Pingo", "taxa":35, "racao":4, "variante":2, "idade":2},
+ "usos": {
+  "dormir":{"acao":"Dormir", "minutos":480},
+  "banho":{"acao":"Tomar banho", "minutos":18},
+  "usar_banheiro":{"acao":"Usar o banheiro", "minutos":7},
+  "comer":{"acao":"Fazer uma refeição", "minutos":30},
+  "descansar":{"acao":"Descansar", "minutos":24},
+  "assistir_tv":{"acao":"Assistir à TV", "minutos":28},
+  "cozinhar":{"acao":"Cozinhar", "minutos":20}
+ },
+ "pessoas":[
+  {"papel":"padeiro","nomes":{"m":"Vicente","f":"Célia"},"historia":"Aprendeu a sovar pão com a mãe no bairro do cais. Anota o peso de cada fornada num caderno que já trocou de capa duas vezes.","fala":"Se a massa crescer antes das seis, dá pra tomar café sentado. Ultimamente não anda dando.","tracos":["honesto"],"antecedencia":40},
+  {"papel":"atendente_padaria","nomes":{"m":"Davi","f":"Unice"},"historia":"Mudou para a orla depois de fechar a papelaria da família. Guarda as tardes de terça para o curso noturno.","fala":"Ainda confundo quem pede o mesmo pão todo dia. Mas o nome do filho eu lembro.","tracos":["extrovertido"],"antecedencia":25},
+  {"papel":"caixa_padaria","nomes":{"m":"Anselmo","f":"Marta"},"historia":"Começou a trabalhar no caixa depois de uma temporada no comércio de rua. Volta por dentro do bairro para passar na casa da irmã.","fala":"Quando saio às nove, a minha irmã deixa a janela acesa. É o nosso jeito de dizer que tá tudo bem.","tracos":["caseiro"],"antecedencia":18}
+ ]
+}

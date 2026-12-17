@@ -808,6 +808,8 @@ func _building_place(reg: RegionSim, home: Vector3, kind: String, cells: int, r:
 ## Linhas a mais da ficha da pessoa: [[título, texto], ...].
 func dossier(p: Person) -> Array:
 	var out: Array = []
+	if p.has_meta("historia"):
+		out.append(["História", p.get_meta("historia")])
 	var m := mind(p)
 	var now := Clock.minutes
 	var e := m.dominant()

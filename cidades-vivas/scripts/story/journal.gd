@@ -12,6 +12,7 @@ var flags: Dictionary = {}
 var evidence: Dictionary = {}
 var seen: Array = []
 var completed: Array = []
+var ledger: Dictionary = {}
 
 
 static func read(path: String) -> Dictionary:
@@ -31,6 +32,9 @@ func setup() -> void:
 	flags = {}
 	evidence = {}
 	completed = []
+	ledger = spec.get("valores", {}).duplicate()
+	for key: String in ledger:
+		ledger[key] = maxi(0, int(ledger[key]))
 
 
 func step() -> Dictionary:
@@ -48,7 +52,7 @@ func checkpoint(path := SAVE) -> Error:
 		return FileAccess.get_open_error()
 	f.store_string(JSON.stringify({
 		"versao": SCHEMA, "etapa": current, "decisoes": flags, "evidencias": evidence,
-		"elenco": seen, "concluidas": completed,
+		"elenco": seen, "concluidas": completed, "valores": ledger,
 	}, "", true, true))
 	f.flush()
 	err = f.get_error()
@@ -71,6 +75,15 @@ func restore(path := SAVE) -> bool:
 	evidence = d["evidencias"]
 	seen.assign(d["elenco"].filter(func(id: Variant) -> bool: return id is String and DB.characters.has(id)))
 	completed.assign(d["concluidas"].filter(func(id: Variant) -> bool: return id is String))
+	var saved: Variant = d.get("valores", {})
+	if saved is Dictionary:
+		for key: String in ledger:
+			if saved.has(key) and (saved[key] is float or saved[key] is int):
+				ledger[key] = maxi(0, int(saved[key]))
+	# Saves da primeira onda não guardavam saldo; recupera a decisão registrada.
+	if (not saved is Dictionary or not saved.has("caixa_quiosque")) and flags.has("caixa") and ledger.has("caixa_quiosque"):
+		var result: String = flags["caixa"]
+		ledger["caixa_quiosque"] += -320 if result == "vazio" else (120 if result == "joca" else 0)
 	# Um capítulo novo pode declarar onde retomar um save feito quando o
 	# roteiro parava neste ponto, sem recomeçar a campanha.
 	if current.is_empty() and not completed.is_empty():
@@ -84,9 +97,29 @@ func options(beat: Dictionary) -> Array:
 	var allowed: Array = []
 	for choice: Dictionary in beat.get("escolhas", []):
 		var key: String = choice.get("exigir", "")
-		if key.is_empty() or flags.get(key, false) == true:
+		if not key.is_empty() and flags.get(key, false) != true:
+			continue
+		var clue: String = choice.get("exigir_evidencia", "")
+		if not clue.is_empty() and not evidence.has(clue):
+			continue
+		var changes: Dictionary = choice.get("valores", {})
+		var affordable := true
+		for account: String in changes:
+			if int(ledger.get(account, 0)) + int(changes[account]) < 0:
+				affordable = false
+		if affordable:
 			allowed.append(choice)
 	return allowed
+
+
+func fallback(expected: String) -> bool:
+	if current != expected:
+		return false
+	var next: String = step().get("alternativa", "")
+	if not spec["etapas"].has(next):
+		return false
+	current = next
+	return true
 
 
 ## Fecha a etapa somente se o chamador confirma uma opção disponível da etapa
@@ -95,6 +128,9 @@ func confirm(expected: String, option := -1) -> bool:
 	var beat := step()
 	if beat.is_empty() or current != expected:
 		return false
+	var event: String = beat.get("evento", "")
+	if not event.is_empty() and not flags.get(event, false):
+		return false
 	var available := options(beat)
 	if (not available.is_empty() and (option < 0 or option >= available.size())) or (available.is_empty() and option != -1):
 		return false
@@ -102,10 +138,22 @@ func confirm(expected: String, option := -1) -> bool:
 	var next: String = chosen.get("proxima", beat.get("proxima", ""))
 	if next != "" and not spec["etapas"].has(next):
 		return false
+	for account: String in chosen.get("valores", {}):
+		ledger[account] = int(ledger[account]) + int(chosen["valores"][account])
 	flags.merge(beat.get("definir", {}), true)
 	flags.merge(chosen.get("definir", {}), true)
 	evidence.merge(beat.get("evidencias", {}), true)
 	evidence.merge(chosen.get("evidencias", {}), true)
+	for reaction: Dictionary in beat.get("reacoes", []):
+		var condition: Dictionary = reaction.get("se", {})
+		var apply := true
+		for key: String in condition:
+			if flags.get(key) != condition[key]:
+				apply = false
+				break
+		if apply:
+			flags.merge(reaction.get("definir", {}), true)
+			evidence.merge(reaction.get("evidencias", {}), true)
 	for id: String in beat.get("elenco", []) + beat.get("descobrir", []):
 		if DB.characters.has(id) and id not in seen:
 			seen.append(id)
