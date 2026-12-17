@@ -72,7 +72,7 @@ static func _label(pos: Array, f: Fighter) -> String:
 	return "#%d" % int(pos[0]) if int(pos[0]) > 0 else I18n.t("Sem ranking")
 
 
-static func _result_line(w: GameWorld,b: Bout) -> String:
+static func result_line(w: GameWorld,b: Bout) -> String:
 	if bool(b.result.get("overturned",false)):
 		return I18n.t("Resultado anulado")
 	if b.result.get("method","") in ["SR","NC"]:
@@ -89,7 +89,7 @@ static func show(w: GameWorld, ev: FightEvent, b: Bout) -> void:
 	v.custom_minimum_size.x = 520
 	v.add_child(UIKit.kicker("%s · %s" % [ev.name,GameWorld.fight_date_text(b.week)]))
 	v.add_child(UIKit.label("Consequências da luta","Section",true))
-	v.add_child(UIKit.label(_result_line(w,b),"Small",true))
+	v.add_child(UIKit.label(result_line(w,b),"Small",true))
 	var snapshot: Dictionary = b.result.get("career_impact",{})
 	var has_history := snapshot.has("before") and snapshot.has("after")
 	v.add_child(UIKit.label("Antes → depois desta luta. As semanas seguintes podem mudar a ordem." if has_history else "Posição logo após esta luta não registrada. Este é o ranking atual.", "Small",true))

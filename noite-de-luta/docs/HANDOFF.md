@@ -1,5 +1,14 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 148 de 17/12/2026 — CagePulse MMA 3.33.0 (versionCode 176) — Simulação da noite e retratos gerados
+
+- Na Noite de luta da presidência, **Simular** oferece a próxima luta, a sequência até antes da principal ou o card até o fim. Permite interromper entre lutas. Exibe andamento, resultados, método, cartões e consequências. É possível voltar a assistir e escolher bônus. A simulação continua usando `Career.simulate`. Teste com perfil isolado em `tools/night_sim_probe.tscn`.
+- As proporções de olhos, nariz, boca e mandíbula dos retratos gerados acompanham a largura do rosto. O relevo das órbitas, do zigoma e da bochecha orienta a sombra e o reflexo. Medidas obtidas de fotos permanecem fora desse ajuste.
+- O shader de revelação usa uma máscara de cor e luminosidade para variar a textura da pele. O padrão depende da semente do atleta e perde intensidade nas miniaturas.
+- Na pose frontal do UFC, a luz marca testa, maçãs do rosto e nariz, com sombra nas órbitas e preenchimento frio nas laterais. O cache guarda o resultado (`Portraits.VERSION` 75). O material da ficha só compensa a redução da imagem.
+- Fotos importadas, referências do scanner e catálogos sem especificação de atleta continuam fora do filtro. Não há serviço externo nem alteração no save.
+- Verificação no Godot 4.7.2 com scripts e captura da cena `tools/contract_talk_probe.tscn` em 1050 × 350 com `-- --out=/tmp/retratos.png`. Conferir a aparência em Android físico.
+
 ## Rodada 147 de 17/12/2026 — CagePulse MMA 3.32.0 (versionCode 175) — Retratos, contratos e conversas de categoria
 
 - **Ficha**. Atletas gerados aceitam foto do aparelho com recorte, alternância e remoção. A chave em `vida.portrait_key` acompanha a carreira e resiste a renomeações. A imagem continua local, fora do arquivo do save. Nos desenhos do elenco UFC, luz de estúdio e recorte com mais espaço para cabeça e ombros. `Portraits.VERSION` 70.

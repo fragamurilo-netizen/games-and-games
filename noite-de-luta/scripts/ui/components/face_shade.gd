@@ -117,6 +117,7 @@ var _orbit_y := Vector2.ZERO
 var _orbit_slope := Vector2.ZERO
 var _socket_l := Vector2.ZERO
 var _socket_r := Vector2.ZERO
+var _portrait := false
 var _arch := 0.0
 var _jaw_plane := 0.0
 var _lid_weight := 0.0
@@ -226,6 +227,7 @@ func _setup(pv: PortraitView) -> void:
 	_ew = maxf(0.08, pv._EW)
 	_orbit_y = (Vector2(pv._orbit_y(-1.0), pv._orbit_y(1.0)) - Vector2.ONE * pv._hc.y) / pv._fh
 	_orbit_slope = Vector2.ONE * (-0.675 * pv._eye_tilt() / _ew)
+	_portrait = pv.athlete_portrait
 	_arch = pv._arch_relief
 	_jaw_plane = pv._jaw_plane
 	_lid_weight = 0.76 if int(f.expr) == 7 else 0.0
@@ -483,6 +485,11 @@ func _relief(u: float, v: float) -> float:
 	h += (0.029 + 0.04 * k[6] + 0.057 * _arch) * _g2(lateral, v - malar_y, 0.32, 0.193)
 	h += (0.057 + 0.079 * lift) * _cheek_pad * _g2(lateral + 0.154 - 0.067 * lift, v - pad_y, 0.305, 0.252)
 	h -= (0.012 * _arch + 0.153 * k[7]) * _fem_k * _g2(lateral - 0.034, v - (pad_y + 0.192), 0.209, 0.257)
+	if _portrait:
+		# Relevo sob o arco orbital e transição entre a maçã e a mandíbula.
+		h -= 0.029 * _fem_k * _g2(au - X, v - E + 0.047, 0.29, 0.116)
+		h += (0.022 + 0.024 * _arch) * _g2(lateral, v - malar_y, 0.234, 0.121)
+		h -= 0.042 * _lean * _fem_k * _g2(lateral + 0.032, v - pad_y - 0.167, 0.19, 0.187)
 	# O ventre do masseter se projeta ao apertar a mandíbula e afina
 	# na inserção. A almofada bucal preenche a depressão à sua frente.
 	if v > -0.12:
@@ -923,6 +930,10 @@ func _run() -> void:
 	var transmission := clampf(float(pv._f.get("skin_transmission", 0.82)), 0.47, 1.25)
 	var panel_width := 0.052 + pow(roughness, 4.0)
 	var sheen := 1.0 + 1.08 * (0.52 - roughness)
+	# O refletor menor concentra o brilho nos planos voltados à fonte.
+	if _portrait:
+		panel_width *= 0.71
+		sheen *= 1.55
 	var shine_k := 1.0 - 0.22 * clampf(float(pv._f.get("aging", 0.0)), 0.0, 1.0)
 	var dir := Vector2(L.x, L.y).normalized()
 	# A sombra projetada usa uma luz mais alta que a do volume: com a do volume, o nariz (mais alto
@@ -1223,6 +1234,10 @@ func _draw(poly: PackedVector2Array, val: PackedFloat32Array, spc: PackedFloat32
 		# Pele e córnea refletem fontes diferentes. O próprio olho já tem
 		# relevo e brilho, desenhados até a borda da pálpebra.
 		var aperture := _aperture(q)
+		if _portrait:
+			# Mesma malha da sombra e do brilho, com transição suave
+			# entre planos e sem estourar o lado iluminado.
+			vv *= 1.17 if vv < 0.0 else 1.06
 		sp *= 1.0 - aperture
 		vv *= 1.0 - aperture * (0.48 if vv < 0.0 else 1.0)
 		var ad := clampf(-vv / (BASE - 0.12), 0.0, 0.95)

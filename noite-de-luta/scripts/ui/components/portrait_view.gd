@@ -674,6 +674,7 @@ var _c := Vector2.ZERO
 var _hc := Vector2.ZERO
 var _fw := 0.0
 # Medidas lidas uma vez. A malha da barba consulta o contorno milhares de vezes.
+var athlete_portrait := false
 var _arch_relief := 0.4
 var _jaw_plane := 0.0
 var _jaw_load := 0.0
@@ -1317,11 +1318,14 @@ func _setup(c: Vector2, s: float) -> void:
 	var hk := float(f.get("head_k", 1.0))
 	var asp := face_aspect(f)
 	_fw = float(f["fw"]) * s * HEAD_SCALE * HEAD_W * hk * asp.x
+	_fh = float(f["fh"]) * s * HEAD_SCALE * hk * asp.y
+	# Um pouco mais de altura em rostos largos, sem estreitar os já longos.
+	if athlete_portrait:
+		_fw *= lerpf(1.0, 0.95, smoothstep(0.66, 0.78, _fw / maxf(0.01, _fh)))
 	_arch_relief = float(f.get("arch_relief", 0.4))
 	_jaw_plane = float(f.get("jaw_plane", 0.0))
 	_jaw_load = 0.032 * float(f.get("jaw_clench", 0.0)) - 0.021 * float(f.get("mouth_open", 0.0))
 	_orbital_axis = float(f.get("orbital_axis", 0.0))
-	_fh = float(f["fh"]) * s * HEAD_SCALE * hk * asp.y
 	_hc = c + Vector2(0, -s * 0.085)
 	_det = clampf(s / 140.0, 0.3, 2.0)
 	_soft = float(f.get("soft_light", 0.0))
@@ -1347,6 +1351,11 @@ func _setup(c: Vector2, s: float) -> void:
 	_BW = float(f["bridge_w"]) * 1.12
 	# As comissuras ficam para dentro das pupilas na maioria dos rostos.
 	_MW = clampf(float(f["mouth_w"]) * FaceGen.MOUTH_SCALE, 0.292, minf(0.48, _X + 0.05))
+	if athlete_portrait:
+		# Arco dentário e base nasal acompanham a largura do terço médio.
+		_MW = clampf(lerpf(_MW, 0.393 * breadth, 0.35), 0.30, _X + 0.04)
+		_NW = lerpf(_NW, 0.265 * breadth, 0.23)
+		_EW *= 0.962
 	# 3.27: medidas diretas da foto (`look.geo`, FaceScan.fit_geo) por cima dos traços sorteados.
 	_geo = look.get("geo", {}) if look.get("geo") is Dictionary else {}
 	_geo_v = PackedFloat32Array(_geo.get("hv", []))
@@ -1806,6 +1815,13 @@ func _hw(v: float) -> float:
 	var breadth := float(f.get("maxilla_span", 1.0)) - 1.0
 	w *= 1.0 + 0.208 * breadth * _g(v - 0.189, 0.232)
 	w *= 1.0 - (0.021 * _arch_relief + 0.029 * hollow) * _g(v - 0.334, 0.171)
+	if athlete_portrait:
+		# O arco zigomático projeta-se acima do sulco bucal. O masseter
+		# alarga o ângulo mais baixo, deixando o queixo com contorno próprio.
+		w *= 1.0 + 0.029 * _arch_relief * _g(v - 0.125, 0.112)
+		w *= 1.0 - (0.023 + 0.041 * hollow) * _g(v - 0.361, 0.146)
+		w *= 1.0 + (0.018 if fem else 0.035) * masseter * _g(v - 0.579, 0.155)
+		w *= 1.0 - 0.019 * _g(v - 0.799, 0.13)
 	# O ramo mandibular fecha progressivamente até o mento. O tecido
 	# sobre o ângulo suaviza a transição, sobretudo nos rostos ovais.
 	w *= 1.0 + angle * _g(v - 0.54, 0.223) - (0.04 if fem else 0.023) * smoothstep(0.54, 0.81, v) + 0.09 * smoothstep(0.84, 0.99, v)
