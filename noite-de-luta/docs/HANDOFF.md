@@ -1,5 +1,12 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 152 de 17/12/2026 — CagePulse MMA 3.34.3 (versionCode 180) — Navegação, resultados e galeria
+
+- A central de resultados lista a semana inteira num boletim por luta: os dois corners, luta principal, categoria, rounds, revanche e peso combinado, com round, tempo, método e os cartões dos juízes. Empate e luta anulada não marcam vencedor. O replay da CagePulse TV fica no próprio boletim. A lista monta primeiro o que cabe na tela.
+- Folha e menu flutuante prendem o foco no que está na frente e devolvem o foco ao controle de origem ao fechar. No celular o teclado não abre sozinho num campo de texto.
+- Na galeria, foto vazia ou indisponível avisa e não abre o recorte. O enquadramento usa o quadro da foto.
+- Organização, histórico, ficha da luta, placar de depois da luta e replay passam a usar o cabeçalho e as cores da casa. A barra de chance do confronto lê os dois percentuais. Nada disso muda regra de luta, ranking ou save. `Portraits.VERSION` segue o da 3.34.2. Não testado em aparelho Android.
+
 ## Rodada 151 de 17/12/2026 — CagePulse MMA 3.34.2 (versionCode 179) — Artes do dono e confronto sem VS duplicado
 
 - Fundos em `assets/brand/ufc/`: octógono dourado no perfil de campeão, octógono vermelho nos cards de campeões do Início, grade escura com feixes no cartaz da noite, cinturão horizontal no Reinado atual e na tela de Cinturões, cinturão no ombro do retrato de campeão. Os PNG grandes foram reduzidos antes de entrar no jogo.
