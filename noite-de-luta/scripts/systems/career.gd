@@ -556,9 +556,13 @@ static func _run_week_fights(w: GameWorld, evs: Array, auto: bool) -> Dictionary
 	return out
 
 
+const MarketWatch := preload("res://scripts/systems/athlete_market_read.gd")
+
+
 ## Fecha a semana. As lutas do jogador desta semana já têm de estar feitas (ou são simuladas
 ## aqui, se `auto` = true).
 static func advance_week(w: GameWorld, auto: bool = false) -> void:
+	var watched := MarketWatch.snapshot(w)
 	var t := Time.get_ticks_usec() if prof_on else 0
 	if w.is_president():
 		# Imprevistos da semana que o presidente não decidiu saem pelo padrão antes das lutas.
@@ -728,6 +732,7 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	t = _lap("decisões", t)
 	Vida.clear_ask(w)
 	Health.notify_free(w)
+	MarketWatch.notify_changes(w, watched)
 	t = _lap("decisões", t)
 	Inbox.scan(w)
 	t = _lap("caixa de entrada", t)

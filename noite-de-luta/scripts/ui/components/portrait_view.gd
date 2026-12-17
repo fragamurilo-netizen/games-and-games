@@ -934,6 +934,12 @@ func _paint(collect: bool) -> Array:
 		return out
 	if _dirty or _f.is_empty():
 		_f = FaceGen.features(face_seed, eth, age, look)
+		if look.get("studio_pose", false):
+			_f = _f.duplicate()
+			_f.gaze = 0.0
+			_f.portrait_turn = 0.0
+			_f.portrait_pitch = 0.0
+			_f.portrait_roll = 0.0
 		_dirty = false
 	_prepare_decals(s)
 	# Três camadas com cache próprio: fundo + cabelo de trás, corpo + roupa, rosto + cabelo.
@@ -969,6 +975,8 @@ func _paint(collect: bool) -> Array:
 				var crown := maxf(float(cut.get("tp", 0.0)), 0.45 if cut.get("bk", "") in ["bun", "puff", "dread_bun", "afro", "afro_curl"] else 0.0)
 				var frame := lerpf(0.59, 0.515, smoothstep(0.07, 0.36, crown))
 				var sf := s * clampf(lerpf(FIGHT_HEAD, frame, wide) / maxf(unit, 0.01), FIGHT_ZOOM_MIN - 0.11 * wide, FIGHT_ZOOM_MAX)
+				if look.get("studio_pose", false):
+					sf *= 1.0 - 0.08 * wide
 				var below := float(_f["fh"]) * sf * HEAD_SCALE * hk * face_aspect(_f).y * (1.0 + float(_f.get("chin_len", 0.0)))
 				_setup(Vector2(c.x, o.y + s * (FIGHT_CHIN_Y - 0.009 * wide) - below + sf * 0.085), sf)
 			elif _fm:

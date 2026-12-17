@@ -59,6 +59,18 @@ static func _signals(w: GameWorld, f: Fighter) -> Array[String]:
 	var rows: Array[String] = []
 	if f.retired:
 		return rows
+	if Rival.signed(f):
+		var due := int(f.promo.rv)
+		rows.append("Revisão em %s. Pode haver renovação." % GameWorld.week_text(due) if due > w.week else "Prazo atingido. Aguarde o fim da luta marcada ou a decisão de renovação.")
+	elif Leagues.signed(f):
+		rows.append("O vínculo termina por número de lutas. A organização pode renovar.")
+	if not w.is_president() and f.team_id >= 0 and f.contract.has("fights"):
+		rows.append("Representação · %s no contrato." % Fmt.plural(int(f.contract.fights), "luta restante", "lutas restantes"))
+	var bout := w.bout(f.bout_id)
+	if bout != null and bout.status == "marcada":
+		rows.append("Próxima luta em %s." % GameWorld.fight_date_text(bout.week))
+	if not w.is_president() and int(w.sign_block.get(f.id, 0)) > w.week:
+		rows.append("Volta a ouvir propostas em %s." % GameWorld.week_text(int(w.sign_block[f.id])))
 	var idle := maxi(0, w.week - f.last_fight_week)
 	if f.streak >= 2 and idle <= 32 and f.popularity >= 30.0 and f.fights() > 0:
 		rows.append("Em alta · %s; popularidade %d/100." % [Fmt.plural(f.streak, "vitória seguida", "vitórias seguidas"), roundi(f.popularity)])
@@ -100,3 +112,46 @@ static func profile(w: GameWorld, f: Fighter) -> Dictionary:
 		"potential":potential, "league":_league_line(w, f),
 		"proposal":"Pode propor contrato de representação; não troca a promoção."
 			if not w.is_president() else "Pode propor contrato com a organização. Confira os termos antes de confirmar."}
+
+## Observa quem o jogador segue sem mexer na proposta, na agenda ou no sorteio da carreira.
+static func snapshot(w: GameWorld) -> Dictionary:
+	var states := {}
+	for id in w.followed:
+		var f := w.fighter(int(id))
+		if f == null or f.retired:
+			continue
+		var due := int(f.promo.get("rv", -1))
+		var left := int(f.league.get("n", -1)) if Leagues.signed(f) else -1
+		var team_left := int(f.contract.get("fights", -1)) if not w.is_president() else -1
+		var org := Rival.name(w) if Rival.signed(f) else Leagues.org_of(f)
+		var near := (due >= 0 and due <= w.week + 4) or left == 1 or team_left == 1
+		states[str(f.id)] = {"open":proposal_reason(w, f) == "", "org":org, "near":near, "due":due, "left":left, "team":team_left}
+	return states
+
+
+static func notify_changes(w: GameWorld, before: Dictionary) -> void:
+	var after := snapshot(w)
+	# As lutas jogadas à mão podem já ter terminado antes de fechar a semana.
+	var previous: Dictionary = w.scouting.get("contract_watch", {})
+	w.scouting["contract_watch"] = after
+	if before.is_empty():
+		return
+	for id in after:
+		if not before.has(id):
+			continue
+		var old: Dictionary = previous.get(id, before[id])
+		var now: Dictionary = after[id]
+		var f := w.fighter(int(id))
+		var msg := ""
+		if now.open and not old.open:
+			msg = "Já dá para propor contrato com o UFC." if w.is_president() else "Já dá para propor representação."
+		elif old.org != "" and now.org != old.org:
+			msg = "O vínculo anterior terminou. " + (_league_line(w, f) if now.open else proposal_reason(w, f))
+		elif now.org != "" and old.org == now.org and (now.due > old.due or now.left > old.left):
+			msg = "Contrato renovado. " + _league_line(w, f)
+		elif now.due > 0 and old.due == w.week and now.due == w.week:
+			msg = "Prazo atingido. Aguardando decisão da %s." % now.org
+		elif now.near and not old.near:
+			msg = "Última luta do contrato de representação." if now.team == 1 else "Contrato perto do fim. " + _league_line(w, f)
+		if msg != "":
+			w.add_news("market_watch", "%s · %s" % [f.display_name(), msg], [f.id], true)

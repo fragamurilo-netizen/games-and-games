@@ -197,19 +197,17 @@ func _header_body(w: GameWorld, f: Fighter, card: VBoxContainer) -> void:
 	var fb := UIKit.button("Seguindo" if following else "Seguir", "TextButton", func():
 		w.toggle_follow(f)
 		GameManager.save_now()
-		UIManager.toast(("Você acompanha %s: a próxima luta e o último resultado aparecem no Início." % f.short_name()) if w.is_followed(f) else "Você deixou de acompanhar %s." % f.short_name())
+		UIManager.toast(("Você segue %s. Vamos avisar sobre lutas, contratos e novas oportunidades de assinatura." % f.short_name()) if w.is_followed(f) else "Você deixou de acompanhar %s." % f.short_name())
 		refresh(), "star")
 	fb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	srow.add_child(fb)
 	var lb := UIKit.button("Visual", "TextButton", func(): UIManager.push("look", {"id": f.id}), "palette")
 	lb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	srow.add_child(lb)
-	var btns: Array = [fb, lb]
-	if RealPhotos.eligible(f, w):
-		var pb := UIKit.button("Foto", "TextButton", func(): _photo_menu(f), "user")
-		pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		srow.add_child(pb)
-		btns.append(pb)
+	var pb := UIKit.button("Foto", "TextButton", func(): _photo_menu(f), "user")
+	pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	srow.add_child(pb)
+	var btns: Array = [fb, lb, pb]
 	# Ações de apoio em branco sobre o preto (o vermelho é do botão de baixo); seguindo, a estrela
 	# fica dourada.
 	for b: Button in btns:
@@ -321,6 +319,8 @@ func _photo_menu(f: Fighter) -> void:
 		{"text": I18n.t("Ajustar desenho por foto"), "style": "GhostButton", "cb": func():
 			UIManager.push("look", {"id": f.id, "reference": true})},
 	]
+	if not RealPhotos.eligible(f, world()):
+		opts = opts.slice(2)
 	if has:
 		var drawn := int(f.look.get("drawn_portrait", 0)) == 1
 		opts.append({"text": "Usar foto salva" if drawn else "Usar retrato desenhado", "style": "GhostButton", "cb": func():
@@ -333,13 +333,23 @@ func _photo_menu(f: Fighter) -> void:
 
 
 func _photo_pick(f: Fighter) -> void:
-	if not DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE):
-		UIManager.toast("Este aparelho não abre a galeria por aqui.", UIColors.RED)
-		return
-	DisplayServer.file_dialog_show(I18n.t("Foto de %s") % f.short_name(), "", "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_FILE,
-		PackedStringArray(), func(ok: bool, paths: PackedStringArray, _filter: int):
-			if ok and not paths.is_empty():
-				_photo_done.call_deferred(f, paths[0]))
+	if DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE):
+		var err := DisplayServer.file_dialog_show(I18n.t("Foto de %s") % f.short_name(), "", "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_FILE,
+			PackedStringArray(), func(ok: bool, paths: PackedStringArray, _filter: int):
+				if ok and not paths.is_empty() and is_inside_tree():
+					_photo_done.call_deferred(f, paths[0]))
+		if err == OK:
+			return
+	var picker := FileDialog.new()
+	picker.access = FileDialog.ACCESS_FILESYSTEM
+	picker.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	picker.filters = PackedStringArray(["*.png,*.jpg,*.jpeg,*.webp ; Fotos"])
+	picker.file_selected.connect(func(path: String): _photo_done(f, path))
+	picker.visibility_changed.connect(func():
+		if not picker.visible:
+			picker.queue_free())
+	add_child(picker)
+	picker.popup_centered_ratio(0.9)
 
 
 ## Recorte local da galeria. O arquivo original só existe na memória
@@ -411,7 +421,7 @@ func _photo_done(f: Fighter, path: String) -> void:
 	slider.value_changed.connect(preview.zoom_to)
 	content.add_child(slider)
 	content.add_child(UIKit.button(I18n.t("Salvar retrato"), "PrimaryButton", func():
-		var err := RealPhotos.save_for(f.first, f.last, img, preview.frame())
+		var err := RealPhotos.save_portrait(world(), f, img, preview.frame())
 		if err != "":
 			UIManager.toast(err, UIColors.RED)
 			return
@@ -428,6 +438,8 @@ func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	# (saúde, moral, plano, potencial, rivais e cinturão) e, por último, quem ele é (história,
 	# noite de luta com as marcas dele, reputação, redes e dinheiro).
 	var cards: Array = [MarketKit.card(w, f, false), _fight_card(f), _athlete_card(w, f)]
+	if WeightPlan.can_talk(w, f):
+		cards.insert(1, UIKit.button("Conversar sobre categoria e título", "GhostButton", _talk_weight.bind(w, f), "users"))
 	if w.plays_ufc() and Promotions.expanded(w) and not f.retired and f.is_pro() and Promotions.has_division(w, f.division):
 		cards.push_front(UIKit.menu_row("users", I18n.t("Contrato com o UFC"), I18n.t("Ver situação e decisões"), UIManager.push.bind("talentos", {"id":f.id})))
 	if not f.retired:
@@ -463,7 +475,7 @@ func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 
 ## 3.31: quem está fora do UFC vê o degrau em que está e o que falta para o contrato (UfcPath).
 func _ufc_road_card(w: GameWorld, f: Fighter) -> Control:
-	if not Promotions.ready(w) or not f.is_pro() or Promotions.on_roster(w, f):
+	if not Promotions.ready(w) or not f.is_pro() or Promotions.on_roster(w, f) or Rival.signed(f) or Leagues.signed(f) or not Promotions.has_division(w, f.division):
 		return null
 	var st := UfcPath.status(w, f)
 	if st.stage == "dentro":
@@ -1481,3 +1493,56 @@ func _skills(w: GameWorld, f: Fighter) -> Control:
 		item.add_child(UIKit.colored("  ·  ".join(sources), UIColors.MUTED, "Small", true))
 		card.add_child(item)
 	return UIKit.card_panel(card)
+
+
+func _talk_weight(w: GameWorld, f: Fighter) -> void:
+	var opts := []
+	for step: int in [1, -1]:
+		var target := WeightPlan.neighbor(f, step)
+		if target == "" or (w.plays_ufc() and not Promotions.has_division(w, target)):
+			continue
+		var label := ("Subir para os %s" if step > 0 else "Descer para os %s") % Matchmaker.division_name(target, true)
+		if f.division == "F66" and target == "F61" and w.plays_ufc():
+			label = "Descer ao galo para tentar entrar no UFC"
+		opts.append({"text":label, "style":"GhostButton", "cb":_weight_offer.bind(w, f, target)})
+	if int(w.champions.get(f.division, -1)) == f.id and WeightPlan.neighbor(f, 1) != "":
+		opts.push_front({"text":"Disputar o cinturão de cima", "style":"PrimaryButton", "cb":_title_offer.bind(w, f)})
+	opts.append({"text":"Cancelar", "style":"GhostButton"})
+	UIManager.dialog(f.short_name(), "Que mudança você tem em mente?", opts)
+
+
+func _weight_offer(w: GameWorld, f: Fighter, target: String) -> void:
+	var why := WeightPlan.talk_block(w, f, target)
+	var cut := WeightPlan.cut_for(f, target)
+	var text := "Corte previsto de %.1f%% · %s. " % [cut * 100, WeightPlan.cut_label(cut)]
+	if why != "":
+		UIManager.dialog(f.short_name(), text + why, [{"text":"Voltar", "style":"GhostButton"}])
+		return
+	if not WeightPlan.size_mods(f, WeightPlan.limit_of(target)).is_empty():
+		text += "Vou enfrentar gente maior e perder força. Mesmo assim, aceito testar os %s." % Matchmaker.division_name(target, true)
+	elif target == WeightPlan.neighbor(f, 1):
+		text += "Com menos peso para cortar, aceito subir para os %s." % Matchmaker.division_name(target, true)
+	else:
+		text += "Vou precisar ajustar a preparação. Aceito descer para os %s." % Matchmaker.division_name(target, true)
+	if int(w.champions.get(f.division, -1)) == f.id:
+		text += " Com a troca definitiva, meu cinturão fica vago."
+	if w.plays_ufc() and not Promotions.on_roster(w, f):
+		text += " A troca não garante contrato. Confira os requisitos na ficha depois da mudança."
+	UIManager.confirm(f.short_name(), text, "Confirmar mudança", func():
+		UIManager.toast(WeightPlan.talk(w, f, target))
+		GameManager.save_now()
+		refresh())
+
+
+func _title_offer(w: GameWorld, f: Fighter) -> void:
+	var plan := Superfight.proposal(w, f)
+	if plan.reason != "":
+		UIManager.dialog(f.short_name(), plan.reason, [{"text":"Voltar", "style":"GhostButton"}])
+		return
+	var ev: FightEvent = plan.event
+	var other: Fighter = plan.opponent
+	var text := "Quero enfrentar %s pelo título dos %s sem deixar meu cinturão. %s · %s · 5 rounds." % [other.display_name(), Matchmaker.division_name(other.division, true), ev.name, GameWorld.fight_date_text(ev.week)]
+	UIManager.confirm(f.short_name(), text, "Marcar superluta", func():
+		UIManager.toast(Superfight.accept(w, f, ev.id, other.id))
+		GameManager.save_now()
+		refresh())

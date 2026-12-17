@@ -190,6 +190,8 @@ func is_followed(f: Fighter) -> bool:
 
 
 func toggle_follow(f: Fighter) -> void:
+	if scouting.has("contract_watch"):
+		scouting.contract_watch.erase(str(f.id))
 	if followed.has(f.id):
 		followed.erase(f.id)
 	else:

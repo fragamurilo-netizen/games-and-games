@@ -367,12 +367,17 @@ static func path_for(first: String, last: String) -> String:
 
 
 static func path_of(f: Fighter) -> String:
-	return path_for(f.first, f.last) if f != null else ""
+	if f == null:
+		return ""
+	var key := String(f.vida.get("portrait_key", ""))
+	if key.length() == 32 and key.is_valid_hex_number(false):
+		return DIR.path_join("_local_" + key + ".png")
+	return path_for(f.first, f.last)
 
 
-## Tem foto guardada (só os lutadores do Mundo real).
+## O retrato local é independente do nome e dos downloads do mundo real.
 static func has_photo(f: Fighter, w: GameWorld = null) -> bool:
-	return eligible(f, w) and _available(path_of(f))
+	return f != null and (eligible(f, w) or path_of(f).get_file().begins_with("_local_")) and _available(path_of(f))
 
 
 static func _available(path: String) -> bool:
@@ -620,10 +625,25 @@ static func bust_image(src: Image, studio := false) -> Image:
 
 ## Guarda a foto (já recortada) de um lutador. "" se deu certo, senão o motivo.
 static func save_for(first: String, last: String, img: Image, frame: Rect2i = Rect2i(), source: Dictionary = {}, torso: Image = null) -> String:
+	return _save_path(path_for(first, last), img, frame, source, torso)
+
+
+static func save_portrait(w: GameWorld, f: Fighter, img: Image, frame: Rect2i) -> String:
+	if eligible(f, w):
+		return save_for(f.first, f.last, img, frame)
+	var key := String(f.vida.get("portrait_key", ""))
+	if key.length() != 32 or not key.is_valid_hex_number(false):
+		key = Crypto.new().generate_random_bytes(16).hex_encode()
+	var err := _save_path(DIR.path_join("_local_" + key + ".png"), img, frame, {}, null)
+	if err == "":
+		f.vida["portrait_key"] = key
+	return err
+
+
+static func _save_path(path: String, img: Image, frame: Rect2i, source: Dictionary, torso: Image) -> String:
 	if img == null or img.is_empty():
 		return "Imagem inválida."
 	DirAccess.make_dir_recursive_absolute(DIR)
-	var path := path_for(first, last)
 	var tmp := path + ".part"
 	var automatic: bool = frame == Rect2i() and source.get("source", "") in ["ufc", "pfl", "one"]
 	var studio: bool = automatic and source.source == "one"
