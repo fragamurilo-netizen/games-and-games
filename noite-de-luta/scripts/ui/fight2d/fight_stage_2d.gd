@@ -1448,6 +1448,9 @@ var _vz_t := 1.0
 var _vy := 0.0
 var _vzd := 1.0
 var _vo := Vector2.ZERO
+const REPLAY_MATTE := 0.07
+var _replay_lens_key: Array = []
+var _replay_lens_fit := Vector3.ZERO
 var _punch := 0.0
 ## Tranco da câmera na direção do golpe (posição e velocidade, em U), volta como mola.
 var _kick := 0.0
@@ -3107,6 +3110,7 @@ func _restore_damage(frame: Dictionary) -> void:
 ## pulos). Com `mirror`, o quadro é visto do outro lado do octógono, espelhado em volta de `mc`:
 ## quem estava à esquerda aparece à direita e o braço que estava perto da câmera fica longe.
 func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: bool = false, mc: float = 0.0) -> void:
+	_replay_lens_key.clear()
 	_restore_damage(fr)
 	var all := [rigs[0], rigs[1], ref]
 	var blend := not nxt.is_empty() and f > 0.001
@@ -10015,7 +10019,45 @@ func _frame_setup() -> bool:
 	# O tranco do golpe forte fecha um pouco o quadro (e dá folga para o tremor nas bordas).
 	_vzd = _vz if AppSettings.reduce_motion else _vz * (1.0 + 0.008 * _punch) + 0.005 * minf(1.0, _shake)
 	_vo = Vector2(w * 0.5, _ground) * (1.0 - _vzd) + Vector2(0.0, _vy * h) + _sh
+	if not replay.is_empty() and replay.get("pend", "") != "start":
+		_fit_replay_camera()
 	return true
+
+
+## Enquadra a dupla entre as tarjas, sem regravar a pose nem trocar a tomada.
+## Usa a posição preferida pela lente e só recua/desloca o necessário.
+## Fundo, lona, atores e grade recebem o mesmo transform no quadro.
+func _fit_replay_camera() -> void:
+	if rigs.size() < 2 or size.y < 64.0:
+		return
+	var key := [Engine.get_process_frames(), size, _vo, _vzd, _cam, _lens_height, _lens_distance, replay_take()]
+	if key != _replay_lens_key:
+		_replay_lens_key = key
+		var margin := clampf(minf(size.x, size.y) * 0.04, 6.0, 16.0)
+		var edge := Vector2(margin, size.y * REPLAY_MATTE + margin)
+		var safe := Rect2(edge, size - edge * 2.0)
+		var bounds := _replay_subject_bounds()
+		var zoom := minf(_vzd, minf(safe.size.x / maxf(bounds.size.x, 1.0), safe.size.y / maxf(bounds.size.y, 1.0)))
+		var origin := _vo + bounds.get_center() * (_vzd - zoom)
+		origin = origin.clamp(safe.position - bounds.position * zoom, safe.end - bounds.end * zoom)
+		_replay_lens_fit = Vector3(origin.x, origin.y, zoom)
+	_vo = Vector2(_replay_lens_fit.x, _replay_lens_fit.y)
+	_vzd = _replay_lens_fit.z
+
+
+func _replay_subject_bounds() -> Rect2:
+	var extent := Rect2()
+	for rig: Rig2D in rigs:
+		var lens := _project_athlete(rig, _origin_x())
+		var j := rig.joints(lens.x, lens.y, lens.z)
+		rig.project_feet(j, lens.x, lens.z, Vector3(_cam, _lens_height, _lens_distance))
+		var unit := float(j.U)
+		for anchor: String in ["head", "neck", "hip", "na_wr", "fa_wr", "nl_toe", "fl_toe"]:
+			var point: Vector2 = j[anchor]
+			var radius := (0.74 if anchor == "head" else 0.2) * unit
+			var rect := Rect2(point - Vector2.ONE * radius, Vector2.ONE * (radius * 2.0))
+			extent = rect if not extent.has_area() else extent.merge(rect)
+	return extent
 
 
 ## Camadas da imagem (ver StageFX), atrás do desenho do próprio palco (que fica só com a
@@ -10587,7 +10629,7 @@ func _draw_graphics(w: float, h: float, interval: float) -> void:
 		_draw_wipe(w, h)
 		return
 	if not replay.is_empty() and String(replay.get("pend", "")) != "start":
-		var bar := h * 0.07
+		var bar := h * REPLAY_MATTE
 		_ci.draw_rect(Rect2(0, 0, w, bar), Color(0, 0, 0, 0.92))
 		_ci.draw_rect(Rect2(0, h - bar, w, bar), Color(0, 0, 0, 0.92))
 		_ci.draw_rect(Rect2(0, 0, w, h), Color(0.15, 0.1, 0.05, 0.12))

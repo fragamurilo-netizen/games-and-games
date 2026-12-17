@@ -760,6 +760,10 @@ static func menu_row(icon_name: String, title: String, subtitle: String, cb: Cal
 	h.add_child(icon_rect("forward", 20, UIColors.DIM))
 	var row := tap_row(h, cb)
 	row.custom_minimum_size.y = UITokens.H_ROW
+	var tap := row.find_child("Tap", true, false) as Button
+	tap.accessibility_name = I18n.t(title)
+	if subtitle != "":
+		tap.accessibility_description = I18n.t(subtitle)
 	return row
 
 

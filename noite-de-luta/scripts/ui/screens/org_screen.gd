@@ -16,6 +16,10 @@ func setup(p: Dictionary) -> void:
 	screen_title = "Organização"
 	_tab = String(p.get("tab", "geral"))
 	_division = String(p.get("div", ""))
+	var proposed := int(p.get("defense_candidate",-1))
+	if _division != "" and proposed >= 0:
+		_kind = "title"
+		_selected = [proposed]
 	if _division != "":
 		screen_title = Matchmaker.division_title(_division)
 		show_nav = false

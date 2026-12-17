@@ -31,7 +31,7 @@ static func _winner(w: GameWorld, b: Bout) -> Fighter:
 		if int(missed) == fid:
 			return null
 	var f := w.fighter(fid)
-	if f == null or f.retired or f.division != b.division or f.promo.has("rv") or Leagues.signed(f):
+	if f == null or f.retired or f.division != b.division or f.promo.has("rv") or Leagues.signed(f) or not Org.eligible(w,f):
 		return null
 	return f
 

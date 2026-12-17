@@ -3,6 +3,8 @@ extends BaseScreen
 ## carreira e, se for da equipe, treino e contrato. Daqui sai o desafio e a contratação.
 
 const AthleteBook := preload("res://scripts/systems/athlete_book.gd")
+const MarketKit := preload("res://scripts/ui/components/athlete_market_kit.gd")
+const ReignArt := preload("res://scripts/ui/title_art_kit.gd")
 var _tab := "ficha"
 var _f: Fighter
 ## A lista do que pesa na moral está aberta.
@@ -27,6 +29,13 @@ func refresh() -> void:
 	UIManager.refresh_chrome()
 	var c := reset()
 	c.add_child(_header(w, f))
+	var edit := UIKit.menu_row("palette", I18n.t("Editar lutador"), I18n.t("Só vale nesta carreira"), _open_career_editor.bind(w, f.id))
+	c.add_child(UIKit.menu_group([edit]))
+	if not f.retired and int(w.champions.get(f.division, -1)) == f.id:
+		var standing := "Campeã de " if f.is_female() else "Campeão de "
+		standing += Matchmaker.division_name(f.division)
+		var record := w.league_name() + " · " + Fmt.plural(f.title_defenses, "defesa", "defesas")
+		c.add_child(ReignArt.band("current", standing, record, true))
 	var tabs := [["ficha", "Ficha"], ["tecnicas", I18n.t("Técnicas")], ["carreira", "Carreira"]]
 	var mine := w.is_user_fighter(f)
 	if mine:
@@ -50,6 +59,17 @@ func refresh() -> void:
 			_contrato(w, f, c)
 	_actions(w, f)
 	TutorialKit.tip(self, "fighter")
+
+
+func _open_career_editor(w: GameWorld, id: int) -> void:
+	if GameManager.turning:
+		UIManager.toast(I18n.t("Aguarde o fim da semana."))
+		return
+	if world() != w or w.fighter(id) == null:
+		UIManager.toast(I18n.t("Ficha indisponível."))
+		return
+	# Empilha o editor de carreira existente; Voltar mantém a aba e a posição da ficha.
+	UIManager.push("career_editor", {"fighter": id})
 
 
 func _header(w: GameWorld, f: Fighter) -> Control:
@@ -407,7 +427,7 @@ func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	# pé da página) e o atleta (o corpo e os dados do site numa grade). Depois como ele está agora
 	# (saúde, moral, plano, potencial, rivais e cinturão) e, por último, quem ele é (história,
 	# noite de luta com as marcas dele, reputação, redes e dinheiro).
-	var cards: Array = [_fight_card(f), _athlete_card(w, f)]
+	var cards: Array = [MarketKit.card(w, f, false), _fight_card(f), _athlete_card(w, f)]
 	if w.plays_ufc() and Promotions.expanded(w) and not f.retired and f.is_pro() and Promotions.has_division(w, f.division):
 		cards.push_front(UIKit.menu_row("users", I18n.t("Contrato com o UFC"), I18n.t("Ver situação e decisões"), UIManager.push.bind("talentos", {"id":f.id})))
 	if not f.retired:
@@ -1326,10 +1346,20 @@ func _contrato(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 				UIManager.back()
 			else:
 				refresh()))
-	c.add_child(UIKit.button("Dispensar", "DangerButton", func():
-		UIManager.confirm("Dispensar %s?" % f.display_name(), "Ele sai da equipe na hora e uma luta marcada é cancelada.", "Dispensar", func():
-			Signing.release(w, f)
-			UIManager.back())))
+	c.add_child(UIKit.button("Rescindir contrato", "DangerButton", func():
+		var snapshot := Signing.exit_snapshot(w, f)
+		if snapshot.is_empty():
+			refresh()
+			return
+		UIManager.confirm("Rescindir com %s?" % f.display_name(), Signing.exit_text(snapshot), "Rescindir agora", func():
+			var result := Signing.terminate_user(w, f, snapshot)
+			UIManager.toast(String(result.text), UIColors.GREEN if bool(result.ok) else UIColors.RED)
+			if bool(result.ok):
+				Inbox.scan(w)
+				GameManager.save_now()
+				# A ficha continua acessível, mas o atleta já não é da equipe.
+				_tab = "ficha"
+			refresh())))
 
 
 func _actions(w: GameWorld, f: Fighter) -> void:
@@ -1351,7 +1381,7 @@ func _actions(w: GameWorld, f: Fighter) -> void:
 		else:
 			hide_footer()
 		return
-	if f.team_id < 0 and not f.retired:
+	if Signing.block_reason(w, f).is_empty():
 		foot.add_child(UIKit.button("Fazer proposta", "PrimaryButton", func(): ContractSheet.open(w, f, func(): refresh())))
 		return
 	var mine := w.user_fighters().filter(func(m: Fighter) -> bool: return m.division == f.division)

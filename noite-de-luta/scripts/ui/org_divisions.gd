@@ -83,12 +83,8 @@ static func _booked(w: GameWorld, b: Bout, title: String) -> Control:
 	return UIKit.menu_row("clock", title, "%s · %s" % [GameWorld.fight_date_text(b.week, false), pair], UIManager.push.bind("org_event", {"id": b.event_id}))
 
 
-static func _dates(w: GameWorld, fa: Fighter, fb: Fighter) -> Array:
-	var dates := []
-	for e: FightEvent in Org.upcoming_events(w):
-		if e.week > w.week and not e.report.has("sales") and Org.book_reason(w, e, fa, fb).is_empty():
-			dates.append(e)
-	return dates
+static func _dates(w: GameWorld, fa: Fighter, fb: Fighter, mode: String) -> Array:
+	return preload("res://scripts/systems/career_impact.gd").dates(w,fa,fb,mode)
 
 
 static func _status(w: GameWorld, f: Fighter) -> String:
@@ -214,7 +210,7 @@ static func detail(screen, w: GameWorld, c: VBoxContainer, div: String) -> void:
 		var fa := w.fighter(ids[0])
 		var fb := w.fighter(ids[1])
 		var reason := Org.division_reason(w, fa, fb, mode)
-		var dates := _dates(w, fa, fb)
+		var dates := _dates(w, fa, fb, mode)
 		if reason.is_empty() and dates.is_empty():
 			reason = Matchmaker.face_reason(w, fa, fb)
 			if reason.is_empty():
@@ -280,7 +276,7 @@ static func offer(screen, w: GameWorld, fa: Fighter, fb: Fighter, mode: String, 
 		fa = fb
 		fb = first
 	for e: FightEvent in dates:
-		items.append([str(e.id), GameWorld.fight_date_text(e.week, false)])
+		items.append([str(e.id), "%s · %s" % [GameWorld.fight_date_text(e.week,false),e.name]])
 	var state := {"event": dates[0], "mult":1.0}
 	var details := UIKit.vbox(7)
 	box.add_child(UIKit.eyebrow({"title":"Cinturão", "interim":"Interino", "qualifier":"Eliminatória"}[mode]))

@@ -8,6 +8,7 @@ extends BaseScreen
 
 
 const Circuit := preload("res://scripts/systems/circuit.gd")
+const Tournament := preload("res://scripts/systems/tournament_path.gd")
 const STAGES := ["qf", "sf", "f"]
 const BLUE := Color("#80C5FF")
 const GOLD := Color("#F8D18A")
@@ -21,6 +22,7 @@ var _stage := ""
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = "Organizações"
+	_stage = String(p.get("stage",""))
 
 
 func refresh() -> void:
@@ -135,7 +137,7 @@ func _page(w: GameWorld, series: String) -> void:
 	var lead: FightEvent = next.front() if not next.is_empty() else null
 	if org in Leagues.KINDS:
 		c.add_theme_constant_override(&"separation", UITokens.S2)
-		_league_home(w, c, lk, p, org, league, mine, lead)
+		_league_home(w, c, lk, p, org, league, lead)
 		if _tab == "agenda":
 			if next.is_empty() and past.is_empty():
 				c.add_child(UIKit.state_block("empty", "Sem eventos marcados"))
@@ -281,6 +283,7 @@ func _choose_tab(key: String) -> void:
 func _choose_div(key: String) -> void:
 	_div = key
 	_stage = ""
+	params.erase("edition")
 	refresh()
 
 
@@ -289,7 +292,7 @@ func _choose_stage(key: String) -> void:
 	refresh()
 
 
-func _league_home(w: GameWorld, c: VBoxContainer, lk: Dictionary, spec: Dictionary, org: String, mark: String, events: Array, lead: FightEvent, own_tabs := true) -> void:
+func _league_home(w: GameWorld, c: VBoxContainer, lk: Dictionary, spec: Dictionary, org: String, mark: String, lead: FightEvent, own_tabs := true) -> void:
 	var tournament := org == "vfl"
 	var tabs := [["home", "Torneio" if tournament else "Títulos"], ["agenda", "Agenda"], ["info", "Liga"]]
 	if mark != "":
@@ -358,7 +361,7 @@ func _league_home(w: GameWorld, c: VBoxContainer, lk: Dictionary, spec: Dictiona
 		options.append([div, Matchmaker.division_short(div)])
 	c.add_child(UIKit.scroll_tabs(options, _div, _choose_div))
 	if tournament:
-		_playoffs(w, c, events, season.get("b", {}).get(_div, {}), year, holder, lk)
+		_playoffs(w, c, season.get("b", {}).get(_div, {}), year, holder)
 	else:
 		_challengers(w, c, lead, holder, lk)
 
@@ -438,7 +441,16 @@ func _challengers(w: GameWorld, c: VBoxContainer, lead: FightEvent, holder: Figh
 	c.add_child(list)
 
 
-func _playoffs(w: GameWorld, c: VBoxContainer, events: Array, bracket: Dictionary, year: int, holder: Fighter, lk: Dictionary) -> void:
+func _playoffs(w: GameWorld, c: VBoxContainer, bracket: Dictionary, year: int, holder: Fighter) -> void:
+	var requested := int(params.get("edition",year))
+	if requested != year:
+		c.add_child(UIKit.state_block("empty", "Temporada anterior", "%d · %s" % [requested, Matchmaker.division_title(_div)],
+			"Ver temporada atual", func():
+				params.erase("edition")
+				_stage = ""
+				refresh()))
+		return
+	c.add_child(UIKit.label("Resultados simulados nesta carreira.", "Small", true))
 	var matches: Array = bracket.get("qf", [])
 	if matches.is_empty():
 		matches = Leagues._pairs(bracket.get("q", []))
@@ -458,20 +470,15 @@ func _playoffs(w: GameWorld, c: VBoxContainer, events: Array, bracket: Dictionar
 			c.add_child(FightKit.fighter_row(w, f, UIManager.push.bind("fighter", {"id":f.id}), f.record_text()))
 		return
 	c.add_child(UIKit.segment([["qf", "Quartas de final"], ["sf", "Semifinal"], ["f", "Final"]], _stage, _choose_stage))
-	var night: FightEvent
-	for ev: FightEvent in events:
-		if Leagues.stage_of(ev) == _stage and int(GameWorld.date_of(ev.week).year) == year and _div in Leagues.stage_divs(ev, w):
-			night = ev
-			break
-	if night != null:
-		_next_event(w, c, night, lk)
-	else:
-		var day := Circuit.stage_date(w, year, _div, _stage)
-		if day != "":
-			c.add_child(UIKit.kv(Matchmaker.division_title(_div), day))
 	matches = bracket.get(_stage, [])
 	if _stage == "qf" and matches.is_empty():
 		matches = Leagues._pairs(bracket.get("q", []))
+	if not matches.any(func(pair: Dictionary) -> bool:
+		var b := w.bout(int(pair.get("bt",-1)))
+		return b != null and b.status != "cancelada" and w.event(b.event_id) != null):
+		var day := Circuit.stage_date(w, year, _div, _stage)
+		if day != "":
+			c.add_child(UIKit.kv(Matchmaker.division_title(_div), I18n.t("Previsão: %s") % day))
 	if matches.is_empty():
 		var prev := "qf" if _stage == "sf" else "sf"
 		var won := Leagues._winners(bracket.get(prev, []))
@@ -484,7 +491,14 @@ func _playoffs(w: GameWorld, c: VBoxContainer, events: Array, bracket: Dictionar
 		for start in range(0, matches.size(), 2):
 			var block := UIKit.vbox(10)
 			for pair: Dictionary in matches.slice(start, start + 2):
-				block.add_child(_pair(w, pair, bracket.get("q", [])))
+				var tile := UIKit.vbox(4)
+				tile.add_child(_pair(w, pair, bracket.get("q", [])))
+				var bout := w.bout(int(pair.get("bt",-1)))
+				var card := w.event(bout.event_id) if bout != null and bout.status != "cancelada" else null
+				if card != null:
+					tile.add_child(UIKit.menu_row("clock",card.name,GameWorld.fight_date_text(card.week),
+						UIManager.push.bind("event", Tournament.card_route(card,bout))))
+				block.add_child(tile)
 			if block.get_child_count() == 2:
 				var group := UIKit.hbox(0)
 				block.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -726,7 +740,8 @@ func _site_tabs(real: Dictionary) -> Array:
 	for it: Array in real.get("menu", []):
 		var kind := String(it[1])
 		if kind in RealOrgs.TABS and not seen.has(kind):
-			out.append([kind, String(it[0])])
+			var label := "Chave do torneio" if kind == "campeoes" and real.get("id","") == "pfl" else String(it[0])
+			out.append([kind, label])
 			seen[kind] = true
 	if not seen.has("eventos"):
 		out.push_front(["eventos", "Eventos"])
@@ -777,7 +792,7 @@ func _real_page(w: GameWorld, series: String, ident: Dictionary, real: Dictionar
 		"campeoes":
 			if org in Leagues.KINDS:
 				_tab = "home"
-				_league_home(w, body, lk, Leagues.spec(w, org), org, OrgMarks.league(ident), evs.mine, evs.lead, false)
+				_league_home(w, body, lk, Leagues.spec(w, org), org, OrgMarks.league(ident), evs.lead, false)
 			else:
 				_site_champions(w, body, real, ink, ident, lk, evs)
 		"atletas":

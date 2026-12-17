@@ -117,6 +117,10 @@ func _pick_first(w: GameWorld, ev: FightEvent, c: VBoxContainer) -> void:
 			_a = fid
 			_all = false
 			refresh(), why if why != "" else "%s · %s" % [f.record_text(), _last(w, f)], col, "", null, String(mo[0]), mo[1])
+		var tap := row.find_child("Tap", true, false) as Button
+		if tap != null:
+			tap.accessibility_name = f.display_name()
+			tap.accessibility_description = why if not why.is_empty() else "Escolher o primeiro atleta"
 		if why != "":
 			row.modulate.a = 0.6
 		c.add_child(row)
@@ -161,6 +165,10 @@ func _pick_second(w: GameWorld, ev: FightEvent, fa: Fighter, c: VBoxContainer) -
 				UIManager.toast(why, UIColors.RED)
 				return
 			_offer_sheet(w, ev, fa, w.fighter(oid)), line, col, "", null, tag, tag_col)
+		var tap := row.find_child("Tap", true, false) as Button
+		if tap != null:
+			tap.accessibility_name = o.display_name()
+			tap.accessibility_description = line
 		if why != "":
 			row.modulate.a = 0.6
 		c.add_child(row)
@@ -195,6 +203,10 @@ func _last(w: GameWorld, f: Fighter) -> String:
 ## A oferta: cinturão ou interino (quando pode), luta principal e a bolsa, com o hype que a
 ## luta traz para a noite, o lugar dela no card e a chance de aceite.
 func _offer_sheet(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter) -> void:
+	var basic := Org.book_reason(w, ev, fa, fb)
+	if not basic.is_empty():
+		UIManager.toast(basic, UIColors.RED)
+		return
 	var can_title := Org.title_reason(w, fa, fb) == ""
 	var can_interim := not can_title and Titles.interim_reason(w, fa, fb) == ""
 	var belt_at_top := Calendar.ufc_calendar(w) and Card.has_belt(w, ev)
@@ -203,7 +215,9 @@ func _offer_sheet(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter) -> voi
 	var v := UIKit.vbox(UITokens.S2)
 	v.custom_minimum_size.x = 560
 	v.add_child(FightKit.faceoff(w, fa, fb, 84))
+	v.add_child(UIKit.kv(Matchmaker.division_title(fa.division), "%s  ×  %s" % [w.rank_text(fa), w.rank_text(fb)]))
 	var rate := MatchIdeas.rate(w, ev, fa, fb)
+	v.add_child(UIKit.label("Estimativa esportiva pelo rating · não é o resultado", "Small", true))
 	v.add_child(MatchKit.odds_bar(float(rate["p"])))
 	v.add_child(MatchKit.tags(rate, 4))
 	var heat := UIKit.vbox(0)
@@ -217,6 +231,14 @@ func _offer_sheet(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter) -> voi
 		UIKit.clear(info)
 		var mult: float = state["mult"]
 		var belt := bool(state["title"]) or bool(state["interim"])
+		var why := _selection_block(w, ev, fa, fb, state)
+		var send: Button = state.get("send")
+		if is_instance_valid(send):
+			send.disabled = not why.is_empty()
+		if not why.is_empty():
+			info.add_child(UIKit.colored(why, UIColors.ORANGE, "Small", true))
+		else:
+			info.add_child(UIKit.label("Disponíveis nesta data · " + Fmt.plural(maxi(0, ev.week - w.week), "semana de preparação", "semanas de preparação"), "Small", true))
 		heat.add_child(EventKit.thermometer(Hype.pair(w, fa, fb, bool(state["title"]), bool(state["interim"]), ev.nation), "Hype da luta", "", false, 4))
 		var slot := "principal" if belt or bool(state["main"]) else Card.slot_guess(w, ev, fa, fb, false)
 		if slot == "principal" and not belt and not bool(state["main"]):
@@ -258,7 +280,9 @@ func _offer_sheet(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter) -> voi
 		var bb := CheckButton.new()
 		bb.text = "Valendo o cinturão BMF (5 rounds)"
 		bb.custom_minimum_size.y = UITokens.H_BUTTON_SM
-		bb.toggled.connect(func(on: bool): state["bmf"] = on)
+		bb.toggled.connect(func(on: bool):
+			state["bmf"] = on
+			update.call())
 		opts.add_child(bb)
 	var mb := CheckButton.new()
 	mb.text = "Luta principal da noite"
@@ -278,8 +302,11 @@ func _offer_sheet(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter) -> voi
 	opts.add_child(UIKit.segment(items, "0", func(k: String):
 		state["mult"] = Org.PURSE_STEPS[int(k)]
 		update.call()))
-	update.call()
 	var go := UIKit.button("Oferecer a luta", "PrimaryButton", func():
+		var why := _selection_block(w, ev, fa, fb, state)
+		if not why.is_empty():
+			update.call()
+			return
 		var r := Org.offer_bout(w, ev, fa, fb, bool(state["title"]), bool(state["main"]), float(state["mult"]), bool(state["interim"]) and not bool(state["title"]))
 		UIManager.close_modal()
 		GameManager.save_now()
@@ -292,5 +319,18 @@ func _offer_sheet(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter) -> voi
 		else:
 			UIManager.toast(String(r["text"]), UIColors.RED)
 			refresh())
+	state["send"] = go
 	v.add_child(go)
+	update.call()
 	UIManager.show_modal(v, true)
+
+
+static func _selection_block(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter, state: Dictionary) -> String:
+	var main_belt := bool(state["title"])
+	var interim := bool(state["interim"]) and not main_belt
+	var why := Org.offer_block(w, ev, fa, fb, main_belt, bool(state["main"]), float(state["mult"]), interim)
+	if not why.is_empty():
+		return why
+	if bool(state.get("bmf", false)) and not main_belt and not interim:
+		return Bmf.reason(w, fa, fb)
+	return ""

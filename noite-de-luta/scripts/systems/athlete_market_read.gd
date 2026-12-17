@@ -1,0 +1,102 @@
+extends RefCounted
+## A leitura usa o estado desta carreira e não muda estado, RNG ou reputação.
+## Poder oferecer um contrato e parecer uma oportunidade são coisas distintas.
+
+static func proposal_reason(w: GameWorld, f: Fighter) -> String:
+	if not w.is_president():
+		return Signing.block_reason(w, f)
+	if f == null or w.fighter(f.id) != f:
+		return "A ficha do atleta não está disponível nesta carreira."
+	if f.retired:
+		return "Aposentadoria registrada nesta carreira."
+	if not w.plays_ufc() or not Promotions.expanded(w):
+		return "Este mandato não gerencia o mercado de contratos da liga de topo."
+	if Promotions.on_roster(w, f):
+		return "Já tem contrato com a sua organização."
+	if Rival.signed(f):
+		return "Exclusividade da %s até %s." % [Rival.name(w), GameWorld.week_short(int(f.promo.rv))]
+	if Leagues.signed(f):
+		return "Exclusividade da %s: %s no contrato." % [Leagues.name_of(Leagues.org_of(f)),
+			Fmt.plural(maxi(0, int(f.league.get("n", 0))), "luta restante", "lutas restantes")]
+	var b := w.bout(f.bout_id)
+	if (b != null and b.status == "marcada") or Reality.busy(f):
+		return "Tem uma luta ou seletiva no calendário."
+	if not f.is_pro():
+		return "O contrato da liga exige experiência profissional."
+	if not Promotions.has_division(w, f.division):
+		return "Sua organização não tem esta categoria."
+	if Doping.suspended(f) or f.suspension > 12 or int(f.injury.get("weeks", 0)) > 12:
+		return "Aguarde a liberação médica ou da comissão."
+	if not Decisions.find(w, "promo", f.id).is_empty():
+		return "Já há uma proposta da organização em aberto."
+	if Promotions._waiting(w, f):
+		return "Em intervalo de negociação. Aguarde a carência e, se saiu da liga, as vitórias fora."
+	var reason := Promotions.recruit_block(w, f)
+	if reason == "O atleta não está disponível para assinar.":
+		var road := UfcPath.status(w, f)
+		var missing: Array = road.get("missing", [])
+		if not missing.is_empty():
+			return "Para contrato direto: " + String(missing[0]).to_lower() + "."
+		return "Fora dos critérios de contrato direto nesta fase da carreira."
+	return reason
+
+
+static func _league_line(w: GameWorld, f: Fighter) -> String:
+	if f.retired:
+		return "Aposentadoria registrada nesta carreira."
+	if Rival.signed(f):
+		return "%s · contrato até %s" % [Rival.name(w), GameWorld.week_short(int(f.promo.rv))]
+	if Leagues.signed(f):
+		return "%s · %s no contrato" % [Leagues.name_of(Leagues.org_of(f)),
+			Fmt.plural(maxi(0, int(f.league.get("n", 0))), "luta restante", "lutas restantes")]
+	if Promotions.on_roster(w, f):
+		return "%s · %s no contrato" % [Promotions.top_name(),
+			Fmt.plural(maxi(0, int(f.promo.get("n", 0))), "luta restante", "lutas restantes")]
+	return "Sem vínculo exclusivo com as principais promoções."
+
+
+static func _signals(w: GameWorld, f: Fighter) -> Array[String]:
+	var rows: Array[String] = []
+	if f.retired:
+		return rows
+	var idle := maxi(0, w.week - f.last_fight_week)
+	if f.streak >= 2 and idle <= 32 and f.popularity >= 30.0 and f.fights() > 0:
+		rows.append("Em alta · %s; popularidade %d/100." % [Fmt.plural(f.streak, "vitória seguida", "vitórias seguidas"), roundi(f.popularity)])
+	elif f.popularity >= 65.0:
+		rows.append("Nome conhecido · popularidade %d/100; não indica que esteja em alta agora." % roundi(f.popularity))
+	if f.is_pro() and f.fights() > 0 and f.bout_id < 0 and w.age_of(f) >= 34 and (f.streak <= -3 or idle > 52):
+		var form := "sem lutar há %s" % Fmt.plural(idle, "semana", "semanas") if idle > 52 else "%s" % Fmt.plural(-f.streak, "derrota seguida", "derrotas seguidas")
+		rows.append("Sinais de fim de carreira · %d anos, %s; sem aposentadoria confirmada." % [w.age_of(f), form])
+	if Promotions.on_roster(w, f) and int(f.promo.get("n", 0)) <= 2:
+		rows.append("Contrato com %s perto do fim · renovação ou saída ainda em aberto." % Promotions.top_name())
+	if Promotions.on_roster(w, f) and (w.is_user_fighter(f) or w.is_president()):
+		var incoming := Decisions.find(w, "liga", f.id)
+		var raid := Rival.raid(w) if w.is_president() else {}
+		var president_offer := Decisions.find(w, "liga", -1) if w.is_president() else {}
+		var data: Dictionary = president_offer.get("a", {})
+		if (not incoming.is_empty() and int(incoming.get("due", -1)) >= w.week) \
+				or (int(raid.get("f", -1)) == f.id and int(raid.get("until", -1)) >= w.week) \
+				or (int(data.get("t", -1)) == f.id and int(president_offer.get("due", -1)) >= w.week):
+			rows.append("Proposta de outra promoção nesta carreira · nenhuma saída foi assinada.")
+	return rows
+
+
+static func profile(w: GameWorld, f: Fighter) -> Dictionary:
+	var reason := proposal_reason(w, f)
+	var rows: Array[String] = []
+	if f == null:
+		return {"reason":reason, "can_propose":false, "rows":rows, "potential":"", "league":""}
+	var e := Scouting.estimate(w, f)
+	var potential := ""
+	if not f.retired:
+		if bool(e.get("none", false)):
+			potential = "Potencial ainda sem avaliação suficiente."
+		else:
+			var lo := roundi(float(e.lo))
+			var hi := roundi(float(e.hi))
+			potential = "Potencial estimado · %s/100; não é previsão de resultados." % (
+				str(lo) if lo == hi else "%d–%d" % [lo, hi])
+	return {"reason":reason, "can_propose":reason == "", "rows":_signals(w, f),
+		"potential":potential, "league":_league_line(w, f),
+		"proposal":"Pode propor contrato de representação; não troca a promoção."
+			if not w.is_president() else "Pode propor contrato com a organização. Confira os termos antes de confirmar."}

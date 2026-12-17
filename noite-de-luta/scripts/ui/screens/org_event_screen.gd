@@ -7,6 +7,8 @@ extends BaseScreen
 
 
 const UfcCard := preload("res://scripts/ui/ufc_card.gd")
+const Cycle := preload("res://scripts/ui/career_cycle_kit.gd")
+const Diary := preload("res://scripts/ui/card_diary_kit.gd")
 const ScaleKit = preload("res://scripts/ui/scale_kit.gd")
 
 
@@ -28,6 +30,16 @@ func refresh() -> void:
 	var lst := Org.event_bouts(w, ev)
 	var open := not (ev.closed or ev.done)
 	c.add_child(EventPoster.make(w, ev))
+	var journal := Diary.section(w,ev,bool(params.get("diary",false)),func():
+		params["diary"] = not bool(params.get("diary",false))
+		refresh())
+	if journal != null:
+		c.add_child(journal)
+	var focus := Cycle.spotlight(w,ev,int(params.get("bout",-1)))
+	if focus != null:
+		var feature := Cycle.featured(w,ev,focus)
+		if feature != null:
+			c.add_child(feature)
 	for b: Bout in lst:
 		if b == Org.Eliminators.bout(w, b.division):
 			var division := b.division
@@ -79,7 +91,7 @@ func _actions(w: GameWorld, ev: FightEvent, lst: Array, open: bool) -> void:
 		foot.add_child(UIKit.button("Voltar", "GhostButton", func(): UIManager.back()))
 		return
 	if ev.week == w.week:
-		foot.add_child(UIKit.button("Ir para a noite", "PrimaryButton", func(): UIManager.push("night", {"id": ev.id})))
+		foot.add_child(UIKit.button("Ir para a noite", "PrimaryButton", func(): UIManager.push("night", {"id":ev.id,"bout":int(params.get("bout",-1)),"diary":bool(params.get("diary",false))})))
 		return
 	var row := UIKit.hbox(UITokens.S2)
 	var full := lst.size() >= ev.slots
@@ -120,6 +132,8 @@ func _bout_sheet(w: GameWorld, ev: FightEvent, b: Bout) -> void:
 		EventKit.add_journeys(v, w, b)
 	v.add_child(UIKit.label("Bolsas: %s (+%s) e %s (+%s)" % [Fmt.money(float(b.purse_a["show"])), Fmt.money(float(b.purse_a["win"])), Fmt.money(float(b.purse_b["show"])), Fmt.money(float(b.purse_b["win"]))], "Small", true))
 	var rows: Array = []
+	if b.status == "feita" and Cycle.Impact.applies(w,ev,b):
+		rows.append(UIKit.menu_row("list","Ver consequências","",Cycle.show.bind(w,ev,b)))
 	if open and ev.week > w.week:
 		var lst := Card.bouts(w, ev)
 		var i := lst.find(b)

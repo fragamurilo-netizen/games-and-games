@@ -191,7 +191,9 @@ static func title_reason(w: GameWorld, fa: Fighter, fb: Fighter) -> String:
 
 ## Por que a luta não pode ser oferecida (vazio = pode).
 static func book_reason(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter) -> String:
-	if ev == null or ev.closed or ev.done:
+	if w == null or fa == null or fb == null or fa.id == fb.id or w.fighter(fa.id) != fa or w.fighter(fb.id) != fb:
+		return "Escolha dois atletas do elenco."
+	if ev == null or ev.closed or ev.done or ev.week < w.week or w.event(ev.id) != ev:
 		return "Essa noite já aconteceu."
 	if event_bouts(w, ev).size() >= ev.slots:
 		return "O card da %s está cheio." % ev.name
@@ -200,8 +202,12 @@ static func book_reason(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter) 
 	for f: Fighter in [fa, fb]:
 		if Reality.busy(f):
 			return "%s está no reality até a final." % f.display_name()
+		if Leagues.signed(f) or Rival.signed(f):
+			return "%s está sob contrato com outra promoção." % f.display_name()
+		if Promotions.expanded(w) and Promotions.on_roster(w, f) and f.promo.has("n") and int(f.promo["n"]) <= 0:
+			return "O contrato de %s precisa ser renovado antes de marcar a luta." % f.display_name()
 		if not eligible(w, f):
-			return "%s não está no nível da liga." % f.display_name()
+			return "%s não está no elenco elegível da liga." % f.display_name()
 		if f.bout_id >= 0:
 			var b := w.bout(f.bout_id)
 			if b != null and b.status == "marcada":
@@ -260,31 +266,46 @@ static func acceptance(w: GameWorld, ev: FightEvent, f: Fighter, opp: Fighter, t
 	return [clampf(p, 0.03, 0.97), why]
 
 
-## Oferece a luta às duas academias. {ok, text, bout}
-static func offer_bout(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter, title: bool, main: bool, mult: float, interim: bool = false) -> Dictionary:
+## Mesma leitura usada pela oferta real. Não muda o estado nem consome sorteio.
+static func offer_block(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter, title: bool, main: bool, mult: float, interim: bool = false) -> String:
+	if w == null or not w.is_president() or ev == null or ev.tier != 2:
+		return "Só a presidência da liga pode oferecer esta luta."
+	if ev.report.has("sales"):
+		return "A noite já começou e o card está fechado para ofertas."
+	if mult not in PURSE_STEPS or (title and interim):
+		return "A oferta não está mais disponível."
 	var why := book_reason(w, ev, fa, fb)
 	if why != "":
-		return {"ok": false, "text": why}
+		return why
 	if main and not title and not interim and Calendar.ufc_calendar(w) and Card.has_belt(w, ev):
-		return {"ok": false, "text": "Uma disputa de cinturão já encabeça o card."}
+		return "Uma disputa de cinturão já encabeça o card."
 	if title:
 		why = title_reason(w, fa, fb)
 		if why != "":
-			return {"ok": false, "text": why}
+			return why
 	elif interim:
 		why = Titles.interim_reason(w, fa, fb)
 		if why != "":
-			return {"ok": false, "text": why}
+			return why
 	if w.support.has(Eliminators.KEY):
 		var fid := Eliminators.priority(w, fa.division)
 		if not title and not interim and fid >= 0 and fid in [fa.id, fb.id]:
-			return {"ok": false, "text": "A luta está reservada para o cinturão. Libere a prioridade em Divisões."}
+			return "A luta está reservada para o cinturão. Libere a prioridade em Divisões."
 		if interim and fid >= 0 and w.rank_of(w.fighter(fid)) <= 8 and fid not in [fa.id, fb.id]:
-			return {"ok": false, "text": "O vencedor da eliminatória tem prioridade para o interino."}
+			return "O vencedor da eliminatória tem prioridade para o interino."
 	var key := "%d:%d" % [mini(fa.id, fb.id), maxi(fa.id, fb.id)]
 	var blk: Dictionary = w.bout_block.get(key, {})
 	if not blk.is_empty() and int(blk.get("until", -1)) > w.week and mult <= float(blk.get("mult", 1.0)):
-		return {"ok": false, "text": "As equipes já recusaram essa luta nesta semana. Só com uma bolsa maior."}
+		return "As equipes já recusaram essa luta nesta semana. Só com uma bolsa maior."
+	return ""
+
+
+## Oferece a luta às duas academias. {ok, text, bout}
+static func offer_bout(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter, title: bool, main: bool, mult: float, interim: bool = false) -> Dictionary:
+	var why := offer_block(w, ev, fa, fb, title, main, mult, interim)
+	if not why.is_empty():
+		return {"ok": false, "text": why}
+	var key := "%d:%d" % [mini(fa.id, fb.id), maxi(fa.id, fb.id)]
 	for pair: Array in [[fa, fb], [fb, fa]]:
 		var acc := acceptance(w, ev, pair[0], pair[1], title or interim, mult)
 		if w.rng.randf() >= float(acc[0]):
@@ -339,6 +360,8 @@ static func _weight(w: GameWorld, b: Bout) -> float:
 
 ## Tira a luta do card (as equipes não gostam: a organização perde um pouco de reputação).
 static func cancel(w: GameWorld, b: Bout) -> void:
+	if b == null or b.status != "marcada":
+		return
 	Career.cancel_bout(w, b, "decisão da organização")
 	var t := w.user_team()
 	if t != null:
@@ -814,12 +837,20 @@ static func division_reason(w: GameWorld, fa: Fighter, fb: Fighter, kind: String
 	return ""
 
 
+## Uma data listada na tela segue os mesmos bloqueios usados no envio.
+static func division_date_reason(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter, kind: String) -> String:
+	if ev == null or w.event(ev.id) != ev or ev.week <= w.week or ev.tier != 2 or ev.report.has("sales"):
+		return "A data não está mais disponível."
+	var why := division_reason(w,fa,fb,kind)
+	return why if not why.is_empty() else book_reason(w,ev,fa,fb)
+
+
 static func division_offer(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter, kind: String, mult: float) -> Dictionary:
-	if ev == null or w.event(ev.id) != ev or ev.week <= w.week or ev.tier != 2 or ev.report.has("sales") or mult not in PURSE_STEPS:
+	if mult not in PURSE_STEPS:
 		return {"ok":false, "text":"A oferta não está mais disponível."}
-	var why := division_reason(w, fa, fb, kind)
+	var why := division_date_reason(w,ev,fa,fb,kind)
 	if why != "":
-		return {"ok":false, "text":why}
+		return {"ok":false,"text":why}
 	var result := offer_bout(w, ev, fa, fb, kind == "title", false, mult, kind == "interim")
 	if result.ok and kind == "qualifier":
 		Eliminators.record(w, w.bout(result.bout))

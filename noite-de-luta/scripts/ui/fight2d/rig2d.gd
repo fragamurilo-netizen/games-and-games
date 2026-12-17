@@ -191,6 +191,8 @@ func perspire(dt: float, exertion: float, corner: bool) -> void:
 
 
 var eye_col := Color(0.25, 0.15, 0.08)
+var _other_iris := eye_col
+var _other_iris_side := 0.0
 ## X abre a mão (-1 usa a postura), Y envolve a pegada, Z comprime a espuma.
 ## Uma entrada por braço para que o outro mantenha a guarda durante um golpe.
 var hand_near := Vector3(-1.0, 0.0, 0.0)
@@ -8847,10 +8849,13 @@ func _prepare_face_planes(contour: PackedVector2Array) -> void:
 ## O canto temporal recua na órbita. A pálpebra superior passa por
 ## cima da córnea, a inferior acompanha o globo com menos curvatura.
 func _prep_eye() -> void:
-	# A direção do lutador só é definida depois da leitura inicial.
+	# Guarda as duas cores da ficha. O lado visível é escolhido ao desenhar,
+	# não no cache da cabeça, que pode ter sido criado antes do contracampo.
+	_other_iris = eye_col
+	_other_iris_side = 0.0
 	if int(face.get("hetero", 0)) == 1 and face.get("eye_b") is Color:
-		var visible_eye := "eye_b" if dir == float(face.get("hetero_side", 1.0)) else "eye"
-		eye_col = PortraitView._iris_natural(face.get(visible_eye, eye_col))
+		_other_iris = PortraitView._iris_natural(face.get("eye_b"))
+		_other_iris_side = signf(float(face.get("hetero_side", 1.0)))
 	var hk := clampf(float(face.get("eye_h", 0.11)) / 0.11, 0.72, 1.3)
 	var lid := clampf(float(face.get("lid", 0.0)), 0.0, 0.55) + (0.08 if bool(face.get("hooded", false)) else 0.0)
 	var tilt := clampf(float(face.get("eye_tilt", 0.01)), -0.09, 0.1)
@@ -10164,7 +10169,12 @@ func _iris_slice(t: Transform2D, lids: PackedVector2Array, center: Vector2, radi
 
 ## A pálpebra superior percorre mais distância que a inferior.
 ## Esforço, impacto e piscada passam pela mesma curva de fechamento.
+func visible_iris() -> Color:
+	return _other_iris if _other_iris_side != 0.0 and signf(dir) == _other_iris_side else eye_col
+
+
 func _profile_eye(e: Vector2, x: Vector2, y: Vector2, r: float, sk: Color, dk: Color, sq: float) -> void:
+	var iris_color := visible_iris()
 	var strain := smoothstep(0.11, 0.63, wince)
 	var fatigue := smoothstep(0.14,0.91,winded)
 	var squint := clampf(0.54 * sq + 0.19 * fatigue + 0.159 * smirk, 0.0, 0.88)
@@ -10256,13 +10266,13 @@ func _profile_eye(e: Vector2, x: Vector2, y: Vector2, r: float, sk: Color, dk: C
 			var gaze := Vector2(_eye_iris.x + 0.002 * sq, _eye_iris.y + 0.003 - fatigue * 0.007 + level)
 			var size := Vector2(iw, 0.051 * iris_k)
 			var rim := clampf(float(face.get("limbal", 0.71)), 0.0, 1.0)
-			_iris_slice(t, points, gaze, size, eye_col.darkened(0.73), eye_col.darkened(0.31 + 0.3 * rim))
-			_iris_slice(t, points, gaze, size * (0.931 - 0.128 * rim), eye_col.darkened(0.56), eye_col.lightened(0.241))
+			_iris_slice(t, points, gaze, size, iris_color.darkened(0.73), iris_color.darkened(0.31 + 0.3 * rim))
+			_iris_slice(t, points, gaze, size * (0.931 - 0.128 * rim), iris_color.darkened(0.56), iris_color.lightened(0.241))
 			# O anel interno acompanha a pupila. A luz reflete no tecido
 			# da íris do lado oposto ao ponto de brilho da córnea.
 			var center := gaze + Vector2(0.004, 0.0)
 			var pupil := 0.321 + float(int(face.get("texture_seed", 0)) & 15) * 0.0053
-			_iris_slice(t, points, center, size * (pupil + 0.21), eye_col.darkened(0.51), eye_col.lightened(0.089))
+			_iris_slice(t, points, center, size * (pupil + 0.21), iris_color.darkened(0.51), iris_color.lightened(0.089))
 			_iris_slice(t, points, center, size * (pupil + 0.074), Color("#090609"), Color("#151115"))
 			if close < 0.49:
 				var spot := ic + x * 0.016 + y * ih * 0.284 + y * level * 0.29
@@ -10270,10 +10280,10 @@ func _profile_eye(e: Vector2, x: Vector2, y: Vector2, r: float, sk: Color, dk: C
 				_dot(spot, maxf(0.36, r * 0.0057), Color(1, 0.992, 0.96, 0.89))
 				_glow(ic - x * 0.017 - y * ih * 0.51, x * 0.018, y * 0.007, Color(1, 0.91, 0.84, 0.29))
 		else:
-			_ov(ic, x * iw, y * ih, 12, eye_col.darkened(0.42))
+			_ov(ic, x * iw, y * ih, 12, iris_color.darkened(0.42))
 			if r >= 12.0:
-				_ov(ic, x * (iw * 0.81), y * (ih * 0.87), 12, eye_col.lightened(0.11))
-				_glow(ic - x * 0.008 - y * ih * 0.55, x * 0.029, y * ih * 0.38, Color(eye_col.lightened(0.34), 0.63), 8)
+				_ov(ic, x * (iw * 0.81), y * (ih * 0.87), 12, iris_color.lightened(0.11))
+				_glow(ic - x * 0.008 - y * ih * 0.55, x * 0.029, y * ih * 0.38, Color(iris_color.lightened(0.34), 0.63), 8)
 			_ov(ic + x * 0.012, x * 0.02, y * ih * 0.66, 10, Color("#0F0908"))
 			_glow(ic + y * ih * 0.65, x * 0.067, y * ih * 0.46, Color(dk.darkened(0.3), 0.58), 8)
 			if close < 0.61:

@@ -37,7 +37,7 @@ static func _in_pool(w: GameWorld, f: Fighter, other: Fighter, tier: int) -> boo
 		return false
 	if not f.is_pro():
 		return other.fights() <= 3 and absf(f.level() - other.level()) < 12
-	if not other.is_pro() or Matchmaker.challenge_block_reason(w, f, other) != "":
+	if not other.is_pro() or Matchmaker.challenge_block_reason(w, f, other, false) != "":
 		return false
 	return absi(w.rank_of(f) - w.rank_of(other)) <= Matchmaker.WINDOW[tier]
 
@@ -127,10 +127,17 @@ static func send(w: GameWorld, bid: Dictionary) -> Dictionary:
 		var offer := quote(w, pick, bid.term)
 		if offer != bid:
 			return stale
+		var why := Matchmaker.offer_reason(w, offer)
+		if why != "":
+			return {"ok":false,"text":why}
 		var o := w.fighter(pick.opp)
 		if w.rng.randf() >= float(offer.chance):
 			w.challenge_block["%d:%d" % [f.id, o.id]] = w.week + 6
 			return {"ok": false, "text": "%s recusou. Nova tentativa em seis semanas." % o.short_name()}
+		# O Circuito envia um acordo novo, não ressuscita um convite recusado.
+		offer["id"] = w.new_id()
+		offer["expires"] = w.week
+		w.offers.append(offer)
 		var err := Matchmaker.accept_offer(w, offer)
 		return {"ok": err == "", "text": err if err != "" else "Luta confirmada · " + w.event(offer.event).name}
 	return stale

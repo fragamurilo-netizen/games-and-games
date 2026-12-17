@@ -70,6 +70,7 @@ var _stage: RoundTV
 var _tv_tag: Label
 var _recap_take := -1
 var _recap_pause := false
+var _recap_pause_button: Button
 var _recap_caption: VBoxContainer
 var _recap_marks: Array[ProgressBar] = []
 var _stage_holder: MarginContainer
@@ -962,12 +963,14 @@ func _recap_controls() -> void:
 	var foot := footer()
 	UIKit.clear(foot)
 	var row := UIKit.hbox(UITokens.S1)
-	var pause := UIKit.button(I18n.t("Continuar") if _recap_pause else I18n.t("Pausar"), "GhostButton", _pause_recap)
-	UIKit.shrink_button(pause)
-	row.add_child(pause)
+	_recap_pause_button = UIKit.button(I18n.t("Pausar"), "GhostButton", _pause_recap)
+	UIKit.shrink_button(_recap_pause_button)
+	row.add_child(_recap_pause_button)
 	var skip := UIKit.button(I18n.t("Pular reprise"), "PrimaryButton", _leave_recap, "forward")
 	UIKit.shrink_button(skip)
 	row.add_child(skip)
+	_recap_pause_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	skip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(row)
 
 
@@ -976,7 +979,8 @@ func _pause_recap() -> void:
 		return
 	_recap_pause = not _recap_pause
 	_stage.set_process(not _recap_pause)
-	_recap_controls()
+	# Altera o mesmo botão para preservar foco de teclado/controle e área de toque.
+	_recap_pause_button.text = I18n.t("Continuar") if _recap_pause else I18n.t("Pausar")
 
 
 func _update_recap() -> void:
@@ -1017,6 +1021,7 @@ func _leave_recap() -> void:
 	_stage.set_process(true)
 	_recap_marks.clear()
 	_recap_pause = false
+	_recap_pause_button = null
 	_recap_caption = null
 	_clock_lbl.text = Fmt.clock(0.0)
 	_tv_tag.text = I18n.t("AO VIVO")
@@ -1211,6 +1216,10 @@ static func keep_log(b: Bout, e: FightEngine) -> void:
 ## O resultado. Na decisão, a ficha dos juízes vem antes do anúncio e, se a luta acabou agora
 ## na tela (`fresh`), cada juiz aparece na sua vez. Depois de uma finalização ou nocaute, os
 ## cartões entram mais abaixo, em "Como estava nos cartões".
+const PostReport := preload("res://scripts/systems/post_fight_report.gd")
+const PostKit := preload("res://scripts/ui/post_fight_kit.gd")
+
+
 func _show_result(fresh: bool = false) -> void:
 	set_process(false)
 	_tabs_holder.visible = false
@@ -1220,7 +1229,9 @@ func _show_result(fresh: bool = false) -> void:
 	_num_panel = null
 	_lean_bar = null
 	var res := _b.result
-	var wid := int(res.get("winner_id", -1))
+	var reviewed := PostReport.voided(_b)
+	var paid_winner := int(res.get("winner_id", -1))
+	var wid := -1 if reviewed else paid_winner
 	var dec := String(res.get("method", "")) in ["DEC", "EMP"]
 	var rcards: Array = res.get("rcards", [])
 	var has_cards := rcards.size() == 3 and not (rcards[0] as Array).is_empty()
@@ -1277,10 +1288,13 @@ func _show_result(fresh: bool = false) -> void:
 	var mine_won := me != null and wid == me.id
 	var bout_kind := ("Luta pelo cinturão" if _b.title else "Luta")
 	var kick := "%s · %s" % [Matchmaker.division_name(_b.division), I18n.t(bout_kind)]
-	if me != null:
+	if reviewed:
+		kick = "Decisão da comissão"
+	elif me != null:
 		kick = "Vitória da sua equipe" if mine_won else ("Empate" if wid < 0 else "Derrota da sua equipe")
 	hv.add_child(UIKit.kicker(kick, Color("#3FC380") if mine_won else (UIColors.RED if me != null and wid >= 0 else Color(0, 0, 0, 0))))
-	var hl := UIKit.label("Empate" if wid < 0 else w.fighter(wid).display_name(), "Title", true)
+	var official := ("Resultado anulado" if bool(res.get("overturned", false)) else "Sem resultado") if reviewed else ("Empate" if wid < 0 else w.fighter(wid).display_name())
+	var hl := UIKit.label(official, "Title", true)
 	hl.uppercase = true
 	hl.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED if wid >= 0 else Node.AUTO_TRANSLATE_MODE_INHERIT
 	hv.add_child(hl)
@@ -1293,14 +1307,15 @@ func _show_result(fresh: bool = false) -> void:
 	hrow.add_child(hv)
 	card.add_child(hrow)
 	card.add_child(UIKit.separator())
+	card.add_child(PostKit.build(w, _b))
 	card.add_child(FightKit.result_trio(_b))
 	card.add_child(UIKit.separator())
 	if dec and not has_cards and not res.has("ballots"):
 		card.add_child(UIKit.kv("Juízes", FightKit.cards_text(_b)))
 	if me != null:
-		_result_mine(w, card, me, wid)
+		_result_mine(w, card, me, paid_winner)
 	else:
-		_result_neutral(w, card, wid)
+		_result_neutral(w, card)
 	if mine_won:
 		# Momento para mostrar: a vitória (ou o cinturão) vira imagem (Moment).
 		var bb := _b
@@ -1384,11 +1399,15 @@ func _show_result(fresh: bool = false) -> void:
 			SeasonKit.celebrate_later(1.4)
 		var foot := footer()
 		UIKit.clear(foot)
-		foot.add_child(UIKit.button("Continuar", "PrimaryButton", func():
-			if me != null:
-				UIManager.goto("hub")
+		var to_card := bool(params.get("return_to_card",false))
+		var continua := UIKit.button("Voltar ao card" if to_card else "Continuar", "PrimaryButton", func():
+			if to_card or me == null:
+				UIManager.back()
 			else:
-				UIManager.back()))
+				UIManager.goto("hub"))
+		continua.custom_minimum_size.y = maxf(continua.custom_minimum_size.y, 84.0)
+		foot.add_child(continua)
+		continua.grab_focus.call_deferred()
 	if fresh and not judge_rows.is_empty() and Anim.on():
 		_play_reveal(judge_rows, [result_panel] + rest, done)
 	else:
@@ -1466,7 +1485,7 @@ func _result_mine(w: GameWorld, card: VBoxContainer, me: Fighter, wid: int) -> v
 	var earned := (float(p["show"]) + (float(p["win"]) if wid == me.id else 0.0)) * float(me.contract.get("cut", 0.2))
 	# Os três números que importam depois da luta, lado a lado.
 	var g := UIKit.hbox(UITokens.S2)
-	for st: Array in [[Fmt.money(earned), "Para a academia", UIColors.GREEN], [me.record_text(), "Cartel", UIColors.TEXT], [w.rank_text(me), "Ranking", UIColors.TEXT]]:
+	for st: Array in [[Fmt.money(earned), "Para a academia", UIColors.GREEN], [me.record_text(), "Cartel", UIColors.TEXT]]:
 		var sv := UIKit.stat(String(st[0]), String(st[1]), st[2])
 		sv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		g.add_child(sv)
@@ -1487,13 +1506,11 @@ func _result_mine(w: GameWorld, card: VBoxContainer, me: Fighter, wid: int) -> v
 		card.add_child(UIKit.colored("%s saiu com %s (%d semanas)." % [me.short_name(), String(me.injury["name"]).to_lower(), int(me.injury["weeks"])], UIColors.RED, "Small", true))
 
 
-## Resultado visto de fora (presidente ou fã): o cinturão, os cartéis e o ranking dos dois.
-func _result_neutral(w: GameWorld, card: VBoxContainer, wid: int) -> void:
-	if _b.title and wid >= 0:
-		card.add_child(UIKit.colored("%s é o campeão dos %s." % [w.fighter(wid).short_name(), Matchmaker.division_name(_b.division, true)], UIColors.GOLD, "H3", true))
+## Resultado visto de fora: as fichas da noite. Ranking e cinturão ficam no cartão esportivo.
+func _result_neutral(w: GameWorld, card: VBoxContainer) -> void:
 	for fid: int in [_b.a, _b.b]:
 		var f := w.fighter(fid)
-		card.add_child(UIKit.kv(f.short_name(), "%s · %s" % [f.record_text(), w.rank_text(f)]))
+		card.add_child(UIKit.kv(f.short_name(), f.record_text()))
 		if not f.injury.is_empty():
 			card.add_child(UIKit.colored("%s saiu com %s (%d semanas)." % [f.short_name(), String(f.injury["name"]).to_lower(), int(f.injury["weeks"])], UIColors.RED, "Small", true))
 

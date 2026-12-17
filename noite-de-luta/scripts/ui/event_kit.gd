@@ -168,10 +168,10 @@ static func _section(look: Dictionary, label: String, hint: String) -> Control:
 static func tournament(w: GameWorld, ev: FightEvent, cb: Callable) -> Control:
 	var box := UIKit.vbox(UITokens.S2)
 	var look := OrgLook.of_event(w, ev)
-	var season: Dictionary = w.leagues.get("vfl", {}).get("season", {})
+	var path := preload("res://scripts/systems/tournament_path.gd")
 	var by_div := {}
 	for b: Bout in Card.bouts(w, ev):
-		if not b.lg.begins_with("vfl:"):
+		if not path.valid(b):
 			continue
 		if not by_div.has(b.division):
 			by_div[b.division] = []
@@ -179,42 +179,52 @@ static func tournament(w: GameWorld, ev: FightEvent, cb: Callable) -> Control:
 	for div: String in by_div:
 		var group: Array = by_div[div]
 		var stage := String((group[0] as Bout).lg).get_slice(":", 1)
-		var rounds: Array = season.get("b", {}).get(div, {}).get(stage, [])
 		var name := Matchmaker.division_short(div)
 		box.add_child(_section(look, name, String(Leagues.STAGE_NAMES.get(stage, ""))))
-		var order := {}
-		var advance := {}
-		for i in rounds.size():
-			var bout_id := int(rounds[i].get("bt", -1))
-			order[bout_id] = i + 1
-			advance[bout_id] = int(rounds[i].get("w", -1))
-		# O card é ordenado por apelo; na chave vale a ordem dos pares.
-		group.sort_custom(func(a: Bout, b: Bout) -> bool: return int(order.get(a.id, 999)) < int(order.get(b.id, 999)))
-		for i in group.size():
-			var b: Bout = group[i]
+		var readings := {}
+		for b: Bout in group:
+			readings[b.id] = path.read(w,b)
+		# O card é ordenado por apelo; na chave vale a ordem oficial quando registrada.
+		group.sort_custom(func(a: Bout, b: Bout) -> bool:
+			var left := int(readings[a.id].slot)
+			var right := int(readings[b.id].slot)
+			return a.id < b.id if left == right else (left >= 0 and (right < 0 or left < right)))
+		for b: Bout in group:
+			var recorded: Dictionary = readings[b.id]
 			var block := UIKit.hbox(12)
-			var code := _caption("%02d" % int(order.get(b.id, i + 1)), RosterKit.name_font(w), UITokens.F_SECTION, UIColors.MUTED)
+			var code := _caption("%02d" % (int(recorded.slot) + 1) if int(recorded.slot) >= 0 else "·", RosterKit.name_font(w), UITokens.F_SECTION, UIColors.MUTED)
 			code.custom_minimum_size.x = 32
 			code.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			block.add_child(code)
 			var stack := UIKit.vbox(0)
 			stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			for f: Fighter in [w.fighter(b.a), w.fighter(b.b)]:
+			var a := w.fighter(b.a)
+			var z := w.fighter(b.b)
+			if a == null or z == null:
+				block.free()
+				stack.free()
+				continue
+			for f: Fighter in [a,z]:
 				var corner := UIKit.hbox(12)
 				corner.add_child(UIKit.flag(f.nation, 26))
-				var official := int(b.result.get("winner_id", -1))
-				var through := b.status == "feita" and f.id == (official if official >= 0 else int(advance.get(b.id, -1)))
+				var through := b.status == "feita" and f.id == int(recorded.qualified)
 				corner.add_child(_caption(f.display_name().to_upper(), RosterKit.name_font(w), UITokens.F_BODY, UIColors.GREEN if through else UIColors.TEXT))
 				if through:
-					var label := "Título" if stage == "f" else "Avança"
+					var label := "Avança"
+					if stage == "f":
+						label = "Título" if recorded.state == "title" or float(recorded.award) > 0.0 else "A confirmar"
 					corner.add_child(UIKit.colored(label, UIColors.GREEN, "Caps"))
 				elif b.status == "marcada":
 					corner.add_child(UIKit.label(f.record_text(), "Meta"))
 				stack.add_child(corner)
 			block.add_child(stack)
 			if b.status == "feita":
-				block.add_child(UIKit.label(RosterKit._middle_text(w, b, w.fighter(b.a), w.fighter(b.b)), "Meta"))
-			box.add_child(UIKit.tap_row(UIKit.margin(block, 12, 6, 12, 6), cb.bind(b)))
+				var result := I18n.t("Resultado anulado") if b.result.get("overturned",false) else (I18n.t("Sem resultado") if recorded.decision == "void" else RosterKit._middle_text(w,b,a,z))
+				block.add_child(UIKit.fit_font(UIKit.label(result, "Meta", true), UITokens.F_SMALL))
+			var row := UIKit.tap_row(UIKit.margin(block, 12, 6, 12, 6), cb.bind(b))
+			var target := row.find_child("Tap", true,false) as Button
+			target.accessibility_name = "%s vs %s" % [a.display_name(), z.display_name()]
+			box.add_child(row)
 	return box
 
 

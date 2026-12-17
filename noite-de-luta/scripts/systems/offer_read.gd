@@ -114,6 +114,34 @@ static func read(w: GameWorld, o: Dictionary) -> Dictionary:
 		"camp": clampi(int(o["week"]) - w.week, 0, Camp.WEEKS), "show": float(o["show"]), "win": float(o["win"])}
 
 
+## Curta e verificável: usa nível de aposta, contrato e data deste convite.
+static func selection_reason(w: GameWorld, o: Dictionary) -> String:
+	var why := Matchmaker.offer_reason(w, o)
+	if why != "":
+		return why
+	var f := w.fighter(int(o.fighter))
+	var opponent := w.fighter(int(o.opp))
+	var night := w.event(int(o.event))
+	var plan := String(o.get("path", ""))
+	var r := w.rank_of(opponent)
+	var standing := "Campeão da categoria" if r == 0 else ("Adversário nº %d no ranking" % r if r > 0 else "Adversário fora do ranking")
+	var lead := "%s até a data" % Fmt.plural(night.week-w.week,"semana","semanas")
+	if bool(o.get("title", false)) or bool(o.get("interim", false)):
+		return "%s · %s · disputa de %s no card." % [standing, lead, "cinturão interino" if bool(o.get("interim", false)) else "cinturão"]
+	if bool(o.get("dwcs", false)):
+		return "Convite do Contender Series · %s. Uma luta não garante contrato." % lead
+	if String(o.get("belt", "")) != "":
+		return "%s · %s · cinturão do circuito em jogo." % [standing, lead]
+	match plan:
+		"degrau":
+			return "%s · %s. Desafio mais difícil nas projeções, com tempo de camp." % [standing, lead]
+		"segura":
+			return "%s · %s. Melhor chance prevista deste lote, sem garantia de vitória." % [standing, lead]
+		"grande":
+			var draw := roundi(float(Hype.pair(w, f, opponent, false, false, night.nation).value))
+			return "%s · %s. A escolha valoriza o apelo; hype atual %d/100." % [standing, lead, draw]
+	return "%s · %s. Esta noite tem vaga para o confronto." % [standing, lead]
+
 ## Linhas para comparar: [[rótulo, valor, cor]].
 static func rows(w: GameWorld, o: Dictionary) -> Array:
 	var r := read(w, o)

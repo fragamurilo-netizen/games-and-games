@@ -7,7 +7,7 @@ const CAT_ICON := {"luta": "glove", "equipe": "users", "contrato": "book", "olhe
 	"noite": "bell", "tv": "play", "cinturao": "belt", "temporada": "trophy", "mundo": "globe"}
 const MAIN_LABEL := {"offer": "Ver proposta", "offer_set": "Comparar caminhos", "fight_plan": "Plano de luta", "talk": "Conversar", "renew": "Renovar contrato",
 	"camp": "Montar o camp", "fighter": "Abrir a ficha", "market": "Ir ao Mercado", "gym": "Ver as contas", "incident": "Decidir",
-	"night": "Ir para a noite", "tv": "Ver propostas", "org_event": "Montar o card", "venue": "Sede e ingressos", "book_div": "Marcar a luta",
+	"night": "Ir para a noite", "tv": "Ver propostas", "rival_commit": "Abrir Diário do Card", "org_event": "Montar o card", "venue": "Sede e ingressos", "book_div": "Marcar a luta",
 	"season": "Ver a temporada", "gala": "Ir para a cerimônia", "business": "Ver propostas", "decision": "Decidir", "swap": "Ver o convite", "rival": "Responder", "reality": "Escolher os técnicos"}
 
 
@@ -137,6 +137,11 @@ static func run(w: GameWorld, m: Dictionary, on_change: Callable) -> void:
 			UIManager.push("tv")
 		"business":
 			UIManager.push("business")
+		"rival_commit":
+			var ev := w.event(_arg_id(m))
+			if ev != null:
+				UIManager.push("org_event" if w.is_president() and not (ev.closed or ev.done) else "event",
+					{"id":ev.id,"bout":_arg_id(m,"bout"),"diary":true})
 		"org_event":
 			UIManager.push("org_event", {"id": _arg_id(m)})
 		"venue":

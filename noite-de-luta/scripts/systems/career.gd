@@ -1,5 +1,9 @@
 class_name Career
 extends RefCounted
+const Journal := preload("res://scripts/systems/card_journal.gd")
+const Commitments := preload("res://scripts/systems/rival_commitments.gd")
+const Impact := preload("res://scripts/systems/career_impact.gd")
+const Report := preload("res://scripts/systems/post_fight_report.gd")
 ## O relógio da carreira. Uma semana por vez: as lutas do sábado (as da equipe do jogador são
 ## jogadas na tela de luta antes de a semana fechar), pesagem, bolsas, ranking, treino,
 ## finanças, propostas novas e o calendário andando.
@@ -208,6 +212,8 @@ static func fight_inputs(w: GameWorld, b: Bout) -> Array:
 
 
 static func simulate(w: GameWorld, b: Bout) -> void:
+	if b == null or b.status != "marcada":
+		return
 	var e := engine_for(w, b, false)
 	var res := e.run_all()
 	resolve(w, b, res, e)
@@ -215,6 +221,9 @@ static func simulate(w: GameWorld, b: Bout) -> void:
 
 ## Aplica o resultado: cartel, histórico, bolsas, ranking, cinturão, lesões e notícias.
 static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> void:
+	# O retorno ao card não reaplica um resultado encerrado.
+	if b == null or b.status != "marcada":
+		return
 	var fa := w.fighter(b.a)
 	var fb := w.fighter(b.b)
 	var side := int(res.get("winner", -1))
@@ -238,6 +247,9 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 	# Preserva também a luta pulada. Não guardar décadas de laudos de toda a base regional.
 	var my_card := w.is_president() and ev != null and ev.tier == 2
 	b.home_reel = my_card or w.is_user_fighter(fa) or w.is_user_fighter(fb)
+	var before_rank := Impact.capture(w,b) if Impact.applies(w,ev,b) else []
+	var before_report := Report.start(w, b, ev, not before_rank.is_empty())
+	var defense_before := Impact.next_defense(w,b.division) if my_card and not b.title and not b.interim else {}
 	var featured := b.title or b.interim or b.main_event or b.home_reel
 	if e != null and not e.round_damage.is_empty() and (e.narrate or featured):
 		b.result["damage"] = e.round_damage
@@ -349,10 +361,22 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 	Season.on_bout(w, b, winner_id, method, ra, rb, champ_before)
 	if w.is_user_fighter(fa) or w.is_user_fighter(fb):
 		Achievements.check(w)
+	if not before_rank.is_empty():
+		b.result["career_impact"] = {"before":before_rank,"after":Impact.capture(w,b)}
+		if my_card and not b.title and not b.interim:
+			var current := Impact.next_defense(w,b.division)
+			var older := int(defense_before.get("candidate",-1))
+			var newer := int(current.get("candidate",-1))
+			if older != newer:
+				b.result["career_impact"]["defense"] = [older,newer]
+		if bool(b.result.get("overturned",false)) or String(b.result.get("method","")) in ["NC","SR"]:
+			Journal.write(w,ev,b,"anulada","Resultado revisto pela comissão; não é uma vitória no ranking.")
 	# Luta feita: os ajustes da noite não servem mais (só quem errou o peso fica guardado).
 	b.weigh.erase("mods")
 	b.weigh.erase("camp")
 	b.weigh.erase("journey")
+	Report.complete(w, b, before_report)
+	Commitments.on_result(w,b)
 	if not w.played_this_week.has(b.id):
 		w.played_this_week.append(b.id)
 
@@ -435,6 +459,11 @@ static func _news(w: GameWorld, b: Bout, winner_id: int, method: String, champ_b
 
 
 static func cancel_bout(w: GameWorld, b: Bout, reason: String, out_id: int = -1) -> void:
+	if b == null or b.status != "marcada":
+		return
+	var had_belt := b.title or b.interim
+	var prior_a := b.a
+	var prior_b := b.b
 	# Quem sai de uma luta do UFC que importa vira notícia (a da equipe do jogador já sai abaixo).
 	var ev0 := w.event(b.event_id)
 	var fa0 := w.fighter(b.a)
@@ -450,9 +479,18 @@ static func cancel_bout(w: GameWorld, b: Bout, reason: String, out_id: int = -1)
 		if gone != null and gone.bout_id == b.id:
 			gone.bout_id = -1
 		if Promotions.replace(w, b, out_id):
+			var newcomer := b.a if b.a != prior_a and b.a != prior_b else b.b
+			Journal.substitution(w,ev0,b,reason,out_id,newcomer,had_belt and not (b.title or b.interim))
+			Commitments.on_change(w,b,reason + " O adversário do acordo não é mais o mesmo.")
 			return
 	b.status = "cancelada"
 	var ev := w.event(b.event_id)
+	Journal.cancelled(w,ev,b,reason)
+	Commitments.on_change(w,b,reason.trim_suffix(".") + ".",reason == "decisão da organização" and out_id < 0)
+	for inc: Dictionary in w.incidents:
+		if int(inc.get("bout",-1)) == b.id and not bool(inc.get("done",false)):
+			inc["done"] = true
+			inc["outcome"] = "cancelada"
 	if ev != null:
 		ev.bouts.erase(b.id)
 		if b.main_event and Calendar.ufc_calendar(w) and ev.tier == 2 and not (ev.done or ev.closed):
@@ -599,6 +637,7 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 		RoleSwap.year_end(w, y_now - 1)
 		Rival.year_end(w, y_now - 1)
 		t = _lap("virada do ano", t)
+	Commitments.week(w)
 	Rival.week(w)
 	Reality.week(w)
 	Legacy.ensure_season(w)
@@ -950,15 +989,16 @@ static func _trim(w: GameWorld) -> void:
 		# As noites da liga do presidente ficam inteiras por dois anos.
 		if w.is_president() and e.tier == 2 and e.week >= w.week - 104:
 			continue
-		# Das noites antigas ficam só as lutas da equipe do jogador e as de cinturão dos últimos
-		# cinco anos. O resto do card sai do save, e os aposentados que só apareciam ali também
+		# Nas noites antigas ficam as lutas da equipe e, por cinco anos, as de cinturão e finais de
+		# temporada. O resto do card sai do save, e os aposentados que só apareciam ali também
 		# podem sair (ver Legacy).
 		var stay: Array = []
 		for bid: int in e.bouts:
 			var b := w.bout(bid)
 			if b == null:
 				continue
-			if w.is_user_fighter(w.fighter(b.a)) or w.is_user_fighter(w.fighter(b.b)) or (b.title and e.week >= w.week - 260):
+			var retained := b.title or (b.lg == "vfl:f" and b.status == "feita")
+			if w.is_user_fighter(w.fighter(b.a)) or w.is_user_fighter(w.fighter(b.b)) or (retained and e.week >= w.week - 260):
 				stay.append(bid)
 			else:
 				w.bouts.erase(bid)

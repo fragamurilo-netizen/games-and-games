@@ -1,4 +1,7 @@
 extends BaseScreen
+
+const Cycle := preload("res://scripts/ui/career_cycle_kit.gd")
+const Diary := preload("res://scripts/ui/card_diary_kit.gd")
 ## A noite de luta da organização, ao lado do octógono: o card na ordem em que as lutas
 ## acontecem (das preliminares à principal). Cada luta dá para assistir na transmissão ou
 ## simular. No fim, o presidente escolhe os bônus da noite e vê as contas.
@@ -20,6 +23,16 @@ func refresh() -> void:
 	screen_subtitle = "%s · %s" % [ev.city, "pay-per-view" if ev.ppv else "Fight Night"]
 	UIManager.refresh_chrome()
 	var lst := Org.event_bouts(w, ev)
+	var journal := Diary.section(w,ev,bool(params.get("diary",false)),func():
+		params["diary"] = not bool(params.get("diary",false))
+		refresh(), false)
+	if journal != null:
+		c.add_child(journal)
+	var focus := Cycle.spotlight(w,ev,int(params.get("bout",-1)))
+	if focus != null:
+		var feature := Cycle.featured(w,ev,focus,true)
+		if feature != null:
+			c.add_child(feature)
 	var foot := footer()
 	UIKit.clear(foot)
 	if ev.closed:
@@ -42,11 +55,14 @@ func refresh() -> void:
 		var box := UIKit.vbox(UITokens.S1)
 		var label := "Luta principal" if b.main_event else ("Co-principal" if i == lst.size() - 2 else "Luta %d" % (i + 1))
 		box.add_child(UIKit.label(label, "Caps"))
-		box.add_child(OrgKit.bout_row(w, b, func(): pass))
+		if b.status == "feita" and Cycle.Impact.applies(w,ev,b):
+			box.add_child(OrgKit.bout_row(w,b,Cycle.show.bind(w,ev,b)))
+		else:
+			box.add_child(OrgKit.bout_row(w,b,func(): pass))
 		if b.status == "marcada":
 			var row := UIKit.hbox(UITokens.S2)
 			var bid := b.id
-			var watch := UIKit.button("Assistir", "GhostButton", func(): UIManager.push("fight", {"bout": bid, "spectator": true}))
+			var watch := UIKit.button("Assistir", "GhostButton", func(): UIManager.push("fight", {"bout": bid, "spectator": true, "return_to_card":true}))
 			watch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			var sim := UIKit.button("Simular", "GhostButton", func():
 				Career.simulate(w, w.bout(bid))
@@ -67,7 +83,7 @@ func refresh() -> void:
 					Career.simulate(w, b)
 			GameManager.save_now()
 			refresh())
-		var go := UIKit.button("Assistir", "PrimaryButton", func(): UIManager.push("fight", {"bout": nid, "spectator": true}))
+		var go := UIKit.button("Assistir", "PrimaryButton", func(): UIManager.push("fight", {"bout": nid, "spectator": true, "return_to_card":true}))
 		go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row2.add_child(rest)
 		row2.add_child(go)

@@ -906,12 +906,28 @@ static func _bracket_result(w: GameWorld, b: Bout, winner_id: int) -> void:
 	var s := season(w)
 	var br: Dictionary = (s.get("b", {}) as Dictionary).get(b.division, {})
 	var st := b.lg.substr(4)
-	for m: Dictionary in br.get(st, []):
-		if int(m.get("bt", -1)) != b.id:
+	var ev := w.event(b.event_id)
+	if ev == null or ev.kind != "vfl" or int(GameWorld.date_of(ev.week).year) != int(s.get("y",-1)):
+		return
+	var pairs: Array = br.get(st, [])
+	for slot in pairs.size():
+		var m: Dictionary = pairs[slot]
+		if int(m.get("bt",-1)) != b.id or int(m.get("w",-1)) >= 0 or bool(m.get("vacant",false)):
 			continue
+		if b.result.has("tournament"):
+			return
+		var method := String(b.result.get("method",""))
+		if bool(b.result.get("overturned",false)) or method in ["NC","SR"] or (winner_id < 0 and method != "EMP") or (winner_id >= 0 and not b.has(winner_id)):
+			m["notice"] = {"kind":"void","week":b.week,"text":"","out":-1,"bout":b.id,"event":b.event_id}
+			b.result["tournament"] = {"slot":slot,"qualified":-1,"decision":"void"}
+			return
 		# Empate: passa quem estava na frente nas papeletas (ou o cabeça de chave).
 		var wid := winner_id if winner_id >= 0 else _advance_on_draw(br, b)
+		if _winners(pairs).has(wid):
+			return
 		m["w"] = wid
+		m["advance"] = "draw" if winner_id < 0 else "fight"
+		b.result["tournament"] = {"slot":slot,"qualified":wid,"decision":m["advance"]}
 		var wf := w.fighter(wid)
 		var lf := w.fighter(b.other(wid))
 		if wf == null or lf == null:
@@ -924,6 +940,7 @@ static func _bracket_result(w: GameWorld, b: Bout, winner_id: int) -> void:
 			_hist(w, "vfl", b.division, wf, "campeão da temporada %d" % int(s.get("y", w.year())))
 			Fame.add(w, wf, 8.0)
 			Fortuna.prize(w, wf, prize(w), "Prêmio da temporada da %s" % short_of("vfl"))
+			b.result["tournament"]["award"] = prize(w)
 			w.add_news("liga", "%s na final da %s (%s) e leva %s pelo título da temporada %d." % [outcome, short_of("vfl"), Matchmaker.division_name(b.division, true), Fmt.money(prize(w)), int(s.get("y", w.year()))], [wf.id, lf.id], true)
 		elif mine or w.is_followed(wf) or wf.level() >= 70:
 			w.add_news("liga", "%s e vai %s da %s (%s)." % [outcome, "à final" if st == "sf" else "às semifinais", short_of("vfl"), Matchmaker.division_name(b.division, true)], [wf.id, lf.id], mine)

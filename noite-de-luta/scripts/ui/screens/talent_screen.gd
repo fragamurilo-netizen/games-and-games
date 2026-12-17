@@ -2,6 +2,8 @@ extends BaseScreen
 ## O empresário busca novos atletas para a equipe. Só a presidência do UFC pode
 ## alterar os contratos da organização. Viagens e relatórios usam Scouting.
 const Progressive := preload("res://scripts/ui/components/progressive_roster.gd")
+const Market := preload("res://scripts/systems/athlete_market_read.gd")
+const MarketKit := preload("res://scripts/ui/components/athlete_market_kit.gd")
 const TYPES := {"entrada":"Contratação", "renovacao":"Renovação", "volta":"Retorno", "saida":"Saída"}
 const GOLD := Color("#E6BC72")
 var view := "radar"
@@ -435,6 +437,7 @@ func _profile(c: VBoxContainer,w: GameWorld,f: Fighter) -> void:
 		else:
 			facts.add_child(UIKit.kv(I18n.t("Circuito"),Promotions.circuit_name(Promotions.circuit_of(f))))
 	c.add_child(UIKit.card_panel(facts))
+	c.add_child(MarketKit.card(w, f))
 	if not f.retired:
 		_contract(c,w,f)
 		_report(c,w,f)
@@ -485,37 +488,38 @@ func _observe(f: Fighter) -> void:
 	_finish(Scouting.assign(world(),f),I18n.t("Observação iniciada."))
 
 
-func _contract(c: VBoxContainer,w: GameWorld,f: Fighter) -> void:
+func _contract(c: VBoxContainer, w: GameWorld, f: Fighter) -> void:
 	if not w.is_president():
-		if f.team_id < 0:
-			var why := Signing.block_reason(w,f)
-			if why.is_empty():
-				footer().add_child(UIKit.button(I18n.t("Fazer proposta"),"PrimaryButton",func(): ContractSheet.open(w,f,refresh)))
-			else:
-				c.add_child(UIKit.label(why,"Small",true))
+		if Market.proposal_reason(w, f).is_empty():
+			footer().add_child(UIKit.button(I18n.t("Fazer proposta"), "PrimaryButton",
+				func(): ContractSheet.open(w, f, refresh)))
 		return
-	if not expanded or not w.plays_ufc() or not f.is_pro() or not Promotions.has_division(w,f.division):
-		return
-	var signed := Promotions.on_roster(w,f)
-	var block := Promotions.dismiss_block(w,f) if signed else Promotions.recruit_block(w,f)
+	var signed := w.plays_ufc() and Promotions.on_roster(w, f)
+	var block := Promotions.dismiss_block(w, f) if signed else Market.proposal_reason(w, f)
 	if not block.is_empty():
-		c.add_child(UIKit.label(block,"Small",true))
+		if signed:
+			c.add_child(UIKit.label(block, "Small", true))
 		return
-	var label := I18n.t("Dispensar do UFC") if signed else I18n.t("Contratar para o UFC")
-	footer().add_child(UIKit.button(label,"DangerButton" if signed else "PrimaryButton",func():
-		var detail := I18n.t("O vínculo termina agora. O atleta precisará voltar a lutar fora do UFC antes de uma nova proposta.") if signed else I18n.t("Contrato de %d lutas na categoria %s.") % [Promotions.CONTRACT,Matchmaker.division_short(f.division)]
-		UIManager.confirm(f.display_name(),detail,label,_decide.bind(f,signed))))
+	var label := "Dispensar do UFC" if signed else "Propor contrato ao atleta"
+	footer().add_child(UIKit.button(label, "DangerButton" if signed else "PrimaryButton", func():
+		var detail := "O vínculo termina agora. O atleta precisará voltar a lutar fora do UFC antes de uma nova proposta." \
+			if signed else "Contrato de %d lutas na categoria %s." % [Promotions.CONTRACT, Matchmaker.division_short(f.division)]
+		UIManager.confirm(f.display_name(), detail, "Dispensar agora" if signed else "Confirmar proposta", _decide.bind(f, signed))))
 
 
 func _decide(f: Fighter, leaving: bool) -> void:
 	var w := world()
-	var msg := Promotions.dismiss(w,f) if leaving else Promotions.recruit(w,f)
-	var ok := Promotions.on_roster(w,f) != leaving
+	var reason := Promotions.dismiss_block(w, f) if leaving else Market.proposal_reason(w, f)
+	if reason != "":
+		UIManager.toast(reason, UIColors.RED)
+		refresh()
+		return
+	var msg := Promotions.dismiss(w, f) if leaving else Promotions.recruit(w, f)
+	var ok := Promotions.on_roster(w, f) != leaving
 	if ok:
 		GameManager.save_now()
 	UIManager.toast(msg, UIColors.GREEN if ok else UIColors.RED)
 	refresh()
-
 
 func _finish(err: String, text: String) -> void:
 	if err.is_empty():

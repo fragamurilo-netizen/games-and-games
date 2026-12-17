@@ -193,13 +193,13 @@ func _foot(w: GameWorld, b: Bout) -> void:
 		Career.resolve(w, b, res, e)
 		FightScreen.keep_log(b, e)
 		GameManager.save_now()
-		UIManager.replace("fight", {"bout": b.id, "fresh": true}))
+		UIManager.replace("fight", {"bout": b.id, "fresh": true, "return_to_card":bool(params.get("return_to_card",false))}))
 	sim.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sim.size_flags_stretch_ratio = 0.6
 	row.add_child(sim)
 	var go := UIKit.button("Entrar no octógono", "PrimaryButton", func():
 		plans[b.id] = _plan.duplicate()
-		UIManager.replace("fight", {"bout": b.id, "plan": _plan.duplicate()}))
+		UIManager.replace("fight", {"bout": b.id, "plan": _plan.duplicate(), "return_to_card":bool(params.get("return_to_card",false))}))
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(go)
 	foot.add_child(row)

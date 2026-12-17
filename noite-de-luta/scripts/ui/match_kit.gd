@@ -91,4 +91,8 @@ static func idea_card(w: GameWorld, idea: Dictionary, accept: float, cb: Callabl
 		ac.add_child(UIKit.colored(Signing.chance_label(accept), UIColors.GREEN if accept >= 0.5 else UIColors.ORANGE, "Caps"))
 		v.add_child(ac)
 	var row := UIKit.tap_row(v, cb, "Card")
+	var touch := row.find_child("Tap", true, false) as Button
+	touch.accessibility_name = "Ver ideia: %s × %s" % [fa.short_name(), fb.short_name()]
+	var reasons := (r.get("tags", []) as Array).map(func(t: Array) -> String: return String(t[0]))
+	touch.accessibility_description = ", ".join(reasons.slice(0, 3))
 	return row

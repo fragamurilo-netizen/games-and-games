@@ -87,14 +87,23 @@ static func chance_label(p: float) -> String:
 
 
 static func block_reason(w: GameWorld, f: Fighter) -> String:
+	if w.is_president() or w.user_team() == null:
+		return "Este contrato de representação é do modo Empresário."
+	if f == null or w.fighter(f.id) != f:
+		return "A ficha do atleta não está disponível nesta carreira."
 	if f.retired:
-		return "Aposentado."
+		return "Aposentadoria registrada nesta carreira."
 	if f.team_id >= 0:
-		return "Tem contrato com %s." % w.team(f.team_id).name
+		var t := w.team(f.team_id)
+		return "Já representa sua equipe." if w.is_user_fighter(f) else ("Tem contrato com %s." % t.name if t != null else "Tem vínculo ativo com outra equipe.")
 	if int(w.sign_block.get(f.id, -1)) > w.week:
-		return "Recusou há pouco. Volta a ouvir propostas em %d semanas." % (int(w.sign_block[f.id]) - w.week)
+		return "Ainda no intervalo de negociação: %s até voltar a ouvir propostas." % Fmt.plural(int(w.sign_block[f.id]) - w.week, "semana", "semanas")
+	var booked := w.bout(f.bout_id)
+	if booked != null and booked.status == "marcada":
+		return "Já tem uma luta assinada; aguarde o card para fazer proposta."
+	if Reality.busy(f):
+		return "Tem compromisso com uma seletiva ou torneio."
 	return ""
-
 
 ## {ok, text}
 static func offer(w: GameWorld, f: Fighter, cut: float, fights: int, bonus: float, fee_share: float = 0.0) -> Dictionary:
@@ -157,6 +166,36 @@ static func release(w: GameWorld, f: Fighter, by_user: bool = true, why: String 
 		w.add_news("equipe", "%s foi dispensado da equipe." % f.display_name(), [f.id])
 		Season.on_release(w, f)
 	w.sign_block[f.id] = w.week + 8
+
+
+## Só a ação explícita do empresário usa este termo. Renovações e saídas
+## automáticas conservam o fluxo anterior; não há multa no contrato da academia.
+static func exit_snapshot(w: GameWorld, f: Fighter) -> Dictionary:
+	if w.is_president() or f == null or w.fighter(f.id) != f or not w.is_user_fighter(f):
+		return {}
+	var b := w.bout(f.bout_id)
+	var bout_id := b.id if b != null and b.status == "marcada" else -1
+	return {"fighter":f.id, "team":f.team_id, "week":w.week, "bout":bout_id,
+		"contract":f.contract.duplicate(true), "promotion":f.promo.duplicate(true), "league":f.league.duplicate(true)}
+
+
+static func exit_text(snapshot: Dictionary) -> String:
+	var text := "O contrato com a equipe termina; o vínculo com a organização não muda. Sem multa no caixa. O atleta só ouvirá nova proposta sua em oito semanas."
+	if int(snapshot.get("bout", -1)) >= 0:
+		text += " A luta já marcada será cancelada."
+	return text
+
+
+static func terminate_user(w: GameWorld, f: Fighter, snapshot: Dictionary) -> Dictionary:
+	var current := exit_snapshot(w, f)
+	if current.is_empty() or current != snapshot:
+		return {"ok":false,"text":"O vínculo ou o calendário mudou. Reveja os termos antes de rescindir."}
+	release(w, f, true, "rescindido")
+	# Uma oferta da academia não sobrevive à rescisão. Nenhuma opção padrão
+	# pode assinar por um atleta que já não pertence à equipe.
+	w.decisions = w.decisions.filter(func(d: Dictionary) -> bool: return int(d.get("f", -1)) != f.id)
+	return {"ok":true,"text":"Contrato com a equipe rescindido. Caixa e vínculo com a promoção preservados."}
+
 
 
 ## Fatia dos lutadores em atividade que as academias rivais seguram (é a do mundo novo). Abaixo

@@ -2,6 +2,8 @@ extends BaseScreen
 ## Calendário, mesa do empresário e situação de cada divisão, no mesmo mundo.
 
 const Circuit := preload("res://scripts/systems/circuit.gd")
+const Tournament := preload("res://scripts/systems/tournament_path.gd")
+const Cycle := preload("res://scripts/ui/career_cycle_kit.gd")
 
 var tab := "agenciar"
 var mine := -1
@@ -19,6 +21,8 @@ func setup(p: Dictionary) -> void:
 	screen_title = "Circuito mundial"
 	tab = String(p.get("tab", "agenciar"))
 	mine = int(p.get("id", -1))
+	scope = String(p.get("scope", "all"))
+	past = bool(p.get("past", false))
 
 
 func refresh() -> void:
@@ -208,14 +212,16 @@ func _calendar(w: GameWorld, c: VBoxContainer) -> void:
 	c.add_child(UIKit.segment([["future", "Próximas"], ["done", "Resultados"]], "done" if past else "future", func(k: String):
 		past = k == "done"
 		_open("agenda")))
-	var filters := [["all", "Todas"], ["2", w.league_short()]]
+	var filters := [["all", "Todas"], ["draw", "Mata-mata"], ["2", w.league_short()]]
 	for key: String in Leagues.KINDS:
 		filters.append([key, Leagues.short_of(key)])
 	filters.append_array([["1", "Continental"], ["0", "Regional"], ["other", "Especiais"]])
 	c.add_child(UIKit.scroll_tabs(filters, scope, func(k: String):
 		scope = k
 		_open("agenda")))
-	var cards := Circuit.cards(w, scope, past)
+	var cards := Circuit.cards(w, "vfl" if scope == "draw" else scope, past)
+	if scope == "draw":
+		cards = cards.filter(func(e: FightEvent) -> bool: return Tournament.spotlight(w,e) != null)
 	if cards.is_empty():
 		c.add_child(UIKit.state_block("empty", "Sem eventos neste período", "Últimas seis semanas" if past else "Próximas dez semanas"))
 		return
@@ -224,7 +230,9 @@ func _calendar(w: GameWorld, c: VBoxContainer) -> void:
 		if ev.week != week:
 			week = ev.week
 			c.add_child(UIKit.section_header(GameWorld.fight_date_text(week)))
-		var b := Circuit.spotlight(w, ev)
+		var focus := Tournament.spotlight(w, ev)
+		var own := Cycle.spotlight(w,ev)
+		var b := focus if focus != null else (own if own != null else Circuit.spotlight(w, ev))
 		if b != null and ev == cards[0] and w.fighter(b.a) != null and w.fighter(b.b) != null:
 			c.add_child(_hero(w, ev, w.fighter(b.a), w.fighter(b.b)))
 		var sub := "%s  ·  %d/%d lutas" % [ev.city, ev.bouts.size(), ev.slots] if not ev.bouts.is_empty() else ev.city + "  ·  Em montagem"
@@ -239,7 +247,14 @@ func _calendar(w: GameWorld, c: VBoxContainer) -> void:
 				matchup = "Cinturão  ·  " + matchup
 			sub += "\n" + matchup
 		var route := "org_event" if w.is_president() and ev.tier == 2 and not past else "event"
-		c.add_child(UIKit.menu_row("", ev.name, sub, UIManager.push.bind(route, {"id": ev.id}), OrgBadge.make(Promotions.identity(w, ev), 48)))
+		var route_params := Tournament.card_route(ev, focus) if focus != null else {"id":ev.id}
+		if own != null:
+			route_params["bout"] = own.id
+		var pending := FightWeek.pending(w,ev)
+		if not pending.is_empty():
+			sub = Fmt.plural(pending.size(),"pendência","pendências") + " · " + sub
+			route_params["diary"] = true
+		c.add_child(UIKit.menu_row("", ev.name, sub, UIManager.push.bind(route, route_params), OrgBadge.make(Promotions.identity(w, ev), 48)))
 	if cards.size() > limit:
 		c.add_child(UIKit.button("Mais eventos", "GhostButton", func():
 			limit += 12
@@ -367,7 +382,7 @@ func _bracket(w: GameWorld, c: VBoxContainer) -> void:
 			var detail := "Aguardando confirmação"
 			var cb := UIManager.push.bind("fighter", {"id": a.id if a != null else b.id})
 			if bout != null and w.event(bout.event_id) != null and bout.status != "cancelada":
-				cb = UIManager.push.bind("event", {"id": bout.event_id})
+				cb = UIManager.push.bind("event", Tournament.card_route(w.event(bout.event_id), bout))
 				detail = GameWorld.fight_date_text(bout.week)
 			if win != null:
 				detail = ("Título  ·  " if key == "f" else "Avança  ·  ") + win.display_name()

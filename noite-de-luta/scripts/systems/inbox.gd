@@ -13,6 +13,8 @@ extends RefCounted
 ## cobra de novo) e FECHADA. A ação de cada mensagem (`act` + `arg`) é executada pela interface
 ## (`InboxKit`).
 
+const Commitments := preload("res://scripts/systems/rival_commitments.gd")
+
 const OPEN := 0
 const HANDLED := 1
 const CLOSED := 2
@@ -24,7 +26,7 @@ const CARD_WEEKS := 6
 ## Rotina com resposta padrão: o camp começa sozinho no padrão (em casa, sem sparring, foco pelo
 ## jeito do lutador, ver Camp.ensure) e o lutador livre espera a próxima proposta. Entram como
 ## aviso, não como pendência: quem quiser mexe; quem não quiser segue, e o Adiantar não para.
-const ROUTINE := ["camp", "livre", "plano"]
+const ROUTINE := ["camp", "livre", "plano", "rival_settle"]
 
 const CATS := {
 	"luta": "Lutas", "equipe": "Equipe", "contrato": "Contratos", "olheiro": "Olheiro", "financas": "Finanças",
@@ -327,8 +329,32 @@ static func _manager(w: GameWorld) -> Array:
 	if t.balance < 0.0:
 		out.append(_c("caixa", "financas", "Financeiro", "Caixa no vermelho: %s" % Fmt.money(t.balance),
 			"Sem caixa, camp fora de casa e sparring param. Corte custos na Academia ou feche uma luta.", [], "gym", {}, 70))
+	_commitment_notices(w,out)
 	_season(w, out)
 	return out
+
+
+static func _commitment_notices(w: GameWorld,out: Array) -> void:
+	for row: Dictionary in Commitments.active(w).values():
+		if int(row.team) != w.user_team_id:
+			continue
+		var ev := w.event(int(row.event))
+		var who := w.fighter(int(row.fighter))
+		var text := "%s · %s. " % [ev.name,GameWorld.fight_date_text(int(row.date))] if ev != null else ""
+		text += "O contrato atual não foi renovado." if bool(row.get("manager",false)) else "%s reservados até o confronto." % Fmt.money(float(row.bonus))
+		if ev != null and who != null:
+			out.append(_c("rival_comp:%d" % int(row.bout), "contrato", "Calendário", "Compromisso de %s" % who.short_name(),
+				text,
+				[who.id], "rival_commit", {"id":ev.id,"bout":int(row.bout)}, 57))
+	for row: Dictionary in Commitments.history(w).slice(-4):
+		if int(row.team) != w.user_team_id or w.week-int(row.closed) > 2:
+			continue
+		var ev := w.event(int(row.event))
+		var who := w.fighter(int(row.fighter))
+		if ev != null and who != null:
+			var label := "Compromisso cumprido" if row.state == "fulfilled" else ("Compromisso rompido" if row.state == "breached" else "Compromisso não cumprido")
+			out.append(_c("rival_settle:%d" % int(row.bout), "contrato", "Calendário", "%s · %s" % [label, who.short_name()],
+				String(row.cause) + " Confira a consequência no Diário do Card.", [who.id], "rival_commit", {"id":ev.id,"bout":int(row.bout)}, 80))
 
 
 ## Os dois papéis: a cerimônia à espera, as metas do ano, o termômetro baixo e o ultimato.
@@ -400,6 +426,7 @@ static func _president(w: GameWorld) -> Array:
 		out.append(_c("rival:%d:%d" % [rf.id, int(rr["w0"])], "contrato", Rival.name(w), "A %s quer levar %s" % [Rival.short(w), rf.short_name()],
 			"Ofereceu %s de luvas. Responda até %s; sem resposta, %s vai." % [Fmt.money(float(rr["bonus"])), GameWorld.week_text(int(rr["until"])), "ela" if rf.is_female() else "ele"],
 			[rf.id], "rival", {}, 92))
+	_commitment_notices(w,out)
 	# Reality: a escolha dos técnicos da temporada (sem resposta, vai a primeira dupla).
 	if Reality.state(w) == "escolha":
 		var rs := Reality.season(w)

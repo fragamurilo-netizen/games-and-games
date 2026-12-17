@@ -3415,6 +3415,15 @@ func whole_fight() -> bool:
 	return rules.get("judging", "round") == "luta"
 
 
+# Peso comum do impacto efetivo. Um movimento concluído só entra pelo efeito
+# que produziu (avanço, reversão ou ação efetiva), não pela contagem isolada.
+static func _judge_impact(st: Dictionary, jd: Dictionary) -> float:
+	var strikes := float(st["dmg"]) + float(st["kd"]) * 4.0
+	strikes = maxf(0.0, strikes + float(st["hurt"]) * 0.7 + float(st["clean"]) * 0.04 - float(st["glance"]) * 0.06)
+	var grapple := float(st["sub_lock"]) * 3.0 + float(st["adv"]) * 0.7 + float(st["rev"]) * 0.6
+	return strikes * float(jd["st"]) + grapple * float(jd["gr"])
+
+
 func _score_round() -> void:
 	if whole_fight():
 		return
@@ -3423,14 +3432,7 @@ func _score_round() -> void:
 	# perceptível no ataque; o relógio da guarda fechada sozinho não vale um 10–8.
 	for j in 3:
 		var jd: Dictionary = judges[j]
-		var impact := [0.0, 0.0]
-		for i in 2:
-			var st: Dictionary = rs[i]
-			var strikes := float(st["dmg"]) + float(st["kd"]) * 4.0
-			# Efeito visível e precisão desempacam rounds de volume parecido.
-			strikes = maxf(0.0, strikes + float(st["hurt"]) * 0.7 + float(st["clean"]) * 0.04 - float(st["glance"]) * 0.06)
-			var grapple := float(st["sub_lock"]) * 3.0 + float(st["adv"]) * 0.7 + float(st["rev"]) * 0.6
-			impact[i] = strikes * float(jd["st"]) + grapple * float(jd["gr"])
+		var impact := [_judge_impact(rs[0], jd), _judge_impact(rs[1], jd)]
 		var diff := float(impact[0]) - float(impact[1])
 		if absf(diff) <= 0.45 * float(jd["noise"]):
 			var attempts := int(rs[0]["sig_att"]) - int(rs[1]["sig_att"]) + int(rs[0]["td_att"]) - int(rs[1]["td_att"])
@@ -3465,13 +3467,9 @@ func finalize() -> Dictionary:
 	for j in 3:
 		var pick := -1
 		if whole_fight():
-			# Cada juiz compara o impacto acumulado uma única vez.
+			# Aplicar o mesmo critério de impacto aos totais; não somar papeletas de rounds.
 			var jd: Dictionary = judges[j]
-			var imp := [0.0, 0.0]
-			for i in 2:
-				var st: Dictionary = s[i]["total"]
-				imp[i] = (float(st["dmg"]) + float(st["kd"]) * 4.0) * float(jd["st"]) + (float(st["sub_lock"]) * 3.0 + float(st["adv"]) * 0.7 + float(st["td"]) * 0.8) * float(jd["gr"])
-			var dj := float(imp[0]) - float(imp[1])
+			var dj := _judge_impact(s[0]["total"], jd) - _judge_impact(s[1]["total"], jd)
 			if absf(dj) > 0.6 * float(jd["noise"]):
 				pick = 0 if dj > 0.0 else 1
 			ballots.append(pick)

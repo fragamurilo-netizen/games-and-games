@@ -17,6 +17,9 @@ func refresh() -> void:
 	var w := world()
 	var target := w.fighter(int(params["target"]))
 	var c := reset()
+	if target == null:
+		c.add_child(UIKit.state_block("empty", "Alvo do desafio indisponível"))
+		return
 	var options := w.user_fighters().filter(func(m: Fighter) -> bool: return m.division == target.division)
 	if _mine < 0 and options.size() == 1:
 		_mine = (options[0] as Fighter).id
@@ -33,8 +36,13 @@ func refresh() -> void:
 				refresh(), String(FightKit.status_text(w, m, true)[0])))
 		return
 	var mine := w.fighter(_mine)
-	var title := w.rank_of(target) == 0
-	var interim := Matchmaker.challenge_interim(w, mine, target)
+	if mine == null:
+		c.add_child(UIKit.state_block("empty", "Atleta da academia indisponível"))
+		return
+	var why := Matchmaker.challenge_block_reason(w, mine, target)
+	var date := Matchmaker.challenge_date(w, mine, target) if why == "" else null
+	var title := why == "" and Matchmaker.challenge_title(w, mine, target)
+	var interim := why == "" and Matchmaker.challenge_interim(w, mine, target)
 	var card := UIKit.card("CardHighlight", UITokens.S2)
 	card.add_child(FightKit.faceoff(w, mine, target, 130, false))
 	if title:
@@ -44,7 +52,6 @@ func refresh() -> void:
 		card.add_child(UIKit.colored("Valendo o cinturão interino, em 5 rounds.", UIColors.GOLD, "H3", true))
 		card.add_child(UIKit.label("%s. Quem vencer enfrenta o campeão na volta." % (out.substr(0, 1).to_upper() + out.substr(1)), "Small", true))
 	c.add_child(UIKit.card_panel(card))
-	var why := Matchmaker.challenge_block_reason(w, mine, target)
 	var info := UIKit.card("Card", UITokens.S1)
 	if why != "":
 		info.add_child(UIKit.colored("Não dá para desafiar", UIColors.RED, "Section"))
@@ -52,6 +59,8 @@ func refresh() -> void:
 	else:
 		var p := Matchmaker.challenge_chance(w, mine, target, _ask)
 		info.add_child(UIKit.label("A equipe de %s responde na hora" % target.short_name(), "Section"))
+		if date != null:
+			info.add_child(UIKit.label("Primeiro card com vaga: %s · %s." % [date.name, GameWorld.fight_date_text(date.week)], "Small", true))
 		info.add_child(UIKit.label("Bolsa pedida", "Caps"))
 		var items: Array = []
 		var short := ["Tabela", "20% a mais", "40% a mais"]
