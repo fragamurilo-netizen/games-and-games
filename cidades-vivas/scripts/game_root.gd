@@ -175,6 +175,9 @@ func _build() -> void:
 	Weather.build(self, rng.randi())
 	WeatherFx.build(world, sky)
 	Atmosphere.build(world, sky)
+	var city_audio := CityAudio.new()
+	city_audio.name = "SomDaCidade"
+	add_child(city_audio)
 	BeachSafety.build(world, city, sim, self)
 	rides = RideSpots.new()
 	rides.name = "BicicletasSkatesPranchas"
@@ -272,9 +275,9 @@ func _start_point() -> Vector3:
 func _player_looks() -> Dictionary:
 	var lk: Dictionary = DB.cfg("jogador.aparencia", {})
 	if lk.is_empty():
-		lk = {"sexo": "m", "idade": 31, "altura": 1.79, "peso": 0.38, "musculo": 0.62, "pele": "#c68a63",
-			"cabelo": "curto", "cabelo_cor": "#1b1410", "barba": "rala", "blusa": "camiseta", "cor_blusa": "#1c2833",
-			"calca": "calca_jeans", "cor_calca": "#34495e", "cor_calcado": "#ecf0f1"}
+		lk = {"sexo": "m", "idade": 31, "altura": 1.8, "peso": 0.42, "musculo": 0.58, "pele": "#c4865c",
+			"cabelo": "curto", "cabelo_cor": "#1a120e", "barba": "rala", "blusa": "camisa_curta", "cor_blusa": "#243044",
+			"calca": "calca_jeans", "cor_calca": "#2c3a4a", "cor_calcado": "#d8d4cc", "cinto": true}
 	return lk
 
 

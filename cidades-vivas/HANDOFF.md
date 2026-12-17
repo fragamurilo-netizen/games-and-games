@@ -3,6 +3,43 @@
 Prompt para o próximo agente. Leia tudo antes de começar. Responda à Marcia sempre em
 português do Brasil.
 
+## Entrega de 17/12/2026 · ruas, cidade e gente
+
+Pedido seguinte do dono, fechado nesta mesma entrega:
+
+- **Ruas cortadas.** Ponta que para a até 8 m do eixo de outra via é puxada até ela na malha e vira cruzamento. A calçada e o meio-fio não somem mais no quarteirão inteiro em volta da esquina: param na boca e ganham um canto. Ponta que não acha ninguém fecha em meia-lua. Banco e lixeira não nascem em cima de prédio. O grafo de carro continua com o encaixe em T de antes (meia largura + 5 m), para não mudar o contorno do trânsito.
+- **Organização.** O zoneamento dos 300 mil prédios continua o do mapa assado (não dá para redesenhar a cidade sem assar de novo). O que se via solto — calçada interrompida, rua no vazio, móvel no meio do lote — foi o que esta entrega corrigiu na hora de montar a célula.
+- **NPCs.** O caminho a pé tira laço, fica na calçada da direita e, na curva fechada, atravessa pelo meio do cruzamento em vez de cortar a quina. Na faixa, espera carro que vem na frente (o da faixa ao lado não conta). Adulto para dois segundos na calçada de vez em quando. Se a rota trava mais de 1,6 s, pula o ponto.
+
+## Entrega de 17/12/2026 · rua, gente e som
+
+O GDD (caps. 1–49) segue sendo o desenho completo. Esta entrega não fecha os marcos 6 a 12
+(missões, os ~120 minijogos, facções, celular, salvar). Fecha o que estava pela metade no
+mapa, no corpo e no retorno do trânsito, e o `docs/gdd/PROGRESSO.md` passou a bater com o
+código.
+
+Feito:
+- Mapa gerado: faixa de pedestre antes da esquina; calçada por lote (cimento, pedra
+  portuguesa ou ladrilho) e meio-fio de concreto, granito ou caiado; raiz na calçada e
+  buraco no asfalto velho; banco, lixeira e placa na calçada; viela com poste, fio e
+  calçada estreita; degrau, vaso, ar-condicionado, varal e painel pintado nos prédios.
+- Gente: mandíbula com gônio, têmpora preenchida, nuca e crânio menos em bulbo, orelha com
+  hélice mais funda, cabelo liso sem fechar em capacete, pele menos brilhante. Óculos de
+  grau e de sol por idade (sorteio estável; o protagonista não ganha sozinho). Quem espera
+  encosta, debruça ou olha o celular. O sorriso segue a emoção e a boca mexe na conversa.
+  Areia, restinga e mangue seguram o passo no mapa gerado.
+- Carros: maçaneta em cada porta e para-barro atrás da roda de trás. O protagonista de
+  fallback usa camisa curta, cinto e um tom de pele um pouco mais quente.
+- Som: buzina (H e o trânsito), freada forte e batida saem em áudio sintetizado
+  (`scripts/world/city_audio.gd`), mais baixo quanto mais longe da câmera.
+
+Ainda em aberto, na ordem em que mais se sente ao jogar:
+1. Viagem do morador no próprio carro, ônibus no mapa gerado, guincho e bombeiro.
+2. As 57 missões da Maré Alta e os retratos pintados.
+3. Salvar a partida. Celular. Os minijogos que o cap. 15 lista e ainda não existem.
+4. Forma da cabeça ainda é grelha esculpida: o próximo salto é volume assado (crânio,
+   mandíbula, nariz) em vez de só gaussianas.
+
 Frente de cavalos e pesca: veja `docs/HANDOFF-cavalos-pesca.md`.
 
 ## Contexto

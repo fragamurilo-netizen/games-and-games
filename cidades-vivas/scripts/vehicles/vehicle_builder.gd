@@ -927,6 +927,22 @@ static func _trim(b: MeshBatch, sh: CarShape, def: Dictionary, base: String, col
 		# antena tubarão no fim do teto
 		var q := sh.glass_pt(z_rr + 0.08, PI * 0.5)
 		b.sphere(Transform3D(Basis.IDENTITY, q + Vector3(0, 0.02, 0)), Vector3(0.03, 0.035, 0.08), Mats.car_paint(), color, 4, 10, 0.0, 1.0)
+	# maçanetas nas portas (uma por porta; cupê e picape só na da frente)
+	var span := z_cf - z_cr
+	var doors := 1 if base in ["cupe", "picape"] or span < 1.15 else 2
+	for di in doors:
+		var z_h := lerpf(z_cr, z_cf, 0.28 if di == 1 else 0.62)
+		var y_h := sh.ytop(z_h) - 0.28
+		for sd: float in [-1.0, 1.0]:
+			var xh := sd * (sh.side_x(z_h, y_h) + 0.006)
+			b.rbox(Transform3D(Basis.IDENTITY, Vector3(xh, y_h, z_h)), Vector3(0.016, 0.02, 0.1), 0.006, chrome)
+			b.box_at(Vector3(xh + sd * 0.004, y_h, z_h + 0.02), Vector3(0.01, 0.012, 0.028), plastic)
+	# para-barro atrás das rodas de trás
+	if sh.axles.size() > 1 and base != "moto":
+		var za: float = sh.axles[1] - sh.wr * 0.2
+		for sd: float in [-1.0, 1.0]:
+			var xm := sd * sh.hw(za) * 0.62
+			b.box_at(Vector3(xm, sh.wr * 0.42, za - sh.wr * 0.95), Vector3(sh.wr * 0.7, sh.wr * 0.55, 0.012), plastic)
 
 
 static func _cabin(p: Parts, b: MeshBatch, sh: CarShape, def: Dictionary, z_cf: float, z_cr: float, W: float, H: float) -> void:

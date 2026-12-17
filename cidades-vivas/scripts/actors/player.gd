@@ -431,6 +431,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 		binoculars_changed.emit(binoculars)
 	elif ev.is_action_pressed("buzina") and mode == DRIVE:
 		game.sim.scare(vehicle.global_position + vehicle.global_transform.basis.z * 6.0, 7.0, "buzina", false)
+		Bus.noise.emit(vehicle.global_position, 28.0, "buzina", vehicle)
 		game.hud.toast("Bííí!", "info")
 	elif ev.is_action_pressed("sirene") and mode == DRIVE and vehicle.is_police:
 		vehicle.siren_on = not vehicle.siren_on

@@ -281,38 +281,69 @@ func nodes_near(p: Vector3, r: float) -> PackedInt32Array:
 
 
 func walk_path(from: Vector3, to: Vector3) -> PackedVector3Array:
-	## Caminho a pé pela calçada da direita. Se não houver ligação, vai reto.
+	## Caminho a pé pela calçada da direita. Numa curva fecha, atravessa pelo meio do
+	## cruzamento (a faixa) em vez de cortar a quina do quarteirão. Sem ligação, vai reto.
 	var out := PackedVector3Array()
 	var a := nearest(from)
 	var b := nearest(to)
 	if a < 0 or b < 0:
 		out.append(to)
 		return out
-	var ids := foot.get_id_path(a, b)
+	var ids := _drop_loops(foot.get_id_path(a, b))
 	if ids.is_empty():
 		out.append(to)
 		return out
+	var side_pts: Array[Vector3] = []
 	for i in ids.size():
 		var n: int = ids[i]
 		var p := pos[n]
-		var dir: Vector3
-		if i + 1 < ids.size():
-			dir = pos[ids[i + 1]] - p
-		elif i > 0:
-			dir = p - pos[ids[i - 1]]
-		else:
-			dir = to - p
-		dir.y = 0.0
+		var dir := Vector3.ZERO
 		var off := 0.0
 		if i + 1 < ids.size():
+			dir = pos[ids[i + 1]] - p
 			off = _side(n, ids[i + 1])
 		elif i > 0:
+			dir = p - pos[ids[i - 1]]
 			off = _side(ids[i - 1], n)
-		if dir.length() > 0.01:
-			var r := Vector3(-dir.z, 0, dir.x).normalized()
-			p += r * off
+		dir.y = 0.0
+		if dir.length() > 0.2:
+			p += Vector3(-dir.z, 0, dir.x).normalized() * off
+		side_pts.append(p)
+	out.append(from)
+	for i in side_pts.size():
+		var p: Vector3 = side_pts[i]
+		if i > 0 and i + 1 < side_pts.size():
+			var vin := p - side_pts[i - 1]
+			var vout := side_pts[i + 1] - p
+			vin.y = 0.0
+			vout.y = 0.0
+			if vin.length() > 0.4 and vout.length() > 0.4 and vin.normalized().dot(vout.normalized()) < 0.72:
+				out.append(p)
+				var mid := pos[int(ids[i])]
+				mid.y = p.y
+				out.append(mid)
+				continue
+		if out.size() > 0 and out[out.size() - 1].distance_squared_to(p) < 0.36:
+			continue
 		out.append(p)
-	out.append(to)
+	if out[out.size() - 1].distance_squared_to(to) > 0.25:
+		out.append(to)
+	return out
+
+
+func _drop_loops(ids: PackedInt64Array) -> PackedInt64Array:
+	## Se o caminho volta a um nó já visitado, corta o laço. A* quase não faz isso; o corte
+	## segura um desvio que entraria em círculo na calçada.
+	var seen: Dictionary = {}
+	var out := PackedInt64Array()
+	for id in ids:
+		if seen.has(id):
+			while out.size() > 0 and int(out[out.size() - 1]) != int(id):
+				seen.erase(int(out[out.size() - 1]))
+				out.remove_at(out.size() - 1)
+			continue
+		seen[int(id)] = true
+		out.append(int(id))
 	return out
 
 

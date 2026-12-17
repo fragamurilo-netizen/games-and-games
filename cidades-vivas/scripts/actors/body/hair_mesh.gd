@@ -141,6 +141,10 @@ static func build(o: MO, head: Dictionary, j: Dictionary, lk: Dictionary, body_p
 				p = p.lerp(sph, vol * smoothstep(0.1, 0.6, fv))
 			if amp > 0.0:
 				p += n * amp * _curl(p, 34.0 if tex == "cacheado" else 60.0) * smoothstep(0.0, 0.25, fv)
+			# fio liso e ondulado não fecha num capacete: a borda ondula de coluna em coluna
+			if vol < 0.45 and tex != "crespo":
+				var wob := sin(th * 8.0 + float(k) * 0.85) * 0.011 * smoothstep(0.2, 0.8, fv)
+				p += Vector3(cos(th), 0.12, -sin(th) * 0.6) * wob
 			(cap_pos[v] as Array).append(p)
 	# cor e ossos
 	var root_col := col.darkened(0.22)

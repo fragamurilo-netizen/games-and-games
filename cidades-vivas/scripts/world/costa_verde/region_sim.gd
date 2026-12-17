@@ -704,6 +704,20 @@ func _next(p: Person) -> void:
 	p.label = "Voltando para casa" if nm == "casa" else ("Indo para a escola" if nm == "escola" else ("Indo trabalhar" if nm in ["longe"] or (cfg.get("empregos", {}) as Dictionary).has(nm) else "Saindo"))
 
 
+func _ground_pace(p: Person) -> float:
+	## Areia fofa, restinga e mangue seguram o passo de quem está na tela (a fatia já faz isso).
+	if not p.on_screen or data == null:
+		return 1.0
+	var bio := data.biome_at(p.pos.x, p.pos.z)
+	if bio == WorldData.AREIA:
+		return 0.55
+	if bio == WorldData.RESTINGA:
+		return 0.72
+	if bio == WorldData.MANGUE:
+		return 0.45
+	return 1.0
+
+
 func _step(p: Person, delta: float, dmin := 0.0) -> void:
 	if p.state == Person.FLEE and not p.has_meta("fuga_ok"):
 		# fuga (da SimWorld): corre em linha reta para longe, não pelo caminho da fatia
@@ -713,7 +727,9 @@ func _step(p: Person, delta: float, dmin := 0.0) -> void:
 		p.path = PackedVector3Array([q])
 		p.path_i = 0
 	# na tela anda no passo de verdade; longe da vista a agenda manda (80 m por minuto de jogo)
-	var rem := (RUN if p.running else WALK) * delta * (p.pace if p.on_screen else 1.0)   # pace: Crowd
+	var rem := (RUN if p.running else WALK) * delta * (p.pace if p.on_screen else 1.0) * _ground_pace(p)   # pace: Crowd
+	if p.on_screen and p.state == Person.WALK and (_car_blocks(p) or _browsing(p)):
+		rem = 0.0
 	if not p.on_screen:
 		rem = maxf(rem * FAR_MULT, 80.0 * dmin * (2.5 if p.running else 1.0))
 	while rem > 0.0 and p.path_i < p.path.size():
@@ -731,6 +747,7 @@ func _step(p: Person, delta: float, dmin := 0.0) -> void:
 			p.pos += d / dist * rem
 			rem = 0.0
 	p.pos.y = _ground(p.pos, p.on_screen)
+	_unstick(p, delta)
 	if p.path_i >= p.path.size():
 		if p.state == Person.FLEE:
 			p.remove_meta("fuga_ok")
@@ -750,6 +767,77 @@ func _step(p: Person, delta: float, dmin := 0.0) -> void:
 			apply_then(p, g["then"])
 		else:
 			p.state = Person.IDLE
+
+
+func _car_blocks(p: Person) -> bool:
+	## Na faixa, espera o carro que vem na frente. Carro na faixa ao lado não para a calçada.
+	if game == null or p.path_i >= p.path.size() or p.running:
+		return false
+	var nxt := p.path[p.path_i]
+	var step := nxt - p.pos
+	step.y = 0.0
+	if step.length() < 0.4:
+		return false
+	var fwd := step / step.length()
+	var rt: Variant = game.region_traffic
+	if rt == null:
+		return false
+	for c in rt.cars:
+		var v: Vehicle = c.v
+		if v == null:
+			continue
+		var rel := v.global_position - p.pos
+		rel.y = 0.0
+		var dist := rel.length()
+		if dist > 12.0 or dist < 0.8 or absf(v.speed) < 0.9:
+			continue
+		var ahead := rel.dot(fwd)
+		if ahead < 1.0:
+			continue
+		var lat := absf(rel.cross(fwd).y)
+		if lat < 3.4:
+			return true
+	return false
+
+
+func _browsing(p: Person) -> bool:
+	## Adulto para um instante na calçada (vitrine, conversa que já acabou de começar). Não
+	## trava a agenda: o caminho continua de onde parou.
+	if p.age < 16 or p.running:
+		return false
+	var until := float(p.get_meta("vitrine", 0.0))
+	var now := Time.get_ticks_msec() * 0.001
+	if now < until:
+		return true
+	if p.id % 6 != 0:
+		return false
+	if int(now) % 23 != p.id % 23:
+		return false
+	p.set_meta("vitrine", now + 2.4)
+	return true
+
+
+func _unstick(p: Person, delta: float) -> void:
+	## Se a rota não anda (quina, gente parada, ponto em cima de outro), pula o ponto.
+	if p.state != Person.WALK or p.path_i >= p.path.size():
+		p.set_meta("preso", 0.0)
+		return
+	if float(p.get_meta("vitrine", 0.0)) > Time.get_ticks_msec() * 0.001 or _car_blocks(p):
+		p.set_meta("preso", 0.0)
+		p.set_meta("px", p.pos.x)
+		p.set_meta("pz", p.pos.z)
+		return
+	var sx := float(p.get_meta("px", p.pos.x))
+	var sz := float(p.get_meta("pz", p.pos.z))
+	var moved := Vector2(p.pos.x - sx, p.pos.z - sz).length()
+	var stall := float(p.get_meta("preso", 0.0))
+	stall = 0.0 if moved > 0.12 else stall + delta
+	if stall > 1.6:
+		p.path_i += 1
+		stall = 0.0
+	p.set_meta("preso", stall)
+	p.set_meta("px", p.pos.x)
+	p.set_meta("pz", p.pos.z)
 
 
 func _ground(q: Vector3, precise: bool) -> float:

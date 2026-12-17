@@ -57,14 +57,16 @@ void fragment() {
 	float paint_mask = 1.0 - smoothstep(0.1, 0.6, junction);
 	float worn = 0.75 + 0.25 * smoothstep(0.3, 0.7, vnoise(vec2(s * 0.2, x)));
 
-	if (cls == 20) { // calçada
+	if (cls == 20) { // calçada: o bairro puxa um material, cada lote (uns 8 m) escolhe o seu
 		float region = hash12(floor(p / 160.0));
-		if (region < 0.5) { // placas de cimento
+		float lot = hash12(floor(vec2(s, x) / 8.0));
+		float pick = fract(region * 0.62 + lot * 0.38);
+		if (pick < 0.46) { // placas de cimento
 			vec2 g = fract(vec2(x, s) / vec2(1.2, 1.2));
 			float joint = 1.0 - smoothstep(0.0, 0.04, min(min(g.x, 1.0 - g.x), min(g.y, 1.0 - g.y)));
 			col = vec3(0.68, 0.67, 0.63) * (0.88 + 0.2 * fine) - joint * 0.12;
 			h = 1.0 - joint;
-		} else if (region < 0.78) { // pedra portuguesa em ondas
+		} else if (pick < 0.74) { // pedra portuguesa em ondas
 			float wave = sin(s * 0.55 + sin(x * 0.9) * 1.5);
 			float stones = vnoise(p * 9.0);
 			col = mix(vec3(0.12, 0.12, 0.12), vec3(0.88, 0.87, 0.83), step(0.0, wave + x * 0.15));
@@ -77,8 +79,22 @@ void fragment() {
 			h = flower;
 		}
 		col = mix(col, col * 0.7, smoothstep(0.55, 0.8, mid) * 0.5); // sujeira
-	} else if (cls == 21) { // meio-fio
-		col = vec3(0.72, 0.71, 0.68) * (0.85 + 0.2 * fine);
+		// raiz levantando uma placa de vez em quando
+		float root = smoothstep(0.74, 0.8, vnoise(vec2(s * 0.17, 2.2)));
+		col = mix(col, col * 0.82, root);
+		h += root * 0.85;
+	} else if (cls == 22) { // faixa de pedestre: listras ao longo da via, gastas no meio
+		float stripe = step(0.46, fract(s / 0.58));
+		float wear = 0.82 + 0.18 * vnoise(p * 3.0);
+		col = mix(vec3(0.16, 0.16, 0.17), vec3(0.9, 0.9, 0.86) * wear, stripe);
+		rough = 0.8;
+		h = stripe * 0.3 + fine * 0.2;
+	} else if (cls == 21) { // meio-fio: concreto, granito ou caiado, conforme o quarteirão
+		float stone = hash12(floor(p / 70.0));
+		col = vec3(0.72, 0.71, 0.68);
+		if (stone > 0.72) col = vec3(0.52, 0.53, 0.55);
+		else if (stone > 0.48) col = vec3(0.84, 0.81, 0.7);
+		col *= 0.85 + 0.2 * fine;
 		h = fine;
 	} else if (cls == 5 || cls == 8) { // terra
 		vec3 dirt = cls == 5 ? vec3(0.60, 0.42, 0.28) : vec3(0.56, 0.45, 0.32);
@@ -117,6 +133,8 @@ void fragment() {
 		asph = mix(asph, vec3(0.12, 0.12, 0.13) * (0.9 + 0.2 * agg), patch_m * 0.8);
 		float crack = smoothstep(0.015, 0.0, abs(fbm(p * 0.7) - 0.5)) * smoothstep(0.4, 0.7, age);
 		asph *= 1.0 - crack * 0.5;
+		float hole = smoothstep(0.8, 0.86, fbm(p * 0.33 + 4.0)) * step(0.5, age);
+		asph = mix(asph, asph * 0.42, hole);
 		// marcas de pneu (faixas mais escuras onde passam as rodas)
 		float lane_w = 3.5;
 		float track = 0.5 + 0.5 * cos((abs(x) - lane_w * 0.5) / lane_w * 6.2831 * 2.0);
@@ -155,7 +173,7 @@ void fragment() {
 		}
 		rough = mix(0.9, 0.25, cv_wet);
 		col *= 1.0 - cv_wet * 0.2;
-		h = agg * 0.4;
+		h = agg * 0.4 + hole * 0.6;
 	}
 	vec3 dpdx = dFdx(VERTEX);
 	vec3 dpdy = dFdy(VERTEX);
