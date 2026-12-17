@@ -156,6 +156,11 @@ func vehicles() -> Array:
 			out.append(w[0])
 	if parking:
 		out.append_array(parking.vehicles())
+	if commuters:
+		# carros dos moradores parados no destino (os que estão andando já estão em `cars`)
+		for v: Variant in commuters.cars.values():
+			if is_instance_valid(v) and not v in out:
+				out.append(v)
 	return out
 
 
