@@ -40,6 +40,7 @@ var _jobs: Array = []                     # [célula, prédio, tipo, acordar?] n
 var _near: Array = []                     # quem está perto do foco (refeito em _bodies)
 var _far_i := 0                          # rodízio de quem está longe
 var _body_jobs: Dictionary = {}           # id -> HumanBuilder.BuildJob (corpo montando em outra thread)
+const CELL_SLACK := 18.0          ## metros além da divisa antes de trocar a célula central
 var _center := Vector2i(1 << 20, 0)
 var _graph_center := Vector2i(1 << 20, 0)
 var _body_t := 0.0
@@ -83,8 +84,13 @@ func _process(delta: float) -> void:
 	focus = f
 	var c := CostaVerde.cell_of(f)
 	if c != _center:
-		_center = c
-		_refresh(c)
+		# folga na divisa: quem fica andando em cima da linha entre duas células não remonta o
+		# grafo e as células a cada quadro (era o que acontecia com a câmera tremendo na divisa)
+		var cs := WorldData.CELL
+		var old := Rect2(Vector2(_center.x * cs, _center.y * cs), Vector2(cs, cs)).grow(CELL_SLACK)
+		if _center.x == 1 << 20 or not old.has_point(Vector2(f.x, f.z)):
+			_center = c
+			_refresh(c)
 	if not _body_jobs.is_empty():
 		_finish_bodies()
 	if not _jobs.is_empty():
@@ -694,6 +700,10 @@ func _next(p: Person) -> void:
 		target = edge
 	if Vector2(target.x - p.pos.x, target.z - p.pos.z).length() < 3.0:
 		_arrive_at(p, place, np[1])
+		return
+	# quem tem carro e vai longe vai dirigindo (Commuters)
+	var rt: RegionTraffic = game.get("region_traffic") if game else null
+	if rt and rt.commuters and rt.commuters.try_drive(p, place, float(np[1]), target):
 		return
 	p.goal = {"act": "ir", "place": place, "until": np[1]}
 	p.path = graph.walk_path(p.pos, target) if graph else PackedVector3Array([target])
