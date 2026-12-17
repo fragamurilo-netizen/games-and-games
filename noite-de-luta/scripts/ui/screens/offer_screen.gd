@@ -114,7 +114,7 @@ func refresh() -> void:
 			UIManager.toast(err, UIColors.RED)
 		else:
 			Sfx.play("sign", -4.0)
-			UIManager.toast("Luta fechada: %s × %s." % [f.short_name(), opp.short_name()], UIColors.GREEN)
+			UIManager.toast("Luta fechada: %s vs %s." % [f.short_name(), opp.short_name()], UIColors.GREEN)
 		GameManager.save_now()
 		UIManager.back())
 	yes.size_flags_horizontal = Control.SIZE_EXPAND_FILL

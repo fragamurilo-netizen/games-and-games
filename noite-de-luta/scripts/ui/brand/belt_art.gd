@@ -70,6 +70,13 @@ static func draw_belt(ci: CanvasItem, r: Rect2, lk: Dictionary, vacant: bool = f
 			ci.draw_colored_polygon(xf * ChampBelt._octo(pw * 0.32, ph * 0.38, 0.28), strap.lightened(0.06))
 			ChampBelt.jewel(ci, pr.get_center(), pw * 0.18, gem, metal)
 	# Placa do meio.
+	if plate in ["one", "pfl"]:
+		var texture := league_plate(plate)
+		if texture != null:
+			var hh := h if plate == "one" else h * 1.09
+			OrgMarks.draw_centered(ci, texture, c + Vector2(0, h * 0.04), hh, Color(0,0,0,0.71))
+			OrgMarks.draw_centered(ci, texture, c, hh, Color(0.72,0.74,0.77) if vacant else Color.WHITE)
+			return
 	var pr2 := h * 0.5
 	var outer := _plate_shape(plate, c, pr2 * 1.0)
 	var inner := _plate_shape(plate, c, pr2 * 0.86)
@@ -129,3 +136,55 @@ static func _plate_shape(kind: String, c: Vector2, r: float) -> PackedVector2Arr
 				var a := TAU * float(i) / 28.0
 				pts.append(c + Vector2(cos(a) * 1.16, sin(a)) * r)
 	return pts
+
+## Matriz da cunhagem. A mesma placa serve ao cartaz e à entrega no centro da arena.
+## O SVG é convertido uma vez por liga e tem mipmaps para os planos distantes.
+static var _plates := {}
+
+
+static func league_plate(code: String) -> Texture2D:
+	if _plates.has(code):
+		return _plates[code]
+	var one := code == "one"
+	var face := "M-212 -42L-195 -89L-134 -96Q0 -210 134 -96L195 -89L212 -42V42L195 89L134 96Q0 210 -134 96L-195 89L-212 42Z" if one else "M-180 -48L-148 -101L-66 -139H66L148 -101L180 -48V48L148 101L66 139H-66L-148 101L-180 48Z"
+	var svg := ('<svg xmlns="http://www.w3.org/2000/svg" width="440" height="320" viewBox="-220 -160 440 320">'
+		+ '<defs><linearGradient id="brass" x1="20%" y1="0%" x2="60%" y2="100%">'
+		+ '<stop stop-color="#a46522"/><stop offset=".19" stop-color="#ffebb3"/><stop offset=".34" stop-color="#bf8331"/>'
+		+ '<stop offset=".49" stop-color="#fbce73"/><stop offset=".66" stop-color="#704220"/><stop offset=".85" stop-color="#e1a539"/>'
+		+ '<stop offset="1" stop-color="#fff1b9"/></linearGradient>'
+		+ '<radialGradient id="dome"><stop stop-color="#ab7738"/><stop offset=".75" stop-color="#473220"/><stop offset="1" stop-color="#160f0c"/></radialGradient></defs>')
+	for i in 5:
+		svg += '<path d="%s" fill="%s" stroke="%s" stroke-width="3" transform="scale(%s)"/>' % [face,
+			["#2f1d0b","url(#brass)","#3c210e","url(#brass)","url(#dome)"][i],
+			["#241502","#ffe2a0","#7d4919","#ffe1a0","#5e3812"][i], [1.0,0.975,0.925,0.89,0.83][i]]
+	if one:
+		# Folhas em relevo nas abas de metal.
+		for side in [-1, 1]:
+			svg += '<g transform="scale(%s 1)" fill="url(#brass)" stroke="#3c1c08" stroke-width="1">' % side
+			for j in 7:
+				svg += '<path d="M147 75Q179 42 163 -60Q183 -67 189 -58Q182 -45 181 -38Q178 46 147 75Z" transform="rotate(%s 143 44)"/>' % (j * 8 - 38)
+			svg += '</g>'
+	svg += '<ellipse rx="137" ry="109" fill="url(#dome)" stroke="url(#brass)" stroke-width="9"/>'
+	for j in 60:
+		var theta := TAU * j / 60.0
+		var p := Vector2(127.0 * cos(theta), 98.0 * sin(theta))
+		svg += '<circle cx="%.2f" cy="%.2f" r="3.2" fill="url(#brass)" stroke="#fbe3a4" stroke-width=".75"/>' % [p.x,p.y]
+	svg += '<ellipse rx="116" ry="83" fill="#16100f" stroke="url(#brass)" stroke-width="4"/>'
+	# Rosácea de linhas cruzadas sob a marca.
+	for j in 24:
+		svg += '<path d="M-106 0Q-56 -34 0 0T106 0Q56 34 0 0T-106 0Z" transform="scale(1 .72) rotate(%s)" stroke="#bb7c2a" stroke-width="1.8" fill="none"/>' % (j * 7.5)
+	var plate := "M-173 0L-136 -51L-51 -56L0 -73L51 -56L136 -51L173 0L136 51L51 56L0 73L-51 56L-136 51Z" if one else "M-154 -24L-126 -63H126L154 -24V24L126 63H-126L-154 24Z"
+	svg += '<path d="%s" stroke="url(#brass)" stroke-width="8" fill="#1a120e"/>' % plate
+	if not one:
+		svg += '<path d="M-114 46H114M-114 -46H-40M40 -46H114" stroke="#c59b51" stroke-width="2"/>'
+	var scale := 0.708 if one else 0.67
+	svg += '<g transform="scale(%s) translate(-160 -66)">' % scale
+	svg += '<g transform="translate(0 4)">' + OrgMarks.league_paths(code,"#7d5121","#6d3412") + '</g>'
+	svg += OrgMarks.league_paths(code, "url(#brass)", "#ffc969") + '</g></svg>'
+	var image := Image.new()
+	if image.load_svg_from_string(svg, 1.5) != OK:
+		return null
+	image.generate_mipmaps()
+	var tex := ImageTexture.create_from_image(image)
+	_plates[code] = tex
+	return tex

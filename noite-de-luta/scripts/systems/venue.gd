@@ -69,6 +69,24 @@ static func cost_for(city: String, type: String, ppv: bool) -> float:
 	return float(t["fixed"]) * (0.8 + wealth(city) * 0.2) + cap_for(city, type) * float(t["seat"]) + (350000.0 if ppv else 0.0)
 
 
+## Acordo de sede do jogo. O parceiro local paga para receber visitantes.
+## Um retorno rápido à mesma cidade reduz o incentivo. O teto depende da
+## produção contratada, para que um ginásio não receba a verba de estádio.
+static func site_fee(w: GameWorld, ev: FightEvent, crowd: int, appeal: float) -> float:
+	if not w.is_president() or ev.tier != 2 or crowd <= 0 or ev.city.is_empty() or ev.bouts.is_empty():
+		return 0.0
+	var visits := int(saturation(w, ev).n)
+	if visits >= 3:
+		return 0.0
+	var destination := ev.city in ["Abu Dhabi", "Riad"]
+	var rate := (45.0 if ev.ppv else 22.0) * wealth(ev.city)
+	var city_factor := 1.5 if destination else 1.0
+	var interest := clampf(appeal / 70.0, 0.0, 1.0)
+	var fresh := 1.12 if novelty(w,ev) else 1.0
+	var share := (1.0 - visits * 0.32) * fresh * city_factor
+	return snappedf(minf(crowd * rate * interest * share, cost(ev) * 0.75), 1000.0)
+
+
 ## Aluguel e produção da noite.
 static func cost(ev: FightEvent) -> float:
 	return cost_for(ev.city, ev.venue, ev.ppv)
@@ -284,6 +302,81 @@ static func preview(w: GameWorld, ev: FightEvent, city: String, nation: String, 
 	ev.venue = keep[2]
 	ev.ticket = keep[3]
 	return pr
+
+
+# --- Loja da noite ------------------------------------------------------------------------
+
+## Produtos datados, fabricados em lotes de 25. A procura e o gasto
+## médio variam com a atração principal e o poder de compra da praça.
+## O lote e a oferta da licenciada são travados antes da noite. O público
+## ainda pode cair por preço, desistência ou troca de luta principal.
+const PRODUCT_COST := 0.36
+const ARENA_SHARE := 0.15
+
+
+static func retail_orders(crowd: int, draw: float) -> int:
+	return maxi(0, roundi(crowd * (0.066 + 0.21 * pow(clampf(draw * 0.01, 0.0, 1.0), 1.4))))
+
+
+static func retail_terms(ev: FightEvent, projection: Dictionary, mode: String) -> Dictionary:
+	var orders := retail_orders(int(projection.crowd), float(projection.draw))
+	var price_each := snappedf(36.0 * pow(wealth(ev.city), 0.62) * (1.18 if ev.ppv else 1.0), 1.0)
+	if mode == "license":
+		# A parceira fica com o risco do estoque e paga apenas se houver evento.
+		return {"mode": mode, "minimum": snappedf(orders * price_each * 0.16, 100.0)}
+	if mode == "own":
+		var stock := ceili(orders * 1.08 / 25.0) * 25
+		return {"mode": mode, "stock": stock, "price": price_each,
+			"batch": snappedf(stock * price_each * PRODUCT_COST, 1.0),
+			"staff": snappedf(3400.0 + float(projection.capacity) * 0.76, 100.0)}
+	return {}
+
+
+## Receita e custo são lançados separados no fechamento. Cancelar não
+## desfaz a encomenda da gráfica. Só 30% da montagem ficam devidos.
+static func retail_result(terms: Dictionary, crowd: int, draw: float, cancelled: bool = false) -> Dictionary:
+	if terms.is_empty():
+		return {}
+	var r := terms.duplicate()
+	var sales := 0.0
+	var expense := 0.0
+	if terms.mode == "own":
+		var units := 0 if cancelled else mini(int(terms.stock), retail_orders(crowd, draw))
+		sales = units * float(terms.price)
+		r["sold"] = units
+		r["share"] = snappedf(sales * ARENA_SHARE, 1.0)
+		expense = float(terms.batch) + float(terms.staff) * (0.3 if cancelled else 1.0) + float(r.share)
+	elif not cancelled:
+		sales = float(terms.minimum)
+	r["gross"] = sales
+	r["cost"] = expense
+	r["net"] = sales - expense
+	return r
+
+
+static func retail_block(w: GameWorld, ev: FightEvent) -> String:
+	if not w.is_president() or ev == null or ev.tier != 2 or w.event(ev.id) != ev:
+		return "A loja é exclusiva das noites da organização."
+	if ev.report.has("retail"):
+		return "O contrato desta noite já foi assinado."
+	if ev.week <= w.week or ev.done or ev.closed or ev.report.has("sales"):
+		return "O prazo de produção terminou."
+	if not locked(w, ev):
+		return "As propostas chegam quando os ingressos entram em venda."
+	if Org.event_bouts(w, ev).is_empty():
+		return "Feche a primeira luta para receber propostas."
+	return ""
+
+
+static func sign_retail(w: GameWorld, ev: FightEvent, mode: String) -> String:
+	var why := retail_block(w, ev)
+	if why != "":
+		return why
+	var terms := retail_terms(ev, Org.projection(w, ev), mode)
+	if terms.is_empty():
+		return "Proposta inválida."
+	ev.report["retail"] = terms
+	return ""
 
 
 # --- Na mão do presidente -------------------------------------------------------------------

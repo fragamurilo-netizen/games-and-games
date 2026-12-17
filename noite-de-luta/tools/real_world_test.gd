@@ -14,6 +14,113 @@ func _ok(cond: bool, what: String) -> void:
 		fails += 1
 
 
+func _check_measures(reals: Array, back: GameWorld) -> void:
+	var heights := 0
+	var reaches := 0
+	var weights := 0
+	var bad := []
+	for fighter: Fighter in reals:
+		var row := RealWorld.entry_of(fighter)
+		var saved := back.fighter(fighter.id)
+		var flags := int(saved.vida.get("medidas", 0))
+		var kg := RealWorld.profile_kg(saved)
+		if (flags & 1) != 0:
+			heights += 1
+		if (flags & 2) != 0:
+			reaches += 1
+		if kg > 0.0:
+			weights += 1
+		var valid := ((flags & 1) != 0) == row.has("altura") and ((flags & 2) != 0) == row.has("envergadura")
+		valid = valid and saved.height_cm == int(row.get("altura", fighter.height_cm))
+		valid = valid and saved.reach_cm == int(row.get("envergadura", fighter.reach_cm))
+		valid = valid and is_equal_approx(kg, float(row.get("peso_ficha", 0.0)))
+		valid = valid and ((flags & 4) != 0) == row.has("peso_habitual")
+		if not valid:
+			bad.append(fighter.display_name())
+	_ok(heights == reals.size() and reaches >= 739 and weights >= 740 and bad.is_empty(),
+		"%d alturas, %d envergaduras, %d pesos publicados após carregar a carreira, falhas %s" % [heights, reaches, weights, str(bad)])
+	var invalid := [{"altura": "179"}, {"altura": 72}, {"altura": 175.9}, {"envergadura": -1}, {"envergadura": 71},
+		{"altura": 180, "envergadura": 206}, {"altura": 180, "envergadura": 164}, {"peso_habitual": 155},
+		{"peso_habitual": false}, {"peso_habitual": -5}, {"peso_ficha": INF}, {"peso_ficha": "70 kg"}]
+	var rejected := invalid.all(func(row: Dictionary) -> bool: return RealWorld._measure_error(row, "M70") != "")
+	_ok(rejected, "rejeita polegadas, libras, texto, frações de cm e proporções inválidas")
+	_ok(RealWorld._measure_error({"altura": 163, "envergadura": 150}, "F52") == "", "aceita as medidas publicadas de Puja Tomar")
+	_ok(RealWorld._measure_error({"peso_habitual": 96.0}, "M120") == "" and RealWorld._measure_error({"peso_habitual": 90.0}, "M120") != "", "peso-pesado pode andar abaixo de 104 kg")
+	_ok(RealWorld._measure_error({"altura": 183}, "M77") == "" and RealWorld._measure_error({"envergadura": 188}, "M77") == "", "aceita medidas parciais")
+	# A mesma validação precisa barrar arquivos de elenco, antes de aplicar os dados.
+	var fixture := "user://teste-medidas-elenco.json"
+	var file := FileAccess.open(fixture, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"categorias": {"M70": [{"sobrenome": "Amostra", "altura": 70}]}}))
+	file.close()
+	_ok(RealWorld.check_file(fixture).contains("altura"), "arquivo de elenco recusa altura em polegadas")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(fixture))
+	var legacy := Fighter.new()
+	legacy.vida["real"] = 1
+	legacy.natural_kg = 80.0
+	_ok(RealWorld.profile_kg(legacy) == 0.0, "peso habitual em save antigo não se torna peso publicado")
+
+
+## 3.23: quem é das outras ligas tem a carreira da ESPN (RealBouts, lutas_ligas.json).
+func _check_league_careers(w: GameWorld, people: Array) -> void:
+	var lig: Array = people.filter(func(f: Fighter) -> bool: return f.vida.has("ligas"))
+	var full := 0
+	var bad_len: Array = []
+	var bad_keys: Array = []
+	var bad_mirror: Array = []
+	var links := 0
+	var reps := 0
+	var temper := 0
+	var hinted := 0
+	for f: Fighter in lig:
+		var it := RealBouts.league_item(String(f.vida["ligas"]))
+		var real := RealBouts.before_game(w, f)
+		var past := PastFights.of(w, f)
+		var n_real := past.filter(func(h: Dictionary) -> bool: return bool(h.get("real", false))).size()
+		if past.size() != f.fights() - f.history.size() or n_real != real.size():
+			bad_len.append("%s %d/%d/%d" % [f.display_name(), past.size(), n_real, real.size()])
+		var cnt := {}
+		for b: Array in real:
+			var k := RealBouts.count_key(b)
+			cnt[k] = int(cnt.get(k, 0)) + 1
+		for k: String in cnt:
+			if int(f.record.get(k, 0)) < int(cnt[k]):
+				bad_keys.append("%s %s" % [f.display_name(), k])
+		var r := f.record
+		if int(r.ko_w) + int(r.sub_w) + int(r.dec_w) != int(r.w) or int(r.ko_l) + int(r.sub_l) + int(r.dec_l) != int(r.l):
+			bad_keys.append("%s soma" % f.display_name())
+		if RealBouts.complete(f):
+			full += 1
+		if f.vida.has("rep"):
+			reps += 1
+		if it.has("traco"):
+			hinted += 1
+			if f.traits.has(String(it["traco"])):
+				temper += 1
+		for h: Dictionary in past:
+			var o := w.fighter(int(h.get("opp", -1)))
+			if not bool(h.get("real", false)) or o == null:
+				continue
+			links += 1
+			var back := PastFights.of(w, o).filter(func(x: Dictionary) -> bool: return int(x.get("opp", -1)) == f.id and int(x["week"]) == int(h["week"]))
+			var want := String({"V": "D", "D": "V"}.get(String(h["res"]), String(h["res"])))
+			if back.size() != 1 or String(back[0]["res"]) != want:
+				bad_mirror.append("%s x %s" % [f.display_name(), o.display_name()])
+	print("     carreiras da ESPN: %d (inteiras %d), adversários ligados %d, repertório %d, traço %d de %d" % [lig.size(), full, links, reps, temper, hinted])
+	_ok(lig.size() >= 280, "atletas das outras ligas com a carreira de verdade (%d)" % lig.size())
+	_ok(bad_len.is_empty(), "o histórico tem uma luta por luta do cartel e todas as de verdade %s" % str(bad_len.slice(0, 5)))
+	_ok(bad_keys.is_empty(), "o cartel cobre as lutas de verdade de cada tipo %s" % str(bad_keys.slice(0, 5)))
+	_ok(links >= 100 and bad_mirror.is_empty(), "a luta aparece dos dois lados (%d, erros %s)" % [links, str(bad_mirror.slice(0, 5))])
+	_ok(reps >= lig.size() * 0.9 and temper == hinted, "repertório e traço pela carreira (%d, %d de %d)" % [reps, temper, hinted])
+	var mck: Array = people.filter(func(f: Fighter) -> bool: return f.first == "AJ" and f.last == "McKee")
+	var mpast := PastFights.of(w, mck[0]) if not mck.is_empty() else []
+	_ok(not mpast.is_empty() and String((mpast.back() as Dictionary)["event"]).contains("Rizin") and RealBouts.complete(mck[0]) and mpast.all(func(h: Dictionary) -> bool: return bool(h.get("real", false))),
+		"AJ McKee com a carreira inteira de verdade, até o Super Rizin (%d lutas)" % mpast.size())
+	var abd: Array = people.filter(func(f: Fighter) -> bool: return f.last == "Abdouraguimov")
+	# Os golpes escritos no elenco (jab, direto) continuam valendo; a carreira põe o jogo e as finalizações.
+	_ok(not abd.is_empty() and RealRep.game_style(abd[0]) == "finalizador" and float((RealRep.of(abd[0]).get("s", {}) as Dictionary).get("mata_leao", 0.0)) >= 6.0
+		and (abd[0] as Fighter).sig == "jab", "Abdouraguimov finalizador de mata-leão, com o jab escrito no elenco")
+
+
 func _initialize() -> void:
 	var weeks := 26
 	var detail := false
@@ -29,9 +136,57 @@ func _initialize() -> void:
 	var w := Career.new_career("Equipe Teste", "TST", "BRA", "Recife", Color("#B3262E"), Color("#F1F0EC"), 250000.0, 2027)
 	_ok(not RealWorld.pending, "o pedido é usado uma vez só")
 	_ok(RealWorld.is_real(w), "o mundo fica marcado como real")
-	var reals := w.fighters.values().filter(func(f: Fighter) -> bool: return RealWorld.is_real_fighter(f))
+	var everyone := w.fighters.values().filter(func(f: Fighter) -> bool: return RealWorld.is_real_fighter(f))
+	# O elenco regional e do ONE (3.18) fica à parte: não está no arquivo editável do elenco.
+	var regional := everyone.filter(func(f: Fighter) -> bool: return f.vida.has("liga_real"))
+	var reals := everyone.filter(func(f: Fighter) -> bool: return not f.vida.has("liga_real"))
 	_ok(reals.size() == RealWorld.count(), "todos os %d do arquivo estão no mundo (%d)" % [RealWorld.count(), reals.size()])
+	var reg_rows := 0
+	var reg_champs := {}
+	for div: String in (DataDB._load(RealWorld.REGIONAL).get("categorias", {}) as Dictionary):
+		for e: Dictionary in DataDB._load(RealWorld.REGIONAL)["categorias"][div]:
+			reg_rows += 1
+			if String(e.get("org", "")) == "one" and bool(e.get("campeao", false)):
+				reg_champs[div] = true
+	# As vagas livres de cada categoria mais RealWorld.REGIONAL_EXTRA: os melhores do arquivo entram.
+	_ok(regional.size() >= 350 and regional.size() <= reg_rows, "elenco regional e do ONE no mundo (%d de %d)" % [regional.size(), reg_rows])
+	var one_roster := regional.filter(func(f: Fighter) -> bool: return Leagues.org_of(f) == "zen" and String(f.vida.get("liga_real", "")) == "one").size()
+	print("     elenco regional: %d (ONE na liga: %d)" % [regional.size(), one_roster])
+	_check_league_careers(w, everyone)
 	var champs_ok := 0
+	var pfl := 0
+	var contracted := 0
+	var written := 0
+	var inferred := 0
+	var invalid := []
+	_ok(Leagues.world_tournament(w) and Leagues.prize(w) == 500000.0, "bônus por título do torneio da PFL")
+	var draw := Bout.new()
+	draw.a = 10
+	draw.b = 20
+	draw.result = {"cards": [[30, 27], [28, 29], [28, 28]]}
+	var bracket := {"q": [20, 12, 10]}
+	_ok(Leagues._advance_on_draw(bracket, draw) == 10, "empate no torneio usa a soma dos pontos")
+	draw.result = {"cards": [[29, 28], [28, 29], [28, 28]]}
+	_ok(Leagues._advance_on_draw(bracket, draw) == 20, "persistindo o empate, passa o cabeça de chave, mesmo no outro canto")
+	_ok(UfcSample.complement("mma", {"s": 920, "n": 2}) == "", "duas lutas não bastam para atribuir uma segunda escola")
+	for athlete: Fighter in reals:
+		var entry := RealWorld.entry_of(athlete)
+		if entry.has("estilo2"):
+			written += 1
+			if entry.estilo2 != athlete.base2:
+				invalid.append(athlete.last)
+		elif athlete.base2 != "":
+			inferred += 1
+		if athlete.base == athlete.base2 or (athlete.base2 != "" and not Styles.bases().has(athlete.base2)):
+			invalid.append(athlete.last)
+		if detail and athlete.last in ["Makhachev", "Topuria", "Gaethje", "Harrison", "Pereira", "Ditcheva", "Nemkov"]:
+			print("     ", athlete.display_name(), " · ", Styles.describe(athlete), " · ", athlete.division)
+		if entry.has("pfl"):
+			pfl += 1
+			if athlete.league.get("o", "") == "vfl":
+				contracted += 1
+	_ok(invalid.is_empty() and written >= 250 and inferred > 0, "%d duplas definidas, %d por amostra, erros %s" % [written, inferred, str(invalid)])
+	_ok(pfl >= 74 and contracted == pfl, "%d atletas da PFL, %d na liga de temporada" % [pfl, contracted])
 	var top5_real := 0
 	var top5_all := 0
 	for div: String in cats:
@@ -127,6 +282,14 @@ func _initialize() -> void:
 	# Save e volta.
 	var back := GameWorld.from_dict(JSON.parse_string(JSON.stringify(w.to_dict())))
 	_ok(RealWorld.is_real(back), "o save guarda o mundo real")
+	_check_measures(reals, back)
+	_ok(Leagues.spec(back, "vfl").divs.size() == 8, "o save guarda as oito categorias do torneio da PFL")
+	back.event_counters.erase("_pfl8")
+	_ok(Leagues.spec(back, "vfl").divs.size() == 6 and Leagues.prize(back) == 1000000.0, "save anterior mantém seis categorias e prêmio")
+	var extra := FightEvent.new()
+	extra.kind = "vfl"
+	extra.week = Leagues.PFL_EXTRA_QF
+	_ok(Leagues.stage_divs(extra, w) == ["M61", "M84"] and Leagues.stage_divs(extra, back).is_empty(), "data extra atende só as categorias novas")
 	var samples := 0
 	var checks := 0
 	for f: Fighter in reals:
@@ -147,7 +310,7 @@ func _initialize() -> void:
 			checks += 1
 		else:
 			print("Rever amostra ", f.display_name())
-	_ok(samples >= 239 and samples == checks, "vínculos, medidas e cartéis conferidos após o save (%d de %d)" % [checks, samples])
+	_ok(samples >= 645 and samples == checks, "vínculos, medidas e cartéis conferidos após o save (%d de %d)" % [checks, samples])
 	_ok(UfcSample._rate(1, 1, 0.4, 20) < UfcSample._rate(50, 100, 0.4, 20), "uma tentativa tem pouco peso")
 	var totals := CareerStats.blank()
 	totals.merge({"n": 10, "t": 6000.0, "sa": 1000, "sl": 500}, true)
@@ -155,16 +318,20 @@ func _initialize() -> void:
 		"opp_sig": 30, "opp_sig_att": 88, "opp_td": 0, "opp_td_att": 2, "kd": 0, "opp_kd": 1, "ctrl": 10}
 	CareerStats._include_sample(totals, observed)
 	_ok(totals.n == 10 and totals.t == 3900 and totals.sl == 300 and totals.sa == 640, "amostra substitui só a parte conhecida sem somar lutas")
+	_ok(RealWorld.count() >= 742 and gyms.size() >= 36, "elenco ampliado e academias em todas as categorias")
 	var edited := Fighter.new()
+	RealWorld._record(edited, {"cartel": "14-2-1", "sem_resultado": 2}, {})
+	_ok(edited.record.nc == 2 and edited.record.d == 1, "lutas sem resultado ficam separadas dos empates")
 	RealWorld._record(edited, {"cartel": "7-1", "nocautes": 1, "finalizacoes": 5}, {"ko_w": 7})
 	_ok(edited.record.ko_w == 1 and edited.record.sub_w == 5 and edited.record.dec_w == 1, "elenco editado prevalece sobre a amostra")
-	_ok(back.fighters.values().filter(func(f: Fighter) -> bool: return RealWorld.is_real_fighter(f)).size() == reals.size(), "o save guarda quem é real")
+	_ok(back.fighters.values().filter(func(f: Fighter) -> bool: return RealWorld.is_real_fighter(f)).size() == everyone.size(), "o save guarda quem é real")
 	# Usa uma cópia do save e um arquivo de teste. Não substitui o elenco instalado.
-	var source := back.fighter((reals[0] as Fighter).id)
+	var source := back.fighter(int(back.champions["M120"]))
 	source.look0 = source.look.duplicate(true)
 	source.look0["measurements"] = [source.height_cm, source.reach_cm, source.natural_kg]
 	source.height_cm += 2
 	source.reach_cm += 3
+	source.natural_kg = 96.0
 	source.look.merge({"ed": 1, "marks": 2, "an_delts": 0.66, "an_orbit": -0.5, "freckle": 1,
 		"stubble_tone": 4, "portrait_turn": -0.75, "portrait_pitch": 0.55, "portrait_roll": 0.25, "drawn_portrait": 1, "hs": 17, "er": 6, "cauliflower": 0.62}, true)
 	VisualIdentity.sync(source)
@@ -176,12 +343,34 @@ func _initialize() -> void:
 	var sim_seed := partial.face_seed
 	RosterLook.apply({"visual": {"semente": 33, "an_delts": 30, "ms": ["x"], "ed": 0, "fem": 9, "dna": 1}}, partial)
 	_ok(partial.face_seed == sim_seed and partial.look.an_delts == 1.0 and not partial.look.has("ms") and partial.look.dna is Dictionary, "limites, tipos e semente da simulação protegidos")
+	for org: String in ["zen", "vfl"]:
+		var mock := FightEvent.new()
+		mock.kind = org
+		mock.tier = 1
+		mock.name = "PFL World Tournament 42" if org == "vfl" else "ONE 21"
+		_ok(Promotions.identity(w, mock) == Promotions.ident_of_name(w, mock.name), "marca de %s preservada no histórico" % Leagues.short_of(org))
 	# Meio ano.
 	for i in weeks:
 		for o: Dictionary in w.offers.duplicate():
 			if w.offers.has(o):
 				Matchmaker.accept_offer(w, o)
 		Career.advance_week(w, true)
+	if weeks >= 47:
+		var results := {}
+		var errors := []
+		var legs: Dictionary = Leagues.season(w).get("b", {})
+		for bout: Bout in w.bouts.values():
+			if bout.lg not in ["vfl:qf", "vfl:sf", "vfl:f", "zen:t"] or bout.status == "cancelada":
+				continue
+			results[bout.lg] = int(results.get(bout.lg, 0)) + 1
+			if bout.rounds != (5 if bout.lg in ["vfl:f", "zen:t"] else 3):
+				errors.append([bout.id, bout.rounds])
+		var champs_count := 0
+		for flight: Dictionary in legs.values():
+			if int(flight.get("ch", -1)) >= 0:
+				champs_count += 1
+		_ok(errors.is_empty() and results.has_all(["vfl:qf", "vfl:sf", "vfl:f", "zen:t"]), "rounds em todas as etapas e títulos %s, erros %s" % [str(results), str(errors)])
+		_ok(legs.size() == 8 and champs_count == 8, "%d títulos em %d categorias" % [champs_count, legs.size()])
 	var champs := []
 	for div: String in w.champions:
 		var c := w.fighter(int(w.champions[div]))
@@ -189,6 +378,13 @@ func _initialize() -> void:
 			champs.append("%s %s" % [div, c.display_name()])
 	print("     depois de %d semanas: %s" % [weeks, ", ".join(champs)])
 	_ok(true, "%d semanas andaram sem erro" % weeks)
+	# O cinturão do ONE nasce na primeira semana (Leagues.ensure) com o campeão de verdade.
+	var one_real := 0
+	for div: String in reg_champs:
+		var ch := Leagues.champion(w, "zen", div)
+		if ch != null and String(ch.vida.get("liga_real", "")) == "one":
+			one_real += 1
+	_ok(one_real == reg_champs.size(), "campeões de verdade do ONE com o cinturão (%d de %d)" % [one_real, reg_champs.size()])
 	# Presidente do UFC no mundo real.
 	RealWorld.pending = true
 	RealWorld._doc = RealWorld._read(path)
@@ -201,6 +397,8 @@ func _initialize() -> void:
 			break
 	_ok(target != null and target.look.get("marks") == 2 and target.look.get("an_delts") == 0.66 and target.height_cm == source.height_cm and target.reach_cm == source.reach_cm, "outra carreira mantém marcas, corpo, altura e alcance")
 	if target != null:
+		_ok(is_equal_approx(target.natural_kg, source.natural_kg) and (int(target.vida.medidas) & 4) != 0, "peso habitual editado mantido na carreira seguinte")
+		_ok(is_equal_approx(RealWorld.profile_kg(target), RealWorld.profile_kg(source)) and not is_equal_approx(RealWorld.profile_kg(target), target.natural_kg), "peso publicado e peso habitual continuam separados")
 		var src := FaceGen.features(source.face_seed, source.eth, 27, source.look)
 		var dst := FaceGen.features(target.face_seed, target.eth, 27, target.look)
 		# O JSON lê a versão inteira do genoma como float. Compara cada eixo numérico.

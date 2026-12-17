@@ -85,7 +85,7 @@ static func bout_row(w: GameWorld, b: Bout, cb: Callable = Callable(), with_resu
 			side.add_child(tv)
 		h.add_child(side)
 		if i == 0:
-			var vs := UIKit.label("×", "Section")
+			var vs := UIKit.label("VS", "Section")
 			vs.add_theme_color_override(&"font_color", UIColors.DIM)
 			vs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			h.add_child(vs)
@@ -161,6 +161,16 @@ static func event_card(w: GameWorld, ev: FightEvent, cb: Callable) -> PanelConta
 
 
 ## Contas da noite (projeção antes, fechamento depois).
+static func shop_lines(card: VBoxContainer, store: Dictionary, projected := false) -> void:
+	if store.mode == "license":
+		card.add_child(UIKit.kv("Licença da loja", Fmt.money(store.gross), UIColors.GREEN))
+		return
+	card.add_child(UIKit.kv("Peças previstas" if projected else "Peças vendidas", "%s de %s" % [Fmt.thousands(int(store.sold)), Fmt.thousands(int(store.stock))]))
+	card.add_child(UIKit.kv("Vendas da loja", Fmt.money(store.gross), UIColors.GREEN))
+	card.add_child(UIKit.kv("Lote e montagem", Fmt.money(float(store.share) - float(store.cost)), UIColors.RED))
+	card.add_child(UIKit.kv("Taxa da arena", Fmt.money(-float(store.share)), UIColors.RED))
+
+
 static func money_card(r: Dictionary, title: String, ppv: bool) -> PanelContainer:
 	var card := UIKit.card("Card", UITokens.S1)
 	card.add_child(UIKit.label(title, "Section"))
@@ -179,6 +189,10 @@ static func money_card(r: Dictionary, title: String, ppv: bool) -> PanelContaine
 	if int(r.get("viewers", 0)) > 0:
 		card.add_child(UIKit.kv("Audiência", "%s mi de pessoas" % Fmt.dec(float(r["viewers"]) / 1000000.0, 1)))
 	card.add_child(UIKit.kv("Patrocínio", Fmt.money(float(r.get("sponsors", 0.0))), UIColors.GREEN))
+	if float(r.get("host_fee", 0.0)) > 0.0:
+		card.add_child(UIKit.kv("Acordo de sede", Fmt.money(float(r.host_fee)), UIColors.GREEN))
+	if r.has("retail"):
+		shop_lines(card, r.retail, r.has("bonuses"))
 	card.add_child(UIKit.kv("Bolsas", Fmt.money(-float(r.get("purses", 0.0))), UIColors.RED))
 	card.add_child(UIKit.kv("Produção e arena", Fmt.money(-float(r.get("production", 0.0))), UIColors.RED))
 	var bonus := float(r.get("bonus", r.get("bonuses", 0.0)))

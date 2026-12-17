@@ -28,28 +28,54 @@ static func main_hour(ev: FightEvent) -> int:
 
 
 ## Os blocos da noite, do primeiro ao último: [{"k": "early"|"prelim"|"main", "name", "hour"}].
-static func blocks(ev: FightEvent) -> Array:
+static func blocks(ev: FightEvent, w: GameWorld = null) -> Array:
 	var h := main_hour(ev)
+	var pre := h - 2
+	var early := ev.tier >= 2 and ev.ppv
+	if announced(w, ev):
+		var row: Array = Calendar.UFC_OPENING[ev.week]
+		pre = int(row[3])
+		h = int(row[4])
+		early = bool(row[5])
 	var out: Array = []
-	if ev.tier >= 2 and ev.ppv:
+	if early:
 		out.append({"k": "early", "name": "Preliminares iniciais", "hour": h - 4})
-	out.append({"k": "prelim", "name": "Preliminares", "hour": h - 2})
+	out.append({"k": "prelim", "name": "Preliminares", "hour": pre})
 	out.append({"k": "main", "name": "Card principal", "hour": h})
 	return out
 
 
 ## Hora local (0-23) de um bloco ("early", "prelim" ou "main").
-static func block_hour(ev: FightEvent, k: String) -> int:
-	for b: Dictionary in blocks(ev):
+static func block_hour(ev: FightEvent, k: String, w: GameWorld = null) -> int:
+	for b: Dictionary in blocks(ev, w):
 		if String(b["k"]) == k:
 			return posmod(int(b["hour"]), 24)
 	return main_hour(ev)
 
 
+## Se o presidente transferiu o evento, a grade volta a ser estimada.
+static func announced(w: GameWorld, ev: FightEvent) -> bool:
+	if w == null or not Calendar.ufc_calendar(w) or ev.tier != 2 or not Calendar.UFC_OPENING.has(ev.week):
+		return false
+	var row: Array = Calendar.UFC_OPENING[ev.week]
+	return row[0] == ev.city and row[1] == ev.nation and row[2] == ev.ppv
+
+
+static func time_zone(w: GameWorld, ev: FightEvent) -> String:
+	return "Brasília" if announced(w, ev) else I18n.t("hora local")
+
+
 ## "Preliminares 20h · Card principal 22h" (hora local da sede).
-static func schedule_line(ev: FightEvent) -> String:
+static func schedule_line(ev: FightEvent, w: GameWorld = null) -> String:
 	var parts: PackedStringArray = []
-	for b: Dictionary in blocks(ev):
+	var ufc := w != null and Promotions.org_key(w, ev) == "ufc"
+	for b: Dictionary in blocks(ev, w):
+		if ufc:
+			if b.k == "early" and Card.bouts(w, ev).size() <= Card.main_card_size(ev) + 4:
+				continue
+			var label := String({"early": "Iniciais", "prelim": "Preliminares", "main": "Principal"}[b.k])
+			parts.append("%s %dh" % [I18n.t(label), int(b.hour)])
+			continue
 		if String(b["k"]) == "early":
 			continue
 		parts.append("%s %dh" % [I18n.t(String(b["name"])), posmod(int(b["hour"]), 24)])
@@ -73,6 +99,8 @@ static func night_kind(w: GameWorld, ev: FightEvent) -> String:
 		return "Liga rival"
 	if k == "reality":
 		return "Reality"
+	if k == "ufc" and ev.ppv:
+		return "Evento numerado"
 	if ev.tier >= 2:
 		return "Pay-per-view" if ev.ppv else "Fight Night"
 	if ev.tier == 1:

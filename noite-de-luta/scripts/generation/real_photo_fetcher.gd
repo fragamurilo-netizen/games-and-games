@@ -1,17 +1,15 @@
 class_name RealPhotoFetcher
 extends Node
-## Baixa no aparelho as fotos dos lutadores do Mundo real (1.80): a página do atleta no site do
-## UFC (www.ufc.com/athlete/<nome>), e a Wikipédia quando o UFC não tem (lutadores da PFL, do ONE,
-## lendas antigas). Roda pendurado na raiz da árvore, então continua se o jogador trocar de tela.
+## Fila de retratos estáticos. Continua mesmo com a troca de tela.
+## Usa o mesmo transporte e as mesmas verificações da galeria individual.
 ## Só um por vez: `RealPhotoFetcher.current`.
 
 signal progress(done: int, total: int, ok: int)
 signal finished(ok: int, total: int, missing: Array)
 
 const PARALLEL := 4
-const UA_SITE := "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36"
-const UA_WIKI := "NoiteDeLuta/1.80 (jogo pessoal; Godot)"
-
+const Catalog := preload("res://scripts/generation/real_photo_gallery.gd")
+const Job := preload("res://scripts/generation/real_photo_request.gd")
 static var current: RealPhotoFetcher = null
 
 var queue: Array = []
@@ -22,6 +20,7 @@ var missing: Array = []
 var _busy := 0
 var _stop := false
 var _started_at := 0
+var _individual := false
 
 
 ## Começa a baixar (as que faltam, ou todas com `again`). Devolve o que está rodando.
@@ -32,6 +31,7 @@ static func start(tree: SceneTree, again := false, only: Array = []) -> RealPhot
 	var f := RealPhotoFetcher.new()
 	f.name = "RealPhotoFetcher"
 	f._started_at = RealPhotos.rev
+	f._individual = only.size() == 1
 	if not only.is_empty():
 		again = true
 	for row: Array in (only if not only.is_empty() else RealPhotos.wanted()):
@@ -50,6 +50,9 @@ static func running() -> bool:
 func cancel() -> void:
 	_stop = true
 	queue.clear()
+	for child: Node in get_children():
+		if child is Job:
+			child.cancel()
 
 
 func _ready() -> void:
@@ -62,6 +65,8 @@ func _ready() -> void:
 
 
 func _next() -> void:
+	if current != self:
+		return
 	if _stop or queue.is_empty():
 		if _busy == 0:
 			_end()
@@ -74,77 +79,73 @@ func _next() -> void:
 func _one(row: Array) -> void:
 	var first: String = row[0]
 	var last: String = row[1]
-	var got := false
-	# O endereço da foto de rosto é independente das miniaturas de adversários.
-	# Sem conexão o jogador continua vendo o retrato individual desenhado.
-	var key := RealPhotos.slug(first, last)
-	var direct := RealPhotos.official_url(key)
-	if RealPhotos.changed_since(first, last, _started_at):
-		got = FileAccess.file_exists(RealPhotos.path_for(first, last))
-	elif direct != "" and not _stop:
-		got = await _save_from(direct, first, last, UA_SITE)
-	# Se a foto mudou de endereço, verificar a página oficial antes de usar.
-	var slugs: Array = [String(RealPhotos.PAGES.get(key, row[2]))]
-	for alt: String in [String(row[2]).trim_suffix("-jr"), RealPhotos.slug(first, last)]:
-		if not slugs.has(alt):
-			slugs.append(alt)
-	for sl: String in slugs:
-		if got or _stop or RealPhotos.changed_since(first, last, _started_at):
-			break
-		var page := await _fetch("https://www.ufc.com/athlete/" + sl, UA_SITE)
-		if page.size() > 0:
-			var html := page.get_string_from_utf8()
-			if not RealPhotos.page_matches(html, key):
-				continue
-			var url := RealPhotos.parse_ufc(html)
-			if url != direct and RealPhotos.is_site_photo(url):
-				got = await _save_from(url, first, last, UA_SITE)
-	# 2) Wikipédia (só fotos de licença livre).
-	if not got and not _stop and not RealPhotos.changed_since(first, last, _started_at):
-		var js := await _fetch(RealPhotos.wiki_url(first, last), UA_WIKI)
-		if js.size() > 0:
-			var url2 := RealPhotos.parse_wiki(js.get_string_from_utf8(), key)
-			if url2 != "":
-				got = await _save_from(url2, first, last, UA_WIKI)
-	done += 1
-	if got:
-		ok += 1
-	else:
-		missing.append("%s %s" % [first, last])
-	progress.emit(done, total, ok)
+	var client := Job.new()
+	add_child(client)
+	var got := await _find(client, first, last, String(row[2]) if row.size() > 2 else "")
+	client.queue_free()
+	if not _stop:
+		done += 1
+		if got:
+			ok += 1
+		else:
+			missing.append(("%s %s" % [first, last]).strip_edges())
+		progress.emit(done, total, ok)
 	_busy -= 1
-	_next()
+	_next.call_deferred()
 
 
-func _save_from(url: String, first: String, last: String, ua: String) -> bool:
-	var buf := await _fetch(url, ua)
-	if RealPhotos.changed_since(first, last, _started_at):
-		return FileAccess.file_exists(RealPhotos.path_for(first, last))
-	var img := RealPhotos.image_from_buffer(buf)
-	if _stop or img == null or img.get_width() < 64 or img.get_height() < 64:
+func _find(client: Job, first: String, last: String, hint: String) -> bool:
+	var key := RealPhotos.slug(first, last)
+	var slugs := Catalog.slugs(key, hint)
+	if key.is_empty() or slugs.is_empty() or _stop:
 		return false
-	return RealPhotos.save_for(first, last, img) == ""
-
-
-## O corpo da resposta (vazio se falhou).
-func _fetch(url: String, ua: String) -> PackedByteArray:
-	if _stop:
-		return PackedByteArray()
-	var rq := HTTPRequest.new()
-	rq.use_threads = true
-	rq.timeout = 25.0
-	rq.max_redirects = 6
-	rq.body_size_limit = 12 * 1024 * 1024
-	add_child(rq)
-	var err := rq.request(url, PackedStringArray(["User-Agent: " + ua, "Accept-Language: en-US,en;q=0.8"]))
-	if err != OK:
-		rq.queue_free()
-		return PackedByteArray()
-	var res: Array = await rq.request_completed
-	rq.queue_free()
-	if int(res[0]) != HTTPRequest.RESULT_SUCCESS or int(res[1]) != 200:
-		return PackedByteArray()
-	return res[3]
+	var preferred := RealPhotos.official_source(key)
+	var sources := ["ufc", "pfl", "one", "espn", "sherdog", "wiki"]
+	if preferred != "":
+		sources.erase(preferred)
+		sources.push_front(preferred)
+	elif RealPhotos.from_other_league(key):
+		# 3.27: KSW, Oktagon, ACA, RIZIN e afins: a ficha da ESPN tem o retrato de estúdio.
+		sources = ["espn", "sherdog", "one", "wiki"]
+	var seen := {}
+	for source: String in sources:
+		if _stop or RealPhotos.changed_since(first, last, _started_at):
+			break
+		var candidates := Catalog.official(key, source, slugs[0])
+		for pass_no in 2:
+			if pass_no == 1:
+				client.offline = false
+				candidates = await client.search(source, first, last, hint)
+			for item: Dictionary in candidates:
+				if _stop or RealPhotos.changed_since(first, last, _started_at):
+					return FileAccess.file_exists(RealPhotos.path_for(first, last))
+				# A fila nunca escolhe fotos de matérias, duplas ou oponentes.
+				if seen.has(item.url) or item.kind == "event" or (source == "espn" and item.kind == "body"):
+					continue
+				if source == "wiki" and not RealPhotos.slug(item.url.uri_decode().get_file().replace("_", " "), "").contains(key):
+					continue
+				seen[item.url] = true
+				var img := await client.photo(item.url)
+				if _stop or RealPhotos.changed_since(first, last, _started_at):
+					return FileAccess.file_exists(RealPhotos.path_for(first, last))
+				if img != null:
+					var torso: Image
+					if _individual and item.kind == "portrait" and source in ["ufc", "pfl"]:
+						# O lote baixa só a imagem principal. A ficha individual
+						# pode guardar também a pose oficial da mesma página.
+						var gallery := candidates if pass_no == 1 else await client.search(source, first, last, hint)
+						if not _stop and not RealPhotos.changed_since(first, last, _started_at):
+							for other: Dictionary in gallery:
+								if other.kind == "body" and other.url != item.url and other.source == source and other.page == item.page:
+									torso = await client.photo(other.url)
+									break
+						if _stop or RealPhotos.changed_since(first, last, _started_at):
+							return FileAccess.file_exists(RealPhotos.path_for(first, last))
+					return RealPhotos.save_for(first, last, img, Rect2i(), item, torso) == ""
+			if _stop or (client.offline and client.last_code == 0):
+				return false
+	# A presença da foto antiga não confirma uma atualização.
+	return false
 
 
 func _end() -> void:

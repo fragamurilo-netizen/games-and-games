@@ -74,7 +74,7 @@ static func text() -> String:
 static func report() -> String:
 	var w := GameManager.world
 	var lines := [
-		"Noite de Luta %s · %s · %s" % [GameManager.app_version(), OS.get_name(), OS.get_model_name()],
+		"CagePulse MMA %s · %s · %s" % [GameManager.app_version(), OS.get_name(), OS.get_model_name()],
 		"CPU %s (%d núcleos) · GPU %s" % [OS.get_processor_name(), OS.get_processor_count(), RenderingServer.get_video_adapter_name()],
 		"Tela %s · semana do jogo %s" % [str(DisplayServer.window_get_size()), GameWorld.week_short(w.week) if w != null else "-"],
 		text(),

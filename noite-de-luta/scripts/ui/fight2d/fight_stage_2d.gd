@@ -10,9 +10,13 @@ extends Control
 ## pound; finalização...) + vida (balanço, cansaço, passos) → as poses andam suavemente até esse alvo.
 ##
 ## Por cima disso, a transmissão: uma câmera que enquadra a ação (abre nas quedas, fecha no clinch
-## e no chão), a pausa de impacto e os efeitos do golpe (onda, suor, rastro, clarão), a
+## e no chão), a pausa de impacto e os efeitos do golpe (luz, suor e desfoque), a
 ## apresentação dos dois no round 1 e as legendas. A vista 3D lê as mesmas poses e lances; o que é
 ## só desta vista (câmera, placas, rastro) fica no desenho.
+
+## O evento chegou à tela, inclusive no avanço rápido. O contador de
+## golpes só é atualizado na chegada ao alvo ou no fim da esquiva.
+signal event_shown(beat: Dictionary)
 
 const ARENA := 15.0 ## meia largura do octógono, em U
 ## Distância de estudo entre as cinturas por distância do motor (longa, média, curta). 1.52.0: os
@@ -35,11 +39,16 @@ const CORNER_X := 11.0
 ## Quanto o quadril pode avançar sobre os pés plantados num golpe; o resto vira passo (U).
 const STEP_FREE := 0.32
 ## Quanto cada efeito fica na tela, em segundos.
-const FX_LIFE := {"hit": 0.5, "block": 0.25, "blood": 1.35, "dust": 0.5, "sweat": 0.7, "mouth": 1.75, "drip": 1.05}
+const FX_LIFE := {"hit": 0.18, "blood": 1.35, "sweat": 0.65, "mouth": 1.75, "drip": 1.05}
 ## Em que ponto do lance o corpo já vai para a posição nova (quedas, raspagens).
 const SWITCH := {"queda": 0.5, "puxa_guarda": 0.35, "segura_chute": 0.6, "raspa": 0.5, "levanta": 0.35, "mat_return": 0.55, "passa": 0.3, "pega_pescoco": 0.5}
 const THROWS := ["suplex", "uchi_mata", "seoi", "harai", "quadril", "corpo", "levantamento", "pegada_cinto"]
-const KICKS := ["chute_lateral_passo", "chute_redondo_frente", "chute_baixo_recuo", "joelhada_diagonal", "chute_baixo_troca", "chute_lateral_alto", "chute_chicote", "joelhada_longa", "chute_diagonal", "chute_curto", "chute_escora", "joelhada_curta", "chute_baixo_frente", "chute_frontal_tras", "chute_alto_frente", "chute_lateral_perna", "chute_crescente", "joelhada_curva", "joelhada_frente",
+const KICKS := ["chute_baixo_passo", "chute_baixo_externo", "chute_panturrilha_troca", "chute_frontal_passo", "chute_frontal_troca",
+	"chute_panturrilha_interno", "chute_baixo_resposta", "chute_frontal_salto", "chute_alto_chicote", "chute_medio_saida", "joelhada_puxada",
+	"chute_lateral_tras", "chute_medio_troca", "chute_medio_pivo", "chute_alto_passo", "chute_pergunta_frente",
+	"joelhada_entrada", "joelhada_tras", "joelhada_coxa_interna",
+	"chute_baixo_dentro", "chute_panturrilha_frente", "chute_joelho_falso", "chute_costela", "chute_pontape", "chute_alto_troca", "joelhada_coxa_frente", "joelhada_lateral",
+	"chute_lateral_passo", "chute_redondo_frente", "chute_baixo_recuo", "joelhada_diagonal", "chute_baixo_troca", "chute_lateral_alto", "chute_chicote", "joelhada_longa", "chute_diagonal", "chute_curto", "chute_escora", "joelhada_curta", "chute_baixo_frente", "chute_frontal_tras", "chute_alto_frente", "chute_lateral_perna", "chute_crescente", "joelhada_curva", "joelhada_frente",
 	"chute_baixo", "chute_corpo", "chute_alto", "chute_frontal", "chute_panturrilha", "chute_obliquo", "joelhada", "joelhada_voadora",
 	"chute_lateral", "chute_machado", "chute_troca", "chute_frontal_rosto", "chute_pergunta", "chute_interno", "joelhada_coxa", "chute_gancho"]
 const SPINS := ["chute_giratorio", "chute_rodado", "cotovelada_giratoria", "chute_meia_lua", "chute_voador"]
@@ -47,6 +56,66 @@ const SPINS := ["chute_giratorio", "chute_rodado", "cotovelada_giratoria", "chut
 const SPIN_KICKS := ["chute_giratorio", "chute_rodado", "chute_meia_lua", "chute_voador"]
 ## Golpes: pose estendida. Chaves com L/R são o braço/perna da frente/de trás (La_s, Rl_h...).
 const STRIKE := {
+	"jab_corpo_passo": {"La_s": 73.0, "La_e": 8.0, "tw": -34.0, "torso": 16.0, "head": -9.0, "x": 0.46, "crouch": 0.42, "Ll_h": 36.0, "Ll_k": 49.0, "Ra_e": 144.0},
+	"direto_desvio": {"Ra_s": 96.0, "Ra_e": 9.0, "tw": 51.0, "torso": 12.0, "head": -6.0, "x": 0.36, "La_s": 48.0, "La_e": 143.0, "Rl_h": -17.0},
+	"gancho_gazela": {"La_s": 105.0, "La_e": 41.0, "tw": -57.0, "torso": 5.0, "x": 0.48, "y": 0.14, "head": -6.0, "Ra_e": 139.0, "Ll_h": 24.0, "Ll_k": 29.0, "Rl_h": -21.0},
+	"uppercut_circular": {"La_s": 58.0, "La_e": 84.0, "tw": -51.0, "torso": 5.0, "x": 0.17, "head": -3.0, "Ra_s": 58.0, "Ra_e": 141.0},
+	"overhand_curto": {"Ra_s": 101.0, "Ra_e": 51.0, "tw": 49.0, "torso": 15.0, "crouch": 0.23, "head": -11.0, "x": 0.19, "La_e": 132.0},
+	"chute_panturrilha_interno": {"Ll_h": 45.0, "Ll_k": 13.0, "tw": -31.0, "torso": -10.0, "x": 0.24, "La_s": 17.0, "La_e": 65.0, "Ra_e": 138.0, "Rl_k": 16.0},
+	"chute_baixo_resposta": {"Ll_h": 62.0, "Ll_k": 13.0, "tw": -42.0, "torso": -11.0, "x": 0.31, "La_s": 13.0, "La_e": 47.0, "Ra_e": 132.0, "head": 4.0},
+	"chute_frontal_salto": {"Rl_h": 109.0, "Rl_k": 18.0, "tw": 29.0, "torso": -23.0, "x": 0.46, "y": 0.27, "Ll_h": -17.0, "Ll_k": 26.0, "La_s": 76.0, "La_e": 98.0, "Ra_s": 12.0, "Ra_e": 53.0},
+	"chute_alto_chicote": {"Ll_h": 133.0, "Ll_k": 13.0, "tw": -49.0, "torso": -34.0, "head": 14.0, "x": 0.33, "Rl_h": -1.0, "Rl_k": 8.0, "Ra_e": 133.0, "La_s": 11.0, "La_e": 54.0},
+	"chute_medio_saida": {"Rl_h": 96.0, "Rl_k": 11.0, "tw": 62.0, "torso": -25.0, "head": 10.0, "x": 0.14, "La_e": 138.0, "Ra_s": -9.0, "Ra_e": 37.0},
+	"joelhada_puxada": {"Ll_h": 112.0, "Ll_k": 129.0, "tw": -36.0, "torso": -14.0, "head": 5.0, "x": 0.42, "La_s": 68.0, "Ra_s": 75.0, "La_e": 89.0, "Ra_e": 79.0},
+	"cotovelada_corpo": {"Ra_s": 54.0, "Ra_e": 137.0, "tw": 51.0, "torso": 17.0, "x": 0.21, "crouch": 0.29, "La_s": 80.0, "La_e": 115.0, "head": -10.0},
+	"jab_finta": {"La_s": 102.0, "La_e": 8.0, "tw": -24.0, "torso": 12.0, "x": 0.42, "crouch": 0.05, "Ra_e": 137.0, "head": -6.0, "Ra_s": 60.0},
+	"jab_vertical": {"La_s": 105.0, "La_e": 6.0, "tw": -16.0, "torso": 9.0, "x": 0.34, "crouch": 0.02, "Ra_e": 145.0, "head": -7.0, "Ra_s": 58.0},
+	"jab_ombro": {"La_s": 89.0, "La_e": 9.0, "tw": -18.0, "torso": 8.0, "x": 0.3, "crouch": 0.1, "Ra_e": 137.0, "head": -5.0},
+	"direto_esquiva": {"Ra_s": 104.0, "Ra_e": 9.0, "tw": 57.0, "torso": 15.0, "x": 0.59, "crouch": 0.11, "La_e": 149.0, "head": -6.0, "La_s": 53.0},
+	"direto_troca": {"La_s": 104.0, "La_e": 7.0, "tw": -49.0, "torso": 17.0, "x": 0.66, "crouch": 0.08, "Ra_e": 137.0, "head": -9.0, "Ra_s": 55.0},
+	"direto_plexo": {"Ra_s": 72.0, "Ra_e": 10.0, "tw": 50.0, "torso": 26.0, "x": 0.5, "crouch": 0.4, "La_e": 146.0, "head": -14.0, "La_s": 55.0},
+	"overhand_passo": {"Ra_s": 107.0, "Ra_e": 22.0, "tw": 63.0, "torso": 25.0, "x": 0.64, "crouch": 0.22, "La_e": 141.0, "head": -15.0, "La_s": 54.0},
+	"gancho_pivo": {"La_s": 94.0, "La_e": 68.0, "tw": -53.0, "torso": 5.0, "x": 0.18, "crouch": 0.14, "Ra_e": 144.0, "head": -4.0, "Ll_h": 20.0, "Ll_k": 25.0},
+	"gancho_ombro": {"Ra_s": 113.0, "Ra_e": 64.0, "tw": 60.0, "torso": 15.0, "x": 0.34, "crouch": 0.09, "La_e": 148.0, "head": -6.0, "La_s": 51.0},
+	"uppercut_intercepta": {"Ra_s": 64.0, "Ra_e": 88.0, "tw": 43.0, "torso": -4.0, "x": 0.2, "crouch": 0.05, "La_e": 143.0, "head": 6.0, "La_s": 61.0},
+	"uppercut_curto": {"La_s": 60.0, "La_e": 101.0, "tw": -37.0, "torso": 9.0, "x": 0.17, "crouch": 0.09, "Ra_e": 142.0, "head": -4.0, "Ra_s": 67.0},
+	"cruzado_finta": {"La_s": 102.0, "La_e": 51.0, "tw": -52.0, "torso": 10.0, "x": 0.41, "crouch": 0.08, "Ra_e": 143.0, "head": -5.0, "Ra_s": 54.0},
+	"chute_baixo_passo": {"Rl_h": 58.0, "Rl_k": 15.0, "tw": 51.0, "torso": -12.0, "x": 0.51, "crouch": 0.04, "La_e": 132.0, "Ra_s": 3.0, "Ra_e": 42.0, "head": 7.0, "Ll_h": -7.0, "Ll_k": 13.0, "La_s": 72.0},
+	"chute_baixo_externo": {"Rl_h": 55.0, "Rl_k": 12.0, "tw": 68.0, "torso": -9.0, "x": 0.3, "crouch": 0.1, "La_e": 132.0, "Ra_s": -19.0, "Ra_e": 31.0, "head": 8.0, "Ll_h": -4.0, "Ll_k": 15.0, "La_s": 63.0},
+	"chute_panturrilha_troca": {"Ll_h": 44.0, "Ll_k": 10.0, "tw": -44.0, "torso": -13.0, "x": 0.33, "crouch": 0.09, "Ra_e": 132.0, "La_s": -5.0, "La_e": 43.0, "head": 6.0, "Rl_h": 1.0, "Rl_k": 12.0},
+	"chute_frontal_passo": {"Ll_h": 92.0, "Ll_k": 6.0, "tw": -20.0, "torso": -24.0, "x": 0.65, "crouch": 0.0, "Ra_e": 132.0, "La_s": 47.0, "La_e": 78.0, "head": 13.0, "Rl_h": -9.0, "Rl_k": 7.0, "Ra_s": 57.0},
+	"chute_frontal_troca": {"Rl_h": 95.0, "Rl_k": 8.0, "tw": 24.0, "torso": -26.0, "x": 0.54, "crouch": 0.01, "La_e": 132.0, "Ra_s": 36.0, "Ra_e": 70.0, "head": 13.0, "Ll_h": -5.0, "Ll_k": 9.0},
+	"chute_lateral_tras": {"Rl_h": 90.0, "Rl_k": 5.0, "tw": 74.0, "torso": -36.0, "x": 0.58, "crouch": 0.01, "La_e": 132.0, "Ra_s": 68.0, "Ra_e": 133.0, "head": 19.0, "Ll_h": -9.0, "Ll_k": 11.0, "La_s": 57.0},
+	"chute_medio_troca": {"Ll_h": 99.0, "Ll_k": 10.0, "tw": -56.0, "torso": -24.0, "x": 0.45, "crouch": 0.01, "Ra_e": 132.0, "La_s": -8.0, "La_e": 43.0, "head": 12.0, "Rl_h": -4.0, "Rl_k": 12.0, "Ra_s": 65.0},
+	"chute_medio_pivo": {"Rl_h": 101.0, "Rl_k": 9.0, "tw": 71.0, "torso": -21.0, "x": 0.42, "crouch": 0.0, "La_e": 132.0, "Ra_s": -16.0, "Ra_e": 35.0, "head": 10.0, "Ll_h": -3.0, "Ll_k": 9.0, "La_s": 65.0},
+	"chute_alto_passo": {"Rl_h": 137.0, "Rl_k": 13.0, "tw": 71.0, "torso": -39.0, "x": 0.54, "crouch": 0.01, "La_e": 132.0, "Ra_s": -15.0, "Ra_e": 32.0, "head": 16.0, "Ll_h": -6.0, "Ll_k": 7.0, "La_s": 64.0, "y": 0.05},
+	"chute_pergunta_frente": {"Ll_h": 142.0, "Ll_k": 18.0, "tw": -67.0, "torso": -41.0, "x": 0.45, "crouch": 0.01, "Ra_e": 132.0, "La_s": -11.0, "La_e": 32.0, "head": 18.0, "Rl_h": -5.0, "Rl_k": 12.0, "y": 0.06},
+	"joelhada_entrada": {"Ll_h": 115.0, "Ll_k": 123.0, "tw": -28.0, "torso": -16.0, "x": 0.56, "crouch": 0.01, "Ra_e": 62.0, "La_s": 99.0, "La_e": 78.0, "head": 9.0, "Ra_s": 73.0, "Rl_h": -6.0, "Rl_k": 9.0, "y": 0.12},
+	"joelhada_tras": {"Rl_h": 109.0, "Rl_k": 130.0, "tw": 34.0, "torso": -19.0, "x": 0.44, "crouch": 0.01, "La_e": 72.0, "Ra_s": 91.0, "Ra_e": 92.0, "head": 9.0, "La_s": 73.0, "Ll_h": -6.0, "Ll_k": 9.0, "y": 0.09},
+	"joelhada_coxa_interna": {"Rl_h": 65.0, "Rl_k": 116.0, "tw": 36.0, "torso": 7.0, "x": 0.24, "crouch": 0.13, "La_e": 66.0, "Ra_s": 106.0, "Ra_e": 85.0, "head": -6.0, "La_s": 81.0, "Ll_k": 23.0},
+	"cotovelada_cruzada": {"Ra_s": 111.0, "Ra_e": 150.0, "tw": 55.0, "torso": 14.0, "x": 0.34, "crouch": 0.11, "La_e": 139.0, "head": -4.0, "La_s": 64.0},
+	"cotovelada_subida": {"La_s": 112.0, "La_e": 157.0, "tw": -32.0, "torso": 11.0, "x": 0.29, "crouch": 0.06, "Ra_e": 136.0, "head": -5.0, "Ra_s": 64.0},
+	"cotovelada_corte": {"La_s": 112.0, "La_e": 148.0, "tw": -48.0, "torso": 17.0, "x": 0.37, "crouch": 0.15, "Ra_e": 137.0, "head": -8.0, "Ra_s": 64.0},
+	"jab_peito": {"La_s": 84.0, "La_e": 7.0, "tw": -12.0, "torso": 12.0, "crouch": 0.17, "x": 0.39, "Ra_e": 139.0, "head": -4.1},
+	"jab_angulo": {"La_s": 103.0, "La_e": 11.0, "tw": -29.0, "torso": 7.0, "crouch": 0.11, "x": 0.42, "Ra_e": 139.0, "head": -2.4},
+	"direto_alto": {"Ra_s": 111.0, "Ra_e": 12.0, "tw": 48.0, "torso": 18.0, "crouch": 0.11, "x": 0.55, "La_e": 139.0, "head": -6.1},
+	"direto_baixo": {"Ra_s": 67.0, "Ra_e": 13.0, "tw": 52.0, "torso": 22.0, "crouch": 0.41, "x": 0.46, "La_e": 139.0, "head": -7.5},
+	"gancho_retorno": {"La_s": 99.0, "La_e": 56.0, "tw": -45.0, "torso": -6.0, "crouch": 0.13, "x": -0.08, "Ra_e": 139.0, "head": 2.0},
+	"gancho_interno": {"Ra_s": 58.0, "Ra_e": 71.0, "tw": 40.0, "torso": 19.0, "crouch": 0.29, "x": 0.23, "La_e": 139.0, "head": -6.5},
+	"uppercut_saida": {"Ra_s": 65.0, "Ra_e": 75.0, "tw": 43.0, "torso": -7.0, "crouch": 0.08, "x": 0.1, "La_e": 139.0, "head": 2.4},
+	"uppercut_costela": {"La_s": 49.0, "La_e": 76.0, "tw": -37.0, "torso": 16.0, "crouch": 0.27, "x": 0.17, "Ra_e": 139.0, "head": -5.4},
+	"cruzado_salto": {"La_s": 102.0, "La_e": 33.0, "tw": -53.0, "torso": 16.0, "crouch": 0.02, "x": 0.62, "Ra_e": 139.0, "head": -5.4, "y": 0.17},
+	"chute_baixo_dentro": {"Ll_h": 52.0, "Ll_k": 16.0, "tw": -24.0, "torso": -8.0, "crouch": 0.07, "x": 0.23, "Ra_e": 139.0, "head": 2.7, "La_s": 24.0, "La_e": 39.0},
+	"chute_panturrilha_frente": {"Ll_h": 43.0, "Ll_k": 8.0, "tw": -39.0, "torso": -10.0, "crouch": 0.04, "x": 0.32, "Ra_e": 139.0, "head": 3.4, "La_s": -24.0, "La_e": 39.0},
+	"chute_joelho_falso": {"Rl_h": 92.0, "Rl_k": 10.0, "tw": 24.0, "torso": -26.0, "crouch": 0.04, "x": 0.39, "La_e": 139.0, "head": 8.8, "Ra_s": 24.0, "Ra_e": 39.0},
+	"chute_costela": {"Rl_h": 97.0, "Rl_k": 11.0, "tw": 62.0, "torso": -18.0, "crouch": 0.02, "x": 0.18, "La_e": 139.0, "head": 6.1, "Ra_s": -24.0, "Ra_e": 39.0},
+	"chute_pontape": {"Ll_h": 81.0, "Ll_k": 6.0, "tw": -18.0, "torso": -20.0, "crouch": 0.02, "x": 0.21, "Ra_e": 139.0, "head": 6.8, "La_s": 24.0, "La_e": 39.0},
+	"chute_alto_troca": {"Ll_h": 134.0, "Ll_k": 12.0, "tw": -59.0, "torso": -36.0, "crouch": 0.01, "x": 0.39, "Ra_e": 139.0, "head": 12.2, "La_s": -24.0, "La_e": 39.0},
+	"joelhada_coxa_frente": {"Ll_h": 72.0, "Ll_k": 123.0, "tw": -19.0, "torso": 8.0, "crouch": 0.11, "x": 0.19, "Ra_e": 44.0, "head": -2.7, "La_s": 85.0, "La_e": 55.0, "Ra_s": 86.0},
+	"joelhada_lateral": {"Rl_h": 107.0, "Rl_k": 122.0, "tw": 56.0, "torso": -10.0, "crouch": 0.03, "x": 0.33, "La_e": 55.0, "head": 3.4, "La_s": 85.0, "Ra_s": 86.0, "Ra_e": 44.0},
+	"cotovelada_interna": {"La_s": 107.0, "La_e": 155.0, "tw": -40.0, "torso": 13.0, "crouch": 0.12, "x": 0.28, "Ra_e": 139.0, "head": -4.4},
+	"cotovelada_recuo": {"Ra_s": 116.0, "Ra_e": 142.0, "tw": 43.0, "torso": 12.0, "crouch": 0.06, "x": 0.27, "La_e": 139.0, "head": -4.1},
+	"soco_cintura": {"La_s": 66.0, "La_e": 43.0, "tw": -26.0, "torso": 17.0, "crouch": 0.21, "x": 0.17, "Ra_e": 139.0, "head": -5.8},
 	"jab_recuo": {"La_s": 102.0, "La_e": 6.0, "Ra_e": 142.0, "head": 5.0, "tw": -12.0, "torso": -3.0, "x": 0.09},
 	"direto_passo": {"Ra_s": 99.0, "Ra_e": 9.0, "La_e": 147.0, "tw": 54.0, "torso": 16.0, "head": -6.0, "x": 0.74, "Rl_pivot": 36.0},
 	"gancho_longo": {"La_s": 91.0, "La_e": 32.0, "Ra_e": 139.0, "torso": 12.0, "tw": -47.0, "x": 0.39, "Ll_pivot": 32.0},
@@ -142,6 +211,402 @@ const CHAMBER := {
 ## Regras que valem para todos: a mão que não bate volta para o queixo, o golpe sai do chão (pé que
 ## gira, quadril que vira, ombro que acompanha) e volta pelo mesmo caminho, sem cair a guarda.
 const MOVES := {
+	"jab_corpo_passo": [[0.0, {}],
+		[0.14, {"Ll_h": 39.0, "Ll_k": 44.0, "x": 0.10, "torso": 6.0, "crouch": 0.27, "La_s": 43.0, "La_e": 120.0}],
+		[0.26, {"Ll_h": 38.0, "Ll_k": 52.0, "x": 0.22, "torso": 13.0, "crouch": 0.43, "La_s": 54.0, "La_e": 77.0, "Ra_e": 139.0}],
+		[0.39, STRIKE["jab_corpo_passo"]],
+		[0.56, {"x": 0.25, "tw": -22.0, "torso": 12.0, "crouch": 0.36, "La_s": 53.0, "La_e": 86.0, "Ra_e": 143.0}],
+		[0.76, {"x": 0.06, "crouch": 0.19, "tw": 13.0, "La_s": 44.0, "La_e": 139.0}], [1.0, {}]],
+	"direto_desvio": [[0.0, {}],
+		[0.13, {"La_s": 73.0, "La_e": 78.0, "Ra_e": 138.0, "tw": -20.0, "head": -9.0}],
+		[0.25, {"La_s": 62.0, "La_e": 84.0, "Ra_s": 35.0, "Ra_e": 116.0, "torso": 7.0, "tw": -8.0, "x": 0.13}],
+		[0.35, {"La_e": 122.0, "Ra_s": 68.0, "Ra_e": 63.0, "tw": 24.0, "x": 0.24}],
+		[0.44, STRIKE["direto_desvio"]],
+		[0.61, {"Ra_s": 74.0, "Ra_e": 65.0, "La_e": 142.0, "tw": 31.0, "x": 0.17}],
+		[0.81, {"Ra_s": 36.0, "Ra_e": 127.0, "La_s": 57.0, "tw": -4.0}], [1.0, {}]],
+	# O impulso da gazela vem do agachamento. O pé da frente recebe a carga antes do traseiro.
+	"gancho_gazela": [[0.0, {}],
+		[0.15, {"crouch": 0.36, "tw": 23.0, "Ll_h": 39.0, "Ll_k": 51.0, "Rl_k": 41.0, "x": -0.12, "La_e": 115.0}],
+		[0.27, {"crouch": 0.42, "tw": 29.0, "torso": 17.0, "head": -10.0, "La_s": 35.0, "La_e": 91.0, "Ra_e": 143.0}],
+		[0.41, {"x": 0.31, "y": 0.23, "Ll_h": 40.0, "Ll_k": 48.0, "Rl_h": -18.0, "Rl_k": 24.0, "La_s": 72.0, "La_e": 76.0, "tw": -9.0}],
+		[0.54, STRIKE["gancho_gazela"]],
+		[0.64, {"x": 0.4, "tw": -63.0, "Ll_h": 37.0, "Ll_k": 52.0, "crouch": 0.27, "La_s": 89.0, "La_e": 71.0, "Ra_e": 135.0}],
+		[0.79, {"x": 0.18, "tw": -29.0, "crouch": 0.21, "Rl_k": 33.0, "La_s": 49.0, "La_e": 119.0}], [1.0, {}]],
+	"uppercut_circular": [[0.0, {}],
+		[0.12, {"torso": 13.0, "tw": 13.0, "La_s": 23.0, "La_e": 108.0, "crouch": 0.25, "Ra_e": 136.0}],
+		[0.25, {"torso": 15.0, "tw": 28.0, "La_s": 8.0, "La_e": 71.0, "crouch": 0.31, "Ra_e": 144.0}],
+		[0.34, {"tw": -14.0, "La_s": 31.0, "La_e": 63.0, "x": 0.11, "crouch": 0.15}],
+		[0.42, STRIKE["uppercut_circular"]],
+		[0.56, {"tw": -57.0, "La_s": 81.0, "La_e": 103.0, "Ra_e": 141.0, "torso": -5.0}],
+		[0.76, {"tw": -20.0, "La_s": 59.0, "La_e": 133.0, "x": -0.14}], [1.0, {}]],
+	"overhand_curto": [[0.0, {}],
+		[0.13, {"tw": -16.0, "Ra_s": 58.0, "Ra_e": 114.0, "La_e": 125.0, "crouch": 0.13}],
+		[0.25, {"tw": 12.0, "Ra_s": 98.0, "Ra_e": 87.0, "La_e": 129.0, "torso": 7.0, "x": 0.09}],
+		[0.37, STRIKE["overhand_curto"]],
+		[0.51, {"tw": 52.0, "Ra_s": 73.0, "Ra_e": 72.0, "head": -7.0, "torso": 16.0, "crouch": 0.25}],
+		[0.72, {"tw": 17.0, "Ra_s": 38.0, "Ra_e": 125.0, "crouch": 0.12}], [1.0, {}]],
+	"chute_panturrilha_interno": [[0.0, {}],
+		[0.14, {"Ll_h": 34.0, "Ll_k": 49.0, "Rl_k": 21.0, "x": -0.13, "tw": 13.0}],
+		[0.28, {"Ll_h": 48.0, "Ll_k": 58.0, "La_s": 32.0, "La_e": 98.0, "Ra_e": 137.0, "tw": -8.0}],
+		[0.41, STRIKE["chute_panturrilha_interno"]],
+		[0.54, {"Ll_h": 47.0, "Ll_k": 24.0, "tw": -48.0, "x": 0.2, "torso": -9.0, "La_e": 78.0}],
+		[0.71, {"Ll_h": 42.0, "Ll_k": 57.0, "tw": -21.0, "La_e": 116.0}],
+		[0.86, {"Ll_h": 26.0, "Ll_k": 32.0, "crouch": 0.11}], [1.0, {}]],
+	# A mesma perna sobe para a checagem, abre e responde sem pisar no meio.
+	"chute_baixo_resposta": [[0.0, {}],
+		[0.13, {"Ll_h": 62.0, "Ll_k": 77.0, "La_e": 133.0, "Ra_e": 139.0, "x": -0.14}],
+		[0.23, {"Ll_h": 85.0, "Ll_k": 92.0, "tw": 11.0, "torso": -6.0, "La_e": 116.0}],
+		[0.33, {"Ll_h": 77.0, "Ll_k": 53.0, "tw": -14.0, "La_s": 29.0, "La_e": 76.0, "Ra_e": 132.0}],
+		[0.43, STRIKE["chute_baixo_resposta"]],
+		[0.58, {"Ll_h": 59.0, "Ll_k": 35.0, "tw": -51.0, "La_s": 14.0, "La_e": 69.0}],
+		[0.74, {"Ll_h": 46.0, "Ll_k": 56.0, "tw": -19.0, "La_s": 51.0, "La_e": 107.0}], [1.0, {}]],
+	"chute_frontal_salto": [[0.0, {}],
+		[0.13, {"crouch": 0.24, "Ll_h": 47.0, "Ll_k": 56.0, "Rl_k": 33.0, "tw": -14.0}],
+		[0.25, {"Ll_h": 96.0, "Ll_k": 109.0, "Rl_h": -21.0, "Rl_k": 14.0, "La_s": 41.0, "La_e": 98.0, "y": 0.06}],
+		[0.36, {"Ll_h": 73.0, "Ll_k": 89.0, "Rl_h": 46.0, "Rl_k": 86.0, "tw": -11.0, "x": 0.19, "y": 0.3}],
+		[0.47, {"Ll_h": 17.0, "Ll_k": 45.0, "Rl_h": 108.0, "Rl_k": 99.0, "tw": 13.0, "torso": -14.0, "x": 0.31, "y": 0.39}],
+		[0.56, STRIKE["chute_frontal_salto"]],
+		[0.69, {"Ll_h": 6.0, "Ll_k": 27.0, "Rl_h": 96.0, "Rl_k": 84.0, "torso": -14.0, "x": 0.23, "crouch": 0.18}],
+		[0.84, {"Rl_h": 24.0, "Rl_k": 61.0, "tw": 11.0, "crouch": 0.16}], [1.0, {}]],
+	"chute_alto_chicote": [[0.0, {}],
+		[0.15, {"Ll_h": 54.0, "Ll_k": 76.0, "tw": 8.0, "x": -0.08}],
+		[0.29, {"Ll_h": 107.0, "Ll_k": 124.0, "torso": -12.0, "tw": -8.0, "Ra_e": 141.0}],
+		[0.39, {"Ll_h": 132.0, "Ll_k": 98.0, "tw": -30.0, "torso": -22.0, "head": 8.0, "x": 0.17, "La_e": 71.0}],
+		[0.48, STRIKE["chute_alto_chicote"]],
+		[0.59, {"Ll_h": 128.0, "Ll_k": 71.0, "tw": -43.0, "torso": -28.0, "head": 12.0, "x": 0.21, "La_s": 9.0, "La_e": 65.0}],
+		[0.72, {"Ll_h": 91.0, "Ll_k": 105.0, "tw": -16.0, "torso": -11.0, "La_e": 98.0}],
+		[0.86, {"Ll_h": 38.0, "Ll_k": 46.0, "crouch": 0.12}], [1.0, {}]],
+	"chute_medio_saida": [[0.0, {}],
+		[0.12, {"Rl_h": -17.0, "Rl_k": 24.0, "La_s": 77.0, "La_e": 61.0, "tw": -28.0, "x": -0.07}],
+		[0.24, {"Rl_h": 23.0, "Rl_k": 68.0, "La_s": 71.0, "La_e": 97.0, "torso": -3.0, "x": -0.1}],
+		[0.36, {"Rl_h": 74.0, "Rl_k": 67.0, "tw": 39.0, "torso": -16.0, "Ra_s": 16.0, "Ra_e": 65.0}],
+		[0.46, STRIKE["chute_medio_saida"]],
+		[0.6, {"Rl_h": 82.0, "Rl_k": 48.0, "tw": 51.0, "torso": -18.0, "x": -0.08, "Ra_s": 12.0, "Ra_e": 46.0}],
+		[0.78, {"Rl_h": 15.0, "Rl_k": 47.0, "tw": 8.0, "crouch": 0.12, "x": -0.27, "Ra_e": 126.0}], [1.0, {}]],
+	"joelhada_puxada": [[0.0, {}],
+		[0.13, {"La_s": 98.0, "Ra_s": 101.0, "La_e": 61.0, "Ra_e": 74.0, "crouch": 0.13, "torso": 8.0}],
+		[0.25, {"La_s": 111.0, "Ra_s": 108.0, "La_e": 36.0, "Ra_e": 42.0, "x": 0.27, "Ll_h": 37.0, "Ll_k": 57.0}],
+		[0.38, {"La_s": 93.0, "Ra_s": 98.0, "La_e": 67.0, "Ra_e": 62.0, "Ll_h": 83.0, "Ll_k": 105.0, "tw": -21.0}],
+		[0.49, STRIKE["joelhada_puxada"]],
+		[0.62, {"Ll_h": 91.0, "Ll_k": 109.0, "tw": -23.0, "La_s": 79.0, "Ra_s": 88.0, "La_e": 71.0, "Ra_e": 76.0}],
+		[0.78, {"Ll_h": 42.0, "Ll_k": 65.0, "La_s": 85.0, "Ra_s": 77.0, "crouch": 0.1}], [1.0, {}]],
+	"cotovelada_corpo": [[0.0, {}],
+		[0.15, {"tw": -16.0, "Ra_s": 21.0, "Ra_e": 128.0, "La_s": 84.0, "La_e": 95.0, "crouch": 0.19}],
+		[0.26, {"tw": 11.0, "Ra_s": 36.0, "Ra_e": 139.0, "torso": 13.0, "crouch": 0.28}],
+		[0.39, STRIKE["cotovelada_corpo"]],
+		[0.53, {"tw": 56.0, "Ra_s": 42.0, "Ra_e": 142.0, "torso": 14.0, "crouch": 0.25, "x": 0.1}],
+		[0.73, {"tw": 14.0, "Ra_s": 32.0, "Ra_e": 132.0, "crouch": 0.16}], [1.0, {}]],
+	# Jab depois da finta.
+	"jab_finta": [[0.0, {}],
+		[0.11, {"La_s": 69.0, "La_e": 76.0, "tw": -12.0, "torso": 10.0, "x": 0.14, "crouch": 0.08, "Ra_e": 137.0, "head": -5.0}],
+		[0.23, {"La_s": 44.0, "La_e": 131.0, "tw": 6.0, "torso": 4.0, "x": -0.06, "crouch": 0.17, "Ra_e": 137.0, "head": 2.0}],
+		[0.33, {"La_s": 53.0, "La_e": 110.0, "tw": 5.0, "torso": 6.0, "x": 0.01, "crouch": 0.11, "Ra_e": 137.0, "head": -4.0}],
+		[0.5, STRIKE["jab_finta"]],
+		[0.58, {"La_s": 99.0, "La_e": 16.0, "tw": -23.0, "torso": 11.0, "x": 0.37, "crouch": 0.06, "Ra_e": 137.0, "head": -4.0}],
+		[0.69, {"La_s": 70.0, "La_e": 83.0, "tw": -11.0, "torso": 5.0, "x": 0.15, "crouch": 0.08, "Ra_e": 137.0, "head": 2.0}],
+		[0.84, {"La_s": 48.0, "La_e": 134.0, "tw": 6.0, "torso": 3.0, "x": -0.09, "crouch": 0.12, "Ra_e": 137.0}], [1.0, {}]],
+	# Jab vertical.
+	"jab_vertical": [[0.0, {}],
+		[0.09, {"La_s": 47.0, "La_e": 128.0, "tw": 2.0, "torso": 4.0, "x": -0.04, "crouch": 0.05, "Ra_e": 137.0, "head": -4.0}],
+		[0.18, {"La_s": 61.0, "La_e": 91.0, "tw": -2.0, "torso": 6.0, "x": 0.02, "crouch": 0.07, "Ra_e": 137.0, "head": -5.0}],
+		[0.31, STRIKE["jab_vertical"]],
+		[0.38, {"La_s": 101.0, "La_e": 21.0, "tw": -12.0, "torso": 8.0, "x": 0.28, "crouch": 0.02, "Ra_e": 137.0, "head": -7.0}],
+		[0.55, {"La_s": 58.0, "La_e": 109.0, "tw": 5.0, "torso": 3.0, "x": -0.05, "crouch": 0.09, "Ra_e": 137.0, "head": -4.0}],
+		[0.76, {"La_s": 46.0, "La_e": 142.0, "tw": 13.0, "torso": 1.0, "x": -0.12, "crouch": 0.07, "Ra_e": 137.0}], [1.0, {}]],
+	# Jab no ombro.
+	"jab_ombro": [[0.0, {}],
+		[0.11, {"La_s": 66.0, "La_e": 103.0, "tw": -8.0, "torso": 5.0, "x": 0.04, "crouch": 0.06, "Ra_e": 137.0}],
+		[0.21, {"La_s": 72.0, "La_e": 78.0, "tw": -12.0, "torso": 6.0, "x": 0.13, "crouch": 0.08, "Ra_e": 137.0, "head": -3.0}],
+		[0.35, STRIKE["jab_ombro"]],
+		[0.47, {"La_s": 92.0, "La_e": 13.0, "tw": -23.0, "torso": 9.0, "x": 0.34, "crouch": 0.12, "Ra_e": 137.0, "head": -6.0}],
+		[0.63, {"La_s": 85.0, "La_e": 41.0, "tw": -18.0, "torso": 5.0, "x": 0.15, "crouch": 0.09, "Ra_e": 137.0, "head": -3.0}],
+		[0.8, {"La_s": 62.0, "La_e": 105.0, "tw": -10.0, "torso": 6.0, "x": -0.07, "crouch": 0.05, "Ra_e": 137.0}], [1.0, {}]],
+	# Direto após esquiva.
+	"direto_esquiva": [[0.0, {}],
+		[0.13, {"Ra_s": 41.0, "Ra_e": 145.0, "tw": -20.0, "torso": -7.0, "x": -0.16, "crouch": 0.15, "La_e": 137.0, "head": 10.0, "La_s": 64.0}],
+		[0.25, {"Ra_s": 32.0, "Ra_e": 132.0, "tw": -31.0, "torso": 1.0, "x": -0.22, "crouch": 0.33, "La_e": 122.0, "head": 8.0, "La_s": 72.0}],
+		[0.35, {"Ra_s": 58.0, "Ra_e": 88.0, "tw": 4.0, "torso": 8.0, "x": 0.01, "crouch": 0.22, "La_e": 137.0, "head": 3.0}],
+		[0.47, STRIKE["direto_esquiva"]],
+		[0.55, {"Ra_s": 99.0, "Ra_e": 22.0, "tw": 60.0, "torso": 13.0, "x": 0.56, "crouch": 0.1, "La_e": 137.0, "head": -8.0}],
+		[0.7, {"Ra_s": 69.0, "Ra_e": 97.0, "tw": 32.0, "torso": 1.0, "x": 0.2, "crouch": 0.13, "La_e": 137.0, "head": 6.0}],
+		[0.85, {"Ra_s": 46.0, "Ra_e": 139.0, "tw": -6.0, "torso": 3.0, "x": -0.13, "crouch": 0.19, "La_e": 137.0}], [1.0, {}]],
+	# Direto com troca de base.
+	"direto_troca": [[0.0, {}],
+		[0.13, {"La_s": 36.0, "La_e": 136.0, "tw": 23.0, "torso": 7.0, "x": -0.07, "crouch": 0.19, "Ra_e": 78.0, "Ra_s": 75.0}],
+		[0.25, {"La_s": 25.0, "La_e": 145.0, "tw": 39.0, "torso": 8.0, "x": 0.02, "crouch": 0.08, "Ra_e": 83.0, "Ll_h": -17.0, "Ll_k": 18.0, "Rl_h": 16.0, "Rl_k": 23.0, "y": 0.09, "Ra_s": 71.0}],
+		[0.37, {"La_s": 53.0, "La_e": 92.0, "tw": 16.0, "torso": 9.0, "x": 0.23, "crouch": 0.14, "Ra_e": 137.0, "head": -5.0, "Rl_h": 20.0, "Rl_k": 29.0}],
+		[0.51, STRIKE["direto_troca"]],
+		[0.6, {"La_s": 96.0, "La_e": 39.0, "tw": -40.0, "torso": 15.0, "x": 0.53, "crouch": 0.1, "Ra_e": 137.0, "head": -3.0}],
+		[0.72, {"La_s": 55.0, "La_e": 120.0, "tw": -19.0, "torso": 9.0, "x": 0.32, "crouch": 0.17, "Ra_e": 137.0, "Ll_h": 14.0, "Rl_h": -18.0, "y": 0.05}],
+		[0.87, {"La_s": 42.0, "La_e": 140.0, "tw": 5.0, "torso": 6.0, "x": 0.09, "crouch": 0.11, "Ra_e": 137.0}], [1.0, {}]],
+	# Direto no plexo.
+	"direto_plexo": [[0.0, {}],
+		[0.12, {"Ra_s": 50.0, "Ra_e": 143.0, "tw": -11.0, "torso": 9.0, "x": -0.1, "crouch": 0.21, "La_e": 137.0, "head": 1.0}],
+		[0.26, {"Ra_s": 31.0, "Ra_e": 123.0, "tw": -29.0, "torso": 19.0, "x": -0.06, "crouch": 0.46, "La_e": 120.0, "head": -11.0, "La_s": 68.0}],
+		[0.42, STRIKE["direto_plexo"]],
+		[0.51, {"Ra_s": 78.0, "Ra_e": 19.0, "tw": 54.0, "torso": 23.0, "x": 0.44, "crouch": 0.32, "La_e": 137.0, "head": -9.0}],
+		[0.67, {"Ra_s": 42.0, "Ra_e": 104.0, "tw": 22.0, "torso": 17.0, "x": 0.12, "crouch": 0.2, "La_e": 137.0, "head": -7.0}],
+		[0.82, {"Ra_s": 46.0, "Ra_e": 131.0, "tw": -9.0, "torso": 6.0, "x": -0.05, "crouch": 0.11, "La_e": 137.0, "head": 2.0}], [1.0, {}]],
+	# Overhand com passada.
+	"overhand_passo": [[0.0, {}],
+		[0.11, {"Ra_s": 31.0, "Ra_e": 122.0, "tw": -17.0, "torso": 6.0, "x": -0.07, "crouch": 0.13, "La_e": 98.0, "La_s": 67.0}],
+		[0.23, {"Ra_s": 16.0, "Ra_e": 101.0, "tw": -28.0, "torso": 13.0, "x": 0.04, "crouch": 0.3, "La_e": 78.0, "head": -3.0, "Ll_h": 28.0, "Ll_k": 38.0, "La_s": 80.0}],
+		[0.36, {"Ra_s": 83.0, "Ra_e": 87.0, "tw": 9.0, "torso": 19.0, "x": 0.31, "crouch": 0.24, "La_e": 108.0, "head": -6.0, "La_s": 69.0}],
+		[0.44, {"Ra_s": 125.0, "Ra_e": 53.0, "tw": 37.0, "torso": 20.0, "x": 0.47, "crouch": 0.17, "La_e": 137.0, "head": -11.0}],
+		[0.52, STRIKE["overhand_passo"]],
+		[0.62, {"Ra_s": 85.0, "Ra_e": 51.0, "tw": 67.0, "torso": 23.0, "x": 0.51, "crouch": 0.29, "La_e": 137.0, "head": -10.0}],
+		[0.75, {"Ra_s": 51.0, "Ra_e": 112.0, "tw": 32.0, "torso": 14.0, "x": 0.32, "crouch": 0.19, "La_e": 137.0, "head": -9.0}],
+		[0.88, {"Ra_s": 42.0, "Ra_e": 140.0, "tw": -8.0, "torso": 6.0, "x": -0.01, "crouch": 0.11, "La_e": 137.0}], [1.0, {}]],
+	# Gancho no pivô.
+	"gancho_pivo": [[0.0, {}],
+		[0.14, {"La_s": 47.0, "La_e": 110.0, "tw": 17.0, "torso": 7.0, "x": 0.07, "crouch": 0.22, "Ra_e": 137.0, "head": 1.0}],
+		[0.26, {"La_s": 67.0, "La_e": 94.0, "tw": 23.0, "torso": 12.0, "x": 0.17, "crouch": 0.3, "Ra_e": 137.0, "head": -7.0, "Ra_s": 58.0}],
+		[0.41, STRIKE["gancho_pivo"]],
+		[0.5, {"La_s": 104.0, "La_e": 82.0, "tw": -60.0, "torso": 1.0, "x": 0.1, "crouch": 0.13, "Ra_e": 137.0, "head": 4.0}],
+		[0.64, {"La_s": 81.0, "La_e": 117.0, "tw": -41.0, "torso": -10.0, "x": -0.11, "crouch": 0.19, "Ra_e": 137.0, "head": 10.0, "Rl_h": -28.0, "Rl_k": 23.0}],
+		[0.82, {"La_s": 48.0, "La_e": 136.0, "tw": -12.0, "torso": 1.0, "x": -0.2, "crouch": 0.13, "Ra_e": 137.0, "head": 4.0}], [1.0, {}]],
+	# Gancho por cima do ombro.
+	"gancho_ombro": [[0.0, {}],
+		[0.12, {"Ra_s": 48.0, "Ra_e": 121.0, "tw": -12.0, "torso": 10.0, "x": 0.01, "crouch": 0.12, "La_e": 137.0, "head": -5.0}],
+		[0.24, {"Ra_s": 53.0, "Ra_e": 93.0, "tw": -25.0, "torso": 16.0, "x": 0.06, "crouch": 0.24, "La_e": 137.0, "head": -8.0}],
+		[0.34, {"Ra_s": 100.0, "Ra_e": 79.0, "tw": 12.0, "torso": 18.0, "x": 0.17, "crouch": 0.19, "La_e": 137.0, "head": -8.0}],
+		[0.43, STRIKE["gancho_ombro"]],
+		[0.55, {"Ra_s": 94.0, "Ra_e": 88.0, "tw": 62.0, "torso": 18.0, "x": 0.3, "crouch": 0.23, "La_e": 137.0, "head": -7.0}],
+		[0.7, {"Ra_s": 53.0, "Ra_e": 128.0, "tw": 28.0, "torso": 7.0, "x": 0.16, "crouch": 0.29, "La_e": 137.0, "head": 3.0}],
+		[0.85, {"Ra_s": 42.0, "Ra_e": 140.0, "tw": -6.0, "torso": 4.0, "x": -0.06, "crouch": 0.09, "La_e": 137.0}], [1.0, {}]],
+	# Uppercut de encontro.
+	"uppercut_intercepta": [[0.0, {}],
+		[0.12, {"Ra_s": 33.0, "Ra_e": 116.0, "tw": -15.0, "torso": -7.0, "x": -0.16, "crouch": 0.23, "La_e": 137.0, "head": 4.0}],
+		[0.22, {"Ra_s": 12.0, "Ra_e": 76.0, "tw": -19.0, "torso": 7.0, "x": -0.18, "crouch": 0.41, "La_e": 137.0, "head": -3.0}],
+		[0.3, {"Ra_s": 38.0, "Ra_e": 68.0, "tw": 5.0, "torso": 3.0, "x": 0.02, "crouch": 0.22, "La_e": 137.0, "head": 2.0}],
+		[0.38, STRIKE["uppercut_intercepta"]],
+		[0.49, {"Ra_s": 91.0, "Ra_e": 97.0, "tw": 51.0, "torso": -8.0, "x": 0.17, "crouch": 0.02, "La_e": 137.0, "head": 7.0}],
+		[0.63, {"Ra_s": 83.0, "Ra_e": 126.0, "tw": 30.0, "torso": 2.0, "x": 0.02, "crouch": 0.1, "La_e": 137.0, "head": 1.0}],
+		[0.81, {"Ra_s": 51.0, "Ra_e": 142.0, "tw": -7.0, "torso": 5.0, "x": -0.09, "crouch": 0.1, "La_e": 137.0}], [1.0, {}]],
+	# Uppercut curto de frente.
+	"uppercut_curto": [[0.0, {}],
+		[0.1, {"La_s": 36.0, "La_e": 126.0, "tw": 12.0, "torso": 11.0, "x": 0.07, "crouch": 0.19, "Ra_e": 137.0, "head": -6.0}],
+		[0.19, {"La_s": 17.0, "La_e": 87.0, "tw": 19.0, "torso": 17.0, "x": 0.12, "crouch": 0.32, "Ra_e": 125.0, "head": -11.0, "Ra_s": 72.0}],
+		[0.33, STRIKE["uppercut_curto"]],
+		[0.43, {"La_s": 88.0, "La_e": 112.0, "tw": -44.0, "torso": 4.0, "x": 0.12, "crouch": 0.05, "Ra_e": 137.0, "head": 2.0}],
+		[0.58, {"La_s": 73.0, "La_e": 129.0, "tw": -15.0, "torso": 5.0, "x": 0.03, "crouch": 0.1, "Ra_e": 137.0, "head": -1.0}],
+		[0.78, {"La_s": 43.0, "La_e": 136.0, "tw": 9.0, "torso": 3.0, "x": 0.01, "crouch": 0.08, "Ra_e": 137.0}], [1.0, {}]],
+	# Cruzado após finta de nível.
+	"cruzado_finta": [[0.0, {}],
+		[0.14, {"La_s": 51.0, "La_e": 112.0, "tw": 10.0, "torso": 16.0, "x": 0.11, "crouch": 0.26, "Ra_e": 137.0, "head": -5.0}],
+		[0.26, {"La_s": 67.0, "La_e": 76.0, "tw": 19.0, "torso": 29.0, "x": 0.28, "crouch": 0.55, "Ra_e": 99.0, "head": -13.0, "Ra_s": 55.0}],
+		[0.38, {"La_s": 41.0, "La_e": 96.0, "tw": 34.0, "torso": 19.0, "x": 0.12, "crouch": 0.32, "Ra_e": 137.0, "head": -6.0}],
+		[0.45, {"La_s": 69.0, "La_e": 81.0, "tw": 1.0, "torso": 8.0, "x": 0.22, "crouch": 0.17, "Ra_e": 137.0, "head": -2.0}],
+		[0.54, STRIKE["cruzado_finta"]],
+		[0.63, {"La_s": 92.0, "La_e": 88.0, "tw": -61.0, "torso": 16.0, "x": 0.34, "crouch": 0.16, "Ra_e": 137.0, "head": -6.0}],
+		[0.75, {"La_s": 58.0, "La_e": 119.0, "tw": -28.0, "torso": 12.0, "x": 0.15, "crouch": 0.23, "Ra_e": 137.0, "head": -9.0}],
+		[0.87, {"La_s": 48.0, "La_e": 136.0, "tw": 4.0, "torso": 6.0, "x": -0.06, "crouch": 0.15, "Ra_e": 137.0}], [1.0, {}]],
+	# Chute baixo com passada.
+	"chute_baixo_passo": [[0.0, {}],
+		[0.12, {"Rl_h": -25.0, "Rl_k": 18.0, "tw": -15.0, "torso": 10.0, "x": 0.05, "crouch": 0.15, "La_e": 132.0, "Ra_s": 40.0, "Ra_e": 122.0, "Ll_h": 29.0, "Ll_k": 41.0}],
+		[0.23, {"Rl_h": 6.0, "Rl_k": 48.0, "tw": -7.0, "torso": 3.0, "x": 0.22, "crouch": 0.11, "La_e": 132.0, "Ra_s": 41.0, "Ra_e": 95.0, "La_s": 69.0}],
+		[0.34, {"Rl_h": 47.0, "Rl_k": 61.0, "tw": 27.0, "torso": -7.0, "x": 0.39, "crouch": 0.06, "La_e": 132.0, "Ra_s": 22.0, "Ra_e": 70.0, "head": 3.0}],
+		[0.45, STRIKE["chute_baixo_passo"]],
+		[0.56, {"Rl_h": 57.0, "Rl_k": 21.0, "tw": 56.0, "torso": -13.0, "x": 0.41, "crouch": 0.08, "La_e": 132.0, "Ra_s": -4.0, "Ra_e": 36.0, "head": 6.0}],
+		[0.71, {"Rl_h": 35.0, "Rl_k": 64.0, "tw": 27.0, "torso": -8.0, "x": 0.22, "crouch": 0.09, "La_e": 132.0, "Ra_s": 18.0, "Ra_e": 80.0, "head": 2.0}],
+		[0.85, {"Rl_h": 3.0, "Rl_k": 36.0, "tw": -6.0, "torso": 4.0, "x": 0.07, "crouch": 0.13, "La_e": 132.0, "Ra_s": 48.0, "Ra_e": 126.0}], [1.0, {}]],
+	# Chute baixo por fora.
+	"chute_baixo_externo": [[0.0, {}],
+		[0.11, {"Rl_h": -21.0, "Rl_k": 23.0, "tw": -6.0, "torso": 5.0, "x": -0.09, "crouch": 0.16, "La_e": 132.0, "Ra_s": 46.0, "Ra_e": 121.0}],
+		[0.22, {"Rl_h": 11.0, "Rl_k": 52.0, "tw": 12.0, "torso": 2.0, "x": 0.04, "crouch": 0.13, "La_e": 106.0, "Ra_s": 21.0, "Ra_e": 93.0, "La_s": 71.0}],
+		[0.33, {"Rl_h": 49.0, "Rl_k": 50.0, "tw": 44.0, "torso": -4.0, "x": 0.18, "crouch": 0.1, "La_e": 132.0, "Ra_s": 2.0, "Ra_e": 42.0, "head": 3.0}],
+		[0.43, STRIKE["chute_baixo_externo"]],
+		[0.52, {"Rl_h": 49.0, "Rl_k": 16.0, "tw": 70.0, "torso": -6.0, "x": 0.31, "crouch": 0.13, "La_e": 132.0, "Ra_s": -20.0, "Ra_e": 38.0, "head": 3.0}],
+		[0.68, {"Rl_h": 32.0, "Rl_k": 59.0, "tw": 41.0, "torso": 4.0, "x": 0.2, "crouch": 0.18, "La_e": 132.0, "Ra_s": 13.0, "Ra_e": 59.0, "head": -4.0}],
+		[0.84, {"Rl_h": -3.0, "Rl_k": 26.0, "tw": 10.0, "torso": 6.0, "x": 0.03, "crouch": 0.1, "La_e": 132.0, "Ra_s": 48.0, "Ra_e": 126.0}], [1.0, {}]],
+	# Chute de troca na panturrilha.
+	"chute_panturrilha_troca": [[0.0, {}],
+		[0.11, {"Ll_h": 27.0, "Ll_k": 38.0, "tw": 8.0, "torso": 9.0, "x": -0.06, "crouch": 0.17, "Ra_e": 132.0, "La_s": 53.0, "La_e": 118.0}],
+		[0.22, {"Ll_h": -17.0, "Ll_k": 22.0, "tw": 21.0, "torso": 5.0, "x": -0.13, "crouch": 0.06, "Ra_e": 132.0, "La_s": 61.0, "La_e": 97.0, "y": 0.12, "Rl_h": 15.0, "Rl_k": 19.0}],
+		[0.34, {"Ll_h": 21.0, "Ll_k": 54.0, "tw": -5.0, "torso": 1.0, "x": 0.02, "crouch": 0.13, "Ra_e": 132.0, "La_s": 30.0, "La_e": 73.0}],
+		[0.48, STRIKE["chute_panturrilha_troca"]],
+		[0.57, {"Ll_h": 40.0, "Ll_k": 16.0, "tw": -47.0, "torso": -14.0, "x": 0.29, "crouch": 0.12, "Ra_e": 132.0, "La_s": -8.0, "La_e": 41.0, "head": 5.0}],
+		[0.69, {"Ll_h": 33.0, "Ll_k": 48.0, "tw": -29.0, "torso": -3.0, "x": 0.08, "crouch": 0.08, "Ra_e": 132.0, "La_s": 13.0, "La_e": 85.0, "head": 4.0}],
+		[0.83, {"Ll_h": 22.0, "Ll_k": 26.0, "tw": -10.0, "torso": 3.0, "x": -0.07, "crouch": 0.11, "Ra_e": 132.0, "La_s": 51.0, "La_e": 112.0}], [1.0, {}]],
+	# Frontal com passada.
+	"chute_frontal_passo": [[0.0, {}],
+		[0.12, {"Ll_h": 23.0, "Ll_k": 40.0, "tw": -8.0, "torso": 6.0, "x": 0.03, "crouch": 0.14, "Ra_e": 132.0, "La_s": 61.0, "La_e": 119.0, "Rl_h": -4.0, "Rl_k": 36.0}],
+		[0.23, {"Ll_h": 70.0, "Ll_k": 102.0, "tw": -10.0, "torso": -1.0, "x": 0.13, "crouch": 0.04, "Ra_e": 132.0, "La_s": 72.0, "La_e": 107.0, "head": 1.0}],
+		[0.34, {"Ll_h": 108.0, "Ll_k": 116.0, "tw": -13.0, "torso": -11.0, "x": 0.31, "crouch": 0.01, "Ra_e": 132.0, "La_s": 66.0, "La_e": 83.0, "head": 6.0}],
+		[0.46, STRIKE["chute_frontal_passo"]],
+		[0.55, {"Ll_h": 90.0, "Ll_k": 11.0, "tw": -21.0, "torso": -23.0, "x": 0.63, "crouch": 0.03, "Ra_e": 132.0, "La_s": 43.0, "La_e": 74.0, "head": 11.0}],
+		[0.69, {"Ll_h": 101.0, "Ll_k": 113.0, "tw": -16.0, "torso": -9.0, "x": 0.29, "crouch": 0.02, "Ra_e": 132.0, "La_s": 53.0, "La_e": 110.0, "head": 4.0}],
+		[0.82, {"Ll_h": 50.0, "Ll_k": 70.0, "tw": -9.0, "torso": 4.0, "x": 0.03, "crouch": 0.11, "Ra_e": 132.0, "La_s": 59.0, "La_e": 125.0}], [1.0, {}]],
+	# Frontal com troca de base.
+	"chute_frontal_troca": [[0.0, {}],
+		[0.12, {"Rl_h": -4.0, "Rl_k": 30.0, "tw": -14.0, "torso": 9.0, "x": -0.07, "crouch": 0.17, "La_e": 132.0, "Ra_s": 58.0, "Ra_e": 118.0}],
+		[0.23, {"Rl_h": 28.0, "Rl_k": 39.0, "tw": -18.0, "torso": 4.0, "x": 0.03, "crouch": 0.04, "La_e": 132.0, "Ra_s": 65.0, "Ra_e": 96.0, "Ll_h": -16.0, "Ll_k": 20.0, "y": 0.11}],
+		[0.36, {"Rl_h": 113.0, "Rl_k": 124.0, "tw": 9.0, "torso": -8.0, "x": 0.32, "crouch": 0.02, "La_e": 132.0, "Ra_s": 57.0, "Ra_e": 88.0, "head": 4.0}],
+		[0.5, STRIKE["chute_frontal_troca"]],
+		[0.6, {"Rl_h": 90.0, "Rl_k": 20.0, "tw": 27.0, "torso": -20.0, "x": 0.47, "crouch": 0.01, "La_e": 132.0, "Ra_s": 31.0, "Ra_e": 70.0, "head": 8.0}],
+		[0.73, {"Rl_h": 93.0, "Rl_k": 108.0, "tw": 13.0, "torso": -5.0, "x": 0.27, "crouch": 0.04, "La_e": 132.0, "Ra_s": 52.0, "Ra_e": 104.0, "head": 2.0}],
+		[0.87, {"Rl_h": 9.0, "Rl_k": 45.0, "tw": -6.0, "torso": 3.0, "x": 0.08, "crouch": 0.15, "La_e": 132.0, "Ra_s": 53.0, "Ra_e": 132.0}], [1.0, {}]],
+	# Chute lateral de trás.
+	"chute_lateral_tras": [[0.0, {}],
+		[0.14, {"Rl_h": -13.0, "Rl_k": 36.0, "tw": -14.0, "torso": 5.0, "x": -0.08, "crouch": 0.15, "La_e": 116.0, "Ra_s": 55.0, "Ra_e": 129.0, "La_s": 66.0}],
+		[0.27, {"Rl_h": 65.0, "Rl_k": 118.0, "tw": 32.0, "torso": -8.0, "x": 0.06, "crouch": 0.07, "La_e": 132.0, "Ra_s": 61.0, "Ra_e": 111.0, "head": 6.0}],
+		[0.39, {"Rl_h": 109.0, "Rl_k": 129.0, "tw": 61.0, "torso": -17.0, "x": 0.25, "crouch": 0.02, "La_e": 132.0, "Ra_s": 64.0, "Ra_e": 131.0, "head": 11.0}],
+		[0.53, STRIKE["chute_lateral_tras"]],
+		[0.63, {"Rl_h": 90.0, "Rl_k": 13.0, "tw": 71.0, "torso": -35.0, "x": 0.49, "crouch": 0.02, "La_e": 132.0, "Ra_s": 62.0, "Ra_e": 124.0, "head": 17.0}],
+		[0.75, {"Rl_h": 100.0, "Rl_k": 103.0, "tw": 46.0, "torso": -12.0, "x": 0.26, "crouch": 0.06, "La_e": 132.0, "Ra_s": 57.0, "Ra_e": 121.0, "head": 8.0}],
+		[0.88, {"Rl_h": 27.0, "Rl_k": 50.0, "tw": 13.0, "torso": 1.0, "x": 0.06, "crouch": 0.14, "La_e": 132.0, "Ra_s": 53.0, "Ra_e": 136.0}], [1.0, {}]],
+	# Circular de troca na cintura.
+	"chute_medio_troca": [[0.0, {}],
+		[0.11, {"Ll_h": 23.0, "Ll_k": 28.0, "tw": -10.0, "torso": 6.0, "x": -0.06, "crouch": 0.12, "Ra_e": 132.0, "La_s": 71.0, "La_e": 100.0}],
+		[0.21, {"Ll_h": -23.0, "Ll_k": 18.0, "tw": 14.0, "torso": 4.0, "x": -0.09, "crouch": 0.04, "Ra_e": 132.0, "La_s": 69.0, "La_e": 84.0, "Rl_h": 13.0, "Rl_k": 26.0, "y": 0.13}],
+		[0.33, {"Ll_h": 52.0, "Ll_k": 88.0, "tw": -17.0, "torso": -9.0, "x": 0.07, "crouch": 0.03, "Ra_e": 132.0, "La_s": 47.0, "La_e": 71.0, "head": 2.0}],
+		[0.42, {"Ll_h": 94.0, "Ll_k": 53.0, "tw": -39.0, "torso": -16.0, "x": 0.22, "crouch": 0.02, "Ra_e": 132.0, "La_s": 19.0, "La_e": 54.0, "head": 7.0}],
+		[0.49, STRIKE["chute_medio_troca"]],
+		[0.6, {"Ll_h": 91.0, "Ll_k": 19.0, "tw": -61.0, "torso": -22.0, "x": 0.43, "crouch": 0.02, "Ra_e": 132.0, "La_s": -11.0, "La_e": 35.0, "head": 10.0}],
+		[0.73, {"Ll_h": 72.0, "Ll_k": 86.0, "tw": -33.0, "torso": -10.0, "x": 0.18, "crouch": 0.05, "Ra_e": 132.0, "La_s": 26.0, "La_e": 104.0, "head": 5.0}],
+		[0.86, {"Ll_h": 31.0, "Ll_k": 39.0, "tw": -12.0, "torso": 0.0, "x": 0.01, "crouch": 0.11, "Ra_e": 132.0, "La_s": 59.0, "La_e": 118.0}], [1.0, {}]],
+	# Circular no pivô.
+	"chute_medio_pivo": [[0.0, {}],
+		[0.13, {"Rl_h": -24.0, "Rl_k": 24.0, "tw": -25.0, "torso": 9.0, "x": -0.04, "crouch": 0.14, "La_e": 88.0, "Ra_s": 44.0, "Ra_e": 116.0, "La_s": 75.0}],
+		[0.24, {"Rl_h": 17.0, "Rl_k": 62.0, "tw": -7.0, "torso": 5.0, "x": 0.05, "crouch": 0.09, "La_e": 70.0, "Ra_s": 31.0, "Ra_e": 91.0, "La_s": 81.0}],
+		[0.35, {"Rl_h": 78.0, "Rl_k": 81.0, "tw": 38.0, "torso": -7.0, "x": 0.25, "crouch": 0.04, "La_e": 132.0, "Ra_s": 10.0, "Ra_e": 52.0, "head": 5.0}],
+		[0.47, STRIKE["chute_medio_pivo"]],
+		[0.57, {"Rl_h": 96.0, "Rl_k": 16.0, "tw": 74.0, "torso": -24.0, "x": 0.39, "crouch": 0.02, "La_e": 132.0, "Ra_s": -19.0, "Ra_e": 31.0, "head": 11.0}],
+		[0.7, {"Rl_h": 72.0, "Rl_k": 68.0, "tw": 51.0, "torso": -9.0, "x": 0.27, "crouch": 0.06, "La_e": 132.0, "Ra_s": 11.0, "Ra_e": 57.0, "head": 4.0}],
+		[0.84, {"Rl_h": 13.0, "Rl_k": 42.0, "tw": 21.0, "torso": 3.0, "x": 0.11, "crouch": 0.16, "La_e": 132.0, "Ra_s": 39.0, "Ra_e": 108.0, "head": -2.0}], [1.0, {}]],
+	# Chute alto com passada.
+	"chute_alto_passo": [[0.0, {}],
+		[0.13, {"Rl_h": -24.0, "Rl_k": 19.0, "tw": -13.0, "torso": 8.0, "x": 0.02, "crouch": 0.16, "La_e": 132.0, "Ra_s": 46.0, "Ra_e": 119.0, "Ll_h": 33.0, "Ll_k": 40.0}],
+		[0.25, {"Rl_h": 1.0, "Rl_k": 68.0, "tw": -11.0, "torso": -3.0, "x": 0.16, "crouch": 0.11, "La_e": 132.0, "Ra_s": 34.0, "Ra_e": 82.0, "head": 2.0}],
+		[0.37, {"Rl_h": 83.0, "Rl_k": 116.0, "tw": 19.0, "torso": -10.0, "x": 0.31, "crouch": 0.05, "La_e": 132.0, "Ra_s": 23.0, "Ra_e": 67.0, "head": 4.0}],
+		[0.48, {"Rl_h": 131.0, "Rl_k": 72.0, "tw": 49.0, "torso": -26.0, "x": 0.41, "crouch": 0.02, "La_e": 132.0, "Ra_s": 2.0, "Ra_e": 53.0, "head": 9.0}],
+		[0.56, STRIKE["chute_alto_passo"]],
+		[0.65, {"Rl_h": 124.0, "Rl_k": 40.0, "tw": 64.0, "torso": -36.0, "x": 0.43, "crouch": 0.02, "La_e": 132.0, "Ra_s": -10.0, "Ra_e": 39.0, "head": 14.0}],
+		[0.77, {"Rl_h": 87.0, "Rl_k": 88.0, "tw": 42.0, "torso": -15.0, "x": 0.24, "crouch": 0.04, "La_e": 132.0, "Ra_s": 16.0, "Ra_e": 68.0, "head": 7.0}],
+		[0.89, {"Rl_h": 26.0, "Rl_k": 52.0, "tw": 9.0, "torso": 2.0, "x": 0.12, "crouch": 0.14, "La_e": 132.0, "Ra_s": 50.0, "Ra_e": 118.0}], [1.0, {}]],
+	# Chute brasileiro de frente.
+	"chute_pergunta_frente": [[0.0, {}],
+		[0.12, {"Ll_h": 46.0, "Ll_k": 67.0, "tw": -8.0, "torso": 3.0, "x": 0.03, "crouch": 0.08, "Ra_e": 132.0, "La_s": 57.0, "La_e": 122.0}],
+		[0.25, {"Ll_h": 85.0, "Ll_k": 101.0, "tw": -12.0, "torso": -6.0, "x": 0.13, "crouch": 0.03, "Ra_e": 132.0, "La_s": 62.0, "La_e": 97.0, "head": 1.0}],
+		[0.34, {"Ll_h": 84.0, "Ll_k": 64.0, "tw": -20.0, "torso": -15.0, "x": 0.23, "crouch": 0.01, "Ra_e": 132.0, "La_s": 49.0, "La_e": 71.0, "head": 8.0}],
+		[0.46, {"Ll_h": 121.0, "Ll_k": 103.0, "tw": -45.0, "torso": -25.0, "x": 0.3, "crouch": 0.0, "Ra_e": 132.0, "La_s": 19.0, "La_e": 55.0, "head": 10.0}],
+		[0.58, STRIKE["chute_pergunta_frente"]],
+		[0.67, {"Ll_h": 127.0, "Ll_k": 39.0, "tw": -62.0, "torso": -36.0, "x": 0.39, "crouch": 0.02, "Ra_e": 132.0, "La_s": -7.0, "La_e": 44.0, "head": 15.0}],
+		[0.78, {"Ll_h": 101.0, "Ll_k": 98.0, "tw": -31.0, "torso": -14.0, "x": 0.17, "crouch": 0.05, "Ra_e": 132.0, "La_s": 26.0, "La_e": 80.0, "head": 6.0}],
+		[0.89, {"Ll_h": 57.0, "Ll_k": 62.0, "tw": -12.0, "torso": -6.0, "x": 0.06, "crouch": 0.09, "Ra_e": 132.0, "La_s": 52.0, "La_e": 113.0}], [1.0, {}]],
+	# Joelhada na entrada.
+	"joelhada_entrada": [[0.0, {}],
+		[0.12, {"Ll_h": 14.0, "Ll_k": 27.0, "tw": 6.0, "torso": 10.0, "x": 0.04, "crouch": 0.17, "Ra_e": 103.0, "La_s": 75.0, "La_e": 87.0, "Ra_s": 61.0}],
+		[0.23, {"Ll_h": 39.0, "Ll_k": 76.0, "tw": -3.0, "torso": 5.0, "x": 0.17, "crouch": 0.09, "Ra_e": 29.0, "La_s": 104.0, "La_e": 59.0, "Ra_s": 96.0}],
+		[0.33, {"Ll_h": 85.0, "Ll_k": 121.0, "tw": -15.0, "torso": 0.0, "x": 0.36, "crouch": 0.03, "Ra_e": 40.0, "La_s": 111.0, "La_e": 50.0, "Ra_s": 91.0, "y": 0.08}],
+		[0.44, STRIKE["joelhada_entrada"]],
+		[0.55, {"Ll_h": 111.0, "Ll_k": 125.0, "tw": -34.0, "torso": -13.0, "x": 0.51, "crouch": 0.03, "Ra_e": 64.0, "La_s": 91.0, "La_e": 85.0, "head": 5.0, "Ra_s": 71.0, "y": 0.07}],
+		[0.67, {"Ll_h": 76.0, "Ll_k": 111.0, "tw": -23.0, "torso": -4.0, "x": 0.21, "crouch": 0.06, "Ra_e": 38.0, "La_s": 106.0, "La_e": 62.0, "head": 2.0, "Ra_s": 86.0}],
+		[0.82, {"Ll_h": 35.0, "Ll_k": 57.0, "tw": -9.0, "torso": 4.0, "x": 0.09, "crouch": 0.13, "Ra_e": 87.0, "La_s": 85.0, "La_e": 89.0, "head": -5.0, "Ra_s": 73.0}], [1.0, {}]],
+	# Joelhada reta de trás.
+	"joelhada_tras": [[0.0, {}],
+		[0.1, {"Rl_h": -24.0, "Rl_k": 20.0, "tw": -11.0, "torso": 13.0, "x": 0.06, "crouch": 0.12, "La_e": 34.0, "Ra_s": 112.0, "Ra_e": 58.0, "La_s": 101.0}],
+		[0.22, {"Rl_h": 17.0, "Rl_k": 87.0, "tw": -4.0, "torso": 6.0, "x": 0.12, "crouch": 0.06, "La_e": 26.0, "Ra_s": 122.0, "Ra_e": 44.0, "La_s": 104.0}],
+		[0.32, {"Rl_h": 82.0, "Rl_k": 119.0, "tw": 21.0, "torso": -4.0, "x": 0.25, "crouch": 0.04, "La_e": 40.0, "Ra_s": 107.0, "Ra_e": 76.0, "head": 2.0, "La_s": 89.0}],
+		[0.41, STRIKE["joelhada_tras"]],
+		[0.51, {"Rl_h": 104.0, "Rl_k": 118.0, "tw": 38.0, "torso": -18.0, "x": 0.41, "crouch": 0.03, "La_e": 78.0, "Ra_s": 86.0, "Ra_e": 91.0, "head": 7.0, "La_s": 68.0, "y": 0.08}],
+		[0.64, {"Rl_h": 68.0, "Rl_k": 106.0, "tw": 24.0, "torso": -7.0, "x": 0.17, "crouch": 0.06, "La_e": 42.0, "Ra_s": 107.0, "Ra_e": 60.0, "head": 6.0, "La_s": 88.0}],
+		[0.83, {"Rl_h": -6.0, "Rl_k": 36.0, "tw": 3.0, "torso": 4.0, "x": 0.04, "crouch": 0.13, "La_e": 65.0, "Ra_s": 87.0, "Ra_e": 74.0, "head": 1.0, "La_s": 91.0}], [1.0, {}]],
+	# Joelhada na parte interna da coxa.
+	"joelhada_coxa_interna": [[0.0, {}],
+		[0.12, {"Rl_h": -8.0, "Rl_k": 36.0, "tw": -19.0, "torso": 13.0, "x": -0.04, "crouch": 0.2, "La_e": 64.0, "Ra_s": 102.0, "Ra_e": 63.0, "La_s": 93.0}],
+		[0.24, {"Rl_h": 34.0, "Rl_k": 99.0, "tw": -3.0, "torso": 12.0, "x": 0.05, "crouch": 0.17, "La_e": 72.0, "Ra_s": 111.0, "Ra_e": 73.0, "head": -5.0, "La_s": 80.0}],
+		[0.36, STRIKE["joelhada_coxa_interna"]],
+		[0.48, {"Rl_h": 61.0, "Rl_k": 109.0, "tw": 39.0, "torso": 7.0, "x": 0.21, "crouch": 0.12, "La_e": 56.0, "Ra_s": 105.0, "Ra_e": 77.0, "head": -5.0, "La_s": 92.0}],
+		[0.64, {"Rl_h": 39.0, "Rl_k": 78.0, "tw": 13.0, "torso": 10.0, "x": 0.12, "crouch": 0.17, "La_e": 44.0, "Ra_s": 90.0, "Ra_e": 77.0, "head": -6.0, "La_s": 97.0}],
+		[0.81, {"Rl_h": 2.0, "Rl_k": 36.0, "tw": 1.0, "torso": 9.0, "x": -0.07, "crouch": 0.1, "La_e": 78.0, "Ra_s": 69.0, "Ra_e": 113.0, "head": -4.0, "La_s": 82.0}], [1.0, {}]],
+	# Cotovelada cruzada.
+	"cotovelada_cruzada": [[0.0, {}],
+		[0.11, {"Ra_s": 43.0, "Ra_e": 131.0, "tw": -18.0, "torso": 10.0, "x": -0.04, "crouch": 0.12, "La_e": 77.0, "La_s": 85.0}],
+		[0.23, {"Ra_s": 70.0, "Ra_e": 151.0, "tw": -33.0, "torso": 5.0, "x": 0.02, "crouch": 0.14, "La_e": 52.0, "head": -4.0, "La_s": 96.0}],
+		[0.33, {"Ra_s": 92.0, "Ra_e": 157.0, "tw": 9.0, "torso": 11.0, "x": 0.23, "crouch": 0.09, "La_e": 106.0, "head": -5.0, "La_s": 81.0}],
+		[0.42, STRIKE["cotovelada_cruzada"]],
+		[0.52, {"Ra_s": 113.0, "Ra_e": 145.0, "tw": 65.0, "torso": 13.0, "x": 0.28, "crouch": 0.15, "La_e": 137.0, "head": -6.0}],
+		[0.67, {"Ra_s": 88.0, "Ra_e": 132.0, "tw": 42.0, "torso": 18.0, "x": 0.15, "crouch": 0.22, "La_e": 137.0, "head": -8.0}],
+		[0.83, {"Ra_s": 64.0, "Ra_e": 128.0, "tw": 6.0, "torso": 3.0, "x": 0.05, "crouch": 0.13, "La_e": 137.0}], [1.0, {}]],
+	# Cotovelada ascendente de frente.
+	"cotovelada_subida": [[0.0, {}],
+		[0.12, {"La_s": 34.0, "La_e": 135.0, "tw": 12.0, "torso": 12.0, "x": 0.03, "crouch": 0.21, "Ra_e": 99.0, "head": -7.0, "Ra_s": 69.0}],
+		[0.23, {"La_s": 42.0, "La_e": 151.0, "tw": 19.0, "torso": 8.0, "x": 0.09, "crouch": 0.35, "Ra_e": 83.0, "head": -4.0, "Ra_s": 81.0}],
+		[0.3, {"La_s": 74.0, "La_e": 159.0, "tw": -6.0, "torso": 10.0, "x": 0.14, "crouch": 0.19, "Ra_e": 115.0, "head": -3.0, "Ra_s": 73.0}],
+		[0.37, STRIKE["cotovelada_subida"]],
+		[0.47, {"La_s": 134.0, "La_e": 145.0, "tw": -42.0, "torso": 5.0, "x": 0.23, "crouch": 0.03, "Ra_e": 137.0, "head": 3.0}],
+		[0.62, {"La_s": 104.0, "La_e": 141.0, "tw": -24.0, "torso": -1.0, "x": 0.12, "crouch": 0.11, "Ra_e": 137.0, "head": 4.0}],
+		[0.81, {"La_s": 62.0, "La_e": 131.0, "tw": 4.0, "torso": 4.0, "x": -0.05, "crouch": 0.1, "Ra_e": 137.0}], [1.0, {}]],
+	# Cotovelada em arco de fora.
+	"cotovelada_corte": [[0.0, {}],
+		[0.14, {"La_s": 62.0, "La_e": 129.0, "tw": 16.0, "torso": 4.0, "x": -0.06, "crouch": 0.15, "Ra_e": 104.0, "head": -4.0, "Ra_s": 80.0}],
+		[0.26, {"La_s": 126.0, "La_e": 146.0, "tw": 19.0, "torso": -3.0, "x": 0.05, "crouch": 0.1, "Ra_e": 63.0, "head": 1.0, "Ra_s": 95.0}],
+		[0.37, {"La_s": 142.0, "La_e": 155.0, "tw": -12.0, "torso": 6.0, "x": 0.19, "crouch": 0.03, "Ra_e": 82.0, "head": -3.0, "Ra_s": 83.0}],
+		[0.46, STRIKE["cotovelada_corte"]],
+		[0.55, {"La_s": 84.0, "La_e": 139.0, "tw": -57.0, "torso": 21.0, "x": 0.34, "crouch": 0.27, "Ra_e": 137.0, "head": -12.0}],
+		[0.67, {"La_s": 62.0, "La_e": 152.0, "tw": -36.0, "torso": 17.0, "x": 0.17, "crouch": 0.21, "Ra_e": 137.0, "head": -7.0}],
+		[0.83, {"La_s": 55.0, "La_e": 142.0, "tw": -9.0, "torso": 6.0, "x": 0.03, "crouch": 0.09, "Ra_e": 137.0, "head": -4.0}], [1.0, {}]],
+	"jab_peito": [[0.0, {}], [0.112, {"tw": -8.45, "crouch": 0.14, "x": -0.085}],
+		[0.231, {"La_s": 27.0, "La_e": 144.0, "tw": -13.0, "torso": 9.0, "crouch": 0.18, "x": -0.12, "Ra_e": 139.0}], [0.34, STRIKE["jab_peito"]],
+		[0.475, {"La_s": 66.0, "La_e": 61.0, "tw": -18.0, "torso": 6.0, "crouch": 0.11, "x": 0.09, "Ra_e": 139.0}], [0.81, {"tw": -6.66, "head": 5.0, "x": 0.05, "La_s": 46.0, "La_e": 138.0}], [1.0, {}]],
+	"jab_angulo": [[0.0, {}], [0.122, {"tw": 5.85, "crouch": 0.12, "x": -0.085}],
+		[0.252, {"La_s": 39.0, "La_e": 117.0, "tw": 9.0, "torso": -2.0, "crouch": 0.14, "x": -0.12, "Ra_e": 139.0}], [0.37, STRIKE["jab_angulo"]],
+		[0.505, {"La_s": 77.0, "La_e": 64.0, "tw": -39.0, "torso": -3.0, "crouch": 0.2, "x": 0.09, "Ra_e": 139.0}], [0.81, {"tw": -14.43, "head": 5.0, "x": 0.05, "La_s": 46.0, "La_e": 138.0}], [1.0, {}]],
+	"direto_alto": [[0.0, {}], [0.142, {"tw": -13.65, "crouch": 0.15, "x": -0.085}],
+		[0.292, {"Ra_s": 54.0, "Ra_e": 142.0, "tw": -21.0, "torso": 4.0, "crouch": 0.21, "x": -0.12, "La_e": 139.0}], [0.43, STRIKE["direto_alto"]],
+		[0.565, {"Ra_s": 94.0, "Ra_e": 44.0, "tw": 52.0, "torso": 20.0, "crouch": 0.09, "x": 0.09, "La_e": 139.0}], [0.81, {"tw": 19.24, "head": 5.0, "x": 0.05, "Ra_s": 46.0, "Ra_e": 138.0}], [1.0, {}]],
+	"direto_baixo": [[0.0, {}], [0.135, {"tw": -10.4, "crouch": 0.21, "x": -0.085}],
+		[0.279, {"Ra_s": 39.0, "Ra_e": 114.0, "tw": -16.0, "torso": 16.0, "crouch": 0.32, "x": -0.12, "La_e": 139.0}], [0.41, STRIKE["direto_baixo"]],
+		[0.545, {"Ra_s": 49.0, "Ra_e": 46.0, "tw": 31.0, "torso": 10.0, "crouch": 0.31, "x": 0.09, "La_e": 139.0}], [0.81, {"tw": 11.47, "head": 5.0, "x": 0.05, "Ra_s": 46.0, "Ra_e": 138.0}], [1.0, {}]],
+	"gancho_retorno": [[0.0, {}], [0.125, {"tw": 15.6, "crouch": 0.16, "x": -0.085}],
+		[0.258, {"La_s": 18.0, "La_e": 100.0, "tw": 24.0, "torso": -12.0, "crouch": 0.23, "x": -0.12, "Ra_e": 139.0}], [0.38, STRIKE["gancho_retorno"]],
+		[0.515, {"La_s": 93.0, "La_e": 87.0, "tw": -46.0, "torso": -11.0, "crouch": 0.24, "x": 0.09, "Ra_e": 139.0}], [0.81, {"tw": -17.02, "head": 5.0, "x": -0.26, "La_s": 46.0, "La_e": 138.0}], [1.0, {}]],
+	"gancho_interno": [[0.0, {}], [0.112, {"tw": -14.3, "crouch": 0.2, "x": -0.085}],
+		[0.231, {"Ra_s": 9.0, "Ra_e": 74.0, "tw": -22.0, "torso": 14.0, "crouch": 0.31, "x": -0.12, "La_e": 139.0}], [0.34, STRIKE["gancho_interno"]],
+		[0.475, {"Ra_s": 44.0, "Ra_e": 112.0, "tw": 51.0, "torso": 20.0, "crouch": 0.22, "x": 0.09, "La_e": 139.0}], [0.81, {"tw": 18.87, "head": 5.0, "x": 0.05, "Ra_s": 46.0, "Ra_e": 138.0}], [1.0, {}]],
+	"uppercut_saida": [[0.0, {}], [0.119, {"tw": -10.4, "crouch": 0.26, "x": -0.085}],
+		[0.245, {"Ra_s": 7.0, "Ra_e": 75.0, "tw": -16.0, "torso": 10.0, "crouch": 0.43, "x": -0.12, "La_e": 139.0}], [0.36, STRIKE["uppercut_saida"]],
+		[0.495, {"Ra_s": 95.0, "Ra_e": 111.0, "tw": 38.0, "torso": -13.0, "crouch": 0.16, "x": 0.09, "La_e": 139.0}], [0.81, {"tw": 14.06, "head": 5.0, "x": -0.26, "Ra_s": 46.0, "Ra_e": 138.0}], [1.0, {}]],
+	"uppercut_costela": [[0.0, {}], [0.115, {"tw": 10.4, "crouch": 0.24, "x": -0.085}],
+		[0.238, {"La_s": 13.0, "La_e": 87.0, "tw": 16.0, "torso": 11.0, "crouch": 0.39, "x": -0.12, "Ra_e": 139.0}], [0.35, STRIKE["uppercut_costela"]],
+		[0.485, {"La_s": 68.0, "La_e": 113.0, "tw": -43.0, "torso": 11.0, "crouch": 0.18, "x": 0.09, "Ra_e": 139.0}], [0.81, {"tw": -15.91, "head": 5.0, "x": 0.05, "La_s": 46.0, "La_e": 138.0}], [1.0, {}]],
+	"cruzado_salto": [[0.0, {}], [0.149, {"tw": 20.15, "crouch": 0.26, "x": -0.085}],
+		[0.306, {"La_s": 43.0, "La_e": 101.0, "tw": 31.0, "torso": -5.0, "crouch": 0.42, "x": -0.12, "Ra_e": 139.0}], [0.45, STRIKE["cruzado_salto"]],
+		[0.585, {"La_s": 87.0, "La_e": 74.0, "tw": -62.0, "torso": 25.0, "crouch": 0.17, "x": 0.09, "Ra_e": 139.0, "y": 0.07}], [0.81, {"tw": -22.94, "head": 5.0, "x": 0.05, "La_s": 46.0, "La_e": 138.0}], [1.0, {}]],
+	"chute_baixo_dentro": [[0.0, {}], [0.122, {"tw": 5.85, "crouch": 0.1, "x": -0.085}],
+		[0.252, {"Ll_h": 36.0, "Ll_k": 68.0, "tw": 9.0, "torso": -6.0, "crouch": 0.11, "x": -0.12, "Ra_e": 139.0}], [0.37, STRIKE["chute_baixo_dentro"]],
+		[0.505, {"Ll_h": 46.0, "Ll_k": 55.0, "tw": -36.0, "torso": -8.0, "crouch": 0.09, "x": 0.09, "Ra_e": 139.0}], [0.81, {"tw": -13.32, "head": 5.0, "x": 0.05, "Ll_h": 25.0, "Ll_k": 40.0}], [1.0, {}]],
+	"chute_panturrilha_frente": [[0.0, {}], [0.129, {"tw": 5.2, "crouch": 0.11, "x": -0.085}],
+		[0.265, {"Ll_h": 27.0, "Ll_k": 48.0, "tw": 8.0, "torso": 1.0, "crouch": 0.12, "x": -0.12, "Ra_e": 139.0}], [0.39, STRIKE["chute_panturrilha_frente"]],
+		[0.525, {"Ll_h": 38.0, "Ll_k": 38.0, "tw": -51.0, "torso": -12.0, "crouch": 0.06, "x": 0.09, "Ra_e": 139.0}], [0.81, {"tw": -18.87, "head": 5.0, "x": 0.05, "Ll_h": 25.0, "Ll_k": 40.0}], [1.0, {}]],
+	"chute_joelho_falso": [[0.0, {}], [0.172, {"tw": 9.1, "crouch": 0.06, "x": -0.085, "Rl_h": 51.0, "Rl_k": 90.0}],
+		[0.354, {"Rl_h": 110.0, "Rl_k": 134.0, "tw": 14.0, "torso": -8.0, "crouch": 0.03, "x": -0.12, "La_e": 139.0}], [0.52, STRIKE["chute_joelho_falso"]],
+		[0.655, {"Rl_h": 98.0, "Rl_k": 71.0, "tw": 33.0, "torso": -24.0, "crouch": 0.03, "x": 0.09, "La_e": 139.0}], [0.81, {"tw": 12.21, "head": 5.0, "x": 0.05, "Rl_h": 25.0, "Rl_k": 40.0}], [1.0, {}]],
+	"chute_costela": [[0.0, {}], [0.149, {"tw": 3.25, "crouch": 0.08, "x": -0.085}],
+		[0.306, {"Rl_h": 67.0, "Rl_k": 87.0, "tw": 5.0, "torso": -9.0, "crouch": 0.08, "x": -0.12, "La_e": 139.0}], [0.45, STRIKE["chute_costela"]],
+		[0.585, {"Rl_h": 72.0, "Rl_k": 35.0, "tw": 68.0, "torso": -26.0, "crouch": 0.1, "x": 0.09, "La_e": 139.0}], [0.81, {"tw": 25.16, "head": 5.0, "x": -0.26, "Rl_h": 25.0, "Rl_k": 40.0}], [1.0, {}]],
+	"chute_pontape": [[0.0, {}], [0.119, {"tw": -7.15, "crouch": 0.07, "x": -0.085}],
+		[0.245, {"Ll_h": 81.0, "Ll_k": 106.0, "tw": -11.0, "torso": -8.0, "crouch": 0.06, "x": -0.12, "Ra_e": 139.0}], [0.36, STRIKE["chute_pontape"]],
+		[0.495, {"Ll_h": 80.0, "Ll_k": 76.0, "tw": -24.0, "torso": -19.0, "crouch": 0.04, "x": 0.09, "Ra_e": 139.0}], [0.81, {"tw": -8.88, "head": 5.0, "x": 0.05, "Ll_h": 25.0, "Ll_k": 40.0}], [1.0, {}]],
+	"chute_alto_troca": [[0.0, {}], [0.168, {"tw": 20.15, "crouch": 0.07, "x": -0.085, "Rl_h": 33.0, "Rl_k": 48.0, "y": 0.09}],
+		[0.347, {"Ll_h": 101.0, "Ll_k": 104.0, "tw": 31.0, "torso": -17.0, "crouch": 0.05, "x": -0.12, "Ra_e": 139.0}], [0.51, STRIKE["chute_alto_troca"]],
+		[0.645, {"Ll_h": 106.0, "Ll_k": 42.0, "tw": -69.0, "torso": -31.0, "crouch": 0.05, "x": 0.09, "Ra_e": 139.0}], [0.81, {"tw": -25.53, "head": 5.0, "x": 0.05, "Ll_h": 25.0, "Ll_k": 40.0}], [1.0, {}]],
+	"joelhada_coxa_frente": [[0.0, {}], [0.112, {"tw": 2.6, "crouch": 0.1, "x": -0.085}],
+		[0.231, {"Ll_h": 40.0, "Ll_k": 108.0, "tw": 4.0, "torso": 10.0, "crouch": 0.11, "x": -0.12, "Ra_e": 139.0}], [0.34, STRIKE["joelhada_coxa_frente"]],
+		[0.475, {"Ll_h": 49.0, "Ll_k": 88.0, "tw": -25.0, "torso": 11.0, "crouch": 0.13, "x": 0.09, "Ra_e": 139.0}], [0.81, {"tw": -9.25, "head": 5.0, "x": 0.05, "Ll_h": 25.0, "Ll_k": 40.0}], [1.0, {}]],
+	"joelhada_lateral": [[0.0, {}], [0.139, {"tw": -7.8, "crouch": 0.1, "x": -0.085}],
+		[0.286, {"Rl_h": 57.0, "Rl_k": 105.0, "tw": -12.0, "torso": 8.0, "crouch": 0.11, "x": -0.12, "La_e": 139.0}], [0.42, STRIKE["joelhada_lateral"]],
+		[0.555, {"Rl_h": 79.0, "Rl_k": 112.0, "tw": 61.0, "torso": -14.0, "crouch": 0.05, "x": 0.09, "La_e": 139.0}], [0.81, {"tw": 22.57, "head": 5.0, "x": 0.05, "Rl_h": 25.0, "Rl_k": 40.0}], [1.0, {}]],
+	"cotovelada_interna": [[0.0, {}], [0.119, {"tw": 11.05, "crouch": 0.15, "x": -0.085}],
+		[0.245, {"La_s": 59.0, "La_e": 143.0, "tw": 17.0, "torso": -4.0, "crouch": 0.21, "x": -0.12, "Ra_e": 139.0}], [0.36, STRIKE["cotovelada_interna"]],
+		[0.495, {"La_s": 126.0, "La_e": 141.0, "tw": -47.0, "torso": 14.0, "crouch": 0.1, "x": 0.09, "Ra_e": 139.0}], [0.81, {"tw": -17.39, "head": 5.0, "x": 0.05, "La_s": 46.0, "La_e": 138.0}], [1.0, {}]],
+	"cotovelada_recuo": [[0.0, {}], [0.132, {"tw": -11.7, "crouch": 0.15, "x": -0.085}],
+		[0.272, {"Ra_s": 73.0, "Ra_e": 148.0, "tw": -18.0, "torso": 15.0, "crouch": 0.21, "x": -0.12, "La_e": 139.0}], [0.4, STRIKE["cotovelada_recuo"]],
+		[0.535, {"Ra_s": 129.0, "Ra_e": 118.0, "tw": 49.0, "torso": -4.0, "crouch": 0.16, "x": 0.09, "La_e": 139.0}], [0.81, {"tw": 18.13, "head": 5.0, "x": -0.26, "Ra_s": 46.0, "Ra_e": 138.0}], [1.0, {}]],
+	"soco_cintura": [[0.0, {}], [0.106, {"tw": 5.2, "crouch": 0.18, "x": -0.085}],
+		[0.218, {"La_s": 33.0, "La_e": 97.0, "tw": 8.0, "torso": 15.0, "crouch": 0.26, "x": -0.12, "Ra_e": 139.0}], [0.32, STRIKE["soco_cintura"]],
+		[0.455, {"La_s": 39.0, "La_e": 82.0, "tw": -31.0, "torso": 21.0, "crouch": 0.18, "x": 0.09, "Ra_e": 139.0}], [0.81, {"tw": -11.47, "head": 5.0, "x": 0.05, "La_s": 46.0, "La_e": 138.0}], [1.0, {}]],
 	"jab_recuo": [[0.0, {}],
 		[0.15, {"La_s": 58.0, "La_e": 101.0, "torso": -7.0, "x": -0.12}],
 		[0.32, STRIKE["jab_recuo"]],
@@ -293,7 +758,9 @@ const MOVES := {
 		[0.545, {"Ll_h": 54.1, "Ll_k": 74.0, "tw": -15.96, "torso": -6.82, "La_s": 1.24, "La_e": 29.76, "x": 0.11}], [1.0, {}]],
 	"chute_frontal_tras": [[0.0, {}], [0.23, {"Rl_h": 96.0, "Rl_k": 122.0, "tw": 6.0, "crouch": 0.15}],
 		[0.46, {"Rl_h": 94.0, "Rl_k": 7.0, "tw": 33.0, "torso": -27.0, "Ra_s": -9.0, "Ra_e": 47.0, "x": 0.35}],
-		[0.605, {"Rl_h": 94.76, "Rl_k": 74.0, "tw": 22.74, "torso": -16.74, "Ra_s": -5.58, "Ra_e": 29.14, "x": 0.22}], [1.0, {}]],
+		[0.605, {"Rl_h": 94.0, "Rl_k": 66.0, "tw": 23.0, "torso": -18.0, "Ra_s": 4.0, "Ra_e": 62.0, "x": 0.22}],
+		[0.71, {"Rl_h": 88.0, "Rl_k": 105.0, "tw": 13.0, "torso": -9.0, "Ra_s": 25.0, "Ra_e": 90.0, "x": 0.05}],
+		[0.85, {"Rl_h": 24.0, "Rl_k": 52.0, "tw": 5.0, "torso": 4.0, "crouch": 0.12, "x": -0.08}], [1.0, {}]],
 	"chute_alto_frente": [[0.0, {}], [0.22, {"Ll_h": 108.0, "Ll_k": 102.0, "tw": 14.0, "torso": -16.0}],
 		[0.44, {"Ll_h": 139.0, "Ll_k": 7.0, "tw": -47.0, "torso": -41.0, "La_s": -17.0, "La_e": 39.0, "x": 0.14}],
 		[0.585, {"Ll_h": 127.22, "Ll_k": 74.0, "tw": -23.82, "torso": -31.5, "La_s": -10.54, "La_e": 24.18, "x": 0.09}], [1.0, {}]],
@@ -376,8 +843,9 @@ const MOVES := {
 	# para trás e a guarda não sai do rosto.
 	"chute_frontal": [[0.0, {}], [0.24, {"Ll_h": 104.0, "Ll_k": 116.0, "torso": -6.0, "La_s": 66.0, "La_e": 125.0}],
 		[0.44, {"Ll_h": 88.0, "Ll_k": 2.0, "torso": -24.0, "head": 12.0, "x": 0.45, "Rl_h": -6.0, "Rl_k": 18.0, "La_s": 64.0, "La_e": 128.0}],
-		[0.64, {"Ll_h": 86.0, "Ll_k": 6.0, "torso": -22.0, "head": 12.0, "x": 0.42}],
-		[0.82, {"Ll_h": 96.0, "Ll_k": 100.0, "torso": -6.0}], [1.0, {}]],
+		[0.56, {"Ll_h": 91.0, "Ll_k": 31.0, "torso": -21.0, "head": 10.0, "x": 0.34, "La_s": 60.0, "La_e": 112.0}],
+		[0.69, {"Ll_h": 94.0, "Ll_k": 99.0, "torso": -11.0, "head": 7.0, "La_s": 57.0, "La_e": 123.0, "x": 0.1}],
+		[0.84, {"Ll_h": 40.0, "Ll_k": 52.0, "torso": 3.0, "Rl_k": 24.0, "crouch": 0.086, "x": -0.06}], [1.0, {}]],
 	# Soco de costas da mão (uraken): o cotovelo sobe apontando para o alvo e o antebraço chicoteia.
 	"backfist": [[0.0, {}], [0.2, {"La_s": 84.0, "La_e": 132.0, "tw": 20.0, "torso": 6.0, "x": 0.1}],
 		[0.44, {"La_s": 96.0, "La_e": 4.0, "Ra_s": 42.0, "Ra_e": 135.0, "tw": -30.0, "torso": 2.0, "head": 8.0, "x": 0.42, "Ll_h": 24.0, "Ll_k": 18.0}],
@@ -415,8 +883,9 @@ const MOVES := {
 	# Chute frontal no rosto: o joelho sobe até o ombro e a sola sobe reta até o queixo, o tronco deita.
 	"chute_frontal_rosto": [[0.0, {}], [0.24, {"Ll_h": 126.0, "Ll_k": 124.0, "torso": -10.0, "La_s": 66.0, "La_e": 125.0}],
 		[0.44, {"Ll_h": 132.0, "Ll_k": 2.0, "torso": -36.0, "head": 16.0, "x": 0.3, "Rl_h": -6.0, "Rl_k": 16.0, "La_s": 60.0, "La_e": 128.0}],
-		[0.64, {"Ll_h": 124.0, "Ll_k": 10.0, "torso": -30.0, "head": 14.0, "x": 0.28}],
-		[0.82, {"Ll_h": 110.0, "Ll_k": 110.0, "torso": -8.0}], [1.0, {}]],
+		[0.56, {"Ll_h": 124.0, "Ll_k": 42.0, "torso": -30.0, "head": 14.0, "x": 0.26}],
+		[0.70, {"Ll_h": 109.0, "Ll_k": 113.0, "torso": -14.0, "head": 8.0, "x": 0.12}],
+		[0.85, {"Ll_h": 46.0, "Ll_k": 58.0, "torso": 2.0, "crouch": 0.08, "x": -0.04}], [1.0, {}]],
 	# Chute brasileiro: o joelho sobe como no chute no corpo (a guarda desce para defender) e, no
 	# meio do caminho, o quadril vira por cima e a canela cai na cabeça.
 	"chute_pergunta": [[0.0, {}], [0.2, {"tw": 30.0, "Rl_h": 70.0, "Rl_k": 110.0, "torso": -14.0, "Ra_s": -10.0, "Ra_e": 30.0}],
@@ -515,6 +984,66 @@ const MOVES := {
 ## Onde cada golpe encosta: [membro (L/R = da frente/de trás; a braço, l perna, k joelho, e cotovelo),
 ## instante do contato, lado da dobra]. No contato a luva (ou a canela) vai até o corpo do outro.
 const CONTACT := {
+	"jab_corpo_passo": ["La", 0.39, -1.0],
+	"direto_desvio": ["Ra", 0.44, -1.0],
+	"gancho_gazela": ["La", 0.54, 1.0],
+	"uppercut_circular": ["La", 0.42, 1.0],
+	"overhand_curto": ["Ra", 0.37, 1.0],
+	"chute_panturrilha_interno": ["Ll", 0.41, 1.0],
+	"chute_baixo_resposta": ["Ll", 0.43, 1.0],
+	"chute_frontal_salto": ["Rl", 0.56, -1.0],
+	"chute_alto_chicote": ["Ll", 0.48, 1.0],
+	"chute_medio_saida": ["Rl", 0.46, 1.0],
+	"joelhada_puxada": ["Lk", 0.49, 1.0],
+	"cotovelada_corpo": ["Re", 0.39, -1.0],
+	"jab_finta": ["La", 0.5, -1.0],
+	"jab_vertical": ["La", 0.31, -1.0],
+	"jab_ombro": ["La", 0.35, -1.0],
+	"direto_esquiva": ["Ra", 0.47, -1.0],
+	"direto_troca": ["La", 0.51, -1.0],
+	"direto_plexo": ["Ra", 0.42, -1.0],
+	"overhand_passo": ["Ra", 0.52, -1.0],
+	"gancho_pivo": ["La", 0.41, 1.0],
+	"gancho_ombro": ["Ra", 0.43, 1.0],
+	"uppercut_intercepta": ["Ra", 0.38, 1.0],
+	"uppercut_curto": ["La", 0.33, 1.0],
+	"cruzado_finta": ["La", 0.54, 1.0],
+	"chute_baixo_passo": ["Rl", 0.45, 1.0],
+	"chute_baixo_externo": ["Rl", 0.43, 1.0],
+	"chute_panturrilha_troca": ["Ll", 0.48, 1.0],
+	"chute_frontal_passo": ["Ll", 0.46, -1.0],
+	"chute_frontal_troca": ["Rl", 0.5, -1.0],
+	"chute_lateral_tras": ["Rl", 0.53, -1.0],
+	"chute_medio_troca": ["Ll", 0.49, 1.0],
+	"chute_medio_pivo": ["Rl", 0.47, 1.0],
+	"chute_alto_passo": ["Rl", 0.56, 1.0],
+	"chute_pergunta_frente": ["Ll", 0.58, 1.0],
+	"joelhada_entrada": ["Lk", 0.44, 1.0],
+	"joelhada_tras": ["Rk", 0.41, 1.0],
+	"joelhada_coxa_interna": ["Rk", 0.36, 1.0],
+	"cotovelada_cruzada": ["Re", 0.42, -1.0],
+	"cotovelada_subida": ["Le", 0.37, -1.0],
+	"cotovelada_corte": ["Le", 0.46, -1.0],
+	"jab_peito": ["La", 0.34, -1.0],
+	"jab_angulo": ["La", 0.37, -1.0],
+	"direto_alto": ["Ra", 0.43, -1.0],
+	"direto_baixo": ["Ra", 0.41, -1.0],
+	"gancho_retorno": ["La", 0.38, 1.0],
+	"gancho_interno": ["Ra", 0.34, 1.0],
+	"uppercut_saida": ["Ra", 0.36, 1.0],
+	"uppercut_costela": ["La", 0.35, 1.0],
+	"cruzado_salto": ["La", 0.45, 1.0],
+	"chute_baixo_dentro": ["Ll", 0.37, 1.0],
+	"chute_panturrilha_frente": ["Ll", 0.39, 1.0],
+	"chute_joelho_falso": ["Rl", 0.52, 1.0],
+	"chute_costela": ["Rl", 0.45, 1.0],
+	"chute_pontape": ["Ll", 0.36, 1.0],
+	"chute_alto_troca": ["Ll", 0.51, 1.0],
+	"joelhada_coxa_frente": ["Lk", 0.34, 1.0],
+	"joelhada_lateral": ["Rk", 0.42, 1.0],
+	"cotovelada_interna": ["Le", 0.36, -1.0],
+	"cotovelada_recuo": ["Re", 0.4, -1.0],
+	"soco_cintura": ["La", 0.32, 1.0],
 	"jab_recuo": ["La", 0.32, -1.0],
 	"direto_passo": ["Ra", 0.46, -1.0],
 	"gancho_longo": ["La", 0.42, 1.0],
@@ -674,6 +1203,11 @@ const KARATE_KICK := {"Rl_h": 92.0, "Rl_k": 112.0, "tw": 30.0, "torso": -8.0, "R
 
 ## Mola de cada junta: [frequência parado, frequência no lance, amortecimento]. Braço e cabeça passam
 ## do ponto e voltam (chicote); tronco e perna pesam.
+# Graus por segundo, no referencial do atleta. A IK ainda pode acertar o ponto de contato.
+const JOINT_SPEED := {
+	"na_s": 980.0, "fa_s": 980.0, "na_e": 1240.0, "fa_e": 1240.0,
+	"nl_h": 810.0, "fl_h": 810.0, "nl_k": 1130.0, "fl_k": 1130.0,
+}
 const SPRING := {
 	"spine": [13.0, 29.0, 0.72], "rib": [10.0, 27.0, 0.80],
 	"nl_pivot": [15.0, 34.0, 0.92], "fl_pivot": [15.0, 34.0, 0.92],
@@ -684,10 +1218,20 @@ const SPRING := {
 	"nl_h": [13.0, 40.0, 0.8], "nl_k": [14.0, 44.0, 0.75], "fl_h": [13.0, 40.0, 0.8], "fl_k": [14.0, 44.0, 0.75],
 }
 ## Socos que mudam de jeito pela escola (`_moves_for`) e as escolas de agarre.
-const PUNCHES := ["jab_recuo", "direto_passo", "gancho_longo", "cruzado_corpo", "overhand_frente", "jab", "direto", "gancho", "gancho_tras", "uppercut", "overhand"]
+const PUNCHES := ["jab_finta", "jab_vertical", "jab_ombro", "direto_esquiva", "direto_troca",
+	"jab_corpo_passo", "direto_desvio", "gancho_gazela", "uppercut_circular", "overhand_curto",
+	"direto_plexo", "overhand_passo", "gancho_pivo", "gancho_ombro", "uppercut_intercepta",
+	"uppercut_curto", "cruzado_finta",
+	"jab_peito", "jab_angulo", "direto_alto", "direto_baixo", "gancho_retorno", "gancho_interno", "uppercut_saida", "uppercut_costela", "cruzado_salto", "soco_cintura",
+	"jab_recuo", "direto_passo", "gancho_longo", "cruzado_corpo", "overhand_frente", "jab", "direto", "gancho", "gancho_tras", "uppercut", "overhand"]
 const GRAPPLER_FAMS := ["wrestler", "greco", "sambo", "judo", "bjj", "sumo"]
 ## Golpes em que a perna sai da lona (o pé deixa de ficar plantado).
-const LEG_FREE := ["chute_lateral_passo", "chute_redondo_frente", "chute_baixo_recuo", "joelhada_diagonal", "chute_baixo_troca", "chute_lateral_alto", "chute_chicote", "joelhada_longa", "chute_diagonal", "chute_curto", "chute_escora", "joelhada_curta", "chute_baixo_frente", "chute_frontal_tras", "chute_alto_frente", "chute_lateral_perna", "chute_crescente", "joelhada_curva", "joelhada_frente",
+const LEG_FREE := ["chute_baixo_passo", "chute_baixo_externo", "chute_panturrilha_troca", "chute_frontal_passo", "chute_frontal_troca",
+	"chute_panturrilha_interno", "chute_baixo_resposta", "chute_frontal_salto", "chute_alto_chicote", "chute_medio_saida", "joelhada_puxada",
+	"chute_lateral_tras", "chute_medio_troca", "chute_medio_pivo", "chute_alto_passo", "chute_pergunta_frente",
+	"joelhada_entrada", "joelhada_tras", "joelhada_coxa_interna",
+	"chute_baixo_dentro", "chute_panturrilha_frente", "chute_joelho_falso", "chute_costela", "chute_pontape", "chute_alto_troca", "joelhada_coxa_frente", "joelhada_lateral",
+	"chute_lateral_passo", "chute_redondo_frente", "chute_baixo_recuo", "joelhada_diagonal", "chute_baixo_troca", "chute_lateral_alto", "chute_chicote", "joelhada_longa", "chute_diagonal", "chute_curto", "chute_escora", "joelhada_curta", "chute_baixo_frente", "chute_frontal_tras", "chute_alto_frente", "chute_lateral_perna", "chute_crescente", "joelhada_curva", "joelhada_frente",
 	"chute_baixo", "chute_corpo", "chute_alto", "chute_frontal", "chute_panturrilha", "chute_obliquo", "joelhada", "joelhada_voadora",
 	"chute_giratorio", "chute_rodado", "superman", "chute_lateral", "chute_machado", "chute_troca", "chute_frontal_rosto",
 	"chute_pergunta", "chute_interno", "joelhada_coxa", "chute_meia_lua", "chute_voador", "chute_gancho"]
@@ -698,9 +1242,9 @@ var rigs: Array = []
 ## e o árbitro abraça, 5 ajoelhado segurando a costela, 6 sentado segurando a perna) e há quanto
 ## tempo acabou.
 var _ko_kind := 0
-## A queda de quem apagou (1.56.0): um roteiro com peso em vez de a mola levar a pose de pé até a
-## deitada. {"i": quem cai, "px", "from": pose no golpe, "ph": fases (ver `_fall_script`),
-## "done": batidas na lona já tocadas, "land": instante da última batida, "bounce": quique}.
+const FallDynamics := preload("res://scripts/ui/fight2d/fall_dynamics.gd")
+## Há um único corpo por queda. Os contatos sonoros são consumidos
+## uma vez, mesmo que a câmera peça a pose várias vezes no quadro.
 var _fall := {}
 ## O árbitro ajoelhado ao lado de quem caiu (0 em pé, 1 ajoelhado).
 var _ref_kneel := 0.0
@@ -725,6 +1269,10 @@ var _round_now := 1
 var _hl_pending := {}
 ## Sangue que pinga e empoça na lona (relógio de cada lutador) e na vista do chão.
 var _drip_t := [0.0, 0.0]
+var _last_target := ["", ""]
+var _threw_at := [-10.0, -10.0]
+var _range_beat := Vector2.ZERO
+var _read_at := [-10.0, -10.0]
 var _pool_t := 0.0
 var _last_k := ""
 var _end_t := 0.0
@@ -746,9 +1294,12 @@ var _sub_draw: Array = []
 var _grabs: Array = []
 var _grab_who := {}
 var _grab_e := 1.0
+var _release_strength := 1.0
 var _grab_p := 1.0
 ## Pose das molas antes das pegadas: as mãos presas são só do desenho, a mola segue a dela.
 var _raw := [{}, {}]
+var _last_grip := [{}, {}]
+var _grip_side := [0.0, 0.0]
 ## Pegadas soltas do quadro, fora das cenas: {who, gr, e, w, direct}. As que não são "direct"
 ## entram e saem aos poucos (a mão solta e pega de novo, em vez de pular).
 var _ik: Array = []
@@ -765,6 +1316,8 @@ var _headlock := false
 var _push := [0.0, 0.0]
 var _push_v := [0.0, 0.0]
 var _impact_momentum := [0.0, 0.0]
+var _last_contact := [{}, {}]
+var _ground_hand := ["", ""]
 var time_scale := 1.0
 var stamina := [1.0, 1.0]
 var _effort_target := [0.0, 0.0]
@@ -781,8 +1334,16 @@ var _azimuth := 0.0
 var _yaw_s := 0.0
 var _yaw_c := 1.0
 var _arc_depth := 0.0
+var _cut_angle := Vector2.ZERO
+var _lane_width := Vector2(1.58, 0.0)
+var _stride_speed := [0.0, 0.0]
+var _brake_load := [Vector2.ZERO, Vector2.ZERO]
+var _side_speed := [0.0, 0.0]
+var _orbit_steps := [0.0, 0.0]
 var _arc_speed := 0.0
 var _angle_advantage := 0.0
+var _escape_side := 0.0
+var _escape_rate := 0.0
 var _center_mix := 0.02
 var _cage_side := 1.0
 var _plum := -1
@@ -793,7 +1354,20 @@ var _grip := ""
 var _forearms := [0.0, 0.0]
 var _motion_cache := {}
 var _schools := ["mma", "mma"]
+var _floor_wear := PackedVector2Array()
 var _fence_panels := {}
+var _near_panels := {}
+var _mat_segments := PackedVector2Array()
+static var _link_tex: ImageTexture
+static var _annuli := {}
+static var _apron_face: FontVariation
+static var RING_IDX := PackedInt32Array([0,1,8,1,9,8,1,2,9,2,10,9,2,3,10,3,11,10,3,4,11,4,12,11,
+	4,5,12,5,13,12,5,6,13,6,14,13,6,7,14,7,15,14,7,0,15,0,8,15])
+const PAD_SHADES := [0.0, 0.08, 0.16, 0.28, 0.53, 0.76, 0.94, 1.0]
+const PAD_INK := [Color("#080b10"), Color("#2b3440"), Color("#40444b"), Color("#22252c"),
+	Color("#13171c"), Color("#090d12"), Color("#08090d"), Color("#020408")]
+static var PAD_IDX := PackedInt32Array([0,1,2,1,3,2,2,3,4,3,5,4,4,5,6,5,7,6,6,7,8,7,9,8,
+	8,9,10,9,11,10,10,11,12,11,13,12,12,13,14,13,15,14])
 var _between := false
 var _ended := false
 var _winner := -1
@@ -811,19 +1385,35 @@ var _org := Color("#C8102E")
 ## branco para as placas escuras e a marca d'água da transmissão.
 var _mark: Texture2D = null
 var _mark_w: Texture2D = null
+var _league_art := ""
+var _circle := false
 ## Circuito com emblema desenhado (ver OrgEmblems) e a segunda cor da casa.
+const Desk = preload("res://scripts/systems/scale_desk.gd")
+var _promoter_info := {}
 var _org_key := ""
 var _org2 := Color("#101216")
 ## Pacote da casa (OrgLook, 1.62.0): painel, filete, corte e letra dos gráficos de TV de toda
 ## organização; `_brand` é a marca colorida das ligas sem emblema próprio (promoções, séries,
 ## liga do presidente e liga rival) e `_brand_w`, a branca, para a lona e a marca d'água.
+const CompetitionTV := preload("res://scripts/ui/fight2d/competition_tv.gd")
+var _broadcast := CompetitionTV.new()
 var _look := {}
 var _brand: Texture2D = null
 var _brand_w: Texture2D = null
+## Placas da grade e da lona (patrocínio, casa, site), a palavra impressa na lona e o nome da
+## transmissão no replay. No Mundo real saem do site da casa (RealOrgs, 3.13.0).
+const ADS := ["VÉRTICE", "IMPACTO", "GARRA"]
+var _ads: Array = ADS.duplicate()
+var _print_word := ""
+var _tv_name := "CAGEPULSE TV"
+## Logo real em cores para os gráficos de TV (Mundo real) e o da lona clara, com a tinta.
+var _brand_tv: Texture2D = null
+var _brand_mat: Texture2D = null
+var _brand_mat_tint := Color.WHITE
 ## Gráficos de TV (TvGfx): a faixa da luta na apresentação e o resultado oficial com os cartões.
 var bout_info := {}
 var result_info := {}
-## Placar da transmissão (só nas noites com marca oficial): sobrenomes, etiqueta de ranking ("C",
+## Placar da transmissão: sobrenomes, etiqueta de ranking ("C",
 ## "4"), linha do cinturão, relógio e round. A tela da luta preenche (`set_scorebug`, `set_clock`).
 var bug := {}
 var _rng := RandomNumberGenerator.new()
@@ -834,10 +1424,20 @@ var stains: Array = []
 ## Replay do nocaute: últimos quadros gravados e o replay em andamento.
 var _hist: Array = []
 var replay: Dictionary = {}
+## A central já é uma repetição. Não repete cada KO em mais dois ângulos.
+var archive_clip := false
 var _replayed := false
 ## Vinheta da transmissão (faixa com a marca da noite) que cobre o corte para o replay, a troca de
 ## tomada e a volta ao vivo.
 const WIPE_S := 0.55
+## Melhores momentos (intervalo e antes da decisão): pontuação mínima do lance (um golpe na
+## cabeça com 30% de dano; o knockdown vale 10), segundos antes e depois do contato e a
+## velocidade da tomada. Na 3.22 a tomada ficou quase no ritmo da luta: a câmera lenta funda
+## fica só perto do contato (a rampa de `_play_replay`), e o bloco inteiro caiu de ~30 s para ~15 s.
+const REEL_MIN := 1.2
+const REEL_LEAD := 1.0
+const REEL_TAIL := 0.85
+const REEL_SPEED := 0.78
 var _wipe := 0.0
 ## Tremor da câmera no golpe forte (deslocamento do quadro).
 var _sh := Vector2.ZERO
@@ -895,11 +1495,18 @@ var _ann_caption := ""
 var _ann_from := [0.0, 0.0]
 var _ann_c := 0.0
 var _ann_said := false
+var _signature := 0
+var _climb_start := 0.0
+var _cele_side := 1.0
+var _cele_origin := 0.0
+var _cele_rhythm := 1.0
+var _victory_end := 0.0
 var _info: Array = []
 ## Nome que vai pintado na lona (a tela põe o do evento).
-var logo := "NOITE DE LUTA"
+var logo := "CAGEPULSE MMA"
 ## Ringue com cordas (regras de ringue e asiáticas) em vez do octógono.
 var ring := false
+var boxing := false
 var production := 1 # ginásio, arena, grande evento
 var announcer: Rig2D
 var doctor: Rig2D
@@ -936,9 +1543,6 @@ var _girl_cam := false
 ## Números do round que a placa do canto mostra: golpes certos e quedas de cada um.
 var _stat := [{"g": 0, "q": 0, "a": 0, "kd": 0, "h": 0, "c": 0, "p": 0}, {"g": 0, "q": 0, "a": 0, "kd": 0, "h": 0, "c": 0, "p": 0}]
 var _stat_r := 1
-## Quadro de impacto do golpe enorme: ponto (em U), tempo que falta.
-var _slam := Vector2.ZERO
-var _slam_t := 0.0
 var _snd_t := 0.0
 ## Som (1.56.0): limite de repetição por canal (o sopro não apaga o golpe, o passo não apaga nada),
 ## a fila do que toca depois (o sopro sai na extensão do golpe; o corpo chega na lona depois da
@@ -952,28 +1556,71 @@ var _ci: CanvasItem
 var _lay_back: Control
 var _lay_dof: ColorRect
 var _lay_actors: Control
+var _lay_rail: Control
 var _lay_grade: ColorRect
 ## Diretor de TV: o plano da vez (0 aberto, 1 médio, 2 fechado, 3 pela grade), há quanto tempo
 ## está no ar e quanto deve durar. Troca em corte seco entre um lance e outro.
 ## Grade que balança quando alguém é jogado nela ou apanha encostado (amplitude e fase, em U).
 var _fence_wob := 0.0
-var _fence_t := 0.0
+# Deslocamento e velocidade da malha em unidades do palco, um par por lado.
+var _net_left := Vector2.ZERO
+var _net_right := Vector2.ZERO
+var _net_y := Vector2(3.7, 3.7)
+## Centro da pressão no eixo de profundidade e deslocamento de cada
+## corda (de baixo para cima). A velocidade fica só no palco ao vivo.
+var _net_depth := Vector2.ZERO
+var _cables: Array[Vector4] = [Vector4.ZERO, Vector4.ZERO]
+var _cable_speed: Array[Vector4] = [Vector4.ZERO, Vector4.ZERO]
+var _rope_ink := PackedColorArray()
+var _light_a := Color("#80BFFF")
+var _light_b := Color("#FFD898")
+var _mat_face := Color("#E1E1DA")
+var _mat_edge := Color("#818E9B")
+var _pad_leather := Color("#182335")
+var _paint_accent := Color("#CAD6DF")
+var _belt_night := false
+var _apron_pattern := 0
 ## Linhas da ficha técnica de cada um: cartel, idade, altura, envergadura e base.
+var _scale_kg: Array = []
 var _tape: Array = []
 ## 1.64.0, pacote de TV do UFC (UfcTv): os dois lutadores, o mundo, a bandeira emprestada para
 ## desenhar no próprio canvas, os retratos da ficha técnica e os números do round vindos do motor.
 var _fgt: Array = []
+var _temper := [Vector3.ZERO, Vector3.ZERO]
 var _wld: GameWorld = null
 var _flagp: FlagView = null
 var _tape_pics: Array = []
 var _rs_eng: Array = []
 var _plan := 1
+var _pan_speed := 0.0
+var _wide_until := 0.0
+var _track_speed := 0.0
+var _track_speed_v := 0.0
+var _pan_lead := 0.0
 var _plan_t := 0.0
 var _plan_len := 4.0
 
 
 func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8102E")) -> void:
+	if boxing:
+		ring = false
+		boxing = false
 	_snd_rng.randomize()
+	_net_left = Vector2.ZERO
+	_net_right = Vector2.ZERO
+	_net_y = Vector2(3.7, 3.7)
+	_net_depth = Vector2.ZERO
+	_cables.fill(Vector4.ZERO)
+	_cable_speed.fill(Vector4.ZERO)
+	_venue_colors({})
+	_fence_wob = 0.0
+	_lens_distance = CAM_D
+	_lens_height = EYE_H
+	_lens_focus = 0.0
+	_azimuth = 0.0
+	_reset_stride()
+	_eng = 0.0
+	_eng_hold = 0.0
 	_schools = [fa.base, fb.base]
 	rigs = [Rig2D.from_fighter(w, fa, 1.0), Rig2D.from_fighter(w, fb, -1.0)]
 	for i in 2:
@@ -1000,7 +1647,11 @@ func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8
 	_org = org_color
 	_info = []
 	_tape = []
+	_scale_kg = []
 	_fgt = [fa, fb]
+	for i in 2:
+		var traits := Persona.profile(_fgt[i])
+		_temper[i] = Vector3(float(traits.composure), float(traits.boldness), float(traits.discipline))
 	_wld = w
 	if _flagp == null:
 		_flagp = FlagView.new()
@@ -1050,9 +1701,57 @@ func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8
 		c.reset_feet()
 		_dress_coach(c, w, [fa, fb][i], i)
 		coaches.append(c)
-	# A apresentação do round também tem sorteio independente.
+	_present_round(2)
+
+
+## Equipamento e identidade exclusivos do boxe. As escolhas ficam
+## no palco e não alteram a ficha do atleta ou uma carreira de MMA.
+func setup_boxing(w: GameWorld, fa: Fighter, fb: Fighter, stage: String = "ranked") -> void:
+	setup(w, fa, fb, Color("#D61D3A"))
+	boxing = true
+	ring = true
+	production = 2
+	custom_minimum_size = Vector2(0, 236)
+	apply_identity({"key": "boxe", "name": "CagePulse Boxe", "logo": "BOXE", "c1": _org, "c2": Color("#D4AD62"), "stage": stage})
+	_brand = OrgEmblems.mark_texture("BOXE", "escudo", _org, _org2, 160, false, "estrela")
+	_brand_w = OrgEmblems.mark_texture("BOXE", "escudo", _org, _org2, 128, true, "estrela")
+	_schools = ["boxe", "boxe"]
+	for i in 2:
+		var r: Rig2D = rigs[i]
+		var f: Fighter = _fgt[i]
+		r.boxing = true
+		r.style_motion.set_boxing(String(f.look.get("bx_style", "equilibrado")))
+		r.pose = r.stance()
+		r.reset_feet()
+		r.glove = Color("#E6293B") if i == 0 else Color("#2E63CD")
+		r.boxing_boot = Color("#161D29") if (f.face_seed & 1) == 0 else Color("#E5E2D7")
+		# Dois kits iguais ainda devem ser distinguíveis de costas.
+		if i == 1 and r.boxing_boot == rigs[0].boxing_boot:
+			r.boxing_boot = Color("#202940") if r.boxing_boot.get_luminance() > 0.4 else Color("#E5E2D7")
+		# Mais enchimento na superfície de impacto. A correção de
+		# alcance usa esta mesma escala para posicionar o pulso.
+		r.hand_size *= 1.13
+		r.kit_cut = "board"
+		r.kit_fabric = 1
+		r.kit_band = true
+		r.kit_stripe = true
+		r.kit_width = 1.22
+		if r.shorts.get_luminance() < 0.23 and r.trim.get_luminance() < 0.23:
+			r.trim = Color("#E2C47A")
+		var label: String = preload("res://scripts/systems/boxing_world.gd").STYLES.get(f.look.get("bx_style", ""), "Boxe")
+		_info[i]["sub"] = "%s  ·  %s  ·  %s" % [f.record_text(), f.nation, I18n.t(label)]
+	ref.shirt = Color("#8EAEC6")
+	ref.hand = Color("#DEE6EB")
+	ref.shorts = Color("#12151D")
+
+
+## Escala da equipe do evento. Cada profissional reaparece com a mesma
+## fisionomia no mesmo evento, sem consumir o sorteio esportivo.
+func _present_round(n: int) -> void:
+	_girl_n = n
 	var gr := RandomNumberGenerator.new()
-	gr.seed = hash([fa.id, fb.id, "ring_girl"])
+	var event_seed := str(_ev.id) if _ev != null else str([_fgt[0].id, _fgt[1].id])
+	gr.seed = hash([event_seed, _org_key, "placa", posmod(n - 2, 4)])
 	girl = Rig2D.ring_girl(gr)
 	girl.plant = true
 	girl.px = -(ARENA + 9.0)
@@ -1071,22 +1770,57 @@ func set_event(w: GameWorld, ev: FightEvent) -> void:
 		logo = ev.name.rstrip("0123456789 ").to_upper()
 	# Identidade da organização: cor da casa, sigla na lona e ringue ou octógono.
 	var ident := Promotions.identity(w, ev)
-	ring = not bool(Promotions.rules(w, ev).get("cage", true))
+	var rules := Promotions.rules(w, ev)
+	ring = not bool(rules.get("cage", true))
 	apply_identity(ident)
+	# Mundo real: gaiola circular quando o regulamento da casa pede (3.13.0).
+	if bool(rules.get("circle", false)) and not ring:
+		_circle = true
 
 
 ## Cor, sigla e logo oficial da casa (ver Promotions.identity). As ferramentas chamam direto.
 func apply_identity(ident: Dictionary) -> void:
 	_org = ident.get("c1", _org)
 	logo = I18n.t(String(ident.get("logo", logo)))
+	_floor_wear.clear()
 	_mark = OrgMarks.logo(ident)
 	_mark_w = OrgMarks.logo(ident, true)
+	_promoter_info = Desk.profile(String(ident.get("league", ident.get("key",""))), String(ident.get("name","")))
 	_org_key = String(ident.get("key", ""))
 	_org2 = ident.get("c2", _org2)
+	_league_art = OrgMarks.league(ident)
+	_circle = _league_art == "one" and not ring
+	for rig: Rig2D in rigs:
+		rig.league_belt = _league_art
+	_venue_colors(ident)
 	_look = OrgLook.of(ident)
+	_broadcast.configure(_look)
 	_brand = null
 	_brand_w = null
-	if _mark == null and not OrgEmblems.has(_org_key):
+	_brand_tv = null
+	_brand_mat = null
+	# Mundo real: o logo oficial da casa na lona, na grade e nos gráficos (3.13.0).
+	var real := RealOrgs.of(ident) if _mark == null else {}
+	_ads = ADS.duplicate()
+	_print_word = ""
+	_tv_name = "CAGEPULSE TV"
+	if not real.is_empty():
+		var site := String(real.get("site", "")).trim_prefix("www.").trim_prefix("jp.").to_upper()
+		var spon := String(real.get("patrocinio", "")).to_upper()
+		var canal := String(real.get("canal", "")).get_slice(" · ", 0).to_upper()
+		_ads[0] = spon if spon != "" else site
+		_ads[2] = site if site != "" else _ads[2]
+		_print_word = site
+		if canal != "":
+			_tv_name = canal
+	if not real.is_empty() and RealOrgs.has_logo(real):
+		_brand = RealOrgs.logo(real, "escuro")
+		_brand_w = RealOrgs.logo(real, "branco")
+		_brand_tv = _brand
+		var mat := RealOrgs.canvas_logo(real)
+		_brand_mat = mat[0]
+		_brand_mat_tint = mat[1]
+	elif _mark == null and not OrgEmblems.has(_org_key):
 		_brand = OrgLook.mark(_look, 160)
 		_brand_w = OrgLook.mark(_look, 128, true)
 	_bake_key = Vector2.ZERO
@@ -1154,13 +1888,17 @@ func _dress_coach(c: Rig2D, w: GameWorld, f: Fighter, i: int) -> void:
 func _tint_girl() -> void:
 	if girl == null:
 		return
-	girl.shorts = _org
-	girl.trim = Color("#F1F0EC") if _org.get_luminance() < 0.55 else Color("#16171B")
+	girl.shorts = [_org, _org2, _org.darkened(0.28), Color("#E2DED3")][posmod(_girl_n - 2, 4)]
+	girl.trim = Color("#F1F0EC") if girl.shorts.get_luminance() < 0.55 else Color("#16171B")
+	if absf(girl.shorts.get_luminance() - _org.get_luminance()) > 0.2:
+		girl.trim = _org
 
 
 static func production_for(w: GameWorld, ev: FightEvent) -> int:
 	if ev.tier == 0:
 		return 0
+	if Leagues.is_league_event(ev) and RealWorld.is_real(w) and OrgMarks.league(Promotions.identity(w, ev)) != "":
+		return 2
 	if ev.tier == 1:
 		return 1
 	if w.is_president() and w.user_team() != null:
@@ -1226,9 +1964,26 @@ func idle() -> bool:
 	return _act.is_empty() and _queue.is_empty() and replay.is_empty()
 
 
+func is_counting() -> bool:
+	return _act.has("count")
+
+
+func count_clock() -> float:
+	# O motor já reservou esse tempo até o próximo lance. Acompanhe
+	# o árbitro para não esperar os mesmos segundos de novo na volta.
+	var elapsed := minf(float(_act.count), _boxing_count())
+	return float(_act.b.t) + (elapsed if _act.type == "kd" else 0.0)
+
+
 ## Apresentação em andamento: a tela segura o relógio do round até ela acabar.
 func holding() -> bool:
-	return _intro_p() >= 0.0
+	# No primeiro quadro o relógio pode rodar antes do palco. O sino
+	# ainda não tocou se a abertura continua no início da fila.
+	if _intro_p() >= 0.0:
+		return true
+	if _queue.is_empty() or not intro or AppSettings.reduce_motion or not is_visible_in_tree():
+		return false
+	return _queue[0].type == "round" and int(_queue[0].get("n", 1)) == 1
 
 
 ## O locutor abrindo a noite no meio do octógono (antes da apresentação dos lutadores).
@@ -1267,16 +2022,28 @@ func _loc_tick(d: float) -> void:
 ## falas (1.73): primeiro o canto, de onde vem e por quem luta; depois o apelido e o nome, com a
 ## torcida e o gesto dele no canto (o ritual de cada um, ver `_ritual_pose`).
 func _intro_calls(p: float) -> void:
+	# Não levar a legenda de um nome para o plano do outro canto.
+	if p >= 0.22 and (_intro_said & 16) == 0:
+		_intro_said |= 16
+		_caption_t = 0.0
+	if p >= 0.44:
+		if (_intro_said & 32) == 0:
+			_intro_said |= 32
+			_caption_t = 0.0
+		return
 	for i in 2:
 		var ep := (p - float(_slot(i)) * 0.22) / 0.22
+		if ep >= 1.0:
+			continue
 		var info: Dictionary = _info[i]
-		if ep >= 0.5 and (_intro_said & (1 << i)) == 0:
+		if ep >= 0.46 and (_intro_said & (1 << i)) == 0:
 			_intro_said |= 1 << i
 			_say(_call_line(i), 1.3)
-		elif ep >= 0.72 and (_intro_said & (1 << (i + 2))) == 0:
+		elif ep >= 0.68 and (_intro_said & (1 << (i + 2))) == 0:
 			_intro_said |= 1 << (i + 2)
 			var nick := String(info["nick"])
 			_say("“%s%s!”" % [(nick.to_upper() + "... ") if nick != "" else "", String(info["name"])], 1.5)
+			_hype = maxf(_hype, 0.89 if info.get("champ", false) else 0.64)
 			_crowd_react("grito" if bool(info.get("champ", false)) or i == 0 else "aplauso", -6.0)
 
 
@@ -1335,6 +2102,11 @@ func _damage_state(b: Dictionary) -> void:
 	for i in 2:
 		var r: Rig2D = rigs[i]
 		var before := r.cut
+		if b.has("marks"):
+			r.face_marks = FightDamage.unpack_marks(int(b.marks[i]))
+		if b.has("winded"):
+			r.winded = clampf(float(b.winded[i]), 0.0, 1.0)
+			r.sting = clampf(float(b.sting[i]), 0.0, 1.0)
 		if b.has("cut"):
 			r.cut = maxf(before, float(b["cut"][i]))
 		if b.has("head"):
@@ -1377,6 +2149,10 @@ func _damage_state(b: Dictionary) -> void:
 
 ## Se a transmissão saltar a preparação, registra o lance uma única vez.
 func _settle_strike() -> void:
+	if _act.get("type") == "queda" and _act.b.get("ok", false) and not _act.hit:
+		_damage_state(_act.b)
+		_act.hit = true
+		return
 	if _act.get("type", "") not in ["golpe", "gnp"] or _act.get("hit", false):
 		return
 	_record_strike(int(_act["side"]), _act["b"])
@@ -1387,7 +2163,11 @@ func _settle_strike() -> void:
 ## O placar só muda quando o gesto termina de chegar. Os lances pulados
 ## pela aceleração usam o mesmo contador durante a aplicação silenciosa.
 func _record_strike(side: int, b: Dictionary) -> void:
+	event_shown.emit(b)
 	var row: Dictionary = _stat[side]
+	_last_target[1 - side] = b.get("z", "head")
+	_threw_at[side] = _time
+	_read_at[1 - side] = _time
 	row["a"] = int(row.get("a", 0)) + 1
 	if not bool(b.get("hit", b["type"] == "gnp")):
 		return
@@ -1409,8 +2189,11 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 		rock = b["rock"].duplicate()
 	var type := String(b["type"])
 	var side := int(b["side"])
-	if silent or type not in ["golpe", "gnp"] or not bool(b.get("hit", false)):
+	var pending := (type in ["golpe", "gnp"] and bool(b.get("hit", false))) or (type == "queda" and bool(b.get("ok", false)))
+	if silent or not pending:
 		_damage_state(b)
+	if type not in ["golpe", "gnp"]:
+		event_shown.emit(b)
 	if bool(st["cage"]) and (not was_cage or b.get("switch", false)) and side >= 0:
 		# Quem leva para a grade empurra o outro: a grade fica atrás de quem é empurrado.
 		_cage_side = -1.0 if int(b.get("control", side)) == 1 else 1.0
@@ -1440,6 +2223,9 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 		"round":
 			for r: Rig2D in rigs:
 				r.ko = false
+			_last_contact = [{}, {}]
+			_ground_hand = ["", ""]
+			_impact_momentum = [0.0, 0.0]
 			if int(b.get("n", 1)) > 1:
 				_stat = [{"g": 0, "q": 0, "a": 0, "kd": 0, "h": 0, "c": 0, "p": 0}, {"g": 0, "q": 0, "a": 0, "kd": 0, "h": 0, "c": 0, "p": 0}]
 			_stat_r = int(b.get("n", 1))
@@ -1455,6 +2241,7 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 			_replayed = false
 			_cx = 0.0
 			_plum = -1
+			_reset_stride()
 			for i in 2:
 				(rigs[i] as Rig2D).dir = 1.0 if i == 0 else -1.0
 		"fim_round":
@@ -1462,7 +2249,11 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 			_bt = 0.0
 			_rs_eng = b.get("rs", [])
 			_stab = {}
-			_girl_n = int(b.get("n", 1)) + 1
+			var next := int(b.get("n", 1)) + 1
+			if not silent and _fgt.size() == 2:
+				_present_round(next)
+			else:
+				_girl_n = next
 		"medico":
 			_medical_side = side
 		"clinch":
@@ -1473,7 +2264,9 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 			_ended = true
 			_winner = side
 			_method = "medical" if b.get("medical", false) else String(b.get("m", ""))
-			_follow = int(b.get("follow", 0)) if _method == "KO" else 0
+			if boxing and _method in ["DU", "DD", "DM"]:
+				_method = "DEC"
+			_follow = int(b.get("follow", 0)) if _method == "KO" and not boxing else 0
 			_follow_hit = 0
 			_walk = bool(b.get("walk", false))
 			_fin_how = String(b.get("how", ""))
@@ -1494,11 +2287,44 @@ func _start(b: Dictionary) -> void:
 			d *= 0.82 if k in KICKS else 0.78
 		if b.has("intercept"):
 			d *= 0.92 if b.intercept == "check" else 0.84
+	elif type == "aperta":
+		d = (0.94 if b.get("sub", "") in FightEngine.CHOKES else 0.66) - 0.082 * float(b.get("leverage", 0.0))
 	elif type == "disputa":
 		d = 0.93 if b.attempt == "sobe" and b.partial else (0.61 if b.attempt == "trava" else 0.74)
 	elif type == "solta" and b.get("exit", "") == "giro":
 		d = 0.74
+	if type in ["golpe", "gnp"]:
+		# A duração vem do atleta naquele momento. O quadro de contato
+		# permanece na fase da técnica, inclusive na reprodução lenta.
+		d *= clampf(0.01 * float(b.get("cadence", 100)), 0.88, 1.37)
+		if k.begins_with("jab"):
+			d *= 0.94
+		elif k in SPINS or k in ["overhand", "superman", "chute_alto"]:
+			d *= 1.07
+		elif type == "gnp":
+			d *= 0.98 + 0.12 * float(b.get("posture", 0.5))
+	var count := 0
+	if boxing and (type == "kd" or (type == "fim" and _method == "KO")):
+		count = 10 if type == "fim" else clampi(int(b.get("count", 8)), 8, 9)
+		d = 0.65 + float(count) + 0.43
 	_act = {"type": type, "side": int(b["side"]), "b": b, "p": 0.0, "dur": d, "hit": false}
+	if count > 0:
+		_act["count"] = count
+	if st.pos != "chao":
+		_ground_hand = ["", ""]
+	elif type in ["gnp", "golpe"]:
+		# A rajada inteira pode compartilhar o mesmo segundo do motor.
+		# A mão de apoio fica livre no lance seguinte, nunca no meio dele.
+		var side := clampi(int(b["side"]), 0, 1)
+		var hitter: Rig2D = rigs[side]
+		var hand := String(_ground_hand[side])
+		if hand == "":
+			hand = hitter.rear() + "a"
+		elif b.get("gk", "") != "joelhada":
+			hand = "fa" if hand == "na" else "na"
+		_act["arm"] = hand
+		if b.get("gk", "") != "joelhada":
+			_ground_hand[side] = hand
 	if _prev["pos"] == "chao" and st["pos"] == "chao" and type in ["passa", "repoe", "raspa"]:
 		_act["from_floor"] = []
 		for r: Rig2D in rigs:
@@ -1514,7 +2340,8 @@ func _start(b: Dictionary) -> void:
 	if type in ["golpe", "finta"] and String(st["pos"]) == "solto":
 		_eng_side = clampi(int(b["side"]), 0, 1)
 		var idle_gap: float = GAP[clampi(int(st["dist"]), 0, 2)]
-		_eng_gap = _hit_gap(k, String(b.get("z", "head"))) if type == "golpe" else maxf(HIT_GAP["chute"], idle_gap - 0.9)
+		var target := String(b.get("z", "head"))
+		_eng_gap = _attack_gap(_eng_side, k, target) if type == "golpe" else maxf(HIT_GAP["chute"], idle_gap - 0.9)
 	_act_n += 1
 	_focus = -1
 	_director_on(type, k)
@@ -1570,7 +2397,10 @@ func _start(b: Dictionary) -> void:
 			if b.get("referee", false):
 				_say("Sem ação no chão, o árbitro manda os dois levantarem.", 1.8)
 		"kd":
-			(rigs[1 - clampi(int(b["side"]), 0, 1)] as Rig2D).ko = true
+			# O knockdown conserva a reação defensiva. Os olhos e a
+			# postura não devem permanecer apagados até a volta à guarda.
+			var down: Rig2D = rigs[1 - clampi(int(b["side"]), 0, 1)]
+			down.wince = 1.0
 			_say("KNOCKDOWN!", 1.6, true)
 			_highlight(10.0)
 			_shake = 1.0
@@ -1578,9 +2408,11 @@ func _start(b: Dictionary) -> void:
 			_hype = 1.0
 			Sfx.vibrate(40)
 			_crowd_react("grito", -3.0)
-			_sound_later(KD_HIT * float(DUR["kd"]), "queda_ko", -7.0, "lona")
+			_act["fall"] = _loose_body(1 - clampi(int(b["side"]), 0, 1), -1)
 		"fim":
 			_caption_for(b)
+			if count > 0:
+				_caption_t = 0.0
 			_hype = 1.0
 			_end_t = 0.0
 			_ko_at = _rec_clock
@@ -1603,14 +2435,15 @@ func _start(b: Dictionary) -> void:
 			if _method == "KO" and int(b["side"]) >= 0:
 				var out: Rig2D = rigs[1 - int(b["side"])]
 				out.ko = true
-				# O protetor bucal voa no nocaute.
-				var jo := out.joints(0.0, 0.0, 1.0)
-				var hp: Vector2 = jo["head"]
-				_fx.append({"t": 0.0, "kind": "mouth", "x": hp.x, "y": -hp.y, "pw": 1.0, "v": -out.dir, "seed": _rng.randi() % 1000})
+				# O protetor normalmente fica preso. A exceção é estável no replay.
+				if float(b.get("shock", 0.0)) > 1.55 and _hash01(_act_n, out.face.hash()) < 0.19:
+					var jo := out.joints(0.0, 0.0, 1.0)
+					var hp: Vector2 = jo["head"]
+					_fx.append({"t": 0.0, "kind": "mouth", "x": hp.x, "y": -hp.y, "pw": 1.0, "v": -out.dir, "seed": _rng.randi() % 1000})
 			if _method in ["KO", "TKO"]:
 				_slowmo = 1.0
-				_shake = 1.2
-				_flash = 1.0
+				_shake = 0.34 if _method == "KO" else 0.12
+				_flash = 0.08 if _method == "KO" else 0.0
 				_crowd_react("explode", 0.0)
 				# Quem apagou em pé cai com peso; o som do corpo sai quando ele bate na lona.
 				_fall = {}
@@ -1625,11 +2458,13 @@ func _start(b: Dictionary) -> void:
 			elif _method == "FIN":
 				_crowd_react("explode", -3.0)
 				if _fin_how in ["", "tap"]:
-					_sound("bate", -8.0, "bate", 0.5)
+					_sound_later(0.14, "bate", -9.0, "bate")
+					_sound_later(0.32, "bate", -11.0, "bate")
+					_sound_later(0.50, "bate", -13.0, "bate")
 		"fin":
 			_begin_sub(b)
 			if bool(b.get("lock", false)):
-				_say("ENCAIXOU!", 1.3, true)
+				_say(Styles.sub(String(b.get("sub", ""))).get("name", "Encaixe").to_upper(), 1.45)
 				_hype = maxf(_hype, 0.7)
 			elif int(b.get("chain", 0)) > 0:
 				_say("EMENDOU!", 0.9)
@@ -1639,8 +2474,6 @@ func _start(b: Dictionary) -> void:
 				_begin_sub(b)
 				_sub["lock"] = true
 			_hype = maxf(_hype, 0.75 + 0.1 * float(b.get("n", 1)))
-			if int(b.get("n", 1)) < int(b.get("of", 1)):
-				_say("AINDA RESISTE!", 0.8)
 		"clinch":
 			if bool(b.get("switch", false)):
 				_say("INVERSÃO NA GRADE" if _grip == "grade" else "TROCOU A PEGADA", 0.8)
@@ -1649,9 +2482,6 @@ func _start(b: Dictionary) -> void:
 		"pega_pescoco":
 			_headlock = true
 			_begin_sub(b)
-		"queda":
-			if bool(b.get("ok", false)) and String(b.get("td", "")) in THROWS:
-				_shake = 0.6
 
 
 ## Prepara a cena da finalização do lance `b` (tentativa, ou a pegada de pescoço que vem antes).
@@ -1661,7 +2491,7 @@ func _begin_sub(b: Dictionary) -> void:
 		return
 	var a := clampi(int(b["side"]), 0, 1)
 	var key := SubScenes.key_for(String(b.get("sub", "")), int(st["top"]) == a, String(st["g"]), _headlock)
-	_sub = {"key": key, "a": a, "lock": bool(b.get("lock", false)), "s": st.duplicate(), "sprawl": _headlock}
+	_sub = {"key": key, "technique": String(b.get("sub", "")), "a": a, "lock": bool(b.get("lock", false)), "s": st.duplicate(), "sprawl": _headlock}
 
 
 func _caption_for(b: Dictionary) -> void:
@@ -1670,7 +2500,7 @@ func _caption_for(b: Dictionary) -> void:
 		return
 	var m := String(b.get("m", ""))
 	if m == "FIN" and String(b.get("how", "")) == "sleep":
-		_say("APAGOU! FINALIZAÇÃO TÉCNICA!", 99.0, true)
+		_say("FINALIZAÇÃO TÉCNICA", 99.0, true)
 		return
 	_say({"KO": "NOCAUTE!", "TKO": "NOCAUTE TÉCNICO!", "FIN": "FINALIZAÇÃO!"}.get(m, "FIM DE LUTA"), 99.0, true)
 
@@ -1699,7 +2529,6 @@ func _process(delta: float) -> void:
 			_stab = {}
 	_flash = maxf(0.0, _flash - delta * 5.0)
 	_wipe = maxf(0.0, _wipe - delta)
-	_slam_t = maxf(0.0, _slam_t - delta)
 	_snd_t = maxf(0.0, _snd_t - delta)
 	_tick_sound(delta)
 	_punch = maxf(0.0, _punch - delta * 3.5)
@@ -1708,12 +2537,14 @@ func _process(delta: float) -> void:
 		_time += dt
 		_play_replay(delta)
 		return
-	# Intervalo: o melhor momento do round em câmera lenta, enquanto eles vão para o canto.
+	# Intervalo: o melhor momento do round, enquanto eles vão para o canto. Só passa um lance
+	# que valha o replay; a entrada corre quase no ritmo da luta e a câmera lenta fica no contato.
 	if _corner_on() and _bt >= 0.5 and not _best.is_empty() and not bool(_best.get("played", false)) and _queue.is_empty() \
 			and production >= 1 and time_scale < 2.0 and not AppSettings.reduce_motion and _medical_side < 0:
 		_best["played"] = true
 		var at := float(_best["at"])
-		_start_replay(_best["frames"], [[at - 1.4, at + 1.3, 0.42, at - 0.1]], {"hl": true, "snap": _frame(0.0)})
+		if float(_best.get("score", 0.0)) >= REEL_MIN:
+			_start_replay(_best["frames"], [[at - REEL_LEAD, at + REEL_TAIL, REEL_SPEED, at - 0.1]], {"hl": true, "snap": _frame(0.0)})
 		if not replay.is_empty():
 			_caption_t = 0.0
 			return
@@ -1726,7 +2557,16 @@ func _process(delta: float) -> void:
 		_end_t += dt
 		_tick_announce(dt)
 		_tick_follow()
-	var speed := time_scale * (1.0 + 0.22 * float(_queue.size()))
+	# No ritmo normal uma série não vira uma corrida para esvaziar a fila.
+	# Acelera levemente só quando já há mais de um lance esperando.
+	var backlog := float(_queue.size())
+	var speed := time_scale * (1.0 + 0.22 * backlog)
+	if time_scale <= 1.0:
+		speed = time_scale * (1.0 + minf(0.085, 0.034 * maxf(0.0, backlog - 2.0)))
+	# A contagem acompanha a velocidade que a pessoa escolheu, mas
+	# o acúmulo de golpes na fila não encurta o exame do árbitro.
+	if _act.has("count"):
+		speed = minf(2.0, time_scale)
 	var outgoing := {}
 	var posed_at_contact := false
 	if not _act.is_empty():
@@ -1752,24 +2592,55 @@ func _process(delta: float) -> void:
 			var at := _contact_time(String(_act["b"].get("k", "")))
 			_act["carry"] = float(_act["p"]) - at
 			_act["p"] = at
+			# Mede o vetor da própria luva/canela no último passo, antes de
+			# travar a articulação. Ignora poses sem uma ponta definida.
+			var striker := clampi(int(_act.side), 0, 1)
+			_act["last_tip"] = _strike_tip(striker, String(_act.b.get("k", "")))
+			var defender: Rig2D = rigs[1 - striker]
+			_act["last_target"] = _impact_center(defender, defender.joints(0.0, 0.0, 1.0), String(_act.b.get("z", "head")))
 			_animate(dt)
 			posed_at_contact = true
 			_impact()
+		# A projeção machuca na chegada à lona, no mesmo limiar da
+		# batida em _takedown. Pular a cena liquida o contato uma vez.
+		if _act.type == "queda" and not _act.hit and smoothstep(0.5, 0.8, _act.p) > 0.6:
+			_settle_strike()
 		# Combinação: o golpe seguinte do mesmo lutador sai antes do anterior voltar inteiro.
-		var chain := String(_act["type"]) in ["golpe", "gnp"] and float(_act["p"]) >= 0.68 and _queue.size() > 0 \
+		var release := 0.755 if _act.b.get("k", "") in KICKS else (0.72 if _act.type == "gnp" else 0.695)
+		if _act.type == "golpe" and _act.hit and not _queue.is_empty() and _queue[0].type == "golpe" and st.pos == "solto":
+			release = _combination_release(_act.b,_queue[0],release)
+		var chain := not posed_at_contact and bool(_act.hit) and String(_act["type"]) in ["golpe", "gnp"] and float(_act["p"]) >= release and _queue.size() > 0 \
 			and String((_queue[0] as Dictionary)["type"]) == String(_act["type"]) and int((_queue[0] as Dictionary)["side"]) == int(_act["side"])
 		# A resposta parte da defesa, com o rival ainda recolhendo o braço.
 		# A guarda do defensor é o quadro inicial do golpe dele.
 		var interrupt: bool = not posed_at_contact and _act.type == "golpe" and _act.hit and _act.p >= 0.66 and not _queue.is_empty() and _queue[0].has("intercept") and _queue[0].side != _act.side
-		if float(_act["p"]) >= 1.0 or chain or interrupt:
+		# Se a queda já chegou junto com o golpe, transfere o corpo à
+		# física durante a reação. Antes, ele voltava à guarda e só
+		# então começava a cair. A gravação ainda contém o contato.
+		var drop := false
+		if not posed_at_contact and _act.type == "golpe" and _act.hit and _act.b.get("hit", false) and st.pos == "solto" and not _queue.is_empty():
+			var next: Dictionary = _queue[0]
+			var ko: bool = next.type == "fim" and next.get("m", "") in ["KO", "TKO"] and next.get("ko", "") not in ["em_pe", "corpo", "perna", "chao"] and not next.get("medical", false)
+			var elapsed := (float(_act.p) - _contact_time(String(_act.b.get("k", "")))) * float(_act.dur)
+			drop = int(next.side) == int(_act.side) and (ko or next.type == "kd") and elapsed >= 0.071
+		if float(_act["p"]) >= 1.0 or chain or interrupt or drop:
 			if interrupt:
 				outgoing = (rigs[int(_queue[0].side)] as Rig2D).pose.duplicate()
 			elif chain and st["pos"] == "solto":
 				outgoing = (rigs[int(_act["side"])] as Rig2D).pose.duplicate()
 			var was_ko := String(_act["type"]) == "fim" and _method in ["KO", "TKO", "FIN"]
+			if was_ko and _act.has("count"):
+				_caption_for(_act.b)
 			if String(_act["type"]) == "kd" and not _ended:
 				for r: Rig2D in rigs:
 					r.ko = false
+				# Alguns recortes terminam aqui. Conserva a posição de
+				# chegada também no quadro de espera da transmissão.
+				var guard := String(_act.get("chase", ""))
+				if guard != "":
+					st.merge({"pos":"chao", "g":guard, "top":_act.side}, true)
+					var down: Rig2D = rigs[1 - int(_act.side)]
+					_cx = clampf(down.px + down.dir * 0.8, -ARENA + 4.0, ARENA - 4.0)
 			if bool(_act.get("intro", false)):
 				_say("ROUND 1", 1.2)
 				_sound("sino_round", -6.0, "sino", 0.5)
@@ -1777,7 +2648,7 @@ func _process(delta: float) -> void:
 					Sfx.music("", 2.4)
 			_act = {}
 			_focus = -1
-			if was_ko and not _replayed and _hist.size() > 30 and not AppSettings.reduce_motion:
+			if was_ko and not archive_clip and not _replayed and _hist.size() > 30 and not AppSettings.reduce_motion:
 				_replayed = true
 				var at := _ko_at if _ko_at >= 0.0 else _rec_clock - 2.2
 				if _method == "FIN":
@@ -1811,17 +2682,37 @@ func _process(delta: float) -> void:
 	_shake = maxf(0.0, _shake - delta * 2.5)
 	_kick_v += (-160.0 * _kick - 16.0 * _kick_v) * delta
 	_fence_wob = maxf(0.0, _fence_wob - delta * 1.6)
-	_fence_t += delta
+	_tension_step(delta)
 	_kick = clampf(_kick + _kick_v * delta, -0.5, 0.5)
 	_caption_t -= delta
 	_tick_fx(delta)
 	# Histórico em 30 amostras/s, limitado a 4,2 s; a animação segue a taxa da tela.
 	_record_tick += dt
-	if _record_tick >= 1.0 / 30.0 or _hist.is_empty():
+	if not archive_clip and (_record_tick >= 1.0 / 30.0 or _hist.is_empty()):
 		if is_visible_in_tree():
 			_record(_record_tick)
 		_record_tick = 0.0
 	queue_redraw()
+
+
+## Emenda a troca de mãos quando a rotação do primeiro golpe já
+## carregou o segundo. A mesma mão precisa dobrar antes de sair de novo.
+static func _combination_release(first: Dictionary, next: Dictionary, fallback: float) -> float:
+	if first.side != next.side or int(next.get("ci",0)) < 1:
+		return fallback
+	var start := String(first.get("k",""))
+	var end := String(next.get("k",""))
+	if not CONTACT.has(start) or not CONTACT.has(end) or start in SPINS or end in SPINS:
+		return fallback
+	var a := String(CONTACT[start][0])
+	var b := String(CONTACT[end][0])
+	if not a.ends_with("a") or not b.ends_with("a"):
+		return fallback
+	var reset := 0.0
+	if not first.get("hit",false):
+		reset = 0.032 if first.get("def","") in ["cover","block","parry"] else 0.078
+	var point := 0.765 if a == b else (0.628 if start.begins_with("jab") else 0.672)
+	return clampf(point + reset + 0.08 * float(first.get("recoil",0.0)),_contact_time(start)+0.145,0.87)
 
 
 ## Entrada e saída da troca: sobe depressa enquanto há golpe (ou finta) em pé no palco ou na fila;
@@ -1891,10 +2782,44 @@ static func _mouthguard(height: float, t: float, side: float) -> Vector3:
 	return Vector3(side * x, minf(y, floor_y), side * spin)
 
 
-static func _drop_velocity(seed_value: int, index: int, side: float, power: float) -> Vector2:
-	var a := -1.1 + float((seed_value + index * 37) % 100) * 0.014
-	var speed := (1.1 + float((seed_value * 3 + index * 17) % 100) * 0.035) * (0.6 + power)
-	return Vector2(side * cos(a), sin(a)) * speed
+# A mesma trajetória serve para o voo e para a marca que fica na lona.
+# Pingos pequenos perdem mais velocidade no ar. Os maiores carregam mais líquido.
+static func _drop_velocity(f: Dictionary, index: int) -> Vector2:
+	var sd := int(f.seed)
+	var mass := float((sd + index * 3) % 5) * 0.25
+	var angle := float(f.get("angle", -0.25)) + (_hash01(sd, index + 7) - 0.5) * (1.15 - 0.43 * mass)
+	var speed := (1.9 + 3.2 * _hash01(sd + 37, index)) * (0.52 + float(f.pw)) * (1.26 - 0.51 * mass)
+	return Vector2(float(f.v) * cos(angle), sin(angle)) * speed * float(f.get("speed_k", 1.0)) + Vector2(float(f.get("drift", 0.0)), 0.0)
+
+
+## A gota nasce no plano do rosto. A posição da câmera nesse instante
+## é a base do voo e da marca. O operador pode girar antes de ela cair.
+func _liquid_origin(r: Rig2D, fx: Dictionary) -> void:
+	fx["depth"] = -float(r.pose.get("orbit", 0.0))
+	# O desenho do atleta tem ainda um deslocamento no chão no grappling.
+	fx["y"] = maxf(0.0, float(fx.y) - float(r.pose.get("zz", 0.0)) * 0.35 * (1.0 + float(fx.depth) / _lens_distance))
+	fx["yaw"] = 0.0 if AppSettings.reduce_motion or ring else _azimuth
+
+
+static func _spray_depth(f: Dictionary, n: int, dx: float) -> float:
+	var divergence := _hash01(int(f.seed), n + 69) - 0.5
+	return float(f.get("depth", 0.0)) + 0.49 * divergence * absf(dx)
+
+
+func _liquid_pos(f: Dictionary, dx: float, height: float, depth: float) -> Vector2:
+	var ground := Vector2(float(f.x) + dx, depth).rotated(-float(f.get("yaw", 0.0)))
+	return _proj(ground.x, height, ground.y)
+
+
+func _spot(x: float, width: float, seed_v: int, speed: float, depth_at: float = INF) -> void:
+	if stains.size() >= 48:
+		stains.pop_front()
+	var yaw := 0.0 if AppSettings.reduce_motion or ring else _azimuth
+	# Coordenadas no chão no instante do pouso. A câmera pode girar depois.
+	var depth := (_hash01(seed_v, 57) - 0.5) * (0.29 + 0.12 * minf(absf(speed), 5.0))
+	if is_finite(depth_at):
+		depth = depth_at
+	stains.append({"x": x, "depth": depth, "yaw": yaw, "w": width, "speed": speed, "seed": seed_v})
 
 
 func _tick_fx(delta: float) -> void:
@@ -1903,6 +2828,8 @@ func _tick_fx(delta: float) -> void:
 			mark["age"] = float(mark.get("age", 0.0)) + delta
 	for r: Rig2D in rigs:
 		r.bleed = maxf(0.0, r.bleed - delta * (0.13 if _between else 0.006))
+		if AppSettings.injuries == 0:
+			r.advance_tracks(delta, _between)
 	if AppSettings.injuries == 0 and not _between and not _ended:
 		_bleed_fx(delta)
 	for f: Dictionary in _fx:
@@ -1910,19 +2837,24 @@ func _tick_fx(delta: float) -> void:
 		f["t"] = old + delta
 		if f["kind"] == "blood":
 			for n in 2 + floori(5.0 * float(f["pw"])):
-				var v := _drop_velocity(int(f["seed"]), n, float(f["v"]), float(f["pw"]))
-				var offset := _landing_x(v, float(f.y), old, float(f.t), _drop_drag(int(f.seed), n))
+				var v := _drop_velocity(f, n)
+				var drag := _drop_drag(int(f.seed), n)
+				var delay := _drop_delay(f, n)
+				var offset := _landing_x(v, float(f.y), maxf(0.0, old - delay), maxf(0.0, float(f.t) - delay), drag)
 				if is_finite(offset):
-					if stains.size() >= 48:
-						stains.pop_front()
-					stains.append({"x": float(f["x"]) + offset, "z": fposmod(float(f["seed"]) * 0.17 + n * 0.27, 1.0),
-						"w": 0.055 + 0.09 * float(f["pw"]) * (1.0 + n % 2)})
+					var mass := (1.9 - drag) / 1.12
+					var radius := (0.018 + 0.072 * mass) * (0.64 + 0.73 * float(f.pw))
+					var depth := _spray_depth(f, n, offset)
+					_spot(float(f.x) + offset, radius, int(f.seed) + n * 17, v.x - drag * offset, depth)
+					stains.back().yaw = f.get("yaw", stains.back().yaw)
 		elif f["kind"] == "drip":
-			var offset := _landing_x(Vector2(float(f.get("vx", 0.0)), 0), float(f.y), old, float(f.t), 0.83)
+			var initial := Vector2(float(f.vx), float(f.get("vy", 0.0)))
+			var offset := _landing_x(initial, float(f.y), old, float(f.t), 0.83)
 			if is_finite(offset):
-				if stains.size() >= 48:
-					stains.pop_front()
-				stains.append({"x": float(f["x"]) + offset, "z": fposmod(float(f["seed"]) * 0.13, 1.0), "w": 0.035 + 0.03 * float(f["pw"])})
+				var radius := (0.042 + 0.045 * float(f.pw)) * (0.73 + 0.27 * smoothstep(0.25, 5.0, float(f.y)))
+				_spot(float(f.x) + offset, radius, int(f.seed), initial.x - 0.83 * offset, float(f.get("depth", 0.0)))
+				stains.back()["drop"] = true
+				stains.back().yaw = f.get("yaw", stains.back().yaw)
 
 	_fx = _fx.filter(func(f: Dictionary) -> bool: return float(f["t"]) < float(FX_LIFE.get(String(f["kind"]), 0.5)))
 
@@ -1933,40 +2865,57 @@ func _bleed_fx(delta: float) -> void:
 	var ground := String(st.get("pos", "")) == "chao"
 	for i in 2:
 		var r: Rig2D = rigs[i]
-		if r.bleed < 0.3:
+		if r.bleed < 0.075 or r.cut <= 0.0:
+			_drip_t[i] = move_toward(float(_drip_t[i]), 0.0, delta)
 			continue
-		_drip_t[i] = float(_drip_t[i]) + delta * (0.5 + 2.0 * r.bleed)
-		if float(_drip_t[i]) < 1.0:
+		# Uma gota se desprende quando o volume supera a tensão superficial.
+		# O esforço e o suor diluem o sangue, uma sacudida solta a gota mais cedo.
+		var flow := clampf(r.bleed, 0.0, 1.0)
+		var rate := (0.055 + flow * 0.67 + flow * flow * 1.31) * (1.0 + 0.23 * r.sheen)
+		_drip_t[i] = minf(1.0, float(_drip_t[i]) + delta * rate)
+		var limit := 1.0 - 0.18 * smoothstep(0.5, 3.5, absf(float(_push_v[i])))
+		if float(_drip_t[i]) < limit:
 			continue
-		_drip_t[i] = 0.0
-		var j := r.joints(0.0, 0.0, 1.0)
-		var hp: Vector2 = j["head"]
-		# Alterna os focos em proporção ao fluxo. A gota se desprende na borda
-		# inferior do rosto e leva parte da velocidade horizontal do lutador.
+		# Seleciona apenas canais que formaram uma gota. Um filete recém-
+		# aberto não reinicia a espera dos outros nem sorteia a cada quadro.
 		var local := r.wound
-		var sample := 0.0
-		for stream: float in r.flows:
-			sample += stream
-		sample *= _rng.randf()
-		for site in r.flows.size():
-			sample -= float(r.flows[site])
-			if sample <= 0.0:
-				local = FightDamage.SITES[site]
-				break
-		var up := (hp - (j["neck"] as Vector2)).normalized()
-		var fw := Vector2(-up.y, up.x) * r.dir
-		var lateral := clampf((fw * local.x + up * local.y).x * 0.87, -0.91, 0.91)
-		var chin := hp + Vector2(lateral, sqrt(1.0 - lateral * lateral)) * Rig2D.R_HEAD * float(j["U"])
+		var source := 0
+		if not r.flows.is_empty():
+			var ready := 0.0
+			for site in mini(r.flows.size(), r.tracks.size()):
+				if r.tracks[site].length_squared() >= 0.0324:
+					ready += float(r.flows[site])
+			if ready <= 0.0:
+				continue
+			var sample := ready * _rng.randf()
+			for site in mini(r.flows.size(), r.tracks.size()):
+				if r.tracks[site].length_squared() < 0.0324 or float(r.flows[site]) <= 0.0:
+					continue
+				sample -= float(r.flows[site])
+				if sample <= 0.0:
+					source = site
+					local = FightDamage.SITES[site]
+					break
+		elif not r.sites.is_empty():
+			source = maxi(0, FightDamage.SITES.find(local))
+		var channel := r.tracks[source]
+		if channel.length_squared() < 0.0324:
+			continue
+		_drip_t[i] = maxf(0.0, float(_drip_t[i]) - limit)
+		var j := r.joints(0.0, 0.0, 1.0)
+		var chin := _skin_frame(r, j, "head") * (r.blood_tip(local, channel) * Rig2D.R_HEAD)
 		if ground and int(st.get("top", -1)) != i:
-			_pool(chin.x, 0.02 + 0.03 * r.bleed)
+			_pool(chin.x, 0.02 + 0.03 * r.bleed, -float(r.pose.get("orbit", 0.0)))
 			var tp := int(st.get("top", -1))
 			if tp >= 0 and tp != i:
 				var top_r: Rig2D = rigs[tp]
 				top_r.smear = minf(1.0, top_r.smear + 0.06 * r.bleed)
 				top_r.glove_blood = minf(0.85, top_r.glove_blood + 0.03 * r.bleed)
 		else:
-			var drift := clampf(float(_push_v[i]) * 0.42 + _rng.randf_range(-0.17, 0.17), -1.5, 1.5)
-			_fx.append({"t": 0.0, "kind": "drip", "vx": drift, "x": chin.x, "y": -chin.y, "pw": r.bleed, "seed": _rng.randi() % 1000})
+			var drift := clampf(float(_vel[i]) * 0.72 + float(_push_v[i]) * 0.32 + _rng.randf_range(-0.13, 0.13), -2.1, 2.1)
+			_fx.append({"t": 0.0, "kind": "drip", "vx": drift, "vy": 0.18 + flow * 0.57,
+				"x": chin.x, "y": maxf(0.01, -chin.y), "pw": flow, "seed": _rng.randi() % 1000})
+			_liquid_origin(r, _fx.back())
 			if String(st.get("pos", "")) == "clinch":
 				# Testa com testa no clinch: o sangue passa para o ombro e o peito do outro.
 				var other: Rig2D = rigs[1 - i]
@@ -1974,27 +2923,32 @@ func _bleed_fx(delta: float) -> void:
 
 
 ## Poça embaixo de quem sangra no chão: cresce no mesmo lugar em vez de virar um monte de pingos.
-func _pool(x: float, add: float) -> void:
+func _pool(x: float, add: float, depth: float = 0.0) -> void:
+	var yaw := 0.0 if AppSettings.reduce_motion or ring else _azimuth
+	var point := Vector2(x, depth).rotated(-yaw)
 	for stn: Dictionary in stains:
-		if bool(stn.get("pool", false)) and absf(float(stn["x"]) - x) < 0.7:
-			stn["w"] = minf(0.6, float(stn["w"]) + add)
+		if not bool(stn.get("pool", false)):
+			continue
+		var prev := Vector2(float(stn.x), float(stn.depth)).rotated(-float(stn.yaw))
+		if prev.distance_squared_to(point) < 0.16:
+			# O líquido aumenta a área, não o diâmetro em proporção direta.
+			stn["w"] = minf(0.56, sqrt(float(stn.w) * float(stn.w) + 0.27 * add))
 			stn["age"] = 0.0
 			return
-	if stains.size() >= 48:
-		stains.pop_front()
-	stains.append({"x": x, "z": 0.85, "w": 0.09, "pool": true})
+	_spot(x, 0.09, 31, 0.0, depth)
+	stains.back()["pool"] = true
 
 
-## Rastro do golpe: a luva (ou a canela, o joelho, o cotovelo) deixa um risco enquanto viaja.
+## Desfoque enquanto o membro se desloca em direção ao alvo.
 func _tick_trail(dt: float) -> void:
 	for pt: Dictionary in _trail:
-		pt["a"] = float(pt["a"]) - dt * 6.5
+		pt["a"] = float(pt["a"]) - dt * 14.0
 	_trail = _trail.filter(func(pt: Dictionary) -> bool: return float(pt["a"]) > 0.0)
 	if _act.is_empty() or AppSettings.reduce_motion:
 		return
 	var type := String(_act["type"])
 	var p := float(_act["p"])
-	if type not in ["golpe", "gnp"] or p < 0.15 or p > 0.5:
+	if type not in ["golpe", "gnp"] or p < 0.15 or p > 0.5 or bool(_act.get("hit", false)):
 		return
 	var a := clampi(int(_act["side"]), 0, 1)
 	var r: Rig2D = rigs[a]
@@ -2051,16 +3005,22 @@ func _record(dt: float) -> void:
 
 ## Um quadro do palco: poses, posições, pés, brilhos, danos, manchas e efeitos.
 func _frame(dt: float) -> Dictionary:
-	var fr := {"azimuth": _azimuth, "dt": dt, "at": _rec_clock, "p": [], "x": [], "d": [], "f": [], "ft": [], "fx": _fx.duplicate(true), "tr": _trail.duplicate(true), "damage": [], "stains": stains.duplicate(true)}
+	var fr := {"hands": [], "azimuth": _azimuth, "dt": dt, "at": _rec_clock, "p": [], "x": [], "d": [], "f": [], "ft": [], "fx": _fx.duplicate(true), "tr": _trail.duplicate(true), "damage": [], "stains": stains.duplicate(true)}
+	fr["net"] = [_net_left, _net_right, _net_y]
+	if ring or not _net_depth.is_zero_approx():
+		fr["tension"] = [_net_depth, _cables[0], _cables[1]]
 	for r: Rig2D in [rigs[0], rigs[1], ref]:
 		fr["p"].append(r.pose.duplicate())
+		if r != ref:
+			fr.hands.append([r.hand_near, r.hand_far])
 		fr["x"].append(r.px)
 		fr["d"].append(r.dir)
 		fr["f"].append(r.flash)
 		fr["ft"].append([float(r.feet["nl"]), float(r.feet["fl"]), float(r.feet_up["nl"]), float(r.feet_up["fl"]), float(r._free_w["nl"]), float(r._free_w["fl"]),
-			float(r.hold["nl"]), float(r.hold["fl"])])
+			float(r.hold["nl"]), float(r.hold["fl"]), float(r.foot_pitch.nl), float(r.foot_pitch.fl), float(r.feet_tap.nl), float(r.feet_tap.fl),
+			float(r.feet_depth.nl), float(r.feet_depth.fl)])
 	for r: Rig2D in rigs:
-		fr["damage"].append([r.cut, r.bleed, r.wound, r.bruise, r.body_dmg, r.leg_dmg, r.glove_blood, r.ko, r.sheen, r.blink, r.smear, r.wince, r.effort, r.smirk, r.talk, r.gasp, r.sites, r.calf_dmg, r.swelling, r.thigh_dmg, r.flows, r.residual, r.guard_load])
+		fr["damage"].append([r.cut, r.bleed, r.wound, r.bruise, r.body_dmg, r.leg_dmg, r.glove_blood, r.ko, r.sheen, r.blink, r.smear, r.wince, r.effort, r.smirk, r.talk, r.gasp, r.sites, r.calf_dmg, r.swelling, r.thigh_dmg, r.flows, r.residual, r.guard_load, r.tracks.duplicate(), r.sweat_phase, r.traces.duplicate(), r.face_marks, r.winded, r.sting])
 	return fr
 
 
@@ -2114,6 +3074,7 @@ func _restore_damage(frame: Dictionary) -> void:
 		r.glove_blood = state[6]
 		r.ko = state[7]
 		r.sheen = state[8]
+		r.sweat_phase = float(state[24]) if state.size() > 24 else 0.0
 		r.blink = state[9]
 		r.smear = float(state[10]) if state.size() > 10 else 0.0
 		r.wince = float(state[11]) if state.size() > 11 else 0.0
@@ -2128,6 +3089,17 @@ func _restore_damage(frame: Dictionary) -> void:
 		r.flows = state[20] if state.size() > 20 else []
 		r.residual = float(state[21]) if state.size() > 21 else 0.0
 		r.guard_load = float(state[22]) if state.size() > 22 else 0.0
+		r.face_marks = state[26] if state.size() > 26 else Vector4(-1, -1, -1, -1)
+		r.winded = float(state[27]) if state.size() > 27 else 0.0
+		r.sting = float(state[28]) if state.size() > 28 else 0.0
+		if state.size() > 25:
+			r.traces = state[25].duplicate()
+		else:
+			r.traces.fill(Vector2.ZERO)
+		if state.size() > 23:
+			r.tracks = state[23].duplicate()
+		else:
+			r.tracks.fill(Vector2.ZERO)
 
 
 ## Põe um quadro gravado na tela (poses, posições, pés, danos e efeitos). Com `nxt` e `f`, fica
@@ -2138,6 +3110,7 @@ func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: 
 	_restore_damage(fr)
 	var all := [rigs[0], rigs[1], ref]
 	var blend := not nxt.is_empty() and f > 0.001
+	_net_replay(fr, nxt, f, mirror)
 	_azimuth = float(fr.get("azimuth", 0.0))
 	if blend:
 		_azimuth = lerpf(_azimuth, float(nxt.get("azimuth", _azimuth)), f)
@@ -2146,6 +3119,18 @@ func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: 
 	for i in 3:
 		var r: Rig2D = all[i]
 		r.pose = (fr["p"][i] as Dictionary).duplicate()
+		if i < 2 and fr.get("hands", []).size() == 2:
+			var near: Vector3 = fr.hands[i][0]
+			var far: Vector3 = fr.hands[i][1]
+			if blend and nxt.get("hands", []).size() == 2:
+				near = near.lerp(nxt.hands[i][0], f)
+				far = far.lerp(nxt.hands[i][1], f)
+			r.hand_near = far if mirror else near
+			r.hand_far = near if mirror else far
+		elif i < 2:
+			# Uma gravação anterior à 2.3 não traz a pressão da luva.
+			r.hand_near = Vector3(-1.0, 0.0, 0.0)
+			r.hand_far = r.hand_near
 		r.px = float(fr["x"][i])
 		r.dir = float(fr["d"][i])
 		var ft: Array = (fr["ft"][i] as Array).duplicate()
@@ -2155,11 +3140,16 @@ func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: 
 				if pb.has(k):
 					var a := float(r.pose[k])
 					var b := float(pb[k])
-					r.pose[k] = a + wrapf(b - a, -180.0, 180.0) * f if k == "rot" else lerpf(a, b, f)
+					r.pose[k] = a + Rig2D.pose_delta(k, a, b) * f
 			r.px = lerpf(r.px, float(nxt["x"][i]), f)
 			var fb: Array = nxt["ft"][i]
 			for n in mini(ft.size(), fb.size()):
 				ft[n] = lerpf(float(ft[n]), float(fb[n]), f)
+		# A reprise interpola a flexão da sola e o toque de ritmo da base
+		# gravada, inclusive quando a câmera mostra o outro lado.
+		if ft.size() >= 12:
+			r.foot_pitch = {"nl": ft[9] if mirror else ft[8], "fl": ft[8] if mirror else ft[9]}
+			r.feet_tap = {"nl": ft[11] if mirror else ft[10], "fl": ft[10] if mirror else ft[11]}
 		if mirror:
 			r.px = 2.0 * mc - r.px
 			r.dir = -r.dir
@@ -2174,6 +3164,11 @@ func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: 
 			r.feet_up = {"nl": ft[2], "fl": ft[3]}
 			r._free_w = {"nl": ft[4], "fl": ft[5]}
 			r.hold = {"nl": ft[6], "fl": ft[7]}
+		# As gravações antigas colocavam os dois apoios no mesmo
+		# corredor do corpo. Na câmera oposta troca-se o pé e o eixo.
+		var depth := float(r.pose.get("orbit", 0.0))
+		r.feet_depth.nl = (-float(ft[13]) if mirror else float(ft[12])) if ft.size() >= 14 else depth
+		r.feet_depth.fl = (-float(ft[12]) if mirror else float(ft[13])) if ft.size() >= 14 else depth
 		r.swing = {"nl": 0.0, "fl": 0.0}
 		if i < 2:
 			r.flash = float(fr["f"][i])
@@ -2188,10 +3183,17 @@ func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: 
 		for fxd: Dictionary in _fx:
 			fxd["x"] = 2.0 * mc - float(fxd["x"])
 			fxd["v"] = -float(fxd.get("v", 1.0))
+			if fxd.has("yaw"):
+				fxd.yaw = -float(fxd.yaw)
+			for key in ["vx", "drift"]:
+				if fxd.has(key):
+					fxd[key] = -float(fxd[key])
 		for tp: Dictionary in _trail:
 			tp["x"] = 2.0 * mc - float(tp["x"])
 		for stn: Dictionary in stains:
 			stn["x"] = 2.0 * mc - float(stn["x"])
+			stn["yaw"] = -float(stn.get("yaw", 0.0))
+			stn["speed"] = -float(stn.get("speed", 0.0))
 
 
 func _play_replay(delta: float) -> void:
@@ -2337,10 +3339,15 @@ func _animate_ref(dt: float) -> void:
 	elif _ann > 0.0 and _winner >= 0:
 		# Anúncio: no meio dos dois, de frente para o vencedor, uma mão em cada pulso; na hora
 		# levanta o braço de quem venceu.
-		var raise := smoothstep(2.4, 2.9, _ann)
+		var raise := smoothstep(2.53, 3.06, _ann) * (1.0 - smoothstep(4.28, 5.08, _ann))
 		tx = _ann_c
 		p = _relaxed(ref)
 		p.merge({"torso": 2.0, "head": -4.0 - 8.0 * raise, "na_s": lerpf(38.0, 150.0, raise), "na_e": lerpf(16.0, 8.0, raise), "fa_s": -36.0, "fa_e": 12.0}, true)
+		# Solta os dois pulsos e recua para deixar a câmera chegar ao vencedor.
+		var clear := smoothstep(4.36, 6.18, _ann)
+		var away := signf(float(_ann_from[1 - _winner]) - float(_ann_from[_winner]))
+		tx += away * 4.9 * clear
+		_mix(p, {"fa_s": 12.0, "fa_e": 28.0, "na_s": 5.0, "na_e": 35.0, "tw": 26.0}, clear)
 		if _iv != null:
 			# Entrevista (1.73): o árbitro sai do quadro pelo lado de quem perdeu.
 			var sw := signf(float(_ann_from[_winner]) - float(_ann_from[1 - _winner]))
@@ -2349,6 +3356,20 @@ func _animate_ref(dt: float) -> void:
 			if absf(tx - ref.px) > 0.3:
 				face = signf(tx - ref.px)
 				p.merge({"torso": 6.0, "na_s": 12.0 + 14.0 * sin(ref.px * 2.2), "fa_s": -6.0 - 14.0 * sin(ref.px * 2.2)}, true)
+	elif _act.has("count") and pa < 0.975:
+		# O árbitro acompanha quem caiu, mantendo o braço oposto
+		# estendido para o canto neutro até o fim da contagem.
+		var fallen: Rig2D = rigs[1 - int(_act.side)]
+		var phase := _boxing_count()
+		var risen := smoothstep(0.59, 0.87, pa) if type == "kd" else 0.0
+		var swing := 1.0 - smoothstep(0.03, 0.79, fposmod(phase, 1.0))
+		var release := 1.0 - smoothstep(0.81, 0.97, pa)
+		tx = fallen.px + fallen.dir * lerpf(3.0, 2.05, risen)
+		face = -fallen.dir
+		p.merge({"torso": 29.0 - 19.0 * risen, "crouch": 0.44 - 0.36 * risen,
+			"head": 11.0 - 18.0 * risen, "na_s": 51.0 + 35.0 * swing + 18.0 * risen,
+			"na_e": 15.0 + 27.0 * (1.0 - swing), "fa_s": -59.0 * release + 43.0 * (1.0 - release),
+			"fa_e": 12.0 + 4.0 * risen}, true)
 	elif _ended and _winner >= 0 and _method in ["KO", "TKO"] and not (_method == "TKO" and _ko_kind == 4):
 		# Nocaute (1.56.0): acena o fim com os braços cruzando no alto enquanto entra, e ajoelha ao
 		# lado do peito de quem caiu, uma mão nele e o outro braço esticado segurando quem venceu.
@@ -2406,10 +3427,12 @@ func _animate_ref(dt: float) -> void:
 				var athlete: Rig2D = rigs[inspecting]
 				var sd := 1.0 if inspecting == 0 else -1.0
 				if fposmod(pa, 0.22) / 0.22 < 0.5:
-					tx = athlete.px + 2.4 * sd
+					# Reserva o comprimento dos dois antebraços. Muito perto, o
+					# árbitro precisaria girar o cotovelo sobre a própria cabeça.
+					tx = athlete.px + (2.53 + 1.94 * athlete.reach_k * athlete.height_k) * sd
 					# A revista é um corte de apresentação em cada portão, antes da encarada.
 					ref.px = tx
-					p.merge({"torso": 18.0, "na_s": 78.0, "na_e": 30.0, "fa_s": 72.0, "fa_e": 40.0}, true)
+					p.merge({"torso": 10.0, "head": 18.0, "na_s": 37.0, "na_e": 78.0, "fa_s": 42.0, "fa_e": 67.0}, true)
 				else:
 					# Revista feita (1.73): ele sai do quadro e o canto fica só com o lutador, que é
 					# chamado pelo locutor e faz o gesto dele.
@@ -2467,11 +3490,20 @@ func _animate_ref(dt: float) -> void:
 	if not _ended and pos == "solto" and _intro_p() < 0.0 and not intervention:
 		var move := clampf((tx - ref.px) * ref.dir * 0.38, -1.0, 1.0)
 		var swing := move * sin(ref.px * 2.25) * 14.0
-		p["na_s"] += swing
-		p["fa_s"] -= swing
-		p["torso"] += move * 4.0
-		p["head"] = 2.0 + 5.0 * sin(_rt * 1.73 + ref.staff_phase) - move * 4.0
-		p["crouch"] += 0.08 * absf(move)
+		# Acompanha a aproximação baixando o centro do corpo. Ombros e
+		# braços oscilam em oposição aos passos, mantendo as mãos livres.
+		var watch := 1.0 - smoothstep(1.05, 2.98, half)
+		var breath := sin(_rt * 2.12 + ref.staff_phase)
+		p["na_s"] += swing + watch * 5.0 - 4.5
+		p["fa_s"] -= swing + 8.0 - 2.0 * breath
+		p["na_e"] -= 5.0 + swing * 0.31
+		p["fa_e"] -= 10.0 - swing * 0.27
+		p["torso"] += move * 4.0 + watch * 5.6
+		p["tw"] = 5.4 * breath - swing * 0.8 + 6.0 * watch
+		p["rib"] = 0.65 * breath
+		p["spine"] = 2.7 + 4.1 * watch
+		p["head"] = 2.0 + 5.0 * sin(_rt * 1.73 + ref.staff_phase) - move * 4.0 - 6.4 * watch
+		p["crouch"] += 0.08 * absf(move) + 0.096 * watch
 	ref.pose = Rig2D.blend(ref.pose, p, 1.0 - exp(-8.0 * dt))
 	# Ajoelhado, o pé de trás deita com a canela na lona (o pé plantado puxaria a perna para cima).
 	var kneel_on := _ref_kneel < 0.3
@@ -2483,13 +3515,24 @@ func _animate_ref(dt: float) -> void:
 	var stepx := (tx - ref.px) * (1.0 - exp(-(4.0 if _ended else 2.2) * dt))
 	ref.px += clampf(stepx, -7.5 * dt, 7.5 * dt)
 	ref.step_feet(dt)
+	if _winner >= 0 and _ann > 1.5 and _ann < 4.56 and _iv == null:
+		# Resolve a pegada depois da passada, já na profundidade em que o
+		# árbitro vai ser desenhado. O punho não sobe antes da leitura.
+		var clasp := smoothstep(1.5, 2.03, _ann)
+		var hands := {"A": ref, "V": rigs[_winner], "L": rigs[1 - _winner]}
+		var wrist: Vector2 = (rigs[_winner] as Rig2D).joints(0.0, 0.0, 1.0).na_wr
+		var depth := _ref_depth()
+		var anchor := wrist + (wrist - Vector2(_cam, -_lens_height)) * depth / _lens_distance
+		SubScenes.apply_grab(hands, ["A", "na"], 1.0, clasp * (1.0 - smoothstep(4.1, 4.55, _ann)), 0.19, anchor)
+		if _method not in ["KO", "TKO", "medical"]:
+			SubScenes.apply_grab(hands, ["A", "fa", "L", "na_wr", 0.0, -0.12, 1.0], 1.0, clasp * (1.0 - smoothstep(2.44, 2.83, _ann)))
 	if _intro_p() >= 0.0 and _intro_p() < 0.44:
 		var inspected := _intro_who(_intro_p())
 		var phase := fposmod(_intro_p(), 0.22) / 0.22
 		var weight := smoothstep(0.25, 0.31, phase) * (1.0 - smoothstep(0.42, 0.48, phase))
 		var who := {"T": ref, "B": rigs[inspected]}
-		SubScenes.apply_grab(who, ["T", "na", "B", "na_wr", 0.0, 0.0, 1.0], 1.0, weight)
-		SubScenes.apply_grab(who, ["T", "fa", "B", "chest", 0.0, 0.0, 1.0], 1.0, weight)
+		SubScenes.apply_grab(who, ["T", "na", "B", "na_wr", 0.0, -0.2, 1.0], 1.0, weight, 0.21)
+		SubScenes.apply_grab(who, ["T", "fa", "B", "fa_wr", 0.0, -0.2, 1.0], 1.0, weight, 0.21)
 
 
 ## Integra a cadência em vez de multiplicar o tempo total pela frequência nova.
@@ -2503,8 +3546,30 @@ func _advance_rhythm(dt: float) -> void:
 		var strain := lerpf(float(_strain[i]), target, 1.0 - exp(-rate * dt))
 		_strain[i] = strain
 		var tempo := float(r.manner["tempo"])
-		_breath_phase[i] += dt * (1.6 + 0.16 * tempo + 3.2 * strain)
-		_rhythm_phase[i] += dt * tempo * (1.0 - 0.32 * strain)
+		r.perspire(dt, tired * 0.95 + strain * 0.58 + minf(0.33, 0.008 * _time), _between)
+		# O fôlego e o apoio voltam aos poucos mesmo entre dois lances
+		# distantes, sem reiniciar a fase da respiração nem da passada.
+		r.winded *= exp(-dt / 9.0)
+		r.sting *= exp(-dt / 15.0)
+		var cycle := float(_rhythm_phase[i]) * 0.66 + float(r.manner.phase)
+		var drift := lerpf(_hash01(floori(cycle), i), _hash01(floori(cycle) + 1, i), smoothstep(0.0, 1.0, fposmod(cycle, 1.0)))
+		_breath_phase[i] += dt * (1.6 + 0.16 * tempo + 3.2 * strain + 1.48 * r.winded)
+		_rhythm_phase[i] += dt * tempo * (1.0 - 0.32 * strain) * (0.87 + 0.26 * drift - 0.15 * r.sting)
+
+
+func _reset_stride() -> void:
+	_stride_speed.fill(0.0)
+	_side_speed.fill(0.0)
+	_brake_load.fill(Vector2.ZERO)
+	_vel.fill(0.0)
+	_orbit_steps.fill(0.0)
+	_cut_angle = Vector2.ZERO
+	_lane_width = Vector2(1.58, 0.0)
+	_arc_speed = 0.0
+	_arc_depth = 0.0
+	_angle_advantage = 0.0
+	_escape_side = 0.0
+	_escape_rate = 0.0
 
 
 ## O motor escolhe o lado livre. A câmera acompanha a rotação do par com
@@ -2514,14 +3579,65 @@ func _track_space(dt: float) -> float:
 	var live := _live_cam() and not _walk_on() and not _loc_on()
 	var upright: bool = live and st.pos == "solto"
 	var travel := float(st.get("lane", sin(_time * 0.84) * 0.62)) if upright else 0.0
+	# A mão que mede distância pode ficar à frente enquanto a base já
+	# sai da linha. O motor indica quem avança e quem tem a saída livre.
+	var presser := clampi(int(st.get("mover", 0)), 0, 1)
+	var evader := 1 - presser
+	var move := String(st.get("move", "circular"))
+	var wall := smoothstep(0.45, 0.90, absf(float(st.get("space", 0.0))))
+	if upright and bool(st.cage):
+		wall = 1.0
+	var role := (1.0 if evader == 0 else -1.0) * (0.42 if move == "circular" else 1.0)
+	# Ao trocar quem persegue e quem contorna, os dois ainda carregam
+	# a velocidade transversal da passada anterior.
+	var goal := role if upright else 0.0
+	var turn := _damped(_escape_side - goal, _escape_rate, 7.1, 1.0, dt)
+	_escape_side = goal + turn.x
+	_escape_rate = turn.y
+	var lane_target := 0.0
+	if upright and not AppSettings.reduce_motion:
+		var strain := float(_strain[evader])
+		var cycle := (_time + float(rigs[evader].manner.phase)) / (2.58 + 0.36 * float(rigs[evader].inertia))
+		var phase := fposmod(cycle, 1.0)
+		var bias := signf(travel) if absf(travel) > 0.04 else signf(sin(PI * cycle))
+		var cut := move == "cortar"
+		var tempo := 0.31 if cut else 0.46
+		var exit_step := smoothstep(0.04, tempo, phase) * (1.0 - smoothstep(0.56, 0.94, phase))
+		# Junto à grade há menos espaço. Após um passo lateral vem o
+		# ajuste curto da base, sem oscilação extra durante o contato.
+		var trail := smoothstep(0.51, 0.71, phase) * (1.0 - smoothstep(0.75, 1.0, phase))
+		var room := (0.54 if int(st.dist) < 2 else 0.29) * (1.0 - 0.47 * wall)
+		# Contra o limite, transforma o recuo num passo ao longo da
+		# lateral. O corte do adversário fecha parte dessa saída.
+		if wall > 0.0:
+			var edge := float(st.get("angle", 0.0)) * (1.0 if evader == 0 else -1.0)
+			var open := clampf(0.69 + edge * 0.44 - (0.15 if cut else 0.0), 0.26, 0.95)
+			room = lerpf(room, open * (0.95 if ring else 1.14), wall)
+			var plant := smoothstep(0.06, 0.32, phase) * (1.0 - smoothstep(0.48, 0.94, phase))
+			exit_step = lerpf(exit_step, plant, wall)
+		room *= (rigs[evader] as Rig2D).style_motion.gait.w
+		lane_target = bias * (exit_step - trail * (0.32 if cut else 0.14)) * room
+		lane_target *= (1.0 - 0.52 * strain) * (1.0 - _eng)
+	var drive := _damped(_cut_angle.x - lane_target, _cut_angle.y, 6.3, 0.91, dt)
+	_cut_angle = Vector2(lane_target + drive.x, drive.y)
+	travel += _cut_angle.x * maxf(0.0, 1.0 - absf(travel))
 	var edge := float(st.get("angle", 0.0)) if upright else 0.0
 	_angle_advantage = lerpf(_angle_advantage, edge, 1.0 - exp(-5.0 * dt))
-	var arc := _damped(_arc_depth - travel, _arc_speed, 4.8, 0.9, dt)
+	var outside: Rig2D = rigs[evader]
+	var mobility := clampf((1.0 - 0.32 * float(_strain[evader]) - 0.28 * outside.leg_dmg) / outside.inertia, 0.46, 1.13)
+	var arc := _damped(_arc_depth - travel, _arc_speed, 4.8 * mobility, 0.94, dt)
 	_arc_depth = clampf(travel + arc.x, -1.0, 1.0)
 	_arc_speed = arc.y
 	var edge_limit := 1.0 - smoothstep(0.45, 0.85, absf(float(st.get("space", 0.0))))
 	var moving_camera := live and not ring and not AppSettings.reduce_motion
-	var pan := (0.138 * _arc_depth + 0.045 * _angle_advantage) * edge_limit if moving_camera else 0.0
+	var rig_yaw: float = [0.137, 0.0, -0.134, 0.209][_plan] * _cage_side if moving_camera else 0.0
+	# A câmera tangencia a grade na disputa por posição, com menos
+	# deslocamento junto aos postes. A perspectiva segue a mesma curva
+	# nos painéis, na torcida, na lona e nas marcas do replay.
+	var tracking := 0.354 * _arc_depth + 0.105 * _angle_advantage + rig_yaw
+	var press := (0.19 if _plan == 3 else 0.096) * _cage_side if bool(st.cage) else 0.0
+	var pan := lerpf(press, tracking, edge_limit) if moving_camera else 0.0
+	pan = clampf(pan, -0.349, 0.349)
 	_azimuth = lerpf(_azimuth, pan, 1.0 - exp(-2.7 * dt))
 	if not upright:
 		return 0.0
@@ -2529,16 +3645,57 @@ func _track_space(dt: float) -> float:
 	if _act.get("type", "") == "golpe":
 		var hit_at := _contact_time(String(_act["b"].get("k", "")))
 		free *= 1.0 - smoothstep(0.0, maxf(0.08, hit_at * 0.88), float(_act["p"]))
-	elif not _act.is_empty() and _act["type"] not in ["estudo", "finta"]:
+	elif not _act.is_empty() and _act["type"] not in ["estudo", "finta", "move", "pausa"]:
 		return 0.0
-	var width := 1.68 if int(st.dist) == 0 else (1.34 if int(st.dist) == 1 else 0.91)
-	return _arc_depth * width * free * (0.65 if AppSettings.reduce_motion else 1.0)
+	var width := 1.92 if int(st.dist) == 0 else (1.58 if int(st.dist) == 1 else 1.0)
+	width *= 1.0 - (0.29 if ring else 0.21) * wall
+	# Distância e proximidade da grade mudam entre lances. Transportar
+	# a largura anterior evita saltos de profundidade na troca de faixa.
+	var radius := _damped(_lane_width.x - width, _lane_width.y, 7.0, 1.0, dt)
+	_lane_width = Vector2(width + radius.x, radius.y)
+	return _arc_depth * _lane_width.x * free * (0.65 if AppSettings.reduce_motion else 1.0)
+
+
+## A mão da frente pergunta e o adversário reage um instante depois. A dupla
+## compartilha o tempo da aproximação, sem consumir a semente da luta.
+## x é a pressão de quem entra e y a resposta do outro, ambos com sinal do lado.
+func _measure_range() -> Vector2:
+	if not _live_cam() or st.pos != "solto" or int(st.dist) >= 2 or not _act.is_empty():
+		return Vector2.ZERO
+	var clock := 0.5 * (float(_rhythm_phase[0]) + float(_rhythm_phase[1]))
+	var beat := floori(clock / 2.25)
+	var phase := fposmod(clock, 2.25)
+	var bias := 0.5 + 0.21 * (float(rigs[0].manner.press) - float(rigs[1].manner.press))
+	var who := 0 if _hash01(beat, 137) < clampf(bias, 0.22, 0.78) else 1
+	var other := 1 - who
+	var wait := _time - maxf(float(_read_at[who]), float(_threw_at[who]))
+	var free := smoothstep(0.37, 0.93, wait) * (1.0 - smoothstep(0.04, 0.57, _eng))
+	free *= 1.0 - smoothstep(0.04, 0.36, maxf(float(rock[0]), float(rock[1])))
+	var mover: Rig2D = rigs[who]
+	free *= 1.0 - 0.38 * mover.sting - 0.22 * mover.winded
+	var at := phase - 0.48 * _hash01(beat, 293)
+	var release := 0.41 + 0.41 * _hash01(beat, 411)
+	var show := smoothstep(0.0, 0.27, at) * (1.0 - smoothstep(release, release + 0.39, at))
+	# Às vezes a mão da frente faz uma ameaça curta antes de medir.
+	# A segunda extensão não gera golpe, contato nem estatística.
+	if _hash01(beat, 807) < 0.32:
+		show = maxf(show * 0.64, 0.93 * smoothstep(0.45, 0.77, at) * (1.0 - smoothstep(0.84, 1.28, at)))
+	var read := at - (0.11 + 0.16 * float(_strain[other]) + 0.09 * _hash01(beat, 828))
+	var answer := smoothstep(0.0, 0.21, read) * (1.0 - smoothstep(release, release + 0.51, read))
+	return Vector2(show, answer) * free * (1.0 if who == 0 else -1.0)
 
 
 func _animate(dt: float) -> void:
+	# Só a luta em pé usa a cadência da escola. Quedas, entradas, replays
+	# gravados, árbitro e cerimônias têm coreografia própria.
+	var standing: bool = _live_cam() and st.pos == "solto" and not _walk_on() and not _loc_on() and _act.get("type", "") in ["", "move", "estudo", "pausa", "golpe", "finta"]
+	for r: Rig2D in rigs:
+		r.style_motion.active = standing
 	_advance_rhythm(dt)
 	_center_mix = 1.0 - exp(-1.21 * dt)
+	_range_beat = _measure_range()
 	var orbit := _track_space(dt)
+	var stepping: bool = standing and _act.get("type", "") in ["", "move", "pausa", "estudo"] and _eng < 0.14
 	var tg := _targets()
 	var poses: Array = tg[0]
 	var pxs: Array = tg[1]
@@ -2549,12 +3706,24 @@ func _animate(dt: float) -> void:
 		if not (_raw[i] as Dictionary).is_empty():
 			(rigs[i] as Rig2D).pose = _raw[i]
 			_raw[i] = {}
-	_free_legs(dirs)
+	_free_legs(dirs, poses)
 	# No chão ninguém fica de pé plantado: o joelho e o quadril vão à lona como a pose manda.
 	var s_now: Dictionary = st
-	if not _act.is_empty() and float(_act["p"]) < float(SWITCH.get(String(_act["type"]), 0.0)):
-		s_now = _prev
+	var sole_load := 1.0
+	if not _act.is_empty():
+		var crossing := float(SWITCH.get(String(_act["type"]), 0.0))
+		var phase := float(_act["p"])
+		if phase < crossing:
+			s_now = _prev
+		# O pé transfere o peso ao joelho antes da queda. Na subida
+		# recebe a carga depois de voltar à base. A janela acompanha
+		# o tempo do golpe, inclusive na câmera lenta do replay.
+		if crossing > 0.0 and (_prev.get("pos") == "chao") != (st.pos == "chao"):
+			var seconds := absf(phase - crossing) * float(_act["dur"])
+			sole_load = smoothstep(0.0, 0.17, seconds)
 	var floor_on := String(s_now.get("pos", "")) == "chao" and not _ended and not _between and not _corner_on()
+	if _act.get("chase", "") != "" and float(_act.p) >= 0.52:
+		floor_on = true
 	# Mantém a distância real quando a dupla muda de eixo no plano da lona.
 	if absf(orbit) > 0.001:
 		var half_gap := 0.5 * (float(pxs[1]) - float(pxs[0]))
@@ -2565,27 +3734,67 @@ func _animate(dt: float) -> void:
 	for i in 2:
 		var r: Rig2D = rigs[i]
 		var tg_pose: Dictionary = (poses[i] as Dictionary).duplicate()
-		tg_pose["orbit"] = orbit if i == 0 else -orbit
-		tg_pose["tw"] = float(tg_pose.get("tw", 0.0)) + 9.0 * orbit
+		# Quem abre o ângulo atravessa mais lona. A translação comum
+		# conserva a separação entre os dois e zera no choque.
+		var pivot_center := 0.31 * _escape_side * orbit
+		tg_pose["orbit"] = (orbit if i == 0 else -orbit) + pivot_center
+		var lateral := (float(tg_pose.orbit) - float(r.pose.get("orbit", 0.0))) / maxf(dt, 0.001)
+		_side_speed[i] = lerpf(float(_side_speed[i]), clampf(lateral, -4.2, 4.2) if stepping else 0.0, 1.0 - exp(-20.0 * dt))
 		if absf(orbit) > 0.001:
+			# A linha do peito gira junto à direção do adversário.
+			var line := atan2(2.0 * orbit, maxf(1.4, absf(float(pxs[1]) - float(pxs[0]))))
+			var lead_sign := 1.0 if r.lead() == "n" else -1.0
+			tg_pose["tw"] = float(tg_pose.get("tw", 0.0)) + rad_to_deg(line) * float(dirs[i]) * lead_sign * 0.77
 			var outside := _angle_advantage if i == 0 else -_angle_advantage
-			var pivot := clampf(absf(_arc_speed) * 0.45, 0.0, 1.0) * absf(orbit)
-			var leg := r.lead() if _arc_speed * float(dirs[i]) > 0.0 else r.rear()
+			var travel_speed := float(_side_speed[i]) if stepping else _arc_speed * float(dirs[i])
+			var pivot := clampf(absf(travel_speed) * 0.45, 0.0, 1.0) * minf(absf(orbit), 1.0)
+			var leg := r.lead() if travel_speed > 0.0 else r.rear()
+			# A passada depende da distância transversal percorrida. Quem
+			# abre o ângulo pisa antes de o outro ajustar a base.
+			var load := minf(1.0, absf(travel_speed) * 0.68)
+			if not stepping:
+				load *= minf(1.0, absf(orbit) * 2.8)
+			var opening := _escape_side if i == 0 else -_escape_side
+			var stride := (1.0 + 0.27 * opening) * (1.0 - 0.25 * float(_strain[i]))
+			var total := float(_orbit_steps[i]) + absf(travel_speed) * dt * 4.25 * stride
+			_orbit_steps[i] = fposmod(total, TAU)
+			var gait := sin(total + 0.38 * opening)
+			load *= stride
+			var step: String = leg if gait >= 0.0 else (r.rear() if leg == r.lead() else r.lead())
+			var lift := load * gait * gait
+			if stepping:
+				# O joelho segue o pé realmente suspenso, mesmo se o
+				# lutador mudou o sentido da órbita no meio do passo.
+				var height := float(r.feet_up.nl) - float(r.feet_up.fl)
+				step = "n" if height > 0.0 else "f"
+				lift = load * smoothstep(0.001, 0.15, absf(height))
+				var base := "f" if step == "n" else "n"
+				_add(tg_pose, {base+"l_pivot":0.36, base+"l_k":6.0, "crouch":0.045,
+					"tw":4.0 if step == "n" else -4.0, base+"a_s":6.0}, lift)
+			_add(tg_pose, {step+"l_h": 6.4, step+"l_k": 12.5, "tw": 5.0 * signf(gait),
+				"head": -2.7, "rib": -0.15}, lift)
+			_add(tg_pose, {"crouch": 0.075, "torso": 1.8, "x": -0.052}, load - lift)
 			_add(tg_pose, {"crouch": 0.084, "head": -4.0 * outside, "torso": 3.0 * outside,
 				leg + "l_h": 5.0, leg + "l_k": 9.0, leg + "l_pivot": 0.52}, pivot)
+		if standing and String(_act.get("type", "")) in ["", "move", "pausa", "estudo"]:
+			_upright(i, tg_pose)
 		poses[i] = tg_pose
 		if _act.is_empty() or String(_act["type"]) != "golpe":
 			r.slide_max = move_toward(r.slide_max, 2.4, dt * 6.0)
 		var falling := _falling() == i
+		var kd := not _ended and _act.has("fall") and int(_act.fall.i) == i and (floor_on or float(_act.p) < 0.88)
 		if not falling and not _fall.is_empty() and int(_fall["i"]) == i and not bool(_fall.get("baked", false)):
 			# A queda acabou de soltar o corpo (anúncio): o deslocamento vira posição, sem pulo.
 			_fall["baked"] = true
 			r.px += float(r.pose.get("x", 0.0)) * r.dir
 			r.pose["x"] = 0.0
-		if r.plant != (not floor_on and not falling):
-			r.plant = not floor_on and not falling
+		if r.plant != (not floor_on and not falling and not kd):
+			r.plant = not floor_on and not falling and not kd
 			if r.plant:
 				r.reset_feet()
+		if not falling and not kd and r.pose.has("fall_mix"):
+			r.pose.erase("fall_mix")
+			r.pose.erase("fall_height")
 		if _snap == i:
 			_snap = -1
 			r.dir = float(dirs[i])
@@ -2602,14 +3811,10 @@ func _animate(dt: float) -> void:
 				# No chão a virada é um corte: o corpo já aparece do outro lado.
 				r.px = float(pxs[i])
 			r.reset_feet()
-		elif not _ended and not _act.is_empty() and String(_act["type"]) == "kd" and i == 1 - clampi(int(_act["side"]), 0, 1) \
-				and float(_act["p"]) < KD_HIT + 0.3:
-			# Knockdown: a queda e o repique vão direto para o corpo (a mola arredondava a batida).
-			var kd_tg: Dictionary = poses[i]
-			var k_in := smoothstep(0.0, 0.05, float(_act["p"]))
-			for k: String in kd_tg:
-				r.pose[k] = lerpf(float(r.pose.get(k, 0.0)), float(kd_tg[k]), k_in) if typeof(kd_tg[k]) in [TYPE_FLOAT, TYPE_INT] else kd_tg[k]
+		elif kd:
+			r.pose.merge(tg_pose, true)
 			_pv[i] = {}
+			_fall_contacts(_act.fall, float(_act.p) * float(_act.dur))
 		else:
 			_spring(i, poses[i], dt, fast, 1.0 if falling else 0.0)
 			if falling:
@@ -2617,6 +3822,7 @@ func _animate(dt: float) -> void:
 		# A profundidade já foi amortecida em _track_space. Uma segunda mola
 		# atrasaria as mãos e os pés na projeção em relação ao alvo.
 		r.pose["orbit"] = tg_pose["orbit"]
+		r.pose["sole_load"] = sole_load
 		# No chão, a perna que ainda está longe de onde a posição pede está passando para o outro
 		# lado: enquanto passa, não segura o corpo.
 		for sd: String in ["nl", "fl"]:
@@ -2626,7 +3832,9 @@ func _animate(dt: float) -> void:
 				var tg_p: Dictionary = poses[i]
 				gap = absf(wrapf(float(tg_p.get(sd + "_h", 0.0)) + float(tg_p.get("rot", 0.0)) - float(r.pose.get(sd + "_h", 0.0)) - float(r.pose.get("rot", 0.0)), -180.0, 180.0))
 				asked = float(tg_p.get("sw_" + sd, 0.0))
-			r.swing[sd] = maxf(maxf(smoothstep(30.0, 60.0, gap), asked), float(r.swing[sd]) - dt * 3.0)
+			var unloading := maxf(smoothstep(30.0, 60.0, gap), asked)
+			var weight := float(r.swing[sd])
+			r.swing[sd] = move_toward(weight, unloading, dt * (5.2 if unloading > weight else 3.0))
 		# Empurrão do golpe: o corpo vai para trás e volta para a distância com os próprios passos.
 		_impact_momentum[i] *= exp(-2.8 * dt)
 		var return_rate := 6.6 / r.inertia * (1.0 - 0.29 * r.leg_dmg - 0.13 * r.residual)
@@ -2641,19 +3849,179 @@ func _animate(dt: float) -> void:
 			# A grade cede, absorve a maior parte do impulso e devolve só uma fração.
 			_fence_wob = maxf(_fence_wob, minf(0.85, absf(float(_push_v[i])) * 0.18))
 			r.secondary_impact(float(_push_v[i]) * r.dir * 0.23, "body")
-			_push_v[i] *= -0.19
+			_push_v[i] *= -0.31 if ring else -0.19
 			_push[i] = signf(want) * maxf(0.0, ARENA - 0.6 - absf(float(pxs[i])))
-		r.px = clampf(r.px + clampf(lerpf(r.px, want, ap) - r.px, -vmax, vmax), -ARENA + 0.6, ARENA - 0.6)
+		var advance := clampf(lerpf(r.px, want, ap) - r.px, -vmax, vmax)
+		if stepping and absf(float(_push_v[i])) < 0.38:
+			advance = _advance_base(i, r, want, dt)
+		else:
+			_stride_speed[i] = clampf(advance / maxf(0.001, dt), -4.0, 4.0)
+			_brake_load[i] = Vector2.ZERO
+		r.px = clampf(r.px + advance, -ARENA + 0.6, ARENA - 0.6)
 		if dt > 0.0005:
 			_vel[i] = lerpf(float(_vel[i]), (r.px - was) / dt, 1.0 - exp(-14.0 * dt))
-			_step[i] = float(_step[i]) + absf(r.px - was) * TAU / 3.0
+			var length := r.style_motion.gait.y if standing else 1.0
+			_step[i] = float(_step[i]) + absf(r.px - was) * TAU / (3.0 * length)
 		r.step_feet(dt)
+		if stepping:
+			_balance_taps(r)
 		r.flash = maxf(0.0, r.flash - dt * 3.0)
 		r.wince = maxf(0.0, r.wince - dt * 2.4)
 		r.smirk = maxf(0.0, r.smirk - dt * 0.9)
 	_apply_ik(dt)
+	_settle_grips(dt, floor_on or String(s_now.pos) == "clinch")
+	_pose_hands(dt, String(s_now.pos))
+	if _ended and _signature > 0 and _ann >= GESTURE_AT and _iv == null and replay.is_empty():
+		_victory_support()
 	for athlete: Rig2D in rigs:
+		athlete.scalp_contact = athlete.hair_pressure(rigs[1] if athlete == rigs[0] else rigs[0]) if s_now.pos == "clinch" else 0.0
 		athlete.secondary(dt)
+
+
+## Velocidade em U/s. A perna de apoio acelera o quadril. Ao inverter
+## a direção ele ainda percorre a distância de frenagem antes de voltar.
+func _advance_base(i: int, r: Rig2D, target: float, dt: float) -> float:
+	if dt <= 0.0:
+		return 0.0
+	var pace := r.style_motion.gait
+	var grip := r.support_factor()
+	var power := clampf((0.62 + 0.38 * grip) * (1.0 - 0.29 * float(_strain[i]) - 0.22 * r.leg_dmg) / r.inertia, 0.38, 1.17)
+	var velocity := float(_stride_speed[i])
+	var heel_room := (1.98 if ring else 2.06) * r.height_k
+	var edge := ARENA - heel_room
+	var gap := clampf(target, -edge, edge) - r.px
+	var brake := 34.0 * power
+	var reversing := gap * velocity < 0.0
+	var stopping := reversing or velocity * velocity > 2.0 * brake * absf(gap)
+	var cap := (6.6 if gap * r.dir > 0.0 else 5.8) * pace.y * sqrt(power)
+	var lateral := clampf(absf(float(_side_speed[i])) / 4.2, 0.0, 0.9)
+	cap *= sqrt(1.0 - lateral * lateral)
+	# O calcanhar precisa de espaço para terminar a passada antes do
+	# limite da lona. A frenagem também vale se o alvo mudar de lado.
+	var limit := sqrt(2.0 * brake * absf(gap))
+	var goal := clampf(gap * 5.7, -minf(cap, limit), minf(cap, limit))
+	var accel := brake if stopping or absf(goal) < absf(velocity) else 23.0 * power * pace.x
+	var next := move_toward(velocity, goal, dt * accel)
+	var force := clampf((next - velocity) * r.dir / (dt * 27.0), -1.0, 1.0)
+	var resist := -signf(velocity * r.dir) * force
+	var weight := Vector2(force, maxf(0.0, resist))
+	_brake_load[i] = Vector2(_brake_load[i]).lerp(weight, 1.0 - exp(-16.0 * dt))
+	_stride_speed[i] = next
+	return 0.5 * (velocity + next) * dt
+
+
+## O toque rítmico do pé da frente não pode tirar o último apoio
+## enquanto o outro pé cruza a lona. Saltos têm sua própria pose.
+static func _balance_taps(r: Rig2D) -> void:
+	for leg: String in ["nl", "fl"]:
+		var other := "fl" if leg == "nl" else "nl"
+		var airborne := smoothstep(0.002, 0.033, float(r.feet_up[other]))
+		r.feet_tap[leg] = float(r.feet_tap[leg]) * (1.0 - airborne)
+		# Uma passada longa pode ter sido calculada antes da freada.
+		# O calcanhar precisa pousar no piso, sem passar pelo painel.
+		var edge := ARENA - 0.16 * r.height_k
+		r.feet[leg] = clampf(r.feet[leg], -edge, edge)
+
+
+## A IK trabalha sobre a pose crua a cada quadro. Uma mão que troca de alvo
+## não pode pular diretamente para a pegada nova. Contém o avanço articular
+## no espaço local, sem amortecer o golpe, o giro do corpo ou a queda.
+func _settle_grips(dt: float, close: bool) -> void:
+	var kind: String = _act.get("type", "")
+	var limit: bool = (close or not _ikw.is_empty() or kind in ["queda", "mat_return", "passa", "raspa"]) and kind not in ["golpe", "gnp", "kd"] and not _ended
+	for i in 2:
+		var r: Rig2D = rigs[i]
+		var last: Dictionary = _last_grip[i]
+		if limit and not last.is_empty() and is_equal_approx(float(_grip_side[i]), r.dir):
+			for joint: String in JOINT_SPEED:
+				if not last.has(joint) or not r.pose.has(joint):
+					continue
+				var before := float(last[joint])
+				var gap := Rig2D.pose_delta(joint, before, float(r.pose[joint]))
+				var cap := float(JOINT_SPEED[joint]) * dt * (0.65 if close else 0.87)
+				if absf(gap) > cap:
+					if (_raw[i] as Dictionary).is_empty():
+						_raw[i] = r.pose.duplicate()
+					r.pose[joint] = before + clampf(gap, -cap, cap)
+		_grip_side[i] = r.dir
+		# Reter a pose por referência deixaria a mola sobrescrever o quadro anterior.
+		for joint: String in JOINT_SPEED:
+			last[joint] = float(r.pose.get(joint, 0.0))
+
+
+## A mão que procura a pegada abre antes do encaixe. Quando prende a
+## articulação, os dedos abraçam a superfície. Apoio na lona pede palma aberta.
+func _pose_hands(dt: float, position: String) -> void:
+	var kind := String(_act.get("type", ""))
+	var action: Dictionary = _act.get("b", {})
+	var attacker := int(_act.get("side", -1))
+	var phase := float(_act.get("p", 0.0))
+	var k := String(action.get("k", ""))
+	var punch := kind in ["golpe", "gnp"]
+	var at := _contact_time(k)
+	var pressure := _contact_load(action, phase, at) if punch else 0.0
+	var seek := kind in ["clinch", "queda", "fin", "disputa", "aperta", "passa", "raspa", "pega_pescoco"]
+	for i in 2:
+		var r: Rig2D = rigs[i]
+		var striking := ""
+		if punch and attacker == i:
+			if position == "chao":
+				if _act.get("gk", "") in ["soco", "martelo"]:
+					striking = String(_act.get("arm", "na"))
+			elif CONTACT.has(k):
+				var code := String(CONTACT[k][0])
+				if code.ends_with("a"):
+					striking = (r.lead() if code.begins_with("L") else r.rear()) + "a"
+		for side: String in ["na", "fa"]:
+			var old := r.hand_near if side == "na" else r.hand_far
+			var lead := side == r.lead() + "a"
+			var open := (0.24 if lead else 0.13) + 0.085 * r.guard_load
+			if r.style_motion.active:
+				open = r.style_motion.palm * (1.0 if lead else 0.64) + 0.085 * r.guard_load
+			var grasp := 0.0
+			var compress := 0.0
+			var link: Dictionary = _ikw.get(("0:" if i == 0 else "1:") + side, {})
+			if position != "solto" or seek:
+				open = 0.57 + (0.29 * sin(PI * phase) if seek else 0.0)
+			if not link.is_empty() and not link.get("strike", false):
+				var load := clampf(float(link.w), 0.0, 1.0)
+				if link.gr[2] == "mat":
+					open = lerpf(open, 0.98, load)
+					compress = 0.25 * load
+				else:
+					grasp = smoothstep(0.12, 0.93, load)
+					open = lerpf(maxf(0.77, open), 0.46, grasp)
+			if kind == "kd" and attacker != i:
+				var free := side != r.lead() + "a"
+				var post := smoothstep(0.30, 0.46, phase) * (1.0 - smoothstep(0.65, 0.78, phase))
+				open = 0.25 + (0.72 if free and position != "chao" else 0.23) * post
+				compress = 0.26 * post if free and position != "chao" else 0.0
+			elif r.ko or _falling() == i:
+				open = 0.48
+				grasp = 0.0
+			elif striking == side:
+				open *= 1.0 - smoothstep(0.0, at * 0.52, phase) * (1.0 - smoothstep(at + 0.16, 1.0, phase))
+				grasp = 0.0
+				compress = pressure
+			elif punch and i != attacker and not bool(action.get("hit", false)) and _defense(action, r) in ["block", "cover", "parry"]:
+				open = 0.46 if action.get("def") == "parry" else 0.08
+				compress = pressure * (0.75 if lead else 0.14)
+			var state := Vector3(open, grasp, compress)
+			if old.x >= 0.0:
+				state.x = lerpf(old.x, open, 1.0 - exp(-dt * (44.0 if striking == side else 21.0)))
+				state.y = lerpf(old.y, grasp, 1.0 - exp(-dt * 27.0))
+			if side == "na":
+				r.hand_near = state
+			else:
+				r.hand_far = state
+
+
+static func _contact_load(beat: Dictionary, phase: float, at: float) -> float:
+	var clean := bool(beat.get("hit", false))
+	if not clean and beat.get("def", "") not in ["cover", "parry", "block", "check"] and beat.get("type") != "gnp":
+		return 0.0
+	var load := float(beat.get("impulse", beat.get("dmg", 0.55) if clean else 0.49))
+	return smoothstep(at - 0.045, at, phase) * (1.0 - smoothstep(at + 0.008, at + 0.14, phase)) * clampf(0.31 + 0.87 * load, 0.0, 1.0)
 
 
 ## Resolve as pegadas do quadro por cima da pose das molas (a pose crua volta no quadro seguinte).
@@ -2666,7 +4034,7 @@ func _apply_ik(dt: float) -> void:
 	var want: Array = []
 	for gr: Array in _grabs:
 		var t0 := float(gr[7]) if gr.size() > 7 else 0.2
-		want.append({"who": _grab_who, "gr": gr, "e": _grab_e, "w": smoothstep(t0, t0 + 0.12, _grab_p), "direct": true})
+		want.append({"who": _grab_who, "gr": gr, "e": _grab_e, "w": _release_strength * smoothstep(t0, t0 + 0.12, _grab_p), "direct": true})
 	want.append_array(_ik)
 	var next := {}
 	for it: Dictionary in want:
@@ -2675,6 +4043,10 @@ func _apply_ik(dt: float) -> void:
 		var key := "%d:%s" % [rigs.find(who[String(gr[0])]), String(gr[1])]
 		var tgt := "%s:%s" % ["mat" if String(gr[2]) == "mat" else str(rigs.find(who[String(gr[2])])), String(gr[3])]
 		var w := float(it["w"])
+		# A pegada que ainda está soltando não pode cancelar a IK do
+		# soco curto no clinch, nem tomar o lugar do cotovelo.
+		if next.has(key) and next[key].get("strike", false) and not it.get("strike", false):
+			continue
 		if not bool(it["direct"]):
 			var old: Dictionary = _ikw.get(key, {})
 			var from := float(old.get("w", 0.0)) if String(old.get("tgt", "")) == tgt else 0.0
@@ -2716,17 +4088,148 @@ func _apply_ik(dt: float) -> void:
 		_fit_strike(strike)
 
 
+## A pose de contato já inclui a passada, o apoio e a escápula. No retorno
+## a luva passa a seguir o próprio ombro. Misturar a cabeça do adversário
+## com uma pose de extensão atrasada fazia o punho avançar pela segunda vez.
+func _withdraw_hand(rig: Rig2D, limb: String, shoulder: Vector2, unit: float, k: String, phase: float) -> Vector2:
+	var at := _contact_time(k)
+	var q := clampf((phase - at) / (1.0 - at), 0.0, 1.0)
+	var lead := limb == rig.lead() + "a"
+	var jab := k.begins_with("jab")
+	var rise := k.begins_with("uppercut") or k == "jab_ascendente"
+	var sweep := k.begins_with("gancho") or k.begins_with("cruzado")
+	var overhead := k.begins_with("overhand")
+	var stopped := not bool(_act.b.get("hit", false))
+	var rebound := clampf(float(_act.b.get("recoil", 0.12)), 0.0, 0.56)
+	var fatigue := float(_strain[_act.side])
+	var elapsed := q * (1.0 + rebound * 0.32 + (0.16 if stopped else 0.0) - fatigue * 0.14)
+	var release := smoothstep(0.012, 0.48 if jab else (0.655 if sweep or overhead else 0.58), elapsed)
+	var start: Vector2 = _act.punch_start
+	# A mão de trás volta protegendo a bochecha. A da frente fica
+	# mais longe do rosto, em posição de medir outra vez a distância.
+	var guard := Vector2(1.10 if lead else 0.78, -0.976 if lead else -0.87)
+	guard.x *= rig.reach_k
+	guard.y += 0.145 * fatigue
+	# Saída em arco com tangente contínua. O upper ainda sobe logo após
+	# o toque, o cruzado contorna a guarda e a direita desce por fora.
+	var lift := -0.31 if rise else (0.19 if sweep else (0.27 if overhead else 0.045))
+	var arc := sin(PI * release) * (0.38 if stopped else 1.0)
+	var path := start.lerp(guard, release)
+	path.y += lift * arc
+	path.x -= (0.084 + rebound * 0.21) * arc
+	return shoulder + Vector2(path.x * rig.dir, path.y) * unit
+
+
 ## Conserva a flexão do cotovelo tanto no passo de entrada quanto no ajuste
 ## do contato. Usar o alcance total em todo soco transformava o uppercut em direto.
 static func _punch_reach(k: String) -> float:
 	match k:
-		"uppercut", "uppercut_frente":
+		"uppercut_circular":
+			return 0.75
+		"overhand_curto":
+			return 0.84
+		"gancho_gazela":
+			return 0.92
+		"uppercut", "uppercut_frente", "uppercut_intercepta", "uppercut_curto":
 			return 0.69
-		"gancho", "gancho_tras", "gancho_figado", "soco_curto", "cruzado_corpo":
+		"gancho_pivo", "gancho_ombro", "cruzado_finta", "gancho", "gancho_tras", "gancho_figado", "soco_curto", "cruzado_corpo":
 			return 0.81
 		"gancho_longo":
 			return 0.94
 	return 1.0
+
+
+## No passo atrás a mão termina curta. Na saída lateral mantém a
+## extensão, passando por cima do ombro. O arco tangente inclui a
+## espessura da luva. A correção só existe na projeção, nunca soma
+## um acerto, uma defesa na guarda, um som ou um impulso ao registro.
+func _clear_miss(r: Rig2D, limb: String, j: Dictionary, jd: Dictionary, face: float, defense: String) -> void:
+	var start: Vector2 = j[limb + "_sh"]
+	var head: Vector2 = jd.head
+	var radius := float(jd.U) * Rig2D.R_HEAD
+	var length := _glove_length(r, float(j.U), 0.0)
+	var wrist: Vector2 = j[limb + "_wr"]
+	var tip := wrist + (wrist - Vector2(j[limb + "_el"])).normalized() * length
+	var delta := head - start
+	var arm := tip - start
+	var gap := (head.x - tip.x) * face
+	if gap > 2.7 * radius or arm.length_squared() < 0.0025:
+		return
+	var goal := tip
+	if defense in ["back", "lean"] or String(_act.b.get("k", "")).begins_with("uppercut"):
+		var space := 1.52 * radius
+		# Desacelera no alcance máximo. Sem a curva, a mão ainda em
+		# extensão seguia a cabeça do rival quando ele voltava à base.
+		var diff := gap - space
+		# A projeção do ombro pode passar pela vertical da cabeça no
+		# uppercut. Não desligue a correção na troca de sinal.
+		var reach := (sqrt(diff * diff + 0.085 * radius * radius) - diff) * 0.5
+		goal.x -= face * reach
+	else:
+		var limit := asin(clampf(1.4 * radius / maxf(delta.length(), 0.001), 0.0, 0.94))
+		var angle := arm.angle_to(delta) * face
+		var near := 1.0 - smoothstep(1.14 * radius, 2.7 * radius, gap)
+		var bend := clampf(limit - angle, 0.0, 1.45) * near
+		goal = start + arm.rotated(-bend * face)
+	if tip.distance_squared_to(goal) > 0.000004:
+		SubScenes.apply_grab({"A": r}, ["A", limb, "D"], face, 1.0, length, goal)
+
+
+## Centro da região acolchoada da luva ou do cotovelo. A ponta da luva
+## sozinha não serve para medir um gancho que chega com o punho inclinado.
+static func _arm_surface(it: Dictionary, j: Dictionary, radius: float) -> Vector2:
+	var d: Rig2D = it.who.D
+	var k := String(it.k)
+	var key := String(it.gr[3])
+	var u := float(j.U)
+	var pad := maxf(0.0, radius - 0.008 * u)
+	var face := -float(it.e)
+	if key.ends_with("_wr") or key.ends_with("_el"):
+		# A proteção ocupa o segmento inteiro até o centro da luva.
+		var arm := key.left(2)
+		var elbow: Vector2 = j[arm + "_el"]
+		var wrist: Vector2 = j[arm + "_wr"]
+		var axis := (wrist - elbow).normalized()
+		var out := Vector2(face, 0.0)
+		var normal := (out - axis * axis.dot(out) * 0.92).normalized()
+		if key.ends_with("_el"):
+			return elbow.lerp(wrist, 0.12) + normal * (pad + 0.175 * d.arm_k * u)
+		var glove := (0.242 if d.boxing else 0.185) * d.hand_size
+		return wrist + axis * (0.126 * d.hand_size * u) + normal * (pad + glove * u)
+	if key.ends_with("_sh"):
+		return Vector2(j[key]) + Vector2(face, 0) * (pad + 0.266 * u * d.arm_k)
+	if key in ["belly", "chest"]:
+		# A parede abdominal acompanha a curva lombar e o giro do tórax.
+		var up := (Vector2(j.neck) - Vector2(j.hip)).normalized()
+		var front := Vector2(-up.y, up.x) * face
+		var turn := sin(deg_to_rad(32.0 - float(d.pose.get("tw", 0.0)))) * (-1.0 if d.lead() == "n" else 1.0)
+		var depth := (0.499 if d.fem else 0.54) + 0.104 * (d.chest_k - 1.0)
+		depth += 0.117 * d.belly + 0.085 * absf(turn) + 0.031 * turn
+		var level := 0.48 if k.begins_with("uppercut") or k.ends_with("_figado") else 0.43
+		if key == "chest":
+			level = 0.72
+		elif k.ends_with("_plexo") or k.ends_with("_costela"):
+			level = 0.58
+		var spine := Vector2(j.hip).lerp(j.neck, level)
+		var bow := Vector2(j.waist) - Vector2(j.hip).lerp(j.neck, 0.42)
+		var relief := lerpf(-0.028, 0.038, smoothstep(0.45, 0.72, level))
+		return spine + bow * (0.65 * sin(PI * level)) + front * (pad + (depth + relief) * u)
+	# O referencial acompanha a inclinação da cabeça. Os ascendentes
+	# encontram a mandíbula por baixo, os descendentes acima da sobrancelha.
+	var up := (Vector2(j.head) - Vector2(j.neck)).normalized()
+	var front := Vector2(-up.y, up.x) * face
+	var width := clampf(float(d.face.get("fw", 0.22)) / maxf(0.1, float(d.face.get("fh", 0.29))) / 0.822, 0.865, 1.052)
+	var profile := Vector2(0.962 * width, -0.211)
+	var normal := front
+	if k.begins_with("uppercut") or k == "jab_ascendente" or k.ends_with("_subida") or k.ends_with("_ascendente"):
+		profile = Vector2(0.746 * width, -0.939 - 0.28 * float(d.face.get("chin_len", 0.0)))
+		normal = (front * 0.88 - up * 0.47).normalized()
+	elif k.begins_with("overhand") or k.ends_with("_corte") or k.ends_with("_descendente"):
+		profile = Vector2(0.844 * width, 0.29)
+		normal = (front + up * 0.18).normalized()
+	elif k.begins_with("gancho") or k.begins_with("cruzado") or k.begins_with("cotovelada"):
+		profile = Vector2(0.878 * width, -0.59)
+	return Vector2(j.head) + (front * profile.x + up * profile.y) * (Rig2D.R_HEAD * u) + normal * pad
 
 
 ## Mede o alcance com a pose já apoiada. Compensa a inércia do passo com
@@ -2738,29 +4241,420 @@ func _fit_strike(it: Dictionary) -> void:
 	var w := float(it["w"])
 	var e := float(it["e"])
 	var j := SubScenes.joints_of(r)
-	var target: Vector2 = SubScenes.joints_of(who["D"])[gr[3]] + Vector2(float(gr[4]) * e, -float(gr[5]))
+	var jd := SubScenes.joints_of(who["D"])
+	var target: Vector2 = jd[gr[3]] + Vector2(float(gr[4]) * e, -float(gr[5]))
 	var limb := String(gr[1])
 	var part := limb.right(1)
 	var arm := part in ["a", "e"]
 	var base: Vector2 = j[limb.left(1) + "a_sh"] if arm else j["hip"]
 	var length := r.upper_arm * r.reach_k if arm else r.thigh_length
+	var tip := 0.0
+	var calf := Vector2.INF
+	var teep: bool = part == "l" and gr[3] == "belly" and String(it.get("k", "")).begins_with("chute_frontal")
+	if it.has("evade"):
+		_clear_miss(r, limb, j, jd, e, it.evade)
+		return
+	var arm_blend := 0.0
+	if arm and st.pos == "solto" and String(it.get("k", "")) not in SPINS:
+		var offset := float(_act.get("p", 0.0)) - _contact_time(String(it.get("k", "")))
+		arm_blend = smoothstep(-0.22, -0.01, offset) * (1.0 - smoothstep(0.0, 0.17, offset))
+		if part == "e":
+			target = target.lerp(_arm_surface(it, jd, 0.16 * r.arm_k * float(j.U)), arm_blend)
 	if part == "a":
+		var k := String(it.get("k", ""))
+		var phase := float(_act.get("p", 0.0))
+		var amount := _contact_load(_act.get("b", {}), phase, _contact_time(k))
+		tip = _glove_length(r, float(j.U), amount)
+		var returning := _act.has("punch_start")
+		target = _withdraw_hand(r, limb, base, float(j.U), k, phase) if returning else _fist_target(it, jd, target, base, phase)
+		if not returning and arm_blend > 0.0:
+			var pad := (0.235 if r.boxing else 0.183) * r.hand_size * float(j.U)
+			# O segundo elo termina no centro da espuma. O desenho ainda
+			# projeta o couro até a ponta, qualquer que seja o ângulo.
+			target = target.lerp(_arm_surface(it, jd, pad), arm_blend)
+			tip -= pad * arm_blend
+		# Reserva a última fração do curso para a chegada da luva. Se
+		# a guarda já está perto, o ajuste de alcance não a empurra
+		# antes da batida. A distância cai a zero no instante do som.
+		if not returning and st.pos == "solto" and k not in SPINS:
+			var left := maxf(0.0, _contact_time(k) - phase)
+			var rising := k.begins_with("uppercut") or k == "jab_ascendente"
+			var follow := 0.8 if rising else 1.0
+			var normal := (target - base).normalized()
+			target -= normal * minf(0.76, 4.9 * left) * follow * float(j.U)
+			# Nos últimos centímetros, preservar a direção de chegada
+			# em vez de alinhar toda técnica à reta ombro → alvo.
+			var arc := smoothstep(0.0, 0.15, left) * float(j.U)
+			if rising:
+				target.y += 0.56 * arc
+			elif k.begins_with("overhand"):
+				target.y -= 0.58 * arc
+			elif k.begins_with("gancho") or k.begins_with("cruzado"):
+				target.y -= 0.19 * arc
 		length += r.forearm * r.reach_k
 		length *= _punch_reach(String(it.get("k", "")))
+	elif part == "k" and st.pos != "chao":
+		target = _knee_guide(it, jd, target, base)
 	elif part == "l":
 		length += r.shin_length
-	length *= float(j["U"])
+		var landed := bool(_act.get("b", {}).get("hit", false))
+		if teep:
+			# O tornozelo fica abaixo do ponto de contato. O quadril
+			# regula a distância para o joelho chegar quase estendido.
+			var up := (Vector2(jd.neck) - Vector2(jd.hip)).normalized()
+			var front := Vector2(up.y, -up.x) * e
+			target = Vector2(jd.hip).lerp(jd.neck, 0.285) + front * (0.62 * float(jd.U))
+			length *= 0.992
+		if landed and gr[3] == "head" and String(it.get("k", "")) in ["chute_pergunta", "chute_pergunta_frente", "chute_alto", "chute_alto_passo", "chute_alto_troca", "chute_alto_frente", "chute_alto_chicote"]:
+			# O contato é na canela, antes do tornozelo. O pivô leva
+			# o quadril até onde o terço distal ainda alcança a cabeça.
+			length -= 0.16 * r.shin_length
+			# A canela encontra a face de lado. A rotação já leva o
+			# tornozelo além do contato, sem mirar no centro do crânio.
+			target.x -= e * 0.19 * float(jd.U)
+		if String(it.get("k", "")).begins_with("chute_panturrilha") and landed:
+			# A panturrilha acompanha a inclinação da perna de apoio. Mira
+			# o terço médio e deixa o tornozelo passar além do contato.
+			var lead: String = who["D"].lead() + "l"
+			calf = Vector2(jd[lead + "_kn"]).lerp(jd[lead + "_an"], 0.48)
+			target = calf + (calf - base).normalized() * 0.16 * r.shin_length * float(j.U)
+		var kick := String(it.get("k", ""))
+		if kick in KICKS:
+			# Depois do contato no alto, trazer o calcanhar de volta
+			# para o próprio quadril. A cabeça já está em recuo.
+			var phase := float(_act.get("p", 0))
+			var elapsed := phase - _contact_time(kick)
+			if landed and gr[3] == "belly" and not teep:
+				target = _body_kick_guide(kick, jd, base, e, elapsed)
+			elif landed and gr[3] == "head" and kick.begins_with("chute_lateral"):
+				target -= Vector2(e * 0.46, -0.11) * float(jd.U)
+			if landed and gr[3] == "head" and elapsed >= 0.0:
+				if not _act.has("kick_origin"):
+					_act["kick_origin"] = target
+				var chamber := base + Vector2(1.66 * e, 1.12) * float(j.U)
+				target = Vector2(_act.kick_origin).lerp(chamber, smoothstep(0.016, 0.26, elapsed))
+			elif not (landed and gr[3] == "belly" and not teep):
+				var advance := _kick_approach(kick, elapsed, landed)
+				var offset := Vector2(advance.x * e, advance.y) * float(j.U)
+				target += offset
+				if calf.is_finite():
+					calf += offset
+	length = length * float(j["U"]) + tip
 	var delta := target - base
 	var error := delta.length() - length
-	if part in ["a", "l"]:
+	if part in ["a", "l"] and not teep:
 		error = maxf(0.0, error)
 	var ground := String(st["pos"]) == "chao"
-	var shift := delta.normalized() * clampf(error, -0.53, 0.4 if ground else 0.79) * w
+	var max_shift := 0.4 if ground else 0.79
+	if part == "l" and gr[3] == "head":
+		max_shift += 0.16 * r.shin_length * float(j.U)
+	var shift := delta.normalized() * clampf(error, -0.53, max_shift) * w
+	if part == "a" and arm_blend > 0.0 and String(it.k).begins_with("overhand"):
+		# Se o ombro passa por baixo da luva, o antebraço dobra de volta
+		# para o próprio rosto. Abre espaço para o arco com o quadril,
+		# mantendo o cotovelo e a espuma do lado certo do contato.
+		# Na volta, desfaz o ajuste progressivamente sem perseguir o rival.
+		if not _act.has("punch_start"):
+			_act["arc_space"] = clampf(length * 0.58 - delta.x * e, 0.0, 0.90 * float(j.U))
+		shift.x -= e * float(_act.get("arc_space", 0.0)) * w * arm_blend
+	# Na cotovelada com passo, a base chega junto com o ombro. Outras
+	# trajetórias podem exigir elevação livre, como no corte descendente.
+	var keep_step: bool = part == "a" or it.get("k") == "cotovelada_passo"
+	if part == "e" and not ground and error < 0.0:
+		# O úmero não encurta. De muito perto, abre espaço recuando o
+		# quadril em vez de deixar o cotovelo girar para trás do tronco.
+		var room := sqrt(maxf(0.0, length * length - delta.y * delta.y))
+		shift = Vector2(r.dir * clampf(delta.x * r.dir - room, -0.94, 0.0) * w, 0.0)
 	r.pose["x"] = float(r.pose.get("x", 0.0)) + shift.x * r.dir
 	if ground or arm or part == "k":
 		var limit := 0.34 if part == "e" and not ground else 0.16
+		# Durante o salto, a altura do ápice acompanha a do alvo.
+		if part == "k" and it.get("k") == "joelhada_voadora" and shift.y < 0.0:
+			limit = 0.40 * w
+		# O ajuste do ombro não tira o pé de apoio da lona. Se o quadril
+		# já está baixo numa passada longa, o cotovelo abre para alcançar.
+		if keep_step and not ground and r.grounded():
+			# Conserva a pressão da passada também na cotovelada. Soltar
+			# o pé para subir o ombro levantaria a bacia uma segunda vez.
+			r.pose["step_lift"] = float(r.pose.get("y", 0.0))
+			limit = minf(limit, maxf(0.0, 0.119 - float(r.pose["step_lift"])))
 		r.pose["y"] = float(r.pose.get("y", 0.0)) - clampf(shift.y, -limit, limit)
-	SubScenes.apply_grab(who, gr, e, w)
+	elif part == "l" and gr[3] in ["head", "chin"] and shift.y < 0.0:
+		# No chute alto o giro na ponta do pé eleva o quadril alguns centímetros.
+		var jumping: bool = it.get("k", "") == "chute_voador"
+		var pivot := minf(-shift.y * (0.92 if jumping else 0.52), (0.58 if jumping else 0.18) * w)
+		r.pose["y"] = float(r.pose.get("y", 0.0)) + pivot
+	if part == "l" and it.get("k") in KICKS and it.k != "chute_frontal_salto":
+		r.pose["step_lift"] = 0.0
+		r.pose["y"] = minf(float(r.pose.get("y", 0)), 0.11)
+	if part == "k" and not ground and it.get("k") != "joelhada_voadora":
+		r.pose["step_lift"] = 0.0
+		r.pose["y"] = clampf(float(r.pose.get("y", 0)), 0.0, 0.105)
+	SubScenes.apply_grab(who, gr, e, w, tip, target)
+	if teep:
+		_brace_teep(r, limb, jd, w)
+	elif part == "l" and gr[3] == "belly" and it.get("k") in KICKS:
+		if _straight_kick(it.k) or String(it.k).begins_with("chute_lateral"):
+			_brace_teep(r, limb, jd, w)
+		else:
+			_cushion_kick(r, limb, jd, w)
+	if part == "k" and not ground and w > 0.02 and gr[3] in ["belly", "chin"]:
+		# O joelho só aproxima uma articulação. Ao erguer a coxa, muda
+		# o pé que sustenta a bacia. Recalcula após transferir o peso,
+		# mantendo o fêmur rígido e o adversário na posição dele.
+		var air: bool = gr[3] == "chin" and it.get("k") == "joelhada_voadora"
+		var knot := limb.left(1) + "l_kn"
+		var leg := SubScenes.joints_of(r)
+		var residual := target - Vector2(leg[knot])
+		if air:
+			var chin: Vector2 = jd.head + Vector2(-e * 0.33, 0.38) * float(jd.U)
+			residual = chin - Vector2(leg[knot])
+		var move := residual.limit_length(0.99 if air else 0.46) * w * w
+		r.pose.x = float(r.pose.get("x", 0.0)) + move.x * r.dir
+		if air:
+			r.pose.y = float(r.pose.get("y", 0.0)) - move.y
+		else:
+			# A sola do pé oposto solta o calcanhar em vez de travar
+			# a bacia muito baixa na entrada contra um rival alto.
+			r.pose.y = clampf(float(r.pose.get("y", 0.0)) - move.y * 0.41, 0.0, 0.11)
+	if calf.is_finite() and w > 0.02:
+		# Corrige o arco real da canela com a rotação do quadril. Mantém
+		# o tornozelo solto e respeita o pé de apoio durante o pivô.
+		var leg := SubScenes.joints_of(r)
+		var surface := Vector2(leg[limb + "_kn"]).lerp(leg[limb + "_an"], 0.84)
+		var adjust := (calf - surface).limit_length(0.34) * w * w
+		r.pose["x"] = float(r.pose.get("x", 0.0)) + adjust.x * r.dir
+		r.pose["y"] = float(r.pose.get("y", 0.0)) - clampf(adjust.y, -0.085, 0.085)
+		r.pose["y"] = minf(float(r.pose["y"]), 0.11)
+	if not ground and part in ["a", "e"] and w > 0.02:
+		# A escápula desliza quando o cotovelo muda de ângulo. Compensar
+		# o pequeno resíduo depois de resolver a cadeia evita socos no ar.
+		var after := SubScenes.joints_of(r)
+		var end: Vector2 = after[limb.left(1) + "a_el"]
+		if part == "a":
+			var wrist: Vector2 = after[limb + "_wr"]
+			end = wrist + (wrist - end).normalized() * tip
+		var residual := (target - end).limit_length(0.43 if part == "e" else 0.31) * w * w
+		r.pose["x"] = float(r.pose.get("x", 0.0)) + residual.x * r.dir
+		var slack := 0.17 if part == "e" else 0.095
+		var dy := clampf(-residual.y, -slack, slack)
+		if keep_step and r.grounded():
+			dy = minf(dy, 0.119 - float(r.pose.get("y", 0.0)))
+		r.pose["y"] = float(r.pose.get("y", 0.0)) + dy
+		# A projeção da escápula e a altura segura dos pés limitam a
+		# translação anterior. O erro restante se resolve no braço, sem
+		# levantar o atleta ou alterar o comprimento dos ossos.
+		if arm_blend > 0.72 and not _act.has("punch_start"):
+			var weight := smoothstep(0.72, 1.0, arm_blend) * w
+			SubScenes.apply_grab(who, gr, e, weight, tip, target)
+			var final := SubScenes.joints_of(r)
+			var touch: Vector2 = final[limb.left(1) + "a_el"]
+			if part == "a":
+				var wr: Vector2 = final[limb + "_wr"]
+				touch = wr + (wr - touch).normalized() * tip
+			var correction := (target - touch).limit_length(0.28) * weight
+			r.pose.x += correction.x * r.dir
+			# A distância vertical muda com a rotação do ombro, sobretudo
+			# no encontro do cotovelo ascendente com o queixo mais alto.
+			var lift := clampf(-correction.y, -0.12, 0.15)
+			if r.grounded():
+				lift = minf(lift, maxf(0.0, 0.119 - float(r.pose.y)))
+			r.pose.y += lift
+			if part == "e" and gr[3] == "head" and not keep_step:
+				_rise_to_elbow(r, who, gr, e, weight, target, limb.left(1))
+
+
+## Cotovelada no rosto de quem está mais ereto. A altura da bacia depende
+## de `y` em degrau: pouco acima de zero os pés se replantam e o quadril
+## desce quase uma coxa. Busca a menor elevação em que o úmero, mirado do
+## ombro final, ainda alcança o contato, sem passar do limite do salto.
+func _rise_to_elbow(r: Rig2D, who: Dictionary, gr: Array, e: float, weight: float, target: Vector2, arm: String) -> void:
+	if weight <= 0.02:
+		return
+	var key := arm + "a_s"
+	var length := r.upper_arm * r.reach_k * float(SubScenes.joints_of(r).U)
+	var y0 := float(r.pose.get("y", 0.0))
+	var aim0 := float(r.pose.get(key, 0.0))
+	var gap := func(y: float) -> float:
+		r.pose["y"] = y
+		return target.distance_to(SubScenes.joints_of(r)[arm + "a_sh"]) - length
+	var lo := y0
+	var hi := maxf(y0, 0.34)
+	var at0: float = gap.call(lo)
+	if at0 <= 0.0 or hi <= lo:
+		r.pose["y"] = y0
+		return
+	var best := hi
+	if float(gap.call(hi)) > 0.0:
+		# Mesmo no salto não alcança: fica onde o ombro chega mais perto.
+		if float(gap.call(hi)) >= at0:
+			r.pose["y"] = y0
+			return
+	else:
+		for i in 8:
+			var mid := 0.5 * (lo + hi)
+			if float(gap.call(mid)) > 0.0:
+				lo = mid
+			else:
+				hi = mid
+		best = hi
+	r.pose["y"] = lerpf(y0, best, weight)
+	r.pose[key] = aim0
+	SubScenes.apply_grab(who, gr, e, weight, 0.0, target)
+
+
+## A patela encosta na superfície anterior do abdômen. O eixo acompanha
+## o tronco mesmo quando a cabeça é puxada para o clinch.
+func _knee_guide(it: Dictionary, jd: Dictionary, target: Vector2, hip: Vector2) -> Vector2:
+	var k := String(it.k)
+	var dir := float(it.e)
+	var dt := float(_act.get("p", 0)) - _contact_time(k)
+	var up := Vector2(jd.hip).direction_to(jd.neck)
+	var out := Vector2(up.y, -up.x) * dir
+	var lateral := k in ["joelhada_lateral", "joelhada_curva"]
+	var body: bool = it.gr[3] == "belly"
+	if body:
+		var height := 0.48 if k in ["joelhada_puxada", "joelhada_entrada"] else (0.32 if lateral else 0.38)
+		target = Vector2(jd.hip).lerp(jd.neck, height) + out * (0.54 * float(jd.U))
+	elif k.begins_with("joelhada_coxa") and bool(_act.b.get("hit", false)):
+		var lead := (it.who.D as Rig2D).lead() + "l_kn"
+		target = Vector2(jd[lead]).lerp(jd.hip, 0.36) - Vector2(dir * 0.34, 0.0) * float(jd.U)
+	if k == "joelhada_voadora":
+		return target
+	if dt < 0.0:
+		# Na diagonal o joelho sobe por baixo. Na curva entra de lado.
+		var approach := Vector2(-3.1 * dir, 5.0)
+		if lateral:
+			approach = Vector2(-5.2 * dir, 1.65)
+		elif k == "joelhada_diagonal":
+			approach = Vector2(-3.7 * dir, 6.4)
+		return target + approach * minf(-dt, 0.19) * float(jd.U)
+	if not _act.has("knee_origin"):
+		_act["knee_origin"] = target
+	var back := smoothstep(0.012, 0.24 if bool(_act.b.get("hit", false)) else 0.16, dt)
+	var release := hip + Vector2(dir * 1.28, 1.15) * float(jd.U)
+	return Vector2(_act.knee_origin).lerp(release, back)
+
+
+## A ponta da canela passa pela linha da costela. A distância entre
+## tornozelo e tronco depende de ser calcanhar, peito do pé ou canela.
+func _body_kick_guide(k: String, jd: Dictionary, hip: Vector2, dir: float, dt: float) -> Vector2:
+	var up := Vector2(jd.hip).direction_to(jd.neck)
+	var out := Vector2(up.y, -up.x) * dir
+	var side := k.begins_with("chute_lateral")
+	var diagonal := k in ["chute_diagonal", "chute_costela"]
+	var gap := 0.61 if side or _straight_kick(k) else (0.69 if k == "chute_chicote" else 0.29)
+	var height := 0.52 if diagonal else (0.34 if side or _straight_kick(k) else 0.44)
+	var anchor := Vector2(jd.hip).lerp(jd.neck, height) + out * gap * float(jd.U)
+	if dt < 0.0:
+		var approach := _kick_approach(k, dt, true)
+		if diagonal:
+			approach.y *= 1.23
+		return anchor + Vector2(approach.x * dir, approach.y) * float(jd.U)
+	if not _act.has("kick_origin"):
+		_act["kick_origin"] = anchor
+	var fold := hip + Vector2(dir * (1.38 if side else 1.71), 1.15) * float(jd.U)
+	return Vector2(_act.kick_origin).lerp(fold, smoothstep(0.015, 0.21 if side else 0.26, dt))
+
+
+## Ao estender a canela, a planta não deve continuar apontada como
+## numa perna presa no chão. Corrige a profundidade residual na bacia.
+static func _cushion_kick(r: Rig2D, limb: String, jd: Dictionary, w: float) -> void:
+	r.hold[limb] = 0.0
+	var j := SubScenes.joints_of(r)
+	var up := Vector2(jd.hip).direction_to(jd.neck)
+	var normal := Vector2(up.y, -up.x) * r.dir
+	var ankle: Vector2 = j[limb + "_an"]
+	var shin := Vector2(j[limb + "_kn"]).lerp(ankle, 0.84)
+	var edge := normal.dot(shin - Vector2(jd.hip))
+	var compression := (0.50 * float(jd.U) - edge) / maxf(0.6, absf(normal.x))
+	r.pose.x = float(r.pose.get("x", 0.0)) - clampf(compression, 0.0, 0.38 * float(j.U)) * w
+
+
+## Mesmo referencial da malha descalça no ar em Rig2D._leg. A guia
+## do esqueleto termina antes dos dedos e gira em torno do maléolo.
+static func _teep_sole(r: Rig2D, limb: String, j: Dictionary) -> Transform2D:
+	var ankle: Vector2 = j[limb + "_an"]
+	var foot := (Vector2(j[limb + "_toe"]) - ankle).normalized()
+	var shin := (Vector2(j[limb + "_kn"]) - ankle).normalized()
+	var size := float(j.U) * r.foot_size * (0.95 + 0.1 * r.leg_k)
+	var arch := Vector2(foot.y, -foot.x) * r.dir
+	return Transform2D(foot * size, arch * size, ankle + (shin - arch) * (0.208 * size))
+
+
+## A barriga acompanha a inclinação do tronco. Durante a extensão e
+## a volta, limita a entrada da planta inteira, inclusive os dedos.
+static func _brace_teep(r: Rig2D, limb: String, jd: Dictionary, weight: float) -> void:
+	r.hold[limb] = 0.0
+	r.pose[limb + "_teep"] = weight
+	var up := (Vector2(jd.neck) - Vector2(jd.hip)).normalized()
+	r.pose[limb + "_axis"] = up.angle()
+	var j := SubScenes.joints_of(r)
+	var sole := _teep_sole(r, limb, j)
+	var normal := Vector2(up.y, -up.x) * r.dir
+	var reach := normal.dot(sole.x)
+	var gap := normal.dot(sole.origin - Vector2(jd.hip)) + minf(0.81 * reach, -0.16 * reach)
+	var retreat := (0.41 * float(jd.U) - gap) / maxf(0.6, absf(normal.x))
+	r.pose.x = float(r.pose.get("x", 0.0)) - clampf(retreat, -0.18 * weight * weight, 0.45 * float(j.U)) * weight
+
+
+static func _glove_length(r: Rig2D, unit: float, pressure: float) -> float:
+	return (0.544 - 0.035 * pressure) * unit * r.hand_size
+
+
+## A superfície do adversário se move. A frente do rosto é uma elipse
+## orientada pela guarda. Uma saída oblíqua leva a luva ao longo da pele.
+func _fist_target(it: Dictionary, jd: Dictionary, nominal: Vector2, shoulder: Vector2, p: float) -> Vector2:
+	var beat: Dictionary = _act.get("b", {})
+	var k := String(it.get("k", ""))
+	var t := _contact_time(k)
+	var dir := float(it.e)
+	var u := float(jd.U)
+	var anchor := nominal
+	var ground: bool = st.pos == "chao"
+	var head := String(beat.get("z", "head")) == "head"
+	var block := not bool(beat.get("hit", true))
+	var target := String(it.gr[3])
+	var hook := k.begins_with("gancho") or k.begins_with("cruzado") or k.begins_with("overhand")
+	var pull := smoothstep(t + 0.025, t + (0.31 if hook else 0.26), p)
+	if ground:
+		var center: Vector2 = jd[target]
+		var normal := (shoulder - center).normalized()
+		var distance := 0.20 if block else (0.44 if head else 0.31)
+		# A mão desfaz a trajetória em direção ao próprio ombro,
+		# em vez de continuar presa ao rosto no início do retorno.
+		var close := 1.0 - smoothstep(0.22, t, p)
+		var release := smoothstep(t + 0.025, t + 0.29, p)
+		anchor = center + normal * (distance + 0.64 * close + 0.90 * release) * u
+	elif block:
+		# Evita atravessar os ossos da guarda e as duas luvas ao voltar.
+		anchor = nominal + Vector2(dir * 0.081, 0.0)
+		if head:
+			var screen := (float(jd.head.x) - anchor.x) * dir
+			anchor.x -= maxf(0.0, 0.49 * u - screen) * dir
+	elif head and k != "jab_ombro":
+		var rising := k.begins_with("uppercut") or k == "jab_ascendente"
+		var y := 0.31 if rising else (-0.115 if k.begins_with("overhand") else (0.13 if hook else 0.035))
+		var normal := Vector2(-dir * 0.46 * sqrt(1.0 - y * y / 0.25), y)
+		var glance: bool = beat.get("impact_kind", "") == "glance"
+		var slide := smoothstep(t, t + 0.14, p) * (0.23 if glance else 0.055)
+		var carry := sin(pull * PI)
+		var arc := -0.21 if rising else (0.23 if hook else 0.08)
+		var rebound := clampf(float(beat.get("recoil", 0.12)), 0.0, 0.5)
+		anchor = Vector2(jd.head) + (normal + Vector2(-dir * ((1.14 if hook else 0.82) * pull + rebound * carry),
+			(-slide if rising else slide) + arc * carry)) * u
+		if it.has("release_origin"):
+			# A luva perde o contato. Uma cabeça que recua muito ou
+			# abaixa não puxa o punho de volta para fora da base.
+			var shift := Vector2(jd.head) - Vector2(it.release_origin)
+			var follow := smoothstep(t + 0.025, t + 0.17, p)
+			anchor.x -= dir * clampf(dir * shift.x, 0.0, 0.64 * u) * follow
+			anchor.y -= clampf(shift.y, -0.45 * u, 0.45 * u) * follow
+	elif k == "jab_ombro":
+		anchor = Vector2(jd[target]) - Vector2(dir * (0.26 + 0.76 * pull), 0.015) * u
+	else:
+		anchor = nominal + Vector2(-dir * 0.052 * u, 0.0)
+	return anchor
 
 
 ## Solução analítica da mola com alvo fixo durante o quadro. Retorna desvio e
@@ -2781,8 +4675,6 @@ func _spring(i: int, target: Dictionary, dt: float, fast: bool, limp: float = 0.
 	var r: Rig2D = rigs[i]
 	var v: Dictionary = _pv[i]
 	var tired := clampf(1.0 - float(stamina[i]), 0.0, 1.0)
-	# O suor só aumenta: quem cansou continua brilhando até o fim da luta.
-	r.sheen = maxf(r.sheen, clampf(0.15 + tired * 1.3, 0.0, 1.0))
 	var soft := 1.0 - 0.25 * tired
 	var a := 1.0 - exp(-(34.0 if fast else 9.0) * dt)
 	for k: String in Rig2D.KEYS:
@@ -2800,9 +4692,26 @@ func _spring(i: int, target: Dictionary, dt: float, fast: bool, limp: float = 0.
 			# Apagado: cabeça e braços sem tônus, moles e atrasados.
 			w *= 1.0 - 0.4 * limp
 			z = minf(z, 0.55)
-		var motion := _damped(cur - want, float(v.get(k, 0.0)), w, z, dt)
+		var delta := Rig2D.pose_delta(k, cur, want)
+		var speed := float(v.get(k, 0.0))
+		var rate := float(JOINT_SPEED.get(k, 0.0))
+		if rate > 0.0:
+			# Ao mudar de pegada, a inércia da pose velha não deve levar a
+			# dobradiça além do alvo nem dar um chicote na volta à guarda.
+			if speed * delta < 0.0:
+				speed *= exp(-37.0 * dt)
+			z = maxf(z, 0.86 - 0.16 * limp)
+			rate *= (1.0 if fast else 0.64) * soft
+		var motion := _damped(-delta, speed, w, z, dt)
+		var travel := delta + motion.x
+		if rate > 0.0:
+			travel = clampf(travel, -rate * dt, rate * dt)
+			motion.y = clampf(motion.y, -rate, rate)
+			if (delta - travel) * delta < 0.0:
+				travel = delta
+				motion.y = 0.0
 		v[k] = motion.y
-		r.pose[k] = want + motion.x
+		r.pose[k] = cur + travel
 	if float(r.pose.get("y", 0.0)) < 0.0:
 		r.pose["y"] = 0.0
 		v["y"] = maxf(0.0, float(v.get("y", 0.0)))
@@ -2816,7 +4725,7 @@ func _jolt(i: int, amounts: Dictionary) -> void:
 
 
 ## Quais pernas estão fora da lona neste lance: a de quem chuta, a de quem levanta para checar.
-func _free_legs(dirs: Array) -> void:
+func _free_legs(dirs: Array, poses: Array) -> void:
 	for r: Rig2D in rigs:
 		r.free["nl"] = false
 		r.free["fl"] = false
@@ -2833,12 +4742,23 @@ func _free_legs(dirs: Array) -> void:
 			for sd: String in ["nl", "fl"]:
 				if over.has(sd + "_h") and absf(float(over[sd + "_h"])) > 35.0:
 					(rigs[a] as Rig2D).free[sd] = true
-		if not bool(b.get("hit", false)) and String(b.get("z", "")) == "leg" and p > 0.14 and p < 0.7:
+			if k.begins_with("chute_") and k not in SPINS and k != "chute_frontal_salto" and st.pos == "solto":
+				_step_into_kick(rigs[a], p, _contact_time(k), CONTACT[k][0] == "Ll")
+			if k.begins_with("joelhada"):
+				_knee_motion(rigs[a], poses[a], k, p)
+		if not bool(b.get("hit", false)) and String(b.get("z", "")) in ["leg", "legs"] and p > 0.14 and p < 0.7:
 			var rd: Rig2D = rigs[1 - a]
 			rd.free[("n" if (float(dirs[1 - a]) > 0.0) != rd.southpaw else "f") + "l"] = true
 	elif type == "segura_chute" and p < 0.72:
 		var rk: Rig2D = rigs[1 - a]
 		rk.free[("f" if (float(dirs[1 - a]) > 0.0) != rk.southpaw else "n") + "l"] = true
+	elif type == "estudo" and st.pos == "solto":
+		# A finta de joelho usa o mesmo apoio de um chute sem soltar a
+		# perna que sustenta o corpo e sem registrar contato.
+		for i in 2:
+			var feint: Rig2D = rigs[i]
+			if float(poses[i].get("knee_feint", 0.0)) > 0.46:
+				feint.free[feint.lead() + "l"] = true
 
 
 ## Técnicos: fora da grade durante o round; no intervalo entram, param na frente do lutador
@@ -3000,18 +4920,26 @@ func _animate_girl(delta: float) -> void:
 	var vx := (x - girl.px) / maxf(0.0001, delta)
 	girl.px = x
 	var speed := clampf(absf(vx) / 6.0, 0.0, 1.0)
-	var ph := x * 1.35
+	var cadence := 1.34 + 0.095 * sin(girl.staff_phase)
+	var ph := x * cadence
 	# Parada no meio: vira o peito para o público, sobe a placa e joga o quadril.
 	var stop := 1.0 - smoothstep(0.08, 0.45, speed)
-	var p := {"x": 0.0, "y": 0.0, "crouch": 0.0, "sit": 0.0, "rot": 0.0,
-		"torso": -3.0 - 3.0 * stop, "head": -2.0 + 4.0 * stop + 2.0 * sin(ph * 0.5),
+	var cycle := sin(ph + girl.staff_phase) * speed
+	var shift := sin(_rt * 2.25 + girl.staff_phase) * stop
+	girl.smirk = 0.26 + 0.61 * stop
+	var carry := (2.6 + 0.8 * cos(girl.staff_phase)) * cycle + 1.8 * shift + 3.2 * stop
+	var p := {"x": 0.0, "y": 0.0, "crouch": 0.026 + 0.05 * absf(cycle), "sit": 0.0, "rot": 0.0,
+		"torso": -2.1 - 2.8 * stop + 1.4 * cycle, "head": -2.0 + 4.0 * stop + 2.0 * sin(ph * 0.5),
+		"spine": -1.7 * cycle + 1.1 * shift, "rib": 0.61 * sin(_rt * 2.61 + girl.staff_phase),
 		# Placa no alto com os cotovelos abertos para os lados (de lado, um cotovelo fica na frente e o
 		# outro atrás, os antebraços em pé e as mãos nas laterais da placa).
-		"na_s": 138.0, "na_e": 42.0, "fa_s": 222.0, "fa_e": -42.0,
-		"nl_h": 6.0 + 6.0 * stop, "nl_k": 3.0, "fl_h": -6.0 + 4.0 * stop, "fl_k": 4.0 + 10.0 * stop,
+		"na_s": 139.0 + carry, "na_e": 41.0 - carry * 0.57, "fa_s": 221.0 - carry, "fa_e": -41.0 + carry * 0.57,
+		"nl_h": 6.0 + 5.5 * stop + 4.0 * cycle, "nl_k": 3.0 + 3.0 * absf(cycle),
+		"fl_h": -6.0 + 4.0 * stop - 4.0 * cycle, "fl_k": 4.0 + 8.0 * stop + 2.0 * absf(cycle),
 		"tw": 7.0 * speed * sin(ph) - 26.0 * stop, "hair_lag": -0.45 * speed + 0.1 * sin(ph * 2.0) + 0.12 * stop * sin(_rt * 3.0)}
 	girl.pose = Rig2D.blend(girl.pose, p, 1.0 - exp(-10.0 * delta))
 	girl.step_feet(delta)
+	girl.secondary(delta)
 
 
 ## O intervalo no canto só acontece com a vista 2D na tela (a 3D lê as poses e segue como era).
@@ -3021,6 +4949,33 @@ func _corner_on() -> bool:
 
 ## Passos: quem está em pé e se deslocando mexe as pernas (uma vai, a outra empurra) em vez de
 ## deslizar. A fase anda com a distância percorrida; a amplitude, com a velocidade.
+## Em pé, entre um lance e outro, o atleta fica na guarda dele. As camadas de vida (balanço,
+## leitura, passada, órbita) somavam agachamento e inclinação até o lutador andar curvado e
+## de pernas abertas, "igual caranguejo". O que passa de uma folga pequena acima da guarda
+## vira só uma fração. Quem está balançado, cansado ou ferido no corpo mantém o peso dele.
+const UPRIGHT_BAND := {"crouch": 0.04, "torso": 4.0, "l_k": 8.0}
+
+
+func _upright(i: int, pose: Dictionary) -> void:
+	var r: Rig2D = rigs[i]
+	var hurt := clampf(maxf(float(rock[i]) * 1.6, maxf(r.body_dmg, r.leg_dmg) * 0.8), 0.0, 1.0)
+	var keep := lerpf(0.36, 1.0, hurt)
+	if keep >= 0.999:
+		return
+	var base := r.stance()
+	for k: String in ["crouch", "torso"]:
+		var top := float(base.get(k, 0.0)) + float(UPRIGHT_BAND[k])
+		var v := float(pose.get(k, 0.0))
+		if v > top:
+			pose[k] = top + (v - top) * keep
+	for sd: String in ["nl", "fl"]:
+		var key := sd + "_k"
+		var top := float(base.get(key, 0.0)) + float(UPRIGHT_BAND.l_k)
+		var v := float(pose.get(key, 0.0))
+		if v > top:
+			pose[key] = top + (v - top) * keep
+
+
 func _footwork(i: int, pose: Dictionary, _dt: float) -> void:
 	if (rigs[i] as Rig2D).plant:
 		return
@@ -3057,6 +5012,10 @@ func _director(delta: float) -> void:
 		return
 	if not _act.is_empty() and float(_act["p"]) > 0.06 and float(_act["p"]) < 0.94:
 		return
+	# Segura o mesmo eixo até ambos recomporem a base. Um passo lateral
+	# ou uma combinação não alternam entre a câmera da grade e a central.
+	if _rt < _wide_until or _eng > 0.3 or absf(_track_speed) > 1.65:
+		return
 	var pos := String(st["pos"])
 	var roll := fposmod(float(_act_n) * 0.6180339 + float(_plan) * 0.27, 1.0)
 	var next := 1
@@ -3068,16 +5027,17 @@ func _director(delta: float) -> void:
 	elif pos == "clinch":
 		next = 2 if _plan != 2 else 1
 	else:
-		next = [0, 1, 2, 2, 1][int(roll * 5.0)]
-		if next == _plan:
-			next = 1 if _plan != 1 else 2
+		if int(st.dist) == 0 or st.get("move", "") == "circular":
+			next = 1 if _plan == 0 else 0
+		else:
+			next = [0, 1, 1, 2, 1][int(roll * 5.0)]
 	_cut(next)
 
 
 ## Corte seco: o quadro pula para o plano novo (sem zoom escorregando), como na transmissão.
 func _cut(kind: int) -> void:
 	_plan_t = 0.0
-	_plan_len = 3.4 + 3.2 * fposmod(sin(float(_act_n) * 12.9898 + float(kind)) * 43758.5453, 1.0)
+	_plan_len = 5.3 + 3.7 * fposmod(sin(float(_act_n) * 12.9898 + float(kind)) * 43758.5453, 1.0)
 	if kind == _plan:
 		return
 	_plan = kind
@@ -3089,13 +5049,17 @@ func _cut(kind: int) -> void:
 func _director_on(type: String, k: String) -> void:
 	if not _live_cam() or AppSettings.reduce_motion:
 		return
-	if type == "golpe" and k in KICKS + SPINS and _plan >= 2:
-		_cut(1)
+	if type == "golpe" and k in KICKS + SPINS:
+		_wide_until = _rt + 1.18 / maxf(0.45, time_scale)
+		if _plan >= 2:
+			_cut(1)
 	elif type in ["queda", "puxa_guarda"]:
+		_wide_until = _rt + 0.86 / maxf(0.45, time_scale)
 		_plan_len = minf(_plan_len, _plan_t + 1.4)
 	elif type == "kd":
+		_wide_until = _rt + 1.4
 		_cut(1)
-	elif bool(st.get("cage", false)) and _plan != 3 and _plan_t > 1.5:
+	elif _rt >= _wide_until and bool(st.get("cage", false)) and _plan != 3 and _plan_t > 1.5:
 		_cut(3)
 
 
@@ -3103,9 +5067,11 @@ func _director_on(type: String, k: String) -> void:
 func _handheld() -> Vector2:
 	if AppSettings.reduce_motion or not AppSettings.cinema:
 		return Vector2.ZERO
-	var amp := 0.012
+	var amp := 0.009
 	if _live_cam():
-		amp = [0.012, 0.02, 0.036, 0.03][clampi(_plan, 0, 3)]
+		# Menos balanço no tripé, inércia curta da panorâmica na grade.
+		amp = [0.002, 0.004, 0.008, 0.014][clampi(_plan, 0, 3)]
+		amp *= 0.77 + minf(0.86, absf(_pan_speed) * 0.12)
 	var t := _rt
 	return Vector2(sin(t * 0.83) + 0.5 * sin(t * 1.97 + 1.3), sin(t * 0.61 + 0.4) + 0.5 * sin(t * 1.43 + 2.1)) * amp
 
@@ -3118,9 +5084,9 @@ static var _wire: GradientTexture1D
 # Parâmetros da câmera em perspectiva para a malha, os pés e o foco da grade.
 func _project_athlete(r: Rig2D, ox: float) -> Vector3:
 	var z := float(r.pose.get("orbit", 0.0))
-	var scale_z := CAM_D / (CAM_D - z)
+	var scale_z := _lens_distance / (_lens_distance - z)
 	var unit := _U * scale_z
-	var floor_y := _ground + _U * (0.35 * float(r.pose.get("zz", 0.0)) + EYE_H * (scale_z - 1.0))
+	var floor_y := _ground + _U * (0.35 * float(r.pose.get("zz", 0.0)) + _lens_height * (scale_z - 1.0))
 	return Vector3(ox + _cam * (_U - unit), floor_y, unit)
 
 
@@ -3198,7 +5164,8 @@ func _shot() -> Array:
 		# A entrevista: quem fala e o repórter, da cintura para cima.
 		return [1.5, 0.22]
 	if _ann > 0.6:
-		return [1.22, 0.1]
+		var close := _victory_close()
+		return [1.08 + 0.54 * close, 0.11 + 0.42 * close]
 	if _ended:
 		# No nocaute quem caiu tem de aparecer inteiro na lona: plano aberto, o chão quase não desce.
 		return [1.0, 0.0] if _method in ["KO", "TKO"] else [1.1, 0.05]
@@ -3212,9 +5179,13 @@ func _shot() -> Array:
 		# Finalização encaixada: fecha mais um pouco.
 		if type == "fin" and bool((_act["b"] as Dictionary).get("lock", false)):
 			return [1.62, 0.0]
+		if type in ["disputa", "passa", "levanta", "raspa"]:
+			return [1.26, 0.0]
 		return [[1.3, 0.0], [1.5, 0.0], [1.72, 0.0], [1.62, 0.0]][_plan]
-	if type == "golpe" and String(_act["b"].get("k", "")) in KICKS + SPINS:
-		return [1.02, 0.0]
+	if pos == "solto" and _rt < _wide_until:
+		return [1.0, 0.0]
+	if pos == "solto" and int(st.dist) == 0 and _plan != 3:
+		return [0.92 if _plan == 0 else 1.02, 0.0]
 	var base: Array = [[1.05, 0.02], [1.14, 0.07], [1.22, 0.11]][clampi(int(st.get("dist", 1)), 0, 2)]
 	if type == "balanca" or pos == "clinch":
 		base = [1.3, 0.16]
@@ -3281,6 +5252,8 @@ func _camera(delta: float, snap: bool = false) -> void:
 	var x1 := -INF
 	var top := 0.0
 	var down := false
+	var head_heights := Vector2.ZERO
+	var heads_center := 0.0
 	if _girl_cam:
 		var gj := girl.joints(0.0, 0.0, 1.0)
 		for k: String in ["hip", "head", "nl_toe", "fl_toe", "na_wr", "fa_wr"]:
@@ -3311,19 +5284,83 @@ func _camera(delta: float, snap: bool = false) -> void:
 			x0 = minf(x0, q.x)
 			x1 = maxf(x1, q.x)
 		top = maxf(top, -(j["head"] as Vector2).y + 0.5 * float(j["U"]) + 0.4)
+		head_heights[i] = -float(j.head.y) + 0.61 * float(j.U)
+		heads_center += 0.5 * float(j.head.x)
 		down = down or -(j["head"] as Vector2).y < 2.6
-		if _ended and i == _winner and replay.is_empty():
-			# Braços para o alto na comemoração.
+		if (_ended and i == _winner and replay.is_empty()) or (entering and i == focus):
+			# Conta as luvas no ritual do canto e no anúncio, inclusive a espuma.
 			for k: String in ["na_wr", "fa_wr"]:
-				top = maxf(top, -(j[k] as Vector2).y + 0.4)
+				top = maxf(top, -(j[k] as Vector2).y + 0.72 * float(j.U))
+		if entering and i == focus and ip < 0.44:
+			var inspection := ref.joints(0.0, 0.0, 1.0)
+			top = maxf(top, -float(inspection.head.y) + 1.16 * float(inspection.U))
 	if _corner_on() or (_method == "medical" and _ann <= 0.2):
 		# O enquadramento do atleta sentado também precisa incluir quem o atende em pé.
 		top = maxf(top, 8.3)
 	if _iv_cam:
 		top += 0.40
+	elif _ann > 0.0 and _winner >= 0:
+		# Durante a leitura abre antes de a mão subir. O operador antecipa
+		# o movimento em vez de perseguir a luva depois que ela sai do quadro.
+		var anticipate := smoothstep(1.88, 2.71, _ann) * (1.0 - smoothstep(4.23, 4.87, _ann))
+		top = maxf(top, anticipate * 9.46 * float(rigs[_winner].height_k))
+		top += 1.05 if _caption_t > 0.0 else 0.23
 	elif _caption_t > 0.0 and _caption != "" and not _ended:
 		# Folga em cima para a faixa da legenda não tampar o rosto de ninguém.
-		top += 1.35 if _loc_cam else 0.7
+		top += 1.35 if _loc_cam or entering else 0.7
+	# A grua no plano geral, a câmera baixa na lateral da grade e a
+	# câmera sobre a lona compartilham as coordenadas da projeção do palco.
+	# A posição do operador muda a perspectiva até com dois planos de
+	# igual enquadramento. A grua olha a lona, a lateral comprime o fundo
+	# e a lente de perto vê passar a grade e o público em velocidades diferentes.
+	var distance := CAM_D
+	var focus_depth := 0.0
+	var lens := EYE_H
+	var victory := _victory_close()
+	var ritual := _signature_camera()
+	if ritual > 0.0:
+		distance = lerpf(distance, 39.0, ritual)
+		lens = lerpf(lens, 6.76, ritual)
+		focus_depth = 0.74 * ritual
+	elif victory > 0.0:
+		distance = lerpf(distance, 43.0, victory)
+		lens = lerpf(lens, 6.14, victory)
+		focus_depth = 0.96 * victory
+	elif not AppSettings.reduce_motion and _live_cam() and not _loc_cam and not _iv_cam and not _walk_on():
+		distance = [27.0, 32.0, 41.0, 22.8][_plan]
+		focus_depth = [0.08, 0.33, 0.92, 0.68][_plan]
+		if down or st.pos == "chao":
+			distance = 28.6 if _plan != 3 else 23.8
+			lens = 14.35 if _plan != 3 else 9.45
+			if st.get("g", "") in ["lateral", "meia"]:
+				lens += 0.68
+		else:
+			lens = [13.1, 10.1, 8.02, 6.15][_plan]
+			if ring:
+				lens = lerpf(lens, 10.55, 0.56)
+			if st.pos == "clinch":
+				lens += 0.64 if st.cage else 0.34
+	elif not replay.is_empty() and not AppSettings.reduce_motion:
+		distance = 29.0 if replay_take() == 0 else 39.0
+		lens = 11.2 if replay_take() == 0 else 8.1
+		focus_depth = 0.55 if replay_take() == 0 else 0.94
+	var change := 1.0 if snap or AppSettings.reduce_motion else 1.0 - exp(-3.8 * delta)
+	_lens_height = lerpf(_lens_height, lens, change)
+	_lens_distance = lerpf(_lens_distance, distance, change)
+	_lens_focus = lerpf(_lens_focus, focus_depth, change)
+	# A lente aberta pode ver o pé mais próximo bem abaixo da linha
+	# central da lona. Reserva na tela o deslocamento da projeção.
+	var foremost := 0.0
+	var high := 0.0
+	for i in 2:
+		var r: Rig2D = rigs[i]
+		var z_near := maxf(float(r.pose.get("orbit", 0.0)), maxf(float(r.feet_depth.nl), float(r.feet_depth.fl)))
+		foremost = maxf(foremost, _lens_height * z_near / maxf(1.0, _lens_distance - z_near))
+		var span_y := head_heights[i]
+		var perspective := _lens_distance / (_lens_distance - float(r.pose.get("orbit", 0.0)))
+		high = maxf(high, _lens_height + (span_y - _lens_height) * perspective)
+	if _live_cam() and not _walk_on():
+		top = maxf(top, high)
 	var shot := _shot()
 	var drop := float(shot[1])
 	var slack := 0.06
@@ -3333,14 +5370,79 @@ func _camera(delta: float, snap: bool = false) -> void:
 		# No fim o quadro desce um pouco mais: cabem as luvas de quem comemora e quem está deitado.
 		slack = 0.06 if (_ended and replay.is_empty() and _ann > 0.0) else 0.0
 	var z := minf(float(shot[0]) * tall, (w / u0) / maxf(4.0, x1 - x0 + 3.4))
+	if ritual > 0.0:
+		drop = lerpf(drop, 0.015, ritual)
+		z = lerpf(z, (1.18 if _signature == 2 else 1.04) * tall, ritual)
+	elif victory > 0.0:
+		z = lerpf(z, float(shot[0]) * tall, victory)
+	if _live_cam() and st.pos == "solto" and not _walk_on() and not AppSettings.reduce_motion:
+		# Longe um do outro, mostrar as duas bases. O operador reserva o
+		# plano fechado para a troca curta, o clinch e o chão.
+		var wide := maxf(smoothstep(0.07, 0.48, foremost), smoothstep(0.41, 1.35, absf(float(rigs[0].pose.get("orbit", 0.0)) - float(rigs[1].pose.get("orbit", 0.0)))))
+		if _rt < _wide_until:
+			wide = 1.0
+		drop *= 1.0 - wide
+		slack *= 1.0 - wide
+		z = minf(z, lerpf(1.6, 1.045, wide) * tall)
 	# A ring girl de braços para cima com a placa é mais alta que o quadro do intervalo (o palco
 	# encolhe na tela do canto): só nela a câmera abre além do plano normal.
 	# No nocaute o plano abre além do normal para quem caiu (deitado ocupa o comprimento do corpo).
 	var zmin := 0.7 if _girl_cam else (0.74 if _ended and _method in ["KO", "TKO"] and replay.is_empty() else 1.0)
+	if _live_cam() and not _walk_on() and _plan == 0 and not AppSettings.reduce_motion:
+		zmin = 0.875
+	if (_ann > 0.0 and not _iv_cam) or (entering and focus >= 0):
+		zmin = minf(zmin, 0.72)
 	z = clampf(minf(z, (0.84 + drop) * hk / maxf(1.0, top)), zmin, 1.6 * tall)
+	if _live_cam() and not down and _plan == 0:
+		# Reserva teto para a guarda alta e alguns centímetros de lona abaixo dos pés.
+		z = minf(z, maxf(0.92, 0.775 * hk / maxf(1.0, top)))
 	if AppSettings.reduce_motion:
-		z = minf(z, 1.0) if _girl_cam else 1.0
+		z = minf(z, 1.0) if _girl_cam or _ann > 0.0 or entering else 1.0
 	var cx := (x0 + x1) * 0.5
+	if ritual > 0.0:
+		var subject_x := float(rigs[_winner].px)
+		var space := clampf(float(_vel[_winner]) * 0.23, -1.62, 1.62)
+		cx = lerpf(cx, subject_x + space + 0.47 * float(rigs[_winner].dir), ritual)
+	elif victory > 0.0:
+		# Deixa espaço diante do rosto, do lado da placa do resultado.
+		var champ: Rig2D = rigs[_winner]
+		cx = lerpf(cx, champ.px + champ.dir * 1.42, victory)
+	# O operador conduz pelo deslocamento dos dois quadris. Um jab sozinho não
+	# arrasta o plano junto com a mão. As extremidades limitam o enquadramento.
+	var tracking := _live_cam() and not _walk_on() and not _loc_cam and not _iv_cam
+	if tracking:
+		# O operador começa a panorâmica quando a dupla se desloca.
+		# Se só um corpo avança, a diferença de velocidade é aproximação
+		# e pesa pouco na direção do quadro.
+		var v0 := float(_vel[0])
+		var v1 := float(_vel[1])
+		var shared := minf(absf(v0), absf(v1)) * signf(v0) if v0 * v1 > 0.0 else 0.0
+		var target := clampf(0.18 * (v0 + v1) + 0.64 * shared, -4.3, 4.3)
+		if down or AppSettings.reduce_motion or snap:
+			_track_speed = 0.0
+			_track_speed_v = 0.0
+		else:
+			var follow_v := _damped(_track_speed - target, _track_speed_v, 12.0, 1.0, delta)
+			_track_speed = follow_v.x + target
+			_track_speed_v = follow_v.y
+		var brake := smoothstep(0.15, 0.94, absf(_track_speed))
+		var space := 1.0 if not st.cage else 0.33
+		_pan_lead = 0.196 * _track_speed * brake * space
+		if st.pos == "solto" and not AppSettings.reduce_motion:
+			var lateral := smoothstep(0.64, 2.32, absf(_track_speed))
+			z = lerpf(z, minf(z, 1.01 * tall), lateral)
+			if not snap and z > _vz_t and (_eng > 0.16 or _rt < _wide_until):
+				z = _vz_t
+		var hip_mid := (float(rigs[0].px) + float(rigs[1].px)) * 0.5
+		cx = lerpf(cx, hip_mid, 0.22 if down else 0.72) + _pan_lead
+		if not AppSettings.reduce_motion and st.pos in ["chao", "clinch"]:
+			cx += clampf((heads_center - cx) * 0.24, -0.42, 0.42)
+		if _plan < 2 and not down and absf(_vz_t - z) < 0.026 and not snap:
+			z = _vz_t
+	else:
+		_pan_lead = 0.0
+		_track_speed = 0.0
+		_track_speed_v = 0.0
 	if focus >= 0 and not _loc_cam:
 		# Apresentação: o lutador fica num terço do quadro e a placa dele no outro lado.
 		cx += (1.4 if focus == 0 else -1.4)
@@ -3348,11 +5450,24 @@ func _camera(delta: float, snap: bool = false) -> void:
 		_vz_t = z
 		_vz = z
 	# Fecha devagar e abre depressa (ninguém pode sair do quadro na queda).
-	var rate := 2.0 if z > _vz_t else 6.0
+	var rate := (1.65 if tracking else 2.0) if z > _vz_t else (9.0 if down else 6.0)
 	_vz_t = lerpf(_vz_t, z, 1.0 - exp(-rate * delta))
 	_vz = lerpf(_vz, _vz_t, 1.0 - exp(-7.0 * delta))
 	var vy := clampf(top * _vz / hk - 0.84, 0.0, drop + slack)
+	if tracking and not AppSettings.reduce_motion and not down:
+		# Compensa a aproximação da sola sem um zoom a cada passada.
+		var pan_floor := smoothstep(0.05, 0.33, foremost)
+		var clearance := 0.092 if bug.is_empty() else 0.116
+		vy = lerpf(vy, minf(vy, clearance - (foremost + 0.099) * _vz / hk), pan_floor)
 	_vy = vy if snap else lerpf(_vy, vy, 1.0 - exp(-8.0 * delta))
+	if (_ended and _winner >= 0 and not _iv_cam and replay.is_empty()) or (entering and focus >= 0):
+		# A abertura da lente leva alguns quadros. Protege a borda superior
+		# também em telas estreitas e durante a subida rápida dos braços.
+		_vz = minf(_vz, (0.835 + _vy) * hk / maxf(top, 1.0))
+	if tracking:
+		# Enquadramento de segurança durante uma queda ou um chute de grande alcance.
+		var safe := minf(w / u0 / maxf(1.0, x1 - x0 + 1.18), 0.905 * hk / maxf(top, 1.0))
+		_vz = minf(_vz, maxf(0.74, safe))
 	var half := w / u0 * 0.5 / _vz
 	# 1.60: com alguém na lona perto da grade, a câmera pode ir além da borda do octógono (o corpo
 	# deitado saía do quadro) e acompanha a queda mais depressa.
@@ -3360,10 +5475,21 @@ func _camera(delta: float, snap: bool = false) -> void:
 	var pan := 3.0
 	if down and _ended:
 		pan = 5.0
+	if ritual > 0.0:
+		lim = lerpf(lim, ARENA - minf(2.7, half * 0.29), ritual)
+		pan = lerpf(pan, 8.6, ritual)
 	if _focus >= 0 or _intro_p() >= 0.0 or _girl_cam or _loc_cam:
 		pan = 5.5
 	cx = clampf(cx, -lim, lim)
-	_cam = cx if snap else lerpf(_cam, cx, 1.0 - exp(-pan * delta))
+	if snap or not tracking:
+		_pan_speed = 0.0
+		_cam = cx if snap else lerpf(_cam, cx, 1.0 - exp(-pan * delta))
+		return
+	var follow := _damped(_cam - cx, _pan_speed, 9.4 if down else 7.2, 1.0, delta)
+	_pan_speed = follow.y
+	var left := x1 + 0.52 - half
+	var right := x0 - 0.52 + half
+	_cam = clampf(cx + follow.x, left, right) if left <= right else (x0 + x1) * 0.5
 
 
 ## [poses, posições, direções] de cada um neste quadro.
@@ -3376,6 +5502,7 @@ func _targets() -> Array:
 	if changing_floor:
 		_floor_motion(out)
 	var poses: Array = out[0]
+	_release_strength = 1.0
 	_sub_draw = []
 	_grabs = []
 	_ik = []
@@ -3409,11 +5536,11 @@ func _floor_motion(out: Array) -> void:
 			var start := float(initial.get(joint, 0.0))
 			var leg := joint.ends_with("_h") or joint.ends_with("_k")
 			var timing := smoothstep(0.18, 0.91, p) if leg else shift
-			if joint in ["x", "rot", "torso", "head", "tw"] or joint.contains("_"):
+			# A troca de lado muda a direção no mundo. O joelho e o
+			# cotovelo continuam dobrados em relação ao segmento pai.
+			if joint in ["x", "rot", "torso", "head", "tw", "na_s", "fa_s", "nl_h", "fl_h"]:
 				start *= mirror
-			if joint == "rot" or joint.contains("_"):
-				start = end + wrapf(start - end, -180, 180)
-			dest[joint] = lerpf(start, end, timing)
+			dest[joint] = start + Rig2D.pose_delta(joint, start, end) * timing
 		var arch := sin(PI * shift)
 		if i == actor:
 			_add(dest, {"y": 0.21, "tw": 18.0, "nl_k": 20.0}, arch)
@@ -3475,6 +5602,7 @@ func _holds(s: Dictionary, out: Array) -> void:
 		var who2 := {"0": rigs[0], "1": rigs[1]}
 		var dirs: Array = out[2]
 		var grabs: Array = []
+		var contact := [1.0, 1.0]
 		if _plum >= 0:
 			# Clinch do muay thai: as duas mãos cruzadas na nuca, cotovelos fechados; o outro segura o
 			# tronco para não levar o joelho.
@@ -3495,7 +5623,9 @@ func _holds(s: Dictionary, out: Array) -> void:
 				var cyc := _time * 0.55 + float(i) * 0.5
 				var ph := int(floor(cyc)) % 3
 				var pressure := _tie_edge if i == _tie_owner else -_tie_edge
-				var pummel := fposmod(cyc, 1.0) < (0.16 - 0.08 * pressure)
+				var change := clampf(0.17 - 0.07 * pressure + float(_forearms[i]) * 0.11, 0.11, 0.32)
+				var phase := fposmod(cyc, 1.0)
+				contact[i] = smoothstep(0.0, change, phase) * (1.0 - smoothstep(0.86, 1.0, phase))
 				var rear_gr: Array = []
 				if (i == _tie_owner and _grip in ["cintura", "grade"]) or (_tie_owner < 0 and r.family() in ["wrestler", "greco", "sambo", "sumo"]):
 					grabs.append([str(i), r.lead() + "a", str(1 - i), "back", 0.0, -0.15, -1.0])
@@ -3505,8 +5635,10 @@ func _holds(s: Dictionary, out: Array) -> void:
 					grabs.append([str(i), r.lead() + "a", str(1 - i), "nape", 0.1, 0.0, -1.0])
 					rear_gr = [[str(i), r.rear() + "a", str(1 - i), "back", 0.0, -0.3, -1.0], [str(i), r.rear() + "a", str(1 - i), "nape", -0.1, 0.12, -1.0],
 						[str(i), r.rear() + "a", str(1 - i), "chest", 0.15, 0.25, -1.0]][ph]
-				if not pummel:
-					grabs.append(rear_gr)
+				if i != _tie_owner and _grip in ["cintura", "grade"] and ph != 1:
+					# O pressionado enquadra o peito para reentrar por dentro.
+					rear_gr = [str(i), r.rear() + "a", str(1 - i), "chest", 0.09, 0.2, -1.0]
+				grabs.append(rear_gr)
 		var free := ""
 		if type == "golpe" and p > 0.03 and p < 0.86:
 			var c: Array = CONTACT.get(String((_act["b"] as Dictionary).get("k", "")), [])
@@ -3515,9 +5647,24 @@ func _holds(s: Dictionary, out: Array) -> void:
 				free = (ra.lead() if String(c[0]).begins_with("L") else ra.rear()) + "a"
 		for gr: Array in grabs:
 			var i2 := int(String(gr[0]))
+			var reach := float(contact[i2]) if String(gr[1]) == rigs[i2].rear() + "a" else 1.0
+			if type == "clinch":
+				# Primeiro a mão de dentro, depois a de fora procura a
+				# segunda pegada. A defesa responde uma fração depois.
+				var second: bool = String(gr[1]) != rigs[i2].lead() + "a"
+				var delay := (0.27 if second else 0.055) + (0.068 if i2 != a else 0.0)
+				reach *= smoothstep(delay, delay + 0.24, p)
 			if i2 == a and String(gr[1]) == free:
-				continue
-			_ik.append({"who": who2, "gr": gr, "e": float(dirs[i2]), "w": 1.0, "direct": false})
+				reach *= 1.0 - smoothstep(0.03, 0.12, p) * (1.0 - smoothstep(0.72, 0.86, p))
+			_ik.append({"who": who2, "gr": gr, "e": float(dirs[i2]), "w": reach, "direct": false})
+
+
+static func _tap_distance(elapsed: float) -> float:
+	# Contatos aos 0,14, 0,32 e 0,50 s. A mão chega mais depressa
+	# do que se afasta e permanece alguns quadros sobre o adversário.
+	var ph := fposmod(maxf(0.0, elapsed), 0.18)
+	var stroke := smoothstep(0.0, 0.076, ph) * (1.0 - smoothstep(0.08, 0.14, ph))
+	return 0.245 * stroke * (1.0 - smoothstep(0.48, 0.57, elapsed))
 
 
 ## A cena de finalização por cima da posição de chão: enquanto ela é tentada, depois de encaixada
@@ -3530,6 +5677,9 @@ func _sub_stage(out: Array) -> void:
 	var lock := bool(_sub["lock"])
 	var tapping := false
 	var fight := 0.0
+	var release := 0.0
+	var leverage := 0.0
+	var choke := String(_sub.get("technique", "")) in FightEngine.CHOKES
 	if type == "fin":
 		p = float(_act["p"])
 		if bool(_sub.get("sprawl", false)):
@@ -3550,16 +5700,26 @@ func _sub_stage(out: Array) -> void:
 		var of := maxf(1.0, float(b2.get("of", 1)))
 		var tension := float(b2.get("tension", n / of))
 		tension -= (1.0 - smoothstep(0.0, 0.8, float(_act["p"]))) / of
-		p = 0.62 + 0.2 * tension
+		leverage = float(b2.get("leverage", 0.0))
+		p = 0.62 + 0.2 * clampf(tension + 0.15 * leverage, 0.0, 1.0)
 		lock = true
-		fight = 1.28 - 0.68 * tension
+		fight = clampf(1.12 - 0.65 * tension - 0.37 * leverage, 0.12, 1.38)
+		_sub["peak"] = p
+	elif type == "escapa":
+		var escape := smoothstep(0.0, 1.0, float(_act.p))
+		var peak := float(_sub.get("peak", 0.62))
+		p = peak - 0.27 * escape
+		fight = 0.83 * (1.0 - escape)
+		release = escape
 	elif _ended:
 		var sleep := _fin_how == "sleep"
 		if _method != "FIN" or _end_t > (2.1 if sleep else 1.25):
 			return
-		# Quem apaga não bate: o corpo amolece na pegada até o árbitro tirar o outro de cima. Quem
-		# teve a articulação estourada bate tarde, depois do estalo.
-		tapping = not sleep and _end_t < 0.8 and (_fin_how != "break" or _end_t > 0.3)
+		# A pegada solta ao sinal do árbitro e a pose recupera a posição
+		# de descanso. Só há batida quando esse foi o desfecho registrado.
+		release = smoothstep(1.13, 2.08, _end_t) if sleep else smoothstep(0.54, 1.21, _end_t)
+		p = lerpf(float(_sub.get("peak", 0.79)), 1.0, smoothstep(0.0, 0.20, _end_t))
+		tapping = _fin_how in ["", "tap"] and _end_t < 0.65
 	elif not _act.is_empty():
 		return
 	var s: Dictionary = _sub["s"]
@@ -3576,21 +5736,25 @@ func _sub_stage(out: Array) -> void:
 	var dfn := "B" if att == "T" else "T"
 	# O aperto pulsa; quem está preso se debate e, se encaixou, bate.
 	var hold := smoothstep(0.35, 0.55, p)
-	var pulse := (0.5 + 0.5 * sin(_time * 9.0)) * hold
+	var pulse := (0.46 + 0.17 * sin(_time * 5.2)) * hold
 	if type == "aperta":
-		pulse = minf(1.0, pulse * 1.35 + 0.2)
+		var effort := sin(PI * float(_act.p))
+		pulse = clampf(0.49 + 0.14 * leverage + (0.32 * effort if choke else 0.48 * effort * effort), 0.0, 1.0)
+	pulse *= 1.0 - release
 	var limp := smoothstep(0.15, 0.9, _end_t) if (_ended and _fin_how == "sleep") else 0.0
 	var sq: Dictionary = ev["sq"]
 	for role: String in ["T", "B"]:
 		var i: int = idx[role]
 		var pose: Dictionary = ev[role]
-		pxs[i] = x0 + e * float(pose["px"])
-		dirs[i] = e * float(pose["f"])
+		pxs[i] = lerpf(x0 + e * float(pose["px"]), float(pxs[i]), release)
+		var direction := e * float(pose["f"])
+		if release < 0.94:
+			dirs[i] = direction
 		pose.erase("px")
 		pose.erase("f")
 		_add(pose, sq.get("A" if role == att else "D", {}), pulse)
-		if role == dfn and not tapping:
-			var kick := sin(_time * 13.0) * hold * (1.0 + fight) * (1.0 - limp)
+		if role == dfn and not tapping and not _ended:
+			var kick := sin(_time * (7.6 if choke else 9.6)) * hold * (0.4 + fight) * (1.0 - limp)
 			_add(pose, {"nl_h": 7.0 * kick, "fl_h": -6.0 * kick, "rot": 2.5 * kick}, 1.0)
 			if fight > 0.0 and type == "aperta":
 				# Briga de mãos: puxa o braço que aperta, empurra o cotovelo, tenta tirar a cabeça.
@@ -3599,15 +5763,27 @@ func _sub_stage(out: Array) -> void:
 		if role == dfn and limp > 0.0:
 			# Apagou: cabeça cai, braços e pernas largados.
 			_add(pose, {"head": 18.0 * limp, "na_e": -30.0 * limp, "fa_e": -30.0 * limp, "na_s": -25.0 * limp, "fa_s": -25.0 * limp}, 1.0)
+		if release > 0.0:
+			var resting: Dictionary = poses[i]
+			var relaxed := pose.duplicate()
+			for key: String in pose:
+				relaxed[key] = lerpf(float(pose[key]), float(resting.get(key, 0.0)), release)
+			for key: String in resting:
+				if not relaxed.has(key):
+					relaxed[key] = float(resting[key]) * release
+			pose = relaxed
 		poses[i] = pose
+	if release > 0.92:
+		return
 	_grabs = (ev["grab"] as Array).duplicate()
+	_release_strength = 1.0 - smoothstep(0.02, 0.46, release)
 	var tap: Array = ev["tap"]
 	if tapping and tap.size() >= 5:
 		var keep: Array = []
 		for gr: Array in _grabs:
 			if not (String(gr[0]) == dfn and String(gr[1]) == String(tap[0])):
 				keep.append(gr)
-		keep.append([dfn, tap[0], tap[1], tap[2], tap[3], float(tap[4]) + 0.3 * absf(sin(_time * 17.0)), 1.0, 0.0])
+		keep.append([dfn, tap[0], tap[1], tap[2], tap[3], float(tap[4]) + _tap_distance(_end_t), 1.0, 0.0])
 		_grabs = keep
 	_grab_who = {"T": rigs[tp], "B": rigs[bt]}
 	_grab_e = e
@@ -3643,6 +5819,9 @@ func _base(s: Dictionary) -> Array:
 	if pos == "chao":
 		return _ground_base(s)
 	var gap: float = GAP[clampi(int(s["dist"]), 0, 2)]
+	if pos == "solto" and _fgt.size() == 2:
+		var span := float(_fgt[0].reach_cm + _fgt[1].reach_cm) * 0.5
+		gap += clampf((span - 181.0) * 0.016, -0.33, 0.40)
 	if pos == "clinch":
 		# Clinch de verdade (1.52.1): quadris afastados e peitos encostados, como um "A" visto de lado.
 		# Antes os dois ficavam a 2 U um do outro e inclinados 30 graus, e os troncos e as cabeças se
@@ -3733,6 +5912,10 @@ func _base(s: Dictionary) -> Array:
 		# Em pé o pé de trás precisa de espaço. Com a pegada fechada a base
 		# encurta e as costas chegam até o acolchoado.
 		var heel_room := 1.64 if pos == "solto" else 0.45
+		if pos == "solto" and not ring:
+			# No octógono o painel lateral se aproxima durante a
+			# circulação. Sai um pouco da grade para contornar o canto.
+			heel_room += 0.60 * absf(_arc_depth) * (1.0 - _eng)
 		target_cx = _cage_side * (ARENA - heel_room - gap * 0.5)
 	_cx = lerpf(_cx, target_cx, _center_mix)
 	pxs = [_cx - gap * 0.5, _cx + gap * 0.5]
@@ -3762,25 +5945,81 @@ func _footwork_offset(i: int) -> float:
 	var r: Rig2D = rigs[i]
 	var amp: float = {"boxe": 0.55, "karate": 0.8, "tkd": 0.85, "kick": 0.5, "dutch": 0.3, "thai": 0.24, "kyokushin": 0.22, "capoeira": 0.55,
 		"wrestler": 0.4, "greco": 0.28, "sumo": 0.15, "sambo": 0.34, "judo": 0.32, "bjj": 0.3}.get(r.family(), 0.42)
-	var per := 1.2 / maxf(0.5, float(r.manner["tempo"]))
-	var t := _time / per + float(r.manner["phase"]) * 0.37 + float(i) * 0.5
+	# O mesmo relógio contínuo alimenta a passada, a finta e a reação.
+	# O ritmo individual desacelera com a fadiga, sem saltar de fase.
+	var t := _measure_step(i)
 	var k := int(floor(t))
 	var u := t - float(k)
 	var a0 := _hash01(k, i) * 2.0 - 1.0
 	var a1 := _hash01(k + 1, i) * 2.0 - 1.0
 	var tired := clampf(1.0 - float(stamina[i]), 0.0, 1.0)
-	return lerpf(a0, a1, smoothstep(0.0, 0.3, u)) * amp * (1.0 - 0.5 * tired) * (1.0 - 0.6 * r.leg_dmg) * (1.0 - smoothstep(0.1, 0.5, float(rock[i])))
+	# Primeiro se transfere o peso, então avança um pé e o de trás encurta a base.
+	# Quem observa recua uma fração do passo do adversário, com atraso.
+	var step := r.style_motion.step_at(u)
+	var opponent: Rig2D = rigs[1 - i]
+	var delay := (0.15 + 0.12 * tired) * (1.0 - 0.33 * float(r.manner.press))
+	var other := _measure_step(1 - i) - delay * float(opponent.manner.tempo) * opponent.style_motion.gait.x / 1.31
+	var cycle := floori(other)
+	var approach := lerpf(_hash01(cycle, 1-i), _hash01(cycle + 1, 1-i), opponent.style_motion.step_at(other - cycle))
+	var give := 0.0 if bool(st.cage) else (0.46 - 0.21 * float(r.manner.press)) * smoothstep(0.46, 0.95, approach)
+	var face := 1.0 if i == 0 else -1.0
+	var forward := maxf(0.0, face * _range_beat.x)
+	var retreat := maxf(0.0, -face * _range_beat.y) if not bool(st.cage) else 0.0
+	var half_step := (0.58 * forward - 0.33 * retreat) * (1.0 if int(st.dist) == 0 else 0.59)
+	amp *= 1.0 - 0.4 * r.sting - 0.22 * r.winded
+	amp *= r.style_motion.gait.y
+	return (lerpf(a0, a1, step) - give + half_step) * amp * (1.0 - 0.5 * tired) * (1.0 - 0.6 * r.leg_dmg) * (1.0 - smoothstep(0.1, 0.5, float(rock[i])))
+
+
+func _measure_step(i: int) -> float:
+	var r: Rig2D = rigs[i]
+	return float(_rhythm_phase[i]) * r.style_motion.gait.x / 1.31 + float(r.manner.phase) * 0.37 + float(i) * 0.5
 
 
 static func _hash01(k: int, i: int) -> float:
 	return fposmod(sin(float(k) * 12.9898 + float(i) * 78.233) * 43758.5453, 1.0)
 
 
-## Distância entre as cinturas na hora do golpe `k`.
+## Distância entre quadris no contato. Só o segmento que alcança o alvo
+## entra na conta, e subir o golpe consome parte da projeção horizontal.
+func _attack_gap(side: int, k: String, zone: String) -> float:
+	var gap := _hit_gap(k, zone)
+	if rigs.size() != 2:
+		return gap
+	var r: Rig2D = rigs[side]
+	var kick := k.begins_with("chute")
+	var short_arc := k.begins_with("cotovelada") or k.begins_with("joelhada")
+	var leg := kick or k.begins_with("joelhada")
+	var length := (r.thigh_length + r.shin_length if leg else r.upper_arm + r.forearm) * r.height_k
+	var base := Rig2D.L_THIGH + Rig2D.L_SHIN if leg else Rig2D.L_UARM + Rig2D.L_FARM
+	var offset := (length - base) * (0.38 if short_arc else 0.81)
+	if zone == "head" and (k.begins_with("jab") or k.begins_with("direto")):
+		# Nos retos, a distância vai até os nós dos dedos. Parar no
+		# pulso fazia o quadril avançar por cima do pé da frente.
+		gap += _glove_length(r, r.height_k, 0.65) * (0.88 if k.begins_with("jab") else 0.66)
+	if zone == "head" and _fgt.size() == 2:
+		var rise := maxf(0.0, float(_fgt[1 - side].height_cm - _fgt[side].height_cm) / 23.0)
+		offset -= minf(0.21, rise * (0.29 if kick else 0.17))
+	return gap + clampf(offset, -0.44, 0.44)
+
+
 static func _hit_gap(k: String, z: String = "head") -> float:
-	if k in ["joelhada_diagonal", "cotovelada_volta", "cruzado_corpo", "gancho_pa", "cotovelada_passo", "joelhada_longa", "gancho_costela", "uppercut_corpo", "cotovelada_horizontal", "joelhada_curta", "uppercut", "uppercut_frente", "gancho_figado", "soco_curto"]:
+	if k in ["cotovelada_corpo", "joelhada_puxada", "uppercut_circular"]:
 		return HIT_GAP["perto"]
-	if k in ["gancho", "gancho_tras", "cruzado_pivo"] and z == "head":
+	if k == "overhand_curto":
+		return HIT_GAP["perto"] + 0.49
+	if k in ["chute_panturrilha_interno", "chute_baixo_resposta"]:
+		return HIT_GAP["baixo"]
+	if k in ["jab_corpo_passo", "direto_desvio", "gancho_gazela"]:
+		return HIT_GAP["maos"] + 0.42
+	if k == "cotovelada_corte":
+		return HIT_GAP["perto"] + 0.62
+	if k in ["uppercut_intercepta", "uppercut_curto", "joelhada_entrada", "joelhada_tras",
+			"joelhada_coxa_interna", "cotovelada_cruzada", "cotovelada_subida"]:
+		return HIT_GAP["perto"]
+	if k in ["gancho_retorno", "gancho_interno", "uppercut_saida", "uppercut_costela", "joelhada_coxa_frente", "joelhada_lateral", "cotovelada_interna", "cotovelada_recuo", "soco_cintura", "joelhada_diagonal", "cotovelada_volta", "cruzado_corpo", "gancho_pa", "cotovelada_passo", "joelhada_longa", "gancho_costela", "uppercut_corpo", "cotovelada_horizontal", "joelhada_curta", "uppercut", "uppercut_frente", "gancho_figado", "soco_curto"]:
+		return HIT_GAP["perto"]
+	if k in ["gancho", "gancho_tras", "cruzado_pivo", "gancho_pivo", "gancho_ombro", "cruzado_finta"] and z == "head":
 		return HIT_GAP["maos"] - 0.43
 	if z == "body" and k in ["jab", "direto", "gancho", "gancho_tras", "uppercut", "overhand"]:
 		# Soco no corpo: o tronco desce e vai para a frente na troca de nível, e quem apanha dobra.
@@ -3790,7 +6029,7 @@ static func _hit_gap(k: String, z: String = "head") -> float:
 		return HIT_GAP["perto"]
 	if k == "cotovelada_giratoria":
 		return HIT_GAP["perto"] + 0.7
-	if k in ["chute_baixo_recuo", "chute_baixo_troca", "chute_curto", "chute_baixo", "chute_panturrilha", "chute_obliquo", "chute_interno", "chute_lateral_perna", "chute_baixo_frente"]:
+	if k in ["chute_baixo_passo", "chute_baixo_externo", "chute_panturrilha_troca", "chute_baixo_dentro", "chute_panturrilha_frente", "chute_baixo_recuo", "chute_baixo_troca", "chute_curto", "chute_baixo", "chute_panturrilha", "chute_obliquo", "chute_interno", "chute_lateral_perna", "chute_baixo_frente"]:
 		return HIT_GAP["baixo"]
 	if k in ["joelhada_voadora", "superman"]:
 		return HIT_GAP["maos"] + 0.35
@@ -3798,9 +6037,9 @@ static func _hit_gap(k: String, z: String = "head") -> float:
 		return HIT_GAP["chute"]
 	# O direto e o cruzado de trás giram o ombro de trás para a frente: alcançam mais que o jab e,
 	# da distância do jab, chegavam com o braço dobrado e a cabeça em cima do outro.
-	if k == "direto_passo":
+	if k in ["direto_passo", "direto_troca", "direto_plexo"]:
 		return HIT_GAP["maos"] + 0.72
-	if k == "direto":
+	if k in ["direto", "direto_esquiva", "overhand_passo"]:
 		return HIT_GAP["maos"] + 0.42
 	if k == "backfist":
 		return HIT_GAP["maos"] + 0.2
@@ -3894,16 +6133,20 @@ func _intro_base(p: float) -> Array:
 static func _ritual_pose(kind: String, t: float) -> Dictionary:
 	match kind:
 		"sinal_da_cruz":
-			# Testa, peito e ombros; depois beija a mão e aponta para o alto.
-			var k := smoothstep(0.0, 0.35, t)
-			if t < 0.6:
-				return {"na_s": lerpf(150.0, 70.0, k), "na_e": lerpf(150.0, 112.0, k), "head": 10.0, "torso": 6.0}
-			return {"na_s": 165.0, "na_e": 10.0, "head": -22.0, "torso": -4.0}
+			# Testa, peito, mudança de ombro e o gesto para o alto.
+			var k := smoothstep(0.12, 0.38, t)
+			var reach := smoothstep(0.56, 0.91, t)
+			var cross := sin(PI * smoothstep(0.28, 0.64, t))
+			return {"na_s": lerpf(85.0 - 45.0 * k, 158.0, reach), "na_e": 136.0 - 120.0 * reach,
+				"head": 10.0 - 32.0 * reach, "torso": 6.0 - 10.0 * reach, "tw": 31.0 * cross, "y": 0.0}
 		"aponta_ceu":
-			return {"na_s": 162.0, "na_e": 14.0, "fa_s": 154.0, "fa_e": 18.0, "head": -24.0, "torso": -6.0, "y": 0.0}
+			var extend := smoothstep(0.08, 0.47, t)
+			var follow := smoothstep(0.24, 0.69, t)
+			return {"na_s": 62.0 + 100.0 * extend, "na_e": 123.0 - 109.0 * extend, "fa_s": 49.0 + 99.0 * follow,
+				"fa_e": 118.0 - 100.0 * follow, "head": 3.0 - 27.0 * extend, "torso": 4.0 - 10.0 * follow, "tw": -17.0 * follow, "y": 0.0}
 		"ajoelha":
 			# De joelho, inclina e encosta a mão na lona; depois volta com o punho no peito.
-			var touch := smoothstep(0.3, 0.6, t) * (1.0 - smoothstep(1.3, 1.6, t))
+			var touch := smoothstep(0.18, 0.51, t) * (1.0 - smoothstep(0.68, 1.02, t))
 			return {"crouch": 0.0, "torso": 30.0 + 22.0 * touch, "head": 22.0 + 10.0 * touch, "nl_h": 84.0, "nl_k": 88.0, "fl_h": -6.0, "fl_k": 100.0,
 				"na_s": lerpf(60.0, 18.0, touch), "na_e": lerpf(118.0, 4.0, touch), "fa_s": 22.0, "fa_e": 56.0, "y": 0.0}
 		"reverencia":
@@ -3915,8 +6158,9 @@ static func _ritual_pose(kind: String, t: float) -> Dictionary:
 			return {"crouch": 0.0, "torso": 20.0 + 34.0 * bow, "head": 14.0 + 12.0 * bow, "nl_h": 84.0, "nl_k": 88.0, "fl_h": -6.0, "fl_k": 100.0,
 				"na_s": 72.0, "na_e": 120.0, "fa_s": 70.0, "fa_e": 122.0, "y": 0.0}
 		"tapa":
-			var hit := absf(sin(t * 9.0))
-			return {"na_s": 40.0 + 34.0 * hit, "na_e": 124.0, "fa_s": 30.0 + 30.0 * (1.0 - hit), "fa_e": 126.0, "head": -10.0, "torso": -4.0, "y": 0.0}
+			var hit := sin(PI * smoothstep(0.04, 0.51, t)) + sin(PI * smoothstep(0.51, 0.93, t))
+			return {"na_s": 18.0 + 42.0 * hit, "na_e": 75.0 + 63.0 * hit, "fa_s": 22.0, "fa_e": 46.0,
+				"head": -10.0 + 13.0 * hit, "torso": -4.0 + 6.0 * hit, "tw": 8.0 + 22.0 * hit, "y": 0.0}
 		"grito":
 			# Peito estufado, punhos fechados na frente do peito tremendo, cabeça para trás.
 			var roar := sin(t * 11.0)
@@ -3924,7 +6168,8 @@ static func _ritual_pose(kind: String, t: float) -> Dictionary:
 				"head": -24.0, "spine": -10.0, "y": 0.0}
 		"pulos":
 			# Pulos altos com os joelhos no peito.
-			var hop := absf(sin(t * 6.0))
+			var flight := clampf((t - 0.21) / 0.53, 0.0, 1.0)
+			var hop := 4.0 * flight * (1.0 - flight) if not AppSettings.reduce_motion else 0.0
 			var tuck := smoothstep(0.35, 0.9, hop)
 			return {"y": 0.6 * hop, "crouch": 0.25 * (1.0 - hop), "na_s": 30.0, "na_e": 100.0, "fa_s": 20.0, "fa_e": 104.0,
 				"nl_h": 8.0 + 62.0 * tuck, "nl_k": 4.0 + 96.0 * tuck, "fl_h": -8.0 + 50.0 * tuck, "fl_k": 6.0 + 90.0 * tuck}
@@ -4105,14 +6350,12 @@ func _ground_work(top: Dictionary, bot: Dictionary, g: String, t: float, tp: int
 					_add(bot, {"head": -13.0, "na_s": 14.0, "fa_s": -10.0}, env)
 
 
-## Fração do lance "kd" em que o corpo bate na lona.
-const KD_HIT := 0.26
-
-
 ## Fim de luta: o vencedor comemora (no nocaute o outro fica no chão); no anúncio os dois vão
 ## para o centro.
 func _end_pose(s: Dictionary) -> Array:
 	var raw := _celebrate(s)
+	if _winner >= 0 and _iv == null and replay.is_empty():
+		_victory_face(rigs[_winner])
 	if _ann <= 0.0 or _winner < 0:
 		return raw
 	return _announce_pose(raw)
@@ -4161,7 +6404,10 @@ func _keep_best() -> void:
 func _play_reel() -> void:
 	if _reel.is_empty() or production < 1 or time_scale >= 2.0 or AppSettings.reduce_motion or not is_visible_in_tree():
 		return
-	var picks: Array = _reel.duplicate()
+	# Round sem lance forte não entra (antes um jab de raspão virava "melhor momento").
+	var picks: Array = _reel.filter(func(it: Dictionary) -> bool: return float(it["score"]) >= REEL_MIN)
+	if picks.is_empty():
+		return
 	if picks.size() > 3:
 		# Luta de cinco rounds: ficam os três maiores, na ordem em que aconteceram.
 		picks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["score"]) > float(b["score"]))
@@ -4178,11 +6424,11 @@ func _play_reel() -> void:
 		var it: Dictionary = picks[i]
 		var at := float(it["at"])
 		frames.append_array(it["frames"])
-		wins.append([at - 1.3, at + 1.2, 0.45, at - 0.1])
+		wins.append([at - REEL_LEAD, at + REEL_TAIL, REEL_SPEED, at - 0.1])
 		rounds.append(int(it["round"]))
 	var best: Dictionary = picks[top]
 	if picks.size() > 1 and float(best["score"]) >= 2.2:
-		wins.append([float(best["at"]) - 0.7, float(best["at"]) + 1.0, 0.28, float(best["at"]) - 0.1, true])
+		wins.append([float(best["at"]) - 0.45, float(best["at"]) + 0.6, 0.4, float(best["at"]) - 0.1, true])
 		rounds.append(int(best["round"]))
 	_start_replay(frames, wins, {"reel": true, "rounds": rounds, "snap": _frame(0.0)})
 	if not replay.is_empty():
@@ -4199,10 +6445,11 @@ func _promoter() -> Rig2D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([_org_key if _org_key != "" else logo, "dirigente"])
 	var host := Rig2D.referee(rng)
-	var origins := [FaceGen.E_AFR, FaceGen.E_LAT, FaceGen.E_MED, FaceGen.E_EAS, FaceGen.E_NOR]
-	var styles := [FaceGen.H_SHORT, FaceGen.H_CURLY, FaceGen.H_PART, FaceGen.H_SLICK]
-	host.face = FaceGen.features(rng.randi(), origins[rng.randi() % origins.size()], rng.randi_range(45, 63),
-		{"hs":styles[rng.randi() % styles.size()], "bd":FaceGen.B_TRIMMED})
+	var p := _promoter_info if not _promoter_info.is_empty() else Desk.profile(_org_key,logo)
+	var look := {"staff_role":"promotor"}
+	if p.fem:
+		look["fem"] = 1
+	host.face = FaceGen.features(p.face, p.eth, p.age, look)
 	host.skin = host.face.skin
 	host.hair = host.face.hair
 	host.beard = host.face.get("beard_col", host.hair)
@@ -4239,7 +6486,11 @@ func _animate_promoter(dt: float) -> void:
 	p.pose = _relaxed(p)
 	var step := sin(p.px * 2.38)
 	var release := smoothstep(3.62, 4.47, _ann)
-	p.pose.merge({"torso":5.0 + fit * 20.0, "head":6.0 + 8.0 * fit - release * 12.0,
+	var gait := step * (1.0 - fit)
+	var nod := sin(PI * smoothstep(4.0, 4.73, _ann))
+	p.pose.merge({"torso":5.0 + fit * 20.0 + 2.0 * nod, "head":6.0 + 8.0 * fit - release * 12.0 + 9.0 * nod,
+		"tw":gait * 7.0, "rib":0.49 * sin(2.74 * _ann), "spine":5.0 * fit,
+		"nl_h":9.0 + 5.0 * gait, "fl_h":-8.0 - 5.0 * gait,
 		"na_s":lerpf(32.0, 14.0 + step * 14.0, release), "na_e":lerpf(62.0, 17.0, release),
 		"fa_s":lerpf(40.0, 9.0 - step * 14.0, release), "fa_e":lerpf(68.0, 19.0, release),
 		"crouch":0.05 + fit * 0.24}, true)
@@ -4251,24 +6502,38 @@ func _animate_promoter(dt: float) -> void:
 
 
 func _tick_announce(dt: float) -> void:
-	if not _ann_on or _winner < 0 or not replay.is_empty() or _end_t < 3.4:
+	if not _ann_on or _winner < 0 or not replay.is_empty() or _end_t < 3.4 or _act.has("count"):
 		return
 	if _ann < 0.0:
 		if _ann_belt:
 			promoter = _promoter()
+		if _method == "medical":
+			_seated = [0.0, 0.0]
 		_ann = 0.0
 		_ann_from = [(rigs[0] as Rig2D).px, (rigs[1] as Rig2D).px]
 		_ann_c = clampf((float(_ann_from[0]) + float(_ann_from[1])) * 0.5, -ARENA + 4.0, ARENA - 4.0)
+		_pick_victory()
 	var before := _ann
 	_ann += dt
+	if _ann >= 1.4 and _method == "KO":
+		(rigs[1 - _winner] as Rig2D).ko = false
 	if before < 2.55 and _ann >= 2.55 and not _ann_said:
 		_ann_said = true
-		if _ann_caption != "":
+		_hype = 1.0
+		if _ann_caption != "" and (result_info.is_empty() or _info.size() < 2):
 			_say(_ann_caption, 3.2, true)
 		_sound("applause", -8.0)
+	if before < 4.53 and _ann >= 4.53 and (rigs[_winner].manner.get("cele", "") in ["show", "guerra"] or _ann_belt):
+		_hype = 0.96
+		_crowd_react("grito", -7.0 if _ann_belt else -10.0)
 	if _ann_belt and _ann >= 3.0:
 		(rigs[_winner] as Rig2D).belt = minf(1.0, (_ann - 3.0) * 2.5)
-	if _iv == null and _ann >= CageInterview.T0 and _iv_ok():
+	_victory_sound(before)
+	if _iv == null and _ann >= maxf(CageInterview.T0, _victory_end) and _iv_ok():
+		if _signature == 1:
+			# O repórter vai até o atleta. O corte de câmera não o leva de
+			# volta ao árbitro a meio caminho do banho de aplausos.
+			_ann_c = clampf(float(rigs[_winner].px) - 1.9 * _cele_side, -ARENA + 3.1, ARENA - 3.1)
 		_iv = CageInterview.new(self, _winner)
 		_iv_cut = true
 	if _iv != null:
@@ -4289,6 +6554,215 @@ func interview_say(side: int, text: String) -> void:
 		_iv.user_said(side, text)
 
 
+## A assinatura vem depois do braço erguido. As curvas usam segundos da
+## transmissão para a comemoração ter o mesmo ritmo em qualquer velocidade.
+const GESTURE_AT := 4.68
+const VICTORY_STYLE := {
+	"show": [1, 1, 4, 7],
+	"guerra": [1, 5, 5, 6],
+	"humilde": [2, 2, 3, 6],
+	"frio": [2, 3, 6, 7],
+	"": [1, 2, 3, 4, 5, 6, 7],
+}
+
+
+func _pick_victory() -> void:
+	_signature = 0
+	_victory_end = 0.0
+	if _winner < 0 or AppSettings.reduce_motion or _fgt.size() != 2:
+		return
+	var f: Fighter = _fgt[_winner]
+	var wr: Rig2D = rigs[_winner]
+	var seed_v := hash([f.face_seed, f.first, f.last, "vitória"])
+	var options: Array = VICTORY_STYLE.get(String(wr.manner.get("cele", "")), VICTORY_STYLE[""])
+	_signature = int(f.look.get("victory", 0))
+	if _signature <= 0 or _signature >= RosterLook.VICTORIES.size():
+		_signature = int(options[posmod(seed_v, options.size())])
+	if _signature == 1 and ring:
+		_signature = 7
+	_cele_side = signf(float(_ann_from[_winner]) - float(_ann_from[1 - _winner]))
+	if _cele_side == 0.0:
+		_cele_side = 1.0 if _winner == 1 else -1.0
+	_cele_origin = _ann_c + 1.9 * _cele_side
+	_cele_rhythm = lerpf(0.96, 1.09, float(posmod(seed_v / 11, 113)) / 112.0) + 0.05 * float(_strain[_winner])
+	_climb_start = 0.40 + absf(_cele_side * (OCT_R - 1.38) - _cele_origin) / 6.15
+	_victory_end = GESTURE_AT + (_climb_start + 3.62 if _signature == 1 else 2.62) * _cele_rhythm
+
+
+func _signature_t() -> float:
+	return (_ann - GESTURE_AT) / _cele_rhythm
+
+
+func _signature_camera() -> float:
+	if _signature < 1 or _ann < GESTURE_AT or _iv != null or not replay.is_empty() or AppSettings.reduce_motion:
+		return 0.0
+	return smoothstep(GESTURE_AT, GESTURE_AT + 0.56, _ann)
+
+
+func _victory_sound(before: float) -> void:
+	if _signature == 0 or _ann < GESTURE_AT or before > _victory_end:
+		return
+	var t := _signature_t()
+	var old := (before - GESTURE_AT) / _cele_rhythm
+	var peak := _climb_start + 0.99 if _signature == 1 else 0.96
+	if old < peak and t >= peak:
+		_hype = 1.0
+		_crowd_react("grito" if _signature in [1, 4, 5, 7] else "uuuh", -7.5 if _ann_belt else -9.0)
+	if _signature == 1:
+		if old < _climb_start + 0.41 and t >= _climb_start + 0.41:
+			_sound("grade", -11.0, "grade", 0.3, 0.03)
+		if old < _climb_start + 2.78 and t >= _climb_start + 2.78:
+			_sound("passo", -6.0, "passo", 0.1, 0.05)
+	if _signature == 4 and old < 1.13 and t >= 1.13:
+		_sound("passo", -8.0, "passo", 0.1, 0.05)
+
+
+## A deformação sai da linha de apoio dos pés. As duas metades da
+## tela compartilham a mesma costura e cedem para o lado do vencedor.
+func _celebration_fence(sgn: float) -> Vector2:
+	if _signature != 1 or sgn != _cele_side or _signature_camera() <= 0.0:
+		return Vector2.ZERO
+	var q := _signature_t() - _climb_start
+	var load := smoothstep(0.2, 0.86, q) * (1.0 - smoothstep(2.26, 2.81, q))
+	var wob := sin(18.6 * q) * exp(-3.7 * absf(q - 0.76))
+	return Vector2(_U * load * (0.14 + 0.062 * wob), _ground - _U * 3.16)
+
+
+func _victory_gesture(poses: Array, pxs: Array, dirs: Array) -> void:
+	var w := _winner
+	var r: Rig2D = rigs[w]
+	var t := _signature_t()
+	var k := smoothstep(0.0, 0.49, t)
+	var p := _relaxed(r)
+	var beat := sin(t * 4.3)
+	var lift := smoothstep(0.6, 1.18, t)
+	var bow := sin(PI * smoothstep(0.24, 1.84, t))
+	var finish := smoothstep(2.01, 2.62, t)
+	p["rib"] = 0.66 * beat
+	p["tw"] = 79.0 if r.lead() == "n" else -15.0
+	match _signature:
+		1:
+			_fence_pose(p, pxs, dirs, t)
+			finish = smoothstep(_climb_start + 3.01, _climb_start + 3.58, t)
+		2:
+			# Primeiro o meio passo. O joelho de trás recebe o peso, a
+			# canela encosta e só então a cabeça se curva.
+			var deep := smoothstep(0.11, 0.79, t)
+			var pray := sin(PI * smoothstep(0.71, 1.82, t))
+			p.merge({"nl_h": 18.0 + 68.0 * deep, "nl_k": 13.0 + 74.0 * deep,
+				"fl_h": -10.0 + 7.0 * deep, "fl_k": 5.0 + 88.0 * deep,
+				"torso": 6.0 + 18.0 * bow + 11.0 * pray, "head": 4.0 + 16.0 * pray - 24.0 * lift,
+				"na_s": 41.0 + 8.0 * pray, "na_e": 121.0, "fa_s": 44.0, "fa_e": 117.0, "tw": 30.0}, true)
+		3:
+			p.merge({"head": 9.0 - 49.0 * lift, "torso": 6.0 - 13.0 * lift,
+				"na_s": 55.0 + 95.0 * lift, "na_e": 117.0 - 99.0 * lift,
+				"fa_s": 22.0 + 124.0 * smoothstep(0.86, 1.52, t), "fa_e": 30.0 - 18.0 * lift}, true)
+		4:
+			var air := clampf((t - 0.57) / 0.56, 0.0, 1.0)
+			var hop := air * (1.0 - air) * 4.0
+			var dip := sin(PI * smoothstep(0.07, 0.67, t)) + 0.84 * sin(PI * smoothstep(0.98, 1.58, t))
+			p.merge({"y": hop * 1.31, "crouch": dip * 0.66, "head": -19.0 + dip * 21.0,
+				"torso": -5.0 + dip * 22.0, "na_s": 27.0 + 124.0 * smoothstep(0.38, 0.78, t),
+				"na_e": 96.0 - 74.0 * lift, "fa_s": 21.0, "fa_e": 89.0, "nl_h": 19.0 + hop * 43.0,
+				"nl_k": 8.0 + hop * 67.0, "fl_k": 7.0 + hop * 32.0}, true)
+		5:
+			p.merge({"head": 8.0 - 38.0 * bow, "rib": 2.2 * bow + beat * 0.67,
+				"na_s": 16.0 - 26.0 * bow, "na_e": 110.0 - 67.0 * bow, "fa_s": 26.0, "fa_e": 66.0,
+				"nl_h": 20.0, "fl_h": -18.0, "torso": 8.0 - 20.0 * bow, "crouch": 0.21 * (1.0 - bow)}, true)
+		6:
+			var tap := sin(PI * smoothstep(0.39, 0.97, t)) + sin(PI * smoothstep(0.97, 1.56, t))
+			p.merge({"na_s": 39.0 - 29.0 * tap, "na_e": 66.0 + 82.0 * tap,
+				"head": -7.0 + 15.0 * tap, "torso": -2.0 + 6.0 * tap,
+				"fa_s": 10.0 + 134.0 * smoothstep(1.28, 1.86, t), "fa_e": 22.0}, true)
+		7:
+			p.merge({"head": 4.0 + beat * 5.0, "torso": 6.0 + 8.0 * bow, "na_s": 92.0,
+				"na_e": 139.0, "fa_s": 110.0 + 29.0 * sin(8.6 * t), "fa_e": 27.0}, true)
+	var final_pose := _relaxed(r)
+	final_pose["head"] = -7.0
+	final_pose["tw"] = 0.0
+	poses[w] = Rig2D.blend(poses[w], Rig2D.blend(p, final_pose, finish), k)
+
+
+## Depois das molas, os dedos seguram a barra. Um pé sobe primeiro,
+## recebe o peso na malha e fica no mesmo apoio enquanto o braço saúda.
+func _victory_support() -> void:
+	var r: Rig2D = rigs[_winner]
+	var t := _signature_t()
+	if _signature == 2:
+		var knee := smoothstep(0.19, 0.68, t) * (1.0 - smoothstep(2.08, 2.65, t))
+		r.pose["sole_load"] = 1.0 - knee
+		return
+	if _signature != 1:
+		return
+	var q := t - _climb_start
+	if q < -0.12 or q > 2.94:
+		return
+	var weight := smoothstep(-0.12, 0.54, q) * (1.0 - smoothstep(2.39, 2.89, q))
+	var salute := smoothstep(1.09, 1.46, q) * (1.0 - smoothstep(1.94, 2.35, q))
+	var rail := Vector2(_cele_side * (OCT_R - 0.06), -FENCE_H)
+	var who := {"V":r}
+	if (_raw[_winner] as Dictionary).is_empty():
+		_raw[_winner] = r.pose.duplicate()
+	var load := smoothstep(0.34, 0.91, q) * (1.0 - smoothstep(2.27, 2.86, q))
+	r.pose["sole_load"] = 1.0 - load
+	var height := r.height_k
+	var dx := (OCT_R - 0.37 * height) * _cele_side
+	var near := smoothstep(0.05, 0.78, q) * (1.0 - smoothstep(2.36, 2.84, q))
+	var far := smoothstep(0.46, 1.04, q) * (1.0 - smoothstep(2.19, 2.75, q))
+	SubScenes.apply_grab(who, ["V", "nl", "wall"], 1.0, near, 0.0, Vector2(dx, -3.68))
+	SubScenes.apply_grab(who, ["V", "fl", "wall"], 1.0, far, 0.0, Vector2(dx, -2.35))
+	# A altura do tornozelo de apoio determina a altura do quadril no
+	# esqueleto. Compensa somente a diferença até a pisada na grade.
+	var points := r.joints(0.0, 0.0, 1.0)
+	var gap := clampf(float(points.fl_an.y) + 2.35, -0.4, 0.4)
+	r.pose["y"] = float(r.pose.y) + gap * far
+	for arm: String in ["fa", "na"]:
+		var grip := weight * (1.0 - salute if arm == "na" else 1.0)
+		SubScenes.apply_grab(who, ["V", arm], 1.0, grip, 0.16, rail)
+		var hand := r.hand_near if arm == "na" else r.hand_far
+		hand = hand.lerp(Vector3(0.52, 0.95, 0.18), grip)
+		if arm == "na":
+			r.hand_near = hand
+		else:
+			r.hand_far = hand
+	r.talk = maxf(r.talk, salute)
+
+
+func _fence_pose(p: Dictionary, pxs: Array, dirs: Array, t: float) -> void:
+	var q := t - _climb_start
+	var run := smoothstep(0.05, _climb_start, t)
+	var climb := smoothstep(0.29, 1.06, q)
+	var release := smoothstep(2.21, 2.8, q)
+	var hang := climb * (1.0 - release)
+	var step := sin(PI * 2.0 * (t - 0.1) * 2.01)
+	var push := sin(PI * smoothstep(-0.15, 0.46, q)) + sin(PI * smoothstep(2.66, 3.17, q))
+	var pace := sin(PI * run)
+	var raise := smoothstep(1.13, 1.54, q) * (1.0 - smoothstep(2.01, 2.42, q))
+	var grab := smoothstep(-0.12, 0.43, q) * (1.0 - smoothstep(2.35, 2.8, q))
+	var knee := sin(PI * smoothstep(0.06, 1.24, q))
+	pxs[_winner] = lerpf(_cele_origin, _cele_side * (OCT_R - 1.38), run)
+	dirs[_winner] = _cele_side if t >= 0.19 and q < 3.13 else -_cele_side
+	p.merge({"torso": 4.0 + 12.0 * pace + 17.0 * push - 8.0 * hang, "head": -8.0 - 19.0 * hang,
+		"na_s": 15.0 + 32.0 * step * pace + grab * 59.0 + 73.0 * raise, "na_e": 32.0 + 40.0 * pace + 14.0 * grab - 25.0 * raise,
+		"fa_s": 11.0 - 32.0 * step * pace + grab * 68.0, "fa_e": 33.0 + 38.0 * pace + 46.0 * grab,
+		"y": 2.21 * hang, "crouch": push * 0.53, "nl_h": 13.0 - 22.0 * pace * step + 38.0 * hang + 26.0 * knee,
+		"nl_k": 9.0 + 14.0 * pace + 69.0 * hang + 59.0 * knee, "fl_h": -9.0 + 22.0 * pace * step + 37.0 * hang,
+		"fl_k": 9.0 + 14.0 * pace + 27.0 * hang, "tw": 19.0 + 17.0 * step * pace + 33.0 * raise}, true)
+
+
+func _victory_close() -> float:
+	if _ann < 4.08 or _winner < 0 or _iv != null or not replay.is_empty() or AppSettings.reduce_motion:
+		return 0.0
+	return smoothstep(4.08, 5.38, _ann) * (1.0 - smoothstep(6.44, 7.16, _ann)) * (1.0 - _signature_camera())
+
+
+func _ref_depth() -> float:
+	var depth := 2.95 + minf(absf(ref.px - _cam), 6.0) * 0.14
+	if _ann <= 0.0 or _winner < 0 or not replay.is_empty():
+		return depth
+	return lerpf(depth, 1.05, smoothstep(0.1, 1.6, _ann) * (1.0 - smoothstep(4.38, 5.84, _ann)))
+
+
 ## Os dois no centro, o árbitro entre eles. Quem perdeu levanta (do chão, se caiu) e baixa a
 ## cabeça; o braço do vencedor sobe com o do árbitro.
 func _announce_pose(raw: Array) -> Array:
@@ -4299,33 +6773,118 @@ func _announce_pose(raw: Array) -> Array:
 		sw = 1.0 if w == 1 else -1.0
 	var k := smoothstep(0.0, 1.8, _ann)
 	var up := smoothstep(0.2, 1.7, _ann)
-	var raise := smoothstep(2.4, 2.9, _ann)
+	var raise := smoothstep(2.53, 3.06, _ann)
 	if _iv_ok():
 		# O braço desce antes de o repórter chegar.
 		raise *= 1.0 - smoothstep(6.3, 7.0, _ann)
 	var poses := [{}, {}]
 	var pw := _relaxed(rigs[w])
-	pw.merge({"head": lerpf(-2.0, -18.0, raise), "torso": lerpf(2.0, -5.0, raise), "na_s": lerpf(30.0, 162.0, raise), "na_e": lerpf(18.0, 10.0, raise),
-		"fa_s": 12.0 + 6.0 * raise, "fa_e": 24.0, "y": 0.06 * raise * absf(sin(_time * 4.0))}, true)
+	pw.merge({"head": lerpf(2.0, -18.0, raise), "torso": lerpf(2.0, -5.0, raise), "na_s": lerpf(20.0, 143.0, raise), "na_e": lerpf(17.0, 29.0, raise),
+		"fa_s": 12.0 + 6.0 * raise, "fa_e": 24.0, "rib": 0.65 * sin(_time * 3.7), "tw": 12.0 - 19.0 * raise}, true)
 	var pl := _relaxed(rigs[l])
 	pl.merge({"head": 18.0, "torso": 8.0, "na_s": 26.0, "na_e": 16.0, "fa_s": 6.0, "fa_e": 22.0}, true)
+	# Primeiro a decisão. O campeão olha para a fivela antes de saudar
+	# a arquibancada. Em uma interrupção, o outro atleta segue em recuperação.
+	var hold := sin(PI * smoothstep(1.66, 2.62, _ann))
+	var glance := sin(PI * smoothstep(2.81, 4.43, _ann)) if _ann_belt else 0.0
+	var salute := smoothstep(4.28, 4.99, _ann) * (1.0 - smoothstep(6.07, 6.9, _ann))
+	_add(pw, {"head": 11.0, "torso": 4.0, "crouch": 0.06}, hold)
+	_add(pw, {"head": 42.0, "torso": 8.0, "fa_e": 19.0, "fa_s": -9.0}, glance)
+	# A mão solta agradece à torcida depois que o dirigente fecha a fivela.
+	var manner := String(rigs[w].manner.get("cele", ""))
+	var defended := _info.size() == 2 and bool(_info[w].get("champ", false))
+	if salute > 0.0:
+		var gesture := _salute(manner, _ann - 4.28, _ann_belt, defended)
+		# A base define qual ombro está mais perto da lente. Compensa o
+		# ângulo de guarda para abrir o peito à câmera em ambos os cantos.
+		if rigs[w].lead() == "n":
+			gesture.tw = 64.0 - float(gesture.tw)
+		_mix(pw, gesture, salute)
+	if _method in ["KO", "TKO", "medical"]:
+		up = smoothstep(1.2, 3.4, _ann)
+		_add(pl, {"torso": 12.0, "crouch": 0.12, "head": 9.0}, 1.0 - smoothstep(3.72, 6.2, _ann))
+	else:
+		_add(pl, {"head": -13.0, "torso": -5.0, "na_s": 36.0, "na_e": 62.0}, sin(PI * smoothstep(3.29, 5.13, _ann)))
 	poses[w] = Rig2D.blend(raw[0][w], pw, k)
 	poses[l] = Rig2D.blend(raw[0][l], pl, up)
+	if _method in ["DEC", "EMP"] and _ann < 2.53:
+		# A tensão é dos dois. A respiração vem da fadiga individual.
+		for i in 2:
+			var breath := sin(_time * (2.4 + float(_strain[i])) + float(i) * 1.86)
+			_add(poses[i], {"head": 3.2, "rib": 1.03, "torso": 1.4, "fa_s": -4.1}, breath * (1.0 - smoothstep(2.14, 2.53, _ann)))
 	var pxs := [0.0, 0.0]
 	pxs[w] = lerpf(float(_ann_from[w]), _ann_c + sw * 1.9, k)
-	pxs[l] = lerpf(float(_ann_from[l]), _ann_c - sw * 1.9, smoothstep(0.6, 2.0, _ann))
+	pxs[l] = lerpf(float(_ann_from[l]), _ann_c - sw * 1.9, up)
+	pxs[l] -= sw * 4.12 * smoothstep(4.15, 6.36, _ann)
 	var dirs := [1.0, -1.0]
 	dirs[w] = -sw
 	dirs[l] = sw
+	if _signature > 0 and _ann >= GESTURE_AT and _iv == null:
+		_victory_gesture(poses, pxs, dirs)
 	if _iv != null and _iv.active():
 		_iv.adjust(poses, pxs, dirs)
 	return [poses, pxs, dirs]
 
 
+## Gesto pessoal depois de soltar o pulso e depois de defender o título.
+## Para o novo campeão, vem primeiro o olhar demorado para o cinturão.
+static func _salute(manner: String, t: float, belt: bool, defense: bool) -> Dictionary:
+	var nod := sin(PI * smoothstep(0.78, 1.56, t))
+	if belt and not defense:
+		var lift := smoothstep(0.71, 1.37, t)
+		return {"na_s": 34.0 + 16.0 * lift, "na_e": 130.0, "fa_s": 5.0 + 149.0 * lift, "fa_e": 48.0 - 30.0 * lift,
+			"head": 23.0 - 48.0 * lift, "torso": 6.0 - 11.0 * lift, "tw": -13.0 - 14.0 * lift}
+	match manner:
+		"frio":
+			return {"na_s": 33.0, "na_e": 125.0, "fa_s": 12.0, "fa_e": 21.0, "torso": 3.0 + 5.0 * nod,
+				"head": -4.0 + 16.0 * nod, "tw": -16.0}
+		"humilde":
+			return {"na_s": 51.0, "na_e": 121.0, "fa_s": 48.0, "fa_e": 124.0, "tw": 32.0,
+				"head": 8.0 + 14.0 * nod, "torso": 5.0 + 21.0 * nod}
+		"show":
+			# Pede barulho, com a outra mão na orelha.
+			return {"na_s": 74.0 + 5.0 * nod, "na_e": 150.0, "fa_s": 109.0 + 33.0 * nod, "fa_e": 23.0,
+				"torso": -3.0 + 9.0 * nod, "head": -9.0 + 16.0 * nod, "tw": -17.0}
+		"guerra":
+			return {"na_s": 11.0, "na_e": 78.0, "fa_s": 38.0 + 15.0 * nod, "fa_e": 67.0, "head": -26.0,
+				"torso": -7.0 - 4.0 * nod, "tw": -21.0, "rib": 1.77 + 0.31 * sin(11.7 * t)}
+	var tap := sin(PI * smoothstep(0.65, 1.12, t)) + sin(PI * smoothstep(1.12, 1.56, t))
+	return {"na_s": 12.0 + 39.0 * tap, "na_e": 83.0 + 53.0 * tap, "fa_s": 149.0, "fa_e": 20.0,
+		"head": -9.0 + 11.0 * tap, "torso": -2.0 + 4.0 * tap, "tw": -15.0}
+
+
+## O sinal do árbitro marca a reação, sem sincronizar o salto com o relógio da luta.
+func _celebration_time() -> float:
+	if _act.has("count"):
+		return 0.0
+	if _method in ["KO", "TKO"]:
+		var stopped := float(_fall.get("end", 0.55)) + 0.32
+		if _follow > 0:
+			stopped = maxf(stopped, _follow_end() + 0.09)
+		return _end_t - stopped
+	return _end_t - 0.39
+
+
+func _victory_face(wr: Rig2D) -> void:
+	var t := _celebration_time()
+	var k := smoothstep(2.54, 3.15, _ann) if _ann > 0.0 else smoothstep(0.08, 0.51, t)
+	if _ann <= 0.0 and _method in ["medical", "DEC", "EMP"]:
+		k = 0.0
+	var style := String(wr.manner.get("cele", ""))
+	var loud := style in ["guerra", "show"] and not (_walk and _method == "KO" and _ann <= 0.0)
+	var breath := 0.5 + 0.5 * sin(_time * 4.12)
+	var pulse := sin(PI * (smoothstep(4.45, 6.15, _ann) if _ann > 0.0 else smoothstep(0.08, 1.42, t)))
+	wr.blink = _blink_at(wr)
+	wr.smirk = k * (0.16 if style in ["frio", "humilde"] else 0.74)
+	wr.talk = k * pulse if loud else 0.0
+	wr.gasp = maxf(wr.talk, (0.24 + 0.47 * float(_strain[_winner])) * breath)
+	wr.effort = wr.talk * 0.48
+
+
 func _celebrate(s: Dictionary) -> Array:
 	if _method == "medical" and _ann <= 0.0:
 		return _corner_base()
-	if _method in ["DEC", "EMP"] and _ann <= 0.0:
+	if _method in ["DEC", "EMP", "medical"]:
 		# Decisão: os dois esperam os cartões lado a lado, olhando para o árbitro.
 		var wait := [_relaxed(rigs[0]), _relaxed(rigs[1])]
 		for i in 2:
@@ -4351,28 +6910,51 @@ func _celebrate(s: Dictionary) -> Array:
 	else:
 		# Cada um comemora do seu jeito.
 		var pw: Dictionary = poses[w]
+		var t := _celebration_time()
+		var ease := smoothstep(-0.05, 0.46, t)
+		var breath := 0.81 * sin(t * 3.94)
+		var step_away := smoothstep(0.0, 1.87, t)
 		match cele:
 			"frio":
-				# Vira as costas e sai andando, sem olhar para trás.
-				pw.merge({"head": 6.0, "torso": 6.0, "na_s": 10.0, "na_e": 14.0, "fa_s": -8.0, "fa_e": 12.0}, true)
-				dirs[w] = -float(dirs[w])
-				away = 4.5 + minf(4.0, _end_t * 1.3)
+				# Vira no apoio. Ombros e mãos acompanham o avanço na lona.
+				var stride := sin(3.76 * PI * step_away)
+				pw.merge({"head": 4.0 + 3.5 * breath, "torso": 5.0, "na_s": 10.0 - 21.0 * stride,
+					"na_e": 22.0, "fa_s": -4.0 + 23.0 * stride, "fa_e": 19.0, "tw": 28.0 + 13.0 * stride, "rib": breath}, true)
+				if t > 0.14:
+					dirs[w] = -float(dirs[w])
+				away += 3.85 * step_away
 			"humilde":
-				# Ajoelha, mãos juntas, cabeça baixa.
-				pw.merge({"crouch": 1.0, "torso": 30.0, "head": 24.0, "na_s": 62.0, "na_e": 112.0, "fa_s": 58.0, "fa_e": 116.0,
-					"nl_h": 30.0, "nl_k": 60.0, "fl_h": -30.0, "fl_k": 80.0}, true)
+				# Apoia um joelho, abaixa a cabeça e volta a olhar para o alto.
+				var bend := sin(PI * smoothstep(0.53, 1.9, t))
+				pw.merge({"torso": 7.0 + 38.0 * bend, "head": 16.0 * bend - 12.0 * smoothstep(1.57, 2.02, t),
+					"na_s": 53.0, "na_e": 124.0, "fa_s": 53.0, "fa_e": 124.0, "tw": 32.0, "rib": breath,
+					"nl_h": 84.0, "nl_k": 88.0, "fl_h": -6.0, "fl_k": 100.0}, true)
 			"guerra":
-				# Braços abertos, peito para fora, grito para a arquibancada.
-				var roar := sin(_time * 11.0)
-				pw.merge({"crouch": 0.2, "torso": -10.0 + 2.5 * roar, "head": -24.0, "na_s": 96.0, "na_e": 112.0 + 5.0 * roar, "fa_s": 84.0, "fa_e": 122.0 - 5.0 * roar}, true)
+				var roar := sin(PI * smoothstep(0.31, 1.45, t))
+				var beat := sin(t * 10.22) * roar
+				pw.merge({"crouch": 0.21 - 0.12 * roar, "torso": 4.0 - 17.0 * roar + 2.5 * beat, "head": -6.0 - 21.0 * roar,
+					"na_s": 19.0 - 27.0 * roar, "na_e": 120.0 - 46.0 * roar, "fa_s": 36.0 + 4.0 * beat, "fa_e": 100.0 - 32.0 * roar,
+					"tw": -19.0, "rib": 2.1 * roar + breath, "nl_h": 19.0, "fl_h": -17.0}, true)
 			"show":
-				# Pula socando o ar.
-				var hop := absf(sin(_time * 5.2))
-				var pump := sin(_time * 10.4)
-				pw.merge({"y": 0.55 * hop, "crouch": 0.18 * (1.0 - hop), "head": -14.0, "torso": -6.0, "na_s": 150.0 + 18.0 * pump, "na_e": 30.0 - 20.0 * pump,
-					"fa_s": 60.0, "fa_e": 120.0, "nl_k": 20.0 * hop, "fl_k": 35.0 * hop}, true)
+				# Impulso, voo parabólico único, aterrissagem e segunda saudação.
+				var flight := clampf((t - 0.42) / 0.44, 0.0, 1.0)
+				var hop := 4.0 * flight * (1.0 - flight) if not AppSettings.reduce_motion else 0.0
+				var dip := sin(PI * smoothstep(0.1, 0.49, t)) + 0.71 * sin(PI * smoothstep(0.75, 1.26, t))
+				var pump := smoothstep(0.25, 0.63, t) - sin(PI * smoothstep(0.68, 1.49, t)) * 0.55
+				pw.merge({"y": 0.85 * hop, "crouch": 0.41 * dip, "head": -14.0 + 17.0 * dip, "torso": -6.0 + 18.0 * dip,
+					"na_s": 31.0 + 126.0 * pump, "na_e": 118.0 - 104.0 * pump, "fa_s": 18.0, "fa_e": 105.0,
+					"nl_k": 4.0 + 26.0 * hop, "fl_k": 6.0 + 45.0 * hop, "tw": -14.0 + 34.0 * hop}, true)
 			_:
-				pw.merge({"na_s": 168.0, "na_e": 12.0, "fa_s": 160.0, "fa_e": 18.0, "head": -18.0, "torso": -6.0, "y": absf(sin(_time * 5.0)) * 0.25}, true)
+				var answer := smoothstep(0.56, 1.17, t)
+				pw.merge({"na_s": 152.0 + 4.0 * breath, "na_e": 22.0, "fa_s": 37.0 + 95.0 * answer, "fa_e": 112.0 - 87.0 * answer,
+					"head": -9.0 - 13.0 * answer, "torso": -6.0, "tw": -14.0 + 22.0 * answer, "rib": breath}, true)
+		if ease < 1.0:
+			# O rival ainda cai ou o árbitro está separando. Mantém os braços
+			# em guarda e segue o adversário com o olhar até o sinal.
+			var watch := _relaxed(wr)
+			watch.merge({"torso": 9.0, "head": 11.0, "na_s": 34.0, "na_e": 95.0, "fa_s": 26.0,
+				"fa_e": 101.0, "crouch": 0.12, "nl_h": 19.0, "fl_h": -14.0, "tw": 15.0}, true)
+			poses[w] = Rig2D.blend(watch, pw, ease)
 		if pounce:
 			poses[w] = _pounce_pose(wr)
 			away = 1.55
@@ -4420,7 +7002,9 @@ func _celebrate(s: Dictionary) -> Array:
 						"nl_h": 2.0, "nl_k": 18.0, "fl_h": -6.0, "fl_k": 8.0, "x": 0.0, "y": 0.0, "crouch": 0.0}
 			if _falling() == l:
 				poses[l] = _fall_pose(poses[l])
-				if _ko_kind in [0, 2, 3]:
+				if _fall.has("body") and _fall.body.forward:
+					away = maxf(away, 6.4)
+				elif _ko_kind in [0, 2, 3]:
 					# Deitado ao comprido: quem venceu fica perto dos pés dele, não do outro lado da lona.
 					away = minf(away, 3.4)
 				elif _ko_kind == 1:
@@ -4463,11 +7047,17 @@ func _celebrate(s: Dictionary) -> Array:
 		var side := dl
 		if _winner >= 0 and absf((rigs[w] as Rig2D).px - (rigs[l] as Rig2D).px) > 0.6:
 			side = signf((rigs[w] as Rig2D).px - (rigs[l] as Rig2D).px)
+		if boxing and _method == "KO":
+			# O vencedor vai ao canto neutro. Não passa por cima do
+			# adversário nem volta para perto dele após a contagem.
+			away = lerpf(away, 8.1, smoothstep(0.15, 1.85, _end_t))
 		pxs[w] = pxs[l] + side * away
+		if boxing:
+			pxs[w] = clampf(float(pxs[w]), -ARENA + 0.9, ARENA - 0.9)
 	else:
 		pxs = [c - 2.2, c + 2.2]
 		if cele == "frio" and _winner >= 0:
-			pxs[w] = float(pxs[w]) + (-1.0 if w == 0 else 1.0) * minf(4.0, _end_t * 1.3)
+			pxs[w] = float(pxs[w]) + (-1.0 if w == 0 else 1.0) * (away - 4.5)
 	if pounce:
 		# Debruçado sobre a cabeça de quem caiu, de frente para ela (o martelo desce no rosto).
 		var hx := float(((rigs[l] as Rig2D).joints(0.0, 0.0, 1.0)["head"] as Vector2).x)
@@ -4477,7 +7067,7 @@ func _celebrate(s: Dictionary) -> Array:
 	elif _method == "KO" and _follow > 0 and _end_t < _follow_end():
 		# Vai cair em cima: espera o corpo bater na lona onde está, sem pisar em quem está caindo.
 		pxs[w] = (rigs[w] as Rig2D).px
-	elif _walk and _method == "KO" and _winner >= 0:
+	elif _walk and _method == "KO" and _winner >= 0 and _celebration_time() > 0.14:
 		# Sai andando de costas para quem caiu.
 		dirs[w] = signf(float(pxs[w]) - float(pxs[l]) + 0.001)
 	return [poses, pxs, dirs]
@@ -4522,76 +7112,9 @@ const FALL_DRIVEN := ["rot", "sit", "crouch", "torso", "spine", "tw", "x", "y"]
 const FALL_LEGS := ["nl_h", "nl_k", "fl_h", "fl_k"]
 
 
-## Ângulo (graus) de um corpo que tomba como uma tábua em volta do apoio, `t` segundos depois de
-## começar em `th0` graus a `w0` graus/s. `k` = 3g/2L (1/s²) diz o comprimento de quem tomba: o
-## corpo inteiro em volta dos pés (8,2), em volta dos joelhos (11,3), só o tronco sentado (16,4).
-static func _topple(t: float, th0: float, w0: float, k: float, stop: float = 90.0) -> float:
-	var th := deg_to_rad(th0)
-	var w := deg_to_rad(w0)
-	var lim := deg_to_rad(stop)
-	var left := t
-	while left > 0.0 and th < lim:
-		var h := minf(1.0 / 240.0, left)
-		w += k * sin(th) * h
-		th += w * h
-		left -= h
-	return minf(rad_to_deg(th), stop)
-
-
-## Quanto a tábua de `_topple` leva para chegar a `stop`.
-static func _topple_time(th0: float, w0: float, k: float, stop: float = 90.0) -> float:
-	var th := deg_to_rad(th0)
-	var w := deg_to_rad(w0)
-	var lim := deg_to_rad(stop)
-	var t := 0.0
-	while th < lim and t < 3.0:
-		w += k * sin(th) / 240.0
-		th += w / 240.0
-		t += 1.0 / 240.0
-	return t
-
-
-## O roteiro de cada queda: fases com a pose de chegada, quanto duram e como aceleram ("s" suave,
-## "in" caindo com a gravidade, "g" tombando como tábua), o ponto que fica parado na lona ("pes",
-## "joelhos", "quadril") e a batida no fim ("imp": som, tremida, quique do corpo e o tranco nas
-## juntas soltas). Quem apaga não põe as mãos: os braços vão largados e batem depois do corpo.
+## TKO localizado. O lutador consciente ainda protege a região atingida.
 static func _fall_script(kind: int) -> Array:
 	match kind:
-		3:
-			# Apagou duro: trava (a resposta tônica, com o braço da frente subindo) e cai inteiro
-			# para trás em volta dos pés; a nuca bate e quica.
-			return [
-				{"dur": 0.09, "ease": "s", "pivot": "pes", "to": {"rot": 5.0, "crouch": 0.0, "torso": -3.0, "spine": 0.0, "tw": 0.0, "head": -12.0,
-					"na_s": 92.0, "na_e": 6.0, "fa_s": -12.0, "fa_e": 22.0, "nl_h": 5.0, "nl_k": 2.0, "fl_h": -5.0, "fl_k": 3.0, "sit": 0.0}},
-				{"ease": "g", "g": [5.0, 90.0, 8.2], "pivot": "pes", "to": {"rot": 92.0, "torso": 0.0, "head": -16.0, "nl_h": -2.0, "nl_k": 10.0, "fl_h": -8.0, "fl_k": 8.0, "sit": 1.0},
-					"imp": {"s": "queda_ko", "db": -2.0, "shake": 0.9, "y": 0.12, "jolt": {"head": 300.0, "fa_s": 260.0, "fa_e": 200.0, "nl_h": 70.0, "fl_h": 50.0, "nl_k": 60.0}}},
-			]
-		1:
-			# De cara: as pernas somem, os joelhos batem na lona e o corpo tomba para a frente em
-			# volta deles, sem as mãos na frente.
-			return [
-				{"dur": 0.08, "ease": "s", "pivot": "pes", "to": {"rot": 0.0, "crouch": 0.0, "torso": 14.0, "spine": 0.0, "tw": 0.0, "head": 26.0,
-					"na_s": -2.0, "na_e": 22.0, "fa_s": -8.0, "fa_e": 24.0, "nl_h": 10.0, "nl_k": 26.0, "fl_h": 0.0, "fl_k": 22.0, "sit": 0.0}},
-				{"dur": 0.24, "ease": "in", "pivot": "pes", "to": {"torso": 24.0, "head": 30.0, "na_s": -8.0, "fa_s": -12.0, "nl_h": 8.0, "nl_k": 98.0, "fl_h": 0.0, "fl_k": 94.0},
-					"imp": {"s": "queda_lona", "db": -12.0, "shake": 0.2, "jolt": {"head": 160.0, "na_s": -90.0, "fa_s": -90.0}}},
-				{"ease": "g", "g": [14.0, 70.0, 11.3], "pivot": "joelhos", "to": {"rot": -94.0, "torso": 0.0, "head": 12.0, "na_s": -20.0, "na_e": 12.0, "fa_s": 30.0, "fa_e": 60.0,
-					"nl_h": 4.0, "nl_k": 8.0, "fl_h": -8.0, "fl_k": 40.0, "sit": 1.0},
-					"imp": {"s": "queda_ko", "db": -2.0, "shake": 0.9, "y": 0.07, "jolt": {"head": -260.0, "na_s": -220.0, "fa_s": -200.0, "nl_k": 120.0, "fl_k": 120.0}}},
-			]
-		2:
-			# Desabou: as pernas dobram na hora e ele senta direto, cabeça caída no peito; um
-			# instante depois o tronco tomba para trás e os joelhos ficam para cima.
-			return [
-				{"dur": 0.05, "ease": "s", "pivot": "pes", "to": {"rot": 0.0, "crouch": 0.0, "torso": 6.0, "spine": 0.0, "tw": 0.0, "head": 18.0,
-					"na_s": 0.0, "na_e": 22.0, "fa_s": -6.0, "fa_e": 22.0, "nl_h": 4.0, "nl_k": 8.0, "fl_h": -4.0, "fl_k": 8.0, "sit": 0.0}},
-				{"dur": 0.27, "ease": "in", "pivot": "pes", "to": {"rot": 6.0, "torso": 26.0, "head": 38.0, "na_s": -10.0, "na_e": 30.0, "fa_s": -14.0, "fa_e": 30.0,
-					"nl_h": 118.0, "nl_k": 108.0, "fl_h": 106.0, "fl_k": 98.0, "sit": 1.0},
-					"imp": {"s": "queda_lona", "db": -6.0, "shake": 0.4, "jolt": {"head": 240.0, "na_s": -100.0, "fa_s": -100.0}}},
-				{"dur": 0.12, "ease": "s", "pivot": "quadril", "to": {"rot": 12.0, "torso": 30.0, "head": 40.0}},
-				{"ease": "g", "g": [12.0, 30.0, 16.4], "pivot": "quadril", "to": {"rot": 90.0, "torso": 0.0, "head": -4.0, "na_s": 40.0, "na_e": 30.0, "fa_s": -20.0, "fa_e": 30.0,
-					"nl_h": 62.0, "nl_k": 105.0, "fl_h": 48.0, "fl_k": 90.0},
-					"imp": {"s": "queda_ko", "db": -3.0, "shake": 0.8, "y": 0.08, "jolt": {"head": 280.0, "na_s": 220.0, "fa_s": 200.0}}},
-			]
 		5:
 			# Fígado: o corpo demora um instante, curva e o braço de trás aperta a costela; depois
 			# os joelhos vão à lona.
@@ -4612,69 +7135,72 @@ static func _fall_script(kind: int) -> Array:
 					"nl_h": 86.0, "nl_k": 70.0, "fl_h": 40.0, "fl_k": 8.0, "sit": 1.0},
 					"imp": {"s": "queda_lona", "db": -7.0, "shake": 0.35, "y": 0.05, "jolt": {"head": 160.0}}},
 			]
-		7:
-			# Contra a grade: as pernas somem e ele escorrega sentado pela tela, as costas apoiadas
-			# nela e a cabeça caída no peito (não há lona atrás para deitar).
-			return [
-				{"dur": 0.08, "ease": "s", "pivot": "quadril", "to": {"rot": 4.0, "crouch": 0.0, "torso": 4.0, "spine": 0.0, "tw": 0.0, "head": 20.0,
-					"na_s": 4.0, "na_e": 22.0, "fa_s": -6.0, "fa_e": 22.0, "nl_h": 10.0, "nl_k": 20.0, "fl_h": 0.0, "fl_k": 18.0, "sit": 0.0},
-					"imp": {"s": "grade", "db": -8.0, "shake": 0.2, "fence": true}},
-				{"dur": 0.3, "ease": "in", "pivot": "quadril", "to": {"rot": 24.0, "torso": -4.0, "head": 42.0, "na_s": -16.0, "na_e": 20.0, "fa_s": -24.0, "fa_e": 26.0,
-					"nl_h": 66.0, "nl_k": 30.0, "fl_h": 56.0, "fl_k": 52.0, "sit": 1.0},
-					"imp": {"s": "queda_lona", "db": -5.0, "shake": 0.45, "y": 0.05, "jolt": {"head": 220.0, "na_s": -120.0, "fa_s": -100.0}}},
-			]
-	# De costas: os joelhos dobram, ele cai sentado para trás e o tronco bate na lona logo depois.
-	return [
-		{"dur": 0.12, "ease": "s", "pivot": "pes", "to": {"rot": -2.0, "crouch": 0.0, "torso": 8.0, "spine": 0.0, "tw": 0.0, "head": 22.0,
-			"na_s": 8.0, "na_e": 26.0, "fa_s": -6.0, "fa_e": 26.0, "nl_h": 18.0, "nl_k": 40.0, "fl_h": 4.0, "fl_k": 34.0, "sit": 0.0}},
-		{"dur": 0.28, "ease": "in", "pivot": "pes", "to": {"rot": 18.0, "torso": 12.0, "head": 30.0, "na_s": 20.0, "na_e": 30.0, "fa_s": 6.0, "fa_e": 30.0,
-			"nl_h": 105.0, "nl_k": 92.0, "fl_h": 95.0, "fl_k": 84.0, "sit": 1.0},
-			"imp": {"s": "queda_lona", "db": -7.0, "shake": 0.35, "jolt": {"head": 260.0, "na_s": -120.0, "fa_s": -120.0}}},
-		{"ease": "g", "g": [10.0, 40.0, 16.4], "pivot": "quadril", "to": {"rot": 92.0, "torso": 0.0, "head": -10.0, "na_s": 8.0, "na_e": 15.0, "fa_s": -10.0, "fa_e": 20.0,
-			"nl_h": 60.0, "nl_k": 100.0, "fl_h": 50.0, "fl_k": 90.0},
-			"imp": {"s": "queda_ko", "db": -3.0, "shake": 0.8, "y": 0.09, "jolt": {"head": 280.0, "na_s": 200.0, "fa_s": 200.0, "na_e": 150.0, "nl_h": -80.0, "fl_h": -60.0}}},
-	]
+	return []
 
 
-## Começa a queda de quem apagou (o lado `i`): monta as fases e acha, fase a fase, onde fica o ponto
-## de apoio na lona, para o corpo girar em volta dele em vez de escorregar.
+## Lesão localizada mantém o gesto de proteção. Quando apaga ou perde
+## o equilíbrio em pé, a reação parte das articulações no último golpe.
+func _loose_body(i: int, kind: int) -> Dictionary:
+	var r: Rig2D = rigs[i]
+	var beat: Dictionary = _act.get("b", {}).duplicate()
+	var hit: Dictionary = _last_contact[i]
+	if int(hit.get("action", -2)) == _act_n - 1 and _time - float(hit.time) < 1.0:
+		beat.merge(hit, false)
+	var energy := float(_impact_momentum[i]) + absf(float(_push_v[i])) * 0.07
+	if beat.has("imbalance"):
+		energy = 0.74 * energy + float(beat.imbalance) * 0.69 + float(beat.get("impulse", 0.0)) * 0.32
+	var support := clampf(absf(float(r.feet.nl) - float(r.feet.fl)) / 3.0, 0.4, 1.6) * r.support_factor()
+	var drift := float(_vel[i]) * 0.54 + float(_push_v[i]) * 0.39
+	var body := FallDynamics.new()
+	body.start(r, beat, kind, energy, support, drift, ARENA, Wardrobe.surface_friction(r.kit_fabric))
+	_push[i] = 0.0
+	_push_v[i] = 0.0
+	# Só uma previsão para a câmera até o instante de contato real.
+	var eta := clampf(0.82 + support * 0.047 - body.energy * 0.086 - body.loose * 0.12, 0.48, 1.02)
+	return {"body":body, "i":i, "px":r.px, "done":-1, "hip":r.px, "end":eta, "land":-1.0, "bounce":0.0}
+
+
+func _fall_contacts(data: Dictionary, t: float) -> void:
+	var body: FallDynamics = data.body
+	var r: Rig2D = rigs[data.i]
+	for n in range(int(data.done) + 1, body.hits.size()):
+		var hit: Dictionary = body.hits[n]
+		if t < float(hit.time):
+			break
+		data.done = n
+		var force := clampf(float(hit.speed) * r.inertia / 15.0, 0.15, 1.0)
+		if hit.fence:
+			_fence_wob = maxf(_fence_wob, force)
+		_shake = maxf(_shake, force * 0.79)
+		r.secondary_impact(force * (-1.0 if hit.fence else 1.0), "mat")
+		var sound := "grade" if hit.fence else ("queda_ko" if force > 0.56 else "queda_lona")
+		_sound(sound, -12.0 + 9.0 * force, "lona", 0.2, 0.04)
+
+
 func _fall_begin(i: int) -> void:
+	if _ko_kind in [0, 1, 2, 3, 7]:
+		_fall = _loose_body(i, _ko_kind)
+		return
 	var r: Rig2D = rigs[i]
 	var from := r.pose.duplicate()
-	var ph: Array = []
+	var ph := _fall_script(_ko_kind)
 	var at := 0.0
-	var hip := 0.0
 	var energy := clampf(float(_impact_momentum[i]) + absf(float(_push_v[i])) * 0.07, 0.0, 2.0)
-	var support := clampf(absf(float(r.feet.nl) - float(r.feet.fl)) / 3.0, 0.4, 1.6) * r.support_factor()
-	var cur: Dictionary
-	var launch := clampf(1.0 + 0.26 * energy - 0.17 * support, 0.82, 1.46)
-	for attempt in 2:
-		ph = _fall_script(_ko_kind).duplicate(true)
-		at = 0.0
-		cur = from.duplicate()
-		hip = r.px + float(from.get("x", 0.0)) * r.dir
-		for f: Dictionary in ph:
-			if String(f["ease"]) == "g":
-				var g: Array = f["g"]
-				g[1] = float(g[1]) * launch
-				f["dur"] = _topple_time(float(g[0]), float(g[1]), float(g[2]) / maxf(0.6, r.height_k))
-			f["at"] = at
-			at += float(f["dur"])
-			f["a"] = hip + r.pivot_x(cur, String(f["pivot"]))
-			cur.merge(f["to"], true)
-			hip = float(f["a"]) - r.pivot_x(cur, String(f["pivot"]))
-		# Deitado para trás a cabeça passaria da grade: escorrega sentado nela.
-		if attempt == 0 and _ko_kind in [0, 2, 3] and absf(hip + r.pivot_x(cur, "cabeca")) > ARENA - 0.1:
-			_ko_kind = 7
-			continue
-		break
+	var cur := from.duplicate()
+	var hip := r.px + float(from.get("x", 0.0)) * r.dir
+	for f: Dictionary in ph:
+		f["at"] = at
+		at += float(f["dur"])
+		f["a"] = hip + r.pivot_x(cur, String(f["pivot"]))
+		cur.merge(f["to"], true)
+		hip = float(f["a"]) - r.pivot_x(cur, String(f["pivot"]))
 	# O deslocamento residual é limitado pelo espaço que ainda resta na direção da queda.
 	var drift := clampf(float(_vel[i]) * 0.22 + float(_push_v[i]) * 0.37, -2.6, 2.6)
 	var edge := hip + r.pivot_x(cur, "cabeca")
 	var clearance := maxf(0.0, ARENA - 0.6 - maxf(signf(drift) * hip, signf(drift) * edge))
 	# A roupa lisa desliza mais. Uma queda amortecida de joelhos ou
 	# sentada perde velocidade antes de o tronco encostar na lona.
-	var friction := 0.49 if r.kit_fabric == 1 else (0.61 if r.kit_fabric == 2 else 0.54)
+	var friction := Wardrobe.surface_friction(r.kit_fabric)
 	if ph.size() > 1 and (ph[0] as Dictionary).has("imp"):
 		drift *= 0.67
 	_fall = {"friction": friction, "drift": drift, "clearance": clearance, "energy": energy, "i": i, "px": r.px, "from": from, "ph": ph, "done": -1, "hip": hip, "end": at, "land": -1.0, "bounce": 0.0}
@@ -4695,6 +7221,20 @@ static func _slide(speed: float, duration: float, clearance: float, friction: fl
 func _fall_pose(rest: Dictionary) -> Dictionary:
 	var r: Rig2D = rigs[int(_fall["i"])]
 	var t := _end_t
+	if _fall.has("body"):
+		var body: FallDynamics = _fall.body
+		var current := body.sample(t)
+		_fall.hip = float(_fall.px) + float(current.x) * r.dir
+		if body.landed >= 0.0:
+			_fall.end = body.landed
+		elif body.wall and body.contact >= 0.0:
+			_fall.end = body.contact
+		# Impulso vertical externo, por exemplo ao receber uma nova pancada.
+		if float(_fall.land) >= 0.0 and t >= float(_fall.land):
+			var elapsed := t - float(_fall.land)
+			var speed := sqrt(2.0 * GRAVITY * maxf(0.0, float(_fall.bounce)))
+			current.y = maxf(0.0, elapsed * (speed - 0.5 * GRAVITY * elapsed))
+		return current
 	var p: Dictionary = (_fall["from"] as Dictionary).duplicate()
 	var hip := float(_fall["hip"])
 	var lying := true
@@ -4703,21 +7243,16 @@ func _fall_pose(rest: Dictionary) -> Dictionary:
 		var d := maxf(0.001, float(f["dur"]))
 		var u := clampf((t - a) / d, 0.0, 1.0)
 		match String(f["ease"]):
-			"g":
-				var g: Array = f["g"]
-				var th := _topple(maxf(0.0, t - a), float(g[0]), float(g[1]), float(g[2]) / maxf(0.6, r.height_k))
-				u = 1.0 if t - a >= d else clampf((th - float(g[0])) / (90.0 - float(g[0])), 0.0, 1.0)
 			"in":
 				u = u * u
 			_:
 				u = smoothstep(0.0, 1.0, u)
 		var to: Dictionary = f["to"]
 		for k: String in to:
-			if k == "sit":
-				# Sentar é de uma vez: na batida.
-				p[k] = float(to[k]) if u >= 1.0 else float(p.get(k, 0.0))
-			else:
-				p[k] = lerpf(float(p.get(k, 0.0)), float(to[k]), u)
+			# O peso deixa a sola aos poucos. O joelho recebe a carga
+			# antes de a pelve pousar nas interrupções por lesão na perna.
+			var weight := smoothstep(0.15, 0.94, u) if k == "sit" else u
+			p[k] = lerpf(float(p.get(k, 0.0)), float(to[k]), weight)
 		if u < 1.0:
 			hip = float(f["a"]) - r.pivot_x(p, String(f["pivot"]))
 			lying = false
@@ -4757,6 +7292,14 @@ func _falling() -> int:
 func _fall_drive(i: int, tp: Dictionary) -> void:
 	var r: Rig2D = rigs[i]
 	var v: Dictionary = _pv[i]
+	if _fall.has("body"):
+		for k: String in FallDynamics.BODY:
+			r.pose[k] = float(tp.get(k, 0.0))
+			v[k] = 0.0
+		r.pose.fall_mix = 1.0
+		r.pose.fall_height = tp.fall_height
+		_fall_contacts(_fall, _end_t)
+		return
 	var ph: Array = _fall["ph"]
 	for n in range(int(_fall["done"]) + 1, ph.size()):
 		var f: Dictionary = ph[n]
@@ -4772,7 +7315,7 @@ func _fall_drive(i: int, tp: Dictionary) -> void:
 		if imp.has("y"):
 			_fall["land"] = end
 			var transfer := clampf((0.69 + 0.34 * float(_fall.energy)) / r.inertia, 0.5, 1.42)
-			_fall["bounce"] = minf(0.16, float(imp["y"]) * transfer)
+			_fall["bounce"] = minf(0.075, float(imp["y"]) * transfer * 0.64)
 			var recoil := (1.0 if _ko_kind % 2 == 0 else -1.0) * 105.0 * transfer
 			_jolt(i, {"head": -recoil, "na_s": recoil, "fa_e": -0.7 * recoil})
 		_shake = maxf(_shake, float(imp.get("shake", 0.3)))
@@ -4806,13 +7349,25 @@ func _tick_follow() -> void:
 		var j := rd.joints(0.0, 0.0, 1.0)
 		var hp: Vector2 = j["head"]
 		var pw := 0.55
-		rd.flash = 0.5
+		rd.flash = 0.06
 		_jolt(1 - _winner, {"head": -260.0, "torso": -40.0})
-		_fx.append({"t": 0.0, "kind": "hit", "x": hp.x, "y": -hp.y, "pw": pw, "z": "head", "v": -rd.dir})
+		var striker := (rigs[_winner] as Rig2D).joints(0.0, 0.0, 1.0)
+		var hand: Vector2 = striker.na_wr if hp.distance_squared_to(striker.na_wr) < hp.distance_squared_to(striker.fa_wr) else striker.fa_wr
+		var touched := hand.distance_squared_to(hp) < 0.79 * 0.79
+		if touched:
+			var offset := _skin_frame(rd, j, "head").affine_inverse() * hand
+			_fx.append({"t": 0.0, "kind": "hit", "x": hand.x, "y": -hand.y, "pw": pw, "z": "head", "v": -rd.dir,
+				"side": 1 - _winner, "local": offset, "slope": 0.86})
+			_emit_sweat(1 - _winner, hand, "head", pw, 0.86, rd.sheen * 0.54, _act_n + _follow_hit, false)
 		if rd.bleed > 0.09 or rd.cut > 0.0:
 			rd.bleed = minf(1.0, rd.bleed + 0.08)
 			(rigs[_winner] as Rig2D).glove_blood = minf(0.85, (rigs[_winner] as Rig2D).glove_blood + 0.1)
-			_fx.append({"t": 0.0, "kind": "blood", "x": hp.x, "y": -hp.y, "pw": 0.5, "v": -rd.dir, "seed": _rng.randi() % 1000})
+			var sd := _rng.randi() % 1000
+			if touched and AppSettings.injuries == 0 and rd.bleed > 0.09:
+				var spray := {"t": 0.0, "kind": "blood", "x": hand.x, "y": -hand.y, "angle": 0.82,
+					"pw": minf(0.5, rd.bleed), "v": -rd.dir, "seed": sd}
+				_liquid_origin(rd, spray)
+				_fx.append(spray)
 		_shake = maxf(_shake, 0.35)
 		_hype = 1.0
 		_sound("gnp", -7.0, "hit", 0.05, 0.05)
@@ -4824,10 +7379,15 @@ func _life(s: Dictionary, poses: Array) -> void:
 	for i in 2:
 		var r: Rig2D = rigs[i]
 		var p: Dictionary = poses[i]
-		p["cloth"] = sin(_time * 4.8 + float(i)) * 0.014 + sin(deg_to_rad(float(p.get("tw", 0.0)))) * 0.018
+		p["cloth"] = r.waist_tension(p)
 		var m: Dictionary = r.manner
 		var tired := minf(1.0, float(_strain[i]) + 0.15 * r.guard_load + 0.11 * r.residual)
+		var character: Vector3 = _temper[i]
+		var focus := character.x
+		var risk := character.y
+		var discipline := character.z
 		var bn := (1.0 - 0.55 * r.leg_dmg) * float(m["bounce"]) * (1.0 - 0.6 * tired) * (1.0 - 0.5 * r.bruise)
+		bn *= 1.0 - 0.37 * r.sting
 		var sw := float(m["sway"])
 		var t := float(_rhythm_phase[i]) + float(m["phase"])
 		var ld := r.lead()
@@ -4849,6 +7409,18 @@ func _life(s: Dictionary, poses: Array) -> void:
 			r.effort = maxf(r.effort, (0.55 if _plum == 1 - i else 0.28) + 0.12 * sin(_time * 1.3 + float(i) * 2.0))
 		if bool(m.get("stare", false)):
 			r.blink = 0.0
+		# O susto fecha os olhos depois do contato. Um atleta mais sereno
+		# retoma a atenção antes. Na disputa no chão a tensão vem da pegada.
+		if r.ko:
+			r.blink = 1.0
+		elif pos == "chao" and _act.get("type", "") in ["fin", "aperta"]:
+			var tension := float(_act.b.get("tension", 0.35))
+			r.effort = (0.36 + tension * 0.43) * (0.94 + 0.06 * sin(float(_breath_phase[i]) * 2.0))
+		elif _last_target[i] == "head":
+			var elapsed := _time - float(_read_at[i])
+			if elapsed >= 0.0 and elapsed < 0.28:
+				var guard_blink := 1.0 - smoothstep(0.046, 0.194 - focus * 0.066, elapsed)
+				r.blink = maxf(r.blink, guard_blink * minf(1.0, r.residual * 2.2 + r.flash))
 		# Quem fala com o adversário o tempo todo: de tempos em tempos, umas frases curtas.
 		r.talk = 0.0
 		if bool(m.get("talk", false)) and pos != "chao" and _act.is_empty() and not r.ko:
@@ -4860,14 +7432,53 @@ func _life(s: Dictionary, poses: Array) -> void:
 		var breath := sin(phase + 0.22 * sin(phase)) - 0.38 * r.effort
 		var shoulder := sin(phase - 0.48) * (1.5 + 2.7 * tired)
 		p["rib"] = breath * (0.48 + 0.68 * tired) * (1.0 - 0.45 * r.body_dmg)
-		p["spine"] = 3.0 * breath + 6.0 * r.body_dmg
+		p["rib"] *= 1.0 - 0.33 * r.winded
+		p["spine"] = 3.0 * breath + 6.0 * r.body_dmg + 5.5 * r.winded
 		p["nl_pivot"] = 0.0
 		p["fl_pivot"] = 0.0
-		r.gasp = smoothstep(0.3, 0.75, tired) * (0.55 + 0.45 * breath) if not r.ko else 0.0
+		r.gasp = maxf(smoothstep(0.3, 0.75, tired), r.winded) * (0.55 + 0.45 * breath) if not r.ko else 0.0
 		if pos == "solto" and not _between:
 			# A guarda pesa depois de uma sequência. Entre ataques, a cabeça sai
 			# da linha e a outra mão busca a têmpora antes de recuperar a base.
 			if _act.is_empty() or _act.get("type") in ["estudo", "move", "pausa"]:
+				_travel_load(p, r, i, tired)
+				# Quem recebeu o golpe cobre aquela linha quando sai da troca.
+				# A mão mede a distância apenas no espaço livre. No raio curto
+				# a proteção fica junto do rosto e não invade a outra guarda.
+				var wait_s := _time - float(_read_at[i])
+				var recovery := (1.0 - smoothstep(0.38, 1.87 + tired, wait_s)) * (1.0 - _eng * 0.7)
+				var caught := String(_last_target[i])
+				# Mede a distância, recolhe a mão, refaz a guarda. Ritmos
+				# independentes evitam que os dois se mexam em sincronia.
+				var watch := 1.0 - smoothstep(0.09, 0.81, r.residual)
+				var observe := (1.0 - _eng) * watch * (1.0 - 0.61 * tired)
+				var soft_feint := pow(maxf(0.0, sin(t * (1.41 + risk * 0.72) + sin(t * 0.81))), 4.0)
+				var bob := sin(2.31 * t + 0.73 * sin(t * 1.87))
+				_add(p, {ld + "a_s": 16.0, ld + "a_e": -23.0, "tw": 7.0, "head": 2.0}, soft_feint * observe * (0.4 + risk))
+				_add(p, {rr + "a_s": 4.5, rr + "a_e": 5.0, "head": 2.7, "spine": 1.5}, discipline * (1.0 - tired))
+				_add(p, {"tw": 6.5, "head": -3.8, "torso": 3.7, "rib": 0.35}, bob * (1.0 - focus) * watch)
+				if r.winded > 0.02:
+					_add(p, {"torso": 6.6, "head": -3.2, rr + "a_s": -9.8, ld + "a_e": 5.5, "rib": -0.4}, r.winded)
+				if r.sting > 0.02:
+					var test := r.sting * (0.5 + 0.5 * smoothstep(-0.55, 0.82, sin(t * 3.18)))
+					_add(p, {ld + "l_k": 9.0, ld + "l_h": -4.3, rr + "l_k": 5.0, "x": -0.135}, test)
+				if caught == "head":
+					_add(p, {rr + "a_e": 13.0, rr + "a_s": 7.0, "head": 5.7, "tw": -9.0, "crouch": 0.085}, recovery)
+				elif caught == "body":
+					_add(p, {ld + "a_s": -13.0, ld + "a_e": 9.0, "torso": 5.2, "rib": -1.6}, recovery)
+				elif caught in ["leg", "legs"]:
+					_add(p, {ld + "l_k": 8.0, ld + "l_h": -4.2, "x": -0.095, "torso": 2.8}, recovery)
+				var face := 1.0 if i == 0 else -1.0
+				var probe := maxf(0.0, face * _range_beat.x) * (1.0 - recovery) * (1.0 - 0.54 * tired)
+				var read := maxf(0.0, -face * _range_beat.y)
+				if probe > 0.0 or read > 0.0:
+					var extent := 1.0 if int(s.dist) == 0 else 0.59
+					r.style_motion.read_range(p, ld, extent * probe, read * (1.0 - 0.46 * tired), bool(s.cage))
+				var elapsed := _time - float(_threw_at[i])
+				var protect := 1.0 - smoothstep(0.44, 1.08 + 0.21 * tired, elapsed)
+				if protect > 0.0:
+					_add(p, {ld + "a_s": 5.0, ld + "a_e": 9.0, rr + "a_e": 8.0,
+						"head": 4.0, "torso": -2.0, "x": -0.091}, protect)
 				var cover := r.residual * (0.66 + 0.34 * sin(phase + 0.4))
 				var roll := sin(t * 1.37 + float(i)) * (0.22 + cover)
 				p["tw"] = float(p.get("tw", 0.0)) + 9.0 * roll
@@ -4891,12 +7502,8 @@ func _life(s: Dictionary, poses: Array) -> void:
 		if pos == "solto" and not _between:
 			match r.family():
 				"boxe":
-					# Cabeça que não para: pêndulo e mergulho, ombros rodando.
-					p["crouch"] = float(p.get("crouch", 0.0)) + 0.07 * bn * sin(t * 5.5) + 0.1 * sw * maxf(0.0, sin(t * 1.3))
-					p["head"] = float(p.get("head", 0.0)) + 9.0 * sw * sin(t * 2.6)
-					p["torso"] = float(p.get("torso", 0.0)) + 7.0 * sw * sin(t * 2.6 + 0.7)
-					p["tw"] = float(p.get("tw", 0.0)) + 9.0 * sin(t * 1.3)
-					p["x"] = float(p.get("x", 0.0)) + 0.2 * sin(t * 1.7)
+					var rhythm := 1.0 - 0.86 * _eng if _act.get("type") != "golpe" else 0.08
+					r.style_motion.boxing_rhythm(p, ld, t, bn, sw, tired, rhythm)
 				"dutch":
 					# Guarda fechada, andando para a frente, sem pressa.
 					p["crouch"] = float(p.get("crouch", 0.0)) + 0.03 * bn * sin(t * 5.0)
@@ -4927,17 +7534,17 @@ func _life(s: Dictionary, poses: Array) -> void:
 					p["x"] = float(p.get("x", 0.0)) + 0.75 * g
 					p["crouch"] = float(p.get("crouch", 0.0)) + 0.14 * absf(g)
 					p["torso"] = float(p.get("torso", 0.0)) + 9.0 * g
-					p["na_s"] = float(p.get("na_s", 0.0)) + 34.0 * g
-					p["fa_s"] = float(p.get("fa_s", 0.0)) - 34.0 * g
-					p["na_e"] = float(p.get("na_e", 0.0)) - 20.0 * g
+					p[ld + "a_s"] += 34.0 * g
+					p[rr + "a_s"] -= 34.0 * g
+					p[ld + "a_e"] -= 20.0 * g
 					p["head"] = float(p.get("head", 0.0)) - 6.0 * absf(g)
 				"wrestler":
 					# Base baixa, mãos ciscando, e de vez em quando a ameaça de entrar nas pernas.
 					var lvl := pow(maxf(0.0, sin(t * 0.9 + float(i))), 8.0)
 					p["crouch"] = float(p.get("crouch", 0.0)) + 0.04 * bn * sin(t * 5.0) + 0.22 * lvl
 					p["torso"] = float(p.get("torso", 0.0)) + 12.0 * lvl
-					p["na_e"] = float(p.get("na_e", 0.0)) + 15.0 * sin(t * 3.9)
-					p["fa_e"] = float(p.get("fa_e", 0.0)) + 13.0 * sin(t * 3.9 + 1.6)
+					p[ld + "a_e"] += 15.0 * sin(t * 3.9)
+					p[rr + "a_e"] += 13.0 * sin(t * 3.9 + 1.6)
 					p["head"] = float(p.get("head", 0.0)) + 5.0 * sin(t * 2.4)
 					p["x"] = float(p.get("x", 0.0)) + 0.22 * sin(t * 1.5)
 				"kick":
@@ -4953,8 +7560,8 @@ func _life(s: Dictionary, poses: Array) -> void:
 					p["tw"] = float(p.get("tw", 0.0)) + 8.0 * sin(t * 2.0)
 					p["crouch"] = float(p.get("crouch", 0.0)) + 0.05 * bn * absf(sin(t * 2.0))
 					p["x"] = float(p.get("x", 0.0)) + 0.16 * sin(t * 0.9)
-					p["na_e"] = float(p.get("na_e", 0.0)) + 5.0 * sin(t * 2.0)
-					p["fa_e"] = float(p.get("fa_e", 0.0)) - 5.0 * sin(t * 2.0)
+					p[ld + "a_e"] += 5.0 * sin(t * 2.0)
+					p[rr + "a_e"] -= 5.0 * sin(t * 2.0)
 				"greco":
 					# Greco: mãos abertas buscando o underhook, cabeça baixa, andando para a frente.
 					var reach := pow(maxf(0.0, sin(t * 1.7 + float(i))), 3.0)
@@ -4984,16 +7591,16 @@ func _life(s: Dictionary, poses: Array) -> void:
 				"judo":
 					# Em pé, as mãos buscando a pegada, uma de cada vez.
 					p["crouch"] = float(p.get("crouch", 0.0)) + 0.03 * bn * sin(t * 4.4)
-					p["na_s"] = float(p.get("na_s", 0.0)) + 10.0 * sin(t * 3.1)
-					p["na_e"] = float(p.get("na_e", 0.0)) - 20.0 * maxf(0.0, sin(t * 3.1))
-					p["fa_s"] = float(p.get("fa_s", 0.0)) + 10.0 * sin(t * 3.1 + PI)
-					p["fa_e"] = float(p.get("fa_e", 0.0)) - 18.0 * maxf(0.0, sin(t * 3.1 + PI))
+					p[ld + "a_s"] += 10.0 * sin(t * 3.1)
+					p[ld + "a_e"] -= 20.0 * maxf(0.0, sin(t * 3.1))
+					p[rr + "a_s"] += 10.0 * sin(t * 3.1 + PI)
+					p[rr + "a_e"] -= 18.0 * maxf(0.0, sin(t * 3.1 + PI))
 					p["x"] = float(p.get("x", 0.0)) + 0.16 * sin(t * 1.3)
 				"bjj":
 					# Pé no chão, pouca pressa, mãos abertas medindo.
 					p["crouch"] = float(p.get("crouch", 0.0)) + 0.025 * bn * sin(t * 3.8)
-					p["na_e"] = float(p.get("na_e", 0.0)) + 10.0 * sin(t * 2.3)
-					p["fa_e"] = float(p.get("fa_e", 0.0)) + 8.0 * sin(t * 2.3 + 1.2)
+					p[ld + "a_e"] += 10.0 * sin(t * 2.3)
+					p[rr + "a_e"] += 8.0 * sin(t * 2.3 + 1.2)
 					p["x"] = float(p.get("x", 0.0)) + 0.14 * sin(t * 0.9)
 				_:
 					p["crouch"] = float(p.get("crouch", 0.0)) + 0.055 * bn * sin(t * 5.5)
@@ -5009,9 +7616,9 @@ func _life(s: Dictionary, poses: Array) -> void:
 				p["crouch"] = float(p.get("crouch", 0.0)) + 0.025 * bn * sin(t * 6.2)
 			# Altura das mãos de cada um; quem pressiona pende para a frente.
 			var hd := float(m["hands"]) * (1.0 - r.bruise)
-			p["na_s"] = float(p.get("na_s", 0.0)) + hd
-			p["fa_s"] = float(p.get("fa_s", 0.0)) + hd * 0.7
-			p["torso"] = float(p.get("torso", 0.0)) + 4.0 * float(m["press"])
+			p[ld + "a_s"] += hd
+			p[rr + "a_s"] += hd * 0.7
+			p["torso"] = float(p.get("torso", 0.0)) + 4.0 * float(m["press"]) + 3.0 * float(m.get("lean", 0.0))
 			_habit(r, p, m, t)
 			# Cansaço: as mãos caem, o tronco pesa e o peito sobe e desce.
 			for side: String in ["na", "fa"]:
@@ -5064,6 +7671,22 @@ func _life(s: Dictionary, poses: Array) -> void:
 			p["x"] = float(p.get("x", 0.0)) + 0.12 * sin(_time * 1.6 + float(i) * 2.0)
 			p["crouch"] = float(p.get("crouch", 0.0)) + 0.04 * sin(_time * 3.1 + float(i) * 1.3)
 			p["torso"] = float(p.get("torso", 0.0)) + 3.0 * tired * sin(_time * 4.2 + float(i))
+			if pos == "clinch" and _act.get("type", "") in ["", "clinch", "pausa", "move", "estudo"]:
+				# Um mesmo impulso une os dois corpos. Quem perde espaço
+				# cede primeiro no quadril e mantém o antebraço em contato.
+				var owner := _plum if _plum >= 0 else _tie_owner
+				var pinned := bool(s.get("cage", false))
+				if owner < 0:
+					owner = 0 if _cage_side > 0.0 else 1
+				var pushing := i == owner
+				var tick := _time * 3.45 - (0.0 if pushing else 0.31)
+				var drive := pow(0.5 + 0.5 * sin(tick + 0.34 * sin(tick * 0.63)), 1.6)
+				var force := drive * (1.0 - tired * 0.41) / r.inertia
+				if pushing:
+					_add(p, {"x": 0.17, "torso": 2.4, "crouch": 0.065, "spine": -3.8, "head": -4.0, "tw": 8.5}, force)
+				else:
+					_add(p, {"x": -0.055 if pinned else -0.19, "torso": -3.7, "crouch": 0.088,
+						"rib": -0.55, "spine": 4.5, "tw": -7.0, "head": 4.0}, force)
 			if pos == "clinch" and _act.is_empty():
 				# Briga no clinch: os braços trocam por dentro (a disputa do underhook), a cabeça
 				# empurra a do outro e o quadril entra; quem cansou briga menos.
@@ -5142,6 +7765,7 @@ func _study(poses: Array, dirs: Array, b: Dictionary, p: float) -> void:
 					_add(pe, _resolve(r, dr, {"x": 0.95, "La_s": 22.0, "La_e": -40.0, "torso": 6.0, "y": 0.05}), dart)
 					_add(pe, {"x": -0.35}, w * smoothstep(0.5, 0.9, p))
 				elif v == 1:
+					pe.knee_feint = w
 					_add(pe, _resolve(r, dr, {"Ll_h": 34.0, "Ll_k": 62.0, "torso": -6.0}), w)
 				else:
 					_add(pe, {"x": -0.55, "y": 0.04}, w)
@@ -5150,20 +7774,30 @@ func _study(poses: Array, dirs: Array, b: Dictionary, p: float) -> void:
 					_add(pe, {"x": 0.6, "y": 0.05}, dart)
 				else:
 					# A perna da frente sobe dobrada: ameaça o chute e desce sem chutar.
+					pe.knee_feint = w
 					_add(pe, _resolve(r, dr, {"Ll_h": 62.0, "Ll_k": 96.0, "torso": -10.0, "La_s": -10.0}), w)
 			"boxe":
+				# O segundo atleta lê o ombro depois do primeiro movimento.
+				var q := clampf((p - (0.0 if i == lead else 0.125)) / (1.0 if i == lead else 0.875), 0.0, 1.0)
+				var first := smoothstep(0.0, 0.25, q) * (1.0 - smoothstep(0.28, 0.57, q)) * amt
+				var cross := smoothstep(0.22, 0.496, q) * (1.0 - smoothstep(0.52, 0.86, q)) * amt
+				var settle := smoothstep(0.47, 0.74, q) * (1.0 - smoothstep(0.76, 1.0, q)) * amt
 				if v == 0:
-					# Mergulho para fora da linha do jab (o "slip" de treino) e volta.
-					_add(pe, {"crouch": 0.16, "head": 12.0, "torso": 8.0, "tw": -12.0}, w)
+					_add(pe, _resolve(r,dr, {"Rl_k":11.0,"tw":17.0,"x":-0.149,"La_s":5.0}), first)
+					_add(pe, {"crouch":0.23,"head":-3.0,"torso":13.0,"tw":-14.0}, cross)
+					_add(pe, _resolve(r,dr, {"Ll_pivot":0.49,"Ll_k":9.0,"tw":-9.0,"x":0.122,"Ra_s":9.0}), settle)
 				elif v == 1:
-					# Finta de ombro: o ombro da frente pula como se fosse soltar o jab.
-					_add(pe, _resolve(r, dr, {"La_s": 16.0, "La_e": -22.0, "tw": 10.0, "x": 0.12}), dart)
+					_add(pe, _resolve(r, dr, {"La_s": 19.0,"La_e":-26.0,"tw":-9.0,"x":0.141}), first)
+					_add(pe, _resolve(r, dr, {"La_s":-4.0,"Ra_s":6.0,"tw":13.0,"x":-0.083,"crouch":0.102}), cross)
+					_add(pe, {"head":4.0,"torso":-5.2}, settle)
 				else:
-					# Pivô no pé da frente: sai do ângulo e volta a encarar.
-					_add(pe, {"tw": 16.0, "x": -0.25, "head": -5.0}, w)
+					_add(pe, _resolve(r,dr, {"Ll_pivot":0.53,"Ll_k":12.0,"x":0.072}), first)
+					_add(pe, {"tw":19.0,"x":-0.228,"head":-5.0}, cross)
+					_add(pe, _resolve(r,dr, {"Rl_k":8.0,"Ra_s":6.0,"crouch":0.067,"x":-0.131}), settle)
 			"thai", "kyokushin":
 				if v == 0:
 					# O joelho da frente sobe: finta de chute e aviso de que o chute baixo vai ser checado.
+					pe.knee_feint = w
 					_add(pe, _resolve(r, dr, {"Ll_h": 48.0, "Ll_k": 88.0, "torso": -7.0}), w)
 				elif v == 1:
 					_add(pe, _resolve(r, dr, {"La_s": 20.0, "La_e": -42.0, "x": 0.2}), w)
@@ -5177,6 +7811,7 @@ func _study(poses: Array, dirs: Array, b: Dictionary, p: float) -> void:
 					# Troca de base num pulinho (o switch que vira chute) e volta.
 					_add(pe, {"y": 0.08, "tw": 18.0, "x": 0.15}, dart)
 				else:
+					pe.knee_feint = w
 					_add(pe, _resolve(r, dr, {"Ll_h": 30.0, "Ll_k": 50.0, "La_s": 14.0, "La_e": -26.0}), w)
 			"capoeira":
 				# A ginga desce mais fundo: a mão de trás cobre o rosto e o tronco foge para o lado.
@@ -5406,9 +8041,15 @@ func _keyed(pa: Dictionary, r: Rig2D, dir: float, keys: Array, p: float, prepare
 		var rest := 0.0 if additive else float(pa.get(n, 0.0))
 		var a := float(A.get(n, rest))
 		var b := float(B.get(n, rest))
+		var prior := float(P.get(n, rest))
+		var following := float(N.get(n, rest))
+		if JOINT_SPEED.has(n) or n == "rot":
+			prior = a - Rig2D.pose_delta(n, prior, a)
+			b = a + Rig2D.pose_delta(n, a, b)
+			following = b + Rig2D.pose_delta(n, b, following)
 		var slope := (b - a) / span
-		var v0 := _tangent((a - float(P.get(n, rest))) / maxf(0.001, float(keys[i][0])-float(keys[prev][0])), slope) if prev != i else 0.0
-		var v1 := _tangent(slope, (float(N.get(n, rest)) - b) / maxf(0.001, float(keys[next][0])-float(keys[i+1][0]))) if next != i+1 else 0.0
+		var v0 := _tangent((a - prior) / maxf(0.001, float(keys[i][0])-float(keys[prev][0])), slope) if prev != i else 0.0
+		var v1 := _tangent(slope, (following - b) / maxf(0.001, float(keys[next][0])-float(keys[i+1][0]))) if next != i+1 else 0.0
 		# O peso chega antes do segmento distal, mas todos encontram o mesmo contato.
 		var phase := 0.115 if n in ["tw", "x", "crouch"] else (-0.10 if n.ends_with("_e") or n.ends_with("_k") else 0.0)
 		var t := u + phase * 16.0 * u*u * (1.0-u)*(1.0-u)
@@ -5463,6 +8104,18 @@ func _ground_contest(bot: Dictionary, top: Dictionary, p: float, b: Dictionary) 
 	var settle := smoothstep(0.52, 0.71, p) * (1.0 - smoothstep(0.74, 1.0, p))
 	var force := (0.92 + 0.19 * float(b.hips)) if b.partial else 0.6
 	_add(bot, {"fl_k": 18.0, "nl_k": 23.0, "torso": 6.0, "na_e": 12.0}, prep)
+	match String(b.get("g", "")):
+		"guarda":
+			_add(bot, {"nl_h": 21.0, "fl_h": -12.0, "tw": 12.0}, push * force)
+		"meia":
+			_add(bot, {"fl_h": 23.0, "fl_k": 27.0, "nl_h": -10.0}, post * force)
+			_add(top, {"fl_k": 16.0, "tw": -11.0}, push)
+		"lateral":
+			_add(bot, {"fa_s": 21.0, "na_s": 22.0, "tw": -17.0}, post * force)
+		"montada":
+			_add(top, {"nl_h": 12.0, "fl_h": -12.0, "y": 0.08}, post)
+		"costas":
+			_add(bot, {"head": 12.0, "na_e": 22.0, "tw": 14.0}, push)
 	match String(b.attempt):
 		"sobe":
 			_add(bot, {"rot": -21.0, "torso": 11.0, "head": 10.0, "tw": -23.0, "na_s": -42.0, "na_e": -25.0, "fl_k": 26.0, "x": -0.22}, push * force)
@@ -5475,6 +8128,105 @@ func _ground_contest(bot: Dictionary, top: Dictionary, p: float, b: Dictionary) 
 			_add(bot, {"x": -0.15, "tw": -18.0, "nl_h": 25.0, "nl_k": 31.0, "fa_e": -22.0}, post * force)
 	_add(top, {"y": -0.075, "torso": 7.0, "head": 6.0}, settle)
 	_add(bot, {"head": -8.0, "tw": 7.0}, settle)
+
+
+func _body_collision(pa: Dictionary, pd: Dictionary, beat: Dictionary, phase: float, ra: Rig2D, rd: Rig2D) -> void:
+	var kind := String(beat.type)
+	var meeting := kind == "clinch"
+	var sprawled := kind == "queda" and not bool(beat.get("ok", false))
+	var at := 0.30 if meeting else (0.32 if sprawled else float(SWITCH.get(kind, 0.5)))
+	var load := clampf(float(beat.get("impulse", 0.38)), 0.0, 1.0)
+	var shift := clampf(float(beat.get("imbalance", 0.26)), 0.0, 1.0)
+	var rebound := clampf(float(beat.get("recoil", 0.16)), 0.0, 1.0)
+	var bend := _ext(phase, maxf(0.02, at - 0.08), at + 0.07, at + 0.36)
+	if meeting or sprawled:
+		# O quadril recua enquanto a cabeça e os braços sustentam a pressão.
+		# Quem defende junto à grade cede nos joelhos em vez de recuar mais.
+		var wall := bool(beat.get("cage", false))
+		_add(pd, {"x": -0.13 if wall else -0.41, "spine": 8.0, "crouch": 0.23 if wall else 0.13,
+			"head": -8.0, "tw": -12.0, "rib": -0.28}, bend * (0.31 * load + shift) / rd.inertia)
+		_add(pa, {"x": -0.22, "torso": 7.0, "head": -9.0, "crouch": 0.12, "rib": -0.25}, bend * (load * 0.54 + rebound) / ra.inertia)
+	elif phase >= at:
+		var settle := _ext(phase, at, at + 0.115, at + 0.385)
+		_add(pd, {"rib": -0.55, "spine": 8.5, "head": -12.0, "tw": -14.0}, bend * load)
+		_add(pa, {"torso": 10.0, "head": -6.5, "rib": -0.38}, settle * load)
+	# Uma colisão por lance, mesmo quando a animação repete um quadro.
+	if phase >= at and not _act.get("body_hit", false):
+		_act.body_hit = true
+		rd.secondary_impact(load * (0.62 + shift) / rd.inertia, "body")
+		ra.secondary_impact((0.48 * load + rebound) / ra.inertia, "body")
+		var target := 1 - clampi(int(beat.side), 0, 1)
+		_jolt(target, {"spine": 108.0 * load, "head": -97.0 * shift, "rib": -4.2 * load})
+		_jolt(1 - target, {"spine": -66.0 * rebound, "head": 63.0 * rebound, "rib": -3.0 * load})
+
+
+## O knockdown tem duas saídas. O motor distingue a perseguição
+## da recuperação em pé. Em gravações antigas procura o próximo lance.
+func _knockdown(out: Array, a: int, d: int, p: float) -> void:
+	if not _act.has("fall"):
+		_act["fall"] = _loose_body(d, -1)
+	var data: Dictionary = _act.fall
+	var body: FallDynamics = data.body
+	var frame := body.sample(p * float(_act.dur))
+	var rd: Rig2D = rigs[d]
+	var pa: Dictionary = out[0][a]
+	var pd: Dictionary = out[0][d]
+	var pxs: Array = out[1]
+	var chase := String(_act.b.get("next_guard", ""))
+	if not _act.b.has("next_guard") and not _queue.is_empty() and _queue[0].get("pos") == "chao" and _queue[0].get("top") == a:
+		chase = String(_queue[0].get("g", ""))
+	_act["chase"] = chase if chase in ["guarda", "lateral"] else ""
+	var follow: bool = _act.chase != ""
+	if _act.has("count"):
+		# Sem perseguição ao solo. O atacante se afasta enquanto o
+		# adversário senta, gira sobre o joelho e volta a erguer a guarda.
+		_act.chase = ""
+		follow = false
+		var retreat := smoothstep(0.022, 0.49, p) * (1.0 - smoothstep(0.83, 1.0, p))
+		var corner := clampf(float(data.px) + rd.dir * 8.5, -ARENA + 0.89, ARENA - 0.89)
+		pxs[a] = lerpf(float(pxs[a]), corner, retreat)
+		_mix(pa, _relaxed(rigs[a]), retreat * 0.87)
+		p = 0.38 * smoothstep(0.13, 0.36, p) + 0.62 * smoothstep(0.36, 0.89, p)
+	pd.fall_height = frame.fall_height
+	pd.fall_mix = 1.0 - smoothstep(0.34, 0.53, p)
+	var step := smoothstep(0.03, 0.36, p)
+	_add(pa, {"x":0.52, "torso":8.0, "head":10.0}, step * (1.0 - smoothstep(0.40, 0.85, p)))
+	if follow:
+		# A guarda fecha onde o quadril caiu. Uma passada do rival e
+		# depois o joelho na lona evitam levantar e derrubar de novo.
+		var pair := SubScenes.base_pose(chase)
+		var collect := smoothstep(0.38, 0.76, p)
+		var enter := smoothstep(0.44, 0.89, p)
+		var approach := smoothstep(0.19, 0.82, p)
+		var hip := clampf(float(data.px) + float(frame.x) * rd.dir, -ARENA + 3.2, ARENA - 3.2)
+		pxs[d] = lerpf(float(data.px), hip, collect)
+		pxs[a] = lerpf(float(pxs[a]), hip + rd.dir * float(pair.T.px), approach)
+		var kneel := sin(PI * enter)
+		_add(pa, {"crouch":0.42, "torso":18.0, "nl_h":33.0, "nl_k":37.0, "fl_k":32.0}, kneel)
+		for key: String in FallDynamics.BODY:
+			var low := float(frame[key])
+			if key == "na_e" or key == "fa_e":
+				low = lerpf(low, 120.0, step)
+			pd[key] = lerpf(low, float(pair.B.get(key, 0.0)), collect)
+			pa[key] = lerpf(float(pa.get(key, 0.0)), float(pair.T.get(key, 0.0)), enter)
+		return
+	# Queixo recolhido, palma de trás no piso, um joelho por baixo
+	# e extensão da perna da frente. A mão de cima continua cobrindo.
+	var recover := smoothstep(0.33, 0.57, p)
+	var gather := smoothstep(0.49, 0.60, p)
+	var half := smoothstep(0.60, 0.79, p)
+	var rise := smoothstep(0.77, 0.99, p)
+	var post := _resolve(rd, rd.dir, {"rot":27.0, "torso":7.0, "head":18.0, "tw":-17.0, "sit":1.0,
+		"Ra_s":-46.0, "Ra_e":17.0, "La_s":45.0, "La_e":104.0, "Ll_h":101.0, "Ll_k":84.0,
+		"Rl_h":69.0 + 47.0 * gather, "Rl_k":19.0 + 98.0 * gather})
+	var kneel := _resolve(rd, rd.dir, {"rot":0.0, "torso":36.0, "head":-3.0, "tw":13.0, "sit":0.0,
+		"Ra_s":-13.0, "Ra_e":29.0, "La_s":45.0, "La_e":120.0, "Ll_h":93.0, "Ll_k":115.0, "Rl_h":15.0, "Rl_k":123.0})
+	for key: String in FallDynamics.BODY:
+		var val := lerpf(float(frame[key]), float(post.get(key, frame[key])), recover)
+		var transfer := smoothstep(0.56, 0.66, p) if key == "sit" else half
+		val = lerpf(val, float(kneel.get(key, 0.0)), transfer)
+		pd[key] = lerpf(val, float(pd.get(key, 0.0)), rise)
+	pxs[d] = lerpf(float(data.px), float(pxs[d]), smoothstep(0.61, 0.94, p))
 
 
 func _overlay(s: Dictionary, out: Array) -> void:
@@ -5491,6 +8243,8 @@ func _overlay(s: Dictionary, out: Array) -> void:
 	var ra: Rig2D = rigs[a]
 	var rd: Rig2D = rigs[d]
 	var pos := String(s["pos"])
+	if type in ["clinch", "queda", "mat_return"]:
+		_body_collision(pa, pd, b, p, ra, rd)
 	match type:
 		"finta":
 			var pulse := sin(PI * clampf(p, 0.0, 1.0))
@@ -5525,6 +8279,20 @@ func _overlay(s: Dictionary, out: Array) -> void:
 				var lag := (0.085 if missed else 0.012) + (0.095 if missed else 0.058) * float(_strain[a])
 				_keyed(pa, ra, float(dirs[a]), _strike_keys(k, ra, String(b.get("z", "head")), float(dirs[a])), p - lag * carry, true)
 				_transfer_weight(pa, ra, k, p, at, float(dirs[a]), bool(b.get("hit", false)))
+				if k in ["joelhada_puxada", "direto_desvio"]:
+					# A mão que abre a guarda não é a que golpeia. Na puxada
+					# o antebraço acompanha a cabeça até o joelho recolher.
+					var grip := k == "joelhada_puxada"
+					var hand := ra.rear() if grip else ra.lead()
+					var goal := "nape" if grip else rd.lead() + "a_wr"
+					var bind := smoothstep(0.04, 0.23, p) * (1.0 - smoothstep(0.43 if grip else 0.22, 0.68 if grip else 0.39, p))
+					if bind > 0.001 and not missed:
+						_ik.append({"who":{"A":ra, "D":rd}, "gr":["A", hand + "a", "D", goal, -0.16, 0.04, -1.0],
+							"e":face, "w":bind, "direct":true})
+						if grip:
+							_add(pd, {"torso":11.0, "head":8.0, "crouch":0.18, "x":0.07}, bind)
+						else:
+							_add(pd, {rd.lead() + "a_s":-15.0, rd.lead() + "a_e":9.0, "tw":-11.0}, bind)
 				if recovery > 0.14:
 					_recover_stance(pa, a, k, recovery)
 				var wind := sin(PI * clampf(p / at, 0.0, 1.0))
@@ -5536,8 +8304,9 @@ func _overlay(s: Dictionary, out: Array) -> void:
 					_add(pa, _resolve(ra, float(dirs[a]), {arm + "_e": 19.0, arm + "_s": -6.0}), recoil)
 				var unwind := sin(PI * recovery) * smoothstep(0.0, 0.15, recovery)
 				if k in KICKS:
-					_add(pa, _resolve(ra, float(dirs[a]), {"x": -0.11, "crouch": 0.11, "head": 6.0}), wind)
-					_add(pa, {"x": 0.14, "crouch": 0.16, "torso": 5.0}, unwind)
+					if not k.begins_with("chute_"):
+						_add(pa, _resolve(ra, float(dirs[a]), {"x": -0.11, "crouch": 0.11, "head": 6.0}), wind)
+						_add(pa, {"x": 0.14, "crouch": 0.16, "torso": 5.0}, unwind)
 				elif k not in SPINS:
 					var hand_turn := -1.0 if String(CONTACT.get(k, ["Ra"])[0]).begins_with("L") else 1.0
 					_add(pa, {"tw": -11.0 * hand_turn, "crouch": 0.12, "torso": -5.0}, wind)
@@ -5588,36 +8357,26 @@ func _overlay(s: Dictionary, out: Array) -> void:
 					over[elbow] = maxf(112.0, float(over.get(elbow, 0.0)))
 					over[code + "_s"] = minf(61.0, float(over.get(code + "_s", 0.0)))
 			_mix(pa, _resolve(ra, float(dirs[a]), over), e)
+			if pos == "clinch":
+				_clinch_strike(pa, pd, ra, rd, b, p, peak)
 			_react(pd, rd, float(dirs[d]), b, p)
 		"balanca":
-			var w := sin(p * PI)
-			_add(pd, {"crouch": 0.35, "x": -0.8, "torso": -12.0, "na_s": -35.0, "fa_s": -30.0, "nl_k": 25.0}, w)
-			pd["head"] = float(pd.get("head", 0.0)) + 22.0 * sin(p * 22.0) * w
-			pd["rot"] = float(pd.get("rot", 0.0)) - 8.0 * sin(p * 9.0) * w
-			_add(pa, {"x": 0.6}, w)
+			# O pé de trás busca a base. O tronco volta antes da mão
+			# da frente, sem oscilar a cabeça de um lado para o outro.
+			var load := clampf(0.67 + 0.53 * float(b.get("imbalance", 0.44)), 0.65, 1.16)
+			var yield_body := smoothstep(0.0, 0.21, p) * (1.0 - smoothstep(0.24, 0.51, p))
+			var plant := smoothstep(0.06, 0.36, p) * (1.0 - smoothstep(0.42, 0.89, p))
+			var cover := smoothstep(0.31, 0.66, p) * (1.0 - smoothstep(0.73, 1.0, p))
+			_add(pd, _resolve(rd, rd.dir, {"torso":-13.0, "head":-12.0, "x":-0.45, "La_s":-19.0, "Ra_e":-11.0}), load * yield_body)
+			_add(pd, _resolve(rd, rd.dir, {"crouch":0.31, "x":-0.57, "Rl_h":-16.0, "Rl_k":25.0,
+				"Ll_k":17.0, "spine":9.0, "tw":13.0, "head":17.0, "La_s":-24.0}), load * plant)
+			_add(pd, _resolve(rd, rd.dir, {"torso":11.0, "head":7.0, "x":-0.19, "tw":-11.0,
+				"Ra_e":14.0, "Ra_s":9.0, "La_e":20.0}), load * cover)
+			_add(pa, {"x":0.52, "torso":5.0}, sin(p * PI))
 		"kd":
-			# Queda com peso: os joelhos cedem e a guarda cai, o corpo desce cada vez mais rápido (u²),
-			# bate na lona aos 0,26 do lance, repica, a cabeça quica e os braços chegam por último.
-			var fall := clampf(p / KD_HIT, 0.0, 1.0)
-			var u := fall * fall
-			var buckle := smoothstep(0.0, 0.1, p) * (1.0 - fall)
-			_add(pd, {"crouch": 0.7, "head": 28.0, "na_s": -34.0, "fa_s": -34.0, "na_e": -30.0, "fa_e": -30.0, "nl_k": 26.0, "fl_k": 20.0}, buckle)
-			var down := {"sit": 1.0, "rot": 72.0, "torso": 0.0, "head": -15.0, "na_s": 20.0, "na_e": 30.0, "fa_s": 5.0, "fa_e": 40.0,
-				"nl_h": 55.0, "nl_k": 30.0, "fl_h": 40.0, "fl_k": 50.0}
-			var up := 1.0 - smoothstep(0.85, 1.0, p)
-			_mix(pd, down, u * up)
-			if p > KD_HIT and p < KD_HIT + 0.3:
-				var af := (p - KD_HIT) * float(DUR["kd"])
-				var damp := exp(-af * 7.0)
-				var bob := absf(sin(af * 15.0)) * damp
-				_add(pd, {"rot": -7.0, "head": 20.0, "torso": 5.0, "nl_k": 16.0, "fl_k": 12.0}, bob)
-				# Braços soltos: batem na lona depois do tronco e abrem.
-				_add(pd, {"na_s": 46.0, "fa_s": 38.0, "na_e": -22.0, "fa_e": -26.0}, exp(-af * 4.5) * sin(clampf(af / 0.16, 0.0, 1.0) * PI * 0.5))
-			if u > 0.5:
-				pd["sit"] = 1.0
-			_add(pa, {"x": 0.9, "torso": 10.0}, smoothstep(0.02, 0.2, p))
+			_knockdown(out, a, d, p)
 		"clinch":
-			_add(pa, {"x": 0.6, "na_s": 30.0, "fa_s": 30.0}, sin(p * PI))
+			_enter_clinch(pa, pd, ra, rd, b, p)
 		"solta":
 			_exit_motion(pa, pd, p, String(b.get("exit", "")), ra, float(dirs[a]))
 		"disputa":
@@ -5665,7 +8424,7 @@ func _overlay(s: Dictionary, out: Array) -> void:
 			elif not bool(_act.get("slam", false)):
 				_act["slam"] = true
 				_shake = 0.5
-				_fx.append({"t": 0.0, "kind": "dust", "x": float(pxs[d]), "y": 0.0, "pw": 0.8})
+				_mat_spray(d, float(pxs[d]), 0.8)
 		"raspa":
 			# Raspagem: o de baixo sobe o quadril e empurra com as pernas; o de cima perde a base e
 			# tomba para a frente. Na virada (corte) quem raspou já aparece por cima.
@@ -5680,7 +8439,7 @@ func _overlay(s: Dictionary, out: Array) -> void:
 				if not bool(_act.get("slam", false)):
 					_act["slam"] = true
 					_shake = maxf(_shake, 0.3)
-					_fx.append({"t": 0.0, "kind": "dust", "x": float(pxs[d]), "y": 0.0, "pw": 0.7})
+					_mat_spray(d, float(pxs[d]), 0.7)
 		"fin":
 			if _sub.is_empty():
 				_submission(pa, pd, p, b, s)
@@ -5704,7 +8463,7 @@ func _defense(b: Dictionary, rd: Rig2D) -> String:
 	var k := String(b.get("k", ""))
 	var n := int(float(b.get("t", 0.0)) * 7.0 + float(k.length()))
 	var kick := k.begins_with("chute") or k.begins_with("joelhada")
-	if z == "leg":
+	if z in ["leg", "legs"]:
 		match rd.family():
 			"thai", "dutch", "kyokushin":
 				return "check"
@@ -5750,8 +8509,88 @@ func _defense(b: Dictionary, rd: Rig2D) -> String:
 	return ["duck", "block", "back"][n % 3]
 
 
-## Reação de quem recebe o golpe: cabeça que estala, corpo que dobra, perna que cede; ou a defesa
-## da escola dele quando o golpe não entra.
+## A passada desloca também a linha dos ombros. A perna que recebe
+## a carga muda no recuo. A base cansada amortece o passo por mais tempo.
+func _travel_load(p: Dictionary, r: Rig2D, i: int, tired: float) -> void:
+	var velocity := float(_vel[i]) * r.dir
+	# Aceleração e frenagem têm sentidos opostos mesmo que o atleta
+	# ainda esteja avançando. O pé que recebe peso amortece no joelho.
+	var load: Vector2 = _brake_load[i]
+	var support := r.lead() if load.x < 0.0 else r.rear()
+	var force := absf(load.x) * (1.0 - _eng)
+	if force > 0.001:
+		_add(p, {support+"l_k":9.0, support+"l_h":4.1, support+"l_pivot":0.22,
+			"crouch":0.064 + 0.11 * load.y, "rib":-0.18}, force)
+		_add(p, {"torso":6.8, "head":-4.2, "x":0.115, "spine":-3.0}, load.x * (1.0 - _eng))
+	var speed := smoothstep(0.18, 2.8, absf(velocity)) * (1.0 - _eng)
+	if speed <= 0.001:
+		return
+	var advance := velocity > 0.0
+	var leg := r.lead() if advance else r.rear()
+	var brace := r.rear() if advance else r.lead()
+	# O braço oposto à perna no ar compensa o giro do quadril.
+	var stepping := float(r.feet_up[leg + "l"]) - float(r.feet_up[brace + "l"])
+	var weight := clampf(0.5 + 0.27 * cos(float(_step[i])) + stepping * 1.8, 0.0, 1.0)
+	var flex := (0.4 + 0.6 * weight) * speed
+	var drive := (1.0 - 0.46 * tired - 0.28 * r.leg_dmg) * speed
+	var gait := r.style_motion.gait
+	_add(p, {leg + "l_h":8.0 * gait.y, leg + "l_k":13.0 * gait.z, brace + "l_pivot":0.34 * gait.w,
+		"crouch":0.093 + 0.075 * tired, "rib":-0.16}, flex)
+	_add(p, {"torso":4.5 if advance else -4.0, "head":-3.0 if advance else 6.0,
+		"tw":(9.0 if advance else -11.0) * gait.w, leg + "a_s":-7.0, brace + "a_s":5.0,
+		brace + "a_e":7.0}, drive * (0.62 + 0.38 * sin(float(_step[i]) - 0.58)))
+
+
+## No primeiro contato, um braço procura a pegada e o outro protege o
+## espaço interno. A troca de controle vai pelo quadril, sem novo choque.
+func _enter_clinch(pa: Dictionary, pd: Dictionary, ra: Rig2D, rd: Rig2D, b: Dictionary, p: float) -> void:
+	var switched := bool(b.get("switch", false))
+	var wall := bool(b.get("cage", false))
+	var high: bool = b.get("grip", "") == "nuca"
+	var inside := _tie_owner == int(b.side) or _tie_owner < 0
+	var level := smoothstep(0.0, 0.26, p) * (1.0 - smoothstep(0.33, 0.68, p))
+	var lock := smoothstep(0.20, 0.54, p) * (1.0 - smoothstep(0.62, 1.0, p))
+	var torque := smoothstep(0.23, 0.66, p) * (1.0 - smoothstep(0.71, 1.0, p))
+	var drive := clampf(0.62 + absf(_tie_edge) * 0.46 - float(_forearms[int(b.side)]) * 0.26, 0.46, 1.08)
+	var turn := (1.0 if inside else -1.0) * (-1.0 if switched else 1.0)
+	_add(pa, _resolve(ra, ra.dir, {"x":0.09 if switched else 0.23, "crouch":0.05 if high else 0.22,
+		"torso":-6.0 if high else 6.0, "head":-7.0, "La_s":22.0, "La_e":-12.0, "Ra_e":22.0,
+		"Rl_pivot":0.63, "Ll_h":9.0, "Ll_k":12.0}), level * drive)
+	_add(pd, _resolve(rd, rd.dir, {"Ra_s":-12.0, "La_e":25.0, "tw":-13.0 * turn,
+		"torso":-8.0, "x":-0.05 if wall else -0.17, "Rl_h":-11.0, "Rl_k":18.0}), level)
+	_add(pa, {"tw":turn * (34.0 if switched else 19.0), "torso":-9.0 if high else 4.5,
+		"x":-0.16 if high else 0.14, "spine":5.0, "crouch":0.12}, lock * drive)
+	_add(pd, _resolve(rd, rd.dir, {"tw":-turn * 23.0, "crouch":0.18 if wall or high else 0.08,
+		"torso":12.0 if high else -5.0, "head":8.0 if high else -8.0, "Ll_pivot":0.58}), torque * drive)
+
+
+## Joelho, cotovelo e soco curto dividem a posição de partida. Cada
+## um usa um apoio e só a mão que golpeia abandona a pegada.
+func _clinch_strike(pa: Dictionary, pd: Dictionary, ra: Rig2D, rd: Rig2D, b: Dictionary, p: float, at: float) -> void:
+	var code := String(CONTACT.get(b.k, ["Ra"])[0])
+	var rear := code.begins_with("R")
+	var side := ra.rear() if rear else ra.lead()
+	var other := ra.lead() if rear else ra.rear()
+	var sign_turn := 1.0 if rear else -1.0
+	var prepare := sin(PI * clampf(p / at, 0.0, 1.0))
+	var impact := smoothstep(at * 0.46, at, p) * (1.0 - smoothstep(at + 0.03, at + 0.24, p))
+	var reset := sin(PI * clampf((p - at) / (1.0 - at), 0.0, 1.0))
+	if code.ends_with("k"):
+		var plum := _plum == int(b.side)
+		_add(pa, {"x":-0.20, "torso":-9.0, "crouch":0.12, side + "l_k":24.0, "tw":-15.0 * sign_turn}, prepare)
+		_add(pa, {other + "l_pivot":0.81, "tw":20.0 * sign_turn, "rib":-0.43}, impact)
+		if plum:
+			_add(pd, {"torso":7.0, "head":10.0, "crouch":0.1}, prepare * 0.76 + impact)
+		_add(pa, {"crouch":0.14, "x":-0.08, "torso":7.0, side + "l_k":21.0}, reset)
+	else:
+		var elbow := code.ends_with("e")
+		_add(pa, {side + "a_e":30.0, side + "a_s":13.0 if elbow else -16.0, "x":-0.19,
+			"tw":-sign_turn * (23.0 if elbow else 14.0), "head":-6.0}, prepare)
+		_add(pa, {other + "l_pivot":0.54, "tw":sign_turn * 21.0, "spine":7.0}, impact)
+		_add(pa, {side + "a_e":14.0, "head":9.0, "torso":-8.0, "x":-0.12}, reset)
+		_add(pd, _resolve(rd, rd.dir, {"La_s":11.0, "Ra_e":19.0, "tw":-17.0 * sign_turn}), reset)
+
+
 ## A pelve começa a carga, o apoio gira e o ombro chega depois. Na recuperação
 ## o quadril passa pela perna de suporte antes de retomar a guarda.
 func _transfer_weight(pose: Dictionary, rig: Rig2D, k: String, p: float, at: float, face: float, landed: bool) -> void:
@@ -5763,18 +8602,198 @@ func _transfer_weight(pose: Dictionary, rig: Rig2D, k: String, p: float, at: flo
 	var drive := smoothstep(at * 0.28, at, p) * (1.0 - smoothstep(at + 0.035, at + 0.36, p))
 	var catch := sin(PI * clampf((p - at) / (1.0 - at), 0, 1))
 	var amount := 0.38 if k == "jab" else (1.0 if leg else 0.79)
+	# A troca nasce do chão. A perna oposta abre espaço para o quadril
+	# antes da extensão. A guarda livre acompanha o ombro até o rosto.
+	var action: Dictionary = _act.get("b", {})
+	var prepare := 1.0 - 0.47 * clampf(float(action.get("ci", 0)), 0.0, 1.0)
+	var tired := clampf(rig.leg_dmg * 0.57 + rig.sting * 0.4, 0.0, 0.72)
+	var other := rig.lead() if rear else rig.rear()
+	var coil := wind * prepare * amount * (1.0 - tired)
+	if k not in SPINS:
+		var preload_weight := sin(PI * smoothstep(0.0, at * 0.85, p)) * prepare * (1.0 - tired)
+		rig.style_motion.transition(pose, rig.lead(), action_side, leg, preload_weight)
+		_add(pose, {other + "l_h":8.0, other + "l_k":13.0, action_side + "l_h":-5.0,
+			"crouch":0.085, "x":-0.095, "head":4.0}, coil)
+		if not leg:
+			var upper := k.begins_with("uppercut")
+			var hook := k.begins_with("gancho") or k.begins_with("cruzado")
+			_add(pose, {other + "a_e":16.0, other + "a_s":7.0, action_side + "a_e":11.0,
+				"crouch":0.13 if upper else 0.035, "tw":(-15.0 if rear else 15.0) if hook else 0.0,
+				"torso":6.0 if upper else -2.0}, coil)
+			_add(pose, {other + "a_e":9.0, other + "a_s":7.0, "head":4.5}, drive * amount)
 	pose[pivot] = amount * (0.28 * wind + drive)
+	if not leg and k not in SPINS and String(CONTACT[k][0]).ends_with("a"):
+		# O pé começa a girar antes da cintura. A mão livre fecha a
+		# guarda quando o peso passa para a outra perna e o ombro avança.
+		var jab := k.begins_with("jab")
+		var rise := k.begins_with("uppercut") or k == "jab_ascendente"
+		var body: bool = action.get("z", "head") == "body"
+		var advance := clampf(p / at, 0.0, 1.0)
+		var release := clampf((p - at) / (1.0 - at), 0.0, 1.0)
+		var push := smoothstep(0.12, 0.61, advance) * (1.0 - smoothstep(0.0, 0.39, release))
+		var hip := smoothstep(0.33, 0.87, advance) * (1.0 - smoothstep(0.035, 0.46, release))
+		var brace := smoothstep(0.37, 0.94, advance) * (1.0 - smoothstep(0.22, 0.75, release))
+		var shift := (0.44 if jab else 0.92) * (1.0 - tired) * prepare
+		pose[pivot] = lerpf(float(pose[pivot]), push, shift * 0.68)
+		_add(pose, {action_side + "l_k":-8.0, other + "l_k":11.0, "x":0.073}, push * shift)
+		_add(pose, {"tw":8.0 if rear else -7.0, "spine":-5.0 if rise else 2.0,
+			"crouch":0.086 if body else (-0.072 if rise else 0.0)}, hip * shift)
+		# No desvio a mão livre já está ocupada abrindo a guarda.
+		if k != "direto_desvio":
+			_mix(pose, {other + "a_s":53.0 if rear else 48.0, other + "a_e":133.0},
+				brace * (0.87 if rig.boxing else 0.69))
 	pose["spine"] = float(pose.get("spine", 0)) + amount * (-12.0 * wind + (15.0 if landed else 21.0) * drive - 8.0 * catch)
 	pose["rib"] = float(pose.get("rib", 0)) - drive * 0.72 + 0.24 * catch
-	if leg:
+	if leg and k.begins_with("chute_") and k not in SPINS:
+		_kick_chain(pose, rig, k, p, at, action_side, other)
+	elif leg:
 		var counter_arm := "Ra" if rear else "La"
 		_add(pose, _resolve(rig, face, {counter_arm + "_s": -25.0, counter_arm + "_e": -21.0}), drive)
 		var hip_catch := sin(PI * clampf((p - at - 0.14) / 0.38, 0, 1))
 		_add(pose, {"crouch": 0.23, "x": 0.16, "spine": 7.0}, hip_catch * rig.inertia)
 
 
-## Uma pose de saída para cada base principal. O segundo estilo segue na guarda
-## de repouso. A rotação se inverte conforme o lado que acabou de golpear.
+## Na joelhada o calcanhar fecha antes da aceleração da coxa.
+## A perna de apoio acompanha a entrada e freia antes do contato.
+func _knee_motion(r: Rig2D, pose: Dictionary, k: String, p: float) -> void:
+	var lead: bool = CONTACT[k][0] == "Lk"
+	var active := (r.lead() if lead else r.rear()) + "l"
+	var support := (r.rear() if lead else r.lead()) + "l"
+	var at := _contact_time(k)
+	var low := k.begins_with("joelhada_coxa")
+	var flying := k == "joelhada_voadora"
+	var turn := k in ["joelhada_curva", "joelhada_diagonal", "joelhada_lateral"]
+	var rise := smoothstep(0.055, at * 0.63, p)
+	var recoil := clampf((p - at) / (1.0 - at), 0.0, 1.0)
+	var curl := rise * (1.0 - smoothstep(0.08, 0.63, recoil))
+	var tuck := rise * (1.0 - smoothstep(at * 0.55, at, p))
+	var bend := 133.0 if flying else (117.0 if low else 126.0)
+	pose[active + "_k"] = lerpf(pose[active + "_k"], bend, curl * 0.91)
+	pose[active + "_h"] = lerpf(pose[active + "_h"], 41.0 if low else (66.0 if turn else 53.0), tuck * 0.86)
+	if flying:
+		return
+	pose["y"] = 0.0
+	pose["crouch"] = minf(pose["crouch"], 0.32 if low else 0.23)
+	pose[support + "_pivot"] = rise * (0.91 if turn else 0.58) * (1.0 - smoothstep(0.05, 0.64, recoil))
+	var close := smoothstep(0.035, 0.48, recoil) * (1.0 - smoothstep(0.58, 0.85, recoil))
+	pose[active + "_h"] = lerpf(pose[active + "_h"], 34.0 if lead else 12.0, close * 0.88)
+	pose["x"] = float(pose.get("x", 0)) - close * 0.36
+	if st.pos != "solto":
+		return
+	if not _act.has("knee_step"):
+		var start := float(r.feet[support])
+		var travel := float(_act.get("step", 0.0))
+		var gap := (r.px - start) * r.dir + 1.1 * r.height_k
+		var stride := clampf(gap + 0.85 * travel, 0.0, 3.7 * r.height_k)
+		_act["knee_step"] = Vector2(start, stride)
+	var step: Vector2 = _act.knee_step
+	var phase := smoothstep(0.05, at * 0.72, p)
+	r.feet[support] = step.x + r.dir * step.y * phase
+	r.feet_up[support] = minf(0.18, 0.15 * step.y) * sin(PI * phase)
+
+
+## A passada de ajuste aproxima o pé de apoio da bacia. No chute de
+## trás só é necessária se faltar alcance na linha alta.
+func _step_into_kick(rig: Rig2D, p: float, at: float, lead: bool) -> void:
+	var support := (rig.rear() if lead else rig.lead()) + "l"
+	var high: bool = _act.b.get("z") == "head"
+	if not _act.has("kick_step"):
+		var start := float(rig.feet[support])
+		var travel := maxf(0.0, float(_act.get("step", 0.0)))
+		var stride := maxf(0.0, travel - 0.5) * 1.55 if high else 0.0
+		if lead:
+			var width := (float(rig.feet[rig.lead() + "l"]) - start) * rig.dir
+			stride = width + (0.86 * travel if high else -0.61 * rig.height_k)
+		_act["kick_step"] = Vector2(start, clampf(stride, 0.0, (3.4 if high else 1.62) * rig.height_k))
+	var step: Vector2 = _act["kick_step"]
+	if step.y < 0.06:
+		return
+	var phase := smoothstep(0.05, at * (0.68 if high else 0.55), p)
+	rig.feet[support] = step.x + rig.dir * step.y * phase
+	rig.feet_up[support] = minf(0.17, 0.105 * step.y) * sin(PI * phase)
+
+
+static func _straight_kick(k: String) -> bool:
+	return k.begins_with("chute_frontal") or k in ["chute_obliquo", "chute_escora", "chute_pontape", "chute_joelho_falso"]
+
+
+static func _kick_approach(k: String, dt: float, landed: bool) -> Vector2:
+	var line := _straight_kick(k) or k.begins_with("chute_lateral")
+	if dt < 0.0:
+		var arc := Vector2(-7.2, 1.8) if line else Vector2(-3.7, 7.1)
+		if k == "chute_machado":
+			arc = Vector2(-4.1, -5.8)
+		return arc * minf(-dt, 0.16)
+	var retreat := smoothstep(0.014, 0.19 if landed else 0.13, dt)
+	return Vector2(-0.86, 0.12 if line else 0.46) * retreat
+
+
+## A coxa conduz a subida. O pé passa abaixo do joelho até a extensão,
+## com a perna mais longa no circular tailandês e fechada no chicote.
+func _kick_chain(pose: Dictionary, rig: Rig2D, k: String, p: float, at: float, active: String, brace: String) -> void:
+	var beat: Dictionary = _act.get("b", {})
+	var zone := String(beat.get("z", "head"))
+	var low := zone in ["leg", "legs"]
+	var high := zone == "head"
+	var side := k.begins_with("chute_lateral")
+	var front := _straight_kick(k)
+	var axe := k == "chute_machado"
+	var fake := k.begins_with("chute_pergunta")
+	var snap := rig.family() in ["karate", "tkd", "savate"] or k.ends_with("chicote")
+	var wide := rig.family() in ["thai", "kyokushin"] or k == "chute_crescente"
+	var wind := clampf(p / at, 0, 1)
+	var back := clampf((p - at) / (1.0 - at), 0, 1)
+	var blocked := not bool(beat.get("hit", true)) and _defense(beat, rigs[1 - int(_act.side)]) in ["check", "block", "cover"]
+	var miss := not bool(beat.get("hit", true)) and not blocked
+	var delay := 0.09 if miss else (-0.04 if blocked else 0.0)
+	var chamber := smoothstep(0.045, 0.47, wind) * (1.0 - smoothstep(0.54, 0.90, wind))
+	var height := 54.0 if low else (102.0 if high else 78.0)
+	var fold := 93.0 if snap else (57.0 if wide else 76.0)
+	if side or front or fake:
+		height = 84.0 if low else (103.0 if fake else (114.0 if high else 96.0))
+		fold = 124.0 if side else 111.0
+	elif axe:
+		height = 121.0 + 34.0 * smoothstep(0.35, 0.64, wind)
+		fold = 52.0 * (1.0 - smoothstep(0.25, 0.61, wind))
+	elif low:
+		fold *= 0.79
+	var hip := active + "l_h"
+	var knee := active + "l_k"
+	pose[hip] = lerpf(pose[hip], height, chamber * 0.86)
+	pose[knee] = lerpf(pose[knee], fold, chamber * 0.92)
+
+	# O calcanhar gira antes da canela. No frontal a bacia fica de
+	# frente. No lateral e no circular o tronco faz o contrapeso.
+	var turn := smoothstep(0.20, 0.81, wind) * (1.0 - smoothstep(0.12 + delay, 0.72 + delay, back))
+	pose[brace + "l_pivot"] = turn * (0.39 if front else (0.62 if axe else 1.0))
+	if k != "chute_frontal_salto":
+		# A altura já vem do pivô. Levantar o corpo todo solta os
+		# dedos do apoio no primeiro quadro sem correção de contato.
+		pose["y"] = 0.0
+	var swing := smoothstep(0.37, 0.93, wind) * (1.0 - smoothstep(0.04 + delay, 0.55 + delay, back))
+	var shoulder := active + "a_s"
+	var elbow := active + "a_e"
+	if not front:
+		pose[shoulder] = lerpf(pose[shoulder], -29.0 if wide else (-9.0 if side else -22.0), swing)
+		pose[elbow] = lerpf(pose[elbow], 46.0 if wide else 64.0, swing)
+	pose[brace + "a_s"] = lerpf(pose[brace + "a_s"], 60.0, turn * 0.54)
+	pose[brace + "a_e"] = lerpf(pose[brace + "a_e"], 128.0, turn * 0.65)
+	_add(pose, {"torso": -5.5 if side or high else -1.8, "head": 6.0}, turn)
+
+	# No bloqueio a canela volta antes. No vazio o giro continua e
+	# atrasa a descida. O pé abre para receber peso só perto do chão.
+	var tuck := smoothstep(0.01 + delay, 0.27 + delay, back) * (1.0 - smoothstep(0.35 + delay, 0.70 + delay, back))
+	var pull := 0.95 if side or front else (0.73 if axe else 0.83)
+	pose[hip] = lerpf(pose[hip], height * pull, tuck * 0.90)
+	pose[knee] = lerpf(pose[knee], 55.0 if axe else fold + (12.0 if high and not front else 0.0), tuck * 0.89)
+	var land := smoothstep(0.39 + delay, 0.76 + delay, back) * (1.0 - smoothstep(0.78, 1.0, back))
+	pose[hip] = lerpf(pose[hip], -17.0 if active == rig.rear() else 21.0, land)
+	pose[knee] = lerpf(pose[knee], 14.0, land)
+	_add(pose, {"crouch": 0.12, "x": -0.08, "spine": 4.0}, land * rig.inertia)
+
+
+## Uma pose de saída para cada arte, misturada à segunda na volta à guarda.
+## A rotação se inverte conforme o lado que acabou de golpear.
 ## [instante de maior deslocamento, rotação, ajustes de pose]
 const RECOVERY := {
 	# Esquiva curta, recomposição da guarda, ou saída longa de perfil.
@@ -5816,11 +8835,38 @@ const RECOVERY := {
 func _recover_stance(pose: Dictionary, side: int, k: String, recovery: float) -> void:
 	var rig: Rig2D = rigs[side]
 	var motion: Array = RECOVERY.get(_schools[side], RECOVERY["mma"])
-	var peak := clampf(float(motion[0]) + 0.25 * (rig.inertia - 1.0) + float(_strain[side]) * 0.12, 0.4, 0.8)
+	var mix := rig.style_motion.blend
+	var other: Array = RECOVERY.get(_fgt[side].base2, motion) if mix > 0.0 else motion
+	var peak := clampf(lerpf(motion[0], other[0], mix) + 0.25 * (rig.inertia - 1.0) + float(_strain[side]) * 0.12, 0.4, 0.8)
 	var arc := smoothstep(0.14, peak, recovery) * (1.0 - smoothstep(peak, 1.0, recovery))
 	var sign_tw := 1.0 if String(CONTACT[k][0]).begins_with("L") else -1.0
-	pose["tw"] = float(pose.get("tw", 0.0)) + float(motion[1]) * sign_tw * arc
-	_add(pose, motion[2], arc)
+	pose["tw"] = float(pose.get("tw", 0.0)) + lerpf(motion[1], other[1], mix) * sign_tw * arc
+	var contact: Dictionary = _act.get("b", {})
+	var active := rig.lead() if sign_tw > 0.0 else rig.rear()
+	var brace := rig.rear() if sign_tw > 0.0 else rig.lead()
+	var follow: bool = not _queue.is_empty() and _queue[0].get("side") == side and _queue[0].get("type") == "golpe"
+	var load := 0.69 + clampf(float(contact.get("impulse", 0.44)), 0.0, 1.0) * 0.44
+	var recoil := clampf(float(contact.get("recoil", 0.12)), 0.0, 0.64)
+	if k not in KICKS and k not in SPINS:
+		# No retorno o cotovelo dobra antes de o ombro perder a rotação.
+		var back := smoothstep(0.14, 0.53 - recoil * 0.15, recovery) * (1.0 - smoothstep(0.69, 1.0, recovery))
+		var fold := 26.0 + recoil * 16.0 if bool(contact.get("hit", false)) else 17.0
+		_add(pose, {active + "a_e":fold, active + "a_s":-4.5, "head":6.0, brace + "a_s":6.0}, back * (1.0 - 0.41 * float(_strain[side])))
+		_add(pose, {brace + "l_k":12.0, brace + "l_h":5.0, "x":0.065 if follow else -0.14,
+			"crouch":0.092, "tw":sign_tw * 9.0}, arc * load)
+	elif k not in SPINS and not k.begins_with("chute_"):
+		# A coxa permanece alta enquanto a canela recolhe. A outra
+		# perna recebe primeiro a carga e libera o calcanhar no giro.
+		var tuck := smoothstep(0.20, 0.42, recovery) * (1.0 - smoothstep(0.55, 0.84, recovery))
+		var drop := smoothstep(0.51, 0.76, recovery) * (1.0 - smoothstep(0.76, 1.0, recovery))
+		_add(pose, {active + "l_k":24.0, active + "l_h":10.0, active + "a_s":15.0,
+			brace + "l_pivot":0.34, "tw":sign_tw * 12.0}, tuck * load)
+		_add(pose, {"crouch":0.11, "torso":4.0, brace + "l_k":9.0, "x":-0.11}, drop * rig.inertia)
+	if k not in SPINS:
+		rig.style_motion.transition(pose, rig.lead(), active, k in KICKS, arc * (0.38 if follow else 0.72))
+	_add(pose, motion[2], arc * (1.0 - mix))
+	if mix > 0.0:
+		_add(pose, other[2], arc * mix)
 
 
 func _react(pd: Dictionary, rd: Rig2D, dir: float, b: Dictionary, p: float) -> void:
@@ -5834,10 +8880,40 @@ func _react(pd: Dictionary, rd: Rig2D, dir: float, b: Dictionary, p: float) -> v
 		var snap := smoothstep(0.0, 0.105, q) * (1.0 - smoothstep(0.12, 0.58, q))
 		var absorb := smoothstep(0.035, 0.26, q) * (1.0 - smoothstep(0.33, 0.84, q))
 		var recover := smoothstep(0.24, 0.56, q) * (1.0 - smoothstep(0.6, 1.0, q))
-		var pw := clampf(0.7 + float(b.get("dmg", 0.3)) * 0.7, 0.7, 1.9)
-		pw *= lerpf(0.48, 1.06, float(b.get("quality", 0.9)))
+		# A base já cede durante a retração de quem golpeou. Voltar à
+		# guarda por um quadro aqui interromperia a trajetória do corpo.
+		if not _queue.is_empty():
+			var after: Dictionary = _queue[0]
+			var down: bool = after.type in ["kd", "balanca"] or (after.type == "fim" and after.get("m", "") in ["KO", "TKO"])
+			if down and after.side == b.side and after.get("pos") != "chao":
+				var release := smoothstep(0.26, 0.88, q)
+				recover *= 1.0 - release
+				var tilt := 7.0 if after.get("ko", "") in ["cara", "corpo"] else -10.0
+				_add(pd, _resolve(rd, dir, {"torso":tilt, "spine":tilt * 0.46, "head":-5.0,
+					"crouch":0.19, "Rl_k":12.0, "x":-0.27, "La_s":-17.0, "Ra_s":-9.0}), release)
+		var pw := _reaction_load(b)
+		# Sem impulso suficiente não há um passo completo para recuperar a base.
+		var step := smoothstep(0.12,0.95,pw)
+		absorb *= 0.52 + 0.48 * step
+		recover *= 0.38 + 0.62 * step
+		if b.has("imbalance"):
+			var loss := clampf(float(b.imbalance), 0.0, 1.0)
+			absorb *= 0.72 + 0.9 * loss
+			recover *= 0.65 + 1.28 * loss
+			var lateral := -1.0 if k.ends_with("_tras") else 1.0
+			if b.get("impact_kind") == "glance":
+				snap *= 0.68
+				_add(pd, {"tw": 14.0 * lateral, "head": -6.0}, snap)
+			# A primeira correção é da bacia. O pé traseiro recebe o peso
+			# quando o tronco retorna e o ombro oposto compensa o giro.
+			_add(pd, _resolve(rd, dir, {"Rl_h": -13.0, "Rl_k": 18.0, "La_s": -16.0, "x": -0.22,
+				"crouch": 0.15, "spine": 6.0, "tw": -8.0 * lateral}), recover * loss)
 		match z:
 			"body":
+				if k == "chute_frontal_salto":
+					_add(pd, _resolve(rd, dir, {"torso":-21.0, "x":-0.36, "Rl_k":16.0, "Ll_h":16.0}), absorb * pw)
+				elif k == "cotovelada_corpo":
+					_add(pd, {"tw":-24.0, "crouch":0.14}, absorb * pw)
 				# Dobra no golpe: o ar sai, o cotovelo desce para proteger o fígado e o quadril foge para
 				# trás (a cabeça quase não vem para a frente; se viesse, afundava no peito de quem bateu).
 				_add(pd, {"spine": 11.0 * pw, "x": -0.5 * pw, "rib": -0.8}, snap)
@@ -5849,19 +8925,33 @@ func _react(pd: Dictionary, rd: Rig2D, dir: float, b: Dictionary, p: float) -> v
 				_add(pd, _resolve(rd, dir, {"Rl_k": 16.0, "crouch": 0.22 * pw, "torso": -8.0, "x": -0.28}), absorb)
 				_add(pd, {"tw": -11.0, "torso": 4.0, "crouch": 0.07}, recover)
 			_:
-				var up := -1.0 if k in ["uppercut", "uppercut_frente", "jab_ascendente", "cotovelada_ascendente"] else 1.0
-				# Gancho e chute alto viram a cabeça de lado; reto joga para trás.
-				var turn := 26.0 * pw if k in ["cruzado_saida", "cotovelada_diagonal", "cotovelada_curta", "chute_alto_frente", "chute_crescente", "gancho", "gancho_tras", "chute_alto", "overhand", "cotovelada", "chute_rodado", "backfist", "chute_pergunta", "chute_meia_lua", "chute_voador", "chute_gancho"] else 0.0
-				_add(pd, {"head": -33.0 * pw * up, "tw": turn * 0.65, "x": -0.16 * pw}, snap)
-				_add(pd, {"torso": -16.0 * pw, "x": -0.46 * pw, "tw": turn * 0.45, "na_s": -19.0, "fa_s": -13.0}, absorb)
-				_add(pd, {"head": 7.0 * pw, "tw": -turn * 0.25, "crouch": 0.1 * pw, "na_e": 9.0, "fa_e": 6.0}, recover)
+				# O mesmo sentido de rotação governa a batida e o recuo.
+				# O queixo sobe no uppercut e abaixa na cotovelada descendente.
+				var axis: Vector2 = _act.get("head_axis",Vector2(0.84,0.0))
+				var turn := axis.y * 26.0 * pw
+				_add(pd, {"head": -29.0 * pw * axis.x, "tw": turn * 0.71, "x": -0.14 * pw}, snap)
+				_add(pd, {"torso": -14.0 * pw, "x": -0.38 * pw, "tw": turn * 0.45, "na_s": -17.0, "fa_s": -11.0}, absorb)
+				_add(pd, {"head": 7.0 * pw * axis.x, "tw": -turn * 0.25, "crouch": 0.1 * pw, "na_e": 9.0, "fa_e": 6.0}, recover)
 		return
 	var impact := _contact_time(k)
 	var amt2 := _ext(p, maxf(0.04, impact - 0.31), impact - 0.025, impact + 0.075)
 	var exit_phase := smoothstep(impact, impact + 0.16, p) * (1.0 - smoothstep(impact + 0.16, 1.0, p))
 	var defense := _defense(b, rd)
+	# A saída recupera o apoio da escola depois que a luva já passou.
+	if exit_phase > 0.0 and rd.style_motion.active:
+		var rebound := exit_phase * smoothstep(impact + 0.08, impact + 0.22, p)
+		rd.style_motion.read_range(pd, rd.lead(), 0.0, rebound * 0.65, bool(b.get("cage", false)))
 	if defense in ["slip", "roll", "duck", "esquiva"]:
 		_add(pd, {"tw": -18.0, "torso": -9.0, "x": 0.21, "head": -10.0}, exit_phase)
+		if CONTACT.has(k) and String(CONTACT[k][0]).ends_with("a"):
+			# A cabeça desenha um U. Primeiro o peso recua, depois o
+			# joelho da frente absorve a mudança de apoio na saída.
+			var enter := smoothstep(0.04, impact, p) * (1.0 - smoothstep(impact, impact + 0.18, p))
+			var swing := smoothstep(impact - 0.085, impact + 0.085, p) * (1.0 - smoothstep(impact + 0.085, 0.92, p))
+			var depth := 1.0 if defense in ["roll", "duck"] else 0.53
+			_add(pd, _resolve(rd, dir, {"Rl_k":14.0, "x":-0.20, "crouch":0.094, "Ra_s":7.0}), enter * depth)
+			_add(pd, _resolve(rd, dir, {"Ll_k":15.0, "x":0.094, "head":-5.0, "La_e":11.0}), swing * depth)
+			pd[rd.rear() + "l_pivot"] += 0.36 * swing * depth
 	elif defense in ["back", "lean", "legback"]:
 		_add(pd, _resolve(rd, dir, {"Rl_k": 17.0, "Ll_h": 12.0, "torso": 8.0, "x": 0.16}), exit_phase)
 	elif defense in ["cover", "block", "parry", "check"]:
@@ -5875,9 +8965,21 @@ func _react(pd: Dictionary, rd: Rig2D, dir: float, b: Dictionary, p: float) -> v
 			# Tira a perna da frente do caminho e o chute passa no vazio.
 			_mix(pd, _resolve(rd, dir, {"Ll_h": -4.0, "Ll_k": 34.0, "Rl_h": -30.0, "Rl_k": 16.0}), amt2)
 			_add(pd, {"x": -0.45}, amt2)
-		"cover":
-			_mix(pd, {"na_s": 25.0, "na_e": 140.0, "fa_s": 20.0, "fa_e": 145.0}, amt2)
-			_add(pd, {"x": -0.3, "torso": 8.0, "crouch": 0.1}, amt2)
+		"cover", "block":
+			# Dois planos de defesa. A mão de trás continua no rosto quando
+			# o cotovelo da frente desce para proteger a linha da cintura.
+			var high := z == "head"
+			var shell := defense == "cover"
+			var arm := 76.0 if shell else 84.0
+			var guard := {"La_s": arm if high else 22.0, "La_e": 137.0 if high else 144.0,
+				"Ra_s": 68.0 if high else 61.0, "Ra_e": 137.0}
+			_mix(pd, _resolve(rd, dir, guard), amt2)
+			_add(pd, {"x": -0.16, "head": 8.0, "torso": 3.0 if high else 11.0, "crouch": 0.08}, amt2)
+			var load := clampf(float(b.get("dmg", 0.34)) + (0.58 if k in KICKS else 0.27), 0.28, 1.1)
+			var give := smoothstep(impact, impact + 0.06, p) * (1.0 - smoothstep(impact + 0.06, impact + 0.27, p))
+			_add(pd, _resolve(rd, dir, {"La_e": 7.0, "La_s": 4.5, "Ra_s": 1.5,
+				"tw": -10.0, "rib": -0.42, "spine": -3.0 if high else 8.0}), give * load)
+			_add(pd, {"x": -0.19, "torso": -4.5 if high else 3.0, "crouch": 0.085}, exit_phase * load)
 		"duck":
 			_add(pd, {"head": 18.0, "torso": 18.0, "crouch": 0.34}, amt2)
 		"slip":
@@ -5898,9 +9000,6 @@ func _react(pd: Dictionary, rd: Rig2D, dir: float, b: Dictionary, p: float) -> v
 			# Esquiva da capoeira: o corpo desce de lado, uma mão vai à lona e a outra protege o rosto.
 			_add(pd, {"crouch": 0.75, "torso": 46.0, "head": -22.0, "x": -0.2}, amt2)
 			_mix(pd, _resolve(rd, dir, {"La_s": 14.0, "La_e": 6.0, "Ra_s": 96.0, "Ra_e": 122.0}), amt2)
-		"block":
-			_mix(pd, {"na_s": 95.0, "na_e": 140.0, "fa_s": 85.0, "fa_e": 150.0}, amt2)
-			_add(pd, {"head": 10.0, "crouch": 0.06}, amt2)
 		_:
 			_add(pd, {"x": -0.7, "torso": -10.0}, amt2)
 
@@ -5913,8 +9012,11 @@ func _contact(a: int, d: int, k: String, b: Dictionary, p: float, dir: float, e:
 		return
 	var c: Array = CONTACT[k]
 	var t := float(c[1])
-	var w := smoothstep(t - 0.14, t - 0.02, p) * (1.0 - smoothstep(t + 0.06, t + 0.2, p))
-	if p > t + 0.36:
+	# Espalha a correção por todo o fim da extensão. Sincronizar o
+	# contato só nos últimos dois quadros fazia o punho dar um salto.
+	var windup := 0.245 if String(c[0]).ends_with("a") or b.get("z", "") == "head" else 0.166
+	var w := smoothstep(maxf(0.028, t - windup), t, p) * (1.0 - smoothstep(t + 0.038, t + 0.285, p))
+	if p > t + 0.54 and not _act.has("punch_start"):
 		return
 	var ra: Rig2D = rigs[a]
 	var rd: Rig2D = rigs[d]
@@ -5925,27 +9027,44 @@ func _contact(a: int, d: int, k: String, b: Dictionary, p: float, dir: float, e:
 	var part := code.substr(1, 1)
 	var dl := rd.lead()
 	var z := String(b.get("z", "head"))
+	if part == "l" and k in KICKS:
+		if z == "legs":
+			z = "leg"
+		var release := 0.24 if k.begins_with("chute_frontal") else (0.18 if bool(b.get("hit", false)) else 0.14)
+		w = smoothstep(t * 0.52, t, p) * (1.0 - smoothstep(t + 0.018, t + release, p))
+		if z == "head" and bool(b.get("hit", false)) and p > t:
+			w = 1.0 - smoothstep(t + 0.14, t + 0.32, p)
+		if z == "body" and bool(b.get("hit", false)) and not k.begins_with("chute_frontal") and p > t:
+			w = 1.0 - smoothstep(t + 0.12, t + 0.30, p)
+	elif part == "k" and k != "joelhada_voadora":
+		w = smoothstep(t * 0.43, t, p) * (1.0 - smoothstep(t + 0.056, t + 0.26, p))
 	var tgt: Array = []
 	if bool(b.get("hit", false)):
 		if part == "e":
-			tgt = ["chin", -0.12, 0.13]
+			tgt = ["belly", -0.31, 0.21] if z == "body" else ["chin", -0.12, 0.13]
 		elif part == "a":
-			if z == "body":
-				tgt = ["belly", -0.3, 0.2]
-			elif k in ["uppercut", "uppercut_frente", "jab_ascendente"]:
-				tgt = ["chin", -0.18, -0.15]
-			elif k in ["overhand", "overhand_frente"]:
-				tgt = ["head", -0.3, 0.25]
+			if k == "jab_ombro":
+				tgt = [dl + "a_sh", -0.23, 0.03]
+			elif k == "jab_peito":
+				tgt = ["chest", -0.1, 0.0]
+			elif z == "body":
+				tgt = ["belly", -0.068, 0.2]
+			elif k in ["uppercut", "uppercut_frente", "jab_ascendente", "uppercut_saida", "uppercut_intercepta", "uppercut_curto", "uppercut_circular"]:
+				tgt = ["chin", -0.32, -0.12]
+			elif k.begins_with("overhand"):
+				tgt = ["head", -0.57, 0.19]
 			else:
-				tgt = ["chin", -0.32, 0.14]
+				tgt = ["chin", -0.40, 0.18]
 		elif part == "k":
 			if z == "legs" or z == "leg":
 				tgt = [dl + "l_kn", 0.1, 0.45]
+			elif k == "joelhada_puxada":
+				tgt = ["belly", -0.075, 0.29]
 			else:
 				tgt = ["chin", -0.1, -0.25] if z == "head" else ["belly", -0.1, 0.0]
 		else:
 			match k:
-				"chute_frontal", "chute_frontal_tras":
+				"chute_frontal", "chute_frontal_tras", "chute_frontal_passo", "chute_frontal_troca", "chute_frontal_salto":
 					tgt = ["chin", -0.55, -0.2] if z == "head" else ["belly", -0.55, -0.05]
 				"chute_frontal_rosto":
 					tgt = ["chin", -0.55, -0.2]
@@ -5953,12 +9072,12 @@ func _contact(a: int, d: int, k: String, b: Dictionary, p: float, dir: float, e:
 					tgt = [dl + "l_kn", -0.04, 0.58]
 				"chute_obliquo":
 					tgt = [dl + "l_kn", -0.5, 0.15]
-				"chute_lateral", "chute_lateral_passo":
+				"chute_lateral", "chute_lateral_passo", "chute_lateral_tras":
 					tgt = ["belly", -0.25, 0.0]
 				"chute_machado":
 					# Calcanhar descendo no alto da cabeça (ou na clavícula).
 					tgt = ["head", -0.15, 0.35]
-				"chute_panturrilha":
+				"chute_panturrilha", "chute_panturrilha_frente", "chute_panturrilha_troca", "chute_panturrilha_interno":
 					tgt = [dl + "l_an", 0.3, 0.6]
 				"chute_giratorio":
 					# Calcanhar no fígado (ou no queixo, quando sobe).
@@ -5972,26 +9091,67 @@ func _contact(a: int, d: int, k: String, b: Dictionary, p: float, dir: float, e:
 					elif z == "body":
 						tgt = ["belly", 0.38, 0.25]
 					else:
-						tgt = ["head", 0.32, -0.1]
+						tgt = ["head", 0.02, -0.01]
 	else:
 		match _defense(b, rd):
-			"block":
-				tgt = [dl + "a_wr", -0.22, -0.08] if part in ["a", "e"] else [dl + "a_el", 0.3, 0.2]
-			"cover":
-				tgt = [dl + "a_el", -0.22, 0.1] if part in ["a", "e", "k"] else [dl + "a_el", 0.32, 0.0]
+			"block", "cover":
+				if z == "head":
+					tgt = [dl + "a_wr", -0.37, 0.07] if part in ["a", "e"] else [dl + "a_wr", -0.22, -0.18]
+				else:
+					tgt = [dl + "a_el", -0.25, 0.1] if part in ["a", "e", "k"] else [dl + "a_el", -0.16, 0.0]
 			"check":
-				if part == "l":
+				if part in ["l", "k"]:
 					tgt = [dl + "l_kn", 0.25, -0.5]
 			"parry":
 				if part == "a":
 					tgt = [dl + "a_wr", -0.25, 0.0]
 	if tgt.is_empty():
+		# Mesmo sem um impacto, a projeção lateral da luva não deve
+		# atravessar o rosto na extensão ou na volta da esquiva.
+		if part == "a" and z == "head" and k not in SPINS and st.pos == "solto" and p > t - 0.28:
+			_ik.append({"who": {"A": ra, "D": rd}, "gr": ["A", side + part, "D", "head", 0, 0, 0],
+				"e": e, "w": 1.0, "direct": true, "strike": true, "k": k, "evade": _defense(b, rd)})
 		return
 	var limb := side + part
 	var who := {"A": ra, "D": rd}
+	var blocked_hand := part == "a" and not bool(b.get("hit", false))
+	if part == "e" and bool(b.get("hit", false)) and z == "head":
+		# O cotovelo sai pela tangente enquanto o ombro desfaz o giro.
+		var unwind := smoothstep(t, t + 0.31, p)
+		w = smoothstep(maxf(0.035, t - 0.25), t, p) * (1.0 - smoothstep(t + 0.16, minf(1.0, t + 0.41), p))
+		tgt = ["head", -0.49 - 0.75 * unwind, -0.06 + 0.22 * sin(PI * unwind)]
+	if _act.has("punch_start") and part == "a" and p > t:
+		# O cotovelo já dobrou quando as molas reassumem. Assim os dois
+		# caminhos se encontram na guarda e também no meio de uma série.
+		var recoil := (p - t) / (1.0 - t)
+		w = 1.0 - smoothstep(0.58, 0.958, recoil)
+	elif bool(b.get("hit", false)) and part == "a" and p > t:
+		# A luva comprime, corre pela superfície e solta o contato. Desacopla
+		# do defensor antes do fim da volta, sem puxar o ombro atrás do alvo.
+		var hook := k.begins_with("gancho") or k.begins_with("cruzado") or k.begins_with("overhand")
+		var pull := smoothstep(t + 0.028, t + (0.31 if hook else 0.26), p)
+		w = 1.0 - smoothstep(t + (0.352 if hook else 0.16), minf(1.0, t + (0.533 if hook else 0.37)), p)
+		tgt[1] = float(tgt[1]) - (1.15 if hook else 0.72) * pull
+		tgt[2] = float(tgt[2]) + sin(PI * pull) * (0.13 if k.begins_with("uppercut") else -0.08)
+	if blocked_hand and p > t and not _act.has("punch_start"):
+		# A pose sem restrição ainda está estendendo o braço. Soltar a mão
+		# aqui deixa a luva passar pela guarda na recuperação. Recolhe em
+		# direção ao próprio ombro e só então devolve o controle à pose.
+		var recovery := smoothstep(t + 0.036, t + 0.43, p)
+		w = 1.0 - smoothstep(t + 0.34, minf(1.0, t + 0.53), p)
+		var pivot: Vector2 = SubScenes.joints_of(ra)[side + "a_sh"]
+		var anchor: Vector2 = SubScenes.joints_of(rd)[tgt[0]]
+		var room := maxf(0.0, (pivot.x - anchor.x) * -e - 0.92)
+		tgt[1] = float(tgt[1]) - minf(0.85, room) * recovery
+		tgt[2] = float(tgt[2]) + 0.12 * sin(recovery * PI)
 	if w > 0.0:
-		_ik.append({"who": who, "gr": ["A", limb, "D", tgt[0], tgt[1], tgt[2], float(c[2])], "e": e, "w": w, "direct": true, "strike": true, "k": k})
-	if not bool(b.get("hit", false)):
+		var link := {"who": who, "gr": ["A", limb, "D", tgt[0], tgt[1], tgt[2], float(c[2])], "e": e, "w": w, "direct": true, "strike": true, "k": k}
+		if _act.has("release_origin"):
+			link["release_origin"] = _act.release_origin
+		_ik.append(link)
+	if not bool(b.get("hit", false)) and not blocked_hand:
+		return
+	if p > t + 0.36 or (part in ["a", "e"] and p > t + 0.05 and not blocked_hand):
 		return
 	# Alcance: se o braço (ou a perna) esticado não vai chegar, o corpo entra o que falta (ou segura
 	# um pouco, se estiver em cima demais). A conta é feita desde o começo do golpe, com a pose que
@@ -6009,16 +9169,28 @@ func _contact(a: int, d: int, k: String, b: Dictionary, p: float, dir: float, e:
 	var reach := ({"a": (ra.upper_arm + ra.forearm) * ra.reach_k, "e": ra.upper_arm * ra.reach_k, "l": ra.thigh_length + ra.shin_length, "k": ra.thigh_length}[part] as float) * Uh * 0.96
 	if part == "a":
 		reach *= _punch_reach(k)
+		if z == "head" and (k.begins_with("jab") or k.begins_with("direto")):
+			reach += _glove_length(ra, Uh, 0.65)
 	var need := fwd - sqrt(maxf(0.04, reach * reach - dyp * dyp))
 	# O cotovelo é curto: de longe, o corpo inteiro entra no giro (o passo cruzado da cotovelada giratória).
-	var extra := clampf(need - float(plan["x"]) * sgn, -0.45 if part in ["a", "l"] else 0.0, 3.0 if part == "e" else 1.5)
+	var room_back := -0.73 if blocked_hand else (-0.45 if part in ["a", "l"] else 0.0)
+	# Se o rival já entrou por dentro do arco, encurta a passada
+	# desde a preparação. O cotovelo precisa de espaço para girar
+	# à frente do ombro mesmo quando a cabeça do rival está baixa.
+	var short_elbow := part == "e" and k not in SPINS and bool(b.get("hit", false))
+	if short_elbow:
+		room_back = -reach
+	var extra := clampf(need - float(plan["x"]) * sgn, room_back, 3.0 if part == "e" else 1.5)
 	if String(_prev.get("pos", "")) == "clinch" or String(st["pos"]) == "clinch":
 		extra = clampf(extra, 0.0, 0.5)
-	_act["reach"] = lerpf(float(_act.get("reach", extra)), extra, 0.25)
+	if not blocked_hand or p <= t or not _act.has("reach"):
+		_act["reach"] = lerpf(float(_act.get("reach", extra)), extra, 0.25)
 	# O que passa de um palmo vira passo: o corpo inteiro entra (pé da frente primeiro, o de trás
 	# arrastado atrás), em vez de esticar o quadril até a base virar um afundo.
 	var lean := minf(float(_act["reach"]), STEP_FREE)
-	_act["step"] = maxf(0.0, float(_act["reach"]) - STEP_FREE)
+	if short_elbow:
+		lean = maxf(lean, -STEP_FREE)
+	_act["step"] = float(_act["reach"]) - lean
 	pa["x"] = float(pa.get("x", 0.0)) + lean * sgn * smoothstep(0.06, t - 0.04, p) * (1.0 - smoothstep(t + 0.1, t + 0.34, p))
 
 
@@ -6036,10 +9208,14 @@ func _planned(k: String, ra: Rig2D, dir: float, t: float, z: String = "") -> Dic
 ## Ground and pound: o braço sobe atrás da orelha e desce com o peso do tronco até o rosto de quem
 ## está embaixo, que cobre a cabeça com os antebraços.
 func _gnp(pa: Dictionary, pd: Dictionary, p: float, b: Dictionary, ra: Rig2D, dir: float, rd: Rig2D = null) -> void:
-	var arm := "na" if int(float(b["t"]) * 13.0) % 2 == 0 else "fa"
+	var arm := String(_act.get("arm", ra.rear() + "a"))
 	_act["arm"] = arm
-	var e := _ext(p, 0.12, 0.42, 0.55)
-	var cham := smoothstep(0.0, 0.15, p) * (1.0 - e)
+	var at := _contact_time(String(b.get("k", "")))
+	var e := smoothstep(0.13, at, p) * (1.0 - smoothstep(at + 0.028, 0.84, p))
+	# Uma única armação. Usar 1 - extensão aqui fazia a mão subir
+	# de novo acima da cabeça no fim de cada golpe, mesmo sem sequência.
+	var cham := smoothstep(0.0, 0.15, p) * (1.0 - smoothstep(0.17, at, p))
+	var release := smoothstep(at + 0.035, 0.69, p) * (1.0 - smoothstep(0.72, 1.0, p))
 	var lean := float(pa.get("torso", 0.0))
 	# Três jeitos de bater por cima (escolhidos pelo tempo do lance, sem sorteio): o soco que sai da
 	# postura, a cotovelada que desce dobrada e o martelo com o braço esticado acima da cabeça.
@@ -6062,20 +9238,42 @@ func _gnp(pa: Dictionary, pd: Dictionary, p: float, b: Dictionary, ra: Rig2D, di
 			_mix(pa, {arm + "_s": 165.0, arm + "_e": 80.0, "torso": lean - 14.0}, cham)
 			_mix(pa, {arm + "_s": 40.0, arm + "_e": 2.0, "torso": lean + 18.0}, e)
 	var hit := bool(b.get("hit", true))
-	var cover := _ext(p, 0.08, 0.3, 0.7)
+	var cover := smoothstep(0.055, 0.32, p) * (1.0 - smoothstep(0.62, 0.98, p))
 	_mix(pd, {"na_s": 118.0, "na_e": 124.0, "fa_s": 108.0, "fa_e": 132.0}, cover * (0.55 if hit else 1.0))
+	var direction := 1.0 if arm == "na" else -1.0
+	var pin := clampf(float(b.get("pin", 0.0)), -1.0, 1.0)
+	var posture := clampf(float(b.get("posture", 0.5)), 0.0, 1.0)
+	var compression := smoothstep(at - 0.095, at + 0.05, p) * (1.0 - smoothstep(at + 0.075, 0.8, p))
+	var post := "fa" if arm == "na" else "na"
+	if kind != "joelhada":
+		# O peso muda do joelho para a mão de apoio. Quem tem a
+		# postura quebrada arma curto e precisa se recompor antes.
+		var reach := 0.50 + posture * 0.52
+		var turn := direction * (24.0 if kind == "martelo" else 18.0)
+		_add(pa, {"tw":-turn, "spine":-9.0, "x":-0.13, "head":-8.0, post + "_e":-14.0}, cham * reach)
+		_add(pa, {"tw":turn, "rib":-0.46, "spine":8.0, "head":6.0, "x":0.13}, compression * reach)
+		_add(pa, {"tw":-0.55 * turn, "torso":-13.0 * reach, "x":-0.12,
+			arm + "_e":24.0, arm + "_s":13.0, post + "_s":-9.0}, release)
+		var frame := clampf(float(b.get("frame", 0.0)), 0.0, 1.0)
+		_add(pd, {"tw":-18.0 * direction, "head":9.0, "spine":7.0, "x":-0.12,
+			post + "_e":-32.0, post + "_s":-18.0}, frame * cover * (1.0 - 0.46 * pin))
+		_add(pd, {"nl_h":14.0, "fl_h":-8.0, "tw":14.0 * direction, "rib":0.36}, release * (1.0 - 0.52 * pin))
+	if b.has("posture"):
+		var rise := (posture - 0.42) * cham
+		_add(pa, {"torso":-28.0, "y":0.26, post + "_s":-19.0, post + "_e":-18.0}, rise)
 	var body := String(b.get("z", "head")) == "body"
 	if hit:
-		_add(pd, {"head": 6.0 if body else -26.0, "torso": 14.0 if body else -4.0}, _ext(p, 0.4, 0.47, 0.62))
+		_add(pd, {"head":6.0 if body else -26.0, "torso":14.0 if body else -4.0,
+			"rib":-0.69 if body else -0.22, "tw":direction * 14.0}, compression)
 	if rd != null:
-		var w := smoothstep(0.3, 0.42, p) * (1.0 - smoothstep(0.5, 0.64, p))
+		var w := smoothstep(0.19, at, p) * (1.0 - smoothstep(at + 0.07, 0.78, p))
 		if w > 0.0:
 			var limb := arm
 			if kind == "cotovelada":
 				limb = arm.left(1) + "e"
 			elif kind == "joelhada":
 				limb = "nk"
-			var tgt: Array = ["belly" if body else "head", 0.0, 0.15] if hit else ["na_wr", 0.0, 0.15]
+			var tgt: Array = ["belly" if body else "head", 0.0, 0.15] if hit else (["belly", 0.24, -0.15] if body else ["na_wr", 0.0, 0.15])
 			_ik.append({"who": {"A": ra, "D": rd}, "gr": ["A", limb, "D", tgt[0], tgt[1], tgt[2], -1.0],
 				"e": dir, "w": w, "direct": true, "strike": true})
 
@@ -6189,7 +9387,7 @@ func _takedown(pa: Dictionary, pd: Dictionary, p: float, b: Dictionary, pxs: Arr
 			_shake = 0.7 if throw else 0.35
 			_hype = minf(1.0, _hype + (0.6 if throw else 0.3))
 			_punch = 1.0 if throw else 0.5
-			_fx.append({"t": 0.0, "kind": "dust", "x": float(pxs[d]), "y": 0.0, "pw": 1.0})
+			_mat_spray(d, float(pxs[d]), 1.0)
 			_sound("queda_arremesso" if throw else "queda_lona", -4.0 if throw else -7.0, "lona", 0.2, 0.04)
 			if bool(st.get("cage", false)):
 				_sound("grade", -9.0, "grade", 0.4, 0.05)
@@ -6298,13 +9496,33 @@ func _submission(pa: Dictionary, pd: Dictionary, p: float, b: Dictionary, s: Dic
 		pd["fa_s"] = float(pd.get("fa_s", 0.0)) + 25.0 * sin(p * 10.0) * sq
 
 
+## A mixagem segue a lente e a posição projetada do atleta na tela. Só a
+## cópia efêmera recebe estes canais. A fita original pode trocar de câmera.
+func _audio_beat() -> Dictionary:
+	var source: Dictionary = _act.get("b", {})
+	var beat := source.duplicate()
+	if rigs.size() != 2 or size.x < 2.0 or _U <= 0.0:
+		return beat
+	var ox := _origin_x()
+	for i in 2:
+		var actor: Rig2D = rigs[i]
+		var lens := _project_athlete(actor, ox)
+		var x := lens.x + (actor.px + float(actor.pose.get("x", 0.0)) * actor.dir) * lens.z
+		var screen := size.x * 0.5 + (x - size.x * 0.5) * _vz
+		beat["audio_x0" if i == 0 else "audio_x1"] = clampf(screen * 2.0 / size.x - 1.0, -1.0, 1.0)
+	var framing := smoothstep(0.8, 1.56, _vz)
+	beat["audio_depth"] = clampf(1.0 - framing * 0.72 - _lens_focus * 0.28, 0.0, 1.0)
+	return beat
+
+
 ## Som do lance: só com a luta na tela (2D ou 3D; no modo texto ela toca escondida), sem
 ## embolar quando os lances vêm em rajada (velocidade alta, "Pular").
-func _sound(sound: String, db: float, chan: String = "fx", gap: float = 0.06, pitch: float = 0.0) -> void:
+func _sound(sound: String, db: float, chan: String = "fx", gap: float = 0.06, pitch: float = 0.0) -> bool:
 	if not _audible() or float(_snd_ch.get(chan, 0.0)) > 0.0 or _queue.size() > 5:
-		return
+		return false
 	_snd_ch[chan] = gap
-	Sfx.play(sound, db, pitch)
+	Sfx.fight(sound, db, pitch, _audio_beat())
+	return true
 
 
 func _audible() -> bool:
@@ -6353,28 +9571,39 @@ func _tick_sound(delta: float) -> void:
 		Sfx.crowd(0.16 + 0.84 * _hype if not _between else 0.12 + 0.3 * _hype)
 
 
-## Som do golpe que entrou, pelo que bateu e onde (cabeça, corpo, perna) e pelo estrago.
-func _hit_sound(type: String, kk: String, z: String, dmg: float) -> void:
+## A amostra descreve a superfície. A carga de quem bate comprime o tecido um
+## instante depois. Uma só decisão de canal mantém as duas camadas sincronizadas.
+func _hit_sound(type: String, kk: String, z: String, dmg: float, quality: float) -> void:
 	var kick := kk in KICKS or kk in SPIN_KICKS
-	var knee := kk.begins_with("joelhada")
-	var elbow := kk.begins_with("cotovelada")
-	var name := "golpe_jab"
-	var db := -11.0 + minf(6.0, dmg * 5.0)
-	if type == "gnp":
-		name = {"cotovelada": "cotovelada", "joelhada": "joelhada"}.get(_act.get("gk", ""), "golpe_corpo" if z == "body" else "gnp")
-		db = -10.0 + minf(5.0, dmg * 4.0)
-	elif elbow:
-		name = "cotovelada"
-	elif knee:
-		name = "joelhada"
+	var kind := String(_act.get("gk", kk)) if type == "gnp" else kk
+	var sample := "golpe_jab"
+	if quality < 0.23:
+		sample = "resvala"
+	elif kind.begins_with("cotovelada"):
+		sample = "cotovelada"
+	elif kind.begins_with("joelhada"):
+		sample = "joelhada"
+	elif type == "gnp":
+		sample = "golpe_corpo" if z == "body" else "gnp"
 	elif kick:
-		name = {"leg": "chute_perna", "body": "chute_corpo"}.get(z, "chute_cabeca")
-		db = -9.0 + minf(5.0, dmg * 4.0)
-	elif z == "body" or z == "leg":
-		name = "golpe_corpo"
-	elif dmg > 0.55 or kk in ["direto", "cruzado", "gancho", "gancho_tras", "overhand", "uppercut", "superman"]:
-		name = "golpe_forte"
-	_sound(name, db, "hit", 0.05, 0.05)
+		sample = "chute_perna" if z in ["leg", "legs"] else ("chute_corpo" if z == "body" else "chute_cabeca")
+	elif z != "head":
+		sample = "golpe_corpo"
+	elif dmg > 0.55 or not kk.begins_with("jab"):
+		sample = "golpe_forte"
+	# A longa distância ainda se ouve o tapa. Perto cresce o peso da pancada.
+	var close := 0.5 * float(st["dist"]) if st.pos == "solto" else 1.0
+	var power := clampf(dmg / 1.2, 0.0, 1.0)
+	var db := -12.5 + 8.0 * sqrt(power) + 1.2 * close
+	if sample == "resvala":
+		db -= 2.5
+	elif kick and not kind.begins_with("joelhada"):
+		db += 0.65
+	if _sound(sample, db, "hit", 0.05, 0.034) and power > 0.29 and quality > 0.46:
+		var weight := -21.0 + power * 8.5 + close * 3.0
+		if type == "gnp" or z == "body":
+			weight += 1.5
+		Sfx.fight("peso", weight, 0.052, _audio_beat())
 	if dmg >= 0.95 and z == "head":
 		_crowd_react("uuuh", -6.0 + minf(4.0, (dmg - 0.95) * 4.0))
 	elif dmg >= 0.8 and z == "body" and _snd_rng.randf() < 0.5:
@@ -6396,6 +9625,13 @@ static func _contact_time(kind: String) -> float:
 	return float(CONTACT[kind][1]) if CONTACT.has(kind) else 0.42
 
 
+static func _knuckles(r: Rig2D, j: Dictionary, arm: String) -> Vector2:
+	var wr: Vector2 = j[arm + "_wr"]
+	var axis := (wr - Vector2(j[arm + "_el"])).normalized()
+	var hand := r.hand_near if arm == "na" else r.hand_far
+	return wr + axis * _glove_length(r, float(j.U), hand.z)
+
+
 ## Ponta do que bate no golpe `k` de quem ataca (em U, origem no chão): luva, cotovelo, joelho ou o
 ## meio da canela. INF quando o golpe não tem membro conhecido.
 func _strike_tip(a: int, k: String) -> Vector2:
@@ -6408,14 +9644,14 @@ func _strike_tip(a: int, k: String) -> Vector2:
 				return j["nl_kn"]
 			"cotovelada":
 				return j[arm + "_el"]
-		return j.get(arm + "_wr", Vector2.INF)
+		return _knuckles(ra, j, arm)
 	var code := String((CONTACT[k] as Array)[0])
 	var side := "n" if (ra.dir > 0.0) != ra.southpaw else "f"
 	if code.begins_with("R"):
 		side = "f" if side == "n" else "n"
 	match code.substr(1, 1):
 		"a":
-			return (j[side + "a_wr"] as Vector2).lerp(j[side + "a_el"], -0.18)
+			return _knuckles(ra, j, side + "a")
 		"e":
 			return j[side + "a_el"]
 		"k":
@@ -6424,18 +9660,39 @@ func _strike_tip(a: int, k: String) -> Vector2:
 			var ankle: Vector2 = j[side + "l_an"]
 			var toe: Vector2 = j[side + "l_toe"]
 			# O efeito segue a sola, o calcanhar ou o terço distal da canela.
-			if k in ["chute_chicote", "chute_frontal", "chute_frontal_tras", "chute_frontal_rosto", "chute_obliquo", "chute_voador"]:
+			if ra.pose.has(side + "l_teep"):
+				return _teep_sole(ra, side + "l", j) * Vector2(0.54, 0.0)
+			if k in ["chute_chicote", "chute_frontal", "chute_frontal_tras", "chute_frontal_passo", "chute_frontal_troca", "chute_frontal_rosto", "chute_obliquo", "chute_voador"]:
 				return ankle.lerp(toe, 0.62)
-			if k in ["chute_lateral_passo", "chute_lateral_alto", "chute_lateral", "chute_lateral_perna", "chute_machado", "chute_giratorio", "chute_rodado", "chute_gancho", "chute_meia_lua"]:
+			if k in ["chute_lateral_passo", "chute_lateral_tras", "chute_lateral_alto", "chute_lateral", "chute_lateral_perna", "chute_machado", "chute_giratorio", "chute_rodado", "chute_gancho", "chute_meia_lua"]:
 				return ankle
 			return (j[side + "l_kn"] as Vector2).lerp(ankle, 0.84)
 	return Vector2.INF
 
 
+static func _impact_center(rd: Rig2D, j: Dictionary, zone: String) -> Vector2:
+	if zone == "body":
+		return (j["neck"] as Vector2).lerp(j["hip"], 0.45)
+	if zone == "leg":
+		return (j[rd.lead() + "l_kn"] as Vector2).lerp(j["hip"], 0.3)
+	return j.head
+
+
+## O deslocamento do alvo sai do curso da luva. Luva e cabeça que sobem
+## juntas no passo não devem transformar um direto horizontal em uppercut.
+static func _impact_direction(away: float, travel: Vector2, drift: Vector2) -> Vector2:
+	var relative := travel - drift
+	if not relative.is_finite() or relative.length_squared() <= 0.0004:
+		return Vector2(away, 0.0)
+	# Uma correção de alcance pode recolher o punho no quadro final.
+	var measured := relative.normalized()
+	return Vector2(away * maxf(0.28, absf(measured.x)), measured.y).normalized()
+
+
 ## Resposta visual ao contato. A transferência depende da velocidade relativa
 ## dos dois quadris, do apoio e da massa. A reação do atacante volta pelo membro
 ## usado. O palco nunca refaz o sorteio nem altera o resultado.
-func _recoil(d: int, kind: String, zone: String, power: float, blocked: bool) -> float:
+func _recoil(d: int, kind: String, zone: String, power: float, blocked: bool, motion: Vector2) -> float:
 	var src := 1 - d
 	var ra: Rig2D = rigs[src]
 	var rd: Rig2D = rigs[d]
@@ -6448,22 +9705,59 @@ func _recoil(d: int, kind: String, zone: String, power: float, blocked: bool) ->
 	var effective := (2.0 * mass_a * mass_d) / (mass_a + mass_d)
 	var scale := (1.0 + 0.058 * closing) * effective
 	var strength := power * scale * (0.67 if blocked else 1.0)
+	# O motor distingue energia absorvida e momento devolvido ao atacante.
+	# A fita antiga não registra esses canais e continua usando o apoio visual.
+	var event: Dictionary = _act.get("b", {})
+	var rebound := 0.51 if blocked else 0.24
+	var stagger := 1.0
+	if event.has("impulse"):
+		var transfer := clampf(float(event.impulse), 0.0, 1.0)
+		strength = lerpf(strength, (0.09 + transfer * 1.63) * (0.82 if blocked else 1.0), 0.62)
+		rebound = clampf(0.13 + float(event.get("recoil", 0.0)) * 1.9, 0.13, 0.91)
+		stagger = 0.74 + 1.16 * clampf(float(event.get("imbalance", 0.0)), 0.0, 1.0)
 	rd.secondary_impact(strength * (1.08 - 0.12 * brace) / mass_d, zone)
-	ra.secondary_impact(strength * (0.55 if blocked else 0.21) / mass_a, "body")
+	ra.secondary_impact(strength * rebound / mass_a, "body")
 	if st.pos == "solto":
-		var push := strength * (1.9 if zone == "leg" else 3.25)
-		_push_v[d] += away * push * (1.12 - 0.23 * brace) / mass_d
-		_push_v[src] -= away * push * (0.51 if blocked else 0.24) / mass_a
+		# A parcela vertical ainda sacode o corpo, mas não empurra os
+		# dois atletas na horizontal. Um desvio dissipa mais que um bloqueio.
+		var axial := lerpf(0.48, 1.0, absf(motion.x))
+		if (blocked and _defense(event, rd) == "parry") or event.get("impact_kind", "") == "glance":
+			axial *= 0.72
+		var push := strength * axial * (1.9 if zone == "leg" else 3.25)
+		_push_v[d] += away * push * (1.12 - 0.23 * brace) * stagger / mass_d
+		_push_v[src] -= away * push * rebound / mass_a
 	var info: Array = CONTACT.get(kind, [])
 	if not info.is_empty():
 		var joint := String(info[0])
 		var lead := joint.left(1)
-		var back := strength * (1.4 if blocked else 0.74) / mass_a
+		var back := strength * (0.34 + 1.7 * rebound) / mass_a
 		if joint.ends_with("a") or joint.ends_with("e"):
 			_jolt(src, _resolve(ra, ra.dir, {lead + "a_e": 135.0 * back, lead + "a_s": -74.0 * back, "torso": -38.0 * back}))
 		else:
 			_jolt(src, _resolve(ra, ra.dir, {lead + "l_k": 145.0 * back, lead + "l_h": -88.0 * back, "torso": 40.0 * back}))
 	return clampf(strength * (1.08 - 0.12 * brace) / mass_d, 0.13, 1.85)
+
+
+## A ficha de um replay antigo pode conter só dano, sem energia transferida.
+static func _reaction_load(b: Dictionary) -> float:
+	var q := clampf(float(b.get("quality",0.9)),0.0,1.0)
+	var energy := clampf(float(b.get("dmg",0.3)),0.0,1.8)
+	var absorbed := clampf(float(b.get("impulse",energy)),0.0,1.0)
+	return clampf((0.19 + energy * 0.59 + sqrt(absorbed) * 0.61) * lerpf(0.52,1.10,q),0.11,1.79)
+
+
+## Inclinação e giro no referencial do corpo. Variações da mesma família
+## seguem a técnica, o lado de ataque e a trajetória no contato.
+static func _head_axis(kind: String, slope: float, offset: float) -> Vector2:
+	var joint := String(CONTACT.get(kind,["Ra"])[0])
+	var lead := joint.begins_with("L")
+	var arc := kind.begins_with("gancho") or kind.begins_with("cruzado") or kind.begins_with("overhand") or joint.ends_with("e") or kind in SPINS or kind in KICKS
+	var lift := kind.begins_with("uppercut") or kind.contains("ascendente") or kind.contains("subida") or joint.ends_with("k")
+	var drop := kind.contains("descendente") or kind == "chute_machado"
+	var pitch := -0.5 if drop else (1.08 if lift else (0.46 if arc else 0.81))
+	pitch -= 0.17 * slope + 0.16 * offset
+	var spin := (1.0 if lead else -1.0) * (0.87 if arc and not lift else 0.21)
+	return Vector2(clampf(pitch,-0.84,1.28),spin)
 
 
 ## Contato na pose de extensão: som, reação do corpo, suor e resposta da torcida.
@@ -6480,15 +9774,34 @@ func _impact() -> void:
 	var rd: Rig2D = rigs[d]
 	var j := rd.joints(0.0, 0.0, 1.0)
 	var z := String(b.get("z", "head"))
-	var pt: Vector2 = j["head"]
-	if z == "body":
-		pt = (j["neck"] as Vector2).lerp(j["hip"], 0.45)
-	elif z == "leg":
-		pt = (j[rd.lead() + "l_kn"] as Vector2).lerp(j["hip"], 0.3)
+	var pt := _impact_center(rd, j, z)
 	# O ponto do contato é a ponta do que bateu (luva, canela, joelho, cotovelo) quando ela
 	# chegou no corpo do outro: o efeito nasce ali, não no meio da cabeça.
 	var tip := _strike_tip(clampi(int(_act["side"]), 0, 1), String(b.get("k", "")))
-	if tip != Vector2.INF and tip.distance_to(pt) < 1.6:
+	var away := -rd.dir
+	if type == "golpe" and st.pos == "solto" and tip.is_finite():
+		var k0: String = b.get("k", "")
+		if CONTACT.has(k0) and k0 not in SPINS and String(CONTACT[k0][0]).ends_with("a"):
+			if bool(b.get("hit", false)) or _defense(b, rd) in ["cover", "parry", "block"]:
+				var striker: Rig2D = rigs[1 - d]
+				var arm := striker.lead() if String(CONTACT[k0][0]).begins_with("L") else striker.rear()
+				var joints := SubScenes.joints_of(striker)
+				_act["punch_start"] = (tip - Vector2(joints[arm + "a_sh"])) * Vector2(striker.dir, 1.0) / float(joints.U)
+	var travel := tip - Vector2(_act.get("last_tip", tip))
+	var target_motion := pt - Vector2(_act.get("last_target", pt))
+	var motion := _impact_direction(away, travel, target_motion)
+	# A canela gira em torno do joelho. A compressão de um chute baixo
+	# acompanha o segmento realmente atingido durante a retirada do pé.
+	var surface := z
+	if z == "leg" and tip.is_finite():
+		var knee: Vector2 = j[rd.lead() + "l_kn"]
+		var ankle: Vector2 = j[rd.lead() + "l_an"]
+		var shin := Geometry2D.get_closest_point_to_segment(tip,knee,ankle)
+		var thigh := Geometry2D.get_closest_point_to_segment(tip,j.hip,knee)
+		if tip.distance_squared_to(shin) < tip.distance_squared_to(thigh):
+			surface = "calf"
+			pt = shin
+	if tip.is_finite() and tip.distance_to(pt) < 1.6:
 		pt = tip
 	var fx := pt.x
 	var fy := -pt.y
@@ -6497,17 +9810,32 @@ func _impact() -> void:
 		var blocked := _defense(b, rd) in ["check", "cover", "parry", "block"]
 		if type == "golpe" and standing and blocked:
 			var kb0 := String(b.get("k", ""))
-			var stopped := _recoil(d, kb0, z, 0.41 + 0.58 * float(FightEngine.STRIKES.get(kb0, {}).get("pow", 0.5)), true)
+			var stopped := _recoil(d, kb0, z, 0.41 + 0.58 * float(FightEngine.STRIKES.get(kb0, {}).get("pow", 0.5)), true, motion)
 			if _defense(b, rd) == "check":
 				_jolt(d, _resolve(rd, rd.dir, {"Ll_k": 139.0 * stopped, "Ll_h": -84.0 * stopped, "torso": 51.0 * stopped}))
 			else:
-				_jolt(d, {"na_e": 175.0 * stopped, "fa_e": 125.0 * stopped, "x": -1.55 * stopped, "torso": -73.0 * stopped, "head": -54.0 * stopped})
-			_sound("defesa_canela" if (kb0 in KICKS or kb0 in SPIN_KICKS) and _defense(b, rd) == "check" else "defesa_luva", -10.0, "hit", 0.05, 0.05)
+				var deflect := _defense(b, rd) == "parry"
+				var load := stopped * (0.48 if deflect else 1.0)
+				_jolt(d, _resolve(rd, rd.dir, {"La_e": 195.0 * load, "Ra_e": 54.0 * load,
+					"La_s": 84.0 * load, "x": -1.18 * load, "torso": -53.0 * load, "head": -32.0 * load}))
+			var block_sound := "defesa_luva"
+			match _defense(b, rd):
+				"check":
+					block_sound = "defesa_canela"
+				"parry":
+					block_sound = "resvala"
+				_:
+					if z == "body" or kb0 in KICKS or kb0 in SPIN_KICKS:
+						block_sound = "defesa_braco"
+			_sound(block_sound, -13.5 + minf(5.0, stopped * 6.5), "hit", 0.05, 0.04)
 			# Suor onde o golpe parou: na luva, no antebraço ou na canela de quem defendeu.
-			var bp := tip if tip != Vector2.INF else pt
+			var bp := tip if tip.is_finite() else pt
 			var kb := String(b.get("k", ""))
 			var heavy := 1.0 if (kb in KICKS or kb in SPIN_KICKS) else 0.6
-			_fx.append({"t": 0.0, "kind": "block", "x": bp.x, "y": -bp.y, "pw": heavy, "v": -rd.dir, "z": z, "seed": _rng.randi() % 1000})
+			var block_seed := _rng.randi() % 1000
+			if tip.is_finite() and _guard_contact(rd, j, bp, z):
+				var local_wet := minf(1.0, rd.sheen * 0.74 + (rigs[1 - d] as Rig2D).sheen * 0.26)
+				_emit_sweat(d, bp, z, heavy * stopped, motion.y, local_wet, block_seed, true)
 			if heavy > 0.9 and time_scale < 2.0 and _queue.size() < 3 and not AppSettings.reduce_motion:
 				# Canela na canela (ou no braço): o chute também "trava" um instante na defesa.
 				_hitstop = maxf(_hitstop, 0.04)
@@ -6520,22 +9848,29 @@ func _impact() -> void:
 		return
 	_damage_state(b)
 	_last_hit_at = _rec_clock
-	var quality := float(b.get("quality", 0.9))
+	if z == "head" and type == "golpe":
+		_act["release_origin"] = j.head
+	var quality := clampf(float(b.get("quality", 0.9)),0.0,1.0)
 	var dmg := float(b.get("dmg", 0.3))
 	var impulse := lerpf(0.48, 1.06, quality)
-	var away := -rd.dir
+	var response := _reaction_load(b)
+	if type == "golpe" and z == "head":
+		# Componente tangencial gira a cabeça. O pescoço e o tórax cedem depois.
+		var off_axis := clampf((pt.y - float(j.head.y)) / (Rig2D.R_HEAD * float(j.U)), -1.0, 1.0)
+		_act.head_axis = _head_axis(String(b.get("k","")),motion.y,off_axis)
+		_jolt(d, {"rib": -2.4 * absf(off_axis) * dmg})
 	if bool(st.get("cage", false)):
 		_fence_wob = maxf(_fence_wob, 0.25 + 0.35 * minf(1.0, dmg))
 	_jolt(d, {"spine": (210.0 if z == "body" else -105.0) * dmg, "rib": -8.0 * dmg})
-	rd.flash = clampf(0.25 + dmg * 0.35, 0.0, 0.7)
+	rd.flash = clampf(dmg * 0.082, 0.0, 0.14)
 	# Careta: no rosto fecha o olho na hora; no corpo e na perna, a dor chega um pouco menor. Quem
 	# sorri quando apanha (o jeito dele na ficha) fecha o olho e logo abre um sorriso de canto.
-	rd.wince = maxf(rd.wince, clampf((0.6 if z == "head" else 0.38) + dmg * 0.4, 0.0, 1.0))
+	rd.wince = maxf(rd.wince, clampf((0.14 + response * 0.73) * (1.0 if z == "head" else 0.71), 0.0, 1.0))
 	if bool(rd.manner.get("smile_hit", false)) and dmg < 1.0:
 		rd.wince = minf(rd.wince, 0.55)
 		rd.smirk = 1.5
 	if String(st["pos"]) != "chao":
-		var pk := _recoil(d, String(b.get("k", "")), z, (0.29 + dmg * 0.86) * impulse, false)
+		var pk := _recoil(d, String(b.get("k", "")), z, (0.29 + dmg * 0.86) * impulse, false, motion)
 		_impact_momentum[d] = minf(2.0, 0.26 * float(_impact_momentum[d]) + pk)
 		match z:
 			"body":
@@ -6543,47 +9878,85 @@ func _impact() -> void:
 			"leg":
 				_jolt(d, _resolve(rd, rd.dir, {"Ll_k": 330.0 * pk, "Ll_h": -120.0 * pk, "crouch": 1.0 * pk, "torso": 70.0 * pk}))
 			_:
-				var strike := String(b.get("k", ""))
-				var rising := strike in ["uppercut", "uppercut_frente", "jab_ascendente", "cotovelada_ascendente"]
-				var arc := strike.begins_with("gancho") or strike.begins_with("cruzado") or strike in SPINS or strike in KICKS
-				var turn := (-1.0 if strike.ends_with("_tras") or strike in SPINS else 1.0) * (235.0 if arc else 70.0)
-				var nod := -0.28 if strike == "cotovelada_descendente" else (1.16 if rising else (0.58 if arc else 0.87))
+				var axis: Vector2 = _act.get("head_axis",Vector2(0.8,0.0))
+				var turn := 254.0 * axis.y
+				var nod := axis.x
+				# Só a última pancada limpa desse lado alimenta a queda.
+				# Não altera o evento compartilhado pela transmissão e a TV.
+				var elevation := clampf(-motion.y * 0.59 + (0.41 if nod > 0.97 else (-0.38 if nod < 0.0 else 0.0)), -1.0, 1.0)
+				_last_contact[d] = {"action":_act_n, "time":_time, "lift":elevation, "drive":absf(motion.x),
+					"turn":clampf(turn * pk / 272.0, -1.0, 1.0)}
 				_jolt(d, {"head": -480.0 * pk * nod, "torso": -155.0 * pk, "x": -2.1 * pk, "na_s": -150.0 * pk,
-					"fa_s": -110.0 * pk, "tw": turn * pk, "crouch": pk * (0.5 if arc else 0.17)})
+					"fa_s": -110.0 * pk, "tw": turn * pk, "crouch": pk * (0.5 if absf(axis.y) > 0.5 else 0.17)})
 		if String(st["pos"]) == "solto":
 			_cx = clampf(_cx + away * dmg * 0.35, -ARENA + 4.0, ARENA - 4.0)
 	elif type == "gnp":
 		# No chão o apoio limita o recuo. O tronco absorve e a cabeça roda.
 		var recoil := minf(1.0, dmg * impulse / rd.inertia)
+		if b.has("impulse"):
+			recoil = lerpf(recoil, float(b.impulse), 0.54)
+		var source: Rig2D = rigs[1 - d]
+		source.secondary_impact(float(b.get("recoil", 0.14)) * 0.86, "body")
+		rd.secondary_impact(recoil * 0.61, z)
 		_jolt(d, {"head": -105.0 * recoil if z == "head" else 18.0 * recoil,
 			"tw": (82.0 if b.get("gk") == "martelo" else -60.0) * recoil, "rib": -11.0 * recoil})
-	_fx.append({"t": 0.0, "kind": "hit", "x": fx, "y": fy, "pw": dmg * impulse, "z": z, "v": away, "seed": _rng.randi() % 1000})
-	if (z == "head" and dmg > 0.45) or (rd.sheen > 0.55 and dmg > 0.65):
-		_fx.append({"t": 0.0, "kind": "sweat", "x": fx, "y": fy, "pw": clampf(0.4 + dmg * 0.5, 0.5, 1.4), "v": away, "seed": _rng.randi() % 1000})
+	# A zona comprimida acompanha a anatomia. Já as gotas ficam no
+	# espaço da arena a partir do instante em que se soltam.
+	var hit_seed := _rng.randi() % 1000
+	var wet := rd.sheen * clampf(0.18 + dmg * impulse, 0.0, 1.0)
+	var water_seed := _rng.randi() % 1000 if wet > 0.095 and z != "leg" else hit_seed
+	var contact := Vector2(fx, -fy)
+	var basis := _skin_frame(rd, j, surface)
+	var local := basis.affine_inverse() * contact
+	# Não soltar partículas de uma luva que ainda está no ar. O resultado
+	# do lance e o dano foram decididos pela simulação, não pelo efeito.
+	var tip_contact := tip.is_finite() and contact.distance_squared_to(tip) < 0.25 and _touches_skin(local, surface)
+	# A energia absorvida pela pele já vem da simulação. O valor anterior
+	# continua disponível nos replays que só guardaram dano e qualidade.
+	var transferred := lerpf(dmg * impulse, clampf(float(b.get("impulse", dmg * impulse)), 0.0, 1.6), 0.39)
+	var glanced := String(b.get("impact_kind", "")) == "glance"
+	if tip_contact:
+		_fx.append({"t": 0.0, "kind": "hit", "x": fx, "y": fy, "pw": transferred, "z": surface,
+			"v": away, "seed": hit_seed, "side": d, "local": local, "slope": motion.y})
+		_emit_sweat(d, contact, z, transferred, motion.y, wet, water_seed, false)
 	var site := int(b.get("contact_site", -1))
+	if site >= FightDamage.SITES.size():
+		site = -1
 	var active := rd.local_flow(site) if site >= 0 else rd.bleed
 	if z == "head" and active > 0.09 and AppSettings.injuries == 0:
-		var kind := String(b.get("k", ""))
-		if type == "gnp" or (kind not in KICKS and kind not in SPINS and not kind.begins_with("cotovelada")):
-			var attacker: Rig2D = rigs[1 - d]
-			attacker.glove_blood = minf(0.85, attacker.glove_blood + active * 0.11)
-		if type == "gnp" or String(st["pos"]) == "clinch":
-			var close_r: Rig2D = rigs[1 - d]
-			close_r.smear = minf(1.0, close_r.smear + active * 0.07)
-		var flow := clampf(active * (0.48 + dmg * 0.52), 0.09, 1.0)
-		var up := ((j["head"] as Vector2) - (j["neck"] as Vector2)).normalized()
-		var front := Vector2(-up.y, up.x) * rd.dir
+		var sd := _rng.randi() % 1000
 		var wound: Vector2 = FightDamage.SITES[site] if site >= 0 else rd.wound
-		var wound_origin := (j["head"] as Vector2) + (front * wound.x + up * wound.y) * Rig2D.R_HEAD * float(j["U"])
-		var spray := {"t": 0.0, "kind": "blood", "x": wound_origin.x, "y": -wound_origin.y, "pw": flow, "v": away, "seed": _rng.randi() % 1000}
-		_fx.append(spray)
+		var wound_origin := basis * (rd.wound_anchor(wound) * Rig2D.R_HEAD)
+		# Uma luva ou o contato lateral da canela podem cobrir a ferida.
+		# Partículas e transferência não aparecem com a mão ainda no ar.
+		if tip_contact and contact.distance_to(wound_origin) < 0.79 * float(j.U):
+			var kind := String(b.get("k", b.get("gk", "")))
+			var attacker: Rig2D = rigs[1 - d]
+			var load := minf(1.0, active * (0.62 + 0.67 * transferred) * (0.58 if glanced else 1.0))
+			var glove := kind not in KICKS and kind not in SPINS and not kind.begins_with("cotovel") and not kind.begins_with("joelh")
+			if glove:
+				attacker.glove_blood = minf(0.85, attacker.glove_blood + load * 0.11)
+			if type == "gnp" or String(st["pos"]) == "clinch":
+				attacker.smear = minf(1.0, attacker.smear + load * 0.07)
+			var flow := clampf(load * (0.28 + 0.61 * transferred), 0.033, 1.0)
+			var angle := -0.18
+			if kind.contains("uppercut") or kind.contains("ascendente"):
+				angle = -0.75
+			elif type == "gnp" or kind.contains("descendente"):
+				angle = 0.62
+			angle = lerpf(angle, asin(clampf(motion.y, -0.93, 0.93)), 0.71 if glanced else 0.39)
+			var drift := clampf(float(_vel[d]) * 0.46, -1.6, 1.6)
+			var spray := {"speed_k": _ejection_speed(d, transferred), "angle": angle, "drift": drift, "t": 0.0,
+				"kind": "blood", "x": wound_origin.x, "y": -wound_origin.y, "pw": flow, "v": away, "seed": sd, "film": true}
+			_liquid_origin(rd, spray)
+			_fx.append(spray)
 	_hype = minf(1.0, _hype + 0.1 + dmg * 0.22)
 	_punch = maxf(_punch, clampf(dmg * 0.7, 0.0, 1.0))
 	if quality > 0.54 and dmg > 0.55 and time_scale < 2.0 and _queue.size() < 4 and not AppSettings.reduce_motion:
-		_hitstop = clampf(0.013 + dmg * 0.041 * impulse, 0.028, 0.076)
+		_hitstop = clampf(0.007 + dmg * 0.027 * impulse, 0.021, 0.05)
 	elif quality > 0.25 and dmg > 0.12 and time_scale < 2.0 and _queue.size() < 3 and not AppSettings.reduce_motion:
 		# Até o golpe médio "trava" um instante no contato: o olho vê que entrou.
-		_hitstop = maxf(_hitstop, 0.011 + dmg * 0.023)
+		_hitstop = maxf(_hitstop, 0.007 + dmg * 0.015)
 	if dmg > 0.35 and not AppSettings.reduce_motion:
 		_kick_v += away * minf(1.6, dmg) * 2.6
 		_punch = maxf(_punch, clampf(dmg * 0.9, 0.0, 1.0))
@@ -6591,17 +9964,12 @@ func _impact() -> void:
 		_shake = maxf(_shake, minf(1.0, dmg * 0.5))
 		if z == "head":
 			Sfx.vibrate(25)
-	if z == "head" and dmg > 1.1:
-		_flash = maxf(_flash, minf(1.0, dmg * 0.55))
 	if dmg >= 0.95:
 		_highlight(dmg * (4.0 if z == "head" else 2.5))
-	if dmg >= 1.3 and _hitstop > 0.0:
-		# Golpe enorme: quadro de impacto (a tela escurece e riscos correm para o ponto do golpe).
-		_slam = Vector2(fx, fy)
-		_slam_t = 0.15
-	_hit_sound(type, String(b.get("k", "")), z, dmg * impulse)
-	if bool(st.get("cage", false)) and dmg > 0.5 and String(st["pos"]) != "chao":
-		_sound("grade", -12.0 + minf(4.0, dmg * 3.0), "grade", 0.5, 0.05)
+	_hit_sound(type, String(b.get("k", "")), z, dmg * impulse, quality)
+	# Só há resposta da tela quando a pancada empurra o defensor contra ela.
+	if not ring and st.cage and _cage_side * away > 0.0 and st.pos != "chao" and dmg * impulse > 0.76:
+		_sound("grade", -14.0 + minf(3.0, dmg * 2.0), "grade", 0.65, 0.035)
 
 
 # --- Desenho -------------------------------------------------------------------------------
@@ -6619,7 +9987,7 @@ func _view(pos: Vector2 = Vector2.ZERO, scale: Vector2 = Vector2.ONE) -> void:
 ## O eixo da impressão na lona gira no plano do piso antes de ser achatado
 ## pela perspectiva. A escala vertical da arte é independente da rotação.
 func _mat_view(center: Vector2, height: float) -> void:
-	var k := EYE_H / CAM_D
+	var k := _lens_height / _lens_distance
 	var dx := Vector2(_yaw_c, -_yaw_s * k)
 	var dy := Vector2(_yaw_s / k, _yaw_c) * height
 	_ci.draw_set_transform_matrix(Transform2D(dx * _vzd, dy * _vzd, _vo + center * _vzd))
@@ -6635,14 +10003,17 @@ func _frame_setup() -> bool:
 	# A escala vem da altura; num quadro alto demais (tablet deitado) a largura segura, para os
 	# dois lutadores caberem, e o que sobra em cima é o teto escuro do ginásio.
 	_U = minf(h / 9.6, w / 12.5)
-	_ground = h * 0.88
+	var tall_score: bool = bug.get("title", "") != "" or (_broadcast.style == CompetitionTV.TICKET and not _ufc())
+	_ground = h * ((0.827 if tall_score else 0.851) if not bug.is_empty() else 0.88)
 	var yaw := 0.0 if AppSettings.reduce_motion or ring else _azimuth
 	_yaw_c = cos(yaw)
 	_yaw_s = sin(yaw)
-	_sh = Vector2(sin(_rt * 70.0), cos(_rt * 53.0)) * _shake * _U * 0.18 + Vector2(_kick * _U, absf(_kick) * _U * 0.15)
+	_sh = Vector2(sin(_rt * 39.0), cos(_rt * 31.0)) * _shake * _U * 0.075 + Vector2(_kick * _U, absf(_kick) * _U * 0.09)
+	if AppSettings.reduce_motion:
+		_sh = Vector2.ZERO
 	_sh += _handheld() * _U
 	# O tranco do golpe forte fecha um pouco o quadro (e dá folga para o tremor nas bordas).
-	_vzd = _vz * (1.0 + 0.045 * _punch) + 0.03 * minf(1.0, _shake)
+	_vzd = _vz if AppSettings.reduce_motion else _vz * (1.0 + 0.008 * _punch) + 0.005 * minf(1.0, _shake)
 	_vo = Vector2(w * 0.5, _ground) * (1.0 - _vzd) + Vector2(0.0, _vy * h) + _sh
 	return true
 
@@ -6663,6 +10034,8 @@ func _build_layers() -> void:
 	var cine := AppSettings.cinema
 	_lay_back = _add_layer(PaintLayer.new())
 	(_lay_back as PaintLayer).paint = _paint_back
+	_lay_back.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	_lay_back.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	if cine:
 		_add_copy()
 		_lay_dof = _add_layer(ColorRect.new()) as ColorRect
@@ -6670,6 +10043,12 @@ func _build_layers() -> void:
 	_lay_actors = _add_layer(PaintLayer.new())
 	(_lay_actors as PaintLayer).paint = _paint_actors
 	_lay_actors.material = StageFX.actors()
+	# A textura dos corpos termina nas bordas do atlas. O arame em
+	# primeiro plano precisa repetir sem alterar a amostragem do corpo.
+	_lay_rail = _add_layer(PaintLayer.new())
+	(_lay_rail as PaintLayer).paint = _paint_rail
+	_lay_rail.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	_lay_rail.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	if cine:
 		_add_copy()
 		_lay_grade = _add_layer(ColorRect.new()) as ColorRect
@@ -6698,6 +10077,8 @@ func _paint_back(ci: CanvasItem) -> void:
 	if not _frame_setup():
 		return
 	if _walk_on():
+		if _lay_dof != null:
+			(_lay_dof.material as ShaderMaterial).set_shader_parameter("floor_view", Vector4.ZERO)
 		_wk.paint_back(ci)
 		return
 	_ci = ci
@@ -6712,6 +10093,14 @@ func _paint_back(ci: CanvasItem) -> void:
 	_ci = self
 	if _lay_dof != null:
 		var m := _lay_dof.material as ShaderMaterial
+		m.set_shader_parameter("viewport_size", size)
+		m.set_shader_parameter("floor_view", Vector4(_vo.x + 0.5 * w * _vzd, _vo.y + _ground * _vzd, _U * _vzd, _cam))
+		m.set_shader_parameter("lens", Vector4(_lens_distance, _lens_height, OCT_R, 1.0 if ring else 0.0))
+		m.set_shader_parameter("turn", Vector2(_yaw_c, _yaw_s))
+		m.set_shader_parameter("house", 0.64 + 0.18 * production)
+		m.set_shader_parameter("portrait_lens", _lens_focus)
+		m.set_shader_parameter("key_tint", Vector3(_light_a.r, _light_a.g, _light_a.b))
+		m.set_shader_parameter("fill_tint", Vector3(_light_b.r, _light_b.g, _light_b.b))
 		m.set_shader_parameter("y_feet", (_vo.y + (_ground - _U * 0.2) * _vzd) / h)
 		m.set_shader_parameter("y_base", (_vo.y + _proj(0.0, 0.0, OCT_R).y * _vzd) / h)
 		m.set_shader_parameter("y_top", (_vo.y + _proj(0.0, FENCE_H + 0.3, OCT_R).y * _vzd) / h)
@@ -6730,16 +10119,175 @@ func _draw_presentation(ox: float) -> void:
 		return
 	var joints := promoter.joints(x, floor_y, u)
 	var middle: Vector2 = (joints.na_wr + joints.fa_wr) * 0.5 + Vector2(promoter.dir * 0.22, 0.04) * u
-	var tip := Vector2(promoter.dir * 0.72, 0.12 + 0.044 * sin(promoter.px * 2.4)) * u
-	var band := PackedVector2Array([middle + Vector2(-tip.x, tip.y), middle, middle + tip])
-	_ci.draw_polyline(band, Color("#141516", opacity), u * 0.39, true)
-	_ci.draw_polyline(band, Color("#B88E4D", opacity), u * 0.036, true)
-	for i in 3:
-		var plate := middle + Vector2((i - 1) * u * 0.49, absf(i - 1) * tip.y * 0.68)
-		var k := u * (0.337 if i == 1 else 0.143)
-		for ring_k in [1.0, 0.86, 0.65, 0.36]:
-			var gold := Color("#ECBC5F") if ring_k == 0.86 or ring_k == 0.36 else Color("#483421")
-			_ci.draw_colored_polygon(Rig2D._oval(plate, Vector2.RIGHT * k * ring_k, Vector2.UP * k * ring_k, 8), Color(gold, opacity))
+	var champ: Rig2D = rigs[_winner]
+	var j := champ.joints(ox, _ground, _U)
+	var buckle: Vector2 = j.hip + Vector2(champ.dir * 0.25, -0.48) * _U
+	var fit := smoothstep(2.36, 3.22, _ann)
+	middle = middle.lerp(buckle, fit)
+	# As pontas pendem durante o percurso e fecham atrás do quadril.
+	var band := PackedVector2Array()
+	var sag := (0.22 + 0.048 * sin(promoter.px * 2.4)) * (1.0 - fit)
+	for i in 13:
+		var side := (i - 6.0) / 6.0
+		band.append(middle + Vector2(side * lerpf(0.94, 0.49, fit), side * side * sag) * u)
+	_ci.draw_polyline(band, Color("#161213", opacity), u * 0.39, true)
+	for edge in [-1.0, 1.0]:
+		var seam := PackedVector2Array()
+		for point in band:
+			seam.append(point + Vector2(0, edge * u * 0.146))
+		_ci.draw_polyline(seam, Color("#BB9154", opacity), maxf(0.7, u * 0.023), true)
+	for i in [1, 2, 10, 11]:
+		_ci.draw_circle(band[i], u * 0.056, Color("#E7BB62", opacity))
+	if _league_art != "":
+		var plate := BeltArt.league_plate(_league_art)
+		_ci.draw_set_transform_matrix(promoter.view * Transform2D(0.04 * sin(promoter.px * 2.4) * (1.0 - fit), middle))
+		OrgMarks.draw_centered(_ci, plate, Vector2.ZERO, u * 0.8, Color(1,1,1,opacity))
+		_view()
+	elif opacity > 0.38:
+		ChampBelt.draw_plate(_ci, middle, u * 0.36, 0.04 * sin(promoter.px * 2.4) * (1.0 - fit), _mark, _org, promoter.view)
+
+
+## A luz da entrada reencontra o atleta quando o locutor o apresenta e
+## depois da leitura do resultado. Mantém os fachos atrás dos corpos.
+func _presentation_light(ox: float) -> void:
+	if production == 0 or not replay.is_empty() or _walk_on() or _loc_on() or _iv != null:
+		return
+	var i := _winner
+	var k := smoothstep(2.53, 3.29, _ann) * (1.0 - smoothstep(6.16, 7.14, _ann))
+	var ip := _intro_p()
+	if ip >= 0.0 and ip < 0.44:
+		i = _intro_who(ip)
+		var ep := fposmod(ip, 0.22) / 0.22
+		k = smoothstep(0.42, 0.67, ep) * (1.0 - smoothstep(0.94, 1.0, ep))
+	if i < 0 or k <= 0.0:
+		return
+	var performer: Rig2D = rigs[i]
+	var tint := Color("#ff4251") if i == 0 else Color("#378ffd")
+	if (_ann > 0.0 and _ann_belt) or (ip >= 0.0 and performer.kit_title):
+		tint = Color("#ffcf70")
+	var u := _U * performer.height_k
+	var origin := Vector2(ox + performer.px * _U, _ground)
+	var power := k * (1.0 if production == 2 else 0.56)
+	Walkout._halo(_ci, origin, Vector2(3.87, 0.76) * u, Color(tint.lightened(0.58), power * 0.38))
+	for dx: float in [-1.0, 1.0]:
+		var source := origin + Vector2(dx * 3.17, -5.23) * u
+		var top := origin + Vector2(-dx * 2.43, -12.1) * u
+		var spill := Vector2.RIGHT * 1.72 * u
+		var beam := Color(tint.lightened(0.29), 0.19 * power)
+		var clear := Color(beam, 0.0)
+		for edge: float in [-1.0, 1.0]:
+			var line := spill * edge
+			_quad(PackedVector2Array([source, source + line * 0.18, top + line, top]),
+				PackedColorArray([beam, clear, clear, Color(beam, 0.02 * power)]))
+		Walkout._halo(_ci, source, Vector2(5.17, 4.26) * u, Color(tint, 0.32 * power))
+		Walkout._halo(_ci, source, Vector2(1.12, 1.06) * u, Color(tint.lightened(0.32), 0.56 * power))
+		Walkout._halo(_ci, source, Vector2(2.51, 0.044) * u, Color(tint.lightened(0.49), 0.63 * power))
+		for b in 3:
+			_ci.draw_circle(source + Vector2.RIGHT * (b - 1) * 0.18 * u, 0.07 * u, Color(1.0, 1.0, 1.0, power), true, -1.0, true)
+
+
+## Uma textura pequena para a penumbra e o brilho difuso. O palco envia
+## os segmentos de uma vez, sem ler a tela nem criar um material por pé.
+static var _soft_spot: Texture2D
+var _spot_points := PackedVector2Array()
+var _spot_colors := PackedColorArray()
+var _spot_uv := PackedVector2Array()
+var _spot_idx := PackedInt32Array()
+
+
+func _light_spot(center: Vector2, x: Vector2, y: Vector2, color: Color) -> void:
+	if color.a < 0.004:
+		return
+	var i := _spot_points.size()
+	_spot_points.append(center - x - y)
+	_spot_points.append(center + x - y)
+	_spot_points.append(center + x + y)
+	_spot_points.append(center - x + y)
+	for k in 4:
+		_spot_colors.append(color)
+	# Índices e coordenadas são iguais nas luzes e nas sombras.
+	# Expande a reserva só ao superar o número de manchas já visto.
+	if _spot_uv.size() <= i:
+		_spot_uv.append_array(PackedVector2Array([Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN]))
+		_spot_idx.append_array(PackedInt32Array([i, i+1, i+2, i, i+2, i+3]))
+
+
+func _emit_spots() -> void:
+	if _spot_points.is_empty():
+		return
+	if not _soft_spot:
+		var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+		for i in 64:
+			for j in 64:
+				var v := (Vector2(i,j) - Vector2(31.5,31.5)) / 31.0
+				var a := maxf(0.0, 1.0 - v.length_squared())
+				img.set_pixel(i,j,Color(1,1,1,a*a*a))
+		img.generate_mipmaps()
+		_soft_spot = ImageTexture.create_from_image(img)
+	var n := _spot_points.size()
+	var full := n == _spot_uv.size()
+	var idx := _spot_idx if full else _spot_idx.slice(0, (n >> 2) * 6)
+	var uv := _spot_uv if full else _spot_uv.slice(0, n)
+	RenderingServer.canvas_item_add_triangle_array(_ci.get_canvas_item(), idx, _spot_points,
+		_spot_colors, uv, PackedInt32Array(), PackedFloat32Array(), _soft_spot.get_rid())
+	_spot_points.clear()
+	_spot_colors.clear()
+
+
+## Sombra de contato sobre a pintura da lona. A mesma projeção das pernas
+## distingue o pé mais próximo do mais distante e conserva a ponta no
+## piso quando o calcanhar sobe. A abertura acompanha a altura da luz.
+func _floor_contact(rig: Rig2D, lens: Vector3, project: bool) -> void:
+	var j := rig.joints(lens.x, lens.y, lens.z)
+	if project:
+		rig.project_feet(j, lens.x, lens.z, Vector3(_cam, _lens_height, _lens_distance))
+	var u := float(j.U)
+	var angle := clampf(_lens_height / _lens_distance, 0.21, 0.62)
+	var key := Vector2(0.42, 0.58).rotated(_azimuth)
+	key.y *= -angle
+	var ink := Color("#050912")
+	var hip: Vector2 = j.hip
+	var low := 1.0 - smoothstep(0.48, 1.95, (lens.y - hip.y) / u)
+	for side: String in ["nl", "fl"]:
+		var ground := float(j.get(side + "_gy", lens.y))
+		var ankle: Vector2 = j[side + "_an"]
+		var toe: Vector2 = j[side + "_toe"]
+		var knee: Vector2 = j[side + "_kn"]
+		var heel := 1.0 - smoothstep(0.01, 0.3, (ground - ankle.y) / u)
+		var ball := 1.0 - smoothstep(0.01, 0.24, (ground - toe.y) / u)
+		var touch := Vector2(lerpf(ankle.x, toe.x, 0.5 + 0.41 * (ball - heel)), ground)
+		_light_spot(touch, Vector2.RIGHT * u * (0.84 + 0.31 * minf(heel,ball)),
+			Vector2.DOWN * u * angle * 0.84, Color(ink, 0.43 * maxf(heel,ball)))
+		if not AppSettings.cinema:
+			continue
+		var contact := minf(heel,ball)
+		var sole := Vector2(ankle.x + 0.19 * (ankle.x - toe.x), ground)
+		var front := Vector2(toe.x + rig.dir * 0.084 * u, ground)
+		var narrow := Vector2.DOWN * maxf(1.2, u * angle * 0.251)
+		_light_spot(sole, Vector2.RIGHT * 0.37 * u, narrow, Color(ink, 0.74 * heel))
+		_light_spot(front, Vector2.RIGHT * 0.44 * u, narrow, Color(ink, 0.76 * ball))
+		_light_spot(touch, Vector2.RIGHT * 0.68 * u, narrow, Color(ink, 0.42 * contact))
+		# Duas pernas ligam a área de apoio à sombra da bacia.
+		var kneel := 1.0 - smoothstep(0.23, 0.7, (ground - knee.y) / u)
+		var p := Vector2(ankle.x, ground) + key * maxf(0.0, ground - ankle.y)
+		var q := Vector2(knee.x, lerpf(ground, lens.y, 0.4)) + key * maxf(0.0, ground - knee.y)
+		var delta := q - p
+		var axis := delta.normalized() if delta.length_squared() > 0.1 else Vector2.RIGHT
+		_light_spot(p.lerp(q, 0.55), delta * 0.96 + axis * u * 0.41, axis.orthogonal() * u * 0.32,
+			Color(ink, 0.20 * (0.5 + 0.5 * maxf(heel,ball))))
+		_light_spot(Vector2(knee.x,lens.y), Vector2.RIGHT * u * 0.72, narrow * 2.6, Color(ink, 0.49 * kneel))
+	if not AppSettings.cinema:
+		return
+	var neck: Vector2 = j.neck
+	var seat := Vector2(hip.x, lens.y)
+	var point := Vector2(neck.x, lens.y)
+	var a := seat + key * maxf(0.0, lens.y - hip.y)
+	var b := point + key * maxf(0.0, lens.y - neck.y)
+	var across := Vector2.RIGHT * u * (1.68 + 0.41 * low)
+	var back := Vector2.DOWN * u * angle * 2.3
+	_light_spot(a.lerp(b, 0.51), across + (b-a) * 0.28 * signf(b.x-a.x), back, Color(ink, 0.18 + 0.11 * low))
+	_light_spot(seat.lerp(point, 0.58), across, back * 0.64, Color(ink, 0.27 * low))
+	_light_spot(point, across * 0.77, back * 0.33, Color(ink, 0.54 * low))
 
 
 ## Quem está no octógono (e o que fica na frente dele): sangue na lona, árbitro, cantos, médico,
@@ -6752,39 +10300,80 @@ func _paint_actors(ci: CanvasItem) -> void:
 		_walk_fx()
 		return
 	_ci = ci
-	var w := size.x
-	var h := size.y
 	_view()
 	var ox := _origin_x()
 	# Sangue na lona.
 	for stn: Dictionary in stains:
 		if AppSettings.injuries != 0:
 			break
-		var sp := Vector2(ox + float(stn["x"]) * _U, _ground - _U * 0.55 + float(stn["z"]) * _U * 0.5)
-		var sw := float(stn["w"]) * _U
-		var wet := maxf(0.0, 1.0 - float(stn.get("age", 0.0)) / 30.0)
-		var stain := Color(0.27, 0.042, 0.044, 0.66).lerp(Color(0.59, 0.023, 0.037, 0.84), wet)
+		var yaw := float(stn.get("yaw", 0.0))
+		var floor_pt := Vector2(float(stn.x), float(stn.get("depth", 0.0))).rotated(-yaw)
+		var sp := _proj(floor_pt.x, 0.0, floor_pt.y)
+		var plane_depth := floor_pt.y * _yaw_c + floor_pt.x * _yaw_s
+		var sw := maxf(0.55, float(stn.w) * _U * _lens_distance / (_lens_distance + plane_depth))
+		var age := float(stn.get("age", 0.0))
+		if stn.get("drop", false):
+			# Ao tocar a lona, alarga depressa, recua e seca de fora para dentro.
+			sw *= 0.46 + 0.54 * smoothstep(0.0, 0.063, age) + 0.29 * sin(PI * minf(1.0, age / 0.17))
+		var wet := exp(-float(stn.get("age", 0.0)) * 0.145)
+		var stain := Color(0.215, 0.061, 0.049, 0.61).lerp(Color(0.45, 0.014, 0.024, 0.9), wet)
 		if bool(stn.get("pool", false)):
 			# Poça: mais escura no meio, borda irregular e um brilho molhado de refletor.
 			_ci.draw_colored_polygon(Rig2D._oval(sp, Vector2(sw * 1.15, 0), Vector2(0, sw * 0.34), 16), Color(stain, 0.53))
 			_ci.draw_colored_polygon(Rig2D._oval(sp + Vector2(-sw * 0.1, 0), Vector2(sw * 0.75, 0), Vector2(0, sw * 0.22), 14), Color(0.3, 0.01, 0.02, 0.7))
 			_ci.draw_colored_polygon(Rig2D._oval(sp + Vector2(-sw * 0.25, -sw * 0.06), Vector2(sw * 0.22, 0), Vector2(0, sw * 0.04), 8), Color(1.0, 0.75, 0.7, 0.18 * wet))
 			continue
-		_ci.draw_colored_polygon(Rig2D._oval(sp, Vector2(sw, 0), Vector2(0, sw * 0.3), 12), stain)
-		_ci.draw_colored_polygon(Rig2D._oval(sp + Vector2(sw * 0.8, sw * 0.09), Vector2(sw * 0.35, 0), Vector2(0, sw * 0.1), 8), Color(stain, 0.54))
-		if sw > 2.0:
-			var axis := Vector2.from_angle(float(stn["x"]) * 17.0)
-			axis.y *= 0.43
-			_ci.draw_circle(sp + axis * sw * 1.65, sw * 0.19, stain)
-			_ci.draw_circle(sp - axis * sw * 1.27, sw * 0.12, stain)
+		var speed := float(stn.get("speed", 0.0))
+		var fall_dir := Vector2.RIGHT.rotated(-yaw)
+		var edge := _proj(floor_pt.x + fall_dir.x, 0.0, floor_pt.y + fall_dir.y)
+		var axis := (edge - sp).normalized() * sw * (1.0 + minf(absf(speed), 4.0) * 0.17)
+		var across := -axis.normalized().orthogonal() * maxf(0.43, sw * clampf(_lens_height / (_lens_distance + plane_depth), 0.15, 0.53))
+		if stn.get("drop", false) and sw > 1.1:
+			var seed_v := int(stn.seed)
+			var advance := smoothstep(0.013, 0.18, age)
+			for idx in 5:
+				var angle := (float(idx) + _hash01(seed_v, idx) * 0.71) * TAU / 5.0
+				var radial := axis * cos(angle) + across * sin(angle)
+				var where := sp + radial * (1.0 + advance * (0.35 + 1.36 * _hash01(idx, seed_v)))
+				where.y -= sw * 0.85 * sin(PI * advance)
+				_ci.draw_circle(where, maxf(0.39, sw * (0.06 + 0.14 * _hash01(idx+1, seed_v))), Color(stain, stain.a * 0.79))
+			_ci.draw_colored_polygon(Rig2D._oval(sp, axis * 1.31, across * 1.28, 10), Color(0.34, 0.032, 0.04, 0.17))
+		_ci.draw_colored_polygon(Rig2D._oval(sp, axis, across, 10), stain)
+		if sw > 1.5:
+			var sd := int(stn.get("seed", 0))
+			var sgn := -1.0 if speed < 0 else 1.0
+			_ci.draw_colored_polygon(Rig2D._oval(sp + axis * sgn * 0.82, axis * 0.58, across * 0.63, 8), Color(stain, stain.a * 0.68))
+			for k in 3:
+				var offset := axis * sgn * (0.58 + 1.83 * _hash01(sd, k)) + across * (4.0 * _hash01(sd, k + 4) - 2.0)
+				_ci.draw_circle(sp + offset, maxf(0.33, sw * (0.08 + 0.12 * _hash01(sd, k + 7))), stain)
+			if wet > 0.1:
+				_ci.draw_line(sp - across * 0.5 - axis * 0.38, sp - across * 0.5, Color(0.92, 0.68, 0.62, 0.47 * wet), 0.68, true)
+	_presentation_light(ox)
+	var layered_floor := replay.is_empty() and (not _sub_draw.is_empty() or not _hold_draw.is_empty())
+	for athlete: Rig2D in rigs:
+		var lens := _project_athlete(athlete, ox)
+		if layered_floor:
+			lens = Vector3(ox, _ground + float(athlete.pose.get("zz", 0.0)) * _U * 0.35, _U)
+		_floor_contact(athlete, lens, not layered_floor)
 	if promoter != null and _ann >= 0.0 and _ann <= 7.2 and replay.is_empty():
+		_emit_spots()
 		_draw_presentation(ox)
 	# Árbitro: um pouco mais atrás (menor e mais alto na tela).
 	if ref != null:
-		var ur := _U * 0.846
+		# O árbitro também se move no plano da lona. Compensa parte do
+		# deslocamento horizontal para conservar a leitura da arbitragem.
+		var ref_depth := _ref_depth()
+		var ur := _U * _lens_distance / (_lens_distance + ref_depth)
 		ref.view = Transform2D(0.0, Vector2(_vzd, _vzd), 0.0, _vo)
 		ref.rim_light = Color(0.72, 0.81, 0.94, 0.20)
-		ref.draw(_ci, ox + ref.px * (_U - ur), _ground - _U * 0.5, ur)
+		if AppSettings.cinema:
+			_floor_contact(ref, Vector3(ox + _cam * (_U - ur), _ground + _lens_height * (ur - _U), ur), false)
+		_emit_spots()
+		ref.draw(_ci, ox + _cam * (_U - ur), _ground + _lens_height * (ur - _U), ur)
+	else:
+		_emit_spots()
+	# As gotas que saíram para o fundo passam atrás das silhuetas.
+	_draw_sweat_pass(true)
 	# Intervalo: o banquinho de cada canto e os técnicos (um pouco atrás, como o árbitro).
 	for i in 2:
 		var sd := float(_seated[i])
@@ -6866,6 +10455,8 @@ func _paint_actors(ci: CanvasItem) -> void:
 	var xf := Transform2D(0.0, Vector2(_vzd, _vzd), 0.0, _vo)
 	for rr: Rig2D in rigs:
 		rr.view = xf
+		# A luz acompanha a orientação da lente e os refletores da arena.
+		rr.light_yaw = _azimuth
 		rr.rim_light = RIM_LIGHT if plan.is_empty() and String(st["pos"]) != "chao" else Color(0, 0, 0, 0)
 	if not plan.is_empty() and replay.is_empty():
 		# Chão: a cena diz quem passa por cima de quem, membro a membro.
@@ -6876,18 +10467,27 @@ func _paint_actors(ci: CanvasItem) -> void:
 		for i: int in order:
 			var rg: Rig2D = rigs[i]
 			var lens := _project_athlete(rg, ox)
-			rg.draw(_ci, lens.x, lens.y, lens.z, 1 if i == layered else 0)
+			rg.draw(_ci, lens.x, lens.y, lens.z, 1 if i == layered else 0, Vector3(_cam, _lens_height, _lens_distance))
 		if layered >= 0:
 			(rigs[layered] as Rig2D).draw(_ci, ox, _ground, _U, 2)
 	_draw_girl(ox, xf)
 	_draw_treatment(ox)
 	_draw_trail(ox)
 	_draw_fx(ox)
-	_draw_front_fence(w, h)
 	_ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	_draw_cage_cam(w, h)
 	_ci = self
 	_fx_params(ox)
+
+
+func _paint_rail(ci: CanvasItem) -> void:
+	if _walk_on() or not _frame_setup():
+		return
+	_ci = ci
+	_view()
+	_draw_front_fence(size.x, size.y)
+	_ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_cage_cam(size.x, size.y)
+	_ci = self
 
 
 ## Luz e cor da caminhada: a unidade e o chão do corredor, pouco suor (ainda não lutaram) e a
@@ -6895,6 +10495,7 @@ func _paint_actors(ci: CanvasItem) -> void:
 func _walk_fx() -> void:
 	if _lay_actors != null:
 		var m := _lay_actors.material as ShaderMaterial
+		m.set_shader_parameter("pressure", Vector4.ZERO)
 		m.set_shader_parameter("ground_y", _wk._gy)
 		m.set_shader_parameter("unit", _wk._Uw)
 		m.set_shader_parameter("ring_light", 0.0)
@@ -6919,6 +10520,7 @@ func _fx_params(ox: float) -> void:
 		m.set_shader_parameter("hips_x", Vector2(left.px, right.px))
 		m.set_shader_parameter("forearm_a", left.guard_axis)
 		m.set_shader_parameter("forearm_b", right.guard_axis)
+		_contact_material(m, ox)
 		m.set_shader_parameter("yaw", _azimuth)
 		m.set_shader_parameter("sheen", Vector2(0.2 + 0.58 * left.sheen, 0.2 + 0.58 * right.sheen))
 		m.set_shader_parameter("contrast", 0.78 + 0.13 * production)
@@ -6938,7 +10540,7 @@ func _fx_params(ox: float) -> void:
 		var fp := _vo + Vector2(ox + mid * _U, _ground - _U * 3.2) * _vzd
 		g.set_shader_parameter("focus", Vector2(clampf(fp.x / w, 0.3, 0.7), clampf(fp.y / h, 0.35, 0.7)))
 		g.set_shader_parameter("time_s", _rt)
-		g.set_shader_parameter("bloom", 0.42 + 0.5 * _flash)
+		g.set_shader_parameter("bloom", 0.42 + 0.12 * _flash)
 
 
 func _draw() -> void:
@@ -6950,38 +10552,51 @@ func _draw() -> void:
 		# Palco ainda sem camadas (montadas no setup): desenha tudo aqui.
 		_paint_back(self)
 		_paint_actors(self)
+		_paint_rail(self)
 	else:
 		_lay_back.queue_redraw()
 		_lay_actors.queue_redraw()
+		_lay_rail.queue_redraw()
 	_ci = self
 	var ox := _origin_x()
 	if _lay_grade == null:
 		_draw_vignette(w, h)
 	if _flash > 0.0:
-		# Clarão do golpe que entra limpo na cabeça.
-		_ci.draw_rect(Rect2(0, 0, w, h), Color(1.0, 0.98, 0.94, 0.16 * _flash))
-	if _slam_t > 0.0:
-		# Quadro de impacto: a tela escurece e riscos brancos correm das bordas para o golpe.
-		var ks := _slam_t / 0.15
-		var sp2 := _vo + Vector2(ox + _slam.x * _U, _ground - _slam.y * _U) * _vzd
-		_ci.draw_rect(Rect2(0, 0, w, h), Color(0.0, 0.0, 0.02, 0.3 * ks))
-		var diag := Vector2(w, h).length()
-		for i in 28:
-			var a := TAU * (float(i) + 0.5 * sin(float(i) * 12.9898)) / 28.0
-			var dv := Vector2(cos(a), sin(a))
-			var nv := Vector2(-dv.y, dv.x)
-			var r1 := diag * (0.24 + 0.14 * absf(sin(float(i) * 78.233)))
-			var wd := diag * (0.006 + 0.012 * absf(sin(float(i) * 37.7)))
-			_ci.draw_colored_polygon(PackedVector2Array([sp2 + dv * diag - nv * wd, sp2 + dv * r1, sp2 + dv * diag + nv * wd]), Color(1, 1, 1, 0.5 * ks))
+		# Variação de exposição discreta na queda. Os golpes em si
+		# alteram apenas a luz incidente no local do contato.
+		_ci.draw_rect(Rect2(0, 0, w, h), Color(1.0, 0.98, 0.94, 0.027 * _flash))
+	draw_broadcast(self, size)
+
+
+## O visor 3D tem um CanvasItem próprio sobre o SubViewport. Reutiliza o mesmo relógio,
+## a mesma identidade e o mesmo estado de transmissão. Nada volta para as poses.
+func draw_broadcast(target: CanvasItem, frame: Vector2, interval := -1.0) -> void:
+	if frame.x < 40 or frame.y < 40:
+		return
+	var previous := _ci
+	var unit := _U
+	_ci = target
+	_U = minf(frame.y / 9.6, frame.x / 12.5)
+	_draw_graphics(frame.x, frame.y, interval)
+	_U = unit
+	_ci = previous
+
+
+func _draw_graphics(w: float, h: float, interval: float) -> void:
+	if _wipe > 0.0:
+		_draw_wipe(w, h)
+		return
 	if not replay.is_empty() and String(replay.get("pend", "")) != "start":
 		var bar := h * 0.07
 		_ci.draw_rect(Rect2(0, 0, w, bar), Color(0, 0, 0, 0.92))
 		_ci.draw_rect(Rect2(0, h - bar, w, bar), Color(0, 0, 0, 0.92))
 		_ci.draw_rect(Rect2(0, 0, w, h), Color(0.15, 0.1, 0.05, 0.12))
-		var font2 := get_theme_default_font()
-		var blink := 0.6 + 0.4 * sin(_rt * 12.0)
-		var ty := bar * 0.5
-		_ci.draw_circle(Vector2(14 + _U * 0.2, ty), _U * 0.18, Color(0.9, 0.1, 0.1, blink))
+		var tv_font := UfcTv.heavy()
+		var tv_size := maxi(7, int(_U * 0.42))
+		var tv_w := UfcTv.tw(tv_font, _tv_name, tv_size) + _U * 0.56
+		var tint := UIColors.L_RED if _ufc() else _broadcast.stripe
+		_ci.draw_rect(Rect2(0, 0, tv_w, bar), tint)
+		UfcTv.mid_text(_ci, tv_font, _U * 0.28, 0, bar, _tv_name, tv_size, OrgLook.ink_on(tint))
 		var lbl := I18n.t("REPLAY · PLANO ABERTO") if replay_take() == 0 else I18n.t("REPLAY · DETALHE EM CÂMERA LENTA")
 		var wins: Array = replay.get("win", [])
 		var tk := replay_take()
@@ -6994,13 +10609,53 @@ func _draw() -> void:
 			lbl = I18n.t("MELHORES MOMENTOS")
 			if tk >= 0 and tk < rs.size():
 				lbl += " · " + I18n.t("ROUND %d") % int(rs[tk])
-		_ci.draw_string(font2, Vector2(14 + _U * 0.55, ty + _U * 0.2), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, int(_U * 0.55), Color.WHITE)
-	if _wipe > 0.0:
-		_draw_wipe(w, h)
-	_draw_bug(w, h)
+		var caption_size := UfcTv.fit(tv_font, lbl, tv_size, w - tv_w - _U * 0.56)
+		UfcTv.mid_text(_ci, tv_font, tv_w + _U * 0.28, 0, bar, lbl, caption_size, Color.WHITE)
+		return
+	if not replay.is_empty():
+		return
+	var count := _act.has("count") and _boxing_count() >= 1.0
+	var caption := _caption_t > 0 and _caption != ""
+	if not count and not caption:
+		_draw_bug(w, h)
 	_draw_scorebug(w, h)
-	_draw_plates(w, h)
-	_draw_caption(w, h)
+	if interval >= 0 and _between and not _ended and _stat.size() >= 2 and _medical_side < 0 and _info.size() >= 2:
+		# Em 3D não há percurso até o banco. A faixa entra logo após a sirene.
+		var k := smoothstep(0.0, 0.28, interval) * (1.0 - smoothstep(STATS_S - 0.35, STATS_S, interval))
+		if k > 0:
+			if _ufc():
+				UfcTv.round_stats(_ci, w, h, _U, k, _mark_w, _short_names(), _ufc_rows(), _stat_r)
+			elif not boxing:
+				TvGfx.round_stats(_ci, w, h, _U, k, _look, _tv_mark(), _short_names(), _stat, _stat_r)
+	else:
+		_draw_plates(w, h)
+	if count:
+		_draw_boxing_count(w)
+	else:
+		_draw_caption(w, h)
+
+
+func _boxing_count() -> float:
+	return clampf(float(_act.p) * float(_act.dur) - 0.65 + 1.0, 0.0, float(_act.count) + 0.99)
+
+
+func _draw_boxing_count(w: float) -> void:
+	var count := mini(int(_act.count), int(_boxing_count()))
+	var unit := clampf(w / 510.0, 0.95, 2.2)
+	var font := UfcTv.heavy()
+	var origin := Vector2(w * 0.5 - 46.0 * unit, 6.0 * unit)
+	# A contagem acompanha o lado do atleta que caiu, deixando o
+	# rosto de quem está em pé livre mesmo no plano mais fechado.
+	var corner := w - 139.0 * unit if _act.side == 0 else 8.0 * unit
+	var rising := smoothstep(0.52, 0.63, _act.p) if int(_act.count) < 10 else 0.0
+	origin.x = lerpf(corner, origin.x, rising)
+	var accent := Color("#E6C070") if count < 10 else Color("#FF4961")
+	_ci.draw_rect(Rect2(origin, Vector2(92, 29) * unit), Color("#0D131DEE"))
+	_ci.draw_rect(Rect2(origin, Vector2(3, 29) * unit), accent)
+	var label := I18n.t("CONTAGEM")
+	var fs := _fit(font, label, roundi(11 * unit), 49 * unit)
+	_ci.draw_string(font, origin + Vector2(9, 18) * unit, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+	UfcTv.mid_text(_ci, font, origin.x + unit * 63, origin.y, 29 * unit, str(count), roundi(21 * unit), accent)
 
 
 ## Vinheta do replay: uma faixa inclinada na cor da organização, com a marca da noite, atravessa a
@@ -7009,10 +10664,10 @@ func _draw() -> void:
 func _draw_wipe(w: float, h: float) -> void:
 	var k := 1.0 - _wipe / WIPE_S
 	var e := lerpf(k, k * k * (3.0 - 2.0 * k), 0.5)
-	var slant := h * 0.22
+	var slant := h * (0.22 if _ufc() else float({"reta": 0.0, "inclinada": 0.31, "ponta": -0.18, "chanfro": 0.12}.get(_broadcast.cut, 0.18)))
 	# Larga o bastante para cobrir a tela inteira no meio da passagem (é ali que o corte acontece).
-	var bw := w + 2.0 * slant + w * 0.12
-	var cx := lerpf(-bw * 0.5 - slant - w * 0.1, w + bw * 0.5 + slant + w * 0.1, e)
+	var bw := w + 2.0 * absf(slant) + w * 0.12
+	var cx := lerpf(-bw * 0.5 - absf(slant) - w * 0.1, w + bw * 0.5 + absf(slant) + w * 0.1, e)
 	var band := PackedVector2Array([Vector2(cx - bw * 0.5 + slant, 0), Vector2(cx + bw * 0.5 + slant, 0),
 		Vector2(cx + bw * 0.5 - slant, h), Vector2(cx - bw * 0.5 - slant, h)])
 	# Rastro escuro na frente e atrás da faixa, e dois filetes brancos nas bordas.
@@ -7021,10 +10676,10 @@ func _draw_wipe(w: float, h: float) -> void:
 		var shade := PackedVector2Array([Vector2(cx + off + slant, 0), Vector2(cx + off + sd * w * 0.08 + slant, 0),
 			Vector2(cx + off + sd * w * 0.08 - slant, h), Vector2(cx + off - slant, h)])
 		_ci.draw_colored_polygon(shade, Color(0.02, 0.02, 0.03, 0.55))
-	_ci.draw_colored_polygon(band, _org.darkened(0.08))
+	_ci.draw_colored_polygon(band, _org.darkened(0.08) if _ufc() else _broadcast.stripe)
 	var inner := PackedVector2Array([Vector2(cx - bw * 0.42 + slant, 0), Vector2(cx + bw * 0.42 + slant, 0),
 		Vector2(cx + bw * 0.42 - slant, h), Vector2(cx - bw * 0.42 - slant, h)])
-	_ci.draw_colored_polygon(inner, _org.lightened(0.06))
+	_ci.draw_colored_polygon(inner, _org.lightened(0.06) if _ufc() else _broadcast.panel)
 	for sd2: float in [-1.0, 1.0]:
 		var ex := cx + sd2 * bw * 0.5
 		_ci.draw_line(Vector2(ex + slant, 0), Vector2(ex - slant, h), Color(1, 1, 1, 0.9), maxf(2.0, _U * 0.08))
@@ -7033,8 +10688,8 @@ func _draw_wipe(w: float, h: float) -> void:
 		var mh := _U * 1.1
 		var mw := mh * OrgMarks.aspect(_mark_w)
 		_ci.draw_texture_rect(_mark_w, Rect2(mid - Vector2(mw, mh) * 0.5, Vector2(mw, mh)), false)
-	elif _emblem():
-		OrgEmblems.draw(_ci, _org_key, mid, _U * 0.75, _org, _org2, Color.WHITE)
+	elif _tv_mark() != null:
+		OrgMarks.draw_centered(_ci, _package_logo(), mid - Vector2(0, _U * 0.2), _U * 1.8)
 	else:
 		var font := get_theme_default_font()
 		var fs := _fit(font, logo, int(_U * 0.85), w * 0.8)
@@ -7063,7 +10718,7 @@ func _draw_vignette(w: float, h: float) -> void:
 ## A tela da luta diz quem são e o que vale a luta: {"a", "b", "ta", "tb", "title", "rounds"}.
 func set_scorebug(d: Dictionary) -> void:
 	bug = d
-	bug["clock"] = "5:00"
+	bug["clock"] = ("2:00" if _fgt[0].is_female() else "3:00") if boxing else "5:00"
 	bug["r"] = 1
 
 
@@ -7091,130 +10746,40 @@ func set_clock(round_no: int, clock: String) -> void:
 		queue_redraw()
 
 
-static var _bug_font: Font = null
 ## Aba de números do round ao lado do relógio do UFC.
 var _stab: Dictionary = {}
 const STAB_S := 6.0
 
 
-## Placar da transmissão do UFC, embaixo do quadro: faixa escura com o sobrenome de cada um e a
-## etiqueta do ranking ("C" dourado do campeão), a cor de cada canto, o logo, o relógio, o round
-## com os riscos dos rounds e, embaixo, a placa da luta de cinturão.
+## A faixa de nomes e tempo não divide o rodapé com apresentação, replay ou intervalo.
+func _score_visible() -> bool:
+	return not bug.is_empty() and replay.is_empty() and _intro_p() < 0.0 and not _ended and not _between and not _walk_on() and not _loc_on() and _wipe <= 0.0
+
+
+func _package_logo() -> Texture2D:
+	return _brand if _league_art == "pfl" and _brand != null else _tv_mark()
+
+
 func _draw_scorebug(w: float, h: float) -> void:
-	if bug.is_empty() or (_mark_w == null and not _emblem() and _brand_w == null) or not replay.is_empty() or _intro_p() >= 0.0 or _ended:
+	if not _score_visible():
 		return
-	if _ufc():
-		_draw_ufc_clock(w, h)
-		return
-	if _bug_font == null:
-		_bug_font = BrandLogo.font(760.0, 88.0)
-	var font := _bug_font
-	var bh := _U * 0.66
-	var bw := minf(w - _U * 0.4, _U * 12.6)
-	var x0 := (w - bw) * 0.5
-	var y0 := h - bh - _U * 0.22
-	var has_title := String(bug.get("title", "")) != ""
-	if has_title:
-		y0 -= _U * 0.42
-	var fs := int(bh * 0.56)
-	var mid_w := bh * 5.3
-	var side_w := (bw - mid_w) * 0.5
-	var dark := Color(0.13, 0.13, 0.15, 0.93)
-	var black := Color(0.03, 0.03, 0.04, 0.97)
-	# Circuito: o miolo na cor da casa e o destaque na segunda cor (o UFC é preto e dourado).
-	var hi := OrgMarks.UFC_GOLD
-	if _mark_w == null:
-		# Cada casa com o painel e o destaque do pacote dela (OrgLook).
-		black = Color((_look.get("panel", _org.darkened(0.5)) as Color).lightened(0.04), 0.97)
-		hi = _look.get("accent", _org2 if _org2.get_luminance() > 0.45 else _org.lightened(0.35))
-		dark = Color((_look.get("panel", dark) as Color).lerp(Color(0.13, 0.13, 0.15), 0.6), 0.93)
-	_ci.draw_rect(Rect2(x0, y0, side_w, bh), dark)
-	_ci.draw_rect(Rect2(x0 + side_w + mid_w, y0, side_w, bh), dark)
-	_ci.draw_rect(Rect2(x0 + side_w, y0, mid_w, bh), black)
-	# Cor de cada canto encostada no miolo.
-	var cw := bh * 0.14
-	_ci.draw_rect(Rect2(x0 + side_w - cw, y0, cw, bh), UIColors.CORNER_RED)
-	_ci.draw_rect(Rect2(x0 + side_w + mid_w, y0, cw, bh), UIColors.CORNER_BLUE)
-	for i in 2:
-		var tag := String(bug.get("ta" if i == 0 else "tb", ""))
-		var nm := String(bug.get("a" if i == 0 else "b", ""))
-		var chip := bh * 0.62
-		var cy := y0 + (bh - chip) * 0.5
-		var tx := 0.0
-		var max_w := side_w - bh * 0.5 - (chip + bh * 0.25 if tag != "" else 0.0) - cw
-		var nfs := fs
-		while nfs > 8 and font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > max_w:
-			nfs -= 1
-		var nw := font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x
-		if i == 0:
-			tx = x0 + bh * 0.3
-		else:
-			tx = x0 + bw - bh * 0.3 - nw - (chip + bh * 0.25 if tag != "" else 0.0)
-		if tag != "":
-			var champ := tag == "C" or tag == "IC"
-			_ci.draw_rect(Rect2(tx, cy, chip if tag.length() < 2 else chip * 1.5, chip), OrgMarks.UFC_GOLD if champ else Color(0.36, 0.36, 0.38))
-			var tfs := int(chip * 0.8)
-			var tw := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs).x
-			var cwid := chip if tag.length() < 2 else chip * 1.5
-			_ci.draw_string(font, Vector2(tx + (cwid - tw) * 0.5, cy + chip * 0.8), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs, Color(0.08, 0.08, 0.08) if champ else Color.WHITE)
-			tx += cwid + bh * 0.25
-		_ci.draw_string(font, Vector2(tx, y0 + bh * 0.5 + nfs * 0.36), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, Color(0.95, 0.95, 0.95))
-	# Miolo: logo, relógio e round.
-	var mx := x0 + side_w + cw + bh * 0.2
-	var lh := bh * 0.5
-	var lw := lh * 1.0
-	if _mark_w != null:
-		lw = lh * OrgMarks.aspect(_mark_w)
-		_ci.draw_texture_rect(_mark_w, Rect2(mx, y0 + (bh - lh) * 0.5, lw, lh), false)
-	elif _brand != null:
-		lh = bh * 0.78
-		lw = minf(lh * OrgMarks.aspect(_brand), bh * 1.6)
-		lh = lw / OrgMarks.aspect(_brand)
-		_ci.draw_texture_rect(_brand, Rect2(mx, y0 + (bh - lh) * 0.5, lw, lh), false)
-	else:
-		lw = bh * 0.76
-		OrgEmblems.draw(_ci, _org_key, Vector2(mx + lw * 0.5, y0 + bh * 0.5), bh * 0.38, _org, _org2)
-	var clock := String(bug.get("clock", ""))
-	var cfs := int(bh * 0.66)
-	var cx := mx + lw + bh * 0.3
-	_ci.draw_string(font, Vector2(cx, y0 + bh * 0.5 + cfs * 0.36), clock, HORIZONTAL_ALIGNMENT_LEFT, -1, cfs, Color.WHITE)
-	var rx := cx + font.get_string_size("0:00", HORIZONTAL_ALIGNMENT_LEFT, -1, cfs).x + bh * 0.25
-	var rtag := "R%d" % int(bug.get("r", 1))
-	var rfs := int(bh * 0.44)
-	var rw := font.get_string_size(rtag, HORIZONTAL_ALIGNMENT_LEFT, -1, rfs).x + bh * 0.24
-	_ci.draw_rect(Rect2(rx, y0 + bh * 0.2, rw, bh * 0.6), hi)
-	_ci.draw_string(font, Vector2(rx + bh * 0.12, y0 + bh * 0.5 + rfs * 0.36), rtag, HORIZONTAL_ALIGNMENT_LEFT, -1, rfs, Color(0.08, 0.08, 0.08))
-	var rounds := int(bug.get("rounds", 3))
-	for k in rounds:
-		var px := rx + rw + bh * 0.14 + float(k) * bh * 0.14
-		if px + bh * 0.06 > x0 + side_w + mid_w - bh * 0.1:
-			break
-		var lit := k < int(bug.get("r", 1))
-		_ci.draw_rect(Rect2(px, y0 + bh * 0.24, bh * 0.06, bh * 0.52), Color(1, 1, 1, 0.85 if lit else 0.3))
-	if has_title:
-		var tt := String(bug["title"])
-		var tfs2 := int(bh * 0.4)
-		var ttw := font.get_string_size(tt, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs2).x
-		var pw := ttw + bh * 0.6
-		var pr := Rect2(w * 0.5 - pw * 0.5, y0 + bh, pw, _U * 0.42)
-		_ci.draw_rect(pr, Color(0.24, 0.24, 0.26, 0.92) if _mark_w != null else Color(_org.darkened(0.3), 0.92))
-		_ci.draw_string(font, Vector2(pr.position.x + bh * 0.3, pr.position.y + pr.size.y * 0.5 + tfs2 * 0.36), tt, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs2, Color(0.9, 0.9, 0.9))
-
-
-## 1.64.0: o relógio da luta do UFC como na TV (UfcTv.clock): canto de baixo à esquerda, os dois
-## nomes empilhados com bandeira e ranking, round e tempo, a aba da categoria em cima.
-func _draw_ufc_clock(w: float, h: float) -> void:
-	var d := {"a": bug.get("a", ""), "b": bug.get("b", ""), "ta": bug.get("ta", ""), "tb": bug.get("tb", ""), "r": bug.get("r", 1),
-		"rounds": bug.get("rounds", 3), "clock": bug.get("clock", ""), "tab": _ufc_tab(), "gold": bool(bout_info.get("title", false))}
-	if _fgt.size() == 2:
-		d["na"] = (_fgt[0] as Fighter).nation
-		d["nb"] = (_fgt[1] as Fighter).nation
-	if not _stab.is_empty() and not _between:
+	var stat := {}
+	if not _stab.is_empty() and _stat.size() >= 2 and not boxing:
 		var t := float(_stab["t"])
 		var kind := String(_stab["kind"])
 		var label := String({"pct": "PRECISÃO", "g": "GOLPES SIG.", "q": "QUEDAS", "sub": "TENT. FINAL.", "h": "NA CABEÇA"}.get(kind, ""))
-		d["stat"] = {"k": smoothstep(0.0, 0.45, t) * (1.0 - smoothstep(STAB_S - 0.45, STAB_S, t)),
+		stat = {"k": smoothstep(0.0, 0.45, t) * (1.0 - smoothstep(STAB_S - 0.45, STAB_S, t)),
 			"label": I18n.t(label), "va": _live_value(_stat[0], kind), "vb": _live_value(_stat[1], kind)}
+	if not _ufc():
+		_broadcast.score(_ci, w, h, _package_logo(), bug, stat)
+		return
+	var d := bug.duplicate()
+	d["tab"] = _ufc_tab()
+	d["gold"] = bool(bout_info.get("title", false))
+	d["stat"] = stat
+	if _fgt.size() == 2:
+		d["na"] = (_fgt[0] as Fighter).nation
+		d["nb"] = (_fgt[1] as Fighter).nation
 	UfcTv.clock(_ci, w, h, _U, 1.0, _mark_w, d, _flagp)
 
 
@@ -7258,7 +10823,7 @@ func _draw_bug(w: float, _h: float) -> void:
 			_ci.draw_texture_rect(_brand_w, Rect2(Vector2(w - bw2 - _U * 0.45, _U * 0.35), Vector2(bw2, bh2)), false, Color(1, 1, 1, a))
 		return
 	if not _ended and not _between and _intro_p() < 0.0 and not bug.is_empty():
-		UfcTv.live(_ci, w, _U, _mark_w, bout_info, UfcTv._secs(String(bug["clock"])))
+		UfcTv.live(_ci, w, _U, _mark_w, bout_info, UfcTv._secs(String(bug["clock"])), archive_clip or not replay.is_empty())
 		return
 	var bh := _U * 0.62
 	var bw := bh * OrgMarks.aspect(_mark_w)
@@ -7330,7 +10895,8 @@ func _draw_treatment(ox: float) -> void:
 			var head: Vector2 = j["head"]
 			var up := (head - neck).normalized()
 			var fw := Vector2(-up.y, up.x) * athlete.dir
-			var center := head + (fw * athlete.wound.x + up * athlete.wound.y) * float(j["U"]) * Rig2D.R_HEAD
+			var anchor := athlete.wound_anchor(athlete.wound)
+			var center := head + (fw * anchor.x + up * anchor.y) * float(j["U"]) * Rig2D.R_HEAD
 			_ci.draw_rect(Rect2(center - Vector2(0.11, 0.08) * _U, Vector2(_U * 0.22, _U * 0.16)), Color("#EEEAE1"))
 			if AppSettings.injuries == 0:
 				_ci.draw_circle(center, 0.047 * _U, Color(0.49, 0.08, 0.08, 0.46))
@@ -7363,8 +10929,9 @@ func _draw_caption(w: float, h: float) -> void:
 		return
 	var font := get_theme_default_font()
 	var still := AppSettings.reduce_motion
-	var dock := 1.0 if (still or _loc_cam or not _cap_big) else smoothstep(0.4, 0.66, _cap_age)
-	var base := int(_U * (1.2 if dock < 0.5 else 0.66))
+	# Resultados no alto, sem cobrir o contato com a lona.
+	var dock := 1.0 if (still or _loc_cam or not _cap_big or _ended or _score_visible() or _act.get("type", "") == "kd") else smoothstep(0.4, 0.66, _cap_age)
+	var base := clampi(int(_U * (0.9 if dock < 0.5 else 0.57)), 11, maxi(13, int(w * 0.052)))
 	if _iv_cam or _loc_cam:
 		base = maxi(10, int(minf(w * 0.035, h * 0.052)))
 	# Frase comprida (a fala do técnico no intervalo): em vez de encolher a letra até caber numa
@@ -7385,7 +10952,7 @@ func _draw_caption(w: float, h: float) -> void:
 		tw = maxf(tw, font.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
 	var a := clampf(_caption_t * 3.0, 0.0, 1.0)
 	var grow := 1.0 if still else smoothstep(0.0, 0.14, _cap_age)
-	var pop := 1.0 if still else 1.0 + 0.6 * exp(-_cap_age * 12.0)
+	var pop := 1.0 if still or dock > 0.5 else 1.0 + 0.16 * exp(-_cap_age * 12.0)
 	# Frase comprida não estoura a tela no pulo de entrada.
 	pop = minf(pop, maxf(1.0, w * 0.96 / maxf(1.0, tw)))
 	# A chamada grande entra embaixo, na lona (no meio da tela ela tapava os lutadores na hora do
@@ -7405,9 +10972,8 @@ func _draw_caption(w: float, h: float) -> void:
 		c.y = h - space - bh
 		pop = 1.0
 	var sl := float(fs) * 0.33 if n == 1 else 0.0
-	var gold := Color(UIColors.GOLD, a)
-	var line := gold
-	var ink := gold
+	var line := Color(_broadcast.stripe, a)
+	var ink := Color(_broadcast.accent, a)
 	if _ufc():
 		# Na transmissão do UFC: faixa preta, filetes vermelhos e letra branca.
 		line = Color(OrgMarks.UFC_RED, a)
@@ -7454,6 +11020,8 @@ func _ufc() -> bool:
 func _tv_mark() -> Texture2D:
 	if _mark_w != null:
 		return _mark_w
+	if _brand_tv != null:
+		return _brand_tv
 	if _brand_w != null:
 		return _brand_w
 	if _emblem():
@@ -7461,60 +11029,16 @@ func _tv_mark() -> Texture2D:
 	return null
 
 
-## Ficha técnica (o "tale of the tape" da transmissão): na encarada, sobe do pé do quadro uma
-## faixa preta com os dois lados frente a frente, cartel, idade, altura, envergadura e base.
+## Durante a encarada só há ficha com medidas dos dois atletas.
 func _draw_tape(w: float, h: float, k: float) -> void:
-	if k <= 0.0 or _tape.size() < 2:
+	if k <= 0.0 or _tape.size() < 2 or _fgt.size() < 2:
 		return
-	if _bug_font == null:
-		_bug_font = BrandLogo.font(760.0, 88.0)
-	var font := get_theme_default_font()
 	var labels := ["Cartel", "Idade", "Altura", "Envergadura", "Base"]
-	var rh := _U * 0.56
-	var head := _U * 0.78
-	var pw := minf(w - _U * 0.5, _U * 11.5)
-	var ph := head + rh * float(labels.size()) + _U * 0.22
-	var x0 := (w - pw) * 0.5
-	var y0 := h - ph - _U * 0.3 + (1.0 - k) * (ph + _U * 0.5)
-	var a := clampf(k * 1.4, 0.0, 1.0)
-	var tpanel := Color(0.02, 0.02, 0.025) if _ufc() else (_look.get("panel", Color(0.02, 0.02, 0.025)) as Color)
-	var tline: Color = OrgMarks.UFC_RED if _ufc() else _look.get("stripe", _org)
-	_ci.draw_rect(Rect2(x0, y0, pw, ph), Color(tpanel, 0.93 * a))
-	_ci.draw_rect(Rect2(x0, y0, pw, maxf(2.0, _U * 0.06)), Color(tline, a))
-	_ci.draw_rect(Rect2(x0, y0, _U * 0.12, ph), Color(UIColors.CORNER_RED, a))
-	_ci.draw_rect(Rect2(x0 + pw - _U * 0.12, y0, _U * 0.12, ph), Color(UIColors.CORNER_BLUE, a))
-	# Cabeçalho: a marca e o título no meio, os dois nomes nas pontas.
-	var title := I18n.t("FICHA TÉCNICA")
-	var tfs := _fit(_bug_font, title, int(_U * 0.42), pw * 0.36)
-	var tw := _bug_font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs).x
-	var tvm := _tv_mark()
-	var mh := _U * 0.34 if _ufc() else _U * 0.5
-	var mw := minf(mh * OrgMarks.aspect(tvm), _U * 1.6)
-	mh = mw / OrgMarks.aspect(tvm)
-	var cx := w * 0.5
-	_ci.draw_texture_rect(tvm, Rect2(cx - (mw + _U * 0.15 + tw) * 0.5, y0 + (head - mh) * 0.5 + _U * 0.03, mw, mh), false, Color(1, 1, 1, a))
-	_ci.draw_string(_bug_font, Vector2(cx - (mw + _U * 0.15 + tw) * 0.5 + mw + _U * 0.15, y0 + head * 0.5 + tfs * 0.4), title, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs, Color(1, 1, 1, a))
-	for i in 2:
-		var nm := String((_info[i] as Dictionary)["name"]).get_slice(" ", String((_info[i] as Dictionary)["name"]).get_slice_count(" ") - 1)
-		var nfs := _fit(_bug_font, nm, int(_U * 0.44), pw * 0.3)
-		var nw := _bug_font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x
-		var nx := x0 + _U * 0.4 if i == 0 else x0 + pw - _U * 0.4 - nw
-		_ci.draw_string(_bug_font, Vector2(nx, y0 + head * 0.5 + nfs * 0.4), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, Color(1, 1, 1, a))
-	_ci.draw_rect(Rect2(x0 + _U * 0.3, y0 + head - 1.0, pw - _U * 0.6, 1.0), Color(1, 1, 1, 0.14 * a))
-	for r in labels.size():
-		var ry := y0 + head + rh * float(r)
-		if r % 2 == 1:
-			_ci.draw_rect(Rect2(x0 + _U * 0.12, ry, pw - _U * 0.24, rh), Color(1, 1, 1, 0.035 * a))
-		var lb := I18n.t(String(labels[r])).to_upper()
-		var lfs := _fit(font, lb, int(_U * 0.28), pw * 0.3)
-		var lw := font.get_string_size(lb, HORIZONTAL_ALIGNMENT_LEFT, -1, lfs).x
-		_ci.draw_string(font, Vector2(cx - lw * 0.5, ry + rh * 0.5 + lfs * 0.36), lb, HORIZONTAL_ALIGNMENT_LEFT, -1, lfs, Color(0.62, 0.63, 0.66, a))
-		for i in 2:
-			var v := String((_tape[i] as Array)[r])
-			var vfs := _fit(font, v, int(_U * 0.36), pw * 0.3)
-			var vw := font.get_string_size(v, HORIZONTAL_ALIGNMENT_LEFT, -1, vfs).x
-			var vx := x0 + _U * 0.45 if i == 0 else x0 + pw - _U * 0.45 - vw
-			_ci.draw_string(font, Vector2(vx, ry + rh * 0.5 + vfs * 0.36), v, HORIZONTAL_ALIGNMENT_LEFT, -1, vfs, Color(0.96, 0.96, 0.96, a))
+	var rows := []
+	for i in labels.size():
+		rows.append([labels[i], _tape[0][i], _tape[1][i]])
+	rows.append(["Peso", _weigh_in(_fgt[0]), _weigh_in(_fgt[1])])
+	_broadcast.tape(_ci, w, h, k, _package_logo(), _short_names(), rows)
 
 
 ## Quanto tempo os números do round ficam na tela no intervalo.
@@ -7533,6 +11057,12 @@ func _draw_result_gfx(w: float, h: float) -> void:
 	if not _ann_on or result_info.is_empty() or not replay.is_empty() or _ann < 0.0:
 		return
 	var cards: Array = result_info.get("cards", [])
+	var rd := result_info.duplicate()
+	rd["align_right"] = _winner >= 0 and rigs[_winner].px < _ann_c
+	if _ann_belt and String(rd.get("caption", "")) == "":
+		rd["caption"] = _ann_caption
+	# Liberar o quadro antes do primeiro passo ou de o joelho tocar a lona.
+	var result_out := 1.0 - (smoothstep(GESTURE_AT, GESTURE_AT + 0.42, _ann) if _signature > 0 else smoothstep(6.6, 6.9, _ann))
 	if _ufc():
 		# 1.64.0: cartões oficiais lidos um por vez, o resultado oficial com bandeira e ranking e,
 		# depois, a placa da entrevista no octógono.
@@ -7540,24 +11070,32 @@ func _draw_result_gfx(w: float, h: float) -> void:
 			var kc2 := smoothstep(0.0, 0.3, _ann) * (1.0 - smoothstep(2.55, 2.8, _ann))
 			UfcTv.scorecards(_ci, w, h, _U, kc2, _mark_w, _short_names(), cards, clampi(int((_ann - 0.35) / 0.6) + 1, 0, cards.size()))
 		var side := int(result_info.get("side", -1))
-		var rd := result_info.duplicate()
 		if side >= 0:
 			rd["nat"] = _nat(side)
 			rd["rank"] = _rank_tag(side)
-		UfcTv.result(_ci, w, h, _U, smoothstep(2.75, 3.25, _ann) * (1.0 - smoothstep(6.6, 6.9, _ann)), _mark_w, rd, _flagp)
+		UfcTv.result(_ci, w, h, _U, smoothstep(2.75, 3.25, _ann) * result_out, _mark_w, rd, _flagp)
 		if _iv != null and _iv.active():
 			UfcTv.interview(_ci, w, h, _U, smoothstep(7.0, 7.5, _ann), _mark_w, _iv.plate_name(), _iv.side)
-		elif side >= 0:
+		elif side >= 0 and _signature_camera() <= 0.0:
 			UfcTv.interview(_ci, w, h, _U, smoothstep(7.0, 7.5, _ann), _mark_w, String(result_info.get("name", "")), side)
 		return
 	if _method in ["DEC", "EMP"] and not cards.is_empty():
 		var kc := smoothstep(0.0, 0.3, _ann) * (1.0 - smoothstep(2.55, 2.8, _ann))
 		TvGfx.scorecards(_ci, w, h, _U, kc, _look, _tv_mark(), _short_names(), cards, clampi(int((_ann - 0.35) / 0.6) + 1, 0, cards.size()))
-	var out := (1.0 - smoothstep(6.6, 6.9, _ann)) if _iv_ok() else 1.0
-	TvGfx.result(_ci, w, h, _U, smoothstep(2.75, 3.15, _ann) * out, _look, _tv_mark(), result_info)
+	var out := result_out if _iv_ok() or _signature > 0 else 1.0
+	var winner := int(rd.get("side", -1))
+	var title := String(rd.get("caption", ""))
+	if title.is_empty():
+		title = "VENCEDOR" if winner >= 0 else "EMPATE"
+	var how := String(rd.get("method", ""))
+	if rd.get("when", "") != "":
+		how += "  ·  " + String(rd.when)
+	_broadcast.lower(_ci, w, h, smoothstep(2.8, 3.15, _ann) * out, _package_logo(), winner, rd.align_right,
+		I18n.t(title).trim_suffix("!"), String(rd.get("name", "")).to_upper(), how)
 	if _iv != null and _iv.active():
-		TvGfx.interview(_ci, w, h, _U, smoothstep(7.1, 7.6, _ann), _look, _tv_mark(), "ENTREVISTA NO RINGUE" if ring else "ENTREVISTA NO OCTÓGONO",
-			_iv.plate_name(), _iv.side, String((_info[_iv.side] as Dictionary).get("sub", "")))
+		var where := "ENTREVISTA NO RINGUE" if ring else ("ENTREVISTA NA GAIOLA" if _circle else "ENTREVISTA NO OCTÓGONO")
+		_broadcast.lower(_ci, w, h, smoothstep(7.1, 7.6, _ann), _package_logo(), _iv.side, false,
+			I18n.t(where), _iv.plate_name(), String((_info[_iv.side] as Dictionary).get("sub", "")))
 
 
 ## Placas: na apresentação, canto, nome e cartel de cada um enquanto a câmera está nele; no
@@ -7566,7 +11104,24 @@ func _draw_plates(w: float, h: float) -> void:
 	if _info.size() < 2:
 		return
 	if _walk_on():
-		_wk.draw_plates(w, h)
+		if _ufc():
+			_wk.draw_plates(w, h)
+			return
+		var who := _wk.who()
+		var lt := _wk.local_t()
+		var k := smoothstep(0.5, 0.85, lt) * (1.0 - smoothstep(Walkout.WALK_S - 0.95, Walkout.WALK_S - 0.65, lt))
+		var data: Dictionary = _wk.cast[who]
+		var corner := "CANTO VERMELHO" if who == 0 else "CANTO AZUL"
+		var rank := _rank_tag(who)
+		if rank == "" and data.get("champ", false):
+			rank = "C"
+		var head := I18n.t("ENTRADA") + "  /  " + I18n.t(corner)
+		if rank != "":
+			head += "  ·  " + rank
+		var nm := String(_info[who].name)
+		if _info[who].get("nick", "") != "":
+			nm += "  “%s”" % String(_info[who].nick)
+		_broadcast.lower(_ci, w, h, k, _package_logo(), who, false, head, nm, data.song if lt < 3.0 else data.profile)
 		return
 	_draw_result_gfx(w, h)
 	if _ufc():
@@ -7575,7 +11130,7 @@ func _draw_plates(w: float, h: float) -> void:
 	var p := _intro_p()
 	if _loc_on():
 		_plate(w, h, 0, smoothstep(0.35, 0.6, _loc_t) * (1.0 - smoothstep(LOC_S - 0.5, LOC_S - 0.2, _loc_t)), "LOCUTOR OFICIAL", ANN_NAME.to_upper(),
-			"A voz do ringue" if ring else "A voz do octógono")
+			"A voz do ringue" if ring else ("A voz da gaiola" if _circle else "A voz do octógono"))
 	if p >= 0.0 and _tv_mark() != null:
 		_draw_tape(w, h, _tape_k())
 	if p >= 0.0 and not bout_info.is_empty():
@@ -7592,6 +11147,13 @@ func _draw_plates(w: float, h: float) -> void:
 	elif _corner_on() and _medical_side >= 0:
 		# Durante o exame a tabela continua no painel do intervalo, fora da imagem.
 		return
+	elif boxing and _corner_on() and replay.is_empty():
+		if _focus >= 0:
+			var ts := _bt - 0.8 - _girl_span()
+			var stats: Dictionary = _stat[_focus]
+			var label := I18n.t("%d acertos em %d socos  ·  %d KD") % [int(stats.g), int(stats.a), int(stats.kd)]
+			_plate(w, h, _focus, smoothstep(0.0, 0.3, ts) * (1.0 - smoothstep(3.4, 3.8, ts)),
+				I18n.t("ROUND %d") % _stat_r, String(_info[_focus].name), label)
 	elif _corner_on() and replay.is_empty() and _bt - 0.8 - _girl_span() >= 0.0 and _bt - 0.8 - _girl_span() < STATS_S:
 		# 1.62.0: depois da placa do round, os números do round lado a lado, como na TV.
 		var t0 := _bt - 0.8 - _girl_span()
@@ -7610,14 +11172,49 @@ func _walk_tag(p: float, i: int) -> String:
 	return I18n.t("CAMINHADA") if ep < 0.25 else (I18n.t("REVISTA") if ep < 0.5 else I18n.t("APRESENTAÇÃO"))
 
 
-## Retratos da ficha técnica do UFC: dois recortes (FightKit.cutout) postos por cima do painel,
-## nos lados de cada canto, só enquanto a ficha está na tela.
+## Retratos da ficha técnica: dois recortes (FightKit.cutout) postos por cima do painel do UFC,
+## nos lados de cada canto, só enquanto a ficha está na tela. Desde a 3.29 as outras ligas também
+## (em cima da ficha, sobre a coluna de cada um) e a faixa da caminhada de cada um; o recorte é o
+## retrato escaneado pelas fotos quando o atleta tem.
 func _tick_tape_pics() -> void:
-	var k := _tape_k() if _ufc() and replay.is_empty() else 0.0
-	if k <= 0.0:
+	var ufc := _ufc()
+	var k := 0.0
+	if replay.is_empty() and (ufc or (_tv_mark() != null and _tape.size() >= 2)):
+		k = _tape_k()
+	var walker := -1
+	var wk := 0.0
+	if k <= 0.0 and replay.is_empty() and _walk_on():
+		walker = _wk.who()
+		var lt := _wk.local_t()
+		wk = smoothstep(0.5, 0.85, lt) * (1.0 - smoothstep(Walkout.WALK_S - 0.95, Walkout.WALK_S - 0.65, lt))
+	if (k <= 0.0 and wk <= 0.0) or not _make_tape_pics():
 		for pc: Control in _tape_pics:
 			pc.visible = false
 		return
+	var slots: Array = []
+	if k > 0.0:
+		slots = UfcTv.tale_slots(size.x, size.y, _U, k) if ufc else _broadcast.tape_slots(size.x, size.y, k, 6)
+	for i in _tape_pics.size():
+		var pc: Control = _tape_pics[i]
+		var sl := Rect2()
+		var a := 0.0
+		if k > 0.0:
+			sl = slots[i]
+			a = k
+		elif i == walker:
+			sl = UfcTv.super_slot(size.x, size.y, _U, wk, true) if ufc else _broadcast.lower_slot(size.x, size.y, wk, false)
+			a = smoothstep(0.35, 1.0, wk)
+		pc.visible = a > 0.0
+		if not pc.visible:
+			continue
+		var side := minf(sl.size.x, sl.size.y)
+		pc.position = Vector2(sl.position.x + (sl.size.x - side) * 0.5, sl.end.y - side)
+		pc.size = Vector2(side, side)
+		pc.modulate.a = clampf(a * 1.5, 0.0, 1.0)
+
+
+## Os dois recortes, feitos na primeira vez que aparecem. Falso sem mundo ou sem os retratos.
+func _make_tape_pics() -> bool:
 	if _tape_pics.is_empty() and _wld != null and _fgt.size() == 2 and Engine.get_main_loop().root.has_node("Portraits"):
 		# Carregado na hora: as ferramentas com --script (sem autoloads) também compilam o palco.
 		var kit: GDScript = load("res://scripts/ui/fight_kit.gd")
@@ -7626,15 +11223,7 @@ func _tick_tape_pics() -> void:
 			pc.custom_minimum_size = Vector2.ZERO
 			add_child(pc)
 			_tape_pics.append(pc)
-	var slots := UfcTv.tale_slots(size.x, size.y, _U, k)
-	for i in _tape_pics.size():
-		var pc: Control = _tape_pics[i]
-		var sl: Rect2 = slots[i]
-		var side := minf(sl.size.x, sl.size.y)
-		pc.position = Vector2(sl.position.x + (sl.size.x - side) * 0.5, sl.end.y - side)
-		pc.size = Vector2(side, side)
-		pc.modulate.a = clampf(k * 1.5, 0.0, 1.0)
-		pc.visible = true
+	return _tape_pics.size() == 2
 
 
 ## Quanto a ficha técnica está na tela (na encarada).
@@ -7741,14 +11330,23 @@ func _tale_data() -> Dictionary:
 	return {"names": _short_names(), "nats": [_nat(0), _nat(1)], "ranks": [_rank_tag(0), _rank_tag(1)], "rows": rows}
 
 
-## Peso da pesagem: o limite da categoria (o que a balança mostrou na véspera).
+## A ficha registra a balança. O corpo ganha inércia com a massa recuperada.
+## Reprises antigas podem não ter um ou ambos os dados.
+func set_weigh(weigh: Dictionary) -> void:
+	_scale_kg = weigh.get("kg", [])
+	var actual: Array = weigh.get("night_kg", [])
+	if actual.size() == 2 and rigs.size() == 2:
+		for i in 2:
+			var kg := float(actual[i])
+			if kg > 0.0 and is_finite(kg):
+				(rigs[i] as Rig2D).inertia = clampf(pow(maxf(45.0, kg) / 78.0, 0.36), 0.84, 1.22)
+
+
 func _weigh_in(f: Fighter) -> String:
-	if f == null:
-		return ""
-	var lim := String(f.division).substr(1).to_float()
-	if lim <= 0.0 or lim > 130.0:
-		lim = f.natural_kg
-	return ("%.1f kg" % lim).replace(".", ",")
+	var side := _fgt.find(f)
+	if side < 0 or _scale_kg.size() != 2 or float(_scale_kg[side]) <= 0.0:
+		return "—"
+	return Fmt.kg(float(_scale_kg[side]))
 
 
 func _team_of(f: Fighter) -> String:
@@ -7792,65 +11390,11 @@ static func _pct2(l: int, att: int) -> int:
 	return 0 if att <= 0 else int(round(100.0 * float(l) / float(att)))
 
 
-## Uma placa (terço inferior): faixa escura inclinada com a cor do canto, entrando pelo lado
-## oposto ao lutador (a do canto vermelho à direita, para onde ele olha; a do azul à esquerda).
-## `k`: 0 fora da tela, 1 no lugar.
+## A faixa entra pelo lado oposto ao atleta e segue as cores da transmissão.
 func _plate(w: float, h: float, i: int, k: float, tag: String, title: String, sub: String) -> void:
-	tag = I18n.t(tag)
-	sub = I18n.t(sub)
 	if k <= 0.0:
 		return
-	var font := get_theme_default_font()
-	var col := UIColors.CORNER_RED if i == 0 else UIColors.CORNER_BLUE
-	var pw := minf(w * 0.6, _U * 8.6)
-	var ph := _U * 2.3
-	var sl := _U * 0.5
-	var y := h * 0.66
-	var slide := (1.0 - k) * (pw + sl + 4.0)
-	var tx := 0.0
-	var ufc := _ufc()
-	var name_font: Font = font
-	var panel := Color(0.04, 0.045, 0.06, 0.9)
-	var tvm := _tv_mark()
-	var line_col := OrgMarks.UFC_RED
-	if ufc:
-		# Placa da casa: preta, filete vermelho em cima, nome na letra pesada do placar.
-		if _bug_font == null:
-			_bug_font = BrandLogo.font(760.0, 88.0)
-		name_font = _bug_font
-		panel = Color(0.015, 0.015, 0.02, 0.94)
-	elif not _look.is_empty():
-		# 1.62.0: toda organização com o pacote dela (painel, filete, letra e marca).
-		name_font = OrgLook.title_font(_look)
-		panel = Color(_look.get("panel", panel) as Color, 0.94)
-		line_col = _look.get("stripe", _org)
-		ufc = tvm != null
-	if i == 0:
-		var x := w - pw + slide
-		_ci.draw_colored_polygon(PackedVector2Array([Vector2(x + sl, y), Vector2(w + slide + 2.0, y), Vector2(w + slide + 2.0, y + ph), Vector2(x, y + ph)]), panel)
-		if ufc:
-			_ci.draw_rect(Rect2(x + sl, y, w + slide + 2.0 - x - sl, maxf(2.0, _U * 0.06)), line_col)
-		_ci.draw_colored_polygon(PackedVector2Array([Vector2(x + sl, y), Vector2(x + sl + _U * 0.2, y), Vector2(x + _U * 0.2, y + ph), Vector2(x, y + ph)]), col)
-		tx = x + sl + _U * 0.5
-	else:
-		var x2 := pw - slide
-		_ci.draw_colored_polygon(PackedVector2Array([Vector2(-slide - 2.0, y), Vector2(x2, y), Vector2(x2 - sl, y + ph), Vector2(-slide - 2.0, y + ph)]), panel)
-		if ufc:
-			_ci.draw_rect(Rect2(-slide - 2.0, y, x2 + slide + 2.0, maxf(2.0, _U * 0.06)), line_col)
-		_ci.draw_colored_polygon(PackedVector2Array([Vector2(x2 - _U * 0.2, y), Vector2(x2, y), Vector2(x2 - sl, y + ph), Vector2(x2 - sl - _U * 0.2, y + ph)]), col)
-		tx = _U * 0.4 - slide
-	var maxw := pw - sl - _U * 1.2
-	if ufc:
-		var mh := _U * 0.3 if _mark_w != null else _U * 0.42
-		var mw := minf(mh * OrgMarks.aspect(tvm), _U * 1.4)
-		mh = mw / OrgMarks.aspect(tvm)
-		_ci.draw_texture_rect(tvm, Rect2(tx, y + _U * 0.45 - mh * 0.5, mw, mh), false)
-		var tfs := _fit(font, tag, int(_U * 0.36), maxw - mw - _U * 0.2)
-		_ci.draw_string(font, Vector2(tx + mw + _U * 0.2, y + _U * 0.58), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs, col.lightened(0.45))
-	else:
-		_ci.draw_string(font, Vector2(tx, y + _U * 0.58), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, _fit(font, tag, int(_U * 0.4), maxw), col.lightened(0.35))
-	_ci.draw_string(name_font, Vector2(tx, y + _U * 1.42), title, HORIZONTAL_ALIGNMENT_LEFT, -1, _fit(name_font, title, int(_U * (0.86 if ufc else 0.8)), maxw), Color.WHITE)
-	_ci.draw_string(font, Vector2(tx, y + _U * 1.98), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, _fit(font, sub, int(_U * 0.4), maxw), Color(0.8, 0.82, 0.87))
+	_broadcast.lower(_ci, w, h, k, _package_logo(), -1 if _loc_on() else i, i == 0, I18n.t(tag), title, I18n.t(sub))
 
 
 const Stands := preload("res://scripts/ui/fight2d/stands.gd")
@@ -7859,10 +11403,11 @@ const Stands := preload("res://scripts/ui/fight2d/stands.gd")
 ## Quadrilátero com cor por vértice, sem triangulação.
 const QUAD_IDX := [0, 1, 2, 0, 2, 3]
 ## Cor do recorte de luz dos refletores nos lutadores (Rig2D.rim_light).
-const RIM_LIGHT := Color(1.0, 0.94, 0.82, 0.32)
+const RIM_LIGHT := Color(0.88, 0.95, 1.0, 0.115)
 var _bake_key := Vector2.ZERO
 ## Uma malha por fileira, com profundidade e tempo de reação próprios.
 var _crowd_layers: Array[Stands] = []
+var _seats_base := 0.0
 
 
 func _quad(pts: PackedVector2Array, cols: PackedColorArray) -> void:
@@ -7877,14 +11422,103 @@ func _bake_arena(w: float, h: float, apex: bool) -> void:
 	_bake_key = Vector2(w, h)
 	_crowd_layers.clear()
 	var event_key := _ev.id if _ev != null else 0
+	_seats_base = _ground - _U * _lens_height * OCT_R / (_lens_distance + OCT_R)
 	for j in rows:
 		var d := float(j) / (rows - 1)
-		var y := lerpf(h * (0.28 if apex or production == 0 else 0.075), _ground - _U * 1.75, d)
-		var rad := _U * lerpf(0.205, 0.365, d)
+		# A primeira fileira acompanha a altura da plataforma no enquadramento alto.
+		var apron := _ground - _U * _lens_height * OCT_R / (_lens_distance + OCT_R)
+		var y := lerpf(h * (0.21 if apex or production == 0 else -0.025), apron - _U * 0.87, d)
+		var rad := _U * lerpf(0.17, 0.325, d)
 		var row := Stands.new()
 		row.build(hash([_org_key, event_key, j, "plateia"]), w + _U * 4.0, y, rad,
-			lerpf(0.26, 0.74, d), _org, d > 0.48, false)
+			lerpf(0.29, 0.82, d), _org, d > 0.48, false)
 		_crowd_layers.append(row)
+
+
+## Luzes de serviço sobre a arquibancada. Continuidade nas panorâmicas, sem sorteio por quadro.
+func _rafters(w: float, y: float) -> void:
+	var span := _U * 3.5
+	var scroll := fposmod((-_cam * 0.21 - _yaw_s * 12.0) * _U, span)
+	var start := floori((-_vo.x / _vzd - scroll) / span)
+	var end := ceili(((w - _vo.x) / _vzd - scroll) / span)
+	var rail := y + 0.48 * _U
+	var tint := Color("#448CDB").lerp(_org, 0.22)
+	var alpha := 1.0 if production == 2 else 0.58
+	for j in range(start, end):
+		var at := Vector2(scroll + j * span, rail)
+		_ci.draw_rect(Rect2(at, Vector2(span, _U * 0.145)), Color("#070B13", 0.87))
+		var p := at + Vector2(_U * 0.08, _U * 0.02)
+		_ci.draw_rect(Rect2(p, Vector2(span * 0.91, _U * 0.046)), Color(tint, 0.85 * alpha))
+		_ci.draw_rect(Rect2(p + Vector2(0, _U * 0.066), Vector2(span * 0.91, _U * 0.032)), Color(tint, 0.55 * alpha))
+		for k in 3:
+			var at_lamp := at + Vector2(_U * (1.45 + 0.23 * k), -_U * 0.18)
+			_ci.draw_circle(at_lamp, _U * 0.18, Color(0.33, 0.62, 0.97, 0.18 * alpha))
+			_ci.draw_circle(at_lamp, _U * 0.075, Color(0.84, 0.91, 1.0, 0.92 * alpha))
+
+
+## Varanda entre os setores da arquibancada grande. Luz rasante no
+## corrimão, testeira em módulos e penumbra projetada sobre a fila de baixo.
+func _balcony(w: float, y: float) -> void:
+	var unit := _U
+	var span := unit * 4.84
+	var scroll := fposmod((-_cam * 0.285 - _yaw_s * 18.6) * unit, span)
+	var start := floori((-_vo.x / _vzd - scroll) / span)
+	var end := ceili(((w - _vo.x) / _vzd - scroll) / span)
+	var p := Vector2(scroll + start * span, y)
+	var band := Vector2((end - start) * span, 0)
+	var drop := Vector2(0, unit * 0.65)
+	var black := Color("#020409", 0.89)
+	var clear := Color(black, 0.0)
+	var edge := Color("#91B6DD").lerp(_org, 0.34)
+	_ci.draw_rect(Rect2(p - Vector2(0, unit*0.34), band + Vector2(0, unit*0.38)), black)
+	_ci.draw_line(p - drop*0.62, p + band - drop*0.62, Color(edge,0.43), unit*0.031)
+	_quad(PackedVector2Array([p, p+band, p+band+drop, p+drop]), PackedColorArray([black,black,clear,clear]))
+	for j in range(start,end):
+		var a := Vector2(scroll + j * span, y - unit * 0.29)
+		var dx := Vector2(span * 0.97, 0)
+		var dy := Vector2(0, unit * 0.204)
+		var c := Color(_org.lerp(Color("#173058"),0.36),0.86)
+		var left := c.darkened(0.48) if j % 2 == 0 else c
+		var right := c.darkened(0.48) if j % 2 != 0 else c
+		_quad(PackedVector2Array([a,a+dx,a+dx+dy,a+dy]), PackedColorArray([left,right,right.darkened(0.41),left.darkened(0.41)]))
+		_ci.draw_line(a, a+dx, Color(edge,0.58), unit*0.022)
+		var b := a + dx * 0.5 + dy * 0.48
+		_ci.draw_line(b-dx*0.095, b+dx*0.095, Color("#D9E8F8",0.36), unit*0.048)
+
+
+## As treliças recuam com a câmera. Os vãos têm LEDs e travessas de aço, com a
+## identidade da transmissão em telas suspensas acima das entradas.
+func _league_truss(w: float, y: float) -> void:
+	var span := _U * 7.9
+	var origin := w * 0.5 - (_cam * 0.17 + _yaw_s * 16.5) * _U
+	var start := floori((-_vo.x / _vzd - origin) / span)
+	var end := ceili(((w - _vo.x) / _vzd - origin) / span)
+	var beams := PackedVector2Array()
+	var height := _U * 0.66
+	for i in range(start, end + 1):
+		var x := origin + i * span
+		var from := Vector2(x - span * 0.5,y - height * 1.68)
+		var to := from + Vector2(span,0)
+		var tint := _light_a if _league_art == "pfl" or i % 2 == 0 else _light_b
+		_ci.draw_rect(Rect2(from - Vector2(0,height), Vector2(span,height * 2)), Color("#07080D",0.79))
+		for n in 12:
+			var a := from.lerp(to,n / 12.0)
+			var b := a + Vector2(span / 24.0,-height)
+			beams.append_array(PackedVector2Array([a,b,b,b+Vector2(span/24.0,height)]))
+		_ci.draw_line(from,to,Color(tint,0.76),_U * 0.078)
+		_ci.draw_line(from-Vector2(0,height),to-Vector2(0,height),Color(tint,0.88),_U * 0.059)
+		for side: float in [-1.0,1.0]:
+			var head := Vector2(x+side*_U*2.39,from.y)
+			_ci.draw_line(head,head+Vector2(side*_U*0.45,_U*1.1),Color(_light_b,0.8),0.07*_U)
+			_ci.draw_line(head+Vector2(0,0.062*_U),head+Vector2(side*_U*0.45,_U*1.1),Color(_light_b,0.12),0.39*_U)
+		if i % 3 != 0:
+			continue
+		var center := Vector2(x,from.y-height*0.41)
+		var screen := Rect2(center-Vector2(1.96,0.96)*_U,Vector2(3.92,1.92)*_U)
+		_ci.draw_rect(screen,Color("#090D16"))
+		_ci.draw_rect(screen,Color(tint,0.87),false,0.05*_U)
+		OrgMarks.draw_centered(_ci,_brand,center,1.78*_U)
+	_ci.draw_multiline(beams, Color(_light_a,0.28), _U*0.036)
 
 
 func _draw_arena(w: float, h: float) -> void:
@@ -7901,30 +11535,49 @@ func _draw_arena(w: float, h: float) -> void:
 	var clock := 0.0 if calm else _rt
 	for l in _crowd_layers.size():
 		var d := float(l) / maxi(1, _crowd_layers.size() - 1)
-		var off := fposmod((-_cam * lerpf(0.18, 0.44, d) - _yaw_s * lerpf(16.0, 11.0, d)) * _U, period)
+		var off := fposmod((-_cam * lerpf(0.18, 0.44, d) - _yaw_s * lerpf(22.0, 13.5, d)) * _U, period)
 		var time := clock + 1.8 * l
-		var bob := 0.0
+		# A fileira acompanha a projeção da plataforma sem refazer o público
+		# a cada mudança de distância ou altura da lente.
+		var apron_y := _ground - _U * _lens_height * OCT_R / (_lens_distance + OCT_R)
+		var bob := (apron_y - _seats_base) * d
 		if not calm:
-			bob = _U * (sin(time * 1.7) * 0.018 - _shake * 0.12 - _hype * absf(sin(time * (4.3 + d))) * 0.21)
-		for k in 2:
-			var dx := off - period * k
+			bob += _U * (sin(time * 1.7) * 0.018 - _shake * 0.12 - _hype * absf(sin(time * (4.3 + d))) * 0.21)
+		if l == 3 and production == 2 and not apex:
+			_view()
+			var apron := _ground - _U * _lens_height * OCT_R / (_lens_distance + OCT_R)
+			_balcony(w, lerpf(-0.025 * h, apron - _U * 0.87, 0.416))
+		# Depois de abrir o plano podem caber trechos de três cópias da fileira.
+		var first := floori((-_vo.x / _vzd - off) / period)
+		var last := ceili(((w - _vo.x) / _vzd - off) / period)
+		for k in range(first, last):
+			var dx := off + period * k
 			_view(Vector2(dx, bob))
 			var x0 := -_vo.x / _vzd - dx
 			_crowd_layers[l].draw(_ci, time, 0.0 if calm else _hype, not calm and production > 0, x0, x0 + w / _vzd)
 	_view()
 	# Névoa do ginásio por cima da torcida e os fachos dos refletores. Junto da grade do fundo a luz
 	# que vaza do octógono acende a primeira fila (as silhuetas aparecem contra ela).
-	_ci.draw_rect(Rect2(0, -h * 0.5, w, h * 0.5), Color(0.02, 0.03, 0.05, 0.75))
-	_quad(PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, fence_top), Vector2(0, fence_top)]),
+	# Inclui as duas margens do plano geral e as extremidades da panorâmica.
+	var left := minf(0.0, -_vo.x / _vzd - _U)
+	var right := maxf(w, (w - _vo.x) / _vzd + _U)
+	_ci.draw_rect(Rect2(left, -h, right-left, h), Color(0.02, 0.03, 0.05, 0.75))
+	_quad(PackedVector2Array([Vector2(left, 0), Vector2(right, 0), Vector2(right, fence_top), Vector2(left, fence_top)]),
 		PackedColorArray([Color(0.02, 0.03, 0.05, 0.62), Color(0.02, 0.03, 0.05, 0.62), Color(0.1, 0.12, 0.18, 0.0), Color(0.1, 0.12, 0.18, 0.0)]))
-	var spill := Color(1.0, 0.86, 0.66, 0.11)
+	var spill := Color(0.93, 0.83, 0.66, 0.09)
 	var spill0 := Color(1.0, 0.86, 0.66, 0.0)
 	var sp_top := fence_bot - (fence_bot - fence_top) * 0.55
-	_quad(PackedVector2Array([Vector2(0, sp_top), Vector2(w, sp_top), Vector2(w, fence_bot), Vector2(0, fence_bot)]), PackedColorArray([spill0, spill0, spill, spill]))
-	var truss_y := h * 0.035
+	_quad(PackedVector2Array([Vector2(left, sp_top), Vector2(right, sp_top), Vector2(right, fence_bot), Vector2(left, fence_bot)]), PackedColorArray([spill0, spill0, spill, spill]))
+	# A bateria acompanha a linha da grade. O trilho recua um pouco mais que o público.
+	var truss_y := maxf(-h * 0.18, fence_top - _U * 1.28)
+	if production > 0 and not apex:
+		if _league_art != "":
+			_league_truss(w, truss_y)
+		else:
+			_rafters(w, truss_y)
 	# Fachos dos refletores na fumaça do ginásio: um cone largo e fraco e um miolo mais estreito.
-	var beam_c := PackedColorArray([Color(1.0, 0.95, 0.84, 0.09), Color(1.0, 0.95, 0.84, 0.09), Color(1.0, 0.95, 0.84, 0.0), Color(1.0, 0.95, 0.84, 0.0)])
-	var core_c := PackedColorArray([Color(1.0, 0.97, 0.9, 0.07), Color(1.0, 0.97, 0.9, 0.07), Color(1.0, 0.97, 0.9, 0.015), Color(1.0, 0.97, 0.9, 0.015)])
+	var beam_c := PackedColorArray([Color(0.74, 0.85, 1.0, 0.075), Color(0.74, 0.85, 1.0, 0.075), Color(1.0, 0.95, 0.84, 0.0), Color(1.0, 0.95, 0.84, 0.0)])
+	var core_c := PackedColorArray([Color(0.89, 0.96, 1.0, 0.044), Color(0.89, 0.96, 1.0, 0.044), Color(1.0, 0.97, 0.9, 0.015), Color(1.0, 0.97, 0.9, 0.015)])
 	var lamps: int = 3 if apex else [2, 3, 5][production]
 	for i in lamps:
 		var lx := w * 0.5 + (float(i) - float(lamps - 1) * 0.5) * _U * 4.6 - _cam * _U * 0.12
@@ -7933,16 +11586,29 @@ func _draw_arena(w: float, h: float) -> void:
 		_quad(PackedVector2Array([Vector2(lx - _U * 0.2, truss_y), Vector2(lx + _U * 0.2, truss_y), Vector2(tx + spread, _ground), Vector2(tx - spread, _ground)]), beam_c)
 		_quad(PackedVector2Array([Vector2(lx - _U * 0.08, truss_y), Vector2(lx + _U * 0.08, truss_y), Vector2(tx + spread * 0.4, _ground), Vector2(tx - spread * 0.4, _ground)]), core_c)
 	# Onde a luz encontra a fumaça, logo acima da grade, o ar acende um pouco.
-	var haze := Color(1.0, 0.92, 0.78, 0.09)
-	var haze0 := Color(1.0, 0.92, 0.78, 0.0)
-	_quad(PackedVector2Array([Vector2(0, fence_top - _U * 2.6), Vector2(w, fence_top - _U * 2.6), Vector2(w, fence_top), Vector2(0, fence_top)]), PackedColorArray([haze0, haze0, haze, haze]))
-	_quad(PackedVector2Array([Vector2(0, fence_top), Vector2(w, fence_top), Vector2(w, fence_top + _U * 2.0), Vector2(0, fence_top + _U * 2.0)]), PackedColorArray([haze, haze, haze0, haze0]))
-	_ci.draw_rect(Rect2(0, truss_y - _U * 0.22, w, _U * 0.2), Color("#0B0C10"))
+	var haze := Color(0.59, 0.71, 0.86, 0.09)
+	var haze0 := Color(haze, 0.0)
+	_quad(PackedVector2Array([Vector2(left, fence_top - _U * 2.6), Vector2(right, fence_top - _U * 2.6), Vector2(right, fence_top), Vector2(left, fence_top)]), PackedColorArray([haze0, haze0, haze, haze]))
+	_quad(PackedVector2Array([Vector2(left, fence_top), Vector2(right, fence_top), Vector2(right, fence_top + _U * 2.0), Vector2(left, fence_top + _U * 2.0)]), PackedColorArray([haze, haze, haze0, haze0]))
+	_ci.draw_rect(Rect2(left, truss_y - _U * 0.22, right-left, _U * 0.2), Color("#0B0C10"))
 	for i in lamps:
 		var lx2 := w * 0.5 + (float(i) - float(lamps - 1) * 0.5) * _U * 4.6 - _cam * _U * 0.12
 		_ci.draw_rect(Rect2(lx2 - _U * 0.32, truss_y - _U * 0.1, _U * 0.64, _U * 0.3), Color("#16181E"))
-		_ci.draw_circle(Vector2(lx2, truss_y + _U * 0.2), _U * 0.55, Color(1.0, 0.95, 0.82, 0.1))
-		_ci.draw_circle(Vector2(lx2, truss_y + _U * 0.2), _U * 0.2, Color(1.0, 0.97, 0.9, 0.9))
+		var lamp := Vector2(lx2, truss_y + _U * 0.18)
+		var cool := Color("#BDDFFF") if i % 2 == 0 else Color("#FFF3DD")
+		if _league_art != "":
+			cool = _light_a if i % 2 == 0 else _light_b
+		_ci.draw_circle(lamp, _U * 0.97, Color(cool, 0.042))
+		_ci.draw_circle(lamp, _U * 0.59, Color(cool, 0.1))
+		_ci.draw_circle(lamp, _U * 0.36, Color(cool, 0.22))
+		var bar := Vector2(_U * 1.22, 0)
+		_ci.draw_line(lamp-bar, lamp+bar, Color(cool,0.19), _U*0.035)
+		for j in 3:
+			var bulb := lamp + Vector2((j-1)*_U*0.205,0)
+			_ci.draw_circle(bulb, _U * 0.134, Color(cool,0.53))
+			_ci.draw_circle(bulb, _U * 0.09, Color.WHITE)
+	if production > 0:
+		_ringside_lights(w, left, right, fence_top, fence_bot)
 	# 1.52.0: o octógono em perspectiva (lona, faixa da borda, grade com tela de losangos, postes
 	# acolchoados e rodapé com placas), na mesma câmera em que os lutadores pisam.
 	if ring:
@@ -7952,25 +11618,222 @@ func _draw_arena(w: float, h: float) -> void:
 		_draw_cage_back(w, h)
 
 
+## A seleção é estável entre a luta ao vivo e o replay. Sem sorteio
+## da carreira e sem mudar as cores dos dois cantos dos atletas.
+func _venue_colors(ident: Dictionary) -> void:
+	var key := String(ident.get("league", ident.get("key", "")))
+	var base: Color = ident.get("c1", Color("#C8102E"))
+	var trim: Color = ident.get("c2", Color("#F0DEC3"))
+	var stage := String(ident.get("stage", "ranked"))
+	_rope_shades.clear()
+	_belt_night = boxing and stage in ["title", "mandatory"]
+	_apron_pattern = posmod(hash([key, ident.get("logo", ""), stage]), 3)
+	_light_a = base.lightened(0.36)
+	_light_b = trim.lightened(0.41) if trim.get_luminance() > 0.24 else Color("#A8D5FF")
+	_mat_face = Color("#E5E8ED").lerp(base, 0.091)
+	_mat_edge = Color("#657889").lerp(base, 0.39)
+	_paint_accent = trim if trim.get_luminance() > 0.30 else Color("#E9EFFA")
+	_pad_leather = Color("#141D2A").lerp(base,0.46)
+	_rope_ink = PackedColorArray([base,Color("#F5F6EF"),base,Color("#F5F6EF")])
+	if boxing:
+		_mat_face = Color("#336DB0")
+		_mat_edge = Color("#10284A")
+		_light_a = Color("#7AB9FD")
+		_light_b = Color("#FF9B8B")
+		_paint_accent = Color("#E9D5A3")
+		_rope_ink = PackedColorArray(ROPE_INK)
+		if _belt_night:
+			_mat_face = Color("#304563")
+			_mat_edge = Color("#0A1222")
+			_light_a = Color("#FFDA8E")
+			_light_b = Color("#F7E6C8")
+			_paint_accent = Color("#F4C368")
+			_rope_ink = PackedColorArray([Color("#C9A25C"), Color("#1E293B"), Color("#F4F1E9"), Color("#DFAF5A")])
+		elif stage == "eliminator":
+			_mat_face = Color("#366D74")
+			_mat_edge = Color("#0D3446")
+			_light_a = Color("#74EBD4")
+			_light_b = Color("#98D5F5")
+			_paint_accent = Color("#74EBD4")
+			_rope_ink = PackedColorArray([Color("#1A8591"),Color("#EAEEE8"),Color("#267C8A"),Color("#F5F9EF")])
+		elif stage == "comeback":
+			_mat_face = Color("#74405A")
+			_mat_edge = Color("#391329")
+			_light_a = Color("#FD826A")
+			_light_b = Color("#AABBDC")
+			_paint_accent = Color("#FFE3C0")
+			_rope_ink = PackedColorArray([Color("#891833"),Color("#DDE1E6"),Color("#B12C46"),Color("#F2EEE8")])
+	elif _league_art == "pfl":
+		_mat_face = Color("#F1F5FA")
+		_mat_edge = Color("#7388A5")
+		_light_a = Color("#217BFF")
+		_light_b = Color("#FF2342")
+		_paint_accent = Color("#BCCBFA")
+		_pad_leather = Color("#080D1A")
+	elif _league_art == "one":
+		_mat_face = Color("#F7F3EA")
+		_mat_edge = Color("#939593")
+		_light_a = Color("#F9B23E")
+		_light_b = Color("#99DFFF")
+		_paint_accent = Color("#E2AE59")
+		_pad_leather = Color("#101113")
+		_rope_ink = PackedColorArray([Color("#161719"),Color("#EFECE7"),Color("#141619"),Color("#18191B")])
+	elif key in ["lgc","ufc",""]:
+		_mat_face = Color("#E6E6DE")
+		_mat_edge = Color("#748596")
+		_light_a = Color("#B7DAFD")
+	elif key in ["UEFA", "CONCACAF","vfl"]:
+		_mat_face = Color("#C8DDF1")
+		_light_a = Color("#4B9CFF")
+	elif key == "CONMEBOL":
+		_mat_face = Color("#CCE1D9")
+		_light_a = Color("#49E19D")
+	elif key in ["AFC","CAF"]:
+		_mat_face = Color("#F5E3CB")
+		_mat_edge = Color("#9A6254")
+		_light_a = Color("#FF894E")
+	elif key in ["dwcs","rival"]:
+		_mat_face = Color("#E1D6BC")
+		_light_a = Color("#EDC364")
+
+
+func _rope_y(i: int) -> float:
+	return 1.74 + 1.27 * i if boxing else 1.5 + 1.45 * i
+
+
+## As baterias de luz ficam atrás da grade. O movimento relativo
+## acompanha as fileiras distantes, sem piscar nas panorâmicas.
+func _ringside_lights(w: float, left: float, right: float, top: float, bottom: float) -> void:
+	var rim := Color("#040912", 0.51 if boxing else 0.25)
+	var foot := Color("#061021", 0.58 if boxing else 0.33)
+	var y := minf(top, 0.0) - _U
+	_quad(PackedVector2Array([Vector2(left,y),Vector2(right,y),Vector2(right,bottom),Vector2(left,bottom)]),
+		PackedColorArray([rim,rim,foot,foot]))
+	var horizon := lerpf(top, bottom, 0.208)
+	var span := 5.72 * _U
+	var offset := w * 0.5 - _U * (0.28 * _cam + 18.1 * _yaw_s)
+	var start := floori((left - offset) / span)
+	var end := ceili((right - offset) / span)
+	var glow := Vector2.RIGHT * _U
+	var up := Vector2.UP * _U
+	var power := 0.62 if production == 1 else 1.0
+	var blue := _light_a
+	var bronze := _light_b
+	# Painel de LED diante da arquibancada. Os grafismos são
+	# desenhados juntos, atrás das cordas e da tela de proteção.
+	var deck_y := lerpf(top, bottom, 0.94 if ring else 0.827)
+	var panel := Vector2.UP * (0.223 * _U)
+	var band := Color("#070D19").lerp(blue, 0.23)
+	var seam := band.darkened(0.45)
+	var head := Vector2(left,deck_y)
+	var tail := Vector2(right,deck_y)
+	_quad(PackedVector2Array([head+panel,tail+panel,tail-panel,head-panel]), PackedColorArray([band,band,seam,seam]))
+	_ci.draw_line(head+panel,tail+panel,Color(blue,0.72),maxf(1.0,_U*0.043))
+	_ci.draw_line(head-panel,tail-panel,Color("#020711"),maxf(1.0,_U*0.092))
+	var strokes := PackedVector2Array()
+	for i in range(start, end):
+		var lamp := Vector2(offset + span * (i + 0.5), horizon)
+		var tint := blue if i % 2 == 0 else bronze
+		var board := Vector2(lamp.x, deck_y)
+		_light_spot(board, glow * 3.04, up * 0.83, Color(tint,0.24 * power))
+		for j in 3:
+			var mark := board + glow * (j-1) * 0.248
+			if _apron_pattern == 0:
+				var tip := mark + glow * 0.124
+				strokes.append_array(PackedVector2Array([mark+panel*0.62,tip,tip,mark-panel*0.62]))
+			else:
+				var tilt := glow * (0.103 if _apron_pattern == 1 else 0.0)
+				strokes.append(mark + panel * 0.59 + tilt)
+				strokes.append(mark - panel * 0.59 - tilt)
+		# Barra de alumínio, dois conjuntos de LED e luz derramada
+		# sobre a torcida. A difusão passa pelo foco do fundo.
+		_ci.draw_line(lamp - glow * 1.02, lamp + glow * 1.02, Color("#070C15"), 0.227 * _U)
+		for side: float in [-1.0,1.0]:
+			var src := lamp + glow * (side * 0.68)
+			_light_spot(src, glow * 2.57, up * 1.39, Color(tint,0.24 * power))
+			_light_spot(src, glow * 1.12, up * 0.24, Color(tint,0.92 * power))
+			_light_spot(src, glow * 0.27, up * 0.165, Color(Color.WHITE,power))
+		_light_spot(lamp, glow * 2.61, up * 0.04, Color(tint,0.83 * power))
+		var rear := lamp - up * 1.08 - glow * 1.42
+		for k in 4:
+			var src := rear + glow * (0.37 * k)
+			_light_spot(src, glow * 0.12, up * 0.11, Color(tint,0.83 * power))
+	if not strokes.is_empty():
+		_ci.draw_multiline(strokes,Color(_paint_accent,0.58 * power),0.096*_U)
+	_emit_spots()
+
+
+## O avental vai até a mesa lateral dos oficiais. Lona, costura,
+## painéis de controle e monitores recuam para a mesma fuga do piso.
+func _ringside_deck(w: float, h: float) -> void:
+	var deck := _ground - _U * _lens_height * (OCT_R + 1.5) / (_lens_distance + OCT_R + 1.5)
+	_quad(PackedVector2Array([Vector2(-w, deck), Vector2(w * 2.0, deck), Vector2(w * 2.0, h * 2.0), Vector2(-w, h * 2.0)]),
+		PackedColorArray([Color("#14202F"), Color("#14202F"), Color("#04060D"), Color("#04060D")]))
+	var radius := OCT_R + 1.24
+	var blue := Color("#9DD9FF")
+	for sg: float in [-1.0, 1.0]:
+		var edge := _proj(sg * OCT_R, 0.0, 0.0)
+		var screen := edge.x * _vzd + _vo.x
+		if (sg > 0.0 and screen > w + _U * 3.0) or (sg < 0.0 and screen < -_U * 3.0):
+			continue
+		var run := OCT_R if ring else _oct_v(0).y
+		var a := _proj(radius * sg, 0.0, run)
+		var b := _proj(radius * sg, 0.0, -6.5)
+		var c := _proj(sg * OCT_R, 0.0, -6.5)
+		var d := _proj(sg * OCT_R, 0.0, run)
+		_quad(PackedVector2Array([a,b,c,d]), PackedColorArray([Color("#253045"),Color("#48546A"),Color("#101824"),Color("#0E1322")]))
+		_ci.draw_line(a, b, Color("#93AECE",0.46), _U * 0.028)
+		_ci.draw_line(a.lerp(d,0.75), b.lerp(c,0.75), Color("#090D13",0.79), _U * 0.09)
+		if production == 0:
+			continue
+		# Mesa abaixo do tablado. Feixe de luz fria no tampo,
+		# ferragens pretas e sinal de retorno nas telas inclinadas.
+		for k in 5:
+			var z := run - 0.55 - 3.27 * k
+			if z < -5.3:
+				break
+			var x := sg * (radius + 0.61)
+			var p := _proj(x, -0.39, z)
+			var q := _proj(x, -0.39, z - 3.22)
+			var u := _proj(x + sg * 2.4, -0.39, z)
+			var v := _proj(x + sg * 2.4, -0.39, z - 3.22)
+			_quad(PackedVector2Array([p,q,v,u]), PackedColorArray([Color("#23344F"), Color("#151C2B"), Color("#080A13"), Color("#33435B")]))
+			_ci.draw_line(p, q, Color(blue,0.6), _U * 0.032)
+			var t := _proj(x + sg * 0.6, 0.44, z - 0.77)
+			var r := _proj(x + sg * 0.6, 0.44, z - 2.19)
+			var frame := PackedVector2Array([t, r, q.lerp(v,0.38), p.lerp(u,0.38)])
+			_quad(frame, PackedColorArray([Color("#426487"),Color("#7995BE"),Color("#151C2B"),Color("#1C3C6A")]))
+			frame.append(t)
+			_ci.draw_polyline(frame, Color("#05070D"), _U * 0.073)
+			_ci.draw_line(t, r, Color(blue,0.83), _U * 0.032)
+			_light_spot(t.lerp(r,0.5), Vector2.RIGHT * _U, Vector2.DOWN * _U * 0.44, Color(blue,0.26))
+	_emit_spots()
+
+
 # --- Octógono em perspectiva (1.52.0) --------------------------------------------------------
-# A lente fica a CAM_D U da linha onde eles lutam (z = 0, o meio do octógono), na altura EYE_H
+# A lente fica a _lens_distance U da linha onde eles lutam (z = 0, o meio do octógono), na altura _lens_height
 # acima da lona. x é a mesma posição dos lutadores; z cresce para o fundo; y é a altura. A linha
 # do chão (z = 0, y = 0) cai em `_ground`, como antes, e a câmera anda junto (`_cam`).
 
 const CAM_D := 34.0
-const EYE_H := 6.4
+var _lens_distance := CAM_D
+var _lens_focus := 0.0
+const EYE_H := 10.35
+var _lens_height := EYE_H
 ## Apótema do octógono (do centro até a grade lateral) e altura da grade, em U.
 const OCT_R := ARENA + 0.4
-const FENCE_H := 6.9
+const FENCE_H := 7.16
 const SKIRT_H := 0.78
+const LINK_PITCH := 0.451
+const LINK_ROWS := 14.0
 
 
 ## Ponto do mundo (x ao longo da luta, altura y, profundidade z) no quadro do palco.
 func _proj(x: float, y: float, z: float) -> Vector2:
 	var depth := z * _yaw_c + x * _yaw_s
 	var side := x * _yaw_c - z * _yaw_s
-	var s := CAM_D / (CAM_D + depth)
-	return Vector2(size.x * 0.5 + (side - _cam) * _U * s, _ground - EYE_H * _U + (EYE_H - y) * _U * s)
+	var s := _lens_distance / (_lens_distance + depth)
+	return Vector2(size.x * 0.5 + (side - _cam) * _U * s, _ground - _lens_height * _U + (_lens_height - y) * _U * s)
 
 
 ## Vértice k do octógono no plano da lona (x, z).
@@ -7979,31 +11842,98 @@ static func _oct_v(k: int, r: float = OCT_R) -> Vector2:
 	return Vector2(cos(a), sin(a)) * (r / cos(deg_to_rad(22.5)))
 
 
+## A borda circular é projetada na mesma superfície da luta. Uma tabela guarda a
+## malha local da lona, sem reutilizar os vértices ou índices do octógono.
+const CIRCLE_SEGMENTS := 48
+static var _arc_edges := PackedVector2Array()
+static var _arc_indices := PackedInt32Array()
+
+
+func _ring_arc(a: float, b: float, ca: Color, cb: Color) -> void:
+	if _arc_edges.is_empty():
+		for i in CIRCLE_SEGMENTS:
+			var j := (i + 1) % CIRCLE_SEGMENTS
+			_arc_indices.append_array([i,j,i+CIRCLE_SEGMENTS,j,j+CIRCLE_SEGMENTS,i+CIRCLE_SEGMENTS])
+			_arc_edges.append(Vector2.from_angle(TAU * i / CIRCLE_SEGMENTS) * OCT_R)
+	var poly := PackedVector2Array()
+	var colors := PackedColorArray()
+	poly.resize(CIRCLE_SEGMENTS * 2)
+	colors.resize(poly.size())
+	for i in CIRCLE_SEGMENTS:
+		var p := _arc_edges[i]
+		poly[i] = _proj(p.x * a, 0, p.y * a)
+		poly[i+CIRCLE_SEGMENTS] = _proj(p.x * b, 0, p.y * b)
+		colors[i] = ca
+		colors[i+CIRCLE_SEGMENTS] = cb
+	RenderingServer.canvas_item_add_triangle_array(_ci.get_canvas_item(), _arc_indices, poly, colors)
+
+
 ## Anel do octógono entre as escalas a e b (frações do apótema), com cor por vértice (degradê).
 func _oct_ring(a: float, b: float, ca: Color, cb: Color) -> void:
-	var rid := _ci.get_canvas_item()
-	for k in 8:
-		var p0 := _oct_v(k, OCT_R * a)
-		var p1 := _oct_v(k + 1, OCT_R * a)
-		var q0 := _oct_v(k, OCT_R * b)
-		var q1 := _oct_v(k + 1, OCT_R * b)
-		var pts := PackedVector2Array([_proj(p0.x, 0.0, p0.y), _proj(p1.x, 0.0, p1.y), _proj(q1.x, 0.0, q1.y), _proj(q0.x, 0.0, q0.y)])
-		RenderingServer.canvas_item_add_triangle_array(rid, PackedInt32Array(QUAD_IDX), pts, PackedColorArray([ca, ca, cb, cb]))
+	if _circle:
+		_ring_arc(a, b, ca, cb)
+		return
+	# Todo o anel num único lote. Só a projeção varia entre quadros.
+	var key := Vector2(a, b)
+	if not _annuli.has(key):
+		var outline := PackedVector2Array()
+		for radius: float in [a, b]:
+			for i in 8:
+				outline.append(_oct_v(i, OCT_R * radius))
+		_annuli[key] = outline
+	var pts: PackedVector2Array = _annuli[key].duplicate()
+	var colors := PackedColorArray()
+	colors.resize(16)
+	colors.fill(ca)
+	for i in 16:
+		pts[i] = _proj(pts[i].x, 0.0, pts[i].y)
+		if i >= 8:
+			colors[i] = cb
+	RenderingServer.canvas_item_add_triangle_array(_ci.get_canvas_item(), RING_IDX, pts, colors)
 
 
 ## Lona: o chão escuro do ginásio, o octógono claro com a luz forte no meio, a faixa escura junto
 ## da grade com o filete na cor da casa, as marcas pintadas e o logo no centro.
+func _canvas_surface() -> void:
+	# Marcas fixas sobre o tecido e vinco na região em que a lona é
+	# tracionada. A lente projeta a textura junto com a pintura.
+	if _floor_wear.is_empty():
+		var r := RandomNumberGenerator.new()
+		r.seed = hash([_org_key, "lona", _ev.id if _ev != null else 0])
+		for i in 78:
+			var center := Vector2.RIGHT.rotated(r.randf() * TAU) * r.randf_range(2.8, 12.4)
+			var axis := center.normalized().rotated(r.randf_range(-1.2, 1.2)) * r.randf_range(0.10, 0.50)
+			_floor_wear.append(center - axis)
+			_floor_wear.append(center + axis)
+		for corner in 8:
+			var v := _oct_v(corner)
+			var next := _oct_v(corner + 1)
+			for i in 9:
+				var rim := v.lerp(next, (i + 0.5) / 9.0) * 0.873
+				if _circle:
+					rim = rim.normalized() * OCT_R * 0.873
+				_floor_wear.append(rim)
+				_floor_wear.append(rim * r.randf_range(0.88, 0.976))
+	_mat_segments.resize(_floor_wear.size())
+	var offset := Vector2(size.x * 0.5, _ground - _lens_height * _U)
+	for i in _floor_wear.size():
+		var p := _floor_wear[i]
+		var zoom := _lens_distance * _U / (_lens_distance + p.y * _yaw_c + p.x * _yaw_s)
+		_mat_segments[i] = offset + Vector2(p.x * _yaw_c - p.y * _yaw_s - _cam, _lens_height) * zoom
+	_ci.draw_multiline(_mat_segments, Color(0.15, 0.20, 0.28, 0.079), 1.0)
+	# Linhas de tensão só no perímetro. O miolo fica limpo para os pés.
+	_oct_ring(0.785, 0.86, Color(0.04, 0.08, 0.13, 0.0), Color(0.04, 0.08, 0.13, 0.24))
+	_oct_ring(0.942, 1.0, Color(0.01, 0.02, 0.03, 0.0), Color(0.01, 0.02, 0.03, 0.95))
+
+
 func _draw_canvas(w: float, h: float) -> void:
 	var rid := _ci.get_canvas_item()
 	# Chão do ginásio e o avental do octógono (fora da grade, na penumbra).
-	var g0 := _proj(-120.0, 0.0, 70.0)
-	var g1 := _proj(120.0, 0.0, 70.0)
-	_quad(PackedVector2Array([Vector2(-w, g0.y), Vector2(w * 2.0, g1.y), Vector2(w * 2.0, h * 2.0), Vector2(-w, h * 2.0)]),
-		PackedColorArray([Color("#07080B"), Color("#07080B"), Color("#121318"), Color("#121318")]))
-	# Lona: miolo claro e quente, bordas cinzentas (a luz dos refletores cai no centro).
-	var c_mid := Color("#E4E0D6")
-	var c_in := Color("#D5D1C7")
-	var c_out := Color("#A9A69E")
+	_ringside_deck(w,h)
+	# Lona: miolo claro e frio, bordas cinzentas (a luz dos refletores cai no centro).
+	var c_mid := _mat_face if production > 0 else Color("#C4C7C4")
+	var c_in := _mat_face.lerp(_mat_edge, 0.284) if production > 0 else Color("#A7B0B2")
+	var c_out := _mat_edge if production > 0 else Color("#818786")
 	var ctr := _proj(0.0, 0.0, 0.0)
 	var fan := PackedVector2Array([ctr])
 	var fan_c := PackedColorArray([c_mid])
@@ -8019,36 +11949,46 @@ func _draw_canvas(w: float, h: float) -> void:
 	# Faixa da borda (escura), o filete na cor da casa e o arremate junto da grade.
 	_oct_ring(0.86, 0.875, Color(1, 1, 1, 0.7), Color(1, 1, 1, 0.7))
 	_oct_ring(0.875, 0.895, Color(_org, 0.95), Color(_org, 0.95))
-	_oct_ring(0.895, 1.0, Color("#1C1D22"), Color("#141519"))
+	_oct_ring(0.895, 1.0, _pad_leather.darkened(0.26), Color("#141519"))
 	# Logo da liga pintado na faixa escura, diante de cada painel do fundo (deitado na perspectiva),
 	# e as marcas grandes na lona da frente, dos dois lados do centro.
 	_canvas_marks()
+	if production > 0 and _league_art == "":
+		_canvas_print()
 	_canvas_front_logos()
 	# Poça de luz dos refletores em cima da lona (anéis sobrepostos, fraquinhos).
 	var ec := _proj(0.0, 0.0, 0.0)
-	var sq := EYE_H / CAM_D
+	var sq := _lens_height / _lens_distance
 	_view(ec, Vector2(1.0, sq))
 	for k in 5:
-		_ci.draw_circle(Vector2.ZERO, _U * (11.0 - float(k) * 1.9), Color(1.0, 0.97, 0.88, 0.045))
+		_ci.draw_circle(Vector2.ZERO, _U * (11.0 - float(k) * 1.9), Color(0.95, 0.98, 1.0, 0.024))
 	_view()
 	var ec2 := ec + Vector2(0, _U * 0.15)
 	if _mark != null:
 		# Lona da casa licenciada: o octógono pintado em preto, a linha de dentro em branco e o
 		# logo oficial grande no centro, deitado na perspectiva da câmera.
-		_mat_view(ec2, sq * 0.75)
-		_ci.draw_colored_polygon(OrgBadge.shape_points("octogono", Vector2.ZERO, _U * 7.2), Color(0.06, 0.06, 0.07, 0.2))
-		var octo := OrgBadge.shape_points("octogono", Vector2.ZERO, _U * 6.4)
-		octo.append(octo[0])
-		_ci.draw_polyline(octo, Color(1, 1, 1, 0.5), maxf(1.0, _U * 0.12))
-		_mat_view(ec2 + Vector2(0, _U * 0.12), sq * 1.9)
-		OrgMarks.draw_centered(_ci, _mark, Vector2.ZERO, _U * 3.0, Color(1, 1, 1, 0.82))
+		var wash := Color("#161E29",0.21)
+		var border := Color("#0F141D",0.58)
+		var white := Color("#F8F7F2",0.84)
+		_oct_ring(0.001, 0.326, wash, wash)
+		_oct_ring(0.293, 0.302, white, white)
+		_oct_ring(0.326, 0.332, border, border)
+		_ink_plane(Vector2(0,0.14), Vector2.RIGHT, 1.91)
+		OrgMarks.draw_centered(_ci, _mark, Vector2.ZERO, minf(_U * 2.9, _U * 7.4 / OrgMarks.aspect(_mark)), Color(1,1,1,0.89))
 		_view()
 	else:
 		_draw_mat_seal(ec2)
+	_canvas_surface()
 	# Marcas dos cantos (vermelho à esquerda, azul à direita), pintadas na faixa junto dos postes.
 	for side in 2:
 		var kv := 3 if side == 0 else 0
 		var col := UIColors.CORNER_RED if side == 0 else UIColors.CORNER_BLUE
+		if _circle:
+			var p := Vector2.from_angle(deg_to_rad(15.0 if side == 1 else 165.0)) * OCT_R
+			var pa := p.rotated(0.074) * 0.9
+			var pb := p.rotated(-0.074) * 0.9
+			_ci.draw_colored_polygon(PackedVector2Array([_proj(pa.x,0,pa.y),_proj(pb.x,0,pb.y),_proj(p.x,0,p.y)]),col)
+			continue
 		var v0 := _oct_v(kv, OCT_R * 0.9)
 		var va := _oct_v(kv - 1, OCT_R * 0.9).lerp(v0, 0.86) if side == 1 else _oct_v(kv + 1, OCT_R * 0.9).lerp(v0, 0.86)
 		var vb := _oct_v(kv + 1, OCT_R * 0.9).lerp(v0, 0.86) if side == 1 else _oct_v(kv - 1, OCT_R * 0.9).lerp(v0, 0.86)
@@ -8056,76 +11996,104 @@ func _draw_canvas(w: float, h: float) -> void:
 		_ci.draw_colored_polygon(PackedVector2Array([_proj(va.x, 0.0, va.y), _proj(v0.x, 0.0, v0.y), _proj(vb.x, 0.0, vb.y), _proj(vo.x, 0.0, vo.y)]), Color(col, 0.85))
 
 
+## Tangentes locais no plano da lona. A pintura gira com o piso, inclusive
+## nas diagonais e junto da grade, onde a profundidade varia mais depressa.
+func _ink_plane(at: Vector2, along: Vector2, stretch: float) -> void:
+	var u := along * 0.5
+	var v := u.orthogonal()
+	var dx := _proj(at.x + u.x, 0, at.y + u.y) - _proj(at.x - u.x, 0, at.y - u.y)
+	var dy := _proj(at.x + v.x, 0, at.y + v.y) - _proj(at.x - v.x, 0, at.y - v.y)
+	var center := _proj(at.x, 0, at.y)
+	_ci.draw_set_transform_matrix(Transform2D(dx * _vzd / _U, dy * _vzd * stretch / _U, _vo + center * _vzd))
+
+
+## As siglas internas dos continentes nunca são os nomes impressos na arena.
+func _house_word() -> String:
+	return OrgEmblems.word(_org_key) if _emblem() else logo.to_upper()
+
+
+func _canvas_print() -> void:
+	var font := UfcTv.heavy()
+	var fs := maxi(16, roundi(_U * 0.92))
+	var title := "CAGEPULSE BOXE" if boxing else (_print_word if _print_word != "" else "CAGEPULSE MMA")
+	var width := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var ink := Color("#DCE9FB", 0.74) if boxing else Color("#132139", 0.72)
+	_ink_plane(Vector2(0, 9.25), Vector2.RIGHT, 1.55)
+	_ci.draw_string(font, Vector2(-0.5 * width, fs * 0.32), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+	_view()
+	var label := _house_word()
+	var face := OrgEmblems.font(_org_key) if _emblem() else font
+	var type_size := _fit(face, label, int(_U * 1.47), _U * 4.72)
+	var ww := face.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, type_size).x
+	for side: float in [-1.0, 1.0]:
+		for i in 3:
+			var x := (3.89 + 0.47 * i) * side
+			var mark := PackedVector2Array([_proj(x, 0, 9.81), _proj(x + side * 0.32, 0, 9.81),
+				_proj(x + side * 0.63, 0, 8.69), _proj(x + side * 0.31, 0, 8.69)])
+			_ci.draw_colored_polygon(mark, Color(_org.darkened(0.16), 0.73) if i == 0 else ink)
+		# Faixa chanfrada junto ao corner, fora da área de contato.
+		var along := Vector2(1.0, -side).normalized()
+		var spot := Vector2(side * 8.44, 7.14)
+		_ink_plane(spot, along, 1.0)
+		var panel := Color("#111E2E").lerp(_org.darkened(0.46), 0.38)
+		_ci.draw_colored_polygon(PackedVector2Array([Vector2(-2.66,-1)*_U, Vector2(3.0,-1)*_U, Vector2(2.66,1)*_U, Vector2(-3.0,1)*_U]), Color(panel, 0.91))
+		_ci.draw_line(Vector2(-2.72,0.87)*_U, Vector2(2.48,0.87)*_U, Color(_org.lightened(0.12),0.91), _U*0.12)
+		_ci.draw_string(face, Vector2(-ww*0.5, type_size*0.32), label, HORIZONTAL_ALIGNMENT_LEFT, -1, type_size, Color("#F1F0E9",0.93))
+		_view()
+		if production == 2:
+			# Patrocínios diferentes em cada lateral. A tinta escura absorve
+			# parte da luz do tecido e não compete com os pés.
+			_ink_plane(Vector2(side * (7.58 if _ufc() else 6.53), 1.64), Vector2(1.0, -side * 0.33).normalized(), 1.42)
+			_sign(_ads[0] if side < 0.0 else _ads[2], _U * 1.33, _U * 4.34, Color("#132037", 0.68), 0 if side < 0.0 else 2)
+			_view()
+
+
 ## Marca da casa repetida na faixa escura da lona, na frente dos painéis do fundo.
 func _canvas_marks() -> void:
+	var mark := _tv_mark()
+	if mark == null:
+		mark = GameEmblem.texture(96, true)
 	for k: int in [0, 1, 2]:
-		var a := _oct_v(k, OCT_R * 0.948)
-		var b := _oct_v(k + 1, OCT_R * 0.948)
+		var a := _oct_v(k, OCT_R * 0.933)
+		var b := _oct_v(k + 1, OCT_R * 0.933)
 		var m := (a + b) * 0.5
 		var p := _proj(m.x, 0.0, m.y)
 		if p.x < -_U * 4.0 or p.x > size.x + _U * 4.0:
 			continue
-		var s := CAM_D / (CAM_D + m.y)
-		var sq := EYE_H * CAM_D / pow(CAM_D + m.y, 2.0)
-		# O painel do fundo fica de frente; os diagonais, de lado (a marca encurta junto).
-		var along := absf((b - a).normalized().x)
-		if _mark_w != null:
-			_view(p, Vector2(s * along, sq * 2.4))
-			OrgMarks.draw_centered(_ci, _mark_w, Vector2.ZERO, _U * 0.62, Color(1, 1, 1, 0.55))
-			_view()
-		elif _emblem():
-			_view(p, Vector2(s * along, sq * 2.4))
-			OrgEmblems.draw(_ci, _org_key, Vector2.ZERO, _U * 0.42, Color(_org, 0.8), Color(_org2, 0.8), Color(1, 1, 1, 0.55))
-			_view()
-		elif _brand_w != null:
-			# Promoção e séries: a marca da casa, branca, pintada na faixa.
-			_view(p, Vector2(s * along, sq * 2.4))
-			OrgMarks.draw_centered(_ci, _brand_w, Vector2.ZERO, _U * 0.8, Color(1, 1, 1, 0.5))
-			_view()
-		else:
-			var font := get_theme_default_font()
-			var fs := maxi(8, int(_U * 0.9))
-			var tw := font.get_string_size(logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-			_view(p, Vector2(s * along, sq * 2.6))
-			_ci.draw_string(font, Vector2(-tw * 0.5, fs * 0.36), logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.42))
-			_view()
+		_ink_plane(m, (a - b).normalized(), 1.28)
+		OrgMarks.draw_centered(_ci, mark, Vector2.ZERO, minf(_U * 0.72, _U * 4.0 / OrgMarks.aspect(mark)), Color(1, 1, 1, 0.66))
+		_view()
 
 
-## Marcas grandes pintadas na lona da frente (entre o centro e a grade da frente), como os
-## patrocinadores de uma lona de verdade: a marca da casa e o nome da noite.
+## Repetição à frente da lona, mais visível nos planos abertos.
 func _canvas_front_logos() -> void:
+	var mark := _tv_mark()
 	for sg: float in [-1.0, 1.0]:
-		var x := sg * 9.8
-		var z := -3.1
-		var p := _proj(x, 0.0, z)
+		var spot := Vector2(sg * 9.8, -3.1)
+		var p := _proj(spot.x, 0.0, spot.y)
 		if p.x < -_U * 6.0 or p.x > size.x + _U * 6.0:
 			continue
-		var s := CAM_D / (CAM_D + z)
-		var sq := EYE_H * CAM_D / pow(CAM_D + z, 2.0)
-		if _mark != null:
-			_view(p, Vector2(s, sq * 2.0))
-			OrgMarks.draw_centered(_ci, _mark, Vector2.ZERO, _U * 1.9, Color(1, 1, 1, 0.55))
-			_view()
-		elif _emblem():
-			_view(p, Vector2(s, sq * 2.0))
-			OrgEmblems.draw(_ci, _org_key, Vector2.ZERO, _U * 1.2, Color(_org, 0.5), Color(_org2, 0.5), Color(1, 1, 1, 0.4))
-			_view()
-		elif _brand != null:
-			_view(p, Vector2(s, sq * 2.0))
-			OrgMarks.draw_centered(_ci, _brand, Vector2.ZERO, _U * 2.0, Color(1, 1, 1, 0.5))
-			_view()
+		_ink_plane(spot, Vector2(1.0, sg * 0.42).normalized(), 1.72)
+		if mark != null:
+			OrgMarks.draw_centered(_ci, mark, Vector2.ZERO, minf(_U * 2.3, _U * 5.0 / OrgMarks.aspect(mark)), Color("#122039", 0.56))
 		else:
-			var font := get_theme_default_font()
-			var fs := _fit(font, logo, maxi(8, int(_U * 1.2)), _U * 6.0)
-			var tw := font.get_string_size(logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-			_view(p, Vector2(s, sq * 2.4))
-			_ci.draw_string(font, Vector2(-tw * 0.5, fs * 0.36), logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(_org.darkened(0.3), 0.32))
-			_view()
+			_sign(_ads[0] if sg < 0.0 else _ads[2], _U * 1.18, _U * 4.8, Color("#18293c", 0.53), 0 if sg < 0.0 else 2)
+		_view()
 
 
 ## Grade do fundo: os painéis que ficam atrás da luta (o do fundo, os dois diagonais e a metade de
 ## trás dos laterais), do mais longe para o mais perto, e os postes acolchoados.
 func _draw_cage_back(w: float, h: float) -> void:
+	if _circle:
+		# Doze trechos com postes compartilhados a cada dois painéis.
+		# Os dois painéis das pontas cedem no mesmo plano do contato.
+		for k: int in [5,6,4,7,3,8,2,9,1,10,0,11]:
+			var a := Vector2.from_angle(PI * k / 12.0) * OCT_R if k > 0 else Vector2(OCT_R,0)
+			var b := Vector2.from_angle(PI * (k + 1) / 12.0) * OCT_R if k < 11 else Vector2(-OCT_R,0)
+			_draw_panel(a, b, w, false)
+		for k in [1,3,5,7,9,11]:
+			_draw_post(Vector2.from_angle(PI * k / 12.0) * OCT_R, 0 if k == 1 else (3 if k == 11 else 1))
+		return
 	# Painéis: [vértice inicial, vértice final, corte em z (a metade de trás dos laterais)].
 	var panels := [[1, 2], [0, 1], [2, 3], [7, 0], [3, 4]]
 	for pn: Array in panels:
@@ -8140,26 +12108,141 @@ func _draw_cage_back(w: float, h: float) -> void:
 		_draw_post(_oct_v(k), k)
 
 
-## A malha retém as coordenadas de mundo. A câmera projeta os vértices
-## com a mesma lente usada nos postes e na lona.
-static func _bake_panel(a: Vector2, b: Vector2) -> PackedVector3Array:
-	var wire := PackedVector3Array()
-	var length := a.distance_to(b)
-	var dirv := (b - a) / maxf(0.001, length)
-	var height := FENCE_H - SKIRT_H
-	var c := -height
-	while c < length:
-		var start := maxf(0.0, c)
-		var end := minf(length, c + height)
-		if end > start:
-			# Cada diagonal tem uma irmã espelhada na altura do painel.
-			for flipped in 2:
-				for x: float in [start, end]:
-					var p := a + dirv * x
-					var y := SKIRT_H + x - c if flipped == 0 else FENCE_H - (x - c)
-					wire.append(Vector3(p.x, EYE_H - y, p.y))
-		c += 0.46
-	return wire
+## A tela de aço é um módulo de dois fios cruzados e entrelaçados.
+## O relevo muda de lado em cada nó. Mipmaps evitam a cintilação em
+## planos abertos, em especial nos painéis quase de perfil.
+static func _chain_link() -> Texture2D:
+	if _link_tex != null:
+		return _link_tex
+	const N := 96
+	var img := Image.create(N, N, false, Image.FORMAT_RGBA8)
+	for y in N:
+		var v := (float(y) + 0.5) / N
+		var bend := 0.019 * sin(TAU * v)
+		var above := cos(TAU * v) > 0.0
+		for x in N:
+			var u := (float(x) + 0.5) / N
+			var l := wrapf(u - v + bend, -0.5, 0.5)
+			var r := wrapf(u + v - bend, -0.5, 0.5)
+			var over := absf(l) < 0.054 and (above or absf(r) > 0.054)
+			var q := l if over else r
+			var alpha := 1.0 - smoothstep(0.033, 0.060, absf(q))
+			var lip := (1.0 - smoothstep(0.0, 0.024, absf(q + 0.018))) * (0.44 if over else 0.30)
+			lip *= 0.36 + 0.64 * smoothstep(0.052, 0.135, absf(r if over else l))
+			img.set_pixel(x, y, Color(0.019 + lip * 0.76, 0.026 + lip * 0.85, 0.034 + lip, alpha))
+	img.generate_mipmaps()
+	_link_tex = ImageTexture.create_from_image(img)
+	return _link_tex
+
+
+## A curvatura óptica vem da projeção dos montantes. Oito intervalos
+## bastam até nas duas laterais. A rede conserva a medida entre elos.
+static func _bake_panel(a: Vector2, b: Vector2) -> Dictionary:
+	var rails := PackedVector2Array()
+	var uv := PackedVector2Array()
+	var idx := PackedInt32Array()
+	var repeat := roundf(a.distance_to(b) / LINK_PITCH)
+	var paint := PackedColorArray()
+	for i in 9:
+		var t := i / 8.0
+		rails.append(a.lerp(b, t))
+		uv.append(Vector2(t * repeat, 0))
+		uv.append(Vector2(t * repeat, LINK_ROWS))
+		# O fio reflete a luz da bateria junto do tubo superior e escurece
+		# perto da saia, sem alteração de cor por quadro.
+		var rim := 0.78 + 0.19 * cos(t * TAU * 2.0)
+		paint.append(Color(rim, rim + 0.04, 1.0, 0.94))
+		paint.append(Color(0.31, 0.36, 0.45, 0.89))
+		if i < 8:
+			var k := 2 * i
+			idx.append_array([k, k+1, k+2, k+1, k+3, k+2])
+	return {"rails": rails, "uv": uv, "idx": idx, "paint": paint}
+
+
+func _mesh_panel(a: Vector2, b: Vector2) -> void:
+	if not _fence_panels.has(a):
+		_fence_panels[a] = _bake_panel(a, b)
+	var spec: Dictionary = _fence_panels[a]
+	var rails: PackedVector2Array = spec.rails
+	var pts := PackedVector2Array()
+	pts.resize(rails.size() * 2)
+	for i in rails.size():
+		var v := rails[i]
+		pts[2*i] = _proj(v.x, FENCE_H, v.y)
+		pts[2*i+1] = _proj(v.x, SKIRT_H, v.y)
+	RenderingServer.canvas_item_add_triangle_array(_ci.get_canvas_item(), spec.idx, pts,
+		spec.paint, spec.uv, PackedInt32Array(), PackedFloat32Array(), _chain_link().get_rid())
+
+
+## Cada lateral é uma tela só. A metade próxima passa na frente dos atletas,
+## a distante passa atrás. As duas usam o mesmo perfil de pressão na junção,
+## deixando o piso, o tubo e os postes fixos mesmo sob um impacto.
+func _side_web(end: Vector2) -> PackedVector2Array:
+	const N := 18
+	const M := 5
+	var sgn := signf(end.x)
+	var x := sgn * OCT_R
+	var front := end.y < 0
+	if not _near_panels.has(end):
+		var uv := PackedVector2Array()
+		var idx := PackedInt32Array()
+		var shade := PackedColorArray()
+		var reps := roundf(absf(end.y) / LINK_PITCH) * signf(end.y)
+		for i in N + 1:
+			var t := float(i) / N
+			var col := Color(0.92,0.96,1.0,0.87).lerp(Color(0.43,0.48,0.57,0.82), t)
+			for k in M + 1:
+				var z := float(k) / M
+				uv.append(Vector2(reps * z, t * LINK_ROWS))
+				shade.append(Color(col, lerpf(col.a, 0.64 if front else 0.91, z)))
+				if i < N and k < M:
+					var j := (M + 1) * i + k
+					var below := j + M + 1
+					idx.append_array([j,j+1,below,j+1,below+1,below])
+		_near_panels[end] = {"uv":uv, "idx":idx, "shade":shade}
+	var spec: Dictionary = _near_panels[end]
+	var bulge := _fence_bulge(sgn)
+	var pts := PackedVector2Array()
+	pts.resize((M + 1) * (N + 1))
+	# Cada meio painel compartilha a linha do contato. O arco cede junto
+	# ao corpo, a tensão diminui em profundidade e os quatro cantos ficam presos.
+	for k in M + 1:
+		var depth := end.y * k / M
+		var x_at := lerpf(x,end.x,float(k)/M) if _circle else x
+		var top := _proj(x_at, FENCE_H, depth)
+		var bottom := _proj(x_at, SKIRT_H, depth)
+		var origin := _net_depth[0 if sgn < 0.0 else 1]
+		var flex := 1.0 - smoothstep(0.0, 3.9, absf(depth - origin))
+		var center := top.lerp(bottom, (bulge.y - (_ground - FENCE_H * _U)) / (_U * (FENCE_H - SKIRT_H)))
+		for i in N + 1:
+			var t := float(i) / N
+			var v := top.lerp(bottom, t)
+			if flex > 0.0 and bulge.x != 0.0 and i > 0 and i < N:
+				var gap := (v.y - center.y) / (_U * 1.54)
+				var weight := exp(-gap * gap) * sin(t * PI) * flex
+				var deform := bulge.x * weight
+				v.x += sgn * deform
+				v.y += deform * (0.13 - 0.32 * gap)
+			pts[i * (M + 1) + k] = v
+	RenderingServer.canvas_item_add_triangle_array(_ci.get_canvas_item(), spec.idx, pts, spec.shade,
+		spec.uv, PackedInt32Array(), PackedFloat32Array(), _chain_link().get_rid())
+	return PackedVector2Array([pts[0], pts[M], pts[-M - 1], pts[-1]])
+
+
+func _tube_radius(v: Vector2) -> Vector2:
+	return Vector2.DOWN * _U * 0.214 * _lens_distance / (_lens_distance + v.y * _yaw_c + v.x * _yaw_s)
+
+
+## Espuma coberta por vinil, com cordão de solda e reflexo de topo.
+func _pad(a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> void:
+	var points := PackedVector2Array()
+	var colors := PackedColorArray()
+	for i in PAD_SHADES.size():
+		points.append(a.lerp(d, PAD_SHADES[i]))
+		points.append(b.lerp(c, PAD_SHADES[i]))
+		colors.append(PAD_INK[i])
+		colors.append(PAD_INK[i])
+	RenderingServer.canvas_item_add_triangle_array(_ci.get_canvas_item(), PAD_IDX, points, colors)
 
 
 ## Um painel da grade, de `a` até `b` (no plano da lona): rodapé acolchoado com as placas, a tela
@@ -8167,70 +12250,167 @@ static func _bake_panel(a: Vector2, b: Vector2) -> PackedVector3Array:
 func _draw_panel(a: Vector2, b: Vector2, w: float, ads: bool) -> void:
 	var ab0 := _proj(a.x, 0.0, a.y)
 	var bb0 := _proj(b.x, 0.0, b.y)
-	if maxf(ab0.x, bb0.x) < -_U * 2.0 or minf(ab0.x, bb0.x) > w + _U * 2.0:
+	if _vo.x + maxf(ab0.x, bb0.x) * _vzd < -_U or _vo.x + minf(ab0.x, bb0.x) * _vzd > w + _U:
 		return
 	var at := _proj(a.x, FENCE_H, a.y)
 	var bt := _proj(b.x, FENCE_H, b.y)
 	var a1 := _proj(a.x, SKIRT_H, a.y)
 	var b1 := _proj(b.x, SKIRT_H, b.y)
 	# A tela escurece um pouco o que está atrás (o arame é preto e denso).
-	_ci.draw_colored_polygon(PackedVector2Array([a1, b1, bt, at]), Color(0.01, 0.012, 0.018, 0.34))
-	# Uma única malha para todos os ângulos da câmera.
-	if not _fence_panels.has(a):
-		_fence_panels[a] = _bake_panel(a, b)
-	var wire: PackedVector3Array = _fence_panels[a]
-	var segs := PackedVector2Array()
-	segs.resize(wire.size())
-	var offset := Vector2(w * 0.5, _ground - EYE_H * _U)
-	for i in wire.size():
-		var v := wire[i]
-		var zoom := CAM_D * _U / (CAM_D + v.z * _yaw_c + v.x * _yaw_s)
-		segs[i] = offset + Vector2(v.x * _yaw_c - v.z * _yaw_s - _cam, v.y) * zoom
-	if segs.size() >= 2:
-		# Arame preto (aparece contra a luz do fundo) e o brilho do refletor nele (contra o escuro).
-		_ci.draw_multiline(segs, Color(0.0, 0.0, 0.01, 0.42), maxf(1.2, _U * 0.06))
-		_ci.draw_multiline(segs, Color(0.7, 0.73, 0.8, 0.26), maxf(1.0, _U * 0.026))
+	var high := Color("#071226",0.19)
+	var low := Color("#020509",0.34)
+	# O rodapé bloqueia a luz rasante. Projeta a faixa curta para
+	# dentro da lona, com a mesma inclinação do painel.
+	var inward_a := _proj(a.x*0.834, 0, a.y*0.834)
+	var inward_b := _proj(b.x*0.834, 0, b.y*0.834)
+	var shade := Color("#081320", 0.56)
+	var air := Color(shade, 0.0)
+	_quad(PackedVector2Array([ab0,bb0,inward_b,inward_a]), PackedColorArray([shade,shade,air,air]))
+	_quad(PackedVector2Array([a1, b1, bt, at]), PackedColorArray([low,low,high,high]))
+	if a.y == 0.0 or b.y == 0.0:
+		_side_web(a if b.y == 0.0 else b)
+	else:
+		_mesh_panel(a, b)
+	# A malha é presa por tiras no rodapé e na barra superior. No
+	# painel central há uma porta com quadro, dobradiças e trinco.
+	var fasteners := PackedVector2Array()
+	for idx in 15:
+		var along := (float(idx) + 0.5) / 15.0
+		var hi := at.lerp(bt, along)
+		var lo := a1.lerp(b1, along)
+		fasteners.append_array(PackedVector2Array([hi, hi.lerp(lo, 0.061), lo, lo.lerp(hi, 0.044)]))
+	_ci.draw_multiline(fasteners, Color(0.045, 0.054, 0.086, 0.77), maxf(1.15, _U * 0.054))
+	if ads:
+		var gate := PackedVector2Array()
+		for edge: float in [0.05, 0.33]:
+			var pos := a.lerp(b, edge)
+			var lower := _proj(pos.x, SKIRT_H, pos.y)
+			var upper := _proj(pos.x, FENCE_H - 0.24, pos.y)
+			gate.append_array(PackedVector2Array([lower, upper]))
+		var frame := maxf(2.0, _U * 0.116)
+		_ci.draw_polyline(PackedVector2Array([gate[0], gate[1], gate[3], gate[2]]), Color("#131720"), frame)
+		for f: float in [0.19, 0.75]:
+			var hinge := gate[0].lerp(gate[1], f)
+			_ci.draw_line(hinge, hinge.lerp(gate[1], 0.16), Color("#474E57"), frame * 1.78)
+		var latch := gate[2].lerp(gate[3], 0.44)
+		_ci.draw_line(latch, latch + Vector2(frame * 1.75, 0), Color("#343D48"), frame * 1.56)
 	# Rodapé acolchoado (preto, com o filete da casa em cima) e as placas no painel do fundo.
-	_ci.draw_colored_polygon(PackedVector2Array([ab0, bb0, b1, a1]), Color("#0D0E12"))
-	_ci.draw_line(a1, b1, Color(_org, 0.8), maxf(1.0, _U * 0.07 * CAM_D / (CAM_D + (a.y + b.y) * 0.5)))
+	_pad(a1, b1, bb0, ab0)
+	var ra := _tube_radius(a)
+	var rb := _tube_radius(b)
+	_ci.draw_line(a1, b1, Color(_org, 0.88), maxf(1.0, (ra.y + rb.y) * 0.168))
+	_ci.draw_line(a1+ra*0.36, b1+rb*0.36, Color("#CBD9EA",0.38), maxf(0.9, (ra.y+rb.y)*0.042))
 	if ads:
 		_skirt_ads(a, b)
 	# Tubo acolchoado de cima: preto, com a luz dos refletores no alto.
-	var sz := CAM_D / (CAM_D + (a.y + b.y) * 0.5)
-	_ci.draw_line(at, bt, Color("#17181D"), maxf(2.0, _U * 0.34 * sz))
-	_ci.draw_line(at + Vector2(0, -_U * 0.1 * sz), bt + Vector2(0, -_U * 0.1 * sz), Color(1.0, 0.95, 0.86, 0.16), maxf(1.0, _U * 0.06 * sz))
+	_pad(at-ra, bt-rb, bt+rb, at+ra)
+	var rim := Color(_pad_leather.lightened(0.18), 0.56)
+	var under := Color(_pad_leather, 0.24)
+	_quad(PackedVector2Array([at-ra,bt-rb,bt+rb,at+ra]), PackedColorArray([rim,rim,under,under]))
+	_ci.draw_line(at-ra*0.67, bt-rb*0.67, Color("#ABC0D6",0.34), maxf(0.84, (ra.y+rb.y)*0.06))
+	if production > 0 and at.distance_to(bt) > (ra.y + rb.y) * 10.0:
+		_rail_name(at-ra, bt-rb, at+ra, bt+rb)
+	if not ads and production > 0:
+		if _circle and ((a+b)*0.5).x > 0.0:
+			_rail_nameplate(a1, b1, ab0, bb0)
+		else:
+			_rail_name(a1, b1, ab0, bb0)
+
+
+func _rail_nameplate(a: Vector2, b: Vector2, lo_a: Vector2, lo_b: Vector2) -> void:
+	var mid := (a + b + lo_a + lo_b) * 0.25
+	var axis := (b - a).normalized()
+	if axis.x < 0:
+		axis = -axis
+	var hh := (lo_a.y + lo_b.y - a.y - b.y) * 0.46
+	if hh < 2.0 or a.distance_to(b) < hh * 2.6:
+		return
+	_ci.draw_set_transform_matrix(Transform2D(axis * _vzd, Vector2.DOWN * _vzd, _vo + mid * _vzd))
+	OrgMarks.draw_centered(_ci,_brand_w,Vector2.ZERO,hh,Color("#DEE5F0"))
+	_view()
 
 
 ## Placas dos patrocinadores no rodapé do painel do fundo (de frente para a câmera).
+func _rail_name(a: Vector2, b: Vector2, lo_a: Vector2, lo_b: Vector2) -> void:
+	if _apron_face == null:
+		_apron_face = BrandLogo.font(865.0, 73.0)
+	var mid := (a + b + lo_a + lo_b) * 0.25
+	var axis := (a - b).normalized()
+	if axis.x < 0.0:
+		axis = -axis
+	var height := 0.5 * (lo_a.y + lo_b.y - a.y - b.y)
+	var span := a.distance_to(b)
+	if span < 3.0 * height or height < 4.0:
+		return
+	var label := _house_word()
+	if _league_art != "":
+		label = "ONEFC.COM" if _league_art == "one" else "PFL  ·  WORLD TOURNAMENT"
+	var fs := _fit(_apron_face, label, maxi(8, int(height * 0.73)), span * 0.78)
+	var wide := _apron_face.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	_ci.draw_set_transform_matrix(Transform2D(axis * _vzd, Vector2.DOWN * _vzd, _vo + mid * _vzd))
+	_ci.draw_string(_apron_face, Vector2(-wide*0.5,fs*0.34), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#acb5bd"))
+	_view()
+
+
 func _skirt_ads(a: Vector2, b: Vector2) -> void:
 	if _ufc():
 		_led_deck(a, b)
 		return
-	var n := 3
-	var L := a.distance_to(b)
-	var dirv := (b - a) / maxf(0.001, L)
-	for i in n:
-		var u0 := L * (float(i) + 0.12) / float(n)
-		var u1 := L * (float(i) + 0.88) / float(n)
-		var p0 := a + dirv * u0
-		var p1 := a + dirv * u1
-		var q0 := _proj(p0.x, SKIRT_H * 0.18, p0.y)
-		var q1 := _proj(p1.x, SKIRT_H * 0.82, p1.y)
-		var r := Rect2(Vector2(minf(q0.x, q1.x), minf(q0.y, q1.y)), (q1 - q0).abs())
-		if i == 1 and _mark != null:
-			_ci.draw_rect(r, Color(0.04, 0.04, 0.05, 0.95))
-			OrgMarks.draw_centered(_ci, _mark, r.get_center(), r.size.y * 0.62)
+	# As duas bordas de cada placa têm a própria profundidade. Também
+	# funciona quando a câmera cruza a frente do painel no replay.
+	for i in 3:
+		var v0 := a.lerp(b, (float(i) + 0.08) / 3.0)
+		var v1 := a.lerp(b, (float(i) + 0.92) / 3.0)
+		var hi := _proj(v0.x, 0.88 * SKIRT_H, v0.y)
+		var lo := _proj(v0.x, 0.12 * SKIRT_H, v0.y)
+		var hi2 := _proj(v1.x, 0.88 * SKIRT_H, v1.y)
+		var lo2 := _proj(v1.x, 0.12 * SKIRT_H, v1.y)
+		var center := (hi + lo + hi2 + lo2) * 0.25
+		var height := (lo.y + lo2.y - hi.y - hi2.y) * 0.5
+		var across := (hi + lo - hi2 - lo2) * 0.5
+		if height <= 1.0 or absf(across.x) < height * 1.3:
+			continue
+		var ink := Color("#cfd3d9") if i == 0 else Color("#111724")
+		var back := (Color("#191e28") if i == 0 else Color("#bec3c9")) if i != 1 else _org.darkened(0.31)
+		_quad(PackedVector2Array([hi, hi2, lo2, lo]), PackedColorArray([back, back, back.darkened(0.22), back.darkened(0.22)]))
+		var axis := across.normalized() * signf(across.x)
+		_ci.draw_set_transform_matrix(Transform2D(axis * _vzd, Vector2.DOWN * _vzd, _vo + center * _vzd))
+		if i == 1 and _mark_w != null:
+			OrgMarks.draw_centered(_ci, _mark_w, Vector2.ZERO, minf(height * 0.65, across.length() * 0.91 / OrgMarks.aspect(_mark_w)))
 		elif i == 1 and _emblem():
-			_ci.draw_rect(r, Color(_org.darkened(0.45), 0.95))
-			OrgEmblems.draw(_ci, _org_key, r.get_center(), r.size.y * 0.4, _org, _org2)
-		elif i == 1 and _brand != null:
-			_ci.draw_rect(r, Color((_look.get("panel", Color(0.04, 0.04, 0.05)) as Color), 0.95))
-			OrgMarks.draw_centered(_ci, _brand, r.get_center(), r.size.y * 0.8)
+			var font := OrgEmblems.font(_org_key)
+			var wd := _house_word()
+			var fs := _fit(font, wd, maxi(9, int(height * 0.91)), across.length() * 0.72)
+			var tw := font.get_string_size(wd, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			var r := minf(height * 0.44, across.length() * 0.076)
+			OrgEmblems.draw(_ci, _org_key, Vector2(-tw*0.5 - r*0.36,0), r, _org, _org2, Color.WHITE)
+			_ci.draw_string(font, Vector2(-tw*0.5 + r*1.28, fs*0.34), wd, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+		elif i == 1 and _brand_w != null:
+			OrgMarks.draw_centered(_ci, _brand_w, Vector2.ZERO, minf(height * 0.72, across.length() * 0.91 / OrgMarks.aspect(_brand_w)))
 		else:
-			var light := i % 2 == 0
-			_ci.draw_rect(r, Color(_org.darkened(0.25), 0.9) if light else Color(0.86, 0.85, 0.82, 0.85))
-			_ci.draw_rect(Rect2(r.position + Vector2(r.size.x * 0.1, r.size.y * 0.3), Vector2(r.size.x * 0.5, r.size.y * 0.4)), Color(1, 1, 1, 0.8) if light else Color(_org.darkened(0.4), 0.85))
-			_ci.draw_rect(Rect2(r.position + Vector2(r.size.x * 0.66, r.size.y * 0.3), Vector2(r.size.x * 0.22, r.size.y * 0.4)), Color(1, 1, 1, 0.45) if light else Color(0.1, 0.1, 0.12, 0.6))
+			_sign(_ads[i], height, across.length(), Color.WHITE if i == 1 else ink, i)
+		_view()
+
+
+func _sign(label: String, height: float, width: float, ink: Color, variant: int) -> void:
+	if _apron_face == null:
+		_apron_face = BrandLogo.font(865.0, 73.0)
+	var sz := _fit(_apron_face, label, maxi(8, int(height * 0.91)), width * 0.71)
+	var tw := _apron_face.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
+	if label not in ADS:
+		# Patrocínio e site de verdade: só a palavra, sem o símbolo inventado do lado.
+		_ci.draw_string(_apron_face, Vector2(-tw * 0.5, sz * 0.34), label, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, ink)
+		return
+	var start := -tw * 0.5 + height * 0.47
+	_ci.draw_string(_apron_face, Vector2(start, sz * 0.34), label, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, ink)
+	var p := Vector2(start - height * 0.55, 0)
+	if variant == 0:
+		_ci.draw_polyline(PackedVector2Array([p - Vector2(0.40,0.26)*height, p + Vector2(0,0.26)*height, p + Vector2(0.40,-0.26)*height]), Color("#e7444a"), height * 0.21)
+	else:
+		for i in 3:
+			var v := p + Vector2((i-1) * 0.23 * height, 0.0)
+			var d := Vector2(0.12, -0.29) * height
+			_ci.draw_line(v-d, v+d, ink, height*0.133)
 
 
 ## 1.64.0: o rodapé do octógono do UFC é de LED, como o de verdade: na entrada acende na cor do
@@ -8238,14 +12418,18 @@ func _skirt_ads(a: Vector2, b: Vector2) -> void:
 ## marca e um pulso vermelho quando o ginásio levanta; no intervalo, o round que vem; no fim, a
 ## cor e o nome de quem venceu.
 func _led_deck(a: Vector2, b: Vector2) -> void:
-	var L := a.distance_to(b)
-	var dirv := (b - a) / maxf(0.001, L)
-	var p0 := a + dirv * L * 0.03
-	var p1 := a + dirv * L * 0.97
-	var q0 := _proj(p0.x, SKIRT_H * 0.12, p0.y)
-	var q1 := _proj(p1.x, SKIRT_H * 0.88, p1.y)
-	var r := Rect2(Vector2(minf(q0.x, q1.x), minf(q0.y, q1.y)), (q1 - q0).abs())
-	if r.size.x < 4.0:
+	# As duas extremidades do LED ocupam planos de profundidade distintos.
+	# Mede-se a altura em cada uma antes de posicionar as letras e o reflexo.
+	var l := b.lerp(a, 0.03)
+	var r := b.lerp(a, 0.97)
+	var tl := _proj(l.x, SKIRT_H * 0.88, l.y)
+	var bl := _proj(l.x, SKIRT_H * 0.12, l.y)
+	var tr := _proj(r.x, SKIRT_H * 0.88, r.y)
+	var br := _proj(r.x, SKIRT_H * 0.12, r.y)
+	var dx := (tr + br - tl - bl) * 0.5
+	var width := dx.length()
+	var height := minf(bl.y - tl.y, br.y - tr.y)
+	if dx.x < 4.0 or height < 1.0:
 		return
 	var p := _intro_p()
 	var bg := Color(0.02, 0.02, 0.025)
@@ -8277,38 +12461,52 @@ func _led_deck(a: Vector2, b: Vector2) -> void:
 		logo = text.is_empty()
 	else:
 		bg = bg.lerp(OrgMarks.UFC_RED.darkened(0.2), clampf(_hype * 0.8, 0.0, 0.7))
-	_ci.draw_rect(r, bg)
-	# Brilho do painel (o LED acende o ar e a lona logo à frente).
-	_ci.draw_rect(Rect2(r.position.x, r.end.y, r.size.x, r.size.y * 0.35), Color(bg.lightened(0.2), 0.18))
-	# Varredura de luz atravessando o painel.
-	var sw := fposmod(_rt * 0.45 + a.x * 0.05, 1.6) - 0.3
-	if sw > 0.0 and sw < 1.0:
-		var sx := r.position.x + r.size.x * sw
-		_ci.draw_rect(Rect2(sx - r.size.y * 0.6, r.position.y, r.size.y * 1.2, r.size.y), Color(1, 1, 1, 0.08))
+	var panel := PackedVector2Array([tl,tr,br,bl])
+	_quad(panel, PackedColorArray([bg.lightened(0.065),bg.lightened(0.065),bg.darkened(0.24),bg.darkened(0.24)]))
+	var spill := Color(bg.lightened(0.18), 0.34)
+	var clear := Color(spill, 0.0)
+	_quad(PackedVector2Array([bl,br,br+(br-tr)*0.49,bl+(bl-tl)*0.49]), PackedColorArray([spill,spill,clear,clear]))
+	if not AppSettings.reduce_motion:
+		var sw := fposmod(_rt * 0.45 + a.x * 0.05, 1.6) - 0.3
+		if sw > -0.09 and sw < 1.09:
+			var x0 := clampf(sw-0.09,0.0,1.0)
+			var x1 := clampf(sw+0.09,0.0,1.0)
+			var wash := Color(1,1,1,0.076)
+			_quad(PackedVector2Array([tl.lerp(tr,x0), tl.lerp(tr,x1), bl.lerp(br,x1), bl.lerp(br,x0)]),
+				PackedColorArray([wash,Color(wash,0),Color(wash,0),wash]))
 	if text != "":
 		var font := UfcTv.heavy()
-		var fs := UfcTv.fit(font, text, int(r.size.y * 0.72), r.size.x * 0.86)
-		_ci.draw_string(font, Vector2(r.position.x, r.position.y + r.size.y * 0.5 + fs * 0.36), text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, fs, tc)
+		var fs := UfcTv.fit(font, text, int(height * 0.81), width * 0.86)
+		var center := (tl + tr + bl + br) * 0.25
+		_ci.draw_set_transform_matrix(Transform2D(dx.normalized() * _vzd, Vector2.DOWN * _vzd, _vo + center * _vzd))
+		_ci.draw_string(font, Vector2(-width * 0.5, fs * 0.36), text, HORIZONTAL_ALIGNMENT_CENTER, width, fs, tc)
+		_view()
 	elif logo and _mark_w != null:
-		var n := maxi(1, int(r.size.x / (r.size.y * 3.4)))
-		for i in n:
-			var cx := r.position.x + r.size.x * (float(i) + 0.5) / float(n)
-			OrgMarks.draw_centered(_ci, _mark_w, Vector2(cx, r.get_center().y), r.size.y * 0.56, Color(1, 1, 1, 0.92))
-	# Filete de pixels por cima (a textura da tela de LED).
-	_ci.draw_rect(r, Color(0, 0, 0, 0.5), false, 1.0)
+		# Passo constante no mundo, evitando que uma marca apareça e
+		# desapareça conforme o ângulo da câmera.
+		for i in 5:
+			var at := l.lerp(r, (float(i) + 0.5) / 5.0)
+			var center := _proj(at.x, SKIRT_H * 0.5, at.y)
+			var local_h := _proj(at.x, SKIRT_H * 0.12, at.y).y - center.y
+			_ci.draw_set_transform_matrix(Transform2D(dx.normalized() * _vzd, Vector2.DOWN * _vzd, _vo + center * _vzd))
+			OrgMarks.draw_centered(_ci, _mark_w, Vector2.ZERO, minf(local_h * 1.36, width * 0.16 / OrgMarks.aspect(_mark_w)), Color(1,1,1,0.92))
+		_view()
+	panel.append(tl)
+	_ci.draw_polyline(panel, Color(0,0,0,0.54), 1.0)
 
 
 ## Poste da grade no vértice `v`: cilindro preto acolchoado (luz de um lado, sombra do outro), a
 ## cabeça na cor do canto (vermelho, azul) ou da casa, com a marca.
 func _draw_post(v: Vector2, k: int) -> void:
-	var s := CAM_D / (CAM_D + v.y)
+	var s := _lens_distance / (_lens_distance + v.y * _yaw_c + v.x * _yaw_s)
 	var base := _proj(v.x, 0.0, v.y)
-	if base.x < -_U * 2.0 or base.x > size.x + _U * 2.0:
+	var px := _vo.x + base.x * _vzd
+	if px < -_U or px > size.x + _U:
 		return
 	var top := _proj(v.x, FENCE_H + 0.42, v.y)
-	var hw := _U * 0.36 * s
-	var dark := Color("#0B0C0F")
-	var mid := Color("#2A2C33")
+	var hw := _U * 0.414 * s
+	var dark := Color("#080A10")
+	var mid := _pad_leather.darkened(0.35)
 	var pts := PackedVector2Array([base + Vector2(-hw, 0), base, top, top + Vector2(-hw, 0)])
 	_quad(pts, PackedColorArray([mid, mid.lightened(0.15), mid.lightened(0.15), mid]))
 	pts = PackedVector2Array([base, base + Vector2(hw, 0), top + Vector2(hw, 0), top])
@@ -8319,141 +12517,443 @@ func _draw_post(v: Vector2, k: int) -> void:
 	var cr := Rect2(top + Vector2(-hw, 0), Vector2(hw * 2.0, cap_h))
 	_quad(PackedVector2Array([cr.position, cr.position + Vector2(cr.size.x, 0), cr.end, cr.position + Vector2(0, cr.size.y)]),
 		PackedColorArray([cap_col.lightened(0.12), cap_col.darkened(0.35), cap_col.darkened(0.35), cap_col.lightened(0.12)]))
+	# Reflexo vertical estreito na dobra do acolchoado e rebaixo para
+	# as tiras de velcro. Não aplica ao ringue de cordas.
+	var sheen := Vector2(-hw * 0.31, 0)
+	_ci.draw_line(base + sheen, top + sheen, Color(0.83, 0.89, 1.0, 0.085), hw * 0.43)
+	for j in 3:
+		var band := base.lerp(top, 0.22 + 0.21 * j)
+		_ci.draw_line(band + Vector2(-hw, 0), band + Vector2(hw, 0), Color(0.02, 0.025, 0.03, 0.55), maxf(0.8, hw * 0.14))
+		_ci.draw_line(band + Vector2(-hw * 0.93, 1), band + Vector2(hw * 0.76, 1), Color(0.79, 0.84, 0.92, 0.17), 0.9)
+	if k in [1, 2] and production > 0 and not _ufc():
+		var name: String = _ads[0] if k == 1 else _ads[2]
+		if _league_art != "":
+			name = "PFL MMA" if _league_art == "pfl" else "ONEFC.COM"
+		_ci.draw_set_transform(_vo + base.lerp(top, 0.45)*_vzd, -PI*0.5, Vector2.ONE*_vzd)
+		_sign(name, hw * 1.35, (base.y - top.y)*0.60, Color("#b0b2bc",0.91), 0 if k == 1 else 2)
+		_view()
+	# Vira do vinil, vivo da costura e cintas de fixação.
+	var seam := Vector2(-hw * 0.71, 0)
+	_ci.draw_line(top + seam, base + seam, Color(0.68, 0.79, 0.96, 0.48), hw * 0.104)
+	_ci.draw_line(top - seam * 1.19, base - seam * 1.19, Color("#74A7DB",0.39), hw * 0.082)
+	_ci.draw_line(top + Vector2(hw * 0.72, 0), base + Vector2(hw * 0.72, 0), Color(0.01, 0.01, 0.03, 0.57), hw * 0.16)
+	for y in [top.y + cap_h, base.y - 1.7 * hw]:
+		var at := Vector2(top.x - hw, y)
+		_ci.draw_rect(Rect2(at, Vector2(hw * 2., hw * 0.39)), Color("#090B12", 0.83))
+		_ci.draw_rect(Rect2(at, Vector2(hw * 2., hw * 0.055)), Color(0.80, 0.88, 0.98, 0.35))
+		_ci.draw_rect(Rect2(at + Vector2(0, hw * 0.32), Vector2(hw * 2., hw * 0.045)), Color(0.61, 0.67, 0.77, 0.23))
 	_ci.draw_colored_polygon(Rig2D._oval(top, Vector2(hw, 0), Vector2(0, hw * 0.32), 10), cap_col.lightened(0.25))
-	if k in [1, 2] and _mark_w != null:
-		OrgMarks.draw_centered(_ci, _mark_w, cr.get_center(), cr.size.y * 0.32, Color(1, 1, 1, 0.75))
-	elif k in [1, 2] and _brand_w != null:
-		OrgMarks.draw_centered(_ci, _brand_w, cr.get_center(), minf(cr.size.y * 0.5, cr.size.x * 0.8 / OrgMarks.aspect(_brand_w)), Color(1, 1, 1, 0.75))
+	var mark := _tv_mark()
+	if mark != null:
+		OrgMarks.draw_centered(_ci, mark, cr.get_center(), minf(cr.size.y * 0.56, cr.size.x * 0.86 / OrgMarks.aspect(mark)), Color(1, 1, 1, 0.93))
 
 
 ## Ringue (ligas de boxe e kickboxing): a lona quadrada em perspectiva, as cordas do fundo e os
 ## córneres acolchoados.
 func _draw_ring_back(w: float, h: float) -> void:
-	var g0 := _proj(-120.0, 0.0, 70.0)
-	_quad(PackedVector2Array([Vector2(-w, g0.y), Vector2(w * 2.0, g0.y), Vector2(w * 2.0, h * 2.0), Vector2(-w, h * 2.0)]),
-		PackedColorArray([Color("#07080B"), Color("#07080B"), Color("#121318"), Color("#121318")]))
+	_ringside_deck(w,h)
 	var R := OCT_R
 	var cs := [Vector2(-R, R), Vector2(R, R), Vector2(R, -R), Vector2(-R, -R)]
 	var pts := PackedVector2Array()
 	for c: Vector2 in cs:
 		pts.append(_proj(c.x, 0.0, c.y))
-	_ci.draw_colored_polygon(pts, Color("#CFCBC1"))
+	var far := _mat_edge
+	_quad(pts, PackedColorArray([far, far, Color("#ACB4B9"), Color("#ACB4B9")]))
+	var mid := _proj(0.0, 0.0, 0.0)
+	for i in 4:
+		var a := pts[i]
+		var b := pts[(i+1)%4]
+		var light := _mat_face
+		_quad(PackedVector2Array([a,b,mid.lerp(b,0.26),mid.lerp(a,0.26)]), PackedColorArray([far,far,light,light]))
+		var band := _paint_accent if boxing else _org
+		_ci.draw_line(a.lerp(mid,0.024), b.lerp(mid,0.024), Color(band,0.94),_U*0.113)
+		_ci.draw_line(a.lerp(mid,0.046), b.lerp(mid,0.046), Color(band,0.73),_U*0.044)
+	_ci.draw_colored_polygon(PackedVector2Array([mid.lerp(pts[0],0.26),mid.lerp(pts[1],0.26),mid.lerp(pts[2],0.26),mid.lerp(pts[3],0.26)]), _mat_face)
+	if production > 0 and _league_art == "":
+		_canvas_print()
 	var ec := _proj(0.0, 0.0, 0.0)
-	_view(ec, Vector2(1.0, EYE_H / CAM_D))
+	_view(ec, Vector2(1.0, _lens_height / _lens_distance))
 	for k in 5:
-		_ci.draw_circle(Vector2.ZERO, _U * (11.0 - float(k) * 1.9), Color(1.0, 0.97, 0.88, 0.05))
+		_ci.draw_circle(Vector2.ZERO, _U * (11.0 - float(k) * 1.9), Color(0.95, 0.98, 1.0, 0.027))
 	_view()
-	_draw_mat_seal(ec + Vector2(0, _U * 0.15))
+	if boxing:
+		_draw_boxing_ring()
+	else:
+		_draw_mat_seal(ec + Vector2(0, _U * 0.15))
+	_draw_ring_hardware()
+
+
+const ROPE_INK := [Color("#2965BC"), Color("#DADBE6"), Color("#EDF0F5"), Color("#C62240")]
+
+
+func _draw_boxing_ring() -> void:
+	_ink_plane(Vector2(0, 0.15), Vector2.RIGHT, 1.27)
+	var ink := Color("#EBF2FF", 0.78)
+	var gold := Color(_paint_accent, 0.96)
+	if _belt_night:
+		# Selo exclusivo da disputa de título, estampado no centro.
+		var unit := _U
+		_ci.draw_circle(Vector2.ZERO,unit * 3.14,Color("#101827",0.68))
+		for radius: float in [3.0, 3.29]:
+			_ci.draw_arc(Vector2.ZERO, radius * unit, 0, TAU, 48, gold, unit * (0.104 if radius < 3.1 else 0.045),true)
+		for i in 7:
+			var angle := (i-3) * 0.28
+			var pt := Vector2(sin(angle), -cos(angle)) * unit * 2.52
+			var star := PackedVector2Array()
+			for k in 10:
+				star.append(pt + Vector2.UP.rotated(k * PI * 0.2 + angle) * unit * (0.26 if k % 2 == 0 else 0.128))
+			_ci.draw_colored_polygon(star,gold)
+	var font := UfcTv.heavy()
+	var fs := maxi(12, roundi(_U * 1.73))
+	var width := font.get_string_size("BOXE", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	_ci.draw_string(font, Vector2(-0.5 * width, fs * 0.37), "BOXE", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+	for sg: float in [-1.0, 1.0]:
+		for i in (3 if _belt_night else 2):
+			var x := sg * (_U * (0.18 + i * 0.47) + width * 0.5)
+			if _belt_night:
+				x = sg * (3.56 + i * 0.48) * _U
+			var ends := Vector2(0.47 * sg, 0.6) * _U
+			var path := PackedVector2Array([Vector2(x, -ends.y), Vector2(x + ends.x, 0), Vector2(x, ends.y)])
+			_ci.draw_polyline(path, ink if i == 0 else gold, 0.27 * _U, true)
+		_ci.draw_line(Vector2(-width * 0.5, sg * _U), Vector2(width * 0.5, sg * _U), gold, 0.065 * _U, true)
+	_view()
+
+
+## As ligas de MMA em ringue e o boxe usam as mesmas ferragens.
+## Os cabos de fundo ficam atrás do corpo. Os das laterais têm
+## metades dianteira e traseira e se encontram na linha de contato.
+func _draw_ring_hardware() -> void:
+	_rope_span(0.0, false)
+	for sg: float in [-1.0, 1.0]:
+		_rope_span(sg, false)
+	for sg: float in [-1.0, 1.0]:
+		var tape := sg * OCT_R / 3.0
+		var hi := _proj(tape, _rope_y(3)+0.14, OCT_R)
+		var lo := _proj(tape, _rope_y(0)-0.12, OCT_R)
+		_ci.draw_line(hi, lo, Color("#101625"), _U * 0.145)
+		_ci.draw_line(hi, lo, Color("#B2C1D5", 0.66), _U * 0.09)
+		for k in 4:
+			var joint := _proj(tape, _rope_y(k)+0.012, OCT_R)
+			_ci.draw_rect(Rect2(joint - Vector2(0.102,0.09) * _U, Vector2(0.204,0.18) * _U),Color("#CCD7DE"))
+			_ci.draw_line(joint - Vector2.RIGHT * _U * 0.10, joint + Vector2.RIGHT * _U * 0.10,Color("#455371"), _U*0.061)
+		var post := sg * OCT_R
+		var low := _proj(post, 0.0, OCT_R)
+		var top := _proj(post, 6.33, OCT_R)
+		if low.x * _vzd + _vo.x < -_U or low.x * _vzd + _vo.x > size.x + _U:
+			continue
+		var pad := Color("#234EAF") if sg > 0.0 else Color("#B81735")
+		var half := Vector2.RIGHT * (low.y - top.y) * 0.091
+		_pad(top - half * 0.72, low - half * 0.72, low + half * 0.72, top + half * 0.72)
+		var start := low.lerp(top, 0.155)
+		var panel := PackedVector2Array()
+		var colors := PackedColorArray()
+		for k in PAD_SHADES.size():
+			var dx := half * (float(PAD_SHADES[k]) * 2.0 - 1.0)
+			var t: float = [0.16,0.42,0.92,0.77,0.68,0.41,0.19,0.08][k]
+			var vinyl := pad.darkened(0.83).lerp(pad.lightened(0.27),t)
+			panel.append(start + dx)
+			panel.append(top + dx)
+			colors.append(vinyl.darkened(0.24))
+			colors.append(vinyl)
+		RenderingServer.canvas_item_add_triangle_array(_ci.get_canvas_item(), PAD_IDX, panel, colors)
+		for j in 4:
+			var knot := _proj(post, _rope_y(j)+0.115, OCT_R)
+			_ci.draw_line(knot - half, knot + half, Color("#090F23",0.54), _U * 0.082)
+			_ci.draw_line(knot - half + Vector2.DOWN, knot + half + Vector2.DOWN, Color("#D2DEF1",0.42), 0.88)
+		_ci.draw_colored_polygon(Rig2D._oval(top,half,Vector2.UP*half.x*0.24,14),pad.lightened(0.27))
+		var mark := _tv_mark()
+		if mark != null:
+			OrgMarks.draw_centered(_ci,mark,start.lerp(top,0.58),half.x*1.29)
+
+
+## Flecha pela gravidade mais flexão do cabo empurrado para fora.
+## A presilha impõe uma curva contínua em torno do ponto de pressão.
+func _rope_position(side: int, k: int, z: float) -> Vector2:
+	var t := z / OCT_R
+	var contact := _net_depth[side]
+	var run := absf(z-contact) / (OCT_R - signf(z-contact)*contact)
+	var amp := _cables[side][k] * (1.0-smoothstep(0.0, 1.0, run)) / (1.0+2.25*run)
+	var y := _rope_y(k) + 0.115*t*t - amp * (0.16+0.058*(k-1.5))
+	return _proj((OCT_R + amp) * (-1.0 if side == 0 else 1.0), y, z)
+
+
+const ROPE_BANDS := [1.0, 0.49, 0.0, -0.86, -1.0]
+const ROPE_SPANS := 8
+static var _rope_idx := PackedInt32Array()
+var _rope_shades := PackedColorArray()
+
+
+## As quatro cordas inteiras cabem em um envio por painel. Só as
+## posições precisam mudar por quadro. O meio do cabo é mais denso.
+func _rope_span(sgn: float, front: bool) -> void:
+	var side := 0 if sgn < 0.0 else 1
+	var width := ROPE_BANDS.size()
+	var count := ROPE_SPANS + 1
+	if sgn != 0.0:
+		var outer := _proj(OCT_R * sgn, 0, 0.0 if front else OCT_R)
+		var screen := _vo.x + outer.x * _vzd
+		if (sgn < 0.0 and screen < -2.0 * _U) or (sgn > 0.0 and screen > size.x + 2.0 * _U):
+			return
+	if _rope_idx.is_empty():
+		for k in 4:
+			for i in ROPE_SPANS:
+				for j in width - 1:
+					var a := (k * count + i) * width + j
+					var b := a + width
+					_rope_idx.append_array(PackedInt32Array([a,b,a+1,b,b+1,a+1]))
+	if _rope_shades.is_empty():
+		for col: Color in _rope_ink:
+			var edge := col.lerp(Color("#6D94CB"),0.36)
+			var stripe := PackedColorArray([edge,col.lightened(0.58),col,col.darkened(0.76),edge])
+			for j in count:
+				_rope_shades.append_array(stripe)
+	var pts := PackedVector2Array()
+	pts.resize(4 * count * width)
+	var line := PackedVector2Array()
+	var radius := PackedFloat32Array()
+	line.resize(count)
+	radius.resize(count)
 	for k in 4:
-		var y := 1.5 + 1.45 * float(k)
-		var rc := _org if k % 2 == 0 else Color("#E8E6E0")
-		var l0 := _proj(-R, y, R)
-		var l1 := _proj(R, y, R)
-		_ci.draw_line(l0, l1, Color(rc, 0.85), maxf(2.0, _U * 0.16 * CAM_D / (CAM_D + R)))
-		for sg: float in [-1.0, 1.0]:
-			_ci.draw_line(_proj(sg * R, y, R), _proj(sg * R, y, 0.0), Color(rc, 0.85), maxf(2.0, _U * 0.16))
-	for c2: Vector2 in [Vector2(-R, R), Vector2(R, R)]:
-		var b0 := _proj(c2.x, 0.0, c2.y)
-		var t0 := _proj(c2.x, 6.6, c2.y)
-		var hw := _U * 0.3 * CAM_D / (CAM_D + c2.y)
-		_ci.draw_rect(Rect2(t0 + Vector2(-hw, 0), Vector2(hw * 2.0, b0.y - t0.y)), Color("#15171C"))
-		_ci.draw_rect(Rect2(t0 + Vector2(-hw, 0), Vector2(hw * 2.0, _U * 1.0)), UIColors.CORNER_RED if c2.x < 0.0 else UIColors.CORNER_BLUE)
+		for i in count:
+			var t := float(i) / ROPE_SPANS
+			var z := OCT_R
+			if sgn == 0.0:
+				var along := 2.0 * t - 1.0
+				line[i] = _proj(along * OCT_R, _rope_y(k) + 0.115 * along * along, OCT_R)
+			else:
+				z *= t * (0.44 + 0.56 * t) * (-1.0 if front else 1.0)
+				line[i] = _rope_position(side,k,z)
+			radius[i] = _U * 0.093 * _lens_distance / (_lens_distance + z)
+		for i in count:
+			var axis := (line[mini(i+1,ROPE_SPANS)] - line[maxi(i-1,0)]).normalized()
+			var n := axis.orthogonal() * radius[i]
+			if n.y > 0:
+				n *= -1.0
+			for j in width:
+				pts[(k*count+i)*width+j] = line[i] + n * float(ROPE_BANDS[j])
+	RenderingServer.canvas_item_add_triangle_array(_ci.get_canvas_item(),_rope_idx,pts,_rope_shades)
 
 
 ## Selo pintado no centro da lona das organizações sem logo oficial: círculo na cor da casa e a
 ## sigla escrita.
 func _draw_mat_seal(ec: Vector2) -> void:
+	if _league_art != "":
+		var pfl := _league_art == "pfl"
+		var edge := Color("#162957", 0.54) if pfl else Color("#121212", 0.71)
+		if not ring:
+			_oct_ring(0.354, 0.361, edge, edge)
+		_ink_plane(Vector2(0,0.48), Vector2.RIGHT, 1.52)
+		OrgMarks.draw_centered(_ci, OrgMarks.league_texture(_league_art,false,true), Vector2.ZERO, _U * 3.91, Color(1,1,1,0.88))
+		_view()
+		for side: float in [-1,1]:
+			_ink_plane(Vector2(side * 7.28, 3.34), Vector2(1,-side*0.45).normalized(), 1.25)
+			_sign(_ads[0] if side < 0 else _ads[2],_U*1.24,_U*4.32,edge,0 if side < 0 else 2)
+			_view()
+		return
 	if _emblem():
 		# Circuito: o emblema pintado grande no centro, deitado na perspectiva, com a palavra
 		# da marca embaixo.
-		_mat_view(ec + Vector2(0, _U * 0.05), 0.3)
-		OrgEmblems.draw(_ci, _org_key, Vector2(0, -_U * 0.5), _U * 2.1, Color(_org, 0.85), Color(_org2, 0.85))
+		if not ring:
+			# Filetes de tinta ao redor do selo. O tecido continua visível por baixo.
+			var trim := Color(_org.darkened(0.18), 0.68)
+			var key := Color("#101828", 0.45)
+			_oct_ring(0.244, 0.248, key, key)
+			_oct_ring(0.254, 0.265, trim, trim)
+			_oct_ring(0.271, 0.274, key, key)
+		else:
+			_mat_view(ec, _lens_height / _lens_distance)
+			_ci.draw_arc(Vector2.ZERO, 4.22*_U, 0.0, TAU, 80, Color(_org,0.58), _U * 0.111, true)
+		_ink_plane(Vector2(0, 0.35), Vector2.RIGHT, 1.16)
+		OrgEmblems.draw(_ci, _org_key, Vector2(0, -_U * 0.39), _U * 2.4, Color(_org, 0.93), Color(_org2, 0.93))
 		var wf := OrgEmblems.font(_org_key)
 		var wd := OrgEmblems.word(_org_key)
-		var wfs := _fit(wf, wd, maxi(8, int(_U * 1.0)), _U * 7.0)
+		var wfs := _fit(wf, wd, maxi(8, int(_U * 1.0)), _U * 4.85)
 		var tw := wf.get_string_size(wd, HORIZONTAL_ALIGNMENT_LEFT, -1, wfs).x
-		_ci.draw_string(wf, Vector2(-tw * 0.5, _U * 2.5), wd, HORIZONTAL_ALIGNMENT_LEFT, -1, wfs, Color(_org.darkened(0.3), 0.7))
+		_ci.draw_string(wf, Vector2(-tw * 0.5, _U * 2.86), wd, HORIZONTAL_ALIGNMENT_LEFT, -1, wfs, Color("#0B1729").lerp(_org.darkened(0.16), 0.56))
 		_view()
 		return
-	# 1.52.0: pintado na lona como nas arenas grandes (aro fino na cor da casa, miolo claro, a marca
-	# escrita), deitado na mesma perspectiva do octógono.
-	var sq := EYE_H / CAM_D
-	_view(ec, Vector2(1.0, sq))
-	_ci.draw_circle(Vector2.ZERO, _U * 5.0, Color(_org, 0.42))
-	_ci.draw_circle(Vector2.ZERO, _U * 4.55, Color(_org.lerp(Color("#E4E1D9"), 0.86), 0.9))
-	_ci.draw_arc(Vector2.ZERO, _U * 4.1, 0.0, TAU, 48, Color(_org, 0.35), maxf(1.0, _U * 0.12))
+	var sq := _lens_height / _lens_distance
+	# Só a lona octogonal recebe as linhas em perspectiva. As cordas usam o selo plano.
+	if not ring:
+		var border := Color(_org.darkened(0.14), 0.58)
+		var letter := Color("#15243b", 0.46)
+		_oct_ring(0.295, 0.311, border, border)
+		_oct_ring(0.282, 0.286, letter, letter)
+		_oct_ring(0.314, 0.318, letter, letter)
+	else:
+		_mat_view(ec, sq)
+		_ci.draw_arc(Vector2.ZERO, 4.08*_U, 0.0, TAU, 80, Color(_org,0.45), _U * 0.14)
+		_view()
 	if _brand != null:
-		# A marca da promoção pintada no meio da lona, deitada na perspectiva (1.62.0).
+		# A marca da promoção pintada no meio da lona, deitada na perspectiva (1.62.0). O logo
+		# real usa a versão que aparece na lona clara (3.13.0).
+		var seal := _brand_mat if _brand_mat != null else _brand
+		var tint := _brand_mat_tint if _brand_mat != null else Color(1, 1, 1, 0.78)
 		_mat_view(ec + Vector2(0, _U * 0.12), sq * 2.0)
-		OrgMarks.draw_centered(_ci, _brand, Vector2.ZERO, minf(_U * 3.2, _U * 7.2 / OrgMarks.aspect(_brand)), Color(1, 1, 1, 0.78))
+		OrgMarks.draw_centered(_ci, seal, Vector2.ZERO, minf(_U * 3.2, _U * 7.2 / OrgMarks.aspect(seal)), tint)
 		_view()
 		return
-	var font := get_theme_default_font()
-	var fs := _fit(font, logo, maxi(8, int(_U * 1.0)), _U * 7.0)
-	var tw := font.get_string_size(logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	_mat_view(ec + Vector2(0, _U * 0.12), sq * 2.3)
-	_ci.draw_string(font, Vector2(-tw * 0.5, fs * 0.36), logo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(_org.darkened(0.35), 0.5))
+	_mat_view(ec, sq * 1.18)
+	var edge := Vector2.ONE * _U * 5.4
+	_ci.draw_texture_rect(GameEmblem.texture(384, true), Rect2(-edge * 0.5, edge), false, Color("#182436", 0.60))
 	_view()
 
 
 ## Grade da frente nas pontas: o alambrado por cima de quem está encostado.
-func _draw_front_fence(w: float, h: float) -> void:
+func _draw_front_fence(w: float, _h: float) -> void:
 	for sgn: float in [-1.0, 1.0]:
-		var ex := w * 0.5 + (sgn * (ARENA + 0.4) - _cam) * _U
-		var x_in := ex
-		var x_out := ex + sgn * w
-		var r := Rect2(minf(x_in, x_out), 0, absf(x_out - x_in), h)
-		if r.end.x < 0.0 or r.position.x > w:
-			continue
-		var bulge := _fence_bulge(sgn)
-		if bulge.x > 0.0 and not ring:
-			# A tela cede onde as costas de quem foi empurrado apertam (e balança no impacto): a
-			# borda vira curva, com o arame claro pegando a luz na dobra.
-			var edge := PackedVector2Array()
-			var n := 18
-			for q in n + 1:
-				var y := h * float(q) / float(n)
-				var k := exp(-pow((y - bulge.y) / (_U * 1.6), 2.0))
-				edge.append(Vector2(ex + sgn * bulge.x * k, y))
-			var poly := edge.duplicate()
-			poly.append(Vector2(x_out, h))
-			poly.append(Vector2(x_out, 0))
-			_ci.draw_colored_polygon(poly, Color(0.04, 0.05, 0.07, 0.55))
-			_ci.draw_polyline(edge, Color(0.02, 0.025, 0.03, 0.7), maxf(2.0, _U * 0.09))
-			_ci.draw_polyline(edge, Color(0.85, 0.86, 0.9, 0.28), maxf(1.0, _U * 0.03))
-			r = Rect2(minf(ex + sgn * bulge.x, x_out), 0, absf(x_out - (ex + sgn * bulge.x)), h)
-		else:
-			_ci.draw_rect(r, Color(0.04, 0.05, 0.07, 0.55))
 		if ring:
-			# Cordas da frente e o córner acolchoado.
-			for k in 4:
-				var ry := lerpf(_ground - _U * 6.6, _ground - _U * 1.2, float(k) / 3.0)
-				var rc := _org if k % 2 == 0 else Color("#E8E6E0")
-				_ci.draw_rect(Rect2(r.position.x, ry - _U * 0.1, r.size.x, _U * 0.2), Color(rc, 0.9))
-			_ci.draw_rect(Rect2(ex - _U * 0.35, _ground - _U * 7.2, _U * 0.7, _U * 7.2), Color("#15171C"))
+			_rope_span(sgn, true)
 			continue
-		var step := _U * 0.5
-		var x := r.position.x
-		while x < r.end.x:
-			_ci.draw_line(Vector2(x, 0), Vector2(x + h * 0.5, h), Color(0.7, 0.72, 0.78, 0.22), 1.0)
-			_ci.draw_line(Vector2(x + h * 0.5, 0), Vector2(x, h), Color(0.7, 0.72, 0.78, 0.22), 1.0)
-			x += step
+		var x := sgn * OCT_R
+		var foot := _proj(x, 0.0, 0.0)
+		var end := _oct_v(7 if sgn > 0.0 else 4)
+		if _circle:
+			end = Vector2(sgn * cos(PI/12.0),-sin(PI/12.0)) * OCT_R
+		var near := _proj(end.x, 0.0, end.y)
+		var edge := minf(foot.x, near.x) if sgn > 0.0 else maxf(foot.x, near.x)
+		var screen := _vo.x + edge * _vzd
+		if (sgn > 0.0 and screen > w + _U) or (sgn < 0.0 and screen < -_U):
+			continue
+		var pts := _side_web(end)
+		_pad(pts[-2], pts[-1], near, foot)
+		var cap := _tube_radius(Vector2(x, 0.0))
+		var cap_end := _tube_radius(end)
+		_pad(pts[0]-cap, pts[1]-cap_end, pts[1]+cap_end, pts[0]+cap)
+		_draw_post(end, 7 if sgn > 0.0 else 4)
 
 
 ## Quanto a grade deste lado cede (x, em pixels) e em que altura (y): só com alguém empurrado
 ## nela; o tranco do impacto faz a tela balançar e voltar.
 func _fence_bulge(sgn: float) -> Vector2:
-	if not bool(st.get("cage", false)) or signf(_cage_side) != signf(sgn) or String(st["pos"]) == "chao":
-		return Vector2.ZERO
-	var pinned: Rig2D = rigs[0] if (rigs[0] as Rig2D).px * sgn > (rigs[1] as Rig2D).px * sgn else rigs[1]
-	var j := pinned.joints(_origin_x(), _ground, _U)
-	var back := ((j["hip"] as Vector2).lerp(j["neck"], 0.45))
-	var wob := sin(_fence_t * 22.0) * _fence_wob * exp(-0.0) * 0.5
-	var press := _U * (0.22 + 0.18 * _fence_wob + wob * 0.3)
-	return Vector2(maxf(0.0, press), back.y)
+	var win := _celebration_fence(sgn)
+	if win != Vector2.ZERO:
+		return win
+	var d := _net_left.x if sgn < 0.0 else _net_right.x
+	var h := _net_y.x if sgn < 0.0 else _net_y.y
+	return Vector2(d * _U, _ground - h * _U) if absf(d) > 0.001 else Vector2.ZERO
 
 
-## Rastro do golpe: fita branca que afina e some atrás da luva (ou da canela).
+## Mola amortecida com solução analítica. A pressão acompanha o tronco e a malha
+## continua a vibrar por um instante quando o lutador sai da grade.
+static func _net_spring(pair: Vector2, load_u: float, dt: float) -> Vector2:
+	var offset := pair.x - load_u
+	var wave := (pair.y + 11.0 * offset) / 26.0
+	var falloff := exp(-11.0 * dt)
+	var cs := cos(26.0 * dt)
+	var sn := sin(26.0 * dt)
+	var shift := falloff * (offset * cs + wave * sn)
+	return Vector2(clampf(load_u + shift, -0.16, 0.66), falloff * 26.0 * (wave * cs - offset * sn) - 11.0 * shift)
+
+
+func _tension_step(dt: float) -> void:
+	if not replay.is_empty() or rigs.size() != 2 or dt <= 0.0:
+		return
+	var sgn := signf(_cage_side)
+	var position := String(st.get("pos", "solto"))
+	var wall := bool(st.get("cage", false))
+	var space := float(st.get("space", 0.0))
+	if not wall and absf(space) > 0.72:
+		sgn = signf(space)
+	var pressure := 0.0
+	if (wall or absf(space) > 0.72) and not _ended and not _between:
+		var idx := 0 if (rigs[0] as Rig2D).px * sgn > (rigs[1] as Rig2D).px * sgn else 1
+		var pinned: Rig2D = rigs[idx]
+		if pinned.px * sgn > OCT_R - 3.05:
+			# Espaço não significa contato. Mede a distância das costas,
+			# inclusive se o golpe moveu o tronco antes de os pés pararem.
+			var j := pinned.joints(0.0, 0.0, 1.0)
+			var back := (j.hip as Vector2).lerp(j.neck, 0.61)
+			var reach := maxf(back.x * sgn + 0.63, (j.hip as Vector2).x * sgn + 0.44)
+			var speed := maxf(0.0, float(_push_v[idx]) * sgn)
+			var force := minf(1.0, _fence_wob * 0.86 + speed * 0.12)
+			var gap := OCT_R - reach
+			var overlap := 1.0 - smoothstep(0.05, 1.12 + 0.38 * force, gap)
+			var sustained := 0.52 if position == "clinch" else 0.26
+			if position == "chao":
+				sustained = 0.23 * maxf(0.0, _pin_edge)
+			pressure = overlap * (sustained + 0.39 * force)
+			if pressure > 0.001:
+				var pos := 0 if sgn < 0.0 else 1
+				var h := clampf(-back.y, SKIRT_H + 0.03, FENCE_H - 0.4)
+				var orbit := clampf(-float(pinned.pose.get("orbit", 0.0)), -2.3, 2.3)
+				var blend := 1.0 - exp(-23.0 * dt)
+				_net_y[pos] = lerpf(_net_y[pos], h, blend)
+				_net_depth[pos] = lerpf(_net_depth[pos], orbit, blend)
+	var left := pressure if sgn < 0.0 else 0.0
+	var right := pressure if sgn > 0.0 else 0.0
+	if ring:
+		_tension_ropes(0, left, dt)
+		_tension_ropes(1, right, dt)
+		return
+	if AppSettings.reduce_motion:
+		_net_left = Vector2(left * 0.6, 0.0)
+		_net_right = Vector2(right * 0.6, 0.0)
+	else:
+		_net_left = _net_spring(_net_left, left * 0.8, dt)
+		_net_right = _net_spring(_net_right, right * 0.8, dt)
+
+
+## As presilhas transferem só parte da carga às cordas vizinhas.
+## A corda superior tem maior vão livre e vibra mais devagar.
+func _tension_ropes(side: int, load_u: float, dt: float) -> void:
+	var x := _cables[side]
+	var v := _cable_speed[side]
+	if load_u < 0.001 and x.length_squared() + v.length_squared() < 0.000001:
+		_cables[side] = Vector4.ZERO
+		_cable_speed[side] = Vector4.ZERO
+		return
+	var load_y := _net_y[side]
+	for i in 4:
+		var delta := absf(load_y - _rope_y(i))
+		var target := load_u * (0.17 + 1.06 * (1.0 - smoothstep(0.2, 2.44, delta)))
+		if AppSettings.reduce_motion:
+			x[i] = target * 0.58
+			v[i] = 0.0
+		else:
+			var response := _damped(x[i] - target, v[i], 26.0 - i * 2.4, 0.35, dt)
+			x[i] = clampf(target + response.x, -0.29, 1.14)
+			v[i] = response.y
+	_cables[side] = x
+	_cable_speed[side] = v
+
+
+func _net_replay(fr: Dictionary, nxt: Dictionary, f: float, mirror: bool) -> void:
+	var tension: Array = fr.get("tension", [])
+	var second: Array = nxt.get("tension", [])
+	_net_depth = Vector2.ZERO
+	_cables.fill(Vector4.ZERO)
+	_cable_speed.fill(Vector4.ZERO)
+	if tension.size() == 3:
+		var depth: Vector2 = tension[0]
+		if second.size() == 3:
+			depth = depth.lerp(second[0], f)
+		_net_depth = Vector2(depth.y, depth.x) if mirror else depth
+		for side in 2:
+			var shift: Vector4 = tension[side + 1]
+			if second.size() == 3:
+				shift = shift.lerp(second[side + 1], f)
+			_cables[1-side if mirror else side] = shift
+	var values: Array = fr.get("net", [])
+	if values.size() != 3:
+		_net_left = Vector2.ZERO
+		_net_right = Vector2.ZERO
+		_net_y = Vector2(3.7, 3.7)
+		return
+	var after: Array = nxt.get("net", [])
+	var l: Vector2 = values[0]
+	var r: Vector2 = values[1]
+	var y: Vector2 = values[2]
+	if after.size() == 3:
+		l = l.lerp(after[0], f)
+		r = r.lerp(after[1], f)
+		y = y.lerp(after[2], f)
+	_net_left = r if mirror else l
+	_net_right = l if mirror else r
+	_net_y = Vector2(y.y, y.x) if mirror else y
+
+
+## Desfoque curto da borda da luva ou da canela.
 func _draw_trail(ox: float) -> void:
 	var n := _trail.size()
 	if n < 2:
@@ -8478,119 +12978,289 @@ func _draw_trail(ox: float) -> void:
 			continue
 		# Desfoque de movimento com bordas que somem. No fim da
 		# trajetória não fica uma faixa sólida por cima dos rostos.
-		var ca := Color(a.get("c", Color.WHITE) as Color, 0.24 * float(a["a"]) * float(a["a"]))
-		var cb := Color(b.get("c", Color.WHITE) as Color, 0.24 * float(b["a"]) * float(b["a"]))
+		var ca := Color(a.get("c", Color.WHITE) as Color, 0.151 * float(a["a"]) * float(a["a"]))
+		var cb := Color(b.get("c", Color.WHITE) as Color, 0.151 * float(b["a"]) * float(b["a"]))
 		for edge: PackedVector2Array in [left, right]:
 			_quad(PackedVector2Array([pts[i - 1], pts[i], edge[i], edge[i - 1]]), PackedColorArray([ca, cb, Color(cb, 0.0), Color(ca, 0.0)]))
 
 
+## Primeiro o filme de líquido, depois os satélites menores. O mesmo
+## relógio serve ao movimento e à chegada, inclusive no avanço rápido.
+static func _drop_delay(f: Dictionary, index: int) -> float:
+	if index == 0 or not f.get("film", false):
+		return 0.0
+	return (0.004 + 0.019 * _hash01(int(f.seed), 141 + index)) * (1.14 - 0.51 * float(f.pw))
+
+
+## O rastro segue o arco projetado nas duas pontas. A luminosidade muda
+## com a rotação da gota e a cor escurece no fundo do quadro.
+func _blood_in_air(f: Dictionary, age: float, pw: float) -> void:
+	var drip: bool = f.kind == "drip"
+	var sd := int(f.seed)
+	var origin_y := float(f.y)
+	var depth := float(f.get("depth", 0.0))
+	for i in (1 if drip else 2 + floori(5.0 * pw)):
+		var t := age - _drop_delay(f, i)
+		if t <= 0.0:
+			continue
+		var v := Vector2(float(f.vx), float(f.get("vy", 0.0))) if drip else _drop_velocity(f, i)
+		var drag := 0.83 if drip else _drop_drag(sd, i)
+		var shift := _flight(v, t, drag)
+		if shift.y >= origin_y:
+			continue
+		var z := depth if drip else _spray_depth(f, i, shift.x)
+		var q := _liquid_pos(f, shift.x, origin_y - shift.y, z)
+		var mass := 1.0 if drip else (1.9 - drag) / 1.12
+		var radius := (0.018 + 0.012 * pw) if drip else (0.009 + 0.013 * pw) * (0.58 + 0.82 * mass)
+		radius = maxf(0.59 / _vzd, radius * _U * _lens_distance / (_lens_distance + z))
+		var delta := minf(t, 0.0026 + 0.0027 * mass)
+		var prev := _flight(v, t - delta, drag)
+		var zo := depth if drip else _spray_depth(f, i, prev.x)
+		var tail := _liquid_pos(f, prev.x, origin_y - prev.y, zo)
+		var axis := q - tail
+		var tint := Color(0.58, 0.017, 0.035, 0.94).lerp(Color(0.36, 0.011, 0.021, 0.81), clampf(0.31 * (z - depth), 0.0, 1.0))
+		if axis.length_squared() > 0.11:
+			var stretch := axis.limit_length(5.0 * radius)
+			_ci.draw_line(q - stretch, q, Color(0.28, 0.013, 0.023, 0.53 + 0.21 * mass), radius * 1.34, true)
+		_ci.draw_circle(q, radius, tint)
+		if radius * _vzd > 0.96:
+			var reflection := 0.54 + 0.24 * sin(39.0 * t + float(sd + i))
+			_ci.draw_circle(q - Vector2(0.29, 0.39) * radius, radius * 0.33, Color(1, 0.68, 0.57, reflection))
+
+
 func _draw_fx(ox: float) -> void:
+	_draw_sweat_pass(false)
 	for f: Dictionary in _fx:
 		var t := float(f["t"])
 		var pw := float(f["pw"])
 		var p := Vector2(ox + float(f["x"]) * _U, _ground - float(f.get("y", 0.0)) * _U)
 		match String(f["kind"]):
-			"blood":
-				if AppSettings.injuries != 0:
-					continue
-				var sd := int(f["seed"])
-				for i in 2 + floori(5.0 * pw):
-					var v := _drop_velocity(sd, i, float(f["v"]), pw)
-					var drag := _drop_drag(sd, i)
-					var shift := _flight(v, t, drag)
-					var q := p + shift * _U
-					if q.y > _ground:
-						continue
-					var velocity := (v + Vector2.DOWN * GRAVITY * t - drag * shift) * _U
-					var radius := maxf(0.54, _U * (0.018 + 0.021 * pw) * (0.68 + float((sd + i * 3) % 5) * 0.15))
-					var tail := q - velocity * (0.004 + 0.0008 * i)
-					_ci.draw_line(tail, q, Color(0.35, 0.014, 0.029, 0.8), 2.0 * radius, true)
-					_ci.draw_circle(q, radius, Color(0.74, 0.045, 0.059, 0.93))
-			"drip":
-				if AppSettings.injuries != 0:
-					continue
-				var q3 := p + _flight(Vector2(float(f.get("vx", 0.0)), 0), t, 0.83) * _U
-				if q3.y >= _ground:
-					continue
-				var vy := GRAVITY * _U * t - 0.83 * (q3.y - p.y)
-				var rad := maxf(0.6, _U * 0.03)
-				_ci.draw_line(q3 - Vector2(0, minf(vy * 0.02, _U * 0.12)), q3, Color(0.5, 0.03, 0.05, 0.9), 2.0 * rad, true)
-			"sweat":
-				# Suor que voa da cabeça: gotas em leque para o lado da força, com um risco curto na direção do movimento.
-				var sd2 := int(f["seed"])
-				var al2 := clampf(1.0 - t / 0.7, 0.0, 1.0)
-				for i in 11:
-					var a := -1.3 + float((sd2 + i * 37) % 100) / 100.0 * 1.7
-					var sp := (2.6 + float((sd2 * 3 + i * 17) % 100) / 26.0) * pw
-					var v := Vector2(cos(a) * float(f["v"]), sin(a)) * sp
-					var drag := 2.2 + 0.49 * (i % 3)
-					var shift := _flight(v, t, drag)
-					var q := p + shift * _U
-					if q.y > _ground:
-						continue
-					var vel := (v + Vector2.DOWN * GRAVITY * t - drag * shift) * _U
-					var length := minf(vel.length() * 0.017, _U * 0.15)
-					_ci.draw_line(q - vel.normalized() * length, q, Color(0.83, 0.91, 0.98, (0.38 + 0.12 * (i % 3)) * al2), maxf(0.65, _U * 0.033), true)
+			"blood", "drip":
+				if AppSettings.injuries == 0:
+					_blood_in_air(f, t, pw)
 			"mouth":
 				# Protetor bucal: sai girando da boca e fica caído na lona.
 				var guard := _mouthguard(float(f.y), t, float(f.v))
 				var q2 := p + Vector2(guard.x, guard.y) * _U
 				var spin := guard.z
 				_ci.draw_arc(q2, _U * 0.12, spin, spin + PI, 8, Color(0.96, 0.96, 0.92, clampf((float(FX_LIFE.mouth) - t) * 4.0, 0.0, 1.0)), maxf(1.5, _U * 0.07))
-			"hit":
-				_draw_hit(f, p, t, pw)
-			"block":
-				_draw_block(f, p, t, pw)
-			"dust":
-				for i in 6:
-					var a := PI + PI * float(i) / 5.0
-					var v := Vector2(cos(a), sin(a) * 0.4) * _U * (0.6 + t * 5.0)
-					_ci.draw_circle(Vector2(p.x, _ground) + v, _U * (0.35 - t * 0.5), Color(0.85, 0.82, 0.75, 0.6 * (1.0 - t * 2.0)))
+
+## A lona só desprende gotas quando há umidade. A deflexão é lateral,
+## em um arco curto, sem a nuvem de poeira sobre os dois atletas.
+func _mat_spray(d: int, x: float, load: float) -> void:
+	var r: Rig2D = rigs[d]
+	if r.sheen <= 0.18:
+		return
+	var f := {"kind": "sweat", "t": 0.0, "mat": true, "x": x, "y": 0.049, "v": -r.dir,
+		"seed": _act_n % 1000, "water": r.sheen * 0.59, "pw": 0.52 * load}
+	_liquid_origin(r, f)
+	_fx.append(f)
 
 
-## Golpe que entrou, no ponto do contato: um clarão curto, raios que estouram para o lado da força,
-## um anel de pressão que abre e some e a névoa do suor. A cabeça estala (raios finos e compridos),
-## o corpo é pancada surda (anel achatado, ondas na pele, raios curtos e grossos) e a canela na coxa
-## estala de cima a baixo. Tudo cresce com o estrago: o jab é um estalo, a bomba é um clarão.
-func _draw_hit(f: Dictionary, p: Vector2, t: float, pw: float) -> void:
+## A referência acompanha a pose no quadro atual, inclusive no replay
+## espelhado. Uma unidade local tem a escala do atleta.
+static func _skin_frame(r: Rig2D, j: Dictionary, zone: String) -> Transform2D:
+	var a: Vector2 = j.head
+	var b: Vector2 = j.neck
+	var center := a
+	if zone == "body":
+		a = j.neck
+		b = j.hip
+		center = a.lerp(b, 0.45)
+	elif zone == "leg":
+		a = j.hip
+		b = j[r.lead() + "l_kn"]
+		center = a.lerp(b, 0.7)
+	elif zone == "calf":
+		a = j[r.lead() + "l_kn"]
+		b = j[r.lead() + "l_an"]
+		center = a.lerp(b, 0.5)
+	var up := (a - b).normalized()
+	if up.is_zero_approx():
+		up = Vector2.UP
+	var unit := float(j.U)
+	return Transform2D(Vector2(-up.y, up.x) * (r.dir * unit), up * unit, center)
+
+
+static func _touches_skin(local: Vector2, zone: String) -> bool:
+	if zone == "head":
+		return local.length_squared() <= 0.78 * 0.78
+	if zone == "calf":
+		return absf(local.y) < 1.17 and absf(local.x) < 0.45
+	var span := 1.22 if zone == "body" else 1.48
+	return absf(local.y) < span and absf(local.x) < (0.91 if zone == "body" else 0.67)
+
+
+static func _guard_contact(r: Rig2D, j: Dictionary, tip: Vector2, zone: String) -> bool:
+	var limit := 0.64 * float(j.U)
+	for side: String in [r.lead(), r.rear()]:
+		var a: Vector2 = j[side + ("l_kn" if zone == "leg" else "a_el")]
+		var b: Vector2 = j[side + ("l_an" if zone == "leg" else "a_wr")]
+		if Geometry2D.get_closest_point_to_segment(tip, a, b).distance_squared_to(tip) <= limit * limit:
+			return true
+	return false
+
+
+func _contact_material(mat: ShaderMaterial, ox: float) -> void:
+	var pressure := Vector4.ZERO
+	for k in range(_fx.size() - 1, -1, -1):
+		var f: Dictionary = _fx[k]
+		if f.kind != "hit" or not f.has("local") or float(f.t) >= 0.18:
+			continue
+		var victim: Rig2D = rigs[int(f.side)]
+		var lens := _project_athlete(victim, ox)
+		var j := victim.joints(lens.x, lens.y, lens.z)
+		var axis := Vector2(float(f.v) * sqrt(maxf(0.0, 1.0 - float(f.slope) * float(f.slope))), float(f.slope))
+		var center: Vector2 = _skin_frame(victim, j, String(f.z)) * (f.local as Vector2)
+		center += axis * float(j.U) * 0.123
+		var radius := 0.54 if f.z == "head" else (0.77 if f.z == "body" else 0.52)
+		var load := clampf(float(f.pw) * 1.05, 0.0, 1.0) * (1.0 - smoothstep(0.012, 0.18, float(f.t)))
+		pressure = Vector4(center.x, center.y, float(j.U) * radius, load)
+		mat.set_shader_parameter("pressure_axis", axis)
+		break
+	mat.set_shader_parameter("pressure", pressure)
+
+
+## Velocidade de separação em função da energia do contato e da velocidade
+## relativa. Não depende do número de quadros usados para chegar à extensão.
+func _ejection_speed(d: int, energy: float) -> float:
+	var closing := (float(_vel[1 - d]) - float(_vel[d])) * -(rigs[d] as Rig2D).dir
+	return sqrt(clampf(energy, 0.01, 1.76)) * (1.0 + clampf(closing * 0.041, -0.16, 0.16))
+
+
+func _emit_sweat(d: int, source: Vector2, zone: String, energy: float, slope: float, wet: float, sd: int, blocked: bool) -> void:
+	var r: Rig2D = rigs[d]
+	var area := 1.0 if zone == "head" else (0.73 if zone == "body" else 0.38)
+	var water := minf(1.0, wet * area) * (0.41 if blocked else 1.0)
+	if water <= 0.088 or energy < 0.068:
+		return
+	var angle := asin(clampf(slope, -0.95, 0.95))
+	# A correção de alcance no último quadro pode deslocar a luva
+	# na vertical. Conserva o eixo de entrada da técnica nesses casos.
+	var kind := String((_act.get("b", {}) as Dictionary).get("k", ""))
+	if _act.get("type", "") == "gnp" or _ended:
+		angle = lerpf(angle, 1.12, 0.66)
+	elif kind.contains("ascendente") or kind.begins_with("uppercut"):
+		angle = lerpf(angle, -0.84, 0.69)
+	elif kind.contains("descendente") or kind == "chute_machado":
+		angle = lerpf(angle, 0.85, 0.69)
+	elif kind.begins_with("jab") or kind.begins_with("direto"):
+		angle = clampf(angle, -0.28, 0.28)
+	var f := {"kind": "sweat", "x": source.x, "y": -source.y, "t": 0.0, "seed": sd, "v": -r.dir,
+		"water": water, "angle": angle, "pw": _ejection_speed(d, energy), "block": blocked,
+		"drift": clampf(float(_vel[d]) * 0.71, -1.9, 1.9)}
+	_liquid_origin(r, f)
+	_fx.append(f)
+	r.sheen = maxf(0.0, r.sheen - water * 0.089)
+
+
+## O mesmo lote de gotas é desenhado em dois planos. O índice de cada
+## gota determina o tamanho, o arrasto e a direção, sem novos sorteios.
+func _draw_sweat_pass(behind: bool) -> void:
 	if AppSettings.reduce_motion:
 		return
-	var z := String(f.get("z", "head"))
-	var dv := float(f.get("v", 1.0))
-	var sd := int(f.get("seed", 0))
-	var big := clampf(pw, 0.15, 1.6)
-	var fwd := Vector2(dv, 0.0)
-	# Névoa de suor e saliva que sai do ponto para o lado da força.
-	var al := clampf(1.0 - t / 0.34, 0.0, 1.0)
-	if al > 0.0:
-		for i in 7 + int(big * 6.0):
-			var h := _hash01(sd + i * 7, i + 3)
-			var a2 := (-0.95 + 1.9 * h) * (0.7 if z == "body" else 1.0)
-			var sp := (1.3 + 1.6 * _hash01(sd + i * 3, i)) * _U * (0.45 + big * 0.55)
-			var q := p + Vector2(cos(a2) * dv, sin(a2) - 0.25) * sp * t + Vector2(0.0, 6.0 * _U) * t * t
-			_ci.draw_circle(q, maxf(0.7, _U * (0.022 + 0.02 * float(i % 3))) * (1.0 + t * 4.0), Color(0.92, 0.95, 1.0, 0.34 * al * al))
-	# Gotas maiores com velocidade inicial, rastro curto e queda por gravidade.
-	if z == "leg" or big < 0.42 or t > 0.26:
-		return
-	for i in 3 + int(big * 4.0):
-		var a := _hash01(sd + i * 11, 23) - 0.75
-		var v := fwd.rotated(a * dv) * (2.0 + 3.4 * _hash01(sd, i)) * big
-		var q := p + (v * t + Vector2.DOWN * 5.4 * t * t) * _U
-		_ci.draw_line(q - v * _U * 0.019, q, Color(0.92, 0.96, 1.0, 0.67 * al), maxf(0.75, _U * 0.033), true)
+	var verts := PackedVector2Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+	for f: Dictionary in _fx:
+		if f.kind != "sweat":
+			continue
+		var wet := float(f.get("water", 0.0))
+		var sd := int(f.seed)
+		var elapsed := float(f.t)
+		var blocked := bool(f.get("block", false))
+		var floor_spray := bool(f.get("mat", false))
+		var angle := float(f.get("angle", 0.0))
+		var count := clampi(roundi(1.0 + wet * minf(1.0, float(f.pw)) * 53.0), 2, 52)
+		for i in count:
+			if (i % 3 == 1) != behind:
+				continue
+			# A gota menor se desprende da maior e desacelera mais no ar.
+			var group := i >> 1
+			var small := i % 2 != 0
+			# Um par nasce no mesmo ponto. A gotícula leve se solta
+			# alguns milissegundos depois e perde mais velocidade.
+			var t := elapsed - 0.012 * _hash01(sd, group + 38) - (0.009 if small else 0.0)
+			if t <= 0.0:
+				continue
+			var mass := _hash01(sd, group + 11) * (0.43 if small else 1.0)
+			var life := lerpf(0.23, 0.64, mass) * (0.64 if blocked else 1.0)
+			if t >= life:
+				continue
+			var drag := lerpf(7.3, 1.8, mass)
+			var spread := _hash01(sd, group + 29) - 0.5
+			if small:
+				spread += 0.11 * (_hash01(sd, i + 137) - 0.5)
+			# Na guarda as gotas escapam pelas laterais do antebraço.
+			var theta := angle + spread * (1.74 - mass * 0.44) - 0.31 * cos(angle)
+			if blocked:
+				theta += 1.17 if group % 2 == 0 else -1.17
+			if floor_spray:
+				theta = -0.54 + spread * 0.7
+				if group % 2 == 1:
+					theta = -PI - theta
+			var speed := (9.2 + 9.3 * _hash01(sd, group + 55)) * float(f.pw) * (1.0 - mass * 0.47)
+			var v := Vector2(float(f.v) * cos(theta), sin(theta)) * speed + Vector2(float(f.get("drift", 0.0)), 0.0)
+			var dz := (0.12 + 0.45 * _hash01(sd, i + 89)) * (1.0 if behind else -1.0)
+			var flow := Vector3(v.x, v.y, speed * dz)
+			var shift := _sweat_flight(flow, t, drag)
+			var height := float(f.y) - shift.y
+			if height <= 0.0:
+				continue
+			var depth := float(f.get("depth", 0.0))
+			var q := _liquid_pos(f, shift.x, height, depth + shift.z)
+			# Tempo curto de exposição. Calculamos as duas pontas do
+			# rastro no mesmo espaço tridimensional da transmissão.
+			var tail := _sweat_flight(flow, maxf(0.0, t - 0.0024 - 0.0015 * mass), drag)
+			var prev := _liquid_pos(f, tail.x, float(f.y) - tail.y, depth + tail.z)
+			var opacity := (0.53 + 0.39 * wet) * (1.0 - smoothstep(0.18 * life, life, t))
+			var sparkle := 0.84 + 0.16 * cos(48.0 * t + sd + i * 0.83)
+			opacity *= smoothstep(0.0, 0.019, t) * sparkle * (0.78 if small else 1.0)
+			var ratio := _lens_distance / (_lens_distance + depth + shift.z)
+			var rad := maxf(0.78 / _vzd, _U * (0.0067 + 0.015 * mass) * ratio)
+			_water_bead(verts, colors, indices, q, prev, rad, opacity)
+	if not indices.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(_ci.get_canvas_item(), indices, verts, colors)
 
 
-## A guarda dispersa o suor de lado com menos energia.
-func _draw_block(f: Dictionary, p: Vector2, t: float, pw: float) -> void:
-	if AppSettings.reduce_motion or t > 0.16:
-		return
-	var sd := int(f.get("seed", 0))
-	for i in 5:
-		var dir := Vector2.UP.rotated((_hash01(sd, i) - 0.5) * 1.4)
-		var v := dir * (1.1 + pw) * (1.0 if i % 2 else -1.0)
-		var q := p + (v * t + Vector2.DOWN * 5.2 * t * t) * _U
-		_ci.draw_circle(q, maxf(0.6, _U * 0.034), Color(0.88, 0.94, 1.0, 0.5 * (1.0 - t / 0.16)))
+static func _sweat_flight(v: Vector3, t: float, drag: float) -> Vector3:
+	var travel := (1.0 - exp(-drag * t)) / drag
+	return v * travel + Vector3(0.0, (t - travel) * GRAVITY / drag, 0.0)
+
+
+## O brilho fica junto à borda de cima e perde intensidade até a cauda.
+## Uma malha por plano, inclusive quando vários golpes estão no ar.
+static func _water_bead(verts: PackedVector2Array, colors: PackedColorArray, indices: PackedInt32Array, q: Vector2, prev: Vector2, radius: float, alpha: float) -> void:
+	var first := verts.size()
+	var axis := (q - prev).normalized()
+	if axis.is_zero_approx():
+		axis = Vector2.RIGHT
+	var side := axis.orthogonal() * radius * 1.23
+	# Independente do sentido do voo, o lado que reflete o teto
+	# fica acima e a borda inferior recebe o tom frio da arena.
+	if side.y > 0.0:
+		side = -side
+	var tip := axis * radius * 1.4
+	verts.append(q - Vector2(0.17, 0.31) * radius)
+	verts.append(q + tip)
+	verts.append(q + side)
+	verts.append(prev + side * 0.71)
+	verts.append(prev - tip)
+	verts.append(prev - side * 0.71)
+	verts.append(q - side)
+	colors.append(Color(1.0, 0.992, 0.957, alpha))
+	colors.append(Color(0.74, 0.86, 0.96, 0.12 * alpha))
+	colors.append(Color(0.91, 0.95, 1.0, 0.44 * alpha))
+	colors.append(Color(0.84, 0.92, 0.99, 0.09 * alpha))
+	colors.append(Color(0.7, 0.82, 0.95, 0.0))
+	colors.append(Color(0.72, 0.82, 0.94, 0.06 * alpha))
+	colors.append(Color(0.16, 0.27, 0.41, 0.28 * alpha))
+	for k in range(1, 7):
+		indices.append(first)
+		indices.append(first + k)
+		indices.append(first + (1 if k == 6 else k + 1))
 
 
 ## A noite é de um circuito com emblema desenhado (e não do UFC licenciado)?
 func _emblem() -> bool:
-	return _mark == null and OrgEmblems.has(_org_key)
+	return _mark == null and _brand_tv == null and OrgEmblems.has(_org_key)

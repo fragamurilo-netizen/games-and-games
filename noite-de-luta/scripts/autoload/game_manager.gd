@@ -434,7 +434,7 @@ func import_from(path: String) -> String:
 	f.close()
 	var got := decode(bytes)
 	if got.is_empty():
-		return "Este arquivo não é uma carreira do Noite de Luta."
+		return "Este arquivo não é uma carreira do CagePulse MMA."
 	_backup_current()
 	if not _store(encode(got["meta"], got["data"]), slot_path(slot)):
 		return "Não foi possível gravar a carreira importada."

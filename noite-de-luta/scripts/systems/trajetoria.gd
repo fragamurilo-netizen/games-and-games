@@ -90,11 +90,26 @@ static func _weights(f: Fighter, level: float, age: int, amateur: bool, by_talen
 
 
 ## Sorteia o caminho na geração e mexe nos atributos. `level`: o nível alvo de quem nasce agora.
-static func assign(f: Fighter, rng: RandomNumberGenerator, level: float, age: int, amateur: bool) -> void:
-	var kind := String(RngUtil.weighted_key(rng, _weights(f, level, age, amateur)))
+static func assign(f: Fighter, rng: RandomNumberGenerator, level: float, age: int, amateur: bool, generated: bool = false) -> void:
+	var pool := _weights(f, level, age, amateur)
+	if generated:
+		# Nem todo americano do judô ou do sambo passou pela NCAA.
+		if age < 22 or f.base not in ["wrestling", "folkstyle", "greco"]:
+			pool.erase("universitario")
+		if age < 21 or f.base not in ["bjj", "luta_livre"]:
+			pool.erase("faixa_preta")
+		if age < 20 or f.base not in ["muay_thai", "kickboxing", "dutch_kb", "lethwei", "savate", "sanda"]:
+			pool.erase("estadio")
+		if age < 20 or f.base not in OLYMPIC + ["sambo", "combat_sambo", "karate", "kurash", "shuai_jiao"]:
+			pool.erase("selecao")
+	var kind := String(RngUtil.weighted_key(rng, pool))
 	# Prestígio: o que ganhou antes do MMA cresce com o talento (o teto) e um pouco de sorte.
 	var t := clampf((maxf(level, f.potential) - 55.0) / 35.0 + rng.randf_range(-0.25, 0.25), 0.0, 1.0)
 	var pres := 2 if t > 0.72 else (1 if t > 0.38 else 0)
+	if generated and kind in ["selecao", "universitario", "estadio", "faixa_preta"]:
+		# O teto de um prospecto ainda não é um resultado internacional.
+		var achievement := 2 if level >= 75.0 and age >= 24 else (1 if level >= 60.0 and age >= 22 else 0)
+		pres = mini(pres, achievement)
 	f.path = "%s:%d" % [kind, pres]
 	var key := kind
 	if kind == "selecao":

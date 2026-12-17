@@ -213,11 +213,29 @@ static func pending(w: GameWorld) -> bool:
 
 # --- Na noite -----------------------------------------------------------------------------
 
+## A projeção de um evento futuro usa o contrato assinado que estará
+## em vigor naquela semana. Sem acordo, antecipa a renovação emergencial
+## aos preços de hoje. Não assina, altera a audiência ou sorteia ofertas.
+static func deal_at(w: GameWorld, week: int) -> Dictionary:
+	var d := w.tv
+	if d.is_empty() and w.is_president():
+		return _deal(w, "cabo", 22, 0.92)
+	if week < int(d.get("until", week + 1)):
+		return d
+	if d.has("next"):
+		return d.next
+	return _deal(w, String(d.get("partner", "cabo")), 26, 0.85)
+
+
+static func night_terms(deal: Dictionary, ppv: bool, hype: float) -> Dictionary:
+	var fee := float(deal.get("fee_ppv" if ppv else "fee", 0.0))
+	return {"fee": fee, "bonus": fee * BONUS_K if hype >= BONUS_HYPE else 0.0}
+
+
 ## Quanto a TV paga pela noite: {fee, bonus}.
 static func night_fee(w: GameWorld, ev: FightEvent, hype: float) -> Dictionary:
 	ensure(w)
-	var fee := float(w.tv.get("fee_ppv", 0.0)) if ev.ppv else float(w.tv.get("fee", 0.0))
-	return {"fee": fee, "bonus": fee * BONUS_K if hype >= BONUS_HYPE else 0.0}
+	return night_terms(deal_at(w, ev.week), ev.ppv, hype)
 
 
 static func ppv_k(w: GameWorld) -> float:
@@ -244,5 +262,8 @@ static func hype_bonus(w: GameWorld) -> Array:
 
 ## Audiência da noite, em pessoas (para a tela: quem viu).
 static func viewers(w: GameWorld, hype: float) -> int:
-	var p := partner_of(w) if not w.tv.is_empty() else partner("cabo")
+	return projected_viewers(partner_of(w), hype)
+
+
+static func projected_viewers(p: Dictionary, hype: float) -> int:
 	return int(float(p["reach"]) * (0.3 + pow(clampf(hype, 0.0, 100.0) / 100.0, 1.5) * 2.2) * 1000000.0)

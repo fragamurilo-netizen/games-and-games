@@ -252,7 +252,7 @@ static func apply_choice(w: GameWorld, d: Dictionary, i: int) -> String:
 			var lose: Dictionary = sb if i == 0 else sa
 			t.climate = minf(100.0, t.climate + 12.0)
 			if _roll(w, "sai:%d" % int(lose["id"])) < 0.35:
-				t.staff.erase(lose)
+				StaffMarket.leave(w, lose)
 				w.add_news("equipe", "%s deixa a %s depois da briga na comissão técnica." % [String(lose["name"]), t.name], [], true)
 				return "%s pediu para sair." % String(lose["name"])
 			return "%s engoliu, mas ficou." % String(lose["name"])
@@ -264,7 +264,7 @@ static func apply_choice(w: GameWorld, d: Dictionary, i: int) -> String:
 				s["wage"] = float(a.get("wage", s["wage"]))
 				t.climate = minf(100.0, t.climate + 2.0)
 				return "%s fica na academia." % String(s["name"])
-			t.staff.erase(s)
+			StaffMarket.leave(w, s)
 			t.climate = maxf(0.0, t.climate - 4.0)
 			w.add_news("equipe", "%s deixa a %s e vai para a %s." % [String(s["name"]), t.name, String(a.get("rival", "concorrência"))], [], true)
 			return "%s foi embora." % String(s["name"])

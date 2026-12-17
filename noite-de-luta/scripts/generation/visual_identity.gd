@@ -28,13 +28,30 @@ const BUILDS := {
 	"Atlético leve": {"upper": -0.29, "lower": -0.24, "shoulders": 0.43, "neck": 0.3, "waist": -0.72, "hips": 0.23, "legs": 0.52, "torso": -0.52, "delts": 0.43, "calf_height": 0.34, "cuts": 0.79, "veins": 0.29},
 	"Potência": {"torso": -0.68, "neck": -0.78, "neck_width": 0.91, "shoulders": 0.8, "ribs": 0.84, "upper": 0.92, "lower": 0.95, "hips": 0.71, "hamstrings": 0.7, "forearms": 0.66, "calves": 0.59, "waist": 0.62, "abdomen": 0.24, "cuts": -0.13},
 	"Braços finos": {"arms": 0.97, "shoulders": 0.23, "torso": 0.51, "neck": 0.32, "waist": -0.69, "ribs": -0.22, "forearms": -0.85, "lower": -0.27, "cuts": 0.48, "hips": -0.43, "biceps": -0.73, "triceps": -0.51, "upper": -0.53},
+	"Punhos largos": {"wrists":0.97,"forearms":0.81,"delts":0.14,"arms":-0.55,"ankles":0.53,"upper":0.42,"shoulders":0.41,"waist":0.12,"neck_width":0.36,"veins":0.48,"calves":0.39,"hips":0.17},
+	"Punhos finos": {"wrists":-0.98,"forearms":-0.13,"bicep_peak":0.27,"triceps":0.28,"veins":0.5,"delts":0.3,"arms":0.46,"ankles":-0.33,"shoulders":-0.15,"torso":-0.17,"neck":0.35},
+	"Bíceps alto": {"bicep_peak":0.95,"biceps":0.89,"triceps":0.37,"delts":0.71,"upper":0.41,"wrists":-0.28,"neck_width":0.38,"legs":0.36,"pecs":0.56,"forearms":0.13,"cuts":0.82},
+	"Bíceps longo": {"bicep_peak":-0.87,"biceps":0.78,"triceps":0.78,"forearms":0.35,"arms":0.61,"wrists":0.5,"ribs":0.28,"waist":-0.31,"ankles":-0.4,"shoulders":0.38,"torso":0.35},
+	"Centro alto": {"waist_height":0.98,"waist":-0.43,"ribs":0.13,"hips":0.52,"abdomen":-0.29,"lower":0.38,"ankles":-0.55,"calf_height":0.64,"delts":0.27,"torso":-0.3,"cuts":0.42},
+	"Centro baixo": {"waist_height":-0.96,"torso":0.63,"shoulders":0.24,"pecs":0.51,"neck":-0.61,"upper":0.31,"hips":0.68,"abdomen":0.62,"waist":0.41,"quads":0.5,"calves":0.42,"ankles":0.28},
+	"Canela fina": {"ankles":-0.97,"legs":-0.78,"calf_height":0.86,"calves":-0.49,"lower":-0.39,"quads":0.55,"hamstrings":0.43,"hips":-0.3,"torso":-0.56,"wrists":-0.38,"cuts":0.81},
+	"Base maciça": {"ankles":0.93,"legs":0.51,"calf_height":-0.91,"calves":0.65,"lower":0.89,"hips":0.43,"quads":0.52,"hamstrings":0.78,"wrists":0.49,"torso":-0.49,"upper":0.03,"abdomen":0.47,"shoulders":0.17},
+	"Tronco reto": {"ribs":-0.3,"pecs":-0.49,"lats":-0.51,"waist":0.61,"hips":-0.47,"abdomen":0.13,"waist_height":-0.41,"shoulders":-0.52,"slope":-0.76,"arms":-0.47,"wrists":0.19,"ankles":0.14,"cuts":-0.41},
+	"Ossatura fina": {"wrists":-0.85,"ankles":-0.88,"neck_width":-0.84,"shoulders":-0.62,"ribs":-0.51,"hips":-0.56,"upper":-0.64,"lower":-0.54,"calves":-0.4,"waist":-0.72,"forearms":-0.43,"cuts":0.67,"legs":-0.37},
+	"Ossatura larga": {"wrists":0.84,"ankles":0.87,"neck_width":0.52,"shoulders":0.76,"ribs":0.75,"hips":0.86,"waist":0.71,"upper":0.34,"lower":0.28,"abdomen":0.21,"calves":0.14,"cuts":-0.24,"legs":0.26},
+	"Costas largas": {"wrists":0.32,"bicep_peak":-0.47,"shoulders":0.9,"lats":0.98,"ribs":0.79,"pecs":-0.37,"slope":0.66,"waist_height":0.35,"waist":-0.3,"upper":0.3,"neck_width":0.76,"quads":0.31,"lower":-0.21},
+	"Perfil esguio": {"ankles":-0.53,"wrists":-0.44,"shoulders":0.42,"waist":-0.82,"waist_height":0.34,"abdomen":-0.78,"upper":-0.6,"lower":-0.41,"torso":-0.72,"neck":0.84,"neck_width":-0.65,"ribs":-0.62,"calves":-0.46,"calf_height":0.92},
+	"Trapézio alto": {"neck":-0.97,"neck_width":0.87,"slope":-0.88,"shoulders":0.39,"wrists":0.35,"bicep_peak":0.47,"upper":0.6,"triceps":0.51,"forearms":0.56,"ribs":0.28,"waist_height":-0.37,"delts":0.28,"lats":0.55,"torso":0.57},
+	"Posteriores": {"hamstrings":0.98,"quads":0.17,"lower":0.72,"ankles":0.29,"calves":0.57,"calf_height":0.76,"legs":0.84,"hips":0.76,"waist":-0.23,"waist_height":0.39,"ribs":-0.34,"shoulders":-0.11,"torso":-0.24,"upper":-0.18,"cuts":0.66},
 }
-const NEW_BUILDS := ["Pescoço forte", "Tronco seco", "Quadril forte", "Antebraços", "Ombros altos", "Compacto em V", "Base leve", "Panturrilhas", "Tórax fundo", "Atlético leve", "Potência", "Braços finos"]
-const BUILD_NAMES := ["Cintura fina", "Base larga", "Peito alto", "Tronco longo", "Pernas longas", "Encorpado", "Dorsais", "Fibroso", "Explosivo"] + NEW_BUILDS
+const NEW_BUILDS := ["Punhos largos","Punhos finos","Bíceps alto","Bíceps longo","Centro alto","Centro baixo","Canela fina","Base maciça","Tronco reto","Ossatura fina","Ossatura larga","Costas largas","Perfil esguio","Trapézio alto","Posteriores"]
+const PREVIOUS_BUILDS := ["Pescoço forte", "Tronco seco", "Quadril forte", "Antebraços", "Ombros altos", "Compacto em V", "Base leve", "Panturrilhas", "Tórax fundo", "Atlético leve", "Potência", "Braços finos"]
+const BUILD_NAMES := ["Cintura fina", "Base larga", "Peito alto", "Tronco longo", "Pernas longas", "Encorpado", "Dorsais", "Fibroso", "Explosivo"] + PREVIOUS_BUILDS + NEW_BUILDS
 const AXES := ["width", "length", "jaw", "chin", "cheek", "eyes", "spacing", "lid", "nose", "bridge", "tip", "mouth", "lips", "asym", "shoulders", "torso", "arms", "legs", "hips", "neck", "hands", "feet", "upper", "lower", "abdomen", "density", "volume", "growth"]
 # Estes eixos não entram no sorteio do genoma v1. A mesma semente também funciona em saves antigos.
+const JOINT_AXES := ["wrists", "ankles", "bicep_peak", "waist_height"]
 const DETAILS := ["brow", "brow_gap", "slant", "orbit", "ears", "neck_width", "delts", "forearms", "calves", "ribs",
-	"pecs", "lats", "biceps", "triceps", "quads", "hamstrings", "calf_height", "waist", "cuts", "veins", "slope"]
+	"pecs", "lats", "biceps", "triceps", "quads", "hamstrings", "calf_height", "waist", "cuts", "veins", "slope"] + JOINT_AXES
 
 
 static func genome(seed_value: int, salt: int = 0) -> Dictionary:
@@ -52,24 +69,64 @@ static func resolve(seed_value: int, look: Dictionary) -> Dictionary:
 		g = genome(seed_value)
 	for key: String in AXES:
 		g[key] = clampf(float(look.get("an_" + key, g.get(key, 0.0))), -1.0, 1.0)
+	# Um modelo aplicado antes dos novos controles já tinha todos os
+	# eixos de massa e proporção gravados. Preservar o neutro nesses casos.
+	var custom := look.has("an_torso") and look.has("an_forearms") and look.has("an_calf_height") and look.has("an_waist")
 	for axis: String in DETAILS:
 		var value := (float(hash([seed_value, axis]) % 2001) / 1000.0 - 1.0) * 0.48
+		if custom and axis in JOINT_AXES:
+			value = 0.0
 		g[axis] = clampf(float(look.get("an_" + axis, value)), -1.0, 1.0)
 	if look.has("body_kg"):
 		# A mistura mantém variação individual, sem depender da ordem de criação do elenco.
 		var h := hash([seed_value, "porte"])
-		# Mantém o modelo sorteado anteriormente para três em cada quatro
-		# sementes. O grupo restante também pode receber as novas proporções.
-		var old_count := BUILD_NAMES.size() - NEW_BUILDS.size()
+		# As novas proporções alcançam um quinto das sementes. Os grupos
+		# anteriores mantêm os mesmos índices e aceitam correções manuais.
+		var old_count := BUILD_NAMES.size() - PREVIOUS_BUILDS.size() - NEW_BUILDS.size()
 		var name: String = BUILD_NAMES[h % old_count]
 		if hash([seed_value, "porte-196"]) % 4 == 0:
-			name = NEW_BUILDS[hash([seed_value, "modelo-196"]) % NEW_BUILDS.size()]
+			name = PREVIOUS_BUILDS[hash([seed_value, "modelo-196"]) % PREVIOUS_BUILDS.size()]
+		if hash([seed_value, "porte-210"]) % 5 == 0:
+			name = NEW_BUILDS[hash([seed_value, "modelo-210"]) % NEW_BUILDS.size()]
 		var model: Dictionary = BUILDS[name]
 		var amount := lerpf(0.32, 0.72, float((h >> 9) % 257) / 256.0)
 		for axis: String in model:
-			if not look.has("an_" + axis):
+			if not look.has("an_" + axis) and not (custom and axis in JOINT_AXES):
 				g[axis] = lerpf(float(g[axis]), float(model[axis]), amount)
+	# Só os novos atletas gerados trazem os índices. A edição de um modelo
+	# inteiro e os controles individuais continuam tendo a última palavra.
+	if not custom and look.has("treino"):
+		_training(g, look)
 	return g
+
+
+static func _training(g: Dictionary, look: Dictionary) -> void:
+	var t: Variant = look.treino
+	if not t is Array or t.size() < 4:
+		return
+	var grip := float(t[0]) * 0.01
+	var hands := float(t[1]) * 0.01
+	var kicks := float(t[2]) * 0.01
+	var frame := float(t[3]) * 0.01
+	var muscle := clampf((float(look.get("ms", 0.55)) - 0.55) / 0.3, -1.0, 1.0)
+	var fat := clampf((float(look.get("bf", 0.16)) - 0.16) / 0.14, -1.0, 1.0)
+	var traps := clampf((float(look.get("tr", 0.35)) - 0.35) / 0.38, -1.0, 1.0)
+	# Variar o volume sem esticar os ossos. Cada região preserva boa parte
+	# da variação de nascença, inclusive em dois atletas da mesma escola.
+	var shape := {
+		"upper": 0.32 * muscle + 0.14 * frame + 0.07 * grip,
+		"lower": 0.26 * muscle + 0.15 * frame + 0.14 * kicks,
+		"abdomen": 0.48 * fat + 0.1 * frame, "waist": 0.36 * fat + 0.13 * frame,
+		"neck_width": 0.33 * traps + 0.10 * grip, "slope": -0.21 * traps,
+		"forearms": 0.28 * grip + 0.13 * muscle, "lats": 0.23 * grip + 0.15 * muscle,
+		"biceps": 0.15 * grip + 0.2 * muscle, "delts": 0.20 * hands + 0.17 * muscle,
+		"triceps": 0.25 * hands + 0.15 * muscle, "calves": 0.17 * kicks + 0.14 * frame,
+		"quads": 0.25 * kicks + 0.18 * muscle, "hamstrings": 0.16 * kicks + 0.17 * muscle,
+		"cuts": 0.2 * muscle - 0.37 * fat, "veins": 0.14 * muscle - 0.29 * fat,
+	}
+	for axis: String in shape:
+		if not look.has("an_" + axis):
+			g[axis] = clampf(float(g[axis]) * 0.84 + float(shape[axis]), -1.0, 1.0)
 
 
 ## Os detalhes locais vêm depois dos limites de proporção do gerador. Edição manual tem prioridade.
@@ -78,10 +135,12 @@ static func details(f: Dictionary, look: Dictionary) -> void:
 	# A pose da fotografia tem sua própria semente e não altera o genoma nem o rosto no octógono.
 	var camera := RandomNumberGenerator.new()
 	camera.seed = int(f.texture_seed) ^ 0xd21a
-	var turn := camera.randf_range(0.15, 0.84) * (-1.0 if camera.randf() < 0.5 else 1.0)
+	# Postura de ficha: olha para o fotógrafo, com variações de até seis
+	# graus. Os controles manuais conservam toda a amplitude da câmera.
+	var turn := 0.372 * pow(camera.randf(), 1.28) * (-1.0 if camera.randf() < 0.5 else 1.0)
 	f.portrait_turn = clampf(float(look.get("portrait_turn", turn)), -1.0, 1.0)
-	f.portrait_roll = clampf(float(look.get("portrait_roll", camera.randf_range(-0.72, 0.72))), -1.0, 1.0)
-	f.portrait_pitch = clampf(float(look.get("portrait_pitch", camera.randf_range(-0.36, 0.72))), -1.0, 1.0)
+	f.portrait_roll = clampf(float(look.get("portrait_roll", camera.randf_range(-0.216, 0.216))), -1.0, 1.0)
+	f.portrait_pitch = clampf(float(look.get("portrait_pitch", camera.randf_range(-0.235, 0.317))), -1.0, 1.0)
 	f.brow_t = clampf(float(f.brow_t) * (1.0 + 0.46 * g.brow), 0.027, 0.12)
 	f.brow_gap = clampf(float(f.brow_gap) + 0.055 * g.brow_gap, 0.115, 0.265)
 	f.eye_tilt = clampf(float(f.eye_tilt) + 0.058 * g.slant, -0.078, 0.096)
@@ -144,6 +203,7 @@ static func apply(f: Dictionary, seed_value: int, age: int, look: Dictionary) ->
 	f.neck_w *= 1.0 + g.neck * 0.11
 	var fat := float(f.get("body_fat", 0.15))
 	var height := maxf(1.4, float(look.get("body_h", 178)) / 100.0)
+	f["stature_cm"] = float(look.get("body_h", 178.0))
 	f["weight_kg"] = float(look.get("body_kg",77.0))
 	var bmi := float(f.weight_kg) / (height * height)
 	if look.has("body_kg"):
@@ -166,6 +226,8 @@ static func apply(f: Dictionary, seed_value: int, age: int, look: Dictionary) ->
 		"neck_width": 1.0 + g.neck_width * 0.17, "ribs": 1.0 + g.ribs * 0.105,
 		"delts": 1.0 + g.delts * 0.17, "forearms": 1.0 + g.forearms * 0.22,
 		"calves": 1.0 + g.calves * 0.2,
+		"wrists": 1.0 + g.wrists * 0.165, "ankles": 1.0 + g.ankles * 0.147,
+		"bicep_peak": g.bicep_peak * 0.107, "waist_height": g.waist_height * 0.135,
 		"pecs": 1.0 + g.pecs * 0.24, "lats": 1.0 + g.lats * 0.18,
 		"biceps": 1.0 + g.biceps * 0.22, "triceps": 1.0 + g.triceps * 0.19,
 		"quads": 1.0 + g.quads * 0.18, "hamstrings": 1.0 + g.hamstrings * 0.17,

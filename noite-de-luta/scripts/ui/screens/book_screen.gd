@@ -1,11 +1,16 @@
 extends BaseScreen
-## Marcar uma luta numa noite da liga (presidente). Primeiro o lutador do corner vermelho
-## (por categoria, do campeão para baixo), depois o adversário (sugestões perto no ranking, com a
-## chance de as duas academias aceitarem) e por fim a oferta: cinturão, luta principal e bolsa.
+## Marcar uma luta numa noite da liga (presidente). Abre nas "Ideias de luta" (3.20.0): as
+## duplas que o matchmaker acha que o público quer nesta noite (`MatchIdeas.board`), cada uma
+## com os dois frente a frente, o porquê em etiquetas, o hype, a balança de chances e o aceite.
+## "Por categoria" é o caminho à mão: o corner vermelho (do campeão para baixo, com o momento de
+## cada um), depois o adversário (ordenado pela nota de casamento) e por fim a oferta: cinturão,
+## luta principal e bolsa.
 
 var _div := ""
 var _a := -1
 var _all := false
+var _mode := "ideias"
+var _idiv := ""
 
 
 func setup(p: Dictionary) -> void:
@@ -13,6 +18,8 @@ func setup(p: Dictionary) -> void:
 	show_nav = false
 	_a = int(p.get("a", -1))
 	_div = String(p.get("div", ""))
+	if _div != "" or _a >= 0:
+		_mode = "categoria"
 
 
 func refresh() -> void:
@@ -31,7 +38,13 @@ func refresh() -> void:
 	if _div == "":
 		_div = String((DataDB.divisions()[3] as Dictionary)["id"])
 	if fa == null:
-		_pick_first(w, ev, c)
+		c.add_child(UIKit.segment([["ideias", "Ideias de luta"], ["categoria", "Por categoria"]], _mode, func(k: String):
+			_mode = k
+			refresh()))
+		if _mode == "ideias":
+			_ideas(w, ev, c)
+		else:
+			_pick_first(w, ev, c)
 	else:
 		_pick_second(w, ev, fa, c)
 	hide_footer()
@@ -40,12 +53,39 @@ func refresh() -> void:
 
 func _div_tabs(c: VBoxContainer) -> void:
 	var items: Array = []
-	for d: Dictionary in DataDB.divisions():
+	for d: Dictionary in Promotions.divisions(world()):
 		items.append([String(d["id"]), Matchmaker.division_short(String(d["id"]))])
 	c.add_child(UIKit.scroll_tabs(items, _div, func(k: String):
 		_div = k
 		_a = -1
 		refresh()))
+
+
+## As lutas que o público quer nesta noite, da melhor para a pior (sem repetir lutador).
+func _ideas(w: GameWorld, ev: FightEvent, c: VBoxContainer) -> void:
+	var items: Array = [["", "Todas"]]
+	for d: Dictionary in Promotions.divisions(w):
+		items.append([String(d["id"]), Matchmaker.division_short(String(d["id"]))])
+	c.add_child(UIKit.scroll_tabs(items, _idiv, func(k: String):
+		_idiv = k
+		refresh()))
+	if Org.event_bouts(w, ev).size() >= ev.slots:
+		c.add_child(UIKit.state_block("empty", "Card cheio", "Tire uma luta do card para abrir vaga."))
+		return
+	var lst := MatchIdeas.board(w, ev, 10 if _idiv == "" else 8, _idiv)
+	if lst.is_empty():
+		c.add_child(UIKit.state_block("empty", "Ninguém disponível para essa data", "Quem tem luta marcada, está machucado ou descansando não entra. Tente outra noite."))
+		return
+	var n := 0
+	for idea: Dictionary in lst:
+		n += 1
+		var fa: Fighter = idea["a"]
+		var fb: Fighter = idea["b"]
+		var title := bool(idea["rate"]["title"])
+		var acc := _chance(w, ev, fa, fb, title, 1.0)
+		var aid := fa.id
+		var bid := fb.id
+		c.add_child(MatchKit.idea_card(w, idea, acc, func(): _offer_sheet(w, ev, w.fighter(aid), w.fighter(bid)), n))
 
 
 ## Passo 1: quem entra no card (os da liga na categoria, o campeão primeiro).
@@ -69,13 +109,14 @@ func _pick_first(w: GameWorld, ev: FightEvent, c: VBoxContainer) -> void:
 		var why := _status(w, ev, f)
 		var col := UIColors.RED if why != "" else Color(0, 0, 0, 0)
 		var fid := f.id
+		var mo := MatchIdeas.moment(w, f) if why == "" else ["", Color(0, 0, 0, 0)]
 		var row := FightKit.fighter_row(w, f, func():
 			if why != "":
 				UIManager.toast(why, UIColors.RED)
 				return
 			_a = fid
 			_all = false
-			refresh(), why if why != "" else "%s · %s" % [f.record_text(), _last(w, f)], col)
+			refresh(), why if why != "" else "%s · %s" % [f.record_text(), _last(w, f)], col, "", null, String(mo[0]), mo[1])
 		if why != "":
 			row.modulate.a = 0.6
 		c.add_child(row)
@@ -100,18 +141,26 @@ func _pick_second(w: GameWorld, ev: FightEvent, fa: Fighter, c: VBoxContainer) -
 		var why := Org.book_reason(w, ev, fa, o)
 		var line := why
 		var col := UIColors.RED
+		var tag := ""
+		var tag_col := Color(0, 0, 0, 0)
 		if why == "":
-			var title := Org.title_reason(w, fa, o) == "" and (w.rank_of(fa) == 0 or w.rank_of(o) == 0 or int(w.champions.get(fa.division, -1)) < 0)
+			var r := MatchIdeas.rate(w, ev, fa, o)
+			var title := bool(r["title"])
 			var p := _chance(w, ev, fa, o, title, 1.0)
-			var hv := float(Hype.pair(w, fa, o, title, false, ev.nation)["value"])
-			line = "%s · aceite %s · hype %d" % [o.record_text(), Signing.chance_label(p).to_lower(), int(round(hv))]
+			line = "%s · aceite %s · hype %d" % [o.record_text(), Signing.chance_label(p).to_lower(), int(round(float(r["hype"])))]
 			col = Color(0, 0, 0, 0)
+			var tl: Array = r["tags"]
+			# Contra o campeão todas valem o cinturão: mostra o que diferencia a luta.
+			var ti := 1 if tl.size() > 1 and String(tl[0][1]) == MatchIdeas.BELT and bool(r["title"]) else 0
+			if not tl.is_empty():
+				tag = String(tl[ti][0])
+				tag_col = MatchIdeas.tag_color(String(tl[ti][1]))
 		var oid := o.id
 		var row := FightKit.fighter_row(w, o, func():
 			if why != "":
 				UIManager.toast(why, UIColors.RED)
 				return
-			_offer_sheet(w, ev, fa, w.fighter(oid)), line, col)
+			_offer_sheet(w, ev, fa, w.fighter(oid)), line, col, "", null, tag, tag_col)
 		if why != "":
 			row.modulate.a = 0.6
 		c.add_child(row)
@@ -148,11 +197,15 @@ func _last(w: GameWorld, f: Fighter) -> String:
 func _offer_sheet(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter) -> void:
 	var can_title := Org.title_reason(w, fa, fb) == ""
 	var can_interim := not can_title and Titles.interim_reason(w, fa, fb) == ""
+	var belt_at_top := Calendar.ufc_calendar(w) and Card.has_belt(w, ev)
 	var state := {"title": can_title and (w.rank_of(fa) == 0 or w.rank_of(fb) == 0 or int(w.champions.get(fa.division, -1)) < 0),
-		"interim": can_interim, "main": not Org.has_main(w, ev), "mult": 1.0}
+		"interim": can_interim, "main": not belt_at_top and not Org.has_main(w, ev), "mult": 1.0}
 	var v := UIKit.vbox(UITokens.S2)
 	v.custom_minimum_size.x = 560
 	v.add_child(FightKit.faceoff(w, fa, fb, 84))
+	var rate := MatchIdeas.rate(w, ev, fa, fb)
+	v.add_child(MatchKit.odds_bar(float(rate["p"])))
+	v.add_child(MatchKit.tags(rate, 4))
 	var heat := UIKit.vbox(0)
 	v.add_child(heat)
 	var opts := UIKit.vbox(UITokens.S1)
@@ -168,7 +221,10 @@ func _offer_sheet(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter) -> voi
 		var slot := "principal" if belt or bool(state["main"]) else Card.slot_guess(w, ev, fa, fb, false)
 		if slot == "principal" and not belt and not bool(state["main"]):
 			slot = "co"
-		info.add_child(UIKit.kv("Lugar no card", Card.slot_name(slot)))
+		var label := Card.slot_name(slot)
+		if belt_at_top and belt:
+			label = "Card principal · 5 rounds"
+		info.add_child(UIKit.kv("Lugar no card", label))
 		for f: Fighter in [fa, fb]:
 			var p := Org.table_purse(w, f, bool(state["title"]))
 			var k := mult * (Titles.PURSE_K if bool(state["interim"]) else 1.0)
@@ -196,6 +252,14 @@ func _offer_sheet(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter) -> voi
 		opts.add_child(ib)
 		var out := Titles.champion_out(w, fa.division)
 		opts.add_child(UIKit.label("%s. O vencedor fica com o interino e enfrenta o campeão na volta." % (out.substr(0, 1).to_upper() + out.substr(1)), "Small", true))
+	# 3.31: o presidente do UFC pode pôr o cinturão BMF em jogo (Bmf.reason).
+	state["bmf"] = false
+	if not bool(state["title"]) and not can_interim and Bmf.reason(w, fa, fb) == "":
+		var bb := CheckButton.new()
+		bb.text = "Valendo o cinturão BMF (5 rounds)"
+		bb.custom_minimum_size.y = UITokens.H_BUTTON_SM
+		bb.toggled.connect(func(on: bool): state["bmf"] = on)
+		opts.add_child(bb)
 	var mb := CheckButton.new()
 	mb.text = "Luta principal da noite"
 	mb.button_pressed = bool(state["main"])
@@ -203,7 +267,10 @@ func _offer_sheet(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter) -> voi
 	mb.toggled.connect(func(on: bool):
 		state["main"] = on
 		update.call())
-	opts.add_child(mb)
+	if belt_at_top:
+		mb.free()
+	else:
+		opts.add_child(mb)
 	var items: Array = []
 	for i in Org.PURSE_STEPS.size():
 		items.append([str(i), Org.PURSE_NAMES[i]])
@@ -217,6 +284,8 @@ func _offer_sheet(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter) -> voi
 		UIManager.close_modal()
 		GameManager.save_now()
 		if bool(r["ok"]):
+			if bool(state["bmf"]) and not bool(state["title"]) and w.bout(int(r.get("bout", -1))) != null:
+				Bmf.mark(w, w.bout(int(r["bout"])))
 			Sfx.play("sign", -4.0)
 			UIManager.toast(String(r["text"]), UIColors.GREEN)
 			UIManager.back()

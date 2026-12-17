@@ -72,10 +72,14 @@ static func set_price(w: GameWorld, p: String) -> void:
 
 ## Alunos e mensalidades da turma de MMA com outro preço (prévia na tela).
 static func preview(w: GameWorld, p: String) -> Array:
+	var configured := w.biz.has("price")
 	var keep := price(w)
-	w.biz["price"] = p
+	set_price(w, p)
 	var out := [Career.students(w), Career.tuition(w)]
-	w.biz["price"] = keep
+	if configured:
+		w.biz["price"] = keep
+	else:
+		w.biz.erase("price")
 	return out
 
 
@@ -206,8 +210,19 @@ static func total_class_students(w: GameWorld) -> int:
 
 # --- Patrocínio da academia ----------------------------------------------------------------
 
+## A renovação assinada nas últimas semanas não apaga o saldo do
+## contrato em vigor. A luta pode ocorrer antes do fechamento semanal.
+static func sponsor_at(w: GameWorld, week: int) -> Dictionary:
+	var active: Dictionary = w.biz.get("sponsor", {})
+	if week > int(active.get("until", -1)):
+		active = active.get("next", {})
+	if week < int(active.get("start", 0)) or week > int(active.get("until", -1)):
+		return {}
+	return active
+
+
 static func sponsor(w: GameWorld) -> Dictionary:
-	return w.biz.get("sponsor", {})
+	return sponsor_at(w, w.week)
 
 
 static func offers(w: GameWorld) -> Array:
@@ -232,12 +247,31 @@ static func weekly(d: Dictionary) -> float:
 	return float(d.get("wk", 0.0))
 
 
-## Quanto o patrocínio paga nesta semana (o fixo; o bônus por vitória entra quando a luta acaba).
+## A marca antecipa um quinto do fixo e desconta 6% somente da
+## parcela adiantada. Vitórias e o adicional do estúdio não entram.
+const ADVANCE_SHARE := 0.20
+const ADVANCE_DISCOUNT := 0.06
+
+
+static func sponsor_quote(w: GameWorld, o: Dictionary, advance: bool) -> Dictionary:
+	var weeks := int(o["weeks"])
+	var hold := snappedf(weekly(o) * ADVANCE_SHARE, 1.0) if advance else 0.0
+	var fee := snappedf(hold * weeks * ADVANCE_DISCOUNT, 1.0)
+	var upfront := hold * weeks - fee
+	var per_week := weekly(o) * Facilities.media_k(w.user_team()) - hold
+	var start := maxi(w.week, int(sponsor(w).get("until", w.week - 1)) + 1)
+	return {"hold": hold, "fee": fee, "upfront": upfront, "net": per_week,
+		"total": upfront + per_week * weeks, "start": start, "until": start + weeks - 1}
+
+
+## Uma única base para o extrato, o orçamento e o pagamento. A mídia
+## incide sobre o fixo bruto e a parcela já antecipada sai uma vez.
+static func receipt(w: GameWorld, deal: Dictionary) -> float:
+	return weekly(deal) * Facilities.media_k(w.user_team()) - float(deal.get("hold", 0.0))
+
+
 static func sponsor_weekly(w: GameWorld) -> float:
-	var s := sponsor(w)
-	if s.is_empty() or int(s.get("until", 0)) < w.week:
-		return 0.0
-	return weekly(s) * Facilities.media_k(w.user_team())
+	return receipt(w, sponsor(w))
 
 
 ## Nova leva de propostas quando não há marca (ou a atual está acabando) e o tempo chegou.
@@ -248,7 +282,7 @@ static func _roll_offers(w: GameWorld) -> void:
 	w.biz["offers"] = lst
 	if not lst.is_empty():
 		return
-	if not s.is_empty() and int(s.get("until", 0)) - w.week > 4:
+	if s.has("next") or (not s.is_empty() and int(s.get("until", 0)) - w.week > 4):
 		return
 	if w.week < int(w.biz.get("next_offer", 0)):
 		return
@@ -280,15 +314,37 @@ static func deal_name(d: Dictionary) -> String:
 	return ""
 
 
-static func accept_offer(w: GameWorld, o: Dictionary) -> void:
+## O id é conferido novamente ao assinar. Uma segunda chamada com
+## o mesmo botão não pode lançar outro adiantamento no caixa.
+static func accept_offer(w: GameWorld, o: Dictionary, advance: bool = false) -> bool:
 	var t := w.user_team()
-	var s := o.duplicate()
-	s["start"] = w.week
-	s["until"] = w.week + int(o["weeks"])
-	w.biz["sponsor"] = s
+	var current := sponsor(w)
+	if t == null or w.is_president() or current.has("next"):
+		return false
+	var s := {}
+	for candidate: Dictionary in offers(w):
+		if int(candidate.id) == int(o.get("id", -1)) and int(candidate.expires) >= w.week:
+			s = candidate.duplicate()
+			break
+	if s.is_empty():
+		return false
+	var terms := sponsor_quote(w, s, advance)
+	s["start"] = terms.start
+	s["until"] = terms.until
+	if advance:
+		s["hold"] = terms.hold
+		s["upfront"] = terms.upfront
+		t.add_money(w.week, "Adiantamento de %s" % String(s.name), terms.upfront)
+		Season.bump(w, "sponsor", terms.upfront)
+	if current.is_empty():
+		w.biz["sponsor"] = s
+	else:
+		current["next"] = s
 	w.biz["offers"] = []
 	w.biz["next_offer"] = int(s["until"]) - 4
-	w.add_news("equipe", "%s fecha patrocínio com a %s: %s por semana." % [t.name, String(o["name"]), Fmt.money(float(o["wk"]))], [], true)
+	w.add_news("equipe", "%s assina com a %s por %s. A partir de %s, a marca paga %s por semana." % [
+		t.name, String(s.name), Fmt.plural(int(s.weeks), "semana", "semanas"), GameWorld.week_short(terms.start), Fmt.money(terms.net)], [], true)
+	return true
 
 
 static func decline_offers(w: GameWorld) -> void:
@@ -373,12 +429,13 @@ static func week(w: GameWorld) -> void:
 	var si := store_income(w)
 	if si > 0.0:
 		t.add_money(w.week, "Vendas da loja", si)
+	var previous: Dictionary = w.biz.get("sponsor", {})
 	var s := sponsor(w)
+	if not previous.is_empty() and w.week > int(previous.until):
+		w.add_news("equipe", "Acabou o contrato de patrocínio com a %s." % String(previous.name), [], true)
+		w.biz["sponsor"] = s
 	if not s.is_empty():
-		if int(s.get("until", 0)) >= w.week:
-			t.add_money(w.week, "Patrocínio: %s" % String(s["name"]), weekly(s))
-			Season.bump(w, "sponsor", weekly(s))
-		else:
-			w.add_news("equipe", "Acabou o contrato de patrocínio com a %s." % String(s["name"]), [], true)
-			w.biz["sponsor"] = {}
+		var earned := receipt(w, s)
+		t.add_money(w.week, "Patrocínio: %s" % String(s.name), earned)
+		Season.bump(w, "sponsor", earned)
 	_roll_offers(w)

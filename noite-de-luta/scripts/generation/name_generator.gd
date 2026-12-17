@@ -6,23 +6,36 @@ extends RefCounted
 ## completo no mundo nem cria lutadores (ou jogadores) reais famosos.
 
 const MAX_TRIES := 60
+const PARTICLES := {"Silva": "da ", "Santos": "dos ", "Lima": "de ", "Oliveira": "de ",
+	"Almeida": "de ", "Costa": "da ", "Nascimento": "do ", "Souza": "de ", "Sousa": "de ",
+	"Freitas": "de ", "Rocha": "da ", "Neves": "das ", "Cruz": "da ", "Jesus": "de ",
+	"Conceição": "da ", "Assis": "de ", "Barros": "de ", "Melo": "de ", "Castro": "de "}
 
+const FOLD := {"a":"ăạảấầẩẫậắằẳẵặ", "e":"ẹẻẽếềểễệə", "i":"ỉịĩ", "o":"ọỏốồổỗộơớờởỡợ", "u":"ụủũưứừửữự", "y":"ỳỵỷỹ"}
+static var _fold_map: Dictionary = {}
 static var _famous: Dictionary = {}
 static var _eth_index: Dictionary = {}
 static var _mixing: Dictionary = {}
+static var _local_names: Dictionary = {}
 
 
 static func _prepare() -> void:
 	if not _eth_index.is_empty():
 		return
+	# Impede que perfis conhecidos reapareçam como estreantes, inclusive
+	# no mundo inventado. Os índices contêm só chaves de nome.
+	for path: String in ["fotos_ufc", "fotos_pfl", "retratos_reais"]:
+		for key: String in DataDB._load("res://data/world/%s.json" % path):
+			_famous[key.replace("-", " ")] = true
 	for n in DataDB.names().get("famous", []):
-		_famous[String(n).to_lower()] = true
+		_famous[_key(String(n))] = true
 	for n in DataDB.mma().get("famous", []):
-		_famous[String(n).to_lower()] = true
+		_famous[_key(String(n))] = true
 	var eth: Array = DataDB.ethnicities()
 	for i in eth.size():
 		_eth_index[eth[i]] = i
 	_mixing = DataDB.names().get("mixing", {})
+	_local_names = DataDB._load("res://data/names/circuit_names.json")
 
 
 static func ethnicity_index(key: String) -> int:
@@ -91,12 +104,19 @@ static func _blend(rng: RandomNumberGenerator, culture_id: String) -> Dictionary
 	var r := rng.randf()
 	if r < swap:
 		c["first"] = fam["first"]
+		c["first_id"] = parts[1]
 		c.erase("compound")
 		return c
 	c["last"] = fam["last"]
+	c["last_id"] = parts[1]
+	c["main_surname"] = fam.get("main_surname", "last")
+	c["double_last_chance"] = fam.get("double_last_chance", 0.0)
 	c.erase("suffixes")
+	if not local.has("family_first") or not fam.has("family_first"):
+		c["family_first"] = false
 	if r >= swap + (1.0 - swap) * lf:
 		c["first"] = fam["first"]
+		c["first_id"] = parts[1]
 		c.erase("compound")
 	return c
 
@@ -106,21 +126,32 @@ static func base_culture(culture_id: String) -> String:
 	return culture_id.split("+")[0]
 
 
-static func _is_famous(first: String, main: String, last: String) -> bool:
-	var f := first.to_lower()
-	var m := main.to_lower()
-	return _famous.has(f + " " + m) or _famous.has(f + " " + last.to_lower()) or _famous.has(m + " " + f)
+static func _key(value: String) -> String:
+	# Distinguir as vogais vietnamitas mesmo sem alterar os vínculos
+	# de fotos estáticas que usam outra convenção.
+	if _fold_map.is_empty():
+		for letter: String in FOLD:
+			for ch in String(FOLD[letter]):
+				_fold_map[ch] = letter
+	var normalized := ""
+	for ch in value.to_lower():
+		normalized += String(_fold_map.get(ch, ch))
+	return RealPhotos.slug(normalized, "").replace("-", " ")
 
 
-## Cultura do primeiro nome numa origem mista: na maioria das vezes, a do país.
-static func _first_culture(culture_id: String) -> String:
-	return base_culture(culture_id)
+static func _is_famous(first: String, main: String, last: String, used: Dictionary = {}) -> bool:
+	var f := _key(first)
+	var m := _key(main)
+	var l := _key(last) if main != last else m
+	if f == m or used.has(f + " " + m) or used.has(f + " " + l):
+		return true
+	return _famous.has(f + " " + m) or _famous.has(f + " " + l) or _famous.has(m + " " + f) or _famous.has(l + " " + f)
 
 
 ## Nome e sobrenome. `used` guarda os nomes completos já usados (é atualizado). Mulheres
 ## usam a lista feminina da cultura (data/names/fight_names.json › female). `avoid`: sobrenomes
 ## que já existem na categoria; o gerador foge deles enquanto der (é atualizado).
-static func generate(rng_in: RandomNumberGenerator, culture_id: String, used: Dictionary, fem: bool = false, avoid: Variant = null) -> Dictionary:
+static func generate(rng_in: RandomNumberGenerator, culture_id: String, used: Dictionary, fem: bool = false, avoid: Variant = null, nation: String = "") -> Dictionary:
 	_prepare()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = rng_in.randi()
@@ -130,43 +161,87 @@ static func generate(rng_in: RandomNumberGenerator, culture_id: String, used: Di
 	var main := ""
 	var full := ""
 	var zipf := float(c.get("zipf", 1.0))
-	var firsts: Array = DataDB.female_first(_first_culture(culture_id)) if fem else c["first"]
+	var first_id := String(c.get("first_id", base_culture(culture_id)))
+	var last_id := String(c.get("last_id", base_culture(culture_id)))
+	var firsts: Array = DataDB.female_first(first_id) if fem else c["first"]
+	var compounds: Array = DataDB.fight_names().get("female_compound", {}).get(first_id, []) if fem else c.get("compound", [])
+	var chance := 0.14 if fem else float(c.get("compound_chance", 0.0))
+	if fem and first_id == "vn":
+		chance = 0.61
+	var rule := String(FEM_SURNAME.get(last_id, "")) if fem else ""
+	# Listas regionais só atuam na parte correspondente da origem.
+	# Uma família imigrante mantém os próprios sobrenomes e prenomes.
+	var region: Dictionary = _local_names.get(nation, {})
+	var source := String(region.get("culture", ""))
+	var local := not source.is_empty() and rng.randf() < 0.65
+	if local and first_id == source:
+		firsts = region.female if fem else region.male
+		compounds = []
+	var surnames: Array = region.last if local and last_id == source else c.last
+	var accepted := false
 	for _i in MAX_TRIES:
-		if not fem and c.has("compound") and rng.randf() < float(c.get("compound_chance", 0.0)):
-			first = RngUtil.pick(rng, c["compound"])
+		if not compounds.is_empty() and rng.randf() < chance:
+			first = RngUtil.pick(rng, compounds)
 		else:
 			first = _pick_list(rng, firsts, zipf)
-		var s1: String = _pick_list(rng, c["last"], zipf)
+		var s1: String = _pick_list(rng, surnames, zipf)
+		# Flexionar antes da consulta. A lista de nomes usados guarda a forma
+		# final (Sokolova), e o sobrenome pode ter outra origem que o nome.
+		if rule != "":
+			s1 = feminine_surname(s1, rule)
 		last = s1
 		main = s1
 		if not fem and c.has("suffixes") and rng.randf() < float(c.get("suffix_chance", 0.0)) * 0.5:
 			last = s1 + " " + String(RngUtil.pick(rng, c["suffixes"]))
 		elif rng.randf() < float(c.get("double_last_chance", 0.0)):
-			var s2: String = _pick_list(rng, c["last"], zipf)
+			var s2: String = _pick_list(rng, surnames, zipf)
+			if rule != "":
+				s2 = feminine_surname(s2, rule)
 			if s2 != s1:
 				last = s1 + " " + s2
 				main = s1 if String(c.get("main_surname", "last")) == "first" else s2
+		# Partículas pertencem ao sobrenome completo, mas o bloqueio de
+		# homônimos precisa também consultar a forma corrente sem partícula.
+		if last_id in ["br", "pt"] and last == main and rng.randf() < 0.26:
+			last = String(PARTICLES.get(main, "")) + main
 		full = first + " " + last
 		# Sobrenome repetido na categoria só quando a cultura tem poucos (Kim, Wang, Nguyen).
-		var clash := avoid is Dictionary and (avoid as Dictionary).has(last) and _i < MAX_TRIES - 20
-		if not used.has(full) and not _is_famous(first, main, last) and not clash:
+		var clash: bool = avoid is Dictionary and (avoid.has(last) or avoid.has(main)) and _i < MAX_TRIES - 20
+		if c.get("family_first", false) and used.has(_key(last + " " + first)):
+			continue
+		if not clash and first != main and not used.has(full) and not used.has(first + " " + main) and not _is_famous(first, main, last, used):
+			accepted = true
 			break
-	if fem:
-		# Sobrenome no feminino onde a língua flexiona: Sokolov → Sokolova, Kowalski → Kowalska,
-		# Novák → Nováková, Papadopoulos → Papadopoulou, Jónsson → Jónsdóttir
-		var rule := _fem_rule(culture_id)
-		if rule != "":
-			var parts: PackedStringArray = []
-			for p: String in last.split(" "):
-				parts.append(feminine_surname(p, rule))
-			last = " ".join(parts)
-			main = feminine_surname(main, rule)
-			full = first + " " + last
+	# Quando o sorteio insiste em nomes comuns de uma lista curta, percorra
+	# combinações restantes antes de aceitar um homônimo.
+	if not accepted:
+		for given: String in firsts:
+			for surname: String in c["last"]:
+				var candidate := feminine_surname(surname, rule) if rule != "" else surname
+				var key := given + " " + candidate
+				if c.get("family_first", false) and used.has(_key(candidate + " " + given)):
+					continue
+				if given == candidate or used.has(key) or _is_famous(given, candidate, candidate, used):
+					continue
+				first = given
+				main = candidate
+				last = candidate
+				full = key
+				accepted = true
+				break
+			if accepted:
+				break
 	used[full] = true
+	used[_key(full)] = true
+	if nation != "":
+		used[_key(first + " " + main)] = true
+		if c.get("family_first", false):
+			used[_key(last + " " + first)] = true
 	if avoid is Dictionary:
 		(avoid as Dictionary)[last] = true
+		(avoid as Dictionary)[main] = true
 	# China e Coreia: sobrenome antes do nome ("Zhang Wei"), como nas transmissões.
-	return {"first": first, "last": last, "main": main, "family_first": bool(c.get("family_first", false))}
+	return {"first": first, "last": last, "main": main, "family_first": bool(c.get("family_first", first_id == "hu" and last_id == "hu"))}
 
 
 static func _pick_list(rng: RandomNumberGenerator, arr: Array, zipf: float) -> String:
@@ -185,15 +260,6 @@ const FEM_SURNAME := {
 }
 
 
-## A regra de uma origem ("br+ru" usa a da família quando ela flexiona).
-static func _fem_rule(culture_id: String) -> String:
-	var parts := culture_id.split("+")
-	for i in range(parts.size() - 1, -1, -1):
-		if FEM_SURNAME.has(parts[i]):
-			return String(FEM_SURNAME[parts[i]])
-	return ""
-
-
 static func _cut(s: String, n: int) -> String:
 	return s.substr(0, s.length() - n)
 
@@ -205,7 +271,9 @@ static func feminine_surname(s: String, rule: String) -> String:
 		return s
 	match rule:
 		"ru", "bg":
-			if s.ends_with("skiy") or s.ends_with("skii"):
+			if s.ends_with("tsky") or s.ends_with("tski"):
+				return _cut(s, 1) + ("aya" if rule == "ru" else "a")
+			if s.ends_with("skiy") or s.ends_with("skii") or s.ends_with("tskiy"):
 				return _cut(s, 2) + "aya"
 			if s.ends_with("skyi"):
 				return _cut(s, 2) + "a"
@@ -222,6 +290,12 @@ static func feminine_surname(s: String, rule: String) -> String:
 			if s.ends_with("ski") or s.ends_with("cki") or s.ends_with("dzki"):
 				return _cut(s, 1) + "a"
 		"cz":
+			if s == "Švec":
+				return "Ševcová"
+			if s == "Vaněk":
+				return "Vaňková"
+			if s.ends_with("ko") or s == "Szabó":
+				return _cut(s, 1) + "ová"
 			if s.ends_with("ý"):
 				return _cut(s, 1) + "á"
 			var last_ch := s.substr(s.length() - 1)

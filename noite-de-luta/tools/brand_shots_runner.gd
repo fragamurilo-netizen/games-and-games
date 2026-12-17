@@ -85,6 +85,7 @@ func _run() -> void:
 		if n is IntroOverlay:
 			intro = n
 	if intro != null:
+		var intro_ref := weakref(intro) as WeakRef
 		var back: BrandBackdrop = intro.get("_back")
 		var logo: BrandLogo = intro.get("_logo")
 		await _shot("01_abertura_a", 1)
@@ -94,9 +95,9 @@ func _run() -> void:
 		await _shot("01_abertura_c", 0)
 		await _until(func() -> bool: return logo.tagline.modulate.a > 0.99, 4.0)
 		await _shot("01_abertura_d", 0)
-		await _until(func() -> bool: return not is_instance_valid(intro) or (intro as Control).modulate.a < 0.6, 4.0)
+		await _until(func() -> bool: return intro_ref.get_ref() == null or (intro_ref.get_ref() as Control).modulate.a < 0.6, 4.0)
 		await _shot("01_abertura_e", 0)
-		await _until(func() -> bool: return not is_instance_valid(intro), 4.0)
+		await _until(func() -> bool: return intro_ref.get_ref() == null, 4.0)
 		await _wait(0.8)
 	await _shot("02_menu_sem_save")
 	# Opções no menu, sem carreira.

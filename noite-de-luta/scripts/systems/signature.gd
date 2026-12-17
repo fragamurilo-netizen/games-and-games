@@ -123,6 +123,12 @@ static func habit(f: Fighter) -> String:
 
 ## Jeito de entrar na arena (o palco anda cada um de um jeito; a ficha diz em palavras).
 const ENTRANCES := {
+	"escuta": "Pede mais barulho com a luva na orelha",
+	"saudacao": "Saúda as arquibancadas e toca o peito",
+	"ombros": "Solta os ombros e roda o tronco a caminho da grade",
+	"esquiva": "Balança o tronco e ensaia esquivas no corredor",
+	"respira": "Abre os braços e controla a respiração antes da luta",
+	"punhos": "Bate as luvas no ritmo da música",
 	"bandeira": "Entra levando a bandeira do país no alto",
 	"festa": "Entra dançando e chamando a torcida com o punho no alto",
 	"concentrado": "Entra devagar, de cabeça baixa, sem olhar para ninguém",
@@ -309,6 +315,22 @@ static func night(f: Fighter) -> Dictionary:
 	# Quem fala de Deus no microfone é quem faz o sinal da cruz ou aponta para o céu.
 	if voice == "religioso" and not faith in ["cruz", "ceu"]:
 		voice = "humilde"
+	# Variação própria no fim da escolha. Música e ritual não dependem
+	# de quantos gestos existam no catálogo.
+	var variety := _rng(f, "gesto-da-entrada")
+	if variety.randf() < 0.48:
+		var patterns := ["ombros", "punhos", "saudacao", "respira"]
+		if Persona.has(f, "showman") or Persona.has(f, "falastrao") or ent == "festa":
+			patterns = ["escuta", "escuta", "saudacao", "punhos"]
+		elif Persona.has(f, "frio") or Persona.has(f, "cauteloso"):
+			patterns = ["respira", "ombros", "respira"]
+		elif Persona.has(f, "humilde") or Persona.has(f, "lider"):
+			patterns = ["saudacao", "respira"]
+		elif Persona.has(f, "nervoso"):
+			patterns = ["punhos", "respira", "ombros"]
+		if f.base in ["boxe", "kickboxing", "savate", "mma", "muay_thai"]:
+			patterns.append_array(["esquiva", "esquiva"])
+		ent = patterns[variety.randi() % patterns.size()]
 	var pl: Array = PHRASES[voice]
 	return {"song": title, "artist": artist, "genre": genre, "entrance": ent, "ritual": rit, "voice": voice,
 		"phrase": String(pl[r.randi() % pl.size()])}

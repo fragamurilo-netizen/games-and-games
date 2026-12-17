@@ -172,7 +172,7 @@ static func block_reason(w: GameWorld, f: Fighter) -> String:
 		return "O olheiro já está observando."
 	if f.known >= cap(w) - 0.01:
 		return "O olheiro já disse tudo o que consegue ver."
-	if jobs(w).size() >= MAX_JOBS:
+	if slots_used(w) >= MAX_JOBS:
 		return "Já há %d observações em andamento." % MAX_JOBS
 	var t := w.user_team()
 	if t != null and t.balance < cost_for(w, f):
@@ -195,6 +195,7 @@ static func assign(w: GameWorld, f: Fighter) -> String:
 
 
 static func week(w: GameWorld) -> void:
+	_finish_visits(w)
 	# A casa conhece os seus um pouco mais a cada semana (perto de oito meses para saber tudo).
 	var t := w.user_team()
 	if t != null and not w.is_president():
@@ -263,3 +264,133 @@ static func finds(w: GameWorld) -> Array:
 		if f != null and not f.retired and f.team_id < 0:
 			out.append([f, int(x["week"])])
 	return out
+
+
+## Uma viagem ocupa uma das vagas de observação até o evento. Ela usa o
+## resultado do card que de fato aconteceu, incluindo trocas e cancelamentos.
+static func trips(w: GameWorld) -> Array:
+	return w.scouting.get("visitas", [])
+
+
+static func slots_used(w: GameWorld) -> int:
+	return jobs(w).size() + trips(w).size()
+
+
+static func visitable(w: GameWorld, ev: FightEvent) -> bool:
+	return ev != null and not ev.done and ev.week >= w.week and ev.week <= w.week + 8 and ev.tier < 2 and ev.kind in ["", "dwcs"] and not Card.bouts(w,ev).is_empty()
+
+
+static func travel_cost(w: GameWorld, ev: FightEvent) -> float:
+	var t := w.user_team()
+	if t.city != "" and ev.city == t.city and ev.nation == t.nation:
+		return 250.0
+	if ev.nation == t.nation:
+		return 650.0
+	if Promotions.circuit_of_nation(t.nation) == Promotions.circuit_of_nation(ev.nation):
+		return 1150.0
+	return 1850.0
+
+
+static func visit_block(w: GameWorld, ev: FightEvent) -> String:
+	if not visitable(w,ev) or ev != w.event(ev.id):
+		return I18n.t("O card mudou ou já terminou.")
+	if quality(w) <= 0.0:
+		return I18n.t("Contrate um olheiro no Mercado.")
+	for trip: Dictionary in trips(w):
+		if int(trip.event) == ev.id:
+			return I18n.t("Viagem confirmada.")
+	if slots_used(w) >= MAX_JOBS:
+		return I18n.t("As duas vagas de observação estão ocupadas.")
+	if w.user_team().balance < travel_cost(w,ev):
+		return I18n.t("Saldo insuficiente para a viagem.")
+	return ""
+
+
+static func visit(w: GameWorld, ev: FightEvent) -> String:
+	var reason := visit_block(w,ev)
+	if not reason.is_empty():
+		return reason
+	var cost := travel_cost(w,ev)
+	var queue := trips(w)
+	queue.append({"event":ev.id, "week":ev.week, "cost":cost, "team":w.user_team_id, "name":ev.name})
+	w.scouting["visitas"] = queue
+	w.user_team().add_money(w.week, I18n.t("Olheiro em %s") % ev.city, -cost)
+	return ""
+
+
+static func _watch(w: GameWorld, ev: FightEvent) -> Array:
+	var found := []
+	for b: Bout in Card.bouts(w,ev):
+		if b.status != "feita":
+			continue
+		var f := w.fighter(int(b.result.get("winner_id",-1)))
+		if f == null or f.retired or w.is_user_fighter(f):
+			continue
+		var rival := w.fighter(b.other(f.id))
+		if rival == null:
+			continue
+		var method := String(b.result.get("method",""))
+		var stoppage := method in ["FIN","KO","TKO"]
+		var note := I18n.t("%s sobre %s") % [method, rival.short_name()]
+		# A surpresa contra um rival cotado pesa mais que bater um estreante.
+		var upset := clampf((rival.rating - f.rating) / 75.0, -3, 3)
+		var grade := upset + clampi(f.streak,0,5) + (2 if b.title else 0) + (1 if stoppage else 0)
+		grade += _noise(f,"visita") * (1.0 - quality(w) * 0.01)
+		found.append({"id":f.id, "event":ev.name, "week":ev.week, "bout":b.id, "note":note, "grade":grade})
+	found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.grade > b.grade)
+	return found.slice(0, 3 if quality(w) >= 70 else 2)
+
+
+static func _finish_visits(w: GameWorld) -> void:
+	if trips(w).is_empty():
+		return
+	var keep := []
+	for trip: Dictionary in trips(w):
+		var team := w.team(int(trip.team))
+		if team == null:
+			continue
+		var ev := w.event(int(trip.event))
+		var cancelled := ev == null or team != w.user_team() or quality(w) <= 0.0
+		if not cancelled and ev.week >= w.week and not ev.done:
+			keep.append(trip)
+			continue
+		var found := _watch(w,ev) if not cancelled else []
+		if found.is_empty():
+			team.add_money(w.week, I18n.t("Reembolso de viagem"), float(trip.cost))
+			if team == w.user_team():
+				w.add_news("olheiro", I18n.t("%s sem relatório. A viagem foi reembolsada.") % trip.name)
+			continue
+		var reports: Array = w.scouting.get("relatorios",[])
+		var ids := []
+		var names := PackedStringArray()
+		for row: Dictionary in found:
+			var f := w.fighter(int(row.id))
+			f.known = maxf(f.known, minf(cap(w), knowledge(w,f) + 0.24))
+			ids.append(f.id)
+			names.append(f.display_name())
+			row.erase("grade")
+		w.scouting["relatorios"] = (found + reports).slice(0,48)
+		w.add_news("olheiro", I18n.t("Destaques de %s • %s") % [ev.name,", ".join(names)], ids, true)
+	w.scouting["visitas"] = keep
+
+
+## Critérios públicos para o mercado e para a busca. Uma avaliação em
+## andamento só muda o conhecimento do atleta no retorno do olheiro.
+static func visibility(w: GameWorld, f: Fighter) -> float:
+	var youth := clampi(28 - w.age_of(f), 0, 8)
+	if not f.is_pro():
+		var wins := int(f.amateur.get("w",0))
+		return youth + 1.5 * mini(wins,10) - mini(int(f.amateur.get("l",0)),5) + (3 if f.nation == w.user_team().nation else 0)
+	var bouts := f.fights()
+	var finishes := int(f.record.ko_w) + int(f.record.sub_w)
+	return 23.0 * (int(f.record.w) + 1) / (bouts + 3) + clampi(f.streak,-3,4) * 3 + youth * 0.7 + 4.0 * finishes / bouts + mini(5, f.titles_won * 3)
+
+
+static func sort_market(w: GameWorld, pool: Array) -> void:
+	var marks := {}
+	for f: Fighter in pool:
+		marks[f.id] = visibility(w,f)
+	pool.sort_custom(func(a: Fighter, b: Fighter) -> bool:
+		if marks[a.id] != marks[b.id]:
+			return marks[a.id] > marks[b.id]
+		return a.id < b.id)

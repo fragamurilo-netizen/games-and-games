@@ -212,7 +212,7 @@ static func cool(w: GameWorld, me: Fighter, o: Fighter) -> void:
 static func promo(w: GameWorld, fa: Fighter, fb: Fighter) -> void:
 	var t := w.user_team()
 	if t != null:
-		t.add_money(w.week, "Vídeo da rivalidade (%s × %s)" % [fa.short_name(), fb.short_name()], -PROMO_COST)
+		t.add_money(w.week, "Vídeo da rivalidade (%s vs %s)" % [fa.short_name(), fb.short_name()], -PROMO_COST)
 	add(w, fa, fb, 10.0, "", "", "%s lançou o vídeo da rivalidade: as farpas dos dois rodaram o mundo" % w.league_name())
 	_mark_act(w, fa, fb)
 

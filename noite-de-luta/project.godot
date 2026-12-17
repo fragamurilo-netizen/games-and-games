@@ -10,9 +10,9 @@ config_version=5
 
 [application]
 
-config/name="Noite de Luta"
+config/name="CagePulse MMA"
 config/description="Jogo de gestão de MMA: comande uma equipe como empresário ou uma liga como presidente."
-config/version="1.96.0"
+config/version="3.31.0"
 run/main_scene="res://scenes/main.tscn"
 config/quit_on_go_back=false
 config/features=PackedStringArray("4.7", "GL Compatibility")

@@ -3,7 +3,7 @@ extends RefCounted
 ## Silhueta do cabelo e da barba na luta (2D e 3D). O retrato desenha cada um dos mais de 200
 ## penteados; na luta o boneco é pequeno, então o penteado vira um volume: quanto cabelo tem no
 ## alto, nos lados e na nuca, se é crista, coque, rabo, tranças ou black power. A leitura sai do
-## nome do penteado (`FaceGen.HAIR_STYLES`), então penteado novo entra sozinho.
+## contorno do corte e das partes do catálogo de retratos, com o nome como referência de volume.
 ##
 ## Chaves: bald, top (altura no alto, em raios da cabeça), side (grossura nos lados e atrás),
 ## back (comprimento caindo da nuca), front (franja na testa, 0–1), lift (topete: sobe na frente),
@@ -28,6 +28,13 @@ const BD_LONG := 6
 # Cada traço tem coordenadas locais na têmpora e acompanha a escala do
 # crânio. O perfil e a fotografia usam os mesmos pontos de referência.
 const RAZOR := {
+	"onda": [[Vector2(0.0,0.21), Vector2(0.19,0.35), Vector2(0.32,0.58), Vector2(0.49,0.68), Vector2(0.65,0.65), Vector2(0.89,0.4), Vector2(1,0.33)]],
+	"folha": [[Vector2(0.05,0.49), Vector2(0.26,0.23), Vector2(0.53,0.14), Vector2(0.83,0.31), Vector2(1,0.57)],
+		[Vector2(0.0,0.52), Vector2(0.29,0.67), Vector2(0.49,0.69), Vector2(0.72,0.58)]],
+	"swell": [[Vector2(0,0.58), Vector2(0.28,0.65), Vector2(0.57,0.58), Vector2(0.8,0.4), Vector2(1,0.12)],
+		[Vector2(0.22,0.92), Vector2(0.45,0.9), Vector2(0.7,0.79), Vector2(0.92,0.54)]],
+	"dash": [[Vector2(0,0.76), Vector2(0.17,0.48), Vector2(0.38,0.3)], [Vector2(0.55,0.24), Vector2(0.76,0.28), Vector2(1,0.47)]],
+	"spear": [[Vector2(0,0.78), Vector2(0.38,0.49), Vector2(1,0.24), Vector2(0.62,0.62)]],
 	"raio": [[Vector2(0.0,0.18), Vector2(0.55,0.54), Vector2(0.42,0.16), Vector2(1.0,0.84)]],
 	"cruz": [[Vector2(0.1,0.0), Vector2(0.9,0.9)], [Vector2(0.0,0.8), Vector2(0.87,0.0)]],
 	"par": [[Vector2(0.0,0.04), Vector2(0.79,0.29)], [Vector2(0.05,0.4), Vector2(1.0,0.76)]],
@@ -44,6 +51,96 @@ static func _has(s: String, words: Array) -> bool:
 		if s.contains(w):
 			return true
 	return false
+
+
+## Direção da raiz, corpo da mecha, ondulação e relevo da linha frontal.
+## A semente já faz parte do rosto. O atleta mantém o mesmo caimento ao
+## mudar de penteado e o perfil lê os mesmos parâmetros que a ficha.
+static func growth(seed_value: int) -> Vector4:
+	var bits := hash([seed_value, "implantação"])
+	return Vector4((bits & 255) / 127.5 - 1.0, ((bits >> 8) & 255) / 127.5 - 1.0,
+		((bits >> 16) & 255) / 255.0, ((bits >> 24) & 255) / 255.0)
+
+
+## O perfil e o retrato consultam o mesmo acabamento. O cache indexado
+## por penteado guarda só o desenho original, nunca escolhas individuais.
+static func cut_for(face: Dictionary) -> Dictionary:
+	var id := clampi(int(face.get("style", 1)), 0, PortraitView.STYLE_P.size() - 1)
+	var base: Dictionary = PortraitView.STYLE_P[id]
+	var taper := int(face.get("hair_taper", 0))
+	var tint := int(face.get("hair_tint", 0))
+	if id == FaceGen.H_BALD or (taper == 0 and tint == 0 and not face.has("hair_seed")):
+		return base
+	var p := base.duplicate()
+	if face.has("hair_seed"):
+		var g := growth(int(face.hair_seed))
+		p.growth = g
+		var close: bool = p.get("tx","") in ["dots", "waves", "braid", "braid_zig"] or p.has("bn")
+		var pulled: bool = p.get("bk","") in ["bun", "bun_low", "pony", "dread_bun", "braids"]
+		p.slack = 0.0 if close else (0.33 if pulled else 1.0)
+		if not close:
+			p.part_at = clampf(float(p.get("part_at", 0.18)) + 0.061 * g.x, 0.068, 0.28)
+		# A divisão da trança serpenteia discretamente à volta do
+		# crânio. Os extremos ficam fixos junto ao couro e à amarra.
+		if p.get("tx", "") == "braid" and not p.has("sweep") and not p.has("hook"):
+			p.sweep = g.x * 0.049
+			p.wave = 1 if g.w > 0.43 else 2
+	if taper > 0:
+		p.fd = taper
+		p.sa = 0.09
+		if taper >= 2:
+			p.sd = minf(float(p.get("sd", 0.03)), 0.03)
+	if tint > 0:
+		p.dz = 0
+		p.streak = 0.0 if tint == 1 else 0.92
+		p.twine = 0
+		p.ribbon = 0.0
+		if tint > 1:
+			var pigment: Color = FaceGen.HAIR_COLORS[[12, 18, 19, 20, 21][tint - 2]]
+			p.tone = "#" + pigment.to_html(false)
+			if p.has("bn") or p.get("tx", "") in ["braid", "braid_zig"]:
+				p.twine = 2
+			else:
+				p.ribbon = float(base.get("ribbon", 0.31))
+	return p
+
+
+static func shape_for(style: int, cut: Dictionary) -> Dictionary:
+	var shape := of(style)
+	if is_same(cut, PortraitView.STYLE_P[style]):
+		return shape
+	var edited := shape.duplicate()
+	if cut.has("growth"):
+		var g: Vector4 = cut.growth
+		var slack := float(cut.slack)
+		edited.top = float(shape.top) * (1.0 + (0.24 * g.y + 0.087 * g.z) * slack)
+		if float(shape.side) > 0.035:
+			edited.side = float(shape.side) * (1.0 + (0.19 * g.y + 0.084 * absf(g.x)) * slack)
+		edited.front = clampf(float(shape.front) * (1.0 + (g.w - 0.5) * 0.46 * slack), 0.0, 0.89)
+		if cut.has("sweep"):
+			edited.sweep = cut.sweep
+			edited.wave = cut.get("wave",1)
+	if cut.has("fd"):
+		edited.fd = cut.fd
+		edited.sa = float(cut.get("sa", 0.16))
+		if int(cut.fd) >= 2:
+			edited.side = minf(float(shape.side), 0.03)
+	for field: String in ["dz", "streak", "twine"]:
+		if cut.has(field):
+			edited[field] = cut[field]
+	return edited
+
+
+## Duas mechas que se separam da risca e se abrem em direção à testa.
+## A irregularidade acompanha o fio mesmo ao girar a cabeça.
+static func ribbon_mask(x: float, depth: float, span: float) -> float:
+	var axis := absf(x) - span * (1.29 - 0.65 * depth)
+	var arc := axis + 0.052 * sin(6.2 * depth + 1.5 * x) + 0.019 * sin(12.0 * depth - x * 3.3)
+	var striae := 0.71 + 0.18 * sin(arc * 153.0) + 0.11 * cos(arc * 229.0)
+	var taper := smoothstep(0.05, 0.49, depth) * (1.0 - 0.84 * smoothstep(0.61, 1.02, depth))
+	var core := 1.0 - smoothstep(0.015, 0.167, absf(arc))
+	var fine := 1.0 - smoothstep(0.003, 0.091, absf(arc - 0.154))
+	return striae * (core + fine * 0.36) * taper
 
 
 static func of(style: int) -> Dictionary:
@@ -186,6 +283,15 @@ static func of(style: int) -> Dictionary:
 	return s
 
 
+## Reflexo longitudinal de um feixe cilíndrico nas duas vistas. Tangente e luz
+## usam a mesma orientação em cada vista. A cutícula desloca o segundo brilho.
+static func strand_gloss(tangent: Vector2, key: Vector2, twist: float) -> float:
+	var u := tangent.dot(key) + twist
+	var band := maxf(0.0, 1.0 - u * u)
+	var glint := maxf(0.0, 1.0 - 4.1 * (u + 0.18) * (u + 0.18))
+	return 0.68 * pow(band, 4) + 0.32 * pow(glint, 6)
+
+
 ## 1.74: o corte como o barbeiro faz, para o boneco da luta desenhar degradê, máquina e raspado de
 ## verdade (antes todo cabelo curto era a mesma calota de borda dura, cara de capacete). Lê o mesmo
 ## penteado do retrato (`PortraitView.STYLE_P`):
@@ -215,31 +321,62 @@ static func _cut_of(style: int, n: String, s: Dictionary) -> void:
 	s["razor"] = String(p.get("razor", ""))
 	s["streak"] = float(p.get("streak", 0.0))
 	s["twine"] = int(p.get("twine", 0))
-	s["rows"] = int(p.get("bn", 0))
+	# A mesma receita do retrato vale inclusive para os primeiros cortes do catálogo.
+	s["fiber"] = {"str": 0, "wavy": 1, "waves": 1, "curl": 2, "coil": 3, "locs": 3, "braid": 0, "braid_zig": 0}.get(tx, -1)
+	s["rows"] = int(p.get("bn", 4 if tx == "braid_zig" else (8 if tx == "braid" else 0)))
+	s["weave"] = tx == "braid_zig"
+	s["crescent"] = fr == "halfmoon"
+	s["sweep"] = float(p.get("sweep", 0.0))
+	s["wave"] = int(p.get("wave", 1))
+	s["fan"] = float(p.get("fan", 0.0))
+	s["gap"] = float(p.get("gap", 0.0))
+	s["hook"] = float(p.get("hook", 0.0))
+	s["loop"] = float(p.get("loop", 0.0))
+	s["waves"] = tx == "waves"
+	# As ondas são vincos no cabelo curto escovado rente ao couro.
+	# A lateral já faz o volume neste corte, inclusive no degradê.
+	if tx == "waves":
+		s.buzz = true
+	s["flow"] = int(p.get("fl", -1))
+	s["locks"] = int(p.get("locks", 0))
+	var bk := String(p.get("bk", ""))
+	s["puff"] = bk in ["puff", "puffs2"]
 	if style >= FaceGen.SHAPED_HAIR:
-		s.strands = fr == "braid_locks"
-		s.curly = tx in ["coil", "curl", "locs"]
+		s.strands = false
 		s.bun = BUN_NONE
 		s.back = 0.0
-		if tx == "braid_zig":
-			s.rows = 4
-		match String(p.get("bk", "")):
-			"bun_low":
-				s.bun = BUN_LOW
-			"dread_bun", "puff":
-				s.bun = BUN_TOP
-			"pony":
-				s.bun = BUN_TAIL
-			"mullet":
-				s.back = 0.67
-			"long", "curly_long":
-				s.back = 1.3
-			"long_short":
-				s.back = 0.64
-		if int(s.rows) > 0:
-			s.strands = false
-			if int(s.bun) == BUN_NONE:
-				s.back = 1.0 if int(s.rows) == 2 else 0.0
+	if tx != "":
+		s.curly = tx in ["coil", "curl", "locs"]
+	match bk:
+		"bun_low":
+			s.bun = BUN_LOW
+		"bun", "knot", "dread_bun", "puff":
+			s.bun = BUN_TOP
+		"puffs2":
+			s.bun = BUN_PUFFS
+		"pony":
+			s.bun = BUN_TAIL
+		"mullet":
+			s.back = 0.67
+		"long", "curly_long":
+			s.back = 1.3
+		"long_short":
+			s.back = 0.64
+		"braids", "dreads":
+			s.back = maxf(s.back, float(p.get("lk", 1.0)))
+	if fr == "braid_locks" or bk in ["braids", "dreads"]:
+		s.strands = true
+		s.rows = 0
+	elif int(s.rows) > 0:
+		s.strands = false
+		s.curly = false
+		s.fiber = 0
+		s.front = 0.0
+		if bk == "":
+			s.bun = BUN_NONE
+			s.back = 1.0 if int(s.rows) <= 2 and float(p.get("tl", 1.0)) > 0.0 else 0.0
+	elif int(s.bun) != BUN_NONE:
+		s.strands = false
 	s["flat"] = _has(n, ["flat top", "high top"])
 	s["dz"] = int(p.get("dz", 0))
 	s["dc"] = Color(String(p.get("dc", "#E4D6AE")))
@@ -286,30 +423,44 @@ static func _from_portrait(style: int, s: Dictionary) -> void:
 		s["curly"] = true
 
 
+## Caminho lateral do trançado, em raios da cabeça. A crista do zigue-zague
+## é arredondada para os fios não quebrarem na mudança de direção.
+static func lane_shift(hs: Dictionary, t: float, across: float = 0.0) -> float:
+	# O trançado em arco abre nas têmporas e converge na nuca.
+	# A curva perde amplitude perto da risca para as fileiras não cruzarem.
+	var loop := float(hs.get("loop", 0.0))
+	if loop != 0.0:
+		# A trança curva abre no parietal e afunila na nuca. As duas
+		# metades permanecem separadas mesmo nas fileiras centrais.
+		var arc := sin(PI * t) * (0.93 + 0.36 * cos(PI * t))
+		var tip := float(hs.get("sweep", 0.0)) * sin(t * PI * int(hs.get("wave", 1)))
+		return loop * arc * sin(across * 3.2) + tip
+	var hook := float(hs.get("hook", 0.0))
+	if hook != 0.0:
+		return hook * sin(PI * t) * sin(2.9 * across) * (1.2 - 0.4 * t)
+	if bool(hs.get("weave", false)) or hs.get("tx", "") == "braid_zig":
+		return 0.062 * asin(0.94 * sin(t * TAU * 2.0))
+	return float(hs.get("sweep", 0.0)) * sin(PI * t * int(hs.get("wave", 1)))
+
+
+## O nome podia ocultar uma costeleta, bigode ou cavanhaque. A cobertura
+## e o comprimento do próprio retrato determinam o recorte no perfil.
 static func beard(i: int) -> int:
+	if i <= 0 or i >= FaceGen.BEARD_PARTS.size():
+		return BD_NONE
 	if _bcache.has(i):
 		return _bcache[i]
-	var n := ""
-	if i >= 0 and i < FaceGen.BEARDS.size():
-		n = FaceGen.BEARDS[i].to_lower()
-	if i >= FaceGen.SHAPED_BEARD and i < FaceGen.BEARD_PARTS.size():
-		return int(FaceGen.BEARD_PARTS[i].kind)
+	var p: Dictionary = FaceGen.BEARD_PARTS[i]
 	var k := BD_SHORT
-	if i <= 0 or n == "" or n.contains("sem barba"):
-		k = BD_NONE
-	elif _has(n, ["por fazer", "três dias", "penugem", "sombra", "buço", "falhada", "sombreado"]) or n == "rala" or n == "rala desigual":
+	if p.has("kind"):
+		k = int(p.kind)
+	elif float(p.ch) <= 0.0 and float(p.sd) <= 0.0 and float(p.jw) < 0.5:
+		k = BD_GOATEE if float(p.cn) > 0.0 or float(p.so) > 0.0 else BD_MUSTACHE
+	elif int(p.tx) == 0:
 		k = BD_STUBBLE
-	elif n == "bigode fino com mosca":
-		k = BD_MUSTACHE
-	elif _has(n, ["longa", "lenhador", "garibaldi", "verdi", "bifurcada", "comprida", "volumosa", "desgrenhada"]) and not _has(n, ["cavanhaque", "mosca", "costeletas"]):
+	elif float(p.ln) >= 0.28:
 		k = BD_LONG
-	elif _has(n, ["cavanhaque", "mosca", "âncora", "balbo", "imperial", "queixo", "tufo", "círculo"]) and not _has(n, ["mandíbula", "cheio", "curta com"]):
-		k = BD_GOATEE
-	elif _has(n, ["bigode", "fu manchu", "ferradura", "guidão", "morsa"]) and not _has(n, ["barba"]):
-		k = BD_MUSTACHE
-	elif _has(n, ["costeletas"]):
-		k = BD_NONE
-	elif _has(n, ["cheia", "média", "quadrada", "cerrada", "arredondada", "dez dias", "duas semanas", "crespa longa", "alta"]):
+	elif float(p.ln) >= 0.1:
 		k = BD_MEDIUM
 	_bcache[i] = k
 	return k

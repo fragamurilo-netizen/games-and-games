@@ -13,7 +13,9 @@ static func ensure_events(w: GameWorld) -> void:
 		if w.calendar_weeks.has(wk):
 			continue
 		w.calendar_weeks.append(wk)
-		if wk % 2 == 0:
+		if ufc_calendar(w):
+			_ufc(w, wk)
+		elif wk % 2 == 0:
 			_lgc(w, wk)
 		if Promotions.dwcs_week(w, wk):
 			Promotions.dwcs_event(w, wk)
@@ -37,7 +39,7 @@ const CONT_START := {"UEFA": 380, "CONMEBOL": 200, "CONCACAF": 200, "AFC": 200, 
 static func start_num(w: GameWorld, kind: String, key: String = "") -> int:
 	# Presidente que veio do empresário (RoleSwap): a organização é o próprio UFC e as noites
 	# seguem a numeração dele, também nas de antes do jogo.
-	if (kind == "ppv" or kind == "fn") and int(w.event_counters.get("_heir", 0)) == 1:
+	if (kind == "ppv" or kind == "fn") and (ufc_calendar(w) or int(w.event_counters.get("_heir", 0)) == 1):
 		kind = "ufc_" + kind
 	var v2 := int(w.event_counters.get("_v", 1)) >= NUM_V
 	match kind:
@@ -48,10 +50,16 @@ static func start_num(w: GameWorld, kind: String, key: String = "") -> int:
 		"fn":
 			return 150 if v2 else 10
 		"ufc_ppv":
-			return 340
+			return 336 if ufc_calendar(w) else 340
 		"ufc_fn":
-			return 262
+			# Dallas abre a série de 2027 após o Fight Night 295.
+			# https://www.sherdog.com/organizations/Ultimate-Fighting-Championship-UFC-2/recent-events/1
+			return 296 if ufc_calendar(w) else 262
 		"cont":
+			# Mundo real: a numeração de verdade da casa (CW, Jungle Fight, LFA, Brave).
+			var real := RealOrgs.number_of(Promotions.circuit_name(key)) if RealOrgs.active() else 0
+			if real > 0:
+				return real - 1
 			return int(CONT_START.get(key, 200)) if v2 else 20
 	return (125 + int(abs(hash(key)) % 40)) if v2 else 15
 
@@ -89,6 +97,62 @@ static func _new_event(w: GameWorld, wk: int, tier: int, name: String, city: Str
 	e.slots = slots
 	w.events[e.id] = e
 	return e
+
+
+## Datas, sedes e blocos de https://www.ufc.com.br/events e /events?page=1 (15/12/2026).
+## Semana da carreira -> cidade, país, numerado, hora das preliminares e do
+## card principal em Brasília, presença de preliminares iniciais.
+## Os atletas e as disputas são os da carreira. A semana zero está em recesso.
+const UFC_OPENING := {
+	1: ["Dallas", "USA", false, 19, 22, false],
+	2: ["Las Vegas", "USA", false, 19, 22, false],
+	3: ["Toronto", "CAN", true, 20, 22, true],
+	4: ["Sydney", "AUS", false, 20, 22, false],
+	5: ["Cleveland", "USA", false, 19, 22, false],
+	6: ["Orlando", "USA", true, 20, 22, false],
+	7: ["Las Vegas", "USA", false, 19, 22, false],
+	8: ["Las Vegas", "USA", false, 19, 22, false],
+	11: ["Nagoya", "JPN", false, 20, 23, false],
+}
+## Nas demais datas o calendário é simulado. Um numerado por mês e um extra em
+## outubro. O primeiro sábado de cada janela mantém as sedes tradicionais na data.
+const UFC_WINDOWS := [21, 17, 17, 14, 12, 9, 7, 4, 1, 1, 8, 8]
+
+
+static func ufc_calendar(w: GameWorld) -> bool:
+	# A marca nasce na geração do mundo. Nunca renumera as noites de um save antigo.
+	return Promotions.expanded(w)
+
+
+static func _ufc(w: GameWorld, wk: int) -> void:
+	if wk == 0 or Vida.holiday(wk):
+		return
+	var city: Array
+	var ppv: bool
+	if UFC_OPENING.has(wk):
+		city = UFC_OPENING[wk]
+		ppv = bool(city[2])
+	else:
+		var date := GameWorld.date_of(wk, 5)
+		var m := int(date.month)
+		var d := int(date.day)
+		var offset := d - int(UFC_WINDOWS[m - 1])
+		var abu := m == 10 and d >= 22 and d <= 28
+		ppv = (offset >= 0 and offset < 7) or abu
+		# Folgas entre eventos e recesso de fim de ano.
+		if (m == 1 and d <= 9) or (m == 12 and d >= 18):
+			return
+		if m in [2, 3, 4, 5, 7, 8, 10, 11] and offset >= 7 and offset < 14:
+			return
+		if (ppv and m in [7, 11]) or abu or (m == 9 and d >= 12 and d <= 18):
+			city = Vida.ufc_city(w, wk, ppv)
+		if city.is_empty():
+			var cities: Array = DataDB.mma()["lgc_cities"]
+			var pick := absi(hash([w.seed, wk, "ufc"]))
+			city = ["Las Vegas", "USA"] if not ppv and (pick >> 12) % 3 == 0 else cities[pick % cities.size()]
+	var label := Promotions.event_name(w, wk, ppv)
+	var ev := _new_event(w, wk, 2, label, String(city[0]), String(city[1]), 13 if ppv else 12)
+	ev.ppv = ppv
 
 
 static func _lgc(w: GameWorld, wk: int) -> void:
@@ -147,6 +211,11 @@ static func _continental(w: GameWorld, wk: int) -> void:
 	var city := _city(w, nat)
 	if nat == casa and String(cd.get("sede", "")) != "" and w.rng.randf() < 0.6:
 		city = String(cd["sede"])
+	if RealOrgs.active():
+		var spot := RealOrgs.pick_city(name, hash([w.seed, wk, "cidade-real"]))
+		if not spot.is_empty():
+			city = String(spot[0])
+			nat = String(spot[1])
 	var n := _next_num(w, name, start_num(w, "cont", confed))
 	_new_event(w, wk, 1, "%s %d" % [name, n], city, nat, int(cd.get("card", 8)))
 

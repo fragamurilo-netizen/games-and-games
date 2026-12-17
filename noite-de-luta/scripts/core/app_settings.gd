@@ -4,7 +4,9 @@ extends RefCounted
 
 const PATH := "user://settings.cfg"
 ## Velocidade da luta ao vivo: segundos de luta por segundo de tela.
-const FIGHT_SPEEDS: Array[float] = [6.0, 14.0, 40.0]
+const FIGHT_SPEEDS: Array[float] = [1.0, 14.0, 40.0]
+## Velocidade da animação. O relógio também inclui os períodos sem golpes.
+const FIGHT_MOTION: Array[float] = [0.82, 1.4, 2.4]
 const FIGHT_SPEED_NAMES: Array[String] = ["Normal", "Rápida", "Muito rápida"]
 
 static var sound: bool = true
@@ -13,7 +15,7 @@ static var sfx_volume: int = 90
 ## Música dos menus e das telas da noite de luta (1.56.0). Na luta em si toca só a torcida.
 static var music: bool = true
 static var music_volume: int = 60
-static var fight_speed: int = 1
+static var fight_speed: int = 0
 ## Como a luta ao vivo aparece: "2d" (animada) ou "texto" (só a narração). A vista 3D ficou de
 ## fora na 2.0 (o código dela continua em fight_view_3d.gd): destoava da luta 2D e o dono decidiu
 ## investir só no 2D. Um "3d" salvo de antes volta para "2d" ao carregar.

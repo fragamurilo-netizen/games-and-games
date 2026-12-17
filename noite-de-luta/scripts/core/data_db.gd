@@ -32,6 +32,9 @@ static func names() -> Dictionary:
 		var cultures: Dictionary = _names.get("cultures", {})
 		for k in (extra.get("cultures", {}) as Dictionary):
 			cultures[k] = extra["cultures"][k]
+		for key: String in extra.get("regional", {}):
+			for group: String in extra.regional[key]:
+				cultures[key][group].append_array(extra.regional[key][group])
 		_names["cultures"] = cultures
 	return _names
 
