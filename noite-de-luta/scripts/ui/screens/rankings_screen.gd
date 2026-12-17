@@ -122,6 +122,8 @@ func refresh() -> void:
 	var lst: Array = w.rankings.get(_div, [])
 	c.add_child(RosterKit.view_switch(_switch_view))
 	var cards := RosterKit.cards_on()
+	if not cards:
+		c.add_child(_rank_head())
 	_block = -1
 	var page := ProgressiveRoster.new()
 	c.add_child(page)
@@ -278,6 +280,23 @@ func _bmf(c: VBoxContainer, w: GameWorld) -> void:
 				c.add_child(UIKit.tap_row(lb, func(): _open(w, f, null)))
 			else:
 				c.add_child(lb)
+
+
+## Cabeçalho da tabela, como a página de rankings do site: posição, atleta e movimento.
+func _rank_head() -> HBoxContainer:
+	var h := UIKit.hbox(8)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pos := UIKit.label(I18n.t("Pos"), "Caps")
+	pos.custom_minimum_size.x = 44
+	pos.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	h.add_child(pos)
+	var who := UIKit.label(I18n.t("Atleta"), "Caps")
+	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(who)
+	var mov := UIKit.label(I18n.t("Mov."), "Caps")
+	mov.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	h.add_child(mov)
+	return h
 
 
 ## A posição em número grande, na coluna da esquerda, como nas tabelas de ranking dos sites.

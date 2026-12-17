@@ -71,6 +71,9 @@ static func status(w: GameWorld, f: Fighter) -> Dictionary:
 	var route: Array = out.route
 	if Promotions.dwcs_eligible(w, f):
 		route.append("Contender Series (agosto a outubro)")
+	var finishes := int(f.record.get("ko_w", 0)) + int(f.record.get("sub_w", 0))
+	if wins >= 4 and finishes * 2 >= wins:
+		route.append("Finaliza com frequência: isso abre os olhos do UFC")
 	if belt:
 		route.append("Campeão do %s: entra na próxima vaga" % Promotions.circuit_name(Promotions.circuit_of(f)))
 	if not missing.is_empty():

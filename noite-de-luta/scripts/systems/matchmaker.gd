@@ -388,6 +388,8 @@ static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary
 		if fa.streak >= 2 and fb.streak >= 2:
 			d -= 0.9
 		d -= Rivalry.pull(w, fa, fb)
+		# Trocação contra agarrada vende mais e varia o card; dois da mesma família se afastam um pouco.
+		d -= style_pull(fa, fb)
 		if d < best_d:
 			best_d = d
 			best = fb
@@ -400,6 +402,20 @@ static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary
 		arr.erase(fa)
 		arr.erase(best)
 	return true
+
+
+## Quanto esta dupla puxa o card por contraste de escola (posições de ranking).
+## Trocação × agarrada aproxima; dois da mesma família afastam. MMA completo não puxa.
+static func style_pull(a: Fighter, b: Fighter) -> float:
+	if a == null or b == null:
+		return 0.0
+	var fa := String(Styles.base(a.base).get("family", ""))
+	var fb := String(Styles.base(b.base).get("family", ""))
+	if fa == "" or fb == "" or fa == "completa" or fb == "completa":
+		return 0.0
+	if fa != fb:
+		return 0.75
+	return -0.2
 
 
 ## Regra do matchmaker do UFC na carreira real, inclusive quando a rivalidade

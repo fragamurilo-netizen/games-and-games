@@ -130,6 +130,10 @@ static func report_lines(w: GameWorld, f: Fighter) -> Array:
 		out.append("Está no auge.")
 	if k < 0.5:
 		out.append("É só uma primeira impressão: mande observar para fechar a faixa." if not w.is_user_fighter(f) else "A comissão ainda está conhecendo %s." % ("ela" if fem else "ele"))
+	if f.is_pro() and not Promotions.on_roster(w, f):
+		var step := UfcPath.status(w, f)
+		if String(step.get("label", "")) != "":
+			out.append(String(step.label) + ".")
 	return out
 
 

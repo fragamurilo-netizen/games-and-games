@@ -21,6 +21,8 @@ const UFC_RANKINGS := "res://data/world/ufc_rankings.json"
 const UFC_PROFILES := "res://data/world/ufc_ativos.json"
 const USER := "user://mundo_real.json"
 const REGIONAL := "res://data/world/elenco_regional.json"
+## Promessas que ainda não estão no elenco principal nem no regional.
+const PROSPECTS := "res://data/world/promessas.json"
 
 ## Pedido da tela de carreira nova: o próximo mundo gerado sai real (o gerador apaga o pedido).
 static var pending := false
@@ -520,6 +522,7 @@ static func apply(w: GameWorld) -> void:
 	w.rng.state = previous
 	if official:
 		_regional(w, free, gyms, rng)
+		_prospects(w, free, gyms, rng)
 	# Quem ainda luta na história e não está no elenco entra gerado pela ficha, numa equipe inventada.
 	w.lore = {"v": 0, "ids": ids}
 	History.add_active(w)
@@ -602,6 +605,64 @@ static func _regional(w: GameWorld, free: Dictionary, gyms: Dictionary, rng: Ran
 				if bool(e.get("campeao", false)):
 					f.league["c"] = 1
 				one_pos += 1
+		if extra > 0 and w.event_counters.has("_pool_" + div):
+			w.event_counters["_pool_" + div] = int(w.event_counters["_pool_" + div]) + extra
+
+
+## Promessas ainda fora do elenco principal. Entram no lugar de um gerado livre da categoria
+## (de preferência do mesmo país) e não criam vaga nova, para não inflar a população.
+static func _prospects(w: GameWorld, free: Dictionary, gyms: Dictionary, rng: RandomNumberGenerator) -> void:
+	var cats: Dictionary = DataDB._load(PROSPECTS).get("categorias", {})
+	var have := {}
+	for f: Fighter in w.fighters.values():
+		if is_real_fighter(f):
+			have[f.first + "|" + f.last] = true
+			have[RealPhotos.slug(f.first, f.last)] = true
+	for div: String in cats:
+		if DataDB.division(div).is_empty():
+			continue
+		var pool: Array = []
+		for cand: Fighter in w.fighters.values():
+			if cand.division != div or cand.retired:
+				continue
+			if is_real_fighter(cand) or w.is_user_fighter(cand):
+				continue
+			pool.append(cand)
+		var extra := 0
+		for e: Dictionary in cats[div]:
+			var key := String(e.get("nome", "")) + "|" + String(e.get("sobrenome", ""))
+			var slug := RealPhotos.slug(String(e.get("nome", "")), String(e.get("sobrenome", "")))
+			if have.has(key) or (slug != "" and have.has(slug)):
+				continue
+			var old: Fighter = null
+			var lvl := -1.0
+			for cand: Fighter in pool:
+				if cand.nation == String(e.get("pais", "")):
+					old = cand
+					break
+			if old == null and not pool.is_empty():
+				old = pool[0]
+			if old != null:
+				pool.erase(old)
+			else:
+				lvl = rng.randf_range(52.0, 64.0)
+				old = Fighter.new()
+				old.id = w.new_id()
+				old.division = div
+				old.nation = String(e.get("pais", "USA"))
+				old.rating = 1000.0 + (lvl - 44.0) * 17.0
+				old.popularity = clampf((lvl - 45.0) * 1.3, 1.0, 40.0)
+				old.last_fight_week = w.week - 8
+				old.contract = {"cut": 0.2, "fights": 3}
+				extra += 1
+			var f := _put(w, old, e, gyms, rng, 40, -1, lvl)
+			w.fighters.erase(f.id)
+			f.id = old.id
+			w.fighters[f.id] = f
+			f.vida["promessa"] = 1
+			have[key] = true
+			if slug != "":
+				have[slug] = true
 		if extra > 0 and w.event_counters.has("_pool_" + div):
 			w.event_counters["_pool_" + div] = int(w.event_counters["_pool_" + div]) + extra
 
@@ -713,6 +774,8 @@ static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rn
 	# Bits independentes para medidas fornecidas, inclusive as do editor.
 	f.vida["medidas"] = (1 if e.has("altura") else 0) | (2 if e.has("envergadura") else 0) | (4 if e.has("peso_habitual") else 0)
 	var sample := UfcSample.of(f)
+	# "mma" genérico vira a escola que a amostra de lutas mostra, antes de montar os números.
+	_sharpen_base(f, e, sample)
 	# Uma segunda arte escrita no elenco prevalece inclusive quando vazia.
 	# Amostra fraca deixa só a base em vez de atribuir uma escola por sorteio.
 	f.base2 = String(e.estilo2) if e.has("estilo2") else UfcSample.complement(f.base, sample)
@@ -732,6 +795,8 @@ static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rn
 	if not lg.is_empty():
 		RealBouts.fit_record(f)
 		_temper(f, String(e.get("_traco", "")), e.has("tracos"))
+	# Cartel, escola e jeito têm de contar a mesma história. O que está escrito no arquivo fica.
+	_align(f, e)
 	f.wear = f.fights() * 0.03 + float(f.record.ko_l) * 0.12
 	# O arquivo traz a ficha descritiva e os controles opcionais do editor.
 	# O que a pessoa ajustou tem prioridade sobre os padrões do perfil.
@@ -842,6 +907,143 @@ static func _gym_key(name: String) -> String:
 		if not t in ["team", "mma", "the", "academy", "gym", "fight", "club", "fc"]:
 			words.append(t)
 	return "".join(words)
+
+
+## "Formado no MMA" sem escola escrita: a amostra longa escolhe wrestling, jiu-jítsu, kickboxing
+## ou boxe. A segunda arte do arquivo nunca é sobrescrita, e a base nova não pode ser igual a ela.
+static func _sharpen_base(f: Fighter, e: Dictionary, sample: Dictionary) -> void:
+	if String(e.get("estilo", "mma")) != "mma" or sample.is_empty():
+		return
+	if int(sample.get("n", 0)) < 4 or float(sample.get("s", 0.0)) < 2700.0:
+		return
+	var units := float(sample.s) / 900.0
+	var attempts := maxf(1.0, float(sample.get("sig_att", 0)))
+	var leg_share := float(sample.get("leg_att", 0)) / attempts
+	var td_per := float(sample.get("td", 0)) / units
+	var sub_per := float(sample.get("sub", 0)) / units
+	var next := ""
+	if td_per >= 2.4 and float(sample.get("td_att", 0)) >= 14.0:
+		next = "wrestling"
+	elif sub_per >= 1.0 and float(sample.get("sub", 0)) >= 5.0:
+		next = "bjj"
+	elif leg_share >= 0.2 and float(sample.get("leg_att", 0)) >= 50.0:
+		next = "kickboxing"
+	elif leg_share <= 0.07 and attempts >= 280.0:
+		next = "boxe"
+	var written2 := String(e.get("estilo2", ""))
+	if next != "" and next != f.base and next != written2 and Styles.bases().has(next):
+		f.base = next
+
+
+## Depois do cartel fechado: os números sobem na arma que a carreira mostra e descem onde ele
+## apanha. Atributo escrito no elenco não mexe. A personalidade segue o mesmo sinal, salvo traço
+## escrito ou o que a carreira da ESPN já escolheu.
+static func _align(f: Fighter, e: Dictionary) -> void:
+	var locked := {}
+	if e.get("atributos") is Dictionary:
+		for key: String in e.atributos:
+			locked[String(key)] = true
+	var wins := maxi(0, int(f.record.get("w", 0)))
+	var losses := maxi(0, int(f.record.get("l", 0)))
+	if wins >= 4:
+		var ks := float(f.record.get("ko_w", 0)) / float(wins)
+		var ss := float(f.record.get("sub_w", 0)) / float(wins)
+		var ds := float(f.record.get("dec_w", 0)) / float(wins)
+		if ks >= 0.45:
+			_bump(f, "potencia", 6.0, locked)
+			_bump(f, "maos", 3.0, locked)
+		if ss >= 0.35:
+			_bump(f, "finalizacao", 7.0, locked)
+			_bump(f, "por_baixo", 3.0, locked)
+		if ds >= 0.55 and wins + losses >= 8:
+			_bump(f, "cardio", 5.0, locked)
+			_bump(f, "qi", 4.0, locked)
+			_bump(f, "defesa", 2.0, locked)
+	if int(f.record.get("ko_l", 0)) >= 3:
+		_bump(f, "queixo", -5.0, locked)
+	if int(f.record.get("sub_l", 0)) >= 3:
+		_bump(f, "def_finalizacao", -4.0, locked)
+	var fam := Styles.family(f.base)
+	if fam == "agarrada":
+		var primary := "finalizacao" if f.base in ["bjj", "nogi", "luta_livre", "judo", "sambo", "combat_sambo"] else "queda"
+		_lift_pair(f, primary, "queda" if primary == "finalizacao" else "finalizacao", "maos", "chutes", locked)
+	elif fam == "trocacao":
+		var primary := "chutes" if f.base in ["kickboxing", "muay_thai", "dutch_kb", "karate", "taekwondo", "kyokushin", "sanda"] else "maos"
+		_lift_pair(f, primary, "maos" if primary == "chutes" else "chutes", "queda", "finalizacao", locked)
+	_align_persona(f, e)
+
+
+static func _bump(f: Fighter, key: String, delta: float, locked: Dictionary) -> void:
+	if locked.has(key):
+		return
+	f.attrs[key] = clampf(f.a(key) + delta, 15.0, 98.0)
+
+
+## A soma da arma da escola fica à frente da soma do outro lado. O que o arquivo travou não sobe.
+static func _lift_pair(f: Fighter, primary: String, secondary: String, other_a: String, other_b: String, locked: Dictionary) -> void:
+	var gap := (f.a(other_a) + f.a(other_b)) - (f.a(primary) + f.a(secondary) + 6.0)
+	if gap <= 0.0:
+		return
+	if locked.has(primary) and locked.has(secondary):
+		return
+	var first := primary if not locked.has(primary) else secondary
+	var second := secondary if first == primary else primary
+	var give := minf(gap, 98.0 - f.a(first))
+	_bump(f, first, give, locked)
+	gap -= give
+	if gap > 0.01 and not locked.has(second):
+		_bump(f, second, minf(gap, 98.0 - f.a(second)), locked)
+
+
+static func _align_persona(f: Fighter, e: Dictionary) -> void:
+	var written: Array = e.get("tracos", []) if e.get("tracos") is Array else []
+	if written.size() >= 2:
+		return
+	var hint := String(e.get("_traco", ""))
+	if hint != "" and f.traits.has(hint):
+		return
+	var pair := _persona_pair(f)
+	f.traits = pair
+	if Persona.TRAITS.has(pair[0]):
+		var ex: Array = (Persona.TRAITS[pair[0]] as Dictionary)["ex"]
+		f.look["ex"] = int(ex[0])
+
+
+static func _persona_pair(f: Fighter) -> Array:
+	var wins := maxi(1, int(f.record.get("w", 0)))
+	var ko := float(f.record.get("ko_w", 0)) / float(wins)
+	var sub := float(f.record.get("sub_w", 0)) / float(wins)
+	var dec := float(f.record.get("dec_w", 0)) / float(wins)
+	var fam := Styles.family(f.base)
+	var primary := "disciplinado"
+	if wins >= 4 and ko >= 0.5 and fam == "trocacao":
+		primary = "matador"
+	elif wins >= 4 and sub >= 0.4:
+		primary = "estrategista"
+	elif int(f.record.get("w", 0)) + int(f.record.get("l", 0)) >= 10 and dec >= 0.6:
+		primary = "disciplinado" if fam == "trocacao" else "cauteloso"
+	elif fam == "agarrada":
+		primary = "estrategista"
+	elif fam == "trocacao":
+		primary = "guerreiro"
+	elif f.streak >= 5:
+		primary = "frio"
+	var second := "leal"
+	if primary == "matador":
+		second = "guerreiro"
+	elif primary == "estrategista":
+		second = "frio" if f.streak >= 4 else "disciplinado"
+	elif primary == "cauteloso":
+		second = "humilde"
+	elif primary == "guerreiro":
+		second = "leal"
+	elif primary == "frio":
+		second = "estrategista"
+	elif primary == "disciplinado":
+		second = "humilde"
+	if second == primary or Persona._clashes(second, [primary]):
+		second = "leal" if primary != "leal" else "humilde"
+	return [primary, second]
 
 
 ## O traço que a carreira mostra (frio em noite de cinturão, matador, showman...) entra no lugar

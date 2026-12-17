@@ -86,7 +86,7 @@ static func bout_row(w: GameWorld, b: Bout, cb: Callable = Callable(), with_resu
 		h.add_child(side)
 		if i == 0:
 			var vs := UIKit.label("VS", "Section")
-			vs.add_theme_color_override(&"font_color", UIColors.DIM)
+			vs.add_theme_color_override(&"font_color", UIColors.L_RED)
 			vs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			h.add_child(vs)
 	v.add_child(h)
@@ -108,31 +108,74 @@ static func bout_row(w: GameWorld, b: Bout, cb: Callable = Callable(), with_resu
 	return row
 
 
-## Cartão de uma noite da liga: nome, tipo (pay-per-view ou Fight Night), data, cidade, quantas
-## lutas o card tem e a luta principal frente a frente.
+## Cartão de uma noite da liga, no jeito da lista de eventos do site: data à esquerda, nome,
+## cidade e a luta principal. Os dois da principal aparecem no retrato oficial, ou no busto
+## quando não há foto. A lista não monta o boneco 2D.
 static func event_card(w: GameWorld, ev: FightEvent, cb: Callable) -> PanelContainer:
 	var card := UIKit.card("CardHighlight" if ev.ppv else "Card", UITokens.S2)
-	var head := UIKit.hbox(8)
+	var head := UIKit.hbox(12)
+	head.add_child(UIKit.date_block(ev.week, false, _league_accent(w, ev)))
+	var col := UIKit.vbox(2)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var title_row := UIKit.hbox(8)
 	var t := UIKit.label(ev.name, "Section")
+	t.uppercase = true
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	head.add_child(t)
-	head.add_child(UIKit.colored("Evento numerado" if ev.ppv else "Fight Night", UIColors.GOLD if ev.ppv else UIColors.MUTED, "Caps"))
-	card.add_child(head)
+	title_row.add_child(UIKit.fit_font(t, 16))
+	var mark := _league_mark(w, ev)
+	if mark != null:
+		title_row.add_child(mark)
+	title_row.add_child(UIKit.colored("Evento numerado" if ev.ppv else "Fight Night", UIColors.GOLD if ev.ppv else UIColors.MUTED, "Caps"))
+	col.add_child(title_row)
 	var lst := Org.event_bouts(w, ev)
-	card.add_child(UIKit.label("%s · %s · %s" % [GameWorld.fight_date_text(ev.week), ev.city, w.weeks_from_now(ev.week)], "Small"))
+	col.add_child(UIKit.label("%s · %s" % [ev.city, w.weeks_from_now(ev.week)], "Small"))
 	var main: Bout = null
 	for b: Bout in lst:
 		if b.main_event:
 			main = b
-	if main != null:
-		card.add_child(FightKit.faceoff(w, w.fighter(main.a), w.fighter(main.b), 96))
+	if main != null and w.fighter(main.a) != null and w.fighter(main.b) != null:
+		var fa := w.fighter(main.a)
+		var fb := w.fighter(main.b)
+		var heads := UIKit.hbox(10)
+		heads.alignment = BoxContainer.ALIGNMENT_CENTER
+		heads.add_child(FightKit.portrait(w, fa, 64))
+		var vs_head := UIKit.label("VS", "Caps")
+		vs_head.add_theme_color_override(&"font_color", UIColors.L_RED)
+		vs_head.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		heads.add_child(vs_head)
+		heads.add_child(FightKit.portrait(w, fb, 64))
+		col.add_child(heads)
+		var line := UIKit.hbox(6)
+		var na := UIKit.label(fa.short_name(), "H3")
+		na.uppercase = true
+		na.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		na.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		na.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		na.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		var vb := UIKit.label("VS", "Caps")
+		vb.add_theme_color_override(&"font_color", UIColors.L_RED)
+		vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var nb := UIKit.label(fb.short_name(), "H3")
+		nb.uppercase = true
+		nb.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		nb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		line.add_child(na)
+		line.add_child(vb)
+		line.add_child(nb)
+		col.add_child(line)
+		var recs := UIKit.label("%s   ·   %s" % [fa.record_text(), fb.record_text()], "Small")
+		recs.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		col.add_child(recs)
 		if main.title:
-			card.add_child(UIKit.colored("Valendo o cinturão dos %s" % Matchmaker.division_name(main.division, true), UIColors.GOLD, "Small"))
+			col.add_child(UIKit.colored("Valendo o cinturão dos %s" % Matchmaker.division_name(main.division, true), UIColors.GOLD, "Small"))
 		elif main.interim:
-			card.add_child(UIKit.colored("Valendo o cinturão interino dos %s" % Matchmaker.division_name(main.division, true), UIColors.GOLD, "Small"))
+			col.add_child(UIKit.colored("Valendo o cinturão interino dos %s" % Matchmaker.division_name(main.division, true), UIColors.GOLD, "Small"))
 	else:
-		card.add_child(UIKit.colored("Sem luta principal", UIColors.ORANGE, "H3"))
+		col.add_child(UIKit.colored("Sem luta principal", UIColors.ORANGE, "H3"))
+	head.add_child(col)
+	card.add_child(head)
 	var hv := float(ev.report.get("draw", 0.0)) if ev.closed else Hype.event_value(w, ev)
 	if not lst.is_empty():
 		var hb := HeatBar.new()
@@ -261,6 +304,41 @@ static func awards_banner(w: GameWorld, c: VBoxContainer) -> void:
 	var go := UIKit.button("Ver todos os prêmios", "GhostButton", func(): UIManager.push("legacy"))
 	card.add_child(go)
 	c.add_child(UIKit.card_panel(card))
+
+
+## Logo oficial da casa no cartão da noite, pequeno, sem moldura. Sem arquivo, o cartão segue só com a cor.
+static func _league_mark(w: GameWorld, ev: FightEvent) -> Control:
+	var ident := Promotions.identity(w, ev)
+	if ident.is_empty():
+		return null
+	var tex: Texture2D = null
+	var org := RealOrgs.of(ident)
+	if not org.is_empty():
+		var pair := RealOrgs.logo_on(org, UIColors.INK if UIColors.light else UIColors.SURFACE)
+		if not pair.is_empty():
+			tex = pair[0]
+	elif String(ident.get("key", "")) == "ufc":
+		tex = OrgMarks.ufc(not UIColors.light)
+	if tex == null:
+		return null
+	var r := TextureRect.new()
+	r.texture = tex
+	r.custom_minimum_size = Vector2(36, 22)
+	r.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+
+## Cor de destaque da casa na noite. Sem ficha, fica o vermelho do site.
+static func _league_accent(w: GameWorld, ev: FightEvent) -> Color:
+	var ident := Promotions.identity(w, ev)
+	if ident.is_empty():
+		return UIColors.L_RED
+	ident = RealOrgs.dress(ident.duplicate(true))
+	var c: Variant = ident.get("c1", UIColors.L_RED)
+	return c if c is Color else UIColors.L_RED
 
 
 static func _first_week_of(year: int) -> int:

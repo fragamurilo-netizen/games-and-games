@@ -830,6 +830,8 @@ func step_round() -> bool:
 			ground_warned = false
 		if pos != "solto":
 			_lane_speed = 0.0
+		if not finished:
+			_doctor_in_round()
 	if not (t < ROUND_S and not finished):
 		if not finished:
 			t = ROUND_S
@@ -912,6 +914,22 @@ func _track_step(previous: float, phase: String) -> void:
 		var hits := int(rs[i].sig_land)
 		row[end + i] += hits - int(_prev_hits[i])
 		_prev_hits[i] = hits
+
+
+## Corte já grave e sangrando no meio do round: o médico pode entrar antes do gongo.
+## O sorteio só acontece nesse caso, para não mudar o resto da luta.
+func _doctor_in_round() -> void:
+	for i in 2:
+		var cut := float(s[i]["cut"])
+		var bleed := float(s[i]["bleed"])
+		if cut < 1.7 or bleed < 1.25:
+			continue
+		if rng.randf() < 0.004 * (cut - 1.4) * bleed:
+			if narrate or reel != null:
+				_beat("medico", i, {"stop": true, "live": true})
+			_finish(1 - i, "TKO", "interrupção médica (corte)")
+			_log(i, "fim", "O médico entra no round e não deixa %s continuar. Fim de luta!" % f[i].short_name())
+			return
 
 
 ## Intervalo: recupera fôlego, o corte é tratado e o médico olha.
@@ -1050,6 +1068,11 @@ func _rate(i: int) -> float:
 	r *= (1.0 + 0.14 * _tr(i, "volume")) * _style[i].x
 	# Atleta real: a cadência que ele mostrou no UFC (RealRep).
 	r *= _pace[i]
+	# Do segundo round em diante o fôlego curto aparece. Quem tem cardio de cinco rounds
+	# segura o ritmo; quem não tem, solta menos a cada round (teto de 22%).
+	if round_no >= 2:
+		var fade := float(round_no - 1) * 0.055 * clampf((82.0 - _at(i, "cardio")) / 70.0, 0.0, 1.0)
+		r *= 1.0 - minf(0.22, fade)
 	r *= 1.0 - float(_counter_risk[i]) * (0.19 - 0.055 * int(p.postura))
 	# Faro de nocaute: o outro balançou e ele acelera (cada um no seu jeito).
 	var opp_rock := float(s[1 - i]["rock"])
@@ -1268,6 +1291,13 @@ func _tick_standing(dt: float) -> void:
 		intent *= _shot_window(i, false) * float(TD_DIST[dist]) * _urgency(i) * (1.0 - 0.28 * float(s[i]["effort"]))
 		if float(s[1 - i]["rock"]) > 0.4:
 			intent *= 1.6
+		# Sem gás, o grappler procura a queda para descansar o braço. O strikador para de mergulhar.
+		if round_no >= 2 and float(s[i]["st"]) < 0.55:
+			var lean := _at(i, "queda") - _at(i, "maos")
+			if lean > 6.0:
+				intent *= 1.35
+			elif lean < -10.0:
+				intent *= 0.62
 		if rng.randf() < intent * dt / 8.1:
 			_takedown(i, false)
 			return

@@ -145,6 +145,7 @@ func _fight_night(w: GameWorld, b: Bout) -> Control:
 func _fight_night_body(w: GameWorld, b: Bout, card: VBoxContainer) -> void:
 	var ev := w.event(b.event_id)
 	var head := UIKit.hbox(8)
+	head.add_child(UIKit.date_block(b.week, true))
 	var k := UIKit.kicker("Noite de luta")
 	k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(k)
@@ -191,6 +192,7 @@ func _next_fight(w: GameWorld, mine: Array) -> Control:
 
 func _next_fight_body(w: GameWorld, best: Bout, who: Fighter, ev: FightEvent, left: int, card: VBoxContainer) -> void:
 	var head := UIKit.hbox(8)
+	head.add_child(UIKit.date_block(best.week, true))
 	var el := UIKit.kicker("Próxima luta")
 	el.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(el)

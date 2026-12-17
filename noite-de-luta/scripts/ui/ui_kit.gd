@@ -644,15 +644,20 @@ static func kicker(text: String, color: Color = Color(0, 0, 0, 0)) -> Label:
 	return l
 
 
-## Cabeçalho de seção: título de cartaz em caixa alta sobre um fio grosso que cruza a tela e,
-## opcional, um link à direita.
+## Cabeçalho de seção: barra vermelha, título de cartaz em caixa alta e um fio que cruza a tela.
+## Opcional, um link à direita. O vermelho é o filete do ufc.com.br, não um corte decorativo.
 static func section_header(text: String, action: String = "", cb: Callable = Callable()) -> HBoxContainer:
 	var h := hbox(10)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.custom_minimum_size.y = 46
 	var rule := UIColors.LINE
-	# Só o título e o fio, como nos sites de verdade (sem o corte vermelho antes, desde a 3.13).
 	h.draw.connect(func(): h.draw_rect(Rect2(0, h.size.y - 1, h.size.x, 1), rule))
+	var mark := ColorRect.new()
+	mark.color = UIColors.L_RED
+	mark.custom_minimum_size = Vector2(4, 22)
+	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(mark)
 	var l := label(text, "Section")
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -734,15 +739,14 @@ static func segment(items: Array, selected: String, cb: Callable) -> PanelContai
 	return p
 
 
-## Linha de menu: ícone num ladrilho, título (e subtítulo) alinhados à esquerda e uma seta.
+## Linha de menu: ícone na cor de ação, título (e subtítulo) à esquerda e uma seta.
+## Sem ladrilho atrás do ícone: a lista fica no jeito do menu do site.
 static func menu_row(icon_name: String, title: String, subtitle: String, cb: Callable, trailing: Control = null) -> PanelContainer:
 	var h := hbox(16)
 	if icon_name != "":
-		var tile := PanelContainer.new()
-		tile.theme_type_variation = "IconTile"
-		tile.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		tile.add_child(icon_rect(icon_name, 28, UIColors.ACCENT))
-		h.add_child(tile)
+		var ic := icon_rect(icon_name, 28, UIColors.ACCENT)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(ic)
 	var tv := vbox(0)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -809,8 +813,79 @@ static func stat_tile(value: String, caption: String, color: Color = Color(0, 0,
 	return p
 
 
-## Abas que rolam para o lado quando não cabem (tabelas com muitas seções). Cada aba tem a
-## largura do texto; um filete corre por baixo de todas.
+## Bloco de data do calendário do site: dia na cor da casa, mês e ano. `on_ink` é para a faixa preta.
+static func date_block(week: int, on_ink: bool = false, accent: Color = Color(0, 0, 0, 0)) -> PanelContainer:
+	var d := GameWorld.date_of(week, 5)
+	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.custom_minimum_size = Vector2(68, 0)
+	var sb := StyleBoxFlat.new()
+	if on_ink:
+		sb.bg_color = Color(0, 0, 0, 0)
+	else:
+		sb.bg_color = UIColors.INK if UIColors.light else UIColors.SURFACE_3
+		sb.border_color = UIColors.L_RED
+		sb.border_width_left = 3
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 6
+	p.add_theme_stylebox_override(&"panel", sb)
+	var v := vbox(-6)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var stripe := UIColors.L_RED if accent.a <= 0.0 else accent
+	if not on_ink:
+		sb.border_color = stripe
+	var day := label(str(int(d["day"])), "Section")
+	day.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	day.add_theme_color_override(&"font_color", stripe)
+	day.add_theme_font_size_override(&"font_size", 30)
+	var mon := label(Fmt.month(int(d["month"])).to_upper(), "Caps")
+	mon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var ink_text := on_ink or UIColors.light
+	mon.add_theme_color_override(&"font_color", UIColors.ON_INK if ink_text else UIColors.TEXT)
+	var yr := label(str(int(d["year"])), "Caps")
+	yr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	yr.add_theme_color_override(&"font_color", UIColors.ON_INK_MUTED if ink_text else UIColors.MUTED)
+	v.add_child(day)
+	v.add_child(mon)
+	v.add_child(yr)
+	p.add_child(v)
+	return p
+
+
+## Linha de agenda: data à esquerda, nome da noite e o detalhe. Usada nas listas de eventos.
+static func agenda_row(week: int, title: String, subtitle: String, cb: Callable, faces: Control = null) -> PanelContainer:
+	var h := hbox(12)
+	h.add_child(date_block(week))
+	if faces != null:
+		faces.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(faces)
+	var tv := vbox(0)
+	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var t := label(title, "H3")
+	t.uppercase = true
+	t.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tv.add_child(fit_font(t, 16))
+	if subtitle != "":
+		var s := label(subtitle, "Small")
+		s.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		tv.add_child(s)
+	h.add_child(tv)
+	h.add_child(icon_rect("forward", 20, UIColors.DIM))
+	var row := tap_row(h, cb)
+	row.custom_minimum_size.y = 84
+	var tap := row.find_child("Tap", true, false) as Button
+	tap.accessibility_name = title
+	if subtitle != "":
+		tap.accessibility_description = subtitle
+	return row
+
+
 static func scroll_tabs(items: Array, selected: String, cb: Callable) -> ScrollContainer:
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER

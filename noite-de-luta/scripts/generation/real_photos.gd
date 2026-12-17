@@ -388,9 +388,9 @@ static func _available(path: String) -> bool:
 	return bool(_has[path])
 
 
-## A imagem é compartilhada no aparelho. A escolha de exibi-la é da carreira.
+## Foto oficial no aparelho entra na ficha, nas listas e nos cards. O desenho só aparece sem ela.
 static func show_photo(f: Fighter, w: GameWorld = null) -> bool:
-	return has_photo(f, w) and int(f.look.get("drawn_portrait", 0)) == 0
+	return has_photo(f, w)
 
 
 static func count() -> int:
@@ -457,12 +457,40 @@ static func _span(img: Image, used: Rect2i, row: int) -> Vector2i:
 	return best
 
 
+## Quadrado em volta de um rosto já medido: cabelo acima, queixo e o começo do peito
+## abaixo, rosto no centro. Cabe na foto; se não couber o rosto inteiro, devolve vazio.
+static func frame_around_face(face: Rect2, w: int, h: int) -> Rect2i:
+	if face.size.x < 8.0 or face.size.y < 8.0 or w < 16 or h < 16:
+		return Rect2i()
+	var side := int(clampf(maxf(face.size.x * 2.45, face.size.y * 3.05), 32.0, float(mini(w, h))))
+	var cx := face.position.x + face.size.x * 0.5
+	var x := clampi(int(round(cx - float(side) * 0.5)), 0, w - side)
+	var y := clampi(int(round(face.position.y - face.size.y * 0.62)), 0, h - side)
+	var box := Rect2i(x, y, side, side)
+	var grown := Rect2(box).grow(2.0)
+	if not grown.has_point(face.position) or not grown.has_point(face.position + face.size):
+		return Rect2i()
+	var mid := float(y) + float(side) * 0.5
+	if face.get_center().y > mid + float(side) * 0.08:
+		return Rect2i()
+	return box
+
+
 ## Busca a passagem do pescoço para os ombros. A transição pode vir
 ## antes da metade da foto quando a ficha traz também o tronco. A mesma
 ## regra serve para as poses de corpo inteiro e para os recortes da galeria.
+## Foto opaca tenta antes o rosto (FaceFinder).
 static func framing(img: Image) -> Rect2i:
 	var w := img.get_width()
 	var h := img.get_height()
+	# Foto com fundo (JPEG de site): o rosto manda no enquadramento. Recorte com
+	# transparência continua pela silhueta, que já acha o pescoço.
+	if img.detect_alpha() == Image.ALPHA_NONE:
+		var faces := FaceFinder.find(img, 0.12)
+		if not faces.is_empty():
+			var faced := frame_around_face(faces[0].rect, w, h)
+			if faced.size.x > 0:
+				return faced
 	var side := mini(w, h)
 	var center := w / 2
 	var y := 0 if h <= w else mini(int(h * 0.04), h - side)

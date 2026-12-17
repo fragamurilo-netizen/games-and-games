@@ -270,7 +270,13 @@ func _agenda(w: GameWorld, c: VBoxContainer, next: Array, past: Array, compact :
 			var me := _main_line(w, ev)
 			if me != "":
 				sub = me + " · " + sub
-			rows.append(UIKit.menu_row("clock", ev.name, sub, func(): UIManager.push("event", {"id": eid})))
+			var faces: Control = null
+			var pair := _main_pair(w, ev)
+			if pair[0] != null and pair[1] != null:
+				faces = UIKit.hbox(4)
+				faces.add_child(FightKit.portrait(w, pair[0], 48))
+				faces.add_child(FightKit.portrait(w, pair[1], 48))
+			rows.append(UIKit.agenda_row(ev.week, ev.name, sub, func(): UIManager.push("event", {"id": eid}), faces))
 		c.add_child(UIKit.menu_group(rows))
 
 
@@ -613,6 +619,14 @@ class LeagueBanner:
 
 
 ## "Silva × Petrov" (ou "Silva venceu Petrov") da luta principal.
+func _main_pair(w: GameWorld, ev: FightEvent) -> Array:
+	for b: Bout in Card.bouts(w, ev):
+		if not b.main_event:
+			continue
+		return [w.fighter(b.a), w.fighter(b.b)]
+	return [null, null]
+
+
 func _main_line(w: GameWorld, ev: FightEvent) -> String:
 	for b: Bout in Card.bouts(w, ev):
 		if not b.main_event:

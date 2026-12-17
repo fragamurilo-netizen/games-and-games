@@ -13,7 +13,7 @@ extends Node
 ## resolução) ou o desenho da versão anterior, e trocava pelo certo quando ficava pronto.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 75
+const VERSION := 76
 ## No Android os arquivos ficam na pasta de cache do sistema, fora do `user://`: o backup do
 ## Android leva o `user://` inteiro e desiste se passar de 25 MB (e os retratos passam). O sistema
 ## pode limpar essa pasta quando faltar espaço; o retrato só é montado de novo.
@@ -143,7 +143,8 @@ static func spec_of(w: GameWorld, f: Fighter) -> Dictionary:
 			spec["temp"] = true
 	if w != null and Promotions.licensed() and Promotions.on_roster(w, f):
 		spec["studio"] = true
-	if (real or f.vida.has("portrait_key") and RealPhotos.has_photo(f, w)) and int(f.look.get("drawn_portrait", 0)) == 0:
+	# Foto oficial guardada no aparelho vale mais que o retrato desenhado, em qualquer tela.
+	if RealPhotos.has_photo(f, w):
 		spec["photo_path"] = RealPhotos.path_of(f)
 		RealPhotos.bind_photo(spec)
 	if spec.get("studio", false) and not spec.has("photo"):
