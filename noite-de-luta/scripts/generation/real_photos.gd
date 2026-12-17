@@ -408,7 +408,7 @@ static func remove_all() -> void:
 	var d := DirAccess.open(DIR)
 	if d != null:
 		for fn in d.get_files():
-			if fn.ends_with(".png") or fn.ends_with(".png.credit") or fn.ends_with(".png.bust.webp"):
+			if fn.ends_with(".png") or fn.ends_with(".png.credit") or fn.ends_with(".png.bust.webp") or fn.ends_with(".png.crop"):
 				d.remove(fn)
 	_changed("")
 
@@ -419,6 +419,7 @@ static func remove(f: Fighter) -> void:
 		_clear_bust(path_of(f))
 		if FileAccess.file_exists(path_of(f) + ".credit"):
 			DirAccess.remove_absolute(path_of(f) + ".credit")
+		_mark_manual(path_of(f), false)
 		_changed(path_of(f))
 
 
@@ -467,13 +468,19 @@ static func frame_around_face(face: Rect2, w: int, h: int) -> Rect2i:
 	var x := clampi(int(round(cx - float(side) * 0.5)), 0, w - side)
 	var y := clampi(int(round(face.position.y - face.size.y * 0.62)), 0, h - side)
 	var box := Rect2i(x, y, side, side)
-	var grown := Rect2(box).grow(2.0)
-	if not grown.has_point(face.position) or not grown.has_point(face.position + face.size):
-		return Rect2i()
-	var mid := float(y) + float(side) * 0.5
-	if face.get_center().y > mid + float(side) * 0.08:
-		return Rect2i()
-	return box
+	var guard := 0
+	while guard < 6:
+		var grown := Rect2(box).grow(2.0)
+		if grown.has_point(face.position) and grown.has_point(face.position + face.size):
+			return box
+		side = int(float(side) * 0.86)
+		if side < 32 or side > mini(w, h):
+			return Rect2i()
+		x = clampi(int(round(cx - float(side) * 0.5)), 0, w - side)
+		y = clampi(int(round(face.position.y - face.size.y * 0.45)), 0, h - side)
+		box = Rect2i(x, y, side, side)
+		guard += 1
+	return Rect2i()
 
 
 ## Busca a passagem do pescoço para os ombros. A transição pode vir
@@ -536,6 +543,73 @@ static func framing(img: Image) -> Rect2i:
 	side = clampi(target, mini(side, 16), side)
 	y = clampi(used.position.y - int(side * 0.065), 0, h - side)
 	return Rect2i(clampi(center - side / 2, 0, w - side), y, side, side)
+
+
+## O busto do Makhachev: a cabeça no alto, no centro, ombros preenchendo o quadro.
+## Foto já nesse lugar volta igual. Foto pequena ou deslocada (transparência sobrando) é
+## ampliada e recentrada. O recorte escolhido à mão não passa por aqui.
+static func normalize_square(img: Image) -> Image:
+	if img == null or img.is_empty():
+		return img
+	var work := img
+	if work.get_format() != Image.FORMAT_RGBA8:
+		work = img.duplicate()
+		work.convert(Image.FORMAT_RGBA8)
+	var w := work.get_width()
+	var h := work.get_height()
+	var used := work.get_used_rect()
+	if used.size.x < 8 or used.size.y < 8:
+		return img
+	var fill_x := float(used.size.x) / float(w)
+	var fill_y := float(used.size.y) / float(h)
+	var cx := float(used.get_center().x) / float(w)
+	var top := float(used.position.y) / float(h)
+	var settled := fill_x >= 0.86 and fill_y >= 0.9 and absf(cx - 0.5) <= 0.06 and top <= 0.08
+	var box := used
+	if work.detect_alpha() == Image.ALPHA_NONE:
+		var faces := FaceFinder.find(work, 0.12)
+		if not faces.is_empty():
+			var face: Rect2 = faces[0].rect
+			var faced := frame_around_face(face, w, h)
+			var fc := face.get_center()
+			if faced.size.x > 0 and (absf(fc.x / float(w) - 0.5) > 0.1 or fc.y / float(h) > 0.38 or float(faced.size.y) / float(h) < 0.72):
+				box = faced
+				settled = false
+	if settled:
+		return img
+	if float(used.size.y) / float(maxi(1, used.size.x)) > 1.45:
+		var bust := framing(work)
+		if bust.size.x > 0:
+			box = bust
+	var scale := float(SIDE) * 0.93 / float(box.size.y)
+	if float(box.size.x) * scale > float(SIDE) * 0.98:
+		scale = float(SIDE) * 0.98 / float(box.size.x)
+	var dw := maxi(1, roundi(float(box.size.x) * scale))
+	var dh := maxi(1, roundi(float(box.size.y) * scale))
+	var cut := work.get_region(box)
+	cut.resize(dw, dh, Image.INTERPOLATE_LANCZOS)
+	var out := Image.create(SIDE, SIDE, false, Image.FORMAT_RGBA8)
+	out.fill(Color(0, 0, 0, 0))
+	var y := roundi(float(SIDE) * 0.05)
+	if y + dh > SIDE:
+		y = SIDE - dh
+	out.blit_rect(cut, Rect2i(Vector2i.ZERO, cut.get_size()), Vector2i((SIDE - dw) / 2, y))
+	return out
+
+
+static func manual_crop(path: String) -> bool:
+	return FileAccess.file_exists(path + ".crop")
+
+
+static func _mark_manual(path: String, on: bool) -> void:
+	var mark := path + ".crop"
+	if on:
+		var f := FileAccess.open(mark, FileAccess.WRITE)
+		if f != null:
+			f.store_string("{\"manual\":true}")
+			f.close()
+	elif FileAccess.file_exists(mark):
+		DirAccess.remove_absolute(mark)
 
 
 static func crop(src: Image, frame: Rect2i = Rect2i()) -> Image:
@@ -684,7 +758,13 @@ static func _save_path(path: String, img: Image, frame: Rect2i, source: Dictiona
 		var left := clampi(frame.get_center().x - side / 2, 0, original.get_width() - side)
 		var top := clampi(frame.position.y, 0, original.get_height() - side)
 		frame = Rect2i(left, top, side, side)
-	if crop(original, frame).save_png(tmp) != OK or DirAccess.rename_absolute(tmp, path) != OK:
+	var framed := crop(original, frame)
+	if frame == Rect2i():
+		framed = normalize_square(framed)
+		_mark_manual(path, false)
+	else:
+		_mark_manual(path, true)
+	if framed.save_png(tmp) != OK or DirAccess.rename_absolute(tmp, path) != OK:
 		if FileAccess.file_exists(tmp):
 			DirAccess.remove_absolute(tmp)
 		return "Não foi possível guardar a foto."
@@ -742,6 +822,9 @@ static func image_at(path: String, px: int) -> Image:
 		return null
 	if img.get_format() != Image.FORMAT_RGBA8:
 		img.convert(Image.FORMAT_RGBA8)
+	# Arquivo antigo com o atleta pequeno no canto entra no padrão do busto antes de ir à tela.
+	if not manual_crop(path):
+		img = normalize_square(img)
 	# Reduzir depois da pré-multiplicação impede que a cor de fundo
 	# invisível se misture aos fios de cabelo em miniatura.
 	img.premultiply_alpha()

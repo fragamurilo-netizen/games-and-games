@@ -3,6 +3,7 @@ extends BaseScreen
 ## carreira e, se for da equipe, treino e contrato. Daqui sai o desafio e a contratação.
 
 const AthleteBook := preload("res://scripts/systems/athlete_book.gd")
+const PhotoCrop := preload("res://scripts/ui/components/photo_crop.gd")
 const MarketKit := preload("res://scripts/ui/components/athlete_market_kit.gd")
 const ReignArt := preload("res://scripts/ui/title_art_kit.gd")
 var _tab := "ficha"
@@ -208,6 +209,11 @@ func _header_body(w: GameWorld, f: Fighter, card: VBoxContainer) -> void:
 	pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	srow.add_child(pb)
 	var btns: Array = [fb, lb, pb]
+	if RealPhotos.has_photo(f, w):
+		var cb := UIKit.button(I18n.t("Recortar"), "TextButton", func(): _adjust_crop(f), "user")
+		cb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		srow.add_child(cb)
+		btns.append(cb)
 	# Ações de apoio em branco sobre o preto (o vermelho é do botão de baixo); seguindo, a estrela
 	# fica dourada.
 	for b: Button in btns:
@@ -322,6 +328,7 @@ func _photo_menu(f: Fighter) -> void:
 	if not RealPhotos.eligible(f, world()):
 		opts = opts.slice(2)
 	if has:
+		opts.append({"text": I18n.t("Ajustar recorte"), "style": "GhostButton", "cb": func(): _adjust_crop(f)})
 		var drawn := int(f.look.get("drawn_portrait", 0)) == 1
 		opts.append({"text": "Usar foto salva" if drawn else "Usar retrato desenhado", "style": "GhostButton", "cb": func():
 			_use_drawing(f, not drawn)})
@@ -352,51 +359,33 @@ func _photo_pick(f: Fighter) -> void:
 	picker.popup_centered_ratio(0.9)
 
 
-## Recorte local da galeria. O arquivo original só existe na memória
-## enquanto esta janela está aberta. A miniatura acompanha o arraste.
-class PhotoFrame:
-	extends Control
-	var texture: ImageTexture
-	var center: Vector2
-	var side: float
-	var dragging := false
+func _saved_image(f: Fighter) -> Image:
+	var path := RealPhotos.path_of(f)
+	if not FileAccess.file_exists(path):
+		return null
+	return RealPhotos.image_from_buffer(FileAccess.get_file_as_bytes(path))
 
-	func _init(img: Image) -> void:
-		texture = ImageTexture.create_from_image(img)
-		var initial := RealPhotos.framing(img)
-		center = initial.get_center()
-		side = initial.size.x
-		custom_minimum_size = Vector2(272, 340)
-		mouse_filter = Control.MOUSE_FILTER_STOP
 
-	func frame() -> Rect2i:
-		var span := roundi(side)
-		var edge := texture.get_size() - Vector2.ONE * side
-		var origin := (center - Vector2.ONE * side * 0.5).clamp(Vector2.ZERO, edge)
-		return Rect2i(Vector2i(origin), Vector2i(span, span))
-
-	func zoom_to(value: float) -> void:
-		side = maxf(1.0, roundf(minf(texture.get_width(), texture.get_height()) / value))
-		center = frame().get_center()
-		queue_redraw()
-
-	func _gui_input(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-			dragging = event.pressed
-			accept_event()
-		elif event is InputEventMouseMotion and dragging and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
-			center -= event.relative * side / minf(size.x, size.y)
-			var margin := Vector2.ONE * side * 0.5
-			center = center.clamp(margin, texture.get_size() - margin)
-			queue_redraw()
-			accept_event()
-
-	func _draw() -> void:
-		var length := minf(size.x, size.y)
-		var box := Rect2((size - Vector2.ONE * length) * 0.5, Vector2.ONE * length)
-		draw_rect(box, UIColors.INK)
-		draw_texture_rect_region(texture, box, Rect2(frame()))
-		draw_rect(box, UIColors.ON_INK_MUTED, false, 2.0)
+func _adjust_crop(f: Fighter) -> void:
+	var img := _saved_image(f)
+	if img == null:
+		UIManager.toast(I18n.t("Não há foto salva para recortar."), UIColors.RED)
+		return
+	PhotoCrop.present(img, I18n.t("Recortar retrato de %s") % f.short_name(), func(frame: Rect2i):
+		var err := RealPhotos.save_portrait(world(), f, img, frame)
+		if err != "":
+			UIManager.toast(err, UIColors.RED)
+			return
+		UIManager.close_modal()
+		_use_drawing(f, false)
+	, func():
+		RealPhotos._mark_manual(RealPhotos.path_of(f), false)
+		var fresh := _saved_image(f)
+		if fresh != null:
+			var fit := RealPhotos.normalize_square(fresh)
+			RealPhotos.save_portrait(world(), f, fit, Rect2i())
+		UIManager.close_modal()
+		_use_drawing(f, false))
 
 
 func _photo_done(f: Fighter, path: String) -> void:
@@ -406,29 +395,13 @@ func _photo_done(f: Fighter, path: String) -> void:
 	if img == null:
 		UIManager.toast(I18n.t("Escolha uma imagem JPG, PNG ou WebP."), UIColors.RED)
 		return
-	var content := UIKit.vbox(UITokens.S2)
-	content.custom_minimum_size.x = 480
-	content.add_child(UIKit.label(I18n.t("Foto de %s") % f.short_name(), "Section", true))
-	var preview := PhotoFrame.new(img)
-	content.add_child(preview)
-	content.add_child(UIKit.label(I18n.t("Arraste a foto e ajuste o zoom."), "Small", true))
-	var slider := HSlider.new()
-	slider.min_value = 1.0
-	slider.max_value = 5.0
-	slider.step = 0.01
-	slider.custom_minimum_size.y = 54
-	slider.value = minf(img.get_width(), img.get_height()) / preview.side
-	slider.value_changed.connect(preview.zoom_to)
-	content.add_child(slider)
-	content.add_child(UIKit.button(I18n.t("Salvar retrato"), "PrimaryButton", func():
-		var err := RealPhotos.save_portrait(world(), f, img, preview.frame())
+	PhotoCrop.present(img, I18n.t("Foto de %s") % f.short_name(), func(frame: Rect2i):
+		var err := RealPhotos.save_portrait(world(), f, img, frame)
 		if err != "":
 			UIManager.toast(err, UIColors.RED)
 			return
 		UIManager.close_modal()
-		_use_drawing(f, false)))
-	content.add_child(UIKit.button(I18n.t("Cancelar"), "GhostButton", func(): UIManager.close_modal()))
-	UIManager.show_modal(content)
+		_use_drawing(f, false))
 
 
 func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:

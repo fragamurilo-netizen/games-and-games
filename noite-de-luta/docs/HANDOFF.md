@@ -1,5 +1,11 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 150 de 17/12/2026 — CagePulse MMA 3.34.1 (versionCode 178) — Retrato no padrão do Makhachev
+
+- Foto salva com o atleta pequeno ou deslocado (como a da Mackenzie Dern no perfil) é ampliada e recentrada ao abrir: cabeça no alto, no centro, ombros no quadro, no mesmo lugar do busto do Islam Makhachev. Vale em todas as telas que usam a foto. O recorte feito à mão não é desfeito.
+- No perfil do lutador e na ficha do UFC, **Recortar** / **Ajustar recorte** deixa arrastar e dar zoom, salvar no aparelho, ou voltar ao recorte automático.
+- O painel do campeão deixa de ser um retângulo chapado: bronze escuro, luz dourada em cima e filete. O frente a frente azul e vermelho ganha luz em cada canto e um vão escuro no meio.
+
 ## Rodada 149 de 17/12/2026 — CagePulse MMA 3.34.0 (versionCode 177) — Menus de transmissão, elenco alinhado e luta sem boneco
 
 - Menus no calendário e na tabela do ufc.com.br, chapados, sem degradê nem ladrilho de ícone. Cabeçalho de seção com a barra vermelha `#D20A0A`. Lista de noites com o dia na cor da casa, mês, ano, nome em caixa alta, logo da organização e a luta principal em "VS" vermelho, com o cartel e os dois retratos (foto oficial quando existe no aparelho, busto desenhado quando não existe). O boneco 2D não entra nessa lista. No cartaz grande, o boneco só aparece se os dois estão sem foto e a opção de bonecos está ligada. Rankings em lista têm a faixa Pos · Atleta · Mov. A posição vira chapa (campeão no dourado). A notícia do Início usa manchete e resumo.

@@ -2,6 +2,7 @@ extends BaseScreen
 ## A publicação pode ser consultada até no menu inicial. Nenhuma ficha publicada
 ## usa id da carreira. O retorno de uma ficha preserva filtros e posição de leitura.
 const PublicPortrait := preload("res://scripts/ui/components/public_portrait.gd")
+const PhotoCrop := preload("res://scripts/ui/components/photo_crop.gd")
 const Directory := preload("res://scripts/systems/ufc_directory.gd")
 const Progressive := preload("res://scripts/ui/components/progressive_roster.gd")
 const GOLD := Color("#E7BF70")
@@ -415,6 +416,9 @@ func _profile(c: VBoxContainer, r: Dictionary) -> void:
 	var line := book._line(r,r.div,r.media.get(r.div,{}))
 	c.add_child(UIKit.ink_card(func(v: VBoxContainer): _hero(v,line), 0))
 	c.add_child(UIKit.button(I18n.t("Retrato e estatísticas"), "GhostButton", UIManager.push.bind("perfis_mma", {"key":r.key}), "user"))
+	var shot := RealPhotos.path_for(String(r.entry.get("nome", "")), String(r.entry.get("sobrenome", ""))) if not r.entry.is_empty() else ""
+	if shot != "" and FileAccess.file_exists(shot):
+		c.add_child(UIKit.button(I18n.t("Ajustar recorte"), "GhostButton", _crop_photo.bind(r, shot), "user"))
 	if r.nickname != "":
 		c.add_child(_text("“%s”" % r.nickname, 26, GOLD, true))
 	if r.entry.is_empty():
@@ -508,6 +512,27 @@ func _tile(r: Dictionary) -> Control:
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.find_child("Tap",true,false).accessibility_name = " ".join([r.title,note,r.record])
 	return card
+
+
+func _crop_photo(r: Dictionary, path: String) -> void:
+	var img := RealPhotos.image_from_buffer(FileAccess.get_file_as_bytes(path))
+	if img == null:
+		UIManager.toast(I18n.t("Não há foto salva para recortar."), UIColors.RED)
+		return
+	PhotoCrop.present(img, I18n.t("Recortar retrato de %s") % String(r.title), func(frame: Rect2i):
+		var err := RealPhotos.save_for(String(r.entry.nome), String(r.entry.sobrenome), img, frame)
+		if err != "":
+			UIManager.toast(err, UIColors.RED)
+			return
+		UIManager.close_modal()
+		refresh()
+	, func():
+		RealPhotos._mark_manual(path, false)
+		var fresh := RealPhotos.image_from_buffer(FileAccess.get_file_as_bytes(path))
+		if fresh != null:
+			RealPhotos.save_for(String(r.entry.nome), String(r.entry.sobrenome), RealPhotos.normalize_square(fresh), Rect2i())
+		UIManager.close_modal()
+		refresh())
 
 
 func _fight_type(fight: Dictionary) -> String:

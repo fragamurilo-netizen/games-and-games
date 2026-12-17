@@ -19,23 +19,43 @@ static func mesh(c: Control, alpha: float) -> void:
 			c.draw_line(Vector2(x, 0), Vector2(x + h * 0.86 * float(sign_x), h), Color(Color.WHITE, alpha), 1.2, true)
 
 
-## Fundo do busto: um painel liso na cor da casa, escurecida, atrás do retrato. Sem cortes,
-## anéis nem degradê (desde a 3.15): o retrato é o desenho.
+## Fundo do busto no perfil: painel de transmissão. Campeão leva bronze com luz de cima;
+## as outras cores da casa usam o mesmo desenho, só no tom delas.
 static func backdrop(stage: Control, accent: Color, width: float) -> void:
 	stage.draw.connect(func():
 		var x := maxf(stage.size.x * 0.4, stage.size.x - width * 1.2)
-		stage.draw_rect(Rect2(x, 0, stage.size.x - x, stage.size.y), Color(accent.darkened(0.55), 0.6)))
+		var box := Rect2(x, 0, stage.size.x - x, stage.size.y)
+		var gold := accent.r > 0.65 and accent.g > 0.45 and accent.b < 0.5
+		var deep := Color("#3A2A12") if gold else accent.darkened(0.72)
+		var lit := Color("#C4A15A") if gold else accent.lightened(0.15)
+		stage.draw_rect(box, deep)
+		var glow := Vector2(box.position.x + box.size.x * 0.62, box.size.y * 0.28)
+		for i in 5:
+			var t := float(i) / 4.0
+			stage.draw_circle(glow, box.size.x * (0.22 + t * 0.55), Color(lit, 0.16 * (1.0 - t)))
+		stage.draw_rect(Rect2(box.position.x, box.size.y * 0.72, box.size.x, box.size.y * 0.28), Color(Color.BLACK, 0.28))
+		stage.draw_rect(Rect2(box.position.x, 0, 3, box.size.y), Color(lit, 0.85))
+		stage.draw_rect(Rect2(box.position.x, box.size.y - 3, box.size.x, 3), Color(lit, 0.55)))
 
 
-## Fundo do frente a frente: cada metade lisa na cor do seu corner, escurecida, com um vão preto
-## no meio, como nos cartazes dos sites de luta. Sem cortes, listras, trama nem degradê (3.15).
+## Fundo do frente a frente: azul e vermelho de transmissão, com luz em cada canto e um vão
+## escuro no meio. O retrato continua o desenho; o fundo é que ganha profundidade.
 static func poster(c: Control, left: Color, right: Color, arena := false) -> void:
 	var h := c.size.y
 	var w := c.size.x
 	var mid := w * 0.5
 	c.draw_rect(Rect2(Vector2.ZERO, c.size), UIColors.INK)
-	c.draw_rect(Rect2(0, 0, mid - 1, h), left.darkened(0.55))
-	c.draw_rect(Rect2(mid + 1, 0, w - mid - 1, h), right.darkened(0.55))
+	c.draw_rect(Rect2(0, 0, mid - 6, h), left.darkened(0.62))
+	c.draw_rect(Rect2(mid + 6, 0, w - mid - 6, h), right.darkened(0.62))
+	c.draw_rect(Rect2(mid - 6, 0, 12, h), Color(Color.BLACK, 0.72))
+	c.draw_rect(Rect2(mid - 1, 0, 2, h), Color(1, 0.95, 0.88, 0.35))
+	var lamps := [Vector2(w * 0.22, h * 0.18), Vector2(w * 0.78, h * 0.18)]
+	var tones := [left.lightened(0.35), right.lightened(0.35)]
+	for i in 2:
+		for k in 4:
+			var t := float(k) / 3.0
+			c.draw_circle(lamps[i], w * (0.08 + t * 0.22), Color(tones[i], 0.14 * (1.0 - t)))
+	c.draw_rect(Rect2(0, h * 0.78, w, h * 0.22), Color(Color.BLACK, 0.35))
 	if not arena:
 		return
 	# Arquibancada em sombra, duas linhas de refletores. O plano fica atrás da guarda.
