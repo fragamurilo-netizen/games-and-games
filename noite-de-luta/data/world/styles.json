@@ -176,7 +176,7 @@
 			"family": "trocacao",
 			"desc": "Pernas rápidas e longas: chute alto, giratório e de lado, quase sempre de longe.",
 			"attrs": {"chutes": 17, "velocidade": 6, "movimentacao": 6, "maos": -4, "clinch": -6, "queda": -10, "finalizacao": -8},
-			"strikes": {"chute_alto": 2.2, "chute_corpo": 1.8, "chute_frontal": 1.0, "giros": 3.6, "chute_baixo": 0.5, "jab": 0.55, "gancho": 0.5, "uppercut": 0.4, "superman": 0.8, "chute_machado": 3.0, "chute_lateral": 2.0, "chute_pergunta": 3.0, "chute_voador": 3.0, "chute_troca": 1.5, "chute_frontal_rosto": 2.0, "chute_meia_lua": 1.4, "chutes": 1.6, "direto": 0.75, "chute_gancho": 3.0, "chute_alto_frente": 5.2, "chute_lateral_perna": 3.4, "chute_crescente": 3.4},
+			"strikes": {"chute_alto": 2.2, "chute_corpo": 1.8, "chute_frontal": 1.0, "giros": 4.0, "chute_baixo": 0.5, "jab": 0.55, "gancho": 0.5, "uppercut": 0.4, "superman": 0.8, "chute_machado": 3.0, "chute_lateral": 2.0, "chute_pergunta": 3.0, "chute_voador": 3.0, "chute_troca": 1.5, "chute_frontal_rosto": 2.0, "chute_meia_lua": 1.4, "chutes": 1.6, "direto": 0.75, "chute_gancho": 3.0, "chute_alto_frente": 5.2, "chute_lateral_perna": 3.4, "chute_crescente": 3.4},
 			"td": {"duas_pernas": 1, "single": 1},
 			"subs": {"mata_leao": 3, "guilhotina": 2, "chave_braco": 0.5},
 			"traits": {"spin": 1.0, "blitz": 0.5, "teep": 0.4},

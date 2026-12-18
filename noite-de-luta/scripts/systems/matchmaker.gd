@@ -385,8 +385,7 @@ static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary
 		# Em posições vizinhas, aproximar nível comprovado e momento esportivo.
 		# O ranking e a rivalidade continuam tendo mais peso que o desempate.
 		d += minf(1.6, absf(fa.rating - fb.rating) / 165.0)
-		if fa.streak >= 2 and fb.streak >= 2:
-			d -= 0.9
+		d += form_cost(fa, fb)
 		d -= Rivalry.pull(w, fa, fb)
 		# Trocação contra agarrada vende mais e varia o card; dois da mesma família se afastam um pouco.
 		d -= style_pull(fa, fb)
@@ -402,6 +401,28 @@ static func _fill_one(w: GameWorld, ev: FightEvent, tier: int, pools: Dictionary
 		arr.erase(fa)
 		arr.erase(best)
 	return true
+
+
+## Momento e experiência parecidos (em posições de ranking), como o matchmaker do UFC faz: quem
+## vem de vitória enfrenta quem vem de vitória, quem vem de derrota enfrenta quem vem de derrota
+## (a luta de quem precisa reagir), e ninguém joga o embalado de três vitórias contra quem perdeu
+## as duas últimas. Estreante enfrenta estreante ou quem tem poucas lutas, não o veterano de vinte.
+## Negativo puxa a dupla; positivo afasta.
+static func form_cost(a: Fighter, b: Fighter) -> float:
+	if a == null or b == null:
+		return 0.0
+	var sa := clampi(a.streak, -3, 3)
+	var sb := clampi(b.streak, -3, 3)
+	var c := 0.0
+	if sa != 0 and sb != 0:
+		c += 0.35 * absi(sa - sb)
+		if signi(sa) == signi(sb):
+			c -= 0.5 + (0.4 if mini(absi(sa), absi(sb)) >= 2 else 0.0)
+	var na := a.fights()
+	var nb := b.fights()
+	if mini(na, nb) <= 3:
+		c += clampf((maxi(na, nb) - mini(na, nb) - 4) * 0.18, 0.0, 2.2)
+	return c
 
 
 ## Quanto esta dupla puxa o card por contraste de escola (posições de ranking).
@@ -914,7 +935,7 @@ static func _cands(w: GameWorld, f: Fighter, ev: FightEvent, tier: int, extra: f
 			gap = o.fights() * 2.5 + absf(o.level() - f.level()) * 0.6
 		if gap <= WINDOW[tier] + extra:
 			# Rival tem preferência: a organização quer vender a história.
-			cands.append([gap + w.rng.randf_range(0.0, 4.0) - Rivalry.pull(w, f, o), o])
+			cands.append([gap + w.rng.randf_range(0.0, 4.0) - Rivalry.pull(w, f, o) + form_cost(f, o), o])
 	return cands
 
 

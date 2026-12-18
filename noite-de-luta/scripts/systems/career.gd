@@ -253,6 +253,10 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 	var featured := b.title or b.interim or b.main_event or b.home_reel
 	if e != null and not e.round_damage.is_empty() and (e.narrate or featured):
 		b.result["damage"] = e.round_damage
+	# Números de cada round, como na ficha do UFCStats (a tela da luta mostra round a round). Só nas
+	# lutas que alguém vai rever: não guardar décadas de números de toda a base regional.
+	if e != null and featured and not e.round_stats.is_empty():
+		b.result["rstats"] = compact_rounds(e.round_stats)
 	if e != null and not e.timeline.is_empty():
 		b.result["timeline"] = e.timeline
 	var champ_before := int(w.champions.get(b.division, -1))
@@ -559,6 +563,24 @@ static func _run_week_fights(w: GameWorld, evs: Array, auto: bool) -> Dictionary
 const MarketWatch := preload("res://scripts/systems/athlete_market_read.gd")
 
 
+## Os números de cada round só com as chaves que a tela da luta usa (FightHud.totals_panel).
+const ROUND_KEYS: Array[String] = ["sig_att", "sig_land", "head", "body", "legs", "kd", "td_att", "td", "sub_att", "ctrl", "clean", "glance", "hurt", "pressure", "escapes", "sub_lock", "counters", "linked", "intercepts", "turns", "rides"]
+
+
+static func compact_rounds(round_stats: Array) -> Array:
+	var out: Array = []
+	for rs: Array in round_stats:
+		var pair: Array = []
+		for side in 2:
+			var d := {}
+			for k: String in ROUND_KEYS:
+				if (rs[side] as Dictionary).has(k):
+					d[k] = rs[side][k]
+			pair.append(d)
+		out.append(pair)
+	return out
+
+
 ## Fecha a semana. As lutas do jogador desta semana já têm de estar feitas (ou são simuladas
 ## aqui, se `auto` = true).
 static func advance_week(w: GameWorld, auto: bool = false) -> void:
@@ -677,6 +699,10 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	Crew.week(w)
 	t = _lap("equipe técnica", t)
 	Rankings.rebuild(w)
+	# Ranking depois da noite, na luta (para a setinha de quanto cada um subiu ou caiu).
+	for ev: FightEvent in week_evs:
+		if ev.done:
+			Rankings.stamp_event(w, ev)
 	t = _lap("ranking", t)
 	Rivalry.week(w)
 	t = _lap("rivalidades", t)
