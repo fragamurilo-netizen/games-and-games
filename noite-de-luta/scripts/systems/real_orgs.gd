@@ -40,6 +40,19 @@ static func of_name(name: String) -> Dictionary:
 	return ((doc().get("orgs", {}) as Dictionary).get(name, {}) as Dictionary)
 
 
+## Nome da organização pelo código do elenco (vida.liga_real): o campo "elenco" da ficha ou, sem
+## ele, o "id" ("cw", "lfa", "brave"). "" quando nenhuma casa usa o código.
+static func name_of_roster(code: String) -> String:
+	if code == "":
+		return ""
+	var orgs: Dictionary = doc().get("orgs", {})
+	for nm: String in orgs:
+		var e: Dictionary = orgs[nm]
+		if String(e.get("elenco", e.get("id", ""))) == code:
+			return nm
+	return ""
+
+
 ## Ficha de uma identidade (Promotions.identity, ident_of_name, circuit_ident). O UFC fica com a
 ## identidade própria do jogo: daqui ele só leva o menu e a estrutura.
 static func of(ident: Dictionary) -> Dictionary:

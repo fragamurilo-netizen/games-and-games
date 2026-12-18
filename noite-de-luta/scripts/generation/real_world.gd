@@ -472,6 +472,7 @@ static func apply(w: GameWorld) -> void:
 				if profile.get("status") == "aposentado":
 					nf.retired = true
 					nf.retired_week = -1
+					Vida.real_retirement(nf, lst[i])
 					nf.contract = {}
 					nf.team_id = -1
 				elif profile.get("status") == "inativo":
@@ -543,7 +544,7 @@ static func apply(w: GameWorld) -> void:
 ## a mais (a meta de reposição do circuito sobe junto). O arquivo vem do melhor para o pior, com
 ## os campeões na frente. Os do ONE assinam com a liga asiática, cada um numa vaga nova (3.26: não
 ## tiram ninguém dos circuitos), e o campeão de verdade fica com o cinturão (Leagues.ensure). Só com o elenco do jogo: um elenco importado não traz estes nomes.
-const REGIONAL_EXTRA := 12
+const REGIONAL_EXTRA := 20
 
 static func _regional(w: GameWorld, free: Dictionary, gyms: Dictionary, rng: RandomNumberGenerator) -> void:
 	var cats: Dictionary = DataDB._load(REGIONAL).get("categorias", {})
@@ -555,15 +556,30 @@ static func _regional(w: GameWorld, free: Dictionary, gyms: Dictionary, rng: Ran
 		var used := {}
 		var one_pos := 0
 		var extra := 0
-		# Campeões, depois o ONE, depois quem tem a carreira na ESPN (3.23), na ordem do arquivo.
+		# Campeões, depois o ONE, depois as outras casas alternadas (3.37: cada casa com elenco leva a
+		# sua parte das vagas, em vez de as listas grandes tomarem tudo). Dentro da casa, quem tem a
+		# carreira na ESPN (3.23) vem antes, depois a ordem do arquivo.
 		var rows: Array = []
+		var turn := {}
+		var listed: Array = []
 		for i in (cats[div] as Array).size():
 			var r: Dictionary = cats[div][i]
 			var has_c := not RealBouts.league_item(String(r.get("nome", "")) + "|" + String(r.get("sobrenome", ""))).is_empty()
-			rows.append([0 if bool(r.get("campeao", false)) else (1 if String(r.get("org", "")) == "one" else (2 if has_c else 3)), i, r])
-		rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
+			listed.append([0 if has_c else 1, i, r])
+		listed.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
+		for item: Array in listed:
+			var r: Dictionary = item[2]
+			var org := String(r.get("org", ""))
+			var pri := 0 if bool(r.get("campeao", false)) else (1 if org == "one" else 2)
+			var k := 0
+			if pri == 2:
+				k = int(turn.get(org, 0))
+				turn[org] = k + 1
+			rows.append([pri, k, int(item[1]), r])
+		rows.sort_custom(func(a: Array, b: Array) -> bool:
+			return a[0] < b[0] or (a[0] == b[0] and (a[1] < b[1] or (a[1] == b[1] and a[2] < b[2]))))
 		for row: Array in rows:
-			var e: Dictionary = row[2]
+			var e: Dictionary = row[3]
 			var one := String(e.get("org", "")) == "one" and div in zen
 			var old: Fighter = null
 			# Quem é do ONE assina com a liga asiática: entra numa vaga nova, sem tirar ninguém
@@ -603,6 +619,9 @@ static func _regional(w: GameWorld, free: Dictionary, gyms: Dictionary, rng: Ran
 			f.vida["liga_real"] = String(e.get("org", ""))
 			if bool(e.get("campeao", false)):
 				f.vida["liga_real_c"] = 1
+			if bool(e.get("promessa", false)):
+				# Prospecto da casa que a imprensa aponta para o UFC: entra no radar da contratação.
+				f.vida["promessa"] = 1
 			if one:
 				Leagues.join(w, f, "zen", Leagues.offer_pay(w, f, "zen"), 4, "", false)
 				if bool(e.get("campeao", false)):
