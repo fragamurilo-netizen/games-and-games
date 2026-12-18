@@ -1,5 +1,14 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 159 de 18/12/2026 — CagePulse MMA 3.41.0 (versionCode 187) — Regulamentos reais
+
+- `data/world/competicoes_reais.json` revisado com sites oficiais, comissões atléticas, Sherdog, Tapology, Wikipedia e imprensa (revisão de 18/12/2026). Cada organização tem número do próximo evento, cidade, sede, ano de fundação, canal, rounds, pesagem e regras da casa conferidos. Fontes ficam no campo `fontes` de cada uma.
+- `rounds` aceita três números: luta comum, disputa de cinturão e luta principal sem cinturão (UFC 3/5/5). `RealOrgs.rounds_for` e `Promotions.fit_rounds` ajustam os rounds da luta marcada no Mundo real; RIZIN e Road FC fazem título em 3 rounds.
+- `decisao_obrigatoria` (DEEP) faz cada juiz apontar um vencedor em qualquer luta; `sem_empate` vale para disputa de título (Road FC, RIZIN e outros). O desempate do juiz usa impacto, depois volume e quedas, depois controle. Só vale no Mundo real: o mundo fictício não muda (impressão de 26 semanas igual à de referência).
+- `{n3}` no nome do evento põe o número com três dígitos (ROAD FC 080, LUX 065). A tela de regras mostra luta principal em 5 rounds, chute e pisão sem joelhada quando é o caso, cartão amarelo e decisão obrigatória.
+- Quatro casas paradas saíram das vagas nacionais e entraram em `organizacoes › historicas` (mundo_real.json): TKO MMA (Canadá), Eagle FC (Rússia), Contenders (Inglaterra) e Imortal FC (Brasil). Ficam com a ficha, `historica: true` e o último evento, aparecem em "Promoções históricas" no diretório e não montam noite nova. No lugar delas entram Unified MMA, Fight Nights, FightStar e SFT. As cores dessas quatro são aproximadas: os sites não abriram na apuração.
+- Cartão amarelo, chute de futebol e pisão seguem só como texto: o motor não simula falta. Não testado em aparelho Android.
+
 ## Rodada 158 de 18/12/2026 — CagePulse MMA 3.40.0 (versionCode 186) — Simulação instantânea mais realista, matchmaker por momento e ranking por luta
 
 - Métodos calibrados contra o UFC 2016–2025 (UFCStats, por categoria), com a sonda nova `tools/sim_realism_probe.gd -- --n=300 --seed=11` (métodos, quedas e finalizações por luta, round das finalizações, tipo de decisão, rounds 10-8). Total em 3 rounds: 28% nocaute, 18% finalização, 53% decisão (UFC 29/18/53). Finalizações por round 51/30/19 (UFC 51/33/16); em 5 rounds 38/24/16/11/11 (UFC 35/30/18/10/7). Antes o round 2 tinha mais finalizações que o 1.

@@ -266,6 +266,14 @@ static func _org_name(v: Variant) -> String:
 	return String(v)
 
 
+## Mundo real: as promoções paradas que ficam só como história (nação -> nomes). Não montam
+## noite nova; a ficha delas segue em competicoes_reais.json para o histórico e os saves antigos.
+static func historic_promos() -> Dictionary:
+	if not _active:
+		return {}
+	return ((doc().get("organizacoes", {}) as Dictionary).get("historicas", {}) as Dictionary)
+
+
 ## O nome de verdade de uma liga rival (Leagues: "vfl" é a PFL, "zen" é o ONE) no mundo real; ""
 ## fora dele.
 static func league_name(o: String, short: bool) -> String:

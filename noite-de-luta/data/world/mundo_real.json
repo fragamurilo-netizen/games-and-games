@@ -179,7 +179,7 @@
 				"Shooto Brasil",
 				"Future FC",
 				"Thunder Fight",
-				"Imortal FC"
+				"SFT"
 			],
 			"USA": [
 				"Fury FC",
@@ -188,7 +188,7 @@
 				"Cage Titans"
 			],
 			"ENG": [
-				"Contenders",
+				"FightStar",
 				"Caged Steel"
 			],
 			"IRL": [
@@ -203,7 +203,7 @@
 			],
 			"RUS": [
 				"ACA",
-				"Eagle FC",
+				"Fight Nights",
 				"RCC"
 			],
 			"FRA": [
@@ -227,7 +227,7 @@
 				"UWC Mexico"
 			],
 			"CAN": [
-				"TKO MMA"
+				"Unified MMA"
 			],
 			"AUS": [
 				"Hex Fight Series"
@@ -257,6 +257,20 @@
 				"nome": "ONE Championship",
 				"sigla": "ONE"
 			}
+		},
+		"historicas": {
+			"BRA": [
+				"Imortal FC"
+			],
+			"ENG": [
+				"Contenders"
+			],
+			"RUS": [
+				"Eagle FC"
+			],
+			"CAN": [
+				"TKO MMA"
+			]
 		}
 	},
 	"categorias": {

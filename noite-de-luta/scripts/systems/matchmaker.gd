@@ -123,6 +123,7 @@ static func make_bout(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter, ti
 	x.purse_a = purse(w, w.fighter(x.a), ev.tier, title)
 	x.purse_b = purse(w, w.fighter(x.b), ev.tier, title)
 	w.bouts[x.id] = x
+	Promotions.fit_rounds(w, x)
 	if x.main_event:
 		ev.bouts.append(x.id)
 	else:

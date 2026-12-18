@@ -71,9 +71,12 @@ func _pages() -> void:
 	await _shot("01-organizacoes")
 	await _scroll_to("Promoções", 20)
 	await _shot("01b-organizacoes-promocoes")
+	await _scroll_to("Promoções históricas", 20)
+	await _shot("01c-organizacoes-historicas")
 	var pages := [["Cage Warriors", ["eventos", "campeoes", "sobre"]], ["KSW", ["eventos", "regras"]], ["RIZIN", ["eventos", "regras"]],
 		["ONE Championship", ["eventos", "regras"]], ["Oktagon MMA", ["eventos"]], ["LFA", ["eventos"]], ["Jungle Fight", ["eventos", "sobre"]],
-		["Superior Challenge", ["regras"]], ["Professional Fighters League", ["eventos", "sobre"]], ["Brave CF", ["eventos"]], ["ACA", ["eventos"]]]
+		["Superior Challenge", ["regras"]], ["Professional Fighters League", ["eventos", "sobre"]], ["Brave CF", ["eventos"]], ["ACA", ["eventos"]],
+		["SFT", ["eventos", "regras"]], ["Fight Nights", ["regras"]], ["TKO MMA", ["eventos", "sobre"]]]
 	for it: Array in pages:
 		var series := String(it[0])
 		for tab: String in it[1]:
