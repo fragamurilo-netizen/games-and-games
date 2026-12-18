@@ -5,17 +5,19 @@ extends RefCounted
 ## lutador (`Fighter.known`, de 0 a 1).
 ##
 ## De onde vem o conhecimento:
-## - olheiro contratado: dá uma ideia de todo mundo (até 40%, pela qualidade dele);
+## - olheiro contratado: dá uma ideia de todo mundo, mais onde a rede dele é forte (de 30% a 50%
+##   da qualidade dele, pela cobertura da região; ver ScoutNetwork);
 ## - observação: o olheiro viaja para ver um lutador (`assign`), leva de 2 a 4 semanas, custa a
 ##   viagem e fecha a faixa até o limite dele (`cap`: 65% com um olheiro fraco, 95% com um ótimo);
 ## - a casa: quem treina na equipe do jogador é conhecido um pouco mais a cada semana.
-## Todo mês o olheiro também indica um ou dois nomes do mercado (`month`): olheiro fraco indica
-## mais gente que não é o que parece.
+## Todo mês o departamento indica até três nomes das regiões que cobre (ScoutNetwork.month), e o
+## jogador pode encomendar buscas por categoria, perfil e região. O relatório completo, com a nota
+## de A a E, sai de ScoutReport.
 ##
 ## No papel de presidente a organização tem o departamento de olheiros dela (qualidade pela
-## reputação) e também manda observar; só não recebe indicações de mercado.
+## reputação), manda observar e recebe indicações de quem está fora do elenco.
 
-## Observações em andamento ao mesmo tempo.
+## Observações em andamento ao mesmo tempo (o mínimo; ver `max_jobs`).
 const MAX_JOBS := 2
 ## Semanas em que uma indicação fica na lista.
 const FIND_WEEKS := 16
@@ -39,6 +41,11 @@ static func scout_name(w: GameWorld) -> String:
 	return String(s.get("name", "O olheiro"))
 
 
+## Vagas de observação (olheiros em campo): duas, três com um olheiro bom.
+static func max_jobs(w: GameWorld) -> int:
+	return MAX_JOBS + (1 if quality(w) >= 70.0 else 0)
+
+
 ## Até onde uma observação deste olheiro fecha a faixa.
 static func cap(w: GameWorld) -> float:
 	return clampf(0.5 + quality(w) * 0.005, 0.5, 0.97)
@@ -51,7 +58,7 @@ static func knowledge(w: GameWorld, f: Fighter) -> float:
 		k = maxf(k, 0.45)
 	var q := quality(w)
 	if q > 0.0:
-		k = maxf(k, q / 100.0 * 0.4)
+		k = maxf(k, q / 100.0 * ScoutNetwork.base_factor(w, f))
 	return clampf(k, 0.0, 1.0)
 
 
@@ -153,6 +160,9 @@ static func job_of(w: GameWorld, f: Fighter) -> Dictionary:
 static func weeks_for(w: GameWorld, f: Fighter) -> int:
 	var t := w.user_team()
 	var n := 2 if t != null and f.nation == t.nation else 3
+	# Com gente na região, o olheiro já sabe onde e com quem ele treina.
+	if n > 2 and ScoutNetwork.coverage(w, ScoutNetwork.region_of(f)) >= 70.0:
+		n -= 1
 	if quality(w) < 50.0:
 		n += 1
 	return n
@@ -161,7 +171,8 @@ static func weeks_for(w: GameWorld, f: Fighter) -> int:
 static func cost_for(w: GameWorld, f: Fighter) -> float:
 	var t := w.user_team()
 	var away := t == null or f.nation != t.nation
-	return snappedf(500.0 + f.level() * 20.0 + (900.0 if away else 0.0), 50.0)
+	var trip := 900.0 * (1.0 - ScoutNetwork.coverage(w, ScoutNetwork.region_of(f)) / 200.0) if away else 0.0
+	return snappedf(500.0 + f.level() * 20.0 + trip, 50.0)
 
 
 ## Por que não dá para mandar observar (vazio = pode).
@@ -176,8 +187,8 @@ static func block_reason(w: GameWorld, f: Fighter) -> String:
 		return "O olheiro já está observando."
 	if f.known >= cap(w) - 0.01:
 		return "O olheiro já disse tudo o que consegue ver."
-	if slots_used(w) >= MAX_JOBS:
-		return "Já há %d observações em andamento." % MAX_JOBS
+	if slots_used(w) >= max_jobs(w):
+		return "Já há %d observações em andamento." % max_jobs(w)
 	var t := w.user_team()
 	if t != null and t.balance < cost_for(w, f):
 		return "Caixa curto para a viagem do olheiro."
@@ -200,6 +211,7 @@ static func assign(w: GameWorld, f: Fighter) -> String:
 
 static func week(w: GameWorld) -> void:
 	_finish_visits(w)
+	ScoutNetwork.week(w)
 	# A casa conhece os seus um pouco mais a cada semana (perto de oito meses para saber tudo).
 	var t := w.user_team()
 	if t != null and not w.is_president():
@@ -223,49 +235,20 @@ static func week(w: GameWorld) -> void:
 	w.scouting["jobs"] = keep
 
 
-## Indicações do mês: o olheiro vê uma amostra do mercado e traz quem achou melhor.
+## Indicações do mês: limpa as antigas (quem já assinou com alguém ou passou do prazo) e pede
+## as novas à rede (ScoutNetwork.month), para empresário e presidente.
 static func month(w: GameWorld) -> void:
 	var finds: Array = (w.scouting.get("finds", []) as Array).filter(func(x: Dictionary) -> bool:
-		var f := w.fighter(int(x["id"]))
-		return f != null and not f.retired and f.team_id < 0 and w.week - int(x["week"]) <= FIND_WEEKS)
+		return ScoutNetwork.available(w, w.fighter(int(x["id"]))) and w.week - int(x["week"]) <= FIND_WEEKS)
 	w.scouting["finds"] = finds
-	var q := quality(w)
-	if w.is_president() or q <= 0.0:
-		return
-	var have := {}
-	for x: Dictionary in finds:
-		have[int(x["id"])] = true
-	var pool: Array = w.fighters.values().filter(func(f: Fighter) -> bool:
-		return not f.retired and f.team_id < 0 and w.age_of(f) <= 26 and not have.has(f.id))
-	if pool.is_empty():
-		return
-	var seen: Array = []
-	for _i in clampi(8 + int(q / 6.0), 8, 24):
-		seen.append(pool[w.rng.randi_range(0, pool.size() - 1)])
-	var u := 1.0 - (0.3 + q * 0.003)
-	var view := func(f: Fighter) -> float:
-		return f.potential + _noise(f, "olheiro") * u * 9.0
-	seen.sort_custom(func(a: Fighter, b: Fighter) -> bool: return float(view.call(a)) > float(view.call(b)))
-	var n := 2 if q >= 70.0 else 1
-	var picked := {}
-	for f: Fighter in seen:
-		if n <= 0:
-			break
-		if picked.has(f.id) or float(view.call(f)) - float(f.level()) < 6.0:
-			continue
-		picked[f.id] = true
-		n -= 1
-		f.known = maxf(f.known, 0.3 + q * 0.003)
-		finds.append({"id": f.id, "week": w.week})
-		w.add_news("olheiro", "%s indica %s (%s, %d anos): %s" % [scout_name(w), f.display_name(), Matchmaker.division_short(f.division), w.age_of(f), String(report_lines(w, f)[0]).to_lower()], [f.id], true)
-	w.scouting["finds"] = finds
+	ScoutNetwork.month(w)
 
 
 static func finds(w: GameWorld) -> Array:
 	var out: Array = []
 	for x: Dictionary in w.scouting.get("finds", []):
 		var f := w.fighter(int(x["id"]))
-		if f != null and not f.retired and f.team_id < 0:
+		if ScoutNetwork.available(w, f):
 			out.append([f, int(x["week"])])
 	return out
 
@@ -303,8 +286,8 @@ static func visit_block(w: GameWorld, ev: FightEvent) -> String:
 	for trip: Dictionary in trips(w):
 		if int(trip.event) == ev.id:
 			return I18n.t("Viagem confirmada.")
-	if slots_used(w) >= MAX_JOBS:
-		return I18n.t("As duas vagas de observação estão ocupadas.")
+	if slots_used(w) >= max_jobs(w):
+		return I18n.t("Todas as vagas de observação estão ocupadas.")
 	if w.user_team().balance < travel_cost(w,ev):
 		return I18n.t("Saldo insuficiente para a viagem.")
 	return ""
