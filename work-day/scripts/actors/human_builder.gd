@@ -286,14 +286,14 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 						lift_top[i] = over * smoothstep(-Wear.MARGIN, 0.01, b)
 						d_bot[i] = minf(b, 0.05 - a)
 		if d_top.size() > 0:
-			Wear.shell(ow, j, Vc, Nc, d_top, lift_top, look["top_style"])
+			Wear.shell(ow, j, Vc, Nc, d_top, lift_top, look["top_style"], top)
 			Wear.mark_hidden(hidden, d_top)
 			if top.get("colarinho", false):
 				Wear.collar(ow, j, Vc, Nc, (look["top_style"] as Dictionary)["col"], look["top_mat"], top.get("gola", "") == "polo")
 			if int(top.get("botoes", 0)) > 0:
 				Wear.buttons(ow, j, Vc, Nc, int(top["botoes"]), float(top.get("barra", 1.5)), (look["top_style"]["col"] as Color).lerp(Color(0.92, 0.92, 0.9), 0.75))
 		if d_bot.size() > 0:
-			Wear.shell(ow, j, Vc, Nc, d_bot, lift_bot, look["bottom_style"])
+			Wear.shell(ow, j, Vc, Nc, d_bot, lift_bot, look["bottom_style"], bottom)
 			Wear.mark_hidden(hidden, d_bot)
 		if not skirt_b.is_empty():
 			Wear.skirt(ow, j, g, Vc, float(bottom.get("cos", 2.35)), float(skirt_b.get("ate", 3.6)), float(skirt_b.get("roda", 0.1)), look["bottom_style"])

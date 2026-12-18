@@ -126,9 +126,9 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		float bleach = vnoise(uv * 5.0);
 		// desbotado: mais claro onde o tecido dobra e gasta
 		c *= (0.88 + 0.24 * bleach) * (1.0 + 0.18 * smoothstep(0.55, 1.0, fold));
-		apply_tx(tx, 1.0, 0.75, 0.3, c, dn);
-		rough = 0.95;
-		spec = 0.2;
+		apply_tx(tx, 0.80, 0.46, 0.18, c, dn);
+		rough = mix(0.89, 0.99, 1.0 - tx.b);
+		spec = 0.23;
 		h = fold * 1.3;
 	} else if (m == 3) {
 		// couro / calçado
@@ -197,9 +197,10 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		rough = 0.62;
 		spec = 0.4;
 	} else if (m == 12) {
-		// unha
-		rough = 0.28;
-		spec = 0.55;
+		// Unha: reflexo mais suave junto à cutícula.
+		float cuticle = 1.0 - smoothstep(0.002, 0.011, uv.y);
+		rough = mix(0.38, 0.52, cuticle);
+		spec = 0.38;
 	} else if (m == 13) {
 		// moletom / lã: felpudo, sem brilho
 		vec4 tx = dtx(tex_moletom, uv, vec2(0.05), dx, dy);
@@ -577,6 +578,24 @@ void fragment() {
 	float rim;
 	vec2 dn;
 	surf(m, puv, fw, pdx, pdy, c, rough, spec, h, rim, dn);
+	if ((lay & 2048) != 0 && m == 7) {
+		// CUSTOM1.g = acabamento; b = x em repouso e a = direção frontal.
+		// Sarja fosca da calça e popeline da camisa reagem diferente sob a luz.
+		float woven = smoothstep(0.5, 1.0, lb.g);
+		float poplin = smoothstep(1.5, 2.0, lb.g);
+		rough = mix(rough, 0.91, woven);
+		rough = mix(rough, 0.73, poplin);
+		spec = mix(spec, 0.34, poplin);
+		if (poplin > 0.0) {
+			float placket_x = abs(lb.b);
+			float placket_aa = max(fw, 0.0007);
+			float supported = smoothstep(0.35, 0.75, lb.a) * smoothstep(0.008, 0.025, edge);
+			float strip = (1.0 - smoothstep(0.008 - placket_aa, 0.008 + placket_aa, placket_x)) * supported;
+			float stitch = (1.0 - smoothstep(0.0009, 0.0024, abs(placket_x - 0.008))) * supported * fd(1250.0, fw);
+			c *= 1.0 + 0.026 * strip - 0.12 * stitch;
+			h += 0.15 * strip;
+		}
+	}
 	// A trama ainda existe no mip, mas o relevo subpixel deve desaparecer à distância.
 	dn *= 1.0 - smoothstep(0.0015, 0.014, fw);
 	if (mid == 10) {

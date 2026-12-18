@@ -133,9 +133,10 @@ static func build(o: MO, j: Dictionary, lk: Dictionary, g: Array, s: int, wrist:
 		var l: float
 		if dorsal:
 			n = htd * (0.25 + 0.75 * prof)
-			# cabeças dos ossos (os nós)
+			# Nós não têm todos a mesma altura: indicador/médio sustentam o arco,
+			# mínimo tem cabeça menor e desaparece no perfil da palma.
 			for fi in 4:
-				n += 0.0016 * H * k * exp(-pow((a / W - float(FING[fi][0])) / 0.07, 2.0))
+				n += (0.0020 - 0.00023 * fi) * H * k * exp(-pow((a / W - float(FING[fi][0])) / 0.063, 2.0))
 			l = Lp * arch
 		else:
 			n = -htp * (0.25 + 0.75 * prof)
@@ -161,6 +162,9 @@ static func build(o: MO, j: Dictionary, lk: Dictionary, g: Array, s: int, wrist:
 			else:
 				# dorso um pouco abaulado no meio
 				p2.y += 0.001 * H * k * sin(PI * t) * (1.0 - a * a)
+				# Leve arco longitudinal no dorso, sem invadir o pulso ou os dedos.
+				var cord := (a + 0.16 * t) / 0.23
+				p2.y += 0.00085 * H * k * sin(PI * t) * exp(-cord * cord)
 			var pos := O + A * p2.x + Nd * p2.y + D * l
 			var bw: Array = [[mb, 1.0]]
 			if t >= 0.86:
@@ -169,7 +173,7 @@ static func build(o: MO, j: Dictionary, lk: Dictionary, g: Array, s: int, wrist:
 				bw = [[mb, 1.0 - w], [Bn.finger(s, fi + 1, 0), w]]
 			elif p2.y < 0.0 and a > 0.2 and t < 0.75:
 				bw = [[mb, 0.6], [Bn.finger(s, 0, 0), 0.4]]
-			var col := palm_col if p2.y < -0.3 * htp else skin
+			var col := skin.lerp(palm_col, smoothstep(0.1, 0.9, -p2.y / htp))
 			var circ := float(q) / KR * (2.0 * W + 2.0 * htp)
 			row.append(o.add(pos, (pos - O - D * l).normalized(), col, M_SKIN, Vector2(circ, -pos.y), bw, true))
 		rows.append(row)
@@ -307,6 +311,8 @@ static func _finger(o: MO, base: PackedInt32Array, F: Dictionary, Nd: Vector3, s
 	var off0 := atan2(sn, cs)
 	var prev := base
 	var bones_seg := [Bn.finger(s, fi, 0), Bn.finger(s, fi, 1), Bn.finger(s, fi, 2)]
+	var arc := 0.0
+	var lengths := PackedFloat32Array([(P[0] as Vector3).distance_to(P[1]), (P[1] as Vector3).distance_to(P[2]), (P[2] as Vector3).distance_to(P[3])])
 	var nail_rings: Array = []
 	for ri in plan.size():
 		var pl: Array = plan[ri]
@@ -326,6 +332,9 @@ static func _finger(o: MO, base: PackedInt32Array, F: Dictionary, Nd: Vector3, s
 		var V := _dorsal_of(Nd, d, thumb, F)
 		var U := d.cross(V).normalized()
 		var r := r0 * float(pl[2])
+		arc = t * lengths[seg]
+		for previous in seg:
+			arc += lengths[previous]
 		var w := minf(1.0, float(ri + 1) / 2.0)
 		var bw := _finger_w(bones_seg, seg, t)
 		var row := PackedInt32Array()
@@ -333,16 +342,16 @@ static func _finger(o: MO, base: PackedInt32Array, F: Dictionary, Nd: Vector3, s
 			var pb: float = phb[kk]
 			var ph := pb + wrapf(off0 + sg * kk * TAU / KF - pb, -PI, PI) * w
 			var sv := sin(ph)
-			# achatado: mais fino de dorso a palma, almofada embaixo
-			var rn := r * (0.84 if sv > 0.0 else 0.95)
-			var ra := r
+			# Falange distal é mais plana no dorso; a polpa arredonda por baixo.
+			# Forma contínua entre os lados, sem degrau na linha da palma.
+			var rn := r * (lerpf(0.94, 0.83, smoothstep(-0.8, 0.8, sv)) + (0.055 * maxf(-sv, 0.0) if seg == 2 else 0.0))
+			var ra := r * (1.085 if t >= 0.99 and seg < 2 else 1.0)
 			if t >= 0.99 and seg < 2:
-				ra *= 1.05
-				if sv > 0.0:
-					rn *= 1.08
+				rn *= 1.0 + 0.095 * maxf(sv, 0.0)
 			var pos := C + U * cos(ph) * ra + V * sv * rn
-			var col := palm_col if sv < -0.4 else skin
-			row.append(o.add(pos, (pos - C).normalized(), col, M_SKIN, Vector2(ph * r, -pos.y), bw, true))
+			var col := skin.lerp(palm_col, smoothstep(0.14, 0.88, -sv))
+			# UV de falange (metros), não altura global: a trama não espreme na dobra.
+			row.append(o.add(pos, (pos - C).normalized(), col, M_SKIN, Vector2(ph * r0, arc), bw, true))
 		for kk in KF:
 			var k1 := (kk + 1) % KF
 			var cen := (o.verts[prev[kk]] + o.verts[prev[k1]] + o.verts[row[k1]] + o.verts[row[kk]]) * 0.25
@@ -351,14 +360,14 @@ static func _finger(o: MO, base: PackedInt32Array, F: Dictionary, Nd: Vector3, s
 			o.tri_n(prev[kk], row[k1], row[kk], nrm)
 		prev = row
 		if seg == 2:
-			nail_rings.append([C, U, V, r, sg])
+			nail_rings.append(Vector2(t, r))
 	# ponta arredondada
 	var dl: Vector3 = dirs[2]
 	var tip: Vector3 = P[3] - dl * r0 * 0.12
 	var ti := o.add(tip, dl, skin, M_SKIN, Vector2(0, -tip.y), [[bones_seg[2], 1.0]], true)
 	for kk in KF:
 		o.tri_n(prev[kk], prev[(kk + 1) % KF], ti, dl)
-	_nail(o, P[2], P[3], dirs[2], _dorsal_of(Nd, dirs[2], thumb, F), r0 * (0.86 if thumb else 0.82), bones_seg[2], nail_col)
+	_nail(o, P[2], P[3], dirs[2], _dorsal_of(Nd, dirs[2], thumb, F), nail_rings, bones_seg[2], nail_col)
 
 
 ## Lado da unha de cada dedo (o polegar fica de lado, virado para a frente).
@@ -381,30 +390,36 @@ static func _finger_w(b: Array, seg: int, t: float) -> Array:
 	return [[b[seg], 1.0]]
 
 
-## Unha: placa curva no dorso da última falange, com a ponta livre um pouco além do dedo.
-static func _nail(o: MO, a: Vector3, b: Vector3, d: Vector3, V: Vector3, r: float, bone: int, col: Color) -> void:
+## Unha acompanha o afunilamento real da falange: a cutícula entra mais no centro e
+## as bordas encostam na pele, sem uma lâmina pairando além do dedo.
+static func _nail(o: MO, a: Vector3, b: Vector3, d: Vector3, V: Vector3, rings: Array, bone: int, col: Color) -> void:
 	var U := d.cross(V).normalized()
 	var L := (b - a).length()
 	var rows: Array = []
 	var nr := 4
 	var nc := 5
 	for i in nr:
-		var t := lerpf(0.42, 1.0, float(i) / (nr - 1))
-		var C := a + d * (L * t)
+		var v := float(i) / (nr - 1)
 		var row := PackedInt32Array()
 		for c in nc:
 			var u := lerpf(-1.0, 1.0, float(c) / (nc - 1))
-			var ph := PI * 0.5 + u * 0.75
-			var edge := 1.0 if (c == 0 or c == nc - 1 or i == 0) else 0.0
-			var lift := r * (0.05 - 0.04 * edge)
-			if i == nr - 1:
-				lift -= r * 0.06
-			var p := C + U * cos(ph) * r * 0.92 + V * (sin(ph) * r * 0.86 + lift)
-			row.append(o.add(p, V, col, M_NAIL, Vector2(u * r, t * L), [[bone, 1.0]], true))
+			var shoulder := u * u
+			var t := lerpf(0.35 + 0.10 * shoulder, 0.90 - 0.04 * shoulder, v)
+			var low: Vector2 = rings[0] if t < 0.7 else rings[1]
+			var high: Vector2 = rings[1] if t < 0.7 else rings[2]
+			var r := lerpf(low.y, high.y, clampf(inverse_lerp(low.x, high.x, t), 0.0, 1.0))
+			var C := a + d * (L * t)
+			var ph := PI * 0.5 + u * 0.66
+			var lift := r * lerpf(0.029, 0.008, shoulder)
+			var n := (U * cos(ph) + V * sin(ph)).normalized()
+			var p := C + U * cos(ph) * r * 0.96 + V * (sin(ph) * r * 0.839 + lift)
+			var nail_color := col.lerp(Color(0.88, 0.82, 0.77), 0.09 * smoothstep(0.81, 1.0, v))
+			row.append(o.add(p, n, nail_color, M_NAIL, Vector2(u * r, t * L), [[bone, 1.0]], true))
 		rows.append(row)
 	for i in nr - 1:
 		var ra: PackedInt32Array = rows[i]
 		var rb: PackedInt32Array = rows[i + 1]
 		for c in nc - 1:
-			o.tri_n(ra[c], ra[c + 1], rb[c + 1], V)
-			o.tri_n(ra[c], rb[c + 1], rb[c], V)
+			# A lâmina subpixel não entra no LOD mais distante.
+			o.tri_n(ra[c], ra[c + 1], rb[c + 1], V, 1)
+			o.tri_n(ra[c], rb[c + 1], rb[c], V, 1)

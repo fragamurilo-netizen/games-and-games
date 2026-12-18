@@ -34,7 +34,7 @@ static func build(b: OfficeBuilder) -> void:
 		var list: Array = by_room[room]
 		list.sort_custom(func(a: Dictionary, c: Dictionary) -> bool: return _longest(a) > _longest(c))
 		_outlets(mb, list)
-		if name in BARE:
+		if name in BARE or name.begins_with("Banheiro"):
 			continue
 		# ar-condicionado no alto da parede mais comprida (mais de um no salão)
 		var n_ac := clampi(int(_longest(list[0]) / 9.0) + 1, 1, 3) if room == "O" else 1

@@ -43,5 +43,6 @@
    "peso": "-3.0 + estresse * 2.4 + (1.0 - humor) * 2.2 - t_orgulho * 0.6", "quando": "humor < 0.28 and estresse > 0.62"},
   {"id": "reuniao_rapida", "nome": "na sala de reunião", "onde": "vaga", "tag": "reuniao", "duracao": [15, 35], "trabalho": 0.7,
    "efeitos": {"energia": -0.05, "social": -0.3},
-   "peso": "-0.9 + prazo * 0.7 + t_sociabilidade * 0.3 + t_ambicao * 0.3", "quando": "expediente > 0.5"}
+   "peso": "-0.9 + prazo * 0.7 + t_sociabilidade * 0.3 + t_ambicao * 0.3", "quando": "expediente > 0.5"},
+  {"id": "visitar_rh", "nome": "em atendimento no RH", "onde": "vaga", "tag": "rh", "pose": "em_pe_falando", "duracao": [4, 7], "quando": "0", "peso": "0"}
 ]

@@ -38,6 +38,14 @@ var _acts: Array = []
 var _next_check := 0.0
 var _expr_cache: Dictionary = {}
 var _cfg_t: Dictionary = {}
+var _arrived_today: Dictionary = {}
+var _departed_today: Dictionary = {}
+var coffee_order: Dictionary = {}
+var _coffee_serial := 0
+const COFFEE_ACTIVE := ["solicitado", "aceito", "aguardando", "preparando", "retornando"]
+const COFFEE_WALK_TO := "favor_preparar_cafe"
+const COFFEE_CARRY := "favor_levar_cafe"
+const COFFEE_REACH := 1.65
 
 
 # ------------------------------------------------------------------ início
@@ -61,7 +69,8 @@ func setup(company_id: String, boss_sex := "m", seed := 0) -> void:
 	var chair := layout.slot_of_owner("mesa_chefe", "chefe")
 	boss = {"sexo": boss_sex, "aparencia": cfg_boss.duplicate(), "pos": chair.get("pos", layout.entrance_in),
 		"yaw": chair.get("yaw", 0.0), "pose": "sentado_mesa", "moving": false, "path": PackedVector3Array(), "path_i": 0,
-		"task": {}, "talking": false, "fala": "", "fala_ate": -1.0, "seat": chair.get("seat", 0.5), "sentado": true}
+		"task": {}, "talking": false, "fala": "", "fala_ate": -1.0, "seat": chair.get("seat", 0.5), "sentado": true,
+		"coffee": {}, "coffee_consumed": 0, "coffee_sip_until": -1.0}
 	for k in 2:
 		projects.append(_new_project(true))
 	_start_day(true)
@@ -175,6 +184,10 @@ func tick(dm: float) -> void:
 	abs_min += dm
 	hour += dm / 60.0
 	_boss_update(dm)
+	if _coffee_active():
+		var courier: Employee = by_id.get(coffee_order["employee"])
+		if courier == null or courier.status != "presente" or abs_min >= float(coffee_order["expires"]):
+			_coffee_fail("O funcionário ficou indisponível ou demorou demais.")
 	for e in staff:
 		_update(e, dm)
 	if abs_min >= _next_check:
@@ -200,6 +213,8 @@ func clock_text() -> String:
 
 func _start_day(first := false) -> void:
 	day_over = false
+	_arrived_today.clear()
+	_departed_today.clear()
 	hour = float(_cfg_t.get("abre", 7.5))
 	_next_check = abs_min + 30.0
 	report = {"dia": day, "receita": 0.0, "salarios": 0.0, "custos": 0.0, "entregues": [], "atrasados": [], "saidas": [], "queixas": 0, "fatos": []}
@@ -257,16 +272,16 @@ func _update(e: Employee, dm: float) -> void:
 		e.fala_ate = -1.0
 	match e.status:
 		"casa":
-			if not day_over and hour >= e.chegada_h and hour < e.saida_h - 0.5:
+			if not day_over and not e.sai_cedo and not _departed_today.has(e.id) and hour >= e.chegada_h and hour < e.saida_h - 0.5:
 				_arrive_office(e)
 			return
 		"fora":
 			e.act_left -= dm
 			_apply_effects(e, e.act.get("efeitos", {}), dm)
 			if e.act_left <= 0.0:
-				if hour >= e.saida_h and not e.hora_extra:
+				if e.sai_cedo or (hour >= e.saida_h and not e.hora_extra):
+					_departed_today[e.id] = true
 					e.status = "casa"
-					e.dias_casa += 0
 					return
 				e.status = "presente"
 				e.pos = layout.entrance
@@ -274,6 +289,9 @@ func _update(e: Employee, dm: float) -> void:
 			return
 	_needs(e, dm)
 	if e.ocupado_chefe:
+		return
+	if _coffee_active() and coffee_order["employee"] == e.id and coffee_order["state"] != "solicitado":
+		_coffee_update(e, dm)
 		return
 	if e.moving:
 		_walk(e, dm)
@@ -372,12 +390,16 @@ func _arrive_office(e: Employee, instant := false) -> void:
 		var s := layout.slot_of_owner(e.mesa, "trabalhar")
 		if not s.is_empty():
 			e.pos = s["approach"]
-	if not instant and rng.randf() < 0.3:
+	var first_arrival := not _arrived_today.has(e.id)
+	_arrived_today[e.id] = true
+	if first_arrival and not instant and rng.randf() < 0.3:
 		_say(e, DB.line("chegada", rng))
 	_decide(e)
 
 
 func _go_home(e: Employee) -> void:
+	if e.status == "saindo" or e.gone() or _departed_today.has(e.id):
+		return
 	_release(e)
 	e.status = "saindo"
 	e.act = {"id": "ir_embora", "nome": "indo embora", "onde": "fora"}
@@ -436,10 +458,12 @@ func _available(e: Employee, a: Dictionary) -> bool:
 	return true
 
 
-func _free_slot(e: Employee, tag: String) -> Dictionary:
+func _free_slot(e: Employee, tag: String, room := "") -> Dictionary:
 	var best: Dictionary = {}
 	var bd := INF
 	for s: Dictionary in layout.slots_by_tag(tag):
+		if room != "" and s["room"] != room:
+			continue
 		if reserved.has(s["i"]) and reserved[s["i"]] != e.id:
 			continue
 		var d := e.pos.distance_squared_to(s["pos"])
@@ -481,7 +505,7 @@ func _start(e: Employee, a: Dictionary) -> void:
 				return
 			_route_slot(e)
 		"vaga":
-			e.slot = _free_slot(e, str(a.get("tag", "")))
+			e.slot = _free_slot(e, str(a.get("tag", "")), str(a.get("room", "")))
 			if e.slot.is_empty():
 				e.act = {}
 				return
@@ -554,6 +578,8 @@ func _walk(e: Employee, dm: float) -> void:
 
 func _arrived(e: Employee) -> void:
 	if e.status == "saindo":
+		# A rota pela soleira completou. "casa" agora significa fim da jornada, não atraso.
+		_departed_today[e.id] = true
 		e.status = "casa" if not e.gone() else e.status
 		if e.status == "casa":
 			e.pos = layout.entrance
@@ -609,6 +635,8 @@ func _arrived(e: Employee) -> void:
 
 
 func _finish(e: Employee) -> void:
+	if e.doing("visitar_rh"):
+		_feed("%s concluiu o atendimento no RH." % e.apelido, "info", e.id)
 	if e.partner != null:
 		var p: Employee = e.partner
 		p.talking = false
@@ -670,11 +698,15 @@ func _feed(text: String, kind := "info", who := "") -> void:
 # ------------------------------------------------------------------ chefe
 
 func boss_walk_to(p: Vector3) -> void:
+	_boss_release_service()
+	_coffee_cancel_unheard()
 	boss["task"] = {}
 	_boss_route(p)
 
 
 func boss_go_desk() -> void:
+	_boss_release_service()
+	_coffee_cancel_unheard()
 	var chair := layout.slot_of_owner("mesa_chefe", "chefe")
 	if chair.is_empty():
 		return
@@ -701,6 +733,19 @@ func can_act(e: Employee, action_id: String) -> String:
 	var a: Dictionary = DB.boss_actions.get(action_id, {})
 	if a.is_empty():
 		return "ação desconhecida"
+	if (boss["task"] as Dictionary).has("service"):
+		return "Conclua ou saia do atendimento atual primeiro."
+	if action_id == "mandar_rh" and layout.slots_by_tag("rh").is_empty():
+		return "Não há atendimento de RH neste escritório."
+	if action_id == "mandar_cafe":
+		if _coffee_active():
+			return "Já tem um café a caminho."
+		if not (boss.get("coffee", {}) as Dictionary).is_empty():
+			return "Beba o café que você já recebeu primeiro."
+		if layout.slots_by_tag("cafe").is_empty():
+			return "Não há cafeteira neste escritório."
+	elif _coffee_active() and coffee_order["employee"] == e.id and not a.get("demite", false):
+		return "Essa pessoa está ocupada com a entrega do café."
 	if not e.present() or e.status == "saindo":
 		return "%s não está no escritório" % e.apelido
 	var cd := float(a.get("cooldown", 0))
@@ -724,6 +769,10 @@ func boss_act(target_id: String, action_id: String) -> String:
 	var why := can_act(e, action_id)
 	if why != "":
 		return why
+	if action_id == "mandar_cafe":
+		_coffee_serial += 1
+		coffee_order = {"id": _coffee_serial, "employee": e.id, "state": "solicitado", "day": day,
+			"expires": abs_min + 65.0, "cup": {}, "retry_at": abs_min}
 	boss["task"] = {"acao": action_id, "alvo": target_id}
 	if (boss["pos"] as Vector3).distance_to(e.pos) <= 1.6:
 		_boss_perform()
@@ -751,6 +800,11 @@ func _boss_update(dm: float) -> void:
 		boss["fala"] = ""
 		boss["fala_ate"] = -1.0
 	var task: Dictionary = boss["task"]
+	if task.has("service_until"):
+		if abs_min >= float(task["service_until"]):
+			_feed("Você concluiu a visita: " + layout.room_name(str(task["service"])) + ".")
+			_boss_release_service()
+		return
 	if task.has("ate"):
 		if abs_min >= float(task["ate"]):
 			_boss_release()
@@ -798,6 +852,14 @@ func _boss_update(dm: float) -> void:
 				boss["task"] = {}
 			elif task.has("acao"):
 				_boss_perform()
+			elif task.has("service"):
+				var slot: Dictionary = task["slot"]
+				boss["yaw"] = slot["yaw"]
+				boss["pose"] = slot["pose"]
+				boss["seat"] = slot["seat"]
+				boss["sentado"] = slot["tag"] == "banheiro"
+				task["service_until"] = abs_min + (3.0 if slot["tag"] == "banheiro" else 4.0)
+				_feed("Você chegou: " + layout.room_name(str(task["service"])) + ".")
 
 
 func _boss_release() -> void:
@@ -812,7 +874,21 @@ func _boss_release() -> void:
 		var next: String = task.get("depois", "")
 		if e.gone() or e.status == "saindo":
 			return
-		var forced := {"chora": "chorar", "cafe": "cafe", "trabalhar": "trabalhar"}
+		if next == "visitar_rh":
+			_release(e)
+			var visit: Dictionary = DB.activities.get("visitar_rh", {})
+			var spot := _free_slot(e, "rh")
+			if visit.is_empty() or spot.is_empty() or not _service_reachable(e.pos, spot["approach"]):
+				_feed("RH indisponível para %s agora. Tente mais tarde." % e.apelido, "info", e.id)
+				_decide(e)
+				return
+			_start(e, visit)
+			return
+		if next == "entregar_cafe":
+			if _coffee_active() and coffee_order["employee"] == e.id:
+				_coffee_go_prepare(e)
+			return
+		var forced := {"chora": "chorar", "trabalhar": "trabalhar"}
 		if forced.has(next):
 			var fa: Dictionary = DB.activities.get(forced[next], {})
 			_release(e)
@@ -827,6 +903,217 @@ func _boss_release() -> void:
 			_:
 				if e.slot.is_empty() or e.phase != "fazendo":
 					_decide(e)
+
+
+# ------------------------------------------------------------------ destinos internos
+
+func internal_destinations() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for room: String in layout.rooms:
+		var desc: Dictionary = layout.rooms[room]
+		var tag := str(desc.get("navegacao", ""))
+		if tag == "":
+			continue
+		for slot: Dictionary in layout.slots_by_tag(tag):
+			if slot["room"] == room:
+				out.append({"room": room, "name": layout.room_name(room), "tag": tag})
+				break
+	return out
+
+
+func _service_reachable(from: Vector3, target: Vector3) -> bool:
+	var a := layout.free_cell_near(layout.to_cell(from))
+	var b := layout.free_cell_near(layout.to_cell(target))
+	return not layout.nav.get_id_path(a, b).is_empty()
+
+
+func boss_go_service(room: String) -> String:
+	if day_over or not pending_event.is_empty():
+		return "Conclua o evento antes de sair."
+	if not (boss["task"] as Dictionary).is_empty():
+		return "Conclua ou cancele a ação atual primeiro."
+	var tag := str((layout.rooms.get(room, {}) as Dictionary).get("navegacao", ""))
+	if tag == "":
+		return "Esse destino não existe neste escritório."
+	var pos: Vector3 = boss["pos"]
+	var dest: Dictionary = {}
+	var distance := INF
+	for spot: Dictionary in layout.slots_by_tag(tag):
+		if spot["room"] != room or reserved.has(spot["i"]):
+			continue
+		var d := pos.distance_squared_to(spot["approach"])
+		if d < distance and _service_reachable(pos, spot["approach"]):
+			distance = d
+			dest = spot
+	if dest.is_empty():
+		return layout.room_name(room) + " está ocupado ou sem caminho livre."
+	reserved[dest["i"]] = "_chefe_servico"
+	boss["task"] = {"service": room, "slot": dest}
+	_boss_route(dest["approach"])
+	var route: PackedVector3Array = boss["path"]
+	route.append(dest["pos"])
+	boss["path"] = route
+	return ""
+
+
+func _boss_release_service() -> void:
+	var task: Dictionary = boss.get("task", {})
+	if not task.has("service"):
+		return
+	var i: int = task["slot"]["i"]
+	if reserved.get(i) == "_chefe_servico":
+		reserved.erase(i)
+	boss["task"] = {}
+	boss["moving"] = false
+	boss["pose"] = "em_pe"
+	boss["sentado"] = false
+
+
+# ------------------------------------------------------------------ favor: café para o chefe
+
+func _coffee_active() -> bool:
+	return coffee_order.get("state", "") in COFFEE_ACTIVE
+
+
+func _coffee_cancel_unheard() -> void:
+	# Mover antes de falar cancela a solicitação. Depois de aceita, o entregador acompanha o chefe.
+	if coffee_order.get("state") == "solicitado":
+		_coffee_fail("Você interrompeu o pedido antes de falar.", "cancelado")
+	elif coffee_order.get("state") == "aceito" and (boss["task"] as Dictionary).get("acao", "") == "mandar_cafe":
+		_boss_release()
+
+
+func boss_cancel_coffee() -> bool:
+	if not _coffee_active():
+		return false
+	_coffee_fail("Você cancelou o pedido.", "cancelado")
+	return true
+
+
+func boss_drink_coffee() -> bool:
+	var cup: Dictionary = boss.get("coffee", {})
+	if cup.is_empty() or day_over or not pending_event.is_empty():
+		return false
+	boss["coffee"] = {}
+	boss["coffee_consumed"] = int(boss.get("coffee_consumed", 0)) + 1
+	boss["coffee_sip_until"] = abs_min + 1.0
+	if coffee_order.get("id") == cup.get("id"):
+		coffee_order["state"] = "consumido"
+	_feed("Você tomou o café.", "info", str(cup.get("employee", "")))
+	return true
+
+
+func _coffee_fail(reason: String, result := "falhou") -> void:
+	if not _coffee_active():
+		return
+	var previous := str(coffee_order["state"])
+	coffee_order["state"] = result
+	coffee_order["reason"] = reason
+	coffee_order["cup"] = {}
+	var e: Employee = by_id.get(coffee_order["employee"])
+	var task: Dictionary = boss["task"]
+	if task.get("acao", "") == "mandar_cafe" and task.get("alvo", "") == coffee_order["employee"]:
+		boss["task"] = {}
+		boss["talking"] = false
+		if not boss["moving"]:
+			boss["pose"] = "em_pe"
+		if e != null:
+			e.talking = false
+			e.ocupado_chefe = false
+	if e != null and e.present() and not e.ocupado_chefe and (e.doing(COFFEE_WALK_TO) or e.doing(COFFEE_CARRY) or previous == "aceito"):
+		e.moving = false
+		_decide(e)
+	_feed("Café não entregue: " + reason, "info", str(coffee_order["employee"]))
+
+
+func _coffee_go_prepare(e: Employee) -> void:
+	_release(e)
+	e.slot = {}
+	e.moving = false
+	e.pose = "em_pe"
+	e.act = {"id": COFFEE_WALK_TO, "nome": "preparar café para o chefe"}
+	if layout.slots_by_tag("cafe").is_empty():
+		_coffee_fail("Não há cafeteira disponível no escritório.")
+		return
+	var spot := _free_slot(e, "cafe")
+	if spot.is_empty():
+		coffee_order["state"] = "aguardando"
+		coffee_order["retry_at"] = abs_min + 2.0
+		return
+	var a := layout.free_cell_near(layout.to_cell(e.pos))
+	var b := layout.free_cell_near(layout.to_cell(spot["approach"]))
+	if layout.nav.get_id_path(a, b).is_empty():
+		_coffee_fail("O caminho até a cafeteira está bloqueado.")
+		return
+	e.slot = spot
+	reserved[spot["i"]] = e.id
+	coffee_order["state"] = "preparando"
+	coffee_order["ready_at"] = -1.0
+	coffee_order["expires"] = abs_min + 75.0
+	_route_slot(e)
+
+
+func _coffee_update(e: Employee, dm: float) -> void:
+	match coffee_order["state"]:
+		"aguardando":
+			if abs_min >= float(coffee_order["retry_at"]):
+				_coffee_go_prepare(e)
+		"preparando":
+			if e.moving:
+				_walk(e, dm)
+				return
+			if float(coffee_order["ready_at"]) < 0.0:
+				coffee_order["ready_at"] = abs_min + 2.0
+				return
+			if abs_min >= float(coffee_order["ready_at"]):
+				_release(e)
+				e.slot = {}
+				e.act = {"id": COFFEE_CARRY, "nome": "levar café ao chefe"}
+				coffee_order["cup"] = {"id": coffee_order["id"], "employee": e.id, "prepared_at": abs_min}
+				coffee_order["state"] = "retornando"
+				coffee_order["expires"] = abs_min + 65.0
+				coffee_order["retry_at"] = abs_min
+		"retornando":
+			var boss_pos: Vector3 = boss["pos"]
+			if not boss["moving"] and not boss["talking"] and e.pos.distance_to(boss_pos) <= COFFEE_REACH and layout.room_at(e.pos) == layout.room_at(boss_pos):
+				_coffee_deliver(e)
+				return
+			if abs_min >= float(coffee_order["retry_at"]) and (not e.moving or (coffee_order.get("target", Vector3.INF) as Vector3).distance_to(boss_pos) > 2.1):
+				coffee_order["retry_at"] = abs_min + 1.0
+				coffee_order["target"] = boss_pos
+				var p := _coffee_delivery_spot(e.pos, boss_pos)
+				if p.is_finite():
+					_route(e, p)
+			if e.moving:
+				_walk(e, dm)
+
+
+func _coffee_delivery_spot(from: Vector3, target: Vector3) -> Vector3:
+	var room := layout.room_at(target)
+	if room == "":
+		return Vector3.INF
+	var start := layout.free_cell_near(layout.to_cell(from))
+	for offset: Vector3 in [Vector3(0.75,0,0), Vector3(-0.75,0,0), Vector3(0,0,0.75), Vector3(0,0,-0.75), Vector3.ZERO]:
+		var cell := layout.free_cell_near(layout.to_cell(target + offset))
+		var p := layout.cell_pos(cell)
+		if layout.room_at(p) == room and p.distance_to(target) <= COFFEE_REACH and not layout.nav.get_id_path(start, cell).is_empty():
+			return p
+	return Vector3.INF
+
+
+func _coffee_deliver(e: Employee) -> void:
+	var cup: Dictionary = coffee_order["cup"]
+	if cup.is_empty() or not (boss.get("coffee", {}) as Dictionary).is_empty():
+		_coffee_fail("Não foi possível transferir a xícara.")
+		return
+	boss["coffee"] = cup
+	coffee_order["cup"] = {}
+	coffee_order["state"] = "entregue"
+	coffee_order["delivered_at"] = abs_min
+	e.lembrar(day, "Entregou o café que o chefe pediu.")
+	_feed("%s entregou seu café. Você pode bebê-lo." % e.apelido, "bom", e.id)
+	e.moving = false
+	_decide(e)
 
 
 func _boss_perform() -> void:
@@ -906,6 +1193,9 @@ func _boss_perform() -> void:
 		text = gtext(str(rc.get("texto", "")).replace("{nome}", e.apelido).replace("{cargo}", e.cargo), e.sexo == "f")
 		_feed(text, _kind_for(float(a.get("estilo", 0.0))), e.id)
 		_consequence(e, str(rc.get("consequencia", "")), task, a)
+	if aid == "mandar_cafe" and coffee_order.get("state") == "solicitado":
+		coffee_order["state"] = "recusado"
+		coffee_order["reason"] = "%s recusou o pedido." % e.apelido
 	e.lembrar(day, "%s: %s" % [str(a["nome"]), text])
 	if a.get("demite", false) and not e.gone():
 		_fire(e, true)
@@ -1026,12 +1316,16 @@ func _consequence(e: Employee, c: String, task: Dictionary, a: Dictionary) -> vo
 			reveal_life(e, true)
 		"revela_fofoca":
 			_gossip(e)
+		"vai_rh":
+			task["depois"] = "visitar_rh"
 		"queixa_rh":
 			_complaint(e, false)
+			task["depois"] = "visitar_rh"
 		"assedio":
 			e.assedio += 1
 			e.add_rel("_chefe", "amizade", -30)
 			_complaint(e, true)
+			task["depois"] = "visitar_rh"
 		"processo":
 			_lawsuit(e, "redução salarial ilegal", DB.cfg("rh.custo_processo", [35000, 120000]))
 		"pede_demissao":
@@ -1055,7 +1349,9 @@ func _consequence(e: Employee, c: String, task: Dictionary, a: Dictionary) -> vo
 			e.acelera_ate = abs_min + 150.0
 			task["depois"] = "trabalhar"
 		"vai_cafe":
-			task["depois"] = "cafe"
+			if _coffee_active() and coffee_order["employee"] == e.id:
+				coffee_order["state"] = "aceito"
+				task["depois"] = "entregar_cafe"
 		"caso":
 			if not e.caso:
 				e.caso = true
@@ -1422,6 +1718,10 @@ func _settle(p: Dictionary, index: int) -> void:
 
 func _end_day() -> void:
 	day_over = true
+	_boss_release_service()
+	if _coffee_active():
+		_coffee_fail("O expediente acabou.")
+	boss["coffee"] = {}
 	var month_days := float(_cfg_t.get("dias_no_mes", 22))
 	var wages := 0.0
 	for e in staff:
@@ -1475,6 +1775,11 @@ func _end_day() -> void:
 
 
 func next_day() -> void:
+	_boss_release_service()
+	if _coffee_active():
+		_coffee_fail("O expediente acabou.")
+	boss["coffee"] = {}
+	boss["coffee_sip_until"] = -1.0
 	day += 1
 	abs_min = ceilf(abs_min / 1440.0) * 1440.0
 	# boss volta pra mesa

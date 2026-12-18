@@ -418,12 +418,15 @@ static func build(o: MO, j: Dictionary, lk: Dictionary, ring: PackedInt32Array, 
 	var ex: float = q["ex"]
 	var y_br: float = q["y_br"]
 	var B_HEAD := Bn.CABECA
+	var contour := _profile_spec(q)
 	var w := 0
 	for i in range(NC, n_all):
 		var hp := P[i]
 		var pm := M[i]
 		var bp := org + pm * hh
-		pv[w] = bp
+		# Forma secundária só na posição renderizada. A pintura, pesos faciais,
+		# e UV seguem os mesmos pontos que as poses do esqueleto já conhecem.
+		pv[w] = bp + N2[i] * (_profile_relief(hp, contour) * hh)
 		pn[w] = N2[i]
 		pu2[w] = Vector2(atan2(hp.x, hp.z) * 0.3 * hh, -bp.y)
 		var k4 := w * 4
@@ -777,6 +780,30 @@ static func _sculpt(q: Dictionary, G: PackedVector3Array, N: PackedVector3Array,
 	return P
 
 
+## Relevo do perfil em unidade da cabeça; preserva o espaço neutro dos pesos,
+## a pintura dos lábios e a abertura de olhos já esculpida.
+static func _profile_spec(q: Dictionary) -> Array[float]:
+	var g: Dictionary = q["genes"]
+	var soft := lerpf(0.55, 1.0, float(q["mat"]))
+	return [float(q["fsv"]), float(q["ey"]), float(q["nw"]), float(q["y_sn"]),
+		(0.016 + 0.009 * float(q["mdev"]) + 0.007 * float(g.get("mandibula", 0.0)) + 0.007 * float(q["fx"])) * soft,
+		(0.012 + 0.009 * float(g.get("macas", 0.0)) + 0.003 * float(q["lean"])) * soft]
+
+
+static func _profile_relief(p: Vector3, k: Array[float]) -> float:
+	if p.y < 0.065 or p.y > 0.545 or p.z < -0.06:
+		return 0.0
+	var ax := absf(p.x)
+	if ax > 0.13:
+		var contour := smoothstep(0.085, 0.20, p.y) * (1.0 - smoothstep(0.45, 0.545, p.y))
+		return contour * smoothstep(0.13, 0.24, ax) * smoothstep(-0.06, 0.19, p.z) * (
+			k[4] * _g(ax - 0.26, p.y - 0.255 * k[0], 0.045, 0.075) +
+			k[5] * _g(ax - 0.272, p.y - k[1] + 0.073 * k[0], 0.053, 0.04))
+	if ax < 0.12 * k[2] and absf(p.y - k[3]) < 0.065:
+		return -0.0078 * _g(ax - 0.077 * k[2], p.y - k[3] - 0.030 * k[0], 0.017 * k[2], 0.024) * smoothstep(0.2, 0.33, p.z)
+	return 0.0
+
+
 static func _smax(a: float, b: float, k: float) -> float:
 	var h := maxf(k - absf(a - b), 0.0) / k
 	return maxf(a, b) + h * h * k * 0.25
@@ -1035,6 +1062,12 @@ static func _ear(o: MO, q: Dictionary, lk: Dictionary, s: int, P: PackedVector3A
 			var v: float = f[0]
 			var pp := ol.lerp(conch, v)
 			var hgt: float = float(f[1]) * eh
+			# Anti-hélice menos concêntrica em perfil, com pequena dobra à frente
+			# da concha. Zera na borda para não abrir a junção frente/costas.
+			var root_w := smoothstep(0.08, 0.28, v) * (1.0 - smoothstep(0.72, 0.95, v))
+			var fold := _g(pp.x / ew - 0.27, pp.y / eh + 0.11, 0.14, 0.22)
+			hgt += root_w * eh * 0.074 * fold
+			pp.x -= root_w * ew * 0.075 * (0.5 + 0.5 * sin(phis[k]))
 			# a hélice não fecha embaixo: o lóbulo é liso e mais grosso
 			if phis[k] < -1.0 and v > 0.0:
 				hgt = lerpf(hgt, 0.035 * eh * (1.0 - v * 0.5), smoothstep(-1.0, -1.6, phis[k]))

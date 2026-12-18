@@ -21,6 +21,7 @@ const M_FLEECE := 13
 const M_LYCRA := 14
 
 const CUT := 512          # UV.y: a peça é cortada por CUSTOM0.a
+const FINISH := 2048      # CUSTOM1.gba: acabamento, x e direção frontal
 const MARGIN := 0.014     # quanto da casca passa da borda (o corte por pixel acontece aí)
 const HIDE := 0.022       # o que está mais fundo que isso embaixo de uma peça some
 
@@ -203,30 +204,32 @@ static func cover_bottom(spec: Dictionary, j: Dictionary) -> PackedFloat32Array:
 
 ## Escreve uma peça como casca própria em `o`. `dist` = cobertura por vértice do corpo; `Vc`/`Nc` =
 ## superfície vestida; `lift` = quanto a casca sobe além dela (m), por vértice ou vazio.
-## `style` = {col, col2, mat, pattern, scale}. Devolve {map: índice do corpo -> índice em `o`}.
+## `style` = {col, col2, mat, pattern, scale}; `piece_spec` é a peça original do catálogo.
+## Devolve {map: índice do corpo -> índice em `o`}.
 static func shell(o: MO, j: Dictionary, Vc: PackedVector3Array, Nc: PackedVector3Array, dist: PackedFloat32Array,
-		lift: PackedFloat32Array, style: Dictionary) -> Dictionary:
+		lift: PackedFloat32Array, style: Dictionary, piece_spec: Dictionary) -> Dictionary:
 	var T := Cage.topo()
 	var nv2: int = T["nv2"]
 	var keep := PackedByteArray()
 	keep.resize(nv2)
 	for i in nv2:
 		keep[i] = 1 if dist[i] > -MARGIN else 0
-	# vértices usados: os cantos de todo quadrado com algum canto dentro da peça
+	# Uma face grossa na borda usa cantos que sua versão detalhada pode
+	# não referenciar. Inclui os cantos remapeados em todos os níveis.
 	var need := PackedByteArray()
 	need.resize(nv2)
-	var q: PackedInt32Array = T["quads"]
-	var nq := q.size() / 4
-	for f in nq:
-		var a := q[f * 4]
-		var b := q[f * 4 + 1]
-		var c := q[f * 4 + 2]
-		var d := q[f * 4 + 3]
-		if keep[a] + keep[b] + keep[c] + keep[d] > 0:
-			need[a] = 1
-			need[b] = 1
-			need[c] = 1
-			need[d] = 1
+	for level: String in ["quads", "quads1", "quads0"]:
+		var quad: PackedInt32Array = T[level]
+		for f in range(0, quad.size(), 4):
+			var a := quad[f]
+			var b := quad[f + 1]
+			var c := quad[f + 2]
+			var d := quad[f + 3]
+			if keep[a] + keep[b] + keep[c] + keep[d] > 0:
+				need[a] = 1
+				need[b] = 1
+				need[c] = 1
+				need[d] = 1
 	var H: float = j["H"]
 	var uvk: PackedFloat32Array = T["uvk"]
 	var tb: PackedInt32Array = T["bones"]
@@ -234,7 +237,16 @@ static func shell(o: MO, j: Dictionary, Vc: PackedVector3Array, Nc: PackedVector
 	var col: Color = style["col"]
 	var col2: Color = style.get("col2", col)
 	var mat: int = style["mat"]
-	var code := float(CUT + int(style.get("pattern", 0)))
+	var fam: PackedFloat32Array = T["fam"]
+	var upper := str(piece_spec.get("camada", "")) == "cima"
+	var tailored := bool(piece_spec.get("vinco", false))
+	var shirt_front := int(piece_spec.get("botoes", 0)) > 0
+	var packed_material := 1.0 if tailored else (2.0 if shirt_front and mat == M_CLOTH else 0.0)
+	# Relevo acompanha a folga; o limite é 0,32% da altura mesmo no moletom.
+	var relief := clampf(float(piece_spec.get("folga", 0.0)) * 0.31, 0.0, 0.0032) * H
+	if mat == M_LYCRA:
+		relief *= 0.25
+	var code := float(CUT + int(style.get("pattern", 0)) + (FINISH if packed_material > 0.0 else 0))
 	var has_lift := lift.size() == nv2
 	var base := o.verts.size()
 	var map := PackedInt32Array()
@@ -247,6 +259,9 @@ static func shell(o: MO, j: Dictionary, Vc: PackedVector3Array, Nc: PackedVector
 	var pb := PackedInt32Array()
 	var pw := PackedFloat32Array()
 	var pl := PackedFloat32Array()
+	var lb := PackedFloat32Array()
+	var smooth := PackedByteArray()
+	var scale := float(style.get("scale", 1.0))
 	var n := 0
 	for i in nv2:
 		if need[i] == 0:
@@ -256,10 +271,25 @@ static func shell(o: MO, j: Dictionary, Vc: PackedVector3Array, Nc: PackedVector
 		var p := Vc[i]
 		if has_lift:
 			p += Nc[i] * lift[i]
-		pv.append(p)
+		var coverage := dist[i]
+		var fold := 0.0
+		if coverage > 0.002 and relief > 0.0:
+			fold = _tailoring(fam, i * 9, upper, tailored, p.x / H, Nc[i].z)
+			# Gola/barra e cruzamento com a outra peça conservam o encaixe.
+			var clear := 1.0 - smoothstep(0.0, 0.0045 * H, lift[i]) if has_lift else 1.0
+			fold *= relief * clear * smoothstep(0.002, 0.022, coverage)
+			if shirt_front:
+				# Não cobrir o volume existente de botões.
+				fold *= lerpf(1.0, smoothstep(0.006, 0.025, absf(p.x) / H), smoothstep(0.2, 0.75, Nc[i].z))
+		pv.append(p + Nc[i] * fold)
 		pn.append(Nc[i])
 		pu.append(Vector2(mat, code))
 		pu2.append(Vector2(uvk[i] * H, -p.y))
+		lb.append(scale)
+		lb.append(packed_material)
+		lb.append(p.x)
+		lb.append(Nc[i].z)
+		smooth.append(1 if fold > 0.00007 else 0)
 		var k := i * 4
 		pb.append(tb[k])
 		pb.append(tb[k + 1])
@@ -284,16 +314,46 @@ static func shell(o: MO, j: Dictionary, Vc: PackedVector3Array, Nc: PackedVector
 	pc.resize(n)
 	pc.fill(col)
 	o.cols.append_array(pc)
-	var sm := PackedByteArray()
-	sm.resize(n)
-	sm.fill(0)
-	o.smooth.append_array(sm)
-	var lb := PackedFloat32Array()
-	lb.resize(n * 4)
-	lb.fill(float(style.get("scale", 1.0)))
+	o.smooth.append_array(smooth)
 	o.lay_bot.append_array(lb)
 	o.add_tris(Cage.tris(0, keep, 0, map), Cage.tris(1, keep, 0, map), Cage.tris(2, keep, 0, map))
 	return {"map": map}
+
+
+## Dobras largas da peça em repouso. Pesos das famílias suavizam ombro/virilha;
+## só desloca para fora, sem alterar pesos, índices, UV ou contagem de triângulos.
+static func _tailoring(fam: PackedFloat32Array, k: int, upper: bool, tailored: bool, nx: float, front: float) -> float:
+	var front_w := smoothstep(-0.08, 0.68, front)
+	var result := 0.0
+	if upper:
+		var torso := fam[k]
+		if torso > 0.0:
+			var h := fam[k + 1]
+			var side := smoothstep(0.022, 0.083, absf(nx))
+			var gather := smoothstep(2.0, 3.45, h) * (1.0 - smoothstep(5.6, 7.2, h))
+			var ridge := 0.5 + 0.5 * cos(h * 2.48 + absf(fam[k + 2]) * 3.2 + nx * 9.0)
+			result += torso * gather * side * (0.15 + 0.52 * ridge * ridge)
+		var arm := fam[k + 3]
+		if arm > 0.0:
+			var s := fam[k + 4]
+			var phase := fam[k + 5]
+			var elbow := smoothstep(2.8, 4.0, s) * (1.0 - smoothstep(5.7, 7.0, s))
+			var ridge := 0.5 + 0.5 * cos(s * 3.4 + 1.3 * sin(phase))
+			result += arm * elbow * (0.14 + 0.61 * ridge * ridge) * (0.42 + 0.58 * front_w)
+	else:
+		var leg := fam[k + 6]
+		if leg > 0.0:
+			var s := fam[k + 7]
+			var phase := fam[k + 8]
+			var knee := smoothstep(2.15, 3.55, s) * (1.0 - smoothstep(4.7, 6.0, s))
+			if tailored:
+				# Vinco acompanha a frente de cada perna, não o centro do corpo.
+				var crease := smoothstep(0.82, 1.0, front) * smoothstep(0.6, 1.8, s) * (1.0 - smoothstep(6.4, 7.7, s))
+				result += leg * (0.55 * crease + 0.23 * knee * (1.0 - front_w))
+			else:
+				var ridge := 0.5 + 0.5 * cos(s * 3.08 + sin(phase) * 1.8)
+				result += leg * knee * (0.16 + 0.69 * ridge * ridge) * (0.63 + 0.37 * front_w)
+	return clampf(result, 0.0, 1.0)
 
 
 ## Marca (1) os vértices do corpo que estão bem embaixo de uma peça opaca.

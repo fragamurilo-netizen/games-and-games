@@ -268,12 +268,51 @@ def atendimento():
     }
 
 
+def service_wing(d):
+    """Acrescenta 5 m a leste sem deslocar entrada, postos ou mobília já existentes."""
+    rows = d["planta"]
+    x = len(rows[0])
+    z_bath = next(i for i, row in enumerate(rows) if row[-1] == "O")
+    z_hr = next(i for i in range(z_bath, len(rows)) if rows[i][-1] != "O")
+    assert z_bath >= 5 and len(rows) - z_hr >= 6
+    d["planta"] = [r + ("J" if i < z_bath else "O" if i < z_hr else "H") * 5 for i, r in enumerate(rows)]
+    bathroom = d["salas"]["B"]
+    bathroom["navegacao"] = "banheiro"
+    bathroom["nome"] = "Banheiro 1"
+    d["salas"]["J"] = {**bathroom, "nome": "Banheiro 2"}
+    d["salas"]["H"] = {"nome": "Recursos Humanos", "piso": "carpete_reuniao", "parede": "tinta_gelo",
+                           "luz": "#fff2e4", "navegacao": "rh"}
+    d["sem_janela"].extend(["J", "H"])
+    # Na advocacia, a porta antiga de B desembocava dentro de uma estante.
+    # Move o vão para o corredor já livre, sem deslocar os móveis existentes.
+    if rows[0].startswith("P"):
+        for door in d["portas"]:
+            if door["c"] == [29, z_bath - 1] and door["lado"] == "s":
+                door["c"] = [x - 1, z_bath - 1]
+                break
+    d["portas"].extend([
+        {"c": [x + 2, z_bath - 1], "lado": "s", "larg": 1.0},
+        {"c": [x + 2, z_hr], "lado": "n", "larg": 1.0},
+    ])
+    d["moveis"].extend([
+        {"m": "bancada_pia", "p": [x + 2.5, 0.35], "r": 0},
+        {"m": "cabine", "p": [x + 0.92, 2.05], "r": 90},
+        {"m": "cabine", "p": [x + 0.92, 4.05], "r": 90},
+        {"m": "balcao_rh", "p": [x + 2.5, z_hr + 3.7], "r": 0},
+        {"m": "arquivo", "p": [x + 0.45, z_hr + 4.75], "r": 90},
+        {"m": "arquivo", "p": [x + 1.25, z_hr + 5.40], "r": 180},
+        {"m": "poltrona", "p": [x + 4.42, z_hr + 1.25], "r": 270},
+        {"m": "planta_alta", "p": [x + 4.42, z_hr + 4.95], "r": 0},
+    ])
+    return d
+
+
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     out = os.path.join(here, "..", "..", "data", "escritorios")
     os.makedirs(out, exist_ok=True)
     for name, fn in (("agencia", agencia), ("advocacia", advocacia), ("atendimento", atendimento)):
-        d = fn()
+        d = service_wing(fn())
         with open(os.path.join(out, name + ".json"), "w", encoding="utf-8") as f:
             json.dump(d, f, ensure_ascii=False, indent=1)
         n_desks = sum(1 for m in d["moveis"] if m.get("id", "").startswith(("mesa_", "baia_")))

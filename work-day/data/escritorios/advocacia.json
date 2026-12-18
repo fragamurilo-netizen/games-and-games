@@ -3,30 +3,30 @@
  "andar": 18,
  "pe_direito": 3.1,
  "planta": [
-  "PPPPPPQQQQQQUUUUUUCCCCCCCCCBBBBB",
-  "PPPPPPQQQQQQUUUUUUCCCCCCCCCBBBBB",
-  "PPPPPPQQQQQQUUUUUUCCCCCCCCCBBBBB",
-  "PPPPPPQQQQQQUUUUUUCCCCCCCCCBBBBB",
-  "PPPPPPQQQQQQUUUUUUCCCCCCCCCBBBBB",
-  "PPPPPPQQQQQQUUUUUUCCCCCCCCCBBBBB",
-  "PPPPPPQQQQQQUUUUUUCCCCCCCCCBBBBB",
-  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
-  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
-  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
-  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
-  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
-  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
-  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
-  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
-  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
-  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
-  "RRRRRRRRRRMMMMMMMMMMKKKKKKAAAAAA",
-  "RRRRRRRRRRMMMMMMMMMMKKKKKKAAAAAA",
-  "RRRRRRRRRRMMMMMMMMMMKKKKKKAAAAAA",
-  "RRRRRRRRRRMMMMMMMMMMKKKKKKAAAAAA",
-  "RRRRRRRRRRMMMMMMMMMMKKKKKKAAAAAA",
-  "RRRRRRRRRRMMMMMMMMMMKKKKKKAAAAAA",
-  "RRRRRRRRRRMMMMMMMMMMKKKKKKAAAAAA"
+  "PPPPPPQQQQQQUUUUUUCCCCCCCCCBBBBBJJJJJ",
+  "PPPPPPQQQQQQUUUUUUCCCCCCCCCBBBBBJJJJJ",
+  "PPPPPPQQQQQQUUUUUUCCCCCCCCCBBBBBJJJJJ",
+  "PPPPPPQQQQQQUUUUUUCCCCCCCCCBBBBBJJJJJ",
+  "PPPPPPQQQQQQUUUUUUCCCCCCCCCBBBBBJJJJJ",
+  "PPPPPPQQQQQQUUUUUUCCCCCCCCCBBBBBJJJJJ",
+  "PPPPPPQQQQQQUUUUUUCCCCCCCCCBBBBBJJJJJ",
+  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+  "RRRRRRRRRRMMMMMMMMMMKKKKKKAAAAAAHHHHH",
+  "RRRRRRRRRRMMMMMMMMMMKKKKKKAAAAAAHHHHH",
+  "RRRRRRRRRRMMMMMMMMMMKKKKKKAAAAAAHHHHH",
+  "RRRRRRRRRRMMMMMMMMMMKKKKKKAAAAAAHHHHH",
+  "RRRRRRRRRRMMMMMMMMMMKKKKKKAAAAAAHHHHH",
+  "RRRRRRRRRRMMMMMMMMMMKKKKKKAAAAAAHHHHH",
+  "RRRRRRRRRRMMMMMMMMMMKKKKKKAAAAAAHHHHH"
  ],
  "salas": {
   "P": {
@@ -54,10 +54,11 @@
    "luz": "#ffdcb0"
   },
   "B": {
-   "nome": "Banheiro",
+   "nome": "Banheiro 1",
    "piso": "porcelanato_banheiro",
    "parede": "marmore_travertino",
-   "luz": "#f6f4ef"
+   "luz": "#f6f4ef",
+   "navegacao": "banheiro"
   },
   "O": {
    "nome": "Salão dos associados",
@@ -88,6 +89,20 @@
    "piso": "taco_nogueira",
    "parede": "lambri",
    "luz": "#ffe0b8"
+  },
+  "J": {
+   "nome": "Banheiro 2",
+   "piso": "porcelanato_banheiro",
+   "parede": "marmore_travertino",
+   "luz": "#f6f4ef",
+   "navegacao": "banheiro"
+  },
+  "H": {
+   "nome": "Recursos Humanos",
+   "piso": "carpete_reuniao",
+   "parede": "tinta_gelo",
+   "luz": "#fff2e4",
+   "navegacao": "rh"
   }
  },
  "vidro": [
@@ -115,7 +130,9 @@
   ]
  ],
  "sem_janela": [
-  "B"
+  "B",
+  "J",
+  "H"
  ],
  "portas": [
   {
@@ -152,7 +169,7 @@
   },
   {
    "c": [
-    29,
+    31,
     6
    ],
    "lado": "s",
@@ -190,6 +207,22 @@
    "lado": "s",
    "larg": 2.0,
    "entrada": true
+  },
+  {
+   "c": [
+    34,
+    6
+   ],
+   "lado": "s",
+   "larg": 1.0
+  },
+  {
+   "c": [
+    34,
+    17
+   ],
+   "lado": "n",
+   "larg": 1.0
   }
  ],
  "moveis": [
@@ -879,6 +912,70 @@
    "mat": {
     "estofado": "couro_preto"
    }
+  },
+  {
+   "m": "bancada_pia",
+   "p": [
+    34.5,
+    0.35
+   ],
+   "r": 0
+  },
+  {
+   "m": "cabine",
+   "p": [
+    32.92,
+    2.05
+   ],
+   "r": 90
+  },
+  {
+   "m": "cabine",
+   "p": [
+    32.92,
+    4.05
+   ],
+   "r": 90
+  },
+  {
+   "m": "balcao_rh",
+   "p": [
+    34.5,
+    20.7
+   ],
+   "r": 0
+  },
+  {
+   "m": "arquivo",
+   "p": [
+    32.45,
+    21.75
+   ],
+   "r": 90
+  },
+  {
+   "m": "arquivo",
+   "p": [
+    33.25,
+    22.4
+   ],
+   "r": 180
+  },
+  {
+   "m": "poltrona",
+   "p": [
+    36.42,
+    18.25
+   ],
+   "r": 270
+  },
+  {
+   "m": "planta_alta",
+   "p": [
+    36.42,
+    21.95
+   ],
+   "r": 0
   }
  ]
 }

@@ -991,5 +991,6 @@
     ]
    }
   ]
- }
+ },
+ "balcao_rh": {"forma": "balcao_recepcao", "mat": {"corpo": "mesa_carvalho", "tampo": "pedra_bancada", "cadeira": "tecido_cadeira"}, "bloqueia": [[-1.25, -0.4, 1.25, 0.35]], "vagas": [{"tag": "rh", "p": [-0.6, -0.92], "giro": 0, "pose": "em_pe_falando", "entrada": [-0.6, -1.24]}, {"tag": "rh", "p": [0.6, -0.92], "giro": 0, "pose": "em_pe_falando", "entrada": [0.6, -1.24]}]}
 }

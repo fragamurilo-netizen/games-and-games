@@ -10,6 +10,7 @@ signal action_request(id: String, action: String)
 signal follow_request(id: String)
 signal edit_request(id: String)
 signal boss_desk_request
+signal desk_request(desk: String)
 signal next_day_request
 signal event_choice(index: int)
 
@@ -26,6 +27,8 @@ var speed_i := 1
 var _top: Label
 var _money: Label
 var _style: Label
+var _coffee_btn: Button
+var _destinations: MenuButton
 var _speed_btns: Array = []
 var _projects: VBoxContainer
 var _feed: VBoxContainer
@@ -74,6 +77,27 @@ func _ready() -> void:
 	desk.text = "Voltar pra sua mesa"
 	desk.pressed.connect(func() -> void: boss_desk_request.emit())
 	hb.add_child(desk)
+	var pc := Button.new()
+	pc.text = "Seu computador"
+	pc.pressed.connect(func() -> void: desk_request.emit(DeskInteractions.OWN_DESK))
+	hb.add_child(pc)
+	_coffee_btn = Button.new()
+	_coffee_btn.visible = false
+	_coffee_btn.pressed.connect(func() -> void:
+		if sim != null and not modal_open() and sim.pending_event.is_empty() and not sim.day_over:
+			if not sim.boss_drink_coffee():
+				sim.boss_cancel_coffee())
+	hb.add_child(_coffee_btn)
+	_destinations = MenuButton.new()
+	_destinations.text = "Locais"
+	_destinations.get_popup().id_pressed.connect(func(i: int) -> void:
+		if sim == null or modal_open():
+			return
+		var room := str(_destinations.get_popup().get_item_metadata(i))
+		var why := sim.boss_go_service(room)
+		if why != "":
+			sim._feed("Não deu: " + why))
+	hb.add_child(_destinations)
 	for i in 5:
 		var b := Button.new()
 		b.text = ["❚❚", "▶", "▶▶", "▶▶▶", "▶▶▶▶"][i]
@@ -147,6 +171,12 @@ func _ready() -> void:
 
 func bind(s: OfficeSim) -> void:
 	sim = s
+	var menu := _destinations.get_popup()
+	menu.clear()
+	for site: Dictionary in sim.internal_destinations():
+		menu.add_item(site["name"])
+		menu.set_item_metadata(menu.item_count - 1, site["room"])
+	_destinations.visible = menu.item_count > 0
 	sim.feed.connect(func(_t: String, _k: String, _w: String) -> void: _fill_feed())
 	sim.event_ready.connect(show_event)
 	sim.day_ended.connect(show_report)
@@ -214,6 +244,10 @@ func _process(delta: float) -> void:
 	_money.text = "Caixa R$ %s" % OfficeSim._money(sim.money)
 	_money.add_theme_color_override("font_color", Color(0.6, 0.95, 0.6) if sim.money >= 0 else Color(1, 0.45, 0.4))
 	_style.text = "Fama: %s" % sim.style_label()
+	var mug := not (sim.boss.get("coffee", {}) as Dictionary).is_empty()
+	_coffee_btn.visible = mug or sim._coffee_active()
+	_coffee_btn.text = "Beber café" if mug else "Cancelar café"
+	_coffee_btn.tooltip_text = "Xícara entregue" if mug else "Pedido de café a caminho"
 	_refresh_t -= delta
 	if _refresh_t <= 0.0:
 		_refresh_t = 0.5
@@ -346,6 +380,11 @@ func _fill_panel(force: bool) -> void:
 	edit.pressed.connect(func() -> void: edit_request.emit(e.id))
 	fb.add_child(edit)
 	_panel_box.add_child(fb)
+	if not e.gone() and e.mesa != "":
+		var workstation := Button.new()
+		workstation.text = "Ver computador e objetos da mesa"
+		workstation.pressed.connect(func() -> void: desk_request.emit(e.mesa))
+		_panel_box.add_child(workstation)
 	_panel_box.add_child(_bar("Humor", e.v("humor")))
 	_panel_box.add_child(_bar("Estresse", e.v("estresse"), false))
 	_panel_box.add_child(_bar("Energia", e.v("energia")))

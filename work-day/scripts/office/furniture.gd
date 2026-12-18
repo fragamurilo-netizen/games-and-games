@@ -166,6 +166,7 @@ static func _monitor(c: Dictionary, x: float, z: float, y: float, yaw := 0.0, w 
 	var sw := (w - 0.025) * 0.5
 	var sh := (hh - 0.03) * 0.5
 	var center := Vector3(0, 0.12 + hh * 0.5 + 0.065, -0.0044)
+	register_interaction(c, "", b * center)
 	var style := posmod(hash(str((c["f"] as Dictionary).get("id", "mesa"))), 3)
 	mb.quad(b * (center + Vector3(-sw, -sh, 0)), b * (center + Vector3(sw, -sh, 0)),
 		b * (center + Vector3(sw, sh, 0)), b * (center + Vector3(-sw, sh, 0)),
@@ -182,6 +183,14 @@ static func _laptop(c: Dictionary, x: float, z: float, y: float, yaw := 0.0) -> 
 	var lid := b * Transform3D(Basis(Vector3.RIGHT, -0.25), Vector3(0, 0.016, -0.11))
 	mb.rbox(lid * Transform3D(Basis.IDENTITY, Vector3(0, 0.11, 0)), Vector3(0.33, 0.22, 0.008), 0.004, al)
 	mb.box(lid * Transform3D(Basis.IDENTITY, Vector3(0, 0.11, 0.0045)), Vector3(0.3, 0.19, 0.002), _s("tela_monitor"))
+
+
+static func register_interaction(c: Dictionary, item: String, position: Vector3) -> void:
+	var desk := str((c["f"] as Dictionary).get("id", ""))
+	var context: Dictionary = c["ctx"]
+	if desk != "" and context.has("desk_targets"):
+		var targets: Array = context["desk_targets"]
+		targets.append({"desk": desk, "item": item, "position": position})
 
 
 static func _keyboard(c: Dictionary, x: float, z: float, y: float, yaw := 0.0) -> void:

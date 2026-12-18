@@ -18,6 +18,10 @@ var _menu: Control
 var _boss_sex := "m"
 var _light_t := 0.0
 var _lights_on := false
+var desk_state := DeskInteractions.new()
+var desk_targets: Array = []
+var _desk_overlay: DeskOverlay
+var _desk_speed := 1
 
 
 func _ready() -> void:
@@ -110,7 +114,7 @@ func _show_menu() -> void:
 		cv.add_child(ed)
 		cards.add_child(p)
 	var help := Label.new()
-	help.text = "Clique em alguém para ver a ficha e agir · clique no chão para andar · botão direito gira · roda aproxima · WASD move a câmera · espaço pausa"
+	help.text = "Clique em alguém para ver a ficha e agir · clique no chão para andar · botão direito gira · roda aproxima · WASD move a câmera · E usa mesa próxima · espaço pausa"
 	help.add_theme_color_override("font_color", Color(0.6, 0.63, 0.68))
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(help)
@@ -134,7 +138,8 @@ func _start(company_id: String) -> void:
 	for e in sim.staff:
 		if e.mesa != "":
 			donos[e.mesa] = e.desk_owner()
-	builder.build(sim.layout, {"empresa_nome": sim.company.get("nome", ""), "andar": int(sim.layout.data.get("andar", 10)), "donos": donos})
+	builder.build(sim.layout, {"empresa_nome": sim.company.get("nome", ""), "andar": int(sim.layout.data.get("andar", 10)), "donos": donos, "desk_targets": desk_targets})
+	desk_state.setup(sim, desk_targets)
 	rig = CameraRig.new()
 	add_child(rig)
 	rig.bounds = AABB(Vector3(-2, 0, -2), Vector3(sim.layout.W + 4, 3, sim.layout.D + 4))
@@ -151,6 +156,7 @@ func _start(company_id: String) -> void:
 	add_child(boss_w)
 	boss_w.setup_boss(sim)
 	boss_w.position = sim.boss["pos"]
+	rig.configure_player(boss_w, sim.layout)
 	hud = Hud.new()
 	add_child(hud)
 	hud.bind(sim)
@@ -159,8 +165,10 @@ func _start(company_id: String) -> void:
 	hud.action_request.connect(_act)
 	hud.follow_request.connect(func(id: String) -> void:
 		if workers.has(id):
+			rig.set_mode(CameraRig.Mode.GERENCIAL)
 			rig.follow = workers[id])
 	hud.edit_request.connect(_open_person_editor)
+	hud.desk_request.connect(_open_desk)
 	hud.boss_desk_request.connect(func() -> void: sim.boss_go_desk())
 	hud.next_day_request.connect(func() -> void:
 		sim.next_day()
@@ -177,6 +185,8 @@ var _speed_before := 1
 
 
 func _editor_layer() -> CanvasLayer:
+	if rig != null:
+		rig.set_world_input_blocked(true)
 	var cl := CanvasLayer.new()
 	cl.layer = 20
 	add_child(cl)
@@ -204,7 +214,7 @@ func _open_cast_editor(cid: String) -> void:
 
 func _open_person_editor(id: String) -> void:
 	var e: Employee = sim.by_id.get(id)
-	if e == null or _editor != null:
+	if e == null or _editor != null or _desk_overlay != null:
 		return
 	_speed_before = hud.speed_i
 	hud.set_speed(0)
@@ -233,8 +243,53 @@ func _act(id: String, action: String) -> void:
 		sim._feed("Não deu: " + why, "info", id)
 
 
+func _open_desk(desk: String, item := "") -> void:
+	if sim == null or hud.modal_open() or _editor != null or _desk_overlay != null or not sim.pending_event.is_empty():
+		return
+	if not desk_state.has_desk(desk):
+		sim._feed("Não há um computador associado a esta mesa.")
+		return
+	var items := PackedStringArray()
+	for target: Dictionary in desk_targets:
+		var name := str(target["item"])
+		if target["desk"] == desk and name != "" and not items.has(name):
+			items.append(name)
+	_desk_speed = hud.speed_i
+	hud.set_speed(0)
+	rig.set_world_input_blocked(true)
+	_desk_overlay = DeskOverlay.new()
+	add_child(_desk_overlay)
+	_desk_overlay.closed.connect(_close_desk)
+	_desk_overlay.open_desk(desk_state, desk, items, item)
+
+
+func _close_desk() -> void:
+	if _desk_overlay == null:
+		return
+	_desk_overlay.queue_free()
+	_desk_overlay = null
+	# Se a pessoa solicitou caminhar pela ficha enquanto pausado, conserva a pausa.
+	hud.set_speed(_desk_speed)
+
+
+func _nearest_desk() -> String:
+	var p: Vector3 = sim.boss["pos"]
+	var best := ""
+	var distance := INF
+	for target: Dictionary in desk_targets:
+		var d := str(target["desk"])
+		if target["item"] != "" or not desk_state.has_desk(d) or not desk_state.near(d):
+			continue
+		var at: Vector3 = target["position"]
+		var dsq := p.distance_squared_to(Vector3(at.x, 0, at.z))
+		if dsq < distance:
+			distance = dsq
+			best = d
+	return best
+
+
 func _on_click(p: Vector2) -> void:
-	if sim == null or hud.over_ui(p) or hud.modal_open():
+	if sim == null or hud.over_ui(p) or hud.modal_open() or _desk_overlay != null or _editor != null:
 		return
 	var cam := rig.cam
 	var best := ""
@@ -244,12 +299,25 @@ func _on_click(p: Vector2) -> void:
 		if not w.visible:
 			continue
 		var c := w.global_position + Vector3(0, 1.0, 0)
-		if cam.is_position_behind(c):
+		if cam.is_position_behind(c) or not rig.interaction_visible(c):
 			continue
 		var d := w.screen_point(cam).distance_to(p)
 		if d < bd:
 			bd = d
 			best = id
+	var object_hit: Dictionary = {}
+	var screen_dist := minf(bd * 0.72, 16.0)
+	for target: Dictionary in desk_targets:
+		var cp: Vector3 = target["position"]
+		if cam.is_position_behind(cp) or not rig.interaction_visible(cp) or not desk_state.has_desk(target["desk"]):
+			continue
+		var dist := cam.unproject_position(cp).distance_to(p)
+		if dist < screen_dist:
+			screen_dist = dist
+			object_hit = target
+	if not object_hit.is_empty():
+		_open_desk(object_hit["desk"], object_hit["item"])
+		return
 	if best != "":
 		_select(best)
 		return
@@ -263,15 +331,23 @@ func _on_click(p: Vector2) -> void:
 		return
 	var hit := from + dir * t
 	var cell := sim.layout.to_cell(hit)
-	if sim.layout.nav.is_in_boundsv(cell):
+	if sim.layout.nav.is_in_boundsv(cell) and rig.interaction_visible(hit + Vector3.UP * 0.08):
 		sim.boss_walk_to(hit)
 		rig.follow = null
 	_select("")
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if _desk_overlay != null or _editor != null:
+		return
 	if e is InputEventKey and e.pressed and not e.echo and hud != null:
 		match (e as InputEventKey).keycode:
+			KEY_E:
+				if not hud.modal_open() and sim.pending_event.is_empty():
+					var desk := _nearest_desk()
+					if desk != "":
+						_open_desk(desk)
+						get_viewport().set_input_as_handled()
 			KEY_SPACE:
 				hud.set_speed(0 if speed > 0.0 else 1)
 			KEY_1, KEY_2, KEY_3, KEY_4:
@@ -284,12 +360,17 @@ func _unhandled_input(e: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if sim == null:
 		return
-	var sp := speed if not hud.modal_open() and sim.pending_event.is_empty() else 0.0
+	var world_blocked := hud.modal_open() or _editor != null or _desk_overlay != null or not sim.pending_event.is_empty()
+	var sp := speed if not world_blocked else 0.0
+	rig.set_world_input_blocked(world_blocked)
+	rig.step_player_navigation(sim, delta, sp > 0.0)
 	var dm := delta * sp * MIN_PER_SEC
 	while dm > 0.0:
 		var step := minf(dm, 0.5)
 		sim.tick(step)
 		dm -= step
+	if sp > 0.0:
+		desk_state.tick()
 	var anim_dt := delta * maxf(sp, 0.0001) if sp > 0.0 else delta * 0.35
 	for w: Worker in workers.values():
 		w.tick(anim_dt, delta)

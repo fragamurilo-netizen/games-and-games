@@ -78,7 +78,8 @@
    "fala_chefe": "chefe.mandar_cafe",
    "reacoes": [
      {"id": "vai", "peso": "0.7 + medo * 0.8 + (1.0 - t_orgulho) * 0.8", "consequencia": "vai_cafe", "fala": "vai_cafe", "texto": "{nome} foi buscar o seu café."},
-     {"id": "vai_ofendido", "peso": "t_orgulho * 1.2 + vezes * 0.3", "consequencia": "vai_cafe", "fala": "vai_cafe_ofendido", "efeitos": {"simpatia": -6, "satisfacao": -4}, "texto": "{nome} foi buscar o café com cara de quem não estudou pra isso."}
+     {"id": "vai_ofendido", "peso": "t_orgulho * 1.2 + vezes * 0.3", "consequencia": "vai_cafe", "fala": "vai_cafe_ofendido", "efeitos": {"simpatia": -6, "satisfacao": -4}, "texto": "{nome} foi buscar o café com cara de quem não estudou pra isso."},
+     {"id": "recusa", "peso": "max(0.0, estresse * 0.8 + t_orgulho * 0.25 - medo * 0.5 - 0.5)", "efeitos": {"simpatia": -1}, "texto": "{nome} disse que não pode buscar seu café agora."}
    ]},
 
   {"id": "xingar", "nome": "Xingar", "grupo": "duro", "minutos": 3, "cooldown": 30,
@@ -90,7 +91,7 @@
      {"id": "engole", "peso": "0.6 + medo * 1.4 + (1.0 - t_orgulho) * 0.6", "fala": "engole", "texto": "{nome} engoliu seco e baixou a cabeça."},
      {"id": "chora", "peso": "0.2 + (1.0 - humor) * 1.0 + t_empatia * 0.4 - t_orgulho * 0.6", "consequencia": "chora", "fala": "chora", "texto": "{nome} saiu em direção ao banheiro com os olhos cheios."},
      {"id": "revida", "peso": "t_temperamento * 1.5 + t_orgulho * 0.8 + vezes * 0.2 - medo * 1.2", "consequencia": "revida", "fala": "revida", "efeitos": {"simpatia": -8}, "texto": "{nome} xingou de volta, na frente de todo mundo."},
-     {"id": "queixa", "peso": "-0.4 + t_etica * 0.9 + vezes * 0.5 + (1.0 - medo) * 0.4", "consequencia": "queixa_rh", "fala": "queixa", "texto": "{nome} foi direto falar com o RH."},
+     {"id": "queixa", "peso": "-0.4 + t_etica * 0.9 + vezes * 0.5 + (1.0 - medo) * 0.4", "consequencia": "queixa_rh", "fala": "queixa", "texto": "{nome} decidiu registrar a situação com o RH."},
      {"id": "demite_se", "peso": "-1.2 + (1.0 - t_lealdade) * 0.8 + t_orgulho * 0.6 + vezes * 0.5 + (1.0 - satisfacao) * 0.8", "consequencia": "pede_demissao", "fala": "demite_se", "texto": "{nome} disse que não trabalha mais pra você."}
    ]},
 
@@ -193,5 +194,6 @@
      {"id": "sai_calado", "peso": "0.6 + t_disciplina * 0.4", "consequencia": "demitido", "fala": "demitido", "texto": "{nome} recolheu as coisas e saiu."},
      {"id": "barraco", "peso": "t_temperamento * 1.2 + t_orgulho * 0.4", "consequencia": "demitido", "fala": "barraco", "texto": "{nome} saiu gritando que vai te processar."},
      {"id": "chora", "peso": "0.2 + (1.0 - t_orgulho) * 0.6", "consequencia": "demitido", "fala": "chora", "texto": "{nome} saiu chorando."}
-   ]}
+   ]},
+  {"id": "mandar_rh", "nome": "Encaminhar ao RH", "grupo": "conversa", "minutos": 1, "cooldown": 60, "reacoes": [{"id": "vai", "peso": "1", "consequencia": "vai_rh", "texto": "{nome} recebeu o encaminhamento ao RH."}]}
 ]

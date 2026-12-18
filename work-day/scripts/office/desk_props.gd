@@ -50,20 +50,29 @@ static func draw(c: Dictionary, dono: Dictionary, baia: bool) -> void:
 					continue
 				var wx: float = wall_slots.pop_front()
 				_on_panel(c, it, wx, cores, rng)
+				_register(c, it, wx, 1.0, -0.388)
 			"tenis_chao":
 				if not floor_slots.is_empty():
-					_sneakers(c, floor_slots.pop_front() as Vector2, rng)
+					var shoe: Vector2 = floor_slots.pop_front()
+					_sneakers(c, shoe, rng)
+					_register(c, it, shoe.x, 0.06, shoe.y)
 			_:
 				if top_slots.is_empty():
 					continue
 				var p: Vector2 = top_slots.pop_front()
 				_on_top(c, it, p, cores, dono, rng)
+				_register(c, it, p.x, TOP + 0.08, p.y)
 	# bolsa ou mochila no chão ao lado da cadeira
 	if rng.randf() < 0.75:
 		for v: Dictionary in Furniture._vagas(c, "trabalhar"):
 			var vp: Array = v["p"]
 			_bag(c, float(vp[0]) + 0.42, float(vp[1]) - 0.05, str(dono.get("sexo", "m")) == "f", rng)
 			break
+
+
+static func _register(c: Dictionary, item: String, x: float, y: float, z: float) -> void:
+	if DeskInteractions.ITEM_LABELS.has(item):
+		Furniture.register_interaction(c, item, Furniture._t(c, x, y, z).origin)
 
 
 static func vacant(c: Dictionary, baia: bool) -> void:

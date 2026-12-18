@@ -24,6 +24,10 @@ func _process(_dt: float) -> void:
 	# Label3D não passa pelo shader de recorte; some junto com a parede em que está preso.
 	if cut_labels.is_empty():
 		return
+	if not CameraRig.cutaway_enabled:
+		for lbl in cut_labels:
+			lbl.visible = true
+		return
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
