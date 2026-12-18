@@ -76,6 +76,30 @@ static var _serial := 0
 var plate := ""
 
 
+static var _dirt_n := 0
+
+
+## Quanto pó e barro este veículo carrega: a maioria limpa ou com um pó leve, alguns bem sujos;
+## caminhão e moto de trilha sempre um pouco, viatura e ambulância quase sempre limpas.
+## Sequência fixa (razão áurea), sem mexer no gerador de sorteios do trânsito.
+func _pick_dirt() -> float:
+	var cls := String(def.get("classe", ""))
+	if not cls in ["carro", "onibus", "caminhao", "moto"]:
+		return 0.0
+	_dirt_n += 1
+	var r := fposmod(_dirt_n * 0.6180339 + 0.13, 1.0)
+	var d := 0.0
+	if r >= 0.85:
+		d = lerpf(0.55, 0.9, (r - 0.85) / 0.15)
+	elif r >= 0.4:
+		d = lerpf(0.15, 0.45, (r - 0.4) / 0.45)
+	if cls == "caminhao" or kind.contains("trail"):
+		d = maxf(d, 0.3) + 0.15
+	if is_police or service in ["ambulancia", "bombeiros"]:
+		d *= 0.35
+	return clampf(d, 0.0, 1.0)
+
+
 ## Permutação do espaço LLLNLNN. Não usa o gerador de sorteios do trânsito.
 static func _next_plate() -> String:
 	_serial += 1
@@ -101,6 +125,9 @@ func setup(vdef: Dictionary, col: Color, extra := {}) -> void:
 	name = "%s_%d" % [kind, get_instance_id()]
 	parts = VehicleCache.build(vdef, col, extra)   # molde reaproveitado (ver vehicle_cache.gd)
 	add_child(parts.root)
+	var dirt := _pick_dirt()
+	if dirt > 0.0:
+		parts.set_dirt(dirt)
 	if def.get("classe") == "carro":
 		plate = _next_plate()
 		for region in ["frente", "tras"]:
@@ -211,14 +238,12 @@ func set_brake(on: bool) -> void:
 	if on == braking:
 		return
 	braking = on
-	parts.brake_mat.emission_energy_multiplier = 2.5 if on else (0.9 if lights_on else 0.3)
+	parts.set_lights(3.0 if lights_on else 0.0, 2.5 if on else (0.9 if lights_on else 0.3))
 
 
 func set_lights(on: bool) -> void:
 	lights_on = on
-	parts.head_mat.emission_energy_multiplier = 3.0 if on else 0.0
-	if not braking:
-		parts.brake_mat.emission_energy_multiplier = 0.9 if on else 0.3
+	parts.set_lights(3.0 if on else 0.0, 2.5 if braking else (0.9 if on else 0.3))
 
 
 func spin_wheels(dist: float) -> void:

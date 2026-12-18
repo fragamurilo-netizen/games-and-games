@@ -26,6 +26,13 @@ var _getup_t := 0.0                  # levantando (segura a pessoa no lugar até
 var _getup_pos := Vector3.ZERO
 const MAX_RAGDOLLS := 14
 static var _active_ragdolls := 0
+## Nível de detalhe da animação: a câmera é lida uma vez por quadro (por quem rodar primeiro) e
+## cada corpo escolhe o seu nível pelo tamanho na tela e pela distância do foco (ver HumanAnimator.lod).
+static var _lod_frame := -1
+static var _lod_cam: Camera3D
+static var _lod_focus := Vector3.ZERO
+static var _lod_rect := Rect2()
+static var _lod_vh := 720.0
 
 
 var weapon_def: Dictionary = {}     # arma na mão (policial, soldado de facção, morador armado)
@@ -104,6 +111,8 @@ func has_key_for(building: Node, unit: String) -> bool:
 
 func _process(delta: float) -> void:
 	var p := person
+	if anim:
+		anim.lod = _anim_lod()
 	if has_meta("dano"):
 		var wd: Wounds = get_meta("dano")
 		wd.tick(delta)
@@ -186,6 +195,49 @@ func _process(delta: float) -> void:
 		anim.seat_h = p.seat
 		anim.lie_h = p.seat
 	anim.update(delta)
+
+
+static func _lod_view(vp: Viewport) -> void:
+	_lod_cam = vp.get_camera_3d() if vp else null
+	if _lod_cam == null:
+		return
+	var r := vp.get_visible_rect()
+	_lod_vh = maxf(r.size.y, 1.0)
+	_lod_rect = r.grow(r.size.y * 0.12)    # folga: quem está na beirada já anima direito
+	var rig := _lod_cam.get_parent() as CameraRig
+	_lod_focus = rig.focus if rig else _lod_cam.global_position
+
+
+func _anim_lod() -> int:
+	return lod_for(anim, global_position, head_h, get_viewport())
+
+
+## 0 = perto da câmera (rosto e dedos), 1 = todo quadro, 2/3 = pula quadros, 4 = fora da tela.
+static func lod_for(an: HumanAnimator, pos: Vector3, h: float, vp: Viewport) -> int:
+	var fr := Engine.get_process_frames()
+	if fr != _lod_frame:
+		_lod_frame = fr
+		_lod_view(vp)
+	if _lod_cam == null or not is_instance_valid(_lod_cam):
+		return 0
+	var c := pos + Vector3(0, h * 0.5, 0)
+	if _lod_cam.is_position_behind(c) or not _lod_rect.has_point(_lod_cam.unproject_position(c)):
+		return 4
+	var px_m := 0.0
+	if _lod_cam.projection == Camera3D.PROJECTION_ORTHOGONAL:
+		px_m = _lod_vh / maxf(_lod_cam.size, 0.1)
+	else:
+		var dc := maxf(_lod_cam.global_position.distance_to(c), 0.1)
+		px_m = _lod_vh / (2.0 * dc * tan(deg_to_rad(_lod_cam.fov) * 0.5))
+	var px := h * px_m
+	var d := Vector2(c.x - _lod_focus.x, c.z - _lod_focus.z).length()
+	# quem conversa perto do foco (ou olha para o interlocutor) mantém o rosto
+	if px >= 140.0 or an.get("focused") == true or (an.talking and d < 22.0):
+		return 0
+	var lvl := 1 if d < 22.0 else (2 if d < 45.0 else 3)
+	if px < 36.0:
+		lvl = maxi(lvl, 2)
+	return lvl
 
 
 func _idle_pose(p: Person) -> String:

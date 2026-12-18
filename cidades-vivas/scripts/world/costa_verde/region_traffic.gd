@@ -70,6 +70,7 @@ class RCar:
 	var wait := 0.0              # parado esperando a vez (s)
 	var blocked := 0.0           # parado atrás de algo que não anda (s)
 	var honk_cd := 0.0
+	var make_way_t := 0.0        # em chamado, parado atrás de gente na rua (s)
 	var stopped_j := -1          # já parou no PARE deste cruzamento
 	var bypass := false
 	var filtering := false
@@ -895,6 +896,15 @@ func _sense(c: RCar, near: bool) -> void:
 			yield_now = true
 	if c.duty != "":
 		yield_now = false
+		# gente parada na frente da viatura ou da ambulância: depois de um instante ouve a sirene e
+		# a buzina e sai para o lado (sem isso o chamado ficava parado atrás de quem estava na rua)
+		if (c.lead_kind == K_PED or c.lead_kind == K_CHILD) and c.gap < 5.0 and c.spd < 1.0:
+			c.make_way_t += sdt
+			if c.make_way_t > 1.5:
+				c.make_way_t = 0.0
+				_make_way(c)
+		else:
+			c.make_way_t = 0.0
 	if yield_now != c.yielding and not c.bypass:
 		c.yielding = yield_now
 		c.shift_target = 0.9 if yield_now else 0.0
@@ -968,6 +978,39 @@ func _rear_clear(c: RCar, ds: float, k: float) -> bool:
 		if absf(rel.dot(r) - ds) < 1.7 and o.v.global_transform.basis.z.dot(f) > 0.5:
 			return false
 	return true
+
+
+func _make_way(c: RCar) -> void:
+	## Quem está a pé na faixa, logo à frente de um carro em chamado, dá um passo para o lado
+	## (o lado em que já estava); caído, em atendimento ou se levantando fica onde está.
+	Bus.noise.emit(c.v.global_position, 26.0, "buzina", c.v)
+	stats["buzinas"] += 1
+	if game.npcs == null:
+		return
+	var fwd := c.v.global_transform.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var side := fwd.cross(Vector3.UP).normalized()
+	var front := c.v.global_position + fwd * c.v.length * 0.5
+	for nb: Variant in game.npcs.bodies.values():
+		if not is_instance_valid(nb):
+			continue
+		var body := nb as NpcBody
+		var p := body.person
+		if p == null or not p.alive() or not p.ride.is_empty() or p.pose == "caido" or p.state == Person.RIDE:
+			continue
+		if (body.ragdoll and body.ragdoll.active) or body.getting_up():
+			continue
+		var rel := body.global_position - front
+		rel.y = 0.0
+		var ahead := rel.dot(fwd)
+		var lat := rel.dot(side)
+		if ahead < -1.0 or ahead > 6.0 or absf(lat) > c.half_w + 1.0:
+			continue
+		var out := side if lat >= 0.0 else -side
+		p.pos += out * (c.half_w + 1.4 - absf(lat))
+		body.global_position = p.pos
+		p.fear = maxf(p.fear, 0.4)
 
 
 func _beside_clear(c: RCar) -> bool:
