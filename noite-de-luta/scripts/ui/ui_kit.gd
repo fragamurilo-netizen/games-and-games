@@ -336,10 +336,39 @@ static func ink_card(build: Callable, sep: int = 10) -> PanelContainer:
 	sb.anti_aliasing = true
 	p.add_theme_stylebox_override(&"panel", sb)
 	ink_bg = sb.bg_color
+	backdrop(p, JAULA, UITokens.CUT_LG)
 	build.call(v)
 	if was_light:
 		UIColors.set_dark(false)
 	return p
+
+
+## 3.36: a tela do alambrado e o brilho vermelho por cima da faixa preta (ver tools/fundos.py). A
+## camada é transparente, então a cor da faixa continua a do tema; o canto cortado de cima à direita
+## (`cut`) fica de fora. A imagem cobre a faixa inteira presa no canto de cima à direita, onde está a
+## luz, sem esticar.
+const JAULA := "res://assets/ui/fundo_jaula.png"
+const ARENA := "res://assets/ui/fundo_arena.png"
+
+
+static func backdrop(panel: Control, path: String, cut: float = 0.0, anchor := Vector2(1, 0)) -> void:
+	var tex: Texture2D = load(path) if ResourceLoader.exists(path) else null
+	if tex == null:
+		return
+	panel.draw.connect(func() -> void:
+		var s := panel.size
+		if s.x < 2.0 or s.y < 2.0:
+			return
+		var ts := tex.get_size()
+		var k := maxf(s.x / ts.x, s.y / ts.y)
+		var vis := Vector2(s.x / k / ts.x, s.y / k / ts.y)
+		var o := Vector2((1.0 - vis.x) * anchor.x, (1.0 - vis.y) * anchor.y)
+		var c := minf(cut, minf(s.x, s.y) * 0.5)
+		var pts := PackedVector2Array([Vector2.ZERO, Vector2(s.x - c, 0), Vector2(s.x, c), s, Vector2(0, s.y)])
+		var uvs := PackedVector2Array()
+		for q: Vector2 in pts:
+			uvs.append(o + Vector2(q.x / s.x * vis.x, q.y / s.y * vis.y))
+		panel.draw_colored_polygon(pts, Color.WHITE, uvs, tex))
 
 
 ## Faixa preta inteira tocável (o campeão do ranking, a última luta): o conteúdo não pega toque e

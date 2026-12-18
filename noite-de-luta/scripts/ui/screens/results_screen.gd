@@ -94,25 +94,24 @@ func _bulletin(w: GameWorld, b: Bout, s: Dictionary) -> Control:
 		var fid := b.a if i == 0 else b.b
 		var f := w.fighter(fid)
 		if f == null: continue
-		var row := UIKit.hbox(8)
-		body.add_child(row)
+		# 3.36: o lutador numa linha de lista (foto, nome, país · ranking · cartel, setinha e o
+		# quadradinho do resultado), sem a caixa de botão em volta de cada nome.
+		var row := UIKit.hbox(10)
 		var stripe := ColorRect.new()
 		stripe.color = UIColors.CORNER_RED if i == 0 else UIColors.CORNER_BLUE
-		stripe.custom_minimum_size.x = 3
+		stripe.custom_minimum_size.x = 4
 		stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(stripe)
 		row.add_child(FightKit.portrait(w, f, 48))
-		var face: Button = _studio().button(row, s, f.display_name(), UIManager.push.bind("fighter", {"id":fid}), "secondary")
-		face.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		face.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		face.custom_minimum_size.y = 84
-		var name_ := f.display_name()
-		var detail := "%s · %s · %s" % [f.nation, w.rank_text(f), f.record_text()]
-		face.text = name_+"\n"+detail
-		face.accessibility_name = I18n.t("Ficha") + ": " + name_
-		face.tooltip_text = face.accessibility_name
-		face.set_meta(&"studio_fighter", fid)
-		face.set_meta(&"studio_won", winner == fid)
+		var copy := UIKit.vbox(0)
+		copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		copy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var nm := UIKit.label(f.display_name(), "H3")
+		nm.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		copy.add_child(nm)
+		copy.add_child(UIKit.label("%s · %s · %s" % [f.nation, w.rank_text(f), f.record_text()], "Muted"))
+		row.add_child(copy)
 		# 3.35: depois da noite, a setinha de quanto ele andou no ranking (só na semana mais nova:
 		# a comparação é com o ranking de antes da última virada).
 		if _wk >= w.week - 1:
@@ -120,10 +119,25 @@ func _bulletin(w: GameWorld, b: Bout, s: Dictionary) -> Control:
 			if mv != null:
 				row.add_child(mv)
 		if winner == fid:
-			face.accessibility_name += " · "+I18n.t("Vitória")
 			row.add_child(AthleteKit.result_square("V", 40))
 		elif winner >= 0:
 			row.add_child(AthleteKit.result_square("D", 40))
+		var line := UIKit.tap_row(row, UIManager.push.bind("fighter", {"id":fid}), "RowPanel")
+		# O estilo do boletim desenha caixa em volta das linhas; aqui fica só o filete de baixo.
+		var flat := StyleBoxFlat.new()
+		flat.bg_color = Color(0, 0, 0, 0)
+		flat.border_color = Color(0.5, 0.5, 0.5, 0.18) if i == 0 else Color(0, 0, 0, 0)
+		flat.border_width_bottom = 1
+		flat.content_margin_top = 6
+		flat.content_margin_bottom = 6
+		line.add_theme_stylebox_override(&"panel", flat)
+		var tap := line.get_node_or_null("Tap") as Button
+		if tap != null:
+			tap.accessibility_name = I18n.t("Ficha") + ": " + f.display_name() + (" · " + I18n.t("Vitória") if winner == fid else "")
+			tap.tooltip_text = tap.accessibility_name
+		line.set_meta(&"studio_fighter", fid)
+		line.set_meta(&"studio_won", winner == fid)
+		body.add_child(line)
 	var method := String(b.result.get("method", ""))
 	var detail := AthleteKit.method_text(String(b.result.get("detail", "")), method)
 	if Report.voided(b): detail = I18n.t("Sem resultado")

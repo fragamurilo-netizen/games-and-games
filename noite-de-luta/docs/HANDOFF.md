@@ -8,6 +8,8 @@
 - Ficha: nota geral num octógono de metal (ouro a partir de 85, prata a partir de 75, bronze abaixo; `OvrBadge`), barras de atributo em 10 segmentos, forma e histórico em quadradinhos chapados com V, D ou E (`AthleteKit.result_square`).
 - Depois do evento, o boletim de resultados e a coluna Mov. do ranking mostram a setinha de quanto o lutador subiu ou caiu (`AthleteKit.rank_move`, lê `Rankings.move`). O top 15 é painel e mexe pouco, então a setinha aparece só em quem mudou de verdade.
 - Diretório de organizações: as promoções nacionais viraram a mesma lista das ligas (escudo, país, ano e sede).
+- Fundos novos, gerados por `tools/fundos.py` (sem marca nenhuma): `assets/ui/fundo_jaula.png` (grade do alambrado, luz de cima e brilho vermelho no canto) vai por cima de toda faixa preta de `UIKit.ink_card`, e `assets/ui/fundo_arena.png` (holofote no meio) faz o palco do cinturão em Cinturões. `UIKit.backdrop` desenha a camada respeitando o canto cortado.
+- Resultados: cada lutador do boletim virou linha de lista (foto, nome, país · ranking · cartel, setinha e quadradinho), sem caixa de botão em volta.
 - Ferramentas novas: `tools/ufc_save_dump.gd` (cria a carreira de presidente do UFC no Mundo real, mede a semana com `--prof` e grava o save para o `screens_perf`) e `tools/leagues_shots_runner.gd` (fotos do diretório, do circuito e da ficha de quem é de outra liga).
 - Nada muda regra de luta, ranking ou save. Não testado em aparelho Android.
 

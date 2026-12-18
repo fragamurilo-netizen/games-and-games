@@ -44,19 +44,21 @@ func _division(w: GameWorld, div: String) -> Control:
 	var champ := w.fighter(int(w.champions.get(div, -1)))
 	# 1.62.0: o cinturão da casa desenhado (vago fica em prata apagada).
 	var photo := UfcArt.belt() if w.plays_ufc() else null
+	var art: Control
 	if photo != null:
 		var shown := TextureRect.new()
 		shown.texture = photo
-		shown.custom_minimum_size = Vector2(220, 96)
+		shown.custom_minimum_size = Vector2(330, 120)
 		shown.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		shown.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		shown.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		shown.modulate = Color(1, 1, 1, 0.45) if champ == null else Color.WHITE
-		card.add_child(shown)
+		art = shown
 	else:
 		var belt := BeltArt.make(OrgLook.top(w), 170.0, champ == null)
 		belt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		card.add_child(belt)
+		art = belt
+	card.add_child(_stage(art))
 	if champ == null:
 		card.add_child(UIKit.colored("Cinturão vago", UIColors.GOLD, "H3"))
 	else:
@@ -125,3 +127,21 @@ func _division(w: GameWorld, div: String) -> Control:
 			all.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			card.add_child(all)
 	return UIKit.card_panel(card)
+
+
+## 3.36: o cinturão num palco escuro, com o holofote e a grade da jaula atrás (ver tools/fundos.py),
+## como a vitrine de campeões do site do UFC.
+func _stage(art: Control) -> PanelContainer:
+	var p := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UIColors.INK if UIColors.light else Color("#000000")
+	sb.content_margin_top = 14
+	sb.content_margin_bottom = 12
+	sb.corner_radius_top_right = UITokens.CUT
+	sb.corner_detail = 1
+	sb.anti_aliasing = true
+	p.add_theme_stylebox_override(&"panel", sb)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UIKit.backdrop(p, UIKit.ARENA, UITokens.CUT, Vector2(0.5, 0.0))
+	p.add_child(art)
+	return p
