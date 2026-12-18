@@ -187,3 +187,72 @@ static func _shade(h: int) -> TextureRect:
 	fade.anchor_bottom = 1.0
 	fade.offset_top = -h * 0.72
 	return fade
+
+
+## 3.42: faixa baixa para listas (Eventos), como os cartões da agenda do ufc.com.br: os dois
+## recortes nas pontas, "SOBRENOME vs SOBRENOME" numa linha, o nome da noite em cima e a data
+## embaixo. O cabeçalho (data, selo) vai no alto.
+static func strip(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Control, gold: bool) -> Control:
+	var px := int(h * 1.02)
+	var st := Control.new()
+	st.custom_minimum_size = Vector2(0, h)
+	st.clip_contents = true
+	st.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	st.draw.connect(func(): Ringside.poster(st, UIColors.CORNER_RED, UIColors.CORNER_BLUE, false))
+	var fa: Fighter = null
+	var fb: Fighter = null
+	if main != null:
+		fa = w.fighter(main.a)
+		fb = w.fighter(main.b)
+	if fa != null and fb != null:
+		for i in 2:
+			var f := fa if i == 0 else fb
+			var bust := FightKit.cutout(w, f, px, i == 1, 0.96)
+			bust.anchor_top = 1.0
+			bust.anchor_bottom = 1.0
+			bust.offset_top = -px
+			bust.offset_bottom = 0
+			if i == 0:
+				bust.offset_left = -px * 0.34
+				bust.offset_right = px * 0.66
+			else:
+				bust.anchor_left = 1.0
+				bust.anchor_right = 1.0
+				bust.offset_left = -px * 0.66
+				bust.offset_right = px * 0.34
+			st.add_child(bust)
+		st.add_child(_shade(h))
+	var mid := UIKit.vbox(0)
+	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mid.alignment = BoxContainer.ALIGNMENT_END
+	mid.set_anchors_preset(Control.PRESET_FULL_RECT)
+	mid.offset_top = h * 0.22
+	mid.offset_bottom = -UITokens.S3
+	mid.offset_left = px * 0.30
+	mid.offset_right = -px * 0.30
+	var evl := _poster_label(ev.name, "Caps", 6)
+	if gold:
+		evl.add_theme_color_override(&"font_color", OrgMarks.UFC_GOLD)
+	UIKit.fit_font(evl, 13)
+	mid.add_child(evl)
+	if fa != null and fb != null:
+		# Um confronto por linha, como na agenda do site: "DVALISHVILI vs YADONG".
+		var pair := _poster_label("%s  vs  %s" % [_surname(fa), _surname(fb)], "Screen", 10)
+		mid.add_child(UIKit.fit_font(pair, 18))
+		var recs := _poster_label("%s   ·   %s" % [fa.record_text(), fb.record_text()], "Caps", 4)
+		recs.add_theme_color_override(&"font_color", UIColors.ON_INK_MUTED)
+		mid.add_child(recs)
+	else:
+		var empty := _poster_label(I18n.t("Sem luta principal"), "H3", 8)
+		empty.add_theme_color_override(&"font_color", UIColors.ORANGE)
+		mid.add_child(UIKit.fit_font(empty, 16))
+	st.add_child(mid)
+	if header != null:
+		header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		header.set_anchors_preset(Control.PRESET_TOP_WIDE)
+		header.offset_left = UITokens.S3
+		header.offset_right = -UITokens.S3
+		header.offset_top = UITokens.S2
+		st.add_child(header)
+	UIKit.red_tick(st, 56.0, 6.0)
+	return st

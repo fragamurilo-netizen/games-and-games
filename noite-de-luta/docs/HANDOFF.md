@@ -1,5 +1,12 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 160 de 18/12/2026 — CagePulse MMA 3.42.0 (versionCode 188) — Eventos com cartaz de luta
+
+- Fase 1 do `docs/PLANO_REDESENHO.md`, item Eventos. Cada evento da lista virou um cartaz no estilo ufc.com.br: `NightHero.strip` põe os dois lutadores da luta principal recortados nas cores do canto, nome do evento, "SOBRENOME vs SOBRENOME" e os cartéis; sem luta principal mostra "Sem luta principal" em laranja.
+- `OrgKit.event_card` agora é um `UIKit.ink_link` sem margem, com borda dourada à esquerda nos numerados. Embaixo do cartaz: cinturão em jogo, cidade e quando, "N/M lutas" (laranja se falta luta), barra de hype, etiqueta de hype e previsão de lucro (verde ou vermelha) ou lucro fechado.
+- A chave "Matchmaker completa as vagas" ganhou o "?" de ajuda no lugar do texto explicativo.
+- Tempo de montar a área de eventos: 36 ms no save UFC (meta 80 ms). check_scripts sem erro. Não testado em aparelho Android.
+
 ## Rodada 159 de 18/12/2026 — CagePulse MMA 3.41.0 (versionCode 187) — Regulamentos reais
 
 - `data/world/competicoes_reais.json` revisado com sites oficiais, comissões atléticas, Sherdog, Tapology, Wikipedia e imprensa (revisão de 18/12/2026). Cada organização tem número do próximo evento, cidade, sede, ano de fundação, canal, rounds, pesagem e regras da casa conferidos. Fontes ficam no campo `fontes` de cada uma.

@@ -112,95 +112,83 @@ static func bout_row(w: GameWorld, b: Bout, cb: Callable = Callable(), with_resu
 ## cidade e a luta principal. Os dois da principal aparecem no retrato oficial, ou no busto
 ## quando não há foto. A lista não monta o boneco 2D.
 static func event_card(w: GameWorld, ev: FightEvent, cb: Callable) -> PanelContainer:
-	var card := UIKit.card("CardHighlight" if ev.ppv else "Card", UITokens.S2)
-	var head := UIKit.hbox(12)
-	head.add_child(UIKit.date_block(ev.week, false, _league_accent(w, ev)))
-	var col := UIKit.vbox(2)
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var title_row := UIKit.hbox(8)
-	var t := UIKit.label(ev.name, "Section")
-	t.uppercase = true
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	title_row.add_child(UIKit.fit_font(t, 16))
-	var mark := _league_mark(w, ev)
-	if mark != null:
-		title_row.add_child(mark)
-	title_row.add_child(UIKit.colored("Evento numerado" if ev.ppv else "Fight Night", UIColors.GOLD if ev.ppv else UIColors.MUTED, "Caps"))
-	col.add_child(title_row)
+	# 3.42: cartão da agenda no padrão do ufc.com.br. Em cima, a faixa com os dois recortes e o
+	# confronto; embaixo, onde e quando, a barra de lutas fechadas, o hype e as contas.
 	var lst := Org.event_bouts(w, ev)
-	col.add_child(UIKit.label("%s · %s" % [ev.city, w.weeks_from_now(ev.week)], "Small"))
 	var main: Bout = null
 	for b: Bout in lst:
 		if b.main_event:
 			main = b
-	if main != null and w.fighter(main.a) != null and w.fighter(main.b) != null:
-		var fa := w.fighter(main.a)
-		var fb := w.fighter(main.b)
-		var heads := UIKit.hbox(10)
-		heads.alignment = BoxContainer.ALIGNMENT_CENTER
-		heads.add_child(FightKit.portrait(w, fa, 64))
-		var vs_head := UIKit.label("VS", "Caps")
-		vs_head.add_theme_color_override(&"font_color", UIColors.L_RED)
-		vs_head.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		heads.add_child(vs_head)
-		heads.add_child(FightKit.portrait(w, fb, 64))
-		col.add_child(heads)
-		var line := UIKit.hbox(6)
-		var na := UIKit.label(fa.short_name(), "H3")
-		na.uppercase = true
-		na.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		na.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		na.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		na.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		var vb := UIKit.label("VS", "Caps")
-		vb.add_theme_color_override(&"font_color", UIColors.L_RED)
-		vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var nb := UIKit.label(fb.short_name(), "H3")
-		nb.uppercase = true
-		nb.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		nb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		nb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		line.add_child(na)
-		line.add_child(vb)
-		line.add_child(nb)
-		col.add_child(line)
-		var recs := UIKit.label("%s   ·   %s" % [fa.record_text(), fb.record_text()], "Small")
-		recs.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		col.add_child(recs)
-		if main.title:
-			col.add_child(UIKit.colored("Valendo o cinturão dos %s" % Matchmaker.division_name(main.division, true), UIColors.GOLD, "Small"))
-		elif main.interim:
-			col.add_child(UIKit.colored("Valendo o cinturão interino dos %s" % Matchmaker.division_name(main.division, true), UIColors.GOLD, "Small"))
-	else:
-		col.add_child(UIKit.colored("Sem luta principal", UIColors.ORANGE, "H3"))
-	head.add_child(col)
-	card.add_child(head)
+	var band := UIKit.ink_link(func(card: VBoxContainer): _event_body(w, ev, lst, main, card), cb, 0)
+	var sb := band.get_theme_stylebox(&"panel") as StyleBoxFlat
+	if sb != null:
+		sb = sb.duplicate()
+		sb.content_margin_left = 0
+		sb.content_margin_right = 0
+		sb.content_margin_top = 0
+		sb.content_margin_bottom = 0
+		if ev.ppv:
+			sb.border_width_left = 4
+			sb.border_color = OrgMarks.UFC_GOLD
+		band.add_theme_stylebox_override(&"panel", sb)
+	return band
+
+
+static func _event_body(w: GameWorld, ev: FightEvent, lst: Array, main: Bout, card: VBoxContainer) -> void:
+	var top := UIKit.hbox(6)
+	var day := UIKit.label(GameWorld.fight_date_text(ev.week).to_upper(), "Caps")
+	day.add_theme_color_override(&"font_color", UIColors.ON_INK)
+	day.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	day.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	top.add_child(day)
+	var mark := _league_mark(w, ev)
+	if mark != null:
+		top.add_child(mark)
+	var kind := UIKit.label(I18n.t("Numerado") if ev.ppv else "Fight Night", "Caps")
+	kind.add_theme_color_override(&"font_color", OrgMarks.UFC_GOLD if ev.ppv else UIColors.ON_INK_MUTED)
+	top.add_child(kind)
+	card.add_child(NightHero.strip(w, ev, main, 172, top, ev.ppv))
+	var info := UIKit.vbox(UITokens.S1)
+	if main != null and (main.title or main.interim):
+		var belt := "Cinturão interino dos %s" if main.interim else "Cinturão dos %s"
+		info.add_child(UIKit.colored(belt % Matchmaker.division_name(main.division, true), OrgMarks.UFC_GOLD, "Caps"))
+	var where := UIKit.hbox(8)
+	var city := UIKit.label("%s · %s" % [ev.city, w.weeks_from_now(ev.week)], "Meta")
+	city.add_theme_color_override(&"font_color", UIColors.ON_INK)
+	city.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	city.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	where.add_child(city)
+	var fl := UIKit.label("%d/%d lutas" % [lst.size(), ev.slots], "Value")
+	fl.add_theme_color_override(&"font_color", UIColors.ON_INK if lst.size() >= ev.slots else UIColors.ORANGE)
+	where.add_child(fl)
+	info.add_child(where)
 	var hv := float(ev.report.get("draw", 0.0)) if ev.closed else Hype.event_value(w, ev)
 	if not lst.is_empty():
 		var hb := HeatBar.new()
 		hb.value = hv
-		hb.bar_h = 8.0
+		hb.bar_h = 6.0
 		hb.marker = false
-		card.add_child(hb)
-	var fill := UIKit.hbox(8)
-	var fl := UIKit.label("%d de %d lutas" % [lst.size(), ev.slots], "Small")
-	fill.add_child(fl)
-	var ht := EventKit.hype_tag(hv, true)
-	ht.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.add_child(hb)
+	var foot := UIKit.hbox(8)
 	if not lst.is_empty():
-		fill.add_child(ht)
+		var ht := EventKit.hype_tag(hv, true)
+		ht.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		foot.add_child(ht)
 	else:
-		fl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		foot.add_child(UIKit.spacer())
 	if ev.closed:
 		var profit := float(ev.report.get("profit", 0.0))
-		fill.add_child(UIKit.colored(Fmt.money(profit), UIColors.GREEN if profit >= 0.0 else UIColors.RED, "H3"))
+		foot.add_child(UIKit.colored(Fmt.money(profit), UIColors.GREEN if profit >= 0.0 else UIColors.RED, "Value"))
 	else:
 		var pr := Org.projection(w, ev)
-		fill.add_child(UIKit.label("previsão " + Fmt.money(float(pr["profit"])), "Small"))
-	card.add_child(fill)
-	var row := UIKit.tap_row(UIKit.card_panel(card), cb, "PanelContainer")
-	return row
+		var pv := float(pr["profit"])
+		var pl := UIKit.label(I18n.t("previsão") + " ", "Caps")
+		pl.add_theme_color_override(&"font_color", UIColors.ON_INK_MUTED)
+		pl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		foot.add_child(pl)
+		foot.add_child(UIKit.colored(Fmt.money(pv), UIColors.GREEN if pv >= 0.0 else UIColors.RED, "Value"))
+	info.add_child(foot)
+	card.add_child(UIKit.margin(info, 14, 10, 14, 12))
 
 
 ## Contas da noite (projeção antes, fechamento depois).
