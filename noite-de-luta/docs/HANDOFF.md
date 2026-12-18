@@ -1,6 +1,6 @@
 # CagePulse MMA — nota de passagem
 
-## Rodada 157 de 18/12/2026 — CagePulse MMA 3.39.0 (versionCode 185) — Regulamentos reais
+## Rodada 158 de 18/12/2026 — CagePulse MMA 3.40.0 (versionCode 186) — Regulamentos reais
 
 - `data/world/competicoes_reais.json` revisado com sites oficiais, comissões atléticas, Sherdog, Tapology, Wikipedia e imprensa (revisão de 18/12/2026). Cada organização tem número do próximo evento, cidade, sede, ano de fundação, canal, rounds, pesagem e regras da casa conferidos. Fontes ficam no campo `fontes` de cada uma.
 - `rounds` aceita três números: luta comum, disputa de cinturão e luta principal sem cinturão (UFC 3/5/5). `RealOrgs.rounds_for` e `Promotions.fit_rounds` ajustam os rounds da luta marcada no Mundo real; RIZIN e Road FC fazem título em 3 rounds.
@@ -8,6 +8,19 @@
 - `{n3}` no nome do evento põe o número com três dígitos (ROAD FC 080, LUX 065). A tela de regras mostra luta principal em 5 rounds, chute e pisão sem joelhada quando é o caso, cartão amarelo e decisão obrigatória.
 - Quatro casas paradas saíram das vagas nacionais e entraram em `organizacoes › historicas` (mundo_real.json): TKO MMA (Canadá), Eagle FC (Rússia), Contenders (Inglaterra) e Imortal FC (Brasil). Ficam com a ficha, `historica: true` e o último evento, aparecem em "Promoções históricas" no diretório e não montam noite nova. No lugar delas entram Unified MMA, Fight Nights, FightStar e SFT. As cores dessas quatro são aproximadas: os sites não abriram na apuração.
 - Cartão amarelo, chute de futebol e pisão seguem só como texto: o motor não simula falta. Não testado em aparelho Android.
+
+## Rodada 157 de 18/12/2026 — CagePulse MMA 3.39.0 (versionCode 185) — Mundo real maior, históricos até 17/12 e recorte único das fotos
+
+- Recorte das fotos reais num padrão só, calibrado no retrato do Carlos Ulberg que o Murilo enquadrou à mão: rosto com 50% da altura do quadro, alto do rosto a 17,5%, olhos a 37% e queixo a 72% (`PortraitStandard`, versão 2). Vale para foto baixada da organização, da galeria e do aparelho; o enquadramento manual continua por cima. `tools/portrait_standard_test.gd` (no CI) e `tools/retrato_padrao_lote.gd` (aplica em lote nas fotos do aparelho). `Portraits.VERSION` 78.
+- Elenco regional (`data/world/elenco_regional.json`, consulta 18/12): mais 144 atletas reais de LFA, Cage Warriors, BRAVE CF, UAE Warriors, Ares, Jungle Fight, Road FC, Lux, Levels, Alash Pride, CFFC e DEEP, e reforços em Oktagon e RIZIN, com 28 campeões marcados. `tools/elenco_regional.py` passou a manter as casas montadas à mão.
+- Vagas do regional: 20 por categoria (eram 12) e divididas por casa em rodízio, para KSW, ACA e Oktagon não tomarem tudo. Numa geração de teste entraram LFA 31, Cage Warriors 30, BRAVE 24, UAE Warriors 19, Ares 11 e Jungle 9 (antes só os campeões). O mundo fictício não muda (`world_fingerprint` igual).
+- Promessas (`promessas.json`): mais 27, de Road to UFC, Black Combat, Pancrase, FNC, PFL África e MENA e outras portas para o UFC. A marca `promessa` vale também para quem vem do regional.
+- Lutas até 17/12: UFC 335 (`lutas_ufc.json`) e eventos de PFL, ONE, KSW, Oktagon e ACA (`lutas_ligas.json`). RIZIN não teve evento entre 15/11 e 17/12; os cartéis da RIZIN vêm das listas de 15/12.
+- UFC: 69 perfis e 12 estilos refinados com as estatísticas do ufcstats (golpes por minuto, quedas, finalizações, defesa).
+- Aposentados: 93 lendas de `historia_real.json` ganharam a data de saída (`aposentou`) ou `definitiva` (36). `Vida.real_retirement` marca: quem saiu de vez nunca volta; quem saiu há pouco pode voltar (`volta_real`) e combina de 1 a 3 lutas. Cumpridas as lutas, fica de vez se ganhou a maioria e tem até 39 anos; senão se aposenta de novo (`Vida._after_return`). Burns, Covington e Marina Rodriguez ficaram com a data de saída no `mundo_real.json`.
+- O nome da casa real nas telas vem de `competicoes_reais.json` (`RealOrgs.name_of_roster`), sem lista fixa em `CompetitionArt`.
+- Ficou para a próxima rodada: os 20 estreantes do UFC de dezembro (falta a foto oficial e o estudo do rosto; os dados estão separados), as casas não pesquisadas (EFC, Eternal, Hex, RCC, FMD, FEN, Superior, Caged Steel, Clan Wars, We Love MMA, WWFC, Fury FC, Tuff-N-Uff, Cage Titans, Shooto Brasil, Thunder, Future FC, UWC; DEEP, Road FC, Lux e CFFC só com poucos nomes), as fichas de 40 aposentados recentes e as fontes novas de foto (FightHub). Lendas que voltaram em 2026 (McGregor, Garbrandt, dos Anjos e outros) têm o cartel antigo.
+- Verificação: `check_scripts` 634 scripts, 0 erros; `real_world_test`, `real_photos_test`, `real_photo_gallery_test`, `portrait_standard_test`, `historico_real_probe`, `reality_test`, `ufc_start_probe`, `cinturoes_probe`, `geracao_probe`, `athlete_generation_probe` e `competition_tv_probe` sem falhas. Não testado em aparelho Android.
 
 ## Rodada 156 de 18/12/2026 — CagePulse MMA 3.38.0 (versionCode 184) — Departamento de olheiros
 

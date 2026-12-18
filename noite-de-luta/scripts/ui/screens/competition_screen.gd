@@ -1184,7 +1184,7 @@ func _site_winners(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Col
 
 ## O elenco de verdade da casa (RealWorld._regional): os campeões e os melhores dela.
 func _site_roster(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Color, n: int) -> bool:
-	var code := String(real.get("elenco", ""))
+	var code := String(real.get("elenco", real.get("id", "")))
 	if code == "":
 		return false
 	var list: Array = w.fighters.values().filter(func(f: Fighter) -> bool:
