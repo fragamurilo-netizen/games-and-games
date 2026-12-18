@@ -25,6 +25,8 @@ var _display_ready := false
 var _was_visible := false
 var _display_day := -1
 var _visual_speed := 0.0
+var _office_visual := OfficeInteractionVisual.new()
+var _view_management := true
 
 
 func setup_employee(e: Employee, s: OfficeSim) -> void:
@@ -177,6 +179,10 @@ func tick(delta: float, real_delta: float) -> void:
 	_display_day = sim.day
 	var fala: String = st["fala"]
 	_bubble.text = fala
+	if _view_management != CameraRig.cutaway_enabled:
+		_view_management = CameraRig.cutaway_enabled
+		_bubble.no_depth_test = _view_management
+		_tag.no_depth_test = _view_management
 	_bubble.visible = fala != ""
 	if is_boss:
 		# a fala do chefe fica um pouco acima e azulada, pra não encavalar com a resposta
@@ -206,7 +212,7 @@ func tick(delta: float, real_delta: float) -> void:
 		pose = "andar"
 	anim.seat_h = float(st["seat"])
 	anim.speed = _visual_speed if pose == "andar" else 0.0
-	anim.talking = bool(st["talking"])
+	_office_visual.update(self, st, real_delta)
 	anim.smile = clampf(float(st["mood"]), -1.0, 1.0)
 	if rebuilt or reset_display:
 		# Recriar roupa/corpo não faz a pessoa levantar por um quadro.
@@ -216,6 +222,7 @@ func tick(delta: float, real_delta: float) -> void:
 		anim.set_pose(pose, 0.65 if chair_change else 0.3)
 	_pose = pose
 	anim.update(delta)
+	_office_visual.sync_cup(self)
 	_tag.position.y = head_h + anim._cur_root.y + 0.22
 	_bubble.position.y = head_h + anim._cur_root.y + 0.36
 

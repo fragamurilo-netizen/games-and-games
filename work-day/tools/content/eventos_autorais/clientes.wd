@@ -1,0 +1,37 @@
+# Clientes, decisões externas e operações. Sem nomes de setores fixos.
+wdx_custo_reembolso|manha|dinheiro > 0.4|t_etica - 0.42|-|apreensivo:a:chefe|Despesa sem nota completa|{a} pagou um gasto necessário para o trabalho. Tem comprovante, mas a nota original chegou sem os dados da empresa.
+Reembolsar e pedir a nota corrigida|{a} não fica com a despesa do trabalho. A empresa ainda cobra o documento correto.|G.dinheiro=-145 a.respeito=5 a.simpatia=5
+Aguardar o documento correto|A orientação fica clara, mas o desembolso ainda está no bolso de {a}.|a.satisfacao=-6 a.estresse=4
+wdx_pedido_privado|tarde|reputacao > 0.35|t_etica - 0.46|-|discorda:a:chefe|Indicação particular|Um cliente sugeriu que {a} pulasse a ordem de atendimento de alguém conhecido. {a} trouxe o pedido antes de responder.
+Manter a fila e explicar o critério|O contato não ganha prioridade. {a} consegue mostrar uma regra igual para todos.|G.reputacao=0.8 a.respeito=6 G.estilo=1
+Oferecer um retorno sobre o prazo sem mudar a fila|A pessoa recebe uma resposta útil; {a} assume mais uma conversa no dia.|a.estresse=3 a.respeito=3
+wdx_reuniao_sem_material|manha|projetos > 0|t_sociabilidade + habilidade - 0.91|-|apreensivo:a:chefe|Sala marcada, material pendente|{a} está esperando o material de apoio para uma chamada. O cliente já entrou e só tem dez minutos.
+Usar os dez minutos para confirmar o que ainda falta|O contato serve para alinhar expectativas, não para fingir uma apresentação pronta.|G.reputacao=0.5 a.estresse=-3
+Remarcar a apresentação completa|A equipe preserva a qualidade. O cliente perde o horário que havia reservado.|G.reputacao=-0.7 G.progresso=2
+wdx_reabertura_escopo|tarde|projetos > 0|t_orgulho - 0.47|-|explica:a:chefe|O detalhe virou mais trabalho|{a} recebeu um "ajuste rápido" que muda uma etapa já aprovada. Dá para fazer, mas não cabe no tempo combinado.
+Reabrir o prazo pela mudança solicitada|O pedido entra com prazo maior. {a} não precisa aceitar uma promessa impossível.|G.prazo=1 a.estresse=-5 G.reputacao=-0.3
+Manter o combinado e registrar o pedido para uma rodada posterior|O prazo atual anda sem o ajuste novo. O cliente vê claramente por que ficou de fora.|G.progresso=3 a.respeito=3
+wdx_agenda_curta|fecha|projetos > 0|t_sociabilidade - 0.43|t_disciplina - 0.4|atento:a:b|Cinco minutos valem? |{a} tem um contato que só pode falar no fim do dia. {b} precisa da confirmação do cliente para terminar a etapa no mesmo dia.
+Atender com {b} e sair com uma decisão|O cliente confirmou o que faltava; os dois levaram um pouco do expediente para o fim do dia.|G.progresso=4 a.energia=-3 b.energia=-3 ab.amizade=2
+Mandar as perguntas e fechar o que for possível sem resposta|A dupla encerra no horário e evita decidir pelo cliente.|G.progresso=1 a.energia=2 b.energia=2
+wdx_pagamento_fatiado|tarde|dinheiro < 180 and projetos > 0|t_etica + habilidade - 0.92|-|explica:a:chefe|Proposta de entrada|{a} trouxe a contraproposta: um pagamento inicial menor e o restante condicionado ao fechamento documentado do trabalho.
+Aceitar o sinal com limites escritos|Entra um valor agora. A equipe terá uma conferência a mais na entrega.|G.dinheiro=550 G.progresso=-1 a.estresse=3
+Manter a cobrança no marco já combinado|A cobrança não muda e {a} segue o trabalho, sem dar uma concessão que o caixa talvez não possa repetir.|G.progresso=2 a.respeito=3
+wdx_leitura_acessivel|tarde|projetos > 0|t_empatia + t_disciplina - 0.98|-|explica:a:chefe|Abrir não é conseguir usar|{a} recebeu retorno de quem não consegue ler a entrega no formato atual. A informação está lá, mas chega sem ordem.
+Priorizar uma versão com leitura estruturada|O material ganha uma sequência que funciona para mais gente. Entra uma pequena revisão na entrega.|G.progresso=-2 G.reputacao=1.5 a.motivacao=4
+Enviar uma síntese temporária e planejar a revisão|A pessoa recebe ao menos a parte essencial até sair a versão completa.|G.reputacao=0.4 a.estresse=3
+wdx_terceiro_no_projeto|manha|projetos > 0|t_etica - 0.45|-|apreensivo:a:chefe|Mais um participante|Um contato pediu para incluir alguém novo na conversa do projeto. {a} não sabe quanto desse material a pessoa pode ver.
+Confirmar o acesso e compartilhar só o que for necessário|A informação fica restrita ao que foi autorizado.|G.progresso=-1 a.respeito=5 G.reputacao=0.6
+Enviar apenas a pauta sem anexos|A conversa avança sem expor material, mas a revisão do conteúdo espera a confirmação.|G.progresso=1 a.estresse=2
+wdx_desconto_pedido|tarde|reputacao > 0.30 and dinheiro > 4|t_lealdade + t_etica - 0.86|-|discorda:a:chefe|Concessão pequena|O cliente já confirmou a entrega e pede um abatimento pelo tempo que gastou revendo as últimas correções. {a} quer responder sem admitir um erro que não existiu.
+Dar um abatimento único e documentado|A concessão resolve o pedido, sem alterar a regra geral da empresa.|G.dinheiro=-580 G.reputacao=1 a.respeito=3
+Manter o preço e explicar o que já foi corrigido|A equipe não apaga o trabalho que fez. O cliente recebe uma resposta firme, mas não fica satisfeito.|G.reputacao=-0.7 a.respeito=2
+wdx_adiamento_cliente|manha|projetos >= 2|prazo > 0.28|-|aliviado:a:chefe|Cliente devolve um dia|{a} ouviu que o destinatário só consegue revisar amanhã. A entrega pode usar essa margem ou sair cedo para abrir espaço para a próxima.
+Aceitar a margem adicional|O projeto prioritário ganha um dia. {a} pode fechar o que estava correndo.|G.prazo=1 a.estresse=-6
+Concluir antes mesmo assim|A equipe toma a dianteira da fila; {a} ainda precisa sustentar o ritmo desta manhã.|G.progresso=4 a.energia=-4
+wdx_confirmacao_digital|tarde|projetos > 0|habilidade + t_etica - 0.9|-|apreensivo:a:chefe|Confirmação sem registro|{a} lembra de uma aprovação por voz, mas ninguém anotou o que foi aceito. O passo seguinte já tem custo e é difícil voltar atrás.
+Pedir confirmação antes de assumir o compromisso|A etapa espera um evento verificável. {a} consegue encaminhar sem depender de memória.|G.progresso=-1 a.respeito=5
+Adiantar só preparação reversível|A equipe monta o que pode reaproveitar sem pagar pelo compromisso final.|G.progresso=1 a.estresse=2
+wdx_servico_intermediario|tarde|dinheiro > 2 and projetos > 0|habilidade - 0.55|-|explica:a:chefe|Atalho com revisão|{a} pode contratar um serviço de apoio para a parte repetitiva, mas ainda terá de checar o resultado na volta.
+Comprar só o apoio pontual|O trecho repetitivo sai da fila; {a} mantém a última revisão.|G.dinheiro=-750 G.progresso=3 a.energia=5
+Fazer a etapa inteira internamente|A empresa mantém o custo baixo e {a} precisa separar parte da tarde para isso.|G.progresso=1 a.energia=-6

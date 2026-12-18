@@ -64,6 +64,14 @@ var _rest_root := Vector3.ZERO
 var _var := 0.0                # variação pessoal (cada um mexe um pouco diferente)
 ## Rosto e mãos (camada por cima da pose): piscar, olhar, falar, sorriso e mão fechada.
 var talking := false           # mexe a boca (além das poses de conversa)
+var social_yaw := 0.0
+var social_speak := 0.0
+var social_listen := 0.0
+var social_mood := 0.0
+var office_cup := false
+var office_cup_sip := 0.0
+var social_cue := ""
+var social_cue_weight := 0.0
 var smile := 0.0               # -1 (bravo/triste) .. 1 (sorriso)
 var face_on := true            # longe da câmera dá para desligar
 ## Nível de detalhe (quem chama escolhe pela distância e pela tela): 0 = todo quadro, com rosto e
@@ -429,6 +437,27 @@ func _head(r: Array, pitch := 0.0) -> void:
 
 # ------------------------------------------------------------------ poses
 
+func _office_reaction(r: Array, cue: String, w: float) -> void:
+	# Cues são leitura do evento ativo. Não associam afeto, contato ou posição à animação.
+	var pulse := 0.5 + 0.5 * sin(t * 2.1 + _var * TAU)
+	match cue:
+		"atento":
+			r[B.CABECA] = r[B.CABECA] * qx(4.0 * pulse * w)
+		"apreensivo":
+			r[B.COLUNA] = r[B.COLUNA] * qx(4.5 * w)
+			r[B.CABECA] = r[B.CABECA] * qx(9.0 * w)
+		"aliviado":
+			r[B.PEITO] = r[B.PEITO] * qx(-4.0 * w)
+			r[B.CABECA] = r[B.CABECA] * qx(-3.0 * pulse * w)
+		"discorda":
+			r[B.CABECA] = r[B.CABECA] * qy((pulse - 0.5) * 16.0 * w)
+		"surpreso":
+			r[B.CABECA] = r[B.CABECA] * qx(-10.0 * w)
+			r[B.PEITO] = r[B.PEITO] * qx(-2.5 * w)
+		"explica":
+			r[B.ANTEBRACO_E] = r[B.ANTEBRACO_E] * qx((-4.0 - 13.0 * pulse) * w)
+
+
 func _compute(p: String) -> Array:
 	var r := _base()
 	var root := Vector3.ZERO
@@ -655,6 +684,20 @@ func _compute(p: String) -> Array:
 		_:
 			_stand(r)
 			_head(r)
+	if absf(social_yaw) > 0.0001 or social_listen > 0.003 or social_speak > 0.003:
+		var gaze_deg := rad_to_deg(social_yaw)
+		var n := maxf(0.0, sin(t * 2.7 + _var * TAU))
+		var nod := n * n * n * n
+		r[B.CABECA] = r[B.CABECA] * qy(gaze_deg * 0.83) * qx(5.0 * social_listen * nod - social_mood * social_speak * 3.0)
+		r[B.PESCOCO] = r[B.PESCOCO] * qy(gaze_deg * 0.17)
+		if p in ["em_pe_falando", "conversar", "sentar_falando", "sentado_reuniao"] and social_speak > 0.003:
+			var beat := (1.0 + sin(t * (3.0 + _var) + _var * 7.0)) * 0.5
+			r[B.ANTEBRACO_E] = r[B.ANTEBRACO_E] * qx((-5.0 - 9.0 * beat) * social_speak)
+			r[B.PEITO] = r[B.PEITO] * qx(-3.5 * social_mood * social_speak)
+	if social_cue_weight > 0.003 and p != "andar":
+		_office_reaction(r, social_cue, social_cue_weight)
+	if office_cup and (is_seated_pose(p) or p in ["andar", "em_pe", "conversar", "em_pe_falando"]):
+		_arm(r, -1, 31 + 37 * office_cup_sip, 10, 91 + 24 * office_cup_sip, 0, 8)
 	if hold != "" and p in ["em_pe", "andar", "correr", "esgueirar", "encolhido", "choque"]:
 		_weapon_layer(r)
 	if limp > 0.0 and p in ["andar", "correr", "esgueirar"]:

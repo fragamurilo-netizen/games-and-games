@@ -70,7 +70,10 @@ var trabalho_min_hoje := 0.0
 var dias_casa := 0
 
 
-static func from_data(d: Dictionary) -> Employee:
+static func from_data(d: Dictionary, initial: RandomNumberGenerator = null) -> Employee:
+	if initial == null:
+		initial = RandomNumberGenerator.new()
+		initial.randomize()
 	var e := Employee.new()
 	e.id = str(d.get("id", ""))
 	e.nome = str(d.get("nome", e.id))
@@ -87,16 +90,16 @@ static func from_data(d: Dictionary) -> Employee:
 	var defaults: Dictionary = ({"humor": 60, "estresse": 25, "energia": 85, "motivacao": 60, "satisfacao": 60, "respeito": 50, "medo": 20, "simpatia": 50} as Dictionary)
 	for k: String in ESTADO:
 		e.estado[k] = float((d.get("estado", {}) as Dictionary).get(k, base.get(k, defaults[k])))
-	e.estado["bexiga"] = randf_range(5, 35)
-	e.estado["fome"] = randf_range(10, 30)
-	e.estado["social"] = randf_range(20, 50)
+	e.estado["bexiga"] = initial.randf_range(5, 35)
+	e.estado["fome"] = initial.randf_range(10, 30)
+	e.estado["social"] = initial.randf_range(20, 50)
 	e.historia = str(d.get("historia", ""))
 	e.capitulos = d.get("capitulos", [])
 	e.segredos = d.get("segredos", [])
 	for k: String in (d.get("relacoes", {}) as Dictionary):
 		var r: Dictionary = d["relacoes"][k]
 		e.relacoes[k] = {"amizade": float(r.get("amizade", 0)), "atracao": float(r.get("atracao", 0))}
-	e.atracao_chefe = clampf(float(d.get("atracao_chefe", 0.15 + e.tracos["romantismo"] * 0.35 * randf())), 0.0, 1.0)
+	e.atracao_chefe = clampf(float(d.get("atracao_chefe", 0.15 + e.tracos["romantismo"] * 0.35 * initial.randf())), 0.0, 1.0)
 	e.aparencia = d.get("aparencia", {}).duplicate()
 	e.aparencia["sexo"] = e.sexo
 	e.aparencia["idade"] = e.idade

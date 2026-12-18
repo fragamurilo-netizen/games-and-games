@@ -28,6 +28,12 @@ var reputacao := 50.0          # nome da empresa no mercado
 var reserved: Dictionary = {}  # índice da vaga -> id
 var pending_event: Dictionary = {}
 var ev_cool: Dictionary = {}
+var _event_rng := RandomNumberGenerator.new()
+var _event_originals: Array[Dictionary] = []
+var _event_social: Array[Dictionary] = []
+var _social_event_day := -1
+var _checks_deferred_offsite := false
+const SOCIAL_EVENT_CHECK_CHANCE := 0.12
 var processos: Array = []
 var report: Dictionary = {}
 var day_over := false
@@ -40,6 +46,7 @@ var _expr_cache: Dictionary = {}
 var _cfg_t: Dictionary = {}
 var _arrived_today: Dictionary = {}
 var _departed_today: Dictionary = {}
+var social := OfficeSocial.new()
 var coffee_order: Dictionary = {}
 var _coffee_serial := 0
 const COFFEE_ACTIVE := ["solicitado", "aceito", "aguardando", "preparando", "retornando"]
@@ -50,8 +57,14 @@ const COFFEE_REACH := 1.65
 
 # ------------------------------------------------------------------ início
 
-func setup(company_id: String, boss_sex := "m", seed := 0) -> void:
+func setup(company_id: String, boss_sex := "m", seed := 0, persist_social := false) -> void:
 	rng.seed = seed if seed != 0 else int(Time.get_unix_time_from_system())
+	_event_rng.seed = hash("eventos|" + str(rng.seed) + "|" + company_id)
+	for ev: Dictionary in DB.events.values():
+		if ev.get("lote", "") == "social_v1":
+			_event_social.append(ev)
+		else:
+			_event_originals.append(ev)
 	DB.use_company(company_id)
 	company = DB.company
 	layout = OfficeLayout.new()
@@ -59,11 +72,15 @@ func setup(company_id: String, boss_sex := "m", seed := 0) -> void:
 	_cfg_t = DB.cfg("tempo", {})
 	for a: Variant in DB.activities.values():
 		_acts.append(a)
+	var worker_rng := RandomNumberGenerator.new()
+	worker_rng.seed = hash("estado|" + company_id + "|" + str(rng.seed))
 	for d: Dictionary in NpcStore.cast(company, layout):
-		_add(Employee.from_data(d))
+		_add(Employee.from_data(d, worker_rng))
 	var gen := StaffGen.new()
 	gen.rng.seed = rng.randi()
 	gen.link_relations(staff)
+	social.setup(str(company["id"]), int(rng.seed), persist_social)
+	social.load_company(staff)
 	money = float(company.get("dinheiro_inicial", 100000))
 	var cfg_boss: Dictionary = DB.cfg("chefe." + boss_sex, {})
 	var chair := layout.slot_of_owner("mesa_chefe", "chefe")
@@ -215,6 +232,7 @@ func _start_day(first := false) -> void:
 	day_over = false
 	_arrived_today.clear()
 	_departed_today.clear()
+	social.active.clear()
 	hour = float(_cfg_t.get("abre", 7.5))
 	_next_check = abs_min + 30.0
 	report = {"dia": day, "receita": 0.0, "salarios": 0.0, "custos": 0.0, "entregues": [], "atrasados": [], "saidas": [], "queixas": 0, "fatos": []}
@@ -304,9 +322,20 @@ func _update(e: Employee, dm: float) -> void:
 			_work(e, dm * w)
 		if e.partner != null and is_instance_valid(e.partner):
 			var p: Employee = e.partner
+			if social.active.has(e.id):
+				if not p.present() or p.ocupado_chefe or p.moving or e.pos.distance_to(p.pos) > 2.6:
+					_finish(e)
+					return
+				var turn := social.advance(e, p, day, abs_min)
+				if not turn.is_empty():
+					_say(p if turn["speaker"] == p.id else e, turn["line"])
+					if turn["closed"]:
+						_finish(e)
+						return
 			_apply_effects(p, e.act.get("efeitos", {}), dm)
-			e.add_rel(p.id, "amizade", 0.25 * dm)
-			p.add_rel(e.id, "amizade", 0.25 * dm)
+			if not e.doing("conversar"):
+				e.add_rel(p.id, "amizade", 0.25 * dm)
+				p.add_rel(e.id, "amizade", 0.25 * dm)
 			if float(e.rel(p.id)["atracao"]) > 30.0:
 				e.add_rel(p.id, "atracao", 0.08 * dm * e.t("romantismo"))
 		if e.act_left <= 0.0:
@@ -365,8 +394,14 @@ func _progress(pts: float) -> void:
 			projects.append(_new_project(true))
 
 
+func set_boss_offsite(is_away: bool) -> void:
+	boss["offsite"] = is_away
+	if not is_away and _checks_deferred_offsite:
+		_checks_deferred_offsite = false
+		_next_check = minf(_next_check, abs_min)
+
 func boss_near(e: Employee) -> bool:
-	if not e.present():
+	if not e.present() or bool(boss.get("offsite", false)):
 		return false
 	var d := (boss["pos"] as Vector3).distance_to(e.pos)
 	if d > float(DB.cfg("trabalho.chefe_perto_metros", 7.0)):
@@ -482,7 +517,7 @@ func _best_partner(e: Employee) -> Employee:
 		if o.doing("chorar") or o.doing("banheiro") or o.act.get("onde", "") == "fora":
 			continue
 		var r := e.rel(o.id)
-		var s := float(r["amizade"]) / 100.0 + float(r["atracao"]) / 100.0 * e.t("romantismo") + o.t("sociabilidade") * 0.3 - e.pos.distance_to(o.pos) / 60.0
+		var s := float(r["amizade"]) / 100.0 + float(r["atracao"]) / 100.0 * e.t("romantismo") + o.t("sociabilidade") * 0.3 - e.pos.distance_to(o.pos) / 60.0 + social.weighted_partner(e, o, abs_min)
 		if s > bs:
 			bs = s
 			best = o
@@ -606,22 +641,16 @@ func _arrived(e: Employee) -> void:
 			if p.slot.is_empty() or p.doing("conversar"):
 				p.yaw = atan2(-to.x, -to.z)
 				p.pose = "conversar"
-			# assunto em comum aproxima; cada um puxa o que gosta
-			var em_comum := false
-			for gg: String in e.vida.get("gostos", []):
-				if gg in p.vida.get("gostos", []):
-					em_comum = true
-			if em_comum:
-				e.add_rel(p.id, "amizade", 1.5)
-				p.add_rel(e.id, "amizade", 1.5)
-			var gl := e.gostos()
-			if not gl.is_empty() and rng.randf() < (0.55 if em_comum else 0.3):
-				var gd: Dictionary = gl[rng.randi() % gl.size()]
-				var falas: Array = gd.get("fala", [])
-				if not falas.is_empty():
-					_say(e, e.g(str(falas[rng.randi() % falas.size()])))
-			elif rng.randf() < 0.5:
-				_say(e, DB.line(str(e.act.get("fala", "papo")), rng))
+			var current_project := str(projects[0].get("nome", "")) if not projects.is_empty() else ""
+			if e.pos.distance_to(p.pos) > 2.6:
+				_finish(e)
+				return
+			var opener := social.begin(e, p, day, abs_min, current_project, _pressure())
+			if opener == "":
+				# O par já conversou há pouco. Não consome humor/amizade repetindo abertura.
+				_finish(e)
+				return
+			_say(e, opener)
 		_:
 			if not e.slot.is_empty():
 				e.pos = e.slot["pos"]
@@ -648,6 +677,7 @@ func _finish(e: Employee) -> void:
 
 
 func _release(e: Employee) -> void:
+	social.interrupted(e.id)
 	if not e.slot.is_empty() and reserved.get(e.slot["i"], "") == e.id:
 		reserved.erase(e.slot["i"])
 	if e.partner != null:
@@ -705,6 +735,8 @@ func boss_walk_to(p: Vector3) -> void:
 
 
 func boss_go_desk() -> void:
+	if bool(boss.get("offsite", false)):
+		return
 	_boss_release_service()
 	_coffee_cancel_unheard()
 	var chair := layout.slot_of_owner("mesa_chefe", "chefe")
@@ -763,6 +795,8 @@ func can_act(e: Employee, action_id: String) -> String:
 
 
 func boss_act(target_id: String, action_id: String) -> String:
+	if bool(boss.get("offsite", false)):
+		return "volte ao escritório para conversar com a equipe"
 	var e: Employee = by_id.get(target_id)
 	if e == null:
 		return "ninguém"
@@ -1501,34 +1535,85 @@ func _new_project(initial := false) -> Dictionary:
 # ------------------------------------------------------------------ eventos
 
 func _check_events() -> void:
-	if hour < 8.5 or hour > 19.0:
+	if hour < 8.5 or hour > 19.0 or not pending_event.is_empty():
 		return
-	var g := global_vars()
-	var evs: Array = DB.events.values()
-	evs.shuffle()
-	for ev: Dictionary in evs:
-		var id := str(ev["id"])
-		if int(ev_cool.get(id, -999)) > day:
-			continue
-		var hr: Array = ev.get("horario", [8.5, 19.0])
-		if hour < float(hr[0]) or hour > float(hr[1]):
-			continue
-		if ev.has("condicao") and formula(str(ev["condicao"]), g) < 0.5:
-			continue
-		if rng.randf() > float(ev.get("chance", 0.05)):
-			continue
-		var roles := _bind_roles(ev, g)
-		if roles.is_empty() and not (ev.get("papeis", {}) as Dictionary).is_empty():
-			continue
-		ev_cool[id] = day + int(ev.get("cooldown", 2))
-		_trigger(ev, roles)
+	if bool(boss.get("offsite", false)):
+		_checks_deferred_offsite = true
 		return
-	# processos chegam à audiência
+	# Uma audiência que venceu não deve ficar para trás por causa de eventos editoriais.
 	for p: Dictionary in processos:
 		if int(p["dia"]) <= day and not p.get("aberto", false):
 			p["aberto"] = true
 			_lawsuit_event(p)
 			return
+	var g := global_vars()
+	var evs := _event_originals.duplicate()
+	# Array.shuffle() usa RNG global e quebrava reproduções com --seed.
+	_shuffle_events(evs)
+	for ev: Dictionary in evs:
+		if not _event_eligible(ev, g) or _event_rng.randf() > float(ev.get("chance", 0.05)):
+			continue
+		var roles := _bind_roles(ev, g)
+		if roles.is_empty() and not (ev.get("papeis", {}) as Dictionary).is_empty():
+			continue
+		_fire_event(ev, roles)
+		return
+	if _social_event_day == day or _event_social.is_empty() or _event_rng.randf() > SOCIAL_EVENT_CHECK_CHANCE:
+		return
+	var eligible: Array[Dictionary] = []
+	for ev: Dictionary in _event_social:
+		if _event_eligible(ev, g) and float(ev.get("chance", 0.0)) > 0.0:
+			eligible.append(ev)
+	# Só vincula papéis aos candidatos sorteados. Normalmente um, nunca todos a cada frame.
+	for _attempt in mini(8, eligible.size()):
+		var index := _weighted_event_index(eligible)
+		if index < 0:
+			break
+		var ev: Dictionary = eligible.pop_at(index)
+		var roles := _bind_roles(ev, g)
+		if roles.is_empty() and not (ev.get("papeis", {}) as Dictionary).is_empty():
+			continue
+		_social_event_day = day
+		_fire_event(ev, roles)
+		return
+
+
+func _event_eligible(ev: Dictionary, vars: Dictionary) -> bool:
+	var id := str(ev["id"])
+	if int(ev_cool.get(id, -999)) > day:
+		return false
+	var companies: Array = ev.get("empresa", [])
+	if not companies.is_empty() and not str(company["id"]) in companies:
+		return false
+	var hr: Array = ev.get("horario", [8.5, 19.0])
+	return hour >= float(hr[0]) and hour <= float(hr[1]) and (not ev.has("condicao") or formula(str(ev["condicao"]), vars) >= 0.5)
+
+
+func _shuffle_events(events: Array) -> void:
+	for i in range(events.size() - 1, 0, -1):
+		var j := _event_rng.randi_range(0, i)
+		var tmp: Dictionary = events[i]
+		events[i] = events[j]
+		events[j] = tmp
+
+
+func _weighted_event_index(events: Array[Dictionary]) -> int:
+	var total := 0.0
+	for ev: Dictionary in events:
+		total += float(ev.get("chance", 0.0))
+	if total <= 0.0:
+		return -1
+	var sample := _event_rng.randf() * total
+	for i in events.size():
+		sample -= float(events[i].get("chance", 0.0))
+		if sample <= 0.0:
+			return i
+	return events.size() - 1
+
+
+func _fire_event(ev: Dictionary, roles: Dictionary) -> void:
+	ev_cool[str(ev["id"])] = day + int(ev.get("cooldown", 2))
+	_trigger(ev, roles)
 
 
 func _bind_roles(ev: Dictionary, g: Dictionary) -> Dictionary:
@@ -1553,7 +1638,7 @@ func _bind_roles(ev: Dictionary, g: Dictionary) -> Dictionary:
 				c["atracao_ba"] = 0.0
 			var s := formula(str(papeis[role]), c)
 			if s > 0.0:
-				cands.append([s + rng.randf() * 0.3, e])
+				cands.append([s + _event_rng.randf() * 0.3, e])
 		if cands.is_empty():
 			return {}
 		cands.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
@@ -1596,7 +1681,8 @@ func _trigger(ev: Dictionary, roles: Dictionary) -> void:
 		offer = _new_project()
 		extra = {"projeto": offer["nome"], "cliente": offer["cliente"], "valor": "R$ " + _money(offer["valor"]), "prazo": "%d dias" % (int(offer["prazo_dia"]) - day)}
 	var data := {"id": ev["id"], "titulo": _fill(str(ev.get("titulo", "")), roles, extra), "texto": _fill(str(ev.get("texto", "")), roles, extra),
-		"roles": roles, "escolhas": [], "oferta": offer, "quem": roles.get("a", null).id if roles.has("a") else ""}
+		"roles": roles, "escolhas": [], "oferta": offer, "quem": roles.get("a", null).id if roles.has("a") else "",
+		"cue": (ev.get("cue", {}) as Dictionary).duplicate()}
 	for ch: Dictionary in ev.get("escolhas", []):
 		if ch.has("requer") and formula(str(ch["requer"]), global_vars()) < 0.5:
 			continue
@@ -1717,6 +1803,7 @@ func _settle(p: Dictionary, index: int) -> void:
 # ------------------------------------------------------------------ fim do dia
 
 func _end_day() -> void:
+	save_social()
 	day_over = true
 	_boss_release_service()
 	if _coffee_active():
@@ -1792,6 +1879,11 @@ func next_day() -> void:
 		boss["moving"] = false
 		boss["task"] = {}
 	_start_day()
+
+
+func save_social() -> void:
+	if not company.is_empty():
+		social.save_company(staff, day)
 
 
 func style_label() -> String:

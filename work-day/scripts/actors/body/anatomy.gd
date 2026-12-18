@@ -314,17 +314,40 @@ static func height_for(sex: String, age: float, z: float) -> float:
 	return snappedf(h / 100.0, 0.001)
 
 
-## Peso em kg (para o ragdoll, a balança e a física).
+## Peso estimado em kg. As chaves peso/gordura continuam sendo escalas de
+## composição, nunca kg no save (incluindo fichas legadas).
 static func kg(p: Dictionary) -> float:
-	var d := derive(p)
-	var b: Dictionary = d["corpo"]
-	var H := float(p.get("altura", 1.7))
+	var body: Dictionary = derive(p)["corpo"]
+	return snappedf(_kg_at(p, body, float(body["gordura"])), 0.1)
+
+
+## Limites físicos do modelo para a estatura/composição atual, não orientação médica.
+static func kg_limits(p: Dictionary) -> Vector2:
+	var body: Dictionary = derive(p)["corpo"]
+	return Vector2(ceilf(_kg_at(p, body, 0.0) * 10.0), floorf(_kg_at(p, body, 1.0) * 10.0)) / 10.0
+
+
+## Ajuste monotônico, só da gordura-base. Nenhum gene de forma/definição é sobrescrito.
+static func set_kg(p: Dictionary, requested: float) -> float:
+	var b: Dictionary = derive(p)["corpo"]
+	var low := _kg_at(p, b, 0.0)
+	var high := _kg_at(p, b, 1.0)
+	var g := clampf(inverse_lerp(low, high, requested), 0.0, 1.0) if high > low else float(b["gordura"])
+	var raw_body: Dictionary = p.get("corpo", {}).duplicate()
+	raw_body["gordura"] = g
+	p["corpo"] = raw_body
+	p["peso"] = g
+	return snappedf(_kg_at(p, b, g), 0.1)
+
+
+static func _kg_at(p: Dictionary, body: Dictionary, fat: float) -> float:
+	var h := float(p.get("altura", 1.72))
 	var age := float(p.get("idade", 30))
-	var bmi := 18.2 + 17.0 * float(b["gordura"]) + 5.0 * float(b["musculo"])
+	var bmi := 18.2 + 17.0 * fat + 5.0 * float(body["musculo"])
 	if age < 18.0:
-		bmi = lerpf(15.5 + 6.0 * float(b["gordura"]), bmi, clampf((age - 8.0) / 10.0, 0.0, 1.0))
-	bmi += 9.0 * float(b.get("gravidez", 0.0))
-	return snappedf(bmi * H * H, 0.1)
+		bmi = lerpf(15.5 + 6.0 * fat, bmi, clampf((age - 8.0) / 10.0, 0.0, 1.0))
+	bmi += 9.0 * float(body.get("gravidez", 0.0))
+	return bmi * h * h
 
 
 ## Cor da pele pela melanina (escala da paleta, da mais clara à mais escura) e pelo subtom

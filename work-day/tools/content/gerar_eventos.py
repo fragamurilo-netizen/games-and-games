@@ -11,6 +11,7 @@ Campos de um evento:
 Textos usam {a}, {b}, {a_nome}, {a_cargo}, {empresa}. Todo o elenco é adulto; romance é consentido e nunca explícito.
 """
 import json, pathlib
+from compilar_eventos_autorais import from_packs
 OUT = pathlib.Path(__file__).resolve().parents[2] / "data" / "eventos.json"
 
 def fx(alvo=None, **kw):
@@ -217,5 +218,9 @@ for e in E:
         for f in ch.get("efeitos", []):
             if "estado" in f:
                 f["estado"].pop("lealdade_placeholder", None)
+extras = from_packs()
+if set(e["id"] for e in E) & set(e["id"] for e in extras):
+    raise ValueError("ID autoral colide com evento original")
+E.extend(extras)
 OUT.write_text(json.dumps(E, ensure_ascii=False, indent=1), encoding="utf-8")
 print(len(E), "eventos")

@@ -405,6 +405,13 @@ func _build_collision() -> void:
 			_arm_boxes.append((xf * box).grow(ARM_PADDING))
 
 
+func add_view_blocks(boxes: Array[AABB]) -> void:
+	# Preservar o alinhamento wall->proxy: os móveis ficam depois de todas as paredes.
+	for box: AABB in boxes:
+		_arm_boxes.insert(_walls.size(), box.grow(ARM_PADDING))
+		_walls.append(box)
+
+
 func _arm_limit(origin: Vector3, wished: Vector3) -> float:
 	var limit := origin.distance_to(wished)
 	for i in _arm_boxes.size():

@@ -20,13 +20,37 @@ const BODY_LABELS := {"ombros": "Ombros largos", "caixa": "Tórax", "cintura": "
 	"gluteo": "Glúteo", "barriga": "Barriga", "perna": "Pernas compridas", "braco": "Braços compridos", "pescoco": "Pescoço",
 	"maos": "Mãos", "pes": "Pés", "cabeca": "Tamanho da cabeça"}
 const BOTTOM_PREFIX := ["calca", "legging", "bermuda", "short", "saia"]
-const PREVIEW_DELAY := 0.35
+const PREVIEW_DELAY := 0.19
+const BODY_SECTIONS := {
+	"Tronco": ["ombros", "caixa", "busto", "m_peito", "cintura", "barriga"],
+	"Quadril e pernas": ["quadril", "gluteo", "m_gluteos", "perna"],
+	"Proporções": ["braco", "pescoco", "maos", "pes", "cabeca"],
+	"Definição por região": ["m_ombros", "m_costas", "m_bracos", "m_abdomen", "m_coxas", "m_panturrilhas"],
+}
+const MUSCLE_LABELS := {"m_peito": "Contorno peitoral", "m_gluteos": "Contorno dos glúteos",
+	"m_ombros": "Definição dos ombros", "m_costas": "Definição das costas", "m_bracos": "Definição dos braços",
+	"m_abdomen": "Definição do abdômen", "m_coxas": "Definição das coxas", "m_panturrilhas": "Definição das panturrilhas"}
+const FACE_SECTIONS := {
+	"Contorno": ["cabeca_larg", "cabeca_comp", "rosto_comp", "testa", "macas", "bochechas", "mandibula", "queixo", "queixo_proj"],
+	"Olhos e sobrancelhas": ["olhos_tam", "olhos_dist", "olhos_incl", "palpebra", "olhos_fundo", "sobrancelha_osso", "sobrancelha_grossa"],
+	"Nariz": ["nariz_larg", "nariz_comp", "nariz_ponte", "nariz_ponta"],
+	"Boca e orelhas": ["labios", "labio_sup", "boca_larg", "orelhas", "orelhas_abertas"],
+}
+# Ajustes moderados de três genes, não fichas novas nem rostos comerciais.
+const FACE_PRESETS := {
+	"Oval": {"rosto_comp": 0.34, "mandibula": -0.36, "bochechas": 0.15},
+	"Anguloso": {"mandibula": 0.42, "macas": 0.32, "bochechas": -0.26},
+	"Arredondado": {"rosto_comp": -0.28, "bochechas": 0.38, "queixo": -0.22},
+}
 
 var company: Dictionary = {}
 var cid := ""
 var data: Dictionary = {}          # ficha sendo editada
 var in_game := false
-var _orig: Dictionary = {}
+var _appearance_origin: Dictionary = {}
+var _appearance_slot: Dictionary = {}
+var _preview_reference := false
+var _preview_revision := 0
 var _list_mode := false
 
 var _root: HBoxContainer
@@ -40,8 +64,13 @@ var _rebuild_t := -1.0
 var _spin := 0.0
 var _drag := false
 var _face_cam := false
+var _face_zone := ""
 var _auto_turn := true
 var _turn_button: CheckButton
+var _compare_button: CheckButton
+var _mass_slider: HSlider
+var _mass_value: Label
+var _updating_mass := false
 var _zoom := 1.0
 var _tabs: TabContainer
 var _status: Label
@@ -153,6 +182,14 @@ func _build_shell() -> void:
 	_turn_button.toggled.connect(func(on: bool) -> void: _auto_turn = on)
 	controls.add_child(_turn_button)
 	_btn(controls, "Redefinir vista", _reset_preview)
+	_compare_button = CheckButton.new()
+	_compare_button.text = "Ver original"
+	_compare_button.tooltip_text = "Compara só a aparência original; não muda nem salva a ficha."
+	_compare_button.visible = false
+	_compare_button.toggled.connect(func(on: bool) -> void:
+		_preview_reference = on
+		_queue_preview())
+	controls.add_child(_compare_button)
 	left.add_child(controls)
 	var hint := Label.new()
 	hint.text = "Arraste para girar · roda do mouse para aproximar"
@@ -234,8 +271,21 @@ func _place_cam() -> void:
 	if _body != null:
 		h = float((_body.get_meta("j") as Dictionary).get("H", 1.7))
 	if _face_cam:
-		_cam.position = Vector3(0, h * 0.93, maxf(0.65, h * 0.56) / _zoom)
-		_cam.look_at(Vector3(0, h * 0.91, 0))
+		var center := h * 0.91
+		var distance := maxf(0.65, h * 0.56)
+		if not _face_zone.is_empty() and _body != null:
+			var j: Dictionary = _body.get_meta("j")
+			var chin := float(j.get("chin", h * 0.86))
+			var hh := float(j.get("head_h", 0.125 * h))
+			var target := 0.50
+			match _face_zone:
+				"nariz": target = 0.39
+				"boca": target = 0.26
+				"contorno": target = 0.54
+			center = chin + hh * target
+			distance = h * (0.39 if _face_zone == "contorno" else 0.29)
+		_cam.position = Vector3(0, center + h * 0.018, distance / _zoom)
+		_cam.look_at(Vector3(0, center, 0))
 	else:
 		_cam.position = Vector3(0, h * 0.62, h * 2.15 / _zoom)
 		_cam.look_at(Vector3(0, h * 0.5, 0))
@@ -243,6 +293,15 @@ func _place_cam() -> void:
 
 func _focus_preview(face: bool) -> void:
 	_face_cam = face
+	_face_zone = ""
+	_zoom = 1.0
+	_set_preview_angle(0.0)
+	_place_cam()
+
+
+func _focus_feature(zone: String) -> void:
+	_face_cam = true
+	_face_zone = zone
 	_zoom = 1.0
 	_set_preview_angle(0.0)
 	_place_cam()
@@ -299,17 +358,21 @@ func _process(delta: float) -> void:
 		if _rebuild_t < 0.0:
 			_start_build()
 	if _job != null and _job.done():
-		var built := _job.take()
-		_job = null
-		if _body != null:
-			_body.queue_free()
-		_body = HumanBuilder.assemble(built)
-		_turn.add_child(_body)
-		_anim = HumanAnimator.new()
-		_anim.setup(_body.get_node("esqueleto"), _body.get_meta("j"), 7)
-		_anim.set_pose("em_pe", 0.0)
-		_place_cam()
-		_status.text = ""
+		if int(_job.tag) != _preview_revision:
+			_job.drop()
+			_job = null
+		else:
+			var built := _job.take()
+			_job = null
+			if _body != null:
+				_body.queue_free()
+			_body = HumanBuilder.assemble(built)
+			_turn.add_child(_body)
+			_anim = HumanAnimator.new()
+			_anim.setup(_body.get_node("esqueleto"), _body.get_meta("j"), 7)
+			_anim.set_pose("em_pe", 0.0)
+			_place_cam()
+			_status.text = "Aparência original" if _preview_reference else ""
 	if _anim != null:
 		_anim.update(delta)
 
@@ -318,23 +381,38 @@ func _start_build() -> void:
 	if _job != null:
 		_rebuild_t = 0.1
 		return
+	var p := _appearance_origin.duplicate(true) if _preview_reference else _appearance_probe()
+	_job = HumanBuilder.start(p, _preview_revision)
+	_status.text = "Atualizando a prévia…"
+
+
+func _appearance_probe() -> Dictionary:
 	var p: Dictionary = (data.get("aparencia", {}) as Dictionary).duplicate(true)
-	p["idade"] = int(data.get("idade", 30))
+	p["idade"] = maxi(22, int(data.get("idade", 30)))
 	p["sexo"] = str(data.get("sexo", "f"))
 	p["nome"] = str(data.get("nome", ""))
-	_job = HumanBuilder.start(p)
-	_status.text = "Montando o corpo..."
+	return p
+
+
+func _queue_preview() -> void:
+	_preview_revision += 1
+	_rebuild_t = PREVIEW_DELAY
 
 
 func _changed(rebuild := true) -> void:
 	_title.text = str(data.get("nome", "Novo funcionário"))
 	if rebuild:
-		_rebuild_t = PREVIEW_DELAY
+		_preview_reference = false
+		_compare_button.set_pressed_no_signal(false)
+		_queue_preview()
 
 
 # ------------------------------------------------------------------ lista do elenco
 
 func _show_list() -> void:
+	_preview_reference = false
+	_compare_button.set_pressed_no_signal(false)
+	_compare_button.visible = false
 	_edit_box.visible = false
 	_list_box.visible = true
 	for c in _list_box.get_children():
@@ -444,28 +522,26 @@ func _new_person(free: Array) -> Dictionary:
 
 # ------------------------------------------------------------------ ficha
 
-func _edit(d: Dictionary) -> void:
+func _edit(d: Dictionary, new_session := true) -> void:
+	var keep_tab := _tabs.current_tab if not new_session and is_instance_valid(_tabs) else 0
 	data = d
-	_orig = d.duplicate(true)
+	var probe := _appearance_probe()
+	if new_session:
+		_appearance_origin = probe
+		_appearance_slot.clear()
+	_compare_button.visible = true
 	var ap: Dictionary = data.get("aparencia", {})
-	# corpo e rosto explícitos, para os controles mostrarem o valor de verdade
-	var probe := ap.duplicate()
-	probe["sexo"] = data.get("sexo", "f")
-	probe["idade"] = data.get("idade", 30)
-	probe["nome"] = data.get("nome", "")
 	var der := Anatomy.derive(probe)
-	var corpo: Dictionary = ap.get("corpo", {})
-	for k: String in BODY_LABELS:
-		if not corpo.has(k):
-			corpo[k] = snappedf(float(der["corpo"].get(k, 0.0)), 0.01)
-	ap["corpo"] = corpo
-	var rosto: Dictionary = ap.get("rosto", {})
-	for k: String in FACE_LABELS:
-		if not rosto.has(k):
-			rosto[k] = snappedf(float(der["rosto"].get(k, 0.0)), 0.01)
-	ap["rosto"] = rosto
+	# Fixar os próprios genes derivados, sem arredondar: mudar altura, nome, cor de
+	# pele ou cabelo não resorteia clavícula, mãos, rosto e os grupos fora da aba.
+	var body: Dictionary = der["corpo"]
+	body.merge(ap.get("corpo", {}), false)
+	ap["corpo"] = body
+	var face: Dictionary = der["rosto"]
+	face.merge(ap.get("rosto", {}), false)
+	ap["rosto"] = face
 	if not ap.has("olhos_cor"):
-		ap["olhos_cor"] = der["rosto"].get("olhos_cor", "#5a3a22")
+		ap["olhos_cor"] = face.get("olhos_cor", "#5a3a22")
 	data["aparencia"] = ap
 	if not data.has("vida"):
 		data["vida"] = {}
@@ -484,6 +560,16 @@ func _edit(d: Dictionary) -> void:
 	_tab_traits()
 	_tab_life()
 	_tab_story()
+	_tabs.current_tab = clampi(keep_tab, 0, _tabs.get_tab_count() - 1)
+	if not new_session:
+		# Recriar controles após um preset não deixa o teclado sem foco.
+		_tabs.get_tab_bar().focus_mode = Control.FOCUS_ALL
+		_tabs.get_tab_bar().grab_focus()
+	_tabs.tab_changed.connect(func(i: int) -> void:
+		if i == 1:
+			_focus_preview(false)
+		elif i == 2:
+			_focus_preview(true))
 	var row := HFlowContainer.new()
 	row.add_theme_constant_override("h_separation", 8)
 	_edit_box.add_child(row)
@@ -496,13 +582,22 @@ func _edit(d: Dictionary) -> void:
 		look["rosto"] = {}
 		look["corpo"] = {}
 		data["aparencia"] = look
-		_edit(data))
+		_edit(data, false))
 	_btn(row, "Sortear vida", func() -> void:
 		var gen := StaffGen.new()
 		gen.rng.randomize()
 		data["vida"] = {}
 		gen.fill_life(data, StaffGen.estilo_of(company, str(data.get("cargo", ""))), cid)
-		_edit(data))
+		_edit(data, false))
+	_btn(row, "Guardar rascunho visual", func() -> void:
+		_appearance_slot = _ap().duplicate(true)
+		_status.text = "Aparência guardada nesta edição.")
+	_btn(row, "Restaurar rascunho visual", func() -> void:
+		if _appearance_slot.is_empty():
+			_status.text = "Guarde uma aparência antes de restaurar."
+		else:
+			data["aparencia"] = _appearance_slot.duplicate(true)
+			_edit(data, false))
 	var sv := _btn(row, "Salvar", _save)
 	sv.add_theme_color_override("font_color", Color(1, 0.85, 0.4))
 	_btn(row, "Cancelar", func() -> void:
@@ -568,7 +663,7 @@ func _line(parent: Control, label: String, get_v: Callable, set_v: Callable, reb
 	return le
 
 
-func _slider(parent: Control, label: String, lo: float, hi: float, step: float, get_v: Callable, set_v: Callable, fmt := "%.2f", rebuild := true) -> HSlider:
+func _slider(parent: Control, label: String, lo: float, hi: float, step: float, get_v: Callable, set_v: Callable, fmt := "%.2f", rebuild := true, display_scale := 1.0) -> HSlider:
 	var h := _row(parent, label)
 	var s := HSlider.new()
 	s.min_value = lo
@@ -579,10 +674,10 @@ func _slider(parent: Control, label: String, lo: float, hi: float, step: float, 
 	s.custom_minimum_size = Vector2(200, 0)
 	var vl := Label.new()
 	vl.custom_minimum_size = Vector2(70, 0)
-	vl.text = fmt % s.value
+	vl.text = fmt % (s.value * display_scale)
 	s.value_changed.connect(func(v: float) -> void:
 		set_v.call(v)
-		vl.text = fmt % v
+		vl.text = fmt % (v * display_scale)
 		_changed(rebuild))
 	h.add_child(s)
 	h.add_child(vl)
@@ -707,31 +802,87 @@ func _tab_who() -> void:
 	p.add_child(mesa)
 
 
+func _refresh_mass(scale: bool) -> void:
+	if not is_instance_valid(_mass_slider):
+		return
+	var probe := _appearance_probe()
+	_updating_mass = true
+	if scale:
+		var limits := Anatomy.kg_limits(probe)
+		# Mudança de altura pode pôr o limite inferior acima do antigo limite superior.
+		_mass_slider.max_value = maxf(_mass_slider.max_value, limits.y)
+		_mass_slider.min_value = limits.x
+		_mass_slider.max_value = limits.y
+	var kg := Anatomy.kg(probe)
+	_mass_slider.set_value_no_signal(kg)
+	_mass_value.text = ("%.1f kg" % kg).replace(".", ",")
+	_updating_mass = false
+
+
+func _apply_mass(kg: float) -> float:
+	var probe := _appearance_probe()
+	var result := Anatomy.set_kg(probe, kg)
+	_ap()["peso"] = probe["peso"]
+	_ap()["corpo"] = probe["corpo"]
+	return result
+
+
 func _tab_body() -> void:
 	var p := _page("Corpo")
-	_slider(p, "Altura (m)", 1.45, 2.05, 0.01, func() -> Variant: return _ap().get("altura", 1.68), func(v: float) -> void: _ap()["altura"] = v)
-	_slider(p, "Peso", 0.1, 0.95, 0.01, func() -> Variant: return _ap().get("peso", 0.45), func(v: float) -> void:
-		_ap()["peso"] = v
-		(_ap()["corpo"] as Dictionary).erase("gordura"))
-	_slider(p, "Músculo", 0.05, 0.85, 0.01, func() -> Variant: return _ap().get("musculo", 0.3), func(v: float) -> void:
-		_ap()["musculo"] = v
-		(_ap()["corpo"] as Dictionary).erase("musculo"))
+	_head(p, "Medidas")
+	var h := _slider(p, "Altura", 1.45, 2.05, 0.01, func() -> Variant: return _ap().get("altura", 1.72),
+		func(v: float) -> void:
+			var keep_kg := Anatomy.kg(_appearance_probe())
+			_ap()["altura"] = v
+			_apply_mass(keep_kg)
+			_refresh_mass(true), "%.0f cm", true, 100.0)
+	h.name = "Altura"
+	h.tooltip_text = "Tenta preservar o peso ao mudar a altura, respeitando os limites do modelo."
+	var row := _row(p, "Peso estimado")
+	_mass_slider = HSlider.new()
+	_mass_slider.name = "PesoKg"
+	_mass_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_mass_slider.step = 0.1
+	_mass_slider.tooltip_text = "Estimativa do modelo, não medição clínica. Formas locais não mudam o peso."
+	_mass_value = Label.new()
+	_mass_value.custom_minimum_size.x = 80
+	row.add_child(_mass_slider)
+	row.add_child(_mass_value)
+	_refresh_mass(true)
+	_mass_slider.value_changed.connect(func(kg: float) -> void:
+		if _updating_mass:
+			return
+		_apply_mass(kg)
+		_refresh_mass(false)
+		_changed())
 	_color(p, "Pele", DB.generation.get("peles", []), func() -> Variant: return _ap().get("pele", "#d9a582"), func(v: String) -> void: _ap()["pele"] = v)
-	var eyes: Dictionary = DB.anatomy.get("olhos", {}).get("cores", {})
-	var en: Array = []
-	for k: String in eyes:
-		en.append(k.replace("_", " ").capitalize())
-	_options(p, "Olhos", eyes.values(), en, func() -> Variant: return _ap().get("olhos_cor", ""), func(v: String) -> void:
-		_ap()["olhos_cor"] = v
-		(_ap()["rosto"] as Dictionary)["olhos_cor"] = v)
-	_head(p, "Formas")
-	for k: String in BODY_LABELS:
-		var kk := k
-		_slider(p, BODY_LABELS[k], -1.0, 1.0, 0.02, func() -> Variant: return (_ap()["corpo"] as Dictionary).get(kk, 0.0), func(v: float) -> void: (_ap()["corpo"] as Dictionary)[kk] = v)
+	for group: String in BODY_SECTIONS:
+		_head(p, group)
+		for k: String in BODY_SECTIONS[group]:
+			var control := _slider(p, str(BODY_LABELS.get(k, MUSCLE_LABELS.get(k, k))), -1.0, 1.0, 0.02,
+				func() -> Variant: return (_ap()["corpo"] as Dictionary).get(k, 0.0),
+				func(v: float) -> void: (_ap()["corpo"] as Dictionary)[k] = v)
+			control.name = "corpo_" + k
 
 
 func _tab_face() -> void:
 	var p := _page("Rosto e cabelo")
+	_head(p, "Base do rosto")
+	var presets := HFlowContainer.new()
+	p.add_child(presets)
+	for title: String in FACE_PRESETS:
+		_btn(presets, title, func() -> void:
+			(_ap()["rosto"] as Dictionary).merge(FACE_PRESETS[title], true)
+			_edit(data, false)
+			_focus_preview(true))
+	_head(p, "Cabelo e olhar")
+	var eyes: Dictionary = DB.anatomy.get("olhos", {}).get("cores", {})
+	var eye_names: Array = []
+	for k: String in eyes:
+		eye_names.append(k.replace("_", " ").capitalize())
+	_options(p, "Cor dos olhos", eyes.values(), eye_names, func() -> Variant: return _ap().get("olhos_cor", ""), func(v: String) -> void:
+		_ap()["olhos_cor"] = v
+		(_ap()["rosto"] as Dictionary)["olhos_cor"] = v)
 	var hairs: Array = []
 	for k: String in ["cabelo_f", "cabelo_m"]:
 		for hs: String in (DB.looks.get(k, []) as Array):
@@ -752,10 +903,17 @@ func _tab_face() -> void:
 		if not b in beards:
 			beards.append(b)
 	_options(p, "Barba", beards, beards.map(func(x: String) -> String: return x.capitalize()), func() -> Variant: return _ap().get("barba", "nenhuma"), func(v: String) -> void: _ap()["barba"] = v)
-	_head(p, "Rosto")
-	for k: String in FACE_LABELS:
-		var kk := k
-		_slider(p, FACE_LABELS[k], -1.0, 1.0, 0.02, func() -> Variant: return (_ap()["rosto"] as Dictionary).get(kk, 0.0), func(v: float) -> void: (_ap()["rosto"] as Dictionary)[kk] = v)
+	var framing := {"Contorno": "contorno", "Olhos e sobrancelhas": "olhos", "Nariz": "nariz", "Boca e orelhas": "boca"}
+	for group: String in FACE_SECTIONS:
+		var head := HBoxContainer.new()
+		p.add_child(head)
+		_head(head, group)
+		_btn(head, "Aproximar", func() -> void: _focus_feature(str(framing[group])))
+		for k: String in FACE_SECTIONS[group]:
+			var control := _slider(p, FACE_LABELS[k], -1.0, 1.0, 0.02,
+				func() -> Variant: return (_ap()["rosto"] as Dictionary).get(k, 0.0),
+				func(v: float) -> void: (_ap()["rosto"] as Dictionary)[k] = v)
+			control.name = "rosto_" + k
 
 
 func _tab_clothes() -> void:

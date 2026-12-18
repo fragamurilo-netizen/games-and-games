@@ -1,0 +1,49 @@
+# Autoria: dinâmica da equipe e políticas de trabalho, não acrescenta lore biográfico.
+wdx_autoria_colega|tarde|projetos > 0|t_etica - 0.47|amizade_ab < 0.5|discorda:a:b|Crédito no rodapé|{a} fez a revisão que salvou o arquivo, mas o resumo enviado por {b} só leva um nome. "Não quero briga. Quero que o trabalho apareça."
+Corrigir os créditos na equipe|O reconhecimento fica registrado. {b} não gostou da correção, mas a contribuição não sumiu.|a.satisfacao=7 b.humor=-3 ab.amizade=2 G.estilo=2
+Tratar do trabalho sem corrigir os créditos|O resumo não muda. {a} vai pensar duas vezes antes de cobrir outra revisão.|a.motivacao=-6 a.simpatia=-5 ab.amizade=-4
+wdx_pedido_reconhecimento|fecha|expediente > 0|t_ambicao + habilidade - 1.12|-|atento:a:chefe|O que deu certo|{a} não está pedindo dinheiro. "Quero saber qual parte do meu trabalho vocês acham que realmente funcionou."
+Dar retorno específico em particular|{a} identifica o que vale repetir sem virar palco para o resto do escritório.|a.motivacao=7 a.respeito=4
+Agradecer coletivamente, sem destacar uma pessoa|O grupo recebe o agradecimento; a pergunta individual fica pela metade.|todos.humor=2 a.satisfacao=-2
+wdx_desacordo_reuniao|manha|media_estresse > 0.28|t_temperamento - 0.52|t_empatia - 0.40|discorda:a:b|Discordância com testemunhas|{a} cortou a fala de {b} numa discussão de trabalho. {b} ainda tem uma objeção concreta e pede a palavra.
+Devolver a palavra a {b} e pedir um ponto de cada vez|Os dois conseguiram terminar o que queriam dizer sem transformar a diferença em briga.|a.estresse=-4 b.respeito=5 ab.amizade=3
+Fechar a conversa e pedir propostas por escrito|A reunião acaba. A tensão imediata baixa, mas {b} não se sente ouvido.|a.energia=2 b.simpatia=-5
+wdx_direito_desligar|fecha|hora >= 17.5|energia < 0.74|-|explica:a:chefe|Mensagem para depois|{a} preparou um pedido que pode ser enviado agora ou amanhã cedo. "Se eu mandar agora, o pessoal vai achar que precisa responder em casa."
+Deixar a mensagem para o expediente|Ninguém recebe cobrança fora de hora. A resposta não chega mais cedo por causa disso.|todos.satisfacao=2 a.respeito=5
+Mandar como aviso sem pedir retorno no dia|O contexto chega antes, mas parte da equipe ainda fica pensando na pendência.|todos.estresse=2 a.energia=2
+wdx_dupla_desbalanceada|tarde|projetos > 0|habilidade > 0.61|habilidade < 0.62|explica:a:b|Ajuda que vira dependência|{a} está tomando cada decisão que {b} traz. {b} quer ajuda, mas também quer conseguir terminar sem pedir autorização a cada passo.
+Dar uma etapa inteira para {b} conduzir|{b} ganha autonomia; {a} recupera parte da tarde.|b.motivacao=7 a.energia=4 ab.amizade=3 G.progresso=1
+Deixar {a} concluir e {b} acompanhar|A entrega avança hoje. {b} sai sabendo como se fez, não como faria sozinho.|G.progresso=4 b.satisfacao=-3 a.energia=-4
+wdx_linguagem_feedback|tarde|media_estresse > 0.32|t_orgulho - 0.48|-|apreensivo:a:chefe|Crítica sem endereço|{a} leu que precisava "melhorar a postura". "Eu posso mudar alguma coisa, mas alguém precisa me dizer o quê."
+Apontar uma ação observável e combinar como conferir|A conversa saiu do julgamento genérico e virou uma mudança que {a} consegue tentar.|a.respeito=6 a.motivacao=5 a.estresse=-3
+Retirar a crítica vaga sem fazer nova avaliação hoje|A tensão baixa, mas {a} ainda não sabe o que a chefia esperava.|a.estresse=-2 a.satisfacao=-3
+wdx_rumor_escala|manha|dia >= 2|t_sociabilidade - 0.55|t_disciplina - 0.45|apreensivo:a:b|A escala que ninguém aprovou|{a} recebeu de {b} uma captura que parece ser a escala nova, mas não há versão oficial.
+Dizer o que está confirmado e corrigir o resto|O boato perde força sem expor quem encaminhou a captura.|todos.estresse=-2 a.respeito=3 b.respeito=3
+Não confirmar nada até ter uma escala final|A chefia não promete o que não sabe. O pessoal continua fazendo planos diferentes.|todos.estresse=2 b.energia=2
+wdx_erro_assumido|manha|projetos > 0|t_etica + t_disciplina - 1.05|-|apreensivo:a:chefe|Avisar antes de virar problema|{a} aponta um erro próprio que ainda dá para corrigir. "Se eu fingisse que não vi, talvez só notassem no fim."
+Valorizar o aviso e corrigir com {a}|A equipe resolve cedo e {a} percebe que avisar não foi um erro maior que o primeiro.|G.progresso=2 a.respeito=5 a.simpatia=4 G.estilo=1
+Pedir que {a} corrija e traga o resultado|A correção fica clara na responsabilidade de {a}, que absorve a pressão sozinho.|G.progresso=1 a.estresse=5
+wdx_credito_silencioso|fecha|projetos > 0|t_empatia - 0.52|t_sociabilidade < 0.42|aliviado:b:a|A ajuda que não entrou no resumo|{a} lembra que {b} segurou a tarefa quando faltou gente. {b} não quer discurso na frente da sala.
+Agradecer em particular a {b}|{b} recebe o reconhecimento sem ser colocado no centro da sala.|b.satisfacao=7 b.simpatia=4 ab.amizade=2
+Dar o crédito à dupla no fechamento|O trabalho dos dois aparece e a equipe recebe um bom exemplo. {b} ainda preferia menos atenção.|todos.humor=2 b.satisfacao=2 b.estresse=3
+wdx_trajeto_marcado|abre|projetos > 0|t_disciplina > 0.48|-|explica:a:chefe|O primeiro horário|{a} tem uma obrigação fora do escritório no começo do dia e oferece recuperar parte do trabalho depois. Não entrou em detalhes.
+Ajustar o começo do trabalho sem exigir explicação pessoal|{a} consegue conciliar o compromisso; a equipe absorve uma parte pequena da fila.|G.progresso=-1 a.estresse=-5 a.simpatia=5 G.estilo=1
+Manter o horário e redistribuir só a urgência|O trabalho urgente segue. {a} entende que ainda precisa resolver a própria agenda.|G.progresso=2 a.estresse=5
+wdx_mudanca_lugar|manha|media_estresse > 0.25|t_disciplina - 0.43|t_sociabilidade - 0.35|explica:a:b|Pedidos na mesa errada|{a} recebe interrupções por uma tarefa que é de {b}. Trocar a cadeira seria fácil; mudar o hábito da equipe, nem tanto.
+Anunciar quem responde por cada demanda|Os pedidos novos chegam à pessoa certa com menos constrangimento.|a.estresse=-6 b.respeito=2 ab.amizade=3
+Deixar que a dupla combine o encaminhamento|Os dois ajustam a passagem entre si, sem corrigir a fonte das interrupções.|a.estresse=-2 b.motivacao=3
+wdx_folga_curta|fecha|hora >= 16|energia < 0.62|-|atento:a:chefe|Saída mais cedo|{a} aparece antes do fim do expediente. "Tenho um compromisso que não consegui remarcar. Dá para passar meu pedaço antes de sair?"
+Autorizar a saída e fazer a passagem já|{a} entregou as pendências e vai conseguir sair.|a.consequencia=sai_cedo a.estresse=-6 a.simpatia=6
+Pedir que feche a pendência imediata primeiro|A equipe recebe a etapa concluída; {a} vai ter menos margem para o compromisso.|G.progresso=2 a.estresse=5
+wdx_antagonismo_metodo|tarde|projetos > 0|t_orgulho - 0.5|0.5 - amizade_ab|discorda:a:b|Fazer diferente não é desfazer|{b} reorganizou a entrega de {a} sem avisar. A estrutura nova tem mérito, mas {a} já tinha ajustado vários detalhes na antiga.
+Escolher o formato depois de ouvir o que se perde|A dupla manteve o que funcionava e parou de refazer o trabalho um do outro.|G.progresso=2 a.respeito=3 b.respeito=3 ab.amizade=4
+Escolher a versão mais rápida de fechar|A entrega ganha velocidade; fica a impressão de que o trabalho anterior foi descartado sem ser lido.|G.progresso=4 a.humor=-5 ab.amizade=-3
+wdx_limite_colegas|tarde|dia >= 2|recusou > 0 or medo > 0.50|t_sociabilidade > 0.38|apreensivo:a:chefe|Pedido sem exposição|{a} prefere que {b} pare de insistir em assuntos pessoais durante o expediente. Quer discrição, não uma conversa pública sobre o motivo.
+Reforçar o limite em conversa reservada|A regra fica clara para quem precisa ouvi-la, sem espalhar a confidência de {a}.|a.respeito=7 a.estresse=-5 b.respeito=2 G.estilo=2
+Aplicar a orientação de forma geral, sem citar a dupla|O lembrete protege a privacidade, mas não resolve completamente a insistência específica.|todos.respeito=1 a.estresse=-2
+wdx_revisao_iniciativa|tarde|projetos > 0|t_ambicao + habilidade - 1.12|-|explica:a:chefe|Teste sem medo de voltar|{a} propõe tentar um método diferente em parte da entrega. "Se não ajudar, eu volto ao plano que já funciona."
+Deixar experimentar em parte pequena do fluxo|O método novo rendeu um ganho sem pôr o restante da entrega em risco.|G.progresso=3 a.motivacao=5
+Pedir que preserve o método atual para esta entrega|A tarefa conclui sem surpresa, mas {a} sente que não havia espaço para tentar algo novo.|G.progresso=1 a.motivacao=-3
+wdx_pausa_acolhida|almoco|almoco > 0.5|t_empatia - 0.51|estresse > 0.31|atento:a:b|Comer sem falar de prazo|{a} percebeu que {b} começou a repassar os prazos no meio do almoço. "Pode esperar até a gente voltar?"
+Proteger o almoço de demandas não urgentes|A pausa serve como pausa, e {b} volta com menos pressão acumulada.|a.respeito=3 b.estresse=-7 b.fome=-8
+Combinar só qual é a primeira tarefa da volta|A dupla alinhou o essencial sem ocupar o almoço inteiro; a preocupação não desapareceu.|b.estresse=-2 a.energia=2

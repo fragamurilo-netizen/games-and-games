@@ -9,6 +9,7 @@ const MIN_PER_SEC := 1.0 / 1.5      # em 1x, 1 minuto de jogo dura 1,5 s
 var sim: OfficeSim
 var builder: OfficeBuilder
 var rig: CameraRig
+var lift: OfficeLift
 var hud: Hud
 var workers: Dictionary = {}        # id -> Worker
 var boss_w: Worker
@@ -131,7 +132,7 @@ func _start(company_id: String) -> void:
 		_menu.get_parent().queue_free()
 		_menu = null
 	sim = OfficeSim.new()
-	sim.setup(company_id, _boss_sex)
+	sim.setup(company_id, _boss_sex, 0, true)
 	builder = OfficeBuilder.new()
 	add_child(builder)
 	var donos := {}
@@ -157,6 +158,13 @@ func _start(company_id: String) -> void:
 	boss_w.setup_boss(sim)
 	boss_w.position = sim.boss["pos"]
 	rig.configure_player(boss_w, sim.layout)
+	lift = OfficeLift.new()
+	add_child(lift)
+	lift.bind(sim, builder, boss_w, rig)
+	lift.floor_changed.connect(func(n: int) -> void:
+		for employee: Worker in workers.values():
+			employee.visible = n == OfficeLift.Stop.ESCRITORIO
+			employee._display_ready = false)
 	hud = Hud.new()
 	add_child(hud)
 	hud.bind(sim)
@@ -164,7 +172,7 @@ func _start(company_id: String) -> void:
 	hud.select_request.connect(_select)
 	hud.action_request.connect(_act)
 	hud.follow_request.connect(func(id: String) -> void:
-		if workers.has(id):
+		if workers.has(id) and not lift.is_offsite() and not lift.blocks_world():
 			rig.set_mode(CameraRig.Mode.GERENCIAL)
 			rig.follow = workers[id])
 	hud.edit_request.connect(_open_person_editor)
@@ -244,6 +252,8 @@ func _act(id: String, action: String) -> void:
 
 
 func _open_desk(desk: String, item := "") -> void:
+	if lift.is_offsite() or lift.blocks_world():
+		return
 	if sim == null or hud.modal_open() or _editor != null or _desk_overlay != null or not sim.pending_event.is_empty():
 		return
 	if not desk_state.has_desk(desk):
@@ -289,9 +299,19 @@ func _nearest_desk() -> String:
 
 
 func _on_click(p: Vector2) -> void:
+	if is_instance_valid(lift) and lift.blocks_world():
+		return
 	if sim == null or hud.over_ui(p) or hud.modal_open() or _desk_overlay != null or _editor != null:
 		return
 	var cam := rig.cam
+	if is_instance_valid(lift) and lift.is_offsite():
+		var origin := cam.project_ray_origin(p)
+		var direction := cam.project_ray_normal(p)
+		if direction.y < -0.001:
+			var floor_hit := origin - direction * origin.y / direction.y
+			if rig.interaction_visible(floor_hit + Vector3.UP * 0.08):
+				lift.navigate_to(floor_hit)
+		return
 	var best := ""
 	var bd := 46.0
 	for id: String in workers:
@@ -330,6 +350,8 @@ func _on_click(p: Vector2) -> void:
 	if t <= 0.0:
 		return
 	var hit := from + dir * t
+	if rig.interaction_visible(hit + Vector3.UP * 0.08) and lift.navigate_to(hit):
+		return
 	var cell := sim.layout.to_cell(hit)
 	if sim.layout.nav.is_in_boundsv(cell) and rig.interaction_visible(hit + Vector3.UP * 0.08):
 		sim.boss_walk_to(hit)
@@ -348,6 +370,9 @@ func _unhandled_input(e: InputEvent) -> void:
 					if desk != "":
 						_open_desk(desk)
 						get_viewport().set_input_as_handled()
+			KEY_L:
+				if not hud.modal_open() and _desk_overlay == null and not is_instance_valid(_editor):
+					lift.request_access()
 			KEY_SPACE:
 				hud.set_speed(0 if speed > 0.0 else 1)
 			KEY_1, KEY_2, KEY_3, KEY_4:
@@ -362,8 +387,9 @@ func _process(delta: float) -> void:
 		return
 	var world_blocked := hud.modal_open() or _editor != null or _desk_overlay != null or not sim.pending_event.is_empty()
 	var sp := speed if not world_blocked else 0.0
-	rig.set_world_input_blocked(world_blocked)
-	rig.step_player_navigation(sim, delta, sp > 0.0)
+	lift.step(delta, world_blocked)
+	rig.set_world_input_blocked(world_blocked or lift.blocks_world())
+	rig.step_player_navigation(lift.active_navigation(), delta, sp > 0.0 or lift.is_offsite())
 	var dm := delta * sp * MIN_PER_SEC
 	while dm > 0.0:
 		var step := minf(dm, 0.5)
@@ -372,8 +398,9 @@ func _process(delta: float) -> void:
 	if sp > 0.0:
 		desk_state.tick()
 	var anim_dt := delta * maxf(sp, 0.0001) if sp > 0.0 else delta * 0.35
-	for w: Worker in workers.values():
-		w.tick(anim_dt, delta)
+	if not lift.is_offsite():
+		for w: Worker in workers.values():
+			w.tick(anim_dt, delta)
 	boss_w.tick(anim_dt, delta)
 	_light_t -= delta
 	if _light_t <= 0.0:
@@ -383,3 +410,8 @@ func _process(delta: float) -> void:
 		if on != _lights_on:
 			_lights_on = on
 			builder.set_lights_on(on)
+
+
+func _exit_tree() -> void:
+	if sim != null:
+		sim.save_social()

@@ -434,14 +434,18 @@ static func _lobby(b: OfficeBuilder, mb: MeshBatch, l: OfficeLayout, s: float, e
 	for side: float in [x0, x1]:
 		mb.box(Transform3D(Basis.IDENTITY, Vector3(side, h * 0.5, zc)), Vector3(WALL_T, h, depth), wall)
 		mb.box(Transform3D(Basis.IDENTITY, Vector3(side + (0.07 if side == x0 else -0.07), 0.6, zc)), Vector3(0.02, 1.2, depth), stone)
-	mb.box(Transform3D(Basis.IDENTITY, Vector3((x0 + x1) * 0.5, h * 0.5, z_far)), Vector3(x1 - x0 + WALL_T, h, WALL_T), wall)
+	# A cabine esquerda agora abre de verdade: vão na geometria que antes era uma parede toda.
+	var actual := (x0 + x1) * 0.5 - 1.15
+	for side: Vector2 in [Vector2(x0 - WALL_T * 0.5,actual - 0.57), Vector2(actual + 0.57,x1 + WALL_T * 0.5)]:
+		mb.box(Transform3D(Basis.IDENTITY, Vector3((side.x + side.y) * 0.5, h * 0.5, z_far)), Vector3(side.y - side.x, h, WALL_T), wall)
+	mb.box(Transform3D(Basis.IDENTITY, Vector3(actual,(h+2.15)*0.5,z_far)),Vector3(1.14,h-2.15,WALL_T),wall)
 	# elevadores na parede do fundo, virados para a porta da empresa
 	var f := {"horiz": true, "line": z_far, "n": -out}
 	var inox := _m("inox")
 	var frame := _m({"p": "liso", "a": "#7d8085", "r": 0.25, "m": 0.8})
 	var mid := (x0 + x1) * 0.5
 	var andar_txt := str(andar)
-	for k in 2:
+	for k in range(1, 2):
 		var cx := mid + (k - 0.5) * 2.3
 		var xf := Transform3D(basis(f), point(f, cx, 1.1, 0.0))
 		mb.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, 0.05, 0.02)), Vector3(1.25, 2.4, 0.04), frame)
