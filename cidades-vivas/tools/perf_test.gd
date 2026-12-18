@@ -46,7 +46,7 @@ func _run() -> void:
 		print("  maior bloco sem desenhar: %d ms" % int(g.stage_max_block_ms))
 	var still: Dictionary = await _measure(_frames, Vector3.ZERO)
 	if g.region:
-		print("  fila de famílias: %d prédios" % g.region._jobs.size())
+		print("  fila de famílias: %d prédios" % g.region.queued())
 	_report("parado", still)
 	var moving := {}
 	if g.costa:

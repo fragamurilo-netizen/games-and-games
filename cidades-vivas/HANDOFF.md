@@ -1048,21 +1048,35 @@ Combinado com a frente da IA (PR 179) e da multidão (PR 185): elas ficam com o 
   fila de prédios por distância (`orcamento_familias_ms`); `prime(pos, raio)` na abertura;
   corpos em outra thread (`HumanBuilder.start`, `_finish_bodies`).
 
+### Rodada 3 (2026-12-17, PR em cima da main 93f9407a)
+- Medidor por sistema: chamar à mão o `_process`/`_physics_process` de cada nó com script e
+  somar por arquivo (foi como achei os custos abaixo; o código da sonda está no histórico
+  desta seção, não ficou no repo).
+- `sim_world.gd`: necessidades em rodízio (`NEEDS_EVERY`, um oitavo por quadro, tempo acumulado
+  em `Person.sim_t`): 12 → 3 ms.
+- `player.gd`: `_update_prompt` (busca de portas, carros e gente, ~1,7 ms) 10 vezes por
+  segundo em vez de todo tick de física: 12 → 1 ms.
+- `traffic.gd`: carro a mais de `FAR_R` (150 m) do foco anda um tick a cada `FAR_EVERY` (4),
+  com o tempo somado (`Car.acc_t`): 7 → 1 ms.
+- `RegionSim`: fila de famílias por célula (`_queue`, `_order`), ordenada uma vez ao entrar;
+  um prédio grande monta uma família por vez (`_populate_begin`/`_populate_step`); o mínimo
+  do rodízio caiu para n/128 por quadro. Pior quadro andando: 590 → 210 ms.
+- Abertura em etapas ganhou "cavalos" (o `place_player_horse` monta a célula do pasto na hora).
+
 ### Medições (headless, container Linux)
-- Abertura: 17,7 s → ~10 s de uma vez (trânsito 8,5 → 2,3 s). Em etapas a tela não congela;
-  o maior bloco agora é um prédio da fatia ou o relevo (~1 s).
-- Moradores do mapa: 13 ms → 2 ms por quadro; trocar de célula travava ~2 s, agora não trava.
-- Depois da 2ª rodada de frentes (main cdb78e71), jogo assentado ~55–65 ms por quadro. Ganho ao
-  desligar cada sistema: SimWorld da fatia (`Moradores`) ~45 ms, `Transito` ~21 ms,
-  `TransitoDoEstado` ~21 ms, `Jogador` ~15 ms, `MoradoresDoEstado` ~6–15 ms, `Vida` ~10 ms.
+- Quadro com o jogo assentado: 77 → ~26–35 ms. Sobra por sistema: `region_sim` ~10 ms (fila
+  4 ms + agenda 2 ms + corpos), `region_traffic` ~5 ms, `sim_world` ~3 ms.
+- Abertura (main 93f9407a, de uma vez): ~19 s; cidade 5,2 s, trânsito 3,1 s, mapa 2,7 s
+  (o campo da Costa Verde passou a ser carregado ali), jogador 1,5 s. Em etapas a tela não
+  congela; o maior bloco é um prédio da fatia ou o relevo (~1 s).
 
 ### Próximos passos (na ordem)
-1. SimWorld da fatia (`sim_world.gd`, ~45 ms): mesmo esquema de níveis do RegionSim (perto
-   todo quadro, longe em rodízio com orçamento). Combinar antes com a frente da IA.
-2. `traffic.gd` da fatia: carros longe da câmera sem física e com passo espaçado.
-3. Jogador (~15 ms): ver o que roda todo quadro no `player.gd` (frente da física/veículos).
-4. Molde de carro em disco (`user://`), para a primeira abertura também ser rápida.
-5. Meta: dá para andar em < 5 s e nenhum quadro passa de 50 ms no `perf_test`.
+1. Picos andando (~200 ms): `StreetGraph.build` ao trocar de célula (~60 ms) e `_refresh`
+   (~10 ms); passar o grafo para uma thread.
+2. `region_traffic.gd` (~5 ms, frente da IA): mesmo esquema de passo espaçado longe da câmera.
+3. Abertura: `CostaVerde` "campo" (2,1 s) e relevo da fatia (1,1 s) em thread; molde de
+   carro em disco (`user://`) para a primeira abertura.
+4. Meta: dá para andar em < 5 s e nenhum quadro passa de 50 ms no `perf_test`.
 
 ## Campo, mata, bichos e cavalos (branch `claude/project-thread-8sni8l`)
 
