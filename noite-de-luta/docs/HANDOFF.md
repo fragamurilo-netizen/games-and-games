@@ -1,5 +1,16 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 156 de 18/12/2026 — CagePulse MMA 3.38.0 (versionCode 184) — Departamento de olheiros
+
+- Aba nova **Olheiros** em Buscar talentos (a aba padrão continua "Em alta"): cabeçalho do departamento (olheiro, estrelas, quantos em campo, regiões e pedidos), dicas, lutadores em destaque, indicações, pedidos de busca, rede de contatos e alvos seguidos. Em paisagem larga a mesa vira duas colunas. Componente `scripts/ui/components/scout_desk_kit.gd`.
+- Rede por região (`ScoutNetwork`): 6 regiões com cobertura que sobe com o tempo onde o olheiro trabalha; a casa da equipe começa forte e há vagas de foco pagas por mês (custo cobrado no `Scouting.month`). A cobertura deixa o estudo mais rápido e barato na região e decide quem aparece nas indicações do mês. Cobertura baixa demora mais e custa mais.
+- Pedidos de busca: o jogador pede divisão, perfil (Promessa, Pronto ou Qualquer) e região; o pedido tem prazo e preço pela cobertura e entrega 3 nomes como indicação (4 com olheiro de qualidade 70 ou mais). Um pedido aberto por vez, dois para o presidente ou com olheiro de qualidade 70 ou mais.
+- Relatório do olheiro (`ScoutReport`) logo abaixo do nome na avaliação do atleta: nota A a E com veredito (Contratar já, Vale contratar, Acompanhar, Não agora, Descartar), confiança, estrelas de hoje e teto, onde entraria no elenco, ponto forte e fraco, cabeça, riscos, região e, para o presidente, estreia sugerida. Para o presidente a régua é o 10º percentil do elenco da divisão, com cortes próprios. A nota aparece também nas listas do radar.
+- Destaques e dicas (`ScoutTips`): quem venceu nas últimas 6 semanas, com o motivo (nocaute no 1º round, venceu um favorito, sequência, invicto). As dicas são assinadas pelo assistente quando há um, senão pelo olheiro ou pelo departamento: quem fechar agora, quem mandar observar, onde pôr foco, que pedido abrir e quem largar. O que o assistente "enxerga" depende do atributo de olho dele.
+- Saves: tudo em `w.scouting` (finds, rede, foco, pedidos, pedido_seq) com padrões, saves antigos abrem sem mudança. O scouting novo não usa `w.rng`; `Scouting.month` agora delega para `ScoutNetwork.month`.
+- Arquivos centrais tocados: `scripts/systems/scouting.gd` (região no prazo e no preço, vagas, mês), `scripts/models/game_world.gd` (só comentário), `scripts/ui/screens/talent_screen.gd` (aba, filtro Indicações, nota nas linhas, relatório no topo). `screen_warmup.gd` regenerado.
+- Verificação: `check_scripts` 638 scripts, 0 erros; `scout_network_test` 86 verificações, 0 falhas (`-- --dist` mostra a distribuição das notas); `scout_desk_runner` (novo, via `design_shots.gd`) 16 verificações e 9 prints; `talent_runner` 197 verificações, 0 falhas; `world_sim` 52 semanas nos três papéis sem erro; `real_world_test` ok; `release_compat_probe` 2.1.0 sem falhas; impressão do mundo igual à referência. Não testado em aparelho Android.
+
 ## Rodada 155 de 18/12/2026 — CagePulse MMA 3.37.0 (versionCode 183) — Cartaz da noite no padrão do ufc.com.br
 
 - Primeira parte do redesenho tela por tela (`docs/PLANO_REDESENHO.md`, Fase 0 e começo da Fase 1). O plano ganhou a seção 2b, com o site do UFC (ufc.com.br) como referência principal, e o item 22: cada liga segue o site dela, sem logo real.

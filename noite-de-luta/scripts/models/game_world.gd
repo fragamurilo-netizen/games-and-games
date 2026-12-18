@@ -68,7 +68,8 @@ var season: Dictionary = {}
 var awards: Array = []
 ## Hall da Fama: [{id, name, year, div, nation, text, score}]
 var hall: Array = []
-## Olheiro: {jobs: [{id, left, total}] (observações em andamento), finds: [{id, week}] (indicações)}. Ver Scouting.
+## Olheiro: {jobs: [{id, left, total}] (observações em andamento), finds: [{id, week, src, reg}] (indicações),
+## rede: {região: cobertura}, foco: [região], pedidos: [busca em andamento]}. Ver Scouting e ScoutNetwork.
 var scouting: Dictionary = {}
 ## Rivalidades: "id_menor:id_maior" → {heat (0 a 100), why, since, last}. Ver Rivalry.
 ## Cinturões dos circuitos continentais: "UEFA|M70" → id do campeão. Ver Promotions.
