@@ -127,6 +127,7 @@ func _run() -> void:
 		# frente = +Z local, virada para a rua: poste não fica na porta
 		var fr := Basis(Vector3.UP, float(b["rot"])) * Vector3(0, 0, float(b["d"]) * 0.5)
 		_doors.append(Vector2(float(b["x"]) + fr.x, float(b["z"]) + fr.z))
+		_bld_rects.append([float(b["x"]), float(b["z"]), Vector2(float(b["w"]), float(b["d"])) * 0.5, Basis(Vector3.UP, float(b["rot"]))])
 	for a: Dictionary in data.areas_in_cell(cx, cz):
 		var tipo := String(a["tipo"])
 		if tipo == "campo_terra" or tipo == "campo_grama" or tipo == "cemiterio":
@@ -138,6 +139,7 @@ func _run() -> void:
 	for rd: Dictionary in all_roads:
 		rd["home"] = (rd["pts"] as PackedVector3Array)[0]
 	_join_dangling(all_roads)
+	_cell_roads = all_roads
 	for rd: Dictionary in all_roads:
 		var home: Vector3 = rd["home"]
 		var mine := int(floor(home.x / CELL)) == cx and int(floor(home.z / CELL)) == cz
