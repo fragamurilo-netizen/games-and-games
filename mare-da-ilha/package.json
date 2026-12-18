@@ -1,6 +1,6 @@
 {
   "name": "mare-da-ilha",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Uma primeira praia jogável: explorar, remar e surfar. Three.js e WebGPU.",
@@ -11,7 +11,8 @@
     "test": "node --test tests/*.test.js",
     "test:browser": "node tests/browser.mjs",
     "test:life": "node tests/island-life-browser.mjs",
-    "test:mobility": "node tests/browser-mobility.mjs"
+    "test:mobility": "node tests/browser-mobility.mjs",
+    "test:coast": "node tests/coastal-browser.mjs"
   },
   "dependencies": {
     "three": "0.187.0"

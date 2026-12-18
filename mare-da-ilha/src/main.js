@@ -3,7 +3,7 @@ import { createScene } from './scene.js';
 import { createState, STEP, step, resetToShore, retryAtLineup, hintFor, placeOnFoot } from './simulation.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
-import { DAY_LENGTH, WORLD, coastDistance, dayAt, bathymetryAt, pavedPathAt, terrainHeight, waveAt } from './world.js';
+import { DAY_LENGTH, WORLD, LANDMARKS, coastDistance, dayAt, bathymetryAt, pavedPathAt, terrainHeight, waveAt } from './world.js';
 import { createIslandLife, stepIslandLife, interactIslandLife, saveIslandLife, cancelLifeHeat, isHeatRunning, getLifeObjective, LIFE_PLACES, LIFE_SAVE_KEY } from './island-life.js';
 import { createIslandLifeUI } from './island-life-ui.js';
 import { createIslandLifeScene } from './island-life-scene.js';
@@ -19,8 +19,8 @@ app.innerHTML=`
  <canvas id="world" aria-label="Ilha 3D e jogo de surf"></canvas>
  <div class="vignette" aria-hidden="true"></div>
  <header class="topbar"><a class="brand" href="#" aria-label="Maré da Ilha"><span class="brandmark">≈</span><span>MARÉ <small>DA ILHA</small></span></a><div class="place">PRAIA DO FAROL <span>23° S · <b id="island-time">09:15</b></span></div><button id="pause" class="quiet" aria-label="Pausar jogo">Ⅱ</button></header>
- <main id="intro" class="intro"><p class="eyebrow">UMA ILHA. SUA PRÓXIMA ONDA.</p><h1>Entre no<br>ritmo do mar.</h1><p class="lede">Deixe a areia para trás. Reme até o pico,<br>encontre a crista e desenhe sua linha.</p><div class="intro-actions"><button id="start" class="primary">Explorar a praia <span>↗</span></button><button id="quick-start" class="outline">Ir direto ao pico</button></div><div class="intro-footer"><span>01 / PRAIA DO FAROL</span><span>BASE JOGÁVEL · 0.2</span></div></main>
- <section id="hud" class="hud hidden" aria-label="Painel de surf"><div class="session"><div class="eyebrow" id="mode">NA AREIA</div><div class="score"><span id="score">0</span><small>PTS</small></div><div class="session-meta">MELHOR <b id="best">0</b><i></i><span id="speed">0 km/h</span></div><div class="balance-wrap"><span>EQUILÍBRIO</span><div class="balance-track"><div id="balance"></div></div></div></div><div id="notice" class="notice"></div><div class="minimap-wrap"><canvas id="minimap" width="170" height="170" aria-label="Mapa da ilha e sua posição"></canvas><span>PRAIA DO FAROL</span></div></section>
+ <main id="intro" class="intro"><p class="eyebrow">UMA ILHA. SUA PRÓXIMA ONDA.</p><h1>Entre no<br>ritmo do mar.</h1><p class="lede">Deixe a areia para trás. Reme até o pico,<br>encontre a crista e desenhe sua linha.</p><div class="intro-actions"><button id="start" class="primary">Explorar a praia <span>↗</span></button><button id="quick-start" class="outline">Ir direto ao pico</button></div><div class="intro-footer"><span>01 / PRAIA DO FAROL</span><span>BASE JOGÁVEL · 0.3</span></div></main>
+ <section id="hud" class="hud hidden" aria-label="Painel de surf"><div class="session"><div class="eyebrow" id="mode">NA AREIA</div><div class="score"><span id="score">0</span><small>PTS</small></div><div class="session-meta">MELHOR <b id="best">0</b><i></i><span id="speed">0 km/h</span></div><div class="balance-wrap"><span>EQUILÍBRIO</span><div class="balance-track"><div id="balance"></div></div></div></div><div id="notice" class="notice"></div><div class="minimap-wrap"><canvas id="minimap" width="170" height="170" aria-label="Mapa da ilha e sua posição"></canvas><span id="map-area">PRAIA DO FAROL</span></div></section>
  <div id="guide" class="guide hidden"><div class="wave-icon">≈</div><div><strong id="phase">Encontre a próxima onda</strong><p id="hint"></p></div><button id="retry" title="F: ir ao pico">Pico ↗</button></div>
  <button id="mobility" class="mobility-button hidden"></button>
  <footer class="footer"><span id="backend">PREPARANDO O MAR…</span><div><button id="camera">Câmera <kbd>C</kbd></button><button id="sound">Som desligado</button><button id="quality">Visual: alto</button><button id="help">Controles <kbd>H</kbd></button></div></footer>
@@ -98,26 +98,33 @@ $('sound').onclick=async()=>{$('sound').textContent=await sound.toggle()?'Som li
 $('quality').onclick=()=>{low=!low;view?.setQuality(low?'leve':'alto');mobilityVisuals?.setQuality(low?'leve':'alto');$('quality').textContent=`Visual: ${low?'leve':'alto'}`;};
 $('try-webgl').onclick=()=>{const url=new URL(location);url.searchParams.set('renderer','webgl');location.href=url;};
 addEventListener('blur',()=>{if(started&&!helpOpen)pause(true);});document.addEventListener('visibilitychange',()=>{if(document.hidden&&started&&!helpOpen)pause(true);});
-const map=$('minimap').getContext('2d'), mapLand=document.createElement('canvas');
-mapLand.width=170;mapLand.height=170;
-const bg=mapLand.getContext('2d'), mapX=x=>85+x/2, mapY=z=>(240-z)/2.2;
-bg.fillStyle='#123f49';bg.fillRect(0,0,170,170);
-for(let py=0;py<170;py+=2)for(let px=0;px<170;px+=2){
- const x=(px-85)*2,z=240-py*2.2,d=coastDistance(x,z);
- if(d>0){bg.fillStyle=d<12?'#cbb88a':'#688474';bg.fillRect(px,py,2,2);}
+const map=$('minimap').getContext('2d');
+function mapLayer(scale, north, zScale){
+ const c=document.createElement('canvas');c.width=170;c.height=170;
+ const g=c.getContext('2d'), mx=x=>85+x/scale,mz=z=>(north-z)/zScale;
+ g.fillStyle='#123f49';g.fillRect(0,0,170,170);
+ for(let py=0;py<170;py+=2)for(let px=0;px<170;px+=2){
+   const x=(px-85)*scale,z=north-py*zScale,d=coastDistance(x,z);
+   if(d>0){g.fillStyle=d<13?'#cbb88a':'#688474';g.fillRect(px,py,2,2);}
+ }
+ g.fillStyle='#dbe4d8';g.font='10px sans-serif';g.fillText('N',8,14);
+ return{c,mx,mz};
 }
-bg.fillStyle='#dbe4d8';bg.font='10px sans-serif';bg.fillText('N',8,14);
-function mapPin(x,z,r,c){
- map.fillStyle=c;map.beginPath();map.arc(mapX(x),mapY(z),r,0,Math.PI*2);map.fill();
-}
+const mapBay=mapLayer(2,240,2.2),mapIsland=mapLayer(6.6,1040,6.8);
 function drawMap(){
- map.drawImage(mapLand,0,0);
- mapPin(WORLD.lineup.x,WORLD.lineup.z,2.1,'#f2c36d');
- mapPin(LIFE_PLACES.home.x,LIFE_PLACES.home.z,2.1,'#e3a487');
- mapPin(LIFE_PLACES.kiosk.x,LIFE_PLACES.kiosk.z,1.6,'#d8cdab');mapPin(LIFE_PLACES.depot.x,LIFE_PLACES.depot.z,1.6,'#d8cdab');
+ const wide=state.z>115||Math.abs(state.x)>145,layer=wide?mapIsland:mapBay;
+ map.drawImage(layer.c,0,0);
+ const mapPin=(x,z,r,c)=>{map.fillStyle=c;map.beginPath();map.arc(layer.mx(x),layer.mz(z),r,0,Math.PI*2);map.fill();};
+ if(wide)for(const p of LANDMARKS.filter(p=>p.z>92))mapPin(p.x,p.z,2.3,'#dcceb0');
+ else{
+   mapPin(WORLD.lineup.x,WORLD.lineup.z,2.1,'#f2c36d');
+   mapPin(LIFE_PLACES.home.x,LIFE_PLACES.home.z,2.1,'#e3a487');
+   mapPin(LIFE_PLACES.kiosk.x,LIFE_PLACES.kiosk.z,1.6,'#d8cdab');mapPin(LIFE_PLACES.depot.x,LIFE_PLACES.depot.z,1.6,'#d8cdab');
+ }
  const goal=getLifeObjective(life).target;if(goal)mapPin(goal.x,goal.z,2.6,'#eec76d');
- map.save();map.translate(mapX(state.x),mapY(state.z));map.rotate(state.yaw);map.fillStyle='#fff2d7';
+ map.save();map.translate(layer.mx(state.x),layer.mz(state.z));map.rotate(state.yaw);map.fillStyle='#fff2d7';
  map.beginPath();map.moveTo(0,-6);map.lineTo(-4,4);map.lineTo(4,4);map.closePath();map.fill();map.restore();
+ $('map-area').textContent=wide?'MAPA DA ILHA':'PRAIA DO FAROL';
 }
 let eventTimer;
 const labels={walk:'NA AREIA',paddle:'REMADA',ride:'NA ONDA',wipeout:'CALDO',landed:'BOA LINHA',bike:'BICICLETA',skate:'SKATE'};

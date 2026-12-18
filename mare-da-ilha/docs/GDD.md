@@ -41,3 +41,9 @@ Esta fase somou seis pessoas com nome, perfis, papéis e rotas curtas à praia, 
 - O mar ganha profundidade, corrente, espuma coerente e parte rasa. A forma de onda é a mesma para superfície e controladores; não há tubo com sobreposição física ou vento em uma simulação hidrodinâmica.
 - Caminho firme oferece melhor deslocamento; areia seca/úmida e água têm aderência e resistência diferentes. Passos/rodas deixam marcas superficiais em uma quantidade limitada. As dunas são uma forma do terreno, não uma parede de partículas.
 - Descanse em casa para chegar à próxima manhã. O progresso de trabalhos e recordes é do navegador e não depende de internet.
+
+## Evolução 0.3 · costa vulcânica e leitura da onda
+
+A Praia do Farol continua sendo o pico de treino. O novo território cresce ao norte, com serra, rochas e vegetação de ilha vulcânica e caminhos para uma enseada. A inspiração no Havaí é paisagística; o mapa, nomes e traçado são originais e não representam uma ilha real. As rotas são exploráveis a pé, sem prometer bairros completos ou trabalho fora da orla antiga.
+
+A aparência do mar permite ler rasos, crista, espuma residual e linha da prancha. A altura desenhada na malha da baía é a mesma usada por quem surfa. O efeito de onda aberta é mais calmo longe da faixa surfável; reflexo do céu, vento e iluminação suavizam a transição. Preserve o salto de qualidade como processo: comparar ângulos reais e testar em hardware físico antes de expandir para outros picos.

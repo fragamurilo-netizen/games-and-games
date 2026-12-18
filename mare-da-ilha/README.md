@@ -1,6 +1,6 @@
 # Maré da Ilha
 
-Jogo original de surf em uma ilha, feito em Three.js r187. **Versão de desenvolvimento 0.2:** uma praia jogável, não um jogo completo. O renderer tenta WebGPU e usa WebGL2 quando necessário. O rodapé identifica o backend que realmente abriu.
+Jogo original de surf em uma ilha, feito em Three.js r187. **Versão de desenvolvimento 0.3:** a Praia do Farol jogável, novos caminhos numa ilha vulcânica fictícia inspirada no Havaí e um novo material de água. Ainda não é um jogo completo. O renderer tenta WebGPU e usa WebGL2 quando necessário. O rodapé identifica o backend que realmente abriu.
 
 ## Começar
 
@@ -36,14 +36,21 @@ No toque, use o direcional, “Subir na onda” e os botões contextuais. Chegue
 - **Relógio da praia:** 16 minutos simulados por dia completo, início às 09:15. Sol, céu, névoa e pequenas rotinas de NPCs acompanham a hora.
 - **Local:** melhor placar da regra nova (1 recorde por versão do sistema), saldo, serviços e marcas ficam no armazenamento do navegador. Uma bateria interrompida não paga prêmio nem é retomada. Não há sincronização online.
 
+## Além da Praia do Farol
+
+O território fica maior ao norte, sem mover a casa, o quiosque, o farol ou o pico original. A trilha do farol leva à Enseada do Abrigo e outra sobe até a Serra do Vento. O mapa alterna da visão da praia para a visão da ilha durante a caminhada. As demais regiões são paisagem e trilhas; não são bairros habitados nem novos picos de competição.
+
 ## Implementação e limites
 
 - `world.js` concentra terreno, batimetria, amostra de onda, relógio, caminho e pontos extensíveis. A malha, a prancha e os surfistas usam o mesmo modelo e tempo. Normais e fluxo derivam do perfil. Espuma e transparência aparecem pelo estado da onda e profundidade, sem solver oceânico profissional.
 - `simulation.js` é independente de Three.js e usa 60 passos por segundo. Grande travamento não é convertido em um salto de física. Os modos de terra e surf não avançam o relógio duas vezes.
+- `coastal-render.js` usa TSL para água, céu e leito. O leito é visível em água rasa por transparência com absorção progressiva; o brilho depende do ângulo e do sol. Não há refração de cena completa, reflexão em tempo real de personagens ou hidrodinâmica física com tubos.
+- `coastal-hydro.js` controla espuma de crista/espuma residual, película úmida e rastro local de prancha que se move com a corrente e se dissipa. A baía usa o mesmo campo de altura na imagem e no surf. A água distante é mais calma, com perturbações ópticas de vento.
+- `island-expansion*` produz morfologia, materiais originais, trilhas e um orçamento limitado de vegetação/rocha. Terreno em tiles com LOD, sem geração de cidade ou simulação completa fora da baía.
 - `scene.js` prepara dois perfis de densidade e luz. “Visual: leve” reduz resolução, vértices da água, marcas e desliga sombras e partículas.
 - `island-life*`, `island-crowd*`, `mobility*` e `sand-trails.js` separam progressão, rotinas, veículos e contatos de areia. Trilhas têm vida, depressão/compactação superficial e remoção pela água, sem simulação granular do terreno inteiro.
 - A paisagem, a casa, personagens e veículos são procedurais; não há bairros completos, campanha, editor, competição online nem personagens com narrativas longas.
-- Não há promessa de desempenho em PC/telefone específico, mar profissional, fotorealismo ou validação em GPU física. WebGPU foi renderizado com SwiftShader em software. Veja [o relatório de validação](docs/VALIDATION-v02.md).
+- Não há promessa de desempenho em PC/telefone específico, mar profissional, fotorealismo ou validação em GPU física. WebGPU foi renderizado com SwiftShader em software. Veja [o relatório de validação](docs/VALIDATION-v03.md).
 
 ## Testar
 
@@ -56,9 +63,10 @@ npm run dev -- --port 4180
 npm run test:browser
 npm run test:life
 npm run test:mobility
+npm run test:coast
 ```
 
-O navegador de QA suporta `TEST_URL`, `CHROMIUM_PATH`, `TEST_RENDERERS=webgl,auto`, `TEST_ARTIFACT_DIR` e `TEST_WEBGPU=1`. Reporta o backend observado, não o solicitado. `?renderer=webgl` força compatibilidade. `?qa=1` habilita leituras de estado, sem setters; `?qa=1&dayPreview=1220` mostra o céu às 20:20 sem carregar ou alterar a progressão da vida local. Capturas e logs ficam em `artifacts/`, fora do Git.
+O navegador de QA suporta `TEST_URL`, `CHROMIUM_PATH`, `TEST_RENDERERS=webgl,auto`, `TEST_ARTIFACT_DIR` e `TEST_WEBGPU=1`. Reporta o backend observado, não o solicitado. `test:coast` aceita `TEST_BEFORE_URL` para comparação com build anterior e `TEST_FORCE_WEBGL=1` para testar o fallback. `?renderer=webgl` força compatibilidade. `?qa=1` habilita leituras de estado, sem setters; `?qa=1&dayPreview=1220` mostra o céu às 20:20 sem carregar ou alterar a progressão da vida local. Capturas e logs ficam em `artifacts/`, fora do Git.
 
 ## Referências e licenças
 
