@@ -3,7 +3,8 @@ class_name VehicleCache
 ## copiar um já montado leva ~1 ms. O primeiro carro de cada modelo + cor + extra é montado de
 ## verdade e guardado como molde; os seguintes são cópias do molde, com materiais próprios de
 ## freio e farol (cada carro acende os seus) e a mesma malha da carroceria (o amassado do
-## BodyDamage troca a malha só daquele carro). O desenho continua todo no VehicleBuilder.
+## BodyDamage troca a malha só daquele carro). O desenho continua todo no VehicleBuilder; o molde
+## passa pelo VehicleFold (peças opacas num material só, freio e farol por instância).
 
 static var enabled := true
 static var _molds: Dictionary = {}       # chave -> Mold
@@ -35,6 +36,8 @@ static func build(def: Dictionary, color: Color, extra := {}) -> VehicleBuilder.
 	var m: Mold = _molds.get(key)
 	if m == null:
 		var p := VehicleBuilder.build(def, MARK if recolor else color, extra)
+		# peças opacas num material só (uma chamada de desenho por malha, ver VehicleFold)
+		VehicleFold.fold_tree(p.root, p.head_mat, p.brake_mat)
 		stats["built"] += 1
 		m = _mold(p)
 		m.recolor = recolor
@@ -89,6 +92,7 @@ static func _repaint(mesh: ArrayMesh, color: Color) -> Mesh:
 static func clear() -> void:
 	_molds.clear()
 	_painted.clear()
+	VehicleFold.clear()
 
 
 static func _mold(p: VehicleBuilder.Parts) -> Mold:
@@ -157,6 +161,7 @@ static func _copy(m: Mold) -> VehicleBuilder.Parts:
 		swap[src.head_mat] = p.head_mat
 	if not swap.is_empty():
 		_swap_materials(p.root, swap)
+	p.light_nodes = VehicleFold.light_nodes(p.root)
 	return p
 
 

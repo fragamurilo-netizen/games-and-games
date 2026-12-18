@@ -3,7 +3,7 @@
 Checklist vivo do GDD, por marco (cap. 8.2) e por sistema. **Atualizado a cada entrega**:
 quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda não completo.
 
-Última atualização: 17/12/2026.
+Última atualização: 18/12/2026.
 
 ## Resumo
 
@@ -55,6 +55,11 @@ estava pela metade (ver o `HANDOFF.md`).
 - [~] Camadas de simulação Perto / Bairro / Cidade (cap. 7.3): perto todo quadro, longe em rodízio (`RegionSim`)
 - [ ] Teste de consistência entre camadas (cap. 33.9)
 - [ ] Núcleo da simulação em C++
+
+**Desenho e animação** (cap. 7)
+- [x] Nível de detalhe da animação dos bonecos: rosto e dedos só perto da câmera, longe pula quadros, fora da tela a cada 8 (#233)
+- [x] Veículos com as peças opacas num material só (~57 → ~12 chamadas de desenho por veículo); farol, freio e sujeira por instância (#233)
+- [ ] Molde de veículo pronto antes de aparecer (o primeiro de cada modelo ainda leva 65–140 ms)
 
 **Física e colisão** (cap. 1.6 e 7.2)
 - [x] Jolt como motor de física, com massa e tipo físico por objeto (#161)
