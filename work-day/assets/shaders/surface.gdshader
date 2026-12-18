@@ -145,7 +145,7 @@ vec4 surf(vec2 uv, float fw, float vert, inout float rough_out, inout float ao_o
 		col = mix(tile, cb, g);
 		h = 1.0 - g;
 		rough_out = mix(rough, 0.9, g);
-	} else if (pattern == 4) { // madeira em réguas
+	} else if (pattern == 4 || pattern == 24) { // réguas de piso / folheado contínuo de móvel
 		float pw = 0.14 * scale;
 		float row = floor(uv.y / pw);
 		float len = 1.6 * scale;
@@ -154,13 +154,16 @@ vec4 surf(vec2 uv, float fw, float vert, inout float rough_out, inout float ao_o
 		float plank = floor(u / len);
 		float fy = fract(uv.y / pw) * pw;
 		float fx = fract(u / len) * len;
-		float edge = max(seam(min(fy, pw - fy), 0.0015, fw), seam(min(fx, len - fx), 0.0015, fw));
-		float r = hash12(vec2(plank, row));
-		float grain = fbm(vec2(u * 3.0, uv.y * 60.0) + r * 10.0);
-		float rings = sin((uv.y * 90.0 + grain * 6.0 + r * 20.0)) * 0.5 + 0.5;
+		float edge = pattern == 24 ? 0.0 : max(seam(min(fy, pw - fy), 0.0015, fw), seam(min(fx, len - fx), 0.0015, fw));
+		float r = pattern == 24 ? 0.4 : hash12(vec2(plank, row));
+		float wood_u = pattern == 24 ? uv.x : u;
+		float grain_detail = 1.0 - smoothstep(0.006, 0.025, fw);
+		float grain = mix(0.5, fbm(vec2(wood_u * 3.0, uv.y * 60.0) + r * 10.0), grain_detail);
+		float rings = mix(0.5, sin(uv.y * 90.0 + grain * 6.0 + r * 20.0) * 0.5 + 0.5, grain_detail);
 		vec3 wood = mix(ca, cb, 0.35 * rings * var + 0.4 * r * var) * (0.92 + 0.16 * grain);
 		col = mix(wood, cb * 0.45, edge * 0.9);
 		h = (1.0 - edge) * 0.7 + grain * 0.3;
+		rough_out = clamp(rough + (grain - 0.5) * 0.12 + edge * 0.2, 0.08, 1.0);
 	} else if (pattern == 5) { // asfalto
 		float fine = hash12(floor(uv * 160.0));
 		float n = fbm(uv * 0.8);
@@ -234,14 +237,16 @@ vec4 surf(vec2 uv, float fw, float vert, inout float rough_out, inout float ao_o
 	} else if (pattern == 10) { // tecido
 		float wx = sin(uv.x * 900.0 / scale) * 0.5 + 0.5;
 		float wy = sin(uv.y * 900.0 / scale) * 0.5 + 0.5;
-		float weave = mix(0.5, wx * wy, clamp(1.0 - fw * 200.0, 0.0, 1.0));
+		float weave_detail = 1.0 - smoothstep(0.0015 * scale, 0.006 * scale, fw);
+		float weave = mix(0.25, wx * wy, weave_detail);
 		col = ca * (0.9 + 0.12 * weave) * (0.95 + 0.1 * fbm(uv * 4.0));
 		h = weave;
 		rough_out = 1.0;
 	} else if (pattern == 11) { // metal escovado
-		float br = fbm(vec2(uv.x * 2.0, uv.y * 120.0));
-		col = ca * (0.9 + 0.15 * br);
+		float br = mix(0.5, fbm(vec2(uv.x * 2.0, uv.y * 120.0)), 1.0 - smoothstep(0.003, 0.015, fw));
+		col = ca * (0.94 + 0.1 * br);
 		h = br * 0.3;
+		rough_out = clamp(rough + (br - 0.5) * 0.14, 0.08, 1.0);
 	} else if (pattern == 12) { // pedra portuguesa em ondas
 		vec2 v = voronoi(uv / 0.07);
 		float stone = smoothstep(0.02, 0.08 + fw * 8.0, v.x);
@@ -255,11 +260,23 @@ vec4 surf(vec2 uv, float fw, float vert, inout float rough_out, inout float ao_o
 		// pedra solta ou afundada aqui e ali
 		col *= 1.0 - 0.18 * smoothstep(0.7, 0.9, fbm(uv * 0.8)) * var;
 		h = stone;
-	} else if (pattern == 13) { // carpete
-		float n = hash12(floor(uv * 260.0));
-		col = ca * (0.88 + 0.16 * n) * (0.95 + 0.1 * fbm(uv * 3.0));
+	} else if (pattern == 13 || pattern == 23) { // tapete / carpete comercial em placas
+		// Fibras abaixo de um pixel convergem para a média, em vez de cintilar na câmera.
+		float fine = 1.0 - smoothstep(0.0015, 0.006, fw);
+		float n = mix(0.5, hash12(floor(uv * 260.0)), fine);
+		col = ca * (0.9 + 0.16 * n) * (0.96 + 0.08 * fbm(uv * 3.0));
 		h = n;
-		rough_out = 1.0;
+		if (pattern == 23) {
+			vec2 cell = floor(uv / scale);
+			vec2 edge = min(fract(uv / scale), 1.0 - fract(uv / scale)) * scale;
+			float joint = max(seam(edge.x, 0.0008, fw), seam(edge.y, 0.0008, fw));
+			float tile_detail = 1.0 - smoothstep(scale * 0.025, scale * 0.12, fw);
+			float pile = mod(cell.x + cell.y, 2.0);
+			col *= 1.0 - (0.035 * pile + 0.025 * hash12(cell)) * variation;
+			col = mix(col, cb, joint * 0.3 * tile_detail);
+			h -= joint * 0.15 * tile_detail;
+		}
+		rough_out = 0.98;
 	} else if (pattern == 14) { // couro / plástico liso
 		float n = fbm(uv * 30.0);
 		col = ca * (0.95 + 0.08 * n);
@@ -461,7 +478,9 @@ void fragment() {
 	float ao = 1.0;
 	vec4 s0 = surf(uv, fw, vert, r0, ao);
 	vec3 albedo = s0.rgb;
-	if (bump > 0.0) {
+	// Dois samples de altura só enquanto o relevo tem dimensão visível.
+	float bump_detail = 1.0 - smoothstep(0.018, 0.055, fw);
+	if (bump > 0.0 && bump_detail > 0.001) {
 		float e = max(fw * 0.6, 0.004);
 		float rx = r0;
 		float ry = r0;
@@ -469,7 +488,7 @@ void fragment() {
 		float hx = surf(uv + vec2(e, 0.0), fw, vert, rx, a1).a;
 		float hy = surf(uv + vec2(0.0, e), fw, vert, ry, a1).a;
 		float k = bump * 0.012 / e;
-		k *= clamp(1.0 - fw * 30.0, 0.15, 1.0);
+		k *= bump_detail;
 		vec3 nb = normalize(n - (T * (hx - s0.a) + B * (hy - s0.a)) * k);
 		n = nb;
 	}

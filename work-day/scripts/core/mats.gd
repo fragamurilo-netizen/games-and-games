@@ -10,6 +10,7 @@ const PATTERNS := {
 	"areia": 7, "grama": 8, "telha": 9, "tecido": 10, "metal": 11, "pedra_portuguesa": 12,
 	"carpete": 13, "couro": 14, "cimento": 15, "ladrilho_hidraulico": 16, "intertravado": 17,
 	"piso_tatil": 18, "granito": 19, "meio_fio_pintado": 20, "folhas": 21, "terra": 22,
+	"carpete_placas": 23, "folheado": 24,
 }
 
 static var _cache: Dictionary = {}
@@ -42,6 +43,19 @@ static func surface(spec: Variant, cut_mode := 0) -> Material:
 		m.set_shader_parameter("emission_color", DB.col(d.get("ec", "#ffd9a0")))
 	if cut_mode == 1:
 		m.render_priority = 0
+	_cache[key] = m
+	return m
+
+
+static func office_display(style: int) -> Material:
+	## Três telas cenográficas, sem Viewport por monitor nem textura carregada por mesa.
+	style = posmod(style, 3)
+	var key := "display|%d" % style
+	if _cache.has(key):
+		return _cache[key]
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/office_display.gdshader")
+	m.set_shader_parameter("style", style)
 	_cache[key] = m
 	return m
 

@@ -21,6 +21,10 @@ var _ring: MeshInstance3D
 var _pose := ""
 var _yaw := 0.0
 var _seed := 0
+var _display_ready := false
+var _was_visible := false
+var _display_day := -1
+var _visual_speed := 0.0
 
 
 func setup_employee(e: Employee, s: OfficeSim) -> void:
@@ -126,6 +130,7 @@ func _state() -> Dictionary:
 
 
 func tick(delta: float, real_delta: float) -> void:
+	var rebuilt := false
 	if _job != null and _job.done():
 		var built := _job.take()
 		_job = null
@@ -134,26 +139,42 @@ func tick(delta: float, real_delta: float) -> void:
 			_pose = ""
 		body = HumanBuilder.assemble(built)
 		add_child(body)
+		var old_time := anim.t if anim != null else -1.0
+		var old_phase := anim._phase if anim != null else 0.0
 		anim = HumanAnimator.new()
 		anim.setup(body.get_node("esqueleto"), body.get_meta("j"), _seed)
+		if old_time >= 0.0:
+			anim.t = old_time
+			anim._phase = old_phase
+		rebuilt = true
 		head_h = float((body.get_meta("j") as Dictionary).get("H", 1.7))
 		_tag.position.y = head_h + 0.22
 		_bubble.position.y = head_h + 0.36
 	var st := _state()
 	visible = bool(st["visible"])
 	if not visible:
+		_was_visible = false
 		return
 	var target: Vector3 = st["pos"]
-	var moving: bool = st["moving"]
-	# a simulação anda em passos; aqui suaviza
-	var k := clampf(real_delta * 12.0, 0.0, 1.0)
-	if position.distance_to(target) > 3.0:
-		position = target
-	else:
-		position = position.lerp(target, k)
 	var ty: float = st["yaw"]
-	_yaw = lerp_angle(_yaw, ty, clampf(real_delta * 10.0, 0.0, 1.0))
+	var reset_display := not _display_ready or not _was_visible or _display_day != sim.day
+	var previous := position
+	# Só realoca ao entrar no escritório/começar outro dia. O antigo limite de 3 m
+	# causava saltos visíveis no avanço rápido. A resposta exponencial independe do FPS.
+	if reset_display:
+		position = target
+		_yaw = ty
+		_visual_speed = 0.0
+	else:
+		position = position.lerp(target, 1.0 - exp(-12.0 * maxf(real_delta, 0.0)))
+		_yaw = lerp_angle(_yaw, ty, 1.0 - exp(-10.0 * maxf(real_delta, 0.0)))
+		# Metros por segundo de ANIMAÇÃO, não uma velocidade fixa para todo mundo.
+		# Também representa a desaceleração ao chegar e a pressa de quem vai embora.
+		_visual_speed = position.distance_to(previous) / maxf(delta, 0.00001) if delta > 0.0 else 0.0
 	rotation.y = _yaw
+	_display_ready = true
+	_was_visible = true
+	_display_day = sim.day
 	var fala: String = st["fala"]
 	_bubble.text = fala
 	_bubble.visible = fala != ""
@@ -173,26 +194,62 @@ func tick(delta: float, real_delta: float) -> void:
 		_tag.text = "Você"
 	if anim == null:
 		return
-	var pose: String = st["pose"]
-	if pose != _pose:
-		_pose = pose
-		anim.set_pose(_anim_pose(pose), 0.3)
+	var pose := _anim_pose(str(st["pose"]))
+	# A simulação já chegou, mas a representação ainda está aproximando da cadeira.
+	# Não inicia a pose sentada enquanto o corpo ainda desliza até o móvel.
+	if not reset_display and HumanAnimator.is_seated_pose(pose):
+		if position.distance_to(target) > 0.10:
+			pose = "andar" if _visual_speed > 0.03 else "em_pe"
+		elif absf(angle_difference(_yaw, ty)) > 0.15:
+			pose = "em_pe"
+	elif not bool(st["moving"]) and _visual_speed > 0.06 and position.distance_to(target) > 0.03:
+		pose = "andar"
 	anim.seat_h = float(st["seat"])
-	anim.speed = OfficeSim.WALK / 1.5 if moving else 0.0
+	anim.speed = _visual_speed if pose == "andar" else 0.0
 	anim.talking = bool(st["talking"])
 	anim.smile = clampf(float(st["mood"]), -1.0, 1.0)
+	if rebuilt or reset_display:
+		# Recriar roupa/corpo não faz a pessoa levantar por um quadro.
+		anim.snap_pose(pose)
+	elif pose != _pose:
+		var chair_change := HumanAnimator.is_seated_pose(pose) != HumanAnimator.is_seated_pose(_pose)
+		anim.set_pose(pose, 0.65 if chair_change else 0.3)
+	_pose = pose
 	anim.update(delta)
+	_tag.position.y = head_h + anim._cur_root.y + 0.22
+	_bubble.position.y = head_h + anim._cur_root.y + 0.36
 
 
 func _anim_pose(p: String) -> String:
+	# A atividade pode trocar os braços sem cancelar o assento reservado pela simulação.
+	if emp != null and not emp.moving and emp.phase == "fazendo":
+		var seated := HumanAnimator.is_seated_pose(str(emp.slot.get("pose", "")))
+		if seated:
+			if p == "celular":
+				return "sentar_celular"
+			if emp.doing("almocar"):
+				return "comer"
+			if emp.doing("reuniao_rapida"):
+				return "sentado_reuniao"
+			if emp.talking or emp.fala != "":
+				return "sentar_falando"
+		if emp.doing("imprimir"):
+			return "imprimir"
+	if is_boss and HumanAnimator.is_seated_pose(p) and bool(sim.boss["talking"]):
+		return "sentar_falando"
 	match p:
-		"andar", "sentado_mesa", "sentado", "em_pe_usando", "em_pe_falando", "conversar", "celular", "encolhido":
+		"andar", "sentado_mesa", "sentado", "comer", "sentar_celular", "sentar_falando", "sentado_reuniao", "imprimir", "taco", "em_pe_usando", "em_pe_falando", "conversar", "celular", "encolhido":
 			return p
-		"em_pe":
-			return "em_pe"
 	return "em_pe"
 
 
 func screen_point(cam: Camera3D) -> Vector2:
-	var h := head_h * (0.55 if _pose.begins_with("sentado") else 0.75)
+	var h := head_h * (0.55 if HumanAnimator.is_seated_pose(_pose) else 0.75)
 	return cam.unproject_position(global_position + Vector3(0, h, 0))
+
+
+func _exit_tree() -> void:
+	# Fechar a empresa durante uma reconstrução não deixa trabalho órfão na pool.
+	if _job != null:
+		_job.drop()
+		_job = null

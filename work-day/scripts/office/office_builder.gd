@@ -15,6 +15,7 @@ var ctx: Dictionary = {}
 var lights: Array[Light3D] = []
 var sun: DirectionalLight3D
 var env: Environment
+var reflection: ReflectionProbe
 var cut_labels: Array[Label3D] = []   # placas presas a paredes que o recorte pode esconder
 var floor_y := 0.0   # altura do piso do andar no mundo (sempre 0; a cidade fica embaixo)
 
@@ -48,6 +49,7 @@ func build(l: OfficeLayout, context: Dictionary) -> void:
 	_room_lights()
 	_environment()
 	_city()
+	_reflections()
 	RenderingServer.global_shader_parameter_set("cv_cut_building", BUILDING)
 	RenderingServer.global_shader_parameter_set("cv_cut_height", 1.05)
 
@@ -56,6 +58,8 @@ func _mi(mesh: ArrayMesh, name_: String, cut := false) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = name_
 	mi.mesh = mesh
+	# Layer 2 identifica só arquitetura estática para a captura de reflexos.
+	mi.layers = 3
 	add_child(mi)
 	if cut:
 		mi.set_instance_shader_parameter("building_id", BUILDING)
@@ -285,11 +289,13 @@ func _furniture() -> void:
 # ------------------------------------------------------------------ luz
 
 func _room_lights() -> void:
+	var panels := MeshBatch.new()
+	var housing := Mats.surface("painel_luminaria", 1)
+	var diffuser := Mats.surface("difusor_luminaria", 1)
 	var step := 4.5
 	for letter: String in layout.rooms:
 		var r: Dictionary = layout.rooms[letter]
 		var col := DB.col(r.get("luz", "#fff4e6"))
-		var cells: Array = []
 		var mn := Vector2i(9999, 9999)
 		var mx := Vector2i(-1, -1)
 		for z in layout.D:
@@ -318,7 +324,12 @@ func _room_lights() -> void:
 				l.light_specular = 0.25
 				add_child(l)
 				lights.append(l)
-		cells.clear()
+				# A fonte de luz agora tem uma luminária visível, sem outra Light3D.
+				# O recorte de parede também esconde os painéis à frente da câmera.
+				var panel_p := Vector3(p.x, layout.height - 0.14, p.z)
+				panels.box(Transform3D(Basis.IDENTITY, panel_p), Vector3(1.2, 0.065, 0.6), housing)
+				panels.box(Transform3D(Basis.IDENTITY, panel_p - Vector3(0, 0.035, 0)), Vector3(1.12, 0.012, 0.52), diffuser)
+	_mi(panels.commit(), "PaineisDeLuz", true)
 
 
 func set_lights_on(on: bool) -> void:
@@ -334,7 +345,9 @@ func _environment() -> void:
 	sun.light_color = Color(1.0, 0.95, 0.86)
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 70.0
+	sun.directional_shadow_max_distance = clampf(maxf(layout.W, layout.D) * 1.6, 40.0, 70.0)
+	sun.shadow_normal_bias = 0.5
+	sun.shadow_bias = 0.03
 	sun.shadow_blur = 1.5
 	add_child(sun)
 	env = Environment.new()
@@ -353,21 +366,49 @@ func _environment() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_white = 6.0
 	env.ssao_enabled = true
-	env.ssao_radius = 1.2
-	env.ssao_intensity = 1.6
+	env.ssao_radius = 0.65
+	env.ssao_intensity = 1.2
 	env.ssil_enabled = true
 	env.glow_enabled = true
-	env.glow_intensity = 0.4
+	env.glow_intensity = 0.25
 	env.glow_bloom = 0.04
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.72, 0.78, 0.85)
 	env.fog_density = 0.0016
 	env.fog_aerial_perspective = 0.6
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.05
+	env.adjustment_saturation = 1.0
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
+
+
+func _reflections() -> void:
+	## Captura aproximada do salão, não espelho planar nem reflexo de pessoas.
+	## Uma captura estática do cenário (seis faces só ao carregar) em vez de SSR
+	## ou probes atualizados a cada frame. Móveis fora do volume usam o céu.
+	if not layout.rooms.has("O"):
+		return
+	var mn := Vector2i(layout.W, layout.D)
+	var mx := Vector2i(-1, -1)
+	for z in layout.D:
+		for x in layout.W:
+			if layout.room_at_cell(x, z) == "O":
+				mn = mn.min(Vector2i(x, z))
+				mx = mx.max(Vector2i(x, z))
+	if mx.x < 0:
+		return
+	reflection = ReflectionProbe.new()
+	reflection.name = "ReflexoEstaticoSalao"
+	reflection.position = Vector3((mn.x + mx.x + 1) * 0.5, layout.height * 0.5, (mn.y + mx.y + 1) * 0.5)
+	reflection.size = Vector3(mx.x - mn.x + 1, layout.height, mx.y - mn.y + 1)
+	reflection.box_projection = true
+	reflection.cull_mask = 2
+	reflection.enable_shadows = false
+	reflection.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+	reflection.update_mode = ReflectionProbe.UPDATE_ONCE
+	reflection.intensity = 0.65
+	add_child(reflection)
 
 
 func set_daylight(t: float) -> void:
@@ -378,6 +419,8 @@ func set_daylight(t: float) -> void:
 	sun.light_color = Color(1.0, 0.78, 0.55).lerp(Color(1.0, 0.95, 0.86), day)
 	env.ambient_light_energy = 0.2 + 0.4 * day
 	env.background_energy_multiplier = 0.15 + 0.85 * day
+	if reflection != null:
+		reflection.intensity = 0.2 + 0.45 * day
 	RenderingServer.global_shader_parameter_set("cv_night", 1.0 - day)
 
 

@@ -40,6 +40,9 @@ var _rebuild_t := -1.0
 var _spin := 0.0
 var _drag := false
 var _face_cam := false
+var _auto_turn := true
+var _turn_button: CheckButton
+var _zoom := 1.0
 var _tabs: TabContainer
 var _status: Label
 var _title: Label
@@ -134,20 +137,28 @@ func _build_shell() -> void:
 	_view.msaa_3d = Viewport.MSAA_4X
 	svc.add_child(_view)
 	_setup_stage()
-	var vb := HBoxContainer.new()
-	var b1 := Button.new()
-	b1.text = "Corpo inteiro"
-	b1.pressed.connect(func() -> void: _face_cam = false; _place_cam())
-	var b2 := Button.new()
-	b2.text = "Rosto"
-	b2.pressed.connect(func() -> void: _face_cam = true; _place_cam())
-	vb.add_child(b1)
-	vb.add_child(b2)
-	var hint := Label.new()
-	hint.text = "  arraste para girar"
-	hint.add_theme_color_override("font_color", Color(0.55, 0.6, 0.66))
-	vb.add_child(hint)
+	# Enquadramentos repetíveis: editar o rosto não depende de perseguir o giro automático.
+	var vb := HFlowContainer.new()
+	vb.add_theme_constant_override("h_separation", 6)
+	_btn(vb, "Corpo inteiro", func() -> void: _focus_preview(false))
+	_btn(vb, "Rosto", func() -> void: _focus_preview(true))
+	_btn(vb, "Frente", func() -> void: _set_preview_angle(0.0))
+	_btn(vb, "Perfil", func() -> void: _set_preview_angle(PI * 0.5))
+	_btn(vb, "Costas", func() -> void: _set_preview_angle(PI))
 	left.add_child(vb)
+	var controls := HBoxContainer.new()
+	_turn_button = CheckButton.new()
+	_turn_button.text = "Girar"
+	_turn_button.button_pressed = _auto_turn
+	_turn_button.toggled.connect(func(on: bool) -> void: _auto_turn = on)
+	controls.add_child(_turn_button)
+	_btn(controls, "Redefinir vista", _reset_preview)
+	left.add_child(controls)
+	var hint := Label.new()
+	hint.text = "Arraste para girar · roda do mouse para aproximar"
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.add_theme_color_override("font_color", Color(0.55, 0.6, 0.66))
+	left.add_child(hint)
 	_status = Label.new()
 	_status.add_theme_color_override("font_color", Color(0.6, 0.85, 0.6))
 	left.add_child(_status)
@@ -173,7 +184,7 @@ func _setup_stage() -> void:
 	e.background_color = Color(0.2, 0.22, 0.26)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.78, 0.78, 0.82)
-	e.ambient_light_energy = 0.55
+	e.ambient_light_energy = 0.4
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.environment = e
 	w.add_child(env)
@@ -181,10 +192,17 @@ func _setup_stage() -> void:
 	key.rotation_degrees = Vector3(-30, 30, 0)
 	key.light_energy = 0.95
 	key.shadow_enabled = true
+	key.light_angular_distance = 4.0
 	w.add_child(key)
+	# Preenchimento neutro revela olhos/tecido na sombra sem apagar o volume do rosto.
+	var fill := DirectionalLight3D.new()
+	fill.rotation_degrees = Vector3(-15, -50, 0)
+	fill.light_energy = 0.22
+	fill.shadow_enabled = false
+	w.add_child(fill)
 	var rim := DirectionalLight3D.new()
 	rim.rotation_degrees = Vector3(-20, 200, 0)
-	rim.light_energy = 0.5
+	rim.light_energy = 0.35
 	rim.light_color = Color(0.75, 0.85, 1.0)
 	w.add_child(rim)
 	# chão de escritório: carpete redondo
@@ -216,11 +234,41 @@ func _place_cam() -> void:
 	if _body != null:
 		h = float((_body.get_meta("j") as Dictionary).get("H", 1.7))
 	if _face_cam:
-		_cam.position = Vector3(0, h * 0.93, 0.95)
+		_cam.position = Vector3(0, h * 0.93, maxf(0.65, h * 0.56) / _zoom)
 		_cam.look_at(Vector3(0, h * 0.91, 0))
 	else:
-		_cam.position = Vector3(0, h * 0.62, 3.6)
+		_cam.position = Vector3(0, h * 0.62, h * 2.15 / _zoom)
 		_cam.look_at(Vector3(0, h * 0.5, 0))
+
+
+func _focus_preview(face: bool) -> void:
+	_face_cam = face
+	_zoom = 1.0
+	_set_preview_angle(0.0)
+	_place_cam()
+
+
+func _set_preview_angle(angle: float) -> void:
+	_turn.rotation.y = angle
+	_auto_turn = false
+	_turn_button.set_pressed_no_signal(false)
+	_spin = 0.0
+
+
+func _reset_preview() -> void:
+	_focus_preview(false)
+
+
+func _input(ev: InputEvent) -> void:
+	# Soltar o mouse fora da prévia também encerra o arraste.
+	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and not ev.pressed:
+		_drag = false
+
+
+func _exit_tree() -> void:
+	if _job != null:
+		_job.drop()
+		_job = null
 
 
 func _on_view_input(ev: InputEvent) -> void:
@@ -229,10 +277,10 @@ func _on_view_input(ev: InputEvent) -> void:
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			_drag = mb.pressed
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
-			_face_cam = true
+			_zoom = clampf(_zoom * 1.1, 0.7, 1.6)
 			_place_cam()
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			_face_cam = false
+			_zoom = clampf(_zoom / 1.1, 0.7, 1.6)
 			_place_cam()
 	elif ev is InputEventMouseMotion and _drag:
 		_turn.rotation.y += (ev as InputEventMouseMotion).relative.x * 0.01
@@ -244,8 +292,8 @@ func _process(delta: float) -> void:
 		return
 	if _spin > 0.0:
 		_spin -= delta
-	elif not _drag:
-		_turn.rotation.y += delta * 0.35
+	elif _auto_turn and not _drag:
+		_turn.rotation.y += delta * 0.25
 	if _rebuild_t >= 0.0:
 		_rebuild_t -= delta
 		if _rebuild_t < 0.0:

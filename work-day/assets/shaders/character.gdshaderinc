@@ -8,6 +8,8 @@ global uniform float cv_wet;
 // Molhado pela água (Swimmer): quanto e até que altura do corpo, em metros a partir dos pés.
 instance uniform float soak = 0.0;
 instance uniform float soak_h = 0.0;
+// Altura em repouso para estampas ancoradas na roupa, independente da estatura.
+instance uniform float body_height = 1.7;
 // Rosto (material 10): medidas e cores da pessoa, na unidade da cabeça (HeadMesh._face_params).
 // a = (meia distância dos olhos, altura dos olhos, altura da sobrancelha, grossura da sobrancelha)
 // b = (meia largura da boca, altura da boca, lábio de cima, lábio de baixo)
@@ -95,18 +97,21 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 	h = 0.0;
 	rim = 0.0;
 	dn = vec2(0.0);
-	// dobras largas do tecido (só roupa): mais na horizontal, como em cintura, cotovelo e joelho
-	float fold = vnoise(vec2(uv.x * 7.0, uv.y * 16.0)) + 0.5 * vnoise(vec2(uv.x * 15.0 + 3.1, uv.y * 31.0));
+	// Só tecidos usam dobras. Pele, olhos, metal e cabelo não pagam essas duas amostras.
+	float fold = 0.0;
+	if (m == 1 || m == 2 || m == 7 || m == 13 || m == 14) {
+		fold = vnoise(vec2(uv.x * 7.0, uv.y * 16.0)) + 0.5 * vnoise(vec2(uv.x * 15.0 + 3.1, uv.y * 31.0));
+	}
 	if (m == 0) {
 		// pele: tom que varia de leve, poros e linhas finas só de perto, brilho suave
 		float tone = vnoise(uv * 7.0);
 		vec4 tx = dtx(tex_pele, uv, vec2(0.06), dx, dy);
 		c *= 0.965 + 0.05 * tone;
-		apply_tx(tx, 0.55, 0.35, 0.18, c, dn);
-		// pele não é plástico: brilho baixo e espalhado, menos ainda no fundo dos poros
-		rough = 0.72 - 0.05 * tone + 0.16 * (1.0 - tx.b);
-		spec = 0.2 * mix(0.5, 1.0, tx.b);
-		rim = 0.12;
+		// Poros são micro-relevo, não manchas escuras ou escamas. Preserva o tom escolhido.
+		apply_tx(tx, 0.28, 0.14, 0.06, c, dn);
+		rough = 0.57 - 0.05 * tone + 0.12 * (1.0 - tx.b);
+		spec = 0.32 * mix(0.8, 1.0, tx.b);
+		rim = 0.06;
 	} else if (m == 1) {
 		// malha: canelado fino, fibra e dobras
 		vec4 tx = dtx(tex_malha, uv, vec2(0.055), dx, dy);
@@ -139,18 +144,19 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		// mechas largas suaves + fios finos (somem de longe)
 		vec4 tx = dtx(tex_cabelo, uv, vec2(0.22, 0.45), dx, dy);
 		float s3 = vnoise(vec2(uv.x * 45.0, uv.y * 2.0));
-		c *= 0.86 + 0.28 * s3;
-		apply_tx(tx, 1.1, 0.8, 0.7, c, dn);
-		rough = 0.5;
-		spec = 0.4;
+		c *= 0.92 + 0.16 * s3;
+		apply_tx(tx, 0.7, 0.34, 0.22, c, dn);
+		// Mechas com brilho largo; cavidades não esmagam cabelos castanhos em preto.
+		rough = 0.44 + 0.12 * (1.0 - tx.b);
+		spec = 0.38;
 		h = s3 * 0.3;
 	} else if (m == 15) {
 		// cabelo cacheado ou crespo: cachos miúdos em vez de fios corridos
 		vec4 tx = dtx(tex_cachos, uv, vec2(0.12), dx, dy);
 		float k2 = vnoise(uv * 75.0);
-		c *= 0.82 + 0.3 * k2;
-		apply_tx(tx, 0.9, 0.7, 0.6, c, dn);
-		rough = 0.74;
+		c *= 0.92 + 0.16 * k2;
+		apply_tx(tx, 0.65, 0.32, 0.22, c, dn);
+		rough = 0.65 + 0.1 * (1.0 - tx.b);
 		spec = 0.26;
 		h = k2 * 0.9;
 	} else if (m == 9) {
@@ -179,7 +185,8 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		// sombra da pálpebra de cima sobre o globo
 		col *= 1.0 - 0.3 * smoothstep(0.1, 0.6, uv.y);
 		c = col;
-		rough = 0.14;
+		// Córnea mais lisa que a esclera; evita um globo inteiro com brilho de vidro.
+		rough = mix(0.26, 0.12, ir);
 		spec = 0.5;
 	} else if (m == 6) {
 		rough = 0.3;
@@ -456,6 +463,13 @@ vec3 pattern(int id, vec2 uv, float scale, vec3 a, vec3 b, float fw) {
 		float f = abs(fract(uv.y / w) - 0.5) * w;
 		return mix(a, b, smoothstep(w * 0.25 - aa, w * 0.25 + aa, f) * fd(6.28 / w, fw));
 	}
+	if (id == 7) {
+		// Faixa de peito do catálogo, não o fallback floral. UV.y é a altura em repouso.
+		float center = body_height * 0.74;
+		float half_width = body_height * 0.04 * scale;
+		float band = 1.0 - smoothstep(half_width - aa, half_width + aa, abs(-uv.y - center));
+		return mix(a, b, band);
+	}
 	if (id == 3) {
 		float w = 0.016 * scale;
 		float f = abs(fract(uv.x / w) - 0.5) * w;
@@ -520,13 +534,15 @@ void fragment() {
 		// cabelo: a borda (raiz, pontas) se desfaz em mechas e fios
 		float fn;
 		if (mid == 15) {
-			fn = 0.6 * vnoise(puv * 60.0) + 0.4 * vnoise(puv * 190.0);
+			fn = 0.6 * mix(0.5, vnoise(puv * 60.0), fd(380.0, fw))
+				+ 0.4 * mix(0.5, vnoise(puv * 190.0), fd(1200.0, fw));
 		} else {
-			fn = 0.45 * vnoise(vec2(puv.x * 55.0, 1.3)) + 0.33 * vnoise(vec2(puv.x * 210.0, 4.2)) + 0.22 * vnoise(vec2(puv.x * 1100.0, 7.7));
+			fn = 0.45 * mix(0.5, vnoise(vec2(puv.x * 55.0, 1.3)), fd(350.0, fw))
+				+ 0.33 * mix(0.5, vnoise(vec2(puv.x * 210.0, 4.2)), fd(1320.0, fw))
+				+ 0.22 * mix(0.5, vnoise(vec2(puv.x * 1100.0, 7.7)), fd(6900.0, fw));
 		}
-		// pontilhado: a borda de cada mecha some aos poucos
-		float dith = (hash12(FRAGCOORD.xy) - 0.5) * 0.25;
-		if (lt.a < -lb.r * clamp(fn * 1.25 - 0.1 + dith, 0.0, 1.0)) {
+		// A borda pertence à mecha, não ao pixel da tela. Não rasteja durante a animação.
+		if (lt.a < -lb.r * clamp(fn * 1.25 - 0.1, 0.0, 1.0)) {
 			discard;
 		}
 	}
@@ -561,6 +577,8 @@ void fragment() {
 	float rim;
 	vec2 dn;
 	surf(m, puv, fw, pdx, pdy, c, rough, spec, h, rim, dn);
+	// A trama ainda existe no mip, mas o relevo subpixel deve desaparecer à distância.
+	dn *= 1.0 - smoothstep(0.0015, 0.014, fw);
 	if (mid == 10) {
 		face_paint(lt.xyz, hpx, c, rough, spec, h);
 	}
@@ -628,17 +646,17 @@ void fragment() {
 		if (dot(nn, NORMAL) > 0.2) {
 			NORMAL = nn;
 		}
-		if (m == 4 || m == 9) {
-			// cabelo: brilho esticado de través dos fios
+		if ((m == 4 || m == 9) && dot(tt, tt) > 1e-12 && dot(bb, bb) > 1e-12) {
+			// UV degenerada não pode produzir normalize(0) e faíscas na silhueta.
 			TANGENT = normalize(tt);
 			BINORMAL = normalize(bb);
-			ANISOTROPY = 0.6;
+			ANISOTROPY = 0.55;
 		}
 	}
 	if (m == 0) {
 		SSS_STRENGTH = 0.3;
 	}
 	ALBEDO = c;
-	ROUGHNESS = rough;
-	SPECULAR = spec;
+	ROUGHNESS = clamp(rough, 0.08, 1.0);
+	SPECULAR = clamp(spec, 0.0, 1.0);
 }

@@ -162,7 +162,15 @@ static func _monitor(c: Dictionary, x: float, z: float, y: float, yaw := 0.0, w 
 	mb.box(b * Transform3D(Basis(Vector3.RIGHT, 0.08), Vector3(0, 0.15, -0.04)), Vector3(0.05, 0.28, 0.025), metal)
 	var hh := w * 0.56
 	mb.rbox(b * Transform3D(Basis.IDENTITY, Vector3(0, 0.12 + hh * 0.5 + 0.06, -0.02)), Vector3(w, hh, 0.028), 0.008, metal)
-	mb.box(b * Transform3D(Basis.IDENTITY, Vector3(0, 0.12 + hh * 0.5 + 0.065, -0.0055)), Vector3(w - 0.025, hh - 0.03, 0.002), _s("tela_monitor"))
+	# Uma quad com UV por tela; o shader desenha a interface sem dezenas de peças.
+	var sw := (w - 0.025) * 0.5
+	var sh := (hh - 0.03) * 0.5
+	var center := Vector3(0, 0.12 + hh * 0.5 + 0.065, -0.0044)
+	var style := posmod(hash(str((c["f"] as Dictionary).get("id", "mesa"))), 3)
+	mb.quad(b * (center + Vector3(-sw, -sh, 0)), b * (center + Vector3(sw, -sh, 0)),
+		b * (center + Vector3(sw, sh, 0)), b * (center + Vector3(-sw, sh, 0)),
+		b.basis * Vector3.BACK, Mats.office_display(style), Color.WHITE,
+		PackedVector2Array([Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]))
 
 
 static func _laptop(c: Dictionary, x: float, z: float, y: float, yaw := 0.0) -> void:
@@ -586,8 +594,12 @@ static func _bancada_pia(c: Dictionary) -> void:
 	_box(c, 0, 0.5, -0.12, Vector3(2.36, 0.66, 0.3), _s("ripado_madeira"))
 	_box(c, 0, 1.0, -0.27, Vector3(2.4, 0.24, 0.02), pedra)
 	for sx: float in [-0.6, 0.6]:
-		(c["mb"] as MeshBatch).sphere(_t(c, sx, 0.88, 0.04), Vector3(0.22, 0.1, 0.17), louca, Color.WHITE, 6, 18, -1.0, 0.0)
-		_cyl(c, sx, 0.88, 0.04, 0.2, 0.2, 0.01, louca, Color(0.85, 0.85, 0.85), 18)
+		# Cuba de apoio aberta: fundo, quatro bordas e ralo, sem disco tampando a pia.
+		_rbox(c, sx, 0.905, 0.04, Vector3(0.43, 0.035, 0.33), 0.015, louca, Color(0.82, 0.84, 0.84))
+		for side: float in [-1.0, 1.0]:
+			_rbox(c, sx + side * 0.21, 0.96, 0.04, Vector3(0.035, 0.12, 0.35), 0.01, louca)
+			_rbox(c, sx, 0.96, 0.04 + side * 0.16, Vector3(0.4, 0.12, 0.035), 0.01, louca)
+		_cyl(c, sx, 0.924, 0.04, 0.022, 0.022, 0.003, met, Color.WHITE, 10)
 		_cyl(c, sx, 0.88, -0.17, 0.018, 0.018, 0.24, met, Color.WHITE, 10)
 		_hcyl(c, sx, 1.11, -0.09, 0.014, 0.16, met, false)
 		_cyl(c, sx + 0.25, 0.88, -0.17, 0.03, 0.03, 0.16, _s("metal_preto"))   # saboneteira

@@ -55,6 +55,7 @@ var push_phase := 0.0          # 0..1 ciclo da remada do skate ou da braçada na
 var _phase := 0.0
 var _blend := 1.0
 var _fade := 0.25
+var _from_pose := "em_pe"
 var _from_rot: Array = []
 var _from_root := Vector3.ZERO
 var _cur_rot: Array = []
@@ -140,12 +141,34 @@ func set_pose(p: String, fade := 0.25) -> void:
 		return
 	if pose.begins_with("skate") or pose.begins_with("surf"):
 		look = 0.0
+	_from_pose = pose
 	_from_rot = _cur_rot.duplicate()
 	_from_root = _cur_root
 	pose = p
 	pose_t = 0.0
 	_fade = maxf(fade, 0.01)
 	_blend = 0.0
+
+
+## Assento é uma família de poses: conversar/usar celular não obriga a levantar.
+static func is_seated_pose(p: String) -> bool:
+	return p in ["sentado", "sentado_mesa", "sentado_alto", "sentar_celular", "sentar_falando", "sentado_reuniao", "comer"]
+
+
+## Primeira aparição e troca de aparência: aplica a pose antes de mostrar o corpo novo.
+func snap_pose(p: String) -> void:
+	pose = p
+	_from_pose = p
+	pose_t = 0.0
+	_blend = 1.0
+	var state := _compute(p)
+	_cur_rot = state[0]
+	_cur_root = state[1]
+	_from_rot = _cur_rot.duplicate()
+	_from_root = _cur_root
+	for i in _cur_rot.size():
+		sk.set_bone_pose_rotation(i, _cur_rot[i])
+	sk.set_bone_pose_position(B.RAIZ, _rest_root + _cur_root)
 
 
 ## Troca de pose partindo de uma pose dada de fora (a do ragdoll quando ele desliga), para o
@@ -192,7 +215,7 @@ func update(delta: float) -> void:
 	_lod_n += 1
 	if _lod_n < every:
 		return
-	delta = minf(_lod_acc, 0.25)
+	delta = maxf(_lod_acc, 0.0) # o avanço rápido não perde tempo/fase a cada quadro
 	_lod_acc = 0.0
 	_lod_n = 0
 	t += delta
@@ -217,6 +240,14 @@ func update(delta: float) -> void:
 		for i in rots.size():
 			rots[i] = (_from_rot[i] as Quaternion).slerp(rots[i], k)
 		root = _from_root.lerp(root, k)
+		if is_seated_pose(_from_pose) != is_seated_pose(pose):
+			# Antecipação: o tronco leva o peso à frente durante sentar/levantar.
+			# A envoltória zera nos dois extremos, sem mudar a posição na simulação.
+			var shift := sin(_blend * PI)
+			rots[B.COLUNA] = (rots[B.COLUNA] as Quaternion) * qx(14.0 * shift)
+			rots[B.PEITO] = (rots[B.PEITO] as Quaternion) * qx(4.0 * shift)
+			rots[B.CABECA] = (rots[B.CABECA] as Quaternion) * qx(-8.0 * shift)
+			root.z += 0.035 * H * shift
 	_cur_rot = rots
 	_cur_root = root
 	for i in rots.size():
@@ -224,7 +255,7 @@ func update(delta: float) -> void:
 	sk.set_bone_pose_position(B.RAIZ, _rest_root + root)
 	if face_on and sk.get_bone_count() >= B.Bn.TOTAL:
 		if lod == 0 or _grip > 0.0 or hold != "" or aiming or action == "soco" or pose in HAND_POSES:
-			_face_layer(delta)
+			_face_layer(minf(delta, 0.25))
 			_face_rested = false
 		elif not _face_rested:
 			_face_rest_pose()
@@ -332,6 +363,21 @@ func _face_layer(delta: float) -> void:
 		sk.set_bone_pose_rotation(Bn.finger(s, 0, 0), Quaternion(tax, 0.5 * _grip))
 		sk.set_bone_pose_rotation(Bn.finger(s, 0, 1), Quaternion(tax, 0.5 * _grip))
 		sk.set_bone_pose_rotation(Bn.finger(s, 0, 2), Quaternion(tax, 0.45 * _grip))
+	# Uma digitação nunca deixa todos os dedos rígidos e sincronizados.
+	if pose == "sentado_mesa" or pose == "sentar_celular":
+		for side: int in [1, -1]:
+			var index := 0 if side == 1 else 1
+			var axis: Vector3 = _hand_a[index]
+			for finger in range(1, 5):
+				var curl := 0.14
+				if pose == "sentado_mesa":
+					curl += 0.22 * _typing_weight() * maxf(sin(t * (7.0 + finger * 0.7) + finger * 1.9 + side + _var * 6.0), 0.0)
+				elif side == -1 and finger == 1:
+					curl += 0.16 * maxf(sin(t * 4.0 + _var), 0.0)
+				else:
+					curl = 0.35
+				for segment in 3:
+					sk.set_bone_pose_rotation(Bn.finger(side, finger, segment), Quaternion(axis, -float(side) * curl * [0.8, 1.0, 0.6][segment]))
 
 
 # ------------------------------------------------------------------ ajudas
@@ -390,7 +436,7 @@ func _compute(p: String) -> Array:
 	match p:
 		"andar", "correr", "esgueirar":
 			root = _locomotion(r, p)
-		"sentado", "sentado_mesa", "sentado_alto", "dirigir", "car_driver", "car_passenger", "comer", "balanco":
+		"sentado", "sentado_mesa", "sentado_alto", "sentar_celular", "sentar_falando", "sentado_reuniao", "dirigir", "car_driver", "car_passenger", "comer", "balanco":
 			root = _sit(r, p, hip)
 		"deitado", "dormir", "intimidade", "morto", "caido":
 			root = _lie(r, p, hip)
@@ -430,6 +476,13 @@ func _compute(p: String) -> Array:
 			_arm(r, -1, 50, 10, 70)
 			root = Vector3(0, -hip * 0.42, -0.06 * H)
 			_head(r, -20)
+		"imprimir":
+			_stand(r)
+			var reach := smoothstep(0.1, 0.4, fposmod(t * 0.22 + _var, 1.0)) * (1.0 - smoothstep(0.6, 0.9, fposmod(t * 0.22 + _var, 1.0)))
+			_arm(r, -1, 25 + 30 * reach, 8, 55 - 25 * reach, 0, 10)
+			_arm(r, 1, 14, 8, 45)
+			r[B.COLUNA] = r[B.COLUNA] * qx(5 * reach)
+			_head(r, 14 + 8 * reach)
 		"em_pe_usando", "cozinhar", "trabalhar":
 			_stand(r)
 			var w := sin(t * 3.1 + _var * 5.0)
@@ -672,7 +725,7 @@ func _locomotion(r: Array, p: String) -> Vector3:
 	var run := p == "correr" or speed > 2.6
 	var sneak := p == "esgueirar"
 	var a := _phase * TAU
-	var k := clampf(speed / (4.0 if run else 1.4), 0.2, 1.15)
+	var k := clampf(speed / (4.0 if run else 1.4), 0.0, 1.15)
 	var th := (34.0 if run else 24.0) * k
 	var kn_amp := (85.0 if run else 55.0) * k
 	for side: int in [1, -1]:
@@ -745,10 +798,29 @@ func _sit(r: Array, p: String, hip: float) -> Vector3:
 				else:
 					_arm(r, side, 28, 9, 55)
 		"sentado_mesa":
-			_arm(r, 1, 48, 8, 78 + 6 * sin(t * 1.3))
-			_arm(r, -1, 48, 8, 80 + 6 * sin(t * 1.1 + 1.0))
-			r[B.COLUNA] = qx(6)
-			_head(r, 12)
+			# Digitação em rajadas, pausa para ler a tela e uso do mouse.
+			var typing := _typing_weight()
+			var mouse := 1.0 - typing
+			_arm(r, 1, 48, 8, 78 + 2 * typing * sin(t * 10.1 + _var))
+			_arm(r, -1, 48 - 5 * mouse, 8 + 10 * mouse, 80 + 2 * typing * sin(t * 9.3 + 1.0))
+			r[B.MAO_E] = qx(-6 + 2 * typing * sin(t * 12.0))
+			r[B.MAO_D] = qx(-6 + 2 * typing * sin(t * 11.3 + 1.0)) * qy(4 * mouse * sin(t * 1.7))
+			r[B.COLUNA] = qx(4 + 3 * typing)
+			_head(r, 7 + 9 * typing)
+		"sentar_celular":
+			_arm(r, 1, 25, 8, 100, 0, 24)
+			_arm(r, -1, 31, 10, 92 + 2 * sin(t * 4.0), 0, 30)
+			r[B.COLUNA] = qx(8)
+			r[B.MAO_E] = qx(-12)
+			r[B.MAO_D] = qx(-10 + 3 * sin(t * 4.0))
+			_head(r, 28)
+		"sentar_falando", "sentado_reuniao":
+			var speech := 1.0 if talking else 0.18
+			var gesture := maxf(sin(t * 1.7 + _var * 9.0), 0.0) * speech
+			_arm(r, 1, 30 + 12 * gesture, 10, 66 + 24 * gesture, 0, 12)
+			_arm(r, -1, 28, 12 + 5 * gesture, 62)
+			r[B.COLUNA] = qx(2)
+			_head(r, 2 + 2 * sin(t * 2.0 + _var))
 		"comer":
 			var c := 0.5 + 0.5 * sin(t * 1.9)
 			_arm(r, -1, 35 + 30 * c, 12, 80 + 60 * c)
@@ -771,8 +843,27 @@ func _sit(r: Array, p: String, hip: float) -> Vector3:
 			_arm(r, -1, 24, 10, 52)
 			r[B.COLUNA] = qx(-4)
 			_head(r)
+	if is_seated_pose(p) and p != "sentado_alto":
+		_seated_feet(r, root, thigh)
 	_breath(r)
 	return root
+
+
+func _typing_weight() -> float:
+	var phase := fposmod(t + _var * 8.0, 8.0)
+	return smoothstep(0.15, 0.6, phase) * (1.0 - smoothstep(5.2, 6.1, phase))
+
+
+func _seated_feet(r: Array, root: Vector3, thigh: float) -> void:
+	# A perna se adapta à altura real da cadeira e à estatura, sem alongar ossos.
+	var shin := float(j.get("knee", 0.5)) - float(j.get("ankle", 0.07))
+	var dy := float(j.get("ankle", 0.07)) - float(j.get("hip", 0.9)) - root.y
+	var dz := thigh * 0.9 - root.z
+	var d := clampf(sqrt(dy * dy + dz * dz), 0.08, thigh + shin - 0.002)
+	var hip_angle := atan2(dz, -dy) + acos(clampf((thigh * thigh + d * d - shin * shin) / (2.0 * thigh * d), -1.0, 1.0))
+	var knee_angle := PI - acos(clampf((thigh * thigh + shin * shin - d * d) / (2.0 * thigh * shin), -1.0, 1.0))
+	for side: int in [1, -1]:
+		_leg(r, side, rad_to_deg(hip_angle), rad_to_deg(knee_angle), rad_to_deg(hip_angle - knee_angle), 3.0)
 
 
 func _lie(r: Array, p: String, hip: float) -> Vector3:

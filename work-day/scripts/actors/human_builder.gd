@@ -339,6 +339,7 @@ static func assemble(r: Dictionary) -> Node3D:
 	mi.skeleton = NodePath("..")
 	mi.skin = sk.create_skin_from_rest_transforms()
 	mi.layers = BODY_LAYER
+	mi.set_instance_shader_parameter("body_height", float(r["j"]["H"]))
 	var face: Dictionary = r.get("face", {})
 	for k: String in face:
 		mi.set_instance_shader_parameter(k, face[k])
