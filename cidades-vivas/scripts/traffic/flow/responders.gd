@@ -33,7 +33,7 @@ var cfg: Dictionary = {}
 var jobs: Array = []
 var rng := RandomNumberGenerator.new()
 var stats := {"chamados": 0, "juntados": 0, "despachados": 0, "chegaram": 0, "atendidos": 0, "hospital": 0, "obitos": 0, "desistiu": 0, "tempo_medio": 0.0}
-var _clock := 0.0
+var _clock := 0.0                # tempo de jogo: anda no passo da física, o mesmo dos carros
 var _hooked := false
 var _graph: StreetGraph
 
@@ -86,8 +86,13 @@ func _on_call(kind: String, pos: Vector3, caller: Person) -> void:
 	call_for(kind, pos, caller)
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	# o relógio do chamado anda junto com o trânsito: em aparelho lento a física fica para trás
+	# do relógio de parede, e a viatura desistia antes de ter rodado o tempo que tinha
 	_clock += delta
+
+
+func _process(_delta: float) -> void:
 	if not _hooked and game.get("life") != null and game.life:
 		game.life.emergency_call.connect(_on_call)
 		_hooked = true

@@ -108,6 +108,23 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
   caminhada cedo, a saída à noite e o futebol, conforme o jeito de cada um (`agenda`).
 - A ficha da pessoa ganhou "Sente", "Pensa em" e "De você" (`LifeSystem.dossier`).
 - Teste: `tools/life_test.gd` (CI).
+- **Rotina do mapa gerado:** `life/routine.gd` (`Routine`, em `RegionSim.routine`) monta a agenda
+  que o `RegionSim._plan` devolve, com dados em `data/life/rotina.json`. Cada morador tem o seu
+  dia: turno da escola, emprego com entrada e horas, plantão noturno (12x36, 6x1), ambulante com
+  paradas e pregão, saídas curtas (padaria, almoço, mercado, praça, praia, bar, porta de casa,
+  visita a parente) com janela, chance e quem pode ir, e o humor do dia vindo do evento de
+  `vida.json` (`plano`: comemorar, espairecer, cansado, ficar em casa). A família anda junto:
+  adulto livre leva e busca a criança na escola, casal e família saem juntos com o mesmo passo.
+  `Routine.gait` dá a passada de cada um (pressa, lazer, noite, cansaço, idade).
+- **Vida no lugar:** `life/place_life.gd` (`PlaceLife`, em `RegionSim.place_life`) cuida de quem
+  chegou a um lugar aberto (`goal.act == "lugar"`): troca de postura de tempos em tempos, vira
+  para o centro ou para a rua, dá uma volta e retorna, roda de caminhada, bola que corre no
+  campo, pregão do ambulante. Só roda para quem tem corpo na tela.
+- **Rua sem fantasmas:** quem só está de passagem longe da câmera não ganha corpo
+  (`RegionSim._passing`, fração em `rotina.json: visivel_passando`); com chuva, quem está num
+  lugar aberto volta para casa correndo e o plano da hora seguinte é refeito
+  (`RegionSim._rain_check`). `Person.gait` e `Person.halt` levam a passada e a parada (carro na
+  frente, vitrine) para a `Crowd`. Teste: `tools/rotina_test.gd` (CI).
 
 ## Trânsito do mapa gerado (`scripts/traffic/flow/` + `region_traffic.gd`)
 
@@ -245,5 +262,6 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
 | `commute_test` | morador anda até o carro, entra, dirige com o perfil dele, estaciona perto do destino e desce; de manhã gente sai de carro sozinha (CI) |
 | `responders_test` | chamado de socorro e de polícia: veículo chega com sirene, equipe desce, ferido vai ao hospital, equipe embarca e sirene desliga; chamados do mesmo lugar juntados (CI) |
 | `life_test` | reação a tiros por jeito e idade, ligação para a polícia, curiosos na batida, conversa e notícia de boca em boca, dia a dia, agenda (CI) |
+| `rotina_test` | agenda nova dos moradores, vida no lugar, rua sem acúmulo de madrugada, chuva que esvazia a rua e custo da simulação (CI; `--so_medir` só imprime) |
 | `interact_shots [--out=]` | fotos antes e depois de sentar e deitar; falha se o recorte do prédio sumir |
 | `preview_*` | fotos de prédios, cidade, pessoas, veículos e trânsito |

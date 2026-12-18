@@ -1,4 +1,5 @@
 extends BaseScreen
+static var _studio_runtime: GDScript
 ## História da liga: todos os campeões de cada categoria desde a criação do cinturão, as eras desde
 ## os torneios sem regras de 1993, as lendas e as lutas que todo fã conhece. O que veio antes do
 ## jogo é feito à mão (History); o que o jogo escreveu entra junto, na mesma linha do tempo.
@@ -149,12 +150,12 @@ func _org_card(w: GameWorld) -> Control:
 	var o := History.org()
 	var card := UIKit.card("Card", UITokens.S1)
 	var f0: Array = String(o.get("fundacao", "1993-11")).split("-")
-	card.add_child(UIKit.kicker("%s · desde %s" % [w.league_short(), Fmt.month_year(int(f0[1]), int(f0[0]))], UIColors.GOLD))
+	_studio().header(card, _studio().scope(OrgLook.top(w).ident), w.league_short(), Fmt.month_year(int(f0[1]), int(f0[0])))
 	card.add_child(UIKit.label(String(o.get("texto", "")), "Small", true))
 	card.add_child(UIKit.kv("Fundador", String(o.get("fundador", ""))))
 	card.add_child(UIKit.kv("Donos", String(o.get("donos", "")).substr(0, 1).to_upper() + String(o.get("donos", "")).substr(1)))
 	if w.is_president():
-		card.add_child(UIKit.kv("Presidente", "Você, desde %d" % GameWorld.START.year, UIColors.GOLD))
+		card.add_child(UIKit.kv("Presidente", "Você, desde %d" % GameWorld.START.year))
 		card.add_child(UIKit.kv("Antes de você", "%s (%d a %d)" % [String(o.get("presidente", "")), int(o.get("pres_de", 2001)), GameWorld.START.year - 1]))
 	else:
 		card.add_child(UIKit.kv("Presidente", "%s, desde %d" % [String(o.get("presidente", "")), int(o.get("pres_de", 2001))]))
@@ -165,8 +166,7 @@ func _era_card(w: GameWorld, e: Dictionary) -> Control:
 	var y0 := int(e.get("de", 1993))
 	var y1 := int(e.get("ate", y0))
 	var card := UIKit.card("Card", UITokens.S1)
-	card.add_child(UIKit.kicker("%d a %d" % [y0, y1], UIColors.GOLD))
-	card.add_child(UIKit.label(String(e.get("nome", "")), "Section", true))
+	_studio().header(card, _studio().scope(OrgLook.top(w).ident), "%d a %d" % [y0, y1], String(e.get("nome", "")))
 	card.add_child(UIKit.label(String(e.get("texto", "")), "Small", true))
 	if y0 <= 1996:
 		var names: Array = []
@@ -289,3 +289,9 @@ func _fight_card(w: GameWorld, e: Array) -> Control:
 	p.theme_type_variation = "Card"
 	p.add_child(card)
 	return p
+
+
+static func _studio() -> GDScript:
+	if _studio_runtime == null:
+		_studio_runtime = load("res://scripts/ui/studio/studio_ui.gd")
+	return _studio_runtime

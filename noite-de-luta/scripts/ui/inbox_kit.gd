@@ -261,6 +261,8 @@ static func _head(w: GameWorld, m: Dictionary) -> HBoxContainer:
 		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(dot)
 	var from := UIKit.colored(String(m["from"]), cat_color(String(m["cat"])), "Caps")
+	# 3.35: o remetente em caixa alta, como a etiqueta de seção de um jogo.
+	from.uppercase = true
 	from.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	from.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	h.add_child(from)
@@ -293,34 +295,40 @@ static func row(w: GameWorld, m: Dictionary, on_change: Callable, cb: Callable =
 	return UIKit.tap_row(h, go if String(m["act"]) != "none" or cb.is_valid() else Callable())
 
 
-## Cartão de pendência na caixa de entrada: a mensagem inteira e os botões de ação.
+## Cartão de pendência na caixa de entrada: quem manda, título, até três linhas do texto e, no
+## rodapé, os botões compactos à direita (a ação principal por último). O toque no corpo abre a
+## ação principal; o texto inteiro fica a um toque em "Ler tudo" quando passa de três linhas.
 static func card(w: GameWorld, m: Dictionary, on_change: Callable) -> PanelContainer:
-	var c := UIKit.card("CardHighlight" if Inbox.is_open(m) else "Card", UITokens.S1)
+	var c := UIKit.card("CardHighlight" if Inbox.is_open(m) else "Card", 6)
 	c.add_child(_head(w, m))
 	var h := UIKit.hbox(UITokens.S2)
-	h.add_child(_faces(w, m, 64))
-	var v := UIKit.vbox(2)
+	h.add_child(_faces(w, m, 52))
+	var v := UIKit.vbox(0)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_child(UIKit.label(String(m["t"]), "H3", true))
-	v.add_child(UIKit.label(String(m["x"]), "Small", true))
+	var x := UIKit.label(String(m["x"]), "Small", true)
+	x.max_lines_visible = 3
+	x.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(x)
 	h.add_child(v)
-	c.add_child(h)
-	var st := int(m["st"])
-	if st == Inbox.CLOSED:
-		c.add_child(UIKit.label("Resolvido", "Caps"))
+	var go: Callable = (func(): run(w, m, on_change)) if String(m["act"]) != "none" and int(m["st"]) != Inbox.CLOSED else Callable()
+	c.add_child(UIKit.tap_row(h, go, "RowPanel") if go.is_valid() else h)
+	var bar := UIKit.hbox(UITokens.S1)
+	bar.alignment = BoxContainer.ALIGNMENT_END
+	if int(m["st"]) == Inbox.CLOSED:
+		var done := UIKit.colored("Resolvido", UIColors.GREEN, "Caps")
+		done.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.add_child(done)
 	else:
-		var btns := buttons(w, m, on_change)
-		if not btns.is_empty():
-			var bar := UIKit.hbox(UITokens.S1)
-			for b: Dictionary in btns:
-				var cb: Callable = b["cb"]
-				var btn := UIKit.button(String(b["text"]), card_style(String(b["style"])), cb)
-				btn.custom_minimum_size.y = UITokens.H_BUTTON_SM
-				btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				btn.size_flags_stretch_ratio = 1.4 if String(b["style"]) == "PrimaryButton" else 1.0
-				btn.clip_text = true
-				bar.add_child(btn)
-			c.add_child(bar)
+		for b: Dictionary in buttons(w, m, on_change):
+			var cb: Callable = b["cb"]
+			var main := String(b["style"]) == "PrimaryButton"
+			var btn := UIKit.button(String(b["text"]), "InkButton" if main else "GhostButton", cb)
+			btn.custom_minimum_size = Vector2(150 if main else 0, UITokens.H_BUTTON_SM)
+			btn.size_flags_horizontal = Control.SIZE_SHRINK_END
+			bar.add_child(btn)
+	if bar.get_child_count() > 0:
+		c.add_child(bar)
 	return UIKit.card_panel(c)
 
 

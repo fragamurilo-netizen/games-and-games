@@ -142,10 +142,6 @@ func _detach(rg: String, dent: Vector3) -> void:
 		rb.linear_velocity = v.velocity * 0.5 + out_dir * 2.0 + Vector3.UP * 1.8
 		rb.angular_velocity = Vector3(randf_range(-5, 5), randf_range(-5, 5), randf_range(-5, 5))
 		dropped.append(String(n.name))
-		# guarda só o id: se a peça sumir antes (célula descarregada, cena trocada), capturar o
-		# nó direto dava "Lambda capture at index 0 was freed" ao disparar o timer
-		var rb_id := rb.get_instance_id()
-		world.get_tree().create_timer(60.0).timeout.connect(func() -> void:
-			var o := instance_from_id(rb_id)
-			if o is Node:
-				(o as Node).queue_free())
+		# ligado ao próprio corpo: se ele sumir antes (mundo trocado), a ligação some junto. Uma
+		# função anônima que guardasse o corpo dava erro ao ser chamada com ele já apagado.
+		world.get_tree().create_timer(60.0).timeout.connect(rb.queue_free)

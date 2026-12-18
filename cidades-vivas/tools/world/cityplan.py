@@ -34,7 +34,7 @@ STYLES = {
     "centro_historico": dict(org=0.45, bx=76, bz=52, warp=26, wl=380, av_every=5, lots=[("sobrado", .7), ("comercio", .22), ("predio", .06), ("igreja", .02)], front=(8, 12), depth=(14, 22), setback=0, gap=(0, 1.5), empty=0.1),
     "centro_alto": dict(org=0.15, bx=92, bz=72, warp=12, wl=650, av_every=4, lots=[("predio", .74), ("torre", .1), ("comercio", .16)], front=(14, 26), depth=(22, 30), setback=0.5, gap=(0, 1.5)),
     "torres": dict(org=0.1, bx=125, bz=100, warp=8, wl=900, av_every=3, lots=[("torre", .86), ("comercio", .14)], front=(30, 44), depth=(26, 38), setback=7, gap=(6, 14)),
-    "favela": dict(bx=46, bz=27, warp=34, wl=180, av_every=5, street="viela", lots=[("barraco", .94), ("comercio", .05), ("igreja", .01)], front=(4.5, 7.5), depth=(6.5, 10), setback=0, gap=(0.0, 1.2), fill=0.9, empty=0.04, drop=0.25, steep=1.0, org=1.0),
+    "favela": dict(bx=46, bz=27, warp=34, wl=180, av_every=5, street="viela", lots=[("barraco", .94), ("comercio", .05), ("igreja", .01)], front=(4.5, 7.5), depth=(6.5, 10), setback=0, gap=(0.0, 1.2), fill=0.9, pack=True, empty=0.04, drop=0.25, steep=1.0, org=1.0),
     "palafitas": dict(org=0.9, bx=52, bz=30, warp=26, wl=200, av_every=0, street="viela", lots=[("palafita", 1.0)], front=(5.5, 8), depth=(6, 9), setback=0.5, gap=(1.5, 4), fill=0.5, empty=0.2, drop=0.2, steep=0.8, water_ok=True),
     "conjunto": dict(org=0.1, bx=150, bz=115, warp=8, wl=800, av_every=4, lots=[("bloco", .88), ("comercio", .12)], front=(26, 34), depth=(11, 14), setback=9, gap=(10, 16)),
     "industrial": dict(org=0.08, bx=190, bz=150, warp=10, wl=900, av_every=3, lots=[("galpao", 1.0)], front=(34, 80), depth=(28, 64), setback=8, gap=(6, 14)),
@@ -118,6 +118,25 @@ def _occ_rect(a, ox, oz, res, cx, cz, w, d, rot, pad, mark):
     return True
 
 
+@njit(cache=True)
+def _occ_mark(a, ox, oz, res, cx, cz, w, d, rot, pad):
+    H, W = a.shape
+    hw, hd = w * 0.5 + pad, d * 0.5 + pad
+    cr, sr = math.cos(rot), math.sin(rot)
+    ex = abs(hw * cr) + abs(hd * sr)
+    ez = abs(hw * sr) + abs(hd * cr)
+    c0 = max(0, int((cx - ex - ox) / res))
+    c1 = min(W, int(math.ceil((cx + ex - ox) / res)) + 1)
+    r0 = max(0, int((cz - ez - oz) / res))
+    r1 = min(H, int(math.ceil((cz + ez - oz) / res)) + 1)
+    for r in range(r0, r1):
+        Z = oz + r * res - cz
+        for c in range(c0, c1):
+            X = ox + c * res - cx
+            if abs(X * cr - Z * sr) <= hw and abs(X * sr + Z * cr) <= hd:
+                a[r, c] = True
+
+
 class Occ:
     """Grade de ocupação (2 m) para não sobrepor prédio com rua ou com outro prédio."""
 
@@ -134,6 +153,10 @@ class Occ:
     def try_rect(self, cx, cz, w, d, rot, pad=0.5, mark=True):
         # eixo local: X' = (cos, -sin), Z' = (sin, cos)  (giro em torno de Y, como no Godot)
         return _occ_rect(self.a, self.x0, self.z0, self.res, float(cx), float(cz), float(w), float(d), float(rot), float(pad), mark)
+
+    def mark_rect(self, cx, cz, w, d, rot, pad=0.0):
+        """Marca sem conferir (o lote já foi conferido numa grade mais fina)."""
+        _occ_mark(self.a, self.x0, self.z0, self.res, float(cx), float(cz), float(w), float(d), float(rot), float(pad))
 
 
 class CityPlan:
@@ -555,6 +578,9 @@ class CityPlan:
         return lots[-1][0]
 
     def _floors(self, style, kind, central=0.5):
+        if style == "favela" and kind == "barraco":
+            # morro de verdade: quase tudo com 2 ou 3 lajes; térreo sozinho e 5 andares são raros
+            return int(self.rng.choice([1, 2, 3, 4, 5], p=[0.13, 0.35, 0.32, 0.15, 0.05]))
         lo, hi = FLOORS_BY_STYLE.get((style, kind), FLOORS[kind])
         # mais baixos são mais comuns; no miolo da cidade os prédios sobem
         t = self.rng.random() ** (2.3 - 1.4 * central)
@@ -675,6 +701,111 @@ class CityPlan:
             if water or kind == "palafita":
                 self._stilts(b)
             out.append(b)
+
+    def _pack(self, occ, d, out, mask):
+        """Favela de verdade: barracos colados uns nos outros, com becos de 1 a 2 m que entram no
+        miolo do morro. Monta uma grade fina (0,5 m) só do bairro: o que já está ocupado na grade da
+        cidade (vielas, ruas, lotes da beira) fica bloqueado; traça os becos (linhas tortas, com
+        trechos interrompidos) e enche o resto com lotes irregulares, virados para o pé do morro."""
+        st = STYLES[d["estilo"]]
+        g = self.g
+        jj, ii = np.nonzero(mask)
+        if len(jj) == 0:
+            return
+        rng = self.rng
+        x0, x1 = g.xs[ii].min() - g.res, g.xs[ii].max() + g.res
+        z0, z1 = g.zs[jj].min() - g.res, g.zs[jj].max() + g.res
+        R = 0.5
+        fine = Occ(x0, z0, x1, z1, res=R)
+        H, W = fine.a.shape
+        fx = x0 + np.arange(W) * R
+        fz = z0 + np.arange(H) * R
+        FX, FZ = np.meshgrid(fx, fz)
+        # borda do bairro sem escada de 20 m: a máscara é lida num ponto um pouco deslocado
+        ph = rng.uniform(0, 6.283, 4)
+        wx = 6.0 * np.sin(FZ / 37.0 + ph[0]) + 3.0 * np.sin(FX / 17.0 + ph[1])
+        wz = 6.0 * np.sin(FX / 41.0 + ph[2]) + 3.0 * np.sin(FZ / 19.0 + ph[3])
+        inside = g.nearest(mask, FX + wx, FZ + wz)
+        blocked = ~inside
+        blocked |= g.nearest(self.water_u8, FX, FZ) > 0
+        blocked |= g.nearest(self.slope, FX, FZ) > st.get("steep", 0.9)
+        # o que a cidade já ocupou (vielas, ruas, lotes da beira)
+        ci = np.clip(np.rint((FX - occ.x0) / occ.res).astype(np.int64), 0, occ.w - 1)
+        cj = np.clip(np.rint((FZ - occ.z0) / occ.res).astype(np.int64), 0, occ.h - 1)
+        blocked |= occ.a[cj, ci]
+        fine.a[:, :] = blocked
+        del FX, FZ, wx, wz, inside, ci, cj, blocked
+        # becos: duas famílias de linhas tortas no rumo do bairro, cada uma partida em trechos
+        ang = d["ang"]
+        U = np.array([math.cos(ang), math.sin(ang)])
+        V = np.array([-U[1], U[0]])
+        c = np.array([(x0 + x1) * 0.5, (z0 + z1) * 0.5])
+        half = 0.5 * math.hypot(x1 - x0, z1 - z0)
+        lanes = 0
+        for A, B, sp in ((U, V, (17.0, 26.0)), (V, U, (21.0, 32.0))):
+            off = -half + rng.uniform(0, sp[0])
+            while off < half:
+                amp = rng.uniform(1.5, 5.0)
+                lam = rng.uniform(35.0, 80.0)
+                phi = rng.uniform(0, 6.283)
+                t = np.arange(-half, half, 2.0)
+                pts = c + np.outer(t, A) + np.outer(off + amp * np.sin(t / lam * 6.283 + phi), B)
+                # trechos: beco que some no meio de um lote e reaparece adiante
+                k = 0
+                while k < len(pts) - 1:
+                    n = int(rng.integers(8, 22))
+                    if rng.random() < 0.78:
+                        fine.mark_line(pts[k:k + n + 1], rng.uniform(0.55, 0.95))
+                        lanes += 1
+                    k += n
+                off += rng.uniform(*sp)
+        # lotes: pontos numa grade com sorteio, em ordem aleatória
+        sp = 3.6
+        gx = np.arange(x0, x1, sp)
+        gz = np.arange(z0, z1, sp)
+        PX, PZ = np.meshgrid(gx, gz)
+        PX = PX.ravel() + rng.uniform(-sp * 0.45, sp * 0.45, PX.size)
+        PZ = PZ.ravel() + rng.uniform(-sp * 0.45, sp * 0.45, PZ.size)
+        keep = g.nearest(mask, PX, PZ)
+        PX, PZ = PX[keep], PZ[keep]
+        order = rng.permutation(len(PX))
+        edge = g.nearest(self.edge_d, PX, PZ)
+        hgx = g.sample(self.h, PX + 6, PZ) - g.sample(self.h, PX - 6, PZ)
+        hgz = g.sample(self.h, PX, PZ + 6) - g.sample(self.h, PX, PZ - 6)
+        placed = 0
+        for k in order:
+            x, z = float(PX[k]), float(PZ[k])
+            if self._in_pa(x, z, 10):
+                continue
+            # na beira da cidade o morro rareia
+            if rng.random() < 0.65 * (1.0 - min(1.0, float(edge[k]) / 160.0)) ** 2:
+                continue
+            if abs(hgx[k]) + abs(hgz[k]) > 0.5:
+                rot = math.atan2(-hgx[k], -hgz[k]) + rng.normal(0, 0.1)
+            else:
+                rot = ang + rng.choice([0, math.pi / 2, math.pi, -math.pi / 2]) + rng.normal(0, 0.07)
+            w = rng.uniform(3.6, 7.2)
+            dd = rng.uniform(4.6, 9.0)
+            # metade colada no vizinho (parede de meia), metade com um vão de beco
+            pad = 0.05 if rng.random() < 0.55 else rng.uniform(0.35, 0.7)
+            ok = False
+            for _ in range(3):
+                if fine.try_rect(x, z, w, dd, rot, pad=pad):
+                    ok = True
+                    break
+                w, dd = w * 0.78, dd * 0.8
+                if w < 3.0 or dd < 3.8:
+                    break
+            if not ok:
+                continue
+            occ.mark_rect(x, z, w, dd, rot)
+            kind = "comercio" if rng.random() < 0.035 else "barraco"
+            if kind == "comercio":
+                w = max(w, 4.0)
+            b = self._make((x, z), w, dd, rot, kind, d)
+            out.append(b)
+            placed += 1
+        d["packed"] = placed
 
     def _superquadras(self, occ, d, mask, out, streets):
         g = self.g
@@ -892,7 +1023,9 @@ class CityPlan:
                 self._place_along(occ, ln, self.districts[ln["dist"] - 1], buildings)
             for did in city["ids"]:
                 d = self.districts[did - 1]
-                if STYLES[d["estilo"]].get("fill"):
+                if STYLES[d["estilo"]].get("pack"):
+                    self._pack(occ, d, buildings, self.district_map == did)
+                elif STYLES[d["estilo"]].get("fill"):
                     self._fill(occ, d, buildings, self.district_map == did)
             # avenidas desenhadas também ganham prédios (do bairro onde estão)
             for s_ in city_streets:

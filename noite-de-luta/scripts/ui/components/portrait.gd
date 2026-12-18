@@ -147,6 +147,10 @@ void fragment() {
 	vec3 bg = base * mix(0.36, 1.32, spot);
 	bg *= mix(1.0, 0.68, smoothstep(0.55, 1.0, UV.y));
 	bg += vec3(0.1) * spot * spot;
+	if (studio) {
+		// Fundo das fotos oficiais: cinza-grafite quase liso, um pouco mais claro atrás da cabeça.
+		bg = vec3(0.148, 0.153, 0.168) * (0.9 + 0.16 * spot) * mix(1.0, 0.86, smoothstep(0.6, 1.0, UV.y));
+	}
 	if (empty > 0.5) {
 		vec2 hp = (UV - vec2(0.5, 0.42)) * vec2(1.0, 0.86);
 		float head = 1.0 - smoothstep(0.17, 0.19, length(hp));
@@ -391,7 +395,7 @@ func _ask() -> void:
 		return
 	_asked = true
 	# Com o corte fechado, pede o retrato guardado maior (senão o rosto ampliado fica borrado).
-	var px := int(_px * zoom) if cutout else _px
+	var px := int(_px * zoom) if cutout and not _spec.get("studio", false) else _px
 	var spec := _spec
 	if bust and cutout and _spec.has("photo"):
 		spec = _spec.duplicate()
@@ -470,9 +474,11 @@ func _draw() -> void:
 		r = Rect2(r.position, Vector2(-s, s))
 	if cutout:
 		if _tex != null:
-			if zoom > 1.0 and not _tex.has_meta(&"photograph"):
+			# Foto e retrato de estúdio já saem no quadro das fotos oficiais: entram inteiros,
+			# para o desenho ficar do mesmo tamanho da foto ao lado.
+			if zoom > 1.0 and not _tex.has_meta(&"photograph") and not _spec.get("studio", false):
 				var ts := _tex.get_size()
-				var cw := ts / (minf(zoom, 1.055) if _spec.get("studio", false) else zoom)
+				var cw := ts / zoom
 				# Mantém o alto da cabeça no quadro: o corte sai dos lados e de baixo.
 				var src := Rect2(Vector2((ts.x - cw.x) * 0.5, minf(ts.y * 0.012, ts.y - cw.y)), cw)
 				draw_texture_rect_region(_tex, r, src)

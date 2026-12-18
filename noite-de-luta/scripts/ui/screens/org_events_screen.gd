@@ -36,8 +36,12 @@ func refresh() -> void:
 		del.toggled.connect(func(on: bool):
 			w.delegate_cards = on
 			GameManager.save_now())
-		c.add_child(del)
-		c.add_child(UIKit.label("O matchmaker fecha o que faltar %d semanas antes da noite. Cinturão e luta principal são seus." % Org.DELEGATE_WEEKS, "Small", true))
+		del.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# 3.42: a regra sai do meio da tela e fica no "?" ao lado da chave.
+		var row := UIKit.hbox(UITokens.S1)
+		row.add_child(del)
+		row.add_child(UIKit.help("Matchmaker completa as vagas", "O matchmaker fecha o que faltar %d semanas antes da noite. Cinturão e luta principal são seus." % Org.DELEGATE_WEEKS))
+		c.add_child(row)
 	if events.is_empty():
 		c.add_child(UIKit.state_block("empty", "Nenhuma noite marcada" if _view == "next" else "Nenhuma noite fechada ainda"))
 	var start := c.get_child_count()

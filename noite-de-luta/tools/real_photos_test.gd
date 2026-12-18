@@ -99,16 +99,23 @@ func _initialize() -> void:
 	torso.fill_rect(Rect2i(180, 52, 136, 188), Color.WHITE)
 	torso.fill_rect(Rect2i(98, 240, 304, 400), Color.WHITE)
 	torso.fill_rect(Rect2i(8, 62, 98, 146), Color.WHITE)
+	# Busto pequeno e deslocado (recorte transparente): volta ao padrão único do retrato.
 	var loose := Image.create(512, 512, false, Image.FORMAT_RGBA8)
 	loose.fill(Color(0, 0, 0, 0))
-	loose.fill_rect(Rect2i(300, 280, 150, 180), Color.WHITE)
+	for y in range(250, 512):
+		for x in range(250, 512):
+			var cabeca := Vector2(x, y).distance_to(Vector2(380, 300)) < 46
+			var ombros := y > 350 and absf(x - 380) < 110
+			if cabeca or ombros:
+				loose.set_pixel(x, y, Color(0.6, 0.45, 0.35, 1.0))
 	var fit := RealPhotos.normalize_square(loose)
 	var body := fit.get_used_rect()
 	_ok(fit.get_width() == RealPhotos.SIDE and absf(float(body.get_center().x) - float(RealPhotos.SIDE) * 0.5) < 24.0, "foto deslocada volta ao centro (x %d)" % body.get_center().x)
-	_ok(body.position.y < int(RealPhotos.SIDE * 0.12) and body.size.y > int(RealPhotos.SIDE * 0.7), "o busto enche o quadro, com margem curta em cima (y %d, h %d)" % [body.position.y, body.size.y])
+	_ok(body.position.y < int(RealPhotos.SIDE * 0.16) and body.end.y > int(RealPhotos.SIDE * 0.7), "cabeça no alto e ombros embaixo (y %d)" % body.position.y)
 	var tight := Image.create(512, 512, false, Image.FORMAT_RGBA8)
 	tight.fill(Color.WHITE)
-	_ok(RealPhotos.normalize_square(tight) == tight, "retrato já no padrão do Makhachev não mexe")
+	_ok(RealPhotos.normalize_square(tight) == tight, "retrato sem rosto e já quadrado não mexe")
+	_ok(RealPhotos.normalize_square(fit) == fit, "retrato que acabou de entrar no padrão não é refeito")
 	var face_box := RealPhotos.frame_around_face(Rect2(180, 40, 80, 96), 420, 640)
 	_ok(face_box.size.x == face_box.size.y and face_box.position.y < 40 and Rect2(face_box).has_point(Vector2(220, 88)), "o rosto achado fica no alto e inteiro no quadro")
 	_ok(RealPhotos.frame_around_face(Rect2(0, 0, 4, 4), 100, 100).size.x == 0, "rosto pequeno demais não vira quadro")

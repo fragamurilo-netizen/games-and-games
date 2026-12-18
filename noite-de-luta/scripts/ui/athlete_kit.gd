@@ -317,21 +317,72 @@ static func form(w: GameWorld, f: Fighter) -> HBoxContainer:
 	var row := UIKit.hbox(4)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for result in recent_results(w, f):
-		var block := ColorRect.new()
-		block.custom_minimum_size = Vector2(26, 25)
-		block.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		block.color = UIColors.L_GREEN if result == "V" else (UIColors.L_LOSS if result == "D" else UIColors.L_DIM)
-		var letter := UIKit.colored(result, UIColors.ON_INK, "Caps")
-		letter.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		letter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		letter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		letter.add_theme_font_size_override(&"font_size", 17)
-		letter.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		block.add_child(letter)
-		row.add_child(block)
+		row.add_child(result_square(result, 25))
 	var style := UIKit.colored(Styles.describe(f), UIColors.MUTED, "Caps")
 	style.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	style.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	style.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(style)
 	return row
+
+
+## Quadradinho chapado com a letra do resultado (V verde, D vermelho, E e sem resultado em cinza),
+## o mesmo na forma, no histórico e nos resultados (3.35).
+static func result_square(res: String, px: int = 30) -> PanelContainer:
+	var code := res.left(1)
+	if res in ["NC", "SR"]:
+		code = "–"
+	elif not code in ["V", "D", "E"]:
+		code = "–"
+	var p := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UIColors.L_GREEN if code == "V" else (UIColors.L_LOSS if code == "D" else UIColors.L_DIM)
+	p.add_theme_stylebox_override(&"panel", sb)
+	p.custom_minimum_size = Vector2(px, px)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.tooltip_text = {"V": I18n.t("Vitória"), "D": I18n.t("Derrota"), "E": I18n.t("Empate")}.get(code, I18n.t("Sem resultado"))
+	var l := UIKit.colored(code, Color.WHITE, "Caps")
+	l.add_theme_font_size_override(&"font_size", maxi(14, int(px * 0.6)))
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(l)
+	return p
+
+
+## Setinha do ranking desde a semana anterior (Rankings.move): triângulo verde para cima com
+## quantas posições subiu, vermelho para baixo com quantas caiu, NOVO para quem entrou. null parado.
+static func rank_move(w: GameWorld, f: Fighter, px: int = 18) -> Control:
+	var m := Rankings.move(w, f)
+	if m == 0:
+		return null
+	var h := UIKit.hbox(3)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if m == Rankings.MOVE_NEW:
+		var n := UIKit.colored(I18n.t("Novo"), UIColors.ACCENT, "Caps")
+		n.uppercase = true
+		n.add_theme_font_size_override(&"font_size", px)
+		h.add_child(n)
+		h.tooltip_text = I18n.t("Entrou no ranking")
+		return h
+	var up := m > 0
+	var col := UIColors.ink(UIColors.GREEN if up else UIColors.RED)
+	var tri := Control.new()
+	tri.custom_minimum_size = Vector2(px * 0.8, px)
+	tri.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tri.draw.connect(func():
+		var s := tri.size
+		var y0 := s.y * 0.22
+		var y1 := s.y * 0.78
+		var pts := PackedVector2Array([Vector2(s.x * 0.5, y0), Vector2(s.x, y1), Vector2(0, y1)]) if up else PackedVector2Array([Vector2(0, y0), Vector2(s.x, y0), Vector2(s.x * 0.5, y1)])
+		tri.draw_colored_polygon(pts, col))
+	h.add_child(tri)
+	var l := UIKit.colored(str(absi(m)), col, "Caps")
+	l.add_theme_font_size_override(&"font_size", px)
+	l.add_theme_font_override(&"font", DataTable.tabular_font())
+	h.add_child(l)
+	h.tooltip_text = (I18n.t("Subiu %d no ranking") if up else I18n.t("Caiu %d no ranking")) % absi(m)
+	return h

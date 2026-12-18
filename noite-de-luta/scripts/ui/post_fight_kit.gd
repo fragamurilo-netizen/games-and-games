@@ -1,12 +1,13 @@
 extends RefCounted
 ## Cartão de transmissão: a evidência da noite antes das fichas da equipe.
+static var _studio_runtime: GDScript
 const Report := preload("res://scripts/systems/post_fight_report.gd")
 const ReignArt := preload("res://scripts/ui/title_art_kit.gd")
-const INK := Color("#141D2A")
-const BORDER := Color("#355171")
-const SILVER := Color("#DAE9FA")
-const LIFT := Color("#76E4AF")
-const FALL := Color("#FFA8A3")
+const INK := Color("#161616")
+const BORDER := Color("#555555")
+const SILVER := Color("#F0F0EE")
+const LIFT := Color("#B4E2BD")
+const FALL := Color("#F3BDB6")
 const GOLD := Color("#FFDD94")
 
 
@@ -56,10 +57,12 @@ static func build(w: GameWorld, b: Bout) -> PanelContainer:
 	box.name = "PostFightSport"
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = INK
-	sb.border_color = BORDER
+	var ev := w.event(b.event_id)
+	var scope_: Dictionary = _studio().scope(Promotions.identity(w, ev) if ev != null else {}, true)
+	sb.border_color = scope_.foil
 	sb.set_border_width_all(1)
 	sb.border_width_top = 3
-	sb.set_corner_radius_all(10)
+	sb.set_corner_radius_all(0)
 	sb.content_margin_left = 12
 	sb.content_margin_right = 12
 	sb.content_margin_top = 10
@@ -68,7 +71,7 @@ static func build(w: GameWorld, b: Bout) -> PanelContainer:
 	_title(w, b, c)
 	c.add_child(UIKit.colored("Ranking na luta · antes → depois", SILVER, "H3", true))
 	c.add_child(UIKit.colored(Matchmaker.division_name(b.division), SILVER, "Small", true))
-	var sides := UIKit.hbox(10)
+	var sides: BoxContainer = UIKit.vbox(7) if UILayout.viewport.x <= 650 else UIKit.hbox(10)
 	for side in 2:
 		var f := w.fighter(b.a if side == 0 else b.b)
 		if f == null:
@@ -89,7 +92,10 @@ static func build(w: GameWorld, b: Bout) -> PanelContainer:
 		text.add_child(nome)
 		var ranks := Report.ranks(b, side)
 		if not ranks.is_empty():
-			text.add_child(UIKit.colored("%s  →  %s" % [Report.rank_label(ranks[0], f), Report.rank_label(ranks[1], f)], SILVER, "Body", true))
+			var figures := UIKit.colored("%s  →  %s" % [Report.rank_label(ranks[0], f), Report.rank_label(ranks[1], f)], SILVER, "Body", true)
+			_studio().number(figures, scope_)
+			figures.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			text.add_child(figures)
 		var move := Report.movement(ranks, Report.voided(b))
 		var color := LIFT if move.key in ["up", "entry"] else (FALL if move.key in ["down", "exit"] else (GOLD if move.key == "belt" else SILVER))
 		var text_move := String(move.text)
@@ -104,3 +110,9 @@ static func build(w: GameWorld, b: Bout) -> PanelContainer:
 		sides.add_child(row)
 	c.add_child(sides)
 	return box
+
+
+static func _studio() -> GDScript:
+	if _studio_runtime == null:
+		_studio_runtime = load("res://scripts/ui/studio/studio_ui.gd")
+	return _studio_runtime

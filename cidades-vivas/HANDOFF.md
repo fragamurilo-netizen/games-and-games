@@ -31,6 +31,29 @@ Agora o padrão "alta" (o do `config.json`) fica limpo: grão zero, sem SSIL, se
 
 Ainda não é o GDD inteiro: cada missão ainda não tem a encenação própria (perseguição, caverna, invasão, baile). Facções, presídio jogável, os 10 mil acontecimentos e a economia doméstica completa continuam no papel.
 
+## Entrega de 18/12/2026 · rotina e vida dos moradores (branch `claude/cv-vida-npcs`)
+
+Pedido do dono: simulação, comportamento e vida dos NPCs muito melhores, e o mundo acontecendo com naturalidade.
+
+- **Agenda própria.** `Routine` (`scripts/life/routine.gd`, dados em `data/life/rotina.json`) substitui a agenda única do `RegionSim._plan`. Escola em turno, emprego com hora de entrada, plantão noturno, ambulante com carrinho, saídas curtas ao longo do dia e humor do dia puxado do evento de `vida.json`.
+- **Família.** Adulto livre leva e busca a criança na escola; casal e família saem juntos, no mesmo passo.
+- **No lugar.** `PlaceLife` (`scripts/life/place_life.gd`) troca postura, vira para a roda ou para a rua, dá uma volta e retorna, joga bola, apregoa.
+- **Rua natural.** De madrugada a rua esvazia; quem só passa longe não ganha corpo; a chuva manda quem está ao ar livre para casa.
+
+Antes e depois, medidos com `--tool=rotina_test --so_medir` perto da praça (main a118522 → esta branch):
+
+| Momento | Antes | Depois |
+|---|---|---|
+| Terça 17h40, gente parada sem se mexer | 131 de 132 | 42 de 81 |
+| Quarta 03h15, gente na rua | 337 | 30 |
+| Sábado 10h30, gente na rua | 435 (129 de 131 congelados) | 76 (47 de 137 parados há 20 s) |
+| Sábado com chuva, gente na rua | 413 (não mudava) | 39 (todos voltando para casa) |
+| Posturas diferentes no sábado | 3 | 8 |
+| Andar sem sair do lugar | 80 | 2 |
+| Simulação da região por quadro | 24,7 ms | 3,3 ms |
+
+Fica para depois: conversa de verdade dentro da roda (hoje é postura e fala solta), feira de rua e festa de bairro como eventos do mapa. Teste novo no CI: `rotina_test`, depois do `crowd_test`.
+
 ## Entrega de 17/12/2026 · ruas, cidade e gente
 
 Pedido seguinte do dono, fechado nesta mesma entrega:
@@ -1308,3 +1331,41 @@ Falta / conferir:
   (`godot --path . -- --tool=indoor_cam_shots --out=D:/CidadesVivas/fotos/camera`) ou jogar:
   entrar numa casa, apertar V, girar com Q/R.
 - Se a câmera ficar perto demais em corredor estreito, ajustar `0.35` (mínimo) em `_clear_dist`.
+
+## Bonecos e veículos: nível de detalhe e malha dobrada (branch `claude/cv-bonecos-veiculos-desempenho`)
+
+Pedido do Murilo (2026-12-18): frente contínua para melhorar todos os bonecos e tudo que se
+mexe (carros, ônibus, motos, bicicletas, bichos) e otimizar o jogo enquanto os gráficos
+melhoram. Feito em cima da main, sem depender da #221.
+
+### Feito
+- `HumanAnimator.lod` (escolhido por `NpcBody.lod_for`, câmera lida uma vez por quadro): 0 = perto
+  ou grande na tela (≥ 140 px), tudo; 1 = até 22 m do foco, sem rosto; 2 = até 45 m, a cada 2
+  quadros; 3 = mais longe, a cada 3; 4 = fora da tela, a cada 8. O tempo pulado é somado (passo,
+  fala e ação não atrasam). Sem rosto, a camada do rosto e das mãos ainda roda quando a mão
+  fecha (arma, soco, volante, guidão) ou o corpo está caído; senão o rosto volta ao neutro
+  (`_face_rest_pose`). Quem conversa perto do foco mantém o rosto.
+- `VehicleFold` (no molde do `VehicleCache`): as peças opacas de cada malha viram uma superfície
+  com `assets/shaders/vehicle.gdshader` (cor no vértice, aspereza/metal no UV, verniz/brilho no
+  UV2, flocos do `car_paint` onde a tinta tinha). Freio e farol por instância
+  (`Parts.set_lights`, `head_energy`/`brake_energy`); vidro, sirene e o que tem textura ou
+  transparência ficam como estavam. `VehicleFold.enabled = false` volta ao molde original.
+- Sujeira por veículo: `dirt` por instância (`Parts.set_dirt`), pó e barro de baixo para cima;
+  `Vehicle._pick_dirt` espalha 40% limpos, 45% um pouco sujos, 15% bem sujos (caminhão e trilha
+  sempre sujos, viatura e ambulância mais limpas).
+- Ferramentas: `perf_parts` (raio-x da cena e ganho de cada sistema, A/B intercalado),
+  `bench_people` (multidão, animação cheia × nível de detalhe), `bench_vehicles` (frota
+  separada × dobrada, chamadas de desenho e foto; `--hora=21` acende os faróis).
+
+### Medições
+- Animação: 49 µs por corpo cheio → 24 µs sem rosto (o rosto é metade do custo), e os níveis
+  2–4 ainda pulam quadros. Numa multidão de 60 perto da câmera, de 2,9 ms para 1,4 ms por quadro.
+- Veículos: frota mista de 50 para 12 superfícies por veículo (carro ~67 → 14, ônibus 36 → 10,
+  moto 17 → 6). Cada superfície é uma chamada de desenho, e outra por sombra.
+
+### Próximos passos
+1. Molde de carro em disco ou montado aos poucos: o primeiro de cada modelo ainda leva 65–140 ms
+   no quadro em que aparece.
+2. Juntar as peças soltas (portas, capô) que não se mexem na carroceria; rodas numa malha só.
+3. HUD (~5 ms no raio-x): minimapa redesenha todo quadro e `place_name` varre as ruas.
+4. Bichos e cavalos com o mesmo nível de detalhe dos bonecos.

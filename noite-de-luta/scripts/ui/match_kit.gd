@@ -9,17 +9,19 @@ static func odds_bar(p: float, h: int = 26) -> Control:
 	var bar := Control.new()
 	bar.custom_minimum_size = Vector2(0, h)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var pa := clampf(p, 0.02, 0.98)
+	var pa := clampf(p, 0.0, 1.0)
+	var red := roundi(pa * 100.0)
+	bar.accessibility_name = "%s: %d%% · %s: %d%%" % [I18n.t("Corner vermelho"), red, I18n.t("Corner azul"), 100-red]
 	bar.draw.connect(func():
 		var wd := bar.size.x
 		var cut := roundf(wd * pa)
 		bar.draw_rect(Rect2(0, 0, cut, h), UIColors.CORNER_RED)
 		bar.draw_rect(Rect2(cut, 0, wd - cut, h), UIColors.CORNER_BLUE)
 		bar.draw_rect(Rect2(cut - 1, -2, 2, h + 4), UIColors.ON_INK)
-		var font := bar.get_theme_font(&"font", &"Label")
+		var font := DataTable.tabular_font()
 		var fs := int(h * 0.72)
-		var ta := "%d%%" % roundi(pa * 100.0)
-		var tb := "%d%%" % roundi((1.0 - pa) * 100.0)
+		var ta := "%d%%" % red
+		var tb := "%d%%" % (100-red)
 		var base := h * 0.5 + fs * 0.36
 		bar.draw_string(font, Vector2(8, base), ta, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIColors.ON_INK)
 		var tw := font.get_string_size(tb, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
@@ -57,7 +59,7 @@ static func idea_card(w: GameWorld, idea: Dictionary, accept: float, cb: Callabl
 	var top := UIKit.hbox(8)
 	if rank_no > 0:
 		var no := UIKit.label("%d" % rank_no, "H3")
-		no.add_theme_color_override(&"font_color", UIColors.GOLD if rank_no <= 3 else UIColors.MUTED)
+		no.add_theme_color_override(&"font_color", UIColors.ACCENT if rank_no <= 3 else UIColors.MUTED)
 		top.add_child(no)
 	var dv := UIKit.label(Matchmaker.division_name(fa.division), "Caps")
 	dv.size_flags_horizontal = Control.SIZE_EXPAND_FILL

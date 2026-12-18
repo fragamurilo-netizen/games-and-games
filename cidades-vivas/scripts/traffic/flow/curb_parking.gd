@@ -17,6 +17,7 @@ var spots: Dictionary = {}             # chave da vaga -> Vehicle
 var stats := {"vagas": 0, "ocupadas": 0, "tomados": 0}
 var _t := 0.0
 var _seen_edges: Dictionary = {}       # mãos de rua que já passaram pela revisão
+var _ranges: Dictionary = {}           # mão de rua -> trecho dela onde pode ter vaga (início, fim)
 var _weights: Array = []
 var _wsum := 0.0
 var _seed := 0
@@ -49,6 +50,7 @@ func clear() -> void:
 			(v as Vehicle).queue_free()
 	spots.clear()
 	_seen_edges.clear()
+	_ranges.clear()
 
 
 ## Lotação agora (0..1) para a classe de via.
@@ -104,8 +106,12 @@ func update(delta: float, focus: Vector3) -> void:
 			continue
 		var L := net.length(a, b)
 		# longe da esquina (o trecho pode ser só um pedaço da rua: no meio dela não perde vaga)
-		var s0 := net.radius(a) + 7.0 if net.is_junction(a) else 0.0
-		var s1 := L - net.radius(b) - 9.0 if net.is_junction(b) else L
+		var sr: Vector2 = _ranges.get(e, Vector2.INF)
+		if sr == Vector2.INF:
+			sr = Vector2(_corner_clear(graph, net, a, b, 7.0), L - _corner_clear(graph, net, b, a, 9.0))
+			_ranges[e] = sr
+		var s0 := sr.x
+		var s1 := sr.y
 		var n := int(floor((s1 - s0) / gap))
 		for i in maxi(n, 0):
 			var key := Vector3i(a, b, i)
@@ -139,6 +145,29 @@ func update(delta: float, focus: Vector3) -> void:
 		_seen_edges[e] = true
 	stats["vagas"] = seen
 	stats["ocupadas"] = filled
+
+
+## Quanto da ponta `a` do trecho a->b fica sem vaga: o cruzamento mais perto atrás de `a`, seguindo
+## a mesma rua para longe de `b`, mais a folga. A rua pode começar a um palmo do cruzamento (um
+## trecho de 1 m entre o nó da avenida e o primeiro nó da rua): sem isso o carro estacionava
+## dentro do cruzamento e quem fazia a curva ficava parado atrás dele.
+func _corner_clear(graph: StreetGraph, net: LaneNet, a: int, b: int, slack: float) -> float:
+	var d := 0.0
+	var prev := b
+	var n := a
+	for i in 12:
+		if net.is_junction(n):
+			return maxf(net.radius(n) + slack - d, 0.0)
+		var nb := graph.car_neighbors(n)
+		if nb.size() != 2:
+			return 0.0
+		var nx := int(nb[0]) if int(nb[0]) != prev else int(nb[1])
+		d += net.length(n, nx)
+		if d >= 13.0 + slack:          # raio máximo de cruzamento + folga: já está longe
+			return 0.0
+		prev = n
+		n = nx
+	return 0.0
 
 
 func _edges_near(graph: StreetGraph, focus: Vector3, r: float) -> Array:

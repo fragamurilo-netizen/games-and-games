@@ -330,12 +330,45 @@ static func ink_card(build: Callable, sep: int = 10) -> PanelContainer:
 	sb.content_margin_bottom = 20
 	sb.border_color = UIColors.L_RED
 	sb.border_width_top = 0
+	# 3.35: o canto de cima à direita chanfrado, como o dos cartões.
+	sb.corner_radius_top_right = UITokens.CUT_LG
+	sb.corner_detail = 1
+	sb.anti_aliasing = true
 	p.add_theme_stylebox_override(&"panel", sb)
 	ink_bg = sb.bg_color
+	backdrop(p, JAULA, UITokens.CUT_LG)
 	build.call(v)
 	if was_light:
 		UIColors.set_dark(false)
 	return p
+
+
+## 3.36: a tela do alambrado e o brilho vermelho por cima da faixa preta (ver tools/fundos.py). A
+## camada é transparente, então a cor da faixa continua a do tema; o canto cortado de cima à direita
+## (`cut`) fica de fora. A imagem cobre a faixa inteira presa no canto de cima à direita, onde está a
+## luz, sem esticar.
+const JAULA := "res://assets/ui/fundo_jaula.png"
+const ARENA := "res://assets/ui/fundo_arena.png"
+
+
+static func backdrop(panel: Control, path: String, cut: float = 0.0, anchor := Vector2(1, 0)) -> void:
+	var tex: Texture2D = load(path) if ResourceLoader.exists(path) else null
+	if tex == null:
+		return
+	panel.draw.connect(func() -> void:
+		var s := panel.size
+		if s.x < 2.0 or s.y < 2.0:
+			return
+		var ts := tex.get_size()
+		var k := maxf(s.x / ts.x, s.y / ts.y)
+		var vis := Vector2(s.x / k / ts.x, s.y / k / ts.y)
+		var o := Vector2((1.0 - vis.x) * anchor.x, (1.0 - vis.y) * anchor.y)
+		var c := minf(cut, minf(s.x, s.y) * 0.5)
+		var pts := PackedVector2Array([Vector2.ZERO, Vector2(s.x - c, 0), Vector2(s.x, c), s, Vector2(0, s.y)])
+		var uvs := PackedVector2Array()
+		for q: Vector2 in pts:
+			uvs.append(o + Vector2(q.x / s.x * vis.x, q.y / s.y * vis.y))
+		panel.draw_colored_polygon(pts, Color.WHITE, uvs, tex))
 
 
 ## Faixa preta inteira tocável (o campeão do ranking, a última luta): o conteúdo não pega toque e
@@ -471,7 +504,8 @@ static func kv(key: String, value: String, value_color: Color = UIColors.TEXT) -
 	var k := label(key, "Muted")
 	k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(k)
-	var v := label(value)
+	# Número curto vai na letra de placar (3.36); frase continua na letra de leitura.
+	var v := label(value, "Value" if value.length() <= 16 else "")
 	v.add_theme_color_override(&"font_color", UIColors.ink(value_color))
 	if value.length() > 22:
 		# Valor longo quebra em linhas à direita em vez de alargar a tela.
@@ -652,11 +686,14 @@ static func section_header(text: String, action: String = "", cb: Callable = Cal
 	h.custom_minimum_size.y = 46
 	var rule := UIColors.LINE
 	h.draw.connect(func(): h.draw_rect(Rect2(0, h.size.y - 1, h.size.x, 1), rule))
-	var mark := ColorRect.new()
-	mark.color = UIColors.L_RED
-	mark.custom_minimum_size = Vector2(4, 22)
+	# Marca inclinada, como a vinheta de transmissão (3.36).
+	var mark := Control.new()
+	mark.custom_minimum_size = Vector2(12, 26)
 	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mark.draw.connect(func():
+		var m := mark.size
+		mark.draw_colored_polygon(PackedVector2Array([Vector2(5, 0), Vector2(m.x, 0), Vector2(m.x - 5, m.y), Vector2(0, m.y)]), UIColors.L_RED))
 	h.add_child(mark)
 	var l := label(text, "Section")
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -708,7 +745,7 @@ static func tabs(items: Array, selected: String, cb: Callable) -> HBoxContainer:
 static func segment(items: Array, selected: String, cb: Callable) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.theme_type_variation = "Segment"
-	var h := hbox(4)
+	var h := hbox(6)
 	var g := ButtonGroup.new()
 	for it: Array in items:
 		var b := Button.new()
@@ -744,9 +781,7 @@ static func segment(items: Array, selected: String, cb: Callable) -> PanelContai
 static func menu_row(icon_name: String, title: String, subtitle: String, cb: Callable, trailing: Control = null) -> PanelContainer:
 	var h := hbox(16)
 	if icon_name != "":
-		var ic := icon_rect(icon_name, 28, UIColors.ACCENT)
-		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(ic)
+		h.add_child(icon_tile(icon_name))
 	var tv := vbox(0)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -754,7 +789,7 @@ static func menu_row(icon_name: String, title: String, subtitle: String, cb: Cal
 	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	tv.add_child(t)
 	if subtitle != "":
-		var s := label(subtitle, "Muted")
+		var s := label(subtitle, "Meta")
 		s.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		tv.add_child(s)
 	h.add_child(tv)
@@ -769,6 +804,92 @@ static func menu_row(icon_name: String, title: String, subtitle: String, cb: Cal
 	if subtitle != "":
 		tap.accessibility_description = I18n.t(subtitle)
 	return row
+
+
+## Atalho em ladrilho (3.42): ícone em cima, título e uma linha de apoio. Vai em `shortcut_grid`,
+## dois por linha, no lugar de uma fila de linhas de menu iguais.
+static func shortcut_tile(icon_name: String, title: String, subtitle: String, cb: Callable) -> PanelContainer:
+	var v := vbox(2)
+	var ic := icon_tile(icon_name, 40)
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	v.add_child(ic)
+	v.add_child(gap(6))
+	var t := label(title, "H3")
+	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(t)
+	var s := label(subtitle if subtitle != "" else " ", "Meta")
+	s.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(s)
+	var tile := tap_row(v, cb, "Card")
+	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var tap := tile.find_child("Tap", true, false) as Button
+	if tap != null:
+		tap.accessibility_name = I18n.t(title)
+		if subtitle != "":
+			tap.accessibility_description = I18n.t(subtitle)
+	return tile
+
+
+## Grade de atalhos, dois por linha.
+static func shortcut_grid(tiles: Array) -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = 2
+	g.add_theme_constant_override(&"h_separation", UITokens.S1)
+	g.add_theme_constant_override(&"v_separation", UITokens.S1)
+	for t: Control in tiles:
+		g.add_child(t)
+	return g
+
+
+## Ícone de linha de menu num ladrilho chanfrado grafite (3.36): o ícone solto ficava perdido.
+static func icon_tile(icon_name: String, px: int = 52, tint: Color = Color(0, 0, 0, 0)) -> Control:
+	var t := Control.new()
+	t.custom_minimum_size = Vector2(px, px)
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var dark := not UIColors.light
+	var bg := Color("#232327") if dark else Color("#EFEFEF")
+	t.draw.connect(func():
+		var s := t.size
+		var c := minf(s.x, s.y) * 0.22
+		t.draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(s.x - c, 0), Vector2(s.x, c),
+			Vector2(s.x, s.y), Vector2(c, s.y), Vector2(0, s.y - c)]), bg)
+		t.draw_rect(Rect2(0, 0, s.x - c, 2), Color(1, 1, 1, 0.06) if dark else Color(0, 0, 0, 0)))
+	var ic := icon_rect(icon_name, 0, tint if tint.a > 0.0 else UIColors.ACCENT)
+	ic.custom_minimum_size = Vector2.ZERO
+	t.add_child(ic)
+	ic.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var inset := px * 0.25
+	ic.offset_left = inset
+	ic.offset_top = inset
+	ic.offset_right = -inset
+	ic.offset_bottom = -inset
+	return t
+
+
+## Botão "?" que abre uma folha com a explicação. A regra sai do meio da tela e fica a um toque.
+static func help(title: String, body: String) -> Button:
+	var b := Button.new()
+	b.theme_type_variation = "IconButton"
+	b.text = "?"
+	b.custom_minimum_size = Vector2(44, 44)
+	b.focus_mode = Control.FOCUS_ALL
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.add_theme_color_override(&"font_color", UIColors.DIM)
+	b.add_theme_font_size_override(&"font_size", 24)
+	b.tooltip_text = I18n.t(title)
+	b.accessibility_name = I18n.t(title)
+	b.pressed.connect(func():
+		Sfx.click()
+		var v := vbox(UITokens.S2)
+		v.custom_minimum_size.x = 540
+		v.add_child(label(title, "Section"))
+		v.add_child(label(body, "Small", true))
+		# UIKit também compila nas ferramentas sem os autoloads: chama o UIManager pelo nó.
+		var um := b.get_node_or_null(^"/root/UIManager")
+		if um != null:
+			um.call(&"show_modal", v, true))
+	return b
 
 
 ## Grupo de linhas de menu dentro de um único cartão, separadas por filetes.
@@ -804,8 +925,7 @@ static func stat_tile(value: String, caption: String, color: Color = Color(0, 0,
 	var v := vbox(2)
 	var l := label(value, "Stat")
 	l.add_theme_color_override(&"font_color", UIColors.ink(color) if color.a > 0.0 else UIColors.TEXT)
-	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	v.add_child(l)
+	v.add_child(fit_font(l, 20))
 	var c := label(caption, "Caps")
 	c.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(c)
@@ -814,6 +934,26 @@ static func stat_tile(value: String, caption: String, color: Color = Color(0, 0,
 
 
 ## Bloco de data do calendário do site: dia na cor da casa, mês e ano. `on_ink` é para a faixa preta.
+## 3.36: data no formato do site do UFC ("13.12.26").
+static func date_dots(week: int) -> String:
+	var d := GameWorld.date_of(week, 5)
+	return "%02d.%02d.%02d" % [int(d["day"]), int(d["month"]), int(d["year"]) % 100]
+
+
+## 3.36: o traço vermelho curto e grosso colado na borda de baixo de uma foto, à esquerda (site do UFC).
+static func red_tick(parent: Control, w_px: float = 88.0, h_px: float = 8.0) -> ColorRect:
+	var r := ColorRect.new()
+	r.color = UIColors.RED
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.anchor_top = 1.0
+	r.anchor_bottom = 1.0
+	r.offset_top = -h_px
+	r.offset_left = UITokens.S3
+	r.offset_right = UITokens.S3 + w_px
+	parent.add_child(r)
+	return r
+
+
 static func date_block(week: int, on_ink: bool = false, accent: Color = Color(0, 0, 0, 0)) -> PanelContainer:
 	var d := GameWorld.date_of(week, 5)
 	var p := PanelContainer.new()
@@ -826,11 +966,16 @@ static func date_block(week: int, on_ink: bool = false, accent: Color = Color(0,
 	else:
 		sb.bg_color = UIColors.INK if UIColors.light else UIColors.SURFACE_3
 		sb.border_color = UIColors.L_RED
-		sb.border_width_left = 3
+		sb.border_width_top = 4
 	sb.content_margin_left = 8
 	sb.content_margin_right = 8
 	sb.content_margin_top = 4
 	sb.content_margin_bottom = 6
+	if not on_ink:
+		# 3.35: o bloco da data com o canto de baixo cortado, como um ingresso.
+		sb.corner_radius_bottom_right = UITokens.CUT_LG
+		sb.corner_detail = 1
+		sb.anti_aliasing = true
 	p.add_theme_stylebox_override(&"panel", sb)
 	var v := vbox(-6)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE

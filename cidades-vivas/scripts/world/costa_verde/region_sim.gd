@@ -50,6 +50,8 @@ var _work_cache: Dictionary = {}          # Vector2i da célula -> Array de [id 
 var _area_cache: Dictionary = {}          # Vector2i -> Array de áreas
 var _beach_cache: Dictionary = {}         # célula -> ponto de praia mais perto
 var cost_ms := 0.0                        ## tempo médio do _process (para medir)
+var routine: Routine                      ## agenda do dia de cada um (data/life/rotina.json)
+var place_life: PlaceLife                 ## o que se faz no lugar ao ar livre, na tela
 var lod_count := [0, 0]                   ## moradores no passo a passo (perto) e só na agenda (longe)
 
 
@@ -63,6 +65,10 @@ func setup_region(g: Node, cv: CostaVerde, parent3d: Node3D) -> void:
 		cfg = JSON.parse_string(f.get_as_text())
 	kinds = data.meta.get("tipos_predio", [])
 	rng.seed = int(DB.cfg("semente", 2026)) + 901
+	routine = Routine.new()
+	routine.setup(self)
+	place_life = PlaceLife.new()
+	place_life.setup(self, routine.cfg)
 	var rn := RegionNav.new()
 	rn.region = self
 	nav = rn
@@ -151,6 +157,11 @@ func _tick(p: Person, dt: float, dm: float, now: float, mult: float, frame: int)
 		Person.ACT, Person.AWAY, Person.IDLE, Person.WAIT:
 			if now >= p.act_until or p.state == Person.IDLE:
 				_next(p)
+			elif p.state == Person.ACT and String(p.goal.get("act", "")) == "lugar":
+				if _rain_out():
+					p.act_until = now              # chuva: ninguém fica na praça; na próxima volta vai para casa
+				elif p.on_screen:
+					place_life.tick(p, dt)
 
 
 # ------------------------------------------------------------------ células: ativas e preparadas
@@ -498,7 +509,7 @@ func _give_work(p: Person, r: RandomNumberGenerator, home: Vector3) -> void:
 		var jobs: Array = emp.get(o[1], ["trabalhador"])
 		p.job = jobs[r.randi() % jobs.size()]
 		var b := data.building(int(o[0]))
-		p.set_meta("trabalho", {"pos": _door(b), "nome": String(o[1]), "dentro": true})
+		p.set_meta("trabalho", {"pos": _door(b), "nome": String(o[1]), "dentro": true, "bid": int(o[0])})
 	else:
 		var far: Array = cfg.get("emprego_longe", ["trabalhador"])
 		p.job = far[r.randi() % far.size()]
@@ -508,6 +519,7 @@ func _give_work(p: Person, r: RandomNumberGenerator, home: Vector3) -> void:
 	p.set_meta("entrada", r.randf_range(6.0, 9.5) * 60.0)
 	p.set_meta("horas", r.randf_range(7.5, 9.5) * 60.0)
 	p.set_meta("folga_sabado", r.randf() < 0.6)
+	routine.assign_work(p)                # plantão noturno, ambulante (sorteio próprio)
 
 
 func _work_in(c: Vector2i) -> Array:
@@ -561,70 +573,9 @@ func _nearest_area(p: Vector3, tipo: String, max_d: float) -> Dictionary:
 # ------------------------------------------------------------------ agenda
 
 func _plan(p: Person, day: int) -> Array:
-	## Lugares do dia: [[início em minutos do dia, lugar], ...]. Lugar = {pos, nome, dentro, longe?}.
-	var r := RandomNumberGenerator.new()
-	r.seed = hash(p.id * 31 + day * 977)
-	var home := {"pos": p.get_meta("porta"), "nome": "casa", "dentro": true}
-	var out: Array = [[0.0, home]]
-	var wd := (day + 1) % 7                   # 0 = domingo (o dia 0 é uma segunda)
-	var weekend := wd == 0 or wd == 6
-	var work: Dictionary = p.get_meta("trabalho", {})
-	var praca := _nearest_area(home["pos"], "praca", 900.0)
-	var beach := _nearest_beach(home["pos"], 1400.0)
-	# praia: fim de semana de manhã e à tarde; dia de semana, fim de tarde
-	if not beach.is_empty() and r.randf() < (0.55 if weekend else 0.18):
-		var t0 := (r.randf_range(8.5, 14.5) if weekend else r.randf_range(16.0, 17.3)) * 60.0
-		var stay := r.randf_range(90, 240) if weekend else r.randf_range(45, 100)
-		var bspot := _beach_spot(beach, r)
-		var plan_b: Array = [[0.0, home]]
-		if p.job == "estudante" and not work.is_empty() and not weekend:
-			pass
-		elif not (not weekend and p.age >= 18 and not work.is_empty()):
-			plan_b.append([t0, bspot])
-			plan_b.append([t0 + stay, home])
-			return plan_b
-	var campo := _nearest_area(home["pos"], "campo", 1200.0)
-	if p.job == "estudante" and not work.is_empty() and not weekend:
-		var t0 := 6.7 * 60.0 if int(p.get_meta("turno", 0)) == 0 else 12.6 * 60.0
-		out.append([t0 + r.randf_range(-10, 10), work])
-		out.append([t0 + 300.0 + r.randf_range(0, 20), home])
-		if p.age >= 10 and not campo.is_empty() and r.randf() < 0.3:
-			out.append([16.5 * 60.0 + r.randf_range(0, 60), _spot(campo, r, "Jogando bola")])
-			out.append([18.3 * 60.0 + r.randf_range(0, 30), home])
-	elif not work.is_empty() and p.age >= 18 and not (wd == 0 or (wd == 6 and bool(p.get_meta("folga_sabado", true)))):
-		var t0 := float(p.get_meta("entrada", 480.0)) + r.randf_range(-12, 12)
-		var travel := 25.0 if work.has("longe") else 10.0
-		out.append([t0 - travel, work])
-		out.append([t0 + float(p.get_meta("horas", 540.0)), home])
-	elif p.age >= 60 and not praca.is_empty():
-		out.append([8.0 * 60.0 + r.randf_range(0, 90), _spot(praca, r, "Na praça")])
-		out.append([10.5 * 60.0 + r.randf_range(0, 60), home])
-		if r.randf() < 0.5:
-			out.append([16.0 * 60.0 + r.randf_range(0, 60), _spot(praca, r, "Na praça")])
-			out.append([18.0 * 60.0 + r.randf_range(0, 40), home])
-	elif p.age >= 18:
-		var shop := _errand(home["pos"], r)
-		if not shop.is_empty() and r.randf() < 0.7:
-			out.append([9.5 * 60.0 + r.randf_range(0, 150), shop])
-			out.append([out[-1][0] + r.randf_range(25, 70), home])
-	# noite e fim de semana: praça, campo, comércio
-	if p.age >= 14 and r.randf() < (0.45 if weekend else 0.25):
-		var last: float = out[-1][0]
-		var t := maxf(last + 40.0, (15.0 if weekend else 19.0) * 60.0 + r.randf_range(0, 90))
-		var dest: Dictionary = {}
-		if not campo.is_empty() and p.sex == "m" and p.age < 45 and r.randf() < 0.4:
-			dest = _spot(campo, r, "Jogando bola")
-		elif not praca.is_empty() and r.randf() < 0.6:
-			dest = _spot(praca, r, "Na praça")
-		else:
-			dest = _errand(home["pos"], r)
-		if not dest.is_empty() and t < 22.0 * 60.0:
-			out.append([t, dest])
-			out.append([minf(t + r.randf_range(60, 150), 23.5 * 60.0), home])
-	if life:
-		life.extend_plan(p, day, out, self)
-	out.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
-	return out
+	## Lugares do dia: [[início em minutos do dia, lugar], ...]. Lugar = {pos, nome, dentro, longe?,
+	## rotulo?, ida?, faz?, centro?, junto?, passo?}. Quem monta é a Routine (data/life/rotina.json).
+	return routine.plan(p, day)
 
 
 func _nearest_beach(p: Vector3, max_d: float) -> Dictionary:
@@ -695,7 +646,7 @@ func _now_place(p: Person, now: float) -> Array:
 func _settle_now(p: Person) -> void:
 	## Ao entrar na área: põe a pessoa onde a agenda diz. Quem está saindo de casa agora já aparece
 	## andando na calçada.
-	var np := _now_place(p, Clock.minutes)
+	var np := _rain_check(p, _now_place(p, Clock.minutes))
 	var place: Dictionary = np[0]
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(p.id + int(Clock.minutes))
@@ -708,7 +659,23 @@ func _settle_now(p: Person) -> void:
 	_arrive_at(p, place, np[1])
 	# uma parte sai um pouco antes: rua com gente desde o primeiro minuto
 	if place.get("dentro", true) and float(np[1]) - Clock.minutes < 35.0 and r.randf() < 0.6:
-		p.act_until = Clock.minutes + r.randf_range(0.0, 3.0)
+		var nxt: Dictionary = _now_place(p, float(np[1]) + 0.02)[0]
+		if not nxt.get("junto", false):        # quem sai junto sai no mesmo minuto
+			p.act_until = Clock.minutes + r.randf_range(0.0, 3.0)
+
+
+func _rain_out() -> bool:
+	return Weather.current != null and Weather.current.rain > float(routine.cfg.get("chuva_fica_em_casa", 0.3))
+
+
+func _rain_check(p: Person, np: Array) -> Array:
+	## Chovendo, ninguém vai para a praça, a praia ou a porta de casa: fica em casa e olha de novo
+	## daqui a pouco. Quem já está na rua corre para casa (LifeSystem._shelter).
+	var place: Dictionary = np[0]
+	if place.get("dentro", true) or not _rain_out():
+		return np
+	var home := {"pos": p.get_meta("porta"), "nome": "casa", "dentro": true, "rotulo": routine.label("chuva", "Em casa")}
+	return [home, minf(float(np[1]), Clock.minutes + 20.0)]
 
 
 func _arrive_at(p: Person, place: Dictionary, until: float) -> void:
@@ -725,8 +692,9 @@ func _arrive_at(p: Person, place: Dictionary, until: float) -> void:
 		p.in_uniform = false
 	else:
 		p.state = Person.ACT
-		p.label = String(place.get("nome", "Passeando"))
-		if p.label == "Na praia" and not p.in_uniform:
+		p.label = String(place.get("rotulo", place.get("nome", "Passeando")))
+		p.seat = 0.0
+		if (String(place.get("faz", "")) == "praia" or p.label.begins_with("Na praia")) and not p.in_uniform:
 			# roupa de praia (bermuda, short, regata); sem tirar a blusa mulher nem menor de idade
 			var lk: Dictionary = p.looks.duplicate()
 			_dress(lk, "praia")
@@ -735,13 +703,15 @@ func _arrive_at(p: Person, place: Dictionary, until: float) -> void:
 			lk["chinelo"] = true
 			p.work_looks = lk
 			p.in_uniform = true
-		p.pose = "celular" if p.id % 4 == 0 else "em_pe"
 		p.yaw = float(p.id % 628) / 100.0
+		place_life.arrive(p, place, until)
 
 
 func _next(p: Person) -> void:
-	var np := _now_place(p, Clock.minutes)
+	var np := _rain_check(p, _now_place(p, Clock.minutes))
 	var place: Dictionary = np[0]
+	p.halt = false
+	p.gait = routine.gait(p, place, Clock.minutes)
 	var target: Vector3 = place["pos"]
 	if place.get("longe", false) and graph:
 		# vai a pé até a borda da região no rumo do trabalho e some de vista
@@ -762,9 +732,16 @@ func _next(p: Person) -> void:
 	p.path = graph.walk_path(p.pos, target) if graph else PackedVector3Array([target])
 	p.path_i = 0
 	p.state = Person.WALK
-	p.running = false
+	p.running = _rain_out() and p.age < 70  # na chuva, apressado
+	# quem só passa pela área que você vê aparece às vezes; os outros passam sem corpo, no passo
+	# da agenda (senão a rua perto da câmera junta gente que nunca chega). Quem sai junto decide junto.
+	var key := int(place["grupo"]) * 31 + int(Clock.minutes / DAY) if place.has("grupo") else p.id * 92821 + int(np[1])
+	p.goal["fantasma"] = float(posmod(hash(key), 1000)) / 1000.0 >= float(routine.cfg.get("visivel_passando", 0.25))
 	var nm := String(place.get("nome", ""))
-	p.label = "Voltando para casa" if nm == "casa" else ("Indo para a escola" if nm == "escola" else ("Indo trabalhar" if nm in ["longe"] or (cfg.get("empregos", {}) as Dictionary).has(nm) else "Saindo"))
+	if place.has("ida"):
+		p.label = String(place["ida"])
+	else:
+		p.label = "Voltando para casa" if nm == "casa" else ("Indo para a escola" if nm == "escola" else ("Indo trabalhar" if nm in ["longe"] or (cfg.get("empregos", {}) as Dictionary).has(nm) else "Saindo"))
 
 
 func _ground_pace(p: Person) -> float:
@@ -791,10 +768,14 @@ func _step(p: Person, delta: float, dmin := 0.0) -> void:
 		p.path_i = 0
 	# na tela anda no passo de verdade; longe da vista a agenda manda (80 m por minuto de jogo)
 	var rem := (RUN if p.running else WALK) * delta * (p.pace if p.on_screen else 1.0) * _ground_pace(p)   # pace: Crowd
-	if p.on_screen and p.state == Person.WALK and (_car_blocks(p) or _browsing(p)):
+	p.halt = p.on_screen and p.state == Person.WALK and (_car_blocks(p) or _browsing(p))
+	if p.halt:
 		rem = 0.0
+		p.pace = 0.0                       # parado de pé, não andando no lugar
 	if not p.on_screen:
 		rem = maxf(rem * FAR_MULT, 80.0 * dmin * (2.5 if p.running else 1.0))
+	elif dmin > 0.5 and not p.halt:
+		rem = maxf(rem, 80.0 * dmin)       # o tempo pulou (dormir, esperar): recupera o atraso
 	while rem > 0.0 and p.path_i < p.path.size():
 		var t := p.path[p.path_i]
 		var d := t - p.pos
@@ -818,7 +799,9 @@ func _step(p: Person, delta: float, dmin := 0.0) -> void:
 			p.running = false
 			return
 		var g: Dictionary = p.goal
-		if g.has("place"):
+		if String(g.get("act", "")) == "lugar":
+			place_life.reached(p)
+		elif g.has("place"):
 			var pl: Dictionary = g["place"]
 			if pl.get("longe", false):
 				p.state = Person.AWAY
@@ -936,7 +919,7 @@ func _bodies() -> void:
 	for p: Person in people:
 		var d := Vector2(p.pos.x - focus.x, p.pos.z - focus.z).length()
 		var has := npcs.bodies.has(p.id)
-		var show := p.state != Person.AWAY and d < (NpcManager.R_OUT if has else NpcManager.R_IN)
+		var show := p.state != Person.AWAY and d < (NpcManager.R_OUT if has else NpcManager.R_IN) and (has or not _passing(p))
 		p.on_screen = show
 		if d < near_r or p.line_t > 0.0:
 			_near.append(p)
@@ -953,6 +936,14 @@ func _bodies() -> void:
 		var p: Person = w[1]
 		if not _body_jobs.has(p.id):
 			_body_jobs[p.id] = HumanBuilder.start(p.current_looks(), p.in_uniform)
+
+
+func _passing(p: Person) -> bool:
+	## Só passando (sem corpo): longe ainda do fim do caminho.
+	if p.state != Person.WALK or not bool(p.goal.get("fantasma", false)) or p.path.is_empty():
+		return false
+	var end := p.path[p.path.size() - 1]
+	return Vector2(end.x - p.pos.x, end.z - p.pos.z).length() > 45.0
 
 
 func _finish_bodies() -> void:

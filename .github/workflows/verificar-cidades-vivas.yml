@@ -58,6 +58,8 @@ jobs:
         run: bash tools/ci_run.sh civic_test
       - name: Prédios de serviço no mapa (cotas, nomes, amostra montável)
         run: bash tools/ci_run.sh civic_map_test
+      - name: Lugares marcantes do mapa (cada um acha lugar no relevo e a obra fica de pé)
+        run: bash tools/ci_run.sh marcos_test
       - name: Prédios de Costa Verde por dentro ao chegar perto
         run: bash tools/ci_run.sh cv_interior_test
       - name: Veículos (catálogo com interior e gente da simulação dentro)
@@ -70,6 +72,8 @@ jobs:
         run: bash tools/ci_run.sh life_test
       - name: Moradores que não se atravessam (desvio, ceder a vez, fila, encontrão)
         run: bash tools/ci_run.sh crowd_test
+      - name: Rotina dos moradores (agenda nova, vida no lugar, rua sem acúmulo, chuva, custo)
+        run: bash tools/ci_run.sh rotina_test
       - name: Chamados atendidos (viatura e ambulância com sirene pelo trânsito)
         run: bash tools/ci_run.sh responders_test
       - name: Morador vai de carro (anda até o carro, dirige, estaciona no destino)

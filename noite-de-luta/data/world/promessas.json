@@ -1,5 +1,5 @@
 {
-	"_doc": "Promessas que ainda não estão no elenco principal nem no regional (passagem de 17/12/2026). O jogo só coloca quem cabe numa vaga livre da categoria. Cartel publicado sujeito à mesma ressalva do elenco principal. Quem já estiver no arquivo principal é ignorado.",
+	"_doc": "Promessas que ainda não estão no elenco principal nem no regional (passagem de 18/12/2026, cartel até 17/12/2026). Inclui o Road to UFC, ligas da Ásia (Black Combat, Pancrase, FNC), da África (PFL Africa, F21) e do Oriente Médio (PFL MENA) que o jogo ainda não tem como casa. Fontes: Sherdog, Tapology, Wikipedia, sites das ligas e imprensa especializada; 'liga' diz onde a pessoa luta hoje. O jogo só coloca quem cabe numa vaga livre da categoria. Quem já estiver no arquivo principal é ignorado.",
 	"categorias": {
 		"M61": [
 			{
@@ -11,7 +11,126 @@
 				"estilo": "wrestling",
 				"cidade": "Sacramento",
 				"altura": 170,
-				"bio": ["Promessa dos galos, queda e pressão, ainda sem o contrato da liga de cima."]
+				"bio": [
+					"Promessa dos galos, queda e pressão, ainda sem o contrato da liga de cima."
+				]
+			},
+			{
+				"nome": "Rabindra",
+				"sobrenome": "Dhant",
+				"apelido": "",
+				"pais": "NEP",
+				"cartel": "11-1-0",
+				"nascimento": 1998,
+				"mes": 11,
+				"altura": 175,
+				"perfil": "potencia++",
+				"nocautes": 8,
+				"finalizacoes": 1,
+				"bio": [
+					"Nepalês que chegou à final do Road to UFC 2026 no peso-galo, a primeira grande vitrine de um lutador do Nepal."
+				],
+				"liga": "Road to UFC"
+			},
+			{
+				"nome": "Ryo",
+				"sobrenome": "Tajima",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "12-3-0",
+				"nascimento": 1999,
+				"mes": 8,
+				"altura": 175,
+				"perfil": "potencia+",
+				"nocautes": 6,
+				"finalizacoes": 1,
+				"bio": [
+					"Japonês vindo do Pancrase que está na final do peso-galo do Road to UFC 2026."
+				],
+				"liga": "Road to UFC"
+			},
+			{
+				"nome": "Kanata",
+				"sobrenome": "Nagai",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "11-0-1",
+				"nascimento": 2005,
+				"mes": 4,
+				"altura": 165,
+				"perfil": "finalizacao+ cardio+",
+				"nocautes": 3,
+				"finalizacoes": 2,
+				"bio": [
+					"Japonês invicto de 21 anos da Tribe Tokyo, campeão peso-galo do Shooto, que também venceu no ONE Samurai em 2026."
+				],
+				"liga": "Shooto"
+			},
+			{
+				"nome": "Daniyar",
+				"sobrenome": "Toychubek Uulu",
+				"apelido": "Fenrir",
+				"pais": "KGZ",
+				"cartel": "12-0-0",
+				"nascimento": 2002,
+				"mes": 2,
+				"altura": 173,
+				"perfil": "potencia+ cardio+",
+				"nocautes": 5,
+				"finalizacoes": 1,
+				"bio": [
+					"Quirguiz invicto de Osh que fez carreira no ACA e hoje é destaque do Black Combat, na Coreia do Sul."
+				],
+				"liga": "Black Combat"
+			},
+			{
+				"nome": "Ruslan",
+				"sobrenome": "Amuev",
+				"apelido": "Kurdish Eagle",
+				"pais": "KGZ",
+				"cartel": "12-0-0",
+				"altura": 170,
+				"perfil": "cardio+ finalizacao+",
+				"nocautes": 1,
+				"finalizacoes": 4,
+				"bio": [
+					"Invicto radicado em Bishkek que soma vitórias no Black Combat e no JCK chinês."
+				],
+				"liga": "Black Combat"
+			},
+			{
+				"nome": "Miljan",
+				"sobrenome": "Zdravković",
+				"apelido": "",
+				"pais": "SRB",
+				"cartel": "11-0-0",
+				"nascimento": 1999,
+				"mes": 5,
+				"altura": 170,
+				"perfil": "finalizacao+ cardio+",
+				"nocautes": 5,
+				"finalizacoes": 2,
+				"bio": [
+					"Sérvio invicto de Lapovo, com passagem pelo KSW, que segue vencendo no FNC, principal liga dos Bálcãs."
+				],
+				"liga": "FNC"
+			},
+			{
+				"nome": "Raphael",
+				"sobrenome": "Uchegbu",
+				"apelido": "Scouse Spider",
+				"pais": "NGA",
+				"cartel": "12-2-0",
+				"nascimento": 1995,
+				"mes": 8,
+				"altura": 175,
+				"perfil": "queda+ cardio+",
+				"nocautes": 4,
+				"finalizacoes": 5,
+				"bio": [
+					"Nascido em Liverpool e representante da Nigéria, ex-campeão do Full Contact Contender e campeão peso-galo da PFL Africa 2026 por decisão em cinco rounds."
+				],
+				"liga": "PFL Africa"
 			}
 		],
 		"M66": [
@@ -26,7 +145,111 @@
 				"academia": "Fighting Nerds",
 				"cidade": "São Paulo",
 				"altura": 175,
-				"bio": ["Promessa do circuito brasileiro, da mesma academia de vários nomes que já subiram."]
+				"bio": [
+					"Promessa do circuito brasileiro, da mesma academia de vários nomes que já subiram."
+				]
+			},
+			{
+				"nome": "George",
+				"sobrenome": "Mangos",
+				"apelido": "",
+				"pais": "AUS",
+				"cartel": "10-1-0",
+				"nascimento": 2003,
+				"mes": 8,
+				"altura": 175,
+				"perfil": "finalizacao+ potencia+",
+				"nocautes": 4,
+				"finalizacoes": 6,
+				"bio": [
+					"Australiano de Sydney, só com vitórias por finalização ou nocaute, finalista do peso-pena do Road to UFC 2026."
+				],
+				"liga": "Road to UFC"
+			},
+			{
+				"nome": "Dagiisuren",
+				"sobrenome": "Chagnaadorj",
+				"apelido": "",
+				"pais": "MNG",
+				"cartel": "12-2-0",
+				"nascimento": 1999,
+				"mes": 12,
+				"altura": 173,
+				"perfil": "finalizacao+ cardio+",
+				"nocautes": 1,
+				"finalizacoes": 4,
+				"bio": [
+					"Mongol finalista do peso-pena do Road to UFC 2026, após finalizar o sul-coreano Song Young-jae na semifinal."
+				],
+				"liga": "Road to UFC"
+			},
+			{
+				"nome": "Movlid",
+				"sobrenome": "Khaybulaev",
+				"apelido": "Killer",
+				"pais": "RUS",
+				"cartel": "23-0-1",
+				"nascimento": 1990,
+				"mes": 10,
+				"altura": 168,
+				"estilo": "mma",
+				"estilo2": "combat_sambo",
+				"perfil": "queda+ por_cima+ cardio+",
+				"nocautes": 6,
+				"finalizacoes": 3,
+				"bio": [
+					"Daguestanês de Makhachkala invicto há mais de uma década, finalista do torneio peso-pena da PFL em 2025."
+				],
+				"liga": "PFL"
+			},
+			{
+				"nome": "David",
+				"sobrenome": "Mgoyan",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "10-1-0",
+				"nascimento": 2004,
+				"mes": 6,
+				"altura": 175,
+				"perfil": "cardio+",
+				"nocautes": 5,
+				"finalizacoes": 2,
+				"bio": [
+					"Peso-pena de 22 anos da American Top Team que perdeu por decisão majoritária no Contender Series 2025 e emendou três vitórias em 2026."
+				]
+			},
+			{
+				"nome": "Ken",
+				"sobrenome": "Sekeletu",
+				"apelido": "The Takeover",
+				"pais": "ZAM",
+				"cartel": "9-1-0",
+				"altura": 178,
+				"perfil": "potencia++",
+				"nocautes": 7,
+				"bio": [
+					"Zambiano que passou pelo EFC sul-africano e acumula vitórias por nocaute no circuito europeu em 2026."
+				],
+				"liga": "F21"
+			},
+			{
+				"nome": "Islam",
+				"sobrenome": "Reda",
+				"apelido": "Egyptian Zombie",
+				"pais": "EGY",
+				"cartel": "15-1-0",
+				"nascimento": 1993,
+				"mes": 12,
+				"altura": 170,
+				"estilo": "mma",
+				"estilo2": "bjj",
+				"perfil": "finalizacao++",
+				"nocautes": 1,
+				"finalizacoes": 9,
+				"bio": [
+					"Egípcio do Cairo, campeão peso-pena da PFL MENA após finalizar Yanis Ghemmouri com um anaconda na final de 2025."
+				],
+				"liga": "PFL MENA"
 			}
 		],
 		"M77": [
@@ -40,7 +263,9 @@
 				"academia": "Elevation Fight Team",
 				"cidade": "Las Vegas",
 				"altura": 183,
-				"bio": ["Invicto do circuito americano, mãos na frente e ainda sem ranking de liga grande."]
+				"bio": [
+					"Invicto do circuito americano, mãos na frente e ainda sem ranking de liga grande."
+				]
 			},
 			{
 				"nome": "Daniel",
@@ -51,7 +276,91 @@
 				"estilo": "mma",
 				"cidade": "Montreal",
 				"altura": 185,
-				"bio": ["Promessa canadense dos meio-médios, ainda fora da lista principal."]
+				"bio": [
+					"Promessa canadense dos meio-médios, ainda fora da lista principal."
+				]
+			},
+			{
+				"nome": "Ramazan",
+				"sobrenome": "Kuramagomedov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "14-0-0",
+				"nascimento": 1996,
+				"mes": 8,
+				"altura": 183,
+				"perfil": "finalizacao+ cardio+",
+				"nocautes": 2,
+				"finalizacoes": 6,
+				"bio": [
+					"Meio-médio daguestanês invicto da American Top Team, que venceu Jason Jackson no Bellator e segue na PFL."
+				],
+				"liga": "PFL"
+			},
+			{
+				"nome": "Adam",
+				"sobrenome": "Posener",
+				"apelido": "Primetime",
+				"pais": "CAN",
+				"cartel": "8-0-0",
+				"nascimento": 2004,
+				"mes": 10,
+				"altura": 185,
+				"perfil": "finalizacao++",
+				"finalizacoes": 7,
+				"bio": [
+					"Canadense invicto de 22 anos, de Coquitlam, com sete finalizações em oito vitórias no Battlefield Fight League."
+				],
+				"liga": "BFL"
+			},
+			{
+				"nome": "Oualy",
+				"sobrenome": "Tandia",
+				"apelido": "",
+				"pais": "FRA",
+				"cartel": "6-0-0",
+				"nascimento": 2002,
+				"mes": 5,
+				"estilo": "mma",
+				"estilo2": "muay_thai",
+				"perfil": "clinch+ potencia+",
+				"nocautes": 3,
+				"bio": [
+					"Francês invicto, ex-campeão meio-médio do Hexagone, que estreou na PFL com vitória em outubro de 2026."
+				],
+				"liga": "PFL"
+			},
+			{
+				"nome": "David",
+				"sobrenome": "Samuel",
+				"apelido": "Django",
+				"pais": "NGA",
+				"cartel": "6-0-0",
+				"altura": 183,
+				"perfil": "finalizacao+",
+				"nocautes": 2,
+				"finalizacoes": 3,
+				"bio": [
+					"Nigeriano invicto, formado em equipes russas, campeão meio-médio da PFL Africa 2026 com vitória no primeiro round na final em Kigali."
+				],
+				"liga": "PFL Africa"
+			},
+			{
+				"nome": "Mohammad",
+				"sobrenome": "Alaqraa",
+				"apelido": "",
+				"pais": "KUW",
+				"cartel": "10-1-0",
+				"nascimento": 1999,
+				"mes": 11,
+				"altura": 173,
+				"perfil": "cardio+",
+				"nocautes": 3,
+				"finalizacoes": 1,
+				"bio": [
+					"Kuwaitiano da American Kickboxing Academy, campeão meio-médio da PFL MENA após vencer Badreddine Diani em cinco rounds na final de 2025."
+				],
+				"liga": "PFL MENA"
 			}
 		],
 		"M70": [
@@ -65,7 +374,38 @@
 				"estilo": "sanda",
 				"cidade": "Pequim",
 				"altura": 175,
-				"bio": ["Leve chinês de sanda, cartel longo no circuito e ainda fora da lista principal do jogo."]
+				"bio": [
+					"Leve chinês de sanda, cartel longo no circuito e ainda fora da lista principal do jogo."
+				]
+			},
+			{
+				"nome": "Sayat",
+				"sobrenome": "Abduali",
+				"apelido": "",
+				"pais": "KAZ",
+				"cartel": "10-0-0",
+				"altura": 185,
+				"perfil": "finalizacao++",
+				"nocautes": 2,
+				"finalizacoes": 7,
+				"bio": [
+					"Cazaque invicto do Octagon League, principal liga do Cazaquistão, com sete vitórias por finalização."
+				],
+				"liga": "Octagon"
+			},
+			{
+				"nome": "Patrick",
+				"sobrenome": "Ocheme",
+				"apelido": "Star Boi",
+				"pais": "NGA",
+				"cartel": "11-1-0",
+				"altura": 183,
+				"perfil": "potencia+ chutes+",
+				"nocautes": 7,
+				"bio": [
+					"Nigeriano radicado em Joanesburgo, campeão peso-leve da PFL Africa 2026 após três vitórias por nocaute no torneio."
+				],
+				"liga": "PFL Africa"
 			}
 		],
 		"M57": [
@@ -80,7 +420,136 @@
 				"canhoto": true,
 				"cidade": "Hohhot",
 				"altura": 173,
-				"bio": ["Mosca canhoto do circuito chinês, com sequência de noites na liga de cima e fora da lista principal."]
+				"bio": [
+					"Mosca canhoto do circuito chinês, com sequência de noites na liga de cima e fora da lista principal."
+				]
+			},
+			{
+				"nome": "Takaya",
+				"sobrenome": "Suzuki",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "9-1-0",
+				"nascimento": 2004,
+				"mes": 9,
+				"altura": 170,
+				"perfil": "potencia++",
+				"nocautes": 7,
+				"bio": [
+					"Peso-mosca japonês de Kawasaki, de 22 anos, finalista do Road to UFC 2026 com duas vitórias por nocaute no torneio."
+				],
+				"liga": "Road to UFC"
+			}
+		],
+		"F52": [
+			{
+				"nome": "Bo",
+				"sobrenome": "Meng",
+				"apelido": "",
+				"pais": "CHN",
+				"cartel": "24-8-0",
+				"nascimento": 1996,
+				"mes": 4,
+				"altura": 163,
+				"perfil": "cardio+",
+				"nocautes": 8,
+				"finalizacoes": 6,
+				"bio": [
+					"Chinesa de Xi'an com passagem pelo ONE Championship, finalista do peso-palha do Road to UFC 2026."
+				],
+				"liga": "Road to UFC"
+			},
+			{
+				"nome": "Bo Hyun",
+				"sobrenome": "Park",
+				"apelido": "The Rush",
+				"pais": "KOR",
+				"cartel": "10-3-0",
+				"nascimento": 1999,
+				"mes": 5,
+				"altura": 160,
+				"perfil": "cardio+",
+				"nocautes": 1,
+				"finalizacoes": 2,
+				"bio": [
+					"Sul-coreana de Seul em sequência de vitórias, finalista do peso-palha do Road to UFC 2026."
+				],
+				"liga": "Road to UFC"
+			}
+		],
+		"M84": [
+			{
+				"nome": "Yura",
+				"sobrenome": "Naito",
+				"apelido": "2 Face",
+				"pais": "JPN",
+				"cartel": "8-2-0",
+				"nascimento": 1996,
+				"mes": 4,
+				"altura": 183,
+				"perfil": "potencia+",
+				"nocautes": 4,
+				"finalizacoes": 2,
+				"bio": [
+					"Japonês de Yokohama, campeão peso-médio do Pancrase, que já lutou no Contender Series em 2024."
+				],
+				"liga": "Pancrase"
+			},
+			{
+				"nome": "Zhan",
+				"sobrenome": "Beleniuk",
+				"apelido": "",
+				"pais": "UKR",
+				"cartel": "1-0-0",
+				"nascimento": 1991,
+				"mes": 1,
+				"altura": 175,
+				"estilo": "wrestling",
+				"estilo2": "mma",
+				"perfil": "queda++ por_cima+ forca+",
+				"nocautes": 1,
+				"bio": [
+					"Campeão olímpico de luta greco-romana em Tóquio 2020, com prata no Rio 2016 e bronze em Paris 2024, estreou no MMA em julho de 2026 com vitória no primeiro round em Kiev."
+				],
+				"liga": "Arena Championship"
+			}
+		],
+		"F61": [
+			{
+				"nome": "Alena",
+				"sobrenome": "Agisheva",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "7-0-0",
+				"nascimento": 2002,
+				"mes": 7,
+				"altura": 165,
+				"estilo": "mma",
+				"estilo2": "wrestling",
+				"perfil": "queda+ finalizacao++",
+				"nocautes": 1,
+				"finalizacoes": 5,
+				"bio": [
+					"Russa invicta de Tyumen, da equipe de Alexander Shlemenko, com cinco vitórias por finalização."
+				]
+			}
+		],
+		"M120": [
+			{
+				"nome": "Seyed Mostafa",
+				"sobrenome": "Salehizadeh",
+				"apelido": "The Persian Warrior",
+				"pais": "IRN",
+				"cartel": "6-0-0",
+				"altura": 178,
+				"estilo": "mma",
+				"estilo2": "wrestling",
+				"perfil": "potencia+ queda+",
+				"nocautes": 4,
+				"bio": [
+					"Peso-pesado iraniano invicto da Tristar Gym, com passagem vitoriosa pelo LFA e nocaute em 9 segundos no Samourai MMA 20, em julho de 2026."
+				],
+				"liga": "Samourai MMA"
 			}
 		]
 	}

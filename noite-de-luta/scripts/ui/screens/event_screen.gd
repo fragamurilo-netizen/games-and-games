@@ -1,4 +1,5 @@
 extends BaseScreen
+static var _studio_runtime: GDScript
 ## Card de uma noite visto de fora (empresário, fã): o termômetro de hype com os motivos e as
 ## lutas em blocos, da principal para as preliminares, com o resultado quando já foi. Tocar numa
 ## luta mostra por que ela vende e leva ao perfil dos dois.
@@ -126,14 +127,11 @@ func _bout_sheet(w: GameWorld, ev: FightEvent, b: Bout) -> void:
 	var fa := w.fighter(b.a)
 	var fb := w.fighter(b.b)
 	var v := UIKit.vbox(UITokens.S2)
-	v.custom_minimum_size.x = 560
-	var head := UIKit.hbox(8)
-	var nm := UIKit.label("%s vs %s" % [fa.short_name(), fb.short_name()], "Section")
-	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	head.add_child(nm)
-	head.add_child(UIKit.label(Card.slot_name(Card.air_slot(w, ev, b)), "Caps"))
-	v.add_child(head)
+	var s: Dictionary = _studio().scope(Promotions.identity(w, ev))
+	v.custom_minimum_size.x = minf(560.0, maxf(0.0, get_viewport_rect().size.x-80.0))
+	_studio().header(v, s, Card.slot_name(Card.air_slot(w, ev, b)), "%s vs %s" % [fa.display_name(), fb.display_name()])
+	if b.status == "feita" and (b.result.has("post_fight") or b.result.has("career_impact")):
+		v.add_child(preload("res://scripts/ui/post_fight_kit.gd").build(w, b))
 	if b.weigh.get("kg",[]).size() == 2 or (b.week == w.week and b.status == "marcada" and not FightWeek.has_incident(w,b.id)):
 		v.add_child(ScaleKit.entry(w,b,refresh))
 	if b.status == "marcada":
@@ -154,7 +152,9 @@ func _bout_sheet(w: GameWorld, ev: FightEvent, b: Bout) -> void:
 			UIManager.close_modal()
 			UIManager.push("fighter", {"id": fid})))
 	if not b.reel.is_empty():
-		rows.push_front(UIKit.menu_row("play", "CagePulse TV", "", func(): UIManager.push("replay", {"bout": b.id})))
+		rows.push_front(UIKit.menu_row("play", "CagePulse TV", "", func():
+			UIManager.close_modal()
+			UIManager.push("replay", {"bout": b.id})))
 	v.add_child(UIKit.menu_group(rows))
 	if b.result.has("damage"):
 		v.add_child(UIKit.button(I18n.t("Mapa de danos"), "InkButton", func(): DamageMap.show_report(w, b, b.result["damage"])))
@@ -198,3 +198,9 @@ func _details(c: VBoxContainer, w: GameWorld, ev: FightEvent, lst: Array) -> voi
 	about.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	head.add_child(about)
 	c.add_child(UIKit.card_panel(head))
+
+
+static func _studio() -> GDScript:
+	if _studio_runtime == null:
+		_studio_runtime = load("res://scripts/ui/studio/studio_ui.gd")
+	return _studio_runtime

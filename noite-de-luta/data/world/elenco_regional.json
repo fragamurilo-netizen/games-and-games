@@ -1,12 +1,24 @@
 {
-	"_doc": "Elenco atual das ligas regionais e do ONE (MMA) para o Mundo real: nome, país, apelido, cartel de MMA, nascimento e altura quando a lista traz. Fonte: listas 'List of current ... fighters' da Wikipedia em inglês, conferidas em 15/12/2026, montadas por tools/elenco_regional.py. O jogo põe cada um no lugar de um gerado do mesmo país e categoria; os do ONE assinam com a liga 'zen'.",
-	"consulta": "2026-12-15",
+	"_doc": "Elenco atual das ligas regionais e do ONE (MMA) para o Mundo real: nome, país, apelido, cartel de MMA, nascimento e altura quando a lista traz. KSW, Oktagon, ACA, RIZIN e ONE vêm das listas 'List of current ... fighters' da Wikipedia em inglês, conferidas em 15/12/2026 e montadas por tools/elenco_regional.py. Cage Warriors, LFA, Brave CF, UAE Warriors, Ares, Jungle Fight, Road FC, Lux, Levels, Alash Pride, CFFC e DEEP entraram em 18/12/2026, com cartel até 17/12/2026 conferido nas fichas do Sherdog e da Wikipedia, nos sites das ligas e na imprensa especializada; essas fichas trazem também estilo, perfil, nocautes e finalizações quando as lutas sustentam, e 'promessa' para quem a imprensa aponta como candidato ao UFC. O jogo põe cada um no lugar de um gerado do mesmo país e categoria; os do ONE assinam com a liga 'zen'. O campo 'org' é o 'elenco' (ou o 'id') da casa em competicoes_reais.json.",
+	"consulta": "2026-12-18",
 	"ligas": {
-		"one": 67,
 		"ksw": 121,
-		"oktagon": 233,
 		"aca": 216,
-		"rizin": 85
+		"one": 67,
+		"oktagon": 234,
+		"rizin": 86,
+		"lfa": 31,
+		"brave": 25,
+		"jungle": 9,
+		"ares": 11,
+		"cw": 36,
+		"uaew": 19,
+		"roadfc": 3,
+		"levels": 2,
+		"lux": 3,
+		"alash": 1,
+		"cffc": 1,
+		"deep": 1
 	},
 	"categorias": {
 		"M120": [
@@ -562,6 +574,112 @@
 				"nascimento": 1989,
 				"mes": 10,
 				"altura": 188
+			},
+			{
+				"nome": "Arslan",
+				"sobrenome": "Bilalov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "6-0-0",
+				"org": "lfa",
+				"altura": 188,
+				"campeao": true,
+				"perfil": "finalizacao+ por_cima+",
+				"nocautes": 2,
+				"finalizacoes": 3,
+				"promessa": true,
+				"bio": [
+					"Peso-pesado russo invicto da American Top Team, campeão do LFA desde janeiro de 2026."
+				]
+			},
+			{
+				"nome": "Pavel",
+				"sobrenome": "Dailidko",
+				"apelido": "The Experiment",
+				"pais": "LTU",
+				"cartel": "12-2-0",
+				"org": "brave",
+				"nascimento": 1991,
+				"mes": 7,
+				"altura": 193,
+				"campeao": true,
+				"perfil": "potencia++",
+				"nocautes": 12,
+				"bio": [
+					"Peso-pesado lituano com todas as 12 vitórias por nocaute, campeão do Brave CF com três defesas de título."
+				]
+			},
+			{
+				"nome": "Vinícius",
+				"sobrenome": "Moreira",
+				"apelido": "Mamute",
+				"pais": "BRA",
+				"cartel": "17-9-0",
+				"org": "jungle",
+				"nascimento": 1989,
+				"mes": 2,
+				"altura": 193,
+				"campeao": true,
+				"estilo": "mma",
+				"estilo2": "bjj",
+				"perfil": "finalizacao++",
+				"nocautes": 3,
+				"finalizacoes": 14,
+				"bio": [
+					"Peso-pesado de Brasília, conquistou o cinturão interino do Jungle Fight em dezembro de 2026 com uma americana em 65 segundos, sua terceira vitória seguida no primeiro round."
+				]
+			},
+			{
+				"nome": "Xavier",
+				"sobrenome": "Lessou",
+				"apelido": "Le Chasseur",
+				"pais": "CMR",
+				"cartel": "6-2-0",
+				"org": "ares",
+				"altura": 196,
+				"campeao": true,
+				"perfil": "finalizacao+",
+				"nocautes": 1,
+				"finalizacoes": 3,
+				"bio": [
+					"Peso-pesado camaronês da MMA Factory, campeão do ARES com quatro vitórias seguidas na organização."
+				]
+			},
+			{
+				"nome": "Weslley",
+				"sobrenome": "Alec",
+				"apelido": "O Viking",
+				"pais": "BRA",
+				"cartel": "5-2-0",
+				"org": "jungle",
+				"nascimento": 1997,
+				"mes": 11,
+				"altura": 196,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 3,
+				"finalizacoes": 2,
+				"bio": [
+					"Peso-pesado de Feira de Santana (BA), disputou o cinturão no Jungle Fight 158 e foi finalizado com uma americana por Vinicius Moreira no primeiro round."
+				]
+			},
+			{
+				"nome": "Genadi",
+				"sobrenome": "Jorjoliani",
+				"apelido": "Svani Man",
+				"pais": "GEO",
+				"cartel": "10-6-0",
+				"org": "brave",
+				"nascimento": 1988,
+				"mes": 7,
+				"altura": 190,
+				"campeao": false,
+				"perfil": "potencia++ queixo-",
+				"nocautes": 9,
+				"finalizacoes": 1,
+				"bio": [
+					"Peso-pesado georgiano com nove vitórias por nocaute, tirou a invencibilidade de Danylo Voievodkin com cotoveladas no primeiro round do Brave CF 104."
+				]
 			}
 		],
 		"M93": [
@@ -1007,6 +1125,170 @@
 				"pais": "POL",
 				"cartel": "2-0-0",
 				"org": "ksw"
+			},
+			{
+				"nome": "Karlos",
+				"sobrenome": "Vémola",
+				"apelido": "The Terminator",
+				"pais": "CZE",
+				"cartel": "39-9-0",
+				"org": "oktagon",
+				"nascimento": 1985,
+				"mes": 7,
+				"altura": 183,
+				"campeao": false,
+				"estilo": "mma",
+				"estilo2": "wrestling",
+				"perfil": "finalizacao+ forca+ por_cima+",
+				"nocautes": 10,
+				"finalizacoes": 20,
+				"bio": [
+					"Veterano tcheco de Olomouc, ex-UFC e uma das maiores estrelas do Oktagon, que venceu Frederic Vosgrone em setembro de 2026."
+				]
+			},
+			{
+				"nome": "Mohamed Said",
+				"sobrenome": "Maalem",
+				"apelido": "L'Ambiance",
+				"pais": "ALG",
+				"cartel": "15-6-1",
+				"org": "brave",
+				"nascimento": 1983,
+				"altura": 183,
+				"campeao": true,
+				"perfil": "potencia+",
+				"nocautes": 9,
+				"finalizacoes": 1,
+				"bio": [
+					"Argelino radicado na Suíça, tornou-se campeão meio-pesado do Brave CF aos 42 anos ao nocautear Erko Jun no quarto round, em junho de 2026."
+				]
+			},
+			{
+				"nome": "Shealor",
+				"sobrenome": "Ladd",
+				"apelido": "",
+				"pais": "USA",
+				"cartel": "5-1-0",
+				"org": "lfa",
+				"altura": 191,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 4,
+				"finalizacoes": 1,
+				"promessa": true,
+				"bio": [
+					"Meio-pesado de Utah, fez toda a carreira profissional no LFA e finalizou Matt Adams no primeiro round do LFA 245."
+				]
+			},
+			{
+				"nome": "Rodolfo",
+				"sobrenome": "dos Santos",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "6-5-0",
+				"org": "jungle",
+				"nascimento": 1990,
+				"mes": 7,
+				"altura": 183,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 5,
+				"finalizacoes": 0,
+				"bio": [
+					"Meio-pesado de Santa Isabel do Pará, disputou o cinturão no Jungle Fight 155 e foi finalizado por Luis Henrique no primeiro round."
+				]
+			},
+			{
+				"nome": "Trevor",
+				"sobrenome": "Makengo",
+				"apelido": "Lionman",
+				"pais": "IRL",
+				"cartel": "3-1-0",
+				"org": "cw",
+				"nascimento": 1998,
+				"mes": 11,
+				"altura": 183,
+				"campeao": false,
+				"nocautes": 2,
+				"finalizacoes": 1,
+				"promessa": true,
+				"bio": [
+					"Meio-pesado de Dublin, da C-MAC, que perdeu a estreia no Cage Warriors para Norbert Pietrzak e venceu Matthew O'Rourke por mata-leão no primeiro round em junho de 2026."
+				]
+			},
+			{
+				"nome": "James",
+				"sobrenome": "Webb",
+				"apelido": "",
+				"pais": "ENG",
+				"cartel": "12-5-1",
+				"org": "cw",
+				"nascimento": 1990,
+				"mes": 2,
+				"altura": 185,
+				"campeao": false,
+				"perfil": "finalizacao+ queixo-",
+				"nocautes": 3,
+				"finalizacoes": 6,
+				"bio": [
+					"Meio-pesado de Colchester que defendeu o cinturão do Cage Warriors contra John Allan em abril de 2025; a categoria ficou vaga em agosto de 2026."
+				]
+			},
+			{
+				"nome": "Nell",
+				"sobrenome": "Ariano",
+				"apelido": "",
+				"pais": "FRA",
+				"cartel": "6-1-0",
+				"org": "cw",
+				"nascimento": 1995,
+				"mes": 1,
+				"altura": 193,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 4,
+				"finalizacoes": 0,
+				"promessa": true,
+				"bio": [
+					"Meio-pesado parisiense que venceu as cinco lutas no Cage Warriors e sofreu a primeira derrota no Contender Series de outubro de 2026, nocauteado por Preston LaGrange."
+				]
+			},
+			{
+				"nome": "Erko",
+				"sobrenome": "Jun",
+				"apelido": "The Bounty Hunter",
+				"pais": "BIH",
+				"cartel": "9-4-0",
+				"org": "brave",
+				"nascimento": 1990,
+				"mes": 6,
+				"altura": 178,
+				"campeao": false,
+				"estilo": "kickboxing",
+				"perfil": "potencia++",
+				"nocautes": 9,
+				"finalizacoes": 0,
+				"bio": [
+					"Bósnio radicado na Antuérpia, venceu todas as lutas por nocaute e perdeu o cinturão dos meio-pesados do Brave CF para Mohamed Said Maalem em junho de 2026."
+				]
+			},
+			{
+				"nome": "Caio",
+				"sobrenome": "Machado",
+				"apelido": "Bigfoot",
+				"pais": "BRA",
+				"cartel": "13-5-1",
+				"org": "uaew",
+				"nascimento": 1994,
+				"mes": 7,
+				"altura": 193,
+				"campeao": false,
+				"perfil": "potencia+ chutes+",
+				"nocautes": 9,
+				"finalizacoes": 2,
+				"bio": [
+					"Meio-pesado de Presidente Prudente com 1,93 m, nocauteou o ex-UFC Tom Breese no UAE Warriors 67 e perdeu a disputa do cinturão para Magomed Tuchalov em março de 2026."
+				]
 			}
 		],
 		"M84": [
@@ -1773,6 +2055,182 @@
 				"nascimento": 1991,
 				"mes": 1,
 				"altura": 175
+			},
+			{
+				"nome": "Gustavo",
+				"sobrenome": "Sousa",
+				"apelido": "Jones",
+				"pais": "BRA",
+				"cartel": "8-2-0",
+				"org": "cw",
+				"nascimento": 1998,
+				"mes": 3,
+				"altura": 188,
+				"campeao": false,
+				"perfil": "potencia+ finalizacao+",
+				"nocautes": 4,
+				"finalizacoes": 4,
+				"promessa": true,
+				"bio": [
+					"Baiano de Salvador que conquistou o cinturão peso-médio do Cage Warriors em setembro de 2026 com finalização no primeiro round."
+				]
+			},
+			{
+				"nome": "Virgil",
+				"sobrenome": "Augen",
+				"apelido": "",
+				"pais": "FRA",
+				"cartel": "9-0-0",
+				"org": "ares",
+				"altura": 183,
+				"campeao": true,
+				"perfil": "finalizacao++",
+				"nocautes": 1,
+				"finalizacoes": 5,
+				"promessa": true,
+				"bio": [
+					"Médio invicto de Nice, campeão do ARES, finalizou Henrique Shiguemoto no terceiro round em janeiro de 2026."
+				]
+			},
+			{
+				"nome": "Jake",
+				"sobrenome": "Woodley",
+				"apelido": "",
+				"pais": "USA",
+				"cartel": "9-1-0",
+				"org": "lfa",
+				"altura": 183,
+				"campeao": true,
+				"perfil": "potencia+",
+				"nocautes": 4,
+				"finalizacoes": 1,
+				"bio": [
+					"Da Team Bodyshop, ganhou o cinturão vago dos médios do LFA ao nocautear Zayne Havener no LFA 244, em outubro de 2026."
+				]
+			},
+			{
+				"nome": "Zayne",
+				"sobrenome": "Havener",
+				"apelido": "",
+				"pais": "USA",
+				"cartel": "6-3-0",
+				"org": "lfa",
+				"nascimento": 2000,
+				"mes": 10,
+				"altura": 185,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 2,
+				"finalizacoes": 3,
+				"bio": [
+					"Peso-médio de Evansville, Indiana, venceu três seguidas por finalização no LFA e perdeu a disputa do cinturão vago para Jake Woodley no LFA 244."
+				]
+			},
+			{
+				"nome": "Willer",
+				"sobrenome": "Alves Borges Junior",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "5-0-0",
+				"org": "lfa",
+				"nascimento": 1994,
+				"mes": 3,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 1,
+				"finalizacoes": 3,
+				"promessa": true,
+				"bio": [
+					"Brasiliense da Real Combat Team, estreou no LFA finalizando Marcus Nash no primeiro round do LFA 242 e segue invicto."
+				]
+			},
+			{
+				"nome": "Nick",
+				"sobrenome": "Maximov",
+				"apelido": "",
+				"pais": "USA",
+				"cartel": "15-2-1",
+				"org": "lfa",
+				"nascimento": 1997,
+				"mes": 12,
+				"altura": 183,
+				"campeao": false,
+				"perfil": "cardio+",
+				"nocautes": 4,
+				"finalizacoes": 4,
+				"bio": [
+					"Peso-médio de Chico, Califórnia, ligado à academia de Nick Diaz, venceu Wildemar Souza Santos por decisão na luta principal do LFA 243."
+				]
+			},
+			{
+				"nome": "Paddy",
+				"sobrenome": "McCorry",
+				"apelido": "",
+				"pais": "IRL",
+				"cartel": "8-2-0",
+				"org": "cw",
+				"nascimento": 1997,
+				"mes": 12,
+				"altura": 191,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 4,
+				"finalizacoes": 2,
+				"bio": [
+					"Médio de West Belfast que venceu no Contender Series 2025 sem levar contrato, tomou o cinturão de Dario Bellandi em fevereiro de 2026 e o perdeu para Gustavo Sousa em setembro."
+				]
+			},
+			{
+				"nome": "Dario",
+				"sobrenome": "Bellandi",
+				"apelido": "Neanderthal",
+				"pais": "ITA",
+				"cartel": "10-2-0",
+				"org": "cw",
+				"altura": 191,
+				"campeao": false,
+				"perfil": "cardio+",
+				"nocautes": 4,
+				"finalizacoes": 2,
+				"bio": [
+					"Médio de Livorno que venceu Naglis Kanišauskas pelo cinturão do Cage Warriors em 2025, perdeu o título para Paddy McCorry em Dublin e voltou a vencer em Roma em outubro de 2026."
+				]
+			},
+			{
+				"nome": "Justin",
+				"sobrenome": "Burlinson",
+				"apelido": "",
+				"pais": "ENG",
+				"cartel": "11-2-0",
+				"org": "cw",
+				"nascimento": 1997,
+				"mes": 5,
+				"altura": 185,
+				"campeao": false,
+				"estilo": "bjj",
+				"perfil": "finalizacao++",
+				"nocautes": 2,
+				"finalizacoes": 9,
+				"bio": [
+					"Faixa da The Dungeon, de Sunderland, que finalizou James Sheehan pelo cinturão meio-médio em 2025 e, já no peso médio, finalizou Farshad Nazarnia no primeiro round em dezembro de 2026."
+				]
+			},
+			{
+				"nome": "Amichupan",
+				"sobrenome": "Taygibov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "3-0-0",
+				"org": "uaew",
+				"altura": 190,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 2,
+				"finalizacoes": 1,
+				"promessa": true,
+				"bio": [
+					"Daguestanês de 1,90 m, venceu as duas lutas no UAE Warriors em 2026 por nocaute técnico no primeiro round."
+				]
 			}
 		],
 		"M77": [
@@ -2733,6 +3191,293 @@
 				"pais": "CZE",
 				"cartel": "1-2-0",
 				"org": "oktagon"
+			},
+			{
+				"nome": "Khotam",
+				"sobrenome": "Boynazarov",
+				"apelido": "White Wolf",
+				"pais": "UZB",
+				"cartel": "14-0-0",
+				"org": "uaew",
+				"campeao": true,
+				"perfil": "potencia+",
+				"nocautes": 7,
+				"finalizacoes": 2,
+				"promessa": true,
+				"bio": [
+					"Uzbeque invicto, campeão meio-médio do UAE Warriors, que venceu duas vezes no Mangu MMA em 2026."
+				]
+			},
+			{
+				"nome": "Tae Young",
+				"sobrenome": "Yoon",
+				"apelido": "",
+				"pais": "KOR",
+				"cartel": "9-3-0",
+				"org": "roadfc",
+				"nascimento": 1996,
+				"mes": 7,
+				"altura": 183,
+				"campeao": true,
+				"perfil": "chutes+ potencia+",
+				"nocautes": 5,
+				"bio": [
+					"Sul-coreano campeão meio-médio do Road FC desde dezembro de 2025, título conquistado com nocaute por chute no corpo."
+				]
+			},
+			{
+				"nome": "Baissangour",
+				"sobrenome": "Chamsoudinov",
+				"apelido": "Baki",
+				"pais": "FRA",
+				"cartel": "10-1-0",
+				"org": "ares",
+				"nascimento": 2001,
+				"mes": 8,
+				"altura": 178,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 5,
+				"promessa": true,
+				"bio": [
+					"Meio-médio francês que venceu Cédric Doumbé na PFL Europe e, em novembro de 2026, devolveu a derrota para Jordan Zebo no ARES 45."
+				]
+			},
+			{
+				"nome": "João Paulo",
+				"sobrenome": "Silva Santos",
+				"apelido": "JP",
+				"pais": "BRA",
+				"cartel": "10-4-0",
+				"org": "lfa",
+				"nascimento": 1992,
+				"mes": 6,
+				"altura": 191,
+				"campeao": true,
+				"perfil": "potencia+",
+				"nocautes": 5,
+				"finalizacoes": 2,
+				"bio": [
+					"Paulistano da China Team, venceu Gabriel Vinicius por decisão em cinco rounds no LFA 246 e conquistou o cinturão dos meio-médios."
+				]
+			},
+			{
+				"nome": "Gabriel",
+				"sobrenome": "Vinicius",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "8-1-0",
+				"org": "lfa",
+				"nascimento": 1999,
+				"mes": 11,
+				"altura": 183,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 2,
+				"finalizacoes": 4,
+				"promessa": true,
+				"bio": [
+					"Brasiliense da Cerrado MMA, chegou invicto à disputa do cinturão dos meio-médios no LFA 246 e perdeu por decisão para João Paulo Silva Santos."
+				]
+			},
+			{
+				"nome": "Fabrício Jonas",
+				"sobrenome": "da Silva Martins",
+				"apelido": "Bakai",
+				"pais": "BRA",
+				"cartel": "27-8-1",
+				"org": "jungle",
+				"nascimento": 1988,
+				"mes": 3,
+				"altura": 183,
+				"campeao": true,
+				"perfil": "potencia+ finalizacao+",
+				"nocautes": 11,
+				"finalizacoes": 8,
+				"bio": [
+					"Piauiense de Teresina da Ribas Family, ganhou o GP meio-médio do Fight do Milhão e o cinturão ao vencer Ernane Pimenta no segundo round do Jungle Fight 156."
+				]
+			},
+			{
+				"nome": "Ernane",
+				"sobrenome": "Pimenta",
+				"apelido": "The Hunting Lion",
+				"pais": "BRA",
+				"cartel": "13-2-0",
+				"org": "jungle",
+				"nascimento": 1998,
+				"mes": 1,
+				"altura": 180,
+				"campeao": false,
+				"perfil": "potencia++",
+				"nocautes": 11,
+				"finalizacoes": 1,
+				"bio": [
+					"Paraense de Belém, conquistou o cinturão meio-médio no Jungle Fight 145 com nocaute técnico e perdeu na final do Fight do Milhão para Fabrício Bakai no Jungle Fight 156."
+				]
+			},
+			{
+				"nome": "Leon",
+				"sobrenome": "Hill",
+				"apelido": "The Professional",
+				"pais": "IRL",
+				"cartel": "9-2-0",
+				"org": "cw",
+				"altura": 188,
+				"campeao": false,
+				"perfil": "potencia+ finalizacao+",
+				"nocautes": 6,
+				"finalizacoes": 3,
+				"bio": [
+					"Meio-médio irlandês da Full Power Gym com todas as vitórias antes do limite, incluindo nocautes técnicos sobre Steven Hill, Samuel Blasco e Aldo Pereira entre 2025 e 2026."
+				]
+			},
+			{
+				"nome": "Andreeas",
+				"sobrenome": "Binder",
+				"apelido": "Judoka",
+				"pais": "ROU",
+				"cartel": "12-1-0",
+				"org": "cw",
+				"nascimento": 1996,
+				"mes": 9,
+				"altura": 183,
+				"campeao": false,
+				"estilo": "judo",
+				"perfil": "potencia+",
+				"nocautes": 8,
+				"finalizacoes": 2,
+				"promessa": true,
+				"bio": [
+					"Romeno da SBG Charlestown, ex-Levels Fight League, que chegou ao Cage Warriors em 2026 e somou dois nocautes técnicos, sobre Oton Jasse e Sado Uçar."
+				]
+			},
+			{
+				"nome": "Melvin",
+				"sobrenome": "van Suijdam",
+				"apelido": "MVS",
+				"pais": "NED",
+				"cartel": "14-8-0",
+				"org": "levels",
+				"nascimento": 1983,
+				"mes": 11,
+				"altura": 180,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 5,
+				"finalizacoes": 6,
+				"bio": [
+					"Veterano de Almere, da Kops Gym, que foi nocauteado por Sean Clancy Jr. na disputa do cinturão interino meio-médio do Cage Warriors em 2025 e voltou a vencer na Levels Fight League em abril de 2026."
+				]
+			},
+			{
+				"nome": "Jordan",
+				"sobrenome": "Zebo",
+				"apelido": "Le Fauve",
+				"pais": "FRA",
+				"cartel": "11-2-0",
+				"org": "ares",
+				"nascimento": 2000,
+				"mes": 9,
+				"altura": 175,
+				"campeao": false,
+				"perfil": "cardio+",
+				"nocautes": 2,
+				"finalizacoes": 2,
+				"promessa": true,
+				"bio": [
+					"Meio-médio parisiense da MMA Factory que nocauteou Baissangour Chamsoudinov em 2025, defendeu o cinturão do Ares contra Ramazan Mustafaev e André Fialho em 2026 e o perdeu na revanche com Chamsoudinov em novembro."
+				]
+			},
+			{
+				"nome": "Alexis",
+				"sobrenome": "Nicolas",
+				"apelido": "Barboza",
+				"pais": "FRA",
+				"cartel": "3-0-0",
+				"org": "ares",
+				"nascimento": 1998,
+				"mes": 7,
+				"altura": 183,
+				"campeao": false,
+				"estilo": "kickboxing",
+				"nocautes": 2,
+				"finalizacoes": 0,
+				"promessa": true,
+				"bio": [
+					"Kickboxer francês da Mahmoudi Gym, que enfrentou Regian Eersel no ONE em 2024, estreou no MMA pelo Ares em 2026 com três vitórias e é o número 2 do ranking meio-médio da organização."
+				]
+			},
+			{
+				"nome": "Murad",
+				"sobrenome": "Guseinov",
+				"apelido": "",
+				"pais": "BHR",
+				"cartel": "10-0-0",
+				"org": "brave",
+				"nascimento": 1998,
+				"mes": 6,
+				"altura": 170,
+				"campeao": false,
+				"perfil": "potencia+ finalizacao+",
+				"nocautes": 4,
+				"finalizacoes": 5,
+				"promessa": true,
+				"bio": [
+					"Meio-médio invicto do Bahrein, terminou as duas lutas de 2025 no Brave CF por nocaute no primeiro round, uma delas em 32 segundos."
+				]
+			},
+			{
+				"nome": "Luciano",
+				"sobrenome": "Palhano",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "21-6-0",
+				"org": "brave",
+				"nascimento": 1986,
+				"mes": 8,
+				"altura": 175,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 10,
+				"finalizacoes": 4,
+				"bio": [
+					"Brasiliense que venceu o sérvio Nikola Joksović na luta principal do Brave CF 104, em Belgrado, e depois perdeu por nocaute no RCC 25."
+				]
+			},
+			{
+				"nome": "Deyan",
+				"sobrenome": "Galinov",
+				"apelido": "",
+				"pais": "BUL",
+				"cartel": "6-1-0",
+				"org": "brave",
+				"altura": 178,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 4,
+				"finalizacoes": 0,
+				"bio": [
+					"Búlgaro de Varna, nocauteou Abdou Kadirr Sowe e Alexander Mikael Viana no segundo round nas duas lutas que fez no Brave CF."
+				]
+			},
+			{
+				"nome": "Evgeniy",
+				"sobrenome": "Morozov",
+				"apelido": "The General",
+				"pais": "RUS",
+				"cartel": "12-2-0",
+				"org": "uaew",
+				"nascimento": 1997,
+				"mes": 9,
+				"altura": 173,
+				"campeao": false,
+				"perfil": "cardio+",
+				"nocautes": 4,
+				"finalizacoes": 2,
+				"bio": [
+					"Meio-médio de Tver, somou três vitórias por decisão unânime entre dezembro de 2025 e julho de 2026, duas delas no UAE Warriors."
+				]
 			}
 		],
 		"M70": [
@@ -3919,6 +4664,542 @@
 				"pais": "JPN",
 				"cartel": "1-1-0",
 				"org": "rizin"
+			},
+			{
+				"nome": "Jordan",
+				"sobrenome": "Vucenic",
+				"apelido": "The Epidemic",
+				"pais": "ENG",
+				"cartel": "17-4-0",
+				"org": "cw",
+				"nascimento": 1996,
+				"mes": 3,
+				"altura": 175,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 4,
+				"finalizacoes": 7,
+				"bio": [
+					"Inglês de Corby, ex-UFC, que voltou ao Cage Warriors e conquistou o cinturão peso-leve em novembro de 2026 após quatro vitórias seguidas."
+				]
+			},
+			{
+				"nome": "Abdisalam",
+				"sobrenome": "Kubanychbek",
+				"apelido": "Omok",
+				"pais": "KGZ",
+				"cartel": "22-2-0",
+				"org": "brave",
+				"nascimento": 1994,
+				"mes": 6,
+				"altura": 178,
+				"campeao": true,
+				"perfil": "potencia+ cardio+",
+				"nocautes": 12,
+				"finalizacoes": 3,
+				"bio": [
+					"Quirguiz de Bishkek, campeão peso-leve do Brave CF, com 22 vitórias e passagem vitoriosa pelo LFA em 2025."
+				]
+			},
+			{
+				"nome": "Kamil",
+				"sobrenome": "Magomedov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "21-4-0",
+				"org": "roadfc",
+				"nascimento": 1992,
+				"mes": 7,
+				"altura": 175,
+				"campeao": true,
+				"perfil": "finalizacao++",
+				"nocautes": 3,
+				"finalizacoes": 16,
+				"bio": [
+					"Daguestanês da KHK MMA, campeão peso-leve do Road FC, com 16 vitórias por finalização."
+				]
+			},
+			{
+				"nome": "Vladyslav",
+				"sobrenome": "Rudniev",
+				"apelido": "Honey",
+				"pais": "UKR",
+				"cartel": "13-0-0",
+				"org": "uaew",
+				"nascimento": 1996,
+				"mes": 6,
+				"altura": 178,
+				"campeao": true,
+				"perfil": "cardio+ finalizacao+",
+				"nocautes": 2,
+				"finalizacoes": 4,
+				"promessa": true,
+				"bio": [
+					"Ucraniano invicto de Kiev, campeão peso-leve do UAE Warriors desde maio de 2026."
+				]
+			},
+			{
+				"nome": "Tyjani",
+				"sobrenome": "Beztati",
+				"apelido": "The Wonderboy",
+				"pais": "NED",
+				"cartel": "4-0-0",
+				"org": "levels",
+				"nascimento": 1997,
+				"mes": 10,
+				"altura": 190,
+				"campeao": false,
+				"estilo": "kickboxing",
+				"estilo2": "mma",
+				"perfil": "potencia++ chutes+ velocidade+",
+				"nocautes": 4,
+				"bio": [
+					"Holandês de origem marroquina, ex-campeão peso-leve do Glory com cinco defesas, que trocou o kickboxing pelo MMA e soma quatro nocautes no primeiro round."
+				]
+			},
+			{
+				"nome": "Walid",
+				"sobrenome": "Masmoudi",
+				"apelido": "",
+				"pais": "TUN",
+				"cartel": "5-0-0",
+				"org": "ares",
+				"altura": 178,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 3,
+				"promessa": true,
+				"bio": [
+					"Tunisiano invicto da Atch Academy, conquistou o cinturão peso-leve do ARES em Paris, em junho de 2026, ao vencer o também invicto Magomed-Giri Umarkhadzhiev."
+				]
+			},
+			{
+				"nome": "Ansar",
+				"sobrenome": "Khamzaev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "7-0-0",
+				"org": "lfa",
+				"nascimento": 2005,
+				"mes": 9,
+				"altura": 180,
+				"campeao": true,
+				"perfil": "finalizacao++",
+				"nocautes": 1,
+				"finalizacoes": 5,
+				"bio": [
+					"Invicto aos 21 anos, finalizou Juliano Prescendo com um brabo choke no LFA 245 e ficou com o cinturão vago dos leves."
+				]
+			},
+			{
+				"nome": "Dedrek",
+				"sobrenome": "Sanders",
+				"apelido": "",
+				"pais": "USA",
+				"cartel": "12-5-0",
+				"org": "lfa",
+				"nascimento": 1990,
+				"mes": 3,
+				"altura": 170,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 6,
+				"finalizacoes": 2,
+				"bio": [
+					"Peso-leve de Nashville com passagem pela PFL, emendou três vitórias no LFA, a última na luta principal do LFA 240 contra Luis Gomez."
+				]
+			},
+			{
+				"nome": "Canon",
+				"sobrenome": "Swanson",
+				"apelido": "",
+				"pais": "USA",
+				"cartel": "7-1-1",
+				"org": "lfa",
+				"nascimento": 2001,
+				"mes": 11,
+				"altura": 183,
+				"campeao": false,
+				"perfil": "potencia+ finalizacao+",
+				"nocautes": 4,
+				"finalizacoes": 3,
+				"promessa": true,
+				"bio": [
+					"Peso-leve de Fargo, Dakota do Norte, venceu todas as suas cinco lutas no LFA antes do limite, a última contra Benjamin Orozco no LFA 247."
+				]
+			},
+			{
+				"nome": "Juliano",
+				"sobrenome": "Prescendo",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "12-4-0",
+				"org": "lfa",
+				"nascimento": 1998,
+				"mes": 1,
+				"altura": 173,
+				"campeao": false,
+				"perfil": "cardio+",
+				"nocautes": 4,
+				"finalizacoes": 3,
+				"bio": [
+					"Curitibano da Striker's House, disputou o cinturão vago dos leves no LFA 245 e foi finalizado por Ansar Khamzaev no primeiro round."
+				]
+			},
+			{
+				"nome": "Steve",
+				"sobrenome": "Collins",
+				"apelido": "Scuba",
+				"pais": "USA",
+				"cartel": "8-0-0",
+				"org": "lfa",
+				"nascimento": 2001,
+				"mes": 3,
+				"altura": 178,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 4,
+				"finalizacoes": 0,
+				"promessa": true,
+				"bio": [
+					"Peso-leve invicto de Chicago, venceu cinco vezes no LFA desde 2024, a mais recente por nocaute técnico sobre Kevin Carrier no LFA 242."
+				]
+			},
+			{
+				"nome": "Marcelo",
+				"sobrenome": "Medeiros",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "11-1-0",
+				"org": "jungle",
+				"nascimento": 1985,
+				"mes": 11,
+				"altura": 170,
+				"campeao": true,
+				"perfil": "potencia+",
+				"nocautes": 7,
+				"finalizacoes": 0,
+				"bio": [
+					"Paulistano da Brothers Fight Contato Total, venceu o GP peso-leve do Fight do Milhão contra Arcângelo Oliveira e defendeu o cinturão parando Agy Sardari no quarto round do Jungle Fight 157."
+				]
+			},
+			{
+				"nome": "Ieuan",
+				"sobrenome": "Davies",
+				"apelido": "",
+				"pais": "WAL",
+				"cartel": "8-1-0",
+				"org": "cw",
+				"altura": 185,
+				"campeao": false,
+				"estilo": "bjj",
+				"perfil": "finalizacao+ por_cima+",
+				"nocautes": 1,
+				"finalizacoes": 6,
+				"promessa": true,
+				"bio": [
+					"Galês de Wrexham que tomou o cinturão leve do Cage Warriors de Omiel Brown com finalização em 61 segundos, em junho de 2026, e perdeu a invencibilidade e o título para Jordan Vucenic em 53 segundos, em novembro."
+				]
+			},
+			{
+				"nome": "Omiel",
+				"sobrenome": "Brown",
+				"apelido": "",
+				"pais": "ENG",
+				"cartel": "13-4-0",
+				"org": "cw",
+				"altura": 180,
+				"campeao": false,
+				"perfil": "potencia+ cardio+",
+				"nocautes": 7,
+				"finalizacoes": 4,
+				"bio": [
+					"Leve de Wolverhampton que ganhou o cinturão interino do Cage Warriors sobre Omar Tugarev, unificou contra Samuel Silva em março de 2026 e perdeu o título para Ieuan Davies três meses depois."
+				]
+			},
+			{
+				"nome": "Samuel",
+				"sobrenome": "Silva",
+				"apelido": "Caveira",
+				"pais": "BRA",
+				"cartel": "13-6-1",
+				"org": "cw",
+				"nascimento": 1996,
+				"mes": 1,
+				"altura": 183,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 6,
+				"finalizacoes": 5,
+				"bio": [
+					"Amazonense de Tefé que conquistou o cinturão leve do Cage Warriors sobre George Hardwick em 2025, foi nocauteado no Contender Series e perdeu o título na unificação com Omiel Brown em março de 2026."
+				]
+			},
+			{
+				"nome": "Omar",
+				"sobrenome": "Tugarev",
+				"apelido": "",
+				"pais": "FIN",
+				"cartel": "11-1-0",
+				"org": "cw",
+				"nascimento": 2001,
+				"mes": 11,
+				"altura": 183,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 7,
+				"finalizacoes": 3,
+				"promessa": true,
+				"bio": [
+					"Finlandês da MMA Lappeenranta que foi campeão interino leve do Cage Warriors em 2025, perdeu o cinto nos cinco rounds com Omiel Brown e emendou três nocautes em 2026 fora da organização."
+				]
+			},
+			{
+				"nome": "George",
+				"sobrenome": "Hardwick",
+				"apelido": "",
+				"pais": "ENG",
+				"cartel": "16-4-0",
+				"org": "cw",
+				"nascimento": 1996,
+				"mes": 12,
+				"altura": 178,
+				"campeao": false,
+				"perfil": "cardio+ def_queda+",
+				"nocautes": 7,
+				"finalizacoes": 3,
+				"bio": [
+					"Leve de Middlesbrough que perdeu a disputa de cinturão para Samuel Silva em 2025 e fechou 2026 com vitórias sobre Nicolas Sávio e Gavin Hughes em Newcastle."
+				]
+			},
+			{
+				"nome": "Teddy",
+				"sobrenome": "Adlington-Stringer",
+				"apelido": "",
+				"pais": "ENG",
+				"cartel": "7-1-0",
+				"org": "cw",
+				"nascimento": 2000,
+				"mes": 8,
+				"altura": 178,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 3,
+				"finalizacoes": 4,
+				"promessa": true,
+				"bio": [
+					"Leve de Chesterfield, da 53 Degrees MMA, que nunca venceu por decisão e respondeu à única derrota, para Torpal Merjoev em 2025, com dois nocautes técnicos seguidos."
+				]
+			},
+			{
+				"nome": "Torpal",
+				"sobrenome": "Merjoev",
+				"apelido": "Rambo",
+				"pais": "NOR",
+				"cartel": "6-2-0",
+				"org": "cw",
+				"nascimento": 2004,
+				"mes": 7,
+				"altura": 173,
+				"campeao": false,
+				"nocautes": 2,
+				"finalizacoes": 1,
+				"promessa": true,
+				"bio": [
+					"Norueguês de Kristiansand, da Spartacus MMA, que estreou no Cage Warriors aos 20 anos com finalização e depois perdeu por decisão para Jordan Vucenic e Shay Ingram."
+				]
+			},
+			{
+				"nome": "Adam",
+				"sobrenome": "Cullen",
+				"apelido": "",
+				"pais": "ENG",
+				"cartel": "13-3-0",
+				"org": "cw",
+				"nascimento": 1998,
+				"mes": 4,
+				"altura": 183,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 5,
+				"finalizacoes": 6,
+				"promessa": true,
+				"bio": [
+					"Leve londrino da Next Generation de Liverpool com quatro vitórias seguidas no Cage Warriors, as duas últimas por finalização no primeiro round em 2026."
+				]
+			},
+			{
+				"nome": "Daniel",
+				"sobrenome": "Konrad",
+				"apelido": "Swiss Army Knife",
+				"pais": "SUI",
+				"cartel": "7-3-0",
+				"org": "cw",
+				"nascimento": 1996,
+				"mes": 4,
+				"altura": 183,
+				"campeao": false,
+				"perfil": "finalizacao++",
+				"nocautes": 2,
+				"finalizacoes": 5,
+				"bio": [
+					"Leve suíço da Strikezone Zurich que finalizou George Hardwick com chave de braço voadora em dezembro de 2025 e foi nocauteado por Jordan Vucenic em março de 2026."
+				]
+			},
+			{
+				"nome": "Andrii",
+				"sobrenome": "Misiuk",
+				"apelido": "Babyface",
+				"pais": "UKR",
+				"cartel": "7-0-0",
+				"org": "ares",
+				"altura": 178,
+				"campeao": false,
+				"nocautes": 2,
+				"finalizacoes": 2,
+				"promessa": true,
+				"bio": [
+					"Leve ucraniano invicto, com passagem pelo WWFC em Kiev em 2025, que venceu as duas lutas no Ares em 2026 por decisão unânime e subiu para o quarto lugar do ranking da categoria."
+				]
+			},
+			{
+				"nome": "Raul",
+				"sobrenome": "Tutarauli",
+				"apelido": "",
+				"pais": "GEO",
+				"cartel": "38-8-0",
+				"org": "brave",
+				"nascimento": 1992,
+				"mes": 5,
+				"altura": 168,
+				"campeao": true,
+				"perfil": "potencia+ cardio+",
+				"nocautes": 22,
+				"finalizacoes": 5,
+				"bio": [
+					"Georgiano de Tbilisi, ganhou o cinturão interino dos leves do Brave CF em outubro de 2025 ao vencer Pieter Buist por decisão unânime em casa."
+				]
+			},
+			{
+				"nome": "Ramazan",
+				"sobrenome": "Gitinov",
+				"apelido": "",
+				"pais": "BHR",
+				"cartel": "7-0-0",
+				"org": "brave",
+				"nascimento": 1997,
+				"mes": 2,
+				"altura": 180,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 2,
+				"finalizacoes": 4,
+				"promessa": true,
+				"bio": [
+					"Leve invicto que defende o Bahrein, venceu Artur Arutyunyan por decisão dividida no Brave CF 104 e soma quatro finalizações no primeiro round."
+				]
+			},
+			{
+				"nome": "Kurban",
+				"sobrenome": "Idrisov",
+				"apelido": "",
+				"pais": "BHR",
+				"cartel": "9-0-0",
+				"org": "brave",
+				"altura": 175,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 5,
+				"finalizacoes": 3,
+				"promessa": true,
+				"bio": [
+					"Invicto que luta pelo Bahrein, nocauteou o veterano Artem Buloychik com chute na cabeça no Brave CF 104 e venceu de novo no Brave CF 105, em Almaty."
+				]
+			},
+			{
+				"nome": "Youssef",
+				"sobrenome": "Boughanem",
+				"apelido": "",
+				"pais": "BEL",
+				"cartel": "6-0-0",
+				"org": "brave",
+				"nascimento": 1989,
+				"mes": 12,
+				"altura": 183,
+				"campeao": false,
+				"estilo": "muay_thai",
+				"perfil": "chutes+ clinch+ potencia+",
+				"nocautes": 4,
+				"finalizacoes": 1,
+				"bio": [
+					"Belga vindo do muay thai, está 4-0 no Brave CF e venceu também no ARES 44, em outubro de 2026, mantendo o cartel invicto no MMA."
+				]
+			},
+			{
+				"nome": "Nizambek",
+				"sobrenome": "Abdrashitov",
+				"apelido": "",
+				"pais": "KGZ",
+				"cartel": "13-4-0",
+				"org": "brave",
+				"nascimento": 1997,
+				"mes": 10,
+				"altura": 175,
+				"campeao": false,
+				"perfil": "cardio+",
+				"nocautes": 5,
+				"finalizacoes": 3,
+				"bio": [
+					"Quirguiz de Nookat, emendou duas vitórias por decisão no Brave CF entre dezembro de 2025 e maio de 2026 e voltou a vencer no ACA 209."
+				]
+			},
+			{
+				"nome": "Pavel",
+				"sobrenome": "Vladev",
+				"apelido": "The Werewolf",
+				"pais": "BUL",
+				"cartel": "10-1-0",
+				"org": "brave",
+				"altura": 180,
+				"campeao": false,
+				"perfil": "potencia++",
+				"nocautes": 9,
+				"finalizacoes": 1,
+				"bio": [
+					"Leve búlgaro de Burgas com nove nocautes em dez vitórias, voltou após dois anos parado e nocauteou Muhammed Kir Ahmet em 52 segundos no Brave CF 107."
+				]
+			},
+			{
+				"nome": "Anton",
+				"sobrenome": "Yanchev",
+				"apelido": "",
+				"pais": "BUL",
+				"cartel": "5-0-0",
+				"org": "brave",
+				"altura": 178,
+				"campeao": false,
+				"perfil": "finalizacao+ por_cima+",
+				"nocautes": 2,
+				"finalizacoes": 3,
+				"promessa": true,
+				"bio": [
+					"Leve búlgaro de Burgas, invicto, está 3-0 no Brave CF, com finalização por triângulo de braço e nocaute técnico por cotoveladas no chão."
+				]
+			},
+			{
+				"nome": "Ramazan",
+				"sobrenome": "Ragimov",
+				"apelido": "",
+				"pais": "KGZ",
+				"cartel": "8-0-0",
+				"org": "uaew",
+				"campeao": false,
+				"nocautes": 3,
+				"finalizacoes": 3,
+				"promessa": true,
+				"bio": [
+					"Quirguiz invicto que fez quatro lutas no UAE Warriors entre julho de 2025 e julho de 2026, alternando o peso-pena e o peso-leve."
+				]
 			}
 		],
 		"M66": [
@@ -5092,6 +6373,490 @@
 				"pais": "JPN",
 				"cartel": "4-6-0",
 				"org": "rizin"
+			},
+			{
+				"nome": "Nik",
+				"sobrenome": "Bagley",
+				"apelido": "The Perfectionist",
+				"pais": "ENG",
+				"cartel": "10-1-0",
+				"org": "cw",
+				"nascimento": 1997,
+				"mes": 2,
+				"altura": 173,
+				"campeao": true,
+				"perfil": "finalizacao++",
+				"nocautes": 1,
+				"finalizacoes": 7,
+				"promessa": true,
+				"bio": [
+					"Londrino da Great Britain Top Team, campeão peso-pena do Cage Warriors desde fevereiro de 2026, com uma defesa de título."
+				]
+			},
+			{
+				"nome": "Erick",
+				"sobrenome": "Visconde",
+				"apelido": "Sabugo",
+				"pais": "BRA",
+				"cartel": "18-3-0",
+				"org": "lfa",
+				"nascimento": 1996,
+				"mes": 11,
+				"altura": 170,
+				"campeao": true,
+				"perfil": "cardio+",
+				"nocautes": 6,
+				"finalizacoes": 6,
+				"bio": [
+					"Curitibano campeão peso-pena do LFA, que venceu por decisão na luta principal da última semana do Contender Series 2026."
+				]
+			},
+			{
+				"nome": "Nicholas",
+				"sobrenome": "Hwende",
+				"apelido": "",
+				"pais": "ZIM",
+				"cartel": "11-3-0",
+				"org": "brave",
+				"altura": 170,
+				"campeao": false,
+				"estilo": "mma",
+				"estilo2": "boxe",
+				"perfil": "cardio+",
+				"nocautes": 3,
+				"finalizacoes": 2,
+				"bio": [
+					"Zimbabuano que conquistou o cinturão peso-pena do Brave CF em maio de 2026 ao finalizar Omar Solomanov no quinto round."
+				]
+			},
+			{
+				"nome": "Yryskeldi",
+				"sobrenome": "Duisheev",
+				"apelido": "Kyrgyz Finisher",
+				"pais": "KGZ",
+				"cartel": "13-0-0",
+				"org": "roadfc",
+				"nascimento": 2001,
+				"mes": 9,
+				"altura": 168,
+				"campeao": true,
+				"perfil": "finalizacao++",
+				"nocautes": 3,
+				"finalizacoes": 8,
+				"promessa": true,
+				"bio": [
+					"Quirguiz invicto de Osh, campeão peso-pena do Road FC desde dezembro de 2025."
+				]
+			},
+			{
+				"nome": "Kazuki",
+				"sobrenome": "Aimoto",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "10-0-0",
+				"org": "rizin",
+				"nascimento": 2001,
+				"mes": 1,
+				"altura": 175,
+				"campeao": false,
+				"perfil": "potencia++",
+				"nocautes": 8,
+				"promessa": true,
+				"bio": [
+					"Japonês invicto de Mito, revelado no Deep, com oito vitórias por nocaute e estreia no RIZIN em 2026."
+				]
+			},
+			{
+				"nome": "Ullubiy",
+				"sobrenome": "Amirzhanov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "8-0-0",
+				"org": "uaew",
+				"campeao": false,
+				"perfil": "finalizacao++",
+				"nocautes": 2,
+				"finalizacoes": 6,
+				"promessa": true,
+				"bio": [
+					"Russo invicto que soma quatro vitórias no UAE Warriors, seis delas por finalização na carreira."
+				]
+			},
+			{
+				"nome": "Irvin",
+				"sobrenome": "Amaya",
+				"apelido": "The Storm",
+				"pais": "MEX",
+				"cartel": "13-5-0",
+				"org": "lux",
+				"nascimento": 1995,
+				"mes": 11,
+				"altura": 178,
+				"campeao": false,
+				"perfil": "potencia+ chutes+",
+				"nocautes": 5,
+				"finalizacoes": 1,
+				"bio": [
+					"Peso-pena de Nuevo León com quatro vitórias seguidas no LUX, a última por decisão em cinco rounds sobre Alejandro Corrales."
+				]
+			},
+			{
+				"nome": "Josh",
+				"sobrenome": "O'Connor",
+				"apelido": "",
+				"pais": "WAL",
+				"cartel": "10-0-1",
+				"org": "ares",
+				"nascimento": 1998,
+				"mes": 11,
+				"altura": 168,
+				"campeao": true,
+				"perfil": "potencia+",
+				"nocautes": 5,
+				"finalizacoes": 3,
+				"promessa": true,
+				"bio": [
+					"Galês de Swansea, campeão peso-pena do ARES e invicto em 11 lutas, empatou com Fabacary Diatta em setembro de 2026."
+				]
+			},
+			{
+				"nome": "Akbarjon",
+				"sobrenome": "Islomboev",
+				"apelido": "",
+				"pais": "UZB",
+				"cartel": "9-2-0",
+				"org": "lfa",
+				"nascimento": 1999,
+				"mes": 4,
+				"altura": 180,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 4,
+				"finalizacoes": 4,
+				"promessa": true,
+				"bio": [
+					"Uzbeque de Namangan com passagem pelo UAE Warriors, finalizou Elvis Silva no primeiro round do LFA 240."
+				]
+			},
+			{
+				"nome": "Chris",
+				"sobrenome": "Mecate",
+				"apelido": "",
+				"pais": "USA",
+				"cartel": "13-3-0",
+				"org": "lfa",
+				"nascimento": 1992,
+				"mes": 12,
+				"altura": 175,
+				"campeao": false,
+				"perfil": "cardio+",
+				"nocautes": 4,
+				"finalizacoes": 2,
+				"bio": [
+					"Californiano de Downey, perdeu para Erick Visconde em 2025 e voltou a vencer na luta principal do LFA 239, contra Manuel Exposito."
+				]
+			},
+			{
+				"nome": "Abbas",
+				"sobrenome": "Abasov",
+				"apelido": "",
+				"pais": "TKM",
+				"cartel": "7-1-0",
+				"org": "lfa",
+				"nascimento": 1998,
+				"mes": 2,
+				"altura": 173,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 2,
+				"finalizacoes": 3,
+				"promessa": true,
+				"bio": [
+					"Turcomeno radicado em Minnesota e atleta da American Top Team, venceu três seguidas no LFA, a última finalizando Lucas Ganin no LFA 247."
+				]
+			},
+			{
+				"nome": "Gustavo",
+				"sobrenome": "Pintos",
+				"apelido": "El Plena",
+				"pais": "URU",
+				"cartel": "11-1-0",
+				"org": "lfa",
+				"nascimento": 1992,
+				"mes": 3,
+				"altura": 178,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 7,
+				"finalizacoes": 0,
+				"bio": [
+					"Uruguaio, perdeu por decisão dividida para Erick Visconde na disputa do cinturão dos penas no LFA 232 e venceu Carlos Soares no LFA 241."
+				]
+			},
+			{
+				"nome": "Elias",
+				"sobrenome": "Rodriguez",
+				"apelido": "",
+				"pais": "USA",
+				"cartel": "5-0-0",
+				"org": "lfa",
+				"altura": 183,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 3,
+				"finalizacoes": 1,
+				"promessa": true,
+				"bio": [
+					"Peso-pena do Colorado, fez todas as cinco lutas profissionais no LFA e segue invicto, a última por decisão sobre Romello Union no LFA 242."
+				]
+			},
+			{
+				"nome": "Solomon",
+				"sobrenome": "Simon",
+				"apelido": "King",
+				"pais": "IRL",
+				"cartel": "8-2-0",
+				"org": "cw",
+				"nascimento": 1995,
+				"mes": 7,
+				"altura": 170,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 5,
+				"finalizacoes": 3,
+				"bio": [
+					"Irlandês de Waterford que ganhou o cinturão pena do Cage Warriors em novembro de 2025, perdeu para Nik Bagley em fevereiro de 2026 e passou a lutar no peso leve."
+				]
+			},
+			{
+				"nome": "Alexander",
+				"sobrenome": "Lööf",
+				"apelido": "",
+				"pais": "SWE",
+				"cartel": "9-5-0",
+				"org": "cw",
+				"nascimento": 1998,
+				"mes": 2,
+				"altura": 173,
+				"campeao": false,
+				"perfil": "cardio+",
+				"nocautes": 3,
+				"finalizacoes": 0,
+				"bio": [
+					"Pena sueco de Västerås que venceu Aiden Lee e Alexander O'Sullivan no Cage Warriors e perdeu por decisão para Oscar Ownsworth em novembro de 2026."
+				]
+			},
+			{
+				"nome": "Jake",
+				"sobrenome": "McHugh",
+				"apelido": "",
+				"pais": "ENG",
+				"cartel": "5-1-0",
+				"org": "cw",
+				"altura": 178,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 2,
+				"finalizacoes": 2,
+				"promessa": true,
+				"bio": [
+					"Pena da Next Generation de Liverpool, com passagem pelo Oktagon, que se recuperou de um nocaute em março de 2026 com duas vitórias, a última em 14 segundos."
+				]
+			},
+			{
+				"nome": "Aiden",
+				"sobrenome": "Lee",
+				"apelido": "",
+				"pais": "ENG",
+				"cartel": "16-11-0",
+				"org": "cw",
+				"nascimento": 1995,
+				"mes": 4,
+				"altura": 183,
+				"campeao": false,
+				"estilo": "bjj",
+				"perfil": "finalizacao++ por_baixo+",
+				"nocautes": 2,
+				"finalizacoes": 12,
+				"bio": [
+					"Pena da Fearless MMA, de Birmingham, com 12 vitórias por finalização, que disputou o cinturão contra Nik Bagley em junho de 2026 e foi finalizado no terceiro round."
+				]
+			},
+			{
+				"nome": "Kenny",
+				"sobrenome": "Mokhonoana",
+				"apelido": "Black Diamond",
+				"pais": "IRL",
+				"cartel": "8-3-0",
+				"org": "cw",
+				"nascimento": 1997,
+				"mes": 1,
+				"altura": 183,
+				"campeao": false,
+				"perfil": "cardio+",
+				"nocautes": 1,
+				"finalizacoes": 4,
+				"bio": [
+					"Ex-Bellator da C-MAC, de Dublin, que venceu três seguidas no Cage Warriors, a última por decisão sobre o ex-campeão Solomon Simon em setembro de 2026."
+				]
+			},
+			{
+				"nome": "Bruno",
+				"sobrenome": "Souza",
+				"apelido": "Tiger",
+				"pais": "BRA",
+				"cartel": "16-4-0",
+				"org": "cw",
+				"nascimento": 1996,
+				"mes": 3,
+				"altura": 178,
+				"campeao": false,
+				"perfil": "cardio+",
+				"nocautes": 1,
+				"finalizacoes": 3,
+				"bio": [
+					"Paraense da Cobra Team, com passagem pelo A1 Combat nos Estados Unidos, que desafiou Nik Bagley pelo cinturão pena em novembro de 2026; a luta terminou sem resultado após chute baixo acidental."
+				]
+			},
+			{
+				"nome": "Oscar",
+				"sobrenome": "Ownsworth",
+				"apelido": "Ginger Fury",
+				"pais": "ENG",
+				"cartel": "11-5-1",
+				"org": "cw",
+				"altura": 185,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 4,
+				"finalizacoes": 3,
+				"bio": [
+					"Pena da Manchester Top Team, ex-PFL Europe e Bellator, que somou três vitórias seguidas em 2026, a última por decisão sobre Alexander Lööf no Cage Warriors 214."
+				]
+			},
+			{
+				"nome": "Omar",
+				"sobrenome": "Solomanov",
+				"apelido": "",
+				"pais": "UKR",
+				"cartel": "14-4-0",
+				"org": "brave",
+				"nascimento": 1992,
+				"mes": 11,
+				"altura": 175,
+				"campeao": false,
+				"perfil": "potencia+ cardio+",
+				"nocautes": 8,
+				"finalizacoes": 3,
+				"bio": [
+					"Ucraniano de Odessa, foi campeão interino dos penas do Brave CF em 2025 e perdeu a unificação para Nicholas Hwende por finalização no quinto round em maio de 2026."
+				]
+			},
+			{
+				"nome": "Rauan",
+				"sobrenome": "Bekbolat",
+				"apelido": "Shymyr",
+				"pais": "KAZ",
+				"cartel": "12-4-2",
+				"org": "brave",
+				"altura": 183,
+				"campeao": false,
+				"perfil": "potencia+ finalizacao+",
+				"nocautes": 8,
+				"finalizacoes": 4,
+				"bio": [
+					"Pena cazaque de 1,83 m, nunca venceu por decisão e dividiu duas lutas com Omar Solomanov no Brave CF, incluindo a disputa do cinturão interino de 2025."
+				]
+			},
+			{
+				"nome": "Owais",
+				"sobrenome": "Yaqoob",
+				"apelido": "",
+				"pais": "IND",
+				"cartel": "6-1-0",
+				"org": "brave",
+				"altura": 170,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 4,
+				"finalizacoes": 0,
+				"promessa": true,
+				"bio": [
+					"Indiano da Caxemira, ganhou as três lutas no Brave CF por nocaute técnico no primeiro round entre setembro de 2025 e agosto de 2026."
+				]
+			},
+			{
+				"nome": "Sylvester",
+				"sobrenome": "Chipfumbu",
+				"apelido": "Gladiator",
+				"pais": "ZIM",
+				"cartel": "14-6-1",
+				"org": "uaew",
+				"nascimento": 1991,
+				"mes": 10,
+				"altura": 170,
+				"campeao": false,
+				"perfil": "cardio+",
+				"nocautes": 5,
+				"finalizacoes": 1,
+				"bio": [
+					"Zimbabuano que venceu Ali AlQaisi em luta de título dos penas no UAE Warriors 61, em 2025, e está invicto em cinco lutas seguidas na organização."
+				]
+			},
+			{
+				"nome": "Sundet",
+				"sobrenome": "Aytkul",
+				"apelido": "",
+				"pais": "KAZ",
+				"cartel": "13-3-0",
+				"org": "uaew",
+				"nascimento": 1998,
+				"mes": 11,
+				"altura": 180,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 5,
+				"finalizacoes": 7,
+				"bio": [
+					"Pena cazaque de Shymkent, venceu duas vezes no UAE Warriors antes de ser finalizado por Maycon Alcino no UAE Warriors 74."
+				]
+			},
+			{
+				"nome": "Kurban",
+				"sobrenome": "Zainukov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "6-0-0",
+				"org": "uaew",
+				"nascimento": 1999,
+				"mes": 3,
+				"altura": 173,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 3,
+				"finalizacoes": 3,
+				"promessa": true,
+				"bio": [
+					"Invicto da região de Leningrado, finalizou nas duas lutas que fez no UAE Warriors em 2025 e nunca venceu por decisão."
+				]
+			},
+			{
+				"nome": "Asyljan",
+				"sobrenome": "Tasket",
+				"apelido": "",
+				"pais": "KAZ",
+				"cartel": "11-3-0",
+				"org": "alash",
+				"nascimento": 1997,
+				"mes": 12,
+				"altura": 170,
+				"campeao": false,
+				"perfil": "potencia+ finalizacao+",
+				"nocautes": 5,
+				"finalizacoes": 5,
+				"bio": [
+					"Pena de Almaty, devolveu a derrota para Alexey Meshkov com nocaute no quarto round na luta principal do Brave CF 105 / Alash Pride 123 e finalizou Nurtilek Jalynbekov no Alash Pride 136."
+				]
 			}
 		],
 		"M61": [
@@ -5830,6 +7595,255 @@
 				"cartel": "2-3-0",
 				"org": "oktagon",
 				"altura": 165
+			},
+			{
+				"nome": "Weslley",
+				"sobrenome": "Maia",
+				"apelido": "Magic",
+				"pais": "BRA",
+				"cartel": "12-7-0",
+				"org": "cw",
+				"altura": 170,
+				"campeao": true,
+				"perfil": "finalizacao+",
+				"nocautes": 5,
+				"finalizacoes": 4,
+				"bio": [
+					"Brasileiro de Boa Vista radicado em Londres, campeão peso-galo do Cage Warriors desde março de 2026."
+				]
+			},
+			{
+				"nome": "Rafael",
+				"sobrenome": "Pereira",
+				"apelido": "Mini Man",
+				"pais": "BRA",
+				"cartel": "16-4-0",
+				"org": "lfa",
+				"nascimento": 1997,
+				"mes": 7,
+				"altura": 168,
+				"campeao": true,
+				"perfil": "cardio+",
+				"nocautes": 4,
+				"finalizacoes": 5,
+				"bio": [
+					"Mineiro de Sete Lagoas, campeão peso-galo do LFA desde setembro de 2026, em sequência de quatro vitórias."
+				]
+			},
+			{
+				"nome": "Aboubakar",
+				"sobrenome": "Younousov",
+				"apelido": "Thorin",
+				"pais": "FRA",
+				"cartel": "9-0-0",
+				"org": "ares",
+				"nascimento": 2000,
+				"mes": 1,
+				"altura": 168,
+				"campeao": true,
+				"perfil": "potencia+",
+				"nocautes": 4,
+				"finalizacoes": 2,
+				"promessa": true,
+				"bio": [
+					"Francês invicto da MMA Factory, campeão peso-galo do Ares, que venceu o veterano do UFC Tyson Nam em outubro de 2026."
+				]
+			},
+			{
+				"nome": "Marcos",
+				"sobrenome": "Breno",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "17-4-0",
+				"org": "lfa",
+				"nascimento": 1997,
+				"mes": 12,
+				"altura": 165,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 9,
+				"finalizacoes": 6,
+				"bio": [
+					"Amazonense da Teixeira MMA, ex-Bellator e PFL, nocauteou Shuya Kamikubo em 21 segundos e finalizou Eduardo Torres na luta principal do LFA 247."
+				]
+			},
+			{
+				"nome": "Rafael",
+				"sobrenome": "do Nascimento",
+				"apelido": "Mulisha",
+				"pais": "BRA",
+				"cartel": "13-3-0",
+				"org": "lfa",
+				"nascimento": 1991,
+				"mes": 11,
+				"altura": 170,
+				"campeao": false,
+				"perfil": "finalizacao++",
+				"nocautes": 1,
+				"finalizacoes": 9,
+				"bio": [
+					"Mato-grossense radicado na Califórnia, venceu Shuya Kamikubo na luta principal do LFA 227 e depois finalizou Lewis McGrillen-Evans em card da PFL."
+				]
+			},
+			{
+				"nome": "Macksom",
+				"sobrenome": "Lee",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "10-1-0",
+				"org": "lfa",
+				"nascimento": 1999,
+				"mes": 1,
+				"altura": 185,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 4,
+				"finalizacoes": 4,
+				"promessa": true,
+				"bio": [
+					"Paranaense de Campo Mourão, perdeu por pontos no Contender Series de 2025 e voltou a vencer na luta principal do LFA 237, contra Carlos Tardio."
+				]
+			},
+			{
+				"nome": "Vinicius",
+				"sobrenome": "Pires",
+				"apelido": "Bad Boy Killer",
+				"pais": "BRA",
+				"cartel": "12-3-0",
+				"org": "lfa",
+				"nascimento": 1996,
+				"mes": 12,
+				"altura": 175,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 1,
+				"finalizacoes": 5,
+				"bio": [
+					"Ex-campeão peso-galo do LFA, natural de Sumaré (SP), perdeu o título para Artem Belakh em 2025 e foi nocauteado por Rafael Pereira na disputa do cinturão vago no LFA 241."
+				]
+			},
+			{
+				"nome": "Ollie",
+				"sobrenome": "Sarwa",
+				"apelido": "",
+				"pais": "ENG",
+				"cartel": "10-1-0",
+				"org": "cw",
+				"altura": 175,
+				"campeao": false,
+				"perfil": "potencia+ cardio+",
+				"nocautes": 8,
+				"finalizacoes": 0,
+				"promessa": true,
+				"bio": [
+					"Galo de Stevenage, da Force MMA, cuja única derrota veio na decisão de cinco rounds pelo cinturão vago contra Weslley Maia em março de 2026; depois emendou dois nocautes no primeiro round."
+				]
+			},
+			{
+				"nome": "Jack",
+				"sobrenome": "Foote",
+				"apelido": "The Foot Soldier",
+				"pais": "SCO",
+				"cartel": "4-0-0",
+				"org": "cw",
+				"nascimento": 2001,
+				"mes": 4,
+				"altura": 175,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 0,
+				"finalizacoes": 4,
+				"promessa": true,
+				"bio": [
+					"Galo de Falkirk, da Urban Guerrillas, invicto no Cage Warriors com quatro finalizações em quatro lutas, a última no primeiro round em dezembro de 2026."
+				]
+			},
+			{
+				"nome": "Rony",
+				"sobrenome": "Henrique",
+				"apelido": "Ratinho",
+				"pais": "BRA",
+				"cartel": "24-16-1",
+				"org": "cw",
+				"nascimento": 1994,
+				"mes": 3,
+				"altura": 168,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 12,
+				"finalizacoes": 4,
+				"bio": [
+					"Brasiliense da Strikers MMA com mais de 40 lutas, que dividiu 2026 entre Cage Warriors, UAE Warriors e eventos no Brasil e venceu Damiano Scogna em Newcastle."
+				]
+			},
+			{
+				"nome": "Lasha",
+				"sobrenome": "Abramishvili",
+				"apelido": "",
+				"pais": "GEO",
+				"cartel": "13-2-1",
+				"org": "brave",
+				"altura": 168,
+				"campeao": false,
+				"perfil": "potencia+",
+				"bio": [
+					"Galo georgiano radicado em Magdeburg, na Alemanha, está 5-0 no Brave CF e venceu o ex-desafiante do ONE Stephen Loman por decisão no Brave CF 108."
+				]
+			},
+			{
+				"nome": "Peter",
+				"sobrenome": "Danesoe",
+				"apelido": "The Asian Viking",
+				"pais": "THA",
+				"cartel": "11-4-0",
+				"org": "uaew",
+				"nascimento": 2000,
+				"mes": 9,
+				"altura": 175,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 6,
+				"finalizacoes": 3,
+				"promessa": true,
+				"bio": [
+					"Galo baseado em Chiang Mai que passou pelo Road to UFC em 2025 e venceu Ali Taleb e Farkhod Kudratov no UAE Warriors em 2026."
+				]
+			},
+			{
+				"nome": "Demarte",
+				"sobrenome": "Pena",
+				"apelido": "The Wolf",
+				"pais": "RSA",
+				"cartel": "16-4-0",
+				"org": "uaew",
+				"nascimento": 1989,
+				"mes": 9,
+				"altura": 170,
+				"campeao": false,
+				"perfil": "cardio+",
+				"nocautes": 2,
+				"finalizacoes": 2,
+				"bio": [
+					"Veterano sul-africano de Joanesburgo, disputou o cinturão dos galos do UAE Warriors em outubro de 2025 e perdeu para Asaf Chopurov."
+				]
+			},
+			{
+				"nome": "Reece",
+				"sobrenome": "McLaren",
+				"apelido": "Lightning",
+				"pais": "AUS",
+				"cartel": "19-10-0",
+				"org": "uaew",
+				"nascimento": 1991,
+				"mes": 9,
+				"altura": 168,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 4,
+				"finalizacoes": 9,
+				"bio": [
+					"Australiano da Gold Coast com longa passagem pelo ONE, estreou no UAE Warriors com vitória sobre Yamato Fujita e foi nocauteado por Asaf Chopurov na disputa do título em 2026."
+				]
 			}
 		],
 		"M57": [
@@ -6566,6 +8580,382 @@
 				"pais": "JPN",
 				"cartel": "5-7-0",
 				"org": "rizin"
+			},
+			{
+				"nome": "Nicolas",
+				"sobrenome": "Leblond",
+				"apelido": "",
+				"pais": "FRA",
+				"cartel": "13-4-0",
+				"org": "cw",
+				"altura": 168,
+				"campeao": true,
+				"perfil": "finalizacao+ cardio+",
+				"nocautes": 3,
+				"finalizacoes": 6,
+				"bio": [
+					"Francês de Massy, campeão peso-mosca do Cage Warriors desde dezembro de 2025, título conquistado com finalização no quinto round."
+				]
+			},
+			{
+				"nome": "Jawany",
+				"sobrenome": "Scott",
+				"apelido": "",
+				"pais": "ENG",
+				"cartel": "9-2-0",
+				"org": "cw",
+				"nascimento": 1997,
+				"mes": 2,
+				"altura": 165,
+				"campeao": true,
+				"perfil": "cardio+",
+				"nocautes": 2,
+				"finalizacoes": 2,
+				"promessa": true,
+				"bio": [
+					"Londrino da Great Britain Top Team, campeão interino peso-mosca do Cage Warriors desde novembro de 2026."
+				]
+			},
+			{
+				"nome": "Muhammad",
+				"sobrenome": "Mokaev",
+				"apelido": "The Punisher",
+				"pais": "ENG",
+				"cartel": "17-0-0",
+				"org": "brave",
+				"nascimento": 2000,
+				"mes": 7,
+				"altura": 175,
+				"campeao": true,
+				"estilo": "mma",
+				"estilo2": "wrestling",
+				"perfil": "queda++ por_cima+ cardio+",
+				"nocautes": 4,
+				"finalizacoes": 7,
+				"bio": [
+					"Invicto nascido no Daguestão e criado em Manchester, ex-UFC, campeão peso-mosca do Brave CF desde novembro de 2025."
+				]
+			},
+			{
+				"nome": "Paulino",
+				"sobrenome": "Siller",
+				"apelido": "Cuate",
+				"pais": "MEX",
+				"cartel": "18-3-0",
+				"org": "lux",
+				"nascimento": 1998,
+				"mes": 6,
+				"altura": 157,
+				"campeao": false,
+				"perfil": "finalizacao+ cardio+",
+				"nocautes": 2,
+				"finalizacoes": 7,
+				"bio": [
+					"Mexicano de Saltillo que tomou o cinturão peso-mosca do LUX de Jorge Calvo em fevereiro de 2026 e o defendeu contra Gabriel Urbino em outubro."
+				]
+			},
+			{
+				"nome": "Wagner",
+				"sobrenome": "Reis",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "11-4-0",
+				"org": "jungle",
+				"nascimento": 1994,
+				"mes": 6,
+				"altura": 170,
+				"campeao": true,
+				"perfil": "potencia+ chutes+",
+				"nocautes": 7,
+				"finalizacoes": 1,
+				"bio": [
+					"Mineiro de Nova Era, campeão peso-mosca do Jungle Fight, defendeu o cinturão contra o invicto Luiz Henrique da Silva no Jungle Fight 158, em dezembro de 2026."
+				]
+			},
+			{
+				"nome": "Temerlan",
+				"sobrenome": "Azizov",
+				"apelido": "",
+				"pais": "FRA",
+				"cartel": "5-0-0",
+				"org": "ares",
+				"nascimento": 1997,
+				"mes": 7,
+				"altura": 160,
+				"campeao": true,
+				"perfil": "finalizacao+",
+				"finalizacoes": 3,
+				"promessa": true,
+				"bio": [
+					"Peso-mosca invicto da MMA Factory, campeão do ARES após finalizar Batsukh Uuganbayar no quarto round, em dezembro de 2025."
+				]
+			},
+			{
+				"nome": "Chance",
+				"sobrenome": "Ikei",
+				"apelido": "The Typhoon",
+				"pais": "USA",
+				"cartel": "8-1-0",
+				"org": "lfa",
+				"altura": 168,
+				"campeao": false,
+				"perfil": "cardio+",
+				"nocautes": 2,
+				"finalizacoes": 2,
+				"promessa": true,
+				"bio": [
+					"Peso-mosca do MMA Lab, no Arizona, soma cinco vitórias no LFA, a última por decisão dividida sobre Agapito Orozco no LFA 247."
+				]
+			},
+			{
+				"nome": "Devon",
+				"sobrenome": "Lozej",
+				"apelido": "The Dream",
+				"pais": "CAN",
+				"cartel": "9-4-0",
+				"org": "lfa",
+				"nascimento": 1993,
+				"mes": 5,
+				"altura": 173,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 4,
+				"finalizacoes": 2,
+				"bio": [
+					"Canadense de Thunder Bay, encabeçou o LFA 242 e foi nocauteado por chute na cabeça de Davi Bittencourt."
+				]
+			},
+			{
+				"nome": "Davi",
+				"sobrenome": "Bittencourt",
+				"apelido": "O Black",
+				"pais": "BRA",
+				"cartel": "17-4-0",
+				"org": "lfa",
+				"nascimento": 1994,
+				"mes": 10,
+				"altura": 165,
+				"campeao": false,
+				"perfil": "finalizacao+ potencia+",
+				"nocautes": 7,
+				"finalizacoes": 7,
+				"bio": [
+					"Baiano de Olindina, passou pelo Contender Series em 2023 e voltou em setembro de 2026 nocauteando Devon Lozej com chute na cabeça no LFA 242."
+				]
+			},
+			{
+				"nome": "Oscar",
+				"sobrenome": "Jurado Sánchez",
+				"apelido": "The Shank",
+				"pais": "USA",
+				"cartel": "7-2-0",
+				"org": "lfa",
+				"nascimento": 1997,
+				"mes": 1,
+				"altura": 173,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 4,
+				"finalizacoes": 2,
+				"bio": [
+					"Peso-mosca de Chicago, venceu as três lutas que fez no LFA em 2026, incluindo um nocaute com chute na cabeça em 15 segundos no LFA 231."
+				]
+			},
+			{
+				"nome": "Jordan",
+				"sobrenome": "Molinari",
+				"apelido": "Slick",
+				"pais": "ENG",
+				"cartel": "4-2-0",
+				"org": "cw",
+				"nascimento": 1993,
+				"mes": 9,
+				"altura": 163,
+				"campeao": false,
+				"perfil": "cardio+",
+				"nocautes": 0,
+				"finalizacoes": 0,
+				"bio": [
+					"Peso-mosca da Next Generation de Liverpool cujas seis lutas profissionais terminaram na decisão dos juízes, com três vitórias seguidas no Cage Warriors Unplugged entre 2025 e 2026."
+				]
+			},
+			{
+				"nome": "Willians",
+				"sobrenome": "Nogueira",
+				"apelido": "Jubila",
+				"pais": "BRA",
+				"cartel": "9-4-0",
+				"org": "cw",
+				"nascimento": 1999,
+				"mes": 8,
+				"altura": 168,
+				"campeao": false,
+				"estilo": "bjj",
+				"perfil": "finalizacao++",
+				"nocautes": 0,
+				"finalizacoes": 6,
+				"bio": [
+					"Paulistano da Team Lucas Mineiro que chegou ao Cage Warriors com três finalizações seguidas no Jungle Fight e perdeu por decisão unânime para Jawany Scott na disputa do cinturão interino dos moscas, em novembro de 2026."
+				]
+			},
+			{
+				"nome": "Joe",
+				"sobrenome": "Fields",
+				"apelido": "The Butcher",
+				"pais": "ENG",
+				"cartel": "8-0-0",
+				"org": "cw",
+				"nascimento": 2001,
+				"mes": 6,
+				"altura": 170,
+				"campeao": false,
+				"nocautes": 2,
+				"finalizacoes": 3,
+				"promessa": true,
+				"bio": [
+					"Peso-mosca invicto de Hull, da Middlesbrough Fight Academy, com seis vitórias no Cage Warriors desde 2024, a mais recente por mata-leão em novembro de 2026."
+				]
+			},
+			{
+				"nome": "Dias",
+				"sobrenome": "Yerengaipov",
+				"apelido": "Son of the Steppes",
+				"pais": "KAZ",
+				"cartel": "20-3-0",
+				"org": "brave",
+				"nascimento": 1995,
+				"mes": 4,
+				"altura": 163,
+				"campeao": false,
+				"perfil": "cardio+",
+				"nocautes": 6,
+				"finalizacoes": 7,
+				"bio": [
+					"Cazaque de Ekibastuz, está invicto em quatro lutas no Brave CF, com vitórias por decisão sobre Bairam Shammadov e Ryskulbek Ibraimov."
+				]
+			},
+			{
+				"nome": "Magomed",
+				"sobrenome": "Idrisov",
+				"apelido": "",
+				"pais": "BHR",
+				"cartel": "12-2-0",
+				"org": "brave",
+				"nascimento": 1993,
+				"mes": 9,
+				"altura": 173,
+				"campeao": false,
+				"perfil": "cardio+",
+				"bio": [
+					"Lutador do Bahrein que desceu para o peso-mosca e venceu Marciano Ferreira por decisão na luta principal do Brave CF 101, em novembro de 2025."
+				]
+			},
+			{
+				"nome": "Bidzina",
+				"sobrenome": "Gavashelishvili",
+				"apelido": "",
+				"pais": "GEO",
+				"cartel": "15-4-0",
+				"org": "brave",
+				"nascimento": 1998,
+				"mes": 6,
+				"altura": 168,
+				"campeao": false,
+				"perfil": "cardio+ finalizacao+",
+				"nocautes": 1,
+				"finalizacoes": 6,
+				"bio": [
+					"Peso-mosca georgiano de Rustavi, venceu Alperen Karabulut e Luthando Biko por decisão unânime nas duas últimas aparições no Brave CF."
+				]
+			},
+			{
+				"nome": "Mohamed",
+				"sobrenome": "Alsameea",
+				"apelido": "",
+				"pais": "BHR",
+				"cartel": "6-1-0",
+				"org": "brave",
+				"altura": 165,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 5,
+				"finalizacoes": 0,
+				"promessa": true,
+				"bio": [
+					"Lutador do Bahrein formado na KHK MMA, fez quatro vitórias seguidas entre 2024 e 2026, três delas no Brave CF."
+				]
+			},
+			{
+				"nome": "Muhidin",
+				"sobrenome": "Abubakar",
+				"apelido": "The Captain",
+				"pais": "SOM",
+				"cartel": "14-1-0",
+				"org": "uaew",
+				"nascimento": 1998,
+				"mes": 12,
+				"altura": 168,
+				"campeao": true,
+				"perfil": "potencia+ cardio+",
+				"nocautes": 7,
+				"finalizacoes": 3,
+				"bio": [
+					"Somali de Baraawe, unificou o cinturão dos moscas do UAE Warriors ao vencer Iago Ribeiro em cinco rounds em outubro de 2025 e depois venceu três vezes em eventos no Brasil."
+				]
+			},
+			{
+				"nome": "Abdurahman",
+				"sobrenome": "Nasrutdinov",
+				"apelido": "",
+				"pais": "SWE",
+				"cartel": "5-1-0",
+				"org": "uaew",
+				"altura": 168,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 5,
+				"finalizacoes": 0,
+				"promessa": true,
+				"bio": [
+					"Peso-mosca do Västerås Fight Club, na Suécia, venceu as cinco lutas profissionais por nocaute, a última com soco no corpo no UAE Warriors 61."
+				]
+			},
+			{
+				"nome": "Ata",
+				"sobrenome": "Atdayev",
+				"apelido": "",
+				"pais": "TKM",
+				"cartel": "7-0-0",
+				"org": "uaew",
+				"nascimento": 1997,
+				"mes": 9,
+				"altura": 165,
+				"campeao": false,
+				"nocautes": 2,
+				"finalizacoes": 2,
+				"promessa": true,
+				"bio": [
+					"Peso-mosca invicto do Turcomenistão, voltou em 2026 depois de quase cinco anos parado e venceu três vezes seguidas no UAE Warriors."
+				]
+			},
+			{
+				"nome": "Rashid",
+				"sobrenome": "Vagabov",
+				"apelido": "Rambo",
+				"pais": "RUS",
+				"cartel": "16-2-0",
+				"org": "uaew",
+				"nascimento": 1998,
+				"mes": 6,
+				"altura": 170,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 5,
+				"finalizacoes": 5,
+				"promessa": true,
+				"bio": [
+					"Peso-mosca de Moscou que venceu no Contender Series de 2025 sem levar contrato e voltou ao UAE Warriors com duas vitórias em 2026, a última por twister."
+				]
 			}
 		],
 		"F61": [
@@ -6687,6 +9077,26 @@
 				"nascimento": 1997,
 				"mes": 11,
 				"altura": 170
+			},
+			{
+				"nome": "Emily",
+				"sobrenome": "Martins",
+				"apelido": "Galega",
+				"pais": "BRA",
+				"cartel": "5-1-0",
+				"org": "cffc",
+				"nascimento": 2004,
+				"mes": 4,
+				"altura": 175,
+				"campeao": true,
+				"estilo": "bjj",
+				"estilo2": "mma",
+				"perfil": "finalizacao++",
+				"finalizacoes": 5,
+				"promessa": true,
+				"bio": [
+					"Cearense campeã mundial de jiu-jítsu que treina na American Top Team e é campeã peso-galo do CFFC."
+				]
 			}
 		],
 		"F57": [
@@ -6760,6 +9170,43 @@
 				"nascimento": 1998,
 				"mes": 3,
 				"altura": 165
+			},
+			{
+				"nome": "Jady",
+				"sobrenome": "Menezes",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "6-1-0",
+				"org": "ares",
+				"nascimento": 1992,
+				"mes": 2,
+				"altura": 160,
+				"campeao": true,
+				"estilo": "kickboxing",
+				"estilo2": "mma",
+				"perfil": "chutes+ potencia+",
+				"nocautes": 3,
+				"finalizacoes": 1,
+				"bio": [
+					"Curitibana ex-campeã de kickboxing do Glory que é campeã peso-mosca do Ares FC, na França."
+				]
+			},
+			{
+				"nome": "Brena",
+				"sobrenome": "Cardozo",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "12-6-0",
+				"org": "jungle",
+				"nascimento": 1994,
+				"mes": 1,
+				"altura": 170,
+				"campeao": true,
+				"perfil": "potencia+",
+				"nocautes": 5,
+				"bio": [
+					"Peso-mosca de São Gonçalo, finalista do GP feminino do Jungle Fight em 2025, nocauteou Amanda Vargas no quarto round do Jungle Fight 153, em julho de 2026."
+				]
 			}
 		],
 		"F52": [
@@ -7001,6 +9448,155 @@
 				"pais": "JPN",
 				"cartel": "6-7-0",
 				"org": "rizin"
+			},
+			{
+				"nome": "Farida",
+				"sobrenome": "Abdueva",
+				"apelido": "",
+				"pais": "KGZ",
+				"cartel": "9-2-0",
+				"org": "uaew",
+				"nascimento": 2004,
+				"mes": 5,
+				"altura": 163,
+				"campeao": true,
+				"perfil": "cardio+",
+				"nocautes": 4,
+				"promessa": true,
+				"bio": [
+					"Quirguiz de 22 anos, semifinalista do Road to UFC 2026 e campeã peso-palha do UAE Warriors desde outubro de 2026."
+				]
+			},
+			{
+				"nome": "Natália",
+				"sobrenome": "Alves",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "9-0-0",
+				"org": "lfa",
+				"nascimento": 2000,
+				"mes": 9,
+				"altura": 152,
+				"campeao": true,
+				"estilo": "mma",
+				"estilo2": "bjj",
+				"perfil": "finalizacao++",
+				"nocautes": 1,
+				"finalizacoes": 5,
+				"promessa": true,
+				"bio": [
+					"Potiguar de Mossoró da equipe Fighting Nerds, invicta em nove lutas profissionais, todas recentes no LFA."
+				]
+			},
+			{
+				"nome": "Laura",
+				"sobrenome": "Vasconcelos",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "6-0-0",
+				"org": "lfa",
+				"nascimento": 2000,
+				"mes": 6,
+				"altura": 163,
+				"campeao": false,
+				"estilo": "mma",
+				"estilo2": "muay_thai",
+				"perfil": "potencia+ chutes+ por_cima+",
+				"nocautes": 5,
+				"promessa": true,
+				"bio": [
+					"Paulistana invicta, campeã peso-palha do Jungle Fight, que estreou no LFA em novembro de 2026 com vitória."
+				]
+			},
+			{
+				"nome": "Melany",
+				"sobrenome": "Gómez",
+				"apelido": "",
+				"pais": "URU",
+				"cartel": "5-1-0",
+				"org": "lux",
+				"nascimento": 2000,
+				"mes": 12,
+				"altura": 160,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 2,
+				"promessa": true,
+				"bio": [
+					"Peso-palha uruguaia de Montevidéu, emendou quatro vitórias e nocauteou Hannah Ramos no LUX 061, em maio de 2026."
+				]
+			},
+			{
+				"nome": "So Yul",
+				"sobrenome": "Kim",
+				"apelido": "",
+				"pais": "KOR",
+				"cartel": "10-2-0",
+				"org": "deep",
+				"nascimento": 1997,
+				"mes": 5,
+				"altura": 160,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 1,
+				"finalizacoes": 6,
+				"bio": [
+					"Peso-palha sul-coreana com passagem pelo ONE, venceu Moeri Suda por decisão no Deep Jewels 55, em novembro de 2026."
+				]
+			},
+			{
+				"nome": "Raiane",
+				"sobrenome": "Vinuto",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "6-2-0",
+				"org": "lfa",
+				"nascimento": 1999,
+				"mes": 7,
+				"altura": 165,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 1,
+				"finalizacoes": 2,
+				"bio": [
+					"Carioca, disputou o cinturão peso-palha do LFA 246 e foi finalizada por Natália Alves com uma chave de braço no primeiro round."
+				]
+			},
+			{
+				"nome": "Nagila",
+				"sobrenome": "Bruna",
+				"apelido": "Goku",
+				"pais": "BRA",
+				"cartel": "8-1-0",
+				"org": "jungle",
+				"nascimento": 1993,
+				"mes": 8,
+				"altura": 160,
+				"campeao": true,
+				"perfil": "potencia+",
+				"nocautes": 4,
+				"finalizacoes": 2,
+				"bio": [
+					"Atleta da Chute Boxe Diego Lima, de Registro (SP), venceu o GP peso-palha do Fight do Milhão e ficou com o cinturão ao parar Bianca Sattelmayer no quarto round do Jungle Fight 156."
+				]
+			},
+			{
+				"nome": "Michele",
+				"sobrenome": "Oliveira",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "6-2-0",
+				"org": "uaew",
+				"nascimento": 1995,
+				"mes": 5,
+				"altura": 163,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 1,
+				"finalizacoes": 3,
+				"bio": [
+					"Baiana de Conceição do Coité, ganhou o cinturão dos palhas do UAE Warriors em novembro de 2025 e o perdeu para Farida Abdueva por decisão em outubro de 2026."
+				]
 			}
 		]
 	}

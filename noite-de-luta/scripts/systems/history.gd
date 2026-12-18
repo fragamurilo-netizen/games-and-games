@@ -677,6 +677,8 @@ static func _settle(w: GameWorld, rows: Array, dyn_end: Dictionary, actives: Dic
 			f.streak = run if first == "V" else (-run if first == "D" else 0)
 		f.retired_week = mini(-2, maxi(ret, f.last_fight_week + 2))
 		f.wear = maxf(f.wear, f.fights() * 0.05)
+		if real:
+			Vida.real_retirement(f, d)
 
 
 ## Hall da Fama de antes do jogo (a turma de cada ano), mais quem a linhagem aposentou cedo.

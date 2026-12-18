@@ -10,10 +10,6 @@ extends RefCounted
 const SIDES := {"octogono": 8, "gaiola": 8, "decagono": 10, "hexagono": 6, "ringue": 4, "circular": 0}
 
 
-## Liga de verdade dos atletas das regionais e do ONE (vida.liga_real) pelo nome em RealOrgs.
-const REAL_LEAGUE := {"one": "ONE Championship", "ksw": "KSW", "oktagon": "Oktagon MMA", "aca": "ACA", "rizin": "RIZIN"}
-
-
 ## A competição do atleta: o UFC de quem tem contrato lá, a liga em que tem contrato, a liga de
 ## verdade das regionais (Mundo real), senão a da luta marcada ou a da última luta. {} quando não
 ## há nada (amador sem liga).
@@ -25,7 +21,7 @@ static func ident_of(w: GameWorld, f: Fighter) -> Dictionary:
 	var lg := Leagues.org_of(f)
 	if lg != "":
 		return Promotions._league_ident(lg)
-	var real := String(REAL_LEAGUE.get(String(f.vida.get("liga_real", "")), ""))
+	var real := RealOrgs.name_of_roster(String(f.vida.get("liga_real", "")))
 	if real != "" and RealOrgs.active():
 		return {"key": "real", "name": real}
 	var b := w.bout(f.bout_id)

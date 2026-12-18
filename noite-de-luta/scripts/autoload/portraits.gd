@@ -13,7 +13,7 @@ extends Node
 ## resolução) ou o desenho da versão anterior, e trocava pelo certo quando ficava pronto.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 76
+const VERSION := 78
 ## No Android os arquivos ficam na pasta de cache do sistema, fora do `user://`: o backup do
 ## Android leva o `user://` inteiro e desiste se passar de 25 MB (e os retratos passam). O sistema
 ## pode limpar essa pasta quando faltar espaço; o retrato só é montado de novo.
@@ -141,8 +141,9 @@ static func spec_of(w: GameWorld, f: Fighter) -> Dictionary:
 			# em memória sem enviar a textura de recuperação ao disco.
 			spec["recovery"] = mark
 			spec["temp"] = true
-	if w != null and Promotions.licensed() and Promotions.on_roster(w, f):
-		spec["studio"] = true
+	# Pose e luz de estúdio para todo lutador desenhado (3.35.0), não só o elenco licenciado:
+	# as telas das outras ligas mostram o mesmo recorte e a mesma luz das fotos oficiais.
+	spec["studio"] = true
 	# Foto oficial guardada no aparelho vale mais que o retrato desenhado, em qualquer tela.
 	if RealPhotos.has_photo(f, w):
 		spec["photo_path"] = RealPhotos.path_of(f)
@@ -566,6 +567,10 @@ static func photo_grade(px: int, rect_size := Vector2.ZERO, spec: Dictionary = {
 	# Miniatura: menos microcontraste (com poucos pixels ele vira serrilhado)
 	m.set_shader_parameter(&"clarity", lerpf(0.3, 0.65, clampf((px - 144.0) / 368.0, 0.0, 1.0)))
 	m.set_shader_parameter(&"grain", 0.012 if px < 200 else 0.02)
+	if spec.get("studio", false) and not spec.get("suit", false):
+		# Revelação das fotos oficiais: mais contraste (sombra densa, luz limpa) e a cor inteira.
+		m.set_shader_parameter(&"contrast", 0.34)
+		m.set_shader_parameter(&"saturation", 1.0)
 	g.material = m
 	return g
 
