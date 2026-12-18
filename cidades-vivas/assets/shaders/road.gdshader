@@ -49,7 +49,11 @@ void fragment() {
 	float s = UV.y;
 	float junction = clamp(UV2.y, 0.0, 1.0);
 	vec2 p = wpos.xz;
-	float fine = vnoise(p * 6.0);
+	// tamanho do pixel no chão: detalhe menor que o pixel some aos poucos (sem chiado de longe)
+	float px = length(fwidth(p));
+	float near6 = 1.0 - smoothstep(0.05, 0.16, px);
+	float near22 = 1.0 - smoothstep(0.015, 0.05, px);
+	float fine = mix(0.5, vnoise(p * 6.0), near6);
 	float mid = fbm(p * 0.25);
 	vec3 col;
 	float rough = 0.85;
@@ -58,9 +62,9 @@ void fragment() {
 	float worn = 0.75 + 0.25 * smoothstep(0.3, 0.7, vnoise(vec2(s * 0.2, x)));
 
 	if (cls == 20) { // calçada: o bairro puxa um material, cada lote (uns 8 m) escolhe o seu
-		float region = hash12(floor(p / 160.0));
-		float lot = hash12(floor(vec2(s, x) / 8.0));
-		float pick = fract(region * 0.62 + lot * 0.38);
+		// o lote vai ao longo da rua (8 m), um de cada lado; sem cortes no meio da calçada
+		float lot = hash12(vec2(floor(s / 8.0), sign(x) * 7.3 + 1.0));
+		float pick = lot;
 		if (pick < 0.46) { // placas de cimento
 			vec2 g = fract(vec2(x, s) / vec2(1.2, 1.2));
 			float joint = 1.0 - smoothstep(0.0, 0.04, min(min(g.x, 1.0 - g.x), min(g.y, 1.0 - g.y)));
@@ -90,7 +94,7 @@ void fragment() {
 		rough = 0.8;
 		h = stripe * 0.3 + fine * 0.2;
 	} else if (cls == 21) { // meio-fio: concreto, granito ou caiado, conforme o quarteirão
-		float stone = hash12(floor(p / 70.0));
+		float stone = hash12(vec2(floor(s / 48.0), sign(x) * 5.1 + 2.0));
 		col = vec3(0.72, 0.71, 0.68);
 		if (stone > 0.72) col = vec3(0.52, 0.53, 0.55);
 		else if (stone > 0.48) col = vec3(0.84, 0.81, 0.7);
@@ -125,16 +129,21 @@ void fragment() {
 		}
 		h = fine;
 	} else { // asfalto
-		float agg = vnoise(p * 22.0);
-		vec3 asph = vec3(0.17, 0.17, 0.18) * (0.85 + 0.3 * agg);
-		float age = hash12(floor(p / 200.0));
-		asph = mix(asph, vec3(0.28, 0.28, 0.27) * (0.85 + 0.3 * agg), age * 0.7);
-		float patch_m = smoothstep(0.66, 0.7, fbm(p * 0.12 + 13.0));
-		asph = mix(asph, vec3(0.12, 0.12, 0.13) * (0.9 + 0.2 * agg), patch_m * 0.8);
-		float crack = smoothstep(0.015, 0.0, abs(fbm(p * 0.7) - 0.5)) * smoothstep(0.4, 0.7, age);
-		asph *= 1.0 - crack * 0.5;
-		float hole = smoothstep(0.8, 0.86, fbm(p * 0.33 + 4.0)) * step(0.5, age);
-		asph = mix(asph, asph * 0.42, hole);
+		// agregado (pedrisco) em duas escalas, que somem quando ficam menores que o pixel
+		float agg = mix(0.5, vnoise(p * 22.0), near22) * 0.6 + fine * 0.4;
+		vec3 asph = vec3(0.19, 0.19, 0.2) * (0.88 + 0.24 * agg);
+		// idade do asfalto muda devagar pelo mapa (antes mudava em quadrados de 200 m, com emenda)
+		float age = smoothstep(0.25, 0.75, vnoise(p / 260.0 + 3.7));
+		asph = mix(asph, vec3(0.3, 0.3, 0.29) * (0.88 + 0.24 * agg), age * 0.6);
+		// manchas suaves de óleo e de asfalto mais escuro, sem borda dura
+		asph *= 0.92 + 0.16 * mid;
+		float patch_m = smoothstep(0.64, 0.74, fbm(p * 0.12 + 13.0));
+		asph = mix(asph, vec3(0.15, 0.15, 0.16) * (0.9 + 0.2 * agg), patch_m * 0.55);
+		// trincas finas, só no asfalto mais velho, e quase da cor dele (antes eram riscos pretos)
+		float crack = smoothstep(0.008, 0.0, abs(fbm(p * 0.7) - 0.5)) * smoothstep(0.7, 0.95, age) * near6;
+		asph *= 1.0 - crack * 0.18;
+		float hole = smoothstep(0.84, 0.88, fbm(p * 0.33 + 4.0)) * step(0.7, age);
+		asph = mix(asph, asph * 0.6, hole);
 		// marcas de pneu (faixas mais escuras onde passam as rodas)
 		float lane_w = 3.5;
 		float track = 0.5 + 0.5 * cos((abs(x) - lane_w * 0.5) / lane_w * 6.2831 * 2.0);
@@ -173,7 +182,7 @@ void fragment() {
 		}
 		rough = mix(0.9, 0.25, cv_wet);
 		col *= 1.0 - cv_wet * 0.2;
-		h = agg * 0.4 + hole * 0.6;
+		h = (agg * 0.4 + hole * 0.6) * near6;
 	}
 	vec3 dpdx = dFdx(VERTEX);
 	vec3 dpdy = dFdy(VERTEX);

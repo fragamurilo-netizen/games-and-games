@@ -41,6 +41,8 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	var t_build := 0
 	var tris_vias := 0
+	var pontas := 0
+	var soltas := 0
 	for k: Vector2i in cells:
 		var tb := Time.get_ticks_usec()
 		var c := WorldCell.build(d, veg, k.x, k.y)
@@ -90,6 +92,43 @@ func _ready() -> void:
 						chao_por_cima += 1
 						if exemplos.size() < 8:
 							exemplos.append("chão por cima: via %d em %.0f, %.0f (%.2f m)" % [int(rd["id"]), p.x, p.z, c._ground(p.x, p.z) - h])
+		# pontas de rua da cidade dentro da célula que não chegam em nenhuma outra via
+		var cr: Array = c._cell_roads
+		for rd: Dictionary in cr:
+			var rc := int(rd["cls"])
+			if not (rc == WorldData.RUA or rc == WorldData.AVENIDA or rc == WorldData.VIELA):
+				continue
+			var rp: PackedVector3Array = rd["pts"]
+			var rf: PackedByteArray = rd["flags"]
+			for ei in 2:
+				var ix := 0 if ei == 0 else rp.size() - 1
+				var e := rp[ix]
+				if not cell_rect.has_point(Vector2(e.x, e.z)) or (rf[ix] & 7) != 0:
+					continue
+				var touch := false
+				for o: Dictionary in cr:
+					if o == rd:
+						continue
+					var op: PackedVector3Array = o["pts"]
+					for j in op.size() - 1:
+						var q := Geometry2D.get_closest_point_to_segment(Vector2(e.x, e.z), Vector2(op[j].x, op[j].z), Vector2(op[j + 1].x, op[j + 1].z))
+						if q.distance_to(Vector2(e.x, e.z)) < 0.6:
+							touch = true
+							break
+					if touch:
+						break
+				pontas += 1
+				if not touch:
+					soltas += 1
+					if OS.get_environment("CV_PONTAS") != "" and soltas % 9 == 1:
+						var dmin := INF
+						for o: Dictionary in cr:
+							if o == rd:
+								continue
+							var op2: PackedVector3Array = o["pts"]
+							for j in op2.size() - 1:
+								dmin = minf(dmin, Geometry2D.get_closest_point_to_segment(Vector2(e.x, e.z), Vector2(op2[j].x, op2[j].z), Vector2(op2[j + 1].x, op2[j + 1].z)).distance_to(Vector2(e.x, e.z)))
+						print("    ponta solta em %.0f, %.0f (classe %d, via mais perto a %.1f m)" % [e.x, e.z, rc, dmin])
 		# calçada (classe 20) com o meio dentro do leito de outra via
 		for t in range(0, g.idx.size(), 3):
 			if g.uv2[g.idx[t]].x != 20.0:
@@ -104,6 +143,7 @@ func _ready() -> void:
 	var ms := Time.get_ticks_msec() - t0
 	print("estradas_test: %d células em %d ms (montar: %.0f ms/célula), %d pontos no eixo das vias, %d triângulos de calçada" % [cells.size(), ms, t_build / 1000.0 / maxf(cells.size(), 1), amostras, tris_calcada])
 	print("  sem leito: %d (%.2f%%)   chão por cima do asfalto: %d   calçada dentro do leito: %d" % [sem_leito, 100.0 * sem_leito / maxf(amostras, 1), chao_por_cima, calcada_no_leito])
+	print("  pontas de rua soltas (sem chegar em outra via): %d de %d" % [soltas, pontas])
 	print("  triângulos das vias: %d (%.0f por célula)" % [tris_vias, tris_vias / maxf(cells.size(), 1)])
 	for e in exemplos:
 		print("  ", e)

@@ -22,6 +22,19 @@ Pedido do dono: corrigir as estradas do mapa que ficavam incompletas e com textu
 
 Fica para depois: medir o quadro no PC de verdade (aqui só dá para rodar com renderização por software); trocar a qualidade dentro do jogo, sem editar o `config.json`.
 
+### Segunda rodada (mesma branch): asfalto, ruas sem saída e acabamento
+
+O dono achou o asfalto ainda ruim, viu ligações e partes do mapa incompletas e detalhes mal feitos.
+
+- **Asfalto** (`road.gdshader`). A idade do asfalto mudava em quadrados de 200 m (emenda reta de cor no meio da rua); agora muda devagar por ruído (`vnoise(p / 260)`). Buraco e remendo bem mais leves, trinca fina e só no asfalto velho, manchas suaves. O pedrisco e o grão some quando fica menor que o pixel (`fwidth`), o que tira o chiado de longe. Calçada: o material muda por lote de 8 m ao longo da rua, de cada lado (antes cortava em diagonal no meio da calçada). Meio-fio: troca a cada 48 m ao longo da rua.
+- **Pintura no cruzamento.** A faixa some onde outra via cruza este leito, pela geometria (`_crossing_at`; a continuação quase paralela da mesma rua não conta). Antes vinha da marca de junção do vértice e a linha da rua atravessava o cruzamento.
+- **Ruas que acabavam no vazio.** Rua e avenida que param de frente para outra via a até 60 m seguem em linha reta até ela (`_ray_end`; viela e terra até 34 m), sem passar por prédio, água, ponte ou túnel. A margem do `_join_dangling` subiu para RAY_MAX + 15 m, para toda célula onde o pedaço novo cai esticar igual. No mapa inteiro há ~4.300 pontas de rua soltas: ~600 têm outra via livre na frente; quase todo o resto é fim de rua de verdade (nada na frente em 60 m).
+- **Rua sem saída.** Vira balão de retorno (`_turnaround`): asfalto mais largo que a rua, meio-fio de pé e calçada em anel; avenida ganha ilha de concreto no meio. Se o balão bater em prédio, fecha em meia-lua como antes.
+- **Fachada** (`facade.gdshader`). Peitoril de concreto embaixo da janela, sombra do recuo no alto e de um lado do vidro, reboco mais liso (a parede parecia empelotada de perto) e grão que some de longe.
+- `estradas_test`: sem leito 0, chão por cima 0, calçada no leito ~900 de 57 mil (sobra em curva fechada e em volta do balão). Triângulos das vias ~4.400 por célula.
+
+Ficou de fora: prédio que fica no meio de uma avenida cortada (o mapa assado tem a avenida interrompida ali; mudar exige assar de novo ou esconder o prédio em todos os sistemas) e os lotes vazios grandes entre os prédios (zoneamento do mapa assado).
+
 ## Entrega seguinte · save, celular, Maré Alta, minijogos
 
 - Save versionado em `user://save/partida.json` (F5 e a cada hora fora dos testes). Continuar na abertura restaura relógio, dinheiro, estrelas, jogador, armas, missões, celular e habilidades. Mortos e feridos voltam; o resto da população sai da semente.

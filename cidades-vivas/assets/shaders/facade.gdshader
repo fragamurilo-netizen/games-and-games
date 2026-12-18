@@ -104,12 +104,14 @@ void fragment() {
 	float v = UV.y;
 	bool wall = abs(NORMAL.y) < 0.5;
 	vec2 wp = wpos.xz + wpos.y;
-	float fine = vnoise(vec2(u, v) * 7.0 + seed * 50.0);
+	// o grão do reboco some quando fica menor que o pixel (de longe a parede chiava)
+	float near7 = 1.0 - smoothstep(0.04, 0.12, max(fwidth(u), fwidth(v)));
+	float fine = mix(0.5, vnoise(vec2(u, v) * 7.0 + seed * 50.0), near7);
 	float mid = vnoise(vec2(u, v) * 0.6 + seed * 13.0);
 	vec3 col = base;
 	float rough = 0.88;
 	float metal = 0.0;
-	float h = fine * 0.2;
+	float h = fine * 0.08; // reboco liso; o grão mais forte deixava a parede empelotada de perto
 	vec3 emit = vec3(0.0);
 
 	// ---------------------------------------------------------------- materiais de base
@@ -284,6 +286,9 @@ void fragment() {
 				// grade (comum em casa e térreo)
 				float bars = step(0.7, fract(wid * 13.0)) * step(fi, 1.0) * step(0.5, abs(fract(wl.x / 0.12) - 0.5) * 2.0 + 0.4);
 				vec3 fc = (st == 5 || st == 6) ? vec3(0.32, 0.22, 0.14) : vec3(0.93, 0.92, 0.9);
+				// sombra da verga no alto do vidro e de um lado (a janela fica recuada na parede)
+				float rec = smoothstep(0.32, 0.0, (wh - 0.07) - wl.y) * 0.45 + smoothstep(0.14, 0.0, wl.x - 0.07) * 0.25;
+				glass *= 1.0 - clamp(rec, 0.0, 0.6);
 				col = mix(glass, fc, max(frame, bars * 0.0));
 				col = mix(col, vec3(0.15), bars * (1.0 - frame) * step(0.6, fract(wl.x / 0.12)));
 				rough = mix(0.08, 0.7, frame);
@@ -291,6 +296,15 @@ void fragment() {
 				vec3 lamp = mix(vec3(1.0, 0.78, 0.48), vec3(0.85, 0.92, 1.0), step(0.75, fract(wid * 5.3)));
 				emit += lamp * lit * cv_night * 1.6 * (1.0 - frame);
 				h = 1.0 - frame;
+			}
+			// peitoril de concreto embaixo da janela, um pouco mais largo que ela
+			if (win < 0.5 && st != 2 && st != 1 && inb > 0.5 && door < 0.5) {
+				float sl = box2(vec2(bu, fv), vec2(bw * 0.5 - ww * 0.5 - 0.1, sill - 0.09), vec2(bw * 0.5 + ww * 0.5 + 0.1, sill));
+				float under = box2(vec2(bu, fv), vec2(bw * 0.5 - ww * 0.5 - 0.05, sill - 0.24), vec2(bw * 0.5 + ww * 0.5 + 0.05, sill - 0.09));
+				if (wid < 0.35 && st == 1) { sl = 0.0; under = 0.0; }
+				col = mix(col, col * 0.86, under * 0.6); // sombra do peitoril
+				col = mix(col, vec3(0.8, 0.79, 0.75) * (0.9 + 0.15 * fine), sl);
+				h = mix(h, 0.9, sl);
 			}
 			if (door > 0.5) {
 				vec3 dc = mix(vec3(0.38, 0.25, 0.16), vec3(0.3, 0.32, 0.34), step(0.5, seed));

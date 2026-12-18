@@ -157,7 +157,8 @@ func _run() -> void:
 				if not seen.has(int(rd["id"])):
 					seen[int(rd["id"])] = true
 					around.append(rd)
-	_join_dangling(around, Rect2(ox - 45.0, oz - 45.0, CELL + 90.0, CELL + 90.0))
+	# a ponta esticada vai até RAY_MAX: toda célula onde o pedaço novo cai precisa esticar igual
+	_join_dangling(around, Rect2(ox - RAY_MAX - 15.0, oz - RAY_MAX - 15.0, CELL + 2.0 * (RAY_MAX + 15.0), CELL + 2.0 * (RAY_MAX + 15.0)))
 	_cell_roads = around
 	_build_road_grid(around)
 	for rd: Dictionary in all_roads:
@@ -410,6 +411,12 @@ func _join_dangling(roads: Array, near := Rect2()) -> void:
 			if near.has_area() and not near.has_point(Vector2(e.x, e.z)):
 				continue
 			var q := _snap_end(roads, rd, e)
+			if q == Vector3.INF and cls in RAY_CLASSES and pts.size() >= 2:
+				# nada colado: segue reto em frente até a próxima via, se não passar por prédio
+				var prev: Vector3 = pts[1] if at_start else pts[pts.size() - 2]
+				var dir := Vector2(e.x - prev.x, e.z - prev.z)
+				if dir.length_squared() > 0.01:
+					q = _ray_end(roads, rd, e, dir.normalized())
 			if q == Vector3.INF:
 				continue
 			if at_start:
@@ -423,6 +430,106 @@ func _join_dangling(roads: Array, near := Rect2()) -> void:
 				fl[fl.size() - 2] = fl[fl.size() - 2] | WorldData.V_JUNCTION
 			rd["pts"] = pts
 			rd["flags"] = fl
+
+
+const RAY_CLASSES := [WorldData.RUA, WorldData.AVENIDA, WorldData.VIELA, WorldData.ESTRADA_TERRA, WorldData.VICINAL]
+const RAY_MAX := 60.0 # rua e avenida; viela e estrada de terra esticam até 34 m
+var _bld_near := {}
+
+
+func _ray_end(roads: Array, rd: Dictionary, e: Vector3, dir: Vector2) -> Vector3:
+	## Ponta de rua que para a até RAY_MAX metros de outra via, de frente para ela: estica em linha
+	## reta até o eixo da outra (a rua não morre no meio do quarteirão a poucos metros do cruzamento).
+	## Não estica por cima de prédio, ponte ou túnel, nem para via muito mais alta ou mais baixa.
+	var e2 := Vector2(e.x, e.z)
+	var rcls := int(rd["cls"])
+	var far := e2 + dir * (RAY_MAX if rcls == WorldData.RUA or rcls == WorldData.AVENIDA else 34.0)
+	var best := Vector3.INF
+	var best_d := 1e9
+	for other: Dictionary in roads:
+		if other == rd:
+			continue
+		var ocls := int(other["cls"])
+		if ocls == WorldData.FERROVIA or ocls == WorldData.PISTA_AVIAO:
+			continue
+		var op: PackedVector3Array = other["pts"]
+		var ofl: PackedByteArray = other["flags"]
+		for i in op.size() - 1:
+			if ((ofl[i] | ofl[i + 1]) & (WorldData.V_BRIDGE | WorldData.V_TUNNEL)) != 0:
+				continue
+			var a2 := Vector2(op[i].x, op[i].z)
+			var b2 := Vector2(op[i + 1].x, op[i + 1].z)
+			var hit: Variant = Geometry2D.segment_intersects_segment(e2, far, a2, b2)
+			if hit == null:
+				continue
+			var h2: Vector2 = hit
+			var dd := e2.distance_to(h2)
+			if dd < 1.0 or dd >= best_d:
+				continue
+			var t := a2.distance_to(h2) / maxf(a2.distance_to(b2), 0.001)
+			var q := op[i].lerp(op[i + 1], t)
+			if absf(q.y - e.y) > 1.0 + dd * 0.06:
+				continue
+			best = q
+			best_d = dd
+	if best == Vector3.INF:
+		return best
+	# não estica por cima de água
+	for k in range(1, 4):
+		var m := e2.lerp(Vector2(best.x, best.z), k / 4.0)
+		if data.is_water(m.x, m.y):
+			return Vector3.INF
+	# não atravessa prédio (os do pedaço do mapa em volta da ponta, iguais para todas as células)
+	var bq := Vector2(best.x, best.z)
+	var kc := Vector2i(int(floor(e.x / CELL)), int(floor(e.z / CELL)))
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var kk := kc + Vector2i(dx, dz)
+			if not _bld_near.has(kk):
+				_bld_near[kk] = data.buildings_in_cell(kk.x, kk.y)
+			for b: Dictionary in _bld_near[kk]:
+				var c2 := Vector2(float(b["x"]), float(b["z"]))
+				var r := Vector2(float(b["w"]), float(b["d"])).length() * 0.5
+				if Geometry2D.get_closest_point_to_segment(c2, e2, bq).distance_to(c2) > r:
+					continue
+				# no espaço do prédio: confere contra o retângulo girado (com 0,5 m de folga para dentro)
+				var inv := Transform2D(-float(b["rot"]), c2).affine_inverse()
+				var la := inv * e2
+				var lb := inv * bq
+				var hx := float(b["w"]) * 0.5 - 0.5
+				var hz := float(b["d"]) * 0.5 - 0.5
+				if hx <= 0.0 or hz <= 0.0:
+					continue
+				if _seg_hits_rect(la, lb, hx, hz):
+					return Vector3.INF
+	return best
+
+
+static func _seg_hits_rect(a: Vector2, b: Vector2, hx: float, hz: float) -> bool:
+	## O segmento a-b passa pelo retângulo centrado na origem com meias medidas hx, hz?
+	var t0 := 0.0
+	var t1 := 1.0
+	var d := b - a
+	for ax in 2:
+		var lo := -hx if ax == 0 else -hz
+		var hi := hx if ax == 0 else hz
+		var pa := a.x if ax == 0 else a.y
+		var dv := d.x if ax == 0 else d.y
+		if absf(dv) < 1e-6:
+			if pa < lo or pa > hi:
+				return false
+			continue
+		var ta := (lo - pa) / dv
+		var tb := (hi - pa) / dv
+		if ta > tb:
+			var tmp := ta
+			ta = tb
+			tb = tmp
+		t0 = maxf(t0, ta)
+		t1 = minf(t1, tb)
+		if t0 > t1:
+			return false
+	return true
 
 
 func _snap_end(roads: Array, rd: Dictionary, e: Vector3) -> Vector3:
@@ -539,8 +646,6 @@ func _road(rd: Dictionary, mine: bool) -> void:
 		var raised := profiled or b0 or b1
 		var piece := SUB_PERFIL if raised else SUB_LEITO
 		var sub := maxi(int(ceil(seglen / piece)), 1)
-		var j0 := float(fl[i] & 1)
-		var j1 := float(fl[i + 1] & 1)
 		# fileiras nas divisas dos pedaços; os pedaços desta célula que seguem o relevo em linha
 		# reta (terreno plano ou rampa) viram um só, para não gastar triângulo à toa
 		var first := -1
@@ -554,15 +659,27 @@ func _road(rd: Dictionary, mine: bool) -> void:
 			continue
 		var rows: Array = []
 		rows.resize(sub + 1)
+		# pintura some onde outra via cruza este leito (antes vinha da marca do vértice, que
+		# vale por uns 10 m em volta da esquina: a faixa da rua atravessava o cruzamento)
+		var jr := PackedFloat32Array()
+		jr.resize(sub + 1)
+		var dir2 := Vector2(p1.x - p0.x, p1.z - p0.z).normalized()
 		for s in range(first, last + 2):
 			rows[s] = _leito_row(p0, p1, n0, n1, float(s) / sub, cols, hw, lift, raised, profiled, b0, b1)
+			var rw: PackedVector3Array = rows[s]
+			var hit := 0.0
+			for rp in [rw[0], rw[nc >> 1], rw[nc - 1]]:
+				if _crossing_at(Vector2(rp.x, rp.z), int(rd["id"]), dir2, rp.y):
+					hit = 1.0
+					break
+			jr[s] = hit
 		var s0 := first
 		while s0 <= last:
 			if not _owns(p0.lerp(p1, (s0 + 0.5) / sub)):
 				s0 += 1
 				continue
 			var s1 := s0 + 1
-			while s1 <= last and _owns(p0.lerp(p1, (s1 + 0.5) / sub)) and _rows_straight(rows, s0, s1 + 1):
+			while s1 <= last and _owns(p0.lerp(p1, (s1 + 0.5) / sub)) and _rows_straight(rows, s0, s1 + 1) and jr[s1] == jr[s0] and jr[s1 + 1] == jr[s0]:
 				s1 += 1
 			var fa := float(s0) / sub
 			var fb := float(s1) / sub
@@ -570,8 +687,8 @@ func _road(rd: Dictionary, mine: bool) -> void:
 			var row_b: PackedVector3Array = rows[s1]
 			var arc_a := uv0 + arcs[i] + seglen * fa
 			var arc_b := uv0 + arcs[i] + seglen * fb
-			var ja := lerpf(j0, j1, fa)
-			var jb := lerpf(j0, j1, fb)
+			var ja := jr[s0]
+			var jb := jr[s1]
 			var base := roads.size()
 			for c in nc:
 				roads.vert(row_a[c], Vector3.UP, Color.WHITE, Vector2(cols[c] * hw, arc_a), Vector2(cls, ja))
@@ -635,7 +752,7 @@ func _road(rd: Dictionary, mine: bool) -> void:
 					var cap_b := s1 < sub - 1 and keep[s1 + 1] == 0
 					_walk_piece(p0, p1, n0, n1, fa, fb, side, hw, sw, uv0 + arcs[i] + seglen * fa, seglen * (fb - fa), cap_a, cap_b)
 					s0 = s1 + 1
-		_street_ends(pts, fl, normals, hw, sw)
+		_street_ends(pts, fl, normals, hw, sw, cls)
 		if mine:
 			_street_furniture(rd, pts, fl, normals, hw, sw)
 	# ponte: tabuleiro, guarda-corpo e pilares (cada trecho na célula onde fica o meio dele)
@@ -881,6 +998,32 @@ func _other_road_near(a: Vector3, b: Vector3, own: int, r: float) -> bool:
 	return false
 
 
+func _crossing_at(p2: Vector2, own: int, dir2: Vector2, y: float) -> bool:
+	## Outra via cruza ou entra neste ponto do leito? A continuação da mesma rua (outro trecho,
+	## quase paralelo) não conta, senão a pintura sumiria em toda emenda de trecho.
+	var key := Vector2i(int(floor(p2.x / ROAD_BUCKET)), int(floor(p2.y / ROAD_BUCKET)))
+	for it: Array in _road_grid.get(key, []):
+		if int(it[0]) == own:
+			continue
+		var a: Vector2 = it[1]
+		var b: Vector2 = it[2]
+		var ab := b - a
+		var l2 := ab.length_squared()
+		if l2 < 1e-4:
+			continue
+		if absf(ab.dot(dir2)) > 0.94 * sqrt(l2):
+			continue
+		var lim := float(it[3]) + 0.3
+		var q := Geometry2D.get_closest_point_to_segment(p2, a, b)
+		if q.distance_squared_to(p2) >= lim * lim:
+			continue
+		var t := clampf((q - a).dot(ab) / l2, 0.0, 1.0)
+		if absf(lerpf(float(it[4]), float(it[5]), t) - y) > 2.5:
+			continue
+		return true
+	return false
+
+
 func _road_hw_at(p2: Vector2, own: int, margin: float, y := NAN) -> float:
 	## Meia largura da via (que não seja `own`) em cujo leito (+ margin) o ponto cai, ou -1.
 	## Com `y`, tabuleiro de ponte e viaduto que passam bem acima ou abaixo não contam.
@@ -904,8 +1047,10 @@ func _road_hw_at(p2: Vector2, own: int, margin: float, y := NAN) -> float:
 	return best
 
 
-func _street_ends(pts: PackedVector3Array, fl: PackedByteArray, normals: Array, hw: float, sw: float) -> void:
-	## Ponta que não encontrou outra rua fecha em meia-lua (asfalto e calçada), em vez de um corte.
+func _street_ends(pts: PackedVector3Array, fl: PackedByteArray, normals: Array, hw: float, sw: float, cls := WorldData.RUA) -> void:
+	## Ponta que não encontrou outra rua vira balão de retorno (asfalto mais largo que a rua, com
+	## meio-fio e calçada em volta; na avenida, ilha no meio). Se o balão bater em prédio, fecha
+	## em meia-lua do tamanho da rua, como antes.
 	for end_i in [0, pts.size() - 1]:
 		if (fl[end_i] & (WorldData.V_JUNCTION | WorldData.V_BRIDGE | WorldData.V_TUNNEL)) != 0:
 			continue
@@ -915,7 +1060,94 @@ func _street_ends(pts: PackedVector3Array, fl: PackedByteArray, normals: Array, 
 		var tangent := Vector3(-out_n.z, 0, out_n.x)
 		if end_i == 0:
 			tangent = -tangent
-		_bulb(pts[end_i], tangent, hw, sw)
+		if not _turnaround(pts[end_i], tangent, hw, sw, cls):
+			_bulb(pts[end_i], tangent, hw, sw)
+
+
+func _turnaround(end: Vector3, out_dir: Vector3, hw: float, sw: float, cls: int) -> bool:
+	var big := cls == WorldData.AVENIDA
+	var R := hw + (2.5 if big else 2.0)
+	var d0 := sqrt(R * R - hw * hw)
+	var c := end + out_dir * d0
+	var c2 := Vector2(c.x, c.z)
+	# não entra em prédio (nem a calçada em volta)
+	for br: Array in _bld_rects:
+		var bc := Vector2(float(br[0]), float(br[1]))
+		var half: Vector2 = br[2]
+		if bc.distance_to(c2) > R + sw + half.length():
+			continue
+		var bb: Basis = br[3]
+		var lx := bb.x
+		var lz := bb.z
+		var dlt := Vector3(c.x - bc.x, 0.0, c.z - bc.y)
+		var px := clampf(dlt.dot(lx), -half.x, half.x)
+		var pz := clampf(dlt.dot(lz), -half.y, half.y)
+		if Vector2(dlt.dot(lx) - px, dlt.dot(lz) - pz).length() < R + sw * 0.5:
+			return false
+	var side := Vector3(-out_dir.z, 0, out_dir.x)
+	# arco maior: do ponto onde a borda da rua encosta no círculo, pela frente, até o outro lado
+	# ângulo medido de `side` para `out_dir`: sobe de a_l, passa pela frente (PI/2) e chega em a_r
+	var a_l := atan2(-d0, hw)
+	var a_r := atan2(-d0, -hw) + TAU
+	var steps := 14 if big else 11
+	var yc := _ground(c.x, c.z)
+	var ci := roads.vert(Vector3(c.x, yc + 0.06, c.z), Vector3.UP, Color.WHITE, Vector2(0, 0), Vector2(cls, 1.0))
+	var ring_in: Array[Vector3] = []
+	var ring_out: Array[Vector3] = []
+	for k in steps + 1:
+		var ang := lerpf(a_l, a_r, float(k) / steps)
+		var dir := side * cos(ang) + out_dir * sin(ang)
+		var pi_ := c + dir * R
+		var po := c + dir * (R + sw)
+		pi_.y = _ground(pi_.x, pi_.z)
+		po.y = _ground(po.x, po.z)
+		ring_in.append(pi_)
+		ring_out.append(po)
+	# asfalto: leque do centro até o arco, e o triângulo que fecha na boca da rua
+	var first := roads.size()
+	for k in steps + 1:
+		var q: Vector3 = ring_in[k]
+		roads.vert(Vector3(q.x, q.y + 0.06, q.z), Vector3.UP, Color.WHITE, Vector2((q - end).dot(side), (q - end).dot(out_dir)), Vector2(cls, 1.0))
+	for k in steps:
+		var e0: Vector3 = ring_in[k] - c
+		var e1: Vector3 = ring_in[k + 1] - c
+		# de frente para cima (mesma regra do quad do GeoBuf)
+		if e0.cross(e1).y > 0.0:
+			roads.tri(ci, first + k + 1, first + k)
+		else:
+			roads.tri(ci, first + k, first + k + 1)
+	# meio-fio (face de pé) e calçada em anel
+	for k in steps:
+		var a: Vector3 = ring_in[k]
+		var b: Vector3 = ring_in[k + 1]
+		var oa: Vector3 = ring_out[k]
+		var ob: Vector3 = ring_out[k + 1]
+		var nrm := ((a + b) * 0.5 - c)
+		nrm.y = 0.0
+		nrm = -nrm.normalized()
+		roads.quad(Vector3(a.x, a.y + 0.06, a.z), Vector3(b.x, b.y + 0.06, b.z), Vector3(b.x, b.y + 0.17, b.z), Vector3(a.x, a.y + 0.17, a.z), nrm, Color.WHITE,
+			Vector2(0, 0), Vector2(0, 1), Vector2(0.11, 1), Vector2(0.11, 0), Vector2(21, 0))
+		var arc := R * absf(a_r - a_l) / steps
+		roads.quad(Vector3(a.x, a.y + 0.17, a.z), Vector3(b.x, b.y + 0.17, b.z), Vector3(ob.x, ob.y + 0.17, ob.z), Vector3(oa.x, oa.y + 0.17, oa.z), Vector3.UP, Color.WHITE,
+			Vector2(hw, arc * k), Vector2(hw, arc * (k + 1)), Vector2(hw + sw, arc * (k + 1)), Vector2(hw + sw, arc * k), Vector2(20, 0))
+	# ilha no meio do balão da avenida: canteiro de calçada com meio-fio
+	if big:
+		var ri := R - 6.5
+		var isteps := 10
+		var prev := c + side * ri
+		for k in isteps:
+			var ang := TAU * float(k + 1) / isteps
+			var nx := c + (side * cos(ang) + out_dir * sin(ang)) * ri
+			var ya := _ground(prev.x, prev.z)
+			var yb := _ground(nx.x, nx.z)
+			roads.quad(Vector3(c.x, yc + 0.18, c.z), Vector3(prev.x, ya + 0.18, prev.z), Vector3(nx.x, yb + 0.18, nx.z), Vector3(c.x, yc + 0.18, c.z), Vector3.UP, Color.WHITE,
+				Vector2(0, 0), Vector2(ri, 0), Vector2(ri, 1), Vector2(0, 0), Vector2(21, 0))
+			var on := ((prev + nx) * 0.5 - c)
+			on.y = 0.0
+			roads.quad(Vector3(prev.x, ya + 0.06, prev.z), Vector3(nx.x, yb + 0.06, nx.z), Vector3(nx.x, yb + 0.18, nx.z), Vector3(prev.x, ya + 0.18, prev.z), on.normalized(), Color.WHITE,
+				Vector2(0, 0), Vector2(0, 1), Vector2(0.12, 1), Vector2(0.12, 0), Vector2(21, 0))
+			prev = nx
+	return true
 
 
 func _bulb(end: Vector3, out_dir: Vector3, hw: float, sw: float) -> void:

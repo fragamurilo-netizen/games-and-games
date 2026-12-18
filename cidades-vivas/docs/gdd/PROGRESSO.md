@@ -149,6 +149,7 @@ estava pela metade (ver o `HANDOFF.md`).
 - [x] Mapa inteiro: rua com duas faixas de 3 m e vaga de 2,2 m dos dois lados (10,4 m de leito, calçada de 3 m), eixo amarelo tracejado e marcação das vagas; carros estacionados nos dois meios-fios
 - [x] Mapa inteiro: meio-fio, faixa de pedestre antes da esquina e calçada que muda de lote em lote (cimento, pedra portuguesa ou ladrilho). A calçada segue até a boca do cruzamento; ponta solta liga na via vizinha ou fecha em meia-lua
 - [x] Mapa inteiro: rua inteira em qualquer célula carregada (cada pedaço sai na célula onde fica, seguindo o relevo dela), calçada que para na boca de cada via sem entrar no asfalto e faixa de pedestre logo depois da rua de cruzamento (`estradas_test`)
+- [x] Asfalto sem emenda de cor, pintura que não atravessa o cruzamento, rua que para perto de outra segue até ela e rua sem saída com balão de retorno (`estradas_test`)
 - [x] Torres do mapa com embasamento de lojas, recuo nos andares de cima e coroa; marquise na portaria dos prédios
 - [x] Qualidade leve por padrão (média): 3D em resolução menor com FSR, sombra e plantas até uma distância por nível
 - [x] Favela densa: barracos colados em becos tortos, puxadinho, laje aberta, quartinho, caixa d'água azul, vergalhão, varal, antena, churrasqueira e fiação emaranhada com gato
