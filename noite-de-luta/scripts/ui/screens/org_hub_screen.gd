@@ -75,11 +75,15 @@ func refresh() -> void:
 	for div: String in Org.Eliminators.entries(w):
 		if Org.Eliminators.priority(w, div) >= 0 and Org.title_booked(w, div) == null:
 			reserved += 1
-	var queue := Fmt.plural(reserved, "desafiante à espera", "desafiantes à espera") if reserved > 0 else "Eliminatórias e defesas de cinturão"
-	c.add_child(UIKit.menu_row("belt", "Divisões", queue, UIManager.push.bind("org", {"tab": "divisoes"})))
+	var queue := Fmt.plural(reserved, "desafiante à espera", "desafiantes à espera") if reserved > 0 else "Eliminatórias e títulos"
+	# 3.42: primeiro as três pendências mais urgentes, depois os atalhos em ladrilhos 2×2.
+	c.add_child(InboxKit.todo_block(w, refresh, 3))
+	var tiles: Array = [UIKit.shortcut_tile("belt", "Divisões", queue, UIManager.push.bind("org", {"tab": "divisoes"}))]
 	if w.plays_ufc():
-		c.add_child(UIKit.menu_row("users", "Elenco UFC", I18n.t("Contratos, agenda e departamento médico") if Promotions.ready(w) else I18n.t("Elegíveis, agendados e departamento médico"), UIManager.push.bind("ufc_roster", {"career":true})))
-	c.add_child(InboxKit.todo_block(w, refresh))
+		tiles.append(UIKit.shortcut_tile("users", "Elenco UFC", I18n.t("Contratos e médico") if Promotions.ready(w) else I18n.t("Elegíveis e médico"), UIManager.push.bind("ufc_roster", {"career":true})))
+	tiles.append(UIKit.shortcut_tile("globe", "Circuito mundial", "Outras ligas", UIManager.push.bind("circuito")))
+	tiles.append(UIKit.shortcut_tile("play", "CagePulse TV", "Lutas e especiais", UIManager.push.bind("highlights")))
+	c.add_child(UIKit.shortcut_grid(tiles))
 	c.add_child(Secretary.make(w))
 	# 3.35: no celular o que fica abaixo da dobra (cenário, identidade, temporada, agenda, campeões,
 	# notícias) chega no quadro seguinte; o toque que abriu o Início responde com metade da montagem.
@@ -132,9 +136,6 @@ func _lower(w: GameWorld, t: Team, c: VBoxContainer, ups_all: Array, ups: Array,
 	c.add_child(_champions_strip(w))
 	OrgKit.awards_banner(w, c)
 	OrgKit.followed_section(w, c)
-	c.add_child(UIKit.menu_group([
-		UIKit.menu_row("globe", "Circuito mundial", "", UIManager.push.bind("circuito")),
-		UIKit.menu_row("play", "CagePulse TV", "Lutas e especiais", UIManager.push.bind("highlights"))]))
 	c.add_child(DashKit.combate_card(w))
 	var nb := UIKit.vbox(UITokens.S1)
 	DashKit.news(w, nb, HATS)
