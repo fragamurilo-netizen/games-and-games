@@ -10,7 +10,7 @@ const FH := 3.0
 
 # estilos de fachada (UV2.x no shader facade.gdshader); +32 = fachada da frente (com porta)
 enum { S_PLASTER, S_BRICK, S_GLASS, S_SHOP, S_METAL, S_WOOD, S_TIMBER, S_LAJE, S_TELHA, S_ZINCO,
-	S_CONTAINER, S_STONE, S_GRID, S_PLAIN, S_MURO, S_POOL, S_FIELD, S_SEATS }
+	S_CONTAINER, S_STONE, S_GRID, S_PLAIN, S_MURO, S_POOL, S_FIELD, S_SEATS, S_GLOW, S_PALHA }
 const FRONT := 32
 
 # tipos de prédio (mesma ordem de cityplan.KIND_NAMES)
@@ -282,8 +282,9 @@ func _occ_free(x: float, z: float) -> bool:
 
 func _occ_rect(x: float, z: float, w: float, d: float, rot: float) -> void:
 	var b := Basis(Vector3.UP, rot)
-	var steps_w := int(ceil(w / OCC_RES)) + 1
-	var steps_d := int(ceil(d / OCC_RES)) + 1
+	# meio passo da grade: virado em ângulo, o passo cheio deixava buracos (árvore no meio da obra)
+	var steps_w := int(ceil(w / (OCC_RES * 0.5))) + 1
+	var steps_d := int(ceil(d / (OCC_RES * 0.5))) + 1
 	for a in steps_w:
 		for c in steps_d:
 			var lp := Vector3(-w * 0.5 + a * w / maxf(steps_w - 1, 1), 0, -d * 0.5 + c * d / maxf(steps_d - 1, 1))
@@ -716,11 +717,24 @@ func _alley(pts: PackedVector3Array, fl: PackedByteArray, normals: Array, hw: fl
 				structs.cyl(lp + lean + Vector3(0, 4.6, 0), 0.04, 0.7, 5, wood, Vector2(S_PLAIN, 30.0), false)
 				var top := lp + Vector3(0, 5.0, 0)
 				if has_prev and prev.distance_to(top) < 22.0:
-					var sag := Vector3(0, -0.35, 0)
-					var mid := prev.lerp(top, 0.5) + sag
-					var nnw := Vector3(-(top.z - prev.z), 0, top.x - prev.x).normalized()
-					structs.quad(prev, mid, mid + nnw * 0.02, prev + nnw * 0.02, nnw, wire, Vector2.ZERO, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(S_PLAIN, 30.0))
-					structs.quad(mid, top, top + nnw * 0.02, mid + nnw * 0.02, nnw, wire, Vector2.ZERO, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(S_PLAIN, 30.0))
+					# o emaranhado: rede, telefone e os fios puxados por cada um, cada qual com a sua barriga
+					var along := (top - prev).normalized()
+					var acr := Vector3(-along.z, 0, along.x)
+					for k in rng.randi_range(3, 5):
+						var o := acr * rng.randf_range(-0.25, 0.25) + Vector3(0, rng.randf_range(-0.45, 0.1), 0)
+						_wire_seg(prev + o, top + o, wire, rng.randf_range(0.25, 0.9), 0.018)
+				# gatos: fios do poste até as casas em volta
+				var tp2 := Vector2(top.x, top.z)
+				var tied := 0
+				for dp in _doors:
+					if tied >= 3:
+						break
+					var dd2 := dp.distance_squared_to(tp2)
+					if dd2 < 2.0 or dd2 > 110.0:
+						continue
+					var hook := Vector3(dp.x, _ground(dp.x, dp.y) + rng.randf_range(2.4, 2.9), dp.y)
+					_wire_seg(top + Vector3(0, -0.3, 0), hook, wire, rng.randf_range(0.2, 0.6), 0.014)
+					tied += 1
 				if int(next) % 3 == 0:
 					lights.append(top)
 					glows.append(Vector3(lp.x, lp.y, lp.z))
@@ -1049,7 +1063,11 @@ func _building(b: Dictionary) -> void:
 			# toldo
 			var tc := _pick(VIVID, pal + 3)
 			facades.box(xf * Transform3D(Basis(Vector3.RIGHT, -0.25), Vector3(0, 3.4, d * 0.5 + 0.8)), Vector3(w * 0.9, 0.08, 1.6), tc, S_PLAIN, S_CONTAINER, seed_v)
-		K_BARRACO, K_PALAFITA:
+		K_BARRACO:
+			total_h = _barraco(xf, w, d, floors, pal, seed_v, floor_y)
+			if stilts:
+				_stilts(xf, w, d, floor_y)
+		K_PALAFITA:
 			var brick := kind == K_BARRACO and pal % 10 < 6
 			var col := Color("#b5653f") if brick else (_pick(VIVID, pal) if pal % 3 else _pick(PASTEL, pal))
 			if kind == K_PALAFITA:
@@ -1202,7 +1220,7 @@ func _frontage(xf: Transform3D, kind: int, w: float, d: float, floors: int, pal:
 				break
 			var side := 1.0 if i % 2 == 0 else -1.0
 			facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(side * (w * 0.5 + 0.18), yy, -d * 0.15 + float(i) * 0.4)), Vector3(0.36, 0.32, 0.7), Color("#d9dde0"), S_PLAIN, S_PLAIN, seed_v + i, floor_y)
-	if kind == K_BARRACO or kind == K_PALAFITA:
+	if kind == K_PALAFITA:
 		var ax := -w * 0.5 - 0.3
 		var bx := w * 0.5 + 0.3
 		var zc := -d * 0.15
@@ -1273,6 +1291,154 @@ func _veranda(xf: Transform3D, w: float, d: float, col: Color, seed_v: float) ->
 	facades.box(xf * Transform3D(Basis(Vector3.RIGHT, -0.12), Vector3(0, 2.9, d * 0.5 + 1.3)), Vector3(w, 0.12, 2.6), Color("#a65233"), S_TELHA, S_TELHA, seed_v)
 	for s: float in [-0.45, 0.0, 0.45]:
 		structs.cyl(xf * Vector3(w * s, 0, d * 0.5 + 2.3), 0.1, 2.6, 6, Color("#6e5039"), Vector2(S_PLAIN, 30.0 + seed_v), false)
+
+
+const BRICKS := ["#b5653f", "#a95b39", "#c27147", "#9f5636", "#b8704c", "#ad6a48"]
+const FIBRO := ["#a9aca7", "#9a9e9b", "#b4b2aa", "#8a8f91", "#a65233"]
+
+
+func _barraco(xf: Transform3D, w: float, d: float, floors: int, pal: int, seed_v: float, floor_y: float) -> float:
+	## Casa de morro. Tijolo baiano aparente na maior parte (às vezes só o térreo rebocado e
+	## pintado), laje de concreto marcando cada andar, puxadinho que avança sobre o beco e, em
+	## cima, o que se vê de verdade numa laje: caixa d'água, vergalhão esperando o próximo andar,
+	## varal, antena, churrasqueira, quartinho de meia-água; ou telhado de fibrocimento.
+	var r := RandomNumberGenerator.new()
+	r.seed = (pal * 7919) ^ (int(absf(xf.origin.x) * 10.0) * 31 + int(absf(xf.origin.z) * 10.0))
+	var brick := _pick(BRICKS, r.randi())
+	var finish := r.randi() % 10
+	var paint := _pick(VIVID, r.randi()) if r.randf() < 0.6 else _pick(PASTEL, r.randi())
+	var cement := Color("#a9a49a")
+	var slab := Color("#8f8b84")
+	var y := 0.0
+	var ww := w
+	var dd := d
+	var shift := Vector3.ZERO
+	for f in floors:
+		var col := brick
+		var st := S_BRICK
+		if finish >= 7 or (finish >= 4 and f == 0):
+			col = paint if finish != 9 else cement
+			st = S_PLASTER
+			if finish == 8 and f > 0 and r.randf() < 0.5:
+				col = _pick(PASTEL, r.randi())
+		if f > 0:
+			# puxadinho: o andar de cima avança um pouco sobre a frente
+			if r.randf() < 0.35:
+				var ext := r.randf_range(0.4, 0.9)
+				dd = d + ext
+				shift = Vector3(r.randf_range(-0.12, 0.12), 0, ext * 0.5)
+			else:
+				dd = d
+				shift = Vector3(r.randf_range(-0.12, 0.12), 0, r.randf_range(-0.12, 0.12))
+			ww = maxf(3.0, w + r.randf_range(-0.4, 0.15))
+		var fxf := xf * Transform3D(Basis.IDENTITY, Vector3(0, y + 1.4, 0) + shift)
+		facades.box(fxf, Vector3(ww, 2.8, dd), col, st, S_LAJE, seed_v + f * 0.01, floor_y, true, st + FRONT)
+		y += 2.8
+		# borda da laje: a faixa de concreto entre um andar e outro
+		facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, y + 0.07, 0) + shift), Vector3(ww + 0.12, 0.16, dd + 0.12), slab, S_PLAIN, S_LAJE, seed_v + f * 0.01, floor_y)
+		y += 0.16
+	var top := xf * Transform3D(Basis.IDENTITY, Vector3(0, y, 0) + shift)
+	var total := y
+	var roof := r.randi() % 10
+	if roof >= 7:
+		# meia-água de fibrocimento (ou de telha) cobrindo a laje toda
+		var fall := 0.45 + ww * 0.05
+		var rc := _pick(FIBRO, r.randi())
+		var rs := S_TELHA if rc == Color("#a65233") else S_ZINCO
+		var tilt := atan2(fall, dd)
+		facades.box(top * Transform3D(Basis(Vector3.RIGHT, tilt), Vector3(0, 0.35 + fall * 0.5, 0)), Vector3(ww + 0.5, 0.06, dd + 0.6), rc, rs, rs, seed_v)
+		# oitão de tijolo fechando o triângulo dos lados
+		for sx: float in [-1.0, 1.0]:
+			facades.box(top * Transform3D(Basis.IDENTITY, Vector3(sx * (ww * 0.5 - 0.07), 0.2 + fall * 0.25, 0)), Vector3(0.14, 0.4 + fall * 0.5, dd - 0.3), brick, S_BRICK, S_LAJE, seed_v)
+		return total + 0.4 + fall
+	# laje aberta
+	var hx := ww * 0.5
+	var hz := dd * 0.5
+	if r.randf() < 0.5:
+		# mureta de tijolo em dois ou três lados
+		var sides := [0, 1, 2, 3]
+		var skip: int = r.randi() % 4
+		for k: int in sides:
+			if k == skip and r.randf() < 0.7:
+				continue
+			var mh := r.randf_range(0.5, 1.0)
+			match k:
+				0: facades.box(top * Transform3D(Basis.IDENTITY, Vector3(0, mh * 0.5, hz - 0.07)), Vector3(ww, mh, 0.14), brick, S_BRICK, S_LAJE, seed_v)
+				1: facades.box(top * Transform3D(Basis.IDENTITY, Vector3(0, mh * 0.5, -hz + 0.07)), Vector3(ww, mh, 0.14), brick, S_BRICK, S_LAJE, seed_v)
+				2: facades.box(top * Transform3D(Basis.IDENTITY, Vector3(hx - 0.07, mh * 0.5, 0)), Vector3(0.14, mh, dd - 0.28), brick, S_BRICK, S_LAJE, seed_v)
+				3: facades.box(top * Transform3D(Basis.IDENTITY, Vector3(-hx + 0.07, mh * 0.5, 0)), Vector3(0.14, mh, dd - 0.28), brick, S_BRICK, S_LAJE, seed_v)
+	var corner := Vector3(hx * 0.55 * (1.0 if r.randf() < 0.5 else -1.0), 0, -hz * 0.5)
+	if floors < 5 and r.randf() < 0.25 and ww > 3.8 and dd > 4.6:
+		# quartinho na laje, nos fundos, com meia-água
+		var qw := ww * r.randf_range(0.45, 0.6)
+		var qd := dd * r.randf_range(0.4, 0.55)
+		var qx := (hx - qw * 0.5) * (1.0 if r.randf() < 0.5 else -1.0)
+		var qz := -hz + qd * 0.5
+		facades.box(top * Transform3D(Basis.IDENTITY, Vector3(qx, 1.2, qz)), Vector3(qw, 2.4, qd), brick, S_BRICK, S_LAJE, seed_v + 0.5, floor_y, true, S_BRICK + FRONT)
+		var rc2 := _pick(FIBRO, r.randi())
+		facades.box(top * Transform3D(Basis(Vector3.RIGHT, 0.12), Vector3(qx, 2.55, qz)), Vector3(qw + 0.3, 0.05, qd + 0.4), rc2, S_ZINCO, S_ZINCO, seed_v)
+		total += 2.7
+		corner = Vector3(-qx * 0.6, 0, hz * 0.35)
+	if r.randf() < 0.78:
+		# caixa d'água azul de fibra, às vezes em cima de uma base de tijolo
+		var base_h := 0.0
+		if r.randf() < 0.3:
+			base_h = 0.6
+			facades.box(top * Transform3D(Basis.IDENTITY, corner + Vector3(0, 0.3, 0)), Vector3(1.3, 0.6, 1.3), brick, S_BRICK, S_LAJE, seed_v)
+		var tr := r.randf_range(0.5, 0.68)
+		var tank := top * (corner + Vector3(0, base_h, 0))
+		structs.cyl(tank, tr, tr * 1.25, 12, Color("#2f6fb0"), Vector2(S_PLAIN, 30.0 + seed_v))
+		structs.cyl(tank + Vector3(0, tr * 1.25, 0), tr * 0.82, 0.12, 12, Color("#24578c"), Vector2(S_PLAIN, 30.0 + seed_v))
+		# cano descendo pela parede
+		structs.cyl(top * Vector3(corner.x, -y + 0.3, -hz - 0.05), 0.035, y - 0.2, 5, Color("#e9e6dc"), Vector2(S_PLAIN, 30.0), false)
+	if r.randf() < 0.4:
+		# vergalhão nas quinas: o próximo andar já está prometido
+		for c: Vector3 in [Vector3(hx - 0.12, 0, hz - 0.12), Vector3(-hx + 0.12, 0, hz - 0.12), Vector3(hx - 0.12, 0, -hz + 0.12), Vector3(-hx + 0.12, 0, -hz + 0.12)]:
+			for k in 2:
+				var vp := top * (c + Vector3(0.08 * k, 0, 0))
+				structs.cyl(vp, 0.022, r.randf_range(0.7, 1.3), 4, Color("#6b3f2a"), Vector2(S_PLAIN, 30.0), false)
+	if r.randf() < 0.45:
+		# varal na laje
+		var a := top * Vector3(-hx + 0.4, 0, hz * 0.3)
+		var b := top * Vector3(hx - 0.4, 0, hz * 0.3)
+		structs.cyl(a, 0.03, 1.7, 4, Color("#7d7f80"), Vector2(S_PLAIN, 30.0), false)
+		structs.cyl(b, 0.03, 1.7, 4, Color("#7d7f80"), Vector2(S_PLAIN, 30.0), false)
+		var la := a + Vector3(0, 1.65, 0)
+		var lb := b + Vector3(0, 1.6, 0)
+		_wire_seg(la, lb, Color("#3a3c40"), 0.08)
+		var cloth := [Color("#c23b3b"), Color("#2f6ea8"), Color("#e6d27a"), Color("#f4f1ea"), Color("#3d7a52"), Color("#e98fb0"), Color("#222326")]
+		var pieces := mini(6, maxi(2, int((ww - 0.8) / 0.6)))
+		for i in pieces:
+			var t := (float(i) + 0.5) / float(pieces)
+			var cp := la.lerp(lb, t) + Vector3(0, -0.3 - 0.05 * sin(t * PI), 0)
+			facades.box(Transform3D(xf.basis, cp), Vector3(r.randf_range(0.3, 0.55), r.randf_range(0.35, 0.7), 0.02), cloth[r.randi() % cloth.size()], S_PLAIN, S_PLAIN, seed_v, floor_y)
+	if r.randf() < 0.22:
+		# antena parabólica num cano
+		var ap := top * Vector3(-corner.x, 0, hz - 0.5)
+		structs.cyl(ap, 0.03, 1.1, 4, Color("#9a9c9e"), Vector2(S_PLAIN, 30.0), false)
+		var dish := Transform3D(xf.basis * Basis(Vector3.RIGHT, -0.7), ap + Vector3(0, 1.15, 0))
+		facades.box(dish, Vector3(0.75, 0.75, 0.04), Color("#dcdcd8"), S_PLAIN, S_PLAIN, seed_v)
+	if r.randf() < 0.12 and ww > 4.0:
+		# churrasqueira de tijolo com chaminé
+		var cp := Vector3(hx - 0.7, 0, -hz + 0.6)
+		facades.box(top * Transform3D(Basis.IDENTITY, cp + Vector3(0, 0.5, 0)), Vector3(1.0, 1.0, 0.6), brick, S_BRICK, S_LAJE, seed_v)
+		facades.box(top * Transform3D(Basis.IDENTITY, cp + Vector3(0, 1.45, -0.1)), Vector3(0.32, 0.9, 0.32), brick, S_BRICK, S_LAJE, seed_v)
+	return total
+
+
+func _wire_seg(a: Vector3, b: Vector3, col: Color, sag: float, thick := 0.025) -> void:
+	## Fio com barriga, em dois trechos; duas fitas cruzadas para aparecer de qualquer ângulo.
+	var mid := a.lerp(b, 0.5) + Vector3(0, -sag, 0)
+	for pair: Array in [[a, mid], [mid, b]]:
+		var p: Vector3 = pair[0]
+		var q: Vector3 = pair[1]
+		var dir := q - p
+		if dir.length_squared() < 1e-4:
+			continue
+		var side := Vector3(-dir.z, 0, dir.x).normalized() * thick
+		var up := dir.cross(side).normalized() * thick
+		structs.quad(p - side, q - side, q + side, p + side, up.normalized(), col, Vector2.ZERO, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(S_PLAIN, 30.0))
+		structs.quad(p - up, q - up, q + up, p + up, side.normalized(), col, Vector2.ZERO, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(S_PLAIN, 30.0))
 
 
 func _stilts(xf: Transform3D, w: float, d: float, floor_y: float) -> void:
