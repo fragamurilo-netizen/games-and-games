@@ -180,9 +180,7 @@ func _spawn_pieces(n: int, piece: Vector3, push: Vector3, col: Color, kg: float,
 		rb.linear_velocity = push * rng.randf_range(0.5, 1.2) + Vector3(rng.randf_range(-1, 1), rng.randf_range(0, 1.5), rng.randf_range(-1, 1))
 		rb.angular_velocity = Vector3(rng.randf_range(-8, 8), rng.randf_range(-8, 8), rng.randf_range(-8, 8))
 		# cacos ficam no chão um tempo e somem (não pesam para sempre)
-		parent.get_tree().create_timer(40.0 + rng.randf() * 20.0).timeout.connect(func() -> void:
-			if is_instance_valid(rb):
-				rb.queue_free())
+		parent.get_tree().create_timer(40.0 + rng.randf() * 20.0).timeout.connect(rb.queue_free)
 
 
 func _start_jet() -> void:
