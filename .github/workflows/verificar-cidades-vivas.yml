@@ -58,6 +58,8 @@ jobs:
         run: bash tools/ci_run.sh civic_map_test
       - name: Lugares marcantes do mapa (cada um acha lugar no relevo e a obra fica de pé)
         run: bash tools/ci_run.sh marcos_test
+      - name: Mobília da rua e das praças no mapa (ponto de ônibus, orelhão, placa, parquinho)
+        run: bash tools/ci_run.sh mobilia_test
       - name: Prédios de Costa Verde por dentro ao chegar perto
         run: bash tools/ci_run.sh cv_interior_test
       - name: Veículos (catálogo com interior e gente da simulação dentro)
