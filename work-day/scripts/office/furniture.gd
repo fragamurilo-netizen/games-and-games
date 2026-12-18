@@ -276,7 +276,16 @@ static func _estacao(c: Dictionary, baia: bool) -> void:
 		(c["mb"] as MeshBatch).tube(PackedVector3Array([_t(c, -0.42, 0.76, -0.2).origin, _t(c, -0.42, 0.95, -0.2).origin, _t(c, -0.3, 0.95, -0.2).origin, _t(c, -0.3, 0.8, -0.2).origin]), PackedFloat32Array([0.008, 0.008, 0.008, 0.008]), hs, Color.WHITE, 6)
 		_cyl(c, -0.42, 0.76, -0.2, 0.035, 0.035, 0.02, hs)
 		_papers(c, 0.36, 0.1, 0.75, 2, rng)
-	else:
+	var donos: Dictionary = (c["ctx"] as Dictionary).get("donos", {})
+	var fid := str((c["f"] as Dictionary).get("id", ""))
+	if donos.has(fid):
+		# mesa de alguém: as coisas dela (gostos, manias, bicho, filhos)
+		DeskProps.draw(c, donos[fid], baia)
+		if not baia and rng.randf() < 0.4:
+			_box(c, 0.45, 0.76, 0.15, Vector3(0.075, 0.012, 0.15), _s("metal_preto"), Color.WHITE, 0.3)   # celular
+	elif not donos.is_empty():
+		DeskProps.vacant(c, baia)
+	elif not baia:
 		if rng.randf() < 0.7:
 			_mug(c, 0.5, -0.05, 0.75, [Color.WHITE, Color(0.85, 0.3, 0.25), Color(0.2, 0.3, 0.5), Color(0.95, 0.8, 0.3)][rng.randi() % 4])
 		if rng.randf() < 0.6:

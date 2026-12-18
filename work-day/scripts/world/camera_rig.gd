@@ -13,6 +13,7 @@ var pitch := deg_to_rad(-48.0)
 var distance := 22.0
 var bounds := AABB(Vector3(-5, 0, -5), Vector3(40, 3, 40))
 var follow: Node3D = null
+static var focus := Vector3.ZERO   # mesmo foco do recorte de paredes (cv_focus)
 
 var cam: Camera3D
 var _rot := false
@@ -100,6 +101,7 @@ func _apply(_snap: bool) -> void:
 	cam.global_position = _smooth_target + dir * _smooth_dist
 	cam.look_at(_smooth_target, Vector3.UP)
 	RenderingServer.global_shader_parameter_set("cv_focus", _smooth_target)
+	focus = _smooth_target
 
 
 func snap() -> void:

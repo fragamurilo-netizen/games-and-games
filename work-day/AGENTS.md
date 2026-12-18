@@ -11,6 +11,8 @@ O documento de design está em `docs/GDD.md`; leia antes de mudar regra de jogo.
 - Simular dias sem tela e ver o balanço: `godot --headless --path work-day -- --tool=sim_test --empresa=agencia --dias=5 --chefe=nada|bom|tirano`.
 - Fotos do escritório vazio: `-- --tool=office_shot --empresa=agencia --out=/tmp/wd`.
 - Fotos do jogo rodando: `-- --tool=game_shot --empresa=agencia --out=/tmp/wd`.
+- Fotos de mesas, NPCs e editor: `--tool=desk_shot`, `--tool=npc_shot`, `--tool=editor_shot` (mesmos argumentos).
+- Conferir NPCs gerados sem tela: `--tool=npc_test`.
   Em servidor sem tela: `xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver vulkan --resolution 1600x900 -- --tool=...`.
 
 ## Onde fica o quê
@@ -20,10 +22,15 @@ O documento de design está em `docs/GDD.md`; leia antes de mudar regra de jogo.
   (`funcionarios/`), matéria-prima do elenco gerado (`geracao.json`, de
   `tools/content/gerar_geracao.py`), personalidade, atividades, ações do chefe, eventos
   (`eventos.json`, de `tools/content/gerar_eventos.py`), falas, configuração.
-- `scripts/office/`: planta (OfficeLayout), construção 3D (OfficeBuilder) e móveis (Furniture).
+- `scripts/office/`: planta (OfficeLayout), construção 3D (OfficeBuilder), móveis (Furniture), as coisas
+  pessoais de cada mesa conforme o dono (DeskProps) e os detalhes de parede e o saguão do elevador (Decor).
+  Placas com Label3D presas em parede entram em `OfficeBuilder.cut_labels`, para sumirem junto com o recorte.
 - `scripts/sim/`: a simulação pura, sem tela (OfficeSim, Employee, StaffGen). Testável headless.
 - `scripts/actors/`: corpos e animação (herdados do Cidades Vivas) e o Worker, que espelha a simulação.
-- `scripts/ui/hud.gd` e `scripts/game.gd`: interface e cola do jogo.
+- `scripts/ui/hud.gd` e `scripts/game.gd`: interface e cola do jogo. `scripts/ui/npc_editor.gd` é o criador e
+  editor de funcionários; as edições ficam em `user://work_day_npcs.json` por empresa (`scripts/sim/npc_store.gd`).
+- Vida pessoal, conhecidos, manias e objetos de mesa vêm de `data/detalhes.json` (gerado por
+  `tools/content/gerar_detalhes.py`).
 
 ## Regras
 

@@ -44,6 +44,23 @@ de história e segredos próprios) e o resto é gerado a cada partida.
   favoritismo afastam. Quem perde um amigo demitido sente.
 - História em capítulos: quem passa a confiar em você conta mais. Segredos aparecem por fofoca,
   eventos e confrontos, e podem virar justa causa.
+- Vida fora do escritório: estado civil, filhos, bicho, bairro, transporte, time, hobby, comida,
+  música, sonho e medo. Você descobre aos poucos perguntando da vida pessoal; a ficha "Quem é" mostra
+  o que você já sabe.
+- Manias (fumante, cafeína, pontual, atrasado, fofoqueiro, bagunceiro...) mudam a rotina e a mesa.
+- A mesa de cada um tem as coisas dele: foto do bicho, desenho do filho, caneca e flâmula do time,
+  livros, garrafa, marmita, post-its. Mesa bagunçada ou arrumada conforme a pessoa.
+- Acessórios no corpo: relógio, brinco, colar, pulseira, aliança, crachá, gravata, headset, batom.
+- Criador e editor: dá pra criar gente nova numa mesa livre ou editar quem já existe (nome, idade,
+  cargo, rosto, corpo, roupa, traços, vida e manias), com prévia 3D. Salvo por empresa.
+
+## O escritório
+
+- Paredes com quadros, relógio, ar-condicionado, tomadas, interruptores, mural de cortiça na copa e
+  placa com o nome de cada sala na porta.
+- Entrada com placa de saída, extintores sinalizados, cabideiro e porta-guarda-chuva.
+- Saguão do elevador fora da porta: piso de granito, dois elevadores com o andar no visor, banco,
+  planta e placa da empresa com o andar.
 
 ## O chefe
 

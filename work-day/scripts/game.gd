@@ -130,7 +130,11 @@ func _start(company_id: String) -> void:
 	sim.setup(company_id, _boss_sex)
 	builder = OfficeBuilder.new()
 	add_child(builder)
-	builder.build(sim.layout, {"empresa_nome": sim.company.get("nome", "")})
+	var donos := {}
+	for e in sim.staff:
+		if e.mesa != "":
+			donos[e.mesa] = e.desk_owner()
+	builder.build(sim.layout, {"empresa_nome": sim.company.get("nome", ""), "andar": int(sim.layout.data.get("andar", 10)), "donos": donos})
 	rig = CameraRig.new()
 	add_child(rig)
 	rig.bounds = AABB(Vector3(-2, 0, -2), Vector3(sim.layout.W + 4, 3, sim.layout.D + 4))

@@ -15,7 +15,26 @@ var ctx: Dictionary = {}
 var lights: Array[Light3D] = []
 var sun: DirectionalLight3D
 var env: Environment
+var cut_labels: Array[Label3D] = []   # placas presas a paredes que o recorte pode esconder
 var floor_y := 0.0   # altura do piso do andar no mundo (sempre 0; a cidade fica embaixo)
+
+
+func _process(_dt: float) -> void:
+	# Label3D não passa pelo shader de recorte; some junto com a parede em que está preso.
+	if cut_labels.is_empty():
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var fwd := -cam.global_transform.basis.z
+	var f2 := Vector2(fwd.x, fwd.z)
+	if f2.length_squared() < 0.0001:
+		return
+	f2 = f2.normalized()
+	var foc := Vector2(CameraRig.focus.x, CameraRig.focus.z)
+	for lbl in cut_labels:
+		var p := lbl.global_position
+		lbl.visible = not (p.y > floor_y + 1.05 and (Vector2(p.x, p.z) - foc).dot(f2) < 0.6)
 
 
 func build(l: OfficeLayout, context: Dictionary) -> void:
@@ -25,6 +44,7 @@ func build(l: OfficeLayout, context: Dictionary) -> void:
 	_floors()
 	_walls()
 	_furniture()
+	Decor.build(self)
 	_room_lights()
 	_environment()
 	_city()
@@ -259,6 +279,7 @@ func _furniture() -> void:
 			var xf: Transform3D = f["xf"]
 			lbl.transform = xf * Transform3D(Basis.IDENTITY, Vector3(0, 1.52, 0.05))
 			add_child(lbl)
+			cut_labels.append(lbl)
 
 
 # ------------------------------------------------------------------ luz

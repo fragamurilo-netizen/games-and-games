@@ -148,14 +148,17 @@ def advocacia():
         {"m": "bancada_pia", "p": [29.5, 0.33], "r": 0, "larg": 1.6},
         {"m": "cabine", "p": [30.55, 2.0], "r": 270}, {"m": "cabine", "p": [30.55, 3.5], "r": 270},
     ]
-    ids = desk_ids(16)
+    ids = desk_ids(18)
+    mat_adv = {"tampo": "madeira_escura", "biombo": "tecido_vinho_escuro", "cadeira": "couro_preto"}
     for cz in (9.8, 14.0):
         for cx in (4.5, 10.5, 16.5, 22.5):
-            ilha(mv, cx, cz, 1, ids, mat={"tampo": "madeira_escura", "biombo": "tecido_vinho_escuro", "cadeira": "couro_preto"}, sep=0.4)
+            ilha(mv, cx, cz, 1, ids, mat=mat_adv, sep=0.4)
+    # duas mesas vagas para quem você contratar ou criar no editor
+    ilha(mv, 28.0, 14.6, 1, ids, mat=mat_adv, sep=0.4)
     mv += [
         {"m": "estante", "p": [27.5, 7.25], "r": 0}, {"m": "estante", "p": [29.5, 7.25], "r": 0},
         {"m": "estante", "p": [31.75, 9.5], "r": 270}, {"m": "estante", "p": [31.75, 11.5], "r": 270},
-        {"m": "impressora", "p": [27.5, 13.0], "r": 0}, {"m": "bebedouro", "p": [29.0, 16.4], "r": 180},
+        {"m": "impressora", "p": [31.4, 14.4], "r": 270}, {"m": "bebedouro", "p": [30.2, 16.4], "r": 180},
         {"m": "planta_alta", "p": [0.5, 7.5], "r": 0}, {"m": "planta_alta", "p": [25.6, 7.5], "r": 0},
         # recepção
         {"m": "balcao_recepcao", "id": "recepcao", "p": [5.0, zs + 2.2], "r": 180, "mat": {"corpo": "marmore_branco"}},

@@ -647,6 +647,34 @@
    }
   },
   {
+   "m": "estacao",
+   "id": "mesa_17",
+   "p": [
+    28.0,
+    15.0
+   ],
+   "r": 0,
+   "mat": {
+    "tampo": "madeira_escura",
+    "biombo": "tecido_vinho_escuro",
+    "cadeira": "couro_preto"
+   }
+  },
+  {
+   "m": "estacao",
+   "id": "mesa_18",
+   "p": [
+    28.0,
+    14.2
+   ],
+   "r": 180,
+   "mat": {
+    "tampo": "madeira_escura",
+    "biombo": "tecido_vinho_escuro",
+    "cadeira": "couro_preto"
+   }
+  },
+  {
    "m": "estante",
    "p": [
     27.5,
@@ -681,15 +709,15 @@
   {
    "m": "impressora",
    "p": [
-    27.5,
-    13.0
+    31.4,
+    14.4
    ],
-   "r": 0
+   "r": 270
   },
   {
    "m": "bebedouro",
    "p": [
-    29.0,
+    30.2,
     16.4
    ],
    "r": 180

@@ -203,7 +203,21 @@ func desk_items() -> Array:
 		out.append("foto_pet")
 	if int(vida.get("filhos", 0)) > 0:
 		out.append("desenho_filho")
+	for m: Dictionary in manias():
+		match str(m.get("id", "")):
+			"cafe_toda_hora": out.append("copinhos")
+			"hidratado": out.append("garrafa_agua")
 	return out
+
+
+func desk_owner() -> Dictionary:
+	## O que o escritório precisa para montar a mesa desta pessoa (DeskProps).
+	var cores: Array = []
+	var tm := str(vida.get("time", ""))
+	for t: Dictionary in DB.details.get("times", []):
+		if str(t.get("nome", "")) == tm:
+			cores = t.get("cores", [])
+	return {"itens": desk_items(), "estilo": mesa_estilo(), "time_cores": cores, "sexo": sexo, "nome": apelido}
 
 
 func g(text: String) -> String:

@@ -18,7 +18,7 @@ func _ready() -> void:
 	l.build(DB.office)
 	var b := OfficeBuilder.new()
 	add_child(b)
-	b.build(l, {"empresa_nome": DB.company.get("nome", "")})
+	b.build(l, {"empresa_nome": DB.company.get("nome", ""), "andar": int(l.data.get("andar", 10))})
 	b.set_daylight(10.5)
 	var rig := CameraRig.new()
 	add_child(rig)
@@ -28,6 +28,8 @@ func _ready() -> void:
 		["openspace", Vector3(10.5, 0.5, 12.0), -20.0, -38.0, 12.0],
 		["chefe", Vector3(5.0, 0.5, 3.2), 150.0, -40.0, 9.0],
 		["recepcao", Vector3(8.0, 0.5, 21.5), 20.0, -34.0, 11.0],
+		["hall", Vector3(l.entrance.x, 0.8, l.D + 1.8), 200.0, -24.0, 7.5],
+		["parede", Vector3(l.W * 0.5, 1.2, 8.0), 180.0, -14.0, 9.0],
 	]
 	for v: Array in views:
 		rig.target = v[1]
