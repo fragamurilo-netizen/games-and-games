@@ -87,6 +87,7 @@ jobs:
       - name: Fotos do Mundo real
         run: |
           bash tools/ci_run.sh fotos-reais res://tools/real_photos_test.gd
+          bash tools/ci_run.sh padrao-retrato res://tools/portrait_standard_test.gd
           bash tools/ci_run.sh galeria res://tools/real_photo_gallery_test.gd
           bash tools/ci_run.sh galeria-tela res://tools/design_shots.gd -- --runner=real_photo_gallery_runner
           bash tools/ci_run.sh cartel res://tools/record_fetcher_probe.gd
