@@ -104,6 +104,7 @@ func _run() -> void:
 	WildBuilder.build(self)
 	WildBuilder.scree(self)
 	_vegetation()
+	_clear_trunks(all_roads)
 
 
 # ------------------------------------------------------------------ relevo
@@ -294,6 +295,34 @@ func _occ_rect(x: float, z: float, w: float, d: float, rot: float) -> void:
 
 # ------------------------------------------------------------------ vias
 
+func _clear_trunks(roads: Array) -> void:
+	## Tronco no leito vira parede para o carro (poste ou árvore na quina da ponte).
+	var keep: Array = []
+	for tk: Array in trunks:
+		var p: Vector3 = tk[0]
+		if not _on_road(roads, p, float(tk[1]) + 0.7):
+			keep.append(tk)
+	trunks = keep
+
+
+func _on_road(roads: Array, p: Vector3, margin: float) -> bool:
+	for rd: Dictionary in roads:
+		var pts: PackedVector3Array = rd["pts"]
+		var lim: float = float(rd["hw"]) + margin
+		for i in pts.size() - 1:
+			var a := pts[i]
+			var b := pts[i + 1]
+			var ab := Vector2(b.x - a.x, b.z - a.z)
+			var l2 := ab.length_squared()
+			if l2 < 1.0:
+				continue
+			var t := clampf(Vector2(p.x - a.x, p.z - a.z).dot(ab) / l2, 0.0, 1.0)
+			var q := Vector2(a.x, a.z).lerp(Vector2(b.x, b.z), t)
+			if Vector2(p.x, p.z).distance_to(q) < lim:
+				return true
+	return false
+
+
 func _join_dangling(roads: Array) -> void:
 	## Ponta de rua que para a poucos metros de outra via é puxada até o eixo dela e vira
 	## cruzamento. Sem isso a malha acaba no vazio mesmo quando a outra rua está do lado.
@@ -339,8 +368,13 @@ func _snap_end(roads: Array, rd: Dictionary, e: Vector3) -> Vector3:
 		if ocls == WorldData.FERROVIA or ocls == WorldData.PISTA_AVIAO:
 			continue
 		var op: PackedVector3Array = other["pts"]
+		var ofl: PackedByteArray = other["flags"]
 		var reach := float(other["hw"]) + 8.0
 		for i in op.size() - 1:
+			# não emenda em cima do tabuleiro nem dentro do túnel: a calçada da rua
+			# que chega viraria um muro no meio da ponte
+			if i < ofl.size() and i + 1 < ofl.size() and ((ofl[i] | ofl[i + 1]) & (WorldData.V_BRIDGE | WorldData.V_TUNNEL)) != 0:
+				continue
 			var a := op[i]
 			var b := op[i + 1]
 			var ab := Vector2(b.x - a.x, b.z - a.z)
@@ -840,9 +874,12 @@ func _street_furniture(rd: Dictionary, pts: PackedVector3Array, fl: PackedByteAr
 		while next_tree < arc + seg:
 			var t := (next_tree - arc) / maxf(seg, 0.01)
 			var p := p0.lerp(p1, t)
-			var nn: Vector3 = normals[i]
+			var seg_d := Vector2(p1.x - p0.x, p1.z - p0.z)
+			var nn := Vector3(-seg_d.y, 0, seg_d.x).normalized() if seg_d.length_squared() > 1.0 else (normals[i] as Vector3)
 			for s: float in [-1.0, 1.0]:
 				var tp := p + nn * s * (hw + sw - 0.8)
+				if Vector2(tp.x - p.x, tp.z - p.z).length() < hw + 0.9:
+					continue
 				if junction or rng.randf() < 0.25:
 					continue
 				var b := data.biome_at(tp.x, tp.z)
@@ -900,12 +937,35 @@ func _street_poles(pts: PackedVector3Array, fl: PackedByteArray, normals: Array,
 					break
 			if ok and ((fl[i] | fl[i + 1]) & (WorldData.V_BRIDGE | WorldData.V_TUNNEL)) != 0:
 				ok = false
+			# a rampa logo antes da ponte também: o poste no chão atravessa o tabuleiro
+			if ok and i + 2 < fl.size() and ((fl[i + 1] | fl[i + 2]) & (WorldData.V_BRIDGE | WorldData.V_TUNNEL)) != 0:
+				ok = false
+			if ok and i > 0 and ((fl[i - 1] | fl[i]) & (WorldData.V_BRIDGE | WorldData.V_TUNNEL)) != 0:
+				ok = false
+			if ok and i + 2 < np:
+				var d0 := Vector2(pts[i + 1].x - pts[i].x, pts[i + 1].z - pts[i].z)
+				var d1 := Vector2(pts[i + 2].x - pts[i + 1].x, pts[i + 2].z - pts[i + 1].z)
+				if d0.length_squared() > 1.0 and d1.length_squared() > 1.0 and d0.normalized().dot(d1.normalized()) < 0.84:
+					ok = false
 			if not ok:
 				t += 3.0     # passou do cruzamento: tenta logo depois
 				continue
 			var f := (t - arcs[i]) / maxf(arcs[i + 1] - arcs[i], 0.01)
-			var nn: Vector3 = (normals[i] as Vector3).lerp(normals[i + 1], f).normalized()
-			var lp := pts[i].lerp(pts[i + 1], f) + nn * side * (hw + 0.6)
+			var seg_d := Vector2(pts[i + 1].x - pts[i].x, pts[i + 1].z - pts[i].z)
+			if seg_d.length_squared() < 1.0:
+				t += 3.0
+				continue
+			var nn := Vector3(-seg_d.y, 0, seg_d.x).normalized()
+			# no meio da calçada. A normal do vértice, na quina, apontava para o leito.
+			var center := pts[i].lerp(pts[i + 1], f)
+			var lp := center + nn * side * (hw + 1.5)
+			if Vector2(lp.x - center.x, lp.z - center.z).length() < hw + 0.9:
+				t += 3.0
+				continue
+			var road_y := center.y
+			if road_y > _ground(lp.x, lp.z) + 1.0:
+				t += 3.0
+				continue
 			var lp2 := Vector2(lp.x, lp.z)
 			var at_door := false
 			for d in _doors:
