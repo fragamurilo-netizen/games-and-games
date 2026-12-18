@@ -6,6 +6,12 @@
   "{nome}, como você está, de verdade?",
   "Tá gostando daqui, {nome}?"
  ],
+ "chefe.vida": [
+  "E aí, {nome}, o que você faz fora daqui?",
+  "{nome}, me conta: tem família, bicho, time?",
+  "Como é sua vida lá fora, {nome}?",
+  "{nome}, você gosta de fazer o quê no fim de semana?"
+ ],
  "chefe.fofoca": [
   "{nome}, o que anda rolando por aqui que eu não sei?",
   "Me conta uma coisa, {nome}: quem está insatisfeito?",

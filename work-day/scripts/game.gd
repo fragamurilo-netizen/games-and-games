@@ -104,6 +104,10 @@ func _show_menu() -> void:
 		var cid := str(c["id"])
 		go.pressed.connect(func() -> void: _start(cid))
 		cv.add_child(go)
+		var ed := Button.new()
+		ed.text = "Criar e editar funcionários"
+		ed.pressed.connect(func() -> void: _open_cast_editor(cid))
+		cv.add_child(ed)
 		cards.add_child(p)
 	var help := Label.new()
 	help.text = "Clique em alguém para ver a ficha e agir · clique no chão para andar · botão direito gira · roda aproxima · WASD move a câmera · espaço pausa"
@@ -152,6 +156,7 @@ func _start(company_id: String) -> void:
 	hud.follow_request.connect(func(id: String) -> void:
 		if workers.has(id):
 			rig.follow = workers[id])
+	hud.edit_request.connect(_open_person_editor)
 	hud.boss_desk_request.connect(func() -> void: sim.boss_go_desk())
 	hud.next_day_request.connect(func() -> void:
 		sim.next_day()
@@ -159,6 +164,54 @@ func _start(company_id: String) -> void:
 	hud.event_choice.connect(func(i: int) -> void: sim.choose(i))
 	sim.event_ready.connect(func(_e: Dictionary) -> void: pass)
 	builder.set_daylight(sim.hour)
+
+
+# ------------------------------------------------------------------ criador de NPCs
+
+var _editor: NpcEditor
+var _speed_before := 1
+
+
+func _editor_layer() -> CanvasLayer:
+	var cl := CanvasLayer.new()
+	cl.layer = 20
+	add_child(cl)
+	_editor = NpcEditor.new()
+	cl.add_child(_editor)
+	_editor.closed.connect(_close_editor)
+	return cl
+
+
+func _close_editor() -> void:
+	if _editor == null:
+		return
+	_editor.get_parent().queue_free()
+	_editor = null
+	if hud != null:
+		hud.set_speed(_speed_before)
+
+
+func _open_cast_editor(cid: String) -> void:
+	if _editor != null:
+		return
+	_editor_layer()
+	_editor.open_company(cid)
+
+
+func _open_person_editor(id: String) -> void:
+	var e: Employee = sim.by_id.get(id)
+	if e == null or _editor != null:
+		return
+	_speed_before = hud.speed_i
+	hud.set_speed(0)
+	_editor_layer()
+	_editor.saved.connect(func(d: Dictionary) -> void:
+		e.apply_data(d)
+		if workers.has(id):
+			(workers[id] as Worker).rebuild()
+		hud.show_person(id)
+		_close_editor())
+	_editor.open_person(str(sim.company.get("id", "")), e.to_data(), true)
 
 
 func _select(id: String) -> void:

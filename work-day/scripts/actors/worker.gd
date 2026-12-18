@@ -96,6 +96,12 @@ func _common() -> void:
 	add_child(_ring)
 
 
+func rebuild() -> void:
+	## Monta o corpo de novo com a aparência atual (o velho fica até o novo ficar pronto).
+	if emp != null and _job == null:
+		_job = HumanBuilder.start(_looks(emp.aparencia, emp.nome, emp.idade, emp.sexo))
+
+
 func set_selected(v: bool) -> void:
 	selected = v
 
@@ -123,6 +129,9 @@ func tick(delta: float, real_delta: float) -> void:
 	if _job != null and _job.done():
 		var built := _job.take()
 		_job = null
+		if body != null:
+			body.queue_free()   # troca de corpo depois do criador de NPCs
+			_pose = ""
 		body = HumanBuilder.assemble(built)
 		add_child(body)
 		anim = HumanAnimator.new()

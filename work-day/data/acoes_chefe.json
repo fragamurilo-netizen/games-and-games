@@ -1,5 +1,5 @@
 [
-  {"_doc": "O que o chefe pode fazer com um funcionário. 'alvo' muda o estado de quem recebe (pontos de 0 a 100). 'tracos' ajusta pelo jeito da pessoa: para cada traço, soma (traço - 0,5) x 2 x valor. 'repeticao' multiplica o efeito a cada vez que a ação já foi feita com a mesma pessoa nos últimos dias (elogio repetido vale menos, bronca repetida pesa mais). 'publico': quem está na mesma sala vê, e 'testemunhas' muda o estado delas. 'reacoes': a pessoa reage com uma delas, sorteada pelo 'peso' (Expression; variáveis das atividades mais vezes, testemunhas, atracao, caso, recusou, queixas, segredo). 'efeitos' da reação somam ao alvo. 'consequencia' dispara regra do jogo (queixa_rh, pede_demissao, revida, chora, sai_cedo, hora_extra, acelera, revela_capitulo, revela_fofoca, caso, recusa_flerte, assedio, confessa, vai_cafe, demitido). 'estilo' empurra sua fama: positivo é chefe bom, negativo é tirano.",
+  {"_doc": "O que o chefe pode fazer com um funcionário. 'alvo' muda o estado de quem recebe (pontos de 0 a 100). 'tracos' ajusta pelo jeito da pessoa: para cada traço, soma (traço - 0,5) x 2 x valor. 'repeticao' multiplica o efeito a cada vez que a ação já foi feita com a mesma pessoa nos últimos dias (elogio repetido vale menos, bronca repetida pesa mais). 'publico': quem está na mesma sala vê, e 'testemunhas' muda o estado delas. 'reacoes': a pessoa reage com uma delas, sorteada pelo 'peso' (Expression; variáveis das atividades mais vezes, testemunhas, atracao, caso, recusou, queixas, segredo). 'efeitos' da reação somam ao alvo. 'consequencia' dispara regra do jogo (queixa_rh, pede_demissao, revida, chora, sai_cedo, hora_extra, acelera, revela_capitulo, revela_vida, revela_fofoca, caso, recusa_flerte, assedio, confessa, vai_cafe, demitido). 'estilo' empurra sua fama: positivo é chefe bom, negativo é tirano.",
    "grupos": {"conversa": "Conversa", "elogio": "Reconhecer", "cobranca": "Cobrar", "duro": "Pegar pesado", "dinheiro": "Dinheiro e cargo", "pessoal": "Pessoal", "demissao": "Demitir"}},
 
   {"id": "conversar", "nome": "Puxar conversa", "grupo": "conversa", "minutos": 6, "cooldown": 60,
@@ -8,6 +8,15 @@
    "reacoes": [
      {"id": "abre", "peso": "0.4 + simpatia * 1.6 + t_sociabilidade * 0.6 - medo * 0.8", "consequencia": "revela_capitulo", "fala": "abre", "texto": "{nome} se abriu um pouco."},
      {"id": "seco", "peso": "0.3 + medo * 1.4 + (1.0 - simpatia) * 0.8 + (1.0 - t_sociabilidade) * 0.5", "fala": "seco", "efeitos": {"simpatia": -2}, "texto": "{nome} respondeu no monossílabo."}
+   ]},
+
+  {"id": "vida", "nome": "Perguntar da vida pessoal", "grupo": "conversa", "minutos": 5, "cooldown": 90,
+   "alvo": {"simpatia": 3, "humor": 3, "social": -20}, "tracos": {"sociabilidade": {"simpatia": 2}}, "repeticao": 0.7, "estilo": 0.2,
+   "fala_chefe": "chefe.vida",
+   "desc": "Família, bicho, time, manias. O que você descobre aparece na ficha.",
+   "reacoes": [
+     {"id": "conta", "peso": "0.5 + simpatia * 1.4 + t_sociabilidade * 0.7 - medo * 0.6", "consequencia": "revela_vida", "texto": "{nome} contou um pouco da vida."},
+     {"id": "desconversa", "peso": "0.3 + medo * 1.2 + (1.0 - simpatia) * 0.6 + (1.0 - t_sociabilidade) * 0.6", "fala": "seco", "efeitos": {"simpatia": -1}, "texto": "{nome} desconversou. Prefere não falar da vida pessoal."}
    ]},
 
   {"id": "fofoca", "nome": "Perguntar o que anda rolando", "grupo": "conversa", "minutos": 8, "cooldown": 240,

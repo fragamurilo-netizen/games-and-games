@@ -8,6 +8,7 @@ signal speed_changed(i: int)
 signal select_request(id: String)
 signal action_request(id: String, action: String)
 signal follow_request(id: String)
+signal edit_request(id: String)
 signal boss_desk_request
 signal next_day_request
 signal event_choice(index: int)
@@ -307,8 +308,9 @@ func _fill_panel(force: bool) -> void:
 		_panel.visible = false
 		return
 	# só remonta se algo visível mudou (para não piscar os botões)
-	var sig := "%s|%d|%d|%d|%s|%s|%d|%s|%d" % [e.id, int(e.v("humor") * 20), int(e.v("simpatia") * 20), e.capitulos_vistos,
-		e.status, e.act.get("id", ""), e.segredos_conhecidos.size(), str(sim.boss["task"].has("acao")), int(sim.abs_min / 30.0)]
+	var sig := "%s|%d|%d|%d|%s|%s|%d|%s|%d|%d|%s" % [e.id, int(e.v("humor") * 20), int(e.v("simpatia") * 20), e.capitulos_vistos,
+		e.status, e.act.get("id", ""), e.segredos_conhecidos.size(), str(sim.boss["task"].has("acao")), int(sim.abs_min / 30.0),
+		e.conhecidos.size(), e.nome + e.cargo]
 	if sig == _panel_sig and not force:
 		return
 	_panel_sig = sig
@@ -338,6 +340,11 @@ func _fill_panel(force: bool) -> void:
 	follow.text = "Seguir com a câmera"
 	follow.pressed.connect(func() -> void: follow_request.emit(e.id))
 	fb.add_child(follow)
+	var edit := Button.new()
+	edit.text = "Editar ficha"
+	edit.tooltip_text = "Abre o criador de NPCs com esta pessoa (o jogo pausa)."
+	edit.pressed.connect(func() -> void: edit_request.emit(e.id))
+	fb.add_child(edit)
 	_panel_box.add_child(fb)
 	_panel_box.add_child(_bar("Humor", e.v("humor")))
 	_panel_box.add_child(_bar("Estresse", e.v("estresse"), false))
@@ -391,6 +398,23 @@ func _fill_panel(force: bool) -> void:
 		elif v <= 0.32:
 			words.append(str(td.get("baixo", t)))
 	_panel_box.add_child(_label(", ".join(PackedStringArray(words)) if not words.is_empty() else "equilibrado(a)", 14))
+	# vida fora daqui: o RH sabe o básico, o resto você descobre conversando
+	_panel_box.add_child(_label("Quem é", 16, Color(1, 0.82, 0.4)))
+	var all_facts := e.life_facts(true)
+	var shown := 0
+	for f: Array in all_facts:
+		if f[0] in e.conhecidos or f[0] == "estado_civil":
+			_panel_box.add_child(_label("• " + str(f[1]), 14, Color(0.82, 0.9, 0.82)))
+			shown += 1
+	var acc: Array = e.aparencia.get("acessorios", [])
+	if not acc.is_empty():
+		var names: Array = []
+		for a: String in acc:
+			names.append(str(((DB.details.get("acessorios", {}) as Dictionary).get(a, {}) as Dictionary).get("nome", a)).to_lower())
+		_panel_box.add_child(_label("• Usa " + ", ".join(PackedStringArray(names)), 13, Color(0.7, 0.75, 0.8)))
+	var missing := all_facts.size() - shown
+	if missing > 0:
+		_panel_box.add_child(_label("Você ainda não sabe %d %s da vida %s. Pergunte." % [missing, "coisa" if missing == 1 else "coisas", "dela" if e.sexo == "f" else "dele"], 13, Color(0.55, 0.6, 0.66)))
 	_panel_box.add_child(_label("História", 16, Color(1, 0.82, 0.4)))
 	_panel_box.add_child(_label(e.historia, 14))
 	for i in e.capitulos_vistos:

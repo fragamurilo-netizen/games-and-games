@@ -51,24 +51,10 @@ func setup(company_id: String, boss_sex := "m", seed := 0) -> void:
 	_cfg_t = DB.cfg("tempo", {})
 	for a: Variant in DB.activities.values():
 		_acts.append(a)
-	var desks: Array = layout.desk_ids()
-	var used: Array = []
-	for d: Dictionary in DB.staff:
-		var e := Employee.from_data(d)
-		_add(e)
-		used.append(e.mesa)
+	for d: Dictionary in NpcStore.cast(company, layout):
+		_add(Employee.from_data(d))
 	var gen := StaffGen.new()
 	gen.rng.seed = rng.randi()
-	var free: Array = []
-	for d: String in desks:
-		if not d in used and d != "mesa_chefe" and not d.begins_with("mesa_socio") and d != "recepcao":
-			free.append(d)
-	for d: String in desks:
-		if not d in used and not d in free and d != "mesa_chefe":
-			free.append(d)
-	var want := int(company.get("total_funcionarios", staff.size())) - staff.size()
-	for d: Dictionary in gen.generate(company, maxi(0, mini(want, free.size())), free, staff):
-		_add(Employee.from_data(d))
 	gen.link_relations(staff)
 	money = float(company.get("dinheiro_inicial", 100000))
 	var cfg_boss: Dictionary = DB.cfg("chefe." + boss_sex, {})
@@ -240,8 +226,16 @@ func _start_day(first := false) -> void:
 			late += rng.randf_range(0.4, 1.3)
 			e.add("energia", -25)
 			e.lembrar(day, "Chegou de ressaca.")
+		# manias e o caminho de casa também mexem no horário
+		var extra_saida := 0.0
+		for m: Dictionary in e.manias():
+			late += float(m.get("chegada", 0.0)) * rng.randf_range(0.6, 1.2)
+			extra_saida += float(m.get("saida", 0.0)) * rng.randf_range(0.5, 1.1)
+		var tr_d: Dictionary = e._detail("transportes", str(e.vida.get("transporte", "")))
+		if not tr_d.is_empty() and rng.randf() < 0.3:
+			late += float(tr_d.get("atraso", 0.0)) * rng.randf_range(0.5, 2.0)
 		e.chegada_h = clampf(ini - 0.25 + late, ini - 1.1, ini + 2.0)
-		e.saida_h = fim + (e.t("disciplina") - 0.5) * 0.6 + (e.t("ambicao") - 0.5) * 0.8 + rng.randf_range(-0.2, 0.3)
+		e.saida_h = fim + (e.t("disciplina") - 0.5) * 0.6 + (e.t("ambicao") - 0.5) * 0.8 + rng.randf_range(-0.2, 0.3) + extra_saida
 		if first:
 			# no primeiro dia o jogo abre com o expediente já rodando
 			e.chegada_h = ini - 0.5
@@ -405,9 +399,11 @@ func _decide(e: Employee) -> void:
 	for a: Dictionary in _acts:
 		if a.has("quando") and formula(str(a["quando"]), ctx) < 0.5:
 			continue
+		if str(a["id"]) == "fumar" and not e.fuma():
+			continue
 		if not _available(e, a):
 			continue
-		var s := formula(str(a.get("peso", "0")), ctx) + rng.randf_range(-0.15, 0.15)
+		var s := formula(str(a.get("peso", "0")), ctx) + rng.randf_range(-0.15, 0.15) + e.mania_bonus(str(a["id"]))
 		if str(a["id"]) == e.last_act:
 			s -= 0.45
 		scored.append([s, a])
@@ -584,7 +580,21 @@ func _arrived(e: Employee) -> void:
 			if p.slot.is_empty() or p.doing("conversar"):
 				p.yaw = atan2(-to.x, -to.z)
 				p.pose = "conversar"
-			if rng.randf() < 0.5:
+			# assunto em comum aproxima; cada um puxa o que gosta
+			var em_comum := false
+			for gg: String in e.vida.get("gostos", []):
+				if gg in p.vida.get("gostos", []):
+					em_comum = true
+			if em_comum:
+				e.add_rel(p.id, "amizade", 1.5)
+				p.add_rel(e.id, "amizade", 1.5)
+			var gl := e.gostos()
+			if not gl.is_empty() and rng.randf() < (0.55 if em_comum else 0.3):
+				var gd: Dictionary = gl[rng.randi() % gl.size()]
+				var falas: Array = gd.get("fala", [])
+				if not falas.is_empty():
+					_say(e, e.g(str(falas[rng.randi() % falas.size()])))
+			elif rng.randf() < 0.5:
 				_say(e, DB.line(str(e.act.get("fala", "papo")), rng))
 		_:
 			if not e.slot.is_empty():
@@ -901,6 +911,58 @@ func _boss_perform() -> void:
 		_fire(e, true)
 
 
+func reveal_life(e: Employee, falar: bool) -> String:
+	## O chefe descobre uma coisa da vida da pessoa que ainda não sabia. Devolve a chave.
+	var unknown: Array = []
+	for f: Array in e.life_facts(true):
+		if not f[0] in e.conhecidos:
+			unknown.append(f)
+	if unknown.is_empty():
+		return ""
+	var f: Array = unknown[rng.randi() % unknown.size()]
+	var key: String = f[0]
+	e.conhecidos.append(key)
+	e.add("simpatia", 1.5)
+	_feed("Você ficou sabendo de %s: %s." % [e.apelido, str(f[1]).to_lower() if not key.begins_with("time") else str(f[1])], "info", e.id)
+	if falar:
+		var said := _life_line(e, key)
+		if said != "":
+			_say(e, said)
+	return key
+
+
+func _life_line(e: Employee, key: String) -> String:
+	var v: Dictionary = e.vida
+	if key.begins_with("gosto_"):
+		var gd := e._detail("gostos", key.substr(6))
+		var falas: Array = gd.get("fala", [])
+		return e.g(str(falas[rng.randi() % falas.size()])) if not falas.is_empty() else ""
+	if key.begins_with("mania_"):
+		var md := e._detail("manias", key.substr(6))
+		return e.g(str(md.get("eu", "")))
+	match key:
+		"estado_civil":
+			var ec := e.g(str((DB.details.get("estado_civil", {}) as Dictionary).get(str(v.get("estado_civil", "")), "")))
+			var nf := int(v.get("filhos", 0))
+			return "Eu? %s%s." % [ec[0].to_upper() + ec.substr(1) if ec != "" else "", ("" if nf == 0 else (", com um filho" if nf == 1 else ", com %d filhos" % nf))]
+		"pet":
+			var p: Dictionary = v.get("pet", {})
+			return "Tenho %s, %s. É a alegria da casa." % [e._art(str(p.get("tipo", ""))), str(p.get("nome", ""))]
+		"transporte":
+			var tr := e._detail("transportes", str(v.get("transporte", "")))
+			return e.g(str(tr.get("eu", "")))
+		"time":
+			var tm := str(v.get("time", ""))
+			return "Futebol? Não ligo, não." if tm.begins_with("não") else "Sou %s até morrer." % tm
+		"cafe":
+			return "Meu café? %s." % str(v.get("cafe", "")).capitalize()
+		"comida":
+			return "Por um prato de %s eu faço hora extra." % str(v.get("comida", ""))
+		"musica":
+			return "No fone é %s o dia inteiro." % str(v.get("musica", ""))
+	return ""
+
+
 func _boss_say(text: String) -> void:
 	boss["fala"] = text
 	boss["fala_ate"] = abs_min + 4.0
@@ -958,6 +1020,10 @@ func _consequence(e: Employee, c: String, task: Dictionary, a: Dictionary) -> vo
 	match c:
 		"revela_capitulo":
 			reveal_chapter(e)
+			if rng.randf() < 0.5:
+				reveal_life(e, false)
+		"revela_vida":
+			reveal_life(e, true)
 		"revela_fofoca":
 			_gossip(e)
 		"queixa_rh":

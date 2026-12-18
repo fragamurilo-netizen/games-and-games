@@ -250,12 +250,15 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	# --- roupa: cascas na superfície vestida
 	var hidden := PackedByteArray()
 	hidden.resize(nv2)
+	var V_out: PackedVector3Array = Vn   # superfície de fora (roupa, se tiver), para acessórios
 	var top: Dictionary = fit_d["top"]
 	var bottom: Dictionary = fit_d["bottom"]
 	if not top.is_empty() or not bottom.is_empty():
 		var worn := Cage.surface(j, g, Wear.fit_of(top, bottom, fit_d["bra"]))
 		var Vc: PackedVector3Array = worn["pos"]
 		var Nc: PackedVector3Array = worn["nrm"]
+		if not top.is_empty():
+			V_out = Vc
 		var d_top := PackedFloat32Array()
 		var d_bot := PackedFloat32Array()
 		var skirt_b: Dictionary = bottom.get("saia", {})
@@ -305,6 +308,7 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	Hair.build(ow, head, j, look, Vn)
 	_hat(ow, j, look)
 	_glasses(ow, j, look)
+	_accessories(ow, j, look, V_out, T)
 	look["shoe"] = fit_d["shoe"]
 	for s: int in [1, -1]:
 		Hand.build(ob, j, look, g, s, Cage.row(Cage.FAM_A, s, 8.0))
@@ -353,7 +357,13 @@ static func _look(p: Dictionary, j: Dictionary) -> Dictionary:
 		"coldre": p.get("coldre", p.get("blusa", "") == "farda"), "chinelo": p.get("chinelo", false), "fem": j["fem"] > 0.5,
 		"lips": skin.darkened(0.25).lerp(Color(0.55, 0.2, 0.2), 0.3 + 0.25 * j["fem"]),
 		"eye_col": _c((j["f"] as Dictionary).get("olhos_cor", "#5a3a22")), "textura": j["textura"],
+		"acc": p.get("acessorios", []), "tie_col": _c(p.get("cor_gravata", "#7b241c")),
+		"metal_col": Color(0.83, 0.66, 0.3) if str(p.get("metal", "prata")) == "ouro" else Color(0.78, 0.79, 0.8),
+		"badge_col": _c(p.get("cor_cracha", "#1f4e8c")),
 	}
+	if "batom" in (lk["acc"] as Array):
+		lk["lips"] = _c(p.get("cor_batom", "#a93226")).lerp(skin, 0.15)
+		lk["makeup"] = 0.6
 	# compatibilidade com as peças antigas
 	var H: float = j["H"]
 	lk["pants_top"] = float(j["hip"]) + 0.018 * H
@@ -657,6 +667,253 @@ static func _glasses(o: MO, j: Dictionary, lk: Dictionary) -> void:
 			var hinge := centers[s] + Vector3(side * 0.014 * hh, 0.002 * hh, -0.004 * hh)
 			var ear := hinge + Vector3(side * 0.01 * hh, -0.004 * hh, -0.045 * hh)
 			_blob(o, hinge.lerp(ear, 0.5), Vector3(0.0022 * hh, 0.0022 * hh, 0.024 * hh), frame, M_METAL, hb, 2, 6)
+
+
+# ------------------------------------------------------------------ acessórios
+
+static func _front_at(V: PackedVector3Array, ids: PackedInt32Array, y: float, x: float, H: float) -> Vector3:
+	## Ponto mais à frente (+z) da superfície numa altura e posição lateral. INF se não achar.
+	var best := Vector3.INF
+	var tol_y := 0.012 * H
+	var tol_x := 0.018 * H
+	for i: int in ids:
+		var v := V[i]
+		if absf(v.y - y) < tol_y and absf(v.x - x) < tol_x and (best == Vector3.INF or v.z > best.z):
+			best = v
+	return best
+
+
+static func _side_at(V: PackedVector3Array, ids: PackedInt32Array, y: float, s: float, H: float) -> float:
+	## Meia largura da superfície numa altura (lado s), perto do meio em z.
+	var best := 0.0
+	for i: int in ids:
+		var v := V[i]
+		if absf(v.y - y) < 0.01 * H and v.x * s > best:
+			best = v.x * s
+	return best
+
+
+static func _chain(o: MO, pts: Array, r: float, col: Color, mat: int, bw: Array, flat := 1.0) -> void:
+	## Fileira de contas ligando os pontos (corrente, cordão, haste).
+	for i in pts.size() - 1:
+		var a: Vector3 = pts[i]
+		var b: Vector3 = pts[i + 1]
+		var d := b - a
+		var n := maxi(1, int(ceil(d.length() / (r * 1.6))))
+		for k in n:
+			var p := a + d * (float(k) + 0.5) / n
+			var up := d.normalized()
+			var basis := Basis.IDENTITY
+			if absf(up.dot(Vector3.UP)) < 0.999:
+				var x := up.cross(Vector3.BACK).normalized() if absf(up.dot(Vector3.BACK)) < 0.99 else Vector3.RIGHT
+				basis = Basis(x, up, x.cross(up).normalized())
+			_blob(o, p, Vector3(r, d.length() / n * 0.62, r * flat), col, mat, bw, 2, 6, basis)
+
+
+static func _ribbon(o: MO, pts: Array, widths: Array, thick: float, col: Color, mat: int, bws: Array) -> void:
+	## Fita chata virada para a frente (+z): gravata, cordão de crachá.
+	var rows: Array = []
+	for i in pts.size():
+		var p: Vector3 = pts[i]
+		var nxt: Vector3 = pts[mini(i + 1, pts.size() - 1)]
+		var prv: Vector3 = pts[maxi(i - 1, 0)]
+		var down := (nxt - prv).normalized()
+		var side := down.cross(Vector3.BACK).normalized()
+		if side.length() < 0.5:
+			side = Vector3.RIGHT
+		var front := side.cross(down).normalized() * -1.0
+		if front.z < 0.0:
+			front = -front
+		var w: float = widths[i] * 0.5
+		var bw: Array = bws[i]
+		var r := PackedInt32Array()
+		r.append(o.add(p - side * w + front * thick, front, col, mat, Vector2(0, i * 0.02), bw))
+		r.append(o.add(p + side * w + front * thick, front, col, mat, Vector2(0.02, i * 0.02), bw))
+		r.append(o.add(p + side * w - front * thick, -front, col, mat, Vector2(0.02, i * 0.02), bw))
+		r.append(o.add(p - side * w - front * thick, -front, col, mat, Vector2(0, i * 0.02), bw))
+		rows.append(r)
+	for i in rows.size() - 1:
+		var a: PackedInt32Array = rows[i]
+		var b: PackedInt32Array = rows[i + 1]
+		for k in 4:
+			var k2 := (k + 1) % 4
+			o.tri(a[k], b[k], a[k2])
+			o.tri(a[k2], b[k], b[k2])
+	for r: PackedInt32Array in [rows[0], rows[-1]]:
+		o.tri(r[0], r[1], r[2])
+		o.tri(r[0], r[2], r[3])
+
+
+static func _box(o: MO, c: Vector3, h: Vector3, col: Color, mat: int, bw: Array, basis := Basis.IDENTITY) -> void:
+	## Caixinha de faces chapadas (cartão do crachá, fivela, tela do relógio).
+	var faces := [[Vector3.RIGHT, Vector3.UP, Vector3.BACK], [Vector3.LEFT, Vector3.UP, Vector3.FORWARD],
+		[Vector3.UP, Vector3.BACK, Vector3.RIGHT], [Vector3.DOWN, Vector3.FORWARD, Vector3.RIGHT],
+		[Vector3.BACK, Vector3.UP, Vector3.LEFT], [Vector3.FORWARD, Vector3.UP, Vector3.RIGHT]]
+	for f: Array in faces:
+		var n: Vector3 = f[0]
+		var u: Vector3 = f[1]
+		var v: Vector3 = f[2]
+		var ctr := c + basis * (n * h)
+		var du := basis * (u * h)
+		var dv := basis * (v * h)
+		var nn := basis * n
+		var a := o.add(ctr - du - dv, nn, col, mat, Vector2(0, 0), bw)
+		var b := o.add(ctr + du - dv, nn, col, mat, Vector2(0.02, 0), bw)
+		var cc := o.add(ctr + du + dv, nn, col, mat, Vector2(0.02, 0.02), bw)
+		var d := o.add(ctr - du + dv, nn, col, mat, Vector2(0, 0.02), bw)
+		o.tri_n(a, b, cc, nn)
+		o.tri_n(a, cc, d, nn)
+
+
+static func _accessories(o: MO, j: Dictionary, lk: Dictionary, V: PackedVector3Array, T: Dictionary) -> void:
+	var acc: Array = lk.get("acc", [])
+	if acc.is_empty():
+		return
+	var H: float = j["H"]
+	var g := all_joints(j)
+	var q := Head.params(j)
+	var torso: PackedInt32Array = T["v_torso"]
+	var metal: Color = lk["metal_col"]
+	var hb := [[CABECA, 1.0]]
+	var neck: Vector3 = g[PESCOCO]
+	var chest: Vector3 = g[PEITO]
+	var spine: Vector3 = g[COLUNA]
+	var y_e := (float(q["y_br"]) + float(q["y_sn"])) * 0.5 - 0.015
+	# relógio no pulso esquerdo, pulseira no direito
+	for s: int in [1, -1]:
+		var want := "relogio" if s == 1 else "pulseira"
+		if not want in acc:
+			continue
+		var fa: Vector3 = g[ANTEBRACO_E if s == 1 else ANTEBRACO_D]
+		var hand: Vector3 = g[MAO_E if s == 1 else MAO_D]
+		var axis := (hand - fa).normalized()
+		var wrist := fa.lerp(hand, 0.86)
+		var x := axis.cross(Vector3.BACK).normalized()
+		if x.length() < 0.5:
+			x = Vector3.RIGHT
+		var basis := Basis(x, axis, x.cross(axis).normalized())
+		var bw := [[ANTEBRACO_E if s == 1 else ANTEBRACO_D, 1.0]]
+		var r := 0.0175 * H * (1.0 + 0.25 * float(j.get("fat", 0.0)))
+		if want == "relogio":
+			_blob(o, wrist, Vector3(r * 1.06, 0.0075 * H, r * 0.86), Color(0.12, 0.1, 0.09), M_LEATHER, bw, 3, 12, basis)
+			var face := wrist + basis * Vector3(r * 0.95, 0, 0) * s
+			_blob(o, face, Vector3(0.0035 * H, 0.012 * H, 0.011 * H), metal, M_METAL, bw, 3, 10, basis)
+			_blob(o, face + basis * Vector3(0.0022 * H * s, 0, 0), Vector3(0.0015 * H, 0.0095 * H, 0.0088 * H), Color(0.9, 0.9, 0.88), M_EYE, bw, 2, 10, basis)
+		else:
+			_blob(o, wrist + axis * 0.004 * H, Vector3(r * 1.12, 0.0035 * H, r * 0.92), metal, M_METAL, bw, 2, 12, basis)
+	# aliança no anelar esquerdo
+	if "anel" in acc:
+		var a0: Vector3 = g[Bn.finger(1, 3, 0)]
+		var a1: Vector3 = g[Bn.finger(1, 3, 1)]
+		var ax := (a1 - a0).normalized()
+		var x2 := ax.cross(Vector3.BACK).normalized()
+		if x2.length() < 0.5:
+			x2 = Vector3.RIGHT
+		_blob(o, a0.lerp(a1, 0.45), Vector3(0.0058 * H, 0.0022 * H, 0.0052 * H), Color(0.85, 0.68, 0.28), M_METAL, [[Bn.finger(1, 3, 0), 1.0]], 2, 10, Basis(x2, ax, x2.cross(ax).normalized()))
+	# brincos no lóbulo
+	if "brincos" in acc:
+		for s: int in [1, -1]:
+			var lobe := Head.to_body(q, Vector3(0.345 * s, y_e - float(q["ear_h"]) * 0.42, -0.02))
+			_blob(o, lobe, Vector3(0.0032, 0.0032, 0.0032) * H, metal, M_METAL, hb, 3, 8)
+			_blob(o, lobe - Vector3(0, 0.0075 * H, 0), Vector3(0.0028, 0.0045, 0.0028) * H, metal.lightened(0.1), M_METAL, hb, 3, 8)
+	# colar: corrente em volta da base do pescoço, caída na frente
+	var y_neck := neck.y - 0.012 * H
+	var front_neck := _front_at(V, torso, y_neck, 0.0, H)
+	var half := _side_at(V, torso, y_neck, 1.0, H)
+	if front_neck == Vector3.INF:
+		front_neck = neck + Vector3(0, -0.012 * H, 0.045 * H)
+	if half < 0.02 * H:
+		half = 0.05 * H
+	if "colar" in acc:
+		var pts: Array = []
+		var zc := neck.z - 0.005 * H
+		var rz := front_neck.z - zc + 0.004 * H
+		for k in 17:
+			var t := lerpf(-PI * 0.75, PI * 0.75, float(k) / 16.0)
+			var drop := 0.03 * H * pow(cos(t * 0.5), 6.0)
+			pts.append(Vector3(sin(t) * (half * 0.78), y_neck + 0.006 * H - drop, zc + cos(t) * rz + (0.003 * H if absf(t) < 0.6 else 0.0)))
+		_chain(o, pts, 0.0016 * H, metal, M_METAL, [[PEITO, 0.6], [PESCOCO, 0.4]])
+		var tip: Vector3 = pts[8]
+		_blob(o, tip - Vector3(0, 0.006 * H, -0.002 * H), Vector3(0.0045, 0.006, 0.0022) * H, metal.lightened(0.15), M_METAL, [[PEITO, 1.0]], 3, 8)
+	# gravata: nó na gola e a lâmina descendo colada no peito
+	if "gravata" in acc:
+		var tcol: Color = lk["tie_col"]
+		var tb := [[PEITO, 0.8], [PESCOCO, 0.2]]
+		var knot_y := neck.y - 0.022 * H
+		var kp := _front_at(V, torso, knot_y, 0.0, H)
+		if kp == Vector3.INF:
+			kp = front_neck - Vector3(0, 0.01 * H, 0)
+		_blob(o, kp + Vector3(0, 0, 0.006 * H), Vector3(0.0085, 0.011, 0.0065) * H, tcol.darkened(0.08), M_CLOTH, tb, 4, 10)
+		var y_end := spine.y + (chest.y - spine.y) * 0.05
+		var pts: Array = [kp + Vector3(0, -0.006 * H, 0.004 * H)]
+		var ws: Array = [0.011 * H]
+		var bws: Array = [tb]
+		var n := 10
+		for k in n:
+			var t := float(k + 1) / n
+			var y := lerpf(knot_y - 0.012 * H, y_end, t)
+			var fp := _front_at(V, torso, y, 0.0, H)
+			if fp == Vector3.INF:
+				fp = Vector3(0, y, (pts[-1] as Vector3).z)
+			fp.z = maxf(fp.z + 0.0035 * H, (pts[-1] as Vector3).z - 0.012 * H)
+			pts.append(fp)
+			ws.append(lerpf(0.012, 0.03, t) * H)
+			bws.append([[PEITO, 1.0 - t * 0.5], [COLUNA, t * 0.5]])
+		# ponta em V
+		var last: Vector3 = pts[-1]
+		pts.append(last + Vector3(0, -0.014 * H, 0.0005 * H))
+		ws.append(0.002 * H)
+		bws.append([[COLUNA, 1.0]])
+		_ribbon(o, pts, ws, 0.0016 * H, tcol, M_CLOTH, bws)
+	# crachá: cordão do pescoço até o cartão no peito
+	if "cracha" in acc:
+		var by := lerpf(chest.y, spine.y, 0.35)
+		var bp := _front_at(V, torso, by, 0.0, H)
+		if bp == Vector3.INF:
+			bp = Vector3(0, by, chest.z + 0.1 * H)
+		bp.z += 0.008 * H
+		var cord: Color = lk["badge_col"]
+		var card := bp + Vector3(0, 0.004 * H, 0.002 * H)
+		for sd: float in [1.0, -1.0]:
+			var side_top := Vector3(sd * half * 0.62, y_neck + 0.006 * H, neck.z + 0.012 * H)
+			var clip := card + Vector3(sd * 0.004 * H, 0.03 * H, 0)
+			var lp: Array = []
+			var lw: Array = []
+			var lb: Array = []
+			for k in 7:
+				var t := float(k) / 6.0
+				var pt := side_top.lerp(clip, t)
+				var fp := _front_at(V, torso, pt.y, pt.x, H)
+				if fp != Vector3.INF:
+					pt.z = maxf(pt.z, fp.z + 0.003 * H)
+				lp.append(pt)
+				lw.append(0.0075 * H)
+				lb.append([[PESCOCO, 0.5 * (1.0 - t)], [PEITO, 0.5 + 0.5 * t]])
+			_ribbon(o, lp, lw, 0.0008 * H, cord, M_CLOTH, lb)
+		var cb := [[PEITO, 1.0]]
+		_box(o, card, Vector3(0.0185, 0.027, 0.0012) * H, Color(0.96, 0.96, 0.94), M_CLOTH, cb)
+		_box(o, card + Vector3(0, 0.019 * H, 0.0013 * H), Vector3(0.0185, 0.008, 0.0004) * H, cord, M_CLOTH, cb)
+		_box(o, card + Vector3(-0.008 * H, -0.002 * H, 0.0013 * H), Vector3(0.0065, 0.008, 0.0004) * H, Color(0.62, 0.52, 0.46), M_CLOTH, cb)
+		for li in 2:
+			_box(o, card + Vector3(0.007 * H, (-0.0 - li * 0.007) * H, 0.0013 * H), Vector3(0.008, 0.0012, 0.0003) * H, Color(0.25, 0.27, 0.3), M_CLOTH, cb)
+		_box(o, card + Vector3(0, 0.03 * H, 0.0005 * H), Vector3(0.004, 0.003, 0.0012) * H, Color(0.7, 0.7, 0.72), M_METAL, cb)
+	# headset: arco por cima da cabeça, conchas nas orelhas e o microfone até a boca
+	if "headset" in acc:
+		var black := Color(0.08, 0.08, 0.09)
+		var arc: Array = []
+		for k in 11:
+			var t := PI * float(k) / 10.0
+			arc.append(Head.to_body(q, Vector3(0.38 * cos(t), y_e + (1.04 - y_e) * sin(t), -0.04)))
+		_chain(o, arc, 0.0045 * H, black, M_LEATHER, hb, 0.6)
+		for s: int in [1, -1]:
+			var ear := Head.to_body(q, Vector3(0.375 * s, y_e, -0.035))
+			_blob(o, ear, Vector3(0.012, 0.024, 0.022) * H, black, M_LEATHER, hb, 4, 10)
+			_blob(o, ear + Vector3(0.006 * s * H, 0, 0), Vector3(0.006, 0.014, 0.013) * H, Color(0.25, 0.25, 0.27), M_METAL, hb, 3, 8)
+		var cup := Head.to_body(q, Vector3(0.39, y_e - 0.03, 0.0))
+		var mouth := Head.to_body(q, Vector3(float(q["mw"]) * 1.6, float(q["y_st"]), 0.33))
+		var mid2 := cup.lerp(mouth, 0.5) + Vector3(0.012 * H, -0.004 * H, 0)
+		_chain(o, [cup, mid2, mouth], 0.0022 * H, black, M_METAL, hb)
+		_blob(o, mouth, Vector3(0.004, 0.004, 0.005) * H, Color(0.15, 0.15, 0.16), M_CLOTH, hb, 3, 8)
 
 
 static func _hat(o: MO, j: Dictionary, lk: Dictionary) -> void:
