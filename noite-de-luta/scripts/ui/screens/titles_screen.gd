@@ -37,17 +37,8 @@ func _division(w: GameWorld, div: String) -> Control:
 	# faixa preta com o rosto e o cinturão no ombro (a mesma dos Rankings); embaixo, num cartão só,
 	# o interino, os cinturões continentais e a linhagem em linhas curtas com o ano na frente.
 	var box := UIKit.vbox(UITokens.S2)
-	var head := UIKit.hbox(8)
-	var bar := ColorRect.new()
-	bar.color = UIColors.ACCENT
-	bar.custom_minimum_size = Vector2(4, 22)
-	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(bar)
-	var t := UIKit.label(Matchmaker.division_title(div), "Section")
-	t.uppercase = true
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	head.add_child(t)
+	# 3.44: o mesmo título de seção do resto do jogo (a barrinha vermelha à esquerda saiu).
+	var head := UIKit.section_header(Matchmaker.division_title(div))
 	var kg := UIKit.label(Fmt.kg(float(DataDB.division(div).get("limit_kg", 0.0))), "Caps")
 	kg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(kg)

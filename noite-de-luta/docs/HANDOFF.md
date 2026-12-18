@@ -1,5 +1,18 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 162 de 18/12/2026 — CagePulse MMA 3.44.0 (versionCode 190) — Noite branca, setas de ranking e menus mais limpos
+
+- Pedido do dono (18/12): a noite do presidente ("night") saiu de `UIManager.DARK_SCREENS` e segue a Aparência (branca no modo claro).
+- Sem clique para "consequências" e "luta acompanhada": `Cycle.featured` não mostra o confronto acompanhado antes da luta; depois da luta mostra o resultado e `Cycle.impact_rows` (quem subiu ou caiu no ranking, "#X → #Y" e a seta) e o próximo na fila do cinturão. A noite, o card do evento e a tela de evento trocaram o botão "Ver consequências" pelo mesmo bloco. O toque na linha ainda abre a folha completa.
+- Setas de ranking: `AthleteKit.bout_shift` e `bout_move_tag` (triângulo verde com quanto subiu, vermelho com quanto caiu, "=", "Campeão", "Defendeu o cinturão", "Perdeu o cinturão"). Usa a posição antes da luta (`ra`/`rb`) e a de depois (`ra2`/`rb2`, ou o ranking ao vivo enquanto a semana não fecha), na lista inteira, não só no top 15. Aparece em `OrgKit.bout_row` com resultado.
+- Selo "Hoje": `UIKit.live_tag` (bloco vermelho chapado, canto reto, letra branca condensada) no cartaz da noite e nos Inícios, no lugar da pílula tingida.
+- Ficha: o octógono "GERAL" e as barras em segmentos coloridos saíram. `_ratings` mostra o número geral grande com o traço vermelho curto e três linhas (Em pé, Agarrada, Físico) com valor e barra fina de 4 px. `OvrBadge` ficou sem uso.
+- Espaço em branco no "Como luta" (não reproduzido aqui, em 390 e 1080x2340): a causa provável é o `UIKit.fit_width` encolher a tela de novo e de novo quando o que está largo não é texto, cortando as etiquetas e quebrando o botão "Todos os atributos" em uma letra por linha. Agora para depois de três cortes que não diminuem a largura e o botão quebrado ocupa a largura da coluna.
+- Menus (pedido do dono: refinados, bonitos e no padrão do ufc.com, sem cara de IA): cartões retos com filete de 1 px e sem sombra (o chanfro da 3.35 saiu de Card, CardHighlight, InkBand, faixa preta, data, cinturões e InkButton escuro); destaque é o filete vermelho de 3 px em cima, não a régua grossa à esquerda; título de seção com filete fino e traço vermelho curto embaixo (a marca inclinada saiu, também nos Cinturões); ícones das linhas soltos na cor do texto, sem ladrilho cinza; pendências da caixa de entrada em cartão liso; "Simular" de cada luta da noite em preto, o vermelho fica só no botão do rodapé. Tema regerado (`tools/build_theme.gd`).
+- Capturas: `tools/todos_menus_runner.gd` (17 telas do presidente do UFC no Mundo real) e `tools/telas_ajustes_runner.gd` (noite, Início, fichas).
+- O jogo fechar sozinho no celular do dono: causa não achada. Nenhum SCRIPT ERROR nas capturas nem no world_sim de 52 semanas do presidente.
+- Testes: check_scripts 646 sem erro, world_sim presidente 52 semanas sem erro. Não testado em aparelho Android.
+
 ## Rodada 161 de 18/12/2026 — CagePulse MMA 3.43.0 (versionCode 189) — Mundo real completo nas ligas, aposentados de 2023 a 2026 e o elenco do UFC mais limpo
 
 - Elenco UFC: o fundo atrás do campeão deixou as três faixas pretas em degrau. `UfcRosterScreen._stage_plate` desenha a placa recortada à direita com degradês suaves (esquerda, topo, base e borda direita) e um brilho quente atrás do lutador; os degradês ficam em cache (`_fade`).
