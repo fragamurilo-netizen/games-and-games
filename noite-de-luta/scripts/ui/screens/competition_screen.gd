@@ -105,6 +105,24 @@ func _directory(w: GameWorld) -> void:
 			b.accessibility_name = tag
 			b.accessibility_description = b.tooltip_text
 		c.add_child(records)
+	# Mundo real: as promoções que pararam ficam como história, sem noite nova.
+	var past := RealWorld.historic_promos()
+	if not past.is_empty():
+		c.add_child(UIKit.section_header(I18n.t("Promoções históricas")))
+		var old_rows := UIKit.vbox(0)
+		for nat: String in past:
+			for nm: Variant in (past[nat] as Array):
+				var series := String(nm)
+				var ident := Promotions.ident_of_name(w,series+" 1")
+				var tag := series + "  ·  " + DataDB.nation_name(nat) + "  ·  " + I18n.t("Parada")
+				var b: Button = Studio.button(old_rows,directory_scope,tag,UIManager.push.bind("competicao",{"series":series}),"secondary")
+				b.custom_minimum_size.y = 84
+				b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+				var profile := Promotions.profile_of(w,ident)
+				b.tooltip_text = I18n.t("Desde %d · %s") % [int(profile.get("desde",1993)),String(profile.get("sede",""))] if not profile.is_empty() else tag
+				b.accessibility_name = tag
+				b.accessibility_description = b.tooltip_text
+		c.add_child(old_rows)
 
 
 ## Identificadores de rota, não o letreiro traduzido. A ordem acompanha o diretório.
@@ -128,6 +146,11 @@ func _other_series(w: GameWorld) -> Array[String]:
 				var route := String(promotion[0])
 				if not _catalog.has(route):
 					_catalog.append(route)
+	var past := RealWorld.historic_promos()
+	for nat: String in past:
+		for nm: Variant in (past[nat] as Array):
+			if not _catalog.has(String(nm)):
+				_catalog.append(String(nm))
 	return _catalog
 
 

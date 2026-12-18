@@ -1,5 +1,5 @@
 {
-	"_doc": "Competições reais do Mundo real (RealOrgs). Chave = nome da organização no jogo (mundo_real.json › organizacoes). cores: fundo/barra/tinta/destaque/destaque2/painel do site; letra: [peso, largura, inclinação] da Saira mais parecida com a letra do site; menu: [rótulo, conteúdo] na ordem do site (eventos, campeoes, atletas, regras, sobre); capa: cartaz, cartao ou faixa; tv: escudo, ouro, bilhete, asas, faixa, medalha ou fina; regras: palco (octogono, gaiola, circular, ringue, decagono, hexagono), cotovelos, joelho_chao, chute_chao, julgamento (round/luta), pesagem (vespera/mesmo_dia/hidratacao), rounds [normal, título, luta principal sem título] (o jogo usa esses números em cada luta da casa), cotovela_12_6, decisao_obrigatoria (juízes sempre apontam vencedor), var, ponto_peso, cartao, sem_empate, extra (frases). numero: próxima noite numerada; cidades: [cidade, país, peso] onde o circuito continental monta as noites. Pesquisa de 15/12/2026 nos sites oficiais; regulamentos, formatos e numeração revistos em 18/12/2026 (sites oficiais, comissões, Sherdog, Wikipedia e imprensa; fontes em cada ficha). evento aceita {n3} (número com 3 dígitos).",
+	"_doc": "Competições reais do Mundo real (RealOrgs). Chave = nome da organização no jogo (mundo_real.json › organizacoes). cores: fundo/barra/tinta/destaque/destaque2/painel do site; letra: [peso, largura, inclinação] da Saira mais parecida com a letra do site; menu: [rótulo, conteúdo] na ordem do site (eventos, campeoes, atletas, regras, sobre); capa: cartaz, cartao ou faixa; tv: escudo, ouro, bilhete, asas, faixa, medalha ou fina; regras: palco (octogono, gaiola, circular, ringue, decagono, hexagono), cotovelos, joelho_chao, chute_chao, julgamento (round/luta), pesagem (vespera/mesmo_dia/hidratacao), rounds [normal, título, luta principal sem título] (o jogo usa esses números em cada luta da casa), cotovela_12_6, decisao_obrigatoria (juízes sempre apontam vencedor), var, ponto_peso, cartao, sem_empate, extra (frases). numero: próxima noite numerada; cidades: [cidade, país, peso] onde o circuito continental monta as noites. Pesquisa de 15/12/2026 nos sites oficiais; regulamentos, formatos e numeração revistos em 18/12/2026 (sites oficiais, comissões, Sherdog, Wikipedia e imprensa; fontes em cada ficha). historica: organização parada, fica só como história (sem eventos novos; lista em mundo_real.json › organizacoes › historicas). evento aceita {n3} (número com 3 dígitos).",
 	"orgs": {
 		"UFC": {
 			"completo": "Ultimate Fighting Championship",
@@ -1524,7 +1524,8 @@
 			"capa": "faixa",
 			"estrutura": [
 				"A organização de Khabib Nurmagomedov, que comprou o Gorilla FC em 2020",
-				"Estreou nos EUA em 2022, em Miami"
+				"Estreou nos EUA em 2022, em Miami",
+				"Último evento: Eagle FC 55, em Yakutsk, em novembro de 2024"
 			],
 			"id": "eagle",
 			"fontes": [
@@ -1533,9 +1534,11 @@
 				"https://sportmail.ru/card/eagle-fc-1065/",
 				"https://fightful.com/mma/khabib-nurmagomedov-s-eagle-fc-promotion-signs-kevin-lee-introducing-165-pound-weight-division",
 				"https://tengrinews.kz/sports/kazahstanskiy-boets-vpervyie-istorii-stal-chempionom-ligi-475932/",
-				"https://agentmma.com/news/58564-eagle-fc-58-event-currently-underway"
+				"https://agentmma.com/news/58564-eagle-fc-58-event-currently-underway",
+				"https://stg-www1-cdn.sherdog.com/events/Eagle-FC-55-Cup-of-Il-Darkhan-Aysen-Nikolaev-105067"
 			],
-			"evento": "Eagle FC {n}"
+			"evento": "Eagle FC {n}",
+			"historica": true
 		},
 		"RIZIN": {
 			"completo": "RIZIN Fighting Federation",
@@ -2275,18 +2278,20 @@
 				"https://www.tapology.com/fightcenter/events/32377-imortal-fc-1",
 				"https://www.tapology.com/fightcenter/events/98337-imortal-fc-12-rock-n-fight",
 				"https://Tapology.Com/fightcenter/events/94603-imortal-fc-11",
-				"https://www.lance.com.br/lutas/ufc-rodrigo-monstro-encara-john-allan-main-event-imortal.html"
+				"https://www.lance.com.br/lutas/ufc-rodrigo-monstro-encara-john-allan-main-event-imortal.html",
+				"https://www.sherdog.com/organizations/Imortal-Fight-Championship-9911"
 			],
 			"desde": 2015,
 			"sede": "Curitiba",
 			"evento": "Imortal FC {n}",
-			"numero": 13,
 			"estrutura": [
 				"Evento de Curitiba, desde junho de 2015",
-				"12 edições numeradas até 2023"
+				"12 edições numeradas até 2023",
+				"Último evento: Imortal FC 12, em Curitiba, em março de 2023"
 			],
 			"canal": "YouTube",
-			"cidade": "Curitiba"
+			"cidade": "Curitiba",
+			"historica": true
 		},
 		"Fury FC": {
 			"completo": "Fury Fighting Championship",
@@ -2653,10 +2658,12 @@
 			"evento": "Contenders {n}",
 			"estrutura": [
 				"Promoção de East Anglia, em Norwich, desde 2013",
-				"Cards numerados no Epic Studios e no Norfolk Showground Arena"
+				"Cards numerados no Epic Studios e no Norfolk Showground Arena",
+				"Último card numerado: Contenders 33, em Londres, em setembro de 2022"
 			],
 			"canal": "TrillerTV · YouTube",
-			"cidade": "Norwich"
+			"cidade": "Norwich",
+			"historica": true
 		},
 		"Caged Steel": {
 			"completo": "Caged Steel",
@@ -3286,8 +3293,10 @@
 			"evento": "TKO {n}",
 			"estrutura": [
 				"Fundado em 2000 como UCC; virou TKO em 2003",
-				"Revelou Georges St-Pierre e Ciryl Gane"
-			]
+				"Revelou Georges St-Pierre e Ciryl Gane",
+				"Último evento: TKO 48, em Gatineau, em maio de 2019"
+			],
+			"historica": true
 		},
 		"Hex Fight Series": {
 			"completo": "Hex Fight Series",
@@ -3575,6 +3584,299 @@
 			],
 			"canal": "Viaplay · TrillerTV",
 			"cidade": "Amsterdam"
+		},
+		"Unified MMA": {
+			"completo": "Unified Mixed Martial Arts",
+			"sede": "Edmonton",
+			"cidade": "Enoch",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0E0E10",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#D7192A",
+				"destaque2": "#FFFFFF",
+				"painel": "#17171B"
+			},
+			"letra": [
+				850,
+				96,
+				0.0
+			],
+			"corte": "chanfro",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "gaiola",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Cards misturam lutas profissionais e amadoras"
+				]
+			},
+			"id": "unified",
+			"fontes": [
+				"https://www.sherdog.com/organizations/Unified-MMA-2802",
+				"https://unifiedmma.ca/",
+				"https://unifiedmma.ca/unified-mma-introduces-unified-your-home-for-canadian-mma/",
+				"https://combat-edge.com/event/unified-mma-70-craig-vs-jones-1419/",
+				"https://www.ufc.com/news/unified-mma-ufc-five-athletes-go-alberta-octagon"
+			],
+			"desde": 2009,
+			"evento": "Unified {n}",
+			"numero": 71,
+			"estrutura": [
+				"Fundada em 2009 por Sunny Sareen, ainda como Adrenaline MMA",
+				"Cards no River Cree, em Enoch, perto de Edmonton, e em Calgary e Toronto",
+				"Tanner Boser, Tristan Connelly e Mitch Clarke passaram por lá antes do UFC",
+				"Streaming próprio, o Unified+, desde 2026"
+			],
+			"canal": "Unified+"
+		},
+		"Fight Nights": {
+			"completo": "BETCITY Fight Nights",
+			"sede": "Moscou",
+			"cidade": "Moscou",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0B0B0D",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#E30613",
+				"destaque2": "#FFFFFF",
+				"painel": "#151518"
+			},
+			"letra": [
+				850,
+				96,
+				0.0
+			],
+			"corte": "chanfro",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Lutadores",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras russas de MMA",
+				"palco": "octogono",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Cotovelada no chão é permitida",
+					"Luta empatada não ganha round extra"
+				]
+			},
+			"id": "fightnights",
+			"fontes": [
+				"https://fightnights.ru/",
+				"https://www.sherdog.com/organizations/Fight-Nights-Global-2988",
+				"https://en.wikipedia.org/wiki/AMC_Fight_Nights",
+				"https://combat-edge.com/event/betcity-fight-nights-145-aliev-vs-goncharov-5229/",
+				"https://sportmail.ru/card/amc-fight-nights-global-1064/"
+			],
+			"desde": 2010,
+			"evento": "Fight Nights {n}",
+			"numero": 146,
+			"estrutura": [
+				"Fundada em 2010; antes AMC Fight Nights, hoje com o patrocínio da BETCITY",
+				"Gaiola octogonal desde 2013, antes era ringue",
+				"Revelou Umar Nurmagomedov, Sergei Pavlovich e Roman Kopylov",
+				"Transmissão na Match TV"
+			],
+			"canal": "Match TV"
+		},
+		"FightStar": {
+			"completo": "FightStar Championship",
+			"sede": "Londres",
+			"cidade": "Londres",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0D0D0F",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#C9A227",
+				"destaque2": "#E21B23",
+				"painel": "#16161A"
+			},
+			"letra": [
+				850,
+				96,
+				0.0
+			],
+			"corte": "chanfro",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "gaiola",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					3
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"Cards misturam lutas profissionais e amadoras",
+					"Lutas amadoras em rounds de 3 minutos"
+				]
+			},
+			"id": "fightstar",
+			"fontes": [
+				"https://www.sherdog.com/organizations/FightStar-Championship-7285",
+				"https://mmauk.net/?p=107243",
+				"https://news-frontend.news.indazn.com/en-US/news/mma/fsc-37-fightstar-championship-how-watch-live-free-dazn-t3r/fniq7svl4go31xj7xiq7zm2o3",
+				"https://www.theo2.co.uk/events/detail/fightstar-championship",
+				"https://next-fight.com/en/event/fsc-38-fightstar-championship-38"
+			],
+			"desde": 2013,
+			"evento": "FSC {n}",
+			"numero": 39,
+			"estrutura": [
+				"Nasceu no norte da Inglaterra e hoje faz os cards no indigo at The O2, em Londres",
+				"Paul Craig, Amir Albazi e Jake Hadley passaram por lá antes do UFC",
+				"Na DAZN desde o FSC 37, em agosto de 2026"
+			],
+			"canal": "DAZN"
+		},
+		"SFT": {
+			"completo": "Standout Fighting Tournament",
+			"sede": "São Paulo",
+			"cidade": "São Paulo",
+			"tema": "escuro",
+			"cores": {
+				"fundo": "#0C0C0E",
+				"barra": "#000000",
+				"tinta": "#FFFFFF",
+				"destaque": "#E31E24",
+				"destaque2": "#F5B700",
+				"painel": "#151518"
+			},
+			"letra": [
+				850,
+				96,
+				0.0
+			],
+			"corte": "chanfro",
+			"menu": [
+				[
+					"Eventos",
+					"eventos"
+				],
+				[
+					"Atletas",
+					"atletas"
+				],
+				[
+					"Campeões",
+					"campeoes"
+				]
+			],
+			"capa": "faixa",
+			"regras": {
+				"nome": "Regras unificadas",
+				"palco": "gaiola",
+				"cotovelos": true,
+				"joelho_chao": false,
+				"chute_chao": false,
+				"julgamento": "round",
+				"pesagem": "vespera",
+				"rounds": [
+					3,
+					5
+				],
+				"var": false,
+				"ponto_peso": false,
+				"cartao": false,
+				"sem_empate": false,
+				"extra": [
+					"SFT Xtreme tem cinturões próprios",
+					"Edição anual do Outubro Rosa, com card feminino"
+				]
+			},
+			"id": "sft",
+			"fontes": [
+				"https://www.sherdog.com/organizations/Standout-Fighting-Tournament-7369",
+				"https://combat-edge.com/event/sft-65-fouine-vs-caris-7795/",
+				"https://next-fight.com/en/event/sft-64-ocampos-vs-rafael",
+				"https://www.lance.com.br/lutas/carlos-prates-vence-por-nocaute-fatura-cinturao-de-mma-e-faz-historia-no-sft-37.html",
+				"https://www.minhaoperadora.com.br/?p=146604"
+			],
+			"desde": 2013,
+			"evento": "SFT {n}",
+			"numero": 66,
+			"estrutura": [
+				"Eventos gravados nos estúdios da BandSports, em São Paulo",
+				"Carlos Prates foi campeão meio-médio no SFT antes do UFC",
+				"Já fez edições nos Estados Unidos e no México"
+			],
+			"canal": "Pluto TV · YouTube"
 		}
 	}
 }
