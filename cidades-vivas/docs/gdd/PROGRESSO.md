@@ -150,7 +150,8 @@ estava pela metade (ver o `HANDOFF.md`).
 - [x] Mapa inteiro: meio-fio, faixa de pedestre antes da esquina e calçada que muda de lote em lote (cimento, pedra portuguesa ou ladrilho). A calçada segue até a boca do cruzamento; ponta solta liga na via vizinha ou fecha em meia-lua
 - [x] Favela densa: barracos colados em becos tortos, puxadinho, laje aberta, quartinho, caixa d'água azul, vergalhão, varal, antena, churrasqueira e fiação emaranhada com gato
 - [x] 14 lugares marcantes no mapa (`data/world/marcos.json`): plataforma de petróleo, farol, cachoeira grande, mosteiro, observatório, mirante no encontro dos rios, ponte inacabada, aldeia, garimpo, pista clandestina, posto de rodovia, motel, curva perigosa e pedágio na boca do túnel; cada um acha lugar no relevo e ganha clareira
-- [ ] Mapa 100%: transporte (pontos de ônibus, terminais, trem), prédios de serviço com cara própria, porto com cais, viadutos, escadarias e quadras na favela, mobília de rua no mapa gerado, lugares especiais (estádio, shopping, presídio, aeroporto completo), túnel por dentro, vista ao longe
+- [x] Mobília da rua no mapa gerado (`data/rua.json` "mapa_gerado"): ponto de ônibus (com banca ao lado em parte deles), orelhão e placa de velocidade depois do cruzamento nas calçadas; nas praças grandes, parquinho no areião, academia ao ar livre, mesas de xadrez com pergolado, quiosque, bicicletário e placa na entrada. Tudo com colisão, fora do leito, das portas e dos postes
+- [ ] Mapa 100%: transporte (terminais, trem), prédios de serviço com cara própria, porto com cais, viadutos, escadarias e quadras na favela, lugares especiais (estádio, shopping, presídio, aeroporto completo), túnel por dentro, vista ao longe
 - [~] Raiz de árvore levantando a calçada e buraco no asfalto velho (no shader da via); lixo e entulho ainda não mudam com o dia
 - [~] Painel pintado na lateral de parte dos barracos; falta pichação que acumula, ambulante e carrinho de pipoca
 

@@ -427,5 +427,67 @@
    1,
    3
   ]
+ },
+ "mapa_gerado": {
+  "_doc": "Mobília da rua no mapa gerado de Costa Verde (WorldCell): ponto de ônibus, banca, orelhão e placa de velocidade nas calçadas da cidade; parquinho, academia ao ar livre, mesas de jogo, quiosque e bicicletário nas praças grandes. \"cada\" é por classe de via (0 rua, 1 avenida), em metros de via: cada trecho entre cruzamentos sorteia se ganha o objeto.",
+  "ponto_onibus": {
+   "objeto": "ponto_onibus",
+   "cada": {
+    "1": [
+     260.0,
+     380.0
+    ],
+    "0": [
+     700.0,
+     1100.0
+    ]
+   },
+   "esquina": 24.0,
+   "banca": "banca_jornal",
+   "banca_chance": 0.35
+  },
+  "orelhao": {
+   "objeto": "orelhao",
+   "cada": {
+    "0": [
+     300.0,
+     520.0
+    ],
+    "1": [
+     260.0,
+     420.0
+    ]
+   },
+   "esquina": 12.0
+  },
+  "placa_velocidade": {
+   "0": "placa_velocidade_40",
+   "1": "placa_velocidade_60"
+  },
+  "placa_depois_esquina": 20.0,
+  "placa_trecho_min": 70.0,
+  "praca": {
+   "largura_min": 42.0,
+   "parquinho": [
+    "gangorra",
+    "gira_gira",
+    "trepa_trepa",
+    "caixa_areia"
+   ],
+   "areia": "#d9c49a",
+   "academia": [
+    "ati_pedal",
+    "ati_remada",
+    "ati_esqui",
+    "ati_rotacao"
+   ],
+   "mesas": "mesa_xadrez",
+   "pergolado": "pergolado_bancos",
+   "quiosque": "quiosque_lanches",
+   "quiosque_chance": 0.55,
+   "bicicletario": "bicicletario",
+   "coleta": "lixeira_coleta",
+   "placa": "placa_parque"
+  }
  }
 }

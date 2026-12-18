@@ -365,8 +365,15 @@ func _process(_delta: float) -> void:
 
 
 func _pole_mesh(obj: String) -> Mesh:
+	## "objeto" ou "objeto#variante" (mobília da rua e da praça com cor sorteada).
 	if not _pole_meshes.has(obj):
-		_pole_meshes[obj] = ObjectBuilder.mesh_for(obj, 0) if DB.objects.has(obj) else lamp_mesh
+		var id := obj
+		var vi := 0
+		var cut := obj.find("#")
+		if cut > 0:
+			id = obj.substr(0, cut)
+			vi = int(obj.substr(cut + 1))
+		_pole_meshes[obj] = ObjectBuilder.mesh_for(id, vi) if DB.objects.has(id) else lamp_mesh
 	return _pole_meshes[obj]
 
 
