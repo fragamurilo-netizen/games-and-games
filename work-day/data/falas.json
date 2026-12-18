@@ -1,0 +1,328 @@
+{
+ "_doc": "Falas curtas por contexto, sorteadas. {nome} é o apelido de quem recebe, {chefe} é você. Jogo adulto: tem palavrão.",
+ "chefe.conversar": [
+  "E aí, {nome}, como estão as coisas?",
+  "Senta aí um minuto, {nome}. Tudo bem em casa?",
+  "{nome}, como você está, de verdade?",
+  "Tá gostando daqui, {nome}?"
+ ],
+ "chefe.fofoca": [
+  "{nome}, o que anda rolando por aqui que eu não sei?",
+  "Me conta uma coisa, {nome}: quem está insatisfeito?",
+  "Fica entre nós, {nome}. Quem está aprontando?"
+ ],
+ "chefe.elogiar": [
+  "Ficou muito bom isso, {nome}.",
+  "Excelente trabalho, {nome}. Sério.",
+  "É disso que eu preciso, {nome}. Parabéns."
+ ],
+ "chefe.elogiar_publico": [
+  "Pessoal, um minuto! O trabalho de {nome} essa semana foi impecável.",
+  "Todo mundo aqui devia ver o que {nome} entregou. Esse é o padrão da casa.",
+  "Aplausos pra {nome}, que salvou o cliente ontem."
+ ],
+ "chefe.cobrar": [
+  "{nome}, cadê aquilo? O prazo é amanhã.",
+  "Quanto falta, {nome}? Eu preciso de data.",
+  "O cliente está me ligando, {nome}. Acelera."
+ ],
+ "chefe.mandar_trabalhar": [
+  "{nome}, volta pra mesa.",
+  "Isso aqui não é colônia de férias, {nome}.",
+  "Larga esse celular, {nome}."
+ ],
+ "chefe.hora_extra": [
+  "{nome}, preciso de você até mais tarde hoje.",
+  "Hoje vai ter que esticar, {nome}. Dá?",
+  "Fica comigo até fechar isso, {nome}?"
+ ],
+ "chefe.mandar_cafe": [
+  "{nome}, me traz um café. Sem açúcar.",
+  "Vai lá e pega um café pra mim, {nome}.",
+  "{nome}, café. Agora."
+ ],
+ "chefe.xingar": [
+  "Que porra é essa, {nome}?",
+  "Você é incompetente, {nome}. Puta merda.",
+  "Caralho, {nome}, eu tenho que fazer tudo sozinho aqui?",
+  "Isso é um lixo, {nome}. Refaz essa merda."
+ ],
+ "chefe.humilhar": [
+  "Olha aqui, pessoal: é assim que NÃO se faz. Né, {nome}?",
+  "Alguém me explica por que eu pago o salário do(a) {nome}?",
+  "{nome}, até o estagiário faria melhor. Que vergonha."
+ ],
+ "chefe.ameacar": [
+  "{nome}, mais uma dessas e você está na rua.",
+  "Tem fila de gente querendo a sua cadeira, {nome}.",
+  "Considera isso um aviso, {nome}."
+ ],
+ "chefe.folga": [
+  "{nome}, vai pra casa. Descansa.",
+  "Você está no limite, {nome}. Amanhã a gente continua.",
+  "Sai mais cedo hoje, {nome}. Eu seguro aqui."
+ ],
+ "chefe.bonus": [
+  "{nome}, tem um extra na sua conta esse mês.",
+  "Pelo esforço, {nome}. Merecido."
+ ],
+ "chefe.aumento": [
+  "{nome}, a partir desse mês seu salário sobe 10%.",
+  "Você merece, {nome}. Aumento aprovado."
+ ],
+ "chefe.cortar_salario": [
+  "{nome}, a empresa está apertada. Vou ter que reduzir o seu salário.",
+  "Seu salário cai 10% a partir de agora, {nome}."
+ ],
+ "chefe.promover": [
+  "{nome}, você está sendo promovido(a). Parabéns.",
+  "Nova função, {nome}. Não me decepciona."
+ ],
+ "chefe.flertar": [
+  "Você está muito bonito(a) hoje, {nome}.",
+  "Sabe que eu adoro trabalhar com você, {nome}.",
+  "Esse sorriso faz meu dia, {nome}.",
+  "Se a gente não trabalhasse junto, {nome}..."
+ ],
+ "chefe.sair_junto": [
+  "{nome}, topa jantar comigo hoje?",
+  "Que tal um drink depois do expediente, {nome}?"
+ ],
+ "chefe.terminar": [
+  "{nome}, a gente precisa conversar. Não dá mais.",
+  "Acho melhor pararmos por aqui, {nome}."
+ ],
+ "chefe.confrontar": [
+  "{nome}, eu sei de tudo. Quero ouvir de você.",
+  "Fecha a porta, {nome}. A gente precisa falar sobre uma coisa."
+ ],
+ "chefe.demitir": [
+  "{nome}, infelizmente você está desligado(a).",
+  "Não dá mais, {nome}. Passa no RH.",
+  "{nome}, hoje é seu último dia."
+ ],
+ "abre": [
+  "Ah, chefe... vou te contar uma coisa.",
+  "Posso ser sincero(a)?",
+  "Ninguém nunca me perguntou isso."
+ ],
+ "seco": [
+  "Tudo certo.",
+  "Normal.",
+  "Tá tranquilo.",
+  "Uhum."
+ ],
+ "fofoca": [
+  "Não fui eu que te contei, tá?",
+  "Olha... tem uma coisa que todo mundo sabe.",
+  "Promete que não fala que fui eu?"
+ ],
+ "desconversa": [
+  "Não sei de nada, chefe.",
+  "Eu cuido da minha vida.",
+  "Prefiro não entrar nisso."
+ ],
+ "agradece": [
+  "Obrigado(a), de verdade!",
+  "Nossa, valeu!",
+  "Que bom ouvir isso."
+ ],
+ "convencido": [
+  "Eu sei.",
+  "Eu avisei que dava.",
+  "Então já dá pra falar de aumento?"
+ ],
+ "desconfia": [
+  "...obrigado(a)?",
+  "O que você quer de mim?",
+  "Hum. Tá."
+ ],
+ "envergonhado": [
+  "Ai, não precisava...",
+  "Gente, para...",
+  "Que vergonha."
+ ],
+ "acelera": [
+  "Tá, até o fim do dia sai.",
+  "Deixa comigo.",
+  "Entendido."
+ ],
+ "justifica": [
+  "O cliente mudou o briefing de novo.",
+  "Estou esperando o retorno do outro time.",
+  "Faltou informação, chefe."
+ ],
+ "retruca": [
+  "Eu não sou máquina!",
+  "Então faz você!",
+  "Cobra quem atrasou, não eu."
+ ],
+ "obedece": [
+  "Desculpa, já estou indo.",
+  "Sim, senhor(a).",
+  "Foi só um minuto."
+ ],
+ "revira_olhos": [
+  "Tá bom...",
+  "Aham.",
+  "Sempre eu."
+ ],
+ "aceita_hora_extra": [
+  "Fico, sim.",
+  "Tudo bem, eu aviso em casa.",
+  "Pode contar comigo."
+ ],
+ "recusa_hora_extra": [
+  "Hoje não dá, tenho compromisso.",
+  "Já fiz hora extra a semana toda.",
+  "Não posso, meu filho está me esperando."
+ ],
+ "vai_cafe": [
+  "Já trago.",
+  "Puro ou com açúcar?"
+ ],
+ "vai_cafe_ofendido": [
+  "Claro. Pra isso eu fiz faculdade.",
+  "Alguma coisa mais, Vossa Excelência?"
+ ],
+ "engole": [
+  "...",
+  "Desculpa.",
+  "Não vai se repetir."
+ ],
+ "chora": [
+  "...",
+  "Com licença.",
+  "Eu preciso de um minuto."
+ ],
+ "revida": [
+  "Vai tomar no cu você!",
+  "Fala direito comigo, porra!",
+  "Eu não vou aceitar isso!",
+  "Quem você pensa que é?"
+ ],
+ "queixa": [
+  "Isso tem nome: assédio moral.",
+  "Vou registrar no RH.",
+  "Tem testemunha, viu?"
+ ],
+ "demite_se": [
+  "Pra mim chega. Eu me demito.",
+  "Procura outro(a) pra aguentar isso.",
+  "Estou fora."
+ ],
+ "pode_demitir": [
+  "Então demite.",
+  "Fica à vontade.",
+  "Vai pagar minha rescisão?"
+ ],
+ "fica": [
+  "Obrigado(a), mas vou terminar isso aqui.",
+  "Daqui a pouco eu vou."
+ ],
+ "esperava_mais": [
+  "Só 10%?",
+  "Obrigado(a)... eu esperava um pouco mais.",
+  "A concorrência paga melhor."
+ ],
+ "advogado": [
+  "Isso é ilegal e você sabe.",
+  "Meu advogado vai entrar em contato.",
+  "Vou procurar o sindicato."
+ ],
+ "corresponde": [
+  "Você também não é nada mal...",
+  "Para com isso aqui no escritório... mas continua.",
+  "Eu estava esperando você dizer alguma coisa."
+ ],
+ "sem_graca": [
+  "Hã... haha. Bom, vou voltar pro trabalho.",
+  "Ai, chefe... olha o relatório aqui.",
+  "Haha... então, sobre o prazo..."
+ ],
+ "corta_flerte": [
+  "Por favor, não fala assim comigo.",
+  "Eu não estou interessado(a).",
+  "Vamos manter isso profissional."
+ ],
+ "assedio": [
+  "Eu já disse que não. Isso é assédio.",
+  "Para. Eu vou denunciar.",
+  "Você não entende não?"
+ ],
+ "aceita_encontro": [
+  "Topo. Às oito?",
+  "Pode ser. Mas ninguém aqui pode saber."
+ ],
+ "recusa_encontro": [
+  "Hoje não dá.",
+  "Melhor não.",
+  "Fica pra outro dia."
+ ],
+ "aceita_fim": [
+  "Tudo bem. Eu entendo.",
+  "Era melhor assim mesmo."
+ ],
+ "ameaca_contar": [
+  "Você vai se arrepender.",
+  "Todo mundo aqui vai saber o que você fez.",
+  "Espera só o RH ouvir isso."
+ ],
+ "confessa": [
+  "Tá. Foi isso mesmo. Me desculpa.",
+  "Eu ia te contar.",
+  "Eu sabia que um dia ia estourar."
+ ],
+ "nega": [
+  "Isso é mentira.",
+  "Quem te disse isso?",
+  "Não sei do que você está falando."
+ ],
+ "demitido": [
+  "Tá bom.",
+  "Eu já esperava."
+ ],
+ "barraco": [
+  "Você vai ver na Justiça do Trabalho!",
+  "Seu escroto!",
+  "Isso não fica assim!"
+ ],
+ "papo": [
+  "Viu o jogo ontem?",
+  "Você não sabe da maior...",
+  "Esse cliente está me matando.",
+  "Bora almoçar junto?",
+  "Sexta tem happy hour?",
+  "Viu o que o chefe fez?"
+ ],
+ "cafe": [
+  "Café é a única coisa que me mantém vivo(a).",
+  "Quem fez esse café?",
+  "Mais um."
+ ],
+ "almoco": [
+  "Hoje o bandejão está melhor.",
+  "Quem vai querer sobremesa?"
+ ],
+ "trabalho": [
+  "Quem mexeu no meu arquivo?",
+  "Esse briefing não faz sentido.",
+  "Cadê a senha do Wi-Fi?",
+  "Alguém tem um carregador?",
+  "Reunião de novo?"
+ ],
+ "chefe_perto": [
+  "Disfarça, o chefe está vindo.",
+  "Olha quem chegou."
+ ],
+ "chegada": [
+  "Bom dia!",
+  "Bom dia, gente.",
+  "Que trânsito..."
+ ],
+ "saida": [
+  "Até amanhã!",
+  "Fui!",
+  "Tchau, gente."
+ ]
+}

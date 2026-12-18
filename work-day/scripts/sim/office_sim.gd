@@ -1,0 +1,1445 @@
+class_name OfficeSim
+extends RefCounted
+## O escritório funcionando, sem tela: relógio, chegadas e saídas, cada funcionário decidindo o
+## que fazer pela personalidade e pelo estado, andando pela grade do OfficeLayout, produzindo
+## pontos para os projetos, reagindo ao chefe, eventos com escolhas, dinheiro e o fechamento do
+## dia. O Game desenha e o HUD mostra; testes rodam isto headless (tools/sim_test.gd).
+
+signal feed(text: String, kind: String, who: String)
+signal event_ready(ev: Dictionary)
+signal day_ended(report: Dictionary)
+signal chapter_revealed(who: String, text: String)
+
+const WALK := 2.0              # metros por minuto de jogo
+const TALK_DIST := 0.85
+
+var layout: OfficeLayout
+var company: Dictionary = {}
+var rng := RandomNumberGenerator.new()
+var staff: Array[Employee] = []
+var by_id: Dictionary = {}
+var day := 1
+var hour := 7.5
+var abs_min := 0.0
+var money := 0.0
+var projects: Array = []
+var estilo := 0.0              # -100 tirano ... +100 chefe que todo mundo quer
+var reputacao := 50.0          # nome da empresa no mercado
+var reserved: Dictionary = {}  # índice da vaga -> id
+var pending_event: Dictionary = {}
+var ev_cool: Dictionary = {}
+var processos: Array = []
+var report: Dictionary = {}
+var day_over := false
+var boss: Dictionary = {}
+var log: Array = []            # [{dia, hora, texto, tipo, quem}]
+
+var _acts: Array = []
+var _next_check := 0.0
+var _expr_cache: Dictionary = {}
+var _cfg_t: Dictionary = {}
+
+
+# ------------------------------------------------------------------ início
+
+func setup(company_id: String, boss_sex := "m", seed := 0) -> void:
+	rng.seed = seed if seed != 0 else int(Time.get_unix_time_from_system())
+	DB.use_company(company_id)
+	company = DB.company
+	layout = OfficeLayout.new()
+	layout.build(DB.office)
+	_cfg_t = DB.cfg("tempo", {})
+	for a: Variant in DB.activities.values():
+		_acts.append(a)
+	var desks: Array = layout.desk_ids()
+	var used: Array = []
+	for d: Dictionary in DB.staff:
+		var e := Employee.from_data(d)
+		_add(e)
+		used.append(e.mesa)
+	var gen := StaffGen.new()
+	gen.rng.seed = rng.randi()
+	var free: Array = []
+	for d: String in desks:
+		if not d in used and d != "mesa_chefe" and not d.begins_with("mesa_socio") and d != "recepcao":
+			free.append(d)
+	for d: String in desks:
+		if not d in used and not d in free and d != "mesa_chefe":
+			free.append(d)
+	var want := int(company.get("total_funcionarios", staff.size())) - staff.size()
+	for d: Dictionary in gen.generate(company, maxi(0, mini(want, free.size())), free, staff):
+		_add(Employee.from_data(d))
+	gen.link_relations(staff)
+	money = float(company.get("dinheiro_inicial", 100000))
+	var cfg_boss: Dictionary = DB.cfg("chefe." + boss_sex, {})
+	var chair := layout.slot_of_owner("mesa_chefe", "chefe")
+	boss = {"sexo": boss_sex, "aparencia": cfg_boss.duplicate(), "pos": chair.get("pos", layout.entrance_in),
+		"yaw": chair.get("yaw", 0.0), "pose": "sentado_mesa", "moving": false, "path": PackedVector3Array(), "path_i": 0,
+		"task": {}, "talking": false, "fala": "", "fala_ate": -1.0, "seat": chair.get("seat", 0.5), "sentado": true}
+	for k in 2:
+		projects.append(_new_project(true))
+	_start_day(true)
+
+
+func _add(e: Employee) -> void:
+	staff.append(e)
+	by_id[e.id] = e
+
+
+func active_staff() -> Array[Employee]:
+	var out: Array[Employee] = []
+	for e in staff:
+		if not e.gone():
+			out.append(e)
+	return out
+
+
+# ------------------------------------------------------------------ fórmulas
+
+func formula(src: String, vars: Dictionary) -> float:
+	if src == "":
+		return 0.0
+	var names: Array = vars.keys()
+	var key := src + "|" + ",".join(PackedStringArray(names))
+	var ex: Expression = _expr_cache.get(key)
+	if ex == null:
+		ex = Expression.new()
+		if ex.parse(src, PackedStringArray(names)) != OK:
+			push_error("fórmula inválida: %s (%s)" % [src, ex.get_error_text()])
+			_expr_cache[key] = ex
+			return 0.0
+		_expr_cache[key] = ex
+	var r: Variant = ex.execute(vars.values(), null, false)
+	if ex.has_execute_failed():
+		return 0.0
+	if r is bool:
+		return 1.0 if r else 0.0
+	return float(r)
+
+
+func global_vars() -> Dictionary:
+	var n := 0
+	var h := 0.0
+	var s := 0.0
+	var sat := 0.0
+	for e in staff:
+		if e.gone():
+			continue
+		n += 1
+		h += e.v("humor")
+		s += e.v("estresse")
+		sat += e.v("satisfacao")
+	n = maxi(n, 1)
+	var late := 0
+	for p: Dictionary in projects:
+		if day > int(p["prazo_dia"]):
+			late += 1
+	return {"hora": hour, "dia": float(day), "dinheiro": money / 1000.0, "estilo": estilo / 100.0, "n": float(n),
+		"media_humor": h / n, "media_estresse": s / n, "media_satisfacao": sat / n, "projetos": float(projects.size()),
+		"atrasados": float(late), "reputacao": reputacao / 100.0, "almoco": 1.0 if _lunch() else 0.0,
+		"expediente": 1.0 if _work_hours() else 0.0}
+
+
+func _ctx(e: Employee) -> Dictionary:
+	var c := global_vars()
+	c["chefe_perto"] = 1.0 if boss_near(e) else 0.0
+	c["prazo"] = _pressure()
+	c["hora_extra"] = 1.0 if e.hora_extra and hour >= float(_cfg_t.get("fim", 18.0)) else 0.0
+	c["amigos"] = 1.0 if _best_partner(e) != null else 0.0
+	c["crush"] = 0.0
+	for o in staff:
+		if o != e and o.present() and float(e.rel(o.id)["atracao"]) > 45.0 and o.pos.distance_to(e.pos) < 12.0:
+			c["crush"] = 1.0
+			break
+	c["vezes"] = 0.0
+	c["testemunhas"] = 0.0
+	return e.vars(c)
+
+
+func _lunch() -> bool:
+	var l: Array = _cfg_t.get("almoco", [12.0, 13.5])
+	return hour >= float(l[0]) and hour < float(l[1])
+
+
+func _work_hours() -> bool:
+	return hour >= float(_cfg_t.get("inicio", 9.0)) and hour < float(_cfg_t.get("fim", 18.0)) and not _lunch()
+
+
+func _pressure() -> float:
+	var best := 0.0
+	for p: Dictionary in projects:
+		var left := maxf(0.0, float(p["pontos"]) - float(p["feito"]))
+		var days := maxf(0.5, float(p["prazo_dia"]) - day + 1.0 - (hour - 8.0) / 12.0)
+		var need := left / days
+		best = maxf(best, clampf(need / (_capacity() + 1.0), 0.0, 1.0))
+	return best
+
+
+func _capacity() -> float:
+	## Pontos por dia que a equipe faz em média (para medir o aperto dos prazos).
+	var per := float(DB.cfg("trabalho.pontos_minuto", 0.02)) * float(company.get("ritmo", 1.0))
+	return per * 330.0 * maxf(1.0, float(active_staff().size()))
+
+
+# ------------------------------------------------------------------ relógio
+
+func tick(dm: float) -> void:
+	if not pending_event.is_empty() or day_over:
+		return
+	abs_min += dm
+	hour += dm / 60.0
+	_boss_update(dm)
+	for e in staff:
+		_update(e, dm)
+	if abs_min >= _next_check:
+		_next_check = abs_min + 20.0
+		_check_events()
+	var fim := float(_cfg_t.get("fim", 18.0))
+	if hour >= float(_cfg_t.get("fecha", 20.0)) or (hour >= fim + 0.75 and _nobody_in()):
+		_end_day()
+
+
+func _nobody_in() -> bool:
+	for e in staff:
+		if e.present() or e.status == "fora":
+			return false
+	return true
+
+
+func clock_text() -> String:
+	var h := int(hour)
+	var m := int((hour - h) * 60.0)
+	return "%02d:%02d" % [h, m]
+
+
+func _start_day(first := false) -> void:
+	day_over = false
+	hour = float(_cfg_t.get("abre", 7.5))
+	_next_check = abs_min + 30.0
+	report = {"dia": day, "receita": 0.0, "salarios": 0.0, "custos": 0.0, "entregues": [], "atrasados": [], "saidas": [], "queixas": 0, "fatos": []}
+	var ini := float(_cfg_t.get("inicio", 9.0))
+	var fim := float(_cfg_t.get("fim", 18.0))
+	for e in staff:
+		if e.gone():
+			continue
+		e.status = "casa"
+		e.moving = false
+		e.act = {}
+		e.slot = {}
+		e.partner = null
+		e.talking = false
+		e.hora_extra = false
+		e.sai_cedo = false
+		e.ocupado_chefe = false
+		e.produzido_hoje = 0.0
+		e.trabalho_min_hoje = 0.0
+		e.pos = layout.entrance
+		# pontualidade: disciplinado chega antes, quem exagerou na noite chega tarde
+		var late := (0.5 - e.t("disciplina")) * 1.1 + rng.randf_range(-0.35, 0.35)
+		if e.t("excessos") > 0.6 and rng.randf() < 0.25:
+			late += rng.randf_range(0.4, 1.3)
+			e.add("energia", -25)
+			e.lembrar(day, "Chegou de ressaca.")
+		e.chegada_h = clampf(ini - 0.25 + late, ini - 1.1, ini + 2.0)
+		e.saida_h = fim + (e.t("disciplina") - 0.5) * 0.6 + (e.t("ambicao") - 0.5) * 0.8 + rng.randf_range(-0.2, 0.3)
+		if first:
+			# no primeiro dia o jogo abre com o expediente já rodando
+			e.chegada_h = ini - 0.5
+	reserved.clear()
+	if first:
+		hour = ini - 0.4
+		for e in staff:
+			if not e.gone():
+				_arrive_office(e, true)
+
+
+# ------------------------------------------------------------------ funcionários
+
+func _update(e: Employee, dm: float) -> void:
+	if e.gone():
+		return
+	if e.fala_ate > 0.0 and abs_min > e.fala_ate:
+		e.fala = ""
+		e.fala_ate = -1.0
+	match e.status:
+		"casa":
+			if not day_over and hour >= e.chegada_h and hour < e.saida_h - 0.5:
+				_arrive_office(e)
+			return
+		"fora":
+			e.act_left -= dm
+			_apply_effects(e, e.act.get("efeitos", {}), dm)
+			if e.act_left <= 0.0:
+				if hour >= e.saida_h and not e.hora_extra:
+					e.status = "casa"
+					e.dias_casa += 0
+					return
+				e.status = "presente"
+				e.pos = layout.entrance
+				_decide(e)
+			return
+	_needs(e, dm)
+	if e.ocupado_chefe:
+		return
+	if e.moving:
+		_walk(e, dm)
+		return
+	if e.phase == "fazendo":
+		e.act_left -= dm
+		_apply_effects(e, e.act.get("efeitos", {}), dm)
+		var w := float(e.act.get("trabalho", 0.0))
+		if w > 0.0:
+			_work(e, dm * w)
+		if e.partner != null and is_instance_valid(e.partner):
+			var p: Employee = e.partner
+			_apply_effects(p, e.act.get("efeitos", {}), dm)
+			e.add_rel(p.id, "amizade", 0.25 * dm)
+			p.add_rel(e.id, "amizade", 0.25 * dm)
+			if float(e.rel(p.id)["atracao"]) > 30.0:
+				e.add_rel(p.id, "atracao", 0.08 * dm * e.t("romantismo"))
+		if e.act_left <= 0.0:
+			_finish(e)
+	elif e.status == "presente" and e.act.is_empty():
+		_decide(e)
+
+
+func _needs(e: Employee, dm: float) -> void:
+	var n: Dictionary = DB.cfg("necessidades", {})
+	e.add("bexiga", float(n.get("bexiga", 0.16)) * dm)
+	e.add("fome", float(n.get("fome", 0.11)) * dm * (1.6 if _lunch() else 1.0))
+	e.add("social", -float(n.get("social", -0.09)) * dm * (0.5 + e.t("sociabilidade")))
+	e.add("energia", float(n.get("energia_parado", -0.02)) * dm)
+	e.add("humor", (55.0 - float(e.estado["humor"])) * 0.0025 * dm)
+	e.add("medo", (15.0 - float(e.estado["medo"])) * 0.0012 * dm)
+	e.add("motivacao", (float(e.estado["satisfacao"]) - float(e.estado["motivacao"])) * 0.0015 * dm)
+	if e.v("estresse") > 0.8:
+		e.add("humor", -0.04 * dm)
+	if _pressure() > 0.7 and e.doing("trabalhar"):
+		e.add("estresse", 0.03 * dm * (1.2 - e.t("disciplina") * 0.5))
+
+
+func _apply_effects(e: Employee, ef: Dictionary, dm: float) -> void:
+	for k: String in ef:
+		e.add(k, float(ef[k]) * dm)
+
+
+func _work(e: Employee, dm: float) -> void:
+	var base := float(DB.cfg("trabalho.pontos_minuto", 0.02)) * float(company.get("ritmo", 1.0))
+	var mood := 0.55 + 0.45 * e.v("motivacao") + 0.15 * e.v("humor") - 0.4 * maxf(0.0, e.v("estresse") - 0.6)
+	var energy := 0.45 + 0.55 * e.v("energia")
+	var boost := 1.3 if abs_min < e.acelera_ate else 1.0
+	var pts := base * (0.45 + e.habilidade) * mood * energy * boost * dm
+	e.produzido_hoje += pts
+	e.trabalho_min_hoje += dm
+	_progress(pts)
+
+
+func _progress(pts: float) -> void:
+	if projects.is_empty():
+		return
+	projects.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["prazo_dia"]) < int(b["prazo_dia"]))
+	var p: Dictionary = projects[0]
+	p["feito"] = float(p["feito"]) + pts
+	if float(p["feito"]) >= float(p["pontos"]):
+		var late := maxi(0, day - int(p["prazo_dia"]))
+		var val := float(p["valor"]) * maxf(0.4, 1.0 - 0.15 * late)
+		money += val
+		report["receita"] = float(report["receita"]) + val
+		report["entregues"].append(p["nome"] + " — " + p["cliente"])
+		reputacao = clampf(reputacao + (3.0 if late == 0 else -2.0 * late), 0.0, 100.0)
+		_feed("Projeto entregue: %s para %s. Entraram R$ %s." % [p["nome"], p["cliente"], _money(val)], "bom", "")
+		projects.remove_at(0)
+		if projects.is_empty():
+			projects.append(_new_project(true))
+
+
+func boss_near(e: Employee) -> bool:
+	if not e.present():
+		return false
+	var d := (boss["pos"] as Vector3).distance_to(e.pos)
+	if d > float(DB.cfg("trabalho.chefe_perto_metros", 7.0)):
+		return false
+	return _sees(layout.room_at(boss["pos"]), layout.room_at(e.pos))
+
+
+func _sees(a: String, b: String) -> bool:
+	if a == b:
+		return true
+	var k := a + b if a < b else b + a
+	return layout._glass.has(k) or layout._open.has(k)
+
+
+func _arrive_office(e: Employee, instant := false) -> void:
+	e.status = "presente"
+	e.pos = layout.entrance
+	e.yaw = PI
+	e.act = {}
+	if instant:
+		var s := layout.slot_of_owner(e.mesa, "trabalhar")
+		if not s.is_empty():
+			e.pos = s["approach"]
+	if not instant and rng.randf() < 0.3:
+		_say(e, DB.line("chegada", rng))
+	_decide(e)
+
+
+func _go_home(e: Employee) -> void:
+	_release(e)
+	e.status = "saindo"
+	e.act = {"id": "ir_embora", "nome": "indo embora", "onde": "fora"}
+	_route(e, layout.entrance)
+	if rng.randf() < 0.25:
+		_say(e, DB.line("saida", rng))
+
+
+func _decide(e: Employee) -> void:
+	_release(e)
+	if e.status == "saindo" or e.gone():
+		return
+	var fim := float(_cfg_t.get("fecha", 20.0))
+	if (hour >= e.saida_h and not e.hora_extra) or hour >= fim - 0.25 or e.sai_cedo:
+		_go_home(e)
+		return
+	var ctx := _ctx(e)
+	var scored: Array = []
+	for a: Dictionary in _acts:
+		if a.has("quando") and formula(str(a["quando"]), ctx) < 0.5:
+			continue
+		if not _available(e, a):
+			continue
+		var s := formula(str(a.get("peso", "0")), ctx) + rng.randf_range(-0.15, 0.15)
+		if str(a["id"]) == e.last_act:
+			s -= 0.45
+		scored.append([s, a])
+	if scored.is_empty():
+		_start(e, DB.activities.get("trabalhar", {}))
+		return
+	scored.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
+	var top: Array = scored.slice(0, 3)
+	var best: float = top[0][0]
+	var total := 0.0
+	for x: Array in top:
+		total += exp((float(x[0]) - best) * 3.0)
+	var r := rng.randf() * total
+	for x: Array in top:
+		r -= exp((float(x[0]) - best) * 3.0)
+		if r <= 0.0:
+			_start(e, x[1])
+			return
+	_start(e, top[0][1])
+
+
+func _available(e: Employee, a: Dictionary) -> bool:
+	match str(a.get("onde", "")):
+		"mesa":
+			return not layout.slot_of_owner(e.mesa, str(a.get("tag", "trabalhar"))).is_empty()
+		"vaga":
+			return not _free_slot(e, str(a.get("tag", ""))).is_empty()
+		"pessoa":
+			return _best_partner(e) != null
+	return true
+
+
+func _free_slot(e: Employee, tag: String) -> Dictionary:
+	var best: Dictionary = {}
+	var bd := INF
+	for s: Dictionary in layout.slots_by_tag(tag):
+		if reserved.has(s["i"]) and reserved[s["i"]] != e.id:
+			continue
+		var d := e.pos.distance_squared_to(s["pos"])
+		if d < bd:
+			bd = d
+			best = s
+	return best
+
+
+func _best_partner(e: Employee) -> Employee:
+	var best: Employee = null
+	var bs := 0.15
+	for o in staff:
+		if o == e or not o.present() or o.moving or o.talking or o.ocupado_chefe or o.status == "saindo":
+			continue
+		if o.doing("chorar") or o.doing("banheiro") or o.act.get("onde", "") == "fora":
+			continue
+		var r := e.rel(o.id)
+		var s := float(r["amizade"]) / 100.0 + float(r["atracao"]) / 100.0 * e.t("romantismo") + o.t("sociabilidade") * 0.3 - e.pos.distance_to(o.pos) / 60.0
+		if s > bs:
+			bs = s
+			best = o
+	return best
+
+
+func _start(e: Employee, a: Dictionary) -> void:
+	if a.is_empty():
+		return
+	e.act = a
+	e.last_act = str(a.get("id", ""))
+	var dur: Array = a.get("duracao", [10, 20])
+	e.act_left = rng.randf_range(float(dur[0]), float(dur[1]))
+	e.partner = null
+	match str(a.get("onde", "")):
+		"mesa":
+			e.slot = layout.slot_of_owner(e.mesa, str(a.get("tag", "trabalhar")))
+			if e.slot.is_empty():
+				e.act = {}
+				return
+			_route_slot(e)
+		"vaga":
+			e.slot = _free_slot(e, str(a.get("tag", "")))
+			if e.slot.is_empty():
+				e.act = {}
+				return
+			reserved[e.slot["i"]] = e.id
+			_route_slot(e)
+		"pessoa":
+			var p := _best_partner(e)
+			if p == null:
+				e.act = {}
+				return
+			e.partner = p
+			p.talking = true
+			p.partner = null
+			var dir := (e.pos - p.pos)
+			dir.y = 0
+			dir = dir.normalized() if dir.length() > 0.01 else Vector3.BACK
+			var target := p.pos + dir * TALK_DIST
+			if not p.slot.is_empty():
+				var fwd := Vector3(sin(float(p.slot["yaw"])), 0, cos(float(p.slot["yaw"])))
+				var side := fwd.cross(Vector3.UP).normalized()
+				target = p.pos + side * 0.75 + fwd * 0.15
+			e.slot = {}
+			_route(e, target)
+		"fora":
+			e.slot = {}
+			_route(e, layout.entrance)
+		_:
+			e.slot = {}
+			e.phase = "fazendo"
+			e.moving = false
+
+
+func _route_slot(e: Employee) -> void:
+	var pts := layout.path(e.pos, e.slot["approach"])
+	pts.append(e.slot["pos"])
+	e.path = pts
+	e.path_i = 0
+	e.moving = true
+	e.phase = "indo"
+	e.pose = "andar"
+
+
+func _route(e: Employee, target: Vector3) -> void:
+	e.path = layout.path(e.pos, target)
+	e.path_i = 0
+	e.moving = true
+	e.phase = "indo"
+	e.pose = "andar"
+
+
+func _walk(e: Employee, dm: float) -> void:
+	var step := WALK * dm * (1.25 if e.status == "saindo" else 1.0)
+	while step > 0.0 and e.path_i < e.path.size():
+		var tgt: Vector3 = e.path[e.path_i]
+		var d := e.pos.distance_to(tgt)
+		var dir := tgt - e.pos
+		if dir.length() > 0.001:
+			e.yaw = atan2(dir.x, dir.z)
+		if d <= step:
+			e.pos = tgt
+			step -= d
+			e.path_i += 1
+		else:
+			e.pos += dir / d * step
+			step = 0.0
+	if e.path_i >= e.path.size():
+		e.moving = false
+		_arrived(e)
+
+
+func _arrived(e: Employee) -> void:
+	if e.status == "saindo":
+		e.status = "casa" if not e.gone() else e.status
+		if e.status == "casa":
+			e.pos = layout.entrance
+		return
+	if e.status == "demissionario" or e.status == "demitido":
+		return
+	match str(e.act.get("onde", "")):
+		"fora":
+			e.status = "fora"
+			e.phase = "fazendo"
+			return
+		"pessoa":
+			var p: Employee = e.partner
+			if p == null or not p.present() or p.moving or p.ocupado_chefe:
+				if p != null:
+					p.talking = false
+				e.partner = null
+				_decide(e)
+				return
+			var to := p.pos - e.pos
+			e.yaw = atan2(to.x, to.z)
+			e.pose = str(e.act.get("pose", "conversar"))
+			e.talking = true
+			if p.slot.is_empty() or p.doing("conversar"):
+				p.yaw = atan2(-to.x, -to.z)
+				p.pose = "conversar"
+			if rng.randf() < 0.5:
+				_say(e, DB.line(str(e.act.get("fala", "papo")), rng))
+		_:
+			if not e.slot.is_empty():
+				e.pos = e.slot["pos"]
+				e.yaw = e.slot["yaw"]
+				e.pose = str(e.act.get("pose", e.slot.get("pose", "em_pe_usando")))
+			else:
+				e.pose = "em_pe"
+			if e.act.has("fala") and rng.randf() < 0.3:
+				_say(e, DB.line(str(e.act["fala"]), rng))
+	e.phase = "fazendo"
+
+
+func _finish(e: Employee) -> void:
+	if e.partner != null:
+		var p: Employee = e.partner
+		p.talking = false
+		if p.slot.is_empty() and not p.moving:
+			p.pose = "em_pe"
+		e.partner = null
+	e.talking = false
+	_decide(e)
+
+
+func _release(e: Employee) -> void:
+	if not e.slot.is_empty() and reserved.get(e.slot["i"], "") == e.id:
+		reserved.erase(e.slot["i"])
+	if e.partner != null:
+		e.partner.talking = false
+		e.partner = null
+	e.talking = false
+	e.act = {}
+	e.phase = ""
+
+
+static func gtext(text: String, fem: bool) -> String:
+	## "obrigado(a)", "dele(a)", "senhor(a)" viram a forma certa.
+	if text.find("(a)") < 0:
+		return text
+	var out := ""
+	var parts := text.split("(a)")
+	for i in parts.size():
+		var p := parts[i]
+		if i < parts.size() - 1 and fem:
+			var last := p.right(1)
+			if last == "o" or last == "e":
+				p = p.left(p.length() - 1) + "a"
+			else:
+				p += "a"
+		out += p
+	return out
+
+
+func boss_fem() -> bool:
+	return str(boss.get("sexo", "m")) == "f"
+
+
+func _say(e: Employee, text: String) -> void:
+	if text == "":
+		return
+	text = text.replace("senhor(a)", "senhora" if boss_fem() else "senhor")
+	e.fala = gtext(text.replace("{chefe}", "chefe"), e.sexo == "f")
+	e.fala_ate = abs_min + 5.0
+
+
+func _feed(text: String, kind := "info", who := "") -> void:
+	log.push_front({"dia": day, "hora": clock_text(), "texto": text, "tipo": kind, "quem": who})
+	if log.size() > 200:
+		log.pop_back()
+	feed.emit(text, kind, who)
+
+
+# ------------------------------------------------------------------ chefe
+
+func boss_walk_to(p: Vector3) -> void:
+	boss["task"] = {}
+	_boss_route(p)
+
+
+func boss_go_desk() -> void:
+	var chair := layout.slot_of_owner("mesa_chefe", "chefe")
+	if chair.is_empty():
+		return
+	boss["task"] = {"sentar": true}
+	var pts := layout.path(boss["pos"], chair["approach"])
+	pts.append(chair["pos"])
+	boss["path"] = pts
+	boss["path_i"] = 0
+	boss["moving"] = true
+	boss["sentado"] = false
+	boss["pose"] = "andar"
+
+
+func _boss_route(p: Vector3) -> void:
+	boss["path"] = layout.path(boss["pos"], p)
+	boss["path_i"] = 0
+	boss["moving"] = true
+	boss["sentado"] = false
+	boss["pose"] = "andar"
+
+
+func can_act(e: Employee, action_id: String) -> String:
+	## "" se pode; senão o motivo.
+	var a: Dictionary = DB.boss_actions.get(action_id, {})
+	if a.is_empty():
+		return "ação desconhecida"
+	if not e.present() or e.status == "saindo":
+		return "%s não está no escritório" % e.apelido
+	var cd := float(a.get("cooldown", 0))
+	if abs_min - e.ultima(action_id) < cd:
+		return "cedo demais para repetir"
+	if a.has("requer"):
+		var c := _ctx(e)
+		if formula(str(a["requer"]), c) < 0.5:
+			return "não se aplica a %s agora" % e.apelido
+	if float(a.get("dinheiro", 0)) < 0 and money + float(a["dinheiro"]) < 0:
+		return "sem caixa"
+	if not boss["task"].is_empty() and boss["task"].has("acao"):
+		return "você já está indo falar com alguém"
+	return ""
+
+
+func boss_act(target_id: String, action_id: String) -> String:
+	var e: Employee = by_id.get(target_id)
+	if e == null:
+		return "ninguém"
+	var why := can_act(e, action_id)
+	if why != "":
+		return why
+	boss["task"] = {"acao": action_id, "alvo": target_id}
+	if (boss["pos"] as Vector3).distance_to(e.pos) <= 1.6:
+		_boss_perform()
+	else:
+		_boss_route(_spot_near(e))
+	return ""
+
+
+func _spot_near(e: Employee) -> Vector3:
+	var fwd := Vector3(sin(e.yaw), 0, cos(e.yaw))
+	var cand := [e.pos + fwd * 0.95, e.pos + fwd.cross(Vector3.UP) * 0.9, e.pos - fwd.cross(Vector3.UP) * 0.9, e.pos - fwd * 0.95]
+	if not e.slot.is_empty():
+		var sf := Vector3(sin(float(e.slot["yaw"])), 0, cos(float(e.slot["yaw"])))
+		var side := sf.cross(Vector3.UP).normalized()
+		cand = [e.pos + side * 0.8 - sf * 0.1, e.pos - side * 0.8 - sf * 0.1, e.pos - sf * 0.9]
+	for c: Vector3 in cand:
+		var cell := layout.to_cell(c)
+		if layout.nav.is_in_boundsv(cell) and not layout.nav.is_point_solid(cell):
+			return c
+	return cand[0]
+
+
+func _boss_update(dm: float) -> void:
+	if boss["fala_ate"] > 0.0 and abs_min > float(boss["fala_ate"]):
+		boss["fala"] = ""
+		boss["fala_ate"] = -1.0
+	var task: Dictionary = boss["task"]
+	if task.has("ate"):
+		if abs_min >= float(task["ate"]):
+			_boss_release()
+		return
+	if boss["moving"]:
+		var step := WALK * 1.15 * dm
+		var path: PackedVector3Array = boss["path"]
+		var i: int = boss["path_i"]
+		var pos: Vector3 = boss["pos"]
+		# perseguir alvo que se mexeu
+		if task.has("alvo"):
+			var e: Employee = by_id.get(task["alvo"])
+			if e == null or not e.present():
+				boss["task"] = {}
+			elif pos.distance_to(e.pos) <= 1.4:
+				boss["moving"] = false
+				_boss_perform()
+				return
+			elif path.size() > 0 and path[-1].distance_to(e.pos) > 1.8:
+				_boss_route(_spot_near(e))
+				return
+		while step > 0.0 and i < path.size():
+			var d := pos.distance_to(path[i])
+			var dir := path[i] - pos
+			if dir.length() > 0.001:
+				boss["yaw"] = atan2(dir.x, dir.z)
+			if d <= step:
+				pos = path[i]
+				step -= d
+				i += 1
+			else:
+				pos += dir / d * step
+				step = 0.0
+		boss["pos"] = pos
+		boss["path_i"] = i
+		if i >= path.size():
+			boss["moving"] = false
+			boss["pose"] = "em_pe"
+			if task.has("sentar"):
+				var chair := layout.slot_of_owner("mesa_chefe", "chefe")
+				boss["pos"] = chair["pos"]
+				boss["yaw"] = chair["yaw"]
+				boss["pose"] = "sentado_mesa"
+				boss["sentado"] = true
+				boss["task"] = {}
+			elif task.has("acao"):
+				_boss_perform()
+
+
+func _boss_release() -> void:
+	var task: Dictionary = boss["task"]
+	boss["task"] = {}
+	boss["talking"] = false
+	boss["pose"] = "em_pe"
+	var e: Employee = by_id.get(task.get("alvo", ""))
+	if e != null:
+		e.ocupado_chefe = false
+		e.talking = false
+		var next: String = task.get("depois", "")
+		if e.gone() or e.status == "saindo":
+			return
+		var forced := {"chora": "chorar", "cafe": "cafe", "trabalhar": "trabalhar"}
+		if forced.has(next):
+			var fa: Dictionary = DB.activities.get(forced[next], {})
+			_release(e)
+			if not fa.is_empty() and _available(e, fa):
+				_start(e, fa)
+			else:
+				_decide(e)
+			return
+		match next:
+			"embora":
+				_go_home(e)
+			_:
+				if e.slot.is_empty() or e.phase != "fazendo":
+					_decide(e)
+
+
+func _boss_perform() -> void:
+	var task: Dictionary = boss["task"]
+	var a: Dictionary = DB.boss_actions.get(task.get("acao", ""), {})
+	var e: Employee = by_id.get(task.get("alvo", ""))
+	if a.is_empty() or e == null or not e.present():
+		boss["task"] = {}
+		return
+	var aid := str(a["id"])
+	var was_working := e.doing("trabalhar") and e.phase == "fazendo"
+	var was_slacking := e.doing("enrolar") or e.doing("sinuca") or e.doing("descansar") or e.doing("conversar")
+	# os dois param e se olham
+	e.moving = false
+	e.ocupado_chefe = true
+	if e.partner != null:
+		e.partner.talking = false
+		e.partner = null
+	var to: Vector3 = e.pos - (boss["pos"] as Vector3)
+	boss["yaw"] = atan2(to.x, to.z)
+	boss["pose"] = "em_pe_falando"
+	boss["talking"] = true
+	if e.slot.is_empty() or e.phase != "fazendo":
+		e.yaw = atan2(-to.x, -to.z)
+		e.pose = "em_pe_falando"
+	e.talking = true
+	var mins := float(a.get("minutos", 3))
+	task["ate"] = abs_min + mins
+	_boss_say(gtext(DB.line(str(a.get("fala_chefe", "")), rng).replace("{nome}", e.apelido), e.sexo == "f"))
+	# efeito no alvo
+	var ctx := _ctx(e)
+	var n := e.vezes(aid, abs_min)
+	ctx["vezes"] = float(n)
+	var wit := _witnesses(e) if a.get("publico", false) else []
+	ctx["testemunhas"] = float(wit.size())
+	var mult := pow(float(a.get("repeticao", 1.0)), n)
+	var delta: Dictionary = (a.get("alvo", {}) as Dictionary).duplicate()
+	if aid == "mandar_trabalhar" and was_working and not was_slacking:
+		delta = (a.get("injusto_se_trabalhando", {}) as Dictionary).duplicate()
+		_feed("%s estava trabalhando e levou bronca mesmo assim." % e.apelido, "ruim", e.id)
+	for tr: String in a.get("tracos", {}):
+		var mods: Dictionary = a["tracos"][tr]
+		for k: String in mods:
+			delta[k] = float(delta.get(k, 0.0)) + (e.t(tr) - 0.5) * 2.0 * float(mods[k])
+	for k: String in delta:
+		e.add(k, float(delta[k]) * mult)
+	e.registrar(aid, abs_min)
+	estilo = clampf(estilo + float(a.get("estilo", 0.0)) * 1.5, -100.0, 100.0)
+	if a.has("dinheiro"):
+		money += float(a["dinheiro"])
+		report["custos"] = float(report["custos"]) - float(a["dinheiro"])
+	if a.has("salario"):
+		e.salario = roundf(e.salario * (1.0 + float(a["salario"])) / 10.0) * 10.0
+	if a.get("promove", false):
+		e.cargo = _promoted(e.cargo)
+	# testemunhas
+	for w: Employee in wit:
+		var wd: Dictionary = (a.get("testemunhas", {}) as Dictionary).duplicate()
+		for tr: String in a.get("testemunhas_tracos", {}):
+			var mods: Dictionary = a["testemunhas_tracos"][tr]
+			for k: String in mods:
+				wd[k] = float(wd.get(k, 0.0)) + (w.t(tr) - 0.5) * 2.0 * float(mods[k])
+		for k: String in wd:
+			w.add(k, float(wd[k]))
+		if float(w.rel(e.id)["amizade"]) > 30.0 and float(delta.get("humor", 0.0)) < -10.0:
+			w.add("simpatia", -4)
+		w.lembrar(day, "Viu você: %s com %s." % [str(a["nome"]).to_lower(), e.apelido])
+	# reação
+	var rc := _pick_reaction(a, ctx)
+	var text := str(a["nome"])
+	if not rc.is_empty():
+		for k: String in rc.get("efeitos", {}):
+			e.add(k, float(rc["efeitos"][k]))
+		var line := DB.line(str(rc.get("fala", "")), rng)
+		_say(e, line)
+		e.fala_ate = abs_min + mins + 2.0
+		text = gtext(str(rc.get("texto", "")).replace("{nome}", e.apelido).replace("{cargo}", e.cargo), e.sexo == "f")
+		_feed(text, _kind_for(float(a.get("estilo", 0.0))), e.id)
+		_consequence(e, str(rc.get("consequencia", "")), task, a)
+	e.lembrar(day, "%s: %s" % [str(a["nome"]), text])
+	if a.get("demite", false) and not e.gone():
+		_fire(e, true)
+
+
+func _boss_say(text: String) -> void:
+	boss["fala"] = text
+	boss["fala_ate"] = abs_min + 4.0
+
+
+func _kind_for(est: float) -> String:
+	if est > 0.5:
+		return "bom"
+	if est < -0.5:
+		return "ruim"
+	return "info"
+
+
+func _pick_reaction(a: Dictionary, ctx: Dictionary) -> Dictionary:
+	var opts: Array = a.get("reacoes", [])
+	var total := 0.0
+	var ws: Array = []
+	for r: Dictionary in opts:
+		var w := maxf(0.0, formula(str(r.get("peso", "1")), ctx))
+		ws.append(w)
+		total += w
+	if total <= 0.0:
+		return opts[0] if not opts.is_empty() else {}
+	var x := rng.randf() * total
+	for i in opts.size():
+		x -= float(ws[i])
+		if x <= 0.0:
+			return opts[i]
+	return opts[-1]
+
+
+func _witnesses(e: Employee) -> Array:
+	var out: Array = []
+	var room := layout.room_at(e.pos)
+	for o in staff:
+		if o == e or not o.present() or o.status == "saindo":
+			continue
+		if o.pos.distance_to(e.pos) < 11.0 and _sees(room, layout.room_at(o.pos)):
+			out.append(o)
+	return out
+
+
+func _promoted(cargo: String) -> String:
+	for pre: String in ["Estagiário", "Jovem aprendiz"]:
+		if cargo.begins_with(pre):
+			return "Assistente"
+	if cargo.ends_with("sênior") or cargo.begins_with("Coordenador"):
+		return "Coordenador(a) " + cargo.to_lower()
+	if cargo.ends_with("júnior"):
+		return cargo.replace("júnior", "pleno")
+	return cargo + " sênior"
+
+
+func _consequence(e: Employee, c: String, task: Dictionary, a: Dictionary) -> void:
+	match c:
+		"revela_capitulo":
+			reveal_chapter(e)
+		"revela_fofoca":
+			_gossip(e)
+		"queixa_rh":
+			_complaint(e, false)
+		"assedio":
+			e.assedio += 1
+			e.add_rel("_chefe", "amizade", -30)
+			_complaint(e, true)
+		"processo":
+			_lawsuit(e, "redução salarial ilegal", DB.cfg("rh.custo_processo", [35000, 120000]))
+		"pede_demissao":
+			task["depois"] = "embora"
+			_quit(e, "pediu demissão depois de: " + str(a["nome"]).to_lower())
+		"revida":
+			for w: Employee in _witnesses(e):
+				w.add("respeito", -3)
+				w.add("medo", -2)
+			e.add("medo", -6)
+			estilo -= 0.5
+		"chora":
+			task["depois"] = "chora"
+		"sai_cedo":
+			e.sai_cedo = true
+			task["depois"] = "embora"
+		"hora_extra":
+			e.hora_extra = true
+			e.saida_h = float(_cfg_t.get("fecha", 20.0)) - 0.3
+		"acelera":
+			e.acelera_ate = abs_min + 150.0
+			task["depois"] = "trabalhar"
+		"vai_cafe":
+			task["depois"] = "cafe"
+		"caso":
+			if not e.caso:
+				e.caso = true
+				_feed("Rolou um clima entre você e %s." % e.apelido, "romance", e.id)
+			e.atracao_chefe = clampf(e.atracao_chefe + 0.08, 0.0, 1.0)
+		"encontro":
+			e.caso = true
+			e.encontros += 1
+			e.atracao_chefe = clampf(e.atracao_chefe + 0.06, 0.0, 1.0)
+			report["fatos"].append("Você saiu com %s depois do expediente." % e.apelido)
+		"recusa_flerte":
+			e.recusou = true
+			e.atracao_chefe = clampf(e.atracao_chefe - 0.1, 0.0, 1.0)
+		"fim_caso":
+			e.caso = false
+			e.recusou = true
+		"fim_caso_vinganca":
+			e.caso = false
+			e.recusou = true
+			for o in active_staff():
+				if o != e:
+					o.add("respeito", -8)
+					o.lembrar(day, "Ficou sabendo do seu caso com %s." % e.apelido)
+			_feed("O escritório inteiro ficou sabendo do seu caso com %s." % e.apelido, "ruim", e.id)
+			if e.t("etica") < 0.5 or rng.randf() < 0.4:
+				_complaint(e, true)
+		"confessa":
+			for s: String in e.segredos_conhecidos:
+				if not s in e.segredos_resolvidos:
+					e.segredos_resolvidos.append(s)
+					break
+			e.lembrar(day, "Confessou o segredo. Dá justa causa se você quiser.")
+		"demitido":
+			pass
+
+
+func reveal_chapter(e: Employee) -> bool:
+	if e.capitulos_vistos >= e.capitulos.size():
+		_feed("%s não tem mais nada a contar por enquanto." % e.apelido, "info", e.id)
+		return false
+	var ch: Dictionary = e.capitulos[e.capitulos_vistos]
+	if float(e.estado["simpatia"]) < float(ch.get("simpatia", 0)):
+		_feed("%s ainda não confia em você para falar de coisas pessoais." % e.apelido, "info", e.id)
+		return false
+	e.capitulos_vistos += 1
+	e.lembrar(day, str(ch.get("texto", "")))
+	_feed("%s contou: %s" % [e.apelido, ch.get("texto", "")], "historia", e.id)
+	chapter_revealed.emit(e.id, str(ch.get("texto", "")))
+	return true
+
+
+func _gossip(src: Employee) -> void:
+	var cands: Array = []
+	for o in staff:
+		if o == src or o.gone():
+			continue
+		for s: Dictionary in o.segredos:
+			if not str(s["id"]) in o.segredos_conhecidos:
+				cands.append([o, s])
+	if cands.is_empty():
+		_feed("%s disse que está tudo calmo demais." % src.apelido, "info", src.id)
+		return
+	var pick: Array = cands[rng.randi() % cands.size()]
+	var o: Employee = pick[0]
+	var s: Dictionary = pick[1]
+	o.segredos_conhecidos.append(str(s["id"]))
+	_feed("%s contou sobre %s: %s" % [src.apelido, o.apelido, s.get("texto", "")], "segredo", o.id)
+	src.add_rel(o.id, "amizade", -5)
+
+
+func _complaint(e: Employee, harassment: bool) -> void:
+	e.queixas += 1
+	report["queixas"] = int(report["queixas"]) + 1
+	_feed("%s registrou queixa no RH%s." % [e.apelido, " por assédio" if harassment else ""], "ruim", e.id)
+	var limit := int(DB.cfg("rh.queixas_para_processo", 2))
+	if (harassment and e.assedio >= 2) or e.queixas >= limit:
+		var rng_v: Array = DB.cfg("rh.multa_assedio", [60000, 180000]) if harassment else DB.cfg("rh.custo_processo", [35000, 120000])
+		_lawsuit(e, "assédio sexual" if harassment else "assédio moral", rng_v)
+
+
+func _lawsuit(e: Employee, motivo: String, faixa: Array) -> void:
+	if e.processo:
+		return
+	e.processo = true
+	var val := roundf(rng.randf_range(float(faixa[0]), float(faixa[1])) / 1000.0) * 1000.0
+	processos.append({"quem": e.id, "nome": e.nome, "motivo": motivo, "valor": val, "dia": day + 3})
+	reputacao = clampf(reputacao - 6.0, 0.0, 100.0)
+	_feed("%s entrou com um processo trabalhista por %s. Pedido: R$ %s." % [e.apelido, motivo, _money(val)], "ruim", e.id)
+
+
+func _quit(e: Employee, why: String) -> void:
+	if e.gone():
+		return
+	e.status = "demissionario"
+	report["saidas"].append("%s (%s)" % [e.nome, why])
+	_feed("%s pediu demissão." % e.apelido, "ruim", e.id)
+	_friends_react(e, "saiu")
+	_release(e)
+	e.act = {"id": "ir_embora", "onde": "fora"}
+	e.ocupado_chefe = false
+	_route(e, layout.entrance)
+
+
+func _fire(e: Employee, with_feed: bool) -> void:
+	var just := not e.segredos_resolvidos.is_empty()
+	var cost := e.salario * (0.5 if just else 2.0)
+	money -= cost
+	report["custos"] = float(report["custos"]) + cost
+	e.status = "demitido"
+	report["saidas"].append("%s (demitido%s)" % [e.nome, ", justa causa" if just else ""])
+	if with_feed:
+		_feed("%s foi demitido(a). Rescisão: R$ %s." % [e.apelido, _money(cost)], "ruim", e.id)
+	_friends_react(e, "demitido")
+	_release(e)
+	e.act = {"id": "ir_embora", "onde": "fora"}
+	_route(e, layout.entrance)
+
+
+func _friends_react(e: Employee, how: String) -> void:
+	for o in active_staff():
+		var am := float(o.rel(e.id)["amizade"])
+		if am > 30.0:
+			o.add("humor", -10)
+			o.add("satisfacao", -6 if how == "demitido" else -4)
+			if how == "demitido":
+				o.add("simpatia", -8)
+			o.lembrar(day, "Perdeu %s, de quem gostava." % e.apelido)
+		elif am < -30.0:
+			o.add("humor", 4)
+
+
+# ------------------------------------------------------------------ projetos
+
+func _new_project(initial := false) -> Dictionary:
+	var tpl: Array = company.get("projetos", [])
+	var p: Dictionary = tpl[rng.randi() % tpl.size()] if not tpl.is_empty() else {"nome": "Projeto", "pontos": [200, 300], "prazo": [4, 6], "valor": [20000, 30000]}
+	var cl: Array = company.get("clientes", ["Cliente"])
+	var pts := rng.randf_range(float(p["pontos"][0]), float(p["pontos"][1]))
+	var cap := _capacity()
+	var prazo := int(rng.randi_range(int(p["prazo"][0]), int(p["prazo"][1])))
+	# o prazo leva em conta a equipe que existe: com pouca gente, o cliente dá mais dias
+	prazo = maxi(prazo, int(ceil(pts / maxf(cap * 0.6, 1.0))))
+	return {"nome": str(p["nome"]), "cliente": str(cl[rng.randi() % cl.size()]), "pontos": roundf(pts), "feito": 0.0,
+		"prazo_dia": day + prazo + (1 if initial else 0), "valor": roundf(rng.randf_range(float(p["valor"][0]), float(p["valor"][1])) / 500.0) * 500.0}
+
+
+# ------------------------------------------------------------------ eventos
+
+func _check_events() -> void:
+	if hour < 8.5 or hour > 19.0:
+		return
+	var g := global_vars()
+	var evs: Array = DB.events.values()
+	evs.shuffle()
+	for ev: Dictionary in evs:
+		var id := str(ev["id"])
+		if int(ev_cool.get(id, -999)) > day:
+			continue
+		var hr: Array = ev.get("horario", [8.5, 19.0])
+		if hour < float(hr[0]) or hour > float(hr[1]):
+			continue
+		if ev.has("condicao") and formula(str(ev["condicao"]), g) < 0.5:
+			continue
+		if rng.randf() > float(ev.get("chance", 0.05)):
+			continue
+		var roles := _bind_roles(ev, g)
+		if roles.is_empty() and not (ev.get("papeis", {}) as Dictionary).is_empty():
+			continue
+		ev_cool[id] = day + int(ev.get("cooldown", 2))
+		_trigger(ev, roles)
+		return
+	# processos chegam à audiência
+	for p: Dictionary in processos:
+		if int(p["dia"]) <= day and not p.get("aberto", false):
+			p["aberto"] = true
+			_lawsuit_event(p)
+			return
+
+
+func _bind_roles(ev: Dictionary, g: Dictionary) -> Dictionary:
+	var roles: Dictionary = {}
+	var papeis: Dictionary = ev.get("papeis", {})
+	for role: String in papeis:
+		var cands: Array = []
+		for e in staff:
+			if not e.present() or e.ocupado_chefe or e.status == "saindo":
+				continue
+			if e in roles.values():
+				continue
+			var c := _ctx(e)
+			if roles.has("a"):
+				var a: Employee = roles["a"]
+				c["amizade_ab"] = float(a.rel(e.id)["amizade"]) / 100.0
+				c["atracao_ab"] = float(a.rel(e.id)["atracao"]) / 100.0
+				c["atracao_ba"] = float(e.rel(a.id)["atracao"]) / 100.0
+			else:
+				c["amizade_ab"] = 0.0
+				c["atracao_ab"] = 0.0
+				c["atracao_ba"] = 0.0
+			var s := formula(str(papeis[role]), c)
+			if s > 0.0:
+				cands.append([s + rng.randf() * 0.3, e])
+		if cands.is_empty():
+			return {}
+		cands.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
+		roles[role] = cands[0][1]
+	return roles
+
+
+func _fill(text: String, roles: Dictionary, extra: Dictionary = {}) -> String:
+	# gênero: cada "(a)" segue o papel citado antes dele; sem papel, segue o chefe
+	if text.find("(a)") >= 0:
+		var out := ""
+		var fem := boss_fem()
+		var i := 0
+		while i < text.length():
+			if text[i] == "{":
+				var j := text.find("}", i)
+				var key := text.substr(i + 1, j - i - 1).get_slice("_", 0) if j > 0 else ""
+				if roles.has(key):
+					fem = (roles[key] as Employee).sexo == "f"
+			if text.substr(i, 3) == "(a)":
+				out = gtext(out + "(a)", fem)
+				i += 3
+				continue
+			out += text[i]
+			i += 1
+		text = out
+	for r: String in roles:
+		var e: Employee = roles[r]
+		text = text.replace("{%s}" % r, e.apelido).replace("{%s_nome}" % r, e.nome).replace("{%s_cargo}" % r, e.cargo.to_lower())
+	text = text.replace("{empresa}", str(company.get("nome", "")))
+	for k: String in extra:
+		text = text.replace("{%s}" % k, str(extra[k]))
+	return text
+
+
+func _trigger(ev: Dictionary, roles: Dictionary) -> void:
+	var extra: Dictionary = {}
+	var offer: Dictionary = {}
+	if ev.get("gera_projeto", false):
+		offer = _new_project()
+		extra = {"projeto": offer["nome"], "cliente": offer["cliente"], "valor": "R$ " + _money(offer["valor"]), "prazo": "%d dias" % (int(offer["prazo_dia"]) - day)}
+	var data := {"id": ev["id"], "titulo": _fill(str(ev.get("titulo", "")), roles, extra), "texto": _fill(str(ev.get("texto", "")), roles, extra),
+		"roles": roles, "escolhas": [], "oferta": offer, "quem": roles.get("a", null).id if roles.has("a") else ""}
+	for ch: Dictionary in ev.get("escolhas", []):
+		if ch.has("requer") and formula(str(ch["requer"]), global_vars()) < 0.5:
+			continue
+		data["escolhas"].append({"texto": _fill(str(ch.get("texto", "")), roles, extra), "efeitos": ch.get("efeitos", []), "resultado": _fill(str(ch.get("resultado", "")), roles, extra)})
+	if data["escolhas"].is_empty():
+		_apply_event_effects(ev.get("efeitos", []), roles, offer)
+		_feed(data["texto"], str(ev.get("tipo", "evento")), data["quem"])
+		return
+	pending_event = data
+	event_ready.emit(data)
+
+
+func choose(index: int) -> String:
+	## O jogador escolheu uma opção do evento em aberto. Devolve o texto do resultado.
+	if pending_event.is_empty():
+		return ""
+	var ev := pending_event
+	pending_event = {}
+	var ch: Dictionary = ev["escolhas"][clampi(index, 0, ev["escolhas"].size() - 1)]
+	if ev.has("processo"):
+		_settle(ev["processo"], int(index))
+	_apply_event_effects(ch.get("efeitos", []), ev["roles"], ev.get("oferta", {}))
+	var res := str(ch.get("resultado", ""))
+	_feed("%s %s" % [ev["titulo"] + ":", res if res != "" else ch["texto"]], "evento", ev.get("quem", ""))
+	return res
+
+
+func _apply_event_effects(list: Array, roles: Dictionary, offer: Dictionary) -> void:
+	for fx: Dictionary in list:
+		if fx.has("dinheiro"):
+			money += float(fx["dinheiro"])
+			if float(fx["dinheiro"]) < 0:
+				report["custos"] = float(report["custos"]) - float(fx["dinheiro"])
+			else:
+				report["receita"] = float(report["receita"]) + float(fx["dinheiro"])
+		if fx.has("estilo"):
+			estilo = clampf(estilo + float(fx["estilo"]), -100.0, 100.0)
+		if fx.has("reputacao"):
+			reputacao = clampf(reputacao + float(fx["reputacao"]), 0.0, 100.0)
+		if fx.has("projeto") and not offer.is_empty():
+			projects.append(offer)
+		if fx.has("prazo"):
+			for p: Dictionary in projects:
+				p["prazo_dia"] = int(p["prazo_dia"]) + int(fx["prazo"])
+				break
+		if fx.has("progresso"):
+			_progress(float(fx["progresso"]))
+		var targets: Array = []
+		var alvo := str(fx.get("alvo", ""))
+		if alvo == "todos":
+			targets = active_staff()
+		elif roles.has(alvo):
+			targets = [roles[alvo]]
+		for e: Employee in targets:
+			for k: String in fx.get("estado", {}):
+				e.add(k, float(fx["estado"][k]))
+			if fx.has("lembrar"):
+				e.lembrar(day, _fill(str(fx["lembrar"]), roles))
+			if fx.has("salario"):
+				e.salario = roundf(e.salario * (1.0 + float(fx["salario"])) / 10.0) * 10.0
+			if fx.has("consequencia"):
+				var c := str(fx["consequencia"])
+				match c:
+					"pede_demissao":
+						_quit(e, "evento")
+					"demitir":
+						_fire(e, true)
+					"sai_cedo":
+						e.sai_cedo = true
+						_go_home(e)
+					"segredo":
+						for s: Dictionary in e.segredos:
+							if not str(s["id"]) in e.segredos_conhecidos:
+								e.segredos_conhecidos.append(str(s["id"]))
+								_feed("Você descobriu: %s" % s.get("texto", ""), "segredo", e.id)
+								break
+					_:
+						_consequence(e, c, {}, {"nome": "evento"})
+		if fx.has("relacao"):
+			var pair: Array = fx["relacao"]
+			if roles.has(pair[0]) and roles.has(pair[1]):
+				var a: Employee = roles[pair[0]]
+				var b: Employee = roles[pair[1]]
+				for k: String in ["amizade", "atracao"]:
+					if fx.has(k):
+						a.add_rel(b.id, k, float(fx[k]))
+						b.add_rel(a.id, k, float(fx[k]))
+
+
+func _lawsuit_event(p: Dictionary) -> void:
+	var val := float(p["valor"])
+	pending_event = {"id": "audiencia", "titulo": "Audiência trabalhista", "processo": p, "quem": p["quem"],
+		"texto": "Chegou o dia da audiência do processo de %s por %s. O pedido é de R$ %s. O advogado da empresa acha que um acordo sai por uns 55%%; se brigar, pode não pagar nada ou pagar tudo com correção." % [p["nome"], p["motivo"], _money(val)],
+		"roles": {}, "oferta": {}, "escolhas": [
+			{"texto": "Fazer acordo (R$ %s)" % _money(val * 0.55), "efeitos": [], "resultado": "Acordo fechado."},
+			{"texto": "Brigar até o fim", "efeitos": [], "resultado": ""}]}
+	event_ready.emit(pending_event)
+
+
+func _settle(p: Dictionary, index: int) -> void:
+	var val := float(p["valor"])
+	processos.erase(p)
+	if index == 0:
+		money -= val * 0.55
+		report["custos"] = float(report["custos"]) + val * 0.55
+		return
+	var lose_chance := 0.65 if str(p["motivo"]).begins_with("assédio") else 0.5
+	if rng.randf() < lose_chance:
+		var cost := val * 1.25
+		money -= cost
+		report["custos"] = float(report["custos"]) + cost
+		reputacao = clampf(reputacao - 8.0, 0.0, 100.0)
+		_feed("Você perdeu o processo de %s. Custou R$ %s com correção e honorários." % [p["nome"], _money(cost)], "ruim", p["quem"])
+	else:
+		_feed("A Justiça deu ganho de causa à empresa no processo de %s." % p["nome"], "bom", p["quem"])
+
+
+# ------------------------------------------------------------------ fim do dia
+
+func _end_day() -> void:
+	day_over = true
+	var month_days := float(_cfg_t.get("dias_no_mes", 22))
+	var wages := 0.0
+	for e in staff:
+		if e.gone():
+			continue
+		wages += e.salario / month_days
+	money -= wages
+	report["salarios"] = wages
+	var fixed := float(company.get("custo_dia", 3000))
+	money -= fixed
+	report["custos"] = float(report["custos"]) + fixed
+	# projetos atrasados: o cliente cancela no terceiro dia de atraso
+	for p: Dictionary in projects.duplicate():
+		var late := day - int(p["prazo_dia"])
+		if late >= 0:
+			report["atrasados"].append("%s (%s)" % [p["nome"], p["cliente"]])
+		if late >= 3:
+			projects.erase(p)
+			reputacao = clampf(reputacao - 8.0, 0.0, 100.0)
+			_feed("%s cancelou o contrato de %s por atraso." % [p["cliente"], p["nome"]], "ruim", "")
+	if projects.is_empty():
+		projects.append(_new_project())
+	# noite: descanso, a cabeça assenta, a satisfação anda
+	var tyrant := clampf(-estilo / 100.0, -1.0, 1.0)
+	for e in staff:
+		if e.gone():
+			continue
+		e.status = "casa"
+		e.add("energia", 60.0 - e.t("excessos") * 20.0)
+		e.add("estresse", -14.0 + (6.0 if e.trabalho_min_hoje > 560 else 0.0))
+		e.add("humor", (58.0 - float(e.estado["humor"])) * 0.45)
+		e.add("bexiga", -100)
+		e.add("fome", -100)
+		var target := 55.0 + (e.v("simpatia") - 0.5) * 30.0 + (e.v("respeito") - 0.5) * 20.0 - tyrant * 18.0 - maxf(0.0, e.v("estresse") - 0.55) * 40.0 - (e.v("medo") - 0.3) * 15.0
+		e.add("satisfacao", (target - float(e.estado["satisfacao"])) * 0.2)
+		if e.caso and e.encontros == 0 and rng.randf() < 0.2:
+			e.lembrar(day, "Esperou você chamar pra sair.")
+		if e.v("satisfacao") < 0.14 and rng.randf() < 0.45 + (0.5 - e.t("lealdade")) * 0.4:
+			e.status = "demissionario"
+			report["saidas"].append("%s (pediu demissão por e-mail à noite)" % e.nome)
+			_feed("%s mandou um e-mail à noite pedindo demissão." % e.apelido, "ruim", e.id)
+			_friends_react(e, "saiu")
+	report["dinheiro"] = money
+	report["estilo"] = estilo
+	report["reputacao"] = reputacao
+	var gv := global_vars()
+	report["humor"] = gv["media_humor"]
+	report["satisfacao"] = gv["media_satisfacao"]
+	report["projetos"] = projects.duplicate(true)
+	day_ended.emit(report)
+
+
+func next_day() -> void:
+	day += 1
+	abs_min = ceilf(abs_min / 1440.0) * 1440.0
+	# boss volta pra mesa
+	var chair := layout.slot_of_owner("mesa_chefe", "chefe")
+	if not chair.is_empty():
+		boss["pos"] = chair["pos"]
+		boss["yaw"] = chair["yaw"]
+		boss["pose"] = "sentado_mesa"
+		boss["sentado"] = true
+		boss["moving"] = false
+		boss["task"] = {}
+	_start_day()
+
+
+func style_label() -> String:
+	if estilo > 45:
+		return "Chefe dos sonhos"
+	if estilo > 15:
+		return "Chefe justo"
+	if estilo > -15:
+		return "Chefe imprevisível"
+	if estilo > -45:
+		return "Chefe linha-dura"
+	return "Tirano"
+
+
+static func _money(v: float) -> String:
+	var neg := v < 0.0
+	var s := str(int(roundf(absf(v))))
+	var out := ""
+	while s.length() > 3:
+		out = "." + s.substr(s.length() - 3) + out
+		s = s.substr(0, s.length() - 3)
+	return ("-" if neg else "") + s + out

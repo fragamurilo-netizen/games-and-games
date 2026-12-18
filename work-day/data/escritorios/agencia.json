@@ -1,0 +1,922 @@
+{
+ "_doc": "Planta do escritório. 1 caractere = 1 m; x cresce para a direita, z para baixo. Cada letra é uma sala ('salas'). Paredes nascem entre salas diferentes: de vidro se o par estiver em 'vidro', nenhuma se estiver em 'aberto'. Portas: célula [x, z], lado (n, s, l, o) e largura a partir da célula. Fachada de vidro, menos nas salas de 'sem_janela'. Móveis: receita de moveis.json, posição [x, z] em metros, giro em graus (0 = frente para +z), 'id' para os que têm dono, 'mat' troca materiais da receita. Gerado por tools/content/gerar_escritorios.py.",
+ "andar": 11,
+ "pe_direito": 3.0,
+ "planta": [
+  "CCCCCCCCCCMMMMMMMMMMTTTTTBBBBBBB",
+  "CCCCCCCCCCMMMMMMMMMMTTTTTBBBBBBB",
+  "CCCCCCCCCCMMMMMMMMMMTTTTTBBBBBBB",
+  "CCCCCCCCCCMMMMMMMMMMTTTTTBBBBBBB",
+  "CCCCCCCCCCMMMMMMMMMMTTTTTBBBBBBB",
+  "CCCCCCCCCCMMMMMMMMMMTTTTTBBBBBBB",
+  "CCCCCCCCCCMMMMMMMMMMTTTTTBBBBBBB",
+  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+  "OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+  "RRRRRRRRRRRRLLLLLLLLLLKKKKKKKKKK",
+  "RRRRRRRRRRRRLLLLLLLLLLKKKKKKKKKK",
+  "RRRRRRRRRRRRLLLLLLLLLLKKKKKKKKKK",
+  "RRRRRRRRRRRRLLLLLLLLLLKKKKKKKKKK",
+  "RRRRRRRRRRRRLLLLLLLLLLKKKKKKKKKK",
+  "RRRRRRRRRRRRLLLLLLLLLLKKKKKKKKKK",
+  "RRRRRRRRRRRRLLLLLLLLLLKKKKKKKKKK"
+ ],
+ "salas": {
+  "C": {
+   "nome": "Sala do chefe",
+   "piso": "taco_nogueira",
+   "parede": "tinta_grafite_suave",
+   "luz": "#ffe2bc"
+  },
+  "M": {
+   "nome": "Sala de reunião",
+   "piso": "carpete_reuniao",
+   "parede": "tinta_gelo",
+   "luz": "#fff2e0"
+  },
+  "T": {
+   "nome": "Servidor",
+   "piso": "piso_elevado",
+   "parede": "tinta_cinza",
+   "luz": "#e8f0ff"
+  },
+  "B": {
+   "nome": "Banheiro",
+   "piso": "porcelanato_banheiro",
+   "parede": "azulejo_banheiro",
+   "luz": "#f4f7ff"
+  },
+  "O": {
+   "nome": "Open space",
+   "piso": "carpete_escritorio",
+   "parede": "tinta_gelo",
+   "luz": "#fff4e6"
+  },
+  "R": {
+   "nome": "Recepção",
+   "piso": "porcelanato_claro",
+   "parede": "ripado_madeira",
+   "luz": "#ffe8c8"
+  },
+  "L": {
+   "nome": "Lounge",
+   "piso": "laminado_carvalho",
+   "parede": "tinta_verde_musgo",
+   "luz": "#ffdcb0"
+  },
+  "K": {
+   "nome": "Copa",
+   "piso": "ladrilho_copa",
+   "parede": "tinta_gelo",
+   "luz": "#fff6ea"
+  }
+ },
+ "vidro": [
+  [
+   "C",
+   "O"
+  ],
+  [
+   "M",
+   "O"
+  ],
+  [
+   "L",
+   "O"
+  ]
+ ],
+ "aberto": [
+  [
+   "R",
+   "O"
+  ]
+ ],
+ "sem_janela": [
+  "B",
+  "T"
+ ],
+ "portas": [
+  {
+   "c": [
+    4,
+    6
+   ],
+   "lado": "s",
+   "larg": 1.0
+  },
+  {
+   "c": [
+    15,
+    6
+   ],
+   "lado": "s",
+   "larg": 1.0
+  },
+  {
+   "c": [
+    22,
+    6
+   ],
+   "lado": "s",
+   "larg": 1.0
+  },
+  {
+   "c": [
+    28,
+    6
+   ],
+   "lado": "s",
+   "larg": 1.0
+  },
+  {
+   "c": [
+    16,
+    18
+   ],
+   "lado": "n",
+   "larg": 2.0
+  },
+  {
+   "c": [
+    26,
+    18
+   ],
+   "lado": "n",
+   "larg": 2.0
+  },
+  {
+   "c": [
+    5,
+    24
+   ],
+   "lado": "s",
+   "larg": 2.0,
+   "entrada": true
+  }
+ ],
+ "moveis": [
+  {
+   "m": "estacao",
+   "id": "mesa_1",
+   "p": [
+    3.85,
+    10.4
+   ],
+   "r": 0
+  },
+  {
+   "m": "estacao",
+   "id": "mesa_2",
+   "p": [
+    5.35,
+    10.4
+   ],
+   "r": 0
+  },
+  {
+   "m": "estacao",
+   "id": "mesa_3",
+   "p": [
+    3.85,
+    9.6
+   ],
+   "r": 180
+  },
+  {
+   "m": "estacao",
+   "id": "mesa_4",
+   "p": [
+    5.35,
+    9.6
+   ],
+   "r": 180
+  },
+  {
+   "m": "estacao",
+   "id": "mesa_5",
+   "p": [
+    9.85,
+    10.4
+   ],
+   "r": 0
+  },
+  {
+   "m": "estacao",
+   "id": "mesa_6",
+   "p": [
+    11.35,
+    10.4
+   ],
+   "r": 0
+  },
+  {
+   "m": "estacao",
+   "id": "mesa_7",
+   "p": [
+    9.85,
+    9.6
+   ],
+   "r": 180
+  },
+  {
+   "m": "estacao",
+   "id": "mesa_8",
+   "p": [
+    11.35,
+    9.6
+   ],
+   "r": 180
+  },
+  {
+   "m": "estacao",
+   "id": "mesa_9",
+   "p": [
+    15.85,
+    10.4
+   ],
+   "r": 0
+  },
+  {
+   "m": "estacao",
+   "id": "mesa_10",
+   "p": [
+    17.35,
+    10.4
+   ],
+   "r": 0
+  },
+  {
+   "m": "estacao",
+   "id": "mesa_11",
+   "p": [
+    15.85,
+    9.6
+   ],
+   "r": 180
+  },
+  {
+   "m": "estacao",
+   "id": "mesa_12",
+   "p": [
+    17.35,
+    9.6
+   ],
+   "r": 180
+  },
+  {
+   "m": "estacao",
+   "id": "mesa_13",
+   "p": [
+    3.85,
+    15.0
+   ],
+   "r": 0
+  },
+  {
+   "m": "estacao",
+   "id": "mesa_14",
+   "p": [
+    5.35,
+    15.0
+   ],
+   "r": 0
+  },
+  {
+   "m": "estacao",
+   "id": "mesa_15",
+   "p": [
+    3.85,
+    14.2
+   ],
+   "r": 180
+  },
+  {
+   "m": "estacao",
+   "id": "mesa_16",
+   "p": [
+    5.35,
+    14.2
+   ],
+   "r": 180
+  },
+  {
+   "m": "estacao",
+   "id": "mesa_17",
+   "p": [
+    9.85,
+    15.0
+   ],
+   "r": 0
+  },
+  {
+   "m": "estacao",
+   "id": "mesa_18",
+   "p": [
+    11.35,
+    15.0
+   ],
+   "r": 0
+  },
+  {
+   "m": "estacao",
+   "id": "mesa_19",
+   "p": [
+    9.85,
+    14.2
+   ],
+   "r": 180
+  },
+  {
+   "m": "estacao",
+   "id": "mesa_20",
+   "p": [
+    11.35,
+    14.2
+   ],
+   "r": 180
+  },
+  {
+   "m": "estacao",
+   "id": "mesa_21",
+   "p": [
+    15.85,
+    15.0
+   ],
+   "r": 0
+  },
+  {
+   "m": "estacao",
+   "id": "mesa_22",
+   "p": [
+    17.35,
+    15.0
+   ],
+   "r": 0
+  },
+  {
+   "m": "estacao",
+   "id": "mesa_23",
+   "p": [
+    15.85,
+    14.2
+   ],
+   "r": 180
+  },
+  {
+   "m": "estacao",
+   "id": "mesa_24",
+   "p": [
+    17.35,
+    14.2
+   ],
+   "r": 180
+  },
+  {
+   "m": "luminaria_pendente",
+   "p": [
+    4.6,
+    10.0
+   ],
+   "r": 0
+  },
+  {
+   "m": "luminaria_pendente",
+   "p": [
+    10.6,
+    10.0
+   ],
+   "r": 0
+  },
+  {
+   "m": "luminaria_pendente",
+   "p": [
+    16.6,
+    10.0
+   ],
+   "r": 0
+  },
+  {
+   "m": "luminaria_pendente",
+   "p": [
+    4.6,
+    14.6
+   ],
+   "r": 0
+  },
+  {
+   "m": "luminaria_pendente",
+   "p": [
+    10.6,
+    14.6
+   ],
+   "r": 0
+  },
+  {
+   "m": "luminaria_pendente",
+   "p": [
+    16.6,
+    14.6
+   ],
+   "r": 0
+  },
+  {
+   "m": "coluna",
+   "p": [
+    7.6,
+    12.3
+   ],
+   "r": 0
+  },
+  {
+   "m": "coluna",
+   "p": [
+    13.6,
+    12.3
+   ],
+   "r": 0
+  },
+  {
+   "m": "coluna",
+   "p": [
+    19.6,
+    12.3
+   ],
+   "r": 0
+  },
+  {
+   "m": "impressora",
+   "p": [
+    24.6,
+    7.6
+   ],
+   "r": 0
+  },
+  {
+   "m": "bebedouro",
+   "p": [
+    26.2,
+    7.4
+   ],
+   "r": 0
+  },
+  {
+   "m": "armario_baixo",
+   "p": [
+    31.55,
+    9.6
+   ],
+   "r": 270
+  },
+  {
+   "m": "armario_baixo",
+   "p": [
+    31.55,
+    11.6
+   ],
+   "r": 270
+  },
+  {
+   "m": "quadro_branco_pe",
+   "p": [
+    24.0,
+    13.2
+   ],
+   "r": 0
+  },
+  {
+   "m": "sofa",
+   "p": [
+    28.2,
+    16.4
+   ],
+   "r": 180,
+   "mat": {
+    "estofado": "tecido_mostarda_sofa"
+   }
+  },
+  {
+   "m": "poltrona",
+   "p": [
+    26.2,
+    14.8
+   ],
+   "r": 90
+  },
+  {
+   "m": "mesa_centro",
+   "p": [
+    28.2,
+    15.1
+   ],
+   "r": 0
+  },
+  {
+   "m": "planta_alta",
+   "p": [
+    0.5,
+    7.5
+   ],
+   "r": 0
+  },
+  {
+   "m": "planta_alta",
+   "p": [
+    31.5,
+    7.5
+   ],
+   "r": 0
+  },
+  {
+   "m": "planta_alta",
+   "p": [
+    21.5,
+    17.4
+   ],
+   "r": 0
+  },
+  {
+   "m": "planta_alta",
+   "p": [
+    0.5,
+    17.4
+   ],
+   "r": 0
+  },
+  {
+   "m": "mesa_diretor",
+   "id": "mesa_chefe",
+   "p": [
+    5.0,
+    2.6
+   ],
+   "r": 180
+  },
+  {
+   "m": "estante",
+   "p": [
+    5.0,
+    0.25
+   ],
+   "r": 0
+  },
+  {
+   "m": "sofa",
+   "p": [
+    0.55,
+    4.6
+   ],
+   "r": 90
+  },
+  {
+   "m": "mesa_centro",
+   "p": [
+    1.7,
+    4.6
+   ],
+   "r": 90
+  },
+  {
+   "m": "poltrona",
+   "p": [
+    2.9,
+    4.6
+   ],
+   "r": 270
+  },
+  {
+   "m": "frigobar",
+   "p": [
+    9.5,
+    0.4
+   ],
+   "r": 0
+  },
+  {
+   "m": "planta_alta",
+   "p": [
+    8.8,
+    0.5
+   ],
+   "r": 0
+  },
+  {
+   "m": "planta_alta",
+   "p": [
+    0.5,
+    0.5
+   ],
+   "r": 0
+  },
+  {
+   "m": "tapete",
+   "p": [
+    5.0,
+    3.6
+   ],
+   "r": 0,
+   "tam": [
+    3.2,
+    2.2
+   ],
+   "mat": {
+    "tapete": "tapete_chefe"
+   }
+  },
+  {
+   "m": "quadro_parede",
+   "p": [
+    9.93,
+    3.4
+   ],
+   "r": 270
+  },
+  {
+   "m": "mesa_reuniao",
+   "p": [
+    15.0,
+    3.5
+   ],
+   "r": 0
+  },
+  {
+   "m": "tv_parede",
+   "p": [
+    15.0,
+    0.08
+   ],
+   "r": 0
+  },
+  {
+   "m": "quadro_branco",
+   "p": [
+    19.92,
+    3.4
+   ],
+   "r": 270
+  },
+  {
+   "m": "aparador",
+   "p": [
+    10.3,
+    3.4
+   ],
+   "r": 90
+  },
+  {
+   "m": "planta_alta",
+   "p": [
+    19.4,
+    0.5
+   ],
+   "r": 0
+  },
+  {
+   "m": "rack",
+   "p": [
+    20.5,
+    0.55
+   ],
+   "r": 0
+  },
+  {
+   "m": "rack",
+   "p": [
+    21.3,
+    0.55
+   ],
+   "r": 0
+  },
+  {
+   "m": "estacao",
+   "id": "mesa_ti",
+   "p": [
+    23.0,
+    3.6
+   ],
+   "r": 0
+  },
+  {
+   "m": "arquivo",
+   "p": [
+    24.6,
+    1.4
+   ],
+   "r": 270
+  },
+  {
+   "m": "arquivo",
+   "p": [
+    24.6,
+    2.2
+   ],
+   "r": 270
+  },
+  {
+   "m": "bancada_pia",
+   "p": [
+    27.4,
+    0.33
+   ],
+   "r": 0
+  },
+  {
+   "m": "cabine",
+   "p": [
+    30.55,
+    1.0
+   ],
+   "r": 270
+  },
+  {
+   "m": "cabine",
+   "p": [
+    30.55,
+    2.5
+   ],
+   "r": 270
+  },
+  {
+   "m": "cabine",
+   "p": [
+    30.55,
+    4.0
+   ],
+   "r": 270
+  },
+  {
+   "m": "balcao_recepcao",
+   "id": "recepcao",
+   "p": [
+    6.0,
+    20.2
+   ],
+   "r": 180
+  },
+  {
+   "m": "logo_parede",
+   "p": [
+    11.92,
+    21.5
+   ],
+   "r": 270
+  },
+  {
+   "m": "sofa",
+   "p": [
+    1.5,
+    23.4
+   ],
+   "r": 0
+  },
+  {
+   "m": "mesa_centro",
+   "p": [
+    1.5,
+    22.3
+   ],
+   "r": 0
+  },
+  {
+   "m": "planta_alta",
+   "p": [
+    11.4,
+    24.4
+   ],
+   "r": 0
+  },
+  {
+   "m": "tapete",
+   "p": [
+    6.0,
+    22.5
+   ],
+   "r": 0,
+   "tam": [
+    3.0,
+    2.0
+   ],
+   "mat": {
+    "tapete": "tapete_recepcao"
+   }
+  },
+  {
+   "m": "sofa",
+   "p": [
+    14.8,
+    19.8
+   ],
+   "r": 180
+  },
+  {
+   "m": "poltrona",
+   "p": [
+    12.9,
+    21.4
+   ],
+   "r": 90
+  },
+  {
+   "m": "mesa_centro",
+   "p": [
+    14.8,
+    21.2
+   ],
+   "r": 0
+  },
+  {
+   "m": "tv_parede",
+   "p": [
+    14.8,
+    24.92
+   ],
+   "r": 180
+  },
+  {
+   "m": "rack_tv",
+   "p": [
+    14.8,
+    24.7
+   ],
+   "r": 180
+  },
+  {
+   "m": "sinuca",
+   "p": [
+    19.2,
+    21.4
+   ],
+   "r": 90
+  },
+  {
+   "m": "puff",
+   "p": [
+    16.6,
+    22.4
+   ],
+   "r": 0
+  },
+  {
+   "m": "tapete",
+   "p": [
+    14.8,
+    21.2
+   ],
+   "r": 0,
+   "tam": [
+    3.4,
+    2.6
+   ],
+   "mat": {
+    "tapete": "tapete_lounge"
+   }
+  },
+  {
+   "m": "bancada_copa",
+   "p": [
+    26.6,
+    24.65
+   ],
+   "r": 180
+  },
+  {
+   "m": "geladeira",
+   "p": [
+    30.6,
+    24.55
+   ],
+   "r": 180
+  },
+  {
+   "m": "mesa_redonda",
+   "p": [
+    25.0,
+    21.2
+   ],
+   "r": 0
+  },
+  {
+   "m": "mesa_redonda",
+   "p": [
+    28.6,
+    21.2
+   ],
+   "r": 0
+  },
+  {
+   "m": "planta_alta",
+   "p": [
+    22.5,
+    24.5
+   ],
+   "r": 0
+  }
+ ]
+}

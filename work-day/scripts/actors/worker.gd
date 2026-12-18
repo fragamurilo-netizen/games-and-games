@@ -1,0 +1,189 @@
+class_name Worker
+extends Node3D
+## O corpo na tela de um funcionário (ou do chefe). Só espelha a simulação: posição, direção,
+## pose, fala e humor vêm do Employee (ou do dicionário do chefe no OfficeSim). O corpo é montado
+## em outra thread pelo HumanBuilder e animado pelo HumanAnimator.
+
+const BUBBLE_H := 2.05
+
+var emp: Employee = null
+var sim: OfficeSim = null
+var is_boss := false
+var anim: HumanAnimator
+var body: Node3D
+var head_h := 1.7
+var selected := false
+
+var _job: HumanBuilder.BuildJob
+var _bubble: Label3D
+var _tag: Label3D
+var _ring: MeshInstance3D
+var _pose := ""
+var _yaw := 0.0
+var _seed := 0
+
+
+func setup_employee(e: Employee, s: OfficeSim) -> void:
+	emp = e
+	sim = s
+	_seed = absi(e.id.hash())
+	name = "w_" + e.id
+	_job = HumanBuilder.start(_looks(e.aparencia, e.nome, e.idade, e.sexo))
+	_common()
+
+
+func setup_boss(s: OfficeSim) -> void:
+	sim = s
+	is_boss = true
+	_seed = 4242
+	name = "chefe"
+	var ap: Dictionary = (s.boss["aparencia"] as Dictionary).duplicate()
+	_job = HumanBuilder.start(_looks(ap, "Chefe", int(ap.get("idade", 40)), str(s.boss["sexo"])))
+	_common()
+
+
+func _looks(ap: Dictionary, nome: String, idade: int, sexo: String) -> Dictionary:
+	var p := ap.duplicate()
+	p["nome"] = nome
+	p["idade"] = idade
+	p["sexo"] = sexo
+	return p
+
+
+func _common() -> void:
+	_bubble = Label3D.new()
+	_bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_bubble.no_depth_test = true
+	_bubble.fixed_size = true
+	_bubble.pixel_size = 0.0011
+	_bubble.font_size = 30
+	_bubble.outline_size = 10
+	_bubble.modulate = Color(1, 1, 1)
+	_bubble.outline_modulate = Color(0.08, 0.08, 0.1, 0.92)
+	_bubble.width = 420
+	_bubble.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_bubble.position.y = BUBBLE_H
+	_bubble.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_bubble.render_priority = 5
+	add_child(_bubble)
+	_tag = Label3D.new()
+	_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_tag.no_depth_test = true
+	_tag.fixed_size = true
+	_tag.pixel_size = 0.0009
+	_tag.font_size = 26
+	_tag.outline_size = 8
+	_tag.outline_modulate = Color(0, 0, 0, 0.85)
+	_tag.position.y = 1.92
+	_tag.visible = false
+	add_child(_tag)
+	_ring = MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.42
+	tm.outer_radius = 0.5
+	tm.rings = 32
+	tm.ring_segments = 6
+	_ring.mesh = tm
+	_ring.scale = Vector3(1, 0.08, 1)
+	_ring.position.y = 0.03
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(1.0, 0.78, 0.2) if not is_boss else Color(0.35, 0.8, 1.0)
+	m.no_depth_test = true
+	m.render_priority = 4
+	_ring.material_override = m
+	_ring.visible = false
+	add_child(_ring)
+
+
+func set_selected(v: bool) -> void:
+	selected = v
+
+
+func ready_body() -> bool:
+	return body != null
+
+
+func _state() -> Dictionary:
+	if is_boss:
+		var b: Dictionary = sim.boss
+		return {"pos": b["pos"], "yaw": b["yaw"], "pose": b["pose"], "moving": b["moving"], "fala": b["fala"], "visible": true,
+			"talking": b["talking"], "seat": b.get("seat", 0.46), "mood": 0.2}
+	var e := emp
+	var vis := e.status == "presente" or e.status == "saindo" or ((e.gone()) and e.moving)
+	var pose := e.pose
+	if e.moving:
+		pose = "andar"
+	var seat := float(e.slot.get("seat", 0.46)) if not e.slot.is_empty() else 0.46
+	return {"pos": e.pos, "yaw": e.yaw, "pose": pose, "moving": e.moving, "fala": e.fala, "visible": vis,
+		"talking": e.talking or e.fala != "", "seat": seat, "mood": (e.v("humor") - 0.5) * 2.0 - maxf(0.0, e.v("estresse") - 0.6) * 1.5}
+
+
+func tick(delta: float, real_delta: float) -> void:
+	if _job != null and _job.done():
+		var built := _job.take()
+		_job = null
+		body = HumanBuilder.assemble(built)
+		add_child(body)
+		anim = HumanAnimator.new()
+		anim.setup(body.get_node("esqueleto"), body.get_meta("j"), _seed)
+		head_h = float((body.get_meta("j") as Dictionary).get("H", 1.7))
+		_tag.position.y = head_h + 0.22
+		_bubble.position.y = head_h + 0.36
+	var st := _state()
+	visible = bool(st["visible"])
+	if not visible:
+		return
+	var target: Vector3 = st["pos"]
+	var moving: bool = st["moving"]
+	# a simulação anda em passos; aqui suaviza
+	var k := clampf(real_delta * 12.0, 0.0, 1.0)
+	if position.distance_to(target) > 3.0:
+		position = target
+	else:
+		position = position.lerp(target, k)
+	var ty: float = st["yaw"]
+	_yaw = lerp_angle(_yaw, ty, clampf(real_delta * 10.0, 0.0, 1.0))
+	rotation.y = _yaw
+	var fala: String = st["fala"]
+	_bubble.text = fala
+	_bubble.visible = fala != ""
+	if is_boss:
+		# a fala do chefe fica um pouco acima e azulada, pra não encavalar com a resposta
+		_bubble.modulate = Color(0.75, 0.9, 1.0)
+		_bubble.offset = Vector2(0, 40)
+	else:
+		# conversa de fundo fica menor e mais apagada; quem está na ficha fala alto
+		_bubble.font_size = 30 if selected else 21
+		_bubble.modulate = Color(1, 1, 1) if selected else Color(0.85, 0.87, 0.9, 0.75)
+	_ring.visible = selected
+	_tag.visible = selected and fala == ""
+	if selected and emp != null:
+		_tag.text = "%s · %s" % [emp.apelido, emp.feeling_word()]
+	elif selected:
+		_tag.text = "Você"
+	if anim == null:
+		return
+	var pose: String = st["pose"]
+	if pose != _pose:
+		_pose = pose
+		anim.set_pose(_anim_pose(pose), 0.3)
+	anim.seat_h = float(st["seat"])
+	anim.speed = OfficeSim.WALK / 1.5 if moving else 0.0
+	anim.talking = bool(st["talking"])
+	anim.smile = clampf(float(st["mood"]), -1.0, 1.0)
+	anim.update(delta)
+
+
+func _anim_pose(p: String) -> String:
+	match p:
+		"andar", "sentado_mesa", "sentado", "em_pe_usando", "em_pe_falando", "conversar", "celular", "encolhido":
+			return p
+		"em_pe":
+			return "em_pe"
+	return "em_pe"
+
+
+func screen_point(cam: Camera3D) -> Vector2:
+	var h := head_h * (0.55 if _pose.begins_with("sentado") else 0.75)
+	return cam.unproject_position(global_position + Vector3(0, h, 0))

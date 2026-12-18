@@ -1,0 +1,413 @@
+{
+ "_doc": "Paletas de aparência. Pele, cabelo e roupas são sorteados daqui; uniformes vêm do emprego.",
+ "pele": [
+  "#f3d3be",
+  "#e8bfa0",
+  "#d9a582",
+  "#c68a63",
+  "#b0754f",
+  "#94603f",
+  "#7a4b31",
+  "#603a25",
+  "#4a2c1d",
+  "#f0c9a8",
+  "#dcae8a"
+ ],
+ "cabelo_cor": [
+  "#1b1410",
+  "#2b1d15",
+  "#3d2a1d",
+  "#5a3c26",
+  "#7a5232",
+  "#a0703f",
+  "#c49a5a",
+  "#e2c27e",
+  "#8a3b1f",
+  "#b8b4ad",
+  "#dcdad6"
+ ],
+ "cabelo_m": [
+  "raspado",
+  "curto",
+  "curto",
+  "militar",
+  "cacheado_curto",
+  "careca",
+  "topete",
+  "black",
+  "medio"
+ ],
+ "cabelo_f": [
+  "longo",
+  "longo",
+  "rabo",
+  "coque",
+  "cacheado",
+  "black",
+  "chanel",
+  "trancas",
+  "medio",
+  "curto"
+ ],
+ "barba": [
+  "nenhuma",
+  "nenhuma",
+  "nenhuma",
+  "rala",
+  "cheia",
+  "bigode",
+  "cavanhaque"
+ ],
+ "estilos": {
+  "casual": {
+   "blusa": [
+    "camiseta",
+    "camiseta",
+    "regata",
+    "camisa_polo"
+   ],
+   "calca": [
+    "bermuda",
+    "calca_jeans",
+    "calca_jeans",
+    "short"
+   ],
+   "cores_blusa": [
+    "#ecf0f1",
+    "#2c3e50",
+    "#c0392b",
+    "#16a085",
+    "#f39c12",
+    "#8e44ad",
+    "#2980b9",
+    "#7f8c8d",
+    "#e67e22",
+    "#1abc9c",
+    "#f5cba7",
+    "#a9cce3"
+   ],
+   "cores_calca": [
+    "#34495e",
+    "#2c3e50",
+    "#5d6d7e",
+    "#7f8c8d",
+    "#a04000",
+    "#d5c4a1",
+    "#283747"
+   ],
+   "calcado": [
+    "#1c1c1c",
+    "#ecf0f1",
+    "#784212",
+    "#2e4053"
+   ]
+  },
+  "praia": {
+   "blusa": [
+    "regata",
+    "camiseta",
+    "nenhuma"
+   ],
+   "calca": [
+    "short",
+    "bermuda"
+   ],
+   "cores_blusa": [
+    "#f7dc6f",
+    "#76d7c4",
+    "#f1948a",
+    "#ffffff",
+    "#5dade2"
+   ],
+   "cores_calca": [
+    "#1f618d",
+    "#e74c3c",
+    "#f39c12",
+    "#117864",
+    "#ecf0f1"
+   ],
+   "calcado": [
+    "#f39c12",
+    "#1abc9c",
+    "#ecf0f1"
+   ]
+  },
+  "social": {
+   "blusa": [
+    "camisa",
+    "camisa",
+    "blusa_social"
+   ],
+   "calca": [
+    "calca_social",
+    "saia_social"
+   ],
+   "cores_blusa": [
+    "#ffffff",
+    "#d6eaf8",
+    "#f2f3f4",
+    "#fdebd0",
+    "#2c3e50"
+   ],
+   "cores_calca": [
+    "#1c2833",
+    "#212f3d",
+    "#4d5656",
+    "#17202a"
+   ],
+   "calcado": [
+    "#17202a",
+    "#4a2c1d"
+   ]
+  },
+  "padeiro": {
+   "blusa": [
+    "camiseta"
+   ],
+   "calca": [
+    "calca_social"
+   ],
+   "cores_blusa": [
+    "#ffffff"
+   ],
+   "cores_calca": [
+    "#f2f3f4"
+   ],
+   "calcado": [
+    "#ecf0f1"
+   ],
+   "chapeu": "touca_branca"
+  },
+  "padaria": {
+   "blusa": [
+    "camisa_polo"
+   ],
+   "calca": [
+    "calca_jeans"
+   ],
+   "cores_blusa": [
+    "#a93226"
+   ],
+   "cores_calca": [
+    "#2c3e50"
+   ],
+   "calcado": [
+    "#1c1c1c"
+   ],
+   "chapeu": "touca_branca"
+  },
+  "mercado": {
+   "blusa": [
+    "camisa_polo"
+   ],
+   "calca": [
+    "calca_jeans"
+   ],
+   "cores_blusa": [
+    "#1e8449"
+   ],
+   "cores_calca": [
+    "#2c3e50"
+   ],
+   "calcado": [
+    "#1c1c1c"
+   ]
+  },
+  "bar": {
+   "blusa": [
+    "camiseta"
+   ],
+   "calca": [
+    "calca_jeans"
+   ],
+   "cores_blusa": [
+    "#1c1c1c",
+    "#7b241c"
+   ],
+   "cores_calca": [
+    "#2c3e50"
+   ],
+   "calcado": [
+    "#3e2723"
+   ]
+  },
+  "policia": {
+   "blusa": [
+    "farda"
+   ],
+   "calca": [
+    "calca_social"
+   ],
+   "cores_blusa": [
+    "#3c4a5c"
+   ],
+   "cores_calca": [
+    "#2a3442"
+   ],
+   "calcado": [
+    "#0f0f0f"
+   ],
+   "chapeu": "boina",
+   "cinto": true
+  },
+  "salva_vidas": {
+   "blusa": [
+    "regata"
+   ],
+   "calca": [
+    "short"
+   ],
+   "cores_blusa": [
+    "#e74c3c"
+   ],
+   "cores_calca": [
+    "#f1c40f"
+   ],
+   "calcado": [
+    "#e74c3c"
+   ],
+   "chapeu": "bone"
+  },
+  "praia_trab": {
+   "blusa": [
+    "camiseta"
+   ],
+   "calca": [
+    "bermuda"
+   ],
+   "cores_blusa": [
+    "#f4d03f"
+   ],
+   "cores_calca": [
+    "#1f618d"
+   ],
+   "calcado": [
+    "#ecf0f1"
+   ],
+   "chapeu": "bone"
+  },
+  "escola": {
+   "blusa": [
+    "camiseta"
+   ],
+   "calca": [
+    "bermuda",
+    "calca_jeans"
+   ],
+   "cores_blusa": [
+    "#ffffff"
+   ],
+   "cores_calca": [
+    "#1f3a5f"
+   ],
+   "calcado": [
+    "#1c1c1c",
+    "#ecf0f1"
+   ]
+  },
+  "rodoviario": {
+   "blusa": [
+    "camisa"
+   ],
+   "calca": [
+    "calca_social"
+   ],
+   "cores_blusa": [
+    "#a9cce3",
+    "#d6eaf8"
+   ],
+   "cores_calca": [
+    "#1c2833"
+   ],
+   "calcado": [
+    "#17202a"
+   ]
+  },
+  "gari": {
+   "blusa": [
+    "camiseta"
+   ],
+   "calca": [
+    "calca_jeans"
+   ],
+   "cores_blusa": [
+    "#e67e22"
+   ],
+   "cores_calca": [
+    "#e67e22"
+   ],
+   "calcado": [
+    "#17202a"
+   ],
+   "chapeu": "bone"
+  },
+  "socorrista": {
+   "blusa": [
+    "farda"
+   ],
+   "calca": [
+    "calca_social"
+   ],
+   "cores_blusa": [
+    "#e8e8e8"
+   ],
+   "cores_calca": [
+    "#1f3a5f"
+   ],
+   "calcado": [
+    "#0f0f0f"
+   ],
+   "cinto": true
+  },
+  "bombeiro": {
+   "blusa": [
+    "farda"
+   ],
+   "calca": [
+    "calca_social"
+   ],
+   "cores_blusa": [
+    "#c9b48a"
+   ],
+   "cores_calca": [
+    "#c9b48a"
+   ],
+   "calcado": [
+    "#0f0f0f"
+   ],
+   "cinto": true,
+   "chapeu": "bone"
+  },
+  "campo": {"blusa": ["camisa", "camisa_curta", "camiseta", "camiseta_longa"], "calca": ["calca_jeans", "calca_jeans", "bermuda"], "cores_blusa": ["#c8b48a", "#7a5c3e", "#b03a2e", "#4d6a8a", "#e8e0cc", "#6e7f4f", "#a7733f"], "cores_calca": ["#34495e", "#5b4a3a", "#283747", "#6b5a43"], "calcado": ["#4a3423", "#2b1d12", "#1c1c1c"], "chapeu": "bone"},
+  "trilha": {"blusa": ["camiseta", "camiseta_longa", "moletom"], "calca": ["calca_jeans", "bermuda", "legging", "calca_moletom"], "cores_blusa": ["#2e7d6b", "#d35400", "#34495e", "#7f8c8d", "#c0392b", "#f1c40f", "#5d6d7e"], "cores_calca": ["#3b3f44", "#5d6d7e", "#6b5a43", "#1c1f23"], "calcado": ["#4a3423", "#3b3b3b", "#6b4a2b"]},
+  "caca": {"blusa": ["camiseta_longa", "camisa"], "calca": ["calca_jeans"], "cores_blusa": ["#4b5a32", "#5c6440", "#6b5a43", "#3f4a2b"], "cores_calca": ["#3f4a2b", "#4a3f2e", "#34392b"], "calcado": ["#2b1d12"], "chapeu": "bone"},
+  "assassino": {"blusa": ["moletom", "camiseta_longa"], "calca": ["calca_jeans", "calca_moletom"], "cores_blusa": ["#1c1f23", "#2b2b2b", "#3b3f44", "#4a3f2e"], "cores_calca": ["#1c1f23", "#2b2b2b", "#283747"], "calcado": ["#0f0f0f", "#2b1d12"]},
+  "vigilante": {
+   "blusa": [
+    "farda"
+   ],
+   "calca": [
+    "calca_social"
+   ],
+   "cores_blusa": [
+    "#3b3f44"
+   ],
+   "cores_calca": [
+    "#1c1f23"
+   ],
+   "calcado": [
+    "#0f0f0f"
+   ],
+   "cinto": true
+  },
+  "saude": {"blusa": ["camisa"], "calca": ["calca_social"], "cores_blusa": ["#f7f9fa"], "cores_calca": ["#e9eef1", "#c9d6df"], "calcado": ["#f2f3f4", "#1c1c1c"]},
+  "enfermagem": {"blusa": ["camiseta"], "calca": ["calca_social"], "cores_blusa": ["#7fb7a8", "#8fb3d1", "#f2f3f4"], "cores_calca": ["#7fb7a8", "#8fb3d1", "#f2f3f4"], "calcado": ["#f2f3f4"]},
+  "agente_saude": {"blusa": ["camiseta"], "calca": ["calca_jeans"], "cores_blusa": ["#2e86c1"], "cores_calca": ["#2c3e50"], "calcado": ["#1c1c1c"], "chapeu": "bone"},
+  "merendeira": {"blusa": ["camiseta"], "calca": ["calca_social"], "cores_blusa": ["#ffffff"], "cores_calca": ["#ffffff"], "calcado": ["#ecf0f1"], "chapeu": "touca_branca"},
+  "creche": {"blusa": ["camiseta"], "calca": ["calca_jeans"], "cores_blusa": ["#f5b041", "#58d68d", "#5dade2"], "cores_calca": ["#2c3e50"], "calcado": ["#ecf0f1", "#1c1c1c"]},
+  "limpeza": {"blusa": ["camiseta"], "calca": ["calca_social"], "cores_blusa": ["#5d6d7e"], "cores_calca": ["#34495e"], "calcado": ["#1c1c1c"]},
+  "policia_civil": {"blusa": ["camisa", "camiseta"], "calca": ["calca_jeans"], "cores_blusa": ["#1c2833", "#566573", "#f2f3f4"], "cores_calca": ["#212f3d"], "calcado": ["#17202a"], "cinto": true},
+  "hotel": {"blusa": ["camisa", "blusa_social"], "calca": ["calca_social", "saia_social"], "cores_blusa": ["#1c2833"], "cores_calca": ["#1c2833"], "calcado": ["#0f0f0f"]},
+  "camareira": {"blusa": ["camisa_polo"], "calca": ["calca_social"], "cores_blusa": ["#a9cce3", "#d5dbdb"], "cores_calca": ["#2c3e50"], "calcado": ["#ecf0f1"]}
+ }
+}

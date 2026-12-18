@@ -1,0 +1,406 @@
+class_name OfficeBuilder
+extends Node3D
+## Monta o escritório 3D a partir de um OfficeLayout: pisos por sala, paredes com tinta de cada
+## lado, divisórias de vidro, fachada envidraçada com caixilhos, batentes, rodapés, móveis, luzes
+## por sala, sol, céu e a cidade lá fora (o escritório fica num andar alto). As paredes usam o
+## recorte do shader (cutaway): do lado da câmera elas descem até a altura de cv_cut_height, para
+## dar para ver dentro das salas como num jogo de vida.
+
+const WALL_T := 0.12
+const DOOR_H := 2.15
+const BUILDING := 0.0
+
+var layout: OfficeLayout
+var ctx: Dictionary = {}
+var lights: Array[Light3D] = []
+var sun: DirectionalLight3D
+var env: Environment
+var floor_y := 0.0   # altura do piso do andar no mundo (sempre 0; a cidade fica embaixo)
+
+
+func build(l: OfficeLayout, context: Dictionary) -> void:
+	layout = l
+	ctx = context
+	ctx["altura"] = l.height
+	_floors()
+	_walls()
+	_furniture()
+	_room_lights()
+	_environment()
+	_city()
+	RenderingServer.global_shader_parameter_set("cv_cut_building", BUILDING)
+	RenderingServer.global_shader_parameter_set("cv_cut_height", 1.05)
+
+
+func _mi(mesh: ArrayMesh, name_: String, cut := false) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = name_
+	mi.mesh = mesh
+	add_child(mi)
+	if cut:
+		mi.set_instance_shader_parameter("building_id", BUILDING)
+		mi.set_instance_shader_parameter("base_y", floor_y)
+	return mi
+
+
+# ------------------------------------------------------------------ pisos
+
+func _floors() -> void:
+	var mb := MeshBatch.new()
+	for z in layout.D:
+		var x := 0
+		while x < layout.W:
+			var r := layout.room_at_cell(x, z)
+			var x1 := x
+			while x1 + 1 < layout.W and layout.room_at_cell(x1 + 1, z) == r:
+				x1 += 1
+			var room: Dictionary = layout.rooms.get(r, {})
+			var mat := Mats.surface(room.get("piso", "carpete_escritorio"))
+			var w := float(x1 - x + 1)
+			mb.box(Transform3D(Basis.IDENTITY, Vector3(x + w * 0.5, -0.03, z + 0.5)), Vector3(w, 0.06, 1.0), mat, Color.WHITE, true)
+			x = x1 + 1
+	# soleiras de pedra nas portas
+	for d: Dictionary in layout.doors:
+		var a: Vector2 = d["a"]
+		var b: Vector2 = d["b"]
+		var mid := (a + b) * 0.5
+		var horiz: bool = absf(a.y - b.y) < 0.01
+		var size := Vector3(absf(b.x - a.x), 0.012, WALL_T + 0.04) if horiz else Vector3(WALL_T + 0.04, 0.012, absf(b.y - a.y))
+		mb.box(Transform3D(Basis.IDENTITY, Vector3(mid.x, 0.004, mid.y)), size, Mats.surface("pedra_bancada"))
+	# laje vista por fora, borda do prédio
+	mb.box(Transform3D(Basis.IDENTITY, Vector3(layout.W * 0.5, -0.35, layout.D * 0.5)), Vector3(layout.W + 0.6, 0.6, layout.D + 0.6), Mats.surface("laje"), Color.WHITE)
+	_mi(mb.commit(), "Pisos")
+
+
+# ------------------------------------------------------------------ paredes
+
+func _paint(room: String) -> Material:
+	if room == "":
+		return Mats.surface({"p": "concreto", "a": "#b9b4aa", "b": "#9d988e", "s": 0.5}, 1)
+	var r: Dictionary = layout.rooms.get(room, {})
+	return Mats.surface(r.get("parede", "tinta_gelo"), 1)
+
+
+func _walls() -> void:
+	var mb := MeshBatch.new()
+	var glass_mb := MeshBatch.new()
+	var h := layout.height
+	var frame := Mats.surface("aluminio", 1)
+	var dark_frame := Mats.surface("metal_preto", 1)
+	var rodape := Mats.surface("rodape", 1)
+	var glass := Mats.glass(Color(0.62, 0.74, 0.8), 0.22)
+	var facade_glass := Mats.glass(Color(0.45, 0.6, 0.68), 0.3)
+	for w: Dictionary in layout.walls:
+		var a: Vector2 = w["a"]
+		var b: Vector2 = w["b"]
+		var kind: String = w["kind"]
+		match kind:
+			"parede", "fachada_cega":
+				_solid_wall(mb, a, b, 0.0, h, w["left"], w["right"], rodape, true)
+			"vidro":
+				_glass_wall(mb, glass_mb, a, b, h, glass, frame, 1.25)
+			"fachada":
+				_facade(mb, glass_mb, a, b, h, w["left"], w["right"], facade_glass, dark_frame)
+	for d: Dictionary in layout.doors:
+		_door(mb, glass_mb, d, h, glass, frame)
+	_mi(mb.commit(), "Paredes", true)
+	var gi := _mi(glass_mb.commit(), "Vidros", true)
+	gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _dir(a: Vector2, b: Vector2) -> Dictionary:
+	var horiz := absf(a.y - b.y) < 0.01
+	var length := a.distance_to(b)
+	var mid := (a + b) * 0.5
+	return {"horiz": horiz, "len": length, "mid": mid}
+
+
+func _solid_wall(mb: MeshBatch, a: Vector2, b: Vector2, y0: float, y1: float, left: String, right: String, rodape: Material, ends := true) -> void:
+	## Parede com meia espessura de cada lado, cada uma com a tinta da sua sala.
+	var d := _dir(a, b)
+	var ext := WALL_T * 0.5 if ends else 0.0
+	var length: float = d["len"] + ext * 2.0
+	var mid: Vector2 = d["mid"]
+	var hgt := y1 - y0
+	for side: int in [-1, 1]:
+		var room: String = left if side < 0 else right
+		var off := WALL_T * 0.25 * side
+		var pos := Vector3(mid.x, y0 + hgt * 0.5, mid.y)
+		var size := Vector3(length, hgt, WALL_T * 0.5)
+		if d["horiz"]:
+			pos.z += off
+		else:
+			pos.x += off
+			size = Vector3(WALL_T * 0.5, hgt, length)
+		mb.box(Transform3D(Basis.IDENTITY, pos), size, _paint(room))
+		if room != "" and y0 < 0.01:
+			var rp := pos
+			var rs := size
+			rp.y = 0.05
+			rs.y = 0.1
+			if d["horiz"]:
+				rp.z += 0.012 * side
+				rs.z += 0.012
+			else:
+				rp.x += 0.012 * side
+				rs.x += 0.012
+			mb.box(Transform3D(Basis.IDENTITY, rp), rs, rodape)
+
+
+func _glass_wall(mb: MeshBatch, gmb: MeshBatch, a: Vector2, b: Vector2, h: float, glass: Material, frame: Material, step: float) -> void:
+	var d := _dir(a, b)
+	var mid: Vector2 = d["mid"]
+	var length: float = d["len"]
+	var horiz: bool = d["horiz"]
+	var along := Vector3(1, 0, 0) if horiz else Vector3(0, 0, 1)
+	var across := Vector3(0, 0, 1) if horiz else Vector3(1, 0, 0)
+	var c3 := Vector3(mid.x, 0, mid.y)
+	# vidro inteiro e perfis
+	gmb.box(Transform3D(Basis.IDENTITY, c3 + Vector3(0, h * 0.5, 0)), along * length + across * 0.02 + Vector3(0, h, 0), glass)
+	for y: float in [0.03, h - 0.03]:
+		mb.box(Transform3D(Basis.IDENTITY, c3 + Vector3(0, y, 0)), along * (length + 0.04) + across * 0.07 + Vector3(0, 0.06, 0), frame)
+	var n := maxi(1, int(round(length / step)))
+	for k in n + 1:
+		var t := -length * 0.5 + length * k / n
+		mb.box(Transform3D(Basis.IDENTITY, c3 + along * t + Vector3(0, h * 0.5, 0)), along * 0.045 + across * 0.07 + Vector3(0, h, 0), frame)
+	# faixa jateada na altura dos olhos (norma de segurança em vidro)
+	gmb.box(Transform3D(Basis.IDENTITY, c3 + Vector3(0, 1.4, 0)), along * length + across * 0.026 + Vector3(0, 0.12, 0), Mats.glass(Color(0.92, 0.94, 0.95), 0.75))
+
+
+func _facade(mb: MeshBatch, gmb: MeshBatch, a: Vector2, b: Vector2, h: float, left: String, right: String, glass: Material, frame: Material) -> void:
+	## Fachada de pele de vidro: peitoril baixo, caixilhos a cada 1,5 m, viga em cima.
+	var d := _dir(a, b)
+	var horiz: bool = d["horiz"]
+	var length: float = d["len"]
+	var mid: Vector2 = d["mid"]
+	var along := Vector3(1, 0, 0) if horiz else Vector3(0, 0, 1)
+	var across := Vector3(0, 0, 1) if horiz else Vector3(1, 0, 0)
+	var c3 := Vector3(mid.x, 0, mid.y)
+	var room := left if right == "" else right
+	var sill := Mats.surface("rodape", 1)
+	mb.box(Transform3D(Basis.IDENTITY, c3 + Vector3(0, 0.06, 0)), along * (length + 0.12) + across * 0.16 + Vector3(0, 0.12, 0), sill)
+	mb.box(Transform3D(Basis.IDENTITY, c3 + Vector3(0, h - 0.15, 0)), along * (length + 0.12) + across * 0.2 + Vector3(0, 0.3, 0), _paint(room))
+	gmb.box(Transform3D(Basis.IDENTITY, c3 + Vector3(0, h * 0.5, 0)), along * length + across * 0.025 + Vector3(0, h - 0.3, 0), glass)
+	var n := maxi(1, int(round(length / 1.5)))
+	for k in n + 1:
+		var t := -length * 0.5 + length * k / n
+		mb.box(Transform3D(Basis.IDENTITY, c3 + along * t + Vector3(0, h * 0.5, 0)), along * 0.06 + across * 0.1 + Vector3(0, h, 0), frame)
+	mb.box(Transform3D(Basis.IDENTITY, c3 + Vector3(0, 0.9, 0)), along * length + across * 0.06 + Vector3(0, 0.04, 0), frame)
+	# persianas meio baixadas em algumas janelas
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(mid)
+	var inside := -1.0 if right == "" else 1.0
+	for k in n:
+		if rng.randf() < 0.45:
+			var t := -length * 0.5 + length * (k + 0.5) / n
+			var drop := rng.randf_range(0.4, 1.4)
+			mb.box(Transform3D(Basis.IDENTITY, c3 + along * t + across * (0.09 * inside) + Vector3(0, h - 0.3 - drop * 0.5, 0)), along * (length / n - 0.08) + across * 0.01 + Vector3(0, drop, 0), Mats.surface({"p": "tecido", "a": "#e7e2d8", "b": "#d8d2c6", "s": 0.3}, 1))
+
+
+func _door(mb: MeshBatch, gmb: MeshBatch, d: Dictionary, h: float, glass: Material, frame: Material) -> void:
+	var a: Vector2 = d["a"]
+	var b: Vector2 = d["b"]
+	var dd := _dir(a, b)
+	var horiz: bool = dd["horiz"]
+	var length: float = dd["len"]
+	var mid: Vector2 = dd["mid"]
+	var along := Vector3(1, 0, 0) if horiz else Vector3(0, 0, 1)
+	var across := Vector3(0, 0, 1) if horiz else Vector3(1, 0, 0)
+	var c3 := Vector3(mid.x, 0, mid.y)
+	var kind: String = d["kind"]
+	var batente := Mats.surface("batente", 1)
+	if kind == "vidro" or kind == "fachada":
+		gmb.box(Transform3D(Basis.IDENTITY, c3 + Vector3(0, (DOOR_H + h) * 0.5, 0)), along * length + across * 0.02 + Vector3(0, h - DOOR_H, 0), glass)
+		mb.box(Transform3D(Basis.IDENTITY, c3 + Vector3(0, DOOR_H, 0)), along * (length + 0.04) + across * 0.08 + Vector3(0, 0.06, 0), frame)
+		for s: float in [-0.5, 0.5]:
+			mb.box(Transform3D(Basis.IDENTITY, c3 + along * (length * s) + Vector3(0, h * 0.5, 0)), along * 0.06 + across * 0.08 + Vector3(0, h, 0), frame)
+		# folha de vidro aberta, encostada
+		var leaf_w := minf(length, 1.0) - 0.06
+		var hinge := c3 + along * (length * 0.5 - 0.04)
+		var open_dir := across * (1.0 if d.get("right", "") != "" else -1.0)
+		gmb.box(Transform3D(Basis.IDENTITY, hinge + open_dir * (leaf_w * 0.5) + Vector3(0, DOOR_H * 0.5, 0)), open_dir.abs() * leaf_w + along * 0.02 + Vector3(0, DOOR_H - 0.04, 0), glass)
+		mb.box(Transform3D(Basis.IDENTITY, hinge + open_dir * (leaf_w - 0.08) + Vector3(0, 1.05, 0) - along * 0.04), Vector3(0.025, 0.9, 0.025), Mats.surface("inox", 1))
+		return
+	# parede comum: verga acima da porta, batentes e folha de madeira aberta
+	_solid_wall(mb, a, b, DOOR_H, h, d["left"], d["right"], Mats.surface("rodape", 1), false)
+	for s: float in [-0.5, 0.5]:
+		mb.box(Transform3D(Basis.IDENTITY, c3 + along * (length * s - 0.025 * signf(s)) + Vector3(0, DOOR_H * 0.5, 0)), along * 0.05 + across * (WALL_T + 0.03) + Vector3(0, DOOR_H, 0), batente)
+	mb.box(Transform3D(Basis.IDENTITY, c3 + Vector3(0, DOOR_H + 0.025, 0)), along * length + across * (WALL_T + 0.03) + Vector3(0, 0.05, 0), batente)
+	var n_leaves := 2 if length > 1.5 else 1
+	var leaf := (length - 0.1) / n_leaves
+	for k in n_leaves:
+		var sgn := -1.0 if k == 0 else 1.0
+		var hinge := c3 + along * (sgn * (length * 0.5 - 0.05))
+		var into := across * (1.0 if k == 0 else -1.0) if n_leaves == 1 else across
+		var leaf_c := hinge + into * (leaf * 0.5 + 0.03) + Vector3(0, (DOOR_H - 0.02) * 0.5, 0)
+		mb.box(Transform3D(Basis.IDENTITY, leaf_c), into.abs() * leaf + along * 0.04 + Vector3(0, DOOR_H - 0.03, 0), Mats.surface("nogueira_movel", 1))
+		mb.box(Transform3D(Basis.IDENTITY, hinge + into * (leaf - 0.05) - along * (sgn * 0.045) + Vector3(0, 1.02, 0)), Vector3(0.02, 0.02, 0.02) + into.abs() * 0.1, Mats.surface("inox", 1))
+
+
+# ------------------------------------------------------------------ móveis
+
+func _furniture() -> void:
+	var mb := MeshBatch.new()
+	for f: Dictionary in layout.furniture:
+		Furniture.build(mb, f, ctx)
+	var mi := _mi(mb.commit(), "Moveis")
+	mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	# nome da empresa sobre o logo da recepção
+	for f: Dictionary in layout.furniture:
+		if f["forma"] == "logo_parede":
+			var lbl := Label3D.new()
+			lbl.text = str(ctx.get("empresa_nome", ""))
+			lbl.font_size = 96
+			lbl.pixel_size = 0.0032
+			lbl.outline_size = 0
+			lbl.modulate = Color(0.78, 0.5, 0.3)
+			lbl.shaded = true
+			lbl.double_sided = false
+			var xf: Transform3D = f["xf"]
+			lbl.transform = xf * Transform3D(Basis.IDENTITY, Vector3(0, 1.52, 0.05))
+			add_child(lbl)
+
+
+# ------------------------------------------------------------------ luz
+
+func _room_lights() -> void:
+	var step := 4.5
+	for letter: String in layout.rooms:
+		var r: Dictionary = layout.rooms[letter]
+		var col := DB.col(r.get("luz", "#fff4e6"))
+		var cells: Array = []
+		var mn := Vector2i(9999, 9999)
+		var mx := Vector2i(-1, -1)
+		for z in layout.D:
+			for x in layout.W:
+				if layout.room_at_cell(x, z) == letter:
+					mn = Vector2i(mini(mn.x, x), mini(mn.y, z))
+					mx = Vector2i(maxi(mx.x, x), maxi(mx.y, z))
+		if mx.x < 0:
+			continue
+		var w := mx.x - mn.x + 1
+		var dpt := mx.y - mn.y + 1
+		var nx := maxi(1, int(round(w / step)))
+		var nz := maxi(1, int(round(dpt / step)))
+		for i in nx:
+			for j in nz:
+				var p := Vector3(mn.x + w * (i + 0.5) / nx, layout.height - 0.35, mn.y + dpt * (j + 0.5) / nz)
+				if layout.room_at(p) != letter:
+					continue
+				var l := OmniLight3D.new()
+				l.position = p
+				l.light_color = col
+				l.light_energy = 0.55
+				l.omni_range = step * 1.35
+				l.omni_attenuation = 1.2
+				l.shadow_enabled = false
+				l.light_specular = 0.25
+				add_child(l)
+				lights.append(l)
+		cells.clear()
+
+
+func set_lights_on(on: bool) -> void:
+	for l in lights:
+		l.visible = on
+
+
+func _environment() -> void:
+	sun = DirectionalLight3D.new()
+	sun.name = "Sol"
+	sun.rotation_degrees = Vector3(-38, -35, 0)
+	sun.light_energy = 1.3
+	sun.light_color = Color(1.0, 0.95, 0.86)
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 70.0
+	sun.shadow_blur = 1.5
+	add_child(sun)
+	env = Environment.new()
+	var sky := Sky.new()
+	var sm := ProceduralSkyMaterial.new()
+	sm.sky_top_color = Color(0.32, 0.52, 0.8)
+	sm.sky_horizon_color = Color(0.78, 0.84, 0.9)
+	sm.ground_horizon_color = Color(0.62, 0.64, 0.66)
+	sm.ground_bottom_color = Color(0.3, 0.31, 0.32)
+	sky.sky_material = sm
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.55
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_white = 6.0
+	env.ssao_enabled = true
+	env.ssao_radius = 1.2
+	env.ssao_intensity = 1.6
+	env.ssil_enabled = true
+	env.glow_enabled = true
+	env.glow_intensity = 0.4
+	env.glow_bloom = 0.04
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.72, 0.78, 0.85)
+	env.fog_density = 0.0016
+	env.fog_aerial_perspective = 0.6
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.05
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+
+
+func set_daylight(t: float) -> void:
+	## t em horas (0..24). Sol, céu e luzes internas acompanham o expediente.
+	var day := clampf(sin((t - 6.0) / 12.0 * PI), 0.0, 1.0)
+	sun.light_energy = 0.15 + 1.2 * day
+	sun.rotation_degrees = Vector3(-10 - 50 * day, -35 + (t - 12.0) * 6.0, 0)
+	sun.light_color = Color(1.0, 0.78, 0.55).lerp(Color(1.0, 0.95, 0.86), day)
+	env.ambient_light_energy = 0.2 + 0.4 * day
+	env.background_energy_multiplier = 0.15 + 0.85 * day
+	RenderingServer.global_shader_parameter_set("cv_night", 1.0 - day)
+
+
+# ------------------------------------------------------------------ cidade lá fora
+
+func _city() -> void:
+	## Andar alto: lá embaixo uma cidade simples (quadras, ruas) e prédios vizinhos com janelas.
+	var andar := int(layout.data.get("andar", 10))
+	var drop := andar * 3.4 + 0.6
+	var mb := MeshBatch.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2024 + andar
+	var ground := Mats.surface({"p": "asfalto", "a": "#4a4c50", "b": "#3c3e42", "s": 0.3})
+	var block_m := Mats.surface({"p": "concreto", "a": "#9b968e", "b": "#837e76", "s": 0.4})
+	mb.box(Transform3D(Basis.IDENTITY, Vector3(layout.W * 0.5, -drop - 0.5, layout.D * 0.5)), Vector3(900, 1, 900), ground)
+	# o próprio prédio abaixo do andar
+	mb.box(Transform3D(Basis.IDENTITY, Vector3(layout.W * 0.5, -drop * 0.5 - 0.6, layout.D * 0.5)), Vector3(layout.W + 0.4, drop, layout.D + 0.4), Mats.surface({"p": "concreto", "a": "#8e959c", "b": "#7a8188", "s": 0.4}))
+	var win := Mats.surface({"p": "liso", "a": "#2c3a46", "r": 0.08, "m": 0.3})
+	var win_lit := Mats.surface({"p": "liso", "a": "#d9c39a", "r": 0.3, "e": 0.8, "ec": "#ffd9a0"})
+	var cx := layout.W * 0.5
+	var cz := layout.D * 0.5
+	for i in range(-6, 7):
+		for j in range(-6, 7):
+			if absi(i) <= 1 and absi(j) <= 1:
+				continue
+			var bx := cx + i * 38.0 + rng.randf_range(-6, 6)
+			var bz := cz + j * 38.0 + rng.randf_range(-6, 6)
+			var dist := Vector2(i, j).length()
+			var bw := rng.randf_range(14, 26)
+			var bd := rng.randf_range(14, 26)
+			var bh := rng.randf_range(12, 70) * (1.0 if dist < 4 else 0.7)
+			var y0 := -drop - 0.5
+			mb.box(Transform3D(Basis.IDENTITY, Vector3(bx, y0 + bh * 0.5, bz)), Vector3(bw, bh, bd), block_m, _city_tint(rng))
+			# faixas de janela por andar nas quatro faces
+			var floors := int(bh / 3.4)
+			for f in floors:
+				var y := y0 + 1.6 + f * 3.4
+				var m := win_lit if rng.randf() < 0.25 else win
+				mb.box(Transform3D(Basis.IDENTITY, Vector3(bx, y, bz)), Vector3(bw + 0.05, 1.5, bd + 0.05), m)
+			mb.box(Transform3D(Basis.IDENTITY, Vector3(bx, y0 + bh + 0.6, bz)), Vector3(bw * 0.4, 1.2, bd * 0.4), block_m, Color(0.8, 0.8, 0.8))
+	var mi := _mi(mb.commit(), "Cidade")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _city_tint(rng: RandomNumberGenerator) -> Color:
+	var opts := [Color(1, 1, 1), Color(0.95, 0.9, 0.82), Color(0.82, 0.86, 0.9), Color(0.9, 0.82, 0.78), Color(0.75, 0.75, 0.78)]
+	return opts[rng.randi() % opts.size()]
