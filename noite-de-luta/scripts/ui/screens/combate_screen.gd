@@ -164,9 +164,25 @@ func _headline(w: GameWorld, a: Dictionary) -> Control:
 		if ids.size() >= 2 and String(a["k"]) in ["resultado", "previa", "rivalidade", "memoria", "analise"] and w.fighter(int(ids[0])) != null and w.fighter(int(ids[1])) != null:
 			card.add_child(FightKit.faceoff(w, w.fighter(int(ids[0])), w.fighter(int(ids[1])), 150, false))
 		elif not ids.is_empty() and w.fighter(int(ids[0])) != null:
-			var pr := FightKit.portrait(w, w.fighter(int(ids[0])), 190, FightKit.tone_of(w, w.fighter(int(ids[0]))))
-			pr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			card.add_child(pr)
+			# 3.36: o rosto recortado num palco de capa (holofote e grade), do peito para cima e
+			# encostado na beira de baixo, como a foto de capa de site de luta; sem moldura.
+			var px := 250
+			var stage := Control.new()
+			stage.custom_minimum_size = Vector2(0, 220)
+			stage.clip_contents = true
+			stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			Ringside.backdrop(stage, UIColors.L_RED, px)
+			var bust := FightKit.cutout(w, w.fighter(int(ids[0])), px, false, 1.1)
+			bust.anchor_left = 0.5
+			bust.anchor_right = 0.5
+			bust.anchor_top = 1.0
+			bust.anchor_bottom = 1.0
+			bust.offset_left = -px * 0.5
+			bust.offset_right = px * 0.5
+			bust.offset_top = -px + 6
+			bust.offset_bottom = 6
+			stage.add_child(bust)
+			card.add_child(stage)
 		card.add_child(UIKit.colored(Combate.kind_name(String(a["k"])).to_upper(), Color("#FF4A4A"), "Kicker"))
 		var t := UIKit.label(String(a["t"]), "Title", true)
 		t.uppercase = true

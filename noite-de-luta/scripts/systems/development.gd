@@ -35,16 +35,18 @@ static func week(w: GameWorld) -> void:
 			Camp.week(w, f, team)
 		elif not f.camp.is_empty():
 			f.camp = {}
+		# A idade sai uma vez por lutador (treino, envelhecimento e corpo pediam três vezes).
+		var age := f.age(y, m)
 		if f.injury.is_empty() and not fight_week and int(f.training.get("off", -1)) != w.week:
-			_train(w, f, team, f.age(y, m), 0.75 if mine and Camp.in_window(w, f) else 1.0)
+			_train(w, f, team, age, 0.75 if mine and Camp.in_window(w, f) else 1.0)
 		elif not f.injury.is_empty():
 			AttrModel.idle_week(w, f)
 		Morale.week(w, f)
 		if mine:
 			WeightPlan.week(w, f)
 		Repute.week(w, f)
-		_age(w, f, f.age(y, m))
-		_physical_week(f, f.age(y, m))
+		_age(w, f, age)
+		_physical_week(f, age)
 		if w.week - f.last_fight_week > 26:
 			f.popularity = maxf(1.0, f.popularity - 0.15)
 		Fame.week(w, f)
