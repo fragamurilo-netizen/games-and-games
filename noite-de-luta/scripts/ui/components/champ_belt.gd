@@ -62,14 +62,23 @@ func _draw() -> void:
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
-## Foto do cinturão no ombro: encosta no peito, sem flutuar nem sair do quadro.
+## Foto do cinturão no ombro (3.36): a ponta da tira sobe por cima do ombro e some atrás dele, e
+## a placa grande descansa no peito, logo abaixo da clavícula, cortada pela beira de baixo do quadro
+## como nas fotos oficiais de campeão. Nunca passa na frente do rosto.
 func _draw_photo(plate: Texture2D, s: float) -> void:
 	var aspect := float(plate.get_width()) / maxf(1.0, float(plate.get_height()))
-	var th := s * 0.78
+	var th := s * 0.84
 	var tw := th * aspect
-	var center := Vector2(size.x * (0.62 if not mirror else 0.38), size.y * 0.74)
-	var ang := deg_to_rad(36.0 if not mirror else -36.0)
+	var side := -1.0 if mirror else 1.0
+	# Centro da foto: o meio da tira, entre o alto do ombro e a placa no peito.
+	var ang := PI + side * deg_to_rad(34.0)
+	# A placa (no alto da foto, a 22% da altura) assenta no peito, perto da beira de baixo; o centro
+	# da foto fica 28% da altura acima dela, na direção da tira.
+	var plate_at := Vector2(size.x * 0.5 + side * s * 0.16, size.y - s * 0.19)
+	var center := plate_at + Vector2(0, -th * 0.28).rotated(side * deg_to_rad(34.0))
 	draw_set_transform(center, ang, Vector2.ONE)
+	# Sombra de contato no peito.
+	draw_texture_rect(plate, Rect2(Vector2(-tw, -th) * 0.5 + Vector2(-s * 0.012 * side, s * 0.016), Vector2(tw, th)), false, Color(0, 0, 0, 0.45))
 	draw_texture_rect(plate, Rect2(Vector2(-tw, -th) * 0.5, Vector2(tw, th)), false)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 

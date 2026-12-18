@@ -261,6 +261,8 @@ static func _head(w: GameWorld, m: Dictionary) -> HBoxContainer:
 		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(dot)
 	var from := UIKit.colored(String(m["from"]), cat_color(String(m["cat"])), "Caps")
+	# 3.35: o remetente em caixa alta, como a etiqueta de seção de um jogo.
+	from.uppercase = true
 	from.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	from.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	h.add_child(from)
