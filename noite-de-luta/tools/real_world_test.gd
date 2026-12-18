@@ -142,7 +142,11 @@ func _initialize() -> void:
 	var prospects := everyone.filter(func(f: Fighter) -> bool: return f.vida.has("promessa"))
 	var reals := everyone.filter(func(f: Fighter) -> bool: return not f.vida.has("liga_real") and not f.vida.has("promessa"))
 	_ok(reals.size() == RealWorld.count(), "todos os %d do arquivo estão no mundo (%d)" % [RealWorld.count(), reals.size()])
-	_ok(prospects.size() == 6, "as seis promessas novas entraram (%d)" % prospects.size())
+	# As promessas do arquivo próprio mais os prospectos marcados nas ligas regionais (3.37).
+	var listed := 0
+	for div: String in (DataDB._load(RealWorld.PROSPECTS).get("categorias", {}) as Dictionary):
+		listed += (DataDB._load(RealWorld.PROSPECTS)["categorias"][div] as Array).size()
+	_ok(prospects.size() >= listed, "as promessas do arquivo entraram (%d, arquivo %d)" % [prospects.size(), listed])
 	for need: String in ["Bunes", "Barlow", "Frunza", "Romious", "Rongzhu", "Sumudaerji"]:
 		_ok(prospects.any(func(f: Fighter) -> bool: return f.last == need), "promessa " + need)
 	var reg_rows := 0

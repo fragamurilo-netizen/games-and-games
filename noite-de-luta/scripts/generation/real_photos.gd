@@ -412,7 +412,7 @@ static func remove_all() -> void:
 	var d := DirAccess.open(DIR)
 	if d != null:
 		for fn in d.get_files():
-			if fn.ends_with(".png") or fn.ends_with(".png.credit") or fn.ends_with(".png.bust.webp") or fn.ends_with(".png.crop"):
+			if fn.ends_with(".png") or fn.ends_with(".png.credit") or fn.ends_with(".png.bust.webp") or fn.ends_with(".png.crop") or fn.ends_with(".png.std"):
 				d.remove(fn)
 	_changed("")
 
@@ -424,6 +424,7 @@ static func remove(f: Fighter) -> void:
 		if FileAccess.file_exists(path_of(f) + ".credit"):
 			DirAccess.remove_absolute(path_of(f) + ".credit")
 		_mark_manual(path_of(f), false)
+		_mark_standard(path_of(f), false)
 		_changed(path_of(f))
 
 
@@ -549,56 +550,27 @@ static func framing(img: Image) -> Rect2i:
 	return Rect2i(clampi(center - side / 2, 0, w - side), y, side, side)
 
 
-## O busto do Makhachev: a cabeça no alto, no centro, ombros preenchendo o quadro.
-## Foto já nesse lugar volta igual. Foto pequena ou deslocada (transparência sobrando) é
-## ampliada e recentrada. O recorte escolhido à mão não passa por aqui.
+## O retrato no padrão único (PortraitStandard): rosto no mesmo lugar e no mesmo tamanho em
+## toda foto, de qualquer fonte. O recorte escolhido à mão não passa por aqui.
 static func normalize_square(img: Image) -> Image:
 	if img == null or img.is_empty():
 		return img
-	var work := img
-	if work.get_format() != Image.FORMAT_RGBA8:
-		work = img.duplicate()
-		work.convert(Image.FORMAT_RGBA8)
-	var w := work.get_width()
-	var h := work.get_height()
-	var used := work.get_used_rect()
-	if used.size.x < 8 or used.size.y < 8:
-		return img
-	var fill_x := float(used.size.x) / float(w)
-	var fill_y := float(used.size.y) / float(h)
-	var cx := float(used.get_center().x) / float(w)
-	var top := float(used.position.y) / float(h)
-	var settled := fill_x >= 0.86 and fill_y >= 0.9 and absf(cx - 0.5) <= 0.06 and top <= 0.08
-	var box := used
-	if work.detect_alpha() == Image.ALPHA_NONE:
-		var faces := FaceFinder.find(work, 0.12)
-		if not faces.is_empty():
-			var face: Rect2 = faces[0].rect
-			var faced := frame_around_face(face, w, h)
-			var fc := face.get_center()
-			if faced.size.x > 0 and (absf(fc.x / float(w) - 0.5) > 0.1 or fc.y / float(h) > 0.38 or float(faced.size.y) / float(h) < 0.72):
-				box = faced
-				settled = false
-	if settled:
-		return img
-	if float(used.size.y) / float(maxi(1, used.size.x)) > 1.45:
-		var bust := framing(work)
-		if bust.size.x > 0:
-			box = bust
-	var scale := float(SIDE) * 0.93 / float(box.size.y)
-	if float(box.size.x) * scale > float(SIDE) * 0.98:
-		scale = float(SIDE) * 0.98 / float(box.size.x)
-	var dw := maxi(1, roundi(float(box.size.x) * scale))
-	var dh := maxi(1, roundi(float(box.size.y) * scale))
-	var cut := work.get_region(box)
-	cut.resize(dw, dh, Image.INTERPOLATE_LANCZOS)
-	var out := Image.create(SIDE, SIDE, false, Image.FORMAT_RGBA8)
-	out.fill(Color(0, 0, 0, 0))
-	var y := roundi(float(SIDE) * 0.05)
-	if y + dh > SIDE:
-		y = SIDE - dh
-	out.blit_rect(cut, Rect2i(Vector2i.ZERO, cut.get_size()), Vector2i((SIDE - dw) / 2, y))
-	return out
+	return PortraitStandard.apply(img)
+
+
+## A foto guardada já está na régua atual do padrão?
+static func standard_current(path: String) -> bool:
+	return FileAccess.file_exists(path + ".std") and FileAccess.get_file_as_string(path + ".std").strip_edges() == str(PortraitStandard.VERSION)
+
+
+static func _mark_standard(path: String, on: bool) -> void:
+	if on:
+		var f := FileAccess.open(path + ".std", FileAccess.WRITE)
+		if f != null:
+			f.store_string(str(PortraitStandard.VERSION))
+			f.close()
+	elif FileAccess.file_exists(path + ".std"):
+		DirAccess.remove_absolute(path + ".std")
 
 
 static func manual_crop(path: String) -> bool:
@@ -754,20 +726,10 @@ static func _save_path(path: String, img: Image, frame: Rect2i, source: Dictiona
 	var automatic: bool = frame == Rect2i() and source.get("source", "") in ["ufc", "pfl", "one"]
 	var studio: bool = automatic and source.source == "one"
 	var original := studio_cutout(img) if studio else img
-	# Na ONE a imagem de capa inclui o tronco. A ficha preserva a pose
-	# inteira e a miniatura se aproxima do rosto sem perder o cabelo.
-	if studio and original != img:
-		frame = framing(original)
-		var side := mini(frame.size.x, roundi(original.get_height() * 0.72))
-		var left := clampi(frame.get_center().x - side / 2, 0, original.get_width() - side)
-		var top := clampi(frame.position.y, 0, original.get_height() - side)
-		frame = Rect2i(left, top, side, side)
-	var framed := crop(original, frame)
-	if frame == Rect2i():
-		framed = normalize_square(framed)
-		_mark_manual(path, false)
-	else:
-		_mark_manual(path, true)
+	# Sem recorte escolhido à mão, toda foto entra no padrão único (rosto como régua).
+	var manual := frame != Rect2i()
+	var framed := crop(original, frame) if manual else PortraitStandard.apply(img)
+	_mark_manual(path, manual)
 	if framed.save_png(tmp) != OK or DirAccess.rename_absolute(tmp, path) != OK:
 		if FileAccess.file_exists(tmp):
 			DirAccess.remove_absolute(tmp)
@@ -775,6 +737,7 @@ static func _save_path(path: String, img: Image, frame: Rect2i, source: Dictiona
 	# Uma troca manual de enquadramento também substitui a versão
 	# aberta. Não reutilizar o busto do arquivo anterior na nova ficha.
 	_clear_bust(path)
+	_mark_standard(path, not manual)
 	if automatic:
 		var bust := bust_image(torso if torso != null else original, studio)
 		if bust != null and bust.save_webp(tmp, true, 0.94) == OK:
@@ -838,9 +801,11 @@ static func image_at(path: String, px: int) -> Image:
 			return null
 		if src.get_format() != Image.FORMAT_RGBA8:
 			src.convert(Image.FORMAT_RGBA8)
-		# Arquivo antigo com o atleta pequeno no canto entra no padrão do busto antes de ir à tela.
-		if not manual_crop(path):
-			src = normalize_square(src)
+		# Foto guardada com uma régua anterior entra no padrão uma vez e é regravada.
+		if not manual_crop(path) and not path.ends_with(".bust.webp") and not standard_current(path):
+			src = PortraitStandard.apply(src)
+			if src.save_png(path + ".part") == OK and DirAccess.rename_absolute(path + ".part", path) == OK:
+				_mark_standard(path, true)
 		# Reduzir depois da pré-multiplicação impede que a cor de fundo
 		# invisível se misture aos fios de cabelo em miniatura.
 		src.premultiply_alpha()
