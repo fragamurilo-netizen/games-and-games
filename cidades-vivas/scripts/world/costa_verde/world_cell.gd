@@ -864,7 +864,7 @@ func _portal(out_p: Vector3, in_p: Vector3, hw: float) -> void:
 
 
 func _street_furniture(rd: Dictionary, pts: PackedVector3Array, fl: PackedByteArray, normals: Array, hw: float, sw: float) -> void:
-	_street_poles(pts, fl, normals, hw)
+	_street_poles(pts, fl, normals, hw, int(rd["id"]))
 	var every_tree: float = veg.street.get("arvore_cada", 17.0)
 	var arc := 0.0
 	var next_tree := rng.randf_range(2.0, every_tree)
@@ -985,12 +985,20 @@ func _blocked(p: Vector3, clear: float, own := -1) -> bool:
 		if Vector2(xf.origin.x - p.x, xf.origin.z - p.z).length_squared() < c2:
 			return true
 	# leito de outra via (a do cruzamento ao lado, a que passa por trás do lote)
+	return _on_other_road(p2, own, 0.4)
+
+
+func _on_other_road(p2: Vector2, own: int, margin: float) -> bool:
+	## Cai no leito (meia largura + `margin`) de alguma via da célula que não seja `own`? Túnel não conta.
 	for rd: Dictionary in _cell_roads:
 		if int(rd["id"]) == own:
 			continue
 		var rp: PackedVector3Array = rd["pts"]
-		var lim := float(rd["hw"]) + 0.4
+		var rf: PackedByteArray = rd["flags"]
+		var lim := float(rd["hw"]) + margin
 		for k in rp.size() - 1:
+			if rf[k] & rf[k + 1] & WorldData.V_TUNNEL:
+				continue
 			var q := Geometry2D.get_closest_point_to_segment(p2, Vector2(rp[k].x, rp[k].z), Vector2(rp[k + 1].x, rp[k + 1].z))
 			if q.distance_squared_to(p2) < lim * lim:
 				return true
@@ -1164,7 +1172,7 @@ func _kit_prop(obj: String, xf: Transform3D, local: Vector3, basis: Basis, vi: i
 	_prop(obj, Transform3D(basis, Vector3(p.x, _ground(p.x, p.z), p.z)), vi)
 
 
-func _street_poles(pts: PackedVector3Array, fl: PackedByteArray, normals: Array, hw: float) -> void:
+func _street_poles(pts: PackedVector3Array, fl: PackedByteArray, normals: Array, hw: float, own := -1) -> void:
 	## Postes de concreto com braço para a rua nos dois lados, alternados (um lado começa meio
 	## vão depois do outro), a cada `poste_cada` metros de cada lado. Nunca no cruzamento (a
 	## distância ao longo da via até o ponto de cruzamento tem de passar de `poste_esquina`),
@@ -1245,6 +1253,10 @@ func _street_poles(pts: PackedVector3Array, fl: PackedByteArray, normals: Array,
 					at_door = true
 					break
 			if at_door:
+				t += 2.5
+				continue
+			# no cruzamento em T a calçada de uma via encosta no leito da outra: poste ali fica no asfalto
+			if _on_other_road(lp2, own, 0.6):
 				t += 2.5
 				continue
 			var obj := pole_id

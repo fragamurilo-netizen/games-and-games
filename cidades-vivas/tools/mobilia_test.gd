@@ -1,7 +1,8 @@
 extends Node
 ## Teste da mobília da rua no mapa gerado (data/rua.json "mapa_gerado"): nas células mais cheias de
 ## prédios, a calçada ganha ponto de ônibus, orelhão e placa de velocidade, e as praças grandes
-## ganham parquinho, academia e mesas. Nada pode ficar no leito da rua nem dentro de prédio.
+## ganham parquinho, academia e mesas. Nada pode ficar no leito da rua nem dentro de prédio, e
+## poste de uma via não pode cair no asfalto da outra (cruzamento em T).
 ## Uso: godot --headless --path . -- --tool=mobilia_test
 
 const N_CITY := 14
@@ -34,10 +35,10 @@ func _ready() -> void:
 			if not DB.objects.has(id):
 				continue
 			var def: Dictionary = DB.objects[id]
-			if (def.get("tags", []) as Array).has("poste"):
-				continue
-			count[id] = int(count.get(id, 0)) + (c.poles[key] as Array).size()
-			if not where.has(id) and not (c.poles[key] as Array).is_empty():
+			var poste := (def.get("tags", []) as Array).has("poste")
+			if not poste:
+				count[id] = int(count.get(id, 0)) + (c.poles[key] as Array).size()
+			if not poste and not where.has(id) and not (c.poles[key] as Array).is_empty():
 				var o: Vector3 = (c.poles[key][0] as Transform3D).origin
 				where[id] = "(%.0f, %.0f)" % [o.x, o.z]
 			for xf: Transform3D in c.poles[key]:
@@ -46,6 +47,8 @@ func _ready() -> void:
 				if on_road != "":
 					push_error("mobilia_test: %s no leito da via %s em (%.1f, %.1f)" % [id, on_road, p.x, p.z])
 					bad += 1
+				if poste:
+					continue
 				var inside := _in_building(blds, p)
 				if inside >= 0:
 					push_error("mobilia_test: %s dentro do prédio %d em (%.1f, %.1f)" % [id, inside, p.x, p.z])
