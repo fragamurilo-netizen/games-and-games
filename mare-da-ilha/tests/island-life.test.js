@@ -38,3 +38,22 @@ test('integration fixture consumes a score produced by the actual surf simulator
 test('day sync follows solar clock and preserves an overnight job',()=>{const l=createIslandLife(),a=actorAt(LIFE_PLACES.kiosk);action(l,'job-delivery',a);a.dayClock={day:1};tick(l,a,.05);assert.equal(l.day,2);const restored=loadIslandLife(serializeIslandLife(l));assert.equal(restored.job.id,'delivery:1');assert.equal(restored.job.day,1);});
 
 test('explicit successful save recovers autosave eligibility after a malformed import',()=>{const l=loadIslandLife('{bad');assert.equal(l.loadStatus,'corrupt');assert.equal(saveIslandLife(l,{setItem(){}}).ok,true);assert.equal(l.loadStatus,'loaded');});
+
+test('standing anywhere inside an advertised delivery radius completes the timed action',()=>{
+  const l=createIslandLife(),a=actorAt({x:21,z:10});
+  action(l,'job-delivery',a);action(l,'pickup-delivery',a);tick(l,a,1.2);
+  assert.equal(l.job.stage,'carrying');
+  // Keep the carried job active through an ordinary walking route, then approach at the visible edge.
+  walk(l,a,{x:-65,z:64.3});
+  action(l,'finish-delivery',a);tick(l,a,2);
+  assert.equal(l.wallet,140);assert.equal(l.completedJobs,1);
+});
+
+test('v1 save without action metadata loads, leaves paid delivery locked and preserves prize and claims',()=>{
+  const previous=JSON.stringify({version:1,day:1,wallet:340,clock:230,job:null,claimedJobs:['delivery:1'],completedJobs:1,heatSequence:1,records:{bestTotal:645,completed:1,medal:'bronze',firstPrizePaid:true,recent:[{id:'farol:1',day:1,total:645,medal:'bronze',waves:3}]},interruptedHeat:false,revision:12});
+  const l=loadIslandLife(previous),a=actorAt(LIFE_PLACES.kiosk);
+  assert.equal(l.wallet,340);assert.equal(l.records.firstPrizePaid,true);
+  assert.equal(l.records.bestTotal,645);assert.equal(l.completedJobs,1);
+  assert.equal(getLifeActions(l,a).some(x=>x.id==='job-delivery'),false);
+  assert.deepEqual(loadIslandLife(serializeIslandLife(l)).claimedJobs,['delivery:1']);
+});

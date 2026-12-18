@@ -24,6 +24,8 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const number = (v, fallback = 0, max = 1e9) => Number.isFinite(v) ? clamp(v, 0, max) : fallback;
 const integer = (v, fallback = 0, max = 1e9) => Math.floor(number(v, fallback, max));
 const closeTo = (a, b, radius = 2.6) => a && Number.isFinite(a.x) && Number.isFinite(a.z) && Math.hypot(a.x - b.x, a.z - b.z) <= radius;
+const REACH = Object.freeze({ kiosk: 3.2, depot: 2.8, collect: 2.5, bed: 2.3 });
+const activityReach = id => id === 'pickup-delivery' || id === 'deposit-cleanup' ? REACH.kiosk : id === 'finish-delivery' ? REACH.depot : id === 'rest' ? REACH.bed : REACH.collect;
 const onFoot = a => a?.mode === 'walk' && !a.vehicle;
 const makeResult = (ok, message, effect) => ({ ok, message, ...(effect ? { effect } : {}) });
 function announce(s, text) { s.notice = text; s.revision++; }
@@ -89,7 +91,7 @@ export function stepIslandLife(s, dt, actor) {
     s.job.previous = { x: actor?.x ?? 0, z: actor?.z ?? 0 };
   }
   if (s.activity) {
-    if (!onFoot(actor) || !closeTo(actor, s.activity.target, 2.5) || (s.activity.id === 'rest' && !s.atHome)) {
+    if (!onFoot(actor) || !closeTo(actor, s.activity.target, activityReach(s.activity.id) + .15) || (s.activity.id === 'rest' && !s.atHome)) {
       s.activity = null; announce(s, 'Ação interrompida: volte ao objeto e tente novamente.');
     } else { s.activity.elapsed += dt; if (s.activity.elapsed + 1e-6 >= s.activity.duration) completeActivity(s); }
   }
@@ -121,12 +123,12 @@ export function getLifeActions(s, actor) {
   if (s.activity) { add(a, 'cancel-action', 'Cancelar ação'); return a; }
   if (s.atHome) {
     if (closeTo(actor, LIFE_PLACES.entrance)) add(a, 'leave-home', 'Sair para a ilha');
-    if (closeTo(actor, LIFE_PLACES.bed, 2.3) && !isHeatRunning(s)) add(a, 'rest', 'Descansar até o próximo dia');
+    if (closeTo(actor, LIFE_PLACES.bed, REACH.bed) && !isHeatRunning(s)) add(a, 'rest', 'Descansar até o próximo dia');
     if (closeTo(actor, LIFE_PLACES.desk, 2.3)) add(a, 'save', 'Salvar vida da ilha');
     return a;
   }
   if (closeTo(actor, LIFE_PLACES.door)) add(a, 'enter-home', 'Entrar em casa');
-  if (closeTo(actor, LIFE_PLACES.kiosk, 3.2)) {
+  if (closeTo(actor, LIFE_PLACES.kiosk, REACH.kiosk)) {
     if (!s.job && !isHeatRunning(s)) {
       if (!s.claimedJobs.includes(`cleanup:${s.day}`)) add(a, 'job-cleanup', 'Trabalhar: limpeza da orla · R$ 80');
       if (!s.claimedJobs.includes(`delivery:${s.day}`)) add(a, 'job-delivery', 'Trabalhar: entrega ao farol · R$ 140');
@@ -138,8 +140,8 @@ export function getLifeActions(s, actor) {
       else add(a, 'signup', 'Inscrever-se no Desafio do Farol · grátis');
     }
   }
-  if (s.job?.kind === 'cleanup') for (const p of CLEANUP_SPOTS) if (!s.job.collected.includes(p.id) && closeTo(actor, p, 2.5)) add(a, `collect:${p.id}`, `Recolher resíduo · ${p.label}`);
-  if (s.job?.kind === 'delivery' && s.job.stage === 'carrying' && closeTo(actor, LIFE_PLACES.depot, 2.8)) add(a, 'finish-delivery', 'Entregar material no depósito');
+  if (s.job?.kind === 'cleanup') for (const p of CLEANUP_SPOTS) if (!s.job.collected.includes(p.id) && closeTo(actor, p, REACH.collect)) add(a, `collect:${p.id}`, `Recolher resíduo · ${p.label}`);
+  if (s.job?.kind === 'delivery' && s.job.stage === 'carrying' && closeTo(actor, LIFE_PLACES.depot, REACH.depot)) add(a, 'finish-delivery', 'Entregar material no depósito');
   return a;
 }
 /** Revalida proximidade/estado. Não confia no botão previamente renderizado. */
