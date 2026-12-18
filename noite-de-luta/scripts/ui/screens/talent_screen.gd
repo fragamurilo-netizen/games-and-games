@@ -1,9 +1,11 @@
 extends BaseScreen
 ## O empresário busca novos atletas para a equipe. Só a presidência do UFC pode
-## alterar os contratos da organização. Viagens e relatórios usam Scouting.
+## alterar os contratos da organização. Viagens e relatórios usam Scouting; a aba Olheiros, o
+## relatório completo e a nota das listas vêm de ScoutDesk (rede, pedidos, destaques e dicas).
 const Progressive := preload("res://scripts/ui/components/progressive_roster.gd")
 const MarketKit := preload("res://scripts/ui/components/athlete_market_kit.gd")
 const AthleteRoutes := preload("res://scripts/ui/components/athlete_routes_kit.gd")
+const ScoutDesk := preload("res://scripts/ui/components/scout_desk_kit.gd")
 const TYPES := {"entrada":"Contratação", "renovacao":"Renovação", "volta":"Retorno", "saida":"Saída"}
 const GOLD := Color("#E6BC72")
 var view := "radar"
@@ -26,6 +28,9 @@ func setup(p: Dictionary) -> void:
 	expanded = Promotions.expanded(world()) and Promotions.licensed()
 	if p.get("ufc",false) and expanded:
 		view = "ufc"
+	if p.has("view"):
+		view = String(p.view)
+		focus = String(p.get("focus", "all"))
 
 
 func refresh() -> void:
@@ -40,7 +45,7 @@ func refresh() -> void:
 		_profile(c,w,w.fighter(feature_id))
 		return
 	UIManager.refresh_chrome()
-	var tabs := [["radar","Em alta"], ["events","Viagens"], ["reports","Relatórios"]]
+	var tabs := [["olheiros","Olheiros"], ["radar","Em alta"], ["events","Viagens"], ["reports","Relatórios"]]
 	# 3.31: o radar de quem está fora do UFC e o que falta para cada um (UfcPath).
 	if Promotions.ready(w):
 		tabs.insert(0, ["rumo", "Rumo ao UFC"])
@@ -50,6 +55,9 @@ func refresh() -> void:
 	c.add_child(UIKit.scroll_tabs(tabs, view, _section))
 	if view == "events":
 		_visits(w,c)
+		return
+	if view == "olheiros":
+		_desk(w,c)
 		return
 	var controls := UIKit.vbox(8)
 	listing = UIKit.vbox(6)
@@ -71,7 +79,7 @@ func refresh() -> void:
 	elif view == "ufc":
 		filters = [["all","Candidatos"],["renew","Fim de contrato"],["comeback","Ex-UFC"],["roster","Elenco"]]
 	elif view == "reports":
-		filters = [["all","Todos"],["visit","Viagens"],["seen","Observados"],["watch","Em estudo"],["follow","Seguindo"]]
+		filters = [["all","Todos"],["finds","Indicações"],["visit","Viagens"],["seen","Observados"],["watch","Em estudo"],["follow","Seguindo"]]
 	elif view == "rumo":
 		filters = [["all","Todos"],["pronto","Prontos"],["perto","Perto"],["longe","Longe"],["follow","Seguindo"]]
 		if not w.is_president():
@@ -121,6 +129,31 @@ func _section(k: String) -> void:
 func _filter(k: String) -> void:
 	focus = k
 	_restart()
+
+
+func _goto(k: String, f: String) -> void:
+	view = k
+	focus = f
+	weight = ""
+	query = ""
+	school = ""
+	_restart()
+
+
+## A aba Olheiros (ScoutDesk): em duas colunas na tela larga.
+func _desk(w: GameWorld, c: VBoxContainer) -> void:
+	if UILayout.is_landscape() and content_width() >= 920:
+		var cols := UIKit.hbox(18)
+		var left := UIKit.vbox(10)
+		var right := UIKit.vbox(10)
+		left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cols.add_child(left)
+		cols.add_child(right)
+		c.add_child(cols)
+		ScoutDesk.desk(left, w, _open, _goto, _staff, refresh, right)
+	else:
+		ScoutDesk.desk(c, w, _open, _goto, _staff, refresh)
 
 
 func _division(k: String) -> void:
@@ -246,16 +279,23 @@ func _build(w: GameWorld) -> void:
 
 func _reports(w: GameWorld) -> void:
 	var seen := {}
+	if focus in ["all","finds"]:
+		for x: Dictionary in ScoutDesk.live_finds(w):
+			var f := w.fighter(int(x.id))
+			if f != null and not seen.has(f.id) and (weight == "" or weight == f.division):
+				var src := String(x.get("brief","")) if String(x.get("src","")) == "pedido" else I18n.t("Indicação da rede")
+				_entry(w,f,src,I18n.t("Indicação") + "   /   " + GameWorld.week_short(int(x.week)),GOLD)
+				seen[f.id] = true
 	if focus in ["all","watch"]:
 		for job: Dictionary in Scouting.jobs(w):
 			var f := w.fighter(int(job.id))
-			if f != null and (weight == "" or weight == f.division):
+			if f != null and not seen.has(f.id) and (weight == "" or weight == f.division):
 				_entry(w,f,FighterGenerator.formation(f),I18n.t("Em estudo") + "   /   " + Fmt.plural(int(job.left),"semana","semanas"),UIColors.D_BLUE)
 				seen[f.id] = true
 	if focus in ["all","visit"]:
 		for r: Dictionary in w.scouting.get("relatorios",[]):
 			var f := w.fighter(int(r.id))
-			if f != null and (weight == "" or weight == f.division):
+			if f != null and not seen.has(f.id) and (weight == "" or weight == f.division):
 				_entry(w,f,r.note,String(r.event) + "   /   " + GameWorld.fight_date_text(int(r.week)).trim_prefix("sáb, "),UIColors.D_GREEN)
 				seen[f.id] = true
 	if focus in ["all","seen","follow"]:
@@ -382,8 +422,11 @@ func _row(row: Dictionary) -> Control:
 		lines.add_child(_label(sub + "   ·   " + Styles.short(f.base),20,UIColors.D_MUTED,true))
 		lines.add_child(_label(row.info,19,UIColors.D_MUTED,true))
 	h.add_child(lines)
+	var g := ScoutDesk.row_grade(w,f) if not view in ["moves","ufc"] else ""
+	if g != "":
+		h.add_child(ScoutDesk.grade_tile(g,24))
 	var tap := UIKit.tap_row(h,_open.bind(f.id))
-	tap.find_child("Tap",true,false).accessibility_name = " ".join([f.display_name(),score,sub,row.info])
+	tap.find_child("Tap",true,false).accessibility_name = " ".join([f.display_name(),score,sub,row.info,(I18n.t("Nota %s") % g) if g != "" else ""])
 	return tap
 
 
@@ -413,6 +456,9 @@ func _profile(c: VBoxContainer,w: GameWorld,f: Fighter) -> void:
 		ctrl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		UIKit.shrink_button(ctrl as Button)
 	c.add_child(line)
+	# 3.36: o relatório do olheiro vem logo abaixo do nome: é o motivo de abrir a avaliação.
+	if not f.retired:
+		_report(c,w,f)
 	c.add_child(AthleteRoutes.card(w,f,refresh))
 	var facts := UIKit.card("Card",5)
 	facts.add_child(UIKit.kv(I18n.t("Cartel"),FightKit.record_detail(f)))
@@ -441,7 +487,6 @@ func _profile(c: VBoxContainer,w: GameWorld,f: Fighter) -> void:
 	c.add_child(MarketKit.card(w, f, true, false))
 	if not f.retired:
 		_contract(c,w,f)
-		_report(c,w,f)
 	if not f.history.is_empty():
 		c.add_child(UIKit.section_header(I18n.t("Últimas lutas")))
 		for i in range(f.history.size()-1,maxi(-1,f.history.size()-6),-1):
@@ -466,13 +511,9 @@ func _report(c: VBoxContainer, w: GameWorld, f: Fighter) -> void:
 	var job := Scouting.job_of(w,f)
 	if not job.is_empty():
 		c.add_child(UIKit.colored(I18n.t("Relatório em %s") % Fmt.plural(int(job.left),"semana","semanas"),UIColors.D_BLUE,"Body",true))
+	ScoutDesk.report(c,w,f,_open_fighter)
+	if not job.is_empty():
 		return
-	var estimate := Scouting.estimate(w,f)
-	if not estimate.get("none",false):
-		var stars := FightKit.potential_stars(w,f,21)
-		if stars != null:
-			c.add_child(stars)
-		c.add_child(UIKit.label(" ".join(Scouting.report_lines(w,f).slice(0,2)),"Body",true))
 	var reason := Scouting.block_reason(w,f)
 	if reason == "":
 		var when := Fmt.plural(Scouting.weeks_for(w,f),"semana","semanas")
@@ -483,6 +524,10 @@ func _report(c: VBoxContainer, w: GameWorld, f: Fighter) -> void:
 		c.add_child(UIKit.menu_row("search",I18n.t("Contratar olheiro"),I18n.t("Ver candidatos"),_staff))
 	elif not w.is_user_fighter(f) and f.known < Scouting.cap(w)-0.01:
 		c.add_child(UIKit.label(reason,"Small",true))
+
+
+func _open_fighter(id: int) -> void:
+	UIManager.push("fighter",{"id":id})
 
 
 func _observe(f: Fighter) -> void:
@@ -535,7 +580,7 @@ func _staff() -> void:
 
 func _visits(w: GameWorld, c: VBoxContainer) -> void:
 	var total := Scouting.slots_used(w)
-	c.add_child(UIKit.section_header(I18n.t("Olheiros em campo") + "    %d / %d" % [total,Scouting.MAX_JOBS]))
+	c.add_child(UIKit.section_header(I18n.t("Olheiros em campo") + "    %d / %d" % [total,Scouting.max_jobs(w)]))
 	if Scouting.quality(w) <= 0:
 		c.add_child(UIKit.menu_row("search",I18n.t("Contratar olheiro"),I18n.t("Ver candidatos"),_staff))
 	for trip: Dictionary in Scouting.trips(w):

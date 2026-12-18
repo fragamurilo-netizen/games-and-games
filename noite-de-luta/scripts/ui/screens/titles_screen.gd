@@ -20,60 +20,67 @@ func refresh() -> void:
 		UIKit.menu_row("trophy", "Legado da liga", "", func(): UIManager.push("legacy")),
 		UIKit.menu_row("bolt", "Rivalidades", "Quem não se suporta, e por quê", func(): UIManager.push("rivalidade")),
 		UIKit.menu_row("globe", "Organizações do mundo", "Circuitos, promoções e os cinturões de cada casa", func(): UIManager.push("competicao"))]))
-	for d: Dictionary in Promotions.divisions(w):
-		var div := String(d["id"])
-		c.add_child(_division(w, div))
+	var divs := Promotions.divisions(w)
+	if UILayout.columns_for(content_width(), 2) <= 1:
+		# No celular (uma coluna) as três primeiras categorias saem na hora e o resto chega nos
+		# quadros seguintes: a tela abria em 70 a 85 ms montando as 13 de uma vez (3.35).
+		var first := divs.size() if int(get_meta(&"scroll_y", 0)) > 200 else 3
+		UIKit.fill_rows(c, divs.size(), func(i: int) -> Control: return _division(w, String(divs[i]["id"])), first, 2)
+		return
+	for d: Dictionary in divs:
+		c.add_child(_division(w, String(d["id"])))
 	columnize(c, 1, 2)
 
 
 func _division(w: GameWorld, div: String) -> Control:
-	var card := UIKit.card("Card", UITokens.S1)
+	# 3.36: cada categoria abre com o nome em letra de seção e o limite de peso; o campeão vem numa
+	# faixa preta com o rosto e o cinturão no ombro (a mesma dos Rankings); embaixo, num cartão só,
+	# o interino, os cinturões continentais e a linhagem em linhas curtas com o ano na frente.
+	var box := UIKit.vbox(UITokens.S2)
 	var head := UIKit.hbox(8)
+	var bar := ColorRect.new()
+	bar.color = UIColors.ACCENT
+	bar.custom_minimum_size = Vector2(4, 22)
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(bar)
 	var t := UIKit.label(Matchmaker.division_title(div), "Section")
+	t.uppercase = true
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	head.add_child(t)
-	head.add_child(UIKit.label(Fmt.kg(float(DataDB.division(div).get("limit_kg", 0.0))), "Caps"))
-	card.add_child(head)
+	var kg := UIKit.label(Fmt.kg(float(DataDB.division(div).get("limit_kg", 0.0))), "Caps")
+	kg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(kg)
+	box.add_child(head)
 	var champ := w.fighter(int(w.champions.get(div, -1)))
-	# 1.62.0: o cinturão da casa desenhado (vago fica em prata apagada).
-	var photo := UfcArt.belt() if w.plays_ufc() else null
-	if photo != null:
-		var shown := TextureRect.new()
-		shown.texture = photo
-		shown.custom_minimum_size = Vector2(220, 96)
-		shown.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		shown.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		shown.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		shown.modulate = Color(1, 1, 1, 0.45) if champ == null else Color.WHITE
-		card.add_child(shown)
-	else:
-		var belt := BeltArt.make(OrgLook.top(w), 170.0, champ == null)
-		belt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		card.add_child(belt)
+	var it := Titles.interim_of(w, div)
 	if champ == null:
-		card.add_child(UIKit.colored("Cinturão vago", UIColors.GOLD, "H3"))
+		box.add_child(_vacant(w, div))
 	else:
-		var cid := champ.id
-		var line := "%s · %s" % [champ.record_text(), "%d defesas" % champ.title_defenses if champ.title_defenses != 1 else "1 defesa"]
-		card.add_child(FightKit.fighter_row(w, champ, func(): UIManager.push("fighter", {"id": cid}), line, UIColors.GOLD, "Campeão"))
+		var note := ""
 		var b := w.bout(champ.bout_id)
-		var it := Titles.interim_of(w, div)
 		if b != null and b.status == "marcada" and b.title:
 			var ev := w.event(b.event_id)
 			var unify := it != null and b.has(it.id)
-			card.add_child(UIKit.label("%s %s na %s, %s." % ["Unifica o cinturão contra" if unify else "Defende contra", w.fighter(b.other(champ.id)).display_name(), ev.name if ev != null else "", w.weeks_from_now(b.week)], "Small", true))
-		var out := Titles.champion_out(w, div)
-		if out != "":
-			card.add_child(UIKit.colored("%s." % (out.substr(0, 1).to_upper() + out.substr(1)), UIColors.ORANGE, "Small", true))
-		if it != null:
-			var iid := it.id
-			card.add_child(FightKit.fighter_row(w, it, func(): UIManager.push("fighter", {"id": iid}), "%s · espera a unificação" % it.record_text(), UIColors.GOLD, "Interino"))
+			note = "%s %s · %s, %s" % ["Unifica contra" if unify else "Defende contra", w.fighter(b.other(champ.id)).short_name(), ev.name if ev != null else "", w.weeks_from_now(b.week)]
 		else:
-			var ib := Titles.booked(w, div)
-			if ib != null and ib.interim:
-				var iev := w.event(ib.event_id)
-				card.add_child(UIKit.colored("Cinturão interino em jogo: %s vs %s na %s, %s." % [w.fighter(ib.a).short_name(), w.fighter(ib.b).short_name(), iev.name if iev != null else "", w.weeks_from_now(ib.week)], UIColors.GOLD, "Small", true))
+			var out := Titles.champion_out(w, div)
+			if out != "":
+				note = out.substr(0, 1).to_upper() + out.substr(1)
+		var cid := champ.id
+		box.add_child(ChampionBand.make(w, champ, "Campeão" if champ.sex != "F" else "Campeã", func(): UIManager.push("fighter", {"id": cid}), note))
+	var card := UIKit.card("Card", UITokens.S1)
+	var used := false
+	if champ != null and it != null:
+		var iid := it.id
+		card.add_child(FightKit.fighter_row(w, it, func(): UIManager.push("fighter", {"id": iid}), "%s · espera a unificação" % it.record_text(), UIColors.GOLD, "Interino"))
+		used = true
+	elif champ != null:
+		var ib := Titles.booked(w, div)
+		if ib != null and ib.interim:
+			var iev := w.event(ib.event_id)
+			card.add_child(UIKit.colored("Cinturão interino em jogo: %s vs %s na %s, %s." % [w.fighter(ib.a).short_name(), w.fighter(ib.b).short_name(), iev.name if iev != null else "", w.weeks_from_now(ib.week)], UIColors.GOLD, "Small", true))
+			used = true
 	# Fora do UFC: os cinturões dos circuitos continentais (o campeão de lá entra na fila do UFC).
 	if Promotions.ready(w):
 		var cont: Array = []
@@ -83,39 +90,126 @@ func _division(w: GameWorld, div: String) -> Control:
 				cont.append([confed, cc])
 		if not cont.is_empty():
 			card.add_child(UIKit.label("Cinturões continentais", "Caps"))
-			for it: Array in cont:
-				var cf: Fighter = it[1]
+			for c2: Array in cont:
+				var cf: Fighter = c2[1]
 				var cfid := cf.id
-				var kv := UIKit.kv(Promotions.circuit_name(String(it[0])), "%s · %s" % [cf.short_name(), cf.record_text()], UIColors.GOLD if w.is_user_fighter(cf) else UIColors.TEXT)
+				var kv := UIKit.kv(Promotions.circuit_name(String(c2[0])), "%s · %s" % [cf.short_name(), cf.record_text()], UIColors.GOLD if w.is_user_fighter(cf) else UIColors.TEXT)
 				kv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				# O emblema do circuito ao lado do cinturão.
 				var row := UIKit.hbox(8)
-				var eb := BeltArt.make(OrgLook.of(Promotions.circuit_ident(String(it[0]))), 72.0)
+				var eb := BeltArt.make(OrgLook.of(Promotions.circuit_ident(String(c2[0]))), 64.0)
 				eb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 				row.add_child(eb)
 				row.add_child(kv)
 				card.add_child(UIKit.tap_row(row, func(): UIManager.push("fighter", {"id": cfid})))
+			used = true
 	var hist: Array = w.title_history.get(div, [])
 	if hist.size() > 1 or (hist.size() == 1 and champ == null):
-		card.add_child(UIKit.label("Linhagem", "Caps"))
-		for i in range(hist.size() - 1, maxi(-1, hist.size() - 7), -1):
-			var h: Dictionary = hist[i]
-			var txt := "%s · %s" % [String(h.get("name", "")), GameWorld.fight_date_text(int(h.get("week", 0)))]
-			var how := String(h.get("how", ""))
-			if how != "":
-				txt += " · " + how
-			var l := UIKit.label(txt, "Small", true)
-			var hid := int(h.get("id", -1))
-			card.add_child(UIKit.tap_row(l, func(): if w.fighter(hid) != null: UIManager.push("fighter", {"id": hid})))
-		if hist.size() > 6:
-			# Só a contagem dos reinados de linha (os interinos não contam): History.reigns calcula as
-			# defesas de cada um, e a tela pagava isso nas 13 categorias.
+		var lh := UIKit.hbox(8)
+		var ll := UIKit.label("Linhagem", "Caps")
+		ll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lh.add_child(ll)
+		if hist.size() > 4:
 			var reigns := 0
 			for h: Dictionary in hist:
 				if not String(h.get("how", "")).begins_with("interino,"):
 					reigns += 1
-			var all := UIKit.button("Todos os %d campeões" % reigns, "GhostButton",
-				func(): UIManager.push("history", {"tab": "campeoes", "div": div}))
-			all.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			card.add_child(all)
-	return UIKit.card_panel(card)
+			var all := Button.new()
+			all.theme_type_variation = "TextButton"
+			all.text = "Todos os %d" % reigns
+			all.focus_mode = Control.FOCUS_ALL
+			all.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			all.pressed.connect(func():
+				Sfx.click()
+				UIManager.push("history", {"tab": "campeoes", "div": div}))
+			lh.add_child(all)
+		card.add_child(lh)
+		var shown := 0
+		for i in range(hist.size() - 1, -1, -1):
+			if shown >= 4:
+				break
+			var h: Dictionary = hist[i]
+			# A linha de hoje já está na faixa preta.
+			if champ != null and i == hist.size() - 1 and int(h.get("id", -1)) == champ.id:
+				continue
+			card.add_child(_lineage_row(w, h))
+			shown += 1
+		used = used or shown > 0
+	if used:
+		box.add_child(UIKit.card_panel(card))
+	return box
+
+
+## Uma linha da linhagem: o ano grande em cinza na frente, o nome e como ganhou o cinturão.
+func _lineage_row(w: GameWorld, h: Dictionary) -> Control:
+	var row := UIKit.hbox(12)
+	var d := GameWorld.date_of(int(h.get("week", 0)))
+	var yr := UIKit.label(str(int(d.get("year", 0))), "H3")
+	yr.add_theme_color_override(&"font_color", UIColors.MUTED)
+	yr.custom_minimum_size = Vector2(52, 0)
+	row.add_child(yr)
+	var v := UIKit.vbox(-2)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var n := UIKit.label(String(h.get("name", "")), "H3")
+	n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(n)
+	var how := String(h.get("how", ""))
+	if how != "":
+		var hl := UIKit.label(how.substr(0, 1).to_upper() + how.substr(1), "Small")
+		hl.add_theme_color_override(&"font_color", UIColors.MUTED)
+		hl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		v.add_child(hl)
+	row.add_child(v)
+	var hid := int(h.get("id", -1))
+	return UIKit.tap_row(row, func(): if w.fighter(hid) != null: UIManager.push("fighter", {"id": hid}))
+
+
+## Cinturão vago: o cinturão no palco escuro, apagado, com o aviso em dourado.
+func _vacant(w: GameWorld, div: String) -> Control:
+	var photo := UfcArt.belt() if w.plays_ufc() else null
+	var v := UIKit.vbox(6)
+	if photo != null:
+		var shown := TextureRect.new()
+		shown.texture = photo
+		shown.custom_minimum_size = Vector2(300, 110)
+		shown.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		shown.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		shown.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		shown.modulate = Color(1, 1, 1, 0.55)
+		v.add_child(shown)
+	else:
+		var belt := BeltArt.make(OrgLook.top(w), 170.0, true)
+		belt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(belt)
+	var l := UIKit.label("Cinturão vago", "Section")
+	l.uppercase = true
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_color_override(&"font_color", ChampBelt.GOLD)
+	v.add_child(l)
+	var ib := Titles.booked(w, div)
+	var sub := "A liga procura dois desafiantes para a disputa."
+	if ib != null:
+		var ev := w.event(ib.event_id)
+		sub = "%s vs %s · %s, %s" % [w.fighter(ib.a).short_name(), w.fighter(ib.b).short_name(), ev.name if ev != null else "", w.weeks_from_now(ib.week)]
+	var s2 := UIKit.label(sub, "Small", true)
+	s2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	s2.add_theme_color_override(&"font_color", Color(1, 1, 1, 0.7))
+	v.add_child(s2)
+	return _stage(v)
+
+
+## 3.36: o cinturão num palco escuro, com o holofote e a grade da jaula atrás (ver tools/fundos.py),
+## como a vitrine de campeões do site do UFC.
+func _stage(art: Control) -> PanelContainer:
+	var p := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UIColors.INK if UIColors.light else Color("#000000")
+	sb.content_margin_top = 14
+	sb.content_margin_bottom = 12
+	sb.corner_radius_top_right = UITokens.CUT
+	sb.corner_detail = 1
+	sb.anti_aliasing = true
+	p.add_theme_stylebox_override(&"panel", sb)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UIKit.backdrop(p, UIKit.ARENA, UITokens.CUT, Vector2(0.5, 0.0))
+	p.add_child(art)
+	return p

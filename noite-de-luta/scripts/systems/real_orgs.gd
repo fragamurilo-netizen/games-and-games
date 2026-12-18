@@ -40,6 +40,19 @@ static func of_name(name: String) -> Dictionary:
 	return ((doc().get("orgs", {}) as Dictionary).get(name, {}) as Dictionary)
 
 
+## Nome da organização pelo código do elenco (vida.liga_real): o campo "elenco" da ficha ou, sem
+## ele, o "id" ("cw", "lfa", "brave"). "" quando nenhuma casa usa o código.
+static func name_of_roster(code: String) -> String:
+	if code == "":
+		return ""
+	var orgs: Dictionary = doc().get("orgs", {})
+	for nm: String in orgs:
+		var e: Dictionary = orgs[nm]
+		if String(e.get("elenco", e.get("id", ""))) == code:
+			return nm
+	return ""
+
+
 ## Ficha de uma identidade (Promotions.identity, ident_of_name, circuit_ident). O UFC fica com a
 ## identidade própria do jogo: daqui ele só leva o menu e a estrutura.
 static func of(ident: Dictionary) -> Dictionary:
@@ -208,13 +221,14 @@ static func event_title(e: Dictionary, ev_name: String, city: String) -> String:
 	var digits := ev_name.substr(ev_name.rstrip("0123456789").length())
 	if digits == "":
 		return ev_name
-	return fmt.format({"n": digits, "cidade": city})
+	# {n3}: a casa escreve o número com três dígitos ("LUX 065", "ROAD FC 080").
+	return fmt.format({"n": digits, "n3": digits.pad_zeros(3), "cidade": city})
 
 
 static func hashtag(e: Dictionary, ev_name: String) -> String:
 	var fmt := String(e.get("hashtag", ""))
 	var digits := ev_name.substr(ev_name.rstrip("0123456789").length())
-	return fmt.format({"n": digits}) if fmt != "" and digits != "" else ""
+	return fmt.format({"n": digits, "n3": digits.pad_zeros(3)}) if fmt != "" and digits != "" else ""
 
 
 ## O nome da noite para a tela (Mundo real) a partir de uma noite qualquer.
@@ -272,6 +286,8 @@ static func apply_rules(r: Dictionary, e: Dictionary) -> Dictionary:
 	r["miss_point"] = bool(rg.get("ponto_peso", false))
 	r["card"] = bool(rg.get("cartao", false))
 	r["no_draw"] = bool(rg.get("sem_empate", false))
+	# Decisão obrigatória em qualquer luta (DEEP): juiz nunca dá empate.
+	r["forced"] = bool(rg.get("decisao_obrigatoria", false))
 	r["rounds"] = rg.get("rounds", [3, 5])
 	r["extra"] = rg.get("extra", [])
 	r["real"] = String(e.get("id", ""))
@@ -288,8 +304,10 @@ static func rule_lines(r: Dictionary) -> Array:
 	if bool(r.get("var", false)):
 		out.append("Árbitro pode rever o lance no vídeo")
 	if bool(r.get("card", false)):
-		out.append("Cartão amarelo: 10% da bolsa")
-	if bool(r.get("no_draw", false)):
+		out.append("Cartão amarelo por falta ou passividade")
+	if bool(r.get("forced", false)):
+		out.append("Juízes sempre apontam um vencedor")
+	elif bool(r.get("no_draw", false)):
 		out.append("Disputa de título não termina empatada")
 	var rounds: Array = r.get("rounds", [])
 	if rounds.size() >= 2:
@@ -297,7 +315,23 @@ static func rule_lines(r: Dictionary) -> Array:
 			out.append("%d rounds de 5 minutos, com ou sem cinturão" % int(rounds[0]))
 		else:
 			out.append("%d rounds; %d na disputa de cinturão" % [int(rounds[0]), int(rounds[1])])
+		if rounds.size() >= 3 and int(rounds[2]) != int(rounds[0]):
+			out.append("Luta principal em %d rounds, mesmo sem cinturão" % int(rounds[2]))
 	return out
+
+
+## Quantos rounds a luta tem pelo regulamento da casa: [normal, título, luta principal sem
+## título]. Cinturão, interino e BMF contam como título. As lutas das ligas (PFL e ONE no
+## jogo) seguem o formato da temporada. 0: sem regulamento real, fica o que o jogo marcou.
+static func rounds_for(r: Dictionary, b: Bout) -> int:
+	var rounds: Array = r.get("rounds", [])
+	if String(r.get("real", "")) == "" or rounds.is_empty() or b.lg != "":
+		return 0
+	if b.title or b.interim or b.bmf or b.belt != "":
+		return int(rounds[1]) if rounds.size() >= 2 else int(rounds[0])
+	if b.main_event and rounds.size() >= 3:
+		return int(rounds[2])
+	return int(rounds[0])
 
 
 ## Onde a luta acontece, com o nome que o site usa.

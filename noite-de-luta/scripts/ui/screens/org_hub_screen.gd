@@ -14,6 +14,10 @@ const HATS := {"cinturao": "Cinturão", "resultado": "Resultado", "organizacao":
 	"hall": "Hall da Fama", "categoria": "Categoria", "visual": "Visual", "meta": "Temporada", "apoio": "Sócios", "conquista": "Conquista",
 	"noite": "A noite", "circuito": "Pelo mundo", "anuncio": "Luta marcada", "ranking": "Ranking", "baixa": "Fora da luta", "vida": "Vida", "contrato": "Contrato"}
 
+## Conta as montagens do Início (a parte de baixo que chega depois confere se ainda é a dela).
+var _gen := 0
+
+
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = "Início"
@@ -35,6 +39,7 @@ func refresh() -> void:
 	screen_subtitle = "Semana de " + GameWorld.week_short(w.week)
 	UIManager.refresh_chrome()
 	var c := reset()
+	_gen += 1
 	c.add_theme_constant_override(&"separation", UITokens.S2)
 	var t := w.user_team()
 	var champs := 0
@@ -54,10 +59,9 @@ func refresh() -> void:
 	elif not ups.is_empty():
 		var nx: FightEvent = ups[0]
 		var nid0 := nx.id
-		var hv := UIKit.vbox(UITokens.S1)
-		hv.add_child(UIKit.section_header("Próxima noite", "Ver todas", func(): UIManager.switch_area("events")))
-		hv.add_child(OrgKit.event_card(w, nx, func(): UIManager.push("org_event", {"id": nid0})))
-		c.add_child(hv)
+		var gap := nx.week - w.week
+		var when := I18n.t("Próxima semana") if gap == 1 else (I18n.t("Em %d sem.") % gap if gap > 1 else "")
+		c.add_child(NightHero.make(w, nx, I18n.t("Próxima noite"), when, func(): UIManager.push("org_event", {"id": nid0})))
 		hero = 1
 	var guide := TutorialKit.hub_card(w, refresh)
 	if guide != null:
@@ -71,34 +75,24 @@ func refresh() -> void:
 	for div: String in Org.Eliminators.entries(w):
 		if Org.Eliminators.priority(w, div) >= 0 and Org.title_booked(w, div) == null:
 			reserved += 1
-	var queue := Fmt.plural(reserved, "desafiante à espera", "desafiantes à espera") if reserved > 0 else "Eliminatórias e defesas de cinturão"
-	c.add_child(UIKit.menu_row("belt", "Divisões", queue, UIManager.push.bind("org", {"tab": "divisoes"})))
+	var queue := Fmt.plural(reserved, "desafiante à espera", "desafiantes à espera") if reserved > 0 else "Eliminatórias e títulos"
+	# 3.42: primeiro as três pendências mais urgentes, depois os atalhos em ladrilhos 2×2.
+	c.add_child(InboxKit.todo_block(w, refresh, 3))
+	var tiles: Array = [UIKit.shortcut_tile("belt", "Divisões", queue, UIManager.push.bind("org", {"tab": "divisoes"}))]
 	if w.plays_ufc():
-		c.add_child(UIKit.menu_row("users", "Elenco UFC", I18n.t("Contratos, agenda e departamento médico") if Promotions.ready(w) else I18n.t("Elegíveis, agendados e departamento médico"), UIManager.push.bind("ufc_roster", {"career":true})))
-	c.add_child(InboxKit.todo_block(w, refresh))
+		tiles.append(UIKit.shortcut_tile("users", "Elenco UFC", I18n.t("Contratos e médico") if Promotions.ready(w) else I18n.t("Elegíveis e médico"), UIManager.push.bind("ufc_roster", {"career":true})))
+	tiles.append(UIKit.shortcut_tile("globe", "Circuito mundial", "Outras ligas", UIManager.push.bind("circuito")))
+	tiles.append(UIKit.shortcut_tile("play", "CagePulse TV", "Lutas e especiais", UIManager.push.bind("highlights")))
+	c.add_child(UIKit.shortcut_grid(tiles))
 	c.add_child(Secretary.make(w))
-	var scn := DashKit.scenario_card(w)
-	if scn != null:
-		c.add_child(scn)
-	c.add_child(DashKit.identity(w, t, "Presidente · sede em %s" % DataDB.nation_name(t.nation), "Prestígio", [
-		[str(ups_all.size()), "Noites marcadas"], ["%d/%d" % [champs, w.champions.size()], "Campeões"], [tv, "TV"]], intro_pending))
-	var season := SeasonKit.hub_card(w, intro_pending)
-	if season != null:
-		c.add_child(season)
-	var ag := DashKit.agenda(w, _agenda(w, ups, hero == 1 and night == null), 7)
-	if ag != null:
-		c.add_child(ag)
-	c.add_child(_champions_strip(w))
-	OrgKit.awards_banner(w, c)
-	OrgKit.followed_section(w, c)
-	c.add_child(UIKit.menu_group([
-		UIKit.menu_row("globe", "Circuito mundial", "", UIManager.push.bind("circuito")),
-		UIKit.menu_row("play", "CagePulse TV", "Lutas e especiais", UIManager.push.bind("highlights"))]))
-	c.add_child(DashKit.combate_card(w))
-	var nb := UIKit.vbox(UITokens.S1)
-	DashKit.news(w, nb, HATS)
-	c.add_child(nb)
-	columnize(c, 0, 2, hero)
+	# 3.35: no celular o que fica abaixo da dobra (cenário, identidade, temporada, agenda, campeões,
+	# notícias) chega no quadro seguinte; o toque que abriu o Início responde com metade da montagem.
+	var lower := _lower.bind(w, t, c, ups_all, ups, hero, night, champs, tv)
+	if UILayout.columns_for(content_width(), 2) <= 1 and int(get_meta(&"scroll_y", 0)) <= 200:
+		_later(c, lower, _gen)
+	else:
+		lower.call()
+		columnize(c, 0, 2, hero)
 	SeasonKit.celebrate(w)
 	DashKit.scenario_end(w)
 	var foot := footer()
@@ -125,9 +119,37 @@ func refresh() -> void:
 			foot.add_child(arow)
 
 
+
+## A parte de baixo do Início (ver refresh).
+func _lower(w: GameWorld, t: Team, c: VBoxContainer, ups_all: Array, ups: Array, hero: int, night: FightEvent, champs: int, tv: String) -> void:
+	var scn := DashKit.scenario_card(w)
+	if scn != null:
+		c.add_child(scn)
+	c.add_child(DashKit.identity(w, t, "Presidente · sede em %s" % DataDB.nation_name(t.nation), "Prestígio", [
+		[str(ups_all.size()), "Noites marcadas"], ["%d/%d" % [champs, w.champions.size()], "Campeões"], [tv, "TV"]], intro_pending))
+	var season := SeasonKit.hub_card(w, intro_pending)
+	if season != null:
+		c.add_child(season)
+	var ag := DashKit.agenda(w, _agenda(w, ups, hero == 1 and night == null), 7)
+	if ag != null:
+		c.add_child(ag)
+	c.add_child(_champions_strip(w))
+	OrgKit.awards_banner(w, c)
+	OrgKit.followed_section(w, c)
+	c.add_child(DashKit.combate_card(w))
+	var nb := UIKit.vbox(UITokens.S1)
+	DashKit.news(w, nb, HATS)
+	c.add_child(nb)
+
+
+func _later(c: Control, build: Callable, gen: int) -> void:
+	await get_tree().process_frame
+	# Outra montagem no meio do caminho (refresh de novo): a parte de baixo antiga não entra.
+	if gen == _gen and is_instance_valid(c) and not c.is_queued_for_deletion():
+		build.call()
+
 func _night_card(w: GameWorld, ev: FightEvent) -> Control:
-	return UIKit.ink_link(func(card: VBoxContainer): _night_body(w, ev, card),
-		func(): UIManager.push("org_event", {"id": ev.id}), UITokens.S1)
+	return NightHero.make(w, ev, I18n.t("Noite de luta"), I18n.t("Hoje"), func(): UIManager.push("org_event", {"id": ev.id}))
 
 
 func _night_body(w: GameWorld, ev: FightEvent, card: VBoxContainer) -> void:

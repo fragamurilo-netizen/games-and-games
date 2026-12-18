@@ -92,19 +92,23 @@ func _directory(w: GameWorld) -> void:
 			continue
 		c.add_child(UIKit.section_header(I18n.t("Promoções · %s") % I18n.t(String({"UEFA": "Europa", "CONMEBOL": "América do Sul", "CONCACAF": "América do Norte e Central",
 			"CAF": "África", "AFC": "Ásia", "OFC": "Oceania"}.get(confed, confed)))))
-		var records := UIKit.vbox(0)
+		# 3.35: as promoções nacionais seguem a mesma lista das ligas de cima (escudo, sede e ano),
+		# em vez de uma pilha de botões largos sem identidade.
+		var rows_n: Array = []
 		for it: Array in by_conf[confed]:
 			var series := String(it[0])
-			var ident := Promotions.ident_of_name(w,series+" 1")
-			var tag := String(ident.get("name",series)) + "  ·  " + DataDB.nation_name(String(it[1]))
-			var b: Button = Studio.button(records,directory_scope,tag,UIManager.push.bind("competicao",{"series":series}),"secondary")
-			b.custom_minimum_size.y = 84
-			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			var profile := Promotions.profile_of(w,ident)
-			b.tooltip_text = I18n.t("Desde %d · %s") % [int(profile.get("desde",1993)),String(profile.get("sede",""))] if not profile.is_empty() else tag
-			b.accessibility_name = tag
-			b.accessibility_description = b.tooltip_text
-		c.add_child(records)
+			rows_n.append(_org_row(w, series, Promotions.ident_of_name(w, series + " 1"), DataDB.nation_name(String(it[1]))))
+		c.add_child(UIKit.menu_group(rows_n))
+	# Mundo real: as promoções que pararam ficam como história, sem noite nova.
+	var past := RealWorld.historic_promos()
+	if not past.is_empty():
+		c.add_child(UIKit.section_header(I18n.t("Promoções históricas")))
+		var rows_h: Array = []
+		for nat: String in past:
+			for nm: Variant in (past[nat] as Array):
+				var series := String(nm)
+				rows_h.append(_org_row(w, series, Promotions.ident_of_name(w, series + " 1"), DataDB.nation_name(nat) + " · " + I18n.t("Parada")))
+		c.add_child(UIKit.menu_group(rows_h))
 
 
 ## Identificadores de rota, não o letreiro traduzido. A ordem acompanha o diretório.
@@ -128,6 +132,11 @@ func _other_series(w: GameWorld) -> Array[String]:
 				var route := String(promotion[0])
 				if not _catalog.has(route):
 					_catalog.append(route)
+	var past := RealWorld.historic_promos()
+	for nat: String in past:
+		for nm: Variant in (past[nat] as Array):
+			if not _catalog.has(String(nm)):
+				_catalog.append(String(nm))
 	return _catalog
 
 
@@ -237,7 +246,8 @@ func _org_row(w: GameWorld, series: String, ident: Dictionary, sub: String = "")
 	var p := Promotions.profile_of(w, ident)
 	var line := sub
 	if not p.is_empty():
-		line = ("%s · " % sub if sub != "" else "") + I18n.t("Desde %d · %s") % [int(p.get("desde", 1993)), String(p.get("sede", ""))]
+		var sede := String(p.get("sede", ""))
+		line = ("%s · " % sub if sub != "" else "") + (I18n.t("Desde %d · %s") % [int(p.get("desde", 1993)), sede] if sede != "" else I18n.t("Desde %d") % int(p.get("desde", 1993)))
 	var badge := OrgBadge.make(ident, 30.0)
 	return UIKit.menu_row("", String(ident.get("name", series)), line, UIManager.push.bind("competicao", {"series":series}), badge)
 
@@ -1174,7 +1184,7 @@ func _site_winners(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Col
 
 ## O elenco de verdade da casa (RealWorld._regional): os campeões e os melhores dela.
 func _site_roster(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Color, n: int) -> bool:
-	var code := String(real.get("elenco", ""))
+	var code := String(real.get("elenco", real.get("id", "")))
 	if code == "":
 		return false
 	var list: Array = w.fighters.values().filter(func(f: Fighter) -> bool:
@@ -1223,7 +1233,7 @@ func _site_rules(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Color
 	var rounds: Array = r.get("rounds", [3, 5])
 	var ground := "Joelhada na cabeça" if bool(r.get("ground_knees", false)) else "Joelhada só no corpo"
 	if bool(r.get("soccer", false)):
-		ground = "Chute, pisão e joelhada"
+		ground = "Chute, pisão e joelhada" if bool(r.get("ground_knees", false)) else "Chute e pisão, sem joelhada"
 	var weigh := String({"vespera": "Na véspera", "mesmo_dia": "No dia da luta", "hidratacao": "Com hidratação"}.get(String(r.get("weigh", "vespera")), "Na véspera"))
 	var tiles := [["Palco", RealOrgs.stage_name(r)], ["Cotoveladas", "Liberadas" if bool(r.get("elbows", true)) else "Proibidas"],
 		["No chão", ground], ["Juízes", "Luta inteira" if String(r.get("judging", "round")) == "luta" else "Round a round"],
@@ -1255,7 +1265,8 @@ func _site_rules(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Color
 	body.add_child(grid)
 	var own: Array = rg.get("extra", [])
 	var house := []
-	for x: String in ["Árbitro pode rever o lance no vídeo", "Quem perde o peso começa com 1 ponto a menos", "Cartão amarelo: 10% da bolsa", "Disputa de título não termina empatada"]:
+	for x: String in ["Árbitro pode rever o lance no vídeo", "Quem perde o peso começa com 1 ponto a menos", "Cartão amarelo por falta ou passividade",
+			"Juízes sempre apontam um vencedor", "Disputa de título não termina empatada", "Luta principal em 5 rounds, mesmo sem cinturão"]:
 		if x in RealOrgs.rule_lines(r):
 			house.append(x)
 	if own.is_empty() and house.is_empty():

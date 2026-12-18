@@ -43,10 +43,21 @@ func refresh() -> void:
 				_view = "tudo"
 				refresh()))
 		_bulk(c, w, pend)
-		for m: Dictionary in pend:
-			c.add_child(InboxKit.card(w, m, refresh))
-			_shown.append(m)
-		columnize(c, 1, 2)
+		# 3.42: as pendências em dois grupos, o que chegou nesta semana primeiro (na ordem de
+		# urgência) e o que espera há mais tempo depois.
+		var fresh := pend.filter(func(m: Dictionary) -> bool: return int(m["wk"]) >= w.week)
+		var old := pend.filter(func(m: Dictionary) -> bool: return int(m["wk"]) < w.week)
+		for grp: Array in [["Desta semana", fresh], ["Esperando há mais tempo", old]]:
+			var lst: Array = grp[1]
+			if lst.is_empty():
+				continue
+			if not fresh.is_empty() and not old.is_empty():
+				c.add_child(UIKit.section_header("%s (%d)" % [String(grp[0]), lst.size()]))
+			for m: Dictionary in lst:
+				c.add_child(InboxKit.card(w, m, refresh))
+				_shown.append(m)
+		if fresh.is_empty() or old.is_empty():
+			columnize(c, 1, 2)
 		hide_footer()
 		return
 	var lst := Inbox.all(w)

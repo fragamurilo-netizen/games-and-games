@@ -1,5 +1,5 @@
 {
-	"_doc": "Gerado por tools/historia_build.py --real a partir de tools/historia_real/ (não edite à mão). A história de verdade do UFC, do modo Mundo real. Gerado por tools/historia_build.py a partir de tools/historia/ (não edite à mão). A história da liga antes do jogo: eras, lendas, linhagem de cada cinturão, torneios de 1993 a 1996, lutas marcantes, prêmios e Hall da Fama. Ver History.",
+	"_doc": "Gerado por tools/historia_build.py --real a partir de tools/historia_real/ (não edite à mão). A história de verdade do UFC, do modo Mundo real. Gerado por tools/historia_build.py a partir de tools/historia/ (não edite à mão). A história da liga antes do jogo: eras, lendas, linhagem de cada cinturão, torneios de 1993 a 1996, lutas marcantes, prêmios e Hall da Fama. Ver History. Aposentadoria (18/12/2026, Wikipedia e imprensa): 'aposentou' [ano, mês] do anúncio ou da última volta, para quem deixou a porta aberta; 'definitiva' para quem fechou (anúncio firme, saúde, cargo fixo).",
 	"v": 1,
 	"org": {
 		"fundacao": "1993-11",
@@ -825,7 +825,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2019,
+				10
+			]
 		},
 		"arlovski": {
 			"n": "Andrei",
@@ -875,7 +879,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2024,
+				6
+			]
 		},
 		"lesnar": {
 			"n": "Brock",
@@ -977,7 +985,8 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"jds": {
 			"n": "Junior",
@@ -1028,7 +1037,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2026,
+				5
+			]
 		},
 		"werdum": {
 			"n": "Fabrício",
@@ -1079,7 +1092,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2021,
+				5
+			]
 		},
 		"miocic": {
 			"n": "Stipe",
@@ -1130,7 +1147,8 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"dc": {
 			"n": "Daniel",
@@ -1181,7 +1199,8 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"ngannou": {
 			"n": "Francis",
@@ -1232,7 +1251,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2026,
+				5
+			]
 		},
 		"jones": {
 			"n": "Jon",
@@ -1284,7 +1307,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2025,
+				6
+			]
 		},
 		"fshamrock": {
 			"n": "Frank",
@@ -1539,7 +1566,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2019,
+				12
+			]
 		},
 		"griffin": {
 			"n": "Forrest",
@@ -1692,7 +1723,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2022,
+				5
+			]
 		},
 		"shogun": {
 			"n": "Maurício",
@@ -1744,7 +1779,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2023,
+				1
+			]
 		},
 		"glover": {
 			"n": "Glover",
@@ -1795,7 +1834,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2023,
+				1
+			]
 		},
 		"prochazka": {
 			"n": "Jiří",
@@ -2353,7 +2396,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2020,
+				10
+			]
 		},
 		"weidman": {
 			"n": "Chris",
@@ -2403,7 +2450,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2025,
+				1
+			]
 		},
 		"rockhold": {
 			"n": "Luke",
@@ -2453,7 +2504,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2022,
+				8
+			]
 		},
 		"bisping": {
 			"n": "Michael",
@@ -3011,7 +3066,8 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"serra": {
 			"n": "Matt",
@@ -3161,7 +3217,8 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"woodley": {
 			"n": "Tyron",
@@ -3211,7 +3268,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2021,
+				3
+			]
 		},
 		"usman": {
 			"n": "Kamaru",
@@ -3613,7 +3674,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2022,
+				11
+			]
 		},
 		"bendo": {
 			"n": "Benson",
@@ -3663,7 +3728,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2026,
+				5
+			]
 		},
 		"pettis": {
 			"n": "Anthony",
@@ -3713,7 +3782,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2022,
+				8
+			]
 		},
 		"rda": {
 			"n": "Rafael",
@@ -3764,7 +3837,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2026,
+				10
+			]
 		},
 		"alvarez": {
 			"n": "Eddie",
@@ -3814,7 +3891,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2021,
+				4
+			]
 		},
 		"mcgregor": {
 			"n": "Conor",
@@ -3865,7 +3946,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2026,
+				7
+			]
 		},
 		"khabib": {
 			"n": "Khabib",
@@ -3916,7 +4001,8 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"oliveira": {
 			"n": "Charles",
@@ -4172,7 +4258,8 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"volk": {
 			"n": "Alexander",
@@ -4324,7 +4411,8 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"barao": {
 			"n": "Renan",
@@ -4375,7 +4463,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2023,
+				10
+			]
 		},
 		"dillashaw": {
 			"n": "T.J.",
@@ -4425,7 +4517,8 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"garbrandt": {
 			"n": "Cody",
@@ -4475,7 +4568,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2026,
+				7
+			]
 		},
 		"cejudo": {
 			"n": "Henry",
@@ -4526,7 +4623,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2025,
+				12
+			]
 		},
 		"yan": {
 			"n": "Petr",
@@ -4777,7 +4878,8 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"moreno": {
 			"n": "Brandon",
@@ -4977,7 +5079,8 @@
 			"sexo": "f",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"jj": {
 			"n": "Joanna",
@@ -5028,7 +5131,8 @@
 			"sexo": "f",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"rose": {
 			"n": "Rose",
@@ -5279,7 +5383,11 @@
 			"sexo": "f",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2019,
+				7
+			]
 		},
 		"shevchenko": {
 			"n": "Valentina",
@@ -5531,7 +5639,11 @@
 			"sexo": "f",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2025,
+				1
+			]
 		},
 		"tate": {
 			"n": "Miesha",
@@ -5934,7 +6046,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2019,
+				12
+			]
 		},
 		"arquivo_alistair_overeem": {
 			"n": "Alistair",
@@ -5982,7 +6098,8 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"arquivo_mark_hunt": {
 			"n": "Mark",
@@ -6126,7 +6243,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2021,
+				11
+			]
 		},
 		"arquivo_stefan_struve": {
 			"n": "Stefan",
@@ -6174,7 +6295,8 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"arquivo_cheick_kongo": {
 			"n": "Cheick",
@@ -6462,7 +6584,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2023,
+				2
+			]
 		},
 		"arquivo_brendan_schaub": {
 			"n": "Brendan",
@@ -6654,7 +6780,8 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"arquivo_junior_albini": {
 			"n": "Junior",
@@ -6702,7 +6829,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2026,
+				6
+			]
 		},
 		"arquivo_brandon_vera": {
 			"n": "Brandon",
@@ -6894,7 +7025,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2022,
+				7
+			]
 		},
 		"arquivo_anthony_johnson": {
 			"n": "Anthony",
@@ -7230,7 +7365,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2019,
+				6
+			]
 		},
 		"arquivo_thiago_silva": {
 			"n": "Thiago",
@@ -7326,7 +7465,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2026,
+				4
+			]
 		},
 		"arquivo_yoel_romero": {
 			"n": "Yoel",
@@ -7374,7 +7517,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2026,
+				5
+			]
 		},
 		"arquivo_nate_marquardt": {
 			"n": "Nate",
@@ -7470,7 +7617,8 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"arquivo_thales_leites": {
 			"n": "Thales",
@@ -7758,7 +7906,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2022,
+				8
+			]
 		},
 		"arquivo_tim_kennedy": {
 			"n": "Tim",
@@ -7854,7 +8006,8 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"arquivo_nick_diaz": {
 			"n": "Nick",
@@ -7902,7 +8055,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2021,
+				9
+			]
 		},
 		"arquivo_nate_diaz": {
 			"n": "Nate",
@@ -7950,7 +8107,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2026,
+				5
+			]
 		},
 		"arquivo_jorge_masvidal": {
 			"n": "Jorge",
@@ -7998,7 +8159,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2023,
+				4
+			]
 		},
 		"arquivo_carlos_condit": {
 			"n": "Carlos",
@@ -8046,7 +8211,8 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"arquivo_rory_macdonald": {
 			"n": "Rory",
@@ -8430,7 +8596,8 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"arquivo_brian_ebersole": {
 			"n": "Brian",
@@ -8526,7 +8693,8 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"arquivo_alan_jouban": {
 			"n": "Alan",
@@ -8574,7 +8742,8 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"arquivo_dan_hardy": {
 			"n": "Dan",
@@ -8670,7 +8839,8 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"arquivo_diego_sanchez": {
 			"n": "Diego",
@@ -8718,7 +8888,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2022,
+				3
+			]
 		},
 		"arquivo_jake_ellenberger": {
 			"n": "Jake",
@@ -8814,7 +8988,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2024,
+				8
+			]
 		},
 		"arquivo_clay_guida": {
 			"n": "Clay",
@@ -8862,7 +9040,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2024,
+				12
+			]
 		},
 		"arquivo_joe_lauzon": {
 			"n": "Joe",
@@ -8910,7 +9092,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2022,
+				5
+			]
 		},
 		"arquivo_gray_maynard": {
 			"n": "Gray",
@@ -9342,7 +9528,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2019,
+				4
+			]
 		},
 		"arquivo_joe_stevenson": {
 			"n": "Joe",
@@ -9486,7 +9676,8 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"arquivo_kyle_bochniak": {
 			"n": "Kyle",
@@ -9534,7 +9725,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2022,
+				6
+			]
 		},
 		"arquivo_chan_sung_jung": {
 			"n": "Chan",
@@ -9582,7 +9777,8 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"arquivo_chad_mendes": {
 			"n": "Chad",
@@ -9678,7 +9874,8 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"arquivo_dennis_siver": {
 			"n": "Dennis",
@@ -9822,7 +10019,8 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"arquivo_marlon_moraes": {
 			"n": "Marlon",
@@ -9870,7 +10068,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2026,
+				8
+			]
 		},
 		"arquivo_john_dodson": {
 			"n": "John",
@@ -9918,7 +10120,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2025,
+				5
+			]
 		},
 		"arquivo_takeya_mizugaki": {
 			"n": "Takeya",
@@ -10062,7 +10268,8 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"arquivo_brad_pickett": {
 			"n": "Brad",
@@ -10158,7 +10365,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2022,
+				2
+			]
 		},
 		"arquivo_dustin_ortiz": {
 			"n": "Dustin",
@@ -10206,7 +10417,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2021,
+				11
+			]
 		},
 		"arquivo_john_moraga": {
 			"n": "John",
@@ -10350,7 +10565,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2025,
+				10
+			]
 		},
 		"arquivo_ray_borg": {
 			"n": "Ray",
@@ -10398,7 +10617,11 @@
 			"sexo": "m",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2023,
+				4
+			]
 		},
 		"arquivo_cat_zingano": {
 			"n": "Cat",
@@ -10494,7 +10717,11 @@
 			"sexo": "f",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2023,
+				10
+			]
 		},
 		"arquivo_alexis_davis": {
 			"n": "Alexis",
@@ -10542,7 +10769,11 @@
 			"sexo": "f",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2022,
+				2
+			]
 		},
 		"arquivo_bethe_correia": {
 			"n": "Bethe",
@@ -10590,7 +10821,8 @@
 			"sexo": "f",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"arquivo_jessica_eye": {
 			"n": "Jessica",
@@ -10638,7 +10870,11 @@
 			"sexo": "f",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2022,
+				7
+			]
 		},
 		"arquivo_sarah_kaufman": {
 			"n": "Sarah",
@@ -10734,7 +10970,11 @@
 			"sexo": "f",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2019,
+				6
+			]
 		},
 		"arquivo_marion_reneau": {
 			"n": "Marion",
@@ -10782,7 +11022,8 @@
 			"sexo": "f",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"arquivo_joanne_wood": {
 			"n": "Joanne",
@@ -10830,7 +11071,8 @@
 			"sexo": "f",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"arquivo_roxanne_modafferi": {
 			"n": "Roxanne",
@@ -10878,7 +11120,8 @@
 			"sexo": "f",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"arquivo_lauren_murphy": {
 			"n": "Lauren",
@@ -10926,7 +11169,8 @@
 			"sexo": "f",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"arquivo_jessica_rose_clark": {
 			"n": "Jessica-Rose",
@@ -10974,7 +11218,11 @@
 			"sexo": "f",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2023,
+				5
+			]
 		},
 		"arquivo_paige_vanzant": {
 			"n": "Paige",
@@ -11022,7 +11270,11 @@
 			"sexo": "f",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2020,
+				7
+			]
 		},
 		"arquivo_felice_herrig": {
 			"n": "Felice",
@@ -11070,7 +11322,8 @@
 			"sexo": "f",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"arquivo_claudia_gadelha": {
 			"n": "Claudia",
@@ -11118,7 +11371,8 @@
 			"sexo": "f",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"definitiva": true
 		},
 		"arquivo_randa_markos": {
 			"n": "Randa",
@@ -11166,7 +11420,11 @@
 			"sexo": "f",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2021,
+				10
+			]
 		},
 		"arquivo_bec_rawlings": {
 			"n": "Bec",

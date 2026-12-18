@@ -76,22 +76,27 @@ static func band(kind: String, headline: String, subtitle: String = "", compact 
 	p.name = "TitleArtwork_" + kind
 	var box := StyleBoxFlat.new()
 	box.bg_color = s[0]
+	# 3.36: a faixa no recorte dos cartões (canto de cima à direita chanfrado), com o filete dourado
+	# só à esquerda e a luz da arena por trás do cinturão.
 	box.border_color = s[1]
-	box.set_border_width_all(1)
-	box.border_width_left = 3 if not quiet else 1
-	box.set_corner_radius_all(9)
-	box.content_margin_left = 7
-	box.content_margin_right = 8
-	box.content_margin_top = 6 if compact else 9
-	box.content_margin_bottom = 6 if compact else 9
+	box.border_width_left = 4 if not quiet else 2
+	box.corner_radius_top_right = UITokens.CUT
+	box.corner_detail = 1
+	box.anti_aliasing = true
+	box.content_margin_left = 10
+	box.content_margin_right = 12
+	box.content_margin_top = 8 if compact else 12
+	box.content_margin_bottom = 8 if compact else 12
 	p.add_theme_stylebox_override(&"panel",box)
+	if not quiet:
+		UIKit.backdrop(p, UIKit.ARENA, UITokens.CUT, Vector2(0.0, 0.0))
 	var row := UIKit.hbox(9)
 	p.add_child(row)
 	var emblem := TextureRect.new()
 	emblem.name = "Emblema"
-	var photo := UfcArt.belt() if kind in ["current", "won", "defended", "retained"] else null
+	var photo := UfcArt.plate() if kind in ["current", "won", "defended", "retained"] else null
 	emblem.texture = photo if photo != null else texture(kind)
-	emblem.custom_minimum_size = (Vector2(78, 44) if compact else Vector2(112, 62)) if photo != null else (Vector2(42,42) if compact else Vector2(64,64))
+	emblem.custom_minimum_size = (Vector2(78, 70) if compact else Vector2(96, 88)) if photo != null else (Vector2(42,42) if compact else Vector2(64,64))
 	emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	emblem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
