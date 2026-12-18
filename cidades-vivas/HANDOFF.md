@@ -33,7 +33,16 @@ O dono achou o asfalto ainda ruim, viu ligações e partes do mapa incompletas e
 - **Fachada** (`facade.gdshader`). Peitoril de concreto embaixo da janela, sombra do recuo no alto e de um lado do vidro, reboco mais liso (a parede parecia empelotada de perto) e grão que some de longe.
 - `estradas_test`: sem leito 0, chão por cima 0, calçada no leito ~900 de 57 mil (sobra em curva fechada e em volta do balão). Triângulos das vias ~4.400 por célula.
 
-Ficou de fora: prédio que fica no meio de uma avenida cortada (o mapa assado tem a avenida interrompida ali; mudar exige assar de novo ou esconder o prédio em todos os sistemas) e os lotes vazios grandes entre os prédios (zoneamento do mapa assado).
+Ficou de fora: os lotes vazios grandes entre os prédios (zoneamento do mapa assado).
+
+### Terceira rodada: fins de rua emendados
+
+O dono pediu para arrumar os fins de rua (os balões no meio do quarteirão e a avenida cortada por prédio).
+
+- `tools/world/ligar_pontas.py` lê `vias.dat`, `predios.dat` e `relevo.dat` e grava `data/world/ligacoes.json` (roda sozinho em ~3 s e também no fim do `bake_world.py`). Pega pontas soltas de rua, avenida e viela da mesma classe. Pontas que se olham (até 35° cada) ligam em linha reta até 80 m (avenida 130, viela 40). Pontas lado a lado ou em L (o gerador às vezes deixa as duas mãos de uma avenida terminarem juntas) ligam numa curva até 50 m (avenida 70, viela 25), nunca mais fechada que a largura da via. Não liga por cima de água ou de outra via. Só tira prédio comum (casa, sobrado, prédio baixo, comércio, barraco, bloco, até 45 m de lado), até 4 (2 na curva); igreja, torre, palácio, posto e o resto barram a ligação, e viela não tira prédio nenhum. Hoje: 81 ligações (43 retas, 38 em curva) e 17 prédios tirados.
+- `WorldData._load_links`: `road(id)` já devolve a via com os pontos da ligação, a ponta emendada leva a marca nova `V_LINK` (8) e o `world_cell` não faz balão nem puxa raio nela. `roads_in_cell` inclui a via nas células por onde só a ligação passa. Os prédios tirados somem do índice de células (`_cell_ids`) e ficam com distrito 0 no buffer, então o plano cívico, o campo, a rotina e o mapa passam reto.
+- Árvore de rua e poste não nascem no leito de nenhuma via (nem da outra mão da própria via, na curva em U), e a calçada da via emendada corta onde cairia no asfalto da outra mão.
+- O resto das pontas soltas (~6.200) é fim de rua de verdade: nada da mesma classe na frente, ou só do outro lado de água ou de outra via. Continuam com balão de retorno.
 
 ## Entrega seguinte · save, celular, Maré Alta, minijogos
 

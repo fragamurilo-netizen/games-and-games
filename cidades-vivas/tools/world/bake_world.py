@@ -1300,6 +1300,11 @@ def main():
         img.save(args.preview)
         big = maprender.render_labeled(img, g, plan, src, meta)
         big.save(args.preview.replace(".png", "_nomes.png"))
+    # ---- fins de rua que dá para emendar (lê o que acabou de ser gravado)
+    if not args.rapido:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import ligar_pontas
+        ligar_pontas.main()
     log("pronto")
 
 

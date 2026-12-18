@@ -103,7 +103,7 @@ func _ready() -> void:
 			for ei in 2:
 				var ix := 0 if ei == 0 else rp.size() - 1
 				var e := rp[ix]
-				if not cell_rect.has_point(Vector2(e.x, e.z)) or (rf[ix] & 7) != 0:
+				if not cell_rect.has_point(Vector2(e.x, e.z)) or (rf[ix] & 15) != 0:
 					continue
 				var touch := false
 				for o: Dictionary in cr:

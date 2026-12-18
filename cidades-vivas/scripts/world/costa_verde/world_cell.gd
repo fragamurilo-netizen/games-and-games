@@ -404,7 +404,7 @@ func _join_dangling(roads: Array, near := Rect2()) -> void:
 			var idx := 0 if at_start else fl.size() - 1
 			if idx < 0 or idx >= fl.size():
 				continue
-			if (fl[idx] & (WorldData.V_JUNCTION | WorldData.V_BRIDGE | WorldData.V_TUNNEL)) != 0:
+			if (fl[idx] & (WorldData.V_JUNCTION | WorldData.V_BRIDGE | WorldData.V_TUNNEL | WorldData.V_LINK)) != 0:
 				continue
 			var e: Vector3 = ends[ei]
 			# só as pontas perto desta célula: o pedaço puxado só aparece em volta da ponta
@@ -706,6 +706,12 @@ func _road(rd: Dictionary, mine: bool) -> void:
 	# cruzamento (com um quadrado de ladrilho no meio dela) e atravessava a boca das ruas em T.
 	if city and sw > 0.0:
 		var own_id := int(rd["id"])
+		# via emendada em curva: a calçada de dentro pode cair no leito da outra mão da própria via
+		var linked := false
+		for f8 in fl:
+			if f8 & WorldData.V_LINK:
+				linked = true
+				break
 		for i in np - 1:
 			if ((fl[i] | fl[i + 1]) & (WorldData.V_BRIDGE | WorldData.V_TUNNEL)) != 0:
 				continue
@@ -718,7 +724,7 @@ func _road(rd: Dictionary, mine: bool) -> void:
 			var n1: Vector3 = normals[i + 1]
 			var sub := maxi(int(ceil(seglen / SUB_CALCADA)), 1)
 			# trecho sem outra via por perto: calçada inteira, sem perguntar pedaço por pedaço
-			var alone := not _other_road_near(p0, p1, own_id, hw + sw + 1.0)
+			var alone := not linked and not _other_road_near(p0, p1, own_id, hw + sw + 1.0)
 			# pedaços seguidos que ficam viram um só (até o passo do relevo), para não multiplicar triângulos
 			var run_max := maxi(1, int(step / (seglen / sub)))
 			for side: float in [-1.0, 1.0]:
@@ -733,6 +739,9 @@ func _road(rd: Dictionary, mine: bool) -> void:
 						for lat: float in [hw + 0.35, hw + sw * 0.5, hw + sw - 0.15]:
 							var q := c + nm * side * lat
 							if _road_hw_at(Vector2(q.x, q.z), own_id, 0.0, c.y) >= 0.0:
+								ok = 0
+								break
+							if linked and _on_own_far(pts, i, Vector2(q.x, q.z), hw):
 								ok = 0
 								break
 					if ok == 1 and not _owns(p0.lerp(p1, (s + 0.5) / sub)):
@@ -1052,7 +1061,7 @@ func _street_ends(pts: PackedVector3Array, fl: PackedByteArray, normals: Array, 
 	## meio-fio e calçada em volta; na avenida, ilha no meio). Se o balão bater em prédio, fecha
 	## em meia-lua do tamanho da rua, como antes.
 	for end_i in [0, pts.size() - 1]:
-		if (fl[end_i] & (WorldData.V_JUNCTION | WorldData.V_BRIDGE | WorldData.V_TUNNEL)) != 0:
+		if (fl[end_i] & (WorldData.V_JUNCTION | WorldData.V_BRIDGE | WorldData.V_TUNNEL | WorldData.V_LINK)) != 0:
 			continue
 		if not _owns(pts[end_i]):
 			continue
@@ -1398,6 +1407,9 @@ func _street_furniture(rd: Dictionary, pts: PackedVector3Array, fl: PackedByteAr
 					continue
 				if junction or rng.randf() < 0.25:
 					continue
+				# nem no leito de outra via (ou da outra mão desta, na ligação em curva)
+				if _road_hw_at(Vector2(tp.x, tp.z), -1, 0.8, tp.y) >= 0.0:
+					continue
 				var b := data.biome_at(tp.x, tp.z)
 				if b != WorldData.URBANO and b != WorldData.PARQUE:
 					continue
@@ -1498,6 +1510,17 @@ func _blocked(p: Vector3, clear: float, own := -1) -> bool:
 			return true
 	# leito de outra via (a do cruzamento ao lado, a que passa por trás do lote)
 	return _on_other_road(p2, own, 0.4)
+
+
+static func _on_own_far(pts: PackedVector3Array, i: int, q: Vector2, hw: float) -> bool:
+	## Cai no leito de um trecho da própria via longe do trecho i (a outra mão de uma ligação em U)?
+	for j in pts.size() - 1:
+		if absi(j - i) <= 2:
+			continue
+		var c := Geometry2D.get_closest_point_to_segment(q, Vector2(pts[j].x, pts[j].z), Vector2(pts[j + 1].x, pts[j + 1].z))
+		if c.distance_squared_to(q) < hw * hw:
+			return true
+	return false
 
 
 func _on_other_road(p2: Vector2, own: int, margin: float) -> bool:
@@ -1756,7 +1779,8 @@ func _street_poles(pts: PackedVector3Array, fl: PackedByteArray, normals: Array,
 				t += 2.5
 				continue
 			# no cruzamento em T a calçada de uma via encosta no leito da outra: poste ali fica no asfalto
-			if _on_other_road(lp2, own, 0.6):
+			# (a própria via conta: na ligação em curva a outra mão passa ao lado da calçada)
+			if _on_other_road(lp2, -1, 0.6):
 				t += 2.5
 				continue
 			var obj := pole_id

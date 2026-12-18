@@ -19,6 +19,7 @@ const F_URB := 128
 const V_JUNCTION := 1
 const V_BRIDGE := 2
 const V_TUNNEL := 4
+const V_LINK := 8          # ponta emendada em outra via por ligacoes.json (não é fim de rua)
 const BRIDGE_GRADE := 0.10
 
 ## classes de via (mesmos ids do assador)
@@ -55,6 +56,10 @@ var _vias_idx: Dictionary = {}
 var _pred: PackedByteArray
 var _pred_n := 0
 var _pred_idx: Dictionary = {}
+var _links: Dictionary = {}       # id da via -> [[ponta (0/1), PackedVector3Array a partir dela]]
+var _link_ends: Dictionary = {}   # id da via -> [pontas que recebem uma ligação]
+var _link_cells: Dictionary = {}  # Vector2i -> PackedInt32Array de vias que passam pela célula só pela ligação
+var _pred_cells: Dictionary = {}  # Vector2i -> ids da célula sem os prédios tirados do caminho
 var districts: Array = []
 var road_names: Array = []
 var _beach_idx: Dictionary = {}      # Vector2i da célula -> Array de pontos de praia (beira d'água)
@@ -89,6 +94,7 @@ func load_all() -> bool:
 	map_img.load_png_from_buffer(FileAccess.get_file_as_bytes(DIR + "mapa.dat"))
 	_load_vias()
 	_load_predios()
+	_load_links()
 	_index_areas()
 	_index_beaches()
 	wilds = Wilds.new()
@@ -132,7 +138,62 @@ func _load_predios() -> void:
 	_pred_idx = _read_index(_pred, 8 + _pred_n * 24)
 
 
+func _load_links() -> void:
+	## Fins de rua que o gerador deixou soltos e que dá para emendar (tools/world/ligar_pontas.py):
+	## a via a ganha os pontos da ligação até a ponta da via b, e os prédios que ficavam no meio saem.
+	_links.clear()
+	_link_ends.clear()
+	_link_cells.clear()
+	_pred_cells.clear()
+	if not FileAccess.file_exists(DIR + "ligacoes.json"):
+		return
+	var j = JSON.parse_string(FileAccess.get_file_as_string(DIR + "ligacoes.json"))
+	if not (j is Dictionary):
+		return
+	for l: Array in j.get("ligacoes", []):
+		var flat: Array = l[4]
+		var pts := PackedVector3Array()
+		for k in range(0, flat.size() - 2, 3):
+			pts.append(Vector3(float(flat[k]), float(flat[k + 1]), float(flat[k + 2])))
+		if pts.is_empty():
+			continue
+		var a := int(l[0])
+		var b := int(l[2])
+		if not _links.has(a):
+			_links[a] = []
+		_links[a].append([int(l[1]), pts])
+		if not _link_ends.has(b):
+			_link_ends[b] = []
+		_link_ends[b].append(int(l[3]))
+	var cells: Dictionary = j.get("celulas", {})
+	for key: String in cells:
+		var xz := key.split(",")
+		_link_cells[Vector2i(int(xz[0]), int(xz[1]))] = PackedInt32Array(cells[key])
+	var hide := {}
+	for id in j.get("sem_predio", []):
+		var i := int(id)
+		if i < 0 or i >= _pred_n:
+			continue
+		hide[i] = true
+		# distrito 0: o plano cívico e quem mais varre o predios.dat passa reto
+		_pred.encode_u16(8 + i * 24 + 18, 0)
+		var c := Vector2i(int(floor(_pred.decode_float(8 + i * 24) / CELL)), int(floor(_pred.decode_float(8 + i * 24 + 4) / CELL)))
+		for dx in range(-1, 2):
+			for dz in range(-1, 2):
+				_pred_cells[c + Vector2i(dx, dz)] = true
+	for c: Vector2i in _pred_cells.keys():
+		var keep := PackedInt32Array()
+		for i in _cell_ids(_pred_idx, c.x, c.y):
+			if not hide.has(i):
+				keep.append(i)
+		_pred_cells[c] = keep
+
+
 func _cell_ids(idx: Dictionary, cx: int, cz: int) -> PackedInt32Array:
+	if not _pred_cells.is_empty() and is_same(idx, _pred_idx):
+		var k := Vector2i(cx, cz)
+		if _pred_cells.has(k) and _pred_cells[k] is PackedInt32Array:
+			return _pred_cells[k]
 	var c := cx - int(idx["cx0"])
 	var r := cz - int(idx["cz0"])
 	if c < 0 or r < 0 or c >= int(idx["cols"]) or r >= int(idx["rows"]):
@@ -367,8 +428,12 @@ static func road_blend(rd: Dictionary, x: float, z: float, hh: float) -> float:
 
 func roads_in_cell(cx: int, cz: int) -> Array:
 	var out: Array = []
-	for id in _cell_ids(_vias_idx, cx, cz):
+	var ids := _cell_ids(_vias_idx, cx, cz)
+	for id in ids:
 		out.append(road(id))
+	for id in _link_cells.get(Vector2i(cx, cz), PackedInt32Array()):
+		if not ids.has(id):
+			out.append(road(id))
 	return out
 
 
@@ -387,6 +452,26 @@ func road(id: int) -> Dictionary:
 		pts[i] = Vector3(_vias.decode_float(q), _vias.decode_float(q + 8), _vias.decode_float(q + 4))
 		fl[i] = _vias.decode_u8(q + 12)
 		q += 13
+	if _link_ends.has(id) and n > 0:
+		for e: int in _link_ends[id]:
+			fl[0 if e == 0 else n - 1] |= V_LINK
+	if _links.has(id) and n > 0:
+		for lk: Array in _links[id]:
+			var lp: PackedVector3Array = lk[1]
+			if int(lk[0]) == 0:
+				var head := PackedVector3Array()
+				var hf := PackedByteArray()
+				for k in range(lp.size() - 1, -1, -1):
+					head.append(lp[k])
+					hf.append(V_LINK if k == lp.size() - 1 else 0)
+				head.append_array(pts)
+				hf.append_array(fl)
+				pts = head
+				fl = hf
+			else:
+				for k in lp.size():
+					pts.append(lp[k])
+					fl.append(V_LINK if k == lp.size() - 1 else 0)
 	var hw: float = HALF_WIDTH[cls]
 	if cls == PISTA_AVIAO and wd > 0:
 		hw = wd * 0.5

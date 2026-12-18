@@ -150,6 +150,7 @@ estava pela metade (ver o `HANDOFF.md`).
 - [x] Mapa inteiro: meio-fio, faixa de pedestre antes da esquina e calçada que muda de lote em lote (cimento, pedra portuguesa ou ladrilho). A calçada segue até a boca do cruzamento; ponta solta liga na via vizinha ou fecha em meia-lua
 - [x] Mapa inteiro: rua inteira em qualquer célula carregada (cada pedaço sai na célula onde fica, seguindo o relevo dela), calçada que para na boca de cada via sem entrar no asfalto e faixa de pedestre logo depois da rua de cruzamento (`estradas_test`)
 - [x] Asfalto sem emenda de cor, pintura que não atravessa o cruzamento, rua que para perto de outra segue até ela e rua sem saída com balão de retorno (`estradas_test`)
+- [x] Fins de rua emendados: pontas da mesma rua ou avenida que o mapa deixou soltas ligam em reta ou em curva, sem os prédios que ficavam no caminho (`tools/world/ligar_pontas.py`, `data/world/ligacoes.json`)
 - [x] Torres do mapa com embasamento de lojas, recuo nos andares de cima e coroa; marquise na portaria dos prédios
 - [x] Qualidade leve por padrão (média): 3D em resolução menor com FSR, sombra e plantas até uma distância por nível
 - [x] Favela densa: barracos colados em becos tortos, puxadinho, laje aberta, quartinho, caixa d'água azul, vergalhão, varal, antena, churrasqueira e fiação emaranhada com gato
