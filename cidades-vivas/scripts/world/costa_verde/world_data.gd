@@ -543,3 +543,209 @@ func place_name(p: Vector3) -> String:
 
 func is_water(x: float, z: float) -> bool:
 	return (flags_at(x, z) & F_AGUA) != 0 or biome_at(x, z) == OCEANO
+
+
+## Onde o jogador pode ficar em pé em (x, z): fora de prédio, acima da água e do relevo.
+## Se o clique cai dentro de um prédio, no mar ou num barranco, anda até a calçada, a ponte
+## ou o chão seco mais perto. A altura já vem com folga para não nascer dentro da malha.
+func safe_stand(x: float, z: float) -> Vector3:
+	var margin := 25.0
+	var x1 := x0 + float(w) * res - margin
+	var z1 := z0 + float(h) * res - margin
+	x = clampf(x, x0 + margin, x1)
+	z = clampf(z, z0 + margin, z1)
+	var bcache := {}
+	var dcache := {}
+	var deck := _deck_point(x, z, dcache)
+	if deck != Vector3.INF:
+		return deck
+	var direct := _try_stand(x, z, bcache)
+	if direct != Vector3.INF:
+		return direct
+	var wet := is_water(x, z) or height(x, z) < sea_level + 0.35
+	var max_r := 640.0 if wet else 72.0
+	var step := 18.0 if wet else 6.0
+	var best := Vector3.INF
+	var best_d := 1.0e9
+	var soft := Vector3.INF
+	var soft_s := 99.0
+	var r := step
+	while r <= max_r:
+		var n := maxi(int(ceil(TAU * r / step)), 8)
+		var hit := false
+		for i in n:
+			var ang := TAU * float(i) / float(n)
+			var px := clampf(x + cos(ang) * r, x0 + margin, x1)
+			var pz := clampf(z + sin(ang) * r, z0 + margin, z1)
+			var on_deck := _deck_point(px, pz, dcache)
+			if on_deck != Vector3.INF:
+				var dd := Vector2(on_deck.x - x, on_deck.z - z).length()
+				if dd < best_d:
+					best_d = dd
+					best = on_deck
+					hit = true
+				continue
+			var pushed := _push_buildings(px, pz, bcache)
+			if pushed == Vector2.INF:
+				continue
+			if is_water(pushed.x, pushed.y) or height(pushed.x, pushed.y) < sea_level + 0.3:
+				continue
+			var sl := _slope(pushed.x, pushed.y)
+			var cand := _stand_y(pushed.x, pushed.y)
+			var dist := Vector2(cand.x - x, cand.z - z).length()
+			if sl <= 1.05 and dist < best_d:
+				best_d = dist
+				best = cand
+				hit = true
+			elif sl < soft_s:
+				soft_s = sl
+				soft = cand
+		if hit:
+			return best
+		r += step
+	if soft != Vector3.INF:
+		return soft
+	var out := _push_buildings(x, z, bcache)
+	if out != Vector2.INF and not is_water(out.x, out.y):
+		return _stand_y(out.x, out.y)
+	return _stand_y(x, z)
+
+
+func _try_stand(x: float, z: float, bcache: Dictionary) -> Vector3:
+	if is_water(x, z) or height(x, z) < sea_level + 0.3:
+		return Vector3.INF
+	var p := _push_buildings(x, z, bcache)
+	if p == Vector2.INF:
+		return Vector3.INF
+	if is_water(p.x, p.y) or height(p.x, p.y) < sea_level + 0.3:
+		return Vector3.INF
+	if _slope(p.x, p.y) > 1.05:
+		return Vector3.INF
+	return _stand_y(p.x, p.y)
+
+
+func _stand_y(x: float, z: float) -> Vector3:
+	## Folga sobre o relevo. A malha da célula é linear entre amostras de 5 m: o ponto mais alto
+	## ali por perto cobre o triângulo, sem içar o jogador morro acima.
+	var base := height(x, z)
+	var top := base
+	for o: Vector2 in [Vector2(3, 0), Vector2(-3, 0), Vector2(0, 3), Vector2(0, -3), Vector2(3, 3), Vector2(-3, 3)]:
+		top = maxf(top, height(x + o.x, z + o.y))
+	top = minf(top, base + 3.0)
+	return Vector3(x, top + 0.55, z)
+
+
+func _slope(x: float, z: float) -> float:
+	var e := 3.0
+	var dx := height(x + e, z) - height(x - e, z)
+	var dz := height(x, z + e) - height(x, z - e)
+	return Vector2(dx, dz).length() / (e * 2.0)
+
+
+func _push_buildings(x: float, z: float, cache: Dictionary) -> Vector2:
+	## Empurra para fora da planta do prédio (a caixa de colisão é o retângulo w × d).
+	var p := Vector2(x, z)
+	for _attempt in 5:
+		var bd := _hit_building(p.x, p.y, 1.25, cache)
+		if bd.is_empty():
+			return p
+		var rot: float = bd["rot"]
+		var ax := Vector2(cos(rot), -sin(rot))
+		var az := Vector2(sin(rot), cos(rot))
+		var off := p - Vector2(float(bd["x"]), float(bd["z"]))
+		var lx := off.dot(ax)
+		var lz := off.dot(az)
+		var hw := float(bd["w"]) * 0.5 + 1.45
+		var hd := float(bd["d"]) * 0.5 + 1.45
+		if hw - absf(lx) <= hd - absf(lz):
+			lx = hw if lx >= 0.0 else -hw
+		else:
+			lz = hd if lz >= 0.0 else -hd
+		p = Vector2(float(bd["x"]), float(bd["z"])) + ax * lx + az * lz
+	if _hit_building(p.x, p.y, 0.9, cache).is_empty():
+		return p
+	return Vector2.INF
+
+
+func _hit_building(x: float, z: float, margin: float, cache: Dictionary) -> Dictionary:
+	var cx := int(floor(x / CELL))
+	var cz := int(floor(z / CELL))
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			for bd: Dictionary in _cached_buildings(cx + dx, cz + dz, cache):
+				if _in_footprint(bd, x, z, margin):
+					return bd
+	return {}
+
+
+func _cached_buildings(cx: int, cz: int, cache: Dictionary) -> Array:
+	var key := Vector2i(cx, cz)
+	if cache.has(key):
+		return cache[key]
+	var got: Array = buildings_in_cell(cx, cz)
+	cache[key] = got
+	return got
+
+
+func _in_footprint(bd: Dictionary, x: float, z: float, margin: float) -> bool:
+	var rot: float = bd["rot"]
+	var ax := Vector2(cos(rot), -sin(rot))
+	var az := Vector2(sin(rot), cos(rot))
+	var off := Vector2(x - float(bd["x"]), z - float(bd["z"]))
+	return absf(off.dot(ax)) < float(bd["w"]) * 0.5 + margin and absf(off.dot(az)) < float(bd["d"]) * 0.5 + margin
+
+
+func _deck_point(x: float, z: float, cache: Dictionary) -> Vector3:
+	## Em cima do tabuleiro, se (x, z) cai numa ponte. O relevo aí embaixo é rio ou vão.
+	var cx := int(floor(x / CELL))
+	var cz := int(floor(z / CELL))
+	var best_d := 1.0e9
+	var by := 0.0
+	var found := false
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			for seg: Array in _bridge_segs(cx + dx, cz + dz, cache):
+				var a: Vector3 = seg[0]
+				var b: Vector3 = seg[1]
+				var hw: float = seg[2]
+				var abx := b.x - a.x
+				var abz := b.z - a.z
+				var l2 := abx * abx + abz * abz
+				if l2 < 1.0e-4:
+					continue
+				var t := clampf(((x - a.x) * abx + (z - a.z) * abz) / l2, 0.0, 1.0)
+				var d2 := (x - (a.x + abx * t)) * (x - (a.x + abx * t)) + (z - (a.z + abz * t)) * (z - (a.z + abz * t))
+				var lim := hw + 0.8
+				if d2 < lim * lim and d2 < best_d:
+					best_d = d2
+					by = lerpf(a.y, b.y, t)
+					found = true
+	if not found:
+		return Vector3.INF
+	return Vector3(x, by + 0.55, z)
+
+
+func _bridge_segs(cx: int, cz: int, cache: Dictionary) -> Array:
+	var key := Vector2i(cx, cz)
+	if cache.has(key):
+		return cache[key]
+	var out: Array = []
+	for rd: Dictionary in roads_in_cell(cx, cz):
+		var pts: PackedVector3Array = rd["pts"]
+		var fl: PackedByteArray = rd["flags"]
+		var bridge := false
+		for i in pts.size() - 1:
+			if (fl[i] & V_BRIDGE) != 0 and (fl[i + 1] & V_BRIDGE) != 0:
+				bridge = true
+				break
+		if not bridge:
+			continue
+		var use := pts
+		if not PROFILED.has(int(rd["cls"])):
+			use = anchor_bridges(pts, fl)
+		var hw: float = rd["hw"]
+		for i in use.size() - 1:
+			if (fl[i] & V_BRIDGE) != 0 and (fl[i + 1] & V_BRIDGE) != 0:
+				out.append([use[i], use[i + 1], hw])
+	cache[key] = out
+	return out

@@ -1949,3 +1949,81 @@ func _sell_fish() -> void:
 	var v := fishing.sell_all()
 	Game.add_money(v)
 	game.hud.toast("Vendeu %d peixe(s)  +R$ %d" % [n, v], "dinheiro")
+
+
+## Sai de carro, táxi, cavalo, prancha, pesca ou de dentro de um móvel antes de um teleporte.
+## O mapa chama isto e em seguida coloca o jogador no destino.
+func release_for_teleport() -> void:
+	binoculars = false
+	aim = false
+	_thrown_t = 0.0
+	_groom_t = 0.0
+	if carrying:
+		_drop()
+	match mode:
+		DRIVE:
+			_exit_vehicle(true)
+		TAXI:
+			_force_leave_taxi()
+		RIDE:
+			_dismount()
+		SURF:
+			_leave_surf()
+		FISH:
+			_stop_fishing()
+		USE, SLEEP:
+			_stop_use()
+		FALLEN:
+			_fall_t = 0.0
+			_fall_getup = false
+			mode = FOOT
+			anim.set_pose("em_pe", 0.2)
+	if mode != FOOT:
+		_force_on_foot()
+	velocity = Vector3.ZERO
+	_riding = false
+	if body:
+		body.visible = true
+		if _body_rest != Transform3D():
+			body.transform = _body_rest
+		else:
+			body.position = Vector3.ZERO
+			body.rotation = Vector3.ZERO
+	_collide(true)
+	if game and game.camera:
+		game.camera.set_target(self)
+
+
+func _force_leave_taxi() -> void:
+	if is_instance_valid(_taxi) and game.traffic:
+		game.traffic.free_taxi(_taxi)
+	taxi_menu.emit(false, [])
+	_arrival_fare = 0
+	_taxi = null
+	_taxi_dest = Vector3.ZERO
+	mode = FOOT
+	if body:
+		body.visible = true
+	_collide(true)
+	if game.camera:
+		game.camera.set_target(self)
+
+
+func _force_on_foot() -> void:
+	if is_instance_valid(vehicle):
+		vehicle.set_mode(Vehicle.PARKED)
+		vehicle.velocity = Vector3.ZERO
+		vehicle.speed = 0.0
+		vehicle.driver_id = -1
+	vehicle = null
+	if is_instance_valid(_taxi) and game.traffic:
+		game.traffic.free_taxi(_taxi)
+	_taxi = null
+	_taxi_dest = Vector3.ZERO
+	taxi_menu.emit(false, [])
+	if is_instance_valid(horse):
+		if horse.threw_rider.is_connected(_on_thrown):
+			horse.threw_rider.disconnect(_on_thrown)
+		horse.dismount()
+	horse = null
+	mode = FOOT

@@ -322,12 +322,16 @@ static func cell_of(p: Vector3) -> Vector2i:
 
 func preload_around(p: Vector3, radius := 1) -> void:
 	## Monta já (sem thread) as células em volta de p; usado no começo e no teletransporte.
+	## Se a célula já está na fila da thread, espera e monta agora: senão o jogador cai no vazio.
 	focus = p
 	var c0 := cell_of(p)
 	for dz in range(-radius, radius + 1):
 		for dx in range(-radius, radius + 1):
 			var k := c0 + Vector2i(dx, dz)
-			if cells.has(k) or _tasks.has(k):
+			if cells.has(k):
+				continue
+			if _tasks.has(k):
+				_claim_cell(k)
 				continue
 			var t := Time.get_ticks_usec()
 			var wc := WorldCell.build(data, veg, k.x, k.y)
@@ -335,6 +339,29 @@ func preload_around(p: Vector3, radius := 1) -> void:
 			stats["ms_build"] += (Time.get_ticks_usec() - t) / 1000.0
 			_instantiate(k, wc, mm)
 	_update_far_hole(c0)
+
+
+func _claim_cell(k: Vector2i) -> void:
+	## A thread desta célula já foi pedida: espera o resultado e vira nó agora.
+	if not _tasks.has(k):
+		return
+	WorkerThreadPool.wait_for_task_completion(_tasks[k])
+	_tasks.erase(k)
+	var found: Array = []
+	_mutex.lock()
+	var keep: Array = []
+	for item in _done:
+		var row: Array = item
+		var ik: Vector2i = row[0]
+		if ik == k:
+			if found.is_empty():
+				found = row
+		else:
+			keep.append(item)
+	_done = keep
+	_mutex.unlock()
+	if not found.is_empty() and not cells.has(k):
+		_instantiate(k, found[1], found[2])
 
 
 func _process(_delta: float) -> void:
