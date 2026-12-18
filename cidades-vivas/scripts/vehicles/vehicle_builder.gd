@@ -50,6 +50,34 @@ class Parts:
 	var seats: Array = []
 	var crank: Node3D             # bicicleta: pedivela com os pedais (gira com a pedalada)
 	var bars: Node3D              # bicicleta: guidão e garfo (esterçam)
+	var light_nodes: Array = []   # malhas dobradas (VehicleFold) com farol ou lanterna
+
+	## Acende farol e freio deste veículo: nos materiais próprios (peça não dobrada) e nos
+	## parâmetros por instância das malhas dobradas.
+	func set_lights(head_e: float, brake_e: float) -> void:
+		if head_mat:
+			head_mat.emission_energy_multiplier = head_e
+		if brake_mat:
+			brake_mat.emission_energy_multiplier = brake_e
+		for n: Variant in light_nodes:
+			if is_instance_valid(n):
+				(n as GeometryInstance3D).set_instance_shader_parameter("head_energy", head_e)
+				(n as GeometryInstance3D).set_instance_shader_parameter("brake_energy", brake_e)
+
+	## Pó e barro deste veículo (0 = limpo, 1 = bem sujo): parâmetro por instância do material
+	## dobrado em todas as malhas, menos as rodas (que giram).
+	func set_dirt(amount: float) -> void:
+		var skip := {}
+		for w: Node in wheels:
+			for c in w.get_children():
+				skip[c] = true
+		_set_dirt(root, amount, skip)
+
+	func _set_dirt(n: Node, amount: float, skip: Dictionary) -> void:
+		if n is MeshInstance3D and not skip.has(n):
+			(n as MeshInstance3D).set_instance_shader_parameter("dirt", amount)
+		for c in n.get_children():
+			_set_dirt(c, amount, skip)
 
 
 static func build(def: Dictionary, color: Color, extra := {}) -> Parts:

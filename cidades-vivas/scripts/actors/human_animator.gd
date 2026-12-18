@@ -65,6 +65,18 @@ var _var := 0.0                # variação pessoal (cada um mexe um pouco difer
 var talking := false           # mexe a boca (além das poses de conversa)
 var smile := 0.0               # -1 (bravo/triste) .. 1 (sorriso)
 var face_on := true            # longe da câmera dá para desligar
+## Nível de detalhe (quem chama escolhe pela distância e pela tela): 0 = todo quadro, com rosto e
+## dedos; 1 = todo quadro, sem rosto; 2 = a cada 2 quadros; 3 = a cada 3; 4 = fora da tela, a cada
+## 8. O tempo dos quadros pulados é somado, então passo, fala e ação não atrasam.
+var lod := 0
+const LOD_EVERY := [1, 1, 2, 3, 8]
+## Sem rosto, a camada do rosto e das mãos ainda roda quando a mão fecha (arma, soco, volante,
+## guidão) ou o corpo está caído (olho fechado).
+const HAND_POSES := ["brigar", "guarda", "car_driver", "dirigir", "pedalar", "pedalar_em_pe", "bike_parado",
+	"morto", "morto_brucos", "desmaiado", "dormir", "deitado_dormindo", "agonia"]
+var _lod_acc := 0.0
+var _lod_n := 0
+var _face_rested := true       # rosto voltou ao neutro quando a camada do rosto desligou
 var _blink_in := 2.0
 var _blink_t := -1.0
 var _gaze := Vector2.ZERO
@@ -89,6 +101,7 @@ func setup(skeleton: Skeleton3D, proportions: Dictionary, seed_v: int) -> void:
 		_cur_rot[i] = Quaternion.IDENTITY
 		_from_rot[i] = Quaternion.IDENTITY
 	_blink_in = 1.0 + _var * 4.0
+	_lod_n = seed_v % 8            # espalha quem pula quadro (não todo mundo no mesmo quadro)
 	if j.has("child_w"):
 		var g := B.joint_positions(j)
 		for k in 2:
@@ -174,6 +187,14 @@ func play_action(a: String, side := 1.0, length := -1.0) -> void:
 
 
 func update(delta: float) -> void:
+	var every: int = LOD_EVERY[clampi(lod, 0, LOD_EVERY.size() - 1)]
+	_lod_acc += delta
+	_lod_n += 1
+	if _lod_n < every:
+		return
+	delta = minf(_lod_acc, 0.25)
+	_lod_acc = 0.0
+	_lod_n = 0
 	t += delta
 	pose_t += delta
 	var stride := 0.0
@@ -202,7 +223,29 @@ func update(delta: float) -> void:
 		sk.set_bone_pose_rotation(i, rots[i])
 	sk.set_bone_pose_position(B.RAIZ, _rest_root + root)
 	if face_on and sk.get_bone_count() >= B.Bn.TOTAL:
-		_face_layer(delta)
+		if lod == 0 or _grip > 0.0 or hold != "" or aiming or action == "soco" or pose in HAND_POSES:
+			_face_layer(delta)
+			_face_rested = false
+		elif not _face_rested:
+			_face_rest_pose()
+
+
+## Rosto neutro (pálpebra aberta, olhar à frente, boca fechada) quando a camada do rosto desliga
+## longe da câmera: a pose refaz o corpo a cada atualização, mas os ossos do rosto ficariam
+## parados no meio de uma piscada ou de uma sílaba.
+func _face_rest_pose() -> void:
+	var Bn = B.Bn
+	_face_rested = true
+	for b: int in [Bn.PALPEBRA_E, Bn.PALPEBRA_D, Bn.OLHO_E, Bn.OLHO_D, Bn.MANDIBULA]:
+		sk.set_bone_pose_rotation(b, Quaternion.IDENTITY)
+	for b: int in _face_rest:
+		sk.set_bone_pose_position(b, _face_rest[b] as Vector3)
+	# mandíbula suavizada e fala no shader da boca (nas versões que têm)
+	if get("_jaw") != null:
+		set("_jaw", 0.0)
+	var mesh: Variant = get("_mesh")
+	if mesh is MeshInstance3D:
+		(mesh as MeshInstance3D).set_instance_shader_parameter("speech", 0.0)
 
 
 ## Camada do rosto e das mãos: as pálpebras piscam, os olhos passeiam (e acompanham o giro da
