@@ -310,24 +310,14 @@ func _rank_number(pos: int, mine: bool) -> Label:
 	return l
 
 
-## "Subiu 2", "Desceu 1" ou "Novo" desde a semana anterior (vazio se ficou parado).
+## A setinha de quanto andou desde a semana anterior (3.35: triângulo e número no lugar de
+## "Subiu 2"); vazio se ficou parado.
 func _move_label(w: GameWorld, f: Fighter) -> Control:
-	var m := Rankings.move(w, f)
-	var txt := ""
-	var col := UIColors.DIM
-	if m == Rankings.MOVE_NEW:
-		txt = "Novo"
-		col = UIColors.ACCENT
-	elif m > 0:
-		txt = "Subiu %d" % m
-		col = UIColors.GREEN
-	elif m < 0:
-		txt = "Desceu %d" % -m
-		col = UIColors.RED
-	var l := UIKit.label(txt, "Caps")
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	l.add_theme_color_override(&"font_color", UIColors.ink(col))
-	return l
+	var mv := AthleteKit.rank_move(w, f, 20)
+	if mv == null:
+		return UIKit.label("", "Caps")
+	mv.alignment = BoxContainer.ALIGNMENT_END
+	return mv
 
 
 func _open(w: GameWorld, f: Fighter, challenger: Fighter) -> void:

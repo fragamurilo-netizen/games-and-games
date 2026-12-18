@@ -330,6 +330,10 @@ static func ink_card(build: Callable, sep: int = 10) -> PanelContainer:
 	sb.content_margin_bottom = 20
 	sb.border_color = UIColors.L_RED
 	sb.border_width_top = 0
+	# 3.35: o canto de cima à direita chanfrado, como o dos cartões.
+	sb.corner_radius_top_right = UITokens.CUT_LG
+	sb.corner_detail = 1
+	sb.anti_aliasing = true
 	p.add_theme_stylebox_override(&"panel", sb)
 	ink_bg = sb.bg_color
 	build.call(v)
@@ -708,7 +712,7 @@ static func tabs(items: Array, selected: String, cb: Callable) -> HBoxContainer:
 static func segment(items: Array, selected: String, cb: Callable) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.theme_type_variation = "Segment"
-	var h := hbox(4)
+	var h := hbox(6)
 	var g := ButtonGroup.new()
 	for it: Array in items:
 		var b := Button.new()
@@ -826,11 +830,16 @@ static func date_block(week: int, on_ink: bool = false, accent: Color = Color(0,
 	else:
 		sb.bg_color = UIColors.INK if UIColors.light else UIColors.SURFACE_3
 		sb.border_color = UIColors.L_RED
-		sb.border_width_left = 3
+		sb.border_width_top = 4
 	sb.content_margin_left = 8
 	sb.content_margin_right = 8
 	sb.content_margin_top = 4
 	sb.content_margin_bottom = 6
+	if not on_ink:
+		# 3.35: o bloco da data com o canto de baixo cortado, como um ingresso.
+		sb.corner_radius_bottom_right = UITokens.CUT_LG
+		sb.corner_detail = 1
+		sb.anti_aliasing = true
 	p.add_theme_stylebox_override(&"panel", sb)
 	var v := vbox(-6)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE

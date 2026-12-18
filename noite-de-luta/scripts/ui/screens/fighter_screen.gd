@@ -237,27 +237,8 @@ const RATING_NAMES := ["Em pé", "Agarrada", "Físico"]
 func _ratings(f: Fighter) -> Control:
 	var row := UIKit.hbox(UITokens.S2)
 	var lvl := f.level()
-	var ovr := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = UIColors.attr_color(lvl)
-	sb.content_margin_left = 14
-	sb.content_margin_right = 14
-	sb.content_margin_top = 6
-	sb.content_margin_bottom = 8
-	ovr.add_theme_stylebox_override(&"panel", sb)
-	var ov := UIKit.vbox(0)
-	var on := UIKit.label(str(lvl), "Big")
-	on.add_theme_font_override(&"font", DataTable.tabular_font())
-	on.add_theme_color_override(&"font_color", OrgLook.ink_on(sb.bg_color))
-	on.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ov.add_child(on)
-	var og := UIKit.label("Geral", "Caps")
-	og.uppercase = true
-	og.add_theme_color_override(&"font_color", OrgLook.ink_on(sb.bg_color))
-	og.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ov.add_child(og)
-	ovr.add_child(ov)
-	row.add_child(ovr)
+	# 3.35: a geral no octógono de metal (ouro, prata ou bronze), como a carta de um jogo de luta.
+	row.add_child(OvrBadge.make(lvl, 104))
 	for i in Fighter.GROUPS.size():
 		var val := f.avg((Fighter.GROUPS[i] as Array)[1])
 		var col := UIKit.vbox(2)
@@ -270,7 +251,7 @@ func _ratings(f: Fighter) -> Control:
 		num.add_theme_font_override(&"font", DataTable.tabular_font())
 		num.add_theme_color_override(&"font_color", FightKit.level_color(val))
 		col.add_child(num)
-		col.add_child(UIKit.bar(val, 100.0, UIColors.attr_color(val), 6))
+		col.add_child(OvrBadge.segments(val, 8))
 		row.add_child(col)
 	return row
 
@@ -288,17 +269,7 @@ func _form(w: GameWorld, f: Fighter) -> Control:
 	cap.custom_minimum_size.x = 74
 	row.add_child(cap)
 	for r in res:
-		var box := PanelContainer.new()
-		var st := StyleBoxFlat.new()
-		st.bg_color = UIColors.L_GREEN if r == "V" else (UIColors.L_LOSS if r == "D" else UIColors.L_DIM)
-		box.add_theme_stylebox_override(&"panel", st)
-		box.custom_minimum_size = Vector2(34, 34)
-		var l := UIKit.label(r if r in ["V", "D", "E"] else "–", "Caps")
-		l.add_theme_color_override(&"font_color", Color.WHITE)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		box.add_child(l)
-		row.add_child(box)
+		row.add_child(AthleteKit.result_square(r, 34))
 	return row
 
 
@@ -1005,7 +976,8 @@ func _fight_row(w: GameWorld, hst: Dictionary) -> Control:
 	var v := UIKit.vbox(6)
 	var res := String(hst["res"])
 	var top := UIKit.hbox(UITokens.S2)
-	top.add_child(AthleteKit.result_tag(res))
+	# 3.35: o resultado num quadradinho chapado com a letra (V, D, E), como na forma da ficha.
+	top.add_child(AthleteKit.result_square(res, 32))
 	# 3.31: a etiqueta diz qual cinturão (categoria, interino, BMF): a disputa numa categoria
 	# vizinha não se confunde com as defesas na dele.
 	var belt := BeltBook.tag(w, hst)

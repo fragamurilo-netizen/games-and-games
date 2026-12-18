@@ -20,9 +20,15 @@ func refresh() -> void:
 		UIKit.menu_row("trophy", "Legado da liga", "", func(): UIManager.push("legacy")),
 		UIKit.menu_row("bolt", "Rivalidades", "Quem não se suporta, e por quê", func(): UIManager.push("rivalidade")),
 		UIKit.menu_row("globe", "Organizações do mundo", "Circuitos, promoções e os cinturões de cada casa", func(): UIManager.push("competicao"))]))
-	for d: Dictionary in Promotions.divisions(w):
-		var div := String(d["id"])
-		c.add_child(_division(w, div))
+	var divs := Promotions.divisions(w)
+	if UILayout.columns_for(content_width(), 2) <= 1:
+		# No celular (uma coluna) as três primeiras categorias saem na hora e o resto chega nos
+		# quadros seguintes: a tela abria em 70 a 85 ms montando as 13 de uma vez (3.35).
+		var first := divs.size() if int(get_meta(&"scroll_y", 0)) > 200 else 3
+		UIKit.fill_rows(c, divs.size(), func(i: int) -> Control: return _division(w, String(divs[i]["id"])), first, 2)
+		return
+	for d: Dictionary in divs:
+		c.add_child(_division(w, String(d["id"])))
 	columnize(c, 1, 2)
 
 

@@ -113,11 +113,17 @@ func _bulletin(w: GameWorld, b: Bout, s: Dictionary) -> Control:
 		face.tooltip_text = face.accessibility_name
 		face.set_meta(&"studio_fighter", fid)
 		face.set_meta(&"studio_won", winner == fid)
+		# 3.35: depois da noite, a setinha de quanto ele andou no ranking (só na semana mais nova:
+		# a comparação é com o ranking de antes da última virada).
+		if _wk >= w.week - 1:
+			var mv := AthleteKit.rank_move(w, f, 20)
+			if mv != null:
+				row.add_child(mv)
 		if winner == fid:
 			face.accessibility_name += " · "+I18n.t("Vitória")
-			var won: Label = _studio().badge(row, s, I18n.t("V"), "gain")
-			won.tooltip_text = I18n.t("Vitória")
-			won.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(AthleteKit.result_square("V", 40))
+		elif winner >= 0:
+			row.add_child(AthleteKit.result_square("D", 40))
 	var method := String(b.result.get("method", ""))
 	var detail := AthleteKit.method_text(String(b.result.get("detail", "")), method)
 	if Report.voided(b): detail = I18n.t("Sem resultado")

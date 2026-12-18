@@ -1,5 +1,16 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 154 de 18/12/2026 — CagePulse MMA 3.36.0 (versionCode 182) — Mais rápido e menus com cara de jogo
+
+- Virar a semana no Mundo real como presidente do UFC: média de 1.133 para 848 ms e pior semana de 3.315 para 1.131 ms (12 semanas, servidor sem GPU). O cinturão BMF montava o passado inteiro dos 1.600 atletas na primeira semana só para achar a linhagem; agora só olha quem tem vitória BMF no arquivo de lutas de verdade (`Bmf._won_real_bmf`). A linhagem saiu igual, campo a campo. `Development.week` calcula a idade uma vez por lutador.
+- Telas que abrem montando só o que aparece primeiro (`UIKit.fill_rows` ou montagem no quadro seguinte): Início de 82 para 35 ms, Cinturões de 82 para 20 ms e Títulos de 74 para 28 ms para montar (`tools/screens_perf.gd`). Recordes do legado também vão por partes.
+- Tema: cartões com canto cortado (`corner_detail = 1`, `UITokens.CUT_*`), filtros em plaquinhas cinza com a escolhida preta, data do evento com faixa vermelha em cima, remetente da caixa de entrada em caixa alta. `tools/build_theme.gd` refeito.
+- Ficha: nota geral num octógono de metal (ouro a partir de 85, prata a partir de 75, bronze abaixo; `OvrBadge`), barras de atributo em 10 segmentos, forma e histórico em quadradinhos chapados com V, D ou E (`AthleteKit.result_square`).
+- Depois do evento, o boletim de resultados e a coluna Mov. do ranking mostram a setinha de quanto o lutador subiu ou caiu (`AthleteKit.rank_move`, lê `Rankings.move`). O top 15 é painel e mexe pouco, então a setinha aparece só em quem mudou de verdade.
+- Diretório de organizações: as promoções nacionais viraram a mesma lista das ligas (escudo, país, ano e sede).
+- Ferramentas novas: `tools/ufc_save_dump.gd` (cria a carreira de presidente do UFC no Mundo real, mede a semana com `--prof` e grava o save para o `screens_perf`) e `tools/leagues_shots_runner.gd` (fotos do diretório, do circuito e da ficha de quem é de outra liga).
+- Nada muda regra de luta, ranking ou save. Não testado em aparelho Android.
+
 ## Rodada 152 de 17/12/2026 — CagePulse MMA 3.34.3 (versionCode 180) — Navegação, resultados e galeria
 
 - A central de resultados lista a semana inteira num boletim por luta: os dois corners, luta principal, categoria, rounds, revanche e peso combinado, com round, tempo, método e os cartões dos juízes. Empate e luta anulada não marcam vencedor. O replay da CagePulse TV fica no próprio boletim. A lista monta primeiro o que cabe na tela.

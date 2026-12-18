@@ -154,8 +154,14 @@ content_margin_top = 16.0
 content_margin_right = 18.0
 content_margin_bottom = 16.0
 bg_color = Color(0.09019608, 0.09019608, 0.09019608, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.16470589, 0.16470589, 0.16470589, 1)
+corner_radius_top_right = 14
+corner_radius_bottom_right = 9
 corner_detail = 1
-anti_aliasing = false
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_6jw0q"]
 content_margin_left = 16.0
@@ -179,8 +185,9 @@ content_margin_bottom = 18.0
 bg_color = Color(0.09019608, 0.09019608, 0.09019608, 1)
 border_width_left = 6
 border_color = Color(1, 0.3529412, 0.3529412, 1)
+corner_radius_top_right = 14
+corner_radius_bottom_right = 9
 corner_detail = 1
-anti_aliasing = false
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_44y03"]
 content_margin_left = 16.0
@@ -318,7 +325,7 @@ content_margin_left = 16.0
 content_margin_top = 6.0
 content_margin_right = 16.0
 content_margin_bottom = 6.0
-bg_color = Color(0.76862746, 0.039215688, 0.039215688, 1)
+bg_color = Color(0.8235294, 0.039215688, 0.039215688, 1)
 corner_detail = 1
 anti_aliasing = false
 
@@ -561,8 +568,8 @@ content_margin_top = 18.0
 content_margin_right = 20.0
 content_margin_bottom = 18.0
 bg_color = Color(0.06666667, 0.06666667, 0.06666667, 1)
+corner_radius_top_right = 14
 corner_detail = 1
-anti_aliasing = false
 
 [sub_resource type="FontVariation" id="FontVariation_e5le7"]
 fallbacks = Array[Font]([SubResource("FontVariation_pfl38"), SubResource("FontVariation_2o3dq"), SubResource("FontVariation_f0p2x")])
@@ -869,7 +876,7 @@ content_margin_left = 24.0
 content_margin_top = 16.0
 content_margin_right = 24.0
 content_margin_bottom = 16.0
-bg_color = Color(0.76862746, 0.039215688, 0.039215688, 1)
+bg_color = Color(0.8235294, 0.039215688, 0.039215688, 1)
 corner_detail = 1
 anti_aliasing = false
 
@@ -991,11 +998,11 @@ corner_detail = 1
 anti_aliasing = false
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_7yq4v"]
-content_margin_left = 3.0
-content_margin_top = 3.0
-content_margin_right = 3.0
-content_margin_bottom = 3.0
-bg_color = Color(0.12941177, 0.12941177, 0.12941177, 1)
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0, 0, 0, 0)
 corner_detail = 1
 anti_aliasing = false
 
@@ -1004,7 +1011,7 @@ content_margin_left = 10.0
 content_margin_top = 6.0
 content_margin_right = 10.0
 content_margin_bottom = 6.0
-bg_color = Color(0, 0, 0, 0)
+bg_color = Color(0.12941177, 0.12941177, 0.12941177, 1)
 corner_detail = 1
 anti_aliasing = false
 
@@ -1030,7 +1037,7 @@ content_margin_left = 10.0
 content_margin_top = 6.0
 content_margin_right = 10.0
 content_margin_bottom = 6.0
-bg_color = Color(1, 1, 1, 0.05)
+bg_color = Color(0.12164707, 0.12164707, 0.12164707, 1)
 corner_detail = 1
 anti_aliasing = false
 
@@ -1048,7 +1055,7 @@ content_margin_left = 10.0
 content_margin_top = 6.0
 content_margin_right = 10.0
 content_margin_bottom = 6.0
-bg_color = Color(0, 0, 0, 0)
+bg_color = Color(0.12941177, 0.12941177, 0.12941177, 1)
 corner_detail = 1
 anti_aliasing = false
 
@@ -1201,7 +1208,7 @@ content_margin_right = 18.0
 content_margin_bottom = 12.0
 bg_color = Color(0.13725491, 0.13725491, 0.13725491, 1)
 border_width_left = 6
-border_color = Color(0.76862746, 0.039215688, 0.039215688, 1)
+border_color = Color(0.8235294, 0.039215688, 0.039215688, 1)
 corner_detail = 1
 shadow_color = Color(0, 0, 0, 0.5)
 shadow_size = 8
