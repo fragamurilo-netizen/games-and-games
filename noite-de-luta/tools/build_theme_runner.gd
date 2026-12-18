@@ -67,6 +67,16 @@ static func sb(bg: Color, cut: int = 0, border: Color = Color(0, 0, 0, 0), bw: i
 	return s
 
 
+## Canto chanfrado só do lado direito (cartão de menu de jogo, não de site): o corte de cima é o
+## maior; o de baixo, quando há, é menor. Os da esquerda ficam retos (é onde mora a régua).
+static func notch(s: StyleBoxFlat, top: int, bottom: int = 0) -> StyleBoxFlat:
+	s.corner_radius_top_right = top
+	s.corner_radius_bottom_right = bottom
+	s.corner_detail = 1
+	s.anti_aliasing = true
+	return s
+
+
 ## Chapa com volume: degradê vertical bem leve (mais clara em cima, onde bate o refletor) e um
 ## filete de luz de 2 px na borda de cima. Feita como textura de 9 partes: o filete não estica
 ## com a altura do cartão, e desenhar continua custando um quadrilátero por fatia.
@@ -263,11 +273,19 @@ func _buttons(th: Theme) -> void:
 			ink_flat.call(Color("#000000"), true), sb(UIColors.SURFACE_3, 0, clear, 0, 22, 14))
 		_button_colors(th, "InkButton", Color.WHITE, Color.WHITE)
 	else:
-		# No escuro (Aparência escura, telas de noite e faixas pretas) a chapa é branca de letra
-		# preta, como os botões do site sobre fundo preto: o vermelho continua só no rodapé.
-		_button_states(th, "InkButton", ink_flat.call(Color("#F2F2F2"), false), ink_flat.call(Color("#FFFFFF"), false),
-			ink_flat.call(Color("#CFCFCF"), true), sb(UIColors.SURFACE_3, 0, clear, 0, 22, 14))
-		_button_colors(th, "InkButton", UIColors.INK, UIColors.INK)
+		# 3.36: no escuro a chapa é grafite de letra branca, com o filete vermelho embaixo e o canto
+		# chanfrado, como os botões de menu dos jogos de luta (a chapa branca acendia demais no preto).
+		var ink_dark := func(bg: Color, down: bool) -> StyleBoxFlat:
+			var s2: StyleBoxFlat = ink_flat.call(bg, down)
+			s2.border_color = UIColors.L_RED
+			s2.border_width_bottom = 3
+			s2.corner_radius_top_right = UITokens.CUT_SM
+			s2.corner_detail = 1
+			s2.anti_aliasing = true
+			return s2
+		_button_states(th, "InkButton", ink_dark.call(Color("#2A2A2C"), false), ink_dark.call(Color("#38383B"), false),
+			ink_dark.call(Color("#1E1E20"), true), sb(UIColors.SURFACE_3, 0, clear, 0, 22, 14))
+		_button_colors(th, "InkButton", Color.WHITE, Color.WHITE)
 	th.set_color(&"font_disabled_color", "InkButton", UIColors.DIM)
 	th.set_color(&"icon_disabled_color", "InkButton", UIColors.DIM)
 	th.set_font(&"font", "InkButton", _spaced(f_head, 1))
@@ -344,9 +362,11 @@ func _buttons(th: Theme) -> void:
 	# Segmento (seletor compacto dentro de uma caixa "Segment"): o escolhido é a chapa clara.
 	th.add_type("SegmentButton")
 	th.set_type_variation("SegmentButton", "Button")
-	_button_states(th, "SegmentButton", sb(clear, 0, clear, 0, 10, 6), sb(Color(tint, 0.05), 0, clear, 0, 10, 6),
-		sb(UIColors.TEXT, 0, clear, 0, 10, 6), sb(clear, 0, clear, 0, 10, 6))
-	_button_colors(th, "SegmentButton", UIColors.MUTED, lv(Color.WHITE, UIColors.BG))
+	# 3.35: cada opção é uma plaquinha cinza (a marcada, preta), como os filtros de jogo.
+	var seg_off: Color = lv(Color("#E1E1E1"), UIColors.D_SURFACE_2)
+	_button_states(th, "SegmentButton", sb(seg_off, 0, clear, 0, 10, 6), sb(seg_off.darkened(0.06), 0, clear, 0, 10, 6),
+		sb(lv(UIColors.TEXT, UIColors.L_RED), 0, clear, 0, 10, 6), sb(seg_off, 0, clear, 0, 10, 6))
+	_button_colors(th, "SegmentButton", UIColors.MUTED, Color.WHITE)
 	th.set_font(&"font", "SegmentButton", f_cond)
 	th.set_font_size(&"font_size", "SegmentButton", 22)
 	# Navegação inferior (a marca da aba ativa é desenhada pela BottomNav)
@@ -410,9 +430,10 @@ func _panels(th: Theme) -> void:
 	# e o título pesado, não uma moldura. Desde a 1.68 nenhum bloco tem degradê nem brilho.
 	if UIColors.light:
 		# Claro: papel branco liso com uma sombra curta embaixo, como os cartões de notícia.
-		var card := sb(UIColors.SURFACE, 0, clear, 0, 18, 16)
-		card.shadow_color = Color(0, 0, 0, 0.07)
-		card.shadow_size = 3
+		# 3.35: filete cinza de 1 px e o canto direito chanfrado, como nas telas de jogo de luta.
+		var card := notch(sb(UIColors.SURFACE, 0, Color("#DCDCDC"), 1, 18, 16), UITokens.CUT_LG, UITokens.CUT)
+		card.shadow_color = Color(0, 0, 0, 0.05)
+		card.shadow_size = 2
 		card.shadow_offset = Vector2(0, 2)
 		_panel_var(th, "Card", card)
 		var flat := sb(UIColors.SURFACE_2, 0, clear, 0, 16, 12)
@@ -421,7 +442,7 @@ func _panels(th: Theme) -> void:
 		_panel_var(th, "CardFlat", flat)
 	else:
 		# Escuro: chapa grafite lisa, sem degradê nem filete de luz (como os blocos escuros do site).
-		_panel_var(th, "Card", sb(UIColors.D_SURFACE, 0, clear, 0, 18, 16))
+		_panel_var(th, "Card", notch(sb(UIColors.D_SURFACE, 0, Color("#2A2A2A"), 1, 18, 16), UITokens.CUT_LG, UITokens.CUT))
 		var flat_d := sb(UIColors.D_SURFACE_2, 0, clear, 0, 16, 12)
 		flat_d.border_color = UIColors.D_LINE
 		flat_d.set_border_width_all(1)
@@ -432,6 +453,7 @@ func _panels(th: Theme) -> void:
 		var hil := sb(UIColors.SURFACE, 0, clear, 0, 22, 18)
 		hil.border_color = UIColors.L_RED
 		hil.border_width_left = 6
+		notch(hil, UITokens.CUT_LG, UITokens.CUT)
 		hil.shadow_color = Color(0, 0, 0, 0.10)
 		hil.shadow_size = 5
 		hil.shadow_offset = Vector2(0, 2)
@@ -442,10 +464,10 @@ func _panels(th: Theme) -> void:
 		var hi := sb(UIColors.D_SURFACE, 0, Color(0, 0, 0, 0), 0, 20, 18)
 		hi.border_color = UIColors.ACCENT
 		hi.border_width_left = 6
-		_panel_var(th, "CardHighlight", hi)
+		_panel_var(th, "CardHighlight", notch(hi, UITokens.CUT_LG, UITokens.CUT))
 		_panel_var(th, "CardInset", sb(Color("#0F0F0F"), 0, clear, 0, 16, 12))
 	# Faixa preta (a próxima luta, o cartaz da semana): no claro é o bloco de peso da tela.
-	_panel_var(th, "InkBand", sb(UIColors.INK, 0, clear, 0, 20, 18))
+	_panel_var(th, "InkBand", notch(sb(UIColors.INK, 0, clear, 0, 20, 18), UITokens.CUT_LG))
 	# Linha de lista: sem fundo, um filete fino embaixo separa da próxima.
 	var row := sb(clear, 0, clear, 0, 4, 10)
 	row.border_color = hair
@@ -453,7 +475,7 @@ func _panels(th: Theme) -> void:
 	_panel_var(th, "RowPanel", row)
 	_panel_var(th, "Pill", sb(UIColors.SURFACE_3, 0, clear, 0, 10, 2))
 	# Caixa que agrupa SegmentButtons
-	_panel_var(th, "Segment", sb(UIColors.SURFACE_2, 0, clear, 0, 3, 3))
+	_panel_var(th, "Segment", sb(clear, 0, clear, 0, 0, 0))
 	# Ícone das linhas de menu: solto, sem o ladrilho cinza atrás (o quadradinho de fundo é cara de
 	# modelo pronto); a margem continua para o texto não andar.
 	_panel_var(th, "IconTile", sb(clear, 0, clear, 0, 6, 10))

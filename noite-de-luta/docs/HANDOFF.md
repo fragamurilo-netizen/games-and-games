@@ -1,6 +1,6 @@
 # CagePulse MMA — nota de passagem
 
-## Rodada 154 de 18/12/2026 — CagePulse MMA 3.36.0 (versionCode 182) — Simulação instantânea mais realista, matchmaker por momento e ranking por luta
+## Rodada 155 de 18/12/2026 — CagePulse MMA 3.37.0 (versionCode 183) — Simulação instantânea mais realista, matchmaker por momento e ranking por luta
 
 - Métodos calibrados contra o UFC 2016–2025 (UFCStats, por categoria), com a sonda nova `tools/sim_realism_probe.gd -- --n=300 --seed=11` (métodos, quedas e finalizações por luta, round das finalizações, tipo de decisão, rounds 10-8). Total em 3 rounds: 28% nocaute, 18% finalização, 53% decisão (UFC 29/18/53). Finalizações por round 51/30/19 (UFC 51/33/16); em 5 rounds 38/24/16/11/11 (UFC 35/30/18/10/7). Antes o round 2 tinha mais finalizações que o 1.
 - Juízes: cada juiz vê o round com ruído próprio (semente da luta, `_judge_view`), o 10-10 só sai em round de fato igual e o 10-8 pede domínio e perigo. Decisões: unânime 82%, dividida 16%, majoritária 1%, empate 1% (UFC 80/17/2/1). Antes: 94% unânimes, 0,6% divididas e 5% empates; rounds 10-8 caíram de 28% para 4%.
@@ -10,6 +10,26 @@
 - Matchmaker: `Matchmaker.form_cost` aproxima lutadores no mesmo momento (sequência de vitórias contra sequência de vitórias, quem vem de derrotas contra quem vem de derrotas) e evita jogar estreante contra veterano rodado. Vale para o card da CPU (`_fill_one`) e para as ofertas (`_cands`).
 - Ranking por luta, para as setas das telas: ao virar a semana, `Rankings.stamp_event` grava em cada luta a posição depois (`ra2`/`rb2`, ao lado de `ra`/`rb` de antes). `Rankings.bout_move(w, b, fid)` devolve `{before, after, move, kind, text}` (kind: sobe, cai, igual, entra, sai, campeao, perdeu_cinturao, defendeu, fora; text: "▲3", "▼2", "=", "NOVO", "SAIU", "C", "NR") e `Rankings.event_moves(w, ev)` a lista do evento. Save antigo sem `ra2` usa o ranking atual.
 - Verificação: `check_scripts` 628 scripts, 0 erros; `style_dna_probe` 54 de 54 (sementes 7 e 8); `plan_read_probe` lê tudo 64%, técnico médio 53%; `odds_calib_probe` dentro das faixas; `fight_soak` KO+TKO 31%; `decade_gate` passou (10 anos, empresário); impressão digital nova (`6158a242c1f8adfa`), igual em `--sequencial` e `--paralelo`. Não testado em aparelho Android.
+## Rodada 154 de 18/12/2026 — CagePulse MMA 3.36.0 (versionCode 182) — Mais rápido e menus com cara de jogo
+
+- Virar a semana no Mundo real como presidente do UFC: média de 1.133 para 848 ms e pior semana de 3.315 para 1.131 ms (12 semanas, servidor sem GPU). O cinturão BMF montava o passado inteiro dos 1.600 atletas na primeira semana só para achar a linhagem; agora só olha quem tem vitória BMF no arquivo de lutas de verdade (`Bmf._won_real_bmf`). A linhagem saiu igual, campo a campo. `Development.week` calcula a idade uma vez por lutador.
+- Telas que abrem montando só o que aparece primeiro (`UIKit.fill_rows` ou montagem no quadro seguinte): Início de 82 para 35 ms, Cinturões de 82 para 20 ms e Títulos de 74 para 28 ms para montar (`tools/screens_perf.gd`). Recordes do legado também vão por partes.
+- Tema: cartões com canto cortado (`corner_detail = 1`, `UITokens.CUT_*`), filtros em plaquinhas cinza com a escolhida preta, data do evento com faixa vermelha em cima, remetente da caixa de entrada em caixa alta. `tools/build_theme.gd` refeito.
+- Ficha: nota geral num octógono de metal (ouro a partir de 85, prata a partir de 75, bronze abaixo; `OvrBadge`), barras de atributo em 10 segmentos, forma e histórico em quadradinhos chapados com V, D ou E (`AthleteKit.result_square`).
+- Depois do evento, o boletim de resultados e a coluna Mov. do ranking mostram a setinha de quanto o lutador subiu ou caiu (`AthleteKit.rank_move`, lê `Rankings.move`). O top 15 é painel e mexe pouco, então a setinha aparece só em quem mudou de verdade.
+- Diretório de organizações: as promoções nacionais viraram a mesma lista das ligas (escudo, país, ano e sede).
+- Fundos novos, gerados por `tools/fundos.py` (sem marca nenhuma): `assets/ui/fundo_jaula.png` (grade do alambrado, luz de cima e brilho vermelho no canto) vai por cima de toda faixa preta de `UIKit.ink_card`, e `assets/ui/fundo_arena.png` (holofote no meio) faz o palco do cinturão em Cinturões. `UIKit.backdrop` desenha a camada respeitando o canto cortado.
+- Resultados: cada lutador do boletim virou linha de lista (foto, nome, país · ranking · cartel, setinha e quadradinho), sem caixa de botão em volta.
+- Ferramentas novas: `tools/ufc_save_dump.gd` (cria a carreira de presidente do UFC no Mundo real, mede a semana com `--prof` e grava o save para o `screens_perf`) e `tools/leagues_shots_runner.gd` (fotos do diretório, do circuito e da ficha de quem é de outra liga).
+- Visual escuro de jogo virou o padrão (`AppSettings.appearance = "escuro"`). Quem já tinha save passa para o escuro uma vez (chave `jogo/visual_336`); depois a escolha em Configurações vale. `--claro` na linha de comando força o claro nas fotos de comparação. Botões escuros viraram placas grafite com filete vermelho embaixo; segmento escolhido fica vermelho.
+- Cinturão no ombro: a foto vertical do cinturão desce do ombro com a placa no peito (`ChampBelt._draw_photo`). As faixas de título usam só a placa recortada (`UfcArt.plate`), porque a alça clara sumia no fundo escuro.
+- `ChampionBand` (novo): palco do campeão com recorte do lutador sobre a arena dourada, nome grande, bandeira, cartel, defesas e forma. Usado no topo do Ranking e em cada categoria de Cinturões.
+- Cinturões refeito: cabeçalho por categoria, faixa do campeão ou cinturão vago no palco, e um cartão com interino, cinturões continentais e as 4 últimas da linhagem (botão para ver todas no histórico).
+- Resultados: CagePulse TV virou linha de menu; cada luta é um confronto com os dois corners (retrato, quadradinho V/D, setinha do ranking, nome grande) e o método no meio (KO/TKO, FIN., DEC.); luta de título em faixa preta. O perdedor fica apagado.
+- Ficha: "Editar lutador" foi para um botão Editar ao lado das ações; a Carreira mostra o cartel em números grandes.
+- Combate: luta de um lutador só mostra o recorte dele no palco vermelho. Tutorial do Início ganha a explicação do passo.
+- Montagem com o escuro (`screens_perf`): Início 55 ms, Cinturões 30 ms, Resultados 74 ms, Ranking 53 ms. O escuro custa um pouco mais por causa dos fundos.
+- Nada muda regra de luta, ranking ou save. Não testado em aparelho Android.
 
 ## Rodada 153 de 18/12/2026 — CagePulse MMA 3.35.0 (versionCode 181) — Retratos desenhados no quadro e na luz das fotos oficiais
 
