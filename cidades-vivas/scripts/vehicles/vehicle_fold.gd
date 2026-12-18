@@ -13,6 +13,7 @@ const LIGHTS_META := "vf_luzes"       ## malha dobrada que tem farol ou lanterna
 static var _done: Dictionary = {}      ## id da malha original -> malha dobrada (rodas são divididas)
 static var _mats: Array = [null, null] ## [uma face, duas faces]
 static var stats := {"malhas": 0, "superficies_antes": 0, "superficies_depois": 0}
+static var enabled := true             ## desligado, o molde fica como o VehicleBuilder montou (banco de prova)
 
 
 static func material(two_sided := false) -> ShaderMaterial:
@@ -33,6 +34,8 @@ static func is_folded(mat: Material) -> bool:
 
 ## Dobra todas as malhas do visual (menos as que têm material_override, como a sirene).
 static func fold_tree(root: Node, head: Material, brake: Material) -> void:
+	if not enabled:
+		return
 	if root is MeshInstance3D:
 		var mi := root as MeshInstance3D
 		if mi.material_override == null and mi.mesh is ArrayMesh:
