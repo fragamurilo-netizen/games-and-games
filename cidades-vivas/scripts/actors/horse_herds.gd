@@ -298,16 +298,22 @@ func open_pasture_near(from: Vector3, max_r: float) -> Vector3:
 
 
 func _open_pasture(p: Vector3, pasto: int) -> bool:
-	## Pasto de verdade: o ponto e quase toda a volta (9 pontos a cada 40 m) são pasto aberto.
+	## Pasto de verdade: o ponto e quase toda a volta (9 pontos a cada 40 m) são pasto aberto e
+	## quase plano (dá para galopar sem dar de cara com o morro).
 	if costa.in_handmade_slice(p) or costa.data.height(p.x, p.z) <= costa.data.sea_level + 1.0:
 		return false
 	var ok := 0
+	var hmin := INF
+	var hmax := -INF
 	for dz in [-40.0, 0.0, 40.0]:
 		for dx in [-40.0, 0.0, 40.0]:
 			var q := p + Vector3(dx, 0, dz)
+			var h := costa.data.height(q.x, q.z)
+			hmin = minf(hmin, h)
+			hmax = maxf(hmax, h)
 			if costa.data.biome_at(q.x, q.z) == pasto and costa.data.flags_at(q.x, q.z) & (WorldData.F_VIA | WorldData.F_AGUA | WorldData.F_URB) == 0:
 				ok += 1
-	return ok >= 8 and costa.data.biome_at(p.x, p.z) == pasto
+	return ok >= 8 and hmax - hmin < 8.0 and costa.data.biome_at(p.x, p.z) == pasto
 
 
 static func ground_at(world: World3D, p: Vector3) -> float:
