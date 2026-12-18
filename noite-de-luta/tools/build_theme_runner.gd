@@ -147,7 +147,8 @@ func _labels(th: Theme) -> void:
 	_label_var(th, "Eyebrow", f_bold, 21, UIColors.MUTED)
 	_label_var(th, "Kicker", f_bold, 19, UIColors.ACCENT)
 	_label_var(th, "Accent", f_semi, UITokens.F_BODY, UIColors.ACCENT)
-	_label_var(th, "Stat", f_head, 34, UIColors.TEXT)
+	_label_var(th, "Stat", f_head, 40, UIColors.TEXT)
+	_label_var(th, "Value", f_head, 27, UIColors.TEXT)
 	_label_var(th, "StatBig", f_head, UITokens.F_ENTITY, UIColors.TEXT)
 	_label_var(th, "Mono", f_reg, UITokens.F_BODY, UIColors.TEXT)
 	_label_var(th, "Logo", f_head, 76, UIColors.ACCENT)
@@ -442,7 +443,13 @@ func _panels(th: Theme) -> void:
 		_panel_var(th, "CardFlat", flat)
 	else:
 		# Escuro: chapa grafite lisa, sem degradê nem filete de luz (como os blocos escuros do site).
-		_panel_var(th, "Card", notch(sb(UIColors.D_SURFACE, 0, Color("#2A2A2A"), 1, 18, 16), UITokens.CUT_LG, UITokens.CUT))
+		# 3.36: chapa com luz de cima (filete claro no topo, escuro nas laterais e embaixo), para o
+		# bloco ganhar volume sem degradê.
+		var card_d := sb(Color("#161618"), 0, Color(0, 0, 0, 0), 0, 18, 16)
+		card_d.border_color = Color("#2E2E34")
+		card_d.border_width_top = 2
+		var lit := notch(card_d, UITokens.CUT_LG, UITokens.CUT)
+		_panel_var(th, "Card", lit)
 		var flat_d := sb(UIColors.D_SURFACE_2, 0, clear, 0, 16, 12)
 		flat_d.border_color = UIColors.D_LINE
 		flat_d.set_border_width_all(1)

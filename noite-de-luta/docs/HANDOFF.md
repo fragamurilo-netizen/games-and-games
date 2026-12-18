@@ -1,6 +1,6 @@
 # CagePulse MMA — nota de passagem
 
-## Rodada 155 de 18/12/2026 — CagePulse MMA 3.37.0 (versionCode 183) — Regulamentos reais
+## Rodada 156 de 18/12/2026 — CagePulse MMA 3.38.0 (versionCode 184) — Regulamentos reais
 
 - `data/world/competicoes_reais.json` revisado com sites oficiais, comissões atléticas, Sherdog, Tapology, Wikipedia e imprensa (revisão de 18/12/2026). Cada organização tem número do próximo evento, cidade, sede, ano de fundação, canal, rounds, pesagem e regras da casa conferidos. Fontes ficam no campo `fontes` de cada uma.
 - `rounds` aceita três números: luta comum, disputa de cinturão e luta principal sem cinturão (UFC 3/5/5). `RealOrgs.rounds_for` e `Promotions.fit_rounds` ajustam os rounds da luta marcada no Mundo real; RIZIN e Road FC fazem título em 3 rounds.
@@ -8,6 +8,19 @@
 - `{n3}` no nome do evento põe o número com três dígitos (ROAD FC 080, LUX 065). A tela de regras mostra luta principal em 5 rounds, chute e pisão sem joelhada quando é o caso, cartão amarelo e decisão obrigatória.
 - Quatro casas paradas saíram das vagas nacionais e entraram em `organizacoes › historicas` (mundo_real.json): TKO MMA (Canadá), Eagle FC (Rússia), Contenders (Inglaterra) e Imortal FC (Brasil). Ficam com a ficha, `historica: true` e o último evento, aparecem em "Promoções históricas" no diretório e não montam noite nova. No lugar delas entram Unified MMA, Fight Nights, FightStar e SFT. As cores dessas quatro são aproximadas: os sites não abriram na apuração.
 - Cartão amarelo, chute de futebol e pisão seguem só como texto: o motor não simula falta. Não testado em aparelho Android.
+
+## Rodada 155 de 18/12/2026 — CagePulse MMA 3.37.0 (versionCode 183) — Cartaz da noite no padrão do ufc.com.br
+
+- Primeira parte do redesenho tela por tela (`docs/PLANO_REDESENHO.md`, Fase 0 e começo da Fase 1). O plano ganhou a seção 2b, com o site do UFC (ufc.com.br) como referência principal, e o item 22: cada liga segue o site dela, sem logo real.
+- `NightHero` (novo): palco da noite como a página de evento do site, com os dois recortes grandes, os sobrenomes empilhados em letra enorme, "vs", data no formato 03.04.27 e cidade, e o traço vermelho no pé. `NightHero.make` é a peça do Início do presidente (noite desta semana e próxima noite) e `NightHero.stage` é o palco sozinho.
+- Página do evento do UFC (`EventPoster`, ramo UFC): o palco é o `NightHero.stage`; embaixo, num chão escuro liso, vêm a luta principal (dourada quando vale cinturão), data e arena, horários, canal e a contagem. Saíram a fileira de recortes antiga, a arte do cinturão e o fundo texturizado atrás do texto. As outras ligas não mudaram.
+- Kit (`UIKit`): marca inclinada no título de seção, ícone em plaquinha quadrada nas linhas de menu (`icon_tile`), botão "?" que abre uma folha de ajuda (`help`), `date_dots`, `red_tick`, valores curtos de `kv` em `Value` e números das plaquinhas encolhendo para caber (`fit_font`).
+- Tema: `Stat` 40, variação nova `Value` 27, cartão escuro com filete claro em cima. `tools/build_theme.gd` regenerou `main_theme.tres` e `dark_theme.tres`.
+- Cartão de luta do UFC (`RosterKit.bout_card`): luta encerrada ganha a linha do site com Round, Tempo e Método (`AthleteKit.rtm` e `FightKit.method_line`); a faixa de baixo fica só com os países.
+- `UIKit.help` chama o UIManager pelo nó (`/root/UIManager`), porque o `UIKit` também compila nas ferramentas sem autoloads (o `fight_soak` do CI quebrava).
+- `tools/page_shots_runner.gd` fotografa também a página da próxima noite (`org_event`) na carreira de presidente e a última noite do UFC encerrada (`event_done`).
+- Montagem (`screens_perf`, escuro): Início 41 ms, Rankings 39 ms, Resultados 45 ms, Ficha 67 ms. `check_scripts` 632 scripts, 0 erros.
+- Nada muda regra de luta, ranking ou save. Não testado em aparelho Android.
 
 ## Rodada 154 de 18/12/2026 — CagePulse MMA 3.36.0 (versionCode 182) — Mais rápido e menus com cara de jogo
 

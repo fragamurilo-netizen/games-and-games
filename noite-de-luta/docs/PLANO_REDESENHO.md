@@ -30,6 +30,24 @@ Regras que valem para todas as telas:
 - **Toque com resposta.** Botão afunda (escala 0,97), aba desliza, tela entra com deslize curto (160 ms), número conta até o valor.
 - **Escolha visual.** Onde hoje há parede de botões, entram cartões grandes com imagem (modo de jogo, organização), deslizadores (porcentagem, valor) e passos (assistente em etapas).
 
+## 2b. Referência principal: o site do UFC (ufc.com.br)
+
+Estudei as páginas do ufc.com.br em tela de celular (início, evento, card de lutas, perfil de atleta e rankings, 18/12). As telas do UFC no jogo seguem esse padrão de perto, porque é o visual licenciado. As outras ligas seguem o site de cada uma (cores, ritmo e tipo de letra), sem logo real.
+
+O que o site faz e como entra no jogo:
+
+- **Letra.** Tudo de título em caixa alta condensada e pesada; rótulos pequenos em caixa alta cinza; categoria de peso em vermelho pequeno acima do nome. Entra como regra do tema: Título/Nome/Seção sempre em caixa alta condensada, `Kicker` vermelho, `Meta` cinza.
+- **Barra do topo.** Nome da seção no centro, em caixa alta, com um traço vermelho curto embaixo da aba ativa. Entra na barra de cada tela no lugar do título solto.
+- **Marca vermelha.** Um traço vermelho grosso e curto colado na borda de baixo da foto, à esquerda. Entra no `HeroStage` e nos cartões com foto, no lugar das faixas vermelhas compridas.
+- **Botões retos.** Primário preto cheio, secundário só com contorno, cantos retos, texto em caixa alta. Vermelho cheio só para a ação que importa na tela (o "Como assistir" do site). Entra no `CtaBar`.
+- **Pôster do evento.** Dois lutadores grandes no fundo do pôster, nome do evento pequeno no topo, sobrenomes enormes empilhados com "vs", data no formato 13.12.26 e arena embaixo, setas para o evento anterior e o próximo. Barra fixa embaixo com nome e data à esquerda e o botão vermelho à direita. Abas "Card principal / Preliminares". Entra no card do evento e na noite.
+- **Cartão de luta.** Categoria em vermelho no topo, um recorte de cada lado, nomes empilhados no meio com "vs", faixa preta de bônus ("Performance da noite"), etiqueta vermelha inclinada "VITÓRIA" no canto da foto do vencedor, linha com bandeira e país dos dois lados e a cotação no meio, e embaixo três colunas: Round, Tempo, Método. Vira o `BoutCard` (pré-luta e resultado no mesmo componente).
+- **Lista numerada.** Número branco em quadrado vermelho, linhas finas vermelhas entre itens, rótulo cinza acima do título. Entra em "Em destaque" do Início, manchetes e top 5.
+- **Faixa último/próximo evento.** Fundo escuro, duas colunas, dupla de recortes, "ÚLTIMO EVENTO" e "PRÓXIMO EVENTO" em cinza, sobrenomes embaixo. Entra no Início.
+- **Perfil do atleta.** Fundo escuro, recorte grande à esquerda; à direita etiquetas cinza (#3 da categoria, #10 peso por peso, Ativo), apelido entre aspas, nome grande, categoria e cartel "13-4-0 (V-D-E)", e dois números grandes com traço vermelho curto embaixo. Depois "Última luta" com as duas cabeças e a etiqueta VITÓRIA, e o botão de contorno "Histórico de lutas". As estatísticas vêm em blocos: rosca de precisão, figura do corpo com % por área, números por minuto. Vira a ficha.
+- **Rankings.** Um bloco por categoria: categoria em vermelho, nome do campeão, "CAMP.", recorte do campeão com o cinturão no ombro à direita e uma seta para abrir. Aberto, cada linha tem número pequeno, nome em caixa alta e, à direita, triângulo verde com quanto subiu, vermelho com quanto caiu ou a caixinha "NR". Vira a tela de rankings e a seta pós-evento.
+- **Ritmo da página.** O site alterna faixas escuras (palco, destaque) com faixas claras (listas, cartões). No tema claro o jogo segue isso; no escuro as faixas claras viram painel grafite, mantendo o mesmo desenho.
+
 ## 3. Base (fase 0, antes das telas)
 
 Tudo sai de componentes, para cada tela nova não inventar estilo.
@@ -82,7 +100,7 @@ Também na fase 0: ícones próprios para a barra de baixo e para as linhas (luv
 19. **TV, destaques, replay e especiais** (`tv_screen`, `highlights_screen`, `replay_screen`, `tv_specials_screen`). Vitrine em carrossel com miniaturas grandes.
 20. **Temporada e legado** (`season_screen`, `legacy_screen`, `history_screen`). Metas como cartões com progresso circular; hall e recordes como galeria.
 21. **Rivalidades, circuito, competições, arenas, negócios** (`rivalry_screen`, `circuit_screen`, `competition_screen`, `venue_screen`, `business_screen`, `book_screen`, `challenge_screen`). Cada uma com o palco certo e dados em `StatTile`.
-22. **Outras ligas** (diretório, ficha de quem é de outra liga). Mesmo padrão do UFC, com a cor da liga no lugar do vermelho, sem logo real.
+22. **Outras ligas** (diretório, ficha de quem é de outra liga). Mesma estrutura do UFC, mas com a cara do site de cada liga: cor, tipo de letra e ritmo de página tirados do site oficial dela, sem logo real.
 
 ### Fase 4 — criação e ajustes
 
