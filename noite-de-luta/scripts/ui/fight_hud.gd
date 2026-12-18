@@ -614,7 +614,22 @@ static func totals_panel(b: Bout) -> Control:
 		return null
 	var p := StatPanel.new()
 	p.set_stats(st[0], st[1])
-	return p
+	var per: Array = b.result.get("rstats", [])
+	if per.size() < 2:
+		return p
+	# Luta inteira ou round a round, como a ficha do UFCStats.
+	var box := UIKit.vbox(UITokens.S2)
+	var options := [["luta", I18n.t("Luta")]]
+	for i in per.size():
+		options.append([str(i), I18n.t("R%d") % (i + 1)])
+	box.add_child(UIKit.segment(options, "luta", func(key: String) -> void:
+		if key == "luta":
+			p.set_stats(st[0], st[1])
+		else:
+			var r: Array = per[clampi(key.to_int(), 0, per.size() - 1)]
+			p.set_stats(r[0], r[1])))
+	box.add_child(p)
+	return box
 
 
 ## Cada coluna representa o tempo de luta, inclusive quando o último

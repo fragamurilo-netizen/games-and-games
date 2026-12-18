@@ -40,6 +40,100 @@ static func score(w: GameWorld, f: Fighter) -> float:
 	return sc
 
 
+## Posição depois da noite, gravada na luta quando o ranking da semana sai (Career.advance_week):
+## "ra2" e "rb2", na mesma escala de "ra"/"rb" (0 = campeão, posição na lista, -1 = fora dela).
+## Saves antigos não têm: `bout_move` usa o ranking de agora enquanto a luta for a última dele.
+static func stamp_event(w: GameWorld, ev: FightEvent) -> void:
+	for bid: int in ev.bouts:
+		var b := w.bout(bid)
+		if b == null or b.result.is_empty() or b.result.has("ra2"):
+			continue
+		var fa := w.fighter(b.a)
+		var fb := w.fighter(b.b)
+		b.result["ra2"] = w.rank_of(fa) if fa != null and fa.division == b.division else -1
+		b.result["rb2"] = w.rank_of(fb) if fb != null and fb.division == b.division else -1
+
+
+## Quanto o lutador subiu ou caiu no ranking da categoria com esta luta (a setinha das telas).
+## Devolve {before, after, move, kind, text}:
+## - before/after: 0 = campeão, 1 a 15 = posição no top 15, -1 = fora do top 15 (NR);
+## - move: posições ganhas (> 0 subiu, < 0 caiu, 0 ficou); entrar no top 15 conta a partir do 16º;
+## - kind: "sobe", "cai", "igual", "entra", "sai", "campeao" (ganhou o cinturão), "perdeu_cinturao",
+##   "defendeu", "fora" (fora do top 15 antes e depois) ou "" (luta sem resultado ou sem dado);
+## - text: "▲3", "▼2", "=", "NOVO", "SAIU", "C" ou "" (rótulo curto para a seta).
+## Até o ranking da semana sair, `after` é o ranking ao vivo (a luta já mexe nele na hora, ver
+## `apply_result`).
+static func bout_move(w: GameWorld, b: Bout, fid: int) -> Dictionary:
+	var out := {"before": -1, "after": -1, "move": 0, "kind": "", "text": ""}
+	if b == null or not b.has(fid) or b.result.is_empty() or not b.result.has("ra"):
+		return out
+	var side_a := fid == b.a
+	var before := int(b.result.get("ra" if side_a else "rb", -1))
+	var after := -1
+	var key := "ra2" if side_a else "rb2"
+	if b.result.has(key):
+		after = int(b.result[key])
+	else:
+		var f := w.fighter(fid)
+		if f == null or f.division != b.division:
+			return out
+		after = w.rank_of(f)
+	before = _top_pos(before)
+	after = _top_pos(after)
+	out["before"] = before
+	out["after"] = after
+	if before == 0 and after == 0:
+		out["kind"] = "defendeu"
+		out["text"] = "C"
+	elif after == 0:
+		out["kind"] = "campeao"
+		out["text"] = "C"
+		out["move"] = (RANKED + 1 if before < 0 else before)
+	elif before == 0:
+		out["kind"] = "perdeu_cinturao"
+		out["move"] = -(RANKED + 1 if after < 0 else after)
+		out["text"] = "▼%d" % absi(int(out["move"]))
+	elif before < 0 and after < 0:
+		out["kind"] = "fora"
+		out["text"] = "NR"
+	elif before < 0:
+		out["kind"] = "entra"
+		out["move"] = RANKED + 1 - after
+		out["text"] = "NOVO"
+	elif after < 0:
+		out["kind"] = "sai"
+		out["move"] = -(RANKED + 1 - before)
+		out["text"] = "SAIU"
+	else:
+		out["move"] = before - after
+		out["kind"] = "sobe" if before > after else ("cai" if before < after else "igual")
+		out["text"] = "▲%d" % (before - after) if before > after else ("▼%d" % (after - before) if before < after else "=")
+	return out
+
+
+## Os movimentos de todos os lutadores de uma noite, na ordem do card: [{fid, bout, ...bout_move}].
+static func event_moves(w: GameWorld, ev: FightEvent) -> Array:
+	var out: Array = []
+	if ev == null:
+		return out
+	for bid: int in ev.bouts:
+		var b := w.bout(bid)
+		if b == null or b.result.is_empty():
+			continue
+		for fid: int in [b.a, b.b]:
+			var m := bout_move(w, b, fid)
+			if String(m["kind"]) == "":
+				continue
+			m["fid"] = fid
+			m["bout"] = b.id
+			out.append(m)
+	return out
+
+
+static func _top_pos(r: int) -> int:
+	return r if r >= 0 and r <= RANKED else -1
+
+
 ## A ordem esportiva para o cinturão pode divergir do ranking publicado.
 ## Usa a classificação do adversário na noite, sem reescrever o passado
 ## quando ele muda de divisão ou perde posições. Janela de 18 meses.
