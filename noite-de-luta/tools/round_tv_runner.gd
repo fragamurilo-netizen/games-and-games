@@ -48,9 +48,13 @@ func _run() -> void:
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child(main)
 	await _frames(6)
-	# Com a formação por escola, a luta 213 termina aos 42 s. A 214 chega ao gongo.
+	# Com o motor da 3.37.0, a luta 213 termina no primeiro round. A 215 chega ao gongo.
 	var stoppage := "--stoppage" in OS.get_cmdline_user_args()
-	var w := _world(213 if stoppage else 214)
+	var fight_seed := 213 if stoppage else 215
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--seed="):
+			fight_seed = int(a.substr(7))
+	var w := _world(fight_seed)
 	GameManager.world = w
 	Tutorial.skip(w)
 	AppSettings.fight_view = "2d"
