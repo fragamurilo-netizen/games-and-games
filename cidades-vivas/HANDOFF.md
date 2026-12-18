@@ -44,6 +44,15 @@ O dono pediu para arrumar os fins de rua (os balões no meio do quarteirão e a 
 - Árvore de rua e poste não nascem no leito de nenhuma via (nem da outra mão da própria via, na curva em U), e a calçada da via emendada corta onde cairia no asfalto da outra mão.
 - O resto das pontas soltas (~6.200) é fim de rua de verdade: nada da mesma classe na frente, ou só do outro lado de água ou de outra via. Continuam com balão de retorno.
 
+### Quarta rodada: pedaços de rua soltos
+
+O dono viu nas fotos ruas mal acabadas e pedaços de rua sem começo nem fim.
+
+- `ligar_pontas.py` ganhou uma segunda fase: junta as vias em grupos (encostam ou se cruzam, contando as ligações) e acha os grupos pequenos (até 300 m no total, só rua, avenida e viela) que não chegam na rede. Cada ponta solta do grupo procura a via mais perto de outro grupo, até 55 m, para a frente (até 65°), sem subir ou descer demais e sem passar por água, outra via ou prédio especial. Liga em T (até 2 por grupo; no JSON a ligação tem `via_b = -1` e um ponto só). Grupo que não liga sai do mapa inteiro (`sem_via` no JSON; `WorldData.roads_in_cell` pula essas vias). Hoje: 229 grupos soltos, 84 ligados, 211 vias tiradas (~17 km). No total são 183 ligações e 70 prédios tirados.
+- A curva das ligações tem ponto a cada ~2,5 m (antes 6 m) e a calçada da via emendada mede "longe" pelo caminho na via (4 meias larguras) em vez de pelo número do ponto. Isso tirou os cacos de meio-fio e as manchas da calçada por fora da curva em U; ainda sobram uns pedacinhos de meio-fio claro em algumas curvas.
+- O mapa do celular (`mapa.dat`) ainda desenha as vias tiradas até o próximo `bake_world.py`.
+- Defeito antigo achado pelo `drive_test`: a ponte da via 9610 cruza a ponte da via 9292 (perto de x 540, z -2530) com 1,3 m de diferença de altura; o carro bate no tabuleiro da outra. Com as vias tiradas o sorteio do teste passou a pegar essa ponte, então o `drive_test` falha nela até as pontes que se cruzam ficarem na mesma altura.
+
 ## Entrega seguinte · save, celular, Maré Alta, minijogos
 
 - Save versionado em `user://save/partida.json` (F5 e a cada hora fora dos testes). Continuar na abertura restaura relógio, dinheiro, estrelas, jogador, armas, missões, celular e habilidades. Mortos e feridos voltam; o resto da população sai da semente.

@@ -44,6 +44,12 @@ BIG = 45.0            # prédio com lado maior que isto (estádio, galpão grand
 COMUNS = {0, 1, 2, 4, 5, 6}
 # viela não derruba nada: liga só se o caminho já estiver livre
 HIDE_CLS = {RUA, AVENIDA}
+# pedaço de rua da cidade solto de tudo (nem começo nem fim): até este comprimento somado ele é
+# emendado na via mais perto (de uma ponta dele, até FRAG_REACH m, sem virar mais que FRAG_ANGLE)
+# ou, se não der, sai do mapa
+FRAG_MAX = 300.0
+FRAG_REACH = 55.0
+FRAG_ANGLE = math.radians(65.0)
 F_AGUA = 64
 
 
@@ -105,13 +111,14 @@ def seg_cross(p, p2, q, q2):
 
 
 def bezier(a, da, b, db, d):
-    """Curva da ponta a (saindo na direção da) até a ponta b (chegando contra db), pontos a cada ~6 m."""
+    """Curva da ponta a (saindo na direção da) até a ponta b (chegando contra db), pontos a cada ~2,5 m
+    (mais espaçado, a calçada de fora abria em dente nas quinas da curva fechada)."""
     k = min(max(d * 0.6, 8.0), 45.0)
     p0, p3 = (a[0], a[1]), (b[0], b[1])
     p1 = (a[0] + da[0] * k, a[1] + da[1] * k)
     p2 = (b[0] + db[0] * k, b[1] + db[1] * k)
     approx = d + 2 * k
-    n = max(2, int(approx / 6.0))
+    n = max(2, int(approx / 2.5))
     out = []
     for i in range(1, n + 1):
         t = i / n
@@ -234,6 +241,76 @@ def main(perto=None):
                     elif d <= MAX_CURVE[a[7]] and ca > -0.2 and cb > -0.2:
                         # as duas apontam para o lado da outra ou para a frente (nunca para trás)
                         cand.append((1, d, k, m))
+    def check(poly, cls, skip_ids, curve, max_hide):
+        """Motivo para não ligar por este caminho (ou None) e os prédios que saem."""
+        # nada de água no caminho
+        if any(water.at(poly[i][0] + (poly[i + 1][0] - poly[i][0]) * t, poly[i][1] + (poly[i + 1][1] - poly[i][1]) * t)
+               for i in range(len(poly) - 1) for t in (0.25, 0.5, 0.75)):
+            return "agua", []
+        # não cruza outra via no meio do caminho
+        crosses = False
+        for i in range(len(poly) - 1):
+            s0, s1 = poly[i], poly[i + 1]
+            for (oid, j) in segs_near((s0[0] + s1[0]) / 2, (s0[1] + s1[1]) / 2, math.dist(s0, s1) / 2 + HW[cls] + 2):
+                if oid in skip_ids:
+                    continue
+                q, q2 = roads[oid][1][j], roads[oid][1][j + 1]
+                t = seg_cross(s0, s1, (q[0], q[1]), (q2[0], q2[1]))
+                if t is not None and (i > 0 or t > 0.02) and (i < len(poly) - 2 or t < 0.98):
+                    crosses = True
+                    break
+                # nem passa colada no leito de outra via (curva por cima da rua do lado)
+                if curve:
+                    dx, dz = q2[0] - q[0], q2[1] - q[1]
+                    l2 = dx * dx + dz * dz
+                    for pt in (s0, s1):
+                        tt = 0.0 if l2 < 1e-9 else max(0.0, min(1.0, ((pt[0] - q[0]) * dx + (pt[1] - q[1]) * dz) / l2))
+                        if math.hypot(q[0] + dx * tt - pt[0], q[1] + dz * tt - pt[1]) < HW[cls] + HW[roads[oid][0]] + 1.0 and pt not in (poly[0], poly[-1]):
+                            crosses = True
+                            break
+                if crosses:
+                    break
+            if crosses:
+                break
+        if crosses:
+            return "cruza_via", []
+        # prédios que ficam em cima do leito e da calçada da ligação
+        grow = HW[cls] + CALCADA[cls] + 0.3
+        block = []
+        big = False
+        xs = [p_[0] for p_ in poly]
+        zs = [p_[1] for p_ in poly]
+        for gx in range(math.floor((min(xs) - 40) / B), math.floor((max(xs) + 40) / B) + 1):
+            for gz in range(math.floor((min(zs) - 40) / B), math.floor((max(zs) + 40) / B) + 1):
+                for bi in bld_grid.get((gx, gz), ()):
+                    x, z, w, dd, rot, kind = blds[bi]
+                    c, s = math.cos(rot), math.sin(rot)
+
+                    def loc(px, pz):
+                        ux, uz = px - x, pz - z
+                        return (ux * c - uz * s, ux * s + uz * c)
+                    for i in range(len(poly) - 1):
+                        la, lb = loc(*poly[i]), loc(*poly[i + 1])
+                        if seg_hits_rect(la[0], la[1], lb[0], lb[1], w / 2 + grow - 0.6, dd / 2 + grow - 0.6):
+                            block.append(bi)
+                            if max(w, dd) > BIG or kind not in COMUNS or cls not in HIDE_CLS:
+                                big = True
+                            break
+        if big or len(block) > max_hide:
+            return ("predio_grande" if big else "muitos_predios"), []
+        return None, block
+
+    def add_cells(poly, rid, grow):
+        # células por onde a ligação passa (com folga da largura): a via precisa aparecer lá
+        for i in range(len(poly) - 1):
+            steps = max(2, int(math.dist(poly[i], poly[i + 1]) / 8.0))
+            for t in range(steps + 1):
+                px = poly[i][0] + (poly[i + 1][0] - poly[i][0]) * t / steps
+                pz = poly[i][1] + (poly[i + 1][1] - poly[i][1]) * t / steps
+                for ox in (-grow, 0.0, grow):
+                    for oz in (-grow, 0.0, grow):
+                        extra[(math.floor((px + ox) / CELL), math.floor((pz + oz) / CELL))].add(rid)
+
     cand.sort()
     used = set()
     links, hidden = [], set()
@@ -253,64 +330,11 @@ def main(perto=None):
         else:
             path = [pb]
         poly = [pa] + path
-        # nada de água no caminho
-        if any(water.at(poly[i][0] + (poly[i + 1][0] - poly[i][0]) * t, poly[i][1] + (poly[i + 1][1] - poly[i][1]) * t)
-               for i in range(len(poly) - 1) for t in (0.25, 0.5, 0.75)):
-            skipped["agua"] += 1
+        why, block = check(poly, a[7], (a[0], b[0]), curve, MAX_HIDE_CURVE if curve else MAX_HIDE)
+        if why:
+            skipped[why] += 1
             continue
-        # não cruza outra via no meio do caminho
-        crosses = False
-        for i in range(len(poly) - 1):
-            s0, s1 = poly[i], poly[i + 1]
-            for (oid, j) in segs_near((s0[0] + s1[0]) / 2, (s0[1] + s1[1]) / 2, math.dist(s0, s1) / 2 + HW[a[7]] + 2):
-                if oid in (a[0], b[0]):
-                    continue
-                q, q2 = roads[oid][1][j], roads[oid][1][j + 1]
-                t = seg_cross(s0, s1, (q[0], q[1]), (q2[0], q2[1]))
-                if t is not None and (i > 0 or t > 0.02) and (i < len(poly) - 2 or t < 0.98):
-                    crosses = True
-                    break
-                # nem passa colada no leito de outra via (curva por cima da rua do lado)
-                if curve:
-                    dx, dz = q2[0] - q[0], q2[1] - q[1]
-                    l2 = dx * dx + dz * dz
-                    for pt in (s0, s1):
-                        tt = 0.0 if l2 < 1e-9 else max(0.0, min(1.0, ((pt[0] - q[0]) * dx + (pt[1] - q[1]) * dz) / l2))
-                        if math.hypot(q[0] + dx * tt - pt[0], q[1] + dz * tt - pt[1]) < HW[a[7]] + HW[roads[oid][0]] + 1.0 and pt not in (pa, pb):
-                            crosses = True
-                            break
-                if crosses:
-                    break
-            if crosses:
-                break
-        if crosses:
-            skipped["cruza_via"] += 1
-            continue
-        # prédios que ficam em cima do leito e da calçada da ligação
         grow = HW[a[7]] + CALCADA[a[7]] + 0.3
-        block = []
-        big = False
-        xs = [p_[0] for p_ in poly]
-        zs = [p_[1] for p_ in poly]
-        for gx in range(math.floor((min(xs) - 40) / B), math.floor((max(xs) + 40) / B) + 1):
-            for gz in range(math.floor((min(zs) - 40) / B), math.floor((max(zs) + 40) / B) + 1):
-                for bi in bld_grid.get((gx, gz), ()):
-                    x, z, w, dd, rot, kind = blds[bi]
-                    c, s = math.cos(rot), math.sin(rot)
-
-                    def loc(px, pz):
-                        ux, uz = px - x, pz - z
-                        return (ux * c - uz * s, ux * s + uz * c)
-                    for i in range(len(poly) - 1):
-                        la, lb = loc(*poly[i]), loc(*poly[i + 1])
-                        if seg_hits_rect(la[0], la[1], lb[0], lb[1], w / 2 + grow - 0.6, dd / 2 + grow - 0.6):
-                            block.append(bi)
-                            if max(w, dd) > BIG or kind not in COMUNS or a[7] not in HIDE_CLS:
-                                big = True
-                            break
-        if big or len(block) > (MAX_HIDE_CURVE if curve else MAX_HIDE):
-            skipped["predio_grande" if big else "muitos_predios"] += 1
-            continue
         used.add(k)
         used.add(m)
         hidden.update(block)
@@ -320,27 +344,122 @@ def main(perto=None):
             flat += [round(pt[0], 3), round(y, 3), round(pt[1], 3)]
         links.append([a[0], a[1], b[0], b[1], flat])
         kinds[curve] += 1
-        # células por onde a ligação passa (com folga da largura): a via a precisa aparecer lá
-        for i in range(len(poly) - 1):
-            steps = max(2, int(math.dist(poly[i], poly[i + 1]) / 8.0))
-            for t in range(steps + 1):
-                px = poly[i][0] + (poly[i + 1][0] - poly[i][0]) * t / steps
-                pz = poly[i][1] + (poly[i + 1][1] - poly[i][1]) * t / steps
-                for ox in (-grow, 0.0, grow):
-                    for oz in (-grow, 0.0, grow):
-                        extra[(math.floor((px + ox) / CELL), math.floor((pz + oz) / CELL))].add(a[0])
+        add_cells(poly, a[0], grow)
+    # ---- pedaços soltos: ruas da cidade que não chegam em via nenhuma, nem por uma ligação
+    par = list(range(len(roads)))
+
+    def find(x):
+        while par[x] != x:
+            par[x] = par[par[x]]
+            x = par[x]
+        return x
+
+    def union(a_, b_):
+        a_, b_ = find(a_), find(b_)
+        if a_ != b_:
+            par[a_] = b_
+
+    def segd(p_, q0, q1):
+        dx, dz = q1[0] - q0[0], q1[1] - q0[1]
+        l2 = dx * dx + dz * dz
+        t = 0.0 if l2 < 1e-9 else max(0.0, min(1.0, ((p_[0] - q0[0]) * dx + (p_[1] - q0[1]) * dz) / l2))
+        return math.hypot(q0[0] + dx * t - p_[0], q0[1] + dz * t - p_[1]), (q0[0] + dx * t, q0[1] + dz * t), t
+
+    for rid, (cls, pts) in enumerate(roads):
+        for i, p_ in enumerate(pts):
+            for (oid, j) in segs_near(p_[0], p_[1], 14):
+                if oid == rid or find(oid) == find(rid):
+                    continue
+                oc, op = roads[oid]
+                if abs(op[j][2] - p_[2]) > 6 and (p_[3] & 6 or op[j][3] & 6):
+                    continue
+                if segd(p_, op[j], op[j + 1])[0] < HW[oc] + 1.5:
+                    union(rid, oid)
+                elif i < len(pts) - 1 and seg_cross((p_[0], p_[1]), (pts[i + 1][0], pts[i + 1][1]),
+                                                    (op[j][0], op[j][1]), (op[j + 1][0], op[j + 1][1])) is not None:
+                    union(rid, oid)
+    for l in links:
+        union(l[0], l[2])
+    comps = defaultdict(list)
+    for rid in range(len(roads)):
+        comps[find(rid)].append(rid)
+
+    def rlen(rid):
+        pts = roads[rid][1]
+        return sum(math.dist(pts[i][:2], pts[i + 1][:2]) for i in range(len(pts) - 1))
+    comp_len = {k: sum(rlen(r) for r in c) for k, c in comps.items()}
+    small = {k for k, c in comps.items() if comp_len[k] < FRAG_MAX and all(roads[r][0] in MAX_GAP for r in c)}
+    linked_ends = {(l[0], l[1]) for l in links} | {(l[2], l[3]) for l in links}
+    dropped = set()
+    frag_links = 0
+    for k in sorted(small, key=lambda k_: comp_len[k_]):
+        best = []
+        for rid in comps[k]:
+            cls, pts = roads[rid]
+            if len(pts) < 2:
+                continue
+            for which in (0, 1):
+                if (rid, which) in linked_ends:
+                    continue
+                e = pts[0] if which == 0 else pts[-1]
+                pv = pts[1] if which == 0 else pts[-2]
+                fx, fz = e[0] - pv[0], e[1] - pv[1]
+                fl_ = math.hypot(fx, fz)
+                if fl_ < 0.1:
+                    continue
+                fx, fz = fx / fl_, fz / fl_
+                # ponta que já encosta em outra via do mesmo pedaço não é ponta solta
+                for (oid, j) in segs_near(e[0], e[1], FRAG_REACH + 12):
+                    if find(oid) == k or find(oid) in small:
+                        continue
+                    oc, op = roads[oid]
+                    if oc in (6, 7) or (op[j][3] | op[j + 1][3]) & 6:
+                        continue
+                    d, q, t = segd(e, op[j], op[j + 1])
+                    if d < 1.0 or d > FRAG_REACH:
+                        continue
+                    vx, vz = (q[0] - e[0]) / d, (q[1] - e[1]) / d
+                    if vx * fx + vz * fz < math.cos(FRAG_ANGLE):
+                        continue
+                    y = op[j][2] + (op[j + 1][2] - op[j][2]) * t
+                    if abs(y - e[2]) > 1.0 + d * 0.06:
+                        continue
+                    best.append((d, rid, which, oid, q, y, cls))
+        best.sort(key=lambda b_: b_[0])
+        made = 0
+        tried = set()
+        for d, rid, which, oid, q, y, cls in best:
+            if (rid, which) in tried or made >= 2:
+                continue
+            e = roads[rid][1][0] if which == 0 else roads[rid][1][-1]
+            poly = [(e[0], e[1]), q]
+            why, block = check(poly, cls, (rid, oid), False, 2)
+            if why:
+                continue
+            tried.add((rid, which))
+            hidden.update(block)
+            links.append([rid, which, -1, -1, [round(q[0], 3), round(y, 3), round(q[1], 3)]])
+            add_cells(poly, rid, HW[cls] + CALCADA[cls] + 0.3)
+            made += 1
+            frag_links += 1
+        if made == 0:
+            dropped.update(comps[k])
+
     out = {
         "_doc": "Gerado por tools/world/ligar_pontas.py: pontas de rua que se olham, ligadas (veja o cabeçalho do script).",
         "ligacoes": links,
         "sem_predio": sorted(hidden),
+        "sem_via": sorted(dropped),
         "celulas": {"%d,%d" % k: sorted(v) for k, v in sorted(extra.items())},
     }
     (DIR / "ligacoes.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
     by_cls = defaultdict(int)
     for l in links:
         by_cls[roads[l[0]][0]] += 1
-    print("pontas soltas: %d · pares possíveis: %d · ligações: %d (%d retas, %d em curva) %s · prédios tirados: %d · deixados: %s"
-          % (len(ends), len(cand), len(links), kinds[0], kinds[1], dict(by_cls), len(hidden), dict(skipped)))
+    print("pontas soltas: %d · pares possíveis: %d · ligações: %d (%d retas, %d em curva, %d de pedaço solto) %s · prédios tirados: %d · deixados: %s"
+          % (len(ends), len(cand), len(links), kinds[0], kinds[1], frag_links, dict(by_cls), len(hidden), dict(skipped)))
+    print("pedaços soltos: %d (até %.0f m); %d ligados, %d vias tiradas (%.0f m de rua)"
+          % (len(small), FRAG_MAX, len(small) - len({find(r) for r in dropped}), len(dropped), sum(rlen(r) for r in dropped)))
     if perto:
         qx, qz = perto
         for l in links:

@@ -1514,8 +1514,18 @@ func _blocked(p: Vector3, clear: float, own := -1) -> bool:
 
 static func _on_own_far(pts: PackedVector3Array, i: int, q: Vector2, hw: float) -> bool:
 	## Cai no leito de um trecho da própria via longe do trecho i (a outra mão de uma ligação em U)?
+	## Longe = mais de 4 meias larguras de caminho pela via (os trechos vizinhos da curva não contam).
+	var gap := hw * 4.0
+	var arc := 0.0
+	var arc_i := 0.0
+	var arcs := PackedFloat32Array()
+	arcs.resize(pts.size())
+	for j in range(1, pts.size()):
+		arc += Vector2(pts[j].x - pts[j - 1].x, pts[j].z - pts[j - 1].z).length()
+		arcs[j] = arc
+	arc_i = arcs[i]
 	for j in pts.size() - 1:
-		if absi(j - i) <= 2:
+		if arcs[j + 1] > arc_i - gap and arcs[j] < arcs[i + 1] + gap:
 			continue
 		var c := Geometry2D.get_closest_point_to_segment(q, Vector2(pts[j].x, pts[j].z), Vector2(pts[j + 1].x, pts[j + 1].z))
 		if c.distance_squared_to(q) < hw * hw:

@@ -60,6 +60,7 @@ var _links: Dictionary = {}       # id da via -> [[ponta (0/1), PackedVector3Arr
 var _link_ends: Dictionary = {}   # id da via -> [pontas que recebem uma ligação]
 var _link_cells: Dictionary = {}  # Vector2i -> PackedInt32Array de vias que passam pela célula só pela ligação
 var _pred_cells: Dictionary = {}  # Vector2i -> ids da célula sem os prédios tirados do caminho
+var _no_road: Dictionary = {}     # id da via -> true: pedaço solto que sai do mapa
 var districts: Array = []
 var road_names: Array = []
 var _beach_idx: Dictionary = {}      # Vector2i da célula -> Array de pontos de praia (beira d'água)
@@ -145,6 +146,7 @@ func _load_links() -> void:
 	_link_ends.clear()
 	_link_cells.clear()
 	_pred_cells.clear()
+	_no_road.clear()
 	if not FileAccess.file_exists(DIR + "ligacoes.json"):
 		return
 	var j = JSON.parse_string(FileAccess.get_file_as_string(DIR + "ligacoes.json"))
@@ -162,9 +164,13 @@ func _load_links() -> void:
 		if not _links.has(a):
 			_links[a] = []
 		_links[a].append([int(l[1]), pts])
+		if b < 0:
+			continue  # pedaço solto emendado no meio de outra via (em T)
 		if not _link_ends.has(b):
 			_link_ends[b] = []
 		_link_ends[b].append(int(l[3]))
+	for id in j.get("sem_via", []):
+		_no_road[int(id)] = true
 	var cells: Dictionary = j.get("celulas", {})
 	for key: String in cells:
 		var xz := key.split(",")
@@ -430,7 +436,8 @@ func roads_in_cell(cx: int, cz: int) -> Array:
 	var out: Array = []
 	var ids := _cell_ids(_vias_idx, cx, cz)
 	for id in ids:
-		out.append(road(id))
+		if not _no_road.has(id):
+			out.append(road(id))
 	for id in _link_cells.get(Vector2i(cx, cz), PackedInt32Array()):
 		if not ids.has(id):
 			out.append(road(id))
