@@ -491,7 +491,13 @@ func _water_dir(p: Vector2, reach: float) -> Vector2:
 
 func _roadside_house(r: RandomNumberGenerator, cx: int, cz: int, hd: Dictionary, mine: Array) -> Dictionary:
 	var roads := data.roads_in_cell(cx, cz)
-	roads.shuffle()
+	# embaralha com o sorteio da célula (o shuffle() comum usa o sorteio global, que muda a cada
+	# abertura do jogo: a casa de campo, e com ela o piquete e o cavalo do jogador, mudavam de lugar)
+	for i in range(roads.size() - 1, 0, -1):
+		var j := r.randi_range(0, i)
+		var tmp = roads[i]
+		roads[i] = roads[j]
+		roads[j] = tmp
 	for rd: Dictionary in roads:
 		if not int(rd["cls"]) in RURAL_ROADS:
 			continue
@@ -547,7 +553,11 @@ func _paddocks(pd: Dictionary) -> void:
 		var pdp := r.randf_range(22.0, 36.0)
 		var placed := false
 		for side: Vector3 in [Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(-1, 0, 0)]:
-			var off := float(b["d"]) * 0.5 + 6.0 + pdp * 0.5 if side.z != 0.0 else float(b["w"]) * 0.5 + 6.0 + pw * 0.5
+			# a porteira fica no lado +Z do piquete: nos lados ela abre para a frente da casa; atrás
+			# da casa o piquete gira 90° para a porteira abrir de lado, e não de cara para a parede
+			var behind := side.z != 0.0
+			var prot := rot + (PI * 0.5 if behind else 0.0)
+			var off := float(b["d"]) * 0.5 + 6.0 + pw * 0.5 if behind else float(b["w"]) * 0.5 + 6.0 + pw * 0.5
 			var c := Vector3(float(b["x"]), 0, float(b["z"])) + bas * (side * off)
 			if not _ok_ground(c.x, c.z) or _relief(c.x, c.z, maxf(pw, pdp) * 0.5) > 7.0:
 				continue
@@ -559,7 +569,7 @@ func _paddocks(pd: Dictionary) -> void:
 					break
 			if bad or not _paddock_clear(c, maxf(pw, pdp) * 0.5, int(b["id"])):
 				continue
-			var s := {"tipo": "piquete", "x": c.x, "z": c.z, "r": maxf(pw, pdp) * 0.5, "rot": rot, "w": pw, "d": pdp,
+			var s := {"tipo": "piquete", "x": c.x, "z": c.z, "r": maxf(pw, pdp) * 0.5, "rot": prot, "w": pw, "d": pdp,
 				"cavalos": r.randi_range(int((pd.get("cavalos", [2, 5]) as Array)[0]), int((pd.get("cavalos", [2, 5]) as Array)[1])),
 				"baia": r.randf() < 0.8, "semente": r.randi() % 10000, "dono": b["id"]}
 			_add(s)

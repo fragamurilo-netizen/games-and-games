@@ -21,6 +21,17 @@ func _ready() -> void:
 	_run.call_deferred()
 
 
+func _ground_wait(at: Vector3) -> float:
+	## Chão com colisão em `at`: a célula carrega em outra linha, então espera ela montar
+	## (sem isso o cavalo ou o jogador iam para altura infinita e a física quebrava).
+	for i in 600:
+		var gy := HorseHerds.ground_at(g.player.get_world_3d(), at)
+		if gy != INF:
+			return gy
+		await get_tree().process_frame
+	return INF
+
+
 func _frames(n: int) -> void:
 	for i in n:
 		await get_tree().physics_frame
@@ -100,7 +111,9 @@ func _run() -> void:
 	var pasture := hh.open_pasture_near(hh.player_horse_home(), 6000.0) if hh.player_horse_home() != Vector3.INF else Vector3.INF
 	if pasture != Vector3.INF and g.costa:
 		g.costa.preload_around(pasture, 1)
-		mine.global_position = Vector3(pasture.x, HorseHerds.ground_at(mine.get_world_3d(), pasture) + 0.3, pasture.z)
+		var py: float = await _ground_wait(pasture)
+		_check(py != INF, "chão no pasto aberto %s" % pasture)
+		mine.global_position = Vector3(pasture.x, (py if py != INF else pasture.y) + 0.3, pasture.z)
 		mine.mode = Horse.FREE
 		await _frames(20)
 	pl.global_position = mine.global_position + mine.global_transform.basis.x * 1.2
@@ -160,26 +173,34 @@ func _run() -> void:
 	if not mp.is_empty() and g.costa:
 		var mc := Vector3(float(mp["x"]), 0, float(mp["z"]))
 		g.costa.preload_around(mc, 1)
-		await _frames(30)
-		mine.global_position = Vector3(mc.x, HorseHerds.ground_at(mine.get_world_3d(), mc) + 0.3, mc.z)
-		mine.mode = Horse.FREE
 		var out := HorseHerds.paddock_gate(mp, 25.0)
-		pl.global_position = Vector3(out.x, HorseHerds.ground_at(pl.get_world_3d(), out) + 0.5, out.z)
-		await _frames(10)
-		hh.whistle(pl)
-		for i in 20:
-			await _frames(30)
-			if mine.mode != Horse.FOLLOW:
-				break
-		_check(not HorseHerds.in_paddock(mine.global_position, mp) and mine.global_position.distance_to(pl.global_position) < 8.0,
-			"assobio tira o cavalo do piquete pela porteira (%.1f m do jogador)" % mine.global_position.distance_to(pl.global_position))
+		var my: float = await _ground_wait(mc)
+		var oy: float = await _ground_wait(out)
+		if my == INF or oy == INF:
+			_check(false, "chão no piquete do cavalo e na saída da porteira")
+		else:
+			mine.global_position = Vector3(mc.x, my + 0.3, mc.z)
+			mine.mode = Horse.FREE
+			pl.global_position = Vector3(out.x, oy + 0.5, out.z)
+			await _frames(10)
+			hh.whistle(pl)
+			# até 10 s de jogo (passos de física, que é onde o cavalo anda)
+			for i in 20:
+				for k in 30:
+					await get_tree().physics_frame
+				if mine.mode != Horse.FOLLOW:
+					break
+			_check(not HorseHerds.in_paddock(mine.global_position, mp) and mine.global_position.distance_to(pl.global_position) < 8.0,
+				"assobio tira o cavalo do piquete pela porteira (%.1f m do jogador)" % mine.global_position.distance_to(pl.global_position))
 	# cavalos nos piquetes: vai até o piquete com cavalos mais perto e espera as células
 	var pq := hh.nearest_paddock_with_horses(hh.player_horse_home() if hh.player_horse_home() != Vector3.INF else pl.global_position, 6000.0)
 	var home := Vector3(float(pq["x"]), 0, float(pq["z"])) if not pq.is_empty() else Vector3.INF
 	if home != Vector3.INF and g.costa:
 		g.costa.preload_around(home, 1)
 		var gate := HorseHerds.paddock_gate(pq, 4.0)
-		pl.global_position = Vector3(gate.x, HorseHerds.ground_at(pl.get_world_3d(), gate) + 0.5, gate.z)
+		var gy: float = await _ground_wait(gate)
+		_check(gy != INF, "chão na porteira do piquete com cavalos")
+		pl.global_position = Vector3(gate.x, (gy if gy != INF else 0.0) + 0.5, gate.z)
 		hh._t = 0.0
 		await _frames(90)
 		var wild := 0
