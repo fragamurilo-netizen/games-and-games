@@ -1,0 +1,19 @@
+{
+  "_sobre": "Como cada marco do mundo.json (lista 'marcos', vinda de costa_verde.json) vira construção no mapa. 'modelo' escolhe a forma (scripts/world/costa_verde/landmark_builder.gd); 'onde' diz como achar o chão: 'ponto' (no próprio ponto, no mar), 'costa' (ponta de terra mais alta perto do mar), 'fim_estrada' (no fim da estrada de terra que leva ao marco, no chão mais plano e seco em volta), 'beira_rodovia' (ao lado da rodovia mais perto), 'na_via' (em cima da própria via), 'rio' (atravessando o rio mais largo perto), 'beira_rio' (na margem, de frente para a água), 'queda' (no trecho mais íngreme do rio mais perto) e 'pista' (a faixa de chão mais reta por perto). 'r' é o raio ocupado, em metros. Marco sem modelo aqui (ou dentro da fatia de Porto Aurora, que tem o seu feito à mão) fica só no mapa.",
+  "marcos": {
+    "Plataforma Aurora-1": {"modelo": "plataforma", "onde": "ponto", "r": 45},
+    "Farol Sul": {"modelo": "farol", "onde": "costa", "r": 16, "busca": 900},
+    "Cachoeira Véu da Noiva": {"modelo": "veu", "onde": "queda", "r": 18, "busca": 2600, "queda_max": 340},
+    "Mosteiro": {"modelo": "mosteiro", "onde": "fim_estrada", "r": 32},
+    "Observatório": {"modelo": "observatorio", "onde": "fim_estrada", "r": 22},
+    "Encontro das Águas": {"modelo": "mirante_rio", "onde": "beira_rio", "r": 12},
+    "Ponte Inacabada": {"modelo": "ponte_inacabada", "onde": "rio", "r": 20, "largura_min": 60},
+    "Aldeia Yawará": {"modelo": "aldeia", "onde": "fim_estrada", "r": 62},
+    "Garimpo Velho": {"modelo": "garimpo", "onde": "fim_estrada", "r": 46},
+    "Pista Clandestina": {"modelo": "pista", "onde": "pista", "r": 16, "comprimento": 640, "busca": 1100},
+    "Posto Rei da Estrada": {"modelo": "posto_estrada", "onde": "beira_rodovia", "r": 42, "classes": [4, 3], "busca": 700},
+    "Motel Estrela da Serra": {"modelo": "motel", "onde": "beira_rodovia", "r": 30, "classes": [3, 4], "busca": 900},
+    "Curva do Diabo": {"modelo": "curva", "onde": "na_via", "r": 70, "classes": [3, 4], "busca": 600, "curva": true},
+    "Pedágio do Túnel": {"modelo": "pedagio", "onde": "na_via", "r": 30, "classes": [4, 3], "busca": 4000, "perto_tunel": 380}
+  }
+}

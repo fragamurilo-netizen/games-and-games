@@ -85,7 +85,7 @@ func _run() -> void:
 			continue
 		var pl: Dictionary = PLACES[nm]
 		var f := Vector3(pl["focus"][0], 0, pl["focus"][2])
-		f.y = costa.ground_height(f.x, f.z)
+		f.y = maxf(costa.ground_height(f.x, f.z), costa.data.sea_level)  # no mar, mira a superfície
 		var r := 1 if float(pl["zoom"]) < 300.0 else 2
 		costa.preload_around(f, r)
 		costa.focus = f

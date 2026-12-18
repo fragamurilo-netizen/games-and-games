@@ -27,6 +27,7 @@ var counts: Dictionary = {}
 var river_skip: Dictionary = {}     # nome do rio -> [[i0, i1]] trechos que viraram cachoeira
 var dbg: Dictionary = {}
 var ms_index := 0.0
+var marcos: Array = []              # sítios "marco" (lugares com nome do mundo.json), já em sites
 
 
 func setup(d: WorldData) -> void:
@@ -117,6 +118,8 @@ func carve(x: float, z: float, hh: float) -> float:
 				hh = lerpf(minf(hh, lvl + 0.18), hh, t)
 		elif m[0] == 2:
 			hh = _fall_carve(m, x, z, hh)
+		elif m[0] == 3:
+			hh = _strip_carve(m, x, z, hh)
 		else:
 			# platô: [1, x, z, r, y]
 			var dx: float = x - float(m[1])
@@ -151,6 +154,24 @@ static func _fall_carve(m: Array, x: float, z: float, hh: float) -> float:
 	# nas pontas o efeito some aos poucos
 	var e := smoothstep(-0.08, 0.0, t) * (1.0 - smoothstep(1.0, 1.12, t))
 	return minf(hh, lerpf(hh, lerpf(bed, hh, k), e))
+
+
+## Faixa de chão reta e plana (pista de pouso): rampa de y0 a y1 ao longo do eixo, com 24 m de
+## emenda com o relevo em volta. [3, meio x, meio z, -, dir x, dir z, meio comprimento, meia largura, y0, y1]
+static func _strip_carve(m: Array, x: float, z: float, hh: float) -> float:
+	var rx: float = x - float(m[1])
+	var rz: float = z - float(m[2])
+	var ux: float = m[4]
+	var uz: float = m[5]
+	var hl: float = m[6]
+	var along := rx * ux + rz * uz
+	var ex := maxf(absf(along) - hl, 0.0)
+	var ey := maxf(absf(rx * uz - rz * ux) - float(m[7]), 0.0)
+	var d := sqrt(ex * ex + ey * ey)
+	if d >= 24.0:
+		return hh
+	var y := lerpf(float(m[8]), float(m[9]), clampf(along / hl * 0.5 + 0.5, 0.0, 1.0))
+	return lerpf(y, hh, smoothstep(0.0, 24.0, d))
 
 
 static func fall_level(m: Array, t: float) -> float:
@@ -224,6 +245,8 @@ func _pick_name(group: String, r: RandomNumberGenerator) -> String:
 
 func _ok_ground(x: float, z: float, road_ok := false) -> bool:
 	if data.pa_rect.grow(300.0).has_point(Vector2(x, z)):
+		return false
+	if _near_marco(x, z, 25.0):
 		return false
 	if data.flags_at(x, z) & ((0 if road_ok else WorldData.F_VIA) | WorldData.F_AGUA | WorldData.F_URB):
 		return false
@@ -329,6 +352,7 @@ func _pad(x: float, z: float, r: float) -> float:
 
 func _index_all() -> void:
 	var L: Dictionary = cfg.get("lugares", {})
+	_landmarks()
 	var cx0 := int(floor(data.x0 / CELL))
 	var cz0 := int(floor(data.z0 / CELL))
 	var cx1 := int(floor((data.x0 + data.w * data.res) / CELL))
@@ -467,7 +491,13 @@ func _water_dir(p: Vector2, reach: float) -> Vector2:
 
 func _roadside_house(r: RandomNumberGenerator, cx: int, cz: int, hd: Dictionary, mine: Array) -> Dictionary:
 	var roads := data.roads_in_cell(cx, cz)
-	roads.shuffle()
+	# embaralha com o sorteio da célula (o shuffle() comum usa o sorteio global, que muda a cada
+	# abertura do jogo: a casa de campo, e com ela o piquete e o cavalo do jogador, mudavam de lugar)
+	for i in range(roads.size() - 1, 0, -1):
+		var j := r.randi_range(0, i)
+		var tmp = roads[i]
+		roads[i] = roads[j]
+		roads[j] = tmp
 	for rd: Dictionary in roads:
 		if not int(rd["cls"]) in RURAL_ROADS:
 			continue
@@ -523,7 +553,11 @@ func _paddocks(pd: Dictionary) -> void:
 		var pdp := r.randf_range(22.0, 36.0)
 		var placed := false
 		for side: Vector3 in [Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(-1, 0, 0)]:
-			var off := float(b["d"]) * 0.5 + 6.0 + pdp * 0.5 if side.z != 0.0 else float(b["w"]) * 0.5 + 6.0 + pw * 0.5
+			# a porteira fica no lado +Z do piquete: nos lados ela abre para a frente da casa; atrás
+			# da casa o piquete gira 90° para a porteira abrir de lado, e não de cara para a parede
+			var behind := side.z != 0.0
+			var prot := rot + (PI * 0.5 if behind else 0.0)
+			var off := float(b["d"]) * 0.5 + 6.0 + pw * 0.5 if behind else float(b["w"]) * 0.5 + 6.0 + pw * 0.5
 			var c := Vector3(float(b["x"]), 0, float(b["z"])) + bas * (side * off)
 			if not _ok_ground(c.x, c.z) or _relief(c.x, c.z, maxf(pw, pdp) * 0.5) > 7.0:
 				continue
@@ -535,7 +569,7 @@ func _paddocks(pd: Dictionary) -> void:
 					break
 			if bad or not _paddock_clear(c, maxf(pw, pdp) * 0.5, int(b["id"])):
 				continue
-			var s := {"tipo": "piquete", "x": c.x, "z": c.z, "r": maxf(pw, pdp) * 0.5, "rot": rot, "w": pw, "d": pdp,
+			var s := {"tipo": "piquete", "x": c.x, "z": c.z, "r": maxf(pw, pdp) * 0.5, "rot": prot, "w": pw, "d": pdp,
 				"cavalos": r.randi_range(int((pd.get("cavalos", [2, 5]) as Array)[0]), int((pd.get("cavalos", [2, 5]) as Array)[1])),
 				"baia": r.randf() < 0.8, "semente": r.randi() % 10000, "dono": b["id"]}
 			_add(s)
@@ -747,7 +781,8 @@ func _waterfalls(wd: Dictionary) -> void:
 			var urban := data.flags_at(float(a[0]), float(a[1])) & WorldData.F_URB or data.flags_at(float(b[0]), float(b[1])) & WorldData.F_URB \
 					or data._cell_ids(data._pred_idx, int(floor(float(a[0]) / CELL)), int(floor(float(a[1]) / CELL))).size() > 3
 			if not urban and drop >= drop_min and drop / maxf(run, 1.0) >= slope_min and arc - last_at > gap and float(b[2]) > data.sea_level + 2.0 \
-					and not data.pa_rect.grow(500.0).has_point(Vector2(float(a[0]), float(a[1]))):
+					and not data.pa_rect.grow(500.0).has_point(Vector2(float(a[0]), float(a[1]))) \
+					and not _river_used(String(rv.get("nome", "")), i - 6, i + 9) and not _near_marco(float(a[0]), float(a[1]), 120.0):
 				var r := _r(i, nm, 9311)
 				var dirv := Vector2(float(b[0]) - float(a[0]), float(b[1]) - float(a[1])).normalized()
 				var s := {"tipo": "cachoeira", "x": (float(a[0]) + float(b[0])) * 0.5, "z": (float(a[1]) + float(b[1])) * 0.5, "r": maxf(run * 0.5, 12.0),
@@ -841,3 +876,649 @@ func _trail_path(a: Vector2, b: Vector2, ra: float, rb: float) -> PackedVector2A
 				return PackedVector2Array()
 		out.append(q)
 	return out
+
+
+# ------------------------------------------------------------------ marcos (lugares com nome)
+## Cada marco do mundo.json com modelo em data/world/marcos.json vira um sítio "marco": o lugar
+## exato sai do relevo (fim da estrada que leva até ele, beira da rodovia, margem do rio...) e o
+## chão em volta é aplainado. A forma é da LandmarkBuilder.
+
+func _landmarks() -> void:
+	var f := FileAccess.open("res://data/world/marcos.json", FileAccess.READ)
+	if f == null:
+		return
+	var all: Dictionary = (JSON.parse_string(f.get_as_text()) as Dictionary).get("marcos", {})
+	for mk: Dictionary in data.meta.get("marcos", []):
+		var nome := String(mk.get("nome", ""))
+		if not all.has(nome):
+			continue
+		var sp: Dictionary = all[nome]
+		var c: Array = mk["c"]
+		var at := Vector2(float(c[0]), float(c[1]))
+		if data.pa_rect.grow(100.0).has_point(at):
+			continue
+		var s := {"tipo": "marco", "modelo": String(sp.get("modelo", "")), "nome": nome, "r": float(sp.get("r", 20.0)),
+			"rot": 0.0, "x": at.x, "z": at.y, "semente": absi(hash(nome)) % 10000}
+		var ok := false
+		match String(sp.get("onde", "")):
+			"ponto":
+				s["y"] = data.sea_level
+				ok = true
+			"costa":
+				ok = _lm_coast(s, at, sp)
+			"fim_estrada":
+				ok = _lm_road_end(s, at, sp)
+			"beira_rodovia":
+				ok = _lm_roadside(s, at, sp)
+			"na_via":
+				ok = _lm_on_road(s, at, sp)
+			"rio":
+				ok = _lm_river_cross(s, at, sp)
+			"beira_rio":
+				ok = _lm_riverbank(s, at, sp)
+			"queda":
+				ok = _lm_fall(s, at, sp)
+			"pista":
+				ok = _lm_strip(s, at, sp)
+		if not ok:
+			dbg["marco_sem_lugar"] = int(dbg.get("marco_sem_lugar", 0)) + 1
+			continue
+		_add(s)
+		marcos.append(s)
+
+
+func _near_marco(x: float, z: float, margin: float) -> bool:
+	for m: Dictionary in marcos:
+		var r: float = float(m["r"]) + margin
+		var d := Vector2(x - float(m["x"]), z - float(m["z"]))
+		if m.has("eixo"):
+			# pista: distância até o eixo
+			var u := Vector2(float(m["eixo"][0]), float(m["eixo"][1]))
+			var along := clampf(d.dot(u), -float(m["meio"]), float(m["meio"]))
+			d -= u * along
+			r = float(m["meia_largura"]) + margin + 12.0
+		if d.length() < r:
+			return true
+	return false
+
+
+func _river_used(rio: String, i0: int, i1: int) -> bool:
+	for rg: Array in river_skip.get(rio, []):
+		if int(rg[0]) <= i1 and int(rg[1]) >= i0:
+			return true
+	return false
+
+
+func _dry(x: float, z: float) -> bool:
+	if data.flags_at(x, z) & (WorldData.F_AGUA | WorldData.F_URB):
+		return false
+	var b := data.biome_at(x, z)
+	return b != WorldData.OCEANO and b != WorldData.LEITO and data.raster_height(x, z) > data.sea_level + 1.2
+
+
+func _pad_y(x: float, z: float, r: float, y: float) -> void:
+	_add_mod([1, x, z, r, y], r * 1.9 + 2.0)
+
+
+func _lm_score(p: Vector2, r: float, face: Vector2, ref_y: float) -> float:
+	## Nota do chão para um marco de raio r no ponto p (menor é melhor; 1e9 = não dá). face é a
+	## direção da via que o atende: ali o chão pode ter a bandeira de via.
+	if not _dry(p.x, p.y) or not _clear_of_buildings(p.x, p.y, r + 4.0):
+		return 1e9
+	var lo := data.raster_height(p.x, p.y)
+	var hi := lo
+	var sum := lo
+	var pen := 0.0
+	for k in 12:
+		var dir := Vector2(cos(k * TAU / 12.0), sin(k * TAU / 12.0))
+		var q := p + dir * r * 0.95
+		if not _dry(q.x, q.y):
+			return 1e9
+		if data.flags_at(q.x, q.y) & WorldData.F_VIA and (face == Vector2.ZERO or dir.dot(face) < 0.3):
+			pen += 25.0
+		var y := data.raster_height(q.x, q.y)
+		lo = minf(lo, y)
+		hi = maxf(hi, y)
+		sum += y
+	var mean := sum / 13.0
+	return (hi - lo) * 2.0 + absf(mean - ref_y) * 1.2 + pen
+
+
+func _mean_h(p: Vector2, r: float) -> float:
+	var sum := data.raster_height(p.x, p.y)
+	for k in 8:
+		sum += data.raster_height(p.x + cos(k * TAU / 8.0) * r, p.y + sin(k * TAU / 8.0) * r)
+	return sum / 9.0
+
+
+func _road_end_near(at: Vector2, reach: float) -> Dictionary:
+	## Ponta de via sem saída mais perto do ponto: {p: Vector3, dir: Vector2 (sentido de quem chega)}.
+	var c0 := Vector2i(int(floor(at.x / CELL)), int(floor(at.y / CELL)))
+	var rds: Array = []
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			rds.append_array(data.roads_in_cell(c0.x + dx, c0.y + dz))
+	var best := {}
+	var bd := reach
+	for rd: Dictionary in rds:
+		var pts: PackedVector3Array = rd["pts"]
+		if pts.size() < 2:
+			continue
+		for e in 2:
+			var p := pts[0] if e == 0 else pts[pts.size() - 1]
+			var q := pts[1] if e == 0 else pts[pts.size() - 2]
+			var dd := Vector2(p.x - at.x, p.z - at.y).length()
+			if dd >= bd:
+				continue
+			# emenda de pedaço (a via continua em outro pedaço) não é ponta
+			var joined := false
+			for o: Dictionary in rds:
+				if o["id"] == rd["id"]:
+					continue
+				for op: Vector3 in (o["pts"] as PackedVector3Array):
+					if absf(op.x - p.x) < 2.0 and absf(op.z - p.z) < 2.0:
+						joined = true
+						break
+				if joined:
+					break
+			if joined:
+				continue
+			bd = dd
+			best = {"p": p, "dir": Vector2(p.x - q.x, p.z - q.z).normalized()}
+	return best
+
+
+func _lm_road_end(s: Dictionary, at: Vector2, sp: Dictionary) -> bool:
+	var r: float = s["r"]
+	var re := _road_end_near(at, 150.0)
+	var end := at
+	var dir := Vector2(0, 1)
+	var end_y := data.raster_height(at.x, at.y)
+	if not re.is_empty():
+		var p: Vector3 = re["p"]
+		end = Vector2(p.x, p.z)
+		dir = re["dir"]
+		end_y = p.y
+	var best := Vector2.INF
+	var best_sc := 1e9
+	for k in 4:
+		var dist := r * 0.6 + 6.0 + k * r * 0.55
+		for ai in 13:
+			var ang := float((ai + 1) / 2) * 0.42 * (1.0 if ai % 2 == 1 else -1.0)
+			var cp := end + dir.rotated(ang) * dist
+			var sc := _lm_score(cp, r, (end - cp).normalized(), end_y)
+			if sc >= 1e8:
+				continue
+			sc += absf(ang) * 4.0 + k * 8.0
+			if sc < best_sc:
+				best_sc = sc
+				best = cp
+	if best == Vector2.INF:
+		return false
+	var fr := (end - best).normalized()
+	s["x"] = best.x
+	s["z"] = best.y
+	s["rot"] = atan2(fr.x, fr.y)
+	var near := best.distance_to(end) < r + 20.0
+	var y := lerpf(_mean_h(best, r * 0.6), end_y, 0.6 if near else 0.0)
+	s["y"] = y
+	s["entrada"] = [end.x, end_y, end.y]
+	_pad_y(best.x, best.y, r * 0.92, y)
+	if not near:
+		_lm_access(end, best, r)
+	return true
+
+
+func _lm_access(a: Vector2, b: Vector2, rb: float) -> void:
+	## Caminho de terra do fim da estrada até o marco.
+	var path := _trail_path(a, b, 2.0, rb)
+	if path.size() < 2:
+		return
+	var ti := trails.size()
+	trails.append({"pts": path, "a": -1, "b": -1})
+	var marked := {}
+	for p in path:
+		var k := Vector2i(int(floor(p.x / CELL)), int(floor(p.y / CELL)))
+		if not marked.has(k):
+			marked[k] = true
+			if not _trail_cells.has(k):
+				_trail_cells[k] = []
+			(_trail_cells[k] as Array).append(ti)
+
+
+func _roads_near(at: Vector2, reach: float, classes: Array) -> Array:
+	var out: Array = []
+	var rc := int(ceil(reach / CELL))
+	var c0 := Vector2i(int(floor(at.x / CELL)), int(floor(at.y / CELL)))
+	var seen := {}
+	var want := {}
+	for k in classes:
+		want[int(k)] = true  # o JSON lê número como float, e Array.has não acha 4 em [4.0]
+	for dz in range(-rc, rc + 1):
+		for dx in range(-rc, rc + 1):
+			for rd: Dictionary in data.roads_in_cell(c0.x + dx, c0.y + dz):
+				if seen.has(rd["id"]) or not want.has(int(rd["cls"])):
+					continue
+				seen[rd["id"]] = true
+				out.append(rd)
+	return out
+
+
+static func _tangent(pts: PackedVector3Array, i: int) -> Vector2:
+	var a := pts[maxi(i - 1, 0)]
+	var b := pts[mini(i + 1, pts.size() - 1)]
+	return Vector2(b.x - a.x, b.z - a.z).normalized()
+
+
+static func _arc_room(pts: PackedVector3Array, i: int) -> Vector2:
+	## Comprimento da via antes e depois do ponto i (dentro do mesmo pedaço).
+	var back := 0.0
+	for k in range(i, 0, -1):
+		back += Vector2(pts[k].x - pts[k - 1].x, pts[k].z - pts[k - 1].z).length()
+	var fwd := 0.0
+	for k in range(i, pts.size() - 1):
+		fwd += Vector2(pts[k + 1].x - pts[k].x, pts[k + 1].z - pts[k].z).length()
+	return Vector2(back, fwd)
+
+
+func _lm_roadside(s: Dictionary, at: Vector2, sp: Dictionary) -> bool:
+	var r: float = s["r"]
+	var reach := float(sp.get("busca", 600.0))
+	var best_sc := 1e9
+	for rd: Dictionary in _roads_near(at, reach, sp.get("classes", [3, 4])):
+		var pts: PackedVector3Array = rd["pts"]
+		var fl: PackedByteArray = rd["flags"]
+		var hw: float = rd["hw"]
+		for i in range(1, pts.size() - 1):
+			var p := pts[i]
+			var p2 := Vector2(p.x, p.z)
+			var dist := p2.distance_to(at)
+			if dist > reach or fl[i] & (WorldData.V_BRIDGE | WorldData.V_TUNNEL | WorldData.V_JUNCTION):
+				continue
+			var t := _tangent(pts, i)
+			var n := Vector2(-t.y, t.x)
+			for sd: float in [-1.0, 1.0]:
+				var cp := p2 + n * sd * (hw + 4.0 + r * 0.8)
+				var sc := _lm_score(cp, r, -n * sd, p.y)
+				if sc >= 1e8:
+					continue
+				sc += dist / 40.0
+				if sc < best_sc:
+					best_sc = sc
+					var fr := -n * sd
+					s["x"] = cp.x
+					s["z"] = cp.y
+					s["rot"] = atan2(fr.x, fr.y)
+					s["y"] = p.y + 0.15
+					s["via"] = [p.x, p.y, p.z, t.x, t.y, hw]
+	if best_sc >= 1e8:
+		return false
+	_pad_y(s["x"], s["z"], float(s["r"]) * 0.95, s["y"])
+	return true
+
+
+func _lm_on_road(s: Dictionary, at: Vector2, sp: Dictionary) -> bool:
+	var r: float = s["r"]
+	var reach := float(sp.get("busca", 600.0))
+	var tun := float(sp.get("perto_tunel", 0.0))
+	var want_curve: bool = sp.get("curva", false)
+	var best_sc := 1e9
+	for rd: Dictionary in _roads_near(at, reach, sp.get("classes", [3, 4])):
+		var pts: PackedVector3Array = rd["pts"]
+		var fl: PackedByteArray = rd["flags"]
+		for i in range(2, pts.size() - 2):
+			var p := pts[i]
+			var dist := Vector2(p.x - at.x, p.z - at.y).length()
+			if dist > reach or fl[i] & (WorldData.V_BRIDGE | WorldData.V_TUNNEL | WorldData.V_JUNCTION):
+				continue
+			var room := _arc_room(pts, i)
+			if room.x < r or room.y < r:
+				continue
+			var sc := dist / 100.0
+			if want_curve:
+				var t0 := _tangent(pts, maxi(i - 3, 0))
+				var t1 := _tangent(pts, mini(i + 3, pts.size() - 1))
+				sc -= absf(t0.angle_to(t1)) * 40.0
+			if tun > 0.0:
+				# a praça fica a uns tun metros da boca do túnel, na mesma via
+				var acc := 0.0
+				var found := false
+				for dirn: int in [1, -1]:
+					acc = 0.0
+					var k := i
+					while k + dirn >= 0 and k + dirn < pts.size() and acc < tun * 1.6:
+						acc += Vector2(pts[k + dirn].x - pts[k].x, pts[k + dirn].z - pts[k].z).length()
+						k += dirn
+						if fl[k] & WorldData.V_TUNNEL:
+							found = true
+							break
+					if found:
+						break
+				if not found:
+					continue
+				sc += absf(acc - tun) / 20.0
+			if sc < best_sc:
+				best_sc = sc
+				var t := _tangent(pts, i)
+				s["x"] = p.x
+				s["z"] = p.z
+				s["y"] = p.y
+				s["rot"] = atan2(t.x, t.y)
+				s["via_id"] = rd["id"]
+				s["via_i"] = i
+				s["via_hw"] = rd["hw"]
+	return best_sc < 1e8
+
+
+func _river_near(at: Vector2, reach: float, min_w := 0.0) -> Dictionary:
+	var best := {}
+	var bd := reach
+	for rv: Dictionary in data.meta.get("rios", []):
+		var pts: Array = rv["pts"]
+		for i in pts.size():
+			var q: Array = pts[i]
+			if float(q[3]) < min_w:
+				continue
+			var dd := Vector2(float(q[0]) - at.x, float(q[1]) - at.y).length()
+			if dd < bd:
+				bd = dd
+				best = {"rio": rv, "i": i}
+	return best
+
+
+func _lm_river_cross(s: Dictionary, at: Vector2, sp: Dictionary) -> bool:
+	var rn := _river_near(at, 1200.0, float(sp.get("largura_min", 0.0)))
+	if rn.is_empty():
+		return false
+	var pts: Array = rn["rio"]["pts"]
+	var i: int = rn["i"]
+	var a: Array = pts[maxi(i - 1, 0)]
+	var b: Array = pts[mini(i + 1, pts.size() - 1)]
+	var t := Vector2(float(b[0]) - float(a[0]), float(b[1]) - float(a[1])).normalized()
+	var q: Array = pts[i]
+	var mid := Vector2(float(q[0]), float(q[1]))
+	var n := Vector2(-t.y, t.x)
+	# a cabeceira (onde a obra começou) fica na margem do lado do marco
+	if (at - mid).dot(n) < 0.0:
+		n = -n
+	var half := float(q[3]) * 0.5
+	var bank := mid + n * (half + 8.0)
+	for k in 30:
+		if _dry(bank.x, bank.y):
+			break
+		bank += n * 6.0
+	var far := mid - n * (half + 8.0)
+	for k in 30:
+		if _dry(far.x, far.y):
+			break
+		far -= n * 6.0
+	var water_y := float(q[2])
+	var deck := maxf(data.raster_height(bank.x, bank.y), water_y) + 1.0
+	deck = maxf(deck, water_y + 14.0)
+	s["x"] = bank.x
+	s["z"] = bank.y
+	s["rot"] = atan2(-n.x, -n.y)    # frente para a outra margem
+	s["y"] = data.raster_height(bank.x, bank.y)
+	s["vao"] = bank.distance_to(far)
+	s["agua"] = water_y
+	s["tabuleiro"] = deck
+	_pad_y(bank.x, bank.y, 16.0, s["y"])
+	return true
+
+
+func _lm_riverbank(s: Dictionary, at: Vector2, sp: Dictionary) -> bool:
+	## Na margem seca mais perto do ponto, olhando para a água (rio largo tem várzea: anda para
+	## fora até achar chão firme, nos dois lados e em vários pontos do rio).
+	var rn := _river_near(at, 800.0)
+	if rn.is_empty():
+		return false
+	var pts: Array = rn["rio"]["pts"]
+	var i0: int = rn["i"]
+	var r: float = s["r"]
+	var best := Vector2.INF
+	var best_sc := 1e9
+	var best_q: Array = []
+	for i in range(maxi(i0 - 6, 0), mini(i0 + 7, pts.size())):
+		var q: Array = pts[i]
+		var mid := Vector2(float(q[0]), float(q[1]))
+		var a: Array = pts[maxi(i - 1, 0)]
+		var b: Array = pts[mini(i + 1, pts.size() - 1)]
+		var t := Vector2(float(b[0]) - float(a[0]), float(b[1]) - float(a[1])).normalized()
+		for sd: float in [-1.0, 1.0]:
+			var n := Vector2(-t.y, t.x) * sd
+			var p := mid + n * (float(q[3]) * 0.5)
+			var k := 0
+			while k < 80 and not (_dry(p.x, p.y) and _dry(p.x + n.x * 10.0, p.y + n.y * 10.0)):
+				p += n * 5.0
+				k += 1
+			if k >= 80:
+				continue
+			for extra: float in [0.0, 15.0, 35.0, 60.0]:
+				var cp := p + n * (3.0 + extra)
+				var sc := _lm_score(cp, r * 0.5, Vector2.ZERO, data.raster_height(cp.x, cp.y))
+				if sc >= 1e8:
+					continue
+				sc += cp.distance_to(at) / 30.0 + extra * 0.3
+				if sc < best_sc:
+					best_sc = sc
+					best = cp
+					best_q = q
+					s["rot"] = atan2(-n.x, -n.y)    # frente para a água
+				break
+	if best == Vector2.INF:
+		return false
+	s["x"] = best.x
+	s["z"] = best.y
+	s["y"] = _mean_h(best, r * 0.5)
+	s["agua"] = float(best_q[2])
+	_pad_y(best.x, best.y, r * 0.9, s["y"])
+	var re := _road_end_near(at, 600.0)
+	if not re.is_empty():
+		var e: Vector3 = re["p"]
+		if Vector2(e.x, e.z).distance_to(best) > r + 18.0:
+			_lm_access(Vector2(e.x, e.z), best, r)
+	return true
+
+
+func _lm_fall(s: Dictionary, at: Vector2, sp: Dictionary) -> bool:
+	## A queda grande: o trecho do rio mais perto com mais desnível num vão curto vira uma
+	## cachoeira de um degrau só (uma cortina alta caindo num cânion).
+	var reach := float(sp.get("busca", 900.0))
+	var max_run := float(sp.get("queda_max", 340.0))
+	var best := {}
+	var best_drop := 20.0
+	for rv: Dictionary in data.meta.get("rios", []):
+		var pts: Array = rv["pts"]
+		for i in pts.size() - 2:
+			var a: Array = pts[i]
+			if Vector2(float(a[0]) - at.x, float(a[1]) - at.y).length() > reach:
+				continue
+			var run := 0.0
+			for j in range(i + 1, pts.size()):
+				var p0: Array = pts[j - 1]
+				var p1: Array = pts[j]
+				run += Vector2(float(p1[0]) - float(p0[0]), float(p1[1]) - float(p0[1])).length()
+				if run > max_run:
+					break
+				var drop := float(a[2]) - float(p1[2])
+				if drop > best_drop and drop / run > 0.12 and _wild_stretch(pts, i, j):
+					best_drop = drop
+					best = {"rv": rv, "i": i, "j": j, "run": run}
+	if best.is_empty():
+		return false
+	var rv: Dictionary = best["rv"]
+	var pts: Array = rv["pts"]
+	var i: int = best["i"]
+	var j: int = best["j"]
+	var a: Array = pts[i]
+	var b: Array = pts[j]
+	var dirv := Vector2(float(b[0]) - float(a[0]), float(b[1]) - float(a[1])).normalized()
+	var Lr: float = best["run"]
+	var drop := float(a[2]) - float(b[2])
+	var hw := maxf(float(a[3]), 6.0) * 0.5
+	s["x"] = (float(a[0]) + float(b[0])) * 0.5
+	s["z"] = (float(a[1]) + float(b[1])) * 0.5
+	s["rot"] = atan2(dirv.x, dirv.y)
+	s["topo"] = [float(a[0]), float(a[2]), float(a[1])]
+	s["base"] = [float(b[0]), float(b[2]), float(b[1])]
+	s["largura"] = hw * 2.0
+	s["cor"] = String(rv.get("cor", "verde"))
+	s["degraus"] = 1
+	s["r"] = maxf(Lr * 0.5, float(s["r"]))
+	s["eixo"] = [dirv.x, dirv.y]
+	s["meio"] = Lr * 0.5
+	s["meia_largura"] = hw + 18.0
+	var key := String(rv.get("nome", ""))
+	if not river_skip.has(key):
+		river_skip[key] = []
+	(river_skip[key] as Array).append([i, j])
+	var mid := Vector2(s["x"], s["z"])
+	_add_mod([2, mid.x, mid.y, 0.0, float(a[0]), float(a[1]), float(a[2]), drop, 1, dirv.x, dirv.y, Lr, hw], Lr * 0.5 + hw * 2.0 + 16.0)
+	# mirante na beira, perto do topo da queda (do lado do ponto do marco)
+	var side := Vector2(-dirv.y, dirv.x)
+	if (at - Vector2(float(a[0]), float(a[1]))).dot(side) < 0.0:
+		side = -side
+	var look := Vector2(float(a[0]), float(a[1])) + dirv * 14.0 + side * (hw + 16.0)
+	s["mirante"] = [look.x, look.y]
+	_pad_y(look.x, look.y, 7.0, float(a[2]) + 0.6)
+	var re := _road_end_near(at, 300.0)
+	if not re.is_empty():
+		var e: Vector3 = re["p"]
+		if Vector2(e.x, e.z).distance_to(look) > 30.0:
+			_lm_access(Vector2(e.x, e.z), look, 8.0)
+	return true
+
+
+func _wild_stretch(pts: Array, i: int, j: int) -> bool:
+	## Trecho de rio longe da cidade: sem chão urbano nem prédio em volta (a queda grande é
+	## lugar de mata, não de quintal).
+	for k in range(i, j + 1):
+		var q: Array = pts[k]
+		var x := float(q[0])
+		var z := float(q[1])
+		for d in 8:
+			var a := d * TAU / 8.0
+			if data.flags_at(x + cos(a) * 90.0, z + sin(a) * 90.0) & WorldData.F_URB:
+				return false
+		if not _clear_of_buildings(x, z, 120.0):
+			return false
+	return true
+
+
+func _lm_coast(s: Dictionary, at: Vector2, sp: Dictionary) -> bool:
+	## Ponta de terra mais alta perto do mar (com água em volta de mais de um lado).
+	var reach := float(sp.get("busca", 800.0))
+	var r: float = s["r"]
+	var best := Vector2.INF
+	var best_sc := -1e9
+	var step := 40.0
+	var n := int(reach / step)
+	for j in range(-n, n + 1):
+		for i in range(-n, n + 1):
+			var p := at + Vector2(i, j) * step
+			if p.distance_to(at) > reach or not _dry(p.x, p.y):
+				continue
+			if _lm_score(p, r, Vector2.ZERO, data.raster_height(p.x, p.y)) >= 1e8:
+				continue
+			var sea := 0
+			var sea_dir := Vector2.ZERO
+			for k in 16:
+				var dir := Vector2(cos(k * TAU / 16.0), sin(k * TAU / 16.0))
+				var q := p + dir * (r + 45.0)
+				if data.biome_at(q.x, q.y) == WorldData.OCEANO:
+					sea += 1
+					sea_dir += dir
+			if sea < 3:
+				continue
+			var sc := data.raster_height(p.x, p.y) * 0.6 + sea * 2.0 - p.distance_to(at) / 80.0
+			if sc > best_sc:
+				best_sc = sc
+				best = p
+				s["rot"] = atan2(sea_dir.x, sea_dir.y)    # frente para o mar
+	if best == Vector2.INF:
+		return false
+	s["x"] = best.x
+	s["z"] = best.y
+	s["y"] = _mean_h(best, r * 0.5) + 0.1
+	_pad_y(best.x, best.y, r, s["y"])
+	var re := _road_end_near(at, 250.0)
+	if not re.is_empty():
+		var e: Vector3 = re["p"]
+		if Vector2(e.x, e.z).distance_to(best) > r + 18.0:
+			_lm_access(Vector2(e.x, e.z), best, r)
+	return true
+
+
+func _lm_strip(s: Dictionary, at: Vector2, sp: Dictionary) -> bool:
+	## Pista de terra: a faixa mais reta e plana por perto (rampa suave), com o hangar numa ponta.
+	var L := float(sp.get("comprimento", 600.0))
+	var hw := 14.0
+	var reach := float(sp.get("busca", 1000.0))
+	var best_sc := 1e9
+	var best := {}
+	var step := 110.0
+	var n := int(reach / step)
+	for j in range(-n, n + 1):
+		for i in range(-n, n + 1):
+			var c := at + Vector2(i, j) * step
+			if c.distance_to(at) > reach:
+				continue
+			for ak in 12:
+				var u := Vector2(cos(ak * PI / 12.0), sin(ak * PI / 12.0))
+				var hs: Array = []
+				var bad := false
+				for k in 13:
+					var t := float(k) / 12.0 - 0.5
+					var p := c + u * t * L
+					for sd: float in [-1.0, 0.0, 1.0]:
+						var q := p + Vector2(-u.y, u.x) * sd * hw
+						if not _dry(q.x, q.y) or data.flags_at(q.x, q.y) & WorldData.F_VIA:
+							bad = true
+							break
+					if bad:
+						break
+					hs.append(data.raster_height(p.x, p.y))
+				if bad:
+					continue
+				var y0: float = hs[0]
+				var y1: float = hs[12]
+				var dev := 0.0
+				for k in 13:
+					dev = maxf(dev, absf(float(hs[k]) - lerpf(y0, y1, k / 12.0)))
+				var grade := absf(y1 - y0) / L
+				if grade > 0.04:
+					continue
+				var sc := dev + grade * 120.0 + c.distance_to(at) / 120.0
+				if sc < best_sc and _clear_of_buildings(c.x, c.y, L * 0.5 + 10.0):
+					best_sc = sc
+					best = {"c": c, "u": u, "y0": y0, "y1": y1}
+	if best.is_empty():
+		return false
+	var c: Vector2 = best["c"]
+	var u: Vector2 = best["u"]
+	# o hangar fica na ponta mais perto do fim da estrada
+	var re := _road_end_near(at, 300.0)
+	var entry := at
+	if not re.is_empty():
+		var e: Vector3 = re["p"]
+		entry = Vector2(e.x, e.z)
+	if (entry - c).dot(u) < 0.0:
+		u = -u
+		var tmp: float = best["y0"]
+		best["y0"] = best["y1"]
+		best["y1"] = tmp
+	s["x"] = c.x
+	s["z"] = c.y
+	s["rot"] = atan2(u.x, u.y)
+	s["eixo"] = [u.x, u.y]
+	s["meio"] = L * 0.5
+	s["meia_largura"] = hw
+	s["y0"] = best["y0"]
+	s["y1"] = best["y1"]
+	s["y"] = (float(best["y0"]) + float(best["y1"])) * 0.5
+	s["r"] = L * 0.5
+	_add_mod([3, c.x, c.y, 0.0, u.x, u.y, L * 0.5, hw + 10.0, best["y0"], best["y1"]], L * 0.5 + hw + 40.0)
+	var head := c + u * (L * 0.5 + 4.0)
+	if entry.distance_to(head) > 40.0:
+		_lm_access(entry, head, 10.0)
+	return true

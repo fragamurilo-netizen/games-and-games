@@ -19,6 +19,8 @@ static func build(c: WorldCell) -> void:
 		_trail(c, t["pts"])
 	for s: Dictionary in w.sites_in_cell(c.cx, c.cz):
 		_reserve(c, s)
+		if String(s["tipo"]) == "marco":
+			LandmarkBuilder.per_cell(c, s)
 		if w.home_cell(s) != here:
 			continue
 		var r := RandomNumberGenerator.new()
@@ -42,6 +44,8 @@ static func build(c: WorldCell) -> void:
 				_village(c, s, r)
 			"piquete":
 				_paddock(c, s, r)
+			"marco":
+				LandmarkBuilder.build(c, s, r)
 
 
 static func _reserve(c: WorldCell, s: Dictionary) -> void:
@@ -57,6 +61,8 @@ static func _reserve(c: WorldCell, s: Dictionary) -> void:
 			c._occ_rect(x, z, rr * 2.0 * float(s["sx"]), rr * 2.0 / float(s["sx"]), -float(s["rot"]))
 		"cachoeira":
 			pass
+		"marco":
+			LandmarkBuilder.reserve(c, s)
 		"piquete":
 			c._occ_rect(x, z, float(s["w"]) + 2.0, float(s["d"]) + 2.0, s["rot"])
 		"caverna":
