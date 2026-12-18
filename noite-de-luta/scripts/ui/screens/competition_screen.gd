@@ -92,19 +92,13 @@ func _directory(w: GameWorld) -> void:
 			continue
 		c.add_child(UIKit.section_header(I18n.t("Promoções · %s") % I18n.t(String({"UEFA": "Europa", "CONMEBOL": "América do Sul", "CONCACAF": "América do Norte e Central",
 			"CAF": "África", "AFC": "Ásia", "OFC": "Oceania"}.get(confed, confed)))))
-		var records := UIKit.vbox(0)
+		# 3.35: as promoções nacionais seguem a mesma lista das ligas de cima (escudo, sede e ano),
+		# em vez de uma pilha de botões largos sem identidade.
+		var rows_n: Array = []
 		for it: Array in by_conf[confed]:
 			var series := String(it[0])
-			var ident := Promotions.ident_of_name(w,series+" 1")
-			var tag := String(ident.get("name",series)) + "  ·  " + DataDB.nation_name(String(it[1]))
-			var b: Button = Studio.button(records,directory_scope,tag,UIManager.push.bind("competicao",{"series":series}),"secondary")
-			b.custom_minimum_size.y = 84
-			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			var profile := Promotions.profile_of(w,ident)
-			b.tooltip_text = I18n.t("Desde %d · %s") % [int(profile.get("desde",1993)),String(profile.get("sede",""))] if not profile.is_empty() else tag
-			b.accessibility_name = tag
-			b.accessibility_description = b.tooltip_text
-		c.add_child(records)
+			rows_n.append(_org_row(w, series, Promotions.ident_of_name(w, series + " 1"), DataDB.nation_name(String(it[1]))))
+		c.add_child(UIKit.menu_group(rows_n))
 
 
 ## Identificadores de rota, não o letreiro traduzido. A ordem acompanha o diretório.

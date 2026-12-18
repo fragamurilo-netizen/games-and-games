@@ -43,7 +43,14 @@ static func hub_card(w: GameWorld, on_change: Callable) -> Control:
 	var tv := UIKit.vbox(2)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	tv.add_child(UIKit.label(String(cur[1]), "Section", true))
+	# 3.36: o passo em título de linha (não em letra de seção, que gritava) e a explicação curta.
+	tv.add_child(UIKit.label(String(cur[1]), "H3", true))
+	if cur.size() > 2 and String(cur[2]) != "":
+		var why := UIKit.label(String(cur[2]), "Small", true)
+		why.add_theme_color_override(&"font_color", UIColors.MUTED)
+		why.max_lines_visible = 2
+		why.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		tv.add_child(why)
 	body.add_child(tv)
 	var dest := String(cur[4])
 	if dest != "":

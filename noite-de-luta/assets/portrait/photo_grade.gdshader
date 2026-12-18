@@ -65,6 +65,22 @@ vec3 finish_skin(vec3 c, vec2 uv, float y, float relief, float detail, float noi
 		// Resposta gradual nos brancos da pele e preenchimento frio nas sombras.
 		c -= 0.25 * max(c - 0.78, vec3(0.0));
 		c += vec3(0.0, 0.006, 0.021) * (1.0 - smoothstep(0.12, 0.52, y));
+		// Pele das fotos oficiais (3.35.0): mais cor e mais calor nos meios-tons (a pele
+		// clara não fica rosa-acinzentada), luz que cai do rosto para o peito e um pouco
+		// mais de corpo nas sombras, sem apagar a rebarba branca dos lados.
+		float tone = luma(c);
+		float mids = smoothstep(0.1, 0.32, tone) * (1.0 - smoothstep(0.86, 1.0, tone));
+		c = mix(vec3(tone), c, 1.0 + skin * (0.08 + 0.2 * mids));
+		c += skin * mids * vec3(0.016, 0.002, -0.013);
+		c *= 1.0 - 0.3 * smoothstep(0.8, 1.0, uv.y) * (1.0 - 0.6 * rim);
+		c -= skin * 0.05 * (1.0 - smoothstep(0.08, 0.4, tone)) * tone;
+		// O rosto vira para longe do painel nas têmporas e nas bochechas de fora; a pele
+		// clara não estoura nos planos de frente; o pescoço fica na sombra do queixo e as
+		// órbitas um pouco mais fundas. O quadro é o mesmo em todo tamanho (queixo a 74%).
+		c *= 1.0 - skin * 0.15 * smoothstep(0.1, 0.24, q.x) * (1.0 - 0.5 * rim);
+		c *= 1.0 - skin * 0.09 * smoothstep(0.62, 0.92, tone);
+		c *= 1.0 - 0.2 * softbox((q - vec2(0.0, 0.79)) * vec2(6.5, 20.0));
+		c *= 1.0 - skin * 0.07 * sockets;
 	}
 	return c;
 }
