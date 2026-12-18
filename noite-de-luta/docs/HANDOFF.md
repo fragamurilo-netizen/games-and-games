@@ -1,6 +1,6 @@
 # CagePulse MMA — nota de passagem
 
-## Rodada 155 de 18/12/2026 — CagePulse MMA 3.37.0 (versionCode 183) — Mundo real maior, históricos até 17/12 e recorte único das fotos
+## Rodada 156 de 18/12/2026 — CagePulse MMA 3.38.0 (versionCode 184) — Mundo real maior, históricos até 17/12 e recorte único das fotos
 
 - Recorte das fotos reais num padrão só, calibrado no retrato do Carlos Ulberg que o Murilo enquadrou à mão: rosto com 50% da altura do quadro, alto do rosto a 17,5%, olhos a 37% e queixo a 72% (`PortraitStandard`, versão 2). Vale para foto baixada da organização, da galeria e do aparelho; o enquadramento manual continua por cima. `tools/portrait_standard_test.gd` (no CI) e `tools/retrato_padrao_lote.gd` (aplica em lote nas fotos do aparelho). `Portraits.VERSION` 78.
 - Elenco regional (`data/world/elenco_regional.json`, consulta 18/12): mais 144 atletas reais de LFA, Cage Warriors, BRAVE CF, UAE Warriors, Ares, Jungle Fight, Road FC, Lux, Levels, Alash Pride, CFFC e DEEP, e reforços em Oktagon e RIZIN, com 28 campeões marcados. `tools/elenco_regional.py` passou a manter as casas montadas à mão.
@@ -12,6 +12,19 @@
 - O nome da casa real nas telas vem de `competicoes_reais.json` (`RealOrgs.name_of_roster`), sem lista fixa em `CompetitionArt`.
 - Ficou para a próxima rodada: os 20 estreantes do UFC de dezembro (falta a foto oficial e o estudo do rosto; os dados estão separados), as casas não pesquisadas (EFC, Eternal, Hex, RCC, FMD, FEN, Superior, Caged Steel, Clan Wars, We Love MMA, WWFC, Fury FC, Tuff-N-Uff, Cage Titans, Shooto Brasil, Thunder, Future FC, UWC; DEEP, Road FC, Lux e CFFC só com poucos nomes), as fichas de 40 aposentados recentes e as fontes novas de foto (FightHub). Lendas que voltaram em 2026 (McGregor, Garbrandt, dos Anjos e outros) têm o cartel antigo.
 - Verificação: `check_scripts` 634 scripts, 0 erros; `real_world_test`, `real_photos_test`, `real_photo_gallery_test`, `portrait_standard_test`, `historico_real_probe`, `reality_test`, `ufc_start_probe`, `cinturoes_probe`, `geracao_probe`, `athlete_generation_probe` e `competition_tv_probe` sem falhas. Não testado em aparelho Android.
+
+## Rodada 155 de 18/12/2026 — CagePulse MMA 3.37.0 (versionCode 183) — Cartaz da noite no padrão do ufc.com.br
+
+- Primeira parte do redesenho tela por tela (`docs/PLANO_REDESENHO.md`, Fase 0 e começo da Fase 1). O plano ganhou a seção 2b, com o site do UFC (ufc.com.br) como referência principal, e o item 22: cada liga segue o site dela, sem logo real.
+- `NightHero` (novo): palco da noite como a página de evento do site, com os dois recortes grandes, os sobrenomes empilhados em letra enorme, "vs", data no formato 03.04.27 e cidade, e o traço vermelho no pé. `NightHero.make` é a peça do Início do presidente (noite desta semana e próxima noite) e `NightHero.stage` é o palco sozinho.
+- Página do evento do UFC (`EventPoster`, ramo UFC): o palco é o `NightHero.stage`; embaixo, num chão escuro liso, vêm a luta principal (dourada quando vale cinturão), data e arena, horários, canal e a contagem. Saíram a fileira de recortes antiga, a arte do cinturão e o fundo texturizado atrás do texto. As outras ligas não mudaram.
+- Kit (`UIKit`): marca inclinada no título de seção, ícone em plaquinha quadrada nas linhas de menu (`icon_tile`), botão "?" que abre uma folha de ajuda (`help`), `date_dots`, `red_tick`, valores curtos de `kv` em `Value` e números das plaquinhas encolhendo para caber (`fit_font`).
+- Tema: `Stat` 40, variação nova `Value` 27, cartão escuro com filete claro em cima. `tools/build_theme.gd` regenerou `main_theme.tres` e `dark_theme.tres`.
+- Cartão de luta do UFC (`RosterKit.bout_card`): luta encerrada ganha a linha do site com Round, Tempo e Método (`AthleteKit.rtm` e `FightKit.method_line`); a faixa de baixo fica só com os países.
+- `UIKit.help` chama o UIManager pelo nó (`/root/UIManager`), porque o `UIKit` também compila nas ferramentas sem autoloads (o `fight_soak` do CI quebrava).
+- `tools/page_shots_runner.gd` fotografa também a página da próxima noite (`org_event`) na carreira de presidente e a última noite do UFC encerrada (`event_done`).
+- Montagem (`screens_perf`, escuro): Início 41 ms, Rankings 39 ms, Resultados 45 ms, Ficha 67 ms. `check_scripts` 632 scripts, 0 erros.
+- Nada muda regra de luta, ranking ou save. Não testado em aparelho Android.
 
 ## Rodada 154 de 18/12/2026 — CagePulse MMA 3.36.0 (versionCode 182) — Mais rápido e menus com cara de jogo
 
