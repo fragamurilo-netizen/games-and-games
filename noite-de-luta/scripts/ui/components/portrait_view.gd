@@ -148,6 +148,13 @@ const FIGHT_CHIN_Y := 0.707
 const FIGHT_ZOOM := 1.1
 const FIGHT_ZOOM_MIN := 0.95
 const FIGHT_ZOOM_MAX := 1.43
+## Retrato de estúdio (3.35.0): do crânio ao queixo e altura do queixo, medidos nas fotos oficiais
+## da lista do elenco (crânio a 7% do quadro, olhos a 41%, queixo a 74%). Com cabelo alto
+## (coque, black power) a cabeça encolhe um pouco para o cabelo caber.
+const STUDIO_HEAD := 0.655
+const STUDIO_HEAD_TALL := 0.59
+const STUDIO_CHIN_Y := 0.742
+const STUDIO_CHIN_Y_TALL := 0.762
 
 ## Parâmetros de cada penteado: tp/sd = volume no alto/nas laterais, hl = franja (desce a linha do
 ## cabelo), sb = até onde descem as laterais, fd = degradê (1 leve, 2 alto, 3 lateral raspada),
@@ -962,34 +969,7 @@ func _paint(collect: bool) -> Array:
 			_replay(_cmd_cache[key])
 			continue
 		if not ready:
-			if _ff:
-				# Lutador: a cabeça do mesmo tamanho para todos (do crânio ao queixo, `FIGHT_HEAD`),
-				# com o queixo na mesma altura; trapézio e ombros embaixo.
-				var hk := float(_f.get("head_k", 1.0))
-				var unit := float(_f["fh"]) * HEAD_SCALE * hk * face_aspect(_f).y * (2.0 + float(_f.get("chin_len", 0.0)))
-				# Abre espaço para o pescoço, os ombros e o alto do tórax nas fotos
-				# grandes. As miniaturas continuam centradas nos olhos.
-				var wide := smoothstep(98.0, 220.0, s) if fight_body and not suit else 0.0
-				# Margem para cachos e coques. Nos cortes rentes a foto pode
-				# chegar mais perto sem esconder a testa ou cortar o queixo.
-				var cut := HairShape.cut_for(_f)
-				var crown := maxf(float(cut.get("tp", 0.0)), 0.45 if cut.get("bk", "") in ["bun", "puff", "dread_bun", "afro", "afro_curl"] else 0.0)
-				var frame := lerpf(0.59, 0.515, smoothstep(0.07, 0.36, crown))
-				var sf := s * clampf(lerpf(FIGHT_HEAD, frame, wide) / maxf(unit, 0.01), FIGHT_ZOOM_MIN - 0.11 * wide, FIGHT_ZOOM_MAX)
-				if look.get("studio_pose", false):
-					sf *= 1.0 - 0.08 * wide
-				var below := float(_f["fh"]) * sf * HEAD_SCALE * hk * face_aspect(_f).y * (1.0 + float(_f.get("chin_len", 0.0)))
-				_setup(Vector2(c.x, o.y + s * (FIGHT_CHIN_Y - 0.009 * wide) - below + sf * 0.085), sf)
-			elif _fm:
-				# Busto maior que o quadro, com os olhos na altura dos cutouts do FM; o que passa
-				# das bordas é cortado (ombros embaixo, cabelo muito alto em cima).
-				# Quanto menor o quadro, mais perto do rosto (nas listas de 48–72 px o busto inteiro
-				# deixava nariz e boca com poucos pixels).
-				var tight := clampf((96.0 - s) / 40.0, 0.0, 1.0)
-				var sv := s * lerpf(FM_ZOOM, FM_ZOOM_SMALL, tight)
-				_setup(Vector2(c.x, o.y + s * lerpf(FM_EYE_Y, FM_EYE_Y_SMALL, tight) + sv * 0.105), sv)
-			else:
-				_setup(c, s)
+			_place(o, c, s)
 			_build_projection()
 			ready = true
 		_rec = []
@@ -1015,6 +995,66 @@ func _paint(collect: bool) -> Array:
 		_rec = []
 	return out
 
+
+## Posição e escala da cabeça no quadro de lado `s` (canto `o`, centro `c`), conforme o enquadramento.
+func _place(o: Vector2, c: Vector2, s: float) -> void:
+	if _ff:
+		# Lutador: a cabeça do mesmo tamanho para todos (do crânio ao queixo, `FIGHT_HEAD`),
+		# com o queixo na mesma altura; trapézio e ombros embaixo.
+		var hk := float(_f.get("head_k", 1.0))
+		var unit := float(_f["fh"]) * HEAD_SCALE * hk * face_aspect(_f).y * (2.0 + float(_f.get("chin_len", 0.0)))
+		# Abre espaço para o pescoço, os ombros e o alto do tórax nas fotos
+		# grandes. As miniaturas continuam centradas nos olhos.
+		var wide := smoothstep(98.0, 220.0, s) if fight_body and not suit else 0.0
+		# Margem para cachos e coques. Nos cortes rentes a foto pode
+		# chegar mais perto sem esconder a testa ou cortar o queixo.
+		var cut := HairShape.cut_for(_f)
+		var crown := maxf(float(cut.get("tp", 0.0)), 0.45 if cut.get("bk", "") in ["bun", "puff", "dread_bun", "afro", "afro_curl"] else 0.0)
+		var frame := lerpf(0.59, 0.515, smoothstep(0.07, 0.36, crown))
+		if look.get("studio_pose", false) and fight_body and not suit:
+			# Pose de estúdio: o mesmo quadro das fotos oficiais guardadas (`RealPhotos.normalize_square`)
+			# em qualquer tamanho. Cabeça grande, alto do crânio perto da borda, queixo a três
+			# quartos do quadro e só o começo dos ombros nos cantos de baixo.
+			var tall := smoothstep(0.07, 0.36, crown)
+			var sp := s * clampf(lerpf(STUDIO_HEAD, STUDIO_HEAD_TALL, tall) / maxf(unit, 0.01), 0.8, 2.0)
+			var low := float(_f["fh"]) * sp * HEAD_SCALE * hk * face_aspect(_f).y * (1.0 + float(_f.get("chin_len", 0.0)))
+			_setup(Vector2(c.x, o.y + s * lerpf(STUDIO_CHIN_Y, STUDIO_CHIN_Y_TALL, tall) - low + sp * 0.085), sp)
+			return
+		var sf := s * clampf(lerpf(FIGHT_HEAD, frame, wide) / maxf(unit, 0.01), FIGHT_ZOOM_MIN - 0.11 * wide, FIGHT_ZOOM_MAX)
+		var below := float(_f["fh"]) * sf * HEAD_SCALE * hk * face_aspect(_f).y * (1.0 + float(_f.get("chin_len", 0.0)))
+		_setup(Vector2(c.x, o.y + s * (FIGHT_CHIN_Y - 0.009 * wide) - below + sf * 0.085), sf)
+	elif _fm:
+		# Busto maior que o quadro, com os olhos na altura dos cutouts do FM; o que passa
+		# das bordas é cortado (ombros embaixo, cabelo muito alto em cima).
+		# Quanto menor o quadro, mais perto do rosto (nas listas de 48–72 px o busto inteiro
+		# deixava nariz e boca com poucos pixels).
+		var tight := clampf((96.0 - s) / 40.0, 0.0, 1.0)
+		var sv := s * lerpf(FM_ZOOM, FM_ZOOM_SMALL, tight)
+		_setup(Vector2(c.x, o.y + s * lerpf(FM_EYE_Y, FM_EYE_Y_SMALL, tight) + sv * 0.105), sv)
+	else:
+		_setup(c, s)
+
+
+
+## Onde a cabeça fica no quadro, em frações do lado (para as sondas compararem com as fotos):
+## alto do crânio, linha das pupilas, queixo e largura do rosto nas maçãs.
+func head_metrics() -> Dictionary:
+	var s := minf(size.x, size.y)
+	if s <= 4.0:
+		return {}
+	var o := Vector2((size.x - s) * 0.5, (size.y - s) * 0.5)
+	_f = FaceGen.features(face_seed, eth, age, look)
+	if look.get("studio_pose", false):
+		_f = _f.duplicate()
+		_f.portrait_turn = 0.0
+	_fm = is_fm()
+	_ff = is_fighter_frame()
+	_place(o, o + Vector2(s, s) * 0.5, s)
+	_dirty = true
+	var chin := _hc.y + _fh * (1.0 + float(_f.get("chin_len", 0.0)))
+	return {"topo": snappedf((_hc.y - _fh - o.y) / s, 0.001), "olhos": snappedf((_hc.y + _E * _fh - o.y) / s, 0.001),
+		"queixo": snappedf((chin - o.y) / s, 0.001), "rosto": snappedf(2.0 * _fw * float(_f.get("cheek_w", 1.0)) / s, 0.001),
+		"cabeca": snappedf(2.0 * _fw / s, 0.001)}
 
 func _layer_back() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -1264,12 +1304,15 @@ func _jaw_shadow(head: PackedVector2Array) -> void:
 	if jaw.size() < 3:
 		return
 	var out := PackedVector2Array()
+	# Pose de estúdio: com o painel quase de frente e acima, o pescoço fica na sombra do queixo,
+	# mais funda e mais comprida (é o que dá volume à cabeça nas fotos oficiais).
+	var studio := bool(look.get("studio_pose", false))
 	for p in jaw:
-		out.append(p + Vector2(0, _fh * 0.23))
+		out.append(p + Vector2(0, _fh * (0.31 if studio else 0.23)))
 	# Mais forte que antes: com o pescoço claro logo abaixo, a parte de baixo do queixo (que já
 	# vira para baixo e fica escura) parecia um traço de contorno desenhado
 	var col := _shade(_skin, 0.4).lerp(Color(0.35, 0.12, 0.08), 0.15)
-	var k := 0.60 - 0.15 * _soft
+	var k := (0.60 - 0.15 * _soft) * (1.25 if studio else 1.0)
 	_strip(jaw, out, 3, func(_p: Vector2, t: float, w: float) -> Color:
 		return Color(col, k * pow(1.0 - w, 1.6) * pow(sin(PI * clampf(t, 0.0, 1.0)), 0.6)))
 
@@ -4394,7 +4437,7 @@ func _eyes() -> void:
 		var sc_pink := Color(0.74, 0.44, 0.41)
 		# A esclera acompanha o globo. Medir a distância às duas
 		# margens evita clarear os cantos de um olho semicerrado.
-		var panel := FaceShade.studio_basis(self) * FaceShade.studio_key(_soft)
+		var panel := FaceShade.studio_basis(self) * FaceShade.studio_key(_soft, bool(look.get("studio_pose", false)))
 		_strip(upper, lower, 3 if _s < 90.0 else 6, func(p: Vector2, t: float, w: float) -> Color:
 			var tx := 2.0 * t - 1.0
 			var xy := (p - ecen) / ew
@@ -4709,7 +4752,9 @@ func _skin_finish(fs: FaceShade) -> void:
 		var apex_y := _E + float(_f.get("malar_height", 0.16))
 		var cheek := _px(side * (apex_x - 0.076), apex_y + 0.074 + float(_f.get("cheek_drop", 0.0)))
 		var effort := maxf(float(_f.brow_in), float(_f.smile) * 0.82 + side * float(_f.smirk) * 0.23)
-		_soft_spot(cheek, _fw * 0.349, _fh * 0.192, Color(warmth, (0.168 + 0.149 * effort) * float(_f.get("skin_flush", 0.75))))
+		# Na pose de estúdio a revelação já aquece a pele: o rubor fica contido (senão vira blush).
+		var flush_k := 0.5 if look.get("studio_pose", false) else 1.0
+		_soft_spot(cheek, _fw * 0.349, _fh * 0.192, Color(warmth, (0.168 + 0.149 * effort) * float(_f.get("skin_flush", 0.75)) * flush_k))
 		if _s >= 148.0:
 			# Subtom quente junto às asas do nariz e reflexo difuso
 			# sob a têmpora. As marcas acompanham a face ao girar.
@@ -4735,7 +4780,7 @@ func _skin_finish(fs: FaceShade) -> void:
 	# Pigmentação discreta e granulação com a semente do atleta.
 	# As duas maçãs e a ponte do nariz são amostradas separadamente.
 	var clear := clampf(float(_f.get("skin_clear", 0)), 0.0, 1.0)
-	var panel := FaceShade.studio_basis(self) * FaceShade.studio_key(_soft)
+	var panel := FaceShade.studio_basis(self) * FaceShade.studio_key(_soft, bool(look.get("studio_pose", false)))
 	var incidence := Vector2(panel.x, panel.y).normalized()
 	for side in [-1.0, 1.0]:
 		for j in 42:
@@ -4885,7 +4930,7 @@ func _pupil(ic: Vector2, ir: float, sclera: PackedVector2Array, cornea: float) -
 ## menos que a íris ao olhar de lado. Ambos os olhos veem o mesmo painel.
 func _corneal_glint(e: Dictionary) -> Vector2:
 	var basis := FaceShade.studio_basis(self)
-	var bisector := (basis * (FaceShade.studio_key(_soft) + Vector3.BACK)).normalized()
+	var bisector := (basis * (FaceShade.studio_key(_soft, bool(look.get("studio_pose", false))) + Vector3.BACK)).normalized()
 	var radius: float = e.ir
 	var aim: Vector2 = e.ic - e.c
 	var offset := Vector2(bisector.x, bisector.y) - 0.52 * aim / radius
@@ -5026,6 +5071,12 @@ func _eyes_finish() -> void:
 				_fade_line(arch, Color(socket, 0.223), lw * 0.338)
 			_fade_line(upper, Color(_skin.darkened(0.62), 0.129), lw * 2.23)
 			_fade_line(upper, Color(_skin.darkened(0.68), 0.359), lw * 0.71)
+			if look.get("studio_pose", false):
+				# Foto oficial: com o painel acima da lente, a órbita entre a sobrancelha e a
+				# prega fica na sombra e a linha dos cílios de cima lê escura. É o que tira o
+				# olhar de boneco (olho claro "colado" na pele lisa).
+				_soft_spot(arch[arch.size() / 2] - Vector2(0, ir * 0.3), ir * 3.1, ir * 1.45, Color(socket, 0.24 + 0.06 * hood))
+				_fade_line(upper, Color(Color("#1C1311"), 0.46), lw * 1.3)
 			_fade_line(lower, Color(_skin.lerp(Color("#AF6151"), 0.38), 0.413), lw * 0.584)
 			if int(_f.expr) == 7 or _k[14] > 0.41:
 				var bag := _bez(lower[1] + Vector2(0, ir * 0.29), lower[6] + Vector2(0, ir * 1.14), lower[13] + Vector2(0, ir * 0.26), 10)
@@ -5658,7 +5709,7 @@ func _nasal_planes(lift: float, hook: float, bulb: float, nup: float) -> void:
 	var projection := clampf(float(_f.get("nose_tip_projection", 1.0)), 0.69, 1.31)
 	var height := _N - 0.059 + hook * 0.017 - nup * 0.021 - lift * 0.006
 	var width := _NW * _fw
-	var target := FaceShade.studio_basis(self) * FaceShade.studio_key(_soft)
+	var target := FaceShade.studio_basis(self) * FaceShade.studio_key(_soft, bool(look.get("studio_pose", false)))
 	var tone := _skin.darkened(0.714).lerp(Color("#472124"), 0.173)
 	var tip := _pxn(0.0, height)
 	var ledge := _bez(tip + Vector2(-width * 0.543, _fh * 0.019), tip + Vector2(0, _fh * 0.108), tip + Vector2(width * 0.543, _fh * 0.019), 8)
@@ -5814,7 +5865,7 @@ func _mouth_finish() -> void:
 	var crease := float(f.get("lip_lower_groove", 0.0))
 	var peaks := float(f.get("lip_bow_span", 0.13))
 	var gloss := clampf(0.64 + 0.28 * float(f.get("lip_gloss", 0.0)) - 0.285 * float(f.get("jaw_clench", 0.0)), 0.24, 1.0)
-	var key := (FaceShade.studio_basis(self) * FaceShade.studio_key(_soft)).x * 0.137
+	var key := (FaceShade.studio_basis(self) * FaceShade.studio_key(_soft, bool(look.get("studio_pose", false)))).x * 0.137
 	_strip(_mouth_top, _mouth_upper_edge, 5 if detail else 3, func(_p: Vector2, t: float, w: float) -> Color:
 		var lobe := _g(absf(t - 0.5) - peaks, 0.126) * _g(w - 0.276, 0.234)
 		var tubercle := _g(t - 0.5, 0.085) * _g(w - 0.547, 0.41)

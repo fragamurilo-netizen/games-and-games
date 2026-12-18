@@ -48,7 +48,12 @@ func _recovery() -> void:
 			_check(spec.get("temp", false) and key != id, i, "cache de imagem temporária")
 			_check(id == cache.key_of(cache.spec_of(w, f), 220), i, "cache instável")
 			var view: PortraitView = cache._view(spec, 220)
-			_check(view.recovery == code and view.look == original, i, "lesão ou edição perdida na ficha")
+			# Desde a 3.35.0 todo retrato desenhado leva a pose de estúdio na chave do desenho;
+			# o resto do visual tem de chegar intacto à ficha.
+			var drawn: Dictionary = view.look.duplicate(true)
+			_check(drawn.get("studio_pose", false) == true, i, "pose de estúdio fora da ficha")
+			drawn.erase("studio_pose")
+			_check(view.recovery == code and drawn == original, i, "lesão ou edição perdida na ficha")
 			view.free()
 			states[code] = true
 		_check(f.look == original and f.injury == snapshot, 0, "dados do atleta alterados")
