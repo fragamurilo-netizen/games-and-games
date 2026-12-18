@@ -111,6 +111,11 @@ func _run() -> void:
 		UIManager.push(s)
 		await _page(s, 3)
 	if w.is_president():
+		var up := Org.upcoming_events(w)
+		if not up.is_empty():
+			UIManager.goto("hub")
+			UIManager.push("org_event", {"id": (up[0] as FightEvent).id})
+			await _page("org_event", 4)
 		for s: String in ["tv", "venue"]:
 			UIManager.goto("hub")
 			UIManager.push(s)
