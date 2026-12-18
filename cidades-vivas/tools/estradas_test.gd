@@ -1,0 +1,143 @@
+extends Node
+## Teste das ruas do mapa gerado: monta umas 80 células espalhadas pelo mapa e confere, para cada
+## via que passa por elas, que
+## - o eixo da via tem asfalto (ou terra, trilho...) em toda a parte que fica dentro da célula,
+##   mesmo quando a via começa em outra célula (antes só a célula do primeiro ponto montava a via);
+## - o chão não aparece por cima do leito nas ruas da cidade;
+## - a calçada não entra no leito de outra via (quadradinhos de calçada no meio do cruzamento).
+## Uso: godot --headless --path . -- --tool=estradas_test
+
+const PASSO := 4.0
+const MARGEM := 3.0
+const BALDE := 8.0
+const ALVO := 80
+
+
+func _ready() -> void:
+	var d := WorldData.new()
+	if not d.load_all():
+		push_error("estradas_test: mundo não carregou")
+		get_tree().quit(1)
+		return
+	var veg := Vegetation.new()
+	veg.load_defs()
+	WorldCell.prepare_services(d)
+	var n: int = d._vias_offs.size()
+	var cells := {}
+	var stride := maxi(1, int(n / float(ALVO / 2)))
+	var id := 0
+	while id < n and cells.size() < ALVO:
+		var pts: PackedVector3Array = d.road(id)["pts"]
+		if pts.size() >= 2:
+			for p: Vector3 in [pts[0], pts[pts.size() - 1]]:
+				cells[Vector2i(int(floor(p.x / WorldCell.CELL)), int(floor(p.z / WorldCell.CELL)))] = true
+		id += stride
+	var amostras := 0
+	var sem_leito := 0
+	var chao_por_cima := 0
+	var calcada_no_leito := 0
+	var tris_calcada := 0
+	var exemplos: Array[String] = []
+	var t0 := Time.get_ticks_msec()
+	var t_build := 0
+	var tris_vias := 0
+	for k: Vector2i in cells:
+		var tb := Time.get_ticks_usec()
+		var c := WorldCell.build(d, veg, k.x, k.y)
+		t_build += Time.get_ticks_usec() - tb
+		var g := c.roads
+		tris_vias += g.idx.size() / 3
+		# triângulos do leito (classe < 20) num balde de BALDE metros
+		var grid := {}
+		for t in range(0, g.idx.size(), 3):
+			var cls := g.uv2[g.idx[t]].x
+			if cls >= 20.0:
+				continue
+			var a := g.v[g.idx[t]]
+			var b := g.v[g.idx[t + 1]]
+			var e := g.v[g.idx[t + 2]]
+			var lo := Vector2(minf(a.x, minf(b.x, e.x)), minf(a.z, minf(b.z, e.z)))
+			var hi := Vector2(maxf(a.x, maxf(b.x, e.x)), maxf(a.z, maxf(b.z, e.z)))
+			for bz in range(int(floor(lo.y / BALDE)), int(floor(hi.y / BALDE)) + 1):
+				for bx in range(int(floor(lo.x / BALDE)), int(floor(hi.x / BALDE)) + 1):
+					var kk := Vector2i(bx, bz)
+					if not grid.has(kk):
+						grid[kk] = []
+					(grid[kk] as Array).append(t)
+		var cell_rect := Rect2(c.ox + MARGEM, c.oz + MARGEM, WorldCell.CELL - 2 * MARGEM, WorldCell.CELL - 2 * MARGEM)
+		for rd: Dictionary in d.roads_in_cell(k.x, k.y):
+			var cls := int(rd["cls"])
+			var pts: PackedVector3Array = rd["pts"]
+			var fl: PackedByteArray = rd["flags"]
+			var cidade := cls == WorldData.RUA or cls == WorldData.AVENIDA or cls == WorldData.VIELA
+			for i in pts.size() - 1:
+				if ((fl[i] | fl[i + 1]) & (WorldData.V_BRIDGE | WorldData.V_TUNNEL)) != 0:
+					continue
+				var L := Vector2(pts[i + 1].x - pts[i].x, pts[i + 1].z - pts[i].z).length()
+				var s := 0.0
+				while s < L:
+					var p := pts[i].lerp(pts[i + 1], s / maxf(L, 0.001))
+					s += PASSO
+					if not cell_rect.has_point(Vector2(p.x, p.z)):
+						continue
+					amostras += 1
+					var h := _height_at(g, grid, p.x, p.z)
+					if is_nan(h):
+						sem_leito += 1
+						if exemplos.size() < 8:
+							exemplos.append("sem leito: via %d (classe %d) em %.0f, %.0f" % [int(rd["id"]), cls, p.x, p.z])
+					elif cidade and c._ground(p.x, p.z) > h + 0.02:
+						chao_por_cima += 1
+						if exemplos.size() < 8:
+							exemplos.append("chão por cima: via %d em %.0f, %.0f (%.2f m)" % [int(rd["id"]), p.x, p.z, c._ground(p.x, p.z) - h])
+		# calçada (classe 20) com o meio dentro do leito de outra via
+		for t in range(0, g.idx.size(), 3):
+			if g.uv2[g.idx[t]].x != 20.0:
+				continue
+			var m := (g.v[g.idx[t]] + g.v[g.idx[t + 1]] + g.v[g.idx[t + 2]]) / 3.0
+			if absf(g.n[g.idx[t]].y) < 0.9:
+				continue
+			tris_calcada += 1
+			var h := _height_at(g, grid, m.x, m.z)
+			if not is_nan(h) and absf(h - m.y) < 0.6:
+				calcada_no_leito += 1
+	var ms := Time.get_ticks_msec() - t0
+	print("estradas_test: %d células em %d ms (montar: %.0f ms/célula), %d pontos no eixo das vias, %d triângulos de calçada" % [cells.size(), ms, t_build / 1000.0 / maxf(cells.size(), 1), amostras, tris_calcada])
+	print("  sem leito: %d (%.2f%%)   chão por cima do asfalto: %d   calçada dentro do leito: %d" % [sem_leito, 100.0 * sem_leito / maxf(amostras, 1), chao_por_cima, calcada_no_leito])
+	print("  triângulos das vias: %d (%.0f por célula)" % [tris_vias, tris_vias / maxf(cells.size(), 1)])
+	for e in exemplos:
+		print("  ", e)
+	var ok := sem_leito <= amostras / 500 and chao_por_cima <= amostras / 500 and calcada_no_leito <= tris_calcada / 50
+	print("estradas_test: ", "OK" if ok else "FALHOU")
+	get_tree().quit(0 if ok else 1)
+
+
+static func _height_at(g: GeoBuf, grid: Dictionary, x: float, z: float) -> float:
+	var kk := Vector2i(int(floor(x / BALDE)), int(floor(z / BALDE)))
+	if not grid.has(kk):
+		return NAN
+	var best := NAN
+	var p := Vector2(x, z)
+	for t: int in grid[kk]:
+		var a := g.v[g.idx[t]]
+		var b := g.v[g.idx[t + 1]]
+		var e := g.v[g.idx[t + 2]]
+		var bc := _bary(p, Vector2(a.x, a.z), Vector2(b.x, b.z), Vector2(e.x, e.z))
+		if bc.x < -0.001 or bc.y < -0.001 or bc.z < -0.001:
+			continue
+		var y := a.y * bc.x + b.y * bc.y + e.y * bc.z
+		if is_nan(best) or y > best:
+			best = y
+	return best
+
+
+static func _bary(p: Vector2, a: Vector2, b: Vector2, c: Vector2) -> Vector3:
+	var v0 := b - a
+	var v1 := c - a
+	var v2 := p - a
+	var den := v0.x * v1.y - v1.x * v0.y
+	if absf(den) < 1e-8:
+		return Vector3(-1, -1, -1)
+	var v := (v2.x * v1.y - v1.x * v2.y) / den
+	var w := (v0.x * v2.y - v2.x * v0.y) / den
+	return Vector3(1.0 - v - w, v, w)

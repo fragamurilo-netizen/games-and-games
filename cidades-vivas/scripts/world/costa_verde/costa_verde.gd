@@ -526,6 +526,8 @@ func _instantiate(k: Vector2i, wc: WorldCell, mm: Dictionary) -> void:
 			(_sign_nodes[bid] as Array).append(lbl)
 			lbl.visible = not _sign_hidden.has(bid)
 	# plantas
+	var plants_far := float(Atmosphere.current.q("plantas_distancia", 0.0)) if Atmosphere.current else 0.0
+	var plants_shadow := bool(Atmosphere.current.q("plantas_sombra", true)) if Atmosphere.current else true
 	for sp: String in mm:
 		var mesh: Mesh
 		if sp == "__postes":
@@ -552,6 +554,14 @@ func _instantiate(k: Vector2i, wc: WorldCell, mm: Dictionary) -> void:
 			mmi.multimesh = m
 			if sp in NO_SHADOW or sp == "__brilho":
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if not sp.begins_with("__"):
+				# qualidade baixa/média: planta some de longe e (na baixa) não faz sombra
+				if not plants_shadow:
+					mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				if plants_far > 0.0:
+					mmi.visibility_range_end = plants_far
+					mmi.visibility_range_end_margin = 30.0
+					mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 			c.root.add_child(mmi)
 	# colisão: relevo, prédios, troncos
 	c.body = StaticBody3D.new()

@@ -446,6 +446,8 @@ func _finish_build() -> Building:
 		hw = float(bd["w"]) * 0.66 + 0.75
 	if int(bd["kind"]) == WorldCell.K_COMERCIO:
 		hd += 1.0          # toldo
+	if int(bd["kind"]) == WorldCell.K_PREDIO:
+		hd += 1.6          # marquise da portaria
 	var r: float = bd["rot"]
 	_set_hide(slot, Vector4(bd["x"], bd["z"], cos(r), sin(r)), Vector4(hw, hd, float(_job["fy"]) - 0.03, 0.0))
 	live[id] = {"b": b, "slot": slot, "owner": [], "bid": b.bid}

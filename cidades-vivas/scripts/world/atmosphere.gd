@@ -138,6 +138,13 @@ func _apply_quality() -> void:
 	sun.shadow_normal_bias = 0.9
 	sun.directional_shadow_pancake_size = 30.0
 	sun.light_specular = 1.0
+	# resolução do 3D: abaixo de 1 a placa desenha menos pixels e o FSR sobe para a tela
+	# (o menu, o mapa e os textos continuam na resolução cheia)
+	var vp := get_viewport()
+	if vp != null:
+		var sc := clampf(float(q("escala_3d", 1.0)), 0.5, 1.0)
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if sc < 0.999 else Viewport.SCALING_3D_MODE_BILINEAR
+		vp.scaling_3d_scale = sc
 	# névoa volumétrica (raios de sol entre prédios e árvores, neblina com volume)
 	env.volumetric_fog_enabled = bool(q("volumetrica", true))
 	env.volumetric_fog_density = 0.0
@@ -506,7 +513,7 @@ func _fit_shadows() -> void:
 		sun.directional_shadow_split_3 = s3
 		sun.directional_shadow_fade_start = 0.95
 	else:
-		sun.directional_shadow_max_distance = float(cfg.get("sombra_distancia_m", 300.0))
+		sun.directional_shadow_max_distance = float(q("sombra_distancia", cfg.get("sombra_distancia_m", 300.0)))
 		sun.directional_shadow_split_1 = 0.05
 		sun.directional_shadow_split_2 = 0.15
 		sun.directional_shadow_split_3 = 0.4

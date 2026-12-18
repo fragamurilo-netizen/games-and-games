@@ -3,7 +3,7 @@
   "semente": 2026,
   "mundo": {"inicio": "mapa", "_inicio": "mapa = começa numa praça do mapa gerado de Porto Aurora; fatia = começa na fatia feita à mão"},
   "tempo": {"minutos_por_segundo": 1.0, "inicio": {"ano": 2026, "mes": 3, "dia": 2, "hora": 7, "minuto": 0}},
-  "grafico": {"qualidade": "alta", "ssil": false, "contorno": true},
+  "grafico": {"qualidade": "media", "ssil": false, "contorno": true},
   "_jogador": "arsenal: ids de data/weapons.json na ordem dos atalhos 1-9 (Tab passa para a próxima). municao: calibre ou id do arremessável -> quantidade. O arsenal grande do começo é o de teste do sistema de armas.",
   "jogador": {"dinheiro_inicial": 350,
     "arsenal": ["punhos", "pe_de_cabra", "pst_tapajos_t9", "rev_cruzeiro_38", "esp_cruzeiro_bomba", "fz_guapore_a556", "smg_tapajos_m9", "facao", "machado", "granada", "coquetel", "fz_pa_precisao", "motosserra"],

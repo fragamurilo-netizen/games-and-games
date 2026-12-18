@@ -64,6 +64,8 @@ jobs:
         run: bash tools/ci_run.sh mobilia_test
       - name: Prédios de serviço com cara própria (letreiro, marquise, mastros e pátio fora da calçada)
         run: bash tools/ci_run.sh fachadas_test
+      - name: Ruas do mapa inteiras (asfalto em toda a célula, chão sem furar, calçada fora do cruzamento)
+        run: bash tools/ci_run.sh estradas_test
       - name: Prédios de Costa Verde por dentro ao chegar perto
         run: bash tools/ci_run.sh cv_interior_test
       - name: Veículos (catálogo com interior e gente da simulação dentro)

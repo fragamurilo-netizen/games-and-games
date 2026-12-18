@@ -9,6 +9,19 @@ O padrão "alta" estava com grão de filme, nitidez que realçava o ruído, SSIL
 
 Agora o padrão "alta" (o do `config.json`) fica limpo: grão zero, sem SSIL, sem névoa volumétrica, SSAO mais firme e com menos detalhe ruidoso, reflexo com 16 passos, sombra 4096 em 2 cascatas, TAA em vez de MSAA, e o relevo do chão com no máximo 5 passos de parallax. Ultra continua mais caro, também sem grão. O filtro de lente só aplica grão se o número for maior que zero.
 
+## Entrega de 18/12/2026 · ruas inteiras, jogo leve e torres (branch `claude/cv-estradas-leveza`)
+
+Pedido do dono: corrigir as estradas do mapa que ficavam incompletas e com textura errada, deixar o jogo bem leve no PC, refinar os gráficos e retomar a construção dos prédios das cidades.
+
+- **Ruas inteiras.** Antes só a célula do primeiro ponto montava a via toda: o pedaço que passava na célula vizinha sumia quando aquela não estava carregada, e fora da célula a altura vinha do relevo bruto (o chão furava o asfalto). Agora cada trecho é cortado em pedaços e cada pedaço sai na célula onde fica o meio dele, com o relevo dela. Pedaços em linha reta (chão plano ou rampa) viram um só, para não gastar triângulo.
+- **Cruzamento limpo.** A calçada é feita em pedaços de ~1 m e o pedaço que cai no leito de outra via (cruzamento, boca de rua em T, viela) fica de fora, com a ponta do meio-fio fechada. Sumiram os quadrados de ladrilho no meio do asfalto. A faixa de pedestre fica logo depois do asfalto da rua de cruzamento, dos dois lados (antes ficava dentro do cruzamento). As vias das 8 células vizinhas entram numa grade de baldes de 16 m (`_build_road_grid`) para essas perguntas.
+- **Faixas alinhadas.** A ponta puxada até a outra rua (`_join_dangling`) não desloca mais a textura: o comprimento conta do primeiro ponto original (`arc0`).
+- **Teste novo:** `estradas_test` (no CI depois do `fachadas_test`). Em 64 células: eixo sem asfalto 26,5% → 0; chão por cima do asfalto 52 → 0; calçada dentro do leito 6.257 → 559 (sobra em curva fechada da própria via). Montar a célula: ~195 → ~230 ms; triângulos das vias ~3.000 → ~3.900 por célula.
+- **Leve.** Padrão do `config.json` passou para "media". Cada nível em `atmosphere.json` ganhou `escala_3d` (3D desenhado a 67% na baixa e 85% na média, FSR sobe para a tela), `sombra_distancia` (110/180/300 m), `plantas_distancia` (capim, arbusto e árvore somem a 220/380 m) e `plantas_sombra` (desligado na baixa). Para voltar ao visual cheio: `"qualidade": "alta"` no `config.json`.
+- **Torres.** `_tower`: embasamento de lojas em pedra de dois andares (lote ≥ 14 m e 6+ andares), recuo no terço de cima das torres de 14+ andares com laje marcando a virada, coroa com platibanda e casa de máquinas, mastro em algumas. Paleta `TOWER` com bronze, verde e concreto além do azul. Prédio residencial de 4+ andares ganhou marquise na portaria (o `InteriorStreamer` esconde 1,6 m a mais na frente).
+
+Fica para depois: medir o quadro no PC de verdade (aqui só dá para rodar com renderização por software); trocar a qualidade dentro do jogo, sem editar o `config.json`.
+
 ## Entrega seguinte · save, celular, Maré Alta, minijogos
 
 - Save versionado em `user://save/partida.json` (F5 e a cada hora fora dos testes). Continuar na abertura restaura relógio, dinheiro, estrelas, jogador, armas, missões, celular e habilidades. Mortos e feridos voltam; o resto da população sai da semente.
