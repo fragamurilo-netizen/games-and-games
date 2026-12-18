@@ -1,0 +1,99 @@
+{
+ "_doc": "Cara de fora dos prédios de serviço do mapa grande (quem é hospital, delegacia, escola... sai do CivicPlan). 'parede': cores possíveis (a escolha vai pela paleta do prédio; vale de longe e de perto, no prédio montado). 'frente': fachada da frente de longe (reboco, loja, vidro, metal = portões, grade). 'letreiro': [fundo, texto]; 'letreiro_alto' põe a placa grande com o nome no alto da frente (nas casas vira placa em pé no recuo ou placa pequena na parede). 'marquise': cobertura da entrada {prof em metros, cor, altura}; com pilares só se couber no lote, fora da calçada. 'mastros': bandeiras fictícias [cor de cima, cor de baixo], no recuo da frente. 'patio': pátio de saída na frente {cor do piso, cor da faixa}. Usos que não aparecem aqui ficam com a cara normal do tipo.",
+ "usos": {
+  "hospital": {
+   "parede": ["#f1f3f2", "#e9eef0", "#eef0ea"],
+   "frente": "vidro",
+   "letreiro": ["#f4f6f8", "#1f5fa8"],
+   "letreiro_alto": true,
+   "marquise": {"prof": 4.5, "cor": "#e6e9ec", "altura": 3.8}
+  },
+  "upa": {
+   "parede": ["#eef2f4", "#e6ecef"],
+   "frente": "vidro",
+   "letreiro": ["#1f5fa8", "#ffffff"],
+   "letreiro_alto": true,
+   "marquise": {"prof": 4.5, "cor": "#1f5fa8", "altura": 3.6}
+  },
+  "posto_saude": {
+   "parede": ["#eef2f4", "#f3f1ea"],
+   "frente": "reboco",
+   "letreiro": ["#1f5fa8", "#ffffff"],
+   "letreiro_alto": true,
+   "marquise": {"prof": 2.4, "cor": "#1f5fa8", "altura": 3.0}
+  },
+  "bombeiros": {
+   "parede": ["#c4453a", "#b93a2f"],
+   "frente": "metal",
+   "letreiro": ["#b3261e", "#ffffff"],
+   "letreiro_alto": true,
+   "mastros": [["#1d5e9e", "#f2f2f2"], ["#2a6e3f", "#e9c23a"], ["#b3261e", "#f2f2f2"]],
+   "patio": {"piso": "#b5b1a8", "faixa": "#e9c23a"}
+  },
+  "delegacia": {
+   "parede": ["#e8e6df", "#dcdcd6", "#d9dde2"],
+   "frente": "reboco",
+   "letreiro": ["#1d2a3a", "#f2f2f2"],
+   "letreiro_alto": true,
+   "mastros": [["#1d5e9e", "#f2f2f2"], ["#2a6e3f", "#e9c23a"]]
+  },
+  "base_policia": {
+   "parede": ["#dcdcd6", "#d9dde2"],
+   "frente": "grade",
+   "letreiro": ["#1d2a3a", "#f2f2f2"],
+   "letreiro_alto": true
+  },
+  "batalhao": {
+   "parede": ["#d6d2c4", "#cfcbbb"],
+   "frente": "metal",
+   "letreiro": ["#1d2a3a", "#f2d27a"],
+   "letreiro_alto": true,
+   "mastros": [["#1d5e9e", "#f2f2f2"], ["#2a6e3f", "#e9c23a"], ["#1d2a3a", "#f2d27a"]],
+   "patio": {"piso": "#aaa69c", "faixa": "#f2f2f2"}
+  },
+  "escola": {
+   "parede": ["#f1e4c4", "#e9dcc0", "#efe8d8"],
+   "letreiro": ["#f4f6f8", "#1d3b6a"],
+   "letreiro_alto": true,
+   "marquise": {"prof": 3.0, "cor": "#3e6a9a", "altura": 3.0},
+   "mastros": [["#1d5e9e", "#f2f2f2"], ["#2a6e3f", "#e9c23a"]]
+  },
+  "creche": {
+   "parede": ["#f7e2a0", "#cfe5cf", "#f4c9b4", "#cfe0ef"],
+   "frente": "reboco",
+   "letreiro": ["#f4f6f8", "#2f6b3a"],
+   "letreiro_alto": true,
+   "marquise": {"prof": 2.2, "cor": "#e9a23a", "altura": 2.8}
+  },
+  "faculdade": {
+   "letreiro": ["#1d3b6a", "#ffffff"],
+   "letreiro_alto": true,
+   "marquise": {"prof": 4.0, "cor": "#d9dcdf", "altura": 3.6},
+   "mastros": [["#1d5e9e", "#f2f2f2"], ["#2a6e3f", "#e9c23a"], ["#1d3b6a", "#ffffff"]]
+  },
+  "hotel": {
+   "letreiro": ["#1d2a3a", "#f2d27a"],
+   "letreiro_alto": true,
+   "marquise": {"prof": 3.6, "cor": "#2a2f36", "altura": 3.4}
+  },
+  "pousada": {
+   "frente": "reboco",
+   "letreiro": ["#5a3a24", "#f6e6c8"],
+   "letreiro_alto": true
+  },
+  "supermercado": {
+   "parede": ["#f2f0ea", "#ecebe5"],
+   "frente": "loja",
+   "letreiro": ["#b3261e", "#ffffff"],
+   "letreiro_alto": true,
+   "marquise": {"prof": 2.6, "cor": "#b3261e", "altura": 3.2}
+  },
+  "atacarejo": {
+   "parede": ["#e9e6de", "#dfe3e6"],
+   "frente": "metal",
+   "letreiro": ["#f2c230", "#1d2a3a"],
+   "letreiro_alto": true,
+   "marquise": {"prof": 3.0, "cor": "#f2c230", "altura": 4.2}
+  }
+ }
+}
