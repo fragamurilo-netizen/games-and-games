@@ -12,7 +12,8 @@ extends RefCounted
 ##     responde do seu jeito (Mind): o educado pede desculpa, o outro aceita ou reclama.
 ## O jogador a pé conta como pessoa no caminho. O desvio é pequeno (a pessoa não sai da calçada
 ## nem atravessa parede) e ela volta sozinha para a rota dela.
-## Saída para quem anda: `Person.pace` (0..1, multiplica o passo), `Person.dodge` (-1..1, o
+## Saída para quem anda: `Person.pace` (parte de `Person.gait`, o passo próprio, e zera com
+## `Person.halt`; multiplica o passo), `Person.dodge` (-1..1, o
 ## ombro) e `Person.bump`/`bump_side`/`bump_hard` (o corpo anima o encontrão).
 
 const CELL := 2.4
@@ -94,7 +95,7 @@ func step(delta: float, people: Array, player_pos: Vector3, life: Node) -> void:
 		var rp := radius(p)
 		var look := 1.3 + spd * 0.9
 		var steer := 0.0
-		var pace := 0.0 if held else 1.0
+		var pace := 0.0 if held or p.halt else clampf(p.gait, 0.5, 1.3)
 		var yielding := false
 		var push := Vector3.ZERO
 		var k0 := Vector2i(floori(p.pos.x / CELL), floori(p.pos.z / CELL))

@@ -711,6 +711,18 @@ func _event_fits(p: Person, need: Dictionary) -> bool:
 	return true
 
 
+## O acontecimento do dia da pessoa (o mesmo sorteio de _roll_days, sem mexer em nada): a agenda
+## usa o campo "plano" dele (gripe deixa de cama, boa notícia leva a comemorar...).
+func day_event(p: Person, d: int) -> Dictionary:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(p.id * 7 + d * 131 + 17)
+	for ev: Dictionary in cfg.get("eventos", []):
+		if r.randf() >= float(ev.get("chance", 0.0)) or not _event_fits(p, ev.get("precisa", {})):
+			continue
+		return ev
+	return {}
+
+
 # ------------------------------------------------------------------ agenda de quem mora no mapa gerado
 
 ## Acrescenta à agenda do dia (RegionSim._plan) o que vem do jeito da pessoa: missa de domingo,
@@ -730,6 +742,8 @@ func extend_plan(p: Person, day: int, out: Array, reg: RegionSim) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(p.id * 53 + day * 389 + 5)
 	var home: Dictionary = out[0][1]
+	if String(home.get("nome", "")) != "casa":       # começa o dia no plantão
+		home = {"pos": p.get_meta("porta", p.pos), "nome": "casa", "dentro": true}
 	for k in ag:
 		var it: Dictionary = ag[k]
 		var roll := r.randf()

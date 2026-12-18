@@ -63,6 +63,7 @@ class RCar:
 	var gap := 1e9
 	var lead_v := 0.0
 	var lead_kind := -1
+	var lead_id := -1            # id do carro da frente (-1 = não é carro)
 	var lead_hw := 0.9
 	var stop_gap := 1e9          # até a linha de retenção, se não pode entrar
 	var scan_t := 0.0
@@ -684,6 +685,7 @@ func _scan(c: RCar, sh: float, look: float, narrow := false) -> Array:
 	var bv := 0.0
 	var bk := -1
 	var bw := 0.9
+	var bi := -1
 	var lo := pts[0]
 	var hi := pts[0]
 	for p: Vector3 in pts:
@@ -725,6 +727,7 @@ func _scan(c: RCar, sh: float, look: float, narrow := false) -> Array:
 							bv = 0.0
 							bk = kind
 							bw = _ob_hw[i]
+							bi = _ob_id[i]
 						break
 					var tc := clampf(t, 0.0, 1.0)
 					var d := (rel - ab * tc).length()
@@ -738,9 +741,10 @@ func _scan(c: RCar, sh: float, look: float, narrow := false) -> Array:
 							bv = _ob_vel[i].dot(sd)
 							bk = kind
 							bw = _ob_hw[i]
+							bi = _ob_id[i] if kind == K_CAR else -1
 						break
 					arc += len
-	return [best, bv, bk, bw]
+	return [best, bv, bk, bw, bi]
 
 
 # ------------------------------------------------------------------ dirigir
@@ -841,6 +845,7 @@ func _sense(c: RCar, near: bool) -> void:
 	c.lead_v = res[1]
 	c.lead_kind = res[2]
 	c.lead_hw = res[3]
+	c.lead_id = res[4]
 	c.stop_gap = 1e9
 	_find_junction(c)
 	var dist_line := c.nj_dist
@@ -1039,6 +1044,12 @@ func _eta(o: RCar, _node: int) -> float:
 	return maxf(o.nj_dist, 0.0) / maxf(o.spd, 2.0)
 
 
+func _held_by(o: RCar, c: RCar) -> bool:
+	## o está parado colado atrás de c: não chega ao cruzamento enquanto c não sair da frente,
+	## então esperar por ele trava os dois (rua lateral que desemboca colada no outro cruzamento)
+	return o.lead_id == c.id and o.spd < 1.0 and o.gap < 6.0
+
+
 func _may_enter(c: RCar, j: LaneNet.Junction, dist_line: float) -> bool:
 	var d_in := net.dir(c.nj_in, c.nj)
 	var ang := net.turn_angle(c.nj_in, c.nj, c.nj_out)
@@ -1058,7 +1069,7 @@ func _may_enter(c: RCar, j: LaneNet.Junction, dist_line: float) -> bool:
 			elif not (_dawn and c.run_red and c.wait > 1.5):
 				return false
 			for o: RCar in coming:
-				if o.nj_in != c.nj_in and _eta(o, j.node) < gap_t + 2.0:
+				if o.nj_in != c.nj_in and _eta(o, j.node) < gap_t + 2.0 and not _held_by(o, c):
 					return false
 			if not inside.is_empty():
 				return false
@@ -1076,14 +1087,16 @@ func _may_enter(c: RCar, j: LaneNet.Junction, dist_line: float) -> bool:
 					return false
 			if patient:
 				for o: RCar in coming:
-					if o.nj_in != c.nj_in and int(j.rank.get(o.nj_in, 0)) > my and (_eta(o, j.node) < gap_t or o.wait > 0.0 and o.spd > 0.3):
+					if o.nj_in == c.nj_in or int(j.rank.get(o.nj_in, 0)) <= my or _held_by(o, c):
+						continue
+					if _eta(o, j.node) < gap_t or o.wait > 0.0 and o.spd > 0.3:
 						return false
 	else:
 		# ruas iguais: preferência de quem vem pela direita
 		if c.wait < 3.0 + float(c.id % 4):
 			var right := LaneNet.right_of(d_in)
 			for o: RCar in coming:
-				if o.nj_in == c.nj_in:
+				if o.nj_in == c.nj_in or _held_by(o, c):
 					continue
 				var from := _graph.pos[o.nj_in] - _graph.pos[j.node]
 				if from.normalized().dot(right) > 0.4 and _eta(o, j.node) < 3.0:
@@ -1096,6 +1109,8 @@ func _may_enter(c: RCar, j: LaneNet.Junction, dist_line: float) -> bool:
 			if net.turn_angle(o.nj_in, o.nj, o.nj_out) > 0.6:
 				continue
 			if j.ctrl == "semaforo" and net.light(j, o.nj_in, time) == LaneNet.RED:
+				continue
+			if _held_by(o, c):
 				continue
 			if _eta(o, j.node) < gap_t:
 				return false
