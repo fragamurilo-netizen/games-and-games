@@ -120,7 +120,8 @@ func _state() -> Dictionary:
 	if is_boss:
 		var b: Dictionary = sim.boss
 		return {"pos": b["pos"], "yaw": b["yaw"], "pose": b["pose"], "moving": b["moving"], "fala": b["fala"], "visible": true,
-			"talking": b["talking"], "seat": b.get("seat", 0.46), "mood": 0.2}
+			"talking": b["talking"], "seat": b.get("seat", 0.46), "mood": 0.2, "act": "trabalhar" if b["pose"] == "sentado_mesa" else "",
+			"energy": 0.8, "stress": 0.2}
 	var e := emp
 	var vis := e.status == "presente" or e.status == "saindo" or ((e.gone()) and e.moving)
 	var pose := e.pose
@@ -128,7 +129,8 @@ func _state() -> Dictionary:
 		pose = "andar"
 	var seat := float(e.slot.get("seat", 0.46)) if not e.slot.is_empty() else 0.46
 	return {"pos": e.pos, "yaw": e.yaw, "pose": pose, "moving": e.moving, "fala": e.fala, "visible": vis,
-		"talking": e.talking or e.fala != "", "seat": seat, "mood": (e.v("humor") - 0.5) * 2.0 - maxf(0.0, e.v("estresse") - 0.6) * 1.5}
+		"talking": e.talking or e.fala != "", "seat": seat, "mood": (e.v("humor") - 0.5) * 2.0 - maxf(0.0, e.v("estresse") - 0.6) * 1.5,
+		"act": str(e.act.get("id", "")), "energy": e.v("energia"), "stress": e.v("estresse")}
 
 
 func tick(delta: float, real_delta: float) -> void:
@@ -200,7 +202,7 @@ func tick(delta: float, real_delta: float) -> void:
 		_tag.text = "Você"
 	if anim == null:
 		return
-	var pose := _anim_pose(str(st["pose"]))
+	var pose := _anim_pose(str(st["pose"]), str(st["act"]))
 	# A simulação já chegou, mas a representação ainda está aproximando da cadeira.
 	# Não inicia a pose sentada enquanto o corpo ainda desliza até o móvel.
 	if not reset_display and HumanAnimator.is_seated_pose(pose):
@@ -212,6 +214,8 @@ func tick(delta: float, real_delta: float) -> void:
 		pose = "andar"
 	anim.seat_h = float(st["seat"])
 	anim.speed = _visual_speed if pose == "andar" else 0.0
+	anim.energy = float(st["energy"])
+	anim.stress = float(st["stress"])
 	_office_visual.update(self, st, real_delta)
 	anim.smile = clampf(float(st["mood"]), -1.0, 1.0)
 	if rebuilt or reset_display:
@@ -223,11 +227,31 @@ func tick(delta: float, real_delta: float) -> void:
 	_pose = pose
 	anim.update(delta)
 	_office_visual.sync_cup(self)
+	_update_prop()
 	_tag.position.y = head_h + anim._cur_root.y + 0.22
 	_bubble.position.y = head_h + anim._cur_root.y + 0.36
 
 
-func _anim_pose(p: String) -> String:
+func _anim_pose(p: String, act := "") -> String:
+	var q := _base_anim_pose(p)
+	# gestos do escritório por cima: digitar com pausas e manias, descansar largado, chorar,
+	# tomar café ou água de pé
+	match q:
+		"sentado_mesa":
+			if act == "trabalhar" or is_boss:
+				return "digitar"
+		"sentado":
+			if act == "descansar":
+				return "relaxar"
+			if act == "chorar":
+				return "chorar"
+		"em_pe_usando":
+			if act == "cafe" or act == "agua":
+				return "beber"
+	return q
+
+
+func _base_anim_pose(p: String) -> String:
 	# A atividade pode trocar os braços sem cancelar o assento reservado pela simulação.
 	if emp != null and not emp.moving and emp.phase == "fazendo":
 		var seated := HumanAnimator.is_seated_pose(str(emp.slot.get("pose", "")))
@@ -245,7 +269,7 @@ func _anim_pose(p: String) -> String:
 	if is_boss and HumanAnimator.is_seated_pose(p) and bool(sim.boss["talking"]):
 		return "sentar_falando"
 	match p:
-		"andar", "sentado_mesa", "sentado", "comer", "sentar_celular", "sentar_falando", "sentado_reuniao", "imprimir", "taco", "em_pe_usando", "em_pe_falando", "conversar", "celular", "encolhido":
+		"andar", "sentado_mesa", "sentado", "comer", "sentar_celular", "sentar_falando", "sentado_reuniao", "imprimir", "taco", "em_pe_usando", "em_pe_falando", "conversar", "celular", "encolhido", "digitar", "relaxar", "chorar", "beber":
 			return p
 	return "em_pe"
 
@@ -260,3 +284,96 @@ func _exit_tree() -> void:
 	if _job != null:
 		_job.drop()
 		_job = null
+
+
+# ------------------------------------------------------------------ objeto na mão
+
+var _props := {}
+var _prop_node: Node3D = null
+
+
+## Caneca, copinho, celular ou cigarro na mão direita quando a animação pede. O copo fica de pé no
+## mundo; o celular e o cigarro seguem a mão.
+func _update_prop() -> void:
+	var want := anim.prop
+	if want in ["caneca", "copo"] and anim.office_cup:
+		want = ""   # já tem a caneca de verdade na mão (OfficeInteractionVisual)
+	if want == "" and _prop_node == null:
+		return
+	if _prop_node != null and (want == "" or _prop_node.name != want):
+		_prop_node.visible = false
+		_prop_node = null
+	if want == "":
+		return
+	if not _props.has(want):
+		_props[want] = _make_prop(want)
+	_prop_node = _props[want]
+	_prop_node.visible = true
+	var sk: Skeleton3D = body.get_node("esqueleto")
+	var hb := sk.global_transform * sk.get_bone_global_pose(HumanBuilder.MAO_D)
+	var j: Dictionary = body.get_meta("j")
+	var hl := float(j.get("H", 1.7)) * 0.1
+	# meio da palma: um pouco abaixo do punho, do lado de dentro
+	var p := hb * Vector3(0.022, -hl * 0.55, 0.012)
+	if want in ["caneca", "copo"]:
+		_prop_node.global_transform = Transform3D(Basis(Vector3.UP, rotation.y), p + Vector3(0, -0.04, 0))
+	else:
+		_prop_node.global_transform = Transform3D(hb.basis.orthonormalized(), p)
+
+
+func _make_prop(kind: String) -> Node3D:
+	var n := Node3D.new()
+	n.name = kind
+	add_child(n)
+	var mi := MeshInstance3D.new()
+	n.add_child(mi)
+	var m := StandardMaterial3D.new()
+	match kind:
+		"caneca":
+			var c := CylinderMesh.new()
+			c.top_radius = 0.042
+			c.bottom_radius = 0.04
+			c.height = 0.095
+			mi.mesh = c
+			mi.position.y = 0.047
+			m.albedo_color = [Color(0.9, 0.9, 0.88), Color(0.2, 0.35, 0.6), Color(0.75, 0.2, 0.18), Color(0.15, 0.15, 0.16)][_seed % 4]
+			m.roughness = 0.3
+		"copo":
+			var c2 := CylinderMesh.new()
+			c2.top_radius = 0.035
+			c2.bottom_radius = 0.026
+			c2.height = 0.085
+			mi.mesh = c2
+			mi.position.y = 0.042
+			m.albedo_color = Color(0.95, 0.95, 0.93)
+			m.roughness = 0.6
+		"celular":
+			var b := BoxMesh.new()
+			b.size = Vector3(0.012, 0.15, 0.072)
+			mi.mesh = b
+			m.albedo_color = Color(0.08, 0.08, 0.09)
+			m.roughness = 0.25
+			var tela := MeshInstance3D.new()
+			var q := QuadMesh.new()
+			q.size = Vector2(0.064, 0.135)
+			tela.mesh = q
+			tela.rotation_degrees = Vector3(0, -90, 0)
+			tela.position = Vector3(-0.0065, 0, 0)
+			var tm := StandardMaterial3D.new()
+			tm.albedo_color = Color(0.55, 0.7, 0.95)
+			tm.emission_enabled = true
+			tm.emission = Color(0.45, 0.6, 0.9)
+			tm.emission_energy_multiplier = 0.8
+			tela.material_override = tm
+			n.add_child(tela)
+		"cigarro":
+			var c3 := CylinderMesh.new()
+			c3.top_radius = 0.0045
+			c3.bottom_radius = 0.0045
+			c3.height = 0.08
+			mi.mesh = c3
+			mi.rotation_degrees = Vector3(0, 0, 90)
+			m.albedo_color = Color(0.96, 0.95, 0.92)
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return n
