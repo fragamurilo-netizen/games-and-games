@@ -844,7 +844,12 @@ static func studio_basis(pv: PortraitView) -> Basis:
 	return Basis(Vector3.UP, -pv._turn) * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, -pv._roll)
 
 
-static func studio_key(soft: float) -> Vector3:
+static func studio_key(soft: float, frontal := false) -> Vector3:
+	if frontal:
+		# Pose de estúdio das fotos oficiais (3.35.0): painel grande quase de frente, pouco acima
+		# da lente e só um pouco à esquerda. A sombra do nariz cai curta embaixo dele, os dois
+		# lados do rosto recebem luz parecida e as barras de recorte desenham as bordas.
+		return Vector3(-0.2, -0.47, 0.86).lerp(Vector3(-0.15, -0.38, 0.91), soft).normalized()
 	return KEY.lerp(Vector3(-0.43, -0.51, 0.743), 0.176 + soft * 0.61).normalized()
 
 
@@ -909,7 +914,7 @@ func _run() -> void:
 	# do reflexo nos olhos, nas maçãs, na implantação e nos ombros.
 	var studio := studio_basis(pv)
 	var camera := studio * Vector3.BACK
-	var L := studio * studio_key(_soft)
+	var L := studio * studio_key(_soft, bool(pv.look.get("studio_pose", false)))
 	# Rebatedor amplo em frente e abaixo dos olhos. Usa o tom de pele
 	# para preservar contraste na sombra sem estourar os tons claros.
 	var fill_k := 1.0 - smoothstep(0.204, 0.624, pigment)

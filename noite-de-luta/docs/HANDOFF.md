@@ -1,5 +1,15 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 153 de 18/12/2026 — CagePulse MMA 3.35.0 (versionCode 181) — Retratos desenhados no quadro e na luz das fotos oficiais
+
+- Quem não tem foto no aparelho sai no mesmo quadro das fotos oficiais (o padrão do Makhachev da 3.34.1), em qualquer tamanho: alto do crânio a cerca de 9% do quadro, olhos a 41%, queixo a 74%, cabeça do crânio ao queixo em 65,5% do lado (59% com coque ou black power). Antes a cabeça era 12 a 15% menor e encolhia mais nos retratos grandes para mostrar peito. Constantes `STUDIO_HEAD`, `STUDIO_CHIN_Y` e as versões `_TALL` em `PortraitView._place`. `PortraitView.head_metrics()` devolve essas medidas para as sondas.
+- Pose e luz de estúdio para todo lutador desenhado, não só o elenco licenciado do UFC: as telas de PFL, ONE e das outras ligas ganham o mesmo recorte e a mesma luz (`Portraits.spec_of` marca `studio` sempre).
+- Luz: na pose de estúdio o painel principal fica quase de frente e pouco acima (`FaceShade.studio_key(soft, true)`), então a sombra do nariz é curta e os dois lados do rosto recebem luz parecida. Sombra do queixo no pescoço mais funda, órbita e linha dos cílios de cima mais escuras, rubor das maçãs pela metade.
+- Revelação (`photo_grade.gdshader`, `studio`): pele com mais cor e calor nos meios-tons, contraste 0,34 e saturação cheia, pele clara sem estourar, queda para as têmporas e para o peito. Fundo dos quadros no grafite liso das fotos (`Portrait`, `SHADER_TILE`).
+- No recorte (cabeçalho da ficha, cartazes), o retrato de estúdio entra inteiro como a foto, sem o zoom extra. `Portraits.VERSION` 77.
+- Ferramenta nova: `tools/retratos_gerados_runner.gd` (via `design_shots.gd`) monta os retratos gerados nos tamanhos da lista, do cartão e do recorte; `--ref=DIR` põe fotos recortadas na primeira fileira e `--medidas` imprime o quadro de cada retrato.
+- Verificação: `check_scripts` 627 scripts, 0 erros; `skin_light_probe` 0 falhas; `face_proportion_probe` 8.800 rostos, 0 falhas; `grooming_probe` 0 falhas; `ufc_roster_runner` 1.488 verificações; `athlete_files_runner` 4.935 verificações, 0 falhas. Não testado em aparelho Android. O que ainda separa o desenho da foto é a geometria do rosto (`FaceGen`): olhos estreitos e bochechas cheias em parte dos rostos.
+
 ## Rodada 152 de 17/12/2026 — CagePulse MMA 3.34.3 (versionCode 180) — Navegação, resultados e galeria
 
 - A central de resultados lista a semana inteira num boletim por luta: os dois corners, luta principal, categoria, rounds, revanche e peso combinado, com round, tempo, método e os cartões dos juízes. Empate e luta anulada não marcam vencedor. O replay da CagePulse TV fica no próprio boletim. A lista monta primeiro o que cabe na tela.
