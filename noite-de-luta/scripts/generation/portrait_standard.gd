@@ -4,12 +4,16 @@ extends RefCounted
 ## de onde vier: UFC, PFL, ONE, ESPN, Sherdog, Wikipédia, banco de imagens ou galeria do celular.
 ## Os retratos desenhados pelo jogo seguem as mesmas medidas (constantes abaixo).
 ##
-## A régua é o rosto, não a silhueta nem o tamanho da foto:
-##   - o rosto (caixa do detector, da sobrancelha ao queixo, de bochecha a bochecha) ocupa
-##     FACE_H do lado do quadro;
-##   - o topo dessa caixa fica em FACE_TOP do lado, o que deixa a testa e o cabelo acima;
-##   - o centro do rosto fica no meio do quadro (FACE_CX);
-##   - o que sobra embaixo é pescoço e ombros, até a borda.
+## O modelo é o retrato do Carlos Ulberg escolhido pelo Murilo (17/12/2026): cabeça grande,
+## cabelo quase encostando no alto, ombros só no pé do quadro. A régua é o rosto, não a
+## silhueta nem o tamanho da foto. Em fração do lado do quadro:
+##   - topo do cabelo perto de 0,05;
+##   - linha dos olhos em 0,37 (EYE_Y);
+##   - queixo em 0,72 (CHIN_Y);
+##   - centro do rosto no meio (FACE_CX);
+##   - abaixo do queixo, pescoço e o começo dos ombros.
+## Por dentro, a medida é a caixa do rosto (testa ao queixo, de orelha a orelha), FACE_H do lado,
+## com o topo em FACE_TOP. Os olhos ficam a 0,39 da caixa e o queixo a 1,09.
 ## Quadrado de SIDE px. Fundo: recorte transparente fica transparente; fundo liso (estúdio claro
 ## ou escuro) é removido; fundo de cena (foto comum) fica, com a mesma borda esfumada em todas.
 ## Se a foto original não cobre o quadro todo, a sobra fica transparente e esfumada, sem
@@ -17,13 +21,16 @@ extends RefCounted
 
 const SIDE := 512
 ## Altura do rosto em fração do lado do quadro.
-const FACE_H := 0.34
+const FACE_H := 0.5
 ## Topo da caixa do rosto em fração do lado do quadro.
-const FACE_TOP := 0.2
+const FACE_TOP := 0.175
 ## Centro horizontal do rosto.
 const FACE_CX := 0.5
+## Onde ficam os olhos e o queixo (consequência das duas medidas acima; para o retrato desenhado).
+const EYE_Y := 0.37
+const CHIN_Y := 0.72
 ## Sobe quando a régua muda. Fotos guardadas no aparelho com versão menor são refeitas.
-const VERSION := 1
+const VERSION := 2
 ## Quanto o quadro pode andar para não sair da foto (fração do lado).
 const SHIFT := 0.03
 ## Foto com fundo que não cobre o quadro pode aproximar até isto, para não abrir faixa vazia.
@@ -106,7 +113,8 @@ static func _refine(img: Image, box: Rect2) -> Rect2:
 
 
 ## Estimativa do rosto pela silhueta de um recorte: largura da cabeça no alto e o topo do cabelo.
-## A proporção (rosto 0,84 da cabeça, topo do rosto 0,36 da cabeça abaixo do cabelo) foi medida
+## A proporção (rosto 1,14 da largura medida no alto da cabeça, topo do rosto 0,27 dela abaixo do
+## cabelo) foi medida
 ## nos recortes em que o detector acha o rosto.
 static func _head(img: Image) -> Rect2:
 	var used := img.get_used_rect()
@@ -127,8 +135,8 @@ static func _head(img: Image) -> Rect2:
 	var fw := hw * HEAD_FACE
 	return Rect2(cx - fw * 0.5, used.position.y + hw * HEAD_TOP, fw, fw)
 
-const HEAD_FACE := 0.84
-const HEAD_TOP := 0.36
+const HEAD_FACE := 1.14
+const HEAD_TOP := 0.27
 
 
 ## O quadro do padrão em volta do rosto, em coordenadas da foto. Pode passar das bordas.

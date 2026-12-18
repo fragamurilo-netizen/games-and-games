@@ -39,8 +39,8 @@ func _initialize() -> void:
 	var cut := PortraitStandard.frame_for(Rect2(0, 0, 100, 100), Vector2i(300, 300))
 	_ok(cut.position.x < 0.0 and cut.position.y < 0.0, "recorte transparente fica na régua mesmo saindo da foto")
 	# Foto com fundo pequena demais aproxima até ZOOM.
-	var tight := PortraitStandard.frame_for(Rect2(100, 100, 150, 150), Vector2i(300, 300), true)
-	_ok(tight.size.x <= 150.0 / PortraitStandard.FACE_H * PortraitStandard.ZOOM + 0.5, "foto com fundo aproxima um pouco")
+	var tight := PortraitStandard.frame_for(Rect2(50, 50, 200, 200), Vector2i(300, 300), true)
+	_ok(tight.size.x < 200.0 / PortraitStandard.FACE_H - 1.0 and tight.size.x <= 200.0 / PortraitStandard.FACE_H * PortraitStandard.ZOOM + 0.5, "foto com fundo aproxima um pouco")
 	# Silhuetas de tamanhos e posições diferentes saem com a cabeça no mesmo lugar.
 	var tops: Array[float] = []
 	var centers: Array[float] = []
