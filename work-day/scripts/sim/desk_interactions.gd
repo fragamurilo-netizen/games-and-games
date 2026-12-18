@@ -1,7 +1,7 @@
 class_name DeskInteractions
 extends RefCounted
-## Sessão ficcional do expediente. Não lê arquivos, contas nem se conecta a serviços.
-## Memória persistente dentro da partida; não grava no arquivo do editor de NPCs.
+## Portaria ficcional de estação. Apps usam somente o arquivo local da empresa, nunca
+## o arquivo do editor de NPCs ou contas, credenciais e serviços de fora do jogo.
 
 const REACH := 2.25
 const OWN_DESK := "mesa_chefe"
@@ -17,22 +17,23 @@ const ITEM_LABELS := {
 const TOPICS := {"foto_pet": "pet", "desenho_filho": "estado_civil", "flamula_time": "time", "caneca_time": "time"}
 
 var _sim: OfficeSim
+var pc := ComputerSystem.new()
 var _positions: Dictionary = {}     # mesa -> posição no piso
 var _approaches: Dictionary = {}    # mesa -> célula livre em frente
 var _grants: Dictionary = {}        # mesa -> {id, dia}
 var _reminders: Dictionary = {}     # mesa -> {id, dia, minuto, avisado}
-var _notes: Dictionary = {}
 
 
-func setup(s: OfficeSim, anchors: Array) -> void:
+func setup(s: OfficeSim, anchors: Array, persist := false) -> void:
 	_sim = s
+	pc.setup(s, self, persist)
 	for a: Dictionary in anchors:
 		if a.get("item", "") != "":
 			continue
 		var desk := str(a["desk"])
 		var p: Vector3 = a["position"]
 		_positions[desk] = Vector3(p.x, 0, p.z)
-		var slot := s.layout.slot_of_owner(desk, "chefe" if desk == OWN_DESK else "trabalhar")
+		var slot := s.workstation_slot(desk, "chefe" if desk == OWN_DESK else "trabalhar")
 		if not slot.is_empty():
 			var approach: Vector3 = slot.get("approach", slot["pos"])
 			var cell := s.layout.free_cell_near(s.layout.to_cell(approach))
@@ -145,6 +146,7 @@ func schedule(desk: String) -> String:
 
 
 func tick() -> void:
+	pc.tick()
 	for desk: String in _reminders:
 		var r: Dictionary = _reminders[desk]
 		if r["done"] or r["day"] != _sim.day or _sim.abs_min < float(r["at"]):
@@ -174,35 +176,15 @@ static func _fmt_hour(h: float) -> String:
 	return "%02d:%02d" % [minutes / 60, minutes % 60]
 
 
-func project_rows() -> Array[Dictionary]:
-	var rows: Array[Dictionary] = []
-	for p: Dictionary in _sim.projects:
-		var due := int(p.get("prazo_dia", _sim.day)) - _sim.day
-		var ratio := clampf(float(p.get("feito", 0)) / maxf(1.0, float(p.get("pontos", 1))), 0.0, 1.0)
-		rows.append({"title": "%s · %s" % [p["nome"], p["cliente"]],
-			"due": "Atrasado há %d dia(s)" % -due if due < 0 else ("Vence hoje" if due == 0 else "Prazo em %d dia(s)" % due),
-			"progress": ratio})
-	return rows
+func project_rows(desk := "") -> Array:
+	return pc.read(ComputerSystem.BOSS, desk, "projects") if desk != "" else ProjectsModule.rows(_sim)
 
 
-func request_update(desk: String) -> String:
-	if not access(desk) or desk == OWN_DESK:
-		return "Peça autorização no computador de um funcionário primeiro."
-	var why := _contact(desk)
-	if why != "":
-		return why
+func request_update(desk: String, project: String) -> String:
 	var e := owner(desk)
-	if _sim.projects.is_empty():
-		return "Não há projetos em andamento."
-	if e.vezes("mesa_atualizacao", _sim.abs_min, 60.0) > 0:
-		return "Você já pediu uma atualização recente a %s." % e.apelido
-	if e.v("estresse") >= 0.62:
-		return "%s precisa de mais tempo antes de preparar uma atualização." % e.apelido
-	e.registrar("mesa_atualizacao", _sim.abs_min)
-	e.add("estresse", 1.0)
-	var p: Dictionary = _sim.projects[0]
-	_sim._feed("%s atualizou o andamento de %s na estação." % [e.apelido, p["nome"]], "info", e.id)
-	return "%s confirmou o andamento de %s." % [e.apelido, p["nome"]]
+	if e == null:
+		return "Escolha um destinatário no computador de um funcionário."
+	return pc.request_project_update(ComputerSystem.BOSS, desk, e.id, project)
 
 
 func ask_item(desk: String, item: String) -> String:
@@ -234,12 +216,17 @@ func ask_item(desk: String, item: String) -> String:
 	return reply
 
 
+func _note_key(desk: String) -> String:
+	var e := owner(desk)
+	return desk + "|" + (e.id if e != null else ComputerSystem.BOSS)
+
+
 func note(desk: String) -> String:
-	return str(_notes.get(desk, "")) if access(desk) else ""
+	return str((pc.store.data["notes"] as Dictionary).get(_note_key(desk), "")) if access(desk) else ""
 
 
 func save_note(desk: String, value: String) -> bool:
 	if not access(desk):
 		return false
-	_notes[desk] = value.strip_edges().substr(0, 600)
-	return true
+	pc.store.data["notes"][_note_key(desk)] = value.strip_edges().substr(0, 600)
+	return pc.store.save(pc.day_index())

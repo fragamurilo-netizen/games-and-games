@@ -1,0 +1,37 @@
+# volume II: autoria e rastreabilidade
+wdx_v2_anexo_desalinhado|manha|projetos > 0|t_disciplina + habilidade - 0.91|-|atento:a:chefe|O anexo diz outra coisa|{a} encontra um dado que confere na apresentação, mas não na planilha que vai junto. "Antes de mandar, preciso saber qual dos dois vale."
+Reconciliar fonte e anexo antes do envio|A entrega atrasa na fila de hoje, mas as duas versões passam a dizer a mesma coisa.|G.progresso=-1 a.respeito=5
+Priorizar só o material cuja fonte foi verificada|A equipe encaminha a parte sólida. {a} fica com a conferência da segunda peça.|G.progresso=2 a.estresse=4
+wdx_v2_registro_bloqueado|tarde|projetos > 0|habilidade - 0.5|t_disciplina - 0.45|explica:b:a|O arquivo não é de ninguém|O documento foi criado com uma conta temporária que já perdeu acesso. {b} tem uma cópia que {a} pode retomar.
+Ceder parte do expediente para recuperar e transferir a propriedade|A equipe volta a editar pelo acesso institucional. O custo foi parar parte da produção.|G.progresso=-2 a.respeito=3 b.motivacao=5
+Usar a cópia enquanto o acesso original é recuperado|O trabalho não para; agora a dupla precisa guardar as mudanças até as versões poderem se juntar.|G.progresso=2 a.estresse=4 b.energia=-4
+wdx_v2_assinatura_anterior|tarde|projetos > 0 and reputacao > 0.35|t_etica - 0.48|-|discorda:a:chefe|Uma versão aprovada, outra entregue|Só depois da troca de formato {a} percebe que a aprovação do cliente faz referência ao arquivo anterior.
+Pedir confirmação apenas das mudanças feitas|O cliente confere o trecho novo sem precisar revisar novamente tudo o que já aprovou.|G.reputacao=1 a.respeito=3 G.progresso=-1
+Entregar a versão aprovada e separar a revisão|O acordo original fica respeitado. A mudança que já estava pronta passa para a próxima conversa.|G.progresso=2 a.motivacao=-3
+wdx_v2_compartilhamento_tela|manha|media_estresse > 0.23|t_disciplina - 0.46|-|surpreso:a:chefe|A aba que não era da reunião|{a} vai compartilhar uma tela de trabalho e percebe que a prévia mostra outros documentos na barra lateral. Ainda dá tempo de escolher o que vai abrir.
+Dedicar um momento para preparar uma janela limpa|A conversa começa um pouco mais tarde, sem expor papéis de outros projetos.|a.estresse=-4 a.respeito=4
+Trocar a demonstração ao vivo por um resumo verbal|A reunião começa no horário. O cliente não consegue verificar a página que queria ver.|G.reputacao=-0.5 a.energia=3
+wdx_v2_planilha_total|tarde|projetos > 0|habilidade - 0.51|-|explica:a:chefe|O total não soma|{a} descobriu que a coluna final não inclui a última linha. O restante parece certo, mas ninguém sabe desde quando o modelo ignora aquele campo.
+Buscar a primeira versão afetada|A revisão descobre até onde a falha vai e evita corrigir só o caso que apareceu hoje.|G.progresso=-2 a.respeito=6
+Corrigir este arquivo e mandar alerta sobre o modelo|O trabalho corrente anda. A revisão das versões antigas fica como uma pendência visível.|G.progresso=1 a.estresse=3
+wdx_v2_dados_vencidos|manha|projetos > 0|t_etica + habilidade - 0.85|-|apreensivo:a:chefe|Dados da semana passada|{a} tem números verificáveis, mas estão desatualizados para a pergunta de hoje. O destinatário quer uma resposta antes do almoço.
+Entregar com a data de referência explícita|A pessoa recebe uma resposta utilizável, sabendo exatamente de quando são os dados.|G.reputacao=0.8 a.respeito=3
+Esperar a rodada nova em vez de publicar cedo|Ninguém confunde os números com uma atualização. {a} fica com menos fôlego antes do prazo.|G.progresso=-1 a.estresse=5
+wdx_v2_paginas_invertidas|tarde|projetos > 0|t_disciplina > 0.43|habilidade - 0.42|aliviado:a:b|As páginas do meio|{b} trouxe a cópia da gráfica e {a} encontra duas páginas em ordem trocada. "Ainda bem que foi antes da reunião."
+Pedir à gráfica somente as folhas que saíram trocadas|A revisão no papel continua sem começar do zero. A empresa cobre a segunda impressão.|G.dinheiro=-35 G.progresso=2 b.respeito=3
+Suspender a cópia impressa e revisar na tela|O papel com erro deixa de circular. A dupla reaproveita a revisão no documento certo.|G.progresso=1 a.estresse=-2 b.energia=-3
+wdx_v2_motivo_da_mudanca|fecha|dia >= 2|t_etica - 0.43|t_disciplina - 0.43|explica:b:a|Por que isso mudou?|{a} viu uma correção bem feita de {b}, mas não sabe qual motivo levou a trocar a decisão anterior.
+Pedir um registro curto da decisão|A mudança fica rastreável. {b} usa os últimos minutos para colocar o motivo no documento.|b.energia=-3 a.respeito=4 ab.amizade=2
+Registrar apenas o que mudou|A equipe sabe onde conferir o resultado. A razão ainda depende de perguntar a {b}.|b.energia=2 a.satisfacao=-3
+wdx_v2_copia_de_referencia|manha|projetos >= 2|t_disciplina + habilidade - 0.96|-|explica:a:chefe|Referência não é modelo|{a} identifica instruções de outro trabalho no início da minuta que foi duplicada. Nenhum dos dois documentos saiu do escritório.
+Corrigir a minuta e limpar o arquivo de referência|A equipe resolve a cópia atual e não encontra o mesmo trecho ao duplicar o próximo arquivo.|G.progresso=-2 a.motivacao=5
+Descartar a cópia e começar de um documento em branco|O trecho indevido some inteiramente; {a} precisa reconstruir parte da estrutura.|G.progresso=-3 a.respeito=2 a.energia=-3
+wdx_v2_revisao_de_dados|tarde|projetos > 0|habilidade - 0.5|-|atento:a:chefe|A amostra que mudou de tamanho|{a} mostra que um resultado melhorou porque quatro respostas sumiram da comparação, não porque o trabalho ficou melhor.
+Refazer a comparação só com respostas que existem nos dois períodos|A comparação fica justa. Os números não ficam tão bons quanto os da primeira versão.|G.progresso=-2 G.reputacao=0.9 a.respeito=4
+Mostrar os dois totais sem chamar a diferença de melhora|A entrega mantém os números disponíveis sem fazer uma comparação enganosa.|G.progresso=1 a.energia=2
+wdx_v2_senha_ficou_papel|abre|media_humor > 0.35|t_etica - 0.47|-|apreensivo:a:chefe|Um papel que não devia estar ali|{a} notou uma credencial de demonstração escrita no material de treinamento. Não sabe quem anotou, mas quer tirar o papel de circulação.
+Recolher e pedir uma credencial de demonstração nova|A equipe substitui o material antes de voltar a usá-lo.|G.dinheiro=-180 a.respeito=5
+Suspender o exercício até recolher todas as cópias|Ninguém continua usando o material. A turma fica sem aquele exercício por enquanto.|todos.motivacao=-2 a.estresse=-2
+wdx_v2_criterio_mudou|tarde|projetos >= 1|t_orgulho + t_disciplina - 0.96|-|discorda:a:chefe|O padrão entrou depois|{a} recebeu uma devolutiva por descumprir uma regra que foi escrita depois de o trabalho começar.
+Aplicar o padrão somente na próxima entrega|{a} não paga por uma exigência que não existia. A referência vale a partir de agora.|a.simpatia=6 a.respeito=4 G.estilo=1
+Revisar esta entrega sem responsabilizar {a}|A equipe segue a regra mais nova, com retrabalho reconhecido como custo da mudança.|G.progresso=-2 a.respeito=5 a.estresse=2

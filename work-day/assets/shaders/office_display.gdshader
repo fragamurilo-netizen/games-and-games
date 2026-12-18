@@ -3,6 +3,18 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 // Interfaces cenográficas autorais. Sem texto falso legível, vídeo ou Viewport por mesa.
 // UV e materiais compartilhados mantêm o custo independente do número de linhas/botões.
 uniform int style = 0;
+uniform int focus_status = 0;
+uniform vec3 focus_origin;
+uniform vec3 focus_right = vec3(1.0, 0.0, 0.0);
+uniform vec3 focus_up = vec3(0.0, 1.0, 0.0);
+uniform vec3 focus_normal = vec3(0.0, 0.0, 1.0);
+uniform vec2 focus_size = vec2(0.0);
+varying vec3 world_position;
+
+void vertex() {
+	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
 
 float panel(vec2 p, vec2 lo, vec2 hi) {
 	vec2 aa = max(fwidth(p), vec2(0.0001));
@@ -45,6 +57,19 @@ void fragment() {
 			col = mix(col, vec3(0.28, 0.34, 0.4), panel(p, vec2(0.37, y + 0.035), vec2(0.74, y + 0.05)));
 			col = mix(col, vec3(0.14, 0.34, 0.24), panel(p, vec2(0.8, y + 0.025), vec2(0.91, y + 0.075)));
 		}
+	}
+	vec3 delta = world_position - focus_origin;
+	bool selected = focus_status != 0 && abs(dot(delta, focus_normal)) < 0.008 &&
+		abs(dot(delta, focus_right)) <= focus_size.x + 0.001 &&
+		abs(dot(delta, focus_up)) <= focus_size.y + 0.001;
+	if (selected && focus_status == 1) { // estação desocupada
+		col = vec3(0.012, 0.02, 0.026);
+		col += panel(p, vec2(0.84, 0.82), vec2(0.91, 0.875)) * vec3(0.18, 0.22, 0.25);
+	} else if (selected && focus_status == 2) { // quadro de acesso bloqueado, nada privado
+		col = vec3(0.025, 0.035, 0.058) + panel(p, vec2(0.18, 0.31), vec2(0.82, 0.68)) * vec3(0.035, 0.05, 0.065);
+		col += panel(p, vec2(0.29, 0.59), vec2(0.71, 0.63)) * vec3(0.23, 0.29, 0.34);
+	} else if (selected && focus_status == 3) {
+		col += panel(p, vec2(0.025, 0.04), vec2(0.975, 0.16)) * vec3(0.035, 0.18, 0.15);
 	}
 	ALBEDO = col * 0.1;
 	EMISSION = col * 0.75;

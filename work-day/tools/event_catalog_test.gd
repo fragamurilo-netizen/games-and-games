@@ -18,9 +18,10 @@ func _check(ok: bool, code: String) -> void:
 		push_error(code)
 
 func _ready() -> void:
-	var extras: Array = DB.events.values().filter(func(e: Dictionary) -> bool: return e.get("lote", "") == "social_v1")
-	_check(extras.size() > 0, "lote existe")
-	_check(DB.events.size() - extras.size() == 24, "24 originais carregados")
+	var social: Array = DB.events.values().filter(func(e: Dictionary) -> bool: return e.get("lote", "") == "social_v1")
+	var extras: Array = social.filter(func(e: Dictionary) -> bool: return not str(e.get("id", "")).begins_with("wdx_v2_"))
+	_check(extras.size() == 48, "primeiro volume intacto")
+	_check(DB.events.size() - social.size() == 24, "24 originais carregados")
 	var stats := {}
 	for cid: String in COMPANIES:
 		var reachable := 0

@@ -14,6 +14,7 @@ PERSON = GLOBAL | STATE | {"t_" + x for x in TRAITS} | set(
     "habilidade atracao caso recusou queixas assedio idade salario segredo segredos chefe_perto prazo hora_extra amigos crush".split()
 )
 PAIR = {"amizade_ab", "atracao_ab", "atracao_ba"}
+COMPANIES = {"agencia", "advocacia", "atendimento"}
 CUES = {"atento", "apreensivo", "aliviado", "discorda", "surpreso", "explica"}
 EFFECT_LIMITS = {"dinheiro": 6000, "reputacao": 5, "estilo": 5, "prazo": 2, "progresso": 8}
 
@@ -85,7 +86,11 @@ def from_packs():
     events = []
     ids, titles, contexts = set(), set(), set()
     for path in sorted(ROOT.glob("*.wd")):
-        lines = [(n, s.strip()) for n, s in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+        source = path.read_text(encoding="utf-8").splitlines()
+        scopes = [line.split("=", 1)[1].strip() for line in source if line.startswith("# empresa=")]
+        if len(scopes) > 1 or any(scope not in COMPANIES for scope in scopes):
+            raise ValueError(f"{path.name}: filtro de empresa inválido")
+        lines = [(n, s.strip()) for n, s in enumerate(source, 1)
                  if s.strip() and not s.lstrip().startswith("#")]
         if len(lines) % 3:
             raise ValueError(f"{path.name}: cada evento precisa de três linhas")
@@ -129,6 +134,8 @@ def from_packs():
                 e = {"id": eid, "titulo": title, "texto": text, "tipo": "evento", "chance": 0.0021,
                      "cooldown": 35, "lote": "social_v1", "horario": HOURS[turn], "condicao": _formula(gate, GLOBAL),
                      "papeis": roles, "escolhas": choices}
+                if scopes:
+                    e["empresa"] = scopes
                 if cue != "-":
                     kind, actor, toward = cue.split(":")
                     allowed = set(roles) | {"chefe"}

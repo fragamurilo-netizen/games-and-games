@@ -25,6 +25,8 @@ var _attention := 0.0
 var _mood_mix := 0.0
 var _cue_kind := ""
 var _cue_mix := 0.0
+var _observed: Dictionary = {}
+var _observation_poll := 0.0
 
 
 func update(w: Worker, state: Dictionary, real_dt: float) -> void:
@@ -34,6 +36,8 @@ func update(w: Worker, state: Dictionary, real_dt: float) -> void:
 		return
 	var to := _look_target(w, real_dt)
 	var cue := _active_cue(w) if not bool(state.get("moving", false)) else {}
+	if cue.is_empty() and not bool(state.get("moving", false)) and sim.pending_event.is_empty() and not to.is_finite():
+		cue = _observed_cue(w, real_dt)
 	if not cue.is_empty() and cue.has("look"):
 		to = cue["look"]
 	var angle := 0.0
@@ -69,6 +73,25 @@ func update(w: Worker, state: Dictionary, real_dt: float) -> void:
 			sipping = sin(clampf(1.0 - time_left, 0.01, 0.99) * PI)
 	a.office_cup_sip = sipping
 	a.office_cup = owns_cup(w) or sipping > 0.0
+
+
+func _observed_cue(w: Worker, dt: float) -> Dictionary:
+	if w.is_boss or not is_instance_valid(w.emp) or w.emp.status != "presente" or w.emp.ocupado_chefe or w.emp.talking:
+		return {}
+	_observation_poll -= dt
+	if _observation_poll <= 0.0:
+		_observation_poll = SAMPLE + float(absi(w.emp.id.hash()) % 70) * 0.001
+		_observed = w.sim.perception.reaction(w.emp.id, w.sim.abs_min)
+	if _observed.is_empty() or w.sim.abs_min >= float(_observed.get("expires", -1.0)):
+		return {}
+	var kind := str(_observed["cue"])
+	if not kind in ["atento", "apreensivo"]:
+		return {}
+	var result := {"kind": kind}
+	if _observed["sense"] == "seen":
+		# Um som abafado não faz a pessoa mirar para uma posição conhecida atrás da parede.
+		result["look"] = _observed["origin"]
+	return result
 
 
 func _active_cue(w: Worker) -> Dictionary:

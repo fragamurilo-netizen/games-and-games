@@ -166,7 +166,7 @@ static func _monitor(c: Dictionary, x: float, z: float, y: float, yaw := 0.0, w 
 	var sw := (w - 0.025) * 0.5
 	var sh := (hh - 0.03) * 0.5
 	var center := Vector3(0, 0.12 + hh * 0.5 + 0.065, -0.0044)
-	register_interaction(c, "", b * center)
+	register_interaction(c, "", b * center, b.basis, Vector2(sw, sh))
 	var style := posmod(hash(str((c["f"] as Dictionary).get("id", "mesa"))), 3)
 	mb.quad(b * (center + Vector3(-sw, -sh, 0)), b * (center + Vector3(sw, -sh, 0)),
 		b * (center + Vector3(sw, sh, 0)), b * (center + Vector3(-sw, sh, 0)),
@@ -185,12 +185,12 @@ static func _laptop(c: Dictionary, x: float, z: float, y: float, yaw := 0.0) -> 
 	mb.box(lid * Transform3D(Basis.IDENTITY, Vector3(0, 0.11, 0.0045)), Vector3(0.3, 0.19, 0.002), _s("tela_monitor"))
 
 
-static func register_interaction(c: Dictionary, item: String, position: Vector3) -> void:
+static func register_interaction(c: Dictionary, item: String, position: Vector3, orientation := Basis.IDENTITY, radii := Vector2.ZERO) -> void:
 	var desk := str((c["f"] as Dictionary).get("id", ""))
 	var context: Dictionary = c["ctx"]
 	if desk != "" and context.has("desk_targets"):
 		var targets: Array = context["desk_targets"]
-		targets.append({"desk": desk, "item": item, "position": position})
+		targets.append({"desk": desk, "item": item, "position": position, "basis": orientation, "radii": radii})
 
 
 static func _keyboard(c: Dictionary, x: float, z: float, y: float, yaw := 0.0) -> void:
@@ -623,9 +623,7 @@ static func _cabine(c: Dictionary) -> void:
 	for sx: float in [-0.67, 0.67]:
 		_box(c, sx, 1.1, -0.06, Vector3(0.03, 1.8, 1.32), div)
 		_cyl(c, sx, 0, 0.55, 0.02, 0.02, 0.2, _s("inox"), Color.WHITE, 8)
-	# porta aberta encostada na divisória esquerda
-	_box(c, -0.62, 1.1, 0.95, Vector3(0.03, 1.8, 0.7), div, Color(0.94, 0.94, 0.94))
-	_box(c, -0.58, 1.05, 1.2, Vector3(0.03, 0.03, 0.08), _s("inox"))
+	# A folha com dobradiça é instanciada pelo BathroomDoors.
 	# vaso sanitário com caixa acoplada
 	var mb: MeshBatch = c["mb"]
 	_cyl(c, 0, 0, -0.38, 0.13, 0.17, 0.38, louca, Color.WHITE, 18)

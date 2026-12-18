@@ -23,6 +23,7 @@ var hour := 7.5
 var abs_min := 0.0
 var money := 0.0
 var projects: Array = []
+var _project_serial := 0
 var estilo := 0.0              # -100 tirano ... +100 chefe que todo mundo quer
 var reputacao := 50.0          # nome da empresa no mercado
 var reserved: Dictionary = {}  # índice da vaga -> id
@@ -47,6 +48,7 @@ var _cfg_t: Dictionary = {}
 var _arrived_today: Dictionary = {}
 var _departed_today: Dictionary = {}
 var social := OfficeSocial.new()
+var perception := OfficePerception.new()
 var coffee_order: Dictionary = {}
 var _coffee_serial := 0
 const COFFEE_ACTIVE := ["solicitado", "aceito", "aguardando", "preparando", "retornando"]
@@ -233,6 +235,7 @@ func _start_day(first := false) -> void:
 	_arrived_today.clear()
 	_departed_today.clear()
 	social.active.clear()
+	perception.reset()
 	hour = float(_cfg_t.get("abre", 7.5))
 	_next_check = abs_min + 30.0
 	report = {"dia": day, "receita": 0.0, "salarios": 0.0, "custos": 0.0, "entregues": [], "atrasados": [], "saidas": [], "queixas": 0, "fatos": []}
@@ -416,13 +419,22 @@ func _sees(a: String, b: String) -> bool:
 	return layout._glass.has(k) or layout._open.has(k)
 
 
+func workstation_slot(desk: String, tag := "trabalhar") -> Dictionary:
+	var slot := layout.slot_of_owner(desk, tag)
+	# Os sócios usam o modelo da mesa diretora: o assento visual vem com tag "chefe",
+	# mas só mesa_chefe é ocupada pelo jogador.
+	if slot.is_empty() and tag == "trabalhar" and desk.begins_with("mesa_socio_"):
+		return layout.slot_of_owner(desk, "chefe")
+	return slot
+
+
 func _arrive_office(e: Employee, instant := false) -> void:
 	e.status = "presente"
 	e.pos = layout.entrance
 	e.yaw = PI
 	e.act = {}
 	if instant:
-		var s := layout.slot_of_owner(e.mesa, "trabalhar")
+		var s := workstation_slot(e.mesa, "trabalhar")
 		if not s.is_empty():
 			e.pos = s["approach"]
 	var first_arrival := not _arrived_today.has(e.id)
@@ -485,7 +497,7 @@ func _decide(e: Employee) -> void:
 func _available(e: Employee, a: Dictionary) -> bool:
 	match str(a.get("onde", "")):
 		"mesa":
-			return not layout.slot_of_owner(e.mesa, str(a.get("tag", "trabalhar"))).is_empty()
+			return not workstation_slot(e.mesa, str(a.get("tag", "trabalhar"))).is_empty()
 		"vaga":
 			return not _free_slot(e, str(a.get("tag", ""))).is_empty()
 		"pessoa":
@@ -534,7 +546,7 @@ func _start(e: Employee, a: Dictionary) -> void:
 	e.partner = null
 	match str(a.get("onde", "")):
 		"mesa":
-			e.slot = layout.slot_of_owner(e.mesa, str(a.get("tag", "trabalhar")))
+			e.slot = workstation_slot(e.mesa, str(a.get("tag", "trabalhar")))
 			if e.slot.is_empty():
 				e.act = {}
 				return
@@ -728,6 +740,8 @@ func _feed(text: String, kind := "info", who := "") -> void:
 # ------------------------------------------------------------------ chefe
 
 func boss_walk_to(p: Vector3) -> void:
+	if _intercept_service_departure():
+		return
 	_boss_release_service()
 	_coffee_cancel_unheard()
 	boss["task"] = {}
@@ -735,7 +749,7 @@ func boss_walk_to(p: Vector3) -> void:
 
 
 func boss_go_desk() -> void:
-	if bool(boss.get("offsite", false)):
+	if bool(boss.get("offsite", false)) or _intercept_service_departure():
 		return
 	_boss_release_service()
 	_coffee_cancel_unheard()
@@ -836,8 +850,13 @@ func _boss_update(dm: float) -> void:
 	var task: Dictionary = boss["task"]
 	if task.has("service_until"):
 		if abs_min >= float(task["service_until"]):
-			_feed("Você concluiu a visita: " + layout.room_name(str(task["service"])) + ".")
-			_boss_release_service()
+			task.erase("service_until")
+			if task.get("manual", false):
+				task["service_stage"] = "ready_exit"
+				_feed("Você terminou. Abra e saia para liberar o local.")
+			else:
+				_feed("Você concluiu a visita: " + layout.room_name(str(task["service"])) + ".")
+				_boss_release_service()
 		return
 	if task.has("ate"):
 		if abs_min >= float(task["ate"]):
@@ -888,12 +907,20 @@ func _boss_update(dm: float) -> void:
 				_boss_perform()
 			elif task.has("service"):
 				var slot: Dictionary = task["slot"]
-				boss["yaw"] = slot["yaw"]
-				boss["pose"] = slot["pose"]
-				boss["seat"] = slot["seat"]
-				boss["sentado"] = slot["tag"] == "banheiro"
-				task["service_until"] = abs_min + (3.0 if slot["tag"] == "banheiro" else 4.0)
-				_feed("Você chegou: " + layout.room_name(str(task["service"])) + ".")
+				match str(task.get("service_stage", "")):
+					"approaching":
+						task["service_stage"] = "at_door"
+						_feed("Você chegou ao local reservado. Escolha usar ou sair.")
+					"leaving":
+						_boss_release_service()
+					_:
+						boss["yaw"] = slot["yaw"]
+						boss["pose"] = slot["pose"]
+						boss["seat"] = slot["seat"]
+						boss["sentado"] = slot["tag"] == "banheiro"
+						task["service_stage"] = "using"
+						task["service_until"] = abs_min + (2.0 if slot["tag"] == "pia" else (3.0 if slot["tag"] == "banheiro" else 4.0))
+						_feed("Você chegou: " + layout.room_name(str(task["service"])) + ".")
 
 
 func _boss_release() -> void:
@@ -961,7 +988,9 @@ func _service_reachable(from: Vector3, target: Vector3) -> bool:
 	return not layout.nav.get_id_path(a, b).is_empty()
 
 
-func boss_go_service(room: String) -> String:
+func boss_go_service(room: String, fixture := "", selection := -1) -> String:
+	if bool(boss.get("offsite", false)):
+		return "Volte ao escritório para usar esse local."
 	if day_over or not pending_event.is_empty():
 		return "Conclua o evento antes de sair."
 	if not (boss["task"] as Dictionary).is_empty():
@@ -969,11 +998,16 @@ func boss_go_service(room: String) -> String:
 	var tag := str((layout.rooms.get(room, {}) as Dictionary).get("navegacao", ""))
 	if tag == "":
 		return "Esse destino não existe neste escritório."
+	var manual := fixture != ""
+	if manual:
+		if tag != "banheiro" or not fixture in ["banheiro", "pia"]:
+			return "Essa instalação não pertence a este local."
+		tag = fixture
 	var pos: Vector3 = boss["pos"]
 	var dest: Dictionary = {}
 	var distance := INF
 	for spot: Dictionary in layout.slots_by_tag(tag):
-		if spot["room"] != room or reserved.has(spot["i"]):
+		if spot["room"] != room or reserved.has(spot["i"]) or (selection >= 0 and spot["i"] != selection):
 			continue
 		var d := pos.distance_squared_to(spot["approach"])
 		if d < distance and _service_reachable(pos, spot["approach"]):
@@ -982,12 +1016,67 @@ func boss_go_service(room: String) -> String:
 	if dest.is_empty():
 		return layout.room_name(room) + " está ocupado ou sem caminho livre."
 	reserved[dest["i"]] = "_chefe_servico"
-	boss["task"] = {"service": room, "slot": dest}
+	boss["task"] = {"service": room, "slot": dest, "manual": manual,
+		"service_stage": "approaching" if manual else "entering"}
 	_boss_route(dest["approach"])
-	var route: PackedVector3Array = boss["path"]
-	route.append(dest["pos"])
-	boss["path"] = route
+	if not manual:
+		var route: PackedVector3Array = boss["path"]
+		route.append(dest["pos"])
+		boss["path"] = route
 	return ""
+
+
+func boss_use_fixture() -> bool:
+	var task: Dictionary = boss.get("task", {})
+	if not task.has("service") or task.get("service_stage") != "at_door" or day_over or not pending_event.is_empty():
+		return false
+	var slot: Dictionary = task["slot"]
+	if reserved.get(slot["i"], "") != "_chefe_servico":
+		return false
+	task["service_stage"] = "entering"
+	_boss_route(slot["approach"])
+	var route: PackedVector3Array = boss["path"]
+	route.append(slot["pos"])
+	boss["path"] = route
+	return true
+
+
+func boss_leave_fixture() -> bool:
+	var task: Dictionary = boss.get("task", {})
+	if not task.has("service") or day_over or not pending_event.is_empty():
+		return false
+	if task.get("service_stage") == "leaving":
+		return false
+	if task.get("service_stage") in ["approaching", "at_door"]:
+		_boss_release_service()
+		return true
+	task.erase("service_until")
+	task["service_stage"] = "leaving"
+	_boss_route(task["slot"]["approach"])
+	return true
+
+
+func _intercept_service_departure() -> bool:
+	var task: Dictionary = boss.get("task", {})
+	if not task.get("manual", false):
+		return false
+	if task.get("service_stage") in ["approaching", "at_door"]:
+		return false # a rota inicial pode ser cancelada no clique
+	boss_leave_fixture()
+	return true
+
+
+func fixture_door_closed(slot_i: int) -> bool:
+	var occupant := str(reserved.get(slot_i, ""))
+	if occupant == "":
+		return false
+	if occupant == "_chefe_servico":
+		var task: Dictionary = boss.get("task", {})
+		var slot: Dictionary = task.get("slot", {})
+		return slot.get("tag") == "banheiro" and task.get("service_stage") in ["using","ready_exit"]
+	var e: Employee = by_id.get(occupant)
+	return e != null and e.status == "presente" and e.slot.get("i", -1) == slot_i and e.slot.get("tag", "") == "banheiro" and e.phase == "fazendo" and not e.moving
+
 
 
 func _boss_release_service() -> void:
@@ -1181,7 +1270,12 @@ func _boss_perform() -> void:
 	var ctx := _ctx(e)
 	var n := e.vezes(aid, abs_min)
 	ctx["vezes"] = float(n)
-	var wit := _witnesses(e) if a.get("publico", false) else []
+	var senses := perception.gather(layout, staff, e.pos, e.id) if a.get("publico", false) else {}
+	var wit: Array[Employee] = []
+	if not senses.is_empty():
+		perception.record(senses, e.pos, abs_min, float(a.get("estilo", 0.0)) < 0)
+		for id: String in senses:
+			wit.append(by_id[id])
 	ctx["testemunhas"] = float(wit.size())
 	var mult := pow(float(a.get("repeticao", 1.0)), n)
 	var delta: Dictionary = (a.get("alvo", {}) as Dictionary).duplicate()
@@ -1210,11 +1304,15 @@ func _boss_perform() -> void:
 			var mods: Dictionary = a["testemunhas_tracos"][tr]
 			for k: String in mods:
 				wd[k] = float(wd.get(k, 0.0)) + (w.t(tr) - 0.5) * 2.0 * float(mods[k])
+		var saw: bool = senses[w.id] == "seen"
 		for k: String in wd:
-			w.add(k, float(wd[k]))
-		if float(w.rel(e.id)["amizade"]) > 30.0 and float(delta.get("humor", 0.0)) < -10.0:
-			w.add("simpatia", -4)
-		w.lembrar(day, "Viu você: %s com %s." % [str(a["nome"]).to_lower(), e.apelido])
+			w.add(k, float(wd[k]) * (1.0 if saw else 0.4))
+		if saw:
+			if float(w.rel(e.id)["amizade"]) > 30.0 and float(delta.get("humor", 0.0)) < -10.0:
+				w.add("simpatia", -4)
+			w.lembrar(day, "Viu você: %s com %s." % [str(a["nome"]).to_lower(), e.apelido])
+		else:
+			w.lembrar(day, "Ouviu uma conversa no escritório sem ver quem estava lá.")
 	# reação
 	var rc := _pick_reaction(a, ctx)
 	var text := str(a["nome"])
@@ -1319,13 +1417,9 @@ func _pick_reaction(a: Dictionary, ctx: Dictionary) -> Dictionary:
 
 
 func _witnesses(e: Employee) -> Array:
-	var out: Array = []
-	var room := layout.room_at(e.pos)
-	for o in staff:
-		if o == e or not o.present() or o.status == "saindo":
-			continue
-		if o.pos.distance_to(e.pos) < 11.0 and _sees(room, layout.room_at(o.pos)):
-			out.append(o)
+	var out: Array[Employee] = []
+	for id: String in perception.gather(layout, staff, e.pos, e.id):
+		out.append(by_id[id])
 	return out
 
 
@@ -1519,6 +1613,15 @@ func _friends_react(e: Employee, how: String) -> void:
 
 # ------------------------------------------------------------------ projetos
 
+func project_by_id(id: String) -> Dictionary:
+	if id == "":
+		return {}
+	for p: Dictionary in projects:
+		if p.get("id") == id:
+			return p
+	return {}
+
+
 func _new_project(initial := false) -> Dictionary:
 	var tpl: Array = company.get("projetos", [])
 	var p: Dictionary = tpl[rng.randi() % tpl.size()] if not tpl.is_empty() else {"nome": "Projeto", "pontos": [200, 300], "prazo": [4, 6], "valor": [20000, 30000]}
@@ -1528,7 +1631,9 @@ func _new_project(initial := false) -> Dictionary:
 	var prazo := int(rng.randi_range(int(p["prazo"][0]), int(p["prazo"][1])))
 	# o prazo leva em conta a equipe que existe: com pouca gente, o cliente dá mais dias
 	prazo = maxi(prazo, int(ceil(pts / maxf(cap * 0.6, 1.0))))
-	return {"nome": str(p["nome"]), "cliente": str(cl[rng.randi() % cl.size()]), "pontos": roundf(pts), "feito": 0.0,
+	_project_serial += 1
+	var identity := "%s_%d_%d" % [str(company["id"]), int(rng.seed), _project_serial]
+	return {"id": identity, "nome": str(p["nome"]), "cliente": str(cl[rng.randi() % cl.size()]), "pontos": roundf(pts), "feito": 0.0,
 		"prazo_dia": day + prazo + (1 if initial else 0), "valor": roundf(rng.randf_range(float(p["valor"][0]), float(p["valor"][1])) / 500.0) * 500.0}
 
 

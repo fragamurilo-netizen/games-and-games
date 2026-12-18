@@ -13,6 +13,10 @@ var _state: DeskInteractions
 var _items: PackedStringArray
 var _tab := "Agenda"
 var _status := ""
+var _project := ""
+var _message_peer := ""
+var _agenda_edit: Dictionary = {}
+const PLAYER := ComputerSystem.BOSS
 var _body: VBoxContainer
 var _close: Button
 var _feedback: Label
@@ -139,7 +143,7 @@ func _refresh() -> void:
 	tabs.add_theme_constant_override("separation", 8)
 	_body.add_child(tabs)
 	if access:
-		for tab: String in ["Agenda", "Projetos", "Bloco de notas"]:
+		for tab: String in ["Agenda", "Projetos", "Mensagens", "Chamados", "Bloco de notas"]:
 			var b := _button(tabs, tab, _pick.bind(tab))
 			b.button_pressed = tab == _tab
 			b.toggle_mode = true
@@ -164,10 +168,10 @@ func _refresh() -> void:
 	else:
 		match _tab:
 			"Projetos": _show_projects()
+			"Mensagens": _show_messages()
+			"Chamados": _show_tickets()
 			"Bloco de notas": _show_notes()
-			_:
-				for line: String in _state.agenda(_desk):
-					_body.add_child(_label(line, 22))
+			_: _show_agenda()
 	if prev_text != "":
 		for b: Node in _body.find_children("*", "Button", true, false):
 			if b.text == prev_text:
@@ -177,24 +181,219 @@ func _refresh() -> void:
 		_close.grab_focus()
 
 
+func _people_picker(parent: Control, include_boss := false) -> OptionButton:
+	var selector := OptionButton.new()
+	parent.add_child(selector)
+	if include_boss:
+		selector.add_item("Chefe")
+		selector.set_item_metadata(selector.item_count - 1, PLAYER)
+	for person: Employee in _state.pc.sim.staff:
+		if not person.gone():
+			selector.add_item(person.nome)
+			selector.set_item_metadata(selector.item_count - 1, person.id)
+	return selector
+
+
+static func _chosen(picker: OptionButton) -> String:
+	return str(picker.get_item_metadata(picker.selected)) if picker.selected >= 0 else ""
+
+
+func _edit(parent: Control, placeholder: String, length := 120) -> LineEdit:
+	var field := LineEdit.new()
+	field.placeholder_text = placeholder
+	field.max_length = length
+	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(field)
+	return field
+
+
+func _set_result(ok: bool, text: String, fail: String) -> void:
+	_set_status(text if ok else fail)
+
+
 func _show_projects() -> void:
-	var rows := _state.project_rows()
+	var pc := _state.pc
+	var rows := _state.project_rows(_desk)
 	if rows.is_empty():
 		_body.add_child(_label("Nenhum projeto ativo.", 21, MUTED))
+		return
+	var choice := OptionButton.new()
+	_body.add_child(choice)
+	choice.add_item("Selecione um projeto")
+	choice.set_item_metadata(0, "")
+	var selected: Dictionary = {}
 	for p: Dictionary in rows:
-		_body.add_child(_label(p["title"], 22))
-		_body.add_child(_label(p["due"], 18, MUTED))
-		var meter := ProgressBar.new()
-		meter.max_value = 100
-		meter.value = roundf(float(p["progress"]) * 100.0)
-		meter.custom_minimum_size.y = 26
-		_body.add_child(meter)
-	if _desk != DeskInteractions.OWN_DESK:
-		_button(_body, "Pedir atualização do primeiro projeto", func() -> void: _set_status(_state.request_update(_desk)))
+		choice.add_item(p["title"])
+		choice.set_item_metadata(choice.item_count - 1, p["id"])
+		if p["id"] == _project:
+			selected = p
+			choice.select(choice.item_count - 1)
+	choice.item_selected.connect(func(_i: int) -> void:
+		_project = _chosen(choice)
+		_refresh.call_deferred())
+	if selected.is_empty():
+		if _project != "":
+			_body.add_child(_label("O projeto selecionado não está mais ativo.", 18, MUTED))
+		return
+	_body.add_child(_label(selected["due"], 18, MUTED))
+	var meter := ProgressBar.new()
+	meter.max_value = 100
+	meter.value = roundf(float(selected["progress"]) * 100.0)
+	meter.custom_minimum_size.y = 26
+	_body.add_child(meter)
+	_body.add_child(_label("Tarefas de acompanhamento", 23))
+	for t: Dictionary in pc.read(PLAYER, _desk, "tasks", _project):
+		var row := HBoxContainer.new()
+		_body.add_child(row)
+		var label := _label(t["title"], 19)
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(label)
+		var select := OptionButton.new()
+		row.add_child(select)
+		for key: String in ProjectsModule.STATES:
+			select.add_item(ProjectsModule.LABELS[key])
+			select.set_item_metadata(select.item_count - 1, key)
+			if key == t["state"]:
+				select.select(select.item_count - 1)
+		select.item_selected.connect(func(_i: int) -> void:
+			_set_result(pc.update_task(PLAYER, _desk, _project, t["id"], _chosen(select)), "Tarefa atualizada.", "O projeto não está mais ativo ou você perdeu acesso."))
+	var add := HBoxContainer.new()
+	_body.add_child(add)
+	var input := _edit(add, "Nova tarefa")
+	_button(add, "Adicionar", func() -> void:
+		_set_result(not pc.add_task(PLAYER, _desk, _project, input.text).is_empty(), "Tarefa adicionada.", "Não deu para adicionar a tarefa."))
+	var reply_row := HBoxContainer.new()
+	_body.add_child(reply_row)
+	var who: OptionButton
+	if _desk == DeskInteractions.OWN_DESK:
+		who = _people_picker(reply_row)
+	var owner := _state.owner(_desk)
+	_button(reply_row, "Pedir atualização deste projeto", func() -> void:
+		var target := _chosen(who) if who != null else (owner.id if owner != null else "")
+		_set_status(pc.request_project_update(PLAYER, _desk, target, _project)))
+
+
+func _show_agenda() -> void:
+	var pc := _state.pc
+	for line: String in _state.agenda(_desk):
+		_body.add_child(_label(line, 19, MUTED))
+	var head := _label("Compromissos e lembretes", 24)
+	_body.add_child(head)
+	for e: Dictionary in pc.read(PLAYER, _desk, "agenda"):
+		var row := HBoxContainer.new()
+		_body.add_child(row)
+		var mm := int(e["minute"])
+		var day_delta := int(e["due_day"]) - pc.day_index()
+		var clock := "%02d:%02d" % [mm / 60, mm % 60]
+		var when := "Hoje" if day_delta == 0 else ("Há %d dia(s)" % -day_delta if day_delta < 0 else "Em %d dia(s)" % day_delta)
+		var l := _label("%s · %s %s%s" % [e["title"], when, clock, " · avisado" if e["notified"] else ""], 19)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(l)
+		_button(row, "Editar", func() -> void:
+			_agenda_edit = e
+			_refresh.call_deferred())
+		_button(row, "Excluir", func() -> void:
+			if _agenda_edit.get("id") == e["id"]:
+				_agenda_edit = {}
+			_set_result(pc.agenda_delete(PLAYER, _desk, e["id"]), "Compromisso excluído.", "Não deu para excluir."))
+	var form := HBoxContainer.new()
+	_body.add_child(form)
+	var title := _edit(form, "Nome do compromisso")
+	title.text = str(_agenda_edit.get("title", ""))
+	var day := SpinBox.new()
+	day.max_value = 90
+	day.value = maxi(0, int(_agenda_edit.get("due_day", pc.day_index())) - pc.day_index())
+	day.suffix = " dia(s) a partir de hoje"
+	form.add_child(day)
+	var minute := mini(1439, pc.minute_index() + 15)
+	minute = int(_agenda_edit.get("minute", minute))
+	var time := _edit(form, "HH:MM", 5)
+	time.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	time.custom_minimum_size.x = 90
+	time.text = "%02d:%02d" % [minute / 60, minute % 60]
+	_button(form, "Salvar edição" if not _agenda_edit.is_empty() else "Agendar", func() -> void:
+		var parts := time.text.split(":")
+		if parts.size() != 2 or not parts[0].is_valid_int() or not parts[1].is_valid_int() or int(parts[0]) not in range(24) or int(parts[1]) not in range(60):
+			_set_status("Digite um horário no formato HH:MM.")
+			return
+		var saved := pc.agenda_put(PLAYER, _desk, str(_agenda_edit.get("id", "")), title.text,
+			pc.day_index() + int(day.value), int(parts[0]) * 60 + int(parts[1]))
+		if not saved.is_empty():
+			_agenda_edit = {}
+		_set_result(not saved.is_empty(), "Compromisso salvo.", "Escolha nome e horário futuros."))
+	if not _agenda_edit.is_empty():
+		_button(form, "Cancelar", func() -> void: _agenda_edit = {}; _refresh.call_deferred())
+
+
+func _actor_name(id: String) -> String:
+	if id == PLAYER:
+		return "Você"
+	var e: Employee = _state.pc.sim.by_id.get(id)
+	return e.apelido if e != null else "Ex-colega"
+
+
+func _show_messages() -> void:
+	var pc := _state.pc
+	var rows := pc.read(PLAYER, _desk, "messages", _message_peer)
+	_body.add_child(_label("Caixa de trabalho · entrada e saída", 22))
+	var thread := OptionButton.new()
+	_body.add_child(thread)
+	thread.add_item("Todas as conversas")
+	thread.set_item_metadata(0, "")
+	for e: Employee in pc.sim.staff:
+		if not e.gone():
+			thread.add_item(e.nome)
+			thread.set_item_metadata(thread.item_count - 1, e.id)
+			if e.id == _message_peer:
+				thread.select(thread.item_count - 1)
+	thread.item_selected.connect(func(_i: int) -> void:
+		_message_peer = _chosen(thread)
+		_refresh.call_deferred())
+	if rows.is_empty():
+		_body.add_child(_label("Não há mensagens nesta empresa.", 19, MUTED))
+	for i in range(rows.size() - 1, -1, -1):
+		var m: Dictionary = rows[i]
+		var incoming: bool = m["to"] == PLAYER
+		_body.add_child(_label("%s → %s · %s%s" % [_actor_name(m["from"]), _actor_name(m["to"]), m["clock"],
+			" · nova" if incoming and not m["read"] else ""], 18, ACCENT))
+		_body.add_child(_label(m["body"], 20))
+		if incoming and not m["read"]:
+			_button(_body, "Marcar como lida", func() -> void:
+				_set_result(pc.mark_read(PLAYER, _desk, m["id"]), "Marcada como lida.", "Caixa indisponível."))
+	var form := HBoxContainer.new()
+	_body.add_child(form)
+	var who := _people_picker(form)
+	var text := _edit(form, "Mensagem de trabalho", 300)
+	_button(form, "Enviar", func() -> void:
+		_set_result(pc.send_message(PLAYER, _desk, _chosen(who), text.text), "Entregue à caixa de trabalho.", "Não deu para enviar. Confira destinatário e texto."))
+
+
+func _show_tickets() -> void:
+	var pc := _state.pc
+	_body.add_child(_label("Chamados da empresa", 22))
+	var create := HBoxContainer.new()
+	_body.add_child(create)
+	var title := _edit(create, "Descreva o chamado")
+	_button(create, "Abrir chamado", func() -> void:
+		_set_result(not pc.ticket_create(PLAYER, _desk, title.text).is_empty(), "Chamado aberto.", "Não deu para abrir o chamado."))
+	for t: Dictionary in pc.read(PLAYER, _desk, "tickets"):
+		_body.add_child(_label("%s · %s" % [t["title"], TicketsModule.LABELS.get(t["status"], "")], 21))
+		_body.add_child(_label("Responsável: " + (_actor_name(t["assigned"]) if t["assigned"] != "" else "Não atribuído"), 18, MUTED))
+		for h: Dictionary in t["history"]:
+			_body.add_child(_label("%s · %s · %s" % [_actor_name(h["actor"]), h["clock"], h["change"]], 17, MUTED))
+		var line := HBoxContainer.new()
+		_body.add_child(line)
+		var assign := _people_picker(line, true)
+		_button(line, "Atribuir", func() -> void:
+			_set_result(pc.ticket_assign(PLAYER, _desk, t["id"], _chosen(assign)), "Responsável alterado.", "Chamado resolvido ou responsável indisponível."))
+		for key: String in TicketsModule.STATES:
+			var b := _button(line, TicketsModule.LABELS[key], func() -> void:
+				_set_result(pc.ticket_status(PLAYER, _desk, t["id"], key), "Status atualizado.", "Transição indisponível. Verifique o responsável."))
+			b.disabled = t["status"] == key
 
 
 func _show_notes() -> void:
-	_body.add_child(_label("Anotações desta estação para a partida atual. Até 600 caracteres.", 18, MUTED))
+	_body.add_child(_label("Anotações desta estação, salvas por empresa. Até 600 caracteres.", 18, MUTED))
 	var edit := TextEdit.new()
 	edit.custom_minimum_size.y = 180
 	edit.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
@@ -204,7 +403,7 @@ func _show_notes() -> void:
 	_body.add_child(edit)
 	_button(_body, "Salvar anotação", func() -> void:
 		if _state.save_note(_desk, edit.text):
-			_set_status("Anotação salva nesta partida.")
+			_set_status("Anotação salva neste computador.")
 		else:
 			_set_status("Você não tem mais acesso a esta estação."))
 

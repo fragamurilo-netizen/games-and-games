@@ -4747,5 +4747,3733 @@
    "kind": "explica",
    "toward": "b"
   }
+ },
+ {
+  "id": "wdx_v2_anexo_desalinhado",
+  "titulo": "O anexo diz outra coisa",
+  "texto": "{a} encontra um dado que confere na apresentação, mas não na planilha que vai junto. \"Antes de mandar, preciso saber qual dos dois vale.\"",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   9,
+   11.95
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "t_disciplina + habilidade - 0.91"
+  },
+  "escolhas": [
+   {
+    "texto": "Reconciliar fonte e anexo antes do envio",
+    "resultado": "A entrega atrasa na fila de hoje, mas as duas versões passam a dizer a mesma coisa.",
+    "efeitos": [
+     {
+      "progresso": -1
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 5.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Priorizar só o material cuja fonte foi verificada",
+    "resultado": "A equipe encaminha a parte sólida. {a} fica com a conferência da segunda peça.",
+    "efeitos": [
+     {
+      "progresso": 2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": 4.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "atento",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_registro_bloqueado",
+  "titulo": "O arquivo não é de ninguém",
+  "texto": "O documento foi criado com uma conta temporária que já perdeu acesso. {b} tem uma cópia que {a} pode retomar.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "habilidade - 0.5",
+   "b": "t_disciplina - 0.45"
+  },
+  "escolhas": [
+   {
+    "texto": "Ceder parte do expediente para recuperar e transferir a propriedade",
+    "resultado": "A equipe volta a editar pelo acesso institucional. O custo foi parar parte da produção.",
+    "efeitos": [
+     {
+      "progresso": -2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 3.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "motivacao": 5.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Usar a cópia enquanto o acesso original é recuperado",
+    "resultado": "O trabalho não para; agora a dupla precisa guardar as mudanças até as versões poderem se juntar.",
+    "efeitos": [
+     {
+      "progresso": 2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": 4.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "energia": -4.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "b",
+   "kind": "explica",
+   "toward": "a"
+  }
+ },
+ {
+  "id": "wdx_v2_assinatura_anterior",
+  "titulo": "Uma versão aprovada, outra entregue",
+  "texto": "Só depois da troca de formato {a} percebe que a aprovação do cliente faz referência ao arquivo anterior.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "projetos > 0 and reputacao > 0.35",
+  "papeis": {
+   "a": "t_etica - 0.48"
+  },
+  "escolhas": [
+   {
+    "texto": "Pedir confirmação apenas das mudanças feitas",
+    "resultado": "O cliente confere o trecho novo sem precisar revisar novamente tudo o que já aprovou.",
+    "efeitos": [
+     {
+      "reputacao": 1
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 3.0
+      }
+     },
+     {
+      "progresso": -1
+     }
+    ]
+   },
+   {
+    "texto": "Entregar a versão aprovada e separar a revisão",
+    "resultado": "O acordo original fica respeitado. A mudança que já estava pronta passa para a próxima conversa.",
+    "efeitos": [
+     {
+      "progresso": 2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "motivacao": -3.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "discorda",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_compartilhamento_tela",
+  "titulo": "A aba que não era da reunião",
+  "texto": "{a} vai compartilhar uma tela de trabalho e percebe que a prévia mostra outros documentos na barra lateral. Ainda dá tempo de escolher o que vai abrir.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   9,
+   11.95
+  ],
+  "condicao": "media_estresse > 0.23",
+  "papeis": {
+   "a": "t_disciplina - 0.46"
+  },
+  "escolhas": [
+   {
+    "texto": "Dedicar um momento para preparar uma janela limpa",
+    "resultado": "A conversa começa um pouco mais tarde, sem expor papéis de outros projetos.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 4.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Trocar a demonstração ao vivo por um resumo verbal",
+    "resultado": "A reunião começa no horário. O cliente não consegue verificar a página que queria ver.",
+    "efeitos": [
+     {
+      "reputacao": -0.5
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": 3.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "surpreso",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_planilha_total",
+  "titulo": "O total não soma",
+  "texto": "{a} descobriu que a coluna final não inclui a última linha. O restante parece certo, mas ninguém sabe desde quando o modelo ignora aquele campo.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "habilidade - 0.51"
+  },
+  "escolhas": [
+   {
+    "texto": "Buscar a primeira versão afetada",
+    "resultado": "A revisão descobre até onde a falha vai e evita corrigir só o caso que apareceu hoje.",
+    "efeitos": [
+     {
+      "progresso": -2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 6.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Corrigir este arquivo e mandar alerta sobre o modelo",
+    "resultado": "O trabalho corrente anda. A revisão das versões antigas fica como uma pendência visível.",
+    "efeitos": [
+     {
+      "progresso": 1
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": 3.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "explica",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_dados_vencidos",
+  "titulo": "Dados da semana passada",
+  "texto": "{a} tem números verificáveis, mas estão desatualizados para a pergunta de hoje. O destinatário quer uma resposta antes do almoço.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   9,
+   11.95
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "t_etica + habilidade - 0.85"
+  },
+  "escolhas": [
+   {
+    "texto": "Entregar com a data de referência explícita",
+    "resultado": "A pessoa recebe uma resposta utilizável, sabendo exatamente de quando são os dados.",
+    "efeitos": [
+     {
+      "reputacao": 0.8
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 3.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Esperar a rodada nova em vez de publicar cedo",
+    "resultado": "Ninguém confunde os números com uma atualização. {a} fica com menos fôlego antes do prazo.",
+    "efeitos": [
+     {
+      "progresso": -1
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": 5.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "apreensivo",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_paginas_invertidas",
+  "titulo": "As páginas do meio",
+  "texto": "{b} trouxe a cópia da gráfica e {a} encontra duas páginas em ordem trocada. \"Ainda bem que foi antes da reunião.\"",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "t_disciplina > 0.43",
+   "b": "habilidade - 0.42"
+  },
+  "escolhas": [
+   {
+    "texto": "Pedir à gráfica somente as folhas que saíram trocadas",
+    "resultado": "A revisão no papel continua sem começar do zero. A empresa cobre a segunda impressão.",
+    "efeitos": [
+     {
+      "dinheiro": -35
+     },
+     {
+      "progresso": 2
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "respeito": 3.0
+      }
+     }
+    ],
+    "requer": "dinheiro >= 0.035"
+   },
+   {
+    "texto": "Suspender a cópia impressa e revisar na tela",
+    "resultado": "O papel com erro deixa de circular. A dupla reaproveita a revisão no documento certo.",
+    "efeitos": [
+     {
+      "progresso": 1
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -2.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "energia": -3.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "aliviado",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v2_motivo_da_mudanca",
+  "titulo": "Por que isso mudou?",
+  "texto": "{a} viu uma correção bem feita de {b}, mas não sabe qual motivo levou a trocar a decisão anterior.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   16.5,
+   19
+  ],
+  "condicao": "dia >= 2",
+  "papeis": {
+   "a": "t_etica - 0.43",
+   "b": "t_disciplina - 0.43"
+  },
+  "escolhas": [
+   {
+    "texto": "Pedir um registro curto da decisão",
+    "resultado": "A mudança fica rastreável. {b} usa os últimos minutos para colocar o motivo no documento.",
+    "efeitos": [
+     {
+      "alvo": "b",
+      "estado": {
+       "energia": -3.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 4.0
+      }
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 2.0
+     }
+    ]
+   },
+   {
+    "texto": "Registrar apenas o que mudou",
+    "resultado": "A equipe sabe onde conferir o resultado. A razão ainda depende de perguntar a {b}.",
+    "efeitos": [
+     {
+      "alvo": "b",
+      "estado": {
+       "energia": 2.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "satisfacao": -3.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "b",
+   "kind": "explica",
+   "toward": "a"
+  }
+ },
+ {
+  "id": "wdx_v2_copia_de_referencia",
+  "titulo": "Referência não é modelo",
+  "texto": "{a} identifica instruções de outro trabalho no início da minuta que foi duplicada. Nenhum dos dois documentos saiu do escritório.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   9,
+   11.95
+  ],
+  "condicao": "projetos >= 2",
+  "papeis": {
+   "a": "t_disciplina + habilidade - 0.96"
+  },
+  "escolhas": [
+   {
+    "texto": "Corrigir a minuta e limpar o arquivo de referência",
+    "resultado": "A equipe resolve a cópia atual e não encontra o mesmo trecho ao duplicar o próximo arquivo.",
+    "efeitos": [
+     {
+      "progresso": -2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "motivacao": 5.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Descartar a cópia e começar de um documento em branco",
+    "resultado": "O trecho indevido some inteiramente; {a} precisa reconstruir parte da estrutura.",
+    "efeitos": [
+     {
+      "progresso": -3
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 2.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": -3.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "explica",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_revisao_de_dados",
+  "titulo": "A amostra que mudou de tamanho",
+  "texto": "{a} mostra que um resultado melhorou porque quatro respostas sumiram da comparação, não porque o trabalho ficou melhor.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "habilidade - 0.5"
+  },
+  "escolhas": [
+   {
+    "texto": "Refazer a comparação só com respostas que existem nos dois períodos",
+    "resultado": "A comparação fica justa. Os números não ficam tão bons quanto os da primeira versão.",
+    "efeitos": [
+     {
+      "progresso": -2
+     },
+     {
+      "reputacao": 0.9
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 4.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Mostrar os dois totais sem chamar a diferença de melhora",
+    "resultado": "A entrega mantém os números disponíveis sem fazer uma comparação enganosa.",
+    "efeitos": [
+     {
+      "progresso": 1
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": 2.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "atento",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_senha_ficou_papel",
+  "titulo": "Um papel que não devia estar ali",
+  "texto": "{a} notou uma credencial de demonstração escrita no material de treinamento. Não sabe quem anotou, mas quer tirar o papel de circulação.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   8.5,
+   10.75
+  ],
+  "condicao": "media_humor > 0.35",
+  "papeis": {
+   "a": "t_etica - 0.47"
+  },
+  "escolhas": [
+   {
+    "texto": "Recolher e pedir uma credencial de demonstração nova",
+    "resultado": "A equipe substitui o material antes de voltar a usá-lo.",
+    "efeitos": [
+     {
+      "dinheiro": -180
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 5.0
+      }
+     }
+    ],
+    "requer": "dinheiro >= 0.18"
+   },
+   {
+    "texto": "Suspender o exercício até recolher todas as cópias",
+    "resultado": "Ninguém continua usando o material. A turma fica sem aquele exercício por enquanto.",
+    "efeitos": [
+     {
+      "alvo": "todos",
+      "estado": {
+       "motivacao": -2.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -2.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "apreensivo",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_criterio_mudou",
+  "titulo": "O padrão entrou depois",
+  "texto": "{a} recebeu uma devolutiva por descumprir uma regra que foi escrita depois de o trabalho começar.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "projetos >= 1",
+  "papeis": {
+   "a": "t_orgulho + t_disciplina - 0.96"
+  },
+  "escolhas": [
+   {
+    "texto": "Aplicar o padrão somente na próxima entrega",
+    "resultado": "{a} não paga por uma exigência que não existia. A referência vale a partir de agora.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "simpatia": 6.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 4.0
+      }
+     },
+     {
+      "estilo": 1
+     }
+    ]
+   },
+   {
+    "texto": "Revisar esta entrega sem responsabilizar {a}",
+    "resultado": "A equipe segue a regra mais nova, com retrabalho reconhecido como custo da mudança.",
+    "efeitos": [
+     {
+      "progresso": -2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 5.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": 2.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "discorda",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_renovacao_duplicada",
+  "titulo": "Dois pagamentos para a mesma janela",
+  "texto": "{a} encontrou renovações de serviços que se sobrepõem. A empresa pode pagar as duas agora ou conferir qual atende de verdade.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   9,
+   11.95
+  ],
+  "condicao": "dinheiro < 120",
+  "papeis": {
+   "a": "t_disciplina - 0.48"
+  },
+  "escolhas": [
+   {
+    "texto": "Cancelar a cobrança duplicada antes de renovar",
+    "resultado": "Você recupera o adiantamento de uma das cobranças. {a} conferiu que o serviço necessário não foi cortado.",
+    "efeitos": [
+     {
+      "dinheiro": 460
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 4.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Manter até a migração ser conferida",
+    "resultado": "O pessoal evita uma interrupção. A empresa não recupera o adiantamento nesta rodada.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -3.0
+      }
+     },
+     {
+      "alvo": "todos",
+      "estado": {
+       "satisfacao": 2.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "surpreso",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_compromisso_adiantado",
+  "titulo": "Sinal contra prazo",
+  "texto": "O cliente adianta uma parte do pagamento se a equipe encurtar o prazo. {a} mostrou os dois lados na mesma página.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   9,
+   11.95
+  ],
+  "condicao": "dinheiro < 45 and projetos > 0",
+  "papeis": {
+   "a": "t_etica + habilidade - 0.91"
+  },
+  "escolhas": [
+   {
+    "texto": "Aceitar o sinal e ajustar o calendário",
+    "resultado": "O caixa ganha fôlego. A equipe perde a margem de um dia na entrega mais próxima.",
+    "efeitos": [
+     {
+      "dinheiro": 970
+     },
+     {
+      "prazo": -1
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": 6.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Preservar o prazo registrado",
+    "resultado": "O time trabalha sem a pressão adicional. O adiantamento não entra.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -5.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 4.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "explica",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_saldo_comprometido",
+  "titulo": "Saldo não é dinheiro livre",
+  "texto": "{a} encontrou um gasto necessário para o projeto, mas parte do saldo já cobre compromissos do mês. \"Dá para pagar; a pergunta é o que fica apertado.\"",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "dinheiro < 30 and projetos > 0",
+  "papeis": {
+   "a": "t_ambicao - 0.48"
+  },
+  "escolhas": [
+   {
+    "texto": "Pagar só a parte indispensável agora",
+    "resultado": "O projeto usa o apoio mínimo e não consome o valor da proposta inteira.",
+    "efeitos": [
+     {
+      "dinheiro": -290
+     },
+     {
+      "progresso": 2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 3.0
+      }
+     }
+    ],
+    "requer": "dinheiro >= 0.29"
+   },
+   {
+    "texto": "Preservar a reserva e absorver o trabalho",
+    "resultado": "A empresa não gasta mais neste momento. {a} precisa bloquear mais tempo para fazer a tarefa.",
+    "efeitos": [
+     {
+      "progresso": -1
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": -5.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "apreensivo",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_janela_manutencao",
+  "titulo": "A janela de manutenção",
+  "texto": "A manutenção precisa de uma janela sem gente usando o equipamento. {a} pode esperar até o fim ou interromper a tarefa por um bloco curto.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   16.5,
+   19
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "t_disciplina - 0.46"
+  },
+  "escolhas": [
+   {
+    "texto": "Pagar atendimento fora do pico",
+    "resultado": "A equipe trabalha sem interrupção nesta tarde. A empresa cobre o atendimento em outro horário.",
+    "efeitos": [
+     {
+      "dinheiro": -420
+     },
+     {
+      "progresso": 2
+     }
+    ],
+    "requer": "dinheiro >= 0.42"
+   },
+   {
+    "texto": "Parar agora em um bloco anunciado",
+    "resultado": "O serviço acontece sem custo extra. Parte do trabalho fica para depois da parada.",
+    "efeitos": [
+     {
+      "progresso": -2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -3.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "explica",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_material_carregado",
+  "titulo": "Entrega pesada na entrada",
+  "texto": "O fornecedor deixou caixas de material onde a equipe passa para entrar. {a} quer resolver sem empilhar tudo num canto impróprio.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   8.5,
+   10.75
+  ],
+  "condicao": "media_humor > 0.32",
+  "papeis": {
+   "a": "t_empatia - 0.42"
+  },
+  "escolhas": [
+   {
+    "texto": "Pagar a movimentação do fornecedor",
+    "resultado": "O fornecedor deixa o material no lugar combinado. A equipe não precisa interromper a chegada.",
+    "efeitos": [
+     {
+      "dinheiro": -175
+     },
+     {
+      "alvo": "todos",
+      "estado": {
+       "energia": 2.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 3.0
+      }
+     }
+    ],
+    "requer": "dinheiro >= 0.175"
+   },
+   {
+    "texto": "Separar o essencial e pedir apoio para mover o resto",
+    "resultado": "A entrada é liberada sem custo. {a} gasta parte do começo do dia coordenando a movimentação.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": -5.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "motivacao": 3.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "explica",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_ruido_continuo",
+  "titulo": "A conversa atravessa a sala",
+  "texto": "{a} precisa ouvir uma chamada de trabalho, mas a conversa do outro lado do escritório está chegando mais alta que o áudio.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "media_estresse > 0.28",
+  "papeis": {
+   "a": "t_disciplina < 0.72"
+  },
+  "escolhas": [
+   {
+    "texto": "Estabelecer uma faixa silenciosa até a chamada acabar",
+    "resultado": "O áudio fica compreensível e a equipe sabe quando pode voltar ao ritmo normal.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -7.0
+      }
+     },
+     {
+      "alvo": "todos",
+      "estado": {
+       "social": 2.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Deixar {a} cuidar só do resumo escrito da chamada",
+    "resultado": "A empresa segue no ritmo de sempre. {a} recebe o essencial sem acompanhar todas as nuances.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -3.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "satisfacao": -3.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "apreensivo",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_fila_recebimento",
+  "titulo": "Entrega em hora de pico",
+  "texto": "{a} está na tarefa que vence primeiro. Chega uma entrega de material e o fornecedor precisa de alguém para conferir o recebimento agora.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   8.5,
+   10.75
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "prazo + t_disciplina - 0.60"
+  },
+  "escolhas": [
+   {
+    "texto": "Pagar uma segunda janela de entrega",
+    "resultado": "A tarefa prioritária não para. A empresa paga para o fornecedor voltar quando puderem conferir com calma.",
+    "efeitos": [
+     {
+      "dinheiro": -220
+     },
+     {
+      "progresso": 2
+     }
+    ],
+    "requer": "dinheiro >= 0.22"
+   },
+   {
+    "texto": "Interromper e conferir enquanto o fornecedor espera",
+    "resultado": "O material entra corretamente. A tarefa perde o embalo na hora de maior concentração.",
+    "efeitos": [
+     {
+      "progresso": -2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": -3.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "atento",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_visita_sem_agenda",
+  "titulo": "Pessoal na recepção",
+  "texto": "Uma visita chegou antes do horário combinado. {a} pode fazer uma apresentação breve; {b} está terminando a preparação.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   9,
+   11.95
+  ],
+  "condicao": "reputacao > 0.32",
+  "papeis": {
+   "a": "t_sociabilidade - 0.46",
+   "b": "t_disciplina - 0.42"
+  },
+  "escolhas": [
+   {
+    "texto": "Pedir a {a} que receba e preservar a preparação de {b}",
+    "resultado": "A visita não fica sem acolhimento e {b} consegue terminar o que tinha planejado.",
+    "efeitos": [
+     {
+      "reputacao": 1
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": -4.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "estresse": -3.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Avisar com clareza que a reunião começa no horário marcado",
+    "resultado": "A visitante espera, mas recebe uma previsão e não vira urgência para quem estava trabalhando.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": 2.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "respeito": 3.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "atento",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v2_previsao_sem_garantia",
+  "titulo": "Projeção, não promessa",
+  "texto": "{a} consegue estimar quando a fila de projetos termina, mas a estimativa depende de o próximo cliente enviar retorno no horário.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   16.5,
+   19
+  ],
+  "condicao": "projetos >= 2",
+  "papeis": {
+   "a": "habilidade + t_etica - 0.97"
+  },
+  "escolhas": [
+   {
+    "texto": "Passar uma janela com a dependência destacada",
+    "resultado": "O cliente recebe uma previsão útil e sabe qual condição precisa cumprir.",
+    "efeitos": [
+     {
+      "reputacao": 0.8
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 4.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Dar retorno apenas depois do documento pendente",
+    "resultado": "A equipe não assume compromisso cedo demais. O cliente tem menos informação para se organizar hoje.",
+    "efeitos": [
+     {
+      "reputacao": -0.5
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -2.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "explica",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_compra_grupo",
+  "titulo": "Pedidos pequenos em separado",
+  "texto": "{a} e {b} iam fazer compras pequenas para o mesmo tipo de material. Um pedido único economiza no frete, mas demora mais.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "dinheiro > 0.5",
+  "papeis": {
+   "a": "t_disciplina - 0.43",
+   "b": "t_empatia - 0.38"
+  },
+  "escolhas": [
+   {
+    "texto": "Juntar a compra e cobrir a espera com o estoque atual",
+    "resultado": "A empresa paga menos pelo transporte. A dupla precisa organizar o material disponível até a chegada.",
+    "efeitos": [
+     {
+      "dinheiro": -240
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 4.0
+      }
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 2.0
+     }
+    ],
+    "requer": "dinheiro >= 0.24"
+   },
+   {
+    "texto": "Aguardar e usar só o que já há no estoque",
+    "resultado": "Não sai dinheiro hoje. {a} precisa restringir o uso para não faltar material antes do fim do dia.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": 4.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "energia": -3.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "explica",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v2_ponto_sem_contexto",
+  "titulo": "O registro diz que saiu cedo",
+  "texto": "{a} estava cumprindo uma demanda fora da mesa e o registro automático parece ter marcado ausência. {a} trouxe os horários, sem acusar ninguém.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   16.5,
+   19
+  ],
+  "condicao": "dia >= 2 and hora >= 17",
+  "papeis": {
+   "a": "t_disciplina > 0.45"
+  },
+  "escolhas": [
+   {
+    "texto": "Conferir o registro com quem pediu a demanda",
+    "resultado": "O registro deixa de ser tratado como abandono. {a} recebe crédito pelo horário trabalhado.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 6.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "satisfacao": 5.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Deixar a divergência em aberto até confirmar tudo",
+    "resultado": "Você evita um ajuste prematuro. {a} precisa esperar a conferência antes de ver o horário reconhecido.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": 3.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "simpatia": -2.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "apreensivo",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_prioridade_em_publico",
+  "titulo": "A urgência de quem fala mais alto",
+  "texto": "{a} mandou parar outra tarefa alegando urgência. {b} pergunta se o critério vale para todo mundo ou só para quem pediu primeiro.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "media_estresse > 0.32 and projetos >= 2",
+  "papeis": {
+   "a": "prazo + t_temperamento - 0.69",
+   "b": "t_empatia - 0.44"
+  },
+  "escolhas": [
+   {
+    "texto": "Recolocar a entrega que vence antes no topo",
+    "resultado": "A prioridade fica verificável, e a equipe não precisa disputar no tom de voz.",
+    "efeitos": [
+     {
+      "progresso": 3
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "humor": -2.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "respeito": 5.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Dar um bloco curto a cada tarefa para destravar as duas",
+    "resultado": "A equipe não finge que ambas cabem ao mesmo tempo; perde um pouco de foco na transição.",
+    "efeitos": [
+     {
+      "progresso": 1
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -3.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "estresse": -3.0
+      }
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 2.0
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "discorda",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v2_ad_pasta_homonimo",
+  "titulo": "Mesmo nome, outra pasta",
+  "texto": "{a} encontra um nome igual em dois atendimentos, mas os identificadores internos são diferentes. A pasta em preparo ainda não saiu.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   9,
+   11.95
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "t_disciplina + t_etica - 0.95"
+  },
+  "escolhas": [
+   {
+    "texto": "Pedir conferência dupla antes de anexar",
+    "resultado": "A equipe separa os registros sem levar o arquivo de uma pessoa para a outra.",
+    "efeitos": [
+     {
+      "progresso": -1
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 6.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Seguir só com as peças que têm identificador inequívoco",
+    "resultado": "Parte da organização prossegue. A peça ambígua fica fora até ser conferida.",
+    "efeitos": [
+     {
+      "progresso": 2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": 3.0
+      }
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "advocacia"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "apreensivo",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_ad_resumo_termos",
+  "titulo": "A explicação ficou no juridiquês",
+  "texto": "{a} recebeu de volta uma pergunta que o próprio resumo devia esclarecer. O cliente entendeu os nomes dos documentos, mas não o que ler primeiro.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "t_empatia + habilidade - 0.93"
+  },
+  "escolhas": [
+   {
+    "texto": "Reescrever o resumo em linguagem comum",
+    "resultado": "O cliente localiza o material e para de depender de uma explicação para cada termo.",
+    "efeitos": [
+     {
+      "progresso": -1
+     },
+     {
+      "reputacao": 1
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "motivacao": 4.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Oferecer uma conversa curta sem refazer todo o documento",
+    "resultado": "A dúvida imediata se resolve. {a} gasta parte da tarde repetindo o contexto por voz.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": -5.0
+      }
+     },
+     {
+      "reputacao": 0.6
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "advocacia"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "explica",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_ad_arquivo_restrito",
+  "titulo": "Só a parte autorizada",
+  "texto": "{b} precisa revisar uma referência de {a}, mas o arquivo mestre reúne informações que não fazem parte da revisão.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "t_etica - 0.49",
+   "b": "t_disciplina - 0.42"
+  },
+  "escolhas": [
+   {
+    "texto": "Preparar um recorte que contenha apenas a parte necessária",
+    "resultado": "{b} revisa o que foi solicitado sem receber o conteúdo que ficou de fora.",
+    "efeitos": [
+     {
+      "progresso": 2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": -3.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "respeito": 4.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Manter a revisão com quem já tem acesso",
+    "resultado": "A informação fica protegida. {a} assume a conferência que seria dividida.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": 5.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "energia": 2.0
+      }
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "advocacia"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "atento",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v2_ad_retorno_sem_notificacao",
+  "titulo": "O cliente pediu notícia",
+  "texto": "{a} tem uma mensagem perguntando por novidade, mas o escritório não recebeu nenhuma atualização oficial.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   16.5,
+   19
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "t_disciplina - 0.44"
+  },
+  "escolhas": [
+   {
+    "texto": "Responder que não há novidade confirmada",
+    "resultado": "O cliente não é deixado sem resposta e não recebe uma promessa que ninguém pode sustentar.",
+    "efeitos": [
+     {
+      "reputacao": 0.8
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 4.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Aguardar a atualização antes de fazer contato",
+    "resultado": "A próxima resposta tende a ter substância, mas aumenta o intervalo sem retorno ao cliente.",
+    "efeitos": [
+     {
+      "reputacao": -0.6
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": 3.0
+      }
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "advocacia"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "apreensivo",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_ad_anexos_ordem",
+  "titulo": "Ordem de leitura",
+  "texto": "{a} entende o encadeamento dos anexos, mas {b} precisou perguntar onde começa uma sequência de documentos.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   9,
+   11.95
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "habilidade - 0.49",
+   "b": "t_disciplina - 0.47"
+  },
+  "escolhas": [
+   {
+    "texto": "Criar um índice curto dentro da pasta",
+    "resultado": "Quem recebe os anexos não precisa descobrir a ordem pelos nomes dos arquivos.",
+    "efeitos": [
+     {
+      "progresso": 2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": -3.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "respeito": 4.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Acrescentar a sequência no texto de encaminhamento",
+    "resultado": "A ordem fica clara para quem receber hoje; a pasta ainda depende daquele texto para ser entendida.",
+    "efeitos": [
+     {
+      "progresso": 1
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "estresse": -3.0
+      }
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "advocacia"
+  ],
+  "cue": {
+   "actor": "b",
+   "kind": "explica",
+   "toward": "a"
+  }
+ },
+ {
+  "id": "wdx_v2_ad_consulta_preliminar",
+  "titulo": "Consulta antes de assumir",
+  "texto": "{a} recebeu uma apresentação de caso, mas ainda faltam documentos para o escritório avaliar se aceita o trabalho.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   9,
+   11.95
+  ],
+  "condicao": "reputacao > 0.30",
+  "papeis": {
+   "a": "t_sociabilidade - 0.44"
+  },
+  "escolhas": [
+   {
+    "texto": "Explicar o que falta e separar avaliação de contratação",
+    "resultado": "A pessoa entende o próximo passo sem confundir a conversa com um compromisso assumido.",
+    "efeitos": [
+     {
+      "reputacao": 0.8
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 5.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Recusar por ora, preservando a agenda atual",
+    "resultado": "O escritório não assume trabalho que não pode enquadrar hoje. O contato recebe uma resposta clara.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": 4.0
+      }
+     },
+     {
+      "reputacao": -0.3
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "advocacia"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "atento",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_ad_conferencia_escala",
+  "titulo": "Cobertura do fim do dia",
+  "texto": "{a} encontrou duas pendências no registro de cobertura. Uma pessoa ficou responsável de boca, mas isso não está escrito.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "atrasados > 0 and projetos > 0",
+  "papeis": {
+   "a": "prazo + t_disciplina - 0.65"
+  },
+  "escolhas": [
+   {
+    "texto": "Documentar o responsável antes da troca de turno",
+    "resultado": "A pendência tem alguém para procurar e alguém para dizer o que já foi feito.",
+    "efeitos": [
+     {
+      "progresso": 2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -4.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Concentrar o fechamento com {a} por hoje",
+    "resultado": "O registro fica mais simples, mas {a} assume as duas confirmações do fim da tarde.",
+    "efeitos": [
+     {
+      "progresso": 3
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": -6.0
+      }
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "advocacia"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "explica",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_ad_pasta_fisica",
+  "titulo": "Original fora do armário",
+  "texto": "{a} achou uma via original na caixa de consulta. O arquivo digital existe, mas o papel precisa voltar ao lugar reservado.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   8.5,
+   10.75
+  ],
+  "condicao": "projetos > 0 and dinheiro > 0.5",
+  "papeis": {
+   "a": "t_disciplina - 0.42"
+  },
+  "escolhas": [
+   {
+    "texto": "Pagar o transporte interno e guardar com confirmação",
+    "resultado": "A via volta com confirmação de recebimento. {a} consegue retomar o trabalho sem levar o papel pela empresa.",
+    "efeitos": [
+     {
+      "dinheiro": -165
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 4.0
+      }
+     }
+    ],
+    "requer": "dinheiro >= 0.165"
+   },
+   {
+    "texto": "Devolver em mãos no próximo intervalo",
+    "resultado": "O original retorna sem custo. {a} precisa acompanhar pessoalmente a devolução.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": -4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "satisfacao": 2.0
+      }
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "advocacia"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "apreensivo",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_ag_quadro_cortado",
+  "titulo": "O corte leva o principal",
+  "texto": "{a} testou o anúncio no formato final. O corte para a versão vertical remove justamente a parte que explica a oferta.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   9,
+   11.95
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "habilidade > 0.5"
+  },
+  "escolhas": [
+   {
+    "texto": "Refazer a composição pensando na versão vertical",
+    "resultado": "O texto volta a caber no corte correto, com uma rodada extra de trabalho.",
+    "efeitos": [
+     {
+      "progresso": -2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 5.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Entregar as versões largas primeiro e separar a vertical",
+    "resultado": "As peças prontas avançam; {a} não precisa fingir que o formato curto já está resolvido.",
+    "efeitos": [
+     {
+      "progresso": 2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": 3.0
+      }
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "agencia"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "surpreso",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_ag_foto_inadequada",
+  "titulo": "Prévia não é imagem liberada",
+  "texto": "{a} percebe que a arte que foi aprovada visualmente ainda contém uma imagem de referência sem liberação registrada.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "t_etica + habilidade - 0.93"
+  },
+  "escolhas": [
+   {
+    "texto": "Comprar uma substituta que mantenha o sentido",
+    "resultado": "A peça usa material liberado sem voltar ao rascunho. O orçamento cobre o custo.",
+    "efeitos": [
+     {
+      "dinheiro": -520
+     },
+     {
+      "progresso": 2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 4.0
+      }
+     }
+    ],
+    "requer": "dinheiro >= 0.52"
+   },
+   {
+    "texto": "Recompor com o acervo que já está liberado",
+    "resultado": "A troca sai sem nova compra, mas a revisão da composição ocupa parte da tarde.",
+    "efeitos": [
+     {
+      "progresso": -2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": -4.0
+      }
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "agencia"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "apreensivo",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_ag_resultado_metrica",
+  "titulo": "O número bonito não responde",
+  "texto": "{a} tem uma métrica que cresceu muito, mas que não mede o objetivo que a marca pediu para acompanhar.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "projetos > 0 and reputacao > 0.30",
+  "papeis": {
+   "a": "t_etica - 0.47"
+  },
+  "escolhas": [
+   {
+    "texto": "Abrir com a métrica combinada e mostrar a outra como contexto",
+    "resultado": "A apresentação responde ao pedido, mesmo sem começar pelo número mais impressionante.",
+    "efeitos": [
+     {
+      "reputacao": 1.2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 5.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Mostrar os dois números com funções distintas",
+    "resultado": "A leitura ganha contexto e ocupa mais espaço na apresentação. {a} ajusta a explicação.",
+    "efeitos": [
+     {
+      "progresso": -1
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "motivacao": 4.0
+      }
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "agencia"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "explica",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_ag_locucao",
+  "titulo": "A frase não cabe na locução",
+  "texto": "{a} leu o texto em voz alta. O sentido se perde quando ele é acelerado para caber no tempo comprado.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   9,
+   11.95
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "t_sociabilidade + habilidade - 0.95"
+  },
+  "escolhas": [
+   {
+    "texto": "Pagar nova leitura de uma versão mais curta",
+    "resultado": "O áudio ganha ritmo e mantém a mensagem principal. A agência assume a nova gravação.",
+    "efeitos": [
+     {
+      "dinheiro": -640
+     },
+     {
+      "progresso": 2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "satisfacao": 4.0
+      }
+     }
+    ],
+    "requer": "dinheiro >= 0.64"
+   },
+   {
+    "texto": "Fazer uma versão de texto simples e validar internamente",
+    "resultado": "A equipe encontra uma leitura que cabe, sem precisar comprar outro horário de estúdio.",
+    "efeitos": [
+     {
+      "progresso": -1
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": -4.0
+      }
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "agencia"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "explica",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_ag_tom_marca",
+  "titulo": "Uma voz para duas peças",
+  "texto": "A peça de {a} soa expansiva e a de {b}, formal. Unidas no mesmo pacote, parecem feitas para públicos diferentes.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "t_orgulho + habilidade - 0.96",
+   "b": "t_empatia - 0.43"
+  },
+  "escolhas": [
+   {
+    "texto": "Usar o briefing como eixo e revisar as duas",
+    "resultado": "A campanha passa a falar no mesmo tom, com alguns trechos bons de ambos.",
+    "efeitos": [
+     {
+      "progresso": 1
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 3.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "respeito": 3.0
+      }
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 3.0
+     }
+    ]
+   },
+   {
+    "texto": "Manter tom distinto por canal com a mesma informação",
+    "resultado": "Os formatos ganham liberdade, mas a dupla assume uma rodada a mais de conferência.",
+    "efeitos": [
+     {
+      "progresso": -1
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": -2.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "motivacao": 4.0
+      }
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "agencia"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "discorda",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v2_ag_publicacao_programada",
+  "titulo": "Legenda de teste no agendamento",
+  "texto": "{a} conferiu a fila de publicação e viu a legenda de teste na peça que ainda não foi ao ar.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   16.5,
+   19
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "t_disciplina - 0.47"
+  },
+  "escolhas": [
+   {
+    "texto": "Retirar o agendamento e conferir o restante da fila",
+    "resultado": "O erro não sai do escritório. A equipe perde a automação daquele horário até verificar as outras peças.",
+    "efeitos": [
+     {
+      "progresso": -2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 5.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Corrigir só a peça e registrar a conferência",
+    "resultado": "A data fica de pé e o erro é recolhido. {a} volta a checar a fila depois do ajuste.",
+    "efeitos": [
+     {
+      "progresso": 2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": 4.0
+      }
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "agencia"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "apreensivo",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_ag_amostra_teste",
+  "titulo": "Pouca gente viu a segunda versão",
+  "texto": "{a} notou que a segunda versão da peça teve poucas exibições. O aparente resultado melhor ainda não permite escolher com segurança.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "habilidade + t_ambicao - 1.01"
+  },
+  "escolhas": [
+   {
+    "texto": "Deixar a comparação rodar mais antes de escolher",
+    "resultado": "A equipe adia a conclusão e não toma uma amostra pequena como certeza.",
+    "efeitos": [
+     {
+      "prazo": 1
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 4.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Manter a peça atual e colocar a segunda como alternativa",
+    "resultado": "A campanha segue sem vender hipótese como resultado comprovado.",
+    "efeitos": [
+     {
+      "progresso": 2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "motivacao": -2.0
+      }
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "agencia"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "surpreso",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_ag_credito_fornecedor",
+  "titulo": "Crédito fora da peça",
+  "texto": "O fornecedor fez o material contratado e {a} encontrou o crédito na pasta, mas não no material programado.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "dinheiro > 0.8 and projetos > 0",
+  "papeis": {
+   "a": "t_etica - 0.46"
+  },
+  "escolhas": [
+   {
+    "texto": "Corrigir o crédito antes da entrega",
+    "resultado": "O fornecedor é identificado, com uma correção também no arquivo que será enviado.",
+    "efeitos": [
+     {
+      "progresso": -1
+     },
+     {
+      "reputacao": 1
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 5.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Publicar o crédito no espaço previsto para informações complementares",
+    "resultado": "O trabalho do fornecedor fica reconhecido sem deslocar a composição principal.",
+    "efeitos": [
+     {
+      "reputacao": 0.5
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": 2.0
+      }
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "agencia"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "explica",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_ce_chamada_transferida",
+  "titulo": "Na terceira transferência",
+  "texto": "{a} recebeu um cliente que já explicou o problema a duas pessoas. {b} sabe a resposta, mas não pode assumir uma chamada longa agora.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   9,
+   11.95
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "t_empatia - 0.47",
+   "b": "habilidade - 0.45"
+  },
+  "escolhas": [
+   {
+    "texto": "Pedir a {b} orientação interna sem transferir outra vez",
+    "resultado": "O cliente fica com uma pessoa de referência. {b} encaminha só a informação útil.",
+    "efeitos": [
+     {
+      "reputacao": 1
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -3.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "energia": -3.0
+      }
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 2.0
+     }
+    ]
+   },
+   {
+    "texto": "Encaminhar a {b} com o resumo completo e ficar disponível",
+    "resultado": "A transferência ainda acontece, mas o cliente não repete o relato desde a primeira frase.",
+    "efeitos": [
+     {
+      "reputacao": 0.4
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": 2.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "estresse": 3.0
+      }
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "atendimento"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "explica",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v2_ce_pico_concentrado",
+  "titulo": "O pico não é o dia inteiro",
+  "texto": "{a} observou que a fila se concentrou em poucos minutos. {b} pode cobrir essa janela, não assumir a tarde toda.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "projetos >= 2",
+  "papeis": {
+   "a": "prazo + habilidade - 0.76",
+   "b": "t_disciplina - 0.46"
+  },
+  "escolhas": [
+   {
+    "texto": "Oferecer uma cobertura curta, com hora para acabar",
+    "resultado": "O maior volume recebe ajuda sem desmontar o restante do expediente.",
+    "efeitos": [
+     {
+      "progresso": 3
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -4.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "energia": -4.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Manter a escala e ajustar as previsões da fila",
+    "resultado": "O ritmo das pessoas não é alterado. Os clientes recebem uma expectativa mais longa e honesta.",
+    "efeitos": [
+     {
+      "reputacao": 0.4
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": 3.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "energia": 2.0
+      }
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "atendimento"
+  ],
+  "cue": {
+   "actor": "b",
+   "kind": "apreensivo",
+   "toward": "a"
+  }
+ },
+ {
+  "id": "wdx_v2_ce_resposta_automatica",
+  "titulo": "A resposta automática fala do produto errado",
+  "texto": "{a} viu uma resposta pronta com instruções que só servem para outro produto. Ainda não foi usada naquele atendimento.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   9,
+   11.95
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "t_etica - 0.45"
+  },
+  "escolhas": [
+   {
+    "texto": "Remover a resposta e fazer uma revisão das parecidas",
+    "resultado": "A central não induz o cliente ao procedimento errado. Os atendimentos dessa parte perdem velocidade por um bloco.",
+    "efeitos": [
+     {
+      "progresso": -2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 6.0
+      }
+     },
+     {
+      "reputacao": 0.7
+     }
+    ]
+   },
+   {
+    "texto": "Escrever uma resposta manual e isolar apenas a sugestão com erro",
+    "resultado": "O atendimento avança sem usar a resposta ruim. Outras respostas ficam para conferência depois.",
+    "efeitos": [
+     {
+      "progresso": 2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": 3.0
+      }
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "atendimento"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "discorda",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_ce_linha_ruim_simples",
+  "titulo": "Dá para ouvir, mas não para entender",
+  "texto": "A linha de {a} está distorcendo palavras e o cliente já pediu para repetir duas vezes. A conversa ainda pode mudar de canal.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "media_estresse > 0.29",
+  "papeis": {
+   "a": "t_empatia - 0.46"
+  },
+  "escolhas": [
+   {
+    "texto": "Oferecer retorno por um canal claro com a escolha do cliente",
+    "resultado": "O atendimento continua sem obrigar a pessoa a adivinhar o áudio.",
+    "efeitos": [
+     {
+      "reputacao": 0.9
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -4.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Repetir só a informação essencial e confirmar o entendimento",
+    "resultado": "A conversa não muda de canal. {a} precisa conferir ponto a ponto se foi entendido.",
+    "efeitos": [
+     {
+      "reputacao": 0.4
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": -4.0
+      }
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "atendimento"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "apreensivo",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_ce_severidade_etiqueta",
+  "titulo": "A etiqueta virou atalho",
+  "texto": "{a} nota que solicitações comuns passaram a ser marcadas como críticas para conseguir retorno mais rápido. As realmente críticas começam a se perder.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "habilidade - 0.50"
+  },
+  "escolhas": [
+   {
+    "texto": "Conferir a severidade e recolocar na fila correta",
+    "resultado": "A urgência volta a significar uma condição de atendimento, não um jeito de furar a fila.",
+    "efeitos": [
+     {
+      "progresso": -1
+     },
+     {
+      "reputacao": 1
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 4.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Revisar primeiro só o grupo com maior risco",
+    "resultado": "A central protege os casos mais delicados sem parar para refazer toda a divisão de uma vez.",
+    "efeitos": [
+     {
+      "progresso": 2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": 4.0
+      }
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "atendimento"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "explica",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_ce_satisfacao_enviesada",
+  "titulo": "Só os fáceis recebem pesquisa",
+  "texto": "{a} descobriu que a pesquisa costuma ser enviada depois de atendimentos que terminaram bem. O indicador não representa quem ficou esperando.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   16.5,
+   19
+  ],
+  "condicao": "dia >= 2",
+  "papeis": {
+   "a": "t_etica + habilidade - 0.91"
+  },
+  "escolhas": [
+   {
+    "texto": "Incluir a amostra de atendimentos difíceis no relatório",
+    "resultado": "O indicador mostra mais do que elogio, mesmo que o resultado aparente piore.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 5.0
+      }
+     },
+     {
+      "reputacao": 0.7
+     },
+     {
+      "estilo": 1
+     }
+    ]
+   },
+   {
+    "texto": "Sinalizar a limitação e não usar o número como meta",
+    "resultado": "O relatório não vende precisão que não tem. A equipe ganha tempo para ajustar a coleta.",
+    "efeitos": [
+     {
+      "alvo": "todos",
+      "estado": {
+       "estresse": -2.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "motivacao": 3.0
+      }
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "atendimento"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "explica",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_ce_primeira_confirmacao",
+  "titulo": "A promessa de retorno",
+  "texto": "{a} pode mandar uma confirmação curta agora ou esperar ter uma resposta definitiva. O cliente não sabe sequer se o pedido chegou.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   9,
+   11.95
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "t_disciplina + t_empatia - 0.96"
+  },
+  "escolhas": [
+   {
+    "texto": "Confirmar recebimento sem inventar data",
+    "resultado": "A pessoa deixa de reenviar o pedido e sabe que não recebeu uma promessa vazia.",
+    "efeitos": [
+     {
+      "reputacao": 0.8
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": -2.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Concentrar o esforço na resposta definitiva",
+    "resultado": "O trabalho de fundo anda um pouco mais. O silêncio ainda pesa para quem espera.",
+    "efeitos": [
+     {
+      "progresso": 2
+     },
+     {
+      "reputacao": -0.5
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "atendimento"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "atento",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_ce_retorno_duplicado",
+  "titulo": "Duas ligações para a mesma pessoa",
+  "texto": "{a} e {b} têm o mesmo contato na fila de retorno. Fazer as duas chamadas faria a pessoa explicar tudo mais uma vez.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "t_disciplina - 0.46",
+   "b": "t_sociabilidade - 0.40"
+  },
+  "escolhas": [
+   {
+    "texto": "Escolher um responsável e passar as anotações",
+    "resultado": "O cliente recebe uma resposta única. A dupla usa poucos minutos para conferir que as notas são completas.",
+    "efeitos": [
+     {
+      "reputacao": 1
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": -2.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "respeito": 3.0
+      }
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 3.0
+     }
+    ]
+   },
+   {
+    "texto": "Deixar uma pessoa concluir e a outra revisar a qualidade depois",
+    "resultado": "A segunda ligação não acontece, mas a conferência fica numa etapa separada.",
+    "efeitos": [
+     {
+      "progresso": 2
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 3.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "energia": -2.0
+      }
+     }
+    ]
+   }
+  ],
+  "empresa": [
+   "atendimento"
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "explica",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v2_treino_caro",
+  "titulo": "Aprender sem pedir folga",
+  "texto": "{a} quer fazer um treinamento pago e {b} se oferece para ensinar parte do conteúdo durante a jornada.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   9,
+   11.95
+  ],
+  "condicao": "dia >= 2 and dinheiro > 0.6",
+  "papeis": {
+   "a": "t_ambicao + habilidade - 0.97",
+   "b": "t_empatia - 0.46"
+  },
+  "escolhas": [
+   {
+    "texto": "Comprar o curso e reservar tempo para usar o conteúdo",
+    "resultado": "{a} recebe acesso ao curso e vê a empresa investir em uma habilidade que poderá usar.",
+    "efeitos": [
+     {
+      "dinheiro": -590
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "motivacao": 8.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "satisfacao": 4.0
+      }
+     }
+    ],
+    "requer": "dinheiro >= 0.59"
+   },
+   {
+    "texto": "Organizar uma troca de conhecimento entre os dois",
+    "resultado": "{a} aprende no trabalho e {b} recebe o reconhecimento pelo tempo que ofereceu.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "motivacao": 4.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "energia": -4.0
+      }
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 5.0
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "atento",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v2_demanda_invisivel",
+  "titulo": "A tarefa que não aparece",
+  "texto": "{a} está ocupando todo fim de tarde com o fechamento que também serve a {b}. Nenhuma métrica individual registra esse tempo.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   16.5,
+   19
+  ],
+  "condicao": "dia >= 2",
+  "papeis": {
+   "a": "t_empatia + t_disciplina - 0.92",
+   "b": "t_sociabilidade - 0.39"
+  },
+  "escolhas": [
+   {
+    "texto": "Reconhecer o fechamento como trabalho e dividi-lo",
+    "resultado": "A equipe passa a enxergar a tarefa e {a} deixa de assumir tudo sem conversa.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "satisfacao": 7.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "energia": -3.0
+      }
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 4.0
+     }
+    ]
+   },
+   {
+    "texto": "Manter a responsabilidade com {a} e aliviar outra tarefa hoje",
+    "resultado": "O fechamento não fica sem dono e {a} ganha um respiro sem mudar a divisão nesta semana.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -7.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 4.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "energia": 2.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "explica",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v2_chegada_apressada",
+  "titulo": "Sem tempo de sentar",
+  "texto": "{a} acabara de chegar quando vieram três demandas juntas. \"Consigo responder a primeira agora. As outras precisam de uma ordem.\"",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   8.5,
+   10.75
+  ],
+  "condicao": "media_estresse < 0.65",
+  "papeis": {
+   "a": "t_disciplina - 0.44"
+  },
+  "escolhas": [
+   {
+    "texto": "Dar uma sequência antes de cobrar o andamento",
+    "resultado": "{a} começa uma tarefa sem carregar três cobranças ao mesmo tempo.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -6.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "motivacao": 4.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Pedir só uma resposta curta em cada uma antes de começar",
+    "resultado": "Quem está esperando recebe retorno, mas {a} ainda vai interromper a primeira tarefa.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": 2.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 3.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "apreensivo",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_pausa_chamada",
+  "titulo": "Almoço na chamada",
+  "texto": "{a} já começou a comer quando uma chamada de rotina entra. {b} pode cobrir, mas não viu o contexto desde o começo.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   12,
+   13.45
+  ],
+  "condicao": "almoco > 0.5",
+  "papeis": {
+   "a": "fome > 0.16",
+   "b": "t_empatia > 0.39"
+  },
+  "escolhas": [
+   {
+    "texto": "Fazer a passagem em duas frases e preservar o almoço",
+    "resultado": "{a} consegue comer; {b} atende com o necessário para não adivinhar tudo.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "fome": -9.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "estresse": 2.0
+      }
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 3.0
+     }
+    ]
+   },
+   {
+    "texto": "Pedir que {a} feche só o assunto que já conhece",
+    "resultado": "A chamada acaba sem repassar contexto. O almoço de {a} sofre mais uma interrupção.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": 5.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": -3.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "energia": 2.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "b",
+   "kind": "atento",
+   "toward": "a"
+  }
+ },
+ {
+  "id": "wdx_v2_limite_turno_extra",
+  "titulo": "O turno já acabou",
+  "texto": "{a} continua no escritório querendo terminar mais uma etapa, mas os últimos minutos já renderam menos que os primeiros.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   16.5,
+   19
+  ],
+  "condicao": "hora >= 18",
+  "papeis": {
+   "a": "hora_extra > 0.5 or energia < 0.53"
+  },
+  "escolhas": [
+   {
+    "texto": "Liberar a saída com o que foi feito até aqui",
+    "resultado": "A pressão de ficar acaba. {a} passa as pendências e encerra a jornada.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "consequencia": "sai_cedo"
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -8.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "simpatia": 5.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Limitar o esforço restante à conferência indispensável",
+    "resultado": "{a} termina a checagem, sem tratar o resto do trabalho como obrigação daquela noite.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": -4.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 4.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "apreensivo",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_celular_reuniao",
+  "titulo": "O celular na mesa",
+  "texto": "{a} interpretou como desinteresse quando {b} olhou o celular no meio da fala. {b} pede para explicar primeiro.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   9,
+   11.95
+  ],
+  "condicao": "media_humor > 0.33",
+  "papeis": {
+   "a": "t_temperamento - 0.46",
+   "b": "t_orgulho - 0.4"
+  },
+  "escolhas": [
+   {
+    "texto": "Dar a {b} tempo para explicar sem acusar",
+    "resultado": "O incômodo pode ser tratado sem transformar uma interpretação em falta comprovada.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -4.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "simpatia": 5.0
+      }
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 4.0
+     }
+    ]
+   },
+   {
+    "texto": "Combinar foco para o restante da reunião",
+    "resultado": "A regra ajuda dali em diante, mas o que motivou o gesto continua sem resposta.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 3.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "satisfacao": -2.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "discorda",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v2_colecao_interesses",
+  "titulo": "Assunto além da pauta",
+  "texto": "{a} perguntou a {b} se queria sugerir um tema para a conversa do almoço. {b} prefere não falar para a mesa inteira.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   12,
+   13.45
+  ],
+  "condicao": "almoco > 0.5",
+  "papeis": {
+   "a": "t_sociabilidade - 0.46",
+   "b": "t_sociabilidade < 0.62"
+  },
+  "escolhas": [
+   {
+    "texto": "Deixar a conversa em dupla e sem cobrança",
+    "resultado": "{b} conta só o que quer. A conversa rende porque pôde ser pequena.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "social": -5.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "social": -7.0
+      }
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 5.0
+     }
+    ]
+   },
+   {
+    "texto": "Respeitar a pausa em silêncio",
+    "resultado": "Ninguém faz do almoço uma prova de entrosamento. {b} consegue descansar.",
+    "efeitos": [
+     {
+      "alvo": "b",
+      "estado": {
+       "energia": 6.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "estresse": -3.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "atento",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v2_apoio_queixa_retorno",
+  "titulo": "Receber retorno sem plateia",
+  "texto": "{a} quer saber se a queixa que já fez foi recebida. Não está pedindo julgamento imediato nem quer discutir na frente da equipe.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "dia >= 2",
+  "papeis": {
+   "a": "queixas > 0"
+  },
+  "escolhas": [
+   {
+    "texto": "Confirmar o recebimento, sem prometer um resultado",
+    "resultado": "{a} sai sabendo que o relato não desapareceu, sem que ninguém seja exposto no corredor.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 7.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -5.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Marcar um retorno reservado, sem falar dos detalhes agora",
+    "resultado": "A conversa sai do lugar público. {a} ainda precisa esperar uma resposta mais concreta.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -2.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "satisfacao": -3.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "atento",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_limite_recusado",
+  "titulo": "A nota é do trabalho",
+  "texto": "Depois de ter recusado um convite pessoal, {a} pede retorno sobre a própria entrega. \"Só quero entender se a minha avaliação depende do que fiz aqui.\"",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "dia >= 2",
+  "papeis": {
+   "a": "recusou > 0"
+  },
+  "escolhas": [
+   {
+    "texto": "Dar exemplos do trabalho feito, sem mencionar o convite",
+    "resultado": "{a} sai sabendo pelo que foi avaliado. A recusa não participa da conversa profissional.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 7.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "motivacao": 4.0
+      }
+     },
+     {
+      "estilo": 1
+     }
+    ]
+   },
+   {
+    "texto": "Explicar o critério comum sem dar nota individual agora",
+    "resultado": "A regra fica clara sem ligar a avaliação ao convite, mas {a} ainda aguarda o retorno concreto.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 3.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "satisfacao": -2.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "atento",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_perfil_tecnico",
+  "titulo": "Treinar não é tomar o trabalho",
+  "texto": "{b} quer aprender a parte que {a} costuma resolver, mas quando entram juntos a pessoa mais experiente faz tudo no lugar da outra.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "projetos > 0",
+  "papeis": {
+   "a": "habilidade > 0.6",
+   "b": "t_ambicao - 0.47"
+  },
+  "escolhas": [
+   {
+    "texto": "Deixar {b} executar com {a} revisando ao final",
+    "resultado": "{b} pratica a tarefa inteira e {a} confere o resultado, com ritmo menor neste bloco.",
+    "efeitos": [
+     {
+      "progresso": -1
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": 3.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "motivacao": 6.0
+      }
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 4.0
+     }
+    ]
+   },
+   {
+    "texto": "Manter {a} na execução e fazer a demonstração narrada",
+    "resultado": "O projeto anda. {b} aprende os pontos importantes, sem praticar sozinho desta vez.",
+    "efeitos": [
+     {
+      "progresso": 3
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": -3.0
+      }
+     },
+     {
+      "alvo": "b",
+      "estado": {
+       "motivacao": 3.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "explica",
+   "toward": "b"
+  }
+ },
+ {
+  "id": "wdx_v2_bronca_recebida",
+  "titulo": "Se for para falar comigo",
+  "texto": "{a} ouviu uma bronca dirigida à sala e quer saber se houve um erro no próprio trabalho ou se era um recado geral.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   16.5,
+   19
+  ],
+  "condicao": "media_estresse > 0.27",
+  "papeis": {
+   "a": "medo > 0.33"
+  },
+  "escolhas": [
+   {
+    "texto": "Separar a questão individual do recado coletivo",
+    "resultado": "{a} sabe o que precisa responder sem assumir culpa pelo que não fez.",
+    "efeitos": [
+     {
+      "alvo": "a",
+      "estado": {
+       "medo": -6.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "respeito": 5.0
+      }
+     }
+    ]
+   },
+   {
+    "texto": "Esclarecer para todo o grupo o motivo do recado",
+    "resultado": "As pessoas deixam de procurar um culpado. {a} ainda prefere saber de sua parte em particular.",
+    "efeitos": [
+     {
+      "alvo": "todos",
+      "estado": {
+       "medo": -2.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "satisfacao": -2.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "a",
+   "kind": "apreensivo",
+   "toward": "chefe"
+  }
+ },
+ {
+  "id": "wdx_v2_a_linguagem_das_notas",
+  "titulo": "Uma nota que ficou pessoal",
+  "texto": "{a} descreveu um erro de processo com um adjetivo que {b} entendeu como crítica a quem fez o trabalho.",
+  "tipo": "evento",
+  "chance": 0.0021,
+  "cooldown": 35,
+  "lote": "social_v1",
+  "horario": [
+   13.5,
+   17.9
+  ],
+  "condicao": "dia >= 2",
+  "papeis": {
+   "a": "t_empatia - 0.48",
+   "b": "t_orgulho - 0.42"
+  },
+  "escolhas": [
+   {
+    "texto": "Corrigir a nota para descrever o processo, não a pessoa",
+    "resultado": "O registro continua útil sem definir {b} por um único erro.",
+    "efeitos": [
+     {
+      "alvo": "b",
+      "estado": {
+       "respeito": 6.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "estresse": -2.0
+      }
+     },
+     {
+      "relacao": [
+       "a",
+       "b"
+      ],
+      "amizade": 3.0
+     }
+    ]
+   },
+   {
+    "texto": "Conversar em particular e retirar a nota ambígua",
+    "resultado": "A frase sai do documento e a dupla esclarece a intenção. Fica menos orientação para quem ler depois.",
+    "efeitos": [
+     {
+      "alvo": "b",
+      "estado": {
+       "humor": 5.0
+      }
+     },
+     {
+      "alvo": "a",
+      "estado": {
+       "energia": -3.0
+      }
+     }
+    ]
+   }
+  ],
+  "cue": {
+   "actor": "b",
+   "kind": "atento",
+   "toward": "a"
+  }
  }
 ]

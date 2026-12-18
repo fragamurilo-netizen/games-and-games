@@ -60,6 +60,22 @@ static func office_display(style: int) -> Material:
 	return m
 
 
+static func set_office_display_focus(center: Vector3, orientation: Basis, size: Vector2, state: int) -> void:
+	# As três variantes de material são compartilhadas. A máscara espacial seleciona apenas
+	# a tela em foco; não há Viewport, textura decodificada ou material separado por mesa.
+	for style in 3:
+		var key := "display|%d" % style
+		if not _cache.has(key):
+			continue
+		var mat: ShaderMaterial = _cache[key]
+		mat.set_shader_parameter("focus_origin", center)
+		mat.set_shader_parameter("focus_right", orientation.x.normalized())
+		mat.set_shader_parameter("focus_up", orientation.y.normalized())
+		mat.set_shader_parameter("focus_normal", orientation.z.normalized())
+		mat.set_shader_parameter("focus_size", size)
+		mat.set_shader_parameter("focus_status", state)
+
+
 static func glass(tint := Color(0.55, 0.7, 0.78), opacity := 0.38) -> Material:
 	var key := "g|%s|%.2f" % [tint.to_html(), opacity]
 	if _cache.has(key):

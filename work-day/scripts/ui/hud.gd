@@ -11,6 +11,7 @@ signal follow_request(id: String)
 signal edit_request(id: String)
 signal boss_desk_request
 signal desk_request(desk: String)
+signal chat_request(id: String)
 signal next_day_request
 signal event_choice(index: int)
 
@@ -29,6 +30,8 @@ var _money: Label
 var _style: Label
 var _coffee_btn: Button
 var _destinations: MenuButton
+var _use_fixture: Button
+var _leave_fixture: Button
 var _speed_btns: Array = []
 var _projects: VBoxContainer
 var _feed: VBoxContainer
@@ -93,11 +96,23 @@ func _ready() -> void:
 	_destinations.get_popup().id_pressed.connect(func(i: int) -> void:
 		if sim == null or modal_open():
 			return
-		var room := str(_destinations.get_popup().get_item_metadata(i))
-		var why := sim.boss_go_service(room)
+		var row: Dictionary = _destinations.get_popup().get_item_metadata(i)
+		var why := sim.boss_go_service(row["room"], row.get("tag", ""), int(row.get("slot", -1)))
 		if why != "":
 			sim._feed("Não deu: " + why))
 	hb.add_child(_destinations)
+	_use_fixture = Button.new()
+	_use_fixture.visible = false
+	_use_fixture.pressed.connect(func() -> void:
+		if sim != null and not modal_open():
+			sim.boss_use_fixture())
+	hb.add_child(_use_fixture)
+	_leave_fixture = Button.new()
+	_leave_fixture.visible = false
+	_leave_fixture.pressed.connect(func() -> void:
+		if sim != null and not modal_open():
+			sim.boss_leave_fixture())
+	hb.add_child(_leave_fixture)
 	for i in 5:
 		var b := Button.new()
 		b.text = ["❚❚", "▶", "▶▶", "▶▶▶", "▶▶▶▶"][i]
@@ -174,8 +189,18 @@ func bind(s: OfficeSim) -> void:
 	var menu := _destinations.get_popup()
 	menu.clear()
 	for site: Dictionary in sim.internal_destinations():
-		menu.add_item(site["name"])
-		menu.set_item_metadata(menu.item_count - 1, site["room"])
+		if site["tag"] != "banheiro":
+			menu.add_item(site["name"])
+			menu.set_item_metadata(menu.item_count - 1, {"room": site["room"]})
+			continue
+		for tag: String in ["banheiro", "pia"]:
+			var number := 0
+			for slot: Dictionary in sim.layout.slots_by_tag(tag):
+				if slot["room"] != site["room"]:
+					continue
+				number += 1
+				menu.add_item("%s · %s %d" % [site["name"], "cabine" if tag == "banheiro" else "pia", number])
+				menu.set_item_metadata(menu.item_count - 1, {"room": site["room"], "tag": tag, "slot": slot["i"]})
 	_destinations.visible = menu.item_count > 0
 	sim.feed.connect(func(_t: String, _k: String, _w: String) -> void: _fill_feed())
 	sim.event_ready.connect(show_event)
@@ -248,6 +273,12 @@ func _process(delta: float) -> void:
 	_coffee_btn.visible = mug or sim._coffee_active()
 	_coffee_btn.text = "Beber café" if mug else "Cancelar café"
 	_coffee_btn.tooltip_text = "Xícara entregue" if mug else "Pedido de café a caminho"
+	var service: Dictionary = sim.boss.get("task", {})
+	var stage := str(service.get("service_stage", ""))
+	_use_fixture.visible = service.get("manual", false) and stage == "at_door"
+	_leave_fixture.visible = service.get("manual", false) and stage != "leaving"
+	_use_fixture.text = "Lavar as mãos" if (service.get("slot", {}) as Dictionary).get("tag", "") == "pia" else "Abrir e usar cabine"
+	_leave_fixture.text = "Abrir e sair" if stage in ["ready_exit", "using"] and (service.get("slot", {}) as Dictionary).get("tag", "") == "banheiro" else ("Sair" if stage == "ready_exit" else "Cancelar visita")
 	_refresh_t -= delta
 	if _refresh_t <= 0.0:
 		_refresh_t = 0.5
@@ -380,6 +411,13 @@ func _fill_panel(force: bool) -> void:
 	edit.pressed.connect(func() -> void: edit_request.emit(e.id))
 	fb.add_child(edit)
 	_panel_box.add_child(fb)
+	if e.present() and not e.gone():
+		var chat := Button.new()
+		chat.text = "Conversar por texto"
+		chat.tooltip_text = "Chegue perto da pessoa em uma área comum."
+		chat.pressed.connect(func() -> void: chat_request.emit(e.id))
+		_panel_box.add_child(chat)
+
 	if not e.gone() and e.mesa != "":
 		var workstation := Button.new()
 		workstation.text = "Ver computador e objetos da mesa"

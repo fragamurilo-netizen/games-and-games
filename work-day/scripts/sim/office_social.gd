@@ -9,7 +9,8 @@ const RETRY_MINUTES := 35.0
 const SAVE_ROOT := "user://work_day_social_"
 const DIALOGUE := "res://data/social_dialogue.json"
 
-var records: Dictionary = {} # pessoa -> memória pública sobre uma interação sua
+var records: Dictionary = {}
+var player_chats: Dictionary = {} # pessoa -> memória pública sobre uma interação sua
 var active: Dictionary = {}  # iniciador -> sessão transitória
 var completed := 0
 var recalled := 0
@@ -87,6 +88,21 @@ func advance(e: Employee, o: Employee, day: int, now: float) -> Dictionary:
 
 func interrupted(eid: String) -> void:
 	active.erase(eid)
+
+
+func remember_player_chat(who: String, day: int, intent: String, reply: String, project: String) -> void:
+	# Não escreve texto bruto digitado, só a intenção entendida e a resposta ficcional.
+	if who == "" or intent == "":
+		return
+	var rows: Array = player_chats.get(who, [])
+	rows.append({"day": runtime_day(day), "intent": intent, "reply": reply.substr(0, 420), "project": project})
+	while rows.size() > HISTORY_LIMIT:
+		rows.pop_front()
+	player_chats[who] = rows
+
+
+func player_chat_records(who: String) -> Array:
+	return (player_chats.get(who, []) as Array).duplicate(true)
 
 
 func runtime_day(local_day: int) -> int:
@@ -168,6 +184,17 @@ func load_company(staff: Array[Employee]) -> void:
 	for e: Employee in staff:
 		identities[e.id] = e
 	_offset = maxi(0, int(d.get("sequence", 0)))
+	var chat: Variant = d.get("player_chats", {})
+	if chat is Dictionary:
+		for id: String in chat:
+			if not identities.has(id) or not chat[id] is Array:
+				continue
+			var rows: Array = []
+			for row: Variant in chat[id]:
+				if row is Dictionary and row.get("intent") is String and row.get("reply") is String and row.get("project","") is String:
+					rows.append({"day": int(row.get("day",0)), "intent": str(row["intent"]).substr(0, 40),
+						"reply": str(row["reply"]).substr(0,420), "project": str(row.get("project","")).substr(0, 120)})
+			player_chats[id] = rows.slice(maxi(0, rows.size() - HISTORY_LIMIT))
 	for id: String in (d.get("memories", {}) as Dictionary):
 		if not identities.has(id):
 			continue
@@ -207,6 +234,6 @@ func save_company(staff: Array[Employee], day: int) -> bool:
 	if f == null:
 		return false
 	f.store_string(JSON.stringify({"version": SAVE_VERSION, "company": _company, "sequence": runtime_day(day),
-		"memories": records, "ties": social_ties}))
+		"memories": records, "ties": social_ties, "player_chats": player_chats}))
 	f.close()
 	return DirAccess.rename_absolute(ProjectSettings.globalize_path(path + ".tmp"), ProjectSettings.globalize_path(path)) == OK

@@ -16,6 +16,7 @@ var lights: Array[Light3D] = []
 var sun: DirectionalLight3D
 var env: Environment
 var reflection: ReflectionProbe
+var bathroom_doors: BathroomDoors
 var cut_labels: Array[Label3D] = []   # placas presas a paredes que o recorte pode esconder
 var floor_y := 0.0   # altura do piso do andar no mundo (sempre 0; a cidade fica embaixo)
 
@@ -49,6 +50,9 @@ func build(l: OfficeLayout, context: Dictionary) -> void:
 	_floors()
 	_walls()
 	_furniture()
+	bathroom_doors = BathroomDoors.new()
+	add_child(bathroom_doors)
+	bathroom_doors.build(layout)
 	Decor.build(self)
 	_room_lights()
 	_environment()

@@ -21,7 +21,10 @@ var _light_t := 0.0
 var _lights_on := false
 var desk_state := DeskInteractions.new()
 var desk_targets: Array = []
+var screen_focus: DeskScreenFocus
 var _desk_overlay: DeskOverlay
+var _chat_overlay: OfficeChatOverlay
+var _chat_speed := 1
 var _desk_speed := 1
 
 
@@ -140,7 +143,8 @@ func _start(company_id: String) -> void:
 		if e.mesa != "":
 			donos[e.mesa] = e.desk_owner()
 	builder.build(sim.layout, {"empresa_nome": sim.company.get("nome", ""), "andar": int(sim.layout.data.get("andar", 10)), "donos": donos, "desk_targets": desk_targets})
-	desk_state.setup(sim, desk_targets)
+	desk_state.setup(sim, desk_targets, true)
+	builder.bathroom_doors.bind(sim)
 	rig = CameraRig.new()
 	add_child(rig)
 	rig.bounds = AABB(Vector3(-2, 0, -2), Vector3(sim.layout.W + 4, 3, sim.layout.D + 4))
@@ -165,6 +169,8 @@ func _start(company_id: String) -> void:
 		for employee: Worker in workers.values():
 			employee.visible = n == OfficeLift.Stop.ESCRITORIO
 			employee._display_ready = false)
+	screen_focus = DeskScreenFocus.new()
+	add_child(screen_focus)
 	hud = Hud.new()
 	add_child(hud)
 	hud.bind(sim)
@@ -177,6 +183,7 @@ func _start(company_id: String) -> void:
 			rig.follow = workers[id])
 	hud.edit_request.connect(_open_person_editor)
 	hud.desk_request.connect(_open_desk)
+	hud.chat_request.connect(_open_chat)
 	hud.boss_desk_request.connect(func() -> void: sim.boss_go_desk())
 	hud.next_day_request.connect(func() -> void:
 		sim.next_day()
@@ -222,7 +229,7 @@ func _open_cast_editor(cid: String) -> void:
 
 func _open_person_editor(id: String) -> void:
 	var e: Employee = sim.by_id.get(id)
-	if e == null or _editor != null or _desk_overlay != null:
+	if e == null or _editor != null or _desk_overlay != null or _chat_overlay != null:
 		return
 	_speed_before = hud.speed_i
 	hud.set_speed(0)
@@ -251,10 +258,34 @@ func _act(id: String, action: String) -> void:
 		sim._feed("Não deu: " + why, "info", id)
 
 
+func _open_chat(id: String) -> void:
+	if sim == null or _chat_overlay != null or _desk_overlay != null or _editor != null or hud.modal_open() or lift.is_offsite() or lift.blocks_world():
+		return
+	var target: Employee = sim.by_id.get(id)
+	if target == null or not desk_state.pc.talkable(id):
+		sim._feed("Aproxime-se da pessoa em uma área comum do escritório.", "info", id)
+		return
+	_chat_speed = hud.speed_i
+	hud.set_speed(0)
+	rig.set_world_input_blocked(true)
+	_chat_overlay = OfficeChatOverlay.new()
+	add_child(_chat_overlay)
+	_chat_overlay.closed.connect(_close_chat)
+	_chat_overlay.open_chat(desk_state.pc,target)
+
+
+func _close_chat() -> void:
+	if _chat_overlay == null:
+		return
+	_chat_overlay.queue_free()
+	_chat_overlay = null
+	hud.set_speed(_chat_speed)
+
+
 func _open_desk(desk: String, item := "") -> void:
 	if lift.is_offsite() or lift.blocks_world():
 		return
-	if sim == null or hud.modal_open() or _editor != null or _desk_overlay != null or not sim.pending_event.is_empty():
+	if sim == null or hud.modal_open() or _editor != null or _desk_overlay != null or _chat_overlay != null or not sim.pending_event.is_empty():
 		return
 	if not desk_state.has_desk(desk):
 		sim._feed("Não há um computador associado a esta mesa.")
@@ -301,7 +332,7 @@ func _nearest_desk() -> String:
 func _on_click(p: Vector2) -> void:
 	if is_instance_valid(lift) and lift.blocks_world():
 		return
-	if sim == null or hud.over_ui(p) or hud.modal_open() or _desk_overlay != null or _editor != null:
+	if sim == null or hud.over_ui(p) or hud.modal_open() or _desk_overlay != null or _editor != null or _chat_overlay != null:
 		return
 	var cam := rig.cam
 	if is_instance_valid(lift) and lift.is_offsite():
@@ -350,6 +381,10 @@ func _on_click(p: Vector2) -> void:
 	if t <= 0.0:
 		return
 	var hit := from + dir * t
+	if (sim.boss["task"] as Dictionary).has("service"):
+		if rig.interaction_visible(hit + Vector3.UP * 0.08):
+			sim.boss_walk_to(hit)
+		return
 	if rig.interaction_visible(hit + Vector3.UP * 0.08) and lift.navigate_to(hit):
 		return
 	var cell := sim.layout.to_cell(hit)
@@ -360,7 +395,7 @@ func _on_click(p: Vector2) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if _desk_overlay != null or _editor != null:
+	if _desk_overlay != null or _editor != null or _chat_overlay != null:
 		return
 	if e is InputEventKey and e.pressed and not e.echo and hud != null:
 		match (e as InputEventKey).keycode:
@@ -372,7 +407,10 @@ func _unhandled_input(e: InputEvent) -> void:
 						get_viewport().set_input_as_handled()
 			KEY_L:
 				if not hud.modal_open() and _desk_overlay == null and not is_instance_valid(_editor):
-					lift.request_access()
+					if not (sim.boss["task"] as Dictionary).has("service"):
+						lift.request_access()
+					else:
+						sim._feed("Saia da cabine ou pia antes de chamar o elevador.")
 			KEY_SPACE:
 				hud.set_speed(0 if speed > 0.0 else 1)
 			KEY_1, KEY_2, KEY_3, KEY_4:
@@ -385,7 +423,7 @@ func _unhandled_input(e: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if sim == null:
 		return
-	var world_blocked := hud.modal_open() or _editor != null or _desk_overlay != null or not sim.pending_event.is_empty()
+	var world_blocked := hud.modal_open() or _editor != null or _desk_overlay != null or _chat_overlay != null or not sim.pending_event.is_empty()
 	var sp := speed if not world_blocked else 0.0
 	lift.step(delta, world_blocked)
 	rig.set_world_input_blocked(world_blocked or lift.blocks_world())
@@ -402,6 +440,8 @@ func _process(delta: float) -> void:
 		for w: Worker in workers.values():
 			w.tick(anim_dt, delta)
 	boss_w.tick(anim_dt, delta)
+	if screen_focus != null:
+		screen_focus.tick(delta, desk_state, desk_targets, rig)
 	_light_t -= delta
 	if _light_t <= 0.0:
 		_light_t = 1.0
