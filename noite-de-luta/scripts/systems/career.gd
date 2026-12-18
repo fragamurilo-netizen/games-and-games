@@ -574,8 +574,11 @@ static func compact_rounds(round_stats: Array) -> Array:
 		for side in 2:
 			var d := {}
 			for k: String in ROUND_KEYS:
-				if (rs[side] as Dictionary).has(k):
-					d[k] = rs[side][k]
+				# Só o que aconteceu, em inteiro: o save cresce com cada luta guardada e a ficha lê
+				# a chave que falta como zero.
+				var v := roundi(float((rs[side] as Dictionary).get(k, 0.0)))
+				if v != 0:
+					d[k] = v
 			pair.append(d)
 		out.append(pair)
 	return out

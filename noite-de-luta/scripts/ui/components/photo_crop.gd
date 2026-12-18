@@ -12,7 +12,7 @@ class Frame:
 
 	func _init(img: Image) -> void:
 		texture = ImageTexture.create_from_image(img)
-		var initial := RealPhotos.framing(img)
+		var initial := PortraitStandard.square_in(img)
 		center = initial.get_center()
 		side = initial.size.x
 		custom_minimum_size = Vector2(272, 340)

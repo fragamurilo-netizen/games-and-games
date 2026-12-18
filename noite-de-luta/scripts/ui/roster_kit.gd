@@ -271,13 +271,18 @@ static func bout_card(w: GameWorld, b: Bout, cb: Callable, hype: float = -1.0) -
 			nat.add_child(nl)
 			nat.add_child(UIKit.flag(f.nation, 20))
 		bh.add_child(nat)
-		if i == 0:
+		if i == 0 and b.status != "feita":
 			var mid := UIKit.label(_middle_text(w, b, fa, fb), "Caps")
 			mid.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			mid.add_theme_color_override(&"font_color", UIColors.TEXT)
 			bh.add_child(mid)
 	bar.add_child(bh)
 	v.add_child(bar)
+	# 3.37: luta encerrada ganha a linha do site do UFC, Round · Tempo · Método lado a lado.
+	if b.status == "feita" and not b.result.is_empty():
+		var m := String(b.result.get("method", ""))
+		var t := 300.0 if m in ["DEC", "EMP"] else float(b.result.get("time", 300.0))
+		v.add_child(UIKit.margin(AthleteKit.rtm(int(b.result.get("round", b.rounds)), t, FightKit.method_line(b.result)), 10, 8, 10, 10))
 	var p := UIKit.tap_row(v, cb, "RowPanel")
 	return p
 

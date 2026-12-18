@@ -249,19 +249,33 @@ def main():
             div = e.pop("_div")
             cats.setdefault(div, []).append(e)
             count[org] = count.get(org, 0) + 1
+    # As casas montadas à mão (Cage Warriors, LFA, Brave...) não têm lista na Wikipedia: ficam como
+    # estão no arquivo, depois das listas, sem repetir quem a lista trouxe.
+    mine = {org for org, _ in SOURCES}
+    kept = {}
+    old_doc, old_consulta = "", "2026-12-15"
+    if out_path.exists():
+        old = json.loads(out_path.read_text(encoding="utf-8"))
+        old_doc, old_consulta = old.get("_doc", ""), old.get("consulta", old_consulta)
+        for div, rows in old.get("categorias", {}).items():
+            for e in rows:
+                if e.get("org") in mine or norm(e["nome"] + " " + e["sobrenome"]) in taken:
+                    continue
+                taken.add(norm(e["nome"] + " " + e["sobrenome"]))
+                kept.setdefault(div, []).append(e)
+                count[e["org"]] = count.get(e["org"], 0) + 1
     def quality(e):
         w, l, d = (int(x) for x in e["cartel"].split("-"))
         # Campeões, depois o ONE (a liga asiática do jogo vive deles), depois o melhor cartel.
         return (0 if e.get("campeao") else 1, 0 if e["org"] == "one" else 1, -(w - 0.8 * l + 0.15 * min(w + l, 30)))
     for div in cats:
         cats[div].sort(key=quality)
+    for div, rows in kept.items():
+        cats.setdefault(div, []).extend(rows)
     order = ["M120", "M93", "M84", "M77", "M70", "M66", "M61", "M57", "F61", "F57", "F52"]
     doc = {
-        "_doc": "Elenco atual das ligas regionais e do ONE (MMA) para o Mundo real: nome, país, apelido, "
-                "cartel de MMA, nascimento e altura quando a lista traz. Fonte: listas 'List of current ... "
-                "fighters' da Wikipedia em inglês, conferidas em 15/12/2026, montadas por tools/elenco_regional.py. "
-                "O jogo põe cada um no lugar de um gerado do mesmo país e categoria; os do ONE assinam com a liga 'zen'.",
-        "consulta": "2026-12-15",
+        "_doc": old_doc if out_path.exists() else "Elenco atual das ligas regionais e do ONE (MMA) para o Mundo real.",
+        "consulta": old_consulta,
         "ligas": count,
         "categorias": {d: cats[d] for d in order if d in cats},
     }
