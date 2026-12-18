@@ -55,6 +55,8 @@ def measurements(row, athlete, limit):
         if origin == "Tapology" and not re.fullmatch(r"\d+-[a-z0-9-]+", row["ficha_tapology"]):
             raise ValueError(f"Falta o identificador Tapology de {row['atleta']}")
         result[field] = metric(raw, field)
+    if not result:
+        return result  # estreante sem medida oficial: a simulação estima
     h = result.get("altura", 0)
     if not 145 <= h <= 215 or not h - 15 <= result.get("envergadura", h) <= h + 25:
         raise ValueError(f"Confira os centímetros de {row['atleta']}")
