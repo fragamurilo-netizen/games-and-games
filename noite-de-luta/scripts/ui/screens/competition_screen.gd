@@ -1223,7 +1223,7 @@ func _site_rules(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Color
 	var rounds: Array = r.get("rounds", [3, 5])
 	var ground := "Joelhada na cabeça" if bool(r.get("ground_knees", false)) else "Joelhada só no corpo"
 	if bool(r.get("soccer", false)):
-		ground = "Chute, pisão e joelhada"
+		ground = "Chute, pisão e joelhada" if bool(r.get("ground_knees", false)) else "Chute e pisão, sem joelhada"
 	var weigh := String({"vespera": "Na véspera", "mesmo_dia": "No dia da luta", "hidratacao": "Com hidratação"}.get(String(r.get("weigh", "vespera")), "Na véspera"))
 	var tiles := [["Palco", RealOrgs.stage_name(r)], ["Cotoveladas", "Liberadas" if bool(r.get("elbows", true)) else "Proibidas"],
 		["No chão", ground], ["Juízes", "Luta inteira" if String(r.get("judging", "round")) == "luta" else "Round a round"],
@@ -1255,7 +1255,8 @@ func _site_rules(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Color
 	body.add_child(grid)
 	var own: Array = rg.get("extra", [])
 	var house := []
-	for x: String in ["Árbitro pode rever o lance no vídeo", "Quem perde o peso começa com 1 ponto a menos", "Cartão amarelo: 10% da bolsa", "Disputa de título não termina empatada"]:
+	for x: String in ["Árbitro pode rever o lance no vídeo", "Quem perde o peso começa com 1 ponto a menos", "Cartão amarelo por falta ou passividade",
+			"Juízes sempre apontam um vencedor", "Disputa de título não termina empatada", "Luta principal em 5 rounds, mesmo sem cinturão"]:
 		if x in RealOrgs.rule_lines(r):
 			house.append(x)
 	if own.is_empty() and house.is_empty():

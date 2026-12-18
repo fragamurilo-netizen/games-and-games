@@ -74,6 +74,7 @@ static func pending_user_bouts(w: GameWorld) -> Array:
 static func weigh_in(w: GameWorld, b: Bout) -> Dictionary:
 	if not b.weigh.is_empty():
 		return b.weigh
+	Promotions.fit_rounds(w, b)
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([w.seed, b.id, "pesagem"])
 	var rules := Promotions.rules_for_bout(w, b)
@@ -170,6 +171,7 @@ static func weigh_in(w: GameWorld, b: Bout) -> Dictionary:
 # --- Lutas --------------------------------------------------------------------------------
 
 static func engine_for(w: GameWorld, b: Bout, narrate: bool) -> FightEngine:
+	Promotions.fit_rounds(w, b)
 	var mods := fight_mods(w, b)
 	var e := FightEngine.new()
 	var r := RandomNumberGenerator.new()

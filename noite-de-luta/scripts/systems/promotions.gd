@@ -478,6 +478,16 @@ static func rules_for_bout(w: GameWorld, b: Bout) -> Dictionary:
 	return rules(w, w.event(b.event_id))
 
 
+## Mundo real: a luta passa a ter os rounds do regulamento da casa (RIZIN e ROAD FC decidem
+## cinturão em 3 rounds; UFC, OKTAGON e FEN levam a luta principal a 5 mesmo sem cinturão).
+static func fit_rounds(w: GameWorld, b: Bout) -> void:
+	if not RealOrgs.active() or b.lg != "" or b.status != "marcada":
+		return
+	var n := RealOrgs.rounds_for(rules_for_bout(w, b), b)
+	if n > 0:
+		b.rounds = n
+
+
 ## As regras em frases curtas para a tela do evento.
 static func rules_lines(r: Dictionary) -> Array:
 	var out: Array = []

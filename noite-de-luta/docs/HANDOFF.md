@@ -1,5 +1,13 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 153 de 18/12/2026 — CagePulse MMA 3.35.0 (versionCode 181) — Regulamentos reais
+
+- `data/world/competicoes_reais.json` revisado com sites oficiais, comissões atléticas, Sherdog, Tapology, Wikipedia e imprensa (revisão de 18/12/2026). Cada organização tem número do próximo evento, cidade, sede, ano de fundação, canal, rounds, pesagem e regras da casa conferidos. Fontes ficam no campo `fontes` de cada uma.
+- `rounds` aceita três números: luta comum, disputa de cinturão e luta principal sem cinturão (UFC 3/5/5). `RealOrgs.rounds_for` e `Promotions.fit_rounds` ajustam os rounds da luta marcada no Mundo real; RIZIN e Road FC fazem título em 3 rounds.
+- `decisao_obrigatoria` (DEEP) faz cada juiz apontar um vencedor em qualquer luta; `sem_empate` vale para disputa de título (Road FC, RIZIN e outros). O desempate do juiz usa impacto, depois volume e quedas, depois controle. Só vale no Mundo real: o mundo fictício segue com a impressão `38030e34a1f6489c` de 26 semanas.
+- `{n3}` no nome do evento põe o número com três dígitos (ROAD FC 080, LUX 065). A tela de regras mostra luta principal em 5 rounds, chute e pisão sem joelhada quando é o caso, cartão amarelo e decisão obrigatória.
+- Cartão amarelo, chute de futebol e pisão seguem só como texto: o motor não simula falta. Não testado em aparelho Android.
+
 ## Rodada 152 de 17/12/2026 — CagePulse MMA 3.34.3 (versionCode 180) — Navegação, resultados e galeria
 
 - A central de resultados lista a semana inteira num boletim por luta: os dois corners, luta principal, categoria, rounds, revanche e peso combinado, com round, tempo, método e os cartões dos juízes. Empate e luta anulada não marcam vencedor. O replay da CagePulse TV fica no próprio boletim. A lista monta primeiro o que cabe na tela.

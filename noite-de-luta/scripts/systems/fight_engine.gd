@@ -3484,6 +3484,26 @@ func _score_round() -> void:
 		cards[j].append(card)
 
 
+## Regulamento sem empate: o DEEP obriga cada juiz a apontar um vencedor em qualquer luta; o
+## Superior Challenge e o ROAD FC (que vai a um round extra) não deixam disputa de título empatada.
+func _must_decide() -> bool:
+	return bool(rules.get("forced", false)) or (title and bool(rules.get("no_draw", false)))
+
+
+## O juiz que empatou escolhe pela luta inteira, com o mesmo critério de impacto; sem diferença,
+## vale quem tentou mais golpes e quedas, e por fim quem controlou mais tempo. Sem sorteio.
+func _forced_pick(j: int) -> int:
+	var jd: Dictionary = judges[j]
+	var t0: Dictionary = s[0]["total"]
+	var t1: Dictionary = s[1]["total"]
+	var d := _judge_impact(t0, jd) - _judge_impact(t1, jd)
+	if is_zero_approx(d):
+		d = float(int(t0["sig_att"]) + int(t0["td_att"]) - int(t1["sig_att"]) - int(t1["td_att"]))
+	if is_zero_approx(d):
+		d = float(t0["ctrl"]) - float(t1["ctrl"])
+	return 1 if d < 0.0 else 0
+
+
 func finalize() -> Dictionary:
 	if finished:
 		result["judges"] = judges.duplicate(true)
@@ -3511,6 +3531,10 @@ func finalize() -> Dictionary:
 			totals.append(tot)
 			if tot[0] != tot[1]:
 				pick = 0 if tot[0] > tot[1] else 1
+		if pick < 0 and _must_decide():
+			pick = _forced_pick(j)
+			if whole_fight():
+				ballots[j] = pick
 		if pick >= 0:
 			votes[pick] += 1
 	var method := "DEC"
