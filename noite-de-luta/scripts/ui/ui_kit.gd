@@ -850,7 +850,10 @@ static func help(title: String, body: String) -> Button:
 		v.custom_minimum_size.x = 540
 		v.add_child(label(title, "Section"))
 		v.add_child(label(body, "Small", true))
-		UIManager.show_modal(v, true))
+		# UIKit também compila nas ferramentas sem os autoloads: chama o UIManager pelo nó.
+		var um := b.get_node_or_null(^"/root/UIManager")
+		if um != null:
+			um.call(&"show_modal", v, true))
 	return b
 
 

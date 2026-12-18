@@ -7,7 +7,9 @@
 - Página do evento do UFC (`EventPoster`, ramo UFC): o palco é o `NightHero.stage`; embaixo, num chão escuro liso, vêm a luta principal (dourada quando vale cinturão), data e arena, horários, canal e a contagem. Saíram a fileira de recortes antiga, a arte do cinturão e o fundo texturizado atrás do texto. As outras ligas não mudaram.
 - Kit (`UIKit`): marca inclinada no título de seção, ícone em plaquinha quadrada nas linhas de menu (`icon_tile`), botão "?" que abre uma folha de ajuda (`help`), `date_dots`, `red_tick`, valores curtos de `kv` em `Value` e números das plaquinhas encolhendo para caber (`fit_font`).
 - Tema: `Stat` 40, variação nova `Value` 27, cartão escuro com filete claro em cima. `tools/build_theme.gd` regenerou `main_theme.tres` e `dark_theme.tres`.
-- `tools/page_shots_runner.gd` fotografa também a página da próxima noite (`org_event`) na carreira de presidente.
+- Cartão de luta do UFC (`RosterKit.bout_card`): luta encerrada ganha a linha do site com Round, Tempo e Método (`AthleteKit.rtm` e `FightKit.method_line`); a faixa de baixo fica só com os países.
+- `UIKit.help` chama o UIManager pelo nó (`/root/UIManager`), porque o `UIKit` também compila nas ferramentas sem autoloads (o `fight_soak` do CI quebrava).
+- `tools/page_shots_runner.gd` fotografa também a página da próxima noite (`org_event`) na carreira de presidente e a última noite do UFC encerrada (`event_done`).
 - Montagem (`screens_perf`, escuro): Início 41 ms, Rankings 39 ms, Resultados 45 ms, Ficha 67 ms. `check_scripts` 632 scripts, 0 erros.
 - Nada muda regra de luta, ranking ou save. Não testado em aparelho Android.
 

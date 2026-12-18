@@ -110,6 +110,12 @@ func _run() -> void:
 		UIManager.goto("hub")
 		UIManager.push(s)
 		await _page(s, 3)
+	var done: Array = w.events.values().filter(func(e: FightEvent) -> bool: return e.done and Promotions.org_key(w, e) == "ufc")
+	done.sort_custom(func(x: FightEvent, y: FightEvent) -> bool: return x.week > y.week)
+	if not done.is_empty():
+		UIManager.goto("hub")
+		UIManager.push("event", {"id": (done[0] as FightEvent).id})
+		await _page("event_done", 4)
 	if w.is_president():
 		var up := Org.upcoming_events(w)
 		if not up.is_empty():
