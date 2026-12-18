@@ -299,7 +299,9 @@ static func row(w: GameWorld, m: Dictionary, on_change: Callable, cb: Callable =
 ## rodapé, os botões compactos à direita (a ação principal por último). O toque no corpo abre a
 ## ação principal; o texto inteiro fica a um toque em "Ler tudo" quando passa de três linhas.
 static func card(w: GameWorld, m: Dictionary, on_change: Callable) -> PanelContainer:
-	var c := UIKit.card("CardHighlight" if Inbox.is_open(m) else "Card", 6)
+	# 3.44: toda pendência no cartão liso (o filete vermelho em cada uma deixava a caixa vermelha demais;
+	# o ponto vermelho do remetente já diz que está aberta).
+	var c := UIKit.card("Card", 6)
 	c.add_child(_head(w, m))
 	var h := UIKit.hbox(UITokens.S2)
 	h.add_child(_faces(w, m, 52))

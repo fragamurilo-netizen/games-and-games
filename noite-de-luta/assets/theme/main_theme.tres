@@ -166,22 +166,18 @@ corner_detail = 1
 anti_aliasing = false
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_y1xs6"]
-content_margin_left = 18.0
-content_margin_top = 16.0
-content_margin_right = 18.0
-content_margin_bottom = 16.0
+content_margin_left = 20.0
+content_margin_top = 18.0
+content_margin_right = 20.0
+content_margin_bottom = 18.0
 bg_color = Color(1, 1, 1, 1)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.8627451, 0.8627451, 0.8627451, 1)
-corner_radius_top_right = 14
-corner_radius_bottom_right = 9
+border_color = Color(0.8862745, 0.8862745, 0.8862745, 1)
 corner_detail = 1
-shadow_color = Color(0, 0, 0, 0.05)
-shadow_size = 2
-shadow_offset = Vector2(0, 2)
+anti_aliasing = false
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_th4vu"]
 content_margin_left = 16.0
@@ -198,19 +194,15 @@ corner_detail = 1
 anti_aliasing = false
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mpcoh"]
-content_margin_left = 22.0
+content_margin_left = 20.0
 content_margin_top = 18.0
-content_margin_right = 22.0
+content_margin_right = 20.0
 content_margin_bottom = 18.0
 bg_color = Color(1, 1, 1, 1)
-border_width_left = 6
+border_width_top = 3
 border_color = Color(0.8235294, 0.039215688, 0.039215688, 1)
-corner_radius_top_right = 14
-corner_radius_bottom_right = 9
 corner_detail = 1
-shadow_color = Color(0, 0, 0, 0.1)
-shadow_size = 5
-shadow_offset = Vector2(0, 2)
+anti_aliasing = false
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_igj35"]
 content_margin_left = 16.0
@@ -617,8 +609,8 @@ content_margin_top = 18.0
 content_margin_right = 20.0
 content_margin_bottom = 18.0
 bg_color = Color(0.06666667, 0.06666667, 0.06666667, 1)
-corner_radius_top_right = 14
 corner_detail = 1
+anti_aliasing = false
 
 [sub_resource type="FontVariation" id="FontVariation_dkfso"]
 fallbacks = Array[Font]([SubResource("FontVariation_5hith"), SubResource("FontVariation_dywde"), SubResource("FontVariation_aq6m1")])
@@ -1114,7 +1106,7 @@ content_margin_top = 22.0
 content_margin_right = 24.0
 content_margin_bottom = 22.0
 bg_color = Color(1, 1, 1, 1)
-border_width_top = 4
+border_width_top = 3
 border_color = Color(0.8235294, 0.039215688, 0.039215688, 1)
 corner_detail = 1
 anti_aliasing = false

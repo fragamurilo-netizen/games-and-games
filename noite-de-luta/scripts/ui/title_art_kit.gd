@@ -80,7 +80,7 @@ static func band(kind: String, headline: String, subtitle: String = "", compact 
 	# só à esquerda e a luz da arena por trás do cinturão.
 	box.border_color = s[1]
 	box.border_width_left = 4 if not quiet else 2
-	box.corner_radius_top_right = UITokens.CUT
+	box.corner_radius_top_right = 0
 	box.corner_detail = 1
 	box.anti_aliasing = true
 	box.content_margin_left = 10
@@ -89,7 +89,7 @@ static func band(kind: String, headline: String, subtitle: String = "", compact 
 	box.content_margin_bottom = 8 if compact else 12
 	p.add_theme_stylebox_override(&"panel",box)
 	if not quiet:
-		UIKit.backdrop(p, UIKit.ARENA, UITokens.CUT, Vector2(0.0, 0.0))
+		UIKit.backdrop(p, UIKit.ARENA, 0.0, Vector2(0.0, 0.0))
 	var row := UIKit.hbox(9)
 	p.add_child(row)
 	var emblem := TextureRect.new()

@@ -205,11 +205,11 @@ func _stage(art: Control) -> PanelContainer:
 	sb.bg_color = UIColors.INK if UIColors.light else Color("#000000")
 	sb.content_margin_top = 14
 	sb.content_margin_bottom = 12
-	sb.corner_radius_top_right = UITokens.CUT
+	sb.corner_radius_top_right = 0
 	sb.corner_detail = 1
 	sb.anti_aliasing = true
 	p.add_theme_stylebox_override(&"panel", sb)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UIKit.backdrop(p, UIKit.ARENA, UITokens.CUT, Vector2(0.5, 0.0))
+	UIKit.backdrop(p, UIKit.ARENA, 0.0, Vector2(0.5, 0.0))
 	p.add_child(art)
 	return p

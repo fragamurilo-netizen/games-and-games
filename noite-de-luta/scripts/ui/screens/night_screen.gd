@@ -64,7 +64,7 @@ func refresh() -> void:
 			var bid := b.id
 			var watch := UIKit.button("Assistir", "GhostButton", func(): UIManager.push("fight", {"bout": bid, "spectator": true, "return_to_card":true}))
 			watch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			var sim := UIKit.button("Simular", "PrimaryButton", _simulate.bind(w, ev, [b]))
+			var sim := UIKit.button("Simular", "InkButton", _simulate.bind(w, ev, [b]))
 			sim.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.add_child(watch)
 			row.add_child(sim)

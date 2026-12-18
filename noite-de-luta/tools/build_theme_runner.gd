@@ -280,9 +280,6 @@ func _buttons(th: Theme) -> void:
 			var s2: StyleBoxFlat = ink_flat.call(bg, down)
 			s2.border_color = UIColors.L_RED
 			s2.border_width_bottom = 3
-			s2.corner_radius_top_right = UITokens.CUT_SM
-			s2.corner_detail = 1
-			s2.anti_aliasing = true
 			return s2
 		_button_states(th, "InkButton", ink_dark.call(Color("#2A2A2C"), false), ink_dark.call(Color("#38383B"), false),
 			ink_dark.call(Color("#1E1E20"), true), sb(UIColors.SURFACE_3, 0, clear, 0, 22, 14))
@@ -432,10 +429,9 @@ func _panels(th: Theme) -> void:
 	if UIColors.light:
 		# Claro: papel branco liso com uma sombra curta embaixo, como os cartões de notícia.
 		# 3.35: filete cinza de 1 px e o canto direito chanfrado, como nas telas de jogo de luta.
-		var card := notch(sb(UIColors.SURFACE, 0, Color("#DCDCDC"), 1, 18, 16), UITokens.CUT_LG, UITokens.CUT)
-		card.shadow_color = Color(0, 0, 0, 0.05)
-		card.shadow_size = 2
-		card.shadow_offset = Vector2(0, 2)
+		# 3.44: canto reto, filete de 1 px e nada de sombra, como os blocos do ufc.com. O chanfro
+		# da 3.35 e a sombra deixavam o cartão com cara de modelo pronto.
+		var card := sb(UIColors.SURFACE, 0, Color("#E2E2E2"), 1, 20, 18)
 		_panel_var(th, "Card", card)
 		var flat := sb(UIColors.SURFACE_2, 0, clear, 0, 16, 12)
 		flat.border_color = Color("#E6E6E6")
@@ -445,11 +441,9 @@ func _panels(th: Theme) -> void:
 		# Escuro: chapa grafite lisa, sem degradê nem filete de luz (como os blocos escuros do site).
 		# 3.36: chapa com luz de cima (filete claro no topo, escuro nas laterais e embaixo), para o
 		# bloco ganhar volume sem degradê.
-		var card_d := sb(Color("#161618"), 0, Color(0, 0, 0, 0), 0, 18, 16)
-		card_d.border_color = Color("#2E2E34")
-		card_d.border_width_top = 2
-		var lit := notch(card_d, UITokens.CUT_LG, UITokens.CUT)
-		_panel_var(th, "Card", lit)
+		# 3.44: reto, filete de 1 px em volta (sem o filete de luz nem o chanfro).
+		var card_d := sb(Color("#161618"), 0, Color("#26262A"), 1, 20, 18)
+		_panel_var(th, "Card", card_d)
 		var flat_d := sb(UIColors.D_SURFACE_2, 0, clear, 0, 16, 12)
 		flat_d.border_color = UIColors.D_LINE
 		flat_d.set_border_width_all(1)
@@ -457,24 +451,22 @@ func _panels(th: Theme) -> void:
 	# Destaque (a luta da noite, o passo da vez): a régua vermelha grossa à esquerda.
 	if UIColors.light:
 		# Destaque no claro: papel branco com a régua vermelha grossa à esquerda.
-		var hil := sb(UIColors.SURFACE, 0, clear, 0, 22, 18)
+		# 3.44: o destaque é o filete vermelho em cima (o traço das manchetes do site), não a régua
+		# grossa à esquerda com sombra.
+		var hil := sb(UIColors.SURFACE, 0, clear, 0, 20, 18)
 		hil.border_color = UIColors.L_RED
-		hil.border_width_left = 6
-		notch(hil, UITokens.CUT_LG, UITokens.CUT)
-		hil.shadow_color = Color(0, 0, 0, 0.10)
-		hil.shadow_size = 5
-		hil.shadow_offset = Vector2(0, 2)
+		hil.border_width_top = 3
 		_panel_var(th, "CardHighlight", hil)
 		_panel_var(th, "CardInset", sb(UIColors.SURFACE_2, 0, clear, 0, 16, 12))
 	else:
 		# Destaque no escuro: a mesma régua vermelha à esquerda, sem o brilho em volta.
 		var hi := sb(UIColors.D_SURFACE, 0, Color(0, 0, 0, 0), 0, 20, 18)
 		hi.border_color = UIColors.ACCENT
-		hi.border_width_left = 6
-		_panel_var(th, "CardHighlight", notch(hi, UITokens.CUT_LG, UITokens.CUT))
+		hi.border_width_top = 3
+		_panel_var(th, "CardHighlight", hi)
 		_panel_var(th, "CardInset", sb(Color("#0F0F0F"), 0, clear, 0, 16, 12))
 	# Faixa preta (a próxima luta, o cartaz da semana): no claro é o bloco de peso da tela.
-	_panel_var(th, "InkBand", notch(sb(UIColors.INK, 0, clear, 0, 20, 18), UITokens.CUT_LG))
+	_panel_var(th, "InkBand", sb(UIColors.INK, 0, clear, 0, 20, 18))
 	# Linha de lista: sem fundo, um filete fino embaixo separa da próxima.
 	var row := sb(clear, 0, clear, 0, 4, 10)
 	row.border_color = hair
@@ -499,7 +491,7 @@ func _panels(th: Theme) -> void:
 	_panel_var(th, "BottomBar", nav)
 	var sheet := sb(UIColors.SURFACE, 0, clear, 0, 24, 22)
 	sheet.border_color = UIColors.ACCENT
-	sheet.border_width_top = 4
+	sheet.border_width_top = 3
 	_panel_var(th, "Sheet", sheet)
 	_panel_var(th, "Dialog", sb(UIColors.SURFACE, 0, UIColors.LINE, 2, 24, 22))
 	_panel_var(th, "Popover", sb(lv(UIColors.SURFACE, UIColors.SURFACE_2), 0, UIColors.LINE, 2, 18, 14))

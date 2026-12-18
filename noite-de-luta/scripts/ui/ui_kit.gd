@@ -174,9 +174,22 @@ static func _press_reset(t: Control) -> void:
 ## além da tela passam a cortar com "…" (o texto inteiro fica na dica). Sem isso a tela
 ## inteira ficava mais larga que o celular e parecia "com zoom".
 static func fit_width(root: Control, max_w: float) -> void:
+	var last := INF
+	var stalls := 0
 	for _i in 24:
-		if layout_need(root) <= max_w + 0.5:
+		var need := layout_need(root)
+		if need <= max_w + 0.5:
 			return
+		# 3.44: se três cortes seguidos não diminuíram a largura, quem está largo não é texto. Parar aqui
+		# evita sair cortando rótulos e quebrando botões da tela inteira à toa (era o "espaço em
+		# branco" no cartão Como luta: o botão Todos os atributos virava uma coluna sem letra).
+		if need >= last - 0.5:
+			stalls += 1
+			if stalls >= 3:
+				return
+		else:
+			stalls = 0
+		last = need
 		var worst: Control = null
 		var worst_w := 0.0
 		for n in root.find_children("*", "", true, false):
@@ -198,8 +211,10 @@ static func fit_width(root: Control, max_w: float) -> void:
 		if worst == null:
 			return
 		if worst is Button and not (worst.get_parent() is HBoxContainer):
-			# Botão sozinho numa coluna: o texto quebra em linhas.
+			# Botão sozinho numa coluna: o texto quebra em linhas, ocupando a largura da coluna
+			# (encolhido no começo, ele ficava com uma letra por linha).
 			(worst as Button).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			(worst as Button).size_flags_horizontal = Control.SIZE_FILL
 			continue
 		if worst is Button:
 			# Todos os botões da linha encolhem juntos (as abas continuam do mesmo tamanho)
@@ -330,13 +345,10 @@ static func ink_card(build: Callable, sep: int = 10) -> PanelContainer:
 	sb.content_margin_bottom = 20
 	sb.border_color = UIColors.L_RED
 	sb.border_width_top = 0
-	# 3.35: o canto de cima à direita chanfrado, como o dos cartões.
-	sb.corner_radius_top_right = UITokens.CUT_LG
-	sb.corner_detail = 1
-	sb.anti_aliasing = true
+	# 3.44: canto reto (o chanfro da 3.35 saiu de todos os blocos).
 	p.add_theme_stylebox_override(&"panel", sb)
 	ink_bg = sb.bg_color
-	backdrop(p, JAULA, UITokens.CUT_LG)
+	backdrop(p, JAULA)
 	build.call(v)
 	if was_light:
 		UIColors.set_dark(false)
@@ -597,8 +609,6 @@ static func pill(text: String, color: Color, font_size: int = 18) -> PanelContai
 	if not _pill_boxes.has(key):
 		var box := StyleBoxFlat.new()
 		box.bg_color = Color(color, 0.14 if UIColors.light else 0.2)
-		box.set_corner_radius_all(0 if UIColors.light else UITokens.CUT_SM)
-		box.corner_detail = 1
 		box.content_margin_left = 10
 		box.content_margin_right = 10
 		box.content_margin_top = 1
@@ -708,17 +718,13 @@ static func section_header(text: String, action: String = "", cb: Callable = Cal
 	var h := hbox(10)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.custom_minimum_size.y = 46
+	# 3.44: o título do site do UFC: caixa alta pesada, filete fino embaixo e um traço vermelho
+	# curto sob o começo do título (a marca inclinada da 3.36 parecia vinheta de modelo pronto).
 	var rule := UIColors.LINE
-	h.draw.connect(func(): h.draw_rect(Rect2(0, h.size.y - 1, h.size.x, 1), rule))
-	# Marca inclinada, como a vinheta de transmissão (3.36).
-	var mark := Control.new()
-	mark.custom_minimum_size = Vector2(12, 26)
-	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mark.draw.connect(func():
-		var m := mark.size
-		mark.draw_colored_polygon(PackedVector2Array([Vector2(5, 0), Vector2(m.x, 0), Vector2(m.x - 5, m.y), Vector2(0, m.y)]), UIColors.L_RED))
-	h.add_child(mark)
+	var red := UIColors.L_RED
+	h.draw.connect(func():
+		h.draw_rect(Rect2(0, h.size.y - 1, h.size.x, 1), rule)
+		h.draw_rect(Rect2(0, h.size.y - 3, 36, 3), red))
 	var l := label(text, "Section")
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -865,25 +871,19 @@ static func shortcut_grid(tiles: Array) -> GridContainer:
 	return g
 
 
-## Ícone de linha de menu num ladrilho chanfrado grafite (3.36): o ícone solto ficava perdido.
+## Ícone de linha de menu. 3.44: solto e na cor do texto, sem o ladrilho chanfrado cinza nem o
+## vermelho (ícone vermelho em quadradinho em toda linha era a cara de modelo pronto). O
+## espaço continua o mesmo, para os títulos das linhas ficarem alinhados.
 static func icon_tile(icon_name: String, px: int = 52, tint: Color = Color(0, 0, 0, 0)) -> Control:
 	var t := Control.new()
 	t.custom_minimum_size = Vector2(px, px)
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var dark := not UIColors.light
-	var bg := Color("#232327") if dark else Color("#EFEFEF")
-	t.draw.connect(func():
-		var s := t.size
-		var c := minf(s.x, s.y) * 0.22
-		t.draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(s.x - c, 0), Vector2(s.x, c),
-			Vector2(s.x, s.y), Vector2(c, s.y), Vector2(0, s.y - c)]), bg)
-		t.draw_rect(Rect2(0, 0, s.x - c, 2), Color(1, 1, 1, 0.06) if dark else Color(0, 0, 0, 0)))
-	var ic := icon_rect(icon_name, 0, tint if tint.a > 0.0 else UIColors.ACCENT)
+	var ic := icon_rect(icon_name, 0, tint if tint.a > 0.0 else UIColors.TEXT)
 	ic.custom_minimum_size = Vector2.ZERO
 	t.add_child(ic)
 	ic.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var inset := px * 0.25
+	var inset := px * 0.2
 	ic.offset_left = inset
 	ic.offset_top = inset
 	ic.offset_right = -inset
@@ -995,11 +995,6 @@ static func date_block(week: int, on_ink: bool = false, accent: Color = Color(0,
 	sb.content_margin_right = 8
 	sb.content_margin_top = 4
 	sb.content_margin_bottom = 6
-	if not on_ink:
-		# 3.35: o bloco da data com o canto de baixo cortado, como um ingresso.
-		sb.corner_radius_bottom_right = UITokens.CUT_LG
-		sb.corner_detail = 1
-		sb.anti_aliasing = true
 	p.add_theme_stylebox_override(&"panel", sb)
 	var v := vbox(-6)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
