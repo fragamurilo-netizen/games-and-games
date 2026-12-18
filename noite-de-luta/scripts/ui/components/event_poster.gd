@@ -39,7 +39,7 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 		_house_bill(w, ev)
 		return
 	var title_font := OrgLook.title_font(look)
-	var v := UIKit.vbox(UITokens.S1)
+	var v := UIKit.vbox(0)
 	# Topo: logo e o tipo de noite.
 	var top := UIKit.hbox(8)
 	var tex := OrgMarks.logo(ident, true)
@@ -71,91 +71,47 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 		var kind := UIKit.label(kind_t.to_upper(), "Caps")
 		kind.add_theme_color_override(&"font_color", _accent)
 		top.add_child(kind)
-	v.add_child(top)
-	if not lockup:
-		var name_l := UIKit.label(short.to_upper(), "")
-		name_l.add_theme_font_override(&"font", title_font)
-		name_l.add_theme_font_size_override(&"font_size", 34)
-		name_l.add_theme_color_override(&"font_color", Color.WHITE)
-		name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		v.add_child(name_l)
-	# Luta principal: os dois recortados, frente a frente, com os sobrenomes entre eles.
+	# 3.36: o palco segue a página de evento do ufc.com.br (recortes grandes, sobrenomes enormes
+	# empilhados, data 13.12.26 e cidade, traço vermelho no pé).
 	var main: Bout = null
 	for b: Bout in Card.bouts(w, ev):
 		if b.main_event:
 			main = b
-	if main != null and w.fighter(main.a) != null and w.fighter(main.b) != null:
-		var fa := w.fighter(main.a)
-		var fb := w.fighter(main.b)
-		var row := UIKit.hbox(0)
-		row.add_child(FightKit.cutout(w, fa, 124, false, 1.1))
-		var mid := UIKit.vbox(-2)
-		mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		mid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		for i in 3:
-			var t := fa.last if i == 0 else ("VS" if i == 1 else fb.last)
-			if t == "":
-				t = (fa if i == 0 else fb).short_name()
-			var l := UIKit.label(t.to_upper(), "")
-			l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			l.add_theme_font_override(&"font", title_font if i == 1 else RosterKit.name_font(w))
-			l.add_theme_font_size_override(&"font_size", 16 if i == 1 else 27)
-			l.add_theme_color_override(&"font_color", _accent if i == 1 else Color.WHITE)
-			l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			mid.add_child(l)
-		var label := "Cinturão interino" if main.interim else ("Cinturão" if main.title else "Luta principal")
-		var belt := "%s · %s" % [I18n.t(label), Matchmaker.division_short(main.division)]
+	var tall := UILayout.viewport.y >= 1200
+	v.add_child(NightHero.stage(w, ev, main, 400 if tall else 330, top, not lockup))
+	var info := UIKit.vbox(UITokens.S1)
+	if main != null:
+		var label := "Cinturão interino em jogo" if main.interim else ("Cinturão em jogo" if main.title else "Luta principal")
+		var belt := "%s · %s · %d rounds" % [I18n.t(label), Matchmaker.division_short(main.division), main.rounds]
 		var bl := UIKit.label(belt.to_upper(), "Caps")
-		bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		bl.add_theme_color_override(&"font_color", OrgMarks.UFC_GOLD if main.title or main.interim else Color("#E3E5EB"))
+		bl.add_theme_color_override(&"font_color", OrgMarks.UFC_GOLD if main.title or main.interim else Color.WHITE)
 		bl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		mid.add_child(UIKit.margin(UIKit.fit_font(bl, 13), 0, 4, 0, 0))
-		if main.title or main.belt != "" or main.interim:
-			# O cinturão da casa em jogo, desenhado (BeltArt).
-			var belt_look := look
-			if main.belt != "" and not main.title:
-				belt_look = OrgLook.of(Promotions.circuit_ident(main.belt))
-			var ba := BeltArt.make(belt_look, 112.0)
-			ba.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			mid.add_child(ba)
-		row.add_child(mid)
-		row.add_child(FightKit.cutout(w, fb, 124, true, 1.1))
-		v.add_child(row)
-	# Rodapé: data e sede, grade da transmissão e a semana da luta.
+		info.add_child(bl)
 	var venue := Promotions.venue(w, ev)
 	var where := ("%s, %s" % [venue, ev.city]) if venue != "" else ("%s, %s" % [ev.city, DataDB.nation_name(ev.nation)])
-	if venue != "":
-		var arena := UIKit.label(where.to_upper(), "Caps")
-		arena.add_theme_color_override(&"font_color", Color.WHITE)
-		arena.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		v.add_child(arena)
-	var date := GameWorld.fight_date_text(ev.week)
-	var when := UIKit.label(date if venue != "" else "%s · %s" % [date, where], "Meta")
-	when.add_theme_color_override(&"font_color", Color.WHITE)
-	when.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	v.add_child(when)
+	var arena := UIKit.label("%s · %s" % [GameWorld.fight_date_text(ev.week), where], "Meta")
+	arena.add_theme_color_override(&"font_color", Color.WHITE)
+	arena.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	info.add_child(arena)
 	if not ev.done:
 		var grade := "%s (%s)" % [Broadcast.schedule_line(ev, w), Broadcast.time_zone(w, ev)]
 		var sched := UIKit.fit_font(UIKit.label(grade, "Small"), 16)
-		sched.add_theme_color_override(&"font_color", Color.WHITE)
-		v.add_child(sched)
+		sched.add_theme_color_override(&"font_color", Color(1, 1, 1, 0.8))
+		info.add_child(sched)
 		var ch := String(look.get("channel", ""))
 		if w.plays_ufc() and w.tv.has("partner") and TVDeal.weeks_left(w) > ev.week - w.week:
 			ch = String(TVDeal.partner_of(w).name)
+		var line2 := Broadcast.week_line(w, ev)
 		if ch != "":
-			var chl := UIKit.label(I18n.t("Ao vivo: %s") % ch, "Small")
-			chl.add_theme_color_override(&"font_color", Color(1, 1, 1, 0.8))
-			v.add_child(chl)
-		# Branco apagado sobre o preto do cartaz (no tema claro o texto vinha escuro e sumia).
-		var wl := UIKit.label(Broadcast.week_line(w, ev), "Small", true)
+			line2 = (I18n.t("Ao vivo: %s") % ch) + " · " + line2
+		var wl := UIKit.label(line2, "Small", true)
 		wl.add_theme_color_override(&"font_color", Color(1, 1, 1, 0.8))
-		v.add_child(wl)
+		info.add_child(wl)
 		# Contagem regressiva, como a página de evento dos sites das ligas.
 		if ev.week >= w.week:
-			v.add_child(_countdown(w, ev))
-	add_child(UIKit.margin(v, 14, 12, 14, 12))
-
+			info.add_child(_countdown(w, ev))
+	v.add_child(UIKit.margin(info, 14, 10, 14, 12))
+	add_child(v)
 
 ## O torneio tem a fase acima do duelo. Na liga asiática, o cinturão
 ## fica no eixo dos dois atletas e a sede define gaiola ou ringue.
@@ -320,42 +276,14 @@ class _Bg:
 	func _draw() -> void:
 		var w := size.x
 		var h := size.y
-		var c1: Color = poster.ident.get("c1", UIColors.GOLD)
 		if poster._house != "ufc":
 			_bill_ground(w, h)
 			return
-		var night := UfcArt.night()
-		if night != null:
-			draw_texture_rect(night, Rect2(Vector2.ZERO, size), false)
-			draw_rect(Rect2(0, h * 0.72, w, h * 0.28), Color(0.45, 0.02, 0.02, 0.55))
-			draw_line(Vector2(0, 1), Vector2(w, 1), poster._accent, 2.0)
-			return
-		var cut := 14.0
-		var shape := PackedVector2Array([Vector2(cut, 0), Vector2(w, 0), Vector2(w, h - cut), Vector2(w - cut, h), Vector2(0, h), Vector2(0, cut)])
-		draw_colored_polygon(shape, Color("#0B0B0D"))
-		# A cor da casa numa faixa chapada e inclinada no pé do cartaz (desde a 1.68 sem o degradê
-		# que subia de baixo: cor lisa, como as artes de evento do site).
-		var band_h := h * 0.16
-		draw_colored_polygon(PackedVector2Array([Vector2(0, h - band_h), Vector2(w, h - band_h * 1.9), Vector2(w, h - cut), Vector2(w - cut, h), Vector2(0, h)]),
-			Color(c1.darkened(0.35), 0.9))
-		# Faixas inclinadas (15°) atrás dos lutadores.
-		var sl := h * 0.27
-		for k in 3:
-			var x := w * (0.56 + 0.1 * float(k))
-			var bw := 10.0 + 8.0 * float(k)
-			draw_colored_polygon(PackedVector2Array([Vector2(x + sl, 0), Vector2(x + sl + bw, 0), Vector2(x + bw - sl * 2.7, h), Vector2(x - sl * 2.7, h)]),
-				Color(1, 1, 1, 0.035 + 0.015 * float(k)))
-		# 1.62.0: a textura da casa (riscos, grade, raios, colmeia, ondas...) bem apagada.
-		var lk: Dictionary = poster.look
-		if not lk.is_empty():
-			OrgLook.draw_pattern(self, Rect2(cut, 0, w - cut * 2.0, h), String(lk.get("pattern", "riscos")), Color(1, 1, 1, 0.045), 1.2)
-		var mark := OrgMarks.logo(poster.ident, true)
-		if mark != null:
-			OrgMarks.draw_centered(self, mark, Vector2(w * 0.55, h * 0.33), w * 0.8 / OrgMarks.aspect(mark), Color(1, 1, 1, 0.045))
-		var stripe: Color = lk.stripe
-		draw_line(Vector2(cut, 1), Vector2(w, 1), poster._accent, 2.0)
-		draw_line(Vector2(0, h - 1), Vector2(w - cut, h - 1), Color(stripe, 0.95), 3.0)
-
+		# 3.37: o palco do NightHero cobre o topo; embaixo, a faixa de informação fica num chão
+		# chapado e escuro, como o bloco de dados da página de evento do site (texto limpo, sem
+		# textura atrás).
+		draw_rect(Rect2(Vector2.ZERO, size), Color("#141417"))
+		draw_line(Vector2(0, 1), Vector2(w, 1), poster._accent, 2.0)
 
 	func _bill_ground(w: float, h: float) -> void:
 		var lk := poster.look

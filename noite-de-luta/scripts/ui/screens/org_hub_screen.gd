@@ -59,10 +59,9 @@ func refresh() -> void:
 	elif not ups.is_empty():
 		var nx: FightEvent = ups[0]
 		var nid0 := nx.id
-		var hv := UIKit.vbox(UITokens.S1)
-		hv.add_child(UIKit.section_header("Próxima noite", "Ver todas", func(): UIManager.switch_area("events")))
-		hv.add_child(OrgKit.event_card(w, nx, func(): UIManager.push("org_event", {"id": nid0})))
-		c.add_child(hv)
+		var gap := nx.week - w.week
+		var when := I18n.t("Próxima semana") if gap == 1 else (I18n.t("Em %d sem.") % gap if gap > 1 else "")
+		c.add_child(NightHero.make(w, nx, I18n.t("Próxima noite"), when, func(): UIManager.push("org_event", {"id": nid0})))
 		hero = 1
 	var guide := TutorialKit.hub_card(w, refresh)
 	if guide != null:
@@ -149,8 +148,7 @@ func _later(c: Control, build: Callable, gen: int) -> void:
 		build.call()
 
 func _night_card(w: GameWorld, ev: FightEvent) -> Control:
-	return UIKit.ink_link(func(card: VBoxContainer): _night_body(w, ev, card),
-		func(): UIManager.push("org_event", {"id": ev.id}), UITokens.S1)
+	return NightHero.make(w, ev, I18n.t("Noite de luta"), I18n.t("Hoje"), func(): UIManager.push("org_event", {"id": ev.id}))
 
 
 func _night_body(w: GameWorld, ev: FightEvent, card: VBoxContainer) -> void:
