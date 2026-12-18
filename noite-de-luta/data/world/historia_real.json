@@ -1,5 +1,5 @@
 {
-	"_doc": "Gerado por tools/historia_build.py --real a partir de tools/historia_real/ (não edite à mão). A história de verdade do UFC, do modo Mundo real. Gerado por tools/historia_build.py a partir de tools/historia/ (não edite à mão). A história da liga antes do jogo: eras, lendas, linhagem de cada cinturão, torneios de 1993 a 1996, lutas marcantes, prêmios e Hall da Fama. Ver History. Aposentadoria (18/12/2026, Wikipedia e imprensa): 'aposentou' [ano, mês] do anúncio ou da última volta, para quem deixou a porta aberta; 'definitiva' para quem fechou (anúncio firme, saúde, cargo fixo).",
+	"_doc": "Gerado por tools/historia_build.py --real a partir de tools/historia_real/ (não edite à mão). A história de verdade do UFC, do modo Mundo real. Aposentadoria (18/12/2026, Wikipedia e imprensa, em tools/historia_real/aposentadorias.json): 'aposentou' [ano, mês] do anúncio ou da última volta, para quem deixou a porta aberta; 'definitiva' para quem fechou (anúncio firme, saúde, cargo fixo). Gerado por tools/historia_build.py a partir de tools/historia/ (não edite à mão). A história da liga antes do jogo: eras, lendas, linhagem de cada cinturão, torneios de 1993 a 1996, lutas marcantes, prêmios e Hall da Fama. Ver History.",
 	"v": 1,
 	"org": {
 		"fundacao": "1993-11",
@@ -1006,23 +1006,23 @@
 			"alt": 192,
 			"env": 199,
 			"rec": [
-				21,
-				10,
+				23,
+				11,
 				0,
 				0
 			],
 			"kw": [
 				15,
 				0,
-				6
+				8
 			],
 			"kl": [
-				4,
+				5,
 				2,
 				4
 			],
 			"estreia": 2006,
-			"fim": 2021,
+			"fim": 2026,
 			"nivel": 88,
 			"tracos": [
 				"humilde",
@@ -1219,13 +1219,13 @@
 			"alt": 192,
 			"env": 199,
 			"rec": [
-				18,
+				19,
 				3,
 				0,
 				0
 			],
 			"kw": [
-				12,
+				13,
 				0,
 				6
 			],
@@ -1235,7 +1235,7 @@
 				1
 			],
 			"estreia": 2013,
-			"fim": 2023,
+			"fim": 2026,
 			"nivel": 91,
 			"tracos": [
 				"matador",
@@ -3698,7 +3698,7 @@
 			"env": 182,
 			"rec": [
 				30,
-				12,
+				13,
 				0,
 				0
 			],
@@ -3708,12 +3708,12 @@
 				8
 			],
 			"kl": [
-				5,
+				6,
 				2,
 				5
 			],
 			"estreia": 2006,
-			"fim": 2024,
+			"fim": 2026,
 			"nivel": 86,
 			"tracos": [
 				"disciplinado",
@@ -3807,7 +3807,7 @@
 			"env": 182,
 			"rec": [
 				32,
-				17,
+				18,
 				0,
 				0
 			],
@@ -3817,12 +3817,12 @@
 				10
 			],
 			"kl": [
-				7,
+				8,
 				3,
 				7
 			],
 			"estreia": 2004,
-			"fim": 2025,
+			"fim": 2026,
 			"nivel": 87,
 			"tracos": [
 				"disciplinado",
@@ -3915,7 +3915,7 @@
 			"env": 182,
 			"rec": [
 				22,
-				6,
+				7,
 				0,
 				0
 			],
@@ -3925,12 +3925,12 @@
 				3
 			],
 			"kl": [
-				2,
+				3,
 				4,
 				0
 			],
 			"estreia": 2008,
-			"fim": 2021,
+			"fim": 2026,
 			"nivel": 93,
 			"tracos": [
 				"falastrao",
@@ -4537,23 +4537,23 @@
 			"alt": 170,
 			"env": 173,
 			"rec": [
-				14,
-				6,
+				15,
+				8,
 				0,
 				0
 			],
 			"kw": [
 				6,
 				4,
-				4
+				5
 			],
 			"kl": [
-				2,
+				3,
 				1,
-				3
+				4
 			],
 			"estreia": 2013,
-			"fim": 2025,
+			"fim": 2026,
 			"nivel": 85,
 			"tracos": [
 				"matador",
@@ -5557,14 +5557,14 @@
 			"alt": 170,
 			"env": 172,
 			"rec": [
-				12,
+				13,
 				2,
 				0,
 				0
 			],
 			"kw": [
 				3,
-				9,
+				10,
 				0
 			],
 			"kl": [
@@ -5573,7 +5573,7 @@
 				0
 			],
 			"estreia": 2011,
-			"fim": 2016,
+			"fim": 2026,
 			"nivel": 93,
 			"tracos": [
 				"showman",
@@ -5589,7 +5589,11 @@
 			"sexo": "f",
 			"ff": false,
 			"pot": 0,
-			"amador": null
+			"amador": null,
+			"aposentou": [
+				2026,
+				5
+			]
 		},
 		"holm": {
 			"n": "Holly",
@@ -8078,23 +8082,23 @@
 			"alt": 183,
 			"env": 193,
 			"rec": [
-				22,
-				13,
+				21,
+				14,
 				0,
 				0
 			],
 			"kw": [
 				10,
 				6,
-				6
+				5
 			],
 			"kl": [
-				5,
+				6,
 				3,
 				5
 			],
 			"estreia": 2007,
-			"fim": 2022,
+			"fim": 2026,
 			"nivel": 85,
 			"tracos": [
 				"disciplinado",
@@ -11473,6 +11477,2261 @@
 			"ff": false,
 			"pot": 0,
 			"amador": null
+		},
+		"arquivo_fedor_emelianenko": {
+			"n": "Fedor",
+			"s": "Emelianenko",
+			"a": "The Last Emperor",
+			"p": "RUS",
+			"c": "Rubizhne",
+			"cu": "ru",
+			"et": "slv",
+			"nasc": [
+				1976,
+				9
+			],
+			"div": "M120",
+			"base": "combat_sambo",
+			"base2": "judo",
+			"alt": 183,
+			"env": 188,
+			"rec": [
+				40,
+				7,
+				0,
+				1
+			],
+			"kw": [
+				16,
+				10,
+				14
+			],
+			"kl": [
+				6,
+				0,
+				1
+			],
+			"estreia": 2000,
+			"fim": 2023,
+			"nivel": 95,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 96,
+			"bio": [
+				"Nascido em Rubizhne, na então Ucrânia soviética, e radicado em Stary Oskol, na Rússia, veio do sambo de combate e do judô e estreou no MMA profissional em 2000, no Rings.",
+				"Foi campeão peso-pesado do PRIDE de 2003 a 2007 e encerrou a carreira em fev/2023, no Bellator 290, nocauteado por Ryan Bader, com 40-7 e um sem resultado."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"definitiva": true
+		},
+		"arquivo_raphael_assuncao": {
+			"n": "Raphael",
+			"s": "Assunção",
+			"a": "",
+			"p": "BRA",
+			"c": "Recife",
+			"cu": "br",
+			"et": "mix",
+			"nasc": [
+				1982,
+				7
+			],
+			"div": "M61",
+			"base": "muay_thai",
+			"base2": "bjj",
+			"alt": 165,
+			"env": 168,
+			"rec": [
+				28,
+				10,
+				0,
+				0
+			],
+			"kw": [
+				4,
+				10,
+				14
+			],
+			"kl": [
+				3,
+				2,
+				5
+			],
+			"estreia": 2004,
+			"fim": 2023,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Anunciou a aposentadoria no octógono em mar/2023, após 19 lutas no UFC.",
+				"Fechou a carreira com 28-10 e vitórias sobre Jorge Masvidal, T.J. Dillashaw e Aljamain Sterling."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"definitiva": true
+		},
+		"arquivo_kevin_lee": {
+			"n": "Kevin",
+			"s": "Lee",
+			"a": "The Motown Phenom",
+			"p": "USA",
+			"c": "Grand Rapids",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1992,
+				9
+			],
+			"div": "M77",
+			"base": "wrestling",
+			"base2": "bjj",
+			"alt": 175,
+			"env": 196,
+			"rec": [
+				20,
+				9,
+				0,
+				0
+			],
+			"kw": [
+				3,
+				7,
+				10
+			],
+			"kl": [
+				2,
+				2,
+				5
+			],
+			"estreia": 2012,
+			"fim": 2025,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Anunciou a aposentadoria pelo Instagram em jul/2023, aos 30 anos, depois de perder para Rinat Fakhretdinov no UFC.",
+				"Voltou em set/2024 com finalização sobre Thiago Oliveira no LOC 17 e perdeu por nocaute técnico para Gadzhi Rabadanov no PFL 6, em jun/2025; o cartel está em 20-9."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2023,
+				7
+			]
+		},
+		"arquivo_ed_herman": {
+			"n": "Ed",
+			"s": "Herman",
+			"a": "Short Fuse",
+			"p": "USA",
+			"c": "Vancouver (Washington)",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1980,
+				10
+			],
+			"div": "M93",
+			"base": "bjj",
+			"base2": "mma",
+			"alt": 185,
+			"env": 196,
+			"rec": [
+				26,
+				16,
+				0,
+				1
+			],
+			"kw": [
+				7,
+				8,
+				11
+			],
+			"kl": [
+				4,
+				4,
+				8
+			],
+			"estreia": 2003,
+			"fim": 2023,
+			"nivel": 80,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 71,
+			"bio": [
+				"Veterano com 22 lutas no UFC, estreou na organização em 2007 e se aposentou em abr/2023 após perder para Zak Cummings.",
+				"Terminou com 26-16 e um sem resultado, com vitórias sobre Glover Teixeira e David Loiseau."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"definitiva": true
+		},
+		"arquivo_zak_cummings": {
+			"n": "Zak",
+			"s": "Cummings",
+			"a": "",
+			"p": "USA",
+			"c": "Irving",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1984,
+				8
+			],
+			"div": "M93",
+			"base": "bjj",
+			"base2": "wrestling",
+			"alt": 183,
+			"env": 190,
+			"rec": [
+				25,
+				7,
+				0,
+				0
+			],
+			"kw": [
+				6,
+				8,
+				11
+			],
+			"kl": [
+				0,
+				2,
+				5
+			],
+			"estreia": 2007,
+			"fim": 2023,
+			"nivel": 78,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 67,
+			"bio": [
+				"Saiu por cima: anunciou a aposentadoria em abr/2023 logo depois de vencer Ed Herman no UFC.",
+				"Fechou com 25-7 e vitórias sobre Trevin Giles e Nicholas Dalby."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2023,
+				4
+			]
+		},
+		"arquivo_angela_lee": {
+			"n": "Angela",
+			"s": "Lee",
+			"a": "Unstoppable",
+			"p": "USA",
+			"c": "Vancouver (Colúmbia Britânica)",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1996,
+				7
+			],
+			"div": "F52",
+			"base": "bjj",
+			"base2": "taekwondo",
+			"alt": 163,
+			"env": 170,
+			"rec": [
+				11,
+				3,
+				0,
+				0
+			],
+			"kw": [
+				1,
+				4,
+				6
+			],
+			"kl": [
+				1,
+				1,
+				1
+			],
+			"estreia": 2015,
+			"fim": 2022,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Nascida em Vancouver, no Canadá, foi a primeira campeã peso-átomo do ONE, em 2016, e defendeu o cinturão cinco vezes.",
+				"Fez a última luta em out/2022, perdendo para Xiong Jing Nan pelo cinturão peso-palha, e anunciou a aposentadoria em set/2023 com 11-3."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2023,
+				9
+			]
+		},
+		"arquivo_olivier_aubin_mercier": {
+			"n": "Olivier",
+			"s": "Aubin-Mercier",
+			"a": "The Canadian Gangster",
+			"p": "CAN",
+			"c": "Montreal",
+			"cu": "en",
+			"et": "nor",
+			"nasc": [
+				1989,
+				2
+			],
+			"div": "M70",
+			"base": "judo",
+			"base2": "bjj",
+			"alt": 175,
+			"env": 178,
+			"rec": [
+				21,
+				5,
+				0,
+				0
+			],
+			"kw": [
+				4,
+				7,
+				10
+			],
+			"kl": [
+				0,
+				2,
+				3
+			],
+			"estreia": 2011,
+			"fim": 2023,
+			"nivel": 78,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 67,
+			"bio": [
+				"Ex-UFC, ganhou os torneios peso-leve do PFL em 2022 e 2023.",
+				"Anunciou a aposentadoria em nov/2023, logo após vencer Clay Collard no PFL 10, com 21-5 e nenhuma derrota por nocaute ou finalização."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2023,
+				11
+			]
+		},
+		"arquivo_stevie_ray": {
+			"n": "Stevie",
+			"s": "Ray",
+			"a": "Braveheart",
+			"p": "SCO",
+			"c": "Kirkcaldy",
+			"cu": "sco",
+			"et": "cel",
+			"nasc": [
+				1990,
+				3
+			],
+			"div": "M70",
+			"base": "bjj",
+			"base2": "muay_thai",
+			"alt": 178,
+			"env": 178,
+			"rec": [
+				26,
+				13,
+				0,
+				0
+			],
+			"kw": [
+				6,
+				8,
+				12
+			],
+			"kl": [
+				4,
+				3,
+				6
+			],
+			"estreia": 2010,
+			"fim": 2024,
+			"nivel": 80,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 71,
+			"bio": [
+				"Ex-campeão peso-leve do Cage Warriors, anunciou a aposentadoria em 2020 e de novo em jun/2023, após perder para Clay Collard no PFL.",
+				"Voltou em set/2024 com finalização sobre Lewis Long no PFL Europe 3, em Glasgow (26-13), e em nov/2026 estreou no boxe sem luvas do BKFC com derrota."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2023,
+				6
+			]
+		},
+		"arquivo_mark_madsen": {
+			"n": "Mark",
+			"s": "Madsen",
+			"a": "The Olympian",
+			"p": "DEN",
+			"cu": "dk",
+			"et": "nor",
+			"nasc": [
+				1984,
+				9
+			],
+			"div": "M70",
+			"base": "wrestling",
+			"base2": "mma",
+			"alt": 173,
+			"env": 183,
+			"rec": [
+				12,
+				2,
+				0,
+				0
+			],
+			"kw": [
+				3,
+				4,
+				5
+			],
+			"kl": [
+				1,
+				0,
+				1
+			],
+			"estreia": 2013,
+			"fim": 2023,
+			"nivel": 78,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 67,
+			"bio": [
+				"Três vezes olímpico, fez seis lutas no UFC entre 2019 e 2023.",
+				"Aposentou-se em jan/2024 com 12-2 e vitórias sobre Clay Guida e Vinc Pichel."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2024,
+				1
+			]
+		},
+		"arquivo_tyson_pedro": {
+			"n": "Tyson",
+			"s": "Pedro",
+			"a": "",
+			"p": "AUS",
+			"c": "Penrith",
+			"cu": "en",
+			"et": "nor",
+			"nasc": [
+				1991,
+				9
+			],
+			"div": "M93",
+			"base": "bjj",
+			"base2": "boxe",
+			"alt": 190,
+			"env": 201,
+			"rec": [
+				10,
+				7,
+				0,
+				0
+			],
+			"kw": [
+				5,
+				2,
+				3
+			],
+			"kl": [
+				2,
+				2,
+				3
+			],
+			"estreia": 2013,
+			"fim": 2026,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Faixa-preta de jiu-jítsu, estreou no UFC em 2016 e se aposentou em mar/2024, aos 32 anos, depois de perder para Vitor Petrino.",
+				"Voltou pelo PFL em 2026 e perdeu as duas lutas, para Dovletdzhan Yagshimuradov em abr e para Rafael Xavier em jul; o cartel está em 10-7."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2024,
+				3
+			]
+		},
+		"arquivo_satoshi_ishii": {
+			"n": "Satoshi",
+			"s": "Ishii",
+			"a": "",
+			"p": "CRO",
+			"c": "Ibaraki (Osaka)",
+			"cu": "hr",
+			"et": "bal",
+			"nasc": [
+				1986,
+				12
+			],
+			"div": "M120",
+			"base": "judo",
+			"base2": "mma",
+			"alt": 180,
+			"env": 188,
+			"rec": [
+				25,
+				13,
+				1,
+				0
+			],
+			"kw": [
+				3,
+				9,
+				13
+			],
+			"kl": [
+				6,
+				2,
+				5
+			],
+			"estreia": 2009,
+			"fim": 2023,
+			"nivel": 84,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 79,
+			"bio": [
+				"Campeão olímpico de judô em Pequim 2008, estreou no MMA no Dynamite!! de 2009 e tem nacionalidade croata desde 2019.",
+				"Fez a última luta em ago/2023, perdendo para Danilo Marques no PFL, e teve a aposentadoria anunciada em mar/2024, com 25-13-1."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2024,
+				3
+			]
+		},
+		"arquivo_michelle_waterson_gomez": {
+			"n": "Michelle",
+			"s": "Waterson-Gomez",
+			"a": "The Karate Hottie",
+			"p": "USA",
+			"c": "Colorado Springs",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1986,
+				1
+			],
+			"div": "F52",
+			"base": "karate",
+			"base2": "bjj",
+			"alt": 160,
+			"env": 158,
+			"rec": [
+				18,
+				13,
+				0,
+				0
+			],
+			"kw": [
+				3,
+				6,
+				9
+			],
+			"kl": [
+				2,
+				4,
+				7
+			],
+			"estreia": 2007,
+			"fim": 2024,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Fez 14 lutas no UFC a partir de 2016.",
+				"Anunciou a aposentadoria no octógono da UFC 303, em jun/2024, depois de perder para Gillian Robertson, com cartel de 18-13."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2024,
+				6
+			]
+		},
+		"arquivo_brennan_ward": {
+			"n": "Brennan",
+			"s": "Ward",
+			"a": "The Irish Bad Boy",
+			"p": "USA",
+			"c": "New London",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1988,
+				6
+			],
+			"div": "M77",
+			"base": "wrestling",
+			"base2": "boxe",
+			"alt": 178,
+			"env": 180,
+			"rec": [
+				17,
+				9,
+				0,
+				0
+			],
+			"kw": [
+				12,
+				2,
+				3
+			],
+			"kl": [
+				3,
+				2,
+				4
+			],
+			"estreia": 2008,
+			"fim": 2024,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Venceu o torneio peso-médio da 9ª temporada do Bellator, em 2013, e já tinha se aposentado em 2018 antes de voltar em 2022.",
+				"Anunciou a aposentadoria no cage do PFL 6, em jun/2024, após ser finalizado por Magomed Umalatov, com 17-9; em 2025 perdeu uma luta no boxe sem luvas do BKFC."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2024,
+				6
+			]
+		},
+		"arquivo_kanna_asakura": {
+			"n": "Kanna",
+			"s": "Asakura",
+			"a": "",
+			"p": "JPN",
+			"c": "Kashiwa",
+			"cu": "jp",
+			"et": "eas",
+			"nasc": [
+				1997,
+				10
+			],
+			"div": "F52",
+			"base": "wrestling",
+			"base2": "bjj",
+			"alt": 157,
+			"env": 163,
+			"rec": [
+				20,
+				8,
+				0,
+				0
+			],
+			"kw": [
+				1,
+				8,
+				11
+			],
+			"kl": [
+				0,
+				3,
+				5
+			],
+			"estreia": 2014,
+			"fim": 2024,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Vinda da luta olímpica, venceu o GP peso-superátomo do RIZIN em 2017.",
+				"Deixou as luvas no ringue do RIZIN 48, em set/2024, após perder por decisão para Seika Izawa, e encerrou com 20-8."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2024,
+				9
+			]
+		},
+		"arquivo_daniel_pineda": {
+			"n": "Daniel",
+			"s": "Pineda",
+			"a": "The Pit",
+			"p": "USA",
+			"c": "Dallas",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1985,
+				8
+			],
+			"div": "M66",
+			"base": "bjj",
+			"base2": "wrestling",
+			"alt": 170,
+			"env": 175,
+			"rec": [
+				28,
+				17,
+				0,
+				3
+			],
+			"kw": [
+				9,
+				8,
+				11
+			],
+			"kl": [
+				3,
+				5,
+				9
+			],
+			"estreia": 2007,
+			"fim": 2024,
+			"nivel": 84,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 79,
+			"bio": [
+				"Estreou no UFC em 2012 e somou 13 lutas na organização, com 19 vitórias por finalização na carreira e nenhuma por decisão.",
+				"Aposentou-se em out/2024, no octógono, após perder por decisão para Darren Elkins, com 28-17 e três sem resultado."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2024,
+				10
+			]
+		},
+		"arquivo_germaine_de_randamie": {
+			"n": "Germaine",
+			"s": "de Randamie",
+			"a": "The Iron Lady",
+			"p": "NED",
+			"c": "Utrecht",
+			"cu": "nl",
+			"et": "nor",
+			"nasc": [
+				1984,
+				4
+			],
+			"div": "F61",
+			"base": "muay_thai",
+			"base2": "boxe",
+			"alt": 175,
+			"env": 180,
+			"rec": [
+				10,
+				5,
+				0,
+				0
+			],
+			"kw": [
+				4,
+				2,
+				4
+			],
+			"kl": [
+				1,
+				1,
+				3
+			],
+			"estreia": 2008,
+			"fim": 2024,
+			"nivel": 82,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [
+				"Fez 10 lutas no UFC a partir de 2013; a última foi a derrota para Norma Dumont em abr/2024.",
+				"Anunciou a aposentadoria nas redes em out/2024, com cartel de 10-5."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2024,
+				10
+			]
+		},
+		"arquivo_jack_shore": {
+			"n": "Jack",
+			"s": "Shore",
+			"a": "Tank",
+			"p": "WAL",
+			"c": "Abertillery",
+			"cu": "wal",
+			"et": "cel",
+			"nasc": [
+				1995,
+				2
+			],
+			"div": "M66",
+			"base": "bjj",
+			"base2": "kickboxing",
+			"alt": 173,
+			"env": 180,
+			"rec": [
+				17,
+				3,
+				0,
+				0
+			],
+			"kw": [
+				4,
+				5,
+				8
+			],
+			"kl": [
+				1,
+				1,
+				1
+			],
+			"estreia": 2016,
+			"fim": 2024,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Estreou no UFC em 2019, fez nove lutas na organização.",
+				"Aposentou-se pelas redes em dez/2024, um mês depois de perder para Youssef Zalal, com 17-3."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"definitiva": true
+		},
+		"arquivo_darren_stewart": {
+			"n": "Darren",
+			"s": "Stewart",
+			"a": "The Dentist",
+			"p": "ENG",
+			"c": "Londres",
+			"cu": "en",
+			"et": "nor",
+			"nasc": [
+				1990,
+				12
+			],
+			"div": "M93",
+			"base": "taekwondo",
+			"base2": "bjj",
+			"alt": 183,
+			"env": 188,
+			"rec": [
+				16,
+				10,
+				0,
+				2
+			],
+			"kw": [
+				9,
+				3,
+				4
+			],
+			"kl": [
+				2,
+				3,
+				5
+			],
+			"estreia": 2014,
+			"fim": 2024,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Fez 13 lutas no UFC entre 2016 e 2021 e a última no MMA em mar/2024, no Cage Warriors 169, perdendo para Carlos Pereira.",
+				"Anunciou a aposentadoria em ago/2024, com 16-10 e dois sem resultado, e em mai/2025 estreou no boxe com derrota para Darren Till."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2024,
+				8
+			]
+		},
+		"arquivo_jamie_pickett": {
+			"n": "Jamie",
+			"s": "Pickett",
+			"a": "The Nightwolf",
+			"p": "USA",
+			"c": "Jacksonville (Carolina do Norte)",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1988,
+				8
+			],
+			"div": "M84",
+			"base": "mma",
+			"base2": "bjj",
+			"alt": 188,
+			"env": 203,
+			"rec": [
+				13,
+				11,
+				0,
+				0
+			],
+			"kw": [
+				9,
+				2,
+				2
+			],
+			"kl": [
+				2,
+				3,
+				6
+			],
+			"estreia": 2011,
+			"fim": 2024,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Estreou no UFC em 2020 e fez nove lutas na organização.",
+				"Anunciou a aposentadoria em mar/2024, na coletiva após perder para Eryk Anders, com 13-11."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2024,
+				3
+			]
+		},
+		"arquivo_dustin_poirier": {
+			"n": "Dustin",
+			"s": "Poirier",
+			"a": "The Diamond",
+			"p": "USA",
+			"c": "Lafayette",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1989,
+				1
+			],
+			"div": "M70",
+			"base": "boxe",
+			"base2": "bjj",
+			"alt": 175,
+			"env": 183,
+			"rec": [
+				30,
+				10,
+				0,
+				1
+			],
+			"kw": [
+				15,
+				6,
+				9
+			],
+			"kl": [
+				3,
+				2,
+				5
+			],
+			"estreia": 2009,
+			"fim": 2025,
+			"nivel": 90,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 94,
+			"bio": [
+				"Fez 31 lutas no UFC a partir de 2011 e disputou três vezes o cinturão.",
+				"Despediu-se em jul/2025 perdendo a trilogia para Max Holloway na UFC 318, e o UFC o tirou do roster ativo no fim do mês."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2025,
+				7
+			]
+		},
+		"arquivo_anthony_smith": {
+			"n": "Anthony",
+			"s": "Smith",
+			"a": "Lionheart",
+			"p": "USA",
+			"c": "Corpus Christi",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1988,
+				7
+			],
+			"div": "M93",
+			"base": "bjj",
+			"base2": "kickboxing",
+			"alt": 193,
+			"env": 193,
+			"rec": [
+				39,
+				23,
+				0,
+				0
+			],
+			"kw": [
+				20,
+				8,
+				11
+			],
+			"kl": [
+				14,
+				3,
+				6
+			],
+			"estreia": 2008,
+			"fim": 2026,
+			"nivel": 80,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 71,
+			"bio": [
+				"Veterano de 62 lutas profissionais, fez 23 no UFC a partir de 2013 e disputou o cinturão meio-pesado.",
+				"Despediu-se do UFC em abr/2025, mas voltou em 2026 no Gamebred: finalizou Chase Sherman em abr e foi nocauteado por Jordan Heiderman em out, ficando com 39-23."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2025,
+				4
+			]
+		},
+		"arquivo_paul_craig": {
+			"n": "Paul",
+			"s": "Craig",
+			"a": "Bearjew",
+			"p": "SCO",
+			"c": "Airdrie",
+			"cu": "sco",
+			"et": "cel",
+			"nasc": [
+				1987,
+				11
+			],
+			"div": "M93",
+			"base": "bjj",
+			"base2": "mma",
+			"alt": 190,
+			"env": 193,
+			"rec": [
+				17,
+				10,
+				1,
+				1
+			],
+			"kw": [
+				4,
+				5,
+				8
+			],
+			"kl": [
+				6,
+				1,
+				3
+			],
+			"estreia": 2013,
+			"fim": 2025,
+			"nivel": 78,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 67,
+			"bio": [
+				"Somou 21 lutas no UFC desde 2016 e oito bônus de luta.",
+				"Despediu-se em set/2025, em Paris, nocauteado por cotovelada de Modestas Bukauskas no primeiro round."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2025,
+				9
+			]
+		},
+		"arquivo_antonina_shevchenko": {
+			"n": "Antonina",
+			"s": "Shevchenko",
+			"a": "La Pantera",
+			"p": "KGZ",
+			"c": "Bishkek",
+			"cu": "en",
+			"et": "eur",
+			"nasc": [
+				1984,
+				11
+			],
+			"div": "F57",
+			"base": "muay_thai",
+			"base2": "kickboxing",
+			"alt": 173,
+			"env": 170,
+			"rec": [
+				10,
+				4,
+				0,
+				0
+			],
+			"kw": [
+				3,
+				3,
+				4
+			],
+			"kl": [
+				1,
+				1,
+				2
+			],
+			"estreia": 2002,
+			"fim": 2022,
+			"nivel": 82,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [
+				"Nascida em Frunze, atual Bishkek, foi campeã mundial de muay thai antes de chegar ao UFC em 2019.",
+				"Fez a última luta em jul/2022, vencendo Cortney Casey, e anunciou a aposentadoria em mar/2025 para seguir carreira de piloto, com 10-4."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"definitiva": true
+		},
+		"arquivo_molly_mccann": {
+			"n": "Molly",
+			"s": "McCann",
+			"a": "Meatball",
+			"p": "ENG",
+			"c": "Liverpool",
+			"cu": "en",
+			"et": "nor",
+			"nasc": [
+				1990,
+				5
+			],
+			"div": "F52",
+			"base": "boxe",
+			"base2": "kickboxing",
+			"alt": 163,
+			"env": 158,
+			"rec": [
+				14,
+				8,
+				0,
+				0
+			],
+			"kw": [
+				6,
+				3,
+				5
+			],
+			"kl": [
+				0,
+				3,
+				5
+			],
+			"estreia": 2015,
+			"fim": 2025,
+			"nivel": 78,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 67,
+			"bio": [
+				"Ex-campeã peso-mosca do Cage Warriors, teve 14 lutas no UFC desde 2018.",
+				"Deixou o MMA em mar/2025, após ser finalizada por Alexia Thainara, e seguiu no boxe pelo Matchroom, onde chegou a 5-0 em set/2026."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2025,
+				3
+			]
+		},
+		"arquivo_joe_solecki": {
+			"n": "Joe",
+			"s": "Solecki",
+			"a": "",
+			"p": "USA",
+			"c": "Wenonah",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1993,
+				8
+			],
+			"div": "M70",
+			"base": "bjj",
+			"base2": "mma",
+			"alt": 175,
+			"env": 178,
+			"rec": [
+				13,
+				6,
+				0,
+				0
+			],
+			"kw": [
+				0,
+				5,
+				8
+			],
+			"kl": [
+				2,
+				1,
+				3
+			],
+			"estreia": 2016,
+			"fim": 2025,
+			"nivel": 74,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 59,
+			"bio": [
+				"Fez nove lutas no UFC a partir de 2019.",
+				"Aposentou-se em fev/2025, aos 31 anos, depois de três derrotas seguidas."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2025,
+				2
+			]
+		},
+		"arquivo_julia_avila": {
+			"n": "Julia",
+			"s": "Avila",
+			"a": "Raging Panda",
+			"p": "USA",
+			"c": "Los Angeles",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1988,
+				5
+			],
+			"div": "F61",
+			"base": "bjj",
+			"base2": "mma",
+			"alt": 170,
+			"env": 173,
+			"rec": [
+				9,
+				4,
+				0,
+				0
+			],
+			"kw": [
+				4,
+				2,
+				3
+			],
+			"kl": [
+				1,
+				1,
+				2
+			],
+			"estreia": 2012,
+			"fim": 2025,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Fez seis lutas no UFC a partir de 2019.",
+				"Aposentou-se em fev/2025, aos 36 anos, depois de perder por decisão para Jacqueline Cavalcanti, com 9-4."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2025,
+				2
+			]
+		},
+		"arquivo_vinc_pichel": {
+			"n": "Vinc",
+			"s": "Pichel",
+			"a": "From Hell",
+			"p": "USA",
+			"c": "Lancaster (Califórnia)",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1982,
+				11
+			],
+			"div": "M70",
+			"base": "bjj",
+			"base2": "mma",
+			"alt": 178,
+			"env": 183,
+			"rec": [
+				14,
+				5,
+				0,
+				0
+			],
+			"kw": [
+				8,
+				2,
+				4
+			],
+			"kl": [
+				1,
+				1,
+				3
+			],
+			"estreia": 2009,
+			"fim": 2025,
+			"nivel": 74,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 59,
+			"bio": [
+				"Fez 11 lutas no UFC ao longo de 16 anos de carreira.",
+				"Aposentou-se em abr/2025, aos 43 anos, após perder para Rafa García no México."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"definitiva": true
+		},
+		"arquivo_bill_algeo": {
+			"n": "Bill",
+			"s": "Algeo",
+			"a": "Senor Perfecto",
+			"p": "USA",
+			"c": "Boothwyn",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1989,
+				6
+			],
+			"div": "M66",
+			"base": "kickboxing",
+			"base2": "bjj",
+			"alt": 183,
+			"env": 185,
+			"rec": [
+				18,
+				9,
+				0,
+				0
+			],
+			"kw": [
+				4,
+				6,
+				8
+			],
+			"kl": [
+				2,
+				2,
+				5
+			],
+			"estreia": 2012,
+			"fim": 2024,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Fez 10 lutas no UFC a partir de 2020, com campanha de 5-5 na organização.",
+				"Aposentou-se em fev/2025, depois de 27 lutas profissionais."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2025,
+				2
+			]
+		},
+		"arquivo_diana_belbita": {
+			"n": "Diana",
+			"s": "Belbiță",
+			"a": "The Warrior Princess",
+			"p": "ROU",
+			"c": "Drobeta-Turnu Severin",
+			"cu": "ro",
+			"et": "eur",
+			"nasc": [
+				1996,
+				6
+			],
+			"div": "F57",
+			"base": "kickboxing",
+			"base2": "karate",
+			"alt": 170,
+			"env": 173,
+			"rec": [
+				15,
+				10,
+				0,
+				0
+			],
+			"kw": [
+				6,
+				4,
+				5
+			],
+			"kl": [
+				0,
+				4,
+				6
+			],
+			"estreia": 2014,
+			"fim": 2025,
+			"nivel": 78,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 67,
+			"bio": [
+				"Fez oito lutas no UFC a partir de 2019.",
+				"Anunciou a aposentadoria em abr/2025, depois de perder para Dione Barbosa, e passou a trabalhar na mídia."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"definitiva": true
+		},
+		"arquivo_kyung_ho_kang": {
+			"n": "Kyung-ho",
+			"s": "Kang",
+			"a": "Mr. Perfect",
+			"p": "KOR",
+			"c": "Busan",
+			"cu": "kr",
+			"et": "eas",
+			"nasc": [
+				1987,
+				9
+			],
+			"div": "M61",
+			"base": "bjj",
+			"base2": "taekwondo",
+			"alt": 175,
+			"env": 185,
+			"rec": [
+				19,
+				11,
+				0,
+				1
+			],
+			"kw": [
+				2,
+				7,
+				10
+			],
+			"kl": [
+				1,
+				4,
+				6
+			],
+			"estreia": 2007,
+			"fim": 2024,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Estreou no UFC em 2013 e fez 14 lutas na organização.",
+				"Aposentou-se em jan/2025, sete meses depois de perder para Muin Gafurov."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2025,
+				1
+			]
+		},
+		"arquivo_cynthia_calvillo": {
+			"n": "Cynthia",
+			"s": "Calvillo",
+			"a": "",
+			"p": "USA",
+			"c": "San Jose",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1987,
+				7
+			],
+			"div": "F52",
+			"base": "bjj",
+			"base2": "wrestling",
+			"alt": 163,
+			"env": 163,
+			"rec": [
+				10,
+				6,
+				1,
+				0
+			],
+			"kw": [
+				2,
+				3,
+				5
+			],
+			"kl": [
+				2,
+				1,
+				3
+			],
+			"estreia": 2016,
+			"fim": 2024,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Fez 13 lutas no UFC a partir de 2017 e saiu da organização depois de uma série de derrotas.",
+				"Ganhou o cinturão peso-mosca do HEX Fight Series em set/2024, na Austrália, e anunciou a aposentadoria em set/2025 com 10-6-1."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2025,
+				9
+			]
+		},
+		"arquivo_tecia_pennington": {
+			"n": "Tecia",
+			"s": "Pennington",
+			"a": "Tiny Tornado",
+			"p": "USA",
+			"c": "Fall River",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1989,
+				8
+			],
+			"div": "F52",
+			"base": "taekwondo",
+			"base2": "muay_thai",
+			"alt": 155,
+			"env": 152,
+			"rec": [
+				15,
+				8,
+				0,
+				0
+			],
+			"kw": [
+				1,
+				6,
+				8
+			],
+			"kl": [
+				0,
+				3,
+				5
+			],
+			"estreia": 2012,
+			"fim": 2025,
+			"nivel": 74,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 59,
+			"bio": [
+				"Estreou no UFC em 2015 e fez 17 lutas na organização.",
+				"Venceu Carla Esparza na despedida dela em 2024 e se aposentou em jan/2026, após perder para Denise Gomes."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "f",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2026,
+				1
+			]
+		},
+		"arquivo_michael_chiesa": {
+			"n": "Michael",
+			"s": "Chiesa",
+			"a": "Maverick",
+			"p": "USA",
+			"c": "Aurora (Colorado)",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1987,
+				12
+			],
+			"div": "M77",
+			"base": "wrestling",
+			"base2": "bjj",
+			"alt": 185,
+			"env": 190,
+			"rec": [
+				20,
+				7,
+				0,
+				0
+			],
+			"kw": [
+				0,
+				8,
+				12
+			],
+			"kl": [
+				1,
+				2,
+				4
+			],
+			"estreia": 2010,
+			"fim": 2026,
+			"nivel": 78,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 67,
+			"bio": [
+				"Estreou no UFC em 2013 e fez 21 lutas na organização, oito vencidas por finalização.",
+				"Saiu em mar/2026 com vitória sobre Niko Price."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2026,
+				3
+			]
+		},
+		"arquivo_cub_swanson": {
+			"n": "Cub",
+			"s": "Swanson",
+			"a": "Killer",
+			"p": "USA",
+			"c": "Palm Springs",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1983,
+				11
+			],
+			"div": "M66",
+			"base": "boxe",
+			"base2": "bjj",
+			"alt": 173,
+			"env": 178,
+			"rec": [
+				31,
+				14,
+				0,
+				0
+			],
+			"kw": [
+				15,
+				6,
+				10
+			],
+			"kl": [
+				3,
+				4,
+				7
+			],
+			"estreia": 2004,
+			"fim": 2026,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Veterano com 26 lutas no UFC a partir de 2011.",
+				"Despediu-se em abr/2026 vencendo Nate Landwehr."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"definitiva": true
+		},
+		"arquivo_edson_barboza": {
+			"n": "Edson",
+			"s": "Barboza",
+			"a": "Junior",
+			"p": "BRA",
+			"c": "Nova Friburgo",
+			"cu": "br",
+			"et": "mix",
+			"nasc": [
+				1986,
+				1
+			],
+			"div": "M70",
+			"base": "muay_thai",
+			"base2": "taekwondo",
+			"alt": 180,
+			"env": 190,
+			"rec": [
+				24,
+				15,
+				0,
+				0
+			],
+			"kw": [
+				14,
+				4,
+				6
+			],
+			"kl": [
+				6,
+				3,
+				6
+			],
+			"estreia": 2009,
+			"fim": 2026,
+			"nivel": 78,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 67,
+			"bio": [
+				"Somou 33 lutas no UFC desde 2010, 18 delas vencidas, e ficou conhecido pelos chutes.",
+				"Aposentou-se em ago/2026, depois de ser nocauteado por Esteban Ribovics no segundo round do UFC 330, com 24-15."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2026,
+				8
+			]
+		},
+		"arquivo_darren_elkins": {
+			"n": "Darren",
+			"s": "Elkins",
+			"a": "The Damage",
+			"p": "USA",
+			"c": "Portage",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1984,
+				5
+			],
+			"div": "M66",
+			"base": "wrestling",
+			"base2": "bjj",
+			"alt": 178,
+			"env": 180,
+			"rec": [
+				29,
+				13,
+				0,
+				0
+			],
+			"kw": [
+				9,
+				8,
+				12
+			],
+			"kl": [
+				6,
+				2,
+				5
+			],
+			"estreia": 2007,
+			"fim": 2026,
+			"nivel": 78,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 67,
+			"bio": [
+				"Fez 31 lutas no UFC a partir de 2010 e venceu Daniel Pineda na despedida dele.",
+				"Aposentou-se em ago/2026, depois de ser nocauteado por Yadier del Valle."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2026,
+				8
+			]
+		},
+		"arquivo_eryk_anders": {
+			"n": "Eryk",
+			"s": "Anders",
+			"a": "Ya Boi",
+			"p": "USA",
+			"c": "Clark Air Base (Pampanga)",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1987,
+				4
+			],
+			"div": "M84",
+			"base": "kickboxing",
+			"base2": "bjj",
+			"alt": 185,
+			"env": 190,
+			"rec": [
+				18,
+				9,
+				0,
+				1
+			],
+			"kw": [
+				10,
+				3,
+				5
+			],
+			"kl": [
+				2,
+				2,
+				5
+			],
+			"estreia": 2015,
+			"fim": 2026,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Fez 20 lutas no UFC desde 2017 e venceu Chris Weidman na última luta dele.",
+				"Encerrou a carreira em mar/2026 com vitória sobre Brad Tavares."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2026,
+				3
+			]
+		},
+		"arquivo_matt_schnell": {
+			"n": "Matt",
+			"s": "Schnell",
+			"a": "Danger",
+			"p": "USA",
+			"c": "Amory",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1990,
+				1
+			],
+			"div": "M57",
+			"base": "karate",
+			"base2": "bjj",
+			"alt": 173,
+			"env": 178,
+			"rec": [
+				17,
+				11,
+				0,
+				1
+			],
+			"kw": [
+				2,
+				6,
+				9
+			],
+			"kl": [
+				6,
+				2,
+				3
+			],
+			"estreia": 2012,
+			"fim": 2026,
+			"nivel": 76,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 63,
+			"bio": [
+				"Deixou as luvas no octógono em set/2024 com 16-9, mas voltou ao UFC.",
+				"Aposentou-se de novo em jun/2026, depois de perder para Alessandro Costa."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2026,
+				6
+			]
+		},
+		"arquivo_gerald_meerschaert": {
+			"n": "Gerald",
+			"s": "Meerschaert",
+			"a": "GM3",
+			"p": "USA",
+			"c": "Racine",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1987,
+				12
+			],
+			"div": "M84",
+			"base": "bjj",
+			"base2": "kickboxing",
+			"alt": 185,
+			"env": 196,
+			"rec": [
+				37,
+				23,
+				0,
+				0
+			],
+			"kw": [
+				6,
+				12,
+				19
+			],
+			"kl": [
+				6,
+				6,
+				11
+			],
+			"estreia": 2007,
+			"fim": 2026,
+			"nivel": 78,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 67,
+			"bio": [
+				"Fez 25 lutas no UFC desde 2016, com 29 vitórias por finalização na carreira.",
+				"Aposentou-se em out/2026, depois de ser nocauteado por Julius Walker no segundo round, com 37-23."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2026,
+				10
+			]
+		},
+		"arquivo_julian_erosa": {
+			"n": "Julian",
+			"s": "Erosa",
+			"a": "Juicy J",
+			"p": "USA",
+			"c": "Seattle",
+			"cu": "us",
+			"et": "nor",
+			"nasc": [
+				1989,
+				7
+			],
+			"div": "M66",
+			"base": "mma",
+			"base2": "",
+			"alt": 185,
+			"env": 188,
+			"rec": [
+				32,
+				13,
+				0,
+				0
+			],
+			"kw": [
+				13,
+				8,
+				11
+			],
+			"kl": [
+				8,
+				2,
+				3
+			],
+			"estreia": 2010,
+			"fim": 2026,
+			"nivel": 82,
+			"tracos": [
+				"disciplinado",
+				"guerreiro"
+			],
+			"pop": 75,
+			"bio": [
+				"Fez 18 lutas no UFC a partir de 2016.",
+				"Saiu em out/2026 com vitória por nocaute sobre JeongYeong Lee."
+			],
+			"canhoto": false,
+			"ativo": false,
+			"sexo": "m",
+			"ff": false,
+			"pot": 0,
+			"amador": null,
+			"sem_estudo": true,
+			"aposentou": [
+				2026,
+				10
+			]
 		}
 	},
 	"linhagem": {

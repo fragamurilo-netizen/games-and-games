@@ -55,15 +55,17 @@ func _audit(w: GameWorld, rankings: Dictionary, profiles: Dictionary) -> void:
 		var r := f.record
 		var line := "%d-%d-%d" % [r.w, r.l, r.d]
 		_check(bio.cartel == line, "%s %s ≠ %s" % [key, line, bio.cartel])
-		var expected := int({"V": 1, "D": -1}.get(bio.ultimas[0].res, 0))
-		_check(signi(f.streak) == expected, "sequência " + key)
+		# Estreante sem luta no UFC ainda (3.43): sem "ultimas", a sequência vem da carreira de fora.
+		if not (bio.ultimas as Array).is_empty():
+			var expected := int({"V": 1, "D": -1}.get(bio.ultimas[0].res, 0))
+			_check(signi(f.streak) == expected, "sequência " + key)
 		_check(f.retired == (bio.status == "aposentado"), "aposentadoria " + key)
 		_check(Promotions.on_roster(w,f) == (bio.status == "ativo"), "contrato " + key)
 		if bio.status == "ativo":
 			_check(Org.eligible(w, f) and Rankings.tier_of(w,f) == 2, "contratado fora da liga " + key)
 		if bio.status != "ativo":
 			_check(not Org.eligible(w, f), "inativo elegível no presidente " + key)
-	_check(top == 176 and checked.size() == profiles.size() and contracts == 647, "faltam fichas ou posições")
+	_check(top == 176 and checked.size() == profiles.size() and contracts == 664, "faltam fichas ou posições")
 	print("%s · %d fichas · %d posições · %d contratos nas %d categorias" % [w.role, checked.size(), top, contracts, rankings.size()])
 
 

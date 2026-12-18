@@ -11,8 +11,7 @@ extends Control
 ## pede a pose opcional. Uma substituição não altera a escolha de desenho.
 static func request_photos(tree: SceneTree, f: Fighter = null, key := "") -> void:
 	if RealPhotoFetcher.running():
-		var active := RealPhotoFetcher.current
-		UIManager.toast(I18n.t("Baixando fotos · %d de %d") % [active.done, active.total])
+		PhotoProgress.open(RealPhotoFetcher.current)
 		return
 	if f == null and key == "":
 		var pending := 0
@@ -54,11 +53,12 @@ static func _download(tree: SceneTree, selected: Array) -> void:
 		UIManager.toast(I18n.t("Já há fotos baixando. Espere terminar."))
 		return
 	var job := RealPhotoFetcher.start(tree, false, selected)
-	UIManager.toast(I18n.t("Baixando a foto...") if not selected.is_empty() else I18n.t("Baixando %d fotos. Pode jogar enquanto isso.") % job.total)
-	job.finished.connect(func(ok: int, total: int, _missing: Array):
-		var result := I18n.t("%d de %d salvas") % [ok, total]
-		if not selected.is_empty():
-			result = I18n.t("Retrato salvo no aparelho.") if ok > 0 else I18n.t("Não foi possível baixar a foto.")
+	if selected.is_empty():
+		PhotoProgress.open(job)
+		return
+	UIManager.toast(I18n.t("Baixando a foto..."))
+	job.finished.connect(func(ok: int, _total: int, _missing: Array):
+		var result := I18n.t("Retrato salvo no aparelho.") if ok > 0 else I18n.t("Não foi possível baixar a foto.")
 		UIManager.toast(result, UIColors.GREEN if ok > 0 else UIColors.MUTED))
 
 

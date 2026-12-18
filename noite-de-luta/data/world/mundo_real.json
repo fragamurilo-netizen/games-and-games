@@ -1971,6 +1971,41 @@
 				"envergadura": 199,
 				"estilo2": "kickboxing",
 				"peso_ficha": 120.2
+			},
+			{
+				"nome": "Guilherme",
+				"sobrenome": "Uriel",
+				"apelido": "Urso",
+				"pais": "BRA",
+				"cartel": "8-2-0",
+				"nascimento": 1997,
+				"mes": 2,
+				"estilo": "mma",
+				"estilo2": "bjj",
+				"perfil": "finalizacao+ potencia+",
+				"nocautes": 4,
+				"finalizacoes": 4,
+				"bio": [
+					"Peso-pesado paulista de Mairiporã que finalizou com guilhotina em 50 segundos no Contender Series 2026 e ganhou contrato com o UFC."
+				],
+				"ufc": "guilherme-uriel"
+			},
+			{
+				"nome": "Adama",
+				"sobrenome": "Diop",
+				"apelido": "Blinde",
+				"pais": "SEN",
+				"cartel": "7-1-0",
+				"nascimento": 1994,
+				"mes": 12,
+				"estilo": "mma",
+				"estilo2": "wrestling",
+				"perfil": "potencia+ queda+",
+				"nocautes": 6,
+				"bio": [
+					"Peso-pesado senegalês de Dacar, vindo do EFC e do Hexagone, contratado pelo UFC no Contender Series 2026."
+				],
+				"ufc": "adama-diop"
 			}
 		],
 		"M93": [
@@ -5468,6 +5503,24 @@
 				"envergadura": 183,
 				"estilo2": "kickboxing",
 				"peso_ficha": 83.9
+			},
+			{
+				"nome": "Martin",
+				"sobrenome": "Kozák",
+				"apelido": "CEO",
+				"pais": "SVK",
+				"cartel": "7-0-0",
+				"nascimento": 2002,
+				"mes": 7,
+				"perfil": "potencia+",
+				"nocautes": 5,
+				"finalizacoes": 2,
+				"bio": [
+					"Eslovaco invicto de 1,93 m, com 100% de finalizações, contratado pelo UFC no Contender Series 2026."
+				],
+				"ufc": "martin-kozak",
+				"altura": 193,
+				"envergadura": 185
 			}
 		],
 		"M77": [
@@ -7498,6 +7551,90 @@
 				"envergadura": 206,
 				"estilo2": "kickboxing",
 				"peso_ficha": 77.1
+			},
+			{
+				"nome": "Adam",
+				"sobrenome": "Darby",
+				"apelido": "The Plank",
+				"pais": "IRL",
+				"cartel": "8-1-0",
+				"nascimento": 1998,
+				"mes": 11,
+				"perfil": "chutes+ movimentacao+",
+				"nocautes": 4,
+				"finalizacoes": 3,
+				"bio": [
+					"Irlandês alto que vinha de vitórias no Cage Warriors e ganhou contrato com o UFC no Contender Series 2026 usando envergadura e chutes."
+				],
+				"ufc": "adam-darby",
+				"altura": 191,
+				"envergadura": 198
+			},
+			{
+				"nome": "Isaac",
+				"sobrenome": "Moreno",
+				"apelido": "Primetime",
+				"pais": "USA",
+				"cartel": "9-0-0",
+				"nascimento": 1997,
+				"mes": 9,
+				"perfil": "potencia+",
+				"nocautes": 5,
+				"bio": [
+					"Meio-médio invicto de Houston que fez carreira no Fury FC e ganhou contrato com o UFC no Contender Series 2026."
+				],
+				"ufc": "isaac-moreno",
+				"altura": 178,
+				"envergadura": 187
+			},
+			{
+				"nome": "Mayton",
+				"sobrenome": "Perea",
+				"apelido": "Lion",
+				"pais": "ECU",
+				"cartel": "9-3-0",
+				"nascimento": 2000,
+				"mes": 8,
+				"perfil": "potencia++",
+				"nocautes": 6,
+				"finalizacoes": 3,
+				"bio": [
+					"Equatoriano de Ibarra que nocauteou um invicto em 45 segundos no Contender Series 2026 e ganhou contrato com o UFC."
+				],
+				"ufc": "mayton-perea"
+			},
+			{
+				"nome": "Alvi",
+				"sobrenome": "Dasuyev",
+				"apelido": "Spartan",
+				"pais": "BEL",
+				"cartel": "10-0-0",
+				"nascimento": 2002,
+				"mes": 2,
+				"perfil": "potencia+ finalizacao+ cardio+",
+				"nocautes": 6,
+				"finalizacoes": 3,
+				"bio": [
+					"Meio-médio invicto radicado na Bélgica, com passagens por Ares e LFA, contratado pelo UFC após guerra de três rounds no Contender Series 2026."
+				],
+				"ufc": "alvi-dasuyev",
+				"altura": 183,
+				"envergadura": 185
+			},
+			{
+				"nome": "Luis",
+				"sobrenome": "Francischinelli",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "7-1-0",
+				"nascimento": 1996,
+				"mes": 3,
+				"perfil": "potencia++",
+				"nocautes": 7,
+				"bio": [
+					"Brasileiro de Itu com 1,98 m, todas as vitórias por nocaute, contratado pelo UFC no Contender Series 2026."
+				],
+				"ufc": "luis-francischinelli"
 			}
 		],
 		"M70": [
@@ -10197,6 +10334,76 @@
 				"envergadura": 185,
 				"estilo2": "wrestling",
 				"peso_ficha": 70.3
+			},
+			{
+				"nome": "Silvestre",
+				"sobrenome": "Sánchez",
+				"apelido": "Gorilla",
+				"pais": "MEX",
+				"cartel": "10-1-0",
+				"nascimento": 2001,
+				"mes": 11,
+				"perfil": "queda+ por_cima+ potencia+",
+				"nocautes": 4,
+				"finalizacoes": 5,
+				"bio": [
+					"Mexicano de Tepic revelado pela Lux Fight League, contratado pelo UFC após nocaute no Contender Series 2026."
+				],
+				"ufc": "silvestre-sanchez",
+				"altura": 178,
+				"envergadura": 185
+			},
+			{
+				"nome": "Adam",
+				"sobrenome": "Livingston",
+				"apelido": "Bomb",
+				"pais": "USA",
+				"cartel": "8-1-0",
+				"nascimento": 2001,
+				"mes": 8,
+				"perfil": "potencia+",
+				"nocautes": 5,
+				"finalizacoes": 1,
+				"bio": [
+					"Peso-leve de Long Island vindo do LFA, ganhou contrato com o UFC no Contender Series 2026 por decisão dividida."
+				],
+				"ufc": "adam-livingston",
+				"altura": 185,
+				"envergadura": 184
+			},
+			{
+				"nome": "Callum",
+				"sobrenome": "Connor",
+				"apelido": "007",
+				"pais": "ENG",
+				"cartel": "8-1-0",
+				"nascimento": 1999,
+				"mes": 12,
+				"perfil": "potencia+ cardio+",
+				"nocautes": 5,
+				"finalizacoes": 1,
+				"bio": [
+					"Inglês da Manchester Top Team que perdeu por decisão no Contender Series 2026, mas recebeu contrato pelo desempenho na luta."
+				],
+				"ufc": "callum-connor",
+				"altura": 184,
+				"envergadura": 187
+			},
+			{
+				"nome": "George",
+				"sobrenome": "Staines",
+				"apelido": "Saint",
+				"pais": "ENG",
+				"cartel": "9-0-0",
+				"nascimento": 2000,
+				"mes": 9,
+				"perfil": "queda+",
+				"nocautes": 2,
+				"finalizacoes": 2,
+				"bio": [
+					"Inglês invicto de Hull vindo do Cage Warriors, autor do primeiro nocaute com slam da história do Contender Series."
+				],
+				"ufc": "george-staines"
 			}
 		],
 		"M66": [
@@ -12205,6 +12412,22 @@
 					"chute_alto",
 					"direto"
 				]
+			},
+			{
+				"nome": "Ian",
+				"sobrenome": "Escuza",
+				"apelido": "El Especimen",
+				"pais": "PER",
+				"cartel": "8-0-0",
+				"nascimento": 1996,
+				"mes": 4,
+				"perfil": "potencia++",
+				"nocautes": 6,
+				"finalizacoes": 2,
+				"bio": [
+					"Peruano invicto de Lima, revelado no Inka FC, que venceu em 32 segundos no Contender Series 2026 e ganhou contrato com o UFC."
+				],
+				"ufc": "ian-escuza"
 			}
 		],
 		"M61": [
@@ -14048,6 +14271,24 @@
 				"envergadura": 173,
 				"estilo2": "kickboxing",
 				"peso_ficha": 61.2
+			},
+			{
+				"nome": "Mateus",
+				"sobrenome": "Soares",
+				"apelido": "I'm Ready",
+				"pais": "BRA",
+				"cartel": "12-2-0",
+				"nascimento": 2004,
+				"mes": 5,
+				"perfil": "potencia++",
+				"nocautes": 10,
+				"finalizacoes": 1,
+				"bio": [
+					"Carioca de 22 anos que vinha do LFA e nocauteou em 63 segundos no Contender Series 2026, garantindo contrato com o UFC."
+				],
+				"ufc": "mateus-soares",
+				"altura": 165,
+				"envergadura": 169
 			}
 		],
 		"M57": [
@@ -15243,6 +15484,21 @@
 				"envergadura": 160,
 				"ufcstats": "bf60dd3256801649",
 				"peso_ficha": 56.7
+			},
+			{
+				"nome": "Christian",
+				"sobrenome": "Natividad",
+				"apelido": "The Hawaiian Punch",
+				"pais": "USA",
+				"cartel": "10-0-0",
+				"nascimento": 1996,
+				"mes": 12,
+				"perfil": "potencia+",
+				"nocautes": 4,
+				"bio": [
+					"Peso-mosca havaiano invicto vindo do LFA, nocauteou com golpe no corpo no Contender Series 2026 e ganhou contrato com o UFC."
+				],
+				"ufc": "christian-natividad"
 			}
 		],
 		"F52": [
@@ -16364,6 +16620,24 @@
 				"ufcstats": "02bb48869eb7ac8f",
 				"peso_ficha": 52.2,
 				"perfil": "maos+ finalizacao+ def_queda+ cardio+ defesa-"
+			},
+			{
+				"nome": "Aieza",
+				"sobrenome": "Bertolso",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "8-0-0",
+				"nascimento": 2001,
+				"mes": 8,
+				"estilo": "mma",
+				"estilo2": "bjj",
+				"perfil": "finalizacao++ queda+",
+				"nocautes": 1,
+				"finalizacoes": 5,
+				"bio": [
+					"Brasileira invicta, campeã peso-palha do LFA, que finalizou no primeiro round do Contender Series 2026 e ganhou contrato com o UFC."
+				],
+				"ufc": "aieza-bertolso"
 			}
 		],
 		"F57": [
@@ -18670,6 +18944,20 @@
 				"ufcstats": "b1e5bcaad32a3cac",
 				"peso_ficha": 61.2,
 				"perfil": "por_cima-"
+			},
+			{
+				"nome": "Alex",
+				"sobrenome": "Apodaca",
+				"apelido": "",
+				"pais": "USA",
+				"cartel": "4-1-0",
+				"nascimento": 1994,
+				"mes": 6,
+				"perfil": "cardio+",
+				"bio": [
+					"Peso-galo de Denver, treina na Tiger Beetle e venceu Bella Mir por decisão no Contender Series 2026 para ganhar contrato com o UFC."
+				],
+				"ufc": "alex-apodaca"
 			}
 		]
 	}

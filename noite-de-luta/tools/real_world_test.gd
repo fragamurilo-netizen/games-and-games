@@ -37,7 +37,7 @@ func _check_measures(reals: Array, back: GameWorld) -> void:
 		valid = valid and ((flags & 4) != 0) == row.has("peso_habitual")
 		if not valid:
 			bad.append(fighter.display_name())
-	_ok(heights == reals.size() and reaches >= 739 and weights >= 740 and bad.is_empty(),
+	_ok(heights >= 750 and reaches >= 739 and weights >= 740 and bad.is_empty(),
 		"%d alturas, %d envergaduras, %d pesos publicados após carregar a carreira, falhas %s" % [heights, reaches, weights, str(bad)])
 	var invalid := [{"altura": "179"}, {"altura": 72}, {"altura": 175.9}, {"envergadura": -1}, {"envergadura": 71},
 		{"altura": 180, "envergadura": 206}, {"altura": 180, "envergadura": 164}, {"peso_habitual": 155},

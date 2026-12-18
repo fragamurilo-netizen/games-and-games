@@ -211,6 +211,13 @@ func _profiles(w: GameWorld, real: Fighter, fake: Fighter) -> void:
 		for row: Dictionary in RealWorld.doc().categorias[div]:
 			active[RealPhotos.slug(row.nome, row.sobrenome)] = true
 	var order := RealPhotos.wanted(false)
+	# Aposentados recentes do arquivo ainda sem estudo de retrato ("sem_estudo"): como os
+	# regionais, ficam com o rosto gerado até a foto chegar ao aparelho.
+	var no_study := {}
+	var legends: Dictionary = DataDB._load("res://data/world/historia_real.json").get("lendas", {})
+	for lk: String in legends:
+		if bool(legends[lk].get("sem_estudo", false)):
+			no_study[RealPhotos.slug(String(legends[lk].n), String(legends[lk].s))] = true
 	var champions := {}
 	for group: Array in RealWorld.doc().categorias.values():
 		champions[RealPhotos.slug(group[0].nome, group[0].sobrenome)] = true
@@ -223,6 +230,8 @@ func _profiles(w: GameWorld, real: Fighter, fake: Fighter) -> void:
 		var key := RealPhotos.slug(row[0], row[1])
 		var study := RealPhotos.profile(key)
 		var url := RealPhotos.official_url(key)
+		if no_study.has(key) and study.is_empty():
+			continue
 		if study.is_empty() or (url == "" and active.has(key)):
 			missing.append(key)
 		for part: String in ["fs", "es", "ns", "mt", "bw", "cn", "ex"]:
@@ -246,7 +255,7 @@ func _profiles(w: GameWorld, real: Fighter, fake: Fighter) -> void:
 		var key := RealPhotos.slug(f.first, f.last)
 		# Regional, ONE e promessa sem estudo de retrato: o rosto é o gerado pela vaga.
 		# A foto do aparelho entra por cima quando existe. Não pode mudar sozinho.
-		if (f.vida.has("liga_real") or f.vida.has("promessa")) and RealPhotos.profile(key).is_empty():
+		if (f.vida.has("liga_real") or f.vida.has("promessa") or no_study.has(key)) and RealPhotos.profile(key).is_empty():
 			if look != f.look or hash(f.look) != before:
 				missing.append([key, "regional mudou sem estudo"])
 			regional += 1

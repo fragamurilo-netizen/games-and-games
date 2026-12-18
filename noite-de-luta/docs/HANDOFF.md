@@ -1,5 +1,19 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 161 de 18/12/2026 — CagePulse MMA 3.43.0 (versionCode 189) — Mundo real completo nas ligas, aposentados de 2023 a 2026 e o elenco do UFC mais limpo
+
+- Elenco UFC: o fundo atrás do campeão deixou as três faixas pretas em degrau. `UfcRosterScreen._stage_plate` desenha a placa recortada à direita com degradês suaves (esquerda, topo, base e borda direita) e um brilho quente atrás do lutador; os degradês ficam em cache (`_fade`).
+- Elenco UFC: as últimas lutas viraram quadradinhos com letra branca (`AthleteKit.result_square`): V verde, D vermelho e E cinza, a mais recente à direita. O "?" explica.
+- Fotos: "Baixar fotos" (Ajustes, galeria e retrato) abre `PhotoProgress`, uma janela com barra, "N de M · X salvas" e os botões Parar e Seguir jogando; no fim mostra quantas chegaram e quantas faltaram. Baixar uma foto só segue com o aviso de sempre.
+- Elenco regional (`elenco_regional.json`): +168 atletas com cartel até 17/12/2026 em 21 casas que estavam sem elenco (EFC, Eternal, Hex, RCC, Fight Nights, FEN, Superior, Caged Steel, Clan Wars, We Love MMA, FightStar, WWFC, Fury FC, Tuff-N-Uff, Cage Titans, UWC Mexico, Unified, Shooto Brasil, Thunder Fight, Future FC e SFT) e reforço em CFFC, Lux, Levels e DEEP. Campeões marcados quando a fonte confirma. Montado por fora (Sherdog, Wikipedia, sites das ligas, imprensa) e conferido contra o elenco atual: nenhum nome repetido.
+- Ficaram sem elenco novo: Road FC e Alash Pride (cota de pesquisa acabou), Full Metal Dojo (sem eventos de MMA desde dez/2024). Fracas por falta de dado: Clan Wars (quase tudo amador), WWFC (parada desde mar/2025), Superior (sem evento em 2026).
+- UFC: voltaram 17 dos 20 estreantes de dezembro, agora com a foto oficial em `fotos_ufc.json` (rosto provisório até o estudo). Douglas Lapa, Preston LaGrange e Tom Pagliarulo seguem fora: o site do UFC recusou a página deles.
+- Medidas dos estreantes: altura e envergadura de 8 deles saem do perfil oficial no site do UFC e entram em `tools/medidas_reais.tsv`. Os outros 9 não têm medida publicada lá, então ficam sem altura e a simulação estima. `medidas_reais.py` aceita ficha vazia e o `real_world_test` cobra 750 alturas publicadas em vez de todas.
+- Aposentadorias passam a sair de `tools/historia_real/aposentadorias.json`, aplicado por `tools/historia_build.py --real` (antes estavam só no JSON gerado e se perderiam ao regerar). Entram 40 aposentados de 2023 a 2026 como lendas do arquivo (Fedor, Poirier, Chiesa, Swanson, Barboza, Erosa, Angela Lee, Kanna Asakura e outros), com cartel, porta aberta ou definitiva e motivo. Cartel de quem voltou em 2026 atualizado: McGregor 22-7, Garbrandt 15-8, dos Anjos 32-18, Junior dos Santos 23-11, Ngannou 19-3, Nate Diaz 21-14, Benson Henderson 30-13, Ronda Rousey 13-2.
+- As 40 lendas novas ainda não têm estudo de retrato: levam `sem_estudo` e ficam com o rosto gerado, como os regionais (`real_photos_test` aceita).
+- FightHub não entrou nas fontes de foto: os termos proíbem copiar a base "by automated means" e não dizem de quem são as fotos. Só com autorização deles.
+- Testes: check_scripts 643 sem erro, world_fingerprint igual, real_photos_test, portrait_standard_test, real_photo_gallery_test, historico_real_probe e reality_test sem falha. Não testado em aparelho Android.
+
 ## Rodada 160 de 18/12/2026 — CagePulse MMA 3.42.0 (versionCode 188) — Eventos com cartaz de luta, caixa de entrada e Início mais enxutos
 
 - Fase 1 do `docs/PLANO_REDESENHO.md`, item Eventos. Cada evento da lista virou um cartaz no estilo ufc.com.br: `NightHero.strip` põe os dois lutadores da luta principal recortados nas cores do canto, nome do evento, "SOBRENOME vs SOBRENOME" e os cartéis; sem luta principal mostra "Sem luta principal" em laranja.
