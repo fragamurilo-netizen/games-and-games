@@ -446,6 +446,8 @@ var tie_owner := -1 # Quem ganhou a pegada conserva o controle até a inversão 
 var top := -1
 var gpos := ""
 var judges: Array = []
+## Semente da comissão: a percepção de cada juiz em cada round sai dela, sem gastar o sorteio da luta.
+var _judge_seed := 0
 var ref_stop := 1.0
 var cards: Array = [[], [], []]
 ## Mundo real (KSW): quem perdeu o peso começa o 1º round com 1 ponto a menos.
@@ -505,6 +507,19 @@ const STYLE_TEMPO := {
 }
 var _style: Array[Vector3] = [Vector3.ONE, Vector3.ONE]
 var _mass_recovery := 0.0
+## Ajuste fino do nocaute por categoria, só no motor (o "ko" de mma.json também molda a potência
+## dos lutadores gerados): o meio-pesado nocauteia quase tanto quanto o pesado (45% contra 47% no
+## UFC) e as mulheres do mosca ao pena nocauteiam menos do que o motor dava. Ver
+## tools/sim_realism_probe.gd.
+const KO_TUNE := {"M93": 1.03, "F57": 0.93, "F61": 0.96, "F66": 0.93}
+## Volume de quedas pela massa da dupla: no UFC o peso-mosca tenta 7,5 quedas por luta e o pesado
+## 3,7 (cada mergulho custa mais caro em quem carrega 110 kg). Sem isso o pesado tentava tanto
+## quanto o mosca e todo mundo tentava o dobro do MMA de verdade.
+var _shot_scale := 1.0
+const SHOT_VOLUME := 0.68
+## Finalização tentada: no UFC sai perto de uma tentativa por luta no mosca e meia no pesado, e
+## quase uma em quatro vira finalização. O motor tentava o dobro e acertava a metade.
+const SUB_VOLUME := 0.72
 # Memória do atacante, antes de escolher o próximo golpe ou a entrada.
 var _denied: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _counter_risk := [0.0, 0.0]
@@ -608,7 +623,7 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	# A colisão já considera a massa. Com mais ações por minuto,
 	# reduza o bônus adicional das categorias acima da referência.
 	var category := float(opts.get("ko", 1.0)) - 1.0
-	ko_factor = 1.0 + category * (0.19 if category > 0.0 else 0.5)
+	ko_factor = (1.0 + category * (0.19 if category > 0.0 else 0.5)) * float(KO_TUNE.get(fa.division, 1.0))
 	plans = [FightPlan.suggest(fa, fb), FightPlan.suggest(fb, fa)]
 	tells = [FightTells.of(fa), FightTells.of(fb)]
 	_reread()
@@ -659,6 +674,7 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	# Custo de recuperar a base em lutas mais pesadas, pela massa real
 	# da dupla naquela noite. Não depende do rótulo da categoria.
 	_mass_recovery = clampf((0.5 * (float(night_mass[0]) + float(night_mass[1])) - 84.0) / 30.0, 0.0, 1.0)
+	_shot_scale = SHOT_VOLUME * lerpf(1.0, 0.45, smoothstep(57.0, 115.0, 0.5 * (float(night_mass[0]) + float(night_mass[1]))))
 	_mass_edge = clampf(16.0 * (float(night_mass[0]) - float(night_mass[1])) / (float(night_mass[0]) + float(night_mass[1])), -1.0, 1.0)
 	_span_edge = clampf((fa.reach_cm - fb.reach_cm) / 20.0, -1.0, 1.0)
 	_height_edge = clampf((fa.height_cm - fb.height_cm) / 16.0, -1.0, 1.0)
@@ -681,7 +697,8 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 			"calf": 0.0, "swell": 0.0, "edema": 0.0, "shock": 0.0, "guard_load": 0.0,
 			"marks": [0.0, 0.0, 0.0, 0.0], "winded": 0.0, "sting": 0.0, "flurry": 0.0,
 			"flows": [0.0, 0.0, 0.0, 0.0], "sites": [0.0, 0.0, 0.0, 0.0], "source": 0, "peak": 0.0, "trend": [0], "seen": {}, "effort": 0.0, "guard_zone": "", "guard_read": 0.0, "total": _blank_stats()})
-	judges = FightJudges.panel(hash([r.state, fa.id, fb.id, "comissao"]))
+	_judge_seed = hash([r.state, fa.id, fb.id, "comissao"])
+	judges = FightJudges.panel(_judge_seed)
 	# Árbitro: uns param cedo, outros deixam trabalhar.
 	ref_stop = rng.randf_range(0.75, 1.3)
 
@@ -1224,6 +1241,17 @@ func _shot_window(i: int, linked: bool) -> float:
 	return drive * maxf(0.31, 1.0 - cost)
 
 
+## Quem vive de queda segura o volume (o wrestler de elite tenta cinco, seis por luta); quem
+## quase não sabe derrubar arrisca ainda menos.
+func _shot_bias(i: int) -> float:
+	return lerpf(0.7, 1.75, smoothstep(40.0, 80.0, _at(i, "queda")))
+
+
+## O especialista em finalização caça mais do que a média; quem não sabe pegar quase não tenta.
+func _sub_bias(i: int) -> float:
+	return lerpf(0.7, 1.7, smoothstep(45.0, 85.0, _at(i, "finalizacao")))
+
+
 func _tick_standing(dt: float) -> void:
 	# Distância: quem controla o espaço leva a luta para a sua.
 	var want := [_wanted_distance(0), _wanted_distance(1)]
@@ -1298,7 +1326,7 @@ func _tick_standing(dt: float) -> void:
 				intent *= 1.35
 			elif lean < -10.0:
 				intent *= 0.62
-		if rng.randf() < intent * dt / 8.1:
+		if rng.randf() < intent * _shot_scale * _shot_bias(i) * dt / 8.1:
 			_takedown(i, false)
 			return
 	# Clinch
@@ -2400,7 +2428,7 @@ func _head_hit(att: int, kind: String, dmg: float, counter: bool, quality: float
 		_bleeding(d, dmg, kind)
 	if narrate or reel != null:
 		_beat("golpe", att, {"k": kind, "z": "head", "hit": true, "dmg": dmg, "quality": quality, "ctr": counter})
-	var rock_p := clampf((shock - 0.64) * 0.5, 0.0, 0.6)
+	var rock_p := clampf((shock - 0.64) * 0.5 * _round_danger(), 0.0, 0.6)
 	if rng.randf() < rock_p:
 		# Perda de consciência depende do choque, do queixo e do dano acumulado.
 		# Coragem não protege o cérebro; continua influindo na recuperação e resistência.
@@ -2447,6 +2475,16 @@ func _head_hit(att: int, kind: String, dmg: float, counter: bool, quality: float
 		_log(att, "golpe" if dmg < 1.0 else "forte", _hit_text(att, kind, "head", dmg, counter))
 	_check_tko(att)
 	return true
+
+
+## O primeiro round é o mais perigoso: os dois chegam inteiros, com a potência toda e sem ainda
+## ter lido o outro. No UFC metade dos fins sai no primeiro round, um terço no segundo e o resto
+## no terceiro; em cinco rounds, 35/30/18/10/7. O dano acumulado já pesa nos rounds de depois.
+const ROUND_DANGER := [1.75, 0.95, 0.7, 0.62, 0.55]
+
+
+func _round_danger() -> float:
+	return float(ROUND_DANGER[clampi(round_no - 1, 0, ROUND_DANGER.size() - 1)])
 
 
 ## Parada do árbitro: balançado e apanhando sem responder.
@@ -2806,7 +2844,7 @@ func _tick_clinch(dt: float) -> void:
 		if i == dom:
 			intent *= (1.0 + 0.42 * tie_edge) * (1.32 if grip == "cintura" else 1.0)
 		intent *= _shot_window(i, false) * (1.0 + 0.5 * _tr(i, "throws") + 0.3 * _tr(i, "cage"))
-		if rng.randf() < intent * (1.3 if i == dom else 0.7):
+		if rng.randf() < intent * _shot_scale * _shot_bias(i) * (1.3 if i == dom else 0.7):
 			_takedown(i, true)
 			return
 	# Golpes curtos
@@ -2939,7 +2977,7 @@ func _tick_ground(dt: float) -> void:
 			0:
 				# Quem bate por cima também aproveita as costas e a montada: o adversário que vira
 				# para fugir dos socos entrega o pescoço (o mata-leão do wrestler de controle).
-				if gpos in ["costas", "montada"] and rng.randf() < (0.2 if gpos == "costas" else 0.07) + 0.05 * (_tr(tp, "ride") + _tr(tp, "back")):
+				if gpos in ["costas", "montada"] and rng.randf() < ((0.2 if gpos == "costas" else 0.07) + 0.05 * (_tr(tp, "ride") + _tr(tp, "back"))) * SUB_VOLUME * _sub_bias(tp):
 					_sub_attempt(tp, _pick_sub(tp, true))
 					return
 				for _k in rng.randi_range(1, 3):
@@ -2949,7 +2987,7 @@ func _tick_ground(dt: float) -> void:
 				if rng.randf() < 0.14:
 					_advance(tp)
 			1:
-				if _can_sub_from_top() and rng.randf() < 0.16 + 0.05 * (_tr(tp, "back") + _tr(tp, "legs")):
+				if _can_sub_from_top() and rng.randf() < (0.16 + 0.05 * (_tr(tp, "back") + _tr(tp, "legs"))) * SUB_VOLUME * _sub_bias(tp):
 					_sub_attempt(tp, _pick_sub(tp, true))
 				else:
 					_advance(tp)
@@ -2971,14 +3009,14 @@ func _tick_ground(dt: float) -> void:
 			1:
 				if gpos in ["guarda", "meia"]:
 					# Quem joga de perna entra no pé do outro em vez de raspar.
-					if rng.randf() < 0.25 * _tr(bt, "legs"):
+					if rng.randf() < 0.25 * _tr(bt, "legs") * SUB_VOLUME * _sub_bias(bt):
 						_sub_attempt(bt, _pick_sub(bt, false, true))
 					else:
 						_sweep(bt)
 				else:
 					_recover(bt)
 			2:
-				if gpos in ["guarda", "meia"] and rng.randf() < 0.22 + 0.12 * _tr(bt, "guard") + 0.08 * _tr(bt, "legs"):
+				if gpos in ["guarda", "meia"] and rng.randf() < (0.22 + 0.12 * _tr(bt, "guard") + 0.08 * _tr(bt, "legs")) * SUB_VOLUME * _sub_bias(bt):
 					_sub_attempt(bt, _pick_sub(bt, false))
 				else:
 					_recover(bt)
@@ -3304,7 +3342,7 @@ func _sub_attempt(i: int, sid: String, announced: bool = false, depth: int = 0) 
 	bonus += pin_edge * (0.06 if i == top else -0.055)
 	if top >= 0 and _pin_owner == top and _pin_position == gpos:
 		bonus += _hip_space * (-0.046 if i == top else 0.038)
-	var p_lock := clampf(0.23 - squeeze_fatigue * 0.08 + (off - dfn) / 130.0 + bonus + (1.0 - float(s[o]["st"])) * 0.15 + float(s[o]["rock"]) * 0.25, 0.03, 0.75)
+	var p_lock := clampf((0.33 - squeeze_fatigue * 0.08 + (off - dfn) / 130.0 + bonus + (1.0 - float(s[o]["st"])) * 0.15 + float(s[o]["rock"]) * 0.25) * lerpf(1.0, _round_danger(), 0.5), 0.03, 0.78)
 	_spend(i, 0.018)
 	if rng.randf() >= p_lock:
 		if narrate or reel != null:
@@ -3324,7 +3362,7 @@ func _sub_attempt(i: int, sid: String, announced: bool = false, depth: int = 0) 
 		_beat("fin", i, {"sub": sid, "lock": true, "chain": depth})
 	if not announced:
 		_log(i, "fin", "%s encaixa um%s %s!" % [f[i].short_name(), art, name])
-	var p_tap := clampf(0.32 - squeeze_fatigue * 0.12 + (off - dfn) / 120.0 + (1.0 - float(s[o]["st"])) * 0.2 + float(s[o]["rock"]) * 0.25 - _at(o, "coracao") / 900.0, 0.06, 0.85)
+	var p_tap := clampf(0.52 - squeeze_fatigue * 0.12 + (off - dfn) / 120.0 + (1.0 - float(s[o]["st"])) * 0.2 + float(s[o]["rock"]) * 0.25 - _at(o, "coracao") / 900.0, 0.06, 0.85)
 	# A briga pela finalização vem em etapas: quem ataca ajusta e aperta, quem defende briga com
 	# as mãos. Quanto mais fundo e quanto mais teimoso quem está preso, mais longa a briga.
 	var squeezes := 2 + int(_at(o, "coracao") > 72.0)
@@ -3458,30 +3496,40 @@ func _score_round() -> void:
 	if whole_fight():
 		return
 	var rs: Array = round_stats.back()
-	# Impacto efetivo primeiro. Controle só desempata quando ninguém leva vantagem
-	# perceptível no ataque; o relógio da guarda fechada sozinho não vale um 10–8.
+	# Impacto efetivo primeiro, pela proporção entre os dois (o round 30 a 10 é tão claro quanto o
+	# 60 a 20); agressividade e controle só pesam no round que ninguém levou no ataque. Cada juiz
+	# vê o round do seu lugar na grade: no apertado os três discordam (no UFC, perto de uma decisão
+	# em cada seis é dividida), no claro não. Round 10-10 quase não existe (menos de 1%). O 10-8
+	# pede domínio de verdade e perigo (knockdown, finalização encaixada ou surra): perto de um
+	# round em vinte. Calibrado com tools/sim_realism_probe.gd.
 	for j in 3:
 		var jd: Dictionary = judges[j]
 		var impact := [_judge_impact(rs[0], jd), _judge_impact(rs[1], jd)]
-		var diff := float(impact[0]) - float(impact[1])
-		if absf(diff) <= 0.45 * float(jd["noise"]):
+		var x := log((float(impact[0]) + 1.0) / (float(impact[1]) + 1.0))
+		if absf(x) < 0.25:
 			var attempts := int(rs[0]["sig_att"]) - int(rs[1]["sig_att"]) + int(rs[0]["td_att"]) - int(rs[1]["td_att"])
-			if absi(attempts) > 2:
-				diff = attempts * float(jd["ag"])
-			elif absf(float(rs[0]["ctrl"]) - float(rs[1]["ctrl"])) > 5.0:
-				diff = float(rs[0]["ctrl"]) - float(rs[1]["ctrl"])
+			x += attempts * float(jd["ag"]) * 0.014 + clampf((float(rs[0]["ctrl"]) - float(rs[1]["ctrl"])) / 30.0, -1.0, 1.0) * 0.05
+		x += _judge_view(j, 0.0) * 0.33 * float(jd["noise"])
 		var card := [10, 10]
-		if not is_zero_approx(diff):
-			var winner := 0 if diff > 0.0 else 1
+		if absf(x) >= 0.01:
+			var winner := 0 if x > 0.0 else 1
 			var loser := 1 - winner
 			var lead := float(impact[winner]) - float(impact[loser])
-			var dominant := lead >= 7.0 and float(impact[winner]) > 2.5 * float(impact[loser])
-			var threat := int(rs[winner]["kd"]) > 0 or int(rs[winner]["sub_lock"]) >= 2
-			card[loser] = 8 if dominant and (threat or float(rs[winner]["dmg"]) >= 10.0) else 9
+			var dominant := lead >= 21.0 and float(impact[winner]) > 4.5 * maxf(0.5, float(impact[loser]))
+			var threat := int(rs[winner]["kd"]) > 0 or int(rs[winner]["sub_lock"]) >= 2 or float(rs[winner]["dmg"]) >= 21.0
+			card[loser] = 8 if dominant and threat else 9
 		if (cards[j] as Array).is_empty():
 			for i in 2:
 				card[i] -= int(miss_point[i])
 		cards[j].append(card)
+
+
+## Como o juiz `j` enxerga o round (normal centrada em zero). Sorteio próprio da comissão: o
+## resultado da luta não muda por causa da papeleta, só a papeleta.
+func _judge_view(j: int, extra: float) -> float:
+	var jr := RandomNumberGenerator.new()
+	jr.seed = hash([_judge_seed, round_no, j, extra])
+	return jr.randfn(0.0, 1.0)
 
 
 func finalize() -> Dictionary:
@@ -3499,7 +3547,7 @@ func finalize() -> Dictionary:
 		if whole_fight():
 			# Aplicar o mesmo critério de impacto aos totais; não somar papeletas de rounds.
 			var jd: Dictionary = judges[j]
-			var dj := _judge_impact(s[0]["total"], jd) - _judge_impact(s[1]["total"], jd)
+			var dj := _judge_impact(s[0]["total"], jd) - _judge_impact(s[1]["total"], jd) + _judge_view(j, 1.0) * float(jd["noise"]) * 0.6
 			if absf(dj) > 0.6 * float(jd["noise"]):
 				pick = 0 if dj > 0.0 else 1
 			ballots.append(pick)
