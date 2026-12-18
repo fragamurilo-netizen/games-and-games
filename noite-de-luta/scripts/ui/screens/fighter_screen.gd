@@ -31,8 +31,6 @@ func refresh() -> void:
 	UIManager.refresh_chrome()
 	var c := reset()
 	c.add_child(_header(w, f))
-	var edit := UIKit.menu_row("palette", I18n.t("Editar lutador"), I18n.t("Só vale nesta carreira"), _open_career_editor.bind(w, f.id))
-	c.add_child(UIKit.menu_group([edit]))
 	if not f.retired and int(w.champions.get(f.division, -1)) == f.id:
 		var standing := "Campeã de " if f.is_female() else "Campeão de "
 		standing += Matchmaker.division_name(f.division)
@@ -209,7 +207,12 @@ func _header_body(w: GameWorld, f: Fighter, card: VBoxContainer) -> void:
 	var pb := UIKit.button("Foto", "TextButton", func(): _photo_menu(f), "user")
 	pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	srow.add_child(pb)
-	var btns: Array = [fb, lb, pb]
+	# 3.36: editar fica junto das outras ações da ficha (era uma linha de menu solta embaixo do topo).
+	var eb := UIKit.button(I18n.t("Editar"), "TextButton", _open_career_editor.bind(w, f.id), "gear")
+	eb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	eb.tooltip_text = I18n.t("Editar lutador · só vale nesta carreira")
+	srow.add_child(eb)
+	var btns: Array = [fb, lb, pb, eb]
 	if RealPhotos.has_photo(f, w):
 		var cb := UIKit.button(I18n.t("Recortar"), "TextButton", func(): _adjust_crop(f), "user")
 		cb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -800,14 +803,32 @@ func _night_card(f: Fighter) -> Control:
 	return UIKit.card_panel(card)
 
 
+## Um número grande centrado com a legenda em versalete embaixo.
+static func _big_stat(value: String, caption: String, color: Color) -> Control:
+	var v := UIKit.vbox(-4)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var l := UIKit.label(value, "Big")
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if color.a > 0.0:
+		l.add_theme_color_override(&"font_color", UIColors.ink(color))
+	v.add_child(l)
+	var c := UIKit.label(caption.to_upper(), "Caps")
+	c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(c)
+	return v
+
+
 func _carreira(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	var r := f.record
 	var sum := UIKit.card("Card", UITokens.S1)
 	sum.add_child(UIKit.label("Cartel profissional", "Section"))
+	# 3.36: o cartel em número de placar, como o topo da ficha.
 	var g := UIKit.hbox(0)
-	g.add_child(UIKit.stat_tile(str(int(r["w"])), "Vitórias", UIColors.GREEN))
-	g.add_child(UIKit.stat_tile(str(int(r["l"])), "Derrotas", UIColors.RED))
-	g.add_child(UIKit.stat_tile(str(int(r["d"])), "Empates"))
+	g.add_child(_big_stat(str(int(r["w"])), "Vitórias", UIColors.GREEN))
+	g.add_child(VSeparator.new())
+	g.add_child(_big_stat(str(int(r["l"])), "Derrotas", UIColors.RED))
+	g.add_child(VSeparator.new())
+	g.add_child(_big_stat(str(int(r["d"])), "Empates", Color(0, 0, 0, 0)))
 	sum.add_child(g)
 	var activity := FightJourney.recent(f, w.week + 1)
 	if activity.count > 0:

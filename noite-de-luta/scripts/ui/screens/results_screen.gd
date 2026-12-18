@@ -32,7 +32,7 @@ func refresh() -> void:
 	c.add_child(UIKit.segment(items, str(_wk), func(k: String):
 		_wk = int(k)
 		refresh()))
-	c.add_child(UIKit.button("CagePulse TV", "InkButton", func(): UIManager.push("highlights")))
+	c.add_child(UIKit.menu_group([UIKit.menu_row("play", "CagePulse TV", "Os melhores momentos da semana", func(): UIManager.push("highlights"))]))
 	var evs := Calendar.events_in_week(w, _wk)
 	# Uma fila para a semana inteira (não uma por evento). Monta primeiro o que cabe
 	# na tela; retornar rolado reconstrói tudo antes de restaurar a posição.
@@ -72,88 +72,175 @@ static func _winner(b: Bout) -> int:
 	return id if id >= 0 and b.has(id) else -1
 
 
-func _bulletin(w: GameWorld, b: Bout, s: Dictionary) -> Control:
-	var panel := PanelContainer.new()
-	panel.theme_type_variation = &"RowPanel"
-	_studio().apply_scope(panel, s)
+## 3.36: cada luta num cartão de confronto, como o card do evento: o corner vermelho à esquerda e o
+## azul à direita, cada um com o rosto, o ranking, o nome em duas linhas e o cartel; no meio, o
+## método grande e o round. Quem perdeu fica apagado; quem ganhou leva o quadradinho V e a setinha do
+## ranking. Luta de cinturão sai na faixa preta. O replay é um link pequeno no pé, não um botão largo.
+func _bulletin(w: GameWorld, b: Bout, _s: Dictionary) -> Control:
+	var title := b.title
+	var build := func(body: VBoxContainer) -> void: _versus(w, b, body)
+	var panel: PanelContainer
+	if title:
+		panel = UIKit.ink_card(build, 8)
+	else:
+		var card := UIKit.card("Card", 8)
+		build.call(card)
+		panel = UIKit.card_panel(card)
 	panel.set_meta(&"studio_bout", b.id)
-	var body := UIKit.vbox(5)
-	panel.add_child(body)
+	return panel
+
+
+func _versus(w: GameWorld, b: Bout, body: VBoxContainer) -> void:
 	var meta: Array[String] = []
-	if b.main_event: meta.append(I18n.t("Luta principal"))
+	if b.title: meta.append(I18n.t("Cinturão"))
+	elif b.main_event: meta.append(I18n.t("Luta principal"))
 	meta.append(Matchmaker.division_short(b.division))
 	meta.append(I18n.t("%d rounds") % b.rounds)
 	var rematch := EventKit.rematch_text(w, b)
 	if rematch != "": meta.append(rematch)
 	if not (b.weigh.get("missed", []) as Array).is_empty(): meta.append(I18n.t("Peso combinado"))
 	var tag := EventKit.bout_tag(w, b)
-	if String(tag[0]) != "": meta.append(String(tag[0]))
-	body.add_child(UIKit.label(" · ".join(meta), "Caps", true))
+	if String(tag[0]) != "" and not b.title: meta.append(String(tag[0]))
+	var head := UIKit.label(" · ".join(meta).to_upper(), "Caps", true)
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if b.title:
+		head.add_theme_color_override(&"font_color", ChampBelt.GOLD)
+	body.add_child(head)
 	var winner := _winner(b)
-	for i in 2:
-		var fid := b.a if i == 0 else b.b
-		var f := w.fighter(fid)
-		if f == null: continue
-		# 3.36: o lutador numa linha de lista (foto, nome, país · ranking · cartel, setinha e o
-		# quadradinho do resultado), sem a caixa de botão em volta de cada nome.
-		var row := UIKit.hbox(10)
-		var stripe := ColorRect.new()
-		stripe.color = UIColors.CORNER_RED if i == 0 else UIColors.CORNER_BLUE
-		stripe.custom_minimum_size.x = 4
-		stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(stripe)
-		row.add_child(FightKit.portrait(w, f, 48))
-		var copy := UIKit.vbox(0)
-		copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		copy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var nm := UIKit.label(f.display_name(), "H3")
-		nm.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		copy.add_child(nm)
-		copy.add_child(UIKit.label("%s · %s · %s" % [f.nation, w.rank_text(f), f.record_text()], "Muted"))
-		row.add_child(copy)
-		# 3.35: depois da noite, a setinha de quanto ele andou no ranking (só na semana mais nova:
-		# a comparação é com o ranking de antes da última virada).
-		if _wk >= w.week - 1:
-			var mv := AthleteKit.rank_move(w, f, 20)
-			if mv != null:
-				row.add_child(mv)
-		if winner == fid:
-			row.add_child(AthleteKit.result_square("V", 40))
-		elif winner >= 0:
-			row.add_child(AthleteKit.result_square("D", 40))
-		var line := UIKit.tap_row(row, UIManager.push.bind("fighter", {"id":fid}), "RowPanel")
-		# O estilo do boletim desenha caixa em volta das linhas; aqui fica só o filete de baixo.
-		var flat := StyleBoxFlat.new()
-		flat.bg_color = Color(0, 0, 0, 0)
-		flat.border_color = Color(0.5, 0.5, 0.5, 0.18) if i == 0 else Color(0, 0, 0, 0)
-		flat.border_width_bottom = 1
-		flat.content_margin_top = 6
-		flat.content_margin_bottom = 6
-		line.add_theme_stylebox_override(&"panel", flat)
-		var tap := line.get_node_or_null("Tap") as Button
-		if tap != null:
-			tap.accessibility_name = I18n.t("Ficha") + ": " + f.display_name() + (" · " + I18n.t("Vitória") if winner == fid else "")
-			tap.tooltip_text = tap.accessibility_name
-		line.set_meta(&"studio_fighter", fid)
-		line.set_meta(&"studio_won", winner == fid)
-		body.add_child(line)
 	var method := String(b.result.get("method", ""))
-	var detail := AthleteKit.method_text(String(b.result.get("detail", "")), method)
-	if Report.voided(b): detail = I18n.t("Sem resultado")
-	elif winner < 0: detail = I18n.t("Empate")
+	var row := UIKit.hbox(6)
+	row.add_child(_corner(w, b.a, winner, false))
+	# O miolo: o método em letra grande e o round com o tempo embaixo.
+	var mid := UIKit.vbox(-2)
+	mid.custom_minimum_size = Vector2(78, 0)
+	mid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var big := UIKit.label(_method_short(b, method, winner), "H2")
+	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	big.add_theme_color_override(&"font_color", UIColors.L_RED if winner >= 0 else UIColors.MUTED)
+	mid.add_child(big)
 	var rd := int(b.result.get("round", b.rounds))
 	var tm := float(b.result.get("time", 300.0))
 	if method in ["DEC", "EMP"]: rd = b.rounds; tm = 300.0
-	var score := UIKit.label("R%d  ·  %s  ·  %s" % [rd, Fmt.elapsed(tm), detail], "Small", true)
-	_studio().number(score, s)
-	score.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	body.add_child(score)
+	var when := UIKit.label("R%d · %s" % [rd, Fmt.elapsed(tm)], "Caps")
+	when.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mid.add_child(when)
+	row.add_child(mid)
+	row.add_child(_corner(w, b.b, winner, true))
+	body.add_child(row)
+	# O pé: como acabou, os juízes e o replay.
+	var detail := AthleteKit.method_text(String(b.result.get("detail", "")), method)
+	if Report.voided(b): detail = I18n.t("Sem resultado")
+	elif winner < 0: detail = I18n.t("Empate")
+	var foot := UIKit.hbox(8)
+	var fv := UIKit.vbox(0)
+	fv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var dl := UIKit.label(detail, "Small", true)
+	fv.add_child(dl)
 	if method == "DEC" or b.result.has("ballots") or (winner < 0 and not (b.result.get("cards", []) as Array).is_empty()):
-		body.add_child(UIKit.label(I18n.t("Juízes: %s") % FightKit.cards_text(b), "Small", true))
+		var jl := UIKit.label(I18n.t("Juízes: %s") % FightKit.cards_text(b), "Small", true)
+		jl.add_theme_color_override(&"font_color", UIColors.MUTED)
+		fv.add_child(jl)
+	foot.add_child(fv)
 	if not b.reel.is_empty():
-		_studio().button(body, s, I18n.t("CagePulse TV"), UIManager.push.bind("replay", {"bout": b.id}), "secondary")
-	return panel
+		var tv := Button.new()
+		tv.theme_type_variation = "TextButton"
+		tv.text = I18n.t("Replay")
+		tv.icon = UIKit.icon("play")
+		tv.focus_mode = Control.FOCUS_ALL
+		tv.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tv.accessibility_name = I18n.t("CagePulse TV")
+		tv.pressed.connect(func():
+			Sfx.click()
+			UIManager.push("replay", {"bout": b.id}))
+		foot.add_child(tv)
+	body.add_child(foot)
+
+
+## O método numa palavra de placar.
+static func _method_short(b: Bout, method: String, winner: int) -> String:
+	if Report.voided(b):
+		return "NC"
+	if winner < 0:
+		return I18n.t("EMPATE")
+	match method:
+		"KO", "TKO", "KO/TKO": return "KO/TKO"
+		"SUB", "FIN": return I18n.t("FIN.")
+		"DEC": return I18n.t("DEC.")
+	return method if method != "" else "—"
+
+
+## Um corner do confronto: o rosto e, por baixo, o ranking, o primeiro nome pequeno, o sobrenome
+## grande e a bandeira com o cartel. `right`: o corner azul, alinhado à direita.
+func _corner(w: GameWorld, fid: int, winner: int, right: bool) -> Control:
+	var f := w.fighter(fid)
+	var col := UIKit.vbox(0)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if f == null:
+		return col
+	var lost := winner >= 0 and winner != fid
+	var al := HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT
+	var top := UIKit.hbox(6)
+	top.alignment = BoxContainer.ALIGNMENT_END if right else BoxContainer.ALIGNMENT_BEGIN
+	var pic := FightKit.portrait(w, f, 72)
+	var badge := UIKit.vbox(4)
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if winner == fid:
+		badge.add_child(AthleteKit.result_square("V", 28))
+	elif lost:
+		badge.add_child(AthleteKit.result_square("D", 28))
+	if _wk >= w.week - 1:
+		var mv := AthleteKit.rank_move(w, f, 16)
+		if mv != null:
+			badge.add_child(mv)
+	if right:
+		top.add_child(badge)
+		top.add_child(pic)
+	else:
+		top.add_child(pic)
+		top.add_child(badge)
+	col.add_child(top)
+	var rk := w.rank_text(f)
+	var r := UIKit.label(rk if rk != "" else f.nation, "Caps")
+	r.horizontal_alignment = al
+	col.add_child(r)
+	var first := f.first.get_slice(" ", 0) if not f.family_first else f.last
+	var fl := UIKit.label(first, "Small")
+	fl.uppercase = true
+	fl.horizontal_alignment = al
+	fl.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	fl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	col.add_child(fl)
+	var ln := UIKit.label(f.short_name() if not f.family_first else f.first, "H3")
+	ln.uppercase = true
+	ln.horizontal_alignment = al
+	ln.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	col.add_child(UIKit.fit_font(ln, 15))
+	var rec := UIKit.hbox(6)
+	rec.alignment = BoxContainer.ALIGNMENT_END if right else BoxContainer.ALIGNMENT_BEGIN
+	var fg := UIKit.flag(f.nation, 22)
+	fg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var rl := UIKit.label(f.record_text(), "Muted")
+	if right:
+		rec.add_child(rl)
+		rec.add_child(fg)
+	else:
+		rec.add_child(fg)
+		rec.add_child(rl)
+	col.add_child(rec)
+	if lost:
+		col.modulate = Color(1, 1, 1, 0.5)
+	var tap := UIKit.tap_row(col, UIManager.push.bind("fighter", {"id": fid}), "RowPanel")
+	var flat := StyleBoxEmpty.new()
+	tap.add_theme_stylebox_override(&"panel", flat)
+	tap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var tb := tap.get_node_or_null("Tap") as Button
+	if tb != null:
+		tb.accessibility_name = I18n.t("Ficha") + ": " + f.display_name() + (" · " + I18n.t("Vitória") if winner == fid else "")
+	tap.set_meta(&"studio_fighter", fid)
+	tap.set_meta(&"studio_won", winner == fid)
+	return tap
 
 
 static func _studio() -> GDScript:

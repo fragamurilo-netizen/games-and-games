@@ -273,11 +273,19 @@ func _buttons(th: Theme) -> void:
 			ink_flat.call(Color("#000000"), true), sb(UIColors.SURFACE_3, 0, clear, 0, 22, 14))
 		_button_colors(th, "InkButton", Color.WHITE, Color.WHITE)
 	else:
-		# No escuro (Aparência escura, telas de noite e faixas pretas) a chapa é branca de letra
-		# preta, como os botões do site sobre fundo preto: o vermelho continua só no rodapé.
-		_button_states(th, "InkButton", ink_flat.call(Color("#F2F2F2"), false), ink_flat.call(Color("#FFFFFF"), false),
-			ink_flat.call(Color("#CFCFCF"), true), sb(UIColors.SURFACE_3, 0, clear, 0, 22, 14))
-		_button_colors(th, "InkButton", UIColors.INK, UIColors.INK)
+		# 3.36: no escuro a chapa é grafite de letra branca, com o filete vermelho embaixo e o canto
+		# chanfrado, como os botões de menu dos jogos de luta (a chapa branca acendia demais no preto).
+		var ink_dark := func(bg: Color, down: bool) -> StyleBoxFlat:
+			var s2: StyleBoxFlat = ink_flat.call(bg, down)
+			s2.border_color = UIColors.L_RED
+			s2.border_width_bottom = 3
+			s2.corner_radius_top_right = UITokens.CUT_SM
+			s2.corner_detail = 1
+			s2.anti_aliasing = true
+			return s2
+		_button_states(th, "InkButton", ink_dark.call(Color("#2A2A2C"), false), ink_dark.call(Color("#38383B"), false),
+			ink_dark.call(Color("#1E1E20"), true), sb(UIColors.SURFACE_3, 0, clear, 0, 22, 14))
+		_button_colors(th, "InkButton", Color.WHITE, Color.WHITE)
 	th.set_color(&"font_disabled_color", "InkButton", UIColors.DIM)
 	th.set_color(&"icon_disabled_color", "InkButton", UIColors.DIM)
 	th.set_font(&"font", "InkButton", _spaced(f_head, 1))
@@ -357,8 +365,8 @@ func _buttons(th: Theme) -> void:
 	# 3.35: cada opção é uma plaquinha cinza (a marcada, preta), como os filtros de jogo.
 	var seg_off: Color = lv(Color("#E1E1E1"), UIColors.D_SURFACE_2)
 	_button_states(th, "SegmentButton", sb(seg_off, 0, clear, 0, 10, 6), sb(seg_off.darkened(0.06), 0, clear, 0, 10, 6),
-		sb(UIColors.TEXT, 0, clear, 0, 10, 6), sb(seg_off, 0, clear, 0, 10, 6))
-	_button_colors(th, "SegmentButton", UIColors.MUTED, lv(Color.WHITE, UIColors.BG))
+		sb(lv(UIColors.TEXT, UIColors.L_RED), 0, clear, 0, 10, 6), sb(seg_off, 0, clear, 0, 10, 6))
+	_button_colors(th, "SegmentButton", UIColors.MUTED, Color.WHITE)
 	th.set_font(&"font", "SegmentButton", f_cond)
 	th.set_font_size(&"font_size", "SegmentButton", 22)
 	# Navegação inferior (a marca da aba ativa é desenhada pela BottomNav)

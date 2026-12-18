@@ -11,6 +11,14 @@
 - Fundos novos, gerados por `tools/fundos.py` (sem marca nenhuma): `assets/ui/fundo_jaula.png` (grade do alambrado, luz de cima e brilho vermelho no canto) vai por cima de toda faixa preta de `UIKit.ink_card`, e `assets/ui/fundo_arena.png` (holofote no meio) faz o palco do cinturão em Cinturões. `UIKit.backdrop` desenha a camada respeitando o canto cortado.
 - Resultados: cada lutador do boletim virou linha de lista (foto, nome, país · ranking · cartel, setinha e quadradinho), sem caixa de botão em volta.
 - Ferramentas novas: `tools/ufc_save_dump.gd` (cria a carreira de presidente do UFC no Mundo real, mede a semana com `--prof` e grava o save para o `screens_perf`) e `tools/leagues_shots_runner.gd` (fotos do diretório, do circuito e da ficha de quem é de outra liga).
+- Visual escuro de jogo virou o padrão (`AppSettings.appearance = "escuro"`). Quem já tinha save passa para o escuro uma vez (chave `jogo/visual_336`); depois a escolha em Configurações vale. `--claro` na linha de comando força o claro nas fotos de comparação. Botões escuros viraram placas grafite com filete vermelho embaixo; segmento escolhido fica vermelho.
+- Cinturão no ombro: a foto vertical do cinturão desce do ombro com a placa no peito (`ChampBelt._draw_photo`). As faixas de título usam só a placa recortada (`UfcArt.plate`), porque a alça clara sumia no fundo escuro.
+- `ChampionBand` (novo): palco do campeão com recorte do lutador sobre a arena dourada, nome grande, bandeira, cartel, defesas e forma. Usado no topo do Ranking e em cada categoria de Cinturões.
+- Cinturões refeito: cabeçalho por categoria, faixa do campeão ou cinturão vago no palco, e um cartão com interino, cinturões continentais e as 4 últimas da linhagem (botão para ver todas no histórico).
+- Resultados: CagePulse TV virou linha de menu; cada luta é um confronto com os dois corners (retrato, quadradinho V/D, setinha do ranking, nome grande) e o método no meio (KO/TKO, FIN., DEC.); luta de título em faixa preta. O perdedor fica apagado.
+- Ficha: "Editar lutador" foi para um botão Editar ao lado das ações; a Carreira mostra o cartel em números grandes.
+- Combate: luta de um lutador só mostra o recorte dele no palco vermelho. Tutorial do Início ganha a explicação do passo.
+- Montagem com o escuro (`screens_perf`): Início 55 ms, Cinturões 30 ms, Resultados 74 ms, Ranking 53 ms. O escuro custa um pouco mais por causa dos fundos.
 - Nada muda regra de luta, ranking ou save. Não testado em aparelho Android.
 
 ## Rodada 152 de 17/12/2026 — CagePulse MMA 3.34.3 (versionCode 180) — Navegação, resultados e galeria
