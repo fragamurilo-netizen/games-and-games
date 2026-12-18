@@ -28,7 +28,7 @@ static func body(w: GameWorld, ev: FightEvent, kicker: String, badge: String, ca
 	kl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(kl)
 	if badge != "":
-		var pl := UIKit.pill(badge, UIColors.RED)
+		var pl := UIKit.live_tag(badge)
 		pl.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		top.add_child(pl)
 	card.add_child(stage(w, ev, main, 360 if tall else 300, top, true))

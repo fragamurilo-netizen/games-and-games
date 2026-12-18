@@ -68,11 +68,23 @@ static func bout_row(w: GameWorld, b: Bout, cb: Callable = Callable(), with_resu
 			nr.add_child(n)
 		tv.add_child(nr)
 		tv.add_child(sub)
+		# Embaixo do nome: a etiqueta de vitória e quanto a luta mexeu no ranking dele (setinha).
+		var res_row := UIKit.hbox(8)
+		res_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if i == 1:
+			res_row.alignment = BoxContainer.ALIGNMENT_END
 		if wid == f.id:
-			var tg := AthleteKit.result_tag("V")
-			if i == 1:
-				tg.size_flags_horizontal = Control.SIZE_SHRINK_END
-			tv.add_child(tg)
+			res_row.add_child(AthleteKit.result_tag("V"))
+		if with_result:
+			var mv := AthleteKit.bout_move_tag(w, b, f.id)
+			if mv != null:
+				if i == 1:
+					res_row.add_child(mv)
+					res_row.move_child(mv, 0)
+				else:
+					res_row.add_child(mv)
+		if res_row.get_child_count() > 0:
+			tv.add_child(res_row)
 		if i == 1:
 			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

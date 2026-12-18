@@ -151,7 +151,7 @@ func _fight_night_body(w: GameWorld, b: Bout, card: VBoxContainer) -> void:
 	head.add_child(k)
 	if b.title or b.interim:
 		head.add_child(UIKit.pill("Cinturão" if b.title else "Interino", UIColors.GOLD))
-	head.add_child(UIKit.pill("Hoje", UIColors.RED))
+	head.add_child(UIKit.live_tag(I18n.t("Hoje")))
 	card.add_child(head)
 	var t := UIKit.label(ev.name, "Title")
 	t.uppercase = true

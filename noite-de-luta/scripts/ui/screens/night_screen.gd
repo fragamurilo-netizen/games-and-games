@@ -159,7 +159,7 @@ func _simulate(w: GameWorld, ev: FightEvent, queue: Array) -> void:
 		if b.result.get("method", "") == "DEC" or b.result.has("ballots"):
 			summary.add_child(UIKit.label("Juízes · " + FightKit.cards_text(b), "Small", true))
 		if Cycle.Impact.applies(w, ev, b):
-			summary.add_child(UIKit.button("Ver consequências", "GhostButton", Cycle.show.bind(w, ev, b)))
+			summary.add_child(Cycle.impact_rows(w, b))
 	var left := simulation_queue(w, ev)
 	if not left.is_empty():
 		summary.add_child(UIKit.label("A seguir · " + _matchup(w, left[0]), "Small", true))

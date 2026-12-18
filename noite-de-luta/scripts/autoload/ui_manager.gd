@@ -67,8 +67,9 @@ const TABS_BY_ROLE := {
 	"empresario": ["hub", "team", "rankings", "market", "gym"],
 	"presidente": ["hub", "events", "rankings", "titles", "org"],
 }
-## Telas de noite: ficam no escuro (paleta e tema escuros) enquanto os menus são claros.
-const DARK_SCREENS := ["talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "night", "boxing", "boxing_fight"]
+## Telas de noite: ficam no escuro (paleta e tema escuros) enquanto os menus são claros. A noite do
+## presidente ("night") saiu daqui na 3.44 (pedido do dono): segue a Aparência, branca no modo claro.
+const DARK_SCREENS := ["talentos", "ufc_roster", "perfis_mma", "photo_ref", "ink_reference", "photo_gallery", "scout", "highlights", "tv_specials", "fight", "replay", "gala", "menu", "boxing", "boxing_fight"]
 const DARK_THEME := "res://assets/theme/dark_theme.tres"
 const WARMUP := "res://scripts/ui/screen_warmup.gd"
 ## 0: o aquecimento ainda não começou; 1: compilando em segundo plano; 2: pronto.

@@ -352,6 +352,104 @@ static func result_square(res: String, px: int = 30) -> PanelContainer:
 	return p
 
 
+## Quanto a luta mexeu na posição dele, na lista inteira da categoria (a mesma do "#18" das
+## telas): {before, after, move, kind}. before vem de "ra"/"rb", gravados na hora da luta; after de
+## "ra2"/"rb2" quando o ranking da semana já saiu, senão o ranking ao vivo (a luta já mexe nele).
+## kind: "sobe", "cai", "igual", "campeao", "defendeu", "perdeu" ou "" (sem dado).
+static func bout_shift(w: GameWorld, b: Bout, fid: int) -> Dictionary:
+	var out := {"before": -1, "after": -1, "move": 0, "kind": ""}
+	if b == null or b.status != "feita" or not b.result.has("ra") or (fid != b.a and fid != b.b):
+		return out
+	if b.result.get("method", "") in ["SR", "NC"] or bool(b.result.get("overturned", false)):
+		return out
+	var side_a := fid == b.a
+	var before := int(b.result.get("ra" if side_a else "rb", -1))
+	var after := -1
+	var key := "ra2" if side_a else "rb2"
+	if b.result.has(key):
+		after = int(b.result[key])
+	else:
+		var f := w.fighter(fid)
+		if f == null or f.division != b.division:
+			return out
+		after = w.rank_of(f)
+	out["before"] = before
+	out["after"] = after
+	if before == 0 and after == 0:
+		out["kind"] = "defendeu"
+	elif after == 0:
+		out["kind"] = "campeao"
+		out["move"] = maxi(before, 0)
+	elif before == 0:
+		out["kind"] = "perdeu"
+		out["move"] = -after if after > 0 else 0
+	elif before > 0 and after > 0:
+		out["move"] = before - after
+		out["kind"] = "sobe" if before > after else ("cai" if before < after else "igual")
+	return out
+
+
+## A setinha do resultado: triângulo verde com quantas posições subiu, vermelho com quantas caiu,
+## "=" quando ficou no lugar, dourado para o cinturão. null sem dado (luta sem ranking gravado).
+static func bout_move_tag(w: GameWorld, b: Bout, fid: int, px: int = 17) -> HBoxContainer:
+	var m := bout_shift(w, b, fid)
+	var kind := String(m["kind"])
+	if kind == "":
+		return null
+	var mv := int(m["move"])
+	var h := UIKit.hbox(4)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var col := UIColors.MUTED
+	var txt := ""
+	var dir := 0
+	match kind:
+		"sobe":
+			col = UIColors.GREEN
+			dir = 1
+			txt = str(mv)
+		"cai":
+			col = UIColors.RED
+			dir = -1
+			txt = str(-mv)
+		"igual":
+			txt = "="
+		"campeao":
+			col = UIColors.GOLD
+			dir = 1
+			txt = I18n.t("Campeão")
+		"defendeu":
+			col = UIColors.GOLD
+			txt = I18n.t("Defendeu o cinturão")
+		"perdeu":
+			col = UIColors.RED
+			dir = -1
+			txt = str(-mv) if mv < 0 else I18n.t("Perdeu o cinturão")
+	if dir != 0:
+		var tri := Control.new()
+		tri.custom_minimum_size = Vector2(px * 0.8, px)
+		tri.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tri.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var up := dir > 0
+		tri.draw.connect(func():
+			var s := tri.size
+			var y0 := s.y * 0.2
+			var y1 := s.y * 0.8
+			var pts := PackedVector2Array([Vector2(s.x * 0.5, y0), Vector2(s.x, y1), Vector2(0, y1)]) if up else PackedVector2Array([Vector2(0, y0), Vector2(s.x, y0), Vector2(s.x * 0.5, y1)])
+			tri.draw_colored_polygon(pts, col))
+		h.add_child(tri)
+	var l := UIKit.colored(txt, col, "Caps")
+	l.uppercase = true
+	l.add_theme_font_size_override(&"font_size", px)
+	if txt.is_valid_int() or txt == "=":
+		l.add_theme_font_override(&"font", DataTable.tabular_font())
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(l)
+	var fr := func(r: int) -> String: return I18n.t("campeão") if r == 0 else ("#%d" % r if r > 0 else I18n.t("sem ranking"))
+	h.tooltip_text = "%s → %s" % [fr.call(int(m["before"])), fr.call(int(m["after"]))]
+	return h
+
+
 ## Setinha do ranking desde a semana anterior (Rankings.move): triângulo verde para cima com
 ## quantas posições subiu, vermelho para baixo com quantas caiu, NOVO para quem entrou. null parado.
 static func rank_move(w: GameWorld, f: Fighter, px: int = 18) -> Control:

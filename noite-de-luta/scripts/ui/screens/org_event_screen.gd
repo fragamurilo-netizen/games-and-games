@@ -133,7 +133,7 @@ func _bout_sheet(w: GameWorld, ev: FightEvent, b: Bout) -> void:
 	v.add_child(UIKit.label("Bolsas: %s (+%s) e %s (+%s)" % [Fmt.money(float(b.purse_a["show"])), Fmt.money(float(b.purse_a["win"])), Fmt.money(float(b.purse_b["show"])), Fmt.money(float(b.purse_b["win"]))], "Small", true))
 	var rows: Array = []
 	if b.status == "feita" and Cycle.Impact.applies(w,ev,b):
-		rows.append(UIKit.menu_row("list","Ver consequências","",Cycle.show.bind(w,ev,b)))
+		v.add_child(Cycle.impact_rows(w,b))
 	if open and ev.week > w.week:
 		var lst := Card.bouts(w, ev)
 		var i := lst.find(b)

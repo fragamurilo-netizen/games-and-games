@@ -143,7 +143,7 @@ func _bout_sheet(w: GameWorld, ev: FightEvent, b: Bout) -> void:
 	elif Tournament.can_prepare(w,ev,b):
 		rows.append(UIKit.menu_row("glove","Preparar a luta",GameWorld.fight_date_text(b.week),Tournament.open_plan.bind(b)))
 	elif Cycle.Impact.applies(w,ev,b) and b.status == "feita":
-		rows.append(UIKit.menu_row("list","Ver consequências","",Cycle.show.bind(w,ev,b)))
+		v.add_child(Cycle.impact_rows(w,b))
 	elif Cycle.openable(w,ev,b):
 		rows.append(UIKit.menu_row("glove","Preparar a luta",GameWorld.fight_date_text(b.week),Cycle.prepare.bind(w,ev,b)))
 	for fid: int in [b.a, b.b]:

@@ -157,7 +157,7 @@ func _night_body(w: GameWorld, ev: FightEvent, card: VBoxContainer) -> void:
 	var k := UIKit.kicker("Noite de luta")
 	k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(k)
-	head.add_child(UIKit.pill("Hoje", UIColors.RED))
+	head.add_child(UIKit.live_tag(I18n.t("Hoje")))
 	card.add_child(head)
 	var nm := UIKit.label(ev.name, "Title")
 	card.add_child(UIKit.fit_font(nm, UITokens.F_SECTION))

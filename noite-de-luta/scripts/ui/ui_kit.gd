@@ -617,6 +617,30 @@ static func pill(text: String, color: Color, font_size: int = 18) -> PanelContai
 	return p
 
 
+## Selo de "agora" (Hoje, Ao vivo) no jeito do site do UFC: bloco vermelho chapado, canto reto e
+## letra branca condensada. Sem tinta clara nem transparência (3.44: o selo tingido parecia de IA).
+static func live_tag(text: String, font_size: int = 15) -> PanelContainer:
+	var p := PanelContainer.new()
+	var box := StyleBoxFlat.new()
+	box.bg_color = UIColors.L_RED
+	box.content_margin_left = 8
+	box.content_margin_right = 8
+	box.content_margin_top = 2
+	box.content_margin_bottom = 2
+	p.add_theme_stylebox_override(&"panel", box)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.size_flags_horizontal = Control.SIZE_SHRINK_END
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var l := label(text, "Caps")
+	l.uppercase = true
+	l.add_theme_color_override(&"font_color", Color.WHITE)
+	l.add_theme_font_size_override(&"font_size", font_size)
+	l.add_theme_font_override(&"font", Fonts.ui(700, 75))
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(l)
+	return p
+
+
 ## Número em destaque num quadrinho tingido (o nível do lutador, a nota, a posição).
 static func badge(text: String, color: Color, font_size: int = 24, min_w: int = 52) -> PanelContainer:
 	var p := PanelContainer.new()

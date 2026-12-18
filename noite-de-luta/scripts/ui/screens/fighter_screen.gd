@@ -232,31 +232,82 @@ func _header_body(w: GameWorld, f: Fighter, card: VBoxContainer) -> void:
 	card.add_child(srow)
 
 
-## As notas do atleta no jeito da tela de escolha dos jogos de luta: a geral num bloco cheio na cor
-## da escala e as três de cima (em pé, agarrada, físico) em número grande com a barra fina.
+## As notas do atleta no jeito da tela de escolha dos jogos de luta (3.44, pedido do dono: o
+## octógono dourado e as barras em gomos pareciam amadores). À esquerda a geral em número grande,
+## com o traço vermelho embaixo; à direita as três notas em linhas, número à direita e uma barra
+## fina e lisa. Tudo em branco e cinza sobre o preto; só o vermelho da marca.
 const RATING_NAMES := ["Em pé", "Agarrada", "Físico"]
 
 
 func _ratings(f: Fighter) -> Control:
-	var row := UIKit.hbox(UITokens.S2)
+	var row := UIKit.hbox(UITokens.S3)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var lvl := f.level()
-	# 3.35: a geral no octógono de metal (ouro, prata ou bronze), como a carta de um jogo de luta.
-	row.add_child(OvrBadge.make(lvl, 104))
+	var ovr := UIKit.vbox(0)
+	ovr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ovr.custom_minimum_size.x = 96
+	ovr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var big := UIKit.label(str(lvl), "Big")
+	big.add_theme_font_override(&"font", Fonts.ui(700, 75))
+	big.add_theme_font_size_override(&"font_size", 68)
+	big.add_theme_color_override(&"font_color", UIColors.ON_INK)
+	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	big.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ovr.add_child(big)
+	var cap := UIKit.label("Geral", "Caps")
+	cap.uppercase = true
+	cap.add_theme_color_override(&"font_color", UIColors.ON_INK_MUTED)
+	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ovr.add_child(cap)
+	var tick := ColorRect.new()
+	tick.color = UIColors.L_RED
+	tick.custom_minimum_size = Vector2(36, 4)
+	tick.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ovr.add_child(UIKit.margin(tick, 0, 6, 0, 0))
+	row.add_child(ovr)
+	var rule := ColorRect.new()
+	rule.color = Color(1, 1, 1, 0.16)
+	rule.custom_minimum_size = Vector2(1, 0)
+	rule.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(rule)
+	var bars := UIKit.vbox(8)
+	bars.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bars.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for i in Fighter.GROUPS.size():
 		var val := f.avg((Fighter.GROUPS[i] as Array)[1])
-		var col := UIKit.vbox(2)
-		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var cap := UIKit.label(RATING_NAMES[i], "Caps")
-		cap.uppercase = true
-		cap.add_theme_color_override(&"font_color", UIColors.MUTED)
-		col.add_child(cap)
-		var num := UIKit.label(str(roundi(val)), "H2")
+		var line := UIKit.hbox(8)
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var nm := UIKit.label(RATING_NAMES[i], "Caps")
+		nm.uppercase = true
+		nm.add_theme_color_override(&"font_color", UIColors.ON_INK_MUTED)
+		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.add_child(nm)
+		var num := UIKit.label(str(roundi(val)), "H3")
 		num.add_theme_font_override(&"font", DataTable.tabular_font())
-		num.add_theme_color_override(&"font_color", FightKit.level_color(val))
-		col.add_child(num)
-		col.add_child(OvrBadge.segments(val, 8))
-		row.add_child(col)
+		num.add_theme_color_override(&"font_color", UIColors.ON_INK)
+		num.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.add_child(num)
+		bars.add_child(line)
+		bars.add_child(_rating_bar(val))
+	row.add_child(bars)
 	return row
+
+
+## Barra lisa de 0 a 100: trilho cinza e o preenchimento branco.
+static func _rating_bar(v: float) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(0, 4)
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var frac := clampf(v / 100.0, 0.0, 1.0)
+	c.draw.connect(func():
+		c.draw_rect(Rect2(Vector2.ZERO, c.size), Color(1, 1, 1, 0.14))
+		c.draw_rect(Rect2(0, 0, c.size.x * frac, c.size.y), UIColors.ON_INK))
+	return c
 
 
 ## As últimas cinco lutas em quadradinhos (V verde, D vermelho, E cinza), da mais nova à esquerda.

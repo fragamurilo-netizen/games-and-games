@@ -47,11 +47,17 @@ static func open_live(w: GameWorld,ev: FightEvent,b: Bout) -> void:
 static func featured(w: GameWorld,ev: FightEvent,b: Bout,night := false) -> Control:
 	if not Impact.applies(w,ev,b) or w.fighter(b.a) == null or w.fighter(b.b) == null:
 		return null
+	# 3.44 (pedido do dono): o presidente já tem a noite e o card com Assistir e Simular; o quadro
+	# só aparece com a luta feita, e as consequências vêm abertas, sem toque.
+	if w.is_president() and b.status != "feita":
+		return null
 	var card := UIKit.card("CardHighlight",UITokens.S1)
 	card.add_child(UIKit.kicker("Confronto acompanhado"))
 	card.add_child(UIKit.label("%s × %s" % [w.fighter(b.a).display_name(),w.fighter(b.b).display_name()],"H3",true))
 	if b.status == "feita":
-		card.add_child(UIKit.button("Ver consequências","InkButton",show.bind(w,ev,b)))
+		card.add_child(UIKit.label(result_line(w,b),"Small",true))
+		card.add_child(impact_rows(w,b))
+		_next_defense(w,b,card)
 	elif openable(w,ev,b):
 		if night:
 			card.add_child(UIKit.button("Assistir ao confronto","InkButton",open_live.bind(w,ev,b)))
@@ -70,6 +76,58 @@ static func _label(pos: Array, f: Fighter) -> String:
 	if int(pos[0]) == 0:
 		return I18n.t("Campeã" if f.is_female() else "Campeão")
 	return "#%d" % int(pos[0]) if int(pos[0]) > 0 else I18n.t("Sem ranking")
+
+
+## Antes → depois no ranking de cada um, com a setinha (a mesma das linhas de resultado).
+static func impact_rows(w: GameWorld,b: Bout) -> VBoxContainer:
+	var v := UIKit.vbox(4)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for id: int in [b.a,b.b]:
+		var f := w.fighter(id)
+		if f == null:
+			continue
+		var m := AthleteKit.bout_shift(w,b,id)
+		var row := UIKit.hbox(8)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var n := UIKit.label(f.short_name(),"Body")
+		n.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		row.add_child(n)
+		if String(m["kind"]) != "":
+			var pos := UIKit.label("%s → %s" % [_pos_text(int(m["before"]),f),_pos_text(int(m["after"]),f)],"Small")
+			pos.add_theme_color_override(&"font_color",UIColors.MUTED)
+			row.add_child(pos)
+			var tag := AthleteKit.bout_move_tag(w,b,id)
+			if tag != null:
+				tag.custom_minimum_size.x = 44
+				tag.alignment = BoxContainer.ALIGNMENT_END
+				row.add_child(tag)
+		else:
+			var cur := UIKit.label(w.rank_text(f),"Small")
+			cur.add_theme_color_override(&"font_color",UIColors.MUTED)
+			row.add_child(cur)
+		v.add_child(row)
+	return v
+
+
+static func _pos_text(r: int,f: Fighter) -> String:
+	if r == 0:
+		return I18n.t("Campeã" if f.is_female() else "Campeão")
+	return "#%d" % r if r > 0 else I18n.t("Sem ranking")
+
+
+## Quem fica na frente da fila pelo cinturão depois da luta (só o presidente, luta sem cinturão).
+static func _next_defense(w: GameWorld,b: Bout,v: Control) -> void:
+	if not w.is_president() or b.title or b.interim:
+		return
+	var defense := Impact.next_defense(w,b.division)
+	if defense.is_empty():
+		return
+	var candidate := w.fighter(int(defense.candidate))
+	if candidate == null:
+		return
+	v.add_child(UIKit.label(I18n.t("Próximo na fila pelo cinturão: %s") % candidate.display_name(),"Small",true))
 
 
 static func result_line(w: GameWorld,b: Bout) -> String:
