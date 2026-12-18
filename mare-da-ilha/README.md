@@ -1,93 +1,67 @@
 # Maré da Ilha
 
-**Base jogável 0.1 de um jogo original de surf em uma ilha.** Three.js r187, WebGPU prioritário e compatibilidade WebGL2. Não é um jogo completo: esta entrega fecha somente o primeiro ciclo praia → remada → onda → retorno.
+Jogo original de surf em uma ilha, feito em Three.js r187. **Versão de desenvolvimento 0.2:** uma praia jogável, não um jogo completo. O renderer tenta WebGPU e usa WebGL2 quando necessário. O rodapé identifica o backend que realmente abriu.
 
-## Rodar
+## Começar
 
-Requer Node.js 22.12+ (usado no desenvolvimento: 24.24).
+Com Node.js 22.12+ (usamos 24.24), entre em `mare-da-ilha/` no repositório:
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Abra a URL que o terminal mostrar. Para compilar uma versão distribuível:
+Abra a URL mostrada pelo Vite. Para compilar: `npm run build` e `npm run preview`. A pasta `dist/` funciona via HTTP, não via `file://`. WebGPU requer localhost ou HTTPS. Nenhum asset externo, login, analytics ou serviço pago é necessário. O projeto usa base de URL relativa para subdiretórios.
+
+## Jogar
+
+| Ação | Teclado |
+| --- | --- |
+| Caminhar, remar ou impulsionar | W / ↑ |
+| Virar | A D / ← → |
+| Recuar a pé/na remada, frear na onda ou no veículo | S / ↓ |
+| Levantar na onda | Espaço |
+| Usar o primeiro objeto próximo | E |
+| Montar/descer do veículo próximo | V |
+| Ir ao pico ou voltar à areia | F / R |
+| Alternar distância da câmera | C |
+| Pausar ou ler o guia | Esc / H |
+
+No toque, use o direcional, “Subir na onda” e os botões contextuais. Chegue ao pico entre as boias e vire a prancha para a ilha. Segure W e Espaço para decolar na frente da crista quando o aviso dourado aparecer. A curva leve rende mais pontos. Na face, a prancha acelera; ao frear ou virar demais, você pode perder a onda.
+
+- **Casa da Praia:** fica a oeste, conectada pelo caminho. Entre pela ação na porta, use cama/mesa e saia pela porta. Descansar adianta para a manhã seguinte.
+- **Trabalhos no balcão:** siga o objetivo da limpeza da orla ou leve uma encomenda ao farol. O pagamento exige percorrer o trajeto e usar os objetos.
+- **Desafio do Farol:** bateria individual gratuita de 180 segundos, até três ondas, soma das duas melhores. Pico/R ficam desabilitados durante a bateria; reme até o pico. Não há adversários de tabela inventados.
+- **Bicicleta e skate:** ficam nos suportes a oeste. Pare próximo para montar e use S/V para frear/descer. O veículo fica onde você desceu; água e obstáculos impedem passagem. Pedalar no caminho é mais fácil que na areia seca.
+- **Relógio da praia:** 16 minutos simulados por dia completo, início às 09:15. Sol, céu, névoa e pequenas rotinas de NPCs acompanham a hora.
+- **Local:** melhor placar da regra nova (1 recorde por versão do sistema), saldo, serviços e marcas ficam no armazenamento do navegador. Uma bateria interrompida não paga prêmio nem é retomada. Não há sincronização online.
+
+## Implementação e limites
+
+- `world.js` concentra terreno, batimetria, amostra de onda, relógio, caminho e pontos extensíveis. A malha, a prancha e os surfistas usam o mesmo modelo e tempo. Normais e fluxo derivam do perfil. Espuma e transparência aparecem pelo estado da onda e profundidade, sem solver oceânico profissional.
+- `simulation.js` é independente de Three.js e usa 60 passos por segundo. Grande travamento não é convertido em um salto de física. Os modos de terra e surf não avançam o relógio duas vezes.
+- `scene.js` prepara dois perfis de densidade e luz. “Visual: leve” reduz resolução, vértices da água, marcas e desliga sombras e partículas.
+- `island-life*`, `island-crowd*`, `mobility*` e `sand-trails.js` separam progressão, rotinas, veículos e contatos de areia. Trilhas têm vida, depressão/compactação superficial e remoção pela água, sem simulação granular do terreno inteiro.
+- A paisagem, a casa, personagens e veículos são procedurais; não há bairros completos, campanha, editor, competição online nem personagens com narrativas longas.
+- Não há promessa de desempenho em PC/telefone específico, mar profissional, fotorealismo ou validação em GPU física. WebGPU foi renderizado com SwiftShader em software. Veja [o relatório de validação](docs/VALIDATION-v02.md).
+
+## Testar
 
 ```sh
 npm test
 npm run build
-npm run preview
-```
-
-`dist/` contém o jogo compilado. Não abra `index.html` via `file://`; use um servidor HTTP. WebGPU exige um contexto seguro: HTTPS ou localhost. Não há servidor de jogo, cadastro, analytics ou API paga. Dependências são incorporadas no build; não há CDN externa em runtime.
-
-### Em um monorepositório
-
-Entre primeiro em `mare-da-ilha/`. Os comandos não alteram nenhum outro jogo. O caminho-base do Vite é relativo, permitindo hospedar esta pasta sob um subdiretório.
-
-## Jogar
-
-- **Explorar a praia:** começa na areia, olhando para o mar.
-- **Ir direto ao pico / F:** recomeça entre as boias, já mirando a praia.
-- **W / ↑:** andar ou remar; **S / ↓:** reduzir velocidade/recuar.
-- **A D / ← →:** virar, relativo à orientação do personagem.
-- **Espaço:** subir na prancha. Segure junto de W para capturar a próxima crista quando o aviso ficar dourado.
-- **A / D em toques curtos na onda:** curvas suaves pontuam mais; virar demais causa um caldo.
-- **Shift:** frear na onda. Frear demais faz perder a onda.
-- **R:** areia; **C:** distância da câmera; **Esc:** pausa; **H:** instruções.
-- **Toque:** direcional e botão “Subir na onda”.
-
-O placar considera tempo e curvas. Ao chegar na praia ou cair, o resultado é registrado. O retorno automático acontece após 3,5 segundos, e F permite tentar outra onda imediatamente. O recorde fica em `localStorage` deste navegador; nenhuma informação é enviada para fora. Ao perder foco, o jogo pausa e limpa os inputs.
-
-## Renderização honesta
-
-O jogo usa `WebGPURenderer`, não o antigo `WebGLRenderer`. Ele tenta WebGPU primeiro e usa o backend WebGL2 quando necessário. **O rodapé mostra o backend real depois da inicialização**, pois o nome da classe não prova que o navegador está em WebGPU.
-
-- `?renderer=webgl` força o backend WebGL2 para comparar.
-- `?qa=1` expõe somente diagnóstico de leitura (`window.__MARE__`). Não permite alterar estado ou teleportar o jogador.
-- Se ambos falharem, uma tela informa o erro e oferece a tentativa de compatibilidade.
-- “Visual: leve” limita resolução e desliga sombras. Não há meta de FPS garantida sem medir no equipamento alvo.
-
-## Arquitetura
-
-| Arquivo | Responsabilidade |
-| --- | --- |
-| `src/world.js` | Terreno, litoral, onda compartilhada, marcos e espaços para bairros futuros. |
-| `src/simulation.js` | Simulação pura determinística em passo fixo de 1/60 s. Não importa Three.js. |
-| `src/scene.js` | Ilha procedural, mar, vegetação, farol, quiosque, surfista e câmera. |
-| `src/input.js` | Teclado/toque e limpeza de inputs. |
-| `src/audio.js` | Ambiente original sintetizado, opt-in. |
-| `src/main.js` | Inicialização, HUD, pausa, ajuda e recorde. |
-
-A altura usada pelo surfista é **a mesma função e o mesmo relógio** usados pela superfície visível. A simulação continua com passo fixo e descarta tempo excessivo após travamentos. O cenário não usa imagens, modelos ou marcas de terceiros. A arte é uma primeira direção estilizada procedural, não uma entrega final de personagens.
-
-## Testes
-
-`npm test` cobre terreno/ondas finitos, determinismo, transição areia/água, critérios da captura, ciclo completo, caldo, recuperação, limites e várias fases iniciais da ondulação.
-
-Teste real de navegador:
-
-```sh
 npx playwright install chromium
 npm run dev -- --port 4180
 # Em outro terminal:
 npm run test:browser
+npm run test:life
+npm run test:mobility
 ```
 
-É possível definir `CHROMIUM_PATH` e `TEST_URL`. `TEST_WEBGPU=1` solicita suporte WebGPU no Chromium de teste; o relatório identifica o backend realmente usado. Os testes exercitam teclado e toque, loop completo, erro de runtime, pausa, persistência e resize. As imagens/relatórios de QA ficam em `artifacts/` e não são versionados.
+O navegador de QA suporta `TEST_URL`, `CHROMIUM_PATH`, `TEST_RENDERERS=webgl,auto`, `TEST_ARTIFACT_DIR` e `TEST_WEBGPU=1`. Reporta o backend observado, não o solicitado. `?renderer=webgl` força compatibilidade. `?qa=1` habilita leituras de estado, sem setters; `?qa=1&dayPreview=1220` mostra o céu às 20:20 sem carregar ou alterar a progressão da vida local. Capturas e logs ficam em `artifacts/`, fora do Git.
 
-Consulte [`docs/VALIDATION.md`](docs/VALIDATION.md) para separar o que passou do que ainda precisa de validação.
+## Referências e licenças
 
-## Próximas etapas, sem antecipar escopo
-
-1. Ajustar sensação de surf a partir de testes humanos e medir FPS em PCs/telefones.
-2. Mais variações de onda e manobras, sem substituir a simulação por animações desconectadas.
-3. Fechar a primeira praia, depois desenvolver um bairro com interiores sob demanda.
-4. Introduzir personagens principais originais, rotinas e progressão entre mar e ilha.
-
-## Referências técnicas / licenças
-
-- [Three.js WebGPURenderer](https://threejs.org/docs/pages/WebGPURenderer.html): backend prioritário e fallback oficial.
-- [Three.js r187](https://github.com/mrdoob/three.js/releases/tag/r187): versão fixada em `package.json` e `package-lock.json`.
-- Three.js e Vite: MIT. Playwright: Apache-2.0, usado apenas nos testes.
-- Código e arte originais deste projeto, uso reservado ao proprietário do repositório. Nenhuma licença de distribuição pública foi aplicada automaticamente.
+- [Three.js WebGPURenderer](https://threejs.org/docs/pages/WebGPURenderer.html) e [Three.js r187](https://github.com/mrdoob/three.js/releases/tag/r187).
+- Three.js e Vite: MIT. Playwright: Apache-2.0, apenas para testes.
+- Código e arte do projeto são originais, uso reservado ao proprietário do repositório. Nenhuma licença de distribuição pública foi adicionada automaticamente.

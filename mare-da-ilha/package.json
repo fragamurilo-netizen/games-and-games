@@ -1,10 +1,23 @@
 {
   "name": "mare-da-ilha",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Uma primeira praia jogável: explorar, remar e surfar. Three.js e WebGPU.",
-  "scripts": {"dev": "vite --host 0.0.0.0", "build": "vite build", "preview": "vite preview --host 0.0.0.0", "test": "node --test tests/*.test.js", "test:browser": "node tests/browser.mjs"},
-  "dependencies": {"three": "0.187.0"},
-  "devDependencies": {"vite": "8.4.4", "playwright": "1.58.2"}
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "node --test tests/*.test.js",
+    "test:browser": "node tests/browser.mjs",
+    "test:life": "node tests/island-life-browser.mjs",
+    "test:mobility": "node tests/browser-mobility.mjs"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "vite": "8.4.4",
+    "playwright": "1.58.2"
+  }
 }

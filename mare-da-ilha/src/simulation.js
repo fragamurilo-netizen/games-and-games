@@ -1,72 +1,151 @@
-import { WORLD, SWELL, clamp, terrainHeight, waveAt } from './world.js';
+import { WORLD, SWELL, clamp, smooth, terrainHeight, terrainGrip, pavedPathAt, waveAt } from './world.js';
+
 export const STEP = 1 / 60;
 export const blankInput = () => ({ throttle: 0, steer: 0, pop: false, brake: false });
+const ONTO_BOARD = 0.51, ONTO_FEET = 0.23;
+const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 export function createState(best = 0) {
-  return { time: 0, x: WORLD.shore.x, z: WORLD.shore.z, y: terrainHeight(WORLD.shore.x, WORLD.shore.z), yaw: WORLD.spawnYaw, speed: 0, mode: 'walk', balance: 0, rideTime: 0, score: 0, best: Math.max(0, best), lastScore: 0, totalWaves: 0, wipeouts: 0, modeTime: 0, event: 'Bem-vindo à Praia do Farol', catchReady: false, distance: 0, lastRideDistance: 0, success: false };
+  const s = { time: 0, best: Math.max(0, best), totalWaves: 0, wipeouts: 0, lastScore: 0, lastRideDistance: 0,
+    success: false, lastRun: null, runSerial: 0, motionRevision: 0 };
+  resetToShore(s);
+  s.event = 'Bem-vindo à Praia do Farol';
+  return s;
+}
+function pose(s, x, z, yaw, mode) {
+  const w = waveAt(x, z, s.time);
+  Object.assign(s, { x, z, yaw, speed: 0, yawVelocity: 0, lean: 0, pitch: 0, roll: 0, mode, modeTime: 0,
+    balance: 0, catchReady: false, score: 0, rideTime: 0, distance: 0, peakSpeed: 0, turnAmount: 0, outsideTime: 0,
+    y: mode === 'walk' ? w.ground : w.height, waterDepth: w.depth, surface: terrainGrip(w.depth,w.ground).surface, motionRevision: s.motionRevision + 1 });
+}
+export function placeOnFoot(s, x, z, yaw = s.yaw) {
+  pose(s,x,z,yaw,'walk');
 }
 export function resetToShore(s) {
-  Object.assign(s, { x: WORLD.shore.x, z: WORLD.shore.z, yaw: WORLD.spawnYaw, speed: 0, mode: 'walk', modeTime: 0, balance: 0, catchReady: false, score: 0, rideTime: 0, distance: 0, y: terrainHeight(WORLD.shore.x, WORLD.shore.z), event: 'De volta à areia. O mar continua.' });
+  pose(s, WORLD.shore.x, WORLD.shore.z, WORLD.spawnYaw, 'walk');
+  s.event = 'De volta à areia. O mar continua.';
 }
 export function retryAtLineup(s) {
-  Object.assign(s, { x: WORLD.lineup.x, z: WORLD.lineup.z, yaw: 0, speed: 0, mode: 'paddle', modeTime: 0, balance: 0, catchReady: false, score: 0, rideTime: 0, distance: 0, y: waveAt(0, WORLD.lineup.z, s.time).height, event: 'Prancha voltada à praia. Reme e segure Espaço quando a onda chegar.' });
+  pose(s, WORLD.lineup.x, WORLD.lineup.z, 0, 'paddle');
+  s.event = 'Prancha voltada à praia. Reme e segure Espaço para levantar na onda.';
 }
-export function finishRide(s, wipeout = false) {
-  s.lastScore = Math.round(s.score); s.best = Math.max(s.best, s.lastScore); s.lastRideDistance = s.distance;
+export function finishRide(s, wipeout = false, reason = wipeout ? 'balance' : 'shore') {
+  s.lastScore = Math.round(s.score);
+  s.best = Math.max(s.best, s.lastScore); s.lastRideDistance = s.distance;
   s.success = !wipeout; s.mode = wipeout ? 'wipeout' : 'landed'; s.modeTime = 0; s.catchReady = false;
-  if (wipeout) { s.wipeouts++; s.event = 'Caldo! Relaxe a curva na próxima onda.'; }
-  else { s.event = 'Onda completa. Boa linha!'; }
+  s.lastRun = { id: ++s.runSerial, score: s.lastScore, distance: s.distance, duration: s.rideTime, peakSpeed: s.peakSpeed,
+    clean: !wipeout, success: !wipeout, reason, turnAmount: s.turnAmount, startedAt: s.time - s.rideTime, finishedAt: s.time, endsAt: s.time };
+  if (wipeout) {
+    s.wipeouts++;
+    s.event = reason === 'wave-lost' ? 'A onda passou. Tente descer mais cedo e evite frear tanto.' : 'Caldo! Faça curvas mais suaves para manter a borda da prancha.';
+  } else s.event = 'Onda completa. Você chegou ao raso!';
 }
-export function step(s, input = blankInput(), dt = STEP) {
+function updatePose(s,w,dt) {
+  const onFoot = s.mode === 'walk' || s.mode === 'landed';
+  const y = onFoot ? w.ground : Math.max(w.ground, w.height - (s.mode === 'wipeout' ? .26 : 0));
+  s.y += (y - s.y) * (1 - Math.exp(-dt * (onFoot ? 14 : 21)));
+  s.waterDepth = w.depth;
+  s.surface = terrainGrip(w.depth,w.ground).surface;
+  const sx = Math.sin(s.yaw), sz = Math.cos(s.yaw);
+  const targetPitch = onFoot ? 0 : -Math.atan(w.slopeX * sx + w.slopeZ * sz);
+  const targetRoll = onFoot ? 0 : Math.atan(w.slopeX * sz - w.slopeZ * sx) - s.lean * 0.40;
+  const k = 1 - Math.exp(-dt * 7);
+  s.pitch += (targetPitch - s.pitch) * k; s.roll += (targetRoll - s.roll) * k;
+}
+export function step(s, input = blankInput(), dt = STEP, canMove = () => true) {
   if (!Number.isFinite(dt) || dt <= 0) return s;
   dt = Math.min(dt, STEP); s.time += dt; s.modeTime += dt;
   const throttle = clamp(input.throttle || 0, -1, 1), steer = clamp(input.steer || 0, -1, 1);
+  const w = waveAt(s.x, s.z, s.time);
   if (s.mode === 'wipeout' || s.mode === 'landed') {
-    s.speed *= Math.exp(-4 * dt); s.y = waveAt(s.x, s.z, s.time).height - (s.mode === 'wipeout' ? 0.3 : 0);
-    if (s.modeTime > 3.5) { const msg = s.event; resetToShore(s); s.event = msg; }
+    s.speed *= Math.exp(-3.5 * dt);
+    if (s.mode === 'wipeout' && w.depth > .28) {
+      s.x += w.currentX * dt * .65; s.z += w.currentZ * dt * .65;
+    }
+    updatePose(s,w,dt);
+    if (s.modeTime > 3.5) {
+      const msg = s.event;
+      if(s.contestActive)pose(s,s.x,s.z,w.depth>.46?0:s.yaw,w.depth>.46?'paddle':'walk');
+      else resetToShore(s);
+      s.event = msg;
+    }
     return s;
   }
+  const grip = terrainGrip(w.depth, w.ground);
+  let currentFactor = 0;
   if (s.mode === 'walk') {
-    s.yaw += steer * 2.0 * dt;
-    const wanted = throttle * (input.brake ? 2 : 4.2);
-    s.speed += (wanted - s.speed) * Math.min(1, dt * 10);
+    s.yaw += steer * 2 * dt;
+    const onPath=pavedPathAt(s.x,s.z)&&w.depth<.05;
+    const wanted = throttle * (w.depth > .05 ? 2.6 : onPath ? 4.35 : 4.15) * (input.brake ? .5 : 1);
+    s.speed += (wanted - s.speed) * (1 - Math.exp(-dt * 13 * (onPath ? .91 : grip.grip)));
   } else if (s.mode === 'paddle') {
-    s.yaw += steer * 1.75 * dt;
-    const wanted = throttle > 0 ? 2.2 : throttle < 0 ? -1.6 : 0;
-    s.speed += (wanted - s.speed) * Math.min(1, dt * 2.8);
+    s.yaw += steer * 1.68 * dt;
+    const drive = throttle * (throttle > 0 ? 3.65 : 1.9);
+    const drag = .47 * s.speed * Math.abs(s.speed) + .46 * s.speed;
+    s.speed = clamp(s.speed + (drive - drag) * dt, -1.7, 2.85);
+    currentFactor = .45;
   } else if (s.mode === 'ride') {
-    s.yaw += steer * 0.76 * dt;
-    // Returning to the fall line is stable; abrupt sustained cross-wave turns lose balance.
-    const coastFacing = Math.cos(s.yaw);
-    const danger = Math.max(0, Math.abs(Math.sin(s.yaw)) - 0.65) + Math.max(0, -coastFacing);
-    s.balance = clamp(s.balance + (danger * 1.65 + (input.brake ? 0.24 : 0) - 0.2) * dt, 0, 1.1);
-    s.speed += ((input.brake ? 2.6 : SWELL.speed / Math.max(0.65, coastFacing)) - s.speed) * dt * 2.5;
-    s.rideTime += dt; s.distance += s.speed * dt;
-    s.score += dt * (55 + Math.abs(Math.sin(s.yaw)) * 95) * (1 + Math.min(s.rideTime / 12, 0.6));
-    if (s.balance >= 1 || coastFacing < -0.25) { finishRide(s, true); return s; }
+    s.lean += ((steer * .92) - s.lean) * (1 - Math.exp(-dt * 5.2));
+    const targetRate = s.lean * (0.54 + smooth(1.8, 6.6, s.speed) * .51);
+    s.yawVelocity += (targetRate - s.yawVelocity) * (1 - Math.exp(-dt * 4.2));
+    s.yaw += s.yawVelocity * dt;
+    const sx = Math.sin(s.yaw), sz = Math.cos(s.yaw);
+    const slope = w.slopeX * sx + w.slopeZ * sz;
+    const flow = w.currentX * sx + w.currentZ * sz;
+    const relative = Math.max(0, s.speed - flow);
+    const hullDrag = (input.brake || throttle < 0 ? .56 : .050 + .045 * Math.abs(s.lean)) * relative * relative;
+    const gravity = -9.81 * slope * 1.48;
+    const takeoff = Math.max(0, 1 - s.rideTime / 1.1) * Math.max(0, w.verticalSpeed) * 2.1;
+    const booster = Math.max(0, w.breaking * w.currentZ) * .55;
+    s.speed = clamp(s.speed + (gravity + takeoff + booster - hullDrag - .14 * relative) * dt, .06, 13.5);
+    const across = Math.abs(sx);
+    const risk = smooth(.70, .99, across) * .95 + smooth(.67, .93, Math.abs(s.lean)) * Math.max(.12, (s.speed - 3) * .15) + Math.max(0, -sz) * 2;
+    s.balance = clamp(s.balance + (risk - .29 + w.foam * .10) * dt, 0, 1.1);
+    s.rideTime += dt;
+    s.peakSpeed = Math.max(s.peakSpeed, s.speed);
+    s.turnAmount += Math.abs(s.yawVelocity) * dt;
+    s.score += dt * (s.speed * 8.5 + across * 30) * (1 + smooth(0, 10, s.rideTime) * .55) * (1 - .35 * s.balance) * (input.brake || throttle < 0 ? .75 : 1);
+    if (s.balance >= 1 || sz < -.25) { finishRide(s, true); return s; }
+    currentFactor = .20;
   }
-  const nx = s.x + Math.sin(s.yaw) * s.speed * dt;
-  const nz = s.z + Math.cos(s.yaw) * s.speed * dt;
-  const oldTerrain = terrainHeight(s.x, s.z), nextTerrain = terrainHeight(nx, nz);
-  // Bound the first playable slice and prevent walking up near-vertical slopes.
-  if (Math.hypot(nx, nz - 30) < WORLD.playableRadius && !(s.mode === 'walk' && nextTerrain - oldTerrain > Math.abs(s.speed * dt) * 0.8)) { s.x = nx; s.z = nz; } else { s.speed *= 0.6; }
-  const ground = terrainHeight(s.x, s.z), wave = waveAt(s.x, s.z, s.time);
-  if (s.mode === 'walk' && ground < -0.35) { s.mode = 'paddle'; s.modeTime = 0; s.event = 'Na água. Vá até as boias e vire a prancha para a praia.'; }
-  if (s.mode === 'paddle' && ground > 0.1) { s.mode = 'walk'; s.modeTime = 0; s.event = 'Pés na areia.'; }
-  s.catchReady = s.mode === 'paddle' && s.z < -18 && s.z > -92 && Math.abs(s.x) < 70 && Math.abs(wave.crestDistance) < SWELL.crestWidth && Math.cos(s.yaw) > 0.4 && s.speed > 1.1;
-  if (s.catchReady && input.pop) { s.mode = 'ride'; s.modeTime = 0; s.rideTime = 0; s.score = 0; s.distance = 0; s.balance = 0; s.totalWaves++; s.event = 'Em pé! Faça curvas suaves para pontuar.'; }
-  if (s.mode === 'ride' && (ground > -0.15 || s.z > -3)) finishRide(s, false);
-  else if (s.mode === 'ride' && s.rideTime > 1 && Math.abs(wave.crestDistance) > 8) finishRide(s, true);
-  s.y = s.mode === 'walk' ? ground : wave.height;
+  const nx = s.x + (Math.sin(s.yaw) * s.speed + w.currentX * currentFactor) * dt;
+  const nz = s.z + (Math.cos(s.yaw) * s.speed + w.currentZ * currentFactor) * dt;
+  const dx = Math.hypot(nx - s.x, nz - s.z);
+  if (canMove(nx,nz,s) && Math.hypot(nx, nz - 30) < WORLD.playableRadius && !(s.mode === 'walk' && terrainHeight(nx,nz) - w.ground > dx * .8)) {
+    s.x = nx; s.z = nz; if (s.mode === 'ride') s.distance += dx;
+  } else s.speed *= .60;
+  const after = waveAt(s.x, s.z, s.time);
+  if (s.mode === 'walk' && after.depth > ONTO_BOARD && after.ground < -.18) {
+    s.mode = 'paddle'; s.modeTime = 0; s.speed = Math.min(s.speed, 1.9);
+    s.event = 'Na água. Reme até as boias e vire a prancha para a praia.';
+  }
+  if (s.mode === 'paddle' && after.depth < ONTO_FEET && after.ground > -.22) {
+    s.mode = 'walk'; s.modeTime = 0; s.event = 'Pés na areia molhada.';
+  }
+  const dz = after.crestDistance;
+  s.catchReady = s.mode === 'paddle' && after.depth > .9 && after.energy > .95 && s.z < -16 && s.z > -99 &&
+    Math.abs(s.x) < 73 && dz > 2.70 && dz < SWELL.crestWidth && Math.cos(s.yaw) > .58 && s.speed > 1.3;
+  if (s.catchReady && input.pop) {
+    s.mode = 'ride'; s.modeTime = 0; s.rideTime = 0; s.score = 0; s.distance = 0;
+    s.balance = 0; s.totalWaves++; s.outsideTime = 0; s.peakSpeed = 0; s.turnAmount = 0;
+    s.event = 'Em pé! Desça a face e faça curvas suaves.';
+  }
+  if (s.mode === 'ride') {
+    const safeShallow = after.ground > -.42 && after.depth < .62 && s.z > -19;
+    s.outsideTime = dz < -2.5 || dz > 12.4 ? s.outsideTime + dt : Math.max(0, s.outsideTime - dt * 1.8);
+    if (safeShallow) finishRide(s);
+    else if (s.outsideTime > 1.05 || (s.rideTime > 2.5 && s.speed < .65)) finishRide(s, true, 'wave-lost');
+  }
+  updatePose(s,after,dt);
   return s;
 }
 export function hintFor(s) {
   if (s.mode === 'walk') return 'W / ↑ caminhar · A D / ← → virar · entre no mar com a prancha';
   if (s.mode === 'paddle') {
-    if (s.z > -18) return 'Reme para o mar até as boias. F leva direto ao pico.';
-    if (Math.cos(s.yaw) <= 0.4) return 'Vire para a ilha com A / D. Pegue a onda na direção da praia.';
-    if (s.catchReady) return 'AGORA · Espaço para ficar em pé!';
-    return 'Segure W para remar e Espaço para subir quando a crista chegar.';
+    if (s.z > -16) return 'Reme para o mar até as boias. F leva direto ao pico.';
+    if (Math.cos(s.yaw) <= .58) return 'Vire para a ilha com A / D. Mire a praia para pegar a onda.';
+    if (s.catchReady) return 'AGORA · Espaço para levantar na face da onda!';
+    return 'Segure W para remar e Espaço para subir na frente da crista.';
   }
-  if (s.mode === 'ride') return 'A / D em toques curtos · curvas suaves dão mais pontos · evite ficar de costas para a onda';
+  if (s.mode === 'ride') return 'A / D em toques curtos · desça a face para ganhar velocidade · S desacelera';
   return 'F para tentar outra onda · R para voltar à praia';
 }

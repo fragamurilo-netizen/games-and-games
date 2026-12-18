@@ -31,3 +31,13 @@ Ondulação viajante contínua. Onda visual e altura física partilham parâmetr
 
 ## Critérios de aceite desta base
 Build reproduzível; backend informado corretamente; controles visíveis; caminho areia/água sem teleportar automaticamente; captura possível; pontuação e consequência; retry; limites finitos; pausa ao perder foco. Validar visualmente em browser real antes de chamar a apresentação de revisada. Não confundir aprovação de testes de lógica com uma ilha finalizada.
+
+## Evolução 0.2 · primeira orla habitada
+
+Esta fase somou seis pessoas com nome, perfis, papéis e rotas curtas à praia, o Desafio do Farol em bateria individual, uma casa térrea visitável, limpeza da praia, entrega ao farol, bicicleta e skate de empréstimo. Ainda não é a produção de bairros/campanha.
+
+- O pico é parte do mundo. O jogador rema até as boias durante a bateria e as três oportunidades são resultados reais, não eventos temporizados inventados.
+- Surfistas ocupam o pico sem tentar atravessar uns aos outros. Os horários de chegada e retorno usam o mesmo relógio visto pelo jogador. O protótipo não grava a microposição do elenco ao fechar o jogo.
+- O mar ganha profundidade, corrente, espuma coerente e parte rasa. A forma de onda é a mesma para superfície e controladores; não há tubo com sobreposição física ou vento em uma simulação hidrodinâmica.
+- Caminho firme oferece melhor deslocamento; areia seca/úmida e água têm aderência e resistência diferentes. Passos/rodas deixam marcas superficiais em uma quantidade limitada. As dunas são uma forma do terreno, não uma parede de partículas.
+- Descanse em casa para chegar à próxima manhã. O progresso de trabalhos e recordes é do navegador e não depende de internet.

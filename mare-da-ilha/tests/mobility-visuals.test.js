@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as T from 'three/webgpu';
+import {createMobilityState} from '../src/mobility.js';
+import {createMobilityVisuals} from '../src/mobility-visuals.js';
+import {createSandTrailState,updateSandTrails} from '../src/sand-trails.js';
+const actor=()=>({x:0,z:0,y:1,yaw:0,mode:'walk',pitch:0,speed:2,time:0,motionRevision:0});
+test('visual instances are finite, bounded and cheap profile hides spray',()=>{const scene=new T.Scene(),v=createMobilityVisuals(scene,()=>1),m=createMobilityState(),s=createSandTrailState(),a=actor();for(let i=0;i<700;i++){a.z+=.5;a.time+=1/60;updateSandTrails(s,a,()=>({ground:1,surface:'dry-sand',depth:0}));}v.update(m,a,s);assert.equal(v.stats().marks,256);assert.ok(v.stats().particles>0&&v.stats().particles<=96);scene.traverse(o=>{if(o.isInstancedMesh)for(let i=0;i<o.count*16;i++)assert.ok(Number.isFinite(o.instanceMatrix.array[i]));});v.setQuality('leve');v.update(m,a,s);assert.equal(v.stats().marks,96);assert.equal(v.stats().particles,0);v.dispose();});
+test('parked vehicle wheels never rotate while a different vehicle is active',()=>{const scene=new T.Scene(),v=createMobilityVisuals(scene,()=>1),m=createMobilityState(),a=actor(),bike=v.root.getObjectByName('bike');m.active='bike';m.wheelRotation=4;v.update(m,a);assert.equal(bike.children[0].rotation.x,4);m.active='skate';m.wheelRotation=8;v.update(m,a);assert.equal(bike.children[0].rotation.x,4);v.dispose();});
+test('visual resources are explicitly disposed and detached',()=>{const scene=new T.Scene(),v=createMobilityVisuals(scene,()=>1),geometries=new Set(),materials=new Set();v.root.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});let g=0,m=0;geometries.forEach(x=>x.addEventListener('dispose',()=>g++));materials.forEach(x=>x.addEventListener('dispose',()=>m++));v.dispose();assert.equal(scene.children.length,0);assert.equal(g,geometries.size);assert.equal(m,materials.size);});
