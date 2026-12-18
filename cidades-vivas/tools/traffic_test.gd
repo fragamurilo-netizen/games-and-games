@@ -315,7 +315,8 @@ func _parking() -> void:
 		var lane_edge := tr.net.lane_off(a, b, 0) + (tr.net.lane_w(a, b) * 0.5 if tr.net.lanes(a, b) > 1 else 1.1)
 		if lat - v.width * 0.5 < lane_edge:
 			bad_lane += 1
-		for n: int in [a, b]:
+		# qualquer cruzamento perto, não só as pontas do trecho: a rua pode começar colada na avenida
+		for n: int in tr._graph.nodes_near(v.global_position, 18.0):
 			if tr.net.is_junction(n) and tr._graph.pos[n].distance_to(v.global_position) < tr.net.radius(n) + 3.0:
 				bad_corner += 1
 		for w: Vehicle in vs:

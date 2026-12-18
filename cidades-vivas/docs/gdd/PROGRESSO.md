@@ -129,7 +129,7 @@ estava pela metade (ver o `HANDOFF.md`).
 - [ ] Casa do protagonista (cap. 24)
 - [x] Celular (cap. 31): Aurora OS com os 21 aplicativos, tecla J. Saldo, missão, GPS, mensagens e notas vêm da partida.
 - [ ] Comprar e possuir (cap. 29)
-- [~] Trânsito realista (cap. 10 e 17): faixas, semáforos, preferencial, perfis, rota, contorno, buzina, corredor, hora, estacionados e socorro (viatura e ambulância). Falta: viagem do morador no próprio carro, ônibus no mapa gerado, guincho
+- [~] Trânsito realista (cap. 10 e 17): faixas, semáforos, preferencial, perfis, rota, contorno, buzina, corredor, hora, estacionados e socorro (viatura e ambulância). Viatura e ambulância não travam mais no caminho: vaga longe da esquina mesmo quando a rua começa colada na avenida, gente a pé na frente sai para o lado e o prazo do chamado corre no tempo do jogo (#228). Falta: viagem do morador no próprio carro, ônibus no mapa gerado, guincho
 - [ ] Ônibus com itinerário e rodoviária (cap. 46)
 - [ ] Casas que fazem sentido (cap. 45)
 - [ ] Praia viva no nível da régua visual (cap. 21.10)
