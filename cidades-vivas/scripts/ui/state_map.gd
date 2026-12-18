@@ -2,6 +2,7 @@ class_name StateMap
 extends Control
 ## Tela do mapa do estado de Costa Verde (tecla M): a imagem assada (mapa.dat) com arrastar e
 ## zoom, nomes das cidades, vilas, bairros, rios, lagos, ilhas, marcos e rodovias, e o jogador.
+## Clique marca o destino do teleporte; o botão Teleportar (Enter, ou △ no controle) leva até lá.
 ## De perto desenha também as ruas e os prédios gerados de cada célula. O minimapa do HUD usa
 ## draw_world() para mostrar o mapa gerado fora da fatia de Porto Aurora.
 
@@ -22,6 +23,13 @@ var f_title: Font
 var f_body: Font
 var _hover := ""
 var _rpress := Vector2.INF       # onde o botão direito desceu (clique sem arrastar marca destino)
+var _lpress := Vector2.INF       # clique esquerdo sem arrastar marca o teleporte
+var _mouse := Vector2.INF
+var _pin := Vector2.INF          # destino do teleporte, em metros (x, z)
+var _pin_name := ""
+var _caption := ""
+var teleport_armed := false      # o botão foi apertado: o próximo clique teleporta
+var _btn: Button
 var _labels: Array = []          # [texto, Vector2 mundo, tipo]
 
 static var _cell_meshes: Dictionary = {}   # Vector2i -> ArrayMesh 2D (ruas e prédios)
@@ -40,6 +48,7 @@ func setup(g: Node, cv: CostaVerde) -> void:
 	f_body = load("res://assets/fonts/Barlow-SemiBold.ttf")
 	tex = cv.map_texture()
 	_collect_labels()
+	_build_button()
 
 
 func _collect_labels() -> void:
@@ -81,7 +90,10 @@ func open() -> void:
 	var p: Vector3 = game.player.global_position
 	center = Vector2(p.x, p.z)
 	zoom = 0.08
+	teleport_armed = false
 	get_tree().paused = true
+	_layout_chrome()
+	_refresh_ui()
 	queue_redraw()
 
 
@@ -100,6 +112,14 @@ func _input(ev: InputEvent) -> void:
 	elif ev is InputEventJoypadButton and ev.pressed and (ev as InputEventJoypadButton).button_index == JOY_BUTTON_A:
 		# controle: marca (ou tira) o destino na mira do centro
 		_toggle_waypoint(size * 0.5)
+		get_viewport().set_input_as_handled()
+	elif ev is InputEventJoypadButton and ev.pressed and (ev as InputEventJoypadButton).button_index == JOY_BUTTON_Y:
+		shortcut_teleport()
+		get_viewport().set_input_as_handled()
+	elif ev is InputEventKey and (ev as InputEventKey).pressed and not (ev as InputEventKey).echo \
+			and not (ev as InputEventKey).ctrl_pressed and not (ev as InputEventKey).alt_pressed \
+			and ((ev as InputEventKey).keycode == KEY_ENTER or (ev as InputEventKey).keycode == KEY_KP_ENTER):
+		shortcut_teleport()
 		get_viewport().set_input_as_handled()
 	elif ev is InputEventJoypadButton and ev.pressed and (ev as InputEventJoypadButton).button_index == JOY_BUTTON_RIGHT_STICK:
 		var p: Vector3 = game.player.global_position
@@ -129,6 +149,7 @@ func _process(delta: float) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_SIZE_CHANGED and visible:
 		size = get_viewport_rect().size
+		_layout_chrome()
 		queue_redraw()
 
 
@@ -140,6 +161,15 @@ func _gui_input(ev: InputEvent) -> void:
 		elif _rpress != Vector2.INF and rb.position.distance_to(_rpress) < 6.0:
 			_toggle_waypoint(rb.position)
 			_rpress = Vector2.INF
+	if ev is InputEventMouseButton and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		var lb := ev as InputEventMouseButton
+		if lb.pressed:
+			_lpress = lb.position
+		elif _lpress != Vector2.INF and lb.position.distance_to(_lpress) < 6.0:
+			_map_click(lb.position)
+			_lpress = Vector2.INF
+		else:
+			_lpress = Vector2.INF
 	if ev is InputEventMouseButton and ev.pressed:
 		var mb := ev as InputEventMouseButton
 		var k := 1.0
@@ -155,6 +185,7 @@ func _gui_input(ev: InputEvent) -> void:
 			queue_redraw()
 	elif ev is InputEventMouseMotion:
 		var mm := ev as InputEventMouseMotion
+		_mouse = mm.position
 		if mm.button_mask & (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT):
 			center -= mm.relative / zoom
 		var w := _to_world(mm.position)
@@ -204,19 +235,27 @@ func _draw() -> void:
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_draw_labels()
 	_draw_waypoint()
+	_draw_pin()
 	_draw_player()
 	if Pad.active:
 		_draw_pad_cross()
-	# barra de baixo
-	draw_rect(Rect2(0, size.y - 46, size.x, 46), Color(0.03, 0.04, 0.05, 0.8))
-	var hint := "Arraste para mover  ·  Roda do mouse aproxima  ·  Botão direito marca o destino  ·  M ou Esc fecha"
+	if teleport_armed and _mouse != Vector2.INF and not _ui_blocks(_mouse):
+		draw_arc(_mouse, 13.0, 0.0, TAU, 24, Color("3cc8c0"), 2.0, true)
+	# barra de baixo: indicação do destino e o botão Teleportar (filho, à direita)
+	_layout_chrome()
+	draw_rect(Rect2(0, size.y - 88, size.x, 88), Color(0.03, 0.04, 0.05, 0.86))
+	var cap_col := Color("9ef0ea") if _pin != Vector2.INF or teleport_armed else Color(0.85, 0.86, 0.86)
+	draw_string(f_body, Vector2(28, size.y - 52), _caption, HORIZONTAL_ALIGNMENT_LEFT, size.x - 260.0, 18, cap_col)
+	var hint := "Arraste para mover  ·  Roda aproxima  ·  Clique marca o destino  ·  Botão direito marca o GPS  ·  Enter teleporta  ·  M ou Esc fecha"
 	if Pad.active:
-		hint = "Analógico move  ·  %s aproxima, %s afasta  ·  %s marca o destino  ·  %s volta para você  ·  %s fecha" % [
-			Pad.label("rt"), Pad.label("lt"), Pad.label("a"), Pad.label("rs"), Pad.label("b")]
-	draw_string(f_body, Vector2(28, size.y - 17), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.85, 0.86, 0.86))
+		hint = "Analógico move  ·  %s aproxima, %s afasta  ·  %s marca o GPS  ·  %s teleporta  ·  %s volta para você  ·  %s fecha" % [
+			Pad.label("rt"), Pad.label("lt"), Pad.label("a"), Pad.label("y"), Pad.label("rs"), Pad.label("b")]
+	draw_string(f_body, Vector2(28, size.y - 16), hint, HORIZONTAL_ALIGNMENT_LEFT, size.x - 56.0, 16, Color(0.78, 0.8, 0.8))
 	if _hover != "":
-		draw_string(f_title, Vector2(size.x - 28, size.y - 15), _hover, HORIZONTAL_ALIGNMENT_RIGHT, size.x * 0.5, 22, Color(1, 1, 1))
+		draw_string(f_title, Vector2(size.x - 28, 88), _hover, HORIZONTAL_ALIGNMENT_RIGHT, size.x * 0.45, 20, Color(1, 1, 1))
 	draw_string(f_title, Vector2(28, 52), "ESTADO DE COSTA VERDE", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(1, 1, 1))
+	if teleport_armed and _pin == Vector2.INF:
+		draw_string(f_body, Vector2(28, 84), "Modo teleporte: clique em qualquer ponto do mapa", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("3cc8c0"))
 	_draw_scale()
 
 
@@ -224,28 +263,19 @@ func _draw_labels() -> void:
 	var view := Rect2(Vector2(-200, -40), size + Vector2(400, 80))
 	for l: Array in _labels:
 		var kind: String = l[2]
-		var size_px := 0
+		var size_px := _label_px(kind)
 		var col := Color(1, 1, 1)
 		match kind:
-			"cidade":
-				size_px = int(clampf(26.0 + zoom * 60.0, 26.0, 46.0))
 			"vila":
-				size_px = 15 if zoom > 0.03 else 0
 				col = Color(0.95, 0.93, 0.86)
 			"bairro":
-				size_px = 15 if zoom > 0.14 else 0
 				col = Color(0.92, 0.92, 0.9)
 			"agua":
-				size_px = 15 if zoom > 0.03 else 0
 				col = Color(0.62, 0.84, 1.0)
 			"ilha":
-				size_px = 14 if zoom > 0.025 else 0
 				col = Color(0.9, 0.95, 0.85)
 			"marco":
-				size_px = 13 if zoom > 0.09 else 0
 				col = Color(1.0, 0.86, 0.6)
-			"rodovia":
-				size_px = 13 if zoom > 0.04 else 0
 		if size_px == 0:
 			continue
 		var sp := _to_screen(l[1])
@@ -287,6 +317,25 @@ func _draw_pad_cross() -> void:
 		draw_line(c + d * 6.0, c + d * 18.0, col, 2.0, true)
 
 
+func _label_px(kind: String) -> int:
+	match kind:
+		"cidade":
+			return int(clampf(26.0 + zoom * 60.0, 26.0, 46.0))
+		"vila":
+			return 15 if zoom > 0.03 else 0
+		"bairro":
+			return 15 if zoom > 0.14 else 0
+		"agua":
+			return 15 if zoom > 0.03 else 0
+		"ilha":
+			return 14 if zoom > 0.025 else 0
+		"marco":
+			return 13 if zoom > 0.09 else 0
+		"rodovia":
+			return 13 if zoom > 0.04 else 0
+	return 0
+
+
 func _draw_waypoint() -> void:
 	var hud: Node = game.get("hud")
 	if hud == null:
@@ -299,6 +348,23 @@ func _draw_waypoint() -> void:
 	draw_colored_polygon(PackedVector2Array([sp, sp + Vector2(-9, -16), sp + Vector2(9, -16)]), col)
 	draw_circle(sp + Vector2(0, -20), 11.0, col)
 	draw_circle(sp + Vector2(0, -20), 4.0, Color.WHITE)
+
+
+func _draw_pin() -> void:
+	if _pin == Vector2.INF:
+		return
+	var sp := _to_screen(_pin)
+	if sp.x < -30.0 or sp.y < -30.0 or sp.x > size.x + 30.0 or sp.y > size.y + 30.0:
+		return
+	var col := Color("3cc8c0")
+	draw_line(sp + Vector2(-16, 0), sp + Vector2(16, 0), Color(0, 0, 0, 0.45), 4.0, true)
+	draw_line(sp + Vector2(0, -16), sp + Vector2(0, 16), Color(0, 0, 0, 0.45), 4.0, true)
+	draw_line(sp + Vector2(-16, 0), sp + Vector2(16, 0), col, 2.2, true)
+	draw_line(sp + Vector2(0, -16), sp + Vector2(0, 16), col, 2.2, true)
+	draw_arc(sp, 11.0, 0.0, TAU, 28, col, 2.2, true)
+	draw_circle(sp, 3.2, Color.WHITE)
+	if _pin_name != "":
+		draw_string(f_body, sp + Vector2(16, -6), _pin_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("d7fffb"))
 
 
 func _draw_player() -> void:
@@ -326,6 +392,189 @@ func _draw_scale() -> void:
 	draw_line(at, at + Vector2(px, 0), Color(1, 1, 1), 3.0)
 	var txt := ("%d km" % int(m / 1000.0)) if m >= 1000.0 else ("%d m" % int(m))
 	draw_string(f_body, at + Vector2(0, -8), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1))
+
+
+# ------------------------------------------------------------------ teleporte
+
+func _build_button() -> void:
+	_btn = Button.new()
+	_btn.name = "Teleportar"
+	_btn.text = "Teleportar"
+	_btn.focus_mode = Control.FOCUS_NONE
+	_btn.mouse_filter = Control.MOUSE_FILTER_STOP
+	_btn.process_mode = Node.PROCESS_MODE_ALWAYS
+	_btn.add_theme_font_override("font", f_title)
+	_btn.add_theme_font_size_override("font_size", 22)
+	_btn.add_theme_color_override("font_color", Color.WHITE)
+	_btn.add_theme_color_override("font_hover_color", Color.WHITE)
+	_btn.add_theme_color_override("font_pressed_color", Color.WHITE)
+	_btn.add_theme_color_override("font_focus_color", Color.WHITE)
+	_btn.pressed.connect(_on_teleport_pressed)
+	add_child(_btn)
+	_refresh_ui()
+
+
+func _layout_chrome() -> void:
+	if _btn == null:
+		return
+	_btn.position = Vector2(size.x - 224.0, size.y - 80.0)
+	_btn.size = Vector2(196.0, 42.0)
+
+
+func _style_of(bg: Color) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.set_corner_radius_all(8)
+	s.border_color = Color(1, 1, 1, 0.22)
+	s.set_border_width_all(1)
+	s.content_margin_left = 12
+	s.content_margin_right = 12
+	s.content_margin_top = 4
+	s.content_margin_bottom = 4
+	return s
+
+
+func _refresh_ui() -> void:
+	if _btn == null:
+		return
+	var bg := Color(0.14, 0.15, 0.17, 0.96)
+	var hover := Color(0.22, 0.23, 0.26, 0.98)
+	if teleport_armed and _pin == Vector2.INF:
+		_caption = "Modo teleporte: clique em qualquer ponto do mapa"
+		_btn.text = "Clique no destino"
+		bg = Color("0e6e68")
+		hover = Color("14988f")
+	elif _pin != Vector2.INF:
+		var p: Vector3 = game.player.global_position
+		var d := Vector2(p.x - _pin.x, p.z - _pin.y).length()
+		var dist := ("%d m" % int(round(d))) if d < 950.0 else ("%.1f km" % (d / 1000.0))
+		var nome := _pin_name if _pin_name != "" else "ponto marcado"
+		_caption = "Destino: %s  ·  %s" % [nome, dist]
+		_btn.text = "Teleportar"
+		bg = Color("ff6b4a")
+		hover = Color("ff8668")
+	else:
+		_caption = "Clique no mapa para marcar o destino  ·  ou em Teleportar e depois no mapa"
+		_btn.text = "Teleportar"
+	var normal := _style_of(bg)
+	var hot := _style_of(hover)
+	var down := _style_of(bg.darkened(0.08))
+	_btn.add_theme_stylebox_override("normal", normal)
+	_btn.add_theme_stylebox_override("hover", hot)
+	_btn.add_theme_stylebox_override("pressed", down)
+	_btn.add_theme_stylebox_override("focus", normal)
+	_layout_chrome()
+
+
+func destination_text() -> String:
+	return _caption
+
+
+func pin_world() -> Vector2:
+	return _pin
+
+
+func _ui_blocks(sp: Vector2) -> bool:
+	if sp.y > size.y - 88.0:
+		return true
+	return _btn != null and Rect2(_btn.position, _btn.size).has_point(sp)
+
+
+func _snap_label(sp: Vector2) -> Vector2:
+	var best := Vector2.INF
+	var bd := 1.0e9
+	for l: Array in _labels:
+		var kind: String = l[2]
+		var px := _label_px(kind)
+		if px == 0:
+			continue
+		var at: Vector2 = l[1]
+		var d := _to_screen(at).distance_to(sp)
+		var reach := float(px) + 12.0
+		if d <= reach and d < bd:
+			bd = d
+			best = at
+	return best
+
+
+func _map_click(sp: Vector2) -> void:
+	if _ui_blocks(sp):
+		return
+	var snapped := _snap_label(sp)
+	if snapped != Vector2.INF:
+		click_world(snapped, _label_text(snapped))
+		return
+	click_world(_to_world(sp))
+
+
+func _label_text(at: Vector2) -> String:
+	for l: Array in _labels:
+		if (l[1] as Vector2).distance_to(at) < 0.5:
+			return String(l[0])
+	return ""
+
+
+## Clique no mapa: marca o destino. No modo teleporte, vai na hora.
+func click_world(xz: Vector2, nome := "") -> void:
+	if teleport_armed and _pin == Vector2.INF:
+		_set_pin(xz, nome)
+		confirm_teleport()
+		return
+	mark_world(xz, nome)
+
+
+func mark_world(xz: Vector2, nome := "") -> void:
+	teleport_armed = false
+	_set_pin(xz, nome)
+	_refresh_ui()
+	queue_redraw()
+
+
+func _set_pin(xz: Vector2, nome := "") -> void:
+	_pin = xz
+	_pin_name = nome if nome != "" else costa.place_name(Vector3(xz.x, 0.0, xz.y))
+
+
+func press_teleport() -> void:
+	_on_teleport_pressed()
+
+
+func _on_teleport_pressed() -> void:
+	if _pin != Vector2.INF:
+		confirm_teleport()
+		return
+	teleport_armed = not teleport_armed
+	_refresh_ui()
+	queue_redraw()
+
+
+## Enter ou △: teleporta para o ponto marcado ou, se não houver, para o centro da tela.
+func shortcut_teleport() -> void:
+	if _pin == Vector2.INF:
+		_set_pin(center)
+	confirm_teleport()
+
+
+## Leva o jogador ao ponto marcado, fecha o mapa e devolve se foi.
+func confirm_teleport() -> bool:
+	if _pin == Vector2.INF:
+		teleport_armed = true
+		_refresh_ui()
+		queue_redraw()
+		return false
+	var xz := _pin
+	var chosen := _pin_name
+	_pin = Vector2.INF
+	_pin_name = ""
+	teleport_armed = false
+	var landed: Vector3 = game.teleport_player(xz)
+	close()
+	var nome := chosen
+	if nome == "" and game.has_method("place_name"):
+		nome = String(game.place_name(landed))
+	if game.hud:
+		game.hud.toast("Teleportou para %s." % nome if nome != "" else "Teleportou.", "info")
+	return true
 
 
 # ------------------------------------------------------------------ células (ruas e prédios em 2D)

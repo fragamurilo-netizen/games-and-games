@@ -413,7 +413,7 @@ func _fill_pause_keys() -> void:
 			["pad:du", "Binóculo (analógico direito espia)"], ["pad:dd", "Modo de tiro / sirene (viatura)"],
 			["pad:dl", "Chamar táxi"], ["pad:dr", "Buzina / assobiar para o cavalo"],
 			["pad:rs", "Câmera de volta ao padrão"], ["pad:touch", "Câmera isométrica ou aberta (R1 + R3 também)"],
-			["pad:back", "Mapa (✕ marca destino, gatilhos dão zoom)"], ["pad:start", "Pausa"],
+			["pad:back", "Mapa (△ teleporta, ✕ marca o GPS)"], ["pad:start", "Pausa"],
 			["pad:ls+pad:b", "A cavalo: sobe e desce o andamento"], ["pad:dh", "Pescando: troca a isca"],
 		]
 		_pause_hint.text = "%s ou %s para voltar  ·  F10 para sair do jogo" % [Pad.label("start"), Pad.label("b")]
@@ -423,7 +423,7 @@ func _fill_pause_keys() -> void:
 			["F", "Entrar, roubar ou sair do veículo / montar e desmontar do cavalo"], ["T", "Chamar táxi"], ["B", "Binóculo (espiar e ver o dossiê)"], ["Q / R", "Girar a câmera (segure)"],
 			["Roda", "Zoom"], ["Botão do meio", "Arrastar: girar e inclinar a câmera"], ["PgUp / PgDn", "Inclinar a câmera"], ["Home", "Câmera de volta ao padrão"], ["V", "Câmera isométrica ou aberta (vê o horizonte)"],
 			["1 a 9", "Atalhos de arma"], ["Tab (segure)", "Roda de armas"], ["X", "Recarregar"], ["N", "Modo de tiro"], ["Clique", "Bater / atirar"], ["Botão dir.", "Mirar"],
-			["Espaço", "Freio de mão / pular corrida"], ["H", "Buzina / assobiar para o cavalo"], ["G", "Sirene (viatura)"], ["M", "Mapa (botão dir. marca destino)"],
+			["Espaço", "Freio de mão / pular corrida"], ["H", "Buzina / assobiar para o cavalo"], ["G", "Sirene (viatura)"], ["M", "Mapa (clique marca, Enter teleporta)"],
 			["Esc", "Pausa"], ["Shift / C", "A cavalo: sobe e desce o andamento"], ["E", "Na beira da água: pescar (1-4 isca)"],
 		]
 		_pause_hint.text = "Esc para voltar  ·  F10 para sair do jogo"

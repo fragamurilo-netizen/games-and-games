@@ -36,6 +36,7 @@ var rides: RideSpots               ## bicicletas, skates e pranchas soltos no mu
 var _lamp_pool: Array = []
 var _light_t := 0.0
 var _cut: Building
+var _land_frames := 0              ## quadros ajustando o pé no chão depois de um teleporte
 var _night := false
 var _down := false
 var _wanted := 0                   ## nível de procurado (luz do DualSense)
@@ -372,6 +373,35 @@ func _unhandled_input(ev: InputEvent) -> void:
 			camera.zoom_by(1.14)
 
 
+func _physics_process(_delta: float) -> void:
+	## Depois do teleporte, cola o pé na colisão de verdade (a malha da célula entra no espaço
+	## físico um quadro depois de montada). Só mexe na altura, e só por alguns quadros.
+	if _land_frames <= 0 or player == null:
+		return
+	if player.mode != Player.FOOT:
+		_land_frames = 0
+		return
+	_land_frames -= 1
+	var space := player.get_world_3d().direct_space_state
+	var origin := player.global_position
+	var q := PhysicsRayQueryParameters3D.create(origin + Vector3(0, 4.0, 0), origin + Vector3(0, -30.0, 0), 1)
+	q.exclude = [player.get_rid()]
+	var hit := space.intersect_ray(q)
+	if hit.is_empty():
+		return
+	var n: Vector3 = hit["normal"]
+	if n.y < 0.42:
+		return
+	var y := float((hit["position"] as Vector3).y) + 0.08
+	if y > origin.y + 2.4:
+		return
+	if absf(origin.y - y) > 0.3:
+		player.global_position.y = y
+		player.velocity.y = 0.0
+	if absf(player.global_position.y - y) <= 0.3:
+		_land_frames = 0
+
+
 func _process(delta: float) -> void:
 	if player == null:
 		return
@@ -602,6 +632,65 @@ func destinations() -> Array:
 		out.append({"nome": k, "pos": b.entrance_world})
 	out.append({"nome": "Praia (calçadão)", "pos": Vector3(0, 0, 44)})
 	return out.slice(0, 9)
+
+
+## Leva o jogador para (x, z) no mapa: sai de veículo ou interior, acha chão seguro e carrega
+## as células em volta antes de soltar. Devolve onde ele ficou.
+func teleport_player(xz: Vector2) -> Vector3:
+	var land := _land_at(xz)
+	player.release_for_teleport()
+	if costa and costa.ready_ok:
+		costa.preload_around(land, 1)
+		costa.focus = land
+	if interiors:
+		interiors.focus = land
+	player.global_position = land
+	player.velocity = Vector3.ZERO
+	_clear_cut()
+	camera.indoor = false
+	camera.offset = Vector3.ZERO
+	camera.set_target(player)
+	camera._apply(true)
+	npcs.focus = land
+	traffic.focus = land
+	if region:
+		region.focus = land
+	RenderingServer.global_shader_parameter_set("cv_focus", player.global_position)
+	_land_frames = 12
+	return player.global_position
+
+
+func _land_at(xz: Vector2) -> Vector3:
+	if costa and costa.ready_ok and not costa.data.pa_rect.has_point(xz):
+		return costa.data.safe_stand(xz.x, xz.y)
+	return _land_in_city(xz)
+
+
+func _land_in_city(xz: Vector2) -> Vector3:
+	## Fatia feita à mão: a calçada e o chão da cidade, nunca o miolo de um prédio.
+	var p := Vector3(xz.x, 1.2, xz.y)
+	var info := city.index.building_at(p)
+	if info["building"] != null and bool(info["inside"]):
+		p = sidewalk_near(Vector3(xz.x, 0.0, xz.y))
+	else:
+		var c := nav.cell_of(p)
+		var idx := c.y * nav.size.x + c.x
+		if nav.in_grid(c) and not nav.grid.is_point_solid(c) and int(nav.bid_map[idx]) < 0:
+			p.y = nav.ground_height(p) + 0.45
+		else:
+			p = sidewalk_near(p)
+	p.y = maxf(p.y, CityBuilder.ground_y(city, Vector2(p.x, p.z)) + 0.4)
+	return p
+
+
+func _clear_cut() -> void:
+	camera.indoor = false
+	if _cut:
+		_cut.set_cut(-1)
+		_cut = null
+	RenderingServer.global_shader_parameter_set("cv_cut_building", -1.0)
+	if npcs:
+		npcs.cut_bid = -1
 
 
 func sidewalk_near(p: Vector3) -> Vector3:
