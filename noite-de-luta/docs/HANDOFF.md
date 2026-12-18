@@ -6,7 +6,7 @@
 - `OrgKit.event_card` agora é um `UIKit.ink_link` sem margem, com borda dourada à esquerda nos numerados. Embaixo do cartaz: cinturão em jogo, cidade e quando, "N/M lutas" (laranja se falta luta), barra de hype, etiqueta de hype e previsão de lucro (verde ou vermelha) ou lucro fechado.
 - A chave "Matchmaker completa as vagas" ganhou o "?" de ajuda no lugar do texto explicativo.
 - Caixa de entrada: `InboxKit.card` mostra o texto em até três linhas, o corpo inteiro abre a ação principal e os botões ficam compactos à direita (principal em `InkButton`, os outros em `GhostButton`). As pendências se dividem em "Desta semana" e "Esperando há mais tempo" quando há das duas.
-- Início da organização: "Para resolver" sobe para logo depois do guia, com as três mais urgentes. Divisões, Elenco UFC, Circuito mundial e CagePulse TV viraram ladrilhos 2×2 (`UIKit.shortcut_tile` e `shortcut_grid`). `UIKit.icon_tile` calcula o chanfro pelo lado menor, para não quebrar o polígono quando o ladrilho estica.
+- Início da organização: "Para resolver" sobe para logo depois do guia, com as três mais urgentes. Divisões, Elenco UFC, Circuito mundial e CagePulse TV viraram ladrilhos 2×2 (`UIKit.shortcut_tile` e `shortcut_grid`). Nos Rankings, o atalho do Elenco UFC virou linha de menu no lugar da barra cinza. `UIKit.icon_tile` calcula o chanfro pelo lado menor, para não quebrar o polígono quando o ladrilho estica.
 - Tempo de montar: eventos 32 ms, caixa de entrada 32 ms, Início 48 ms no save UFC (meta 80 ms). check_scripts sem erro. Não testado em aparelho Android.
 
 ## Rodada 159 de 18/12/2026 — CagePulse MMA 3.41.0 (versionCode 187) — Regulamentos reais

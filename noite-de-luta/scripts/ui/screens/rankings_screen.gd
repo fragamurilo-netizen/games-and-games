@@ -43,7 +43,8 @@ func refresh() -> void:
 	var c := reset()
 	if challenger == null:
 		if w.plays_ufc() or (Promotions.licensed() and Promotions.ready(w)):
-			c.add_child(UIKit.button("Elenco UFC", "GhostButton", UIManager.push.bind("ufc_roster", {"career":true, "div":"" if _div == "bmf" else _div}), "users"))
+			# 3.42: linha de menu leve no lugar da barra cinza, como o "Disputa pelo cinturão".
+			c.add_child(UIKit.menu_row("users", "Elenco UFC", "Fichas de todos os lutadores", UIManager.push.bind("ufc_roster", {"career":true, "div":"" if _div == "bmf" else _div})))
 		c.add_child(UIKit.segment([["m", "Masculino"], ["f", "Feminino"]], _sex, func(k: String):
 			_sex = k
 			_shown = 50
