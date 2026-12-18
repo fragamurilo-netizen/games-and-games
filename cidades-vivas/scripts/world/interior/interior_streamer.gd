@@ -23,14 +23,6 @@ const USES := {
 	7: "galpao", 9: "mansao", 10: "chale", 11: "chale", 12: "igreja", 13: "escola", 14: "apartamentos",
 	20: "sitio", 23: "palafita",
 }
-## letreiro dos prédios de serviço: fundo e cor do texto
-const SIGNS := {
-	"posto_saude": ["#1f5fa8", "#ffffff"], "upa": ["#1f5fa8", "#ffffff"], "hospital": ["#f4f6f8", "#1f5fa8"],
-	"bombeiros": ["#b3261e", "#ffffff"], "delegacia": ["#1d2a3a", "#f2f2f2"], "base_policia": ["#1d2a3a", "#f2f2f2"],
-	"batalhao": ["#1d2a3a", "#f2d27a"], "escola": ["#f4f6f8", "#1d3b6a"], "faculdade": ["#1d3b6a", "#ffffff"],
-	"creche": ["#f4f6f8", "#2f6b3a"], "hotel": ["#1d2a3a", "#f2d27a"], "pousada": ["#5a3a24", "#f6e6c8"],
-	"supermercado": ["#b3261e", "#ffffff"], "atacarejo": ["#f2c230", "#1d2a3a"],
-}
 ## cidade -> região e clima (para mobília, time do coração, fogão a lenha...)
 const REGIONS := {
 	"porto_aurora": ["litoral", "quente"], "nova_paulania": ["paulania", "quente"],
@@ -204,9 +196,14 @@ func _civic_spec(bd: Dictionary, spec: Dictionary, di: Dictionary, cls: String) 
 		spec.erase("loja_terreo")
 		var fac: Dictionary = spec["fachada"]
 		fac["letreiro"] = ci["nome"]
-		var sg: Array = SIGNS.get(String(ci["uso"]), ["#1d2a3a", "#ffe9c2"])
+		# letreiro e parede como o mapa mostra de longe (data/world/fachadas_servico.json)
+		var sv: Dictionary = WorldCell.service_cfg().get(String(ci["uso"]), {})
+		var sg: Array = sv.get("letreiro", ["#1d2a3a", "#ffe9c2"])
 		fac["letreiro_fundo"] = sg[0]
 		fac["letreiro_cor"] = sg[1]
+		var wall := WorldCell.service_wall(String(ci["uso"]), bd)
+		if wall != "" and fac["parede"] is Dictionary:
+			(fac["parede"] as Dictionary)["a"] = wall
 		return
 	if kind == WorldCell.K_TORRE:
 		spec["uso"] = "escritorio" if (int(bd["flags"]) & WorldCell.FL_GLASS) != 0 else "apartamentos"
@@ -452,6 +449,7 @@ func _finish_build() -> Building:
 	var r: float = bd["rot"]
 	_set_hide(slot, Vector4(bd["x"], bd["z"], cos(r), sin(r)), Vector4(hw, hd, float(_job["fy"]) - 0.03, 0.0))
 	live[id] = {"b": b, "slot": slot, "owner": [], "bid": b.bid}
+	costa.hide_sign(id, true)
 	_retry_collision(id)
 	_lights(b, night)
 	stats["montados"] += 1
@@ -471,6 +469,7 @@ func _drop(id: int) -> void:
 		b.queue_free()
 	_set_hide(int(e["slot"]), Vector4.ZERO, Vector4.ZERO)
 	_slots[int(e["slot"])] = -1
+	costa.hide_sign(id, false)
 	var ow: Array = e["owner"]
 	if not ow.is_empty() and is_instance_valid(ow[0]):
 		(ow[0] as StaticBody3D).shape_owner_set_disabled(int(ow[1]), false)
@@ -491,15 +490,20 @@ func _retry_collision(id: int) -> void:
 			var cell: Variant = costa.cells.get(c0 + Vector2i(dx, dz))
 			if cell == null or cell.body == null:
 				continue
-			var body: StaticBody3D = cell.body
-			for oid in body.get_shape_owners():
-				if body.shape_owner_get_shape_count(oid) != 1 or not (body.shape_owner_get_shape(oid, 0) is BoxShape3D):
-					continue
-				var o := body.shape_owner_get_transform(oid).origin
-				if absf(o.x - p.x) < 0.02 and absf(o.z - p.y) < 0.02:
-					body.shape_owner_set_disabled(oid, true)
-					e["owner"] = [body, oid]
-					return
+			# a célula reparte as caixas em vários corpos de até 48 formas: procura em todos
+			var bodies: Array = [cell.body]
+			for ch in (cell.root as Node).get_children():
+				if ch is StaticBody3D and ch != cell.body:
+					bodies.append(ch)
+			for body: StaticBody3D in bodies:
+				for oid in body.get_shape_owners():
+					if body.shape_owner_get_shape_count(oid) != 1 or not (body.shape_owner_get_shape(oid, 0) is BoxShape3D):
+						continue
+					var o := body.shape_owner_get_transform(oid).origin
+					if absf(o.x - p.x) < 0.02 and absf(o.z - p.y) < 0.02:
+						body.shape_owner_set_disabled(oid, true)
+						e["owner"] = [body, oid]
+						return
 
 
 func _lights(b: Building, on: bool) -> void:

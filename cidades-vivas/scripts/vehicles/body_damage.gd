@@ -142,6 +142,6 @@ func _detach(rg: String, dent: Vector3) -> void:
 		rb.linear_velocity = v.velocity * 0.5 + out_dir * 2.0 + Vector3.UP * 1.8
 		rb.angular_velocity = Vector3(randf_range(-5, 5), randf_range(-5, 5), randf_range(-5, 5))
 		dropped.append(String(n.name))
-		world.get_tree().create_timer(60.0).timeout.connect(func() -> void:
-			if is_instance_valid(rb):
-				rb.queue_free())
+		# ligado ao próprio corpo: se ele sumir antes (mundo trocado), a ligação some junto. Uma
+		# função anônima que guardasse o corpo dava erro ao ser chamada com ele já apagado.
+		world.get_tree().create_timer(60.0).timeout.connect(rb.queue_free)

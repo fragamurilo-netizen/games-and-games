@@ -11,7 +11,8 @@ var _measure := false
 var _places: PackedStringArray = []
 var _hide: PackedStringArray = []
 
-## --ponto=nome:x:z:zoom[:yaw[:hora]]  acrescenta um lugar avulso (pode repetir).
+## --ponto=nome:x:z:zoom[:yaw[:hora[:p]]]  acrescenta um lugar avulso (pode repetir); com "p" no fim,
+##   a foto sai em perspectiva, da altura de quem anda na rua (zoom 9..70 = perto..longe).
 var PLACES := {
 	"centro_pa": {"focus": [0, 0, -40], "zoom": 160.0, "yaw": 45.0, "dist": 260.0},
 	"borda_pa": {"focus": [250, 0, -120], "zoom": 120.0, "yaw": 225.0, "dist": 220.0},
@@ -48,6 +49,8 @@ func _ready() -> void:
 				var pl := {"focus": [float(q[1]), 0, float(q[2])], "zoom": float(q[3]), "yaw": float(q[4]) if q.size() > 4 else 45.0, "dist": maxf(float(q[3]) * 1.4, 120.0)}
 				if q.size() > 5:
 					pl["hour"] = float(q[5])
+				if q.size() > 6 and q[6] == "p":
+					pl["persp"] = true
 				PLACES[q[0]] = pl
 				_places.append(q[0])
 		elif a == "--medir":
@@ -85,7 +88,7 @@ func _run() -> void:
 			continue
 		var pl: Dictionary = PLACES[nm]
 		var f := Vector3(pl["focus"][0], 0, pl["focus"][2])
-		f.y = costa.ground_height(f.x, f.z)
+		f.y = maxf(costa.ground_height(f.x, f.z), costa.data.sea_level)  # no mar, mira a superfície
 		var r := 1 if float(pl["zoom"]) < 300.0 else 2
 		costa.preload_around(f, r)
 		costa.focus = f
@@ -102,6 +105,7 @@ func _run() -> void:
 		rig.focus = f
 		rig.yaw_deg = float(pl["yaw"])
 		rig.zoom = float(pl["zoom"])
+		rig.view = 1 if pl.get("persp", false) else 0
 		rig._apply(true)
 		RenderingServer.global_shader_parameter_set("cv_focus", f)
 		for nd in costa.find_children("*", "Node3D", true, false):

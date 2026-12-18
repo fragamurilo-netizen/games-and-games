@@ -99,11 +99,14 @@ func thrown_by(thrower: Node) -> void:
 	if not body_entered.is_connected(_on_body_entered):
 		body_entered.connect(_on_body_entered)
 	set_physics_process(true)
-	get_tree().create_timer(3.0).timeout.connect(func() -> void:
-		if is_instance_valid(self):
-			set_deferred("contact_monitor", false)
-			set_physics_process(false)
-			_thrower = null)
+	get_tree().create_timer(3.0).timeout.connect(_end_throw)
+
+
+func _end_throw() -> void:
+	## Fim do voo: método do próprio objeto, para a ligação sumir junto se ele for apagado antes.
+	set_deferred("contact_monitor", false)
+	set_physics_process(false)
+	_thrower = null
 
 
 func _ready() -> void:

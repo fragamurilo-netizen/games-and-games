@@ -177,6 +177,10 @@ func _run() -> void:
 
 
 func _check_crews(crew: VehicleCrew, tr: Traffic) -> void:
+	# a tripulação entra na próxima volta da gente nos veículos (a cada 0,1 s de relógio); sem
+	# tela os quadros andam bem mais rápido que isso, e o veículo que nasceu com o avanço da hora
+	# (o caminhão de lixo no horário dele) ainda não teve essa volta: roda uma agora
+	crew._tick()
 	var seen := {}
 	for c: Traffic.Car in tr.cars:
 		var v := c.v

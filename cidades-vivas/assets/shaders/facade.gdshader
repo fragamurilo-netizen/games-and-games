@@ -4,7 +4,7 @@ shader_type spatial;
 // madeira, enxaimel, concreto com faixas de janela, pedra; telhados de laje, telha cerâmica e
 // zinco; contêiner, piscina, gramado e arquibancada.
 // COLOR = cor da parede (alfa = largura da face / 100); UV = metros (ao longo, altura);
-// UV2 = (estilo [+32 se for a frente], altura do andar × 10 + semente).
+// UV2 = (estilo [+32 se for a frente, +64 se não some com o prédio montado], altura do andar × 10 + semente).
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
 global uniform float cv_night;
@@ -69,7 +69,9 @@ void vertex() {
 }
 
 void fragment() {
-	if (hidden_by(cv_hide_a0, cv_hide_b0) || hidden_by(cv_hide_a1, cv_hide_b1) || hidden_by(cv_hide_a2, cv_hide_b2) || hidden_by(cv_hide_a3, cv_hide_b3) || hidden_by(cv_hide_a4, cv_hide_b4) || hidden_by(cv_hide_a5, cv_hide_b5) || hidden_by(cv_hide_a6, cv_hide_b6) || hidden_by(cv_hide_a7, cv_hide_b7)) {
+	// +64 no estilo: peça de fora (marquise, letreiro, mastro) que fica quando o prédio montado esconde a caixa
+	bool keep = int(UV2.x + 0.5) >= 64;
+	if (!keep && (hidden_by(cv_hide_a0, cv_hide_b0) || hidden_by(cv_hide_a1, cv_hide_b1) || hidden_by(cv_hide_a2, cv_hide_b2) || hidden_by(cv_hide_a3, cv_hide_b3) || hidden_by(cv_hide_a4, cv_hide_b4) || hidden_by(cv_hide_a5, cv_hide_b5) || hidden_by(cv_hide_a6, cv_hide_b6) || hidden_by(cv_hide_a7, cv_hide_b7))) {
 		discard;
 	}
 	// visão através do prédio que tapa o jogador (só a pé)
@@ -91,7 +93,7 @@ void fragment() {
 		}
 	}
 	int sid = int(UV2.x + 0.5);
-	bool front = sid >= 32;
+	bool front = (sid & 32) != 0;
 	int st = sid & 31;
 	float seed = fract(UV2.y);
 	float fh = floor(UV2.y) / 10.0;
@@ -113,11 +115,18 @@ void fragment() {
 	// ---------------------------------------------------------------- materiais de base
 	if (st == 1) { // tijolo baiano
 		float row = floor(v / 0.2);
-		float bu = u / 0.4 + row * 0.5;
-		float mortar = 1.0 - smoothstep(0.0, 0.05, min(fract(v / 0.2), 1.0 - fract(v / 0.2)) * 0.2 / 0.04) * (1.0 - smoothstep(0.0, 0.04, min(fract(bu), 1.0 - fract(bu)) * 0.4 / 0.04));
-		vec3 brick = base * (0.8 + 0.35 * hash12(vec2(floor(bu), row) + seed * 9.0));
+		float bu = u / 0.3 + row * 0.5;
+		// distância em metros até a junta mais próxima; a argamassa tem ~1,2 cm e some
+		// numa média quando o tijolo fica menor que um pixel (sem serrilhado de longe)
+		float dv = min(fract(v / 0.2), 1.0 - fract(v / 0.2)) * 0.2;
+		float du = min(fract(bu), 1.0 - fract(bu)) * 0.3;
+		float aa = max(fwidth(u), fwidth(v));
+		float mortar = 1.0 - smoothstep(0.006 - aa * 0.5, 0.006 + aa * 0.5, min(dv, du));
+		mortar = mix(mortar, 0.09, smoothstep(0.015, 0.05, aa));
+		vec3 brick = base * (0.74 + 0.32 * hash12(vec2(floor(bu), row) + seed * 9.0)) * (0.92 + 0.12 * mid);
 		col = mix(brick, vec3(0.62, 0.6, 0.55), clamp(mortar, 0.0, 1.0) * 0.8);
-		float plaster = smoothstep(0.55, 0.6, vnoise(vec2(u, v) * 0.35 + seed * 30.0));
+		// remendos de reboco (chapisco) aqui e ali; a maior parte fica no tijolo
+		float plaster = smoothstep(0.66, 0.7, vnoise(vec2(u, v) * 0.35 + seed * 30.0));
 		col = mix(col, vec3(0.78, 0.76, 0.7) * (0.85 + 0.2 * fine), plaster * 0.9);
 		h = 1.0 - mortar;
 	} else if (st == 4 || st == 10) { // metal ondulado
@@ -181,13 +190,23 @@ void fragment() {
 		float crowd = step(0.55, hash12(floor(vec2(u * 2.0 + wpos.x, v / 0.8) * vec2(1.0, 1.0)) + seed));
 		vec3 shirt = vec3(hash12(floor(wpos.xz * 2.0)), hash12(floor(wpos.xz * 2.0) + 3.0), hash12(floor(wpos.xz * 2.0) + 7.0));
 		col = mix(col, shirt * 0.8 + 0.1, crowd * 0.7 * step(rowa, 0.6));
+	} else if (st == 18) { // luz própria (neon, lâmpada, letreiro): brilha de noite
+		col = base * 0.75;
+		emit = base * (0.15 + 2.4 * cv_night);
+		rough = 0.3;
+	} else if (st == 19) { // palha (sapê) em camadas
+		float layer = fract(v / 0.32);
+		float straw = vnoise(vec2(u * 9.0, floor(v / 0.32) * 5.0 + seed * 11.0));
+		col = base * (0.72 + 0.34 * straw) * (0.8 + 0.25 * smoothstep(0.0, 0.35, layer));
+		h = layer * 0.7 + straw * 0.3;
+		rough = 1.0;
 	} else { // reboco
 		col = base * (0.9 + 0.12 * mid + 0.06 * fine);
 		h = fine * 0.3;
 	}
 
 	// ---------------------------------------------------------------- aberturas nas paredes
-	if (wall && (st == 0 || st == 1 || st == 2 || st == 3 || st == 5 || st == 6 || st == 11 || st == 12)) {
+	if (wall && L >= 2.0 && (st == 0 || st == 1 || st == 2 || st == 3 || st == 5 || st == 6 || st == 11 || st == 12)) {
 		float gfh = (st == 3) ? 4.2 : fh;
 		bool is_ground = v < gfh;
 		float fv = is_ground ? v : mod(v - gfh, fh);

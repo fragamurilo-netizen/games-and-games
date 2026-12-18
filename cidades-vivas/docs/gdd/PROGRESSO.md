@@ -129,7 +129,7 @@ estava pela metade (ver o `HANDOFF.md`).
 - [ ] Casa do protagonista (cap. 24)
 - [x] Celular (cap. 31): Aurora OS com os 21 aplicativos, tecla J. Saldo, missão, GPS, mensagens e notas vêm da partida.
 - [ ] Comprar e possuir (cap. 29)
-- [~] Trânsito realista (cap. 10 e 17): faixas, semáforos, preferencial, perfis, rota, contorno, buzina, corredor, hora, estacionados e socorro (viatura e ambulância). Falta: viagem do morador no próprio carro, ônibus no mapa gerado, guincho
+- [~] Trânsito realista (cap. 10 e 17): faixas, semáforos, preferencial, perfis, rota, contorno, buzina, corredor, hora, estacionados e socorro (viatura e ambulância). Viatura e ambulância não travam mais no caminho: vaga longe da esquina mesmo quando a rua começa colada na avenida, gente a pé na frente sai para o lado e o prazo do chamado corre no tempo do jogo (#228). Falta: viagem do morador no próprio carro, ônibus no mapa gerado, guincho
 - [ ] Ônibus com itinerário e rodoviária (cap. 46)
 - [ ] Casas que fazem sentido (cap. 45)
 - [ ] Praia viva no nível da régua visual (cap. 21.10)
@@ -148,6 +148,11 @@ estava pela metade (ver o `HANDOFF.md`).
 - [x] Mapa inteiro: postes de concreto dos dois lados de toda rua e avenida (alternados a cada ~30 m, fora das esquinas, das pontes e das portas), com transformador e lixeira, colisão e poça de luz à noite até onde a vista alcança
 - [x] Mapa inteiro: rua com duas faixas de 3 m e vaga de 2,2 m dos dois lados (10,4 m de leito, calçada de 3 m), eixo amarelo tracejado e marcação das vagas; carros estacionados nos dois meios-fios
 - [x] Mapa inteiro: meio-fio, faixa de pedestre antes da esquina e calçada que muda de lote em lote (cimento, pedra portuguesa ou ladrilho). A calçada segue até a boca do cruzamento; ponta solta liga na via vizinha ou fecha em meia-lua
+- [x] Favela densa: barracos colados em becos tortos, puxadinho, laje aberta, quartinho, caixa d'água azul, vergalhão, varal, antena, churrasqueira e fiação emaranhada com gato
+- [x] 14 lugares marcantes no mapa (`data/world/marcos.json`): plataforma de petróleo, farol, cachoeira grande, mosteiro, observatório, mirante no encontro dos rios, ponte inacabada, aldeia, garimpo, pista clandestina, posto de rodovia, motel, curva perigosa e pedágio na boca do túnel; cada um acha lugar no relevo e ganha clareira
+- [x] Mobília da rua no mapa gerado (`data/rua.json` "mapa_gerado"): ponto de ônibus (com banca ao lado em parte deles), orelhão e placa de velocidade depois do cruzamento nas calçadas; nas praças grandes, parquinho no areião, academia ao ar livre, mesas de xadrez com pergolado, quiosque, bicicletário e placa na entrada. Tudo com colisão, fora do leito, das portas e dos postes
+- [x] Prédios de serviço com cara própria no mapa (`data/world/fachadas_servico.json`): hospital, UPA, posto de saúde, bombeiros, delegacia, batalhão, base da PM, escola, creche, faculdade, hotel, pousada, supermercado e atacarejo com cor de parede, fachada da frente, letreiro com o nome (em pé no recuo nas casas), marquise com pilar só dentro do lote, mastros com bandeiras fictícias e pátio de saída pintado. De perto, o prédio montado usa a mesma cor e o mesmo letreiro
+- [ ] Mapa 100%: transporte (terminais, trem), porto com cais, viadutos, escadarias e quadras na favela, lugares especiais (estádio, shopping, presídio, aeroporto completo), túnel por dentro, vista ao longe
 - [~] Raiz de árvore levantando a calçada e buraco no asfalto velho (no shader da via); lixo e entulho ainda não mudam com o dia
 - [~] Painel pintado na lateral de parte dos barracos; falta pichação que acumula, ambulante e carrinho de pipoca
 

@@ -93,10 +93,12 @@ func _emergency() -> void:
 	var yielded := 0
 	var max_spd := 0.0
 	var shot := false
-	var t := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t < 200000 and not (amb.state == Responders.DONE and cop.state == Responders.DONE):
+	# 200 s de jogo (passos de física), não de relógio: em máquina lenta a física fica para trás
+	var steps := 0
+	while steps < 200 * Engine.physics_ticks_per_second and not (amb.state == Responders.DONE and cop.state == Responders.DONE):
 		for k in 4:
 			await get_tree().physics_frame
+		steps += 4
 		for j: Responders.Job in [amb, cop]:
 			seen[str(j.kind, j.state)] = true
 			if j.state == Responders.OUT and not j.crew.is_empty():

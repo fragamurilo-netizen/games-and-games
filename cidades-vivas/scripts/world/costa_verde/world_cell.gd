@@ -10,7 +10,7 @@ const FH := 3.0
 
 # estilos de fachada (UV2.x no shader facade.gdshader); +32 = fachada da frente (com porta)
 enum { S_PLASTER, S_BRICK, S_GLASS, S_SHOP, S_METAL, S_WOOD, S_TIMBER, S_LAJE, S_TELHA, S_ZINCO,
-	S_CONTAINER, S_STONE, S_GRID, S_PLAIN, S_MURO, S_POOL, S_FIELD, S_SEATS }
+	S_CONTAINER, S_STONE, S_GRID, S_PLAIN, S_MURO, S_POOL, S_FIELD, S_SEATS, S_GLOW, S_PALHA }
 const FRONT := 32
 
 # tipos de prédio (mesma ordem de cityplan.KIND_NAMES)
@@ -53,12 +53,48 @@ var lights: Array = []                # Vector3 (luz de rua)
 var poles: Dictionary = {}            # poste de rua (id do objeto) -> [Transform3D]
 var glows: Array = []                 # Vector3: chão iluminado embaixo de cada luz (poça de luz à noite)
 var _doors: PackedVector2Array = []   # porta (meio da fachada) de cada prédio perto da célula
+var _bld_rects: Array = []            # [x, z, Vector2(meia largura, meio fundo), Basis] de cada prédio perto da célula
+var _cell_roads: Array = []           # vias que passam pela célula (para a mobília não cair no leito)
 var _pole_i := 0
 var trails_buf := GeoBuf.new()        # trilhas e caminhos de terra (WildBuilder)
 var falls_buf := GeoBuf.new()         # lâminas e espuma das cachoeiras
 var waters: Array = []                # [{poly: PackedVector2Array, y, kind, flow?}] lagoas e poços
 var fires: Array = []                 # Vector3 de fogueiras (chama e fumaça)
 var mists: Array = []                 # Vector3 de névoa no pé das quedas
+var signs: Array = []                 # [Transform3D, texto, cor do texto, tamanho do pixel, id do prédio ou -1] letreiro dos prédios de serviço
+var _svc_col := ""                    # parede do prédio de serviço em montagem ("" = a cor do tipo)
+var _svc_front := -1                  # fachada da frente do prédio de serviço em montagem (-1 = a do tipo)
+
+## Prédios de serviço (CivicPlan: id do prédio -> {uso, nome...}) e a cara de fora de cada uso
+## (data/world/fachadas_servico.json). Preenchidos uma vez na thread principal por
+## prepare_services, antes de montar células; as threads só leem.
+static var civic: Dictionary = {}
+static var svc: Dictionary = {}
+const SVC_CFG := "res://data/world/fachadas_servico.json"
+const SVC_FRONT := {"reboco": S_PLASTER, "loja": S_SHOP, "vidro": S_GLASS, "metal": S_METAL, "grade": S_GRID}
+## +64 no estilo: a peça fica quando o prédio montado de perto esconde a caixa de longe
+const KEEP := 64
+## tipos com telhado de casa: letreiro em placa no recuo ou pequena na parede
+const HOUSE_KINDS := [K_CASA, K_SOBRADO, K_CHALE, K_ENXAIMEL, K_MANSAO, K_SITIO]
+
+
+static func prepare_services(d: WorldData) -> void:
+	service_cfg()
+	civic = CivicPlan.of(d, InteriorStreamer.REGIONS).by_id
+
+
+static func service_cfg() -> Dictionary:
+	if svc.is_empty() and FileAccess.file_exists(SVC_CFG):
+		svc = (JSON.parse_string(FileAccess.get_file_as_string(SVC_CFG)) as Dictionary).get("usos", {})
+	return svc
+
+
+static func service_wall(uso: String, b: Dictionary) -> String:
+	## Cor da parede do prédio de serviço, a mesma de longe e no prédio montado; "" = a do tipo.
+	var cols: Array = (service_cfg().get(uso, {}) as Dictionary).get("parede", [])
+	if cols.is_empty() or (int(b["flags"]) & FL_GLASS) != 0:
+		return ""
+	return String(cols[int(b["pal"]) % cols.size()])
 
 
 static func build(d: WorldData, v: Vegetation, ccx: int, ccz: int) -> WorldCell:
@@ -78,7 +114,12 @@ func _run() -> void:
 	occ.resize(OCC_N * OCC_N)
 	var all_roads := data.roads_in_cell(cx, cz)
 	_terrain(all_roads)
+	# a frente dos prédios de serviço (marquise, mastros) olha onde começa a calçada
+	_cell_roads = all_roads
 	var blds := data.buildings_in_cell(cx, cz)
+	# caixas de todos antes de montar: a frente de um prédio de serviço não entra no vizinho
+	for b: Dictionary in blds:
+		_bld_rects.append([float(b["x"]), float(b["z"]), Vector2(float(b["w"]), float(b["d"])) * 0.5, Basis(Vector3.UP, float(b["rot"]))])
 	for b: Dictionary in blds:
 		if int(floor(float(b["x"]) / CELL)) == cx and int(floor(float(b["z"]) / CELL)) == cz:
 			_building(b)
@@ -86,6 +127,7 @@ func _run() -> void:
 		# frente = +Z local, virada para a rua: poste não fica na porta
 		var fr := Basis(Vector3.UP, float(b["rot"])) * Vector3(0, 0, float(b["d"]) * 0.5)
 		_doors.append(Vector2(float(b["x"]) + fr.x, float(b["z"]) + fr.z))
+		_bld_rects.append([float(b["x"]), float(b["z"]), Vector2(float(b["w"]), float(b["d"])) * 0.5, Basis(Vector3.UP, float(b["rot"]))])
 	for a: Dictionary in data.areas_in_cell(cx, cz):
 		var tipo := String(a["tipo"])
 		if tipo == "campo_terra" or tipo == "campo_grama" or tipo == "cemiterio":
@@ -97,6 +139,7 @@ func _run() -> void:
 	for rd: Dictionary in all_roads:
 		rd["home"] = (rd["pts"] as PackedVector3Array)[0]
 	_join_dangling(all_roads)
+	_cell_roads = all_roads
 	for rd: Dictionary in all_roads:
 		var home: Vector3 = rd["home"]
 		var mine := int(floor(home.x / CELL)) == cx and int(floor(home.z / CELL)) == cz
@@ -104,6 +147,7 @@ func _run() -> void:
 	WildBuilder.build(self)
 	WildBuilder.scree(self)
 	_vegetation()
+	_clear_trunks(all_roads)
 
 
 # ------------------------------------------------------------------ relevo
@@ -282,8 +326,9 @@ func _occ_free(x: float, z: float) -> bool:
 
 func _occ_rect(x: float, z: float, w: float, d: float, rot: float) -> void:
 	var b := Basis(Vector3.UP, rot)
-	var steps_w := int(ceil(w / OCC_RES)) + 1
-	var steps_d := int(ceil(d / OCC_RES)) + 1
+	# meio passo da grade: virado em ângulo, o passo cheio deixava buracos (árvore no meio da obra)
+	var steps_w := int(ceil(w / (OCC_RES * 0.5))) + 1
+	var steps_d := int(ceil(d / (OCC_RES * 0.5))) + 1
 	for a in steps_w:
 		for c in steps_d:
 			var lp := Vector3(-w * 0.5 + a * w / maxf(steps_w - 1, 1), 0, -d * 0.5 + c * d / maxf(steps_d - 1, 1))
@@ -292,6 +337,34 @@ func _occ_rect(x: float, z: float, w: float, d: float, rot: float) -> void:
 
 
 # ------------------------------------------------------------------ vias
+
+func _clear_trunks(roads: Array) -> void:
+	## Tronco no leito vira parede para o carro (poste ou árvore na quina da ponte).
+	var keep: Array = []
+	for tk: Array in trunks:
+		var p: Vector3 = tk[0]
+		if not _on_road(roads, p, float(tk[1]) + 0.7):
+			keep.append(tk)
+	trunks = keep
+
+
+func _on_road(roads: Array, p: Vector3, margin: float) -> bool:
+	for rd: Dictionary in roads:
+		var pts: PackedVector3Array = rd["pts"]
+		var lim: float = float(rd["hw"]) + margin
+		for i in pts.size() - 1:
+			var a := pts[i]
+			var b := pts[i + 1]
+			var ab := Vector2(b.x - a.x, b.z - a.z)
+			var l2 := ab.length_squared()
+			if l2 < 1.0:
+				continue
+			var t := clampf(Vector2(p.x - a.x, p.z - a.z).dot(ab) / l2, 0.0, 1.0)
+			var q := Vector2(a.x, a.z).lerp(Vector2(b.x, b.z), t)
+			if Vector2(p.x, p.z).distance_to(q) < lim:
+				return true
+	return false
+
 
 func _join_dangling(roads: Array) -> void:
 	## Ponta de rua que para a poucos metros de outra via é puxada até o eixo dela e vira
@@ -338,8 +411,13 @@ func _snap_end(roads: Array, rd: Dictionary, e: Vector3) -> Vector3:
 		if ocls == WorldData.FERROVIA or ocls == WorldData.PISTA_AVIAO:
 			continue
 		var op: PackedVector3Array = other["pts"]
+		var ofl: PackedByteArray = other["flags"]
 		var reach := float(other["hw"]) + 8.0
 		for i in op.size() - 1:
+			# não emenda em cima do tabuleiro nem dentro do túnel: a calçada da rua
+			# que chega viraria um muro no meio da ponte
+			if i < ofl.size() and i + 1 < ofl.size() and ((ofl[i] | ofl[i + 1]) & (WorldData.V_BRIDGE | WorldData.V_TUNNEL)) != 0:
+				continue
 			var a := op[i]
 			var b := op[i + 1]
 			var ab := Vector2(b.x - a.x, b.z - a.z)
@@ -716,11 +794,24 @@ func _alley(pts: PackedVector3Array, fl: PackedByteArray, normals: Array, hw: fl
 				structs.cyl(lp + lean + Vector3(0, 4.6, 0), 0.04, 0.7, 5, wood, Vector2(S_PLAIN, 30.0), false)
 				var top := lp + Vector3(0, 5.0, 0)
 				if has_prev and prev.distance_to(top) < 22.0:
-					var sag := Vector3(0, -0.35, 0)
-					var mid := prev.lerp(top, 0.5) + sag
-					var nnw := Vector3(-(top.z - prev.z), 0, top.x - prev.x).normalized()
-					structs.quad(prev, mid, mid + nnw * 0.02, prev + nnw * 0.02, nnw, wire, Vector2.ZERO, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(S_PLAIN, 30.0))
-					structs.quad(mid, top, top + nnw * 0.02, mid + nnw * 0.02, nnw, wire, Vector2.ZERO, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(S_PLAIN, 30.0))
+					# o emaranhado: rede, telefone e os fios puxados por cada um, cada qual com a sua barriga
+					var along := (top - prev).normalized()
+					var acr := Vector3(-along.z, 0, along.x)
+					for k in rng.randi_range(3, 5):
+						var o := acr * rng.randf_range(-0.25, 0.25) + Vector3(0, rng.randf_range(-0.45, 0.1), 0)
+						_wire_seg(prev + o, top + o, wire, rng.randf_range(0.25, 0.9), 0.018)
+				# gatos: fios do poste até as casas em volta
+				var tp2 := Vector2(top.x, top.z)
+				var tied := 0
+				for dp in _doors:
+					if tied >= 3:
+						break
+					var dd2 := dp.distance_squared_to(tp2)
+					if dd2 < 2.0 or dd2 > 110.0:
+						continue
+					var hook := Vector3(dp.x, _ground(dp.x, dp.y) + rng.randf_range(2.4, 2.9), dp.y)
+					_wire_seg(top + Vector3(0, -0.3, 0), hook, wire, rng.randf_range(0.2, 0.6), 0.014)
+					tied += 1
 				if int(next) % 3 == 0:
 					lights.append(top)
 					glows.append(Vector3(lp.x, lp.y, lp.z))
@@ -812,7 +903,7 @@ func _portal(out_p: Vector3, in_p: Vector3, hw: float) -> void:
 
 
 func _street_furniture(rd: Dictionary, pts: PackedVector3Array, fl: PackedByteArray, normals: Array, hw: float, sw: float) -> void:
-	_street_poles(pts, fl, normals, hw)
+	_street_poles(pts, fl, normals, hw, int(rd["id"]))
 	var every_tree: float = veg.street.get("arvore_cada", 17.0)
 	var arc := 0.0
 	var next_tree := rng.randf_range(2.0, every_tree)
@@ -826,9 +917,12 @@ func _street_furniture(rd: Dictionary, pts: PackedVector3Array, fl: PackedByteAr
 		while next_tree < arc + seg:
 			var t := (next_tree - arc) / maxf(seg, 0.01)
 			var p := p0.lerp(p1, t)
-			var nn: Vector3 = normals[i]
+			var seg_d := Vector2(p1.x - p0.x, p1.z - p0.z)
+			var nn := Vector3(-seg_d.y, 0, seg_d.x).normalized() if seg_d.length_squared() > 1.0 else (normals[i] as Vector3)
 			for s: float in [-1.0, 1.0]:
 				var tp := p + nn * s * (hw + sw - 0.8)
+				if Vector2(tp.x - p.x, tp.z - p.z).length() < hw + 0.9:
+					continue
 				if junction or rng.randf() < 0.25:
 					continue
 				var b := data.biome_at(tp.x, tp.z)
@@ -838,10 +932,286 @@ func _street_furniture(rd: Dictionary, pts: PackedVector3Array, fl: PackedByteAr
 				_plant(sp, Vector3(tp.x, _ground(tp.x, tp.z) + 0.15, tp.z), rng.randf_range(0.8, 1.15))
 			next_tree += every_tree * rng.randf_range(0.8, 1.25)
 		arc += seg
+	_street_kit(rd, pts, fl, hw, sw)
 	_sidewalk_life(pts, fl, normals, hw, sw)
 
 
-func _street_poles(pts: PackedVector3Array, fl: PackedByteArray, normals: Array, hw: float) -> void:
+# ------------------------------------------------------------------ mobília da rua (data/rua.json "mapa_gerado")
+
+func _prop(obj: String, xf: Transform3D, vi := 0) -> bool:
+	## Objeto do catálogo (data/objects) parado na rua ou na praça: desenhado em lote junto com os
+	## postes, com caixa de colisão do tamanho dele ("tam" = largura, fundo, altura), salvo o que
+	## não bloqueia a passagem. Marca o chão para nada nascer em cima.
+	var def: Dictionary = DB.objects.get(obj, {})
+	if def.is_empty():
+		return false
+	var nv := ObjectBuilder.variant_count(def)
+	var key := obj if vi % nv == 0 else "%s#%d" % [obj, vi % nv]
+	if not poles.has(key):
+		poles[key] = []
+	(poles[key] as Array).append(xf)
+	var tam: Array = def.get("tam", [1.0, 1.0, 1.0])
+	var sz := Vector3(float(tam[0]), float(tam[2]), float(tam[1]))
+	if def.get("bloqueia", true):
+		boxes.append([xf * Transform3D(Basis.IDENTITY, Vector3(0, sz.y * 0.5, 0)), sz])
+	var fwd := xf.basis.z
+	_occ_rect(xf.origin.x, xf.origin.z, sz.x + 1.0, sz.z + 1.0, atan2(fwd.x, fwd.z))
+	return true
+
+
+func _kit_spot(pts: PackedVector3Array, fl: PackedByteArray, arcs: PackedFloat32Array, junc: PackedFloat32Array, t: float, side: float, off: float, corner: float, clear: float, own := -1) -> Dictionary:
+	## Ponto da calçada a `t` metros do começo da via, a `off` metros do eixo, do lado `side`.
+	## Vazio se cai perto de esquina (`junc` = meio de cada cruzamento), em ponte, túnel, curva
+	## fechada, porta, prédio, poste, árvore, fora da célula ou fora da cidade.
+	var np := pts.size()
+	if t < 0.0 or t > arcs[np - 1]:
+		return {}
+	for j in junc:
+		if absf(j - t) < corner:
+			return {}
+	var i := 0
+	while i < np - 2 and arcs[i + 1] < t:
+		i += 1
+	for k in range(maxi(i - 1, 0), mini(i + 2, np - 1) + 1):
+		if fl[k] & (WorldData.V_BRIDGE | WorldData.V_TUNNEL):
+			return {}
+	var seg := Vector2(pts[i + 1].x - pts[i].x, pts[i + 1].z - pts[i].z)
+	if seg.length_squared() < 1.0:
+		return {}
+	for k in [i - 1, i + 1]:
+		if k >= 0 and k + 1 < np:
+			var s2 := Vector2(pts[k + 1].x - pts[k].x, pts[k + 1].z - pts[k].z)
+			if s2.length_squared() > 1.0 and seg.normalized().dot(s2.normalized()) < 0.94:
+				return {}
+	var d := Vector3(seg.x, 0, seg.y).normalized()
+	var nn := Vector3(-d.z, 0, d.x)
+	var f := (t - arcs[i]) / maxf(arcs[i + 1] - arcs[i], 0.01)
+	var center := pts[i].lerp(pts[i + 1], f)
+	var p := center + nn * side * off
+	# só dentro da célula: fora dela a ocupação (prédio, poste, árvore) é de outra célula
+	if not _in_cell(p, 1.5):
+		return {}
+	if data.biome_at(p.x, p.z) != WorldData.URBANO or data.flags_at(p.x, p.z) & WorldData.F_AGUA:
+		return {}
+	var y := _ground(p.x, p.z)
+	if absf(y - center.y) > 0.9:
+		return {}
+	if _blocked(p, clear, own):
+		return {}
+	return {"p": Vector3(p.x, y, p.z), "d": d, "nn": nn * side}
+
+
+func _blocked(p: Vector3, clear: float, own := -1) -> bool:
+	## Prédio, porta, poste, árvore ou outra mobília a menos de `clear` metros.
+	var p2 := Vector2(p.x, p.z)
+	for r: Array in _bld_rects:
+		var lp := (r[3] as Basis).inverse() * Vector3(p.x - float(r[0]), 0, p.z - float(r[1]))
+		if absf(lp.x) < float(r[2].x) + 0.4 and absf(lp.z) < float(r[2].y) + 0.4:
+			return true
+	for dp in _doors:
+		if dp.distance_squared_to(p2) < 9.0:
+			return true
+	var c2 := clear * clear
+	for tk: Array in trunks:
+		var q: Vector3 = tk[0]
+		if Vector2(q.x - p.x, q.z - p.z).length_squared() < c2:
+			return true
+	for key: String in poles:
+		for xf: Transform3D in poles[key]:
+			if Vector2(xf.origin.x - p.x, xf.origin.z - p.z).length_squared() < c2:
+				return true
+	for xf: Transform3D in lamps:
+		if Vector2(xf.origin.x - p.x, xf.origin.z - p.z).length_squared() < c2:
+			return true
+	# leito de outra via (a do cruzamento ao lado, a que passa por trás do lote)
+	return _on_other_road(p2, own, 0.4)
+
+
+func _on_other_road(p2: Vector2, own: int, margin: float) -> bool:
+	## Cai no leito (meia largura + `margin`) de alguma via da célula que não seja `own`? Túnel não conta.
+	for rd: Dictionary in _cell_roads:
+		if int(rd["id"]) == own:
+			continue
+		var rp: PackedVector3Array = rd["pts"]
+		var rf: PackedByteArray = rd["flags"]
+		var lim := float(rd["hw"]) + margin
+		for k in rp.size() - 1:
+			if rf[k] & rf[k + 1] & WorldData.V_TUNNEL:
+				continue
+			var q := Geometry2D.get_closest_point_to_segment(p2, Vector2(rp[k].x, rp[k].z), Vector2(rp[k + 1].x, rp[k + 1].z))
+			if q.distance_squared_to(p2) < lim * lim:
+				return true
+	return false
+
+
+static func _junction_centers(fl: PackedByteArray, arcs: PackedFloat32Array) -> PackedFloat32Array:
+	## O assador marca uns 3 pontos seguidos em volta de cada cruzamento: o meio deles é a esquina.
+	var junc := PackedFloat32Array()
+	var run_a := -1.0
+	var np := fl.size()
+	for i in np:
+		if fl[i] & WorldData.V_JUNCTION:
+			if run_a < 0.0:
+				run_a = arcs[i]
+		elif run_a >= 0.0:
+			junc.append((run_a + arcs[i - 1]) * 0.5)
+			run_a = -1.0
+	if run_a >= 0.0:
+		junc.append((run_a + arcs[np - 1]) * 0.5)
+	return junc
+
+
+func _street_kit(rd: Dictionary, pts: PackedVector3Array, fl: PackedByteArray, hw: float, sw: float) -> void:
+	## Ponto de ônibus (e banca do lado), orelhão e placa de velocidade na calçada da cidade.
+	var mg: Dictionary = DB.street.get("mapa_gerado", {})
+	var np := pts.size()
+	if mg.is_empty() or np < 2 or sw <= 0.0:
+		return
+	var cls := int(rd["cls"])
+	var own := int(rd["id"])
+	var arcs := PackedFloat32Array([0.0])
+	for i in range(1, np):
+		arcs.append(arcs[i - 1] + Vector2(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z).length())
+	var total := arcs[np - 1]
+	var junc := _junction_centers(fl, arcs)
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(Vector3i(int(pts[0].x), int(pts[0].z), int(rd["id"])))
+	# ponto de ônibus, com a banca de jornal ao lado em parte deles. A via do mapa é um trecho de
+	# uns 150 m entre cruzamentos, então o "a cada" vira a chance de este trecho ter um ponto.
+	var bus: Dictionary = mg.get("ponto_onibus", {})
+	var cada_bus: Array = (bus.get("cada", {}) as Dictionary).get(str(cls), [])
+	if cada_bus.size() == 2 and total > float(bus.get("esquina", 24.0)) * 2.0 + 10.0 and r.randf() < total * 2.0 / (float(cada_bus[0]) + float(cada_bus[1])):
+		var corner := float(bus.get("esquina", 24.0))
+		var side := 1.0 if r.randf() < 0.5 else -1.0
+		for tries in 8:
+			var t := r.randf_range(corner, total - corner)
+			var sp := _kit_spot(pts, fl, arcs, junc, t, side, hw + sw - 0.85, corner, 2.3, own)
+			if sp.is_empty():
+				side = -side
+				continue
+			var face: Vector3 = -(sp["nn"] as Vector3)
+			var rot := Basis(Vector3.UP, atan2(face.x, face.z))
+			_prop(String(bus.get("objeto", "ponto_onibus")), Transform3D(rot, sp["p"]))
+			if r.randf() < float(bus.get("banca_chance", 0.0)):
+				for dt: float in [9.0, -9.0, 13.0, -13.0]:
+					var bp := _kit_spot(pts, fl, arcs, junc, t + dt, side, hw + sw - 1.15, corner * 0.5, 2.4, own)
+					if not bp.is_empty():
+						_prop(String(bus.get("banca", "banca_jornal")), Transform3D(rot, bp["p"]))
+						break
+			break
+	# orelhão na faixa de serviço, perto do meio-fio, com a concha virada para a calçada
+	var orl: Dictionary = mg.get("orelhao", {})
+	var cada_orl: Array = (orl.get("cada", {}) as Dictionary).get(str(cls), [])
+	if cada_orl.size() == 2 and total > float(orl.get("esquina", 12.0)) * 2.0 + 6.0 and r.randf() < total * 2.0 / (float(cada_orl[0]) + float(cada_orl[1])):
+		var corner := float(orl.get("esquina", 12.0))
+		for tries in 6:
+			var side := 1.0 if r.randf() < 0.5 else -1.0
+			var sp := _kit_spot(pts, fl, arcs, junc, r.randf_range(corner, total - corner), side, hw + 0.75, corner, 1.2, own)
+			if sp.is_empty():
+				continue
+			var to_lot: Vector3 = sp["nn"]
+			_prop(String(orl.get("objeto", "orelhao")), Transform3D(Basis(Vector3.UP, atan2(to_lot.x, to_lot.z)), sp["p"]), r.randi())
+			break
+	# placa de velocidade logo depois de cada cruzamento, à direita de quem sai dele, de frente
+	# para o motorista, quando o quarteirão é comprido o bastante para valer o aviso
+	var speeds: Dictionary = mg.get("placa_velocidade", {})
+	if speeds.has(str(cls)) and junc.size() > 0:
+		var after := float(mg.get("placa_depois_esquina", 20.0))
+		var min_run := float(mg.get("placa_trecho_min", 70.0))
+		for k in junc.size():
+			var j := junc[k]
+			for dir: float in [1.0, -1.0]:
+				var nxt := total if dir > 0.0 else 0.0
+				var nk := k + int(dir)
+				if nk >= 0 and nk < junc.size():
+					nxt = junc[nk]
+				if absf(nxt - j) < min_run:
+					continue
+				var sp := _kit_spot(pts, fl, arcs, PackedFloat32Array(), j + dir * after, dir, hw + 0.45, 0.0, 0.9, own)
+				if sp.is_empty():
+					continue
+				var f: Vector3 = (sp["d"] as Vector3) * dir
+				_prop(String(speeds[str(cls)]), Transform3D(Basis(Vector3.UP, atan2(-f.x, -f.z)), sp["p"]))
+
+
+func _in_cell(p: Vector3, margin: float) -> bool:
+	return p.x >= ox + margin and p.x <= ox + CELL - margin and p.z >= oz + margin and p.z <= oz + CELL - margin
+
+
+static func _ints(a: Array) -> Array:
+	var out: Array = []
+	for v in a:
+		out.append(int(v))
+	return out
+
+
+func _praca_kit(a: Dictionary, xf: Transform3D, hw: float, hd: float, seed_v: float) -> void:
+	## Praça grande: parquinho no areião, academia ao ar livre, mesas de jogo com pergolado,
+	## quiosque de lanches com bicicletário e coleta seletiva, e a placa na entrada. Cada canto
+	## fica no triângulo entre o caminho do meio, a diagonal e a calçada de fora (sem banco ali).
+	var pk: Dictionary = (DB.street.get("mapa_gerado", {}) as Dictionary).get("praca", {})
+	if pk.is_empty() or hw * 2.0 < float(pk.get("largura_min", 42.0)) or hd * 2.0 < 30.0:
+		return
+	var r := RandomNumberGenerator.new()
+	r.seed = int(a["id"]) * 7919 + 13
+	var b := xf.basis
+	# círculo que cabe no triângulo (0,0) (0,hd) (hw,hd), descontada a largura dos caminhos
+	var rin := (hw + hd - sqrt(hw * hw + hd * hd)) * 0.5
+	var room := rin - 1.3
+	if room < 3.0:
+		return
+	var s := minf(3.4, room * 0.75)
+	var grid: Array = [Vector3(-0.5, 0, -0.5), Vector3(0.5, 0, -0.5), Vector3(-0.5, 0, 0.5), Vector3(0.5, 0, 0.5)]
+	var quads: Array = [Vector2(1, 1), Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1)]
+	var roles: Array = ["parquinho", "academia", "mesas", "quiosque"]
+	for k in range(roles.size() - 1, 0, -1):
+		var j := r.randi() % (k + 1)
+		var tmp = roles[k]
+		roles[k] = roles[j]
+		roles[j] = tmp
+	for q in 4:
+		var c := Vector3(quads[q].x * rin, 0, quads[q].y * (hd - rin))
+		var role: String = roles[q]
+		var cw := xf * c
+		if not _occ_free(cw.x, cw.z) or not _in_cell(cw, 4.0):
+			continue
+		# clareira em volta do canto: a copa de uma árvore plantada depois não cobre o brinquedo
+		_occ_rect(cw.x, cw.z, s + 9.0, s + 9.0, float(a["rot"]))
+		match role:
+			"parquinho", "academia":
+				var items: Array = pk.get(role, [])
+				if items.is_empty():
+					continue
+				if role == "parquinho":
+					var sand := xf * Transform3D(Basis.IDENTITY, c)
+					sand.origin.y = _ground(sand.origin.x, sand.origin.z) - 0.02
+					structs.box(sand, Vector3(s + 2.6, 0.08, s + 2.6), Color(String(pk.get("areia", "#d9c49a"))), S_PLAIN, S_PLAIN, 30.0 + seed_v, sand.origin.y)
+				for k in mini(items.size(), 4):
+					_kit_prop(String(items[k]), xf, c + (grid[k] as Vector3) * s, b * Basis(Vector3.UP, PI * 0.5 * float(r.randi() % 4)), r.randi())
+			"mesas":
+				_kit_prop(String(pk.get("mesas", "")), xf, c + Vector3(-0.55 * s, 0, -0.5 * s), b, r.randi())
+				_kit_prop(String(pk.get("mesas", "")), xf, c + Vector3(0.55 * s, 0, -0.5 * s), b, r.randi())
+				_kit_prop(String(pk.get("pergolado", "")), xf, c + Vector3(0, 0, 0.55 * s), b, r.randi())
+			"quiosque":
+				# quiosque com o balcão virado para o caminho do meio
+				if r.randf() < float(pk.get("quiosque_chance", 0.5)):
+					_kit_prop(String(pk.get("quiosque", "")), xf, c + Vector3(0, 0, 0.35 * s), b * Basis(Vector3.UP, -PI * 0.5 * quads[q].x), r.randi())
+				_kit_prop(String(pk.get("bicicletario", "")), xf, c + Vector3(-0.4 * s * quads[q].x, 0, -0.95 * s), b, r.randi())
+				_kit_prop(String(pk.get("coleta", "")), xf, c + Vector3(0.62 * s * quads[q].x, 0, -0.95 * s), b, r.randi())
+	# placa na entrada do caminho do meio, virada para quem chega
+	_kit_prop(String(pk.get("placa", "")), xf, Vector3(2.0, 0, -hd + 1.9), b * Basis(Vector3.UP, PI), 0, true)
+
+
+func _kit_prop(obj: String, xf: Transform3D, local: Vector3, basis: Basis, vi: int, check := false) -> void:
+	if obj == "":
+		return
+	var p := xf * local
+	if not _in_cell(p, 1.5) or (check and not _occ_free(p.x, p.z)):
+		return
+	_prop(obj, Transform3D(basis, Vector3(p.x, _ground(p.x, p.z), p.z)), vi)
+
+
+func _street_poles(pts: PackedVector3Array, fl: PackedByteArray, normals: Array, hw: float, own := -1) -> void:
 	## Postes de concreto com braço para a rua nos dois lados, alternados (um lado começa meio
 	## vão depois do outro), a cada `poste_cada` metros de cada lado. Nunca no cruzamento (a
 	## distância ao longo da via até o ponto de cruzamento tem de passar de `poste_esquina`),
@@ -886,12 +1256,35 @@ func _street_poles(pts: PackedVector3Array, fl: PackedByteArray, normals: Array,
 					break
 			if ok and ((fl[i] | fl[i + 1]) & (WorldData.V_BRIDGE | WorldData.V_TUNNEL)) != 0:
 				ok = false
+			# a rampa logo antes da ponte também: o poste no chão atravessa o tabuleiro
+			if ok and i + 2 < fl.size() and ((fl[i + 1] | fl[i + 2]) & (WorldData.V_BRIDGE | WorldData.V_TUNNEL)) != 0:
+				ok = false
+			if ok and i > 0 and ((fl[i - 1] | fl[i]) & (WorldData.V_BRIDGE | WorldData.V_TUNNEL)) != 0:
+				ok = false
+			if ok and i + 2 < np:
+				var d0 := Vector2(pts[i + 1].x - pts[i].x, pts[i + 1].z - pts[i].z)
+				var d1 := Vector2(pts[i + 2].x - pts[i + 1].x, pts[i + 2].z - pts[i + 1].z)
+				if d0.length_squared() > 1.0 and d1.length_squared() > 1.0 and d0.normalized().dot(d1.normalized()) < 0.84:
+					ok = false
 			if not ok:
 				t += 3.0     # passou do cruzamento: tenta logo depois
 				continue
 			var f := (t - arcs[i]) / maxf(arcs[i + 1] - arcs[i], 0.01)
-			var nn: Vector3 = (normals[i] as Vector3).lerp(normals[i + 1], f).normalized()
-			var lp := pts[i].lerp(pts[i + 1], f) + nn * side * (hw + 0.6)
+			var seg_d := Vector2(pts[i + 1].x - pts[i].x, pts[i + 1].z - pts[i].z)
+			if seg_d.length_squared() < 1.0:
+				t += 3.0
+				continue
+			var nn := Vector3(-seg_d.y, 0, seg_d.x).normalized()
+			# no meio da calçada. A normal do vértice, na quina, apontava para o leito.
+			var center := pts[i].lerp(pts[i + 1], f)
+			var lp := center + nn * side * (hw + 1.5)
+			if Vector2(lp.x - center.x, lp.z - center.z).length() < hw + 0.9:
+				t += 3.0
+				continue
+			var road_y := center.y
+			if road_y > _ground(lp.x, lp.z) + 1.0:
+				t += 3.0
+				continue
 			var lp2 := Vector2(lp.x, lp.z)
 			var at_door := false
 			for d in _doors:
@@ -899,6 +1292,10 @@ func _street_poles(pts: PackedVector3Array, fl: PackedByteArray, normals: Array,
 					at_door = true
 					break
 			if at_door:
+				t += 2.5
+				continue
+			# no cruzamento em T a calçada de uma via encosta no leito da outra: poste ali fica no asfalto
+			if _on_other_road(lp2, own, 0.6):
 				t += 2.5
 				continue
 			var obj := pole_id
@@ -986,6 +1383,10 @@ func _building(b: Dictionary) -> void:
 	var z: float = b["z"]
 	var basis := Basis(Vector3.UP, rot)
 	var seed_v := fmod(pal * 0.6180339, 1.0) * 0.98
+	var ci: Dictionary = civic.get(int(b.get("id", -1)), {}) if not civic.is_empty() else {}
+	var sv: Dictionary = svc.get(String(ci.get("uso", "")), {}) if not ci.is_empty() else {}
+	_svc_col = service_wall(String(ci["uso"]), b) if not ci.is_empty() else ""
+	_svc_front = int(SVC_FRONT.get(String(sv.get("frente", "")), -1))
 	# chão: o prédio fica nivelado no ponto mais alto, com embasamento até o mais baixo
 	var gmin := 1e9
 	var gmax := -1e9
@@ -1006,7 +1407,7 @@ func _building(b: Dictionary) -> void:
 	var total_h := 0.0
 	match kind:
 		K_CASA, K_SITIO:
-			var col := _pick(PASTEL, pal) if kind == K_CASA else _pick(["#f3efe6", "#efe2c2", "#e9d6b6", "#dfe7da"], pal)
+			var col := _svc(_pick(PASTEL, pal) if kind == K_CASA else _pick(["#f3efe6", "#efe2c2", "#e9d6b6", "#dfe7da"], pal))
 			total_h = floors * FH
 			_body(xf, w, d, total_h, col, S_PLASTER, seed_v, FH, floor_y)
 			if pal % 5 < 2 and kind == K_CASA:
@@ -1021,7 +1422,7 @@ func _building(b: Dictionary) -> void:
 				facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, -0.05, -d * 0.5 - 3.5)), Vector3(w * 0.55, 0.12, 4.0), Color("#3aa6c9"), S_POOL, S_POOL, seed_v)
 		K_SOBRADO:
 			total_h = floors * 3.4
-			var col := _pick(VIVID, pal) if pal % 2 == 0 else _pick(PASTEL, pal)
+			var col := _svc(_pick(VIVID, pal) if pal % 2 == 0 else _pick(PASTEL, pal))
 			_body(xf, w, d, total_h, col, S_PLASTER, seed_v, 3.4, floor_y, S_SHOP + FRONT if pal % 3 == 0 else S_PLASTER + FRONT)
 			facades.gable(xf * Transform3D(Basis.IDENTITY, Vector3(0, total_h, 0)), w, d, d * 0.18, 0.4, _pick(ROOF, pal), S_TELHA, seed_v)
 			# platibanda da frente (fachada colonial)
@@ -1029,7 +1430,7 @@ func _building(b: Dictionary) -> void:
 		K_PREDIO:
 			total_h = floors * FH + 1.0
 			var glass := (flags & FL_GLASS) != 0
-			var col := _pick(TOWER, pal) if glass else _pick(PASTEL, pal)
+			var col := _pick(TOWER, pal) if glass else _svc(_pick(PASTEL, pal))
 			var front := S_SHOP + FRONT if pal % 3 == 0 else S_PLASTER + FRONT
 			_body(xf, w, d, total_h, col, S_GLASS if glass else S_PLASTER, seed_v, FH, floor_y, front, 4.0)
 			if not glass and floors >= 4:
@@ -1043,13 +1444,18 @@ func _building(b: Dictionary) -> void:
 			total_h += 6.0
 		K_COMERCIO:
 			total_h = 4.2 + (floors - 1) * FH
-			var col := _pick(VIVID if pal % 2 == 0 else PASTEL, pal)
+			var col := _svc(_pick(VIVID if pal % 2 == 0 else PASTEL, pal))
 			_body(xf, w, d, total_h, col, S_PLASTER, seed_v, FH, floor_y, S_SHOP + FRONT, 4.2)
 			_flat_roof(xf, w, d, total_h, col, seed_v, pal)
-			# toldo
-			var tc := _pick(VIVID, pal + 3)
-			facades.box(xf * Transform3D(Basis(Vector3.RIGHT, -0.25), Vector3(0, 3.4, d * 0.5 + 0.8)), Vector3(w * 0.9, 0.08, 1.6), tc, S_PLAIN, S_CONTAINER, seed_v)
-		K_BARRACO, K_PALAFITA:
+			if ci.is_empty():
+				# toldo (o prédio de serviço tem marquise e letreiro no lugar)
+				var tc := _pick(VIVID, pal + 3)
+				facades.box(xf * Transform3D(Basis(Vector3.RIGHT, -0.25), Vector3(0, 3.4, d * 0.5 + 0.8)), Vector3(w * 0.9, 0.08, 1.6), tc, S_PLAIN, S_CONTAINER, seed_v)
+		K_BARRACO:
+			total_h = _barraco(xf, w, d, floors, pal, seed_v, floor_y)
+			if stilts:
+				_stilts(xf, w, d, floor_y)
+		K_PALAFITA:
 			var brick := kind == K_BARRACO and pal % 10 < 6
 			var col := Color("#b5653f") if brick else (_pick(VIVID, pal) if pal % 3 else _pick(PASTEL, pal))
 			if kind == K_PALAFITA:
@@ -1077,13 +1483,13 @@ func _building(b: Dictionary) -> void:
 				_stilts(xf, w, d, floor_y)
 		K_BLOCO, K_CAMPUS:
 			total_h = floors * FH
-			var col := _pick(PASTEL, pal) if kind == K_BLOCO else _pick(["#e8e2d6", "#d6d0c4", "#c9b79c", "#e2d6c0"], pal)
+			var col := _svc(_pick(PASTEL, pal) if kind == K_BLOCO else _pick(["#e8e2d6", "#d6d0c4", "#c9b79c", "#e2d6c0"], pal))
 			_body(xf, w, d, total_h, col, S_GRID, seed_v, FH, floor_y, S_GRID + FRONT)
 			_flat_roof(xf, w, d, total_h, col, seed_v, pal)
 			if kind == K_BLOCO:
 				facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(w * 0.5 + 1.4, total_h * 0.5 + 0.5, 0)), Vector3(2.8, total_h + 1.0, 4.0), col.darkened(0.08), S_PLAIN, S_LAJE, seed_v)
 		K_LAMINA:
-			var col := _pick(["#e9e4d8", "#d9d3c4", "#cfd6d8", "#e6dcc4"], pal)
+			var col := _svc(_pick(["#e9e4d8", "#d9d3c4", "#cfd6d8", "#e6dcc4"], pal))
 			var piloti := 3.5
 			var k := -w * 0.5 + 3.0
 			while k <= w * 0.5 - 3.0:
@@ -1096,7 +1502,7 @@ func _building(b: Dictionary) -> void:
 			_flat_roof(xf, w, d, total_h, col, seed_v, pal)
 		K_GALPAO, K_HANGAR, K_USINA:
 			var hh := 7.5 if kind == K_GALPAO else (12.0 if kind == K_HANGAR else 14.0)
-			var col := _pick(["#c9c5bb", "#b7bcc0", "#d1c2a3", "#9fb0b8", "#c4b8a8"], pal)
+			var col := _svc(_pick(["#c9c5bb", "#b7bcc0", "#d1c2a3", "#9fb0b8", "#c4b8a8"], pal))
 			total_h = hh
 			_body(xf, w, d, hh, col, S_METAL, seed_v, hh, floor_y, S_METAL + FRONT)
 			facades.gable(xf * Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0, hh, 0)), d, w, minf(w, d) * 0.08, 0.6, Color("#9ea3a6"), S_ZINCO, seed_v)
@@ -1115,7 +1521,7 @@ func _building(b: Dictionary) -> void:
 			total_h = floors * 2.6
 		K_MANSAO:
 			total_h = floors * 3.3
-			var col := _pick(["#f4f2ee", "#e8e2d4", "#d9d6cf", "#f0e6d2", "#c9c3b8"], pal)
+			var col := _svc(_pick(["#f4f2ee", "#e8e2d4", "#d9d6cf", "#f0e6d2", "#c9c3b8"], pal))
 			_body(xf, w * 0.62, d, total_h, col, S_PLASTER, seed_v, 3.3, floor_y, S_GLASS + FRONT)
 			var wing := xf * Transform3D(Basis.IDENTITY, Vector3(w * 0.31 + w * 0.17, 0, d * 0.12))
 			_body(wing, w * 0.36, d * 0.7, 3.3, col.darkened(0.05), S_PLASTER, seed_v, 3.3, floor_y, S_GLASS + FRONT)
@@ -1126,7 +1532,7 @@ func _building(b: Dictionary) -> void:
 			_front_wall(xf, w, d, col.darkened(0.1), seed_v, 6.0)
 		K_CHALE, K_ENXAIMEL:
 			total_h = floors * 3.0
-			var col := _pick(["#7a5638", "#8f6a46", "#5f4532", "#a07c58"], pal) if kind == K_CHALE else _pick(["#f3eee2", "#efe6d0", "#f6f1e6"], pal)
+			var col := _svc(_pick(["#7a5638", "#8f6a46", "#5f4532", "#a07c58"], pal) if kind == K_CHALE else _pick(["#f3eee2", "#efe6d0", "#f6f1e6"], pal))
 			var style := S_WOOD if kind == K_CHALE else S_TIMBER
 			_body(xf, w, d, total_h, col, style, seed_v, 3.0, floor_y, style + FRONT)
 			facades.gable(xf * Transform3D(Basis.IDENTITY, Vector3(0, total_h, 0)), w, d, d * 0.55, 0.7, _pick(["#3f3a36", "#6a2f24", "#4a3a2c", "#8a3d2b"], pal), S_TELHA, seed_v)
@@ -1176,6 +1582,10 @@ func _building(b: Dictionary) -> void:
 			_body(xf, w, d, total_h, _pick(PASTEL, pal), S_PLASTER, seed_v, FH, floor_y)
 			_flat_roof(xf, w, d, total_h, Color.WHITE, seed_v, pal)
 	_frontage(xf, kind, w, d, floors, pal, seed_v, floor_y, total_h)
+	if not ci.is_empty():
+		_service_front(xf, rot, kind, ci, sv, w, d, total_h, seed_v, int(b["id"]))
+	_svc_col = ""
+	_svc_front = -1
 	if kind == K_ESTADIO:
 		for k in 16:
 			var a := TAU * k / 16.0
@@ -1202,7 +1612,7 @@ func _frontage(xf: Transform3D, kind: int, w: float, d: float, floors: int, pal:
 				break
 			var side := 1.0 if i % 2 == 0 else -1.0
 			facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(side * (w * 0.5 + 0.18), yy, -d * 0.15 + float(i) * 0.4)), Vector3(0.36, 0.32, 0.7), Color("#d9dde0"), S_PLAIN, S_PLAIN, seed_v + i, floor_y)
-	if kind == K_BARRACO or kind == K_PALAFITA:
+	if kind == K_PALAFITA:
 		var ax := -w * 0.5 - 0.3
 		var bx := w * 0.5 + 0.3
 		var zc := -d * 0.15
@@ -1225,8 +1635,257 @@ func _frontage(xf: Transform3D, kind: int, w: float, d: float, floors: int, pal:
 		facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(-w * 0.28, 0.28, d * 0.5 + 0.55)), Vector3(0.7, 0.45, 0.7), Color("#2f6a45"), S_PLAIN, S_PLAIN, seed_v, floor_y)
 
 
+# ------------------------------------------------------------------ prédios de serviço
+
+func _service_front(xf: Transform3D, rot: float, kind: int, ci: Dictionary, sv: Dictionary, w: float, d: float, total_h: float, seed_v: float, bid: int) -> void:
+	## Cara de prédio de serviço por fora (data/world/fachadas_servico.json): letreiro com o nome,
+	## marquise na entrada, mastros com bandeiras e pátio de saída. Tudo leva +KEEP no estilo, para
+	## ficar de pé quando o prédio montado de perto (com interior) toma o lugar da caixa de longe.
+	var nome := String(ci.get("nome", ""))
+	var sg: Array = sv.get("letreiro", ["#1d2a3a", "#ffe9c2"])
+	var bg := Color(String(sg[0]))
+	var fg := Color(String(sg[1]))
+	var fz := d * 0.5
+	var own := Vector2(xf.origin.x, xf.origin.z)
+	var roads := _svc_roads(xf, w, d)
+	var plain := float(S_PLAIN + KEEP)
+	# pátio de saída (bombeiros, batalhão): piso com faixa na frente toda, até a calçada
+	var pt: Dictionary = sv.get("patio", {})
+	var patio_hw := 0.0
+	if not pt.is_empty():
+		var pw := minf(w * 0.8, 14.0)
+		var t := _front_reach(xf, [-pw * 0.5, 0.0, pw * 0.5], fz, 12.0, true, own, roads)
+		if t >= 1.6:
+			patio_hw = pw * 0.5
+			var top := -1e9
+			var low := 1e9
+			for c: Vector3 in [Vector3(-pw * 0.5, 0, fz), Vector3(pw * 0.5, 0, fz), Vector3(-pw * 0.5, 0, fz + t), Vector3(pw * 0.5, 0, fz + t), Vector3(0, 0, fz + t * 0.5)]:
+				var q := xf * c
+				var gh := _ground(q.x, q.z)
+				top = maxf(top, gh)
+				low = minf(low, gh)
+			top += 0.04
+			var mid := xf * Vector3(0, 0, fz + t * 0.5)
+			var hh := top - low + 0.3
+			facades.box(Transform3D(xf.basis, Vector3(mid.x, top - hh * 0.5, mid.z)), Vector3(pw, hh, t), Color(String(pt.get("piso", "#b5b1a8"))), plain, S_LAJE + KEEP, seed_v, low - 0.3)
+			var lc := Color(String(pt.get("faixa", "#e9c23a")))
+			for sx: float in [-1.0, 1.0]:
+				var a := xf * Vector3(sx * (pw * 0.5 - 0.25), 0, fz + t * 0.5)
+				facades.box(Transform3D(xf.basis, Vector3(a.x, top + 0.01, a.z)), Vector3(0.15, 0.02, t - 0.2), lc, plain, plain, seed_v)
+			var e := xf * Vector3(0, 0, fz + t - 0.25)
+			facades.box(Transform3D(xf.basis, Vector3(e.x, top + 0.01, e.z)), Vector3(pw - 0.35, 0.02, 0.15), lc, plain, plain, seed_v)
+			# zebrado de "não pare": faixas em diagonal no meio do pátio
+			var zl := minf(t - 0.8, 3.0)
+			var k := -pw * 0.5 + 1.2
+			while k <= pw * 0.5 - 1.2 and zl > 0.8:
+				var zc := xf * Vector3(k, 0, fz + t - 0.55 - zl * 0.5)
+				facades.box(Transform3D(xf.basis * Basis(Vector3.UP, 0.785), Vector3(zc.x, top + 0.012, zc.z)), Vector3(0.18, 0.02, zl * 1.3), lc, plain, plain, seed_v)
+				k += 1.1
+			_occ_rect(mid.x, mid.z, pw + 1.0, t + 1.0, rot)
+	# marquise da entrada; com pilares só se eles ficarem dentro do lote (fora da calçada)
+	var mq: Dictionary = sv.get("marquise", {})
+	var slab_y := -1.0
+	var mw := 0.0
+	var pd := 0.0
+	var mcol := Color.WHITE
+	if not mq.is_empty() and w >= 5.0:
+		mw = clampf(w * 0.45, 3.5, minf(9.0, w - 1.0))
+		var want := float(mq.get("prof", 3.0))
+		pd = _front_reach(xf, [-mw * 0.5, 0.0, mw * 0.5], fz, want, false, own, roads)
+		var lot := _front_reach(xf, [-mw * 0.5 + 0.35, mw * 0.5 - 0.35], fz, want, true, own, roads)
+		var pillars := pd >= 2.2 and lot >= pd - 0.05
+		if not pillars:
+			pd = minf(pd, 2.4)
+		if pd >= 1.4:
+			slab_y = minf(float(mq.get("altura", 3.0)), maxf(total_h - 0.7, 2.7))
+			mcol = Color(String(mq.get("cor", "#e6e9ec")))
+			facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, slab_y + 0.12, fz + pd * 0.5)), Vector3(mw, 0.24, pd), mcol, plain, S_LAJE + KEEP, seed_v)
+			if pillars:
+				for sx: float in [-1.0, 1.0]:
+					var wp := xf * Vector3(sx * (mw * 0.5 - 0.35), 0, fz + pd - 0.35)
+					var gy := _ground(wp.x, wp.z)
+					var h := xf.origin.y + slab_y - gy
+					structs.cyl(Vector3(wp.x, gy, wp.z), 0.14, h, 10, Color("#e9e9e6"), Vector2(plain, 30.0 + seed_v), false)
+					boxes.append([Transform3D(xf.basis, Vector3(wp.x, gy + h * 0.5, wp.z)), Vector3(0.3, h, 0.3)])
+			var mc := xf * Vector3(0, 0, fz + pd * 0.5)
+			_bld_rects.append([mc.x, mc.z, Vector2(mw * 0.5, pd * 0.5), xf.basis])
+			_occ_rect(mc.x, mc.z, mw + 1.0, pd + 1.0, rot)
+		else:
+			pd = 0.0
+	# letreiro com o nome
+	var canopy_sign := false
+	if bool(sv.get("letreiro_alto", false)) and nome != "":
+		if kind in HOUSE_KINDS:
+			_house_sign(xf, rot, w, d, bg, fg, nome, seed_v, own, roads, bid)
+		else:
+			# placa cresce com a largura da fachada (galpão de 60 m não leva placa de loja)
+			var ph := clampf(w * 0.04, 0.9, 2.0 if total_h >= 9.0 else 1.1)
+			var y := total_h - ph * 0.5 - 0.2
+			if slab_y > 0.0 and y - ph * 0.5 < slab_y + 0.75:
+				# prédio baixo: o nome vai na testeira da marquise
+				canopy_sign = true
+				_sign_plate(xf * Transform3D(Basis.IDENTITY, Vector3(0, slab_y + 0.45, fz + pd + 0.02)), mw, 0.66, bg, fg, nome, seed_v, 1)
+			else:
+				var maxw := minf(w * 0.85, 30.0)
+				# placa na parede: some junto com a fachada de longe quando o prédio de perto monta
+				var pw2 := _sign_plate(xf * Transform3D(Basis.IDENTITY, Vector3(0, y, fz + 0.3)), maxw, ph, bg, fg, nome, seed_v, 1, bid)
+				# mãos-francesas da placa até a parede
+				for sx: float in [-1.0, 1.0]:
+					facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(sx * (pw2 * 0.5 - 0.4), y, fz + 0.12)), Vector3(0.08, 0.08, 0.26), Color("#5c5f63"), S_PLAIN, S_PLAIN, seed_v)
+	if slab_y > 0.0 and not canopy_sign:
+		facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, slab_y + 0.42, fz + pd - 0.06)), Vector3(mw, 0.6, 0.12), mcol, plain, plain, seed_v)
+	# mastros com bandeiras no recuo, num canto da frente
+	var fl_cols: Array = sv.get("mastros", [])
+	if not fl_cols.is_empty() and w >= 8.0:
+		var span := float(fl_cols.size() - 1) * 1.4
+		var free_from := maxf(mw * 0.5 + 0.7, patio_hw + 0.6)
+		var xr := w * 0.5 - 1.0
+		if xr - span >= free_from:
+			for side: float in [1.0, -1.0]:
+				var xa := side * xr
+				var xb := side * (xr - span)
+				var t := _front_reach(xf, [xa, xb], fz, 3.0, true, own, roads)
+				if t < 1.3:
+					continue
+				var tz := minf(2.0, t - 0.5)
+				for i in fl_cols.size():
+					var x := side * (xr - float(i) * 1.4)
+					_flag_pole(xf, Vector3(x, 0, fz + tz), fl_cols[i], seed_v)
+				var mc := xf * Vector3(side * (xr - span * 0.5), 0, fz + tz)
+				_occ_rect(mc.x, mc.z, span + 2.0, 2.0, rot)
+				break
+
+
+func _flag_pole(xf: Transform3D, local: Vector3, cols: Array, seed_v: float) -> void:
+	var plain := float(S_PLAIN + KEEP)
+	var wp := xf * local
+	var gy := _ground(wp.x, wp.z)
+	facades.box(Transform3D(xf.basis, Vector3(wp.x, gy + 0.12, wp.z)), Vector3(0.45, 0.3, 0.45), Color("#bdb8ae"), plain, plain, seed_v, gy - 0.1)
+	structs.cyl(Vector3(wp.x, gy, wp.z), 0.045, 7.5, 8, Color("#d9dcdf"), Vector2(plain, 30.0 + seed_v), true)
+	boxes.append([Transform3D(xf.basis, Vector3(wp.x, gy + 3.75, wp.z)), Vector3(0.14, 7.5, 0.14)])
+	var side := xf.basis * Vector3(0.7, 0, 0)
+	for k in 2:
+		var c := Color(String(cols[mini(k, cols.size() - 1)]))
+		var p := Vector3(wp.x, gy + 7.15 - float(k) * 0.42, wp.z) + side
+		facades.box(Transform3D(xf.basis, p), Vector3(1.3, 0.42, 0.02), c, plain, plain, seed_v)
+
+
+func _house_sign(xf: Transform3D, rot: float, w: float, d: float, bg: Color, fg: Color, nome: String, seed_v: float, own: Vector2, roads: Array, bid: int) -> void:
+	## Casa que virou creche ou pousada: placa em pé no recuo; sem recuo, placa pequena na parede.
+	var plain := float(S_PLAIN + KEEP)
+	var x := w * 0.5 - 1.3 if w >= 6.0 else 0.0
+	var t := _front_reach(xf, [x - 0.95, x + 0.95], d * 0.5, 3.0, true, own, roads)
+	if t >= 1.0:
+		var tz := clampf(t - 0.4, 0.8, 1.7)
+		var wp := xf * Vector3(x, 0, d * 0.5 + tz)
+		var gy := _ground(wp.x, wp.z)
+		for sx: float in [-0.8, 0.8]:
+			var q := wp + xf.basis * Vector3(sx, 0, 0)
+			structs.cyl(Vector3(q.x, gy, q.z), 0.05, 2.0, 6, Color("#3b3d40"), Vector2(plain, 30.0 + seed_v), true)
+			boxes.append([Transform3D(xf.basis, Vector3(q.x, gy + 1.0, q.z)), Vector3(0.12, 2.0, 0.12)])
+		_sign_plate(Transform3D(xf.basis, Vector3(wp.x, gy + 1.55, wp.z)), 1.8, 0.66, bg, fg, nome, seed_v, 2)
+		_occ_rect(wp.x, wp.z, 2.4, 1.2, rot)
+	else:
+		_sign_plate(xf * Transform3D(Basis.IDENTITY, Vector3(0, 2.5, d * 0.5 + 0.1)), minf(w * 0.6, 3.2), 0.5, bg, fg, nome, seed_v, 2, bid)
+
+
+func _sign_plate(xf: Transform3D, max_w: float, ph: float, bg: Color, fg: Color, text: String, seed_v: float, max_lines: int, bid := -1) -> float:
+	## Placa e o texto dela (Label3D montado com a célula). Devolve a largura. Com bid, a placa está
+	## colada na parede: fica sem +KEEP (some com a fachada de longe) e o texto se esconde quando o
+	## prédio de perto monta (CostaVerde.hide_sign); sem bid, fica sempre (marquise, placa em pé).
+	## Medidas da fonte do letreiro (Barlow Condensed Bold, 96 px): letra ~45 px, maiúscula ~67 px.
+	var lines := [text]
+	if max_lines >= 2 and text.length() > 18:
+		var mid := int(text.length() * 0.5)
+		var best := -1
+		for i in text.length():
+			if text[i] == " " and (best < 0 or absi(i - mid) < absi(best - mid)):
+				best = i
+		if best > 0:
+			lines = [text.substr(0, best), text.substr(best + 1)]
+	var longest := 1
+	for ln: String in lines:
+		longest = maxi(longest, ln.length())
+	var nl := lines.size()
+	var ps := 0.42 * ph / float(nl) / 67.0
+	var pw := clampf(float(longest) * 45.0 * ps + 0.8, minf(2.4, max_w), max_w)
+	ps = minf(ps, (pw - 0.5) / (float(longest) * 45.0))
+	var st := float(S_PLAIN if bid >= 0 else S_PLAIN + KEEP)
+	facades.box(xf, Vector3(pw, ph, 0.16), bg, st, st, seed_v)
+	var face := Transform3D(xf.basis, xf.origin + xf.basis * Vector3(0, 0, 0.085))
+	signs.append([face, "\n".join(lines), fg, ps, bid])
+	return pw
+
+
+func _svc_roads(xf: Transform3D, w: float, d: float) -> Array:
+	## Vias da célula e das vizinhas que a frente do prédio alcança (a calçada pode ser de lá).
+	var out: Array = _cell_roads.duplicate()
+	var seen := {}
+	for rd: Dictionary in out:
+		seen[int(rd["id"])] = true
+	var r := maxf(w, d) * 0.5 + 14.0
+	var o := xf.origin
+	for kz in range(int(floor((o.z - r) / CELL)), int(floor((o.z + r) / CELL)) + 1):
+		for kx in range(int(floor((o.x - r) / CELL)), int(floor((o.x + r) / CELL)) + 1):
+			if kx == cx and kz == cz:
+				continue
+			for rd: Dictionary in data.roads_in_cell(kx, kz):
+				if not seen.has(int(rd["id"])):
+					seen[int(rd["id"])] = true
+					out.append(rd)
+	return out
+
+
+func _curb_gap(p2: Vector2, roads: Array) -> Vector2:
+	## Distância de p2 até a beira do leito da via mais perto (x) e a calçada dessa via (y). Túnel não conta.
+	var best := Vector2(INF, 0.0)
+	for rd: Dictionary in roads:
+		if rd.has("bb") and not (rd["bb"] as Rect2).has_point(p2):
+			continue
+		var rp: PackedVector3Array = rd["pts"]
+		var rf: PackedByteArray = rd["flags"]
+		var hw := float(rd["hw"])
+		for k in rp.size() - 1:
+			if rf[k] & rf[k + 1] & WorldData.V_TUNNEL:
+				continue
+			var q := Geometry2D.get_closest_point_to_segment(p2, Vector2(rp[k].x, rp[k].z), Vector2(rp[k + 1].x, rp[k + 1].z))
+			var g := q.distance_to(p2) - hw
+			if g < best.x:
+				best = Vector2(g, float(WorldData.SIDEWALK[int(rd["cls"])]))
+	return best
+
+
+func _front_reach(xf: Transform3D, xs: Array, z0: float, max_t: float, lot: bool, own: Vector2, roads: Array) -> float:
+	## Quanto dá para avançar da fachada (z0) para fora sem sair do lote (lot: antes da calçada) ou,
+	## na marquise, sem chegar a 1,3 m do meio-fio; e sem entrar em outro prédio.
+	var t := 0.0
+	while t + 0.25 <= max_t + 0.001:
+		var nt := t + 0.25
+		for x: float in xs:
+			var p := xf * Vector3(x, 0, z0 + nt)
+			var p2 := Vector2(p.x, p.z)
+			var g := _curb_gap(p2, roads)
+			if g.x < (g.y + 0.3 if lot else 1.3):
+				return t
+			for r: Array in _bld_rects:
+				if Vector2(float(r[0]), float(r[1])).distance_squared_to(own) < 0.01:
+					continue
+				var lp := (r[3] as Basis).inverse() * Vector3(p.x - float(r[0]), 0, p.z - float(r[1]))
+				if absf(lp.x) < float(r[2].x) + 0.3 and absf(lp.z) < float(r[2].y) + 0.3:
+					return t
+		t = nt
+	return t
+
+
+func _svc(col: Color) -> Color:
+	## Cor da parede: a do uso, se o prédio em montagem for de serviço com cor própria.
+	return Color(_svc_col) if _svc_col != "" else col
+
+
 func _body(xf: Transform3D, w: float, d: float, h: float, col: Color, style: int, seed_v: float, fh: float, ground: float, front := -1, ground_floor := 0.0) -> void:
 	## Corpo do prédio. UV2.y leva a altura do andar (parte inteira ×10) e a semente (fração).
+	if _svc_front >= 0 and front >= 0:
+		front = _svc_front + FRONT
 	var fhv := floorf(fh * 10.0) + seed_v
 	if ground_floor > 0.0:
 		fhv = floorf(fh * 10.0) + seed_v
@@ -1273,6 +1932,154 @@ func _veranda(xf: Transform3D, w: float, d: float, col: Color, seed_v: float) ->
 	facades.box(xf * Transform3D(Basis(Vector3.RIGHT, -0.12), Vector3(0, 2.9, d * 0.5 + 1.3)), Vector3(w, 0.12, 2.6), Color("#a65233"), S_TELHA, S_TELHA, seed_v)
 	for s: float in [-0.45, 0.0, 0.45]:
 		structs.cyl(xf * Vector3(w * s, 0, d * 0.5 + 2.3), 0.1, 2.6, 6, Color("#6e5039"), Vector2(S_PLAIN, 30.0 + seed_v), false)
+
+
+const BRICKS := ["#b5653f", "#a95b39", "#c27147", "#9f5636", "#b8704c", "#ad6a48"]
+const FIBRO := ["#a9aca7", "#9a9e9b", "#b4b2aa", "#8a8f91", "#a65233"]
+
+
+func _barraco(xf: Transform3D, w: float, d: float, floors: int, pal: int, seed_v: float, floor_y: float) -> float:
+	## Casa de morro. Tijolo baiano aparente na maior parte (às vezes só o térreo rebocado e
+	## pintado), laje de concreto marcando cada andar, puxadinho que avança sobre o beco e, em
+	## cima, o que se vê de verdade numa laje: caixa d'água, vergalhão esperando o próximo andar,
+	## varal, antena, churrasqueira, quartinho de meia-água; ou telhado de fibrocimento.
+	var r := RandomNumberGenerator.new()
+	r.seed = (pal * 7919) ^ (int(absf(xf.origin.x) * 10.0) * 31 + int(absf(xf.origin.z) * 10.0))
+	var brick := _pick(BRICKS, r.randi())
+	var finish := r.randi() % 10
+	var paint := _pick(VIVID, r.randi()) if r.randf() < 0.6 else _pick(PASTEL, r.randi())
+	var cement := Color("#a9a49a")
+	var slab := Color("#8f8b84")
+	var y := 0.0
+	var ww := w
+	var dd := d
+	var shift := Vector3.ZERO
+	for f in floors:
+		var col := brick
+		var st := S_BRICK
+		if finish >= 7 or (finish >= 4 and f == 0):
+			col = paint if finish != 9 else cement
+			st = S_PLASTER
+			if finish == 8 and f > 0 and r.randf() < 0.5:
+				col = _pick(PASTEL, r.randi())
+		if f > 0:
+			# puxadinho: o andar de cima avança um pouco sobre a frente
+			if r.randf() < 0.35:
+				var ext := r.randf_range(0.4, 0.9)
+				dd = d + ext
+				shift = Vector3(r.randf_range(-0.12, 0.12), 0, ext * 0.5)
+			else:
+				dd = d
+				shift = Vector3(r.randf_range(-0.12, 0.12), 0, r.randf_range(-0.12, 0.12))
+			ww = maxf(3.0, w + r.randf_range(-0.4, 0.15))
+		var fxf := xf * Transform3D(Basis.IDENTITY, Vector3(0, y + 1.4, 0) + shift)
+		facades.box(fxf, Vector3(ww, 2.8, dd), col, st, S_LAJE, seed_v + f * 0.01, floor_y, true, st + FRONT)
+		y += 2.8
+		# borda da laje: a faixa de concreto entre um andar e outro
+		facades.box(xf * Transform3D(Basis.IDENTITY, Vector3(0, y + 0.07, 0) + shift), Vector3(ww + 0.12, 0.16, dd + 0.12), slab, S_PLAIN, S_LAJE, seed_v + f * 0.01, floor_y)
+		y += 0.16
+	var top := xf * Transform3D(Basis.IDENTITY, Vector3(0, y, 0) + shift)
+	var total := y
+	var roof := r.randi() % 10
+	if roof >= 7:
+		# meia-água de fibrocimento (ou de telha) cobrindo a laje toda
+		var fall := 0.45 + ww * 0.05
+		var rc := _pick(FIBRO, r.randi())
+		var rs := S_TELHA if rc == Color("#a65233") else S_ZINCO
+		var tilt := atan2(fall, dd)
+		facades.box(top * Transform3D(Basis(Vector3.RIGHT, tilt), Vector3(0, 0.35 + fall * 0.5, 0)), Vector3(ww + 0.5, 0.06, dd + 0.6), rc, rs, rs, seed_v)
+		# oitão de tijolo fechando o triângulo dos lados
+		for sx: float in [-1.0, 1.0]:
+			facades.box(top * Transform3D(Basis.IDENTITY, Vector3(sx * (ww * 0.5 - 0.07), 0.2 + fall * 0.25, 0)), Vector3(0.14, 0.4 + fall * 0.5, dd - 0.3), brick, S_BRICK, S_LAJE, seed_v)
+		return total + 0.4 + fall
+	# laje aberta
+	var hx := ww * 0.5
+	var hz := dd * 0.5
+	if r.randf() < 0.5:
+		# mureta de tijolo em dois ou três lados
+		var sides := [0, 1, 2, 3]
+		var skip: int = r.randi() % 4
+		for k: int in sides:
+			if k == skip and r.randf() < 0.7:
+				continue
+			var mh := r.randf_range(0.5, 1.0)
+			match k:
+				0: facades.box(top * Transform3D(Basis.IDENTITY, Vector3(0, mh * 0.5, hz - 0.07)), Vector3(ww, mh, 0.14), brick, S_BRICK, S_LAJE, seed_v)
+				1: facades.box(top * Transform3D(Basis.IDENTITY, Vector3(0, mh * 0.5, -hz + 0.07)), Vector3(ww, mh, 0.14), brick, S_BRICK, S_LAJE, seed_v)
+				2: facades.box(top * Transform3D(Basis.IDENTITY, Vector3(hx - 0.07, mh * 0.5, 0)), Vector3(0.14, mh, dd - 0.28), brick, S_BRICK, S_LAJE, seed_v)
+				3: facades.box(top * Transform3D(Basis.IDENTITY, Vector3(-hx + 0.07, mh * 0.5, 0)), Vector3(0.14, mh, dd - 0.28), brick, S_BRICK, S_LAJE, seed_v)
+	var corner := Vector3(hx * 0.55 * (1.0 if r.randf() < 0.5 else -1.0), 0, -hz * 0.5)
+	if floors < 5 and r.randf() < 0.25 and ww > 3.8 and dd > 4.6:
+		# quartinho na laje, nos fundos, com meia-água
+		var qw := ww * r.randf_range(0.45, 0.6)
+		var qd := dd * r.randf_range(0.4, 0.55)
+		var qx := (hx - qw * 0.5) * (1.0 if r.randf() < 0.5 else -1.0)
+		var qz := -hz + qd * 0.5
+		facades.box(top * Transform3D(Basis.IDENTITY, Vector3(qx, 1.2, qz)), Vector3(qw, 2.4, qd), brick, S_BRICK, S_LAJE, seed_v + 0.5, floor_y, true, S_BRICK + FRONT)
+		var rc2 := _pick(FIBRO, r.randi())
+		facades.box(top * Transform3D(Basis(Vector3.RIGHT, 0.12), Vector3(qx, 2.55, qz)), Vector3(qw + 0.3, 0.05, qd + 0.4), rc2, S_ZINCO, S_ZINCO, seed_v)
+		total += 2.7
+		corner = Vector3(-qx * 0.6, 0, hz * 0.35)
+	if r.randf() < 0.78:
+		# caixa d'água azul de fibra, às vezes em cima de uma base de tijolo
+		var base_h := 0.0
+		if r.randf() < 0.3:
+			base_h = 0.6
+			facades.box(top * Transform3D(Basis.IDENTITY, corner + Vector3(0, 0.3, 0)), Vector3(1.3, 0.6, 1.3), brick, S_BRICK, S_LAJE, seed_v)
+		var tr := r.randf_range(0.5, 0.68)
+		var tank := top * (corner + Vector3(0, base_h, 0))
+		structs.cyl(tank, tr, tr * 1.25, 12, Color("#2f6fb0"), Vector2(S_PLAIN, 30.0 + seed_v))
+		structs.cyl(tank + Vector3(0, tr * 1.25, 0), tr * 0.82, 0.12, 12, Color("#24578c"), Vector2(S_PLAIN, 30.0 + seed_v))
+		# cano descendo pela parede
+		structs.cyl(top * Vector3(corner.x, -y + 0.3, -hz - 0.05), 0.035, y - 0.2, 5, Color("#e9e6dc"), Vector2(S_PLAIN, 30.0), false)
+	if r.randf() < 0.4:
+		# vergalhão nas quinas: o próximo andar já está prometido
+		for c: Vector3 in [Vector3(hx - 0.12, 0, hz - 0.12), Vector3(-hx + 0.12, 0, hz - 0.12), Vector3(hx - 0.12, 0, -hz + 0.12), Vector3(-hx + 0.12, 0, -hz + 0.12)]:
+			for k in 2:
+				var vp := top * (c + Vector3(0.08 * k, 0, 0))
+				structs.cyl(vp, 0.022, r.randf_range(0.7, 1.3), 4, Color("#6b3f2a"), Vector2(S_PLAIN, 30.0), false)
+	if r.randf() < 0.45:
+		# varal na laje
+		var a := top * Vector3(-hx + 0.4, 0, hz * 0.3)
+		var b := top * Vector3(hx - 0.4, 0, hz * 0.3)
+		structs.cyl(a, 0.03, 1.7, 4, Color("#7d7f80"), Vector2(S_PLAIN, 30.0), false)
+		structs.cyl(b, 0.03, 1.7, 4, Color("#7d7f80"), Vector2(S_PLAIN, 30.0), false)
+		var la := a + Vector3(0, 1.65, 0)
+		var lb := b + Vector3(0, 1.6, 0)
+		_wire_seg(la, lb, Color("#3a3c40"), 0.08)
+		var cloth := [Color("#c23b3b"), Color("#2f6ea8"), Color("#e6d27a"), Color("#f4f1ea"), Color("#3d7a52"), Color("#e98fb0"), Color("#222326")]
+		var pieces := mini(6, maxi(2, int((ww - 0.8) / 0.6)))
+		for i in pieces:
+			var t := (float(i) + 0.5) / float(pieces)
+			var cp := la.lerp(lb, t) + Vector3(0, -0.3 - 0.05 * sin(t * PI), 0)
+			facades.box(Transform3D(xf.basis, cp), Vector3(r.randf_range(0.3, 0.55), r.randf_range(0.35, 0.7), 0.02), cloth[r.randi() % cloth.size()], S_PLAIN, S_PLAIN, seed_v, floor_y)
+	if r.randf() < 0.22:
+		# antena parabólica num cano
+		var ap := top * Vector3(-corner.x, 0, hz - 0.5)
+		structs.cyl(ap, 0.03, 1.1, 4, Color("#9a9c9e"), Vector2(S_PLAIN, 30.0), false)
+		var dish := Transform3D(xf.basis * Basis(Vector3.RIGHT, -0.7), ap + Vector3(0, 1.15, 0))
+		facades.box(dish, Vector3(0.75, 0.75, 0.04), Color("#dcdcd8"), S_PLAIN, S_PLAIN, seed_v)
+	if r.randf() < 0.12 and ww > 4.0:
+		# churrasqueira de tijolo com chaminé
+		var cp := Vector3(hx - 0.7, 0, -hz + 0.6)
+		facades.box(top * Transform3D(Basis.IDENTITY, cp + Vector3(0, 0.5, 0)), Vector3(1.0, 1.0, 0.6), brick, S_BRICK, S_LAJE, seed_v)
+		facades.box(top * Transform3D(Basis.IDENTITY, cp + Vector3(0, 1.45, -0.1)), Vector3(0.32, 0.9, 0.32), brick, S_BRICK, S_LAJE, seed_v)
+	return total
+
+
+func _wire_seg(a: Vector3, b: Vector3, col: Color, sag: float, thick := 0.025) -> void:
+	## Fio com barriga, em dois trechos; duas fitas cruzadas para aparecer de qualquer ângulo.
+	var mid := a.lerp(b, 0.5) + Vector3(0, -sag, 0)
+	for pair: Array in [[a, mid], [mid, b]]:
+		var p: Vector3 = pair[0]
+		var q: Vector3 = pair[1]
+		var dir := q - p
+		if dir.length_squared() < 1e-4:
+			continue
+		var side := Vector3(-dir.z, 0, dir.x).normalized() * thick
+		var up := dir.cross(side).normalized() * thick
+		structs.quad(p - side, q - side, q + side, p + side, up.normalized(), col, Vector2.ZERO, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(S_PLAIN, 30.0))
+		structs.quad(p - up, q - up, q + up, p + up, side.normalized(), col, Vector2.ZERO, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(S_PLAIN, 30.0))
 
 
 func _stilts(xf: Transform3D, w: float, d: float, floor_y: float) -> void:
@@ -1429,6 +2236,7 @@ func _area(a: Dictionary) -> void:
 				lamps.append(Transform3D(Basis(Vector3.UP, float(a["rot"]) + k * PI * 0.5), Vector3(lp.x, _ground(lp.x, lp.z) + 0.1, lp.z)))
 				lights.append(Vector3(lp.x, _ground(lp.x, lp.z) + 6.4, lp.z))
 				glows.append(Vector3(lp.x, _ground(lp.x, lp.z), lp.z))
+			_praca_kit(a, xf, hw, hd, seed_v)
 		"campo_terra", "campo_grama":
 			var grass := tipo == "campo_grama"
 			var gmin := 1e9
