@@ -45,7 +45,7 @@ func _ready() -> void:
 	UIManager.push("ufc_roster")
 	var page = UIManager.current()
 	await _shot("02-ativos", page)
-	_check(page.hits.size() == 662 and page.book.rows.size() == 683, "Cobertura da edição")
+	_check(page.hits.size() == 679 and page.book.rows.size() == 700, "Cobertura da edição")
 	_check(page.book.divisions.size() == 11, "Divisões oficiais")
 	for wgt: String in page.book.divisions:
 		for source: String in ["media","meta"]:
@@ -123,7 +123,7 @@ func _ready() -> void:
 		UIManager.push("ufc_roster",{"career":true, "div":"M70"})
 		page = UIManager.current()
 		await _shot("14-contratos-" + str(pres),page)
-		_check(page.hits.size() >= 16 and page.book.rows.size() == 647, "Categoria com elenco")
+		_check(page.hits.size() >= 16 and page.book.rows.size() == 664, "Categoria com elenco")
 		_check(page.book.select("p4p","F","media","").size() == 15, "Peso por peso da carreira")
 		for row: Dictionary in page.book.rows.values():
 			var f := w.fighter(int(row.key))
@@ -132,7 +132,7 @@ func _ready() -> void:
 		for row: Dictionary in page.hits:
 			_check(Matchmaker.bookable(w,w.fighter(int(row.key))), "Atleta indisponível")
 		page._source("real")
-		_check(page.hits.size() == 99, "Leves da publicação")
+		_check(page.hits.size() == 103, "Leves da publicação")
 		page._source("game")
 		_check(w.rng.state == state and w.week == week and next == w.next_id, "Leitura não avança simulação")
 		if not pres:

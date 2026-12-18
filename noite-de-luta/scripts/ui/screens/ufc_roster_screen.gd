@@ -208,7 +208,7 @@ func _about() -> void:
 	v.add_child(UIKit.label(I18n.t("Ativos segue a categoria do perfil do UFC. O Top 15 segue cada lista publicada, inclusive empates e atletas em outra categoria."), "Small", true))
 	v.add_child(UIKit.kv(I18n.t("Voto da mídia"), book.dates.media))
 	v.add_child(UIKit.kv(I18n.t("Ranking Meta"), book.dates.meta))
-	v.add_child(UIKit.label(I18n.t("O UFC informa o cartel. As barras mostram as últimas lutas, com a mais recente à direita. Verde indica vitória e vermelho indica derrota. País, apelido e estilo usam a base do jogo. Os retratos são ilustrados ou fotos salvas no aparelho."), "Small", true))
+	v.add_child(UIKit.label(I18n.t("O UFC informa o cartel. Os quadradinhos mostram as últimas lutas, com a mais recente à direita: V verde é vitória, D vermelho é derrota e E cinza é empate. País, apelido e estilo usam a base do jogo. Os retratos são ilustrados ou fotos salvas no aparelho."), "Small", true))
 	v.add_child(UIKit.button(I18n.t("Rankings em UFC.com.br"), "GhostButton", _link.bind("rankings")))
 	v.add_child(UIKit.button(I18n.t("Fechar"), "TextButton", UIManager.close_modal))
 	UIManager.show_modal(v, true)
@@ -300,6 +300,54 @@ func _badge(r: Dictionary) -> String:
 	return "#%d" % r.position if r.position < 999 else ""
 
 
+## Palco do campeão (3.43): a placa entra sem bordas. Ocupa a direita do cartão inteira,
+## cortada no centro sem esticar, e some em degradê contínuo para o preto à esquerda,
+## em cima, embaixo e na borda direita. Um halo suave fica atrás da cabeça.
+static var _fades := {}
+
+
+static func _fade(vertical: bool, stops: PackedFloat32Array, alphas: PackedFloat32Array) -> GradientTexture2D:
+	var key := "%s%s%s" % [vertical, stops, alphas]
+	if _fades.has(key):
+		return _fades[key]
+	var g := Gradient.new()
+	var colors := PackedColorArray()
+	for a in alphas:
+		colors.append(Color(0, 0, 0, a))
+	g.offsets = stops
+	g.colors = colors
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.width = 1 if vertical else 256
+	t.height = 256 if vertical else 1
+	t.fill_from = Vector2.ZERO
+	t.fill_to = Vector2(0, 1) if vertical else Vector2(1, 0)
+	_fades[key] = t
+	return t
+
+
+static func _stage_plate(art: Control, plate: Texture2D) -> void:
+	var w := art.size.x
+	var h := art.size.y
+	var x0 := w * 0.34
+	var dst := Rect2(x0, 0, w - x0, h)
+	var tex := plate.get_size()
+	var scale := maxf(dst.size.x / tex.x, dst.size.y / tex.y)
+	var src_size := dst.size / scale
+	var src := Rect2((tex - src_size) * Vector2(0.5, 0.42), src_size)
+	art.draw_texture_rect_region(plate, dst, src, Color(0.86, 0.84, 0.8))
+	# Luz quente atrás da cabeça, sem bordas.
+	var glow := Vector2(w - h * 0.42, h * 0.38)
+	for i in 6:
+		var t := float(i) / 5.0
+		art.draw_circle(glow, h * (0.18 + t * 0.42), Color(1.0, 0.86, 0.55, 0.05 * (1.0 - t)))
+	var steps := PackedFloat32Array([0.0, 0.35, 0.7, 1.0])
+	art.draw_texture_rect(_fade(false, steps, PackedFloat32Array([1.0, 0.82, 0.32, 0.0])), Rect2(x0, 0, dst.size.x * 0.62, h), false)
+	art.draw_texture_rect(_fade(false, PackedFloat32Array([0.0, 1.0]), PackedFloat32Array([0.0, 0.7])), Rect2(w - 26, 0, 26, h), false)
+	art.draw_texture_rect(_fade(true, PackedFloat32Array([0.0, 1.0]), PackedFloat32Array([0.75, 0.0])), Rect2(x0, 0, dst.size.x, h * 0.24), false)
+	art.draw_texture_rect(_fade(true, PackedFloat32Array([0.0, 1.0]), PackedFloat32Array([0.0, 0.85])), Rect2(x0, h * 0.7, dst.size.x, h * 0.3 + 1), false)
+
+
 func _hero(v: VBoxContainer, r: Dictionary) -> void:
 	var accent := GOLD if r.rank == 0 else UIColors.D_ACCENT
 	var stage := MarginContainer.new()
@@ -308,12 +356,7 @@ func _hero(v: VBoxContainer, r: Dictionary) -> void:
 	art.clip_contents = true
 	var plate := UfcArt.gold() if r.rank == 0 else UfcArt.red()
 	if plate != null:
-		art.draw.connect(func():
-			var dst := Rect2(maxf(0.0, art.size.x - 280.0), -8.0, 300.0, art.size.y + 16.0)
-			art.draw_texture_rect(plate, dst, false)
-			art.draw_rect(Rect2(0, 0, art.size.x * 0.5, art.size.y), Color(0, 0, 0, 0.82))
-			art.draw_rect(Rect2(art.size.x * 0.42, 0, art.size.x * 0.16, art.size.y), Color(0, 0, 0, 0.4))
-			art.draw_rect(Rect2(art.size.x * 0.54, 0, art.size.x * 0.08, art.size.y), Color(0, 0, 0, 0.18)))
+		art.draw.connect(func(): _stage_plate(art, plate))
 	else:
 		Ringside.backdrop(art, accent, 244)
 	var face := _portrait(r, 238, 1.1)
@@ -407,10 +450,7 @@ func _row(r: Dictionary) -> Control:
 		var last: Array = r.bio.ultimas.duplicate()
 		last.reverse()
 		for fight: Dictionary in last:
-			var bar := ColorRect.new()
-			bar.color = _result_color(fight.res)
-			bar.custom_minimum_size = Vector2(19,5)
-			form.add_child(bar)
+			form.add_child(AthleteKit.result_square(String(fight.res), 22))
 		record.add_child(form)
 	h.add_child(record)
 	var row := UIKit.tap_row(h, _open.bind(r))

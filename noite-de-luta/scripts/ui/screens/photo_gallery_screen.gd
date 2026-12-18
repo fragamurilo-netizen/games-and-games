@@ -434,7 +434,7 @@ func _start_batch() -> void:
 		return
 	UIManager.confirm(I18n.t("Baixar %d retratos?") % count, I18n.t("A busca usa internet e continua ao sair da tela. Fotos salvas são mantidas."), I18n.t("Baixar"), func():
 		if not RealPhotoFetcher.running():
-			RealPhotoFetcher.start(get_tree())
+			PhotoProgress.open(RealPhotoFetcher.start(get_tree()))
 		_show_batch())
 
 

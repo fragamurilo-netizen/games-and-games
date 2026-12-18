@@ -352,7 +352,7 @@ func _photos_row() -> Control:
 		if f.total == 0:
 			UIManager.toast("Todas as fotos já estão no aparelho.", UIColors.GREEN)
 			return
-		UIManager.toast(I18n.t("Baixando %d fotos. Pode jogar enquanto isso.") % f.total)
+		PhotoProgress.open(f)
 		_watch_photos(f)
 		refresh())
 	if run:

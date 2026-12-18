@@ -1,5 +1,5 @@
 {
-	"_doc": "Elenco atual das ligas regionais e do ONE (MMA) para o Mundo real: nome, país, apelido, cartel de MMA, nascimento e altura quando a lista traz. KSW, Oktagon, ACA, RIZIN e ONE vêm das listas 'List of current ... fighters' da Wikipedia em inglês, conferidas em 15/12/2026 e montadas por tools/elenco_regional.py. Cage Warriors, LFA, Brave CF, UAE Warriors, Ares, Jungle Fight, Road FC, Lux, Levels, Alash Pride, CFFC e DEEP entraram em 18/12/2026, com cartel até 17/12/2026 conferido nas fichas do Sherdog e da Wikipedia, nos sites das ligas e na imprensa especializada; essas fichas trazem também estilo, perfil, nocautes e finalizações quando as lutas sustentam, e 'promessa' para quem a imprensa aponta como candidato ao UFC. O jogo põe cada um no lugar de um gerado do mesmo país e categoria; os do ONE assinam com a liga 'zen'. O campo 'org' é o 'elenco' (ou o 'id') da casa em competicoes_reais.json.",
+	"_doc": "Elenco atual das ligas regionais e do ONE (MMA) para o Mundo real: nome, país, apelido, cartel de MMA, nascimento e altura quando a lista traz. KSW, Oktagon, ACA, RIZIN e ONE vêm das listas 'List of current ... fighters' da Wikipedia em inglês, conferidas em 15/12/2026 e montadas por tools/elenco_regional.py. Cage Warriors, LFA, Brave CF, UAE Warriors, Ares, Jungle Fight, Road FC, Lux, Levels, Alash Pride, CFFC e DEEP entraram em 18/12/2026, e EFC, Eternal, Hex, RCC, Fight Nights, FEN, Superior, Caged Steel, Clan Wars, We Love MMA, FightStar, WWFC, Fury FC, Tuff-N-Uff, Cage Titans, UWC Mexico, Unified, Shooto Brasil, Thunder Fight, Future FC e SFT na segunda leva do mesmo dia, com cartel até 17/12/2026 conferido nas fichas do Sherdog e da Wikipedia, nos sites das ligas e na imprensa especializada; essas fichas trazem também estilo, perfil, nocautes e finalizações quando as lutas sustentam, e 'promessa' para quem a imprensa aponta como candidato ao UFC. O jogo põe cada um no lugar de um gerado do mesmo país e categoria; os do ONE assinam com a liga 'zen'. O campo 'org' é o 'elenco' (ou o 'id') da casa em competicoes_reais.json.",
 	"consulta": "2026-12-18",
 	"ligas": {
 		"ksw": 121,
@@ -11,14 +11,35 @@
 		"brave": 25,
 		"jungle": 9,
 		"ares": 11,
+		"tuffnuff": 9,
+		"cffc": 9,
+		"unified": 6,
+		"superior": 6,
+		"levels": 10,
+		"efc": 10,
+		"hex": 7,
+		"deep": 7,
+		"thunder": 6,
 		"cw": 36,
 		"uaew": 19,
+		"fury": 8,
+		"fen": 7,
+		"fightstar": 8,
+		"rcc": 7,
+		"fightnights": 7,
+		"shooto": 10,
+		"cagedsteel": 6,
+		"welovemma": 8,
+		"eternal": 7,
+		"future": 5,
+		"sft": 6,
 		"roadfc": 3,
-		"levels": 2,
-		"lux": 3,
+		"uwc": 4,
+		"lux": 7,
+		"cagetitans": 8,
+		"wwfc": 5,
 		"alash": 1,
-		"cffc": 1,
-		"deep": 1
+		"clanwars": 2
 	},
 	"categorias": {
 		"M120": [
@@ -680,6 +701,183 @@
 				"bio": [
 					"Peso-pesado georgiano com nove vitórias por nocaute, tirou a invencibilidade de Danylo Voievodkin com cotoveladas no primeiro round do Brave CF 104."
 				]
+			},
+			{
+				"nome": "Ty",
+				"sobrenome": "Flores",
+				"apelido": "Big Medicine",
+				"pais": "USA",
+				"cartel": "15-5-0",
+				"org": "tuffnuff",
+				"nascimento": 1993,
+				"mes": 12,
+				"altura": 188,
+				"campeao": true,
+				"perfil": "cardio+",
+				"nocautes": 2,
+				"finalizacoes": 3,
+				"bio": [
+					"Venceu Jamal Pogues por decisão unânime em cinco rounds na disputa de título dos pesados do Tuff-N-Uff 150, em dezembro de 2025."
+				]
+			},
+			{
+				"nome": "Vitor",
+				"sobrenome": "Resende",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "7-1-0",
+				"org": "cffc",
+				"nascimento": 1990,
+				"mes": 4,
+				"altura": 206,
+				"campeao": true,
+				"bio": [
+					"Brasileiro de 2,06 m da American Top Team, ganhou o cinturão dos pesados do CFFC por decisão dividida sobre Larry Gonzales e o defendeu contra Daniel Olajiga no CFFC 162."
+				]
+			},
+			{
+				"nome": "Jake",
+				"sobrenome": "Craig",
+				"apelido": "Bronson",
+				"pais": "CAN",
+				"cartel": "5-1-0",
+				"org": "unified",
+				"nascimento": 1990,
+				"mes": 11,
+				"altura": 188,
+				"campeao": true,
+				"nocautes": 3,
+				"finalizacoes": 0,
+				"bio": [
+					"Lutador de Edmonton que fez toda a carreira no Unified, venceu Don'Tale Mayes por decisão unânime em cinco rounds na disputa de título dos pesados do Unified MMA 69."
+				]
+			},
+			{
+				"nome": "Kevin",
+				"sobrenome": "Munje",
+				"apelido": "",
+				"pais": "SWE",
+				"cartel": "3-2-0",
+				"org": "superior",
+				"altura": 185,
+				"campeao": false,
+				"nocautes": 1,
+				"finalizacoes": 1,
+				"bio": [
+					"Peso-pesado do Pancrase Gym Sweden, venceu Robin Larsson e Nermin Hajdarpasic nos dois eventos do Superior Challenge em 2025."
+				]
+			},
+			{
+				"nome": "Levi",
+				"sobrenome": "Rigters",
+				"apelido": "The Judge",
+				"pais": "NED",
+				"cartel": "1-0-0",
+				"org": "levels",
+				"nascimento": 1995,
+				"mes": 7,
+				"altura": 201,
+				"campeao": false,
+				"estilo": "kickboxing",
+				"perfil": "chutes+ potencia+",
+				"nocautes": 1,
+				"finalizacoes": 0,
+				"promessa": true,
+				"bio": [
+					"Kickboxer de 2,01 m, estreou no MMA nocauteando Luis Carlos Brito em 45 segundos no LFL 24, em setembro de 2026."
+				]
+			},
+			{
+				"nome": "Roy",
+				"sobrenome": "Meyer",
+				"apelido": "The Small Giant",
+				"pais": "NED",
+				"cartel": "2-0-0",
+				"org": "levels",
+				"nascimento": 1991,
+				"mes": 6,
+				"altura": 185,
+				"campeao": false,
+				"estilo": "judo",
+				"perfil": "potencia+",
+				"nocautes": 2,
+				"finalizacoes": 0,
+				"promessa": true,
+				"bio": [
+					"Judoca de Breda, venceu as duas lutas profissionais por TKO no primeiro round, no LFL 24 e no LFL 25, em 2026."
+				]
+			},
+			{
+				"nome": "Terrence",
+				"sobrenome": "Born",
+				"apelido": "The Mountain",
+				"pais": "RSA",
+				"cartel": "5-0-0",
+				"org": "efc",
+				"nascimento": 1991,
+				"mes": 11,
+				"altura": 190,
+				"campeao": true,
+				"perfil": "potencia++",
+				"nocautes": 5,
+				"finalizacoes": 0,
+				"bio": [
+					"Sul-africano de Joanesburgo, invicto, conquistou o cinturão vago dos pesados do EFC em 1º/10/2026 ao nocautear Matunga Djikasa no 2º round do EFC 138."
+				]
+			},
+			{
+				"nome": "Danny",
+				"sobrenome": "Hartwell",
+				"apelido": "",
+				"pais": "ENG",
+				"cartel": "5-1-0",
+				"org": "hex",
+				"nascimento": 1994,
+				"mes": 7,
+				"altura": 191,
+				"campeao": true,
+				"nocautes": 3,
+				"finalizacoes": 1,
+				"bio": [
+					"Inglês, venceu Ricky Biechun por decisão unânime em cinco rounds no Hex Fight Series 37 (22/11/2025), em luta pelo título dos pesados; em 2026 lutou em outros eventos."
+				]
+			},
+			{
+				"nome": "Taisei",
+				"sobrenome": "Sekino",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "12-7-0",
+				"org": "deep",
+				"nascimento": 2000,
+				"mes": 6,
+				"altura": 180,
+				"campeao": true,
+				"perfil": "potencia++",
+				"nocautes": 11,
+				"finalizacoes": 0,
+				"bio": [
+					"Campeão do peso megaton do Deep desde agosto de 2025, defendeu o título em setembro de 2026 com nocaute técnico por chute na perna sobre Shoma Shibisai; também luta no Road FC."
+				]
+			},
+			{
+				"nome": "Mario",
+				"sobrenome": "Piazzon",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "12-2-0",
+				"org": "thunder",
+				"nascimento": 1998,
+				"mes": 4,
+				"altura": 180,
+				"campeao": false,
+				"perfil": "potencia+ maos+",
+				"nocautes": 8,
+				"finalizacoes": 1,
+				"promessa": true,
+				"bio": [
+					"Pesado de Salvador (BA), nocauteou Fernando Batista na luta principal do Thunder Fight 51, em setembro de 2025, e foi finalizado por Guilherme Uriel no Contender Series de 2026."
+				]
 			}
 		],
 		"M93": [
@@ -1288,6 +1486,179 @@
 				"finalizacoes": 2,
 				"bio": [
 					"Meio-pesado de Presidente Prudente com 1,93 m, nocauteou o ex-UFC Tom Breese no UAE Warriors 67 e perdeu a disputa do cinturão para Magomed Tuchalov em março de 2026."
+				]
+			},
+			{
+				"nome": "Isaac",
+				"sobrenome": "Muluh",
+				"apelido": "Supremo",
+				"pais": "CMR",
+				"cartel": "8-1-0",
+				"org": "fury",
+				"nascimento": 1994,
+				"mes": 2,
+				"altura": 180,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 5,
+				"finalizacoes": 2,
+				"bio": [
+					"Camaronês de Bamenda, venceu Phillip Latu na estreia no Fury FC e nocauteou Myron Dennis com chute na cabeça no Fury FC 126."
+				]
+			},
+			{
+				"nome": "Mirza",
+				"sobrenome": "Hopovac",
+				"apelido": "The Bosnian Bomber",
+				"pais": "BIH",
+				"cartel": "4-0-0",
+				"org": "unified",
+				"nascimento": 1991,
+				"mes": 4,
+				"altura": 188,
+				"campeao": true,
+				"perfil": "potencia++",
+				"nocautes": 4,
+				"finalizacoes": 0,
+				"bio": [
+					"Bósnio de Prijedor, invicto com quatro nocautes, ganhou o cinturão dos meio-pesados ao derrubar Jake Craig com um soco aos 43 segundos do Unified MMA 68."
+				]
+			},
+			{
+				"nome": "Łukasz",
+				"sobrenome": "Olech",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "8-2-0",
+				"org": "fen",
+				"altura": 198,
+				"campeao": true,
+				"perfil": "finalizacao++ por_cima+ cardio+",
+				"nocautes": 0,
+				"finalizacoes": 6,
+				"bio": [
+					"Meio-pesado de 1,98 m com seis vitórias por finalização, derrotou Marcin Filipczak por decisão em cinco rounds no FEN 63 (2026) em luta pelo título."
+				]
+			},
+			{
+				"nome": "Marcin",
+				"sobrenome": "Filipczak",
+				"apelido": "Fifek",
+				"pais": "POL",
+				"cartel": "9-5-0",
+				"org": "fen",
+				"altura": 190,
+				"campeao": false,
+				"perfil": "finalizacao+ potencia+",
+				"nocautes": 3,
+				"finalizacoes": 4,
+				"bio": [
+					"Veterano do FEN, perdeu a disputa do título meio-pesado para Łukasz Olech por decisão em cinco rounds no FEN 63, em 2026."
+				]
+			},
+			{
+				"nome": "Alan",
+				"sobrenome": "Silva",
+				"apelido": "Abacaxi",
+				"pais": "BRA",
+				"cartel": "22-14-1",
+				"org": "fightstar",
+				"nascimento": 1996,
+				"mes": 6,
+				"altura": 180,
+				"campeao": true,
+				"perfil": "potencia++",
+				"nocautes": 16,
+				"finalizacoes": 3,
+				"bio": [
+					"Nocauteou Haider Khan no segundo round do FSC 38, em outubro de 2026, na luta principal valendo o cinturão meio-pesado."
+				]
+			},
+			{
+				"nome": "Ihor",
+				"sobrenome": "Potieria",
+				"apelido": "The Duelist",
+				"pais": "UKR",
+				"cartel": "21-8-0",
+				"org": "fightstar",
+				"nascimento": 1996,
+				"mes": 5,
+				"altura": 191,
+				"campeao": false,
+				"perfil": "potencia+ finalizacao+",
+				"nocautes": 9,
+				"finalizacoes": 7,
+				"bio": [
+					"Ex-UFC, finalizou Callyugibrainn De Oliveira com keylock no FSC 37, em agosto de 2026, em luta marcada como valendo título."
+				]
+			},
+			{
+				"nome": "Ivan",
+				"sobrenome": "Shtyrkov",
+				"apelido": "Ural Hulk",
+				"pais": "RUS",
+				"cartel": "26-3-1",
+				"org": "rcc",
+				"nascimento": 1988,
+				"mes": 9,
+				"altura": 183,
+				"campeao": false,
+				"nocautes": 12,
+				"finalizacoes": 5,
+				"bio": [
+					"Veterano de Ecaterimburgo, venceu Shamil Gamzatov no RCC 22 e perdeu para Valentin Moldavsky por decisão dividida no RCC 24, em dezembro de 2025."
+				]
+			},
+			{
+				"nome": "Ubaidulla",
+				"sobrenome": "Tagirov",
+				"apelido": "Tiger",
+				"pais": "RUS",
+				"cartel": "6-0-0",
+				"org": "fightnights",
+				"nascimento": 2000,
+				"mes": 2,
+				"altura": 191,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 1,
+				"finalizacoes": 3,
+				"promessa": true,
+				"bio": [
+					"Invicto, de Stavropol, venceu o também invicto Akhmad Gasanov por decisão unânime na luta principal do Fight Nights 142 (08/10/2026)."
+				]
+			},
+			{
+				"nome": "Akhmad",
+				"sobrenome": "Gasanov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "9-1-0",
+				"org": "fightnights",
+				"altura": 193,
+				"campeao": false,
+				"nocautes": 4,
+				"finalizacoes": 3,
+				"bio": [
+					"De Kaliningrado, voltou ao Fight Nights em 2026 depois de cinco anos, venceu Magomed Malsagov e sofreu a primeira derrota para Ubaidulla Tagirov."
+				]
+			},
+			{
+				"nome": "Wildemar",
+				"sobrenome": "Souza Santos",
+				"apelido": "Negueba",
+				"pais": "BRA",
+				"cartel": "15-6-0",
+				"org": "shooto",
+				"nascimento": 1995,
+				"mes": 11,
+				"altura": 193,
+				"campeao": true,
+				"perfil": "finalizacao++",
+				"nocautes": 3,
+				"finalizacoes": 10,
+				"bio": [
+					"Goiano de Goiânia, manteve o cinturão meio-pesado do Shooto Brasil contra Cleber Sousa em setembro de 2025 e em 2026 passou a lutar no LFA, nos Estados Unidos."
 				]
 			}
 		],
@@ -2230,6 +2601,264 @@
 				"promessa": true,
 				"bio": [
 					"Daguestanês de 1,90 m, venceu as duas lutas no UAE Warriors em 2026 por nocaute técnico no primeiro round."
+				]
+			},
+			{
+				"nome": "Darian",
+				"sobrenome": "Weeks",
+				"apelido": "",
+				"pais": "USA",
+				"cartel": "11-5-0",
+				"org": "unified",
+				"nascimento": 1993,
+				"mes": 11,
+				"altura": 180,
+				"campeao": true,
+				"perfil": "potencia+",
+				"nocautes": 6,
+				"finalizacoes": 1,
+				"bio": [
+					"Venceu Hunter Lee por decisão dividida em cinco rounds na disputa de título dos médios que fez a luta principal do Unified MMA 69."
+				]
+			},
+			{
+				"nome": "Christian",
+				"sobrenome": "Knight",
+				"apelido": "",
+				"pais": "ENG",
+				"cartel": "1-0-0",
+				"org": "cagedsteel",
+				"nascimento": 1990,
+				"mes": 12,
+				"altura": 178,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 1,
+				"finalizacoes": 0,
+				"bio": [
+					"Do Manchester Top Team, estreou como profissional nocauteando Daniel Young na luta principal do Caged Steel 43, em julho de 2026."
+				]
+			},
+			{
+				"nome": "Liam",
+				"sobrenome": "Dunn",
+				"apelido": "",
+				"pais": "ENG",
+				"cartel": "2-1-0",
+				"org": "cagedsteel",
+				"campeao": false,
+				"estilo": "muay_thai",
+				"perfil": "finalizacao+",
+				"nocautes": 0,
+				"finalizacoes": 2,
+				"bio": [
+					"Do Outlaws Muay Thai, finalizou Haraldur Arnarson no primeiro round do Caged Steel 40, em julho de 2025."
+				]
+			},
+			{
+				"nome": "Yusup",
+				"sobrenome": "Magomedov",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "12-1-0",
+				"org": "welovemma",
+				"nascimento": 1996,
+				"mes": 10,
+				"altura": 173,
+				"campeao": false,
+				"perfil": "cardio+ potencia+",
+				"nocautes": 5,
+				"finalizacoes": 1,
+				"bio": [
+					"Médio do Spitfire Gym Berlin, soma sete vitórias seguidas, com triunfos no We Love MMA 83 e 90 e no UAE Warriors 67."
+				]
+			},
+			{
+				"nome": "Aslan",
+				"sobrenome": "Bagaev",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "4-0-0",
+				"org": "welovemma",
+				"nascimento": 2002,
+				"mes": 10,
+				"altura": 188,
+				"campeao": false,
+				"perfil": "potencia+ chutes+",
+				"nocautes": 4,
+				"finalizacoes": 0,
+				"promessa": true,
+				"bio": [
+					"Invicto com quatro nocautes, fez a luta principal do We Love MMA 91 em novembro de 2026 e venceu Omar Amasha no segundo round."
+				]
+			},
+			{
+				"nome": "Khamzat",
+				"sobrenome": "Akhmadov",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "3-1-0",
+				"org": "welovemma",
+				"altura": 183,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 3,
+				"finalizacoes": 0,
+				"promessa": true,
+				"bio": [
+					"Do MMA Dresden, venceu duas vezes no We Love MMA por nocaute e perdeu por decisão para Yusup Magomedov no WLMMA 83."
+				]
+			},
+			{
+				"nome": "Haider",
+				"sobrenome": "Khan",
+				"apelido": "Darth",
+				"pais": "ENG",
+				"cartel": "10-3-0",
+				"org": "fightstar",
+				"altura": 188,
+				"campeao": false,
+				"perfil": "cardio+",
+				"nocautes": 3,
+				"finalizacoes": 2,
+				"bio": [
+					"Ex-PFL Europe, foi nocauteado por Alan Silva na disputa do título meio-pesado do FSC 38, em outubro de 2026."
+				]
+			},
+			{
+				"nome": "Carlo",
+				"sobrenome": "Vrolijken",
+				"apelido": "",
+				"pais": "NED",
+				"cartel": "6-2-0",
+				"org": "levels",
+				"altura": 191,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 3,
+				"finalizacoes": 1,
+				"bio": [
+					"Venceu três vezes no LFL em 2026, incluindo nocaute com joelhada voadora sobre Sean McCormac no LFL 23."
+				]
+			},
+			{
+				"nome": "Diego",
+				"sobrenome": "Bandu",
+				"apelido": "PangaMan",
+				"pais": "COD",
+				"cartel": "7-2-0",
+				"org": "efc",
+				"altura": 193,
+				"campeao": true,
+				"perfil": "potencia+",
+				"nocautes": 5,
+				"finalizacoes": 0,
+				"bio": [
+					"Congolês radicado em Pretória, tomou o cinturão dos médios do EFC de Luke Michael com nocaute técnico no 3º round do EFC 131, em 26/02/2026."
+				]
+			},
+			{
+				"nome": "Aldin",
+				"sobrenome": "Bates",
+				"apelido": "Jamaican Warrior",
+				"pais": "ENG",
+				"cartel": "10-3-0",
+				"org": "eternal",
+				"altura": 183,
+				"campeao": true,
+				"perfil": "potencia++",
+				"nocautes": 9,
+				"finalizacoes": 0,
+				"bio": [
+					"Radicado em Telford, na Inglaterra, nocauteou John-Martin Fraser no 1º round do Eternal MMA 105 (01/05/2026), luta principal marcada como disputa de título dos médios."
+				]
+			},
+			{
+				"nome": "Darcy",
+				"sobrenome": "Vendy",
+				"apelido": "The Usurper",
+				"pais": "AUS",
+				"cartel": "10-2-0",
+				"org": "eternal",
+				"altura": 185,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 6,
+				"finalizacoes": 3,
+				"bio": [
+					"De Brisbane, venceu quatro lutas seguidas no Eternal entre 2024 e janeiro de 2026, a última contra Surapun Kancharee em luta marcada como disputa de título dos médios."
+				]
+			},
+			{
+				"nome": "Vladislav",
+				"sobrenome": "Kovalev",
+				"apelido": "Belaz",
+				"pais": "BLR",
+				"cartel": "6-1-0",
+				"org": "rcc",
+				"nascimento": 1998,
+				"mes": 7,
+				"altura": 178,
+				"campeao": true,
+				"perfil": "finalizacao+",
+				"nocautes": 2,
+				"finalizacoes": 3,
+				"bio": [
+					"Bielorrusso, venceu Alexander Shlemenko duas vezes em 2025 e defendeu o cinturão dos médios do RCC contra Armen Petrosyan e Mikhail Ragozin, ambos por finalização."
+				]
+			},
+			{
+				"nome": "Julio Cesar",
+				"sobrenome": "Spadaccini",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "9-4-0",
+				"org": "thunder",
+				"nascimento": 1994,
+				"mes": 7,
+				"altura": 188,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 6,
+				"finalizacoes": 2,
+				"bio": [
+					"Paulistano, nocauteou Pedro Henrique na luta principal do Thunder Fight 52, em outubro de 2025, e venceu também por nocaute técnico no LFA 225, em janeiro de 2026."
+				]
+			},
+			{
+				"nome": "Douglas Henrique",
+				"sobrenome": "Rodrigues",
+				"apelido": "Blade",
+				"pais": "BRA",
+				"cartel": "7-2-0",
+				"org": "future",
+				"nascimento": 1999,
+				"mes": 1,
+				"altura": 185,
+				"campeao": true,
+				"perfil": "potencia+",
+				"nocautes": 5,
+				"finalizacoes": 1,
+				"bio": [
+					"Paranaense de Londrina, ganhou o cinturão peso-médio do Future MMA ao nocautear Gabriel Ramos em março de 2026 e depois foi finalizado por Trent Miller no Contender Series."
+				]
+			},
+			{
+				"nome": "Irwing",
+				"sobrenome": "Romero Machado",
+				"apelido": "King Kong",
+				"pais": "BRA",
+				"cartel": "21-14-2",
+				"org": "sft",
+				"nascimento": 1989,
+				"mes": 1,
+				"altura": 175,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 11,
+				"finalizacoes": 7,
+				"bio": [
+					"Curitibano com passagem pelo ACA, nocauteou Leonardo Blasco no primeiro round da luta principal do SFT 61, em maio de 2026, numa disputa de título peso-médio."
 				]
 			}
 		],
@@ -3477,6 +4106,467 @@
 				"finalizacoes": 2,
 				"bio": [
 					"Meio-médio de Tver, somou três vitórias por decisão unânime entre dezembro de 2025 e julho de 2026, duas delas no UAE Warriors."
+				]
+			},
+			{
+				"nome": "Mansher",
+				"sobrenome": "Khera",
+				"apelido": "New Era",
+				"pais": "USA",
+				"cartel": "11-0-0",
+				"org": "fury",
+				"nascimento": 1992,
+				"mes": 4,
+				"altura": 178,
+				"campeao": true,
+				"perfil": "finalizacao+",
+				"nocautes": 3,
+				"finalizacoes": 6,
+				"bio": [
+					"Invicto em 11 lutas, conquistou o cinturão dos meio-médios do Fury FC ao nocautear Sam Kilmer no Fury FC 112, em dezembro de 2025, depois de vencer no Road to UFC."
+				]
+			},
+			{
+				"nome": "Dilano",
+				"sobrenome": "Taylor",
+				"apelido": "The Postman",
+				"pais": "USA",
+				"cartel": "15-5-0",
+				"org": "fury",
+				"nascimento": 1997,
+				"mes": 2,
+				"altura": 190,
+				"campeao": false,
+				"nocautes": 5,
+				"finalizacoes": 4,
+				"bio": [
+					"Ex-PFL que já venceu Rory MacDonald, nocauteou Nicholas Meck no Fury FC 125 em luta que o Sherdog registra como disputa de título dos meio-médios."
+				]
+			},
+			{
+				"nome": "Shamil",
+				"sobrenome": "Shikhshabekov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "8-0-0",
+				"org": "tuffnuff",
+				"nascimento": 1997,
+				"mes": 9,
+				"altura": 178,
+				"campeao": true,
+				"nocautes": 3,
+				"finalizacoes": 2,
+				"bio": [
+					"Russo de São Petersburgo e invicto em oito lutas, nocauteou Argemiro Delmandes no segundo round em disputa de título dos meio-médios no Tuff-N-Uff 155."
+				]
+			},
+			{
+				"nome": "Namo",
+				"sobrenome": "Fazil",
+				"apelido": "Saif",
+				"pais": "IRQ",
+				"cartel": "11-2-0",
+				"org": "tuffnuff",
+				"nascimento": 1996,
+				"mes": 10,
+				"altura": 183,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 5,
+				"finalizacoes": 4,
+				"bio": [
+					"Curdo iraquiano que lutou no Contender Series de 2026, nocauteou John Simon no segundo round da luta principal do Tuff-N-Uff 159."
+				]
+			},
+			{
+				"nome": "Spartak",
+				"sobrenome": "Mikayelyan",
+				"apelido": "",
+				"pais": "ARM",
+				"cartel": "4-0-0",
+				"org": "tuffnuff",
+				"altura": 180,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 3,
+				"finalizacoes": 1,
+				"promessa": true,
+				"bio": [
+					"Armênio de Yerevan, fez as quatro lutas profissionais no Tuff-N-Uff em 2026 e venceu as três últimas por nocaute técnico no primeiro round."
+				]
+			},
+			{
+				"nome": "Busurman",
+				"sobrenome": "Zhumagul",
+				"apelido": "",
+				"pais": "KGZ",
+				"cartel": "5-0-0",
+				"org": "cffc",
+				"campeao": true,
+				"perfil": "finalizacao+",
+				"bio": [
+					"Quirguiz de 21 anos radicado na Filadélfia, invicto em cinco lutas no CFFC, ganhou o cinturão vago dos meio-médios com um estrangulamento anaconda no CFFC 150."
+				]
+			},
+			{
+				"nome": "Egor",
+				"sobrenome": "Kostyuchenko",
+				"apelido": "",
+				"pais": "UKR",
+				"cartel": "8-1-0",
+				"org": "cffc",
+				"nascimento": 1998,
+				"mes": 7,
+				"altura": 188,
+				"campeao": false,
+				"perfil": "cardio+",
+				"nocautes": 1,
+				"finalizacoes": 2,
+				"bio": [
+					"Ucraniano de Kiev, venceu o invicto Tyler Veal por decisão unânime no CFFC 160 e ficou com o cinturão interino dos meio-médios."
+				]
+			},
+			{
+				"nome": "Alfonso",
+				"sobrenome": "Leyva",
+				"apelido": "Sniper",
+				"pais": "MEX",
+				"cartel": "10-3-0",
+				"org": "uwc",
+				"nascimento": 1993,
+				"mes": 1,
+				"altura": 180,
+				"campeao": true,
+				"perfil": "potencia++",
+				"nocautes": 9,
+				"finalizacoes": 0,
+				"bio": [
+					"Nocauteou Thales Adriel em disputa de título dos médios no UWC Mexico 58 e Nayib Lopez em disputa de título dos meio-médios no UWC Mexico 59."
+				]
+			},
+			{
+				"nome": "Martín",
+				"sobrenome": "González",
+				"apelido": "Sirungui",
+				"pais": "MEX",
+				"cartel": "9-2-0",
+				"org": "lux",
+				"nascimento": 1992,
+				"mes": 6,
+				"altura": 183,
+				"campeao": true,
+				"perfil": "potencia++",
+				"nocautes": 7,
+				"finalizacoes": 1,
+				"bio": [
+					"Vingou a derrota de 2023 para Alan Domínguez ao nocauteá-lo no terceiro round da disputa de título dos meio-médios do LUX 058 e soma cinco vitórias seguidas."
+				]
+			},
+			{
+				"nome": "Bobby",
+				"sobrenome": "Poulter",
+				"apelido": "",
+				"pais": "CAN",
+				"cartel": "10-2-0",
+				"org": "unified",
+				"nascimento": 1996,
+				"mes": 10,
+				"altura": 185,
+				"campeao": true,
+				"perfil": "potencia+",
+				"nocautes": 6,
+				"finalizacoes": 2,
+				"bio": [
+					"Canadense de Thunder Bay, parou Simon Marcus com cotoveladas no terceiro round na disputa de título dos meio-médios do Unified MMA 66 e soma seis vitórias seguidas."
+				]
+			},
+			{
+				"nome": "Wawrzyniec",
+				"sobrenome": "Bartnik",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "12-5-0",
+				"org": "fen",
+				"nascimento": 1995,
+				"mes": 12,
+				"altura": 183,
+				"campeao": true,
+				"perfil": "potencia++ maos+",
+				"nocautes": 7,
+				"finalizacoes": 0,
+				"bio": [
+					"Campeão meio-médio do FEN desde novembro de 2024, nocauteou Rafał Błachuta no FEN 62 (março de 2026) e perdeu para Mateusz Kisielewski fora do FEN em outubro de 2026."
+				]
+			},
+			{
+				"nome": "Michał",
+				"sobrenome": "Hir",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "5-1-0",
+				"org": "fen",
+				"nascimento": 2000,
+				"mes": 9,
+				"altura": 173,
+				"campeao": false,
+				"perfil": "potencia++ maos+",
+				"nocautes": 5,
+				"finalizacoes": 0,
+				"promessa": true,
+				"bio": [
+					"Venceu as cinco lutas que ganhou por nocaute, três delas no FEN entre 2024 e 2026, e sofreu a primeira derrota no KSW 118, em maio de 2026."
+				]
+			},
+			{
+				"nome": "Josef",
+				"sobrenome": "Al-Zubeidy",
+				"apelido": "",
+				"pais": "SWE",
+				"cartel": "2-1-0",
+				"org": "superior",
+				"altura": 183,
+				"campeao": false,
+				"perfil": "chutes+",
+				"nocautes": 1,
+				"finalizacoes": 0,
+				"promessa": true,
+				"bio": [
+					"Meio-médio do Forca Fighting, venceu Otto Saari e Tobias Söderberg nos dois eventos do Superior Challenge em 2025."
+				]
+			},
+			{
+				"nome": "Paulo",
+				"sobrenome": "Oliveira",
+				"apelido": "Terremoto",
+				"pais": "BRA",
+				"cartel": "20-13-1",
+				"org": "cagedsteel",
+				"nascimento": 1993,
+				"mes": 5,
+				"altura": 178,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 6,
+				"finalizacoes": 11,
+				"bio": [
+					"Paraense com 11 vitórias por finalização, nocauteou Faz Ali no Caged Steel 43 (julho de 2026) em luta de peso combinado marcada como valendo título."
+				]
+			},
+			{
+				"nome": "Franklin",
+				"sobrenome": "Esoe",
+				"apelido": "Notorious SOJ",
+				"pais": "CMR",
+				"cartel": "7-3-0",
+				"org": "cagedsteel",
+				"nascimento": 1989,
+				"mes": 6,
+				"altura": 175,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 2,
+				"finalizacoes": 4,
+				"bio": [
+					"Camaronês do Africa Top Team, venceu Tiago Monteiro Oliveira por decisão no Caged Steel 42, em março de 2026."
+				]
+			},
+			{
+				"nome": "Kunle",
+				"sobrenome": "Lawal",
+				"apelido": "",
+				"pais": "NGA",
+				"cartel": "3-2-0",
+				"org": "cagedsteel",
+				"altura": 185,
+				"campeao": false,
+				"nocautes": 1,
+				"finalizacoes": 0,
+				"bio": [
+					"Venceu a luta principal do Caged Steel 39 (março de 2025) e depois disputou o PFL Africa em 2025 e 2026."
+				]
+			},
+			{
+				"nome": "Will",
+				"sobrenome": "Gibson",
+				"apelido": "",
+				"pais": "ENG",
+				"cartel": "1-1-0",
+				"org": "cagedsteel",
+				"campeao": false,
+				"nocautes": 1,
+				"finalizacoes": 0,
+				"bio": [
+					"Fez as duas lutas profissionais no Caged Steel: nocaute no 41 (2025) e derrota por decisão no 42 (2026)."
+				]
+			},
+			{
+				"nome": "Tom",
+				"sobrenome": "Mullen",
+				"apelido": "",
+				"pais": "ENG",
+				"cartel": "13-2-0",
+				"org": "fightstar",
+				"nascimento": 2000,
+				"mes": 7,
+				"altura": 175,
+				"campeao": true,
+				"perfil": "finalizacao++ por_cima+",
+				"nocautes": 3,
+				"finalizacoes": 9,
+				"bio": [
+					"Ganhou o título meio-médio no FSC 36 (fevereiro de 2026) e o defendeu no FSC 37 e no FSC 38, este com TKO em 65 segundos."
+				]
+			},
+			{
+				"nome": "Zaakir",
+				"sobrenome": "Badat",
+				"apelido": "",
+				"pais": "RSA",
+				"cartel": "9-2-0",
+				"org": "efc",
+				"altura": 175,
+				"campeao": true,
+				"perfil": "finalizacao+ potencia+",
+				"nocautes": 4,
+				"finalizacoes": 5,
+				"bio": [
+					"De Durban, campeão dos meio-médios do EFC desde maio de 2024, defendeu o título em 07/05/2026 ao nocautear Ziko Makengele no 2º round do EFC 133."
+				]
+			},
+			{
+				"nome": "Sam",
+				"sobrenome": "Marles",
+				"apelido": "",
+				"pais": "AUS",
+				"cartel": "4-1-0",
+				"org": "eternal",
+				"altura": 185,
+				"campeao": true,
+				"perfil": "cardio+",
+				"nocautes": 1,
+				"finalizacoes": 1,
+				"bio": [
+					"Venceu Loni Filimoehala por decisão unânime em cinco rounds no Eternal MMA 109 (22/08/2026), luta principal marcada como disputa de título dos meio-médios."
+				]
+			},
+			{
+				"nome": "Max",
+				"sobrenome": "Kelly",
+				"apelido": "",
+				"pais": "AUS",
+				"cartel": "6-4-0",
+				"org": "hex",
+				"campeao": true,
+				"perfil": "potencia+",
+				"nocautes": 4,
+				"finalizacoes": 2,
+				"bio": [
+					"Nocauteou Hoshi Friedrich no 3º round da luta principal do Hex Fight Series 40 (21/11/2026) e ficou com o cinturão dos meio-médios."
+				]
+			},
+			{
+				"nome": "Hoshi",
+				"sobrenome": "Friedrich",
+				"apelido": "Rumble",
+				"pais": "AUS",
+				"cartel": "10-9-0",
+				"org": "hex",
+				"nascimento": 1994,
+				"mes": 3,
+				"altura": 185,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 5,
+				"finalizacoes": 5,
+				"bio": [
+					"Ganhou o título dos meio-médios do Hex em novembro de 2025 ao finalizar J.J. Ambrose e o perdeu para Max Kelly, por nocaute técnico, em novembro de 2026."
+				]
+			},
+			{
+				"nome": "Jack",
+				"sobrenome": "James",
+				"apelido": "Bricktop",
+				"pais": "AUS",
+				"cartel": "8-3-0",
+				"org": "hex",
+				"altura": 183,
+				"campeao": false,
+				"nocautes": 4,
+				"finalizacoes": 1,
+				"bio": [
+					"Nocauteou Emre Han Hekimoglu no 1º round da luta principal do Hex Fight Series 39 (29/08/2026) e depois perdeu para Alfred Stoddart por decisão em cinco rounds no Beatdown Promotions."
+				]
+			},
+			{
+				"nome": "Temirkhan",
+				"sobrenome": "Temirkhanov",
+				"apelido": "Tank",
+				"pais": "RUS",
+				"cartel": "17-1-0",
+				"org": "rcc",
+				"nascimento": 1998,
+				"mes": 4,
+				"altura": 178,
+				"campeao": false,
+				"perfil": "potencia++",
+				"nocautes": 11,
+				"finalizacoes": 1,
+				"bio": [
+					"De Ecaterimburgo, emendou seis vitórias por interrupção no RCC entre dezembro de 2024 e novembro de 2026, a maioria no 1º round."
+				]
+			},
+			{
+				"nome": "Alexander",
+				"sobrenome": "Sarnavskiy",
+				"apelido": "Tiger",
+				"pais": "RUS",
+				"cartel": "45-9-0",
+				"org": "fightnights",
+				"nascimento": 1989,
+				"mes": 1,
+				"altura": 180,
+				"campeao": true,
+				"perfil": "finalizacao++",
+				"nocautes": 13,
+				"finalizacoes": 23,
+				"bio": [
+					"De Omsk, finalizou Dmitry Bikrev para tomar o cinturão dos meio-médios do Fight Nights em dezembro de 2025 e o defendeu contra Babuli Tsoloev em novembro de 2026."
+				]
+			},
+			{
+				"nome": "Ibuki",
+				"sobrenome": "Shimada",
+				"apelido": "Happiring",
+				"pais": "JPN",
+				"cartel": "13-6-0",
+				"org": "deep",
+				"nascimento": 1995,
+				"mes": 4,
+				"altura": 183,
+				"campeao": true,
+				"perfil": "finalizacao+",
+				"nocautes": 2,
+				"finalizacoes": 6,
+				"bio": [
+					"Campeão dos meio-médios do Deep desde setembro de 2025, quando venceu Kohei Kadono, finalizou Kiichi Kunimoto no Deep 130 Impact em março de 2026."
+				]
+			},
+			{
+				"nome": "Lucas",
+				"sobrenome": "Rafael",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "8-0-0",
+				"org": "sft",
+				"nascimento": 2002,
+				"mes": 6,
+				"altura": 183,
+				"campeao": true,
+				"perfil": "potencia+",
+				"nocautes": 5,
+				"finalizacoes": 1,
+				"bio": [
+					"Invicto, de Sorocaba (SP), conquistou o cinturão peso-meio-médio do SFT ao nocautear Jesus Ocampos no primeiro round, em agosto de 2026."
 				]
 			}
 		],
@@ -5200,6 +6290,497 @@
 				"bio": [
 					"Quirguiz invicto que fez quatro lutas no UAE Warriors entre julho de 2025 e julho de 2026, alternando o peso-pena e o peso-leve."
 				]
+			},
+			{
+				"nome": "Hector",
+				"sobrenome": "Saenz",
+				"apelido": "El Gato Borracho",
+				"pais": "USA",
+				"cartel": "12-2-0",
+				"org": "fury",
+				"nascimento": 1996,
+				"mes": 10,
+				"altura": 173,
+				"campeao": true,
+				"nocautes": 2,
+				"finalizacoes": 4,
+				"bio": [
+					"Ganhou o cinturão dos leves do Fury FC contra Jonathan Martin em dezembro de 2025 e o defendeu por decisão unânime sobre Yehia Riles no Fury FC 116."
+				]
+			},
+			{
+				"nome": "JaCobi",
+				"sobrenome": "Jones",
+				"apelido": "Big Toe",
+				"pais": "USA",
+				"cartel": "10-4-0",
+				"org": "fury",
+				"nascimento": 1996,
+				"mes": 5,
+				"altura": 178,
+				"campeao": false,
+				"nocautes": 4,
+				"finalizacoes": 2,
+				"bio": [
+					"Ex-desafiante do cinturão do LFA e participante do Contender Series de 2023, nocauteou Yehia Riles no primeiro round do Fury FC 125."
+				]
+			},
+			{
+				"nome": "Noah",
+				"sobrenome": "Kiszka",
+				"apelido": "",
+				"pais": "USA",
+				"cartel": "4-0-0",
+				"org": "tuffnuff",
+				"nascimento": 2001,
+				"mes": 9,
+				"altura": 173,
+				"campeao": false,
+				"estilo": "wrestling",
+				"nocautes": 1,
+				"finalizacoes": 1,
+				"promessa": true,
+				"bio": [
+					"Wrestler da Xtreme Couture, está invicto como profissional com três vitórias no Tuff-N-Uff entre dezembro de 2025 e outubro de 2026."
+				]
+			},
+			{
+				"nome": "Miguel",
+				"sobrenome": "Sevasin",
+				"apelido": "",
+				"pais": "USA",
+				"cartel": "6-0-0",
+				"org": "cagetitans",
+				"altura": 183,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 4,
+				"finalizacoes": 0,
+				"promessa": true,
+				"bio": [
+					"Invicto em seis lutas no Cage Titans, venceu Andre Carbonneau por interrupção do córner na luta principal do Cage Titans 79."
+				]
+			},
+			{
+				"nome": "John",
+				"sobrenome": "Simon",
+				"apelido": "",
+				"pais": "USA",
+				"cartel": "13-8-0",
+				"org": "cagetitans",
+				"nascimento": 1991,
+				"mes": 12,
+				"altura": 175,
+				"campeao": false,
+				"nocautes": 4,
+				"finalizacoes": 4,
+				"bio": [
+					"Venceu Zach DiSabatino e Joe Giannetti por decisão no Cage Titans em 2026 e perdeu por nocaute técnico para Namo Fazil no Tuff-N-Uff 159."
+				]
+			},
+			{
+				"nome": "Jacob",
+				"sobrenome": "Rosales",
+				"apelido": "Lil' Badger",
+				"pais": "USA",
+				"cartel": "17-10-0",
+				"org": "uwc",
+				"nascimento": 1995,
+				"mes": 7,
+				"altura": 178,
+				"campeao": false,
+				"nocautes": 7,
+				"finalizacoes": 4,
+				"bio": [
+					"Veterano do LFA e do A1 Combat, finalizou Steven Almeida com guilhotina no primeiro round do UWC Mexico 59."
+				]
+			},
+			{
+				"nome": "Alejandro",
+				"sobrenome": "Flores",
+				"apelido": "El Gallito",
+				"pais": "MEX",
+				"cartel": "25-4-0",
+				"org": "lux",
+				"nascimento": 1991,
+				"mes": 8,
+				"altura": 178,
+				"campeao": true,
+				"perfil": "potencia+",
+				"nocautes": 10,
+				"finalizacoes": 3,
+				"bio": [
+					"Veterano de Monterrey com passagem pela PFL, tomou o cinturão dos leves do LUX ao nocautear o campeão Miguel Villegas no primeiro round do LUX 062."
+				]
+			},
+			{
+				"nome": "James",
+				"sobrenome": "Nakashima",
+				"apelido": "Nako",
+				"pais": "USA",
+				"cartel": "15-4-0",
+				"org": "unified",
+				"nascimento": 1988,
+				"mes": 10,
+				"altura": 178,
+				"campeao": true,
+				"perfil": "cardio+",
+				"nocautes": 3,
+				"finalizacoes": 0,
+				"bio": [
+					"Ex-ONE Championship, ganhou o cinturão dos leves do Unified ao nocautear Nick Hrabec no segundo round do Unified MMA 68."
+				]
+			},
+			{
+				"nome": "Miłosz",
+				"sobrenome": "Kruk",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "9-1-0",
+				"org": "fen",
+				"nascimento": 2003,
+				"mes": 5,
+				"altura": 180,
+				"campeao": true,
+				"perfil": "potencia+ finalizacao+ cardio+",
+				"nocautes": 4,
+				"finalizacoes": 2,
+				"bio": [
+					"Conquistou o cinturão dos penas no FEN 59 (2025) e venceu Michał Miłek por TKO no FEN 64, em 28/11/2026, em luta valendo o título dos leves."
+				]
+			},
+			{
+				"nome": "Hans",
+				"sobrenome": "Krüger",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "7-1-0",
+				"org": "welovemma",
+				"nascimento": 1996,
+				"mes": 10,
+				"altura": 180,
+				"campeao": false,
+				"perfil": "potencia+ maos+",
+				"nocautes": 5,
+				"finalizacoes": 1,
+				"bio": [
+					"Venceu quatro vezes no We Love MMA entre 2025 e 2026, todas por nocaute, a última na luta principal do WLMMA 89."
+				]
+			},
+			{
+				"nome": "Firat",
+				"sobrenome": "Sabaz",
+				"apelido": "The Bonecrusher",
+				"pais": "GER",
+				"cartel": "3-3-0",
+				"org": "welovemma",
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 1,
+				"finalizacoes": 2,
+				"bio": [
+					"De Bremen, finalizou Luciano Causo no WLMMA 91 e foi nocauteado por Niels Teichert no WLMMA 92, em dezembro de 2026."
+				]
+			},
+			{
+				"nome": "Albert",
+				"sobrenome": "Simion",
+				"apelido": "The Sniper",
+				"pais": "ROU",
+				"cartel": "2-2-0",
+				"org": "welovemma",
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 2,
+				"finalizacoes": 0,
+				"bio": [
+					"Nocauteou Hassan Kayani em 49 segundos na luta principal do We Love MMA 90, em outubro de 2026."
+				]
+			},
+			{
+				"nome": "Callum",
+				"sobrenome": "Mullen",
+				"apelido": "",
+				"pais": "ENG",
+				"cartel": "13-3-0",
+				"org": "fightstar",
+				"nascimento": 1998,
+				"mes": 12,
+				"altura": 180,
+				"campeao": false,
+				"perfil": "potencia+ finalizacao+",
+				"nocautes": 7,
+				"finalizacoes": 4,
+				"bio": [
+					"Irmão de Tom Mullen, venceu no FSC 34 (2025) e no FSC 36 (2026) e soma sete vitórias seguidas."
+				]
+			},
+			{
+				"nome": "Endy",
+				"sobrenome": "Semeleer",
+				"apelido": "Bad News",
+				"pais": "NED",
+				"cartel": "2-0-0",
+				"org": "levels",
+				"nascimento": 1995,
+				"mes": 11,
+				"altura": 180,
+				"campeao": false,
+				"estilo": "kickboxing",
+				"perfil": "maos+ potencia+",
+				"nocautes": 2,
+				"finalizacoes": 0,
+				"promessa": true,
+				"bio": [
+					"Kickboxer nascido em Willemstad (Curaçao), venceu as duas primeiras lutas de MMA por nocaute no primeiro round, no LFL 23 e no LFL 24."
+				]
+			},
+			{
+				"nome": "Agy",
+				"sobrenome": "Sardari",
+				"apelido": "The Wolverine",
+				"pais": "NED",
+				"cartel": "22-7-0",
+				"org": "levels",
+				"nascimento": 1993,
+				"mes": 5,
+				"altura": 178,
+				"campeao": false,
+				"perfil": "finalizacao++ cardio+",
+				"nocautes": 5,
+				"finalizacoes": 10,
+				"bio": [
+					"Finalizou Carlos Silva no quarto round do LFL 19, em agosto de 2025, em luta valendo o título dos leves; em 2026 lutou no FNC, Enfusion e Jungle Fight."
+				]
+			},
+			{
+				"nome": "Danylo",
+				"sobrenome": "Cherednichenko",
+				"apelido": "",
+				"pais": "UKR",
+				"cartel": "3-0-0",
+				"org": "wwfc",
+				"altura": 191,
+				"campeao": false,
+				"perfil": "finalizacao++",
+				"nocautes": 0,
+				"finalizacoes": 3,
+				"promessa": true,
+				"bio": [
+					"Leve de 1,91 m natural de Sumy, finalizou os três adversários no primeiro round, dois deles no WWFC 23 e 24."
+				]
+			},
+			{
+				"nome": "Rostislav",
+				"sobrenome": "Ponomarenko",
+				"apelido": "",
+				"pais": "UKR",
+				"cartel": "6-3-0",
+				"org": "wwfc",
+				"nascimento": 2003,
+				"mes": 8,
+				"altura": 180,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 1,
+				"finalizacoes": 5,
+				"promessa": true,
+				"bio": [
+					"Do Fight Club Ratnik, de Kiev, finalizou Viktor Gurov no WWFC 24 e soma cinco vitórias por finalização."
+				]
+			},
+			{
+				"nome": "Ivan",
+				"sobrenome": "Soroka",
+				"apelido": "",
+				"pais": "UKR",
+				"cartel": "1-0-0",
+				"org": "wwfc",
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 0,
+				"finalizacoes": 1,
+				"promessa": true,
+				"bio": [
+					"Do Patriot, de Dnipro, estreou como profissional com finalização no primeiro round do WWFC 24, em março de 2025."
+				]
+			},
+			{
+				"nome": "Adrian",
+				"sobrenome": "Sanchez",
+				"apelido": "The Son of Thunder",
+				"pais": "RSA",
+				"cartel": "10-5-0",
+				"org": "efc",
+				"nascimento": 1992,
+				"mes": 1,
+				"altura": 180,
+				"campeao": true,
+				"perfil": "potencia+",
+				"nocautes": 7,
+				"finalizacoes": 1,
+				"bio": [
+					"Da Cidade do Cabo, ganhou o cinturão interino dos leves do EFC contra Jeferson Pereira Santana em fevereiro de 2026 e o defendeu em agosto com nocaute técnico sobre Bradley Swanepoel no 1º round."
+				]
+			},
+			{
+				"nome": "Khanyo",
+				"sobrenome": "Maqam",
+				"apelido": "",
+				"pais": "RSA",
+				"cartel": "4-1-0",
+				"org": "efc",
+				"nascimento": 1998,
+				"mes": 7,
+				"altura": 180,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 3,
+				"finalizacoes": 1,
+				"promessa": true,
+				"bio": [
+					"De Joanesburgo, venceu as três lutas que fez no EFC em 2026, todas por nocaute técnico, contra Vince Bembe, Emmanuel Sita e Stefan Diedericks."
+				]
+			},
+			{
+				"nome": "Jason",
+				"sobrenome": "Mackay",
+				"apelido": "",
+				"pais": "RSA",
+				"cartel": "3-0-0",
+				"org": "efc",
+				"nascimento": 2000,
+				"mes": 5,
+				"altura": 180,
+				"campeao": false,
+				"perfil": "potencia++",
+				"nocautes": 3,
+				"finalizacoes": 0,
+				"promessa": true,
+				"bio": [
+					"Da Cidade do Cabo, estreou como profissional no EFC em 2026 e nocauteou os três adversários no 1º round."
+				]
+			},
+			{
+				"nome": "Kieran",
+				"sobrenome": "Joblin",
+				"apelido": "The Stonecutter",
+				"pais": "NZL",
+				"cartel": "29-16-0",
+				"org": "hex",
+				"nascimento": 1988,
+				"mes": 9,
+				"altura": 178,
+				"campeao": true,
+				"perfil": "finalizacao+ potencia+",
+				"nocautes": 12,
+				"finalizacoes": 11,
+				"bio": [
+					"Neozelandês de Christchurch, venceu Raphael Scott por nocaute técnico no 4º round do Hex Fight Series 40 (21/11/2026), em luta pelo título dos leves."
+				]
+			},
+			{
+				"nome": "Dmitry",
+				"sobrenome": "Klimov",
+				"apelido": "The Soldier",
+				"pais": "RUS",
+				"cartel": "5-0-0",
+				"org": "rcc",
+				"nascimento": 1999,
+				"mes": 12,
+				"altura": 183,
+				"campeao": true,
+				"perfil": "finalizacao++",
+				"nocautes": 0,
+				"finalizacoes": 4,
+				"bio": [
+					"Invicto, finalizou Valery Gritsutin com mata-leão no 1º round do RCC 25 (04/07/2026), em luta pelo título dos leves."
+				]
+			},
+			{
+				"nome": "Dmitry",
+				"sobrenome": "Kireev",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "8-0-0",
+				"org": "rcc",
+				"campeao": false,
+				"nocautes": 3,
+				"finalizacoes": 0,
+				"promessa": true,
+				"bio": [
+					"De Omsk, invicto em oito lutas, fez as seis de 2024 a 2026 pelo RCC, incluindo vitória por decisão sobre Vasily Kozlov no RCC 25."
+				]
+			},
+			{
+				"nome": "Akhmed",
+				"sobrenome": "Aliev",
+				"apelido": "Butcher",
+				"pais": "RUS",
+				"cartel": "25-10-0",
+				"org": "fightnights",
+				"nascimento": 1990,
+				"mes": 1,
+				"altura": 173,
+				"campeao": true,
+				"perfil": "potencia+",
+				"nocautes": 13,
+				"finalizacoes": 0,
+				"bio": [
+					"Venceu Andrey Goncharov por decisão unânime na luta principal do Fight Nights 145 (26/11/2026), marcada como disputa de título dos leves."
+				]
+			},
+			{
+				"nome": "Kenshiro",
+				"sobrenome": "Yamamoto",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "7-0-0",
+				"org": "deep",
+				"nascimento": 1987,
+				"mes": 4,
+				"altura": 180,
+				"campeao": true,
+				"nocautes": 2,
+				"finalizacoes": 1,
+				"bio": [
+					"Invicto em sete lutas, venceu Juri Ohara, então campeão interino, por decisão unânime na luta principal do Deep 135 Impact (13/12/2026), valendo título dos leves."
+				]
+			},
+			{
+				"nome": "Gabriel",
+				"sobrenome": "Roque",
+				"apelido": "The Rock",
+				"pais": "BRA",
+				"cartel": "9-3-0",
+				"org": "shooto",
+				"nascimento": 2003,
+				"mes": 7,
+				"altura": 175,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 2,
+				"finalizacoes": 4,
+				"promessa": true,
+				"bio": [
+					"De Sorocaba (SP), finalizou Wilian Poles com um heel hook no Shooto Brasil 141 e venceu por decisão dividida Lucas Caldas, que passou pelo Contender Series, no Shooto Brasil 142."
+				]
+			},
+			{
+				"nome": "Matheus",
+				"sobrenome": "Rocha",
+				"apelido": "Sniper",
+				"pais": "BRA",
+				"cartel": "10-1-0",
+				"org": "thunder",
+				"altura": 175,
+				"campeao": true,
+				"perfil": "potencia+ maos+",
+				"nocautes": 8,
+				"finalizacoes": 0,
+				"bio": [
+					"De Santo André (SP), conquistou o cinturão peso-leve do Thunder Fight ao nocautear Pedro Lopes no primeiro round do Thunder Fight 55, em agosto de 2026."
+				]
 			}
 		],
 		"M66": [
@@ -6857,6 +8438,490 @@
 				"bio": [
 					"Pena de Almaty, devolveu a derrota para Alexey Meshkov com nocaute no quarto round na luta principal do Brave CF 105 / Alash Pride 123 e finalizou Nurtilek Jalynbekov no Alash Pride 136."
 				]
+			},
+			{
+				"nome": "Justin",
+				"sobrenome": "Vazquez",
+				"apelido": "Slick J",
+				"pais": "USA",
+				"cartel": "15-5-0",
+				"org": "tuffnuff",
+				"nascimento": 1992,
+				"mes": 4,
+				"altura": 180,
+				"campeao": true,
+				"perfil": "finalizacao+",
+				"nocautes": 3,
+				"finalizacoes": 6,
+				"bio": [
+					"Venceu Miguel Barrientos por decisão unânime em disputa de título dos penas no Tuff-N-Uff 155 e finalizou Lucas Ganin no Hyperstrike FC 3 em dezembro."
+				]
+			},
+			{
+				"nome": "Johnny",
+				"sobrenome": "Campbell",
+				"apelido": "Cupcakes",
+				"pais": "USA",
+				"cartel": "24-20-0",
+				"org": "cagetitans",
+				"nascimento": 1987,
+				"mes": 3,
+				"altura": 168,
+				"campeao": true,
+				"perfil": "finalizacao+",
+				"nocautes": 10,
+				"finalizacoes": 8,
+				"bio": [
+					"Veterano de Boston com 45 lutas, finalizou Charlie Gathers com triângulo na disputa do título dos penas do Cage Titans 75 e depois perdeu duas lutas entre os galos."
+				]
+			},
+			{
+				"nome": "Tyler",
+				"sobrenome": "Berger",
+				"apelido": "",
+				"pais": "USA",
+				"cartel": "4-1-0",
+				"org": "cffc",
+				"campeao": false,
+				"estilo": "wrestling",
+				"perfil": "potencia+",
+				"promessa": true,
+				"bio": [
+					"Três vezes All-American de wrestling por Nebraska, venceu as três últimas lutas no CFFC por nocaute."
+				]
+			},
+			{
+				"nome": "Bryan",
+				"sobrenome": "Martinez",
+				"apelido": "El Zurdo",
+				"pais": "MEX",
+				"cartel": "11-5-0",
+				"org": "uwc",
+				"nascimento": 1999,
+				"mes": 10,
+				"altura": 175,
+				"campeao": true,
+				"perfil": "finalizacao++",
+				"nocautes": 1,
+				"finalizacoes": 7,
+				"bio": [
+					"De Ensenada, venceu Andres Farrera por desclassificação na disputa de título dos penas do UWC Mexico 60 e não perde desde 2023."
+				]
+			},
+			{
+				"nome": "Kevin",
+				"sobrenome": "Rosas",
+				"apelido": "El Bisonte",
+				"pais": "USA",
+				"cartel": "7-2-0",
+				"org": "uwc",
+				"nascimento": 2002,
+				"mes": 3,
+				"altura": 173,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 2,
+				"finalizacoes": 4,
+				"promessa": true,
+				"bio": [
+					"Aos 24 anos, nocauteou Liborio Lopez em 48 segundos no UWC Mexico 58 e finalizou Darius Patterson com chave de joelho no CFFC 161."
+				]
+			},
+			{
+				"nome": "Michał",
+				"sobrenome": "Borowski",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "6-1-0",
+				"org": "fen",
+				"altura": 178,
+				"campeao": true,
+				"perfil": "cardio+ def_queda+",
+				"nocautes": 0,
+				"finalizacoes": 1,
+				"bio": [
+					"Venceu Gracjan Miś por decisão unânime em cinco rounds no FEN 63, em setembro de 2026, em luta valendo o cinturão dos penas."
+				]
+			},
+			{
+				"nome": "Oskar",
+				"sobrenome": "Buga",
+				"apelido": "",
+				"pais": "POL",
+				"cartel": "2-0-0",
+				"org": "fen",
+				"altura": 178,
+				"campeao": false,
+				"perfil": "chutes+",
+				"nocautes": 1,
+				"finalizacoes": 1,
+				"promessa": true,
+				"bio": [
+					"Estreou como profissional nocauteando Farid Gasimov com chute na cabeça aos 27 segundos no FEN 63, em setembro de 2026."
+				]
+			},
+			{
+				"nome": "Bartosz",
+				"sobrenome": "Wójcikiewicz",
+				"apelido": "The Destroyer",
+				"pais": "POL",
+				"cartel": "11-3-0",
+				"org": "superior",
+				"nascimento": 1994,
+				"mes": 5,
+				"altura": 170,
+				"campeao": true,
+				"perfil": "cardio+",
+				"nocautes": 4,
+				"finalizacoes": 1,
+				"bio": [
+					"Aparece no site do Superior Challenge com os cinturões pena e galo; lutou pela última vez na casa em novembro de 2024 e em 2026 atuou no FNC."
+				]
+			},
+			{
+				"nome": "Sakhi",
+				"sobrenome": "Qambari",
+				"apelido": "Machete",
+				"pais": "SWE",
+				"cartel": "10-2-0",
+				"org": "superior",
+				"nascimento": 2000,
+				"mes": 2,
+				"altura": 178,
+				"campeao": false,
+				"perfil": "finalizacao++",
+				"nocautes": 2,
+				"finalizacoes": 6,
+				"promessa": true,
+				"bio": [
+					"Finalizou Mario Araujo no Superior Challenge 29 (2025) e soma quatro vitórias seguidas, incluindo ARES 39 em 2026."
+				]
+			},
+			{
+				"nome": "Andrew",
+				"sobrenome": "Barrett",
+				"apelido": "",
+				"pais": "IRL",
+				"cartel": "1-0-0",
+				"org": "clanwars",
+				"campeao": false,
+				"nocautes": 0,
+				"finalizacoes": 0,
+				"promessa": true,
+				"bio": [
+					"Estreou como profissional vencendo Rogger Lopez por decisão unânime no Clan Wars 53, em outubro de 2025."
+				]
+			},
+			{
+				"nome": "Aziz",
+				"sobrenome": "Taifur",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "3-1-0",
+				"org": "welovemma",
+				"altura": 173,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 0,
+				"finalizacoes": 3,
+				"bio": [
+					"Venceu as três lutas profissionais com guilhotina, a mais recente no We Love MMA 89, em setembro de 2026."
+				]
+			},
+			{
+				"nome": "Zemaray",
+				"sobrenome": "Afzali",
+				"apelido": "",
+				"pais": "GER",
+				"cartel": "6-9-0",
+				"org": "welovemma",
+				"altura": 173,
+				"campeao": false,
+				"nocautes": 3,
+				"finalizacoes": 3,
+				"bio": [
+					"Do Combat Sports Lübeck, nocauteou Finn Schmetzer no WLMMA 91, revanche de uma derrota para ele no WLMMA 75."
+				]
+			},
+			{
+				"nome": "Matthew",
+				"sobrenome": "Elliott",
+				"apelido": "The Boogeyman",
+				"pais": "NIR",
+				"cartel": "7-2-0",
+				"org": "fightstar",
+				"altura": 175,
+				"campeao": false,
+				"nocautes": 2,
+				"finalizacoes": 2,
+				"bio": [
+					"Peso-pena de Belfast vindo do Cage Warriors, nocauteou Lucas Almeida com joelhada e socos no FSC 37, em agosto de 2026."
+				]
+			},
+			{
+				"nome": "Edgar",
+				"sobrenome": "Oliveira",
+				"apelido": "Pigmeu",
+				"pais": "BRA",
+				"cartel": "13-6-0",
+				"org": "levels",
+				"nascimento": 1992,
+				"mes": 3,
+				"altura": 165,
+				"campeao": true,
+				"perfil": "finalizacao+",
+				"nocautes": 4,
+				"finalizacoes": 7,
+				"bio": [
+					"Paulista de Marília, venceu Dayche Coeriel (fevereiro) e Pascal Hintzen (novembro) em lutas valendo o cinturão dos penas do LFL em 2026."
+				]
+			},
+			{
+				"nome": "Ilias",
+				"sobrenome": "Bulaid",
+				"apelido": "The Blade",
+				"pais": "MAR",
+				"cartel": "9-1-0",
+				"org": "levels",
+				"nascimento": 1995,
+				"mes": 5,
+				"altura": 178,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 5,
+				"finalizacoes": 1,
+				"bio": [
+					"Ex-Bellator, venceu Wellyton Junior por TKO no LFL 22 em luta valendo título e perdeu por decisão no Dana White's Contender Series de 2026."
+				]
+			},
+			{
+				"nome": "Jarno",
+				"sobrenome": "Errens",
+				"apelido": "",
+				"pais": "NED",
+				"cartel": "17-6-1",
+				"org": "levels",
+				"nascimento": 1994,
+				"mes": 11,
+				"altura": 180,
+				"campeao": false,
+				"perfil": "finalizacao+ cardio+",
+				"nocautes": 4,
+				"finalizacoes": 6,
+				"bio": [
+					"Ex-UFC de Heerlen, venceu três vezes no LFL em 2025, a última por TKO sobre Erisson Ferreira no LFL 20, em luta valendo o título dos penas."
+				]
+			},
+			{
+				"nome": "Tasar",
+				"sobrenome": "Malone",
+				"apelido": "The Machine",
+				"pais": "AUS",
+				"cartel": "7-2-0",
+				"org": "eternal",
+				"altura": 175,
+				"campeao": true,
+				"perfil": "cardio+",
+				"nocautes": 0,
+				"finalizacoes": 2,
+				"bio": [
+					"Da Gold Coast, venceu Kevin Kophamel por decisão dividida em cinco rounds no Eternal MMA 111 (31/10/2026), luta principal marcada como disputa de título dos penas."
+				]
+			},
+			{
+				"nome": "Jett",
+				"sobrenome": "Fisher",
+				"apelido": "The Wolverine",
+				"pais": "AUS",
+				"cartel": "5-3-0",
+				"org": "eternal",
+				"nascimento": 2004,
+				"mes": 8,
+				"altura": 173,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 1,
+				"finalizacoes": 3,
+				"promessa": true,
+				"bio": [
+					"De Melbourne, 22 anos, venceu três das quatro lutas que fez no Eternal em 2026, duas por finalização."
+				]
+			},
+			{
+				"nome": "Abdulmalik",
+				"sobrenome": "Mugidinov",
+				"apelido": "",
+				"pais": "RUS",
+				"cartel": "10-2-0",
+				"org": "rcc",
+				"campeao": true,
+				"nocautes": 4,
+				"finalizacoes": 1,
+				"bio": [
+					"Venceu as cinco lutas que fez no RCC desde 2024 e conquistou o título dos penas no RCC 25 (04/07/2026) com nocaute técnico sobre Khabib Bulachov no 3º round."
+				]
+			},
+			{
+				"nome": "Evgeniy",
+				"sobrenome": "Ignatiev",
+				"apelido": "Grandmaster",
+				"pais": "RUS",
+				"cartel": "26-3-3",
+				"org": "fightnights",
+				"nascimento": 1995,
+				"mes": 2,
+				"altura": 170,
+				"campeao": true,
+				"perfil": "finalizacao+ cardio+",
+				"nocautes": 11,
+				"finalizacoes": 10,
+				"bio": [
+					"Venceu as três lutas que fez no Fight Nights em 2026 e ficou com o cinturão dos penas ao nocautear Artem Bachun no 5º round do Fight Nights 145."
+				]
+			},
+			{
+				"nome": "Artem",
+				"sobrenome": "Bachun",
+				"apelido": "",
+				"pais": "BLR",
+				"cartel": "11-1-0",
+				"org": "fightnights",
+				"nascimento": 1998,
+				"mes": 8,
+				"altura": 178,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 1,
+				"finalizacoes": 6,
+				"bio": [
+					"Bielorrusso de Minsk, chegou à disputa do título dos penas do Fight Nights com duas vitórias em 2026 e perdeu para Evgeniy Ignatiev por nocaute técnico no 5º round."
+				]
+			},
+			{
+				"nome": "Bagashar",
+				"sobrenome": "Koralasov",
+				"apelido": "",
+				"pais": "KAZ",
+				"cartel": "5-2-0",
+				"org": "fightnights",
+				"nascimento": 1994,
+				"mes": 11,
+				"altura": 175,
+				"campeao": false,
+				"nocautes": 3,
+				"finalizacoes": 0,
+				"bio": [
+					"Cazaque, venceu Makhmud Akimov por decisão dividida no Fight Nights 138 e foi finalizado por Evgeniy Ignatiev no 3º round do Fight Nights 142."
+				]
+			},
+			{
+				"nome": "Shunki",
+				"sobrenome": "Mitsui",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "8-1-0",
+				"org": "deep",
+				"nascimento": 2004,
+				"mes": 8,
+				"altura": 170,
+				"campeao": true,
+				"perfil": "potencia++",
+				"nocautes": 7,
+				"finalizacoes": 0,
+				"bio": [
+					"De Osaka, 22 anos, tomou o cinturão dos penas do Deep de Jin Aoi com nocaute técnico no 2º round do Deep 134 Impact (22/11/2026), sua sexta vitória seguida."
+				]
+			},
+			{
+				"nome": "Bruno Fernando",
+				"sobrenome": "da Fonseca",
+				"apelido": "The Prince",
+				"pais": "BRA",
+				"cartel": "7-0-0",
+				"org": "shooto",
+				"nascimento": 2002,
+				"mes": 8,
+				"altura": 175,
+				"campeao": true,
+				"estilo2": "bjj",
+				"perfil": "finalizacao+ cardio+",
+				"nocautes": 3,
+				"finalizacoes": 3,
+				"bio": [
+					"Invicto, de Nilópolis (RJ), venceu Ericles Rolim por decisão unânime em cinco rounds na disputa do cinturão peso-pena do Shooto Brasil 139, em agosto de 2026."
+				]
+			},
+			{
+				"nome": "João Vitor",
+				"sobrenome": "Oliveira",
+				"apelido": "The Diamond",
+				"pais": "BRA",
+				"cartel": "16-6-0",
+				"org": "shooto",
+				"nascimento": 1997,
+				"mes": 12,
+				"altura": 178,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 7,
+				"finalizacoes": 5,
+				"bio": [
+					"Mineiro de Contagem, da Nova União, conquistou o cinturão peso-pena do Shooto Brasil em março de 2026 ao nocautear Wallace de Macedo no fim do terceiro round, no Shooto Brasil 135."
+				]
+			},
+			{
+				"nome": "Leandro",
+				"sobrenome": "Solano",
+				"apelido": "El Loco",
+				"pais": "VEN",
+				"cartel": "7-3-0",
+				"org": "thunder",
+				"nascimento": 1997,
+				"mes": 11,
+				"altura": 173,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 4,
+				"finalizacoes": 1,
+				"bio": [
+					"Venezuelano de San Fernando de Apure que treina em São Paulo, venceu duas vezes no Thunder Fight no fim de 2025, por nocaute técnico e por decisão unânime."
+				]
+			},
+			{
+				"nome": "Elismar",
+				"sobrenome": "Lima",
+				"apelido": "Carrasco",
+				"pais": "BRA",
+				"cartel": "35-15-0",
+				"org": "sft",
+				"nascimento": 1988,
+				"mes": 9,
+				"altura": 173,
+				"campeao": true,
+				"perfil": "potencia+ cardio+",
+				"nocautes": 20,
+				"finalizacoes": 6,
+				"bio": [
+					"Goiano de Goiânia com passagem pelo ACA, venceu Marcos Rodrigues por decisão majoritária em cinco rounds na disputa do cinturão peso-pena do SFT 63, em julho de 2026."
+				]
+			},
+			{
+				"nome": "Tawan",
+				"sobrenome": "Regis Ribeiro",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "10-3-0",
+				"org": "sft",
+				"nascimento": 1996,
+				"mes": 3,
+				"altura": 170,
+				"campeao": false,
+				"perfil": "finalizacao++",
+				"nocautes": 1,
+				"finalizacoes": 9,
+				"bio": [
+					"Baiano de Campo Alegre de Lourdes, finalizou Edson dos Anjos com um mata-leão no primeiro round da luta principal do SFT 65, em novembro de 2026."
+				]
 			}
 		],
 		"M61": [
@@ -7843,6 +9908,330 @@
 				"finalizacoes": 9,
 				"bio": [
 					"Australiano da Gold Coast com longa passagem pelo ONE, estreou no UAE Warriors com vitória sobre Yamato Fujita e foi nocauteado por Asaf Chopurov na disputa do título em 2026."
+				]
+			},
+			{
+				"nome": "Jay",
+				"sobrenome": "Alderete",
+				"apelido": "Crack",
+				"pais": "USA",
+				"cartel": "6-0-0",
+				"org": "fury",
+				"nascimento": 2007,
+				"mes": 2,
+				"altura": 178,
+				"campeao": false,
+				"perfil": "potencia+ finalizacao+",
+				"nocautes": 3,
+				"finalizacoes": 2,
+				"promessa": true,
+				"bio": [
+					"Invicto aos 19 anos, fez as seis lutas profissionais no Fury FC e chegou a ser escalado para disputar o cinturão dos galos no Fury FC 126."
+				]
+			},
+			{
+				"nome": "Vince",
+				"sobrenome": "Morales",
+				"apelido": "Vandetta",
+				"pais": "USA",
+				"cartel": "17-11-0",
+				"org": "tuffnuff",
+				"nascimento": 1990,
+				"mes": 11,
+				"altura": 170,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 8,
+				"finalizacoes": 5,
+				"bio": [
+					"Ex-UFC, voltou ao Tuff-N-Uff depois de deixar a organização e nocauteou Daniel Lacerda em 63 segundos no Tuff-N-Uff 158."
+				]
+			},
+			{
+				"nome": "Daeri",
+				"sobrenome": "Alderman",
+				"apelido": "",
+				"pais": "USA",
+				"cartel": "8-3-0",
+				"org": "cagetitans",
+				"nascimento": 1996,
+				"mes": 2,
+				"altura": 173,
+				"campeao": true,
+				"perfil": "finalizacao++",
+				"nocautes": 0,
+				"finalizacoes": 6,
+				"bio": [
+					"Finalizou Nick Eldridge com chave de braço no primeiro round do Cage Titans 78 e tomou o cinturão dos galos; seis das oito vitórias vieram por finalização."
+				]
+			},
+			{
+				"nome": "Andrew",
+				"sobrenome": "Valdina",
+				"apelido": "The Gladiator",
+				"pais": "USA",
+				"cartel": "8-0-0",
+				"org": "cagetitans",
+				"altura": 173,
+				"campeao": false,
+				"perfil": "cardio+",
+				"nocautes": 1,
+				"finalizacoes": 3,
+				"promessa": true,
+				"bio": [
+					"Invicto em oito lutas, todas no Cage Titans, fez as lutas principais do Revolution e do Cage Titans 77 em 2026."
+				]
+			},
+			{
+				"nome": "Kam",
+				"sobrenome": "Arnold",
+				"apelido": "",
+				"pais": "USA",
+				"cartel": "8-2-0",
+				"org": "cagetitans",
+				"altura": 168,
+				"campeao": false,
+				"perfil": "potencia++",
+				"nocautes": 7,
+				"finalizacoes": 0,
+				"bio": [
+					"Tem sete nocautes em oito vitórias e parou Johnny Campbell com chute na perna e socos no Cage Titans 78."
+				]
+			},
+			{
+				"nome": "Lucas",
+				"sobrenome": "Seibert",
+				"apelido": "Steel City",
+				"pais": "USA",
+				"cartel": "7-0-0",
+				"org": "cffc",
+				"nascimento": 2000,
+				"mes": 3,
+				"altura": 175,
+				"campeao": true,
+				"estilo": "wrestling",
+				"nocautes": 3,
+				"finalizacoes": 1,
+				"bio": [
+					"Ex-wrestler da West Virginia University, invicto, ganhou o título interino dos galos ao finalizar Sebastian Ruiz no CFFC 153 e foi promovido a campeão linear."
+				]
+			},
+			{
+				"nome": "Santiago",
+				"sobrenome": "Prieto",
+				"apelido": "",
+				"pais": "COL",
+				"cartel": "11-2-0",
+				"org": "lux",
+				"nascimento": 1999,
+				"mes": 6,
+				"altura": 175,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 3,
+				"finalizacoes": 6,
+				"promessa": true,
+				"bio": [
+					"Colombiano de Bogotá ligado ao UFC Performance Institute, venceu as nove últimas lutas, as quatro mais recentes no LUX entre 2025 e 2026."
+				]
+			},
+			{
+				"nome": "Karson",
+				"sobrenome": "Koe",
+				"apelido": "Kill Shot",
+				"pais": "ENG",
+				"cartel": "5-0-0",
+				"org": "fightstar",
+				"nascimento": 2005,
+				"mes": 2,
+				"altura": 175,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 4,
+				"finalizacoes": 0,
+				"promessa": true,
+				"bio": [
+					"Invicto de 21 anos, venceu duas vezes no FightStar em 2025 e tem disputa do título dos galos marcada no FSC 39, em 19/12/2026."
+				]
+			},
+			{
+				"nome": "Ruslan",
+				"sobrenome": "Mammadov",
+				"apelido": "",
+				"pais": "AZE",
+				"cartel": "19-16-1",
+				"org": "wwfc",
+				"nascimento": 1992,
+				"mes": 12,
+				"altura": 175,
+				"campeao": false,
+				"perfil": "potencia+ finalizacao+",
+				"nocautes": 10,
+				"finalizacoes": 6,
+				"bio": [
+					"Natural de Baku, finalizou Dmitry Orlov na luta principal do WWFC 24, em Kiev, em março de 2025."
+				]
+			},
+			{
+				"nome": "Dmitry",
+				"sobrenome": "Orlov",
+				"apelido": "Shapoval",
+				"pais": "UKR",
+				"cartel": "17-9-0",
+				"org": "wwfc",
+				"nascimento": 1989,
+				"mes": 3,
+				"altura": 168,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 2,
+				"finalizacoes": 10,
+				"bio": [
+					"Veterano de Kiev com dez vitórias por finalização, perdeu a luta principal do WWFC 24 para Ruslan Mammadov em março de 2025."
+				]
+			},
+			{
+				"nome": "Faeez",
+				"sobrenome": "Jacobs",
+				"apelido": "Troublemaker",
+				"pais": "RSA",
+				"cartel": "15-6-0",
+				"org": "efc",
+				"nascimento": 1994,
+				"mes": 10,
+				"altura": 175,
+				"campeao": true,
+				"perfil": "potencia+",
+				"nocautes": 9,
+				"finalizacoes": 3,
+				"bio": [
+					"Campeão dos galos do EFC, defendeu o título contra Trent Girdham e Gift Walker em 2026 e em setembro nocauteou Shadrick Yemba no EFC 137 para ficar também com o cinturão (interino) dos penas."
+				]
+			},
+			{
+				"nome": "Assane",
+				"sobrenome": "Sall",
+				"apelido": "",
+				"pais": "USA",
+				"cartel": "4-0-0",
+				"org": "eternal",
+				"nascimento": 2004,
+				"mes": 6,
+				"altura": 185,
+				"campeao": true,
+				"nocautes": 1,
+				"finalizacoes": 1,
+				"bio": [
+					"Havaiano de 22 anos e invicto, nocauteou Kuya Ito com joelhada voadora no 1º round do Eternal MMA 113 (28/11/2026), em luta marcada como disputa de título dos galos."
+				]
+			},
+			{
+				"nome": "Kasib",
+				"sobrenome": "Murdoch",
+				"apelido": "Murder",
+				"pais": "NZL",
+				"cartel": "8-1-0",
+				"org": "hex",
+				"nascimento": 2001,
+				"mes": 5,
+				"altura": 163,
+				"campeao": true,
+				"perfil": "potencia+",
+				"nocautes": 5,
+				"finalizacoes": 2,
+				"bio": [
+					"Neozelandês de Dunedin, ganhou e defendeu o título dos galos do Hex em 2025 e chegou à semifinal do Road to UFC 5 em 2026, quando sofreu a primeira derrota."
+				]
+			},
+			{
+				"nome": "Khalim",
+				"sobrenome": "Nazruloev",
+				"apelido": "",
+				"pais": "TJK",
+				"cartel": "14-0-0",
+				"org": "rcc",
+				"nascimento": 1998,
+				"mes": 10,
+				"altura": 170,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 7,
+				"finalizacoes": 2,
+				"promessa": true,
+				"bio": [
+					"Tadjique invicto em 14 lutas, passou pelo ONE Friday Fights e venceu quatro vezes no RCC desde 2025, a última em dezembro de 2026."
+				]
+			},
+			{
+				"nome": "Jinnosuke",
+				"sobrenome": "Kashimura",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "13-6-0",
+				"org": "deep",
+				"nascimento": 2001,
+				"mes": 8,
+				"altura": 173,
+				"campeao": true,
+				"perfil": "finalizacao++",
+				"nocautes": 1,
+				"finalizacoes": 11,
+				"bio": [
+					"Ganhou o cinturão interino dos galos do Deep em maio de 2026 contra Sho Hiramatsu e divide a carreira com o Rizin, onde finalizou Shinobu Ota em novembro."
+				]
+			},
+			{
+				"nome": "Joshuah",
+				"sobrenome": "Magalhaes",
+				"apelido": "Mão de Pedra",
+				"pais": "BRA",
+				"cartel": "9-0-0",
+				"org": "shooto",
+				"nascimento": 2002,
+				"mes": 4,
+				"altura": 168,
+				"campeao": true,
+				"perfil": "potencia+ cardio+",
+				"nocautes": 6,
+				"finalizacoes": 1,
+				"bio": [
+					"Invicto e treinado na Nova União, conquistou o cinturão peso-galo do Shooto Brasil ao vencer Ary Farias por decisão unânime em cinco rounds, em agosto de 2025."
+				]
+			},
+			{
+				"nome": "Hugo",
+				"sobrenome": "Paiva",
+				"apelido": "Pequeno",
+				"pais": "BRA",
+				"cartel": "12-3-0",
+				"org": "thunder",
+				"nascimento": 1997,
+				"mes": 11,
+				"altura": 163,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 7,
+				"finalizacoes": 2,
+				"bio": [
+					"Paulistano revelado nos cards do Thunder Fight, finalizou Jocinei Alencar com uma guilhotina na luta principal do Thunder Fight 50, em agosto de 2025."
+				]
+			},
+			{
+				"nome": "Anderson",
+				"sobrenome": "Xavier",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "7-2-0",
+				"org": "future",
+				"nascimento": 2000,
+				"mes": 1,
+				"altura": 175,
+				"campeao": true,
+				"perfil": "finalizacao+ cardio+",
+				"nocautes": 0,
+				"finalizacoes": 4,
+				"bio": [
+					"Brasiliense, conquistou o cinturão peso-galo do Future MMA ao vencer Adriano Lima Sousa por decisão unânime em cinco rounds, em março de 2026."
 				]
 			}
 		],
@@ -8956,6 +11345,256 @@
 				"bio": [
 					"Peso-mosca de Moscou que venceu no Contender Series de 2025 sem levar contrato e voltou ao UAE Warriors com duas vitórias em 2026, a última por twister."
 				]
+			},
+			{
+				"nome": "Paris",
+				"sobrenome": "Moran",
+				"apelido": "",
+				"pais": "USA",
+				"cartel": "14-4-0",
+				"org": "fury",
+				"nascimento": 1996,
+				"mes": 2,
+				"altura": 173,
+				"campeao": false,
+				"nocautes": 4,
+				"finalizacoes": 2,
+				"bio": [
+					"Veterano do Fury FC desde 2019, venceu Roybert Echeverria por decisão dividida em disputa de título dos moscas em maio de 2026 e perdeu no Contender Series em setembro."
+				]
+			},
+			{
+				"nome": "Israel",
+				"sobrenome": "Galvan",
+				"apelido": "El Huracan",
+				"pais": "USA",
+				"cartel": "11-3-0",
+				"org": "tuffnuff",
+				"nascimento": 2000,
+				"mes": 8,
+				"altura": 163,
+				"campeao": true,
+				"nocautes": 4,
+				"finalizacoes": 4,
+				"bio": [
+					"Nocauteou Devon Jackson no primeiro round da luta principal do Tuff-N-Uff 157, disputa de título dos moscas, e soma cinco vitórias seguidas."
+				]
+			},
+			{
+				"nome": "Casey",
+				"sobrenome": "Norton",
+				"apelido": "The Wonderbread Warrior",
+				"pais": "USA",
+				"cartel": "7-2-0",
+				"org": "cagetitans",
+				"nascimento": 1997,
+				"mes": 5,
+				"altura": 175,
+				"campeao": true,
+				"nocautes": 3,
+				"finalizacoes": 2,
+				"bio": [
+					"Ganhou o título dos moscas do Cage Titans ao parar Cody Davis com cotoveladas no quarto round do Cage Titans 75."
+				]
+			},
+			{
+				"nome": "Moshe",
+				"sobrenome": "Aladi",
+				"apelido": "Straw Hat",
+				"pais": "ISR",
+				"cartel": "6-1-0",
+				"org": "cffc",
+				"altura": 170,
+				"campeao": true,
+				"bio": [
+					"Israelense de 26 anos, ganhou o título interino dos moscas do CFFC em maio de 2026 e foi promovido a campeão quando Bilal Hasan assinou com o UFC."
+				]
+			},
+			{
+				"nome": "Xhelal",
+				"sobrenome": "Lleshi",
+				"apelido": "Jerry",
+				"pais": "USA",
+				"cartel": "6-1-0",
+				"org": "cffc",
+				"campeao": false,
+				"bio": [
+					"Ex-campeão do CFFC NextGen, fez toda a carreira profissional no CFFC e ganhou o cinturão interino dos moscas ao nocautear Erik Calvert no terceiro round do CFFC 161."
+				]
+			},
+			{
+				"nome": "Enrique",
+				"sobrenome": "Pacheco",
+				"apelido": "La Pesadilla",
+				"pais": "CHI",
+				"cartel": "9-4-0",
+				"org": "unified",
+				"nascimento": 1992,
+				"mes": 3,
+				"altura": 168,
+				"campeao": true,
+				"perfil": "finalizacao+",
+				"nocautes": 0,
+				"finalizacoes": 6,
+				"bio": [
+					"Chileno de Santiago, ganhou o cinturão dos moscas do Unified ao vencer Tony Rojas por decisão unânime no Unified MMA 68 e depois perdeu duas lutas no LFA."
+				]
+			},
+			{
+				"nome": "Kian",
+				"sobrenome": "McCarton",
+				"apelido": "",
+				"pais": "IRL",
+				"cartel": "1-0-0",
+				"org": "clanwars",
+				"campeao": false,
+				"nocautes": 0,
+				"finalizacoes": 0,
+				"promessa": true,
+				"bio": [
+					"Peso-mosca do SBG Ireland, estreou como profissional vencendo Aaron Henry por decisão no Clan Wars 54, em março de 2026."
+				]
+			},
+			{
+				"nome": "Maximus",
+				"sobrenome": "Kashket",
+				"apelido": "Mightymax",
+				"pais": "ENG",
+				"cartel": "7-0-0",
+				"org": "fightstar",
+				"campeao": false,
+				"perfil": "cardio+",
+				"nocautes": 3,
+				"finalizacoes": 1,
+				"promessa": true,
+				"bio": [
+					"Invicto do London Shootfighters, tem cinco vitórias no FightStar, duas delas em 2026 (FSC 37 e FSC 38)."
+				]
+			},
+			{
+				"nome": "Tumelo",
+				"sobrenome": "Manyamala",
+				"apelido": "Mellow",
+				"pais": "RSA",
+				"cartel": "9-2-0",
+				"org": "efc",
+				"nascimento": 1999,
+				"mes": 1,
+				"altura": 175,
+				"campeao": true,
+				"perfil": "potencia+ cardio+",
+				"nocautes": 6,
+				"finalizacoes": 1,
+				"bio": [
+					"Venceu o torneio pelo cinturão dos moscas do EFC em fevereiro de 2026 e o defendeu em 03/12/2026 contra Brandon Santos, por decisão unânime em cinco rounds no EFC 140."
+				]
+			},
+			{
+				"nome": "Joseph",
+				"sobrenome": "Larcinese",
+				"apelido": "Big Sexy",
+				"pais": "AUS",
+				"cartel": "6-1-0",
+				"org": "eternal",
+				"nascimento": 1998,
+				"mes": 10,
+				"altura": 163,
+				"campeao": true,
+				"perfil": "finalizacao+",
+				"nocautes": 1,
+				"finalizacoes": 4,
+				"bio": [
+					"De Sydney, venceu Anthony Drilich em luta de título dos moscas no Eternal MMA 102 (31/01/2026) e chegou à semifinal do Road to UFC 5, onde perdeu para Takaya Suzuki."
+				]
+			},
+			{
+				"nome": "Coopar",
+				"sobrenome": "Royal",
+				"apelido": "Rush",
+				"pais": "AUS",
+				"cartel": "8-2-0",
+				"org": "hex",
+				"nascimento": 1999,
+				"mes": 8,
+				"altura": 170,
+				"campeao": false,
+				"nocautes": 2,
+				"finalizacoes": 2,
+				"bio": [
+					"De Rockhampton, passou pelo ONE Friday Fights e pelo Pancrase e fez a luta principal do Hex Fight Series 38 (30/05/2026), nocauteando Ryan Robertson no 2º round."
+				]
+			},
+			{
+				"nome": "Yan",
+				"sobrenome": "Teixeira",
+				"apelido": "Yanzinho",
+				"pais": "BRA",
+				"cartel": "11-2-0",
+				"org": "shooto",
+				"nascimento": 1995,
+				"mes": 5,
+				"altura": 170,
+				"campeao": true,
+				"perfil": "finalizacao+ cardio+",
+				"nocautes": 1,
+				"finalizacoes": 7,
+				"bio": [
+					"Carioca da Rocinha, voltou ao MMA em 2026 depois de quase quatro anos parado e conquistou o cinturão peso-mosca do Shooto Brasil ao vencer Thiago Carvalho por decisão unânime em cinco rounds, no Shooto Brasil 141."
+				]
+			},
+			{
+				"nome": "Paulo Victor",
+				"sobrenome": "Santos Silva",
+				"apelido": "Menor CZS",
+				"pais": "BRA",
+				"cartel": "11-2-0",
+				"org": "shooto",
+				"nascimento": 2003,
+				"mes": 11,
+				"altura": 157,
+				"campeao": true,
+				"perfil": "finalizacao+ cardio+",
+				"nocautes": 4,
+				"finalizacoes": 4,
+				"bio": [
+					"Acreano de Cruzeiro do Sul, ganhou o primeiro cinturão peso super-mosca da história do Shooto Brasil em dezembro de 2025, por decisão dividida em cinco rounds sobre Francisco Flávio."
+				]
+			},
+			{
+				"nome": "Marcel",
+				"sobrenome": "Adur",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "21-8-1",
+				"org": "future",
+				"nascimento": 1991,
+				"mes": 12,
+				"altura": 175,
+				"campeao": true,
+				"perfil": "potencia+ chutes+",
+				"nocautes": 15,
+				"finalizacoes": 4,
+				"bio": [
+					"Catarinense de Balneário Camboriú com passagens por Brave CF e PFL MENA, conquistou o cinturão peso-mosca do Future MMA ao nocautear Mateus Glória no primeiro round, em março de 2026."
+				]
+			},
+			{
+				"nome": "Mateus",
+				"sobrenome": "Gloria",
+				"apelido": "Neguinho",
+				"pais": "BRA",
+				"cartel": "15-8-2",
+				"org": "future",
+				"nascimento": 1992,
+				"mes": 12,
+				"altura": 168,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 12,
+				"finalizacoes": 2,
+				"bio": [
+					"Tocantinense de Palmas, venceu Cristian Entony com joelhada voadora no Future MMA 16 e perdeu a disputa do cinturão peso-mosca para Marcel Adur em março de 2026."
+				]
 			}
 		],
 		"F61": [
@@ -9097,6 +11736,125 @@
 				"bio": [
 					"Cearense campeã mundial de jiu-jítsu que treina na American Top Team e é campeã peso-galo do CFFC."
 				]
+			},
+			{
+				"nome": "Jaeleen",
+				"sobrenome": "Robledo",
+				"apelido": "The Natural",
+				"pais": "USA",
+				"cartel": "6-1-0",
+				"org": "tuffnuff",
+				"nascimento": 2003,
+				"mes": 10,
+				"altura": 170,
+				"campeao": true,
+				"nocautes": 2,
+				"finalizacoes": 2,
+				"bio": [
+					"Aos 22 anos, nocauteou Evelyn Martins em disputa de título dos penas femininos no Tuff-N-Uff 150 e depois finalizou Alejandra Lara com guilhotina."
+				]
+			},
+			{
+				"nome": "Aitana",
+				"sobrenome": "Alvarez",
+				"apelido": "Pitbull",
+				"pais": "ESP",
+				"cartel": "10-9-0",
+				"org": "superior",
+				"nascimento": 1999,
+				"mes": 11,
+				"altura": 168,
+				"campeao": true,
+				"perfil": "cardio+",
+				"nocautes": 3,
+				"finalizacoes": 1,
+				"bio": [
+					"Basca de Guipúzcoa, venceu as lutas principais femininas do Superior Challenge 28 e 29 (2025) valendo título e é apresentada pela casa como campeã."
+				]
+			},
+			{
+				"nome": "Juliet",
+				"sobrenome": "Chukwu",
+				"apelido": "Super",
+				"pais": "NGA",
+				"cartel": "7-2-0",
+				"org": "efc",
+				"nascimento": 1998,
+				"mes": 10,
+				"altura": 165,
+				"campeao": true,
+				"perfil": "cardio+",
+				"nocautes": 1,
+				"finalizacoes": 0,
+				"bio": [
+					"Nigeriana de Lagos, campeã peso-galo do EFC desde novembro de 2024, desceu ao peso-mosca para desafiar Amanda Lino em junho de 2026 e perdeu por finalização no 3º round."
+				]
+			},
+			{
+				"nome": "Livia",
+				"sobrenome": "Castro",
+				"apelido": "The Gangster",
+				"pais": "BRA",
+				"cartel": "3-1-0",
+				"org": "shooto",
+				"altura": 168,
+				"campeao": true,
+				"perfil": "potencia+",
+				"bio": [
+					"Aos 23 anos, nocauteou Fernanda Guersone no primeiro round e conquistou o cinturão peso-pena feminino do Shooto Brasil 142, em dezembro de 2026."
+				]
+			},
+			{
+				"nome": "Lunar",
+				"sobrenome": "Nicodem",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "3-2-0",
+				"org": "future",
+				"altura": 170,
+				"campeao": false,
+				"perfil": "potencia+",
+				"nocautes": 3,
+				"finalizacoes": 0,
+				"bio": [
+					"Curitibana, venceu Jessica Vieira por nocaute técnico no Future MMA 16, em novembro de 2025, e repetiu o resultado contra Livia Castro em março de 2026."
+				]
+			},
+			{
+				"nome": "Fernanda",
+				"sobrenome": "Barbosa",
+				"apelido": "Fer",
+				"pais": "BRA",
+				"cartel": "11-6-0",
+				"org": "sft",
+				"nascimento": 1990,
+				"mes": 9,
+				"altura": 168,
+				"campeao": true,
+				"perfil": "cardio+",
+				"nocautes": 3,
+				"finalizacoes": 1,
+				"bio": [
+					"Natural de Birigui (SP), tirou o cinturão peso-galo feminino do SFT de Renata Mascena por decisão dividida em cinco rounds, em outubro de 2026."
+				]
+			},
+			{
+				"nome": "Renata",
+				"sobrenome": "Mascena",
+				"apelido": "ReHulk",
+				"pais": "BRA",
+				"cartel": "6-1-0",
+				"org": "sft",
+				"nascimento": 1994,
+				"mes": 1,
+				"altura": 170,
+				"campeao": false,
+				"perfil": "cardio+",
+				"nocautes": 3,
+				"finalizacoes": 1,
+				"bio": [
+					"De São José dos Campos (SP), conquistou o cinturão peso-galo feminino do SFT em junho de 2026 e o perdeu para Fernanda Barbosa por decisão dividida em outubro."
+				]
 			}
 		],
 		"F57": [
@@ -9206,6 +11964,42 @@
 				"nocautes": 5,
 				"bio": [
 					"Peso-mosca de São Gonçalo, finalista do GP feminino do Jungle Fight em 2025, nocauteou Amanda Vargas no quarto round do Jungle Fight 153, em julho de 2026."
+				]
+			},
+			{
+				"nome": "Amanda",
+				"sobrenome": "Lino",
+				"apelido": "Mad Dog",
+				"pais": "RSA",
+				"cartel": "6-2-0",
+				"org": "efc",
+				"nascimento": 1990,
+				"mes": 8,
+				"altura": 168,
+				"campeao": true,
+				"perfil": "finalizacao+",
+				"nocautes": 3,
+				"finalizacoes": 2,
+				"bio": [
+					"Campeã peso-mosca do EFC desde maio de 2025, defendeu o cinturão no EFC 134, em junho de 2026, finalizando Juliet Chukwu com chave de braço no 3º round."
+				]
+			},
+			{
+				"nome": "Thalita",
+				"sobrenome": "Soares",
+				"apelido": "",
+				"pais": "BRA",
+				"cartel": "11-5-0",
+				"org": "shooto",
+				"nascimento": 1992,
+				"mes": 7,
+				"altura": 172,
+				"campeao": true,
+				"perfil": "potencia+",
+				"nocautes": 6,
+				"finalizacoes": 3,
+				"bio": [
+					"Paraibana de Cabedelo radicada no Rio de Janeiro, conquistou o cinturão vago peso-mosca feminino do Shooto Brasil em maio de 2026 ao nocautear Tatiane Aguiar no segundo round."
 				]
 			}
 		],
@@ -9596,6 +12390,145 @@
 				"finalizacoes": 3,
 				"bio": [
 					"Baiana de Conceição do Coité, ganhou o cinturão dos palhas do UAE Warriors em novembro de 2025 e o perdeu para Farida Abdueva por decisão em outubro de 2026."
+				]
+			},
+			{
+				"nome": "Ana",
+				"sobrenome": "Martinez",
+				"apelido": "La Dinamita",
+				"pais": "VEN",
+				"cartel": "8-4-0",
+				"org": "fury",
+				"nascimento": 1996,
+				"mes": 8,
+				"altura": 160,
+				"campeao": true,
+				"perfil": "cardio+",
+				"nocautes": 0,
+				"finalizacoes": 0,
+				"bio": [
+					"Venezuelana que vence sempre por pontos, levou a disputa de título dos palhas do Fury FC 121 contra Andrea Amaro em cinco rounds."
+				]
+			},
+			{
+				"nome": "Hilarie",
+				"sobrenome": "Rose",
+				"apelido": "",
+				"pais": "USA",
+				"cartel": "13-7-0",
+				"org": "cagetitans",
+				"nascimento": 1992,
+				"mes": 11,
+				"altura": 160,
+				"campeao": false,
+				"nocautes": 3,
+				"finalizacoes": 3,
+				"bio": [
+					"Venceu Cyndi Alves e Ashley Yoder no Cage Titans em 2026 e soma sete vitórias seguidas, a mais recente no LFA 244."
+				]
+			},
+			{
+				"nome": "Arisa",
+				"sobrenome": "Matsuda",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "8-1-0",
+				"org": "cffc",
+				"nascimento": 1994,
+				"mes": 12,
+				"altura": 160,
+				"campeao": true,
+				"perfil": "por_cima+ finalizacao+",
+				"bio": [
+					"Japonesa, levou a luta ao chão e finalizou Ayan Tursyn com chave de braço no primeiro round para ganhar o cinturão vago dos palhas no CFFC 150; depois perdeu no Road to UFC."
+				]
+			},
+			{
+				"nome": "Karla",
+				"sobrenome": "Pastrana",
+				"apelido": "",
+				"pais": "MEX",
+				"cartel": "8-4-0",
+				"org": "lux",
+				"nascimento": 2003,
+				"mes": 2,
+				"altura": 160,
+				"campeao": false,
+				"nocautes": 2,
+				"finalizacoes": 1,
+				"bio": [
+					"Aos 23 anos, venceu Flor Hernández por decisão dividida em cinco rounds no LUX 064 e ficou com o cinturão interino dos palhas."
+				]
+			},
+			{
+				"nome": "Aleksandra",
+				"sobrenome": "Toncheva",
+				"apelido": "",
+				"pais": "BUL",
+				"cartel": "7-7-1",
+				"org": "superior",
+				"nascimento": 1991,
+				"mes": 7,
+				"altura": 165,
+				"campeao": true,
+				"nocautes": 1,
+				"finalizacoes": 2,
+				"bio": [
+					"Peso-palha de Varna, venceu Nina Back por decisão unânime no Superior Challenge 28, em maio de 2025, em luta valendo título."
+				]
+			},
+			{
+				"nome": "Nonoka",
+				"sobrenome": "Sakamoto",
+				"apelido": "",
+				"pais": "JPN",
+				"cartel": "4-0-0",
+				"org": "deep",
+				"nascimento": 1998,
+				"mes": 6,
+				"altura": 155,
+				"campeao": true,
+				"perfil": "finalizacao+",
+				"nocautes": 0,
+				"finalizacoes": 3,
+				"bio": [
+					"Invicta, venceu So Yul Kim em maio de 2026 e finalizou Machi Fukuda em 51 segundos no Deep 135 Impact (13/12/2026), em luta valendo o título peso-palha."
+				]
+			},
+			{
+				"nome": "Isabella",
+				"sobrenome": "Araujo",
+				"apelido": "Isa",
+				"pais": "BRA",
+				"cartel": "5-3-0",
+				"org": "shooto",
+				"nascimento": 2000,
+				"mes": 10,
+				"altura": 155,
+				"campeao": true,
+				"perfil": "potencia+",
+				"nocautes": 4,
+				"finalizacoes": 1,
+				"bio": [
+					"Carioca da Nova União, tornou-se campeã peso-átomo do Shooto Brasil em outubro de 2025 ao nocautear Júlia Pareja no primeiro round."
+				]
+			},
+			{
+				"nome": "Xiomara",
+				"sobrenome": "Piriz",
+				"apelido": "La Pitbull",
+				"pais": "URU",
+				"cartel": "16-7-0",
+				"org": "thunder",
+				"nascimento": 1996,
+				"mes": 6,
+				"altura": 155,
+				"campeao": false,
+				"perfil": "finalizacao+",
+				"nocautes": 6,
+				"finalizacoes": 8,
+				"bio": [
+					"Uruguaia de Paysandú, nocauteou Maria Luiza Feitosa de Abreu no Thunder Fight 55, em agosto de 2026, e venceu Ingrid Silva por decisão unânime no SFT em outubro."
 				]
 			}
 		]

@@ -552,7 +552,7 @@ static func apply(w: GameWorld) -> void:
 ## a mais (a meta de reposição do circuito sobe junto). O arquivo vem do melhor para o pior, com
 ## os campeões na frente. Os do ONE assinam com a liga asiática, cada um numa vaga nova (3.26: não
 ## tiram ninguém dos circuitos), e o campeão de verdade fica com o cinturão (Leagues.ensure). Só com o elenco do jogo: um elenco importado não traz estes nomes.
-const REGIONAL_EXTRA := 20
+const REGIONAL_EXTRA := 28
 
 static func _regional(w: GameWorld, free: Dictionary, gyms: Dictionary, rng: RandomNumberGenerator) -> void:
 	var cats: Dictionary = DataDB._load(REGIONAL).get("categorias", {})
@@ -565,8 +565,8 @@ static func _regional(w: GameWorld, free: Dictionary, gyms: Dictionary, rng: Ran
 		var one_pos := 0
 		var extra := 0
 		# Campeões, depois o ONE, depois as outras casas alternadas (3.37: cada casa com elenco leva a
-		# sua parte das vagas, em vez de as listas grandes tomarem tudo). Dentro da casa, quem tem a
-		# carreira na ESPN (3.23) vem antes, depois a ordem do arquivo.
+		# sua parte das vagas, em vez de as listas grandes tomarem tudo). Quem tem a carreira na ESPN
+		# (3.23) vem numa volta antes dos outros; dentro dela, a ordem do arquivo.
 		var rows: Array = []
 		var turn := {}
 		var listed: Array = []
@@ -578,11 +578,14 @@ static func _regional(w: GameWorld, free: Dictionary, gyms: Dictionary, rng: Ran
 		for item: Array in listed:
 			var r: Dictionary = item[2]
 			var org := String(r.get("org", ""))
-			var pri := 0 if bool(r.get("campeao", false)) else (1 if org == "one" else 2)
+			var pri := 0 if bool(r.get("campeao", false)) else (1 if org == "one" else 2 + int(item[0]))
 			var k := 0
-			if pri == 2:
-				k = int(turn.get(org, 0))
-				turn[org] = k + 1
+			if pri >= 2:
+				# 3.43: primeiro uma volta pelas casas com quem tem a carreira de verdade, depois
+				# outra com o resto (com 40 casas, a vez de cada uma tirava as carreiras do mundo).
+				var tk := org + "|" + str(pri)
+				k = int(turn.get(tk, 0))
+				turn[tk] = k + 1
 			rows.append([pri, k, int(item[1]), r])
 		rows.sort_custom(func(a: Array, b: Array) -> bool:
 			return a[0] < b[0] or (a[0] == b[0] and (a[1] < b[1] or (a[1] == b[1] and a[2] < b[2]))))
