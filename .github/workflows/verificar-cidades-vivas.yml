@@ -42,6 +42,8 @@ jobs:
         run: bash tools/ci_run.sh sim_test --horas=24
       - name: Partida (sem tela)
         run: bash tools/ci_run.sh play_test
+      - name: Teleporte pelo mapa (chão, célula e estado do jogador)
+        run: bash tools/ci_run.sh teleport_test
       - name: Física (Jolt, objetos soltos, batidas)
         run: bash tools/ci_run.sh physics_test
       - name: Armas (catálogo, gatilho, tiro, penetração, explosão, desmembramento e proteção de menores)
