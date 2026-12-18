@@ -860,6 +860,7 @@
  "eventos": [
   {
    "id": "aumento",
+   "plano": "comemorar",
    "chance": 0.01,
    "precisa": {
     "emprego": true,
@@ -878,6 +879,7 @@
   },
   {
    "id": "bronca",
+   "plano": "espairecer",
    "chance": 0.03,
    "precisa": {
     "emprego": true,
@@ -893,6 +895,7 @@
   },
   {
    "id": "conta",
+   "plano": "espairecer",
    "chance": 0.035,
    "precisa": {
     "adulto": true
@@ -910,6 +913,7 @@
   },
   {
    "id": "briga_casa",
+   "plano": "espairecer",
    "chance": 0.025,
    "precisa": {
     "mora_com": true,
@@ -925,6 +929,7 @@
   },
   {
    "id": "gripe",
+   "plano": "casa",
    "chance": 0.02,
    "precisa": {},
    "texto": "Acordou gripado",
@@ -940,6 +945,7 @@
   },
   {
    "id": "boa_noticia",
+   "plano": "comemorar",
    "chance": 0.02,
    "precisa": {
     "idade_min": 10
@@ -980,6 +986,7 @@
   },
   {
    "id": "dormiu_mal",
+   "plano": "cansado",
    "chance": 0.06,
    "precisa": {
     "idade_min": 6
@@ -996,6 +1003,7 @@
   },
   {
    "id": "saudade",
+   "plano": "espairecer",
    "chance": 0.025,
    "precisa": {
     "idade_min": 60
@@ -1009,6 +1017,7 @@
   },
   {
    "id": "achou_dinheiro",
+   "plano": "comemorar",
    "chance": 0.006,
    "precisa": {
     "idade_min": 8
@@ -1026,6 +1035,7 @@
   },
   {
    "id": "time_ganhou",
+   "plano": "comemorar",
    "chance": 0.035,
    "precisa": {
     "idade_min": 8
@@ -1039,6 +1049,7 @@
   },
   {
    "id": "time_perdeu",
+   "plano": "espairecer",
    "chance": 0.035,
    "precisa": {
     "idade_min": 8
