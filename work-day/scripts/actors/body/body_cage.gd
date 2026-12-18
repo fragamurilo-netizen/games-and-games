@@ -879,7 +879,7 @@ static func _targets(ids: Dictionary, nv: int, j: Dictionary, g: Array, fit: Dic
 		# deltoide (anel 1, inclinado para fora e para baixo)
 		var a1 := [[0.012, -0.018, 0.034], [0.026, -0.012, 0.024], [0.03, -0.014, 0.0], [0.025, -0.012, -0.026],
 			[0.01, -0.02, -0.036], [-0.003, -0.034, -0.025], [-0.006, -0.042, -0.002], [-0.002, -0.034, 0.022]]
-		var dsc := 1.0 + delt * 18.0 + maxf(gf - 0.3, 0.0) * 0.22
+		var dsc := 1.0 + delt * 18.0 + maxf(gf - 0.3, 0.0) * 0.12
 		var cen := S + Vector3(0.012 * s, -0.026, 0.0) * H
 		for m in KA:
 			var e: Array = a1[m]
@@ -908,19 +908,19 @@ static func _targets(ids: Dictionary, nv: int, j: Dictionary, g: Array, fit: Dic
 				rF += bic * 0.012 * H * (1.0 if ri == 2 else 0.5)
 				rB += bic * 0.009 * H
 				rL += (delt * H * 0.8 if ri == 1 else bic * 0.004 * H)
-				var fa: float = arm_fat.call(0.3 + 0.25 * (1.0 - andr))
+				var fa: float = arm_fat.call((0.3 + 0.25 * (1.0 - andr)) * 0.68)
 				rF += fa * 0.85
 				rL += fa
 				rM += fa * 1.1
 				rB += fa * 1.3
 			elif ri == 4:
-				var fa: float = arm_fat.call(0.3)
+				var fa: float = arm_fat.call(0.22)
 				rF += fa
 				rL += fa
 				rB += fa
 				rM += fa
 			else:
-				var fo: float = arm_fat.call(0.28 if ri < 7 else 0.14)
+				var fo: float = arm_fat.call(0.2 if ri < 7 else 0.11)
 				var fm := mr * (1.0 + 0.4 * float(b["m_bracos"])) * (0.006 if ri == 5 else 0.003) * H
 				rF += fo + fm
 				rL += fo + fm

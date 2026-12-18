@@ -29,6 +29,9 @@ O documento de design está em `docs/GDD.md`; leia antes de mudar regra de jogo.
 - `scripts/actors/`: corpos e animação (herdados do Cidades Vivas) e o Worker, que espelha a simulação.
 - `scripts/ui/hud.gd` e `scripts/game.gd`: interface e cola do jogo. `scripts/ui/npc_editor.gd` é o criador e
   editor de funcionários; as edições ficam em `user://work_day_npcs.json` por empresa (`scripts/sim/npc_store.gd`).
+- `scripts/fx/`: censura e corte de cena reutilizáveis (`CensorMosaic`, `SceneCut`) e as opções do jogador
+  (`GameOptions`, com a "Censura com mosaico" do menu). O estilo visual e as opções de personagens prontos
+  (com licença de cada uma) estão em `docs/ESTILO_VISUAL.md`; foto dos efeitos com `--tool=fx_shot`.
 - Vida pessoal, conhecidos, manias e objetos de mesa vêm de `data/detalhes.json` (gerado por
   `tools/content/gerar_detalhes.py`).
 

@@ -75,6 +75,14 @@ func _show_menu() -> void:
 	sx.add_child(bm)
 	sx.add_child(bf)
 	vb.add_child(sx)
+	var cens := CheckButton.new()
+	cens.text = "Censura com mosaico nos momentos íntimos"
+	cens.button_pressed = GameOptions.censura()
+	cens.toggled.connect(func(on: bool) -> void: GameOptions.set_value("censura", on))
+	var cbox := HBoxContainer.new()
+	cbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	cbox.add_child(cens)
+	vb.add_child(cbox)
 	var cards := HBoxContainer.new()
 	cards.add_theme_constant_override("separation", 16)
 	vb.add_child(cards)
