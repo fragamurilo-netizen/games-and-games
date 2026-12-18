@@ -40,6 +40,18 @@ static func belt() -> Texture2D:
 	return _load("cinturao.png")
 
 
+## 3.36: só a placa do meio do cinturão (as tiras da foto são claras e somem no fundo escuro).
+static func plate() -> Texture2D:
+	var b := belt()
+	if b == null:
+		return null
+	var at := AtlasTexture.new()
+	at.atlas = b
+	var k := float(b.get_width()) / 720.0
+	at.region = Rect2(Vector2(252, 104) * k, Vector2(220, 200) * k)
+	return at
+
+
 static func shoulder() -> Texture2D:
 	return _load("cinturao_ombro.png")
 

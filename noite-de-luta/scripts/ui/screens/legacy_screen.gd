@@ -172,16 +172,26 @@ func _hall_watch(w: GameWorld, c: VBoxContainer) -> void:
 
 
 func _records(w: GameWorld, c: VBoxContainer) -> void:
-	for r: Dictionary in Legacy.records(w):
-		var card := UIKit.card("Card", UITokens.S1)
-		card.add_child(UIKit.label(String(r["title"]), "Section"))
-		var top: Array = r["top"]
-		if top.is_empty():
-			card.add_child(UIKit.label("Ninguém ainda.", "Muted"))
-		for i in top.size():
-			var v := int(top[i][0])
-			var f: Fighter = top[i][1]
-			var fid := f.id
-			card.add_child(FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": fid}), "%s%s · %s" % ["Aposentado · " if f.retired else "", Matchmaker.division_short(f.division), f.record_text()], Color(0, 0, 0, 0), str(v)))
-		c.add_child(UIKit.card_panel(card))
+	var recs: Array = Legacy.records(w)
+	if UILayout.columns_for(content_width(), 2) <= 1:
+		# Celular: os dois primeiros recordes na hora, o resto nos quadros seguintes (3.35).
+		var first := recs.size() if int(get_meta(&"scroll_y", 0)) > 200 else 2
+		UIKit.fill_rows(c, recs.size(), func(i: int) -> Control: return _record_card(w, recs[i]), first, 2)
+		return
+	for r: Dictionary in recs:
+		c.add_child(_record_card(w, r))
 	columnize(c, 1, 2)
+
+
+func _record_card(w: GameWorld, r: Dictionary) -> Control:
+	var card := UIKit.card("Card", UITokens.S1)
+	card.add_child(UIKit.label(String(r["title"]), "Section"))
+	var top: Array = r["top"]
+	if top.is_empty():
+		card.add_child(UIKit.label("Ninguém ainda.", "Muted"))
+	for i in top.size():
+		var v := int(top[i][0])
+		var f: Fighter = top[i][1]
+		var fid := f.id
+		card.add_child(FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": fid}), "%s%s · %s" % ["Aposentado · " if f.retired else "", Matchmaker.division_short(f.division), f.record_text()], Color(0, 0, 0, 0), str(v)))
+	return UIKit.card_panel(card)

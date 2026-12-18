@@ -31,7 +31,7 @@ static func ensure(w: GameWorld) -> void:
 	w.bmf = {"id": -1, "since": 0, "line": [], "ok": true}
 	var wins: Array = []
 	for f: Fighter in w.fighters.values():
-		if not RealWorld.is_real_fighter(f):
+		if not RealWorld.is_real_fighter(f) or not _won_real_bmf(f):
 			continue
 		for h: Dictionary in PastFights.of(w, f):
 			if bool(h.get("bmf", false)) and String(h.get("res", "")) == "V":
@@ -55,6 +55,16 @@ static func ensure(w: GameWorld) -> void:
 					break
 				first = int(wins[i][0])
 			w.bmf["since"] = first
+
+
+## 3.36: só quem tem uma vitória BMF no arquivo de lutas de verdade (campo 8 = 3) passa pela lista
+## completa do passado. Antes a primeira semana do Mundo real montava o passado dos 1.600 atletas
+## só para achar os quatro donos da linhagem (quase 3 s no servidor, bem mais no celular).
+static func _won_real_bmf(f: Fighter) -> bool:
+	for b: Array in RealBouts.raw(f):
+		if b.size() > 8 and int(b[8]) == 3 and String(b[1]) == "V":
+			return true
+	return false
 
 
 static func booked(w: GameWorld) -> Bout:
