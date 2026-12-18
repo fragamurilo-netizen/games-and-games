@@ -68,6 +68,8 @@ jobs:
         run: bash tools/ci_run.sh life_test
       - name: Moradores que não se atravessam (desvio, ceder a vez, fila, encontrão)
         run: bash tools/ci_run.sh crowd_test
+      - name: Rotina dos moradores (agenda nova, vida no lugar, rua sem acúmulo, chuva, custo)
+        run: bash tools/ci_run.sh rotina_test
       - name: Chamados atendidos (viatura e ambulância com sirene pelo trânsito)
         run: bash tools/ci_run.sh responders_test
       - name: Bicicleta, skate (grind e pista) e surf

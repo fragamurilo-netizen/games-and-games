@@ -19,6 +19,29 @@ Agora o padrão "alta" (o do `config.json`) fica limpo: grão zero, sem SSIL, se
 
 Ainda não é o GDD inteiro: cada missão ainda não tem a encenação própria (perseguição, caverna, invasão, baile). Facções, presídio jogável, os 10 mil acontecimentos e a economia doméstica completa continuam no papel.
 
+## Entrega de 18/12/2026 · rotina e vida dos moradores (branch `claude/cv-vida-npcs`)
+
+Pedido do dono: simulação, comportamento e vida dos NPCs muito melhores, e o mundo acontecendo com naturalidade.
+
+- **Agenda própria.** `Routine` (`scripts/life/routine.gd`, dados em `data/life/rotina.json`) substitui a agenda única do `RegionSim._plan`. Escola em turno, emprego com hora de entrada, plantão noturno, ambulante com carrinho, saídas curtas ao longo do dia e humor do dia puxado do evento de `vida.json`.
+- **Família.** Adulto livre leva e busca a criança na escola; casal e família saem juntos, no mesmo passo.
+- **No lugar.** `PlaceLife` (`scripts/life/place_life.gd`) troca postura, vira para a roda ou para a rua, dá uma volta e retorna, joga bola, apregoa.
+- **Rua natural.** De madrugada a rua esvazia; quem só passa longe não ganha corpo; a chuva manda quem está ao ar livre para casa.
+
+Antes e depois, medidos com `--tool=rotina_test --so_medir` perto da praça (main a118522 → esta branch):
+
+| Momento | Antes | Depois |
+|---|---|---|
+| Terça 17h40, gente parada sem se mexer | 131 de 132 | 42 de 81 |
+| Quarta 03h15, gente na rua | 337 | 30 |
+| Sábado 10h30, gente na rua | 435 (129 de 131 congelados) | 76 (47 de 137 parados há 20 s) |
+| Sábado com chuva, gente na rua | 413 (não mudava) | 39 (todos voltando para casa) |
+| Posturas diferentes no sábado | 3 | 8 |
+| Andar sem sair do lugar | 80 | 2 |
+| Simulação da região por quadro | 24,7 ms | 3,3 ms |
+
+Fica para depois: conversa de verdade dentro da roda (hoje é postura e fala solta), feira de rua e festa de bairro como eventos do mapa. Teste novo no CI: `rotina_test`, depois do `crowd_test`.
+
 ## Entrega de 17/12/2026 · ruas, cidade e gente
 
 Pedido seguinte do dono, fechado nesta mesma entrega:

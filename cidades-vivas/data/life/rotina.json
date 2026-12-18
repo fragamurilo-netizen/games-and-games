@@ -103,16 +103,16 @@
 
   "lugares": {
     "_comentario": "O que se faz em cada lugar: posturas com peso (adulto e criança), de quanto em quanto tempo troca (segundos reais), chance de dar uma volta curta, raio da volta, para onde olha (centro da roda, rua, à vontade).",
-    "praca": {"posturas": [["em_pe", 3], ["celular", 2], ["encostado", 1], ["em_pe_vigia", 1]], "crianca": [["brincar", 3], ["pular", 2], ["em_pe", 1]], "troca": [12, 35], "volta": 0.35, "raio": 9, "olha": "livre"},
-    "roda": {"posturas": [["conversar", 4], ["em_pe", 2], ["em_pe_falando", 2], ["encostado", 1], ["celular", 1]], "troca": [10, 28], "volta": 0.06, "raio": 3, "olha": "centro"},
-    "turma": {"posturas": [["conversar", 3], ["celular", 3], ["em_pe_falando", 2], ["encostado", 2], ["pular", 0.4]], "troca": [8, 22], "volta": 0.1, "raio": 4, "olha": "centro"},
-    "bar": {"posturas": [["conversar", 4], ["em_pe_falando", 3], ["em_pe", 2], ["encostado", 2], ["celular", 1]], "troca": [10, 30], "volta": 0.04, "raio": 3, "olha": "centro"},
-    "porta": {"posturas": [["em_pe_vigia", 3], ["encostado", 3], ["celular", 2], ["em_pe", 1]], "troca": [15, 45], "volta": 0.05, "raio": 2, "olha": "rua"},
-    "brincar": {"posturas": [["brincar", 3], ["pular", 2], ["agachado", 2], ["em_pe", 1]], "crianca": [["brincar", 3], ["pular", 2], ["agachado", 2], ["em_pe", 1]], "troca": [5, 14], "volta": 0.45, "corre": true, "raio": 4.5, "olha": "centro"},
-    "praia": {"posturas": [["reclinado", 3], ["em_pe", 2], ["celular", 1], ["agachado", 0.6]], "crianca": [["brincar", 3], ["agachado", 3], ["pular", 2], ["em_pe", 1]], "troca": [18, 50], "volta": 0.28, "raio": 14, "olha": "livre", "chao": ["reclinado"]},
-    "esperar": {"posturas": [["em_pe", 3], ["celular", 3], ["encostado", 1]], "troca": [14, 35], "volta": 0.05, "raio": 2, "olha": "centro"},
-    "sozinho": {"posturas": [["em_pe", 2], ["encostado", 2], ["em_pe_vigia", 1]], "troca": [20, 50], "volta": 0.5, "raio": 12, "olha": "livre", "passo": 0.8},
-    "vender": {"posturas": [["em_pe_vigia", 3], ["em_pe", 2]], "troca": [10, 25], "volta": 0.15, "raio": 8, "olha": "livre"},
+    "praca": {"posturas": [["em_pe", 3], ["celular", 2], ["encostado", 1], ["em_pe_vigia", 1]], "crianca": [["brincar", 3], ["pular", 2], ["em_pe", 1]], "troca": [8, 24], "volta": 0.35, "raio": 9, "olha": "livre"},
+    "roda": {"posturas": [["conversar", 4], ["em_pe", 2], ["em_pe_falando", 2], ["encostado", 1], ["celular", 1]], "troca": [7, 20], "volta": 0.06, "raio": 3, "olha": "centro"},
+    "turma": {"posturas": [["conversar", 3], ["celular", 3], ["em_pe_falando", 2], ["encostado", 2], ["pular", 0.4]], "troca": [6, 16], "volta": 0.1, "raio": 4, "olha": "centro"},
+    "bar": {"posturas": [["conversar", 4], ["em_pe_falando", 3], ["em_pe", 2], ["encostado", 2], ["celular", 1]], "troca": [8, 22], "volta": 0.04, "raio": 3, "olha": "centro"},
+    "porta": {"posturas": [["em_pe_vigia", 3], ["encostado", 3], ["celular", 2], ["em_pe", 1]], "troca": [10, 28], "volta": 0.05, "raio": 2, "olha": "rua"},
+    "brincar": {"posturas": [["brincar", 3], ["pular", 2], ["agachado", 2], ["em_pe", 1]], "crianca": [["brincar", 3], ["pular", 2], ["agachado", 2], ["em_pe", 1]], "troca": [4, 11], "volta": 0.45, "corre": true, "raio": 4.5, "olha": "centro"},
+    "praia": {"posturas": [["reclinado", 3], ["em_pe", 2], ["celular", 1], ["agachado", 0.6]], "crianca": [["brincar", 3], ["agachado", 3], ["pular", 2], ["em_pe", 1]], "troca": [12, 32], "volta": 0.28, "raio": 14, "olha": "livre", "chao": ["reclinado"]},
+    "esperar": {"posturas": [["em_pe", 3], ["celular", 3], ["encostado", 1]], "troca": [9, 22], "volta": 0.05, "raio": 2, "olha": "centro"},
+    "sozinho": {"posturas": [["em_pe", 2], ["encostado", 2], ["em_pe_vigia", 1]], "troca": [12, 30], "volta": 0.5, "raio": 12, "olha": "livre", "passo": 0.8},
+    "vender": {"posturas": [["em_pe_vigia", 3], ["em_pe", 2]], "troca": [8, 20], "volta": 0.15, "raio": 8, "olha": "livre"},
     "caminhada": {"volta_redonda": true, "passo": 1.14},
     "pelada": {"corre": true}
   }
