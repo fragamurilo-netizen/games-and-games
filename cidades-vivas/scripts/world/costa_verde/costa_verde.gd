@@ -24,6 +24,7 @@ const GROUND_BY_STYLE := {
 	"centro_historico": 3, "centro_alto": 3, "orla_alta": 3, "torres": 3,
 	"industrial": 4, "porto": 4, "aeroporto": 4,
 }
+const SIGN_FONT := preload("res://assets/fonts/BarlowCondensed-Bold.ttf")
 const WATER_MURK := {"barrento": 0.85, "escuro": 0.6, "poluido": 0.75, "verde": 0.35, "lago": 0.15}
 
 var data := WorldData.new()
@@ -58,6 +59,13 @@ class Cell:
 	var root: Node3D
 	var body: StaticBody3D
 	var lights: Array = []
+	var sign_bids: Array = []   ## prédios com letreiro de parede nesta célula
+
+
+## Letreiro de parede dos prédios de serviço: id do prédio -> textos (Label3D) nas células montadas.
+## Some quando o prédio de perto monta (InteriorStreamer), que traz o próprio letreiro.
+var _sign_nodes := {}
+var _sign_hidden := {}
 
 
 func setup(pa_terrain: Terrain, city_root: Node3D) -> bool:
@@ -68,6 +76,8 @@ func setup(pa_terrain: Terrain, city_root: Node3D) -> bool:
 	data.pa_terrain = pa_terrain
 	veg.load_defs()
 	veg.build_meshes()
+	# quem é hospital, delegacia, escola... antes da primeira célula (as threads só leem)
+	WorldCell.prepare_services(data)
 	_materials()
 	lamp_mesh = ObjectBuilder.mesh_for("poste_luz", 0)
 	glow_mesh = _make_glow_mesh()
@@ -478,6 +488,16 @@ func _instantiate(k: Vector2i, wc: WorldCell, mm: Dictionary) -> void:
 	if not wc.facades.is_empty():
 		_mesh(c.root, "predios", wc.facades.to_mesh(m_facade), true)
 	_wild_meshes(c, wc)
+	for sg: Array in wc.signs:
+		var lbl := _sign_label(sg)
+		c.root.add_child(lbl)
+		var bid: int = sg[4]
+		if bid >= 0:
+			if not _sign_nodes.has(bid):
+				_sign_nodes[bid] = []
+				c.sign_bids.append(bid)
+			(_sign_nodes[bid] as Array).append(lbl)
+			lbl.visible = not _sign_hidden.has(bid)
 	# plantas
 	for sp: String in mm:
 		var mesh: Mesh
@@ -552,6 +572,24 @@ func _instantiate(k: Vector2i, wc: WorldCell, mm: Dictionary) -> void:
 	cells[k] = c
 	stats["cells"] += 1
 	stats["ms_inst"] += (Time.get_ticks_usec() - t0) / 1000.0
+
+
+func _sign_label(sg: Array) -> Label3D:
+	## Texto do letreiro de prédio de serviço (a placa já vem na malha da célula).
+	var lbl := Label3D.new()
+	lbl.name = "letreiro"
+	lbl.text = String(sg[1])
+	lbl.font = SIGN_FONT
+	lbl.font_size = 96
+	lbl.pixel_size = float(sg[3])
+	lbl.outline_size = 0
+	lbl.modulate = sg[2]
+	lbl.shaded = false
+	lbl.double_sided = false
+	lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	lbl.transform = sg[0]
+	lbl.visibility_range_end = 320.0
+	return lbl
 
 
 func _wild_meshes(c: Cell, wc: WorldCell) -> void:
@@ -674,7 +712,20 @@ func _mesh(parent: Node3D, nm: String, mesh: Mesh, shadows: bool) -> MeshInstanc
 func _free_cell(k: Vector2i) -> void:
 	var c: Cell = cells[k]
 	cells.erase(k)
+	for bid: int in c.sign_bids:
+		_sign_nodes.erase(bid)
 	c.root.queue_free()
+
+
+func hide_sign(bid: int, hidden: bool) -> void:
+	## Esconde (ou mostra de volta) o texto do letreiro de parede de um prédio.
+	if hidden:
+		_sign_hidden[bid] = true
+	else:
+		_sign_hidden.erase(bid)
+	for lbl: Variant in _sign_nodes.get(bid, []):
+		if is_instance_valid(lbl):
+			(lbl as Label3D).visible = not hidden
 
 
 func _exit_tree() -> void:

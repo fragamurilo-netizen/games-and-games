@@ -4,7 +4,7 @@ shader_type spatial;
 // madeira, enxaimel, concreto com faixas de janela, pedra; telhados de laje, telha cerâmica e
 // zinco; contêiner, piscina, gramado e arquibancada.
 // COLOR = cor da parede (alfa = largura da face / 100); UV = metros (ao longo, altura);
-// UV2 = (estilo [+32 se for a frente], altura do andar × 10 + semente).
+// UV2 = (estilo [+32 se for a frente, +64 se não some com o prédio montado], altura do andar × 10 + semente).
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
 global uniform float cv_night;
@@ -69,7 +69,9 @@ void vertex() {
 }
 
 void fragment() {
-	if (hidden_by(cv_hide_a0, cv_hide_b0) || hidden_by(cv_hide_a1, cv_hide_b1) || hidden_by(cv_hide_a2, cv_hide_b2) || hidden_by(cv_hide_a3, cv_hide_b3) || hidden_by(cv_hide_a4, cv_hide_b4) || hidden_by(cv_hide_a5, cv_hide_b5) || hidden_by(cv_hide_a6, cv_hide_b6) || hidden_by(cv_hide_a7, cv_hide_b7)) {
+	// +64 no estilo: peça de fora (marquise, letreiro, mastro) que fica quando o prédio montado esconde a caixa
+	bool keep = int(UV2.x + 0.5) >= 64;
+	if (!keep && (hidden_by(cv_hide_a0, cv_hide_b0) || hidden_by(cv_hide_a1, cv_hide_b1) || hidden_by(cv_hide_a2, cv_hide_b2) || hidden_by(cv_hide_a3, cv_hide_b3) || hidden_by(cv_hide_a4, cv_hide_b4) || hidden_by(cv_hide_a5, cv_hide_b5) || hidden_by(cv_hide_a6, cv_hide_b6) || hidden_by(cv_hide_a7, cv_hide_b7))) {
 		discard;
 	}
 	// visão através do prédio que tapa o jogador (só a pé)
@@ -91,7 +93,7 @@ void fragment() {
 		}
 	}
 	int sid = int(UV2.x + 0.5);
-	bool front = sid >= 32;
+	bool front = (sid & 32) != 0;
 	int st = sid & 31;
 	float seed = fract(UV2.y);
 	float fh = floor(UV2.y) / 10.0;
