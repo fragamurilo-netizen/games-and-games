@@ -806,6 +806,41 @@ static func menu_row(icon_name: String, title: String, subtitle: String, cb: Cal
 	return row
 
 
+## Atalho em ladrilho (3.42): ícone em cima, título e uma linha de apoio. Vai em `shortcut_grid`,
+## dois por linha, no lugar de uma fila de linhas de menu iguais.
+static func shortcut_tile(icon_name: String, title: String, subtitle: String, cb: Callable) -> PanelContainer:
+	var v := vbox(2)
+	var ic := icon_tile(icon_name, 40)
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	v.add_child(ic)
+	v.add_child(gap(6))
+	var t := label(title, "H3")
+	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(t)
+	var s := label(subtitle if subtitle != "" else " ", "Meta")
+	s.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(s)
+	var tile := tap_row(v, cb, "Card")
+	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var tap := tile.find_child("Tap", true, false) as Button
+	if tap != null:
+		tap.accessibility_name = I18n.t(title)
+		if subtitle != "":
+			tap.accessibility_description = I18n.t(subtitle)
+	return tile
+
+
+## Grade de atalhos, dois por linha.
+static func shortcut_grid(tiles: Array) -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = 2
+	g.add_theme_constant_override(&"h_separation", UITokens.S1)
+	g.add_theme_constant_override(&"v_separation", UITokens.S1)
+	for t: Control in tiles:
+		g.add_child(t)
+	return g
+
+
 ## Ícone de linha de menu num ladrilho chanfrado grafite (3.36): o ícone solto ficava perdido.
 static func icon_tile(icon_name: String, px: int = 52, tint: Color = Color(0, 0, 0, 0)) -> Control:
 	var t := Control.new()
@@ -816,7 +851,7 @@ static func icon_tile(icon_name: String, px: int = 52, tint: Color = Color(0, 0,
 	var bg := Color("#232327") if dark else Color("#EFEFEF")
 	t.draw.connect(func():
 		var s := t.size
-		var c := s.x * 0.22
+		var c := minf(s.x, s.y) * 0.22
 		t.draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(s.x - c, 0), Vector2(s.x, c),
 			Vector2(s.x, s.y), Vector2(c, s.y), Vector2(0, s.y - c)]), bg)
 		t.draw_rect(Rect2(0, 0, s.x - c, 2), Color(1, 1, 1, 0.06) if dark else Color(0, 0, 0, 0)))
