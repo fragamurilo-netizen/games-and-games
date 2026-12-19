@@ -591,6 +591,8 @@ func _process(delta: float) -> void:
 		for w: Worker in workers.values():
 			w.tick(anim_dt, delta)
 	boss_w.tick(anim_dt, delta)
+	if not lift.is_offsite():
+		Worker.arrange_speech(workers, boss_w)
 	if screen_focus != null:
 		screen_focus.tick(delta, desk_state, desk_targets, rig)
 	_light_t -= delta

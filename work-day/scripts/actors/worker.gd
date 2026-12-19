@@ -83,7 +83,8 @@ func _common() -> void:
 	_bubble.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_bubble.position.y = BUBBLE_H
 	_bubble.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	_bubble.render_priority = 5
+	_bubble.outline_render_priority = 5
+	_bubble.render_priority = 6
 	add_child(_bubble)
 	_tag = Label3D.new()
 	_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -91,6 +92,8 @@ func _common() -> void:
 	_tag.fixed_size = true
 	_tag.pixel_size = 0.0009
 	_tag.font_size = 26
+	_tag.outline_render_priority = 5
+	_tag.render_priority = 6
 	_tag.outline_size = 8
 	_tag.outline_modulate = Color(0, 0, 0, 0.85)
 	_tag.position.y = 1.92
@@ -211,7 +214,7 @@ func tick(delta: float, real_delta: float) -> void:
 	else:
 		# conversa de fundo fica menor e mais apagada; quem está na ficha fala alto
 		_bubble.font_size = 30 if selected else 21
-		_bubble.modulate = Color(1, 1, 1) if selected else Color(0.85, 0.87, 0.9, 0.75)
+		_bubble.modulate = Color.WHITE if selected else Color(0.96, 0.95, 0.88, 0.97)
 	_ring.visible = selected
 	_tag.visible = selected and fala == ""
 	if selected and emp != null:
@@ -273,6 +276,46 @@ func tick(delta: float, real_delta: float) -> void:
 	_update_prop()
 	_tag.position.y = head_h + anim._cur_root.y + 0.22
 	_bubble.position.y = head_h + anim._cur_root.y + 0.36
+
+
+## Reserva primeiro o espaço da resposta selecionada, depois o da fala
+## do chefe. Conversas de fundo dividem o espaço restante da tela.
+static func arrange_speech(workers: Dictionary, boss: Worker) -> void:
+	if not is_instance_valid(view_cam):
+		return
+	var speakers: Array[Worker] = []
+	if boss._bubble.is_visible_in_tree():
+		speakers.append(boss)
+	for w: Worker in workers.values():
+		if w._bubble.is_visible_in_tree():
+			if w.selected:
+				speakers.push_front(w)
+			else:
+				speakers.append(w)
+	if speakers.size() < 2:
+		return
+	var occupied: Array[Rect2] = []
+	var screen_h := view_cam.get_viewport().get_visible_rect().size.y
+	for w in speakers:
+		var label := w._bubble
+		if view_cam.is_position_behind(label.global_position):
+			label.hide()
+			continue
+		var anchor := view_cam.unproject_position(label.global_position)
+		var scale_px := label.pixel_size * screen_h
+		var extent := label.font.get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_CENTER, label.width, label.font_size) * scale_px
+		var box := Rect2(anchor - Vector2(extent.x * 0.5, extent.y + label.offset.y * scale_px), extent).grow(12)
+		for other in occupied:
+			if box.intersects(other):
+				if w.is_boss:
+					var lift := box.end.y - other.position.y + 4.0
+					label.offset.y += lift / scale_px
+					box.position.y -= lift
+				else:
+					label.hide()
+				break
+		if label.visible:
+			occupied.append(box)
 
 
 ## Quem está parado e não está conversando olha o chefe passar perto: os olhos vão primeiro, a
