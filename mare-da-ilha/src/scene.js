@@ -1,6 +1,7 @@
 import { districtReserveAt } from './beach-district.js';
 import { createBeachDistrictView } from './beach-district-view.js';
 import * as T from 'three/webgpu';
+import { createSurferRig } from './surfer-rig.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createIslandExpansionView } from './island-expansion-view.js';
 import { makeCoastalMaterials, prepareWaterGrid, createBoardWake, makeShoreFilm } from './coastal-render.js';
@@ -129,7 +130,7 @@ export async function createScene(canvas, forceWebGL = false) {
   scene.updateMatrixWorld(true);const batches=new Map(),remove=[];
   scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o===sunDisc||o===moonDisc||o===nightBeacon||o===coastGlow)return;let p=o,dynamic=false;while(p){if(p.userData.dynamic)dynamic=true;p=p.parent;}if(dynamic)return;const key=o.material.uuid;if(!batches.has(key))batches.set(key,{material:o.material,geometries:[]});batches.get(key).geometries.push(o.geometry.clone().applyMatrix4(o.matrixWorld));remove.push(o);});
   remove.forEach(o=>o.removeFromParent());for(const b of batches.values()){const geometry=mergeGeometries(b.geometries,false);if(geometry)mesh(geometry,b.material,scene);b.geometries.forEach(g=>g.dispose());}
-  const rider=createRider();scene.add(rider.root);
+  const rider=createSurferRig();scene.add(rider.root);
   let wide=false,quality='alto',tick=0,lastWater=-Infinity;let lastX=0,lastZ=7,lastRevision=0;const target=new T.Vector3(), wanted=new T.Vector3(), look=new T.Vector3();
   function update(s,dt,menu=false){
     tick++;
@@ -149,25 +150,7 @@ export async function createScene(canvas, forceWebGL = false) {
     island.update(camera,quality);district.update(camera,quality);coastal.sky.position.copy(camera.position);renderer.render(scene,camera);
   }
   function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
-  function setQuality(q){if(!water[q])return;water[quality].object.visible=false;quality=q;drawWater(q,Number.isFinite(lastWater)?lastWater:0);water[q].object.visible=true;renderer.setPixelRatio(Math.min(devicePixelRatio,q==='alto'?1.5:1));renderer.shadowMap.enabled=q==='alto';resize();}
+  function setQuality(q){if(!water[q])return;rider.setQuality(q);water[quality].object.visible=false;quality=q;drawWater(q,Number.isFinite(lastWater)?lastWater:0);water[q].object.visible=true;renderer.setPixelRatio(Math.min(devicePixelRatio,q==='alto'?1.5:1));renderer.shadowMap.enabled=q==='alto';resize();}
   addEventListener('resize',resize);
-  return{renderer,scene,camera,backend,solidAt,update,resize,setQuality,toggleCamera(){wide=!wide;return wide;},getStats(){return{backend,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,quality,frames:tick,waterVertices:water[quality].grid.count,shoreFilmVertices:shoreFilm.active,wakeInstances:wakeView.count(),island:island.getStats(),district:district.getStats()};}};
-}
-function createRider(){
- const root=new T.Group(),boardRoot=new T.Group(),body=new T.Group();root.add(boardRoot,body);
- const boardMat=mat('#efe4c6',.4),stripe=mat('#db7152'),skin=mat('#9f704e'),shirt=mat('#234b57'),shorts=mat('#d16f45'),hair=mat('#312f29');
- const board=mesh(new T.CapsuleGeometry(.42,2,4,10),boardMat,boardRoot);board.rotation.x=Math.PI/2;board.scale.z=.18;
- box(boardRoot,stripe,0,.09,0,.09,.02,2.55);const fin=box(boardRoot,mat('#28494d'),0,-.25,-.85,.05,.4,.3);fin.rotation.x=-.25;
- const torso=box(body,shirt,0,1,0,.55,.72,.32),head=mesh(new T.SphereGeometry(.23,12,10),skin,body,0,1.62,0);mesh(new T.SphereGeometry(.24,12,8),hair,body,0,1.72,-.04).scale.y=.55;
- const hips=box(body,shorts,0,.58,0,.52,.25,.34);
- const limbs=[];for(const side of[-1,1]){const leg=box(body,skin,side*.18,.25,0,.15,.52,.18);const arm=box(body,skin,side*.36,1,0,.13,.6,.14);limbs.push({leg,arm,side});}
- return{root,update(s){root.position.set(s.x,s.y+.14,s.z);root.rotation.y=s.yaw;boardRoot.visible=!['wipeout','bike','skate'].includes(s.mode);body.visible=s.mode!=='wipeout';
-   if(s.mode==='walk'){body.rotation.set(0,0,0);body.position.set(0,0,0);boardRoot.position.set(.65,.9,0);boardRoot.rotation.set(0,0,Math.PI/2);limbs.forEach(l=>{l.arm.rotation.z=0;l.leg.rotation.x=Math.sin(s.time*8)*Math.min(Math.abs(s.speed)/6,.6)*l.side;l.arm.rotation.x=-l.leg.rotation.x;});}
-   else if(s.mode==='bike'||s.mode==='skate'){
-     const bike=s.mode==='bike';body.position.set(0,bike?.41:.08,0);body.rotation.set(bike?.23:.10,0,s.roll||0);
-     limbs.forEach(l=>{l.leg.rotation.x=bike?Math.sin(s.time*9+l.side*1.57)*Math.min(Math.abs(s.speed)*.14,.62):l.side*.34;l.arm.rotation.x=bike?-1.35:-.52;l.arm.rotation.z=bike?0:-l.side*.55;});
-   }
-   else if(s.mode==='paddle'){boardRoot.position.set(0,0,0);boardRoot.rotation.set(s.pitch,0,s.roll);body.position.set(0,.27,.25);body.rotation.set(Math.PI/2,0,0);limbs.forEach(l=>{l.arm.rotation.z=0;l.leg.rotation.x=0;l.arm.rotation.x=Math.sin(s.time*6+l.side)*Math.min(s.speed/3,1)*1.1;});}
-   else{boardRoot.position.set(0,0,0);boardRoot.rotation.set(s.pitch,0,s.roll);body.position.set(0,.1,0);body.rotation.set(s.pitch*.45,.45,s.roll*.95);limbs.forEach(l=>{l.leg.rotation.x=l.side*.24;l.arm.rotation.z=l.side*-.8;l.arm.rotation.x=-.3;});}
- }};
+  return{renderer,scene,camera,backend,solidAt,update,resize,setQuality,toggleCamera(){wide=!wide;return wide;},getStats(){return{backend,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,quality,frames:tick,waterVertices:water[quality].grid.count,shoreFilmVertices:shoreFilm.active,wakeInstances:wakeView.count(),island:island.getStats(),district:district.getStats(),surfer:rider.getStats()};}};
 }
