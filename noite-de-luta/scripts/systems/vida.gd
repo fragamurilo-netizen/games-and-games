@@ -558,6 +558,10 @@ static func real_retirement(f: Fighter, d: Dictionary) -> void:
 
 ## Quem parou há algum tempo: o rumo de quem não tinha (saves antigos) e a volta.
 static func _after(w: GameWorld, f: Fighter, y: int, m: int) -> void:
+	# No novo recorte, aposentados documentados não retornam por sorteio.
+	# O retorno deliberado do jogador continua em _comeback. Falecidos nunca retornam.
+	if f.vida.get("catalogo_status", "") in ["aposentado_mma", "falecido", "inativo_na_promocao"] or preload("res://scripts/systems/real_catalog.gd").memorial_block(w,f):
+		return
 	if not f.is_pro() or (f.retired_week < 0 and not f.vida.has("volta_real")):
 		return
 	if not f.vida.has("path") and w.week - f.retired_week < 8:
@@ -587,6 +591,8 @@ static func _after(w: GameWorld, f: Fighter, y: int, m: int) -> void:
 
 
 static func _comeback(w: GameWorld, f: Fighter) -> void:
+	if preload("res://scripts/systems/real_catalog.gd").memorial_block(w,f):
+		return
 	f.retired = false
 	f.vida["back"] = w.week
 	if f.vida.has("volta_real") and not w.is_user_fighter(f):

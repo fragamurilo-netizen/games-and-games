@@ -53,6 +53,7 @@ var _plan: Dictionary = {}
 var _feed: VBoxContainer
 var _board: PanelContainer
 var _board_holder: MarginContainer
+var _board_matchup: Control
 var _clock_lbl: Label
 var _round_lbl: Label
 var _pips: FightHud.Pips
@@ -74,7 +75,8 @@ var _recap_pause_button: Button
 var _recap_caption: VBoxContainer
 var _recap_marks: Array[ProgressBar] = []
 var _stage_holder: MarginContainer
-var _view3d: FightView3D
+const OctagonLive := preload("res://scripts/ui/octagon_live/octagon_live.gd")
+var _view3d: OctagonLive
 var _bi := 0
 var _cue_i := 0
 var _skip := false
@@ -247,6 +249,7 @@ func _build_board(w: GameWorld) -> void:
 	var v := UIKit.vbox(UITokens.S1)
 	v.add_child(_broadcast_strip(w))
 	var top := UIKit.hbox(UITokens.S2)
+	_board_matchup = top
 	for i in 2:
 		var f := w.fighter(_b.a if i == 0 else _b.b)
 		var side := UIKit.hbox(8)
@@ -424,7 +427,16 @@ func _board_done() -> void:
 		_mini.visible = false
 
 
-func _build_stage(w: GameWorld) -> void:
+func _build_stage(_w: GameWorld) -> void:
+	_stage_holder = MarginContainer.new()
+	# Em pé o palco vai de ponta a ponta, como a imagem da transmissão.
+	_stage_holder.add_theme_constant_override(&"margin_left", 0)
+	_stage_holder.add_theme_constant_override(&"margin_right", 0)
+	_stage_holder.add_theme_constant_override(&"margin_top", UITokens.S2)
+	_mount_view()
+
+
+func _prepare_2d(w: GameWorld) -> void:
 	_stage = RoundTV.new()
 	_stage.setup(w, w.fighter(_b.a), w.fighter(_b.b))
 	_stage.set_weigh(_b.weigh if _b.status == "feita" else Career.weigh_in(w, _b))
@@ -457,12 +469,7 @@ func _build_stage(w: GameWorld) -> void:
 		_stage.bout_info = {"event": ev0.name, "city": ev0.city, "venue": Promotions.venue(w, ev0), "ppv": ev0.ppv,
 			"slot": Card.slot_name(Card.slot(w, ev0, _b)), "div": Matchmaker.division_name(_b.division),
 			"rounds": _b.rounds, "title": _b.title or _b.interim or _b.belt != "" or _b.lg in ["zen:t", "vfl:f"]}
-	_stage_holder = MarginContainer.new()
-	# Em pé o palco vai de ponta a ponta, como a imagem da transmissão.
-	_stage_holder.add_theme_constant_override(&"margin_left", 0)
-	_stage_holder.add_theme_constant_override(&"margin_right", 0)
-	_stage_holder.add_theme_constant_override(&"margin_top", UITokens.S2)
-	_mount_view()
+
 
 
 func _build_tabs() -> void:
@@ -471,36 +478,58 @@ func _build_tabs() -> void:
 	_tabs_holder.visible = false
 
 
-## Põe a luta na vista escolhida (2D, 3D ou escondida no modo texto, onde ela segue tocando).
+## Só a apresentação escolhida existe. O controlador mantém motor, tempo e índices.
 func _mount_view() -> void:
-	if _stage == null:
-		if _stage_holder != null:
-			_stage_holder.visible = false
+	if _stage_holder == null:
 		return
-	if _view3d != null:
-		_view3d.release()
+	if is_instance_valid(_view3d):
+		_stage_holder.remove_child(_view3d)
 		_view3d.queue_free()
 		_view3d = null
-	if _stage.get_parent() != null:
-		_stage.get_parent().remove_child(_stage)
-	if AppSettings.fight_view == "3d":
-		_view3d = FightView3D.new()
-		var ev := world().event(_b.event_id)
-		var logo := ev.name.rstrip("0123456789 ") if ev != null else ""
-		_view3d.setup(_stage, UIColors.CORNER_RED, logo)
+	if is_instance_valid(_stage):
+		_stage_holder.remove_child(_stage)
+		_stage.queue_free()
+		_stage = null
+	if AppSettings.fight_view == "octagon3d":
+		_view3d = OctagonLive.new()
+		var w := world()
+		_view3d.setup(w,w.fighter(_b.a),w.fighter(_b.b))
 		_stage_holder.add_child(_view3d)
-	else:
-		_stage.visible = true
+		if _e != null:
+			_view3d.sync(_e.round_no,_clock)
+			if _bi > 0 and int(_e.beats[_bi-1].r) == _e.round_no:
+				_view3d.confirm(_e.beats[_bi-1])
+			if _cue_i > _bi and int(_e.beats[_cue_i-1].r) == _e.round_no:
+				_view3d.prepare(_e.beats[_cue_i-1])
+	elif AppSettings.fight_view == "2d":
+		_prepare_2d(world())
 		_stage_holder.add_child(_stage)
+		if _e != null:
+			if _clock > 0.0:
+				_stage.walkout = false
+				_stage.skip()
+			_stage.set_clock(_e.round_no, _clock_lbl.text)
+			if _bi > 0 and int(_e.beats[_bi-1].r) == _e.round_no:
+				_stage.add_beat(_e.beats[_bi-1])
+			for i in range(_bi,_cue_i):
+				_stage.add_beat(_e.beats[i])
 	_stage_holder.visible = AppSettings.fight_view != "texto"
+	# Só a transmissão oficial visível em 2D toma o lugar do cabeçalho.
+	# O relógio continua sendo atualizado mesmo quando sua linha não é exibida.
+	if _board_matchup != null:
+		var official_2d := AppSettings.fight_view == "2d" and _stage != null and _stage.broadcast_profile() != "neutral"
+		_board_matchup.visible = not official_2d
 	_size_stage()
 
 
 func _feed_stage() -> void:
-	if _stage == null:
+	if _e == null:
 		return
 	var before := _bi
-	_stage.time_scale = AppSettings.FIGHT_MOTION[clampi(_speed, 0, 2)]
+	if _view3d != null:
+		_view3d.sync(_e.round_no,minf(_clock,FightEngine.ROUND_S))
+	if _stage != null:
+		_stage.time_scale = AppSettings.FIGHT_MOTION[clampi(_speed, 0, 2)]
 	# A preparação usa o espaço anterior ao lance. O mapa, as reservas
 	# e a narração continuam presos ao relógio oficial. No intervalo
 	# uma avaliação médica pode ter chegado diretamente ao palco.
@@ -509,10 +538,15 @@ func _feed_stage() -> void:
 		var next: Dictionary = _e.beats[_cue_i]
 		if float(next.get("cue", next.t)) > _clock:
 			break
-		_stage.add_beat(next)
+		if _stage != null:
+			_stage.add_beat(next)
+		elif _view3d != null:
+			_view3d.prepare(next)
 		_cue_i += 1
 	while _bi < _e.beats.size() and float((_e.beats[_bi] as Dictionary)["t"]) <= _clock:
 		var beat: Dictionary = _e.beats[_bi]
+		if _view3d != null:
+			_view3d.confirm(beat)
 		if is_instance_valid(_floor_map):
 			_floor_map.receive(beat)
 		_live_damage = beat["damage"]
@@ -523,7 +557,8 @@ func _feed_stage() -> void:
 		_show_reserves()
 	if _skip:
 		_skip = false
-		_stage.skip()
+		if _stage != null:
+			_stage.skip()
 
 
 ## Só mostra as ações já entregues à transmissão. O motor calcula o lance seguinte antes.
@@ -554,7 +589,7 @@ func _toggle_view() -> void:
 	var i := AppSettings.FIGHT_VIEWS.find(AppSettings.fight_view)
 	AppSettings.fight_view = AppSettings.FIGHT_VIEWS[(i + 1) % AppSettings.FIGHT_VIEWS.size()]
 	AppSettings.save_settings()
-	if _stage != null:
+	if _stage_holder != null:
 		_mount_view()
 	if _state == "round":
 		_controls()
@@ -744,6 +779,15 @@ func _controls() -> void:
 		_shout_row = UIKit.hbox(UITokens.S1)
 		foot.add_child(_shout_row)
 		_fill_shouts()
+	if _stage_holder != null:
+		var modes: Array = []
+		for i in AppSettings.FIGHT_VIEWS.size():
+			modes.append([AppSettings.FIGHT_VIEWS[i], AppSettings.FIGHT_VIEW_NAMES[i]])
+		foot.add_child(UIKit.segment(modes,AppSettings.fight_view,func(k: String):
+			if AppSettings.fight_view != k:
+				AppSettings.fight_view = k
+				AppSettings.save_settings()
+				_mount_view()))
 	var row := UIKit.hbox(UITokens.S2)
 	var items: Array = []
 	for i in AppSettings.FIGHT_SPEED_NAMES.size():
@@ -904,10 +948,12 @@ func _end_round() -> void:
 	if not _e.finished and _e.round_no < _e.rounds:
 		_e.between_rounds()
 		# Avaliação médica acontece depois do gongo e também precisa chegar ao palco.
-		if _stage != null:
-			while _bi < _e.beats.size():
+		while _bi < _e.beats.size():
+			if _stage != null:
 				_stage.add_beat(_e.beats[_bi])
-				_bi += 1
+			elif _view3d != null:
+				_view3d.confirm(_e.beats[_bi])
+			_bi += 1
 	# Sem interrupção, o gongo abre a janela da TV antes da próxima
 	# decisão. Uma avaliação médica na fila do palco tem prioridade.
 	if not _e.finished and _stage_audible() and _stage.play_round(_e.round_no, _speed):
@@ -1200,6 +1246,9 @@ func _finish() -> void:
 	var res := _e.finalize()
 	var w := world()
 	Career.resolve(w, _b, res, _e)
+	if _view3d != null:
+		var winner_id := int(_b.result.get("winner_id", -1))
+		_view3d.finish(-1 if winner_id < 0 else int(winner_id == _b.b))
 	if _stage != null and String(res.get("method", "")) in ["DEC", "EMP"]:
 		var dw := int(_b.result.get("winner_id", -1))
 		_stage.decision(-1 if dw < 0 else (0 if dw == _b.a else 1))

@@ -880,10 +880,7 @@
 			"ff": false,
 			"pot": 0,
 			"amador": null,
-			"aposentou": [
-				2024,
-				6
-			]
+			"status_factual": "inativo_na_promocao"
 		},
 		"lesnar": {
 			"n": "Brock",

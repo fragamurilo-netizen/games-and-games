@@ -16,11 +16,9 @@ static var sfx_volume: int = 90
 static var music: bool = true
 static var music_volume: int = 60
 static var fight_speed: int = 0
-## Como a luta ao vivo aparece: "2d" (animada) ou "texto" (só a narração). A vista 3D ficou de
-## fora na 2.0 (o código dela continua em fight_view_3d.gd): destoava da luta 2D e o dono decidiu
-## investir só no 2D. Um "3d" salvo de antes volta para "2d" ao carregar.
-const FIGHT_VIEWS: Array[String] = ["2d", "texto"]
-const FIGHT_VIEW_NAMES: Array[String] = ["2D", "Texto"]
+## Texto, palco 2D original ou octógono 3D independente. O identificador legado "3d" continua migrando para 2D.
+const FIGHT_VIEWS: Array[String] = ["2d", "texto", "octagon3d"]
+const FIGHT_VIEW_NAMES: Array[String] = ["2D", "Texto", "3D"]
 static var fight_view: String = "2d"
 ## Só apresentação: médico, estatísticas e resultado não dependem desta preferência.
 static var injuries: int = 0 # normal, reduzido, desligado

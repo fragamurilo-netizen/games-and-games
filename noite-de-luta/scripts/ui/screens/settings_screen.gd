@@ -85,7 +85,7 @@ func refresh() -> void:
 	fight.add_child(UIKit.segment(views, AppSettings.fight_view, func(k: String):
 		AppSettings.fight_view = k
 		AppSettings.save_settings()))
-	fight.add_child(UIKit.label("As duas escolhas também podem ser trocadas durante a luta.", "Meta", true))
+	fight.add_child(UIKit.label("Você também pode trocar de vista durante a luta.", "Meta", true))
 	fight.add_child(UIKit.label(I18n.t("Ferimentos na transmissão"), "Muted"))
 	fight.add_child(UIKit.segment([["0", I18n.t("Normal")], ["1", I18n.t("Reduzido")], ["2", I18n.t("Desligado")]], str(AppSettings.injuries), func(k: String):
 		AppSettings.injuries = int(k)

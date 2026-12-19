@@ -22,6 +22,8 @@ func refresh() -> void:
 	screen_subtitle = w.league_name()
 	UIManager.refresh_chrome()
 	var c := reset()
+	if RealWorld.is_real(w):
+		c.add_child(UIKit.menu_row("book", "Arquivo do MMA e academias", "Aposentados, vínculos, fontes e cobertura", UIManager.push.bind("real_catalog")))
 	c.add_child(UIKit.segment([["campeoes", "Campeões"], ["eras", "Eras"], ["lendas", "Lendas"], ["lutas", "Lutas"]], _tab, func(k: String):
 		_tab = k
 		refresh()

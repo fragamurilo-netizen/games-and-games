@@ -1395,6 +1395,7 @@ var _org2 := Color("#101216")
 ## Pacote da casa (OrgLook, 1.62.0): painel, filete, corte e letra dos gráficos de TV de toda
 ## organização; `_brand` é a marca colorida das ligas sem emblema próprio (promoções, séries,
 ## liga do presidente e liga rival) e `_brand_w`, a branca, para a lona e a marca d'água.
+const BroadcastScore := preload("res://scripts/ui/fight2d/broadcast_score.gd")
 const CompetitionTV := preload("res://scripts/ui/fight2d/competition_tv.gd")
 var _broadcast := CompetitionTV.new()
 var _look := {}
@@ -2332,6 +2333,12 @@ func _start(b: Dictionary) -> void:
 		_act["from_floor"] = []
 		for r: Rig2D in rigs:
 			_act["from_floor"].append([r.pose.duplicate(), r.px, r.dir])
+	# Guarda a pose que a pessoa realmente viu; a saída do solo não deve
+	# esperar a chave de estado para saltar diretamente à guarda em pé.
+	if type == "levanta" and _prev.pos == "chao":
+		_act["from_rise"] = []
+		for r: Rig2D in rigs:
+			_act.from_rise.append([r.pose.duplicate(), r.px, r.dir])
 	if not type in ["fin", "escapa", "fim", "pega_pescoco", "aperta"]:
 		_sub = {}
 	if not type in ["fin", "pega_pescoco"]:
@@ -3726,6 +3733,9 @@ func _animate(dt: float) -> void:
 			var seconds := absf(phase - crossing) * float(_act["dur"])
 			sole_load = smoothstep(0.0, 0.17, seconds)
 	var floor_on := String(s_now.get("pos", "")) == "chao" and not _ended and not _between and not _corner_on()
+	if _act.has("from_rise"):
+		floor_on = float(_act.p) < 0.76
+		sole_load = smoothstep(0.60, 0.92, float(_act.p))
 	if _act.get("chase", "") != "" and float(_act.p) >= 0.52:
 		floor_on = true
 	# Mantém a distância real quando a dupla muda de eixo no plano da lona.
@@ -5502,7 +5512,8 @@ func _targets() -> Array:
 	if not _act.is_empty() and float(_act["p"]) < float(SWITCH.get(String(_act["type"]), 0.0)):
 		s = _prev
 	var changing_floor := _act.has("from_floor")
-	var out := _base(st if changing_floor else s)
+	var rising := _act.has("from_rise")
+	var out := _base(st if changing_floor or rising else s)
 	if changing_floor:
 		_floor_motion(out)
 	var poses: Array = out[0]
@@ -5516,6 +5527,8 @@ func _targets() -> Array:
 		_life(s, poses)
 	if not _act.is_empty():
 		_overlay(s, out)
+	if rising:
+		_rise_motion(out)
 	_sub_stage(out)
 	if _sub_draw.is_empty():
 		_holds(s, out)
@@ -5551,6 +5564,38 @@ func _floor_motion(out: Array) -> void:
 			dest["sw_nl"] = arch * 0.58
 		else:
 			_add(dest, {"tw": -14.0, "fa_s": 12.0, "head": 8.0}, arch)
+
+
+## Saída visual do solo: o atleta de cima desocupa primeiro; quem estava
+## deitado reúne a base, transfere o apoio e só então retorna à guarda.
+## Apenas poses/posição de palco. O evento, relógio e resultado não mudam.
+func _rise_motion(out: Array) -> void:
+	var p := clampf(float(_act.p), 0.0, 1.0)
+	var top := clampi(int(_prev.get("top", 0)), 0, 1)
+	for i in 2:
+		var source: Array = _act.from_rise[i]
+		var initial: Dictionary = source[0]
+		var dest: Dictionary = out[0][i]
+		var rig: Rig2D = rigs[i]
+		var mirror := float(source[2]) * float(out[2][i])
+		var gather := smoothstep(0.0, 0.53 if i != top else 0.40, p)
+		var rise := smoothstep(0.44 if i != top else 0.30, 1.0, p)
+		var kneel := _resolve(rig, float(out[2][i]), {"rot":0.0, "torso":29.0, "head":-3.0, "tw":13.0,
+			"sit":0.0, "crouch":0.0, "Ra_s":-13.0, "Ra_e":29.0, "La_s":45.0, "La_e":120.0,
+			"Ll_h":93.0, "Ll_k":115.0, "Rl_h":15.0, "Rl_k":123.0})
+		# Tecidos e músculos continuam com seu simulador secundário.
+		# Aqui entram só as 19 articulações necessárias à transferência.
+		for joint: String in FallDynamics.BODY:
+			var end := float(dest.get(joint, 0.0))
+			var start := float(initial.get(joint, 0.0))
+			if joint in ["x", "rot", "torso", "head", "tw", "na_s", "fa_s", "nl_h", "fl_h"]:
+				start *= mirror
+			var mid := float(kneel.get(joint, end))
+			var value := start + Rig2D.pose_delta(joint, start, mid) * gather
+			dest[joint] = value + Rig2D.pose_delta(joint, value, end) * rise
+		# Cria espaço enquanto o tronco sobe, não desloca o corpo inteiro
+		# no primeiro quadro da mudança de estado.
+		out[1][i] = lerpf(float(source[1]), float(out[1][i]), smoothstep(0.08 if i == top else 0.30, 1.0, p))
 
 
 ## Pegadas da posição: no chão e no clinch as mãos e as pernas agarram o outro de verdade, em vez
@@ -10759,7 +10804,7 @@ func _draw_vignette(w: float, h: float) -> void:
 
 ## A tela da luta diz quem são e o que vale a luta: {"a", "b", "ta", "tb", "title", "rounds"}.
 func set_scorebug(d: Dictionary) -> void:
-	bug = d
+	bug = d.duplicate(true)
 	bug["clock"] = ("2:00" if _fgt[0].is_female() else "3:00") if boxing else "5:00"
 	bug["r"] = 1
 
@@ -10812,17 +10857,30 @@ func _draw_scorebug(w: float, h: float) -> void:
 		var label := String({"pct": "PRECISÃO", "g": "GOLPES SIG.", "q": "QUEDAS", "sub": "TENT. FINAL.", "h": "NA CABEÇA"}.get(kind, ""))
 		stat = {"k": smoothstep(0.0, 0.45, t) * (1.0 - smoothstep(STAB_S - 0.45, STAB_S, t)),
 			"label": I18n.t(label), "va": _live_value(_stat[0], kind), "vb": _live_value(_stat[1], kind)}
-	if not _ufc():
+	var profile := BroadcastScore.profile(_look, _ufc())
+	if profile == "neutral" or boxing:
 		_broadcast.score(_ci, w, h, _package_logo(), bug, stat)
 		return
-	var d := bug.duplicate()
-	d["tab"] = _ufc_tab()
-	d["gold"] = bool(bout_info.get("title", false))
-	d["stat"] = stat
-	if _fgt.size() == 2:
-		d["na"] = (_fgt[0] as Fighter).nation
-		d["nb"] = (_fgt[1] as Fighter).nation
-	UfcTv.clock(_ci, w, h, _U, 1.0, _mark_w, d, _flagp)
+	var snapshot := broadcast_frame()
+	BroadcastScore.draw(_ci, w, h, profile, snapshot, _package_logo(), _flagp, stat)
+
+
+## Read-only adapter used by both renderers and the broadcast regression probes.
+func broadcast_profile() -> String:
+	return BroadcastScore.profile(_look, _ufc())
+
+
+func broadcast_frame() -> Dictionary:
+	var phase := "live"
+	if not replay.is_empty():
+		phase = "replay"
+	elif _ended:
+		phase = "result"
+	elif _between:
+		phase = "interval"
+	elif _intro_p() >= 0 or _walk_on() or _loc_on():
+		phase = "presentation"
+	return BroadcastScore.snapshot(bug, bout_info, _stat, [_nat(0), _nat(1)], phase)
 
 
 static func _live_value(row: Dictionary, kind: String) -> String:
@@ -11369,7 +11427,7 @@ func _tale_data() -> Dictionary:
 		if String(row[0]) == "Equipe" and String(row[1]) == "—" and String(row[2]) == "—":
 			continue
 		rows.append(row)
-	return {"names": _short_names(), "nats": [_nat(0), _nat(1)], "ranks": [_rank_tag(0), _rank_tag(1)], "rows": rows}
+	return {"names": _short_names(), "nats": [_nat(0), _nat(1)], "ranks": [_rank_tag(0), _rank_tag(1)], "rows": rows, "event":bout_info.get("event",""), "category":bout_info.get("div", "")}
 
 
 ## A ficha registra a balança. O corpo ganha inércia com a massa recuperada.
