@@ -68,6 +68,7 @@ func on_day_start(e: Employee) -> void:
 			"janela": float(it.get("janela", 0.75)), "bonus": float(it.get("bonus", 1.0)), "feito": false})
 	e.mente["agenda"] = ag
 	_individuality.start_day(sim, e)
+	sim.bonds.new_day(e)
 	e.mente.erase("fingindo_ate")
 	e.mente.erase("check_in")
 	e.mente.erase("peer_plan")
@@ -194,7 +195,7 @@ func prepare_decision(e: Employee) -> void:
 		if sim.abs_min > float(check_in.until) or other == null or other.gone():
 			e.mente.erase("check_in")
 		elif sim.social.available(e, other, sim.abs_min):
-			e.mente["peer_plan"] = {"kind": "support", "other": other.id, "until": check_in.until,
+			e.mente["peer_plan"] = {"kind": check_in.get("kind", "support"), "other": other.id, "until": check_in.until,
 				"bonus": sim.formula(_cooperation.support_bonus, e.vars({}))}
 			return
 	if not sim._work_hours() or e.mente.get("review_day") == sim.day:
@@ -259,7 +260,7 @@ func _presence(e: Employee, dm: float) -> void:
 		var slacking: bool = e.phase == "fazendo" and e.act.get("id") in SLACK
 		if e.doing("conversar"):
 			var kind: String = sim.social.active.get(e.id, {}).get("kind", "")
-			slacking = slacking and e.t("disciplina") < 0.6 and kind not in ["review", "support", "welcome"]
+			slacking = slacking and e.t("disciplina") < 0.6 and kind not in ["review", "support", "welcome"] and not kind.begins_with("peer_")
 		if slacking:
 			var p := 0.2 + e.v("medo") * 0.5 + (1.0 - e.t("orgulho")) * 0.2 + (1.0 - e.t("etica")) * 0.1
 			if rng.randf() < p:
@@ -337,6 +338,10 @@ func _initiatives(e: Employee) -> void:
 		e.mente.dialogo.appointment.notified = true
 		stats["iniciativas"] += 1
 		return
+	var invitation := sim.bonds.offer(e)
+	if not invitation.is_empty() and _approach(e, invitation):
+		stats["iniciativas"] += 1
+		return
 	var ask := _individuality.request(sim, e, ctx)
 	if not ask.is_empty() and _approach(e, ask):
 		_individuality.requested(sim, e)
@@ -346,6 +351,8 @@ func _initiatives(e: Employee) -> void:
 	var chance := float(data.get("chance", 0.07))
 	for it: Dictionary in data.get("iniciativas", []):
 		var id := str(it["id"])
+		if id == "flertar_chefe":
+			continue  # As iniciativas pessoais agora exigem consentimento e opção de recusa.
 		if sim.abs_min < float(cool.get(id, -1.0)):
 			continue
 		if sim.formula(str(it.get("quando", "1")), ctx) < 0.5:
@@ -389,6 +396,8 @@ func _approach(e: Employee, it: Dictionary) -> bool:
 	var line := NpcVoice.realize(str(it.get("abre", "")), e, reg, dialogue._fields(e, {"alvo": "", "prazo_h": -1.0}, {}), rng, sim.boss_fem())
 	line = it.get("line", line)
 	var ab := {"tipo": str(it["id"]), "tema": str(it.get("tema", "")), "texto": line, "desde": sim.abs_min, "dito": false, "tentativas": 0}
+	if it.has("offer"):
+		ab.offer = it.offer
 	if not it.get("vai_ate", true):
 		if not sim.boss_near(e) or rng.randf() < 0.5 and sim.abs_min - _last_global_talk < 20.0:
 			return false
@@ -421,12 +430,15 @@ func _approach_update(e: Employee, dm: float) -> void:
 		return
 	if e.doing("abordar_chefe") and e.phase == "fazendo" and not ab["dito"]:
 		var d := (sim.boss["pos"] as Vector3).distance_to(e.pos)
-		if d > 2.6 and int(ab["tentativas"]) < 2:
+		var outside := d > 2.6
+		if ab.has("offer"):
+			outside = d > 1.8 or sim.boss.moving or sim.boss.talking or sim.layout.room_at(e.pos) != sim.layout.room_at(sim.boss.pos)
+		if outside and int(ab["tentativas"]) < 2:
 			ab["tentativas"] = int(ab["tentativas"]) + 1
 			e.act_left = 9.0
 			sim._route(e, sim._spot_near_boss(e))
 			return
-		if d > 2.6:
+		if outside:
 			e.mente.erase("abordagem")
 			e.act_left = 0.0
 			return
@@ -442,6 +454,10 @@ func _approach_update(e: Employee, dm: float) -> void:
 		if ab["tipo"] == "entregar_tarefa":
 			e.mente.erase("tarefa")
 			sim._feed("%s deixou na sua mesa o que você pediu." % e.apelido, "info", e.id)
+		if ab["tipo"] == "bond_offer":
+			if e.doing("abordar_chefe"):
+				e.act_left = 0.0
+			return
 		NpcMind.remember(e, sim.day, sim.abs_min, "ignorado", -0.3, 0.8)
 		e.add("simpatia", -3)
 		e.add("satisfacao", -2)
@@ -451,6 +467,8 @@ func _approach_update(e: Employee, dm: float) -> void:
 
 func _say_opening(e: Employee, ab: Dictionary) -> void:
 	ab["dito"] = true
+	if ab.has("offer"):
+		sim.bonds.offered(e, ab)
 	ab["desde"] = sim.abs_min
 	e.fala = ab["texto"]
 	e.fala_ate = sim.abs_min + 8.0
@@ -522,13 +540,30 @@ static func _task_desc(text: String) -> String:
 
 # ------------------------------------------------------------------ conversa com o chefe
 
+func _bond_reply(e: Employee, action: String) -> Dictionary:
+	if (sim.boss.pos as Vector3).distance_to(e.pos) > 2.75 or sim.boss.get("offsite", false) or e.idade < 22:
+		return {"fala": "", "erro": "aproxime-se antes de conversar"}
+	var task := {}
+	var result := sim.bonds.respond(e, action, task)
+	if task.has("depois"):
+		_chat_after[e.id] = task.depois
+	sim._say(e, result.fala)
+	return result
+
+
 func chat(id: String, typed: String) -> Dictionary:
 	## Uma fala do jogador para a pessoa. Aplica efeitos e consequências na hora.
 	var e: Employee = sim.by_id.get(id)
 	if e == null or not e.present():
 		return {"fala": "", "erro": "não está aqui"}
 	stats["conversas"] += 1
+	var social_action := sim.bonds.chat_action(e, typed)
+	if social_action != "":
+		return _bond_reply(e, social_action)
 	var res := dialogue.talk(e, typed)
+	# Uma intenção antiga durante outro assunto não pode pular a escolha pessoal.
+	if res.consequencia in ["caso", "encontro", "reservado"] and (not e.caso or not sim.bonds.willing(e)):
+		return _bond_reply(e, "couple_check" if e.caso else "clarify")
 	if e.mente.get("abordagem", {}).get("tipo") in ["retorno", "pedir_aumento"] and res.tema == "":
 		e.mente.erase("abordagem")
 		if e.doing("abordar_chefe"):

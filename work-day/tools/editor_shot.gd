@@ -14,7 +14,14 @@ func _ready() -> void:
 	ed.open_company(args["empresa"])
 	await _wait_body(ed)
 	_shot("%s/editor_%s_lista.png" % [args["out"], args["empresa"]])
-	ed._edit((ed._cast[3]["data"] as Dictionary).duplicate(true))
+	var employee := (ed._cast[3]["data"] as Dictionary).duplicate(true)
+	if "--visual" in OS.get_cmdline_user_args():
+		# Demonstra o catálogo sem gravar uma edição sobre a ficha da partida.
+		employee.aparencia.merge({"cabelo": "ondulado", "mechas_cor": "#b88958",
+			"oculos": "redondo", "blusa": "blazer", "cor_blusa": "#254458",
+			"estampa_blusa": "risca", "cor_camisa": "#ecddb9", "calca": "calca_social",
+			"acessorios": ["gravata_borboleta", "relogio", "cracha"]}, true)
+	ed._edit(employee)
 	await _wait_body(ed)
 	for t in [0, 2, 3, 5]:
 		ed._tabs.current_tab = t

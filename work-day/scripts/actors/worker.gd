@@ -14,6 +14,8 @@ var anim: HumanAnimator
 var body: Node3D
 var head_h := 1.7
 var selected := false
+## O chat usa o mesmo contrato de OfficeSim.encounter, com tempo local.
+var chat_performance: Dictionary = {}
 
 var _job: HumanBuilder.BuildJob
 var _bubble: Label3D
@@ -35,8 +37,6 @@ static var lod_m: Array = [16.0, 26.0, 40.0, 60.0]
 var expr := NpcExpression.new()      # emoção do momento: rosto, postura e jeito de andar
 var _anim_speed := 0.0               # velocidade do passo, com aceleração e frenagem suaves
 var _prev_yaw := 0.0
-var _glance := 0.0                   # 0..1: vira a cabeça para o chefe que passa perto
-var _glance_yaw := 0.0
 var _view_management := true
 
 
@@ -55,7 +55,7 @@ func setup_boss(s: OfficeSim) -> void:
 	_seed = 4242
 	name = "chefe"
 	var ap: Dictionary = (s.boss["aparencia"] as Dictionary).duplicate()
-	_job = HumanBuilder.start(_looks(ap, "Chefe", int(ap.get("idade", 40)), str(s.boss["sexo"])))
+	_job = HumanBuilder.start(_looks(ap, str(ap.get("nome", "Chefe")), int(ap.get("idade", 40)), str(s.boss["sexo"])))
 	_common()
 
 
@@ -177,6 +177,16 @@ func tick(delta: float, real_delta: float) -> void:
 		return
 	var target: Vector3 = st["pos"]
 	var ty: float = st["yaw"]
+	if not chat_performance.is_empty():
+		# O chat só imobiliza o corpo visível. A rota e a cadeira permanecem
+		# na simulação e voltam a ser usadas no quadro seguinte ao fechamento.
+		var seated: bool = not st.moving and HumanAnimator.is_seated_pose(_anim_pose(st.pose, st.act))
+		st.pose = "sentar_falando" if seated else "conversar"
+		st.moving = false
+		st.fala = ""
+		st.talking = bool(chat_performance.speaking)
+		if not seated:
+			ty = float(chat_performance.yaw)
 	var reset_display := not _display_ready or not _was_visible or _display_day != sim.day
 	var previous := position
 	# Só realoca ao entrar no escritório/começar outro dia. O antigo limite de 3 m
@@ -220,13 +230,15 @@ func tick(delta: float, real_delta: float) -> void:
 	if selected and emp != null:
 		_tag.text = "%s · %s" % [emp.apelido, emp.feeling_word()]
 	elif selected:
-		_tag.text = "Você"
+		_tag.text = str(sim.boss.aparencia.get("nome", "Você"))
 	if anim == null:
 		return
 	var pose := _anim_pose(str(st["pose"]), str(st["act"]))
 	# A simulação já chegou, mas a representação ainda está aproximando da cadeira.
 	# Não inicia a pose sentada enquanto o corpo ainda desliza até o móvel.
-	if not reset_display and HumanAnimator.is_seated_pose(pose):
+	if not chat_performance.is_empty():
+		pose = st.pose
+	elif not reset_display and HumanAnimator.is_seated_pose(pose):
 		if position.distance_to(target) > 0.10:
 			pose = "andar" if _visual_speed > 0.03 else "em_pe"
 		elif absf(angle_difference(_yaw, ty)) > 0.15:
@@ -254,11 +266,11 @@ func tick(delta: float, real_delta: float) -> void:
 	if rebuilt or reset_display:
 		expr.snap()
 	anim.emo = expr.params
-	_boss_glance(real_delta)
 	_update_lod()
 	anim.energy = float(st["energy"])
 	anim.stress = float(st["stress"])
 	_office_visual.update(self, st, real_delta)
+	anim.glance.update(self, delta)
 	anim.smile = clampf(float(st["mood"]), -1.0, 1.0)
 	if rebuilt or reset_display:
 		# Recriar roupa/corpo não faz a pessoa levantar por um quadro.
@@ -281,6 +293,8 @@ func tick(delta: float, real_delta: float) -> void:
 ## Reserva primeiro o espaço da resposta selecionada, depois o da fala
 ## do chefe. Conversas de fundo dividem o espaço restante da tela.
 static func arrange_speech(workers: Dictionary, boss: Worker) -> void:
+	if boss.anim:
+		boss.anim.glance.poll(workers, boss)
 	if not is_instance_valid(view_cam):
 		return
 	var speakers: Array[Worker] = []
@@ -316,32 +330,6 @@ static func arrange_speech(workers: Dictionary, boss: Worker) -> void:
 				break
 		if label.visible:
 			occupied.append(box)
-
-
-## Quem está parado e não está conversando olha o chefe passar perto: os olhos vão primeiro, a
-## cabeça acompanha. Quem tem medo dele ou é falante olha mais; o disciplinado concentrado, menos.
-func _boss_glance(dt: float) -> void:
-	if is_boss or emp == null or sim == null:
-		return
-	var b: Dictionary = sim.boss
-	var want := 0.0
-	if not emp.moving and not emp.talking and bool(b.get("moving", false)):
-		var to: Vector3 = (b["pos"] as Vector3) - global_position
-		to.y = 0.0
-		var d := to.length()
-		if d < 4.2 and d > 0.45:
-			var ang := angle_difference(_yaw, atan2(to.x, to.z))
-			if absf(ang) < 1.9:
-				var interest := 0.3 + emp.v("medo") * 0.6 + emp.t("sociabilidade") * 0.35 + (1.0 - d / 4.2) * 0.3
-				if emp.doing("trabalhar") and emp.t("disciplina") > 0.6:
-					interest -= 0.35
-				if interest > 0.5:
-					want = 1.0
-					_glance_yaw = clampf(ang, -1.1, 1.1)
-	var was := _glance
-	_glance = move_toward(_glance, want, dt * (3.0 if want > _glance else 1.4))
-	if _glance > 0.001 or was > 0.001:
-		anim.look = _glance_yaw * smoothstep(0.0, 1.0, _glance)
 
 
 func _update_lod() -> void:

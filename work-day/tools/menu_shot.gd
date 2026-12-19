@@ -82,6 +82,26 @@ func _ready() -> void:
 			result = FAILED
 		elif result == OK:
 			result = get_viewport().get_texture().get_image().save_png(out.get_basename() + "-perfil.png")
+		if result == OK and "--bonds" in OS.get_cmdline_user_args():
+			var pick: OptionButton = game.hud._panel_box.find_child("RelationshipTarget", true, false)
+			if pick and pick.item_count > 1:
+				pick.select(1)
+				pick.item_selected.emit(1)
+				for frame in 4:
+					await RenderingServer.frame_post_draw
+				result = get_viewport().get_texture().get_image().save_png(out.get_basename() + "-relacoes.png")
+			else:
+				result = ERR_UNAVAILABLE
+			game.hud._profile_tabs.current_tab = 0
+			for b: Button in game.hud._panel_box.find_children("*", "Button", true, false):
+				if b.text == "Amizade":
+					b.pressed.emit()
+					break
+			for frame in 4:
+				await RenderingServer.frame_post_draw
+			if result == OK:
+				result = get_viewport().get_texture().get_image().save_png(out.get_basename() + "-vinculos.png")
+			print("Captura das relações ", result)
 		game._act(profile, "demitir")
 		for frame in 4:
 			await RenderingServer.frame_post_draw
@@ -116,10 +136,22 @@ func _story(game: Node, base: String) -> Error:
 	story.close()
 	var sim: OfficeSim = game.sim
 	var actor: Employee = sim.by_id[story.arc.history.back().cast.b.id]
-	var old := [actor.pos, actor.status, sim.boss.pos]
-	actor.pos = sim.layout.room_center("O")
+	var old := {}
+	for key: String in ["pos", "yaw", "status", "pose", "moving", "talking", "slot", "ocupado_chefe", "fala"]:
+		old[key] = actor.get(key)
+	var original_boss := sim.boss.duplicate()
+	var point := Vector3(4.4, 0, 4.35) if sim.company.id == "agencia" else sim.layout.room_center("O")
+	actor.pos = point + Vector3.RIGHT * 1.2
 	actor.status = "presente"
-	sim.boss.pos = actor.pos + Vector3.RIGHT * 0.5
+	actor.slot = {}
+	actor.pose = "em_pe"
+	actor.moving = false
+	actor.talking = false
+	actor.ocupado_chefe = false
+	sim.boss.merge({"pos": point, "pose": "em_pe", "moving": false, "sentado": false, "task": {}}, true)
+	var pair := [game.boss_w, game.workers[actor.id]]
+	for w: Worker in pair:
+		w._display_ready = false
 	sim.ai.dialogue.set_topic(actor, "")
 	game._open_chat(actor.id)
 	if game._chat_overlay == null:
@@ -128,13 +160,16 @@ func _story(game: Node, base: String) -> Error:
 		game._chat_overlay._send(phrase)
 		if actor.mente.conversa.ultimo_ato != "enredo":
 			return ERR_INVALID_DATA
+	for frame in 70:
+		game._process(0.05)
+		game.rig._process(0.05)
 	for i in 5:
 		await RenderingServer.frame_post_draw
 	var err := get_viewport().get_texture().get_image().save_png(base + "-conversa.png")
 	game._chat_overlay._finish()
-	actor.pos = old[0]
-	actor.status = old[1]
-	sim.boss.pos = old[2]
-	actor.fala = ""
-	sim.boss.fala = ""
+	for key: String in old:
+		actor.set(key, old[key])
+	sim.boss.merge(original_boss, true)
+	for w: Worker in pair:
+		w._display_ready = false
 	return err

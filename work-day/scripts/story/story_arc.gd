@@ -54,7 +54,7 @@ func scene_cast(index: int) -> Dictionary:
 	if pair.is_empty():
 		return {}
 	var app: Dictionary = sim.boss.aparencia
-	var cast := {"boss": _person("_boss", "Você", "Diretoria", app, sim.boss.sexo, int(app.get("idade", 40)), "Chefe")}
+	var cast := {"boss": _person("_boss", "Você", "Diretoria", app, sim.boss.sexo, int(app.get("idade", 40)), str(app.get("nome", "Chefe")))}
 	for role: String in pair:
 		var e: Employee = pair[role]
 		cast[role] = _person(e.id, e.apelido, e.cargo, e.aparencia, e.sexo, e.idade, e.nome)

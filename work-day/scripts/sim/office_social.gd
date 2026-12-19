@@ -9,6 +9,8 @@ const RETRY_MINUTES := 35.0
 const SAVE_ROOT := "user://work_day_social_"
 const DIALOGUE := "res://data/social_dialogue.json"
 
+var feelings := preload("res://scripts/sim/feelings.gd").new()
+var peers := preload("res://scripts/sim/peer_bonds.gd").new()
 var records: Dictionary = {}
 var player_chats: Dictionary = {} # pessoa -> memória pública sobre uma interação sua
 var active: Dictionary = {}  # iniciador -> sessão transitória
@@ -31,7 +33,9 @@ func setup(company: String, seed: int, persist: bool) -> void:
 
 
 func available(e: Employee, o: Employee, now: float) -> bool:
-	if e == o or o.status != "presente" or o.moving or o.talking or o.ocupado_chefe:
+	if e == o or o.status != "presente" or o.moving or o.talking or o.ocupado_chefe or o.mente.has("waiting_for"):
+		return false
+	if e.relacoes.get(o.id, {}).get("blocked", false) or o.relacoes.get(e.id, {}).get("blocked", false):
 		return false
 	if o.mente.has("abordagem") or o.act.get("onde") == "fora" or o.slot.get("tag") in ["banheiro", "rh", "pia"]:
 		return false
@@ -57,11 +61,16 @@ func weighted_partner(e: Employee, o: Employee, _now: float) -> float:
 	var row: Dictionary = e.relacoes.get(o.id, {})
 	var trust := float(row.get("confianca", 0.0))
 	var respect := float(row.get("respeito_profissional", 0.0))
-	return trust * 0.004 + respect * 0.002
+	var feeling := feelings.read(e, o)
+	if feeling.blocked or feeling.sympathy <= feelings.rules.hate:
+		return -2.0
+	return float(feeling.sympathy) + float(feeling.interest) * e.t("romantismo") + trust * 0.0015 + respect * 0.002
 
 
 func begin(e: Employee, o: Employee, day: int, now: float, company_project: String, stress: float) -> String:
 	var pair := _pair(e.id, o.id)
+	if e == o or e.gone() or o.gone() or e.relacoes.get(o.id, {}).get("blocked", false) or o.relacoes.get(e.id, {}).get("blocked", false):
+		return ""
 	if active.has(e.id) or now - float(_last_attempt.get(pair, -9999.0)) < RETRY_MINUTES:
 		return ""
 	_last_attempt[pair] = now
@@ -79,10 +88,10 @@ func begin(e: Employee, o: Employee, day: int, now: float, company_project: Stri
 		if e.doing("conversar"):
 			# A ficha exibe a ação específica sem alterar a receita global de conversa.
 			e.act = e.act.duplicate()
-			e.act["nome"] = _data[kind].activity
+			e.act["nome"] = peers.data[kind].activity if peers.data.has(kind) else _data[kind].activity
 		did_recall = false
 		e.mente.erase("peer_plan")
-		if kind == "support":
+		if kind in ["support", "peer_support"]:
 			e.mente.erase("check_in")
 		elif kind == "review":
 			e.mente["review_day"] = day
@@ -98,7 +107,7 @@ func begin(e: Employee, o: Employee, day: int, now: float, company_project: Stri
 	else:
 		topic = "a pausa no expediente"
 	var row: Dictionary = o.relacoes.get(e.id, {})
-	var receptive := o.v("estresse") < (0.66 + o.t("empatia") * 0.20) and float(row.get("confianca", 0.0)) > -45.0
+	var receptive: bool = feelings.read(o, e).sympathy > float(feelings.rules.hate) and o.v("estresse") < (0.66 + o.t("empatia") * 0.20) and float(row.get("confianca", 0.0)) > -45.0
 	if kind == "review":
 		receptive = receptive and o.v("energia") > 0.2 and float(o.rel(e.id).amizade) > -25.0
 	elif kind == "support":
@@ -106,6 +115,9 @@ func begin(e: Employee, o: Employee, day: int, now: float, company_project: Stri
 	var cue := "interesse" if receptive else "limite"
 	active[e.id] = {"started": now, "turn": 0, "next_at": now + 2.2, "other": o.id,
 		"kind": kind, "topic": topic, "recall": did_recall, "accepts": receptive, "cue": cue}
+	if peers.data.has(kind):
+		active[e.id].mood = peers.data[kind].mood
+		return peers.line(kind, "open", e, o)
 	if kind == "welcome":
 		return str(e.mente.identity.welcome)
 	return _line(kind, "open", o.apelido, topic)
@@ -115,6 +127,8 @@ func advance(e: Employee, o: Employee, day: int, now: float) -> Dictionary:
 	var current: Dictionary = active.get(e.id, {})
 	if current.is_empty() or current["other"] != o.id or now < float(current["next_at"]):
 		return {}
+	if peers.data.has(current.kind):
+		return _peer_turn(e, o, current, day, now)
 	var k := str(current["kind"]) if current["accepts"] else "boundary"
 	if current["turn"] == 0:
 		current["turn"] = 1
@@ -124,6 +138,36 @@ func advance(e: Employee, o: Employee, day: int, now: float) -> Dictionary:
 	_commit(e, o, current, day, now)
 	active.erase(e.id)
 	return response
+
+
+func _peer_turn(e: Employee, o: Employee, turn: Dictionary, day: int, now: float) -> Dictionary:
+	var kind: String = turn.kind
+	if turn.turn == 0:
+		turn.turn = 1
+		turn.next_at = now + 2.1
+		turn.reply = peers.response(e, o, kind)
+		turn.accepts = turn.reply == kind
+		turn.mood = peers.data[turn.reply].mood
+		return {"speaker": o.id, "line": peers.line(turn.reply, "answer", o, e), "closed": false}
+	var outcome: String = turn.reply
+	if kind in peers.ROMANCE and outcome == kind and peers.response(e, o, kind) != kind:
+		outcome = "withdrawn"
+	peers.commit(e, o, kind, outcome)
+	feelings.after_pair(e, o, outcome, runtime_day(day))
+	for who: Employee in [e, o]:
+		var other := o if who == e else e
+		var rows: Array = records.get(who.id, [])
+		var note := {"day":runtime_day(day), "other":other.id, "kind":kind, "topic":"", "outcome":outcome}
+		if outcome == "peer_support" and who == o:
+			note.kind = "support"
+			note.received = true
+		rows.append(note)
+		while rows.size() > HISTORY_LIMIT:
+			rows.pop_front()
+		records[who.id] = rows
+	completed += 1
+	active.erase(e.id)
+	return {"speaker":e.id, "line":peers.line(outcome, "close", e, o), "closed":true}
 
 
 func interrupted(eid: String) -> void:
@@ -182,6 +226,7 @@ func _commit(e: Employee, o: Employee, s: Dictionary, day: int, now: float) -> v
 		_change(o, e, "confianca", 0.7)
 		_change(o, e, "respeito_profissional", 0.3)
 		o.add("estresse", -0.3)
+	feelings.after_pair(e, o, kind if accepts else "declined", runtime_day(day))
 	for who: Employee in [e, o]:
 		var other := o if who == e else e
 		var list: Array = records.get(who.id, [])
@@ -267,30 +312,48 @@ func load_company(staff: Array[Employee]) -> void:
 		for other: String in d["ties"][id]:
 			if not identities.has(other):
 				continue
-			var row := e.rel(other)
-			for key: String in ["amizade","confianca","respeito_profissional"]:
-				var incoming: Variant = d["ties"][id][other].get(key)
-				if incoming is float or incoming is int:
-					row[key] = clampf(float(incoming), -100.0, 100.0)
+			var source: Variant = d["ties"][id][other]
+			if source is Dictionary:
+				feelings.restore_tie(e.rel(other), source)
+	var people: Variant = d.get("people", {})
+	if people is Dictionary:
+		for id: String in people:
+			if identities.has(id) and people[id] is Dictionary:
+				feelings.restore_person(identities[id], people[id], identities)
+		for e: Employee in staff:
+			if e.mente.has("peer_partner"):
+				var partner: Employee = identities.get(e.mente.peer_partner)
+				if partner == null or partner.mente.get("peer_partner") != e.id:
+					e.mente.erase("peer_partner")
+					if partner != null:
+						e.rel(partner.id).erase("stage")
 
 
 func save_company(staff: Array[Employee], day: int) -> bool:
 	if not _persist:
 		return false
 	var social_ties := {}
+	var people := {}
 	for e: Employee in staff:
+		var saved := feelings.save_person(e, day)
+		if not saved.is_empty():
+			people[e.id] = saved
+		# O limite das últimas 12 conversas não apaga a história de outros pares.
+		var known := {}
 		for memo: Dictionary in records.get(e.id, []):
-			var oid := str(memo["other"])
-			var row := e.rel(oid)
+			known[memo.other] = true
+		for id: String in e.relacoes:
+			var tie: Dictionary = e.relacoes[id]
+			if not known.has(id) and not tie.has("impressions") and not tie.has("boundary") and not tie.has("stage"):
+				continue
 			if not social_ties.has(e.id):
 				social_ties[e.id] = {}
-			social_ties[e.id][oid] = {"amizade": row["amizade"], "confianca": row.get("confianca",0.0),
-				"respeito_profissional": row.get("respeito_profissional",0.0)}
+			social_ties[e.id][id] = feelings.save_tie(tie, day)
 	var path := SAVE_ROOT + _company + ".json"
 	var f := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if f == null:
 		return false
 	f.store_string(JSON.stringify({"version": SAVE_VERSION, "company": _company, "sequence": runtime_day(day),
-		"memories": records, "ties": social_ties, "player_chats": player_chats}))
+		"memories": records, "ties": social_ties, "people": people, "player_chats": player_chats}))
 	f.close()
 	return DirAccess.rename_absolute(ProjectSettings.globalize_path(path + ".tmp"), ProjectSettings.globalize_path(path)) == OK

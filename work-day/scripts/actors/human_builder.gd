@@ -370,6 +370,9 @@ static func _look(p: Dictionary, j: Dictionary) -> Dictionary:
 	var skin := natural_skin(_c(p.get("pele", "#d9a582")))
 	var hair := _c(p.get("cabelo_cor", "#2b1d15"))
 	var lk := {
+		"beard_col": _c(p.barba_cor) if p.get("barba_cor", "") != "" else hair,
+		"streaks": _c(p.mechas_cor) if p.get("mechas_cor", "") != "" else hair,
+		"shirt_col": _c(p.get("cor_camisa", "#ecf0f1")),
 		"skin": skin, "hair": hair, "hair_style": p.get("cabelo", "curto"), "beard": p.get("barba", "nenhuma"),
 		"shoe_col": _c(p.get("cor_calcado", "#1c1c1c")), "hat": p.get("chapeu", ""), "glasses": _glasses_of(p), "cinto": p.get("cinto", false),
 		"coldre": p.get("coldre", p.get("blusa", "") == "farda"), "chinelo": p.get("chinelo", false), "fem": j["fem"] > 0.5,
@@ -935,7 +938,12 @@ static func accessories_on(o: MO, j: Dictionary, lk: Dictionary, g: Array, V: Pa
 		var tip: Vector3 = pts[8]
 		_blob(o, tip - Vector3(0, 0.006 * H, -0.002 * H), Vector3(0.0045, 0.006, 0.0022) * H, metal.lightened(0.15), M_METAL, [[PEITO, 1.0]], 3, 8)
 	# gravata: nó na gola e a lâmina descendo colada no peito
-	if "gravata" in acc:
+	if "gravata_borboleta" in acc:
+		var at := _front_at(V, torso, neck.y - 0.025 * H, 0.0, H)
+		if not at.is_finite():
+			at = front_neck - Vector3.UP * 0.015 * H
+		_bow_tie(o, at + Vector3.BACK * H * (0.013 if lk.get("blazer", false) else 0.009), H, lk.tie_col)
+	elif "gravata" in acc and not lk.get("blazer", false):
 		var tcol: Color = lk["tie_col"]
 		var tb := [[PEITO, 0.8], [PESCOCO, 0.2]]
 		var knot_y := neck.y - 0.022 * H
@@ -1024,6 +1032,27 @@ static func accessories_on(o: MO, j: Dictionary, lk: Dictionary, g: Array, V: Pa
 		var mid2 := cup.lerp(mouth, 0.5) + Vector3(0.012 * H, -0.004 * H, 0)
 		_tube(o, [cup, cup.lerp(mid2, 0.5), mid2, mid2.lerp(mouth, 0.5), mouth], 0.0018 * H, black, M_METAL, hb, 1.0, 6)
 		_blob(o, mouth, Vector3(0.004, 0.004, 0.005) * H, Color(0.15, 0.15, 0.16), M_CLOTH, hb, 3, 8)
+
+
+## Uma fita dobrada em cada lado do nó. A dobra recua na borda de
+## fora e cada aba tem duas pregas onde o tecido é apertado pelo nó.
+static func _bow_tie(o: MO, center: Vector3, h: float, color: Color) -> void:
+	var bw := [[PEITO, 0.84], [PESCOCO, 0.16]]
+	for s: int in [-1, 1]:
+		var rows := []
+		for step in 9:
+			var row := PackedInt32Array()
+			var angle := float(step) * PI * 0.25
+			var width := 0.5 - 0.5 * cos(angle)
+			for v in 7:
+				var y := float(v - 3) / 3.0
+				var lift := 0.0045 * sin(angle) + 0.0014 * cos(y * TAU) * (1.0 - width)
+				var offset := Vector3(s * (0.003 + 0.031 * width), y * (0.006 + 0.009 * width), lift)
+				var n := Vector3(-cos(angle) * s, 0, sin(angle)).normalized()
+				row.append(o.add(center + h * offset, n, color.darkened(0.23 * (1.0 - width)), M_CLOTH, Vector2(width * 0.052, y * 0.022), bw, true))
+			rows.append(row)
+		o.grid(rows, false)
+	_blob(o, center + Vector3.BACK * 0.002 * h, Vector3(0.007, 0.0095, 0.0065) * h, color.lightened(0.055), M_CLOTH, bw, 4, 10)
 
 
 static func _hat(o: MO, j: Dictionary, lk: Dictionary) -> void:

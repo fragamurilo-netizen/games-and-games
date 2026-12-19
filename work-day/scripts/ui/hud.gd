@@ -28,6 +28,7 @@ var speed_i := 1
 var _resume_speed := 1
 
 var _action := Label.new()
+var _action_hint := ""
 var _top: Label
 var _money: Label
 var _style: Label
@@ -60,11 +61,18 @@ var _day := Label.new()
 var _projects_panel: PanelContainer
 var _news_panel: PanelContainer
 var _projects_count := Label.new()
+var _project_name := Label.new()
+var _project_meter := ProgressBar.new()
+var _headline := Label.new()
+var _news_time := Label.new()
 var _project_rows: Array[Dictionary] = []
 var _feed_dirty := true
 var _action_group := "conversa"
 var _profile_tabs := TabBar.new()
 var _profile_title := Label.new()
+var _profile_job := Label.new()
+var _profile_salary := Label.new()
+var _profile_strip := Control.new()
 var _photos := preload("res://scripts/ui/staff_photo.gd").new()
 var _portrait: TextureRect
 var _profile_scroll: ScrollContainer
@@ -129,7 +137,7 @@ func _draw_clock() -> void:
 	var c := _dial.size * 0.5
 	var hours := sim.hour if sim != null else 0.0
 	_dial.draw_circle(c, 57, UI.WELL, true, -1, true)
-	_dial.draw_circle(c, 54, Color("597271"), true, -1, true)
+	_dial.draw_circle(c, 54, UI.GOLD, true, -1, true)
 	_dial.draw_circle(c, 51, UI.INK, true, -1, true)
 	_dial.draw_circle(c, 47, UI.PAPER, true, -1, true)
 	for i in 60:
@@ -146,12 +154,28 @@ func _draw_clock() -> void:
 	_dial.draw_circle(c, 2, UI.INK, true, -1, true)
 
 
+## O primeiro aro fica livre. O console encaixa por baixo dele e termina em chanfro.
+func _draw_console() -> void:
+	var w := _header.size.x
+	var h := _header.size.y
+	var points := PackedVector2Array([Vector2(59, 2), Vector2(w - 21, 2), Vector2(w, 23),
+		Vector2(w, h - 2), Vector2(59, h - 2)])
+	_header.draw_set_transform(Vector2(1, 4))
+	_header.draw_colored_polygon(points, Color("061316b0"))
+	_header.draw_set_transform(Vector2.ZERO)
+	_header.draw_colored_polygon(points, UI.INK)
+	_header.draw_line(Vector2(86, 3), Vector2(w - 21, 3), UI.GOLD, 3)
+	_header.draw_line(Vector2(w - 21, 3), Vector2(w - 1, 23), UI.VERMILION, 3, true)
+	_header.draw_line(Vector2(126, h - 56), Vector2(w - 12, h - 56), UI.LINE, 1)
+
+
 func _top_bar() -> void:
 	_root.add_child(_header)
 	_header.position = Vector2(20, 18)
-	_header.add_theme_stylebox_override("panel", UI.housing(12, 9))
+	_header.add_theme_stylebox_override("panel", UI.box(Color.TRANSPARENT, 0, Color.TRANSPARENT, 12, 5))
+	_header.draw.connect(_draw_console)
 	var machine := HBoxContainer.new()
-	machine.add_theme_constant_override("separation", 14)
+	machine.add_theme_constant_override("separation", 9)
 	_header.add_child(machine)
 	_dial.custom_minimum_size = Vector2(116, 116)
 	_dial.tooltip_text = "Relógio de ponto"
@@ -168,7 +192,7 @@ func _top_bar() -> void:
 	_clock.add_theme_font_override("font", UI.NUMBERS)
 	_clock.add_theme_font_size_override("font_size", 38)
 	_clock.add_theme_color_override("font_color", UI.PAPER)
-	_clock.add_theme_stylebox_override("normal", UI.box(UI.WELL, 3, Color("466669"), 9, 1))
+	_clock.add_theme_stylebox_override("normal", UI.box(Color.TRANSPARENT, 0, Color.TRANSPARENT, 3, 1))
 	_clock.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	display.add_child(_clock)
 	var stamp := VBoxContainer.new()
@@ -217,14 +241,15 @@ func _company_badge() -> void:
 	_root.add_child(_badge)
 	_badge.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_badge.offset_right = -20
-	_badge.offset_left = -434
 	_badge.offset_top = 18
 	_badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_badge.add_theme_stylebox_override("panel", UI.housing(9, 9))
+	_badge.add_theme_stylebox_override("panel", UI.housing(0, 0))
+	_badge.offset_left = -384
 	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 0)
 	_badge.add_child(column)
 	var paper := PanelContainer.new()
-	var ticket := UI.box(UI.PAPER, 4, Color.TRANSPARENT, 15, 7)
+	var ticket := UI.box(UI.PAPER, 0, Color.TRANSPARENT, 15, 7)
 	ticket.content_margin_right = 28
 	paper.add_theme_stylebox_override("panel", ticket)
 	paper.tooltip_text = "Caixa da empresa e sua reputação com a equipe"
@@ -277,7 +302,7 @@ func _company_badge() -> void:
 	for i in actions.get_child_count():
 		var key: Button = actions.get_child(i)
 		key.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		UI.key(key, i, captions[i], 54, 47, 32)
+		UI.key(key, i, captions[i], 54, 52, 31)
 
 
 func _symbol(parent: Control, glyph: int, tint: Color, px: int) -> void:
@@ -314,56 +339,106 @@ func _scroll(parent: Control, content: VBoxContainer) -> ScrollContainer:
 	return sc
 
 
+## O cabeçalho inteiro abre o histórico. Recolhido, mantém apenas a próxima entrega
+## ou a última notícia, sem reservar a altura da lista fora de uso.
 func _activity_card(caption: String, content: VBoxContainer, bottom: bool, width: int) -> PanelContainer:
 	var card := PanelContainer.new()
 	_root.add_child(card)
-	var shell := UI.housing(14, 11)
-	shell.bg_color = Color("10282df0")
-	shell.border_width_left = 4
-	shell.border_color = Color("3b6362")
+	var shell := UI.housing(0, 0)
+	shell.bg_color = Color("0b2025f4")
+	shell.border_width_bottom = 0
 	card.add_theme_stylebox_override("panel", shell)
 	card.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT if bottom else Control.PRESET_TOP_LEFT)
-	card.offset_left = 20
-	card.offset_right = 20 + width
+	card.offset_left = 32
+	card.offset_right = 32 + width
 	if bottom:
 		card.grow_vertical = Control.GROW_DIRECTION_BEGIN
 		card.offset_top = -18
 		card.offset_bottom = -18
 	else:
-		card.offset_top = 172
+		card.offset_top = 158
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
+	col.add_theme_constant_override("separation", 0)
 	card.add_child(col)
-	var head := HBoxContainer.new()
-	col.add_child(head)
-	_symbol(head, UI.Icon.NEWS if bottom else UI.Icon.PROJECTS, UI.VERMILION if bottom else UI.GOLD, 26)
-	var label := Label.new()
-	label.text = caption.to_upper()
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title(head, label, 22, UI.PAPER)
-	if not bottom:
-		_title(head, _projects_count, 21, UI.GOLD)
 	var toggle := Button.new()
-	toggle.custom_minimum_size.x = 36
-	toggle.add_theme_stylebox_override("normal", UI.box(Color.TRANSPARENT, 4, Color.TRANSPARENT, 4, 2))
-	toggle.add_theme_stylebox_override("hover", UI.box(UI.LINE, 4, Color.TRANSPARENT, 4, 2))
-	toggle.add_theme_stylebox_override("pressed", UI.box(UI.GOLD, 4, Color.TRANSPARENT, 4, 2))
+	toggle.name = "Historico" if bottom else "Prazos"
+	toggle.custom_minimum_size.y = 69 if bottom else 62
 	toggle.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	toggle.text = "−"
-	toggle.tooltip_text = "Recolher"
-	head.add_child(toggle)
-	var sc := _scroll(col, content)
-	# Limitar notícias e projetos evita que os blocos se sobreponham num dia cheio.
+	toggle.toggle_mode = true
+	toggle.tooltip_text = caption + " • Abrir lista"
+	toggle.accessibility_name = caption
+	for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
+		var strip := UI.box(UI.LINE if "hover" in state else Color.TRANSPARENT, 0)
+		strip.border_width_left = 4
+		strip.border_color = UI.VERMILION if bottom else UI.GOLD
+		toggle.add_theme_stylebox_override(state, strip)
+	col.add_child(toggle)
+	var head := HBoxContainer.new()
+	toggle.add_child(head)
+	head.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	head.offset_left = 14
+	head.offset_right = -32
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_symbol(head, UI.Icon.NEWS if bottom else UI.Icon.PROJECTS, UI.VERMILION if bottom else UI.GOLD, 25)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info.add_theme_constant_override("separation", 1)
+	head.add_child(info)
+	var line := HBoxContainer.new()
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info.add_child(line)
+	var title := Label.new()
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.text = caption.to_upper()
+	_title(line, title, 17, UI.SOFT)
+	var marker := _news_time if bottom else _projects_count
+	_title(line, marker, 17, UI.MINT)
+	var summary := _headline if bottom else _project_name
+	summary.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	if bottom:
+		summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		summary.max_lines_visible = 2
+		summary.add_theme_font_size_override("font_size", 17)
+	else:
+		summary.add_theme_font_override("font", UI.TITLE)
+		summary.add_theme_font_size_override("font_size", 21)
+	info.add_child(summary)
+	if not bottom:
+		_project_meter.custom_minimum_size.y = 4
+		_project_meter.show_percentage = false
+		_project_meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_child(_project_meter)
+	var inset := MarginContainer.new()
+	for edge: String in ["left", "right", "bottom"]:
+		inset.add_theme_constant_override("margin_" + edge, 14)
+	col.add_child(inset)
+	var sc := _scroll(inset, content)
+	inset.hide()
+	toggle.draw.connect(func() -> void:
+		var center := Vector2(toggle.size.x - 17, toggle.size.y * 0.5)
+		var dy := 3 if toggle.button_pressed == bottom else -3
+		toggle.draw_polyline(PackedVector2Array([center + Vector2(-5, -dy), center + Vector2(0, dy),
+			center + Vector2(5, -dy)]), UI.PAPER, 2, true))
 	var fit := func() -> void:
-		sc.custom_minimum_size.y = minf(content.get_combined_minimum_size().y, 144 if bottom else 355)
+		sc.custom_minimum_size.y = minf(content.get_combined_minimum_size().y, 205 if bottom else 350)
 		card.size.y = 0.0
 		if bottom:
 			card.position.y = _root.size.y - card.size.y - 18
 	content.minimum_size_changed.connect(fit)
-	toggle.pressed.connect(func() -> void:
-		sc.visible = not sc.visible
-		toggle.text = "−" if sc.visible else "+"
-		toggle.tooltip_text = "Recolher" if sc.visible else "Expandir"
+	toggle.toggled.connect(func(open: bool) -> void:
+		inset.visible = open
+		summary.visible = not open
+		if not bottom:
+			title.text = "PRAZOS" if open else caption.to_upper()
+			_project_meter.visible = not open and not _project_rows.is_empty()
+		toggle.custom_minimum_size.y = 44 if open else (69 if bottom else 62)
+		toggle.tooltip_text = caption + (" • Recolher" if open else " • Abrir lista")
+		if open:
+			sc.scroll_vertical = 0
+			inset.modulate.a = 0.25
+			inset.create_tween().tween_property(inset, "modulate:a", 1.0, 0.15)
 		fit.call_deferred())
 	return card
 
@@ -371,42 +446,81 @@ func _activity_card(caption: String, content: VBoxContainer, bottom: bool, width
 func _activity() -> void:
 	_projects = VBoxContainer.new()
 	_projects.add_theme_constant_override("separation", 15)
-	_projects_panel = _activity_card("Prazos", _projects, false, 414)
+	_projects_panel = _activity_card("Próximo prazo", _projects, false, 392)
 	_feed = VBoxContainer.new()
 	_feed.add_theme_constant_override("separation", 10)
-	_news_panel = _activity_card("Rádio corredor", _feed, true, 414)
+	_news_panel = _activity_card("Rádio corredor", _feed, true, 392)
 
 
 func _drawer(width: int, right: bool) -> VBoxContainer:
 	var panel := PanelContainer.new()
 	_root.add_child(panel)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE if right else Control.PRESET_LEFT_WIDE)
-	panel.offset_top = 184
+	panel.offset_top = 164
 	panel.offset_bottom = -18
 	panel.offset_left = -width - 18 if right else 18
 	panel.offset_right = -18 if right else 18 + width
 	panel.hide()
+	UI.drawer(panel, right)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 14)
 	panel.add_child(box)
 	return box
 
 
+## Ficha de pessoal datilografada. O padrão na margem identifica esta pessoa.
+func _draw_identification() -> void:
+	var code := selected_id.hash()
+	var x := 0.0
+	for i in 25:
+		var w := 1.0 + float((code >> i) & 1) * 2.0
+		_profile_strip.draw_rect(Rect2(x, 0, w, 11), UI.INK)
+		x += w + 2.0
+	_profile_strip.draw_dashed_line(Vector2(x + 9, 5), Vector2(_profile_strip.size.x, 5), Color("a79d83"), 1, 4)
+
+
 func _people() -> void:
-	var profile := _drawer(470, true)
+	var profile := _drawer(464, true)
 	_panel = profile.get_parent()
+	var badge := PanelContainer.new()
+	profile.add_child(badge)
+	badge.add_theme_stylebox_override("panel", UI.box(UI.PAPER, 0, Color.TRANSPARENT, 10, 10))
 	var head := HBoxContainer.new()
-	profile.add_child(head)
+	head.add_theme_constant_override("separation", 14)
+	badge.add_child(head)
 	add_child(_photos)
-	_portrait = _photos.frame(head)
-	_profile_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_profile_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_portrait = _photos.frame(head, 111)
+	(_portrait.get_parent() as Control).add_theme_stylebox_override("panel", UI.box(UI.INK, 0, Color.TRANSPARENT, 1, 1))
+	var details := VBoxContainer.new()
+	details.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	details.add_theme_constant_override("separation", 1)
+	head.add_child(details)
+	_profile_strip.custom_minimum_size.y = 14
+	_profile_strip.draw.connect(_draw_identification)
+	details.add_child(_profile_strip)
 	_profile_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_title(head, _profile_title, 28, UI.PAPER)
+	_title(details, _profile_title, 30, UI.INK)
+	_profile_job.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_profile_job.add_theme_color_override("font_color", Color("904327"))
+	details.add_child(_profile_job)
+	_profile_salary.add_theme_font_size_override("font_size", 16)
+	_profile_salary.add_theme_color_override("font_color", Color("345151"))
+	details.add_child(_profile_salary)
 	var close := _button(head, "×", func() -> void: select_request.emit(""), "Fechar ficha (Esc)")
 	close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	close.custom_minimum_size = Vector2(42, 42)
-	close.add_theme_font_size_override("font_size", 23)
+	close.custom_minimum_size = Vector2(36, 36)
+	close.add_theme_font_size_override("font_size", 25)
+	close.add_theme_stylebox_override("normal", UI.box(Color.TRANSPARENT, 0, Color.TRANSPARENT, 0, 0))
+	close.add_theme_stylebox_override("hover", UI.box(UI.GOLD, 0, Color.TRANSPARENT, 0, 0))
+	close.add_theme_color_override("font_color", UI.INK)
+	close.add_theme_color_override("font_hover_color", UI.INK)
+	_profile_tabs.tab_alignment = TabBar.ALIGNMENT_CENTER
+	_profile_tabs.add_theme_font_override("font", UI.TITLE)
+	_profile_tabs.add_theme_font_size_override("font_size", 22)
+	_profile_tabs.add_theme_stylebox_override("tab_selected", UI.box(UI.GOLD, 0, Color.TRANSPARENT, 36, 5))
+	for state: String in ["tab_unselected", "tab_hovered"]:
+		_profile_tabs.add_theme_stylebox_override(state, UI.box(UI.LINE if state == "tab_hovered" else UI.WELL, 0, Color.TRANSPARENT, 36, 5))
 	profile.add_child(_profile_tabs)
 	for title: String in ["Ações", "Estado", "Perfil"]:
 		_profile_tabs.add_tab(title)
@@ -420,7 +534,7 @@ func _people() -> void:
 	var summary := HBoxContainer.new()
 	people.add_child(summary)
 	_team_count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title(summary, _team_count, 26, UI.PAPER)
+	_title(summary, _team_count, 30, UI.PAPER)
 	_button(summary, "Fechar", _close_team)
 	var filters := HBoxContainer.new()
 	people.add_child(filters)
@@ -446,17 +560,24 @@ func _prompts() -> void:
 	center.offset_top = -135
 	center.offset_bottom = -82
 	center.add_child(_action)
-	_action.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_action.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_action.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_action.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var hint := UI.box(UI.PAPER, 4, UI.VERMILION, 18, 10)
-	hint.border_width_left = 6
+	var hint := UI.box(UI.PAPER, 1, UI.VERMILION, 18, 10)
+	hint.set_border_width_all(0)
+	hint.border_width_left = 5
 	hint.shadow_size = 4
 	hint.shadow_offset = Vector2(0, 4)
 	hint.shadow_color = Color("03111172")
 	_action.add_theme_stylebox_override("normal", hint)
 	_action.add_theme_font_size_override("font_size", 19)
 	_action.add_theme_color_override("font_color", UI.INK)
+	_action.draw.connect(func() -> void:
+		if _action_hint.begins_with("E    "):
+			var y := (_action.size.y - 29) * 0.5
+			_action.draw_rect(Rect2(15, y + 3, 32, 29), Color("ae9e7b"))
+			_action.draw_rect(Rect2(15, y, 32, 29), UI.INK)
+			_action.draw_string(UI.TITLE, Vector2(15, y + 22), "E", HORIZONTAL_ALIGNMENT_CENTER, 32, 21, UI.GOLD))
 	_action.hide()
 	_root.add_child(_shade)
 	_shade.color = Color("060e19b0")
@@ -589,7 +710,14 @@ func _label(text: String, size := 15, col := Color(0.9, 0.92, 0.95), wrap := tru
 
 
 func _fill_projects() -> void:
-	_projects_count.text = "%d" % sim.projects.size()
+	var soonest: Dictionary = {}
+	for p: Dictionary in sim.projects:
+		if soonest.is_empty() or p.prazo_dia < soonest.prazo_dia:
+			soonest = p
+	_project_meter.visible = _project_name.visible and not soonest.is_empty()
+	if soonest.is_empty():
+		_projects_count.text = ""
+		_project_name.text = "Sem entregas pendentes"
 	# Atualizar somente os valores evita recriar barras, fontes e estilos a cada meio segundo.
 	if _project_rows.size() != sim.projects.size():
 		_clear(_projects)
@@ -631,6 +759,11 @@ func _fill_projects() -> void:
 		pb.max_value = float(p.pontos)
 		pb.value = float(p.feito)
 		row.percent.text = "%d%%" % floori(pb.ratio * 100)
+		if is_same(p, soonest):
+			_project_name.text = p.nome
+			_projects_count.text = "%s   /   %s" % [due, row.percent.text]
+			_projects_count.add_theme_color_override("font_color", accent)
+			_project_meter.value = pb.ratio * 100.0
 
 
 func _fill_feed() -> void:
@@ -641,6 +774,10 @@ func _fill_feed() -> void:
 	_news_panel.visible = not sim.log.is_empty() and not _team.visible
 	for i in mini(12, sim.log.size()):
 		var it: Dictionary = sim.log[i]
+		if i == 0:
+			_headline.text = it.texto
+			_headline.add_theme_color_override("font_color", KIND_COL.get(it.tipo, UI.TEXT))
+			_news_time.text = it.hora
 		var row := HBoxContainer.new()
 		_feed.add_child(row)
 		var time := _label(it.hora, 15, UI.MINT, false)
@@ -656,6 +793,7 @@ func _fill_feed() -> void:
 func show_person(id: String) -> void:
 	if selected_id != id and id != "":
 		_action_group = "conversa"
+		set_meta("relationship_target", "")
 		_profile_scroll.scroll_vertical = 0
 		_profile_tabs.current_tab = 0
 	selected_id = id
@@ -680,11 +818,14 @@ func _bar(name: String, v: float, good_high := true) -> HBoxContainer:
 	pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var f := StyleBoxFlat.new()
 	var good := v if good_high else 1.0 - v
-	f.bg_color = Color(0.9, 0.35, 0.3).lerp(Color(0.35, 0.85, 0.45), good)
-	f.set_corner_radius_all(3)
+	f.bg_color = UI.RED if good < 0.35 else (UI.GOLD if good < 0.62 else UI.MINT)
+	pb.draw.connect(func() -> void:
+		for i in range(1, 10):
+			pb.draw_rect(Rect2(roundf(i * pb.size.x / 10.0), 0, 2, pb.size.y), UI.INK))
 	pb.add_theme_stylebox_override("fill", f)
 	hb.add_child(pb)
 	var number := _label("%d%%" % roundi(100 * v), 16, UI.TEXT, false)
+	number.add_theme_font_override("font", UI.NUMBERS)
 	number.custom_minimum_size.x = 51
 	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hb.add_child(number)
@@ -699,8 +840,9 @@ func _fill_panel(force: bool) -> void:
 	# só remonta se algo visível mudou (para não piscar os botões)
 	var sig := "%s|%d|%d|%d|%s|%s|%d|%s|%d|%d|%s" % [e.id, int(e.v("humor") * 20), int(e.v("simpatia") * 20), e.capitulos_vistos,
 		e.status, e.act.get("id", ""), e.segredos_conhecidos.size(), str(sim.boss["task"].has("acao")), int(sim.abs_min / 30.0),
-		e.conhecidos.size(), e.nome + e.cargo]
+		e.conhecidos.size(), e.nome + e.cargo + str(e.salario) + str(e.idade)]
 	sig += str(sim.boss.task.get("service", "")) + str(e.ocupado_chefe)
+	sig += "|" + str(e.mente.get("bond_version", 0)) + "|" + str(e.talking)
 	if _profile_tabs.current_tab == 1:
 		for key: String in ["energia", "estresse", "motivacao", "satisfacao", "respeito", "medo"]:
 			sig += "/%d" % roundi(e.v(key) * 100)
@@ -713,7 +855,9 @@ func _fill_panel(force: bool) -> void:
 	_panel_sig = sig
 	_clear(_panel_box)
 	_profile_title.text = e.nome
-	_panel_box.add_child(_label("%s · %d anos · R$ %s/mês" % [e.cargo, e.idade, OfficeSim._money(e.salario)], 17, UI.SOFT))
+	_profile_job.text = e.cargo
+	_profile_salary.text = "%d anos   /   R$ %s por mês" % [e.idade, OfficeSim._money(e.salario)]
+	_profile_strip.queue_redraw()
 	var doing := "em casa"
 	if e.gone():
 		doing = "não trabalha mais aqui"
@@ -725,7 +869,10 @@ func _fill_panel(force: bool) -> void:
 		doing = "falando com você"
 	elif not e.act.is_empty():
 		doing = str(e.act.get("nome", e.act.get("id", ""))).to_lower()
-	_panel_box.add_child(_label("Agora  ·  %s  ·  %s" % [doing, e.feeling_word()], 17, UI.MINT))
+	var current := HBoxContainer.new()
+	_panel_box.add_child(current)
+	_symbol(current, UI.Icon.OBSERVE, UI.MINT, 20)
+	current.add_child(_label("%s   /   %s" % [doing.left(1).to_upper() + doing.substr(1), e.feeling_word()], 17, UI.MINT))
 	match _profile_tabs.current_tab:
 		0: _person_actions(e)
 		1: _person_stats(e)
@@ -743,7 +890,7 @@ func _person_actions(e: Employee) -> void:
 		var workstation := _button(tools, "", func() -> void: desk_request.emit(e.mesa))
 		UI.key(workstation, UI.Icon.COMPUTER, "Ver computador e objetos da mesa", 44, 44, 27)
 	if e.present() and not e.gone():
-		var chat := _button(tools, "Conversar por texto", func() -> void: chat_request.emit(e.id), "Chegue perto da pessoa em uma área comum.")
+		var chat := _button(tools, "Conversar por texto", func() -> void: chat_request.emit(e.id), "O chefe se aproxima antes de abrir a conversa.")
 		chat.icon = UI.icon(UI.Icon.NEWS)
 		chat.add_theme_constant_override("icon_max_width", 24)
 		chat.add_theme_color_override("icon_normal_color", UI.INK)
@@ -752,8 +899,11 @@ func _person_actions(e: Employee) -> void:
 		UI.primary(chat)
 	# ações
 	if e.present() and e.status != "saindo":
+		preload("res://scripts/ui/relationship_actions.gd").build(self, _panel_box, e)
 		var by_group: Dictionary = {}
 		for a: Dictionary in DB.boss_actions.values():
+			if sim.bonds.handles(a.id):
+				continue
 			var g := str(a.get("grupo", "conversa"))
 			if not by_group.has(g):
 				by_group[g] = []
@@ -793,7 +943,11 @@ func _action_section(group: String, options: VBoxContainer) -> void:
 	toggle.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	toggle.add_theme_font_size_override("font_size", 22)
 	toggle.add_theme_font_override("font", UI.TITLE)
-	toggle.add_theme_stylebox_override("normal", UI.box(UI.WELL, 4, Color.TRANSPARENT, 12, 5))
+	var rule := UI.box(Color.TRANSPARENT, 0, Color.TRANSPARENT, 5, 4)
+	rule.border_color = UI.LINE
+	rule.border_width_bottom = 1
+	toggle.add_theme_stylebox_override("normal", rule)
+	toggle.add_theme_stylebox_override("hover", UI.box(UI.LINE, 0, Color.TRANSPARENT, 5, 4))
 	toggle.add_theme_color_override("font_color", UI.GOLD if _action_group == group else UI.PAPER)
 	toggle.text = ("−    " if _action_group == group else "+    ") + GROUPS[group].to_upper()
 	toggle.pressed.connect(func() -> void:
@@ -804,15 +958,29 @@ func _action_section(group: String, options: VBoxContainer) -> void:
 	_panel_box.add_child(options)
 
 
+func _profile_heading(caption: String) -> void:
+	var row := HBoxContainer.new()
+	_panel_box.add_child(row)
+	var title := _label(caption.to_upper(), 20, UI.GOLD, false)
+	title.add_theme_font_override("font", UI.TITLE)
+	row.add_child(title)
+	var line := ColorRect.new()
+	line.color = UI.LINE
+	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.custom_minimum_size.y = 1
+	row.add_child(line)
+
+
 func _person_stats(e: Employee) -> void:
-	_panel_box.add_child(_label("Bem-estar e desempenho", 18, UI.GOLD))
+	_profile_heading("Bem-estar e desempenho")
 	_panel_box.add_child(_bar("Humor", e.v("humor")))
 	_panel_box.add_child(_bar("Estresse", e.v("estresse"), false))
 	_panel_box.add_child(_bar("Energia", e.v("energia")))
 	_panel_box.add_child(_bar("Motivação", e.v("motivacao")))
 	_panel_box.add_child(_bar("Satisfação", e.v("satisfacao")))
 	_panel_box.add_child(_bar("Habilidade", e.habilidade))
-	_panel_box.add_child(_label("Relação com você", 18, UI.GOLD))
+	_profile_heading("Relação com você")
 	_panel_box.add_child(_bar("Gosta de você", e.v("simpatia")))
 	_panel_box.add_child(_bar("Respeita você", e.v("respeito")))
 	_panel_box.add_child(_bar("Medo de você", e.v("medo"), false))
@@ -822,25 +990,27 @@ func _person_profile(e: Employee, personality: Dictionary) -> void:
 	# O mesmo perfil que orienta as escolhas da pessoa durante o turno.
 	var notes := PanelContainer.new()
 	notes.name = "EstiloDeTrabalho"
-	var paper := UI.box(UI.PAPER, 3, UI.VERMILION, 15, 12)
+	var paper := UI.box(UI.WELL, 0, UI.VERMILION, 15, 12)
 	paper.set_border_width_all(0)
-	paper.border_width_left = 6
+	paper.border_width_left = 4
 	notes.add_theme_stylebox_override("panel", paper)
 	_panel_box.add_child(notes)
 	var details := VBoxContainer.new()
 	notes.add_child(details)
-	var title := _label(personality.title, 23, UI.INK)
+	var title := _label(personality.title, 24, UI.PAPER)
 	title.add_theme_font_override("font", UI.TITLE)
 	details.add_child(title)
-	details.add_child(_label(personality.goal, 18, UI.INK))
-	details.add_child(_label(personality.approach, 17, Color("334b4e")))
+	details.add_child(_label(personality.goal, 18, UI.TEXT))
+	details.add_child(_label(personality.approach, 17, UI.SOFT))
 	var habit := HBoxContainer.new()
 	details.add_child(habit)
-	_symbol(habit, UI.Icon.PLAN, UI.INK, 21)
-	habit.add_child(_label(personality.routine, 17, UI.INK))
-	_panel_box.add_child(_label("Neste momento", 18, UI.GOLD))
+	_symbol(habit, UI.Icon.PLAN, UI.MINT, 21)
+	habit.add_child(_label(personality.routine, 17, UI.MINT))
+	_profile_heading("Neste momento")
 	_panel_box.add_child(_label(personality.reason, 17, UI.TEXT))
-	_panel_box.add_child(_label("Jeito", 18, UI.GOLD))
+	_profile_heading("Relações")
+	preload("res://scripts/ui/feelings_panel.gd").build(self, _panel_box, e)
+	_profile_heading("Jeito")
 	var words: Array = []
 	for t: String in DB.traits:
 		var v := e.t(t)
@@ -851,7 +1021,7 @@ func _person_profile(e: Employee, personality: Dictionary) -> void:
 			words.append(e.g(str(td.get("baixo", t))))
 	_panel_box.add_child(_label(", ".join(PackedStringArray(words)) if not words.is_empty() else e.g("equilibrado(a)"), 14))
 	# vida fora daqui: o RH sabe o básico, o resto você descobre conversando
-	_panel_box.add_child(_label("Quem é", 16, Color(1, 0.82, 0.4)))
+	_profile_heading("Quem é")
 	var all_facts := e.life_facts(true)
 	var shown := 0
 	for f: Array in all_facts:
@@ -866,13 +1036,13 @@ func _person_profile(e: Employee, personality: Dictionary) -> void:
 		_panel_box.add_child(_label("• Usa " + ", ".join(PackedStringArray(names)), 13, Color(0.7, 0.75, 0.8)))
 	var missing := all_facts.size() - shown
 	if missing > 0:
-		_panel_box.add_child(_label("Você ainda não sabe %d %s da vida %s. Pergunte." % [missing, "coisa" if missing == 1 else "coisas", "dela" if e.sexo == "f" else "dele"], 13, Color(0.55, 0.6, 0.66)))
-	_panel_box.add_child(_label("História", 16, Color(1, 0.82, 0.4)))
+		_panel_box.add_child(_label("Você ainda não sabe %d %s da vida %s. Pergunte." % [missing, "coisa" if missing == 1 else "coisas", "dela" if e.sexo == "f" else "dele"], 13, UI.SOFT))
+	_profile_heading("História")
 	_panel_box.add_child(_label(e.historia, 14))
 	for i in e.capitulos_vistos:
 		_panel_box.add_child(_label("• " + str(e.capitulos[i]["texto"]), 14, Color(0.6, 0.85, 1.0)))
 	if e.capitulos_vistos < e.capitulos.size():
-		_panel_box.add_child(_label("Tem mais para contar, se confiar em você.", 13, Color(0.55, 0.6, 0.66)))
+		_panel_box.add_child(_label("Tem mais para contar, se confiar em você.", 13, UI.SOFT))
 	var known: Array = []
 	for s: Dictionary in e.segredos:
 		if str(s["id"]) in e.segredos_conhecidos:
@@ -882,39 +1052,14 @@ func _person_profile(e: Employee, personality: Dictionary) -> void:
 		for s: Dictionary in known:
 			var done := str(s["id"]) in e.segredos_resolvidos
 			_panel_box.add_child(_label("• %s%s" % [s["texto"], " (confessou)" if done else ""], 14, Color(0.85, 0.7, 1.0)))
-	# relações
-	var rels: Array = []
-	for k: String in e.relacoes:
-		var o: Employee = sim.by_id.get(k)
-		if o == null or o.gone():
-			continue
-		var r: Dictionary = e.relacoes[k]
-		rels.append([absf(float(r["amizade"])) + float(r["atracao"]) * 1.5, o, r])
-	rels.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
-	if not rels.is_empty():
-		_panel_box.add_child(_label("Relações", 16, Color(1, 0.82, 0.4)))
-		for i in mini(5, rels.size()):
-			var o: Employee = rels[i][1]
-			var r: Dictionary = rels[i][2]
-			var am := float(r["amizade"])
-			var w := "melhor amigo(a)" if am > 60 else ("amigo(a)" if am > 25 else ("não suporta" if am < -45 else ("não vai com a cara" if am < -15 else "colega")))
-			if float(r["atracao"]) > 45:
-				w += ", gosta de %s" % ("dela" if o.sexo == "f" else "dele")
-			var bt := Button.new()
-			bt.text = "%s: %s" % [o.apelido, OfficeSim.gtext(w, e.sexo == "f")]
-			bt.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			var oid := o.id
-			bt.pressed.connect(func() -> void: select_request.emit(oid))
-			_panel_box.add_child(bt)
-	if e.caso:
-		_panel_box.add_child(_label("Vocês estão tendo um caso.", 14, Color(1, 0.6, 0.85)))
 	if not e.memoria.is_empty():
-		_panel_box.add_child(_label("Lembra de", 16, Color(1, 0.82, 0.4)))
+		_profile_heading("Lembra de")
 		for i in mini(5, e.memoria.size()):
 			_panel_box.add_child(_label("Dia %d: %s" % [e.memoria[i]["dia"], e.memoria[i]["texto"]], 13, Color(0.75, 0.78, 0.82)))
 
 
 func roster_changed() -> void:
+	_panel_sig = ""
 	_team_sig = ""
 	if _team.visible:
 		_fill_team()
@@ -967,7 +1112,7 @@ func _fill_team() -> void:
 		return
 	_team_sig = sig
 	_clear(_team_box)
-	_team_count.text = "Equipe    %d de %d" % [list.size(), total]
+	_team_count.text = "EQUIPE    %d / %d" % [list.size(), total]
 	if list.is_empty():
 		_team_box.add_child(_label("Ninguém encontrado. Altere a busca ou o filtro.", 17, UI.SOFT))
 	for e: Employee in list:
@@ -1108,10 +1253,17 @@ func show_report(r: Dictionary) -> void:
 
 
 func show_action(text: String) -> void:
-	if text == _action.text:
+	if text == _action_hint:
 		return
-	_action.text = text
+	_action_hint = text
+	_action.accessibility_name = text
+	var direct := text.begins_with("E    ")
+	var hint := _action.get_theme_stylebox("normal").duplicate() as StyleBoxFlat
+	hint.content_margin_left = 59 if direct else 18
+	_action.add_theme_stylebox_override("normal", hint)
+	_action.text = text.trim_prefix("E    ")
 	_action.visible = not text.is_empty()
+	_action.queue_redraw()
 
 
 func modal_open() -> bool:

@@ -35,7 +35,14 @@ func update(w: Worker, state: Dictionary, real_dt: float) -> void:
 	var a := w.anim
 	if sim == null or a == null:
 		return
-	var to := _look_target(w, real_dt)
+	var meeting := w.chat_performance
+	if meeting.is_empty() and state.talking:
+		meeting = sim.encounter("boss" if w.is_boss else w.emp.id)
+	if state.moving or not sim.pending_event.is_empty():
+		meeting = {}
+	if not meeting.is_empty() or a.encounter.weight > 0.0:
+		a.encounter.sample(w, meeting, real_dt)
+	var to: Vector3 = meeting.position if not meeting.is_empty() else _look_target(w, real_dt)
 	var cue := _active_cue(w) if not bool(state.get("moving", false)) else {}
 	if cue.is_empty() and not bool(state.get("moving", false)) and sim.pending_event.is_empty() and not to.is_finite():
 		cue = _observed_cue(w, real_dt)
@@ -49,7 +56,7 @@ func update(w: Worker, state: Dictionary, real_dt: float) -> void:
 			attending = false
 		else:
 			angle = clampf(angle_difference(w._yaw, atan2(vec.x, vec.z)), -0.72, 0.72)
-	var speak := _line_active(w, str(state.get("fala", "")))
+	var speak: bool = meeting.speaking if not meeting.is_empty() else _line_active(w, str(state.get("fala", "")))
 	var f := 1.0 - exp(-11.0 * maxf(real_dt, 0.0))
 	_attention = lerpf(_attention, angle if attending else 0.0, f)
 	_speak_mix = lerpf(_speak_mix, 1.0 if attending and speak else 0.0, f)
@@ -68,6 +75,8 @@ func update(w: Worker, state: Dictionary, real_dt: float) -> void:
 			sipping = sin(clampf(1.0 - time_left, 0.01, 0.99) * PI)
 	a.office_cup_sip = sipping
 	a.office_cup = owns_cup(w) or sipping > 0.0
+	if a.encounter.weight > 0.0 and a.face_on:
+		a.encounter.expression(a)
 
 
 # O relógio da simulação para durante a escolha. Só o gesto usa tempo de tela.

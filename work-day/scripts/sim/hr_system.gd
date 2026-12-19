@@ -382,6 +382,7 @@ func _hire(c: Dictionary) -> Employee:
 	var t: Dictionary = DB.cfg("tempo", {})
 	e.chegada_h = float(t.get("inicio", 9.0)) - 0.3
 	e.saida_h = float(t.get("fim", 18.0))
+	sim.social.feelings.introduce(e, sim.staff)
 	sim._add(e)
 	admissions[e.id] = sim.day
 	c["status"] = "empregado"

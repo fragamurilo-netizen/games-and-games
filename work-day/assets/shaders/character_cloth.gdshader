@@ -21,13 +21,22 @@ varying float sleeve_edge;
 // Coordenadas da peça em repouso. Para calça e sapato CUSTOM1.x é zero.
 varying vec4 panel;
 varying vec4 trim;
+varying flat vec3 dye;
+varying flat int print_id;
+varying flat float print_scale;
+#include "res://assets/shaders/character_print.gdshaderinc"
 
 void vertex() {
 	tuv = UV2;
 	sleeve_edge = UV.y + 1.0;
 	fabric = int(UV.x + 0.5);
 	panel = CUSTOM0;
-	trim = CUSTOM1;
+	int code = int(CUSTOM1.x + 0.5);
+	trim = vec4(float(code & 7), CUSTOM1.y, float((code >> 6) & 1), float((code >> 7) & 1));
+	print_id = (code >> 3) & 7;
+	print_scale = clamp(CUSTOM1.a, 0.1, 8.0);
+	int rgb = int(CUSTOM1.z);
+	dye = pow(vec3(float(rgb >> 16), float((rgb >> 8) & 255), float(rgb & 255)) / 255.0, vec3(2.2));
 }
 
 // Linha fina com perda gradual de contraste quando fica menor que um pixel.
@@ -45,7 +54,7 @@ float tailoring(vec4 coord, vec4 model, vec3 aa) {
 	result -= 0.26 * seam(edge - width, 0.0009, aa.z);
 	result += 0.14 * seam(edge - width + 0.0027, 0.00065, aa.z);
 	float front = smoothstep(0.006, 0.030, coord.z) * (1.0 - model.y);
-	if (model.x > 1.5 && front > 0.0) {
+	if (model.x > 1.5 && model.x < 5.5 && front > 0.0) {
 		float placket = smoothstep(0.032, 0.07, y);
 		if (model.x < 2.5) {
 			placket *= 1.0 - smoothstep(0.106, 0.11, y);
@@ -80,16 +89,28 @@ void fragment() {
 	vec4 t = texture(tex, tuv);
 	float aa = max(0.0005, fwidth(sleeve_edge));
 	vec3 stitch_pixel = max(fwidth(panel.xyw) * 0.65, vec3(0.00012));
+	vec2 laid_out = vec2(panel.x * 0.18 + panel.z * 0.11, panel.y * 1.7 - 1.43);
+	float print_pixel = max(0.0001, length(fwidth(laid_out)));
 	if (t.a < 0.4 || sleeve_edge < 0.0) {
 		discard;
 	}
 	vec3 tint = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
+	if (print_id != 0) {
+		tint = pattern(print_id, laid_out, print_scale, tint, dye, print_pixel, 1.7);
+	}
 	float mode = COLOR.a;
 	float ratio = t.r * 2.0;          // desenho do tecido em volta da média da região
 	float ao = mix(0.35, 1.0, t.g);   // dobras e costuras
 	float lum = t.b;                  // brilho original
 	vec3 c;
-	if (mode < 0.25) {
+	if (trim.x > 6.5) {
+		// A gravata ocupa a ponta da ilha da camisa. As listras originais
+		// funcionam como relevo acetinado sobre a cor escolhida.
+		float tie = smoothstep(0.075, 0.093, tuv.y) * (1.0 - smoothstep(0.18, 0.19, tuv.y)) * (1.0 - smoothstep(0.37, 0.66, lum));
+		c = mix(tint, dye, tie) * mix(1.0, ratio, 0.25);
+	} else if (trim.x > 5.5) {
+		c = tint * pow(max(0.1, ratio), 1.12);
+	} else if (mode < 0.25) {
 		// cor lisa: só um pouco do desenho (trama), as dobras inteiras
 		c = tint * mix(1.0, ratio, 0.05);
 	} else if (mode < 0.75) {
@@ -103,7 +124,7 @@ void fragment() {
 	float hem = 1.0 - smoothstep(0.012 - aa, 0.012 + aa, sleeve_edge);
 	float stitch = (1.0 - smoothstep(0.0005, 0.0015 + aa, abs(sleeve_edge - 0.01))) * (1.0 - smoothstep(0.001, 0.006, aa));
 	ALBEDO = c * mix(1.0, ao, 0.25) * (1.0 - 0.09 * hem - 0.2 * stitch);
-	if (trim.x > 0.5) {
+	if (trim.x > 0.5 && trim.x < 6.5) {
 		ALBEDO *= tailoring(panel, trim, stitch_pixel);
 	}
 	AO = ao;

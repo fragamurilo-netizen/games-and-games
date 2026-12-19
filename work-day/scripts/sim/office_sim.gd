@@ -5,6 +5,7 @@ extends RefCounted
 ## pontos para os projetos, reagindo ao chefe, eventos com escolhas, dinheiro e o fechamento do
 ## dia. O Game desenha e o HUD mostra; testes rodam isto headless (tools/sim_test.gd).
 
+signal chat_reached(id: String)
 signal staff_left(id: String)
 signal feed(text: String, kind: String, who: String)
 signal event_ready(ev: Dictionary)
@@ -50,6 +51,7 @@ var _arrived_today: Dictionary = {}
 var _departed_today: Dictionary = {}
 var hr := HrSystem.new()
 var social := OfficeSocial.new()
+var bonds := preload("res://scripts/sim/workplace_bonds.gd").new()
 var perception := OfficePerception.new()
 var ai := NpcAI.new()          # cérebro e fala dos NPCs (scripts/ai)
 var coffee_order: Dictionary = {}
@@ -62,7 +64,7 @@ const COFFEE_REACH := 1.65
 
 # ------------------------------------------------------------------ início
 
-func setup(company_id: String, boss_sex := "m", seed := 0, persist_social := false) -> void:
+func setup(company_id: String, boss_sex := "m", seed := 0, persist_social := false, appearance := {}) -> void:
 	rng.seed = seed if seed != 0 else int(Time.get_unix_time_from_system())
 	_event_rng.seed = hash("eventos|" + str(rng.seed) + "|" + company_id)
 	for ev: Dictionary in DB.events.values():
@@ -87,7 +89,7 @@ func setup(company_id: String, boss_sex := "m", seed := 0, persist_social := fal
 	social.setup(str(company["id"]), int(rng.seed), persist_social)
 	social.load_company(staff)
 	money = float(company.get("dinheiro_inicial", 100000))
-	var cfg_boss: Dictionary = DB.cfg("chefe." + boss_sex, {})
+	var cfg_boss: Dictionary = DB.cfg("chefe." + boss_sex, {}) if appearance.is_empty() else appearance
 	var chair := layout.slot_of_owner("mesa_chefe", "chefe")
 	boss = {"sexo": boss_sex, "aparencia": cfg_boss.duplicate(), "pos": chair.get("pos", layout.entrance_in),
 		"yaw": chair.get("yaw", 0.0), "pose": "sentado_mesa", "moving": false, "path": PackedVector3Array(), "path_i": 0,
@@ -95,6 +97,11 @@ func setup(company_id: String, boss_sex := "m", seed := 0, persist_social := fal
 		"coffee": {}, "coffee_consumed": 0, "coffee_sip_until": -1.0}
 	for k in 2:
 		projects.append(_new_project(true))
+	bonds.setup(self)
+	social.peers.setup(self)
+	social.feelings.setup(self)
+	for i in staff.size():
+		social.feelings.introduce(staff[i], staff.slice(0, i))
 	hr.setup(self)
 	ai.setup(self)
 	_start_day(true)
@@ -167,7 +174,7 @@ func _ctx(e: Employee) -> Dictionary:
 	c["amigos"] = 1.0 if _best_partner(e) != null else 0.0
 	c["crush"] = 0.0
 	for o in staff:
-		if o != e and o.present() and float(e.rel(o.id)["atracao"]) > 45.0 and o.pos.distance_to(e.pos) < 12.0:
+		if o != e and o.present() and float(e.rel(o.id)["atracao"]) > 25.0 and o.pos.distance_to(e.pos) < 12.0 and social.feelings.read(e, o).interest >= social.feelings.rules.interest:
 			c["crush"] = 1.0
 			break
 	c["vezes"] = 0.0
@@ -252,6 +259,8 @@ func _start_day(first := false) -> void:
 			e.moving = false
 			continue
 		e.status = "casa"
+		e.mente.erase("listener")
+		e.mente.erase("waiting_for")
 		e.moving = false
 		e.act = {}
 		e.slot = {}
@@ -321,6 +330,17 @@ func _update(e: Employee, dm: float) -> void:
 	_needs(e, dm)
 	if e.ocupado_chefe:
 		return
+	if e.mente.has("waiting_for"):
+		var visitor: Employee = by_id.get(e.mente.waiting_for)
+		if visitor == null or visitor.partner != e or not visitor.moving:
+			e.mente.erase("waiting_for")
+		elif e.act_left <= dm and hour < e.saida_h and e.v("bexiga") < 0.85:
+			return
+	if e.mente.has("listener"):
+		var source: String = e.mente.listener
+		if social.active.has(source) and social.active[source].other == e.id:
+			return
+		e.mente.erase("listener")
 	if _coffee_active() and coffee_order["employee"] == e.id and coffee_order["state"] != "solicitado":
 		_coffee_update(e, dm)
 		return
@@ -349,8 +369,6 @@ func _update(e: Employee, dm: float) -> void:
 			if not e.doing("conversar"):
 				e.add_rel(p.id, "amizade", 0.25 * dm)
 				p.add_rel(e.id, "amizade", 0.25 * dm)
-			if float(e.rel(p.id)["atracao"]) > 30.0:
-				e.add_rel(p.id, "atracao", 0.08 * dm * e.t("romantismo"))
 		if e.act_left <= 0.0:
 			_finish(e)
 	elif e.status == "presente" and e.act.is_empty():
@@ -477,6 +495,7 @@ func _decide(e: Employee) -> void:
 		_go_home(e)
 		return
 	ai.prepare_decision(e)
+	social.peers.plan(e)
 	var ctx := _ctx(e)
 	var scored: Array = []
 	for a: Dictionary in _acts:
@@ -542,8 +561,7 @@ func _best_partner(e: Employee) -> Employee:
 			continue
 		if ai.preferred_peer(e, o):
 			return o
-		var r := e.rel(o.id)
-		var s := float(r["amizade"]) / 100.0 + float(r["atracao"]) / 100.0 * e.t("romantismo") + o.t("sociabilidade") * 0.3 - e.pos.distance_to(o.pos) / 60.0 + social.weighted_partner(e, o, abs_min)
+		var s := o.t("sociabilidade") * 0.3 - e.pos.distance_to(o.pos) / 60.0 + social.weighted_partner(e, o, abs_min)
 		if s > bs:
 			bs = s
 			best = o
@@ -579,7 +597,7 @@ func _start(e: Employee, a: Dictionary) -> void:
 				e.act = {}
 				return
 			e.partner = p
-			p.talking = true
+			p.mente["waiting_for"] = e.id
 			p.partner = null
 			var dir := (e.pos - p.pos)
 			dir.y = 0
@@ -655,12 +673,13 @@ func _arrived(e: Employee) -> void:
 			return
 		"pessoa":
 			var p: Employee = e.partner
-			if p == null or not p.present() or p.moving or p.ocupado_chefe:
-				if p != null:
-					p.talking = false
+			if p != null:
+				p.mente.erase("waiting_for")
+			if p == null or p.status != "presente" or p.moving or p.ocupado_chefe or p.talking:
 				e.partner = null
 				_decide(e)
 				return
+			p.talking = true
 			var to := p.pos - e.pos
 			e.yaw = atan2(to.x, to.z)
 			e.pose = str(e.act.get("pose", "conversar"))
@@ -669,7 +688,7 @@ func _arrived(e: Employee) -> void:
 				p.yaw = atan2(-to.x, -to.z)
 				p.pose = "conversar"
 			var current_project := str(projects[0].get("nome", "")) if not projects.is_empty() else ""
-			if e.pos.distance_to(p.pos) > 2.6:
+			if e.pos.distance_to(p.pos) > 2.6 or layout.room_at(e.pos) != layout.room_at(p.pos):
 				_finish(e)
 				return
 			var opener := social.begin(e, p, day, abs_min, current_project, _pressure())
@@ -677,6 +696,7 @@ func _arrived(e: Employee) -> void:
 				# O par já conversou há pouco. Não consome humor/amizade repetindo abertura.
 				_finish(e)
 				return
+			p.mente["listener"] = e.id
 			_say(e, opener)
 		_:
 			if not e.slot.is_empty():
@@ -695,8 +715,11 @@ func _finish(e: Employee) -> void:
 		_feed("%s concluiu o atendimento no RH." % e.apelido, "info", e.id)
 	if e.partner != null:
 		var p: Employee = e.partner
-		p.talking = false
-		if p.slot.is_empty() and not p.moving:
+		if not p.ocupado_chefe:
+			p.talking = false
+		p.mente.erase("listener")
+		p.mente.erase("waiting_for")
+		if p.slot.is_empty() and not p.moving and not p.ocupado_chefe:
 			p.pose = "em_pe"
 		e.partner = null
 	e.talking = false
@@ -708,7 +731,10 @@ func _release(e: Employee) -> void:
 	if not e.slot.is_empty() and reserved.get(e.slot["i"], "") == e.id:
 		reserved.erase(e.slot["i"])
 	if e.partner != null:
-		e.partner.talking = false
+		if not e.partner.ocupado_chefe:
+			e.partner.talking = false
+		e.partner.mente.erase("listener")
+		e.partner.mente.erase("waiting_for")
 		e.partner = null
 	e.talking = false
 	e.act = {}
@@ -754,7 +780,63 @@ func _feed(text: String, kind := "info", who := "") -> void:
 
 # ------------------------------------------------------------------ chefe
 
+func encounter(id: String) -> Dictionary:
+	## Só existe durante a fala presencial. A camada visual pode ler sem reservar
+	## pessoas, resolver efeitos ou fazer buscas de caminho a cada quadro.
+	var task: Dictionary = boss.get("task", {})
+	var target := str(task.get("alvo", ""))
+	var chief := id == "boss"
+	var e: Employee = by_id.get(target if chief else id)
+	if e == null or e.moving or not e.talking or e.status != "presente":
+		return {}
+	var start := 0.0
+	var duration := 0.0
+	var lead := chief
+	var kind := ""
+	var mood := "neutral"
+	var player_choice := false
+	var other := ""
+	var to := Vector3.ZERO
+	var speaking := false
+	if (chief or id == target) and boss.talking and not boss.moving and e.ocupado_chefe:
+		other = e.id if chief else "boss"
+		to = e.pos - (boss.pos as Vector3)
+		if not chief:
+			to = -to
+		start = task.get("started", abs_min)
+		duration = maxf(0.1, float(task.get("ate", abs_min)) - start)
+		kind = task.get("acao", "conversar")
+		mood = task.get("mood", "neutral")
+		player_choice = task.get("player_choice", false)
+		speaking = lead == (abs_min - start < duration * 0.4)
+	elif not chief:
+		var source: String = e.mente.get("listener", id)
+		var turn: Dictionary = social.active.get(source, {})
+		if turn.is_empty():
+			return {}
+		lead = source == id
+		other = turn.other if lead else source
+		var partner: Employee = by_id.get(other)
+		if partner == null or partner.moving or not partner.talking or not partner.present():
+			return {}
+		to = partner.pos - e.pos
+		kind = turn.kind
+		mood = turn.get("mood", "friendly" if turn.accepts else "boundary")
+		start = turn.started
+		duration = 4.3
+		speaking = lead == (turn.turn == 0)
+	else:
+		return {}
+	if to.length() > 2.6:
+		return {}
+	return {"other": other, "position": (boss.pos if chief else e.pos) + to, "yaw": atan2(to.x, to.z),
+		"kind": kind, "mood": mood, "speaking": speaking, "since": start, "elapsed": abs_min - start,
+		"duration": duration, "role": "lead" if lead else "reply", "player_choice": player_choice}
+
+
 func boss_walk_to(p: Vector3) -> void:
+	if boss.talking:
+		_boss_release()
 	if _intercept_service_departure():
 		return
 	_boss_release_service()
@@ -764,6 +846,8 @@ func boss_walk_to(p: Vector3) -> void:
 
 
 func boss_go_desk() -> void:
+	if boss.talking:
+		_boss_release()
 	if bool(boss.get("offsite", false)) or _intercept_service_departure():
 		return
 	_boss_release_service()
@@ -791,6 +875,8 @@ func _boss_route(p: Vector3) -> void:
 
 func can_act(e: Employee, action_id: String) -> String:
 	## "" se pode; senão o motivo.
+	if bonds.handles(action_id):
+		return bonds.reason(e, action_id)
 	var a: Dictionary = DB.boss_actions.get(action_id, {})
 	if a.is_empty():
 		return "ação desconhecida"
@@ -823,6 +909,17 @@ func can_act(e: Employee, action_id: String) -> String:
 	return ""
 
 
+func request_chat(e: Employee) -> bool:
+	if e.status != "presente" or not boss.task.is_empty() or e.talking or e.ocupado_chefe:
+		return false
+	var room := layout.room_at(e.pos)
+	if room == "" or OfficePerception._private_room(layout, room) or boss.get("offsite", false):
+		return false
+	boss.task = {"acao": "open_chat", "alvo": e.id, "limit": abs_min + 40.0}
+	_boss_route(_spot_near(e))
+	return true
+
+
 func boss_act(target_id: String, action_id: String) -> String:
 	if bool(boss.get("offsite", false)):
 		return "volte ao escritório para conversar com a equipe"
@@ -837,7 +934,9 @@ func boss_act(target_id: String, action_id: String) -> String:
 		coffee_order = {"id": _coffee_serial, "employee": e.id, "state": "solicitado", "day": day,
 			"expires": abs_min + 65.0, "cup": {}, "retry_at": abs_min}
 	boss["task"] = {"acao": action_id, "alvo": target_id}
-	if (boss["pos"] as Vector3).distance_to(e.pos) <= 1.6:
+	if bonds.handles(action_id):
+		boss.task.limit = abs_min + 40.0
+	if (boss["pos"] as Vector3).distance_to(e.pos) <= 1.6 and (not bonds.handles(action_id) or layout.room_at(e.pos) == layout.room_at(boss.pos)):
 		_boss_perform()
 	else:
 		_boss_route(_spot_near(e))
@@ -874,8 +973,20 @@ func _boss_update(dm: float) -> void:
 				_boss_release_service()
 		return
 	if task.has("ate"):
+		if task.has("reply_at") and abs_min >= float(task.reply_at):
+			task.erase("reply_at")
+			boss.fala = ""
+			var actor: Employee = by_id.get(task.alvo)
+			if actor != null and actor.present() and actor.ocupado_chefe:
+				_say(actor, task.reply)
 		if abs_min >= float(task["ate"]):
 			_boss_release()
+		return
+	if task.has("limit") and abs_min > float(task.limit):
+		boss.task = {}
+		boss.moving = false
+		boss.pose = "em_pe"
+		_feed("O caminho ficou bloqueado. Tente a conversa outra hora.")
 		return
 	if boss["moving"]:
 		var step := WALK * 1.15 * dm
@@ -887,7 +998,7 @@ func _boss_update(dm: float) -> void:
 			var e: Employee = by_id.get(task["alvo"])
 			if e == null or not e.present():
 				boss["task"] = {}
-			elif pos.distance_to(e.pos) <= 1.4:
+			elif pos.distance_to(e.pos) <= 1.4 and (not task.has("limit") or layout.room_at(pos) == layout.room_at(e.pos)):
 				boss["moving"] = false
 				_boss_perform()
 				return
@@ -1259,17 +1370,37 @@ func _boss_perform() -> void:
 	var task: Dictionary = boss["task"]
 	var a: Dictionary = DB.boss_actions.get(task.get("acao", ""), {})
 	var e: Employee = by_id.get(task.get("alvo", ""))
-	if a.is_empty() or e == null or not e.present():
+	var aid := str(task.get("acao", ""))
+	var personal := bonds.handles(aid)
+	if e == null or e.status != "presente" or (a.is_empty() and not personal and aid != "open_chat"):
 		boss["task"] = {}
 		return
-	var aid := str(a["id"])
+	if personal or aid == "open_chat":
+		var room := layout.room_at(e.pos)
+		if e.talking or e.ocupado_chefe or e.doing("visitar_rh") or e.doing("banheiro") or OfficePerception._private_room(layout, room):
+			boss.task = {}
+			_feed("A pessoa está ocupada ou em local reservado. Aguarde para conversar.", "info", e.id)
+			return
+		if (boss.pos as Vector3).distance_to(e.pos) > 1.8 or room != layout.room_at(boss.pos):
+			_boss_route(_spot_near(e))
+			return
+		boss.moving = false
+		if aid == "open_chat":
+			boss.task = {}
+			chat_reached.emit(e.id)
+			return
 	var was_working := e.doing("trabalhar") and e.phase == "fazendo"
 	var was_slacking := e.doing("enrolar") or e.doing("sinuca") or e.doing("descansar") or e.doing("conversar")
 	# os dois param e se olham
+	boss.moving = false
 	e.moving = false
 	e.ocupado_chefe = true
+	social.interrupted(e.id)
 	if e.partner != null:
-		e.partner.talking = false
+		if not e.partner.ocupado_chefe:
+			e.partner.talking = false
+		e.partner.mente.erase("listener")
+		e.partner.mente.erase("waiting_for")
 		e.partner = null
 	var to: Vector3 = e.pos - (boss["pos"] as Vector3)
 	boss["yaw"] = atan2(to.x, to.z)
@@ -1279,7 +1410,18 @@ func _boss_perform() -> void:
 		e.yaw = atan2(-to.x, -to.z)
 		e.pose = "em_pe_falando"
 	e.talking = true
+	if personal:
+		task.started = abs_min
+		task.ate = abs_min + 7.0
+		task.reply_at = abs_min + 2.8
+		task.player_choice = true
+		_boss_say(bonds.data.actions[aid][3])
+		var answer := bonds.respond(e, aid, task)
+		task.reply = answer.fala
+		task.mood = answer.mood
+		return
 	var mins := float(a.get("minutos", 3))
+	task["started"] = abs_min
 	task["ate"] = abs_min + mins
 	if task.has("fala"):
 		_boss_say(str(task["fala"]))
@@ -1342,6 +1484,7 @@ func apply_boss_action(e: Employee, a: Dictionary, task: Dictionary, override: D
 		else:
 			w.lembrar(day, "Ouviu uma conversa no escritório sem ver quem estava lá.")
 	ai.on_boss_action(e, a, not wit.is_empty(), senses)
+	social.feelings.after_manager(e, aid)
 	if override.get("silencioso", false):
 		return {}
 	# reação
@@ -1496,6 +1639,8 @@ func _consequence(e: Employee, c: String, task: Dictionary, a: Dictionary) -> vo
 			_complaint(e, false)
 			task["depois"] = "visitar_rh"
 		"assedio":
+			if bonds.state(e).stage != "report":
+				bonds._stage(e, "report")
 			e.assedio += 1
 			e.add_rel("_chefe", "amizade", -30)
 			_complaint(e, true)
@@ -1537,7 +1682,7 @@ func _consequence(e: Employee, c: String, task: Dictionary, a: Dictionary) -> vo
 			e.atracao_chefe = clampf(e.atracao_chefe + 0.06, 0.0, 1.0)
 			report["fatos"].append("Você saiu com %s depois do expediente." % e.apelido)
 		"recusa_flerte":
-			e.recusou = true
+			bonds._stage(e, "boundary")
 			e.atracao_chefe = clampf(e.atracao_chefe - 0.1, 0.0, 1.0)
 		"fim_caso":
 			e.caso = false
@@ -1648,6 +1793,10 @@ func _leave_staff(e: Employee, status: String) -> void:
 	e.ocupado_chefe = false
 	e.moving = false
 	for colleague: Employee in staff:
+		if colleague.mente.get("peer_partner") == e.id:
+			colleague.mente.erase("peer_partner")
+		if colleague.mente.get("peer_conflict", {}).get("other") == e.id:
+			colleague.mente.erase("peer_conflict")
 		if colleague.partner == e:
 			_release(colleague)
 			colleague.moving = false
@@ -1939,6 +2088,9 @@ func _apply_event_effects(list: Array, roles: Dictionary, offer: Dictionary) -> 
 					if fx.has(k):
 						a.add_rel(b.id, k, float(fx[k]))
 						b.add_rel(a.id, k, float(fx[k]))
+				var delta := float(fx.get("amizade", 0.0))
+				if delta != 0.0:
+					social.feelings.after_pair(a, b, "dispute" if delta < 0 else "cooperation", social.runtime_day(day))
 
 
 func _lawsuit_event(p: Dictionary) -> void:

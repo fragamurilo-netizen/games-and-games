@@ -9,9 +9,13 @@ uniform float base_spec = 0.2;
 uniform float aniso = 0.46;
 varying vec2 tuv;
 varying vec2 scalp;
+varying flat vec4 streak;
+varying flat vec2 cut;
 void vertex() {
 	tuv = UV2;
 	scalp = UV;
+	streak = CUSTOM0;
+	cut = CUSTOM1.rg;
 }
 
 void fragment() {
@@ -23,6 +27,11 @@ void fragment() {
 	vec2 groom = vec2(scalp.x, -scalp.y) / vec2(0.071, 0.13);
 	vec2 gx = dFdx(groom);
 	vec2 gy = dFdy(groom);
+	if (cut.x > 0.5) {
+		// A transição nas laterais preserva a raiz opaca do degradê.
+		float line = mix(0.036, -0.045, smoothstep(0.09, 0.24, abs(scalp.x)));
+		t.a *= smoothstep(0.006, 0.046, scalp.y - line);
+	}
 #ifdef SOFT_TIPS
 	if (t.a >= alpha_cut || t.a < 0.03) {
 		discard;
@@ -42,6 +51,16 @@ void fragment() {
 	vec3 pigment = tint * clamp(t.rgb / 0.351, vec3(0.18), vec3(2.1));
 	float rough = base_rough;
 	if (is_hair) {
+		if (streak.a > 0.5) {
+			// Mechas acompanham as linhas de crescimento, mesmo em movimento.
+			float ribbon = 34.0 * groom.x + 2.6 * sin(groom.y * 2.9 + cut.y);
+			float stripe = sin(ribbon) + 0.53 * sin(2.84 * ribbon + 1.1);
+			float root_mask = 1.0 - smoothstep(0.067, 0.143, scalp.y);
+			float exposure = smoothstep(0.47, 1.42, stripe) * root_mask;
+			float near = 1.0 - smoothstep(0.028, 0.09, max(length(gx), length(gy)));
+			vec3 light = pow(max(streak.rgb, vec3(0.0)), vec3(2.2));
+			pigment = mix(pigment, light * clamp(t.rgb / 0.351, vec3(0.3), vec3(1.65)), 0.52 * mix(root_mask * 0.13, exposure, near));
+		}
 		vec3 strand = dpx * duy.x - dpy * dux.x;
 		strand -= NORMAL * dot(strand, NORMAL);
 		float detail = 1.0 - smoothstep(0.044, 0.145, max(length(gx), length(gy)));

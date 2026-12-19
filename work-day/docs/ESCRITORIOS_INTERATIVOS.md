@@ -2,6 +2,12 @@
 
 Escolha uma das três empresas na lista ou com as teclas 1 a 3. A ficha mostra andar, equipe, caixa e custo diário. Selecione o personagem e clique em **Assumir esta empresa**. O botão **Opções** permite mudar os gráficos e a censura com mosaico. O editor de funcionários usa a empresa selecionada.
 
+## Seu personagem
+
+Escolha **O chefe** ou **A chefe** no menu e abra **Personalizar personagem**. O crachá mostra uma prévia 3D. Arraste para girar, use a roda para ajustar a distância e alterne entre rosto, retrato e corpo inteiro. Edite nome, idade, proporções, feições, cabelo, barba, roupas e acessórios. O botão de cor no fim de cada paleta abre o seletor de cor livre.
+
+**Salvar personagem** guarda os dois perfis de chefia separadamente em `user://work_day_player.json` e seleciona o último que você salvou. Eles valem para as três empresas. **Voltar** ou Esc descarta a edição. Para recuperar a aparência inicial de um dos perfis, escolha **Restaurar padrão** e salve. O jogo usa esse mesmo modelo no escritório e nas novas cenas da história. Guardar o perfil não recupera uma partida encerrada.
+
 ## Controles do expediente
 
 | Comando | Ação |
@@ -23,6 +29,10 @@ O relógio de ponto fica à esquerda. O cartão da empresa à direita dá acesso
 ## Conhecer a equipe
 
 Abra a ficha de uma pessoa e selecione **Perfil**. A foto usa o modelo do jogo. A ficha reúne objetivo, rotina preferida, reação à chefia e o motivo da ação em andamento. No chat, pergunte “Como você prefere trabalhar?” para ouvir a resposta da própria pessoa.
+
+Em **Perfil → Relações**, veja o que cada pessoa sente pela outra. Em **Ações → Vínculos**, escolha entre **Amizade**, **Interesse** e **Limites**. As opções mudam de acordo com o histórico. Respeitar a decisão de quem recusou mantém o convívio profissional. Insistir depois de uma recusa gera uma queixa.
+
+Em uma interação na sala, C aproxima a câmera e Esc retorna à gestão. A conversa continua mesmo fora do enquadramento. Para acompanhar dois colegas, selecione um deles enquanto conversam e use C. O chat de texto pausa o relógio e mantém os gestos dos dois personagens. Confira se há colegas por perto na linha abaixo do nome. Esc fecha o chat.
 
 Use **Gestão → RH → Contratar** para anunciar uma vaga. Em **Equipe**, confira os salários e simule uma rescisão. Também é possível começar pela ficha, em **Ações → Demitir → Revisar rescisão**. O dinheiro só sai na confirmação. [Veja como funcionam as entrevistas e os desligamentos](ESTRUTURA.md#contratar-entrevistar-e-demitir).
 
@@ -48,6 +58,11 @@ godot --headless -- --tool=office_objects_test
 godot --headless -- --tool=interaction_flow_test
 godot --headless -- --tool=graphics_quality_test
 godot --headless -- --tool=hud_test
+godot --headless -- --tool=player_profile_test
+godot --headless -- --tool=office_identity_test
+godot --headless -- --tool=bonds_test
+godot --headless -- --tool=conversation_camera_test
+godot --headless -- --tool=social_motion_test
 godot --headless -- --tool=hr_flow_test
 godot --headless -- --tool=individuality_test
 godot --headless -- --tool=staff_transition_test

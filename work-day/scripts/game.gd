@@ -18,7 +18,8 @@ var speed := 1.0
 var selected := ""
 const CompanyMenu = preload("res://scripts/ui/company_menu.gd")
 var _menu: CompanyMenu
-var _boss_sex := "m"
+const Profile := preload("res://scripts/sim/player_profile.gd")
+var _boss_sex := Profile.preferred()
 var _hint_t := 0.0
 var _light_t := 0.0
 var _lights_on := false
@@ -28,6 +29,7 @@ var screen_focus: DeskScreenFocus
 var _desk_overlay: DeskOverlay
 var _chat_overlay: OfficeChatOverlay
 var _chat_speed := 1
+var _chat_walk := {}
 var _desk_speed := 1
 # estrutura: sala do chefe, RH, casa, corte de cena (scripts/sim/structure_bridge.gd)
 var structure: StructureBridge
@@ -83,7 +85,7 @@ func _start(company_id: String) -> void:
 	if _menu and not _menu.busy:
 		_finish_loading()
 	sim = OfficeSim.new()
-	sim.setup(company_id, _boss_sex, 0, true)
+	sim.setup(company_id, _boss_sex, 0, true, Profile.load_look(_boss_sex))
 	builder = OfficeBuilder.new()
 	add_child(builder)
 	var donos := {}
@@ -134,6 +136,7 @@ func _start(company_id: String) -> void:
 	hud.edit_request.connect(_open_person_editor)
 	hud.desk_request.connect(_open_desk)
 	hud.chat_request.connect(_open_chat)
+	sim.chat_reached.connect(_open_chat)
 	hud.boss_desk_request.connect(func() -> void: sim.boss_go_desk())
 	hud.next_day_request.connect(_go_home)
 	hud.event_choice.connect(func(i: int) -> void: sim.choose(i))
@@ -326,9 +329,26 @@ func _open_chat(id: String) -> void:
 	if sim == null or _chat_overlay != null or _desk_overlay != null or _editor != null or hud.modal_open() or lift.is_offsite() or lift.blocks_world():
 		return
 	var target: Employee = sim.by_id.get(id)
-	if target == null or not desk_state.pc.talkable(id):
-		sim._feed("Aproxime-se da pessoa em uma área comum do escritório.", "info", id)
+	if target == null or target.talking or target.ocupado_chefe or not sim.boss.task.is_empty():
+		sim._feed("Aguarde o fim da interação em andamento.", "info", id)
 		return
+	if not desk_state.pc.talkable(id) or (sim.boss.pos as Vector3).distance_to(target.pos) > 1.8:
+		if not sim.request_chat(target):
+			sim._feed("A pessoa precisa estar disponível em uma área comum.", "info", id)
+		elif hud.speed_i == 0:
+			sim._feed("Retome o expediente para chegar até " + target.apelido + ".", "info", id)
+		return
+	var to := target.pos - (sim.boss.pos as Vector3)
+	sim.boss.yaw = atan2(to.x, to.z)
+	if target.slot.is_empty() or target.moving:
+		target.yaw = atan2(-to.x, -to.z)
+	_chat_walk = {"id": id, "employee": target.moving, "boss": sim.boss.moving}
+	if target.moving:
+		target.moving = false
+		target.pose = "em_pe_falando"
+	if sim.boss.moving:
+		sim.boss.moving = false
+		sim.boss.pose = "em_pe_falando"
 	_chat_speed = hud.speed_i
 	hud.set_speed(0)
 	rig.set_world_input_blocked(true)
@@ -341,6 +361,14 @@ func _open_chat(id: String) -> void:
 func _close_chat() -> void:
 	if _chat_overlay == null:
 		return
+	var target: Employee = sim.by_id.get(_chat_walk.get("id", ""))
+	if target != null and target.status == "presente" and not target.ocupado_chefe and target.phase == "indo" and _chat_walk.get("employee", false):
+		target.moving = true
+		target.pose = "andar"
+	if sim.boss.task.is_empty() and _chat_walk.get("boss", false):
+		sim.boss.moving = true
+		sim.boss.pose = "andar"
+	_chat_walk = {}
 	_chat_overlay.queue_free()
 	_chat_overlay = null
 	hud.set_speed(_chat_speed)
@@ -598,11 +626,19 @@ func _process(delta: float) -> void:
 		_object_hint(world_blocked)
 	var anim_dt := delta * sp
 	Worker.view_cam = get_viewport().get_camera_3d()
+	if _chat_overlay != null:
+		_chat_overlay.stage(self, delta)
 	if not lift.is_offsite():
 		for w: Worker in workers.values():
-			w.tick(anim_dt, delta)
-	boss_w.tick(anim_dt, delta)
-	if not lift.is_offsite():
+			w.tick(anim_dt if w.chat_performance.is_empty() else delta, delta)
+	boss_w.tick(anim_dt if boss_w.chat_performance.is_empty() else delta, delta)
+	rig.conversation.prepare(rig, self, world_blocked or lift.blocks_world() or lift.is_offsite())
+	if _chat_overlay != null or rig.conversation.active:
+		for w: Worker in workers.values() + [boss_w]:
+			w._bubble.hide()
+			w._ring.hide()
+			w._tag.hide()
+	elif not lift.is_offsite():
 		Worker.arrange_speech(workers, boss_w)
 	if screen_focus != null:
 		screen_focus.tick(delta, desk_state, desk_targets, rig)

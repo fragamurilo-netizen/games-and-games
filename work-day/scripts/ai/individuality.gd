@@ -139,6 +139,8 @@ func started(e: Employee, action: String) -> void:
 	var reason := "work"
 	if action == "conversar" and e.mente.has("peer_plan"):
 		reason = e.mente.peer_plan.kind
+		if reason.begins_with("peer_"):
+			reason = "support" if reason == "peer_support" else "social"
 	elif action == e.mente.identity.activity and day.bonus > 0.0 and not day.done:
 		day.pending = action
 		reason = "agreed" if day.approved else "habit"

@@ -105,7 +105,7 @@ decidindo o ato e a consequência, então o jogo fica igual com ou sem modelo.
 - **Iniciativas**: a cada meia hora cada pessoa pode decidir vir até você pedir aumento, folga,
   reclamar de colega, entregar tarefa, flertar (só quem tem interesse de verdade), contar fofoca,
   pedir ajuda ou puxar papo; ou ir ao RH sozinha quando a mágoa acumula. Quem vem fala a abertura
-  e espera dez minutos; o chat abre com aquele assunto. Ignorar pesa.
+  e espera dez minutos. Ignorar um pedido de trabalho pesa. Convites pessoais podem expirar sem punição.
 - **Tarefas por conversa**: "preciso que você faça a planilha até as 15h" vira tarefa com prazo,
   tamanho em horas de trabalho e qualidade. A pessoa aceita, reclama, negocia prazo ou recusa;
   depois vem entregar. Atraso aparece no feed.
@@ -131,6 +131,32 @@ Os pesos e prazos ficam em `data/ia/iniciativas.json` e os diálogos em `data/so
 Rode `godot --headless --path . -- --tool=peer_support_test` para verificar a cooperação, as recusas,
 as interrupções, as áreas privadas e um expediente espontâneo em cada empresa.
 
+## Vínculos no expediente
+
+Selecione uma pessoa presente e abra **Ações → Vínculos**. Em **Amizade** é possível conversar,
+agradecer ou chamar a equipe para almoçar. **Interesse** reúne flerte, convite, namoro e término.
+**Limites** permite reconhecer uma recusa, pedir desculpas ou oferecer mediação quando há um
+mal-entendido. Quem recebeu uma denúncia pode oferecer apoio sem reunir os envolvidos.
+
+O chefe se aproxima antes de agir. A simulação mantém os participantes no lugar durante as falas.
+A opção **Conversar por texto** também faz a aproximação e pausa o relógio ao abrir. A ficha e
+o chat compartilham as decisões em `sim.bonds`. As falas e intenções ficam em
+`data/ia/vinculos.json`. Experimente “Estou a fim de você”, “Quer sair comigo?” e “Não vou insistir”.
+
+- Um convite pessoal pode partir da equipe. Aceite ou recuse pela ficha ou responda no chat.
+  Um encontro aceito é resolvido na mudança de dia se a pessoa ainda quiser. A proposta de
+  namoro é uma escolha posterior. Estresse, medo, compromissos e confiança podem mudar a resposta.
+- A recusa continua valendo após pedidos de desculpas. Insistir pela ficha exige confirmação
+  e gera uma queixa. A reincidência pode abrir um processo. Testemunhas podem oferecer apoio.
+- Entre colegas, as escolhas de cada dupla dependem dos sentimentos nas duas direções.
+  Ambas as pessoas podem desistir até a conclusão da conversa. Depois de uma recusa, uma
+  insistência registrada interrompe o contato daquela dupla. O conteúdo fica em `data/ia/colegas.json`.
+- `sim.encounter("boss")` e `sim.encounter(id)` fornecem o par, a orientação, o turno de fala,
+  o tempo e a reação à animação e à câmera. O retorno é vazio enquanto a pessoa só está a caminho.
+
+Execute `godot --headless --path . -- --tool=bonds_test` para percorrer a ficha, os diálogos,
+as mudanças de dia, os conflitos e os expedientes autônomos nas três empresas.
+
 ## Temas de conversa
 
 - **Demissão**: "você está demitido" abre a conversa; a explicação, o consolo, o xingamento ou o
@@ -138,10 +164,8 @@ as interrupções, as áreas privadas e um expediente espontâneo em cada empres
 - **Entrevista** (`Interview`): candidato com personalidade própria; pode exagerar a experiência,
   ficar nervoso, se ofender com pergunta indevida (filhos, gravidez, religião) e recusar a proposta.
   As anotações mostram o que você percebeu.
-- **Romance**: só com interesse real e sem plateia. Flerte correspondido vira caso; convite para um
-  lugar reservado leva a beijo e amasso com **corte de cena** (sinal `private_scene`). Quem passa
-  pode flagrar: fofoca, ciúme de quem gostava de um dos dois, queixa no RH. Insistir depois de um
-  não, ou falar coisa explícita para quem não quer, é assédio (queixa, processo, multa).
+- **Romance** exige interesse mútuo. Um convite para ficar a sós requer um casal disposto a
+  continuar e preserva o corte de cena (`private_scene`). A pessoa pode recusar em qualquer etapa.
 - **Família** (`familia.json`, papéis `conjuge` e `filho`) e **modo funcionário** (papel
   `chefe_npc`): mesmas regras, outras tabelas. O filho só tem conversa de família.
 

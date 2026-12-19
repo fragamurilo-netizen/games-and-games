@@ -52,6 +52,22 @@ static func _collar(o: MO, garment: MO, start: int, j: Dictionary, neck: Vector3
 	o.grid(rows, false, false)
 
 
+## CUSTOM1.r junta molde, estampa e os dois indicadores de acabamento.
+## O segundo tom viaja nos 24 bits inteiros exatos de um float. Só o código
+## do painel varia por ilha de UV, sem material nem chamada de desenho extra.
+static func _dye(c: Color) -> float:
+	return float((c.r8 << 16) | (c.g8 << 8) | c.b8)
+
+
+static func finish_bottom(bottom: MO, j: Dictionary, style: Dictionary) -> void:
+	if not style.pattern:
+		return
+	var trim := Color(8 * int(style.pattern), 0, _dye(style.col2), float(style.scale))
+	for i in bottom.verts.size():
+		var pt := bottom.verts[i]
+		bottom.set_custom(i, Color(pt.x / 0.18, (j.waist - pt.y) / 1.7, pt.z / 1.7, 0), trim)
+
+
 ## Acabamento da malha vestida. Coordenadas em repouso mantêm costuras e
 ## pespontos presos à peça mesmo no cotovelo e na dobra da cintura.
 static func finish_top(o: MO, top: MO, j: Dictionary, neck: Vector3, piece: Dictionary, lk: Dictionary, joints: Array) -> void:
@@ -63,6 +79,13 @@ static func finish_top(o: MO, top: MO, j: Dictionary, neck: Vector3, piece: Dict
 	var long_sleeves := float(piece.manga) > 5.0
 	var kind := 5 if jacket else (4 if str(piece.gola) == "v" else (3 if formal else (2 if polo else 1)))
 	var has_pocket := str(piece.gola) == "camisa" or polo
+	var blazer: bool = piece.gola == "lapela"
+	if blazer:
+		kind = 6
+	var trim_code := kind + 8 * int(style.pattern) + 64 * int(long_sleeves) + 128 * int(has_pocket)
+	var trim := Color(trim_code, 0, _dye(style.col2), float(style.scale))
+	var tie: bool = blazer and "gravata" in lk.acc and not "gravata_borboleta" in lk.acc
+	var collar := Color(7, 0, _dye(lk.tie_col if tie else lk.shirt_col), 1.0)
 	var cuff := float(j.shoulder)
 	var hem := INF
 	# O corte da manga curta pode ocorrer entre vértices. A distância
@@ -108,9 +131,20 @@ static func finish_top(o: MO, top: MO, j: Dictionary, neck: Vector3, piece: Dict
 			drape = Vector3(pt.x, 0, pt.z).normalized() * h * side * fall * (fold + ease)
 		top.verts[i] = pt + drape
 		top.smooth[i] = 1
-		# Tipo, bainha e largura do peito controlam o acabamento no shader.
-		top.set_custom(i, Color(pt.x / width, (neck.y - pt.y) / h, pt.z / h, edge),
-			Color(float(kind), float(sleeve), float(long_sleeves), float(has_pocket)))
+		var panel := Color(pt.x / width, (neck.y - pt.y) / h, pt.z / h, edge)
+		var uv := top.uv2s[i]
+		# Ilhas de UV da camisa e dos punhos do terno CC0. Mesmo quando
+		# a gravata está desligada, a camisa tem sua própria cor.
+		# A ilha do ombro passa em diagonal junto da camisa. O limite
+		# acompanha a separação dos dois moldes em male_elegantsuit01.
+		if blazer and uv.x > 0.328 and uv.x < 0.49 and (
+				(uv.y < 0.19 and uv.x + 1.08 * uv.y < 0.569) or
+				(uv.y >= 0.19 and (uv.x < 0.366 or (uv.x < 0.39 and uv.y > 0.32 and uv.y < 0.38)))):
+			top.cols[i] = lk.shirt_col
+			top.set_custom(i, panel, collar)
+		else:
+			trim.g = float(sleeve)
+			top.set_custom(i, panel, trim)
 	top.normals_from_tris()
 	if polo:
 		_collar(o, top, 0, j, neck, piece, style)

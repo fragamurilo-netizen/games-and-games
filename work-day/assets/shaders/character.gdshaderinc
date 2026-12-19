@@ -153,8 +153,8 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		c *= 0.92 + 0.16 * s3;
 		apply_tx(tx, 0.7, 0.34, 0.22, c, dn);
 		// Mechas com brilho largo; cavidades não esmagam cabelos castanhos em preto.
-		rough = 0.44 + 0.12 * (1.0 - tx.b);
-		spec = 0.38;
+		rough = 0.74 + 0.11 * (1.0 - tx.b);
+		spec = 0.18;
 		h = s3 * 0.3;
 	} else if (m == 15) {
 		// cabelo cacheado ou crespo: cachos miúdos em vez de fios corridos
@@ -468,51 +468,7 @@ void face_paint(vec3 hp, float px, inout vec3 c, inout float rough, inout float 
 }
 
 // Estampa das peças: 1 listras, 2 listras finas, 3 risca de giz, 4 xadrez, 5 poá, 6 floral.
-vec3 pattern(int id, vec2 uv, float scale, vec3 a, vec3 b, float fw) {
-	if (id == 0) {
-		return a;
-	}
-	float aa = max(fw, 1e-4);
-	if (id == 1 || id == 2) {
-		float w = (id == 1 ? 0.045 : 0.014) * scale;
-		float f = abs(fract(uv.y / w) - 0.5) * w;
-		return mix(a, b, smoothstep(w * 0.25 - aa, w * 0.25 + aa, f) * fd(6.28 / w, fw));
-	}
-	if (id == 7) {
-		// Faixa de peito do catálogo, não o fallback floral. UV.y é a altura em repouso.
-		float center = body_height * 0.74;
-		float half_width = body_height * 0.04 * scale;
-		float band = 1.0 - smoothstep(half_width - aa, half_width + aa, abs(-uv.y - center));
-		return mix(a, b, band);
-	}
-	if (id == 3) {
-		float w = 0.016 * scale;
-		float f = abs(fract(uv.x / w) - 0.5) * w;
-		return mix(a, b, (1.0 - smoothstep(0.0009 - aa * 0.5, 0.0009 + aa, f)) * 0.75 * fd(6.28 / w, fw));
-	}
-	if (id == 4) {
-		float w = 0.05 * scale;
-		float fx = step(0.5, fract(uv.x / w));
-		float fy = step(0.5, fract(uv.y / w));
-		float k = (fx + fy) * 0.5;
-		float lines = 1.0 - smoothstep(0.0, 0.003, min(abs(fract(uv.x / w + 0.25) - 0.5), abs(fract(uv.y / w + 0.25) - 0.5)) * w);
-		return mix(mix(a, b, k * 0.6 * fd(6.28 / w, fw)), b, lines * 0.5 * fd(12.0 / w, fw));
-	}
-	if (id == 5) {
-		float w = 0.03 * scale;
-		vec2 g = fract(uv / w + vec2(0.5 * floor(uv.y / w), 0.0)) - 0.5;
-		return mix(a, b, (1.0 - smoothstep(0.2 - aa / w, 0.2 + aa / w, length(g))) * fd(6.28 / w, fw));
-	}
-	// floral: manchas miúdas espalhadas
-	vec2 q = uv / (0.035 * scale);
-	vec2 cell = floor(q);
-	vec2 f = fract(q) - 0.5;
-	vec2 off = vec2(hash12(cell), hash12(cell + 7.3)) - 0.5;
-	float r = length(f - off * 0.5);
-	float pet = 0.5 + 0.5 * cos(atan(f.y - off.y * 0.5, f.x - off.x * 0.5) * 5.0);
-	float k = (1.0 - smoothstep(0.1, 0.16 + 0.1 * pet, r)) * step(0.35, hash12(cell + 3.1));
-	return mix(a, mix(b, a * 0.6, step(r, 0.05)), k * fd(180.0 / scale, fw));
-}
+#include "res://assets/shaders/character_print.gdshaderinc"
 
 // Coordenadas em metros, na malha de repouso em torno do ponto entre
 // os olhos. As marcas acompanham a expressão e o movimento da mandíbula.
@@ -592,7 +548,7 @@ void fragment() {
 			discard;
 		}
 		edge = lt.a;
-		c = pattern(lay & 31, puv, lb.r, c, pow(max(lt.rgb, vec3(0.0)), vec3(2.2)), fw);
+		c = pattern(lay & 31, puv, max(0.1, lb.r), c, pow(max(lt.rgb, vec3(0.0)), vec3(2.2)), fw, body_height);
 	}
 	if ((lay & 8192) != 0 && edge < 0.022 * body_height) {
 		// Cinto de couro justo no cós. A calça não pode atravessar o cinto ao dobrar o quadril.
@@ -816,7 +772,7 @@ void fragment() {
 			// UV degenerada não pode produzir normalize(0) e faíscas na silhueta.
 			TANGENT = normalize(tt);
 			BINORMAL = normalize(bb);
-			ANISOTROPY = 0.55;
+			ANISOTROPY = 0.28;
 		}
 	}
 	if (m == 0) {

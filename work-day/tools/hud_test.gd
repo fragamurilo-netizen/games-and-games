@@ -56,6 +56,28 @@ func _ready() -> void:
 	_check(not hud._projects_panel.get_global_rect().intersects(hud._news_panel.get_global_rect()), "Projetos e notícias sem sobreposição")
 	_check(not hud._header.get_global_rect().intersects(hud._projects_panel.get_global_rect()), "Relógio e projetos separados")
 	_check(not hud.over_ui(Vector2(bounds.size.x * 0.5, 38)), "Topo livre entre os controles")
+	var story_rect := Rect2(bounds.get_center().x - 340, 23, 680, 52)
+	_check(not story_rect.intersects(hud._header.get_global_rect()) and not story_rect.intersects(hud._badge.get_global_rect()), "Faixa da História livre")
+	var deadlines := hud._projects_panel.find_child("Prazos", true, false) as Button
+	var journal := hud._news_panel.find_child("Historico", true, false) as Button
+	_check(not hud._projects.is_visible_in_tree() and not hud._feed.is_visible_in_tree(), "Listas começam recolhidas")
+	_check(hud._headline.text == sim.log[0].texto, "A notícia mais recente aparece mesmo com a lista fechada")
+	var nearest: Dictionary = sim.projects[0]
+	for project: Dictionary in sim.projects:
+		if project.prazo_dia < nearest.prazo_dia:
+			nearest = project
+	_check(hud._project_name.text == nearest.nome, "Mostra a entrega mais urgente")
+	deadlines.button_pressed = true
+	journal.button_pressed = true
+	await _shot("historico")
+	_check(hud._projects.is_visible_in_tree() and hud._feed.is_visible_in_tree(), "Abre os históricos")
+	_check(not hud._projects_panel.get_global_rect().intersects(hud._news_panel.get_global_rect()), "Listas abertas não se sobrepõem")
+	deadlines.button_pressed = false
+	journal.button_pressed = false
+	for i in 5:
+		await get_tree().process_frame
+	_check(hud._projects_panel.size.y <= 70 and hud._news_panel.size.y <= 70, "Listas recolhidas devolvem o espaço da cena")
+	_check(bounds.encloses(hud._news_panel.get_global_rect()), "Notícias voltam à base da tela")
 	var seconds := hud._last_second
 	sim.hour += 1.0 / 60.0
 	hud._process(0)

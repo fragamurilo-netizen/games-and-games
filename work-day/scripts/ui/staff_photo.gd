@@ -82,17 +82,21 @@ func _expose(model: Node3D) -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("7d9a98")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("fff6ee")
-	env.ambient_light_energy = 0.52
+	# A mesma curva do escritório preserva textura em cabelos grisalhos e peles claras.
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = 1.1
+	env.tonemap_white = 6.0
+	env.ambient_light_color = Color("dee5ef")
+	env.ambient_light_energy = 0.38
 	photo.world_3d.environment = env
 	var fill := DirectionalLight3D.new()
-	fill.rotation_degrees = Vector3(-22, 32, 0)
-	fill.light_energy = 1.05
+	fill.rotation_degrees = Vector3(-27, 38, 0)
+	fill.light_energy = 0.86
 	photo.add_child(fill)
 	var rim := DirectionalLight3D.new()
 	rim.rotation_degrees = Vector3(-25, 220, 0)
 	rim.light_color = Color("c1e8ff")
-	rim.light_energy = 0.85
+	rim.light_energy = 0.4
 	photo.add_child(rim)
 	var camera := Camera3D.new()
 	var h := float(model.get_meta("j").H)

@@ -30,6 +30,7 @@ var follow: Node3D = null
 static var focus := Vector3.ZERO
 static var cutaway_enabled := true
 
+var conversation := preload("res://scripts/world/conversation_camera.gd").new()
 var cam: Camera3D
 var mode := Mode.GERENCIAL
 var management_full_walls := false
@@ -120,6 +121,8 @@ func set_mode(next: int) -> bool:
 		return false
 	if _world_blocked or _text_editing():
 		return false
+	if conversation.active:
+		conversation.dismiss(self)
 	if next == mode:
 		return true
 	var from_management := is_management()
@@ -197,7 +200,7 @@ func set_full_walls(show_full: bool) -> bool:
 
 
 func _sync_cutaway() -> void:
-	cutaway_enabled = is_management() and not management_full_walls
+	cutaway_enabled = is_management() and not management_full_walls and not conversation.active
 	# Mantém o building_id de produção: só muda a altura máxima do recorte.
 	var height := CUT_HEIGHT if cutaway_enabled or _layout == null else _layout.height + 1.0
 	RenderingServer.global_shader_parameter_set("cv_cut_height", height)
@@ -246,6 +249,14 @@ func _input(e: InputEvent) -> void:
 	if not is_instance_valid(_player) or _world_blocked or _text_editing():
 		return
 	if e is InputEventKey and e.pressed and not e.echo:
+		if conversation.active and e.keycode in [KEY_ESCAPE, KEY_C]:
+			conversation.dismiss(self)
+			if mode == Mode.CINEMA:
+				set_mode(Mode.GERENCIAL)
+			get_viewport().set_input_as_handled()
+			return
+		if conversation.active and e.keycode in [KEY_A, KEY_W, KEY_S, KEY_D, KEY_BRACKETLEFT, KEY_BRACKETRIGHT, KEY_B]:
+			conversation.dismiss(self)
 		if e.keycode == KEY_V:
 			set_mode((mode + 1) % V_CYCLE if mode < V_CYCLE else Mode.GERENCIAL)
 			get_viewport().set_input_as_handled()
@@ -282,6 +293,15 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e is InputEventMouseButton:
 		var mb := e as InputEventMouseButton
+		if conversation.active and mb.pressed:
+			conversation.dismiss(self)
+			if mode == Mode.CINEMA:
+				set_mode(Mode.GERENCIAL)
+			# O ponto do clique pertence à câmera que saiu da tela.
+			if mb.button_index == MOUSE_BUTTON_LEFT:
+				_world_pressed = false
+				get_viewport().set_input_as_handled()
+				return
 		match mb.button_index:
 			MOUSE_BUTTON_RIGHT:
 				if mb.pressed and mode == Mode.PRIMEIRA:
@@ -343,6 +363,8 @@ func _pan_by(d: Vector2) -> void:
 
 func _process(delta: float) -> void:
 	var dt := delta / maxf(Engine.time_scale, 0.001)
+	if conversation.frame(self, dt):
+		return
 	if is_show():
 		_apply_show_view(dt)
 		_blend_transition(dt)
@@ -641,7 +663,14 @@ func _build_controls() -> void:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.focus_mode = Control.FOCUS_NONE
 		UI.key(button, UI.Icon.PLAN + i, LABELS[i] + "  ·  " + tips[i], 50, 44, 29)
-		button.pressed.connect(func() -> void: set_mode(i); _refresh_controls())
+		button.pressed.connect(func() -> void:
+			if i == Mode.CINEMA and conversation.active:
+				conversation.dismiss(self)
+				if mode == Mode.CINEMA:
+					set_mode(Mode.GERENCIAL)
+			else:
+				set_mode(i)
+			_refresh_controls())
 		row.add_child(button)
 		_buttons.append(button)
 	_wall_button = Button.new()
@@ -673,11 +702,13 @@ func _refresh_controls() -> void:
 	if not is_instance_valid(_port):
 		return
 	_port.visible = not _world_blocked
+	var highlighted := Mode.CINEMA if conversation.active else mode
+	_buttons[Mode.CINEMA].tooltip_text = "Diálogo · C ou Esc para voltar" if conversation.available else "Cinema · C ou Esc para voltar"
 	for i in _buttons.size():
 		var key: Button = _buttons[i]
-		key.set_pressed_no_signal(i == mode)
-		key.text = str(LABELS[i]).to_upper() if i == mode else ""
-		key.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if i == mode else HORIZONTAL_ALIGNMENT_CENTER
+		key.set_pressed_no_signal(i == highlighted)
+		key.text = ("DIÁLOGO" if conversation.active else str(LABELS[i]).to_upper()) if i == highlighted else ""
+		key.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if i == highlighted else HORIZONTAL_ALIGNMENT_CENTER
 	_wall_button.visible = is_management()
 	_wall_button.set_pressed_no_signal(management_full_walls)
 	_crosshair.visible = _mouse_owned and not _world_blocked

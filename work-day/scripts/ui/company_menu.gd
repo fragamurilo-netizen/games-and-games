@@ -25,11 +25,16 @@ var _names: Array[Button] = []
 var _offers: Array[PanelContainer] = []
 var _images: Array[Texture2D] = []
 var _options := PanelContainer.new()
+const Profile := preload("res://scripts/sim/player_profile.gd")
+var _sex := Profile.preferred()
+var _wardrobe: Control
+var _personalize: Button
 var _edit: Button
 var _gear: Button
 var _status: Label
 var _bar: ProgressBar
 var _transition: Tween
+var _seconds := 26
 
 
 func _ready() -> void:
@@ -46,8 +51,15 @@ func _ready() -> void:
 	_sheet.position = (size - Vector2(1920, 1080)) * 0.5
 	_sheet.size = Vector2(1920, 1080)
 	_sheet.draw.connect(_draw_brand)
+	var tick := Timer.new()
+	_sheet.add_child(tick)
+	tick.timeout.connect(func() -> void:
+		if _sheet.is_visible_in_tree():
+			_seconds = (_seconds + 1) % 60
+			_sheet.queue_redraw())
+	tick.start(1.0)
 	_companies = DB.companies.values()
-	_text(_sheet, "ESCOLHA SUA EMPRESA", Rect2(95, 287, 600, 40), 21, MINT, TYPE)
+	_text(_sheet, "ESCOLHA SUA EMPRESA", Rect2(95, 261, 600, 40), 21, MINT, TYPE)
 	for i in _companies.size():
 		var company: Dictionary = _companies[i]
 		_images.append(load("res://assets/menu/%s.webp" % company.id))
@@ -93,17 +105,49 @@ func _button(parent: Control, caption: String, rect: Rect2, px: int, font: Font 
 
 func _draw_brand() -> void:
 	var c := _sheet
-	# Letreiro em duas cores com sombra deslocada.
-	c.draw_set_transform(Vector2(93, 201), -0.04)
+	# Silhueta de telhados, caixas d'água e antenas, impressa em duas chapas.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 798
+	for layer in 2:
+		var x := -96.0
+		var paint := Color("254449") if layer == 0 else Color("071d20")
+		while x < 680:
+			var w := minf(rng.randi_range(46, 97), 693.0 - x)
+			var y := 1080.0 - rng.randf_range(58, 114) + layer * 52.0
+			if x > 574 and layer == 0:
+				y -= 16
+			c.draw_rect(Rect2(x, y, w, 1080-y), paint)
+			if rng.randf() > 0.45:
+				c.draw_rect(Rect2(x+8, y-11, w*0.56, 11), paint)
+				c.draw_line(Vector2(x+18, y-10), Vector2(x+18, y-27), paint, 2)
+			for row in 6:
+				if y + 15 + row * 15 > 1077:
+					break
+				for col in int(w / 13) - 1:
+					if rng.randf() < 0.38:
+						c.draw_rect(Rect2(x+10+13*col, y+9+row*15, 6, 7), Color("74908b") if rng.randf() > 0.14 else GOLD)
+			x += w + rng.randi_range(2, 7)
+	# O próprio relógio de ponto ocupa o O do letreiro.
+	c.draw_set_transform(Vector2(85, 199), -0.047)
 	for offset: Vector2 in [Vector2(-4, 8), Vector2.ZERO]:
 		var front := offset == Vector2.ZERO
-		c.draw_string(TITLE, offset, "WORK", HORIZONTAL_ALIGNMENT_LEFT, -1, 152, PAPER if front else Color("041a1c"))
-		c.draw_string(TITLE, offset + Vector2(326, 0), "DAY", HORIZONTAL_ALIGNMENT_LEFT, -1, 152, GOLD if front else Color("a64625"))
+		var paint := PAPER if front else Color("03171a")
+		c.draw_string(TITLE, offset, "W", HORIZONTAL_ALIGNMENT_LEFT, -1, 155, paint)
+		c.draw_circle(Vector2(156, -54) + offset, 54, paint, true, -1, true)
+		c.draw_string(TITLE, offset + Vector2(209, 0), "RK", HORIZONTAL_ALIGNMENT_LEFT, -1, 155, paint)
+		c.draw_string(TITLE, offset + Vector2(370, 0), "DAY", HORIZONTAL_ALIGNMENT_LEFT, -1, 155, GOLD if front else Color("a64625"))
+	for i in 12:
+		var ray := Vector2.UP.rotated(TAU*i/12)
+		c.draw_line(Vector2(156,-54)+ray*37, Vector2(156,-54)+ray*45, INK, 4 if i%3 == 0 else 2, true)
+	c.draw_polyline(PackedVector2Array([Vector2(132,-72), Vector2(156,-54), Vector2(178,-78)]), INK, 7, true)
+	var hand := Vector2.UP.rotated(TAU * _seconds / 60.0)
+	c.draw_line(Vector2(156, -54) - hand * 13, Vector2(156, -54) + hand * 41, RED, 3.5, true)
+	c.draw_circle(Vector2(156,-54), 6, RED, true, -1, true)
 	for i in 3:
-		c.draw_line(Vector2(6, 24 + i * 6), Vector2(524 - 72 * i, 24 + i * 6), RED if i == 0 else GOLD, 4, true)
+		c.draw_line(Vector2(8, 22+i*7), Vector2(579-i*68, 22+i*7), RED if i == 0 else GOLD, 4, true)
 	c.draw_set_transform(Vector2.ZERO)
-	c.draw_line(Vector2(94, 758), Vector2(663, 758), Color("537175"), 1)
-	c.draw_line(Vector2(94, 895), Vector2(663, 895), Color("537175"), 1)
+	c.draw_line(Vector2(94, 721), Vector2(660, 721), Color("537175"), 1)
+	c.draw_line(Vector2(94, 848), Vector2(660, 848), Color("537175"), 1)
 
 
 func _mark(c: CanvasItem, i: int, color: Color) -> void:
@@ -135,9 +179,10 @@ func _mark(c: CanvasItem, i: int, color: Color) -> void:
 
 
 func _company(company: Dictionary, i: int) -> void:
-	var b := _button(_sheet, "", Rect2(83, 347 + i * 124, 628, 110), 22)
+	var b := _button(_sheet, "", Rect2(83, 315 + i * 124, 628, 110), 22)
 	b.name = "Empresa_" + company.id
-	b.tooltip_text = company.nome
+	b.accessibility_name = company.nome
+	b.tooltip_text = "Tecla %d" % (i + 1)
 	b.pressed.connect(func() -> void: _select(i))
 	b.draw.connect(func() -> void:
 		var active := _choice == i
@@ -155,8 +200,10 @@ func _company(company: Dictionary, i: int) -> void:
 		b.draw_set_transform(Vector2.ZERO)
 		b.draw_string(HEAD, Vector2(116, 50), company.nome, HORIZONTAL_ALIGNMENT_LEFT, 440, 30 if company.nome.length() > 27 else 37, fg)
 		b.draw_string(BODY, Vector2(117, 82), company.tipo, HORIZONTAL_ALIGNMENT_LEFT, 435, 21, hi)
-		if active or over:
-			b.draw_polyline(PackedVector2Array([Vector2(w-48, 43), Vector2(w-36, 55), Vector2(w-48, 67)]), fg, 4, true))
+		b.draw_rect(Rect2(533, 39, 29, 33), hi, false, 1.5)
+		b.draw_string(TYPE, Vector2(533, 62), str(i+1), HORIZONTAL_ALIGNMENT_CENTER, 29, 20, hi)
+		if active:
+			b.draw_polyline(PackedVector2Array([Vector2(w-36, 43), Vector2(w-24, 55), Vector2(w-36, 67)]), fg, 4, true))
 	_names.append(b)
 
 
@@ -165,7 +212,14 @@ func _paper(c: Control, floor_number: int) -> void:
 	# Ficha com margem perfurada, linha de dobra e carimbo do andar.
 	for j in 6:
 		c.draw_rect(Rect2(-3 + j, 8 + 3 * j, size_.x + 6 - j, size_.y), Color("02171d22"))
-	c.draw_rect(Rect2(-8, 6, size_.x, size_.y), Color("caba94"))
+	# Uma pasta de arquivo atrás da folha de admissão.
+	c.draw_colored_polygon(PackedVector2Array([Vector2(-12, size_.y + 11), Vector2(-12, -53),
+		Vector2(265, -53), Vector2(295, -10), Vector2(size_.x + 10, -10),
+		Vector2(size_.x + 10, size_.y + 11)]), Color("c38f3f"))
+	c.draw_colored_polygon(PackedVector2Array([Vector2(-12, -7), Vector2(-12, -53),
+		Vector2(265, -53), Vector2(295, -7)]), GOLD)
+	c.draw_string(TYPE, Vector2(16, -21), "CARTA DE ADMISSÃO", HORIZONTAL_ALIGNMENT_LEFT, -1, 21, INK)
+	c.draw_rect(Rect2(-4, 5, size_.x, size_.y), Color("caba94"))
 	c.draw_rect(Rect2(Vector2.ZERO, size_), PAPER)
 	c.draw_rect(Rect2(0, 0, 29, size_.y), Color("e3d9bd"))
 	for i in 18:
@@ -173,6 +227,13 @@ func _paper(c: Control, floor_number: int) -> void:
 	c.draw_dashed_line(Vector2(29, 0), Vector2(29, size_.y), Color("ad9c80"), 1, 6)
 	c.draw_line(Vector2(60, 70), Vector2(585, 70), Color("53605c"), 2)
 	c.draw_dashed_line(Vector2(60, 196), Vector2(741, 196), Color("897e65"), 1.4, 9)
+	# Grampo de arame junto à dobra superior.
+	for color: Color in [Color("857f6b"), Color("d1d7c8")]:
+		var dx := 2 if color.r < 0.7 else 0
+		var path := PackedVector2Array([Vector2(539 + dx, -1), Vector2(539 + dx, -11), Vector2(541 + dx, -16),
+			Vector2(547 + dx, -18), Vector2(553 + dx, -16), Vector2(556 + dx, -11), Vector2(556 + dx, 34),
+			Vector2(553 + dx, 39), Vector2(547 + dx, 39), Vector2(544 + dx, 34), Vector2(544 + dx, 7)])
+		c.draw_polyline(path, color, 3, true)
 	c.draw_set_transform(Vector2(676, 72), 0.18)
 	var seal := Color("b9472a")
 	for radius: float in [52, 57]:
@@ -187,7 +248,7 @@ func _offer(company: Dictionary, i: int) -> void:
 	_sheet.add_child(panel)
 	panel.name = company.id
 	panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-	panel.position = Vector2(1054, 597)
+	panel.position = Vector2(1067, 592)
 	panel.size = Vector2(775, 397)
 	panel.pivot_offset = panel.size * 0.5
 	panel.rotation = -0.022
@@ -229,38 +290,50 @@ func _select(index: int, animate := true) -> void:
 		return
 	if _transition and _transition.is_valid():
 		_transition.kill()
+	var fx := _photo.material as ShaderMaterial
+	fx.set_shader_parameter("previous", _photo.texture if _choice >= 0 else _images[index])
+	fx.set_shader_parameter("reveal", 0.0 if animate else 1.0)
 	_choice = index
-	_photo.texture = _images[_choice]
+	_photo.texture = _images[index]
 	for i in _names.size():
 		_offers[i].visible = i == index
 		_names[i].queue_redraw()
 	var offer := _offers[_choice]
-	offer.position = Vector2(1054, 597)
+	offer.position = Vector2(1067, 592)
 	offer.rotation = -0.022
 	if animate:
 		_transition = create_tween().set_parallel()
-		_transition.tween_property(offer, "position:y", 597.0, 0.26).from(665.0).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_transition.tween_method(func(open: float) -> void: fx.set_shader_parameter("reveal", open), 0.0, 1.0, 0.38)
+		_transition.tween_property(offer, "position:y", 592.0, 0.31).from(665.0).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		_transition.tween_property(offer, "rotation", -0.022, 0.29).from(0.031).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _controls() -> void:
-	_text(_sheet, "JOGAR COMO", Rect2(95, 791, 162, 65), 20, MINT, TYPE)
+	_text(_sheet, "JOGAR COMO", Rect2(95, 751, 162, 65), 20, MINT, TYPE)
 	var group := ButtonGroup.new()
 	for i in 2:
-		var b := _button(_sheet, "O chefe" if i == 0 else "A chefe", Rect2(269 + i * 193, 793, 183, 62), 29, HEAD)
+		var b := _button(_sheet, "O chefe" if i == 0 else "A chefe", Rect2(269 + i * 193, 753, 183, 62), 29, HEAD)
 		b.toggle_mode = true
 		b.button_group = group
-		b.button_pressed = i == 0
-		b.pressed.connect(func() -> void: profile_changed.emit("m" if i == 0 else "f"))
+		b.button_pressed = _sex == ("m" if i == 0 else "f")
+		b.pressed.connect(func() -> void:
+			_sex = "m" if i == 0 else "f"
+			profile_changed.emit(_sex))
 		b.draw.connect(func() -> void:
 			b.draw_arc(Vector2(19, 32), 10, 0, TAU, 24, GOLD if b.button_pressed else MUTED, 2.5, true)
 			if b.button_pressed:
 				b.draw_circle(Vector2(19, 32), 6, GOLD))
-	_edit = _button(_sheet, "Criar e editar funcionários", Rect2(94, 928, 352, 53), 23)
+	_personalize = _button(_sheet, "Personalizar personagem", Rect2(94, 859, 400, 52), 29, HEAD)
+	_personalize.name = "Personalizar"
+	_personalize.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_personalize.add_theme_color_override("font_color", GOLD)
+	_personalize.add_theme_color_override("font_hover_color", MINT)
+	_personalize.pressed.connect(_open_wardrobe)
+	_edit = _button(_sheet, "Criar e editar funcionários", Rect2(94, 917, 352, 50), 23)
 	_edit.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_edit.pressed.connect(func() -> void:
 		edit_requested.emit(_companies[_choice].id))
-	_gear = _button(_sheet, "Opções", Rect2(512, 928, 146, 53), 23)
+	_gear = _button(_sheet, "Opções", Rect2(512, 891, 146, 53), 23)
 	_gear.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_gear.pressed.connect(_toggle_options)
 	_gear.draw.connect(func() -> void:
@@ -276,6 +349,21 @@ func _controls() -> void:
 	age.add_theme_stylebox_override("normal", patch)
 
 
+func _open_wardrobe() -> void:
+	if is_instance_valid(_wardrobe) or busy:
+		return
+	_options.hide()
+	_sheet.hide()
+	_wardrobe = preload("res://scripts/ui/player_wardrobe.gd").new()
+	add_child(_wardrobe)
+	_wardrobe.open(_sex)
+	_wardrobe.closed.connect(func() -> void:
+		_wardrobe.queue_free()
+		_wardrobe = null
+		_sheet.show()
+		_personalize.grab_focus())
+
+
 func _toggle_options() -> void:
 	_options.visible = not _options.visible
 	if not _options.visible:
@@ -284,8 +372,8 @@ func _toggle_options() -> void:
 
 func _preferences() -> void:
 	_sheet.add_child(_options)
-	_options.position = Vector2(90, 472)
-	_options.size = Vector2(600, 421)
+	_options.position = Vector2(90, 405)
+	_options.size = Vector2(600, 438)
 	var style := StyleBoxFlat.new()
 	style.bg_color = INK
 	style.border_color = MINT
@@ -319,19 +407,32 @@ func _preferences() -> void:
 		quality.add_item(GraphicsQuality.label(id))
 	quality.selected = GraphicsQuality.ORDER.find(GraphicsQuality.current_id())
 	quality.item_selected.connect(func(i: int) -> void: GraphicsQuality.set_level(GraphicsQuality.ORDER[i]))
-	_text(prefs, "WASD   Mover câmera      E   Interagir\nEspaço   Pausar                  F8   Gráficos\nBotão direito   Girar           Roda   Zoom", Rect2(30, 233, 544, 150), 23, MINT)
+	for i in 6:
+		var key := ["WASD", "E", "Espaço", "F8", "Botão direito", "Roda"][i] as String
+		var action := ["Mover câmera", "Interagir", "Pausar", "Gráficos", "Girar", "Zoom"][i] as String
+		var x := 30 if i % 2 == 0 else 345
+		var y := 237 + floori(i / 2.0) * 50
+		_text(prefs, key, Rect2(x, y, 150, 40), 21, GOLD, HEAD)
+		_text(prefs, action, Rect2(x + (120 if i%2 == 0 else 75), y, 156, 40), 21, MINT)
 	_options.hide()
 
 
 func _unhandled_key_input(e: InputEvent) -> void:
-	if busy or not is_visible_in_tree() or not e.is_pressed() or e.is_echo():
+	if busy or is_instance_valid(_wardrobe) or not is_visible_in_tree() or not e.is_pressed() or e.is_echo():
 		return
 	match (e as InputEventKey).keycode:
 		KEY_ESCAPE:
 			if not _options.visible:
 				return
 			_toggle_options()
+		KEY_UP, KEY_DOWN:
+			if _options.visible:
+				return
+			var delta := 1 if (e as InputEventKey).keycode == KEY_DOWN else -1
+			_select(posmod(_choice + delta, _companies.size()))
 		KEY_1, KEY_2, KEY_3:
+			if _options.visible:
+				return
 			_select((e as InputEventKey).keycode - KEY_1)
 		KEY_ENTER, KEY_KP_ENTER:
 			if _options.visible:

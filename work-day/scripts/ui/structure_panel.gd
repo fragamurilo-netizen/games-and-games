@@ -58,15 +58,16 @@ func _ready() -> void:
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
 	_panel.offset_left = -555
 	_panel.offset_right = -18
-	_panel.offset_top = 184
+	_panel.offset_top = 164
 	_panel.offset_bottom = -18
 	_panel.hide()
+	UI.drawer(_panel)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 14)
 	_panel.add_child(vb)
 	var head := HBoxContainer.new()
 	vb.add_child(head)
-	var title := _label(head, "GESTÃO", 26, UI.PAPER)
+	var title := _label(head, "GESTÃO", 30, UI.PAPER)
 	title.add_theme_font_override("font", UI.TITLE)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_button(head, "Fechar", set_open.bind(false))
