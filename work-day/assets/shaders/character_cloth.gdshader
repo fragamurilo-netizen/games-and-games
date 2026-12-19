@@ -106,8 +106,20 @@ void fragment() {
 	if (trim.x > 6.5) {
 		// A gravata ocupa a ponta da ilha da camisa. As listras originais
 		// funcionam como relevo acetinado sobre a cor escolhida.
-		float tie = smoothstep(0.075, 0.093, tuv.y) * (1.0 - smoothstep(0.18, 0.19, tuv.y)) * (1.0 - smoothstep(0.37, 0.66, lum));
-		c = mix(tint, dye, tie) * mix(1.0, ratio, 0.25);
+		if (trim.z > 0.5) {
+			float tie = smoothstep(0.075, 0.093, tuv.y) * (1.0 - smoothstep(0.18, 0.19, tuv.y));
+			tie *= (1.0 - smoothstep(0.37, 0.66, lum)) * (1.0 - smoothstep(0.157, 0.21, abs(panel.x)));
+			c = mix(tint, dye, tie) * mix(1.0, ratio, 0.25);
+		} else {
+			// Sem gravata, o tecido é contínuo sob a gola e recebe a
+			// costura da vista vertical junto aos dois botões de camisa.
+			ratio = 1.0;
+			ao = 1.0;
+			float band = smoothstep(0.022, 0.04, panel.y);
+			float d = abs(panel.x) - 0.066;
+			c = tint * (1.0 - band * (0.20 * seam(d, 0.008, stitch_pixel.x)
+				+ 0.06 * (1.0 - smoothstep(-stitch_pixel.x, stitch_pixel.x, d))));
+		}
 	} else if (trim.x > 5.5) {
 		c = tint * pow(max(0.1, ratio), 1.12);
 	} else if (mode < 0.25) {

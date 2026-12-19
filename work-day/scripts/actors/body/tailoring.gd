@@ -85,7 +85,8 @@ static func finish_top(o: MO, top: MO, j: Dictionary, neck: Vector3, piece: Dict
 	var trim_code := kind + 8 * int(style.pattern) + 64 * int(long_sleeves) + 128 * int(has_pocket)
 	var trim := Color(trim_code, 0, _dye(style.col2), float(style.scale))
 	var tie: bool = blazer and "gravata" in lk.acc and not "gravata_borboleta" in lk.acc
-	var collar := Color(7, 0, _dye(lk.tie_col if tie else lk.shirt_col), 1.0)
+	# No painel 7, o bit da manga indica a gravata da própria textura.
+	var collar := Color(7 + 64 * int(tie), 0, _dye(lk.tie_col if tie else lk.shirt_col), 1.0)
 	var cuff := float(j.shoulder)
 	var hem := INF
 	# O corte da manga curta pode ocorrer entre vértices. A distância
@@ -150,6 +151,8 @@ static func finish_top(o: MO, top: MO, j: Dictionary, neck: Vector3, piece: Dict
 		_collar(o, top, 0, j, neck, piece, style)
 	if (formal or polo) and "gravata" not in lk.acc:
 		buttons(o, top, 0, j, neck, piece, style.col)
+	if blazer and not tie:
+		buttons(o, top, 0, j, neck, {"botoes": 2, "inicio": 0.062, "fim": 0.102}, lk.shirt_col)
 	if jacket:
 		var col: Color = style.col
 		# Costura da lapela e botões da peça com bolsos frontais.
@@ -198,6 +201,8 @@ static func buttons(o: MO, shirt_mesh: MO, start: int, j: Dictionary, neck: Vect
 	var count := int(piece.get("botoes", 5))
 	var waist := float(j["waist"])
 	var last := neck.y - 0.095 * h if polo else waist + 0.016 * h
+	if piece.has("fim"):
+		last = neck.y - float(piece.fim) * h
 	for b in count:
 		var y := lerpf(neck.y - h * float(piece.get("inicio", 0.076 if not polo else 0.05)), last, float(b) / maxi(1, count - 1))
 		var point := HumanBuilder._front_at(shirt_mesh.verts, front, y, 0, h)

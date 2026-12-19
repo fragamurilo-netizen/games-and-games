@@ -377,11 +377,13 @@ func _stage() -> void:
 	var stage := SubViewport.new()
 	stage.size = Vector2i(800, 800)
 	stage.world_3d = World3D.new()
-	stage.transparent_bg = true
+	stage.size_2d_override = Vector2i(730, 730)
+	stage.size_2d_override_stretch = true
 	stage.msaa_3d = Viewport.MSAA_2X
 	add_child(stage)
 	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
+	env.background_mode = Environment.BG_CANVAS
+	env.background_canvas_max_layer = 0
 	env.background_color = Color("658984")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("dee5ef")
@@ -404,8 +406,7 @@ func _stage() -> void:
 	_camera.fov = 30.0
 	# A régua fica no plano do modelo, na escala da câmera de corpo inteiro.
 	_backdrop = TextureRect.new()
-	_sheet.add_child(_backdrop)
-	_backdrop.position = Vector2(89, 123)
+	stage.add_child(_backdrop)
 	_backdrop.size = Vector2(730, 730)
 	_backdrop.clip_contents = true
 	var radial := GradientTexture2D.new()
@@ -419,7 +420,7 @@ func _stage() -> void:
 	_display = TextureRect.new()
 	_sheet.add_child(_display)
 	_display.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_display.position = _backdrop.position
+	_display.position = Vector2(89, 123)
 	_display.size = _backdrop.size
 	_display.texture = stage.get_texture()
 	_display.mouse_default_cursor_shape = CURSOR_DRAG
