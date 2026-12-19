@@ -749,7 +749,8 @@ var _recording := false
 var _silent := false
 static var _cmd_cache: Dictionary = {}
 static var _cmd_cache_order: Array = []
-const CMD_CACHE_MAX := 720
+## 3.45: cada camada pesa ~0,5 MB; 720 chegavam a ~340 MB no PC. O celular corta mais (main.gd).
+const CMD_CACHE_MAX := 240
 # Contexto da malha que está sendo gerada
 var _mesh_c := Vector2.ZERO
 var _mesh_b := PackedVector2Array()

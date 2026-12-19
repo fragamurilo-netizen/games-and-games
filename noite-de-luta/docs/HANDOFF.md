@@ -1,5 +1,17 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 163 de 19/12/2026 — CagePulse MMA 3.45.0 (versionCode 191) — Fechamentos no celular, memória e voltar
+
+Pedido do dono (19/12): otimizar, corrigir bugs e fechamentos e melhorar a experiência, e mandar o APK. Branch `claude/project-thread-ntgl42`, sobre a main com a 3.44.0 e o QA194 (PR #240).
+
+- **Fechamento achado e corrigido**: `RealPhotos.image_at` roda nas até três threads do `Portraits` e mexia sem trava nos caches estáticos `_shown`, `_shown_order`, `_master` e `_master_order` (e gravava o mesmo arquivo de foto ao mesmo tempo); a thread principal ainda limpava esses caches a cada foto baixada (`_changed`). Só acontece com fotos reais no aparelho, por isso nenhum teste via. Agora tudo passa por `_img_lock`. `tools/photo_lock_probe.gd` (no CI, passo "trava-fotos") reproduz: sem a trava caiu com signal 11 em 2 de 3 execuções; com a trava, 4 de 4 limpas.
+- **Virada da semana em outra thread** (`GameManager.advance_week_async`, só fora do headless): as telas continuavam rodando `_process`, timers e tweens e liam o mundo enquanto a outra thread mexia nele (lista que monta aos poucos, academia animada, palcos). `UIManager.hold_screens` desliga o processamento do `SafeArea` (telas e barras) durante a conta; o aviso fica no `ModalHost` e continua girando. O voltar do Android também é ignorado nesse meio tempo (`handle_back`), porque trocava de tela no meio da conta.
+- **Memória**: cada camada do cache de comandos do `PortraitView` pesa ~0,5 MB (`tools/memoria_fichas_runner.gd`: 80 fichas = 399 camadas = 186 MB). Celular 240 → 60 camadas (`main.gd`, `MOBILE_PORTRAIT_LAYERS`), PC 720 → 240 (`CMD_CACHE_MAX`). Texturas de retrato no celular 80 → 48 MB (`Portraits.budget`). O aviso de pouca memória do sistema também solta as fotos decodificadas (`RealPhotos.trim_images`). A mesma ficha aberta 12 vezes não cresce (sem vazamento); o que cresce por ficha nova são esses caches, agora com teto menor.
+- Medido aqui (Linux, sem tela): os scripts compilados ocupam ~300 MB e o aquecimento das telas passa de ~690 MB no pico; é o maior consumo fixo do jogo e não mexi. Uma carreira do Mundo real tem 1.783 atletas, save de 7 MB e a semana leva ~1,2 s (metade nas lutas).
+- **Voltar no menu principal** fechava o jogo na hora (parecia queda). Agora o primeiro voltar mostra "Volte de novo para sair do jogo." e só o segundo, em até 2 s, sai.
+- Ferramentas novas: `tools/monkey_runner.gd` (toca em todos os botões das cinco áreas e em até 25 de cada tela aberta; `--papel=empresario`) e `tools/memoria_fichas_runner.gd`. Rodadas: presidente 2.944 toques e empresário 2.513, nenhum SCRIPT ERROR.
+- Testes: check_scripts 670 sem erro, world_sim 52 semanas nos dois papéis, real_world_test, real_photos_test, real_photo_gallery_test, portrait_standard_test, tap_count_runner (12 toques, 0 falhas) e world_fingerprint igual à referência (`6158a242c1f8adfa`). Não testado em aparelho Android: a causa do fechamento no celular do dono é provável, não confirmada.
+
 ## Rodada 162 de 18/12/2026 — CagePulse MMA 3.44.0 (versionCode 190) — Noite branca, setas de ranking e menus mais limpos
 
 - Pedido do dono (18/12): a noite do presidente ("night") saiu de `UIManager.DARK_SCREENS` e segue a Aparência (branca no modo claro).

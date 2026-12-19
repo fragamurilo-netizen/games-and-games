@@ -53,6 +53,17 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 3.45.0 (código 191, `Portraits.VERSION` 78)
+
+Rodada 163 do HANDOFF, branch `claude/project-thread-ntgl42`, sobre a 3.44.0 + QA194 (PR #240).
+
+- Trava nas fotos reais (`RealPhotos._img_lock`): as threads do `Portraits` corrompiam os caches
+  e derrubavam o jogo com fotos baixadas. Teste: `tools/photo_lock_probe.gd`.
+- Telas paradas durante a virada da semana em outra thread (`UIManager.hold_screens`).
+- Caches de desenho dos rostos menores (celular 60 camadas, 48 MB de texturas). Medir com
+  `tools/memoria_fichas_runner.gd`; procurar erros de interface com `tools/monkey_runner.gd`.
+- Voltar no menu principal pede um segundo toque para sair.
+
 ## O que entrou na 3.31.0 (código 174, `Portraits.VERSION` 69)
 
 Rodada 146 do HANDOFF, branch `claude/project-thread-kkcx2x`, sobre a 3.29.0

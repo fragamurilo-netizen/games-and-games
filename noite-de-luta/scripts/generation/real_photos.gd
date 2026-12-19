@@ -102,10 +102,12 @@ static func eligible(f: Fighter, w: GameWorld = null) -> bool:
 
 
 static func _changed(path: String) -> void:
+	_img_lock.lock()
 	_shown.clear()
 	_shown_order.clear()
 	_master.clear()
 	_master_order.clear()
+	_img_lock.unlock()
 	rev += 1
 	if path == "":
 		_has.clear()
@@ -786,9 +788,30 @@ static var _shown_order: Array[String] = []
 ## Quadrado já normalizado e pré-multiplicado, no tamanho do arquivo. Outro px só redimensiona.
 static var _master: Dictionary = {}
 static var _master_order: Array[String] = []
+## 3.45: até três threads de retrato chamam `image_at` ao mesmo tempo (e a principal limpa os
+## caches quando chega foto nova). Sem trava, duas threads mexiam nos mesmos Dictionary/Array e
+## gravavam o mesmo arquivo: no celular, com fotos baixadas, isso derruba o jogo sem aviso.
+static var _img_lock := Mutex.new()
+
+
+## Solta as fotos decodificadas (aviso de pouca memória do sistema). São refeitas do arquivo.
+static func trim_images() -> void:
+	_img_lock.lock()
+	_shown.clear()
+	_shown_order.clear()
+	_master.clear()
+	_master_order.clear()
+	_img_lock.unlock()
 
 
 static func image_at(path: String, px: int) -> Image:
+	_img_lock.lock()
+	var img := _image_at(path, px)
+	_img_lock.unlock()
+	return img
+
+
+static func _image_at(path: String, px: int) -> Image:
 	var key := "%s@%d" % [path, px]
 	if _shown.has(key):
 		return _shown[key]

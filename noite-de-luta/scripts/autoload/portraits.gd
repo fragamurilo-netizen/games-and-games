@@ -26,6 +26,8 @@ const OLD_DIR := "user://cache/retratos"
 const SIZES := [[64, 144], [112, 256], [220, 512]]
 ## Memória de textura que os retratos podem ocupar.
 const BUDGET := 80 * 1024 * 1024
+## 3.45: no celular o teto é menor (as telas do Mundo real já passam de 600 MB com os scripts).
+static var budget: int = (48 if OS.has_feature("mobile") else 80) * 1024 * 1024
 ## Arquivos guardados em disco antes de apagar os mais antigos.
 const DISK_MAX := 4000
 ## Um retrato novo fotografado por quadro, no máximo. Não fotografa logo depois de uma troca de
@@ -115,7 +117,7 @@ func _exit_tree() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_OS_MEMORY_WARNING:
-		_trim_mem(BUDGET / 4)
+		_trim_mem(budget / 4)
 
 
 ## Qual dos tamanhos guardados serve para um retrato de `px` na tela.
@@ -601,7 +603,7 @@ func _finish(job: Job, img: Image, fresh: bool) -> void:
 		_queue.append(s)
 		_lock.unlock()
 		_sem.post()
-	_trim_mem(BUDGET)
+	_trim_mem(budget)
 
 
 func _trim_mem(limit: int) -> void:

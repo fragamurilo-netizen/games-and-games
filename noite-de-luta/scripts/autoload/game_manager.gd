@@ -465,6 +465,12 @@ func advance_week_async() -> void:
 	_wait_task()
 	turning = true
 	var w := world
+	# 3.45: enquanto a outra thread mexe no mundo, as telas param (sem _process, timers e tweens):
+	# listas que montam aos poucos, a academia animada e os palcos liam o mundo no meio da conta,
+	# e ler um Dictionary que a outra thread está aumentando pode derrubar o jogo no celular.
+	var ui := get_node_or_null(^"/root/UIManager")
+	if ui != null:
+		ui.call(&"hold_screens", true)
 	var t0 := Time.get_ticks_usec()
 	var id := WorkerThreadPool.add_task(func() -> void: Career.advance_week(w), true, "virar a semana")
 	while not WorkerThreadPool.is_task_completed(id):
@@ -472,6 +478,8 @@ func advance_week_async() -> void:
 	WorkerThreadPool.wait_for_task_completion(id)
 	last_week_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	turning = false
+	if ui != null:
+		ui.call(&"hold_screens", false)
 	_after_week()
 
 
