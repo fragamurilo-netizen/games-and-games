@@ -143,7 +143,7 @@ func _stress(fem: bool) -> void:
 		for n in BATCH:
 			var spec := Portraits.spec_of(null, _fixture(n + offset, fem))
 			var recipe := Studio.recipe(spec)
-			_check(spec.get("procedural", false) and bool(spec.look.fem) == fem, "Sexo")
+			_check(spec.get("procedural", false) and bool(spec.look.get("fem", 0)) == fem, "Sexo")
 			types[recipe.base] = true
 			combinations[[recipe.base, recipe.crown, recipe.orbit, recipe.alar, recipe.lips]] = true
 			var part := Studio.draw_at(TILE, recipe, pages)

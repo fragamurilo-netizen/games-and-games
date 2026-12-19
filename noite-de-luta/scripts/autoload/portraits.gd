@@ -164,7 +164,9 @@ static func spec_of(w: GameWorld, f: Fighter) -> Dictionary:
 		spec.look = spec.look.duplicate()
 		spec.look["studio_pose"] = true
 		if Studio.eligible(f, spec.look, real):
-			spec.look["fem"] = 1 if f.is_female() else 0
+			# Masculino é o padrão de FaceGen. Não inventar um campo nas fichas antigas.
+			if f.is_female() or spec.look.has("fem"):
+				spec.look["fem"] = 1 if f.is_female() else 0
 			spec["procedural"] = true
 	return spec
 
@@ -339,7 +341,7 @@ func _worker() -> void:
 					wait += 1
 				if job.spec.get("procedural", false):
 					job.studio = Studio.recipe(job.spec)
-					job.pages = Studio.load_pages(bool(job.spec.look.fem))
+					job.pages = Studio.load_pages(bool(job.spec.look.get("fem", 0)))
 					if job.pages.has(null):
 						job.studio.clear()
 				if job.studio.is_empty():
@@ -548,7 +550,7 @@ func _render(job: Job) -> void:
 	vp.gui_disable_input = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	if not job.studio.is_empty():
-		_pages[bool(job.spec.look.fem)] = job.pages
+		_pages[bool(job.spec.look.get("fem", 0))] = job.pages
 		vp.add_child(Studio.draw_at(px, job.studio, job.pages))
 	else:
 		var r := Replayer.new()
