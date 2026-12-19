@@ -110,6 +110,13 @@ var _prop_grip := 0.0
 var _hand_a: Array = [Vector3.BACK, Vector3.BACK]
 var _thumb_a: Array = [Vector3.BACK, Vector3.BACK]
 var _face_rest: Dictionary = {}
+## Captura de movimento (MocapClips): de pé, conversando e andando o corpo segue clipes reais; as
+## camadas daqui (emoção, olhar, gestos, xícara, rosto) vão por cima. Desligável para comparar.
+static var mocap_on := true
+var mocap: MocapClips = null
+var _walk_k := 0.0             # mistura parado -> andar (suavizada no tempo)
+const UPPER := [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44,
+	45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59]
 
 
 func setup(skeleton: Skeleton3D, proportions: Dictionary, seed_v: int) -> void:
@@ -143,6 +150,9 @@ func setup(skeleton: Skeleton3D, proportions: Dictionary, seed_v: int) -> void:
 	for b: int in [B.Bn.BOCA_E, B.Bn.BOCA_D, B.Bn.SOBRANCELHA_E, B.Bn.SOBRANCELHA_D]:
 		if b < sk.get_bone_count():
 			_face_rest[b] = sk.get_bone_rest(b).origin
+	if sk.get_bone_count() >= B.Bn.TOTAL and MocapClips.available():
+		mocap = MocapClips.new()
+		mocap.setup(sk, float(j.get("hip", 0.9)))
 
 
 ## O mesmo ajuste para jogador e pedestres. As medidas do esqueleto permanecem
@@ -259,7 +269,12 @@ func update(delta: float) -> void:
 	else:
 		# passada cresce com a velocidade (quem anda devagar dá passos curtos) e com o ânimo
 		stride = hip_h * lerpf(1.1, 1.65, clampf(speed / 1.6, 0.0, 1.0)) * _e("andar_vel", 1.0)
+		if _mocap_ok() and pose == "andar":
+			# ciclo do clipe na escala do corpo; devagar o passo encurta
+			stride = MocapClips.cycle("andar") * float(j.get("hip", 0.9)) / 0.9015 \
+				* lerpf(0.72, 1.05, clampf(speed / 1.4, 0.0, 1.0)) * _e("andar_vel", 1.0)
 	_phase = fposmod(_phase + delta * speed / maxf(stride, 0.1), 1.0)
+	_walk_k = move_toward(_walk_k, smoothstep(0.03, 0.45, speed) if pose == "andar" else 0.0, delta * 2.5)
 	if action != "":
 		action_t += delta
 		if action_t > action_len:
@@ -526,7 +541,10 @@ func _compute(p: String) -> Array:
 	var hip := float(j.get("hip", 0.9))
 	match p:
 		"andar", "correr", "esgueirar":
-			root = _locomotion(r, p)
+			if p == "andar" and speed <= 2.6 and _mocap_ok():
+				root = _mocap_walk(r)
+			else:
+				root = _locomotion(r, p)
 		"sentado", "sentado_mesa", "sentado_alto", "sentar_celular", "sentar_falando", "sentado_reuniao", "dirigir", "car_driver", "car_passenger", "comer", "balanco", "digitar", "sentado_celular", "relaxar", "chorar":
 			root = _sit(r, p, hip)
 		"deitado", "dormir", "intimidade", "morto", "caido":
@@ -579,6 +597,8 @@ func _compute(p: String) -> Array:
 			_sip(r, p)
 		"em_pe":
 			_stand(r)
+			if _mocap_ok():
+				_mocap_upper(r, "parado")
 			_idle_arms(r)
 		"em_pe_usando", "cozinhar", "trabalhar":
 			_stand(r)
@@ -590,7 +610,11 @@ func _compute(p: String) -> Array:
 			_head(r, 18)
 		"em_pe_falando", "conversar":
 			_stand(r)
-			if p == "conversar" and not talking:
+			if _mocap_ok():
+				_mocap_upper(r, "falando" if p == "em_pe_falando" or talking else "parado")
+				if p == "conversar" and not talking:
+					_listen(r)
+			elif p == "conversar" and not talking:
 				_listen(r)
 			else:
 				var g1 := sin(t * 1.7 + _var * 9.0)
@@ -959,6 +983,32 @@ func _idle_arms(r: Array) -> void:
 	var kind: int = f[0]
 	var w: float = f[1]
 	var rest: Array = [2, 5, 10, 0, 0]
+	if _mocap_ok():
+		# com o clipe: o gesto (cruzar os braços, mãos para trás, olhar o relógio) entra por cima
+		if kind < 0 or kind == 3:
+			if kind == 3:
+				look = sin(t * 0.9) * 0.7 * w
+			r[B.COLUNA] = r[B.COLUNA] * qx(5.0 * (1.0 - energy))
+			return
+		var tmp := r.duplicate()
+		match kind:
+			0:
+				_arm(tmp, 1, 22, 10, 100, -70, 12)
+				_arm(tmp, -1, 18, 10, 104, -70, 12)
+			1:
+				_arm(tmp, 1, -24, 8, 40, 0, -20)
+				_arm(tmp, -1, -24, 8, 40, 0, -20)
+			2:
+				_arm(tmp, 1, 40, 8, 100, 0, 34)
+				_arm(tmp, -1, 30, 8, 90, 0, 40)
+				_head(r, 22 * w)
+		for b: int in [B.OMBRO_E, B.BRACO_E, B.ANTEBRACO_E, B.MAO_E, B.OMBRO_D, B.BRACO_D, B.ANTEBRACO_D, B.MAO_D]:
+			var target: Quaternion = tmp[b]
+			if b == B.OMBRO_E or b == B.OMBRO_D or b == B.MAO_E or b == B.MAO_D:
+				target = Quaternion.IDENTITY
+			r[b] = (r[b] as Quaternion).slerp(target, w)
+		r[B.COLUNA] = r[B.COLUNA] * qx(5.0 * (1.0 - energy))
+		return
 	match kind:
 		0:
 			_arm_mix(r, 1, rest, [22, 10, 100, -70, 12], w)
@@ -1002,6 +1052,40 @@ func _stand(r: Array) -> void:
 		var foot_b := B.PE_E if side < 0.0 else B.PE_D
 		r[foot_b] = r[foot_b] * qx(-14.0 * tap)
 	_breath(r)
+
+
+func _mocap_ok() -> bool:
+	return mocap_on and mocap != null
+
+
+## Tronco, braços, cabeça e dedos do clipe (as pernas e o apoio continuam os de _stand). Cada um
+## começa o clipe num ponto e anda um pouco mais rápido ou devagar, para ninguém mexer igual.
+func _mocap_upper(r: Array, clip: String) -> void:
+	var rate := 0.85 + 0.3 * _var
+	mocap.sample(clip, t * rate + _var * 17.0, r, 1.0, UPPER)
+
+
+## Andar do clipe, no compasso da passada (o pé não escorrega). Parando, mistura com o parado.
+func _mocap_walk(r: Array) -> Vector3:
+	var clip := "andar_formal" if _var < 0.3 and MocapClips.has("andar_formal") else "andar"
+	var len_c := MocapClips.length(clip)
+	var k := _walk_k
+	var root := Vector3.ZERO
+	if k < 0.999:
+		_stand(r)
+		_mocap_upper(r, "parado")
+	var rt := mocap.sample(clip, _phase * len_c, r, k)
+	# o balanço do quadril do clipe é de quem anda a 1 m/s; mais rápido, o passo acelera e o
+	# balanço lateral diminui
+	var sway := lerpf(0.7, 0.4, clampf((speed - 1.0) / 0.8, 0.0, 1.0))
+	root = root.lerp(Vector3(rt.x * sway, rt.y * 0.8, 0.0), k)
+	_stand_off *= 1.0 - k
+	# braço balança mais ou menos com o ânimo
+	var arm := _e("andar_braco", 1.0)
+	if absf(arm - 1.0) > 0.02:
+		for b: int in [B.BRACO_E, B.BRACO_D]:
+			r[b] = Quaternion.IDENTITY.slerp(r[b], clampf(arm, 0.3, 1.6))
+	return root
 
 
 func _locomotion(r: Array, p: String) -> Vector3:

@@ -253,7 +253,7 @@ func tick(delta: float, real_delta: float) -> void:
 		# sentar leva ~1 s (aproxima, abaixa e se ajeita); levantar, um pouco menos
 		var fade := 0.3
 		if chair_change:
-			fade = 1.15 if HumanAnimator.is_seated_pose(pose) else 1.0
+			fade = 1.15 if HumanAnimator.is_seated_pose(pose) else 1.25
 		anim.set_pose(pose, fade)
 	_pose = pose
 	anim.update(delta)

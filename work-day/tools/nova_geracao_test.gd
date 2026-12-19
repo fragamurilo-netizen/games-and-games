@@ -181,7 +181,7 @@ func _ready() -> void:
 					if prev.has(w):
 						var jd := r.distance_to(prev[w])
 						if jd > 0.03 and OS.get_environment("WD_DEBUG") != "":
-							print("    salto %.3f %s pose=%s from=%s blend=%.2f" % [jd, w.emp.apelido, w.anim.pose, w.anim._from_pose, w.anim._blend])
+							print("    salto %.3f %s pose=%s from=%s blend=%.2f lod=%d speed=%.2f" % [jd, w.emp.apelido, w.anim.pose, w.anim._from_pose, w.anim._blend, w.anim.lod, w.anim.speed])
 						worst = maxf(worst, jd)
 					prev[w] = r
 				else:

@@ -43,6 +43,8 @@ O documento de design está em `docs/GDD.md`; leia antes de mudar regra de jogo.
 - Corpo das pessoas: `scripts/actors/body/mh_body.gd` (`MhBody`) monta a malha do MakeHuman (forma pelos genes em
   `data/makehuman.json`, roupa como casca, cabelo rente ao crânio, acessórios e níveis de detalhe) no mesmo esqueleto
   de 60 ossos. O corpo feito por código continua de reserva (`"ativo": false` ou `corpo_procedural` na aparência).
+- Captura de movimento: `scripts/actors/mocap.gd` (`MocapClips`) toca os clipes de `assets/animacoes/` em qualquer
+  corpo; o HumanAnimator usa no andar e no tronco de quem está de pé ou conversando (`HumanAnimator.mocap_on`).
 - Vida pessoal, conhecidos, manias e objetos de mesa vêm de `data/detalhes.json` (gerado por
   `tools/content/gerar_detalhes.py`).
 
@@ -55,5 +57,5 @@ O documento de design está em `docs/GDD.md`; leia antes de mudar regra de jogo.
 - Identificadores em inglês; textos do jogo em pt-BR.
 - Só adultos (22 anos ou mais). Romance é consentido e nunca explícito. Não há violência sexual.
   Assédio tem consequência no jogo: queixa no RH, processo, multa, gente indo embora.
-- Malhas procedurais (MeshBatch) e materiais de `surfaces*.json`. Única exceção combinada com o Eduardo: o corpo base das pessoas vem do MakeHuman (ativos CC0 em `assets/humanos/makehuman/`, gerados por `tools/content/gerar_makehuman.py`, ver o LEIAME de lá). Nenhum outro modelo importado.
+- Malhas procedurais (MeshBatch) e materiais de `surfaces*.json`. Única exceção combinada com o Eduardo: o corpo base das pessoas vem do MakeHuman (ativos CC0 em `assets/humanos/makehuman/`, gerados por `tools/content/gerar_makehuman.py`, ver o LEIAME de lá). Animações de captura da Universal Animation Library (Quaternius, CC0) em `assets/animacoes/` (ver o LEIAME de lá). Nenhum outro modelo importado.
 - Não versione `.godot/`, `*.import` nem `build/`.

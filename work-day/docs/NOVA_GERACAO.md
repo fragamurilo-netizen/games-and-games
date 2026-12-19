@@ -88,6 +88,26 @@ dados do MPFB 2 (malha, alvos, pesos e esqueleto, todos CC0) são convertidos di
 - Braços cruzados refeitos (antes as mãos se cruzavam em X na frente do peito).
 - Foto: `--tool=mh_shot --empresa=... [--n=6] [--pose=digitar] [--ids=a,b] [--rot=70] [--procedural=1]`.
 
+## Pesquisa e o que entrou dela (fase 3)
+
+O Eduardo autorizou buscar na internet técnicas, ferramentas e material de usuários e aplicar.
+
+- **Captura de movimento real** (Universal Animation Library do Quaternius, CC0; cópia em glTF no
+  GitHub, porque o itch.io e o OpenGameArt não abrem daqui): `tools/content/gerar_mocap.py` passa 13
+  clipes para o nosso esqueleto (336 KB). O encaixe acha, por personagem, o giro que leva a direção de
+  cada osso de origem para a do nosso osso, então serve para qualquer altura e proporção.
+  - Andar: corpo inteiro do clipe, no compasso da passada; 30% andam no passo "formal". O balanço do
+    quadril diminui em quem anda rápido e a mistura parado/andar é suavizada no tempo.
+  - De pé e conversando: tronco, braços, cabeça e dedos do clipe parado ou falando; as pernas e a troca
+    de apoio continuam as nossas; cruzar os braços, mãos para trás e olhar o relógio entram por cima.
+  - Emoção, olhar, xícara, gestos de conversa e rosto continuam por cima de tudo.
+- **Pele com espalhamento de luz** (`sss_mode_skin`), a mesma base do projeto HumanShaders (MIT).
+- Saia e vestido com forro da mesma cor e peso dividido entre as pernas: não rasgam nem mostram pele
+  ao andar.
+- Levantar da cadeira leva 1,25 s (antes 1 s).
+- Pesquisado e deixado para depois: cabelo por fios (TressFX, pago), shader de olho com refração
+  (HumanShaders), clipes de sentar/levantar da biblioteca (precisam casar com a altura das cadeiras).
+
 ## Testes e fotos
 
 - `--tool=nova_geracao_test --empresa=...`: 55 checagens (expressões, rosto, postura, apoio, passada,

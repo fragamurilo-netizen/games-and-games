@@ -391,6 +391,7 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	var ob := MO.new()
 	var ow := MO.new()
 	var cover := _coverage(P, J, j, fit, lk)
+	cover["lining"] = (fit["bottom"] as Dictionary).has("saia") or (fit["top"] as Dictionary).has("saia")
 	_skin(ob, P, N, j, lk, cover)
 	_eyes(ob, P, J, lk)
 	_mouth_parts(ob, P)
@@ -577,12 +578,19 @@ static func _coverage(P: PackedVector3Array, J: Dictionary, j: Dictionary, fit: 
 					v = minf(sleeve / 7.8 * arm_len - along[i], 0.4)
 			d[i] = v
 		out["top"] = d
-	if not bottom.is_empty() and not bottom.has("saia"):
+	# saia e vestido levam um forro justo por baixo (até o meio da coxa): onde a saia abre ao andar
+	# aparece o forro da mesma cor, nunca a pele do quadril
+	var lining := bottom.has("saia") or top.has("saia")
+	if (not bottom.is_empty() and not bottom.has("saia")) or lining:
 		var d := PackedFloat32Array()
 		d.resize(n)
 		var wy := crotch + float(bottom.get("cos", 1.85)) * unit
+		if top.has("saia"):
+			wy = crotch + 2.6 * unit
 		var leg_len := ((leg[1][1] as Vector3) - (leg[1][0] as Vector3)).length() + ((leg[1][2] as Vector3) - (leg[1][1] as Vector3)).length()
 		var hem_t := float(bottom.get("perna", 8.0)) / 8.0 * leg_len
+		if lining:
+			hem_t = 2.2 / 8.0 * leg_len
 		for i in n:
 			var p := P[i]
 			var r := region[i]
@@ -911,7 +919,9 @@ static func _garments(o: MO, P: PackedVector3Array, NT: PackedVector3Array, J: D
 	var shoe: PackedFloat32Array = cover["shoe"]
 	if bot.size() > 0:
 		var st: Dictionary = lk["bottom_style"]
-		var reto := float((fit["bottom"] as Dictionary).get("reto", 0.3))
+		if (fit["top"] as Dictionary).has("saia"):
+			st = lk["top_style"]
+		var reto := float((fit["bottom"] as Dictionary).get("reto", 0.3)) if not bool(cover.get("lining", false)) else 0.0
 		_shell(o, _loosen(P, J, j, 2, reto), NT, bot, 0.0035 + float((fit["bottom"] as Dictionary).get("folga", 0.004)) * 0.6, st["col"], st["col2"], st["mat"], int(st.get("pattern", 0)), float(st.get("scale", 1.0)), H)
 	if top.size() > 0:
 		var st: Dictionary = lk["top_style"]
@@ -968,10 +978,28 @@ static func _skirt(o: MO, P: PackedVector3Array, j: Dictionary, lk: Dictionary, 
 		var down := clampf((top_y - p.y) / maxf(top_y - hem_y, 0.05), 0.0, 1.5)
 		var radial := Vector3(p.x, 0, p.z * 0.6).normalized() * roda * 0.12 * down * down
 		var q := p + radial + N[r].normalized() * 0.004
-		var bwv := []
+		# a saia segue o quadril e, mais embaixo, a média das duas coxas: o meio da frente e de trás
+		# fica dividido igual entre as pernas e o tecido não rasga ao andar
+		var acc := {}
 		for k in 4:
-			if _weights[i * 4 + k] > 0.0:
-				bwv.append([_bones[i * 4 + k], _weights[i * 4 + k]])
+			var bw := _weights[i * 4 + k]
+			if bw > 0.0:
+				var bb := _bones[i * 4 + k]
+				acc[bb] = float(acc.get(bb, 0.0)) + bw
+		# perto do meio, a parte de baixo divide o peso entre as duas coxas
+		var mid := (1.0 - smoothstep(0.03, 0.09, absf(p.x))) * smoothstep(0.15, 0.6, down)
+		if mid > 0.0:
+			var legs := float(acc.get(Bn.COXA_E, 0.0)) + float(acc.get(Bn.COXA_D, 0.0)) + float(acc.get(Bn.CANELA_E, 0.0)) + float(acc.get(Bn.CANELA_D, 0.0))
+			for bb: int in [Bn.COXA_E, Bn.COXA_D, Bn.CANELA_E, Bn.CANELA_D]:
+				acc.erase(bb)
+			acc[Bn.COXA_E] = legs * 0.5 * mid + legs * (1.0 - mid) * (1.0 if p.x > 0.0 else 0.0)
+			acc[Bn.COXA_D] = legs * 0.5 * mid + legs * (1.0 - mid) * (0.0 if p.x > 0.0 else 1.0)
+		var bwv := []
+		for bb: int in acc:
+			if float(acc[bb]) > 0.0:
+				bwv.append([bb, acc[bb]])
+		bwv.sort_custom(func(a, b): return a[1] > b[1])
+		bwv = bwv.slice(0, 4)
 		var vi := o.add(q, N[r], st["col"], st["mat"], uv[r] * 1.9, bwv)
 		var dist := minf(top_y - p.y + 0.01, p.y - hem_y)
 		o.uvs[vi] = Vector2(st["mat"], float(CUT + int(st.get("pattern", 0))))
