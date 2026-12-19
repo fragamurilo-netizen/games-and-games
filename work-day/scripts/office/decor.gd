@@ -67,6 +67,7 @@ static func build(b: OfficeBuilder) -> void:
 			if n_art <= 0 and clock_done:
 				break
 	_doors(b, mb, l)
+	preload("res://scripts/office/office_identity.gd").new().build(l, mb, b.ctx.identity)
 	_entrance(b, mb, l, by_room, rng)
 	b._mi(mb.commit(), "Detalhes", true)
 
@@ -314,7 +315,8 @@ static func _doors(b: OfficeBuilder, mb: MeshBatch, l: OfficeLayout) -> void:
 				var lbl := Label3D.new()
 				lbl.text = name
 				lbl.font_size = 44
-				lbl.pixel_size = 0.0022 if name.length() < 18 else 0.0016
+				var width := ThemeDB.fallback_font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, lbl.font_size).x
+				lbl.pixel_size = minf(0.0018, (0.46 if glass else 0.32) / maxf(1.0, width))
 				lbl.outline_size = 0
 				lbl.modulate = Color(0.93, 0.93, 0.9)
 				lbl.shaded = false

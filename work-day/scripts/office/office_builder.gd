@@ -78,6 +78,7 @@ func build(l: OfficeLayout, context: Dictionary) -> void:
 	layout = l
 	ctx = context
 	ctx["altura"] = l.height
+	ctx["identity"] = DB._read("office_identity.json", {}).get(l.data.get("identidade", ""), {})
 	_floors()
 	_walls()
 	_furniture()
@@ -137,6 +138,7 @@ func _floors() -> void:
 			var w := float(x1 - x + 1)
 			mb.box(Transform3D(Basis.IDENTITY, Vector3(x + w * 0.5, -0.03, z + 0.5)), Vector3(w, 0.06, 1.0), mat, Color.WHITE, true)
 			x = x1 + 1
+	preload("res://scripts/office/office_identity.gd").weave(mb, layout, ctx.identity, occlusion)
 	# soleiras de pedra nas portas
 	for d: Dictionary in layout.doors:
 		var a: Vector2 = d["a"]
@@ -435,6 +437,7 @@ func _column_finish(batch: MeshBatch, xf: Transform3D) -> void:
 func _furniture() -> void:
 	var mb := FurnitureBatch.new()
 	var overhead := MeshBatch.new()
+	var mounted := MeshBatch.new()
 	objects.setup(layout)
 	ctx["objects"] = objects
 	if ctx.has("desk_targets") and ctx.has("donos"):
@@ -442,9 +445,12 @@ func _furniture() -> void:
 	for i in layout.furniture.size():
 		ctx["furniture_index"] = i
 		var f: Dictionary = layout.furniture[i]
-		Furniture.build(overhead if f.recipe == "luminaria_pendente" else mb, f, ctx)
+		var batch: MeshBatch = overhead if f.recipe == "luminaria_pendente" else mb
+		Furniture.build(mounted if f.forma in Furniture.WALL_FORMS else batch, f, ctx)
 		if f.recipe == "coluna":
 			_column_finish(mb, f.xf)
+	if not mounted.is_empty():
+		_mi(mounted.commit(), "PecasDeParede", true)
 	if not overhead.is_empty():
 		_pendants = _mi(overhead.commit(), "Pendentes")
 	ctx.erase("stations")
@@ -453,7 +459,7 @@ func _furniture() -> void:
 			_draw_station(desk)
 		_personal_mesh = _mi(_personal_batch(), "ObjetosPessoais")
 		_personal_mesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	objects.attach(self)
+	objects.attach(self, BUILDING, floor_y)
 	ctx.erase("objects")
 	ctx.erase("furniture_index")
 	_furniture_mesh = _mi(mb.commit(), "Moveis")
@@ -468,9 +474,10 @@ func _furniture() -> void:
 			var lbl := Label3D.new()
 			lbl.text = str(ctx.get("empresa_nome", ""))
 			lbl.font_size = 96
-			lbl.pixel_size = 0.0032
+			var width := ThemeDB.fallback_font.get_string_size(lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, lbl.font_size).x
+			lbl.pixel_size = minf(0.0018, 2.16 / maxf(1.0, width))
 			lbl.outline_size = 0
-			lbl.modulate = Color(0.78, 0.5, 0.3)
+			lbl.modulate = Color(0.99, 0.91, 0.77)
 			lbl.shaded = true
 			lbl.double_sided = false
 			var xf: Transform3D = f["xf"]

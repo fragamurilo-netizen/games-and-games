@@ -71,23 +71,27 @@ static func surface(spec: Variant, cut_mode := 0) -> Material:
 	return m
 
 
+const SCREENS := ["studio", "contract", "service", "analytics"]
+
+
 static func office_display(style: int) -> Material:
-	## Três telas cenográficas, sem Viewport por monitor nem textura carregada por mesa.
-	style = posmod(style, 3)
+	## Quatro telas cenográficas, sem Viewport por monitor nem textura carregada por mesa.
+	style = posmod(style, SCREENS.size())
 	var key := "display|%d" % style
 	if _cache.has(key):
 		return _cache[key]
 	var m := ShaderMaterial.new()
 	m.shader = load("res://assets/shaders/office_display.gdshader")
 	m.set_shader_parameter("style", style)
+	m.set_shader_parameter("desktop", _map("res://assets/displays/%s.png" % SCREENS[style]))
 	_cache[key] = m
 	return m
 
 
 static func set_office_display_focus(center: Vector3, orientation: Basis, size: Vector2, state: int) -> void:
-	# As três variantes de material são compartilhadas. A máscara espacial seleciona apenas
+	# As variantes de material são compartilhadas. A máscara espacial seleciona apenas
 	# a tela em foco; não há Viewport, textura decodificada ou material separado por mesa.
-	for style in 3:
+	for style in SCREENS.size():
 		var key := "display|%d" % style
 		if not _cache.has(key):
 			continue

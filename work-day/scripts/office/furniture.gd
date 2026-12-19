@@ -7,6 +7,8 @@ extends RefCounted
 ## escritório parecer habitado. Os detalhes variam por móvel com uma semente da posição.
 
 const UP := Vector3.UP
+const Identity = preload("res://scripts/office/office_identity.gd")
+const WALL_FORMS := ["quadro_parede", "tv_parede", "logo_parede", "quadro_branco"]
 
 static var _leaf_cache: Dictionary = {}
 
@@ -85,7 +87,7 @@ static func _t(c: Dictionary, x: float, y: float, z: float, yaw := 0.0, pitch :=
 
 static func _m(c: Dictionary, role: String, fallback := "mesa_branca") -> Material:
 	var mats: Dictionary = (c["f"] as Dictionary).get("mat", {})
-	return Mats.surface(mats.get(role, fallback))
+	return Mats.surface(mats.get(role, fallback), 1 if c.f.get("forma", "") in WALL_FORMS else 0)
 
 
 static func _s(name: Variant) -> Material:
@@ -189,7 +191,17 @@ static func _monitor(c: Dictionary, x: float, z: float, y: float, yaw := 0.0, w 
 	var sh := (hh - 0.03) * 0.5
 	var center := Vector3(0, 0.12 + hh * 0.5 + 0.065, -0.0044)
 	register_interaction(c, "", b * center, b.basis, Vector2(sw, sh))
-	var style := posmod(hash(str((c["f"] as Dictionary).get("id", "mesa"))), 3)
+	var style := int(c.ctx.get("identity", {}).get("display", 0))
+	# O monitor auxiliar recebe indicadores. Na mesa dupla o principal continua
+	# com o aplicativo da empresa, inclusive ao interagir com a segunda tela.
+	var desk := str(c.f.get("id", ""))
+	var auxiliary := x > 0.0 if c.get("dual_monitor", false) else posmod(hash(desk), 4) == 0
+	if auxiliary or desk in ["mesa_ti", "recepcao"]:
+		style = 3
+	_display(mb, b, center, sw, sh, style)
+
+
+static func _display(mb: MeshBatch, b: Transform3D, center: Vector3, sw: float, sh: float, style: int) -> void:
 	mb.quad(b * (center + Vector3(-sw, -sh, 0)), b * (center + Vector3(sw, -sh, 0)),
 		b * (center + Vector3(sw, sh, 0)), b * (center + Vector3(-sw, sh, 0)),
 		b.basis * Vector3.BACK, Mats.office_display(style), Color.WHITE,
@@ -204,7 +216,7 @@ static func _laptop(c: Dictionary, x: float, z: float, y: float, yaw := 0.0) -> 
 	mb.box(b * Transform3D(Basis.IDENTITY, Vector3(0, 0.017, 0.02)), Vector3(0.29, 0.002, 0.1), _s("metal_preto"))
 	var lid := b * Transform3D(Basis(Vector3.RIGHT, -0.25), Vector3(0, 0.016, -0.11))
 	mb.rbox(lid * Transform3D(Basis.IDENTITY, Vector3(0, 0.11, 0)), Vector3(0.33, 0.22, 0.008), 0.004, al)
-	mb.box(lid * Transform3D(Basis.IDENTITY, Vector3(0, 0.11, 0.0045)), Vector3(0.3, 0.19, 0.002), _s("tela_monitor"))
+	_display(mb, lid, Vector3(0, 0.11, 0.005), 0.15, 0.095, 3)
 
 
 static func register_interaction(c: Dictionary, item: String, position: Vector3, orientation := Basis.IDENTITY, radii := Vector2.ZERO) -> void:
@@ -319,6 +331,7 @@ static func _estacao(c: Dictionary, baia: bool) -> void:
 	_rbox(c, 0, 0.75 + bh * 0.5, -0.41, Vector3(w, bh, 0.035), 0.012, biombo)
 	_box(c, 0, 0.75 + bh + 0.005, -0.41, Vector3(w, 0.012, 0.04), _s("aluminio"))
 	if baia:
+		Identity.end_caps(c.mb, c.f, c.ctx.get("identity", {}))
 		for sx: float in [-1.0, 1.0]:
 			_rbox(c, sx * (w * 0.5 + 0.015), 0.62, -0.06, Vector3(0.035, 1.24, 0.74), 0.012, biombo)
 			_box(c, sx * (w * 0.5 + 0.015), 1.245, -0.06, Vector3(0.04, 0.012, 0.74), _s("aluminio"))
@@ -835,6 +848,7 @@ static func _balcao_recepcao(c: Dictionary) -> void:
 	var rng: RandomNumberGenerator = c["rng"]
 	var body := _m(c, "corpo", "ripado_madeira")
 	var top := _m(c, "tampo", "pedra_bancada")
+	Identity.reception(c.mb, c.xf, c.ctx.get("identity", {}))
 	# frente alta (lado de quem chega, -z), mesa baixa atrás
 	_box(c, 0, 0.55, -0.32, Vector3(2.5, 1.1, 0.08), body)
 	_rbox(c, 0, 1.12, -0.25, Vector3(2.56, 0.04, 0.32), 0.008, top)
@@ -867,10 +881,11 @@ static func _quadro_parede(c: Dictionary) -> void:
 	## Quadro abstrato colado na parede (frente +z).
 	var rng: RandomNumberGenerator = c["rng"]
 	var frame := _m(c, "moldura", "moldura_preta")
-	var canvas := _s({"p": "tecido", "a": "#ffffff", "b": "#ece8e0", "s": 0.4, "r": 0.8})
+	var canvas := Mats.surface({"p": "tecido", "a": "#ffffff", "b": "#ece8e0", "s": 0.4, "r": 0.8}, 1)
 	var w := rng.randf_range(0.9, 1.3)
 	var h := w * rng.randf_range(0.6, 0.8)
 	_box(c, 0, 1.6, 0.02, Vector3(w + 0.06, h + 0.06, 0.035), frame)
+	_box(c, 0, 1.6, -0.008, Vector3(w * 0.6, h * 0.6, 0.024), frame)
 	_box(c, 0, 1.6, 0.04, Vector3(w, h, 0.004), canvas, Color(0.95, 0.93, 0.9))
 	var palette := [Color(0.85, 0.45, 0.25), Color(0.15, 0.25, 0.35), Color(0.9, 0.75, 0.35), Color(0.55, 0.65, 0.6), Color(0.65, 0.25, 0.25)]
 	for k in rng.randi_range(3, 6):
@@ -881,8 +896,12 @@ static func _quadro_parede(c: Dictionary) -> void:
 
 static func _tv_parede(c: Dictionary) -> void:
 	_rbox(c, 0, 1.5, 0.03, Vector3(1.64, 0.94, 0.04), 0.008, _m(c, "moldura", "metal_preto"))
-	_box(c, 0, 1.51, 0.052, Vector3(1.58, 0.88, 0.003), _s({"p":"liso", "a":"#10161e", "r":0.16}))
-	_box(_part(c, "screen", Vector3.ZERO), 0, 1.51, 0.056, Vector3(1.56, 0.86, 0.004), Mats.office_display(1))
+	var black := Mats.surface({"p":"liso", "a":"#10161e", "r":0.16}, 1)
+	_box(c, 0, 1.51, 0.052, Vector3(1.58, 0.88, 0.003), black)
+	for side: float in [-0.45, 0.45]:
+		_box(c, side, 1.5, -0.036, Vector3(0.075, 0.48, 0.095), black)
+	var screen := _part(c, "screen", Vector3.ZERO)
+	_display(screen.mb, screen.xf, Vector3(0, 1.51, 0.056), 0.78, 0.43, 3)
 
 
 static func _logo_parede(c: Dictionary) -> void:
@@ -891,10 +910,13 @@ static func _logo_parede(c: Dictionary) -> void:
 	var mb: MeshBatch = c["mb"]
 	for k in 12:
 		var a := TAU * k / 12.0
-		mb.box(_t(c, sin(a) * 0.32, 1.85 + cos(a) * 0.32, 0.03, 0.0, 0.0, -a), Vector3(0.05, 0.16, 0.03), logo)
-	_box(c, 0, 1.85, 0.03, Vector3(0.18, 0.18, 0.03), logo, Color.WHITE, 0.0)
-	_box(c, 0, 1.85, 0.005, Vector3(2.4, 0.9, 0.01), _s("ripado_madeira"), Color(0.85, 0.85, 0.85))
-	_box(c, 0, 1.35, 0.025, Vector3(2.2, 0.01, 0.02), Mats.emissive(Color(1.0, 0.8, 0.55), 2.0))
+		mb.box(_t(c, sin(a) * 0.225, 1.976 + cos(a) * 0.225, 0.03, 0.0, 0.0, -a), Vector3(0.038, 0.107, 0.03), logo)
+	_box(c, 0, 1.976, 0.03, Vector3(0.16, 0.16, 0.03), logo)
+	var palette: Array = c.ctx.get("identity", {}).get("colors", ["#21393d"])
+	var accent := Color(palette[0]).srgb_to_linear()
+	_box(c, 0, 1.85, 0.013, Vector3(2.28, 0.845, 0.006), Mats.surface("pintura_painel", 1), accent)
+	_box(c, 0, 1.85, -0.007, Vector3(2.4, 0.9, 0.034), Mats.surface("ripado_madeira", 1), Color(0.85, 0.85, 0.85))
+	_box(c, 0, 1.415, 0.012, Vector3(2.2, 0.01, 0.012), Mats.surface({"p":"liso", "a":"#ffd5a0", "ec":"#ffd5a0", "e":2.0}, 1))
 
 
 static func _quadro_branco(c: Dictionary, standing: bool) -> void:
@@ -911,6 +933,8 @@ static func _quadro_branco(c: Dictionary, standing: bool) -> void:
 			_box(c, sx, 0.04, 0, Vector3(0.06, 0.04, 0.5), frame)
 			for sz: float in [-0.22, 0.22]:
 				(c["mb"] as MeshBatch).sphere(_t(c, sx, 0.025, sz), Vector3.ONE * 0.025, _s("metal_preto"), Color.WHITE, 4, 8)
+	else:
+		_box(c, 0, y, -0.008, Vector3(1.52, 0.84, 0.047), frame)
 	var w := 1.2 if standing else 1.8
 	var h := 0.9 if standing else 1.1
 	_box(c, 0, y, zf, Vector3(w + 0.04, h + 0.04, 0.025), frame)
@@ -919,7 +943,7 @@ static func _quadro_branco(c: Dictionary, standing: bool) -> void:
 	var board := _part(c, "ink", Vector3(-w * 0.45, 0, 0))
 	# rabiscos de reunião: linhas, caixas e setas
 	var ink := [Color(0.1, 0.2, 0.6), Color(0.1, 0.1, 0.1), Color(0.75, 0.12, 0.12), Color(0.1, 0.5, 0.2)]
-	var ink_m := _s({"p": "liso", "a": "#ffffff", "r": 0.5})
+	var ink_m := Mats.surface({"p": "liso", "a": "#ffffff", "r": 0.5}, 0 if standing else 1)
 	for k in rng.randi_range(6, 12):
 		var lw := rng.randf_range(0.08, w * 0.35)
 		_box(board, rng.randf_range(-w * 0.4, w * 0.4 - lw * 0.5), y + rng.randf_range(-h * 0.4, h * 0.4), zf + 0.017, Vector3(lw, 0.008, 0.001), ink_m, ink[rng.randi() % ink.size()])

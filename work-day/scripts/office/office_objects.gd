@@ -200,7 +200,7 @@ func hand_targets(i: int, actor: Node3D) -> Dictionary:
 	return contacts
 
 
-func attach(parent: Node3D) -> void:
+func attach(parent: Node3D, building_id := 0.0, floor_y := 0.0) -> void:
 	for part_data in parts:
 		var node := MeshInstance3D.new()
 		node.mesh = part_data.mesh.commit()
@@ -209,6 +209,9 @@ func attach(parent: Node3D) -> void:
 		node.transform = part_data.rest
 		parent.add_child(node)
 		part_data.node = node
+		if targets[part_data.index].recipe in Furniture.WALL_FORMS:
+			node.set_instance_shader_parameter("building_id", building_id)
+			node.set_instance_shader_parameter("base_y", floor_y)
 		if part_data.motion in ["screen", "ink", "water", "tap", "coffee"]:
 			node.hide()
 		if part_data.motion == "chair":
