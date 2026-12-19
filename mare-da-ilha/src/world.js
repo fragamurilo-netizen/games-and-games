@@ -1,3 +1,4 @@
+import { districtPathAt } from './beach-district.js';
 import { EXPANSION, EXPANSION_LANDMARKS, expandedCoastDistance, expandedTerrainHeight, expansionPathAt } from './island-expansion.js';
 
 // SI units. The same batymetry and wave sample drive scene, board and terrain transitions.
@@ -103,6 +104,7 @@ export function sampleWave(out, x, z, time, bed = bathymetryAt(x, z)) {
   out.nx = -dx * norm; out.ny = norm; out.nz = -dz * norm;
   out.verticalSpeed = envelope.scale * (-k * SWELL.speed * amp * profileD + 1.35 * rippleSlope + .00385 * Math.cos(time * .055) + (limit >= prebreak ? (SWELL.amplitude * shoal * damp * .0088 * Math.sin(x * .026 - time * .055)) * profile : 0));
   out.crestDistance = Math.atan2(sin, crest) / Math.max(.05, phaseZ);
+  out.crestKey = Math.round(-phase / TAU);
   out.energy = amp*envelope.scale; out.breaking = breaking*envelope.scale; out.foam = clamp(foam + wash * .72, 0, 1)*envelope.scale;
   out.phaseSpeed = phaseSpeed;
   out.currentX = orbital * phaseX / Math.max(k * .5, phaseZ)*envelope.scale;
@@ -128,7 +130,7 @@ export const PAVING_POINTS = Object.freeze([
 ]);
 export const PAVING_HALF_WIDTH = 1.7;
 export function pavedPathAt(x,z) {
-  if(expansionPathAt(x,z))return true;
+  if(expansionPathAt(x,z)||districtPathAt(x,z))return true;
   for(let i=1;i<PAVING_POINTS.length;i++){
     const a=PAVING_POINTS[i-1],b=PAVING_POINTS[i],dx=b.x-a.x,dz=b.z-a.z;
     const f=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz),0,1);

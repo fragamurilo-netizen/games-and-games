@@ -156,15 +156,26 @@ function walkingIntent(s, a, hour) {
   }
   return vectorTo(a, target, a.id === 'bia' && hour < 11 ? 2.05 : 1.1);
 }
-function advance(s, time, dt, dayOffset, player, canOccupy) {
+function advance(s, time, dt, dayOffset, player, canOccupy, cupBodies) {
   s.time = time; s.player = player && Number.isFinite(player.x) && Number.isFinite(player.z) ? player : null;
   const hour = dayAt(time, dayOffset).hour;
   const intentions = s.actors.map(a => {
+    const racer=cupBodies?.[a.id];
+    if(racer){
+      const dx=racer.x-a.x,dz=racer.z-a.z,d=Math.hypot(dx,dz);
+      const nextMode=({paddle:'paddle_out',ride:'ride',wipeout:'wipeout',landed:'paddle_home',walk:'walk_water'})[racer.mode]??'walk_water';
+      Object.assign(a,{x:racer.x,y:racer.y,z:racer.z,yaw:racer.yaw,pitch:racer.pitch,roll:racer.roll,lean:racer.lean,
+        vx:dx/dt,vz:dz/dt,gait:a.gait+d*3,travelled:a.travelled+d,mode:nextMode,modeTime:racer.modeTime,
+        speed:racer.speed,rideTime:racer.rideTime,balance:racer.balance,outsideTime:racer.outsideTime,
+        rides:racer.priorRides+racer.totalWaves,wipeouts:racer.priorWipeouts+racer.wipeouts,activity:'disputando a Copa'});
+      return {a,controlled:true,radius:isWater(a)?1.1:.34};
+    }
     a.modeTime += dt; const w = sampleWave({}, a.x, a.z, time);
     const v = isSurfer(a) ? surfIntent(s, a, w, hour, dt) : walkingIntent(s, a, hour);
     return { a, w, v, water: isWater(a), radius: isWater(a) ? 1.1 : .34 };
   });
   for (const item of intentions) {
+    if(item.controlled)continue;
     const { a, v, radius } = item;
     const obstacles = intentions.filter(n => n.a !== a).map(n => ({ x: n.a.x, z: n.a.z, radius: n.radius, vx: n.a.vx, vz: n.a.vz }));
     if (s.player) obstacles.push({ x: s.player.x, z: s.player.z, radius: ['paddle', 'ride', 'wipeout'].includes(s.player.mode) ? 1.15 : .40, vx: Math.sin(s.player.yaw || 0) * (s.player.speed || 0), vz: Math.cos(s.player.yaw || 0) * (s.player.speed || 0) });
@@ -212,6 +223,7 @@ function advance(s, time, dt, dayOffset, player, canOccupy) {
     item.nextX = a.x + vx * dt; item.nextZ = a.z + vz * dt; item.vx = vx; item.vz = vz;
   }
   for (const item of intentions) {
+    if(item.controlled)continue;
     const { a, nextX, nextZ, vx, vz, water } = item;
     const moved = Math.hypot(nextX - a.x, nextZ - a.z); a.travelled += moved;
     a.x = nextX; a.z = nextZ; a.vx = vx; a.vz = vz;
@@ -230,7 +242,7 @@ function advance(s, time, dt, dayOffset, player, canOccupy) {
 
 // Call from the EXISTING fixed-step loop after player simulation. A frozen game clock means pause.
 // A restored clock re-bases timers but keeps NPC position; full restores can use restoreIslandCrowd.
-export function stepIslandCrowd(s, { time, dt = FIXED_STEP, dayOffset = 555, player = null, canOccupy = null } = {}) {
+export function stepIslandCrowd(s, { time, dt = FIXED_STEP, dayOffset = 555, player = null, canOccupy = null, cupBodies = null } = {}) {
   if (!Number.isFinite(time) || !Number.isFinite(dt) || dt <= 0 || time === s.time) return s;
   if (time < s.time) {
     const shift = time - s.time; s.actors.forEach(a => { a.queueAt += shift; }); s.time = time; s.accumulator = 0; return s;
@@ -239,7 +251,7 @@ export function stepIslandCrowd(s, { time, dt = FIXED_STEP, dayOffset = 555, pla
   s.accumulator += elapsed;
   let tick = time - s.accumulator;
   while (s.accumulator + 1e-8 >= FIXED_STEP) {
-    tick += FIXED_STEP; advance(s, tick, FIXED_STEP, dayOffset, player, typeof canOccupy === 'function' ? canOccupy : null); s.accumulator = Math.max(0, s.accumulator - FIXED_STEP);
+    tick += FIXED_STEP; advance(s, tick, FIXED_STEP, dayOffset, player, typeof canOccupy === 'function' ? canOccupy : null,cupBodies); s.accumulator = Math.max(0, s.accumulator - FIXED_STEP);
   }
   s.time = time; return s;
 }

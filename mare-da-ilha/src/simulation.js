@@ -14,7 +14,7 @@ export function createState(best = 0) {
 function pose(s, x, z, yaw, mode) {
   const w = waveAt(x, z, s.time);
   Object.assign(s, { x, z, yaw, speed: 0, yawVelocity: 0, lean: 0, pitch: 0, roll: 0, mode, modeTime: 0,
-    balance: 0, catchReady: false, score: 0, rideTime: 0, distance: 0, peakSpeed: 0, turnAmount: 0, outsideTime: 0,
+    balance: 0, catchReady: false, takeoffEnergy:0, crestKey:null, controlTime:0, score: 0, rideTime: 0, distance: 0, peakSpeed: 0, turnAmount: 0, outsideTime: 0,
     y: mode === 'walk' ? w.ground : w.height, waterDepth: w.depth, surface: terrainGrip(w.depth,w.ground).surface, motionRevision: s.motionRevision + 1 });
 }
 export function placeOnFoot(s, x, z, yaw = s.yaw) {
@@ -33,7 +33,7 @@ export function finishRide(s, wipeout = false, reason = wipeout ? 'balance' : 's
   s.best = Math.max(s.best, s.lastScore); s.lastRideDistance = s.distance;
   s.success = !wipeout; s.mode = wipeout ? 'wipeout' : 'landed'; s.modeTime = 0; s.catchReady = false;
   s.lastRun = { id: ++s.runSerial, score: s.lastScore, distance: s.distance, duration: s.rideTime, peakSpeed: s.peakSpeed,
-    clean: !wipeout, success: !wipeout, reason, turnAmount: s.turnAmount, startedAt: s.time - s.rideTime, finishedAt: s.time, endsAt: s.time };
+    clean: !wipeout, success: !wipeout, reason, turnAmount: s.turnAmount, takeoffEnergy:s.takeoffEnergy, crestKey:s.crestKey, controlTime:s.controlTime, startedAt: s.time - s.rideTime, finishedAt: s.time, endsAt: s.time };
   if (wipeout) {
     s.wipeouts++;
     s.event = reason === 'wave-lost' ? 'A onda passou. Tente descer mais cedo e evite frear tanto.' : 'Caldo! Faça curvas mais suaves para manter a borda da prancha.';
@@ -51,7 +51,7 @@ function updatePose(s,w,dt) {
   const k = 1 - Math.exp(-dt * 7);
   s.pitch += (targetPitch - s.pitch) * k; s.roll += (targetRoll - s.roll) * k;
 }
-export function step(s, input = blankInput(), dt = STEP, canMove = () => true) {
+export function step(s, input = blankInput(), dt = STEP, canMove = () => true, takeoffGate = null) {
   if (!Number.isFinite(dt) || dt <= 0) return s;
   dt = Math.min(dt, STEP); s.time += dt; s.modeTime += dt;
   const throttle = clamp(input.throttle || 0, -1, 1), steer = clamp(input.steer || 0, -1, 1);
@@ -101,6 +101,7 @@ export function step(s, input = blankInput(), dt = STEP, canMove = () => true) {
     const risk = smooth(.70, .99, across) * .95 + smooth(.67, .93, Math.abs(s.lean)) * Math.max(.12, (s.speed - 3) * .15) + Math.max(0, -sz) * 2;
     s.balance = clamp(s.balance + (risk - .29 + w.foam * .10) * dt, 0, 1.1);
     s.rideTime += dt;
+    s.controlTime += dt * (1 - Math.min(1,s.balance));
     s.peakSpeed = Math.max(s.peakSpeed, s.speed);
     s.turnAmount += Math.abs(s.yawVelocity) * dt;
     s.score += dt * (s.speed * 8.5 + across * 30) * (1 + smooth(0, 10, s.rideTime) * .55) * (1 - .35 * s.balance) * (input.brake || throttle < 0 ? .75 : 1);
@@ -125,9 +126,16 @@ export function step(s, input = blankInput(), dt = STEP, canMove = () => true) {
   s.catchReady = s.mode === 'paddle' && after.depth > .9 && after.energy > .95 && s.z < -16 && s.z > -99 &&
     Math.abs(s.x) < 73 && dz > 2.70 && dz < SWELL.crestWidth && Math.cos(s.yaw) > .58 && s.speed > 1.3;
   if (s.catchReady && input.pop) {
-    s.mode = 'ride'; s.modeTime = 0; s.rideTime = 0; s.score = 0; s.distance = 0;
-    s.balance = 0; s.totalWaves++; s.outsideTime = 0; s.peakSpeed = 0; s.turnAmount = 0;
-    s.event = 'Em pé! Desça a face e faça curvas suaves.';
+    const verdict=takeoffGate?.(s,after)??{ok:true};
+    if(verdict.ok){
+      s.mode='ride';s.modeTime=0;s.rideTime=0;s.score=0;s.distance=0;
+      s.balance=0;s.totalWaves++;s.outsideTime=0;s.peakSpeed=0;s.turnAmount=0;s.controlTime=0;
+      s.takeoffEnergy=after.energy;s.crestKey=after.crestKey;
+      s.event='Em pé! Desça a face e faça curvas suaves.';
+    }else{
+      s.catchReady=false;
+      if(verdict.reason)s.event=verdict.reason;
+    }
   }
   if (s.mode === 'ride') {
     const safeShallow = after.ground > -.42 && after.depth < .62 && s.z > -19;

@@ -1,3 +1,5 @@
+import { districtReserveAt } from './beach-district.js';
+import { createBeachDistrictView } from './beach-district-view.js';
 import * as T from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createIslandExpansionView } from './island-expansion-view.js';
@@ -49,6 +51,7 @@ export async function createScene(canvas, forceWebGL = false) {
     coastGlow.visible=coastLamp.visible;
   }
   const island=createIslandExpansionView(scene,{terrainHeight,coastDistance,terrainMaterial:coastal.seabed});
+  const district=createBeachDistrictView(terrainHeight);scene.add(district.root);
   const bayMeshes=island.getBayMeshes();
   bayMeshes.forEach(m=>{m.userData.surfaceVertexCount=4225;});
   const shoreFilm=makeShoreFilm(bayMeshes);
@@ -86,9 +89,9 @@ export async function createScene(canvas, forceWebGL = false) {
   const wakeView=createBoardWake(scene);
   // Instanced pebbles and trees share geometry. Biome placements are deterministic.
   const rnd=seededRandom(931), solid=[];
-  const access=(x,z)=>pavedPathAt(x,z)||(x>-4&&x<4&&z<14)||(x>-33&&x<-21&&z>22&&z<37)||(x>16&&x<24&&z>10&&z<21)||(x>-69&&x<-61&&z>63&&z<69)||[[9,8],[31,12],[40,23]].some(([a,b])=>Math.hypot(x-a,z-b)<2.1);
+  const access=(x,z)=>districtReserveAt(x,z)||pavedPathAt(x,z)||(x>-4&&x<4&&z<14)||(x>-33&&x<-21&&z>22&&z<37)||(x>16&&x<24&&z>10&&z<21)||(x>-69&&x<-61&&z>63&&z<69)||[[9,8],[31,12],[40,23]].some(([a,b])=>Math.hypot(x-a,z-b)<2.1);
   const addSolid=(x,z,r)=>solid.push({x,z,r});
-  const solidAt=(x,z)=>island.solidAt(x,z)||solid.some(p=>(x-p.x)**2+(z-p.z)**2<(p.r+.15)**2);
+  const solidAt=(x,z)=>district.solidAt(x,z)||island.solidAt(x,z)||solid.some(p=>(x-p.x)**2+(z-p.z)**2<(p.r+.15)**2);
   const rocks=[]; for(let i=0;i<230;i++){const x=(rnd()-.5)*230,z=rnd()*220;const d=coastDistance(x,z);if(z<124&&d>0&&d<17){const size=.25+rnd()*1.8;if(!access(x,z)){rocks.push({x,z,y:terrainHeight(x,z),s:size});if(size>.51)addSolid(x,z,size*.78);}}}
   const rockMesh=new T.InstancedMesh(new T.DodecahedronGeometry(1,0),mat('#899183'),rocks.length), dummy=new T.Object3D();
   rocks.forEach((p,i)=>{dummy.position.set(p.x,p.y+p.s*.35,p.z);dummy.rotation.set(rnd(),rnd()*6,rnd());dummy.scale.set(p.s,p.s*.65,p.s*.8);dummy.updateMatrix();rockMesh.setMatrixAt(i,dummy.matrix);}); rockMesh.castShadow=true; scene.add(rockMesh);
@@ -143,12 +146,12 @@ export async function createScene(canvas, forceWebGL = false) {
       look.set(s.x+Math.sin(s.yaw)*6,s.y+1,s.z+Math.cos(s.yaw)*6);
     }
     if(!menu&&(s.motionRevision!==lastRevision||Math.hypot(s.x-lastX,s.z-lastZ)>15)){camera.position.copy(wanted);target.copy(look);}else{camera.position.lerp(wanted,1-Math.exp(-dt*3));target.lerp(look,1-Math.exp(-dt*6));}lastX=s.x;lastZ=s.z;lastRevision=s.motionRevision;camera.lookAt(target);
-    island.update(camera,quality);coastal.sky.position.copy(camera.position);renderer.render(scene,camera);
+    island.update(camera,quality);district.update(camera,quality);coastal.sky.position.copy(camera.position);renderer.render(scene,camera);
   }
   function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
   function setQuality(q){if(!water[q])return;water[quality].object.visible=false;quality=q;drawWater(q,Number.isFinite(lastWater)?lastWater:0);water[q].object.visible=true;renderer.setPixelRatio(Math.min(devicePixelRatio,q==='alto'?1.5:1));renderer.shadowMap.enabled=q==='alto';resize();}
   addEventListener('resize',resize);
-  return{renderer,scene,camera,backend,solidAt,update,resize,setQuality,toggleCamera(){wide=!wide;return wide;},getStats(){return{backend,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,quality,frames:tick,waterVertices:water[quality].grid.count,shoreFilmVertices:shoreFilm.active,wakeInstances:wakeView.count(),island:island.getStats()};}};
+  return{renderer,scene,camera,backend,solidAt,update,resize,setQuality,toggleCamera(){wide=!wide;return wide;},getStats(){return{backend,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,quality,frames:tick,waterVertices:water[quality].grid.count,shoreFilmVertices:shoreFilm.active,wakeInstances:wakeView.count(),island:island.getStats(),district:district.getStats()};}};
 }
 function createRider(){
  const root=new T.Group(),boardRoot=new T.Group(),body=new T.Group();root.add(boardRoot,body);

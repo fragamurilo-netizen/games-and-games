@@ -47,3 +47,11 @@ Esta fase somou seis pessoas com nome, perfis, papéis e rotas curtas à praia, 
 A Praia do Farol continua sendo o pico de treino. O novo território cresce ao norte, com serra, rochas e vegetação de ilha vulcânica e caminhos para uma enseada. A inspiração no Havaí é paisagística; o mapa, nomes e traçado são originais e não representam uma ilha real. As rotas são exploráveis a pé, sem prometer bairros completos ou trabalho fora da orla antiga.
 
 A aparência do mar permite ler rasos, crista, espuma residual e linha da prancha. A altura desenhada na malha da baía é a mesma usada por quem surfa. O efeito de onda aberta é mais calmo longe da faixa surfável; reflexo do céu, vento e iluminação suavizam a transição. Preserve o salto de qualidade como processo: comparar ângulos reais e testar em hardware físico antes de expandir para outros picos.
+
+## Evolução 0.4 · da casa à Copa
+
+O Beco da Restinga acrescenta uma trilha ligando a casa, a Oficina das Quilhas, o Viveiro da Restinga e o Mirante da Vigia. Cada lugar tem uma função no percurso de vistoria, realizado a pé ou com um veículo até as proximidades dos postos. O jogador precisa interagir com os pontos presencialmente; o pagamento de R$ 110 entra na mesma carteira e não se repete no dia.
+
+Na Copa do Farol, Lia, Igor e Nara entram na água ao lado do jogador. As três pessoas do elenco mantêm suas posições ao passar do comportamento livre para a competição. A fila de prioridade e a posse de uma crista evitam tomar a mesma onda. A nota vem de cada linha real; ela não é tirada de uma tabela. Segue disponível o Desafio individual para treinar.
+
+O próximo critério é aprofundar o que já conecta a ilha: modelos e gestos que diferenciem moradores, diferenças perceptíveis entre manobras, lugares que abram em horários próprios, progressão e mais locais originais. Este corte não fecha a história, a ilha toda nem o tubo físico de uma onda.
