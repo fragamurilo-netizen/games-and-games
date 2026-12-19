@@ -53,6 +53,15 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 3.48.0 (código 194, `Portraits.VERSION` 78)
+
+Rodada 166 do HANDOFF. Editor do Mundo Real refeito (organizações, criador de elenco, ficha com
+abas e edição que vale nas carreiras novas: `WorldEditorBase`, `WorldEditorIndex.apply_edits`,
+`RosterCreator`), livro de recordes do UFC que muda com a carreira (`RecordBook`,
+`data/world/recordes_ufc.json`, `GameWorld.records`), elenco regional inteiro na carreira e
+histórico luta a luta pela internet (`FightHistoryWeb`: ESPN, Sherdog, Wikipedia). Testes:
+`tools/recordes_test.gd`, `tools/editor_mundo_real_test.gd`, `tools/historico_web_test.gd`.
+
 ## O que entrou na 3.47.0 (código 193, `Portraits.VERSION` 78)
 
 Rodada 165 do HANDOFF. Luta 2D: a dupla anda pelo octógono (`FightStage2D._advance_roam`), passos
