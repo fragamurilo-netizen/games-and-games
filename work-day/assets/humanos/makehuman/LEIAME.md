@@ -24,3 +24,13 @@ MakeHuman (hm08-mh_system_CC0, https://github.com/Makehuman-2/MH2_Asset_Reposito
   razão sobre a média da região; o tom continua o de cada personagem.
 - `cartao_*.png` e `cartoes.json`: cabelos (short01 a 04, bob01/02, long01, ponytail01, afro01,
   braid01), sobrancelhas e cílios, presos à malha base do mesmo jeito que o MakeHuman faz (.mhclo).
+
+## Roupas modeladas e mais cabelos
+
+- `roupa_*.png`, `roupa_*_n.png` e `roupas.json`: roupas e sapatos do mesmo pacote de sistema (casual,
+  social, jaqueta, saia, sapatos). Cada roupa tem a parte de cima e a de baixo como malhas separadas, e
+  o jogo combina a de cima de uma com a de baixo de outra. A textura guarda só dobras, relevo e desenho
+  do tecido; a cor vem de cada personagem. `apaga` lista a pele escondida por baixo.
+- Cabelos extras do pacote da comunidade (legacy-community_hair_pack1_CC0, mesmo repositório, CC0):
+  blunt_bob, bob com franja, bob curvo, bob invertido, coque solto, trança francesa, hair_05, curto
+  bagunçado. Gerar: `python3 tools/content/gerar_makehuman_texturas.py <assets do sistema> <pacote de cabelos>`.

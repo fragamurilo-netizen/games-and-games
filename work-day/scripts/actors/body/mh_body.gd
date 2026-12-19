@@ -48,16 +48,35 @@ static var _tcache: Dictionary = {}
 static var _cfg: Dictionary = {}
 static var _lock := Mutex.new()
 static var _cards: Dictionary = {}
+static var _clothes: Dictionary = {}
+static var _cloth_mats: Dictionary = {}
+## Peça do jogo -> roupa modelada do MakeHuman [mulher, homem]; o resto continua casca feita aqui
+const TOPS := {
+	"camiseta": ["female_casualsuit01", "male_casualsuit06"], "camiseta_longa": ["female_casualsuit01", "male_casualsuit02"],
+	"baby_look": ["female_casualsuit02", "male_casualsuit04"], "cropped": ["female_casualsuit02", "male_casualsuit04"],
+	"camisa_polo": ["female_casualsuit01", "male_casualsuit04"], "camisa": ["female_elegantsuit01", "male_casualsuit03"],
+	"camisa_curta": ["female_elegantsuit01", "male_casualsuit03"], "farda": ["female_elegantsuit01", "male_casualsuit03"],
+	"blusa_social": ["female_elegantsuit01", "male_casualsuit03"], "moletom": ["male_casualsuit05", "male_casualsuit05"],
+}
+const BOTTOMS := {
+	"calca_jeans": ["female_casualsuit01", "male_casualsuit03"], "calca_social": ["male_elegantsuit01", "male_elegantsuit01"],
+	"calca_moletom": ["female_casualsuit01", "male_casualsuit03"], "bermuda": ["female_casualsuit02", "female_casualsuit02"],
+	"bermuda_jeans": ["female_casualsuit02", "female_casualsuit02"], "short": ["female_casualsuit02", "female_casualsuit02"],
+	"short_jeans": ["female_casualsuit02", "female_casualsuit02"], "saia_social": ["female_elegantsuit01", "female_elegantsuit01"],
+}
+## Como a textura da peça entra: 0 só dobras e relevo (cor lisa), 0.5 com o desbotado do jeans,
+## 1 terno (o escuro pega a cor, camisa e gravata ficam como são)
+const DENIM := ["calca_jeans", "bermuda_jeans", "short_jeans"]
 static var _skin_arr: Texture2DArray = null
 static var _card_mats: Dictionary = {}
 const SKIN_LAYERS := ["jovem_f", "jovem_m", "meia_f", "meia_m", "velho_f", "velho_m"]
 ## Penteado do jogo -> cartão de cabelo do MakeHuman (lista: escolhe pelo nome da pessoa)
 const HAIR_CARDS := {
-	"curto": ["short02", "short01"], "social": ["short02"], "militar": ["short02"], "rente": ["short02"],
-	"topete": ["short04"], "chanel": ["bob02"], "medio": ["bob01"], "repicado": ["bob01"],
-	"longo": ["long01"], "solto": ["long01"], "liso_longo": ["long01"], "comprido": ["long01"],
+	"curto": ["short02", "short01", "curto_baguncado"], "social": ["short02"], "militar": ["short02"], "rente": ["short02"],
+	"topete": ["short04", "hair_05"], "chanel": ["blunt_bob_franja", "bob02"], "medio": ["bob_curvo", "bob_invertido", "blunt_bob"],
+	"repicado": ["bob01"], "longo": ["long01"], "solto": ["long01"], "liso_longo": ["long01"], "comprido": ["long01"],
 	"rabo": ["ponytail01"], "black": ["afro01"], "afro": ["afro01"], "cacheado": ["afro01"],
-	"cacheado_curto": ["afro01"], "trancas": ["long01"],
+	"cacheado_curto": ["short01"], "trancas": ["tranca_francesa"], "coque": ["coque_solto"],
 }
 
 
@@ -103,6 +122,7 @@ static func _load() -> bool:
 	for k: String in mesh.get("mascaras", {}):
 		_masks[k] = PackedFloat32Array(mesh["mascaras"][k])
 	_cards = _read_json(DIR + "cartoes.json")
+	_clothes = _read_json(DIR + "roupas.json")
 	_tindex = _read_json(DIR + "alvos.json")
 	_tbuf = FileAccess.get_file_as_bytes(DIR + "alvos.bin")
 	return not _tindex.is_empty() and _tbuf.size() > 0
@@ -403,17 +423,26 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	var N := _normals(P, ["pele"])
 	var ob := MO.new()
 	var ow := MO.new()
-	var cover := _coverage(P, J, j, fit, lk)
-	cover["lining"] = (fit["bottom"] as Dictionary).has("saia") or (fit["top"] as Dictionary).has("saia")
+	# roupas modeladas: o que tiver peça do MakeHuman sai da casca e esconde a pele por baixo
+	var pj := p.duplicate()
+	pj["_j"] = j
+	var plan := _garment_plan(pj, fit, lk)
+	var fit_shell := fit.duplicate()
+	for g2: Dictionary in plan:
+		fit_shell[g2["slot"]] = {} if g2["slot"] != "shoe" else {"forma": ""}
+	var hide_base := _hidden_base(P, j, plan)
+	var cover := _coverage(P, J, j, fit_shell, lk)
+	cover["lining"] = (fit_shell["bottom"] as Dictionary).has("saia") or (fit_shell["top"] as Dictionary).has("saia")
+	cover["hide_base"] = hide_base
 	_skin(ob, P, N, j, lk, cover)
 	_eyes(ob, P, J, lk)
 	_mouth_parts(ob, P)
 	var NT := _normals(P, ["justa"])
-	_garments(ow, P, NT, J, j, lk, fit, cover)
-	_skirt(ow, P, j, lk, fit)
+	_garments(ow, P, NT, J, j, lk, fit_shell, cover)
+	_skirt(ow, P, j, lk, fit_shell)
 	_hair(ow, P, N, J, j, lk)
 	_glasses(ow, J, j, lk)
-	_accessories(ow, P, NT, J, j, lk, fit, g)
+	_accessories(ow, P, NT, J, j, lk, fit, g, not plan.is_empty() and (plan[0] as Dictionary)["slot"] == "top")
 	ob.normals_from_tris()
 	ow.normals_from_tris()
 	var arr := ob.to_arrays()
@@ -421,6 +450,12 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	if ow.verts.size() > 0:
 		var arr2 := ow.to_arrays()
 		surfaces.append({"arrays": arr2, "lods": _lods(arr2), "wear": true})
+	for g3: Dictionary in plan:
+		var og := MO.new()
+		_proxy(og, P, J, _clothes[g3["outfit"]], g3["col"], g3["parts"], float(g3["mode"]), false,
+			float(g3.get("clip", -INF)), g3.get("pull", []))
+		if og.verts.size() > 0:
+			surfaces.append({"arrays": og.to_arrays(), "lods": _lods(og.to_arrays()), "wear": true, "card": "roupa:" + str(g3["outfit"])})
 	for cd: Array in _card_list(p, lk):
 		var oc := MO.new()
 		_card(oc, P, J, str(cd[0]), cd[1])
@@ -465,6 +500,8 @@ static func _image(path: String) -> Image:
 
 ## Material de um cartão (cabelo, sobrancelha, cílios), um por textura, compartilhado.
 static func card_material(name: String) -> ShaderMaterial:
+	if name.begins_with("roupa:"):
+		return cloth_material(name.substr(6))
 	if not _card_mats.has(name):
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shaders/character_cards.gdshader")
@@ -478,8 +515,118 @@ static func card_material(name: String) -> ShaderMaterial:
 			m.set_shader_parameter("alpha_cut", 0.35)
 			m.set_shader_parameter("aniso", 0.2)
 			m.set_shader_parameter("base_spec", 0.2)
+		else:
+			# cabelo: corte mais alto (mechas mais finas) e as pontas numa segunda passada macia
+			m.set_shader_parameter("alpha_cut", 0.5)
+			var soft := ShaderMaterial.new()
+			soft.shader = load("res://assets/shaders/character_cards_soft.gdshader")
+			soft.set_shader_parameter("tex", m.get_shader_parameter("tex"))
+			soft.set_shader_parameter("alpha_cut", 0.5)
+			m.next_pass = soft
 		_card_mats[name] = m
 	return _card_mats[name]
+
+
+## Roupas modeladas desta pessoa: [{slot, outfit, parts, col, mode}]. A parte de cima e a de baixo
+## podem vir de roupas diferentes (cada roupa do MakeHuman tem as duas como malhas separadas).
+static func _garment_plan(p: Dictionary, fit: Dictionary, lk: Dictionary) -> Array:
+	var out: Array = []
+	if _clothes.is_empty() or not bool(_cfg.get("roupas_modeladas", true)):
+		return out
+	var si := 1 if str(p.get("sexo", "f")) == "m" else 0
+	var top_id := str(p.get("blusa", "camiseta"))
+	var bot_id := str(p.get("calca", "calca_jeans"))
+	if TOPS.has(top_id) and not (fit["top"] as Dictionary).is_empty():
+		out.append({"slot": "top", "outfit": TOPS[top_id][si], "parts": [0], "col": (lk["top_style"] as Dictionary)["col"], "mode": 0.0})
+	if BOTTOMS.has(bot_id) and not (fit["bottom"] as Dictionary).is_empty() and not (fit["top"] as Dictionary).has("saia"):
+		var outfit: String = BOTTOMS[bot_id][si]
+		var mode := 0.5 if bot_id in DENIM else 0.0
+		out.append({"slot": "bottom", "outfit": outfit, "parts": [1], "col": (lk["bottom_style"] as Dictionary)["col"], "mode": mode})
+	var forma := str((fit["shoe"] as Dictionary).get("forma", ""))
+	var shoe_col: Color = lk["shoe_col"]
+	var shoe := ""
+	match forma:
+		"sapato":
+			shoe = "shoes04" if shoe_col.get_luminance() < 0.25 else "shoes01"
+		"tenis":
+			shoe = "shoes05" if shoe_col.get_luminance() > 0.5 else "shoes06"
+		"bota":
+			shoe = "shoes03"
+	if shoe != "" and _clothes.has(shoe):
+		out.append({"slot": "shoe", "outfit": shoe, "parts": [2, 3], "col": shoe_col, "mode": 1.0 if shoe != "shoes05" and shoe != "shoes06" else 0.0})
+	for g: Dictionary in out:
+		if not _clothes.has(g["outfit"]):
+			return []
+	# camisa para dentro: a barra some abaixo da cintura (fica dentro da calça ou da saia).
+	# Camiseta por fora: a calça encosta no corpo onde a barra passa por cima.
+	var j: Dictionary = p.get("_j", {})
+	var crotch := float(j.get("crotch", 0.8))
+	var waist := crotch + 1.9 * (float(j.get("waist", 1.0)) - crotch) / 2.35
+	var tucked := bool((fit["top"] as Dictionary).get("para_dentro", false))
+	var has_bottom := not (fit["bottom"] as Dictionary).is_empty()
+	for g: Dictionary in out:
+		var bottom_modeled := false
+		for g5: Dictionary in out:
+			bottom_modeled = bottom_modeled or g5["slot"] == "bottom"
+		# por cima de casca (legging, saia feita aqui) a barra também vai para dentro: a casca é
+		# colada no corpo e a camiseta atravessaria
+		if g["slot"] == "top" and has_bottom and (tucked or (fit["bottom"] as Dictionary).has("saia") or not bottom_modeled):
+			# some um pouco abaixo do cós da peça de baixo
+			var cos := crotch + float((fit["bottom"] as Dictionary).get("cos", 1.9)) * (float(j.get("waist", 1.0)) - crotch) / 2.35
+			var modeled_bottom := false
+			for g4: Dictionary in out:
+				modeled_bottom = modeled_bottom or g4["slot"] == "bottom"
+			g["clip"] = (waist if modeled_bottom else maxf(waist, cos)) - 0.03
+		if g["slot"] == "bottom" and not tucked and not (fit["top"] as Dictionary).is_empty():
+			g["pull"] = [waist - 0.12, waist + 0.15, 0.7]
+	return out
+
+
+## Vértices da malha base escondidos pelas roupas modeladas (lista de cada roupa, só na faixa da peça).
+static func _hidden_base(P: PackedVector3Array, j: Dictionary, plan: Array) -> PackedByteArray:
+	var hb := PackedByteArray()
+	if plan.is_empty():
+		return hb
+	hb.resize(P.size())
+	var crotch := float(j["crotch"])
+	var waist := crotch + 1.9 * (float(j["waist"]) - crotch) / 2.35
+	var ank := float(j["ankle"])
+	for g: Dictionary in plan:
+		var del: Array = (_clothes[g["outfit"]] as Dictionary).get("apaga", [])
+		for vi: int in del:
+			if vi >= P.size():
+				continue
+			var y := P[vi].y
+			var ok := true
+			match str(g["slot"]):
+				"top":
+					ok = y > waist - 0.05
+				"bottom":
+					ok = y < waist + 0.05 and y > ank - 0.02
+				"shoe":
+					ok = y < ank + 0.12
+			if ok:
+				hb[vi] = 1
+	return hb
+
+
+## Material de uma roupa modelada (textura cinza de dobras e relevo, cor do personagem).
+static func cloth_material(outfit: String) -> ShaderMaterial:
+	if not _cloth_mats.has(outfit):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/character_cloth.gdshader")
+		var img := _image(DIR + "roupa_%s.png" % outfit)
+		if img != null:
+			m.set_shader_parameter("tex", ImageTexture.create_from_image(img))
+		var nimg := _image(DIR + "roupa_%s_n.png" % outfit)
+		if nimg != null:
+			m.set_shader_parameter("tex_n", ImageTexture.create_from_image(nimg))
+			m.set_shader_parameter("use_n", true)
+		var leather := outfit.begins_with("shoes")
+		m.set_shader_parameter("base_rough", 0.45 if leather else 0.85)
+		m.set_shader_parameter("base_spec", 0.45 if leather else 0.25)
+		_cloth_mats[outfit] = m
+	return _cloth_mats[outfit]
 
 
 ## Quais cartões esta pessoa usa e com que cor: cabelo pelo penteado, sobrancelha e cílios.
@@ -505,8 +652,16 @@ static func _card_list(p: Dictionary, lk: Dictionary) -> Array:
 ## Monta um cartão do MakeHuman preso à malha deste corpo: cada vértice é a soma de três vértices
 ## da malha base com pesos, mais um deslocamento na escala da cabeça (o formato .mhclo).
 static func _card(o: MO, P: PackedVector3Array, J: Dictionary, name: String, col: Color) -> void:
-	var cd: Dictionary = _cards[name]
+	_proxy(o, P, J, _cards[name], col, [], 1.0, true)
+
+
+## Peça presa à malha base (cartão de cabelo ou roupa modelada). parts: só essas partes da malha
+## (0 cima, 1 baixo, 2 meia, 3 sapato; vazio = tudo); mode vai no alfa da cor do vértice.
+## round_n: normal puxada para fora do centro da cabeça (cabelo).
+static func _proxy(o: MO, P: PackedVector3Array, J: Dictionary, cd: Dictionary, col: Color, parts: Array, mode: float, round_n: bool,
+		clip_y := -INF, pull: Array = []) -> void:
 	var refs: Array = cd["refs"]
+	var part_of: Array = cd.get("parte", [])
 	var sc: Dictionary = cd["escala"]
 	var s := Vector3.ONE
 	for ax: String in ["x", "y", "z"]:
@@ -528,7 +683,11 @@ static func _card(o: MO, P: PackedVector3Array, J: Dictionary, name: String, col
 		var w1 := float(refs[k + 4])
 		var w2 := float(refs[k + 5])
 		var off := Vector3(float(refs[k + 6]), float(refs[k + 7]), float(refs[k + 8]))
-		pos[i] = P[a] * w0 + P[b] * w1 + P[c] * w2 + off * s
+		var skin_p := P[a] * w0 + P[b] * w1 + P[c] * w2
+		pos[i] = skin_p + off * s
+		if not pull.is_empty() and skin_p.y > float(pull[0]) and skin_p.y < float(pull[1]):
+			# por baixo de outra peça: encosta no corpo para não atravessar a de cima
+			pos[i] = skin_p + off * s * (1.0 - float(pull[2]))
 		var acc := {}
 		for pair: Array in [[a, w0], [b, w1], [c, w2]]:
 			var vi: int = pair[0]
@@ -557,16 +716,31 @@ static func _card(o: MO, P: PackedVector3Array, J: Dictionary, name: String, col
 		for q in 3:
 			fn[int(tri[t + q])] += n
 	var base := o.verts.size()
+	var c2 := Color(col.r, col.g, col.b, mode)
+	var keep_r := PackedInt32Array()
+	keep_r.resize(pv.size())
+	keep_r.fill(-1)
 	for r in pv.size():
 		var vi := int(pv[r])
+		if not parts.is_empty() and not int(part_of[vi]) in parts:
+			continue
 		var p := pos[vi]
-		var out := (p - center).normalized()
+		if p.y < clip_y:
+			continue
 		var n := fn[r].normalized()
-		if n.dot(out) < 0.0:
-			n = -n
-		o.add(p, (n + out * 1.5).normalized(), col, 0, Vector2(float(uvf[r * 2]), float(uvf[r * 2 + 1])), bw[vi])
+		if round_n:
+			var out := (p - center).normalized()
+			if n.dot(out) < 0.0:
+				n = -n
+			n = (n + out * 1.5).normalized()
+		keep_r[r] = o.add(p, n, c2, 0, Vector2(float(uvf[r * 2]), float(uvf[r * 2 + 1])), bw[vi])
 	for t in range(0, tri.size(), 3):
-		var tt := PackedInt32Array([base + int(tri[t]), base + int(tri[t + 2]), base + int(tri[t + 1])])
+		var a0 := keep_r[int(tri[t])]
+		var b0 := keep_r[int(tri[t + 1])]
+		var c0 := keep_r[int(tri[t + 2])]
+		if a0 < 0 or b0 < 0 or c0 < 0:
+			continue
+		var tt := PackedInt32Array([a0, c0, b0])
 		o.add_tris(tt, tt, tt)
 
 
@@ -857,6 +1031,7 @@ static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, j: Dictio
 	var bot: PackedFloat32Array = cover["bottom"]
 	var shoe: PackedFloat32Array = cover["shoe"]
 	const HIDE := 0.02
+	var hb: PackedByteArray = cover.get("hide_base", PackedByteArray())
 	var brows := _brow_lines(P)
 	var beard := str(lk.get("beard", "nenhuma"))
 	for r in v.size():
@@ -888,7 +1063,7 @@ static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, j: Dictio
 			cov = maxf(cov, bot[i])
 		if shoe.size() > i:
 			cov = maxf(cov, shoe[i])
-		hidden[r] = 1 if cov > HIDE else 0
+		hidden[r] = 1 if cov > HIDE or (hb.size() > i and hb[i] == 1) else 0
 	for t in range(0, tri.size(), 3):
 		if hidden[tri[t]] and hidden[tri[t + 1]] and hidden[tri[t + 2]]:
 			continue
@@ -1281,7 +1456,7 @@ static func _hair(o: MO, P: PackedVector3Array, NS: PackedVector3Array, J: Dicti
 	# 2) comprido: o molde de cabelo do MakeHuman dá o que cai abaixo da cabeça (atrás e dos lados)
 	var carded := not _cards.is_empty() and HAIR_CARDS.has(style)
 	if not long or carded:
-		if not (carded and style == "rabo"):
+		if not (carded and style in ["rabo", "coque"]):
 			_hair_extras(o, head, style, col, mat)
 		return
 	var hd: Dictionary = _parts["cabelo"]
@@ -1332,10 +1507,12 @@ static func _hair_extras(o: MO, head: Vector3, style: String, col: Color, mat: i
 
 ## Relógio, crachá, gravata, brincos, colar e headset: os mesmos do corpo antigo, apoiados nos
 ## pontos deste corpo (frente da roupa, orelhas e topo da cabeça).
-static func _accessories(o: MO, P: PackedVector3Array, NT: PackedVector3Array, J: Dictionary, j: Dictionary, lk: Dictionary, fit: Dictionary, g: Array) -> void:
+static func _accessories(o: MO, P: PackedVector3Array, NT: PackedVector3Array, J: Dictionary, j: Dictionary, lk: Dictionary, fit: Dictionary, g: Array, modeled_top := false) -> void:
 	if (lk.get("acc", []) as Array).is_empty():
 		return
 	var off := 0.004 + float((fit["top"] as Dictionary).get("folga", 0.007)) * 0.6 + 0.0015 if not (fit["top"] as Dictionary).is_empty() else 0.001
+	if modeled_top:
+		off = 0.016
 	var V := P.duplicate()
 	var torso := PackedInt32Array()
 	for i in _parts["justa"]["v"] as PackedInt32Array:

@@ -121,6 +121,18 @@ O Eduardo autorizou buscar na internet técnicas, ferramentas e material de usu�
 - **Sobrancelhas e cílios** em cartões, com o peso dos ossos do rosto (sobem e piscam com a expressão).
 - Olho com esclera creme e cantos rosados; malha de camiseta mais fina (jérsei).
 
+## Roupas modeladas e cabelo melhor (fase 5)
+
+- Camiseta, camisa, polo, blusa social, moletom (jaqueta), jeans, calça social, bermuda, saia social,
+  sapato, tênis e bota usam roupas modeladas do MakeHuman (`MhBody.TOPS`, `BOTTOMS`), presas à malha
+  base: dobras, gola, bolsos, costuras e caimento de verdade, na cor de cada personagem
+  (`character_cloth.gdshader`; jeans mantém o desbotado). Regata, vestido, legging e as outras saias
+  continuam em casca. A pele por baixo some pela lista da própria roupa.
+- Camisa para dentro (ou por cima de casca) some abaixo da cintura; calça por baixo de camiseta solta
+  encosta no corpo onde a barra passa.
+- Cabelo: corte mais alto (mechas finas) e uma segunda passada macia para as pontas; coque solto,
+  trança francesa, bobs e curtos da comunidade.
+
 ## Testes e fotos
 
 - `--tool=nova_geracao_test --empresa=...`: 55 checagens (expressões, rosto, postura, apoio, passada,
