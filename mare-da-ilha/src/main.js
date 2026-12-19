@@ -1,5 +1,6 @@
 import { DISTRICT_NAME, DISTRICT_PLACES, DISTRICT_ROADS } from './beach-district.js';
 import './style.css';
+import {ROOM,openRoom,inWorkshopRoom,closedDoorBlocks,shopWalkHeight} from './workshop-room.js';
 import { FINISHES } from './restinga-workshop.js';
 import { createScene } from './scene.js';
 import { createState, STEP, step, resetToShore, retryAtLineup, hintFor, placeOnFoot } from './simulation.js';
@@ -41,7 +42,7 @@ const life=createIslandLife(data);
 state.time=life.clock;
 let lifeScene,lifeLastSavedRevision=life.revision,lifeLastSavedClock=life.clock,lifeBlockers=[];
 const mobility=createMobilityState(),trails=createSandTrailState();let mobilityVisuals,crowdView,trailElapsed=0;const crowd=createIslandCrowd({time:state.time,dayOffset:state.dayOffset});
-const blocked=(x,z)=>!!view?.solidAt(x,z)||lifeBlockers.some(b=>x>=b.minX-.20&&x<=b.maxX+.20&&z>=b.minZ-.20&&z<=b.maxZ+.20);
+const blocked=(x,z)=>!!view?.solidAt(x,z)||(z>=ROOM.front-.32&&z<=ROOM.front+.15&&Math.abs(x-ROOM.doorX)<1.08&&closedDoorBlocks(state.x,state.z,x,z,mobility.active?NaN:dayAt(state.time,state.dayOffset).minuteOfDay))||lifeBlockers.some(b=>x>=b.minX-.20&&x<=b.maxX+.20&&z>=b.minZ-.20&&z<=b.maxZ+.20);
 function sampleTerrain(x,z,time=state.time){
  const b=bathymetryAt(x,z),depth=b.ground>.26?0:waveAt(x,z,time,b).depth;
  return {...b,depth,surface:depth>.12?'water':pavedPathAt(x,z)?'pavement':depth>.012||b.ground<.34?'wet-sand':coastDistance(x,z)<15?'dry-sand':'grass',
@@ -56,6 +57,7 @@ const mobilityErrors={
  'unsafe-ground':'Desça apenas num lugar firme e seco.'
 };
 function toggleMobility(){
+ if(inWorkshopRoom(state.x,state.z)){state.event='Saia do salão para usar o veículo.';return;}
  if(life.atHome){state.event='Saia de casa para usar o veículo.';return;}
  if(isHeatRunning(life)){state.event='A bateria é só de surf. Deixe o veículo para depois.';return;}
  const near=nearestMobility(mobility,state);
@@ -139,10 +141,18 @@ function updateUI(){
  $('mode').textContent=labels[state.mode];$('score').textContent=Math.floor(state.score).toLocaleString('pt-BR');$('best').textContent=state.best.toLocaleString('pt-BR');$('speed').textContent=`${Math.abs(state.speed*3.6).toFixed(0)} km/h`;
  $('balance').style.width=`${Math.min(100,100-state.balance*100)}%`;$('balance').style.background=state.balance>.55?'#ed8b67':'#bcd5a5';document.querySelector('.balance-wrap').classList.toggle('visible',state.mode==='ride');
  const ridingWheels=mobility.active&&state.mode===mobility.active;
+ const room=state.mode==='walk'&&!life.atHome&&inWorkshopRoom(state.x,state.z);
+ app.classList.toggle('inside-workshop',!!started&&room);
  const nearby=nearestMobility(mobility,state);
  show('mobility',started&&!paused&&!helpOpen&&!isHeatRunning(life)&&(!!ridingWheels||(state.mode==='walk'&&!!nearby)));
  $('mobility').textContent=ridingWheels?'Descer do veículo · V':nearby?.id==='bike'?'Montar bicicleta · V':'Montar skate · V';
  $('hint').textContent=ridingWheels?mobilityHint(mobility):hintFor(state);$('phase').textContent=ridingWheels?'Percorra a orla.':state.mode==='ride'?'Encontre sua linha.':state.catchReady?'Essa é sua onda.':state.mode==='landed'?`Onda completa · ${state.lastScore} pontos`:state.mode==='wipeout'?'Mais uma?':state.mode==='walk'?'O mar está logo ali.':'Leia o ritmo do mar.';
+ if(room){
+   const aberto=openRoom(minute);
+   $('mode').textContent='NA OFICINA';
+   $('phase').textContent=aberto?'Oficina das Quilhas':'Fim do expediente';
+   $('hint').textContent=aberto?'Compare as cores na mesa. Sua prancha continua como está.':'Saia pela porta da frente. O balcão de retirada fica do lado de fora.';
+ }
  const cup=life.championship;
  $('hud').classList.toggle('on-foot',state.mode==='walk');$('hud').classList.toggle('in-cup',state.mode!=='walk'&&(isCupRunning(cup)||cup?.phase==='finished'&&state.time-cup.finishedAt<22));
  if(cup?.phase==='staging'||cup?.phase==='countdown'){
@@ -168,6 +178,8 @@ try{
  if(!updateMobility(mobility,state,controls,STEP,sampleTerrain)){
   step(state,controls,STEP,(x,z,b)=>!blocked(x,z)&&(!running||Object.values(h.bodies).every(a=>!a||Math.hypot(x-a.x,z-a.z)>1.37||Math.hypot(b.x-a.x,b.z-a.z)<=Math.hypot(x-a.x,z-a.z))),running?(a,w)=>requestCupWave(h,'player',a,w,state):null);
  }
+ if(state.mode==='walk'&&!mobility.active){const y=shopWalkHeight(state.x,state.z,terrainHeight);if(y!==null)state.y=y;}
+ if(life.workshopPreview&&!inWorkshopRoom(state.x,state.z))life.workshopPreview=null;
  if(running){
    const result=stepCup(h,state,STEP,{canMove:(x,z)=>!blocked(x,z)});
    if(result)settleIslandCup(life);
@@ -175,7 +187,7 @@ try{
  state.vehicle=mobility.active;
  trailElapsed+=STEP;if(trailElapsed>.04){updateSandTrails(trails,state,sampleTerrain,trailElapsed);trailElapsed=0;}
  tickLife(STEP);stepIslandCrowd(crowd,{time:state.time,dt:STEP,dayOffset:state.dayOffset,player:state,canOccupy:(x,z)=>!blocked(x,z),cupBodies:running?h.bodies:null});accumulator-=STEP;}}else{state.time+=dt;}sound.update(state);}
-  view.setBoardFinish(FINISHES[life.workshop.finish?.key]??null);lifeScene.update(life,state);mobilityVisuals.update(mobility,state,trails);crowdView.update(crowd);view.update(state,dt,!started);uiTime+=dt;if(uiTime>.08){updateUI();uiTime=0;}
+  view.setBoardFinish(FINISHES[life.workshop.finish?.key]??null);view.setShopSample(FINISHES[life.workshopPreview]??null);lifeScene.update(life,state);mobilityVisuals.update(mobility,state,trails);crowdView.update(crowd);view.update(state,dt,!started);uiTime+=dt;if(uiTime>.08){updateUI();uiTime=0;}
  });
  updateUI();
 }catch(e){console.error(e);$('error-text').textContent='Não foi possível iniciar a renderização. Use um navegador atualizado com aceleração gráfica. O modo de compatibilidade precisa de WebGL2. Detalhe: '+e.message;show('fatal',true);$('backend').textContent='RENDERIZAÇÃO INDISPONÍVEL';}

@@ -1,3 +1,4 @@
+import {inWorkshopRoom,atSampleTable} from './workshop-room.js';
 import { atWorkshop, atShapingBay, getWorkshopStatus } from './restinga-workshop.js';
 import './island-life.css';
 import { getLifeActions, getLifeObjective, LOCAL_CONTEST } from './island-life.js';
@@ -40,16 +41,16 @@ export function createIslandLifeUI({ root = document.body, onAction, onSave } = 
   addEventListener('keydown',keydown);
   function update(life,actor,options={}) {
     visible=options.visible!==false;panel.hidden=!visible;if(!visible)return;
-    const bench=atShapingBay(life,actor);panel.classList.toggle('at-bench',bench);
+    const bench=atShapingBay(life,actor),room=inWorkshopRoom(actor.x,actor.z),table=atSampleTable(life,actor);panel.classList.toggle('at-bench',bench||table);
     const objective=getLifeObjective(life);available=getLifeActions(life,actor);
-    const workshop=$('.workshop-status');workshop.hidden=!atWorkshop(life,actor)&&!atShapingBay(life,actor)&&!life.workshop.order;if(!workshop.hidden)workshop.textContent=getWorkshopStatus(life,actor);
+    const workshop=$('.workshop-status');workshop.hidden=!atWorkshop(life,actor)&&!atShapingBay(life,actor)&&!room&&!life.workshop.order;if(!workshop.hidden)workshop.textContent=getWorkshopStatus(life,actor);
     $('.life-day').textContent=`DIA ${life.day}`;$('.life-wallet').textContent=`R$ ${life.wallet.toLocaleString('pt-BR')}`;
-    $('.life-title').textContent=bench?'Bancada de cor':objective.title;drawCup(life);
+    $('.life-title').textContent=table?'Mesa de amostras':room?'Salão de shape':bench?'Bancada de cor':objective.title;drawCup(life);
     const distance=objective.target?Math.hypot(actor.x-objective.target.x,actor.z-objective.target.z):0;
     $('.life-objective').textContent=objective.detail+(distance>4?` · ${Math.round(distance)} m`:'');
     const progress=$('.life-progress');progress.hidden=!life.activity;if(life.activity)progress.firstElementChild.style.width=`${Math.min(100,100*life.activity.elapsed/life.activity.duration)}%`;
     const key=available.map(a=>`${a.id}:${a.label}`).join('|');
-    if(currentKey!==key){currentKey=key;actionsRoot.replaceChildren();available.forEach((a,i)=>{const b=document.createElement('button');b.type='button';b.dataset.lifeAction=a.id;b.textContent=a.label;if(a.swatch){b.classList.add('paint-swatch');b.style.setProperty('--swatch',a.swatch);b.setAttribute('aria-label',`Aplicar acabamento ${a.label} · 1 kit`);}if(i===0){const k=document.createElement('kbd');k.textContent='E';b.append(k);}b.onclick=()=>activate(a.id);actionsRoot.append(b);});}
+    if(currentKey!==key){currentKey=key;actionsRoot.replaceChildren();available.forEach((a,i)=>{const b=document.createElement('button');b.type='button';b.dataset.lifeAction=a.id;b.textContent=a.label;if(a.swatch){b.classList.add('paint-swatch');b.style.setProperty('--swatch',a.swatch);b.setAttribute('aria-label',a.id.startsWith('workshop:sample:')?`Ver amostra ${a.label}, gratuita`:`Aplicar acabamento ${a.label} · 1 kit`);}if(i===0){const k=document.createElement('kbd');k.textContent='E';b.append(k);}b.onclick=()=>activate(a.id);actionsRoot.append(b);});}
     if(life.revision!==lastRevision){lastRevision=life.revision;lastNotice=life.notice;feedbackUntil=0;}
     $('.life-feedback').textContent=performance.now()<feedbackUntil?feedback:lastNotice;
     $('.life-best').textContent=`Recorde: ${life.records.bestTotal.toLocaleString('pt-BR')} pts · ${life.records.completed} baterias concluídas${life.records.medal?` · melhor marca: ${life.records.medal}`:''}. Serviços: ${life.completedJobs}.`;

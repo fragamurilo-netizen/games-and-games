@@ -11,3 +11,10 @@
 .island-life.at-bench .paint-swatch{padding:5px 2px;min-height:44px;border-top:5px solid var(--swatch);background:#183c45;color:#f6f0de;text-align:center;justify-content:center}
 .island-life.at-bench .paint-swatch:focus-visible{outline:2px solid #f5dc99;outline-offset:-3px}
 .island-life.at-bench .workshop-status{margin:4px 0;padding:2px 5px}
+
+/* Keep the shaping table and the person in view; the offshore map and take-off button are irrelevant indoors. */
+#app.inside-workshop .minimap-wrap,#app.inside-workshop .session,#app.inside-workshop #retry,#app.inside-workshop [data-hold="pop"],#app.inside-workshop .life-objective,#app.inside-workshop .life-records{display:none}
+@media(max-width:750px) and (orientation:portrait){
+ #app.inside-workshop .island-life{left:12px;right:auto;top:max(67px,env(safe-area-inset-top));width:min(48vw,188px);max-height:calc(100dvh - 370px);padding:8px 9px;}
+ #app.inside-workshop .life-feedback{display:none}
+}

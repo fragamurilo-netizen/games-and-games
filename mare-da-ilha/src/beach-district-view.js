@@ -1,3 +1,4 @@
+import {ROOM,inWorkshopRoom,shopFloorDatum,shopWalkHeight,openRoom} from './workshop-room.js';
 import * as T from 'three/webgpu';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {DISTRICT_ROADS,DISTRICT_PLACES,SHAPING_BAY,districtSolidAt,districtRoadDistance} from './beach-district.js';
@@ -38,33 +39,60 @@ function signTexture(title,description,accent){
 }
 export function createBeachDistrictView(height){
   const root=new T.Group();root.name='Beco da Restinga';root.userData.dynamic=true;
-  const grain=grainTexture(),batches=new Map(),own=[],signs=[];
+  const grain=grainTexture(),batches=new Map(),own=[],signs=[],roofBatches=new Map(),cutaway=[];let currentBatches=batches,doorMesh=null,sampleDeck=null,sampleStripe=null,lastSample=null,roomActive=false,interiorLamp=null;
   const M=(color,roughness=.88,textured=true)=>{const mat=new T.MeshStandardMaterial({color,roughness,map:textured?grain:null});own.push(mat);return mat;};
   const wall=M('#c7c4a7'),plinth=M('#343e3a'),timber=M('#6e5139'),frame=M('#344e4b'),tile=M('#a45b43'),seam=M('#7a4233'),glass=M('#365561',.37,false),brass=M('#c08f53'),shade=M('#87916d'),metal=M('#647979'),soil=M('#5b4c39'),leaf=M('#4f7443'),bud=M('#687d4c'),board=M('#cc9e63'),chalk=M('#e3d3ad'),rope=M('#bdb096');
   const pavement=new T.MeshStandardMaterial({vertexColors:true,map:grain,roughness:1,side:T.DoubleSide});own.push(pavement);
   for(const r of DISTRICT_ROADS){const m=new T.Mesh(makeRibbon(height,r),pavement);m.receiveShadow=true;root.add(m);}
   const base=new T.Object3D();
-  function add(g,mat,x,y,z,rx=0,ry=0,rz=0){base.position.set(x,y,z);base.rotation.set(rx,ry,rz);base.updateMatrix();if(g.index){const source=g;g=source.toNonIndexed();source.dispose();}g.applyMatrix4(base.matrix);if(!batches.has(mat))batches.set(mat,[]);batches.get(mat).push(g);}
+  function add(g,mat,x,y,z,rx=0,ry=0,rz=0){base.position.set(x,y,z);base.rotation.set(rx,ry,rz);base.updateMatrix();if(g.index){const source=g;g=source.toNonIndexed();source.dispose();}g.applyMatrix4(base.matrix);if(!currentBatches.has(mat))currentBatches.set(mat,[]);currentBatches.get(mat).push(g);}
   function box(m,x,y,z,w,h,d,rx=0,ry=0,rz=0){add(new T.BoxGeometry(w,h,d),m,x,y,z,rx,ry,rz);}
   function post(m,x,z,h,w=.12,y=height(x,z)){box(m,x,y+h/2,z,w,h,w);}
   function rod(m,a,b,r=.05){const d=new T.Vector3(b.x-a.x,b.y-a.y,b.z-a.z),center=new T.Vector3((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.clone().normalize());const euler=new T.Euler().setFromQuaternion(q);add(new T.CylinderGeometry(r,r,d.length(),6),m,...center.toArray(),euler.x,euler.y,euler.z);}
   function sign(x,y,z,w,title,description,accent,ry=0){const tex=signTexture(title,description,accent);if(!tex)return;const mat=new T.MeshStandardMaterial({map:tex,roughness:1,side:T.DoubleSide});own.push(mat);signs.push(tex);const s=new T.Mesh(new T.PlaneGeometry(w,w*.344),mat);s.position.set(x,y,z);s.rotation.y=ry;s.receiveShadow=true;root.add(s);}
   // Oficina: squat plaster walls on basalt, clay roof, a shaded open repair counter.
   {
-    const x=-46,z=34.1,y=height(x,z)+.12;
-    box(plinth,x,y-.40,z,7.35,.86,4.86);box(wall,x,y+1.25,z,7.24,2.5,4.76);
+    const x=-46,z=34.1,y=shopFloorDatum(height);
+    // A level timber floor over the slope, continuous with a short graded threshold.
+    box(plinth,x,y-1.01,z,7.35,1.96,4.82);box(board,x,y-.057,z,7.24,.114,4.76);
+    for(let i=1;i<15;i++)box(timber,x-3.62+i*.48,y+.002,z,.013,.006,4.70);
+    box(wall,x,y+1.22,ROOM.back,7.25,2.44,.15);
+    for(const xx of [ROOM.left,ROOM.right]){box(wall,xx,y+1.22,z,.15,2.44,4.77);box(frame,xx+(xx<x?.08:-.08),y+.15,z,.07,.23,4.70);}
+    for(const xx of [x-2.255,x+2.255])box(wall,xx,y+1.22,ROOM.front,2.73,2.44,.16);
+    box(frame,x,y+2.31,ROOM.front,ROOM.doorWidth,.27,.18);
+    for(const xx of [x-.94,x+.94])box(frame,xx,y+1.05,ROOM.front,.10,2.11,.17);
+    const rp=[],ri=[];for(let j=0;j<5;j++)for(let i=0;i<5;i++){const xx=x-.87+i*.435,zz=ROOM.front+(ROOM.rampEnd-ROOM.front)*j/4;rp.push(xx,shopWalkHeight(xx,zz,height)+.012,zz);if(i<4&&j<4){let k=j*5+i;ri.push(k,k+5,k+1,k+1,k+5,k+6);}}
+    const rampGeo=new T.BufferGeometry();rampGeo.setAttribute('position',new T.Float32BufferAttribute(rp,3));rampGeo.setAttribute('uv',new T.Float32BufferAttribute(rp.filter((v,i)=>i%3!==1).map(v=>v*.8),2));rampGeo.setIndex(ri);rampGeo.computeVertexNormals();add(rampGeo,plinth,0,0,0);
+    doorMesh=new T.Mesh(new T.BoxGeometry(1.78,2.15,.105),timber);doorMesh.position.set(x,y+1.075,ROOM.front+.111);root.add(doorMesh);
+    currentBatches=roofBatches;
     for(const u of [-1,1]){
       box(tile,x+u*1.93,y+2.96,z,4.12,.16,5.75,0,0,-u*.22);
       for(let i=0;i<13;i++){const dz=z-2.6+i*.43;box(seam,x+u*1.92,y+3.05,dz,4.10,.045,.032,0,0,-u*.22);}
     }
-    box(seam,x,y+3.42,z,.21,.15,5.8);box(frame,x,y+.91,z+2.4,1.62,1.77,.09);
-    box(timber,x,y+.91,z+2.46,1.45,1.67,.085);box(brass,x+.52,y+1,z+2.53,.08,.08,.045);
+    box(seam,x,y+3.42,z,.21,.15,5.8);currentBatches=batches;
     for(const dx of [-2.45,2.45]){box(frame,x+dx,y+1.39,z+2.43,1.53,1.13,.1);box(glass,x+dx,y+1.39,z+2.495,1.30,.91,.02);box(timber,x+dx,y+1.39,z+2.52,1.4,.07,.041);box(timber,x+dx,y+1.39,z+2.52,.07,.94,.041);}
-    for(const dx of [-2.65,2.65])post(timber,x+dx,37.1,2.63,.18);
-    box(shade,x,y+2.64,37.15,6.9,.08,2.2,-.08);box(timber,x,y+2.55,38.2,6.9,.14,.10);box(chalk,x,y+2.33,36.63,3.1,.93,.13);
+    for(const dx of [-2.65,2.65])post(timber,x+dx,37.1,y+2.62-height(x+dx,37.1),.18);
+    currentBatches=roofBatches;box(shade,x,y+2.64,37.15,6.9,.08,2.2,-.08);box(timber,x,y+2.55,38.2,6.9,.14,.10);currentBatches=batches;box(chalk,x,y+2.33,36.63,3.1,.93,.13);
     sign(x,y+2.33,36.704,3.04,'Oficina das Quilhas','REPAROS · QUADRO DE SERVIÇOS','#a4573c');
     const shelfX=x+2.19,shelfZ=36.67;box(timber,shelfX,y+.85,shelfZ,1.15,.09,.46);box(frame,shelfX+.38,y+.44,shelfZ,.07,.85,.35);box(frame,shelfX-.38,y+.44,shelfZ,.07,.85,.35);
     for(let i=0;i<3;i++){const g=new T.CapsuleGeometry(.23,1.46,4,10);g.scale(1,1,.21);add(g,[board,chalk,tile][i],x-2.92+i*.49,y+.97,36.63,.11,-.35,-.14);}
+    // Interior: purpose-built racks, press, work samples. The exterior collection counter stays put.
+    const rx=-48.98,rz=33.5;
+    for(const h of [.24,1.62])box(frame,rx,y+h,rz,.48,.13,2.63);
+    for(const zz of [rz-1.24,rz+1.24])box(timber,rx,y+.87,zz,.10,1.74,.09);
+    for(let i=0;i<4;i++){const g=new T.CapsuleGeometry(.20,1.19,3,8);g.scale(.26,1,1);add(g,[chalk,tile,board,shade][i],rx+.10,y+.91,rz-.91+i*.58,-.08,i*.04,-.09);}
+    box(timber,-46.1,y+.79,32.15,1.80,.12,.53);
+    for(const xx of [-46.8,-45.4])box(frame,xx,y+.38,32.15,.11,.75,.42);
+    box(metal,-45.76,y+.96,32.15,.30,.23,.24);box(frame,-45.76,y+1.12,32.15,.44,.08,.26);
+    const tx=-43.31,tz=32.44;box(timber,tx,y+.85,tz,1.39,.13,.66);
+    for(const xx of [tx-.54,tx+.54])box(frame,xx,y+.4,tz,.10,.8,.53);
+    sampleDeck=new T.Mesh(new T.SphereGeometry(1,16,8),M('#e4d7b1',.52,false));sampleDeck.scale.set(.57,.039,.164);sampleDeck.position.set(tx,y+.953,tz);root.add(sampleDeck);
+    sampleStripe=new T.Mesh(new T.BoxGeometry(.84,.008,.022),M('#a56c47',.61,false));sampleStripe.position.set(tx,y+.992,tz);root.add(sampleStripe);
+    sign(-43.45,y+1.62,ROOM.back+.091,1.9,'Mesa de amostras','COMPARE AS CORES · SEM CUSTO','#3e6c70');
+    interiorLamp=new T.PointLight('#ffe0a4',0,5.6,2);interiorLamp.position.set(-44.75,y+2.16,33.55);root.add(interiorLamp);
+    box(brass,-44.75,y+2.22,ROOM.back+.19,.69,.12,.32);
+    const fixture=M('#f7e8bb',.65,false);fixture.emissive.set('#ffdca1');fixture.emissiveIntensity=.56;box(fixture,-44.75,y+2.15,ROOM.back+.22,.54,.022,.23);
+    box(brass,-47.15,y+1.55,ROOM.back+.10,.70,.25,.03);
     // Paper ledger on the open service counter; the player can reach the counter from the lane.
     box(chalk,shelfX-.2,y+.93,shelfZ,.27,.018,.19);box(brass,shelfX-.03,y+.95,shelfZ+.1,.02,.021,.18,0,-.24);
   }
@@ -116,10 +144,16 @@ export function createBeachDistrictView(height){
     if(districtSolidAt(x,z,.4)||branch.some(r=>districtRoadDistance(x,z,r)<r.width+.5))continue;
     const stone=new T.DodecahedronGeometry(.22,0);stone.scale(1,.56,.79);add(stone,plinth,x,height(x,z)+.065,z,0,i*.86);
   }
-  for(const [m,list] of batches){const g=mergeGeometries(list,false);list.forEach(v=>v.dispose());if(!g)continue;const mesh=new T.Mesh(g,m);mesh.receiveShadow=true;mesh.castShadow=m===wall||m===tile||m===shade||m===timber;root.add(mesh);}
+  for(const source of [batches,roofBatches])for(const [m,list] of source){const g=mergeGeometries(list,false);list.forEach(v=>v.dispose());if(!g)continue;const mesh=new T.Mesh(g,m);mesh.receiveShadow=true;mesh.castShadow=m===wall||m===tile||m===shade||m===timber;root.add(mesh);if(source===roofBatches)cutaway.push(mesh);}
   let detail=true;
-  function update(camera,quality='alto'){const d=Math.hypot(camera.position.x+57,camera.position.z-49);root.visible=d<500;
+  function update(camera,quality='alto',actor=null,now=null,dt=null){
+    roomActive=!!actor&&actor.mode==='walk'&&inWorkshopRoom(actor.x,actor.z);cutaway.forEach(m=>{m.visible=!roomActive;});
+    if(interiorLamp){const m=now?.minuteOfDay??600;interiorLamp.visible=roomActive;interiorLamp.intensity=roomActive&&(m>=1065||m<520)?6.8:0;}
+    if(doorMesh){const target=ROOM.doorX+((!now||openRoom(now.minuteOfDay)||roomActive)?1.84:0);
+      doorMesh.position.x+=(target-doorMesh.position.x)*(Number.isFinite(dt)?1-Math.exp(-Math.min(.1,Math.max(0,dt))*9):1);
+    }
+    const d=Math.hypot(camera.position.x+57,camera.position.z-49);root.visible=d<500;
     const next=quality==='alto'&&d<155;if(next!==detail){detail=next;root.traverse(o=>{if(o.isMesh&&[wall,tile,shade,timber].includes(o.material))o.castShadow=detail;});}}
   function dispose(){root.removeFromParent();root.traverse(o=>{if(o.isMesh)o.geometry.dispose();});own.forEach(m=>m.dispose());signs.forEach(t=>t.dispose());grain.dispose();}
-  return{root,solidAt:districtSolidAt,update,dispose,getStats:()=>({visible:root.visible,meshes:root.children.length,triangles:root.children.reduce((n,m)=>n+(m.geometry?.index?.count??m.geometry?.attributes.position.count??0)/3,0)})};
+  return{root,solidAt:districtSolidAt,update,dispose,setSample(f){if(lastSample===f)return;lastSample=f;sampleDeck.material.color.set(f?.deck||'#e4d7b1');sampleStripe.material.color.set(f?.stripe||'#a56c47');},getStats:()=>({inRoom:roomActive,roofHidden:roomActive,doorOpen:Math.abs(doorMesh.position.x-ROOM.doorX)>.9,sampleColor:sampleDeck.material.color.getHexString(),visible:root.visible,meshes:root.children.length,triangles:root.children.reduce((n,m)=>n+(m.geometry?.index?.count??m.geometry?.attributes.position.count??0)/3,0)})};
 }

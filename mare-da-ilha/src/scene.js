@@ -1,3 +1,4 @@
+import {inWorkshopRoom,shopFloorDatum} from './workshop-room.js';
 import { districtReserveAt } from './beach-district.js';
 import { createBeachDistrictView } from './beach-district-view.js';
 import * as T from 'three/webgpu';
@@ -140,17 +141,19 @@ export async function createScene(canvas, forceWebGL = false) {
     }
     buoys.forEach(g=>{g.position.y=waveAt(g.position.x,g.position.z,s.time).height+.25;g.rotation.z=Math.sin(s.time*1.5)*.08;});
     rider.update(s);
-    if(menu){wanted.set(57,36,-82);look.set(0,6,36);}else{
+    if(menu){wanted.set(57,36,-82);look.set(0,6,36);}else if(s.mode==='walk'&&inWorkshopRoom(s.x,s.z)){
+      const y=shopFloorDatum(terrainHeight);wanted.set(-46+(s.x+46)*.22,y+(wide?6.65:5.68),37.35);look.set(-46+(s.x+46)*.42,y+.34,33.95+(s.z-34)*.35);
+    }else{
       const dist=wide?25:s.mode==='walk'?11:14, height=wide?14:s.mode==='walk'?6:7;
       wanted.set(s.x-Math.sin(s.yaw)*dist,s.y+height,s.z-Math.cos(s.yaw)*dist);
       wanted.y=Math.max(wanted.y,terrainHeight(wanted.x,wanted.z)+3.5);
       look.set(s.x+Math.sin(s.yaw)*6,s.y+1,s.z+Math.cos(s.yaw)*6);
     }
     if(!menu&&(s.motionRevision!==lastRevision||Math.hypot(s.x-lastX,s.z-lastZ)>15)){camera.position.copy(wanted);target.copy(look);}else{camera.position.lerp(wanted,1-Math.exp(-dt*3));target.lerp(look,1-Math.exp(-dt*6));}lastX=s.x;lastZ=s.z;lastRevision=s.motionRevision;camera.lookAt(target);
-    island.update(camera,quality);district.update(camera,quality);coastal.sky.position.copy(camera.position);renderer.render(scene,camera);
+    island.update(camera,quality);district.update(camera,quality,menu?null:s,dayAt(s.time,s.dayOffset),dt);coastal.sky.position.copy(camera.position);renderer.render(scene,camera);
   }
   function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
   function setQuality(q){if(!water[q])return;rider.setQuality(q);water[quality].object.visible=false;quality=q;drawWater(q,Number.isFinite(lastWater)?lastWater:0);water[q].object.visible=true;renderer.setPixelRatio(Math.min(devicePixelRatio,q==='alto'?1.5:1));renderer.shadowMap.enabled=q==='alto';resize();}
   addEventListener('resize',resize);
-  return{renderer,scene,camera,backend,solidAt,setBoardFinish:rider.setFinish,update,resize,setQuality,toggleCamera(){wide=!wide;return wide;},getStats(){return{backend,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,quality,frames:tick,waterVertices:water[quality].grid.count,shoreFilmVertices:shoreFilm.active,wakeInstances:wakeView.count(),island:island.getStats(),district:district.getStats(),surfer:rider.getStats()};}};
+  return{renderer,scene,camera,backend,solidAt,setBoardFinish:rider.setFinish,setShopSample:district.setSample,update,resize,setQuality,toggleCamera(){wide=!wide;return wide;},getStats(){return{backend,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,quality,frames:tick,waterVertices:water[quality].grid.count,shoreFilmVertices:shoreFilm.active,wakeInstances:wakeView.count(),island:island.getStats(),district:district.getStats(),surfer:rider.getStats()};}};
 }

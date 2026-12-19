@@ -1,7 +1,8 @@
+import {SHOP_HOURS,openRoom,inWorkshopRoom,atSampleTable} from './workshop-room.js';
 import { DISTRICT_PLACES, SHAPING_BAY } from './beach-district.js';
 
 // A local service, never a modifier of surfing physics, judging or rewards.
-export const WORKSHOP = Object.freeze({ price:30, opens:480, closes:1140, preparation:12, radius:2.6 });
+export const WORKSHOP = Object.freeze({ price:30, ...SHOP_HOURS, preparation:12, radius:2.6 });
 export const FINISHES=Object.freeze({
  enseada:Object.freeze({name:'Enseada',deck:'#326e77',stripe:'#e9e0bf'}),
  goiaba:Object.freeze({name:'Goiaba',deck:'#bc604e',stripe:'#412d41'}),
@@ -11,14 +12,18 @@ const counter=DISTRICT_PLACES.workshop.point;
 const validInt=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e9;
 const validTime=n=>Number.isFinite(n)&&n>=0&&n<=1e9;
 export const createWorkshop=()=>({sequence:0,lastServiceDay:0,order:null,kits:0,history:[]});
-export function workshopOpen(actor){const m=actor?.dayClock?.minuteOfDay;return Number.isFinite(m)&&m>=WORKSHOP.opens&&m<WORKSHOP.closes;}
+export function workshopOpen(actor){const m=actor?.dayClock?.minuteOfDay;return openRoom(m);}
 function atStation(s,actor,heatRunning,point,radius){
  return actor?.mode==='walk'&&!actor.vehicle&&!actor.paused&&!s.atHome&&!s.activity&&!s.job&&!heatRunning&&Number.isFinite(actor.x)&&Number.isFinite(actor.z)&&Math.hypot(actor.x-point.x,actor.z-point.z)<=radius;
 }
-export const atWorkshop=(s,a,h=false)=>atStation(s,a,h,counter,WORKSHOP.radius);
+export const atWorkshop=(s,a,h=false)=>!inWorkshopRoom(a?.x,a?.z)&&atStation(s,a,h,counter,WORKSHOP.radius);
 export const atShapingBay=(s,a,h=false)=>atStation(s,a,h,SHAPING_BAY.point,SHAPING_BAY.radius);
 export function workshopReady(s){return !!s.workshop.order&&s.clock>=s.workshop.order.readyAt;}
 export function getWorkshopActions(s,actor,heatRunning=false){
+ if(atSampleTable(s,actor,heatRunning)){
+  if(!workshopOpen(actor))return [{id:'workshop:room-info',label:'Consultar saída do salão'}];
+  return Object.entries(FINISHES).map(([key,f])=>({id:`workshop:sample:${key}`,label:f.name,swatch:f.deck}));
+ }
  if(atShapingBay(s,actor,heatRunning)){
   const {kits,sequence,finish}=s.workshop;
   if(!workshopOpen(actor)||!kits)return [{id:'workshop:bench-info',label:'Ler placa da bancada de acabamento'}];
@@ -38,6 +43,11 @@ export function getWorkshopActions(s,actor,heatRunning=false){
 }
 export function getWorkshopStatus(s,actor){
  const w=s.workshop,o=w.order;
+ if(inWorkshopRoom(actor?.x,actor?.z)){
+  if(!workshopOpen(actor))return 'Salão fechado. Saída livre pela porta da fachada; a retirada de kit continua no balcão externo.';
+  if(atSampleTable(s,actor))return s.workshopPreview&&Object.hasOwn(FINISHES,s.workshopPreview)?`Amostra: ${FINISHES[s.workshopPreview].name}. Cor testada só na prancha da mesa. Nenhum kit usado.`:'Compare três acabamentos na prancha da mesa, sem gastar kit nem mudar sua prancha.';
+  return 'Salão de shape · bancada de amostras junto às janelas. Entrada e saída pela fachada.';
+ }
  if(atShapingBay(s,actor))return `Bancada de acabamento · ${workshopOpen(actor)?'aberta':'fechada'} · 08h–19h. ${w.finish?'Prancha: '+FINISHES[w.finish.key].name+'. ':''}Kits: ${w.kits}. ${!workshopOpen(actor)?'Volte às 08h para aplicar a cor. Retirada de kit no balcão externo: 24h.':w.kits?'Escolha a cor: 1 kit por aplicação.':'Retire um kit no balcão da oficina.'}`;
  if(o)return workshopReady(s)?`Revisão ${o.id.split(':')[1]} pronta. Kit e ficha no balcão externo, inclusive depois das 19h. Nenhum bônus de competição.`:`Revisão em preparo: ${Math.ceil(Math.max(0,o.readyAt-s.clock))} s. Pode sair e surfar; a prancha não fica retida.`;
  if(w.history.length){const r=w.history[0];return`Revisão nº ${r.sequence} · dia ${r.day} · R$ ${r.price} pagos. Kit de conservação no inventário: ${w.kits}. Use o kit na bancada à esquerda da oficina, das 08h às 19h.`;}
@@ -48,6 +58,8 @@ export function interactWorkshop(s,id,actor,heatRunning=false){
  const fail=message=>({ok:false,message});
  if(!getWorkshopActions(s,actor,heatRunning).some(a=>a.id===id))return fail('Ação indisponível. Volte a pé ao balcão e confira o horário ou sua encomenda.');
  const w=s.workshop;
+ if(id==='workshop:room-info')return {ok:true,message:getWorkshopStatus(s,actor)};
+ if(id.startsWith('workshop:sample:')){const key=id.split(':')[2];s.workshopPreview=key;return {ok:true,message:`Amostra ${FINISHES[key].name} na mesa. Não muda sua prancha nem consome kit.`};}
  if(id==='workshop:bench-info')return {ok:true,message:getWorkshopStatus(s,actor)};
  if(id.startsWith('workshop:paint:')){
   if(['corrupt','unsupported'].includes(s.loadStatus))return fail('Não foi possível validar seu save. Seu kit não foi usado.');

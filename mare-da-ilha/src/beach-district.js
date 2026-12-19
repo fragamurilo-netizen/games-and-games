@@ -1,3 +1,4 @@
+import {ROOM,inWorkshopRoom} from './workshop-room.js';
 // Beco da Restinga: a small, original coastal neighborhood, in metres (+Z inland).
 const point=(x,z)=>Object.freeze({x,z});
 const lot=(x,z,w,d)=>Object.freeze({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2});
@@ -25,7 +26,9 @@ export function districtPathAt(x,z){return nearDistrict(x,z)&&DISTRICT_ROADS.som
 export function districtReserveAt(x,z){return nearDistrict(x,z)&&(DISTRICT_ROADS.some(r=>districtRoadDistance(x,z,r)<r.width+2)||Object.values(DISTRICT_PLACES).some(p=>x>p.plot.minX-2&&x<p.plot.maxX+2&&z>p.plot.minZ-2&&z<p.plot.maxZ+2));}
 // Only solid walls/furniture. All doors, the nursery entry and lookout walkway stay open.
 export const DISTRICT_COLLIDERS=Object.freeze([
-  lot(SHAPING_BAY.table.x,SHAPING_BAY.table.z,2.5,.75),lot(-46,34.1,7.35,4.85),lot(-48.65,37.1,.45,.45),lot(-43.35,37.1,.45,.45),
+  lot(SHAPING_BAY.table.x,SHAPING_BAY.table.z,2.5,.75),lot(ROOM.left,34.1,.15,4.85),lot(ROOM.right,34.1,.15,4.85),lot(-46,ROOM.back,7.36,.16),
+  lot(-48.255,ROOM.front,2.73,.16),lot(-43.745,ROOM.front,2.73,.16),
+  lot(-48.98,33.5,.66,2.65),lot(-43.31,32.44,1.39,.66),lot(-46.1,32.15,1.80,.53),lot(-48.65,37.1,.45,.45),lot(-43.35,37.1,.45,.45),
   lot(-63.38,47.8,.45,2.35),lot(-62.22,47.8,.45,2.35),lot(-61.05,47.8,.45,2.35),
   lot(-64.95,48.8,.26,4.6),lot(-62,46.2,5.9,.26),lot(-59.05,47.2,.26,2.1),
   lot(-79.85,61.05,.26,3),lot(-78.1,59.55,3.5,.26),lot(-78.15,61.1,.85,.45)
@@ -44,7 +47,7 @@ const activityData=Object.freeze({
 });
 export function districtActivityReach(id){return activityData[id]?.p.radius??null;}
 export function getDistrictActions(s,actor,heatRunning=false){
-  if(!available(actor)||s.atHome||s.activity||heatRunning)return[];
+  if(!available(actor)||s.atHome||s.activity||heatRunning||inWorkshopRoom(actor.x,actor.z))return[];
   const p=DISTRICT_PLACES;
   if(!s.job&&!s.claimedJobs.includes(token(s.day))&&close(actor,p.workshop))return[{id:actions.start,label:'Vistoriar a restinga · R$ 110'}];
   if(!onSurvey(s))return[];
