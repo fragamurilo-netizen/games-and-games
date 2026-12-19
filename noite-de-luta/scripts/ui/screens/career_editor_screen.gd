@@ -9,6 +9,7 @@ const Studio := preload("res://scripts/ui/components/logo_studio.gd")
 const PAGE := 12
 const Preview := preload("res://scripts/ui/components/athlete_preview.gd")
 const Look := preload("res://scripts/ui/screens/look_screen.gd")
+const WorldIndex := preload("res://scripts/systems/world_editor_index.gd")
 ## "hub" é o menu (3.26): o lutador grande e a lista de seções, como a tela de criar lutador dos
 ## jogos de luta. As outras abas são as seções; o menu volta pela primeira aba.
 const TABS := [["hub", "Menu"], ["ficha", "Perfil"], ["estilo", "Estilo"], ["atributos", "Atributos"], ["valor", "Valores"]]
@@ -35,10 +36,24 @@ var _index: Array = []
 var _list: VBoxContainer
 var _review_button: Button
 var _undo_button: Button
+## Criador de elenco da lista de atletas (3.48): destaque, vista e estado da tabela.
+var _csel := -1
+var _cview := "simples"
+var _cstate := {}
+## Revisão na carreira: gravar também no Editor do Mundo Real (3.48).
+var _also_base := false
+var _row_cache := "?"
 
 
 func _desk() -> GameWorld:
+	if params.has("base"):
+		return params.base
 	return params.get("studio", world())
+
+
+## 3.48: editando o atleta do Mundo Real (mundo do editor), não a carreira.
+func _base_mode() -> bool:
+	return params.has("base")
 
 
 func setup(p: Dictionary) -> void:
@@ -48,7 +63,7 @@ func setup(p: Dictionary) -> void:
 	max_content_width = 820.0
 	_tab = String(p.get("tab", "hub" if p.has("fighter") else "ficha"))
 	if p.has("fighter"):
-		screen_title = I18n.t("Criar atleta" if p.has("studio") else "Editar atleta")
+		screen_title = I18n.t("Criar atleta" if p.has("studio") else ("Editar no Mundo Real" if p.has("base") else "Editar atleta"))
 		fit_content = false
 		intro_enabled = false
 		_columns = BoxContainer.new()
@@ -127,7 +142,7 @@ func refresh() -> void:
 			_initial = {"look": f.look.duplicate(true), "look0": f.look0.duplicate(true)}
 			_visual = _initial.duplicate(true)
 		var sample := _sample(w, f)
-		_preview.band = I18n.t("Criar lutador" if params.has("studio") else "Editar lutador")
+		_preview.band = I18n.t("Criar lutador" if params.has("studio") else ("Mundo Real" if _base_mode() else "Editar lutador"))
 		_preview.show_athlete(w, sample, _tab, int(_group), _stat_key, _edit.original)
 		_arrange()
 		_columns.queue_redraw()
@@ -182,6 +197,8 @@ func _redraw() -> void:
 
 ## A ficha tem valores de contrato ou de bolsa para mexer (o atleta criado no estúdio não tem).
 func _has_values() -> bool:
+	if _base_mode():
+		return false
 	for k: String in ["cash", "cut", "fights", "fee", "pay", "rate", "show"]:
 		if (_edit.draft as Dictionary).has(k):
 			return true
@@ -395,6 +412,9 @@ func _results() -> void:
 	var rows := []
 	var count := 0
 	UIKit.clear(_list)
+	if _scope != "team":
+		_roster_table(w, key)
+		return
 	for item: Array in _index:
 		if key != "" and not String(item[1]).contains(key):
 			continue
@@ -428,6 +448,45 @@ func _results() -> void:
 		_list.add_child(UIKit.button(I18n.t("Ver mais") + "  ·  %d / %d" % [_limit, count], "GhostButton", func():
 			_limit += PAGE
 			_results()))
+
+
+## 3.48: os atletas no criador de elenco (destaque no alto e tabela que ordena), como no Editor
+## do Mundo Real. Toque escolhe o destaque; o segundo toque abre a edição.
+func _roster_table(w: GameWorld, key: String) -> void:
+	var fighters: Array = []
+	for item: Array in _index:
+		if key != "" and not String(item[1]).contains(key):
+			continue
+		var f := w.fighter(int(item[0]))
+		if f != null:
+			fighters.append(f)
+	if fighters.is_empty():
+		_list.add_child(UIKit.label(I18n.t("Nenhum resultado."), "Muted"))
+		return
+	var pick: Fighter = null
+	for f: Fighter in fighters:
+		if f.id == _csel:
+			pick = f
+	if pick == null:
+		pick = fighters[0]
+		_csel = pick.id
+	var team := w.team(pick.team_id)
+	var cap := "%s · %s · %s" % [Matchmaker.division_short(pick.division), pick.record_text(), team.short if team != null else I18n.t("Livre")]
+	var pid := pick.id
+	_list.add_child(RosterCreator.hero(w, pick, cap, UIManager.push.bind("fighter", {"id": pid}), _open.bind("fighter", pid), "Editar"))
+	_list.add_child(UIKit.scroll_tabs(RosterCreator.VIEWS, _cview, func(k: String):
+		_cview = k
+		_results()))
+	_list.add_child(UIKit.label(I18n.t("%d atletas · toque para ver no alto, toque de novo para editar") % fighters.size(), "Small", true))
+	var table := RosterCreator.table(w, fighters, _cview, _cstate, _csel)
+	table.row_pressed.connect(func(item: Variant):
+		var f := item as Fighter
+		if f.id == _csel:
+			_open("fighter", f.id)
+			return
+		_csel = f.id
+		_results())
+	_list.add_child(table)
 
 
 func _roster_card(w: GameWorld, f: Fighter) -> Button:
@@ -611,14 +670,14 @@ func _open_visual(tab: String) -> void:
 	var f := _desk().fighter(int(_edit.id))
 	var sample := _sample(_desk(), f)
 	_built_stamp = ""
-	UIManager.push("look", {"id": f.id, "tab": tab, "sample": sample, "accept": _accept_visual})
+	UIManager.push("look", {"id": f.id, "tab": tab, "sample": sample, "accept": _accept_visual, "desk": _desk()})
 
 
 func _open_visual_area(tab: String, area: String) -> void:
 	var f := _desk().fighter(int(_edit.id))
 	var sample := _sample(_desk(), f)
 	_built_stamp = ""
-	UIManager.push("look", {"id": f.id, "tab": tab, "area": area, "sample": sample, "accept": _accept_visual})
+	UIManager.push("look", {"id": f.id, "tab": tab, "area": area, "sample": sample, "accept": _accept_visual, "desk": _desk()})
 
 
 func _accept_visual(sample: Fighter) -> void:
@@ -646,7 +705,7 @@ func _visual_stale() -> bool:
 func _study() -> void:
 	var w := _desk()
 	var f := _sample(w, w.fighter(int(_edit.id)))
-	UIManager.push("scout", {"actor":f, "accept":_read_style, "studio":params.has("studio")})
+	UIManager.push("scout", {"actor":f, "accept":_read_style, "studio":params.has("studio"), "desk": _desk()})
 
 
 func _read_style(values: Dictionary) -> void:
@@ -987,7 +1046,18 @@ func _review() -> void:
 		row.add_child(UIKit.label(Edit.label(key), "Muted"))
 		row.add_child(UIKit.label(old + "   →   " + val, "", true))
 		v.add_child(row)
-	v.add_child(UIKit.button(I18n.t("Salvar na carreira"), "PrimaryButton", _save))
+	if _base_mode():
+		v.add_child(UIKit.label(I18n.t("Vale em toda carreira nova do Mundo real. As carreiras já começadas não mudam."), "Muted", true))
+		v.add_child(UIKit.button(I18n.t("Salvar no Mundo Real"), "PrimaryButton", _save))
+	else:
+		var row_id := _world_row()
+		if row_id != "":
+			var also := CheckBox.new()
+			also.text = I18n.t("Usar também nas carreiras novas do Mundo real")
+			also.button_pressed = _also_base
+			also.toggled.connect(func(on: bool): _also_base = on)
+			v.add_child(also)
+		v.add_child(UIKit.button(I18n.t("Salvar na carreira"), "PrimaryButton", _save))
 	v.add_child(UIKit.button(I18n.t("Continuar editando"), "GhostButton", UIManager.close_modal))
 	UIManager.show_modal(v, true)
 
@@ -1002,6 +1072,28 @@ func _save() -> void:
 	var result := Edit.preview(_desk(), _edit) if params.has("studio") else Edit.apply(_desk(), _edit)
 	if not String(result.error).is_empty():
 		UIManager.toast(result.error)
+		return
+	if _base_mode() or (_also_base and _world_row() != ""):
+		var row_id := String(params.get("row", "")) if _base_mode() else _world_row()
+		var look := {}
+		if _visual_changed():
+			look = {"look": _visual.look.duplicate(true), "look0": _visual.look0.duplicate(true)}
+		var err := WorldIndex.write_edits(row_id, result.changes, look)
+		if err != OK:
+			UIManager.toast(I18n.t("Não foi possível salvar no Mundo Real."), UIColors.RED)
+			return
+	if _base_mode():
+		var bf := _desk().fighter(int(_edit.id))
+		if _visual_changed():
+			bf.look = _visual.look.duplicate(true)
+			bf.look0 = _visual.look0.duplicate(true)
+		if _measures_changed() or _visual_changed():
+			VisualIdentity.sync(bf)
+		if _desk().has_meta(&"visual_index"):
+			_desk().remove_meta(&"visual_index")
+		if not UIManager.back():
+			UIManager.goto("world_editor")
+		UIManager.toast(I18n.t("Salvo no Mundo Real. Vale nas carreiras novas."), UIColors.GREEN)
 		return
 	if params.has("studio"):
 		var box := _desk()
@@ -1033,3 +1125,17 @@ func _save() -> void:
 	if not UIManager.back():
 		UIManager.goto("career_editor")
 	UIManager.toast(I18n.t("Alterações salvas na carreira."))
+
+
+## A ficha do Editor do Mundo Real deste atleta da carreira ("" se ele não é de verdade).
+func _world_row() -> String:
+	if _row_cache != "?":
+		return _row_cache
+	_row_cache = ""
+	if _base_mode() or params.has("studio") or _edit.is_empty() or _edit.kind != "fighter":
+		return _row_cache
+	var w := _desk()
+	var f := w.fighter(int(_edit.id)) if w != null else null
+	if f != null and RealWorld.is_real(w) and RealWorld.is_real_fighter(f):
+		_row_cache = WorldIndex.row_for(w, f)
+	return _row_cache

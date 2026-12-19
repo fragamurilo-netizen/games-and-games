@@ -552,7 +552,9 @@ static func apply(w: GameWorld) -> void:
 ## a mais (a meta de reposição do circuito sobe junto). O arquivo vem do melhor para o pior, com
 ## os campeões na frente. Os do ONE assinam com a liga asiática, cada um numa vaga nova (3.26: não
 ## tiram ninguém dos circuitos), e o campeão de verdade fica com o cinturão (Leagues.ensure). Só com o elenco do jogo: um elenco importado não traz estes nomes.
-const REGIONAL_EXTRA := 28
+## 3.48: sem teto prático. Antes eram 28 por categoria e quase 500 nomes do elenco regional
+## ficavam fora da carreira (o editor mostrava o atleta, mas ele não existia no jogo).
+const REGIONAL_EXTRA := 999
 
 static func _regional(w: GameWorld, free: Dictionary, gyms: Dictionary, rng: RandomNumberGenerator) -> void:
 	var cats: Dictionary = DataDB._load(REGIONAL).get("categorias", {})

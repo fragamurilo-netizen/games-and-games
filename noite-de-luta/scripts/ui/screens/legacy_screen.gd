@@ -4,6 +4,8 @@ extends BaseScreen
 
 var _tab := "premios"
 var _year := -1
+## Livro de recordes do Mundo real: todos ou só quem está na ativa.
+var _active := false
 
 
 func setup(p: Dictionary) -> void:
@@ -172,6 +174,14 @@ func _hall_watch(w: GameWorld, c: VBoxContainer) -> void:
 
 
 func _records(w: GameWorld, c: VBoxContainer) -> void:
+	if RecordBook.applies(w):
+		# 3.48: no Mundo real, o livro do UFC de verdade, que muda com a carreira.
+		var cards := RecordBookKit.build(c, w, _active, func(k: String):
+			_active = k == "ativa"
+			refresh())
+		RecordBookKit.columns(self, c, cards)
+		RecordBookKit.footnote(c)
+		return
 	var recs: Array = Legacy.records(w)
 	if UILayout.columns_for(content_width(), 2) <= 1:
 		# Celular: os dois primeiros recordes na hora, o resto nos quadros seguintes (3.35).

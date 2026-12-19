@@ -275,13 +275,14 @@ func _profile_buttons(w: GameWorld, f: Fighter, card: VBoxContainer) -> void:
 		refresh(), "star")
 	if following:
 		follow.add_theme_color_override(&"icon_normal_color", UIColors.ORANGE)
+	# 3.48: editar vem primeiro, com destaque (o Eduardo pediu edição fácil na carreira).
 	var buttons: Array[Button] = [
+		UIKit.button("Editar atleta", "PrimaryButton", _open_career_editor.bind(w,f.id), "gear"),
 		follow,
 		UIKit.button("Visual", "GhostButton", func(): UIManager.push("look", {"id":f.id}), "palette"),
 		UIKit.button("Foto", "GhostButton", _photo_menu.bind(f), "user"),
-		UIKit.button("Editar", "GhostButton", _open_career_editor.bind(w,f.id), "gear"),
 	]
-	buttons[3].tooltip_text = I18n.t("Editar lutador · só vale nesta carreira")
+	buttons[0].tooltip_text = I18n.t("Perfil, estilo, atributos e aparência nesta carreira")
 	if RealPhotos.has_photo(f, w):
 		buttons.append(UIKit.button("Recortar", "GhostButton", _adjust_crop.bind(f), "user"))
 	for button: Button in buttons:

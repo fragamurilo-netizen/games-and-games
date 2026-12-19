@@ -52,6 +52,9 @@ static func generate(seed_v: int, ufc_calendar: bool = true) -> GameWorld:
 	LeaguePast.build(w)
 	# A história feita à mão antes disso: lendas, linhagem desde 1993, Hall e prêmios.
 	History.build(w)
+	# 3.48: o que o jogador mudou no Editor do Mundo Real entra em cada atleta de verdade.
+	if real:
+		preload("res://scripts/systems/world_editor_index.gd").apply_edits(w)
 	preload("res://scripts/systems/real_catalog.gd").opening(w)
 	# O elenco do UFC: o campeão e os primeiros de cada categoria (ver Promotions).
 	Promotions.ensure(w, real and not RealWorld.has_user_file())

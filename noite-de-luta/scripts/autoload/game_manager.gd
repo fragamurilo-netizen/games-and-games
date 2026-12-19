@@ -107,6 +107,7 @@ func user_team() -> Team:
 
 
 func start_career(w: GameWorld) -> void:
+	WorldEditorBase.release()
 	world = w
 	RealWorld.sync(w)
 	rev += 1
@@ -355,6 +356,7 @@ static func _remove(path: String) -> void:
 
 func load_save() -> bool:
 	_wait_task()
+	WorldEditorBase.release()
 	var t0 := Time.get_ticks_usec()
 	var path := save_path()
 	if not FileAccess.file_exists(path):
