@@ -3,12 +3,15 @@ extends Node3D
 ## A gerencial mantém o enquadramento e os controles do protótipo. As câmeras próximas
 ## acompanham a representação já interpolada do chefe e reutilizam a navegação do escritório.
 
-enum Mode { GERENCIAL, TERCEIRA, PRIMEIRA }
+enum Mode { GERENCIAL, TERCEIRA, PRIMEIRA, CINEMA, OBSERVAR }
 
 signal clicked(screen_pos: Vector2)
 signal mode_changed(mode: int)
 
-const LABELS := ["Gerencial", "Terceira pessoa", "Primeira pessoa"]
+const LABELS := ["Gerencial", "Terceira pessoa", "Primeira pessoa", "Cinema", "Observar"]
+## V alterna só as três primeiras; C liga o cinema e O a observação de quem está na ficha.
+const V_CYCLE := 3
+const BLEND_TIME := 0.7
 const PLAYER_LAYER := 20
 const CUT_HEIGHT := 1.05
 const WALL_HALF := 0.065
@@ -46,6 +49,17 @@ var _smooth_dist := 22.0
 var _look_yaw := 0.0
 var _look_pitch := 0.0
 var _view_distance := 2.7
+## Câmeras de mostrar: cinema (órbita lenta com troca de assunto e desfoque) e observação (por cima
+## do ombro de um funcionário). `subject` é quem a câmera mostra; sem ninguém, o cinema escolhe.
+var subject: Node3D = null
+var _cine_t := 0.0
+var _cine_yaw := 0.0
+var _cine_subject: Node3D = null
+var _cine_next := 0.0
+var _show_pos := Vector3.INF
+var _show_look := Vector3.INF
+var _blend_from := Transform3D.IDENTITY
+var _blend_t := 1.0
 var _arm_len := 0.0
 var _view_y := 0.0
 var _step_left := 0.0
@@ -93,18 +107,25 @@ func is_management() -> bool:
 	return mode == Mode.GERENCIAL
 
 
+func is_show() -> bool:
+	return mode == Mode.CINEMA or mode == Mode.OBSERVAR
+
+
 func is_mouse_look_active() -> bool:
 	return _mouse_owned
 
 
 func set_mode(next: int) -> bool:
-	if next < Mode.GERENCIAL or next > Mode.PRIMEIRA or not is_instance_valid(_player):
+	if next < Mode.GERENCIAL or next > Mode.OBSERVAR or not is_instance_valid(_player):
 		return false
 	if _world_blocked or _text_editing():
 		return false
 	if next == mode:
 		return true
 	var from_management := is_management()
+	# transição: a câmera sai de onde está e desliza até o novo enquadramento
+	_blend_from = cam.global_transform
+	_blend_t = 0.0
 	_release_mouse()
 	_reset_mouse_gestures()
 	if from_management:
@@ -115,11 +136,29 @@ func set_mode(next: int) -> bool:
 	_step_left = 0.0
 	_step_goal = Vector3.INF
 	_sync_cutaway()
+	cam.attributes = null
 	if is_management():
 		cam.fov = 42.0
 		cam.near = 0.1
 		cam.cull_mask = _mask
 		_apply_management()
+	elif is_show():
+		cam.fov = 38.0 if mode == Mode.CINEMA else 55.0
+		cam.near = 0.05
+		cam.cull_mask = _mask
+		cam.set_cull_mask_value(PLAYER_LAYER, true)
+		_show_pos = Vector3.INF
+		_cine_t = 0.0
+		_cine_next = 0.0
+		_cine_yaw = randf() * TAU
+		if mode == Mode.CINEMA and GraphicsQuality.current_id() in ["alta", "ultra"]:
+			var at := CameraAttributesPractical.new()
+			at.dof_blur_far_enabled = true
+			at.dof_blur_far_distance = 4.5
+			at.dof_blur_far_transition = 4.0
+			at.dof_blur_amount = 0.06
+			cam.attributes = at
+		_apply_show_view(0.0)
 	else:
 		cam.fov = 68.0 if mode == Mode.TERCEIRA else 72.0
 		cam.near = 0.045
@@ -208,7 +247,13 @@ func _input(e: InputEvent) -> void:
 		return
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode == KEY_V:
-			set_mode((mode + 1) % LABELS.size())
+			set_mode((mode + 1) % V_CYCLE if mode < V_CYCLE else Mode.GERENCIAL)
+			get_viewport().set_input_as_handled()
+		elif e.keycode == KEY_C:
+			set_mode(Mode.GERENCIAL if mode == Mode.CINEMA else Mode.CINEMA)
+			get_viewport().set_input_as_handled()
+		elif e.keycode == KEY_O:
+			set_mode(Mode.GERENCIAL if mode == Mode.OBSERVAR else Mode.OBSERVAR)
 			get_viewport().set_input_as_handled()
 		elif e.keycode == KEY_B and is_management():
 			set_full_walls(not management_full_walls)
@@ -295,9 +340,14 @@ func _pan_by(d: Vector2) -> void:
 
 func _process(delta: float) -> void:
 	var dt := delta / maxf(Engine.time_scale, 0.001)
+	if is_show():
+		_apply_show_view(dt)
+		_blend_transition(dt)
+		return
 	if not is_management():
 		if is_instance_valid(_player):
 			_apply_player_view(dt)
+		_blend_transition(dt)
 		return
 	if not _world_blocked and not _text_editing():
 		var k := _key_vector()
@@ -312,6 +362,82 @@ func _process(delta: float) -> void:
 	_smooth_target = _smooth_target.lerp(target, 1.0 - exp(-10.0 * dt))
 	_smooth_dist = lerpf(_smooth_dist, distance, 1.0 - exp(-10.0 * dt))
 	_apply_management()
+	_blend_transition(dt)
+
+
+## Mistura o enquadramento anterior com o novo depois de trocar de câmera (sem corte seco).
+func _blend_transition(dt: float) -> void:
+	if _blend_t >= 1.0:
+		return
+	_blend_t = minf(_blend_t + dt / BLEND_TIME, 1.0)
+	var k := smoothstep(0.0, 1.0, _blend_t)
+	cam.global_transform = _blend_from.interpolate_with(cam.global_transform, k)
+
+
+func _show_subject() -> Node3D:
+	if is_instance_valid(subject) and subject.is_visible_in_tree():
+		return subject
+	if mode == Mode.OBSERVAR:
+		return _player
+	# cinema sem assunto: a cada 12 s escolhe alguém que está trabalhando, conversando ou andando
+	if _cine_t >= _cine_next or not is_instance_valid(_cine_subject) or not _cine_subject.is_visible_in_tree():
+		var pool: Array = []
+		for n: Node in get_tree().get_nodes_in_group("work_day_workers"):
+			if n is Node3D and (n as Node3D).is_visible_in_tree() and n != _cine_subject:
+				pool.append(n)
+		if not pool.is_empty():
+			_cine_subject = pool[randi() % pool.size()]
+			_cine_yaw = randf() * TAU
+			_show_pos = Vector3.INF
+			_blend_from = cam.global_transform
+			_blend_t = 0.35
+		_cine_next = _cine_t + 12.0
+	return _cine_subject if is_instance_valid(_cine_subject) else _player
+
+
+func _apply_show_view(dt: float) -> void:
+	var subj := _show_subject()
+	if not is_instance_valid(subj):
+		return
+	_cine_t += dt
+	var hh := 1.65
+	var seat := 0.0
+	if subj is Worker:
+		var w := subj as Worker
+		hh = w.head_h
+		if is_instance_valid(w.anim):
+			seat = w.anim._cur_root.y
+	var head := subj.global_position + Vector3(0, hh * 0.92 + seat, 0)
+	var fwd := subj.global_basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized() if fwd.length_squared() > 0.001 else Vector3.FORWARD
+	var wished: Vector3
+	var look_at_p: Vector3
+	if mode == Mode.CINEMA:
+		# órbita lenta, raio e altura respirando, olhar um pouco à frente do rosto
+		var a := _cine_yaw + _cine_t * 0.11
+		var r := 2.3 + 0.55 * sin(_cine_t * 0.21)
+		wished = head + Vector3(sin(a) * r, 0.12 + 0.32 * sin(_cine_t * 0.17), cos(a) * r)
+		look_at_p = head - Vector3(0, 0.12, 0) + fwd * 0.25
+	else:
+		var right := Vector3.UP.cross(fwd).normalized()
+		wished = head - fwd * 1.15 - right * 0.38 + Vector3(0, 0.18, 0)
+		look_at_p = head + fwd * 1.6 - Vector3(0, 0.35 + seat * 0.2, 0)
+	wished.y = clampf(wished.y, 0.45, (_layout.height if _layout != null else 3.0) - 0.25)
+	# colisão: recolhe o braço antes de atravessar parede ou móvel alto
+	var allowed := _arm_limit(head, wished)
+	var dir := (wished - head).normalized()
+	var pos := head + dir * maxf(allowed, 0.35)
+	var f := 1.0 if dt <= 0.0 or _show_pos == Vector3.INF else 1.0 - exp(-4.0 * dt)
+	_show_pos = pos if _show_pos == Vector3.INF else _show_pos.lerp(pos, f)
+	_show_look = look_at_p if _show_look == Vector3.INF or f >= 1.0 else _show_look.lerp(look_at_p, 1.0 - exp(-6.0 * dt))
+	cam.global_position = _show_pos
+	if _show_pos.distance_to(_show_look) > 0.05:
+		cam.look_at(_show_look, Vector3.UP)
+	if cam.attributes is CameraAttributesPractical:
+		(cam.attributes as CameraAttributesPractical).dof_blur_far_distance = _show_pos.distance_to(head) + 1.2
+	focus = head
+	RenderingServer.global_shader_parameter_set("cv_focus", focus)
 
 
 func _apply_management() -> void:
@@ -438,11 +564,11 @@ func _wall_clear(from: Vector3, to: Vector3) -> bool:
 
 
 func interaction_visible(world_pos: Vector3) -> bool:
-	return is_management() or _wall_clear(cam.global_position, world_pos)
+	return is_management() or is_show() or _wall_clear(cam.global_position, world_pos)
 
 
 func step_player_navigation(sim: OfficeSim, dt: float, clock_running: bool) -> void:
-	if is_management() or _world_blocked or _text_editing() or not clock_running:
+	if is_management() or is_show() or _world_blocked or _text_editing() or not clock_running:
 		return
 	var keys := _key_vector()
 	if keys == Vector2.ZERO:
@@ -494,8 +620,8 @@ func _build_controls() -> void:
 	_port.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(_port)
 	_port.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_port.offset_left = -253
-	_port.offset_right = 253
+	_port.offset_left = -390
+	_port.offset_right = 390
 	_port.offset_top = -90
 	_port.offset_bottom = -10
 	var style := StyleBoxFlat.new()
@@ -564,7 +690,9 @@ func _refresh_controls() -> void:
 	_wall_button.set_pressed_no_signal(management_full_walls)
 	_crosshair.visible = _mouse_owned and not _world_blocked
 	match mode:
-		Mode.GERENCIAL: _hint.text = "V alterna câmera · B alterna paredes · botão direito gira"
+		Mode.GERENCIAL: _hint.text = "V alterna câmera · C cinema · O observar · B paredes · botão direito gira"
+		Mode.CINEMA: _hint.text = "Câmera de cinema: escolhe alguém para mostrar · C ou Esc volta"
+		Mode.OBSERVAR: _hint.text = "Observando quem está na ficha · O ou Esc volta"
 		Mode.TERCEIRA: _hint.text = "WASD anda · botão direito gira · Esc volta à gerência"
 		Mode.PRIMEIRA:
 			_hint.text = "WASD anda · Tab libera cursor · Esc volta" if _mouse_owned else "Tab ou botão direito captura · Esc volta à gerência"

@@ -335,6 +335,7 @@ func _select(id: String) -> void:
 	selected = id
 	if id != "" and workers.has(id):
 		(workers[id] as Worker).set_selected(true)
+	rig.subject = workers.get(id) if id != "" else null
 	hud.show_person(id)
 
 

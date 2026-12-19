@@ -4,7 +4,7 @@ extends RefCounted
 ## censura: liga o mosaico nos momentos íntimos e na piada do chefe de janela fechada. Começa ligada.
 
 const PATH := "user://work_day_opcoes.cfg"
-const DEFAULTS := {"censura": true}
+const DEFAULTS := {"censura": true, "qualidade": ""}
 
 static var _cfg: ConfigFile
 

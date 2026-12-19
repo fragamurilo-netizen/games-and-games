@@ -55,6 +55,7 @@ func build(l: OfficeLayout, context: Dictionary) -> void:
 	bathroom_doors.build(layout)
 	Decor.build(self)
 	_room_lights()
+	_ceiling_details()
 	_environment()
 	_city()
 	_reflections()
@@ -340,6 +341,54 @@ func _room_lights() -> void:
 	_mi(panels.commit(), "PaineisDeLuz", true)
 
 
+## Teto de escritório de verdade: sprinklers numa grade de 3 m, detector de fumaça por sala e
+## difusor de ar-condicionado linear. Some nos gráficos baixos (graficos.json "detalhes").
+func _ceiling_details() -> void:
+	var mb := MeshBatch.new()
+	var metal := Mats.surface({"p": "liso", "a": "#c9c9c4", "r": 0.35, "m": 0.75}, 1)
+	var red := Mats.surface({"p": "liso", "a": "#b8322a", "r": 0.4}, 1)
+	var white := Mats.surface({"p": "liso", "a": "#f1f0ea", "r": 0.55}, 1)
+	var slot := Mats.surface({"p": "liso", "a": "#2a2c2e", "r": 0.7}, 1)
+	var y := layout.height
+	for letter: String in layout.rooms:
+		var mn := Vector2i(9999, 9999)
+		var mx := Vector2i(-1, -1)
+		for z in layout.D:
+			for x in layout.W:
+				if layout.room_at_cell(x, z) == letter:
+					mn = Vector2i(mini(mn.x, x), mini(mn.y, z))
+					mx = Vector2i(maxi(mx.x, x), maxi(mx.y, z))
+		if mx.x < 0:
+			continue
+		var w := float(mx.x - mn.x + 1)
+		var d := float(mx.y - mn.y + 1)
+		var nx := maxi(1, int(round(w / 3.0)))
+		var nz := maxi(1, int(round(d / 3.0)))
+		for i in nx:
+			for j in nz:
+				var p := Vector3(mn.x + w * (i + 0.5) / nx + 0.75, y, mn.y + d * (j + 0.5) / nz + 0.75)
+				if layout.room_at(p) != letter:
+					continue
+				mb.cyl(Transform3D(Basis.IDENTITY, p - Vector3(0, 0.03, 0)), 0.035, 0.035, 0.03, metal, Color.WHITE, 10)
+				mb.cyl(Transform3D(Basis.IDENTITY, p - Vector3(0, 0.07, 0)), 0.008, 0.008, 0.045, metal, Color.WHITE, 6)
+				mb.cyl(Transform3D(Basis.IDENTITY, p - Vector3(0, 0.08, 0)), 0.006, 0.006, 0.012, red, Color.WHITE, 6)
+				mb.cyl(Transform3D(Basis.IDENTITY, p - Vector3(0, 0.088, 0)), 0.022, 0.022, 0.004, metal, Color.WHITE, 10)
+		var c := Vector3(mn.x + w * 0.5 - 0.9, y, mn.y + d * 0.5 + 0.6)
+		if layout.room_at(c) == letter:
+			mb.cyl(Transform3D(Basis.IDENTITY, c - Vector3(0, 0.025, 0)), 0.06, 0.055, 0.025, white, Color.WHITE, 14)
+			mb.cyl(Transform3D(Basis.IDENTITY, c - Vector3(0, 0.03, 0)), 0.004, 0.004, 0.002, red, Color(1, 0.2, 0.1), 6)
+		if w >= 4.0 and d >= 3.0:
+			var a := Vector3(mn.x + 0.9, y - 0.01, mn.y + d * 0.5 - 1.2)
+			mb.box(Transform3D(Basis.IDENTITY, a + Vector3(w * 0.25, 0, 0)), Vector3(w * 0.4, 0.02, 0.14), white)
+			for k in 3:
+				mb.box(Transform3D(Basis.IDENTITY, a + Vector3(w * 0.25, -0.011, -0.04 + k * 0.04)), Vector3(w * 0.39, 0.004, 0.018), slot)
+	if mb.is_empty():
+		return
+	var mi := _mi(mb.commit(), "DetalhesTeto", true)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	set_meta("detalhes_node", mi)
+
+
 func set_lights_on(on: bool) -> void:
 	for l in lights:
 		l.visible = on
@@ -508,6 +557,34 @@ func set_daylight(t: float) -> void:
 	if reflection != null:
 		reflection.intensity = 0.2 + 0.45 * day
 	RenderingServer.global_shader_parameter_set("cv_night", float(d["cidade"]))
+
+
+func _reflections() -> void:
+	## Captura aproximada do salão, não espelho planar nem reflexo de pessoas.
+	## Uma captura estática do cenário (seis faces só ao carregar) em vez de SSR
+	## ou probes atualizados a cada frame. Móveis fora do volume usam o céu.
+	if not layout.rooms.has("O"):
+		return
+	var mn := Vector2i(layout.W, layout.D)
+	var mx := Vector2i(-1, -1)
+	for z in layout.D:
+		for x in layout.W:
+			if layout.room_at_cell(x, z) == "O":
+				mn = mn.min(Vector2i(x, z))
+				mx = mx.max(Vector2i(x, z))
+	if mx.x < 0:
+		return
+	reflection = ReflectionProbe.new()
+	reflection.name = "ReflexoEstaticoSalao"
+	reflection.position = Vector3((mn.x + mx.x + 1) * 0.5, layout.height * 0.5, (mn.y + mx.y + 1) * 0.5)
+	reflection.size = Vector3(mx.x - mn.x + 1, layout.height, mx.y - mn.y + 1)
+	reflection.box_projection = true
+	reflection.cull_mask = 2
+	reflection.enable_shadows = false
+	reflection.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+	reflection.update_mode = ReflectionProbe.UPDATE_ONCE
+	reflection.intensity = 0.65
+	add_child(reflection)
 
 
 # ------------------------------------------------------------------ cidade lá fora

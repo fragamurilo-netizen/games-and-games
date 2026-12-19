@@ -65,6 +65,7 @@ func _looks(ap: Dictionary, nome: String, idade: int, sexo: String) -> Dictionar
 
 
 func _common() -> void:
+	add_to_group("work_day_workers")
 	_bubble = Label3D.new()
 	_bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_bubble.no_depth_test = true
@@ -246,7 +247,11 @@ func tick(delta: float, real_delta: float) -> void:
 		anim.snap_pose(pose)
 	elif pose != _pose:
 		var chair_change := HumanAnimator.is_seated_pose(pose) != HumanAnimator.is_seated_pose(_pose)
-		anim.set_pose(pose, 0.65 if chair_change else 0.3)
+		# sentar leva ~1 s (aproxima, abaixa e se ajeita); levantar, um pouco menos
+		var fade := 0.3
+		if chair_change:
+			fade = 1.15 if HumanAnimator.is_seated_pose(pose) else 1.0
+		anim.set_pose(pose, fade)
 	_pose = pose
 	anim.update(delta)
 	_office_visual.sync_cup(self)

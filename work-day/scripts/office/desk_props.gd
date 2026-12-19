@@ -29,6 +29,7 @@ static func draw(c: Dictionary, dono: Dictionary, baia: bool) -> void:
 		var pc: Vector2 = top_slots.pop_back()
 		_pen_cup(c, pc.x, pc.y, rng)
 	_bin(c, floor_slots.pop_front() as Vector2, rng)
+	_cables(c, hw, baia, rng)
 	if estilo == "baguncada":
 		Furniture._papers(c, -0.15, 0.27, TOP, 6, rng)
 		for k in 3:
@@ -80,9 +81,57 @@ static func vacant(c: Dictionary, baia: bool) -> void:
 	var hw := (1.16 if baia else 1.4) * 0.5
 	Furniture._box(c, hw - 0.3, TOP + 0.006, 0.12, Vector3(0.15, 0.012, 0.21), Furniture._s("papelada"))
 	_bin(c, Vector2(-hw + 0.3, -0.12), c["rng"])
+	_cables(c, hw, baia, c["rng"])
 
 
 # ------------------------------------------------------------------ itens
+
+static func _cables(c: Dictionary, hw: float, baia: bool, rng: RandomNumberGenerator) -> void:
+	## Cabos de verdade: do monitor e do teclado descem pela calha atrás do tampo até a régua no chão,
+	## que vai à tomada de piso. A régua tem os plugues e o LED aceso.
+	var mb: MeshBatch = c["mb"]
+	var black := _mat("#151515", 0.55)
+	var grey := _mat("#d9d9d4", 0.45)
+	var zb := -0.33 if not baia else -0.3
+	var strip := Vector2(hw - 0.32, zb + 0.02)
+	# régua com 4 tomadas e 2 plugues, mais o fio até a tomada de piso
+	mb.rbox(Furniture._t(c, strip.x, 0.022, strip.y), Vector3(0.3, 0.04, 0.055), 0.008, grey)
+	for k in 2:
+		mb.box(Furniture._t(c, strip.x - 0.09 + k * 0.07, 0.05, strip.y), Vector3(0.035, 0.03, 0.03), black)
+	mb.box(Furniture._t(c, strip.x + 0.12, 0.043, strip.y + 0.015), Vector3(0.012, 0.004, 0.008), _mat("#ff3a2a", 0.3), Color(1, 0.3, 0.2))
+	Furniture._box(c, hw - 0.08, 0.004, zb + 0.08, Vector3(0.12, 0.008, 0.12), _mat("#8c8c88", 0.35, 0.6))
+	_wire(c, [Vector3(strip.x + 0.15, 0.02, strip.y), Vector3(hw - 0.12, 0.012, zb + 0.05), Vector3(hw - 0.08, 0.01, zb + 0.08)], 0.005, grey)
+	# monitor: desce da base, passa pela calha (amarrado) e cai na régua
+	var sag := rng.randf_range(0.02, 0.06)
+	_wire(c, [Vector3(0.06, TOP + 0.03, -0.27), Vector3(0.1, TOP - 0.02, zb - 0.03), Vector3(0.14, TOP - 0.06, zb - 0.04),
+		Vector3(0.16, 0.42 - sag, zb - 0.02), Vector3(strip.x - 0.12, 0.12, strip.y - 0.02), Vector3(strip.x - 0.09, 0.05, strip.y)], 0.0045, black)
+	# teclado (às vezes sem fio: só o monitor)
+	if rng.randf() < 0.6:
+		_wire(c, [Vector3(-0.05, TOP + 0.01, 0.0), Vector3(-0.02, TOP + 0.005, -0.2), Vector3(0.12, TOP - 0.04, zb - 0.03),
+			Vector3(0.2, 0.35, zb - 0.01), Vector3(strip.x - 0.02, 0.05, strip.y)], 0.0032, black)
+	# amarra-cabos sob o tampo
+	mb.box(Furniture._t(c, 0.14, TOP - 0.06, zb - 0.04), Vector3(0.03, 0.012, 0.03), _mat("#202020", 0.6))
+
+
+static func _wire(c: Dictionary, pts: Array, r: float, m: Material) -> void:
+	var p := PackedVector3Array()
+	var rad := PackedFloat32Array()
+	# curva suave entre os pontos (Catmull-Rom), para o cabo cair e não dobrar em quina
+	for i in pts.size() - 1:
+		var p0: Vector3 = pts[maxi(i - 1, 0)]
+		var p1: Vector3 = pts[i]
+		var p2: Vector3 = pts[i + 1]
+		var p3: Vector3 = pts[mini(i + 2, pts.size() - 1)]
+		for k in 4:
+			var t := k / 4.0
+			var q := 0.5 * ((2.0 * p1) + (-p0 + p2) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t * t + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t * t * t)
+			p.append(Furniture._t(c, q.x, q.y, q.z).origin)
+			rad.append(r)
+	var last: Vector3 = pts[-1]
+	p.append(Furniture._t(c, last.x, last.y, last.z).origin)
+	rad.append(r)
+	(c["mb"] as MeshBatch).tube(p, rad, m, Color.WHITE, 5)
+
 
 static func _mat(hex: String, r := 0.5, m := 0.0) -> Material:
 	return Furniture._s({"p": "liso", "a": hex, "r": r, "m": m})

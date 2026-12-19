@@ -82,8 +82,8 @@ func _run() -> void:
 	rig = game.rig
 	rig.set_process(false)
 	_check(rig.cam == get_viewport().get_camera_3d(), "vista da partida é a câmera principal")
-	if rig._buttons.size() != 3:
-		_check(false, "hooks do Game e três botões conectados")
+	if rig._buttons.size() != CameraRig.LABELS.size():
+		_check(false, "hooks do Game e um botão por câmera conectados")
 		_finish()
 		return
 	_check(rig.is_management() and CameraRig.cutaway_enabled and rig.cam.fov == 42.0, "gerencial e recorte padrão")
