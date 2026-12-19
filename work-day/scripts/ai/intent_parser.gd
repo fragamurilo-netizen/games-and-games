@@ -166,18 +166,21 @@ static func _shout(text: String) -> bool:
 static func _deadline(norm: String) -> float:
 	## Hora do prazo citado ("até as 15h", "15:30", "amanhã"). Amanhã = 24 + 12.
 	data()
-	if norm.contains("amanha"):
-		return 36.0
+	var tomorrow := norm.contains("amanha")
+	var extra := 24.0 if tomorrow else 0.0
 	var m := _clock.search(norm)
 	if m != null:
 		var h := int(m.get_string(1))
 		var mi := int(m.get_string(2)) if m.get_string(2) != "" else 0
-		if h <= 23:
-			return h + mi / 60.0
+		if h <= 23 and mi < 60:
+			return extra + h + mi / 60.0
+		return -1.0
 	m = _hour.search(norm)
 	if m != null and int(m.get_string(1)) <= 23:
 		var h2 := int(m.get_string(1))
-		return float(h2 + 12 if h2 < 7 else h2)
+		return extra + float(h2 + 12 if h2 < 7 else h2)
+	if tomorrow:
+		return 36.0
 	if norm.contains("fim do dia") or norm.contains("hoje"):
 		return 17.5
 	return -1.0

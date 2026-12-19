@@ -34,6 +34,42 @@ tendo prioridade.
 Rode `godot --headless --path . -- --tool=individuality_test` na pasta do projeto para testar
 os perfis, as duas respostas ao pedido em sala e a integração nas três empresas.
 
+## Conversa livre e compromissos
+
+A janela oferece frases editáveis. Escolher uma só preenche o campo. A pessoa ouve a fala quando
+o jogador envia. O diálogo funciona localmente com vocabulário e réplicas de
+`data/ia/dialogo_continuo.json`, além das tabelas de intenções e de voz. Uma frase fora do
+vocabulário pode levar a um pedido de esclarecimento.
+
+- Pergunte “Como você está?”. Cansaço, hora do dia, fome, confiança, uma bronca recente e
+  atrasos mudam a resposta. Quando alguém retribui a pergunta, “Dia difícil” pode levar a uma
+  conversa em que o NPC escuta o chefe. Uma recusa encerra o assunto.
+- Pergunte sobre um colega e continue com “E por quê?”. A pessoa considera a relação e se
+  lembra de acolhimento, apoio ou revisão. Depois de uma decisão da história, “O que você
+  achou da reunião?” abre a perspectiva de quem estava lá.
+- Diga “Como posso ajudar?” e depois “Vamos revisar agora” ou “Amanhã às 10h15”. O primeiro
+  caminho alivia o estresse e acelera o trabalho por 45 minutos. O segundo marca a revisão.
+  Quando o NPC pede uma pausa, a autorização aumenta a prioridade dela nos 35 minutos seguintes.
+- “Como está a tarefa?” consulta a entrega atual. “Pode entregar amanhã às 11h30” altera o
+  prazo dela mantendo o progresso. Perguntar sobre um projeto usa o progresso e o prazo reais.
+  “Projetos” e “Projeto 2” continuam sendo atalhos para a lista e a seleção no computador.
+- “Prometo um aumento amanhã às 11h” cria um compromisso. Só a concessão de fato do reajuste
+  resolve a promessa. Perguntar ou conversar sobre bônus ou aumento não equivale a concedê-los.
+- “O que combinamos?” retoma o acordo. A pessoa pode procurar a chefia na hora marcada.
+  É possível remarcar uma vez ou cancelar. Após uma hora de atraso, a pessoa registra a
+  quebra da promessa. Avisar antes, faltar, cumprir e voltar tarde afetam a relação de
+  formas diferentes. A reparação tardia fica disponível por três dias.
+
+A pergunta em aberto expira ao fechar o chat ou mudar de dia. O assunto, os compromissos
+e os efeitos na relação acompanham a pessoa entre os dias da mesma partida em
+`Employee.mente.dialogo`. A memória social em disco continua guardando apenas a intenção,
+a resposta do personagem e a referência de projeto. Ela não restaura compromissos ativos
+quando se inicia outra partida.
+
+Use `godot --headless --path . -- --tool=dialogue_test` para percorrer os caminhos nas três
+empresas. `office_chat_test` verifica a janela e o computador. `story_dialogue_test` cobre
+a conversa sobre cada decisão do enredo.
+
 ## Como uma fala vira resposta
 
 1. **IntentParser** (`intencoes.json`): normaliza o texto (sem acento, abreviações de chat) e soma

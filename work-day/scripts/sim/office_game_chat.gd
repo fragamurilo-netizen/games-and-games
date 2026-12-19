@@ -35,7 +35,7 @@ func respond(typed: String) -> Dictionary:
 	if text == "":
 		return _result("vazio", "Escreva uma frase curta.", false)
 	var wants_coffee := _word(text, "cafe") and _has(text, ["traz", "busc", "busqu", "peg", "cafe pra", "cafe para", "quero cafe", "pedir cafe"])
-	var wants_agenda := _has(text, ["agend", "lembrete", "me lembre", "me lembrar", "compromisso", "marcar", "marca", "calendario"])
+	var wants_agenda := _has(text, ["agend", "lembrete", "me lembre", "me lembrar", "calendario"])
 	var wants_update := _has(text, ["atualiz", "devolutiva", "status do projeto"])
 	var wants_work := _has(text, ["volta ao trabalho", "voltar ao trabalho", "va trabalhar", "manda trabalhar"])
 	if int(wants_coffee) + int(wants_agenda) + int(wants_update) + int(wants_work) > 1:
@@ -64,20 +64,26 @@ func respond(typed: String) -> Dictionary:
 		if _project == "":
 			return _result("falta_projeto", "Qual projeto? Digite ‘projetos’ e depois ‘projeto 1’ ou outro número da lista.", false)
 		return _remember("projeto", _pc.chat_project_update(_target, _project))
-	if _has(text, ["projet", "prazo", "andamento", "quanto falta"]):
+	# "Prazo" também pode ser uma negociação de tarefa. Só selecionar projetos
+	# se houver um pedido de lista, um número ou uma pergunta sobre a seleção.
+	var project_query := text in ["projeto", "projetos"] or _has(text, ["quais projetos", "quais os projetos", "listar projetos", "lista de projetos", "meus projetos"])
+	for word: String in text.split(" ", false):
+		if word.is_valid_int() and text.contains("projeto " + word):
+			project_query = true
+	if project_query or (_project != "" and text in ["qual o prazo", "prazo", "andamento", "quanto falta", "como esta o andamento", "prazo do projeto"]):
 		return _projects(text)
-	if _has(text, ["retomar","continuar","lembra de mim","papo anterior","ultimo assunto"]):
+	if text in ["retomar", "continuar", "lembra de mim", "papo anterior", "ultimo assunto"] and target.mente.get("dialogo", {}).get("topic", "") == "":
 		return _resume()
-	if _word(text,"cafe"):
+	if text == "cafe":
 		return _result("ajuda_cafe", "Para fazer um pedido, diga por exemplo ‘pode buscar café?’", false)
-	if _has(text, ["seu pet", "seu cachorro", "seu gato", "seu time", "seu filho", "sua familia"]):
+	if text in ["seu pet", "seu cachorro", "seu gato", "seu time", "seu filho", "sua familia"]:
 		var key := "time" if text.contains("time") else ("estado_civil" if _has(text,["filho","familia"]) else "pet")
 		if key in target.conhecidos:
 			for fact: Array in target.life_facts():
 				if fact[0] == key:
-					return _remember("conhecido", str(fact[1]))
+					return _remember("conhecido", s._life_line(target, key))
 		return _result("pessoal", "Prefiro não falar disso aqui.", false)
-	if _has(text, ["encerrar", "finalizar"]):
+	if text in ["encerrar", "finalizar", "encerrar conversa", "finalizar conversa"]:
 		return _remember("encerrado", "Até mais. Vou retomar o expediente.", true)
 	# conversa livre: a pessoa responde do jeito dela
 	var turn := s.ai.chat(_target, typed.substr(0, 220))
@@ -89,6 +95,14 @@ func respond(typed: String) -> Dictionary:
 	if target.gone():
 		return _remember(str(turn["intencao"]), line, true)
 	return _remember(str(turn["intencao"]), line, bool(turn.get("fim", false)))
+
+
+func suggestions() -> Array:
+	var s := _pc.sim
+	var e: Employee = s.by_id.get(_target)
+	if e == null or e.gone():
+		return []
+	return Dialogue.Continuity.suggestions(s, e)
 
 
 func opening() -> String:

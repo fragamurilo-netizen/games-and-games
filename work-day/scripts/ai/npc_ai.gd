@@ -81,6 +81,8 @@ func on_day_start(e: Employee) -> void:
 
 func decide_bonus(e: Employee, act_id: String) -> float:
 	var b := _individuality.bonus(e, act_id)
+	if act_id in ["descansar", "almocar", "agua"] and float(e.mente.get("dialogo", {}).get("pause_until", -1.0)) > sim.abs_min:
+		b += 1.8 if act_id == "descansar" or (act_id == "almocar" and e.v("fome") > 0.6) else 0.6
 	if act_id == "conversar" and e.mente.has("peer_plan"):
 		b += float(e.mente.peer_plan.bonus)
 	for it: Dictionary in e.mente.get("agenda", []):
@@ -101,6 +103,8 @@ func decide_bonus(e: Employee, act_id: String) -> float:
 
 func on_start(e: Employee, act_id: String) -> void:
 	_individuality.started(e, act_id)
+	if act_id in ["descansar", "almocar", "agua"] and e.mente.has("dialogo"):
+		e.mente.dialogo.erase("pause_until")
 	if act_id != "conversar":
 		e.mente.erase("peer_plan")
 	for it: Dictionary in e.mente.get("agenda", []):
@@ -140,6 +144,7 @@ func on_work(e: Employee, pts: float) -> float:
 func on_boss_action(e: Employee, a: Dictionary, public: bool, senses: Dictionary = {}) -> void:
 	## Cada coisa que o chefe faz vira lembrança com valência, que pesa nas próximas conversas.
 	_individuality.react(sim, e, str(a.get("id", "")))
+	Dialogue.Continuity.action(sim, e, str(a.get("id", "")))
 	var est := float(a.get("estilo", 0.0))
 	var val := clampf(est / 2.0, -1.0, 1.0)
 	if str(a.get("id", "")) in ["conversar", "vida"]:
@@ -235,6 +240,8 @@ func tick(dm: float) -> void:
 			_individuality.arrived(e)
 		if not e.present() or e.status == "saindo":
 			continue
+		if e.mente.has("dialogo"):
+			Dialogue.Continuity.check_time(sim, e)
 		_presence(e, dm)
 		_approach_update(e, dm)
 		_task_deadline(e)
@@ -325,6 +332,11 @@ func _initiatives(e: Employee) -> void:
 	if e.doing("chorar") or e.doing("banheiro") or e.doing("visitar_rh"):
 		return
 	var ctx := dialogue._vars(e, IntentParser.parse(""), NpcMind.posture(e, sim.day), {}, "chefe", {})
+	var reminder := Dialogue.Continuity.reminder(sim, e)
+	if not reminder.is_empty() and _approach(e, reminder):
+		e.mente.dialogo.appointment.notified = true
+		stats["iniciativas"] += 1
+		return
 	var ask := _individuality.request(sim, e, ctx)
 	if not ask.is_empty() and _approach(e, ask):
 		_individuality.requested(sim, e)
@@ -483,6 +495,8 @@ func _give_task(e: Employee, p: Dictionary, negotiated: bool) -> void:
 	if negotiated:
 		prazo = maxf(prazo + 2.5, 33.0 if prazo >= 24.0 else prazo + 2.5)
 	e.mente["tarefa"] = {"desc": desc, "pontos": size, "feito": 0.0, "dia": sim.day, "prazo_h": prazo, "feita": false, "atrasada": false}
+	if e.mente.has("dialogo"):
+		e.mente.dialogo.topic = "task"
 	stats["tarefas"] += 1
 	sim._feed("%s ficou com: %s (prazo %s)." % [e.apelido, desc, Dialogue._fmt_h(prazo)], "info", e.id)
 
@@ -515,6 +529,10 @@ func chat(id: String, typed: String) -> Dictionary:
 		return {"fala": "", "erro": "não está aqui"}
 	stats["conversas"] += 1
 	var res := dialogue.talk(e, typed)
+	if e.mente.get("abordagem", {}).get("tipo") in ["retorno", "pedir_aumento"] and res.tema == "":
+		e.mente.erase("abordagem")
+		if e.doing("abordar_chefe"):
+			e.act_left = 0.0
 	var acao: String = res["acao"]
 	var conseq: String = res["consequencia"]
 	var task := {"acao": acao, "alvo": id}
@@ -571,6 +589,8 @@ func end_chat(id: String) -> void:
 		return
 	e.mente.erase("abordagem")
 	var c := dialogue.conversation(e)
+	if e.mente.has("dialogo"):
+		e.mente.dialogo.question = ""
 	if str(c["tema"]).begins_with("abordagem") or c["tema"] == "demissao":
 		if c["tema"] == "demissao" and not e.gone():
 			# Fechar a janela não confirma uma demissão.

@@ -98,7 +98,14 @@ func _run() -> void:
 	var time: float = g.sim.abs_min
 	g._process(1.0)
 	assert(g.sim.abs_min == time)
-	g._chat_overlay._input_line.text_submitted.emit("oi")
+	var overlay: OfficeChatOverlay = g._chat_overlay
+	var messages := overlay._chat.history().size()
+	var option: Button = overlay._suggestions.get_child(0)
+	option.pressed.emit()
+	assert(overlay._input_line.text == option.text and overlay._chat.history().size() == messages)
+	overlay._input_line.text_submitted.emit("Como você está?")
+	assert(overlay._suggestions.visible and overlay._chat.history().size() > 0)
+	overlay._input_line.text_submitted.emit("oi")
 	await get_tree().process_frame
 	assert(g.get_viewport().gui_get_focus_owner() == g._chat_overlay._input_line)
 	g._chat_overlay._finish()

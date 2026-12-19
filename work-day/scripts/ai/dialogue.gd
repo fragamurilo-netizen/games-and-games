@@ -15,6 +15,7 @@ extends RefCounted
 ## fala reescrita. As regras continuam decidindo o ato e a consequência; o modelo só muda as
 ## palavras. O prompt sai de persona_prompt() e já carrega os limites de conteúdo.
 
+const Continuity := preload("res://scripts/ai/conversation_memory.gd")
 const DATA := "res://data/ia/respostas.json"
 
 static var _data: Dictionary = {}
@@ -81,14 +82,32 @@ func talk(e: Employee, typed: String, papel := "chefe", extra: Dictionary = {}) 
 	var day: int = sim.day if sim != null else int(extra.get("dia", 1))
 	var post := NpcMind.posture(e, day)
 	var vars := _vars(e, p, post, conv, papel, extra)
-	var act := choose_act(papel, tema, intent, vars)
+	var act := {}
+	if sim != null and papel == "chefe" and extra.is_empty():
+		act = Continuity.resolve(sim, e, p, post, tema, intent)
+		if not act.is_empty():
+			if act.id != "clarify":
+				intent = "dialogo_" + str(act.id)
+			act.acao = ""
+			if tema == "abordagem.retorno" or (tema == "abordagem.pedir_aumento" and act.id == "raise"):
+				act.tema = ""
+	if act.is_empty():
+		act = choose_act(papel, tema, intent, vars)
 	if act.is_empty():
 		act = choose_act(papel, tema, "nada", vars)
 	var reg := NpcVoice.register_for(e, company_id, post)
 	if act.has("registro"):
 		reg = str(act["registro"])
 	var fields := _fields(e, p, extra)
-	var line := NpcVoice.realize(str(act.get("fala", "")), e, reg, fields, rng, boss_female)
+	var line := ""
+	if act.has("line"):
+		# Os depoimentos sobre a reunião têm texto próprio, sem cacoetes aleatórios.
+		line = act.line if act.id == "enredo" else NpcVoice.finish(act.line, e, reg, fields, rng, boss_female)
+	else:
+		for attempt in 4:
+			line = NpcVoice.realize(str(act.get("fala", "")), e, reg, fields, rng, boss_female)
+			if line != conv.get("last_reply"):
+				break
 	if line == "":
 		line = NpcVoice.realize("generico", e, reg, fields, rng, boss_female)
 	# lembrança puxa o assunto de antes ("Depois de ontem...")
@@ -102,6 +121,7 @@ func talk(e: Employee, typed: String, papel := "chefe", extra: Dictionary = {}) 
 		var alt: Variant = backend.call(persona_prompt(e, papel, tema, typed, act, post), line)
 		if alt is String and (alt as String).strip_edges() != "":
 			line = alt
+	conv["last_reply"] = line
 	conv["turnos"] = int(conv["turnos"]) + 1
 	conv["ultimo_ato"] = str(act.get("id", ""))
 	conv["ultima_intencao"] = intent
