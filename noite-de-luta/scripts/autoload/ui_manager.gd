@@ -442,13 +442,27 @@ func _redraw_tree(n: Node) -> void:
 
 
 ## Botão voltar do Android / Esc.
+var _back_quit_at := -100000
+
+
 func handle_back() -> void:
+	# 3.45: durante a virada da semana (conta em outra thread) o voltar não troca de tela: a tela
+	# nova leria o mundo no meio da conta.
+	if GameManager.turning or is_instance_valid(_busy):
+		return
 	if back():
 		return
 	var cur := current()
 	if cur == null:
 		return
 	if cur.screen_name == "menu":
+		# 3.45: o gesto de voltar no menu fechava o jogo na hora (parecia que tinha caído).
+		# Agora pede um segundo voltar em até 2 s.
+		var now := Time.get_ticks_msec()
+		if now - _back_quit_at > 2000:
+			_back_quit_at = now
+			toast(I18n.t("Volte de novo para sair do jogo."))
+			return
 		GameManager.flush()
 		get_tree().quit()
 	elif area != "hub" and GameManager.has_career() and cur.screen_name == area:
@@ -945,6 +959,17 @@ class Spinner extends Control:
 		var c := size * 0.5
 		draw_arc(c, 28.0, 0.0, TAU, 40, Color(1, 1, 1, 0.1), 6.0, true)
 		draw_arc(c, 28.0, _a, _a + 1.9, 20, UIColors.GOLD, 6.0, true)
+
+
+## Congela as telas (e a barra de cima e de baixo) durante a virada da semana em outra thread:
+## nada delas roda até a conta acabar. O aviso de "fechando a semana" fica no ModalHost e segue
+## animando.
+func hold_screens(on: bool) -> void:
+	if main == null or not is_instance_valid(main):
+		return
+	var area_node := main.get_node_or_null(^"SafeArea")
+	if area_node != null:
+		area_node.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
 
 
 ## Troca o texto do aviso sem tirá-lo da tela.

@@ -1345,6 +1345,14 @@ var _angle_advantage := 0.0
 var _escape_side := 0.0
 var _escape_rate := 0.0
 var _center_mix := 0.02
+## 3.47: a dupla anda pelo octógono (quem pressiona leva o outro para trás,
+## quem recua sai pelo lado e volta ao centro). Só o palco, em U.
+var _roam := 0.0
+var _fw_hold := [0.0, 0.0]
+var _roam_v := 0.0
+var _roam_goal := 0.0
+var _roam_left := 0.0
+var _roam_n := 0
 var _cage_side := 1.0
 var _plum := -1
 var _tie_owner := -1
@@ -2244,6 +2252,10 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 			_fall = {}
 			_replayed = false
 			_cx = 0.0
+			_roam = 0.0
+			_roam_v = 0.0
+			_roam_goal = 0.0
+			_roam_left = 0.0
 			_plum = -1
 			_reset_stride()
 			for i in 2:
@@ -3327,8 +3339,13 @@ func _animate_ref(dt: float) -> void:
 	# centro do octógono (o árbitro de verdade nunca fica colado nas costas de um lutador).
 	var half := absf(r1.px - r0.px) * 0.5
 	# Evita cruzar a dupla a cada passo que atravessa o centro da lona.
-	if absf(mid) > 2.4:
-		_ref_lane = -signf(mid)
+	# 3.47: com a dupla andando pelo octógono, ele só troca de lado
+	# quando a grade tira o espaço dele (antes trocava a cada 2,4 U e
+	# atravessava os dois).
+	if _ref_lane == 0.0:
+		_ref_lane = -signf(mid) if absf(mid) > 0.5 else 1.0
+	if (mid + (half + 3.8) * _ref_lane) * _ref_lane > ARENA - 1.3:
+		_ref_lane = -_ref_lane
 	var off := (half + 3.8) * _ref_lane
 	var pos := String(st.get("pos", "solto"))
 	var p := _relaxed(ref)
@@ -3658,7 +3675,9 @@ func _track_space(dt: float) -> float:
 		free *= 1.0 - smoothstep(0.0, maxf(0.08, hit_at * 0.88), float(_act["p"]))
 	elif not _act.is_empty() and _act["type"] not in ["estudo", "finta", "move", "pausa"]:
 		return 0.0
-	var width := 1.92 if int(st.dist) == 0 else (1.58 if int(st.dist) == 1 else 1.0)
+	# 3.47: contorno mais largo. Quem circula passa à frente do outro na
+	# lente e a diferença de tamanho mostra a profundidade do octógono.
+	var width := (1.92 if int(st.dist) == 0 else (1.58 if int(st.dist) == 1 else 1.0)) * 1.3
 	width *= 1.0 - (0.29 if ring else 0.21) * wall
 	# Distância e proximidade da grade mudam entre lances. Transportar
 	# a largura anterior evita saltos de profundidade na troca de faixa.
@@ -3703,10 +3722,13 @@ func _animate(dt: float) -> void:
 	for r: Rig2D in rigs:
 		r.style_motion.active = standing
 	_advance_rhythm(dt)
+	_advance_roam(dt, standing)
 	_center_mix = 1.0 - exp(-1.21 * dt)
 	_range_beat = _measure_range()
 	var orbit := _track_space(dt)
 	var stepping: bool = standing and _act.get("type", "") in ["", "move", "pausa", "estudo"] and _eng < 0.14
+	for r: Rig2D in rigs:
+		r.walk_ahead = stepping
 	var tg := _targets()
 	var poses: Array = tg[0]
 	var pxs: Array = tg[1]
@@ -3742,7 +3764,7 @@ func _animate(dt: float) -> void:
 	if absf(orbit) > 0.001:
 		var half_gap := 0.5 * (float(pxs[1]) - float(pxs[0]))
 		var projected := sqrt(maxf(0.0, half_gap * half_gap - orbit * orbit))
-		var inset := signf(half_gap) * minf(0.48, absf(half_gap) - projected)
+		var inset := signf(half_gap) * minf(0.75, absf(half_gap) - projected)
 		pxs[0] += inset
 		pxs[1] -= inset
 	for i in 2:
@@ -5954,6 +5976,9 @@ func _base(s: Dictionary) -> Array:
 	var target_cx := sin(_time * 0.17) * 3.0 + (float(r0.manner["press"]) - float(r1.manner["press"])) * 3.2
 	if s.has("space"):
 		target_cx = float(s["space"]) * (ARENA - 4.5)
+		# Perto do meio o motor quase não mexe na dupla. O passeio do palco
+		# leva os dois pelo octógono e some quando o motor já está na grade.
+		target_cx += _roam * (1.0 - smoothstep(0.30, 0.70, absf(float(s["space"]))))
 		if s.get("move", "") == "circular":
 			target_cx += _arc_depth * 0.64 + _angle_advantage * 0.35
 	if bool(s["cage"]):
@@ -5973,8 +5998,14 @@ func _base(s: Dictionary) -> Array:
 		# entrada para a troca: quem ataca cobre quase toda a distância até o golpe; o outro vem um
 		# pouco ao encontro. Depois da troca os dois voltam a medir (a saída).
 		var idle_k := 1.0 - _eng
+		# 3.47: o passo de medir distância fica onde estava quando o lance
+		# começa. O golpe planeja o alcance a partir dali e o alvo não
+		# continua andando no meio do chute.
+		var free_steps: bool = _act.is_empty() or String(_act.get("type", "")) in ["move", "pausa", "estudo"]
 		for i in 2:
-			pxs[i] = float(pxs[i]) + float(dirs[i]) * _footwork_offset(i) * idle_k
+			if free_steps:
+				_fw_hold[i] = _footwork_offset(i)
+			pxs[i] = float(pxs[i]) + float(dirs[i]) * float(_fw_hold[i]) * idle_k
 		if _eng > 0.001:
 			var a := clampi(_eng_side, 0, 1)
 			var shrink := (absf(float(pxs[1]) - float(pxs[0])) - _eng_gap) * smoothstep(0.0, 1.0, _eng)
@@ -5990,6 +6021,44 @@ func _base(s: Dictionary) -> Array:
 ## Passo de quem mede a distância, em U (positivo = para a frente): cada escola no seu jeito (o
 ## boxeador quica para dentro e para fora, karateca e taekwondista dão o bote de longe, o tailandês
 ## anda para a frente devagar). Muda de lugar num passo curto e espera; cansado, mexe menos.
+## Passeio da dupla pelo octógono. Cada trecho dura de 1,6 a 3,6 s: quem
+## pressiona (o `mover` do motor) empurra o outro alguns passos para trás;
+## às vezes quem recua devolve a pressão ou a dupla volta para o meio,
+## contornando. Sem sorteio do palco (o replay e a luta ficam iguais).
+func _advance_roam(dt: float, standing: bool) -> void:
+	if rigs.size() != 2:
+		return
+	if not standing or AppSettings.reduce_motion:
+		_roam_v = lerpf(_roam_v, 0.0, 1.0 - exp(-6.0 * dt))
+		_roam += _roam_v * dt
+		return
+	var free := 1.0 - smoothstep(0.0, 0.7, _eng)
+	_roam_left -= dt * free
+	var reach := ARENA - 7.2
+	if _roam_left <= 0.0:
+		_roam_n += 1
+		var h := _hash01(_roam_n, 7)
+		var size := _hash01(_roam_n, 11)
+		var presser := clampi(int(st.get("mover", 0)), 0, 1)
+		var push := float((rigs[presser] as Rig2D).dir)
+		var press := float((rigs[presser] as Rig2D).manner.get("press", 0.5))
+		if h < 0.50 + 0.18 * press:
+			_roam_goal = _roam + push * lerpf(1.6, 4.2, size)
+		elif h < 0.78:
+			_roam_goal = _roam * lerpf(0.1, 0.5, size)
+		else:
+			_roam_goal = _roam - push * lerpf(1.2, 3.0, size)
+		# Encostando no limite, quem recua sai pela lateral e a dupla volta.
+		if absf(_roam_goal) > reach:
+			_roam_goal = signf(_roam_goal) * reach * lerpf(0.25, 0.6, size)
+		_roam_left = lerpf(1.6, 3.6, _hash01(_roam_n, 13))
+	var tired := 0.5 * (clampf(1.0 - float(stamina[0]), 0.0, 1.0) + clampf(1.0 - float(stamina[1]), 0.0, 1.0))
+	var top := (1.35 - 0.55 * tired) * free
+	var want := clampf((_roam_goal - _roam) * 2.4, -top, top)
+	_roam_v = lerpf(_roam_v, want, 1.0 - exp(-3.2 * dt))
+	_roam = clampf(_roam + _roam_v * dt, -reach, reach)
+
+
 func _footwork_offset(i: int) -> float:
 	var r: Rig2D = rigs[i]
 	var amp: float = {"boxe": 0.55, "karate": 0.8, "tkd": 0.85, "kick": 0.5, "dutch": 0.3, "thai": 0.24, "kyokushin": 0.22, "capoeira": 0.55,
@@ -6016,7 +6085,9 @@ func _footwork_offset(i: int) -> float:
 	var retreat := maxf(0.0, -face * _range_beat.y) if not bool(st.cage) else 0.0
 	var half_step := (0.58 * forward - 0.33 * retreat) * (1.0 if int(st.dist) == 0 else 0.59)
 	amp *= 1.0 - 0.4 * r.sting - 0.22 * r.winded
-	amp *= r.style_motion.gait.y
+	# 3.47: o passo de medir distância é um passo de verdade (antes mal
+	# tirava o pé do lugar e o quadril balançava sobre a base parada).
+	amp *= r.style_motion.gait.y * 1.55
 	return (lerpf(a0, a1, step) - give + half_step) * amp * (1.0 - 0.5 * tired) * (1.0 - 0.6 * r.leg_dmg) * (1.0 - smoothstep(0.1, 0.5, float(rock[i])))
 
 
@@ -8751,10 +8822,21 @@ func _step_into_kick(rig: Rig2D, p: float, at: float, lead: bool) -> void:
 		var travel := maxf(0.0, float(_act.get("step", 0.0)))
 		var stride := maxf(0.0, travel - 0.5) * 1.55 if high else 0.0
 		if lead:
-			var width := (float(rig.feet[rig.lead() + "l"]) - start) * rig.dir
+			# 3.47: mede pela base da guarda, não pelo pé da frente que pode
+			# estar no meio de um ajuste da movimentação.
+			var lead_home := float(rig._foot_fk()[rig.lead() + "l"][0])
+			var width := maxf((float(rig.feet[rig.lead() + "l"]) - start) * rig.dir, (lead_home - start) * rig.dir)
 			stride = width + (0.86 * travel if high else -0.61 * rig.height_k)
 		_act["kick_step"] = Vector2(start, clampf(stride, 0.0, (3.4 if high else 1.62) * rig.height_k))
 	var step: Vector2 = _act["kick_step"]
+	if high:
+		# 3.47: o apoio do chute alto termina sob a bacia de onde ela está
+		# agora. Saindo de um passo para trás da movimentação, o pé
+		# acompanha a entrada em vez de deixar o corpo inclinado para trás.
+		var under := (rig.px - step.x) * rig.dir - (0.34 if lead else 0.22) * rig.height_k
+		if under > step.y:
+			step.y = minf(under, 3.8 * rig.height_k)
+			_act["kick_step"] = step
 	if step.y < 0.06:
 		return
 	var phase := smoothstep(0.05, at * (0.68 if high else 0.55), p)

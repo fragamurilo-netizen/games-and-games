@@ -41,6 +41,9 @@ static var cinema: bool = true
 static var roster_view: String = "lista"
 ## Sem os bonecos 2D: menus mostram retrato ou foto, e a luta corre só em texto.
 static var no_rigs: bool = false
+## 3.45: tirar o fundo de cena das fotos reais ao salvar (BackgroundCut). Fundo liso de estúdio
+## já saía antes, com ou sem esta opção.
+static var photo_cutout: bool = true
 ## Espaço de carreira jogado por último (1 a 3): o "Continuar" do menu abre este.
 static var last_slot: int = 1
 ## Aparência dos menus: "claro", "escuro" ou "auto" (segue o modo do celular). A luta, a gala e a
@@ -83,6 +86,7 @@ static func _read() -> void:
 	perf_panel = bool(cfg.get_value("jogo", "perf_panel", perf_panel))
 	roster_view = String(cfg.get_value("jogo", "roster_view", roster_view))
 	no_rigs = bool(cfg.get_value("jogo", "no_rigs", no_rigs))
+	photo_cutout = bool(cfg.get_value("jogo", "photo_cutout", photo_cutout))
 	cinema = bool(cfg.get_value("jogo", "cinema", cinema))
 	last_slot = clampi(int(cfg.get_value("jogo", "last_slot", last_slot)), 1, 3)
 	appearance = String(cfg.get_value("jogo", "appearance", appearance))
@@ -123,6 +127,7 @@ static func save_settings() -> void:
 	cfg.set_value("jogo", "perf_panel", perf_panel)
 	cfg.set_value("jogo", "roster_view", roster_view)
 	cfg.set_value("jogo", "no_rigs", no_rigs)
+	cfg.set_value("jogo", "photo_cutout", photo_cutout)
 	cfg.set_value("jogo", "cinema", cinema)
 	cfg.set_value("jogo", "last_slot", last_slot)
 	cfg.set_value("jogo", "appearance", appearance)

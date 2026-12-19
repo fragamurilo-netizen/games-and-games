@@ -32,7 +32,9 @@ var _guard_elapsed := 0.0
 var _wake_pending := false
 var _wake_timer: Timer
 const GUARD_INTERVAL := 0.15
-const MOBILE_PORTRAIT_LAYERS := 240
+## 3.45: cada camada guardada pesa cerca de 0,5 MB (240 davam ~110 MB só de comandos de
+## desenho no celular); 60 ainda cobrem as últimas fichas abertas.
+const MOBILE_PORTRAIT_LAYERS := 60
 
 
 func _ready() -> void:
@@ -389,6 +391,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_OS_MEMORY_WARNING:
 		# São somente comandos de desenho regeneráveis, nunca dados da carreira.
 		_trim_portrait_cache(0)
+		RealPhotos.trim_images()
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		UIManager.handle_back()
 	elif what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_APPLICATION_FOCUS_IN:

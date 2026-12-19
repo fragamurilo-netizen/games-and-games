@@ -102,6 +102,11 @@ static func eligible(f: Fighter, w: GameWorld = null) -> bool:
 
 
 static func _changed(path: String) -> void:
+	# 3.45: a fila de fotos grava nas threads dela; o aviso às telas vem na thread principal.
+	if OS.get_thread_caller_id() != OS.get_main_thread_id():
+		RealPhotos._changed.call_deferred(path)
+		return
+	_img_lock.lock()
 	_shown.clear()
 	_shown_order.clear()
 	_master.clear()
@@ -114,12 +119,27 @@ static func _changed(path: String) -> void:
 	else:
 		_has.erase(path)
 		_versions[path] = rev
+	_img_lock.unlock()
 	updates.changed.emit(path)
 
 
 ## A escolha posterior do jogador prevalece sobre uma fila já iniciada.
 static func changed_since(first: String, last: String, since: int) -> bool:
-	return int(_versions.get(path_for(first, last), _cleared_at)) > since
+	var path := path_for(first, last)
+	_img_lock.lock()
+	var v := int(_versions.get(path, _cleared_at))
+	_img_lock.unlock()
+	return v > since
+
+
+## As tabelas que as threads da fila de fotos consultam, carregadas antes na thread principal
+## (carregar a mesma tabela preguiçosa em duas threads ao mesmo tempo corrompe o Dictionary).
+static func warm_for_threads() -> void:
+	official_source("")
+	page_slug("", "ufc")
+	league_names()
+	FaceFinder.ready()
+	FacePoints.ready()
 
 
 ## Cada nova foto só invalida a textura do respectivo atleta.
@@ -728,6 +748,12 @@ static func _save_path(path: String, img: Image, frame: Rect2i, source: Dictiona
 	var original := studio_cutout(img) if studio else img
 	# Sem recorte escolhido à mão, toda foto entra no padrão único (rosto como régua).
 	var manual := frame != Rect2i()
+	PortraitStandard.cut_scenes = AppSettings.photo_cutout
+	if manual and AppSettings.photo_cutout and original.detect_alpha() == Image.ALPHA_NONE:
+		# 3.45: o recorte escolhido à mão também sai sem o fundo (mesmo tamanho: o quadro vale).
+		var m := PortraitStandard.measure(original)
+		if m.get("how", "") == "rosto":
+			original = BackgroundCut.cut(original, m.face)
 	var framed := crop(original, frame) if manual else PortraitStandard.apply(img)
 	_mark_manual(path, manual)
 	if framed.save_png(tmp) != OK or DirAccess.rename_absolute(tmp, path) != OK:
@@ -786,9 +812,30 @@ static var _shown_order: Array[String] = []
 ## Quadrado já normalizado e pré-multiplicado, no tamanho do arquivo. Outro px só redimensiona.
 static var _master: Dictionary = {}
 static var _master_order: Array[String] = []
+## 3.45: até três threads de retrato chamam `image_at` ao mesmo tempo (e a principal limpa os
+## caches quando chega foto nova). Sem trava, duas threads mexiam nos mesmos Dictionary/Array e
+## gravavam o mesmo arquivo: no celular, com fotos baixadas, isso derruba o jogo sem aviso.
+static var _img_lock := Mutex.new()
+
+
+## Solta as fotos decodificadas (aviso de pouca memória do sistema). São refeitas do arquivo.
+static func trim_images() -> void:
+	_img_lock.lock()
+	_shown.clear()
+	_shown_order.clear()
+	_master.clear()
+	_master_order.clear()
+	_img_lock.unlock()
 
 
 static func image_at(path: String, px: int) -> Image:
+	_img_lock.lock()
+	var img := _image_at(path, px)
+	_img_lock.unlock()
+	return img
+
+
+static func _image_at(path: String, px: int) -> Image:
 	var key := "%s@%d" % [path, px]
 	if _shown.has(key):
 		return _shown[key]

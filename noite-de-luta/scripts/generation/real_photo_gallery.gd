@@ -19,9 +19,13 @@ const ESPN_ATHLETE := "https://site.web.api.espn.com/apis/common/v3/sports/mma/a
 const SHERDOG := "https://www.sherdog.com"
 ## Banco público de fichas (chave de teste do TheSportsDB). Só entra quem é de luta.
 const SPORTSDB := "https://www.thesportsdb.com/api/v1/json/3/searchplayers.php?p="
-const GROUPS := [["ufc", "UFC"], ["pfl", "PFL"], ["one", "ONE"], ["wiki", "Wiki"], ["espn", "ESPN"], ["sherdog", "Sherdog"], ["banco", "Banco"]]
+const GROUPS := [["ufc", "UFC"], ["pfl", "PFL"], ["one", "ONE"], ["wiki", "Wiki"], ["espn", "ESPN"], ["sherdog", "Sherdog"], ["banco", "Banco"], ["web", "Web"]]
+## 3.45: Wikidata (foto do verbete em qualquer língua, pela propriedade P18) e busca de imagens
+## da web (Bing, filtro de retrato). A da web aceita qualquer site, então vem por último na fila.
+const WIKIDATA := "https://www.wikidata.org/w/api.php?"
+const BING := "https://www.bing.com/images/search?"
 ## Fontes da busca completa do "Modelar pelas fotos" (3.16), na ordem. O banco é o último recurso.
-const ALL_SOURCES := ["ufc", "pfl", "one", "espn", "sherdog", "wiki", "banco"]
+const ALL_SOURCES := ["ufc", "pfl", "one", "espn", "sherdog", "wiki", "banco", "web"]
 
 
 static func slugs(key: String, suggested: String, source := "ufc") -> Array[String]:
@@ -72,7 +76,7 @@ static func allowed(url: String, image: bool) -> bool:
 		return false
 	if not image:
 		for root: String in [UFC, PFL, ONE, "https://www.ufc.com/athlete/", "https://ufc.com/athlete/", "https://pflmma.com/fighter/", WIKI, COMMONS,
-				ESPN, ESPN_ATHLETE, SHERDOG + "/stats/fightfinder?", SHERDOG + "/fighter/", SPORTSDB]:
+				ESPN, ESPN_ATHLETE, SHERDOG + "/stats/fightfinder?", SHERDOG + "/fighter/", SPORTSDB, WIKIDATA, BING]:
 			if url.begins_with(root):
 				return true
 		return false
@@ -97,6 +101,23 @@ static func allowed(url: String, image: bool) -> bool:
 	if host in ["www.thesportsdb.com", "r2.thesportsdb.com"]:
 		return "/images/media/player/" in path
 	return host in ["upload.wikimedia.org", "thumb.wikimedia.org"] and path.begins_with("https://" + host + "/wikipedia/commons/")
+
+
+## Foto de um site qualquer (link colado pelo jogador ou achado na busca de imagens): só https,
+## caminho limpo e nunca endereço da própria rede. O conteúdo ainda passa pela leitura de imagem.
+static func allowed_web(url: String) -> bool:
+	if not _safe(url):
+		return false
+	var host := url.get_slice("/", 2).to_lower()
+	if host.is_empty() or ":" in host or not "." in host or host.ends_with(".local") or host.ends_with(".internal") or host == "localhost":
+		return false
+	var parts := host.split(".")
+	if parts.size() == 4 and parts[0].is_valid_int() and parts[3].is_valid_int():
+		var a := int(parts[0])
+		var b := int(parts[1])
+		if a in [0, 10, 127] or (a == 169 and b == 254) or (a == 172 and b >= 16 and b <= 31) or (a == 192 and b == 168) or a >= 224:
+			return false
+	return true
 
 
 static func _match(text: String, pattern: String) -> String:
@@ -231,7 +252,7 @@ static func espn_url(first: String, last: String) -> String:
 
 static func espn(raw: String, key: String) -> Array:
 	var out := []
-	var answer: Variant = JSON.parse_string(raw)
+	var answer: Variant = (JSON.parse_string(raw) if raw.strip_edges() != "" else null)
 	if not answer is Dictionary or not answer.get("results") is Array:
 		return out
 	for group: Variant in answer.results:
@@ -259,7 +280,7 @@ static func espn(raw: String, key: String) -> Array:
 
 ## 3.27: o número do atleta na ESPN (a busca acha pelo nome; a ficha vem pelo número).
 static func espn_id(raw: String, key: String) -> String:
-	var answer: Variant = JSON.parse_string(raw)
+	var answer: Variant = (JSON.parse_string(raw) if raw.strip_edges() != "" else null)
 	if not answer is Dictionary or not answer.get("results") is Array:
 		return ""
 	for group: Variant in answer.results:
@@ -280,7 +301,7 @@ static func espn_id(raw: String, key: String) -> String:
 ## {apelido, altura (cm), envergadura (cm), nascimento [ano, mês, dia], base ("canhoto"/"destro"),
 ##  equipe, cartel [v, d, e], pais (nome), categoria, fonte}.
 static func espn_info(raw: String) -> Dictionary:
-	var answer: Variant = JSON.parse_string(raw)
+	var answer: Variant = (JSON.parse_string(raw) if raw.strip_edges() != "" else null)
 	if not answer is Dictionary:
 		return {}
 	var a: Variant = answer.get("athlete", answer)
@@ -376,7 +397,7 @@ static func sportsdb_url(first: String, last: String) -> String:
 ## Só ficha de luta com o nome certo. Futebol e outros esportes ficam de fora.
 static func sportsdb(raw: String, key: String) -> Array:
 	var out := []
-	var answer: Variant = JSON.parse_string(raw)
+	var answer: Variant = (JSON.parse_string(raw) if raw.strip_edges() != "" else null)
 	if not answer is Dictionary or not answer.get("player") is Array:
 		return out
 	for row: Variant in answer.player:
@@ -406,7 +427,7 @@ static func commons_category_url(first: String, last: String) -> String:
 
 static func category_files(raw: String, key: String, last: String, have: Array) -> Array:
 	var out := []
-	var answer: Variant = JSON.parse_string(raw)
+	var answer: Variant = (JSON.parse_string(raw) if raw.strip_edges() != "" else null)
 	if not answer is Dictionary or not answer.get("query") is Dictionary or not answer.query.get("categorymembers") is Array:
 		return out
 	var surname := RealPhotos.slug(last, "").get_slice("-", 0)
@@ -431,7 +452,7 @@ static func wiki_url(first: String, last: String) -> String:
 
 
 static func _pages(raw: String) -> Array:
-	var answer: Variant = JSON.parse_string(raw)
+	var answer: Variant = (JSON.parse_string(raw) if raw.strip_edges() != "" else null)
 	if answer is Dictionary and answer.get("query") is Dictionary and answer.query.get("pages") is Dictionary:
 		return answer.query.pages.values()
 	return []
@@ -485,3 +506,107 @@ static func commons(raw: String, files: Array) -> Array:
 			continue
 		_add(out, url, "wiki", "archive", link, credit + "  ·  " + license)
 	return out
+
+
+# --- Wikidata (3.45) --------------------------------------------------------------------------
+
+static func wikidata_search_url(first: String, last: String) -> String:
+	return WIKIDATA + "action=wbsearchentities&format=json&language=en&uselang=en&type=item&limit=7&search=" + (first + " " + last).strip_edges().left(96).uri_encode()
+
+
+const FIGHTER_WORDS := ["martial", "mma", "fighter", "kickbox", "boxer", "wrestler", "judoka", "grappler", "lutador", "luchador", "combattant"]
+
+
+## Itens com o nome do atleta e descrição de lutador.
+static func wikidata_ids(raw: String, key: String) -> Array:
+	var out := []
+	var answer: Variant = (JSON.parse_string(raw) if raw.strip_edges() != "" else null)
+	if not answer is Dictionary or not answer.get("search") is Array:
+		return out
+	for row: Variant in answer.search:
+		if not row is Dictionary:
+			continue
+		var id := _text(row.get("id", ""))
+		var desc := _text(row.get("description", "")).to_lower()
+		var label := _text(row.get("label", ""))
+		if not id.begins_with("Q") or not id.substr(1).is_valid_int() or not _matches(label, key):
+			continue
+		for word: String in FIGHTER_WORDS:
+			if word in desc:
+				out.append(id)
+				break
+	return out.slice(0, 3)
+
+
+static func wikidata_claims_url(ids: Array) -> String:
+	return WIKIDATA + "action=wbgetentities&format=json&props=claims&ids=" + "|".join(ids).uri_encode()
+
+
+## Os arquivos do Commons da propriedade "imagem" (P18), no formato "File:Nome.jpg".
+static func wikidata_files(raw: String) -> Array:
+	var out := []
+	var answer: Variant = (JSON.parse_string(raw) if raw.strip_edges() != "" else null)
+	if not answer is Dictionary or not answer.get("entities") is Dictionary:
+		return out
+	for ent: Variant in answer.entities.values():
+		if not ent is Dictionary or not ent.get("claims") is Dictionary or not ent.claims.get("P18") is Array:
+			continue
+		for claim: Variant in ent.claims.P18:
+			if not claim is Dictionary or not claim.get("mainsnak") is Dictionary:
+				continue
+			var snak: Dictionary = claim.mainsnak
+			var value: Variant = snak.get("datavalue", {}).get("value") if snak.get("datavalue") is Dictionary else null
+			if value is String and String(value).get_extension().to_lower() in ["jpg", "jpeg", "png", "webp"]:
+				var file := "File:" + String(value).replace("_", " ")
+				if file not in out:
+					out.append(file)
+	return out.slice(0, LIMIT)
+
+
+# --- Busca de imagens da web (3.45) -----------------------------------------------------------
+
+static func bing_url(first: String, last: String) -> String:
+	var q := ("\"%s\" mma" % (first + " " + last).strip_edges().left(96))
+	return BING + "q=" + q.uri_encode() + "&qft=%2Bfilterui%3Aface-portrait&form=IRFLTR&first=1"
+
+
+## Os resultados da busca de imagens: cada `class="iusc"` traz um `m="{...}"` com a imagem
+## (murl), a página (purl) e o título (t). Fica só o que tem o sobrenome no título ou na página.
+static func bing(html: String, key: String) -> Array:
+	var out := []
+	var last_word := key.get_slice("-", key.get_slice_count("-") - 1)
+	for m: RegExMatch in RegEx.create_from_string('(?s)class="iusc"[^>]{0,400}?\\sm="([^"]{20,4000})"').search_all(html):
+		if out.size() >= LIMIT:
+			break
+		var data: Variant = JSON.parse_string(m.get_string(1).xml_unescape())
+		if not data is Dictionary:
+			continue
+		var url := _text(data.get("murl", ""))
+		var page_url := _text(data.get("purl", ""))
+		var title := RealPhotos.slug(_text(data.get("t", "")), "")
+		if not (last_word in title or last_word in RealPhotos.slug(page_url, "")):
+			continue
+		if not allowed_web(url) or not page_url.begins_with("https://") or not _safe(page_url):
+			continue
+		var dup := false
+		for item: Dictionary in out:
+			if item.url == url:
+				dup = true
+		if not dup:
+			out.append({"url": url, "source": "web", "kind": "portrait", "page": page_url, "credit": page_url.get_slice("/", 2), "caption": _text(data.get("t", "")).left(120)})
+	return out
+
+
+## O endereço da foto que está na área de transferência: link direto, link do Google Imagens
+## (`imgres?imgurl=`) ou a própria imagem em base64 (miniatura do Google). Vazio se não for foto.
+static func clip_url(text: String) -> String:
+	text = text.strip_edges()
+	if text.begins_with("data:image/") and ";base64," in text:
+		return text
+	if not text.begins_with("https://"):
+		return ""
+	if "imgurl=" in text:
+		var inner := text.get_slice("imgurl=", 1).get_slice("&", 0).uri_decode()
+		if inner.begins_with("https://"):
+			text = inner
+	return text if allowed_web(text) else ""
