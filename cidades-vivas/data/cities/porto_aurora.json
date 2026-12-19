@@ -781,7 +781,8 @@
    }
   },
   {
-   "predio": "sobrado_geminado",
+   "abrigo_chuva": true,
+   "predio": "sobrado_geminado_28",
    "pos": [
     -54.0,
     -1.6
@@ -883,7 +884,7 @@
    }
   },
   {
-   "predio": "sobrado_geminado",
+   "predio": "sobrado_geminado_35",
    "pos": [
     83.0,
     -5.6
@@ -931,7 +932,7 @@
    }
   },
   {
-   "predio": "sobrado_geminado",
+   "predio": "sobrado_geminado_39",
    "pos": [
     -51.6,
     -62.0
@@ -955,7 +956,7 @@
    }
   },
   {
-   "predio": "sobrado_geminado",
+   "predio": "sobrado_geminado_41",
    "pos": [
     83.0,
     -85.6

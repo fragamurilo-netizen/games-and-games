@@ -131,6 +131,8 @@ static func build_step(c: Ctx, furniture_chunk := 1 << 30) -> bool:
 		return true
 	if c.stage == n_fl + 1:
 		_build_roof(c)
+		if c.b.lot.get("abrigo_chuva", false) and DisplayServer.get_name() != "headless":
+			_build_rain_shelter(c)
 		c.stage += 1
 		return true
 	if c.stage == n_fl + 2:
@@ -278,6 +280,10 @@ static func _build_floor_collision(c: Ctx) -> void:
 				var a := p.cell_center(run_start, z) - Vector3(0.5, 0, 0.5)
 				var bb := p.cell_center(x - 1, z) + Vector3(0.5, 0, 0.5)
 				_coll_box(c, Vector3((a.x + bb.x) * 0.5, c.yb - 0.075, (a.z + bb.z) * 0.5), Vector3(bb.x - a.x, 0.15, 1.0))
+				# Face inferior da mesma laje física: impede ver móveis do andar de cima.
+				# Segue os vãos de escada e a visibilidade do andar; nenhuma colisão nova.
+				var under_y := c.yb - 0.15
+				c.floors.quad(Vector3(a.x, under_y, a.z), Vector3(a.x, under_y, bb.z), Vector3(bb.x, under_y, bb.z), Vector3(bb.x, under_y, a.z), Vector3.DOWN, Mats.surface("tinta_branca", 0))
 				run_start = -1
 			if solid and run_start < 0:
 				run_start = x
@@ -354,6 +360,9 @@ static func _face(c: Ctx, p0: Vector3, p1: Vector3, n: Vector3, ya: float, yb: f
 static func _piece(c: Ctx, x: int, z: int, axis: int, a: float, bnd: float, ranges: Array, end_a: bool, end_b: bool, collide := true, dir_hint := 0) -> void:
 	## Pedaço de parede dentro da célula (x, z): ao longo do eixo (0 = x, 1 = z), de a a b
 	## (coordenada local relativa ao centro da célula), com faixas verticais sólidas "ranges".
+	# Uma faixa sem comprimento não é parede; faces coincidentes viram barreiras no Jolt.
+	if bnd - a <= 0.000001:
+		return
 	var cc := c.plan.cell_center(x, z)
 	var ht := T * 0.5
 	var neg_cells: Array = []
@@ -843,6 +852,36 @@ static func _build_roof(c: Ctx) -> void:
 	mi.mesh = batch.commit()
 	roof.add_child(mi)
 	mi.set_instance_shader_parameter("building_id", float(c.b.bid))
+
+
+static func _build_rain_shelter(c: Ctx) -> void:
+	## Volume só visual. É irmão do teto para continuar ativo quando a isométrica recorta
+	## o prédio. Planta retangular coberta; não fecha pátios, garagem aberta nem lotes em L.
+	var p := c.plan
+	for fi in p.floors.size():
+		var lo := Vector2i(p.w, p.d)
+		var hi := Vector2i(-1, -1)
+		var count := 0
+		for z in p.d:
+			for x in p.w:
+				var k := p.kind(fi, x, z)
+				if k in [Plan.VOID, Plan.MURO, Plan.GATE] or c.room_defs.get(p.room(fi, x, z), {}).get("externo", false):
+					continue
+				lo = Vector2i(mini(lo.x, x), mini(lo.y, z))
+				hi = Vector2i(maxi(hi.x, x), maxi(hi.y, z))
+				count += 1
+		var span := hi - lo + Vector2i.ONE
+		if count <= 0 or count != span.x * span.y:
+			continue
+		var center := (p.cell_center(lo.x, lo.y) + p.cell_center(hi.x, hi.y)) * 0.5
+		var shelf := GPUParticlesCollisionBox3D.new()
+		shelf.name = "AbrigoChuva_%d" % fi
+		shelf.cull_mask = WeatherFx.RAIN_RENDER_LAYER
+		# O contorno da planta segue o centro das paredes. A proteção vai até a face
+		# externa, sem apressar o desaparecimento das gotas na calçada ou no jardim.
+		shelf.size = Vector3(float(span.x - 1) + T, Plan.FLOOR_H + 0.42, float(span.y - 1) + T)
+		shelf.position = center + Vector3(0, p.floor_y(fi) + Plan.FLOOR_H * 0.5, 0)
+		c.b.add_child(shelf)
 
 
 static func _roof_clutter(c: Ctx, batch: MeshBatch) -> void:

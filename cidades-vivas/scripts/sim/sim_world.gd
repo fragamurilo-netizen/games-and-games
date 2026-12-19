@@ -518,6 +518,9 @@ func _walk(p: Person, delta: float) -> void:
 		spd *= float(Terrain.ground_at(Vector3(p.pos.x, -1000.0, p.pos.z)).get("andar", 1.0))
 	var rem := spd * delta
 	while rem > 0.0 and p.path_i < p.path.size():
+		if _passed_crowd_corner(p):
+			p.path_i += 1
+			continue
 		var t := p.path[p.path_i]
 		var d := t - p.pos
 		var dist := d.length()
@@ -532,6 +535,32 @@ func _walk(p: Person, delta: float) -> void:
 			rem = 0.0
 	if p.path_i >= p.path.size():
 		_arrive(p)
+
+
+func _passed_crowd_corner(p: Person) -> bool:
+	# O desvio da multidão pode levar o pedestre além de uma quina. Não o faça
+	# voltar ao ponto exato ocupado por outra pessoa: continue pela rota, sem
+	# salto de posição, só se os dois planos foram cruzados e a grade autoriza.
+	# Destino final, escadas e gente fora da tela mantêm chegada exata.
+	if not p.on_screen or p.floor_i != 0 or p.path_i <= 0 or p.path_i + 1 >= p.path.size() or nav == null:
+		return false
+	var a := p.path[p.path_i - 1]
+	var b := p.path[p.path_i]
+	var c := p.path[p.path_i + 1]
+	if absf(a.y - b.y) > 0.04 or absf(c.y - b.y) > 0.04 or absf(p.pos.y - b.y) > 0.04:
+		return false
+	var off := Vector2(p.pos.x - b.x, p.pos.z - b.z)
+	if off.length_squared() > 0.4 * 0.4 or off.length_squared() < 0.0001:
+		return false
+	var incoming := Vector2(b.x - a.x, b.z - a.z)
+	var outgoing := Vector2(c.x - b.x, c.z - b.z)
+	if incoming.length_squared() < 0.01 or outgoing.length_squared() < 0.01 or off.dot(incoming) <= 0.0 or off.dot(outgoing) <= 0.0:
+		return false
+	var here := nav.cell_of(p.pos)
+	var next := nav.cell_of(c)
+	if not nav.in_grid(here) or not nav.in_grid(next) or nav.grid.is_point_solid(here) or nav.grid.is_point_solid(next):
+		return false
+	return nav._clear(here, next)
 
 
 # ------------------------------------------------------------------ decidir
@@ -793,6 +822,15 @@ func _set_goal(p: Person, g: Dictionary) -> void:
 	var tb := int(g.get("bid", -1))
 	var tf := int(g.get("floor", 0))
 	p.path = nav.path(p.pos, p.bid, p.floor_i, g["pos"], tb, tf)
+	if p.path.is_empty():
+		# Solta apenas a reserva; _release também reposiciona quem já usava o móvel.
+		var uid := int(g.get("obj", -1))
+		var slot := int(g.get("slot", -1))
+		if uid >= 0 and slot >= 0:
+			var slots: Array = res.index.objects[uid]["slots"]
+			if slot < slots.size() and int(slots[slot]["user"]) == p.id: slots[slot]["user"] = -1
+		_idle_wait(p, 2.0)
+		return
 	p.path_i = 0
 	p.state = Person.WALK
 	p.pose = "andar"

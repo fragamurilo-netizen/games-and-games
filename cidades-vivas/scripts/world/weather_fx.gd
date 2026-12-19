@@ -5,10 +5,14 @@ extends Node3D
 ## Não mexe no `SkyRig`: roda depois dele no quadro (`process_priority`) e ajusta o que ele acabou
 ## de calcular (sol, céu, ambiente, neblina). Quantidades em `data/weather.json`, campo `visual`.
 
+const RAIN_RENDER_LAYER := 1 << 19 # reservada à precipitação, não à física da cena
+
 var sky: SkyRig
 var rain_ps: GPUParticles3D
 var cloud := 0.0               # 0..1, segue o estado do tempo devagar
 var _cfg: Dictionary = {}
+var _cut_box: GPUParticlesCollisionBox3D
+var _cut_material: ShaderMaterial
 
 
 static func build(parent: Node3D, s: SkyRig) -> WeatherFx:
@@ -35,6 +39,8 @@ func _build_rain() -> void:
 	rain_ps.preprocess = 1.0
 	rain_ps.visibility_aabb = AABB(Vector3(-40, -30, -40), Vector3(80, 60, 80))
 	rain_ps.local_coords = false
+	rain_ps.layers = RAIN_RENDER_LAYER
+	rain_ps.collision_base_size = 0.28 # metade da altura visual de uma gota (~0,55 m)
 	var pm := ParticleProcessMaterial.new()
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	pm.emission_box_extents = Vector3(32, 1, 32)
@@ -43,7 +49,7 @@ func _build_rain() -> void:
 	pm.initial_velocity_min = 17.0
 	pm.initial_velocity_max = 21.0
 	pm.gravity = Vector3(0, -9.8, 0)
-	pm.collision_mode = ParticleProcessMaterial.COLLISION_DISABLED
+	pm.collision_mode = ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT
 	rain_ps.process_material = pm
 	# gota = risco fino e alongado na direção da queda
 	var qm := QuadMesh.new()
@@ -58,6 +64,27 @@ func _build_rain() -> void:
 	rain_ps.draw_pass_1 = qm
 	rain_ps.emitting = false
 	add_child(rain_ps)
+
+
+func cut_shelter(b: Building) -> void:
+	if not rain_ps:
+		return
+	var shelter: GPUParticlesCollisionBox3D
+	if b and b.cut_level >= 0 and b.lot.get("abrigo_chuva", false):
+		shelter = b.get_node_or_null("AbrigoChuva_%d" % b.cut_level) as GPUParticlesCollisionBox3D
+	if shelter == _cut_box:
+		return
+	_cut_box = shelter
+	if not shelter:
+		rain_ps.material_override = null
+		return
+	if not _cut_material:
+		_cut_material = ShaderMaterial.new()
+		_cut_material.shader = preload("res://assets/shaders/rain_cutaway.gdshader")
+	_cut_material.set_shader_parameter("shelter_inverse", shelter.global_transform.affine_inverse())
+	_cut_material.set_shader_parameter("shelter_half_size", Vector2(shelter.size.x, shelter.size.z) * 0.5)
+	_cut_material.set_shader_parameter("cut_floor_world_y", b.global_position.y + b.plan.floor_y(b.cut_level))
+	rain_ps.material_override = _cut_material
 
 
 func target_cloud() -> float:

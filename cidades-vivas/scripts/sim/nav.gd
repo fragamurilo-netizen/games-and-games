@@ -6,6 +6,9 @@ extends RefCounted
 ## fechadas, móveis ocupando lugar). Andares de cima têm grade própria por prédio, ligada ao
 ## térreo pelas escadas da planta. Caminhos saem "puxados" (sem zigue-zague de grade).
 
+const GroundClearance = preload("res://scripts/sim/nav_clearance.gd")
+var clearance := GroundClearance.new()
+
 const ROAD_COST := 12.0
 const SLOPE_COST := 2.5
 
@@ -21,6 +24,7 @@ var stairs: Dictionary = {}            # bid -> Array[{fi, bottom: Vector2i, top
 func build(r: CityBuilder.Result) -> void:
 	var t0 := Time.get_ticks_msec()
 	res = r
+	clearance.setup(self)
 	var lim: Rect2 = r.terrain.limits
 	origin = lim.position
 	size = Vector2i(int(ceil(lim.size.x)), int(ceil(lim.size.y)))
@@ -218,7 +222,9 @@ func path(a: Vector3, a_bid: int, a_fi: int, b: Vector3, b_bid: int, b_fi: int) 
 		tail = up
 		if not up.is_empty():
 			end = up[0]
-	out.append_array(_ground_path(start, end))
+	var ground := _ground_path(start, end)
+	if ground.is_empty(): return PackedVector3Array()
+	out.append_array(ground)
 	out.append_array(tail)
 	if out.is_empty():
 		out.append(b)
@@ -246,7 +252,7 @@ func _ground_path(a: Vector3, b: Vector3) -> PackedVector3Array:
 	var fin := b
 	fin.y = ground_height(b) if b.y < 0.5 + ground_height(b) else b.y
 	out.append(fin)
-	return out
+	return clearance.repair(a, out)
 
 
 func _pull(cells: Array[Vector2i]) -> Array[Vector2i]:

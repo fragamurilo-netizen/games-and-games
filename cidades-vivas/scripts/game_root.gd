@@ -5,6 +5,7 @@ extends Node
 
 var world: Node3D
 var sky: SkyRig
+var weather_vis: WeatherFx
 var city: CityBuilder.Result
 var costa: CostaVerde              ## o resto do estado em volta da fatia feita à mão (pode ser null)
 var interiors: InteriorStreamer    ## prédios do mapa grande montados por dentro ao chegar perto
@@ -177,7 +178,7 @@ func _build() -> void:
 	world.add_child(gore)
 	await _stage("policia", "clima")
 	Weather.build(self, rng.randi())
-	WeatherFx.build(world, sky)
+	weather_vis = WeatherFx.build(world, sky)
 	Atmosphere.build(world, sky)
 	var city_audio := CityAudio.new()
 	city_audio.name = "SomDaCidade"
@@ -556,6 +557,8 @@ func _update_cut() -> void:
 		_cut = null
 		RenderingServer.global_shader_parameter_set("cv_cut_building", -1.0)
 		npcs.cut_bid = -1
+	if weather_vis:
+		weather_vis.cut_shelter(_cut)
 
 
 func is_night() -> bool:
@@ -689,6 +692,8 @@ func _clear_cut() -> void:
 		_cut.set_cut(-1)
 		_cut = null
 	RenderingServer.global_shader_parameter_set("cv_cut_building", -1.0)
+	if weather_vis:
+		weather_vis.cut_shelter(null)
 	if npcs:
 		npcs.cut_bid = -1
 

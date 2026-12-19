@@ -1,0 +1,739 @@
+{
+	"andares": [
+		[
+			"MMMMMMMMM",
+			"M一一一一一一一M",
+			"####D#W##",
+			"#丂丂#丄丄丄丄#",
+			"#丂丂#丄丄丄丄#",
+			"#丂丂#丄丄丄丄#",
+			"#丂丂#丄丄丄丄#",
+			"#丂丂#D####",
+			"#丂丂#七七七七#",
+			"#丂丂D七七七七#",
+			"#丂丂#七七七七W",
+			"#丂丂D七七七七#",
+			"###P##W##",
+			"M丁丁丁丁丁丁丁M",
+			"M丁丁丁丁丁丁丁M",
+			"MMMMGMMMM"
+		],
+		[
+			"         ",
+			"         ",
+			"######B##",
+			"#丅丅D丈丈丈丈#",
+			"#丅丅#丈丈丈丈#",
+			"#丅丅######",
+			"#^丅#万万万万#",
+			"#^丅D万万万万W",
+			"#^丅#万万万万#",
+			"#^丅######",
+			"#^丅D丆丆丆丆#",
+			"#丅丅#丆丆丆丆#",
+			"######W##",
+			"         ",
+			"         ",
+			"         "
+		]
+	],
+	"comodos": {
+		"一": {
+			"externo": true,
+			"piso": "cimento_quintal",
+			"tipo": "quintal",
+			"unidade": "casa"
+		},
+		"丁": {
+			"externo": true,
+			"piso": "pedra_portuguesa",
+			"tipo": "garagem",
+			"unidade": "casa"
+		},
+		"丂": {
+			"luz": "#f4f0e6",
+			"parede": "tinta_rosa",
+			"piso": "ceramica_rustica",
+			"tipo": "hall",
+			"unidade": "casa"
+		},
+		"七": {
+			"luz": "#ffd7a8",
+			"parede": "tinta_branca",
+			"piso": "ceramica_rustica",
+			"tipo": "sala",
+			"unidade": "casa"
+		},
+		"丄": {
+			"barrado": {
+				"altura": 1.5,
+				"sup": "azulejo_branco"
+			},
+			"luz": "#f4f0e6",
+			"parede": "tinta_mofada",
+			"piso": "cimento_queimado",
+			"tipo": "cozinha",
+			"unidade": "casa"
+		},
+		"丅": {
+			"luz": "#ffe2b8",
+			"parede": "tinta_rosa",
+			"piso": "ceramica_rustica",
+			"tipo": "corredor",
+			"unidade": "casa"
+		},
+		"丆": {
+			"luz": "#ffd7a8",
+			"parede": "tinta_mofada",
+			"piso": "ceramica_rustica",
+			"tipo": "quarto_casal",
+			"unidade": "casa"
+		},
+		"万": {
+			"luz": "#ffe9c8",
+			"parede": "reboco_sem_pintura",
+			"piso": "ceramica_rustica",
+			"tipo": "quarto_crianca",
+			"unidade": "casa"
+		},
+		"丈": {
+			"barrado": {
+				"altura": 2.85,
+				"sup": "azulejo_branco"
+			},
+			"luz": "#f4f0e6",
+			"parede": "tinta_azul_claro",
+			"piso": "cimento_queimado",
+			"sem_rodape": true,
+			"tipo": "banheiro",
+			"unidade": "casa"
+		}
+	},
+	"escadas": [
+		{
+			"andar": 0,
+			"comp": 5,
+			"de": [
+				1,
+				10
+			],
+			"dir": "N",
+			"larg": 0.95
+		}
+	],
+	"fachada": {
+		"base": "soco_pedra",
+		"beiral": 0.4,
+		"caixilho": "aluminio_branco",
+		"parede": "reboco_rosa",
+		"porta": "madeira_porta",
+		"telhado": "telha_ceramica",
+		"tipo_telhado": "duas_aguas"
+	},
+	"familias": {
+		"casa": {
+			"bagunca": false,
+			"bicho": "cachorro",
+			"divida": true,
+			"fe": "catolica",
+			"gosto": "simples",
+			"hobbies": [
+				"games",
+				"pesca"
+			],
+			"membros": [
+				{
+					"idade": 25,
+					"oficio": "obra",
+					"papel": "conjuge_a",
+					"sexo": "m"
+				},
+				{
+					"idade": 24,
+					"oficio": "servico_domestico",
+					"papel": "conjuge_b",
+					"sexo": "f"
+				},
+				{
+					"idade": 1,
+					"oficio": "",
+					"papel": "filha",
+					"sexo": "f"
+				},
+				{
+					"idade": 0,
+					"oficio": "",
+					"papel": "filha",
+					"sexo": "f"
+				},
+				{
+					"idade": 3,
+					"oficio": "",
+					"papel": "filho",
+					"sexo": "f"
+				},
+				{
+					"idade": 1,
+					"oficio": "",
+					"papel": "filha",
+					"sexo": "m"
+				}
+			],
+			"mudanca": false,
+			"reformas": [
+				"cozinha_americana",
+				"grade_janelas"
+			],
+			"time": "aurora_fc",
+			"tipo": "casal_filhos",
+			"vicios": []
+		}
+	},
+	"gerado": {
+		"ano": 1976,
+		"classe": "D",
+		"epoca": "autoconstrucao",
+		"semente": 376248174,
+		"uso": "sobrado"
+	},
+	"id": "sobrado_geminado_28",
+	"mobilia": {},
+	"mobilia_extra": [
+		{
+			"andar": 0,
+			"at": [
+				7.105,
+				0.865
+			],
+			"obj": "tanque",
+			"rot": 0.0,
+			"var": 36
+		},
+		{
+			"andar": 0,
+			"at": [
+				3.13,
+				1.63
+			],
+			"obj": "varal_chao",
+			"rot": 0.0,
+			"var": 56
+		},
+		{
+			"andar": 0,
+			"at": [
+				0.98,
+				1.09
+			],
+			"obj": "casinha_cachorro",
+			"rot": 0.0,
+			"var": 19
+		},
+		{
+			"andar": 0,
+			"at": [
+				4.53,
+				0.69
+			],
+			"obj": "vara_pesca",
+			"rot": 0.0,
+			"var": 33
+		},
+		{
+			"andar": 0,
+			"at": [
+				1.08,
+				12.815
+			],
+			"obj": "estante_aco",
+			"rot": 0.0,
+			"var": 54
+		},
+		{
+			"andar": 0,
+			"at": [
+				8.03,
+				12.715
+			],
+			"obj": "caixa_ferramentas",
+			"rot": 0.0,
+			"var": 23
+		},
+		{
+			"andar": 0,
+			"at": [
+				3.315,
+				8.555
+			],
+			"obj": "extintor",
+			"rot": 270.0,
+			"var": 42
+		},
+		{
+			"andar": 0,
+			"at": [
+				7.23,
+				8.04
+			],
+			"obj": "sofa_3",
+			"rot": 0.0,
+			"var": 20
+		},
+		{
+			"andar": 0,
+			"at": [
+				3.815,
+				11.08
+			],
+			"obj": "rack_tv_lcd",
+			"rot": 90.0,
+			"var": 14
+		},
+		{
+			"andar": 0,
+			"at": [
+				5.48,
+				8.04
+			],
+			"obj": "cadeira_balanco",
+			"rot": 0.0,
+			"var": 5
+		},
+		{
+			"andar": 0,
+			"at": [
+				7.23,
+				9.345
+			],
+			"obj": "mesa_centro",
+			"rot": 0.0,
+			"var": 10
+		},
+		{
+			"andar": 0,
+			"at": [
+				3.765,
+				8.18
+			],
+			"obj": "estante_trofeus",
+			"rot": 90.0,
+			"var": 29
+		},
+		{
+			"andar": 0,
+			"at": [
+				7.28,
+				7.605
+			],
+			"obj": "quadro_paisagem",
+			"rot": 0.0,
+			"var": 11
+		},
+		{
+			"andar": 0,
+			"at": [
+				5.38,
+				7.595
+			],
+			"obj": "calendario_parede",
+			"rot": 0.0,
+			"var": 29
+		},
+		{
+			"andar": 0,
+			"at": [
+				7.98,
+				7.635
+			],
+			"obj": "imagem_santo",
+			"rot": 0.0,
+			"var": 8
+		},
+		{
+			"andar": 0,
+			"at": [
+				7.288,
+				9.356
+			],
+			"obj": "aparelho_som",
+			"rot": 0.0,
+			"var": 57,
+			"y": 0.43
+		},
+		{
+			"andar": 0,
+			"at": [
+				3.788,
+				10.385
+			],
+			"obj": "porta_retrato",
+			"rot": 80.4,
+			"var": 42,
+			"y": 0.55
+		},
+		{
+			"andar": 0,
+			"at": [
+				3.717,
+				8.249
+			],
+			"obj": "vaso_flores",
+			"rot": 72.2,
+			"var": 55,
+			"y": 1.8
+		},
+		{
+			"andar": 0,
+			"at": [
+				3.783,
+				7.812
+			],
+			"obj": "controle_remoto",
+			"rot": 92.1,
+			"var": 45,
+			"y": 1.8
+		},
+		{
+			"andar": 0,
+			"at": [
+				6.13,
+				9.88
+			],
+			"obj": "brinquedos",
+			"rot": 0.0,
+			"var": 33
+		},
+		{
+			"andar": 0,
+			"at": [
+				5.63,
+				10.63
+			],
+			"obj": "puff",
+			"rot": 180.0,
+			"var": 34
+		},
+		{
+			"andar": 0,
+			"at": [
+				8.36,
+				10.5
+			],
+			"obj": "cortina",
+			"rot": 270.0,
+			"var": 36
+		},
+		{
+			"andar": 0,
+			"at": [
+				6.5,
+				12.36
+			],
+			"obj": "cortina",
+			"rot": 180.0,
+			"var": 25
+		},
+		{
+			"andar": 0,
+			"at": [
+				7.38,
+				2.9
+			],
+			"obj": "bancada_pia",
+			"rot": 0.0,
+			"var": 4
+		},
+		{
+			"andar": 0,
+			"at": [
+				6.29,
+				2.9
+			],
+			"obj": "fogao",
+			"rot": 0.0,
+			"var": 58
+		},
+		{
+			"andar": 0,
+			"at": [
+				3.95,
+				5.14
+			],
+			"obj": "geladeira",
+			"rot": 90.0,
+			"var": 57
+		},
+		{
+			"andar": 0,
+			"at": [
+				3.76,
+				2.77
+			],
+			"obj": "botijao_gas",
+			"rot": 0.0,
+			"var": 29
+		},
+		{
+			"andar": 0,
+			"at": [
+				5.88,
+				4.88
+			],
+			"obj": "mesa_redonda_2",
+			"rot": 0.0,
+			"var": 8
+		},
+		{
+			"andar": 0,
+			"at": [
+				3.96,
+				5.15
+			],
+			"obj": "filtro_barro",
+			"rot": 78.9,
+			"var": 59,
+			"y": 1.75
+		},
+		{
+			"andar": 0,
+			"at": [
+				5.923,
+				4.797
+			],
+			"obj": "micro_ondas",
+			"rot": 0.0,
+			"var": 37,
+			"y": 0.78
+		},
+		{
+			"andar": 0,
+			"at": [
+				8.014,
+				2.932
+			],
+			"obj": "liquidificador",
+			"rot": 346.3,
+			"var": 56,
+			"y": 0.92
+		},
+		{
+			"andar": 0,
+			"at": [
+				7.728,
+				2.84
+			],
+			"obj": "garrafa_termica",
+			"rot": 15.5,
+			"var": 57,
+			"y": 0.92
+		},
+		{
+			"andar": 0,
+			"at": [
+				5.917,
+				5.12
+			],
+			"obj": "caneca_cafe",
+			"rot": 354.4,
+			"var": 12,
+			"y": 0.78
+		},
+		{
+			"andar": 0,
+			"at": [
+				7.39,
+				2.61
+			],
+			"obj": "relogio_parede",
+			"rot": 0.0,
+			"var": 46
+		},
+		{
+			"andar": 1,
+			"at": [
+				1.48,
+				12.395
+			],
+			"obj": "quadro_familia",
+			"rot": 180.0,
+			"var": 46
+		},
+		{
+			"andar": 1,
+			"at": [
+				6.41,
+				10.63
+			],
+			"dono": "m0,m1",
+			"obj": "cama_casal",
+			"rot": 0.0,
+			"var": 6
+		},
+		{
+			"andar": 1,
+			"at": [
+				3.85,
+				11.68
+			],
+			"obj": "guarda_roupa_2p",
+			"rot": 90.0,
+			"var": 55
+		},
+		{
+			"andar": 1,
+			"at": [
+				3.805,
+				9.73
+			],
+			"obj": "mala_viagem",
+			"rot": 0.0,
+			"var": 14
+		},
+		{
+			"andar": 1,
+			"at": [
+				6.5,
+				12.36
+			],
+			"obj": "cortina",
+			"rot": 180.0,
+			"var": 24
+		},
+		{
+			"andar": 1,
+			"at": [
+				7.66,
+				6.59
+			],
+			"dono": "m4",
+			"obj": "cama_solteiro",
+			"rot": 0.0,
+			"var": 57
+		},
+		{
+			"andar": 1,
+			"at": [
+				5.73,
+				6.215
+			],
+			"dono": "m2",
+			"obj": "berco",
+			"rot": 0.0,
+			"var": 37
+		},
+		{
+			"andar": 1,
+			"at": [
+				4.13,
+				6.215
+			],
+			"dono": "m3",
+			"obj": "berco",
+			"rot": 0.0,
+			"var": 39
+		},
+		{
+			"andar": 1,
+			"at": [
+				4.215,
+				8.93
+			],
+			"dono": "m5",
+			"obj": "berco",
+			"rot": 90.0,
+			"var": 44
+		},
+		{
+			"andar": 1,
+			"at": [
+				6.13,
+				7.88
+			],
+			"obj": "brinquedos",
+			"rot": 180.0,
+			"var": 25
+		},
+		{
+			"andar": 1,
+			"at": [
+				5.88,
+				7.38
+			],
+			"obj": "tapete",
+			"rot": 0.0,
+			"var": 45
+		},
+		{
+			"andar": 1,
+			"at": [
+				5.93,
+				5.59
+			],
+			"obj": "poster",
+			"rot": 0.0,
+			"var": 57
+		},
+		{
+			"andar": 1,
+			"at": [
+				8.36,
+				7.5
+			],
+			"obj": "cortina",
+			"rot": 270.0,
+			"var": 11
+		},
+		{
+			"andar": 1,
+			"at": [
+				6.99,
+				2.94
+			],
+			"obj": "vaso_sanitario",
+			"rot": 0.0,
+			"var": 57
+		},
+		{
+			"andar": 1,
+			"at": [
+				8.08,
+				2.83
+			],
+			"obj": "pia_banheiro",
+			"rot": 0.0,
+			"var": 50
+		},
+		{
+			"andar": 1,
+			"at": [
+				7.33,
+				2.645
+			],
+			"obj": "toalheiro",
+			"rot": 0.0,
+			"var": 57
+		},
+		{
+			"andar": 1,
+			"at": [
+				8.03,
+				2.66
+			],
+			"obj": "prateleira_banho",
+			"rot": 0.0,
+			"var": 53
+		},
+		{
+			"andar": 1,
+			"at": [
+				6.13,
+				3.88
+			],
+			"obj": "tapete_banheiro",
+			"rot": 0.0,
+			"var": 34
+		}
+	],
+	"nome": "Sobrado geminado",
+	"tipo": "residencia"
+}

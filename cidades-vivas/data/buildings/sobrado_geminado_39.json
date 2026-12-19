@@ -1,0 +1,826 @@
+{
+	"andares": [
+		[
+			"MMMMMMMMM",
+			"M一一一一一一一M",
+			"#D#W#####",
+			"#丄丄丄丄#丂丂#",
+			"#丄丄丄丄#丂丂#",
+			"#丄丄丄丄#丂丂#",
+			"#丄丄丄丄#丂丂#",
+			"##D###丂丂#",
+			"#七七七七#丂丂#",
+			"#七七七七#丂丂#",
+			"W七七七七D丂丂#",
+			"#七七七七D丂丂#",
+			"###W#P###",
+			"M丁丁丁丁丁丁丁M",
+			"M丁丁丁丁丁丁丁M",
+			"MMMGMMMMM"
+		],
+		[
+			"         ",
+			"         ",
+			"###B#####",
+			"#丈丈丈丈D丅丅#",
+			"#丈丈丈丈#丅丅#",
+			"######丅丅#",
+			"#万万万万D丅^#",
+			"W万万万万#丅^#",
+			"#万万万万#丅^#",
+			"######丅^#",
+			"#丆丆丆丆#丅^#",
+			"#丆丆丆丆D丅丅#",
+			"##WW#####",
+			"         ",
+			"         ",
+			"         "
+		]
+	],
+	"comodos": {
+		"一": {
+			"externo": true,
+			"piso": "cimento_quintal",
+			"tipo": "quintal",
+			"unidade": "casa"
+		},
+		"丁": {
+			"externo": true,
+			"piso": "grama",
+			"tipo": "jardim",
+			"unidade": "casa"
+		},
+		"丂": {
+			"luz": "#f4f0e6",
+			"parede": "tinta_verde_agua",
+			"piso": "taco_escuro",
+			"tipo": "hall",
+			"unidade": "casa"
+		},
+		"七": {
+			"luz": "#ffd7a8",
+			"parede": "tinta_verde_agua",
+			"piso": "taco_escuro",
+			"tipo": "sala",
+			"unidade": "casa"
+		},
+		"丄": {
+			"barrado": {
+				"altura": 1.5,
+				"sup": "azulejo_azul"
+			},
+			"luz": "#f4f0e6",
+			"parede": "tinta_areia",
+			"piso": "granilite",
+			"tipo": "cozinha",
+			"unidade": "casa"
+		},
+		"丅": {
+			"luz": "#ffe2b8",
+			"parede": "tinta_amarelo",
+			"piso": "taco_escuro",
+			"tipo": "corredor",
+			"unidade": "casa"
+		},
+		"丆": {
+			"luz": "#ffe2b8",
+			"parede": "tinta_rosa",
+			"piso": "taco_escuro",
+			"tipo": "quarto",
+			"unidade": "casa"
+		},
+		"万": {
+			"luz": "#ffe2b8",
+			"parede": "tinta_verde_agua",
+			"piso": "taco_escuro",
+			"tipo": "quarto",
+			"unidade": "casa"
+		},
+		"丈": {
+			"barrado": {
+				"altura": 2.85,
+				"sup": "pastilha_azul"
+			},
+			"luz": "#f4f0e6",
+			"parede": "papel_parede_floral",
+			"piso": "porcelanato",
+			"sem_rodape": true,
+			"tipo": "banheiro",
+			"unidade": "casa"
+		}
+	},
+	"escadas": [
+		{
+			"andar": 0,
+			"comp": 5,
+			"de": [
+				7,
+				10
+			],
+			"dir": "N",
+			"larg": 0.95
+		}
+	],
+	"fachada": {
+		"base": "soco_pedra",
+		"beiral": 0.4,
+		"caixilho": "aluminio_branco",
+		"parede": "reboco_rosa",
+		"porta": "madeira_porta",
+		"telhado": "telha_ceramica",
+		"tipo_telhado": "duas_aguas"
+	},
+	"familias": {
+		"casa": {
+			"bagunca": false,
+			"bicho": "cachorro",
+			"divida": true,
+			"fe": "catolica",
+			"gosto": "religioso",
+			"hobbies": [
+				"futebol",
+				"pesca"
+			],
+			"membros": [
+				{
+					"idade": 20,
+					"oficio": "estudante",
+					"papel": "morador",
+					"sexo": "f"
+				},
+				{
+					"idade": 23,
+					"oficio": "estudante",
+					"papel": "morador",
+					"sexo": "m"
+				},
+				{
+					"idade": 22,
+					"oficio": "estudante",
+					"papel": "morador",
+					"sexo": "f"
+				}
+			],
+			"mudanca": false,
+			"reformas": [
+				"banheiro_reformado",
+				"grade_janelas"
+			],
+			"time": "",
+			"tipo": "estudantes",
+			"vicios": [
+				"bebida"
+			]
+		}
+	},
+	"gerado": {
+		"ano": 1970,
+		"classe": "C",
+		"epoca": "anos_50_70",
+		"semente": 895328856,
+		"uso": "sobrado"
+	},
+	"id": "sobrado_geminado_39",
+	"mobilia": {},
+	"mobilia_extra": [
+		{
+			"andar": 0,
+			"at": [
+				0.905,
+				0.865
+			],
+			"obj": "tanque",
+			"rot": 0.0,
+			"var": 14
+		},
+		{
+			"andar": 0,
+			"at": [
+				4.63,
+				1.63
+			],
+			"obj": "varal_chao",
+			"rot": 0.0,
+			"var": 10
+		},
+		{
+			"andar": 0,
+			"at": [
+				6.255,
+				0.865
+			],
+			"obj": "cadeira_plastico",
+			"rot": 0.0,
+			"var": 46
+		},
+		{
+			"andar": 0,
+			"at": [
+				3.73,
+				0.69
+			],
+			"obj": "vara_pesca",
+			"rot": 0.0,
+			"var": 54
+		},
+		{
+			"andar": 0,
+			"at": [
+				1.18,
+				13.19
+			],
+			"obj": "canteiro_flores",
+			"rot": 0.0,
+			"var": 35
+		},
+		{
+			"andar": 0,
+			"at": [
+				3.655,
+				12.865
+			],
+			"obj": "cadeira_plastico",
+			"rot": 0.0,
+			"var": 52
+		},
+		{
+			"andar": 0,
+			"at": [
+				7.155,
+				12.315
+			],
+			"obj": "extintor",
+			"rot": 180.0,
+			"var": 28
+		},
+		{
+			"andar": 0,
+			"at": [
+				1.09,
+				10.93
+			],
+			"obj": "sofa_retratil",
+			"rot": 90.0,
+			"var": 12
+		},
+		{
+			"andar": 0,
+			"at": [
+				0.815,
+				8.83
+			],
+			"obj": "tv_rack",
+			"rot": 90.0,
+			"var": 43
+		},
+		{
+			"andar": 0,
+			"at": [
+				3.605,
+				8.015
+			],
+			"obj": "poltrona",
+			"rot": 0.0,
+			"var": 14
+		},
+		{
+			"andar": 0,
+			"at": [
+				2.445,
+				10.93
+			],
+			"obj": "mesa_centro",
+			"rot": 90.0,
+			"var": 24
+		},
+		{
+			"andar": 0,
+			"at": [
+				4.78,
+				7.765
+			],
+			"obj": "estante_trofeus",
+			"rot": 0.0,
+			"var": 54
+		},
+		{
+			"andar": 0,
+			"at": [
+				3.63,
+				10.38
+			],
+			"obj": "mesa_redonda_2",
+			"rot": 0.0,
+			"var": 1
+		},
+		{
+			"andar": 0,
+			"at": [
+				2.98,
+				9.98
+			],
+			"obj": "ventilador_teto",
+			"rot": 0.0,
+			"var": 9
+		},
+		{
+			"andar": 0,
+			"at": [
+				3.58,
+				7.605
+			],
+			"obj": "quadro_abstrato",
+			"rot": 0.0,
+			"var": 9
+		},
+		{
+			"andar": 0,
+			"at": [
+				0.605,
+				11.53
+			],
+			"obj": "quadro_flores",
+			"rot": 90.0,
+			"var": 12
+		},
+		{
+			"andar": 0,
+			"at": [
+				5.395,
+				8.055
+			],
+			"obj": "quadro_casamento",
+			"rot": 270.0,
+			"var": 26
+		},
+		{
+			"andar": 0,
+			"at": [
+				0.635,
+				12.18
+			],
+			"obj": "imagem_santo",
+			"rot": 90.0,
+			"var": 45
+		},
+		{
+			"andar": 0,
+			"at": [
+				2.324,
+				11.013
+			],
+			"obj": "porta_retrato",
+			"rot": 102.8,
+			"var": 14,
+			"y": 0.43
+		},
+		{
+			"andar": 0,
+			"at": [
+				3.778,
+				10.521
+			],
+			"obj": "vaso_flores",
+			"rot": 347.6,
+			"var": 44,
+			"y": 0.78
+		},
+		{
+			"andar": 0,
+			"at": [
+				4.705,
+				7.716
+			],
+			"obj": "controle_remoto",
+			"rot": 352.6,
+			"var": 8,
+			"y": 1.8
+		},
+		{
+			"andar": 0,
+			"at": [
+				1.48,
+				7.79
+			],
+			"obj": "chinelos_porta",
+			"rot": 0.0,
+			"var": 54
+		},
+		{
+			"andar": 0,
+			"at": [
+				3.463,
+				10.376
+			],
+			"obj": "jornal",
+			"rot": 355.4,
+			"var": 8,
+			"y": 0.78
+		},
+		{
+			"andar": 0,
+			"at": [
+				2.563,
+				11.178
+			],
+			"obj": "livro_aberto",
+			"rot": 88.3,
+			"var": 54,
+			"y": 0.43
+		},
+		{
+			"andar": 0,
+			"at": [
+				2.13,
+				9.38
+			],
+			"obj": "puff",
+			"rot": 0.0,
+			"var": 28
+		},
+		{
+			"andar": 0,
+			"at": [
+				1.13,
+				7.6
+			],
+			"obj": "espelho_parede",
+			"rot": 0.0,
+			"var": 5
+		},
+		{
+			"andar": 0,
+			"at": [
+				4.437,
+				7.773
+			],
+			"obj": "notebook",
+			"rot": 0.0,
+			"var": 17,
+			"y": 1.8
+		},
+		{
+			"andar": 0,
+			"at": [
+				0.63,
+				10.5
+			],
+			"obj": "persiana",
+			"rot": 90.0,
+			"var": 37
+		},
+		{
+			"andar": 0,
+			"at": [
+				3.5,
+				12.37
+			],
+			"obj": "persiana",
+			"rot": 180.0,
+			"var": 56
+		},
+		{
+			"andar": 0,
+			"at": [
+				4.58,
+				2.9
+			],
+			"obj": "bancada_pia",
+			"rot": 0.0,
+			"var": 2
+		},
+		{
+			"andar": 0,
+			"at": [
+				0.9,
+				7.09
+			],
+			"obj": "fogao",
+			"rot": 90.0,
+			"var": 55
+		},
+		{
+			"andar": 0,
+			"at": [
+				0.95,
+				6.34
+			],
+			"obj": "geladeira",
+			"rot": 90.0,
+			"var": 19
+		},
+		{
+			"andar": 0,
+			"at": [
+				0.88,
+				4.18
+			],
+			"obj": "armario_cozinha",
+			"rot": 90.0,
+			"var": 43
+		},
+		{
+			"andar": 0,
+			"at": [
+				0.76,
+				4.23
+			],
+			"obj": "armario_aereo",
+			"rot": 90.0,
+			"var": 43
+		},
+		{
+			"andar": 0,
+			"at": [
+				2.88,
+				4.88
+			],
+			"obj": "mesa_cozinha_formica",
+			"rot": 0.0,
+			"var": 55
+		},
+		{
+			"andar": 0,
+			"at": [
+				2.73,
+				2.915
+			],
+			"obj": "freezer_horizontal",
+			"rot": 0.0,
+			"var": 28
+		},
+		{
+			"andar": 0,
+			"at": [
+				0.74,
+				2.73
+			],
+			"obj": "lixeira_cozinha",
+			"rot": 90.0,
+			"var": 47
+		},
+		{
+			"andar": 0,
+			"at": [
+				0.959,
+				6.345
+			],
+			"obj": "micro_ondas",
+			"rot": 90.0,
+			"var": 1,
+			"y": 1.75
+		},
+		{
+			"andar": 0,
+			"at": [
+				0.993,
+				3.934
+			],
+			"obj": "liquidificador",
+			"rot": 98.8,
+			"var": 36,
+			"y": 0.92
+		},
+		{
+			"andar": 0,
+			"at": [
+				4.946,
+				2.829
+			],
+			"obj": "garrafa_termica",
+			"rot": 8.5,
+			"var": 14,
+			"y": 0.92
+		},
+		{
+			"andar": 0,
+			"at": [
+				0.787,
+				4.329
+			],
+			"obj": "potes_mantimentos",
+			"rot": 90.0,
+			"var": 39,
+			"y": 0.92
+		},
+		{
+			"andar": 0,
+			"at": [
+				2.909,
+				5.013
+			],
+			"obj": "fruteira",
+			"rot": 3.3,
+			"var": 3,
+			"y": 0.78
+		},
+		{
+			"andar": 0,
+			"at": [
+				2.869,
+				3.047
+			],
+			"obj": "dinheiro_escondido",
+			"rot": 347.5,
+			"var": 22,
+			"y": 0.89
+		},
+		{
+			"andar": 0,
+			"at": [
+				3.5,
+				2.64
+			],
+			"obj": "cortina",
+			"rot": 0.0,
+			"var": 22
+		},
+		{
+			"andar": 1,
+			"at": [
+				1.03,
+				10.55
+			],
+			"dono": "m0",
+			"obj": "cama_solteiro_madeira",
+			"rot": 0.0,
+			"var": 24
+		},
+		{
+			"andar": 1,
+			"at": [
+				2.83,
+				10.55
+			],
+			"dono": "m1",
+			"obj": "cama_solteiro_madeira",
+			"rot": 0.0,
+			"var": 15
+		},
+		{
+			"andar": 1,
+			"at": [
+				4.88,
+				9.85
+			],
+			"obj": "guarda_roupa_2p",
+			"rot": 0.0,
+			"var": 7
+		},
+		{
+			"andar": 1,
+			"at": [
+				2.78,
+				9.595
+			],
+			"obj": "bandeira_time",
+			"rot": 0.0,
+			"var": 17
+		},
+		{
+			"andar": 1,
+			"at": [
+				2.5,
+				12.36
+			],
+			"obj": "cortina",
+			"rot": 180.0,
+			"var": 36
+		},
+		{
+			"andar": 1,
+			"at": [
+				1.54,
+				8.83
+			],
+			"dono": "m2",
+			"obj": "cama_solteiro_box",
+			"rot": 90.0,
+			"var": 22
+		},
+		{
+			"andar": 1,
+			"at": [
+				1.38,
+				5.89
+			],
+			"obj": "guarda_roupa",
+			"rot": 0.0,
+			"var": 52
+		},
+		{
+			"andar": 1,
+			"at": [
+				2.93,
+				5.865
+			],
+			"obj": "escrivaninha_estudo",
+			"rot": 0.0,
+			"var": 24
+		},
+		{
+			"andar": 1,
+			"at": [
+				0.63,
+				7.5
+			],
+			"obj": "persiana",
+			"rot": 90.0,
+			"var": 53
+		},
+		{
+			"andar": 1,
+			"at": [
+				2.859,
+				5.827
+			],
+			"obj": "caneca_cafe",
+			"rot": 343.5,
+			"var": 36,
+			"y": 0.76
+		},
+		{
+			"andar": 1,
+			"at": [
+				2.58,
+				5.891
+			],
+			"obj": "abajur",
+			"rot": 345.3,
+			"var": 53,
+			"y": 0.76
+		},
+		{
+			"andar": 1,
+			"at": [
+				1.065,
+				3.055
+			],
+			"obj": "chuveiro_box",
+			"rot": 90.0,
+			"var": 29
+		},
+		{
+			"andar": 1,
+			"at": [
+				3.79,
+				2.94
+			],
+			"obj": "vaso_sanitario",
+			"rot": 0.0,
+			"var": 59
+		},
+		{
+			"andar": 1,
+			"at": [
+				0.815,
+				4.98
+			],
+			"obj": "gabinete_banheiro",
+			"rot": 90.0,
+			"var": 57
+		},
+		{
+			"andar": 1,
+			"at": [
+				0.735,
+				3.755
+			],
+			"obj": "chuveiro_eletrico",
+			"rot": 90.0,
+			"var": 43
+		},
+		{
+			"andar": 1,
+			"at": [
+				4.33,
+				2.645
+			],
+			"obj": "toalheiro",
+			"rot": 0.0,
+			"var": 23
+		},
+		{
+			"andar": 1,
+			"at": [
+				1.03,
+				2.66
+			],
+			"obj": "prateleira_banho",
+			"rot": 0.0,
+			"var": 38
+		},
+		{
+			"andar": 1,
+			"at": [
+				2.88,
+				3.88
+			],
+			"obj": "tapete_banheiro",
+			"rot": 0.0,
+			"var": 48
+		}
+	],
+	"nome": "Sobrado geminado",
+	"tipo": "residencia"
+}
