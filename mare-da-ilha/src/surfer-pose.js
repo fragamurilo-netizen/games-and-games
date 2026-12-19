@@ -44,7 +44,7 @@ function ride(s){
  if(!r||(!(r.pressure>.012)&&!(r.crouch>.012)))return pose;
  const side=r.side,p=r.pressure,crouch=r.crouch,rear=r.rear-.50;
  const torsoYaw=yaw+r.torso*.64,pelvisYaw=yaw+r.torso*.20;
- const lift=r.move==='top'?p*Math.max(0,1-crouch):0;
+ const lift=(r.move==='top'||r.move==='cutback')?p*Math.max(0,1-crouch):0;
  const hips=[lean*.13+side*p*.095,y-.13*crouch,-.08-.54*rear];
  const ribs=[lean*.17+side*(.22*crouch-.08*lift),hips[1]+.42+.08*lift,.085-.24*rear+.08*crouch];
  const point=(o,az,x)=>[o[0]+Math.cos(az)*x,o[1],o[2]-Math.sin(az)*x];
@@ -57,7 +57,7 @@ function ride(s){
  pose[left]=[side*(.38+.16*p)+lean*.10,hips[1]+.15-.16*crouch+.18*lift,.22+.14*crouch];
  pose[right]=[-side*(.36+.09*p)+lean*.12,hips[1]+.32+.11*lift,.02-.22*crouch];
  pose.kneePole=[.85+side*.15*p,.03,.2+.24*rear];
- if(r.move)pose.phase=(r.move==='bottom'?'bottom-turn':'top-turn')+'-'+r.stage;
+ if(r.move)pose.phase=(r.move==='bottom'?'bottom-turn':r.move==='cutback'?'cutback':'top-turn')+'-'+r.stage;
  return pose;
 }
 function blend(a,b,t){

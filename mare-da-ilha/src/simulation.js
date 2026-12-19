@@ -177,6 +177,11 @@ export function hintFor(s) {
     if (s.catchReady) return 'AGORA · Espaço para levantar na face da onda!';
     return 'Segure W para remar e Espaço para subir na frente da crista.';
   }
-  if (s.mode === 'ride') return 'A / D: curve na base, solte a borda e inverta perto da crista · S desacelera';
+  if (s.mode === 'ride') {
+    const r=s.railTurn;
+    if(r?.move==='cutback'&&r.stage==='return')return 'Voltou à parede: alivie a borda e cuide da saída na direção da praia.';
+    if(r?.move==='cutback'&&r.stage==='drive')return 'Cutback: continue a curva até cruzar a face no sentido oposto.';
+    return 'A / D: curve na base, inverta no ombro para voltar à onda ou vire no alto · S desacelera';
+  }
   return 'F para tentar outra onda · R para voltar à praia';
 }

@@ -1,0 +1,10 @@
+# Cutback — voltar da parte aberta da onda até a parede
+A partir da base publicada 36b6079c. Não troca o oceano, renderer, rig de base ou sistema de julgamento da Copa.
+
+**Controle:** complete a descida e ande lateralmente no ombro. Inicie a curva para o lado oposto antes de chegar ao alto; deixe a prancha realmente voltar pela parede. Quando ela estiver cruzando a onda no sentido oposto, alivie a borda. Se necessário, dê um toque na direção da praia para assentar a saída. A inversão perto da crista continua sendo o Top Turn, não Cutback.
+
+**O que se mede:** amostra a tangente do mesmo swell no início; não mira um alvo artificial no mundo. A carga traseira, compressão e giro dos ombros crescem enquanto o atleta dirige sobre a borda, modulando a resposta de quilha que já existe no surf. A trajetória precisa continuar lateralmente pelo menos 0,60 m, inverter a componente ao longo da crista após arco de pelo menos 1,45 rad, voltar no mínimo 1,45 m na direção oposta ao percurso inicial e encostar na parte íngreme da mesma parede, dentro de 6,10 m da crista e pelo menos 1,15 m mais perto dela do que no ponto externo. No retorno, mede-se ganho real de velocidade de pelo menos 0,22 m/s a partir do mínimo registrado e uma saída com apoio baixo e proa estabilizada. O jogo não injeta impulso ou deslocamento. O “pocket” é uma região do perfil do swell local, não uma zona volumétrica de espuma ou cálculo CFD.
+
+**Pontuação:** somente após a saída controlada. Trocar direção no lugar, frear, bloquear a prancha, se adiantar antes da borda carregar ou segurar a manobra não bastam. No máximo um Cutback pontuável por crista; fluxo exclusivo do Top Turn. Na Copa o controle e a trajetória usam a mesma física, mas os bônus visuais e livres continuam externos ao júri e ao acumulador do surf competitivo.
+
+**Dentro desta fatia:** atualização das poses já articuladas, distinção de carga/retorno/recuperação e resposta de pressão da quilha. Não é um roundhouse completo nem inclui rebote na espuma, footstep novo, modelagem do atleta ou novo spray. Pés ficam nos apoios do deck.
