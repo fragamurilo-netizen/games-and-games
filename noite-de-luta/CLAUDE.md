@@ -53,6 +53,12 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 3.46.0 (código 192, `Portraits.VERSION` 78)
+
+Rodada 164 do HANDOFF. Fila de fotos em threads (segue com o app em segundo plano), rosto 3x mais
+rápido, fontes Wikidata e Web, Google com um toque e fundo removido (`BackgroundCut`,
+`AppSettings.photo_cutout`). Teste: `tools/photo_sources_test.gd`.
+
 ## O que entrou na 3.45.0 (código 191, `Portraits.VERSION` 78)
 
 Rodada 163 do HANDOFF, branch `claude/project-thread-ntgl42`, sobre a 3.44.0 + QA194 (PR #240).

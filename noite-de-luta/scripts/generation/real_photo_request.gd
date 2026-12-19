@@ -9,6 +9,12 @@ var stopped := false
 var offline := false
 var last_code := 0
 var _active := false
+## 3.45: modo síncrono, para as threads do RealPhotoFetcher (fora da árvore). Cada consulta roda
+## com HTTPClient até o fim e o `await` de quem chama volta na hora. Continua baixando com o app
+## em segundo plano, quando o laço principal do Godot para.
+var sync := false
+## Foto de qualquer site (link colado, busca de imagens). Só GET, https, sem endereço local.
+var web := false
 
 
 func cancel() -> void:
@@ -26,12 +32,14 @@ func _exit_tree() -> void:
 
 
 func _bytes(url: String, image: bool) -> PackedByteArray:
+	if sync:
+		return _bytes_sync(url, image)
 	if stopped or _active:
 		return PackedByteArray()
 	var accept := "image/png,image/jpeg,image/webp" if image else "text/html,application/json"
 	var agent := "CagePulse/%s (Godot; Android)" % ProjectSettings.get_setting("application/config/version")
 	for hop in 4:
-		if stopped or not Catalog.allowed(url, image):
+		if stopped or not _allowed(url, image):
 			return PackedByteArray()
 		_request = HTTPRequest.new()
 		_request.use_threads = true
@@ -65,6 +73,97 @@ func _bytes(url: String, image: bool) -> PackedByteArray:
 				target = line.substr(9).strip_edges()
 		if target.begins_with("/") and not target.begins_with("//"):
 			target = "https://" + url.get_slice("/", 2) + target
+		url = target
+	return PackedByteArray()
+
+
+func _allowed(url: String, image: bool) -> bool:
+	return Catalog.allowed(url, image) or (image and web and Catalog.allowed_web(url))
+
+
+func _agent() -> String:
+	return "CagePulse/%s (Godot; Android)" % ProjectSettings.get_setting("application/config/version")
+
+
+## A mesma consulta de `_bytes`, sem nó e sem esperar quadro: HTTPClient em laço, com limite de
+## tempo e de tamanho, e os redirecionamentos revalidados.
+func _bytes_sync(url: String, image: bool) -> PackedByteArray:
+	var accept := "image/png,image/jpeg,image/webp,image/*" if image else "text/html,application/json"
+	var limit := IMAGE_LIMIT if image else PAGE_LIMIT
+	var wait_ms := 15000 if image else 9000
+	for hop in 4:
+		if stopped or not _allowed(url, image):
+			return PackedByteArray()
+		var host := url.get_slice("/", 2)
+		var path := url.substr(8 + host.length())
+		if path.is_empty():
+			path = "/"
+		var http := HTTPClient.new()
+		var proxy := OS.get_environment("HTTPS_PROXY").trim_prefix("http://").trim_suffix("/")
+		if proxy.count(":") == 1 and proxy.get_slice(":", 1).is_valid_int() and "@" not in proxy:
+			http.set_https_proxy(proxy.get_slice(":", 0), int(proxy.get_slice(":", 1)))
+		var deadline := Time.get_ticks_msec() + wait_ms
+		if http.connect_to_host(host, 443, TLSOptions.client()) != OK:
+			offline = true
+			return PackedByteArray()
+		while http.get_status() in [HTTPClient.STATUS_RESOLVING, HTTPClient.STATUS_CONNECTING]:
+			http.poll()
+			if stopped or Time.get_ticks_msec() > deadline:
+				http.close()
+				offline = not stopped
+				return PackedByteArray()
+			OS.delay_msec(8)
+		if http.get_status() != HTTPClient.STATUS_CONNECTED:
+			http.close()
+			offline = true
+			last_code = 0
+			return PackedByteArray()
+		var err := http.request(HTTPClient.METHOD_GET, path, ["User-Agent: " + _agent(), "Accept: " + accept, "Accept-Language: pt-BR,pt;q=0.9,en;q=0.6"])
+		if err != OK:
+			http.close()
+			offline = true
+			return PackedByteArray()
+		while http.get_status() == HTTPClient.STATUS_REQUESTING:
+			http.poll()
+			if stopped or Time.get_ticks_msec() > deadline:
+				http.close()
+				offline = not stopped
+				return PackedByteArray()
+			OS.delay_msec(8)
+		if not http.get_status() in [HTTPClient.STATUS_BODY, HTTPClient.STATUS_CONNECTED]:
+			http.close()
+			offline = true
+			last_code = 0
+			return PackedByteArray()
+		last_code = http.get_response_code()
+		var headers := http.get_response_headers()
+		var body := PackedByteArray()
+		if last_code == 200:
+			while http.get_status() == HTTPClient.STATUS_BODY:
+				http.poll()
+				var chunk := http.read_response_body_chunk()
+				if chunk.is_empty():
+					OS.delay_msec(4)
+				else:
+					body.append_array(chunk)
+					if body.size() > limit:
+						http.close()
+						return PackedByteArray()
+				if stopped or Time.get_ticks_msec() > deadline:
+					http.close()
+					return PackedByteArray()
+		http.close()
+		if last_code == 200:
+			return body
+		if last_code not in [301, 302, 303, 307, 308]:
+			offline = last_code >= 500 or last_code in [403, 429]
+			return PackedByteArray()
+		var target := ""
+		for line: String in headers:
+			if line.to_lower().begins_with("location:"):
+				target = line.substr(9).strip_edges()
+		if target.begins_with("/") and not target.begins_with("//"):
+			target = "https://" + host + target
 		url = target
 	return PackedByteArray()
 
@@ -120,6 +219,15 @@ func search(source: String, first: String, last: String, hint := "") -> Array:
 		if stopped:
 			return []
 		# 3.16: a categoria do atleta no Commons traz mais ângulos que o verbete.
+		# 3.45: o Wikidata acha a foto do verbete em qualquer língua (atleta sem página em inglês).
+		if files.size() < 2 and not stopped:
+			var found := await _bytes(Catalog.wikidata_search_url(first, last), false)
+			var ids := Catalog.wikidata_ids(found.get_string_from_utf8(), key)
+			if not ids.is_empty() and not stopped:
+				var claims := await _bytes(Catalog.wikidata_claims_url(ids), false)
+				for file: String in Catalog.wikidata_files(claims.get_string_from_utf8()):
+					if file not in files:
+						files.append(file)
 		if not files.is_empty() and files.size() < Catalog.LIMIT:
 			var cat := await _bytes(Catalog.commons_category_url(first, last), false)
 			files.append_array(Catalog.category_files(cat.get_string_from_utf8(), key, last, files))
@@ -128,6 +236,11 @@ func search(source: String, first: String, last: String, hint := "") -> Array:
 			return []
 		var meta := await _bytes(Catalog.commons_url(files), false)
 		return Catalog.commons(meta.get_string_from_utf8(), files)
+	if source == "web":
+		var page := await _bytes(Catalog.bing_url(first, last), false)
+		if stopped:
+			return []
+		return Catalog.bing(page.get_string_from_utf8(), key)
 	if source == "espn":
 		var found := await _bytes(Catalog.espn_url(first, last), false)
 		return Catalog.espn(found.get_string_from_utf8(), key)

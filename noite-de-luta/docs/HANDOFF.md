@@ -1,5 +1,16 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 164 de 19/12/2026 — CagePulse MMA 3.46.0 (versionCode 192) — Fotos mais rápidas, em segundo plano, Google e sem fundo
+
+Pedido do dono (19/12): download de retratos bem mais rápido, mais fontes, buscar com um clique no Google, já remover o fundo, e baixar em segundo plano ("se abre outra janela ele não baixa"). Mesma branch da 3.45.0.
+
+- **Fila em threads** (`RealPhotoFetcher`): 6 threads próprias com a consulta síncrona (`real_photo_request.gd`, `sync`, `_bytes_sync` com HTTPClient, mesmos limites e redirecionamentos revalidados). Antes eram 4 HTTPRequest presos ao laço do Godot: com o app em segundo plano o laço para e a fila parava. O tratamento da foto (rosto, padrão, fundo, gravação) saiu da thread principal. `RealPhotos._changed` volta para a principal por `call_deferred`; `changed_since` e `_versions` passam pela `_img_lock`; `RealPhotos.warm_for_threads` carrega as tabelas preguiçosas antes das threads. A fila tenta antes os endereços diretos já conhecidos de todas as fontes (`_plan`, `direct`) e só depois abre páginas.
+- **Rosto 3x mais rápido**: `PortraitStandard.measure` procura primeiro só janelas grandes (`FaceFinder.find(probe, 0.2)`, depois 0.1). Foto de 512 px: 1,8 s → 0,6 s aqui.
+- **Fontes novas**: Wikidata (P18 do item com descrição de lutador, entra na busca "wiki" quando o verbete em inglês traz menos de 2 fotos) e "Web" (Bing Imagens com filtro de retrato, `Catalog.bing`; só resultado com o sobrenome no título ou na página e, na fila, só com rosto de frente achado; fica por último e fora da modelagem). `Catalog.allowed_web`: https, sem porta e sem endereço da rede local.
+- **Google com um toque** (Fotos online): "Buscar no Google" abre o Google Imagens com o nome; o jogador segura a foto e copia o endereço; ao voltar ao jogo a foto copiada abre sozinha (`NOTIFICATION_APPLICATION_FOCUS_IN`), ou por "Colar link da foto". Aceita link direto, `imgres?imgurl=` e miniatura em base64 (`Catalog.clip_url`).
+- **Fundo removido** (`BackgroundCut`, novo): GrabCut simplificado numa cópia de 128 px a partir do rosto (histogramas de cor de pessoa e fundo, régua de busto, 4 rodadas, só a mancha do rosto, buracos fechados, borda esfumada). Desiste se a área não parecer pessoa ou cortar o rosto. Entra no `PortraitStandard._apply` (download) e no recorte à mão da galeria. Opções › Mundo real › "Tirar o fundo das fotos" (`AppSettings.photo_cutout`, ligado). Fotos já salvas não mudam: baixe de novo para recortar.
+- Testes novos: `tools/photo_sources_test.gd` (no CI, "fontes-fotos": busca da web, Wikidata, endereços proibidos, link do Google e recorte numa figura desenhada). Sem internet aqui: a fila foi conferida sem rede (cancelar para em ~0,2 s, sair com a fila rodando encerra as threads), mas as fontes novas e a velocidade real não foram medidas online.
+
 ## Rodada 163 de 19/12/2026 — CagePulse MMA 3.45.0 (versionCode 191) — Fechamentos no celular, memória e voltar
 
 Pedido do dono (19/12): otimizar, corrigir bugs e fechamentos e melhorar a experiência, e mandar o APK. Branch `claude/project-thread-ntgl42`, sobre a main com a 3.44.0 e o QA194 (PR #240).

@@ -334,6 +334,7 @@ func _real_world(c: VBoxContainer) -> void:
 				refresh())))
 	c.add_child(UIKit.section_header("Mundo real"))
 	c.add_child(UIKit.menu_group(rows))
+	c.add_child(_toggle("Tirar o fundo das fotos", AppSettings.photo_cutout, func(on: bool): AppSettings.photo_cutout = on))
 
 
 ## Fotos de verdade (1.80): baixa no aparelho, do UFC, da PFL e da Wikipédia, e mostra o andamento.

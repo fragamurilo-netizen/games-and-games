@@ -74,7 +74,11 @@ static func measure(img: Image) -> Dictionary:
 		gray.fill(Color(0.5, 0.5, 0.5, 1.0))
 		gray.blend_rect(probe, Rect2i(Vector2i.ZERO, probe.get_size()), Vector2i.ZERO)
 		probe = gray
-	var faces := FaceFinder.find(probe, 0.1)
+	# 3.45: retrato tem rosto grande; procurar primeiro só janelas grandes é ~3x mais rápido (as
+	# janelas pequenas são quase todo o custo). Sem rosto grande, procura os pequenos.
+	var faces := FaceFinder.find(probe, 0.2)
+	if faces.is_empty():
+		faces = FaceFinder.find(probe, 0.1)
 	for f: Dictionary in faces:
 		var r: Rect2 = f.rect
 		# Num recorte, o rosto está no alto da silhueta. Rosto no meio do peito é estampa.
@@ -197,6 +201,8 @@ static func apply(src: Image) -> Image:
 	_lock.unlock()
 	return out
 
+## Tirar o fundo de cena (AppSettings.photo_cutout). Lido sem trava: só muda nas Opções.
+static var cut_scenes := true
 ## Roda na thread dos retratos e na principal.
 static var _made: Array[int] = []
 static var _lock := Mutex.new()
@@ -210,6 +216,9 @@ static func _apply(src: Image) -> Image:
 	if img.detect_alpha() == Image.ALPHA_NONE:
 		img = plain_cutout(img)
 	var m := measure(img)
+	# 3.45: foto de cena (fundo que não é liso) perde o fundo, com o rosto achado como semente.
+	if cut_scenes and not m.is_empty() and m.how == "rosto" and img.detect_alpha() == Image.ALPHA_NONE:
+		img = BackgroundCut.cut(img, m.face)
 	if m.is_empty():
 		if src.get_width() == SIDE and src.get_height() == SIDE:
 			return src
