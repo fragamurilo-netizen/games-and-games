@@ -33,3 +33,9 @@ godot --audio-driver Dummy --resolution 650x360 --script res://tools/fight_quali
 ```
 
 A última sonda alterna 3D e 2D, mede a montagem e registra o número de primitivas enviadas em cada perfil. O tempo de montagem varia com a carga do sistema. A sonda não mede autonomia, temperatura ou taxa sustentada em um celular físico.
+
+### Referência local
+
+Na janela de 650 × 360, usando Mesa llvmpipe e o renderizador Compatibility, os quatro perfis enviaram respectivamente 145.692, 255.194, 454.296 e 618.280 primitivas no quadro observado. O primeiro perfil reduziu a contagem em 76,4% em relação ao último. Alterações nas malhas, nos refletores ou na equipe de transmissão também podem alterar essas contagens.
+
+A sonda de distância verificou 48 lances e 96 reproduções entre 30, 60 e 120 Hz. O ensaio de contato com deslocamento de posição verificou 40 técnicas em 480 casos. A maior distância observada ficou em 0,901 unidade do esqueleto para o limite de 0,93 usado pela sonda.

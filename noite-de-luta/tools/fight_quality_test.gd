@@ -113,7 +113,7 @@ func _bench(level: int) -> void:
 		tri = int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 		check(tri > 0, "geometria enviada")
 	var pixels := v._vp.size
-	print("Perfil %d · %s · %d lugares · %d cópias 2D · %d primitivas · montagem %.1f ms" % [level, pixels, fans, copies, tri, build_us/1000.0])
+	print("Perfil %d · %s · %d lugares · cópias 2D %d · %d primitivas · montagem %.1f ms" % [level, pixels, fans, copies, tri, build_us/1000.0])
 	var other := v.release()
 	root.remove_child(v)
 	v.free()
