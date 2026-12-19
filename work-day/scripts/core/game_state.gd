@@ -96,11 +96,15 @@ func needs_summary() -> String:
 
 # ------------------------------------------------------------------ opções
 
+## A censura com mosaico tem um lugar só: GameOptions (user://work_day_opcoes.cfg). O menu
+## principal e o painel de estrutura mexem na mesma opção.
 func censor_on() -> bool:
-	return bool(settings.get("censura_mosaico", false))
+	return GameOptions.censura()
 
 
 func set_setting(k: String, v: Variant) -> void:
+	if k == "censura_mosaico":
+		GameOptions.set_value("censura", bool(v))
 	settings[k] = v
 	save_settings()
 	settings_changed.emit()

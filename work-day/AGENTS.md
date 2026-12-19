@@ -32,7 +32,7 @@ O documento de design está em `docs/GDD.md`; leia antes de mudar regra de jogo.
   editor de funcionários; as edições ficam em `user://work_day_npcs.json` por empresa (`scripts/sim/npc_store.gd`).
 - `scripts/ai/` e `data/ia/`: cérebro e fala dos NPCs (conversa livre, rotina, reação ao chefe,
   iniciativas, tarefas, entrevista, demissão, romance). Explicado em `docs/IA_NPCS.md`.
-- `scripts/fx/`: censura e corte de cena reutilizáveis (`CensorMosaic`, `SceneCut`) e as opções do jogador
+- `scripts/fx/`: censura e corte de cena reutilizáveis (`CensorMosaic`, `FadeCut`; o corte usado no jogo é `scripts/ui/scene_cut.gd`) e as opções do jogador
   (`GameOptions`, com a "Censura com mosaico" do menu). O estilo visual e as opções de personagens prontos
   (com licença de cada uma) estão em `docs/ESTILO_VISUAL.md`; foto dos efeitos com `--tool=fx_shot`.
 - Vida pessoal, conhecidos, manias e objetos de mesa vêm de `data/detalhes.json` (gerado por

@@ -1,8 +1,8 @@
-class_name SceneCut
+class_name FadeCut
 extends CanvasLayer
 ## Corte de cena: escurece a tela, mostra uma linha curta ("Mais tarde...") e volta. Serve para os
 ## momentos íntimos (o casal some atrás da porta; nada é mostrado) e para pular tempo.
-##   var cut := SceneCut.play(self, "Mais tarde...")
+##   var cut := FadeCut.play(self, "Mais tarde...")
 ##   await cut.dark          # tela preta: hora de mover gente, trocar pose, avançar relógio
 ##   await cut.finished
 ## Usa tempo real (não para com o jogo pausado nem acelera com a velocidade).
@@ -18,8 +18,8 @@ var _rect: ColorRect
 var _label: Label
 
 
-static func play(parent: Node, line := "", hold_s := 1.4) -> SceneCut:
-	var c := SceneCut.new()
+static func play(parent: Node, line := "", hold_s := 1.4) -> FadeCut:
+	var c := FadeCut.new()
 	c.text = line
 	c.hold = hold_s
 	parent.add_child(c)

@@ -71,7 +71,7 @@ func _ready() -> void:
 	GameOptions._load().set_value("jogo", "censura", was)
 	mos.force_visible = true
 	mos._refresh()
-	var cut := SceneCut.play(self, "Mais tarde...", 1.0)
+	var cut := FadeCut.play(self, "Mais tarde...", 1.0)
 	await cut.dark
 	await get_tree().create_timer(0.5).timeout
 	_save(args["out"], "corte_de_cena")
