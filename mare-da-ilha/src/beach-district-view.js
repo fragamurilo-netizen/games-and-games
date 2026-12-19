@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {DISTRICT_ROADS,DISTRICT_PLACES,districtSolidAt,districtRoadDistance} from './beach-district.js';
+import {DISTRICT_ROADS,DISTRICT_PLACES,SHAPING_BAY,districtSolidAt,districtRoadDistance} from './beach-district.js';
 
 // The original bay is rendered on a 2 m triangular lattice, not a continuous surface.
 // Sample the visible triangle for ribbons only, while locomotion keeps the real terrainHeight.
@@ -67,6 +67,22 @@ export function createBeachDistrictView(height){
     for(let i=0;i<3;i++){const g=new T.CapsuleGeometry(.23,1.46,4,10);g.scale(1,1,.21);add(g,[board,chalk,tile][i],x-2.92+i*.49,y+.97,36.63,.11,-.35,-.14);}
     // Paper ledger on the open service counter; the player can reach the counter from the lane.
     box(chalk,shelfX-.2,y+.93,shelfZ,.27,.018,.19);box(brass,shelfX-.03,y+.95,shelfZ+.1,.02,.021,.18,0,-.24);
+  }
+  // A dry shaping bench outside the west wall: tiled end, trestles, blank and masking tape.
+  // No ceiling over the access aisle: rear camera, rival routes and night pickup remain unobstructed.
+  {
+    const {x,z}=SHAPING_BAY.table, y=height(x,z)+.12;
+    for(const u of [-.87,.87]){
+      box(timber,x+u,y+.44,z-.2,.12,.95,.13,0,0,.09);
+      box(timber,x+u,y+.44,z+.2,.12,.95,.13,0,0,-.09);
+    }
+    box(timber,x,y+.43,z,1.84,.10,.09);box(frame,x,y+.91,z,2.5,.11,.75);
+    const blank=new T.SphereGeometry(1,16,8);blank.scale(1.03,.047,.21);add(blank,chalk,x-.12,y+1.025,z);
+    box(brass,x-.12,y+1.07,z,1.71,.012,.020);
+    add(new T.TorusGeometry(.065,.019,6,12),tile,x+1.06,y+.99,z+.11,Math.PI/2);
+    for(const u of [-1.1,1.1])post(frame,x+u,z-.32,1.90,.08);
+    box(timber,x,y+1.64,z-.33,2.31,.55,.10);
+    sign(x,y+1.64,z-.268,2.25,'Bancada de cor','ACABAMENTO · 1 KIT / PRANCHA','#3b7374');
   }
   // Viveiro: open shade frame over raised beds, with its own access and no fake door.
   {

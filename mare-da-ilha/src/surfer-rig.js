@@ -106,5 +106,6 @@ export function createSurferRig(profile={}){
   root.updateMatrixWorld(true);bake();
   root.userData.animation={phase:current.phase,mode:s.mode,boardVisible:hull.visible,bodyVisible:body.visible,popDuration:.82};
  }
- return{root,update,setQuality(q){quality=q;details.forEach(o=>o.visible=q!=='leve');},getPose(){return current?structuredClone(current):null;},getStats(){let triangles=0,vertices=0;for(const b of batches){triangles+=(b.g.index?.count||0)/3;vertices+=b.g.attributes.position.count;}return{draws:batches.length+(leash.visible?1:0),triangles,vertices,phase:current?.phase,quality};},dispose(){root.removeFromParent();resources.forEach(r=>r.dispose());materials.forEach(m=>m.dispose());}};
+ let lastFinish=null;
+ return{root,update,setFinish(f){if(lastFinish===f)return;lastFinish=f;ivory.color.set(f?.deck||profile.board||'#ede9d9');rail.color.set(f?.stripe||'#d3663c');},setQuality(q){quality=q;details.forEach(o=>o.visible=q!=='leve');},getPose(){return current?structuredClone(current):null;},getStats(){let triangles=0,vertices=0;for(const b of batches){triangles+=(b.g.index?.count||0)/3;vertices+=b.g.attributes.position.count;}return{boardDeck:ivory.color.getHexString(),boardStripe:rail.color.getHexString(),draws:batches.length+(leash.visible?1:0),triangles,vertices,phase:current?.phase,quality};},dispose(){root.removeFromParent();resources.forEach(r=>r.dispose());materials.forEach(m=>m.dispose());}};
 }

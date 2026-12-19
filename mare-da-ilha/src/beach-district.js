@@ -9,10 +9,13 @@ export const DISTRICT_PLACES=Object.freeze({
   nursery:Object.freeze({id:'viveiro',label:'Viveiro de Restinga',point:point(-58,51),plot:lot(-62,48.6,6.3,5),radius:2.5}),
   lookout:Object.freeze({id:'vigia',label:'Mirante da Vigia',point:point(-74,62.5),plot:lot(-77.5,61,5.4,4.6),radius:2.5})
 });
+// A public-sided shaping bay, reached via the west side of the workshop, not the cash counter.
+export const SHAPING_BAY=Object.freeze({point:point(-51.5,36.2),table:point(-51.5,35),radius:1.15});
 export const DISTRICT_ROADS=Object.freeze([
   Object.freeze({id:'beco',width:2.15,points:Object.freeze([[-27,24.6],[-32,21],[-36,21],[-39,28],[-39.7,37.5],[-46,39],[-51,43],[-56,47],[-58,51],[-63,54],[-68,57],[-73,59],[-74,62.5],[-76,67],[-77,73],[-72,78],[-65,82]].map(p=>point(...p)))}),
   Object.freeze({id:'desvio-mirante',width:1.15,points:Object.freeze([[-74,62.5],[-77,62.6],[-79.1,62.1]].map(p=>point(...p)))}),
-  Object.freeze({id:'acesso-deposito',width:1.35,points:Object.freeze([[-76,67],[-71,65],[-68,64.8],[-65,65]].map(p=>point(...p)))})
+  Object.freeze({id:'acesso-deposito',width:1.35,points:Object.freeze([[-76,67],[-71,65],[-68,64.8],[-65,65]].map(p=>point(...p)))}),
+  Object.freeze({id:'acesso-bancada',width:.87,points:Object.freeze([[-47,39],[-50,38.7],[-51.5,37.7],[-51.5,36.2]].map(p=>point(...p)))})
 ]);
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 function segmentDistance(x,z,a,b){const dx=b.x-a.x,dz=b.z-a.z,k=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz)));return Math.hypot(x-a.x-k*dx,z-a.z-k*dz);}
@@ -22,7 +25,7 @@ export function districtPathAt(x,z){return nearDistrict(x,z)&&DISTRICT_ROADS.som
 export function districtReserveAt(x,z){return nearDistrict(x,z)&&(DISTRICT_ROADS.some(r=>districtRoadDistance(x,z,r)<r.width+2)||Object.values(DISTRICT_PLACES).some(p=>x>p.plot.minX-2&&x<p.plot.maxX+2&&z>p.plot.minZ-2&&z<p.plot.maxZ+2));}
 // Only solid walls/furniture. All doors, the nursery entry and lookout walkway stay open.
 export const DISTRICT_COLLIDERS=Object.freeze([
-  lot(-46,34.1,7.35,4.85),lot(-48.65,37.1,.45,.45),lot(-43.35,37.1,.45,.45),
+  lot(SHAPING_BAY.table.x,SHAPING_BAY.table.z,2.5,.75),lot(-46,34.1,7.35,4.85),lot(-48.65,37.1,.45,.45),lot(-43.35,37.1,.45,.45),
   lot(-63.38,47.8,.45,2.35),lot(-62.22,47.8,.45,2.35),lot(-61.05,47.8,.45,2.35),
   lot(-64.95,48.8,.26,4.6),lot(-62,46.2,5.9,.26),lot(-59.05,47.2,.26,2.1),
   lot(-79.85,61.05,.26,3),lot(-78.1,59.55,3.5,.26),lot(-78.15,61.1,.85,.45)

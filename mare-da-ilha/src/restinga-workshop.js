@@ -1,17 +1,29 @@
-import { DISTRICT_PLACES } from './beach-district.js';
+import { DISTRICT_PLACES, SHAPING_BAY } from './beach-district.js';
 
 // A local service, never a modifier of surfing physics, judging or rewards.
 export const WORKSHOP = Object.freeze({ price:30, opens:480, closes:1140, preparation:12, radius:2.6 });
+export const FINISHES=Object.freeze({
+ enseada:Object.freeze({name:'Enseada',deck:'#326e77',stripe:'#e9e0bf'}),
+ goiaba:Object.freeze({name:'Goiaba',deck:'#bc604e',stripe:'#412d41'}),
+ duna:Object.freeze({name:'Duna',deck:'#d8b77e',stripe:'#335461'})
+});
 const counter=DISTRICT_PLACES.workshop.point;
 const validInt=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e9;
 const validTime=n=>Number.isFinite(n)&&n>=0&&n<=1e9;
 export const createWorkshop=()=>({sequence:0,lastServiceDay:0,order:null,kits:0,history:[]});
 export function workshopOpen(actor){const m=actor?.dayClock?.minuteOfDay;return Number.isFinite(m)&&m>=WORKSHOP.opens&&m<WORKSHOP.closes;}
-export function atWorkshop(s,actor,heatRunning=false){
- return actor?.mode==='walk'&&!actor.vehicle&&!actor.paused&&!s.atHome&&!s.activity&&!s.job&&!heatRunning&&Number.isFinite(actor.x)&&Number.isFinite(actor.z)&&Math.hypot(actor.x-counter.x,actor.z-counter.z)<=WORKSHOP.radius;
+function atStation(s,actor,heatRunning,point,radius){
+ return actor?.mode==='walk'&&!actor.vehicle&&!actor.paused&&!s.atHome&&!s.activity&&!s.job&&!heatRunning&&Number.isFinite(actor.x)&&Number.isFinite(actor.z)&&Math.hypot(actor.x-point.x,actor.z-point.z)<=radius;
 }
+export const atWorkshop=(s,a,h=false)=>atStation(s,a,h,counter,WORKSHOP.radius);
+export const atShapingBay=(s,a,h=false)=>atStation(s,a,h,SHAPING_BAY.point,SHAPING_BAY.radius);
 export function workshopReady(s){return !!s.workshop.order&&s.clock>=s.workshop.order.readyAt;}
 export function getWorkshopActions(s,actor,heatRunning=false){
+ if(atShapingBay(s,actor,heatRunning)){
+  const {kits,sequence,finish}=s.workshop;
+  if(!workshopOpen(actor)||!kits)return [{id:'workshop:bench-info',label:'Ler placa da bancada de acabamento'}];
+  return Object.entries(FINISHES).filter(([key])=>key!==finish?.key).map(([key,f])=>({id:`workshop:paint:${sequence}:${kits}:${key}`,label:f.name,swatch:f.deck}));
+ }
  if(!atWorkshop(s,actor,heatRunning))return[];
  const w=s.workshop,o=w.order;
  if(o)return workshopReady(s)?[{id:`workshop:collect:${o.id}`,label:'Retirar kit e ficha de revisão · balcão externo 24h'}]:[{id:'workshop:status',label:'Consultar revisão em preparo'}];
@@ -26,8 +38,9 @@ export function getWorkshopActions(s,actor,heatRunning=false){
 }
 export function getWorkshopStatus(s,actor){
  const w=s.workshop,o=w.order;
- if(o)return workshopReady(s)?`Revisão ${o.id.split(':')[1]} pronta. Kit e ficha na balcão externo, inclusive depois das 19h. Nenhum bônus de competição.`:`Revisão em preparo: ${Math.ceil(Math.max(0,o.readyAt-s.clock))} s. Pode sair e surfar; a prancha não fica retida.`;
- if(w.history.length){const r=w.history[0];return`Revisão nº ${r.sequence} · dia ${r.day} · R$ ${r.price} pagos. Kit de conservação no inventário: ${w.kits}. Sem alteração de desempenho ou notas.`;}
+ if(atShapingBay(s,actor))return `Bancada de acabamento · ${workshopOpen(actor)?'aberta':'fechada'} · 08h–19h. ${w.finish?'Prancha: '+FINISHES[w.finish.key].name+'. ':''}Kits: ${w.kits}. ${!workshopOpen(actor)?'Volte às 08h para aplicar a cor. Retirada de kit no balcão externo: 24h.':w.kits?'Escolha a cor: 1 kit por aplicação.':'Retire um kit no balcão da oficina.'}`;
+ if(o)return workshopReady(s)?`Revisão ${o.id.split(':')[1]} pronta. Kit e ficha no balcão externo, inclusive depois das 19h. Nenhum bônus de competição.`:`Revisão em preparo: ${Math.ceil(Math.max(0,o.readyAt-s.clock))} s. Pode sair e surfar; a prancha não fica retida.`;
+ if(w.history.length){const r=w.history[0];return`Revisão nº ${r.sequence} · dia ${r.day} · R$ ${r.price} pagos. Kit de conservação no inventário: ${w.kits}. Use o kit na bancada à esquerda da oficina, das 08h às 19h.`;}
  return `${workshopOpen(actor)?'Atendimento aberto':'Atendimento fechado'} · 08h–19h. Revisão visual e kit de conservação: R$ ${WORKSHOP.price}. Retirada externa 24h. Sem vantagens na Copa.`;
 }
 export function interactWorkshop(s,id,actor,heatRunning=false){
@@ -35,6 +48,13 @@ export function interactWorkshop(s,id,actor,heatRunning=false){
  const fail=message=>({ok:false,message});
  if(!getWorkshopActions(s,actor,heatRunning).some(a=>a.id===id))return fail('Ação indisponível. Volte a pé ao balcão e confira o horário ou sua encomenda.');
  const w=s.workshop;
+ if(id==='workshop:bench-info')return {ok:true,message:getWorkshopStatus(s,actor)};
+ if(id.startsWith('workshop:paint:')){
+  if(['corrupt','unsupported'].includes(s.loadStatus))return fail('Não foi possível validar seu save. Seu kit não foi usado.');
+  const key=id.split(':')[4];w.kits--;w.finish={key,sequence:w.sequence,day:s.day};s.revision++;
+  s.notice=`Acabamento ${FINISHES[key].name} aplicado à sua prancha. 1 kit usado. A prancha mantém a física original.`;
+  return {ok:true,message:s.notice,effect:{type:'workshop-save'}};
+ }
  if(id==='workshop:status')return{ok:true,message:getWorkshopStatus(s,actor)};
  if(id==='workshop:quote'){
   s.workshopQuote={day:s.day,sequence:w.sequence+1,expiresAt:s.clock+30};
@@ -48,7 +68,7 @@ export function interactWorkshop(s,id,actor,heatRunning=false){
   w.sequence=sequence;w.lastServiceDay=s.day;
   w.order={id:`oficina:${sequence}`,sequence,day:s.day,price:WORKSHOP.price,createdAt:s.clock,readyAt:s.clock+WORKSHOP.preparation};
   s.wallet-=WORKSHOP.price;s.workshopQuote=null;s.revision++;
-  s.notice=`Revisão nº ${sequence} paga: R$ ${WORKSHOP.price}. Seu kit ficará na balcão externo. A prancha continua disponível para surfar.`;
+  s.notice=`Revisão nº ${sequence} paga: R$ ${WORKSHOP.price}. Seu kit ficará no balcão externo. A prancha continua disponível para surfar.`;
   return{ok:true,message:s.notice,effect:{type:'workshop-save'}};
  }
  if(id.startsWith('workshop:collect:')){
@@ -71,6 +91,8 @@ export function restoreWorkshop(p,day,clock){
  const seen=new Set();
  w.history=(Array.isArray(p.history)?p.history:[]).map(o=>row(o,true)).filter(o=>{if(!o||seen.has(o.id))return false;seen.add(o.id);return true;}).sort((a,b)=>b.sequence-a.sequence).slice(0,12);
  const pending=row(p.order);if(pending&&pending.sequence===w.sequence&&!seen.has(pending.id))w.order=pending;
+ const f=p.finish;
+ if(f&&typeof f.key==='string'&&Object.hasOwn(FINISHES,f.key)&&validInt(f.sequence)&&f.sequence>0&&f.sequence<=w.sequence&&validInt(f.day)&&f.day>=1&&f.day<=day)w.finish={key:f.key,sequence:f.sequence,day:f.day};
  w.lastServiceDay=Math.max(w.lastServiceDay,w.order?.day||0,...w.history.map(r=>r.day));
  return w;
 }

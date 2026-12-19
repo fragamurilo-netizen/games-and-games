@@ -1,5 +1,6 @@
 import { DISTRICT_NAME, DISTRICT_PLACES, DISTRICT_ROADS } from './beach-district.js';
 import './style.css';
+import { FINISHES } from './restinga-workshop.js';
 import { createScene } from './scene.js';
 import { createState, STEP, step, resetToShore, retryAtLineup, hintFor, placeOnFoot } from './simulation.js';
 import { createInput } from './input.js';
@@ -174,7 +175,7 @@ try{
  state.vehicle=mobility.active;
  trailElapsed+=STEP;if(trailElapsed>.04){updateSandTrails(trails,state,sampleTerrain,trailElapsed);trailElapsed=0;}
  tickLife(STEP);stepIslandCrowd(crowd,{time:state.time,dt:STEP,dayOffset:state.dayOffset,player:state,canOccupy:(x,z)=>!blocked(x,z),cupBodies:running?h.bodies:null});accumulator-=STEP;}}else{state.time+=dt;}sound.update(state);}
-  lifeScene.update(life,state);mobilityVisuals.update(mobility,state,trails);crowdView.update(crowd);view.update(state,dt,!started);uiTime+=dt;if(uiTime>.08){updateUI();uiTime=0;}
+  view.setBoardFinish(FINISHES[life.workshop.finish?.key]??null);lifeScene.update(life,state);mobilityVisuals.update(mobility,state,trails);crowdView.update(crowd);view.update(state,dt,!started);uiTime+=dt;if(uiTime>.08){updateUI();uiTime=0;}
  });
  updateUI();
 }catch(e){console.error(e);$('error-text').textContent='Não foi possível iniciar a renderização. Use um navegador atualizado com aceleração gráfica. O modo de compatibilidade precisa de WebGL2. Detalhe: '+e.message;show('fatal',true);$('backend').textContent='RENDERIZAÇÃO INDISPONÍVEL';}

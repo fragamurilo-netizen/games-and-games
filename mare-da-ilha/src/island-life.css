@@ -5,3 +5,9 @@
 @media(pointer:coarse) and (max-height:600px){.island-life,.island-life.in-water.cup-on{max-height:clamp(104px,calc(100dvh - 303px),280px)}#mobility{right:18px;bottom:200px}}
 
 .workshop-status{border-left:2px solid #e7c27c;padding:5px 8px;color:#f0dfb9;font-size:10px}.workshop-status[hidden]{display:none}
+
+.island-life.at-bench .life-objective,.island-life.at-bench .life-records,.island-life.at-bench .life-actions kbd{display:none}
+.island-life.at-bench .life-actions:has(.paint-swatch){grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.island-life.at-bench .paint-swatch{padding:5px 2px;min-height:44px;border-top:5px solid var(--swatch);background:#183c45;color:#f6f0de;text-align:center;justify-content:center}
+.island-life.at-bench .paint-swatch:focus-visible{outline:2px solid #f5dc99;outline-offset:-3px}
+.island-life.at-bench .workshop-status{margin:4px 0;padding:2px 5px}
