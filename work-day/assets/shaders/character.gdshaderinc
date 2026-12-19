@@ -181,7 +181,8 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		vec3 iris = c;
 		float ang = atan(uv.y, uv.x + 1e-6);
 		float fib = vnoise(vec2(ang * 9.0, r * 30.0));
-		iris *= 0.75 + 0.5 * fib;
+		float spoke = vnoise(vec2(ang * 28.0 + fib, r * 5.0));
+		iris *= 0.66 + 0.4 * fib + 0.31 * spoke;
 		iris = mix(iris * 1.25, iris * 0.6, smoothstep(0.15, 0.48, r));
 		// esclera não é branca pura: creme, mais escura e rosada nos cantos
 		vec3 sclera = mix(vec3(0.6, 0.56, 0.51), vec3(0.5, 0.38, 0.34), smoothstep(0.55, 1.05, r)) * (0.95 + 0.08 * vnoise(uv * 40.0));
@@ -191,12 +192,12 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		// Anel limbar no limite da íris, filtrado quando o olho ocupa poucos pixels.
 		float limbus = smoothstep(0.355 - aa, 0.445 + aa, r) * ir;
 		col *= 1.0 - 0.72 * limbus * (1.0 - smoothstep(0.12, 0.5, aa));
-		col = mix(col, vec3(0.015), pu);
+		col = mix(col, vec3(0.005, 0.004, 0.006), pu);
 		// sombra da pálpebra de cima sobre o globo
-		col *= 1.0 - 0.45 * smoothstep(0.1, 0.6, uv.y);
+		col *= 1.0 - 0.56 * smoothstep(0.015, 0.48, uv.y);
 		c = col;
 		// Córnea mais lisa que a esclera; evita um globo inteiro com brilho de vidro.
-		rough = mix(0.26, 0.12, ir);
+		rough = mix(0.31, 0.13, ir);
 		spec = 0.5;
 	} else if (m == 6) {
 		rough = 0.3;
@@ -513,6 +514,64 @@ vec3 pattern(int id, vec2 uv, float scale, vec3 a, vec3 b, float fw) {
 	return mix(a, mix(b, a * 0.6, step(r, 0.05)), k * fd(180.0 / scale, fw));
 }
 
+// Coordenadas em metros, na malha de repouso em torno do ponto entre
+// os olhos. As marcas acompanham a expressão e o movimento da mandíbula.
+// Para o corpo MakeHuman, face_a guarda distância do olho, altura e meia
+// largura da boca e idade, face_g guarda cor do cabelo e semente individual.
+void skin_zones(vec4 local, vec4 mask, float px, inout vec3 c, inout float rough, inout float spec, inout float h) {
+	vec2 p = vec2(abs(local.x), local.y);
+	float face = clamp(mask.b, 0.0, 1.0);
+	float age = face_a.w;
+	float seed = face_g.a;
+	vec2 eye = p - vec2(face_a.x, -0.002);
+	float lid = clamp(mask.a, 0.0, 1.0);
+	float socket = (1.0 - smoothstep(0.008, 0.025, length(eye * vec2(0.78, 1.1)))) * face;
+	float bag = (1.0 - smoothstep(0.002, 0.009, abs(eye.y + 0.011 - eye.x * eye.x * 13.0))) * socket;
+	float blush = (1.0 - smoothstep(0.008, 0.033, length(p - vec2(face_a.x + 0.01, -0.029)))) * face;
+	float nose = (1.0 - smoothstep(0.003, 0.016, p.x)) * smoothstep(-0.056, -0.038, p.y) * (1.0 - smoothstep(0.017, 0.038, p.y)) * face;
+	float brow = clamp(local.w, 0.0, 1.0);
+	float lip = smoothstep(0.12, 0.92, mask.g);
+	float lower_lip = 1.0 - smoothstep(face_a.y - 0.004, face_a.y + 0.003, p.y);
+	// Distribuição de sangue e oleosidade, com sombra suave na órbita.
+	c *= vec3(1.0) - vec3(0.14, 0.2, 0.18) * socket - vec3(0.09, 0.12, 0.08) * bag * (0.45 + age);
+	c *= 1.0 - 0.26 * lid - 0.22 * brow;
+	c *= vec3(1.0) + vec3(0.069, -0.087, -0.062) * (blush * (0.68 + 0.62 * seed) + nose * 0.48);
+	c *= 1.0 - 0.14 * lip * (1.0 - lower_lip);
+	rough = clamp(rough + 0.08 * blush + 0.045 * age - 0.115 * nose, 0.37, 0.79);
+	rough = mix(rough, 0.49 - 0.13 * lower_lip, lip);
+	spec = mix(spec, 0.43, lip);
+	// Pinta e sardas variam por pessoa. Some antes de ficar subpixel.
+	float fine = 1.0 - smoothstep(0.0007, 0.0032, px);
+	if (face * fine > 0.001) {
+		vec2 cell = local.xy * 195.0 + seed * 14.0;
+		vec2 tile = floor(cell);
+		vec2 center = vec2(hash12(tile), hash12(tile + 1.33)) * 0.66 + 0.17;
+		float spot = 1.0 - smoothstep(0.045, 0.16, length(fract(cell) - center));
+		float freckles = step(0.72, hash12(tile + seed)) * spot * fine * (blush + 0.45 * nose);
+		c *= vec3(1.0) - vec3(0.32, 0.45, 0.52) * freckles * smoothstep(0.22, 0.69, seed);
+		// Pequenas rugas de expressão laterais nos rostos maduros.
+		float outer = smoothstep(0.01, 0.017, eye.x) * (1.0 - smoothstep(0.018, 0.033, eye.x));
+		float crease = abs(eye.y + (0.34 + seed * 0.1) * eye.x - 0.003);
+		float line = (1.0 - smoothstep(0.00025, 0.001, crease)) * outer * age * fine;
+		c *= 1.0 - line * 0.23;
+		h -= line * 0.029;
+	}
+	float beard = clamp(mask.r, 0.0, 1.0);
+	if (beard > 0.001) {
+		float direction = (local.y - face_a.y) / max(face_a.z, 0.012);
+		vec2 tangent_uv = vec2(local.x * (1.0 + 0.17 * clamp(direction, -1.0, 1.0)), local.y);
+		float lock = vnoise(tangent_uv * vec2(490.0, 165.0) + seed);
+		float grain = mix(0.5, lock, fine);
+		float depth = smoothstep(0.04, 1.04, beard + (grain - 0.5) * 0.47);
+		vec3 color = pow(face_g.rgb * 0.92, vec3(2.2)) + vec3(0.009, 0.006, 0.004);
+		color *= 0.61 + 0.91 * grain;
+		c = mix(c, color, 0.94 * depth);
+		h += (grain - 0.5) * 0.058 * beard;
+		rough = mix(rough, 0.76, beard);
+		spec = mix(spec, 0.23, beard);
+	}
+}
+
 void fragment() {
 	// cor do vértice vem em sRGB (paletas do JSON): converte para linear
 	vec3 c = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
@@ -524,6 +583,7 @@ void fragment() {
 	vec3 vdy = dFdy(VERTEX);
 	int m = mid == 10 ? 0 : mid;
 	float hpx = length(fwidth(lt.xyz));
+	float face_px = length(fwidth(lb.xyz));
 	float edge = 1.0;
 	bool shell = (lay & 512) != 0;
 	if (shell) {
@@ -605,15 +665,13 @@ void fragment() {
 		c *= mix(vec3(1.0), ratio, skin_detail_k);
 		h += (sd.a - 0.5) * 0.55 * fade;
 		rough += (0.5 - sd.a) * 0.25 * fade;
-		// CUSTOM0.rg acompanha a expressão. Lábio úmido, pelo mais difuso que a pele.
-		float beard = clamp(lt.r, 0.0, 1.0);
-		float lip = smoothstep(0.1, 0.85, lt.g);
-		if (beard > 0.001) {
-			vec4 hair = dtx(tex_cabelo, puv, vec2(0.012, 0.019), pdx, pdy);
-			apply_tx(hair, 0.42 * beard, 0.36 * beard, 0.24 * beard, c, dn);
+		if (lt.b + lt.r > 0.001 && face_px < 0.02) {
+			skin_zones(lb, lt, face_px, c, rough, spec, h);
+			if (lt.r > 0.001) {
+				vec4 hair = dtx(tex_cabelo, puv, vec2(0.02, 0.035), pdx, pdy);
+				apply_tx(hair, 0.32 * lt.r, 0.39 * lt.r, 0.17 * lt.r, c, dn);
+			}
 		}
-		rough = mix(mix(rough, 0.37, lip), 0.81, beard);
-		spec = mix(mix(spec, 0.46, lip), 0.24, beard);
 	}
 	if ((lay & 2048) != 0 && m == 7) {
 		// CUSTOM1.g = acabamento; b = x em repouso e a = direção frontal.
@@ -642,6 +700,15 @@ void fragment() {
 	dn *= 1.0 - smoothstep(0.0015, 0.014, fw);
 	if (mid == 10) {
 		face_paint(lt.xyz, hpx, c, rough, spec, h);
+	}
+	if (m == 5) {
+		// Reflexo da janela na superfície da córnea. A posição depende
+		// da curvatura e da visão, enquanto a íris acompanha o olhar.
+		vec2 reflection = reflect(-VIEW, NORMAL).xy;
+		float glint = length((reflection - vec2(-0.32, 0.26)) * vec2(0.88, 1.25));
+		float filter_width = clamp(fw * 0.46, 0.02, 0.18);
+		float highlight = 1.0 - smoothstep(0.105 - filter_width, 0.105 + filter_width, glint);
+		EMISSION = vec3(0.86, 0.93, 1.0) * highlight * (1.0 - smoothstep(0.1, 0.36, fw));
 	}
 	if (m == 6) {
 		METALLIC = 0.8;

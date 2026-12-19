@@ -44,6 +44,7 @@ static var _parts: Dictionary = {}
 static var _joints: Dictionary = {}
 static var _vref: Dictionary = {}
 static var _masks: Dictionary = {}
+static var _lip_indices := PackedInt32Array()
 static var _tindex: Dictionary = {}
 static var _tbuf := PackedByteArray()
 static var _tcache: Dictionary = {}
@@ -128,6 +129,10 @@ static func _load() -> bool:
 	_vref = mesh.get("vertices_ref", {})
 	for k: String in mesh.get("mascaras", {}):
 		_masks[k] = PackedFloat32Array(mesh["mascaras"][k])
+	var lips: PackedFloat32Array = _masks.get("labios", PackedFloat32Array())
+	for i in lips.size():
+		if lips[i] > 0.4:
+			_lip_indices.append(_parts.pele.v[i])
 	_cards = _read_json(DIR + "cartoes.json")
 	_clothes = _read_json(DIR + "roupas.json")
 	_tindex = _read_json(DIR + "alvos.json")
@@ -420,10 +425,19 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	for name: String in _joints:
 		J[name] = _joint(P, name)
 	_repose(P, J)
-	# "joint-mouth" do MakeHuman é o pivô da mandíbula; a boca de verdade fica entre os cantos
-	var cl: int = _vref.get("risorius03.L.tail", -1)
-	var cr: int = _vref.get("risorius03.R.tail", -1)
-	J["mouth_c"] = (P[cl] + P[cr]) * 0.5 if cl >= 0 and cr >= 0 else (J["mouth"] as Vector3) - Vector3(0, 0.035, 0)
+	# O risório marca a bochecha. Mede a boca no contorno real dos lábios
+	# deformados pelos genes, preservando o pivô da mandíbula e os 60 ossos.
+	var lip_bounds := AABB()
+	if not _lip_indices.is_empty():
+		lip_bounds.position = P[_lip_indices[0]]
+		for i in _lip_indices:
+			lip_bounds = lip_bounds.expand(P[i])
+	J["mouth_c"] = lip_bounds.get_center() if lip_bounds.has_volume() else (J.mouth as Vector3) - Vector3.UP * 0.035
+	J["mouth_width"] = maxf(0.018, lip_bounds.size.x * 0.5)
+	J["eye_center"] = ((J["l-eye"] as Vector3) + (J["r-eye"] as Vector3)) * 0.5
+	J["brow_width"] = float(j.f.get("sobrancelha_grossa", 0.0))
+	J["hair_style"] = lk.hair_style
+	J["part_side"] = 1.0 if int(lk.badge_code) % 2 else -1.0
 	var g := _skeleton(J, P)
 	_fill_j(j, J, g, P)
 	# normais por vértice do MakeHuman (as costuras de UV não quebram a normal)
@@ -440,7 +454,7 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	var cover := _coverage(P, J, j, fit_shell, lk)
 	cover["lining"] = (fit_shell["bottom"] as Dictionary).has("saia") or (fit_shell["top"] as Dictionary).has("saia")
 	cover["hide_base"] = _hidden_base(P, j, plan)
-	_skin(ob, P, N, j, lk, cover, J["mouth_c"])
+	_skin(ob, P, N, j, lk, cover, J)
 	_eyes(ob, P, J, lk)
 	_mouth_parts(ob, P)
 	var NT := _normals(P, ["justa"])
@@ -490,6 +504,14 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 		var age := float(p.get("idade", 30))
 		var band := 0 if age < 36.0 else (1 if age < 56.0 else 2)
 		face["skin_layer"] = float(band * 2 + (1 if str(p.get("sexo", "f")) == "m" else 0))
+		# Os mesmos parâmetros de instância do corpo procedural. A íris e a
+		# barba acompanham a cor e o formato que a pessoa tem no editor.
+		var hair: Color = lk.hair
+		if lk.beard == "bigode":
+			hair = hair.darkened(0.25)
+		var seed_v := float(lk.badge_code) / 2048.0
+		face["face_a"] = Vector4(absf(J["l-eye"].x), J.mouth_c.y - J.eye_center.y, J.mouth_width, smoothstep(24.0, 68.0, age))
+		face["face_g"] = Vector4(hair.r, hair.g, hair.b, seed_v)
 	return {"surfaces": surfaces, "j": j, "face": face, "bones": g}
 
 
@@ -536,16 +558,23 @@ static func card_material(name: String) -> ShaderMaterial:
 			m.set_shader_parameter("alpha_cut", 0.3)
 			m.set_shader_parameter("aniso", 0.0)
 		elif name.begins_with("sobrancelha"):
-			m.set_shader_parameter("alpha_cut", 0.35)
+			m.set_shader_parameter("alpha_cut", 0.23)
 			m.set_shader_parameter("aniso", 0.2)
 			m.set_shader_parameter("base_spec", 0.2)
 		else:
 			# cabelo: corte mais alto (mechas mais finas) e as pontas numa segunda passada macia
-			m.set_shader_parameter("alpha_cut", 0.5)
+			m.set_shader_parameter("alpha_cut", 0.45)
 			var soft := ShaderMaterial.new()
 			soft.shader = load("res://assets/shaders/character_cards_soft.gdshader")
 			soft.set_shader_parameter("tex", m.get_shader_parameter("tex"))
-			soft.set_shader_parameter("alpha_cut", 0.5)
+			soft.set_shader_parameter("alpha_cut", 0.45)
+			var curly := name == "afro01"
+			for material: ShaderMaterial in [m, soft]:
+				material.set_shader_parameter("is_hair", true)
+				material.set_shader_parameter("base_rough", 0.76 if curly else 0.64)
+				material.set_shader_parameter("aniso", 0.14 if curly else 0.46)
+				material.set_shader_parameter("base_spec", 0.19 if curly else 0.23)
+				material.set_shader_parameter("strand_map", HumanBuilder._tex_cache.get("cachos" if curly else "cabelo"))
 			m.next_pass = soft
 		_card_mats[name] = m
 	return _card_mats[name]
@@ -673,7 +702,7 @@ static func _card_list(p: Dictionary, lk: Dictionary) -> Array:
 		if _cards.has(pick):
 			out.append([pick, hair])
 	var thin := str(p.get("sexo", "")) == "f"
-	out.append(["sobrancelha_fina" if thin else "sobrancelha", hair.darkened(0.2).lerp(lk["skin"], 0.1)])
+	out.append(["sobrancelha_fina" if thin else "sobrancelha", hair.darkened(0.27).lerp(lk["skin"], 0.2)])
 	out.append(["cilios", Color(0.05, 0.04, 0.035)])
 	return out
 
@@ -681,7 +710,7 @@ static func _card_list(p: Dictionary, lk: Dictionary) -> Array:
 ## Monta um cartão do MakeHuman preso à malha deste corpo: cada vértice é a soma de três vértices
 ## da malha base com pesos, mais um deslocamento na escala da cabeça (o formato .mhclo).
 static func _card(o: MO, P: PackedVector3Array, J: Dictionary, name: String, col: Color) -> void:
-	_proxy(o, P, J, _cards[name], col, [], 1.0, true)
+	_proxy(o, P, J, _cards[name], col, [], 1.0, true, {"card": name})
 
 
 ## Peça presa à malha base (cartão de cabelo ou roupa modelada). parts: só essas partes da malha
@@ -692,6 +721,10 @@ static func _proxy(o: MO, P: PackedVector3Array, J: Dictionary, cd: Dictionary, 
 	var pull: Array = piece.get("pull", [])
 	var tuck := float(piece.get("tuck", -INF))
 	var sleeve := float(piece.get("sleeve", -INF))
+	var card := str(piece.get("card", ""))
+	var brow := card.begins_with("sobrancelha")
+	var hair := round_n and not brow and card != "cilios"
+	var eye: Vector3 = J.eye_center
 	var refs: Array = cd["refs"]
 	var part_of: Array = cd.get("parte", [])
 	var sc: Dictionary = cd["escala"]
@@ -721,6 +754,20 @@ static func _proxy(o: MO, P: PackedVector3Array, J: Dictionary, cd: Dictionary, 
 		var off := Vector3(float(refs[k + 6]), float(refs[k + 7]), float(refs[k + 8]))
 		var skin_p := P[a] * w0 + P[b] * w1 + P[c] * w2
 		pos[i] = skin_p + off * s
+		if brow:
+			# A camada segue a expressão da pele. Afasta os fios do osso
+			# frontal e deixa o gene de espessura atuar também na geometria.
+			var point := pos[i]
+			point.z += 0.0016
+			var thickness := float(J.brow_width) * 0.29 - (0.12 if card == "sobrancelha" else 0.0)
+			point.y += (point.y - eye.y - 0.018) * thickness
+			pos[i] = point
+		elif hair:
+			# Evita que a testa e a base opaca atravessem a raiz da mecha.
+			var radial := pos[i] - (J.head as Vector3)
+			var lift := smoothstep(0.008, 0.05, pos[i].y - eye.y)
+			pos[i] += radial.normalized() * 0.002 * lift
+			pos[i] += _hair_volume(pos[i], J)
 		if skin_p.y < tuck + 0.115 and _region_of(a) != 1:
 			# Mantém todas as faces da bainha. A compressão gradual põe o
 			# tecido dentro do cós sem cortar punhos nem abrir o tronco.
@@ -780,6 +827,9 @@ static func _proxy(o: MO, P: PackedVector3Array, J: Dictionary, cd: Dictionary, 
 			n = (n + out * 1.5).normalized()
 		var vertex := o.add(p, n, c2, fabric, Vector2(float(uvf[r * 2]), float(uvf[r * 2 + 1])), bw[vi])
 		keep_r[r] = vertex
+		if hair:
+			var d := p - (J.head as Vector3)
+			o.uvs[vertex] = Vector2(atan2(d.x, d.z) * 0.1, p.y - eye.y)
 		if is_finite(sleeve) and _region_of(int(refs[vi * 9])) == 1:
 			# Zero é o padrão para as peças sem corte (distância 1 m).
 			o.uvs[vertex].y = p.y - sleeve - 1.0
@@ -1067,7 +1117,9 @@ static func _neckline(p: Vector3, neck_y: float, neck_z: float, gola: String, H:
 
 # ------------------------------------------------------------------ partes
 
-static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, j: Dictionary, lk: Dictionary, cover: Dictionary, mouth: Vector3) -> void:
+static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, j: Dictionary, lk: Dictionary, cover: Dictionary, J: Dictionary) -> void:
+	var mouth: Vector3 = J.mouth_c
+	var eye: Vector3 = J.eye_center
 	var pd: Dictionary = _parts["pele"]
 	var v: PackedInt32Array = pd["v"]
 	var uv: PackedVector2Array = pd["uv"]
@@ -1089,7 +1141,11 @@ static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, j: Dictio
 	const HIDE := 0.02
 	var hb: PackedByteArray = cover.get("hide_base", PackedByteArray())
 	var brows := _brow_lines(P)
+	var face_mask: PackedFloat32Array = _masks.get("rosto", PackedFloat32Array())
 	var beard := str(lk.get("beard", "nenhuma"))
+	var growth := 0.005 if beard == "cheia" else (0.003 if beard == "cavanhaque" else 0.001)
+	var beard_scale := 0.024 / float(J.mouth_width)
+	var brow_scale := clampf(1.0 + float(J.brow_width) * 0.44, 0.65, 1.45)
 	for r in v.size():
 		var i := v[r]
 		var c := skin
@@ -1099,21 +1155,30 @@ static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, j: Dictio
 			c = c.lerp(nails, smoothstep(0.2, 0.7, mnail[r]))
 		if mlid.size() > r:
 			c = c.darkened(0.06 * smoothstep(0.2, 0.8, mlid[r]))
-		var bw := _brow_weight(P[i], brows)
-		if bw > 0.0:
-			c = c.lerp(brow_col, bw * (0.45 if _cards.has("sobrancelha") else 0.85))
+		var delta := P[i] - eye
+		var face_k := face_mask[r] if r < face_mask.size() else 0.0
+		var brow := 0.0
+		if face_k > 0.0 and delta.y > -0.002 and delta.y < 0.045:
+			brow = _brow_weight(P[i], brows, brow_scale)
+			c = c.lerp(brow_col, brow * (0.32 if _cards.has("sobrancelha") else 0.78))
 		var beard_k := 0.0
 		var lip := mlip[r] if r < mlip.size() else 0.0
-		if beard != "nenhuma" and beard != "" and absf(P[i].y - mouth.y) < 0.09:
-			beard_k = _beard_weight((P[i] - mouth) * (1.7 / float(j["H"])), beard) * (1.0 - smoothstep(0.0, 0.3, lip))
-			c = c.lerp(hair.darkened(0.12), beard_k * 0.88)
+		if beard not in ["nenhuma", ""] and absf(P[i].y - mouth.y) < 0.09:
+			var relative := P[i] - mouth
+			relative.x *= beard_scale
+			beard_k = _beard_weight(relative, beard) * (1.0 - smoothstep(0.0, 0.35, lip))
+			# Densidade da barba, sem tingir a pele nas pontas. A camada de
+			# pelos no material usa a coordenada do rosto em repouso.
+			c = c.lerp(hair, beard_k * 0.35)
 		var bwv := []
 		for k in 4:
 			var w := _weights[i * 4 + k]
 			if w > 0.0:
 				bwv.append([_bones[i * 4 + k], w])
-		var sv := o.add(P[i], N[i], c, M_SKIN, uv[r] * 1.9, bwv)
-		o.set_custom(sv, Color(beard_k, lip, 0, 0), Color.TRANSPARENT)
+		var pos := P[i] + N[i] * beard_k * growth
+		var sv := o.add(pos, N[i], c, M_SKIN, uv[r] * 1.9, bwv)
+		var lid := mlid[r] if r < mlid.size() else 0.0
+		o.set_custom(sv, Color(beard_k, lip, face_k, lid), Color(delta.x, delta.y, delta.z, brow))
 		if _skin_arr != null:
 			o.uvs[sv] = Vector2(M_SKIN, 4096.0)
 		var cov := -1.0
@@ -1148,7 +1213,7 @@ static func _brow_lines(P: PackedVector3Array) -> Array:
 
 
 ## Sobrancelha pintada na pele: faixa de ~8 mm ao longo da linha do osso da sobrancelha.
-static func _brow_weight(p: Vector3, lines: Array) -> float:
+static func _brow_weight(p: Vector3, lines: Array, thickness: float) -> float:
 	var best := 0.0
 	for pts: Array in lines:
 		for k in pts.size() - 1:
@@ -1160,7 +1225,7 @@ static func _brow_weight(p: Vector3, lines: Array) -> float:
 			var d := p - q
 			if d.z < -0.012 or absf(d.x) > 0.03:
 				continue
-			var dy := d.y - 0.002
+			var dy := (d.y + 0.001) / thickness
 			var w := (1.0 - smoothstep(0.003, 0.0055, absf(dy))) * (1.0 - smoothstep(0.85, 1.1, t))
 			best = maxf(best, w)
 	return best
@@ -1169,17 +1234,21 @@ static func _brow_weight(p: Vector3, lines: Array) -> float:
 ## Máscara relativa ao centro real da boca. Deixa lábios, base do nariz e pescoço livres.
 static func _beard_weight(p: Vector3, kind: String) -> float:
 	var x := absf(p.x)
-	var front := smoothstep(-0.067, -0.023, p.z) * (1.0 - smoothstep(0.059, 0.072, x))
-	var upper := smoothstep(0.001, 0.007, p.y + x * 0.17) * (1.0 - smoothstep(0.013, 0.019, p.y + x * 0.22))
-	var moustache := upper * (1.0 - smoothstep(0.024, 0.034, x))
+	var front := smoothstep(-0.062, -0.035, p.z) * (1.0 - smoothstep(0.056, 0.072, x))
+	var upper := smoothstep(0.002, 0.008, p.y + x * 0.18) * (1.0 - smoothstep(0.015, 0.022, p.y + x * 0.29))
+	var moustache := upper * (1.0 - smoothstep(0.022, 0.031, x)) * (0.68 + 0.32 * smoothstep(0.0, 0.005, x))
 	if kind == "bigode":
 		return front * moustache
-	var chin := (1.0 - smoothstep(-0.022, -0.009, p.y)) * (1.0 - smoothstep(0.021, 0.034, x))
-	var sides := smoothstep(0.020, 0.032, x) * (1.0 - smoothstep(-0.019, -0.006, p.y - (x - 0.026) * 1.23))
+	var chin := (1.0 - smoothstep(-0.025, -0.009, p.y + x * 0.12)) * (1.0 - smoothstep(0.018, 0.034, x))
+	var center := (1.0 - smoothstep(0.002, 0.008, x)) * (1.0 - smoothstep(-0.015, -0.009, p.y))
+	chin = maxf(chin, center * 0.84)
+	var sides := smoothstep(0.018, 0.029, x) * (1.0 - smoothstep(-0.013, 0.007, p.y - (x - 0.026) * 1.24))
 	if kind == "cavanhaque":
-		sides = smoothstep(0.015, 0.024, x) * (1.0 - smoothstep(0.024, 0.033, x)) * (1.0 - smoothstep(0.001, 0.009, p.y))
-	var edge := smoothstep(-0.068, -0.049, p.y + minf(p.z, 0.0) * 0.42)
-	return front * edge * maxf(moustache, maxf(chin, sides)) * (0.48 if kind == "rala" else 1.0)
+		var band := absf(x - (0.021 + minf(0.003, -p.y * 0.23)))
+		sides = (1.0 - smoothstep(0.002, 0.01, band)) * (1.0 - smoothstep(0.0, 0.01, p.y))
+		chin *= 1.0 - smoothstep(0.018, 0.03, x)
+	var edge := smoothstep(-0.055, -0.037, p.y + minf(p.z, 0.0) * 0.54)
+	return front * edge * maxf(moustache, maxf(chin, sides)) * (0.52 if kind == "rala" else 1.0)
 
 
 static func _eyes(o: MO, P: PackedVector3Array, J: Dictionary, lk: Dictionary) -> void:
@@ -1197,6 +1266,10 @@ static func _eyes(o: MO, P: PackedVector3Array, J: Dictionary, lk: Dictionary) -
 			var nrm := d.normalized()
 			# UV2 = direção no olho; a íris (5,9 mm) fica no raio 0,47
 			var e2 := Vector2(d.x, d.y) * (0.47 / 0.0059) if d.z > 0.0 else Vector2(3, 3)
+			# Pequena calota da córnea. O reflexo se move com o osso ocular.
+			var bulge := 1.0 - smoothstep(0.07, 0.53, e2.length())
+			p.z += bulge * 0.0006
+			nrm = nrm.lerp(Vector3.BACK, bulge * 0.14).normalized()
 			o.add(p, nrm, iris, M_EYE, e2, [[bone, 1.0]])
 		for t in range(0, tri.size(), 3):
 			var tt := PackedInt32Array([base + tri[t], base + tri[t + 2], base + tri[t + 1]])
@@ -1433,6 +1506,30 @@ static func _skirt(o: MO, P: PackedVector3Array, j: Dictionary, lk: Dictionary, 
 		o.add_tris(tt, tt, tt)
 
 
+## Deforma a base e as mechas pelo mesmo campo contínuo. Os pontos junto
+## às têmporas permanecem presos ao couro cabeludo enquanto a parte de cima
+## acompanha o penteado escolhido, com a risca estável para cada pessoa.
+static func _hair_volume(p: Vector3, J: Dictionary) -> Vector3:
+	var delta := p - (J.eye_center as Vector3)
+	if delta.y <= 0.016:
+		return Vector3.ZERO
+	var lift := smoothstep(0.016, 0.103, delta.y)
+	var side: float = J.part_side
+	match str(J.hair_style):
+		"topete":
+			var sweep := smoothstep(-0.105, -0.02, delta.z) * lift
+			var arch := 1.0 - smoothstep(0.004, 0.076, absf(delta.x + 0.018 * side))
+			return Vector3(side * 0.014, 0.013 + 0.023 * arch, 0.007) * sweep
+		"cacheado", "cacheado_curto", "black", "afro":
+			var wave := sin(p.x * 186.0 + side) * cos(delta.z * 182.0 + delta.y * 112.0)
+			var depth := 0.011 if J.hair_style == "cacheado_curto" else 0.018
+			var dir := (p - (J.head as Vector3)).normalized()
+			return dir * lift * (depth + 0.003 * wave)
+		"social", "curto":
+			return Vector3(side * 0.004, 0.004, 0) * lift
+	return Vector3.ZERO
+
+
 ## Cabelo: o molde do MakeHuman (vai do couro cabeludo até o meio das costas) cortado na altura do
 ## penteado, com volume pelo tipo de fio. Careca não tem.
 static func _hair(o: MO, P: PackedVector3Array, NS: PackedVector3Array, J: Dictionary, j: Dictionary, lk: Dictionary) -> void:
@@ -1480,19 +1577,24 @@ static func _hair(o: MO, P: PackedVector3Array, NS: PackedVector3Array, J: Dicti
 			mat = M_CURLS
 		_:
 			cut = eye_y
+	var carded := not _cards.is_empty() and HAIR_CARDS.has(style)
+	if carded:
+		vol *= 0.18
 	# Linha do cabelo em volta da cabeça: testa na frente, acima da orelha dos lados, nuca atrás.
 	# Penteado curto para na nuca; comprido segue até "cut".
-	var hairline := eye_y + (0.03 if fringe else 0.062) * H / 1.7
+	var hairline := eye_y + (0.033 if fringe else 0.058) * H / 1.7
 	var side_y := eye_y + 0.014
 	var nape := mouth_y - 0.005
 	if style == "raspado":
 		side_y = eye_y + 0.02
 		nape = mouth_y + 0.01
 	var long := cut < nape
-	if long:
+	if long and not carded:
 		side_y = minf(side_y, cut)
 		nape = cut
 	var col: Color = lk["hair"]
+	if carded:
+		col = col.darkened(0.08)
 	var cz := head.z + 0.01
 	var line_at := func(p: Vector3) -> float:
 		var az := absf(atan2(p.x - head.x, p.z - cz))
@@ -1529,7 +1631,7 @@ static func _hair(o: MO, P: PackedVector3Array, NS: PackedVector3Array, J: Dicti
 		# volumosa só começa mais acima, evitando uma borda flutuante.
 		var off := 0.0008 + (0.0014 + vol * smoothstep(-0.01, 0.07, p.y - eye_y)) * smoothstep(-0.005, 0.022, dist[r])
 		var around := atan2(p.x - head.x, p.z - head.z) * 0.09
-		var vi := o.add(p + n * off, n, col, mat, Vector2(around, -p.y), [[Bn.CABECA, 1.0]])
+		var vi := o.add(p + n * off + _hair_volume(p, J), n, col, mat, Vector2(around, -p.y), [[Bn.CABECA, 1.0]])
 		o.uvs[vi] = Vector2(mat, float(HAIR_EDGE))
 		o.set_custom(vi, Color(col.r, col.g, col.b, dist[r]), Color(0.01, 0, 0, 0))
 		map[r] = vi
@@ -1544,7 +1646,6 @@ static func _hair(o: MO, P: PackedVector3Array, NS: PackedVector3Array, J: Dicti
 		var tt := PackedInt32Array([a0, c0, b0])
 		o.add_tris(tt, tt, tt)
 	# 2) comprido: o molde de cabelo do MakeHuman dá o que cai abaixo da cabeça (atrás e dos lados)
-	var carded := not _cards.is_empty() and HAIR_CARDS.has(style)
 	if not long or carded:
 		if not (carded and style in ["rabo", "coque"]):
 			_hair_extras(o, head, style, col, mat)
@@ -1700,7 +1801,7 @@ static func _glasses(o: MO, J: Dictionary, j: Dictionary, lk: Dictionary) -> voi
 	var hb := [[Bn.CABECA, 1.0]]
 	var el: Vector3 = J["l-eye"]
 	var er: Vector3 = J["r-eye"]
-	var front := maxf(el.z, er.z) + 0.025
+	var front := maxf(el.z, er.z) + 0.03
 	var width := clampf(el.distance_to(er) * 0.395, 0.021, 0.027)
 	var height := width * (0.8 if sun else 0.67)
 	var radius := 0.0021 if sun else 0.0015
