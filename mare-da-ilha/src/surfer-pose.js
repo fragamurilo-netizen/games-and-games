@@ -35,12 +35,33 @@ function ride(s){
  const lean=clamp(s.lean||0,-1,1),load=clamp(Math.abs(lean)*.10+(s.balance||0)*.025,0,.14),y=.68-load;
  const yaw=1.08-lean*.20,c=Math.cos(yaw),n=Math.sin(yaw),pelvis=[lean*.14,y,-.08],chest=[lean*.20,y+.43,.08+Math.abs(lean)*.04];
  const joint=(p,side,w)=>[p[0]+side*c*w,p[1],p[2]-side*n*w];
- return{pelvis,chest,head:[lean*.18,y+.69,.14],leftHip:joint(pelvis,-1,.12),rightHip:joint(pelvis,1,.12),leftShoulder:joint(chest,-1,.23),rightShoulder:joint(chest,1,.23),
+ const pose={pelvis,chest,head:[lean*.18,y+.69,.14],leftHip:joint(pelvis,-1,.12),rightHip:joint(pelvis,1,.12),leftShoulder:joint(chest,-1,.23),rightShoulder:joint(chest,1,.23),
   leftFoot:[-.055,.075,.51],rightFoot:[.065,.075,-.56],leftHand:[-.36+lean*.12,y+.18,.54],rightHand:[.40+lean*.1,y+.33,-.35],
   kneePole:[.85,.03,.2],elbowPole:[0,-1,-.2],footYaw:[1.03,1.25],headYaw:lean*.25,bodyYaw:yaw,phase:Math.abs(lean)>.12?'carve':'ride',boardVisible:true,boardPosition:[0,0,0],boardRotation:[s.pitch||0,0,s.roll||0]};
+ // Anchored feet are the constraint; hips and shoulders move independently around them.
+ // Signs follow the physical inside rail; this is not a clock-driven trick clip.
+ const r=s.railTurn;
+ if(!r||(!(r.pressure>.012)&&!(r.crouch>.012)))return pose;
+ const side=r.side,p=r.pressure,crouch=r.crouch,rear=r.rear-.50;
+ const torsoYaw=yaw+r.torso*.64,pelvisYaw=yaw+r.torso*.20;
+ const lift=r.move==='top'?p*Math.max(0,1-crouch):0;
+ const hips=[lean*.13+side*p*.095,y-.13*crouch,-.08-.54*rear];
+ const ribs=[lean*.17+side*(.22*crouch-.08*lift),hips[1]+.42+.08*lift,.085-.24*rear+.08*crouch];
+ const point=(o,az,x)=>[o[0]+Math.cos(az)*x,o[1],o[2]-Math.sin(az)*x];
+ pose.pelvis=hips;pose.chest=ribs;pose.bodyYaw=torsoYaw;pose.pelvisYaw=pelvisYaw;
+ pose.leftHip=point(hips,pelvisYaw,-.12);pose.rightHip=point(hips,pelvisYaw,.12);
+ pose.leftShoulder=point(ribs,torsoYaw,-.23);pose.rightShoulder=point(ribs,torsoYaw,.23);
+ pose.head=[ribs[0]-.035*side*p,ribs[1]+.256,.15-.24*rear+.08*crouch];
+ pose.headYaw+=r.torso*.72;pose.footYaw=[1.03+r.torso*.08,1.25+r.torso*.14];
+ const left=side<0?'leftHand':'rightHand',right=side<0?'rightHand':'leftHand';
+ pose[left]=[side*(.38+.16*p)+lean*.10,hips[1]+.15-.16*crouch+.18*lift,.22+.14*crouch];
+ pose[right]=[-side*(.36+.09*p)+lean*.12,hips[1]+.32+.11*lift,.02-.22*crouch];
+ pose.kneePole=[.85+side*.15*p,.03,.2+.24*rear];
+ if(r.move)pose.phase=(r.move==='bottom'?'bottom-turn':'top-turn')+'-'+r.stage;
+ return pose;
 }
 function blend(a,b,t){
- const out={}; for(const k of Object.keys(b)){out[k]=Array.isArray(b[k])?mix(a[k],b[k],t):typeof b[k]==='number'?a[k]+(b[k]-a[k])*t:b[k];}return out;
+ const out={}; for(const k of Object.keys(b)){out[k]=Array.isArray(b[k])?mix(a[k],b[k],t):typeof b[k]==='number'?(a[k]??a.bodyYaw??b[k])+(b[k]-(a[k]??a.bodyYaw??b[k]))*t:b[k];}return out;
 }
 export function sampleSurferPose(s){
  const t=Math.max(0,s.modeTime??s.rideTime??0);let p;
@@ -62,6 +83,7 @@ export function sampleSurferPose(s){
  // Rig segments use the same joints in all modes. Bend poles avoid knee flips.
  const l=solveLimb(p.leftHip,p.leftFoot,p.kneePole,.44,.43),r=solveLimb(p.rightHip,p.rightFoot,p.kneePole,.44,.43);
  const al=solveLimb(p.leftShoulder,p.leftHand,add(p.elbowPole,[-.3,0,0]),.31,.29),ar=solveLimb(p.rightShoulder,p.rightHand,add(p.elbowPole,[.3,0,0]),.31,.29);
+ p.pelvisYaw??=p.bodyYaw;
  p.leftKnee=l.joint;p.rightKnee=r.joint;p.leftFoot=l.end;p.rightFoot=r.end;p.leftElbow=al.joint;p.rightElbow=ar.joint;p.leftHand=al.end;p.rightHand=ar.end;
  return p;
 }

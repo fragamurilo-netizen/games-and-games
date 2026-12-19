@@ -50,11 +50,13 @@ export function stepWake(wake,s,waveAt) {
   wake.last={x:s.x,z:s.z,revision:s.motionRevision};
   const p=wake.points[wake.cursor];wake.cursor=(wake.cursor+1)%wake.points.length;
   const lx=Math.cos(s.yaw),lz=-Math.sin(s.yaw),body=s.mode==='ride'?1:.62;
-  const rail=(s.lean||0)*.38;
+  const turn=s.mode==='ride'?s.railTurn:null;
+  const spray=clamp(turn?.spray||0,0,1);
+  const rail=(s.lean||0)*.38+(turn?.side||0)*spray*.12;
   const side=s.mode==='ride'?rail+(wake.cursor%2?-.15:.15):(wake.cursor%2?-.29:.29);
   const x=s.x-Math.sin(s.yaw)*.57+lx*side,z=s.z-Math.cos(s.yaw)*.57+lz*side;
   const wave=waveAt(x,z,s.time);
   Object.assign(p,{active:true,x,z,y:wave.height+.017,born:s.time,life:(1.46+Math.min(1,s.speed*.13))*body,
-    width:(.27+Math.abs(s.lean||0)*.33)*body,length:(.65+Math.min(1,s.speed*.09))*body,yaw:s.yaw,nx:wave.nx,ny:wave.ny,nz:wave.nz});
+    width:(.27+Math.abs(s.lean||0)*.33+spray*.22)*body,length:(.65+Math.min(1,s.speed*.09))*body,yaw:s.yaw,nx:wave.nx,ny:wave.ny,nz:wave.nz});
   return wake;
 }

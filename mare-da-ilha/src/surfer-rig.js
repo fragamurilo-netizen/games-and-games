@@ -88,11 +88,11 @@ export function createSurferRig(profile={}){
   const reset=!previous||s.motionRevision!==lastRevision||s.time<lastTime;
   // Taking off has authored contact phases. In those phases no global lag separates hands/feet from deck.
   current=reset||target.phase.startsWith('pop-')?target:blendSurferPose(previous,target,1-Math.exp(-dt*20));previous=current;lastTime=s.time;lastRevision=s.motionRevision;
-  root.position.set(s.x,s.y+(['walk','landed','bike','skate'].includes(s.mode)?0:.10),s.z);root.rotation.y=s.yaw;root.scale.setScalar((profile.height||1.79)/1.79);
+  root.position.set(s.x,s.y+(['ride','wipeout'].includes(s.mode)&&Number.isFinite(s.boardSeat)?s.boardSeat:['walk','landed','bike','skate'].includes(s.mode)?0:.10),s.z);root.rotation.y=s.yaw;root.scale.setScalar((profile.height||1.79)/1.79);
   hull.visible=current.boardVisible;hull.position.fromArray(current.boardPosition);hull.rotation.fromArray([...current.boardRotation,'XYZ']);
   const onBoard=['paddle','ride','paddle_out','paddle_home','lineup','takeoff'].includes(s.mode);
   body.rotation.set(onBoard?(s.pitch||0):0,0,onBoard?(s.roll||0):0);
-  place(pelvis,current.pelvis);pelvis.rotation.set(0,current.bodyYaw,0);
+  place(pelvis,current.pelvis);pelvis.rotation.set(0,current.pelvisYaw??current.bodyYaw,0);
   // Anatomical up-axis follows the spine, including prone and pop. Ring model retains adult proportions.
   V.fromArray(current.chest).sub(W.fromArray(current.pelvis));torso.position.fromArray(current.pelvis);torso.quaternion.setFromUnitVectors(Y,V.clone().normalize());Q.setFromAxisAngle(Y,current.bodyYaw);torso.quaternion.multiply(Q);torso.scale.set(1,Math.max(.40,V.length())/.45,1);
   const collarPos=current.pelvis.map((n,i)=>n+(current.chest[i]-n)*1.13),headBase=current.head.map((n,i)=>n+(i===1?-.13:0));
