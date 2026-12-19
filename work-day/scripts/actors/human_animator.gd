@@ -126,7 +126,13 @@ func setup(skeleton: Skeleton3D, proportions: Dictionary, seed_v: int) -> void:
 		_from_rot[i] = Quaternion.IDENTITY
 	_blink_in = 1.0 + _var * 4.0
 	_lod_n = seed_v % 8            # espalha quem pula quadro (não todo mundo no mesmo quadro)
-	if j.has("child_w"):
+	if j.has("mh_hand"):
+		# corpo MakeHuman: eixos da mão medidos na malha
+		for k in 2:
+			var hd: Dictionary = (j["mh_hand"] as Dictionary)[1 if k == 0 else -1]
+			_hand_a[k] = hd["A"] as Vector3
+			_thumb_a[k] = (hd["dt"] as Vector3).cross(-(hd["N"] as Vector3) - (hd["A"] as Vector3) * 0.6).normalized()
+	elif j.has("child_w"):
 		var g := B.joint_positions(j)
 		for k in 2:
 			var hj: Dictionary = B.Hand.joints(j, g, 1 if k == 0 else -1)
@@ -940,9 +946,9 @@ func _sip(r: Array, p: String) -> void:
 ## Ouvindo numa conversa: braços cruzados ou soltos, balança a cabeça de vez em quando.
 func _listen(r: Array) -> void:
 	var cross := float(fposmod(_var * 17.0, 1.0) < 0.5)
-	var arms: Array = [34, 6, 108, 0, 46] if cross > 0.5 else [4, 6, 14, 0, 0]
-	_arm(r, 1, arms[0], arms[1], arms[2], 0, arms[4])
-	_arm(r, -1, float(arms[0]) - 4.0, arms[1], float(arms[2]) + 6.0, 0, arms[4])
+	var arms: Array = [22, 10, 100, -70, 12] if cross > 0.5 else [4, 6, 14, 0, 0]
+	_arm(r, 1, arms[0], arms[1], arms[2], arms[3], arms[4])
+	_arm(r, -1, float(arms[0]) - 4.0, arms[1], float(arms[2]) + 4.0, arms[3], arms[4])
 	var nod := maxf(sin(t * 0.8 + _var * 3.0), 0.0)
 	_head(r, 4.0 + 7.0 * sin(t * 6.0) * smoothstep(0.85, 1.0, nod))
 
@@ -955,8 +961,8 @@ func _idle_arms(r: Array) -> void:
 	var rest: Array = [2, 5, 10, 0, 0]
 	match kind:
 		0:
-			_arm_mix(r, 1, rest, [34, 6, 108, 0, 46], w)
-			_arm_mix(r, -1, rest, [30, 6, 114, 0, 46], w)
+			_arm_mix(r, 1, rest, [22, 10, 100, -70, 12], w)
+			_arm_mix(r, -1, rest, [18, 10, 104, -70, 12], w)
 		1:
 			_arm_mix(r, 1, rest, [-24, 8, 40, 0, -20], w)
 			_arm_mix(r, -1, rest, [-24, 8, 40, 0, -20], w)

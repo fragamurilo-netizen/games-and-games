@@ -14,7 +14,7 @@ O documento de design está em `docs/GDD.md`; leia antes de mudar regra de jogo.
 - Fotos de mesas, NPCs e editor: `--tool=desk_shot`, `--tool=npc_shot`, `--tool=editor_shot` (mesmos argumentos).
 - Conferir NPCs gerados sem tela: `--tool=npc_test`.
 - Gráficos, expressões, animação e câmeras novas (docs/NOVA_GERACAO.md): `--tool=nova_geracao_test --empresa=agencia`;
-  CPU da animação por nível: `--tool=perf_npc_test --empresa=atendimento`; fotos: `--tool=expr_shot` e `--tool=nova_geracao_shot`.
+  CPU da animação por nível: `--tool=perf_npc_test --empresa=atendimento`; fotos: `--tool=expr_shot`, `--tool=nova_geracao_shot` e `--tool=mh_shot` (corpos MakeHuman; `--procedural=1` mostra o corpo antigo).
   No jogo: F8 troca o nível de gráfico, C liga a câmera de cinema e O a de observação.
 - Testar a IA e a conversa dos NPCs (conversas, demissão, entrevista, romance, família, um dia com o chefe rondando): `--tool=ia_test --empresa=agencia`.
   Em servidor sem tela: `xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver vulkan --resolution 1600x900 -- --tool=...`.
@@ -40,6 +40,9 @@ O documento de design está em `docs/GDD.md`; leia antes de mudar regra de jogo.
   (com licença de cada uma) estão em `docs/ESTILO_VISUAL.md`; foto dos efeitos com `--tool=fx_shot`.
 - Expressões e linguagem corporal por emoção: `scripts/actors/expression.gd` (`NpcExpression`) com `data/expressoes.json`.
   Níveis de gráfico e luz do dia: `scripts/fx/graphics_quality.gd` com `data/graficos.json`.
+- Corpo das pessoas: `scripts/actors/body/mh_body.gd` (`MhBody`) monta a malha do MakeHuman (forma pelos genes em
+  `data/makehuman.json`, roupa como casca, cabelo rente ao crânio, acessórios e níveis de detalhe) no mesmo esqueleto
+  de 60 ossos. O corpo feito por código continua de reserva (`"ativo": false` ou `corpo_procedural` na aparência).
 - Vida pessoal, conhecidos, manias e objetos de mesa vêm de `data/detalhes.json` (gerado por
   `tools/content/gerar_detalhes.py`).
 
@@ -52,5 +55,5 @@ O documento de design está em `docs/GDD.md`; leia antes de mudar regra de jogo.
 - Identificadores em inglês; textos do jogo em pt-BR.
 - Só adultos (22 anos ou mais). Romance é consentido e nunca explícito. Não há violência sexual.
   Assédio tem consequência no jogo: queixa no RH, processo, multa, gente indo embora.
-- Malhas procedurais (MeshBatch) e materiais de `surfaces*.json`. Sem modelos importados.
+- Malhas procedurais (MeshBatch) e materiais de `surfaces*.json`. Única exceção combinada com o Eduardo: o corpo base das pessoas vem do MakeHuman (ativos CC0 em `assets/humanos/makehuman/`, gerados por `tools/content/gerar_makehuman.py`, ver o LEIAME de lá). Nenhum outro modelo importado.
 - Não versione `.godot/`, `*.import` nem `build/`.

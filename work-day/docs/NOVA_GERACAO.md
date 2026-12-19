@@ -65,6 +65,29 @@ corpo procedural (`HumanBuilder`, 60 ossos), do `HumanAnimator`, do `OfficeBuild
   de piso.
 - Teto com sprinklers em grade de 3 m, detector de fumaça e difusor linear de ar. Some no nível baixo.
 
+## Corpo MakeHuman (fase 2)
+
+O Eduardo escolheu usar o MakeHuman como corpo base. O Blender não baixa do ambiente de nuvem, então os
+dados do MPFB 2 (malha, alvos, pesos e esqueleto, todos CC0) são convertidos direto por
+`tools/content/gerar_makehuman.py` para `assets/humanos/makehuman/` (7,6 MB).
+
+- `MhBody` aplica os alvos de adulto (idade 25 a 90 pela idade do funcionário, gênero, peso, músculo,
+  altura, etnia pela ancestralidade ou pelo tom de pele, busto) e os genes do rosto e do corpo de
+  `data/makehuman.json` (nariz, boca, olhos, queixo, mandíbula, maçãs, orelhas, ombros, quadril...).
+- A pose A do MakeHuman é levada para a pose de descanso do nosso esqueleto de 60 ossos; os pesos do
+  MakeHuman são somados nos nossos ossos (rosto: mandíbula, olho, pálpebra, sobrancelha, cantos da boca).
+  Todas as animações e expressões da fase 1 funcionam sem mudança.
+- Pele com lábios, unhas e pálpebras pelas máscaras das texturas do MakeHuman e sobrancelha pintada.
+- Roupa como casca sobre a malha justa do MakeHuman, cortada por pixel na gola, manga e barra; calça
+  cai reta a partir do joelho (`reto` da peça) e manga solta (`caimento`); saia, calçado com sola.
+- Cabelo: casca rente ao crânio com linha da testa, das têmporas e da nuca por penteado; cabelo
+  comprido usa o molde de cabelo do MakeHuman só no que cai abaixo da orelha; rabo e coque.
+- Acessórios do corpo antigo (crachá, gravata, relógio, pulseira, aliança, brincos, colar, headset)
+  apoiados nos pontos deste corpo (função comum `HumanBuilder.accessories_on`).
+- Níveis de detalhe gerados pelo simplificador do Godot (até 7 níveis por superfície).
+- Braços cruzados refeitos (antes as mãos se cruzavam em X na frente do peito).
+- Foto: `--tool=mh_shot --empresa=... [--n=6] [--pose=digitar] [--ids=a,b] [--rot=70] [--procedural=1]`.
+
 ## Testes e fotos
 
 - `--tool=nova_geracao_test --empresa=...`: 55 checagens (expressões, rosto, postura, apoio, passada,
@@ -74,8 +97,8 @@ corpo procedural (`HumanBuilder`, 60 ossos), do `HumanAnimator`, do `OfficeBuild
 
 ## Ficou para depois
 
-- Corpo base anatômico de verdade (MakeHuman/MPFB, ativos CC0): a regra "sem modelos importados" do
-  AGENTS.md impede; precisa da decisão do Eduardo.
+- No corpo MakeHuman: colarinho, botões e cinto (o corpo antigo tem), barba, cílios, chapéu e gola
+  mais lisa (a borda segue os triângulos da malha justa).
 - Cabelo com mechas e física; roupas com física simplificada; mais peças (blazer, vestido, terno).
 - Animações próprias de puxar a cadeira (as cadeiras são malha estática do escritório), apontar
   documento, entregar papel, abrir gaveta, apresentar.

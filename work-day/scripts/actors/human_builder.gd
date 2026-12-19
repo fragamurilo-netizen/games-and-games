@@ -114,6 +114,7 @@ static func warm_up() -> void:
 	material()
 	material_wear()
 	Cage.topo()
+	MhBody.available()
 
 
 # ------------------------------------------------------------------ montagem em segundo plano
@@ -193,9 +194,13 @@ static func all_joints(j: Dictionary) -> Array:
 
 
 static func make_skeleton(j: Dictionary) -> Skeleton3D:
+	return make_skeleton_from(all_joints(j))
+
+
+## Esqueleto de 60 ossos com as posições de descanso dadas (no corpo), base sem giro.
+static func make_skeleton_from(gp: Array) -> Skeleton3D:
 	var sk := Skeleton3D.new()
 	sk.name = "esqueleto"
-	var gp := all_joints(j)
 	for i in Bn.TOTAL:
 		sk.add_bone(Bn.NAMES[i])
 		var par: int = Bn.PARENTS[i]
@@ -223,12 +228,17 @@ static func finish(r: Dictionary) -> Dictionary:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sf["arrays"], [], sf["lods"], MO.FORMAT)
 		mesh.surface_set_material(k, material_wear() if sf["wear"] else material())
 		k += 1
-	return {"mesh": mesh, "skeleton": make_skeleton(r["j"]), "j": r["j"], "face": r.get("face", {})}
+	var sk := make_skeleton_from(r["bones"]) if r.has("bones") else make_skeleton(r["j"])
+	return {"mesh": mesh, "skeleton": sk, "j": r["j"], "face": r.get("face", {})}
 
 
 ## Só os vetores (pode rodar fora da thread principal). O corpo sai nu numa superfície; roupa,
 ## calçado, cabelo e chapéu saem em outra (dupla face), cada peça com a sua casca.
 static func build_arrays(p: Dictionary) -> Dictionary:
+	# corpo base MakeHuman quando os dados existem (data/makehuman.json "ativo"); o feito por código
+	# fica para quem pede (p["corpo_procedural"]) e de reserva
+	if not bool(p.get("corpo_procedural", false)) and MhBody.available():
+		return MhBody.build_arrays(p)
 	var j := proportions(p)
 	var g := Rig.joint_positions(j)
 	var look := _look(p, j)
@@ -725,6 +735,39 @@ static func _chain(o: MO, pts: Array, r: float, col: Color, mat: int, bw: Array,
 			_blob(o, p, Vector3(r, d.length() / n * 0.62, r * flat), col, mat, bw, 2, 6, basis)
 
 
+static func _tube(o: MO, pts: Array, r: float, col: Color, mat: int, bw: Array, flat := 1.0, segs := 8) -> void:
+	## Tubo liso pelos pontos (arco do headset, haste do microfone), com as pontas fechadas.
+	var rings: Array = []
+	for i in pts.size():
+		var a: Vector3 = pts[maxi(i - 1, 0)]
+		var b: Vector3 = pts[mini(i + 1, pts.size() - 1)]
+		var t := (b - a).normalized()
+		var x := t.cross(Vector3.BACK)
+		if x.length() < 0.2:
+			x = t.cross(Vector3.UP)
+		x = x.normalized()
+		var y := t.cross(x).normalized()
+		var ring := PackedInt32Array()
+		for k in segs:
+			var ang := TAU * float(k) / segs
+			var dir := x * cos(ang) * flat + y * sin(ang)
+			ring.append(o.add(pts[i] + dir * r, dir.normalized(), col, mat, Vector2(float(k) / segs, float(i) * 0.01), bw))
+		rings.append(ring)
+	for i in rings.size() - 1:
+		var ra: PackedInt32Array = rings[i]
+		var rb: PackedInt32Array = rings[i + 1]
+		for k in segs:
+			var k2 := (k + 1) % segs
+			var tt := PackedInt32Array([ra[k], rb[k], ra[k2], ra[k2], rb[k], rb[k2]])
+			o.add_tris(tt, tt, tt)
+	for e in [0, rings.size() - 1]:
+		var ring: PackedInt32Array = rings[e]
+		var c := o.add(pts[e], Vector3.UP, col, mat, Vector2.ZERO, bw)
+		for k in segs:
+			var tt := PackedInt32Array([c, ring[(k + 1) % segs], ring[k]] if e == 0 else [c, ring[k], ring[(k + 1) % segs]])
+			o.add_tris(tt, tt, tt)
+
+
 static func _ribbon(o: MO, pts: Array, widths: Array, thick: float, col: Color, mat: int, bws: Array) -> void:
 	## Fita chata virada para a frente (+z): gravata, cordão de crachá.
 	var rows: Array = []
@@ -785,15 +828,33 @@ static func _accessories(o: MO, j: Dictionary, lk: Dictionary, V: PackedVector3A
 	if acc.is_empty():
 		return
 	var H: float = j["H"]
-	var g := all_joints(j)
 	var q := Head.params(j)
-	var torso: PackedInt32Array = T["v_torso"]
+	var y_e := (float(q["y_br"]) + float(q["y_sn"])) * 0.5 - 0.015
+	var hp := {"lobe": {}, "ear": {}, "arc": []}
+	for s: int in [1, -1]:
+		hp["lobe"][s] = Head.to_body(q, Vector3(0.345 * s, y_e - float(q["ear_h"]) * 0.42, -0.02))
+		hp["ear"][s] = Head.to_body(q, Vector3(0.375 * s, y_e, -0.035))
+	for k in 11:
+		var t := PI * float(k) / 10.0
+		(hp["arc"] as Array).append(Head.to_body(q, Vector3(0.38 * cos(t), y_e + (1.04 - y_e) * sin(t), -0.04)))
+	hp["cup"] = Head.to_body(q, Vector3(0.39, y_e - 0.03, 0.0))
+	hp["mouth"] = Head.to_body(q, Vector3(float(q["mw"]) * 1.6, float(q["y_st"]), 0.33))
+	accessories_on(o, j, lk, all_joints(j), V, T["v_torso"], hp)
+
+
+## Acessórios em cima de qualquer corpo: g são as posições dos ossos, V e torso os pontos da frente do
+## tronco (para a gravata e o cordão do crachá encostarem na roupa) e hp os pontos da cabeça
+## (lóbulos, orelhas, arco do headset, concha e boca).
+static func accessories_on(o: MO, j: Dictionary, lk: Dictionary, g: Array, V: PackedVector3Array, torso: PackedInt32Array, hp: Dictionary) -> void:
+	var acc: Array = lk.get("acc", [])
+	if acc.is_empty():
+		return
+	var H: float = j["H"]
 	var metal: Color = lk["metal_col"]
 	var hb := [[CABECA, 1.0]]
 	var neck: Vector3 = g[PESCOCO]
 	var chest: Vector3 = g[PEITO]
 	var spine: Vector3 = g[COLUNA]
-	var y_e := (float(q["y_br"]) + float(q["y_sn"])) * 0.5 - 0.015
 	# relógio no pulso esquerdo, pulseira no direito
 	for s: int in [1, -1]:
 		var want := "relogio" if s == 1 else "pulseira"
@@ -828,7 +889,7 @@ static func _accessories(o: MO, j: Dictionary, lk: Dictionary, V: PackedVector3A
 	# brincos no lóbulo
 	if "brincos" in acc:
 		for s: int in [1, -1]:
-			var lobe := Head.to_body(q, Vector3(0.345 * s, y_e - float(q["ear_h"]) * 0.42, -0.02))
+			var lobe: Vector3 = hp["lobe"][s]
 			_blob(o, lobe, Vector3(0.0032, 0.0032, 0.0032) * H, metal, M_METAL, hb, 3, 8)
 			_blob(o, lobe - Vector3(0, 0.0075 * H, 0), Vector3(0.0028, 0.0045, 0.0028) * H, metal.lightened(0.1), M_METAL, hb, 3, 8)
 	# colar: corrente em volta da base do pescoço, caída na frente
@@ -915,19 +976,16 @@ static func _accessories(o: MO, j: Dictionary, lk: Dictionary, V: PackedVector3A
 	# headset: arco por cima da cabeça, conchas nas orelhas e o microfone até a boca
 	if "headset" in acc:
 		var black := Color(0.08, 0.08, 0.09)
-		var arc: Array = []
-		for k in 11:
-			var t := PI * float(k) / 10.0
-			arc.append(Head.to_body(q, Vector3(0.38 * cos(t), y_e + (1.04 - y_e) * sin(t), -0.04)))
-		_chain(o, arc, 0.0045 * H, black, M_LEATHER, hb, 0.6)
+		var arc: Array = hp["arc"]
+		_tube(o, arc, 0.0042 * H, black, M_LEATHER, hb, 0.55)
 		for s: int in [1, -1]:
-			var ear := Head.to_body(q, Vector3(0.375 * s, y_e, -0.035))
+			var ear: Vector3 = hp["ear"][s]
 			_blob(o, ear, Vector3(0.012, 0.024, 0.022) * H, black, M_LEATHER, hb, 4, 10)
 			_blob(o, ear + Vector3(0.006 * s * H, 0, 0), Vector3(0.006, 0.014, 0.013) * H, Color(0.25, 0.25, 0.27), M_METAL, hb, 3, 8)
-		var cup := Head.to_body(q, Vector3(0.39, y_e - 0.03, 0.0))
-		var mouth := Head.to_body(q, Vector3(float(q["mw"]) * 1.6, float(q["y_st"]), 0.33))
+		var cup: Vector3 = hp["cup"]
+		var mouth: Vector3 = hp["mouth"]
 		var mid2 := cup.lerp(mouth, 0.5) + Vector3(0.012 * H, -0.004 * H, 0)
-		_chain(o, [cup, mid2, mouth], 0.0022 * H, black, M_METAL, hb)
+		_tube(o, [cup, cup.lerp(mid2, 0.5), mid2, mid2.lerp(mouth, 0.5), mouth], 0.0018 * H, black, M_METAL, hb, 1.0, 6)
 		_blob(o, mouth, Vector3(0.004, 0.004, 0.005) * H, Color(0.15, 0.15, 0.16), M_CLOTH, hb, 3, 8)
 
 
