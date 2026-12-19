@@ -1,4 +1,5 @@
 extends BaseScreen
+const Art := preload("res://scripts/ui/components/cage_raster_backdrop.gd")
 const UfcArt := preload("res://scripts/ui/brand/ufc_art.gd")
 ## Cinturões: o campeão de cada categoria e a linhagem (quem teve o cinturão, quando e contra
 ## quem). É a página que o fã abre para saber quem manda em cada divisão.
@@ -134,20 +135,23 @@ func _division(w: GameWorld, div: String) -> Control:
 func _lineage_row(w: GameWorld, h: Dictionary) -> Control:
 	var row := UIKit.hbox(12)
 	var d := GameWorld.date_of(int(h.get("week", 0)))
-	var yr := UIKit.label(str(int(d.get("year", 0))), "H3")
+	var year_text := str(int(d.get("year", 0))) if h.has("week") else ""
+	var yr := UIKit.label(year_text, "H3")
 	yr.add_theme_color_override(&"font_color", UIColors.MUTED)
 	yr.custom_minimum_size = Vector2(52, 0)
 	row.add_child(yr)
 	var v := UIKit.vbox(-2)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var n := UIKit.label(String(h.get("name", "")), "H3")
-	n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	n.add_theme_font_size_override(&"font_size", 20)
 	v.add_child(n)
 	var how := String(h.get("how", ""))
 	if how != "":
 		var hl := UIKit.label(how.substr(0, 1).to_upper() + how.substr(1), "Small")
 		hl.add_theme_color_override(&"font_color", UIColors.MUTED)
-		hl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hl.add_theme_font_size_override(&"font_size", 17)
 		v.add_child(hl)
 	row.add_child(v)
 	var hid := int(h.get("id", -1))
@@ -161,10 +165,10 @@ func _vacant(w: GameWorld, div: String) -> Control:
 	if photo != null:
 		var shown := TextureRect.new()
 		shown.texture = photo
-		shown.custom_minimum_size = Vector2(300, 110)
+		shown.custom_minimum_size = Vector2(0, 110)
 		shown.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		shown.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		shown.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		shown.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		shown.modulate = Color(1, 1, 1, 0.55)
 		v.add_child(shown)
 	else:
@@ -201,6 +205,8 @@ func _stage(art: Control) -> PanelContainer:
 	sb.anti_aliasing = true
 	p.add_theme_stylebox_override(&"panel", sb)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UIKit.backdrop(p, UIKit.ARENA, 0.0, Vector2(0.5, 0.0))
+	var raster := Art.layer(ChampionBand.GOLD_ART, Color(1, 1, 1, 0.45))
+	if raster != null:
+		p.add_child(raster)
 	p.add_child(art)
 	return p

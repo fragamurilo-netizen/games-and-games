@@ -3,6 +3,7 @@ const Desk := preload("res://scripts/ui/season_desk.gd")
 var _desk_open := false
 var _desk_goal := ""
 var _desk_event := -1
+const FeaturedArt := preload("res://scripts/ui/components/featured_event_art.gd")
 const Secretary := preload("res://scripts/ui/assistant_link.gd")
 ## Início do presidente: o painel da semana. Em cima, a organização (caixa com tendência,
 ## prestígio e os números); depois a noite desta semana ou a próxima, o que espera decisão (a
@@ -136,10 +137,10 @@ func _lower(w: GameWorld, t: Team, c: VBoxContainer, ups_all: Array, ups: Array,
 	c.add_child(_champions_strip(w))
 	OrgKit.awards_banner(w, c)
 	OrgKit.followed_section(w, c)
-	c.add_child(DashKit.combate_card(w))
+	c.add_child(FeaturedArt.heading(DashKit.combate_card(w), I18n.t("Combate")))
 	var nb := UIKit.vbox(UITokens.S1)
 	DashKit.news(w, nb, HATS)
-	c.add_child(nb)
+	c.add_child(FeaturedArt.heading(nb, I18n.t("Notícias")))
 
 
 func _later(c: Control, build: Callable, gen: int) -> void:
@@ -240,8 +241,9 @@ func _champions_strip(w: GameWorld) -> Control:
 		var col := UIColors.MUTED
 		var b := w.bout(f.bout_id)
 		var out := Titles.champion_out(w, div)
-		if b != null and b.status == "marcada":
-			line = "Defende " + DashKit.short_when(w, b.week)
+		if b != null and b.status == "marcada" and b.has(fid):
+			var defending := b.title and not b.interim and b.division == div
+			line = I18n.t("Defende %s" if defending else "Luta %s") % DashKit.short_when(w, b.week)
 			col = UIColors.TEXT
 		elif out != "":
 			line = "Fora de combate"
@@ -249,8 +251,8 @@ func _champions_strip(w: GameWorld) -> Control:
 		elif Titles.interim_of(w, div) != null:
 			line = "Falta unificar"
 			col = UIColors.ORANGE
-		tiles.append(DashKit.fighter_tile(w, f, tag, UIColors.GOLD, line, col, func(): UIManager.push("fighter", {"id": fid})))
-	return DashKit.strip("Campeões", tiles, "Cinturões", func(): UIManager.switch_area("titles"))
+		tiles.append(FeaturedArt.champion(w, f, tag, line, col, func(): UIManager.push("fighter", {"id": fid})))
+	return FeaturedArt.heading(DashKit.strip("Campeões", tiles, "Cinturões", func(): UIManager.switch_area("titles")), I18n.t("Campeões"))
 
 func _toggle_desk() -> void:
 	_desk_open = not _desk_open

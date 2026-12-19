@@ -4,6 +4,7 @@ extends BaseScreen
 
 static var _studio_runtime: GDScript
 const Report := preload("res://scripts/systems/post_fight_report.gd")
+const BoutMovement := preload("res://scripts/ui/components/bout_movement_badge.gd")
 var _wk := -1
 
 
@@ -74,8 +75,8 @@ static func _winner(b: Bout) -> int:
 
 ## 3.36: cada luta num cartão de confronto, como o card do evento: o corner vermelho à esquerda e o
 ## azul à direita, cada um com o rosto, o ranking, o nome em duas linhas e o cartel; no meio, o
-## método grande e o round. Quem perdeu fica apagado; quem ganhou leva o quadradinho V e a setinha do
-## ranking. Luta de cinturão sai na faixa preta. O replay é um link pequeno no pé, não um botão largo.
+## método grande e o round. Ambos têm movimento do ranking somente quando a luta guardou os
+## snapshots; o perdedor tem só a foto atenuada. Replay segue como link pequeno no pé.
 func _bulletin(w: GameWorld, b: Bout, _s: Dictionary) -> Control:
 	var title := b.title
 	var build := func(body: VBoxContainer) -> void: _versus(w, b, body)
@@ -109,7 +110,7 @@ func _versus(w: GameWorld, b: Bout, body: VBoxContainer) -> void:
 	var winner := _winner(b)
 	var method := String(b.result.get("method", ""))
 	var row := UIKit.hbox(6)
-	row.add_child(_corner(w, b.a, winner, false))
+	row.add_child(_corner(w, b, 0, winner, false))
 	# O miolo: o método em letra grande e o round com o tempo embaixo.
 	var mid := UIKit.vbox(-2)
 	mid.custom_minimum_size = Vector2(78, 0)
@@ -126,7 +127,7 @@ func _versus(w: GameWorld, b: Bout, body: VBoxContainer) -> void:
 	when.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mid.add_child(when)
 	row.add_child(mid)
-	row.add_child(_corner(w, b.b, winner, true))
+	row.add_child(_corner(w, b, 1, winner, true))
 	body.add_child(row)
 	# O pé: como acabou, os juízes e o replay.
 	var detail := AthleteKit.method_text(String(b.result.get("detail", "")), method)
@@ -173,7 +174,8 @@ static func _method_short(b: Bout, method: String, winner: int) -> String:
 
 ## Um corner do confronto: o rosto e, por baixo, o ranking, o primeiro nome pequeno, o sobrenome
 ## grande e a bandeira com o cartel. `right`: o corner azul, alinhado à direita.
-func _corner(w: GameWorld, fid: int, winner: int, right: bool) -> Control:
+func _corner(w: GameWorld, b: Bout, side: int, winner: int, right: bool) -> Control:
+	var fid := b.a if side == 0 else b.b
 	var f := w.fighter(fid)
 	var col := UIKit.vbox(0)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -190,10 +192,8 @@ func _corner(w: GameWorld, fid: int, winner: int, right: bool) -> Control:
 		badge.add_child(AthleteKit.result_square("V", 28))
 	elif lost:
 		badge.add_child(AthleteKit.result_square("D", 28))
-	if _wk >= w.week - 1:
-		var mv := AthleteKit.rank_move(w, f, 16)
-		if mv != null:
-			badge.add_child(mv)
+	# O movimento é desta luta, mesmo ao rever semanas antigas.
+	badge.add_child(BoutMovement.make(b, side, 18, true, b.title))
 	if right:
 		top.add_child(badge)
 		top.add_child(pic)
@@ -201,8 +201,10 @@ func _corner(w: GameWorld, fid: int, winner: int, right: bool) -> Control:
 		top.add_child(pic)
 		top.add_child(badge)
 	col.add_child(top)
-	var rk := w.rank_text(f)
-	var r := UIKit.label(rk if rk != "" else f.nation, "Caps")
+	var ranks := BoutMovement.ranks(b, side)
+	var rk := Report.rank_label(ranks[1], f) if not ranks.is_empty() and not Report.voided(b) else I18n.t("Sem registro")
+	var r := UIKit.label(rk, "Caps", true)
+	r.name = "RankAtFight"
 	r.horizontal_alignment = al
 	col.add_child(r)
 	var first := f.first.get_slice(" ", 0) if not f.family_first else f.last
@@ -230,12 +232,12 @@ func _corner(w: GameWorld, fid: int, winner: int, right: bool) -> Control:
 		rec.add_child(rl)
 	col.add_child(rec)
 	if lost:
-		col.modulate = Color(1, 1, 1, 0.5)
+		pic.modulate = Color(1, 1, 1, 0.65)
 	var tap := UIKit.tap_row(col, UIManager.push.bind("fighter", {"id": fid}), "RowPanel")
 	var flat := StyleBoxEmpty.new()
 	tap.add_theme_stylebox_override(&"panel", flat)
 	tap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var tb := tap.get_node_or_null("Tap") as Button
+	var tb := tap.find_child("Tap", true, false) as Button
 	if tb != null:
 		tb.accessibility_name = I18n.t("Ficha") + ": " + f.display_name() + (" · " + I18n.t("Vitória") if winner == fid else "")
 	tap.set_meta(&"studio_fighter", fid)

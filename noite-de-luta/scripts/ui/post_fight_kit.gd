@@ -2,6 +2,7 @@ extends RefCounted
 ## Cartão de transmissão: a evidência da noite antes das fichas da equipe.
 static var _studio_runtime: GDScript
 const Report := preload("res://scripts/systems/post_fight_report.gd")
+const BoutMovement := preload("res://scripts/ui/components/bout_movement_badge.gd")
 const ReignArt := preload("res://scripts/ui/title_art_kit.gd")
 const INK := Color("#161616")
 const BORDER := Color("#555555")
@@ -90,22 +91,13 @@ static func build(w: GameWorld, b: Bout) -> PanelContainer:
 		nome.add_theme_font_size_override(&"font_size", 26)
 		nome.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		text.add_child(nome)
-		var ranks := Report.ranks(b, side)
+		var ranks := BoutMovement.ranks(b, side)
 		if not ranks.is_empty():
 			var figures := UIKit.colored("%s  →  %s" % [Report.rank_label(ranks[0], f), Report.rank_label(ranks[1], f)], SILVER, "Body", true)
 			_studio().number(figures, scope_)
 			figures.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			text.add_child(figures)
-		var move := Report.movement(ranks, Report.voided(b))
-		var color := LIFT if move.key in ["up", "entry"] else (FALL if move.key in ["down", "exit"] else (GOLD if move.key == "belt" else SILVER))
-		var text_move := String(move.text)
-		if move.key == "up":
-			text_move = "Subiu " + text_move
-		elif move.key == "down":
-			text_move = "Caiu " + text_move
-		var direction := UIKit.colored(text_move, color, "Small", true)
-		direction.add_theme_font_size_override(&"font_size", 25)
-		text.add_child(direction)
+		text.add_child(BoutMovement.make(b, side, 24, false, true))
 		row.add_child(text)
 		sides.add_child(row)
 	c.add_child(sides)

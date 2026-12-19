@@ -2,6 +2,9 @@ extends BaseScreen
 ## Perfil do lutador: retrato sob a luz do octógono, ficha (atributos em três blocos e físico),
 ## carreira e, se for da equipe, treino e contrato. Daqui sai o desafio e a contratação.
 
+const AttributeSheet := preload("res://scripts/ui/components/fighter_attribute_sheet.gd")
+const Raster := preload("res://scripts/ui/components/cage_raster_backdrop.gd")
+const RatingsArt := preload("res://scripts/ui/components/attribute_art.gd")
 const AthleteBook := preload("res://scripts/systems/athlete_book.gd")
 const PhotoCrop := preload("res://scripts/ui/components/photo_crop.gd")
 const MarketKit := preload("res://scripts/ui/components/athlete_market_kit.gd")
@@ -31,6 +34,8 @@ func refresh() -> void:
 	UIManager.refresh_chrome()
 	var c := reset()
 	c.add_child(_header(w, f))
+	if AttributeSheet.available(w, f):
+		c.add_child(UIKit.button(I18n.t("Editar atributos"), "GhostButton", _open_attributes.bind(w, f), "tactics"))
 	if not f.retired and int(w.champions.get(f.division, -1)) == f.id:
 		var standing := "Campeã de " if f.is_female() else "Campeão de "
 		standing += Matchmaker.division_name(f.division)
@@ -49,7 +54,7 @@ func refresh() -> void:
 			_ficha(w, f, c)
 		"tecnicas":
 			c.add_child(_skills(w, f))
-			c.add_child(FightKit.attr_card(f))
+			c.add_child(FightKit.attr_card(f, null, content_width()))
 			columnize(c, 2, 2)
 		"carreira":
 			_carreira(w, f, c)
@@ -59,6 +64,17 @@ func refresh() -> void:
 			_contrato(w, f, c)
 	_actions(w, f)
 	TutorialKit.tip(self, "fighter")
+
+
+func _open_attributes(w: GameWorld, f: Fighter) -> void:
+	if UIManager.has_modal():
+		return
+	var sheet := AttributeSheet.new()
+	if not sheet.setup(self, w, f):
+		sheet.free()
+		UIManager.toast(I18n.t("A carreira mudou. Abra a ficha novamente."))
+		return
+	UIManager.show_modal(sheet, true)
 
 
 func _open_career_editor(w: GameWorld, id: int) -> void:
@@ -73,190 +89,229 @@ func _open_career_editor(w: GameWorld, id: int) -> void:
 
 
 func _header(w: GameWorld, f: Fighter) -> Control:
-	# Página de atleta no jeito do site de uma liga grande (desde a 1.67): faixa preta no topo, o
-	# retrato à direita como a foto oficial (campeão com o cinturão no ombro), à esquerda a
-	# categoria, o apelido entre aspas, o nome e o cartel; embaixo os números grandes. Tudo na
-	# paleta da noite (UIKit.ink_card).
-	return UIKit.ink_card(func(card: VBoxContainer): _header_body(w, f, card), UITokens.S2)
-
-
-## Lado da foto de rosto no topo da ficha e o corte dela (um pouco mais fechado que nas listas, para
-## a cabeça mandar no topo; os ombros continuam saindo pelos cantos de baixo).
-const HERO_PX := 330
-const HERO_ZOOM := 1.12
-
-
-func _header_body(w: GameWorld, f: Fighter, card: VBoxContainer) -> void:
-	var stage := Control.new()
-	stage.custom_minimum_size = Vector2(0, HERO_PX)
-	stage.clip_contents = true
-	# 3.26: a arte da competição dele (painel, palco, logo oficial e fachos de luz).
-	CompetitionArt.backdrop(stage, w, f)
-	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# 1.71: o retrato voltou ao topo da ficha (pedido do dono). 1.75: a foto de rosto do UFC, a
-	# mesma das listas (o mesmo enquadramento em todo tamanho), inteira dentro da faixa e assentada
-	# no pé dela. Até a 1.74 o recorte era mais fechado, passava da borda direita e o cinturão do
-	# campeão cobria o queixo; e a faixa tinha altura fixa, que cortava a última linha do texto.
-	var cut := FightKit.cutout(w, f, HERO_PX, false, HERO_ZOOM)
-	cut.bust = true
-	# Campeão: o cinturão no ombro de fora, longe do texto.
-	cut.belt_right = true
-	cut.anchor_left = 1.0
-	cut.anchor_right = 1.0
-	cut.anchor_top = 1.0
-	cut.anchor_bottom = 1.0
-	cut.offset_left = -HERO_PX
-	cut.offset_right = 0
-	cut.offset_top = -HERO_PX
-	cut.offset_bottom = 0
-	stage.add_child(cut)
-	var v := UIKit.vbox(2)
-	v.anchor_right = 0.52
-	v.offset_top = 2
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# A faixa cresce com o texto (nome comprido em duas linhas, apelido, peso por peso).
-	v.minimum_size_changed.connect(func() -> void:
-		if is_instance_valid(stage) and is_instance_valid(v):
-			stage.custom_minimum_size.y = maxf(HERO_PX, v.get_combined_minimum_size().y + 6))
-	# Em cima, como as etiquetas do site: a categoria e a posição (campeão em destaque) e, se
-	# estiver na lista, o peso por peso.
-	var champ := w.rank_of(f) == 0
-	var tag := UIKit.label(w.rank_text(f) + " · " + Matchmaker.division_short(f.division), "Eyebrow")
-	tag.uppercase = true
-	# Campeão no dourado do cinturão; o vermelho fica só para a ação principal da página.
-	tag.add_theme_color_override(&"font_color", ChampBelt.GOLD if champ else UIColors.MUTED)
-	v.add_child(UIKit.fit_font(tag, 15))
-	var pfp := Rankings.p4p_rank(w, f) if f.is_pro() and not f.retired else 0
-	if Bmf.holder(w) == f:
-		var bm := UIKit.label("Cinturão BMF", "Eyebrow")
-		bm.uppercase = true
-		bm.add_theme_color_override(&"font_color", ChampBelt.GOLD)
-		v.add_child(bm)
-	if pfp > 0:
-		var pl := UIKit.label("#%d peso por peso" % pfp, "Eyebrow")
-		pl.uppercase = true
-		pl.add_theme_color_override(&"font_color", UIColors.MUTED)
-		v.add_child(pl)
-	v.add_child(UIKit.gap(10))
-	var labels: Array = []
-	if f.nickname != "":
-		# O apelido entre aspas, como nas páginas de atleta.
-		var nick := UIKit.label("“%s”" % f.nickname, "Kicker")
-		# Nome de gente não se traduz ("Cruz", "Marco", "Mercado" também são palavras do jogo).
-		nick.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		nick.uppercase = true
-		nick.add_theme_color_override(&"font_color", UIColors.MUTED)
-		v.add_child(UIKit.fit_font(nick, 14))
-		labels.append(nick)
-	# O nome em duas linhas, como no site: o primeiro nome menor e o sobrenome em letra de cartaz.
-	var first := f.first.get_slice(" ", 0) if not f.family_first else f.last
-	var fl := UIKit.label(first, "H2")
-	fl.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	fl.uppercase = true
-	v.add_child(UIKit.fit_font(fl, 18))
-	var nm := UIKit.label(f.short_name() if not f.family_first else f.first, "Big")
-	nm.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	nm.uppercase = true
-	v.add_child(UIKit.fit_font(nm, 30))
-	var rec := UIKit.label(f.record_text() if f.is_pro() else FightKit.record_detail(f), "H3")
-	rec.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	v.add_child(rec)
-	v.add_child(UIKit.gap(6))
-	var nat := UIKit.hbox(8)
-	nat.add_child(UIKit.flag(f.nation, 30))
-	var home := UIKit.label(I18n.t("%s  ·  %d anos") % [f.nation, w.age_of(f)], "Small")
-	home.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	home.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	nat.add_child(home)
-	v.add_child(nat)
-	var t := w.team(f.team_id)
-	var tl := UIKit.label(t.name if t != null else I18n.t("Sem equipe"), "Small")
-	tl.add_theme_color_override(&"font_color", UIColors.MUTED)
-	tl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	v.add_child(tl)
-	labels.append_array([fl, nm, rec, home, tl])
-	stage.add_child(v)
-	card.add_child(stage)
-	for n: Label in labels:
-		n.add_theme_color_override(&"font_outline_color", UIKit.ink_bg)
-		n.add_theme_constant_override(&"outline_size", 6)
-	# Como nos jogos de luta: a nota geral e as três notas de cima, grandes, antes de qualquer
-	# texto (3.18). O cartel por método e a forma vêm logo embaixo.
-	card.add_child(_ratings(f))
+	var root := UIKit.vbox(UITokens.S2)
+	root.name = "AthleteProfileHeader"
+	root.add_child(_profile_hero(w, f))
+	var data := UIKit.card("Card", UITokens.S2)
+	# A arte termina no retrato. Dados e ações seguem a aparência do resto da ficha.
+	var panel := UIKit.card_panel(data)
+	panel.name = "AthleteProfileData"
+	var paper := StyleBoxFlat.new()
+	paper.bg_color = UIColors.SURFACE
+	paper.border_color = UIColors.LINE
+	paper.border_width_bottom = 1
+	paper.content_margin_left = 14
+	paper.content_margin_right = 14
+	paper.content_margin_top = 14
+	paper.content_margin_bottom = 14
+	panel.add_theme_stylebox_override(&"panel", paper)
+	data.add_child(_ratings(f))
 	if f.is_pro() and int(f.record["w"]) > 0:
-		card.add_child(AthleteKit.counters(w, f))
+		data.add_child(AthleteKit.counters(w, f))
 	var form := _form(w, f)
 	if form != null:
-		card.add_child(form)
-	# Como ele está agora (luta marcada, lesão, livre).
+		data.add_child(form)
 	var st := FightKit.status_text(w, f)
-	var sl := UIKit.colored(String(st[0]), st[1], "Small", true)
-	card.add_child(sl)
-	var srow := UIKit.hbox(8)
+	data.add_child(UIKit.colored(String(st[0]), st[1], "Small", true))
+	data.add_child(UIKit.separator())
+	_profile_buttons(w, f, data)
+	root.add_child(panel)
+	return root
+
+
+func _profile_hero(w: GameWorld, f: Fighter) -> Control:
+	var stage := Control.new()
+	stage.name = "AthleteHero"
+	stage.custom_minimum_size.y = clampf(content_width() * 0.74, 280.0, 350.0)
+	stage.clip_contents = true
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var champ := not f.retired and int(w.champions.get(f.division, -1)) == f.id
+	stage.set_meta(&"champion_art", champ)
+	var solid := ColorRect.new()
+	solid.color = Color("#121316")
+	solid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage.add_child(solid)
+	solid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var key := "ficha-dourado" if champ else "ficha-vermelho"
+	var background := Raster.layer("res://assets/ui/profile/%s.jpg" % key)
+	if background != null:
+		background.name = "AthleteHeroRaster"
+		stage.add_child(background)
+		background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	# Retrato dinâmico do jogo; não usa nenhum pixel das referências de UI.
+	var portrait_size := clampi(roundi(content_width() * 0.53), 180, 410)
+	var cut := FightKit.cutout(w, f, portrait_size, false, 1.04)
+	cut.name = "AthleteHeroPortrait"
+	cut.bust = true
+	cut.belt_right = true
+	cut.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage.add_child(cut)
+	cut.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	cut.offset_left = -portrait_size
+	cut.offset_top = -minf(portrait_size * 1.28, stage.custom_minimum_size.y - 4.0)
+	cut.offset_right = 0
+	cut.offset_bottom = 0
+
+	# Scrim só sob a coluna de leitura; substitui o antigo contorno nos glifos.
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.35, 0.57, 0.76, 1.0])
+	g.colors = PackedColorArray([Color(0.02,0.024,0.035,0.64), Color(0.02,0.024,0.035,0.49),
+		Color(0.02,0.024,0.035,0.26), Color(0.02,0.024,0.035,0.0), Color(0.02,0.024,0.035,0.0)])
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.fill_to = Vector2(1,0)
+	var scrim := TextureRect.new()
+	scrim.texture = tex
+	scrim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage.add_child(scrim)
+	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	var v := UIKit.vbox(3)
+	v.name = "AthleteHeroCopy"
+	v.anchor_right = 0.62
+	v.offset_left = 16
+	v.offset_right = -4
+	v.offset_top = 13
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tag := _poster_text(w.rank_text(f) + " · " + Matchmaker.division_short(f.division), "Small",
+		ChampBelt.GOLD if champ else Color("#eee8e4"))
+	v.add_child(tag)
+	var pfp := Rankings.p4p_rank(w, f) if f.is_pro() and not f.retired else 0
+	if Bmf.holder(w) == f:
+		v.add_child(_poster_text("Cinturão BMF", "Small", ChampBelt.GOLD))
+	if pfp > 0:
+		v.add_child(_poster_text("#%d peso por peso" % pfp, "Small", Color("#e2d8d3")))
+	if f.nickname != "":
+		var nick := _poster_text("“%s”" % f.nickname, "Small", Color("#eee2dc"))
+		nick.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		v.add_child(nick)
+	v.add_child(UIKit.gap(6))
+	var f1 := f.last if f.family_first else f.first
+	var f2 := f.first if f.family_first else f.last
+	if f2.strip_edges().is_empty():
+		f2 = f1
+		f1 = ""
+	var given := _poster_name(f1, "AthleteHeroGiven", 19)
+	var title := _poster_name(f2, "AthleteHeroName", 30)
+	given.visible = not f1.strip_edges().is_empty()
+	v.add_child(given)
+	v.add_child(title)
+	v.add_child(UIKit.gap(6))
+	v.add_child(_poster_text(f.record_text() if f.is_pro() else FightKit.record_detail(f), "H3"))
+	var nat := UIKit.hbox(6)
+	nat.add_child(UIKit.flag(f.nation, 23))
+	var home := _poster_text(I18n.t("%s  ·  %d anos") % [f.nation, w.age_of(f)], "Small")
+	home.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nat.add_child(home)
+	v.add_child(nat)
+	var team := w.team(f.team_id)
+	var where := _poster_text(team.name if team != null else I18n.t("Sem equipe"), "Small", Color("#ddd5d2"))
+	where.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	v.add_child(where)
+	stage.add_child(v)
+	var resize_title := func():
+		if not is_instance_valid(v):
+			return
+		var wide := maxi(100, floori(v.size.x) - 1)
+		if is_instance_valid(given):
+			_fit_headline(given, wide, clampi(roundi(stage.size.x * 0.071), 19, 32), 16)
+		_fit_headline(title, wide, clampi(roundi(stage.size.x * 0.113), 29, 56), 23)
+		stage.custom_minimum_size.y = maxf(clampf(content_width() * 0.74, 280.0, 350.0),
+			v.get_combined_minimum_size().y + 27.0)
+	v.resized.connect(resize_title)
+	v.minimum_size_changed.connect(resize_title)
+	stage.resized.connect(resize_title)
+	resize_title.call_deferred()
+	return stage
+
+
+static func _poster_text(value: String, style: String, tint: Color = Color.WHITE) -> Label:
+	var label := UIKit.label(value, style, true)
+	label.add_theme_color_override(&"font_color", tint)
+	label.add_theme_constant_override(&"outline_size", 0)
+	label.add_theme_color_override(&"font_shadow_color", Color.TRANSPARENT)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label
+
+
+static func _poster_name(value: String, id: String, size_px: int) -> Label:
+	var label := _poster_text(value.to_upper(), "H2")
+	label.name = id
+	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	label.add_theme_font_override(&"font", Raster.headline())
+	label.add_theme_font_size_override(&"font_size", size_px)
+	label.add_theme_constant_override(&"line_spacing", -2)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return label
+
+
+static func _fit_headline(label: Label, width: int, desired: int, minimum: int) -> void:
+	var font := label.get_theme_font(&"font")
+	var biggest := 0.0
+	for word: String in label.text.split(" ", false):
+		biggest = maxf(biggest, font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, desired).x)
+	var px := maxi(minimum, floori(float(desired) * float(width) / biggest)) if biggest > width else desired
+	if label.get_theme_font_size(&"font_size") != px:
+		label.add_theme_font_size_override(&"font_size", px)
+
+
+func _profile_buttons(w: GameWorld, f: Fighter, card: VBoxContainer) -> void:
+	var actions := GridContainer.new()
+	actions.name = "AthleteProfileActions"
+	actions.columns = 5 if content_width() >= 700.0 else 2
+	actions.add_theme_constant_override(&"h_separation", 8)
+	actions.add_theme_constant_override(&"v_separation", 6)
 	var following := w.is_followed(f)
-	var fb := UIKit.button("Seguindo" if following else "Seguir", "TextButton", func():
+	var follow := UIKit.button("Seguindo" if following else "Seguir", "GhostButton", func():
 		w.toggle_follow(f)
 		GameManager.save_now()
-		UIManager.toast(("Você segue %s. Vamos avisar sobre lutas, contratos e novas oportunidades de assinatura." % f.short_name()) if w.is_followed(f) else "Você deixou de acompanhar %s." % f.short_name())
+		UIManager.toast(("Você segue %s." if w.is_followed(f) else "Você deixou de acompanhar %s.") % f.short_name())
 		refresh(), "star")
-	fb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	srow.add_child(fb)
-	var lb := UIKit.button("Visual", "TextButton", func(): UIManager.push("look", {"id": f.id}), "palette")
-	lb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	srow.add_child(lb)
-	var pb := UIKit.button("Foto", "TextButton", func(): _photo_menu(f), "user")
-	pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	srow.add_child(pb)
-	# 3.36: editar fica junto das outras ações da ficha (era uma linha de menu solta embaixo do topo).
-	var eb := UIKit.button(I18n.t("Editar"), "TextButton", _open_career_editor.bind(w, f.id), "gear")
-	eb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	eb.tooltip_text = I18n.t("Editar lutador · só vale nesta carreira")
-	srow.add_child(eb)
-	var btns: Array = [fb, lb, pb, eb]
-	if RealPhotos.has_photo(f, w):
-		var cb := UIKit.button(I18n.t("Recortar"), "TextButton", func(): _adjust_crop(f), "user")
-		cb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		srow.add_child(cb)
-		btns.append(cb)
-	# Ações de apoio em branco sobre o preto (o vermelho é do botão de baixo); seguindo, a estrela
-	# fica dourada.
-	for b: Button in btns:
-		for k: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_focus_color"]:
-			b.add_theme_color_override(k, UIColors.TEXT)
-		for k: StringName in [&"icon_normal_color", &"icon_hover_color", &"icon_pressed_color", &"icon_focus_color"]:
-			b.add_theme_color_override(k, UIColors.TEXT)
 	if following:
-		fb.add_theme_color_override(&"icon_normal_color", ChampBelt.GOLD)
-		fb.add_theme_color_override(&"icon_hover_color", ChampBelt.GOLD)
-		fb.add_theme_color_override(&"icon_pressed_color", ChampBelt.GOLD)
-	card.add_child(srow)
+		follow.add_theme_color_override(&"icon_normal_color", UIColors.ORANGE)
+	var buttons: Array[Button] = [
+		follow,
+		UIKit.button("Visual", "GhostButton", func(): UIManager.push("look", {"id":f.id}), "palette"),
+		UIKit.button("Foto", "GhostButton", _photo_menu.bind(f), "user"),
+		UIKit.button("Editar", "GhostButton", _open_career_editor.bind(w,f.id), "gear"),
+	]
+	buttons[3].tooltip_text = I18n.t("Editar lutador · só vale nesta carreira")
+	if RealPhotos.has_photo(f, w):
+		buttons.append(UIKit.button("Recortar", "GhostButton", _adjust_crop.bind(f), "user"))
+	for button: Button in buttons:
+		button.add_theme_font_size_override(&"font_size", 18)
+		button.custom_minimum_size.y = 48
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.accessibility_name = I18n.t(button.text)
+		actions.add_child(button)
+	card.add_child(actions)
 
 
-## As notas do atleta no jeito da tela de escolha dos jogos de luta (3.44, pedido do dono: o
-## octógono dourado e as barras em gomos pareciam amadores). À esquerda a geral em número grande,
-## com o traço vermelho embaixo; à direita as três notas em linhas, número à direita e uma barra
-## fina e lisa. Tudo em branco e cinza sobre o preto; só o vermelho da marca.
+# Médias reais: ícone de referência sem substituir texto ou número.
 const RATING_NAMES := ["Em pé", "Agarrada", "Físico"]
 
 
 func _ratings(f: Fighter) -> Control:
 	var row := UIKit.hbox(UITokens.S3)
+	row.name = "AthleteLiveRatings"
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var lvl := f.level()
 	var ovr := UIKit.vbox(0)
 	ovr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ovr.custom_minimum_size.x = 96
+	ovr.custom_minimum_size.x = 70
 	ovr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var big := UIKit.label(str(lvl), "Big")
 	big.add_theme_font_override(&"font", Fonts.ui(700, 75))
 	big.add_theme_font_size_override(&"font_size", 68)
-	big.add_theme_color_override(&"font_color", UIColors.ON_INK)
+	big.add_theme_color_override(&"font_color", UIColors.TEXT)
 	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	big.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ovr.add_child(big)
 	var cap := UIKit.label("Geral", "Caps")
 	cap.uppercase = true
-	cap.add_theme_color_override(&"font_color", UIColors.ON_INK_MUTED)
+	cap.add_theme_color_override(&"font_color", UIColors.MUTED)
 	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ovr.add_child(cap)
 	var tick := ColorRect.new()
@@ -267,7 +322,7 @@ func _ratings(f: Fighter) -> Control:
 	ovr.add_child(UIKit.margin(tick, 0, 6, 0, 0))
 	row.add_child(ovr)
 	var rule := ColorRect.new()
-	rule.color = Color(1, 1, 1, 0.16)
+	rule.color = UIColors.LINE
 	rule.custom_minimum_size = Vector2(1, 0)
 	rule.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -280,15 +335,19 @@ func _ratings(f: Fighter) -> Control:
 		var val := f.avg((Fighter.GROUPS[i] as Array)[1])
 		var line := UIKit.hbox(8)
 		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var nm := UIKit.label(RATING_NAMES[i], "Caps")
+		var symbol := RatingsArt.icon(["maos", "queda", "cardio"][i], 24)
+		if symbol != null:
+			symbol.name = "ProfileRatingGlyph_%d" % i
+			line.add_child(symbol)
+		var nm := UIKit.label(RATING_NAMES[i], "Caps", true)
 		nm.uppercase = true
-		nm.add_theme_color_override(&"font_color", UIColors.ON_INK_MUTED)
+		nm.add_theme_color_override(&"font_color", UIColors.MUTED)
 		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		line.add_child(nm)
 		var num := UIKit.label(str(roundi(val)), "H3")
 		num.add_theme_font_override(&"font", DataTable.tabular_font())
-		num.add_theme_color_override(&"font_color", UIColors.ON_INK)
+		num.add_theme_color_override(&"font_color", UIColors.TEXT)
 		num.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		line.add_child(num)
 		bars.add_child(line)
@@ -304,9 +363,11 @@ static func _rating_bar(v: float) -> Control:
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var frac := clampf(v / 100.0, 0.0, 1.0)
+	var track := UIColors.LINE
+	var fill := UIColors.TEXT
 	c.draw.connect(func():
-		c.draw_rect(Rect2(Vector2.ZERO, c.size), Color(1, 1, 1, 0.14))
-		c.draw_rect(Rect2(0, 0, c.size.x * frac, c.size.y), UIColors.ON_INK))
+		c.draw_rect(Rect2(Vector2.ZERO, c.size), track)
+		c.draw_rect(Rect2(0, 0, c.size.x * frac, c.size.y), fill))
 	return c
 
 
@@ -559,15 +620,15 @@ func _story_card(w: GameWorld, f: Fighter) -> Control:
 	var chips := UIKit.flow(6)
 	# Nome da história feita à mão: lenda aposentada ou ex-campeão que ainda luta.
 	if History.is_legend(w, f) and (f.retired or f.titles_won > 0):
-		chips.add_child(UIKit.pill("Lenda da liga" if f.retired else ("Ex-campeã" if f.is_female() else "Ex-campeão"), UIColors.GOLD, 16))
+		chips.add_child(UIKit.status_pill("Lenda da liga" if f.retired else ("Ex-campeã" if f.is_female() else "Ex-campeão"), f.retired, 16))
 	var g := Bio.gift(f)
 	if not g.is_empty():
-		chips.add_child(UIKit.pill("★ " + I18n.t(String(g.get("name", ""))), UIColors.GOLD, 16))
+		chips.add_child(UIKit.status_pill("★ " + I18n.t(String(g.get("name", ""))), true, 16))
 	var her := Bio.heritage(f)
 	if her != "":
-		chips.add_child(UIKit.pill("Família %s" % her, UIColors.MUTED, 16))
+		chips.add_child(UIKit.state_pill("Família %s" % her, UIColors.MUTED, 16))
 	for t: String in f.traits:
-		chips.add_child(UIKit.pill(Persona.name_of(t), UIColors.ORANGE, 16))
+		chips.add_child(UIKit.trait_pill(t, 16))
 	card.add_child(chips)
 	var lines: Array = Bio.lines(w, f)
 	for i in lines.size():
@@ -596,9 +657,9 @@ func _fight_card(f: Fighter) -> Control:
 	keys.sort_custom(func(a: String, b: String) -> bool: return f.a(a) > f.a(b))
 	var best := UIKit.flow(6)
 	for k: String in keys.slice(0, 3):
-		best.add_child(UIKit.pill("%s %d" % [String(FightKit.ATTR_SHORT.get(k, Fighter.ATTR_NAMES.get(k, k))), int(f.a(k))], UIColors.GREEN, 16))
+		best.add_child(UIKit.status_pill("%s %d" % [String(FightKit.ATTR_SHORT.get(k, Fighter.ATTR_NAMES.get(k, k))), int(f.a(k))], true, 16))
 	for k: String in keys.slice(maxi(3, keys.size() - 2)):
-		best.add_child(UIKit.pill("%s %d" % [String(FightKit.ATTR_SHORT.get(k, Fighter.ATTR_NAMES.get(k, k))), int(f.a(k))], UIColors.RED, 16))
+		best.add_child(UIKit.status_pill("%s %d" % [String(FightKit.ATTR_SHORT.get(k, Fighter.ATTR_NAMES.get(k, k))), int(f.a(k))], false, 16))
 	card.add_child(best)
 	# O ponto fraco e a escola, no jeito da grade do Físico (rótulo pequeno em cima, valor embaixo).
 	# O "Melhor em" saiu na 3.18: as três notas verdes já dizem.
@@ -639,7 +700,7 @@ func _fight_card(f: Fighter) -> Control:
 	card.add_child(more)
 	box.add_child(UIKit.card_panel(card))
 	if _attrs_open:
-		box.add_child(FightKit.attr_card(f))
+		box.add_child(FightKit.attr_card(f, null, content_width()))
 	return box
 
 
@@ -698,7 +759,7 @@ func _moral_card(w: GameWorld, f: Fighter) -> Control:
 	head.add_child(t)
 	var tr := Morale.trend(w, f)
 	# A tendência vai numa seta ao lado do humor; a frase do efeito só quando ele pesa na luta.
-	head.add_child(UIKit.pill(Morale.label(f) + (" ▲" if tr > 0 else (" ▼" if tr < 0 else "")), col, 20))
+	head.add_child(UIKit.state_pill(Morale.label(f) + (" ▲" if tr > 0 else (" ▼" if tr < 0 else "")), col, 20))
 	card.add_child(head)
 	card.add_child(UIKit.bar(f.morale, 100.0, col, 10))
 	if Morale.tone(f) != 0:
@@ -759,7 +820,7 @@ func _plan_card(w: GameWorld, f: Fighter) -> Control:
 	var p := f.plan
 	if CareerPlan.active(f):
 		var ok := CareerPlan.on_track(w, f)
-		head.add_child(UIKit.pill("Em dia" if ok else "Atrasado", UIColors.GREEN if ok else UIColors.ORANGE, 20))
+		head.add_child(UIKit.status_pill("Em dia" if ok else "Atrasado", ok, 20))
 		card.add_child(head)
 		card.add_child(UIKit.label(CareerPlan.title(w, String(p["g"])), "H3", true))
 		card.add_child(UIKit.bar(CareerPlan.progress(w, f), 1.0, UIColors.GREEN if ok else UIColors.ORANGE, 8))
@@ -768,7 +829,7 @@ func _plan_card(w: GameWorld, f: Fighter) -> Control:
 		return UIKit.card_panel(card)
 	if p.has("res"):
 		var won := String(p["res"]) == "ok"
-		head.add_child(UIKit.pill("Cumpriu" if won else "Não saiu", UIColors.GREEN if won else UIColors.RED, 20))
+		head.add_child(UIKit.status_pill("Cumpriu" if won else "Não saiu", won, 20))
 		card.add_child(head)
 		card.add_child(UIKit.label(CareerPlan.title(w, String(p["g"])), "Small", true))
 	else:
@@ -1133,7 +1194,7 @@ func _evolution_card(w: GameWorld, f: Fighter) -> Control:
 		var fl := UIKit.flow(8)
 		for k: String in ups + downs:
 			var d := int(tr[k])
-			fl.add_child(UIKit.pill("%s %s" % [String(Fighter.ATTR_NAMES.get(k, k)), Fmt.signed(d)], UIColors.GREEN if d > 0 else UIColors.RED, 19))
+			fl.add_child(UIKit.status_pill("%s %s" % [String(Fighter.ATTR_NAMES.get(k, k)), Fmt.signed(d)], d > 0, 19))
 		card.add_child(fl)
 		var rest := keys.size() - ups.size() - downs.size()
 		if rest > 0:

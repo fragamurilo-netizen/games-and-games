@@ -141,7 +141,7 @@ func _finances(w: GameWorld, t: Team, c: VBoxContainer) -> void:
 	var ft := UIKit.label("Finanças", "Section")
 	ft.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fh.add_child(ft)
-	fh.add_child(UIKit.pill(("+" if net > 0.0 else "") + Fmt.money(net) + " por semana", UIColors.GREEN if net >= 0.0 else UIColors.RED))
+	fh.add_child(UIKit.status_pill(("+" if net > 0.0 else "") + Fmt.money(net) + " por semana", net >= 0.0))
 	fin.add_child(fh)
 	var tiles := UIKit.hbox(0)
 	for it: Array in [[Fmt.money(t.balance), "Caixa", UIColors.RED if t.balance < 0.0 else Color(0, 0, 0, 0)],

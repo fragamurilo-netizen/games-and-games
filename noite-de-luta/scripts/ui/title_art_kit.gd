@@ -76,10 +76,9 @@ static func band(kind: String, headline: String, subtitle: String = "", compact 
 	p.name = "TitleArtwork_" + kind
 	var box := StyleBoxFlat.new()
 	box.bg_color = s[0]
-	# 3.36: a faixa no recorte dos cartões (canto de cima à direita chanfrado), com o filete dourado
-	# só à esquerda e a luz da arena por trás do cinturão.
+	# O reinado preserva arte e dados, sem a régua lateral ornamental.
 	box.border_color = s[1]
-	box.border_width_left = 4 if not quiet else 2
+	box.border_width_left = 0
 	box.corner_radius_top_right = 0
 	box.corner_detail = 1
 	box.anti_aliasing = true

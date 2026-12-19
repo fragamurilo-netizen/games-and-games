@@ -6,6 +6,7 @@ var _div := "M70"
 var _sex := "m"
 var _shown := 50
 var _block := -1
+const RankMovement := preload("res://scripts/ui/components/ranking_movement_badge.gd")
 const ProgressiveRoster := preload("res://scripts/ui/components/progressive_roster.gd")
 
 
@@ -141,8 +142,11 @@ func _rank_row(rows: Container, w: GameWorld, f: Fighter, i: int, challenger: Fi
 	var mine := w.is_user_fighter(f)
 	var open := func(): _open(w, f, challenger)
 	if cards:
-		rows.add_child(RosterKit.fighter_card(w, f, open, "#%d" % (i + 1),
+		var stack := UIKit.vbox(4)
+		stack.add_child(RosterKit.fighter_card(w, f, open, "#%d" % (i + 1),
 			I18n.t("Sua equipe") if mine else "", UIColors.ACCENT))
+		stack.add_child(_move_label(w, f))
+		rows.add_child(stack)
 		return
 	if roster_on:
 		var inside := 1 if Promotions.on_roster(w, f) else 0
@@ -225,7 +229,7 @@ func _rank_head() -> HBoxContainer:
 	var who := UIKit.label(I18n.t("Atleta"), "Caps")
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(who)
-	var mov := UIKit.label(I18n.t("Mov."), "Caps")
+	var mov := UIKit.label(I18n.t("Mov. / nível"), "Caps")
 	mov.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	h.add_child(mov)
 	return h
@@ -245,11 +249,7 @@ func _rank_number(pos: int, mine: bool) -> Label:
 ## A setinha de quanto andou desde a semana anterior (3.35: triângulo e número no lugar de
 ## "Subiu 2"); vazio se ficou parado.
 func _move_label(w: GameWorld, f: Fighter) -> Control:
-	var mv := AthleteKit.rank_move(w, f, 20)
-	if mv == null:
-		return UIKit.label("", "Caps")
-	mv.alignment = BoxContainer.ALIGNMENT_END
-	return mv
+	return RankMovement.make(w, f, 20)
 
 
 func _open(w: GameWorld, f: Fighter, challenger: Fighter) -> void:

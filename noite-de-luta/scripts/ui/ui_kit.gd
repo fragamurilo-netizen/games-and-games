@@ -598,6 +598,50 @@ static func _ignore_mouse(n: Node) -> void:
 		_ignore_mouse(c)
 
 
+## Estado do atleta, contrato e traço: o mesmo verde/vermelho chapado da forma V/D.
+## Não usar para fase de evento, seleção, corner ou identificação de cinturão.
+static func status_pill(text: String, positive: bool, font_size: int = 18) -> PanelContainer:
+	return _flat_status_pill(text, UIColors.L_GREEN if positive else UIColors.L_LOSS, font_size)
+
+
+## Informação neutra continua neutra; só benefício/alerta usa verde/vermelho.
+static func state_pill(text: String, color: Color, font_size: int = 18) -> PanelContainer:
+	if color in [UIColors.GREEN, UIColors.L_GREEN, UIColors.D_GREEN]:
+		return status_pill(text, true, font_size)
+	if color in [UIColors.RED, UIColors.ORANGE, UIColors.L_LOSS, UIColors.D_RED]:
+		return status_pill(text, false, font_size)
+	return _flat_status_pill(text, UIColors.L_DIM, font_size)
+
+
+static func _flat_status_pill(text: String, fill: Color, font_size: int) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.name = "StatusPill"
+	p.set_meta(&"cage_status_pill", true)
+	var box := StyleBoxFlat.new()
+	box.bg_color = fill
+	box.content_margin_left = 8
+	box.content_margin_right = 8
+	box.content_margin_top = 2
+	box.content_margin_bottom = 2
+	p.add_theme_stylebox_override(&"panel", box)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var l := label(text, "Chip")
+	l.uppercase = true
+	l.add_theme_color_override(&"font_color", Color.WHITE)
+	l.add_theme_font_size_override(&"font_size", maxi(font_size, 17))
+	p.add_child(l)
+	return p
+
+
+## Mapeamento apenas visual. Nenhum efeito, valor ou traço do lutador é alterado.
+static func trait_pill(key: String, font_size: int = 18) -> PanelContainer:
+	var adverse := key in ["preguicoso", "encrenqueiro", "nervoso", "mercenario", "festeiro"]
+	var benefit := key in ["humilde", "disciplinado", "frio", "guerreiro", "estrategista", "leal", "lider"]
+	return state_pill(Persona.name_of(key), UIColors.RED if adverse else (UIColors.GREEN if benefit else UIColors.MUTED), font_size)
+
+
 static var _pill_boxes: Dictionary = {}
 
 

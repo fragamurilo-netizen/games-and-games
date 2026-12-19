@@ -5673,5 +5673,20 @@
 	"Barlow": "Barlow",
 	"Fonte dos textos, de Jeremy Tribby. SIL Open Font License 1.1.": "Text typeface by Jeremy Tribby. SIL Open Font License 1.1.",
 	"Fonte da marca, de Omnibus-Type. SIL Open Font License 1.1.": "Brand typeface by Omnibus-Type. SIL Open Font License 1.1.",
-	"Os textos do jogo usam a fonte Barlow (larga, semicondensada e condensada), de Jeremy Tribby, distribuída sob a SIL Open Font License 1.1. O texto da licença segue abaixo.": "The game's text uses the Barlow typeface (regular, semi condensed and condensed) by Jeremy Tribby, distributed under the SIL Open Font License 1.1. The license text follows."
+	"Os textos do jogo usam a fonte Barlow (larga, semicondensada e condensada), de Jeremy Tribby, distribuída sob a SIL Open Font License 1.1. O texto da licença segue abaixo.": "The game's text uses the Barlow typeface (regular, semi condensed and condensed) by Jeremy Tribby, distributed under the SIL Open Font License 1.1. The license text follows.",
+	"Editar atributos": "Edit attributes",
+	"EDITAR ATRIBUTOS": "EDIT ATTRIBUTES",
+	"Só vale nesta carreira. Resultados anteriores não mudam.": "Only affects this career. Previous results stay unchanged.",
+	"Revisar atributos": "Review attributes",
+	"REVISAR ATRIBUTOS": "REVIEW ATTRIBUTES",
+	"Cancelar edição": "Cancel editing",
+	"Use %s a %s": "Enter %s to %s",
+	"Atual: %s": "Current: %s",
+	"Corrija os números destacados.": "Correct the highlighted values.",
+	"%d atributos no rascunho": "%d draft changes",
+	"Nenhum atributo alterado.": "No attributes changed.",
+	"Voltar mantém o rascunho.": "Going back keeps the draft.",
+	"Salvar atributos": "Save attributes",
+	"SALVAR ATRIBUTOS": "SAVE ATTRIBUTES",
+	"Atributos salvos nesta carreira.": "Attributes saved to this career."
 }

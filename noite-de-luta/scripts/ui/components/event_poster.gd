@@ -1,6 +1,8 @@
 class_name EventPoster
 extends PanelContainer
 const UfcArt := preload("res://scripts/ui/brand/ufc_art.gd")
+const FeaturedArt := preload("res://scripts/ui/components/featured_event_art.gd")
+const Editorial := preload("res://scripts/ui/event_type_kit.gd")
 ## Cartaz da noite no topo do evento (1.24.0), como a arte oficial de uma organização grande:
 ## fundo preto com a cor da casa vindo de baixo e faixas inclinadas, o logo (oficial no UFC
 ## licenciado), o tipo de noite, o nome do evento na fonte da casa, os dois da luta principal
@@ -38,7 +40,7 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 	if not ufc:
 		_house_bill(w, ev)
 		return
-	var title_font := OrgLook.title_font(look)
+	var title_font := Editorial.font("headline", ident)
 	var v := UIKit.vbox(0)
 	# Topo: logo e o tipo de noite.
 	var top := UIKit.hbox(8)
@@ -78,39 +80,11 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 		if b.main_event:
 			main = b
 	var tall := UILayout.viewport.y >= 1200
-	v.add_child(NightHero.stage(w, ev, main, 400 if tall else 330, top, not lockup))
-	var info := UIKit.vbox(UITokens.S1)
-	if main != null:
-		var label := "Cinturão interino em jogo" if main.interim else ("Cinturão em jogo" if main.title else "Luta principal")
-		var belt := "%s · %s · %d rounds" % [I18n.t(label), Matchmaker.division_short(main.division), main.rounds]
-		var bl := UIKit.label(belt.to_upper(), "Caps")
-		bl.add_theme_color_override(&"font_color", OrgMarks.UFC_GOLD if main.title or main.interim else Color.WHITE)
-		bl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		info.add_child(bl)
-	var venue := Promotions.venue(w, ev)
-	var where := ("%s, %s" % [venue, ev.city]) if venue != "" else ("%s, %s" % [ev.city, DataDB.nation_name(ev.nation)])
-	var arena := UIKit.label("%s · %s" % [GameWorld.fight_date_text(ev.week), where], "Meta")
-	arena.add_theme_color_override(&"font_color", Color.WHITE)
-	arena.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	info.add_child(arena)
-	if not ev.done:
-		var grade := "%s (%s)" % [Broadcast.schedule_line(ev, w), Broadcast.time_zone(w, ev)]
-		var sched := UIKit.fit_font(UIKit.label(grade, "Small"), 16)
-		sched.add_theme_color_override(&"font_color", Color(1, 1, 1, 0.8))
-		info.add_child(sched)
-		var ch := String(look.get("channel", ""))
-		if w.plays_ufc() and w.tv.has("partner") and TVDeal.weeks_left(w) > ev.week - w.week:
-			ch = String(TVDeal.partner_of(w).name)
-		var line2 := Broadcast.week_line(w, ev)
-		if ch != "":
-			line2 = (I18n.t("Ao vivo: %s") % ch) + " · " + line2
-		var wl := UIKit.label(line2, "Small", true)
-		wl.add_theme_color_override(&"font_color", Color(1, 1, 1, 0.8))
-		info.add_child(wl)
-		# Contagem regressiva, como a página de evento dos sites das ligas.
-		if ev.week >= w.week:
-			info.add_child(_countdown(w, ev))
-	v.add_child(UIKit.margin(info, 14, 10, 14, 12))
+	var hero := NightHero.stage(w, ev, main, 400 if tall else 330, top, not lockup)
+	Editorial.refine_stage(hero, ident)
+	FeaturedArt.opening_background(hero, FeaturedArt.event_backdrop(w, ev))
+	v.add_child(hero)
+	v.add_child(Editorial.details(w, ev, ident))
 	add_child(v)
 
 ## O torneio tem a fase acima do duelo. Na liga asiática, o cinturão
@@ -157,48 +131,18 @@ func _house_bill(w: GameWorld, ev: FightEvent) -> void:
 		var fa := w.fighter(b.a)
 		var fb := w.fighter(b.b)
 		if fa != null and fb != null:
-			var stage := UIKit.hbox(0)
-			var portraits := 192 if east else 174
-			stage.add_child(FightKit.cutout(w, fa, portraits, false, 1.17))
-			var center := UIKit.vbox(0)
-			center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			center.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			var stake := EventKit.stakes(b)
-			if not stake.is_empty():
-				var belt_look := look if b.belt == "" else OrgLook.of(Promotions.circuit_ident(b.belt))
-				var art := BeltArt.make(belt_look, 138.0)
-				art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-				center.add_child(art)
-				center.add_child(_type(stake.to_upper(), UITokens.F_CAPTION, _accent))
-			else:
-				center.add_child(_type("VS", UITokens.F_SCREEN, _accent))
-			center.add_child(_type(Matchmaker.division_short(b.division).to_upper(), UITokens.F_META, Color.WHITE))
-			stage.add_child(center)
-			stage.add_child(FightKit.cutout(w, fb, portraits, true, 1.17))
+			var stage := NightHero.stage(w, ev, b, 280, null, false)
+			Editorial.refine_stage(stage, ident)
+			# Uma base sólida por organização; sem converter artes em rótulos.
+			for connection: Dictionary in stage.get_signal_connection_list("draw"):
+				stage.disconnect("draw", connection.callable)
+			var surface: Color = Editorial.palette(ident).stage
+			stage.draw.connect(func(): stage.draw_rect(Rect2(Vector2.ZERO, stage.size), surface))
+			# PFL/ONE têm fundos próprios; esta arena abre as outras noites sem a textura de Fight Night.
+			if not season and not east:
+				FeaturedArt.opening_background(stage, FeaturedArt.event_backdrop(w, ev))
 			grid.add_child(stage)
-			var names := UIKit.hbox(6)
-			for f: Fighter in [fa, fb]:
-				var n := _type(f.short_name().to_upper(), UITokens.F_SCREEN, Color.WHITE)
-				n.add_theme_font_override(&"font", RosterKit.name_font(w))
-				names.add_child(n)
-			grid.add_child(_strip(names, Color(look.panel, 0.94), look.stripe))
-	var schedule := UIKit.hbox(12)
-	var location := _type(ev.city.to_upper(), UITokens.F_BODY, Color.WHITE, false)
-	schedule.add_child(location)
-	var day := GameWorld.fight_date_text(ev.week).to_upper()
-	if not ev.done:
-		day += "  ·  %02dh" % Broadcast.block_hour(ev, "main", w)
-	var date := _type(day, UITokens.F_META, _accent)
-	date.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	date.size_flags_stretch_ratio = 1.42
-	schedule.add_child(date)
-	grid.add_child(_strip(schedule, Color(look.panel, 0.86)))
-	if _house == "org" and not ev.done:
-		var air := "%s (%s)" % [Broadcast.schedule_line(ev, w), Broadcast.time_zone(w, ev)]
-		grid.add_child(_strip(_type(air, UITokens.F_META, Color.WHITE), look.panel))
-		grid.add_child(_strip(_type(Broadcast.week_line(w, ev), UITokens.F_CAPTION, _accent), look.panel))
-		if ev.week >= w.week:
-			grid.add_child(_strip(_countdown(w, ev), look.panel))
+	grid.add_child(Editorial.details(w, ev, ident))
 	add_child(grid)
 
 
@@ -207,7 +151,7 @@ func _type(value: String, px: int, ink: Color, center: bool = true) -> Label:
 	line.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if center else HORIZONTAL_ALIGNMENT_LEFT
-	line.add_theme_font_override(&"font", OrgLook.title_font(look))
+	line.add_theme_font_override(&"font", Editorial.font("headline" if px >= UITokens.F_SECTION else "label", ident))
 	line.add_theme_font_size_override(&"font_size", px)
 	return UIKit.fit_font(line, 16)
 
@@ -287,7 +231,7 @@ class _Bg:
 
 	func _bill_ground(w: float, h: float) -> void:
 		var lk := poster.look
-		var panel: Color = lk.panel
+		var panel: Color = Editorial.palette(poster.ident).stage
 		var edge: Color = lk.stripe
 		var east := poster._house == "zen"
 		var season := poster._house == "vfl"

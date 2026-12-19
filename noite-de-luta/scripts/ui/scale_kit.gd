@@ -37,7 +37,7 @@ static func _result(w: GameWorld, b: Bout, wi: Dictionary, side: int) -> Control
 	col.add_child(UIKit.label(f.display_name(), "Caps", true))
 	var line := UIKit.hbox(10)
 	line.add_child(UIKit.label(Fmt.kg(official), "H2"))
-	line.add_child(UIKit.pill(result, UIColors.RED if failed else UIColors.GREEN))
+	line.add_child(UIKit.status_pill(result, not failed))
 	col.add_child(line)
 	if first > official + 0.01:
 		col.add_child(UIKit.label("1ª tentativa  %s   /   Voltou à balança" % Fmt.kg(first), "Small", true))

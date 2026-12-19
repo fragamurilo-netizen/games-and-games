@@ -1,5 +1,6 @@
 class_name NightHero
 extends RefCounted
+const FeaturedArt := preload("res://scripts/ui/components/featured_event_art.gd")
 ## 3.36 (fase 1 do redesenho): o cartaz da noite como abertura de transmissão. Os dois da luta
 ## principal recortados, um de cada lado, virados um para o outro sobre a arena vermelha e azul;
 ## no meio, os sobrenomes empilhados em letra de cartaz. Em cima o nome do evento e quando é;
@@ -28,10 +29,10 @@ static func body(w: GameWorld, ev: FightEvent, kicker: String, badge: String, ca
 	kl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(kl)
 	if badge != "":
-		var pl := UIKit.live_tag(badge)
+		var pl := preload("res://scripts/ui/event_type_kit.gd").chip(badge, Color("#222934"), Color.WHITE)
 		pl.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		top.add_child(pl)
-	card.add_child(stage(w, ev, main, 360 if tall else 300, top, true))
+	card.add_child(FeaturedArt.art(w, ev, main, 360 if tall else 323, top, false))
 	# Faixa de dados embaixo do cartaz: o que está em jogo, quantas lutas e o hype.
 	var info := UIKit.vbox(UITokens.S1)
 	info.mouse_filter = Control.MOUSE_FILTER_IGNORE

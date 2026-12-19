@@ -215,7 +215,7 @@ static func fighter_tile(w: GameWorld, f: Fighter, tag: String, tag_color: Color
 	if tag_color.a > 0.0:
 		top.add_theme_color_override(&"font_color", UIColors.ink(tag_color))
 	v.add_child(top)
-	var ln := UIKit.pill(line, line_color if line_color.a > 0.0 else UIColors.MUTED, 17)
+	var ln := UIKit.state_pill(line, line_color, 17)
 	ln.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(ln)
 	var box := StyleBoxEmpty.new()

@@ -5,13 +5,13 @@ extends RefCounted
 ## rivalidades encerradas, passagens por equipes, ex-atletas e a comissão técnica.
 
 
-static func _head(card: VBoxContainer, title: String, tag: String = "", tag_color: Color = UIColors.MUTED) -> void:
+static func _head(card: VBoxContainer, title: String, tag: String = "", tag_color: Color = UIColors.MUTED, state: int = 0) -> void:
 	var h := UIKit.hbox(8)
 	var t := UIKit.label(title, "Section")
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(t)
 	if tag != "":
-		h.add_child(UIKit.pill(tag, tag_color, 17))
+		h.add_child(UIKit.status_pill(tag, state > 0, 17) if state != 0 else UIKit.pill(tag, tag_color, 17))
 	card.add_child(h)
 
 
@@ -34,7 +34,7 @@ static func health_card(w: GameWorld, f: Fighter) -> Control:
 		else:
 			tag = "Saudável"
 			tag_c = UIColors.GREEN
-	_head(card, "Saúde", tag, tag_c)
+	_head(card, "Saúde", tag, tag_c, 1 if tag_c == UIColors.GREEN else -1)
 	if not f.injury.is_empty():
 		var inj := f.injury
 		card.add_child(UIKit.kv(String(inj.get("name", "Lesão")), Fmt.plural(int(inj.get("weeks", 1)), "semana", "semanas") + " fora", UIColors.RED))
@@ -108,7 +108,7 @@ static func promo_card(w: GameWorld, f: Fighter) -> Control:
 	if Rival.signed(f) and not f.retired and not w.rival.is_empty():
 		# Na liga rival do presidente (Rival): fora do ranking até o contrato acabar.
 		var rc := UIKit.card("Card", UITokens.S1)
-		_head(rc, Rival.name(w), "Contrato", UIColors.RED)
+		_head(rc, Rival.name(w), "Contrato", UIColors.RED, -1)
 		rc.add_child(UIKit.kv("Volta a poder lutar na %s" % w.league_short(), GameWorld.week_text(int(f.promo["rv"]))))
 		if f.promo.has("rvo"):
 			rc.add_child(UIKit.label("Saiu da %s atrás de luvas e bolsas maiores." % w.league_short(), "Small", true))
@@ -132,7 +132,7 @@ static func promo_card(w: GameWorld, f: Fighter) -> Control:
 		card.add_child(UIKit.kv("Reality", "Venceu %s %d" % [Reality.SHOW, int(f.promo["rsw"])], UIColors.GOLD))
 	var top := Promotions.top_name()
 	if Promotions.on_roster(w, f):
-		_head(card, top, "Elenco", UIColors.GOLD)
+		_head(card, top, "Elenco", UIColors.GREEN, 1)
 		card.add_child(UIKit.kv("Contrato", Fmt.plural(maxi(0, int(f.promo.get("n", 0))), "luta restante", "lutas restantes")))
 		var how: String = {"ranking": "em alta no ranking", "cinturao": "campeão continental",
 			"dwcs": "Contender Series", "presidente": I18n.t("convite da presidência"), "retorno": I18n.t("nova passagem"),
@@ -162,7 +162,8 @@ static func league_card(w: GameWorld, f: Fighter) -> Control:
 	var o := Leagues.org_of(f)
 	var card := UIKit.card("Card", UITokens.S1)
 	var ch := Leagues.champion(w, o, f.division)
-	_head(card, Leagues.name_of(o), ("Campeã" if f.is_female() else "Campeão") if ch != null and ch.id == f.id else "Elenco", UIColors.GOLD if ch != null and ch.id == f.id else UIColors.MUTED)
+	var champion := ch != null and ch.id == f.id
+	_head(card, Leagues.name_of(o), ("Campeã" if f.is_female() else "Campeão") if champion else "Elenco", UIColors.GOLD if champion else UIColors.GREEN, 0 if champion else 1)
 	card.add_child(UIKit.kv("Contrato", Fmt.plural(maxi(0, int(f.league.get("n", 0))), "luta restante", "lutas restantes")))
 	card.add_child(UIKit.kv("Bolsa por luta", Fmt.money(float(f.league.get("pay", 0.0)))))
 	if o == "vfl":
@@ -213,7 +214,7 @@ static func social_money_card(w: GameWorld, f: Fighter) -> Control:
 static func diet_card(w: GameWorld, f: Fighter, on_change: Callable) -> Control:
 	var card := UIKit.card("Card", UITokens.S1)
 	var c := WeightPlan.cut_for(f, f.division)
-	_head(card, "Peso e dieta", WeightPlan.cut_label(c), WeightPlan.cut_color(c))
+	_head(card, "Peso e dieta", WeightPlan.cut_label(c), WeightPlan.cut_color(c), -1 if WeightPlan.cut_color(c) in [UIColors.RED, UIColors.ORANGE] else 1)
 	card.add_child(UIKit.kv("Corte para a categoria", "%d%%" % int(round(c * 100.0)), WeightPlan.cut_color(c)))
 	var items: Array = []
 	for k: String in WeightPlan.DIETS:
@@ -353,7 +354,7 @@ static func crew_card(w: GameWorld) -> Control:
 	if t == null:
 		return null
 	var card := UIKit.card("Card", UITokens.S1)
-	_head(card, "Comissão técnica", Crew.climate_label(t.climate), Crew.climate_color(t.climate))
+	_head(card, "Comissão técnica", Crew.climate_label(t.climate), Crew.climate_color(t.climate), -1 if Crew.climate_color(t.climate) in [UIColors.RED, UIColors.ORANGE] else (1 if Crew.climate_color(t.climate) == UIColors.GREEN else 0))
 	card.add_child(UIKit.bar(t.climate, 100.0, Crew.climate_color(t.climate), 8))
 	if t.staff.is_empty():
 		card.add_child(UIKit.label("Sem staff contratado.", "Muted", true))
@@ -371,7 +372,7 @@ static func dope_program_card(w: GameWorld, on_change: Callable) -> Control:
 	if t == null:
 		return null
 	var card := UIKit.card("Card", UITokens.S1)
-	_head(card, "Programa antidoping", "Ligado" if t.dope_prog else "Desligado", UIColors.GREEN if t.dope_prog else UIColors.MUTED)
+	_head(card, "Programa antidoping", "Ligado" if t.dope_prog else "Desligado", UIColors.GREEN if t.dope_prog else UIColors.MUTED, 1 if t.dope_prog else 0)
 	var cost := Doping.PROGRAM_COST * maxi(1, w.user_fighters().size())
 	card.add_child(UIKit.kv("Custo por semana", Fmt.money(cost)))
 	card.add_child(UIKit.label("Suplementos testados e exames de rotina: menos risco de caso positivo e mais chance de provar contaminação.", "Small", true))

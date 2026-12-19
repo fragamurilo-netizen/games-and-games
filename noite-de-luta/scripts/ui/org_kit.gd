@@ -156,10 +156,9 @@ static func _event_body(w: GameWorld, ev: FightEvent, lst: Array, main: Bout, ca
 	var mark := _league_mark(w, ev)
 	if mark != null:
 		top.add_child(mark)
-	var kind := UIKit.label(I18n.t("Numerado") if ev.ppv else "Fight Night", "Caps")
-	kind.add_theme_color_override(&"font_color", OrgMarks.UFC_GOLD if ev.ppv else UIColors.ON_INK_MUTED)
+	var kind := preload("res://scripts/ui/event_type_kit.gd").chip(Broadcast.night_kind(w, ev), Color("#D7B873") if ev.ppv else Color("#252A35"), Color("#211B0C") if ev.ppv else Color.WHITE)
 	top.add_child(kind)
-	card.add_child(NightHero.strip(w, ev, main, 172, top, ev.ppv))
+	card.add_child(preload("res://scripts/ui/components/featured_event_art.gd").art(w, ev, main, 198, top, true))
 	var info := UIKit.vbox(UITokens.S1)
 	if main != null and (main.title or main.interim):
 		var belt := "Cinturão interino dos %s" if main.interim else "Cinturão dos %s"

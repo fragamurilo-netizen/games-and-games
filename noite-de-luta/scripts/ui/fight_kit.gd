@@ -1,5 +1,6 @@
 class_name FightKit
 extends RefCounted
+const AttributeArt := preload("res://scripts/ui/components/attribute_art.gd")
 const UfcArt := preload("res://scripts/ui/brand/ufc_art.gd")
 ## Peças de interface próprias do jogo de luta: retrato do lutador, linha de lista, barras de
 ## atributo, cartel, ficha comparativa (tale of the tape) e textos de resultado.
@@ -135,7 +136,7 @@ static func fighter_row(w: GameWorld, f: Fighter, cb: Callable, line2: String = 
 	tv.add_child(sub)
 	# Etiqueta curta (o humor, por exemplo) embaixo, em cápsula: não disputa espaço com o nome.
 	if tag != "":
-		tv.add_child(UIKit.pill(tag, tag_color if tag_color.a > 0.0 else UIColors.MUTED, 17))
+		tv.add_child(UIKit.state_pill(tag, UIColors.GREEN if tag_color == UIColors.GOLD else tag_color, 17))
 	if recent != null:
 		tv.add_child(recent)
 	h.add_child(tv)
@@ -253,7 +254,7 @@ const ATTR_SHORT := {"def_finalizacao": "Def. finalização", "def_queda": "Def.
 
 ## Os 18 atributos num cartão só: cada grupo com a média e os seis atributos em duas colunas.
 ## Cabe numa dobra da tela (os três blocos empilhados ocupavam duas).
-static func attr_card(f: Fighter, against: Fighter = null) -> Control:
+static func attr_card(f: Fighter, against: Fighter = null, decorated_width: float = 0) -> Control:
 	var card := UIKit.card("Card", UITokens.S2)
 	var first := true
 	for g: Array in Fighter.GROUPS:
@@ -267,16 +268,23 @@ static func attr_card(f: Fighter, against: Fighter = null) -> Control:
 		head.add_child(UIKit.badge(str(int(round(f.avg(g[1])))), UIColors.attr_color(f.avg(g[1])), 22, 48))
 		card.add_child(head)
 		var grid := GridContainer.new()
-		grid.columns = 2
+		grid.columns = 1 if decorated_width > 0 and decorated_width < 600 else 2
 		grid.add_theme_constant_override(&"h_separation", 24)
-		grid.add_theme_constant_override(&"v_separation", 10)
+		grid.add_theme_constant_override(&"v_separation", 7 if decorated_width > 0 else 10)
 		for k: String in g[1]:
 			var cell := UIKit.vbox(3)
 			cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			var h := UIKit.hbox(6)
-			var n := UIKit.label(String(ATTR_SHORT.get(k, Fighter.ATTR_NAMES.get(k, k))), "Small")
+			if decorated_width > 0:
+				var glyph := AttributeArt.icon(k, 24)
+				if glyph != null:
+					h.add_child(glyph)
+			var label := String(Fighter.ATTR_NAMES.get(k, k)) if decorated_width > 0 else String(ATTR_SHORT.get(k, Fighter.ATTR_NAMES.get(k, k)))
+			var n := UIKit.label(label, "Small", decorated_width > 0)
 			n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			if decorated_width <= 0:
+				n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			n.tooltip_text = String(Fighter.ATTR_HELP.get(k, ""))
 			n.mouse_filter = Control.MOUSE_FILTER_PASS
 			h.add_child(n)
