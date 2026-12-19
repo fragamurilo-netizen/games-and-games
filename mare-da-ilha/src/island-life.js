@@ -1,3 +1,4 @@
+import { createWorkshop, getWorkshopActions, interactWorkshop, restoreWorkshop } from './restinga-workshop.js';
 import { districtActivityReach,finishDistrictActivity,getDistrictActions,getDistrictObjective,interactDistrict,restoreDistrictJob } from './beach-district.js';
 import { CUP, RIVALS, LANE, createCup, beginCup, cancelCup, isCupRunning, cupOpen, cupScore } from './surf-championship.js';
 
@@ -33,7 +34,7 @@ const onFoot = a => a?.mode === 'walk' && !a.vehicle;
 const makeResult = (ok, message, effect) => ({ ok, message, ...(effect ? { effect } : {}) });
 function announce(s, text) { s.notice = text; s.revision++; }
 function baseState() {
-  return { version: LIFE_SAVE_VERSION, day: 1, wallet: 0, clock: 0, atHome: false,
+  return { version: LIFE_SAVE_VERSION, day: 1, wallet: 0, clock: 0, atHome: false, workshop:createWorkshop(), workshopQuote:null,
     job: null, activity: null, claimedJobs: [], completedJobs: 0, heat: null, heatSequence: 0,
     records: { bestTotal: 0, completed: 0, medal: null, firstPrizePaid: false, recent: [] },
     championship:null, cupSequence:0,
@@ -171,10 +172,11 @@ export function getLifeActions(s, actor) {
   }
   if (s.job?.kind === 'cleanup') for (const p of CLEANUP_SPOTS) if (!s.job.collected.includes(p.id) && closeTo(actor, p, REACH.collect)) add(a, `collect:${p.id}`, `Recolher resíduo · ${p.label}`);
   if (s.job?.kind === 'delivery' && s.job.stage === 'carrying' && closeTo(actor, LIFE_PLACES.depot, REACH.depot)) add(a, 'finish-delivery', 'Entregar material no depósito');
-  return a.concat(getDistrictActions(s,actor,isHeatRunning(s)));
+  return a.concat(getDistrictActions(s,actor,isHeatRunning(s)),getWorkshopActions(s,actor,isHeatRunning(s)));
 }
 /** Revalida proximidade/estado. Não confia no botão previamente renderizado. */
 export function interactIslandLife(s, id, actor) {
+  const workshop=interactWorkshop(s,id,actor,isHeatRunning(s));if(workshop)return workshop;
   const local=typeof id==='string'?interactDistrict(s,id,actor,isHeatRunning(s)):null;if(local)return local;
   if (!getLifeActions(s, actor).some(a => a.id === id)) return makeResult(false, 'Aproxime-se do local correto, a pé, para essa ação.');
   if (id === 'cancel-action') { s.activity = null; announce(s, 'Ação cancelada.'); }
@@ -234,7 +236,7 @@ export function serializeIslandLife(s) {
   return JSON.stringify({ version: LIFE_SAVE_VERSION, day: s.day, wallet: s.wallet, clock: s.clock,
     job: s.job ? { ...s.job, previous: null } : null, claimedJobs: s.claimedJobs,
     completedJobs: s.completedJobs, heatSequence: s.heatSequence, records: s.records,
-    cupSequence:s.cupSequence,cupRecords:s.cupRecords,
+    cupSequence:s.cupSequence,cupRecords:s.cupRecords,workshop:s.workshop,
     interruptedHeat: isHeatRunning(s), revision: s.revision });
 }
 export function loadIslandLife(raw) {
@@ -242,6 +244,7 @@ export function loadIslandLife(raw) {
   try { p = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { s.loadStatus = 'corrupt'; s.notice = 'Save inválido: a vida da ilha iniciou sem substituir o arquivo antigo.'; return s; }
   if (!p || typeof p !== 'object' || Array.isArray(p) || p.version !== LIFE_SAVE_VERSION) { s.loadStatus = 'unsupported'; s.notice = 'Save de versão desconhecida: uma nova sessão foi iniciada.'; return s; }
   s.day = Math.max(1, integer(p.day, 1, 1000000)); s.wallet = integer(p.wallet); s.clock = number(p.clock); s.completedJobs = integer(p.completedJobs); s.heatSequence = integer(p.heatSequence);
+  s.workshop=restoreWorkshop(p.workshop,s.day,s.clock);
   s.claimedJobs = Array.isArray(p.claimedJobs) ? [...new Set(p.claimedJobs.filter(v => typeof v === 'string' && /^(cleanup|delivery|district-survey):\d{1,7}$/.test(v)))].slice(-128) : [];
   const j = p.job;
   if (j && ['cleanup', 'delivery'].includes(j.kind) && Number.isSafeInteger(j.day) && j.day >= 1 && j.day <= s.day && j.id === `${j.kind}:${j.day}` && !s.claimedJobs.includes(j.id)) s.job = { id: j.id, kind: j.kind, day: j.day, stage: j.kind === 'delivery' && j.stage === 'carrying' ? 'carrying' : j.kind === 'delivery' ? 'pickup' : 'collect', collected: Array.isArray(j.collected) ? CLEANUP_SPOTS.map(p => p.id).filter(id => j.collected.includes(id)) : [], distance: number(j.distance, 0, 100000), previous: null };
@@ -269,4 +272,16 @@ export function saveIslandLife(s, storage) {
   if (!storage?.setItem) return makeResult(false, 'Salvamento indisponível neste navegador.');
   try { storage.setItem(LIFE_SAVE_KEY, serializeIslandLife(s)); s.loadStatus = 'loaded'; return makeResult(true, 'Vida da ilha salva neste navegador.'); }
   catch { return makeResult(false, 'Não foi possível salvar. Verifique o armazenamento do navegador.'); }
+}
+
+/** Paid workshop operations commit only after the complete save is written. No partial wallet mutation. */
+export function transactWorkshop(s,id,actor,storage){
+ if(typeof id!=='string'||!id.startsWith('workshop:'))return makeResult(false,'Transação de oficina inválida.');
+ const candidate=structuredClone(s),result=interactIslandLife(candidate,id,actor);
+ if(!result.ok)return result;
+ if(result.effect?.type==='workshop-save'){
+  const saved=saveIslandLife(candidate,storage);
+  if(!saved.ok)return makeResult(false,`${saved.message} Nada foi cobrado ou retirado; tente novamente.`);
+ }
+ Object.assign(s,candidate);return result;
 }

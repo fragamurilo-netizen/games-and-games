@@ -1,0 +1,76 @@
+import { DISTRICT_PLACES } from './beach-district.js';
+
+// A local service, never a modifier of surfing physics, judging or rewards.
+export const WORKSHOP = Object.freeze({ price:30, opens:480, closes:1140, preparation:12, radius:2.6 });
+const counter=DISTRICT_PLACES.workshop.point;
+const validInt=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e9;
+const validTime=n=>Number.isFinite(n)&&n>=0&&n<=1e9;
+export const createWorkshop=()=>({sequence:0,lastServiceDay:0,order:null,kits:0,history:[]});
+export function workshopOpen(actor){const m=actor?.dayClock?.minuteOfDay;return Number.isFinite(m)&&m>=WORKSHOP.opens&&m<WORKSHOP.closes;}
+export function atWorkshop(s,actor,heatRunning=false){
+ return actor?.mode==='walk'&&!actor.vehicle&&!actor.paused&&!s.atHome&&!s.activity&&!s.job&&!heatRunning&&Number.isFinite(actor.x)&&Number.isFinite(actor.z)&&Math.hypot(actor.x-counter.x,actor.z-counter.z)<=WORKSHOP.radius;
+}
+export function workshopReady(s){return !!s.workshop.order&&s.clock>=s.workshop.order.readyAt;}
+export function getWorkshopActions(s,actor,heatRunning=false){
+ if(!atWorkshop(s,actor,heatRunning))return[];
+ const w=s.workshop,o=w.order;
+ if(o)return workshopReady(s)?[{id:`workshop:collect:${o.id}`,label:'Retirar kit e ficha de revisão · balcão externo 24h'}]:[{id:'workshop:status',label:'Consultar revisão em preparo'}];
+ if(w.lastServiceDay>=s.day)return[{id:'workshop:status',label:'Ver revisão e recibo de hoje'}];
+ if(!workshopOpen(actor))return[{id:'workshop:status',label:'Oficina fechada · atendimento 08h–19h'}];
+ const q=s.workshopQuote;
+ if(q&&q.day===s.day&&q.sequence===w.sequence+1&&s.clock<=q.expiresAt)return[
+  {id:`workshop:confirm:${q.day}:${q.sequence}`,label:`Confirmar revisão + kit · pagar R$ ${WORKSHOP.price}`},
+  {id:'workshop:cancel',label:'Voltar sem contratar'}
+ ];
+ return[{id:'workshop:quote',label:'Orçamento: revisão da prancha + kit'}];
+}
+export function getWorkshopStatus(s,actor){
+ const w=s.workshop,o=w.order;
+ if(o)return workshopReady(s)?`Revisão ${o.id.split(':')[1]} pronta. Kit e ficha na balcão externo, inclusive depois das 19h. Nenhum bônus de competição.`:`Revisão em preparo: ${Math.ceil(Math.max(0,o.readyAt-s.clock))} s. Pode sair e surfar; a prancha não fica retida.`;
+ if(w.history.length){const r=w.history[0];return`Revisão nº ${r.sequence} · dia ${r.day} · R$ ${r.price} pagos. Kit de conservação no inventário: ${w.kits}. Sem alteração de desempenho ou notas.`;}
+ return `${workshopOpen(actor)?'Atendimento aberto':'Atendimento fechado'} · 08h–19h. Revisão visual e kit de conservação: R$ ${WORKSHOP.price}. Retirada externa 24h. Sem vantagens na Copa.`;
+}
+export function interactWorkshop(s,id,actor,heatRunning=false){
+ if(typeof id!=='string'||!id.startsWith('workshop:'))return null;
+ const fail=message=>({ok:false,message});
+ if(!getWorkshopActions(s,actor,heatRunning).some(a=>a.id===id))return fail('Ação indisponível. Volte a pé ao balcão e confira o horário ou sua encomenda.');
+ const w=s.workshop;
+ if(id==='workshop:status')return{ok:true,message:getWorkshopStatus(s,actor)};
+ if(id==='workshop:quote'){
+  s.workshopQuote={day:s.day,sequence:w.sequence+1,expiresAt:s.clock+30};
+  return{ok:true,message:`Revisão visual e kit: R$ ${WORKSHOP.price}. Preparação de 12 s. Confirme para pagar; sem bônus de surf ou Copa.`};
+ }
+ if(id==='workshop:cancel'){s.workshopQuote=null;return{ok:true,message:'Orçamento cancelado. Nada foi cobrado.'};}
+ if(id.startsWith('workshop:confirm:')){
+  if(['corrupt','unsupported'].includes(s.loadStatus))return fail('Seu save precisa ser recuperado antes de contratar serviços. Nada foi cobrado.');
+  if(!Number.isSafeInteger(s.wallet)||s.wallet<WORKSHOP.price)return fail(`Saldo insuficiente. A revisão custa R$ ${WORKSHOP.price}. Nada foi cobrado.`);
+  const sequence=w.sequence+1;
+  w.sequence=sequence;w.lastServiceDay=s.day;
+  w.order={id:`oficina:${sequence}`,sequence,day:s.day,price:WORKSHOP.price,createdAt:s.clock,readyAt:s.clock+WORKSHOP.preparation};
+  s.wallet-=WORKSHOP.price;s.workshopQuote=null;s.revision++;
+  s.notice=`Revisão nº ${sequence} paga: R$ ${WORKSHOP.price}. Seu kit ficará na balcão externo. A prancha continua disponível para surfar.`;
+  return{ok:true,message:s.notice,effect:{type:'workshop-save'}};
+ }
+ if(id.startsWith('workshop:collect:')){
+  const o=w.order;w.kits++;w.history=[{...o,collectedAt:s.clock},...w.history].slice(0,12);w.order=null;s.workshopQuote=null;s.revision++;
+  s.notice=`Kit de conservação e ficha de revisão nº ${o.sequence} retirados. Quilhas, leash e superfície conferidos. Não muda a física nem a pontuação.`;
+  return{ok:true,message:s.notice,effect:{type:'workshop-save'}};
+ }
+ return fail('Serviço desconhecido.');
+}
+export function restoreWorkshop(p,day,clock){
+ const w=createWorkshop();if(!p||typeof p!=='object'||Array.isArray(p))return w;
+ w.sequence=validInt(p.sequence)?p.sequence:0;w.lastServiceDay=validInt(p.lastServiceDay)&&p.lastServiceDay<=day?p.lastServiceDay:0;
+ w.kits=validInt(p.kits)?Math.min(p.kits,w.sequence):0;
+ function row(o,collected=false){
+  if(!o||!validInt(o.sequence)||o.sequence<1||o.sequence>w.sequence||o.id!==`oficina:${o.sequence}`||!validInt(o.day)||o.day<1||o.day>day||o.price!==WORKSHOP.price||!validTime(o.createdAt)||o.createdAt>clock||!validTime(o.readyAt)||Math.abs(o.readyAt-o.createdAt-WORKSHOP.preparation)>1e-6)return null;
+  const r={id:o.id,sequence:o.sequence,day:o.day,price:o.price,createdAt:o.createdAt,readyAt:o.readyAt};
+  if(collected){if(!validTime(o.collectedAt)||o.collectedAt<o.readyAt||o.collectedAt>clock)return null;r.collectedAt=o.collectedAt;}
+  return r;
+ }
+ const seen=new Set();
+ w.history=(Array.isArray(p.history)?p.history:[]).map(o=>row(o,true)).filter(o=>{if(!o||seen.has(o.id))return false;seen.add(o.id);return true;}).sort((a,b)=>b.sequence-a.sequence).slice(0,12);
+ const pending=row(p.order);if(pending&&pending.sequence===w.sequence&&!seen.has(pending.id))w.order=pending;
+ w.lastServiceDay=Math.max(w.lastServiceDay,w.order?.day||0,...w.history.map(r=>r.day));
+ return w;
+}

@@ -5,7 +5,7 @@ import { createState, STEP, step, resetToShore, retryAtLineup, hintFor, placeOnF
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
 import { DAY_LENGTH, WORLD, LANDMARKS, coastDistance, dayAt, bathymetryAt, pavedPathAt, terrainHeight, waveAt } from './world.js';
-import { createIslandLife, stepIslandLife, interactIslandLife, saveIslandLife, cancelLifeHeat, isHeatRunning, getLifeObjective, settleIslandCup, LIFE_PLACES, LIFE_SAVE_KEY } from './island-life.js';
+import { createIslandLife, stepIslandLife, interactIslandLife, transactWorkshop, saveIslandLife, cancelLifeHeat, isHeatRunning, getLifeObjective, settleIslandCup, LIFE_PLACES, LIFE_SAVE_KEY } from './island-life.js';
 import { createIslandLifeUI } from './island-life-ui.js';
 import { createIslandLifeScene } from './island-life-scene.js';
 import { createMobilityState, nearestMobility, mountMobility, requestDismount, updateMobility, mobilityHint } from './mobility.js';
@@ -68,7 +68,8 @@ const lifeUI=createIslandLifeUI({
  root:app,
  onAction:id=>{
   if(!started||paused||helpOpen)return{ok:false,message:'Volte ao jogo para interagir.'};
-  const result=interactIslandLife(life,id,{...actorAtClock(),...(id==='start-cup'?{crowdActors:crowd.actors}:{})});
+  const actor={...actorAtClock(),...(id==='start-cup'?{crowdActors:crowd.actors}:{})};
+  const result=id.startsWith('workshop:')?transactWorkshop(life,id,actor,storage):interactIslandLife(life,id,actor);
   if(result.ok&&result.effect?.type==='teleport'){input.clear();placeOnFoot(state,result.effect.x,result.effect.z,result.effect.yaw);}
   return result;
  },

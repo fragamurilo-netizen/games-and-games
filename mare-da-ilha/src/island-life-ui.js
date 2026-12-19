@@ -1,10 +1,11 @@
+import { atWorkshop, getWorkshopStatus } from './restinga-workshop.js';
 import './island-life.css';
 import { getLifeActions, getLifeObjective, LOCAL_CONTEST } from './island-life.js';
 import { CUP, RIVALS, cupStandings, cupScore, isCupRunning } from './surf-championship.js';
 
 export function createIslandLifeUI({ root = document.body, onAction, onSave } = {}) {
   const panel=document.createElement('aside');panel.className='island-life';panel.hidden=true;panel.setAttribute('aria-label','Casa, trabalhos e competição da ilha');
-  panel.innerHTML=`<div class="life-account"><span class="life-day"></span><strong class="life-wallet"></strong></div><h2 class="life-title"></h2><p class="life-objective"></p><div class="life-progress" hidden><span></span></div><section class="cup-board" hidden aria-label="Classificação da Copa do Farol"><div class="cup-board-head"><span>CLASSIFICAÇÃO</span><small>2 MELHORES</small></div><ol></ol><p class="cup-ruling"></p></section><div class="life-actions" aria-label="Ações próximas"></div><p class="life-feedback" role="status" aria-live="polite"></p><details class="life-records"><summary>Regras e histórico</summary><p class="life-rules"></p><p class="life-best"></p><p class="life-results"></p><hr><p class="cup-rules"></p><p class="cup-history"></p><details class="cup-rivals"><summary>Quem disputa</summary><ul></ul></details></details>`;
+  panel.innerHTML=`<div class="life-account"><span class="life-day"></span><strong class="life-wallet"></strong></div><h2 class="life-title"></h2><p class="life-objective"></p><div class="life-progress" hidden><span></span></div><section class="cup-board" hidden aria-label="Classificação da Copa do Farol"><div class="cup-board-head"><span>CLASSIFICAÇÃO</span><small>2 MELHORES</small></div><ol></ol><p class="cup-ruling"></p></section><p class="workshop-status" hidden></p><div class="life-actions" aria-label="Ações próximas"></div><p class="life-feedback" role="status" aria-live="polite"></p><details class="life-records"><summary>Regras e histórico</summary><p class="life-rules"></p><p class="life-best"></p><p class="life-results"></p><hr><p class="cup-rules"></p><p class="cup-history"></p><details class="cup-rivals"><summary>Quem disputa</summary><ul></ul></details></details>`;
   root.append(panel);const $=s=>panel.querySelector(s),actionsRoot=$('.life-actions');
   $('.life-rules').textContent=LOCAL_CONTEST.description+` Reme até o pico: atalhos ficam desligados na bateria. Só ondas encerradas dentro do tempo valem. Bronze ${LOCAL_CONTEST.bronze} · prata ${LOCAL_CONTEST.silver} · ouro ${LOCAL_CONTEST.gold}. Primeiro prêmio a partir de bronze: R$ 200.`;
   $('.cup-rules').textContent='Copa do Farol · 8h às 21h. Três ondas por pessoa, somam as duas melhores. Primeiro desempate: maior nota isolada.  Julgamento: onda, linha, manobras e controle. Prêmio do pódio uma vez por dia, com saída limpa e soma de pelo menos 4,00.';
@@ -40,6 +41,7 @@ export function createIslandLifeUI({ root = document.body, onAction, onSave } = 
   function update(life,actor,options={}) {
     visible=options.visible!==false;panel.hidden=!visible;if(!visible)return;
     const objective=getLifeObjective(life);available=getLifeActions(life,actor);
+    const workshop=$('.workshop-status');workshop.hidden=!atWorkshop(life,actor)&&!life.workshop.order;if(!workshop.hidden)workshop.textContent=getWorkshopStatus(life,actor);
     $('.life-day').textContent=`DIA ${life.day}`;$('.life-wallet').textContent=`R$ ${life.wallet.toLocaleString('pt-BR')}`;
     $('.life-title').textContent=objective.title;drawCup(life);
     const distance=objective.target?Math.hypot(actor.x-objective.target.x,actor.z-objective.target.z):0;
