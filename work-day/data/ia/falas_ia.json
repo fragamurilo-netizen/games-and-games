@@ -1,4 +1,7 @@
 {
+  "personal_style": ["{personal_voice}"],
+  "personal_yes": ["Combinado. Vou organizar meu horário.", "Ótimo, vou encaixar isso na próxima pausa."],
+  "personal_no": ["Tudo bem, sigo com o que estava fazendo.", "Entendi. Vou me organizar de outro jeito."],
   "_doc": "Falas da conversa procedural (NpcVoice). Cada chave tem uma lista ou listas por registro (formal, casual, grosso). '#parte#' sorteia de _partes; '{campo}' é dado da pessoa: amigo, rival, colega (citado), pet, pet_tipo, time, comida, musica, cafe, hobby, filhos, projeto, cliente, tarefa, prazo, hora, empresa, cargo; '(a)' concorda com quem fala; '[o|a]' concorda com o chefe; 'senhor(a)' vira senhor ou senhora conforme o chefe. Tudo adulto e nada explícito: cena romântica corta antes.",
   "_tiques": {
     "tiques_formais": ["veja bem", "na verdade", "com todo respeito", "francamente"],
@@ -200,6 +203,7 @@
   "opiniao_nao_sei": ["Hum, nunca pensei nisso.", "Não sei. Acho que tá bom assim?"],
 
   "colleague_support": ["{O_colega} me procurou quando eu mais precisava. Isso fez diferença.", "Posso contar com {o_colega}. Quando o dia ficou difícil, {ele_colega} veio falar comigo."],
+  "colleague_welcome": ["{O_colega} parou o que estava fazendo pra me orientar no meu primeiro dia. Isso me ajudou.", "Quando cheguei, foi {o_colega} que me mostrou por onde começar."],
   "colleague_review": ["{O_colega} me ajudou numa entrega difícil. Explica bem as coisas.", "Aprendi bastante com {o_colega} na última revisão."],
   "colega_adora": ["{O_colega}? Meu parça. Pessoa incrível.", "Adoro {o_colega}. Se precisar de alguém confiável, é {ele_colega}.", "{colega} salva minha sanidade aqui dentro."],
   "colega_neutro": ["{O_colega}? Normal. A gente se fala pouco.", "Sei lá, trabalha direitinho. Não tenho muito contato.", "Gente boa, eu acho."],

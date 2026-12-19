@@ -339,7 +339,11 @@ static func _estacao(c: Dictionary, baia: bool) -> void:
 		_papers(c, 0.36, 0.1, 0.75, 2, rng)
 	var donos: Dictionary = (c["ctx"] as Dictionary).get("donos", {})
 	var fid := str((c["f"] as Dictionary).get("id", ""))
-	if donos.has(fid):
+	if c.ctx.has("stations") and fid != "":
+		# Guarde só o necessário para redesenhar os objetos dessa pessoa.
+		# A cadeira, as telas e a mesa continuam na geometria fixa.
+		c.ctx.stations[fid] = {"f": c.f, "dual_monitor": two, "state": rng.state, "baia": baia}
+	elif donos.has(fid):
 		# mesa de alguém: as coisas dela (gostos, manias, bicho, filhos)
 		DeskProps.draw(c, donos[fid], baia)
 	elif not donos.is_empty():
@@ -391,8 +395,11 @@ static func _mesa_diretor(c: Dictionary) -> void:
 	for k in 3:
 		_cyl(c, -0.8 + (k - 1) * 0.012, 0.8, -0.3, 0.004, 0.004, 0.12, _s("metal_preto"), [Color(0.1, 0.2, 0.6), Color.WHITE, Color(0.7, 0.1, 0.1)][k], 6)
 	_papers(c, 0.1, -0.25, 0.77, 3, rng)
-	_box(c, -0.75, 0.86, -0.35, Vector3(0.18, 0.15, 0.012), _s("moldura_preta"), Color.WHITE, 0.5)
-	_mug(c, 0.25, 0.25, 0.77, Color(0.95, 0.95, 0.93))
+	if c.ctx.has("stations") and str(c.f.id).begins_with("mesa_socio_"):
+		c.ctx.stations[c.f.id] = {"f": c.f, "dual_monitor": false, "state": rng.state, "baia": false, "executive": true}
+	else:
+		_box(c, -0.75, 0.86, -0.35, Vector3(0.18, 0.15, 0.012), _s("moldura_preta"), Color.WHITE, 0.5)
+		_mug(c, 0.25, 0.25, 0.77, Color(0.95, 0.95, 0.93))
 	for v: Dictionary in _vagas(c, "chefe"):
 		var p: Array = v["p"]
 		_office_chair(_seat_part(c, v), float(p[0]), float(p[1]), _yaw_for(v), _m(c, "cadeira", "couro_preto"), true)
@@ -839,6 +846,8 @@ static func _balcao_recepcao(c: Dictionary) -> void:
 	_box(c, 0, 1.095, -0.39, Vector3(2.4, 0.012, 0.01), Mats.emissive(Color(1.0, 0.85, 0.6), 2.5))
 	_monitor(c, 0.3, -0.12, 0.76, 0.0, 0.55)
 	_keyboard(c, 0.3, 0.2, 0.76)
+	if c.ctx.has("stations") and str(c.f.id) == "recepcao":
+		c.ctx.stations[c.f.id] = {"f": c.f, "dual_monitor": false, "state": rng.state, "baia": false, "executive": true}
 	# telefone, livro de visitas, flores, campainha
 	_rbox(c, -0.4, 0.79, 0.05, Vector3(0.22, 0.06, 0.2), 0.02, _s("metal_preto"))
 	_box(c, 0.6, 1.15, -0.25, Vector3(0.3, 0.02, 0.22), _s("couro_preto"))

@@ -87,6 +87,13 @@ em dia de atraso, fofoca no grupo, sindicato, visita de cliente, emergência de 
 genial, ressaca coletiva, denúncia de assédio entre colegas, fiscal do trabalho, prêmio do setor.
 Processos abertos viram audiência dias depois (acordo ou briga).
 
+## Contratações e desligamentos
+
+O RH permite anunciar vagas para uma mesa livre, entrevistar candidatos e propor salários.
+Quem aceita começa no expediente seguinte. O jeito de conduzir a entrevista pesa tanto na
+decisão quanto na relação inicial com o chefe. Uma demissão mostra a rescisão antes da
+confirmação, afeta os amigos e pode causar processo. Consulte [Estrutura](ESTRUTURA.md).
+
 ## Dinheiro e projetos
 
 Projetos têm pontos, prazo e valor. A produção de cada um depende da habilidade, motivação, humor,
@@ -96,7 +103,6 @@ terceiro dia de atraso o cliente cancela.
 ## O que falta (próximos passos)
 
 - Reuniões de verdade na sala de reunião, com a equipe sentada.
-- Contratação (entrevistas com candidatos gerados).
 - Mais eventos encadeados por pessoa (arcos que duram dias).
 - Salvar e carregar partida.
 - Som: telefone, teclado, conversa ao fundo.

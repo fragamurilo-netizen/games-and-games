@@ -5,6 +5,7 @@ extends RefCounted
 ## pontos para os projetos, reagindo ao chefe, eventos com escolhas, dinheiro e o fechamento do
 ## dia. O Game desenha e o HUD mostra; testes rodam isto headless (tools/sim_test.gd).
 
+signal staff_left(id: String)
 signal feed(text: String, kind: String, who: String)
 signal event_ready(ev: Dictionary)
 signal day_ended(report: Dictionary)
@@ -47,6 +48,7 @@ var _expr_cache: Dictionary = {}
 var _cfg_t: Dictionary = {}
 var _arrived_today: Dictionary = {}
 var _departed_today: Dictionary = {}
+var hr := HrSystem.new()
 var social := OfficeSocial.new()
 var perception := OfficePerception.new()
 var ai := NpcAI.new()          # cérebro e fala dos NPCs (scripts/ai)
@@ -93,6 +95,7 @@ func setup(company_id: String, boss_sex := "m", seed := 0, persist_social := fal
 		"coffee": {}, "coffee_consumed": 0, "coffee_sip_until": -1.0}
 	for k in 2:
 		projects.append(_new_project(true))
+	hr.setup(self)
 	ai.setup(self)
 	_start_day(true)
 
@@ -246,6 +249,7 @@ func _start_day(first := false) -> void:
 	var fim := float(_cfg_t.get("fim", 18.0))
 	for e in staff:
 		if e.gone():
+			e.moving = false
 			continue
 		e.status = "casa"
 		e.moving = false
@@ -289,11 +293,14 @@ func _start_day(first := false) -> void:
 # ------------------------------------------------------------------ funcionários
 
 func _update(e: Employee, dm: float) -> void:
-	if e.gone():
-		return
 	if e.fala_ate > 0.0 and abs_min > e.fala_ate:
 		e.fala = ""
 		e.fala_ate = -1.0
+	if e.gone():
+		# A pessoa já saiu da folha, mas ainda precisa chegar ao elevador.
+		if e.moving:
+			_walk(e, dm)
+		return
 	match e.status:
 		"casa":
 			if not day_over and not e.sai_cedo and not _departed_today.has(e.id) and hour >= e.chegada_h and hour < e.saida_h - 0.5:
@@ -1612,29 +1619,47 @@ func _lawsuit(e: Employee, motivo: String, faixa: Array) -> void:
 func _quit(e: Employee, why: String) -> void:
 	if e.gone():
 		return
-	e.status = "demissionario"
 	report["saidas"].append("%s (%s)" % [e.nome, why])
 	_feed("%s pediu demissão." % e.apelido, "ruim", e.id)
-	_friends_react(e, "saiu")
-	_release(e)
-	e.act = {"id": "ir_embora", "onde": "fora"}
-	e.ocupado_chefe = false
-	_route(e, layout.entrance)
+	_leave_staff(e, "demissionario")
 
 
-func _fire(e: Employee, with_feed: bool) -> void:
-	var just := not e.segredos_resolvidos.is_empty()
-	var cost := e.salario * (0.5 if just else 2.0)
+func _fire(e: Employee, with_feed: bool, use_cause := true) -> void:
+	if e.gone():
+		return
+	var just := use_cause and not e.segredos_resolvidos.is_empty()
+	var cost := float(hr.rescission_estimate(e, just)["total"])
 	money -= cost
 	report["custos"] = float(report["custos"]) + cost
-	e.status = "demitido"
 	report["saidas"].append("%s (demitido%s)" % [e.nome, ", justa causa" if just else ""])
 	if with_feed:
 		_feed("%s foi demitido(a). Rescisão: R$ %s." % [e.apelido, _money(cost)], "ruim", e.id)
-	_friends_react(e, "demitido")
+	_leave_staff(e, "demitido")
+	hr.dismissed.emit(e.id, cost)
+
+
+func _leave_staff(e: Employee, status: String) -> void:
+	var walk_out := e.present() and not day_over
+	e.status = status
+	hr.admissions.erase(e.id)
+	_friends_react(e, "demitido" if status == "demitido" else "saiu")
 	_release(e)
-	e.act = {"id": "ir_embora", "onde": "fora"}
-	_route(e, layout.entrance)
+	e.slot = {}
+	e.ocupado_chefe = false
+	e.moving = false
+	for colleague: Employee in staff:
+		if colleague.partner == e:
+			_release(colleague)
+			colleague.moving = false
+	if (boss["task"] as Dictionary).get("alvo") == e.id:
+		boss["moving"] = false
+		_boss_release()
+	if _coffee_active() and coffee_order["employee"] == e.id:
+		_coffee_fail("%s saiu da equipe." % e.apelido)
+	if walk_out:
+		e.act = {"id": "ir_embora", "onde": "fora"}
+		_route(e, layout.entrance)
+	staff_left.emit(e.id)
 
 
 func _friends_react(e: Employee, how: String) -> void:
@@ -1979,6 +2004,7 @@ func _end_day() -> void:
 	var tyrant := clampf(-estilo / 100.0, -1.0, 1.0)
 	for e in staff:
 		if e.gone():
+			e.moving = false
 			continue
 		e.status = "casa"
 		e.add("energia", 60.0 - e.t("excessos") * 20.0)
@@ -1991,10 +2017,9 @@ func _end_day() -> void:
 		if e.caso and e.encontros == 0 and rng.randf() < 0.2:
 			e.lembrar(day, "Esperou você chamar pra sair.")
 		if e.v("satisfacao") < 0.14 and rng.randf() < 0.45 + (0.5 - e.t("lealdade")) * 0.4:
-			e.status = "demissionario"
 			report["saidas"].append("%s (pediu demissão por e-mail à noite)" % e.nome)
 			_feed("%s mandou um e-mail à noite pedindo demissão." % e.apelido, "ruim", e.id)
-			_friends_react(e, "saiu")
+			_leave_staff(e, "demissionario")
 	report["dinheiro"] = money
 	report["estilo"] = estilo
 	report["reputacao"] = reputacao

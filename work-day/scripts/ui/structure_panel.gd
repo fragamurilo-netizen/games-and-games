@@ -18,9 +18,13 @@ var _room_box: VBoxContainer
 var _hr_box: VBoxContainer
 var _opt_box: VBoxContainer
 var _msg: Label
+var _photos := preload("res://scripts/ui/staff_photo.gd").new()
 var _refresh_t := 0.0
 var _interview := ""             # candidato em entrevista
-var _asked: Array = []
+var _payroll := false
+var _offer := 0.0
+var _just_cause := false
+var _role_index := 0
 var _tone := "cordial"
 var _confirm_fire := ""
 
@@ -28,10 +32,22 @@ var _confirm_fire := ""
 func bind(b: StructureBridge, scene_cut: SceneCut) -> void:
 	bridge = b
 	cut = scene_cut
+	bridge.sim.staff_left.connect(_refresh_staff, CONNECT_DEFERRED)
+	bridge.sim.day_ended.connect(func(_report: Dictionary) -> void: set_open(false))
+
+
+func _refresh_staff(id: String) -> void:
+	if not is_open() or _tabs.current_tab != 1 or _interview != "":
+		return
+	if _confirm_fire != "" and _confirm_fire != id:
+		return
+	_confirm_fire = ""
+	refresh()
 
 
 func _ready() -> void:
 	layer = 6
+	add_child(_photos)
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -77,6 +93,8 @@ func set_open(show_panel: bool) -> void:
 		refresh()
 	else:
 		_confirm_fire = ""
+		_interview = ""
+		_offer = 0.0
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -97,6 +115,30 @@ func _tab(title: String) -> VBoxContainer:
 	box.add_theme_constant_override("separation", 10)
 	sc.add_child(box)
 	return box
+
+
+func _record_header(d: Dictionary, caption: String) -> void:
+	var row := HBoxContainer.new()
+	_hr_box.add_child(row)
+	_photos.show_person(_photos.frame(row, 105), d)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(info)
+	var tag := _label(info, caption, 14, UI.GOLD)
+	tag.add_theme_font_override("font", UI.NUMBERS)
+	var title := _label(info, str(d.nome), 28, UI.PAPER)
+	title.add_theme_font_override("font", UI.TITLE)
+	_label(info, "%s  /  %d anos" % [d.cargo, d.idade], 17, UI.SOFT)
+
+
+func open_dismissal(id: String) -> void:
+	_confirm_fire = id
+	_just_cause = false
+	_payroll = true
+	_interview = ""
+	_offer = 0.0
+	open_hr()
 
 
 func open_hr() -> void:
@@ -223,144 +265,313 @@ func _use(obj_id: String, verb_id: String) -> void:
 
 # ------------------------------------------------------------------ RH
 
-func _fill_hr() -> void:
-	_clear(_hr_box)
-	var hr := bridge.hr
-	var pay := hr.payroll()
-	_label(_hr_box, "Folha de pagamento", 19, Color(1, 0.85, 0.45))
-	_label(_hr_box, "%d pessoas · R$ %s por mês (R$ %s por dia de expediente)" % [int(pay["pessoas"]), OfficeSim._money(pay["total_mes"]), OfficeSim._money(pay["por_dia"])], 14)
-	# entrevista em andamento
-	if _interview != "" and hr.candidates.has(_interview):
-		_fill_interview(hr.candidates[_interview])
-		return
-	_label(_hr_box, "Abrir vaga", 17, Color(0.85, 0.9, 1.0))
+func _hr_heading(text: String, tint := UI.PAPER) -> void:
+	_label(_hr_box, text, 21, tint).add_theme_font_override("font", UI.TITLE)
+
+
+func _hr_row() -> HBoxContainer:
 	var row := HBoxContainer.new()
 	_hr_box.add_child(row)
+	return row
+
+
+func _hr_choice(parent: Node, choices: Array) -> OptionButton:
 	var pick := OptionButton.new()
 	pick.fit_to_longest_item = false
 	pick.clip_text = true
 	pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for c: Dictionary in hr.cargos():
-		pick.add_item(str(c.get("nome", "")))
-		pick.set_item_metadata(pick.item_count - 1, str(c.get("id", "")))
-	row.add_child(pick)
-	var free := hr.free_desks().size()
-	_button(row, "Anunciar (R$ %s)" % OfficeSim._money(float(hr.rules.get("anuncio_custo", 0))), func() -> void:
-		var v := hr.open_vacancy(str(pick.get_item_metadata(pick.selected)))
-		say(str(v.get("why", "Vaga aberta. Candidatos chegam em até dois dias.")))
-		refresh(), free > 0 and Campanha.role.can("abrir_vaga"), "não tem mesa livre" if free == 0 else "")
-	_label(_hr_box, "1 mesa livre" if free == 1 else "%d mesas livres" % free, 15, UI.SOFT)
-	for v: Dictionary in hr.vacancies:
-		if v["aberta"]:
-			var n := hr.candidates.values().filter(func(c: Dictionary) -> bool: return c["vaga"] == v["id"] and c["status"] in ["a_caminho", "aguardando", "entrevistado"]).size()
-			var vid := str(v["id"])
-			var vrow := HBoxContainer.new()
-			_hr_box.add_child(vrow)
-			_label(vrow, "Vaga de %s · %d candidato(s)" % [v["cargo"].get("nome", ""), n], 14)
-			_button(vrow, "Fechar", func() -> void: hr.close_vacancy(vid); refresh())
-	_label(_hr_box, "Candidatos na recepção", 17, Color(0.85, 0.9, 1.0))
-	var w := hr.waiting()
-	if w.is_empty():
-		_label(_hr_box, "Ninguém esperando agora.", 13, Color(0.7, 0.75, 0.82))
-	for c: Dictionary in w:
-		var d: Dictionary = c["dados"]
-		var cid := str(c["id"])
-		_label(_hr_box, "%s, %d anos · %s%s" % [d["nome"], int(d["idade"]), d["cargo"], " (já entrevistado)" if c["status"] == "entrevistado" else ""], 15)
-		var crow := HBoxContainer.new()
-		_hr_box.add_child(crow)
-		_button(crow, "Entrevistar", func() -> void:
-			_interview = cid
-			_asked.clear()
-			refresh(), Campanha.role.can("entrevistar"))
-		_button(crow, "Dispensar", func() -> void: c["status"] = "dispensado"; refresh())
-	_label(_hr_box, "Equipe", 17, Color(0.85, 0.9, 1.0))
-	for line: Dictionary in pay["linhas"]:
-		var e: Employee = bridge.sim.by_id.get(line["id"])
-		if e == null:
-			continue
-		var erow := HBoxContainer.new()
-		_hr_box.add_child(erow)
-		var l := _label(erow, "%s · %s · R$ %s" % [e.apelido, e.cargo, OfficeSim._money(e.salario)], 14)
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var eid := e.id
-		if _confirm_fire == eid:
-			var est := hr.rescission_estimate(e, false)
-			_button(erow, "Confirmar (≈R$ %s)" % OfficeSim._money(est["total"]), func() -> void:
-				var r := hr.dismiss(eid, false)
-				_confirm_fire = ""
-				say(str(r.get("why", "Demitido(a). Rescisão: R$ %s." % OfficeSim._money(float(r.get("custo", 0.0))))))
-				refresh())
-			_button(erow, "Não", func() -> void: _confirm_fire = ""; refresh())
-		else:
-			var dismiss := _button(erow, "Demitir", func() -> void: _confirm_fire = eid; refresh(), Campanha.role.can("demitir"))
+	pick.add_theme_stylebox_override("normal", UI.box(UI.WELL, 5, UI.LINE))
+	for item: Dictionary in choices:
+		pick.add_item(str(item.nome))
+		pick.set_item_metadata(pick.item_count - 1, str(item.id))
+	parent.add_child(pick)
+	return pick
+
+
+func _hr_back(payroll: bool, msg := "") -> void:
+	_payroll = payroll
+	_confirm_fire = ""
+	_interview = ""
+	_offer = 0.0
+	say(msg)
+	refresh()
+
+
+func _fill_hr() -> void:
+	_clear(_hr_box)
+	(_hr_box.get_parent() as ScrollContainer).scroll_vertical = 0
+	var hr := bridge.hr
+	if _confirm_fire != "":
+		var e: Employee = bridge.sim.by_id.get(_confirm_fire)
+		if e != null and not e.gone():
+			_fill_dismissal(e)
+			return
+		_confirm_fire = ""
+	if _interview != "" and hr.candidates.has(_interview):
+		_fill_interview(hr.candidates[_interview])
+		return
+	var pay := hr.payroll()
+	var pages := _hr_row()
+	for tab in [false, true]:
+		var caption := "Equipe  %d" % pay.pessoas if tab else "Contratar  %d" % hr.waiting().size()
+		var b := _button(pages, caption, _hr_back.bind(tab))
+		b.toggle_mode = true
+		b.button_pressed = _payroll == tab
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label(_hr_box, "Folha   R$ %s/mês    ·    R$ %s/dia" % [OfficeSim._money(pay.total_mes), OfficeSim._money(pay.por_dia)], 16, UI.MINT)
+	if _payroll:
+		_hr_heading("FOLHA DE PAGAMENTO")
+		for line: Dictionary in pay.linhas:
+			var row := _hr_row()
+			_label(row, "%s\n%s" % [line.nome, line.cargo], 16)
+			var value := _label(row, "R$ " + OfficeSim._money(line.salario), 15, UI.SOFT)
+			value.size_flags_horizontal = Control.SIZE_SHRINK_END
+			value.autowrap_mode = TextServer.AUTOWRAP_OFF
+			var dismiss := _button(row, "Demitir", open_dismissal.bind(str(line.id)), Campanha.role.can("demitir"))
 			dismiss.add_theme_color_override("font_color", UI.RED)
+		return
+	var free := hr.free_desks().size()
+	_hr_heading("NOVA VAGA    /    %d %s" % [free, "MESA LIVRE" if free == 1 else "MESAS LIVRES"])
+	if free == 0:
+		_label(_hr_box, "Todas as mesas estão ocupadas ou reservadas. Uma saída ou o encerramento de uma vaga libera lugar.", 15, UI.SOFT)
+	else:
+		var row := _hr_row()
+		var pick := _hr_choice(row, hr.cargos())
+		pick.select(clampi(_role_index, 0, pick.item_count - 1))
+		var cost := float(hr.rules.anuncio_custo)
+		var post := _button(row, "Anunciar · R$ %s" % OfficeSim._money(cost), func() -> void:
+			var v := hr.open_vacancy(str(pick.get_item_metadata(pick.selected)))
+			_hr_back(false, str(v.get("why", "Anúncio publicado. Já há gente na recepção."))), Campanha.role.can("abrir_vaga"))
+		UI.primary(post)
+		var band := _label(_hr_box, "", 15, UI.SOFT)
+		var update := func(i: int) -> void:
+			_role_index = i
+			var limits: Array = hr.cargos()[i].salario
+			band.text = "Faixa mensal   R$ %s a R$ %s" % [OfficeSim._money(limits[0]), OfficeSim._money(limits[1])]
+		pick.item_selected.connect(update)
+		update.call(pick.selected)
+	for v: Dictionary in hr.vacancies:
+		if not v.aberta:
+			continue
+		var group := _hr_row()
+		var heading := _label(group, str(v.cargo.nome).to_upper() + "   /   R$ " + OfficeSim._money(v.salario), 19, UI.GOLD)
+		heading.add_theme_font_override("font", UI.TITLE)
+		_button(group, "Encerrar vaga", func() -> void:
+			hr.close_vacancy(v.id)
+			_hr_back(false, "Vaga encerrada. A mesa está livre."), Campanha.role.can("abrir_vaga"))
+		for c: Dictionary in hr.candidates.values():
+			if c.vaga != v.id:
+				continue
+			if c.status == "a_caminho":
+				_label(_hr_box, "Dia %d   /   %s chega para a entrevista" % [c.chega_dia, c.dados.nome], 15, UI.SOFT)
+			elif c.status in ["aguardando", "entrevistado"]:
+				var cand := _hr_row()
+				var progress := "Entrevista iniciada" if c.status == "entrevistado" else "Na recepção"
+				_label(cand, "%s\n%s" % [c.dados.nome, progress], 16)
+				_button(cand, "Retomar" if c.status == "entrevistado" else "Entrevistar", func() -> void:
+					_interview = c.id
+					_tone = "cordial"
+					say("")
+					refresh(), Campanha.role.can("entrevistar"))
+	for c: Dictionary in hr.candidates.values():
+		if c.status == "contratado":
+			_hr_heading("ADMISSÃO   /   DIA %d" % int(c.comeca_dia), UI.MINT)
+			_label(_hr_box, "%s  ·  %s\nR$ %s/mês  ·  %s" % [c.dados.nome, c.dados.cargo, OfficeSim._money(c.salario), _desk_name(c.dados.mesa)], 16)
+
+
+func _desk_name(id: String) -> String:
+	return id.replace("_", " ").capitalize()
 
 
 func _fill_interview(c: Dictionary) -> void:
 	var hr := bridge.hr
-	var d: Dictionary = c["dados"]
-	_label(_hr_box, "Entrevista: %s" % d["nome"], 19, Color(1, 0.85, 0.45))
-	_label(_hr_box, "%d anos · %s · na sala: %s" % [int(d["idade"]), d["cargo"], bridge.sim.layout.room_name(hr.interview_room())], 14)
-	for f: Variant in c["falas"]:
-		var pair: Array = f
-		_label(_hr_box, "%s: %s" % [pair[0], pair[1]], 14, Color(0.8, 0.86, 0.95) if pair[0] == "você" else Color(0.95, 0.9, 0.8))
-	var rev: Dictionary = c["revelado"]
-	if not rev.is_empty():
-		var parts := PackedStringArray()
-		for k: String in rev:
-			var val: Variant = rev[k]
-			parts.append("%s: %s" % [k.replace("_", " "), ("R$ " + OfficeSim._money(float(val))) if k == "pretensao" else str(val)])
-		_label(_hr_box, "O que você sabe: " + ", ".join(parts), 13, Color(0.7, 0.95, 0.75))
-	_label(_hr_box, "Escolha até três perguntas e o tom:", 14)
-	for q: Dictionary in hr.questions():
-		var cb := CheckBox.new()
-		cb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		cb.text = str(q["texto"]) + (" (!)" if q.get("inadequada", false) else "")
-		cb.tooltip_text = "Pergunta inadequada: pode virar queixa." if q.get("inadequada", false) else ""
-		cb.button_pressed = q["id"] in _asked
-		var qid := str(q["id"])
-		cb.toggled.connect(func(on: bool) -> void:
-			if on and not qid in _asked and _asked.size() < 3:
-				_asked.append(qid)
-			elif not on:
-				_asked.erase(qid)
-			cb.set_pressed_no_signal(qid in _asked))
-		_hr_box.add_child(cb)
-	var tone := OptionButton.new()
-	for t: Dictionary in hr.tones():
-		tone.add_item(str(t["nome"]))
-		tone.set_item_metadata(tone.item_count - 1, str(t["id"]))
-		if t["id"] == _tone:
-			tone.select(tone.item_count - 1)
-	tone.item_selected.connect(func(i: int) -> void: _tone = str(tone.get_item_metadata(i)))
-	_hr_box.add_child(tone)
-	_button(_hr_box, "Fazer as perguntas", func() -> void:
-		var r := hr.interview(str(c["id"]), _asked, _tone)
-		_asked.clear()
-		say(str(r.get("why", "")))
-		refresh(), c["status"] in ["aguardando", "entrevistado"])
-	if c["status"] in ["aguardando", "entrevistado"]:
-		var orow := HBoxContainer.new()
-		_hr_box.add_child(orow)
-		var spin := SpinBox.new()
-		spin.min_value = 1000
-		spin.max_value = 60000
-		spin.step = 50
-		spin.value = float(c["pretensao"]) if rev.has("pretensao") else float(d.get("salario", 4000))
-		spin.prefix = "R$"
-		orow.add_child(spin)
-		var chance := _label(_hr_box, "", 13, Color(0.7, 0.75, 0.82))
-		var upd := func(val: float) -> void: chance.text = "chance de aceitar ≈ %d%%" % int(hr.accept_chance(str(c["id"]), val) * 100.0)
-		upd.call(spin.value)
-		spin.value_changed.connect(upd)
-		_button(_hr_box, "Fazer proposta", func() -> void:
-			var r := hr.offer(str(c["id"]), spin.value)
-			say("Aceitou! Começa no dia %d." % int(r["comeca_dia"]) if r["aceitou"] else "Recusou: %s." % r["motivo"])
-			_interview = ""
-			refresh(), Campanha.role.can("contratar"))
-	else:
-		_label(_hr_box, "Situação: %s" % c["status"], 14, Color(1, 0.6, 0.55))
-	_button(_hr_box, "Voltar", func() -> void: _interview = ""; refresh())
+	_record_header(c.dados, "PROPOSTA" if _offer > 0.0 else "ENTREVISTA")
+	if not c.status in ["aguardando", "entrevistado"]:
+		_label(_hr_box, "A entrevista foi encerrada.", 17, UI.RED)
+		_button(_hr_box, "Voltar", _hr_back.bind(false))
+		return
+	if _offer > 0.0:
+		_fill_proposal(c)
+		return
+	if not c.falas.is_empty():
+		var quote := Label.new()
+		quote.text = "“%s”" % c.falas[-1][1]
+		quote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		quote.add_theme_stylebox_override("normal", UI.box(UI.PAPER, 4, Color.TRANSPARENT, 14, 12))
+		quote.add_theme_color_override("font_color", UI.INK)
+		_hr_box.add_child(quote)
+	var parts := PackedStringArray()
+	var names := {"habilidade": "Experiência estimada", "pretensao": "Pretensão", "estado_civil": "Estado civil",
+		"sociabilidade": "Sociabilidade", "temperamento": "Temperamento", "lealdade": "Lealdade", "ambicao": "Ambição", "disciplina": "Disciplina"}
+	for k: String in c.revelado:
+		var val: Variant = c.revelado[k]
+		var text := str(val)
+		if k == "temperamento" and text in ["alta", "média", "baixa"]:
+			text = text.left(-1) + "o"
+		elif k in ["sociabilidade", "disciplina", "ambicao", "lealdade"] and text in ["alto", "médio", "baixo"]:
+			text = text.left(-1) + "a"
+		elif k == "pretensao":
+			text = "R$ " + OfficeSim._money(val)
+		elif k == "habilidade":
+			text = "%d/100" % int(val)
+		parts.append("%s  %s" % [names.get(k, k.capitalize()), text])
+	if not parts.is_empty():
+		_label(_hr_box, "   ·   ".join(parts), 15, UI.MINT)
+	var remaining := hr.questions().filter(func(q: Dictionary) -> bool: return not q.id in c.get("perguntas", []))
+	if not remaining.is_empty():
+		_hr_heading("PERGUNTAS   /   ATÉ %d POR RODADA" % int(hr.rules.perguntas_por_rodada))
+		var asked := []
+		var boxes := VBoxContainer.new()
+		boxes.add_theme_constant_override("separation", 2)
+		_hr_box.add_child(boxes)
+		var actions := _hr_row()
+		var tone := _hr_choice(actions, hr.tones())
+		for idx in tone.item_count:
+			if tone.get_item_metadata(idx) == _tone:
+				tone.select(idx)
+		tone.item_selected.connect(func(i: int) -> void: _tone = str(tone.get_item_metadata(i)))
+		var ask := _button(actions, "Perguntar", func() -> void:
+			var reply := hr.interview(c.id, asked, _tone)
+			say(str(reply.get("why", "Houve uma queixa sobre a entrevista." if reply.get("queixa", false) else "")))
+			refresh(), false)
+		for q: Dictionary in remaining:
+			var cb := CheckBox.new()
+			cb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			cb.text = q.texto
+			if q.get("inadequada", false):
+				cb.add_theme_color_override("font_color", UI.RED)
+				cb.tooltip_text = "Pergunta inadequada. Pode gerar queixa."
+			cb.toggled.connect(func(on: bool) -> void:
+				if on and asked.size() < int(hr.rules.perguntas_por_rodada):
+					asked.append(q.id)
+				elif not on:
+					asked.erase(q.id)
+				cb.set_pressed_no_signal(q.id in asked)
+				ask.disabled = asked.is_empty()
+				ask.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND)
+			boxes.add_child(cb)
+	var nav := _hr_row()
+	_button(nav, "Voltar", _hr_back.bind(false))
+	_button(nav, "Dispensar", func() -> void:
+		hr.decline(c.id)
+		_hr_back(false, "%s saiu da seleção." % c.dados.apelido), Campanha.role.can("entrevistar"))
+	var make_offer := _button(nav, "Fazer proposta", func() -> void:
+		_offer = float(c.revelado.get("pretensao", c.get("anuncio", c.dados.salario)))
+		say("")
+		refresh(), Campanha.role.can("contratar"))
+	make_offer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	make_offer.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UI.primary(make_offer)
+	if not c.falas.is_empty():
+		_hr_heading("TRANSCRIÇÃO")
+		for line: Array in c.falas:
+			_label(_hr_box, "%s   /   %s" % [str(line[0]).capitalize(), line[1]], 15, UI.SOFT if line[0] == "você" else UI.PAPER)
+
+
+func _fill_proposal(c: Dictionary) -> void:
+	var hr := bridge.hr
+	_hr_heading("SALÁRIO MENSAL")
+	var spin := SpinBox.new()
+	spin.min_value = float(hr.rules.salario_minimo)
+	spin.max_value = float(hr.rules.salario_maximo)
+	spin.step = 50
+	spin.value = _offer
+	spin.prefix = "R$"
+	spin.update_on_text_changed = true
+	_hr_box.add_child(spin)
+	var amounts := _hr_row()
+	var advertised := float(c.get("anuncio", c.dados.salario))
+	_button(amounts, "Anúncio  R$ " + OfficeSim._money(advertised), func() -> void: spin.value = advertised)
+	if c.revelado.has("pretensao"):
+		_button(amounts, "Pedido  R$ " + OfficeSim._money(c.pretensao), func() -> void: spin.value = float(c.pretensao))
+	var chance := _label(_hr_box, "", 17, UI.MINT)
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.custom_minimum_size.y = 8
+	_hr_box.add_child(bar)
+	var effect := _label(_hr_box, "", 16, UI.SOFT)
+	var next_payroll := float(hr.payroll().total_mes)
+	for pending: Dictionary in hr.candidates.values():
+		if pending.status == "contratado":
+			next_payroll += float(pending.salario)
+	var upd := func(val: float) -> void:
+		var odds := hr.accept_chance(c.id, val)
+		bar.value = clampf(roundf(odds * 100.0), 1.0, 99.0) if odds > 0.0 and odds < 1.0 else odds * 100.0
+		chance.text = "%d%% de chance de aceitar" % int(bar.value)
+		effect.text = "Folha com esta contratação   R$ %s/mês" % OfficeSim._money(next_payroll + val)
+	spin.value_changed.connect(upd)
+	upd.call(spin.value)
+	_label(_hr_box, "Início no dia %d  ·  %s\nSe aceitar, as outras candidaturas desta vaga serão encerradas." % [bridge.sim.day + int(hr.rules.dias_ate_comecar), _desk_name(c.dados.mesa)], 16)
+	var nav := _hr_row()
+	_button(nav, "Voltar", func() -> void:
+		_offer = 0.0
+		refresh())
+	var send := _button(nav, "Enviar proposta", func() -> void:
+		var r := hr.offer(c.id, spin.value)
+		if r.aceitou:
+			_hr_back(false, "%s começa no dia %d." % [c.dados.apelido, r.comeca_dia])
+		else:
+			_hr_back(false, "%s recusou a proposta. Motivo — %s." % [c.dados.apelido, r.motivo]), Campanha.role.can("contratar"))
+	UI.primary(send)
+
+
+func _fill_dismissal(e: Employee) -> void:
+	var hr := bridge.hr
+	_record_header(e.to_data(), "DESLIGAMENTO")
+	var cost := hr.rescission_estimate(e, _just_cause)
+	var slip := PanelContainer.new()
+	slip.add_theme_stylebox_override("panel", UI.box(UI.PAPER, 3, Color.TRANSPARENT, 16, 12))
+	_hr_box.add_child(slip)
+	var items := VBoxContainer.new()
+	items.add_theme_constant_override("separation", 3)
+	slip.add_child(items)
+	var names := {"saldo": "Saldo de salário", "ferias": "Férias", "aviso_previo": "Aviso prévio",
+		"decimo_terceiro": "13º proporcional", "multa_fgts": "Multa do FGTS", "total": "RESCISÃO"}
+	for key: String in names:
+		if not cost.has(key):
+			continue
+		var row := HBoxContainer.new()
+		items.add_child(row)
+		var n := 19 if key == "total" else 15
+		_label(row, names[key], n, UI.INK)
+		var amount := _label(row, "R$ " + OfficeSim._money(cost[key]), n, UI.INK)
+		amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		amount.add_theme_font_override("font", UI.NUMBERS)
+	_label(_hr_box, "Caixa após rescisão   R$ %s" % OfficeSim._money(bridge.sim.money - float(cost.total)), 16, UI.GOLD)
+	var friends := PackedStringArray()
+	for f: Employee in bridge.sim.active_staff():
+		if f != e and float(f.relacoes.get(e.id, {}).get("amizade", 0)) > 30.0:
+			friends.append(f.apelido)
+	if not friends.is_empty():
+		_label(_hr_box, "A saída pode abalar " + ", ".join(friends) + ".", 16, UI.SOFT)
+	if e.queixas > 0 or e.assedio > 0:
+		_label(_hr_box, "Há queixas anteriores. A saída pode virar processo.", 16, UI.RED)
+	if not e.segredos_resolvidos.is_empty():
+		var just := CheckBox.new()
+		just.text = "Aplicar justa causa pela confissão"
+		just.button_pressed = _just_cause
+		just.toggled.connect(func(on: bool) -> void:
+			_just_cause = on
+			refresh())
+		_hr_box.add_child(just)
+	var pick := _hr_choice(_hr_box, hr.rules.comunicados)
+	pick.visible = not _just_cause
+	var nav := _hr_row()
+	_button(nav, "Cancelar", _hr_back.bind(true))
+	var confirm := _button(nav, "Confirmar demissão", func() -> void:
+		if float(hr.rescission_estimate(e, _just_cause).total) != float(cost.total):
+			say("A rescisão mudou. Confira os valores atualizados.")
+			refresh()
+			return
+		var r := hr.dismiss(e.id, _just_cause, str(pick.get_item_metadata(pick.selected)))
+		if r.has("why"):
+			_hr_back(true, str(r.why))
+			return
+		var lines: Array = r.conversa.get("falas", [])
+		var answer := "“%s”  " % lines[-1][1] if not lines.is_empty() else ""
+		_hr_back(false, "%s%s saiu. Rescisão de R$ %s.%s" % [answer, e.apelido, OfficeSim._money(r.custo), " Há processo em aberto." if r.processo else ""]), Campanha.role.can("demitir"))
+	confirm.add_theme_color_override("font_color", UI.RED)
 
 
 # ------------------------------------------------------------------ opções

@@ -220,6 +220,7 @@ func _vars(e: Employee, p: Dictionary, post: Dictionary, conv: Dictionary, papel
 	var help := sim.social.recent_help(e.id, alvo, sim.day) if sim != null and alvo != "" else ""
 	ctx["peer_support"] = float(help == "support")
 	ctx["peer_review"] = float(help == "review")
+	ctx["peer_welcome"] = float(help == "welcome")
 	ctx["alvo_segredo"] = 0.0
 	if alvo != "" and sim != null and sim.by_id.has(alvo):
 		var o: Employee = sim.by_id[alvo]
@@ -237,7 +238,7 @@ func _vars(e: Employee, p: Dictionary, post: Dictionary, conv: Dictionary, papel
 	ctx["sabe_vida"] = 1.0 if str(p["vida"]) in e.conhecidos else 0.0
 	ctx["tem_filhos"] = 1.0 if int(e.vida.get("filhos", 0)) > 0 else 0.0
 	var ec := str(e.vida.get("estado_civil", ""))
-	ctx["comprometido"] = 1.0 if ec.begins_with("casad") or ec.begins_with("namor") or ec.begins_with("noiv") or ec.begins_with("uniao") else 0.0
+	ctx["comprometido"] = 1.0 if ec.begins_with("casad") or ec.begins_with("namor") or ec.begins_with("noiv") or ec.begins_with("uniao") or ec == "noivo" else 0.0
 	ctx["estagiario"] = 1.0 if e.cargo.to_lower().contains("estagi") else 0.0
 	ctx["rival_existe"] = 1.0 if _rival(e) != null else 0.0
 	ctx["amigo_existe"] = 1.0 if _friend(e) != null else 0.0
@@ -251,6 +252,8 @@ func _vars(e: Employee, p: Dictionary, post: Dictionary, conv: Dictionary, papel
 
 func _fields(e: Employee, p: Dictionary, extra: Dictionary) -> Dictionary:
 	var f := {"eu": e.apelido, "cargo": e.cargo.to_lower()}
+	if e.mente.has("identity"):
+		f["personal_voice"] = e.mente.identity.voice
 	var fr := _friend(e)
 	var rv := _rival(e)
 	if fr != null:

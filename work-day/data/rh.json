@@ -14,16 +14,25 @@
  ],
  "dias_ate_comecar": 1,
  "anuncio_custo": 400,
+ "perguntas_por_rodada": 3,
+ "salario_minimo": 1000,
+ "salario_maximo": 60000,
+ "comunicados": [
+  {"id": "apoio", "nome": "Oferecer uma referência", "fala": "Hoje é seu último dia. Conta comigo para uma referência."},
+  {"id": "corte", "nome": "Explicar o corte", "fala": "Precisamos encerrar seu contrato por corte de custos."},
+  {"id": "direto", "nome": "Comunicar a decisão", "fala": "Você está demitido(a) a partir de hoje."}
+ ],
  "sala_entrevista": [
   "Recursos Humanos",
   "Sala de reunião",
   "Sala do chefe",
   "Sala do sócio-diretor"
  ],
- "aceita_formula": "clamp(0.45 + (oferta / pretensao - 1.0) * 3.0 + (reputacao - 50.0) / 220.0 + estilo / 450.0 + impressao * 0.25 - desespero * -0.2, 0.02, 0.97)",
+ "aceita_formula": "clamp(0.45 + (oferta / pretensao - 1.0) * 3.0 + (reputacao - 50.0) / 220.0 + estilo / 450.0 + impressao * 0.25 + desespero * 0.2, 0.0, 1.0)",
  "perguntas": [
   {
    "id": "experiencia",
+   "dialogo": true,
    "texto": "Me conta da sua experiência.",
    "revela": "habilidade",
    "respostas": [
@@ -34,6 +43,7 @@
   },
   {
    "id": "pretensao",
+   "dialogo": true,
    "texto": "Qual a sua pretensão salarial?",
    "revela": "pretensao",
    "respostas": [
@@ -42,6 +52,7 @@
   },
   {
    "id": "pressao",
+   "dialogo": true,
    "texto": "Como você lida com pressão e prazo apertado?",
    "revela": "temperamento",
    "respostas": [
@@ -62,6 +73,7 @@
   },
   {
    "id": "saida",
+   "dialogo": true,
    "texto": "Por que você saiu do último emprego?",
    "revela": "lealdade",
    "respostas": [

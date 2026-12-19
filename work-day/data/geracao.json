@@ -153,32 +153,82 @@
  "origem": [
   "Cresceu em {cidade}, primeira pessoa da família a terminar uma faculdade.",
   "Veio de {cidade} com duas malas e o contato de um primo.",
-  "Nasceu e cresceu na zona leste, dois ônibus e um metrô até aqui.",
+  {
+   "texto": "Nasceu e cresceu na zona leste, dois ônibus e um metrô até aqui.",
+   "vida_fixa": {
+    "transporte": "onibus"
+   }
+  },
   "Filho(a) de comerciantes de {cidade}, aprendeu a negociar no balcão da loja do pai.",
   "Trabalhou seis anos em outra área antes de cair de paraquedas nesta.",
   "Fez faculdade particular com bolsa e ainda paga o resto do crédito estudantil.",
   "Passou dois anos fora do país lavando prato e voltou falando inglês.",
   "Saiu de uma empresa grande depois de um burnout e jurou que nunca mais.",
-  "Começou como freelancer e só aceitou carteira assinada quando o filho nasceu.",
+  {
+   "texto": "Começou como freelancer e só aceitou carteira assinada quando o filho nasceu.",
+   "vida_fixa": {
+    "filhos": 1
+   }
+  },
   "É de {cidade} e ainda vai para lá todo feriado.",
   "Foi atleta na adolescência; o joelho decidiu a carreira por ele(a).",
   "Entrou aqui por indicação e passou o primeiro ano provando que não era só isso."
  ],
  "vida": [
-  "Mora sozinho(a) num quitinete e tem um gato que se chama Contrato.",
-  "Casado(a) há doze anos, dois filhos pequenos e zero horas de sono.",
+  {
+   "texto": "Mora sozinho(a) numa quitinete e tem um gato que se chama Contrato.",
+   "vida_fixa": {
+    "estado_civil": "solteiro",
+    "pet": {
+     "tipo": "gato",
+     "nome": "Contrato"
+    }
+   }
+  },
+  {
+   "texto": "Casado(a), dois filhos pequenos e zero horas de sono.",
+   "vida_fixa": {
+    "estado_civil": "casado",
+    "filhos": 2
+   }
+  },
   "Divide apartamento com três amigos da faculdade e jura que é temporário.",
   "Cuida da mãe, que mora junto desde a cirurgia.",
-  "Acabou de terminar um noivado de sete anos.",
+  {
+   "texto": "Acabou de terminar um noivado de sete anos.",
+   "vida_fixa": {
+    "estado_civil": "solteiro"
+   }
+  },
   "Faz faculdade à noite e chega em casa depois da meia-noite.",
   "Tem uma banda de garagem que ensaia toda quinta.",
   "Corre maratona e fala disso mais do que deveria.",
   "Está pagando um apartamento na planta que ainda nem tem fundação.",
   "Vende doce no fim de semana para fechar o mês.",
-  "Separou no ano passado e divide a guarda do filho.",
-  "Mora com o namorado(a) num apartamento pequeno demais para os dois cachorros.",
+  {
+   "texto": "Separou no ano passado e divide a guarda do filho.",
+   "vida_fixa": {
+    "estado_civil": "separado",
+    "filhos": 1
+   }
+  },
+  {
+   "texto": "Mora com o namorado(a) num apartamento pequeno demais para os dois cachorros.",
+   "vida_fixa": {
+    "estado_civil": "namorando",
+    "pet": {
+     "tipo": "cachorro",
+     "nome": "Mel"
+    }
+   }
+  },
   "Voltou a morar com os pais para juntar dinheiro.",
-  "Está planejando o casamento e já brigou com metade da família por causa da lista."
+  {
+   "texto": "Está planejando o casamento e já brigou com metade da família por causa da lista.",
+   "vida_fixa": {
+    "estado_civil": "noivo"
+   }
+  }
  ],
  "quer": [
   "Quer ser promovido(a) antes dos trinta e cinco.",

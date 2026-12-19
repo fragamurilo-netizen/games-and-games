@@ -50,6 +50,17 @@ func setup(s: OfficeSim, anchors: Array, persist := false) -> void:
 			_approaches[desk] = s.layout.cell_pos(cell)
 
 
+## Mantém o estado dos demais computadores e a agenda do chefe.
+func refresh_items(desk: String, anchors: Array, changed_owner: bool) -> void:
+	if changed_owner:
+		_grants.erase(desk)
+		_reminders.erase(desk)
+	_visible_items[desk] = []
+	for a: Dictionary in anchors:
+		if a.desk == desk and a.item != "":
+			_visible_items[desk].append(a.item)
+
+
 func has_desk(desk: String) -> bool:
 	return _positions.has(desk) and (desk == OWN_DESK or owner(desk) != null)
 

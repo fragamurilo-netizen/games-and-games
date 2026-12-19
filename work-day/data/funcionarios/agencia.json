@@ -4,6 +4,7 @@
     "cargo": "Gerente de projetos", "salario": 14500, "habilidade": 0.82, "mesa": "mesa_1",
     "tracos": {"ambicao": 0.9, "disciplina": 0.85, "sociabilidade": 0.45, "empatia": 0.35, "temperamento": 0.7, "orgulho": 0.8, "etica": 0.6, "lealdade": 0.55, "romantismo": 0.25, "excessos": 0.3},
     "estado": {"estresse": 40, "motivacao": 70},
+    "vida_fixa": {"estado_civil": "divorciado", "filhos": 2, "transporte": "carro"},
     "historia": "Entrou na Meridiano há seis anos, quando a empresa tinha quatro pessoas. Segura metade dos clientes na base do telefone. Divorciada, dois filhos adolescentes que ficam com o ex a cada quinze dias. Acha que já devia ser sócia.",
     "capitulos": [
       {"simpatia": 35, "texto": "Conta que dorme cinco horas por noite e responde cliente do carro, no estacionamento da escola dos filhos."},
@@ -49,6 +50,7 @@
     "cargo": "Executivo de vendas", "salario": 9500, "habilidade": 0.7, "mesa": "mesa_4",
     "tracos": {"ambicao": 0.85, "disciplina": 0.4, "sociabilidade": 0.95, "empatia": 0.25, "temperamento": 0.3, "orgulho": 0.7, "etica": 0.2, "lealdade": 0.25, "romantismo": 0.8, "excessos": 0.65},
     "estado": {"humor": 75, "simpatia": 60},
+    "vida_fixa": {"estado_civil": "solteiro"},
     "historia": "Vende qualquer coisa para qualquer um, inclusive para o chefe. Fecha contrato no almoço e esquece de passar o briefing. Solteiro, sempre com uma história de sexta à noite para contar na segunda.",
     "capitulos": [
       {"simpatia": 30, "texto": "Conta vantagem sobre um cliente que ele 'segurou no papo' depois de perder o prazo."},
@@ -82,6 +84,7 @@
     "cargo": "Analista de RH", "salario": 7600, "habilidade": 0.72, "mesa": "mesa_6",
     "tracos": {"ambicao": 0.4, "disciplina": 0.7, "sociabilidade": 0.7, "empatia": 0.9, "temperamento": 0.25, "orgulho": 0.35, "etica": 0.9, "lealdade": 0.65, "romantismo": 0.35, "excessos": 0.2},
     "estado": {"respeito": 55},
+    "vida_fixa": {"estado_civil": "casado", "filhos": 1},
     "historia": "Psicóloga de formação, caiu no RH por acaso e ficou. Casada há doze anos, um filho de cinco. Ouve todo mundo e sabe de quase tudo o que acontece no escritório, mas guarda para si.",
     "capitulos": [
       {"simpatia": 30, "texto": "Avisa, com jeito, que o clima no open space anda pesado."},
@@ -97,6 +100,7 @@
     "cargo": "Estagiário", "salario": 1900, "habilidade": 0.45, "mesa": "mesa_7",
     "tracos": {"ambicao": 0.85, "disciplina": 0.65, "sociabilidade": 0.55, "empatia": 0.6, "temperamento": 0.2, "orgulho": 0.25, "etica": 0.7, "lealdade": 0.7, "romantismo": 0.4, "excessos": 0.35},
     "estado": {"medo": 40, "motivacao": 80},
+    "vida_fixa": {"transporte": "onibus"},
     "historia": "Último ano de Administração, mora com os pais em Guarulhos e pega dois ônibus e um metrô para chegar. Faz tudo o que pedem e mais um pouco. Quer ser efetivado antes de se formar.",
     "capitulos": [
       {"simpatia": 30, "texto": "Conta que é o primeiro da família a fazer faculdade."},
@@ -112,6 +116,7 @@
     "cargo": "Atendimento ao cliente", "salario": 5200, "habilidade": 0.68, "mesa": "mesa_8",
     "tracos": {"ambicao": 0.5, "disciplina": 0.6, "sociabilidade": 0.6, "empatia": 0.65, "temperamento": 0.85, "orgulho": 0.85, "etica": 0.85, "lealdade": 0.35, "romantismo": 0.3, "excessos": 0.4},
     "estado": {"satisfacao": 40, "estresse": 45},
+    "vida_fixa": {"estado_civil": "solteiro", "filhos": 1},
     "historia": "Mãe solo de uma menina de oito anos, mora no Capão Redondo. Aguenta cliente gritando o dia inteiro e não leva desaforo para casa. Já foi delegada sindical no emprego anterior e não esqueceu o caminho.",
     "capitulos": [
       {"simpatia": 30, "texto": "Conta que a filha passou na prova de bolsa de uma escola particular."},
@@ -127,6 +132,7 @@
     "cargo": "Analista de infraestrutura", "salario": 9200, "habilidade": 0.85, "mesa": "mesa_ti",
     "tracos": {"ambicao": 0.2, "disciplina": 0.45, "sociabilidade": 0.2, "empatia": 0.3, "temperamento": 0.55, "orgulho": 0.6, "etica": 0.55, "lealdade": 0.3, "romantismo": 0.15, "excessos": 0.85},
     "estado": {"humor": 40, "satisfacao": 35, "energia": 65},
+    "vida_fixa": {"estado_civil": "separado"},
     "historia": "Montou a rede do escritório com cabo que comprou na Santa Ifigênia. Separado, mora num apartamento pequeno na Liberdade. Reclama de tudo, resolve tudo, e anda bebendo mais do que devia.",
     "capitulos": [
       {"simpatia": 30, "texto": "Diz que o servidor tem doze anos e que é um milagre ainda ligar."},
@@ -142,6 +148,7 @@
     "cargo": "Secretária executiva", "salario": 6400, "habilidade": 0.78, "mesa": "recepcao",
     "tracos": {"ambicao": 0.45, "disciplina": 0.85, "sociabilidade": 0.6, "empatia": 0.55, "temperamento": 0.3, "orgulho": 0.55, "etica": 0.45, "lealdade": 0.75, "romantismo": 0.7, "excessos": 0.35},
     "estado": {"respeito": 60, "simpatia": 60},
+    "vida_fixa": {"estado_civil": "casado", "filhos": 0},
     "historia": "Cuida da agenda do chefe, da recepção e de tudo o que ninguém mais quer cuidar. Casada com um gerente de banco, sem filhos. Conhece a senha de todo mundo e o humor do chefe pela forma como ele bate a porta.",
     "capitulos": [
       {"simpatia": 30, "texto": "Comenta que o marido trabalha até tarde e que ela prefere ficar no escritório."},

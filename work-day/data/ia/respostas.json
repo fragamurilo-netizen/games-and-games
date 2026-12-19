@@ -1,6 +1,9 @@
 {
   "_doc": "Atos de resposta da conversa livre (Dialogue). Para cada intenção do jogador há uma lista de atos; cada ato tem 'peso' (fórmula), 'se' opcional (só vale se der 1), 'fala' (chave em falas_ia.json), 'efeitos' (mudança imediata no estado de quem responde), 'consequencia' (o que acontece no jogo), 'texto' (linha do feed, {nome} = quem responde), 'acao' (troca ou anula a ação do chefe ligada à intenção; \"\" anula), 'tema' (o assunto que fica aberto), 'lembra' (pode citar a última coisa ruim que você fez) e 'fim' (encerra a conversa). Variáveis: estado de 0 a 1 (humor, estresse, energia, motivacao, satisfacao, respeito, medo, simpatia), traços t_*, atracao, caso, recusou, assedio, queixas, segredo, hora, prazo, testemunhas, publico, vezes; postura p_raiva, p_gratidao, p_confia, p_medo, p_carinho, p_intimidade, p_humilhado; tom da frase f_grosseria, f_cortesia, f_carinho, f_explicito, f_preconceito, f_pressa, f_grito, f_pergunta; e ainda turno, repetiu, saudacao_errada, tem_alvo, rel_amizade (-1 a 1), rel_atracao, alvo_segredo, enrolando, trabalhando, tarefa, tarefa_pronta, tarefa_progresso, tarefa_atrasada, produziu, vida_assunto, sabe_vida, tem_filhos, comprometido, estagiario, rival_existe, amigo_existe, prazo_dito, prazo_apertado. Conteúdo: todo mundo é adulto; romance só com consentimento e nunca explícito (a cena corta antes); insistir depois de um não é assédio.",
   "atos": {
+    "work_style": [
+      {"id":"personal_style", "peso":"1.0", "fala":"personal_style"}
+    ],
     "nada": [
       {"id": "nao_entendeu", "peso": "0.6 + t_empatia * 0.3", "fala": "nao_entendeu"},
       {"id": "desconversa", "peso": "0.2 + p_raiva * 0.8 + estresse * 0.4", "fala": "desconversa"},
@@ -217,6 +220,7 @@
     ],
     "perguntar_colega": [
       {"id": "remember_support", "se": "peer_support > 0.5 and rel_amizade >= -0.25 and repetiu == 0", "peso": "2.0 + p_confia * 0.5", "fala": "colleague_support"},
+      {"id": "remember_welcome", "se": "peer_welcome > 0.5 and rel_amizade >= -0.25 and repetiu == 0", "peso": "2.0 + p_confia * 0.5", "fala": "colleague_welcome"},
       {"id": "remember_review", "se": "peer_review > 0.5 and rel_amizade >= -0.25 and repetiu == 0", "peso": "2.0 + p_confia * 0.5", "fala": "colleague_review"},
       {"id": "adora", "se": "tem_alvo > 0.5 and rel_amizade > 0.35", "peso": "0.6 + rel_amizade", "fala": "colega_adora"},
       {"id": "neutro", "se": "tem_alvo > 0.5 and rel_amizade <= 0.35 and rel_amizade >= -0.25", "peso": "0.6", "fala": "colega_neutro"},
@@ -297,6 +301,14 @@
       ],
       "despedir": [
         {"id": "ignorado", "peso": "1.0", "fala": "abordagem_ignorado", "consequencia": "fim_abordagem", "tema": "", "efeitos": {"simpatia": -5, "satisfacao": -3}, "fim": true}
+      ]
+    },
+    "abordagem.personal_choice": {
+      "aceitar": [
+        {"id":"personal_yes", "peso":"1.0", "fala":"personal_yes", "consequencia":"personal_yes", "tema":"", "fim":true}
+      ],
+      "recusar": [
+        {"id":"personal_no", "peso":"1.0", "fala":"personal_no", "consequencia":"personal_no", "tema":"", "fim":true}
       ]
     },
     "abordagem.pedir_aumento": {

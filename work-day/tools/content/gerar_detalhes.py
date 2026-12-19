@@ -107,6 +107,7 @@ manias = [
 ]
 
 estado_civil = {
+    "separado": "separado(a)", "noivo": "noivo(a)",
     "solteiro": "solteiro(a)", "namorando": "namorando", "casado": "casado(a)", "divorciado": "divorciado(a)", "viuvo": "viúvo(a)",
 }
 

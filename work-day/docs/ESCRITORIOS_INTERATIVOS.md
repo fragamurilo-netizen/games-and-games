@@ -20,6 +20,14 @@ Escolha uma das três empresas na lista ou com as teclas 1 a 3. A ficha mostra a
 
 O relógio de ponto fica à esquerda. O cartão da empresa à direita dá acesso à equipe, gestão, mesa, computador e locais. Passe o cursor sobre cada ícone para ver a função. O painel de prazos e o rádio corredor podem ser recolhidos.
 
+## Conhecer a equipe
+
+Abra a ficha de uma pessoa e selecione **Perfil**. A foto usa o modelo do jogo. A ficha reúne objetivo, rotina preferida, reação à chefia e o motivo da ação em andamento. No chat, pergunte “Como você prefere trabalhar?” para ouvir a resposta da própria pessoa.
+
+Use **Gestão → RH → Contratar** para anunciar uma vaga. Em **Equipe**, confira os salários e simule uma rescisão. Também é possível começar pela ficha, em **Ações → Demitir → Revisar rescisão**. O dinheiro só sai na confirmação. [Veja como funcionam as entrevistas e os desligamentos](ESTRUTURA.md#contratar-entrevistar-e-demitir).
+
+Os monitores e a cadeira pertencem à estação. Quando alguém sai, perde os objetos pessoais e as permissões daquela mesa. Quem assume no turno seguinte leva os próprios objetos e pode procurar um colega para aprender a rotina.
+
 ## O que responde ao jogador
 
 - A agência tem 96 instâncias de móveis, a advocacia 73 e a central de atendimento 79. Dessas 248 instâncias, 84 são mesas ou baias. A quantidade de objetos pessoais depende da equipe.
@@ -40,12 +48,15 @@ godot --headless -- --tool=office_objects_test
 godot --headless -- --tool=interaction_flow_test
 godot --headless -- --tool=graphics_quality_test
 godot --headless -- --tool=hud_test
+godot --headless -- --tool=hr_flow_test
+godot --headless -- --tool=individuality_test
+godot --headless -- --tool=staff_transition_test
 godot --headless -- --tool=desk_objects_test
 godot --headless -- --tool=peer_support_test
 godot --headless -- --tool=event_catalog_volume3_test
 godot --headless -- --tool=office_cross_flow_test
 ```
 
-Para gerar capturas em uma sessão gráfica, use `-- --tool=menu_shot --all --enter=agencia --out=/caminho/menu.png` ou `-- --tool=interaction_shot --item=geladeira --frames=46 --out=/caminho/quadros`. A primeira ferramenta percorre o próprio menu. A segunda usa a simulação e uma câmera fixa para examinar o contato das mãos.
+Para gerar capturas em uma sessão gráfica, use `-- --tool=menu_shot --all --enter=agencia --profile=renata --out=/caminho/menu.png` ou `-- --tool=interaction_shot --item=geladeira --frames=46 --out=/caminho/quadros`. A primeira ferramenta percorre o próprio menu. A segunda usa a simulação e uma câmera fixa para examinar o contato das mãos.
 
 O perfil de exportação **Windows** usa o template oficial x86-64 do Godot 4.7.2. Mantenha `Work Day.exe` e `Work Day.pck` juntos.

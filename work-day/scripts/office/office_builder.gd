@@ -23,6 +23,8 @@ var _ceiling_lamps: MeshInstance3D
 var _pendants: MeshInstance3D
 var _furniture_mesh: MeshInstance3D
 var _shadow_mesh: MeshInstance3D
+var _personal_mesh: MeshInstance3D
+var _stations := {}
 var _lights_on := true
 var _shadow_focus := Vector3.INF
 var _shadow_budget := 0
@@ -355,17 +357,63 @@ class FurnitureBatch extends MeshBatch:
 			silhouette.tube(points, radii, matte, Color.WHITE, 3)
 
 
+func _draw_station(desk: String) -> void:
+	var entry: Dictionary = _stations[desk]
+	var rng := RandomNumberGenerator.new()
+	rng.state = entry.state
+	entry.batch = MeshBatch.new()
+	var c := {"f": entry.f, "mb": entry.batch, "rng": rng, "xf": entry.f.xf,
+		"dual_monitor": entry.dual_monitor, "ctx": ctx}
+	if entry.get("executive", false):
+		DeskProps.executive(c, ctx.donos.get(desk, {}))
+	elif ctx.donos.has(desk):
+		DeskProps.draw(c, ctx.donos[desk], entry.baia)
+	else:
+		DeskProps.vacant(c, entry.baia)
+
+
+func _personal_batch() -> ArrayMesh:
+	var batch := MeshBatch.new()
+	for station: Dictionary in _stations.values():
+		batch.append_batch(station.batch)
+	return batch.commit()
+
+
+## Preserva objetos, peças móveis, monitores e alvos de todas as outras mesas.
+func set_desk_owner(desk: String, owner_data: Dictionary) -> void:
+	if not _stations.has(desk) or ctx.donos.get(desk, {}) == owner_data:
+		return
+	if owner_data.is_empty():
+		ctx.donos.erase(desk)
+	else:
+		ctx.donos[desk] = owner_data
+	var targets: Array = ctx.desk_targets
+	for i in range(targets.size() - 1, -1, -1):
+		if targets[i].desk == desk and targets[i].item != "":
+			targets.remove_at(i)
+	_draw_station(desk)
+	_personal_mesh.mesh = _personal_batch()
+
+
 func _furniture() -> void:
 	var mb := FurnitureBatch.new()
 	var overhead := MeshBatch.new()
 	objects.setup(layout)
 	ctx["objects"] = objects
+	if ctx.has("desk_targets") and ctx.has("donos"):
+		ctx["stations"] = _stations
 	for i in layout.furniture.size():
 		ctx["furniture_index"] = i
 		var f: Dictionary = layout.furniture[i]
 		Furniture.build(overhead if f.recipe == "luminaria_pendente" else mb, f, ctx)
 	if not overhead.is_empty():
 		_pendants = _mi(overhead.commit(), "Pendentes")
+	ctx.erase("stations")
+	if not _stations.is_empty():
+		for desk: String in _stations:
+			_draw_station(desk)
+		_personal_mesh = _mi(_personal_batch(), "ObjetosPessoais")
+		_personal_mesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	objects.attach(self)
 	ctx.erase("objects")
 	ctx.erase("furniture_index")
@@ -626,6 +674,8 @@ func apply_quality(q: Dictionary) -> void:
 		var exact := bool(q.get("sombra_detalhada", false))
 		_shadow_mesh.visible = not exact
 		_furniture_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if exact else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if _personal_mesh:
+			_personal_mesh.cast_shadow = _furniture_mesh.cast_shadow
 	env.glow_enabled = bool(q.get("glow", true))
 	env.volumetric_fog_enabled = bool(q.get("volumetrico", false))
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if int(q.get("sombra", 4096)) >= 4096 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS

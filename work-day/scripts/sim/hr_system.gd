@@ -21,7 +21,11 @@ signal dismissed(id: String, cost: float)
 
 const DATA_PATH := "res://data/rh.json"
 
-var sim: OfficeSim
+# O próprio OfficeSim é dono do RH, inclusive em simulação sem tela.
+var _office: WeakRef
+var sim: OfficeSim:
+	get:
+		return _office.get_ref() if _office != null else null
 var rules: Dictionary = {}
 var vacancies: Array = []            # {id, cargo (dict), mesa, salario, dia, aberta}
 var candidates: Dictionary = {}      # id -> {id, vaga, dados, pretensao, status, chega_dia, impressao, revelado, falas, salario, comeca_dia}
@@ -33,7 +37,7 @@ var _next := 1
 
 
 func setup(s: OfficeSim) -> void:
-	sim = s
+	_office = weakref(s)
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
 	rules = d if d is Dictionary else {}
 	rng.seed = hash("rh:" + str(sim.company.get("id", ""))) + sim.day
@@ -54,8 +58,7 @@ func payroll() -> Dictionary:
 
 
 func rescission_estimate(e: Employee, justa_causa: bool) -> Dictionary:
-	## Conta simplificada (em reais) para mostrar antes de demitir. O valor cobrado de fato é o do
-	## OfficeSim._fire, devolvido por dismiss().
+	## Mesma conta para a ficha, RH, demissão conversada e eventos.
 	var r: Dictionary = rules.get("rescisao", {})
 	var since := int(admissions.get(e.id, -1))
 	var months := float(r.get("meses_padrao", 14)) if since < 0 else maxf(1.0, (sim.day - since) / 22.0)
@@ -67,7 +70,8 @@ func rescission_estimate(e: Employee, justa_causa: bool) -> Dictionary:
 		out["multa_fgts"] = s * float(r.get("fgts_mes", 0.08)) * months * float(r.get("multa_fgts", 0.4))
 	var t := 0.0
 	for k: String in out:
-		t += float(out[k])
+		out[k] = roundf(float(out[k]))
+		t += out[k]
 	out["total"] = t
 	return out
 
@@ -92,6 +96,13 @@ func free_desks() -> Array:
 
 
 func open_vacancy(cargo_id: String, offer := 0.0) -> Dictionary:
+	if not Campanha.role.can("abrir_vaga"):
+		return {"why": "Você não pode anunciar vagas."}
+	var cost := float(rules.get("anuncio_custo", 0))
+	if sim.money < cost:
+		return {"why": "Caixa insuficiente para pagar o anúncio."}
+	if offer != 0.0 and not valid_salary(offer):
+		return {"why": "Salário fora da faixa da empresa."}
 	var cargo: Dictionary = {}
 	for c: Dictionary in cargos():
 		if str(c.get("id", "")) == cargo_id:
@@ -107,14 +118,13 @@ func open_vacancy(cargo_id: String, offer := 0.0) -> Dictionary:
 		"dia": sim.day, "aberta": true}
 	_next += 1
 	vacancies.append(v)
-	var cost := float(rules.get("anuncio_custo", 0))
 	sim.money -= cost
 	sim.report["custos"] = float(sim.report.get("custos", 0.0)) + cost
 	var n_r: Array = rules.get("candidatos_por_vaga", [2, 4])
 	var d_r: Array = rules.get("dias_para_chegar", [0, 2])
 	for i in rng.randi_range(int(n_r[0]), int(n_r[1])):
 		var c := _make_candidate(v)
-		c["chega_dia"] = sim.day + rng.randi_range(int(d_r[0]), int(d_r[1]))
+		c["chega_dia"] = sim.day + (int(d_r[0]) if i == 0 else rng.randi_range(int(d_r[0]), int(d_r[1])))
 		c["status"] = "a_caminho"
 		candidates[c["id"]] = c
 	sim._feed("Vaga aberta: %s (R$ %s). O anúncio custou R$ %s." % [cargo.get("nome", ""), OfficeSim._money(v["salario"]), OfficeSim._money(cost)], "info", "")
@@ -124,12 +134,28 @@ func open_vacancy(cargo_id: String, offer := 0.0) -> Dictionary:
 
 
 func close_vacancy(vaga_id: String) -> void:
+	if not Campanha.role.can("abrir_vaga"):
+		return
 	for v: Dictionary in vacancies:
 		if v["id"] == vaga_id:
 			v["aberta"] = false
 	for c: Dictionary in candidates.values():
 		if c["vaga"] == vaga_id and c["status"] in ["a_caminho", "aguardando", "entrevistado"]:
 			c["status"] = "dispensado"
+
+
+func decline(cand_id: String) -> void:
+	var c: Dictionary = candidates.get(cand_id, {})
+	if not c.is_empty() and Campanha.role.can("entrevistar") and c["status"] in ["aguardando", "entrevistado"]:
+		c["status"] = "dispensado"
+		_close_if_empty(c["vaga"])
+
+
+func _close_if_empty(vaga_id: String) -> void:
+	for c: Dictionary in candidates.values():
+		if c["vaga"] == vaga_id and c["status"] in ["a_caminho", "aguardando", "entrevistado"]:
+			return
+	close_vacancy(vaga_id)
 
 
 func _make_candidate(v: Dictionary) -> Dictionary:
@@ -152,7 +178,7 @@ func _make_candidate(v: Dictionary) -> Dictionary:
 	d["id"] = "%s_c%d" % [str(d["id"]).split("_")[0], _next]
 	return {"id": id, "vaga": v["id"], "dados": d, "pretensao": roundf(base * rng.randf_range(float(p_r[0]), float(p_r[1])) / 50.0) * 50.0,
 		"status": "a_caminho", "chega_dia": sim.day, "impressao": 0.0, "revelado": {}, "falas": [], "salario": 0.0, "comeca_dia": -1,
-		"desespero": rng.randf()}
+		"anuncio": v["salario"], "perguntas": [], "desespero": rng.randf()}
 
 
 func arrivals() -> Array:
@@ -195,11 +221,24 @@ func interview(cand_id: String, asked: Array, tone := "cordial") -> Dictionary:
 	var c: Dictionary = candidates.get(cand_id, {})
 	if c.is_empty() or not c["status"] in ["aguardando", "entrevistado"]:
 		return {"why": "esse candidato não está esperando entrevista"}
+	if not Campanha.role.can("entrevistar"):
+		return {"why": "Você não pode entrevistar candidatos."}
+	var done: Array = c.get("perguntas", [])
+	var chosen: Array = []
+	for q: Dictionary in questions():
+		if q.id in asked and not q.id in done:
+			chosen.append(q.id)
+	if chosen.is_empty() or chosen.size() > int(rules["perguntas_por_rodada"]):
+		return {"why": "Escolha de uma a três perguntas novas."}
+	if not tones().any(func(t: Dictionary) -> bool: return t.id == tone):
+		return {"why": "Escolha um tom de voz."}
+	asked = chosen
 	var res: Dictionary
 	if interview_provider.is_valid():
 		res = interview_provider.call(c, {"perguntas": asked, "tom": tone})
 	else:
 		res = _default_interview(c, asked, tone)
+	c["perguntas"] = done + chosen
 	c["status"] = "entrevistado"
 	c["impressao"] = clampf(float(c["impressao"]) + float(res.get("impressao", 0.0)), -1.0, 1.0)
 	(c["revelado"] as Dictionary).merge(res.get("revelado", {}), true)
@@ -210,6 +249,7 @@ func interview(cand_id: String, asked: Array, tone := "cordial") -> Dictionary:
 		sim._feed("%s saiu da entrevista constrangido(a) e falou mal da empresa por aí." % c["dados"]["apelido"], "ruim", "")
 		if float(c["impressao"]) < -0.5:
 			c["status"] = "recusou"
+			_close_if_empty(c["vaga"])
 	interview_done.emit(c, res)
 	return res
 
@@ -221,9 +261,12 @@ func _default_interview(c: Dictionary, asked: Array, tone: String) -> Dictionary
 	var rev := {}
 	var imp := 0.0
 	var complain := 0.0
+	var guest := sim.ai.interview(d)
+	guest.asking = int(c["pretensao"])
 	for t: Dictionary in tones():
 		if t["id"] == tone:
-			imp += float(t.get("impressao", 0.0))
+			# A primeira impressão positiva não se repete ao fatiar a entrevista.
+			imp += minf(0.0, float(t.impressao)) if c.status == "entrevistado" else float(t.impressao)
 			complain = maxf(complain, float(t.get("queixa_chance", 0.0)))
 	for q: Dictionary in questions():
 		if not q["id"] in asked:
@@ -244,7 +287,16 @@ func _default_interview(c: Dictionary, asked: Array, tone: String) -> Dictionary
 				rev[key] = "baixo" if level < 0.38 else ("alto" if level > 0.62 else "médio")
 		var i := clampi(int(level * ans.size()), 0, ans.size() - 1)
 		falas.append(["você", str(q["texto"])])
-		falas.append([str(d["apelido"]), str(ans[i]).replace("{pretensao}", OfficeSim._money(c["pretensao"]))])
+		var line := str(ans[i]).replace("{pretensao}", OfficeSim._money(c["pretensao"]))
+		if q.get("dialogo", false):
+			var reply := guest.ask(str(q.texto))
+			if not str(reply.fala).is_empty():
+				line = reply.fala
+			if reply.get("consequencia") == "ent_exagera":
+				rev["habilidade"] = mini(100, int(rev.get("habilidade", 0)) + 20)
+				c["exagerou"] = true
+			rev.merge(guest.revealed, true)
+		falas.append([str(d["apelido"]), line])
 		imp += float(q.get("impressao", 0.0))
 		complain = maxf(complain, float(q.get("queixa_chance", 0.0)))
 	return {"falas": falas, "impressao": imp, "revelado": rev, "queixa": rng.randf() < complain}
@@ -252,9 +304,13 @@ func _default_interview(c: Dictionary, asked: Array, tone: String) -> Dictionary
 
 # ------------------------------------------------------------------ proposta e contratação
 
+func valid_salary(salary: float) -> bool:
+	return is_finite(salary) and salary >= float(rules.salario_minimo) and salary <= float(rules.salario_maximo)
+
+
 func accept_chance(cand_id: String, salary: float) -> float:
 	var c: Dictionary = candidates.get(cand_id, {})
-	if c.is_empty():
+	if c.is_empty() or not valid_salary(salary):
 		return 0.0
 	return sim.formula(str(rules.get("aceita_formula", "0.5")), {"oferta": salary, "pretensao": maxf(1.0, float(c["pretensao"])),
 		"reputacao": sim.reputacao, "estilo": sim.estilo, "impressao": float(c["impressao"]), "desespero": float(c.get("desespero", 0.5))})
@@ -264,9 +320,14 @@ func offer(cand_id: String, salary: float) -> Dictionary:
 	var c: Dictionary = candidates.get(cand_id, {})
 	if c.is_empty() or not c["status"] in ["aguardando", "entrevistado"]:
 		return {"aceitou": false, "motivo": "esse candidato não está mais no processo"}
+	if not Campanha.role.can("contratar") or not valid_salary(salary):
+		return {"aceitou": false, "motivo": "proposta inválida"}
+	if not vacancies.any(func(v: Dictionary) -> bool: return v.id == c.vaga and v.aberta):
+		return {"aceitou": false, "motivo": "a vaga já foi fechada"}
 	var ch := accept_chance(cand_id, salary)
-	if rng.randf() > ch:
+	if ch <= 0.0 or (ch < 1.0 and rng.randf() >= ch):
 		c["status"] = "recusou"
+		_close_if_empty(c.vaga)
 		var why := "achou pouco" if salary < float(c["pretensao"]) else "não gostou do clima da entrevista"
 		sim._feed("%s recusou a proposta (%s)." % [c["dados"]["apelido"], why], "ruim", "")
 		return {"aceitou": false, "motivo": why, "chance": ch}
@@ -289,6 +350,13 @@ func new_day() -> Array:
 	var out: Array = []
 	for c: Dictionary in candidates.values():
 		if c["status"] == "contratado" and int(c["comeca_dia"]) <= sim.day:
+			var desk := str(c.dados.mesa)
+			if sim.active_staff().any(func(e: Employee) -> bool: return e.mesa == desk):
+				var free := free_desks()
+				if free.is_empty():
+					sim._feed("%s aguarda uma mesa livre para começar." % c.dados.apelido, "ruim", "")
+					continue
+				c.dados.mesa = free[0]
 			out.append(_hire(c))
 	arrivals()
 	return out
@@ -306,6 +374,10 @@ func _hire(c: Dictionary) -> Employee:
 	d["id"] = id
 	var e := Employee.from_data(d, sim.rng)
 	e.status = "casa"
+	e.pos = sim.layout.entrance
+	e.add("simpatia", float(c.impressao) * 20.0)
+	e.add("estresse", 8.0)
+	e.add("satisfacao", clampf((float(c.salario) / maxf(1.0, float(c.pretensao)) - 1.0) * 30.0, -12.0, 12.0))
 	# primeiro dia: chega no horário, um pouco nervoso
 	var t: Dictionary = DB.cfg("tempo", {})
 	e.chegada_h = float(t.get("inicio", 9.0)) - 0.3
@@ -322,30 +394,93 @@ func _hire(c: Dictionary) -> Employee:
 
 # ------------------------------------------------------------------ demissão
 
-func dismiss(id: String, justa_causa := false) -> Dictionary:
+func dismiss(id: String, justa_causa := false, style := "apoio") -> Dictionary:
 	var e: Employee = sim.by_id.get(id)
 	if e == null or e.gone():
-		return {"why": "essa pessoa não trabalha mais aqui"}
+		return {"why": "Essa pessoa não trabalha mais aqui."}
+	if not Campanha.role.can("demitir"):
+		return {"why": "Você não pode demitir funcionários."}
+	if justa_causa and e.segredos_resolvidos.is_empty():
+		return {"why": "Justa causa exige uma confissão."}
 	var talk := {}
 	if dismissal_provider.is_valid():
 		talk = dismissal_provider.call(e, justa_causa)
+	else:
+		var line := ""
+		for notice: Dictionary in rules.comunicados:
+			if notice.id == ("direto" if justa_causa else style):
+				line = e.g(notice.fala)
+		if line.is_empty():
+			return {"why": "Escolha como comunicar a saída."}
+		var reply := sim.ai.dialogue.talk(e, line, "chefe", {"tema": "demissao"})
+		talk = {"falas": [["você", line], [e.apelido, reply.fala]], "reacao": reply.ato,
+			"processo": reply.consequencia == "demite_processo"}
+		sim._say(e, reply.fala)
+		e.lembrar(sim.day, line)
 	var est := rescission_estimate(e, justa_causa)
-	var before := sim.money
-	sim._fire(e, true)
-	var cost := before - sim.money
-	admissions.erase(id)
-	dismissed.emit(id, cost)
-	return {"custo": cost, "estimativa": est, "conversa": talk}
+	sim.ai._do_fire(e, bool(talk.get("processo", false)), justa_causa)
+	return {"custo": est.total, "estimativa": est, "conversa": talk, "processo": e.processo}
 
 
 # ------------------------------------------------------------------ salvar
 
 func to_save() -> Dictionary:
-	return {"vagas": vacancies.duplicate(true), "candidatos": candidates.duplicate(true), "admissoes": admissions.duplicate(), "proximo": _next}
+	var roster := {}
+	for e: Employee in sim.staff:
+		# O elenco inicial continua no editor. Só as admissões precisam de uma ficha extra.
+		roster[e.id] = {"saida": e.status if e.gone() else "", "salario": e.salario, "cargo": e.cargo}
+		if admissions.has(e.id):
+			roster[e.id]["ficha"] = e.to_data()
+	return {"empresa": sim.company.id, "dia": sim.day, "caixa": sim.money,
+		"custos": sim.report.custos, "saidas": sim.report.saidas.duplicate(),
+		"vagas": vacancies.duplicate(true), "candidatos": candidates.duplicate(true),
+		"admissoes": admissions.duplicate(), "equipe": roster, "proximo": _next,
+		"rng": str(rng.state)}
 
 
 func from_save(d: Dictionary) -> void:
-	vacancies = d.get("vagas", [])
-	candidates = d.get("candidatos", {})
-	admissions = d.get("admissoes", {})
+	if str(d.get("empresa", sim.company.id)) != str(sim.company.id):
+		return
+	vacancies = d.get("vagas", []).duplicate(true)
+	candidates = d.get("candidatos", {}).duplicate(true)
+	admissions = d.get("admissoes", {}).duplicate()
 	_next = int(d.get("proximo", 1))
+	if not d.has("equipe"):
+		return # formato anterior, só havia os processos seletivos
+	rng.state = int(d.rng)
+	sim.day = int(d.dia)
+	sim.report.dia = sim.day
+	sim.money = float(d.caixa)
+	sim.report.custos = float(d.custos)
+	sim.report.saidas = d.saidas.duplicate()
+	var roster: Dictionary = d.equipe
+	# Restaura sem uma nova cobrança ou uma nova reação de quem ficou.
+	for e: Employee in sim.active_staff():
+		var status := str(roster.get(e.id, {}).get("saida", "demissionario"))
+		if status != "":
+			sim._release(e)
+			e.status = status
+			e.moving = false
+			e.ocupado_chefe = false
+			e.slot = {}
+			sim.staff_left.emit(e.id)
+	for id: String in roster:
+		var row: Dictionary = roster[id]
+		if row.saida != "":
+			continue
+		var e: Employee = sim.by_id.get(id)
+		var needs_arrival := e == null or e.gone()
+		if e == null:
+			if not row.has("ficha"):
+				continue
+			e = Employee.from_data(row.ficha, sim.rng)
+			sim._add(e)
+		e.salario = float(row.salario)
+		e.cargo = str(row.cargo)
+		if needs_arrival:
+			e.status = "casa"
+			e.moving = false
+			e.pos = sim.layout.entrance
+			e.chegada_h = float(DB.cfg("tempo.inicio", 9.0)) - 0.3
+			e.saida_h = float(DB.cfg("tempo.fim", 18.0))
+			hired.emit(e)

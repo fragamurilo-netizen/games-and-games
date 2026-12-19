@@ -4,6 +4,36 @@ Tudo offline, sem modelo de linguagem: o jogador escreve o que quiser e cada pes
 personalidade, pelo humor, pela memória do que você já fez e pela relação com você e com os colegas.
 Código em `scripts/ai/`, conteúdo em `data/ia/`. Teste: `godot --headless --path . -- --tool=ia_test --empresa=agencia`.
 
+## Perfis individuais
+
+Pergunte “Como você prefere trabalhar?” a alguém da equipe. Diego, na agência, quer receber o
+erro por escrito e pôr o fone depois do almoço. Renata quer reunir as áreas antes de confirmar um
+prazo. Cada uma das 72 pessoas do elenco tem objetivo, fala, horário e pedido próprios em
+`data/ia/personalidades.json`, por empresa e identificador. A ficha usa `sim.ai.personality(e)`
+para ler o título (`title`), a meta (`goal`), a rotina (`routine`), como abordar a pessoa
+(`approach`) e a razão da ação atual (`reason`).
+
+- Os nove estilos em `data/ia/estilos.json` definem tendências de atividade e atitudes da chefia
+  que fazem diferença. O efeito adicional de cada reação vale uma vez por turno e fica no diário.
+- No horário preferido, a pessoa tenta encaixar a atividade nos próximos 80 minutos. A escolha
+  depende das necessidades e das vagas. Só recebe o alívio de estresse ao chegar e começar.
+- A pessoa pode ir até a chefia para propor um ajuste. “Sim” dá prioridade e estende a janela
+  disponível. “Não” reduz a satisfação e mantém a prioridade habitual. Há um intervalo de duas
+  horas entre esses pedidos no escritório.
+- Quem chega depois da montagem da equipe ganha um estilo pela biografia ou pelos traços e um
+  horário próprio. Nos primeiros 170 minutos de presença pode procurar alguém da equipe antiga
+  que esteja trabalhando e disponível. O acolhimento concluído diminui o estresse, aumenta a
+  motivação e deixa uma lembrança que pode surgir se você perguntar sobre quem ajudou.
+  Cada colega pode orientar uma pessoa por dia.
+
+Em `data/funcionarios/` e nos trechos de biografia de `data/geracao.json`, `vida_fixa` registra
+informações conhecidas da vida da pessoa, como estado civil e número de filhos. A geração aplica
+esses fatos depois dos sorteios para preservar a ordem do elenco. As edições do jogador continuam
+tendo prioridade.
+
+Rode `godot --headless --path . -- --tool=individuality_test` na pasta do projeto para testar
+os perfis, as duas respostas ao pedido em sala e a integração nas três empresas.
+
 ## Como uma fala vira resposta
 
 1. **IntentParser** (`intencoes.json`): normaliza o texto (sem acento, abreviações de chat) e soma

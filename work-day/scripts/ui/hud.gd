@@ -65,6 +65,8 @@ var _feed_dirty := true
 var _action_group := "conversa"
 var _profile_tabs := TabBar.new()
 var _profile_title := Label.new()
+var _photos := preload("res://scripts/ui/staff_photo.gd").new()
+var _portrait: TextureRect
 var _profile_scroll: ScrollContainer
 var _search := LineEdit.new()
 var _sort := OptionButton.new()
@@ -395,10 +397,16 @@ func _people() -> void:
 	_panel = profile.get_parent()
 	var head := HBoxContainer.new()
 	profile.add_child(head)
+	add_child(_photos)
+	_portrait = _photos.frame(head)
+	_profile_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_profile_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_profile_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_title(head, _profile_title, 28, UI.PAPER)
-	_button(head, "×", func() -> void: select_request.emit(""), "Fechar ficha (Esc)")
+	var close := _button(head, "×", func() -> void: select_request.emit(""), "Fechar ficha (Esc)")
+	close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	close.custom_minimum_size = Vector2(42, 42)
+	close.add_theme_font_size_override("font_size", 23)
 	profile.add_child(_profile_tabs)
 	for title: String in ["Ações", "Estado", "Perfil"]:
 		_profile_tabs.add_tab(title)
@@ -652,6 +660,8 @@ func show_person(id: String) -> void:
 		_profile_tabs.current_tab = 0
 	selected_id = id
 	_panel.visible = id != ""
+	if sim.by_id.has(id):
+		_photos.show_person(_portrait, sim.by_id[id].to_data())
 	_panel_sig = ""
 	_fill_panel(true)
 
@@ -694,6 +704,10 @@ func _fill_panel(force: bool) -> void:
 	if _profile_tabs.current_tab == 1:
 		for key: String in ["energia", "estresse", "motivacao", "satisfacao", "respeito", "medo"]:
 			sig += "/%d" % roundi(e.v(key) * 100)
+	var personality := {}
+	if _profile_tabs.current_tab == 2:
+		personality = sim.ai.personality(e)
+		sig += "|" + str(personality.reason)
 	if sig == _panel_sig and not force:
 		return
 	_panel_sig = sig
@@ -715,7 +729,7 @@ func _fill_panel(force: bool) -> void:
 	match _profile_tabs.current_tab:
 		0: _person_actions(e)
 		1: _person_stats(e)
-		2: _person_profile(e)
+		2: _person_profile(e, personality)
 
 
 func _person_actions(e: Employee) -> void:
@@ -754,7 +768,7 @@ func _person_actions(e: Employee) -> void:
 				if why.begins_with("não se aplica"):
 					continue
 				var b := Button.new()
-				b.text = str(a["nome"])
+				b.text = "Revisar rescisão…" if a.id == "demitir" else str(a["nome"])
 				b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 				b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 				b.add_theme_stylebox_override("normal", UI.box(Color("204044"), 3, Color.TRANSPARENT, 22, 8))
@@ -804,18 +818,38 @@ func _person_stats(e: Employee) -> void:
 	_panel_box.add_child(_bar("Medo de você", e.v("medo"), false))
 
 
-func _person_profile(e: Employee) -> void:
-	# personalidade
-	_panel_box.add_child(_label("Jeito", 16, Color(1, 0.82, 0.4)))
+func _person_profile(e: Employee, personality: Dictionary) -> void:
+	# O mesmo perfil que orienta as escolhas da pessoa durante o turno.
+	var notes := PanelContainer.new()
+	notes.name = "EstiloDeTrabalho"
+	var paper := UI.box(UI.PAPER, 3, UI.VERMILION, 15, 12)
+	paper.set_border_width_all(0)
+	paper.border_width_left = 6
+	notes.add_theme_stylebox_override("panel", paper)
+	_panel_box.add_child(notes)
+	var details := VBoxContainer.new()
+	notes.add_child(details)
+	var title := _label(personality.title, 23, UI.INK)
+	title.add_theme_font_override("font", UI.TITLE)
+	details.add_child(title)
+	details.add_child(_label(personality.goal, 18, UI.INK))
+	details.add_child(_label(personality.approach, 17, Color("334b4e")))
+	var habit := HBoxContainer.new()
+	details.add_child(habit)
+	_symbol(habit, UI.Icon.PLAN, UI.INK, 21)
+	habit.add_child(_label(personality.routine, 17, UI.INK))
+	_panel_box.add_child(_label("Neste momento", 18, UI.GOLD))
+	_panel_box.add_child(_label(personality.reason, 17, UI.TEXT))
+	_panel_box.add_child(_label("Jeito", 18, UI.GOLD))
 	var words: Array = []
 	for t: String in DB.traits:
 		var v := e.t(t)
 		var td: Dictionary = DB.traits[t]
 		if v >= 0.68:
-			words.append(str(td.get("alto", t)))
+			words.append(e.g(str(td.get("alto", t))))
 		elif v <= 0.32:
-			words.append(str(td.get("baixo", t)))
-	_panel_box.add_child(_label(", ".join(PackedStringArray(words)) if not words.is_empty() else "equilibrado(a)", 14))
+			words.append(e.g(str(td.get("baixo", t))))
+	_panel_box.add_child(_label(", ".join(PackedStringArray(words)) if not words.is_empty() else e.g("equilibrado(a)"), 14))
 	# vida fora daqui: o RH sabe o básico, o resto você descobre conversando
 	_panel_box.add_child(_label("Quem é", 16, Color(1, 0.82, 0.4)))
 	var all_facts := e.life_facts(true)
@@ -878,6 +912,13 @@ func _person_profile(e: Employee) -> void:
 		_panel_box.add_child(_label("Lembra de", 16, Color(1, 0.82, 0.4)))
 		for i in mini(5, e.memoria.size()):
 			_panel_box.add_child(_label("Dia %d: %s" % [e.memoria[i]["dia"], e.memoria[i]["texto"]], 13, Color(0.75, 0.78, 0.82)))
+
+
+func roster_changed() -> void:
+	_team_sig = ""
+	if _team.visible:
+		_fill_team()
+	_feed_dirty = true
 
 
 func _toggle_team() -> void:

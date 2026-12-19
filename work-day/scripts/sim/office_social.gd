@@ -84,7 +84,7 @@ func begin(e: Employee, o: Employee, day: int, now: float, company_project: Stri
 		e.mente.erase("peer_plan")
 		if kind == "support":
 			e.mente.erase("check_in")
-		else:
+		elif kind == "review":
 			e.mente["review_day"] = day
 	elif did_recall:
 		kind = "resume"
@@ -106,6 +106,8 @@ func begin(e: Employee, o: Employee, day: int, now: float, company_project: Stri
 	var cue := "interesse" if receptive else "limite"
 	active[e.id] = {"started": now, "turn": 0, "next_at": now + 2.2, "other": o.id,
 		"kind": kind, "topic": topic, "recall": did_recall, "accepts": receptive, "cue": cue}
+	if kind == "welcome":
+		return str(e.mente.identity.welcome)
 	return _line(kind, "open", o.apelido, topic)
 
 
@@ -160,7 +162,7 @@ func _commit(e: Employee, o: Employee, s: Dictionary, day: int, now: float) -> v
 		if kind == "project":
 			_change(e, o, "respeito_profissional", 2.1)
 			_change(o, e, "respeito_profissional", 0.9)
-		if kind in ["support", "review"]:
+		if kind in ["support", "review", "welcome"]:
 			recipient = o if kind == "support" else e
 			var helper := e if recipient == o else o
 			var def: Dictionary = _data[kind]
@@ -170,6 +172,9 @@ func _commit(e: Employee, o: Employee, s: Dictionary, day: int, now: float) -> v
 			_change(recipient, helper, "confianca" if kind == "support" else "respeito_profissional", 3.0)
 			if kind == "review":
 				recipient.mente["reviewed_at"] = now
+			elif kind == "welcome":
+				recipient.mente.personal_day.erase("welcome_until")
+				helper.mente["guide_day"] = day
 		e.add("humor", 0.8)
 		o.add("social", -1.1)
 	else:

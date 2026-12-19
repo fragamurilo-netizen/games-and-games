@@ -47,8 +47,8 @@ func setup(boss_sex := "m", seed := 0) -> void:
 	layout = OfficeLayout.new()
 	layout.build(data)
 	objects.setup_home(layout, data.get("objetos", {}))
-	objects.occupants = func(room: String) -> Array: return _people_in(room)
-	objects.partner = func(kind: String) -> String: return _partner(kind)
+	objects.occupants = _people_in
+	objects.partner = _partner
 	house = (data.get("casa_inicial", {}) as Dictionary).duplicate()
 	family.clear()
 	for m: Dictionary in data.get("familia", []):

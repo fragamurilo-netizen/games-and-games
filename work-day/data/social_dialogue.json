@@ -1,4 +1,12 @@
 {
+ "welcome": {
+  "activity":"conhecendo a equipe",
+  "open":["{nome}, é meu primeiro dia. Você pode me orientar?"],
+  "answer":["Claro. Vamos conferir sua estação e ver quem cuida de cada etapa.", "Chega mais! Vou te mostrar onde achar os materiais e com quem falar."],
+  "close":["Valeu. Já sei por onde começar.", "Agora entendi a sequência. Vou começar pela minha mesa."],
+  "memory":"{nome} ajudou na adaptação ao escritório.",
+  "effects":{"estresse":-6, "motivacao":4}
+ },
  "support": {
   "activity": "oferecendo apoio a um colega",
   "open": ["{nome}, vi o que aconteceu. Quer conversar um pouco?", "Foi pesado lá atrás, {nome}. Quer companhia?"],

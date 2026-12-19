@@ -12,6 +12,7 @@ var rig: CameraRig
 var lift: OfficeLift
 var hud: Hud
 var workers: Dictionary = {}        # id -> Worker
+var _leaving: Array[String] = []
 var boss_w: Worker
 var speed := 1.0
 var selected := ""
@@ -84,7 +85,7 @@ func _start(company_id: String) -> void:
 	builder = OfficeBuilder.new()
 	add_child(builder)
 	var donos := {}
-	for e in sim.staff:
+	for e in sim.active_staff():
 		if e.mesa != "":
 			donos[e.mesa] = e.desk_owner()
 	builder.build(sim.layout, {"empresa_nome": sim.company.get("nome", ""), "andar": int(sim.layout.data.get("andar", 10)), "donos": donos, "desk_targets": desk_targets})
@@ -96,7 +97,7 @@ func _start(company_id: String) -> void:
 	rig.look_at_point(sim.boss["pos"], 16.0)
 	rig.snap()
 	rig.clicked.connect(_on_click)
-	for e in sim.staff:
+	for e in sim.active_staff():
 		var w := Worker.new()
 		add_child(w)
 		w.objects = builder.objects
@@ -157,6 +158,7 @@ func _setup_structure() -> void:
 	hud.bind_management(structure_panel)
 	structure_panel.open_pc.connect(func() -> void: _open_desk(DeskInteractions.OWN_DESK))
 	structure.hr.hired.connect(_spawn_worker)
+	sim.staff_left.connect(_on_staff_left)
 
 
 func _spawn_worker(e: Employee) -> void:
@@ -167,7 +169,47 @@ func _spawn_worker(e: Employee) -> void:
 	w.objects = builder.objects
 	w.setup_employee(e, sim)
 	w.position = e.pos
+	w.visible = e.present() and not lift.is_offsite()
 	workers[e.id] = w
+	_refresh_desk(e.mesa, true)
+	hud.roster_changed()
+
+
+func _refresh_desk(desk: String, changed_owner: bool) -> void:
+	if desk.is_empty():
+		return
+	var owner_now := desk_state.owner(desk)
+	builder.set_desk_owner(desk, owner_now.desk_owner() if owner_now else {})
+	desk_state.refresh_items(desk, desk_targets, changed_owner)
+	if changed_owner:
+		screen_focus.clear()
+		if _desk_overlay and _desk_overlay._desk == desk:
+			_desk_overlay._finish()
+
+
+func _on_staff_left(id: String) -> void:
+	var e: Employee = sim.by_id[id]
+	if selected == id:
+		_select("")
+	if rig.follow == workers.get(id):
+		rig.follow = null
+	_refresh_desk(e.mesa, true)
+	hud.roster_changed()
+	if workers.has(id) and not id in _leaving:
+		_leaving.append(id)
+	_finish_departures()
+
+
+func _finish_departures() -> void:
+	for i in range(_leaving.size() - 1, -1, -1):
+		var id := _leaving[i]
+		var w: Worker = workers[id]
+		if w.emp.moving and not sim.day_over:
+			continue
+		_leaving.remove_at(i)
+		workers.erase(id)
+		w.hide()
+		w.queue_free()
 
 
 func _go_home() -> void:
@@ -194,8 +236,7 @@ func _back_to_work() -> void:
 	home_screen.visible = false
 	Campanha.set_scene("escritorio")
 	sim.next_day()
-	for e: Employee in structure.on_next_day():
-		_spawn_worker(e)
+	structure.on_next_day() # hired cria cada corpo uma única vez
 	hud.set_speed(1)
 
 
@@ -238,13 +279,16 @@ func _open_cast_editor(cid: String) -> void:
 
 func _open_person_editor(id: String) -> void:
 	var e: Employee = sim.by_id.get(id)
-	if e == null or _editor != null or _desk_overlay != null or _chat_overlay != null:
+	if e == null or e.gone() or _editor != null or _desk_overlay != null or _chat_overlay != null:
 		return
 	_speed_before = hud.speed_i
 	hud.set_speed(0)
 	_editor_layer()
 	_editor.saved.connect(func(d: Dictionary) -> void:
 		e.apply_data(d)
+		e.mente.erase("identity")
+		sim.ai.personality(e)
+		_refresh_desk(e.mesa, false)
 		if workers.has(id):
 			(workers[id] as Worker).rebuild()
 		hud.show_person(id)
@@ -253,6 +297,8 @@ func _open_person_editor(id: String) -> void:
 
 
 func _select(id: String) -> void:
+	if id != "" and (not workers.has(id) or workers[id].emp.gone()):
+		return
 	if selected != "" and workers.has(selected):
 		(workers[selected] as Worker).set_selected(false)
 	selected = id
@@ -263,6 +309,9 @@ func _select(id: String) -> void:
 
 
 func _act(id: String, action: String) -> void:
+	if action == "demitir":
+		structure_panel.open_dismissal(id)
+		return
 	var why := sim.boss_act(id, action)
 	if why != "":
 		sim._feed("Não deu: " + why, "info", id)
@@ -403,7 +452,7 @@ func _on_click(p: Vector2) -> void:
 	var bd := 46.0
 	for id: String in workers:
 		var w: Worker = workers[id]
-		if not w.visible:
+		if not w.visible or w.emp.gone():
 			continue
 		var c := w.global_position + Vector3(0, 1.0, 0)
 		if cam.is_position_behind(c) or not rig.interaction_visible(c):
@@ -521,6 +570,8 @@ func _process(delta: float) -> void:
 		var step := minf(dm, 0.5)
 		sim.tick(step)
 		dm -= step
+	if not _leaving.is_empty():
+		_finish_departures()
 	if sp > 0.0:
 		desk_state.tick()
 		Campanha.pass_time(delta * sp * MIN_PER_SEC, HomeSim.rates())

@@ -6,10 +6,13 @@ func _ready() -> void:
 	add_child(game)
 	var out := "user://menu.png"
 	var enter := ""
+	var profile := ""
 	var all := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.substr(6)
+		if a.begins_with("--profile="):
+			profile = a.substr(10)
 		if a.begins_with("--enter="):
 			enter = a.substr(8)
 		if a == "--all":
@@ -62,6 +65,25 @@ func _ready() -> void:
 		await RenderingServer.frame_post_draw
 	var result := get_viewport().get_texture().get_image().save_png(out.get_basename() + "-jogo.png")
 	print("Captura do expediente ", result)
+	if not profile.is_empty() and game.workers.has(profile):
+		game.hud.set_speed(0)
+		game._select(profile)
+		game.hud._profile_tabs.current_tab = 2
+		for frame in 16:
+			await RenderingServer.frame_post_draw
+			if frame >= 4 and game.hud._portrait.texture != null:
+				break
+		if game.hud._portrait.texture == null:
+			push_error("Retrato ausente")
+			result = FAILED
+		elif result == OK:
+			result = get_viewport().get_texture().get_image().save_png(out.get_basename() + "-perfil.png")
+		game._act(profile, "demitir")
+		for frame in 4:
+			await RenderingServer.frame_post_draw
+		if result == OK:
+			result = get_viewport().get_texture().get_image().save_png(out.get_basename() + "-rh.png")
+		print("Captura da gestão ", result)
 	await get_tree().process_frame
 	game.queue_free()
 	await get_tree().process_frame

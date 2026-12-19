@@ -133,6 +133,23 @@ static func _register(c: Dictionary, item: String, x: float, y: float, z: float)
 		Furniture.register_interaction(c, item, Furniture._t(c, x, y, z).origin)
 
 
+## Nas mesas dos sócios há notebook e luminária, e não há divisória.
+static func executive(c: Dictionary, owner_data: Dictionary) -> void:
+	var reception := str(c.f.id) == "recepcao"
+	c.xf = c.xf.translated(Vector3.UP * (0.01 if reception else 0.02))
+	var slots := [Vector2(-0.80, -0.07), Vector2(-0.71, 0.25), Vector2(0.81, 0.23)]
+	if reception:
+		slots = [Vector2(-0.82, 0.14), Vector2(0.85, 0.14)]
+	for item: String in owner_data.get("itens", []):
+		if slots.is_empty():
+			break
+		if not SIZES.has(item) or not DeskInteractions.ITEM_LABELS.has(item):
+			continue
+		var slot: Vector2 = slots.pop_front()
+		_on_top(c, item, slot, owner_data.get("time_cores", []), owner_data, c.rng)
+		_register(c, item, slot.x, TOP + SIZES[item].y * 0.5, slot.y)
+
+
 static func vacant(c: Dictionary, baia: bool) -> void:
 	## Mesa sem dono: nada pessoal, só um bloco de papel e a lixeira vazia.
 	var hw := (1.16 if baia else 1.4) * 0.5

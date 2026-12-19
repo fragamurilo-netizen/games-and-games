@@ -978,7 +978,7 @@ func _tab_traits() -> void:
 	for t: String in DB.traits:
 		var td: Dictionary = DB.traits[t]
 		var tt := t
-		var label := "%s ↔ %s" % [str(td.get("baixo", "")), str(td.get("alto", t))]
+		var label := OfficeSim.gtext("%s ↔ %s" % [str(td.get("baixo", "")), str(td.get("alto", t))], data.get("sexo") == "f")
 		var s := _slider(p, str(td.get("nome", t)), 0.0, 1.0, 0.01, func() -> Variant: return tr.get(tt, 0.5), func(v: float) -> void: tr[tt] = v, "%.2f", false)
 		s.tooltip_text = label
 		var l := Label.new()

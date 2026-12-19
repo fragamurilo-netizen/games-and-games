@@ -69,6 +69,12 @@ func _ready() -> void:
 	hud._search.text_changed.emit(member.nome)
 	_check(hud._team_box.get_child_count() == 1, "Filtra equipe por nome")
 	hud._team_box.get_child(0).pressed.emit()
+	if out != "":
+		for i in 200:
+			if hud._portrait.texture:
+				break
+			await get_tree().process_frame
+		_check(hud._portrait.texture != null, "Retrato da ficha")
 	await _shot("ficha")
 	_check(hud.selected_id == member.id and not hud._team.visible and hud._panel.visible, "Seleciona pela busca")
 	if member.present() and member.status != "saindo":
@@ -84,11 +90,33 @@ func _ready() -> void:
 	_check(hud._panel_box.find_children("*", "ProgressBar", true, false).size() == 9, "Exibe indicadores da ficha")
 	hud._profile_tabs.current_tab = 2
 	await _shot("perfil")
+	var personality := sim.ai.personality(member)
+	var observed: Array = []
+	for label: Label in hud._panel_box.find_children("*", "Label", true, false):
+		observed.append(label.text)
+	for field: String in ["title", "goal", "approach", "routine", "reason"]:
+		_check(personality[field] in observed, "Personalidade na ficha • " + field)
 	management.open_hr()
 	await _shot("rh")
 	_check(not rig._port.get_global_rect().intersects(management._panel.get_global_rect()), "Câmera e Gestão não se sobrepõem")
 	_check(not hud._badge.get_global_rect().intersects(management._panel.get_global_rect()), "Atalhos da empresa livres")
 	_check(hud._manage.button_pressed and management.is_open() and not hud._panel.visible, "RH e ficha ficam na mesma lateral sem sobreposição")
+	management.open_dismissal(member.id)
+	await _shot("desligamento")
+	_check(management._confirm_fire == member.id and not member.gone(), "Revisão sem demitir")
+	management._hr_back(false)
+	var vacancy := bridge.hr.open_vacancy(bridge.hr.cargos().back().id)
+	if not vacancy.has("why") and not bridge.hr.waiting().is_empty():
+		management._interview = bridge.hr.waiting()[0].id
+		management.refresh()
+		if out != "":
+			for i in 200:
+				if management._photos._target.texture:
+					break
+				await get_tree().process_frame
+			_check(management._photos._target.texture != null, "Retrato da entrevista")
+		await _shot("entrevista")
+		_check(bounds.encloses(management._panel.get_global_rect()), "Entrevista na tela")
 	management._tabs.current_tab = 0
 	await _shot("sala")
 	management.set_open(false)
