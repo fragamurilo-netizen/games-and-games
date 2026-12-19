@@ -221,7 +221,7 @@
       {"id": "detesta", "se": "tem_alvo > 0.5 and rel_amizade < -0.25", "peso": "0.4 - rel_amizade + t_temperamento * 0.4", "fala": "colega_detesta"},
       {"id": "disfarca_detesta", "se": "tem_alvo > 0.5 and rel_amizade < -0.25", "peso": "0.2 + t_etica * 0.6 + p_medo * 0.4", "fala": "colega_disfarca"},
       {"id": "fica_vermelho", "se": "tem_alvo > 0.5 and rel_atracao > 0.45", "peso": "0.8 + rel_atracao * 1.2", "fala": "colega_crush"},
-      {"id": "solta_segredo", "se": "tem_alvo > 0.5 and alvo_segredo > 0.5", "peso": "-0.4 + (1.0 - t_etica) * 0.8 + t_sociabilidade * 0.5 + p_confia * 0.3", "fala": "colega_segredo", "consequencia": "revela_fofoca"}
+      {"id": "solta_segredo", "se": "tem_alvo > 0.5 and alvo_segredo > 0.5", "peso": "-0.4 + (1.0 - t_etica) * 0.8 + t_sociabilidade * 0.5 + p_confia * 0.3", "fala": "colega_segredo", "consequencia": "fofoca_alvo"}
     ],
     "piada": [
       {"id": "ri", "peso": "0.4 + humor * 0.8 + t_sociabilidade * 0.5 + simpatia * 0.3", "fala": "piada_ri", "efeitos": {"humor": 4, "simpatia": 2}},
@@ -315,6 +315,20 @@
       ],
       "elogiar": [
         {"id": "elogio_nao_paga", "peso": "1.0", "fala": "aumento_elogio_nao_paga", "acao": ""}
+      ]
+    },
+    "abordagem.puxar_papo": {
+      "aceitar": [
+        {"id": "engata", "peso": "1.0", "fala": "conversa_hobby", "consequencia": "revela_vida", "acao": "conversar", "tema": ""}
+      ],
+      "conversar": [
+        {"id": "engata", "peso": "1.0", "fala": "conversa_engata", "consequencia": "revela_capitulo", "tema": ""}
+      ],
+      "piada": [
+        {"id": "ri", "peso": "1.0", "fala": "piada_outra", "efeitos": {"humor": 5, "simpatia": 3}, "tema": ""}
+      ],
+      "recusar": [
+        {"id": "sem_graca", "peso": "1.0", "fala": "papo_cortado", "consequencia": "fim_abordagem", "efeitos": {"simpatia": -3}, "tema": "", "fim": true}
       ]
     },
     "abordagem.proposta": {

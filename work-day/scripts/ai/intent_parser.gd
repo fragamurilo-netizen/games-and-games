@@ -111,9 +111,12 @@ static func parse(text: String, staff: Array = [], tema := "", self_id := "") ->
 		var s := score_terms(norm, it.get("termos", {}))
 		match str(it["id"]):
 			"xingar":
-				s = float(out["grosseria"]) * 1.1
+				s = float(out["grosseria"]) * 0.9
 			"perguntar_colega":
 				s = s + 1.4 if out["alvo"] != "" else 0.0
+			"pedir_opiniao":
+				if out["alvo"] != "":
+					s -= 1.8
 			"perguntar_vida":
 				if out["vida"] != "":
 					s += 0.8

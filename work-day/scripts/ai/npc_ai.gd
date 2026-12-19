@@ -147,7 +147,7 @@ func _presence(e: Employee, dm: float) -> void:
 			elif d < 3.0:
 				NpcMind.remember(e, sim.day, sim.abs_min, "pego_enrolando", -0.1, 0.5)
 				sim._feed("%s nem disfarçou: continuou %s com você do lado." % [e.apelido, str(e.act.get("nome", "enrolando"))], "info", e.id)
-		elif e.v("medo") > 0.6 and rng.randf() < 0.5:
+		elif e.v("medo") + (1.0 - e.t("orgulho")) * 0.25 > 0.55 and rng.randf() < 0.5:
 			stats["nervosos"] += 1
 			e.add("estresse", 3)
 			if rng.randf() < 0.4:
@@ -190,7 +190,7 @@ func _disguise(e: Employee) -> void:
 	if partner != null and partner.present() and rng.randf() < 0.6:
 		_bubble(partner, "comenta_chefe")
 	if rng.randf() < 0.35:
-		sim._feed("%s parou de %s assim que viu você." % [e.apelido, was.trim_prefix("no ").trim_prefix("na ")], "info", e.id)
+		sim._feed("%s largou o que fazia (%s) assim que viu você." % [e.apelido, was], "info", e.id)
 
 
 func _bubble(e: Employee, key: String) -> void:
@@ -292,6 +292,9 @@ func _approach_update(e: Employee, dm: float) -> void:
 	elif ab["dito"] and sim.abs_min - float(ab["desde"]) > 10.0:
 		# esperou e você não deu bola
 		e.mente.erase("abordagem")
+		if ab["tipo"] == "entregar_tarefa":
+			e.mente.erase("tarefa")
+			sim._feed("%s deixou na sua mesa o que você pediu." % e.apelido, "info", e.id)
 		NpcMind.remember(e, sim.day, sim.abs_min, "ignorado", -0.3, 0.8)
 		e.add("simpatia", -3)
 		e.add("satisfacao", -2)
@@ -330,12 +333,15 @@ func _task_deadline(e: Employee) -> void:
 func _give_task(e: Employee, p: Dictionary, negotiated: bool) -> void:
 	var norm: String = p["norm"]
 	var desc := _task_desc(str(p["texto"]))
-	var size := 6.0
+	# tamanho em horas de trabalho de uma pessoa média, convertido para pontos
+	var hours := 1.5
 	for k: String in ["relatorio", "apresentacao", "proposta", "planilha", "peticao", "campanha", "contrato"]:
 		if norm.contains(k):
-			size = 10.0
-	if norm.contains("rapid") or norm.contains("so um") or norm.contains("email"):
-		size = 3.5
+			hours = 2.5
+	if norm.contains("rapid") or norm.contains("so um") or norm.contains("email") or norm.contains("ligar") or norm.contains("liga "):
+		hours = 0.6
+	var rate := float(DB.cfg("trabalho.pontos_minuto", 0.02)) * float(sim.company.get("ritmo", 1.0)) * 0.75
+	var size := hours * 60.0 * rate
 	var prazo := float(p["prazo_h"])
 	if prazo < 0.0:
 		prazo = minf(sim.hour + 4.0, 18.0) if sim.hour < 16.0 else 36.0
@@ -349,11 +355,14 @@ func _give_task(e: Employee, p: Dictionary, negotiated: bool) -> void:
 static func _task_desc(text: String) -> String:
 	var t := text.strip_edges().trim_suffix(".").trim_suffix("!")
 	var lower := t.to_lower()
-	for k: String in ["preciso que você ", "quero que você ", "preciso que vc ", "quero que vc ", "você pode ", "pode ", "faz ", "faça "]:
+	for k: String in ["preciso que você ", "quero que você ", "preciso que vc ", "quero que vc ", "você pode ", "vc pode ", "pode "]:
 		var i := lower.find(k)
 		if i >= 0:
 			t = t.substr(i + k.length())
 			break
+	for v: String in ["faça ", "faz ", "fazer ", "prepare ", "prepara ", "monte ", "monta ", "cuide ", "cuida ", "me "]:
+		if t.to_lower().begins_with(v):
+			t = t.substr(v.length())
 	var cut := t.to_lower().find(" até ")
 	if cut > 8:
 		t = t.substr(0, cut)
@@ -374,6 +383,8 @@ func chat(id: String, typed: String) -> Dictionary:
 	var acao: String = res["acao"]
 	var conseq: String = res["consequencia"]
 	var task := {"acao": acao, "alvo": id}
+	var top: Variant = sim.log[0] if not sim.log.is_empty() else null
+	e.fala = ""
 	var a: Dictionary = DB.boss_actions.get(acao, {})
 	if not a.is_empty() and _can(e, a):
 		var ov := {"efeitos": res["efeitos"], "fala_texto": res["fala"], "consequencia": conseq if conseq in SIM_CONSEQ else "",
@@ -397,8 +408,20 @@ func chat(id: String, typed: String) -> Dictionary:
 		_consequence(e, conseq, res, task)
 	if task.has("depois"):
 		_chat_after[id] = task["depois"]
-	e.ocupado_chefe = true
-	e.talking = true
+	# o que a pessoa contou de fato (fofoca, capítulo da história, vida pessoal) entra na fala
+	var said := str(res["fala"])
+	if e.fala != "" and e.fala != said and not said.contains(e.fala):
+		said += " " + e.fala
+	for entry: Dictionary in sim.log:
+		if top != null and entry == top:
+			break
+		var txt := str(entry["texto"])
+		match str(entry["tipo"]):
+			"segredo":
+				said += " " + txt.substr(txt.find(": ") + 2) if txt.find(": ") > 0 else ""
+			"historia":
+				said += " (" + txt.substr(txt.find("contou: ") + 8) + ")" if txt.find("contou: ") > 0 else ""
+	res["fala"] = said.strip_edges()
 	e.fala = res["fala"]
 	e.fala_ate = sim.abs_min + 6.0
 	sim.boss["fala"] = typed.substr(0, 120)
@@ -421,8 +444,12 @@ func end_chat(id: String) -> void:
 	if e.gone():
 		_chat_after.erase(id)
 		return
-	sim.boss["task"] = {"alvo": id, "depois": _chat_after.get(id, ""), "ate": sim.abs_min + 0.5}
+	var after := str(_chat_after.get(id, ""))
 	_chat_after.erase(id)
+	if after != "" and (sim.boss["task"] as Dictionary).is_empty():
+		# o mesmo caminho de quando o chefe termina uma ação: chorar, ir embora, voltar a trabalhar...
+		e.ocupado_chefe = true
+		sim.boss["task"] = {"alvo": id, "depois": after, "ate": sim.abs_min + 0.5}
 
 
 func _can(e: Employee, a: Dictionary) -> bool:
@@ -481,10 +508,22 @@ func _consequence(e: Employee, c: String, res: Dictionary, task: Dictionary) -> 
 				if o != e and o.pos.distance_to(e.pos) < 10.0:
 					o.add("respeito", -10)
 					o.add("simpatia", -8)
+		"fofoca_alvo":
+			var alvo: String = res["parse"]["alvo"]
+			var o: Employee = sim.by_id.get(alvo)
+			if o != null:
+				for sd: Dictionary in o.segredos:
+					if not str(sd["id"]) in o.segredos_conhecidos:
+						o.segredos_conhecidos.append(str(sd["id"]))
+						sim._feed("%s contou sobre %s: %s" % [e.apelido, o.apelido, sd.get("texto", "")], "segredo", o.id)
+						e.add_rel(o.id, "amizade", -5)
+						break
 		"levou_fora":
 			e.atracao_chefe = clampf(e.atracao_chefe - 0.2, 0.0, 1.0)
 			NpcMind.remember(e, sim.day, sim.abs_min, "levou_fora", -0.3, 0.8)
 		"fim_abordagem":
+			if (e.mente.get("tarefa", {}) as Dictionary).get("feita", false):
+				e.mente.erase("tarefa")
 			e.mente.erase("abordagem")
 			if e.doing("abordar_chefe"):
 				e.act_left = 0.0

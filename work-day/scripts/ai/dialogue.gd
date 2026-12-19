@@ -89,7 +89,9 @@ func talk(e: Employee, typed: String, papel := "chefe", extra: Dictionary = {}) 
 		line = NpcVoice.realize("generico", e, reg, fields, rng, boss_female)
 	# lembrança puxa o assunto de antes ("Depois de ontem...")
 	if act.get("lembra", false) and post["ultimo_ruim"] != "" and float(post["raiva"]) > 0.35 and rng.randf() < 0.6:
-		var pre := NpcVoice.realize("lembra_ruim", e, reg, fields, rng, boss_female)
+		var ep := NpcMind.recent(e, day, [], 7)
+		var key := "lembra_ruim_hoje" if not ep.is_empty() and int(ep["dia"]) == day else "lembra_ruim"
+		var pre := NpcVoice.realize(key, e, reg, fields, rng, boss_female)
 		if pre != "":
 			line = pre + " " + line
 	if backend.is_valid():
@@ -269,6 +271,10 @@ func _fields(e: Employee, p: Dictionary, extra: Dictionary) -> Dictionary:
 	if not tarefa.is_empty():
 		f["tarefa"] = str(tarefa.get("desc", "aquilo"))
 		f["prazo"] = _fmt_h(float(tarefa.get("prazo_h", 18.0)))
+	if p.get("intencao", "") == "dar_tarefa":
+		f["tarefa"] = NpcAI._task_desc(str(p.get("texto", "")))
+		if not f.has("prazo"):
+			f["prazo"] = "o fim do dia"
 	if float(p["prazo_h"]) > 0.0:
 		f["prazo"] = _fmt_h(float(p["prazo_h"]))
 	if sim != null:

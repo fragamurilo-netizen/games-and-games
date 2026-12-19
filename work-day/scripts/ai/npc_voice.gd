@@ -59,7 +59,7 @@ static func register_for(e: Employee, company_id: String, postura: Dictionary) -
 	return "casual"
 
 
-static func pick(key: String, reg: String, rng: RandomNumberGenerator) -> String:
+static func pick(key: String, reg: String, rng: RandomNumberGenerator, fields: Dictionary = {}) -> String:
 	var d := data()
 	var entry: Variant = d.get(key, null)
 	if entry == null:
@@ -74,11 +74,33 @@ static func pick(key: String, reg: String, rng: RandomNumberGenerator) -> String
 				break
 	if arr.is_empty():
 		return ""
+	# prefere frases cujos campos a pessoa tem (sem pet, nada de "sabia que aprendeu a abrir...")
+	var ok: Array = []
+	for line: Variant in arr:
+		var good := true
+		for m: RegExMatch in _field_rx().search_all(str(line)):
+			if not fields.has(m.get_string(1)):
+				good = false
+				break
+		if good:
+			ok.append(line)
+	if not ok.is_empty():
+		arr = ok
 	return str(arr[rng.randi() % arr.size()])
 
 
+static var _frx: RegEx
+
+
+static func _field_rx() -> RegEx:
+	if _frx == null:
+		_frx = RegEx.new()
+		_frx.compile(r"\{([A-Za-z_]+)\}")
+	return _frx
+
+
 static func realize(key: String, e: Employee, reg: String, fields: Dictionary, rng: RandomNumberGenerator, boss_fem := false) -> String:
-	var t := pick(key, reg, rng)
+	var t := pick(key, reg, rng, fields)
 	if t == "":
 		return ""
 	return finish(t, e, reg, fields, rng, boss_fem)
@@ -118,13 +140,22 @@ static func finish(t: String, e: Employee, reg: String, fields: Dictionary, rng:
 	# tique de linguagem
 	var p: Dictionary = e.mente.get("voz", {})
 	var tq: Array = p.get("tiques", [])
-	if not tq.is_empty() and rng.randf() < 0.18 + float(p.get("prolixo", 0.3)) * 0.3 and reg != "formal":
+	if not tq.is_empty() and rng.randf() < 0.18 + float(p.get("prolixo", 0.3)) * 0.3 and reg != "formal" and t.length() > 3:
 		var tique := str(tq[rng.randi() % tq.size()])
-		if rng.randf() < 0.5:
-			t = tique.capitalize() + ", " + t.left(1).to_lower() + t.substr(1) if t.length() > 1 and not t.begins_with("{") else t
-		else:
+		var first := t.left(1)
+		const STARTERS := ["eu", "tô", "tá", "já", "não", "sim", "pode", "fala", "que", "é", "acho", "agora", "hoje", "vou",
+			"tudo", "ah", "ai", "valeu", "obrigado", "obrigada", "beleza", "fechou", "se", "isso", "a", "o", "uma", "um", "mas", "então"]
+		var w0 := t.substr(0, t.find(" ")).to_lower().trim_suffix(",").trim_suffix("!") if t.find(" ") > 0 else ""
+		var starts_ok := w0 in STARTERS
+		var ends_ok := t.ends_with(".") and not t.ends_with("...")
+		if starts_ok and (rng.randf() < 0.5 or not ends_ok):
+			t = tique.left(1).to_upper() + tique.substr(1) + ", " + first.to_lower() + t.substr(1)
+		elif ends_ok:
 			t = t.trim_suffix(".") + ", " + tique + "."
-	return t.strip_edges()
+	t = t.strip_edges()
+	if t.length() > 1 and t.left(1) != t.left(1).to_upper():
+		t = t.left(1).to_upper() + t.substr(1)
+	return t
 
 
 static func _part(name: String, reg: String, rng: RandomNumberGenerator) -> String:

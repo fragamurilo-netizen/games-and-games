@@ -1,7 +1,8 @@
 class_name OfficeGameChat
 extends RefCounted
-## Parser local e fechado de intenções; a conversa usa a memória deste interlocutor e fatos
-## do jogo. Não inventa respostas livres, nunca executa texto, não consulta a Internet.
+## Chat do jogo com um funcionário. Pedidos práticos (café, agenda, projetos, mandar trabalhar)
+## seguem os atalhos daqui; todo o resto vai para a conversa procedural (NpcAI/Dialogue), que
+## responde pela personalidade, memória e relação de cada um. Tudo local, nada de Internet.
 
 var _pc: ComputerSystem
 var _target := ""
@@ -76,15 +77,28 @@ func respond(typed: String) -> Dictionary:
 				if fact[0] == key:
 					return _remember("conhecido", str(fact[1]))
 		return _result("pessoal", "Prefiro não falar disso aqui.", false)
-	if _has(text, ["tchau", "ate logo", "encerrar", "finalizar"]):
+	if _has(text, ["encerrar", "finalizar"]):
 		return _remember("encerrado", "Até mais. Vou retomar o expediente.", true)
-	if _word(text,"oi") or _word(text,"ola") or _has(text, ["bom dia", "boa tarde", "como voce esta", "tudo bem"]):
-		var doing := str(target.act.get("nome", "entre tarefas"))
-		var reply := "Agora estou %s. Posso falar de trabalho ou retomar nossa conversa anterior." % doing
-		if target.v("estresse") >= 0.72:
-			reply = "O expediente está puxado. Prefiro um assunto breve agora."
-		return _remember("conversa", reply)
-	return _result("nao_entendi", "Não entendi esse pedido no chat do jogo. Posso ajudar com agenda, projetos, café, trabalho ou retomar nossa conversa.", false)
+	# conversa livre: a pessoa responde do jeito dela
+	var turn := s.ai.chat(_target, typed.substr(0, 220))
+	var line := str(turn.get("fala", ""))
+	if line == "":
+		return _result("nao_entendi", "Não entendi.", false)
+	if turn.get("intencao", "") == "nada":
+		return _result("nao_entendi", line, bool(turn.get("fim", false)))
+	if target.gone():
+		return _remember(str(turn["intencao"]), line, true)
+	return _remember(str(turn["intencao"]), line, bool(turn.get("fim", false)))
+
+
+func opening() -> String:
+	## A fala de quem veio até você puxar assunto, se ainda estiver esperando resposta.
+	var ab: Dictionary = _pc.sim.ai.pending_approach(_target)
+	return str(ab.get("texto", "")) if ab.get("dito", false) else ""
+
+
+func close() -> void:
+	_pc.sim.ai.end_chat(_target)
 
 
 func _projects(text: String) -> Dictionary:
