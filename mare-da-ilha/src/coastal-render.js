@@ -10,8 +10,8 @@ import {
 import { bathymetryAt, sampleWave, waveAt } from './world.js';
 import { coastalFoam, createWake, shoreWetness, stepWake } from './coastal-hydro.js';
 
-const deepColor='#063354', shelfColor='#135c78', lagoonColor='#1e9c96', sandColor='#c3bc8a';
-const foamDay='#fafff3', foamNight='#86a0b5';
+const deepColor='#032f46', shelfColor='#075d70', lagoonColor='#218e83', sandColor='#bfb88b';
+const foamDay='#fafff3', foamNight='#536e82';
 const cw=(value)=>new Color(value);
 const nominalY=new Vector3(0,1,0);
 export function makeCoastalMaterials() {
@@ -19,51 +19,64 @@ export function makeCoastalMaterials() {
   const zenith=uniform(cw('#79b9dc')), haze=uniform(cw('#c0dcdb'));
   const cloud=uniform(cw('#e8eddf'));
   const surface=color(deepColor),shelf=color(shelfColor),lagoon=color(lagoonColor),ground=color(sandColor);
+  // Original optical treatment: irregular capillary glints, not broad parallel bands.
+  // The shared gameplay normal still defines the entire swell silhouette.
   const fnormal=(low=false)=>{
     const p=positionWorld.xz;
-    const turbulence=low?float(0):mx_noise_float(vec3(p.mul(.175),t.mul(.115)));
-    const a=p.dot(vec2(2.7,1.33)).add(t.mul(3.1)).add(sin(p.y.mul(.57).add(t.mul(.65))).mul(1.42)).add(turbulence.mul(2.94));
-    const b=p.dot(vec2(-5.11,3.7)).sub(t.mul(2.85)).add(sin(p.x.mul(1.09)).mul(1.2)).sub(turbulence.mul(2.55));
-    // Analytic normal micropattern is filtered before pixel-scale oscillation.
-    const filterA=smoothstep(.28,1.4,fwidth(a)).oneMinus(),filterB=smoothstep(.21,1.25,fwidth(b)).oneMinus();
-    const waveA=cos(a).mul(low?.079:.116).mul(filterA),waveB=cos(b).mul(low?.025:.056).mul(filterB);
-    return normalize(normalWorld.add(vec3(waveA.mul(.33).add(waveB.mul(.72)),0,waveA.mul(.69).sub(waveB.mul(.3)))));
+    const drift=vec2(t.mul(.23),t.mul(-.16));
+    const turbulence=mx_noise_float(vec3(p.mul(1.37).add(drift),.7));
+    const a=p.dot(vec2(8.2,3.7)).add(t.mul(1.18)).add(turbulence.mul(6.2));
+    const b=p.dot(vec2(-5.9,10.6)).sub(t.mul(.92)).sub(turbulence.mul(4.8));
+    const filterA=smoothstep(.30,1.55,fwidth(a)).oneMinus(),filterB=smoothstep(.30,1.55,fwidth(b)).oneMinus();
+    const detail=low?float(0):mx_noise_float(vec3(p.mul(3.13).sub(drift),2.9)).mul(.027);
+    const waveA=cos(a).mul(.036).mul(filterA),waveB=sin(b).mul(.028).mul(filterB);
+    return normalize(normalWorld.add(vec3(waveA.add(detail),0,waveB.sub(detail.mul(.61)))));
   };
   const foamBreakup=(low)=>{
-    const p=positionWorld.xz, time3=t.mul(.14);
-    const warp=mx_noise_float(vec3(p.mul(.56),time3)).mul(1.23);
-    const q=p.add(vec2(warp,warp.mul(-.78)));
-    const broad=mx_noise_float(vec3(q.mul(1.46),time3.mul(.83)));
-    if(low)return smoothstep(-.18,.46,broad);
-    const detail=mx_noise_float(vec3(q.mul(3.86),time3.mul(1.27)));
-    const filter=smoothstep(.12,.85,fwidth(q.x).add(fwidth(q.y))).oneMinus();
-    return smoothstep(-.26,.42,broad.mul(.68).add(detail.mul(.48).mul(filter)));
+    // Lacing is animated in a shoreline-ward flow, while coverage/decay remain
+    // the exact foam envelope sampled from the common wave model on the CPU.
+    const p=positionWorld.xz.add(vec2(t.mul(-.06),t.mul(-.38)));
+    const broad=mx_noise_float(vec3(p.mul(.86),.83));
+    if(low)return smoothstep(-.25,.45,broad);
+    const detail=mx_noise_float(vec3(p.mul(3.7).add(vec2(7.3,-3.1)),1.7));
+    const filter=smoothstep(.12,.85,fwidth(p.x).add(fwidth(p.y))).oneMinus();
+    return smoothstep(-.27,.44,broad.mul(.76).add(detail.mul(.33).mul(filter)));
   };
   function seaMaterial({low=false,distant=false}={}) {
     const mat=new MeshBasicNodeMaterial({transparent:!distant,depthWrite:distant,depthTest:true,toneMapped:true});
-    const d=distant?float(13):attribute('waterData','vec4').x;
-    const foam=distant?float(0):attribute('waterData','vec4').y;
+    const data=distant?null:attribute('waterData','vec4');
+    const d=distant?float(13):data.x;
+    const foam=distant?float(0):data.y;
     const shape=fnormal(low||distant);
     const V=normalize(cameraPosition.sub(positionWorld));
     const c=clamp(dot(shape,V),.02,1);
     const R=reflect(V.negate(),shape);
-    const fresnel=pow(c.oneMinus(),5).mul(.97).add(.03);
+    // Water F0 ~0.02. A dark face and thin lit crest read as volume rather than
+    // an opaque cyan plane; this is an approximation, not ray-marched refraction.
+    const fresnel=pow(c.oneMinus(),5).mul(.98).add(.02);
     const refl=mix(haze,zenith,pow(clamp(R.y,.0,1.0),.55));
     const distance=d.div(c.mul(.72).add(.28));
     const attenuation=exp(distance.mul(-.27));
     const absorption=mix(shelf,surface,smoothstep(2.3,11.2,d));
     const inshore=mix(ground,lagoon,smoothstep(.14,1.82,d));
     const base=mix(absorption,inshore,attenuation.mul(.75));
-    const glint=pow(max(dot(R,sun),0),low?43:80).mul(daylight).mul(.92);
-    const sparkle=pow(max(dot(R,sun),0),low?15:23).mul(daylight).mul(.105);
-    const bubbles=distant?float(0):smoothstep(.025,.82,foam.mul(foamBreakup(low).mul(.87).add(.31))).mul(smoothstep(.001,.075,d));
-    const white=mix(color(foamNight),color(foamDay),daylight);
-    const lit=base.mul(daylight.mul(.68).add(.37));
+    const facing=clamp(dot(normalWorld,sun),0,1);
+    const crest=distant?float(0):smoothstep(.08,.79,positionWorld.y.div(max(data.z,.25))).mul(smoothstep(.35,1.1,d));
+    const backlight=pow(clamp(dot(V,sun.negate()),0,1),2.0);
+    const scatter=crest.mul(backlight.mul(.71).add(.13)).mul(daylight).mul(.28);
+    const glint=pow(max(dot(R,sun),0),low?68:112).mul(daylight).mul(.72);
+    const sparkle=pow(max(dot(R,sun),0),low?18:30).mul(daylight).mul(.072);
+    const breakup=distant?float(0):foamBreakup(low);
+    const coverage=smoothstep(.075,.85,foam).mul(smoothstep(.06,.71,breakup).mul(.87).add(.09)).mul(smoothstep(.001,.075,d));
+    // Foam is light-diffusing and more opaque than water, not emissive white paint.
+    const white=mix(color(foamNight),color(foamDay),daylight).mul(facing.mul(.17).add(.80));
+    const lit=base.mul(daylight.mul(.63).add(.25)).mul(facing.mul(.20).add(.82)).add(color('#35c3a6').mul(scatter));
     const r=mix(lit,refl,fresnel.mul(.94)).add(color('#ffe1ad').mul(glint.add(sparkle)));
-    mat.colorNode=mix(r,white,bubbles.mul(.86));
+    mat.colorNode=mix(r,white,coverage.mul(.91));
     if(!distant){
-      // Beer-Lambert-style attenuation, with actual rasterized seabed visible through the alpha layer.
-      mat.opacityNode=clamp(attenuation.oneMinus().mul(.95).add(fresnel.mul(.86)).add(bubbles.mul(.92)),.0,.995).mul(smoothstep(.001,.065,d));
+      // Actual rasterized seabed is visible through the alpha layer. No extra
+      // depth/reflection passes or render targets; night brightness follows daylight.
+      mat.opacityNode=clamp(attenuation.oneMinus().mul(.95).add(fresnel.mul(.86)).add(coverage.mul(.92)),.0,.995).mul(smoothstep(.001,.065,d));
     }
     mat.name=distant?'Mar aberto · TSL':low?'Água costeira leve · TSL':'Água costeira · TSL';
     return mat;
@@ -86,11 +99,15 @@ export function makeCoastalMaterials() {
   const ray=normalize(positionLocal);
   const skyBlend=pow(clamp(ray.y,.0,1.0),.46);
   const smoothSun=pow(max(dot(ray,sun),0),23).mul(daylight).mul(.15);
-  const cloudP=ray.xz.mul(8.0).add(vec2(t.mul(.0012),t.mul(.0005))).mul(max(.23,ray.y).reciprocal());
-  const puff=sin(cloudP.x.mul(1.14).add(sin(cloudP.y.mul(.7)))).mul(cos(cloudP.y.mul(.94).sub(cloudP.x.mul(.23))));
-  const veil=sin(cloudP.dot(vec2(.74,-1.84)).add(sin(cloudP.y.mul(.43)))).mul(.24);
-  const clouds=smoothstep(.52,.97,puff.add(veil)).mul(smoothstep(.045,.22,ray.y)).mul(.43);
-  skyMaterial.colorNode=mix(mix(haze,zenith,skyBlend).add(color('#ffd4a3').mul(smoothSun)),cloud,clouds);
+  // Noise lives on a unit sphere: no repeated vertical streaks at the horizon.
+  // Two bounded cloud scales, no textures, no volumetric/cloud render pass.
+  const wind=vec3(t.mul(.0013),0,t.mul(.0007));
+  const broadCloud=mx_noise_float(ray.mul(6.5).add(wind));
+  const fineCloud=mx_noise_float(ray.mul(19.3).add(wind.mul(1.4)));
+  const cloudField=broadCloud.mul(.80).add(fineCloud.mul(.20));
+  const clouds=smoothstep(.06,.33,cloudField).mul(smoothstep(.025,.18,ray.y)).mul(.72);
+  const cloudShade=cloud.mul(smoothstep(-.18,.36,broadCloud).mul(.16).add(.81));
+  skyMaterial.colorNode=mix(mix(haze,zenith,skyBlend).add(color('#ffd4a3').mul(smoothSun)),cloudShade,clouds);
   const sky=new Mesh(new SphereGeometry(2050,36,20),skyMaterial);
   sky.frustumCulled=false;sky.renderOrder=-100;sky.userData.dynamic=true;
   const palette={
