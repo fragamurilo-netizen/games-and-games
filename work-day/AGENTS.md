@@ -13,6 +13,9 @@ O documento de design está em `docs/GDD.md`; leia antes de mudar regra de jogo.
 - Fotos do jogo rodando: `-- --tool=game_shot --empresa=agencia --out=/tmp/wd`.
 - Fotos de mesas, NPCs e editor: `--tool=desk_shot`, `--tool=npc_shot`, `--tool=editor_shot` (mesmos argumentos).
 - Conferir NPCs gerados sem tela: `--tool=npc_test`.
+- Gráficos, expressões, animação e câmeras novas (docs/NOVA_GERACAO.md): `--tool=nova_geracao_test --empresa=agencia`;
+  CPU da animação por nível: `--tool=perf_npc_test --empresa=atendimento`; fotos: `--tool=expr_shot` e `--tool=nova_geracao_shot`.
+  No jogo: F8 troca o nível de gráfico, C liga a câmera de cinema e O a de observação.
 - Testar a IA e a conversa dos NPCs (conversas, demissão, entrevista, romance, família, um dia com o chefe rondando): `--tool=ia_test --empresa=agencia`.
   Em servidor sem tela: `xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver vulkan --resolution 1600x900 -- --tool=...`.
 
@@ -35,6 +38,8 @@ O documento de design está em `docs/GDD.md`; leia antes de mudar regra de jogo.
 - `scripts/fx/`: censura e corte de cena reutilizáveis (`CensorMosaic`, `FadeCut`; o corte usado no jogo é `scripts/ui/scene_cut.gd`) e as opções do jogador
   (`GameOptions`, com a "Censura com mosaico" do menu). O estilo visual e as opções de personagens prontos
   (com licença de cada uma) estão em `docs/ESTILO_VISUAL.md`; foto dos efeitos com `--tool=fx_shot`.
+- Expressões e linguagem corporal por emoção: `scripts/actors/expression.gd` (`NpcExpression`) com `data/expressoes.json`.
+  Níveis de gráfico e luz do dia: `scripts/fx/graphics_quality.gd` com `data/graficos.json`.
 - Vida pessoal, conhecidos, manias e objetos de mesa vêm de `data/detalhes.json` (gerado por
   `tools/content/gerar_detalhes.py`).
 

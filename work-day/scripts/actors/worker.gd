@@ -34,6 +34,8 @@ static var lod_m: Array = [16.0, 26.0, 40.0, 60.0]
 var expr := NpcExpression.new()      # emoção do momento: rosto, postura e jeito de andar
 var _anim_speed := 0.0               # velocidade do passo, com aceleração e frenagem suaves
 var _prev_yaw := 0.0
+var _glance := 0.0                   # 0..1: vira a cabeça para o chefe que passa perto
+var _glance_yaw := 0.0
 var _view_management := true
 
 
@@ -237,6 +239,7 @@ func tick(delta: float, real_delta: float) -> void:
 	if rebuilt or reset_display:
 		expr.snap()
 	anim.emo = expr.params
+	_boss_glance(real_delta)
 	_update_lod()
 	anim.energy = float(st["energy"])
 	anim.stress = float(st["stress"])
@@ -258,6 +261,32 @@ func tick(delta: float, real_delta: float) -> void:
 	_update_prop()
 	_tag.position.y = head_h + anim._cur_root.y + 0.22
 	_bubble.position.y = head_h + anim._cur_root.y + 0.36
+
+
+## Quem está parado e não está conversando olha o chefe passar perto: os olhos vão primeiro, a
+## cabeça acompanha. Quem tem medo dele ou é falante olha mais; o disciplinado concentrado, menos.
+func _boss_glance(dt: float) -> void:
+	if is_boss or emp == null or sim == null:
+		return
+	var b: Dictionary = sim.boss
+	var want := 0.0
+	if not emp.moving and not emp.talking and bool(b.get("moving", false)):
+		var to: Vector3 = (b["pos"] as Vector3) - global_position
+		to.y = 0.0
+		var d := to.length()
+		if d < 4.2 and d > 0.45:
+			var ang := angle_difference(_yaw, atan2(to.x, to.z))
+			if absf(ang) < 1.9:
+				var interest := 0.3 + emp.v("medo") * 0.6 + emp.t("sociabilidade") * 0.35 + (1.0 - d / 4.2) * 0.3
+				if emp.doing("trabalhar") and emp.t("disciplina") > 0.6:
+					interest -= 0.35
+				if interest > 0.5:
+					want = 1.0
+					_glance_yaw = clampf(ang, -1.1, 1.1)
+	var was := _glance
+	_glance = move_toward(_glance, want, dt * (3.0 if want > _glance else 1.4))
+	if _glance > 0.001 or was > 0.001:
+		anim.look = _glance_yaw * smoothstep(0.0, 1.0, _glance)
 
 
 func _update_lod() -> void:

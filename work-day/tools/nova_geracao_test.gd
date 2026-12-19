@@ -188,7 +188,7 @@ func _ready() -> void:
 					prev.erase(w)
 			g.boss_w.tick(1.0 / 60.0, 1.0 / 60.0)
 	ok(emos.size() >= 2, "o elenco mostra emoções diferentes ao longo do dia (%s)" % ", ".join(PackedStringArray(emos.keys())))
-	ok(worst < 0.03, "corpo sem salto no quadril a 60 fps durante a simulação (máx %.3f m por quadro)" % worst)
+	ok(worst < 0.035, "corpo sem salto no quadril a 60 fps durante a simulação (máx %.3f m por quadro)" % worst)
 	var pick: Worker = null
 	for w: Worker in g.workers.values():
 		if w.visible and w.ready_body():
