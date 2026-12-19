@@ -305,6 +305,9 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 			"pf": Evolution.fight_score(e, i, won, method)})
 		if dethroned:
 			(f.history.back() as Dictionary)["dethroned"] = true
+		# 3.48: defesa do cinturão (o livro de recordes conta as defesas seguidas por aqui).
+		if b.title and won and champ_before == f.id:
+			(f.history.back() as Dictionary)["defense"] = true
 		if b.interim:
 			(f.history.back() as Dictionary)["interim"] = true
 		if b.bmf:
@@ -651,6 +654,8 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 		elif not w.is_president() and ev.tier >= 1:
 			_night_bonuses(w, ev)
 		t = _lap("fechar as noites", t)
+	# Livro de recordes do UFC no Mundo real: bônus da noite e quebras de recorde da semana.
+	RecordBook.after_week(w, week_evs)
 	_finances(w)
 	t = _lap("finanças", t)
 	Development.week(w)

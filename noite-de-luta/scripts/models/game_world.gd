@@ -130,6 +130,9 @@ var pops: Array = []
 ## Ligas rivais do UFC (ver Leagues): {v, vfl: {...}, zen: {...}}. Vazio em save antigo (monta na
 ## primeira semana).
 var leagues: Dictionary = {}
+## Livro de recordes do UFC no Mundo real (RecordBook, 3.48): bônus, defesas de partida, quem
+## tem cada recorde e as quebras. Vazio até a primeira semana com noite do UFC.
+var records: Dictionary = {}
 
 
 func new_id() -> int:
@@ -339,7 +342,7 @@ func to_dict() -> Dictionary:
 		"rival": rivalries, "cbelt": cont_belts, "interim": interim, "bmf": bmf, "tv": tv, "tv_offers": tv_offers, "belt_wait": belt_wait, "rprev": rank_prev, "rweek": rank_week,
 		"inbox": inbox, "inbox_seq": inbox_seq, "inbox_nw": inbox_news_week,
 		"goals": goals, "support": support, "life": life, "feats": feats, "gala": gala, "tut": tut, "asst": assist, "biz": biz, "site": site,
-		"dec": decisions, "decq": decision_seq, "attr_v": attr_v, "scn": scenario, "lgs": leagues, "swap": swap, "rv": rival, "rs": reality}
+		"dec": decisions, "decq": decision_seq, "attr_v": attr_v, "scn": scenario, "lgs": leagues, "swap": swap, "rv": rival, "rs": reality, "recs": records}
 
 
 static func from_dict(d: Dictionary) -> GameWorld:
@@ -420,6 +423,7 @@ static func from_dict(d: Dictionary) -> GameWorld:
 	w.support = d.get("support", {})
 	w.life = d.get("life", {})
 	w.feats = d.get("feats", {})
+	w.records = d.get("recs", {})
 	w.gala = d.get("gala", {})
 	# Save de antes do tutorial: quem já está jogando não volta para os primeiros passos.
 	w.tut = d.get("tut", Tutorial.for_old_save())

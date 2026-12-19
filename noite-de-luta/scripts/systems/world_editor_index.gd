@@ -19,6 +19,7 @@ const ORGS := {"ufc": "UFC", "pfl": "PFL", "one": "ONE Championship", "mvp": "MV
 	"clanwars":"Clan Wars", "eternal":"Eternal MMA", "fightstar":"FightStar", "future":"Future FC",
 	"hex":"Hex Fight Series", "welovemma":"We Love MMA", "wwfc":"WWFC"}
 const NGANNOU := "legacy-history:ngannou"
+const CareerEdit := preload("res://scripts/systems/career_edit.gd")
 static var _rows: Dictionary = {}
 static var user_revision := 0
 
@@ -167,6 +168,13 @@ static func matches(row: Dictionary, query: String, org: String, state: String, 
 	return true
 
 
+static var _world_key := ""
+static var _world_names: Dictionary = {}
+
+
+## O atleta desta ficha na carreira aberta (null se não entrou). Pela ficha do UFCStats, pela
+## lenda do arquivo e, para PFL, ONE e regionais, pelo nome com a organização e a categoria (3.48:
+## antes só UFC e arquivo eram achados e o editor dizia que o resto não estava no jogo).
 static func career_fighter(w: GameWorld, row: Dictionary) -> Fighter:
 	if w == null or not RealWorld.is_real(w):
 		return null
@@ -176,15 +184,56 @@ static func career_fighter(w: GameWorld, row: Dictionary) -> Fighter:
 			var f := w.fighter(int(w.lore.get("ids", {}).get(history_key, -1)))
 			if f != null and Archive.key_of(w, f) == row.archive:
 				return f
-	if row.stats == "":
+	var key := "%d|%d" % [w.get_instance_id(), w.fighters.size()]
+	if key != _world_key:
+		_world_names.clear()
+		for f: Fighter in w.fighters.values():
+			if not RealWorld.is_real_fighter(f):
+				continue
+			var n := Directory.fold(f.first + " " + f.last)
+			if not _world_names.has(n):
+				_world_names[n] = []
+			(_world_names[n] as Array).append(f.id)
+		_world_key = key
+	var found: Array = _world_names.get(Directory.fold(String(row.name)), [])
+	if found.is_empty():
 		return null
-	var matched: Fighter = null
-	for f: Fighter in w.fighters.values():
-		if f.vida.get("ufcstats", "") == row.stats and Directory.fold(f.first + " " + f.last) == Directory.fold(row.name):
-			if matched != null:
-				return null
-			matched = f
-	return matched
+	var best: Fighter = null
+	var best_score := -1
+	for fid: int in found:
+		var f := w.fighter(fid)
+		if f == null:
+			continue
+		var score := 0
+		if row.stats != "":
+			if f.vida.get("ufcstats", "") != row.stats:
+				continue
+			score += 8
+		for org: String in row.orgs:
+			if String(f.vida.get("liga_real", "")) == org or f.league.get("id", "") == org:
+				score += 4
+			if org == "pfl" and f.vida.has("ligas") and String(f.league.get("id", "")) == "vfl":
+				score += 4
+		if row.division != "" and f.division == String(row.division):
+			score += 2
+		if score > best_score:
+			best_score = score
+			best = f
+	return best
+
+
+## Campos que o editor grava para as carreiras novas (3.48). Contrato, bolsa e dinheiro ficam de
+## fora: são da carreira, não do atleta.
+const EDIT_KEYS := ["first", "last", "nickname", "city", "nation", "age", "height_cm", "reach_cm", "natural_kg",
+	"base", "base2", "stance", "trait_a", "trait_b", "potential", "popularity"]
+
+
+static func editable(key: String) -> bool:
+	return key in EDIT_KEYS or key in Fighter.ATTRS
+
+
+static func _scalar(v: Variant) -> bool:
+	return v is String or v is int or v is float or v is bool
 
 
 static func read_personal(path: String = OVERLAY) -> Dictionary:
@@ -200,20 +249,83 @@ static func read_personal(path: String = OVERLAY) -> Dictionary:
 		var e: Variant = d.rows[k]
 		if not e is Dictionary or not e.get("alias") is String or not e.get("note") is String:
 			return {"ok":false, "rows":{}}
+		# 3.48: as edições do atleta (campo → valor) e o visual. Campo estranho invalida a linha
+		# inteira, não o arquivo: a cópia segue legível nas versões antigas (alias e nota).
+		if e.has("edit"):
+			if not e.edit is Dictionary:
+				return {"ok":false, "rows":{}}
+			for key: Variant in e.edit:
+				if not key is String or not editable(key) or not _scalar(e.edit[key]):
+					return {"ok":false, "rows":{}}
+		if e.has("look") and not e.look is Dictionary:
+			return {"ok":false, "rows":{}}
 	return {"ok":true, "rows":d.rows}
 
 
 static func write_personal(id: String, alias: String, note: String, path: String = OVERLAY) -> Error:
-	if not all().has(id) or alias.length() > 60 or note.length() > 280:
+	if alias.length() > 60 or note.length() > 280:
+		return ERR_INVALID_PARAMETER
+	var doc := read_personal(path)
+	if not doc.ok:
+		return ERR_FILE_CORRUPT
+	var entry: Dictionary = (doc.rows as Dictionary).get(id, {}).duplicate(true)
+	entry["alias"] = alias.strip_edges()
+	entry["note"] = note.strip_edges()
+	return write_entry(id, entry, path)
+
+
+## Grava as edições de um atleta para as carreiras novas: junta `changes` às que já havia e guarda
+## o visual (`look` e `look0`) quando vier. `reset` apaga as edições (o apelido de busca e a nota
+## ficam).
+static func write_edits(id: String, changes: Dictionary, look: Dictionary = {}, reset: bool = false, path: String = OVERLAY) -> Error:
+	var doc := read_personal(path)
+	if not doc.ok:
+		return ERR_FILE_CORRUPT
+	var entry: Dictionary = (doc.rows as Dictionary).get(id, {"alias": "", "note": ""}).duplicate(true)
+	if reset:
+		entry.erase("edit")
+		entry.erase("look")
+	else:
+		var edit: Dictionary = entry.get("edit", {})
+		for k: String in changes:
+			if editable(k) and _scalar(changes[k]):
+				edit[k] = changes[k]
+		if not edit.is_empty():
+			entry["edit"] = edit
+		if not look.is_empty():
+			entry["look"] = look
+	return write_entry(id, entry, path)
+
+
+static func edits_of(id: String) -> Dictionary:
+	var doc := read_personal()
+	return ((doc.rows as Dictionary).get(id, {}) as Dictionary).get("edit", {}) if doc.ok else {}
+
+
+static func edited_count() -> int:
+	var doc := read_personal()
+	var n := 0
+	if doc.ok:
+		for e: Dictionary in (doc.rows as Dictionary).values():
+			if e.has("edit") or e.has("look"):
+				n += 1
+	return n
+
+
+static func write_entry(id: String, entry: Dictionary, path: String = OVERLAY) -> Error:
+	if not all().has(id):
 		return ERR_INVALID_PARAMETER
 	var doc := read_personal(path)
 	if not doc.ok:
 		return ERR_FILE_CORRUPT
 	var rows: Dictionary = doc.rows
-	if alias.strip_edges() == "" and note.strip_edges() == "":
+	var empty := String(entry.get("alias", "")) == "" and String(entry.get("note", "")) == "" and not entry.has("edit") and not entry.has("look")
+	if empty:
 		rows.erase(id)
 	else:
-		rows[id] = {"alias":alias.strip_edges(), "note":note.strip_edges()}
+		entry["alias"] = String(entry.get("alias", ""))
+		entry["note"] = String(entry.get("note", ""))
+		rows[id] = entry
 	var tmp := path + ".tmp"
 	var file := FileAccess.open(tmp, FileAccess.WRITE)
 	if file == null:
@@ -232,3 +344,56 @@ static func write_personal(id: String, alias: String, note: String, path: String
 	if err == OK and path == OVERLAY:
 		user_revision += 1
 	return err
+
+
+## Carreira nova do Mundo real (e o mundo do editor): as edições salvas no editor entram em cada
+## atleta achado. Chamado por `WorldGenerator.generate` depois da história. Devolve quantos.
+static func apply_edits(w: GameWorld, path: String = OVERLAY) -> int:
+	var doc := read_personal(path)
+	if not doc.ok:
+		return 0
+	var n := 0
+	var rows := all()
+	for id: String in doc.rows:
+		var e: Dictionary = doc.rows[id]
+		if not e.has("edit") and not e.has("look"):
+			continue
+		var row: Dictionary = rows.get(id, {})
+		if row.is_empty():
+			continue
+		var f := career_fighter(w, row)
+		if f == null:
+			continue
+		apply_to(w, f, e)
+		n += 1
+	return n
+
+
+## Uma linha do arquivo pessoal num atleta: os campos válidos (com as mesmas regras do editor de
+## carreira) e o visual.
+static func apply_to(w: GameWorld, f: Fighter, e: Dictionary) -> void:
+	var changes := {}
+	for k: String in e.get("edit", {}):
+		if not editable(k):
+			continue
+		var v: Variant = e.edit[k]
+		if k in Fighter.ATTRS or k in ["potential", "popularity"]:
+			v = clampf(float(v), 1.0 if k != "popularity" else 0.0, 100.0)
+		elif k in ["age", "height_cm", "reach_cm"]:
+			v = int(v)
+		elif k == "natural_kg":
+			v = float(v)
+		elif k in ["base", "base2"] and v != "" and not Styles.bases().has(String(v)):
+			continue
+		elif k in ["trait_a", "trait_b"] and f.traits.size() < 2:
+			continue
+		elif k == "nation" and DataDB.nation(String(v)).is_empty():
+			continue
+		changes[k] = v
+	CareerEdit._apply_athlete(w, f, changes)
+	if e.get("look") is Dictionary and (e.look as Dictionary).has("look"):
+		f.look = (e.look.look as Dictionary).duplicate(true)
+		if (e.look as Dictionary).has("look0"):
+			f.look0 = (e.look.look0 as Dictionary).duplicate(true)
+		VisualIdentity.sync(f)
+	f.vida["editado"] = 1

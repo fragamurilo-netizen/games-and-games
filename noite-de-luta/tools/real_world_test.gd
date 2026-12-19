@@ -156,8 +156,8 @@ func _initialize() -> void:
 			reg_rows += 1
 			if String(e.get("org", "")) == "one" and bool(e.get("campeao", false)):
 				reg_champs[div] = true
-	# As vagas livres de cada categoria mais RealWorld.REGIONAL_EXTRA: os melhores do arquivo entram.
-	_ok(regional.size() >= 350 and regional.size() <= reg_rows, "elenco regional e do ONE no mundo (%d de %d)" % [regional.size(), reg_rows])
+	# 3.48: o elenco regional inteiro entra (vagas livres e, depois, vagas novas).
+	_ok(regional.size() >= reg_rows - 5 and regional.size() <= reg_rows, "elenco regional e do ONE no mundo (%d de %d)" % [regional.size(), reg_rows])
 	var one_roster := regional.filter(func(f: Fighter) -> bool: return Leagues.org_of(f) == "zen" and String(f.vida.get("liga_real", "")) == "one").size()
 	print("     elenco regional: %d (ONE na liga: %d)" % [regional.size(), one_roster])
 	_check_league_careers(w, everyone)
