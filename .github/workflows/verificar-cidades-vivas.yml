@@ -50,6 +50,8 @@ jobs:
         run: bash tools/ci_run.sh combat_test
       - name: Anatomia (corpo, cabeça e cabelo de gente de todas as idades)
         run: bash tools/ci_run.sh anatomy_test
+      - name: Texturas da fauna e dos cavalos
+        run: bash tools/ci_run.sh fauna_test
       - name: Direção (meio-fio, rampa, beirada, batidas, fatia e vias de Costa Verde com ponte e túnel)
         run: CI_TIMEOUT=1500 bash tools/ci_run.sh drive_test
       - name: Interiores (planta única por prédio, sem repetir, coerente com a fachada)
@@ -80,6 +82,8 @@ jobs:
         run: bash tools/ci_run.sh rotina_test
       - name: Chamados atendidos (viatura e ambulância com sirene pelo trânsito)
         run: bash tools/ci_run.sh responders_test
+      - name: Morador vai de carro (anda até o carro, dirige, estaciona no destino)
+        run: bash tools/ci_run.sh commute_test
       - name: Bicicleta, skate (grind e pista) e surf
         run: bash tools/ci_run.sh ride_test
       - name: Controle (DualSense, Xbox, 8BitDo)

@@ -6,6 +6,7 @@
 
 global uniform float cv_wet;
 // Molhado pela água (Swimmer): quanto e até que altura do corpo, em metros a partir dos pés.
+instance uniform float speech = 0.0;
 instance uniform float soak = 0.0;
 instance uniform float soak_h = 0.0;
 // Rosto (material 10): medidas e cores da pessoa, na unidade da cabeça (HeadMesh._face_params).
@@ -96,7 +97,15 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 	rim = 0.0;
 	dn = vec2(0.0);
 	// dobras largas do tecido (só roupa): mais na horizontal, como em cintura, cotovelo e joelho
-	float fold = vnoise(vec2(uv.x * 7.0, uv.y * 16.0)) + 0.5 * vnoise(vec2(uv.x * 15.0 + 3.1, uv.y * 31.0));
+	float fold = 0.0;
+	if (m == 1 || m == 2 || m == 7 || m == 13 || m == 14) {
+		float bias = vnoise(uv * 4.5) - 0.5;
+		vec2 drape = vec2(uv.x, uv.y + 0.14 * bias);
+		float tension = vnoise(drape * vec2(6.0, 19.0));
+		float crease = 1.0 - smoothstep(0.0, 0.22, abs(tension - 0.42));
+		fold = tension + 0.35 * vnoise(drape * vec2(13.0, 35.0)) - 0.17 * crease;
+		c *= 1.0 + 0.12 * (fold - 0.58) - 0.08 * crease;
+	}
 	if (m == 0) {
 		// pele: tom que varia de leve, poros e linhas finas só de perto, brilho suave
 		float tone = vnoise(uv * 7.0);
@@ -138,21 +147,22 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		// cabelo: fios ao longo do comprimento
 		// mechas largas suaves + fios finos (somem de longe)
 		vec4 tx = dtx(tex_cabelo, uv, vec2(0.22, 0.45), dx, dy);
-		float s3 = vnoise(vec2(uv.x * 45.0, uv.y * 2.0));
+		float strand = uv.x + 0.004 * sin(uv.y * 38.0 + uv.x * 74.0);
+		float s3 = vnoise(vec2(strand * 72.0, uv.y * 4.0));
 		c *= 0.86 + 0.28 * s3;
 		apply_tx(tx, 1.1, 0.8, 0.7, c, dn);
-		rough = 0.5;
-		spec = 0.4;
-		h = s3 * 0.3;
+		rough = 0.72 - s3 * 0.13;
+		spec = 0.23 + 0.07 * s3;
+		h = s3 * 0.19;
 	} else if (m == 15) {
 		// cabelo cacheado ou crespo: cachos miúdos em vez de fios corridos
 		vec4 tx = dtx(tex_cachos, uv, vec2(0.12), dx, dy);
 		float k2 = vnoise(uv * 75.0);
 		c *= 0.82 + 0.3 * k2;
 		apply_tx(tx, 0.9, 0.7, 0.6, c, dn);
-		rough = 0.74;
-		spec = 0.26;
-		h = k2 * 0.9;
+		rough = 0.82;
+		spec = 0.18;
+		h = k2 * 0.48;
 	} else if (m == 9) {
 		// pelo curto (sobrancelha, barba, raspado): fosco, fios finos
 		vec4 tx = dtx(tex_cabelo, uv, vec2(0.012, 0.03), dx, dy);
@@ -168,16 +178,20 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		vec3 iris = c;
 		float ang = atan(uv.y, uv.x);
 		float fib = vnoise(vec2(ang * 9.0, r * 30.0));
-		iris *= 0.75 + 0.5 * fib;
+		// Raios mais claros no miolo e anel escuro na periferia da íris.
+		iris *= 0.86 + 0.72 * fib;
+		iris += vec3(0.045, 0.024, 0.009) * (1.0 - smoothstep(0.2, 0.37, r));
 		iris = mix(iris * 1.25, iris * 0.6, smoothstep(0.15, 0.48, r));
-		vec3 sclera = vec3(0.86, 0.83, 0.79) * mix(1.0, 0.82, smoothstep(0.6, 1.0, r));
+		vec3 sclera = vec3(0.74, 0.71, 0.66) * mix(1.0, 0.48, smoothstep(0.42, 0.94, r));
 		float ir = 1.0 - smoothstep(0.47 - aa, 0.47 + aa, r);
-		float pu = 1.0 - smoothstep(0.17 - aa, 0.17 + aa, r);
+		float pu = 1.0 - smoothstep(0.205 - aa, 0.205 + aa, r);
 		vec3 col = mix(sclera, iris, ir);
 		col = mix(col, iris * 0.35, (1.0 - smoothstep(0.38, 0.47, r)) * smoothstep(0.42, 0.47, r) * 0.6);
-		col = mix(col, vec3(0.015), pu);
+		col = mix(col, vec3(0.004), pu);
+		float glint = length(uv - vec2(-0.14, 0.105));
+		col = mix(col, vec3(0.96, 0.98, 1.0), 0.8 * (1.0 - smoothstep(0.033, 0.058 + aa, glint)) * (1.0 - smoothstep(0.06, 0.23, aa)));
 		// sombra da pálpebra de cima sobre o globo
-		col *= 1.0 - 0.3 * smoothstep(0.1, 0.6, uv.y);
+		col *= 1.0 - 0.38 * smoothstep(0.02, 0.42, uv.y);
 		c = col;
 		rough = 0.14;
 		spec = 0.5;
@@ -312,6 +326,17 @@ void face_paint(vec3 hp, float px, inout vec3 c, inout float rough, inout float 
 		+ 0.18 * g2(ax / 0.07, (y - 0.07) / 0.05);
 	flush *= front * (0.55 + 0.45 * kid + 0.5 * makeup) * (1.0 - 0.6 * mel);
 	c *= mix(vec3(1.0), vec3(1.05, 0.84, 0.82), clamp(flush, 0.0, 1.0));
+	// Pigmentação irregular em duas escalas e cor mais quente sobre as maçãs.
+	vec2 skin_uv = vec2(hp.x + 0.22 * hp.z, y);
+	float pigment = vnoise(skin_uv * 34.0) - 0.5;
+	float pores = vnoise(skin_uv * 220.0) - 0.5;
+	c *= 1.0 + (0.13 * pigment + 0.12 * pores) * det;
+	c *= mix(vec3(1.0), vec3(1.08, 0.85, 0.83), flush);
+	// Transição quente nas pálpebras e um pouco mais fria junto ao maxilar.
+	float orbital = g2((ax - ex) / 0.081, (y - ey) / 0.049) * front;
+	c *= mix(vec3(1.0), vec3(0.93, 0.72, 0.68), orbital);
+	c *= mix(vec3(1.0), vec3(0.91, 0.95, 1.01), front * (1.0 - smoothstep(0.07, 0.28, y)));
+	rough += (0.045 * pigment + 0.06 * pores) * det;
 	float socket = g2((ax - ex) / 0.085, (y - ey - 0.012) / 0.045) * front;
 	c *= mix(vec3(1.0), vec3(0.86, 0.8, 0.8), socket * (0.45 + 0.3 * old));
 	float under = g2((ax - ex * 0.95) / 0.06, (y - ey + 0.052 * fsv) / 0.02) * front;
@@ -362,24 +387,30 @@ void face_paint(vec3 hp, float px, inout vec3 c, inout float rough, inout float 
 		float shade = my > 0.0 ? 0.86 : 1.0 + 0.1 * g2(ax / (mw * 0.55), (my + lo * 0.5) / (hl * 0.4));
 		float lines = vnoise(vec2(hp.x * 520.0, y * 40.0)) - 0.5;
 		c = mix(c, lc * shade * (1.0 + 0.1 * lines * det), lip * (0.86 + 0.1 * makeup));
-		rough = mix(rough, 0.34 - 0.1 * makeup, lip);
-		spec = mix(spec, 0.5, lip);
+		rough = mix(rough, 0.54 - 0.1 * makeup, lip);
+		spec = mix(spec, 0.29, lip);
 		h += lines * 0.012 * lip * det;
 		// linha da boca e cantos
 		float line = (1.0 - smoothstep(0.0012 + px * 0.5, 0.0045 + px, abs(my + 0.0015 * (1.0 - xs)))) * (1.0 - smoothstep(0.9, 1.06, qx));
 		c *= 1.0 - 0.62 * line;
+		// A mandíbula estica a malha entre os lábios. A abertura acompanha a sílaba.
+		float opening = speech * 0.016 * xs;
+		float gap = (1.0 - smoothstep(opening * 0.6, opening + px, abs(my + opening * 0.27))) * smoothstep(0.0, 0.16, speech) * smoothstep(0.0, 0.4, xs);
+		float teeth = smoothstep(-0.002, 0.003, my) * smoothstep(0.25, 0.8, speech);
+		c = mix(c, mix(vec3(0.024, 0.005, 0.006), vec3(0.48, 0.42, 0.36), teeth), gap);
+		spec *= 1.0 - 0.85 * gap;
 		c *= 1.0 - 0.25 * g2((ax - mw) / 0.014, my / 0.012);
 	}
 	// --- sobrancelhas
-	float x0 = ex - 0.08;
-	float x1 = ex + 0.098;
+	float x0 = ex - mix(0.08, 0.064, kid);
+	float x1 = ex + mix(0.098, 0.082, kid);
 	float u = (ax - x0) / (x1 - x0);
 	if (u > -0.1 && u < 1.1 && abs(y - ybr) < 0.07 && hp.z > 0.05) {
 		float uc = clamp(u, 0.0, 1.0);
-		float amp = 0.011 + 0.012 * fem;
+		float amp = mix(0.011 + 0.012 * fem, 0.009, kid);
 		float arch = uc < 0.62 ? sin(uc / 0.62 * 1.5708) : 1.2 * cos((uc - 0.62) / 0.38 * 1.5708) - 0.2;
-		float yc = ybr - 0.006 + amp * arch;
-		float tk = face_a.w * mix(0.0125, 0.0035, smoothstep(0.2, 1.0, uc)) * smoothstep(-0.06, 0.1, u);
+		float yc = ybr - 0.004 + amp * arch + 0.009 * kid * (1.0 - uc);
+		float tk = face_a.w * (1.0 - 0.24 * kid) * mix(0.0125, 0.0035, smoothstep(0.2, 1.0, uc)) * smoothstep(-0.06, 0.1, u);
 		float dv = (y - yc) / max(tk, 1e-4);
 		// fios: inclinados para fora e para cima no começo, deitando para fora na cauda
 		float slope = mix(1.1, -0.25, smoothstep(0.0, 0.8, uc));
@@ -388,7 +419,7 @@ void face_paint(vec3 hp, float px, inout vec3 c, inout float rough, inout float 
 		float edge_n = (st1 - 0.5) * 0.55 * det;
 		float k = (1.0 - smoothstep(0.55 + edge_n, 1.05 + edge_n + px / max(tk, 1e-4), abs(dv))) * smoothstep(-0.03, 0.03, u) * (1.0 - smoothstep(0.95, 1.03, u));
 		k *= mix(1.0, 0.62 + 0.6 * st1, det) * (0.8 + 0.2 * st2);
-		k = clamp(k, 0.0, 1.0) * (0.93 - 0.25 * kid);
+		k = clamp(k, 0.0, 1.0) * (0.93 - 0.34 * kid) * tk / (tk + 0.4 * px + 1e-6);
 		vec3 bc = pow(max(face_e.rgb, vec3(0.0)), vec3(2.2));
 		c = mix(c, bc * (0.75 + 0.5 * st1), k);
 		rough = mix(rough, 0.72, k);
@@ -571,7 +602,10 @@ void fragment() {
 		// barra: dobra do tecido um pouco mais escura e levantada, com a linha da costura
 		float hem = 1.0 - smoothstep(0.008, 0.0125, edge);
 		float stitch = (1.0 - smoothstep(0.0006, 0.0014, abs(edge - 0.0115))) * fd(900.0, fw);
-		c *= 1.0 - 0.1 * hem - 0.22 * stitch;
+		float thread = 0.5 + 0.5 * cos(puv.x * 1550.0);
+		float seam = 1.0 - smoothstep(0.00035, 0.001, abs(edge - 0.0075));
+		float needle = (stitch + seam * fd(950.0, fw)) * mix(0.55, thread, fd(1550.0, fw));
+		c *= 1.0 - 0.1 * hem - 0.18 * stitch + 0.32 * needle;
 		h += hem * 0.6 - stitch * 0.5;
 	}
 #ifdef WEAR
@@ -638,7 +672,8 @@ void fragment() {
 	if (m == 0) {
 		SSS_STRENGTH = 0.3;
 	}
-	ALBEDO = c;
+	// O renderizador de compatibilidade trabalha em sRGB.
+	ALBEDO = OUTPUT_IS_SRGB ? pow(max(c, vec3(0.0)), vec3(1.0 / 2.2)) : c;
 	ROUGHNESS = rough;
 	SPECULAR = spec;
 }

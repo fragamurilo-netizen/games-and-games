@@ -254,8 +254,12 @@ static func shell(o: MO, j: Dictionary, Vc: PackedVector3Array, Nc: PackedVector
 		map[i] = base + n
 		n += 1
 		var p := Vc[i]
-		if has_lift:
-			p += Nc[i] * lift[i]
+		# Espessura da peça também nas bordas, onde a pele continua por baixo.
+		var edge := dist[i] / H
+		var gather := smoothstep(0.0, 0.012, edge) * (1.0 - smoothstep(0.015, 0.064, edge))
+		var ripple := sin(145.0 * edge + 3.0 * sin(22.0 * p.x / H) + 14.0 * p.z / H)
+		var thickness := 0.0012 + 0.0019 * gather * (0.5 + 0.5 * ripple)
+		p += Nc[i] * (thickness * H + (lift[i] if has_lift else 0.0))
 		pv.append(p)
 		pn.append(Nc[i])
 		pu.append(Vector2(mat, code))

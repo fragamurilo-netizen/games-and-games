@@ -3,6 +3,18 @@
 Prompt para o próximo agente. Leia tudo antes de começar. Responda à Marcia sempre em
 português do Brasil.
 
+## Integração de 17/12/2026 · PRs abertos em cima do #219
+
+Depois do squash do PR #219, este branch junta quatro PRs que ainda não estavam na `main`. Só entrou `cidades-vivas/` (e os dois passos novos do workflow de verificação). `noite-de-luta/` não foi tocado.
+
+- **#214** (`255e6f1c`): necessidades da cidade em fatias, carro longe da câmera anda a cada 4 ticks, a busca do que dá para fazer perto roda 10 vezes por segundo, e a fila de famílias virou uma fila por célula (`RegionSim.queued`), uma família por passo. A etapa "cavalos" saiu de dentro de "você".
+- **#201** (`4ea50390`): `Commuters` — morador com carro vai dirigindo quando o destino passa de 450 m. Contorno também na curva de rua (sem cruzamento), com a volta justa se o lado largo está ocupado. A célula central só troca depois de 18 m além da divisa. O contorno continua decidido por `wants_bypass`.
+- **#215** (`2c22621a`): relevo assado sem lombada embaixo das ruas de morro (`relevo.dat`, `mapa.dat`, `bake_world.py`) e o interior do mapa desliga a caixa do prédio em qualquer corpo da célula. Peça de carro que se solta guarda o id, não o nó, para o timer não disparar lambda já liberado.
+- A via 6233 (ponte) prendia o carro porque um tronco de poste ou árvore nascia no leito. A célula agora tira a colisão de tronco que cai em cima de via. Poste fica no meio da calçada e não emenda rua em cima do tabuleiro.
+- **#216** (`29996fe9`): proporções do rosto, orelha, cabelo, gestos e olhar, shader e texturas da fauna e dos cavalos. A nuca esculpida e o fio de cabelo que ondula na borda ficaram. A pele continua fosca (rugosidade alta, brilho baixo) para não granular.
+
+`scenes/main.tscn` segue apontando para `scripts/main.gd`, e `project.godot` abre essa cena com TAA, sem MSAA e sem debanding. Não há cena reduzida no caminho de `Godot_v4.7.2-stable_win64.exe --path cidades-vivas`.
+
 ## Gráfico no PC da dona (RTX 3060)
 
 O padrão "alta" estava com grão de filme, nitidez que realçava o ruído, SSIL, névoa volumétrica em resolução baixa, SSR de 48 passos, sombra 8192 em 4 cascatas e MSAA 2x. Isso granulava a imagem e comia o quadro.

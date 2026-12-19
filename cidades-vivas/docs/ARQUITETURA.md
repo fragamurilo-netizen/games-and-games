@@ -150,6 +150,14 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
   volta), lotação por hora e por classe de via (`fluxo.json`, "estacionados"). Rua de mão dupla
   tem vaga de um lado só (`LaneNet.parks`, `curb_off`) e a faixa desse lado anda mais perto do
   eixo. Entram como obstáculo fixo no `_scan` e na lista de veículos do jogo.
+- `flow/commuters.gd` (`Commuters`, `region_traffic.commuters`): morador que vai de carro.
+  `RegionSim._next` pergunta `try_drive` antes de mandar a pé: quem tem carro (sorte fixa pela
+  pessoa, `fluxo.json` "carro_proprio") e vai a mais de 450 m anda até o carro dele parado na
+  rua perto da porta, entra (`Person.ride`, motorista), sai pelo trânsito com o perfil de
+  direção dele (`RegionTraffic._profile` lê o morador pelo `driver_id`), encosta perto do
+  destino, desce e segue a pé; o carro fica estacionado lá (`game.loose_vehicles`) e é o mesmo
+  na volta. Roubado pelo jogador, a pessoa lembra e passa a ir a pé. Quando o grafo em volta é
+  remontado, cada viagem acha de novo o nó de destino. Teste: `tools/commute_test.gd` (CI).
 - `flow/responders.gd` (`Responders`, `region_traffic.responders`): atende o sinal
   `LifeSystem.emergency_call`. Viatura ("policia") ou ambulância ("socorro") nasce a 240–420 m,
   vem pela rota com sirene (`RCar.duty`: acima do limite, passa o vermelho devagar depois de
@@ -251,6 +259,7 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
 | `physics_test` | Jolt, física de todos os objetos, carro x lixeira, vaso e muro, moto x muro, freada (CI) |
 | `drive_test [--so=patio\|fatia\|costa]` | meio-fio, rampa, beirada, raspada, batida em carro; fatia e vias de Costa Verde sem bater (CI) |
 | `traffic_test [--out=]` | malha (faixas, cruzamentos, semáforos), pico sem carro encavalado nem sinal furado, carros estacionados (fora da faixa, longe da esquina, mesmo carro na mesma vaga), contorno de carro quebrado, buzina, madrugada (CI) |
+| `commute_test` | morador anda até o carro, entra, dirige com o perfil dele, estaciona perto do destino e desce; de manhã gente sai de carro sozinha (CI) |
 | `responders_test` | chamado de socorro e de polícia: veículo chega com sirene, equipe desce, ferido vai ao hospital, equipe embarca e sirene desliga; chamados do mesmo lugar juntados (CI) |
 | `life_test` | reação a tiros por jeito e idade, ligação para a polícia, curiosos na batida, conversa e notícia de boca em boca, dia a dia, agenda (CI) |
 | `rotina_test` | agenda nova dos moradores, vida no lugar, rua sem acúmulo de madrugada, chuva que esvazia a rua e custo da simulação (CI; `--so_medir` só imprime) |

@@ -234,8 +234,10 @@ func _run() -> void:
 		_fail("ninguém andou junto (família, criança indo para a escola, casal)")
 	if int(evening["posturas"]) < 5 or int(sat["posturas"]) < 5:
 		_fail("pouca variedade de postura entre quem está parado (%d no fim de tarde, %d no sábado)" % [int(evening["posturas"]), int(sat["posturas"])])
+	# a troca de postura vai até 30 s e a amostra dura 20 s: numa máquina mais lenta o relógio
+	# da simulação anda menos e pouco mais da metade fica na mesma pose. Estátua de verdade passa disso.
 	for s: Dictionary in [evening, sat]:
-		if int(s["parados"]) >= 6 and float(s["congelados"]) / float(s["parados"]) > 0.55:
+		if int(s["parados"]) >= 6 and float(s["congelados"]) / float(s["parados"]) > 0.65:
 			_fail("gente demais congelada no mesmo ponto e postura (%d de %d)" % [int(s["congelados"]), int(s["parados"])])
 	# andar parado no lugar: conta por amostra de quem anda, porque o número cru varia com o tempo
 	# de quadro da máquina (antes da rotina nova eram 91 no teste inteiro; agora uns 5 em 2 mil)
