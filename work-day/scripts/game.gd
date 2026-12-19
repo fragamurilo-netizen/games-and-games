@@ -36,6 +36,8 @@ var structure_views: StructureViews
 var scene_cut: SceneCut
 var home: HomeSim
 var home_screen: HomeScreen
+const Story = preload("res://scripts/story/story_player.gd")
+var story: Story
 
 
 func _ready() -> void:
@@ -140,6 +142,9 @@ func _start(company_id: String) -> void:
 	GraphicsQuality.apply(get_viewport(), builder)
 	_apply_npc_quality()
 	_setup_structure()
+	story = Story.new()
+	add_child(story)
+	story.bind(self)
 
 
 # ------------------------------------------------------------------ estrutura: sala, RH, casa
@@ -431,6 +436,8 @@ func _object_hint(blocked: bool) -> void:
 
 
 func _on_click(p: Vector2) -> void:
+	if story and story.blocks_click(p):
+		return
 	if is_instance_valid(lift) and lift.blocks_world():
 		return
 	if sim == null or _menu != null or hud.over_ui(p) or structure_panel.over(p) or hud.modal_open() or _desk_overlay != null or _editor != null or _chat_overlay != null:
@@ -504,6 +511,8 @@ func _on_click(p: Vector2) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if story and story.active:
+		return
 	if _menu != null or (hud != null and hud.modal_open()) or _desk_overlay != null or _editor != null or _chat_overlay != null or (home_screen != null and home_screen.visible):
 		return
 	if e is InputEventKey and e.pressed and not e.echo and hud != null:
@@ -561,6 +570,8 @@ func _process(delta: float) -> void:
 			_finish_loading()
 		return
 	var world_blocked := hud.modal_open() or (home_screen != null and home_screen.visible) or _editor != null or _desk_overlay != null or _chat_overlay != null or not sim.pending_event.is_empty()
+	if story and story.step(delta, world_blocked):
+		return
 	var sp := speed if not world_blocked else 0.0
 	lift.step(delta, world_blocked)
 	rig.set_world_input_blocked(world_blocked or lift.blocks_world())

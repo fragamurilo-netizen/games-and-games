@@ -523,7 +523,10 @@ func _room_lights() -> void:
 				l.spot_attenuation = 1.12
 				l.spot_angle = 74.0
 				l.spot_angle_attenuation = 0.8
-				l.light_size = 0.42
+				# O foco troca as fontes com sombra durante a partida. No Godot
+				# 4.7.2, religar PCSS em geometria já associada à luz desequilibra
+				# o contador de sombras suaves. Use o filtro PCF do nível gráfico.
+				l.shadow_blur = 1.45
 				l.light_volumetric_fog_energy = 0.15
 				l.shadow_enabled = false
 				l.shadow_bias = 0.045

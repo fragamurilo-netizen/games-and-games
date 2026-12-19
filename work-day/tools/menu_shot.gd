@@ -1,6 +1,7 @@
 extends Node
 ## Verifica as escolhas em tela. --all também salva cada ficha.
 ## --enter=agencia percorre o carregamento, a manhã e o HUD em 3D.
+## --story confere o caminho de uma decisão até a conversa no escritório.
 func _ready() -> void:
 	var game: Node = load("res://scripts/game.gd").new()
 	add_child(game)
@@ -65,6 +66,9 @@ func _ready() -> void:
 		await RenderingServer.frame_post_draw
 	var result := get_viewport().get_texture().get_image().save_png(out.get_basename() + "-jogo.png")
 	print("Captura do expediente ", result)
+	if result == OK and "--story" in OS.get_cmdline_user_args():
+		result = await _story(game, out.get_basename())
+		print("Captura da história e da conversa ", result)
 	if not profile.is_empty() and game.workers.has(profile):
 		game.hud.set_speed(0)
 		game._select(profile)
@@ -90,3 +94,47 @@ func _ready() -> void:
 	print("Escritório liberado")
 	await get_tree().process_frame
 	get_tree().quit(result)
+
+func _story(game: Node, base: String) -> Error:
+	game.hud.set_speed(0)
+	var story: Node = game.story
+	story.auto_play = false
+	story.play(0)
+	if not story.active or story.stage == null:
+		return ERR_UNAVAILABLE
+	story.advance()
+	for step in 22:
+		story.step(1.0 / 30.0, false)
+	for shot: String in ["reuniao", "escolha"]:
+		for i in 5:
+			await RenderingServer.frame_post_draw
+		if get_viewport().get_texture().get_image().save_png(base + "-" + shot + ".png") != OK:
+			return ERR_CANT_CREATE
+		if not story.deciding:
+			story.skip()
+	story.choose(0)
+	story.close()
+	var sim: OfficeSim = game.sim
+	var actor: Employee = sim.by_id[story.arc.history.back().cast.b.id]
+	var old := [actor.pos, actor.status, sim.boss.pos]
+	actor.pos = sim.layout.room_center("O")
+	actor.status = "presente"
+	sim.boss.pos = actor.pos + Vector3.RIGHT * 0.5
+	sim.ai.dialogue.set_topic(actor, "")
+	game._open_chat(actor.id)
+	if game._chat_overlay == null:
+		return ERR_UNAVAILABLE
+	for phrase: String in ["O que você achou da reunião?", "Por quê?"]:
+		game._chat_overlay._send(phrase)
+		if actor.mente.conversa.ultimo_ato != "enredo":
+			return ERR_INVALID_DATA
+	for i in 5:
+		await RenderingServer.frame_post_draw
+	var err := get_viewport().get_texture().get_image().save_png(base + "-conversa.png")
+	game._chat_overlay._finish()
+	actor.pos = old[0]
+	actor.status = old[1]
+	sim.boss.pos = old[2]
+	actor.fala = ""
+	sim.boss.fala = ""
+	return err

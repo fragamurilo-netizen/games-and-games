@@ -1,0 +1,108 @@
+{
+  "title": "Sete segundos de volta",
+  "cast": {"a":"camila", "b":"renata"},
+  "handoff": "Peguei a pasta da Aurora. Tem um minutinho pra me pôr a par?",
+  "chapters": [
+    {
+      "title": "O ruído da máquina",
+      "stamp": "AURORA   /   00:07",
+      "lines": [
+        ["a","atento","insert","Ouve esse tec, tec, tec. É a máquina da dona Ester. Na quarta batida ela ri."],
+        ["b","weigh","pair","Sete segundos. O cliente comprou trinta e só quer esses sete. A mídia fecha às cinco."],
+        ["a","stop","a","Ela deixou a gente gravar a oficina. Quando perguntei da voz, ela desligou a máquina."],
+        ["b","hesitate","b","Tenho a dona Ester na linha. O que eu ofereço pra ela?"]
+      ],
+      "choices": [
+        {
+          "label":"Oferecer R$ 900 pelo trecho",
+          "hint":"R$ 900 de custo    ·    +2 de reputação",
+          "line":"Põe no viva-voz. Ela escolhe o corte e recebe pelo uso.",
+          "reply":["a","aliviado","a","Ela ouviu três vezes. Na última, riu junto. Pode usar até domingo."],
+          "memory":"Dona Ester aprovou pessoalmente os sete segundos.",
+          "effects":[{"dinheiro":-900},{"reputacao":2},{"alvo":"a","estado":{"respeito":6}}]
+        },
+        {
+          "label":"Ficar só com a máquina",
+          "hint":"−3 de progresso    ·    Menos pressão para a produção",
+          "line":"Agradece. A risada fica com ela. A gente monta só com a máquina.",
+          "reply":["b","atento","b","Vou segurar o cliente por meia hora. Me entrega a trilha antes que ele desligue."],
+          "memory":"A equipe retirou a voz da dona Ester a tempo de fechar a trilha.",
+          "effects":[{"progresso":-3},{"alvo":"a","estado":{"estresse":-6}},{"alvo":"b","estado":{"energia":-3}}]
+        }
+      ]
+    },
+    {
+      "title":"Trinta e dois pontos",
+      "stamp":"AURORA   /   32 NOMES",
+      "echo":{
+        "0":{"line":["a","idea","a","A filha da Ester reconheceu a mãe no rádio. Mandou uma foto das outras costureiras ouvindo juntas."],"effects":[{"alvo":"a","estado":{"motivacao":5}}]},
+        "1":{"line":["b","surpreso","b","A máquina sozinha virou um jingle. Me ligaram de duas lojas perguntando onde fica a oficina."],"effects":[{"reputacao":1}]}
+      },
+      "lines":[
+        ["a","explica","insert","Olha a barra desse vestido. São as iniciais de quem costurou. A Ester borda por dentro."],
+        ["b","discorda","pair","O cliente quer o nome dele no fim do filme. Se entrar a oficina inteira, o logotipo perde dois segundos."],
+        ["a","idea","a","Eu desenho os trinta e dois nomes à mão. Se começar agora, ainda pego o último metrô."]
+      ],
+      "choices":[
+        {
+          "label":"Dar os dois segundos à oficina",
+          "hint":"+6 de motivação para a equipe    ·    −2 de reputação",
+          "line":"Eu ligo pra marca. Desenha os nomes, mas divide o serviço comigo.",
+          "reply":["b","weigh","b","Ele topou. E riscou a nossa agência da cartela. Coube todo mundo agora."],
+          "memory":"As costureiras ficaram com o espaço da assinatura da agência.",
+          "effects":[{"alvo":"todos","estado":{"motivacao":6}},{"reputacao":-2},{"relacao":["a","b"],"amizade":5}]
+        },
+        {
+          "label":"Publicar os nomes num catálogo",
+          "hint":"R$ 600 de custo    ·    +3 de progresso",
+          "line":"Mantém o filme. Quero os nomes na etiqueta de cada peça, com acesso ao catálogo.",
+          "reply":["a","atento","a","Então vou desenhar um nome por página. Quero ver quem vai ter coragem de pular a primeira."],
+          "memory":"A agência pagou um catálogo com o nome de quem fez cada peça.",
+          "effects":[{"dinheiro":-600},{"progresso":3},{"alvo":"b","estado":{"satisfacao":5}}]
+        }
+      ]
+    },
+    {
+      "title":"O avesso",
+      "stamp":"AURORA   /   ÚLTIMA VIA",
+      "echo":{
+        "00":{"line":["b","surpreso","pair","O comercial com a risada e os nomes ganhou um prêmio. O convite veio pros trinta e dois. Pra gente, nada."],"effects":[{"reputacao":3}]},
+        "01":{"line":["a","aliviado","a","A Ester apertou o botão de áudio em cada página do catálogo. Ouviu a própria risada trinta e duas vezes."],"effects":[{"alvo":"a","estado":{"humor":6}}]},
+        "10":{"line":["a","idea","pair","O cinema passou o filme mudo por engano. Quando subiram os nomes, a sala fez o barulho da máquina."],"effects":[{"reputacao":2}]},
+        "11":{"line":["b","explica","b","O catálogo esgotou o estoque da loja. Agora o cliente quer comprar aquele pedaço de áudio que a gente tirou."],"effects":[{"dinheiro":800}]}
+      },
+      "lines":[
+        ["a","atento","insert","Chegou uma camisa pelo correio. A Ester bordou a pergunta aqui dentro. “Quem fica com a fita?”"],
+        ["b","weigh","b","A marca liberou o original. Posso mandar pra oficina ou depositar no acervo da cidade, com autorização de todas."]
+      ],
+      "choices":[
+        {
+          "label":"Devolver a gravação à oficina",
+          "hint":"+3 de respeito para a equipe    ·    +2 no estilo de gestão",
+          "line":"Entrega em mãos. E leva a camisa. Quero que ela veja como ficou do lado certo.",
+          "reply":["a","aliviado","a","Eu vou de ônibus. Tem uma linha que para bem na porta."],
+          "memory":"A fita original voltou para a oficina de dona Ester.",
+          "effects":[{"alvo":"todos","estado":{"respeito":3}},{"estilo":2}]
+        },
+        {
+          "label":"Financiar o acervo da cidade",
+          "hint":"R$ 1.200 de custo    ·    +4 de reputação",
+          "line":"Quero as autorizações antes da doação. A gente paga a restauração.",
+          "reply":["b","idea","b","Eu mesma pego as assinaturas. Passei seis anos decorando telefone de cliente. Já sei por onde começar."],
+          "memory":"As costureiras autorizaram o depósito da fita no acervo da cidade.",
+          "effects":[{"dinheiro":-1200},{"reputacao":4},{"alvo":"b","estado":{"motivacao":5}}]
+        }
+      ]
+    }
+  ],
+  "endings":{
+    "000":["a","idea","pair","Ela mandou a foto da fita com o prêmio. Os dois estão calçando a perna curta da mesa."],
+    "001":["b","aliviado","b","Chegou um convite do acervo. Dessa vez puseram o nosso nome também."],
+    "010":["b","aliviado","pair","Ela achou um lugar pra fita. Na lombada do primeiro catálogo."],
+    "011":["a","idea","a","No acervo tem um fone pra cada ouvido. De um lado a fita, do outro a Ester contando a história dos nomes."],
+    "100":["a","aliviado","a","Ela viu o vídeo da plateia imitando a máquina. Queria que você ouvisse a risada que ela deu."],
+    "101":["b","idea","pair","Sábado tem sessão no acervo. Pediram pra levar uma máquina de verdade."],
+    "110":["b","atento","b","O cliente ligou de novo. Passei o número da oficina. Agora ele negocia com a dona da voz."],
+    "111":["a","aliviado","pair","Saiu a ficha do acervo. Onde a marca pediu exclusividade, a Ester escreveu “pra quem quiser escutar”."]
+  }
+}
