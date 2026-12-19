@@ -21,7 +21,7 @@ const TEAMS_BY_NATION := {"USA": 8, "BRA": 6, "RUS": 5, "ENG": 2, "POL": 2, "MEX
 const RUS_TEAM_CULT := ["dag", "dag", "chech", "ru", "ru"]
 
 
-static func generate(seed_v: int, ufc_calendar: bool = true) -> GameWorld:
+static func generate(seed_v: int, ufc_calendar: bool = true, editor := false) -> GameWorld:
 	var mirror := MirrorWorld.pending
 	MirrorWorld.pending = false
 	var w := GameWorld.new()
@@ -57,9 +57,13 @@ static func generate(seed_v: int, ufc_calendar: bool = true) -> GameWorld:
 	LeaguePast.build(w)
 	# A história feita à mão antes disso: lendas, linhagem desde 1993, Hall e prêmios.
 	History.build(w)
-	# 3.48: o que o jogador mudou no Editor do Mundo Real entra em cada atleta de verdade.
+	if real:
+		preload("res://scripts/systems/real_gyms.gd").opening(w)
+	const Editor := preload("res://scripts/systems/world_editor_index.gd")
+	if real and (editor or (mirror and FileAccess.file_exists(Editor.MIRROR_FILE))):
+		Editor.bind_world(w)
 	if real and not mirror:
-		preload("res://scripts/systems/world_editor_index.gd").apply_edits(w)
+		Editor.apply_edits(w)
 	preload("res://scripts/systems/real_catalog.gd").opening(w)
 	# O elenco do UFC: o campeão e os primeiros de cada categoria (ver Promotions).
 	Promotions.ensure(w, real and not RealWorld.uses_import())
@@ -70,6 +74,7 @@ static func generate(seed_v: int, ufc_calendar: bool = true) -> GameWorld:
 	CareerStats.ensure_all_marks(w)
 	if mirror:
 		MirrorWorld.finish(w)
+		Editor.apply_edits(w, Editor.MIRROR_FILE)
 	return w
 
 

@@ -1,5 +1,6 @@
 extends BaseScreen
 const WeeklyReviewKit := preload("res://scripts/ui/components/weekly_review_kit.gd")
+const Evidence := preload("res://scripts/generation/mma_evidence.gd")
 const ArchiveRoutes := preload("res://scripts/ui/components/archive_routes.gd")
 const Archive := preload("res://scripts/systems/fight_archive.gd")
 ## Perfil do lutador: retrato sob a luz do octógono, ficha (atributos em três blocos e físico),
@@ -45,9 +46,6 @@ func refresh() -> void:
 		standing += Matchmaker.division_name(f.division)
 		var record := w.league_name() + " · " + Fmt.plural(f.title_defenses, "defesa", "defesas")
 		c.add_child(ReignArt.band("current", standing, record, true))
-	var factual_key := RealCatalog.key_of(w, f)
-	if factual_key != "" and not MirrorWorld.is_mirror(w):
-		c.add_child(UIKit.menu_row("book", "História real e equipes", "Fontes documentadas • separado da carreira simulada", func(): UIManager.push("real_catalog", {"athlete": factual_key})))
 	var tabs := [["ficha", "Ficha"], ["tecnicas", I18n.t("Técnicas")], ["carreira", "Carreira"]]
 	var mine := w.is_user_fighter(f)
 	if mine:
@@ -216,7 +214,19 @@ func _profile_hero(w: GameWorld, f: Fighter) -> Control:
 	var team := w.team(f.team_id)
 	var where := _poster_text(team.name if team != null else I18n.t("Sem equipe"), "Small", Color("#ddd5d2"))
 	where.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	v.add_child(where)
+	if team == null:
+		v.add_child(where)
+	else:
+		where.free()
+		var jump := UIKit.button(team.name + "  ›", "TextButton", UIManager.push.bind("academias", {"gym":team.name}))
+		jump.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		jump.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		jump.accessibility_name = team.name
+		jump.clip_text = true
+		jump.custom_minimum_size.y = 48
+		jump.add_theme_color_override("font_color", Color.WHITE)
+		jump.add_theme_font_size_override("font_size", 21)
+		v.add_child(jump)
 	stage.add_child(v)
 	var resize_title := func():
 		if not is_instance_valid(v):
@@ -409,10 +419,7 @@ func _use_drawing(f: Fighter, drawing: bool) -> void:
 
 func _photo_menu(f: Fighter) -> void:
 	var has := RealPhotos.has_photo(f, world())
-	var source := RealPhotos.official_source(RealPhotos.slug(f.first, f.last)).to_upper()
 	var caption := I18n.t("Atualizar foto") if has else I18n.t("Baixar foto")
-	if source != "":
-		caption += " · " + source
 	var opts: Array = [
 		{"text": caption, "style": "PrimaryButton", "cb": func(): Portrait.request_photos(get_tree(), f)},
 		{"text": "Buscar fotos online", "style": "GhostButton", "cb": func(): UIManager.push("photo_gallery", {"id": f.id})},
@@ -637,7 +644,13 @@ func _story_card(w: GameWorld, f: Fighter) -> Control:
 	for t: String in f.traits:
 		chips.add_child(UIKit.trait_pill(t, 16))
 	card.add_child(chips)
-	var lines: Array = Bio.lines(w, f)
+	var lines: Array = Bio.lines(w, f).duplicate()
+	if not MirrorWorld.is_mirror(w):
+		var bio := RealCatalog.athlete(RealCatalog.key_of(w, f))
+		if bio.get("verified", false):
+			for text: String in bio.get("bio", []):
+				if text not in lines and not ArchiveRoutes.editorial_note(text):
+					lines.append(text)
 	for i in lines.size():
 		if i >= 2 and not _story_open:
 			break
@@ -660,6 +673,9 @@ func _fight_card(f: Fighter) -> Control:
 	card.add_child(UIKit.label("Como luta", "Section"))
 	var arch := Archetype.of(f)
 	card.add_child(UIKit.label(Archetype.name_of(arch), "H2"))
+	var tendency := Evidence.description(Evidence.summary(world(), f))
+	if tendency != "":
+		card.add_child(UIKit.label(tendency, "Small", true))
 	var keys: Array = Fighter.ATTR_NAMES.keys().filter(func(k: String) -> bool: return f.attrs.has(k))
 	keys.sort_custom(func(a: String, b: String) -> bool: return f.a(a) > f.a(b))
 	var best := UIKit.flow(6)
@@ -949,6 +965,9 @@ func _carreira(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	g.add_child(VSeparator.new())
 	g.add_child(_big_stat(str(int(r["d"])), "Empates", Color(0, 0, 0, 0)))
 	sum.add_child(g)
+	var journey := Evidence.journey(Evidence.summary(w, f))
+	if journey != "":
+		sum.add_child(UIKit.label(journey, "Small", true))
 	var activity := FightJourney.recent(f, w.week + 1)
 	if activity.count > 0:
 		var duration := I18n.t("%s min") % str(activity.minutes).replace(".", ",")
@@ -970,6 +989,19 @@ func _carreira(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 		var hl := UIKit.colored(hn, UIColors.GOLD, "Small", true)
 		sum.add_child(UIKit.tap_row(hl, func(): UIManager.push("legacy", {"tab": "hall" if hn.begins_with("Hall") else "premios"})))
 	c.add_child(UIKit.card_panel(sum))
+	if not MirrorWorld.is_mirror(w):
+		var v := UIKit.vbox(UITokens.S1)
+		ArchiveRoutes.milestones(v, RealCatalog.athlete(RealCatalog.key_of(w, f)))
+		var gyms := preload("res://scripts/systems/real_gyms.gd")
+		for stint: Dictionary in gyms.links(w, f):
+			if stint.kind == "base" and w.team(f.team_id) == gyms.team_for(w,stint.gym):
+				continue
+			var label := I18n.t("Camp") if stint.kind == "camp" else I18n.t("Equipe")
+			v.add_child(UIKit.menu_row("team", stint.gym, label + " · " + String(stint.date), UIManager.push.bind("academias", {"gym":stint.gym})))
+		if v.get_child_count() > 0:
+			c.add_child(v)
+		else:
+			v.free()
 	# A história e as lutas primeiro; as curvas e as médias ficam depois, para quem quiser.
 	var tl := _timeline_card(w, f)
 	if tl != null:
@@ -1008,7 +1040,7 @@ func _bonds_card(w: GameWorld, f: Fighter) -> Control:
 		if coach != "":
 			tv.add_child(UIKit.label("Treinador: %s" % coach, "Small", true))
 		th.add_child(tv)
-		rows.append(th)
+		rows.append(UIKit.tap_row(th, UIManager.push.bind("academias", {"gym":t.name})))
 	if f.retired and Vida.path_name(f) != "":
 		rows.append(UIKit.label("Hoje: %s" % Vida.path_name(f).to_lower() + ((" (%s)" % String(f.vida["gym"])) if String(f.vida.get("path", "")) == "academia" and f.vida.has("gym") else ""), "H3", true))
 	var people: Array = []
@@ -1077,7 +1109,7 @@ func _fights_block(w: GameWorld, f: Fighter) -> Control:
 		all.append(past[i])
 	box.add_child(UIKit.section_header("Lutas (%d)" % all.size() if not all.is_empty() else "Lutas"))
 	if not archive.is_empty():
-		var source := I18n.t("Histórico profissional") if MirrorWorld.is_mirror(w) else I18n.t("Histórico profissional do Sherdog")
+		var source := I18n.t("Histórico profissional")
 		box.add_child(UIKit.label(source, "Small", true))
 	if all.is_empty():
 		box.add_child(UIKit.label("Ainda não lutou como profissional.", "Muted", true))

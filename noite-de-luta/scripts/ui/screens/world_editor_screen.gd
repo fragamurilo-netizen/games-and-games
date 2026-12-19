@@ -1,19 +1,17 @@
 extends BaseScreen
 const ArchiveRoutes := preload("res://scripts/ui/components/archive_routes.gd")
 const Archive := preload("res://scripts/systems/fight_archive.gd")
-## Editor do Mundo Real (3.48), no jeito do modo de edição dos jogos de futebol: organizações, o
-## elenco de cada uma por categoria, a ficha do atleta com as abas (resumo, atributos, lutas) e a
-## edição (perfil, estilo, atributos, aparência) que vale nas carreiras novas do Mundo real.
-##
-## Os atletas vêm do mundo do editor (`WorldEditorBase`: uma carreira nova montada só para isso,
-## com as edições salvas). A busca e a lista de organizações leem só o índice (`WorldEditorIndex`)
-## e abrem na hora; o elenco e a ficha esperam o mundo montar na primeira vez.
+## O editor externo usa o mundo de Opções. Dentro da partida o editor
+## trabalha diretamente na carreira, sem copiar alterações entre os dois.
 
 const Index := preload("res://scripts/systems/world_editor_index.gd")
 const HistoryJob := preload("res://scripts/generation/history_fetch_job.gd")
 const PAGE := 20
 const Desk := preload("res://scripts/ui/components/editor_ui.gd")
 const Sections := preload("res://scripts/ui/screens/sections_screen.gd")
+var _catalog := {}
+var _mirror := false
+var _file := Index.OVERLAY
 var _library: VBoxContainer
 var _first_id := ""
 var _first_org := ""
@@ -45,7 +43,7 @@ var _tstate := {}
 
 
 func _stamp() -> String:
-	return super._stamp() + ":" + str(Index.user_revision) + ":" + str(WorldEditorBase.revision)
+	return super._stamp() + ":" + str(AppSettings.world_real) + ":" + str(Index.user_revision) + ":" + str(WorldEditorBase.revision)
 
 
 func setup(p: Dictionary) -> void:
@@ -59,32 +57,66 @@ func setup(p: Dictionary) -> void:
 	_tab = String(params.get("tab", "resumo"))
 
 
+func _title(code: String) -> String:
+	return Index.title_for(code,_mirror)
+
+
 func refresh() -> void:
 	var c := reset()
 	c.add_theme_constant_override(&"separation", 12)
-	var personal := Index.read_personal()
-	_personal = personal.rows
-	var row: Dictionary = Index.all().get(params.get("person", ""), {})
-	if not row.is_empty():
-		screen_title = "Ficha do atleta"
-		screen_subtitle = String(row.name)
-		UIManager.refresh_chrome()
-		var base := _base(c)
-		if base != null:
-			_profile(c, base, row, bool(personal.ok))
-		return
-	if _org != "" or params.has("edited"):
-		screen_title = Index.title(_org) if _org != "" else "Atletas editados"
-		screen_subtitle = "Editor do Mundo Real"
-		UIManager.refresh_chrome()
-		var base := _base(c)
-		if base != null:
-			_roster(c, base)
-		return
-	screen_title = "Editor do Mundo Real"
+	screen_title = "Editor"
 	screen_subtitle = "Atletas e organizações"
 	UIManager.refresh_chrome()
+	if world() != null and not UIManager.stack.any(func(screen: BaseScreen): return screen.screen_name == "menu"):
+		_career.call_deferred()
+		return
+	_mirror = not AppSettings.world_real
+	_file = Index.MIRROR_FILE if _mirror else Index.OVERLAY
+	var personal := Index.read_personal(_file)
+	_personal = personal.rows
+	var person := String(params.get("person",""))
+	_searchable.clear()
+	if not WorldEditorBase.ready() and person.is_empty() and _org.is_empty() and not params.has("edited"):
+		_catalog = Index.opening(_mirror,_personal)
+		_home(c)
+		return
+	var base := _base(c)
+	if base == null:
+		return
+	_catalog = Index.catalog(base)
+	if not person.is_empty():
+		var row: Dictionary = _catalog.get(person,{})
+		if row.is_empty():
+			var fighter := Index.career_fighter(base,{"id":person})
+			row = _catalog.get(Index.row_for(base,fighter),{})
+			if row.is_empty() and not _mirror:
+				row = Index.all().get(person,{})
+		if row.is_empty():
+			c.add_child(UIKit.state_block("empty","Atleta indisponível","Volte para escolher outro atleta."))
+			return
+		screen_subtitle = String(row.name)
+		UIManager.refresh_chrome()
+		_profile(c,base,row,bool(personal.ok))
+		return
+	if _org != "" or params.has("edited"):
+		screen_subtitle = _title(_org) if _org != "" else "Atletas editados"
+		UIManager.refresh_chrome()
+		_roster(c,base)
+		return
 	_home(c)
+
+
+func _career() -> void:
+	if UIManager.current() != self:
+		return
+	var target := {}
+	var id := String(params.get("person",""))
+	if not id.is_empty():
+		var row: Dictionary = Index.all().get(id,{"id":id})
+		var f := Index.career_fighter(world(),row) if world().has_meta(&"editor_by_id") or row.has("archive") else null
+		if f != null:
+			target["fighter"] = f.id
+	UIManager.replace("career_editor",target)
 
 
 # --- Mundo do editor -----------------------------------------------------------------------
@@ -93,7 +125,7 @@ func refresh() -> void:
 func _base(c: VBoxContainer) -> GameWorld:
 	if WorldEditorBase.ready():
 		return WorldEditorBase.world()
-	c.add_child(UIKit.state_block("loading", "Montando o Mundo real", "Na primeira vez o editor monta todos os atletas como entram numa carreira nova. Leva alguns segundos."))
+	c.add_child(UIKit.state_block("loading", "Preparando os elencos", "Organizando atletas, equipes e histórico de lutas."))
 	if not _base_wait:
 		_base_wait = true
 		_wait_base.call_deferred()
@@ -122,12 +154,17 @@ func _input(event: InputEvent) -> void:
 
 func _home(c: VBoxContainer) -> void:
 	_org_hits.clear()
-	for row: Dictionary in Index.all().values():
+	for row: Dictionary in _catalog.values():
 		for code: String in row.orgs:
 			_org_hits[code] = int(_org_hits.get(code, 0)) + 1
-	var edited := Index.edited_count()
-	var stat := I18n.t("%d atletas     /     %d organizações     /     %d editados") % [Index.all().size(), _org_hits.size(), edited]
-	c.add_child(Desk.banner(I18n.t("Elencos do mundo real"), stat, I18n.t("As edições valem nas novas carreiras do Mundo Real.")))
+	var edited := Index.edited_count(_file)
+	var codes := _org_hits.keys()
+	codes.erase("free")
+	codes.erase("archive")
+	var stat := I18n.t("%d organizações     /     %d editados") % [codes.size(), edited]
+	if WorldEditorBase.ready():
+		stat = Fmt.plural(_catalog.size(),"atleta","atletas") + "     /     " + stat
+	c.add_child(Desk.banner(I18n.t("Elencos"), stat, I18n.t("As edições valem nas próximas carreiras deste mundo.")))
 	var search_row := UIKit.hbox(10)
 	_search = Desk.search("Nome, apelido, equipe ou organização", _query, func(q: String):
 		_query = q
@@ -147,24 +184,27 @@ func _home(c: VBoxContainer) -> void:
 	var orgs: VBoxContainer = columns[0]
 	var sidebar: VBoxContainer = columns[1]
 	orgs.add_child(UIKit.section_header("Organizações"))
-	var codes := _org_hits.keys()
 	codes.sort_custom(func(a: String, b: String) -> bool:
-		return int(_org_hits[a]) > int(_org_hits[b]) or (int(_org_hits[a]) == int(_org_hits[b]) and Index.title(a) < Index.title(b)))
+		return int(_org_hits[a]) > int(_org_hits[b]) or (int(_org_hits[a]) == int(_org_hits[b]) and _title(a) < _title(b)))
 	var tiles := []
 	for code: String in codes:
-		tiles.append(Desk.org_tile(code, int(_org_hits[code]), UIManager.push.bind("world_editor", {"org": code})))
+		tiles.append(Desk.org_tile(code, int(_org_hits[code]), UIManager.push.bind("world_editor", {"org": code}), _mirror))
 	var grid := UIKit.shortcut_grid(tiles)
 	grid.columns = 3 if Desk.wide() else 2
 	orgs.add_child(grid)
 	var tools: Array = []
 	tools.append(UIKit.menu_row("tactics", "Atletas editados", "%d com edições salvas" % edited if edited > 0 else "Nenhum ainda",
 		UIManager.push.bind("world_editor", {"edited": true})))
-	tools.append(UIKit.menu_row("globe", "Refinar pela internet", "Importar lutas · %d históricos baixados" % FightHistoryWeb.count(), _batch))
-	tools.append(UIKit.menu_row("trophy", "Livro de recordes do UFC", "Os recordes de verdade, de %s" % RecordBook.stamp(), UIManager.push.bind("records")))
-	tools.append(UIKit.menu_row("book", I18n.t("Histórico de lutas"), I18n.t("Atletas e adversários"), UIManager.push.bind("real_catalog", {"section":"history"})))
-	tools.append(UIKit.menu_row("book", "Arquivo e academias", "Lendas, ex-atletas e equipes", UIManager.push.bind("real_catalog")))
-	if Promotions.licensed():
-		tools.append(UIKit.menu_row("users", "Elenco e ranking do UFC", "Campeões, top 15 e agenda", UIManager.push.bind("ufc_roster", {"career": world() != null})))
+	tools.append(UIKit.menu_row("team", "Academias", "Equipes e atletas", UIManager.push.bind("academias", {"editor":true})))
+	for group: String in ["free","archive"]:
+		var desc := "Ver atletas" if not _org_hits.has(group) else Fmt.plural(_org_hits[group],"atleta","atletas")
+		tools.append(UIKit.menu_row("users" if group == "free" else "archive", _title(group),desc,UIManager.push.bind("world_editor",{"org":group})))
+	if not _mirror:
+		tools.append(UIKit.menu_row("globe", "Atualizar históricos", "Importar lutas · %d históricos baixados" % FightHistoryWeb.count(), _batch))
+		tools.append(UIKit.menu_row("trophy", "Livro de recordes do UFC", RecordBook.stamp(), UIManager.push.bind("records")))
+		tools.append(UIKit.menu_row("book", I18n.t("Histórico de lutas"), I18n.t("Atletas e adversários"), UIManager.push.bind("real_catalog", {"section":"history"})))
+		if Promotions.licensed():
+			tools.append(UIKit.menu_row("users", "Elenco e ranking do UFC", "Campeões, top 15 e agenda", UIManager.push.bind("ufc_roster", {"career":false})))
 	sidebar.add_child(UIKit.section_header("Ferramentas"))
 	sidebar.add_child(UIKit.menu_group(tools))
 	if not Desk.wide():
@@ -193,7 +233,7 @@ func _key(row: Dictionary) -> String:
 	if not _searchable.has(id):
 		var orgs := PackedStringArray()
 		for code: String in row.orgs:
-			orgs.append(Index.title(code))
+			orgs.append(_title(code))
 		_searchable[id] = Sections.search_key(" ".join([row.name, " ".join(row.aliases), row.team,
 			" ".join(orgs), row.division, (Matchmaker.division_short(row.division) if not DataDB.division(row.division).is_empty() else "")]))
 	var user: Dictionary = _personal.get(id, {})
@@ -221,7 +261,7 @@ func _update() -> void:
 		return
 	var hits: Array = []
 	var terms := key.split(" ", false)
-	for row: Dictionary in Index.all().values():
+	for row: Dictionary in _catalog.values():
 		if Desk.matches(_key(row), terms):
 			hits.append(row)
 	hits.sort_custom(func(x: Dictionary, y: Dictionary):
@@ -232,11 +272,11 @@ func _update() -> void:
 			return not x.orgs.is_empty()
 		return String(x.id) < String(y.id))
 	for code: String in _org_hits:
-		var org_title := Sections.search_key(Index.title(code))
+		var org_title := Sections.search_key(_title(code))
 		if Desk.matches(org_title, terms):
 			if org_title == key or (hits.is_empty() and _first_org.is_empty()):
 				_first_org = code
-			_results.add_child(Desk.org_tile(code, int(_org_hits[code]), UIManager.push.bind("world_editor", {"org": code})))
+			_results.add_child(Desk.org_tile(code, int(_org_hits[code]), UIManager.push.bind("world_editor", {"org": code}), _mirror))
 	_count.text = Fmt.plural(hits.size(), "atleta", "atletas")
 	if hits.size() > _limit:
 		_count.text += I18n.t("   /   Mostrando %d") % _limit
@@ -264,7 +304,7 @@ func _update() -> void:
 func _orgs_line(row: Dictionary) -> String:
 	var parts: PackedStringArray = []
 	for code: String in row.orgs:
-		parts.append(Index.title(code))
+		parts.append(_title(code))
 	if parts.is_empty():
 		parts.append(I18n.t(Index.state_label(Index.state_of(row, ""))))
 	if not DataDB.division(row.division).is_empty():
@@ -288,7 +328,7 @@ func _edited(id: String) -> bool:
 func _roster(c: VBoxContainer, base: GameWorld) -> void:
 	_people.clear()
 	var people := _people
-	for row: Dictionary in Index.all().values():
+	for row: Dictionary in _catalog.values():
 		if params.has("edited"):
 			var e: Dictionary = _personal.get(row.id, {})
 			if not e.has("edit") and not e.has("look"):
@@ -375,7 +415,7 @@ func _roster_list(base: GameWorld) -> void:
 					pick = f
 			_sel = pick.id
 		var rid := String(row_of[pick.id])
-		var cap := "%s · %s · %s" % [Index.title(_org) if _org != "" else "Editado", Matchmaker.division_short(pick.division), pick.record_text()]
+		var cap := "%s · %s · %s" % [_title(_org) if _org != "" else "Editado", Matchmaker.division_short(pick.division), pick.record_text()]
 		_first_id = rid
 		var summary := RosterCreator.hero(base, pick, cap, UIManager.push.bind("world_editor", {"person": rid}),
 			UIManager.push.bind("career_editor", {"fighter": pick.id, "base": base, "row": rid, "tab": "hub"}), "Editar em 3D")
@@ -418,7 +458,7 @@ func _profile(c: VBoxContainer, base: GameWorld, row: Dictionary, can_edit: bool
 	if Desk.wide():
 		profile.add_child(UIKit.label(I18n.t("Pontos fortes"), "Section"))
 		profile.add_child(UIKit.label(RosterCreator.strengths(f), "Body", true))
-		profile.add_child(UIKit.label(I18n.t("As edições desta ficha valem nas próximas carreiras do Mundo Real."), "Small", true))
+		profile.add_child(UIKit.label(I18n.t("As edições valem nas próximas carreiras deste mundo."), "Small", true))
 	c = cols[1]
 	c.add_child(UIKit.segment(TABS, _tab, func(k: String):
 		_tab = k
@@ -448,7 +488,7 @@ func _header(base: GameWorld, f: Fighter, row: Dictionary) -> Control:
 		top.add_child(UIKit.flag(f.nation, 30))
 		var orgs: PackedStringArray = []
 		for code: String in row.orgs:
-			orgs.append(Index.title(code))
+			orgs.append(_title(code))
 		var o := UIKit.label(" · ".join(orgs), "Caps")
 		o.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		o.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -481,26 +521,12 @@ func _summary(c: VBoxContainer, base: GameWorld, f: Fighter, row: Dictionary) ->
 	card.add_child(UIKit.kv("Estilo", Styles.describe(f)))
 	var team := base.team(f.team_id)
 	if team != null:
-		card.add_child(UIKit.kv("Equipe", team.name))
+		card.add_child(UIKit.menu_row("team", team.name, "Ver equipe", UIManager.push.bind("academias", {"editor":true, "gym":team.name})))
 	card.add_child(UIKit.kv("Potencial", str(int(round(f.potential)))))
 	c.add_child(UIKit.card_panel(card))
-	if row.has("status_note"):
-		c.add_child(UIKit.label(row.status_note, "Body", true))
 	c.add_child(UIKit.section_header("Organizações"))
 	for code: String in row.orgs:
-		var link: Dictionary = row.orgs[code]
-		var name := Index.title(code)
-		c.add_child(UIKit.label(name + " · " + Index.state_label(Index.state_of(row, code)), "H3", true))
-		if String(link.observation) != "":
-			c.add_child(UIKit.label(link.observation, "Small", true))
-		if link.source != "":
-			var url := String(link.source)
-			c.add_child(UIKit.button("Fonte: " + name, "GhostButton", func(): OS.shell_open(url), "globe"))
-	for url: String in row.sources:
-		var host := url.get_slice("/", 2)
-		c.add_child(UIKit.button("Fonte: " + host.trim_prefix("www."), "GhostButton", func(): OS.shell_open(url), "globe"))
-	if row.archive != "":
-		c.add_child(UIKit.button("Ficha no Arquivo do MMA", "GhostButton", UIManager.push.bind("real_catalog", {"athlete":row.archive}), "book"))
+		c.add_child(UIKit.label(_title(code), "H3", true))
 
 
 func _attributes(c: VBoxContainer, base: GameWorld, f: Fighter, row: Dictionary) -> void:
@@ -532,16 +558,16 @@ func _fights(c: VBoxContainer, base: GameWorld, f: Fighter) -> void:
 	var real := Archive.documented(base, f)
 	if real.is_empty():
 		real = RealBouts.raw(f)
-	var row: Dictionary = Index.all().get(params.get("person", ""), {})
+	var row: Dictionary = _catalog.get(params.get("person", ""), {})
 	var ufc := String(f.vida.get("ufcstats", "")) != ""
-	if not ufc:
+	if not ufc and not _mirror:
 		var src := String(FightHistoryWeb.item(FightHistoryWeb.key_of(f)).get("fonte", ""))
 		var label := "Buscar de novo na internet" if src != "" else "Buscar na internet"
 		c.add_child(UIKit.button(label, "PrimaryButton" if real.is_empty() else "GhostButton", _fetch_one.bind(base, f, row), "globe"))
 		if src != "":
 			c.add_child(UIKit.label("Lutas baixadas de: %s." % {"espn": "ESPN", "sherdog": "Sherdog", "wiki": "Wikipedia"}.get(src, src), "Muted", true))
 	if real.is_empty():
-		c.add_child(UIKit.state_block("empty", "Sem a carreira luta a luta", "O arquivo do jogo só tem o cartel deste atleta (%s). As lutas antigas dele são sorteadas a partir dele. A busca tenta a ESPN, o Sherdog e a Wikipedia." % f.record_text()))
+		c.add_child(UIKit.state_block("empty", "Sem a carreira luta a luta", "Cartel do atleta   %s." % f.record_text()))
 		return
 	var tally := {"V":0, "D":0, "E":0, "SR":0}
 	for b: Array in real:
@@ -554,12 +580,24 @@ func _fights(c: VBoxContainer, base: GameWorld, f: Fighter) -> void:
 	var page := preload("res://scripts/ui/components/progressive_roster.gd").new()
 	c.add_child(page)
 	var fill := func(list: Container, i: int):
-		list.add_child(ArchiveRoutes.fight_row(key, f.display_name(), real[real.size() - i - 1]))
+		var bout: Array = real[real.size() - i - 1]
+		if _mirror:
+			var item := RealBouts.shown_bout(bout)
+			var name := String(item[2])
+			if name == String(bout[2]) and not MirrorWorld._reverse.has(name):
+				name = I18n.t("Adversário não identificado")
+			var detail := "%s   ·   %s   ·   %s" % [item[0],item[1],item[7]]
+			var block := UIKit.vbox(2)
+			block.add_child(UIKit.label(name,"Section",true))
+			block.add_child(UIKit.label(detail,"Small",true))
+			list.add_child(block)
+		else:
+			list.add_child(ArchiveRoutes.fight_row(key, f.display_name(), bout))
 	page.start(scroll(), UIKit.vbox(2), real.size(), fill)
 
 
 func _edit_tab(c: VBoxContainer, base: GameWorld, f: Fighter, row: Dictionary, can_edit: bool) -> void:
-	c.add_child(UIKit.label("O que você mudar aqui fica neste aparelho e entra em toda carreira nova do Mundo real. As carreiras já começadas não mudam.", "Small", true))
+	c.add_child(UIKit.label("As partidas em andamento mantêm seus elencos.", "Small", true))
 	var rows: Array = [
 		UIKit.menu_row("user", "Dados e medidas", "Nome, apelido, país, idade, altura e peso", _open_editor.bind(base, f, row, "ficha")),
 		UIKit.menu_row("tactics", "Estilo de luta", Styles.describe(f), _open_editor.bind(base, f, row, "estilo")),
@@ -570,14 +608,8 @@ func _edit_tab(c: VBoxContainer, base: GameWorld, f: Fighter, row: Dictionary, c
 	var edits := Index.edits_of(String(row.id))
 	if not edits.is_empty() or ((_personal.get(row.id, {}) as Dictionary).has("look")):
 		var id := String(row.id)
-		c.add_child(UIKit.button("Voltar aos dados originais", "GhostButton", func():
-			UIManager.confirm(I18n.t("Restaurar %s?") % f.display_name(), I18n.t("O perfil, os atributos e a aparência voltam aos valores de origem. Suas notas serão mantidas."), I18n.t("Restaurar"), _reset_record.bind(id)), "back"))
-	var career := Index.career_fighter(world(), row)
-	if career != null:
-		c.add_child(UIKit.section_header("Carreira aberta"))
-		var cid := career.id
-		c.add_child(UIKit.button("Abrir ficha na carreira", "GhostButton", UIManager.push.bind("fighter", {"id":cid}), "user"))
-		c.add_child(UIKit.button("Editar nesta carreira", "GhostButton", UIManager.push.bind("career_editor", {"fighter":cid}), "tactics"))
+		c.add_child(UIKit.button("Desfazer edições", "GhostButton", func():
+			UIManager.confirm(I18n.t("Restaurar %s?") % f.display_name(), I18n.t("O perfil, os atributos e a aparência serão restaurados. Suas notas serão mantidas."), I18n.t("Restaurar"), _reset_record.bind(id)), "back"))
 	_personal_fields(c, row, can_edit)
 
 
@@ -586,7 +618,7 @@ func _reset_record(id: String) -> void:
 		UIManager.toast(I18n.t("Não foi possível apagar as edições."), UIColors.RED)
 		return
 	WorldEditorBase.invalidate()
-	UIManager.toast(I18n.t("Dados originais restaurados."))
+	UIManager.toast(I18n.t("Edições desfeitas."))
 	refresh()
 
 
@@ -618,7 +650,7 @@ func _save_notes() -> bool:
 
 ## Apelido de busca e nota (só neste aparelho; não mudam o atleta).
 func _personal_fields(c: VBoxContainer, row: Dictionary, can_edit: bool) -> void:
-	c.add_child(UIKit.section_header("Sua base pessoal"))
+	c.add_child(UIKit.section_header("Minhas notas"))
 	c.add_child(UIKit.label("O apelido de busca ajuda a achar o atleta. A nota é só sua.", "Small", true))
 	if not can_edit:
 		c.add_child(UIKit.label("O arquivo pessoal não pôde ser lido. A cópia anterior não será sobrescrita.", "Body", true))
@@ -650,7 +682,7 @@ func _personal_fields(c: VBoxContainer, row: Dictionary, can_edit: bool) -> void
 	var meter := UIKit.label("", "Small")
 	meter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	c.add_child(meter)
-	var save := UIKit.button("Salvar na base pessoal", "GhostButton", _save_notes, "check")
+	var save := UIKit.button("Salvar anotações", "GhostButton", _save_notes, "check")
 	c.add_child(save)
 	var update := func():
 		_note = note.text
@@ -668,7 +700,7 @@ func _personal_fields(c: VBoxContainer, row: Dictionary, can_edit: bool) -> void
 ## exemplo): o que se sabe e a base pessoal.
 func _outside(c: VBoxContainer, row: Dictionary, can_edit: bool) -> void:
 	c.add_child(UIKit.label(row.name, "H2", true))
-	c.add_child(UIKit.state_block("empty", "Fora das carreiras", "Este nome está nas fontes, mas não entra no elenco do jogo (ficha de referência ou atleta sem vaga numa organização)."))
+	c.add_child(UIKit.state_block("empty", "Fora das carreiras", "Este atleta está fora do elenco atual."))
 	if row.division != "":
 		var category := String(row.division)
 		if not DataDB.division(category).is_empty():
@@ -677,10 +709,7 @@ func _outside(c: VBoxContainer, row: Dictionary, can_edit: bool) -> void:
 	if row.team != "":
 		c.add_child(UIKit.kv("Equipe na ficha", String(row.team)))
 	for code: String in row.orgs:
-		var link: Dictionary = row.orgs[code]
-		c.add_child(UIKit.label(Index.title(code) + " · " + Index.state_label(Index.state_of(row, code)), "H3", true))
-		if String(link.observation) != "":
-			c.add_child(UIKit.label(link.observation, "Small", true))
+		c.add_child(UIKit.label(_title(code), "H3", true))
 	_personal_fields(c, row, can_edit)
 
 
@@ -701,9 +730,6 @@ func _use(base: GameWorld, f: Fighter, row: Dictionary, it: Dictionary, flush :=
 	else:
 		FightHistoryWeb.put(FightHistoryWeb.key_of(f), it)
 	FightHistoryWeb.refine(f, it)
-	var cf := Index.career_fighter(world(), row) if not row.is_empty() else null
-	if cf != null and cf != f:
-		FightHistoryWeb.refine(cf, it)
 
 
 func _fetch_one(base: GameWorld, f: Fighter, row: Dictionary) -> void:
@@ -723,7 +749,7 @@ func _fetch_one(base: GameWorld, f: Fighter, row: Dictionary) -> void:
 		return
 	UIManager.close_modal()
 	if raw.is_empty():
-		UIManager.toast("Nenhuma das três fontes trouxe as lutas de %s." % f.short_name(), UIColors.RED)
+		UIManager.toast("Não encontramos lutas de %s." % f.short_name(), UIColors.RED)
 		return
 	var it := FightHistoryWeb.build_item(raw, _cartel(f), f.nation, f.vida.has("liga_real_c"))
 	var fights: Array = it.get("lutas", raw.get("lutas", []))
@@ -732,7 +758,7 @@ func _fetch_one(base: GameWorld, f: Fighter, row: Dictionary) -> void:
 	v.add_child(UIKit.label("%s: %d lutas" % [src, fights.size()], "Section"))
 	var w := fights.filter(func(x: Array) -> bool: return x[1] == "V").size()
 	var l := fights.filter(func(x: Array) -> bool: return x[1] == "D").size()
-	v.add_child(UIKit.label("Na fonte: %d-%d. No jogo: %s." % [w, l, f.record_text()], "Body", true))
+	v.add_child(UIKit.label("Encontrado   %d-%d   /   Atual   %s" % [w, l, f.record_text()], "Body", true))
 	var last5 := fights.duplicate()
 	last5.reverse()
 	for x: Array in last5.slice(0, 5):
@@ -741,12 +767,10 @@ func _fetch_one(base: GameWorld, f: Fighter, row: Dictionary) -> void:
 		v.add_child(UIKit.label("Não usei: %s." % String(it.motivo), "Body", true))
 		v.add_child(UIKit.button("Fechar", "GhostButton", UIManager.close_modal))
 	else:
-		v.add_child(UIKit.label("O atleta fica com estas lutas, o cartel acertado e o repertório que elas mostram, aqui e na carreira aberta.", "Small", true))
+		v.add_child(UIKit.label("O atleta fica com estas lutas, o cartel acertado e o repertório que elas mostram, nas próximas carreiras.", "Small", true))
 		v.add_child(UIKit.button("Usar estas lutas", "PrimaryButton", func():
 			UIManager.close_modal()
 			_use(base, f, row, it)
-			if world() != null:
-				GameManager.save_now()
 			UIManager.toast("Histórico de %s atualizado pela internet." % f.short_name(), UIColors.GREEN)
 			refresh()))
 		v.add_child(UIKit.button("Cancelar", "GhostButton", UIManager.close_modal))
@@ -759,16 +783,18 @@ func _fetch_one(base: GameWorld, f: Fighter, row: Dictionary) -> void:
 ## Todos que ainda não têm a carreira luta a luta (fora do UFC), um de cada vez, até acabar ou
 ## parar. Só entra o que bate com o cartel do jogo.
 func _batch() -> void:
+	if _mirror:
+		return
 	var base := WorldEditorBase.world()
 	if base == null:
-		UIManager.toast("Montando o Mundo real antes da busca…")
+		UIManager.toast("Preparando a busca…")
 		base = await WorldEditorBase.build(get_tree())
 		if base == null or not is_inside_tree():
 			return
 	var todo: Array = []
-	for row: Dictionary in Index.all().values():
+	for row: Dictionary in _catalog.values():
 		var f := Index.career_fighter(base, row)
-		if f == null or String(f.vida.get("ufcstats", "")) != "" or not RealBouts.raw(f).is_empty():
+		if f == null or not RealWorld.is_real_fighter(f) or String(f.vida.get("ufcstats", "")) != "" or not RealBouts.raw(f).is_empty():
 			continue
 		if not FightHistoryWeb.item(FightHistoryWeb.key_of(f)).is_empty():
 			continue
@@ -810,9 +836,7 @@ func _batch() -> void:
 			FightHistoryWeb.flush()
 	FightHistoryWeb.flush()
 	job.queue_free()
-	if world() != null:
-		GameManager.save_now()
 	if is_inside_tree():
 		UIManager.close_modal()
-		UIManager.toast("%d atletas refinados pela internet, %d sem fonte que bata com o cartel." % [ok, skipped], UIColors.GREEN if ok > 0 else UIColors.RED)
+		UIManager.toast("%d atletas atualizados, %d com cartel divergente." % [ok, skipped], UIColors.GREEN if ok > 0 else UIColors.RED)
 		refresh()

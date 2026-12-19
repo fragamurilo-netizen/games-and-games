@@ -33,14 +33,14 @@ static var _index: Dictionary = {}
 
 static func _doc() -> Dictionary:
 	if _data.is_empty():
-		var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH)) if FileAccess.file_exists(PATH) else null
+		var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(DataDB.WorldMod.path_for(PATH))) if FileAccess.file_exists(DataDB.WorldMod.path_for(PATH)) else null
 		_data = raw if raw is Dictionary else {"_": []}
 	return _data
 
 
 static func _ligas() -> Dictionary:
 	if _leagues.is_empty():
-		var raw_doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(LEAGUES_PATH)) if FileAccess.file_exists(LEAGUES_PATH) else null
+		var raw_doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(DataDB.WorldMod.path_for(LEAGUES_PATH))) if FileAccess.file_exists(DataDB.WorldMod.path_for(LEAGUES_PATH)) else null
 		_leagues = raw_doc if raw_doc is Dictionary else {"_": {}}
 	return _leagues
 

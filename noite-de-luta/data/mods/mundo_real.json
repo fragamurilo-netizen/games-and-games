@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "revision": "cea64c8d2d99338bdf9631ff0777535e4b5de8b2",
+  "files": {
+    "mundo_real.json": {
+      "size": 423807,
+      "sha256": "9facce821d0802204d5e1bf33567359a2e305c198c5770b12265e70da9bb9fca"
+    },
+    "elenco_regional.json": {
+      "size": 336702,
+      "sha256": "020ba350059e728a32d25bdf378c953bfffb6627e4d9899a199886be19fad570"
+    },
+    "academias_reais.json": {
+      "size": 475144,
+      "sha256": "7218b8306a887f89d622bc473db090c70ea838507ed2c66156b7579dd7a54a54"
+    },
+    "historia_real.json": {
+      "size": 305708,
+      "sha256": "3ef386d116da34e81f62a10ad8b07abbae7eb3c8b2d8dee8b3679586771f5d4c"
+    },
+    "arquivo_mma.json": {
+      "size": 936094,
+      "sha256": "df55728e6fe4764f22586895ff350bb67216eee8cf6cead2aef9cf0304c03b57"
+    },
+    "catalogo_verificado.json": {
+      "size": 249650,
+      "sha256": "6277f1f09bff91d1bd2c85adbdf0e45fdd7df2a83819dfa61926c7fc2c32fc08"
+    },
+    "perfis_ufc.json": {
+      "size": 396426,
+      "sha256": "38d75087dade9a8d9ee22d6499159b7fb1dab59b2e365e6e71c68b12cb7d41e1"
+    },
+    "perfis_ligas.json": {
+      "size": 47510,
+      "sha256": "eac58ab55dab86182ecf305fe636815409d8d8a796e00ad89c88e8f696e3dd99"
+    },
+    "competicoes_reais.json": {
+      "size": 91946,
+      "sha256": "899d6c8f0ff53fd0446a4050eebf4ac6dc0c23ca6a1f650d187346837652eea0"
+    },
+    "ufc_ativos.json": {
+      "size": 256448,
+      "sha256": "da330c73d15e21c24e2e54db1ec0cb48179d6fd0e6efe62397948a8322256a68"
+    },
+    "ufc_rankings.json": {
+      "size": 35964,
+      "sha256": "9c7290a4faad27bc7ac49bcc2243ecc7ceca1d63c7ed75d59137df0a0dfd6b25"
+    },
+    "ufc_sample.json": {
+      "size": 368287,
+      "sha256": "46a65c9981ccd55b677aafec8c7ac4525cfcf45d298703625c57da654ca20b2b"
+    },
+    "lutas_ufc.json": {
+      "size": 814416,
+      "sha256": "8b5b86a772e58df313cfe5f8f2002749c5afb1c8bc229e0a2e1b5c0f40667c09"
+    },
+    "lutas_ligas.json": {
+      "size": 1459519,
+      "sha256": "772360722c045c78015e5703b7d4940f8621553b0c558a5086a7a551ee188111"
+    },
+    "recordes_ufc.json": {
+      "size": 4928,
+      "sha256": "7b385eda7ad53b826e30f40f428a5adb4d7e24e1a0f4d8746d3e3bf52f857a99"
+    },
+    "repertorio_real.json": {
+      "size": 285745,
+      "sha256": "ee9a5d57f5fa84bf4afe0768b0f80b9c471e5134309637ace5bf6537bd548a6c"
+    },
+    "promessas.json": {
+      "size": 13960,
+      "sha256": "4e1fea2735949c0e88260559eb3d071b92194bb2c73550085f6cf7c2ec519f9d"
+    },
+    "scout.json": {
+      "size": 2866172,
+      "sha256": "0c2b32b96aeb19b4b4a583932c02733a273bebd9f60ef51d4b41723be811d969"
+    }
+  },
+  "package": "3d59e2870a683674b2b65c71f04bec546078f4f5346e21bcdea0928244240f38"
+}

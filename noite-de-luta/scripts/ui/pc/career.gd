@@ -48,6 +48,10 @@ func refresh() -> void:
 	options.add_child(Kit.line(I18n.t("UNIVERSO DA CARREIRA"), 19, Kit.MUTED, false, 1))
 	options.add_child(UIKit.segment([["ficticio", I18n.t("Mundo fictício")], ["real", I18n.t("Mundo real")]], "real" if _real else "ficticio", func(k: String):
 		_real = k == "real"
+		AppSettings.world_real = _real
+		AppSettings.save_settings()
+		WorldEditorBase.invalidate()
+		GameManager.rev += 1
 		refresh()))
 	bottom.add_child(options)
 	var detail := UIKit.vbox(7)
@@ -59,7 +63,7 @@ func refresh() -> void:
 			refresh()))
 	else:
 		detail.add_child(Kit.line(I18n.t("UNIVERSO ALTERNATIVO"), 20))
-		detail.add_child(UIKit.label(I18n.t("Os atletas, as equipes e as ligas do MMA ganham novas identidades. A AFC lidera o circuito."), "Small", true))
+		detail.add_child(UIKit.label(I18n.t("AFC, SCL e KAI lideram o circuito mundial."), "Small", true))
 	bottom.add_child(detail)
 	c.add_child(Kit.panel(bottom, Kit.PANEL, 20))
 	if _real:

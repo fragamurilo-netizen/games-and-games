@@ -3398,18 +3398,28 @@ static func _oval(c: Vector2, ax: Vector2, ay: Vector2, n: int = 12) -> PackedVe
 ## 7 só a perna far. As finalizações montam a cena em camadas com isso.
 ## O material do palco reutiliza as articulações já projetadas no desenho.
 var guard_axis := Vector4.ZERO
+var screen_axis := Vector4.ZERO
+
+
+## Uma projeção por atleta. A sombra, a mira da luva e a malha passam
+## a usar os mesmos pontos, sem uma segunda correção de perspectiva.
+func project_lateral(j: Dictionary, lens: Vector3, camera: Vector3) -> void:
+	project_feet(j, lens.x, lens.z, camera)
+	_project_guard(j, lens.x, lens.z, camera)
+	j["projected"] = true
 
 
 func draw(ci: CanvasItem, origin_x: float, ground_y: float, U: float, layer: int = 0, floor_lens: Vector3 = Vector3.ZERO, visual: Dictionary = {}) -> void:
 	_damage_alpha = AppSettings.damage_scale()
 	_hair_floor = ground_y
 	var j := joints(origin_x, ground_y, U) if visual.is_empty() else visual
-	if floor_lens.z > 0.0:
+	if floor_lens.z > 0.0 and not j.has("projected"):
 		project_feet(j, origin_x, U, floor_lens)
 		_project_guard(j, origin_x, U, floor_lens)
 	var elbow: Vector2 = j.na_el
 	var wrist: Vector2 = j.na_wr
 	guard_axis = Vector4(elbow.x, elbow.y, wrist.x, wrist.y)
+	screen_axis = Vector4(j.head.x, j.head.y, j.hip.x, j.hip.y)
 	var Uh: float = j["U"]
 	_prep()
 	_ink_ready()

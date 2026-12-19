@@ -57,11 +57,11 @@ func _morph(base: Array, other: Array) -> ArrayMesh:
 ## Canto interno mais baixo, curva da pálpebra superior e íris recortada
 ## pela abertura. Ao piscar, as duas bordas se encontram no mesmo arco.
 func eye(r: Rig2D, side: float) -> ArrayMesh:
-	var width := clampf(float(r.face.get("eye_w",0.23)) * 0.283,0.054,0.078)
-	var opening := clampf(float(r.face.get("eye_h",0.108)) * 0.225,0.016,0.029)
+	var width := clampf(float(r.face.get("eye_w",0.23)) * 0.322,0.061,0.087)
+	var opening := clampf(float(r.face.get("eye_h",0.108)) * 0.263,0.019,0.033)
 	var tilt := clampf(float(r.face.get("eye_tilt",0.0)) * 0.152,-0.008,0.012)
 	var skin := Body3D.skin_tone(r.skin)
-	var wet := Color("#C7B8AA").lerp(skin,0.124)
+	var wet := Color("#EEE0C9").lerp(skin,0.097)
 	var cover := float(r.face.get("hooded",false))
 	var edge := clampf(float(r.face.get("limbal",0.56)),0.12,1.0)
 	var lash := float(r.face.get("lash_heavy",0.0))
@@ -87,14 +87,14 @@ func eye(r: Rig2D, side: float) -> ArrayMesh:
 				var iris := iris_col.darkened(0.062+0.38*t)
 				iris = iris.lerp(inner,ring*(1.0-smoothstep(0.012,0.022,distance)))
 				iris = iris.lerp(Color("#100A08"),(0.59+0.407*edge)*smoothstep(0.019,0.027,distance))
-				light = light.lerp(iris, 1.0 - smoothstep(0.026,0.03,distance))
-				if distance < 0.013:
+				light = light.lerp(iris, 1.0 - smoothstep(0.028,0.034,distance))
+				if distance < 0.015:
 					light = Color("#0B0908")
 				if j == 7 and i == 5:
-					light = Color("#D0DFEB")
-				if i == 8:
+					light = Color("#F4FEFF")
+				if i >= 7:
 					light = lashes
-					y += (0.0046+0.0022*lash) * arc + 0.002
+					y += ((0.0062+0.0026*lash)*arc+0.002) if i == 8 else 0.0
 				elif i == 0:
 					light = skin.darkened(0.472)
 					y -= 0.004 * arc
@@ -128,9 +128,9 @@ func eye(r: Rig2D, side: float) -> ArrayMesh:
 
 ## Sobrancelha curva e afilada, com movimento independente ao receber o golpe.
 func brow(r: Rig2D, side: float) -> ArrayMesh:
-	var thickness := clampf(float(r.face.get("brow_t",0.062)) * 0.251,0.011,0.023)
+	var thickness := clampf(float(r.face.get("brow_t",0.062)) * 0.286,0.014,0.026)
 	var pigment: Color = r.face.get("brow_col",r.hair)
-	var color := pigment.darkened(0.104).lerp(Color("#2B1C16"),0.284)
+	var color := pigment.darkened(0.21).lerp(Color("#1F1420"),0.424)
 	var slope := clampf(float(r.face.get("brow_tilt",0.014))*0.336,-0.011,0.017)
 	var rise := clampf(float(r.face.get("brow_arch",0.028))*0.48,0.008,0.029)
 	var span := clampf(float(r.face.get("brow_len",0.46))*0.241,0.081,0.118)
@@ -142,9 +142,9 @@ func brow(r: Rig2D, side: float) -> ArrayMesh:
 		var t := i / 3.0
 		for j in 13:
 			var u := (j-6.0) / 6.0
-			var arch := 1.0 - u*u
-			var curve := rise*arch+u*(0.006+0.009*float(r.fem)+slope)+gap
-			var w := thickness*(0.904-0.29*u)*(1.0-pow(absf(u),4)*0.97)
+			var arch := 1.0-0.67*u*u-0.251*absf(u-0.319)
+			var curve := rise*arch+u*(0.012+0.007*float(r.fem)+slope)+gap
+			var w := thickness*(0.945-0.264*u)*(1.0-pow(absf(u),4)*0.97)
 			var p := Vector3(-0.052*u*u+0.003*sin(t*PI)-0.024*u,curve+(t*2.0-1.0)*w,side*span*u)
 			if cut and j == 9:
 				_grid_vertex(p,rough,13,i,j)
@@ -178,7 +178,7 @@ func mouth(r: Rig2D) -> ArrayMesh:
 				var y := (corners-0.004)*u*u + (0.002+0.047*asym)*sin(3*u)
 				var x := -0.047*u*u-0.003
 				var ink := lip
-				var gap := (0.0026 + open * 0.029) * k
+				var gap := (0.0044 + open * 0.029) * k
 				match i:
 					0:
 						y -= lower * k + gap
@@ -187,14 +187,14 @@ func mouth(r: Rig2D) -> ArrayMesh:
 					1:
 						y -= lower * k * 0.48 + gap
 						x += 0.017 * k
-						ink = lip.lightened(0.071+0.129*gloss)
+						ink = lip.lightened(0.138+0.129*gloss)
 					2:
 						y -= gap + 0.005 * k
 						x += 0.011 * k
 					3,4:
 						y += (-gap if i == 3 else gap * 0.29)
 						x += 0.008 * k
-						ink = Color("#311919")
+						ink = Color("#230F18")
 					5,6:
 						y += gap * (0.34 if i == 5 else 0.47)
 						x += 0.009 * k
@@ -206,7 +206,7 @@ func mouth(r: Rig2D) -> ArrayMesh:
 					8:
 						y += upper * k * 0.64 + gap * 0.5 - cupid
 						x += 0.016 * k
-						ink = lip.darkened(0.15)
+						ink = lip.darkened(0.214)
 					9:
 						y += upper * k + gap * 0.52 - cupid
 						x -= 0.011

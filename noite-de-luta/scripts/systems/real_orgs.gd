@@ -2,16 +2,20 @@ class_name RealOrgs
 extends RefCounted
 ## Competições de verdade do Mundo real (3.13.0). Com o Mundo real ligado, cada organização com
 ## nome real (Cage Warriors, KSW, RIZIN, Jungle Fight...) passa a usar a ficha pesquisada no site
-## dela (data/world/competicoes_reais.json): cores, letra, menu, logo oficial, canal, patrocínio,
+## dela (data/world/competicoes_reais.json): cores, letra, menu, identidade visual, canal, patrocínio,
 ## formato do nome das noites, numeração, regulamento e estrutura. Fora do Mundo real nada aqui
 ## responde e o jogo segue com as marcas inventadas. Nada aqui gasta RNG.
 ##
-## Os logos ficam em assets/brand/real/<id>.png (cor original), <id>_branco.png (silhueta branca
+## Os logos importados ficam em assets/brand/real/<id>.png (cor original), <id>_branco.png (silhueta branca
 ## para lona, cinturão e marca d'água) e <id>_claro.png (só nos logos escuros: os cinzas invertidos
 ## para aparecer sobre o painel escuro da TV). Origem de cada um em assets/brand/real/FONTES.md.
 
 const PATH := "res://data/world/competicoes_reais.json"
 const LOGO_DIR := "res://assets/brand/real/"
+const LETTERING := preload("res://scripts/ui/brand/real_lettering.gd")
+## Arquivos verificados após o levantamento da ficha esportiva.
+const EXTRA_LOGOS := ["ares", "cagedsteel", "cagetitans", "fen", "fightnights",
+	"fightstar", "fury", "levels", "roadfc", "sft", "unified"]
 ## Família do placar de TV (CompetitionTV) pelo nome usado na ficha.
 const TV := {"escudo": 0, "ouro": 1, "bilhete": 2, "asas": 3, "faixa": 4, "medalha": 5, "fina": 6}
 ## O que cada aba do menu mostra.
@@ -73,6 +77,11 @@ static func has(ident: Dictionary) -> bool:
 
 
 static func color(e: Dictionary, k: String, fallback: Color = Color.BLACK) -> Color:
+	# Destaques extraídos das artes novas. A ficha esportiva e o espelho ficam intactos.
+	if k == "destaque" and not e.get("mirror", false):
+		match String(e.get("id", "")):
+			"cagedsteel": return Color("#FD5100")
+			"fen": return Color("#E42320")
 	var c: Dictionary = e.get("cores", {})
 	return Color(String(c[k])) if c.has(k) else fallback
 
@@ -155,58 +164,92 @@ static func font(e: Dictionary) -> Font:
 
 # --- Logos ------------------------------------------------------------------------------------
 
+static func _logo_id(e: Dictionary) -> String:
+	var id := String(e.get("id", ""))
+	return id if id in EXTRA_LOGOS else String(e.get("logo", ""))
+
+
 static func has_logo(e: Dictionary) -> bool:
+	var id := String(e.get("id", ""))
 	if e.get("mirror", false):
-		return MirrorBrands.BRANDS.has(e.id)
-	return String(e.get("logo", "")) != "" and ResourceLoader.exists(LOGO_DIR + String(e["logo"]) + ".png")
+		return MirrorBrands.BRANDS.has(id)
+	if id == "ufc":
+		return ResourceLoader.exists(OrgMarks._UFC_RED_PATH)
+	if id in LETTERING.IDS:
+		return true
+	var code := _logo_id(e)
+	return code != "" and ResourceLoader.exists(LOGO_DIR + code + ".png")
 
 
-## O logo oficial: "cor" (original), "branco" (silhueta) ou "escuro" (o que aparece sobre fundo
-## escuro: o original, ou a versão de cinzas invertidos dos logos pretos).
+## Original ou letreiro autoral. "escuro" é para TV, "lona" é para
+## fundo claro e "branco" é a versão monocromática para tingir.
 static func logo(e: Dictionary, variant: String = "cor") -> Texture2D:
 	if not has_logo(e):
 		return null
 	if e.get("mirror", false):
 		return MirrorMarks.texture(e.id, variant)
-	var base := LOGO_DIR + String(e["logo"])
+	var id := String(e.get("id", ""))
+	if id in LETTERING.IDS:
+		var key := "lettering|" + id + "|" + ("cor" if variant == "escuro" else variant)
+		if not _tex.has(key):
+			_tex[key] = LETTERING.texture(e, variant)
+		return _tex[key]
+	var base := LOGO_DIR + _logo_id(e)
 	var path := base + ".png"
-	match variant:
-		"branco":
-			path = base + "_branco.png"
-		"escuro":
-			if ResourceLoader.exists(base + "_claro.png"):
-				path = base + "_claro.png"
+	if id == "ufc":
+		path = OrgMarks._UFC_WHITE_PATH if variant in ["branco", "escuro"] else OrgMarks._UFC_RED_PATH
+	elif variant == "branco":
+		path = base + "_branco.png"
+	elif variant == "escuro" and ResourceLoader.exists(base + "_claro.png"):
+		path = base + "_claro.png"
+	elif variant == "lona" and ResourceLoader.exists(base + "_escuro.png"):
+		path = base + "_escuro.png"
 	if not _tex.has(path):
 		_tex[path] = load(path) if ResourceLoader.exists(path) else null
 	return _tex[path]
 
 
-## Logos brancos (feitos para fundo escuro): na lona clara saem na cor do painel da casa.
-const WHITE_LOGOS := ["pfl", "one", "lfa", "efc", "eternal", "cffc", "superior", "tuffnuff"]
+## Marcas preparadas para fundo escuro. Em papel e lona claros exigem tinta escura.
+const WHITE_LOGOS := ["pfl", "one", "lfa", "efc", "eternal", "cffc", "superior",
+	"tuffnuff", "fightnights", "fightstar", "ares", "cw", "thunder", "uwc"]
+const GOLD_LOGOS := ["brave", "clanwars", "lux"]
 
 
-## O logo pintado na lona clara e a tinta dele.
+static func _paper(e: Dictionary) -> Array:
+	var code := _logo_id(e)
+	if code in GOLD_LOGOS:
+		return [logo(e, "branco"), Color("#845418")]
+	if code in WHITE_LOGOS:
+		var ink := color(e, "tinta", Color("#111111"))
+		if ink.get_luminance() > 0.35:
+			ink = color(e, "painel", Color("#111111"))
+		return [logo(e, "branco"), ink]
+	return [logo(e, "lona"), Color.WHITE]
+
+
 static func canvas_logo(e: Dictionary) -> Array:
-	if String(e.get("logo", "")) in WHITE_LOGOS:
-		return [logo(e, "branco"), Color(color(e, "painel", Color("#111111")), 0.8)]
-	return [logo(e, "cor"), Color(1, 1, 1, 0.85)]
+	if e.get("mirror", false):
+		return [logo(e, "cor"), Color(1, 1, 1, 0.85)]
+	var pair := _paper(e)
+	pair[1] = Color(pair[1], 0.85)
+	return pair
 
 
-## O logo que aparece sobre o fundo `bg` e a tinta dele: sobre fundo escuro, o original (ou a
-## versão clara dos logos pretos); sobre fundo claro, o original, e os logos brancos na tinta do site.
 static func logo_on(e: Dictionary, bg: Color) -> Array:
 	if not has_logo(e):
 		return []
 	if bg.get_luminance() < 0.5:
 		return [logo(e, "escuro"), Color.WHITE]
-	if String(e.get("logo", "")) in WHITE_LOGOS:
-		return [logo(e, "branco"), color(e, "tinta", Color("#111111"))]
-	return [logo(e, "cor"), Color.WHITE]
+	if e.get("mirror", false):
+		return [logo(e, "cor"), Color.WHITE]
+	return _paper(e)
 
 
 ## O ícone quadrado (quando o site tem um), senão o logo.
 static func icon(e: Dictionary) -> Texture2D:
-	var ic := String(e.get("icone", ""))
+	if e.get("mirror", false):
+		return logo(e)
+	var ic := String(e.get("icone", "fightstar_icone" if e.get("id") == "fightstar" else ""))
 	if ic != "" and ResourceLoader.exists(LOGO_DIR + ic + ".png"):
 		var path := LOGO_DIR + ic + ".png"
 		if not _tex.has(path):
@@ -217,6 +260,8 @@ static func icon(e: Dictionary) -> Texture2D:
 
 ## Fundo em que o logo original foi feito para aparecer (o selo do diretório).
 static func logo_ground(e: Dictionary) -> Color:
+	if not e.get("mirror", false) and e.get("id") in ["roadfc", "levels", "unified"]:
+		return Color("#F4F5F7")
 	if String(e.get("logo_fundo", "")) != "":
 		return Color(String(e["logo_fundo"]))
 	return color(e, "painel", Color("#111111"))

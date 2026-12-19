@@ -84,7 +84,7 @@ func _start() -> void:
 		create.set("_setup_team", true)
 		create.refresh()
 		await _frames(6)
-		_check(not create.get("_real"), "Universo alternativo por padrão")
+		_check(create.get("_real") == AppSettings.world_real, "Universo escolhido em Opções")
 		await _shot("AFC-PC")
 		create.set("_real", true)
 		create.refresh()

@@ -51,9 +51,6 @@ var _undo_button: Button
 var _csel := -1
 var _cview := "simples"
 var _cstate := {}
-## Revisão na carreira: gravar também no Editor do Mundo Real (3.48).
-var _also_base := false
-var _row_cache := "?"
 
 
 func _desk() -> GameWorld:
@@ -69,13 +66,13 @@ func _base_mode() -> bool:
 
 func setup(p: Dictionary) -> void:
 	super.setup(p)
-	screen_title = I18n.t("Editor de carreira")
+	screen_title = I18n.t("Editor")
 	show_nav = false
 	max_content_width = 1480.0 if Desk.wide() else 920.0
 	intro_enabled = false
 	_tab = String(p.get("tab", "hub" if p.has("fighter") else "ficha"))
 	if p.has("fighter"):
-		screen_title = I18n.t("Criar atleta" if p.has("studio") else ("Editar no Mundo Real" if p.has("base") else "Editar atleta"))
+		screen_title = I18n.t("Criar atleta" if p.has("studio") else "Editar atleta")
 		fit_content = false
 		intro_enabled = false
 		_columns = BoxContainer.new()
@@ -183,7 +180,7 @@ func refresh() -> void:
 			_initial = {"look": f.look.duplicate(true), "look0": f.look0.duplicate(true)}
 			_visual = _initial.duplicate(true)
 		var sample := _sample(w, f)
-		_preview.band = I18n.t("Criar lutador" if params.has("studio") else ("Mundo Real" if _base_mode() else "Editar lutador"))
+		_preview.band = I18n.t("Criar lutador" if params.has("studio") else "Editar atleta")
 		_preview.show_athlete(w, sample, _tab, int(_group), _stat_key, _edit.original)
 		_arrange()
 		_columns.queue_redraw()
@@ -1151,16 +1148,10 @@ func _review() -> void:
 		row.add_child(UIKit.label(old + "   →   " + val, "", true))
 		v.add_child(row)
 	if _base_mode():
-		v.add_child(UIKit.label(I18n.t("Vale em toda carreira nova do Mundo real. As carreiras já começadas não mudam."), "Muted", true))
-		v.add_child(UIKit.button(I18n.t("Salvar no Mundo Real"), "PrimaryButton", _save))
+		v.add_child(UIKit.label(I18n.t("Vale nas próximas carreiras deste mundo. As partidas em andamento não mudam."), "Muted", true))
+		v.add_child(UIKit.button(I18n.t("Salvar alterações"), "PrimaryButton", _save))
 	else:
-		var row_id := _world_row()
-		if row_id != "":
-			var also := CheckBox.new()
-			also.text = I18n.t("Usar também nas carreiras novas do Mundo real")
-			also.button_pressed = _also_base
-			also.toggled.connect(func(on: bool): _also_base = on)
-			v.add_child(also)
+		v.add_child(UIKit.label(I18n.t("Vale somente nesta carreira."), "Muted", true))
 		v.add_child(UIKit.button(I18n.t("Salvar na carreira"), "PrimaryButton", _save))
 	v.add_child(UIKit.button(I18n.t("Continuar editando"), "GhostButton", UIManager.close_modal))
 	UIManager.show_modal(v, true)
@@ -1177,14 +1168,17 @@ func _save() -> void:
 	if not String(result.error).is_empty():
 		UIManager.toast(result.error)
 		return
-	if _base_mode() or (_also_base and _world_row() != ""):
-		var row_id := String(params.get("row", "")) if _base_mode() else _world_row()
+	if _base_mode():
+		var row_id := String(params.get("row", ""))
+		if row_id.is_empty() or row_id.begins_with(WorldIndex.MIRROR_ID) != MirrorWorld.is_mirror(_desk()) or WorldIndex.career_fighter(_desk(), {"id":row_id}) != _desk().fighter(int(_edit.id)):
+			UIManager.toast(I18n.t("Abra a ficha novamente antes de salvar."), UIColors.RED)
+			return
 		var look := {}
 		if _visual_changed():
 			look = {"look": _visual.look.duplicate(true), "look0": _visual.look0.duplicate(true)}
 		var err := WorldIndex.write_edits(row_id, result.changes, look)
 		if err != OK:
-			UIManager.toast(I18n.t("Não foi possível salvar no Mundo Real."), UIColors.RED)
+			UIManager.toast(I18n.t("Não foi possível salvar as alterações."), UIColors.RED)
 			return
 	# Só aplicar a cópia em memória depois da gravação opcional da base.
 	if not params.has("studio"):
@@ -1203,7 +1197,7 @@ func _save() -> void:
 			_desk().remove_meta(&"visual_index")
 		if not UIManager.back():
 			UIManager.goto("world_editor")
-		UIManager.toast(I18n.t("Salvo no Mundo Real. Vale nas carreiras novas."), UIColors.GREEN)
+		UIManager.toast(I18n.t("Alterações salvas para as próximas carreiras."), UIColors.GREEN)
 		return
 	if params.has("studio"):
 		var box := _desk()
@@ -1235,17 +1229,3 @@ func _save() -> void:
 	if not UIManager.back():
 		UIManager.goto("career_editor")
 	UIManager.toast(I18n.t("Alterações salvas na carreira."))
-
-
-## A ficha do Editor do Mundo Real deste atleta da carreira ("" se ele não é de verdade).
-func _world_row() -> String:
-	if _row_cache != "?":
-		return _row_cache
-	_row_cache = ""
-	if _base_mode() or params.has("studio") or _edit.is_empty() or _edit.kind != "fighter":
-		return _row_cache
-	var w := _desk()
-	var f := w.fighter(int(_edit.id)) if w != null else null
-	if f != null and RealWorld.is_real(w) and not MirrorWorld.is_mirror(w) and RealWorld.is_real_fighter(f):
-		_row_cache = WorldIndex.row_for(w, f)
-	return _row_cache

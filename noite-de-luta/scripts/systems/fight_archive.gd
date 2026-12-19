@@ -116,8 +116,14 @@ static func fighter(w: GameWorld, key: String) -> Fighter:
 	if session != _session:
 		_ids.clear()
 		for f: Fighter in w.fighters.values():
-			var k := key_of(w, f)
-			_ids[k] = -1 if _ids.has(k) else f.id
+			var keys := [key_of(w, f)]
+			if RealWorld.is_real(w):
+				if f.vida.has("ufcstats"):
+					keys.append("u:" + String(f.vida.ufcstats))
+				if f.vida.has("ligas"):
+					keys.append("l:" + String(f.vida.ligas))
+			for k: String in keys:
+				_ids[k] = -1 if _ids.has(k) and _ids[k] != f.id else f.id
 		_session = session
 	return w.fighter(int(_ids.get(_aliases.get(key, key), -1)))
 
@@ -305,6 +311,10 @@ static func index(w: GameWorld) -> Array:
 				continue
 			var key := key_of(w, f)
 			used[key] = true
+			if f.vida.has("ufcstats"):
+				used["u:" + String(f.vida.ufcstats)] = true
+			if f.vida.has("ligas"):
+				used["l:" + String(f.vida.ligas)] = true
 			var free := not f.retired and not Promotions.on_roster(w, f) and not Rival.signed(f) and not Leagues.signed(f)
 			var label := I18n.t("Aposentado") if f.retired else I18n.t("Sem contrato exclusivo") if free else I18n.t("Na ativa")
 			rows.append({"key":key, "name":f.display_name(), "detail":label + " · " + f.record_text(),
@@ -336,10 +346,30 @@ static func index(w: GameWorld) -> Array:
 			var r: Dictionary = _library[uid]
 			if String(r.name).is_empty():
 				continue
-			var source := I18n.t("Arquivo") if mirror else "UFCStats"
+			var source := I18n.t("MMA")
 			rows.append({"key":"u:" + uid, "name":MirrorWorld.athlete(r.name) if mirror else r.name,
 				"alias":"" if mirror else r.get("nickname", ""), "detail":source + " · " + String(r.get("last", r.get("dob", "")))})
 			used["u:" + uid] = true
+	# Fichas sem contrato ou sem uma luta no acervo precisam aparecer na
+	# mesma pesquisa. Um vínculo documentado anexa os aliases à linha existente.
+	if not mirror and (w == null or RealWorld.is_real(w)):
+		var by_key := {}
+		for item: Dictionary in rows:
+			by_key[item.key] = item
+		for token: String in Catalog.doc().athletes:
+			var bio := Catalog.athlete(token)
+			var ref := catalog_ref(w, token)
+			if by_key.has(ref):
+				var item: Dictionary = by_key[ref]
+				item.bio = token
+				item.alias = String(item.get("alias", "")) + " " + " ".join(bio.get("aliases", []))
+			elif ref.begins_with("c:") and bio.get("verified",false):
+				var retired: bool = bio.get("status") == "aposentado_mma"
+				var label := I18n.t("Aposentado") if retired else I18n.t("MMA")
+				var item := {"key":ref,"name":bio.name,"detail":label,"retired":retired,"alias":" ".join(bio.get("aliases",[]))}
+				rows.append(item)
+				used[ref] = true
+				by_key[ref] = item
 	var pins := saved(w)
 	for key: String in pins:
 		if not used.has(key):
@@ -350,3 +380,32 @@ static func index(w: GameWorld) -> Array:
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return String(a.search) < String(b.search) if a.search != b.search else a.key < b.key)
 	return rows
+
+## A referência mais próxima da carreira prevalece sobre chaves externas.
+static func catalog_ref(w: GameWorld, token: String) -> String:
+	var bio := Catalog.athlete(token)
+	var ids: Dictionary = bio.get("match_ids", {})
+	for legacy: String in ids.get("history", []):
+		if RealWorld.is_real(w):
+			var f := History.fighter_of(w, legacy)
+			if f != null and Catalog.key_of(w, f) == token:
+				return key_of(w, f)
+		var key := key_for_history(legacy)
+		if key != "":
+			return key
+	for uid: String in ids.get("ufcstats", []):
+		return key_for_stats(uid)
+	for ref: String in bio.get("archive_refs", []):
+		if ref.begins_with("scout:"):
+			return key_for_stats(ref.trim_prefix("scout:"))
+	# Pessoas de consulta com nome e data de nascimento coincidentes no
+	# histórico podem reutilizar a linha. Não unir homônimos apenas por grafia.
+	_source()
+	var unique := ""
+	for ref: String in _names.get(Catalog.UFCFold(bio.get("name", "")), []):
+		var year := int(String(sample(ref).get("dob", "")).left(4))
+		if year > 0 and year == int(bio.get("born", 0)):
+			if unique != "":
+				return "c:" + token
+			unique = ref
+	return unique if unique != "" else "c:" + token

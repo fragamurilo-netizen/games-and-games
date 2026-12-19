@@ -32,7 +32,7 @@ var _ufc := true
 ## "livre" (montar a academia ou a liga do zero) ou "cenario" (um início pronto com objetivo).
 var _mode := "livre"
 ## Mundo real (1.77): os lutadores, as academias e as organizações de verdade (RealWorld).
-var _real := false
+var _real := AppSettings.world_real
 var _download_photos := false
 var _name_edit: LineEdit
 var _rng := RandomNumberGenerator.new()
@@ -78,6 +78,10 @@ func refresh() -> void:
 	c.add_child(UIKit.label(description, "Small", true))
 	c.add_child(UIKit.segment([["ficticio", "Mundo fictício"], ["real", "Mundo real"]], "real" if _real else "ficticio", func(k: String):
 		_real = k == "real"
+		AppSettings.world_real = _real
+		AppSettings.save_settings()
+		WorldEditorBase.invalidate()
+		GameManager.rev += 1
 		refresh()))
 	if _real:
 		if Promotions.licensed():
@@ -87,9 +91,9 @@ func refresh() -> void:
 			_download_photos = k == "web"
 			refresh()))
 		if _download_photos:
-			c.add_child(UIKit.label(I18n.t("Busca no UFC, na PFL, no ONE e na Wikimedia. Usa internet e preserva as fotos da galeria."), "Small", true))
+			c.add_child(UIKit.label(I18n.t("Usa internet e preserva suas fotos."), "Small", true))
 	else:
-		c.add_child(UIKit.label(I18n.t("AFC, SCL e KAI. As divisões e os cartéis acompanham o mundo real, com outros nomes e escudos."), "Small", true))
+		c.add_child(UIKit.label(I18n.t("AFC, SCL e KAI lideram o circuito mundial."), "Small", true))
 	c = details
 	var ufc := pres and _ufc and (not _real or Promotions.licensed())
 	if pres and (not _real or Promotions.licensed()):

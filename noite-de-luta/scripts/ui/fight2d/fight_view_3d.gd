@@ -858,7 +858,8 @@ func _build_fighter(r: Rig2D) -> Dictionary:
 	var face_mat := _mat(Color.WHITE, 0.74)
 	face_mat.vertex_color_use_as_albedo = true
 	face_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	face_mat.metallic_specular = 0.16
+	# O traço fino da íris conserva a cor também contra a grade.
+	face_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var dark := _mat(Color(0.06, 0.05, 0.05), 0.3)
 	skin.rim_enabled = true
 	skin.rim = 0.3
@@ -997,6 +998,9 @@ static func _joint_ik(start: Vector3, hinge: Vector3, end: Vector3, arm: float, 
 	return hinge.lerp(start + axis*h + pole.normalized()*radius,0.73*weight)
 
 
+const Contact := preload("res://scripts/ui/fight2d/close_contact_3d.gd")
+
+
 func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> void:
 	var r: Rig2D = f["rig"]
 	# A camisa e as mangas usam os ossos da própria malha na entrada.
@@ -1012,9 +1016,9 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	var Uh: float = j["U"]
 	f["depth"] = zoff
 	var is_ref := r.outfit in ["ref", "polo", "suit", "ring"]
+	if body.mesh_i.material_override == body.mat:
+		f["surface"] = ArenaEffects.dress(body,r)
 	if not is_ref and not f.walking:
-		if body.mesh_i.material_override == body.mat:
-			f["surface"] = ArenaEffects.dress(body,r)
 		ArenaEffects.skin(f.surface,r,brain._fx,brain.rigs.find(r))
 	var tint := Color.WHITE.lerp(Color(1.0, 0.5, 0.45), r.flash * 0.45 * AppSettings.damage_scale())
 	body.mat.albedo_color = tint
@@ -1031,9 +1035,9 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	var hw := body.hw * lz
 	var hip := _v(j["hip"], zz)
 	var slip := float(pair.get("slip",0.0))
-	var neck := _v(j["neck"], zz + 0.526*slip)
+	var neck := _v(j["neck"],float(pair.get("neck_z",zz + 0.526*slip)))
 	var sh := _v(j["sh"], neck.z)
-	var waist_pt := _v(j.waist,zz)
+	var waist_pt := _v(j.waist,zz + 0.29*slip*float(pair.get("lean",0.0)))
 	var tf := _frame(neck - waist_pt, r.dir)
 	var lower := _frame(waist_pt - hip, r.dir)
 	var close := 1.0 - smoothstep(0.5,3.7,hip.y)
@@ -1112,6 +1116,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			el = _joint_ik(s0,el,wr,r.upper_arm*Uh*r.reach_k,r.forearm*Uh*r.reach_k)
 			if motion != null:
 				var chain := motion.arm(r, pair, sd.left(1), s0, el, wr, head)
+				Contact.arm(r,pair,near,chain,head)
 				s0 = chain[0]
 				el = chain[1]
 				wr = chain[2]
@@ -1190,6 +1195,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			toe.z = lerpf(toe.z,zz+outward*0.403,closed)
 		if motion != null:
 			var stride := motion.leg(r, pair, ld.left(1), h0, kn, an, toe)
+			if float(pair.get("closure",0.0)) > 0.001:
+				Contact.guard(r,pair,near,h0,stride)
 			kn = stride[0]
 			an = stride[1]
 			toe = stride[2]
@@ -1373,6 +1380,7 @@ func _pair_targets() -> Array:
 		targets[i].thigh = targets[1-i].lead_thigh
 		targets[i].hips = targets[1-i].pelvis
 		targets[i].foe_u = targets[1-i].joints.U
+	Contact.prepare(targets,brain.rigs,state)
 	return targets
 
 
@@ -1415,7 +1423,9 @@ func _stage_cast() -> void:
 		return
 	# Amostra os dois esqueletos antes de aplicar qualquer correção de
 	# profundidade. A transmissão e a reprise usam a mesma pose do lance.
-	var paired := _figs.size() == 2 and not brain._loc_on() and not corner and not brain._ended
+	# O replay de um desfecho ainda tem as duas poses gravadas, embora
+	# o estado ao vivo já tenha encerrado o combate.
+	var paired := _figs.size() == 2 and not brain._loc_on() and not corner and (not brain._ended or not live)
 	var contacts := _pair_targets() if paired else []
 	for i in _figs.size():
 		var fig: Dictionary = _figs[i]

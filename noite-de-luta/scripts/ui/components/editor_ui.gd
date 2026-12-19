@@ -60,8 +60,8 @@ static func banner(title: String, sub: String, tip: String) -> Control:
 	return surface
 
 
-static func org_tile(code: String, count: int, open: Callable) -> PanelContainer:
-	var name_text := Index.title(code)
+static func org_tile(code: String, count: int, open: Callable, mirror := false) -> PanelContainer:
+	var name_text := Index.title_for(code,mirror)
 	var spec: Dictionary = RealOrgs.doc().get("orgs", {}).get(name_text, {})
 	if spec.is_empty():
 		for row: Dictionary in RealOrgs.doc().get("orgs", {}).values():
@@ -69,7 +69,9 @@ static func org_tile(code: String, count: int, open: Callable) -> PanelContainer
 				spec = row
 				break
 	var logo: Texture2D = null
-	if code == "ufc" and Promotions.licensed() and ResourceLoader.exists("res://assets/brand/ufc/ufc_branco.png"):
+	if mirror:
+		logo = MirrorMarks.texture(code,"branco")
+	elif code == "ufc" and Promotions.licensed() and ResourceLoader.exists("res://assets/brand/ufc/ufc_branco.png"):
 		logo = load("res://assets/brand/ufc/ufc_branco.png")
 	elif not spec.is_empty():
 		var pair := RealOrgs.logo_on(spec, INK)
@@ -102,7 +104,7 @@ static func org_tile(code: String, count: int, open: Callable) -> PanelContainer
 	style.content_margin_top = 5
 	style.content_margin_bottom = 5
 	style.border_width_left = 4
-	style.border_color = RealOrgs.color(spec, "destaque", RED)
+	style.border_color = Color(MirrorMarks.mark(code).get("c2",RED)) if mirror else RealOrgs.color(spec, "destaque", RED)
 	cell.add_theme_stylebox_override(&"panel", style)
 	var b := cell.find_child("Tap", true, false) as Button
 	b.accessibility_name = name_text

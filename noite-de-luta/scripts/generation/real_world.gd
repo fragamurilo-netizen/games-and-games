@@ -15,6 +15,7 @@ extends RefCounted
 ## organizações nos dados do jogo quando a carreira aberta é de mundo real e devolve os inventados
 ## quando não é.
 
+const Evidence := preload("res://scripts/generation/mma_evidence.gd")
 const AthleteBook := preload("res://scripts/systems/athlete_book.gd")
 const BUNDLED := "res://data/world/mundo_real.json"
 const UFC_RANKINGS := "res://data/world/ufc_rankings.json"
@@ -56,6 +57,7 @@ static func has_user_file() -> bool:
 
 
 static func _read(path: String) -> Dictionary:
+	path = DataDB.WorldMod.path_for(path)
 	if not FileAccess.file_exists(path):
 		return {}
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
@@ -165,7 +167,7 @@ static func reset_file() -> void:
 
 ## Grava o elenco em uso num arquivo para editar fora do jogo.
 static func export_file(path: String, w: GameWorld = null) -> bool:
-	var src := FileAccess.get_file_as_string(USER if has_user_file() else BUNDLED)
+	var src := FileAccess.get_file_as_string(USER if has_user_file() else DataDB.WorldMod.path_for(BUNDLED))
 	if is_real(w) and not MirrorWorld.is_mirror(w):
 		var copy := doc().duplicate(true)
 		var rows := {}
@@ -887,7 +889,7 @@ static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rn
 	var sample := UfcSample.of(f)
 	# Sem indicação de escola, usa a evidência de golpes e finalizações.
 	# Na falta de amostra a ficha fica generalista, sem herdar a arte da vaga.
-	if not e.has("estilo") and (e.has("pfl") or e.has("org")):
+	if not e.has("estilo"):
 		f.base = _league_style(lg.get("lutas", []))
 	# "mma" genérico vira a escola que a amostra de lutas mostra, antes de montar os números.
 	_sharpen_base(f, e, sample)
@@ -911,7 +913,9 @@ static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rn
 		RealBouts.fit_record(f)
 		_temper(f, String(e.get("_traco", "")), e.has("tracos"))
 	# Cartel, escola e jeito têm de contar a mesma história. O que está escrito no arquivo fica.
-	_tune_form(f, e, RealBouts.raw(f))
+	var observed := RealBouts.raw(f)
+	Evidence.opening(f, e, lg, observed)
+	_tune_form(f, e, observed)
 	_align(f, e)
 	f.potential = maxf(f.potential, float(f.level()))
 	f.wear = f.fights() * 0.03 + float(f.record.ko_l) * 0.12
@@ -1093,7 +1097,7 @@ static func _tune_form(f: Fighter, e: Dictionary, fights: Array) -> void:
 				evidence.append("por_baixo" if detail.contains("triângulo") or detail.contains("chave de braço") else "por_cima")
 			elif fight[3] in ["KO", "TKO"]:
 				if detail.contains("no chão"):
-					evidence.append_array(["queda", "por_cima"])
+					evidence.append("por_cima")
 				elif detail.contains("joelhada") or detail.contains("cotovelada"):
 					evidence.append("clinch")
 				elif detail.contains("chute"):
@@ -1102,8 +1106,8 @@ static func _tune_form(f: Fighter, e: Dictionary, fights: Array) -> void:
 					evidence.append("maos")
 		elif fight[3] == "FIN":
 			evidence.append("def_finalizacao")
-		elif fight[3] in ["KO", "TKO"] and detail.contains("nocaute"):
-			evidence.append("def_queda" if detail.contains("no chão") else "defesa")
+		elif fight[3] in ["KO", "TKO"] and detail.contains("nocaute") and not detail.contains("no chão"):
+			evidence.append("defesa")
 		for key: String in evidence:
 			signals[key] = float(signals.get(key, 0.0)) + weight * (1.0 if fight[1] == "V" else -1.0)
 		if observed == 10:
@@ -1140,34 +1144,10 @@ static func _sharpen_base(f: Fighter, e: Dictionary, sample: Dictionary) -> void
 		f.base = next
 
 
-## Depois do cartel fechado: os números sobem na arma que a carreira mostra e descem onde ele
-## apanha. Atributo escrito no elenco não mexe. A personalidade segue o mesmo sinal, salvo traço
-## escrito ou o que a carreira da ESPN já escolheu.
+## Alinhar a escola depois de considerar as evidências. A estimativa de
+## métodos das lutas ausentes nunca volta aos atributos como se fosse observada.
 static func _align(f: Fighter, e: Dictionary) -> void:
-	var locked := {}
-	if e.get("atributos") is Dictionary:
-		for key: String in e.atributos:
-			locked[String(key)] = true
-	var wins := maxi(0, int(f.record.get("w", 0)))
-	var losses := maxi(0, int(f.record.get("l", 0)))
-	if wins >= 4:
-		var ks := float(f.record.get("ko_w", 0)) / float(wins)
-		var ss := float(f.record.get("sub_w", 0)) / float(wins)
-		var ds := float(f.record.get("dec_w", 0)) / float(wins)
-		if ks >= 0.45:
-			_bump(f, "potencia", 6.0, locked)
-			_bump(f, "maos", 3.0, locked)
-		if ss >= 0.35:
-			_bump(f, "finalizacao", 7.0, locked)
-			_bump(f, "por_baixo", 3.0, locked)
-		if ds >= 0.55 and wins + losses >= 8:
-			_bump(f, "cardio", 5.0, locked)
-			_bump(f, "qi", 4.0, locked)
-			_bump(f, "defesa", 2.0, locked)
-	if int(f.record.get("ko_l", 0)) >= 3:
-		_bump(f, "queixo", -5.0, locked)
-	if int(f.record.get("sub_l", 0)) >= 3:
-		_bump(f, "def_finalizacao", -4.0, locked)
+	var locked: Dictionary = e.get("atributos", {}) if e.get("atributos") is Dictionary else {}
 	var fam := Styles.family(f.base)
 	if fam == "agarrada":
 		var primary := "finalizacao" if f.base in ["bjj", "nogi", "luta_livre", "judo", "sambo", "combat_sambo"] else "queda"

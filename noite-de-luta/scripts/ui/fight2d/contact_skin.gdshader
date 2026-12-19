@@ -1,9 +1,14 @@
 shader_type spatial;
-render_mode diffuse_burley, specular_schlick_ggx;
+render_mode ambient_light_disabled, specular_disabled;
+#include "fight_ink.gdshaderinc"
 
 // CUSTOM0 traz a posição antes da deformação pelo esqueleto. Uma marca
 // permanece na mesma parte da pele quando o osso gira ou a câmera muda.
 uniform sampler2D detail : source_color, filter_linear_mipmap;
+uniform bool title = false;
+uniform vec4 embroidery : source_color = vec4(1.);
+uniform bool staff = false;
+uniform bool spare = false;
 uniform vec4 size_ref; // escala, altura do crânio, joelho e tornozelo
 uniform vec4 features; // órbita, largura da cabeça, nariz e boca
 uniform vec4 face_marks;
@@ -11,7 +16,7 @@ uniform vec4 body_marks; // costela, coxa, panturrilha e antebraço
 uniform vec4 sites;
 uniform vec4 flow;
 uniform vec4 wet; // suor, fase, sangue de contato, inchaço
-uniform vec4 pose; // lado próximo, perna da frente, flash e tintura das lesões
+uniform vec4 pose = vec4(1.,1.,0.,0.); // lado próximo, perna da frente, flash e tintura das lesões
 uniform vec4 pressure_at;
 uniform vec4 trace[4]; // deslocamentos de cada canal, fresco e seco
 varying vec3 rest;
@@ -60,18 +65,50 @@ float trail(vec2 uv, vec2 line, float width) {
 	return 1.-smoothstep(.4*r,r+.004,length(p));
 }
 
+// O pulso do uniforme e a coroa do campeão acompanham a coxa e
+// continuam nítidos em perspectiva. O contorno se integra ao tecido.
+vec3 patch(vec3 cloth, vec2 pt, float aa) {
+	vec2 q = abs(pt);
+	float shield = max(max(q.x+.078*pt.y-.842,-pt.y-.79),
+		max(pt.y+.586*q.x-.984,pt.y+1.829*q.x-1.729));
+	float border = 1.-smoothstep(.023,.137+aa,abs(shield));
+	float sign_d = abs(pt.y);
+	if (title) {
+		float crest = max(-.182,-.421+1.44*q.x);
+		float crown = min(crest,.28-.95*q.x);
+		sign_d = max(max(crown-pt.y,pt.y-.173),q.x+.194*pt.y-.469);
+	} else {
+		float pulse = smoothstep(-.401,-.143,pt.x)-1.89*smoothstep(-.143,.085,pt.x)+.89*smoothstep(.085,.323,pt.x);
+		sign_d = abs(pt.y+.386*pulse)-.041;
+	}
+	float symbol = (1.-smoothstep(.014,.101+aa,sign_d))*(1.-smoothstep(.593,.724+aa,q.x));
+	return mix(cloth,embroidery.rgb,clamp(max(border,symbol),0.,1.));
+}
+
 void fragment() {
-	vec4 map = texture(detail, UV);
-	vec3 base = map.rgb * COLOR.rgb;
+	vec2 seam = (UV-vec2(0.,3.))/.127;
+	float aa = clamp(.46*fwidth(seam.y),.011,.286);
+	vec4 map = texture(detail,vec2(UV.x,min(UV.y,.98)));
+	vec3 base = map.rgb*COLOR.rgb;
+	if (UV.y>1.5) {
+		base = COLOR.rgb;
+		if (abs(seam.x)<1.38 && abs(seam.y)<1.38) {
+			base = patch(base,seam,aa);
+		}
+	}
 	vec3 p = rest;
 	float scalp = p.y - size_ref.y;
 	float grain_v = grain(floor(p * 133.));
-	float noise = .955 + grain_v * .051;
-	noise += .067*sin(54.0*p.y + 2.13*sin(48.*p.x))*sin(62.*p.z - 3.371*cos(p.y*23.));
+	float noise = .956 + grain_v * .054;
+	if (!spare) {
+		noise += .067*sin(54.0*p.y + 2.13*sin(48.*p.x))*sin(62.*p.z - 3.371*cos(p.y*23.));
+	}
 	float bruise = 0.;
 	float stain = 0.;
 	float fresh = 0.;
 	float skin = 1.;
+	float hair = 1.-smoothstep(.24,.52,COLOR.a);
+	float flesh = smoothstep(.716,.935,COLOR.a);
 	if (scalp > -.54) {
 		vec2 q = vec2(p.z*pose.x/features.y, scalp);
 		// A órbita, o nariz e o lábio têm alturas próprias.
@@ -135,7 +172,8 @@ void fragment() {
 	} else {
 		skin = 0.;
 	}
-	float pressure = clamp(bruise*noise*.917,0.,1.);
+	skin *= flesh;
+	float pressure = clamp(bruise*noise*.917,0.,1.)*flesh;
 	// A vermelhidão inicial varia com o tom da pele e a congestão
 	// evolui do centro para fora. A luz continua reagindo à pele.
 	vec3 flush = base * vec3(1.017,.526,.465) + vec3(.036,.004,.008);
@@ -150,9 +188,38 @@ void fragment() {
 	float drop = smoothstep(.71,.93,speck)*(1.-smoothstep(.017,.164,dot(bead,bead)))*humidity;
 	base *= 1. + skin*(grain_v-.5)*.031;
 	base = mix(base,vec3(1.,.882,.8),.084*max(0.,pressure_wave)*skin);
-	ALBEDO = base * mix(vec3(1.),vec3(1.,.66,.61),pose.z);
-	ROUGHNESS = max(.244,.608-.194*humidity-.133*drop-.144*fresh);
-	SPECULAR = .336+.184*humidity+.166*drop;
-	RIM = .096 + .093 * humidity;
-	RIM_TINT = .44;
+	// Lesões e tatuagens entram antes da separação em planos, para
+	// conservar o mesmo tom de luz da parte móvel que recebeu a marca.
+	float face = smoothstep(-.48,-.29,scalp)*flesh;
+	// Dois pequenos acentos acompanham o volume da face no espaço
+	// de repouso, por baixo da sobrancelha e da mandíbula.
+	float cheek_plane = smoothstep(.041,.253,p.x)*face;
+	float ridge = 1.-smoothstep(.018,.047,abs(scalp-features.x-.061));
+	float eye_field = 1.-smoothstep(.084,.141,abs(abs(p.z)-.143));
+	base *= 1.-.144*ridge*eye_field*cheek_plane;
+	float neck = (1.-smoothstep(.144,.24,abs(scalp+.473))) * smoothstep(-.085,.212,p.x)*flesh;
+	base *= 1.-.126*neck;
+	base *= mix(vec3(1.),vec3(1.,.66,.61),pose.z);
+	vec3 paint = sports_ink(base,NORMAL,VIEW,flesh,hair,0.,humidity,face);
+	// Linhas oblíquas ancoradas à malha. A frequência sai antes
+	// de tocar o limite da amostragem, evitando cintilação em movimento.
+	if (studio) {
+		float field = dot(rest,vec3(-18.7,31.5,16.87));
+		float near = 1.-smoothstep(.136,.46,fwidth(field));
+		float line = 1.-smoothstep(.025,.165,abs(fract(field)-.5));
+		float dark = 1.-smoothstep(-.42,-.046,dot(NORMAL,vec3(-.416,.765,.492)));
+		paint *= 1.-line*dark*near*.185;
+	}
+	paint += vec3(.209,.24,.278)*drop*max(0.,dot(NORMAL,vec3(-.285,.64,.65)));
+	paint += vec3(.09,.027,.012)*fresh;
+	if (staff) {
+		paint = mix(paint,vec3(dot(paint,vec3(.25,.65,.1))),.27)*vec3(.846,.867,.913);
+	}
+	// A parcela direta mantém a sombra do adversário e da grade.
+	ALBEDO = paint;
+	EMISSION = paint*.917;
+}
+
+void light() {
+	DIFFUSE_LIGHT += LIGHT_COLOR*ATTENUATION*(.139/PI)*max(dot(NORMAL,LIGHT),0.);
 }

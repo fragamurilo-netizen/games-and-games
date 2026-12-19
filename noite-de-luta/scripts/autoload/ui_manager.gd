@@ -10,6 +10,7 @@ const SCREENS := {
 	"hub": "res://scripts/ui/screens/hub_screen.gd",
 	"hub_world": "res://scripts/ui/screens/hub_world_screen.gd",
 	"team": "res://scripts/ui/screens/team_screen.gd",
+	"academias": "res://scripts/ui/screens/academies_screen.gd",
 	"talentos": "res://scripts/ui/screens/talent_screen.gd",
 	"perfis_mma": "res://scripts/ui/screens/athlete_files_screen.gd",
 	"ufc_roster": "res://scripts/ui/screens/ufc_roster_screen.gd",

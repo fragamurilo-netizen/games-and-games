@@ -21,7 +21,14 @@ const ESPN_HISTORY := "https://www.espn.com/mma/fighter/history/_/id/"
 const SHERDOG := "https://www.sherdog.com"
 ## Banco público de fichas (chave de teste do TheSportsDB). Só entra quem é de luta.
 const SPORTSDB := "https://www.thesportsdb.com/api/v1/json/3/searchplayers.php?p="
-const GROUPS := [["ufc", "UFC"], ["pfl", "PFL"], ["one", "ONE"], ["wiki", "Wiki"], ["espn", "ESPN"], ["sherdog", "Sherdog"], ["banco", "Banco"], ["web", "Web"]]
+const GROUPS := [["portrait", "Retrato"], ["leagues", "Organizações"], ["archive", "Arquivo"], ["web", "Web"]]
+const KSW := "https://www.kswmma.com/zawodnik/"
+const GLORY := "https://glorykickboxing.com/fighters/"
+const ACA := "https://www.aca-mma.com/en/fighters/"
+const SPORT_PAGES := {"ksw":KSW, "aca":ACA, "glory":GLORY}
+const SPORT_ASSETS := {"ksw":"https://www.kswmma.com/storage/", "aca":"https://www.aca-mma.com/Upload/Pictures/Fighters/",
+	"glory":"https://glory.pinkyellow.network/assets/"}
+const SPORT_NAMES := {"ksw":"KSW", "aca":"ACA", "glory":"GLORY"}
 ## 3.45: Wikidata (foto do verbete em qualquer língua, pela propriedade P18) e busca de imagens
 ## da web (Bing, filtro de retrato). A da web aceita qualquer site, então vem por último na fila.
 const WIKIDATA := "https://www.wikidata.org/w/api.php?"
@@ -48,6 +55,9 @@ static func slugs(key: String, suggested: String, source := "ufc") -> Array[Stri
 static func page(source: String, slug: String) -> String:
 	if slug.is_empty() or slug != RealPhotos.slug(slug, ""):
 		return ""
+	if SPORT_PAGES.has(source):
+		var route := RealPhotos.aca_page(slug) if source == "aca" else slug
+		return String(SPORT_PAGES[source]) + route if route != "" else ""
 	match source:
 		"ufc": return UFC + slug
 		"pfl": return PFL + slug
@@ -77,6 +87,9 @@ static func allowed(url: String, image: bool) -> bool:
 	if not _safe(url):
 		return false
 	if not image:
+		for root: String in SPORT_PAGES.values():
+			if url.begins_with(root):
+				return RegEx.create_from_string("^[a-zA-Z0-9_-]{2,115}/?$").search(url.trim_prefix(root)) != null
 		for root: String in [UFC, PFL, ONE, "https://www.ufc.com/athlete/", "https://ufc.com/athlete/", "https://pflmma.com/fighter/", WIKI, COMMONS,
 				ESPN, ESPN_ATHLETE, ESPN_HISTORY, SHERDOG + "/stats/fightfinder?", SHERDOG + "/fighter/", SPORTSDB, WIKIDATA, BING]:
 			if url.begins_with(root):
@@ -89,6 +102,16 @@ static func allowed(url: String, image: bool) -> bool:
 	for word: String in ["logo", "placeholder", "default-", "_default", "comingsoon", "no_image", "no-profile", "montagem", "silhouette"]:
 		if path.contains(word):
 			return false
+	for sport: String in SPORT_ASSETS:
+		var root := String(SPORT_ASSETS[sport])
+		if not url.begins_with(root):
+			continue
+		var file := url.trim_prefix(root)
+		if sport == "ksw":
+			return RegEx.create_from_string("^[0-9]{4}-[0-9]{2}/[0-9]+-[A-Za-z0-9_.-]+$").search(file) != null
+		if sport == "aca":
+			return RegEx.create_from_string("^[0-9a-fA-F]{32}_[A-Za-z0-9]+_[0-9]+x[0-9]+[.](png|jpg|webp)$").search(file) != null
+		return RegEx.create_from_string("^(fighters/[a-zA-Z0-9_-]+/)?[a-zA-Z0-9_.-]+$").search(file) != null
 	if host in HOSTS:
 		var local := path.trim_prefix("https://" + host)
 		return local.begins_with("/images/") or local.begins_with("/styles/") or local.begins_with("/s3/files/")
@@ -153,6 +176,11 @@ static func _add(items: Array, url: String, source: String, kind: String, link: 
 
 static func official(key: String, source: String, slug: String) -> Array:
 	var out := []
+	if source == "espn":
+		var id := RealPhotos.sports_id(key)
+		if id != "":
+			_add(out, ESPN_HEADSHOTS + id + ".png", "espn", "portrait", "https://www.espn.com/mma/fighter/_/id/" + id, "ESPN")
+		return out
 	if source != "" and source == RealPhotos.official_source(key):
 		var profile := RealPhotos.page_slug(key, source)
 		var credit := "ONE Championship" if source == "one" else source.to_upper()
@@ -612,3 +640,63 @@ static func clip_url(text: String) -> String:
 		if inner.begins_with("https://"):
 			text = inner
 	return text if allowed_web(text) else ""
+
+
+## Consulta dedicada a retratos fixos. Exige o nome completo na ficha
+## e no retrato, e rejeita promoções, fotos de fundo e outros atletas.
+static func sports(source: String, html: String, key: String, link: String) -> Array:
+	var out := []
+	if not SPORT_PAGES.has(source) or key == "" or link.is_empty() or RealPhotos.HOMONYMS.has(key) or link != page(source,key):
+		return out
+	var title := _plain(_match(html,"(?is)<title[^>]*>(.*?)</title>"))
+	var heading := _plain(_match(html,"(?is)<h1[^>]*>(.*?)</h1>"))
+	if source == "ksw":
+		heading = title.get_slice("|",0).strip_edges()
+	if RealPhotos.slug(_without_nick(heading),"") != key:
+		return out
+	if source == "aca":
+		for meta in RegEx.create_from_string("(?i)<meta[^>]+>").search_all(html):
+			if _attr(meta.get_string(), "property") == "og:image":
+				var image := _attr(meta.get_string(), "content").replace("/en/Upload/","/Upload/")
+				if image.begins_with(SPORT_ASSETS.aca):
+					_add(out, image, source, "portrait", link, SPORT_NAMES[source])
+				break
+		return out
+	for m in RegEx.create_from_string("(?i)<img[^>]+>").search_all(html):
+		var tag := m.get_string()
+		if RealPhotos.slug(_without_nick(_attr(tag,"alt")),"") != key:
+			continue
+		var classes := _attr(tag,"class").split(" ")
+		var url := _attr(tag,"src")
+		if source == "ksw":
+			if "fighter-photo" not in classes and "fighter-photo-lg" not in classes:
+				continue
+			if url.begins_with("/storage/"):
+				url = "https://www.kswmma.com" + url
+		elif "front" not in classes or "flag" in url or "spotlight" in url or int(_attr(tag,"width")) < 240:
+			continue
+		if url.begins_with(SPORT_ASSETS[source]):
+			_add(out, url, source, "portrait", link, SPORT_NAMES[source])
+	return out
+
+
+static func selections(group: String, key: String) -> Array:
+	if group == "archive":
+		return ["sherdog","wiki","banco"]
+	if group == "leagues":
+		var sources := ["ksw","aca","glory","one","pfl","ufc"]
+		var home := RealPhotos.sports_league(key)
+		if home in sources:
+			sources.erase(home)
+			sources.push_front(home)
+		return sources
+	if RealPhotos.HOMONYMS.has(key):
+		return ["ufc"]
+	var home := RealPhotos.official_source(key)
+	if home == "":
+		home = RealPhotos.sports_league(key)
+	var candidates := ["espn","ufc","pfl","one"]
+	if home != "" and (SPORT_PAGES.has(home) or home in candidates):
+		candidates.erase(home)
+		candidates.push_front(home)
+	return candidates

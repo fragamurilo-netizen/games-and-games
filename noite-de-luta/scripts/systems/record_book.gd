@@ -41,8 +41,8 @@ static var _memo_on := false
 static func doc() -> Dictionary:
 	if _doc.is_empty():
 		var raw: Variant = null
-		if FileAccess.file_exists(PATH):
-			raw = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+		if FileAccess.file_exists(DataDB.WorldMod.path_for(PATH)):
+			raw = JSON.parse_string(FileAccess.get_file_as_string(DataDB.WorldMod.path_for(PATH)))
 		_doc = raw if raw is Dictionary else {"recordes": []}
 	return _doc
 

@@ -1,4 +1,5 @@
 extends BaseScreen
+const Routes := preload("res://scripts/ui/components/archive_routes.gd")
 ## A publicação pode ser consultada até no menu inicial. Nenhuma ficha publicada
 ## usa id da carreira. O retorno de uma ficha preserva filtros e posição de leitura.
 const PublicPortrait := preload("res://scripts/ui/components/public_portrait.gd")
@@ -27,7 +28,7 @@ var hits: Array = []
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	show_nav = false
-	career = MirrorWorld.is_mirror(world()) or (p.get("career", false) and world() != null)
+	career = world() != null and (p.get("career", false) or (RealWorld.is_real(world()) and not p.has("key") and not p.has("date")))
 	show_nav = career and not p.has("key")
 	cards = RosterKit.cards_on()
 	div = String(p.get("div",""))
@@ -60,20 +61,20 @@ func refresh() -> void:
 		div = ""
 	screen_subtitle = (Promotions.top_short() + "  /  " + GameWorld.week_short(world().week)) if career else "Fichas de " + book.dates.profiles
 	if params.has("key") and book.rows.has(params.key):
+		if Routes.redirect(self, Routes.published_fighter(world(), book.rows[params.key])):
+			return
 		screen_title = I18n.t("Perfil UFC")
 		UIManager.refresh_chrome()
 		_profile(c, book.rows[params.key])
 		return
 	UIManager.refresh_chrome()
 	if not MirrorWorld.is_mirror(world()):
-		c.add_child(UIKit.button("Editar o Mundo Real", "GhostButton", UIManager.push.bind("world_editor", {"org":"ufc"}), "users"))
-	if params.get("career", false) and not MirrorWorld.is_mirror(world()):
-		c.add_child(UIKit.segment([["game",I18n.t("Carreira")], ["real",I18n.t("UFC real")]], "game" if career else "real", _source))
+		c.add_child(UIKit.button("Editar elenco", "GhostButton", UIManager.push.bind("world_editor", {"org":"ufc"}), "users"))
 	if career:
 		var caption := I18n.t("Mercado do UFC") if Promotions.expanded(world()) else I18n.t("Buscar talentos")
 		c.add_child(UIKit.button(caption, "GhostButton", UIManager.push.bind("talentos", {"div":div,"ufc":true}), "search"))
 	else:
-		c.add_child(UIKit.button(I18n.t("Perfis reais") + "    ·    UFC   /   PFL   /   ONE", "GhostButton", UIManager.push.bind("perfis_mma"), "users"))
+		c.add_child(UIKit.button(I18n.t("Atletas") + "    ·    UFC   /   PFL   /   ONE", "GhostButton", UIManager.push.bind("perfis_mma"), "users"))
 	var pool_label := I18n.t("Contratos") if book.contracts else I18n.t("Elegíveis")
 	var sections := [["all",pool_label if career else I18n.t("Ativos")], ["top",I18n.t("Top 15")], ["champs",I18n.t("Campeões")], ["p4p",I18n.t("Peso por peso")]]
 	if career:
@@ -131,7 +132,7 @@ func refresh() -> void:
 		bar.add_child(sort)
 	elif view == "champs":
 		bar.add_child(UIKit.icon_button("list" if cards else "card", _toggle_cards, I18n.t("Alternar lista e cards")))
-	bar.add_child(UIKit.icon_button("info", _about, I18n.t("Origem dos dados")))
+	bar.add_child(UIKit.icon_button("info", _about, I18n.t("Entender o elenco")))
 	filters.add_child(bar)
 	_redraw()
 
@@ -204,21 +205,15 @@ func _about() -> void:
 		var rule := I18n.t("A lista acompanha os contratos com o UFC na sua carreira.") if book.contracts else I18n.t("O presidente pode escalar campeões e atletas elegíveis da divisão.")
 		UIManager.info(I18n.t("Elenco da carreira"), rule + " " + I18n.t("As posições seguem o ranking da simulação. A aba Para marcar inclui quem estará livre nas próximas nove semanas. Lesões e suspensões aparecem no departamento médico."))
 		return
-	var v := UIKit.vbox(14)
-	v.add_child(UIKit.section_header(I18n.t("UFC real")))
-	v.add_child(UIKit.label(I18n.t("%d fichas consultadas em %s. Este recorte inclui atletas da base do jogo e nomes dos próximos cards. Pode faltar gente. Novos contratos e mudanças posteriores não entram automaticamente.") % [book.rows.size(), book.dates.profiles], "Body", true))
-	v.add_child(UIKit.label(I18n.t("Ativos segue a categoria do perfil do UFC. O Top 15 segue cada lista publicada, inclusive empates e atletas em outra categoria."), "Small", true))
-	v.add_child(UIKit.kv(I18n.t("Voto da mídia"), book.dates.media))
-	v.add_child(UIKit.kv(I18n.t("Ranking Meta"), book.dates.meta))
-	v.add_child(UIKit.label(I18n.t("O UFC informa o cartel. Os quadradinhos mostram as últimas lutas, com a mais recente à direita: V verde é vitória, D vermelho é derrota e E cinza é empate. País, apelido e estilo usam a base do jogo. Os retratos são ilustrados ou fotos salvas no aparelho."), "Small", true))
-	v.add_child(UIKit.button(I18n.t("Rankings em UFC.com.br"), "GhostButton", _link.bind("rankings")))
-	v.add_child(UIKit.button(I18n.t("Fechar"), "TextButton", UIManager.close_modal))
-	UIManager.show_modal(v, true)
+	UIManager.info(I18n.t("Elenco"), I18n.t("Use a categoria para filtrar os atletas ou busque por nome, apelido ou país. A sequência de resultados começa pela luta mais antiga."))
 
 
-func _link(path: String) -> void:
-	if OS.shell_open("https://www.ufc.com.br/" + path) != OK:
-		UIManager.toast(I18n.t("Não foi possível abrir o site do UFC."))
+func _event_date(day: String) -> void:
+	if view == "next":
+		event_date = "" if day == event_date else day
+		_change()
+	else:
+		UIManager.push("ufc_roster", {"date":day})
 
 
 func _redraw() -> void:
@@ -268,8 +263,9 @@ func _redraw() -> void:
 
 
 func _open(r: Dictionary) -> void:
-	if career:
-		UIManager.push("fighter", {"id":int(r.key)})
+	var owner := world().fighter(int(r.key)) if career else Routes.published_fighter(world(),r)
+	if owner != null:
+		UIManager.push("fighter", {"id":owner.id})
 	else:
 		UIManager.push("ufc_roster", {"key":r.key, "book":book})
 
@@ -474,13 +470,13 @@ func _profile(c: VBoxContainer, r: Dictionary) -> void:
 	if r.nickname != "":
 		c.add_child(_text("“%s”" % r.nickname, 26, GOLD, true))
 	if r.entry.is_empty():
-		c.add_child(UIKit.label(I18n.t("Somente no catálogo do UFC real."), "Small", true))
+		c.add_child(UIKit.label(I18n.t("Atleta do UFC"), "Small", true))
 	if r.bio.has("cartel_divergente"):
 		c.add_child(UIKit.label(I18n.t("O cartel e os resultados publicados divergem."), "Small", true))
 	if r.country != "":
 		c.add_child(UIKit.kv(I18n.t("País"),r.country))
 	if r.record != "":
-		c.add_child(UIKit.kv(I18n.t("Cartel informado pelo UFC"),r.record))
+		c.add_child(UIKit.kv(I18n.t("Cartel"),r.record))
 	for kind: String in ["media","meta","p4p"]:
 		for weight: String in r[kind]:
 			var pos := int(r[kind][weight].rank)
@@ -491,7 +487,7 @@ func _profile(c: VBoxContainer, r: Dictionary) -> void:
 	if r.schedule != "":
 		c.add_child(UIKit.section_header(_fight_type(r.bio.proxima)))
 		var pair: Array = book.upcoming[r.fight]
-		var event_link := _link.bind("event/" + String(r.bio.proxima.evento))
+		var event_link := _event_date.bind(r.schedule)
 		c.add_child(UIKit.menu_row("glove", r.bio.proxima.luta, Directory.stamp(r.schedule), event_link))
 		for key: String in pair:
 			if key != r.key:
@@ -516,9 +512,9 @@ func _profile(c: VBoxContainer, r: Dictionary) -> void:
 			c.add_child(UIKit.margin(h,6,5,6,5))
 	var e: Dictionary = r.entry if not r.entry.is_empty() else r.bio
 	if e.has("altura") or e.has("envergadura") or e.has("estilo") or e.has("idade"):
-		c.add_child(UIKit.section_header(I18n.t("Dados do jogo") if not r.entry.is_empty() else I18n.t("Ficha do UFC")))
+		c.add_child(UIKit.section_header(I18n.t("Características") if not r.entry.is_empty() else I18n.t("Ficha do UFC")))
 	if e.has("idade") and int(e.idade) > 0:
-		c.add_child(UIKit.kv("Idade na publicação","%d anos" % int(e.idade)))
+		c.add_child(UIKit.kv("Idade","%d anos" % int(e.idade)))
 	for item: Array in [["altura","Altura"],["envergadura","Envergadura"]]:
 		if float(e.get(item[0],0)) > 0:
 			c.add_child(UIKit.kv(item[1], "%d cm" % roundi(float(e[item[0]]))))
@@ -528,13 +524,10 @@ func _profile(c: VBoxContainer, r: Dictionary) -> void:
 		c.add_child(UIKit.kv(I18n.t("Base"),"Canhota" if e.canhoto else "Destra"))
 	if e.get("academia","") != "":
 		c.add_child(UIKit.kv(I18n.t("Equipe"), e.academia))
-	if r.bio.has("ufc"):
-		c.add_child(UIKit.button(I18n.t("Ficha em UFC.com.br"), "GhostButton", _link.bind("athlete/" + String(r.bio.ufc))))
-	c.add_child(UIKit.button(I18n.t("Sobre os dados"), "TextButton", _about))
 
 
 func _peer(r: Dictionary) -> void:
-	UIManager.replace("ufc_roster", {"key":r.key, "book":book})
+	_open(r)
 
 
 func _tile(r: Dictionary) -> Control:
@@ -607,7 +600,7 @@ func _agenda() -> void:
 		if i == 0 or fights[i-1][0].schedule != a.schedule:
 			var event := String(a.bio.proxima.evento)
 			var label := event.replace("-", " ").to_upper() if event.trim_prefix("ufc-").is_valid_int() else "Fight Night"
-			list.add_child(UIKit.button("%s   /   %s" % [label,Directory.stamp(a.schedule)], "InkButton",_link.bind("event/" + event)))
+			list.add_child(UIKit.button("%s   /   %s" % [label,Directory.stamp(a.schedule)], "InkButton",_event_date.bind(a.schedule)))
 		var group := UIKit.vbox(2)
 		var fight: Dictionary = a.bio.proxima
 		var note := Matchmaker.division_title(a.div)

@@ -4,13 +4,14 @@ extends RefCounted
 ## nome (data/names/names.json) e o mundo do MMA (data/world/mma.json: categorias, ligas,
 ## estilos, apelidos, nomes de equipes).
 
+const WorldMod := preload("res://scripts/core/world_mod.gd")
 static var _nations: Dictionary = {}
 static var _names: Dictionary = {}
 static var _mma: Dictionary = {}
 
 
 static func _load(path: String) -> Dictionary:
-	var f := FileAccess.open(path, FileAccess.READ)
+	var f := FileAccess.open(WorldMod.path_for(path), FileAccess.READ)
 	if f == null:
 		push_error("não abriu " + path)
 		return {}

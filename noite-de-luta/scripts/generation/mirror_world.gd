@@ -43,6 +43,9 @@ static func _load() -> void:
 		var last := src.rsplit(" ", true, 1)[-1]
 		if last.length() >= 3 and not _last.has(last):
 			_last[last] = target.rsplit(" ", true, 1)[-1]
+	# Também nas equipes pequenas que só aparecem em uma ficha.
+	for card: Dictionary in preload("res://scripts/systems/real_gyms.gd").directory().values():
+		_book.academias[card.name] = card.mirror
 	for src: String in _book.academias:
 		_index(src, String(_book.academias[src]))
 	for target: String in _book.homonimos.values():

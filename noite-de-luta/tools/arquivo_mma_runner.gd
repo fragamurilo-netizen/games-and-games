@@ -117,6 +117,12 @@ func _ready() -> void:
 	var rows := Archive.index(w)
 	_check(rows.size() > 4600 and rows.any(func(r: Dictionary) -> bool: return r.get("free", false)), "arquivo e atletas sem contrato")
 	_check(rows.filter(func(r: Dictionary) -> bool: return r.name == sonnen.name).size() == 1, "Sonnen sem duplicata")
+	if not mirror:
+		var alex := History.fighter_of(w, "pereira")
+		var entries := rows.filter(func(row): return row.name == "Alex Pereira")
+		_check(entries.size() == 1 and Archive.fighter(w, entries[0].key) == alex, "Alex Pereira sem segunda ficha")
+		_check(Routes.catalog_fighter(w, "alex-pereira") == alex, "ID histórico de Pereira")
+		_check(Routes.published_fighter(w, {"key":"alex-pereira","entry":{"ufcstats":"e5549c82bfb5582d"}}) == alex, "ID de Pereira no elenco")
 	var missing := Archive.from_history(w, chael, {"opp":-1,"opp_name":anderson.display_name(),"week":-15,"res":"D","event":"Exibição"})
 	_check(Archive.fighter(w, missing.key) == null, "homônimo sem vínculo preservado")
 	_check(Archive.toggle(w, missing) and Archive.toggle(w, sonnen), "segue nome avulso e lenda")
@@ -148,6 +154,7 @@ func _ready() -> void:
 	await _check_width("adversario")
 	UIManager.push("real_catalog", {"archive":sonnen})
 	await _frames()
+	_check(UIManager.current().screen_name == "fighter" and int(UIManager.current().params.id) == chael.id, "atalho de arquivo usa ficha de carreira")
 	await _check_width("ficha")
 	_no_sources("arquivo")
 	if mirror:

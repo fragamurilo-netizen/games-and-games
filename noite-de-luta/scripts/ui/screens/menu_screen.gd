@@ -81,6 +81,14 @@ func _gallery() -> Control:
 	stage.clip_contents = true
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(stage)
+	if not AppSettings.world_real:
+		var duo := _faceoff(142)
+		stage.add_child(duo)
+		duo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var brand := BrandLogo.new(98, 112, true)
+		stage.add_child(brand)
+		brand.position = Vector2(14,4)
+		return v
 	var bar := UIKit.hbox(4)
 	var indicators := Control.new()
 	indicators.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -310,14 +318,14 @@ func _actions() -> VBoxContainer:
 	boxing.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sports.add_child(boxing)
 	if not has_save and Promotions.licensed():
-		var roster := UIKit.button(I18n.t("Mundo Real"), "GhostButton", UIManager.push.bind("world_editor"), "users")
+		var roster := UIKit.button(I18n.t("Editor"), "GhostButton", UIManager.push.bind("world_editor"), "users")
 		roster.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sports.add_child(roster)
 	box.add_child(sports)
 	var row := UIKit.hbox(UITokens.S2)
 	var shortcuts := [["Opções", "settings", "gear"], ["Créditos", "credits", "info"]]
 	if has_save and Promotions.licensed():
-		shortcuts.push_front(["Mundo Real", "world_editor", "users"])
+		shortcuts.push_front(["Editor", "world_editor", "users"])
 	for item: Array in shortcuts:
 		var b := UIKit.button(I18n.t(String(item[0])), "GhostButton", func(): UIManager.push(String(item[1])), String(item[2]))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT

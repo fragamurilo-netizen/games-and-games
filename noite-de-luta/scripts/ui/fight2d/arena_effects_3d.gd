@@ -2,6 +2,8 @@ extends RefCounted
 ## Camada visual da luta. Recebe os dados do quadro, inclusive ao voltar no
 ## replay. Não avança relógios nem consome números aleatórios do simulador.
 const SKIN := preload("res://scripts/ui/fight2d/contact_skin.gdshader")
+const EDGE := preload("res://scripts/ui/fight2d/athlete_edge.gdshader")
+const Quality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 const WATER_LIMIT := 96
 const BLOOD_LIMIT := 38
 const FLOOR_LIMIT := 48
@@ -17,10 +19,25 @@ static func dress(body: Body3D, r: Rig2D) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = SKIN
 	mat.set_shader_parameter("detail", body.mat.albedo_texture)
+	mat.set_shader_parameter("title",r.kit_title)
+	mat.set_shader_parameter("embroidery",Wardrobe.badge_ink(r.shorts,r.kit_title))
 	var h: Vector3 = body.rest_pos[Body3D.B_HEAD]
 	mat.set_shader_parameter("size_ref", Vector4(body.H, h.y/body.H, -r.thigh_length, -r.thigh_length-r.shin_length))
 	var mouth := clampf(float(r.face.get("mouth_y",0.575))*0.494,0.266,0.314)
 	mat.set_shader_parameter("features",Vector4(body.eyes,body.skull,body.nose.y,-mouth))
+	# Sem passagem adicional para aparelhos modestos. O próprio
+	# material dá contraste ao perfil também com MSAA desativado.
+	var level := Quality.current()
+	var staff := r.outfit in ["ref","polo","suit","ring"]
+	mat.set_shader_parameter("staff",staff)
+	mat.set_shader_parameter("spare",level == Quality.PERFORMANCE or staff)
+	if not staff and (level >= Quality.HIGH or (body.studio and not OS.has_feature("mobile") and AppSettings.fight_quality == Quality.AUTO)):
+		var ink := ShaderMaterial.new()
+		ink.shader = EDGE
+		ink.set_shader_parameter("stroke",1.29 if body.studio else 1.09)
+		mat.next_pass = ink
+		mat.set_shader_parameter("outline_pass",true)
+	mat.set_shader_parameter("studio",body.studio)
 	body.mesh_i.material_override = mat
 	body.mesh_i.layers = 2
 	return mat

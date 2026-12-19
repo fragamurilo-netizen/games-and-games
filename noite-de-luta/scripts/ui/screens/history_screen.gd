@@ -25,8 +25,7 @@ func refresh() -> void:
 	var c := reset()
 	if RealWorld.is_real(w):
 		c.add_child(UIKit.menu_row("user", I18n.t("Histórico de lutas"), I18n.t("Buscar atletas, aposentados e adversários"), UIManager.push.bind("real_catalog", {"section":"history"})))
-		if not MirrorWorld.is_mirror(w):
-			c.add_child(UIKit.menu_row("book", "Arquivo do MMA e academias", "Aposentados, vínculos, fontes e cobertura", UIManager.push.bind("real_catalog")))
+		c.add_child(UIKit.menu_row("team", I18n.t("Academias"), I18n.t("Equipes e atletas"), UIManager.push.bind("academias")))
 	c.add_child(UIKit.segment([["campeoes", "Campeões"], ["eras", "Eras"], ["lendas", "Lendas"], ["lutas", "Lutas"]], _tab, func(k: String):
 		_tab = k
 		refresh()

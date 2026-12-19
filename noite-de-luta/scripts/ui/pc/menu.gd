@@ -36,7 +36,7 @@ func on_show() -> void:
 
 func refresh() -> void:
 	for key: String in _covers:
-		if key != Kit.BOXING:
+		if key != Kit.BOXING and not key.begins_with("mirror/"):
 			DesktopPhoto.apply_filter(_covers[key])
 			_covers[key].queue_redraw()
 	if not GameManager.has_career():
@@ -71,9 +71,9 @@ func refresh() -> void:
 	_item(column, I18n.t("Nova carreira") if saved else I18n.t("Carreira MMA"), I18n.t("Comande uma equipe ou presida uma organização."), _new)
 	_item(column, I18n.t("Boxe"), I18n.t("Assuma o córner de um boxeador."), UIManager.push.bind("boxing"), Kit.BOXING)
 	if Promotions.licensed():
-		_item(column, I18n.t("Mundo real"), I18n.t("Edite atletas, equipes e organizações."), UIManager.push.bind("world_editor"), Kit.KAYLA)
+		_item(column, I18n.t("Editor"), I18n.t("Edite atletas, equipes e organizações."), UIManager.push.bind("world_editor"), Kit.KAYLA)
 	_item(column, I18n.t("Opções"), I18n.t("Ajuste a tela, o som e os controles."), UIManager.push.bind("settings"), Kit.ILIA)
-	_item(column, I18n.t("Créditos"), I18n.t("Equipe, licenças e fontes."), UIManager.push.bind("credits"), Kit.BELTS)
+	_item(column, I18n.t("Créditos"), I18n.t("Equipe e licenças."), UIManager.push.bind("credits"), Kit.BELTS)
 	_item(column, I18n.t("Sair"), I18n.t("Fechar o jogo e voltar à área de trabalho."), _exit_game)
 	column.add_child(UIKit.gap(10))
 	column.add_child(_tip)
@@ -137,6 +137,8 @@ func _item(column: VBoxContainer, title: String, detail: String, cb: Callable, p
 
 
 func _set_cover(path: String) -> void:
+	if not AppSettings.world_real and path != Kit.BOXING:
+		path = "mirror/" + path
 	if _art == path:
 		return
 	if _covers.has(_art):
@@ -149,14 +151,28 @@ func _set_cover(path: String) -> void:
 	_covers[path] = cover
 	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	if path == Kit.BOXING:
+	if path.begins_with("mirror/"):
+		var league := "one" if path.ends_with(Kit.KAYLA) else ("pfl" if path.ends_with(Kit.ILIA) else "ufc")
+		MenuArt.photo(cover, MenuArt.ARENA if league == "ufc" else MenuArt.FACEOFF, Color(0.58,0.62,0.72))
+		Kit.gradient(cover, Color("#07090C"), Color("#07090C00"))
+		var emblem := TextureRect.new()
+		emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		emblem.texture = MirrorMarks.texture(league)
+		emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cover.add_child(emblem)
+		emblem.set_anchor_and_offset(SIDE_LEFT,0.54,0)
+		emblem.set_anchor_and_offset(SIDE_RIGHT,0.91,0)
+		emblem.set_anchor_and_offset(SIDE_TOP,0.22,0)
+		emblem.set_anchor_and_offset(SIDE_BOTTOM,0.67,0)
+	elif path == Kit.BOXING:
 		cover.draw.connect(BoxingCover.draw.bind(cover))
 		Kit.gradient(cover, Color("#07090CC0"), Color("#07090C00"))
 	else:
 		DesktopPhoto.apply_filter(cover)
 		cover.draw.connect(DesktopPhoto.draw.bind(cover, path))
 	_background.add_child(cover)
-	if path != Kit.BOXING:
+	if path != Kit.BOXING and not path.begins_with("mirror/"):
 		_credit(cover, path)
 
 

@@ -15,12 +15,12 @@ Toque no nome de um adversário para abrir a ficha dele. A navegação também f
 | Outras ligas | 796 fichas de origem ESPN ou Sherdog com 10.638 resultados |
 | Ligas históricas | 61 menções de campeões em seis organizações, com links para cada atleta |
 
-Essas contagens se sobrepõem. Uma luta pode aparecer nos dois cartéis. O editor reúne 7.883 referências de consulta com chaves distintas. Referências distintas podem pertencer à mesma pessoa quando as fontes têm grafias ou identificadores incompatíveis.
+Essas contagens se sobrepõem. Uma luta pode aparecer nos dois cartéis. A pesquisa sem carreira reúne 7.888 referências com chaves distintas, incluindo cinco fichas adicionais do catálogo editorial. Referências distintas podem pertencer à mesma pessoa quando as fontes têm grafias ou identificadores incompatíveis.
 
 - [Anderson Silva](https://www.sherdog.com/fighter/Anderson-Silva-1356) tem 34 vitórias, 11 derrotas e 1 resultado sem efeito. O [perfil da promoção](https://www.ufc.com/athlete/anderson-silva) registra inatividade. O catálogo conserva a distinção entre esse status e uma aposentadoria confirmada.
 - [Chael Sonnen](https://www.sherdog.com/fighter/Chael-Sonnen-4112) tem 31 vitórias, 17 derrotas e 1 empate. A ficha inclui sua aposentadoria do MMA em 2019.
 - Os dois encontros pelo cinturão dos médios ficam disponíveis nos dois sentidos. O UFC 117 terminou por finalização no quinto round. O UFC 148 terminou por nocaute técnico no segundo.
-- As fontes, datas de conferência e ligações do catálogo ficam em `tools/catalogo_real/revisados.json`. As páginas de resultados de cada veterano podem ser abertas na ficha do arquivo pelo link do Sherdog.
+- As fontes, datas de conferência e ligações do catálogo ficam em `tools/catalogo_real/revisados.json`. O jogo reúne os marcos da trajetória e as passagens por academias na aba Carreira. URLs e notas da revisão ficam fora da ficha.
 
 Os históricos de adversários avulsos mostram somente o que foi localizado. O cartel completo de alguém não pode ser inferido a partir das lutas dos outros. Uma luta antiga de Gleison Tibau e três súmulas das outras ligas não identificam o adversário na base usada. Cada confronto continua acessível em sua própria ficha. Oito perfis têm divergência de nascimento entre as fontes. A ligação exige confronto, nome e ID revisado, e a ficha do arquivo omite a data conflitante. Desclassificações mantêm o motivo na luta individual e entram na terceira coluna do resumo de métodos da carreira.
 
@@ -29,7 +29,7 @@ Os históricos de adversários avulsos mostram somente o que foi localizado. O c
 Os IDs esportivos separam as fontes. Cada perfil consultado abre o lutador da carreira quando a ligação está disponível. Uma visita ao arquivo não cria um competidor, não altera o sorteio da semana e não muda o contrato. Os atletas que voltaram ao elenco usam o cadastro ativo. Um adversário sem identificação suficiente recebe uma referência do confronto baseada no atleta, no adversário, na data e no evento.
 
 - Na carreira, os atletas do mundo usam os favoritos existentes. As fichas externas ficam em `w.lore.archive_follow` no mesmo save. Saves antigos sem a chave continuam válidos. Os cartéis já salvos permanecem intactos.
-- Fora da carreira, os acompanhamentos ficam em `user://arquivo_mma_favoritos.json`. O conteúdo do arquivo histórico é local. Só a abertura de um link externo exige acesso à rede.
+- Fora da carreira, os acompanhamentos ficam em `user://arquivo_mma_favoritos.json`. O conteúdo do arquivo histórico é local. A consulta ao histórico funciona offline.
 - No mundo espelhado, os nomes, as organizações e os eventos seguem o mapa da carreira. O diretório omite URLs, fotos e o catálogo factual. Os vínculos esportivos continuam pelos IDs internos.
 - Os resultados da atividade simulada são preservados. Nas lutas antigas reconstruídas, a ficha do adversário pertence àquela carreira. Os perfis completos do arquivo substituem a reconstrução das lendas cobertas.
 

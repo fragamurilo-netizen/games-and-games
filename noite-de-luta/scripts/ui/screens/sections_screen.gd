@@ -184,6 +184,15 @@ func _directions(q: String) -> void:
 	if not orgs.is_empty():
 		_results.add_child(UIKit.section_header(I18n.t("Organizações")))
 		_results.add_child(UIKit.menu_group(orgs))
+	var clubs := []
+	for t: Team in w.teams.values():
+		if t.kind == "academia" and (" " + search_key(t.name)).contains(" " + q):
+			clubs.append(UIKit.menu_row("team", t.name, t.city, UIManager.push.bind("academias", {"gym":t.name})))
+			if clubs.size() >= 4:
+				break
+	if not clubs.is_empty():
+		_results.add_child(UIKit.section_header("Academias"))
+		_results.add_child(UIKit.menu_group(clubs))
 	var links := _links.filter(func(it: Array) -> bool:
 		return (" " + search_key(String(it[1]))).contains(" " + q))
 	if "peso por peso".begins_with(q) or "pound for pound".begins_with(q) or q == "p4p":
@@ -292,7 +301,7 @@ func _build_sections(w: GameWorld) -> void:
 		["mail", I18n.t("Caixa de entrada"), _go.bind("inbox"), box, pend],
 		["user", I18n.t("Assistente"), _go.bind("assistant"), I18n.t("Agenda e montagem de cards") if pres else I18n.t("Delegar tarefas")],
 		["star", I18n.t("Temporada"), _go.bind("season"), I18n.t("Metas e conquistas")],
-		["palette", I18n.t("Editor de carreira"), _go.bind("career_editor")],
+		["palette", I18n.t("Editor"), _go.bind("career_editor")],
 	]
 	if pres:
 		mine.append(["play", I18n.t("Transmissão"), _go.bind("tv"), I18n.t("Contrato de TV e audiência")])
@@ -302,6 +311,7 @@ func _build_sections(w: GameWorld) -> void:
 		mine.append(["money", I18n.t("Negócios"), _go.bind("business"), I18n.t("Alunos, turmas, loja e patrocínio")])
 	var league := [
 		["chart", I18n.t("Rankings"), UIManager.switch_area.bind("rankings"), I18n.t("Categorias e peso por peso")],
+		["team", "Academias", _go.bind("academias"), "Equipes, elencos e próximos combates"],
 		["globe", "Circuito mundial", _go.bind("circuito"), "Cards, chaves e disputas de cinturão"],
 		["news", I18n.t("Combate"), _go.bind("combate"), I18n.t("Capa, notícias, matérias e peso por peso")],
 		["play", "CagePulse TV", _go.bind("highlights"), I18n.t("Melhores momentos, eventos e especiais")],
@@ -318,7 +328,7 @@ func _build_sections(w: GameWorld) -> void:
 	if MirrorWorld.is_mirror(w):
 		league.push_front(["users", "Elenco da AFC", UIManager.push.bind("ufc_roster", {"career":true}), "Contratos, ranking e agenda"])
 	elif w.plays_ufc() or (Promotions.licensed() and Promotions.ready(w)):
-		league.push_front(["users", "Editar o Mundo Real", UIManager.push.bind("world_editor"), "Elencos, ligas e arquivo"])
+		league.push_front(["users", "Elenco do UFC", UIManager.push.bind("ufc_roster", {"career":true}), "Contratos, ranking e agenda"])
 	league.push_front(["search", I18n.t("Buscar talentos"), UIManager.push.bind("talentos"), I18n.t("Viagens, observações e atletas em alta")])
 	_below.add_child(_group(I18n.t("Organização") if pres else I18n.t("Sua academia"), mine, MenuArt.ARENA if pres else MenuArt.GYM))
 	_below.add_child(_group(I18n.t("A liga"), league, MenuArt.FACEOFF if pres else MenuArt.ARENA))

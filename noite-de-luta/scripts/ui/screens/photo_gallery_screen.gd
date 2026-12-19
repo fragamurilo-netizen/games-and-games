@@ -13,12 +13,11 @@ var _fighter: Fighter
 var _wanted := {}
 var _name := ""
 var _hint := ""
-var _source := "ufc"
+var _source := "portrait"
 var _field: LineEdit
 var _panels: VBoxContainer
 var _matches: VBoxContainer
 var _batch: VBoxContainer
-var _auto := true
 var _job: Job
 var _items := []
 var _choice := 0
@@ -66,9 +65,7 @@ func _set_target(input: String) -> void:
 	_name = input.strip_edges().left(96)
 	var key := RealPhotos.slug(_name, "")
 	_hint = String(_wanted[key][2]) if _wanted.has(key) else ""
-	_source = RealPhotos.official_source(key)
-	if _source.is_empty():
-		_source = "ufc"
+	_source = "portrait"
 
 
 func on_hide() -> void:
@@ -101,13 +98,12 @@ func refresh() -> void:
 	_matches = UIKit.vbox(UITokens.S1)
 	c.add_child(_matches)
 	c.add_child(UIKit.segment(Catalog.GROUPS, _source, _switch))
-	# 3.45: Google Imagens com um toque. Lá, "Copiar endereço da imagem" e, ao voltar, a foto
-	# copiada abre aqui sozinha (ou pelo "Colar link").
+	# A consulta e a leitura da área de transferência dependem de toque explícito.
 	var web_row := UIKit.hbox(UITokens.S1)
-	var g := UIKit.button(I18n.t("Buscar no Google"), "GhostButton", _google, "globe")
+	var g := UIKit.button(I18n.t("Buscar na internet"), "GhostButton", _google, "globe")
 	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	web_row.add_child(g)
-	var paste := UIKit.button(I18n.t("Colar link da foto"), "GhostButton", _paste.bind(false), "down")
+	var paste := UIKit.button(I18n.t("Colar link da foto"), "GhostButton", _paste, "down")
 	paste.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	web_row.add_child(paste)
 	c.add_child(web_row)
@@ -116,11 +112,6 @@ func refresh() -> void:
 	_batch = UIKit.vbox(UITokens.S1)
 	c.add_child(_batch)
 	_show_batch()
-	if _auto:
-		_auto = false
-		if _name != "":
-			_find()
-			return
 	_paint()
 
 
@@ -182,10 +173,6 @@ func _begin(text: String) -> Job:
 	return _job
 
 
-var _clip_before := ""
-var _watch_clip := false
-
-
 func _google() -> void:
 	if _field != null and _field.text != _name:
 		_set_target(_field.text)
@@ -193,28 +180,16 @@ func _google() -> void:
 	if who == "":
 		UIManager.toast(I18n.t("Digite o nome do atleta."), UIColors.RED)
 		return
-	_clip_before = DisplayServer.clipboard_get()
-	_watch_clip = true
 	OS.shell_open("https://www.google.com/search?tbm=isch&q=" + (who + " mma").uri_encode())
-	UIManager.toast(I18n.t("Segure a foto, toque em Copiar endereço da imagem e volte ao jogo."))
+	UIManager.toast(I18n.t("Colar link da foto"))
 
 
-func _notification(what: int) -> void:
-	super._notification(what)
-	if what == NOTIFICATION_APPLICATION_FOCUS_IN and _watch_clip and is_inside_tree():
-		_paste.call_deferred(true)
-
-
-func _paste(auto := false) -> void:
+func _paste() -> void:
 	var text := DisplayServer.clipboard_get()
-	if auto and text == _clip_before:
-		return
 	var url := Catalog.clip_url(text)
 	if url == "":
-		if not auto:
-			UIManager.toast(I18n.t("Copie o endereço da imagem primeiro (segure a foto no navegador)."), UIColors.RED)
+		UIManager.toast(I18n.t("Copie o endereço da imagem primeiro (segure a foto no navegador)."), UIColors.RED)
 		return
-	_watch_clip = false
 	_stop(false)
 	_error = ""
 	_choice = 0
@@ -225,7 +200,7 @@ func _paste(auto := false) -> void:
 		var img := RealPhotos.image_from_buffer(Marshalls.base64_to_raw(url.get_slice(";base64,", 1)))
 		if img == null or mini(img.get_width(), img.get_height()) < 64:
 			_items.clear()
-			_error = I18n.t("Imagem pequena demais. Abra a foto no Google e copie o endereço dela.")
+			_error = I18n.t("Foto indisponível. Tente outra imagem.")
 			_paint()
 			return
 		_textures[0] = ImageTexture.create_from_image(img)
@@ -245,12 +220,12 @@ func _find() -> void:
 		_paint()
 		return
 	var client := _begin(I18n.t("Procurando fotos…"))
-	var rows := await client.search(_source, _name, "", _hint)
+	var rows := await client.browse(_source, _name, "", _hint)
 	if client != _job:
 		return
 	_items = rows
 	if rows.is_empty():
-		_error = I18n.t("Fonte indisponível. Tente de novo ou escolha outra.") if client.offline else I18n.t("Nenhuma foto nesta fonte. Tente outra.")
+		_error = I18n.t("Foto indisponível. Tente outra imagem.")
 		_stop(false)
 		_paint()
 		return
@@ -267,6 +242,7 @@ func _select(idx: int) -> void:
 		_paint()
 		return
 	var client := _begin(I18n.t("Carregando foto…"))
+	client.web = _items[idx].get("source") == "web"
 	var img := await client.photo(_items[idx].url)
 	if client != _job:
 		return
@@ -375,11 +351,12 @@ func _paint() -> void:
 	rail.add_child(strip)
 	info.add_child(rail)
 	rail.ensure_control_visible.call_deferred(strip.get_child(_choice))
-	if item.caption != "":
-		info.add_child(UIKit.label(item.caption, "Small", true))
-	info.add_child(UIKit.label(item.credit, "Meta", true))
+	if texture != null:
+		info.add_child(UIKit.label("%d × %d px" % [texture.get_width(), texture.get_height()], "Meta"))
+	if item.get("source") == "wiki" and not String(item.get("credit","")).is_empty():
+		info.add_child(UIKit.label(item.credit, "Meta", true))
 	if String(item.page) != "":
-		info.add_child(UIKit.button(I18n.t("Abrir fonte"), "GhostButton", _open_source.bind(item.page), "globe"))
+		info.add_child(UIKit.button(I18n.t("Abrir"), "GhostButton", _open_source.bind(item.page), "globe"))
 	if texture != null and _fighter != null and _applicable():
 		# 3.16: a tatuagem que aparece nesta foto vai para o boneco (editor de tatuagem por foto).
 		info.add_child(UIKit.button(I18n.t("Tatuagem desta foto"), "GhostButton", _ink_from.bind(texture), "palette"))
@@ -490,7 +467,7 @@ func _show_batch() -> void:
 	if _applicable():
 		var saved := RealPhotos.credit_for(_name, "")
 		if not saved.is_empty():
-			_batch.add_child(UIKit.menu_row("globe", I18n.t("Fonte do retrato salvo"), saved.credit, _open_source.bind(saved.page)))
+			_batch.add_child(UIKit.menu_row("globe", I18n.t("Retrato salvo"), I18n.t("Abrir"), _open_source.bind(saved.page)))
 
 
 func _start_batch() -> void:
@@ -558,7 +535,7 @@ func _model_from_photos() -> void:
 		# A busca da web pode trazer outra pessoa: não entra na medida do rosto.
 		if source == "web":
 			continue
-		_model_text = I18n.t("Procurando em %s…") % _source_name(source)
+		_model_text = I18n.t("Procurando fotos…")
 		_show_batch()
 		client.offline = false
 		var rows: Array = await client.search(source, first, last, hint if source == "ufc" else "")
@@ -639,13 +616,6 @@ func _measure_photo(img: Image, item: Dictionary) -> void:
 		thumb.resize(120, 120, Image.INTERPOLATE_BILINEAR)
 		m["thumb"] = ImageTexture.create_from_image(thumb)
 	_measures.append(m)
-
-
-static func _source_name(source: String) -> String:
-	for g: Array in Catalog.GROUPS:
-		if g[0] == source:
-			return g[1]
-	return source
 
 
 func _offer_model() -> void:
@@ -749,7 +719,7 @@ func _offer_model() -> void:
 		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		t.modulate.a = 1.0 if float(m.quality) >= PhotoModel.MIN_QUALITY else 0.35
-		t.tooltip_text = "%s · %d%%" % [_source_name(String(m.item.get("source", ""))), roundi(float(m.quality) * 100.0)]
+		t.tooltip_text = "%d%%" % roundi(float(m.quality) * 100.0)
 		used.add_child(t)
 	var rail := ScrollContainer.new()
 	rail.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -858,7 +828,7 @@ func _find_info() -> void:
 	var client := Job.new()
 	add_child(client)
 	_info_job = client
-	_info_text = I18n.t("Procurando na ESPN…")
+	_info_text = I18n.t("Carregando…")
 	_show_batch()
 	var data: Dictionary = await client.info(_fighter.first, _fighter.last)
 	if client != _info_job:
@@ -901,5 +871,5 @@ func _offer_info(data: Dictionary) -> void:
 			_show_batch()))
 		box.add_child(UIKit.button(I18n.t("Cancelar"), "GhostButton", UIManager.close_modal))
 	if String(data.get("pagina", "")) != "":
-		box.add_child(UIKit.button(I18n.t("Abrir a ficha na ESPN"), "GhostButton", func(): OS.shell_open(String(data.pagina))))
+		box.add_child(UIKit.button(I18n.t("Abrir a ficha"), "GhostButton", func(): OS.shell_open(String(data.pagina))))
 	UIManager.show_modal(box)

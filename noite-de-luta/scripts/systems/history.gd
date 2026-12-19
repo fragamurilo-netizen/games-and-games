@@ -18,6 +18,7 @@ extends RefCounted
 ## Nada aqui gasta `w.rng`: cada lenda sorteia com a própria semente e o resto com uma do mundo.
 
 const V := 1
+const Evidence := preload("res://scripts/generation/mma_evidence.gd")
 const Mirror := preload("res://scripts/systems/history_mirror.gd")
 ## Semana a partir da qual a numeração das noites é a do Calendar (fim de 2023).
 const NUM_W0 := -157
@@ -282,6 +283,8 @@ static func _make(w: GameWorld, key: String, d: Dictionary, active: bool) -> Fig
 		f.traits = [String(tr[0]), String(tr[1])]
 	var ex: Array = (Persona.TRAITS.get(String(f.traits[0]), {"ex": [0, 0]}) as Dictionary)["ex"]
 	f.look["ex"] = int(ex[0])
+	if RealWorld.is_real(w) and w.week == 0 and not amateur:
+		Evidence.historic(f, key)
 	f.popularity = clampf(float(d.get("pop", 50)), 1.0, 100.0)
 	f.rating = 1000.0 + (float(f.level()) - 44.0) * 17.0 + (int(f.record["w"]) - int(f.record["l"])) * 2.0
 	return f

@@ -107,6 +107,8 @@ var hw := 0.36
 var H := 1.0
 
 var _vs := PackedVector3Array()
+# Canal alfa reservado à separação dos meios na pele opaca.
+# 0.0 indica cabelo, 0.5 tecido e 1.0 pele.
 var _cs := PackedColorArray()
 var _bs := PackedInt32Array()
 var _ws := PackedFloat32Array()
@@ -440,6 +442,11 @@ static func _row_at(tab: Array, y: float) -> Array:
 	return tab[tab.size() - 1]
 
 
+func _surface_type(start: int, kind: float) -> void:
+	for i in range(start,_cs.size()):
+		_cs[i].a = kind
+
+
 func _torso(r: Rig2D, is_ref: bool) -> void:
 	var form: Dictionary = r.face.get("anatomy", {})
 	var bel := clampf(r.belly, 0.0, 1.2)
@@ -596,6 +603,8 @@ func _torso(r: Rig2D, is_ref: bool) -> void:
 		var q := _vs[i] / H
 		var y := q.y * Rig2D.L_TORSO / r.torso_length
 		var z := absf(q.z)
+		if y <= 0.485 or (is_ref and y <= 2.53) or (r.fem and y>1.492 and y<2.189):
+			_cs[i].a = 0.5
 		if r.outfit == "suit" and q.x > 0.11 and y > 0.96 and y <= 2.52:
 			var lapel := 0.035 + smoothstep(1.04,2.52,y) * 0.32
 			if z < lapel:
@@ -610,7 +619,9 @@ func _torso(r: Rig2D, is_ref: bool) -> void:
 	_cap(ends[0], SEG_T, Vector3(0, -0.47 * H, 0), r.shorts, B_PELVIS)
 	_cap(ends[1], SEG_T, (rest_pos[B_HEAD] as Vector3) + Vector3.DOWN*0.108*H, skin, B_HEAD)
 	if r.fem and not is_ref:
+		var straps := _cs.size()
 		_straps(first_vertex,ends[1],top_col,r)
+		_surface_type(straps,0.5)
 
 
 ## A alça acompanha o volume real do tórax, passa pelo ombro e afunila
@@ -844,7 +855,7 @@ func _head(r: Rig2D) -> void:
 					var fold := absf(sin(y*67.0+0.121*sin(27.0*v.z)-8.18*z*z))
 					shade += old*0.091*(1.0-smoothstep(0.02,0.419,fold))*(1.0-smoothstep(0.112,0.261,z))
 				pigment = pigment.lerp(shadow,shadow_k*orbit*0.51*smoothstep(-0.021,0.027,local_eye))
-				shade += 0.216*orbit + 0.078*hollow - 0.018*ridge
+				shade += 0.158*orbit + 0.083*hollow - 0.039*ridge
 				var yn := y-nose.y
 				var dorsum := smoothstep(-0.041,0.018,yn)*(1.0-smoothstep(-0.142,0.092,y))
 				var axis := absf(v.z-deviation*0.58*exp(-pow((yn-0.012)/0.11,2.0)))
@@ -873,7 +884,7 @@ func _head(r: Rig2D) -> void:
 			var growth := 0.0
 			if beard and y < 0.0:
 				var edge := -0.34 + smoothstep(0.0,0.94,absf(sin(a))) * (0.151+0.34*whiskers)
-				var guide := edge + 0.005 * strand + 0.009 * sin(4.0*a + seed)
+				var guide := edge + 0.010 * strand + 0.011 * sin(4.0*a + seed)
 				growth = smoothstep(-0.007,0.029,guide-y)*minf(1.0,0.742+beard_k*0.304)
 				if r.beard_kind == HairShape.BD_GOATEE:
 					growth *= smoothstep(0.31,0.85,horizon)
@@ -889,9 +900,11 @@ func _head(r: Rig2D) -> void:
 				growth = maxf(growth,hairs)
 				v.x += hairs * 0.013
 			if growth > 0.0:
-				var dye := r.beard.lightened(0.036*(1.0+strand)).darkened(0.18*smoothstep(0.22,0.5,-y))
+				var comb := smoothstep(0.14,0.88,sin(a*32.0+y*6.0+seed))
+				var dye := r.beard.lightened(0.021*(1.0+strand)+0.049*comb).darkened(0.24*smoothstep(0.22,0.5,-y))
 				pigment = pigment.lerp(dye, growth)
 			_vs[st+k] = c + v * H
+			pigment.a = 1.0-0.988*growth
 			_cs[st+k] = pigment
 		if prev < 0:
 			var base := c + Vector3(0.28,-0.502-chin-length,0)*H
@@ -900,10 +913,14 @@ func _head(r: Rig2D) -> void:
 			_bridge(prev,st,n)
 		prev = st
 	_cap(prev,n,c+Vector3(-0.044,0.51,0)*H,skin,B_HEAD)
+	var ear_start := _cs.size()
 	for side in [-1.0,1.0]:
 		_ear(c,skin,float(side),r)
+	_surface_type(ear_start,0.827)
 	if not r.bald and not r.hair_shape.is_empty():
+		var root := _cs.size()
 		_hair(r,c,skin,tab)
+		_surface_type(root,0.0)
 
 
 ## Hélix, concha e lóbulo. A orelha fica presa à cabeça por um anel
@@ -914,20 +931,40 @@ func _ear(c: Vector3, skin: Color, side: float, r: Rig2D) -> void:
 	var center := c + Vector3(-0.056,-0.065,side*0.345*skull)*H
 	var cauliflower := clampf(float(r.face.get("cauli",0.0)),0.0,1.0)
 	var prev := -1
-	for row in [[0.69,-0.026,0.16],[1.0,0.018,0.08],[0.923,0.043,0.025],[0.72,0.054,0.063],[0.601,0.037,0.319],[0.38,0.047,0.16],[0.205,0.041,0.351]]:
-		var k := H * float(row[0])*size
-		var tint := AthleteAnatomy.perfusion(skin,0.46).darkened(row[2])
-		var depth := float(row[1]) + 0.014*cauliflower + 0.018*flare
-		var st := _ring(12,center+Vector3.BACK*depth*H*side,Vector3.RIGHT,Vector3.UP,[0.064*k,0.077*k,0.115*k,0.101*k],0.91,tint,B_HEAD,B_HEAD,0.0)
-		_centers[st] = center
-		for j in 13:
-			var upper := (_vs[st+j].y-center.y)
-			_vs[st+j].x -= upper*0.246
-			_vs[st+j].z += side*(0.137*upper*(1.0+flare)+0.039*flare*float(row[0]))
+	var axis := Vector3.BACK*side
+	var divisions := 18 if studio else 12
+	for row in [[0.69,-0.029,0.16],[1.0,0.017,0.081],[0.919,0.04,0.017],[0.739,0.046,0.08],[0.611,0.036,0.216],[0.419,0.039,0.071],[0.184,0.031,0.351]]:
+		var scale := float(row[0])
+		var k := H*scale*size
+		var tint := AthleteAnatomy.perfusion(skin,0.491).darkened(row[2])
+		var depth := float(row[1])+0.011*cauliflower+0.018*flare
+		var st := _ring(divisions,center+axis*depth*H,Vector3.RIGHT,Vector3.UP,[0.069*k,0.078*k,0.114*k,0.097*k],0.957,tint,B_HEAD,B_HEAD,0.0)
+		for j in divisions+1:
+			var u := TAU*float(j%divisions)/divisions
+			var top := sin(u)
+			var width := cos(u)
+			var bowl := 1.0-scale
+			# Concha descentralizada, trago à frente e lóbulo mais estreito.
+			var hollow := smoothstep(0.05,0.812,width)*(1.0-smoothstep(-0.49,0.05,top))
+			var lobe := 1.0-smoothstep(-0.85,-0.32,top)
+			var lift := 0.014*top*(1.0+flare)+0.033*flare*scale+0.013*hollow
+			_vs[st+j].x += H*(-0.018*top*scale+0.021*bowl-0.017*hollow*scale-0.013*lobe*width)
+			_vs[st+j].y += H*(-0.022*bowl-0.013*hollow*scale)
+			_vs[st+j].z += side*H*(lift*scale+cauliflower*0.014*bowl)
+			_cs[st+j] = tint.lerp(skin,clampf(lobe*0.741+0.2*cauliflower,0.0,1.0))
 		if prev >= 0:
-			_bridge(prev,st,12)
+			if scale == 1.0:
+				_bridge(prev,st,divisions)
+			else:
+				# O fundo da orelha continua visível mesmo nas dobras
+				# côncavas, sem inverter as normais para dentro do hélix.
+				for i in divisions:
+					_tri(prev+i,prev+i+1,st+i+1,axis)
+					_tri(prev+i,st+i+1,st+i,axis)
 		prev = st
-	_cap(prev,12,center+Vector3.BACK*0.037*H*side,skin.darkened(0.45),B_HEAD)
+	var middle := center+H*Vector3(0.019,-0.021,side*(0.029+0.018*flare+0.024*cauliflower))
+	_centers[prev] = center
+	_cap(prev,divisions,middle,skin.darkened(0.477),B_HEAD)
 
 
 func _hair(r: Rig2D, c: Vector3, skin: Color, tab: Array) -> void:
@@ -962,12 +999,14 @@ func _hair(r: Rig2D, c: Vector3, skin: Color, tab: Array) -> void:
 			var y := lerpf(line,0.51,1.0-pow(1.0-v,1.51))
 			var p := _cranial_point(_cranial_row(tab,y),y,a,skull)
 			var normal := (p+Vector3(0.04,0,0)).normalized()
-			var lock := sin(26.0*a + v*(5.0+part.x*3.0) + sin(4.0*a))
+			var sweep := a*(14.0 if curls else 11.0) + v*(3.21+part.x*2.4) + sin(a*4.0)
+			var lock := sin(sweep*2.0)
+			var clump := cos(sweep+part.x)
 			var curl := sin(15.0*a + part.y*12.0) * cos(v*39.0 + a*8.0)
 			var weight := smoothstep(0.0,0.31,v)
 			var ridge := 1.0 - smoothstep(0.072,0.27,absf(p.z)) if crest else 1.0
 			var lift := top * ridge * (1.0 + 0.08 * lock * (1.0-v))
-			var strand := 0.008*lock
+			var strand := (0.005*lock+0.014*clump)*(0.38 if buzz else 1.0)
 			if curls:
 				strand += 0.026*curl
 			elif rows > 0:
@@ -982,7 +1021,12 @@ func _hair(r: Rig2D, c: Vector3, skin: Color, tab: Array) -> void:
 			if i == 0:
 				p -= 0.019 * normal
 			_vs[st+k] = c+p*H
-			var tint := r.hair.lightened(0.039*(1.0+lock)).darkened(0.19*(1.0-curl))
+			var strand_value := smoothstep(0.04,0.83,clump)*weight
+			var sheen := smoothstep(0.717,0.86,lock)*smoothstep(0.14,0.43,v)*(1.0-smoothstep(0.665,0.97,v))
+			var tint := r.hair.lightened(0.083*strand_value+0.093*sheen).darkened(0.159*(1.0-curl))
+			tint = tint.lerp(Color("#100D1C"),0.446*(1.0-smoothstep(0.011,0.143,v)))
+			if clump < -0.52:
+				tint = tint.darkened(0.267*weight)
 			_cs[st+k] = tint.lerp(skin,fade)
 		if prev >= 0:
 			_bridge(prev,st,n)
@@ -1137,6 +1181,7 @@ func _leg(r: Rig2D, s: int, is_ref: bool) -> void:
 	_ball(hip + Vector3(0, -r.thigh_length * H, 0), 0.2 * lk * cloth, col, bs)
 	if is_ref:
 		return
+	var cloth_start := _cs.size()
 	# Perna do calção: mais larga que a coxa, com barra e faixa lateral.
 	var wide := clampf(r.kit_width,0.93,1.1) * (0.9 if r.kit_cut in ["sunga","vale"] else 1.0)
 	var sh_tab := [[-0.32,1.02],[-0.22,1.04],[-0.12,1.06],[-0.05,1.08],[0.02,1.10],[0.09,1.11],[0.17,1.11],[0.35,1.135],[0.46,1.15],[0.61,1.155],[0.72,1.18],[0.88,1.19],[0.95,1.21],[1.0,1.22]]
@@ -1201,6 +1246,9 @@ func _leg(r: Rig2D, s: int, is_ref: bool) -> void:
 				if lateral > -0.12:
 					v.z += z*H*0.01*seat*cos(11*angle+3.7*t2)
 			_vs[st2+i] = v
+			# A região acima de V=2 é reservada ao tecido. Medidas
+			# locais garantem o tamanho do bordado em calções curtos.
+			_uv[st2+i] = Vector2((angle-0.965)*0.447,3.0+(t2-0.682)*length)
 			if hem:
 				continue
 			if panel < 0.071 and r.kit_stripe:
@@ -1220,6 +1268,7 @@ func _leg(r: Rig2D, s: int, is_ref: bool) -> void:
 		last = c2
 	# Fecha a barra por dentro (sombra da boca do calção).
 	_cap(prev, SEG_T, last + Vector3(0, 0.12 * H, 0), r.shorts.darkened(0.55), bt)
+	_surface_type(cloth_start,0.5)
 
 
 func _foot(r: Rig2D, s: int, is_ref: bool) -> void:
@@ -1289,6 +1338,8 @@ func _skin_map(r: Rig2D, left_end: int) -> Texture2D:
 	image.resize(1024,1024,Image.INTERPOLATE_BILINEAR)
 	for i in _uv.size():
 		var q := _uv[i]
+		if q.y>1.5:
+			continue
 		q.x = (q.x - 0.5 + (1.0 if i >= left_end else 0.0)) * 0.5
 		_uv[i] = q
 	var dark := clampf(float(r.face.get("skin_i",3.0))/9.0,0.0,1.0)
@@ -1372,7 +1423,7 @@ static func muscle_texture(soft: bool) -> ImageTexture:
 	var Hh := 256
 	var d := PackedFloat32Array()
 	d.resize(W * Hh)
-	var k := 0.221 if soft else 0.578
+	var k := 0.31 if soft else 0.645
 	# Tronco: (graus a partir da frente, altura em U)
 	var tor := func(deg: float, y: float) -> Vector2:
 		return Vector2((0.5 + deg / 360.0) * W, lerpf(V_TORSO[0], V_TORSO[1], (y + 0.47) / 3.47) * Hh)
@@ -1406,13 +1457,13 @@ static func muscle_texture(soft: bool) -> ImageTexture:
 	var arm := func(deg: float, t: float) -> Vector2:
 		return Vector2((0.5 + deg / 360.0) * W, lerpf(V_ARM[0], V_ARM[1], (t + 0.1) / 2.76) * Hh)
 	var A := [
-		[[[40, 0.2], [90, 0.52], [140, 0.2]], 1.8, 0.32], # ponta do deltoide
-		[[[84, 0.52], [86, 1.15]], 1.6, 0.26], # bíceps/tríceps por fora
+		[[[40, 0.2], [90, 0.52], [140, 0.2]], 1.24, 0.432], # ponta do deltoide
+		[[[84, 0.52], [86, 1.15]], 1.27, 0.361], # bíceps/tríceps por fora
 		[[[-82, 0.4], [-82, 1.15]], 1.8, 0.24], # por dentro
 		[[[-30, 1.06], [0, 1.1], [30, 1.06]], 1.5, 0.16], # fim do bíceps
 		[[[150, 0.45], [180, 0.92], [210, 0.45]], 1.6, 0.22], # ferradura do tríceps
 		[[[-40, 1.35], [0, 1.37], [40, 1.35]], 1.4, 0.24], # dobra do cotovelo
-		[[[48, 1.45], [22, 2.3]], 1.5, 0.2], # braquiorradial
+		[[[48, 1.45], [22, 2.3]], 1.23, 0.271], # braquiorradial
 		[[[180, 1.5], [180, 2.5]], 1.4, 0.16], # ulna
 	]
 	for st: Array in A:
@@ -1421,7 +1472,7 @@ static func muscle_texture(soft: bool) -> ImageTexture:
 	var leg := func(deg: float, t: float) -> Vector2:
 		return Vector2((0.5 + deg / 360.0) * W, lerpf(V_LEG[0], V_LEG[1], (t + 0.1) / 3.84) * Hh)
 	var L := [
-		[[[28, 0.35], [14, 1.5]], 1.7, 0.26], # reto femoral / vasto lateral
+		[[[28, 0.35], [14, 1.5]], 1.38, 0.341], # reto femoral / vasto lateral
 		[[[-38, 1.15], [-30, 1.5], [-16, 1.66]], 1.9, 0.3], # gota do vasto medial
 		[[[20, 1.55], [26, 1.72]], 1.6, 0.2],
 		[[[-20, 1.78], [-12, 1.95], [12, 1.95], [20, 1.78]], 1.5, 0.3], # rótula

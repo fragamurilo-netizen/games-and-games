@@ -18,6 +18,8 @@ extends Control
 ## golpes só é atualizado na chegada ao alvo ou no fim da esquiva.
 signal event_shown(beat: Dictionary)
 
+const MatMotion := preload("res://scripts/ui/fight2d/mat_motion_2d.gd")
+const MatGrade := preload("res://scripts/ui/fight2d/mat_grade_2d.gdshader")
 const CombatMotion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 const FightQuality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 const DuelSpace := preload("res://scripts/ui/fight2d/duel_space.gd")
@@ -1576,6 +1578,8 @@ var _lay_dof: ColorRect
 var _lay_actors: Control
 var _lay_rail: Control
 var _lay_grade: ColorRect
+var _standard_grade: ShaderMaterial
+var _mat_grade: ShaderMaterial
 ## Diretor de TV: o plano da vez (0 aberto, 1 médio, 2 fechado, 3 pela grade), há quanto tempo
 ## está no ar e quanto deve durar. Troca em corte seco entre um lance e outro.
 ## Grade que balança quando alguém é jogado nela ou apanha encostado (amplitude e fase, em U).
@@ -3043,6 +3047,7 @@ func _record(dt: float) -> void:
 ## As duas vistas recebem a fase da própria gravação, inclusive na reprise
 ## espelhada. Nenhum comando nem estado da simulação é executado de novo.
 var _motion_replay: Dictionary = {}
+var _pose_clock_2d := 0.0
 
 
 func motion_cue() -> Dictionary:
@@ -3065,6 +3070,8 @@ func _frame(dt: float) -> Dictionary:
 	var fr := {"hands": [], "azimuth": _azimuth, "dt": dt, "at": _rec_clock, "p": [], "x": [], "d": [], "f": [], "ft": [], "fx": _fx.duplicate(true), "tr": _trail.duplicate(true), "damage": [], "stains": stains.duplicate(true)}
 	fr["net"] = [_net_left, _net_right, _net_y]
 	fr["motion"] = motion_cue()
+	if not spatial_view and not boxing:
+		fr["pose_clock_2d"] = _time
 	if ring or not _net_depth.is_zero_approx():
 		fr["tension"] = [_net_depth, _cables[0], _cables[1]]
 	for r: Rig2D in [rigs[0], rigs[1], ref]:
@@ -3076,7 +3083,7 @@ func _frame(dt: float) -> Dictionary:
 		fr["f"].append(r.flash)
 		fr["ft"].append([float(r.feet["nl"]), float(r.feet["fl"]), float(r.feet_up["nl"]), float(r.feet_up["fl"]), float(r._free_w["nl"]), float(r._free_w["fl"]),
 			float(r.hold["nl"]), float(r.hold["fl"]), float(r.foot_pitch.nl), float(r.foot_pitch.fl), float(r.feet_tap.nl), float(r.feet_tap.fl),
-			float(r.feet_depth.nl), float(r.feet_depth.fl)])
+			float(r.feet_depth.nl), float(r.feet_depth.fl), float(r.swing.nl), float(r.swing.fl), float(int(r.plant))])
 	for r: Rig2D in rigs:
 		fr["damage"].append([r.cut, r.bleed, r.wound, r.bruise, r.body_dmg, r.leg_dmg, r.glove_blood, r.ko, r.sheen, r.blink, r.smear, r.wince, r.effort, r.smirk, r.talk, r.gasp, r.sites, r.calf_dmg, r.swelling, r.thigh_dmg, r.flows, r.residual, r.guard_load, r.tracks.duplicate(), r.sweat_phase, r.traces.duplicate(), r.face_marks, r.winded, r.sting])
 	return fr
@@ -3166,6 +3173,9 @@ func _restore_damage(frame: Dictionary) -> void:
 ## quem estava à esquerda aparece à direita e o braço que estava perto da câmera fica longe.
 func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: bool = false, mc: float = 0.0) -> void:
 	_replay_lens_key.clear()
+	if not spatial_view and not boxing:
+		var clock := float(fr.get("pose_clock_2d",fr.get("at",0.0)))
+		_pose_clock_2d = lerpf(clock, float(nxt.get("pose_clock_2d",clock)), f)
 	_motion_replay = (fr.get("motion", {}) as Dictionary).duplicate()
 	var following: Dictionary = nxt.get("motion", {})
 	if not _motion_replay.is_empty() and not following.is_empty():
@@ -3235,7 +3245,14 @@ func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: 
 		var depth := float(r.pose.get("orbit", 0.0))
 		r.feet_depth.nl = (-float(ft[13]) if mirror else float(ft[12])) if ft.size() >= 14 else depth
 		r.feet_depth.fl = (-float(ft[12]) if mirror else float(ft[13])) if ft.size() >= 14 else depth
+		# A perna em balanço deixa de sustentar o peso. Zerar esse canal
+		# durante a reprise deslocava todo o corpo para cima nas quedas.
 		r.swing = {"nl": 0.0, "fl": 0.0}
+		if ft.size() >= 16:
+			r.swing.nl = ft[15] if mirror else ft[14]
+			r.swing.fl = ft[14] if mirror else ft[15]
+		if ft.size() >= 17:
+			r.plant = ft[16] >= 0.5
 		if i < 2:
 			r.flash = float(fr["f"][i])
 	_fx = (fr["fx"] as Array).duplicate(true)
@@ -10204,6 +10221,10 @@ func _frame_setup() -> bool:
 	_U = minf(h / 9.6, w / 12.5)
 	var tall_score: bool = bug.get("title", "") != "" or (_broadcast.style == CompetitionTV.TICKET and not _ufc())
 	_ground = h * ((0.827 if tall_score else 0.851) if not bug.is_empty() else 0.88)
+	# Reserva a faixa inferior do placar para a ponta do pé mais próximo.
+	if not spatial_view and not boxing and not bug.is_empty() and replay.is_empty():
+		_ground -= h * (0.035 if tall_score else 0.017)
+		_U *= 0.959 if tall_score else 0.978
 	var yaw := 0.0 if AppSettings.reduce_motion or ring else _azimuth
 	_yaw_c = cos(yaw)
 	_yaw_s = sin(yaw)
@@ -10293,7 +10314,10 @@ func _build_layers() -> void:
 	if cine and _quality_level >= FightQuality.HIGH:
 		_add_copy()
 		_lay_grade = _add_layer(ColorRect.new()) as ColorRect
-		_lay_grade.material = StageFX.grade()
+		_standard_grade = StageFX.grade()
+		_mat_grade = ShaderMaterial.new()
+		_mat_grade.shader = MatGrade
+		_lay_grade.material = _standard_grade
 
 
 func _add_layer(c: Control) -> Control:
@@ -10480,7 +10504,7 @@ func _emit_spots() -> void:
 ## piso quando o calcanhar sobe. A abertura acompanha a altura da luz.
 func _floor_contact(rig: Rig2D, lens: Vector3, project: bool, visual: Dictionary = {}) -> void:
 	var j := rig.joints(lens.x, lens.y, lens.z) if visual.is_empty() else visual.duplicate()
-	if project:
+	if project and not j.has("projected"):
 		rig.project_feet(j, lens.x, lens.z, Vector3(_cam, _lens_height, _lens_distance))
 	var u := float(j.U)
 	var angle := clampf(_lens_height / _lens_distance, 0.21, 0.62)
@@ -10606,14 +10630,24 @@ func _paint_actors(ci: CanvasItem) -> void:
 	var layered_floor := replay.is_empty() and (not _sub_draw.is_empty() or not _hold_draw.is_empty())
 	var action := motion_cue()
 	var drawings := [{}, {}]
+	var lenses := [_project_athlete(rigs[0], ox), _project_athlete(rigs[1], ox)]
+	var lateral: bool = not boxing and not layered_floor and action.get("pos") == "solto" and not AppSettings.reduce_motion
 	for index in 2:
 		var athlete: Rig2D = rigs[index]
-		var lens := _project_athlete(athlete, ox)
+		var lens: Vector3 = lenses[index]
 		if layered_floor:
-			lens = Vector3(ox, _ground + float(athlete.pose.get("zz", 0.0)) * _U * 0.35, _U)
+			lenses[index] = Vector3(ox, _ground + float(athlete.pose.get("zz", 0.0)) * _U * 0.35, _U)
+		elif lateral:
+			var clock := _pose_clock_2d if in_replay() else _time
+			var visual := MatMotion.pose(athlete, rigs[1-index], lens, index, action, clock)
+			athlete.project_lateral(visual, lens, Vector3(_cam, _lens_height, _lens_distance))
+			drawings[index] = visual
 		elif action.get("type", "") in ["golpe", "queda"] and action.pos == "solto":
 			drawings[index] = CombatMotion.new().planar(athlete, lens, index, action)
-		_floor_contact(athlete, lens, not layered_floor, drawings[index])
+	if lateral:
+		MatMotion.contact(rigs, drawings, action)
+	for index in 2:
+		_floor_contact(rigs[index], lenses[index], not layered_floor, drawings[index])
 	if promoter != null and _ann >= 0.0 and _ann <= 7.2 and replay.is_empty():
 		_emit_spots()
 		_draw_presentation(ox)
@@ -10773,7 +10807,9 @@ func _fx_params(ox: float) -> void:
 		_contact_material(m, ox)
 		m.set_shader_parameter("yaw", _azimuth)
 		m.set_shader_parameter("sheen", Vector2(0.2 + 0.58 * left.sheen, 0.2 + 0.58 * right.sheen))
-		m.set_shader_parameter("contrast", 0.78 + 0.13 * production)
+		m.set_shader_parameter("contrast", (0.78 if boxing else 0.836) + 0.13 * production)
+		m.set_shader_parameter("relief_k", StageFX.RELIEF_K if boxing else 0.963)
+		m.set_shader_parameter("lift", 1.025 if boxing else 1.046)
 		m.set_shader_parameter("ground_y", _ground)
 		m.set_shader_parameter("unit", _U)
 		m.set_shader_parameter("stage_mid", ox)
@@ -10781,7 +10817,16 @@ func _fx_params(ox: float) -> void:
 		m.set_shader_parameter("sweat", 0.22 if AppSettings.cinema else 0.0)
 		m.set_shader_parameter("falloff", 0.35 if String(st["pos"]) == "chao" else 1.0)
 	if _lay_grade != null:
-		var g := _lay_grade.material as ShaderMaterial
+		var g := _standard_grade if boxing else _mat_grade
+		if _lay_grade.material != g:
+			_lay_grade.material = g
+		if not boxing:
+			for i in 2:
+				var axis: Vector4 = rigs[i].screen_axis
+				var head := (_vo + Vector2(axis.x, axis.y) * _vzd) / size
+				var hip := (_vo + Vector2(axis.z, axis.w) * _vzd) / size
+				g.set_shader_parameter("red_axis" if i == 0 else "blue_axis", Vector4(head.x,head.y,hip.x,hip.y))
+			g.set_shader_parameter("body_radius", 1.66 * _U * _vzd / h)
 		var mid := 0.0
 		for r: Rig2D in rigs:
 			mid += r.px * 0.5
@@ -10790,7 +10835,7 @@ func _fx_params(ox: float) -> void:
 		var fp := _vo + Vector2(ox + mid * _U, _ground - _U * 3.2) * _vzd
 		g.set_shader_parameter("focus", Vector2(clampf(fp.x / w, 0.3, 0.7), clampf(fp.y / h, 0.35, 0.7)))
 		g.set_shader_parameter("time_s", _rt)
-		g.set_shader_parameter("bloom", 0.42 + 0.12 * _flash)
+		g.set_shader_parameter("bloom", (0.42 if boxing else 0.235) + 0.12 * _flash)
 
 
 ## A visibilidade do palco governa som, replay, entrada e intervalos. Em 3D

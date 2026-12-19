@@ -1,4 +1,5 @@
 extends BaseScreen
+const Routes := preload("res://scripts/ui/components/archive_routes.gd")
 ## Arquivo de referências com fontes externas. Uma luta da carreira não
 ## modifica o recorte e a consulta não cria lutadores no mundo aberto.
 const Book := preload("res://scripts/systems/athlete_book.gd")
@@ -69,9 +70,11 @@ func refresh() -> void:
 		_catalog()
 	var row: Dictionary = rows.get(params.get("key", ""), {})
 	if not row.is_empty():
+		if Routes.redirect(self, Routes.published_fighter(world(), row)):
+			return
 		league = row.facts.liga
 	accent = ACCENTS[league]
-	screen_title = I18n.t("Perfis reais") if row.is_empty() else row.title
+	screen_title = I18n.t("Atletas") if row.is_empty() else row.title
 	screen_subtitle = ("UFC   /   PFL   /   ONE" if row.is_empty() else league + "   /   MMA")
 	UIManager.refresh_chrome()
 	if row.is_empty():
@@ -95,7 +98,7 @@ func _filter(category: String) -> void:
 
 
 func _directory(c: VBoxContainer) -> void:
-	c.add_child(UIKit.button("Editar o Mundo Real", "GhostButton", UIManager.push.bind("world_editor", {"org":league.to_lower()}), "users"))
+	c.add_child(UIKit.button("Editar elenco", "GhostButton", UIManager.push.bind("world_editor", {"org":league.to_lower()}), "users"))
 	c.add_child(UIKit.segment([["UFC","UFC"], ["PFL","PFL"], ["ONE","ONE"]], league, _select))
 	var field := LineEdit.new()
 	field.placeholder_text = I18n.t("Nome, país ou equipe")
@@ -202,6 +205,10 @@ func _item(row: Dictionary) -> Control:
 
 
 func _open(key: String) -> void:
+	var f := Routes.published_fighter(world(), rows[key])
+	if f != null:
+		UIManager.push("fighter", {"id":f.id})
+		return
 	UIManager.push("perfis_mma", {"key":key, "rows":rows, "visual":weight == "studio"})
 
 
@@ -312,12 +319,9 @@ func _profile(c: VBoxContainer, row: Dictionary) -> void:
 	var study: bool = detail == "visual" and row.key in STUDIO
 	top.add_child(_portraits(row) if study else _hero(row))
 	var actions := UIKit.hbox(8)
-	var photo := UIKit.button(I18n.t("Foto oficial"), "GhostButton", func(): Portrait.request_photos(get_tree(), null, row.key), "user")
+	var photo := UIKit.button(I18n.t("Retrato"), "GhostButton", func(): Portrait.request_photos(get_tree(), null, row.key), "user")
 	photo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.add_child(photo)
-	var link := UIKit.button(I18n.t("Fonte") + "  ·  " + league, "GhostButton", _official.bind(bio), "globe")
-	link.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	actions.add_child(link)
 	top.add_child(actions)
 	if bio.has("lutas"):
 		var tabs := [["profile","Ficha"],["strikes","Golpes"],["ground","Grappling"]]
@@ -330,17 +334,6 @@ func _profile(c: VBoxContainer, row: Dictionary) -> void:
 		_basics(data, bio)
 	else:
 		_combat(data, bio)
-	if study:
-		return
-	var footer := I18n.t("Consulta em %s") % Directory.stamp(bio.consulta)
-	if bio.has("lutas"):
-		footer += "   /   UFCStats " + I18n.t("até %s") % Directory.stamp(bio.ate)
-		data.add_child(UIKit.button("UFCStats", "TextButton", _source.bind("http://ufcstats.com/fighter-details/" + String(bio.ufcstats)), "globe"))
-	if bio.has("fonte_categoria"):
-		data.add_child(UIKit.button(I18n.t("Última luta de MMA"), "TextButton", _source.bind(bio.fonte_categoria), "globe"))
-	if bio.has("ufc") and bio.has("fonte"):
-		data.add_child(UIKit.button(I18n.t("Medidas") + "   /   Tapology", "TextButton", _source.bind(bio.fonte), "globe"))
-	data.add_child(_type(footer, 18, TINT))
 
 
 func _basics(c: VBoxContainer, b: Dictionary) -> void:
@@ -355,7 +348,7 @@ func _basics(c: VBoxContainer, b: Dictionary) -> void:
 	if b.has("cartel_liga"):
 		c.add_child(UIKit.kv(I18n.t("Cartel na PFL"), _record(b.cartel_liga), accent))
 	if b.has("lutas"):
-		c.add_child(UIKit.kv(I18n.t("Amostra UFCStats"), _record(b.cartel_ufc), accent))
+		c.add_child(UIKit.kv(I18n.t("Cartel no UFC"), _record(b.cartel_ufc), accent))
 	if b.has("media"):
 		c.add_child(UIKit.kv(I18n.t("Duração média"), b.media))
 	if b.has("base"):
@@ -408,19 +401,6 @@ func _combat(c: VBoxContainer, b: Dictionary) -> void:
 			c.add_child(UIKit.bar(b.controle, b.segundos, accent))
 
 
-func _official(bio: Dictionary) -> void:
-	_source("https://www.ufc.com.br/athlete/" + String(bio.ufc) if bio.has("ufc") else bio.fonte)
-
-
-func _source(url: String) -> void:
-	for prefix: String in ["https://www.ufc.com.br/athlete/", "http://ufcstats.com/fighter-details/", "https://www.tapology.com/fightcenter/fighters/", "https://pflmma.com/", "https://www.onefc.com/"]:
-		if url.begins_with(prefix):
-			OS.shell_open(url)
-			return
-
-
-## Um par frontal e um par de corpo inteiro. Sem foto local, oferecemos o
-## botão de download sem passar o desenho pela fotografia do atleta.
 func _portraits(row: Dictionary) -> Control:
 	var f := PublicPortrait.model(row)
 	var spec := Portraits.spec_of(null, f)

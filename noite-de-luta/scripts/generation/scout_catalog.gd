@@ -15,7 +15,7 @@ static func _key(s: String) -> String:
 
 static func library_data() -> Dictionary:
 	if _db.is_empty():
-		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(DataDB.WorldMod.path_for(FILE)))
 		if data is Dictionary and data.get("athletes") is Dictionary:
 			_db = data
 	return _db.get("athletes", {})

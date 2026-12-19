@@ -1,5 +1,6 @@
 shader_type spatial;
-render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+render_mode cull_disabled, unshaded;
+#include "fight_ink.gdshaderinc"
 
 // A transferência se concentra no couro que faz contato. Dedos, fita
 // de identificação e punho mantêm suas cores originais.
@@ -34,7 +35,8 @@ void fragment() {
 		stain = smoothstep(.28,.94,transfer*1.57*patch) * contact;
 	}
 	float wear = .033*smoothstep(.25,.42,point.y) * leather * contact;
-	ALBEDO = mix(color+vec3(wear),vec3(.403,.023,.032),stain);
-	ROUGHNESS = .514-.106*leather-.096*stain;
-	SPECULAR = .402+.085*stain;
+	vec3 dye = mix(color+vec3(wear),vec3(.403,.023,.032),stain);
+	float hide = boxing ? 1. : smoothstep(-.144,.016,point.x);
+	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
+	ALBEDO = sports_ink(dye,n,VIEW,1.-hide,0.,hide,0.,0.);
 }

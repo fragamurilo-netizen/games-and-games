@@ -15,7 +15,19 @@ func setup(p: Dictionary) -> void:
 func refresh() -> void:
 	var c := reset()
 	if world() != null:
-		c.add_child(UIKit.menu_group([UIKit.menu_row("tactics", I18n.t("Editor de carreira"), I18n.t("Atletas, equipes e valores"), func(): UIManager.push("career_editor"))]))
+		c.add_child(UIKit.menu_group([UIKit.menu_row("tactics", I18n.t("Editor"), I18n.t("Atletas, equipes e valores"), func(): UIManager.push("career_editor"))]))
+	else:
+		c.add_child(UIKit.section_header("Mundo"))
+		c.add_child(UIKit.segment([["real","Mundo real"],["ficticio","Mundo fictício"]], "real" if AppSettings.world_real else "ficticio", func(mode: String):
+			if AppSettings.world_real == (mode == "real"):
+				return
+			AppSettings.world_real = mode == "real"
+			AppSettings.save_settings()
+			WorldEditorBase.invalidate()
+			GameManager.rev += 1
+			refresh.call_deferred()))
+		c.add_child(UIKit.label("Vale para o Editor e para novas carreiras. As carreiras salvas mantêm o próprio mundo.", "Meta", true))
+		c.add_child(UIKit.menu_row("tactics", "Editor", "Atletas, organizações e academias", UIManager.push.bind("world_editor")))
 	var pc: Node = UIManager.main.get("desktop") if UIManager.main != null else null
 	if pc != null:
 		c.add_child(UIKit.section_header(I18n.t("Computador")))
@@ -125,7 +137,7 @@ func refresh() -> void:
 		AppSettings.save_settings()
 		if AppSettings.dark_ui() != was:
 			UIManager.restyle.call_deferred()))
-	if not MirrorWorld.is_mirror(world()):
+	if not MirrorWorld.is_mirror(world()) and (world() != null or AppSettings.world_real):
 		screen.add_child(preload("res://scripts/ui/components/cover_library.gd").new())
 	screen.add_child(_toggle("Só texto nas lutas", AppSettings.no_rigs, func(on: bool): AppSettings.no_rigs = on))
 	screen.add_child(UIKit.label("Menus ficam no retrato ou na foto. A luta corre só em texto, sem montar o palco.", "Meta", true))
@@ -139,23 +151,10 @@ func refresh() -> void:
 	screen.add_child(UIKit.label("Mostra no alto da tela os quadros por segundo, a memória e quanto demoram a semana, o save e as telas. Toque no painel para copiar os números.", "Meta", true))
 	c.add_child(UIKit.card_panel(screen))
 
-	if MirrorWorld.is_mirror(world()):
-		c.add_child(UIKit.section_header("Mundo fictício"))
-		c.add_child(UIKit.label("A identidade da AFC, das equipes e dos atletas fica salva nesta carreira. Você pode editar os lutadores no Editor de carreira.", "Small", true))
-	else:
-		c.add_child(UIKit.section_header("Organização de topo"))
-		var org := UIKit.card()
-		org.add_child(_toggle("Nome real do UFC", AppSettings.real_ufc, func(on: bool):
-			AppSettings.real_ufc = on
-			var cw := world()
-			if cw != null:
-				Promotions.apply_name(cw)
-				GameManager.save_now()
-			GameManager.rev += 1
-			UIManager.refresh_chrome()
-			refresh.call_deferred()))
-		org.add_child(UIKit.label("Desligado, a organização de topo volta a se chamar %s." % Promotions.fictional_name(), "Meta", true))
-		c.add_child(UIKit.card_panel(org))
+	if world() == null:
+		c.add_child(UIKit.section_header("Mods"))
+		c.add_child(preload("res://scripts/ui/components/mod_controls.gd").new())
+	if (world() == null and AppSettings.world_real) or (RealWorld.is_real(world()) and not MirrorWorld.is_mirror(world())):
 		_real_world(c)
 
 	var w := world()
@@ -340,7 +339,6 @@ func _real_world(c: VBoxContainer) -> void:
 	if RealWorld.is_real(world()):
 		what += I18n.t(" Inclui os visuais editados nesta carreira.")
 	var rows: Array = [
-		UIKit.menu_row("users", "Editar o Mundo Real", "Atletas, organizações e sua base pessoal", UIManager.push.bind("world_editor")),
 		UIKit.menu_row("archive", "Exportar elenco", what, _real_export),
 		UIKit.menu_row("globe", "Buscar fotos online", "Nome ou elenco importado", func(): UIManager.push("photo_gallery")),
 		UIKit.menu_row("book", "Importar elenco", "Vale para as próximas carreiras de mundo real.", _real_import),
@@ -348,6 +346,8 @@ func _real_world(c: VBoxContainer) -> void:
 	if own:
 		rows.append(UIKit.menu_row("close", "Voltar ao elenco do jogo", "Apaga o arquivo importado.", func():
 			RealWorld.reset_file()
+			WorldEditorBase.invalidate()
+			GameManager.rev += 1
 			UIManager.toast("Elenco do jogo de volta.")
 			refresh()))
 	rows.append(_photos_row())
@@ -357,7 +357,7 @@ func _real_world(c: VBoxContainer) -> void:
 				RealPhotos.remove_all()
 				UIManager.toast("Fotos apagadas.")
 				refresh())))
-	c.add_child(UIKit.section_header("Mundo real"))
+	c.add_child(UIKit.section_header("Elenco e fotos"))
 	c.add_child(UIKit.menu_group(rows))
 	c.add_child(_toggle("Tirar o fundo das fotos", AppSettings.photo_cutout, func(on: bool): AppSettings.photo_cutout = on))
 
@@ -448,6 +448,8 @@ func _real_import() -> void:
 func _real_import_done(path: String) -> void:
 	var err := RealWorld.import_file(path)
 	if err == "":
+		WorldEditorBase.invalidate()
+		GameManager.rev += 1
 		UIManager.toast(I18n.t("Elenco importado: %d lutadores.") % RealWorld.count(), UIColors.GREEN)
 	else:
 		UIManager.toast(err, UIColors.RED)

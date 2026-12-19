@@ -12,6 +12,7 @@ static func build(w: GameWorld, f: Fighter, parent: Node) -> Node3D:
 	parent.add_child(root)
 	var rig := _studio_rig(w,f)
 	var body := Body3D.build(rig,root,true)
+	preload("res://scripts/ui/fight2d/arena_effects_3d.gd").dress(body,rig)
 	var detail := Details.new()
 	var head: Vector3 = body.rest_pos[Body3D.B_HEAD]
 	var foot: Vector3 = body.rest_pos[Body3D.side_bone(0,Body3D.P_FOOT)]
@@ -20,7 +21,9 @@ static func build(w: GameWorld, f: Fighter, parent: Node) -> Node3D:
 	var face := StandardMaterial3D.new()
 	face.vertex_color_use_as_albedo = true
 	face.cull_mode = BaseMaterial3D.CULL_DISABLED
-	face.roughness = 0.71
+	face.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var mitts := ShaderMaterial.new()
+	mitts.shader = preload("res://scripts/ui/fight2d/knuckles.gdshader")
 	var mask := Node3D.new()
 	root.add_child(mask)
 	mask.position = head
@@ -34,7 +37,7 @@ static func build(w: GameWorld, f: Fighter, parent: Node) -> Node3D:
 		var eye := Vector3(0.36,body.eyes-0.005,side*spread)
 		_part(mask,detail.eye(rig,side),face,eye,axis)
 		_part(mask,detail.brow(rig,side),face,eye+Vector3.UP*0.047+look*0.043,axis)
-		_arm(root,rig,body,detail,face,side)
+		_arm(root,rig,body,detail,mitts,side)
 	_hair(mask,rig,detail,face)
 	# A altura normalizada permite manter uma só câmera para todas as divisões.
 	root.scale = Vector3.ONE*(7.65/(head.y+0.51*size-foot.y))

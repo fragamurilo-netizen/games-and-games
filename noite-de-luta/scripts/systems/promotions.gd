@@ -1276,7 +1276,9 @@ static func _candidate(w: GameWorld, f: Fighter) -> Dictionary:
 	var wins := int(f.record.w)
 	var defeats := int(f.record.l)
 	var idle := w.week - f.last_fight_week
-	if not belt and (wins < 3 or wins <= defeats or f.streak < 1 or idle > 60):
+	# Um campeão também precisa vir de vitória para entrar no radar. O cinturão
+	# dispensa o mínimo de cartel e mantém o bônus na nota do olheiro.
+	if f.streak < 1 or (not belt and (wins < 3 or wins <= defeats or idle > 60)):
 		return {}
 	var form := _form(w, f, false)
 	var score := prospect_score(w, f, form)

@@ -32,6 +32,8 @@ static var intro: bool = true
 static var lang: String = ""
 ## Nome real da organização de topo (UFC, licenciado). Desligado: a Liga Global de Combate.
 static var real_ufc: bool = true
+## Define o editor e as novas carreiras. Os saves guardam seu próprio universo.
+static var world_real := not OS.has_feature("cage_store")
 ## Painel de medição no alto da tela (PerfPanel): quadros, memória e tempos da semana e do save.
 static var perf_panel: bool = false
 ## Luta 2D com imagem de cinema (foco do fundo, luz de cima, suor, cor e cortes de câmera).
@@ -84,7 +86,8 @@ static func _read() -> void:
 	if fight_view not in FIGHT_VIEWS:
 		fight_view = "2d"
 	lang = String(cfg.get_value("jogo", "lang", lang))
-	real_ufc = bool(cfg.get_value("jogo", "real_ufc", real_ufc))
+	world_real = bool(cfg.get_value("jogo", "mundo_real", world_real))
+	real_ufc = true
 	perf_panel = bool(cfg.get_value("jogo", "perf_panel", perf_panel))
 	roster_view = String(cfg.get_value("jogo", "roster_view", roster_view))
 	no_rigs = bool(cfg.get_value("jogo", "no_rigs", no_rigs))
@@ -127,7 +130,7 @@ static func save_settings() -> void:
 	cfg.set_value("jogo", "reduce_motion", reduce_motion)
 	cfg.set_value("jogo", "fight_view", fight_view)
 	cfg.set_value("jogo", "lang", lang)
-	cfg.set_value("jogo", "real_ufc", real_ufc)
+	cfg.set_value("jogo", "mundo_real", world_real)
 	cfg.set_value("jogo", "perf_panel", perf_panel)
 	cfg.set_value("jogo", "roster_view", roster_view)
 	cfg.set_value("jogo", "no_rigs", no_rigs)
