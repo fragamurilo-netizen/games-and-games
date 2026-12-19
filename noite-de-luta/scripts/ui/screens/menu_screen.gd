@@ -291,7 +291,7 @@ func _actions() -> VBoxContainer:
 	var row := UIKit.hbox(UITokens.S2)
 	var shortcuts := [["Opções", "settings", "gear"], ["Créditos", "credits", "info"]]
 	if Promotions.licensed():
-		shortcuts.push_front(["Elenco UFC", "ufc_roster", ""])
+		shortcuts.push_front(["Mundo Real", "world_editor", "users"])
 	for item: Array in shortcuts:
 		var b := UIKit.button(I18n.t(String(item[0])), "GhostButton", func(): UIManager.push(String(item[1])), String(item[2]))
 		b.alignment = HORIZONTAL_ALIGNMENT_CENTER

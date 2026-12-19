@@ -255,7 +255,7 @@ func _build_sections(w: GameWorld) -> void:
 	else:
 		league.insert(3, ["card", I18n.t("Eventos"), UIManager.switch_area.bind("events")])
 	if w.plays_ufc() or (Promotions.licensed() and Promotions.ready(w)):
-		league.push_front(["users", "Elenco UFC", UIManager.push.bind("ufc_roster", {"career":true}), "Carreira e fichas publicadas pelo UFC"])
+		league.push_front(["users", "Editar o Mundo Real", UIManager.push.bind("world_editor"), "Elencos, ligas e arquivo"])
 	league.push_front(["search", I18n.t("Buscar talentos"), UIManager.push.bind("talentos"), I18n.t("Viagens, observações e atletas em alta")])
 	_below.add_child(_group(I18n.t("Organização") if pres else I18n.t("Sua academia"), mine))
 	_below.add_child(_group(I18n.t("A liga"), league))

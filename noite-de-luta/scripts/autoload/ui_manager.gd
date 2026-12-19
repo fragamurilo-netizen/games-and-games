@@ -18,6 +18,7 @@ const SCREENS := {
 	"gym": "res://scripts/ui/screens/gym_screen.gd",
 	"fighter": "res://scripts/ui/screens/fighter_screen.gd",
 	"real_catalog": "res://scripts/ui/screens/real_catalog_screen.gd",
+	"world_editor": "res://scripts/ui/screens/world_editor_screen.gd",
 	"look": "res://scripts/ui/screens/look_screen.gd",
 	"photo_ref": "res://scripts/ui/screens/photo_reference_screen.gd",
 	"ink_reference": "res://scripts/ui/screens/ink_reference_screen.gd",
