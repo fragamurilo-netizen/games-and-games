@@ -1,5 +1,19 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 165 de 19/12/2026 — CagePulse MMA 3.47.0 (versionCode 193) — Luta 2D com profundidade e movimentação
+
+Pedido do dono (19/12): "deixar o 2d atual mais tridimensional e arrumar definitivamente a animação de movimentação dos lutadores"; depois "adiciona tbm a questão do Poatan no jogo tá no meio-pesado e na vida real tá no pesado". Mesma branch da 3.45/3.46. O motor da luta não mudou (só o palco).
+
+- **Diagnóstico** (`tools/gait_probe.gd`, novo, no CI como "passos"): lutas do motor em pé no palco, 4 confrontos × sementes. Na 3.46 a dupla quase não saía do meio (centro andando 0,11 U/s, o motor deixa `space` perto de 0), o passo de medir distância mal tirava o pé do lugar e o quadril passava por cima dos dois pés parados até 0,42 U antes de um pé sair. Pé plantado não escorregava (0,02%).
+- **Passeio pelo octógono** (`FightStage2D._advance_roam`, `_roam`): trechos de 1,6 a 3,6 s; quem pressiona (`mover`) leva o outro alguns passos para trás, às vezes o outro devolve ou a dupla volta ao meio; no limite (`ARENA - 7,2`) sai pela lateral. Sem sorteio do palco (`_hash01`). Some quando o motor já está perto da grade (`space` 0,3–0,7). Centro: 0,11 → 0,44 U/s.
+- **Passos**: amplitude do `_footwork_offset` ×1,55; com a base andando o pé sai a 0,2 U (`Rig2D.walk_ahead`, só na movimentação livre); o passo fica congelado quando o lance começa (`_fw_hold`). Passos/s 3,0 → 3,9.
+- **Chute alto**: a passada do apoio termina sob a bacia de onde ela está (`_step_into_kick`) e o chute de troca mede pela base da guarda, não pelo pé no meio do ajuste. Sem isso o `strike_motion_probe` reprovava 4 chutes altos (até 1,28 U do rosto).
+- **Profundidade**: base com largura no eixo da câmera (`Rig2D.STANCE_Z` 0,46: pé de perto mais perto da lente); poça de sombra das luzes do teto entre os apoios (`_shadow`); contorno em volta do outro 1,3× mais largo (`_track_space`, `inset` até 0,75).
+- **Árbitro**: só troca de lado quando a grade tira o espaço dele (antes a cada 2,4 U do centro, atravessando os dois).
+- **Alex Pereira**: o painel de abertura (`ufc_rankings.json`, `categorias`) ainda o listava em 4º no M93 e o `_opening_categories` põe cada um na categoria do painel. Saiu do M93 e entrou em 3º no M120 (acima de Pavlovich, que ele venceu em 12/12; Rakic saiu do 15º do M120 e Bukauskas entrou no 15º do M93, como no painel do `meta`). Vale para carreiras novas; saves antigos mantêm o que já estava.
+- Vídeo antes e depois: `/mnt/project-files/noite-de-luta/imagens/3.47.0/luta-antes-depois.mp4`.
+- Verificado aqui: `check_scripts`, `feet_scan`, `footwork`, `movement`, `style_motion`, `sole_contact`, `collision`, `pelvis`, `strike_motion`, `strike_reach`, `limb`, `impact`, `fight_study`, `fight_response`, `octagon`, `grooming`, `cloth_motion`, `ragdoll`, `muscle`, `fight_soak --n=60` e `gait_probe` sem falha. Não testado em celular.
+
 ## Rodada 164 de 19/12/2026 — CagePulse MMA 3.46.0 (versionCode 192) — Fotos mais rápidas, em segundo plano, Google e sem fundo
 
 Pedido do dono (19/12): download de retratos bem mais rápido, mais fontes, buscar com um clique no Google, já remover o fundo, e baixar em segundo plano ("se abre outra janela ele não baixa"). Mesma branch da 3.45.0.

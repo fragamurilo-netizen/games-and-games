@@ -53,6 +53,14 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 3.47.0 (código 193, `Portraits.VERSION` 78)
+
+Rodada 165 do HANDOFF. Luta 2D: a dupla anda pelo octógono (`FightStage2D._advance_roam`), passos
+de medir distância maiores, o pé sai antes do quadril passar (`Rig2D.walk_ahead`), base com largura
+na profundidade (`Rig2D.STANCE_Z`), poça de sombra das luzes do teto, contorno mais largo e árbitro
+que só troca de lado na grade. Medir com `tools/gait_probe.gd` (no CI, "passos"). Alex Pereira no
+peso-pesado no ranking de abertura (`ufc_rankings.json`).
+
 ## O que entrou na 3.46.0 (código 192, `Portraits.VERSION` 78)
 
 Rodada 164 do HANDOFF. Fila de fotos em threads (segue com o app em segundo plano), rosto 3x mais

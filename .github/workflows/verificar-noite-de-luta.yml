@@ -135,6 +135,7 @@ jobs:
       - name: Apoios, músculos e transferência de impacto
         run: |
           bash tools/ci_run.sh apoio res://tools/footwork_probe.gd
+          bash tools/ci_run.sh passos res://tools/gait_probe.gd -- --secs=40 --seeds=2
           bash tools/ci_run.sh musculatura res://tools/muscle_probe.gd
           bash tools/ci_run.sh alcance res://tools/strike_reach_probe.gd
           bash tools/ci_run.sh luvas res://tools/glove_probe.gd

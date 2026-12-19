@@ -258,6 +258,8 @@ var _free_w := {"nl": 0.0, "fl": 0.0}
 var _fstep := {"nl": {}, "fl": {}}
 ## Passos que pousaram desde a última leitura (o palco toca o arrasto do pé na lona).
 var steps_landed := 0
+## O palco liga quando os dois só se movimentam (sem golpe nem pegada).
+var walk_ahead := false
 var _frest := 0.0
 var _fbase := 0.0
 var _fbase_ok := false
@@ -1311,6 +1313,16 @@ func _foot_fk() -> Dictionary:
 	return out
 
 
+## 3.47: a base tem largura também no eixo da câmera. O pé de perto fica
+## um pouco mais perto da lente e o de longe mais longe, como na guarda de
+## verdade (antes os dois pisavam na mesma linha e a perna parecia recortada).
+const STANCE_Z := 0.46
+
+
+func stance_z(sd: String) -> float:
+	return (STANCE_Z if sd == "nl" else -STANCE_Z) * height_k
+
+
 ## Põe os dois pés onde a pose manda, sem passo (entrada em cena, virada, replay).
 func reset_feet() -> void:
 	_frest = 0.0
@@ -1321,7 +1333,7 @@ func reset_feet() -> void:
 	var fk := _foot_fk()
 	for sd: String in ["nl", "fl"]:
 		feet[sd] = float(fk[sd][0])
-		feet_depth[sd] = _base_depth
+		feet_depth[sd] = _base_depth + stance_z(sd)
 		feet_up[sd] = 0.0
 		_fstep[sd] = {}
 		foot_pitch[sd] = 0.0
@@ -1362,7 +1374,7 @@ func _swing_foot(sd: String, dt: float, home: float, must_land: bool) -> float:
 		var correction := 6.4 * dt * (1.0 - smoothstep(0.18, 0.68, t))
 		var target := _foot_goal(home, dur * (1.0 - t), step.bounds)
 		step.to = move_toward(float(step.to), target, correction)
-		var depth := _base_depth + _depth_speed * (dur * (1.0 - t) + 0.05)
+		var depth := _base_depth + stance_z(sd) + _depth_speed * (dur * (1.0 - t) + 0.05)
 		step.z1 = move_toward(float(step.z1), depth, correction * 0.62)
 	step.t = t
 	var arc := sin(PI * t)
@@ -1412,7 +1424,7 @@ func step_feet(dt: float) -> void:
 		var home := float(fk[sd][0])
 		if not on_ground or float(_free_w[sd]) > 0.5 or float(fk[sd][1]) > 1.0:
 			feet[sd] = home
-			feet_depth[sd] = depth
+			feet_depth[sd] = depth + stance_z(sd)
 			feet_up[sd] = 0.0
 			foot_pitch[sd] = 0.0
 			_fstep[sd] = {}
@@ -1433,6 +1445,11 @@ func step_feet(dt: float) -> void:
 	var friction := clampf(1.0 + 0.22 * (inertia - 1.0) - 0.11 * leg_dmg, 0.82, 1.08)
 	var pace := smoothstep(0.6, 5.4, absf(_foot_speed))
 	var threshold := minf(0.42 * step_k, slide_max) if _frest < 0.22 else 0.16 * step_k
+	# 3.47: andando, o pé sai antes de o quadril passar por cima dele
+	# (antes a base escorregava sobre os dois pés parados até 0,42 U).
+	# Só na movimentação livre: no golpe o apoio segue o passo planejado.
+	if walk_ahead:
+		threshold = lerpf(threshold, minf(threshold, 0.2 * step_k), smoothstep(0.5, 1.6, absf(_foot_speed)))
 	var lead_foot := lead() + "l"
 	var rear_foot := "fl" if lead_foot == "nl" else "nl"
 	var width := (float(fk[lead_foot][0]) - float(fk[rear_foot][0])) * dir
@@ -1455,7 +1472,7 @@ func step_feet(dt: float) -> void:
 		var pivot := clampf(float(pose.get(sd + "_pivot", 0.0)), 0.0, 1.0)
 		var error := float(fk[sd][0]) - float(feet[sd])
 		var priority := absf(error) - 0.13 * weight - 0.31 * pivot
-		var side_gap := depth - float(feet_depth[sd])
+		var side_gap := depth + stance_z(sd) - float(feet_depth[sd])
 		var lateral_step := shuffle and absf(side_gap) > 0.14 * height_k
 		if lateral_step:
 			var near_first := (side_gap > 0.0) == (sd == "nl")
@@ -1493,7 +1510,7 @@ func step_feet(dt: float) -> void:
 		bounds = Vector2(minf(first, last), maxf(first, last))
 	var dest := _foot_goal(home, dur, bounds)
 	var z0 := float(feet_depth[pick])
-	var z1 := depth + _depth_speed * (dur + 0.05)
+	var z1 := depth + stance_z(pick) + _depth_speed * (dur + 0.05)
 	var distance := Vector2(dest - float(feet[pick]), z1 - z0).length()
 	if distance < 0.08 * height_k:
 		return
@@ -3548,6 +3565,20 @@ func _shadow(j: Dictionary, ground_y: float, Uh: float, lens: Vector3 = Vector3.
 			_glow((p + q) * 0.5, (q - p) * 0.67 + axis * spread, axis.orthogonal() * spread * 0.69, Color(0.035, 0.036, 0.072, opacity), 12)
 	# Penumbra projetada pelo refletor e oclusão local sob cada pé apoiado.
 	_glow(c + Vector2(Uh * (0.28 + lift), 0), Vector2(rx * 1.4, 0), Vector2(0, Uh * pitch * 1.43), Color(0.04, 0.035, 0.05, 0.23 - lift * 0.115), 20)
+	# 3.47: as luzes do teto deixam uma poça escura logo abaixo de quem
+	# está de pé, entre os dois apoios (cada um na própria profundidade).
+	if grounded():
+		var gn := float(j.get("nl_gy", ground_y))
+		var gf := float(j.get("fl_gy", ground_y))
+		var pa := Vector2(lerpf((j["nl_an"] as Vector2).x, (j["nl_toe"] as Vector2).x, 0.4), gn)
+		var pb := Vector2(lerpf((j["fl_an"] as Vector2).x, (j["fl_toe"] as Vector2).x, 0.4), gf)
+		var mid := (pa + pb) * 0.5
+		mid.x = lerpf(mid.x, (j["hip"] as Vector2).x, 0.35)
+		var half := absf(pb.x - pa.x) * 0.5 + Uh * 0.95
+		var deep := maxf(Uh * 0.2, absf(gn - gf) * 0.5 + Uh * pitch * 0.95)
+		var pool := 0.36 * (1.0 - lift)
+		_glow(mid, Vector2(half, 0), Vector2(0, deep), Color(0.03, 0.026, 0.045, pool), 20)
+		_glow(mid, Vector2(half * 0.62, 0), Vector2(0, deep * 0.6), Color(0.025, 0.02, 0.04, pool * 0.75), 16)
 	for side: String in ["nl", "fl"]:
 		var ankle: Vector2 = j[side + "_an"]
 		var toe: Vector2 = j[side + "_toe"]
