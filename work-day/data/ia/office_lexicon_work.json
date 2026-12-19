@@ -1,0 +1,63 @@
+[
+  {
+    "id": "perguntar_trabalho",
+    "termos": {
+      "como esta o": 1.0,
+      "como ta o": 1.0,
+      "andamento": 2.2,
+      "status": 2.0,
+      "como anda": 1.6,
+      "ja terminou": 2.0,
+      "terminou": 1.4,
+      "quanto falta": 2.2,
+      "em que pe": 2.2,
+      "no que voce ta": 2.0,
+      "no que esta trabalhando": 2.4,
+      "o que esta fazendo": 1.8,
+      "o que ta fazendo": 1.8,
+      "projeto": 1.0,
+      "relatorio": 0.6,
+      "entrega": 0.6,
+      "cliente": 0.5,
+      "precisa de ajuda": 2.0,
+      "posso ajudar": 2.0
+    }
+  },
+  {
+    "id": "dar_tarefa",
+    "termos": {
+      "cuida d*": 1.6,
+      "assume": 1.6,
+      "fica responsavel": 2.4
+    }
+  },
+  {
+    "id": "agradecer",
+    "termos": {
+      "obrigad*": 2.0,
+      "valeu": 1.8,
+      "agradeco": 2.2,
+      "brigad*": 1.8,
+      "grato": 2.0,
+      "grata": 2.0
+    }
+  },
+  {
+    "id": "pedir_opiniao",
+    "termos": {
+      "o que voce acha": 2.2,
+      "o que vc acha": 2.2,
+      "que voce acha": 1.6,
+      "sua opiniao": 2.6,
+      "alguma ideia": 2.6,
+      "sugestao": 2.4,
+      "o que voce faria": 2.6,
+      "como voce faria": 2.4,
+      "melhorar": 1.4,
+      "o que falta": 1.6,
+      "o que ta errado": 1.8,
+      "reclamacao": 1.6,
+      "feedback": 2.4
+    }
+  }
+]

@@ -21,6 +21,9 @@ var _body: VBoxContainer
 var _close: Button
 var _feedback: Label
 var _previous_focus: Control
+var _live_title: Label
+var _live_detail: Label
+var _live_elapsed := 0.0
 
 
 func open_desk(state: DeskInteractions, desk: String, items: PackedStringArray, item := "") -> void:
@@ -70,6 +73,13 @@ func open_desk(state: DeskInteractions, desk: String, items: PackedStringArray, 
 	header.add_child(_close)
 	_feedback = _label("", 19, ACCENT)
 	layout.add_child(_feedback)
+	_live_title = _label("", 21, ACCENT)
+	_live_title.name = "StationLiveTitle"
+	layout.add_child(_live_title)
+	_live_detail = _label("", 17, MUTED)
+	_live_detail.name = "StationLiveDetail"
+	layout.add_child(_live_detail)
+	_update_live()
 	var scrolling := ScrollContainer.new()
 	scrolling.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scrolling.follow_focus = true
@@ -81,6 +91,28 @@ func open_desk(state: DeskInteractions, desk: String, items: PackedStringArray, 
 	scrolling.add_child(_body)
 	_refresh()
 	_close.grab_focus()
+
+
+func _process(delta: float) -> void:
+	if not visible or _state == null:
+		return
+	_live_elapsed += delta
+	if _live_elapsed >= 0.25:
+		_live_elapsed = 0.0
+		_update_live()
+
+
+func _update_live() -> void:
+	if not is_instance_valid(_live_title):
+		return
+	var snapshot := _state.pc.screen_snapshot(_desk)
+	_live_title.text = str(snapshot.get("label", "Estação indisponível"))
+	_live_detail.text = ""
+	if snapshot.has("project_id"):
+		_live_detail.text = "%s · %s · Projeto %d%%" % [snapshot["project_title"], snapshot["stage"], roundi(float(snapshot["progress"]) * 100)]
+	elif snapshot.get("activity", "") == "trabalhar":
+		_live_detail.text = "Produção da equipe · Sem projeto individual atribuído"
+	_live_detail.visible = not _live_detail.text.is_empty()
 
 
 func _finish() -> void:
@@ -208,7 +240,7 @@ func _edit(parent: Control, placeholder: String, length := 120) -> LineEdit:
 
 
 func _set_result(ok: bool, text: String, fail: String) -> void:
-	_set_status(text if ok else fail)
+	_set_status(text if ok else (_state.pc.last_error if _state.pc.last_error != "" else fail))
 
 
 func _show_projects() -> void:
@@ -241,6 +273,13 @@ func _show_projects() -> void:
 	meter.value = roundf(float(selected["progress"]) * 100.0)
 	meter.custom_minimum_size.y = 26
 	_body.add_child(meter)
+	var flow:Dictionary=selected.get("workflow",{})
+	if not flow.is_empty():
+		_body.add_child(_label("Etapa %d/%d: %s" % [flow["stage"],flow["total"],flow["label"]],21))
+		var assignee:=str(flow["assignee"])
+		_body.add_child(_label(str(flow["note"])+(" · "+assignee if not assignee.is_empty() else ""),16,MUTED))
+		var handed:=str(flow.get("last_handoff",""))
+		if not handed.is_empty():_body.add_child(_label(handed,16,MUTED))
 	_body.add_child(_label("Tarefas de acompanhamento", 23))
 	for t: Dictionary in pc.read(PLAYER, _desk, "tasks", _project):
 		var row := HBoxContainer.new()
@@ -405,7 +444,7 @@ func _show_notes() -> void:
 		if _state.save_note(_desk, edit.text):
 			_set_status("Anotação salva neste computador.")
 		else:
-			_set_status("Você não tem mais acesso a esta estação."))
+			_set_result(false, "", "Você não tem mais acesso a esta estação."))
 
 
 func _show_objects() -> void:

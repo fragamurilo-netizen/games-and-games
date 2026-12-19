@@ -228,5 +228,4 @@ func note(desk: String) -> String:
 func save_note(desk: String, value: String) -> bool:
 	if not access(desk):
 		return false
-	pc.store.data["notes"][_note_key(desk)] = value.strip_edges().substr(0, 600)
-	return pc.store.save(pc.day_index())
+	return pc.save_note(ComputerSystem.BOSS, desk, _note_key(desk), value)

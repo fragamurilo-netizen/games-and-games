@@ -2,25 +2,41 @@ class_name OfficeLiftFloor
 extends Node3D
 ## Andar visitável: geometria e planta próprias, mas sem um segundo OfficeSim da empresa.
 
+const LOBBY_DEPTH := 12
+const STREET_DEPTH := 29
+const STREET_MARK := Vector3(12.0, 0.0, 14.1)
+const BUS_STOP := Vector3(4.6, 0.0, 15.5)
+const Street = preload("res://scripts/world/office_street.gd")
+var street_colliders: Array[AABB] = []
 var layout: OfficeLayout
 var gate := Vector3.ZERO
 var facing := Vector3.BACK
 
 
 func build(parking: bool) -> void:
-	var size_ := Vector2i(24, 17) if parking else Vector2i(16, 12)
+	var size_ := Vector2i(24, 17) if parking else Vector2i(16, STREET_DEPTH)
 	var room := "P" if parking else "R"
 	var rows: Array = []
 	for j in size_.y:
-		rows.append(room.repeat(size_.x))
+		rows.append(("S" if not parking and j >= LOBBY_DEPTH else room).repeat(size_.x))
 	var room_name := "Estacionamento" if parking else "Recepção do prédio"
 	var floor_material := "concreto" if parking else "marmore_travertino"
 	var room_ := {"nome": room_name, "piso": floor_material, "parede": "concreto" if parking else "parede_clara"}
 	var furniture: Array = []
+	var spec := {"planta": rows, "salas": {room: room_}, "pe_direito": 3.15, "sem_janela": [room] if parking else []}
 	if not parking:
 		furniture = [{"m": "balcao_recepcao", "p": [11.4, 3.1], "id": "recepcao_predio", "r": 0}, {"m": "planta_alta", "p": [1.2, 8.2]}, {"m": "planta_alta", "p": [14.7, 8.0]}]
+		(spec.salas as Dictionary)["S"] = {"nome": "Rua da empresa", "piso": "concreto"}
+		spec["vidro"] = [["R", "S"]]
+		spec["portas"] = [{"c": [11, LOBBY_DEPTH - 1], "lado": "s", "larg": 2}]
+	spec["moveis"] = furniture
 	layout = OfficeLayout.new()
-	layout.build({"planta": rows, "salas": {room: room_}, "pe_direito": 3.15, "sem_janela": [room] if parking else [], "moveis": furniture})
+	layout.build(spec)
+	if not parking:
+		# O limite navegável continua na grade, sem muros desenhados ao ar livre.
+		layout.walls = layout.walls.filter(func(w: Dictionary) -> bool:
+			return not ((w.left == "S" and w.right == "") or (w.right == "S" and w.left == "")))
+		layout._block_rect(Transform3D(Basis.IDENTITY, Vector3(13.0, 0.0, 12.0)), Rect2(-0.15, -0.06, 0.30, 0.98))
 	gate = Vector3(3.55 if parking else 3.20, 0.0, 2.12)
 	var geometry := OfficeBuilder.new()
 	geometry.name = "Geometria"
@@ -34,15 +50,16 @@ func build(parking: bool) -> void:
 	var metal := Mats.surface("metal_preto")
 	var signs := Mats.surface({"p":"liso", "a":"#efb23c", "e":0.24, "ec":"#d8a342"})
 	# Pé direito aberto na câmera gerencial; o volume real é delimitado por paredes de perímetro.
+	var room_depth := size_.y if parking else LOBBY_DEPTH
 	for i in range(2, size_.x, 5):
-		mb.box(Transform3D(Basis.IDENTITY, Vector3(i, layout.height - 0.08, size_.y / 2.0)), Vector3(3.35, 0.10, 0.34), metal)
+		mb.box(Transform3D(Basis.IDENTITY, Vector3(i, layout.height - 0.08, room_depth / 2.0)), Vector3(3.35, 0.10, 0.34), metal)
 		var light := OmniLight3D.new()
-		light.position = Vector3(i, layout.height - 0.36, size_.y / 2.0)
+		light.position = Vector3(i, layout.height - 0.36, room_depth / 2.0)
 		light.light_color = Color(0.88, 0.93, 1.0) if parking else Color(1.0, 0.94, 0.85)
 		light.light_energy = 1.15
 		light.omni_range = 10.2
 		add_child(light)
-		mb.box(Transform3D(Basis.IDENTITY, Vector3(i, layout.height - 0.135, size_.y / 2.0)), Vector3(3.1, 0.018, 0.20), Mats.surface({"p":"liso","a":"#f6f6ee","e":1.3,"ec":"#e9ecf6"}))
+		mb.box(Transform3D(Basis.IDENTITY, Vector3(i, layout.height - 0.135, room_depth / 2.0)), Vector3(3.1, 0.018, 0.20), Mats.surface({"p":"liso","a":"#f6f6ee","e":1.3,"ec":"#e9ecf6"}))
 	var direction_mark := "P  •  ESTACIONAMENTO" if parking else "1  •  RECEPÇÃO"
 	_sign(direction_mark, Vector3(size_.x * 0.53, 2.28, 0.10))
 	_sign("ELEVADOR", gate + Vector3(0.0, 2.44, 0.08))
@@ -62,6 +79,9 @@ func build(parking: bool) -> void:
 				layout._block_rect(Transform3D(Basis.IDENTITY, p), Rect2(-0.24, -0.24, 0.48, 0.48))
 		_sign("FAIXA DE PEDESTRES", Vector3(1.1, 1.9, 9.10))
 	else:
+		var street := Street.new()
+		add_child(street)
+		street_colliders = street.build(layout)
 		var wood := Mats.surface("nogueira_movel")
 		for x: float in [4.9, 7.1, 9.3]:
 			var p := Vector3(x, 0.0, 10.0)

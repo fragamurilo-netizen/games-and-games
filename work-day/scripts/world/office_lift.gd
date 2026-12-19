@@ -15,6 +15,7 @@ const CALL_RADIUS := 1.55
 
 var floor_id := Stop.ESCRITORIO
 var phase := Phase.LIVRE
+var closed_departure := false
 var door_amount := 0.0
 var _requested := Stop.ESCRITORIO
 var _time := 0.0
@@ -101,22 +102,41 @@ func request_board() -> bool:
 		_view.boss["moving"] = false
 	else:
 		var task: Dictionary = _office.boss["task"]
-		if not task.is_empty() or not _office.pending_event.is_empty() or _office.day_over:
+		if not task.is_empty() or not _office.pending_event.is_empty() or (_office.day_over and not closed_departure):
 			_notice = "Conclua a ação ou o evento antes de entrar."
 			return false
 		if _office._coffee_active():
 			_notice = "Aguarde a entrega do café ou cancele o pedido."
 			return false
-		_view = OfficeSim.new()
-		_view.layout = _office.layout
-		_view.day = _office.day
-		_view.boss = _office.boss.duplicate(true)
-		_view.boss["task"] = {}
-		_view.boss["moving"] = false
-		_office.boss["moving"] = false
-		_office.set_boss_offsite(true)
-		_boss.sim = _view
+		_start_offsite()
 	_phase(Phase.ABRINDO_ENTRADA)
+	return true
+
+
+func _start_offsite() -> void:
+	_view = OfficeSim.new()
+	_view.layout = _office.layout
+	_view.day = _office.day
+	_view.boss = _office.boss.duplicate(true)
+	_view.boss["task"] = {}
+	_view.boss["moving"] = false
+	_office.boss["moving"] = false
+	_office.set_boss_offsite(true)
+	_boss.sim = _view
+
+
+func restore_offsite(stop: int, at_street: bool) -> bool:
+	if not closed_departure or stop not in [Stop.PRIMEIRO, Stop.ESTACIONAMENTO]:
+		return false
+	_start_offsite()
+	_requested = stop
+	_switch_floor()
+	var p := OfficeLiftFloor.STREET_MARK if at_street else hall_point()
+	_view.boss["pos"] = p
+	_boss.position = p
+	_boss._display_ready = false
+	_rig.look_at_point(p)
+	_rig.snap()
 	return true
 
 
@@ -155,7 +175,7 @@ func request_access() -> bool:
 
 
 func _walk_office_hall() -> bool:
-	if not is_instance_valid(_office) or not _office.pending_event.is_empty() or blocks_world() or _office.day_over:
+	if not is_instance_valid(_office) or not _office.pending_event.is_empty() or blocks_world() or (_office.day_over and not closed_departure):
 		return false
 	if is_offsite():
 		_view.boss_walk_to(hall_point())
@@ -198,8 +218,11 @@ func step(delta: float, interface_blocked: bool) -> void:
 		Phase.LIVRE:
 			if door_amount > 0.0:
 				doors(maxf(0.0, door_amount - delta / DOOR_T))
-			if is_offsite() and not interface_blocked:
-				_view._boss_update(delta * 0.65)
+			if not interface_blocked:
+				if is_offsite():
+					_view._boss_update(delta * 0.65)
+				elif closed_departure:
+					_office._boss_update(delta * 0.65)
 		Phase.ABRINDO_ENTRADA:
 			doors(lerpf(_open_from, 1.0, clampf(_time / DOOR_T, 0.0, 1.0)))
 			if _time >= DOOR_T:
@@ -283,11 +306,52 @@ func _switch_floor() -> void:
 	_rig.add_view_blocks(_cabin_boxes(floor_id))
 	if not is_offsite():
 		_rig.add_view_blocks(_hall_boxes)
+	else:
+		_rig.add_view_blocks((_levels[floor_id] as OfficeLiftFloor).street_colliders)
 	_rig.bounds = AABB(Vector3(-2,0,-2), Vector3(_view.layout.W + 4,3,_view.layout.D + 6))
 	_rig.follow = null
 	_rig.look_at_point(_boss.position)
 	_rig.snap()
 	floor_changed.emit(floor_id)
+
+
+func suspend_interface() -> void:
+	if is_instance_valid(_ui):
+		_ui.hide()
+	if is_instance_valid(_shade):
+		_shade.hide()
+
+
+func arrive_at_office_for_new_shift() -> void:
+	# This transition occurs under the after-hours overlay. Never reuse an offsite avatar/camera.
+	_phase(Phase.LIVRE)
+	floor_id = Stop.ESCRITORIO
+	_requested = floor_id
+	_office_geo.visible = true
+	for key: int in _levels:
+		(_levels[key] as OfficeLiftFloor).hide()
+	for key: int in _cabins:
+		(_cabins[key]["root"] as Node3D).visible = key == floor_id
+	doors(0.0)
+	_view = null
+	closed_departure = false
+	_office.set_boss_offsite(false)
+	_office.boss["pos"] = _office.layout.entrance
+	_office.boss["pose"] = "em_pe"
+	_office.boss["sentado"] = false
+	_office.boss["moving"] = false
+	_boss.sim = _office
+	_boss.position = _office.boss["pos"]
+	_boss._display_ready = false
+	_rig.configure_player(_boss, _office.layout)
+	_rig.add_view_blocks(_cabin_boxes(floor_id))
+	_rig.add_view_blocks(_hall_boxes)
+	_rig.bounds = AABB(Vector3(-2, 0, -2), Vector3(_office.layout.W + 4, 3, _office.layout.D + 6))
+	_rig.follow = null
+	_rig.look_at_point(_boss.position)
+	_rig.snap()
+	floor_changed.emit(floor_id)
+	_refresh(false)
 
 
 func doors(amount: float) -> void:

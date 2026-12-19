@@ -350,7 +350,7 @@ static func assemble(r: Dictionary) -> Node3D:
 # ------------------------------------------------------------------ roupa e cores
 
 static func _look(p: Dictionary, j: Dictionary) -> Dictionary:
-	var skin := _c(p.get("pele", "#d9a582"))
+	var skin := natural_skin(_c(p.get("pele", "#d9a582")))
 	var hair := _c(p.get("cabelo_cor", "#2b1d15"))
 	var lk := {
 		"skin": skin, "hair": hair, "hair_style": p.get("cabelo", "curto"), "beard": p.get("barba", "nenhuma"),
@@ -369,6 +369,20 @@ static func _look(p: Dictionary, j: Dictionary) -> Dictionary:
 	var H: float = j["H"]
 	lk["pants_top"] = float(j["hip"]) + 0.018 * H
 	return lk
+
+
+## Leva qualquer cor de pele escolhida (paleta, elenco escrito à mão, editor, save antigo) para a
+## faixa de tons de pele de verdade: matiz entre 14° e 32° e saturação limitada pelo brilho. Tons
+## médios e escuros muito saturados viravam laranja depois da luz quente e do tonemap. O dado salvo
+## não muda; só a cor que vai para a malha.
+static func natural_skin(c: Color) -> Color:
+	var h := clampf(c.h if c.s > 0.01 else 0.07, 14.0 / 360.0, 32.0 / 360.0)
+	var v := c.v
+	# tons médios puxam um pouco para o marrom (26°) em vez do laranja (18-22°)
+	var mid := smoothstep(0.25, 0.5, v) * (1.0 - smoothstep(0.8, 0.95, v))
+	h = lerpf(h, 26.0 / 360.0, 0.4 * mid)
+	var cap := lerpf(0.36, 0.44, smoothstep(0.2, 0.45, v)) - 0.06 * mid - 0.1 * smoothstep(0.8, 0.97, v)
+	return Color.from_hsv(h, minf(c.s, cap), v, c.a)
 
 
 static func _c(v: Variant) -> Color:

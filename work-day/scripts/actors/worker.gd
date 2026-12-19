@@ -26,6 +26,16 @@ var _was_visible := false
 var _display_day := -1
 var _visual_speed := 0.0
 var _office_visual := OfficeInteractionVisual.new()
+## Câmera e distâncias de detalhe (o jogo atualiza pelo nível de qualidade gráfica). Longe da
+## câmera, ou fora da tela, a animação pula quadros e o rosto fica neutro.
+static var view_cam: Camera3D = null
+static var face_m := 16.0
+static var lod_m: Array = [16.0, 26.0, 40.0, 60.0]
+var expr := NpcExpression.new()      # emoção do momento: rosto, postura e jeito de andar
+var _anim_speed := 0.0               # velocidade do passo, com aceleração e frenagem suaves
+var _prev_yaw := 0.0
+var _glance := 0.0                   # 0..1: vira a cabeça para o chefe que passa perto
+var _glance_yaw := 0.0
 var _view_management := true
 
 
@@ -57,6 +67,7 @@ func _looks(ap: Dictionary, nome: String, idade: int, sexo: String) -> Dictionar
 
 
 func _common() -> void:
+	add_to_group("work_day_workers")
 	_bubble = Label3D.new()
 	_bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_bubble.no_depth_test = true
@@ -213,7 +224,23 @@ func tick(delta: float, real_delta: float) -> void:
 	elif not bool(st["moving"]) and _visual_speed > 0.06 and position.distance_to(target) > 0.03:
 		pose = "andar"
 	anim.seat_h = float(st["seat"])
-	anim.speed = _visual_speed if pose == "andar" else 0.0
+	# Aceleração e frenagem progressivas: o passo não salta de parado para andando. A subida é
+	# mais rápida que a descida (ninguém freia seco), e o ruído do espelhamento some.
+	var want := _visual_speed if pose == "andar" else 0.0
+	var rate := 10.0 if want > _anim_speed else 7.0
+	_anim_speed = lerpf(_anim_speed, want, 1.0 - exp(-rate * maxf(real_delta, 0.0)))
+	if reset_display:
+		_anim_speed = want
+	anim.speed = _anim_speed if pose == "andar" else 0.0
+	var yr := angle_difference(_prev_yaw, _yaw) / maxf(real_delta, 0.0001) if real_delta > 0.0 else 0.0
+	anim.yaw_rate = lerpf(anim.yaw_rate, clampf(yr, -4.0, 4.0), 1.0 - exp(-8.0 * maxf(real_delta, 0.0)))
+	_prev_yaw = _yaw
+	expr.update(emp, sim.abs_min, real_delta)
+	if rebuilt or reset_display:
+		expr.snap()
+	anim.emo = expr.params
+	_boss_glance(real_delta)
+	_update_lod()
 	anim.energy = float(st["energy"])
 	anim.stress = float(st["stress"])
 	_office_visual.update(self, st, real_delta)
@@ -223,13 +250,60 @@ func tick(delta: float, real_delta: float) -> void:
 		anim.snap_pose(pose)
 	elif pose != _pose:
 		var chair_change := HumanAnimator.is_seated_pose(pose) != HumanAnimator.is_seated_pose(_pose)
-		anim.set_pose(pose, 0.65 if chair_change else 0.3)
+		# sentar leva ~1 s (aproxima, abaixa e se ajeita); levantar, um pouco menos
+		var fade := 0.3
+		if chair_change:
+			fade = 1.15 if HumanAnimator.is_seated_pose(pose) else 1.0
+		anim.set_pose(pose, fade)
 	_pose = pose
 	anim.update(delta)
 	_office_visual.sync_cup(self)
 	_update_prop()
 	_tag.position.y = head_h + anim._cur_root.y + 0.22
 	_bubble.position.y = head_h + anim._cur_root.y + 0.36
+
+
+## Quem está parado e não está conversando olha o chefe passar perto: os olhos vão primeiro, a
+## cabeça acompanha. Quem tem medo dele ou é falante olha mais; o disciplinado concentrado, menos.
+func _boss_glance(dt: float) -> void:
+	if is_boss or emp == null or sim == null:
+		return
+	var b: Dictionary = sim.boss
+	var want := 0.0
+	if not emp.moving and not emp.talking and bool(b.get("moving", false)):
+		var to: Vector3 = (b["pos"] as Vector3) - global_position
+		to.y = 0.0
+		var d := to.length()
+		if d < 4.2 and d > 0.45:
+			var ang := angle_difference(_yaw, atan2(to.x, to.z))
+			if absf(ang) < 1.9:
+				var interest := 0.3 + emp.v("medo") * 0.6 + emp.t("sociabilidade") * 0.35 + (1.0 - d / 4.2) * 0.3
+				if emp.doing("trabalhar") and emp.t("disciplina") > 0.6:
+					interest -= 0.35
+				if interest > 0.5:
+					want = 1.0
+					_glance_yaw = clampf(ang, -1.1, 1.1)
+	var was := _glance
+	_glance = move_toward(_glance, want, dt * (3.0 if want > _glance else 1.4))
+	if _glance > 0.001 or was > 0.001:
+		anim.look = _glance_yaw * smoothstep(0.0, 1.0, _glance)
+
+
+func _update_lod() -> void:
+	if view_cam == null or not is_instance_valid(view_cam) or selected:
+		anim.lod = 0
+		anim.face_on = true
+		return
+	var cp := view_cam.global_position
+	var d := cp.distance_to(global_position + Vector3(0, head_h * 0.8, 0))
+	var lod := 0
+	for i in lod_m.size():
+		if d > float(lod_m[i]):
+			lod = i + 1
+	if not view_cam.is_position_in_frustum(global_position + Vector3(0, head_h * 0.5, 0)):
+		lod = maxi(lod, 3)
+	anim.lod = lod
+	anim.face_on = d < face_m
 
 
 func _anim_pose(p: String, act := "") -> String:

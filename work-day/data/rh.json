@@ -1,0 +1,91 @@
+{
+  "_doc": "RH interno do trabalho. Perguntas limitadas à experiência, habilidades e valor da proposta.",
+  "candidatos_por_vaga": [
+    2,
+    4
+  ],
+  "dias_para_chegar": [
+    0,
+    2
+  ],
+  "pretensao": [
+    0.9,
+    1.35
+  ],
+  "dias_ate_comecar": 1,
+  "anuncio_custo": 400,
+  "sala_entrevista": [
+    "Recursos Humanos",
+    "Sala de reunião",
+    "Sala do chefe",
+    "Sala do sócio-diretor"
+  ],
+  "aceita_formula": "clamp(0.45 + (oferta / pretensao - 1.0) * 3.0 + (reputacao - 50.0) / 220.0 + estilo / 450.0 + impressao * 0.25 - desespero * -0.2, 0.02, 0.97)",
+  "perguntas": [
+    {
+      "id": "experiencia",
+      "texto": "Me conta da sua experiência.",
+      "revela": "habilidade",
+      "respostas": [
+        "Comecei faz pouco tempo, mas aprendo rápido.",
+        "Já fiz bastante coisa parecida com o que vocês fazem.",
+        "Tenho anos nisso e trago casos que deram muito certo."
+      ]
+    },
+    {
+      "id": "pretensao",
+      "texto": "Qual a sua pretensão salarial?",
+      "revela": "pretensao",
+      "respostas": [
+        "Penso em algo perto de R$ {pretensao}."
+      ]
+    },
+    {
+      "id": "pressao",
+      "texto": "Como você lida com pressão e prazo apertado?",
+      "revela": "temperamento",
+      "respostas": [
+        "Fico tranquilo, de verdade. Prazo é prazo.",
+        "Depende do dia, mas entrego.",
+        "Sendo sincero, eu explodo às vezes. Estou trabalhando nisso."
+      ]
+    },
+    {
+      "id": "equipe",
+      "texto": "Como você se dá trabalhando em equipe?",
+      "revela": "sociabilidade",
+      "respostas": [
+        "Prefiro ficar na minha e fazer a minha parte.",
+        "Me dou bem com quase todo mundo.",
+        "Eu sou a pessoa que organiza o happy hour."
+      ]
+    },
+    {
+      "id": "saida",
+      "texto": "Por que você saiu do último emprego?",
+      "revela": "lealdade",
+      "respostas": [
+        "Recebi uma proposta melhor e fui. É o mercado.",
+        "Quis crescer e lá não tinha espaço.",
+        "Fiquei anos lá. Só saí porque a empresa fechou."
+      ]
+    },
+    {
+      "id": "futuro",
+      "texto": "Onde você se vê daqui a cinco anos?",
+      "revela": "ambicao",
+      "respostas": [
+        "Aqui mesmo, fazendo bem o meu trabalho.",
+        "Liderando um time pequeno.",
+        "Sentado na sua cadeira, sem ofensa."
+      ]
+    }
+  ],
+  "tons": [
+    {
+      "id": "cordial",
+      "nome": "Cordial",
+      "impressao": 0.15
+    }
+  ]
+}

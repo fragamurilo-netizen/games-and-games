@@ -3,7 +3,7 @@ extends Node3D
 ## A gerencial mantém o enquadramento e os controles do protótipo. As câmeras próximas
 ## acompanham a representação já interpolada do chefe e reutilizam a navegação do escritório.
 
-enum Mode { GERENCIAL, TERCEIRA, PRIMEIRA }
+enum Mode { GERENCIAL, TERCEIRA, PRIMEIRA, CINEMA, OBSERVAR }
 
 signal clicked(screen_pos: Vector2)
 signal mode_changed(mode: int)
@@ -28,6 +28,8 @@ static var cutaway_enabled := true
 
 var cam: Camera3D
 var mode := Mode.GERENCIAL
+var _show_time := 0.0
+var _may_show: Callable
 var management_full_walls := false
 var _player: Worker
 var _layout: OfficeLayout
@@ -93,14 +95,40 @@ func is_management() -> bool:
 	return mode == Mode.GERENCIAL
 
 
+func is_show() -> bool:
+	return mode in [Mode.CINEMA, Mode.OBSERVAR]
+
+
+func bind_show_policy(callback: Callable) -> void:
+	_may_show = callback
+
+
+func leave_show() -> void:
+	if not is_show():
+		return
+	mode = Mode.GERENCIAL
+	_sync_cutaway()
+	_release_mouse()
+	_reset_mouse_gestures()
+	cam.fov = 42.0
+	cam.near = 0.1
+	cam.cull_mask = _mask
+	look_at_point(_player.global_position)
+	snap()
+	_refresh_controls()
+	mode_changed.emit(mode)
+
+
 func is_mouse_look_active() -> bool:
 	return _mouse_owned
 
 
 func set_mode(next: int) -> bool:
-	if next < Mode.GERENCIAL or next > Mode.PRIMEIRA or not is_instance_valid(_player):
+	if next < Mode.GERENCIAL or next > Mode.OBSERVAR or not is_instance_valid(_player):
 		return false
 	if _world_blocked or _text_editing():
+		return false
+	if next in [Mode.CINEMA, Mode.OBSERVAR] and not (_may_show.is_valid() and _may_show.call()):
 		return false
 	if next == mode:
 		return true
@@ -120,6 +148,15 @@ func set_mode(next: int) -> bool:
 		cam.near = 0.1
 		cam.cull_mask = _mask
 		_apply_management()
+	elif is_show():
+		cam.fov = 46.0 if mode == Mode.CINEMA else 53.0
+		cam.near = 0.05
+		cam.cull_mask = _mask
+		cam.set_cull_mask_value(PLAYER_LAYER, true)
+		_show_time = 0.0
+		if not _show_view(0.0):
+			leave_show()
+			return false
 	else:
 		cam.fov = 68.0 if mode == Mode.TERCEIRA else 72.0
 		cam.near = 0.045
@@ -208,7 +245,7 @@ func _input(e: InputEvent) -> void:
 		return
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode == KEY_V:
-			set_mode((mode + 1) % LABELS.size())
+			set_mode(Mode.GERENCIAL if is_show() else (mode + 1) % LABELS.size())
 			get_viewport().set_input_as_handled()
 		elif e.keycode == KEY_B and is_management():
 			set_full_walls(not management_full_walls)
@@ -231,6 +268,8 @@ func _input(e: InputEvent) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if _world_blocked or _text_editing():
+		return
+	if is_show():
 		return
 	if e is InputEventMouseButton:
 		var mb := e as InputEventMouseButton
@@ -295,6 +334,10 @@ func _pan_by(d: Vector2) -> void:
 
 func _process(delta: float) -> void:
 	var dt := delta / maxf(Engine.time_scale, 0.001)
+	if is_show():
+		if not _may_show.is_valid() or not _may_show.call() or not _show_view(dt):
+			leave_show()
+		return
 	if not is_management():
 		if is_instance_valid(_player):
 			_apply_player_view(dt)
@@ -314,6 +357,44 @@ func _process(delta: float) -> void:
 	_apply_management()
 
 
+# Visualização só do personagem do jogador. A versão W10 não escolhe funcionários
+# automaticamente, nunca se aproxima de banheiro nem atravessa paredes.
+func _show_view(dt: float) -> bool:
+	if not is_instance_valid(_player):
+		return false
+	_show_time += dt
+	var base := _player.global_position
+	var offset := _player.anim._cur_root.y if is_instance_valid(_player.anim) else 0.0
+	var eye := base + Vector3.UP * clampf(_player.head_h * 0.87 + offset, 0.7, 1.75)
+	var a := _player.rotation.y
+	var forward := Vector3(sin(a), 0.0, cos(a))
+	var right := Vector3.UP.cross(forward)
+	var destination := eye - forward * 1.28 + right * 0.40 + Vector3.UP * 0.17
+	if mode == Mode.CINEMA:
+		a += 0.80 + _show_time * 0.38
+		var radius := 1.77 + 0.12 * sin(_show_time * 0.85)
+		destination = eye + Vector3(sin(a) * radius, 0.23 + 0.12 * sin(_show_time), cos(a) * radius)
+	var room := _layout.room_at(base)
+	# Além da colisão, a lente deve ficar na mesma sala de trabalho. Nada de cruzar portas com a órbita.
+	for f: float in [1.0, 0.75, 0.5, 0.3]:
+		var goal := eye.lerp(destination, f)
+		var to := goal - eye
+		var arm := _arm_limit(eye, goal)
+		if arm < 0.19:
+			continue
+		var chosen := eye + to.normalized() * arm
+		if _layout.room_at(chosen) != room or not _wall_clear(eye, chosen):
+			continue
+		cam.global_position = chosen
+		var target_pos := eye + forward * 0.32 - Vector3.UP * 0.14
+		if cam.global_position.distance_squared_to(target_pos) > 0.0025:
+			cam.look_at(target_pos, Vector3.UP)
+		focus = eye
+		RenderingServer.global_shader_parameter_set("cv_focus", focus)
+		return true
+	return false
+
+
 func _apply_management() -> void:
 	var dir := Vector3(sin(yaw) * cos(pitch), -sin(pitch), cos(yaw) * cos(pitch))
 	cam.global_position = _smooth_target + dir * _smooth_dist
@@ -327,6 +408,8 @@ func snap() -> void:
 	_smooth_dist = distance
 	if is_management():
 		_apply_management()
+	elif is_show():
+		_show_view(0.0)
 	elif is_instance_valid(_player):
 		_apply_player_view(0.0, true)
 
@@ -438,11 +521,11 @@ func _wall_clear(from: Vector3, to: Vector3) -> bool:
 
 
 func interaction_visible(world_pos: Vector3) -> bool:
-	return is_management() or _wall_clear(cam.global_position, world_pos)
+	return not is_show() and (is_management() or _wall_clear(cam.global_position, world_pos))
 
 
 func step_player_navigation(sim: OfficeSim, dt: float, clock_running: bool) -> void:
-	if is_management() or _world_blocked or _text_editing() or not clock_running:
+	if is_management() or is_show() or _world_blocked or _text_editing() or not clock_running:
 		return
 	var keys := _key_vector()
 	if keys == Vector2.ZERO:
@@ -564,7 +647,9 @@ func _refresh_controls() -> void:
 	_wall_button.set_pressed_no_signal(management_full_walls)
 	_crosshair.visible = _mouse_owned and not _world_blocked
 	match mode:
-		Mode.GERENCIAL: _hint.text = "V alterna câmera · B alterna paredes · botão direito gira"
+		Mode.GERENCIAL: _hint.text = "V câmera · B paredes · C cinema · O observar · F8 vídeo"
 		Mode.TERCEIRA: _hint.text = "WASD anda · botão direito gira · Esc volta à gerência"
 		Mode.PRIMEIRA:
 			_hint.text = "WASD anda · Tab libera cursor · Esc volta" if _mouse_owned else "Tab ou botão direito captura · Esc volta à gerência"
+		Mode.CINEMA, Mode.OBSERVAR:
+			_hint.text = "Visualização · Esc volta à gerência"

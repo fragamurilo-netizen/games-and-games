@@ -1,0 +1,431 @@
+{
+  "companies": ["agencia", "advocacia", "atendimento"],
+  "daily_personal_income_cents": 430000,
+  "start": {"cash_cents": 1400000, "needs": {"energia": 44, "higiene": 47, "fome": 42, "lazer": 39, "vinculo": 51}},
+  "needs_labels": {"energia": "Energia", "higiene": "Higiene", "fome": "Saciedade", "lazer": "Lazer", "vinculo": "Convívio"},
+  "properties": [
+    {"id": "compacta", "label": "Casa compacta", "description": "Sala, cozinha, quarto e quintal de serviço", "price_cents": 0, "plan": "compacta"},
+    {"id": "terrea", "label": "Casa térrea", "description": "Varanda na entrada, corredor íntimo e pátio com duas passagens", "price_cents": 2800000, "plan": "terrea"},
+    {"id": "jardim", "label": "Casa com jardim", "description": "Jardim interno amplo, galeria de leitura e duas saídas para o pátio", "price_cents": 6900000, "plan": "jardim"},
+    {"id": "mansao", "label": "Mansão", "description": "Duas alas, pátio central e galeria que liga a suíte à sala de jantar", "price_cents": 15100000, "plan": "mansao"}
+  ],
+  "actions": {
+    "bathe": {"label": "Tomar banho", "minutes": 18, "changes": {"higiene": 53, "energia": -3}, "result": "Banho tomado.", "pose": "parado"},
+    "tv": {"label": "Assistir à TV", "minutes": 30, "changes": {"lazer": 29, "energia": -3, "fome": -4}, "result": "Você assistiu a um episódio.", "pose": "sentado_sofa"},
+    "sleep": {"label": "Dormir até amanhã", "requires_confirmation": true, "changes": {"energia": 100, "higiene": -17, "fome": -21, "lazer": -4}, "result": "O despertador tocou. Saia pelo portão para ir ao trabalho.", "pose": "deitado"},
+    "sofa": {"label": "Descansar no sofá", "minutes": 12, "changes": {"energia": 12, "lazer": 8, "fome": -3}, "result": "Um intervalo longe do expediente.", "pose": "sentado_sofa"},
+    "eat": {"label": "Jantar", "minutes": 24, "changes": {"fome": 59, "energia": 4}, "result": "Jantar pronto e guardado.", "pose": "parado"},
+    "family": {"label": "Conversar com Lia", "minutes": 11, "changes": {"vinculo": 18, "energia": -2}, "result": "", "pose": "parado"},
+    "leave": {"label": "Ir ao trabalho", "result": "Saída para o expediente."},
+    "broker": {"label": "Consultar corretora", "result": "Imóveis disponíveis nesta partida."}
+  },
+  "household_activities": {
+    "dinner": {"id": "mesa", "label": "Jantar juntos", "minutes": 26, "changes": {"fome": 43, "lazer": 6, "vinculo": 14}, "message": "Você e Lia jantaram juntos e dividiram a arrumação da mesa.", "pose": "comer"},
+    "outdoors": {"id": "quintal", "label": "Cuidar do quintal juntos", "minutes": 17, "changes": {"lazer": 14, "vinculo": 13, "energia": -4}, "message": "Vocês regaram as plantas e aproveitaram o ar fresco.", "pose": "parado"},
+    "living": {"id": "semana", "label": "Combinar os planos da semana", "minutes": 19, "changes": {"lazer": 6, "vinculo": 16, "energia": -2}, "message": "Você e Lia organizaram as tarefas de casa e reservaram um tempo para vocês.", "pose": "parado"}
+  },
+  "family": {
+    "name": "Lia", "age": 32, "sex": "f",
+    "appear": {"altura": 1.66, "cab_cor": "#3c2119", "pele": "#ae7755", "roupa": "casual", "camisa": "#8d6862", "calca": "#384856"},
+    "evening": [
+      {"id": "dinner", "label": "na cozinha", "line": "Deixei a panela no fogo baixo. Amanhã eu saio mais cedo; se eu esquecer a marmita, me avisa."},
+      {"id": "outdoors", "label": "no quintal", "line": "O quintal ficou fresco agora. Troquei a terra dos vasos; cuidado com o regador atrás do banco."},
+      {"id": "living", "label": "na sala", "line": "A sala está quieta pela primeira vez hoje. Senta um pouco antes de me contar do escritório."}
+    ],
+    "morning": "Bom dia. Fecha o portão quando sair; deixei o café na cozinha.",
+    "tired": "Hoje eu já gastei minhas palavras no trabalho. Senta aqui um pouco comigo?",
+    "repeat": "A gente continua essa conversa amanhã?"
+  },
+  "palette": {
+    "grass": "#456649", "path": "#848383", "road": "#484a52", "wall": "#dfd2bf",
+    "trim": "#8b6154", "wood": "#9d6a46", "tile": "#9aaeb2", "frame": "#613d34",
+    "fabric": "#565f68", "linen": "#f2e6d1", "screen": "#242d34", "ceramic": "#e6e7df",
+    "metal": "#6e7779", "garden": "#664537", "rubber": "#3c423d", "glass": "#7699a0"
+  },
+  "plans": {
+    "compacta": {
+      "spawn": [-0.5,5.65], "max_bounds": [-9.5,-7.0,9.5,8.0], "ceiling": 2.65,
+      "floors": [
+        [0,0,4.0,3.5,"wood"], [2.75,-1.6,1.2,1.9,"tile"], [0,-6.0,4.0,1.5,"grass"]
+      ],
+      "walls": [
+        [-4,-3.5,-4,3.5], [4,-3.5,4,3.5], [-4,-3.5,-0.75,-3.5], [0.75,-3.5,4,-3.5],
+        [-4,3.5,-1.25,3.5], [0.25,3.5,4,3.5],
+        [-4,0.4,-2.98,0.4], [-1.62,0.4,-1.35,0.4], [-1.35,0.4,-1.35,-3.5],
+        [1.55,0.4,1.88,0.4], [3.25,0.4,4,0.4], [1.55,0.4,1.55,-3.5]
+      ],
+      "openings": [
+        [-1.25,0.25,3.5], [-0.75,0.75,-3.5], [-2.98,-1.62,0.4], [1.88,3.25,0.4]
+      ],
+      "furniture": [
+        ["sofa",-2.7,2.35,1.83,0.88,0.79,"fabric",0],
+        ["media",-3.55,1.22,0.72,0.47,0.48,"wood",0],
+        ["bed",-2.76,-2.45,1.65,1.78,0.53,"linen",0],
+        ["wardrobe",-3.67,-0.75,0.52,0.86,1.77,"wood",0],
+        ["counter",1.13,-2.39,0.59,1.46,0.90,"wood",0],
+        ["table",-0.66,-1.36,0.70,0.70,0.74,"wood",0],
+        ["shower",3.36,-2.64,1.0,1.26,1.95,"glass",0],
+        ["sink",3.67,-1.24,0.47,0.59,0.85,"ceramic",0],
+        ["toilet",1.99,-2.45,0.59,0.67,0.47,"ceramic",0],
+        ["planter",2.5,-5.15,1.65,0.54,0.36,"garden",0],
+        ["bench",0.94,-5.77,1.52,0.52,0.48,"wood",0],
+        ["mailer",1.26,6.12,0.32,0.3,0.92,"trim",0]
+      ],
+      "targets": {
+        "bathe": [3.22,-1.93], "eat": [0.36,-2.23], "sofa": [-2.7,1.86],
+        "tv": [-2.78,1.36], "sleep": [-2.27,-1.41], "leave": [-0.5,7.07], "broker": [1.27,5.51]
+      },
+      "family": {
+        "stations": {"dinner": [-0.15,-2.44], "outdoors": [0.23,-4.65], "living": [-1.24,2.25], "morning": [-0.15,-2.44]},
+        "route": [[-1.24,2.25],[-0.36,1.32],[-0.36,0.57],[0.12,-0.42],[0.18,-1.38],[-0.15,-2.44],[0.0,-3.58],[0.23,-4.65]]
+      }
+    },
+    "terrea": {
+      "spawn": [2.96, 5.55],
+      "max_bounds": [-10, -7.5, 10, 8.9],
+      "ceiling": 2.86,
+      "palette": {
+        "wall": "#d4cbb0",
+        "wood": "#885a40",
+        "tile": "#9d9a8f",
+        "trim": "#8b7c60",
+        "frame": "#4d4b42",
+        "fabric": "#585c51",
+        "linen": "#d3be9c",
+        "porch": "#ab9d82",
+        "pavers": "#a87d68",
+        "cedar": "#987353",
+        "terracotta": "#9c5842"
+      },
+      "landscape": [
+        [0, 0.019, 6.65, 18.8, 0.035, 1.32, "path"],
+        [0, 0.017, 8.11, 19.8, 0.024, 1.61, "road"],
+        [2.96, 0.021, 5.52, 1.66, 0.039, 2.57, "pavers"],
+        [3.21, 0.026, 4.28, 4.12, 0.049, 1.55, "porch"],
+        [3.75, 0.026, -2.01, 2.92, 0.049, 4.2, "pavers"],
+        [4.94, 0.045, -4.39, 0.82, 0.074, 1.104, "garden"],
+        [5.37, 0.045, 3.11, 0.9, 0.076, 2.55, "grass"]
+      ],
+      "floors": [
+        [0, 1.88, 5.45, 1.72, "wood"],
+        [-1.65, -2.22, 3.8, 2.32, "wood"],
+        [-3.65, -0.96, 1.79, 1.09, "tile"],
+        [1.06, -2.22, 1.08, 2.32, "tile"]
+      ],
+      "walls": [
+        [-5.45, -4.54, -5.45, 3.6],
+        [-5.45, 3.6, 2.23, 3.6],
+        [3.68, 3.6, 5.45, 3.6],
+        [5.45, 3.6, 5.45, 0.16],
+        [-5.45, -4.54, 2.15, -4.54],
+        [2.15, -4.54, 2.15, -2.54],
+        [2.15, -1.08, 2.15, 0.16],
+        [2.15, 0.16, 3.04, 0.16],
+        [4.53, 0.16, 5.45, 0.16],
+        [-5.45, 0.16, -1.85, 0.16],
+        [-5.45, -2.05, -1.85, -2.05],
+        [-1.85, -4.54, -1.85, -4.03],
+        [-1.85, -2.62, -1.85, -1.71],
+        [-1.85, -0.25, -1.85, 0.16]
+      ],
+      "openings": [
+        [2.23, 3.68, 3.6],
+        [3.04, 4.53, 0.16],
+        [-2.54, -1.08, 2.15, "z"],
+        [-4.03, -2.62, -1.85, "z"],
+        [-1.71, -0.25, -1.85, "z"]
+      ],
+      "fence": [
+        [5.44, 0.13, 5.44, -4.57, 1.11],
+        [5.44, -4.57, 2.13, -4.57, 1.11]
+      ],
+      "features": [
+        [1.34, 1.38, 4.84, 0.19, 2.65, 0.19, "cedar", true],
+        [5.08, 1.38, 4.84, 0.19, 2.65, 0.19, "cedar", true],
+        [3.21, 2.71, 4.84, 3.99, 0.17, 0.19, "cedar", false],
+        [1.34, 2.72, 4.22, 0.19, 0.18, 1.43, "cedar", false],
+        [5.08, 2.72, 4.22, 0.19, 0.18, 1.43, "cedar", false],
+        [-5.33, 1.54, 2.61, 0.12, 0.62, 0.82, "linen", false],
+        [-5.33, 1.53, 1.61, 0.12, 0.62, 0.67, "cedar", false],
+        [2.32, 0.106, -4.21, 0.27, 0.12, 0.34, "terracotta", false],
+        [4.87, 0.172, -0.33, 0.34, 0.3, 0.35, "terracotta", false]
+      ],
+      "furniture": [
+        ["sofa_l", -3.58, 2.33, 2.51, 0.93, 0.82, "fabric", 0],
+        ["media", -4.3, 0.66, 0.94, 0.43, 0.56, "cedar", 0],
+        ["dining", 2.26, 1.75, 1.0, 1.33, 0.73, "cedar", 0],
+        ["bench", 0.13, 3.11, 0.97, 0.39, 0.47, "cedar", 0],
+        ["bed", -4.03, -3.6, 1.74, 1.65, 0.53, "linen", 0],
+        ["wardrobe", -5.06, -3.56, 0.52, 1.04, 1.79, "wood", 0],
+        ["counter", 0.34, -3.33, 0.61, 1.46, 0.89, "wood", 0],
+        ["fridge", 1.66, -3.93, 0.58, 0.81, 1.71, "ceramic", 0],
+        ["shower", -4.81, -0.95, 0.91, 1.39, 2.04, "glass", 0],
+        ["sink", -3.0, -0.21, 0.54, 0.51, 0.84, "ceramic", 0],
+        ["toilet", -3.43, -1.61, 0.61, 0.65, 0.44, "ceramic", 0],
+        ["patio_table", 3.61, -3.63, 0.81, 0.76, 0.72, "cedar", 0],
+        ["bench", 4.65, -2.93, 0.72, 0.53, 0.51, "cedar", 0],
+        ["planter", 4.91, -1.32, 0.54, 0.45, 0.36, "terracotta", 0],
+        ["planter", -0.73, 4.11, 1.6, 0.56, 0.4, "terracotta", 0],
+        ["mailer", 4.33, 6.18, 0.31, 0.29, 0.95, "trim", 0]
+      ],
+      "targets": {
+        "bathe": [-4.18, -0.98],
+        "eat": [0.94, -3.22],
+        "sofa": [-3.48, 1.47],
+        "tv": [-4.19, 1.23],
+        "sleep": [-2.87, -3.46],
+        "leave": [2.96, 7.58],
+        "broker": [4.33, 5.66]
+      },
+      "family": {
+        "stations": {"dinner": [1.63, -3.02], "outdoors": [4.19, -2.41], "living": [0.78, 1.4], "morning": [1.63, -3.02]},
+        "route": [[0.78, 1.4], [0.8, 0.43], [0.82, -0.58], [0.96, -1.59], [1.23, -2.26], [1.63, -3.02], [1.63, -2.37], [2.58, -1.74], [3.21, -1.84], [4.19, -2.41]],
+        "lines": {"dinner": "Pus os pratos na mesa do jantar, na frente. Abre a porta do pátio quando terminar de cozinhar?", "outdoors": "As pedras do pátio ainda estão mornas do sol. Amanhã eu quero pôr um vaso perto do banco.", "living": "Da sala dá pra ver a varanda. Vamos sentar um pouco antes de você me contar como foi o expediente?", "morning": "Deixei o café pronto. Vai pelo caminho da varanda; a calçada já está seca."}
+      }
+    },
+    "jardim": {
+      "spawn": [4.62, 6.03],
+      "max_bounds": [-11.4, -8.5, 11.4, 10.0],
+      "ceiling": 2.98,
+      "palette": {
+        "wall": "#d3c9b1",
+        "wood": "#715748",
+        "tile": "#b1ad9a",
+        "trim": "#7d7865",
+        "frame": "#454b41",
+        "fabric": "#4d6656",
+        "linen": "#d7ccb1",
+        "porch": "#a69d88",
+        "pavers": "#a48e72",
+        "cedar": "#846048",
+        "terracotta": "#9d6544",
+        "water": "#51756f",
+        "foliage": "#50694f"
+      },
+      "landscape": [
+        [0, 0.019, 8.03, 21.7, 0.035, 1.45, "path"],
+        [0, 0.017, 9.36, 22.6, 0.024, 1.32, "road"],
+        [4.62, 0.027, 6.16, 1.63, 0.049, 4.19, "pavers"],
+        [4.58, 0.03, 4.57, 3.35, 0.061, 1.03, "porch"],
+        [-2.14, 0.027, 2.76, 3.03, 0.044, 1.21, "pavers"],
+        [-1.74, 0.027, 1.48, 1.14, 0.043, 2.31, "pavers"],
+        [-3.11, 0.029, 0.31, 3.61, 0.05, 1.41, "porch"],
+        [-4.76, 0.028, 3.59, 2.25, 0.048, 0.76, "pavers"],
+        [-5.98, 0.035, 0.49, 0.44, 0.059, 2.02, "garden"],
+        [-2.01, 0.035, 3.91, 1.43, 0.059, 0.63, "garden"]
+      ],
+      "floors": [
+        [2.675, -0.775, 3.325, 4.875, "wood"],
+        [-3.45, -3.1, 2.8, 2.55, "wood"],
+        [4.6, -4.0, 1.4, 1.65, "tile"],
+        [-3.63, -1.49, 2.59, 0.91, "porch"],
+        [3.91, -1.24, 2.05, 1.06, "tile"]
+      ],
+      "walls": [
+        [-6.25, -5.65, 6.0, -5.65],
+        [-6.25, -5.65, -6.25, -0.55],
+        [-6.25, -0.55, -4.72, -0.55],
+        [-2.99, -0.55, -0.65, -0.55],
+        [-0.65, -0.55, -0.65, 1.58],
+        [-0.65, 3.27, -0.65, 4.1],
+        [-0.65, 4.1, 3.84, 4.1],
+        [5.39, 4.1, 6.0, 4.1],
+        [6.0, 4.1, 6.0, -5.65],
+        [-3.14, -5.65, -3.14, -2.32],
+        [-6.25, -2.32, -5.24, -2.32],
+        [-3.76, -2.32, -2.86, -2.32],
+        [-1.39, -2.32, -0.65, -2.32],
+        [3.2, -5.65, 3.2, -2.35],
+        [3.2, -2.35, 3.98, -2.35],
+        [5.52, -2.35, 6.0, -2.35]
+      ],
+      "openings": [
+        [3.84, 5.39, 4.1],
+        [1.58, 3.27, -0.65, "z"],
+        [-4.72, -2.99, -0.55],
+        [-5.24, -3.76, -2.32],
+        [-2.86, -1.39, -2.32],
+        [3.98, 5.52, -2.35]
+      ],
+      "fence": [
+        [-6.39, -0.53, -6.39, 4.54, 1.22],
+        [-6.39, 4.54, -0.76, 4.54, 1.22]
+      ],
+      "features": [
+        [-5.17, 1.35, 0.77, 0.16, 2.55, 0.16, "cedar", true],
+        [-3.14, 1.35, 0.77, 0.16, 2.55, 0.16, "cedar", true],
+        [-5.17, 1.35, 1.92, 0.16, 2.55, 0.16, "cedar", true],
+        [-3.14, 1.35, 1.92, 0.16, 2.55, 0.16, "cedar", true],
+        [-4.16, 2.7, 0.77, 2.21, 0.16, 0.18, "cedar", false],
+        [-4.16, 2.7, 1.92, 2.21, 0.16, 0.18, "cedar", false],
+        [-4.82, 2.77, 1.345, 0.12, 0.12, 1.42, "cedar", false],
+        [-4.38, 2.77, 1.345, 0.12, 0.12, 1.42, "cedar", false],
+        [-3.94, 2.77, 1.345, 0.12, 0.12, 1.42, "cedar", false],
+        [-3.5, 2.77, 1.345, 0.12, 0.12, 1.42, "cedar", false],
+        [-0.78, 1.91, 3.44, 0.17, 0.37, 0.32, "terracotta", false],
+        [-5.98, 1.86, -1.84, 0.17, 0.52, 0.94, "linen", false],
+        [-2.13, 0.2, -3.73, 0.43, 0.37, 0.44, "terracotta", false]
+      ],
+      "furniture": [
+        ["sofa_l", 1.14, 1.91, 1.94, 0.84, 0.74, "fabric", 0],
+        ["media", 0.45, 0.62, 0.77, 0.43, 0.55, "cedar", 0],
+        ["dining", 2.72, 2.25, 1.31, 0.78, 0.73, "cedar", 0],
+        ["bench", 5.54, 3.41, 0.64, 0.44, 0.45, "wood", 0],
+        ["counter", 5.54, -1.31, 0.57, 1.58, 0.93, "wood", 0],
+        ["fridge", 5.58, -0.12, 0.66, 0.6, 1.85, "ceramic", 0],
+        ["island", 3.26, 0.15, 0.84, 1.17, 0.92, "cedar", 0],
+        ["bed", -4.71, -4.32, 1.79, 1.63, 0.53, "linen", 0],
+        ["wardrobe", -5.87, -3.73, 0.51, 0.85, 1.87, "wood", 0],
+        ["reading_desk", -1.95, -4.74, 1.27, 0.54, 0.72, "cedar", 0],
+        ["shower", 5.41, -4.94, 1.1, 1.27, 2.04, "glass", 0],
+        ["sink", 5.62, -3.22, 0.51, 0.58, 0.83, "ceramic", 0],
+        ["toilet", 3.61, -4.05, 0.58, 0.62, 0.49, "ceramic", 0],
+        ["bench", -5.55, -1.32, 1.08, 0.53, 0.42, "cedar", 0],
+        ["water_basin", -4.49, 2.63, 1.42, 1.24, 0.31, "porch", 0],
+        ["bench", -5.43, 3.37, 0.94, 0.49, 0.44, "cedar", 0],
+        ["planter", -2.56, 1.79, 0.69, 0.43, 0.34, "terracotta", 0],
+        ["planter", -5.77, 1.27, 0.59, 0.46, 0.31, "terracotta", 0],
+        ["planter", -2.12, 3.87, 1.2, 0.55, 0.34, "garden", 0],
+        ["mailer", 5.93, 6.44, 0.36, 0.32, 0.94, "trim", 0]
+      ],
+      "targets": {
+        "bathe": [4.98, -4.18],
+        "eat": [4.65, -1.58],
+        "sofa": [0.72, 1.22],
+        "tv": [-0.12, 1.17],
+        "sleep": [-4.58, -3.2],
+        "leave": [4.62, 8.72],
+        "broker": [5.92, 5.91]
+      },
+      "family": {
+        "stations": {"outdoors": [-2.36, 0.68], "living": [1.33, 3.14], "dinner": [4.19, -0.63], "morning": [4.19, -0.63]},
+        "route": [[-2.36, 0.68], [-1.7, 1.06], [-1.7, 2.74], [-0.45, 2.75], [0.34, 2.88], [1.33, 3.14], [2.44, 3.16], [3.77, 3.19], [4.37, 2.29], [4.38, 0.33], [4.19, -0.63]],
+        "lines": {"dinner": "Separei manjericão do canteiro pra colocar no jantar. Deixa a porta da galeria aberta até esfriar.", "outdoors": "Escuta a água do jardim. Plantei ervas perto do caminho de pedra; amanhã eu rego cedo.", "living": "Dá pra ver as plantas da sala mesmo com a luz mais baixa. Peguei aquele livro que estava na galeria.", "morning": "O café está pronto. Vou dar uma volta no jardim antes de começar a trabalhar."}
+      }
+    },
+    "mansao": {
+      "spawn": [0.05, 7.28],
+      "max_bounds": [-13, -9.5, 13, 13.1],
+      "ceiling": 3.16,
+      "camera": [16.9, 16.5, 0.6],
+      "palette": {
+        "wall": "#d8cbb3",
+        "wood": "#735c4b",
+        "tile": "#b9ad97",
+        "trim": "#8e7e64",
+        "frame": "#453f35",
+        "fabric": "#52566a",
+        "linen": "#d9cdb0",
+        "porch": "#b9ad93",
+        "pavers": "#9d947e",
+        "cedar": "#806244",
+        "terracotta": "#996144",
+        "water": "#486568"
+      },
+      "landscape": [
+        [0, 0.019, 9.69, 25.8, 0.035, 1.45, "path"],
+        [0, 0.017, 11.72, 25.8, 0.024, 2.53, "road"],
+        [0, 0.026, 5.68, 3.6, 0.046, 7.24, "porch"],
+        [0, 0.03, 1.5, 2.57, 0.05, 7.04, "pavers"],
+        [-1.9, 0.028, 1.17, 2.46, 0.044, 1.27, "pavers"],
+        [1.95, 0.027, 2.74, 2.53, 0.045, 1.29, "pavers"],
+        [0, 0.03, -1.49, 2.18, 0.05, 1.03, "pavers"],
+        [-2.06, 0.038, 3.07, 1.29, 0.058, 1.6, "grass"],
+        [2.21, 0.035, 3.94, 1.23, 0.054, 1.34, "garden"]
+      ],
+      "floors": [
+        [-5.75, -1, 2.65, 6.2, "wood"],
+        [5.78, -1, 2.62, 6.2, "wood"],
+        [0.025, -4.65, 3.125, 2.55, "porch"],
+        [-7.025, -1.425, 1.375, 1.525, "tile"],
+        [6.46, -0.44, 1.92, 1.65, "tile"]
+      ],
+      "walls": [
+        [-8.4, -7.2, 8.4, -7.2],
+        [-8.4, -7.2, -8.4, 5.2],
+        [8.4, 5.2, 8.4, -7.2],
+        [-8.4, 5.2, -3.1, 5.2],
+        [3.15, 5.2, 8.4, 5.2],
+        [-3.1, 5.2, -3.1, 1.91],
+        [-3.1, 0.31, -3.1, -2.1],
+        [3.15, 5.2, 3.15, 3.49],
+        [3.15, 1.86, 3.15, -2.1],
+        [-3.1, -2.1, -0.92, -2.1],
+        [0.94, -2.1, 3.15, -2.1],
+        [-8.4, -3.92, -5.4, -3.92],
+        [-3.74, -3.92, -3.1, -3.92],
+        [-3.1, -7.2, -3.1, -5.76],
+        [-3.1, -4.18, -3.1, -3.92],
+        [-8.4, 0.1, -5.65, 0.1],
+        [-8.4, -2.95, -5.65, -2.95],
+        [-5.65, -2.95, -5.65, -2.2],
+        [-5.65, -0.65, -5.65, 0.1]
+      ],
+      "openings": [
+        [0.31, 1.91, -3.1, "z"],
+        [1.86, 3.49, 3.15, "z"],
+        [-0.92, 0.94, -2.1],
+        [-5.4, -3.74, -3.92],
+        [-5.76, -4.18, -3.1, "z"],
+        [-2.2, -0.65, -5.65, "z"]
+      ],
+      "fence": [
+        [-3.04, 5.2, -1.42, 5.2, 1.04],
+        [1.42, 5.2, 3.08, 5.2, 1.04],
+        [-7.87, 6.82, -2.64, 6.82, 0.81],
+        [4.19, 6.82, 7.84, 6.82, 0.81]
+      ],
+      "features": [
+        [-1.57, 1.41, 6.09, 0.22, 2.76, 0.29, "cedar", true],
+        [1.57, 1.41, 6.09, 0.22, 2.76, 0.29, "cedar", true],
+        [0, 2.89, 6.09, 3.43, 0.2, 0.34, "cedar", false],
+        [-1.57, 2.86, 5.52, 0.18, 0.17, 0.94, "cedar", false],
+        [1.57, 2.86, 5.52, 0.18, 0.17, 0.94, "cedar", false],
+        [-2.56, 0.18, 2.85, 0.56, 0.34, 1.19, "terracotta", false],
+        [2.63, 0.19, 3.98, 0.52, 0.37, 1.08, "terracotta", false],
+        [-0.71, 0.17, -0.54, 0.31, 0.29, 0.46, "porch", false],
+        [0.83, 1.45, -2.2, 0.25, 0.72, 0.12, "linen", false],
+        [0.0, 2.45, -4.92, 3.07, 0.12, 0.08, "cedar", false],
+        [-1.78, 1.8, -6.98, 0.95, 0.54, 0.11, "linen", false],
+        [4.83, 1.53, 5.02, 0.75, 0.58, 0.14, "cedar", false]
+      ],
+      "furniture": [
+        ["sofa_l", -6.28, 3.47, 2.71, 0.94, 0.82, "fabric", 0],
+        ["media", -7.64, 1.77, 1.02, 0.51, 0.57, "cedar", 0],
+        ["bench", -7.31, 4.72, 1.17, 0.39, 0.48, "cedar", 0],
+        ["bed", -6.55, -5.91, 2.06, 1.91, 0.55, "linen", 0],
+        ["wardrobe", -7.86, -5.82, 0.52, 1.16, 1.92, "wood", 0],
+        ["shower", -7.78, -2.18, 1.04, 1.13, 2.16, "glass", 0],
+        ["toilet", -8.03, -0.51, 0.56, 0.66, 0.47, "ceramic", 0],
+        ["sink", -6.78, -0.21, 0.65, 0.49, 0.9, "ceramic", 0],
+        ["dining", 5.72, 3.8, 2.13, 0.87, 0.77, "cedar", 0],
+        ["counter", 7.83, -0.15, 0.62, 1.95, 0.95, "wood", 0],
+        ["fridge", 7.83, -1.81, 0.64, 0.7, 1.89, "ceramic", 0],
+        ["island", 5.81, 0.6, 1.45, 0.92, 0.94, "cedar", 0],
+        ["reading_desk", 0, -6.61, 1.92, 0.68, 0.76, "cedar", 0],
+        ["bench", 2.49, -5.15, 0.91, 0.54, 0.5, "cedar", 0],
+        ["planter", -2.43, -6.39, 0.71, 0.62, 0.49, "terracotta", 0],
+        ["water_basin", 1.63, -0.62, 1.65, 1.44, 0.36, "porch", 0],
+        ["patio_table", -2.24, -0.64, 0.78, 0.77, 0.73, "cedar", 0],
+        ["bench", 2.67, 3.97, 0.77, 0.49, 0.49, "cedar", 0],
+        ["planter", -2.08, 3.63, 0.97, 0.53, 0.41, "terracotta", 0],
+        ["mailer", 2.52, 7.78, 0.36, 0.33, 0.98, "trim", 0],
+        ["planter", -4.51, 7.13, 1.61, 0.44, 0.38, "terracotta", 0]
+      ],
+      "targets": {
+        "bathe": [-7.57, -1.4],
+        "eat": [7.1, -0.48],
+        "sofa": [-6.18, 2.64],
+        "tv": [-7.43, 2.35],
+        "sleep": [-6.14, -4.66],
+        "leave": [0.05, 11.24],
+        "broker": [2.52, 7.23]
+      },
+      "family": {
+        "stations": {"outdoors": [1.7, 2.24], "living": [-4.25, 1.94], "dinner": [6.86, -1.08], "morning": [6.86, -1.08]},
+        "route": [[-4.25, 1.94], [-4.11, 1.11], [-2.93, 1.11], [-2.05, 1.49], [-0.82, 2.03], [1.7, 2.24], [2.72, 2.64], [3.85, 2.62], [4.24, 1.66], [6.83, 1.58], [7.17, 0.8], [7.1, -0.24], [6.86, -1.08]],
+        "lines": {"dinner": "Vou pôr a mesa grande hoje. Deixa o suco perto da janela do pátio para não bater sol nele.", "outdoors": "O pátio fica bem mais quieto depois que fechamos o portão. Vamos ficar aqui um pouco antes de entrar?", "living": "Acendi só a luminária da sala. O livro que você deixou na galeria está na ponta da mesa.", "morning": "Se for sair pelo portão principal, leva o café que deixei no balcão. Vou abrir a galeria mais tarde."}
+      }
+    }
+  }
+}

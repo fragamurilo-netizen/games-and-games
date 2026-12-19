@@ -10,10 +10,13 @@ signal action_request(id: String, action: String)
 signal follow_request(id: String)
 signal edit_request(id: String)
 signal boss_desk_request
+signal hr_request
 signal desk_request(desk: String)
 signal chat_request(id: String)
 signal next_day_request
 signal event_choice(index: int)
+
+var report_goes_home := false
 
 const GROUPS := {"conversa": "Conversar", "elogio": "Elogiar", "cobranca": "Cobrar", "duro": "Pegar pesado",
 	"pessoal": "Pessoal", "dinheiro": "Dinheiro e cargo", "demissao": "Demitir"}
@@ -76,6 +79,12 @@ func _ready() -> void:
 	team_btn.text = "Equipe"
 	team_btn.pressed.connect(func() -> void: _team.visible = not _team.visible; _fill_team())
 	hb.add_child(team_btn)
+	var hiring := Button.new()
+	hiring.text = "RH"
+	hiring.tooltip_text = "H: vá à sala de RH para cuidar de vagas, candidatos e folha."
+	hiring.focus_mode = Control.FOCUS_NONE
+	hiring.pressed.connect(func() -> void: hr_request.emit())
+	hb.add_child(hiring)
 	var desk := Button.new()
 	desk.text = "Voltar pra sua mesa"
 	desk.pressed.connect(func() -> void: boss_desk_request.emit())
@@ -574,7 +583,7 @@ func show_event(ev: Dictionary) -> void:
 	_modal.visible = true
 
 
-func show_report(r: Dictionary) -> void:
+func show_report(r: Dictionary, notice := "") -> void:
 	_clear(_modal_box)
 	_modal_box.add_child(_label("Fim do dia %d" % int(r["dia"]), 24, Color(1, 0.85, 0.45)))
 	var lines := PackedStringArray()
@@ -588,16 +597,59 @@ func show_report(r: Dictionary) -> void:
 			continue
 		var title: String = {"entregues": "Entregues", "atrasados": "Atrasados", "saidas": "Quem saiu", "fatos": "Depois do expediente"}[k]
 		_modal_box.add_child(_label("%s: %s" % [title, ", ".join(PackedStringArray(arr))], 15, Color(1, 0.6, 0.55) if k in ["atrasados", "saidas"] else Color(0.7, 0.95, 0.75)))
+	var performance: Array = r.get("staff_performance", [])
+	if not performance.is_empty():
+		var details := Button.new()
+		details.text = "Ver desempenho por pessoa"
+		details.toggle_mode = true
+		_modal_box.add_child(details)
+		var scroll := ScrollContainer.new()
+		scroll.custom_minimum_size = Vector2(0, 180)
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.visible = false
+		_modal_box.add_child(scroll)
+		var results := VBoxContainer.new()
+		results.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.add_child(results)
+		results.add_child(_label("Tempo em trabalho · pontos aplicados ao projeto (não inclui validações)", 13))
+		for person: Dictionary in performance:
+			var line := "%s  ·  %.0f min  ·  %.2f pts" % [str(person.get("name", "")),
+				float(person.get("work_minutes", 0.0)), float(person.get("applied_points", 0.0))]
+			if person.get("left_early", false): line += "  ·  saída antecipada"
+			elif person.get("overtime", false): line += "  ·  hora extra"
+			results.add_child(_label(line, 14))
+		details.toggled.connect(func(opened: bool) -> void:
+			scroll.visible = opened
+			details.text = "Ocultar desempenho por pessoa" if opened else "Ver desempenho por pessoa")
 	if int(r.get("queixas", 0)) > 0:
 		_modal_box.add_child(_label("Queixas no RH hoje: %d" % int(r["queixas"]), 15, Color(1, 0.55, 0.5)))
 	if sim.money < 0:
 		_modal_box.add_child(_label("O caixa está negativo. O banco cobra juros e a equipe já desconfia.", 15, Color(1, 0.5, 0.45)))
+	if not notice.is_empty():
+		var warning := _label(notice, 16, Color(1.0, 0.72, 0.54))
+		warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		warning.custom_minimum_size.x = 520.0
+		_modal_box.add_child(warning)
 	var b := Button.new()
-	b.text = "Começar o dia %d" % (int(r["dia"]) + 1)
+	b.text = "Sair do expediente" if report_goes_home else "Começar o dia %d" % (int(r["dia"]) + 1)
 	b.pressed.connect(func() -> void:
 		_modal.visible = false
 		next_day_request.emit())
 	_modal_box.add_child(b)
+	_modal.visible = true
+
+
+func dismiss_report() -> void:
+	_modal.visible = false
+
+
+func show_checkpoint_block(message: String) -> void:
+	_clear(_modal_box)
+	_modal_box.add_child(_label("Campanha pausada", 24, Color(1.0, 0.85, 0.5)))
+	var note := _label(message, 16)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size.x = 520.0
+	_modal_box.add_child(note)
 	_modal.visible = true
 
 

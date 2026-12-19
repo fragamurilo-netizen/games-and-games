@@ -318,8 +318,11 @@ void face_paint(vec3 hp, float px, inout vec3 c, inout float rough, inout float 
 	// --- tom da pele: corado nas maçãs, na ponta do nariz e no queixo; sombra em volta dos olhos
 	float flush = 0.55 * g2((ax - 0.165) / 0.085, (y - ysn - 0.025) / 0.065) + 0.3 * g2(ax / (0.05 * nw), (y - ysn - 0.05 * fsv) / 0.035)
 		+ 0.18 * g2(ax / 0.07, (y - 0.07) / 0.05);
-	flush *= front * (0.55 + 0.45 * kid + 0.5 * makeup) * (1.0 - 0.6 * mel);
-	c *= mix(vec3(1.0), vec3(1.05, 0.84, 0.82), clamp(flush, 0.0, 1.0));
+	// Pele escura quase não mostra o corado; o tom é mais rosado que laranja (antes deixava o rosto
+	// de pele morena alaranjado em relação ao corpo).
+	float light_skin = 1.0 - smoothstep(0.25, 0.8, mel);
+	flush *= front * (0.55 + 0.45 * kid + 0.5 * makeup) * mix(0.2, 1.0, light_skin);
+	c *= mix(vec3(1.0), vec3(1.03, 0.88, 0.9), clamp(flush, 0.0, 1.0));
 	float socket = g2((ax - ex) / 0.085, (y - ey - 0.012) / 0.045) * front;
 	c *= mix(vec3(1.0), vec3(0.86, 0.8, 0.8), socket * (0.45 + 0.3 * old));
 	float under = g2((ax - ex * 0.95) / 0.06, (y - ey + 0.052 * fsv) / 0.02) * front;
@@ -673,7 +676,7 @@ void fragment() {
 		}
 	}
 	if (m == 0) {
-		SSS_STRENGTH = 0.3;
+		SSS_STRENGTH = 0.22;
 	}
 	ALBEDO = c;
 	ROUGHNESS = clamp(rough, 0.08, 1.0);

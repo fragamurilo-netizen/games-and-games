@@ -61,7 +61,13 @@ func open_chat(pc: ComputerSystem, employee: Employee) -> void:
 	for h: Dictionary in _chat.history():
 		_add_line(_name + " · dia %s" % h.get("day", "?"), h["reply"], false)
 	if _list.get_child_count() == 0:
-		_add_line("Comece por aqui", "Experimente ‘projetos’, ‘prazo’, ‘pode buscar café?’ ou ‘me lembre às 14:30’.", false)
+		_add_line("Comece por aqui", "Experimente ‘projetos’, ‘atualize projeto 1’, ‘prazo’, ‘pode buscar café?’, ‘pode ir ao RH?’ ou ‘me lembre às 14:30’.", false)
+	if pc.sim.agency_flow.allows_delegation():
+		var help_text:="Delegar na Agência: selecione o projeto. Depois digite ‘assuma este projeto’ ou ‘quem assumiu?’."
+		if pc.sim.company.id=="atendimento":help_text="Delegar na Central: selecione um projeto e diga ‘assuma esta etapa’. Triagem, supervisão e resolução têm postos e responsáveis distintos."
+		var tip := _label(help_text, 15)
+		tip.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		body.add_child(tip)
 	var form := HBoxContainer.new()
 	body.add_child(form)
 	_input_line = LineEdit.new()

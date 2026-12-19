@@ -48,7 +48,10 @@ var _cfg_t: Dictionary = {}
 var _arrived_today: Dictionary = {}
 var _departed_today: Dictionary = {}
 var social := OfficeSocial.new()
+var agency_flow:=preload("res://scripts/sim/office_agency_flow.gd").new()
+var agency_checkpoint:=preload("res://scripts/sim/office_agency_checkpoint.gd").new()
 var perception := OfficePerception.new()
+var hr: WorkplaceHr
 var coffee_order: Dictionary = {}
 var _coffee_serial := 0
 const COFFEE_ACTIVE := ["solicitado", "aceito", "aguardando", "preparando", "retornando"]
@@ -59,8 +62,10 @@ const COFFEE_REACH := 1.65
 
 # ------------------------------------------------------------------ início
 
-func setup(company_id: String, boss_sex := "m", seed := 0, persist_social := false) -> void:
-	rng.seed = seed if seed != 0 else int(Time.get_unix_time_from_system())
+func setup(company_id: String, boss_sex := "m", seed := 0, persist_social := false, operation_career := false) -> void:
+	agency_flow.configure(company_id,operation_career)
+	var checkpoint:=agency_checkpoint.open(company_id,boss_sex,agency_flow.enabled and persist_social)
+	rng.seed=agency_checkpoint.initial_rng(checkpoint,seed if seed!=0 else int(Time.get_unix_time_from_system()))
 	_event_rng.seed = hash("eventos|" + str(rng.seed) + "|" + company_id)
 	for ev: Dictionary in DB.events.values():
 		if ev.get("lote", "") == "social_v1":
@@ -90,9 +95,14 @@ func setup(company_id: String, boss_sex := "m", seed := 0, persist_social := fal
 		"yaw": chair.get("yaw", 0.0), "pose": "sentado_mesa", "moving": false, "path": PackedVector3Array(), "path_i": 0,
 		"task": {}, "talking": false, "fala": "", "fala_ate": -1.0, "seat": chair.get("seat", 0.5), "sentado": true,
 		"coffee": {}, "coffee_consumed": 0, "coffee_sip_until": -1.0}
-	for k in 2:
-		projects.append(_new_project(true))
-	_start_day(true)
+	hr = WorkplaceHr.new()
+	hr.setup(self)
+	hr.from_save(checkpoint.get("hr", {}))
+	if checkpoint.has("hr"):
+		social.load_company(staff)
+	if not agency_checkpoint.before_first_turn(self,checkpoint):
+		for k in 2: projects.append(_new_project(true))
+		_start_day(true)
 
 
 func _add(e: Employee) -> void:
@@ -203,6 +213,7 @@ func tick(dm: float) -> void:
 	abs_min += dm
 	hour += dm / 60.0
 	_boss_update(dm)
+	_clear_stale_delegations()
 	if _coffee_active():
 		var courier: Employee = by_id.get(coffee_order["employee"])
 		if courier == null or courier.status != "presente" or abs_min >= float(coffee_order["expires"]):
@@ -231,6 +242,7 @@ func clock_text() -> String:
 
 
 func _start_day(first := false) -> void:
+	agency_flow.reset_shift()
 	day_over = false
 	_arrived_today.clear()
 	_departed_today.clear()
@@ -314,6 +326,9 @@ func _update(e: Employee, dm: float) -> void:
 	if _coffee_active() and coffee_order["employee"] == e.id and coffee_order["state"] != "solicitado":
 		_coffee_update(e, dm)
 		return
+	if e.doing("agency_phase") and not _agency_valid(e):
+		_decide(e)
+		return
 	if e.moving:
 		_walk(e, dm)
 		return
@@ -329,10 +344,12 @@ func _update(e: Employee, dm: float) -> void:
 				if not p.present() or p.ocupado_chefe or p.moving or e.pos.distance_to(p.pos) > 2.6:
 					_finish(e)
 					return
+				var convo:Dictionary=social.active.get(e.id,{})
 				var turn := social.advance(e, p, day, abs_min)
 				if not turn.is_empty():
 					_say(p if turn["speaker"] == p.id else e, turn["line"])
 					if turn["closed"]:
+						if convo.get("accepts",false): _commit_handoff(e,p,convo.get("handoff",{}))
 						_finish(e)
 						return
 			_apply_effects(p, e.act.get("efeitos", {}), dm)
@@ -373,18 +390,43 @@ func _work(e: Employee, dm: float) -> void:
 	var energy := 0.45 + 0.55 * e.v("energia")
 	var boost := 1.3 if abs_min < e.acelera_ate else 1.0
 	var pts := base * (0.45 + e.habilidade) * mood * energy * boost * dm
-	e.produzido_hoje += pts
 	e.trabalho_min_hoje += dm
-	_progress(pts)
+	# Trabalho gasto não é sinônimo de pontos aplicados. Um bloqueio de validação
+	# pode limitar a produção; não atribuir ao funcionário crédito que o projeto não recebeu.
+	e.produzido_hoje += _progress(pts,true,e.id)
 
 
-func _progress(pts: float) -> void:
+func _progress(pts: float, from_team := false, worker := "") -> float:
 	if projects.is_empty():
-		return
+		return 0.0
 	projects.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["prazo_dia"]) < int(b["prazo_dia"]))
-	var p: Dictionary = projects[0]
-	p["feito"] = float(p["feito"]) + pts
-	if float(p["feito"]) >= float(p["pontos"]):
+	var p:Dictionary=projects[0]
+	if from_team and not agency_flow.state(p).is_empty() and float(p["feito"])>=agency_flow.cap(p)-0.000001:
+		for option:Dictionary in projects:
+			if float(option["feito"])<agency_flow.cap(option)-0.000001:
+				p=option
+				break
+	if worker!="":
+		for candidate:Dictionary in projects:
+			if agency_flow.delegation(candidate).get("actor","")==worker and float(candidate["feito"])<agency_flow.cap(candidate)-0.000001:
+				p=candidate
+				break
+	var before := float(p["feito"])
+	var assignment:=agency_flow.delegation(p)
+	agency_flow.progress(p,pts)
+	var applied := float(p["feito"]) - before
+	if not assignment.is_empty() and assignment["actor"]==worker:
+		assignment["points"]+=maxf(0.0,applied)
+		# Se este tick fechou a etapa, o fluxo já copiou a responsabilidade para a assinatura.
+		var rows:Array=agency_flow.state(p).get("signoffs",[])
+		if not rows.is_empty() and rows.back().get("stage")==assignment["stage"] and rows.back().has("delegation"):
+			rows.back()["delegation"]["points"]=assignment["points"]
+	if agency_flow.finished(p): _complete_project(p)
+	return applied
+
+
+func _complete_project(p:Dictionary)->void:
+	if projects.has(p):
 		var late := maxi(0, day - int(p["prazo_dia"]))
 		var val := float(p["valor"]) * maxf(0.4, 1.0 - 0.15 * late)
 		money += val
@@ -392,7 +434,12 @@ func _progress(pts: float) -> void:
 		report["entregues"].append(p["nome"] + " — " + p["cliente"])
 		reputacao = clampf(reputacao + (3.0 if late == 0 else -2.0 * late), 0.0, 100.0)
 		_feed("Projeto entregue: %s para %s. Entraram R$ %s." % [p["nome"], p["cliente"], _money(val)], "bom", "")
-		projects.remove_at(0)
+		var state:=agency_flow.state(p)
+		if not state.is_empty():
+			report["agency_deliveries"]=report.get("agency_deliveries",[])
+			report["agency_deliveries"].append({"id":p["id"],"signoffs":state["signoffs"].duplicate(true),"revenue":val})
+		agency_flow.forget(str(p["id"]))
+		projects.erase(p)
 		if projects.is_empty():
 			projects.append(_new_project(true))
 
@@ -463,6 +510,7 @@ func _decide(e: Employee) -> void:
 	if (hour >= e.saida_h and not e.hora_extra) or hour >= fim - 0.25 or e.sai_cedo:
 		_go_home(e)
 		return
+	if _offer_agency_phase(e): return
 	var ctx := _ctx(e)
 	var scored: Array = []
 	for a: Dictionary in _acts:
@@ -536,7 +584,7 @@ func _best_partner(e: Employee) -> Employee:
 	return best
 
 
-func _start(e: Employee, a: Dictionary) -> void:
+func _start(e: Employee, a: Dictionary, assigned_slot: Dictionary = {}) -> void:
 	if a.is_empty():
 		return
 	e.act = a
@@ -552,7 +600,7 @@ func _start(e: Employee, a: Dictionary) -> void:
 				return
 			_route_slot(e)
 		"vaga":
-			e.slot = _free_slot(e, str(a.get("tag", "")), str(a.get("room", "")))
+			e.slot = assigned_slot if not assigned_slot.is_empty() else _free_slot(e, str(a.get("tag", "")), str(a.get("room", "")))
 			if e.slot.is_empty():
 				e.act = {}
 				return
@@ -662,6 +710,12 @@ func _arrived(e: Employee) -> void:
 				# O par já conversou há pouco. Não consome humor/amizade repetindo abertura.
 				_finish(e)
 				return
+			var handoff:=_open_handoff(e,p)
+			if not handoff.is_empty():
+				social.active[e.id]["handoff"]=handoff
+				if social.active[e.id]["accepts"]:
+					var subject:=str(project_by_id(handoff["project"])["nome"])
+					opener=("%s, posso te atualizar sobre %s?" if handoff["owner"]==e.id else "%s, você pode me atualizar sobre %s?") % [p.apelido,subject]
 			_say(e, opener)
 		_:
 			if not e.slot.is_empty():
@@ -673,11 +727,20 @@ func _arrived(e: Employee) -> void:
 			if e.act.has("fala") and rng.randf() < 0.3:
 				_say(e, DB.line(str(e.act["fala"]), rng))
 	e.phase = "fazendo"
+	if e.doing("visitar_rh") and _rh_at_station(e):
+		_feed("%s chegou ao RH e iniciou o atendimento." % e.apelido, "info", e.id)
 
 
 func _finish(e: Employee) -> void:
+	if e.doing("agency_phase") and _agency_valid(e) and e.phase=="fazendo" and not e.moving and e.pos.distance_to(e.slot["pos"])<=0.20:
+		var p:=project_by_id(str(e.act["agency_project"]))
+		agency_flow.sign(p,e,day,abs_min)
+		if agency_flow.finished(p): _complete_project(p)
 	if e.doing("visitar_rh"):
-		_feed("%s concluiu o atendimento no RH." % e.apelido, "info", e.id)
+		if _rh_at_station(e):
+			_feed("%s concluiu o atendimento no RH." % e.apelido, "info", e.id)
+		else:
+			_feed("Atendimento de %s interrompido: o posto de RH ficou indisponível." % e.apelido, "info", e.id)
 	if e.partner != null:
 		var p: Employee = e.partner
 		p.talking = false
@@ -688,7 +751,74 @@ func _finish(e: Employee) -> void:
 	_decide(e)
 
 
+func _offer_agency_phase(e:Employee)->bool:
+	if not agency_flow.enabled or day_over or not pending_event.is_empty() or not _work_hours() or e.saida_h-hour<0.30:
+		return false
+	for p:Dictionary in projects:
+		if not agency_flow.offer(p,e,staff,abs_min):continue
+		var spec:=agency_flow.phase(p)
+		# Usar só o posto do responsável ou uma vaga com o uso/ambiente da etapa.
+		var own_desk:=bool(spec.get("desk",spec["room"]==""))
+		var candidates:Array=[workstation_slot(e.mesa,"trabalhar")] if own_desk else layout.slots_by_tag(str(spec.get("tag","reuniao")))
+		var chosen:Dictionary={}
+		var route:=PackedVector3Array()
+		var distance:=INF
+		for spot:Dictionary in candidates:
+			if spot.is_empty() or reserved.has(spot["i"]) or (spec["room"]!="" and spot["room"]!=spec["room"]) \
+				or (spec.has("owner") and spot["owner"]!=spec["owner"]):
+				continue
+			var d:=e.pos.distance_squared_to(spot["approach"])
+			if d>=distance:continue
+			var walk:=_agency_path(e.pos,spot)
+			if walk.is_empty():continue
+			chosen=spot
+			route=walk
+			distance=d
+		if chosen.is_empty():
+			agency_flow.block(p,e,abs_min)
+			continue
+		e.slot=chosen
+		reserved[chosen["i"]]=e.id
+		agency_flow.reserve(p,e,chosen,abs_min)
+		e.act={"id":"agency_phase","nome":spec["label"],"onde":"vaga","agency_project":p["id"],"efeitos":{"energia":-0.045}}
+		e.act_left=float(spec["minutes"])*lerpf(1.18,0.87,clampf(e.habilidade,0.0,1.0))
+		e.last_act="agency_phase"
+		e.partner=null
+		e.path=route
+		e.path_i=0
+		e.moving=true
+		e.phase="indo"
+		e.pose="andar"
+		return true
+	return false
+
+
+func _agency_path(origin:Vector3,slot:Dictionary)->PackedVector3Array:
+	var a:=layout.free_cell_near(layout.to_cell(origin))
+	var to:Vector3=slot["approach"]
+	var b:=layout.to_cell(to)
+	var trace:=PackedVector3Array()
+	if layout.nav.is_point_solid(b) or layout.room_at(to)!=slot["room"]:return trace
+	var ids:=layout.nav.get_id_path(a,b)
+	if ids.is_empty() or not layout._clear(layout.cell_pos(b),to):return trace
+	for cell:Vector2i in ids: trace.append(layout.cell_pos(cell))
+	trace.append(to)
+	trace.append(slot["pos"])
+	return trace
+
+
+func _agency_valid(e:Employee)->bool:
+	var p:=project_by_id(str(e.act.get("agency_project","")))
+	if not agency_flow.valid(p,e,reserved,abs_min):return false
+	if e.moving and e.path_i<e.path.size()-1:
+		var next:=e.path[e.path_i]
+		if layout.nav.is_point_solid(layout.to_cell(next)) or (not layout.nav.is_point_solid(layout.to_cell(e.pos)) and not layout._clear(e.pos,next)):
+			return false
+	return true
+
+
 func _release(e: Employee) -> void:
+	if e.doing("agency_phase"):agency_flow.release(e,abs_min)
 	social.interrupted(e.id)
 	if not e.slot.is_empty() and reserved.get(e.slot["i"], "") == e.id:
 		reserved.erase(e.slot["i"])
@@ -744,6 +874,7 @@ func boss_walk_to(p: Vector3) -> void:
 		return
 	_boss_release_service()
 	_coffee_cancel_unheard()
+	_rh_before_move()
 	boss["task"] = {}
 	_boss_route(p)
 
@@ -753,6 +884,7 @@ func boss_go_desk() -> void:
 		return
 	_boss_release_service()
 	_coffee_cancel_unheard()
+	_rh_before_move()
 	var chair := layout.slot_of_owner("mesa_chefe", "chefe")
 	if chair.is_empty():
 		return
@@ -794,6 +926,8 @@ func can_act(e: Employee, action_id: String) -> String:
 		return "Essa pessoa está ocupada com a entrega do café."
 	if not e.present() or e.status == "saindo":
 		return "%s não está no escritório" % e.apelido
+	if e.doing("visitar_rh"):
+		return "%s está a caminho ou em atendimento no RH." % e.apelido
 	var cd := float(a.get("cooldown", 0))
 	if abs_min - e.ultima(action_id) < cd:
 		return "cedo demais para repetir"
@@ -870,7 +1004,8 @@ func _boss_update(dm: float) -> void:
 		# perseguir alvo que se mexeu
 		if task.has("alvo"):
 			var e: Employee = by_id.get(task["alvo"])
-			if e == null or not e.present():
+			if e == null or not e.present() or (task.get("acao") == "mandar_rh" and e.status != "presente"):
+				_rh_cancel_unheard(task, "a pessoa não está mais disponível.")
 				boss["task"] = {}
 			elif pos.distance_to(e.pos) <= 1.4:
 				boss["moving"] = false
@@ -933,17 +1068,10 @@ func _boss_release() -> void:
 		e.ocupado_chefe = false
 		e.talking = false
 		var next: String = task.get("depois", "")
-		if e.gone() or e.status == "saindo":
-			return
 		if next == "visitar_rh":
-			_release(e)
-			var visit: Dictionary = DB.activities.get("visitar_rh", {})
-			var spot := _free_slot(e, "rh")
-			if visit.is_empty() or spot.is_empty() or not _service_reachable(e.pos, spot["approach"]):
-				_feed("RH indisponível para %s agora. Tente mais tarde." % e.apelido, "info", e.id)
-				_decide(e)
-				return
-			_start(e, visit)
+			_start_rh_visit(e)
+			return
+		if e.gone() or e.status == "saindo":
 			return
 		if next == "entregar_cafe":
 			if _coffee_active() and coffee_order["employee"] == e.id:
@@ -964,6 +1092,59 @@ func _boss_release() -> void:
 			_:
 				if e.slot.is_empty() or e.phase != "fazendo":
 					_decide(e)
+
+
+# ------------------------------------------------------------------ encaminhamento ao RH
+
+func _rh_before_move() -> void:
+	var task: Dictionary = boss["task"]
+	if task.get("depois", "") == "visitar_rh":
+		# A pessoa já ouviu a ordem. Sair não desfaz a conversa nem bloqueia o NPC.
+		_boss_release()
+	else:
+		_rh_cancel_unheard(task, "você saiu antes de falar com a pessoa.")
+
+
+func _rh_cancel_unheard(task: Dictionary, reason: String) -> void:
+	if task.get("acao", "") == "mandar_rh" and not task.has("ate"):
+		_feed("Encaminhamento ao RH não foi comunicado: " + reason, "info", str(task.get("alvo", "")))
+
+
+func _rh_at_station(e: Employee) -> bool:
+	return not e.moving and e.slot.get("tag", "") == "rh" and reserved.get(e.slot["i"], "") == e.id \
+		and layout.room_at(e.pos) == e.slot["room"] and e.pos.distance_to(e.slot["pos"]) <= 0.12
+
+
+func _start_rh_visit(e: Employee) -> void:
+	if e.status != "presente":
+		_feed("Encaminhamento de %s não iniciado: a pessoa não está disponível no escritório." % e.apelido, "info", e.id)
+		return
+	var visit: Dictionary = DB.activities.get("visitar_rh", {})
+	var spot: Dictionary = {}
+	var available := 0
+	var distance := INF
+	var stations := layout.slots_by_tag("rh")
+	for candidate: Dictionary in stations:
+		if reserved.has(candidate["i"]) and reserved[candidate["i"]] != e.id:
+			continue
+		available += 1
+		var d := e.pos.distance_squared_to(candidate["approach"])
+		if d < distance and _service_reachable(e.pos, candidate["approach"]):
+			distance = d
+			spot = candidate
+	_release(e)
+	if visit.is_empty() or spot.is_empty():
+		var reason := "o RH está sem caminho livre"
+		if visit.is_empty() or stations.is_empty():
+			reason = "não há atendimento de RH neste escritório"
+		elif available == 0:
+			reason = "o RH está ocupado"
+		_feed("%s não foi ao RH: %s. Pode tentar de novo depois." % [e.apelido, reason], "info", e.id)
+		_decide(e)
+		return
+	# Reserva exatamente a vaga que passou na verificação de caminho.
+	_start(e, visit, spot)
+	_feed("%s está indo ao RH." % e.apelido, "info", e.id)
 
 
 # ------------------------------------------------------------------ destinos internos
@@ -1243,7 +1424,8 @@ func _boss_perform() -> void:
 	var task: Dictionary = boss["task"]
 	var a: Dictionary = DB.boss_actions.get(task.get("acao", ""), {})
 	var e: Employee = by_id.get(task.get("alvo", ""))
-	if a.is_empty() or e == null or not e.present():
+	if a.is_empty() or e == null or not e.present() or (task.get("acao") == "mandar_rh" and e.status != "presente"):
+		_rh_cancel_unheard(task, "a pessoa não está mais disponível.")
 		boss["task"] = {}
 		return
 	var aid := str(a["id"])
@@ -1613,6 +1795,67 @@ func _friends_react(e: Employee, how: String) -> void:
 
 # ------------------------------------------------------------------ projetos
 
+func offer_stage_delegation(e:Employee,id:String)->String:
+	var p:=project_by_id(id)
+	if day_over or not _work_hours() or not pending_event.is_empty() or e.saida_h-hour<0.50:
+		return "O expediente não permite assumir esta etapa agora."
+	if p.is_empty():return "Selecione um projeto ativo primeiro."
+	var why:=agency_flow.can_delegate(p,e,abs_min)
+	if why!="":return why
+	# Na Central, triagem/resolução exigem uma baia real e própria no salão.
+	# Ocupação transitória não transfere a reserva; o colaborador aguarda sua vez.
+	var spec:=agency_flow.phase(p)
+	if company.id=="atendimento" and bool(spec.get("desk",false)):
+		var station:=workstation_slot(e.mesa,"trabalhar")
+		if station.is_empty() or station.get("room","")!=spec["room"]:
+			return "Não tenho uma baia no salão para validar esta etapa."
+	for other:Dictionary in projects:
+		if agency_flow.delegation(other).get("actor","")==e.id:
+			return "Já estou responsável por outra etapa delegada."
+	agency_flow.delegate(p,e,day)
+	e.registrar("assumir_etapa",abs_min)
+	var reply:="%s assumiu %s em %s. O prazo do cliente não mudou." % [e.apelido,agency_flow.phase(p)["label"],p["nome"]]
+	_feed(reply,"info",e.id)
+	return ""
+
+func _clear_stale_delegations()->void:
+	if not agency_flow.allows_delegation():return
+	for p:Dictionary in projects:
+		# At most one live row per project, safe to drop on expiry/exit but not mid-validation.
+		var row:=agency_flow.delegation(p)
+		if row.is_empty() or not agency_flow.state(p)["pending"].is_empty():continue
+		var owner:Employee=by_id.get(row["actor"])
+		if owner!=null and not owner.gone() and day<=int(row["day"])+1:continue
+		agency_flow.state(p).erase("delegation")
+		agency_flow.forget(str(p["id"]))
+		_feed("Delegação de %s encerrou sem validação. A equipe pode retomar a etapa." % p["nome"],"info","")
+
+func _handoff_contact(e:Employee,p:Employee)->bool:
+	var room:=layout.room_at(e.pos)
+	return e.status=="presente" and p.status=="presente" and not e.moving and not p.moving and not e.ocupado_chefe and not p.ocupado_chefe and e.pos.distance_to(p.pos)<=2.6 and room!="" and layout.room_at(p.pos)==room and not OfficePerception._private_room(layout,room)
+
+func _open_handoff(e:Employee,p:Employee)->Dictionary:
+	if not _handoff_contact(e,p):return {}
+	for project:Dictionary in projects:
+		var row:=agency_flow.delegation(project)
+		if row.is_empty() or row["actor"] not in [e.id,p.id]:continue
+		var recipient:=p.id if row["actor"]==e.id else e.id
+		if recipient not in row["briefed"] and row["briefed"].size()<agency_flow.MAX_BRIEFED:
+			return {"project":project["id"],"stage":row["stage"],"owner":row["actor"],"recipient":recipient}
+	return {}
+
+func _commit_handoff(e:Employee,p:Employee,contact:Dictionary)->void:
+	if contact.is_empty() or not _handoff_contact(e,p):return
+	var project:=project_by_id(contact["project"])
+	var row:=agency_flow.delegation(project)
+	if row.is_empty() or row["stage"]!=contact["stage"] or row["actor"]!=contact["owner"] or contact["recipient"] in row["briefed"] or row["briefed"].size()>=agency_flow.MAX_BRIEFED:return
+	row["briefed"].append(contact["recipient"])
+	var owner:Employee=by_id[row["actor"]]
+	var receiver:Employee=by_id[contact["recipient"]]
+	_say(owner,"Assumi %s. Se o cliente pedir a validação, encaminhe para mim." % project["nome"])
+	_feed("%s ficou a par da delegação de %s em conversa com %s." % [receiver.apelido,project["nome"],owner.apelido],"info",receiver.id)
+
+
 func project_by_id(id: String) -> Dictionary:
 	if id == "":
 		return {}
@@ -1633,8 +1876,8 @@ func _new_project(initial := false) -> Dictionary:
 	prazo = maxi(prazo, int(ceil(pts / maxf(cap * 0.6, 1.0))))
 	_project_serial += 1
 	var identity := "%s_%d_%d" % [str(company["id"]), int(rng.seed), _project_serial]
-	return {"id": identity, "nome": str(p["nome"]), "cliente": str(cl[rng.randi() % cl.size()]), "pontos": roundf(pts), "feito": 0.0,
-		"prazo_dia": day + prazo + (1 if initial else 0), "valor": roundf(rng.randf_range(float(p["valor"][0]), float(p["valor"][1])) / 500.0) * 500.0}
+	return agency_flow.init_project({"id": identity, "nome": str(p["nome"]), "cliente": str(cl[rng.randi() % cl.size()]), "pontos": roundf(pts), "feito": 0.0,
+		"prazo_dia": day + prazo + (1 if initial else 0), "valor": roundf(rng.randf_range(float(p["valor"][0]), float(p["valor"][1])) / 500.0) * 500.0})
 
 
 # ------------------------------------------------------------------ eventos
@@ -1908,11 +2151,29 @@ func _settle(p: Dictionary, index: int) -> void:
 # ------------------------------------------------------------------ fim do dia
 
 func _end_day() -> void:
+	if day_over: return
 	save_social()
 	day_over = true
 	_boss_release_service()
 	if _coffee_active():
 		_coffee_fail("O expediente acabou.")
+	var closing_task: Dictionary = boss["task"]
+	if closing_task.get("depois", "") == "visitar_rh" or closing_task.get("acao", "") == "mandar_rh":
+		var person: Employee = by_id.get(closing_task.get("alvo", ""))
+		if person != null and closing_task.has("ate"):
+			person.ocupado_chefe = false
+			person.talking = false
+			_feed("Encaminhamento de %s interrompido: o expediente acabou." % person.apelido, "info", person.id)
+		else:
+			_rh_cancel_unheard(closing_task, "o expediente acabou.")
+		boss["task"] = {}
+		boss["talking"] = false
+	for person: Employee in staff:
+		if person.doing("visitar_rh"):
+			_release(person)
+			person.slot = {}
+			person.moving = false
+			_feed("Atendimento de %s interrompido: o expediente acabou." % person.apelido, "info", person.id)
 	boss["coffee"] = {}
 	var month_days := float(_cfg_t.get("dias_no_mes", 22))
 	var wages := 0.0
@@ -1931,11 +2192,20 @@ func _end_day() -> void:
 		if late >= 0:
 			report["atrasados"].append("%s (%s)" % [p["nome"], p["cliente"]])
 		if late >= 3:
+			agency_flow.forget(str(p["id"]))
 			projects.erase(p)
 			reputacao = clampf(reputacao - 8.0, 0.0, 100.0)
 			_feed("%s cancelou o contrato de %s por atraso." % [p["cliente"], p["nome"]], "ruim", "")
 	if projects.is_empty():
 		projects.append(_new_project())
+	# Um snapshot de resultado por pessoa, antes do descanso noturno. Vai no mesmo
+	# marco do expediente; recarregar casa/relatório não recalcula nem duplica produção.
+	report["staff_performance"] = []
+	for person: Employee in staff:
+		report["staff_performance"].append({"id":person.id, "name":person.apelido,
+			"work_minutes":person.trabalho_min_hoje, "applied_points":person.produzido_hoje,
+			"stress":person.estado.get("estresse",0.0), "left_early":person.sai_cedo,
+			"overtime":person.hora_extra})
 	# noite: descanso, a cabeça assenta, a satisfação anda
 	var tyrant := clampf(-estilo / 100.0, -1.0, 1.0)
 	for e in staff:
@@ -1963,10 +2233,12 @@ func _end_day() -> void:
 	report["humor"] = gv["media_humor"]
 	report["satisfacao"] = gv["media_satisfacao"]
 	report["projetos"] = projects.duplicate(true)
+	agency_flow.reset_shift()
+	if pending_event.is_empty(): save_agency_boundary("closed")
 	day_ended.emit(report)
 
 
-func next_day() -> void:
+func next_day(persist_boundary := true) -> void:
 	_boss_release_service()
 	if _coffee_active():
 		_coffee_fail("O expediente acabou.")
@@ -1984,6 +2256,15 @@ func next_day() -> void:
 		boss["moving"] = false
 		boss["task"] = {}
 	_start_day()
+	if hr != null:
+		hr.new_day()
+	if persist_boundary:
+		save_agency_boundary("morning")
+
+
+func save_agency_boundary(phase:String)->void:
+	if not agency_checkpoint.save(self,phase):
+		_feed("Não foi possível gravar este marco da empresa. O último marco válido continua disponível.","ruim")
 
 
 func save_social() -> void:

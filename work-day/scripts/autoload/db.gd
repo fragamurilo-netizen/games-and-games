@@ -17,6 +17,8 @@ var furniture: Dictionary = {}      # receitas dos móveis (moveis.json)
 var traits: Dictionary = {}         # eixos de personalidade (personalidade.json)
 var staff: Array = []               # elenco escrito à mão da empresa (funcionarios/<id>.json)
 var activities: Dictionary = {}     # o que um funcionário pode fazer sozinho (atividades.json)
+var expressions: Dictionary = {}
+var graphics: Dictionary = {}
 var boss_actions: Dictionary = {}   # o que o chefe pode fazer com alguém (acoes_chefe.json)
 var events: Dictionary = {}         # eventos do escritório (eventos.json)
 var lines: Dictionary = {}          # falas por contexto (falas.json)
@@ -42,6 +44,8 @@ func load_all() -> void:
 	furniture = _read("moveis.json", {})
 	traits = _by_id(_read("personalidade.json", {}).get("tracos", []))
 	activities = _by_id(_read("atividades.json", []))
+	expressions = _read("expressoes.json", {})
+	graphics = _read("graficos.json", {})
 	boss_actions = _by_id(_read("acoes_chefe.json", []))
 	events = _by_id(_read("eventos.json", []))
 	lines = _read("falas.json", {})
