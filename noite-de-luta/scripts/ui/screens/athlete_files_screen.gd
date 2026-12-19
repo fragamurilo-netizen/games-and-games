@@ -92,6 +92,7 @@ func _filter(category: String) -> void:
 
 
 func _directory(c: VBoxContainer) -> void:
+	c.add_child(UIKit.button("Editar o Mundo Real", "GhostButton", UIManager.push.bind("world_editor", {"org":league.to_lower()}), "users"))
 	c.add_child(UIKit.segment([["UFC","UFC"], ["PFL","PFL"], ["ONE","ONE"]], league, _select))
 	var field := LineEdit.new()
 	field.placeholder_text = I18n.t("Nome, país ou equipe")

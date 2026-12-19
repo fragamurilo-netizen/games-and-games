@@ -316,6 +316,7 @@ func _real_world(c: VBoxContainer) -> void:
 	if RealWorld.is_real(world()):
 		what += I18n.t(" Inclui os visuais editados nesta carreira.")
 	var rows: Array = [
+		UIKit.menu_row("users", "Editar o Mundo Real", "Atletas, organizações e sua base pessoal", UIManager.push.bind("world_editor")),
 		UIKit.menu_row("archive", "Exportar elenco", what, _real_export),
 		UIKit.menu_row("globe", "Buscar fotos online", "Nome ou elenco importado", func(): UIManager.push("photo_gallery")),
 		UIKit.menu_row("book", "Importar elenco", "Vale para as próximas carreiras de mundo real.", _real_import),

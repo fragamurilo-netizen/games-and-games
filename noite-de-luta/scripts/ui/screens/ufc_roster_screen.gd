@@ -65,6 +65,7 @@ func refresh() -> void:
 		_profile(c, book.rows[params.key])
 		return
 	UIManager.refresh_chrome()
+	c.add_child(UIKit.button("Editar o Mundo Real", "GhostButton", UIManager.push.bind("world_editor", {"org":"ufc"}), "users"))
 	if params.get("career", false):
 		c.add_child(UIKit.segment([["game",I18n.t("Carreira")], ["real",I18n.t("UFC real")]], "game" if career else "real", _source))
 	if career:
