@@ -345,6 +345,12 @@ func set_lights_on(on: bool) -> void:
 		l.visible = on
 
 
+var sky_mat: ProceduralSkyMaterial
+var _quality: Dictionary = {}
+var _lamp_k := 1.0
+var _lamp_col := Color(1, 0.95, 0.88)
+
+
 func _environment() -> void:
 	sun = DirectionalLight3D.new()
 	sun.name = "Sol"
@@ -352,84 +358,156 @@ func _environment() -> void:
 	sun.light_energy = 1.3
 	sun.light_color = Color(1.0, 0.95, 0.86)
 	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun.directional_shadow_max_distance = clampf(maxf(layout.W, layout.D) * 1.6, 40.0, 70.0)
 	sun.shadow_normal_bias = 0.5
 	sun.shadow_bias = 0.03
 	sun.shadow_blur = 1.5
+	sun.light_angular_distance = 0.6     # penumbra: sombra nítida perto do objeto e macia longe
+	sun.light_volumetric_fog_energy = 1.4
 	add_child(sun)
 	env = Environment.new()
 	var sky := Sky.new()
-	var sm := ProceduralSkyMaterial.new()
-	sm.sky_top_color = Color(0.32, 0.52, 0.8)
-	sm.sky_horizon_color = Color(0.78, 0.84, 0.9)
-	sm.ground_horizon_color = Color(0.62, 0.64, 0.66)
-	sm.ground_bottom_color = Color(0.3, 0.31, 0.32)
-	sky.sky_material = sm
+	sky_mat = ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.32, 0.52, 0.8)
+	sky_mat.sky_horizon_color = Color(0.78, 0.84, 0.9)
+	sky_mat.ground_horizon_color = Color(0.62, 0.64, 0.66)
+	sky_mat.ground_bottom_color = Color(0.3, 0.31, 0.32)
+	sky_mat.sun_angle_max = 20.0
+	sky_mat.sun_curve = 0.12
+	sky.sky_material = sky_mat
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = 0.55
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	# AgX: realces suaves e cores que não estouram (luz de janela, monitores, luminárias)
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = 1.08
 	env.tonemap_white = 6.0
 	env.ssao_enabled = true
 	env.ssao_radius = 0.65
-	env.ssao_intensity = 1.2
+	env.ssao_intensity = 1.35
+	env.ssao_detail = 0.6
+	env.ssao_light_affect = 0.15
 	env.ssil_enabled = true
+	env.ssil_radius = 4.0
+	env.ssil_intensity = 0.9
+	env.ssr_enabled = false
+	env.ssr_max_steps = 48
+	env.ssr_fade_in = 0.2
+	env.ssr_fade_out = 2.5
+	env.ssr_depth_tolerance = 0.25
 	env.glow_enabled = true
 	env.glow_intensity = 0.25
 	env.glow_bloom = 0.04
+	env.glow_hdr_threshold = 1.1
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.72, 0.78, 0.85)
 	env.fog_density = 0.0016
 	env.fog_aerial_perspective = 0.6
+	env.volumetric_fog_density = 0.0045
+	env.volumetric_fog_albedo = Color(0.95, 0.93, 0.9)
+	env.volumetric_fog_anisotropy = 0.55
+	env.volumetric_fog_length = 32.0
+	env.volumetric_fog_ambient_inject = 0.1
+	env.volumetric_fog_sky_affect = 0.0
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.0
+	env.adjustment_saturation = 1.04
+	env.adjustment_contrast = 1.04
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
+	for l in lights:
+		l.set_meta("base_e", l.light_energy)
+		l.set_meta("base_c", l.light_color)
+	apply_quality(GraphicsQuality.current())
 
 
-func _reflections() -> void:
-	## Captura aproximada do salão, não espelho planar nem reflexo de pessoas.
-	## Uma captura estática do cenário (seis faces só ao carregar) em vez de SSR
-	## ou probes atualizados a cada frame. Móveis fora do volume usam o céu.
-	if not layout.rooms.has("O"):
+## Liga e desliga os efeitos do nível de qualidade (GraphicsQuality).
+func apply_quality(q: Dictionary) -> void:
+	_quality = q
+	if env == null:
 		return
-	var mn := Vector2i(layout.W, layout.D)
-	var mx := Vector2i(-1, -1)
-	for z in layout.D:
-		for x in layout.W:
-			if layout.room_at_cell(x, z) == "O":
-				mn = mn.min(Vector2i(x, z))
-				mx = mx.max(Vector2i(x, z))
-	if mx.x < 0:
-		return
-	reflection = ReflectionProbe.new()
-	reflection.name = "ReflexoEstaticoSalao"
-	reflection.position = Vector3((mn.x + mx.x + 1) * 0.5, layout.height * 0.5, (mn.y + mx.y + 1) * 0.5)
-	reflection.size = Vector3(mx.x - mn.x + 1, layout.height, mx.y - mn.y + 1)
-	reflection.box_projection = true
-	reflection.cull_mask = 2
-	reflection.enable_shadows = false
-	reflection.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
-	reflection.update_mode = ReflectionProbe.UPDATE_ONCE
-	reflection.intensity = 0.65
-	add_child(reflection)
+	env.ssao_enabled = bool(q.get("ssao", true))
+	env.ssil_enabled = bool(q.get("ssil", true))
+	env.ssr_enabled = bool(q.get("ssr", false))
+	env.glow_enabled = bool(q.get("glow", true))
+	env.volumetric_fog_enabled = bool(q.get("volumetrico", false))
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if int(q.get("sombra", 4096)) >= 4096 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = clampf(maxf(layout.W, layout.D) * float(q.get("sombra_dist", 1.6)), 24.0, 80.0)
+	# luminárias com sombra só no ultra, e no máximo 8 (sombra de luz pontual custa caro)
+	var n := 0
+	for l in lights:
+		var on := bool(q.get("sombra_luminarias", false)) and n < 8 and l is OmniLight3D
+		l.shadow_enabled = on
+		if on:
+			l.shadow_bias = 0.08
+			l.shadow_normal_bias = 1.0
+			n += 1
+	if has_meta("detalhes_node"):
+		var dn: Node3D = get_meta("detalhes_node")
+		if is_instance_valid(dn):
+			dn.visible = bool(q.get("detalhes", true))
+
+
+## Chave de luz do dia em `data/graficos.json` interpolada na hora t.
+static func day_key(t: float) -> Dictionary:
+	var keys: Array = DB.graphics.get("dia", [])
+	if keys.is_empty():
+		return {}
+	t = fposmod(t, 24.0)
+	var a: Dictionary = keys[0]
+	var b: Dictionary = keys[-1]
+	for i in keys.size() - 1:
+		if t >= float(keys[i]["hora"]) and t <= float(keys[i + 1]["hora"]):
+			a = keys[i]
+			b = keys[i + 1]
+			break
+	var span := maxf(float(b["hora"]) - float(a["hora"]), 0.001)
+	var k := smoothstep(0.0, 1.0, (t - float(a["hora"])) / span)
+	var out := {}
+	for key: String in a:
+		if key == "hora":
+			continue
+		var va: Variant = a[key]
+		if va is String:
+			out[key] = DB.col(va).lerp(DB.col(b[key]), k)
+		else:
+			out[key] = lerpf(float(va), float(b[key]), k)
+	return out
 
 
 func set_daylight(t: float) -> void:
-	## t em horas (0..24). Sol, céu e luzes internas acompanham o expediente.
+	## t em horas (0..24). Sol (altura, direção, cor e força), céu, ambiente, luminárias (força e
+	## temperatura de cor) e as janelas da cidade seguem as chaves do dia em graficos.json: manhã
+	## fria e clara, tarde dourada, fim de tarde alaranjado e noite azulada com a luz de dentro quente.
+	var d := day_key(t)
+	if d.is_empty():
+		return
 	var day := clampf(sin((t - 6.0) / 12.0 * PI), 0.0, 1.0)
-	sun.light_energy = 0.15 + 1.2 * day
-	sun.rotation_degrees = Vector3(-10 - 50 * day, -35 + (t - 12.0) * 6.0, 0)
-	sun.light_color = Color(1.0, 0.78, 0.55).lerp(Color(1.0, 0.95, 0.86), day)
-	env.ambient_light_energy = 0.2 + 0.4 * day
-	env.background_energy_multiplier = 0.15 + 0.85 * day
+	sun.light_energy = float(d["sol"])
+	sun.visible = float(d["sol"]) > 0.01
+	sun.light_color = d["sol_cor"]
+	# o sol nasce a leste e se põe a oeste; baixo de manhã e no fim da tarde (sombra comprida)
+	sun.rotation_degrees = Vector3(-6.0 - 52.0 * day, -95.0 + (t - 6.0) * 15.0, 0)
+	if sky_mat != null:
+		sky_mat.sky_top_color = d["ceu_topo"]
+		sky_mat.sky_horizon_color = d["ceu_horizonte"]
+		sky_mat.ground_horizon_color = (d["ceu_horizonte"] as Color).darkened(0.25)
+		sky_mat.sun_angle_max = lerpf(30.0, 12.0, day)
+	env.ambient_light_energy = float(d["ambiente"])
+	env.background_energy_multiplier = float(d["ceu"])
+	env.fog_light_color = (d["ceu_horizonte"] as Color).lerp(Color(0.72, 0.78, 0.85), 0.5)
+	_lamp_k = float(d["luminaria"])
+	_lamp_col = d["luminaria_cor"]
+	for l in lights:
+		if l.has_meta("base_e"):
+			l.light_energy = float(l.get_meta("base_e")) * _lamp_k
+			l.light_color = (l.get_meta("base_c") as Color).lerp(_lamp_col, 0.6)
 	if reflection != null:
 		reflection.intensity = 0.2 + 0.45 * day
-	RenderingServer.global_shader_parameter_set("cv_night", 1.0 - day)
+	RenderingServer.global_shader_parameter_set("cv_night", float(d["cidade"]))
 
 
 # ------------------------------------------------------------------ cidade lá fora

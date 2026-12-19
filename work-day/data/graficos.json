@@ -1,0 +1,30 @@
+{
+  "_doc": "Qualidade gráfica (scripts/fx/graphics_quality.gd) e luz ao longo do dia (OfficeBuilder.set_daylight). 'niveis': o que cada nível liga. escala = resolução 3D (1 = nativa; abaixo disso usa FSR); aa = taa, msaa2, msaa4, fxaa ou nada; sombra = tamanho do mapa de sombra do sol; sombra_suave = 0..5; sombra_dist = alcance da sombra do sol (fator da maior medida do andar); ssao, ssil, ssr, glow, volumetrico (raios de luz pela janela), sombra_luminarias (as luminárias de mesa e algumas do teto fazem sombra); lod_bias = quanto antes troca para malha simples (maior = mais detalhe); npc_rosto_m = até quantos metros da câmera o rosto anima; npc_lod_m = distâncias em que a animação passa a pular quadros; detalhes = objetos miúdos do escritório (cabos, tomadas, papéis). 'dia': cor e força do sol, do céu e das luminárias por hora (interpolado).",
+  "padrao": "alta",
+  "niveis": {
+    "baixa": {"nome": "Baixa", "escala": 0.67, "aa": "fxaa", "sombra": 1024, "sombra_suave": 0, "sombra_dist": 0.9, "ssao": false, "ssil": false,
+      "ssr": false, "glow": false, "volumetrico": false, "sombra_luminarias": false, "lod_bias": 0.5, "npc_rosto_m": 6.0,
+      "npc_lod_m": [8.0, 14.0, 22.0, 32.0], "detalhes": false},
+    "media": {"nome": "Média", "escala": 0.85, "aa": "msaa2", "sombra": 2048, "sombra_suave": 2, "sombra_dist": 1.2, "ssao": true, "ssil": false,
+      "ssr": false, "glow": true, "volumetrico": false, "sombra_luminarias": false, "lod_bias": 1.0, "npc_rosto_m": 10.0,
+      "npc_lod_m": [12.0, 20.0, 30.0, 45.0], "detalhes": true},
+    "alta": {"nome": "Alta", "escala": 1.0, "aa": "taa", "sombra": 4096, "sombra_suave": 3, "sombra_dist": 1.6, "ssao": true, "ssil": true,
+      "ssr": true, "glow": true, "volumetrico": false, "sombra_luminarias": false, "lod_bias": 1.5, "npc_rosto_m": 16.0,
+      "npc_lod_m": [16.0, 26.0, 40.0, 60.0], "detalhes": true},
+    "ultra": {"nome": "Ultra", "escala": 1.0, "aa": "msaa4_taa", "sombra": 8192, "sombra_suave": 5, "sombra_dist": 1.8, "ssao": true, "ssil": true,
+      "ssr": true, "glow": true, "volumetrico": true, "sombra_luminarias": true, "lod_bias": 2.5, "npc_rosto_m": 24.0,
+      "npc_lod_m": [22.0, 34.0, 50.0, 80.0], "detalhes": true}
+  },
+  "dia": [
+    {"hora": 0.0, "sol": 0.0, "sol_cor": "#9fb4e6", "ceu_topo": "#0b1222", "ceu_horizonte": "#1d2840", "ambiente": 0.16, "ceu": 0.12, "luminaria": 1.0, "luminaria_cor": "#ffe2bd", "cidade": 1.0},
+    {"hora": 5.5, "sol": 0.0, "sol_cor": "#c0b8e0", "ceu_topo": "#1a2340", "ceu_horizonte": "#5b4a63", "ambiente": 0.2, "ceu": 0.2, "luminaria": 1.0, "luminaria_cor": "#ffe4c2", "cidade": 0.9},
+    {"hora": 6.6, "sol": 0.55, "sol_cor": "#ffb06a", "ceu_topo": "#5a77b0", "ceu_horizonte": "#f2b98a", "ambiente": 0.32, "ceu": 0.5, "luminaria": 0.9, "luminaria_cor": "#ffe9cf", "cidade": 0.5},
+    {"hora": 8.5, "sol": 1.15, "sol_cor": "#ffe2c0", "ceu_topo": "#4a78c0", "ceu_horizonte": "#c8d8ea", "ambiente": 0.5, "ceu": 0.9, "luminaria": 0.75, "luminaria_cor": "#f3f4ff", "cidade": 0.0},
+    {"hora": 12.0, "sol": 1.45, "sol_cor": "#fff6e8", "ceu_topo": "#3d72c4", "ceu_horizonte": "#cddcee", "ambiente": 0.6, "ceu": 1.0, "luminaria": 0.7, "luminaria_cor": "#f6f8ff", "cidade": 0.0},
+    {"hora": 15.5, "sol": 1.3, "sol_cor": "#ffe7c8", "ceu_topo": "#4572bd", "ceu_horizonte": "#d8dbe2", "ambiente": 0.55, "ceu": 0.95, "luminaria": 0.75, "luminaria_cor": "#f8f6f0", "cidade": 0.0},
+    {"hora": 17.4, "sol": 0.95, "sol_cor": "#ffb873", "ceu_topo": "#4a6aa8", "ceu_horizonte": "#f0b07a", "ambiente": 0.42, "ceu": 0.7, "luminaria": 0.9, "luminaria_cor": "#ffecd4", "cidade": 0.3},
+    {"hora": 18.5, "sol": 0.35, "sol_cor": "#ff8c52", "ceu_topo": "#2e3c6e", "ceu_horizonte": "#d0765a", "ambiente": 0.28, "ceu": 0.4, "luminaria": 1.0, "luminaria_cor": "#ffe2bd", "cidade": 0.8},
+    {"hora": 19.6, "sol": 0.0, "sol_cor": "#9fb4e6", "ceu_topo": "#141c36", "ceu_horizonte": "#33304e", "ambiente": 0.18, "ceu": 0.18, "luminaria": 1.0, "luminaria_cor": "#ffdcb4", "cidade": 1.0},
+    {"hora": 24.0, "sol": 0.0, "sol_cor": "#9fb4e6", "ceu_topo": "#0b1222", "ceu_horizonte": "#1d2840", "ambiente": 0.16, "ceu": 0.12, "luminaria": 1.0, "luminaria_cor": "#ffe2bd", "cidade": 1.0}
+  ]
+}

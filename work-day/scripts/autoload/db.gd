@@ -21,6 +21,8 @@ var boss_actions: Dictionary = {}   # o que o chefe pode fazer com alguém (acoe
 var events: Dictionary = {}         # eventos do escritório (eventos.json)
 var lines: Dictionary = {}          # falas por contexto (falas.json)
 var details: Dictionary = {}        # gostos, manias, vida pessoal e acessórios (detalhes.json)
+var expressions: Dictionary = {}    # rosto, postura e jeito de andar por emoção (expressoes.json)
+var graphics: Dictionary = {}       # níveis de qualidade gráfica e luz do dia (graficos.json)
 var errors: PackedStringArray = []
 
 
@@ -49,6 +51,8 @@ func load_all() -> void:
 	events = _by_id(_read("eventos.json", []))
 	lines = _read("falas.json", {})
 	details = _read("detalhes.json", {})
+	expressions = _read("expressoes.json", {})
+	graphics = _read("graficos.json", {})
 
 
 func use_company(id: String) -> void:

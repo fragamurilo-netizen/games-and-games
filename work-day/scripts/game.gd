@@ -88,7 +88,21 @@ func _show_menu() -> void:
 	cens.toggled.connect(func(on: bool) -> void: GameOptions.set_value("censura", on))
 	var cbox := HBoxContainer.new()
 	cbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	cbox.add_theme_constant_override("separation", 24)
 	cbox.add_child(cens)
+	# qualidade gráfica: baixa, média, alta, ultra (também muda no jogo com F8)
+	var ql := Label.new()
+	ql.text = "Gráficos:"
+	cbox.add_child(ql)
+	var qo := OptionButton.new()
+	qo.name = "Qualidade"
+	for id: String in GraphicsQuality.ORDER:
+		qo.add_item(GraphicsQuality.label(id))
+	qo.selected = GraphicsQuality.ORDER.find(GraphicsQuality.current_id())
+	qo.item_selected.connect(func(i: int) -> void:
+		GraphicsQuality.set_level(GraphicsQuality.ORDER[i])
+		GraphicsQuality.apply(get_viewport(), builder))
+	cbox.add_child(qo)
 	vb.add_child(cbox)
 	var cards := HBoxContainer.new()
 	cards.add_theme_constant_override("separation", 16)
@@ -204,6 +218,8 @@ func _start(company_id: String) -> void:
 	hud.event_choice.connect(func(i: int) -> void: sim.choose(i))
 	sim.event_ready.connect(func(_e: Dictionary) -> void: pass)
 	builder.set_daylight(sim.hour)
+	GraphicsQuality.apply(get_viewport(), builder)
+	_apply_npc_quality()
 	_setup_structure()
 
 
@@ -481,6 +497,12 @@ func _unhandled_input(e: InputEvent) -> void:
 						lift.request_access()
 					else:
 						sim._feed("Saia da cabine ou pia antes de chamar o elevador.")
+			KEY_F8:
+				var nq := GraphicsQuality.next_id(GraphicsQuality.current_id())
+				GraphicsQuality.set_level(nq)
+				GraphicsQuality.apply(get_viewport(), builder)
+				_apply_npc_quality()
+				sim._feed("Gráficos: " + GraphicsQuality.label(nq))
 			KEY_SPACE:
 				hud.set_speed(0 if speed > 0.0 else 1)
 			KEY_1, KEY_2, KEY_3, KEY_4:
@@ -507,6 +529,7 @@ func _process(delta: float) -> void:
 		desk_state.tick()
 		Campanha.pass_time(delta * sp * MIN_PER_SEC, HomeSim.rates())
 	var anim_dt := delta * maxf(sp, 0.0001) if sp > 0.0 else delta * 0.35
+	Worker.view_cam = get_viewport().get_camera_3d()
 	if not lift.is_offsite():
 		for w: Worker in workers.values():
 			w.tick(anim_dt, delta)
@@ -517,7 +540,8 @@ func _process(delta: float) -> void:
 	if _light_t <= 0.0:
 		_light_t = 1.0
 		builder.set_daylight(sim.hour)
-		var on := sim.hour > 17.3 or sim.hour < 7.8
+		# luz acesa no expediente e enquanto ainda tem gente; de dia ela fica mais fraca (graficos.json)
+		var on := sim.hour > 7.0 and sim.hour < 21.5
 		if on != _lights_on:
 			_lights_on = on
 			builder.set_lights_on(on)
@@ -526,3 +550,10 @@ func _process(delta: float) -> void:
 func _exit_tree() -> void:
 	if sim != null:
 		sim.save_social()
+
+
+## Distâncias de detalhe dos NPCs do nível de qualidade (rosto animado, animação que pula quadro).
+func _apply_npc_quality() -> void:
+	var q := GraphicsQuality.current()
+	Worker.face_m = float(q.get("npc_rosto_m", 16.0))
+	Worker.lod_m = q.get("npc_lod_m", [16.0, 26.0, 40.0, 60.0])
