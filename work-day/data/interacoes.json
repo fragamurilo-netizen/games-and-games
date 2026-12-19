@@ -1,0 +1,355 @@
+{
+ "_doc": "Objetos com que o jogador mexe (InteractionSystem). 'estados' e 'inicial' guardam a situação do objeto; 'bloqueia_visao' e 'bloqueia_som' dizem em que estados ele tapa a vista ou o som da sala. Cada verbo: 'de' (estados em que dá para usar), 'para' (novo estado), 'min' (minutos de jogo), 'efeitos' nas necessidades do jogador (0..1), 'visto_como' (o que quem vê entende; vira percepção para a IA dos NPCs), 'testemunha' (efeito padrão em quem viu, mesmas chaves do Employee.estado), 'requer_privacidade' (a sala precisa estar reservada: portas, persianas e janelas fechadas e ninguém dentro), 'sozinho', 'requer_parceiro' ('caso' = um NPC que tem caso com o jogador), 'corte_de_cena' (tela escurece e o tempo passa: nada é mostrado), 'censura' (com a opção ligada, mosaico na tela antes do corte), 'abre' (abre uma tela do jogo), 'vai_para' (troca de cena). 'lugares' diz onde cada objeto aparece. Conteúdo adulto só sugerido: nada de nudez ou sexo mostrado ou descrito.",
+ "objetos": {
+  "janela": {
+   "nome": "Janela",
+   "estados": [
+    "fechada",
+    "aberta"
+   ],
+   "inicial": "fechada",
+   "bloqueia_visao": [],
+   "bloqueia_som": [
+    "fechada"
+   ],
+   "verbos": [
+    {
+     "id": "abrir",
+     "nome": "Abrir a janela",
+     "de": [
+      "fechada"
+     ],
+     "para": "aberta",
+     "min": 0.3
+    },
+    {
+     "id": "fechar",
+     "nome": "Fechar a janela",
+     "de": [
+      "aberta"
+     ],
+     "para": "fechada",
+     "min": 0.3
+    }
+   ]
+  },
+  "persiana": {
+   "nome": "Persiana",
+   "estados": [
+    "aberta",
+    "fechada"
+   ],
+   "inicial": "aberta",
+   "bloqueia_visao": [
+    "fechada"
+   ],
+   "verbos": [
+    {
+     "id": "fechar",
+     "nome": "Baixar a persiana",
+     "de": [
+      "aberta"
+     ],
+     "para": "fechada",
+     "min": 0.3
+    },
+    {
+     "id": "abrir",
+     "nome": "Levantar a persiana",
+     "de": [
+      "fechada"
+     ],
+     "para": "aberta",
+     "min": 0.3
+    }
+   ]
+  },
+  "porta": {
+   "nome": "Porta",
+   "estados": [
+    "aberta",
+    "fechada",
+    "trancada"
+   ],
+   "inicial": "aberta",
+   "bloqueia_visao": [
+    "fechada",
+    "trancada"
+   ],
+   "bloqueia_som": [
+    "fechada",
+    "trancada"
+   ],
+   "verbos": [
+    {
+     "id": "fechar",
+     "nome": "Fechar a porta",
+     "de": [
+      "aberta"
+     ],
+     "para": "fechada",
+     "min": 0.1
+    },
+    {
+     "id": "abrir",
+     "nome": "Abrir a porta",
+     "de": [
+      "fechada"
+     ],
+     "para": "aberta",
+     "min": 0.1
+    },
+    {
+     "id": "trancar",
+     "nome": "Trancar a porta",
+     "de": [
+      "fechada"
+     ],
+     "para": "trancada",
+     "min": 0.1
+    },
+    {
+     "id": "destrancar",
+     "nome": "Destrancar",
+     "de": [
+      "trancada"
+     ],
+     "para": "fechada",
+     "min": 0.1
+    }
+   ]
+  },
+  "computador": {
+   "nome": "Computador",
+   "verbos": [
+    {
+     "id": "usar",
+     "nome": "Abrir o computador (tarefas, e-mail, agenda)",
+     "min": 0,
+     "abre": "computador"
+    },
+    {
+     "id": "redes",
+     "nome": "Ficar nas redes sociais",
+     "min": 15,
+     "efeitos": {
+      "humor": 0.06,
+      "estresse": -0.04
+     },
+     "visto_como": "enrolando no computador",
+     "testemunha": {
+      "respeito": -1.5
+     }
+    }
+   ]
+  },
+  "mesa_chefe": {
+   "nome": "Sua mesa",
+   "verbos": [
+    {
+     "id": "comer_marmita",
+     "nome": "Comer a marmita na mesa",
+     "min": 20,
+     "efeitos": {
+      "fome": -0.7,
+      "energia": 0.05
+     }
+    },
+    {
+     "id": "lanchar",
+     "nome": "Beliscar um lanche",
+     "min": 5,
+     "efeitos": {
+      "fome": -0.25
+     }
+    },
+    {
+     "id": "pes_na_mesa",
+     "nome": "Pôr os pés na mesa",
+     "min": 10,
+     "efeitos": {
+      "estresse": -0.05
+     },
+     "visto_como": "de pés na mesa",
+     "testemunha": {
+      "respeito": -1.0
+     }
+    }
+   ]
+  },
+  "frigobar": {
+   "nome": "Frigobar",
+   "verbos": [
+    {
+     "id": "agua",
+     "nome": "Beber água",
+     "min": 1,
+     "efeitos": {
+      "sede": -0.6
+     }
+    },
+    {
+     "id": "dose",
+     "nome": "Tomar uma dose de uísque",
+     "min": 3,
+     "efeitos": {
+      "estresse": -0.12,
+      "humor": 0.05
+     },
+     "visto_como": "bebendo no expediente",
+     "testemunha": {
+      "respeito": -3.0
+     }
+    }
+   ]
+  },
+  "sofa_chefe": {
+   "nome": "Sofá",
+   "verbos": [
+    {
+     "id": "descansar",
+     "nome": "Sentar no sofá",
+     "min": 10,
+     "efeitos": {
+      "energia": 0.08,
+      "estresse": -0.05
+     }
+    },
+    {
+     "id": "cochilar",
+     "nome": "Tirar um cochilo",
+     "min": 25,
+     "efeitos": {
+      "energia": 0.35
+     },
+     "visto_como": "dormindo no trabalho",
+     "testemunha": {
+      "respeito": -4.0
+     }
+    }
+   ]
+  },
+  "sala_reservada": {
+   "nome": "Sala",
+   "verbos": [
+    {
+     "id": "a_sos",
+     "nome": "Ficar à vontade sozinho (sugerido, fora de quadro)",
+     "min": 10,
+     "requer_privacidade": true,
+     "sozinho": true,
+     "corte_de_cena": true,
+     "censura": true,
+     "efeitos": {
+      "estresse": -0.3
+     },
+     "flagra": "pegou o chefe numa situação constrangedora",
+     "testemunha": {
+      "respeito": -12.0,
+      "medo": 4.0
+     }
+    },
+    {
+     "id": "encontro",
+     "nome": "Encontro a sós com quem você tem um caso",
+     "min": 15,
+     "requer_privacidade": true,
+     "requer_parceiro": "caso",
+     "corte_de_cena": true,
+     "censura": true,
+     "efeitos": {
+      "estresse": -0.2,
+      "humor": 0.15
+     },
+     "flagra": "flagrou o chefe aos beijos com alguém da equipe",
+     "testemunha": {
+      "respeito": -8.0
+     }
+    }
+   ]
+  },
+  "carro": {
+   "nome": "Seu carro",
+   "verbos": [
+    {
+     "id": "sentar",
+     "nome": "Sentar no carro",
+     "min": 5,
+     "efeitos": {
+      "estresse": -0.05
+     }
+    },
+    {
+     "id": "encontro",
+     "nome": "Encontro a sós no carro",
+     "min": 15,
+     "requer_privacidade": true,
+     "requer_parceiro": "caso",
+     "corte_de_cena": true,
+     "censura": true,
+     "efeitos": {
+      "humor": 0.15
+     }
+    },
+    {
+     "id": "ir_pra_casa",
+     "nome": "Dirigir para casa",
+     "min": 35,
+     "vai_para": "casa"
+    }
+   ]
+  }
+ },
+ "lugares": {
+  "escritorio": [
+   {
+    "sala": "chefe",
+    "objetos": [
+     "porta",
+     "persiana",
+     "janela",
+     "computador",
+     "mesa_chefe",
+     "frigobar",
+     "sofa_chefe",
+     "sala_reservada"
+    ]
+   },
+   {
+    "sala": "arquivo",
+    "objetos": [
+     "porta",
+     "sala_reservada"
+    ]
+   },
+   {
+    "sala": "servidor",
+    "objetos": [
+     "porta",
+     "sala_reservada"
+    ]
+   }
+  ],
+  "estacionamento": [
+   {
+    "sala": "vaga_chefe",
+    "objetos": [
+     "carro"
+    ]
+   }
+  ]
+ },
+ "salas_por_papel": {
+  "chefe": [
+   "Sala do chefe",
+   "Sala do sócio-diretor"
+  ],
+  "arquivo": [
+   "Biblioteca e arquivo",
+   "Arquivo"
+  ],
+  "servidor": [
+   "Servidor"
+  ]
+ }
+}

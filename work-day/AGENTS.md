@@ -32,6 +32,9 @@ O documento de design está em `docs/GDD.md`; leia antes de mudar regra de jogo.
 - Vida pessoal, conhecidos, manias e objetos de mesa vêm de `data/detalhes.json` (gerado por
   `tools/content/gerar_detalhes.py`).
 
+- Estrutura (papéis, sala do chefe com privacidade, RH, casa e família, salvamento): `docs/ESTRUTURA.md`.
+  Ferramentas e bases prontas pesquisadas: `docs/FERRAMENTAS.md`. Teste: `--tool=estrutura_test`.
+
 ## Regras
 
 - Conteúdo mora em `data/`, nunca no código. Fórmulas de peso usam Expression do Godot.

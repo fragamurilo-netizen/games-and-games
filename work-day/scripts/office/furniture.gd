@@ -52,8 +52,24 @@ static func build(mb: MeshBatch, f: Dictionary, ctx: Dictionary) -> void:
 		"armario_baixo": _armario_baixo(c)
 		"coluna": _coluna(c)
 		"luminaria_pendente": _pendente(c)
+		"caixas": _caixas(c)
 		_:
 			push_warning("forma de móvel sem desenho: " + forma)
+
+
+# ------------------------------------------------------------------ móvel feito só de dados
+
+static func _caixas(c: Dictionary) -> void:
+	## Móvel simples descrito na receita: "caixas" = [[x, y, z, larg, alt, prof, papel], ...].
+	## Serve para pôr objetos novos (casa, carro, cama) no jogo sem código; a frente de arte pode
+	## trocar depois por uma forma desenhada.
+	var def: Dictionary = (c["f"] as Dictionary)["def"]
+	for b: Array in def.get("caixas", []):
+		if b.size() < 7:
+			continue
+		var size := Vector3(float(b[3]), float(b[4]), float(b[5]))
+		var r := minf(0.03, minf(size.x, minf(size.y, size.z)) * 0.2)
+		_rbox(c, float(b[0]), float(b[1]), float(b[2]), size, r, _m(c, str(b[6])))
 
 
 # ------------------------------------------------------------------ utilidades

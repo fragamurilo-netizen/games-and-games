@@ -26,6 +26,13 @@ var _desk_overlay: DeskOverlay
 var _chat_overlay: OfficeChatOverlay
 var _chat_speed := 1
 var _desk_speed := 1
+# estrutura: sala do chefe, RH, casa, corte de cena (scripts/sim/structure_bridge.gd)
+var structure: StructureBridge
+var structure_panel: StructurePanel
+var structure_views: StructureViews
+var scene_cut: SceneCut
+var home: HomeSim
+var home_screen: HomeScreen
 
 
 func _ready() -> void:
@@ -185,12 +192,67 @@ func _start(company_id: String) -> void:
 	hud.desk_request.connect(_open_desk)
 	hud.chat_request.connect(_open_chat)
 	hud.boss_desk_request.connect(func() -> void: sim.boss_go_desk())
-	hud.next_day_request.connect(func() -> void:
-		sim.next_day()
-		hud.set_speed(1))
+	hud.next_day_request.connect(_go_home)
 	hud.event_choice.connect(func(i: int) -> void: sim.choose(i))
 	sim.event_ready.connect(func(_e: Dictionary) -> void: pass)
 	builder.set_daylight(sim.hour)
+	_setup_structure()
+
+
+# ------------------------------------------------------------------ estrutura: sala, RH, casa
+
+func _setup_structure() -> void:
+	structure = StructureBridge.new()
+	structure.setup(sim)
+	scene_cut = SceneCut.new()
+	add_child(scene_cut)
+	structure_views = StructureViews.new()
+	add_child(structure_views)
+	structure_views.bind(structure.objects, sim.layout.height)
+	structure_panel = StructurePanel.new()
+	add_child(structure_panel)
+	structure_panel.bind(structure, scene_cut)
+	structure_panel.open_pc.connect(func() -> void: _open_desk(DeskInteractions.OWN_DESK))
+	structure.hr.hired.connect(_spawn_worker)
+
+
+func _spawn_worker(e: Employee) -> void:
+	if workers.has(e.id):
+		return
+	var w := Worker.new()
+	add_child(w)
+	w.setup_employee(e, sim)
+	w.position = e.pos
+	workers[e.id] = w
+
+
+func _go_home() -> void:
+	## Fim do expediente: o relatório fecha e o jogador vai para casa; dormir e pegar o carro de
+	## manhã começa o próximo dia no escritório.
+	if home_screen != null and home_screen.visible:
+		return
+	hud.set_speed(0)
+	if home == null:
+		home = HomeSim.new()
+		home.setup(_boss_sex, sim.rng.randi())
+		Campanha.register("casa", home)
+		home_screen = HomeScreen.new()
+		add_child(home_screen)
+		home_screen.bind(home, scene_cut)
+		home_screen.done.connect(_back_to_work)
+	home.arrive_home(maxf(sim.hour, 18.0) + 0.6, sim.day)
+	Campanha.set_scene("casa")
+	home_screen.visible = true
+	home_screen.refresh()
+
+
+func _back_to_work() -> void:
+	home_screen.visible = false
+	Campanha.set_scene("escritorio")
+	sim.next_day()
+	for e: Employee in structure.on_next_day():
+		_spawn_worker(e)
+	hud.set_speed(1)
 
 
 # ------------------------------------------------------------------ criador de NPCs
@@ -423,7 +485,7 @@ func _unhandled_input(e: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if sim == null:
 		return
-	var world_blocked := hud.modal_open() or _editor != null or _desk_overlay != null or _chat_overlay != null or not sim.pending_event.is_empty()
+	var world_blocked := hud.modal_open() or (home_screen != null and home_screen.visible) or _editor != null or _desk_overlay != null or _chat_overlay != null or not sim.pending_event.is_empty()
 	var sp := speed if not world_blocked else 0.0
 	lift.step(delta, world_blocked)
 	rig.set_world_input_blocked(world_blocked or lift.blocks_world())
@@ -435,6 +497,7 @@ func _process(delta: float) -> void:
 		dm -= step
 	if sp > 0.0:
 		desk_state.tick()
+		Campanha.pass_time(delta * sp * MIN_PER_SEC, HomeSim.rates())
 	var anim_dt := delta * maxf(sp, 0.0001) if sp > 0.0 else delta * 0.35
 	if not lift.is_offsite():
 		for w: Worker in workers.values():
