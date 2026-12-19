@@ -47,6 +47,18 @@ static var _tbuf := PackedByteArray()
 static var _tcache: Dictionary = {}
 static var _cfg: Dictionary = {}
 static var _lock := Mutex.new()
+static var _cards: Dictionary = {}
+static var _skin_arr: Texture2DArray = null
+static var _card_mats: Dictionary = {}
+const SKIN_LAYERS := ["jovem_f", "jovem_m", "meia_f", "meia_m", "velho_f", "velho_m"]
+## Penteado do jogo -> cartão de cabelo do MakeHuman (lista: escolhe pelo nome da pessoa)
+const HAIR_CARDS := {
+	"curto": ["short02", "short01"], "social": ["short02"], "militar": ["short02"], "rente": ["short02"],
+	"topete": ["short04"], "chanel": ["bob02"], "medio": ["bob01"], "repicado": ["bob01"],
+	"longo": ["long01"], "solto": ["long01"], "liso_longo": ["long01"], "comprido": ["long01"],
+	"rabo": ["ponytail01"], "black": ["afro01"], "afro": ["afro01"], "cacheado": ["afro01"],
+	"cacheado_curto": ["afro01"], "trancas": ["long01"],
+}
 
 
 ## Dados prontos? Carrega na primeira chamada (chame na thread principal: HumanBuilder.warm_up).
@@ -90,6 +102,7 @@ static func _load() -> bool:
 	_vref = mesh.get("vertices_ref", {})
 	for k: String in mesh.get("mascaras", {}):
 		_masks[k] = PackedFloat32Array(mesh["mascaras"][k])
+	_cards = _read_json(DIR + "cartoes.json")
 	_tindex = _read_json(DIR + "alvos.json")
 	_tbuf = FileAccess.get_file_as_bytes(DIR + "alvos.bin")
 	return not _tindex.is_empty() and _tbuf.size() > 0
@@ -408,7 +421,153 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	if ow.verts.size() > 0:
 		var arr2 := ow.to_arrays()
 		surfaces.append({"arrays": arr2, "lods": _lods(arr2), "wear": true})
-	return {"surfaces": surfaces, "j": j, "face": {}, "bones": g}
+	for cd: Array in _card_list(p, lk):
+		var oc := MO.new()
+		_card(oc, P, J, str(cd[0]), cd[1])
+		if oc.verts.size() > 0:
+			surfaces.append({"arrays": oc.to_arrays(), "lods": {}, "wear": true, "card": cd[0]})
+	var face := {}
+	if _skin_arr != null:
+		var age := float(p.get("idade", 30))
+		var band := 0 if age < 36.0 else (1 if age < 56.0 else 2)
+		face["skin_layer"] = float(band * 2 + (1 if str(p.get("sexo", "f")) == "m" else 0))
+	return {"surfaces": surfaces, "j": j, "face": face, "bones": g}
+
+
+## Texturas de detalhe da pele (uma camada por idade e sexo). Monta na thread principal.
+static func skin_detail() -> Texture2DArray:
+	if _skin_arr == null and available():
+		var imgs: Array[Image] = []
+		for n: String in SKIN_LAYERS:
+			var img := _image(DIR + "pele_%s.png" % n)
+			if img == null:
+				return null
+			imgs.append(img)
+		var arr := Texture2DArray.new()
+		if arr.create_from_images(imgs) == OK:
+			_skin_arr = arr
+	return _skin_arr
+
+
+static func _image(path: String) -> Image:
+	if not ResourceLoader.exists(path):
+		return null
+	var t: Texture2D = load(path)
+	var img: Image = t.get_image() if t != null else null
+	if img == null or img.is_empty():
+		return null
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	img.generate_mipmaps()
+	return img
+
+
+## Material de um cartão (cabelo, sobrancelha, cílios), um por textura, compartilhado.
+static func card_material(name: String) -> ShaderMaterial:
+	if not _card_mats.has(name):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/character_cards.gdshader")
+		var img := _image(DIR + "cartao_%s.png" % name)
+		if img != null:
+			m.set_shader_parameter("tex", ImageTexture.create_from_image(img))
+		if name == "cilios":
+			m.set_shader_parameter("alpha_cut", 0.3)
+			m.set_shader_parameter("aniso", 0.0)
+		elif name.begins_with("sobrancelha"):
+			m.set_shader_parameter("alpha_cut", 0.35)
+			m.set_shader_parameter("aniso", 0.2)
+			m.set_shader_parameter("base_spec", 0.2)
+		_card_mats[name] = m
+	return _card_mats[name]
+
+
+## Quais cartões esta pessoa usa e com que cor: cabelo pelo penteado, sobrancelha e cílios.
+static func _card_list(p: Dictionary, lk: Dictionary) -> Array:
+	var out: Array = []
+	if _cards.is_empty():
+		return out
+	var hair: Color = lk["hair"]
+	var style := str(lk.get("hair_style", "curto"))
+	var opts: Array = HAIR_CARDS.get(style, [])
+	if str(p.get("sexo", "")) == "f" and style == "curto":
+		opts = ["short03"]
+	if not opts.is_empty():
+		var pick: String = opts[absi(str(p.get("nome", "")).hash()) % opts.size()]
+		if _cards.has(pick):
+			out.append([pick, hair])
+	var thin := str(p.get("sexo", "")) == "f"
+	out.append(["sobrancelha_fina" if thin else "sobrancelha", hair.darkened(0.2).lerp(lk["skin"], 0.1)])
+	out.append(["cilios", Color(0.05, 0.04, 0.035)])
+	return out
+
+
+## Monta um cartão do MakeHuman preso à malha deste corpo: cada vértice é a soma de três vértices
+## da malha base com pesos, mais um deslocamento na escala da cabeça (o formato .mhclo).
+static func _card(o: MO, P: PackedVector3Array, J: Dictionary, name: String, col: Color) -> void:
+	var cd: Dictionary = _cards[name]
+	var refs: Array = cd["refs"]
+	var sc: Dictionary = cd["escala"]
+	var s := Vector3.ONE
+	for ax: String in ["x", "y", "z"]:
+		if sc.has(ax):
+			var e: Array = sc[ax]
+			var d := absf((P[int(e[0])] - P[int(e[1])])[["x", "y", "z"].find(ax)])
+			s[["x", "y", "z"].find(ax)] = d / maxf(float(e[2]), 1e-5)
+	var nv := refs.size() / 9
+	var pos := PackedVector3Array()
+	pos.resize(nv)
+	var bw: Array = []
+	bw.resize(nv)
+	for i in nv:
+		var k := i * 9
+		var a := int(refs[k])
+		var b := int(refs[k + 1])
+		var c := int(refs[k + 2])
+		var w0 := float(refs[k + 3])
+		var w1 := float(refs[k + 4])
+		var w2 := float(refs[k + 5])
+		var off := Vector3(float(refs[k + 6]), float(refs[k + 7]), float(refs[k + 8]))
+		pos[i] = P[a] * w0 + P[b] * w1 + P[c] * w2 + off * s
+		var acc := {}
+		for pair: Array in [[a, w0], [b, w1], [c, w2]]:
+			var vi: int = pair[0]
+			var ww: float = pair[1]
+			if absf(ww) < 1e-6:
+				continue
+			for q in 4:
+				var bwt := _weights[vi * 4 + q] * ww
+				if bwt > 0.0:
+					acc[_bones[vi * 4 + q]] = float(acc.get(_bones[vi * 4 + q], 0.0)) + bwt
+		var lst: Array = []
+		for bb: int in acc:
+			lst.append([bb, acc[bb]])
+		lst.sort_custom(func(x, y): return x[1] > y[1])
+		bw[i] = lst.slice(0, 4) if not lst.is_empty() else [[Bn.CABECA, 1.0]]
+	var pv: Array = cd["pv"]
+	var uvf: Array = cd["uv"]
+	var tri: Array = cd["tri"]
+	# normal: metade da face, metade para fora do centro da cabeça (luz contínua entre os cartões)
+	var center: Vector3 = (J["head"] as Vector3) + Vector3(0, 0.03, 0)
+	var fn := PackedVector3Array()
+	fn.resize(pv.size())
+	for t in range(0, tri.size(), 3):
+		var p0 := pos[int(pv[int(tri[t])])]
+		var n := (pos[int(pv[int(tri[t + 1])])] - p0).cross(pos[int(pv[int(tri[t + 2])])] - p0)
+		for q in 3:
+			fn[int(tri[t + q])] += n
+	var base := o.verts.size()
+	for r in pv.size():
+		var vi := int(pv[r])
+		var p := pos[vi]
+		var out := (p - center).normalized()
+		var n := fn[r].normalized()
+		if n.dot(out) < 0.0:
+			n = -n
+		o.add(p, (n + out * 1.5).normalized(), col, 0, Vector2(float(uvf[r * 2]), float(uvf[r * 2 + 1])), bw[vi])
+	for t in range(0, tri.size(), 3):
+		var tt := PackedInt32Array([base + int(tri[t]), base + int(tri[t + 2]), base + int(tri[t + 1])])
+		o.add_tris(tt, tt, tt)
 
 
 ## Níveis de detalhe: o simplificador do Godot reduz a malha para longe da câmera (mesmo formato do
@@ -711,7 +870,7 @@ static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, j: Dictio
 			c = c.darkened(0.06 * smoothstep(0.2, 0.8, mlid[r]))
 		var bw := _brow_weight(P[i], brows)
 		if bw > 0.0:
-			c = c.lerp(brow_col, bw * 0.85)
+			c = c.lerp(brow_col, bw * (0.45 if _cards.has("sobrancelha") else 0.85))
 		if beard != "nenhuma" and beard != "":
 			c = c.lerp(hair.darkened(0.1), _beard_weight(P[i], P, beard) * 0.8)
 		var bwv := []
@@ -719,7 +878,9 @@ static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, j: Dictio
 			var w := _weights[i * 4 + k]
 			if w > 0.0:
 				bwv.append([_bones[i * 4 + k], w])
-		o.add(P[i], N[i], c, M_SKIN, uv[r] * 1.9, bwv)
+		var sv := o.add(P[i], N[i], c, M_SKIN, uv[r] * 1.9, bwv)
+		if _skin_arr != null:
+			o.uvs[sv] = Vector2(M_SKIN, 4096.0)
 		var cov := -1.0
 		if top.size() > i:
 			cov = maxf(cov, top[i])
@@ -1118,8 +1279,10 @@ static func _hair(o: MO, P: PackedVector3Array, NS: PackedVector3Array, J: Dicti
 		var tt := PackedInt32Array([a0, c0, b0])
 		o.add_tris(tt, tt, tt)
 	# 2) comprido: o molde de cabelo do MakeHuman dá o que cai abaixo da cabeça (atrás e dos lados)
-	if not long:
-		_hair_extras(o, head, style, col, mat)
+	var carded := not _cards.is_empty() and HAIR_CARDS.has(style)
+	if not long or carded:
+		if not (carded and style == "rabo"):
+			_hair_extras(o, head, style, col, mat)
 		return
 	var hd: Dictionary = _parts["cabelo"]
 	var hv: PackedInt32Array = hd["v"]

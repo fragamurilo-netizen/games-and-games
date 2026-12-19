@@ -108,6 +108,19 @@ O Eduardo autorizou buscar na internet técnicas, ferramentas e material de usu�
 - Pesquisado e deixado para depois: cabelo por fios (TressFX, pago), shader de olho com refração
   (HumanShaders), clipes de sentar/levantar da biblioteca (precisam casar com a altura das cadeiras).
 
+## Cabelo, pele e texturas (fase 4)
+
+- Ativos de sistema do MakeHuman (CC0, pacote hm08 no GitHub): `tools/content/gerar_makehuman_texturas.py`.
+- **Pele**: seis camadas de detalhe (jovem, meia-idade e idoso, mulher e homem) com poros, rugas,
+  barba rala e rubor tirados das peles do MakeHuman. A média de cada região é calculada só com pixels de
+  pele, então o tom escolhido para cada personagem continua igual. Relevo fino vem do canal alfa.
+- **Cabelo em cartões**: mechas com transparência cortada por pixel, cor do personagem e brilho
+  esticado ao longo do fio (`character_cards.gdshader`). Cada cartão é preso à malha base como no
+  MakeHuman, então acompanha o formato de cada cabeça. Penteado do jogo -> cabelo em `MhBody.HAIR_CARDS`.
+  O couro cabeludo continua por baixo.
+- **Sobrancelhas e cílios** em cartões, com o peso dos ossos do rosto (sobem e piscam com a expressão).
+- Olho com esclera creme e cantos rosados; malha de camiseta mais fina (jérsei).
+
 ## Testes e fotos
 
 - `--tool=nova_geracao_test --empresa=...`: 55 checagens (expressões, rosto, postura, apoio, passada,

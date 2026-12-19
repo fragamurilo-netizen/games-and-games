@@ -140,7 +140,12 @@ func _check_geometry(built: Dictionary) -> void:
 	var joints := HumanBuilder.all_joints(built["j"])
 	_check(joints.size() == 60 and (joints[HumanBuilder.CABECA] as Vector3).is_finite(), "rig finito")
 	var surfaces: Array = built["surfaces"]
-	_check(surfaces.size() == 2, "corpo e roupa usam superfícies esperadas")
+	# corpo e roupa; no corpo MakeHuman ainda vêm os cartões (cabelo, sobrancelha, cílios), cada um
+	# na sua superfície por causa da textura com transparência
+	var extra_ok := true
+	for k in range(2, surfaces.size()):
+		extra_ok = extra_ok and (surfaces[k] as Dictionary).has("card")
+	_check(surfaces.size() >= 2 and not (surfaces[0] as Dictionary).has("card") and extra_ok, "corpo e roupa usam superfícies esperadas")
 	for surface: Dictionary in surfaces:
 		var arrays: Array = surface["arrays"]
 		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]

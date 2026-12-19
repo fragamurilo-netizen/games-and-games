@@ -43,6 +43,11 @@ uniform sampler2D tex_couro : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_cabelo : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_cachos : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool use_tex = false;
+// Corpo MakeHuman: detalhe da pele pintado (poros, rugas, barba rala, rubor) em camadas por idade e
+// sexo; RGB = cor relativa à média da região (0.5 = igual), A = relevo fino.
+uniform sampler2DArray skin_detail : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform float skin_detail_k = 0.8;
+instance uniform float skin_layer = -1.0;
 
 varying flat int mid;
 varying flat int lay;
@@ -114,9 +119,10 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		rim = 0.06;
 	} else if (m == 1) {
 		// malha: canelado fino, fibra e dobras
-		vec4 tx = dtx(tex_malha, uv, vec2(0.055), dx, dy);
+		// malha de camiseta é fina (jérsei): o ladrilho fica pequeno e o relevo suave
+		vec4 tx = dtx(tex_malha, uv, vec2(0.022), dx, dy);
 		c *= 0.97 + 0.05 * (vnoise(uv * 14.0) - 0.5);
-		apply_tx(tx, 1.2, 0.6, 0.45, c, dn);
+		apply_tx(tx, 0.65, 0.3, 0.25, c, dn);
 		rough = 0.93;
 		spec = 0.2;
 		h = fold * 1.1;
@@ -176,7 +182,8 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		float fib = vnoise(vec2(ang * 9.0, r * 30.0));
 		iris *= 0.75 + 0.5 * fib;
 		iris = mix(iris * 1.25, iris * 0.6, smoothstep(0.15, 0.48, r));
-		vec3 sclera = vec3(0.86, 0.83, 0.79) * mix(1.0, 0.82, smoothstep(0.6, 1.0, r));
+		// esclera não é branca pura: creme, mais escura e rosada nos cantos
+		vec3 sclera = mix(vec3(0.6, 0.56, 0.51), vec3(0.5, 0.38, 0.34), smoothstep(0.55, 1.05, r)) * (0.95 + 0.08 * vnoise(uv * 40.0));
 		float ir = 1.0 - smoothstep(0.47 - aa, 0.47 + aa, r);
 		float pu = 1.0 - smoothstep(0.17 - aa, 0.17 + aa, r);
 		vec3 col = mix(sclera, iris, ir);
@@ -581,6 +588,14 @@ void fragment() {
 	float rim;
 	vec2 dn;
 	surf(m, puv, fw, pdx, pdy, c, rough, spec, h, rim, dn);
+	if ((lay & 4096) != 0 && m == 0 && skin_layer >= 0.0) {
+		vec2 suv = puv / 1.9;
+		vec4 sd = texture(skin_detail, vec3(suv.x, 1.0 - suv.y, skin_layer));
+		vec3 ratio = pow(max(sd.rgb * 2.0, vec3(0.0)), vec3(2.2));
+		c *= mix(vec3(1.0), ratio, skin_detail_k);
+		h += (sd.a - 0.5) * 0.55 * fade;
+		rough += (0.5 - sd.a) * 0.25;
+	}
 	if ((lay & 2048) != 0 && m == 7) {
 		// CUSTOM1.g = acabamento; b = x em repouso e a = direção frontal.
 		// Sarja fosca da calça e popeline da camisa reagem diferente sob a luz.

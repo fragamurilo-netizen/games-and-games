@@ -94,6 +94,9 @@ static func _textures(m: ShaderMaterial) -> void:
 	for n: String in TEXTURES:
 		m.set_shader_parameter("tex_" + n, _tex_cache[n])
 	m.set_shader_parameter("use_tex", true)
+	var sd := MhBody.skin_detail()
+	if sd != null:
+		m.set_shader_parameter("skin_detail", sd)
 
 
 ## Material das peças por cima do corpo (roupa, cabelo, calçado): o mesmo shader, dupla face.
@@ -226,7 +229,10 @@ static func finish(r: Dictionary) -> Dictionary:
 	var k := 0
 	for sf: Dictionary in r["surfaces"]:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sf["arrays"], [], sf["lods"], MO.FORMAT)
-		mesh.surface_set_material(k, material_wear() if sf["wear"] else material())
+		if sf.has("card"):
+			mesh.surface_set_material(k, MhBody.card_material(str(sf["card"])))
+		else:
+			mesh.surface_set_material(k, material_wear() if sf["wear"] else material())
 		k += 1
 	var sk := make_skeleton_from(r["bones"]) if r.has("bones") else make_skeleton(r["j"])
 	return {"mesh": mesh, "skeleton": sk, "j": r["j"], "face": r.get("face", {})}

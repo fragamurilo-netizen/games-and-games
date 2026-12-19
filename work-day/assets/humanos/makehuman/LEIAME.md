@@ -14,3 +14,13 @@ Arquivos gerados por `tools/content/gerar_makehuman.py` a partir dos dados do MP
 
 Para gerar de novo: clonar o MPFB 2 e rodar
 `python3 tools/content/gerar_makehuman.py <mpfb2>/src/mpfb/data`.
+
+## Pele, cabelo, sobrancelha e cílios
+
+`tools/content/gerar_makehuman_texturas.py <pasta assets>` lê o pacote de ativos de sistema do
+MakeHuman (hm08-mh_system_CC0, https://github.com/Makehuman-2/MH2_Asset_Repository_CCO, CC0 1.0):
+
+- `pele_<idade>_<sexo>.png`: detalhe das peles do MakeHuman (poros, rugas, barba rala, rubor), como
+  razão sobre a média da região; o tom continua o de cada personagem.
+- `cartao_*.png` e `cartoes.json`: cabelos (short01 a 04, bob01/02, long01, ponytail01, afro01,
+  braid01), sobrancelhas e cílios, presos à malha base do mesmo jeito que o MakeHuman faz (.mhclo).
