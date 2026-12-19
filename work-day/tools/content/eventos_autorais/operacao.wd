@@ -1,0 +1,61 @@
+# id | turno | condições do escritório | a | b | gesto:dono:olhar | título | cena
+wdx_copia_local|manha|projetos > 0|t_disciplina + habilidade - 0.82|-|apreensivo:a:chefe|Cópia local|{a} posiciona o monitor de modo que só você veja. "O arquivo em uso está na minha máquina. A cópia da equipe ainda é a de ontem."
+Parar para conciliar as duas versões|{a} conferiu as diferenças antes de devolver o arquivo à equipe.|G.progresso=-1 a.respeito=4 a.estresse=-5
+Aceitar a perda das correções locais e refazer|A equipe volta à versão comum. {a} precisa remontar o que fez de manhã.|G.progresso=-3 a.humor=-5 a.estresse=4
+wdx_termo_ambiguidade|manha|projetos > 0|habilidade + t_etica - 0.86|-|explica:a:chefe|Duas leituras do pedido|{a} sublinha duas partes do pedido do cliente. "Se eu seguir esta linha, não entrego a outra. Qual delas vale?"
+Pedir confirmação antes de executar|A tarefa segura até a confirmação do cliente. {a} não precisou adivinhar.|G.progresso=-1 G.reputacao=0.4 a.estresse=-3
+Manter a interpretação da proposta assinada|{a} trabalha com o que está no contrato; o cliente estranha a diferença de expectativa.|G.progresso=2 G.reputacao=-0.7 a.respeito=2
+wdx_fila_dupla|tarde|projetos >= 2|prazo + t_disciplina - 0.55|habilidade - 0.55|discorda:b:a|Dois primeiros da fila|{a} e {b} estão usando prioridades diferentes. {a} mostra dois pedidos, cada um marcado como o primeiro a sair.
+Concentrar as duas pessoas na entrega mais próxima|Um projeto anda. {b} aceita o remanejamento, mas perde o foco da própria tarefa.|G.progresso=4 a.estresse=4 b.motivacao=-4 ab.amizade=-1
+Manter cada pessoa em sua tarefa|A equipe evita trocar de assunto no meio do trabalho, mas a entrega mais próxima anda menos neste bloco.|G.progresso=-1 a.estresse=-2 b.energia=3
+wdx_passagem_turno|fecha|projetos > 0|energia > 0.25|t_disciplina - 0.52|explica:a:b|O que fica para amanhã|{a} quer ir embora sem levar o trabalho para casa. {b} aceita receber as pendências se souber onde retomar.
+Pedir uma passagem de cinco minutos|{b} saiu com o trabalho encaminhado; {a} não vai precisar responder mensagem em casa.|G.progresso=2 a.estresse=-3 b.respeito=2 ab.amizade=3
+Encerrar sem fazer a passagem|O pessoal saiu no horário, mas a próxima leitura vai começar de novo nos arquivos.|G.progresso=-2 a.energia=3 b.estresse=3
+wdx_quadro_errado|manha|projetos > 0|habilidade > 0.50|-|surpreso:a:chefe|Quadro adiantado|{a} aponta uma marca de concluído numa tarefa que ainda aguardava conferência. "O problema é o quadro, não a pessoa que confiou nele."
+Reabrir e conferir o que falta|A equipe perde progresso registrado e recupera margem para corrigir a entrega.|G.progresso=-2 G.prazo=1 a.respeito=4
+Manter prazo e revisar só o ponto descoberto|{a} isola a pendência; o trabalho segue sem margem extra.|G.progresso=1 a.estresse=6
+wdx_retrabalho_formato|tarde|projetos > 0|habilidade - 0.48|-|apreensivo:a:chefe|O arquivo fecha aqui|{a} abre a entrega de novo. "Aqui funciona. Do outro lado, abre sem as páginas de apoio."
+Pagar conversão e validar com o destinatário|O arquivo abre no lugar certo e {a} consegue voltar ao trabalho.|G.dinheiro=-320 G.reputacao=1 G.progresso=1 a.estresse=-4
+Converter manualmente com o que há disponível|{a} entrega uma versão utilizável, mas gasta parte da tarde acertando os detalhes.|G.progresso=-2 a.energia=-6
+wdx_importacao_parcial|tarde|projetos > 0|habilidade + t_disciplina - 0.95|-|explica:a:chefe|Registro incompleto|{a} rodou a conferência duas vezes para ter certeza. "O lote fechou com menos registros do que abriu."
+Revisar a amostra e atrasar um dia se precisar|A equipe verificou os registros que sumiram antes de seguir.|G.prazo=1 G.progresso=-3 a.respeito=5
+Isolar a parte faltante e seguir com o restante|O restante vai adiante. {a} fica com a parte pendente e a pressão cresce.|G.progresso=2 a.estresse=7
+wdx_fila_autorizacao|manha|projetos > 0|prazo + t_ambicao - 0.64|-|discorda:a:chefe|A espera por uma assinatura|{a} não pode começar a próxima etapa enquanto aguarda sua autorização para usar o material que já recebeu.
+Ler o pedido e aprovar apenas o trecho pronto|Parte do trabalho ganha sinal verde, sem liberar o que ainda dá dúvida.|G.progresso=2 a.motivacao=4 a.respeito=2
+Pedir que retorne com o pacote completo|A autorização continua pendente. {a} volta para organizar os anexos.|G.progresso=-1 a.estresse=4
+wdx_reserva_trabalho|abre|projetos >= 2|t_disciplina + t_empatia - 0.82|t_sociabilidade - 0.38|atento:b:a|A mesma hora duas vezes|{a} e {b} reservaram a mesma janela para trabalhos que precisam de concentração. Um deles terá de ceder.
+Dividir o período em blocos sem interrupção|Os dois usam a manhã; a troca de bloco custa um pouco de ritmo.|G.progresso=-1 a.estresse=-4 b.estresse=-4 ab.amizade=3
+Dar o horário inteiro ao trabalho mais próximo do prazo|A tarefa urgente avança. A outra pessoa precisa se reorganizar.|G.progresso=3 a.energia=-2 b.satisfacao=-5 ab.amizade=-2
+wdx_pagamento_fornecedor|tarde|dinheiro > 2|t_etica - 0.47|-|explica:a:chefe|O valor não bate|{a} traz dois comprovantes para o mesmo serviço. A diferença é pequena, mas o segundo traz cobrança que ninguém aprovou.
+Pagar só a parte conferida e pedir documento corrigido|A divergência fica registrada sem suspender a parte legítima do pagamento.|G.dinheiro=-420 a.respeito=5 G.estilo=1
+Segurar os dois documentos até conferir tudo|O caixa continua como está. {a} precisa retomar o assunto com o fornecedor.|G.reputacao=-0.5 a.estresse=5
+wdx_reposicao_consumiveis|abre|dinheiro > 0.65|t_disciplina - 0.45|-|apreensivo:a:chefe|Pedido no mínimo|{a} mostrou os armários: ainda há material para hoje, mas nada de reserva para a semana.
+Comprar um lote comum|O armário fica abastecido; o gasto é maior, mas {a} não precisa racionar para o resto da equipe.|G.dinheiro=-360 todos.satisfacao=2 a.estresse=-3
+Separar o que ainda há por prioridade|Ainda dá para trabalhar hoje; {a} terá de contar o material outra vez amanhã.|a.estresse=3
+wdx_colega_segunda_leitura|tarde|projetos > 0|t_etica + habilidade - 0.98|t_empatia - 0.45|atento:a:b|Olhos de fora|{a} já releu o mesmo trecho tantas vezes que não sabe mais se ficou claro. {b} tem disponibilidade para uma segunda leitura.
+Dar espaço para {b} revisar antes de fechar|A leitura nova encontra pontos que tinham passado. O encaminhamento fica mais consistente.|G.progresso=3 a.estresse=-3 b.motivacao=3 ab.amizade=4
+Deixar {a} fechar com uma conferência própria|A tarefa segue sem ocupar outra pessoa, mas {a} fica sob a responsabilidade da última revisão.|G.progresso=1 a.estresse=5
+wdx_pausa_mesa|tarde|media_estresse > 0.34|energia < 0.62|-|apreensivo:a:chefe|Fim do fôlego|{a} parou de somar e começou a errar até a conta mais curinga. "Me dá uma pausa ou eu vou continuar conferindo a mesma coisa."
+Resguardar uma pausa e aceitar menos avanço agora|{a} voltou com mais energia. A fila ficou mais curta só depois.|G.progresso=-1 a.energia=9 a.estresse=-6
+Manter o trabalho e reduzir a cobrança sobre o ritmo|{a} entrega um trecho, não a tarefa inteira. A fadiga não sumiu.|G.progresso=1 a.energia=-4 a.simpatia=2
+wdx_registro_status|fecha|atrasados >= 1|t_disciplina + t_etica - 0.92|-|explica:a:chefe|Onde ficou o atraso|{a} preparou uma atualização honesta do prazo. "Consigo dizer o que já está pronto e o que ainda não tem data."
+Enviar o estado real ao cliente|A atualização não esconde o atraso. {a} ganha respaldo para tratar a parte pendente.|G.reputacao=1 a.respeito=6 a.estresse=-3
+Esperar ter uma data fechada antes de responder|A informação fica mais precisa depois; por enquanto o silêncio pesa na relação com o cliente.|G.reputacao=-1 a.energia=2
+wdx_versao_mercado|tarde|projetos > 0|habilidade + t_ambicao - 0.93|-|surpreso:a:chefe|Parte reaproveitável|{a} separou um trecho do trabalho que serviria para vários pedidos, desde que não leve informação do cliente.
+Pagar uma revisão para transformar em modelo interno|O modelo não carrega conteúdo do cliente e já poupa parte da tarefa em andamento.|G.dinheiro=-580 G.progresso=4 a.motivacao=6
+Finalizar só o pedido atual|A entrega anda no fluxo comum e a ideia não vira trabalho extra para {a}.|G.progresso=1 a.estresse=-2
+wdx_emails_trocados|manha|projetos > 0|t_etica > 0.46|-|apreensivo:a:chefe|Destinatário em duplicidade|{a} detecta dois contatos com o mesmo nome na revisão do envio. A entrega ainda não saiu.
+Suspender envio e confirmar destinatário|O contato certo recebe depois. Nenhum arquivo sai no escuro.|G.progresso=-1 a.respeito=5 G.reputacao=0.6
+Reter o anexo e enviar só a atualização de status|O cliente recebe uma informação útil sem receber o material antes da checagem.|G.reputacao=0.3 a.estresse=3
+wdx_lote_curto|tarde|projetos > 0|habilidade > 0.48|habilidade > 0.43|explica:a:b|Amostra antes do lote|{a} quer testar um caso pequeno antes de entregar o lote inteiro. {b} acha que a checagem feita já dá conta.
+Aprovar a amostra e registrar o resultado|A dupla perde alguns minutos, mas deixa uma evidência comum para fechar o arquivo.|G.progresso=2 a.respeito=3 b.energia=-3 ab.amizade=2
+Fechar com a validação que já existe|A entrega avança depressa; a preocupação de {a} não foi completamente respondida.|G.progresso=4 a.estresse=5 b.motivacao=2
+wdx_revisao_plano|manha|projetos >= 2|t_sociabilidade + habilidade - 1.02|-|atento:a:chefe|Plano grande demais|{a} trouxe um plano com mais etapas que tempo. "Acho que consigo fechar o essencial. O resto precisa de outro prazo."
+Ajustar o prazo da entrega prioritária|A equipe recupera margem sem trocar o objetivo no meio do caminho.|G.prazo=1 G.reputacao=-0.5 a.estresse=-5
+Manter a data e cortar trabalho interno não essencial|A etapa útil avança sem mexer na data, ao custo de pressão para fechar os detalhes.|G.progresso=3 a.estresse=5
+wdx_chamada_interrompida|tarde|projetos > 0|t_sociabilidade - 0.44|-|apreensivo:a:chefe|O que ficou sem resposta|{a} anotou três decisões antes de a chamada cair. A quarta, que mudaria a entrega, não ficou registrada.
+Confirmar por escrito antes de seguir|O ponto em aberto ganha resposta escrita. {a} pode mostrar de onde veio a decisão.|G.progresso=-1 a.respeito=4 G.reputacao=0.4
+Adiantar apenas as partes já confirmadas|A equipe não para, mas a parte central continua dependendo de retorno.|G.progresso=2 a.estresse=2
+wdx_entrada_novo_processo|manha|dia >= 2 and projetos > 0|t_disciplina - 0.46|t_ambicao - 0.45|explica:a:b|Como isso foi aprovado?|{b} tentou repetir uma rotina de {a}, mas o caminho depende de uma decisão que ninguém deixou escrita.
+Pedir que os dois registrem os passos|A próxima pessoa vai conseguir verificar a ordem sem começar por uma conversa do zero.|G.progresso=2 a.motivacao=2 b.motivacao=4 ab.amizade=3
+Deixar {a} resolver desta vez|A demanda sai agora. {b} continua sem referência para a próxima vez.|G.progresso=3 a.energia=-5 b.satisfacao=-3

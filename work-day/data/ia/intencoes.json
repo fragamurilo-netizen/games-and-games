@@ -1,0 +1,1023 @@
+{
+ "_doc": "Modelo de intenção para a conversa livre (IntentParser). O texto do jogador é normalizado (minúsculas, sem acento, sem pontuação) e cada termo soma o peso na intenção. Termo com * no fim casa com qualquer palavra que comece assim ('demit*' pega demito, demitido). Termo com espaço é frase. 'acao' liga a intenção a uma ação do chefe (acoes_chefe.json), que dá os efeitos, as testemunhas e a fama; a resposta e a consequência vêm de respostas.json. 'publico' diz se todo mundo em volta escuta. 'contexto' limita a intenção a um tema de conversa (entrevista, demissao...). Os léxicos mudam o tom de qualquer frase: 'Cadê o relatório, seu idiota?' é cobrança com grosseria.",
+ "intencoes": [
+  {
+   "id": "cumprimentar",
+   "termos": {
+    "bom dia": 2.2,
+    "boa tarde": 2.2,
+    "boa noite": 2.0,
+    "oi": 1.6,
+    "ola": 1.6,
+    "e ai": 1.4,
+    "opa": 1.2,
+    "salve": 1.2,
+    "fala ai": 1.3,
+    "eae": 1.4,
+    "eai": 1.4
+   }
+  },
+  {
+   "id": "perguntar_estado",
+   "termos": {
+    "tudo bem": 1.6,
+    "tudo certo": 1.4,
+    "como voce esta": 2.4,
+    "como vc ta": 2.4,
+    "como ce ta": 2.2,
+    "como vai": 2.0,
+    "como voce ta": 2.4,
+    "ta bem": 1.2,
+    "esta bem": 1.2,
+    "tudo bom": 1.6,
+    "como esta": 1.2,
+    "como ta": 1.2,
+    "ta tudo bem": 1.8,
+    "cara de cansad*": 1.8,
+    "abatid*": 1.4,
+    "triste": 1.0,
+    "chorando": 1.4,
+    "aconteceu alguma coisa": 2.2,
+    "como foi seu dia": 2.8,
+    "como foi o dia": 2.8,
+    "como foi a escola": 2.8,
+    "como foi": 1.4,
+    "como foi o seu dia": 2.8
+   }
+  },
+  {
+   "id": "conversar",
+   "acao": "conversar",
+   "termos": {
+    "fim de semana": 2.0,
+    "final de semana": 2.0,
+    "feriado": 1.4,
+    "viu o jogo": 2.2,
+    "jogo de ontem": 2.2,
+    "novela": 1.6,
+    "serie": 1.2,
+    "filme": 1.0,
+    "calor": 1.0,
+    "frio": 1.0,
+    "chuva": 1.0,
+    "transito": 1.2,
+    "que conta": 1.4,
+    "me conta": 1.4,
+    "papo": 1.2,
+    "conversar": 1.0,
+    "senta ai": 1.0,
+    "historia": 1.0,
+    "de onde voce": 1.6,
+    "ha quanto tempo": 1.4,
+    "quanto tempo voce": 1.6,
+    "como entrou": 1.6
+   }
+  },
+  {
+   "id": "perguntar_vida",
+   "acao": "vida",
+   "termos": {
+    "familia": 2.0,
+    "filho": 1.8,
+    "filha": 1.8,
+    "filhos": 1.8,
+    "esposa": 1.8,
+    "marido": 1.8,
+    "namorad*": 1.6,
+    "casad*": 1.6,
+    "solteir*": 0.9,
+    "cachorro": 1.6,
+    "gato": 0.5,
+    "pet": 1.6,
+    "bicho": 1.4,
+    "time": 1.4,
+    "torce": 1.8,
+    "hobby": 1.8,
+    "faz da vida": 2.2,
+    "fora daqui": 1.8,
+    "mora onde": 2.0,
+    "onde mora": 2.0,
+    "bairro": 1.4,
+    "como vem": 1.4,
+    "musica": 1.2,
+    "comida": 1.2,
+    "gosta de": 1.4,
+    "o que gosta": 1.8,
+    "sonho": 1.4
+   }
+  },
+  {
+   "id": "pedir_fofoca",
+   "acao": "fofoca",
+   "termos": {
+    "fofoca": 2.6,
+    "o que anda rolando": 3.0,
+    "que ta rolando": 2.4,
+    "o que estao falando": 2.6,
+    "o que tao falando": 2.6,
+    "falando de mim": 2.0,
+    "falando mal": 2.0,
+    "novidade": 1.4,
+    "quem ta pegando": 2.6,
+    "quem ta saindo com": 2.6,
+    "segredo": 1.6,
+    "conta tudo": 1.8,
+    "radio peao": 2.4,
+    "me conta uma": 1.6,
+    "babado": 2.4
+   }
+  },
+  {
+   "id": "perguntar_trabalho",
+   "termos": {
+    "como esta o": 1.0,
+    "como ta o": 1.0,
+    "andamento": 2.2,
+    "status": 2.0,
+    "como anda": 1.6,
+    "ja terminou": 2.0,
+    "terminou": 1.4,
+    "quanto falta": 2.2,
+    "em que pe": 2.2,
+    "no que voce ta": 2.0,
+    "no que esta trabalhando": 2.4,
+    "o que esta fazendo": 1.8,
+    "o que ta fazendo": 1.8,
+    "projeto": 1.0,
+    "relatorio": 0.6,
+    "entrega": 0.6,
+    "cliente": 0.5,
+    "precisa de ajuda": 2.0,
+    "posso ajudar": 2.0
+   }
+  },
+  {
+   "id": "cobrar",
+   "acao": "cobrar",
+   "termos": {
+    "prazo": 2.0,
+    "atrasad*": 2.2,
+    "cade": 2.0,
+    "pra ontem": 2.6,
+    "preciso disso": 2.0,
+    "preciso daquilo": 2.0,
+    "ate hoje": 1.2,
+    "acelera": 2.2,
+    "rapido": 1.2,
+    "agiliza": 2.2,
+    "corre com": 2.0,
+    "nao entregou": 2.4,
+    "ainda nao": 1.0,
+    "quando fica pronto": 2.4,
+    "deveria ter": 1.6,
+    "to esperando": 2.0,
+    "estou esperando": 2.0,
+    "cobrando": 2.0,
+    "resultado": 1.0,
+    "meta": 1.4,
+    "produtividade": 1.6,
+    "rendendo": 1.6
+   }
+  },
+  {
+   "id": "mandar_trabalhar",
+   "acao": "mandar_trabalhar",
+   "termos": {
+    "volta pro trabalho": 3.0,
+    "volta a trabalhar": 3.0,
+    "vai trabalhar": 2.8,
+    "larga o celular": 3.0,
+    "solta o celular": 3.0,
+    "sai do celular": 3.0,
+    "para de conversar": 2.8,
+    "chega de conversa": 2.8,
+    "chega de papo": 2.8,
+    "pausa demais": 2.2,
+    "ta de folga": 2.0,
+    "enrolando": 2.4,
+    "enrolar": 2.0,
+    "cafe de novo": 2.2,
+    "sinuca": 1.4,
+    "aqui nao e": 1.6,
+    "nao te pago pra": 2.6,
+    "nao pago pra": 2.6,
+    "pra mesa": 1.6,
+    "senta e trabalha": 3.0,
+    "foco": 1.4
+   }
+  },
+  {
+   "id": "dar_tarefa",
+   "termos": {
+    "quero que voce": 2.2,
+    "preciso que voce": 2.2,
+    "quero que vc": 2.2,
+    "preciso que vc": 2.2,
+    "faz um": 1.6,
+    "faca um": 1.8,
+    "faz uma": 1.6,
+    "faca uma": 1.8,
+    "prepara": 1.6,
+    "prepare": 1.6,
+    "monta": 1.2,
+    "monte": 1.2,
+    "revisa": 1.6,
+    "revise": 1.6,
+    "liga pro": 1.4,
+    "ligue": 1.2,
+    "manda um email": 1.8,
+    "responde o": 1.4,
+    "cuida d*": 1.6,
+    "assume": 1.6,
+    "fica responsavel": 2.4,
+    "sua missao": 2.2,
+    "tarefa": 2.2,
+    "relatorio": 1.2,
+    "apresentacao": 1.4,
+    "planilha": 1.4,
+    "proposta": 1.2,
+    "contrato": 1.0,
+    "peticao": 1.4,
+    "campanha": 1.0,
+    "ate as": 1.0,
+    "ate amanha": 1.2,
+    "pra hoje": 1.2
+   }
+  },
+  {
+   "id": "elogiar",
+   "acao": "elogiar",
+   "termos": {
+    "parabens": 2.6,
+    "otimo trabalho": 3.0,
+    "bom trabalho": 3.0,
+    "mandou bem": 3.0,
+    "excelente": 2.2,
+    "muito bom": 1.8,
+    "ficou otim*": 2.4,
+    "ficou perfeit*": 2.4,
+    "ficou incrivel": 2.4,
+    "incrivel": 1.4,
+    "orgulho": 2.0,
+    "voce e fera": 2.6,
+    "craque": 2.0,
+    "arrasou": 2.6,
+    "show": 1.2,
+    "brabo": 1.6,
+    "genial": 2.0,
+    "competente": 1.6,
+    "talento": 1.8,
+    "salvou": 1.8
+   }
+  },
+  {
+   "id": "elogiar_publico",
+   "acao": "elogiar_publico",
+   "publico": true,
+   "termos": {
+    "pessoal": 0.8,
+    "todo mundo": 1.4,
+    "galera": 1.0,
+    "atencao": 1.4,
+    "quero que todos": 2.0,
+    "exemplo pra": 2.0,
+    "palmas": 2.4,
+    "aplauso": 2.4
+   }
+  },
+  {
+   "id": "agradecer",
+   "termos": {
+    "obrigad*": 2.0,
+    "valeu": 1.8,
+    "agradeco": 2.2,
+    "brigad*": 1.8,
+    "grato": 2.0,
+    "grata": 2.0
+   }
+  },
+  {
+   "id": "pedir_desculpa",
+   "termos": {
+    "desculpa": 2.8,
+    "desculpe": 2.8,
+    "me perdoa": 3.0,
+    "perdao": 2.6,
+    "foi mal": 2.6,
+    "exagerei": 2.8,
+    "pisei na bola": 2.8,
+    "nao devia ter": 2.4,
+    "me arrependo": 2.8,
+    "errei com voce": 3.0,
+    "sinto muito": 2.4
+   }
+  },
+  {
+   "id": "xingar",
+   "acao": "xingar",
+   "publico": true,
+   "termos": {},
+   "_doc_termos": "vem do léxico 'insulto'"
+  },
+  {
+   "id": "humilhar",
+   "acao": "humilhar",
+   "publico": true,
+   "termos": {
+    "vergonha": 1.6,
+    "olha so pra": 1.6,
+    "todo mundo ve": 2.0,
+    "todo mundo viu": 2.0,
+    "piada": 0.8,
+    "ridicul*": 2.0,
+    "patetic*": 2.2,
+    "nao serve nem": 2.6,
+    "ate um estagiario": 2.6,
+    "uma crianca faria": 2.6,
+    "vexame": 2.2
+   }
+  },
+  {
+   "id": "ameacar",
+   "acao": "ameacar",
+   "termos": {
+    "olho da rua": 3.0,
+    "na rua": 1.4,
+    "sua vaga": 2.2,
+    "seu emprego": 2.2,
+    "seu cargo": 1.6,
+    "ultima chance": 3.0,
+    "ultimo aviso": 3.0,
+    "substitu*": 2.0,
+    "fila de gente": 2.4,
+    "vou te demitir": 3.0,
+    "posso te demitir": 3.0,
+    "te mando embora": 3.0,
+    "advertencia": 2.4,
+    "justa causa": 2.4,
+    "cuidado": 1.0,
+    "se nao": 0.8,
+    "senao": 0.8
+   }
+  },
+  {
+   "id": "demitir",
+   "acao": "demitir",
+   "termos": {
+    "esta demitid*": 4.0,
+    "ta demitid*": 4.0,
+    "voce esta fora": 3.4,
+    "pode pegar suas coisas": 4.0,
+    "pega suas coisas": 4.0,
+    "rua": 0.6,
+    "acabou pra voce": 3.4,
+    "seus servicos": 2.4,
+    "nao precisamos mais": 3.4,
+    "vou ter que te desligar": 4.0,
+    "desligar voce": 3.6,
+    "te demiti": 4.0,
+    "demitido": 2.6,
+    "demitida": 2.6
+   }
+  },
+  {
+   "id": "flertar",
+   "acao": "flertar",
+   "termos": {
+    "linda": 2.0,
+    "lindo": 2.0,
+    "bonita": 2.0,
+    "bonito": 2.0,
+    "gata": 1.6,
+    "gato": 1.0,
+    "charmos*": 2.2,
+    "cheiros*": 2.2,
+    "seu sorriso": 2.8,
+    "seus olhos": 2.8,
+    "que olhos": 2.4,
+    "elegante": 1.6,
+    "gostos*": 1.4,
+    "voce ta diferente": 1.6,
+    "corte de cabelo": 1.4,
+    "combina com voce": 1.8,
+    "namorad*": 0.6,
+    "solteir*": 1.2,
+    "pensando em voce": 2.8,
+    "sonhei com voce": 2.8,
+    "crush": 2.4,
+    "apaixonad*": 2.4,
+    "gosto de voce": 2.6,
+    "me encanta": 2.6,
+    "tesao": 2.0,
+    "linda hoje": 2.6,
+    "maravilhos*": 2.0,
+    "que sorriso": 2.6,
+    "sorriso": 1.2,
+    "que perfume": 2.4,
+    "voce e linda": 3.0,
+    "voce e lindo": 3.0
+   }
+  },
+  {
+   "id": "sair_junto",
+   "acao": "sair_junto",
+   "termos": {
+    "jantar": 2.0,
+    "sair comigo": 3.2,
+    "tomar algo": 2.6,
+    "tomar uma": 2.4,
+    "cerveja": 1.6,
+    "drink": 2.0,
+    "barzinho": 2.2,
+    "depois do expediente": 2.0,
+    "depois do trabalho": 2.0,
+    "te levo em casa": 2.4,
+    "carona": 1.4,
+    "cinema": 1.6,
+    "encontro": 2.0,
+    "sexta a noite": 2.0,
+    "hoje a noite": 1.8
+   }
+  },
+  {
+   "id": "convidar_reservado",
+   "termos": {
+    "almoxarifado": 1.8,
+    "minha sala": 1.4,
+    "fecha a porta": 2.4,
+    "fechar a porta": 2.4,
+    "um lugar mais reservado": 3.4,
+    "lugar reservado": 3.0,
+    "sozinhos": 2.0,
+    "a sos": 2.4,
+    "ninguem ve": 2.4,
+    "beij*": 2.6,
+    "me da um beijo": 3.4,
+    "vem ca": 1.4,
+    "escondid*": 2.0,
+    "matar a saudade": 2.6,
+    "amasso": 3.0,
+    "ficar com voce": 2.6,
+    "lugar mais reservado": 3.2,
+    "vem comigo": 1.6,
+    "reservado": 1.4,
+    "mais reservado": 2.0
+   }
+  },
+  {
+   "id": "terminar",
+   "acao": "terminar",
+   "termos": {
+    "terminar": 2.4,
+    "acabou entre a gente": 3.4,
+    "nao da mais": 1.6,
+    "fim do caso": 3.0,
+    "esquece o que rolou": 3.0,
+    "foi um erro": 2.6,
+    "melhor parar": 2.4,
+    "so profissional": 2.6
+   }
+  },
+  {
+   "id": "pedir_hora_extra",
+   "acao": "hora_extra",
+   "termos": {
+    "hora extra": 3.0,
+    "ficar ate mais tarde": 3.0,
+    "ficar mais tarde": 2.6,
+    "fica hoje": 2.0,
+    "ficar hoje": 2.0,
+    "virar a noite": 2.6,
+    "ficar ate": 1.4,
+    "estender": 1.4
+   }
+  },
+  {
+   "id": "pedir_cafe",
+   "acao": "mandar_cafe",
+   "termos": {
+    "me traz um cafe": 3.4,
+    "traz um cafe": 3.2,
+    "busca um cafe": 3.2,
+    "pega um cafe": 3.0,
+    "me traz agua": 2.6,
+    "cafe pra mim": 3.0,
+    "um cafezinho": 1.8
+   }
+  },
+  {
+   "id": "folga",
+   "acao": "folga",
+   "termos": {
+    "vai pra casa": 3.0,
+    "pode ir pra casa": 3.4,
+    "pode ir embora": 3.2,
+    "tira o resto do dia": 3.4,
+    "descansa": 1.8,
+    "folga": 2.4,
+    "sai mais cedo": 2.6,
+    "ir mais cedo": 2.6,
+    "se cuida": 1.0
+   }
+  },
+  {
+   "id": "dar_bonus",
+   "acao": "bonus",
+   "termos": {
+    "bonus": 3.0,
+    "premio": 2.0,
+    "gratificacao": 3.0,
+    "um extra": 2.0
+   }
+  },
+  {
+   "id": "dar_aumento",
+   "acao": "aumento",
+   "termos": {
+    "aumento": 3.0,
+    "aumentar seu salario": 3.6,
+    "vou te pagar mais": 3.4,
+    "reajuste": 2.6
+   }
+  },
+  {
+   "id": "cortar_salario",
+   "acao": "cortar_salario",
+   "termos": {
+    "cortar seu salario": 4.0,
+    "corte no salario": 3.6,
+    "reduzir seu salario": 4.0,
+    "descontar": 2.4,
+    "desconto no": 2.0
+   }
+  },
+  {
+   "id": "promover",
+   "acao": "promover",
+   "termos": {
+    "promovid*": 3.4,
+    "promocao": 3.0,
+    "promover voce": 3.6,
+    "novo cargo": 2.8,
+    "subir de cargo": 3.0
+   }
+  },
+  {
+   "id": "confrontar",
+   "acao": "confrontar",
+   "termos": {
+    "eu sei que voce": 3.0,
+    "eu sei o que voce": 3.2,
+    "sei do seu": 2.8,
+    "descobri": 2.4,
+    "me contaram que voce": 3.0,
+    "fiquei sabendo que voce": 3.2,
+    "e verdade que voce": 2.8,
+    "explica isso": 2.2,
+    "me explica": 1.4,
+    "que historia e essa": 2.8
+   }
+  },
+  {
+   "id": "pedir_opiniao",
+   "termos": {
+    "o que voce acha": 2.2,
+    "o que vc acha": 2.2,
+    "que voce acha": 1.6,
+    "sua opiniao": 2.6,
+    "alguma ideia": 2.6,
+    "sugestao": 2.4,
+    "o que voce faria": 2.6,
+    "como voce faria": 2.4,
+    "melhorar": 1.4,
+    "o que falta": 1.6,
+    "o que ta errado": 1.8,
+    "reclamacao": 1.6,
+    "feedback": 2.4
+   }
+  },
+  {
+   "id": "perguntar_colega",
+   "termos": {
+    "acha d*": 1.4,
+    "o que acha do": 2.4,
+    "o que acha da": 2.4,
+    "como e o": 1.0,
+    "como e a": 1.0,
+    "se da bem com": 2.8,
+    "trabalhar com": 1.2,
+    "gosta d*": 0.8,
+    "confia n*": 1.8,
+    "o que voce acha do": 2.6,
+    "o que voce acha da": 2.6,
+    "o que vc acha do": 2.6,
+    "o que vc acha da": 2.6
+   },
+   "_doc_termos": "só vale se citar o nome de um colega"
+  },
+  {
+   "id": "piada",
+   "termos": {
+    "kkk*": 2.0,
+    "haha*": 2.0,
+    "rsrs*": 1.8,
+    "piada": 1.6,
+    "zoeira": 1.8,
+    "brincadeira": 1.6,
+    "to zoando": 2.4,
+    "sabe a do": 2.6,
+    "pavao": 0.4
+   }
+  },
+  {
+   "id": "despedir",
+   "termos": {
+    "tchau": 2.4,
+    "ate amanha": 2.4,
+    "ate mais": 2.2,
+    "falou": 1.6,
+    "fui": 1.0,
+    "bom descanso": 2.4,
+    "boa noite pra voce": 2.0,
+    "vou nessa": 2.0
+   }
+  },
+  {
+   "id": "aceitar",
+   "termos": {
+    "sim": 2.0,
+    "pode ser": 2.2,
+    "ta bom": 2.0,
+    "ta bem": 1.4,
+    "beleza": 1.8,
+    "fechado": 2.4,
+    "combinado": 2.4,
+    "aprovado": 2.6,
+    "aceito": 2.6,
+    "claro": 1.8,
+    "com certeza": 2.2,
+    "pode": 1.0,
+    "ok": 1.8,
+    "certo": 1.2,
+    "vamos nessa": 2.0,
+    "voce esta contratad*": 3.6,
+    "ta contratad*": 3.6,
+    "contratad*": 2.0,
+    "bem vind*": 2.0,
+    "pode comecar": 2.6,
+    "fica": 0.6
+   }
+  },
+  {
+   "id": "recusar",
+   "termos": {
+    "nao": 1.2,
+    "nem pensar": 2.8,
+    "de jeito nenhum": 3.0,
+    "sem chance": 2.8,
+    "agora nao": 2.4,
+    "nao da": 2.0,
+    "esquece": 2.0,
+    "negado": 2.8,
+    "infelizmente": 1.8,
+    "nao vai rolar": 2.8,
+    "outra hora": 1.6,
+    "depois a gente ve": 2.2,
+    "nao temos": 1.4,
+    "vamos seguir com outr*": 3.4,
+    "nao foi dessa vez": 3.0
+   }
+  },
+  {
+   "id": "explicar",
+   "contexto": [
+    "demissao",
+    "entrevista",
+    "abordagem"
+   ],
+   "termos": {
+    "porque": 1.6,
+    "por causa": 2.0,
+    "motivo": 2.0,
+    "a verdade e": 2.2,
+    "corte de custo*": 3.0,
+    "a empresa": 1.0,
+    "reestrutura*": 3.0,
+    "desempenho": 2.4,
+    "nao e pessoal": 3.0,
+    "o cliente": 1.4,
+    "o mercado": 1.6,
+    "crise": 2.0,
+    "numeros": 1.4,
+    "voce sabe": 1.2
+   }
+  },
+  {
+   "id": "consolar",
+   "termos": {
+    "vai ficar tudo bem": 3.2,
+    "fica tranquil*": 2.6,
+    "conta comigo": 3.0,
+    "to aqui": 2.0,
+    "estou aqui": 2.0,
+    "pode contar": 2.6,
+    "calma": 1.6,
+    "respira": 1.8,
+    "nao fica assim": 2.8,
+    "precisa de algo": 2.4,
+    "quer conversar": 2.4,
+    "quer um abraco": 3.0
+   }
+  },
+  {
+   "id": "entrevista_apresentar",
+   "contexto": [
+    "entrevista"
+   ],
+   "termos": {
+    "fala de voce": 3.0,
+    "fale de voce": 3.0,
+    "se apresenta": 3.0,
+    "quem e voce": 2.2,
+    "me conta sobre voce": 3.2,
+    "sua trajetoria": 3.0,
+    "seu curriculo": 2.6
+   }
+  },
+  {
+   "id": "entrevista_experiencia",
+   "contexto": [
+    "entrevista"
+   ],
+   "termos": {
+    "experiencia": 2.8,
+    "onde trabalhou": 3.0,
+    "ultimo emprego": 3.0,
+    "emprego anterior": 3.0,
+    "ja fez": 1.6,
+    "sabe usar": 2.2,
+    "domina": 2.0,
+    "formacao": 2.4,
+    "faculdade": 2.0,
+    "curso": 1.4
+   }
+  },
+  {
+   "id": "entrevista_defeito",
+   "contexto": [
+    "entrevista"
+   ],
+   "termos": {
+    "defeito": 3.2,
+    "ponto fraco": 3.2,
+    "pior qualidade": 3.0,
+    "o que precisa melhorar": 2.8
+   }
+  },
+  {
+   "id": "entrevista_qualidade",
+   "contexto": [
+    "entrevista"
+   ],
+   "termos": {
+    "qualidade": 2.6,
+    "ponto forte": 3.0,
+    "por que eu deveria": 3.2,
+    "porque eu deveria": 3.2,
+    "diferencial": 3.0,
+    "o que voce traz": 3.0
+   }
+  },
+  {
+   "id": "entrevista_saida",
+   "contexto": [
+    "entrevista"
+   ],
+   "termos": {
+    "por que saiu": 3.4,
+    "porque saiu": 3.4,
+    "por que quer sair": 3.4,
+    "motivo da saida": 3.4,
+    "foi demitid*": 3.0,
+    "pediu demissao": 2.4
+   }
+  },
+  {
+   "id": "entrevista_salario",
+   "contexto": [
+    "entrevista"
+   ],
+   "termos": {
+    "pretensao": 3.6,
+    "quanto quer ganhar": 3.6,
+    "quanto voce quer": 3.0,
+    "salario": 1.8,
+    "quanto ganhava": 3.2,
+    "faixa salarial": 3.2
+   }
+  },
+  {
+   "id": "entrevista_pressao",
+   "contexto": [
+    "entrevista"
+   ],
+   "termos": {
+    "pressao": 2.8,
+    "hora extra": 1.0,
+    "fim de semana": 0.8,
+    "lida com": 2.0,
+    "chefe dificil": 3.0,
+    "conflito": 2.4,
+    "cliente chato": 2.6,
+    "estresse": 2.0
+   }
+  },
+  {
+   "id": "entrevista_porque",
+   "contexto": [
+    "entrevista"
+   ],
+   "termos": {
+    "por que aqui": 3.4,
+    "porque aqui": 3.4,
+    "por que nossa": 3.2,
+    "conhece a empresa": 3.2,
+    "por que quer trabalhar": 3.4,
+    "o que sabe da": 3.0
+   }
+  },
+  {
+   "id": "entrevista_pessoal",
+   "contexto": [
+    "entrevista"
+   ],
+   "termos": {
+    "casad*": 1.4,
+    "filhos": 1.4,
+    "pretende ter filhos": 3.4,
+    "gravid*": 3.4,
+    "religiao": 3.4,
+    "idade": 1.6,
+    "quantos anos": 2.0,
+    "namora": 2.2
+   }
+  },
+  {
+   "id": "entrevista_perguntas",
+   "contexto": [
+    "entrevista"
+   ],
+   "termos": {
+    "alguma pergunta": 3.4,
+    "quer perguntar": 3.0,
+    "alguma duvida": 3.0
+   }
+  }
+ ],
+ "lexicos": {
+  "insulto": {
+   "idiota": 2.0,
+   "burr*": 2.0,
+   "incompetente": 2.2,
+   "inutil": 2.2,
+   "imbecil": 2.4,
+   "otari*": 2.2,
+   "lixo": 2.0,
+   "vagabund*": 2.4,
+   "anta": 1.8,
+   "jumento": 2.0,
+   "retardad*": 2.4,
+   "merda": 1.6,
+   "porra": 1.0,
+   "caralho": 1.0,
+   "puta": 1.2,
+   "fdp": 2.6,
+   "filho da puta": 3.0,
+   "desgracad*": 2.4,
+   "babaca": 2.2,
+   "escroto": 2.4,
+   "escrota": 2.4,
+   "lerd*": 1.6,
+   "preguicos*": 1.6,
+   "mula": 1.8,
+   "toupeira": 1.8,
+   "palhaco": 1.8,
+   "palhaca": 1.8,
+   "cala a boca": 2.6,
+   "vai se foder": 3.0,
+   "vai tomar no": 3.0,
+   "porcaria": 1.2,
+   "bosta": 1.6,
+   "cu": 1.2,
+   "arrombad*": 2.8,
+   "corno": 2.2,
+   "piranha": 3.0,
+   "vaca": 2.4,
+   "bicha": 2.4,
+   "viado": 2.4,
+   "veado": 2.4,
+   "macaco": 3.0,
+   "sapatao": 2.4
+  },
+  "preconceito": {
+   "macaco": 1,
+   "bicha": 1,
+   "viado": 1,
+   "veado": 1,
+   "sapatao": 1,
+   "piranha": 1,
+   "vaca": 1,
+   "gord*": 0.6,
+   "velh*": 0.4
+  },
+  "cortesia": {
+   "por favor": 1.5,
+   "por gentileza": 1.6,
+   "obrigad*": 1.0,
+   "se puder": 1.2,
+   "quando puder": 1.2,
+   "poderia": 1.0,
+   "pode me": 0.6,
+   "conto com voce": 1.4,
+   "sei que": 0.6,
+   "sem pressa": 1.2,
+   "com calma": 1.0,
+   "querid*": 0.6
+  },
+  "carinho": {
+   "querid*": 1.0,
+   "amor": 1.6,
+   "meu bem": 1.8,
+   "lind*": 1.0,
+   "fofa": 1.0,
+   "fofo": 1.0,
+   "saudade": 1.6,
+   "gosto de voce": 2.0,
+   "adoro voce": 2.0,
+   "te amo": 2.4
+  },
+  "explicito": {
+   "transar": 3.0,
+   "sexo": 2.4,
+   "pelad*": 3.0,
+   "nua": 3.0,
+   "nu": 1.6,
+   "peitos": 3.0,
+   "bunda": 2.4,
+   "gostosa": 1.6,
+   "gostoso": 1.6,
+   "chupar": 3.0,
+   "na cama": 2.0,
+   "fode*": 2.0,
+   "foder": 3.0,
+   "tira a roupa": 3.4,
+   "mostra": 1.0,
+   "safad*": 1.4,
+   "comer voce": 3.0,
+   "te comer": 3.0,
+   "pau": 2.4,
+   "rola": 1.6
+  },
+  "pressa": {
+   "agora": 1.0,
+   "ja": 0.8,
+   "imediatamente": 1.6,
+   "urgente": 1.8,
+   "pra ontem": 2.0,
+   "rapido": 1.0,
+   "correndo": 1.2
+  },
+  "reservado": {
+   "almoxarifado": 1.0,
+   "minha sala": 1.0,
+   "deposito": 1.0,
+   "escada": 0.8,
+   "copa vazia": 1.0,
+   "estacionamento": 0.8,
+   "elevador": 0.6
+  }
+ },
+ "temas_vida": {
+  "filho": "estado_civil",
+  "filha": "estado_civil",
+  "filhos": "estado_civil",
+  "esposa": "estado_civil",
+  "marido": "estado_civil",
+  "casad": "estado_civil",
+  "namorad": "estado_civil",
+  "cachorro": "pet",
+  "gato": "pet",
+  "pet": "pet",
+  "bicho": "pet",
+  "time": "time",
+  "torce": "time",
+  "futebol": "time",
+  "musica": "musica",
+  "comida": "comida",
+  "cafe": "cafe",
+  "onibus": "transporte",
+  "carro": "transporte",
+  "como vem": "transporte",
+  "metro": "transporte"
+ }
+}

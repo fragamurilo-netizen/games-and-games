@@ -1,0 +1,155 @@
+[
+  {
+    "id": "renata", "nome": "Renata Albuquerque", "apelido": "Renata", "idade": 41, "sexo": "f",
+    "cargo": "Gerente de projetos", "salario": 14500, "habilidade": 0.82, "mesa": "mesa_1",
+    "tracos": {"ambicao": 0.9, "disciplina": 0.85, "sociabilidade": 0.45, "empatia": 0.35, "temperamento": 0.7, "orgulho": 0.8, "etica": 0.6, "lealdade": 0.55, "romantismo": 0.25, "excessos": 0.3},
+    "estado": {"estresse": 40, "motivacao": 70},
+    "historia": "Entrou na Meridiano há seis anos, quando a empresa tinha quatro pessoas. Segura metade dos clientes na base do telefone. Divorciada, dois filhos adolescentes que ficam com o ex a cada quinze dias. Acha que já devia ser sócia.",
+    "capitulos": [
+      {"simpatia": 35, "texto": "Conta que dorme cinco horas por noite e responde cliente do carro, no estacionamento da escola dos filhos."},
+      {"simpatia": 55, "texto": "Admite que recebeu uma sondagem da concorrência no mês passado. Não respondeu, mas guardou o contato."},
+      {"simpatia": 75, "texto": "Diz, sem rodeio, que quer participação nos lucros até o fim do ano. Se não vier, vai embora e leva dois clientes."}
+    ],
+    "segredos": [{"id": "proposta_concorrencia", "texto": "Tem uma proposta da Agência Horizonte guardada na gaveta."}],
+    "relacoes": {"thiago": {"amizade": -30}, "sergio": {"amizade": 40}, "lucas": {"amizade": 10}, "bruna": {"amizade": -15}},
+    "aparencia": {"altura": 1.68, "peso": 0.45, "musculo": 0.3, "pele": "#dcae8a", "cabelo": "chanel", "cabelo_cor": "#2b1d15", "blusa": "blusa_social", "cor_blusa": "#f4efe6", "calca": "calca_social", "cor_calca": "#1c2833", "calcado": "salto", "cor_calcado": "#17202a", "oculos": "grau"}
+  },
+  {
+    "id": "diego", "nome": "Diego Furtado", "apelido": "Diego", "idade": 29, "sexo": "m",
+    "cargo": "Desenvolvedor sênior", "salario": 12800, "habilidade": 0.92, "mesa": "mesa_2",
+    "tracos": {"ambicao": 0.4, "disciplina": 0.3, "sociabilidade": 0.15, "empatia": 0.45, "temperamento": 0.35, "orgulho": 0.6, "etica": 0.65, "lealdade": 0.4, "romantismo": 0.3, "excessos": 0.75},
+    "estado": {"energia": 60, "estresse": 35},
+    "historia": "O melhor programador que a empresa já teve, e o que mais chega atrasado. Mora sozinho no Butantã, passa a madrugada jogando e apostando em partidas de futebol pelo celular. Fala pouco, resolve muito.",
+    "capitulos": [
+      {"simpatia": 30, "texto": "Comenta que trabalha melhor de fone e de madrugada. Reunião antes das dez, para ele, é castigo."},
+      {"simpatia": 55, "texto": "Deixa escapar que está devendo dinheiro para um aplicativo de apostas e que o cartão está no limite."},
+      {"simpatia": 75, "texto": "Pede, meio sem jeito, um adiantamento de salário. Diz que é a última vez."}
+    ],
+    "segredos": [{"id": "divida_apostas", "texto": "Deve cerca de 30 mil reais em apostas esportivas."}],
+    "relacoes": {"marcio": {"amizade": 45}, "camila": {"amizade": 20}, "lucas": {"amizade": 15}},
+    "aparencia": {"altura": 1.79, "peso": 0.35, "musculo": 0.25, "pele": "#e8bfa0", "cabelo": "medio", "cabelo_cor": "#3d2a1d", "barba": "rala", "blusa": "moletom", "cor_blusa": "#2c3e50", "calca": "calca_jeans", "cor_calca": "#34495e", "calcado": "tenis", "cor_calcado": "#ecf0f1"}
+  },
+  {
+    "id": "camila", "nome": "Camila Rezende", "apelido": "Camila", "idade": 26, "sexo": "f",
+    "cargo": "Designer", "salario": 6900, "habilidade": 0.75, "mesa": "mesa_3",
+    "tracos": {"ambicao": 0.55, "disciplina": 0.55, "sociabilidade": 0.85, "empatia": 0.8, "temperamento": 0.4, "orgulho": 0.45, "etica": 0.8, "lealdade": 0.6, "romantismo": 0.85, "excessos": 0.45},
+    "estado": {"humor": 70},
+    "historia": "Veio de Bauru para fazer faculdade e ficou. Divide apartamento com duas amigas na Vila Madalena. É quem organiza aniversário, vaquinha e happy hour. Está a fim do Thiago e todo mundo já percebeu, menos ela.",
+    "capitulos": [
+      {"simpatia": 30, "texto": "Mostra no celular um projeto pessoal de ilustração que ela vende pela internet."},
+      {"simpatia": 50, "texto": "Pergunta, fingindo desinteresse, se o Thiago está saindo com alguém."},
+      {"simpatia": 70, "texto": "Conta que pensa em largar tudo e abrir um estúdio próprio, mas tem medo de não pagar o aluguel."}
+    ],
+    "segredos": [{"id": "queda_thiago", "texto": "Está apaixonada pelo Thiago."}],
+    "relacoes": {"thiago": {"amizade": 35, "atracao": 70}, "patricia": {"amizade": 50}, "juliana": {"amizade": 25}, "diego": {"amizade": 20}, "bruna": {"amizade": 40}},
+    "aparencia": {"altura": 1.63, "peso": 0.35, "musculo": 0.25, "pele": "#f0c9a8", "cabelo": "longo", "cabelo_cor": "#7a5232", "blusa": "camisa", "cor_blusa": "#5d8aa8", "calca": "calca_jeans", "cor_calca": "#2c3e50", "calcado": "sapatilha", "cor_calcado": "#c49a5a"}
+  },
+  {
+    "id": "thiago", "nome": "Thiago Monteiro", "apelido": "Thiago", "idade": 33, "sexo": "m",
+    "cargo": "Executivo de vendas", "salario": 9500, "habilidade": 0.7, "mesa": "mesa_4",
+    "tracos": {"ambicao": 0.85, "disciplina": 0.4, "sociabilidade": 0.95, "empatia": 0.25, "temperamento": 0.3, "orgulho": 0.7, "etica": 0.2, "lealdade": 0.25, "romantismo": 0.8, "excessos": 0.65},
+    "estado": {"humor": 75, "simpatia": 60},
+    "historia": "Vende qualquer coisa para qualquer um, inclusive para o chefe. Fecha contrato no almoço e esquece de passar o briefing. Solteiro, sempre com uma história de sexta à noite para contar na segunda.",
+    "capitulos": [
+      {"simpatia": 30, "texto": "Conta vantagem sobre um cliente que ele 'segurou no papo' depois de perder o prazo."},
+      {"simpatia": 50, "texto": "Insinua que os números de comissão do último trimestre 'tiveram um ajustezinho'."},
+      {"simpatia": 70, "texto": "Admite que está saindo escondido com a Juliana, que é casada. Pede discrição."}
+    ],
+    "segredos": [
+      {"id": "comissao_inflada", "texto": "Lançou duas vendas que não fechou para bater a meta."},
+      {"id": "caso_juliana", "texto": "Tem um caso com a Juliana, que é casada."}
+    ],
+    "relacoes": {"juliana": {"amizade": 40, "atracao": 75}, "camila": {"amizade": 30, "atracao": 35}, "renata": {"amizade": -30}, "lucas": {"amizade": 25}},
+    "aparencia": {"altura": 1.82, "peso": 0.35, "musculo": 0.6, "pele": "#c68a63", "cabelo": "topete", "cabelo_cor": "#1b1410", "barba": "cavanhaque", "blusa": "camisa", "cor_blusa": "#a9cce3", "calca": "calca_social", "cor_calca": "#2a3442", "calcado": "sapato", "cor_calcado": "#4a2c1d", "cinto": true}
+  },
+  {
+    "id": "sergio", "nome": "Sérgio Batista", "apelido": "Seu Sérgio", "idade": 57, "sexo": "m",
+    "cargo": "Contador", "salario": 8800, "habilidade": 0.7, "mesa": "mesa_5",
+    "tracos": {"ambicao": 0.15, "disciplina": 0.95, "sociabilidade": 0.3, "empatia": 0.55, "temperamento": 0.25, "orgulho": 0.5, "etica": 0.95, "lealdade": 0.9, "romantismo": 0.1, "excessos": 0.1},
+    "estado": {"respeito": 65, "satisfacao": 55},
+    "historia": "Fazia a contabilidade da empresa antes de ela ter nome. Chega às oito, sai às seis, almoça marmita. Cuida da mãe de 84 anos, que mora com ele em Santana. Morre de medo de ser trocado por um sistema.",
+    "capitulos": [
+      {"simpatia": 30, "texto": "Fala da mãe com carinho e conta que ela não reconhece mais a casa à noite."},
+      {"simpatia": 50, "texto": "Comenta, preocupado, que os números do Thiago não batem com as notas emitidas."},
+      {"simpatia": 70, "texto": "Pede, se um dia a empresa precisar cortar, que avise com antecedência. Tem plano de saúde da mãe para pagar."}
+    ],
+    "segredos": [{"id": "sabe_comissao", "texto": "Percebeu que as comissões do Thiago estão infladas."}],
+    "relacoes": {"renata": {"amizade": 40}, "thiago": {"amizade": -20}, "patricia": {"amizade": 35}, "lucas": {"amizade": 20}},
+    "aparencia": {"altura": 1.7, "peso": 0.65, "musculo": 0.2, "pele": "#f3d3be", "cabelo": "careca", "cabelo_cor": "#b8b4ad", "barba": "bigode", "blusa": "camisa_curta", "cor_blusa": "#ecf0f1", "calca": "calca_social", "cor_calca": "#5d6d7e", "calcado": "sapato", "cor_calcado": "#2b1d15", "cinto": true, "oculos": "grau"}
+  },
+  {
+    "id": "patricia", "nome": "Patrícia Nogueira", "apelido": "Patrícia", "idade": 38, "sexo": "f",
+    "cargo": "Analista de RH", "salario": 7600, "habilidade": 0.72, "mesa": "mesa_6",
+    "tracos": {"ambicao": 0.4, "disciplina": 0.7, "sociabilidade": 0.7, "empatia": 0.9, "temperamento": 0.25, "orgulho": 0.35, "etica": 0.9, "lealdade": 0.65, "romantismo": 0.35, "excessos": 0.2},
+    "estado": {"respeito": 55},
+    "historia": "Psicóloga de formação, caiu no RH por acaso e ficou. Casada há doze anos, um filho de cinco. Ouve todo mundo e sabe de quase tudo o que acontece no escritório, mas guarda para si.",
+    "capitulos": [
+      {"simpatia": 30, "texto": "Avisa, com jeito, que o clima no open space anda pesado."},
+      {"simpatia": 50, "texto": "Conta que a Bruna está falando em sindicato e que não é exagero dela."},
+      {"simpatia": 70, "texto": "Diz que, se receber denúncia de assédio, vai levar adiante, seja contra quem for."}
+    ],
+    "segredos": [],
+    "relacoes": {"camila": {"amizade": 50}, "bruna": {"amizade": 45}, "sergio": {"amizade": 35}, "juliana": {"amizade": 30}, "thiago": {"amizade": -10}},
+    "aparencia": {"altura": 1.65, "peso": 0.5, "musculo": 0.25, "pele": "#94603f", "cabelo": "cacheado", "cabelo_cor": "#1b1410", "blusa": "blusa_social", "cor_blusa": "#7d3c98", "calca": "saia_social", "cor_calca": "#2c3e50", "calcado": "sapatilha", "cor_calcado": "#1c1c1c"}
+  },
+  {
+    "id": "lucas", "nome": "Lucas Pereira", "apelido": "Lucas", "idade": 22, "sexo": "m",
+    "cargo": "Estagiário", "salario": 1900, "habilidade": 0.45, "mesa": "mesa_7",
+    "tracos": {"ambicao": 0.85, "disciplina": 0.65, "sociabilidade": 0.55, "empatia": 0.6, "temperamento": 0.2, "orgulho": 0.25, "etica": 0.7, "lealdade": 0.7, "romantismo": 0.4, "excessos": 0.35},
+    "estado": {"medo": 40, "motivacao": 80},
+    "historia": "Último ano de Administração, mora com os pais em Guarulhos e pega dois ônibus e um metrô para chegar. Faz tudo o que pedem e mais um pouco. Quer ser efetivado antes de se formar.",
+    "capitulos": [
+      {"simpatia": 30, "texto": "Conta que é o primeiro da família a fazer faculdade."},
+      {"simpatia": 50, "texto": "Pergunta o que falta para ser efetivado. Anotou tudo num caderno."},
+      {"simpatia": 70, "texto": "Admite que tem medo do Thiago, que joga a culpa nele quando dá errado com cliente."}
+    ],
+    "segredos": [],
+    "relacoes": {"thiago": {"amizade": 25}, "diego": {"amizade": 15}, "sergio": {"amizade": 20}, "renata": {"amizade": 10}},
+    "aparencia": {"altura": 1.74, "peso": 0.3, "musculo": 0.3, "pele": "#603a25", "cabelo": "cacheado_curto", "cabelo_cor": "#1b1410", "blusa": "camisa_polo", "cor_blusa": "#1f618d", "calca": "calca_jeans", "cor_calca": "#2c3e50", "calcado": "tenis", "cor_calcado": "#1c1c1c"}
+  },
+  {
+    "id": "bruna", "nome": "Bruna Teixeira", "apelido": "Bruna", "idade": 31, "sexo": "f",
+    "cargo": "Atendimento ao cliente", "salario": 5200, "habilidade": 0.68, "mesa": "mesa_8",
+    "tracos": {"ambicao": 0.5, "disciplina": 0.6, "sociabilidade": 0.6, "empatia": 0.65, "temperamento": 0.85, "orgulho": 0.85, "etica": 0.85, "lealdade": 0.35, "romantismo": 0.3, "excessos": 0.4},
+    "estado": {"satisfacao": 40, "estresse": 45},
+    "historia": "Mãe solo de uma menina de oito anos, mora no Capão Redondo. Aguenta cliente gritando o dia inteiro e não leva desaforo para casa. Já foi delegada sindical no emprego anterior e não esqueceu o caminho.",
+    "capitulos": [
+      {"simpatia": 30, "texto": "Conta que a filha passou na prova de bolsa de uma escola particular."},
+      {"simpatia": 50, "texto": "Reclama, firme, que trabalha mais que o Thiago e ganha metade."},
+      {"simpatia": 70, "texto": "Avisa que, se gritarem com ela de novo, ela entra na Justiça. E guarda os áudios."}
+    ],
+    "segredos": [{"id": "guarda_audios", "texto": "Grava as conversas difíceis no celular."}],
+    "relacoes": {"patricia": {"amizade": 45}, "camila": {"amizade": 40}, "thiago": {"amizade": -35}, "renata": {"amizade": -15}},
+    "aparencia": {"altura": 1.66, "peso": 0.55, "musculo": 0.35, "pele": "#4a2c1d", "cabelo": "trancas", "cabelo_cor": "#1b1410", "blusa": "camiseta_longa", "cor_blusa": "#c0392b", "calca": "calca_jeans", "cor_calca": "#1c2833", "calcado": "tenis", "cor_calcado": "#ecf0f1"}
+  },
+  {
+    "id": "marcio", "nome": "Márcio Lopes", "apelido": "Márcio", "idade": 46, "sexo": "m",
+    "cargo": "Analista de infraestrutura", "salario": 9200, "habilidade": 0.85, "mesa": "mesa_ti",
+    "tracos": {"ambicao": 0.2, "disciplina": 0.45, "sociabilidade": 0.2, "empatia": 0.3, "temperamento": 0.55, "orgulho": 0.6, "etica": 0.55, "lealdade": 0.3, "romantismo": 0.15, "excessos": 0.85},
+    "estado": {"humor": 40, "satisfacao": 35, "energia": 65},
+    "historia": "Montou a rede do escritório com cabo que comprou na Santa Ifigênia. Separado, mora num apartamento pequeno na Liberdade. Reclama de tudo, resolve tudo, e anda bebendo mais do que devia.",
+    "capitulos": [
+      {"simpatia": 30, "texto": "Diz que o servidor tem doze anos e que é um milagre ainda ligar."},
+      {"simpatia": 50, "texto": "Conta que está atualizando o currículo. 'Não é pessoal, chefe.'"},
+      {"simpatia": 70, "texto": "Admite que tem uma garrafa na gaveta da sala do servidor. 'Só para o fim do dia.'"}
+    ],
+    "segredos": [{"id": "garrafa_gaveta", "texto": "Guarda uísque na sala do servidor."}],
+    "relacoes": {"diego": {"amizade": 45}, "renata": {"amizade": -5}, "thiago": {"amizade": -20}},
+    "aparencia": {"altura": 1.76, "peso": 0.7, "musculo": 0.3, "pele": "#d9a582", "cabelo": "curto", "cabelo_cor": "#5a3c26", "barba": "cheia", "blusa": "camiseta", "cor_blusa": "#566573", "calca": "calca_jeans", "cor_calca": "#2c3e50", "calcado": "tenis", "cor_calcado": "#4d5656"}
+  },
+  {
+    "id": "juliana", "nome": "Juliana Castro", "apelido": "Juliana", "idade": 35, "sexo": "f",
+    "cargo": "Secretária executiva", "salario": 6400, "habilidade": 0.78, "mesa": "recepcao",
+    "tracos": {"ambicao": 0.45, "disciplina": 0.85, "sociabilidade": 0.6, "empatia": 0.55, "temperamento": 0.3, "orgulho": 0.55, "etica": 0.45, "lealdade": 0.75, "romantismo": 0.7, "excessos": 0.35},
+    "estado": {"respeito": 60, "simpatia": 60},
+    "historia": "Cuida da agenda do chefe, da recepção e de tudo o que ninguém mais quer cuidar. Casada com um gerente de banco, sem filhos. Conhece a senha de todo mundo e o humor do chefe pela forma como ele bate a porta.",
+    "capitulos": [
+      {"simpatia": 30, "texto": "Comenta que o marido trabalha até tarde e que ela prefere ficar no escritório."},
+      {"simpatia": 55, "texto": "Pede para sair mais cedo às quintas, 'por motivo pessoal'."},
+      {"simpatia": 75, "texto": "Admite que está envolvida com alguém do escritório e que o casamento acabou faz tempo, só falta assinar."}
+    ],
+    "segredos": [{"id": "caso_thiago", "texto": "Tem um caso com o Thiago."}],
+    "relacoes": {"thiago": {"amizade": 40, "atracao": 70}, "patricia": {"amizade": 30}, "camila": {"amizade": 25}},
+    "aparencia": {"altura": 1.7, "peso": 0.4, "musculo": 0.3, "pele": "#f3d3be", "cabelo": "coque", "cabelo_cor": "#1b1410", "blusa": "blusa_social", "cor_blusa": "#1c2833", "calca": "saia_social", "cor_calca": "#1c2833", "calcado": "salto", "cor_calcado": "#0f0f0f"}
+  }
+]

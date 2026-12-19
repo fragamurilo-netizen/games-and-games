@@ -1,0 +1,53 @@
+{
+ "_doc": "Papéis que o jogador pode ocupar. Hoje só 'chefe' está liberado; 'funcionario' já tem o contrato pronto (PlayerRole) para o modo futuro. 'pode' lista as capacidades que a interface e os sistemas consultam (PlayerRole.can). 'acoes' filtra acoes_chefe.json ('todas' ou lista). 'tarefas_de' diz quem passa tarefas para o jogador: '' (ninguém, ele manda), 'gestor' (o NPC acima dele na empresa).",
+ "papeis": [
+  {
+   "id": "chefe",
+   "nome": "Chefe",
+   "liberado": true,
+   "mesa": "mesa_chefe",
+   "acoes": "todas",
+   "tarefas_de": "",
+   "chega": 8.5,
+   "sai": 18.5,
+   "sala_propria": true,
+   "pode": [
+    "dar_tarefa",
+    "cobrar",
+    "supervisionar",
+    "contratar",
+    "demitir",
+    "entrevistar",
+    "abrir_vaga",
+    "ver_folha",
+    "usar_sala_propria"
+   ]
+  },
+  {
+   "id": "funcionario",
+   "nome": "Funcionário",
+   "liberado": false,
+   "mesa": "livre",
+   "acoes": [
+    "conversar",
+    "pedir_fofoca",
+    "elogiar",
+    "flertar",
+    "chamar_para_sair"
+   ],
+   "tarefas_de": "gestor",
+   "chega": 9.0,
+   "sai": 18.0,
+   "sala_propria": false,
+   "pode": [
+    "trabalhar",
+    "receber_tarefa",
+    "entregar_tarefa",
+    "pedir_ajuda",
+    "pedir_aumento",
+    "pedir_folga",
+    "reclamar_no_rh"
+   ]
+  }
+ ]
+}

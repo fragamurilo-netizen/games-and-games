@@ -1,0 +1,858 @@
+{
+ "_doc": "A casa do jogador. Planta no mesmo formato das do escritório (OfficeLayout: 1 caractere = 1 m, salas, portas, móveis com vagas), mais a família (HomeSim), a rotina de cada um e as interações da casa. 'externa' marca salas ao ar livre (quintal, frente). Conteúdo adulto só sugerido: o banho e o quarto têm corte de câmera, sem nudez.",
+ "pe_direito": 2.7,
+ "planta": [
+  "JJJJJJJJJJJJJJJJJJJJJJ",
+  "JJJJJJJJJJJJJJJJJJJJJJ",
+  "JJJJJJJJJJJJJJJJJJJJJJ",
+  "QQQQQQFFFFFBBBAAAGGGGG",
+  "QQQQQQFFFFFBBBAAAGGGGG",
+  "QQQQQQFFFFFBBBAAAGGGGG",
+  "QQQQQQFFFFFBBBAAAGGGGG",
+  "QQQQQQFFFFFEEEEEEGGGGG",
+  "SSSSSSSSSSSZZZZZZGGGGG",
+  "SSSSSSSSSSSZZZZZZGGGGG",
+  "SSSSSSSSSSSZZZZZZGGGGG",
+  "SSSSSSSSSSSZZZZZZGGGGG",
+  "SSSSSSSSSSSZZZZZZGGGGG",
+  "VVVVVVVVVVVVVVVVVVVVVV",
+  "VVVVVVVVVVVVVVVVVVVVVV"
+ ],
+ "salas": {
+  "J": {
+   "nome": "Quintal",
+   "piso": "grama",
+   "parede": "reboco_terracota",
+   "luz": "#fff4e0",
+   "externa": true
+  },
+  "Q": {
+   "nome": "Quarto do casal",
+   "piso": "laminado_carvalho",
+   "parede": "tinta_gelo",
+   "luz": "#ffe2bc",
+   "reservada": true
+  },
+  "F": {
+   "nome": "Quarto do filho",
+   "piso": "laminado_carvalho",
+   "parede": "tinta_azul_claro",
+   "luz": "#fff0dc"
+  },
+  "B": {
+   "nome": "Banheiro",
+   "piso": "porcelanato_banheiro",
+   "parede": "azulejo_banheiro",
+   "luz": "#f4f7ff",
+   "privada": true
+  },
+  "A": {
+   "nome": "Área de serviço",
+   "piso": "ceramica_cinza",
+   "parede": "azulejo_branco",
+   "luz": "#f4f7ff"
+  },
+  "E": {
+   "nome": "Corredor",
+   "piso": "laminado_carvalho",
+   "parede": "tinta_gelo",
+   "luz": "#fff4e6"
+  },
+  "S": {
+   "nome": "Sala",
+   "piso": "laminado_carvalho",
+   "parede": "tinta_off_white",
+   "luz": "#ffe8c8"
+  },
+  "Z": {
+   "nome": "Cozinha",
+   "piso": "ladrilho_copa",
+   "parede": "tinta_gelo",
+   "luz": "#fff6ea"
+  },
+  "G": {
+   "nome": "Garagem",
+   "piso": "concreto",
+   "parede": "reboco_terracota",
+   "luz": "#f4f8ff"
+  },
+  "V": {
+   "nome": "Frente da casa",
+   "piso": "grama",
+   "parede": "reboco_terracota",
+   "luz": "#fff4e0",
+   "externa": true
+  }
+ },
+ "aberto": [
+  [
+   "S",
+   "Z"
+  ]
+ ],
+ "sem_janela": [
+  "B",
+  "A",
+  "E",
+  "G"
+ ],
+ "portas": [
+  {
+   "c": [
+    3,
+    7
+   ],
+   "lado": "s",
+   "larg": 1.0
+  },
+  {
+   "c": [
+    8,
+    7
+   ],
+   "lado": "s",
+   "larg": 1.0
+  },
+  {
+   "c": [
+    12,
+    7
+   ],
+   "lado": "n",
+   "larg": 1.0
+  },
+  {
+   "c": [
+    15,
+    7
+   ],
+   "lado": "n",
+   "larg": 1.0
+  },
+  {
+   "c": [
+    13,
+    7
+   ],
+   "lado": "s",
+   "larg": 1.0
+  },
+  {
+   "c": [
+    16,
+    9
+   ],
+   "lado": "l",
+   "larg": 1.0
+  },
+  {
+   "c": [
+    5,
+    12
+   ],
+   "lado": "s",
+   "larg": 1.0,
+   "entrada": true
+  },
+  {
+   "c": [
+    19,
+    12
+   ],
+   "lado": "s",
+   "larg": 2.0
+  },
+  {
+   "c": [
+    15,
+    3
+   ],
+   "lado": "n",
+   "larg": 1.0
+  }
+ ],
+ "moveis": [
+  {
+   "m": "cama_casal",
+   "id": "cama_casal",
+   "p": [
+    3.0,
+    4.6
+   ],
+   "r": 0
+  },
+  {
+   "m": "cama_solteiro",
+   "id": "cama_filho",
+   "p": [
+    7.0,
+    4.8
+   ],
+   "r": 0
+  },
+  {
+   "m": "escrivaninha",
+   "id": "mesa_filho",
+   "p": [
+    9.6,
+    3.5
+   ],
+   "r": 0
+  },
+  {
+   "m": "vaso_sanitario",
+   "p": [
+    11.6,
+    3.5
+   ],
+   "r": 0
+  },
+  {
+   "m": "chuveiro",
+   "p": [
+    13.3,
+    3.6
+   ],
+   "r": 0
+  },
+  {
+   "m": "pia_banheiro",
+   "p": [
+    12.5,
+    6.6
+   ],
+   "r": 180
+  },
+  {
+   "m": "maquina_lavar",
+   "p": [
+    15.0,
+    3.5
+   ],
+   "r": 0
+  },
+  {
+   "m": "sofa",
+   "p": [
+    4.0,
+    11.4
+   ],
+   "r": 180
+  },
+  {
+   "m": "rack_tv",
+   "p": [
+    4.0,
+    8.3
+   ],
+   "r": 0
+  },
+  {
+   "m": "tv_sala",
+   "p": [
+    4.0,
+    8.25
+   ],
+   "r": 0
+  },
+  {
+   "m": "mesa_jantar",
+   "p": [
+    8.6,
+    10.4
+   ],
+   "r": 0
+  },
+  {
+   "m": "fogao",
+   "p": [
+    12.5,
+    8.4
+   ],
+   "r": 0
+  },
+  {
+   "m": "bancada_pia",
+   "p": [
+    14.6,
+    8.4
+   ],
+   "r": 0
+  },
+  {
+   "m": "geladeira",
+   "p": [
+    16.5,
+    9.0
+   ],
+   "r": 270
+  },
+  {
+   "m": "carro",
+   "id": "carro_casa",
+   "p": [
+    19.5,
+    7.5
+   ],
+   "r": 0
+  },
+  {
+   "m": "casinha_cachorro",
+   "p": [
+    20.2,
+    1.0
+   ],
+   "r": 180
+  },
+  {
+   "m": "pote_racao",
+   "p": [
+    18.6,
+    1.0
+   ],
+   "r": 0
+  },
+  {
+   "m": "cortador_grama",
+   "p": [
+    1.0,
+    1.0
+   ],
+   "r": 90
+  }
+ ],
+ "objetos": {
+  "cama_casal": {
+   "nome": "Cama",
+   "verbos": [
+    {
+     "id": "dormir",
+     "nome": "Dormir (termina o dia)",
+     "min": 480,
+     "efeitos": {
+      "energia": 1.0
+     },
+     "fim_do_dia": true
+    },
+    {
+     "id": "cochilar",
+     "nome": "Deitar um pouco",
+     "min": 30,
+     "efeitos": {
+      "energia": 0.2
+     }
+    },
+    {
+     "id": "a_dois",
+     "nome": "Ir para a cama com o seu par (corte de cena)",
+     "min": 30,
+     "requer_privacidade": true,
+     "requer_familia": "conjuge",
+     "corte_de_cena": true,
+     "censura": true,
+     "efeitos": {
+      "humor": 0.2,
+      "estresse": -0.2
+     },
+     "familia": {
+      "conjuge": {
+       "afeto": 8
+      }
+     }
+    }
+   ]
+  },
+  "chuveiro": {
+   "nome": "Chuveiro",
+   "verbos": [
+    {
+     "id": "banho",
+     "nome": "Tomar banho (corte de câmera)",
+     "min": 15,
+     "corte_de_cena": true,
+     "efeitos": {
+      "higiene": 1.0,
+      "estresse": -0.08
+     }
+    }
+   ]
+  },
+  "pia_banheiro": {
+   "nome": "Pia do banheiro",
+   "verbos": [
+    {
+     "id": "escovar",
+     "nome": "Escovar os dentes",
+     "min": 3,
+     "efeitos": {
+      "higiene": 0.15
+     }
+    },
+    {
+     "id": "barbear",
+     "nome": "Fazer a barba / se arrumar",
+     "min": 10,
+     "efeitos": {
+      "higiene": 0.2,
+      "humor": 0.03
+     }
+    }
+   ]
+  },
+  "vaso_sanitario": {
+   "nome": "Vaso",
+   "verbos": [
+    {
+     "id": "usar",
+     "nome": "Usar o banheiro",
+     "min": 4,
+     "corte_de_cena": true,
+     "efeitos": {
+      "bexiga": -1.0
+     }
+    }
+   ]
+  },
+  "tv_sala": {
+   "nome": "TV",
+   "verbos": [
+    {
+     "id": "ver_tv",
+     "nome": "Ver TV",
+     "min": 45,
+     "efeitos": {
+      "estresse": -0.15,
+      "energia": -0.05
+     },
+     "junta_familia": true
+    },
+    {
+     "id": "futebol",
+     "nome": "Ver o jogo do seu time",
+     "min": 110,
+     "efeitos": {
+      "humor": 0.15
+     },
+     "junta_familia": true
+    }
+   ]
+  },
+  "fogao": {
+   "nome": "Fogão",
+   "verbos": [
+    {
+     "id": "cozinhar",
+     "nome": "Fazer a janta",
+     "min": 45,
+     "efeitos": {
+      "energia": -0.05
+     },
+     "casa": {
+      "comida": 4
+     }
+    },
+    {
+     "id": "ovo",
+     "nome": "Fritar um ovo",
+     "min": 8,
+     "casa": {
+      "comida": 1
+     }
+    }
+   ]
+  },
+  "geladeira": {
+   "nome": "Geladeira",
+   "verbos": [
+    {
+     "id": "lanche",
+     "nome": "Pegar um lanche",
+     "min": 4,
+     "efeitos": {
+      "fome": -0.25
+     }
+    },
+    {
+     "id": "cerveja",
+     "nome": "Abrir uma cerveja",
+     "min": 3,
+     "efeitos": {
+      "estresse": -0.08
+     }
+    }
+   ]
+  },
+  "mesa_jantar": {
+   "nome": "Mesa de jantar",
+   "verbos": [
+    {
+     "id": "jantar",
+     "nome": "Jantar em família",
+     "min": 35,
+     "precisa_casa": {
+      "comida": 1
+     },
+     "efeitos": {
+      "fome": -0.8
+     },
+     "junta_familia": true,
+     "casa": {
+      "comida": -1,
+      "louca": 1
+     }
+    }
+   ]
+  },
+  "bancada_pia": {
+   "nome": "Pia da cozinha",
+   "verbos": [
+    {
+     "id": "lavar_louca",
+     "nome": "Lavar a louça",
+     "min": 20,
+     "casa": {
+      "louca": -99
+     },
+     "familia": {
+      "conjuge": {
+       "afeto": 3
+      }
+     }
+    }
+   ]
+  },
+  "maquina_lavar": {
+   "nome": "Máquina de lavar",
+   "verbos": [
+    {
+     "id": "roupa",
+     "nome": "Pôr roupa para lavar",
+     "min": 10,
+     "casa": {
+      "roupa_suja": -99
+     }
+    }
+   ]
+  },
+  "cortador_grama": {
+   "nome": "Cortador de grama",
+   "verbos": [
+    {
+     "id": "cortar",
+     "nome": "Cortar a grama",
+     "min": 50,
+     "precisa_externo": true,
+     "efeitos": {
+      "energia": -0.15,
+      "estresse": -0.1
+     },
+     "casa": {
+      "grama": -99
+     }
+    }
+   ]
+  },
+  "pote_racao": {
+   "nome": "Pote do cachorro",
+   "verbos": [
+    {
+     "id": "racao",
+     "nome": "Pôr ração",
+     "min": 2,
+     "familia": {
+      "cachorro": {
+       "fome": -0.9,
+       "afeto": 2
+      }
+     }
+    }
+   ]
+  },
+  "casinha_cachorro": {
+   "nome": "Casinha do cachorro",
+   "verbos": [
+    {
+     "id": "limpar",
+     "nome": "Limpar a sujeira do quintal",
+     "min": 10,
+     "casa": {
+      "sujeira_quintal": -99
+     }
+    }
+   ]
+  },
+  "escrivaninha": {
+   "nome": "Escrivaninha do filho",
+   "verbos": [
+    {
+     "id": "licao",
+     "nome": "Ajudar na lição de casa",
+     "min": 30,
+     "familia": {
+      "filho": {
+       "afeto": 6,
+       "escola": 4
+      }
+     },
+     "precisa_familia": "filho"
+    }
+   ]
+  },
+  "carro": {
+   "nome": "Carro",
+   "verbos": [
+    {
+     "id": "trabalho",
+     "nome": "Ir para o trabalho",
+     "min": 35,
+     "vai_para": "escritorio"
+    },
+    {
+     "id": "lavar_carro",
+     "nome": "Lavar o carro",
+     "min": 40,
+     "efeitos": {
+      "estresse": -0.05
+     }
+    }
+   ]
+  }
+ },
+ "familia": [
+  {
+   "id": "conjuge",
+   "papel": "conjuge",
+   "nome_m": "Carla",
+   "nome_f": "Rafael",
+   "idade": 38,
+   "sexo_oposto": true,
+   "rotina": [
+    [
+     0,
+     6.5,
+     "Q"
+    ],
+    [
+     6.5,
+     7.5,
+     "Z"
+    ],
+    [
+     7.5,
+     18.5,
+     "fora"
+    ],
+    [
+     18.5,
+     20.0,
+     "Z"
+    ],
+    [
+     20.0,
+     22.5,
+     "S"
+    ],
+    [
+     22.5,
+     24,
+     "Q"
+    ]
+   ],
+   "conversas": [
+    {
+     "id": "dia",
+     "nome": "Perguntar como foi o dia",
+     "afeto": 3,
+     "falas": [
+      "Foi corrido. Minha chefe não me deixa respirar.",
+      "Tranquilo. E o seu? Você chegou com cara de quem brigou."
+     ]
+    },
+    {
+     "id": "contar_trabalho",
+     "nome": "Desabafar sobre o trabalho",
+     "afeto": 2,
+     "estresse": -0.1,
+     "falas": [
+      "Então demite logo esse cara.",
+      "Você tá trabalhando demais. A gente quase não se vê."
+     ]
+    },
+    {
+     "id": "carinho",
+     "nome": "Fazer um carinho",
+     "afeto": 4,
+     "precisa_afeto": 35
+    },
+    {
+     "id": "beijo",
+     "nome": "Dar um beijo",
+     "afeto": 5,
+     "precisa_afeto": 45
+    },
+    {
+     "id": "discutir",
+     "nome": "Discutir a relação",
+     "afeto": -8,
+     "estresse": 0.1,
+     "falas": [
+      "De novo isso? Às dez da noite?",
+      "Você nunca escuta o que eu falo."
+     ]
+    },
+    {
+     "id": "planejar",
+     "nome": "Planejar o fim de semana",
+     "afeto": 4,
+     "falas": [
+      "Bora levar o moleque na praia?",
+      "Sua mãe quer almoço no domingo. Já aviso."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "filho",
+   "papel": "filho",
+   "nome_m": "Theo",
+   "nome_f": "Theo",
+   "idade": 9,
+   "rotina": [
+    [
+     0,
+     7.0,
+     "F"
+    ],
+    [
+     7.0,
+     7.5,
+     "Z"
+    ],
+    [
+     7.5,
+     12.5,
+     "fora"
+    ],
+    [
+     12.5,
+     18.0,
+     "F"
+    ],
+    [
+     18.0,
+     20.5,
+     "S"
+    ],
+    [
+     20.5,
+     21.0,
+     "B"
+    ],
+    [
+     21.0,
+     24,
+     "F"
+    ]
+   ],
+   "conversas": [
+    {
+     "id": "escola",
+     "nome": "Perguntar da escola",
+     "afeto": 3,
+     "escola": 1,
+     "falas": [
+      "A professora brigou comigo, mas não fui eu!",
+      "Tirei nove em matemática!"
+     ]
+    },
+    {
+     "id": "brincar",
+     "nome": "Jogar videogame com ele",
+     "afeto": 6,
+     "min": 30
+    },
+    {
+     "id": "bronca",
+     "nome": "Dar uma bronca",
+     "afeto": -5,
+     "escola": 2,
+     "falas": [
+      "Tá bom, pai... desculpa."
+     ]
+    },
+    {
+     "id": "dormir",
+     "nome": "Mandar ir dormir",
+     "afeto": -1,
+     "falas": [
+      "Só mais cinco minutos!"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cachorro",
+   "papel": "cachorro",
+   "nome_m": "Pipoca",
+   "nome_f": "Pipoca",
+   "especie": "cachorro",
+   "rotina": [
+    [
+     0,
+     7.0,
+     "S"
+    ],
+    [
+     7.0,
+     19.0,
+     "J"
+    ],
+    [
+     19.0,
+     24,
+     "S"
+    ]
+   ],
+   "conversas": [
+    {
+     "id": "carinho",
+     "nome": "Fazer carinho",
+     "afeto": 4
+    },
+    {
+     "id": "passear",
+     "nome": "Levar para passear",
+     "afeto": 8,
+     "min": 30,
+     "passeio": true
+    },
+    {
+     "id": "brincar",
+     "nome": "Jogar a bolinha",
+     "afeto": 6,
+     "min": 15
+    }
+   ]
+  }
+ ],
+ "casa_inicial": {
+  "comida": 2,
+  "louca": 3,
+  "grama": 40,
+  "roupa_suja": 4,
+  "sujeira_quintal": 2
+ },
+ "casa_por_dia": {
+  "louca": 2,
+  "grama": 9,
+  "roupa_suja": 2,
+  "sujeira_quintal": 1
+ },
+ "necessidades_por_hora": {
+  "fome": 0.06,
+  "energia": -0.04,
+  "higiene": -0.03,
+  "bexiga": 0.08,
+  "sede": 0.06
+ }
+}

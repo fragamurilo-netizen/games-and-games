@@ -1,0 +1,996 @@
+{
+ "_doc": "Receitas dos móveis. 'forma' escolhe a função de desenho em scripts/office/furniture.gd; 'mat' dá os materiais por papel (surfaces). 'bloqueia' são retângulos [x0, z0, x1, z1] (metros, no espaço do móvel) que ninguém atravessa. 'vagas' são os lugares de uso: tag (o que se faz ali), p (onde a pessoa fica), giro (para onde ela olha, 0 = +z), pose (HumanAnimator), assento (altura) e entrada (de onde ela chega andando; padrão = p). A frente do móvel é +z.",
+ "estacao": {
+  "forma": "estacao",
+  "mat": {
+   "tampo": "mesa_branca",
+   "pe": "metal_preto",
+   "biombo": "feltro_biombo",
+   "cadeira": "tecido_cadeira"
+  },
+  "bloqueia": [
+   [
+    -0.7,
+    -0.42,
+    0.7,
+    0.36
+   ]
+  ],
+  "vagas": [
+   {
+    "tag": "trabalhar",
+    "p": [
+     0,
+     0.6
+    ],
+    "giro": 180,
+    "pose": "sentado_mesa",
+    "assento": 0.48,
+    "entrada": [
+     0,
+     0.9
+    ]
+   }
+  ]
+ },
+ "mesa_diretor": {
+  "forma": "mesa_diretor",
+  "mat": {
+   "tampo": "nogueira_movel",
+   "pe": "nogueira_movel",
+   "cadeira": "couro_preto",
+   "visita": "couro_caramelo"
+  },
+  "bloqueia": [
+   [
+    -1.0,
+    -0.48,
+    1.0,
+    0.48
+   ]
+  ],
+  "vagas": [
+   {
+    "tag": "chefe",
+    "p": [
+     0,
+     0.78
+    ],
+    "giro": 180,
+    "pose": "sentado_mesa",
+    "assento": 0.5,
+    "entrada": [
+     0,
+     1.1
+    ]
+   },
+   {
+    "tag": "visita_chefe",
+    "p": [
+     -0.55,
+     -0.95
+    ],
+    "giro": 0,
+    "pose": "sentado",
+    "assento": 0.47,
+    "entrada": [
+     -0.55,
+     -1.35
+    ]
+   },
+   {
+    "tag": "visita_chefe",
+    "p": [
+     0.55,
+     -0.95
+    ],
+    "giro": 0,
+    "pose": "sentado",
+    "assento": 0.47,
+    "entrada": [
+     0.55,
+     -1.35
+    ]
+   }
+  ]
+ },
+ "mesa_reuniao": {
+  "forma": "mesa_reuniao",
+  "mat": {
+   "tampo": "nogueira_movel",
+   "pe": "metal_grafite",
+   "cadeira": "tecido_cadeira"
+  },
+  "bloqueia": [
+   [
+    -2.0,
+    -0.65,
+    2.0,
+    0.65
+   ]
+  ],
+  "vagas": [
+   {
+    "tag": "reuniao",
+    "p": [
+     -1.35,
+     1.0
+    ],
+    "giro": 180,
+    "pose": "sentado_mesa",
+    "assento": 0.48,
+    "entrada": [
+     -1.35,
+     1.35
+    ]
+   },
+   {
+    "tag": "reuniao",
+    "p": [
+     -0.45,
+     1.0
+    ],
+    "giro": 180,
+    "pose": "sentado_mesa",
+    "assento": 0.48,
+    "entrada": [
+     -0.45,
+     1.35
+    ]
+   },
+   {
+    "tag": "reuniao",
+    "p": [
+     0.45,
+     1.0
+    ],
+    "giro": 180,
+    "pose": "sentado_mesa",
+    "assento": 0.48,
+    "entrada": [
+     0.45,
+     1.35
+    ]
+   },
+   {
+    "tag": "reuniao",
+    "p": [
+     1.35,
+     1.0
+    ],
+    "giro": 180,
+    "pose": "sentado_mesa",
+    "assento": 0.48,
+    "entrada": [
+     1.35,
+     1.35
+    ]
+   },
+   {
+    "tag": "reuniao",
+    "p": [
+     -1.35,
+     -1.0
+    ],
+    "giro": 0,
+    "pose": "sentado_mesa",
+    "assento": 0.48,
+    "entrada": [
+     -1.35,
+     -1.35
+    ]
+   },
+   {
+    "tag": "reuniao",
+    "p": [
+     -0.45,
+     -1.0
+    ],
+    "giro": 0,
+    "pose": "sentado_mesa",
+    "assento": 0.48,
+    "entrada": [
+     -0.45,
+     -1.35
+    ]
+   },
+   {
+    "tag": "reuniao",
+    "p": [
+     0.45,
+     -1.0
+    ],
+    "giro": 0,
+    "pose": "sentado_mesa",
+    "assento": 0.48,
+    "entrada": [
+     0.45,
+     -1.35
+    ]
+   },
+   {
+    "tag": "reuniao",
+    "p": [
+     1.35,
+     -1.0
+    ],
+    "giro": 0,
+    "pose": "sentado_mesa",
+    "assento": 0.48,
+    "entrada": [
+     1.35,
+     -1.35
+    ]
+   }
+  ]
+ },
+ "sofa": {
+  "forma": "sofa",
+  "mat": {
+   "estofado": "tecido_cinza_sofa",
+   "pe": "metal_preto"
+  },
+  "bloqueia": [
+   [
+    -1.05,
+    -0.45,
+    1.05,
+    0.42
+   ]
+  ],
+  "vagas": [
+   {
+    "tag": "descansar",
+    "p": [
+     -0.62,
+     0.08
+    ],
+    "giro": 0,
+    "pose": "sentado",
+    "assento": 0.44,
+    "entrada": [
+     -0.62,
+     0.8
+    ]
+   },
+   {
+    "tag": "descansar",
+    "p": [
+     0,
+     0.08
+    ],
+    "giro": 0,
+    "pose": "sentado",
+    "assento": 0.44,
+    "entrada": [
+     0,
+     0.8
+    ]
+   },
+   {
+    "tag": "descansar",
+    "p": [
+     0.62,
+     0.08
+    ],
+    "giro": 0,
+    "pose": "sentado",
+    "assento": 0.44,
+    "entrada": [
+     0.62,
+     0.8
+    ]
+   }
+  ]
+ },
+ "poltrona": {
+  "forma": "poltrona",
+  "mat": {
+   "estofado": "couro_caramelo",
+   "pe": "nogueira_movel"
+  },
+  "bloqueia": [
+   [
+    -0.42,
+    -0.42,
+    0.42,
+    0.38
+   ]
+  ],
+  "vagas": [
+   {
+    "tag": "descansar",
+    "p": [
+     0,
+     0.06
+    ],
+    "giro": 0,
+    "pose": "sentado",
+    "assento": 0.44,
+    "entrada": [
+     0,
+     0.75
+    ]
+   }
+  ]
+ },
+ "puff": {
+  "forma": "puff",
+  "mat": {
+   "estofado": "tecido_mostarda_sofa"
+  },
+  "bloqueia": [],
+  "vagas": [
+   {
+    "tag": "descansar",
+    "p": [
+     0,
+     0
+    ],
+    "giro": 0,
+    "pose": "sentado",
+    "assento": 0.42,
+    "entrada": [
+     0,
+     0.55
+    ]
+   }
+  ]
+ },
+ "mesa_centro": {
+  "forma": "mesa_centro",
+  "mat": {
+   "tampo": "nogueira_movel",
+   "pe": "metal_preto"
+  },
+  "bloqueia": [
+   [
+    -0.55,
+    -0.3,
+    0.55,
+    0.3
+   ]
+  ],
+  "vagas": []
+ },
+ "estante": {
+  "forma": "estante",
+  "mat": {
+   "corpo": "nogueira_movel",
+   "livros": "livros_lombada"
+  },
+  "bloqueia": [
+   [
+    -0.9,
+    -0.2,
+    0.9,
+    0.2
+   ]
+  ],
+  "vagas": []
+ },
+ "frigobar": {
+  "forma": "frigobar",
+  "mat": {
+   "corpo": "metal_grafite"
+  },
+  "bloqueia": [
+   [
+    -0.26,
+    -0.26,
+    0.26,
+    0.26
+   ]
+  ],
+  "vagas": [
+   {
+    "tag": "bebida_chefe",
+    "p": [
+     0,
+     0.62
+    ],
+    "giro": 180,
+    "pose": "em_pe_usando"
+   }
+  ]
+ },
+ "planta_alta": {
+  "forma": "planta",
+  "mat": {
+   "vaso": "vaso_ceramica",
+   "terra": "terra_vaso_escura"
+  },
+  "bloqueia": [
+   [
+    -0.26,
+    -0.26,
+    0.26,
+    0.26
+   ]
+  ],
+  "vagas": []
+ },
+ "planta_mesa": {
+  "forma": "planta_mesa",
+  "mat": {
+   "vaso": "plastico_branco_fosco",
+   "terra": "terra_vaso_escura"
+  },
+  "bloqueia": [],
+  "vagas": []
+ },
+ "tapete": {
+  "forma": "tapete",
+  "mat": {
+   "tapete": "tapete_chefe"
+  },
+  "bloqueia": [],
+  "vagas": []
+ },
+ "quadro_parede": {
+  "forma": "quadro_parede",
+  "mat": {
+   "moldura": "moldura_preta"
+  },
+  "bloqueia": [],
+  "vagas": []
+ },
+ "tv_parede": {
+  "forma": "tv_parede",
+  "mat": {
+   "tela": "tela_tv",
+   "moldura": "moldura_preta"
+  },
+  "bloqueia": [],
+  "vagas": []
+ },
+ "logo_parede": {
+  "forma": "logo_parede",
+  "mat": {
+   "logo": "logo_cobre"
+  },
+  "bloqueia": [],
+  "vagas": []
+ },
+ "quadro_branco": {
+  "forma": "quadro_branco",
+  "mat": {
+   "lousa": "quadro_lousa",
+   "moldura": "aluminio"
+  },
+  "bloqueia": [],
+  "vagas": []
+ },
+ "quadro_branco_pe": {
+  "forma": "quadro_branco_pe",
+  "mat": {
+   "lousa": "quadro_lousa",
+   "moldura": "aluminio"
+  },
+  "bloqueia": [
+   [
+    -0.65,
+    -0.25,
+    0.65,
+    0.25
+   ]
+  ],
+  "vagas": []
+ },
+ "aparador": {
+  "forma": "aparador",
+  "mat": {
+   "corpo": "nogueira_movel"
+  },
+  "bloqueia": [
+   [
+    -0.8,
+    -0.23,
+    0.8,
+    0.23
+   ]
+  ],
+  "vagas": [
+   {
+    "tag": "cafe_reuniao",
+    "p": [
+     0,
+     0.6
+    ],
+    "giro": 180,
+    "pose": "em_pe_usando"
+   }
+  ]
+ },
+ "rack": {
+  "forma": "rack_servidor",
+  "mat": {
+   "corpo": "metal_preto"
+  },
+  "bloqueia": [
+   [
+    -0.32,
+    -0.45,
+    0.32,
+    0.45
+   ]
+  ],
+  "vagas": [
+   {
+    "tag": "servidor",
+    "p": [
+     0,
+     0.85
+    ],
+    "giro": 180,
+    "pose": "em_pe_usando"
+   }
+  ]
+ },
+ "arquivo": {
+  "forma": "arquivo",
+  "mat": {
+   "corpo": "metal_grafite"
+  },
+  "bloqueia": [
+   [
+    -0.25,
+    -0.32,
+    0.25,
+    0.32
+   ]
+  ],
+  "vagas": [
+   {
+    "tag": "arquivo",
+    "p": [
+     0,
+     0.7
+    ],
+    "giro": 180,
+    "pose": "em_pe_usando"
+   }
+  ]
+ },
+ "bancada_pia": {
+  "forma": "bancada_pia",
+  "mat": {
+   "pedra": "pedra_bancada",
+   "loucas": "loucas",
+   "metal": "inox"
+  },
+  "bloqueia": [
+   [
+    -1.2,
+    -0.3,
+    1.2,
+    0.28
+   ]
+  ],
+  "vagas": [
+   {
+    "tag": "pia",
+    "p": [
+     -0.6,
+     0.6
+    ],
+    "giro": 180,
+    "pose": "em_pe_usando"
+   },
+   {
+    "tag": "pia",
+    "p": [
+     0.6,
+     0.6
+    ],
+    "giro": 180,
+    "pose": "em_pe_usando"
+   }
+  ]
+ },
+ "cabine": {
+  "forma": "cabine",
+  "mat": {
+   "divisoria": "plastico_branco_fosco",
+   "loucas": "loucas"
+  },
+  "bloqueia": [
+   [
+    -0.7,
+    -0.72,
+    -0.64,
+    0.6
+   ],
+   [
+    0.64,
+    -0.72,
+    0.7,
+    0.6
+   ]
+  ],
+  "vagas": [
+   {
+    "tag": "banheiro",
+    "p": [
+     0,
+     -0.28
+    ],
+    "giro": 0,
+    "pose": "sentado",
+    "assento": 0.42,
+    "entrada": [
+     0,
+     0.95
+    ]
+   }
+  ]
+ },
+ "balcao_recepcao": {
+  "forma": "balcao_recepcao",
+  "mat": {
+   "corpo": "ripado_madeira",
+   "tampo": "pedra_bancada",
+   "cadeira": "tecido_cadeira"
+  },
+  "bloqueia": [
+   [
+    -1.25,
+    -0.4,
+    1.25,
+    0.35
+   ]
+  ],
+  "vagas": [
+   {
+    "tag": "trabalhar",
+    "p": [
+     0.3,
+     0.68
+    ],
+    "giro": 180,
+    "pose": "sentado_mesa",
+    "assento": 0.6,
+    "entrada": [
+     0.3,
+     1.05
+    ]
+   },
+   {
+    "tag": "atendimento",
+    "p": [
+     0,
+     -0.75
+    ],
+    "giro": 0,
+    "pose": "em_pe_falando"
+   }
+  ]
+ },
+ "sinuca": {
+  "forma": "sinuca",
+  "mat": {
+   "pano": "pano_feltro_sinuca",
+   "corpo": "nogueira_movel"
+  },
+  "bloqueia": [
+   [
+    -1.3,
+    -0.72,
+    1.3,
+    0.72
+   ]
+  ],
+  "vagas": [
+   {
+    "tag": "sinuca",
+    "p": [
+     -1.7,
+     0
+    ],
+    "giro": 90,
+    "pose": "em_pe_usando"
+   },
+   {
+    "tag": "sinuca",
+    "p": [
+     1.7,
+     0
+    ],
+    "giro": 270,
+    "pose": "em_pe_usando"
+   }
+  ]
+ },
+ "rack_tv": {
+  "forma": "rack_tv",
+  "mat": {
+   "corpo": "nogueira_movel"
+  },
+  "bloqueia": [
+   [
+    -0.9,
+    -0.2,
+    0.9,
+    0.2
+   ]
+  ],
+  "vagas": []
+ },
+ "bancada_copa": {
+  "forma": "bancada_copa",
+  "mat": {
+   "corpo": "mesa_branca",
+   "pedra": "pedra_bancada",
+   "metal": "inox"
+  },
+  "bloqueia": [
+   [
+    -1.6,
+    -0.31,
+    1.6,
+    0.31
+   ]
+  ],
+  "vagas": [
+   {
+    "tag": "cafe",
+    "p": [
+     -1.0,
+     0.65
+    ],
+    "giro": 180,
+    "pose": "em_pe_usando"
+   },
+   {
+    "tag": "cafe",
+    "p": [
+     -0.35,
+     0.65
+    ],
+    "giro": 180,
+    "pose": "em_pe_usando"
+   },
+   {
+    "tag": "pia_copa",
+    "p": [
+     0.4,
+     0.65
+    ],
+    "giro": 180,
+    "pose": "em_pe_usando"
+   },
+   {
+    "tag": "microondas",
+    "p": [
+     1.15,
+     0.65
+    ],
+    "giro": 180,
+    "pose": "em_pe_usando"
+   }
+  ]
+ },
+ "geladeira": {
+  "forma": "geladeira",
+  "mat": {
+   "corpo": "inox"
+  },
+  "bloqueia": [
+   [
+    -0.38,
+    -0.35,
+    0.38,
+    0.35
+   ]
+  ],
+  "vagas": [
+   {
+    "tag": "geladeira",
+    "p": [
+     0,
+     0.75
+    ],
+    "giro": 180,
+    "pose": "em_pe_usando"
+   }
+  ]
+ },
+ "mesa_redonda": {
+  "forma": "mesa_redonda",
+  "mat": {
+   "tampo": "mesa_carvalho",
+   "pe": "metal_preto",
+   "cadeira": "tecido_azul_petroleo"
+  },
+  "bloqueia": [
+   [
+    -0.42,
+    -0.42,
+    0.42,
+    0.42
+   ]
+  ],
+  "vagas": [
+   {
+    "tag": "comer",
+    "p": [
+     0,
+     0.72
+    ],
+    "giro": 180,
+    "pose": "sentado_mesa",
+    "assento": 0.46,
+    "entrada": [
+     0,
+     1.05
+    ]
+   },
+   {
+    "tag": "comer",
+    "p": [
+     0,
+     -0.72
+    ],
+    "giro": 0,
+    "pose": "sentado_mesa",
+    "assento": 0.46,
+    "entrada": [
+     0,
+     -1.05
+    ]
+   },
+   {
+    "tag": "comer",
+    "p": [
+     0.72,
+     0
+    ],
+    "giro": 270,
+    "pose": "sentado_mesa",
+    "assento": 0.46,
+    "entrada": [
+     1.05,
+     0
+    ]
+   },
+   {
+    "tag": "comer",
+    "p": [
+     -0.72,
+     0
+    ],
+    "giro": 90,
+    "pose": "sentado_mesa",
+    "assento": 0.46,
+    "entrada": [
+     -1.05,
+     0
+    ]
+   }
+  ]
+ },
+ "bebedouro": {
+  "forma": "bebedouro",
+  "mat": {
+   "corpo": "plastico_branco_fosco"
+  },
+  "bloqueia": [
+   [
+    -0.18,
+    -0.18,
+    0.18,
+    0.18
+   ]
+  ],
+  "vagas": [
+   {
+    "tag": "agua",
+    "p": [
+     0,
+     0.5
+    ],
+    "giro": 180,
+    "pose": "em_pe_usando"
+   }
+  ]
+ },
+ "impressora": {
+  "forma": "impressora",
+  "mat": {
+   "corpo": "plastico_branco_fosco"
+  },
+  "bloqueia": [
+   [
+    -0.32,
+    -0.28,
+    0.32,
+    0.28
+   ]
+  ],
+  "vagas": [
+   {
+    "tag": "imprimir",
+    "p": [
+     0,
+     0.65
+    ],
+    "giro": 180,
+    "pose": "em_pe_usando"
+   }
+  ]
+ },
+ "armario_baixo": {
+  "forma": "armario_baixo",
+  "mat": {
+   "corpo": "mesa_branca",
+   "puxador": "metal_preto"
+  },
+  "bloqueia": [
+   [
+    -0.9,
+    -0.23,
+    0.9,
+    0.23
+   ]
+  ],
+  "vagas": []
+ },
+ "coluna": {
+  "forma": "coluna",
+  "mat": {
+   "corpo": "tinta_gelo"
+  },
+  "bloqueia": [
+   [
+    -0.25,
+    -0.25,
+    0.25,
+    0.25
+   ]
+  ],
+  "vagas": []
+ },
+ "luminaria_pendente": {
+  "forma": "luminaria_pendente",
+  "mat": {
+   "corpo": "metal_preto",
+   "luz": "luz_painel"
+  },
+  "bloqueia": [],
+  "vagas": []
+ },
+ "baia": {
+  "forma": "baia",
+  "mat": {
+   "tampo": "mesa_branca",
+   "pe": "metal_grafite",
+   "biombo": "divisoria_baia",
+   "cadeira": "tecido_cadeira"
+  },
+  "bloqueia": [
+   [
+    -0.58,
+    -0.4,
+    0.58,
+    0.34
+   ]
+  ],
+  "vagas": [
+   {
+    "tag": "trabalhar",
+    "p": [
+     0,
+     0.58
+    ],
+    "giro": 180,
+    "pose": "sentado_mesa",
+    "assento": 0.48,
+    "entrada": [
+     0,
+     0.88
+    ]
+   }
+  ]
+ },
+ "balcao_rh": {"forma": "balcao_recepcao", "mat": {"corpo": "mesa_carvalho", "tampo": "pedra_bancada", "cadeira": "tecido_cadeira"}, "bloqueia": [[-1.25, -0.4, 1.25, 0.35]], "vagas": [{"tag": "rh", "p": [-0.6, -0.92], "giro": 0, "pose": "em_pe_falando", "entrada": [-0.6, -1.24]}, {"tag": "rh", "p": [0.6, -0.92], "giro": 0, "pose": "em_pe_falando", "entrada": [0.6, -1.24]}]}
+}

@@ -1,0 +1,26 @@
+# empresa=atendimento
+# volume II: exclusivas da central de atendimento
+wdx_v2_ce_chamada_transferida|manha|projetos > 0|t_empatia - 0.47|habilidade - 0.45|explica:a:b|Na terceira transferência|{a} recebeu um cliente que já explicou o problema a duas pessoas. {b} sabe a resposta, mas não pode assumir uma chamada longa agora.
+Pedir a {b} orientação interna sem transferir outra vez|O cliente fica com uma pessoa de referência. {b} encaminha só a informação útil.|G.reputacao=1 a.estresse=-3 b.energia=-3 ab.amizade=2
+Encaminhar a {b} com o resumo completo e ficar disponível|A transferência ainda acontece, mas o cliente não repete o relato desde a primeira frase.|G.reputacao=0.4 a.energia=2 b.estresse=3
+wdx_v2_ce_pico_concentrado|tarde|projetos >= 2|prazo + habilidade - 0.76|t_disciplina - 0.46|apreensivo:b:a|O pico não é o dia inteiro|{a} observou que a fila se concentrou em poucos minutos. {b} pode cobrir essa janela, não assumir a tarde toda.
+Oferecer uma cobertura curta, com hora para acabar|O maior volume recebe ajuda sem desmontar o restante do expediente.|G.progresso=3 a.estresse=-4 b.energia=-4
+Manter a escala e ajustar as previsões da fila|O ritmo das pessoas não é alterado. Os clientes recebem uma expectativa mais longa e honesta.|G.reputacao=0.4 a.estresse=3 b.energia=2
+wdx_v2_ce_resposta_automatica|manha|projetos > 0|t_etica - 0.45|-|discorda:a:chefe|A resposta automática fala do produto errado|{a} viu uma resposta pronta com instruções que só servem para outro produto. Ainda não foi usada naquele atendimento.
+Remover a resposta e fazer uma revisão das parecidas|A central não induz o cliente ao procedimento errado. Os atendimentos dessa parte perdem velocidade por um bloco.|G.progresso=-2 a.respeito=6 G.reputacao=0.7
+Escrever uma resposta manual e isolar apenas a sugestão com erro|O atendimento avança sem usar a resposta ruim. Outras respostas ficam para conferência depois.|G.progresso=2 a.estresse=3
+wdx_v2_ce_linha_ruim_simples|tarde|media_estresse > 0.29|t_empatia - 0.46|-|apreensivo:a:chefe|Dá para ouvir, mas não para entender|A linha de {a} está distorcendo palavras e o cliente já pediu para repetir duas vezes. A conversa ainda pode mudar de canal.
+Oferecer retorno por um canal claro com a escolha do cliente|O atendimento continua sem obrigar a pessoa a adivinhar o áudio.|G.reputacao=0.9 a.estresse=-4
+Repetir só a informação essencial e confirmar o entendimento|A conversa não muda de canal. {a} precisa conferir ponto a ponto se foi entendido.|G.reputacao=0.4 a.energia=-4
+wdx_v2_ce_severidade_etiqueta|tarde|projetos > 0|habilidade - 0.50|-|explica:a:chefe|A etiqueta virou atalho|{a} nota que solicitações comuns passaram a ser marcadas como críticas para conseguir retorno mais rápido. As realmente críticas começam a se perder.
+Conferir a severidade e recolocar na fila correta|A urgência volta a significar uma condição de atendimento, não um jeito de furar a fila.|G.progresso=-1 G.reputacao=1 a.respeito=4
+Revisar primeiro só o grupo com maior risco|A central protege os casos mais delicados sem parar para refazer toda a divisão de uma vez.|G.progresso=2 a.estresse=4
+wdx_v2_ce_satisfacao_enviesada|fecha|dia >= 2|t_etica + habilidade - 0.91|-|explica:a:chefe|Só os fáceis recebem pesquisa|{a} descobriu que a pesquisa costuma ser enviada depois de atendimentos que terminaram bem. O indicador não representa quem ficou esperando.
+Incluir a amostra de atendimentos difíceis no relatório|O indicador mostra mais do que elogio, mesmo que o resultado aparente piore.|a.respeito=5 G.reputacao=0.7 G.estilo=1
+Sinalizar a limitação e não usar o número como meta|O relatório não vende precisão que não tem. A equipe ganha tempo para ajustar a coleta.|todos.estresse=-2 a.motivacao=3
+wdx_v2_ce_primeira_confirmacao|manha|projetos > 0|t_disciplina + t_empatia - 0.96|-|atento:a:chefe|A promessa de retorno|{a} pode mandar uma confirmação curta agora ou esperar ter uma resposta definitiva. O cliente não sabe sequer se o pedido chegou.
+Confirmar recebimento sem inventar data|A pessoa deixa de reenviar o pedido e sabe que não recebeu uma promessa vazia.|G.reputacao=0.8 a.energia=-2
+Concentrar o esforço na resposta definitiva|O trabalho de fundo anda um pouco mais. O silêncio ainda pesa para quem espera.|G.progresso=2 G.reputacao=-0.5
+wdx_v2_ce_retorno_duplicado|tarde|projetos > 0|t_disciplina - 0.46|t_sociabilidade - 0.40|explica:a:b|Duas ligações para a mesma pessoa|{a} e {b} têm o mesmo contato na fila de retorno. Fazer as duas chamadas faria a pessoa explicar tudo mais uma vez.
+Escolher um responsável e passar as anotações|O cliente recebe uma resposta única. A dupla usa poucos minutos para conferir que as notas são completas.|G.reputacao=1 a.energia=-2 b.respeito=3 ab.amizade=3
+Deixar uma pessoa concluir e a outra revisar a qualidade depois|A segunda ligação não acontece, mas a conferência fica numa etapa separada.|G.progresso=2 a.respeito=3 b.energia=-2

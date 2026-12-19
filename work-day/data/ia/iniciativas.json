@@ -1,0 +1,35 @@
+{
+  "_doc": "Decisões próprias dos NPCs (NpcAI). A cada meia hora de jogo cada pessoa presente olha a lista; 'peso' (fórmula, mesmas variáveis das atividades mais p_* da postura) acima de zero vira chance por checagem (peso * chance). 'abre' é a fala de abertura em falas_ia.json, 'tema' o assunto que fica aberto na conversa. 'vai_ate' true: a pessoa levanta e vai até você; false: fala de onde está, se você estiver perto. 'cooldown_h' em horas de jogo. 'como' define outro caminho: 'rh' (vai ao RH registrar queixa acumulada).",
+  "chance": 0.07,
+  "iniciativas": [
+    {"id": "pedir_aumento", "abre": "abre_pedir_aumento", "tema": "abordagem.pedir_aumento", "vai_ate": true, "cooldown_h": 60,
+      "peso": "-1.4 + t_ambicao * 1.2 + (1.0 - satisfacao) * 1.0 + habilidade * 0.5 + (1.0 - p_medo) * 0.3 + dia * 0.04", "quando": "expediente > 0.5"},
+    {"id": "pedir_folga", "abre": "abre_pedir_folga", "tema": "abordagem.pedir_folga", "vai_ate": true, "cooldown_h": 40,
+      "peso": "-1.6 + tem_filhos * 0.8 + estresse * 0.8 + (1.0 - energia) * 0.6 + p_confia * 0.3", "quando": "expediente > 0.5 and hora > 10.5 and hora < 16.0"},
+    {"id": "reclamar_colega", "abre": "abre_reclamar_colega", "tema": "abordagem.reclamar_colega", "vai_ate": true, "cooldown_h": 30,
+      "peso": "-1.4 + rival_existe * (0.8 + t_temperamento * 0.6 + estresse * 0.4) + p_confia * 0.3", "quando": "expediente > 0.5"},
+    {"id": "entregar_tarefa", "abre": "abre_entregar_tarefa", "tema": "abordagem.entregar_tarefa", "vai_ate": true, "cooldown_h": 0.5,
+      "peso": "tarefa_pronta * 3.0", "quando": "1"},
+    {"id": "flertar_chefe", "abre": "abre_flertar_chefe", "tema": "abordagem.flertar_chefe", "vai_ate": true, "cooldown_h": 48,
+      "peso": "-1.8 + atracao * 1.8 + t_romantismo * 0.6 + p_carinho * 0.6 - recusou * 3.0 - caso * 0.6 - comprometido * 0.4", "quando": "expediente > 0.5"},
+    {"id": "contar_fofoca", "abre": "abre_contar_fofoca", "tema": "abordagem.contar_fofoca", "vai_ate": true, "cooldown_h": 36,
+      "peso": "-1.6 + t_sociabilidade * 0.7 + (1.0 - t_etica) * 0.6 + t_lealdade * 0.4 + simpatia * 0.4", "quando": "expediente > 0.5"},
+    {"id": "pedir_ajuda", "abre": "abre_pedir_ajuda", "tema": "abordagem.pedir_ajuda", "vai_ate": true, "cooldown_h": 24,
+      "peso": "-1.5 + (1.0 - habilidade) * 1.2 + prazo * 0.8 + p_confia * 0.5", "quando": "expediente > 0.5"},
+    {"id": "puxar_papo", "abre": "abre_puxar_papo", "tema": "abordagem.puxar_papo", "vai_ate": false, "cooldown_h": 3,
+      "peso": "-1.0 + t_sociabilidade * 0.9 + simpatia * 0.8 + humor * 0.3 - prazo * 0.4 + chefe_perto * 0.5", "quando": "chefe_perto > 0.5"},
+    {"id": "queixa_acumulada", "como": "rh", "cooldown_h": 48,
+      "peso": "-1.2 + p_raiva * 1.4 + t_etica * 0.6 + p_humilhado * 0.8 - p_medo * 0.4", "quando": "expediente > 0.5"}
+  ],
+  "rotina": {
+    "_doc": "Agenda do dia de cada pessoa, montada na chegada: compromissos com hora que dão bônus forte à atividade certa na janela. 'para' é fórmula sobre traços e cargo (cargo_chefia, cargo_estagio).",
+    "itens": [
+      {"atividade": "reuniao_rapida", "hora": [9.5, 11.0], "janela": 0.75, "para": "cargo_chefia > 0.5 or t_ambicao > 0.7", "bonus": 1.4},
+      {"atividade": "reuniao_rapida", "hora": [14.5, 16.0], "janela": 0.75, "para": "cargo_chefia > 0.5", "bonus": 1.2},
+      {"atividade": "cafe", "hora": [9.0, 9.3], "janela": 0.6, "para": "t_sociabilidade > 0.5 or energia < 0.6", "bonus": 1.0},
+      {"atividade": "buscar_material", "hora": [10.0, 16.5], "janela": 1.0, "para": "t_disciplina > 0.4", "bonus": 1.1},
+      {"atividade": "imprimir", "hora": [10.0, 17.0], "janela": 1.0, "para": "cargo_chefia > 0.5 or t_disciplina > 0.6", "bonus": 0.8},
+      {"atividade": "cafe", "hora": [15.0, 16.0], "janela": 0.6, "para": "1", "bonus": 0.9}
+    ]
+  }
+}
