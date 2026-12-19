@@ -1,0 +1,26 @@
+{
+  "_doc": "Ajustes gerais do Work Day. Tempo em minutos de jogo; 1 minuto de jogo dura 1 segundo real na velocidade 1x.",
+  "tempo": {
+    "abre": 7.5, "inicio": 9.0, "almoco": [12.0, 13.5], "fim": 18.0, "fecha": 20.0,
+    "velocidades": [0, 1, 3, 8, 20],
+    "dias_no_mes": 22
+  },
+  "necessidades": {
+    "_doc": "quanto sobe ou desce por minuto de jogo, de 0 a 100",
+    "bexiga": 0.16, "fome": 0.11, "social": -0.09, "energia_trabalhando": -0.085, "energia_parado": -0.02
+  },
+  "trabalho": {
+    "_doc": "pontos de projeto por minuto trabalhando, antes de habilidade e ânimo",
+    "pontos_minuto": 0.016,
+    "chefe_perto_metros": 7.0
+  },
+  "rh": {
+    "queixas_para_processo": 2,
+    "custo_processo": [35000, 120000],
+    "multa_assedio": [60000, 180000]
+  },
+  "chefe": {
+    "m": {"nome": "Você", "altura": 1.79, "sexo": "m", "idade": 44, "pele": "#c99470", "cabelo": "curto", "cabelo_cor": "#2a1e17", "barba": "cavanhaque", "blusa": "camisa", "cor_blusa": "#e9edf2", "calca": "calca_social", "cor_calca": "#20242c", "calcado": "sapato", "cor_calcado": "#1b1410", "cinto": true},
+    "f": {"nome": "Você", "altura": 1.69, "sexo": "f", "idade": 42, "pele": "#d9a882", "cabelo": "longo", "cabelo_cor": "#3b2418", "blusa": "blusa_social", "cor_blusa": "#1f2a36", "calca": "calca_social", "cor_calca": "#20242c", "calcado": "salto", "cor_calcado": "#141414"}
+  }
+}

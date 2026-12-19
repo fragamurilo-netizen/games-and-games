@@ -1,0 +1,37 @@
+# volume II: organização e convivência
+wdx_v2_treino_caro|manha|dia >= 2 and dinheiro > 0.6|t_ambicao + habilidade - 0.97|t_empatia - 0.46|atento:a:b|Aprender sem pedir folga|{a} quer fazer um treinamento pago e {b} se oferece para ensinar parte do conteúdo durante a jornada.
+Comprar o curso e reservar tempo para usar o conteúdo|{a} recebe acesso ao curso e vê a empresa investir em uma habilidade que poderá usar.|G.dinheiro=-590 a.motivacao=8 a.satisfacao=4
+Organizar uma troca de conhecimento entre os dois|{a} aprende no trabalho e {b} recebe o reconhecimento pelo tempo que ofereceu.|a.motivacao=4 b.energia=-4 ab.amizade=5
+wdx_v2_demanda_invisivel|fecha|dia >= 2|t_empatia + t_disciplina - 0.92|t_sociabilidade - 0.39|explica:a:b|A tarefa que não aparece|{a} está ocupando todo fim de tarde com o fechamento que também serve a {b}. Nenhuma métrica individual registra esse tempo.
+Reconhecer o fechamento como trabalho e dividi-lo|A equipe passa a enxergar a tarefa e {a} deixa de assumir tudo sem conversa.|a.satisfacao=7 b.energia=-3 ab.amizade=4
+Manter a responsabilidade com {a} e aliviar outra tarefa hoje|O fechamento não fica sem dono e {a} ganha um respiro sem mudar a divisão nesta semana.|a.estresse=-7 a.respeito=4 b.energia=2
+wdx_v2_chegada_apressada|abre|media_estresse < 0.65|t_disciplina - 0.44|-|apreensivo:a:chefe|Sem tempo de sentar|{a} acabara de chegar quando vieram três demandas juntas. "Consigo responder a primeira agora. As outras precisam de uma ordem."
+Dar uma sequência antes de cobrar o andamento|{a} começa uma tarefa sem carregar três cobranças ao mesmo tempo.|a.estresse=-6 a.motivacao=4
+Pedir só uma resposta curta em cada uma antes de começar|Quem está esperando recebe retorno, mas {a} ainda vai interromper a primeira tarefa.|a.estresse=2 a.respeito=3
+wdx_v2_pausa_chamada|almoco|almoco > 0.5|fome > 0.16|t_empatia > 0.39|atento:b:a|Almoço na chamada|{a} já começou a comer quando uma chamada de rotina entra. {b} pode cobrir, mas não viu o contexto desde o começo.
+Fazer a passagem em duas frases e preservar o almoço|{a} consegue comer; {b} atende com o necessário para não adivinhar tudo.|a.fome=-9 b.estresse=2 ab.amizade=3
+Pedir que {a} feche só o assunto que já conhece|A chamada acaba sem repassar contexto. O almoço de {a} sofre mais uma interrupção.|a.estresse=5 a.energia=-3 b.energia=2
+wdx_v2_limite_turno_extra|fecha|hora >= 18|hora_extra > 0.5 or energia < 0.53|-|apreensivo:a:chefe|O turno já acabou|{a} continua no escritório querendo terminar mais uma etapa, mas os últimos minutos já renderam menos que os primeiros.
+Liberar a saída com o que foi feito até aqui|A pressão de ficar acaba. {a} passa as pendências e encerra a jornada.|a.consequencia=sai_cedo a.estresse=-8 a.simpatia=5
+Limitar o esforço restante à conferência indispensável|{a} termina a checagem, sem tratar o resto do trabalho como obrigação daquela noite.|a.energia=-4 a.respeito=4
+wdx_v2_celular_reuniao|manha|media_humor > 0.33|t_temperamento - 0.46|t_orgulho - 0.4|discorda:a:b|O celular na mesa|{a} interpretou como desinteresse quando {b} olhou o celular no meio da fala. {b} pede para explicar primeiro.
+Dar a {b} tempo para explicar sem acusar|O incômodo pode ser tratado sem transformar uma interpretação em falta comprovada.|a.estresse=-4 b.simpatia=5 ab.amizade=4
+Combinar foco para o restante da reunião|A regra ajuda dali em diante, mas o que motivou o gesto continua sem resposta.|a.respeito=3 b.satisfacao=-2
+wdx_v2_colecao_interesses|almoco|almoco > 0.5|t_sociabilidade - 0.46|t_sociabilidade < 0.62|atento:a:b|Assunto além da pauta|{a} perguntou a {b} se queria sugerir um tema para a conversa do almoço. {b} prefere não falar para a mesa inteira.
+Deixar a conversa em dupla e sem cobrança|{b} conta só o que quer. A conversa rende porque pôde ser pequena.|a.social=-5 b.social=-7 ab.amizade=5
+Respeitar a pausa em silêncio|Ninguém faz do almoço uma prova de entrosamento. {b} consegue descansar.|b.energia=6 b.estresse=-3
+wdx_v2_apoio_queixa_retorno|tarde|dia >= 2|queixas > 0|-|atento:a:chefe|Receber retorno sem plateia|{a} quer saber se a queixa que já fez foi recebida. Não está pedindo julgamento imediato nem quer discutir na frente da equipe.
+Confirmar o recebimento, sem prometer um resultado|{a} sai sabendo que o relato não desapareceu, sem que ninguém seja exposto no corredor.|a.respeito=7 a.estresse=-5
+Marcar um retorno reservado, sem falar dos detalhes agora|A conversa sai do lugar público. {a} ainda precisa esperar uma resposta mais concreta.|a.estresse=-2 a.satisfacao=-3
+wdx_v2_limite_recusado|tarde|dia >= 2|recusou > 0|-|atento:a:chefe|A nota é do trabalho|Depois de ter recusado um convite pessoal, {a} pede retorno sobre a própria entrega. "Só quero entender se a minha avaliação depende do que fiz aqui."
+Dar exemplos do trabalho feito, sem mencionar o convite|{a} sai sabendo pelo que foi avaliado. A recusa não participa da conversa profissional.|a.respeito=7 a.motivacao=4 G.estilo=1
+Explicar o critério comum sem dar nota individual agora|A regra fica clara sem ligar a avaliação ao convite, mas {a} ainda aguarda o retorno concreto.|a.respeito=3 a.satisfacao=-2
+wdx_v2_perfil_tecnico|tarde|projetos > 0|habilidade > 0.6|t_ambicao - 0.47|explica:a:b|Treinar não é tomar o trabalho|{b} quer aprender a parte que {a} costuma resolver, mas quando entram juntos a pessoa mais experiente faz tudo no lugar da outra.
+Deixar {b} executar com {a} revisando ao final|{b} pratica a tarefa inteira e {a} confere o resultado, com ritmo menor neste bloco.|G.progresso=-1 a.energia=3 b.motivacao=6 ab.amizade=4
+Manter {a} na execução e fazer a demonstração narrada|O projeto anda. {b} aprende os pontos importantes, sem praticar sozinho desta vez.|G.progresso=3 a.energia=-3 b.motivacao=3
+wdx_v2_bronca_recebida|fecha|media_estresse > 0.27|medo > 0.33|-|apreensivo:a:chefe|Se for para falar comigo|{a} ouviu uma bronca dirigida à sala e quer saber se houve um erro no próprio trabalho ou se era um recado geral.
+Separar a questão individual do recado coletivo|{a} sabe o que precisa responder sem assumir culpa pelo que não fez.|a.medo=-6 a.respeito=5
+Esclarecer para todo o grupo o motivo do recado|As pessoas deixam de procurar um culpado. {a} ainda prefere saber de sua parte em particular.|todos.medo=-2 a.satisfacao=-2
+wdx_v2_a_linguagem_das_notas|tarde|dia >= 2|t_empatia - 0.48|t_orgulho - 0.42|atento:b:a|Uma nota que ficou pessoal|{a} descreveu um erro de processo com um adjetivo que {b} entendeu como crítica a quem fez o trabalho.
+Corrigir a nota para descrever o processo, não a pessoa|O registro continua útil sem definir {b} por um único erro.|b.respeito=6 a.estresse=-2 ab.amizade=3
+Conversar em particular e retirar a nota ambígua|A frase sai do documento e a dupla esclarece a intenção. Fica menos orientação para quem ler depois.|b.humor=5 a.energia=-3

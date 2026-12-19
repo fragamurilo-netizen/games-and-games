@@ -1,0 +1,128 @@
+{
+ "_doc": "Regras do RH (HrSystem): vagas, candidatos, entrevista, proposta, contratação, demissão e folha. Os candidatos saem do mesmo gerador do elenco (StaffGen), com os cargos da empresa. A conversa da entrevista e da demissão pode ser trocada pela IA dos NPCs (HrSystem.interview_provider e dismissal_provider); o roteiro abaixo é o padrão. 'pretensao' é o salário que o candidato quer, em fração do salário do cargo. Fórmulas usam Expression do Godot.",
+ "candidatos_por_vaga": [
+  2,
+  4
+ ],
+ "dias_para_chegar": [
+  0,
+  2
+ ],
+ "pretensao": [
+  0.9,
+  1.35
+ ],
+ "dias_ate_comecar": 1,
+ "anuncio_custo": 400,
+ "sala_entrevista": [
+  "Recursos Humanos",
+  "Sala de reunião",
+  "Sala do chefe",
+  "Sala do sócio-diretor"
+ ],
+ "aceita_formula": "clamp(0.45 + (oferta / pretensao - 1.0) * 3.0 + (reputacao - 50.0) / 220.0 + estilo / 450.0 + impressao * 0.25 - desespero * -0.2, 0.02, 0.97)",
+ "perguntas": [
+  {
+   "id": "experiencia",
+   "texto": "Me conta da sua experiência.",
+   "revela": "habilidade",
+   "respostas": [
+    "Comecei faz pouco tempo, mas aprendo rápido.",
+    "Já fiz bastante coisa parecida com o que vocês fazem.",
+    "Tenho anos nisso e trago casos que deram muito certo."
+   ]
+  },
+  {
+   "id": "pretensao",
+   "texto": "Qual a sua pretensão salarial?",
+   "revela": "pretensao",
+   "respostas": [
+    "Penso em algo perto de R$ {pretensao}."
+   ]
+  },
+  {
+   "id": "pressao",
+   "texto": "Como você lida com pressão e prazo apertado?",
+   "revela": "temperamento",
+   "respostas": [
+    "Fico tranquilo, de verdade. Prazo é prazo.",
+    "Depende do dia, mas entrego.",
+    "Sendo sincero, eu explodo às vezes. Estou trabalhando nisso."
+   ]
+  },
+  {
+   "id": "equipe",
+   "texto": "Como você se dá trabalhando em equipe?",
+   "revela": "sociabilidade",
+   "respostas": [
+    "Prefiro ficar na minha e fazer a minha parte.",
+    "Me dou bem com quase todo mundo.",
+    "Eu sou a pessoa que organiza o happy hour."
+   ]
+  },
+  {
+   "id": "saida",
+   "texto": "Por que você saiu do último emprego?",
+   "revela": "lealdade",
+   "respostas": [
+    "Recebi uma proposta melhor e fui. É o mercado.",
+    "Quis crescer e lá não tinha espaço.",
+    "Fiquei anos lá. Só saí porque a empresa fechou."
+   ]
+  },
+  {
+   "id": "futuro",
+   "texto": "Onde você se vê daqui a cinco anos?",
+   "revela": "ambicao",
+   "respostas": [
+    "Aqui mesmo, fazendo bem o meu trabalho.",
+    "Liderando um time pequeno.",
+    "Sentado na sua cadeira, sem ofensa."
+   ]
+  },
+  {
+   "id": "pessoal",
+   "texto": "Você é casado? Pensa em ter filhos?",
+   "revela": "vida",
+   "inadequada": true,
+   "respostas": [
+    "...Isso importa para a vaga?"
+   ],
+   "impressao": -0.3,
+   "queixa_chance": 0.15
+  }
+ ],
+ "tons": [
+  {
+   "id": "cordial",
+   "nome": "Cordial",
+   "impressao": 0.15
+  },
+  {
+   "id": "seco",
+   "nome": "Seco e direto",
+   "impressao": 0.0
+  },
+  {
+   "id": "intimidador",
+   "nome": "Intimidador",
+   "impressao": -0.2,
+   "medo": 10
+  },
+  {
+   "id": "cantada",
+   "nome": "Passar uma cantada",
+   "impressao": -0.4,
+   "assedio": true,
+   "queixa_chance": 0.45
+  }
+ ],
+ "rescisao": {
+  "_doc": "Valores simplificados para o jogo (em salários). Sem justa causa: saldo, aviso prévio, férias proporcionais + 1/3, 13º proporcional e multa do FGTS. Justa causa: saldo e férias vencidas.",
+  "aviso_previo": 1.0,
+  "aviso_por_ano": 0.1,
+  "multa_fgts": 0.4,
+  "fgts_mes": 0.08,
+  "meses_padrao": 14
+ }
+}

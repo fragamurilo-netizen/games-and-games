@@ -7,6 +7,9 @@ Repositório de jogos do Murilo. Jogos ativos:
 - **Cidades Vivas** (pasta `cidades-vivas/`, Godot 4.7.2, mundo aberto isométrico para PC, +18,
   cinco cidades feitas uma por vez). Instruções em `cidades-vivas/AGENTS.md`; leia antes de mexer
   lá. A verificação automática fica em `.github/workflows/verificar-cidades-vivas.yml`.
+- **Work Day** (pasta `work-day/`, Godot 4.7.2, gestão de escritório em 3D para PC, +18: você é
+  o chefe de uma agência, de um escritório de advocacia ou de uma central de atendimento).
+  Instruções em `work-day/AGENTS.md`; leia antes de mexer lá.
 
 ## Regras gerais
 

@@ -1,0 +1,26 @@
+# empresa=advocacia
+# volume II: exclusivas da advocacia; casos ficcionais, sem orientação jurídica
+wdx_v2_ad_pasta_homonimo|manha|projetos > 0|t_disciplina + t_etica - 0.95|-|apreensivo:a:chefe|Mesmo nome, outra pasta|{a} encontra um nome igual em dois atendimentos, mas os identificadores internos são diferentes. A pasta em preparo ainda não saiu.
+Pedir conferência dupla antes de anexar|A equipe separa os registros sem levar o arquivo de uma pessoa para a outra.|G.progresso=-1 a.respeito=6
+Seguir só com as peças que têm identificador inequívoco|Parte da organização prossegue. A peça ambígua fica fora até ser conferida.|G.progresso=2 a.estresse=3
+wdx_v2_ad_resumo_termos|tarde|projetos > 0|t_empatia + habilidade - 0.93|-|explica:a:chefe|A explicação ficou no juridiquês|{a} recebeu de volta uma pergunta que o próprio resumo devia esclarecer. O cliente entendeu os nomes dos documentos, mas não o que ler primeiro.
+Reescrever o resumo em linguagem comum|O cliente localiza o material e para de depender de uma explicação para cada termo.|G.progresso=-1 G.reputacao=1 a.motivacao=4
+Oferecer uma conversa curta sem refazer todo o documento|A dúvida imediata se resolve. {a} gasta parte da tarde repetindo o contexto por voz.|a.energia=-5 G.reputacao=0.6
+wdx_v2_ad_arquivo_restrito|tarde|projetos > 0|t_etica - 0.49|t_disciplina - 0.42|atento:a:b|Só a parte autorizada|{b} precisa revisar uma referência de {a}, mas o arquivo mestre reúne informações que não fazem parte da revisão.
+Preparar um recorte que contenha apenas a parte necessária|{b} revisa o que foi solicitado sem receber o conteúdo que ficou de fora.|G.progresso=2 a.energia=-3 b.respeito=4
+Manter a revisão com quem já tem acesso|A informação fica protegida. {a} assume a conferência que seria dividida.|a.estresse=5 b.energia=2
+wdx_v2_ad_retorno_sem_notificacao|fecha|projetos > 0|t_disciplina - 0.44|-|apreensivo:a:chefe|O cliente pediu notícia|{a} tem uma mensagem perguntando por novidade, mas o escritório não recebeu nenhuma atualização oficial.
+Responder que não há novidade confirmada|O cliente não é deixado sem resposta e não recebe uma promessa que ninguém pode sustentar.|G.reputacao=0.8 a.respeito=4
+Aguardar a atualização antes de fazer contato|A próxima resposta tende a ter substância, mas aumenta o intervalo sem retorno ao cliente.|G.reputacao=-0.6 a.energia=3
+wdx_v2_ad_anexos_ordem|manha|projetos > 0|habilidade - 0.49|t_disciplina - 0.47|explica:b:a|Ordem de leitura|{a} entende o encadeamento dos anexos, mas {b} precisou perguntar onde começa uma sequência de documentos.
+Criar um índice curto dentro da pasta|Quem recebe os anexos não precisa descobrir a ordem pelos nomes dos arquivos.|G.progresso=2 a.energia=-3 b.respeito=4
+Acrescentar a sequência no texto de encaminhamento|A ordem fica clara para quem receber hoje; a pasta ainda depende daquele texto para ser entendida.|G.progresso=1 b.estresse=-3
+wdx_v2_ad_consulta_preliminar|manha|reputacao > 0.30|t_sociabilidade - 0.44|-|atento:a:chefe|Consulta antes de assumir|{a} recebeu uma apresentação de caso, mas ainda faltam documentos para o escritório avaliar se aceita o trabalho.
+Explicar o que falta e separar avaliação de contratação|A pessoa entende o próximo passo sem confundir a conversa com um compromisso assumido.|G.reputacao=0.8 a.respeito=5
+Recusar por ora, preservando a agenda atual|O escritório não assume trabalho que não pode enquadrar hoje. O contato recebe uma resposta clara.|a.energia=4 G.reputacao=-0.3
+wdx_v2_ad_conferencia_escala|tarde|atrasados > 0|prazo + t_disciplina - 0.65|-|explica:a:chefe|Cobertura do fim do dia|{a} encontrou duas pendências no registro de cobertura. Uma pessoa ficou responsável de boca, mas isso não está escrito.
+Documentar o responsável antes da troca de turno|A pendência tem alguém para procurar e alguém para dizer o que já foi feito.|G.progresso=2 a.estresse=-4
+Concentrar o fechamento com {a} por hoje|O registro fica mais simples, mas {a} assume as duas confirmações do fim da tarde.|G.progresso=3 a.energia=-6
+wdx_v2_ad_pasta_fisica|abre|projetos > 0 and dinheiro > 0.5|t_disciplina - 0.42|-|apreensivo:a:chefe|Original fora do armário|{a} achou uma via original na caixa de consulta. O arquivo digital existe, mas o papel precisa voltar ao lugar reservado.
+Pagar o transporte interno e guardar com confirmação|A via volta com confirmação de recebimento. {a} consegue retomar o trabalho sem levar o papel pela empresa.|G.dinheiro=-165 a.respeito=4
+Devolver em mãos no próximo intervalo|O original retorna sem custo. {a} precisa acompanhar pessoalmente a devolução.|a.energia=-4 a.satisfacao=2

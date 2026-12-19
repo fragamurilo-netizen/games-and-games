@@ -1,0 +1,15 @@
+{
+  "_doc": "Família do chefe em casa (gancho para a parte da casa). Mesmo formato do elenco; a Dialogue usa os papéis 'conjuge' e 'filho' de respostas.json. O filho é criança: a tabela dele só tem conversa de família, nada de romance.",
+  "conjuge_f": {"id": "familia_conjuge", "nome": "Camila Moura", "apelido": "Camila", "idade": 38, "sexo": "f", "cargo": "professora",
+    "tracos": {"ambicao": 0.5, "disciplina": 0.7, "sociabilidade": 0.7, "empatia": 0.75, "temperamento": 0.5, "orgulho": 0.55, "etica": 0.8, "lealdade": 0.8, "romantismo": 0.65, "excessos": 0.2},
+    "estado": {"simpatia": 70, "humor": 62}, "atracao_chefe": 0.75,
+    "vida": {"estado_civil": "casado", "filhos": 1, "time": "Palmeiras", "comida": "lasanha", "musica": "MPB"}},
+  "conjuge_m": {"id": "familia_conjuge", "nome": "Rafael Moura", "apelido": "Rafael", "idade": 40, "sexo": "m", "cargo": "engenheiro",
+    "tracos": {"ambicao": 0.6, "disciplina": 0.6, "sociabilidade": 0.55, "empatia": 0.65, "temperamento": 0.5, "orgulho": 0.6, "etica": 0.8, "lealdade": 0.8, "romantismo": 0.6, "excessos": 0.3},
+    "estado": {"simpatia": 68, "humor": 60}, "atracao_chefe": 0.72,
+    "vida": {"estado_civil": "casado", "filhos": 1, "time": "Corinthians", "comida": "churrasco", "musica": "rock nacional"}},
+  "filho": {"id": "familia_filho", "nome": "Pedro Moura", "apelido": "Pedrinho", "idade_real": 9, "sexo": "m", "cargo": "",
+    "tracos": {"ambicao": 0.4, "disciplina": 0.35, "sociabilidade": 0.8, "empatia": 0.6, "temperamento": 0.5, "orgulho": 0.4, "etica": 0.7, "lealdade": 0.9, "romantismo": 0.0, "excessos": 0.3},
+    "estado": {"simpatia": 80, "humor": 70}, "atracao_chefe": 0.0,
+    "vida": {"time": "Palmeiras", "comida": "pizza"}}
+}

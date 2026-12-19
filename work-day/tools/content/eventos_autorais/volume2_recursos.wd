@@ -1,0 +1,37 @@
+# volume II: infraestrutura, finanças e compromissos
+wdx_v2_renovacao_duplicada|manha|dinheiro < 120|t_disciplina - 0.48|-|surpreso:a:chefe|Dois pagamentos para a mesma janela|{a} encontrou renovações de serviços que se sobrepõem. A empresa pode pagar as duas agora ou conferir qual atende de verdade.
+Cancelar a cobrança duplicada antes de renovar|Você recupera o adiantamento de uma das cobranças. {a} conferiu que o serviço necessário não foi cortado.|G.dinheiro=460 a.respeito=4
+Manter até a migração ser conferida|O pessoal evita uma interrupção. A empresa não recupera o adiantamento nesta rodada.|a.estresse=-3 todos.satisfacao=2
+wdx_v2_compromisso_adiantado|manha|dinheiro < 45 and projetos > 0|t_etica + habilidade - 0.91|-|explica:a:chefe|Sinal contra prazo|O cliente adianta uma parte do pagamento se a equipe encurtar o prazo. {a} mostrou os dois lados na mesma página.
+Aceitar o sinal e ajustar o calendário|O caixa ganha fôlego. A equipe perde a margem de um dia na entrega mais próxima.|G.dinheiro=970 G.prazo=-1 a.estresse=6
+Preservar o prazo registrado|O time trabalha sem a pressão adicional. O adiantamento não entra.|a.estresse=-5 a.respeito=4
+wdx_v2_saldo_comprometido|tarde|dinheiro < 30 and projetos > 0|t_ambicao - 0.48|-|apreensivo:a:chefe|Saldo não é dinheiro livre|{a} encontrou um gasto necessário para o projeto, mas parte do saldo já cobre compromissos do mês. "Dá para pagar; a pergunta é o que fica apertado."
+Pagar só a parte indispensável agora|O projeto usa o apoio mínimo e não consome o valor da proposta inteira.|G.dinheiro=-290 G.progresso=2 a.respeito=3
+Preservar a reserva e absorver o trabalho|A empresa não gasta mais neste momento. {a} precisa bloquear mais tempo para fazer a tarefa.|G.progresso=-1 a.energia=-5
+wdx_v2_janela_manutencao|fecha|projetos > 0|t_disciplina - 0.46|-|explica:a:chefe|A janela de manutenção|A manutenção precisa de uma janela sem gente usando o equipamento. {a} pode esperar até o fim ou interromper a tarefa por um bloco curto.
+Pagar atendimento fora do pico|A equipe trabalha sem interrupção nesta tarde. A empresa cobre o atendimento em outro horário.|G.dinheiro=-420 G.progresso=2
+Parar agora em um bloco anunciado|O serviço acontece sem custo extra. Parte do trabalho fica para depois da parada.|G.progresso=-2 a.estresse=-3
+wdx_v2_material_carregado|abre|media_humor > 0.32|t_empatia - 0.42|-|explica:a:chefe|Entrega pesada na entrada|O fornecedor deixou caixas de material onde a equipe passa para entrar. {a} quer resolver sem empilhar tudo num canto impróprio.
+Pagar a movimentação do fornecedor|O fornecedor deixa o material no lugar combinado. A equipe não precisa interromper a chegada.|G.dinheiro=-175 todos.energia=2 a.respeito=3
+Separar o essencial e pedir apoio para mover o resto|A entrada é liberada sem custo. {a} gasta parte do começo do dia coordenando a movimentação.|a.energia=-5 a.motivacao=3
+wdx_v2_ruido_continuo|tarde|media_estresse > 0.28|t_disciplina < 0.72|-|apreensivo:a:chefe|A conversa atravessa a sala|{a} precisa ouvir uma chamada de trabalho, mas a conversa do outro lado do escritório está chegando mais alta que o áudio.
+Estabelecer uma faixa silenciosa até a chamada acabar|O áudio fica compreensível e a equipe sabe quando pode voltar ao ritmo normal.|a.estresse=-7 todos.social=2
+Deixar {a} cuidar só do resumo escrito da chamada|A empresa segue no ritmo de sempre. {a} recebe o essencial sem acompanhar todas as nuances.|a.estresse=-3 a.satisfacao=-3
+wdx_v2_fila_recebimento|abre|projetos > 0|prazo + t_disciplina - 0.60|-|atento:a:chefe|Entrega em hora de pico|{a} está na tarefa que vence primeiro. Chega uma entrega de material e o fornecedor precisa de alguém para conferir o recebimento agora.
+Pagar uma segunda janela de entrega|A tarefa prioritária não para. A empresa paga para o fornecedor voltar quando puderem conferir com calma.|G.dinheiro=-220 G.progresso=2
+Interromper e conferir enquanto o fornecedor espera|O material entra corretamente. A tarefa perde o embalo na hora de maior concentração.|G.progresso=-2 a.energia=-3
+wdx_v2_visita_sem_agenda|manha|reputacao > 0.32|t_sociabilidade - 0.46|t_disciplina - 0.42|atento:a:b|Pessoal na recepção|Uma visita chegou antes do horário combinado. {a} pode fazer uma apresentação breve; {b} está terminando a preparação.
+Pedir a {a} que receba e preservar a preparação de {b}|A visita não fica sem acolhimento e {b} consegue terminar o que tinha planejado.|G.reputacao=1 a.energia=-4 b.estresse=-3
+Avisar com clareza que a reunião começa no horário marcado|A visitante espera, mas recebe uma previsão e não vira urgência para quem estava trabalhando.|a.energia=2 b.respeito=3
+wdx_v2_previsao_sem_garantia|fecha|projetos >= 2|habilidade + t_etica - 0.97|-|explica:a:chefe|Projeção, não promessa|{a} consegue estimar quando a fila de projetos termina, mas a estimativa depende de o próximo cliente enviar retorno no horário.
+Passar uma janela com a dependência destacada|O cliente recebe uma previsão útil e sabe qual condição precisa cumprir.|G.reputacao=0.8 a.respeito=4
+Dar retorno apenas depois do documento pendente|A equipe não assume compromisso cedo demais. O cliente tem menos informação para se organizar hoje.|G.reputacao=-0.5 a.estresse=-2
+wdx_v2_compra_grupo|tarde|dinheiro > 0.5|t_disciplina - 0.43|t_empatia - 0.38|explica:a:b|Pedidos pequenos em separado|{a} e {b} iam fazer compras pequenas para o mesmo tipo de material. Um pedido único economiza no frete, mas demora mais.
+Juntar a compra e cobrir a espera com o estoque atual|A empresa paga menos pelo transporte. A dupla precisa organizar o material disponível até a chegada.|G.dinheiro=-240 a.respeito=4 ab.amizade=2
+Aguardar e usar só o que já há no estoque|Não sai dinheiro hoje. {a} precisa restringir o uso para não faltar material antes do fim do dia.|a.estresse=4 b.energia=-3
+wdx_v2_ponto_sem_contexto|fecha|dia >= 2 and hora >= 17|t_disciplina > 0.45|-|apreensivo:a:chefe|O registro diz que saiu cedo|{a} estava cumprindo uma demanda fora da mesa e o registro automático parece ter marcado ausência. {a} trouxe os horários, sem acusar ninguém.
+Conferir o registro com quem pediu a demanda|O registro deixa de ser tratado como abandono. {a} recebe crédito pelo horário trabalhado.|a.respeito=6 a.satisfacao=5
+Deixar a divergência em aberto até confirmar tudo|Você evita um ajuste prematuro. {a} precisa esperar a conferência antes de ver o horário reconhecido.|a.estresse=3 a.simpatia=-2
+wdx_v2_prioridade_em_publico|tarde|media_estresse > 0.32 and projetos >= 2|prazo + t_temperamento - 0.69|t_empatia - 0.44|discorda:a:b|A urgência de quem fala mais alto|{a} mandou parar outra tarefa alegando urgência. {b} pergunta se o critério vale para todo mundo ou só para quem pediu primeiro.
+Recolocar a entrega que vence antes no topo|A prioridade fica verificável, e a equipe não precisa disputar no tom de voz.|G.progresso=3 a.humor=-2 b.respeito=5
+Dar um bloco curto a cada tarefa para destravar as duas|A equipe não finge que ambas cabem ao mesmo tempo; perde um pouco de foco na transição.|G.progresso=1 a.estresse=-3 b.estresse=-3 ab.amizade=2
