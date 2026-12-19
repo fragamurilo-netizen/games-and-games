@@ -25,13 +25,27 @@
  ],
  "comodos": {
   "k": {
-   "tipo": "cozinha_industrial"
+   "tipo": "cozinha_industrial",
+   "piso": "piso_industrial",
+   "parede": "tinta_off_white",
+   "barrado": {
+    "sup": "azulejo_branco",
+    "altura": 2.4
+   }
   },
   "e": {
-   "tipo": "estoque"
+   "tipo": "estoque",
+   "piso": "cimento_queimado",
+   "parede": "tinta_areia"
   },
   "b": {
-   "tipo": "banheiro"
+   "tipo": "banheiro",
+   "piso": "ceramica_bege",
+   "parede": "tinta_off_white",
+   "barrado": {
+    "sup": "azulejo_decorado",
+    "altura": 1.5
+   }
   },
   "s": {
    "tipo": "salao",

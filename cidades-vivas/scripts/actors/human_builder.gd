@@ -2,16 +2,15 @@ class_name HumanBuilder
 extends RefCounted
 ## Gera o corpo de uma pessoa: malha lisa com esqueleto de 60 ossos, a partir da aparência
 ## (altura, idade, sexo, corpo e rosto da `Anatomy`, pele, cabelo, barba e roupa).
-## O corpo (tronco, pescoço, braços e pernas) é uma superfície só, subdividida de uma gaiola
-## anatômica (`body/body_cage.gd`); cabeça, mãos, pés, cabelo e roupa se encaixam nela.
-## Roupas são regiões do próprio corpo com outro material e folga (a camiseta cai reta do
-## peito, a calça desce reta do joelho), com bainhas, golas e saias de verdade.
+## A pele do corpo inteiro vem da malha MakeHuman HM08. Um molde subdividido orienta
+## as medidas da pessoa e o caimento das roupas. Olhos, cabelo e acessórios são do jogo.
 ## Convenção: pés em y = 0, de frente para +Z, esquerda da pessoa = +X.
 
 const Bn = preload("res://scripts/actors/body/bones.gd")
 const Rig = preload("res://scripts/actors/body/rig.gd")
 const Cage = preload("res://scripts/actors/body/body_cage.gd")
 const MO = preload("res://scripts/actors/body/mesh_out.gd")
+const HM08 = preload("res://scripts/actors/body/hm08_skin.gd")
 const Head = preload("res://scripts/actors/body/head_mesh.gd")
 const Hair = preload("res://scripts/actors/body/hair_mesh.gd")
 const Wear = preload("res://scripts/actors/body/wear.gd")
@@ -226,8 +225,8 @@ static func finish(r: Dictionary) -> Dictionary:
 	return {"mesh": mesh, "skeleton": make_skeleton(r["j"]), "j": r["j"], "face": r.get("face", {})}
 
 
-## Só os vetores (pode rodar fora da thread principal). O corpo sai nu numa superfície; roupa,
-## calçado, cabelo e chapéu saem em outra (dupla face), cada peça com a sua casca.
+## Só os vetores (pode rodar fora da thread principal). A pele visível e os olhos ficam
+## numa superfície. Roupa, calçado, cabelo e chapéu saem em outra, de dupla face.
 static func build_arrays(p: Dictionary) -> Dictionary:
 	var j := proportions(p)
 	var g := Rig.joint_positions(j)
@@ -238,7 +237,7 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	var H: float = j["H"]
 	var ob := MO.new()
 	var ow := MO.new()
-	# --- corpo nu
+	# --- molde de ajuste das peças e da pele
 	var nude := Cage.surface(j, g, {"sutia": fit_d["bra"]})
 	var Vn: PackedVector3Array = nude["pos"]
 	ob.add_bulk(Vn, nude["nrm"], T["bones"], T["weights"], look["skin"], M_SKIN)
@@ -293,24 +292,21 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 			Wear.shell(ow, j, Vc, Nc, d_bot, lift_bot, look["bottom_style"])
 			Wear.mark_hidden(hidden, d_bot)
 		if not skirt_b.is_empty():
-			Wear.skirt(ow, j, g, Vc, float(bottom.get("cos", 2.35)), float(skirt_b.get("ate", 3.6)), float(skirt_b.get("roda", 0.1)), look["bottom_style"])
+			Wear.skirt(ow, j, g, Vc, float(bottom.get("cos", 2.35)), float(skirt_b.get("ate", 3.6)), float(skirt_b.get("roda", 0.1)), look["bottom_style"], hidden)
 		var skirt_t: Dictionary = top.get("saia", {})
 		if not skirt_t.is_empty():
-			Wear.skirt(ow, j, g, Vc, float(top.get("barra", 1.0)) + 0.75, float(skirt_t.get("ate", 3.6)), float(skirt_t.get("roda", 0.2)), look["top_style"])
+			Wear.skirt(ow, j, g, Vc, float(top.get("barra", 1.0)) + 0.75, float(skirt_t.get("ate", 3.6)), float(skirt_t.get("roda", 0.2)), look["top_style"], hidden)
 		if look["cinto"] and not bottom.is_empty():
 			Wear.belt(ow, j, Vc, Nc, float(bottom.get("cos", 1.85)), Color(0.07, 0.06, 0.055), look["coldre"])
-	ob.add_tris(Cage.tris(0, hidden, 1), Cage.tris(1, hidden, 1), Cage.tris(2, hidden, 1))
-	# --- cabeça, mãos e pés no corpo; cabelo, chapéu e calçado por cima
-	var head := Head.build(ob, j, look, Cage.row(Cage.FAM_T, 0, 12.0), Vn)
+	# --- molde da cabeça e peças externas. Só a HM08 gera triângulos da pele.
+	var head := Head.build(ob, j, look, Cage.row(Cage.FAM_T, 0, 12.0), Vn, true)
 	Hair.build(ow, head, j, look, Vn)
 	_hat(ow, j, look)
 	_glasses(ow, j, look)
 	look["shoe"] = fit_d["shoe"]
 	for s: int in [1, -1]:
-		Hand.build(ob, j, look, g, s, Cage.row(Cage.FAM_A, s, 8.0))
-		Foot.build(ob, ow, j, look, g, s, Cage.row(Cage.FAM_L, s, 8.0))
-	ob.normals_from_tris()
-	Head.weld_seam(ob, head)
+		Foot.build(ob, ow, j, look, g, s, Cage.row(Cage.FAM_L, s, 8.0), true)
+	ob = HM08.build(ob, j, look, head, all_joints(j), hidden)
 	ow.normals_from_tris()
 	var surfaces: Array = [{"arrays": ob.to_arrays(), "lods": {0.012 * H: ob.lod1, 0.03 * H: ob.lod2}, "wear": false}]
 	if ow.verts.size() > 0:
@@ -348,6 +344,7 @@ static func _look(p: Dictionary, j: Dictionary) -> Dictionary:
 	var skin := _c(p.get("pele", "#d9a582"))
 	var hair := _c(p.get("cabelo_cor", "#2b1d15"))
 	var lk := {
+		"freckles": float(p.get("sardas", 0.0)), "frame_color": p.get("cor_oculos", ""),
 		"skin": skin, "hair": hair, "hair_style": p.get("cabelo", "curto"), "beard": p.get("barba", "nenhuma"),
 		"shoe_col": _c(p.get("cor_calcado", "#1c1c1c")), "hat": p.get("chapeu", ""), "glasses": _glasses_of(p), "cinto": p.get("cinto", false),
 		"coldre": p.get("coldre", p.get("blusa", "") == "farda"), "chinelo": p.get("chinelo", false), "fem": j["fem"] > 0.5,
@@ -636,6 +633,8 @@ static func _glasses(o: MO, j: Dictionary, lk: Dictionary) -> void:
 	var q := Head.params(j)
 	var sun := kind == "sol"
 	var frame := Color(0.1, 0.1, 0.11) if sun else Color(0.22, 0.18, 0.14)
+	if lk.get("frame_color", "") != "":
+		frame = _c(lk["frame_color"])
 	var lens := Color(0.04, 0.045, 0.05) if sun else Color(0.72, 0.8, 0.86)
 	var hb := [[CABECA, 1.0]]
 	var hh: float = q["hh"]

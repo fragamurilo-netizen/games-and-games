@@ -16,6 +16,7 @@ extends RefCounted
 ## sai nítida de perto.
 
 const Bn = preload("res://scripts/actors/body/bones.gd")
+const MakeHuman = preload("res://scripts/actors/body/makehuman.gd")
 const MO = preload("res://scripts/actors/body/mesh_out.gd")
 
 const NC := 64          # colunas: as mesmas do anel do topo do pescoço
@@ -158,8 +159,8 @@ static func params(j: Dictionary) -> Dictionary:
 	q["eye_am"] = -al * (1.0 - 0.07 * maxf(pal, 0.0))
 	q["eye_bm"] = -3.0
 	q["eye_tilt"] = 5.5 + 6.0 * _gene(j, "olhos_incl") + 2.0 * maxf(pal, 0.0) + 1.5 * fdev
-	q["eye_hu"] = (17.0 + 3.0 * ot - 4.0 * maxf(pal, 0.0) + 1.5 * fdev) * lerpf(1.12, 1.0, mat) * (1.0 - 0.2 * old)
-	q["eye_hl"] = (18.5 + 2.0 * ot) * lerpf(1.05, 1.0, mat)
+	q["eye_hu"] = (15.0 + 3.0 * ot - 4.0 * maxf(pal, 0.0) + 1.5 * fdev) * lerpf(1.12, 1.0, mat) * (1.0 - 0.2 * old)
+	q["eye_hl"] = (14.0 + 2.0 * ot) * lerpf(1.05, 1.0, mat)
 	q["eye_crease"] = maxf(8.0 - 9.0 * maxf(pal, 0.0) + 3.0 * maxf(-pal, 0.0), 0.0) * (1.0 - 0.3 * old)
 	q["pal"] = pal
 	q["ear_h"] = 0.265 * (1.0 + 0.1 * _gene(j, "orelhas")) * (1.0 + 0.12 * old) * lerpf(0.78, 1.0, mat)
@@ -295,7 +296,7 @@ static func receding_of(j: Dictionary) -> float:
 ## Escreve a cabeça em `o`. `ring` = índices do anel do topo do pescoço (64, pela volta, de trás pela
 ## direita até a frente e de volta); `V` = posições do corpo. Devolve dados para o cabelo, os
 ## parâmetros de pintura do rosto (`face`) e a emenda com o pescoço (`seam`, para igualar as normais).
-static func build(o: MO, j: Dictionary, lk: Dictionary, ring: PackedInt32Array, V: PackedVector3Array) -> Dictionary:
+static func build(o: MO, j: Dictionary, lk: Dictionary, ring: PackedInt32Array, V: PackedVector3Array, driver_only := false) -> Dictionary:
 	var q := params(j)
 	var hh: float = q["hh"]
 	var nk: int = KEYS.size()
@@ -368,6 +369,7 @@ static func build(o: MO, j: Dictionary, lk: Dictionary, ring: PackedInt32Array, 
 	for i in K_MOUTH:
 		row_m += int((KEYS[i] as Array)[8])
 	var P := _sculpt(q, G, N, nr, row_m)
+	MakeHuman.face(P, j)
 	# daqui em diante em medida real (x e z já com a largura e o comprimento da pessoa)
 	var sx: float = q["sx"]
 	var sz: float = q["sz"]
@@ -383,6 +385,11 @@ static func build(o: MO, j: Dictionary, lk: Dictionary, ring: PackedInt32Array, 
 	for i in range(NC, n_all):
 		var pm := M[i]
 		P[i] = Vector3(pm.x / sx, pm.y, pm.z / sz)
+	if driver_only:
+		var org: Vector3 = q["origin"]
+		for pt in M:
+			o.verts.append(org + pt * hh)
+		return {"q": q, "grid": P, "rows": nr, "face": _face_params(q, j, lk)}
 	var N2 := _grid_normals(M, nr)
 	# --- vértices
 	var org: Vector3 = q["origin"]
@@ -1002,7 +1009,7 @@ static func _ear(o: MO, q: Dictionary, lk: Dictionary, s: int, P: PackedVector3A
 	var ew := eh * 0.56
 	var y_e := (float(q["y_br"]) + float(q["y_sn"])) * 0.5 - 0.015
 	var side := _side_x(P, nr, y_e)
-	var oc := Vector3((side - 0.014) * s, y_e, -0.035)
+	var oc := Vector3((side - 0.022) * s, y_e, -0.009)
 	var prot: float = q["ear_open"]
 	var tilt := deg_to_rad(14.0)
 	var nrm := Vector3(cos(prot) * s, 0, sin(prot))

@@ -507,6 +507,12 @@ static func _generate_interiors(r: Result) -> Dictionary:
 			"uso": gen.get("uso", "casa"), "classe": lot.get("classe", classes[seed % classes.size()]),
 			"clima": r.def.get("clima", "quente"), "regiao": r.def.get("regiao", "litoral"),
 			"fachada": base.get("fachada", {}), "id": "%s_%d" % [lot["predio"], li], "nome": lot.get("nome", base.get("nome", ""))}
+		# A fatia usa os mesmos acabamentos do bairro do mapa aberto.
+		if r.def.has("perfil"):
+			spec["perfil"] = r.def["perfil"]
+			spec["cidade"] = r.def["nome"]
+			spec["bairro"] = lot.get("bairro", r.def.get("bairro", ""))
+			spec["estilo"] = lot.get("estilo", r.def.get("estilo", ""))
 		if spec["uso"] == "apartamentos":
 			var pos: Array = lot.get("pos", [0, 0])
 			var dd := Vector2(float(pos[0]), float(pos[1])).distance_to(Vector2(float(spawn[0]), float(spawn[1])))

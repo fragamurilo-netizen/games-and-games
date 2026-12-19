@@ -93,6 +93,8 @@ static func problems(graph: Dictionary) -> PackedStringArray:
 
 
 static func speaker_for(quem: String) -> String:
+	if quem == "—" or quem.is_empty():
+		return "protagonista" if DB.characters.has("protagonista") else ""
 	if CAST.has(quem) and DB.characters.has(CAST[quem]):
 		return CAST[quem]
 	var token := quem.split(" ")[0]
@@ -100,4 +102,4 @@ static func speaker_for(quem: String) -> String:
 		var nome := String((DB.characters[id] as Dictionary).get("nome", ""))
 		if token != "" and token != "—" and nome.contains(token):
 			return String(id)
-	return "rosangela_bastos" if DB.characters.has("rosangela_bastos") else ""
+	return ""

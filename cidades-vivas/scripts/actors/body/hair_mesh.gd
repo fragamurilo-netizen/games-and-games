@@ -66,6 +66,13 @@ static func build(o: MO, head: Dictionary, j: Dictionary, lk: Dictionary, body_p
 			t_side *= 1.8
 			amp = 0.01
 			vol = maxf(vol, 0.3)
+	# O corte afro já prevê volume. Acumular o fator do fio crespo nesta
+	# espessura duplicava a largura da cabeça e afastava as laterais.
+	if style == "black":
+		t_top = float(st[0])
+		t_side = float(st[1]) * 0.86
+		amp = 0.028
+		vol = 0.58
 	if style in ["rabo", "coque", "trancas", "militar"]:
 		amp *= 0.3
 		vol = 0.0
@@ -128,7 +135,7 @@ static func build(o: MO, head: Dictionary, j: Dictionary, lk: Dictionary, body_p
 			var n := nrm[seg].lerp(nrm[seg + 1], tt).normalized()
 			var w_top := smoothstep(0.2, 0.75, fv)
 			var thick := 0.004 + lerpf(t_side, t_top, w_top) * smoothstep(0.03, 0.4, fv)
-			if flow != 1 and fringe_amt <= 0.0:
+			if flow != 1 and fringe_amt <= 0.0 and style != "black":
 				# na frente o cabelo curto sobe logo da raiz (penteado para cima), em vez de deitar na testa
 				thick += t_top * 0.75 * (1.0 - smoothstep(0.5, 1.0, th)) * smoothstep(0.0, 0.14, fv) * (1.0 - smoothstep(0.3, 0.75, fv))
 			if style == "topete":

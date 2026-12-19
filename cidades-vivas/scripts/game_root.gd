@@ -106,6 +106,10 @@ func _build() -> void:
 	var cid: String = DB.cfg("cidade_inicial", "porto_aurora")
 	await _stage("inicio", "cidade")
 	if staged:
+		# Os dados do estado não dependem da cidade, só as malhas finais dependem dela.
+		costa = CostaVerde.new()
+		world.add_child(costa)
+		costa.preload_data()
 		city = await CityBuilder.build_staged(DB.cities[cid], world, _frame)
 	else:
 		city = CityBuilder.build(DB.cities[cid], world)
@@ -113,12 +117,21 @@ func _build() -> void:
 		for d in b.doors:
 			doors.append(d)
 	await _stage("cidade", "mapa")
-	costa = CostaVerde.new()
-	world.add_child(costa)
+	if staged:
+		while not costa.data_ready():
+			await _frame()
+	else:
+		costa = CostaVerde.new()
+		world.add_child(costa)
 	var costa_ok := costa.setup(city.terrain, city.root)
 	await _stage("mapa", "celulas")
+	var start := city.spawn
 	if costa_ok:
-		costa.preload_around(city.spawn, 1)
+		start = _start_point()
+		if staged:
+			await costa.preload_around(start, 1, _frame)
+		else:
+			costa.preload_around(start, 1)
 		await _stage("celulas", "interiores")
 		interiors = InteriorStreamer.new()
 		world.add_child(interiors)
@@ -138,7 +151,10 @@ func _build() -> void:
 	traffic = Traffic.new()
 	traffic.name = "Transito"
 	world.add_child(traffic)
-	traffic.setup(city)
+	if staged:
+		await traffic.setup(city, _frame)
+	else:
+		traffic.setup(city)
 	await _stage("transito", "moradores")
 	sim = SimWorld.new()
 	sim.name = "Moradores"
@@ -162,7 +178,9 @@ func _build() -> void:
 		region_traffic = RegionTraffic.new()
 		add_child(region_traffic)
 		region_traffic.setup(self, region)
-		region.prime(city.spawn, 250.0)    # famílias de perto já prontas; o resto entra aos poucos
+		# A praça inicial pode ficar várias células longe da fatia. A tela de carregamento
+		# espera as famílias próximas enquanto a fila roda em pequenos lotes.
+		region.prime(start, 250.0 if start == city.spawn else 0.0)
 	life = LifeSystem.new()
 	add_child(life)
 	life.setup(self)
@@ -195,7 +213,12 @@ func _build() -> void:
 	player = Player.new()
 	world.add_child(player)
 	player.setup(self, _player_looks())
-	player.global_position = _start_point() + Vector3(0, 0.2, 0)
+	if costa and start != city.spawn:
+		var hit := world.get_world_3d().direct_space_state.intersect_ray(
+			PhysicsRayQueryParameters3D.create(start + Vector3(0, 40, 0), start - Vector3(0, 40, 0), 1))
+		if hit:
+			start.y = (hit["position"] as Vector3).y
+	player.global_position = start + Vector3(0, 0.2, 0)
 	camera.set_target(player)
 	horses = HorseHerds.new()
 	world.add_child(horses)
@@ -291,21 +314,14 @@ func _start_point() -> Vector3:
 			best = q
 	if best == Vector3.INF:
 		return city.spawn
-	costa.preload_around(best, 1)
 	best.y = costa.ground_height(best.x, best.z) + 0.5
-	var hit := world.get_world_3d().direct_space_state.intersect_ray(
-		PhysicsRayQueryParameters3D.create(best + Vector3(0, 40, 0), best - Vector3(0, 40, 0), 1))
-	if hit:
-		best.y = (hit["position"] as Vector3).y
 	return best
 
 
 func _player_looks() -> Dictionary:
 	var lk: Dictionary = DB.cfg("jogador.aparencia", {})
 	if lk.is_empty():
-		lk = {"sexo": "m", "idade": 31, "altura": 1.8, "peso": 0.42, "musculo": 0.58, "pele": "#c4865c",
-			"cabelo": "curto", "cabelo_cor": "#1a120e", "barba": "rala", "blusa": "camisa_curta", "cor_blusa": "#243044",
-			"calca": "calca_jeans", "cor_calca": "#2c3a4a", "cor_calcado": "#d8d4cc", "cinto": true}
+		lk = DB.characters["protagonista"]["aparencia"].duplicate(true)
 	return lk
 
 

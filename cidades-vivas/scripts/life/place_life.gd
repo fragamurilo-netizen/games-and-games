@@ -34,6 +34,8 @@ func arrive(p: Person, place: Dictionary, until: float) -> void:
 
 func tick(p: Person, dt: float) -> void:
 	var g: Dictionary = p.goal
+	if g.has("roda_ativa"):
+		return
 	g["t"] = float(g["t"]) - dt
 	if float(g["t"]) > 0.0:
 		return

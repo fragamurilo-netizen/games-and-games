@@ -27,6 +27,7 @@ var rng := RandomNumberGenerator.new()
 var focus := Vector3.ZERO
 var _last_min := -1.0
 var _cursor := 0
+var _need_phase := 0
 var _body_nicks: Dictionary = {}       # apelido de jeito -> quantas pessoas já têm
 var _waiting: Dictionary = {}          # uid do ponto -> Array[id]
 var life: Node                         # LifeSystem: quem decide como cada um reage (null nas ferramentas sem ele)
@@ -450,11 +451,16 @@ func _process(delta: float) -> void:
 	var now := Clock.minutes
 	var dm := clampf(now - _last_min, 0.0, 60.0)
 	_last_min = now
+	_need_phase = (_need_phase + 1) % 8
 	var mult := Clock.boost
 	for p: Person in people:
 		if p.state == Person.DEAD:
 			continue
-		_update_needs(p, dm)
+		# Fora da tela, distribuir a atualização sem perder os minutos decorridos.
+		p.need_minutes += dm
+		if p.on_screen or (p.id & 7) == _need_phase or p.need_minutes >= 0.5 or p.state == Person.IDLE or (p.state == Person.ACT and now >= p.act_until):
+			_update_needs(p, p.need_minutes)
+			p.need_minutes = 0.0
 		if p.line_t > 0.0:
 			p.line_t -= delta
 			if p.line_t <= 0.0:
@@ -492,13 +498,19 @@ func _update_needs(p: Person, dm: float) -> void:
 	var eff: Dictionary = {}
 	if p.state == Person.ACT:
 		eff = (DB.activities.get(p.goal.get("act", ""), {}) as Dictionary).get("efeitos", {})
-	for nd: Dictionary in DB.needs:
+	if p.decay.size() != DB.needs.size():
+		p.decay.clear()
+		for nd: Dictionary in DB.needs:
+			var base := float(nd["decai"])
+			for t in p.traits:
+				base *= float(((DB.traits.get(t, {}) as Dictionary).get("decai", {}) as Dictionary).get(nd["id"], 1.0))
+			p.decay.append(base)
+	for i in DB.needs.size():
+		var nd: Dictionary = DB.needs[i]
 		var k: String = nd["id"]
-		var rate := float(nd["decai"])
+		var rate := p.decay[i]
 		if sleeping:
 			rate *= float(nd.get("sono", 1.0))
-		for t in p.traits:
-			rate *= float(((DB.traits.get(t, {}) as Dictionary).get("decai", {}) as Dictionary).get(k, 1.0))
 		var v := float(p.needs[k]) - rate * dm / 60.0 + float(eff.get(k, 0.0)) * dm / 60.0
 		p.needs[k] = clampf(v, 0.0, 1.0)
 

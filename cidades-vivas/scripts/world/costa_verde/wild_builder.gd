@@ -46,6 +46,7 @@ static func build(c: WorldCell) -> void:
 				_paddock(c, s, r)
 			"marco":
 				LandmarkBuilder.build(c, s, r)
+	preload("res://scripts/world/costa_verde/shore_details.gd").build(c)
 
 
 static func _reserve(c: WorldCell, s: Dictionary) -> void:
@@ -661,3 +662,44 @@ static func scree(c: WorldCell) -> void:
 			var q := Vector3(x + r.randf_range(-4, 4), 0, z + r.randf_range(-4, 4))
 			q.y = c.grid_h(q.x, q.z) - 0.1
 			_rock(c, q, Vector3(0.6, 0.35, 0.5) * r.randf_range(0.6, 1.4), r.randf() * TAU, false)
+
+
+static func scatter(c: WorldCell, sp: String, x: float, z: float, scale_v: float, sink: float) -> void:
+	# A dispersão muda X/Z. No barranco ou na borda do talhão a altura e a reserva
+	# daquele ponto podem ser diferentes das que a amostra original encontrou.
+	if not c._occ_free(x, z) or c.data.flags_at(x, z) & WorldData.F_AGUA:
+		c.rng.randf()  # mantém o sorteio da orientação das plantas seguintes
+		return
+	var y := c.grid_h(x, z)
+	if y < c.data.sea_level + 0.15:
+		c.rng.randf()
+		return
+	c._plant(sp, Vector3(x, y - sink, z), scale_v)
+
+
+static func finish_plants(c: WorldCell) -> void:
+	# A grade deixa a busca local. O tronco e a copa saem juntos, inclusive nas
+	# cabeceiras das pontes. A lista de colisões também contém postes e placas.
+	if c._road_grid.is_empty() or c.trunks.is_empty():
+		return
+	var removed := {}
+	var keep: Array = []
+	for tk: Array in c.trunks:
+		var p: Vector3 = tk[0]
+		if c._road_hw_at(Vector2(p.x, p.z), -1, float(tk[1]) + 0.7, p.y) >= 0.0:
+			removed[p] = true
+		else:
+			keep.append(tk)
+	if removed.is_empty():
+		return
+	c.trunks = keep
+	for id: String in c.plants:
+		if c.veg.collision_radius(id) <= 0.0:
+			continue
+		var list: Array = c.plants[id]
+		var write := 0
+		for xf: Transform3D in list:
+			if not removed.has(xf.origin):
+				list[write] = xf
+				write += 1
+		list.resize(write)

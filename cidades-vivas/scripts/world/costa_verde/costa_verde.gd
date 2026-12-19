@@ -35,6 +35,10 @@ var cells: Dictionary = {}           # Vector2i -> Cell
 var _tasks: Dictionary = {}          # Vector2i -> id da tarefa
 var _done: Array = []                # [Vector2i, WorldCell, Dictionary multimesh]
 var _mutex := Mutex.new()
+var _stream_center := Vector2i(1 << 20, 0)
+var _stream_dirty := true
+var _data_task := -1
+var _initial_quality: Dictionary = {}
 var m_terrain: ShaderMaterial
 var m_road: ShaderMaterial
 var m_facade: ShaderMaterial
@@ -68,12 +72,35 @@ var _sign_nodes := {}
 var _sign_hidden := {}
 
 
+func preload_data() -> void:
+	# Só um WorldData isolado é escrito pela tarefa. O terreno da cidade, a árvore e os
+	# materiais só serão ligados em setup, na thread principal e depois da espera.
+	if _data_task < 0 and not data.ok:
+		_data_task = WorkerThreadPool.add_task(data.load_all, false, "dados_do_estado")
+
+
+func data_ready() -> bool:
+	return _data_task < 0 or WorkerThreadPool.is_task_completed(_data_task)
+
+
 func setup(pa_terrain: Terrain, city_root: Node3D) -> bool:
 	name = "CostaVerde"
 	var t0 := Time.get_ticks_msec()
-	if not data.load_all():
+	if _data_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_data_task)
+		_data_task = -1
+		if not data.ok:
+			return false
+	elif not data.load_all():
 		return false
 	data.pa_terrain = pa_terrain
+	# As primeiras nove células ficam prontas antes da cena de atmosfera. Elas também
+	# precisam respeitar a distância e a sombra das plantas escolhidas no menu.
+	if not Atmosphere.current:
+		var config: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/atmosphere.json"))
+		if config is Dictionary:
+			var level := str(DB.cfg("grafico.qualidade", config.get("qualidade_padrao", "alta")))
+			_initial_quality = config.get("qualidade", {}).get(level, {})
 	veg.load_defs()
 	veg.build_meshes()
 	# quem é hospital, delegacia, escola... antes da primeira célula (as threads só leem)
@@ -106,6 +133,13 @@ func _materials() -> void:
 	m_terrain.set_shader_parameter("district_kind_tex", _district_kinds())
 	m_road = ShaderMaterial.new()
 	m_road.shader = load("res://assets/shaders/road.gdshader")
+	RoadSurface.bind_asphalt(m_road)
+	const MAPS := {"gravel": "gravel_road", "paving": "concrete_pavement_02"}
+	for kind: String in MAPS:
+		var prefix: String = "res://assets/textures/vias/" + MAPS[kind]
+		m_road.set_shader_parameter(kind + "_base", load(prefix + "_diff_1k.jpg"))
+		m_road.set_shader_parameter(kind + "_normal", load(prefix + "_nor_gl_1k.jpg"))
+		m_road.set_shader_parameter(kind + "_rough", load(prefix + "_rough_1k.jpg"))
 	m_facade = ShaderMaterial.new()
 	m_facade.shader = load("res://assets/shaders/facade.gdshader")
 	var tm := StandardMaterial3D.new()
@@ -140,6 +174,10 @@ func _water_mat(kind: String, flow := 0.0) -> ShaderMaterial:
 		m.set_shader_parameter("murk", float(WATER_MURK.get(kind, 0.2)))
 		m.set_shader_parameter("still", 1.0)
 		m.set_shader_parameter("flow", flow)
+		if flow > 0.0:
+			# O mar já cobre a foz. Desenha a correnteza depois dele para a
+			# transparência revelar a água da praia ao longo das margens.
+			m.render_priority = 1
 	return m
 
 
@@ -264,8 +302,11 @@ func _rivers() -> void:
 				var hw := float(p[3]) * 0.5 + 1.5
 				var y := maxf(float(p[2]), data.sea_level + 0.04) + 0.02
 				var c := Vector3(float(p[0]), y, float(p[1]))
-				g.vert(c - nrm * hw, Vector3.UP, Color.WHITE, Vector2(-hw, arcs[i]), Vector2.ZERO)
-				g.vert(c + nrm * hw, Vector3.UP, Color.WHITE, Vector2(hw, arcs[i]), Vector2.ZERO)
+				# Quando o rio chega ao nível do mar a lâmina da praia assume
+				# a superfície. Evita uma faixa retangular sobre a arrebentação.
+				var bank := Vector2(hw, clampf((float(p[2]) - data.sea_level) / 0.65, 0.0, 1.0))
+				g.vert(c - nrm * hw, Vector3.UP, Color.WHITE, Vector2(-hw, arcs[i]), bank)
+				g.vert(c + nrm * hw, Vector3.UP, Color.WHITE, Vector2(hw, arcs[i]), bank)
 			for k in end - start:
 				var q := k * 2
 				g.idx.append_array([q, q + 2, q + 1, q + 1, q + 2, q + 3])
@@ -320,24 +361,31 @@ static func cell_of(p: Vector3) -> Vector2i:
 	return Vector2i(int(floor(p.x / WorldData.CELL)), int(floor(p.z / WorldData.CELL)))
 
 
-func preload_around(p: Vector3, radius := 1) -> void:
-	## Monta já (sem thread) as células em volta de p; usado no começo e no teletransporte.
-	## Se a célula já está na fila da thread, espera e monta agora: senão o jogador cai no vazio.
+## Prepara em paralelo as células de chegada. No teleporte a chamada só volta quando o
+## chão e a colisão estão na árvore. Na abertura pode desenhar a tela entre as montagens.
+func preload_around(p: Vector3, radius := 1, frame := Callable()) -> void:
 	focus = p
+	# Teleportes e prévias locais precisam da água mesmo antes do primeiro quadro.
+	_center_ocean()
+	_stream_dirty = true
 	var c0 := cell_of(p)
+	var pending: Array[Vector2i] = []
 	for dz in range(-radius, radius + 1):
 		for dx in range(-radius, radius + 1):
 			var k := c0 + Vector2i(dx, dz)
 			if cells.has(k):
 				continue
-			if _tasks.has(k):
-				_claim_cell(k)
-				continue
-			var t := Time.get_ticks_usec()
-			var wc := WorldCell.build(data, veg, k.x, k.y)
-			var mm := _multimesh_buffers(wc)
-			stats["ms_build"] += (Time.get_ticks_usec() - t) / 1000.0
-			_instantiate(k, wc, mm)
+			if not _tasks.has(k):
+				_tasks[k] = WorkerThreadPool.add_task(_build_task.bind(k), true, "celula_de_chegada")
+			pending.append(k)
+			if pending.size() >= MAX_TASKS:
+				_claim_cell(pending.pop_front())
+				if frame.is_valid():
+					await frame.call()
+	for k: Vector2i in pending:
+		_claim_cell(k)
+		if frame.is_valid():
+			await frame.call()
 	_update_far_hole(c0)
 
 
@@ -364,11 +412,20 @@ func _claim_cell(k: Vector2i) -> void:
 		_instantiate(k, found[1], found[2])
 
 
+func _center_ocean() -> void:
+	ocean.global_position = Vector3(snappedf(focus.x, 50.0), data.sea_level, snappedf(focus.z, 50.0))
+
+
 func _process(_delta: float) -> void:
 	if not ready_ok:
 		return
-	ocean.global_position = Vector3(snappedf(focus.x, 50.0), data.sea_level, snappedf(focus.z, 50.0))
+	_center_ocean()
 	var c0 := cell_of(focus)
+	if not _stream_dirty and _tasks.is_empty() and c0 == _stream_center:
+		return
+	var moved := c0 != _stream_center or _stream_dirty
+	_stream_center = c0
+	_stream_dirty = false
 	# 1) pede as que faltam (mais perto primeiro)
 	if _tasks.size() < MAX_TASKS:
 		var want: Array = []
@@ -394,11 +451,13 @@ func _process(_delta: float) -> void:
 		_tasks.erase(k)
 		if absi(k.x - c0.x) <= R_KEEP and absi(k.y - c0.y) <= R_KEEP and not cells.has(k):
 			_instantiate(k, item[1], item[2])
-	# 3) solta as longe
-	for k: Vector2i in cells.keys():
-		if absi(k.x - c0.x) > R_KEEP or absi(k.y - c0.y) > R_KEEP:
-			_free_cell(k)
-	_update_far_hole(c0)
+	# 3) solta as longe e atualiza o recorte apenas quando o conjunto muda
+	if moved:
+		for k: Vector2i in cells.keys():
+			if absi(k.x - c0.x) > R_KEEP or absi(k.y - c0.y) > R_KEEP:
+				_free_cell(k)
+	if moved or not item.is_empty():
+		_update_far_hole(c0)
 
 
 func _pole_mesh(obj: String) -> Mesh:
@@ -495,7 +554,6 @@ func _instantiate(k: Vector2i, wc: WorldCell, mm: Dictionary) -> void:
 	c.key = k
 	c.root = Node3D.new()
 	c.root.name = "celula_%d_%d" % [k.x, k.y]
-	add_child(c.root)
 	# relevo
 	var tr: Dictionary = wc.terrain
 	if not (tr["i"] as PackedInt32Array).is_empty():
@@ -526,8 +584,8 @@ func _instantiate(k: Vector2i, wc: WorldCell, mm: Dictionary) -> void:
 			(_sign_nodes[bid] as Array).append(lbl)
 			lbl.visible = not _sign_hidden.has(bid)
 	# plantas
-	var plants_far := float(Atmosphere.current.q("plantas_distancia", 0.0)) if Atmosphere.current else 0.0
-	var plants_shadow := bool(Atmosphere.current.q("plantas_sombra", true)) if Atmosphere.current else true
+	var plants_far := float(Atmosphere.current.q("plantas_distancia", 0.0) if Atmosphere.current else _initial_quality.get("plantas_distancia", 0.0))
+	var plants_shadow := bool(Atmosphere.current.q("plantas_sombra", true) if Atmosphere.current else _initial_quality.get("plantas_sombra", true))
 	for sp: String in mm:
 		var mesh: Mesh
 		if sp == "__postes":
@@ -554,11 +612,20 @@ func _instantiate(k: Vector2i, wc: WorldCell, mm: Dictionary) -> void:
 			mmi.multimesh = m
 			if sp in NO_SHADOW or sp == "__brilho":
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			if not sp.begins_with("__"):
-				# qualidade baixa/média: planta some de longe e (na baixa) não faz sombra
+			if sp.begins_with("__"):
+				# Um lote de postes pode cobrir 250 m. Mantém margem para quem está na borda.
+				mmi.visibility_range_end = 550.0
+				mmi.visibility_range_end_margin = 25.0
+			else:
+				# Qualidade baixa/média: planta some de longe e (na baixa) não faz sombra.
 				if not plants_shadow:
 					mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				if plants_far > 0.0:
+				if sp in NO_SHADOW:
+					# Bloco de 125 m de vegetação rasteira. Mesmo no zoom máximo, preserva
+					# toda a faixa próxima sem desenhar tufo por tufo até o horizonte.
+					mmi.visibility_range_end = minf(320.0, plants_far) if plants_far > 0.0 else 320.0
+					mmi.visibility_range_end_margin = 20.0
+				elif plants_far > 0.0:
 					mmi.visibility_range_end = plants_far
 					mmi.visibility_range_end_margin = 30.0
 					mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
@@ -606,6 +673,9 @@ func _instantiate(k: Vector2i, wc: WorldCell, mm: Dictionary) -> void:
 		holder.shape_owner_add_shape(oid, it[0])
 		in_holder += 1
 	c.lights = wc.lights
+	# Entra na árvore já com os corpos completos. O motor de física não precisa
+	# reconstruir cada composto a cada caixa ou tronco acrescentado.
+	add_child(c.root)
 	cells[k] = c
 	stats["cells"] += 1
 	stats["ms_inst"] += (Time.get_ticks_usec() - t0) / 1000.0
@@ -765,7 +835,17 @@ func hide_sign(bid: int, hidden: bool) -> void:
 			(lbl as Label3D).visible = not hidden
 
 
+func _notification(what: int) -> void:
+	# WorldData e Wilds são RefCounted e se apontam. Após _exit_tree todas as tarefas
+	# terminaram. Ao liberar o mapa, rompe o ciclo para não reter o mundo da partida anterior.
+	if what == NOTIFICATION_PREDELETE and data and data.wilds:
+		data.wilds.data = null
+
+
 func _exit_tree() -> void:
+	if _data_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_data_task)
+		_data_task = -1
 	for k in _tasks:
 		WorkerThreadPool.wait_for_task_completion(_tasks[k])
 	_tasks.clear()
@@ -776,7 +856,12 @@ func _exit_tree() -> void:
 func lights_near(p: Vector3, radius: float) -> Array:
 	var out: Array = []
 	var r2 := radius * radius
-	for c: Cell in cells.values():
+	var center := cell_of(p)
+	var reach := ceili(radius / WorldData.CELL) + 1
+	for k: Vector2i in cells:
+		if absi(k.x - center.x) > reach or absi(k.y - center.y) > reach:
+			continue
+		var c: Cell = cells[k]
 		for l: Vector3 in c.lights:
 			if Vector2(l.x - p.x, l.z - p.z).length_squared() < r2:
 				out.append(l)

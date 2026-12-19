@@ -62,6 +62,9 @@ var _bolt_t := 0.0
 var _flash_seq: Array = []
 var _next_strike := 8.0
 var _slow_t := 0.0
+var _sky_sun := Vector3.ZERO
+var _sky_flash := 0.0
+var _cloud_ambient := Vector3.ZERO
 var _lut_key := Vector4(-9, -9, -9, -9)
 var _lut_t := 0.0
 var _last_real := 0.0
@@ -163,15 +166,17 @@ func _apply_quality() -> void:
 	env.ssr_depth_tolerance = 0.4
 	# oclusão de ambiente mais firme perto (pé no chão, quina, embaixo do carro)
 	env.ssao_enabled = bool(q("ssao", true))
-	env.ssao_radius = 1.1
+	# Na isométrica a lente fica a 90 m do foco, mesmo no zoom mais próximo.
+	# Oclusão curta junto ao chão ancora bancos, paredes e os pés do personagem.
+	env.ssao_radius = 0.82
 	env.ssao_intensity = float(q("ssao_forca", 1.35))
 	env.ssao_power = 1.4
 	env.ssao_detail = float(q("ssao_detalhe", 0.28))
 	env.ssao_horizon = 0.06
 	env.ssao_sharpness = 0.98
-	env.ssao_light_affect = 0.2
+	env.ssao_light_affect = 0.28
 	env.ssao_ao_channel_affect = 0.4
-	RenderingServer.environment_set_ssao_quality(int(q("ssao_qualidade", RenderingServer.ENV_SSAO_QUALITY_HIGH)), true, 0.5, 2, 50.0, 300.0)
+	RenderingServer.environment_set_ssao_quality(int(q("ssao_qualidade", RenderingServer.ENV_SSAO_QUALITY_HIGH)), true, 0.5, 2, 115.0, 300.0)
 	env.ssil_enabled = bool(q("ssil", true)) and bool(DB.cfg("grafico.ssil", true))
 	env.ssil_radius = 5.0
 	env.ssil_intensity = 1.0
@@ -431,12 +436,20 @@ func update(h: float) -> void:
 	sun_trans = transmittance(sun_dir, haze) if sh > -0.1 else Vector3.ZERO
 	_update_lights(rain)
 	_slow_t -= dt
-	if _slow_t <= 0.0 or dt == 0.0:
+	# Mudança de hora, teleporte e aceleração do relógio não podem deixar o céu atrasado.
+	var refresh := _slow_t <= 0.0 or sun_dir.distance_squared_to(_sky_sun) > 0.000025
+	if refresh:
 		_slow_t = 0.25
+		_sky_sun = sun_dir
 		_update_horizon()
 	_update_rainbow(rain, dt)
 	_update_lightning(dt)
-	_update_sky_uniforms()
+	# Mexer em qualquer parâmetro do céu invalida o mapa de reflexos inteiro. Na
+	# isométrica o céu só entra na luz ambiente e nos reflexos, salvo num clarão.
+	var cam := _cam()
+	if refresh or flash != _sky_flash or (cam and cam.projection == Camera3D.PROJECTION_PERSPECTIVE):
+		_sky_flash = flash
+		_update_sky_uniforms()
 	_update_fog(rain, fogw)
 	_update_exposure()
 	_update_cloud_shadows()
@@ -465,7 +478,8 @@ func _update_lights(rain: float) -> void:
 		sun.look_at_from_position(Vector3.ZERO, dir, Vector3.UP if absf(dir.y) < 0.99 else Vector3.FORWARD)
 		var tr := sun_trans
 		var mx := maxf(maxf(tr.x, tr.y), maxf(tr.z, 0.0001))
-		sun.light_color = Color(tr.x / mx, tr.y / mx, tr.z / mx)
+		# A transmitância já é linear. O Godot recebe a cor da luz em sRGB.
+		sun.light_color = Color(tr.x / mx, tr.y / mx, tr.z / mx).linear_to_srgb()
 		var lum := tr.x * 0.2126 + tr.y * 0.7152 + tr.z * 0.0722
 		var e := float(cfg.get("sol_forca", 2.6)) * pow(lum, 0.55) * smoothstep(-0.04, 0.06, sh)
 		e *= 1.0 - 0.82 * overcast - 0.1 * rain
@@ -529,6 +543,7 @@ func _update_horizon() -> void:
 		acc += scatter(Vector3(cos(a), 0.04, sin(a)).normalized(), sun_dir, haze)
 	acc = acc / 4.0 * se
 	var zen := scatter(Vector3.UP, sun_dir, haze) * se
+	_cloud_ambient = zen * 1.4 + Vector3(0.002, 0.003, 0.006) * night
 	var nightc := Vector3(0.012, 0.018, 0.034) + Vector3(0.05, 0.03, 0.015) * light_pollution
 	acc += nightc * night
 	zen += nightc * 0.6 * night
@@ -543,6 +558,9 @@ func _update_horizon() -> void:
 
 func _update_sky_uniforms() -> void:
 	mat.set_shader_parameter("sun_dir", sun_dir)
+	mat.set_shader_parameter("direct_sun", sun_trans)
+	mat.set_shader_parameter("cloud_ambient", _cloud_ambient)
+	mat.set_shader_parameter("twinkle_time", _last_real)
 	mat.set_shader_parameter("moon_dir", moon_dir)
 	mat.set_shader_parameter("sun_energy", float(cfg.get("ceu_energia", 22.0)))
 	mat.set_shader_parameter("haze", haze)
@@ -808,14 +826,15 @@ static func grade(c: Vector3, k: Vector4) -> Vector3:
 	var over := k.w
 	var lum := c.dot(Vector3(0.2126, 0.7152, 0.0722))
 	# saturação
-	var sat := 1.06 - 0.16 * over - 0.18 * nt + 0.08 * golden
+	var sat := 1.04 - 0.12 * over - 0.16 * nt + 0.06 * golden
 	c = Vector3(lum, lum, lum).lerp(c, sat)
 	# lift / gain por momento
-	var lift := Vector3(-0.004, 0.0, 0.012) * (1.0 - over) + Vector3(0.0, 0.006, 0.02) * nt + Vector3(0.006, 0.0, 0.02) * blue
+	# Sombras abertas no azul, mantendo branco neutro em reboco, placas e pintura.
+	var lift := Vector3(0.007, 0.013, 0.024) * (1.0 - lum) * (1.0 - over) + Vector3(0.0, 0.006, 0.02) * nt + Vector3(0.006, 0.0, 0.02) * blue
 	var gain := Vector3(1.0, 1.0, 1.0) + Vector3(0.06, 0.015, -0.07) * golden + Vector3(-0.05, -0.01, 0.07) * blue + Vector3(-0.06, -0.01, 0.06) * nt + Vector3(-0.02, 0.0, 0.03) * over
 	c = lift + c * gain
 	# curva em S (contraste) que preserva o meio
-	var con := 1.07 - 0.08 * over + 0.03 * golden
+	var con := 1.08 - 0.075 * over + 0.02 * golden
 	c = Vector3(_s(c.x, con), _s(c.y, con), _s(c.z, con))
 	return c.clamp(Vector3.ZERO, Vector3.ONE)
 

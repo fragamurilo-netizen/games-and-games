@@ -1,6 +1,9 @@
 {
  "id": "porto_aurora",
  "nome": "Porto Aurora",
+ "perfil": "porto_aurora",
+ "bairro": "Orla da Aurora",
+ "estilo": "orla_alta",
  "ordem": 1,
  "_sobre": "Cidade litorânea inspirada nas orlas de Santos e do Rio: avenida beira-mar com canteiro de palmeiras, calçadão de pedra portuguesa, grade de quarteirões entre dois morros, farol no costão.",
  "spawn_jogador": [

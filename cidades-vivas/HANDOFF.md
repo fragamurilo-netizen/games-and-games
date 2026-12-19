@@ -3,7 +3,43 @@
 Prompt para o próximo agente. Leia tudo antes de começar. Responda à Marcia sempre em
 português do Brasil.
 
-## Gráfico no PC da dona (RTX 3060)
+## Revisão de 19/12/2026 · Costa Verde e personagens
+
+Base do trabalho em `01615da`. Os materiais de rua são compartilhados entre a área inicial de Porto Aurora e o mapa gerado. O asfalto usa coordenadas do mundo. O eixo e as faixas usam a distância acumulada e as tangentes nas divisas. As ligações novas mantêm 7.819 encontros, incluindo 7.743 em T. Existem também becos e acessos com fim livre. Em caso de dúvida, confira o relevo, a ponte e as construções antes de prolongar uma rua.
+
+- Para atualizar ligações, tangentes e a imagem do mapa após mudar as vias, rode `python3 tools/world/ligar_pontas.py` e depois `python3 tools/world/bake_world.py --so-mapa`. Versione `ligacoes.json`, `trechos.dat` e `mapa.dat` juntos.
+- Para conferir o visual de um ponto com tela, use `--tool=preview_world --local --out=/tmp/cv --ponto=centro:948:-966:65:45:13.5 --ponto=rodovia:3048:-18004:59:25:14`. Sem `--local` também roda a carga contínua da vizinhança. A prévia monta o cenário sem os moradores e o tráfego da partida.
+- A arquitetura local fica em `data/world/cidades/` e `scripts/world/costa_verde/cities/`. O gerador aplica acabamentos por bairro. Blocos estreitos compridos agora admitem interiores. A lista de camas usa os móveis colocados na planta.
+- `HumanBuilder` usa a malha HM08 do MakeHuman, com roupas, cabelo e materiais do jogo. A procedência e a preparação dos recursos estão em `docs/ESTILO.md`. Para recriar as ilustrações de diálogo, use `node tools/content/retratos.cjs` com `sharp` instalado.
+- O menu permite escolher a qualidade gráfica. As anotações do celular duram a partida atual.
+- Em Godot 4.7.2, rode `godot --headless --path . --import` e depois `godot --headless --path . -- --tool=NOME`. Para o mapa use `rede_test`, `estradas_test`, `rodovias_test`, `obstaculos_test`, `bridge_test`, `cidades_test`, `blocos_test`, `detalhes_test` e `natureza_test`. Para os moradores use `check_makehuman`, `elenco_test`, `family_queue_test`, `passos_test`, `rodas_test` e `region_test`.
+
+### Verificação de vias
+
+A verificação de rede percorreu 43.721 trechos ativos e 30.207 emendas. A revisão das rodovias comparou a superfície da pista com o relevo interpolado em 227.689 pontos dos 528 trechos. A amostragem inclui as bordas nas curvas e os acessos às pontes. Os 272 segmentos internos de túneis ficam fora da comparação com o terreno externo. A saída da rampa da Rodovia dos Tropeiros, onde o perfil seguinte erguia um platô sobre o asfalto, faz parte desse percurso.
+
+O ensaio separado de ruas e calçadas cobre 68 células. Encontrou 89 pontas livres em 620 amostradas, inclusive fins de rua e becos. A inspeção visual cobre pontos das cinco cidades, da mata, da rodovia e do litoral. Ainda vale procurar irregularidades fora dos pontos de amostra e na passagem por portais de túneis.
+
+### Desempenho da simulação
+
+Amostra de CPU em Linux, quatro núcleos disponíveis, Godot 4.7.2 sem renderização e 38 interiores em cache. Cada versão rodou sozinha, com `--tool=perf_test --quadros=240 --etapas`. O teste mede 235 quadros por fase e ignora os cinco iniciais. As duas execuções terminaram com 5.985 moradores ativos. Como o relógio acompanha o tempo real, a cena final tinha 19 moradores próximos na base e zero na revisão. Interprete os valores como o custo da sequência completa. Falta verificar FPS com GPU no Windows.
+
+| Etapa | 01615da | Revisão |
+|---|---:|---:|
+| Abertura | 18,45 s | 18,41 s |
+| Maior intervalo sem desenhar na abertura | 3,38 s | 1,34 s |
+| Média no início | 105,2 ms | 17,3 ms |
+| Média em deslocamento | 81,1 ms | 16,0 ms |
+| Percentil 95 em deslocamento | 148,0 ms | 29,6 ms |
+| Média após o deslocamento | 71,8 ms | 16,3 ms |
+
+Para repetir a medição com mais pedestres, rode `godot --headless --fixed-fps 60 --path . -- --tool=perf_test --hora=8 --quadros=240 --etapas`. A opção de hora avança o relógio do jogo antes da primeira amostra. `--fixed-fps` controla o passo da simulação. Cada quadro é cronometrado pelo tempo real que leva para processar.
+
+Nesse segundo ensaio, com as duas cópias avançadas até 8h, a média no percurso passou de 40,8 para 19,1 ms e o percentil 95 de 61,3 para 35,0 ms. Havia, respectivamente, 20 e 18 moradores próximos ao fim. Outras verificações breves ocorreram em paralelo nas duas execuções. Os resultados variam com a carga da máquina e o número de personagens visíveis. No teste separado `region_test`, a cena chegou a 35 corpos próximos às 21h.
+
+A tela de carregamento pausa o desenho 3D enquanto o cenário está totalmente coberto. Ela restaura o estado anterior antes da transição e também se sair da árvore durante a carga.
+
+## Histórico · Gráfico no PC da dona (RTX 3060)
 
 O padrão "alta" estava com grão de filme, nitidez que realçava o ruído, SSIL, névoa volumétrica em resolução baixa, SSR de 48 passos, sombra 8192 em 4 cascatas e MSAA 2x. Isso granulava a imagem e comia o quadro.
 

@@ -19,6 +19,7 @@ var pos := PackedVector3Array()          # posição (com altura) de cada nó
 var edge_cls: Dictionary = {}            # Vector2i(menor, maior) -> classe
 var edge_hw: Dictionary = {}             # Vector2i(menor, maior) -> meia largura
 var _key: Dictionary = {}                # Vector2i encaixado -> nó
+var _levels: Dictionary = {}             # nós do mesmo XZ em outro nível
 var _bucket: Dictionary = {}             # Vector2i do balde -> PackedInt32Array de nós
 var car_nodes := PackedInt32Array()      # nós que têm pelo menos uma ligação de carro
 var car_len := 0.0
@@ -29,8 +30,9 @@ var bounds := Rect2()
 ## cruzamento fica reto e comprido o bastante para ter linha de retenção e curva de conversão.
 const JUNCTION_CLEAR := 13.0
 const SEG_BUCKET := 24.0
-## Ponta de rua que para a até isto da borda de outra via é ligada a ela (cruzamento em T).
-const T_SNAP := 5.0
+## Tolerância da junta entre dois leitos. Uma ponta em terra não autoriza um
+## atalho de carro através de canteiro, calçada ou muro.
+const T_SNAP := 0.15
 
 func build(data: WorldData, c0: Vector2i, c1: Vector2i, exclude: Rect2) -> void:
 	bounds = Rect2(Vector2(c0) * WorldData.CELL, Vector2(c1 - c0 + Vector2i.ONE) * WorldData.CELL)
@@ -141,8 +143,12 @@ func build(data: WorldData, c0: Vector2i, c1: Vector2i, exclude: Rect2) -> void:
 						if d < best_d and d <= float(o["hw"]) + T_SNAP and absf(q.y - e.y) < 2.5:
 							best_d = d
 							best = [int(sg[0]), int(sg[1]), t, q]
-			if best.is_empty() or best_d < 0.4:
-				continue                     # 0 = emenda de dois pedaços da mesma rua (já encaixa)
+			if best.is_empty():
+				continue
+			# Um T assado e arredondado a milímetros pode parar antes do eixo.
+			# Mesmo a menos de 40 cm é preciso partir o trecho que o recebe.
+			if best_d < 0.001 and (best[2] == 0.0 or best[2] == 1.0):
+				continue
 			(runs[int(best[0])]["ins"] as Array).append([int(best[1]), float(best[2]), best[3]])
 			tees.append([e, best[3], int(run["cls"]), float(run["hw"])])
 	# 4) nós e ligações, via por via, na ordem (vértices originais + cruzamentos)
@@ -210,10 +216,20 @@ func build(data: WorldData, c0: Vector2i, c1: Vector2i, exclude: Rect2) -> void:
 func _node(p: Vector3) -> int:
 	var k := Vector2i(roundi(p.x / SNAP), roundi(p.z / SNAP))
 	if _key.has(k):
-		return _key[k]
+		var first: int = _key[k]
+		if absf(pos[first].y - p.y) <= 2.5:
+			return first
+		for other: int in _levels.get(k, []):
+			if absf(pos[other].y - p.y) <= 2.5:
+				return other
 	var n := pos.size()
 	pos.append(p)
-	_key[k] = n
+	if _key.has(k):
+		if not _levels.has(k):
+			_levels[k] = []
+		_levels[k].append(n)
+	else:
+		_key[k] = n
 	astar.add_point(n, Vector2(p.x, p.z))
 	foot.add_point(n, Vector2(p.x, p.z))
 	var b := Vector2i(floori(p.x / BUCKET), floori(p.z / BUCKET))

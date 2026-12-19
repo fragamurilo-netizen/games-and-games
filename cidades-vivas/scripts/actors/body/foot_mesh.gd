@@ -189,7 +189,7 @@ static func _toe_ring(fr: Dictionary) -> Array:
 
 
 ## Pé no corpo (`ob`) e calçado na roupa (`ow`). `ankle` = Cage.row(FAM_L, s, 8.0).
-static func build(ob: MO, ow: MO, j: Dictionary, lk: Dictionary, g: Array, s: int, ankle: PackedInt32Array) -> void:
+static func build(ob: MO, ow: MO, j: Dictionary, lk: Dictionary, g: Array, s: int, ankle: PackedInt32Array, shoe_only := false) -> void:
 	if ankle.size() != KC:
 		return
 	var fr := frame(j, g, s)
@@ -210,6 +210,10 @@ static func build(ob: MO, ow: MO, j: Dictionary, lk: Dictionary, g: Array, s: in
 	var aloc: Array = []
 	for i: int in ring:
 		aloc.append(_loc(fr, ob.verts[i]))
+	if shoe_only:
+		if form != "descalco":
+			_shoe(ow, fr, aloc, shoe, form, lk, pb, tb, shin, s)
+		return
 	var grid := _grid(fr, aloc, 0.0, 0.0)
 	# --- pé nu
 	var rows: Array = [ring]

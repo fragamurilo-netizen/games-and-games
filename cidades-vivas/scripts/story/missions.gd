@@ -19,12 +19,16 @@ var stage := "ir"                 # ir, falar, escolha, feita
 var done: Array[int] = []
 var choices: Dictionary = {}      # id da missão -> id da opção
 var final_id := ""
+var _actor: Node3D
+var _nodes: Dictionary = {}
+const ACTOR := preload("res://scripts/story/story_actor.gd")
 
 
 func setup(g: Node) -> void:
 	game = g
 	by_id.clear()
 	order.clear()
+	_nodes = DialogueGraph.build()["nodes"]
 	for row in DB.story.get("missoes", []):
 		var id := int(row["id"])
 		by_id[id] = row
@@ -37,11 +41,10 @@ func setup(g: Node) -> void:
 func start(id: int) -> void:
 	if not by_id.has(id):
 		return
+	_clear_encounter()
 	current_id = id
 	var row: Dictionary = by_id[id]
-	stage = "escolha" if row.get("escolha", false) else "ir"
-	if row.get("escolha", false):
-		stage = "ir"
+	stage = "ir"
 	_mark()
 	if game and game.hud:
 		game.hud.toast("Missão %d · %s" % [id, row["nome"]], "missao")
@@ -70,22 +73,54 @@ func marker() -> Vector3:
 func _process(_delta: float) -> void:
 	if game == null or game.player == null or current_id == 0 or stage == "feita":
 		return
-	if stage == "ir" and game.player.global_position.distance_to(marker()) < 28.0:
+	# O marcador é uma coordenada do mapa. Nas serras o chão fica centenas de metros acima do mar.
+	var delta: Vector3 = game.player.global_position - marker()
+	var distance_sq := delta.x * delta.x + delta.z * delta.z
+	if stage == "ir" and distance_sq < 28.0 * 28.0:
 		stage = "escolha" if current().get("escolha", false) else "falar"
 		if game.hud:
-			var msg := "Escolha no celular." if stage == "escolha" else "E  Falar com %s" % String(current().get("quem", "alguém"))
-			game.hud.toast(msg, "missao")
-			_show_line()
+			var who := String(current().get("quem", ""))
+			var msg := "E  Continuar" if who == "—" else "E  Falar com %s" % who
+			game.hud.toast("Escolha no celular." if stage == "escolha" else msg, "missao")
+			if stage == "escolha":
+				_show_line()
+	if stage == "ir":
+		return
+	if distance_sq > 48.0 * 48.0:
+		if _actor != null or stage == "falar":
+			_clear_encounter()
+		if stage == "falar":
+			stage = "ir"
+		return
+	if _actor == null and distance_sq < 28.0 * 28.0 and game.hud:
+		var node: Dictionary = _nodes.get("m%d" % current_id, {})
+		var speaker := String(node.get("speaker", ""))
+		if speaker == "" or speaker == "protagonista":
+			return
+		var looks: Dictionary = DB.characters.get(speaker, {}).get("aparencia", {})
+		if not looks.is_empty():
+			var actor := ACTOR.new()
+			actor.setup(game.player, game.hud.dialogue, speaker, looks)
+			add_child(actor)
+			_actor = actor
+
+
+func _clear_encounter() -> void:
+	if is_instance_valid(_actor):
+		_actor.queue_free()
+	_actor = null
+	if game and game.hud and game.hud.dialogue and game.hud.dialogue.finished.is_connected(_after_line):
+		game.hud.dialogue.finished.disconnect(_after_line)
 
 
 func talk() -> String:
 	if stage != "falar":
 		return ""
-	var node: Dictionary = DialogueGraph.build().get("nodes", {}).get("m%d" % current_id, {})
+	var node: Dictionary = _nodes.get("m%d" % current_id, {})
 	var line := String(node.get("line", current().get("resumo", "")))
 	if not _show_line():
 		_finish("")
-	else:
+	elif not game.hud.dialogue.finished.is_connected(_after_line):
 		game.hud.dialogue.finished.connect(_after_line, CONNECT_ONE_SHOT)
 	return line
 
@@ -93,12 +128,12 @@ func talk() -> String:
 func _show_line() -> bool:
 	if game == null or game.hud == null or game.hud.dialogue == null:
 		return false
-	var node: Dictionary = DialogueGraph.build().get("nodes", {}).get("m%d" % current_id, {})
+	var node: Dictionary = _nodes.get("m%d" % current_id, {})
 	var speaker := String(node.get("speaker", ""))
 	var line := String(node.get("line", ""))
 	if speaker == "" or line == "":
 		return false
-	return game.hud.dialogue.show_line(speaker, line, "neutra")
+	return game.hud.dialogue.show_line(speaker, line, String(current().get("expressao", "neutra")))
 
 
 func _after_line() -> void:
@@ -134,6 +169,7 @@ func _finish(option_id: String) -> void:
 		var som := game.get_node_or_null("SomDaCidade")
 		if som and som.has_method("ui_blip"):
 			som.ui_blip()
+	_clear_encounter()
 	stage = "feita"
 	var nxt := int(row.get("proxima", 0))
 	if nxt > 0:
@@ -147,6 +183,7 @@ func snapshot() -> Dictionary:
 
 
 func restore(data: Dictionary) -> void:
+	_clear_encounter()
 	current_id = int(data.get("atual", current_id))
 	stage = String(data.get("etapa", stage))
 	done.clear()

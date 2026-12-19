@@ -3,7 +3,16 @@
 Checklist vivo do GDD, por marco (cap. 8.2) e por sistema. **Atualizado a cada entrega**:
 quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda não completo.
 
-Última atualização: 18/12/2026.
+Última atualização em 19/12/2026.
+
+## Revisão de Costa Verde em 19/12
+
+- [x] Asfalto, concreto e cascalho com materiais PBR. Emendas, retornos, faixas de pedestres, pontes e calçadas têm verificações próprias.
+- [~] Fachadas e interiores variam por bairro nas cinco cidades e nas onze vilas. A cobertura visual continua por amostragem.
+- [x] Moradores com malha MakeHuman HM08 ajustada à ficha individual. Os 48 perfis da campanha têm quatro retratos ilustrados cada.
+- [~] A rotina inclui conversas em grupo e compromissos com a família. Caminhada, corrida e gestos têm testes de transição.
+- [x] Quatro níveis gráficos selecionáveis no jogo e persistentes. O celular permite anotações durante a partida.
+- [~] A fila de famílias, o grafo de ruas e os veículos trabalham em etapas. Falta medir o jogo renderizado no PC de destino.
 
 ## Resumo
 

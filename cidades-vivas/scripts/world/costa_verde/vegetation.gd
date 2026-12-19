@@ -32,11 +32,12 @@ func _build(s: Dictionary) -> ArrayMesh:
 	var r: float = s.get("raio", 2.0)
 	var ca := DB.col(s.get("a", "#2c5a24"))
 	var cb := DB.col(s.get("b", "#6e9a35"))
-	var leaf := Mats.foliage(ca, cb, 0)
+	var shape: String = s.get("forma", "copa")
+	var leaf := Mats.foliage(ca, cb, 1 if shape in ["palmeira", "samambaia"] else 0)
 	var trunk_col := DB.col(s.get("tronco_cor", "#6e5039"))
 	var trunk := Mats.surface({"p": "madeira", "a": trunk_col.to_html(), "b": trunk_col.darkened(0.3).to_html(), "s": 2.0})
 	var tr: float = s.get("tronco", 0.25)
-	match String(s.get("forma", "copa")):
+	match shape:
 		"copa":
 			var top := h * 0.58
 			var bend := Vector3(rng.randf_range(-0.3, 0.3), 0, rng.randf_range(-0.3, 0.3))
@@ -48,6 +49,19 @@ func _build(s: Dictionary) -> ArrayMesh:
 				b.tube(PackedVector3Array([Vector3(0, top * 0.75, 0) + bend, Vector3(0, top * 0.95, 0) + dv * r * 0.4, Vector3(0, top * 1.1, 0) + dv * r * 0.7]),
 					PackedFloat32Array([tr * 0.55, tr * 0.35, tr * 0.2]), trunk, Color(1, 1, 1, 0.3), 6)
 			_canopy(b, Vector3(0, top + r * 0.55, 0), r, int(s.get("copas", 8)), leaf, rng, 0.82)
+			var roots := int(s.get("sapopemas", 0))
+			for i in roots:
+				# Raízes tabulares das grandes árvores amazônicas.
+				var a := TAU * i / roots + rng.randf_range(-0.15, 0.15)
+				var along := Vector3(cos(a), 0, sin(a))
+				var across := along.cross(Vector3.UP)
+				var foot := along * rng.randf_range(2.4, 3.4) * tr - Vector3.UP * 0.4
+				var root := along * tr * 0.7 + Vector3.UP * rng.randf_range(3.7, 5.0)
+				for side: float in [-1.0, 1.0]:
+					var base := along * tr * 0.8 + across * side * tr * 0.58 - Vector3.UP * 0.4
+					var notch := along * tr * 1.5 + Vector3.UP * 1.09
+					b.tri(root, notch, base, across * side, trunk)
+					b.tri(notch, foot, base, across * side, trunk)
 		"embauba":
 			b.tube(PackedVector3Array([Vector3.ZERO, Vector3(0.2, h * 0.5, 0), Vector3(0, h * 0.85, 0.1)]), PackedFloat32Array([tr, tr * 0.8, tr * 0.6]), trunk, Color(1, 1, 1, 0), 7)
 			for k in 5:
@@ -55,7 +69,7 @@ func _build(s: Dictionary) -> ArrayMesh:
 				var dv := Vector3(cos(a), 0, sin(a))
 				var p := Vector3(0, h * 0.85, 0) + dv * r * 0.55 + Vector3(0, rng.randf_range(-0.3, 0.4), 0)
 				b.tube(PackedVector3Array([Vector3(0, h * 0.8, 0), p]), PackedFloat32Array([tr * 0.4, tr * 0.2]), trunk, Color(1, 1, 1, 0.3), 5)
-				b.sphere(Transform3D(Basis.IDENTITY, p + Vector3(0, 0.2, 0)), Vector3(r * 0.5, r * 0.16, r * 0.5), leaf, Color(rng.randf(), 0.9, 0, 1), 5, 10)
+				_crown(b, p + Vector3.UP * 0.2, Vector3(r * 0.5, r * 0.16, r * 0.5), leaf, rng, 0.9)
 		"palmeira":
 			var n_tr: int = s.get("touceira", 1)
 			for t in n_tr:
@@ -71,7 +85,14 @@ func _build(s: Dictionary) -> ArrayMesh:
 					rs.append(tr * lerpf(1.3, 0.85, u))
 				b.tube(pts, rs, trunk, Color(1, 1, 1, 0), 8)
 				var head := pts[6]
-				ObjectBuilder._palm_fronds(b, Transform3D(Basis.IDENTITY, head), {"a": s.get("a"), "b": s.get("b"), "n": int(s.get("folhas", 10)), "comp": r, "semente": rng.randi() % 1000})
+				var n := int(s.get("folhas", 10))
+				for i in n:
+					var angle := i * 2.39996 + rng.randf_range(-0.12, 0.12)
+					var age := float(i) / n
+					var length := r * lerpf(0.48, 1.06, age) * rng.randf_range(0.9, 1.08)
+					var rise := r * (0.64 - age * 0.58)
+					var droop := r * lerpf(0.20, 0.65, age)
+					_frond(b, head, angle, length, rise, droop, r * 0.145, leaf, 6, 0.84 - age * 0.53)
 		"araucaria":
 			b.tube(PackedVector3Array([Vector3.ZERO, Vector3(0, h * 0.5, 0), Vector3(0, h * 0.95, 0)]), PackedFloat32Array([tr * 1.2, tr, tr * 0.6]), trunk, Color(1, 1, 1, 0), 8)
 			# candelabro: galhos que sobem e terminam em tufos achatados, formando uma taça
@@ -84,18 +105,18 @@ func _build(s: Dictionary) -> ArrayMesh:
 					var dv := Vector3(cos(a), 0, sin(a))
 					var tip := Vector3(0, y + rr * 0.35, 0) + dv * rr
 					b.tube(PackedVector3Array([Vector3(0, y, 0), Vector3(0, y + rr * 0.1, 0) + dv * rr * 0.5, tip]), PackedFloat32Array([tr * 0.3, tr * 0.22, tr * 0.12]), trunk, Color(1, 1, 1, 0.4), 5)
-					b.sphere(Transform3D(Basis.IDENTITY, tip + Vector3(0, 0.25, 0)), Vector3(1.2, 0.42, 1.2), leaf, Color(rng.randf(), 0.75 + ring * 0.1, 0, 1), 4, 8)
+					_crown(b, tip + Vector3.UP * 0.25, Vector3(1.2, 0.42, 1.2), leaf, rng, 0.74 + ring * 0.1)
 		"conifera":
 			b.tube(PackedVector3Array([Vector3.ZERO, Vector3(0, h, 0)]), PackedFloat32Array([tr, tr * 0.3]), trunk, Color(1, 1, 1, 0), 7)
 			for k in 6:
 				var u := 0.3 + k * 0.12
 				var rr := r * (1.0 - (u - 0.3) / 0.85)
-				b.sphere(Transform3D(Basis.IDENTITY, Vector3(0, h * u, 0)), Vector3(rr, h * 0.09, rr), leaf, Color(rng.randf(), 0.6 + k * 0.07, 0, 1), 5, 10)
+				_crown(b, Vector3(0, h * u, 0), Vector3(rr, h * 0.12, rr), leaf, rng, 0.6 + k * 0.07, true)
 		"eucalipto":
 			b.tube(PackedVector3Array([Vector3.ZERO, Vector3(0.1, h * 0.5, 0), Vector3(0, h * 0.9, 0.1)]), PackedFloat32Array([tr, tr * 0.7, tr * 0.35]), trunk, Color(1, 1, 1, 0), 7)
 			for k in 5:
 				var p := Vector3(rng.randf_range(-0.7, 0.7), h * rng.randf_range(0.62, 0.95), rng.randf_range(-0.7, 0.7))
-				b.sphere(Transform3D(Basis.IDENTITY, p), Vector3(r * 0.6, r * 1.1, r * 0.6), leaf, Color(rng.randf(), 0.7 + p.y / h * 0.3, 0, 1), 5, 9)
+				_crown(b, p, Vector3(r * 0.6, r * 1.1, r * 0.6), leaf, rng, 0.7 + p.y / h * 0.3)
 		"torta":
 			var p := Vector3.ZERO
 			var pts := PackedVector3Array([p])
@@ -111,7 +132,7 @@ func _build(s: Dictionary) -> ArrayMesh:
 				var st := pts[2 + k % 3]
 				var tip := st + dv * r * rng.randf_range(0.5, 0.9) + Vector3(0, rng.randf_range(0.2, 1.0), 0)
 				b.tube(PackedVector3Array([st, (st + tip) * 0.5 + Vector3(0, 0.3, 0), tip]), PackedFloat32Array([tr * 0.4, tr * 0.25, tr * 0.12]), trunk, Color(1, 1, 1, 0.3), 5)
-				b.sphere(Transform3D(Basis.IDENTITY, tip + Vector3(0, 0.3, 0)), Vector3(r * 0.42, r * 0.28, r * 0.42), leaf, Color(rng.randf(), 0.8, 0, 1), 5, 9)
+				_crown(b, tip + Vector3.UP * 0.3, Vector3(r * 0.42, r * 0.28, r * 0.42), leaf, rng, 0.8)
 		"mangue":
 			for k in 6:
 				var a := TAU * k / 6.0 + rng.randf() * 0.4
@@ -121,65 +142,31 @@ func _build(s: Dictionary) -> ArrayMesh:
 			_canopy(b, Vector3(0, h * 0.72, 0), r, 7, leaf, rng, 0.7)
 		"bananeira":
 			b.tube(PackedVector3Array([Vector3.ZERO, Vector3(0, h * 0.55, 0)]), PackedFloat32Array([tr, tr * 0.8]), Mats.surface({"p": "madeira", "a": "#6f7a3a", "b": "#4d5428", "s": 3.0}), Color(1, 1, 1, 0), 7)
-			var n := 8
-			for k in n:
-				var a := TAU * k / n + rng.randf() * 0.3
-				var dv := Vector3(cos(a), 0, sin(a))
-				var side := dv.cross(Vector3.UP)
-				var base := Vector3(0, h * 0.5, 0)
-				var lift := rng.randf_range(0.6, 1.2)
-				var prev_l := base
-				var prev_r := base
-				for seg in 5:
-					var t := (seg + 1) / 5.0
-					var c := base + dv * r * t + Vector3(0, lift * t * 1.4 - t * t * 1.3, 0)
-					var wd := 0.42 * sin(t * PI) + 0.05
-					var l := c - side * wd
-					var rr := c + side * wd
-					b.quad(prev_l, prev_r, rr, l, Vector3.UP, leaf, Color(rng.randf(), 0.8, 0, t))
-					prev_l = l
-					prev_r = rr
+			for i in 8:
+				var age := i / 8.0
+				_frond(b, Vector3.UP * (h * 0.53), i * 2.39996, r * (0.45 + age * 0.66),
+					h * (0.57 - age * 0.23), h * (0.12 + age * 0.41), 0.44, leaf, 5, 0.8 - age * 0.6, true)
 		"arbusto":
 			_canopy(b, Vector3(0, h * 0.45, 0), r, 5, leaf, rng, 0.75)
 		"touceira":
-			var n: int = s.get("folhas", 10)
-			for k in n:
-				var a := rng.randf() * TAU
-				var dv := Vector3(cos(a), 0, sin(a))
-				var side := dv.cross(Vector3.UP)
-				var start := dv * r * rng.randf_range(0.0, 0.5)
-				var hh := h * rng.randf_range(0.7, 1.15)
-				var lean := r * rng.randf_range(0.3, 0.7)
-				var prev_l := start - side * 0.05
-				var prev_r := start + side * 0.05
-				for seg in 3:
-					var t := (seg + 1) / 3.0
-					var c := start + dv * lean * t * t + Vector3(0, hh * t, 0)
-					var wd := 0.05 * (1.0 - t) + 0.008
-					var l := c - side * wd
-					var rr := c + side * wd
-					b.quad(prev_l, prev_r, rr, l, dv, leaf, Color(rng.randf(), 0.55 + t * 0.45, 0, t))
-					prev_l = l
-					prev_r = rr
+			var n := int(s.get("folhas", 10))
+			var rosette := bool(s.get("roseta", false))
+			for i in n:
+				var angle := i * 2.39996 + rng.randf_range(-0.3, 0.3)
+				var age := float(i) / n
+				var start := Vector3(cos(angle), 0, sin(angle)) * r * age * (0.03 if rosette else 0.46)
+				var hh := h * rng.randf_range(0.82, 1.10)
+				var span := r * lerpf(0.14, 0.9 if rosette else 0.62, age)
+				var width := float(s.get("largura", 0.055))
+				_frond(b, start, angle, span, hh, hh * age * (0.76 if rosette else 0.27), width,
+					leaf, 3, age if rosette else rng.randf(), true)
 		"samambaia":
-			# frondes arqueadas saindo do centro, com folíolos
-			var n: int = s.get("folhas", 9)
-			for k in n:
-				var a := TAU * k / n + rng.randf() * 0.4
-				var dv := Vector3(cos(a), 0, sin(a))
-				var side := dv.cross(Vector3.UP)
-				var lift := rng.randf_range(0.5, 0.9)
-				var prev_l := Vector3(0, 0.05, 0)
-				var prev_r := prev_l
-				for seg in 5:
-					var t := (seg + 1) / 5.0
-					var c := dv * r * t + Vector3(0, h * (lift * t * 1.6 - t * t * 1.1), 0)
-					var wd := r * 0.22 * sin(t * PI * 0.92) + 0.02
-					var l := c - side * wd
-					var rr := c + side * wd
-					b.quad(prev_l, prev_r, rr, l, Vector3.UP, leaf, Color(rng.randf(), 0.6 + t * 0.4, 0, t))
-					prev_l = l
-					prev_r = rr
+			# Frondes de idades diversas. A nervura e os folíolos usam as UV da palmeira.
+			var n := int(s.get("folhas", 9))
+			for i in n:
+				var age := float(i) / n
+				_frond(b, Vector3.ZERO, i * 2.39996, r * (0.4 + age * 0.58),
+					h * (1.35 - age * 0.31), h * (0.55 + age * 0.40), r * 0.22, leaf, 5, rng.randf())
 		"tronco_caido":
 			# tronco deitado, meio enterrado, com musgo por cima e galhos quebrados
 			var L := h
@@ -212,13 +199,70 @@ func _build(s: Dictionary) -> ArrayMesh:
 
 
 func _canopy(b: MeshBatch, center: Vector3, rad: float, n: int, mat: Material, rng: RandomNumberGenerator, flat: float) -> void:
+	# Galhos distribuídos em espiral, com miolo alto e margem pendente.
+	var start := rng.randf() * TAU
 	for i in n:
-		var ang := rng.randf() * TAU
-		var d := rng.randf_range(0.0, rad * 0.6)
-		var off := Vector3(cos(ang) * d, rng.randf_range(-rad * 0.25, rad * 0.3), sin(ang) * d)
-		var rr := rad * rng.randf_range(0.42, 0.68)
-		var shade := Color(rng.randf(), 0.55 + 0.45 * clampf(off.y / rad + 0.5, 0.0, 1.0), 0.0, 1.0)
-		b.sphere(Transform3D(Basis.IDENTITY, center + off), Vector3(rr, rr * flat, rr), mat, shade, 6, 11)
+		var ang := start + i * 2.39996
+		var t := sqrt(float(i) / n)
+		var d := rad * t * rng.randf_range(0.51, 0.71)
+		var y := rad * (0.35 - 0.48 * t + rng.randf_range(-0.1, 0.1))
+		var off := Vector3(cos(ang) * d, y, sin(ang) * d)
+		var rr := rad * rng.randf_range(0.46, 0.65)
+		_crown(b, center + off, Vector3(rr, rr * flat, rr), mat, rng, 0.98 - 0.27 * t)
+
+
+func _crown(b: MeshBatch, center: Vector3, size: Vector3, mat: Material, rng: RandomNumberGenerator, value: float, cone := false) -> void:
+	# Volume irregular com três anéis, vértices partilhados e um único polo por ponta.
+	# A sombra e o balanço diminuem na base. A conífera forma saias mais abertas embaixo.
+	var surface := b._s(mat)
+	var phase := rng.randf() * TAU
+	var tint := rng.randf()
+	var bottom := b._vert(surface, center - Vector3.UP * size.y * 0.79, Vector3.DOWN, Color(tint, value * 0.60, 0, 0.44))
+	var top := b._vert(surface, center + Vector3.UP * size.y, Vector3.UP, Color(tint, value, 0, 1))
+	var n := 8
+	for j in 3:
+		var y := (j - 1) * 0.57
+		var radius := (1.06 - j * 0.32) if cone else (1.0 if j == 1 else 0.74)
+		for i in n:
+			var angle := phase + TAU * (i + 0.26 * j) / n
+			var radial := Vector3(cos(angle), 0, sin(angle))
+			var ext := radius * (1.0 + sin(angle * 3.0 + phase) * 0.12 + rng.randf_range(-0.08, 0.08))
+			var unit := radial * ext + Vector3.UP * (y + rng.randf_range(-0.12, 0.12))
+			var normal := ((radial * radius + Vector3.UP * (y + (0.52 if cone else 0.0))) / size).normalized()
+			var color := Color(tint, value * (0.73 + 0.13 * j), 0, 0.55 + j * 0.21)
+			b._vert(surface, center + unit * size, normal, color)
+	for i in n:
+		var a := top + 1 + i
+		var d := top + 1 + (i + 1) % n
+		b._tri_idx(surface, bottom, a, d, Vector3.DOWN)
+		b._tri_idx(surface, top, a + 2 * n, d + 2 * n, Vector3.UP)
+		for j in 2:
+			var x := a + j * n
+			var z := d + j * n
+			var normal: Vector3 = surface["n"][x] + surface["n"][z + n]
+			b._tri_idx(surface, x, z, z + n, normal)
+			b._tri_idx(surface, x, z + n, x + n, normal)
+
+
+func _frond(b: MeshBatch, start: Vector3, angle: float, length: float, rise: float, sag: float, width: float,
+		mat: Material, segments: int, tint: float, broad := false) -> void:
+	# Uma fita indexada da base até a ponta. Cada junta tem um só peso de vento,
+	# evitando frestas entre segmentos na rajada. A normal segue a curvatura da folha.
+	var surface := b._s(mat)
+	var dir := Vector3(cos(angle), 0, sin(angle))
+	var across := dir.cross(Vector3.UP)
+	for i in segments + 1:
+		var t := float(i) / segments
+		var center := start + dir * (length * t) + Vector3.UP * (rise * t - sag * t * t)
+		var normal := (Vector3.UP * length - dir * (rise - 2.0 * sag * t)).normalized()
+		var half := width * (0.08 + 0.92 * sin(PI * (0.13 + 0.87 * t)) if broad else 0.58 + 0.42 * sin(PI * t))
+		var side := (across + normal * sin(angle + 2.1 * t) * (0.34 * t)).normalized() * half
+		var color := Color(tint, 0.53 + 0.46 * t, 0, t * t)
+		var left := b._vert(surface, center - side, normal, color, Vector2(0, t))
+		var right := b._vert(surface, center + side, normal, color, Vector2(1, t))
+		if i > 0:
+			b._tri_idx(surface, left - 2, right - 2, right, normal)
+			b._tri_idx(surface, left - 2, right, left, normal)
 
 
 func collision_radius(id: String) -> float:

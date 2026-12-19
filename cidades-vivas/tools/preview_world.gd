@@ -7,6 +7,9 @@ extends Node
 
 var _out := "/tmp/mundo"
 var _hour := 15.5
+## --local fotografa só as células vizinhas já carregadas em volta do ponto.
+## Útil para comparar o mesmo cruzamento em duas versões sem esperar as células distantes.
+var _local := false
 var _measure := false
 var _places: PackedStringArray = []
 var _hide: PackedStringArray = []
@@ -53,6 +56,8 @@ func _ready() -> void:
 					pl["persp"] = true
 				PLACES[q[0]] = pl
 				_places.append(q[0])
+		elif a == "--local":
+			_local = true
 		elif a == "--medir":
 			_measure = true
 	if _places.is_empty():
@@ -80,6 +85,8 @@ func _run() -> void:
 		_measure_cells(costa)
 		get_tree().quit()
 		return
+	if _local:
+		costa.set_process(false)
 	var rig := CameraRig.new()
 	world.add_child(rig)
 	rig.zoom_max = 2000.0
@@ -90,11 +97,16 @@ func _run() -> void:
 		var f := Vector3(pl["focus"][0], 0, pl["focus"][2])
 		f.y = maxf(costa.ground_height(f.x, f.z), costa.data.sea_level)  # no mar, mira a superfície
 		var r := 1 if float(pl["zoom"]) < 300.0 else 2
+		if _local:
+			var center := CostaVerde.cell_of(f)
+			for key: Vector2i in costa.cells.keys():
+				if absi(key.x - center.x) > r or absi(key.y - center.y) > r:
+					costa._free_cell(key)
 		costa.preload_around(f, r)
 		costa.focus = f
 		# deixa o carregador completar as células de fora
 		var tw := Time.get_ticks_msec()
-		while costa._tasks.size() > 0 or costa._missing() > 0:
+		while not _local and (costa._tasks.size() > 0 or costa._missing() > 0):
 			await get_tree().process_frame
 			if Time.get_ticks_msec() - tw > 60000:
 				break
@@ -153,7 +165,7 @@ func _measure_cells(costa: CostaVerde) -> void:
 
 
 func _shot(path: String) -> void:
-	for i in 6:
+	for i in (3 if _local else 6):
 		await get_tree().process_frame
 	var img := get_viewport().get_texture().get_image()
 	img.save_png(path)

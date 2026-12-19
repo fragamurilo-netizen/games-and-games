@@ -10,7 +10,12 @@ shader_type sky;
 //   sol que atravessou a atmosfera, com borda prateada contra a luz e base escura na chuva.
 // - Brilho alaranjado da cidade na base das nuvens à noite, clarão de relâmpago e arco-íris.
 
-render_mode use_half_res_pass;
+// A câmera isométrica normalmente só vê o céu nos reflexos. Um subpasse em meia tela
+// ignoraria a oclusão dos prédios e repetiria a integração até nos pixels cobertos.
+// A luz incidente e a cor do zênite são as mesmas em todos os pixels e vêm de Atmosphere.
+uniform vec3 direct_sun = vec3(0.95, 0.89, 0.78);
+uniform vec3 cloud_ambient = vec3(0.35, 0.48, 0.7);
+uniform float twinkle_time = 0.0;
 
 uniform vec3 sun_dir = vec3(0.0, 1.0, 0.0);
 uniform vec3 moon_dir = vec3(0.0, -1.0, 0.0);
@@ -101,25 +106,6 @@ vec3 scatter(vec3 rd, vec3 sd, float mie_k) {
 	return sr * BR * pr + sm * BM * mie_k * pm;
 }
 
-// Quanto da luz do sol atravessa a atmosfera até aqui (cor do sol e da luz nas nuvens).
-vec3 sun_trans(vec3 sd, float mie_k) {
-	vec3 ro = vec3(0.0, RE + 50.0, 0.0);
-	if (ray_sphere(ro, sd, RE).x > 0.0) {
-		return vec3(0.0);
-	}
-	float tl = ray_sphere(ro, sd, RA).y;
-	float seg = tl / 8.0;
-	float odr = 0.0;
-	float odm = 0.0;
-	for (int j = 0; j < 8; j++) {
-		vec3 q = ro + sd * (seg * (float(j) + 0.5));
-		float h = max(length(q) - RE, 0.0);
-		odr += exp(-h / HR) * seg;
-		odm += exp(-h / HM) * seg;
-	}
-	return exp(-(BR * odr + BM * mie_k * 1.11 * odm));
-}
-
 float h21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
 	p += dot(p, p + 45.32);
@@ -189,8 +175,8 @@ void sky() {
 	vec3 col = scatter(rdh, sd, mk) * sun_energy;
 	// a lua também espalha um pouco de luz azulada
 	vec3 md = normalize(moon_dir);
-	if (md.y > -0.1) {
-		col += scatter(rdh, md, mk) * sun_energy * 0.0025 * moon_light * vec3(0.8, 0.9, 1.15);
+	if (night > 0.001 && md.y > -0.1) {
+		col += scatter(rdh, md, mk) * sun_energy * night * 0.0025 * moon_light * vec3(0.8, 0.9, 1.15);
 	}
 	// fundo noturno e poluição luminosa no horizonte
 	float hz = exp(-max(rdh.y, 0.0) * 7.0);
@@ -199,12 +185,12 @@ void sky() {
 
 	float up = max(rd.y, 0.0);
 	float mu = dot(rd, sd);
-	vec3 strans = sun_trans(sd, mk);
+	vec3 strans = direct_sun;
 
 	// estrelas e Via Láctea (só de noite, só sem nuvem e longe das luzes)
 	float stars_vis = night * (1.0 - light_pollution * 0.88) * smoothstep(0.0, 0.25, up);
 	float cloud_a = 0.0;
-	if (rd.y > 0.0 && !AT_CUBEMAP_PASS) {
+	if (stars_vis > 0.001 && !AT_CUBEMAP_PASS) {
 		float cr = cos(star_rot);
 		float sr = sin(star_rot);
 		vec3 sp = vec3(rd.x * cr - rd.z * sr, rd.y, rd.x * sr + rd.z * cr);
@@ -213,13 +199,14 @@ void sky() {
 		if (hs > 0.985) {
 			vec3 cp = (cell + 0.5 + (vec3(h31(cell + 3.1), h31(cell + 7.7), h31(cell + 1.3)) - 0.5) * 0.7) / 220.0;
 			float d = length(sp - cp) * 220.0;
-			float tw = 0.75 + 0.25 * sin(TIME * (3.0 + hs * 20.0) + hs * 100.0);
+			float tw = 0.75 + 0.25 * sin(twinkle_time * (3.0 + hs * 20.0) + hs * 100.0);
 			float mag = pow((hs - 0.985) / 0.015, 3.0);
 			vec3 sc = mix(vec3(1.0, 0.82, 0.65), vec3(0.75, 0.85, 1.0), h31(cell + 9.0));
 			col += sc * smoothstep(0.5, 0.0, d) * mag * tw * stars_vis * 0.35;
 		}
 		vec3 mw_n = normalize(vec3(0.35, 0.55, -0.76));
-		float band = exp(-pow(dot(sp, mw_n) / 0.16, 2.0));
+		float dist_mw = dot(sp, mw_n) / 0.16;
+		float band = exp(-dist_mw * dist_mw);
 		float mw = band * (0.55 + 0.45 * vnoise3(sp * 9.0)) * (1.0 - 0.6 * smoothstep(0.35, 0.8, vnoise3(sp * 22.0 + 4.0)) * band);
 		col += vec3(0.75, 0.8, 1.0) * mw * stars_vis * 0.012;
 	}
@@ -259,9 +246,15 @@ void sky() {
 		float fade = exp(-t * 0.012) * smoothstep(0.0, 0.06, rd.y);
 		// auto-sombra: densidade um pouco na direção do sol
 		vec2 tos = normalize(sd.xz + vec2(0.0001)) * 0.35;
-		float occl = cumulus(p + tos);
+		float occl = 0.0;
+		if (dens > 0.001 || cloud_cover > 0.75) occl = cumulus(p + tos);
 		vec3 sunc = strans * sun_energy * 0.065;
-		vec3 amb = scatter(vec3(0.0, 1.0, 0.0), sd, mk) * sun_energy * 1.4 + vec3(0.002, 0.003, 0.006) * night;
+		vec3 amb = cloud_ambient;
+		// Sol rasante ilumina a franja quente das nuvens e deixa a base mais fria.
+		float sunset = (1.0 - smoothstep(0.05, 0.36, sd.y)) * smoothstep(-0.12, 0.025, sd.y);
+		float facing = 0.3 + 0.7 * max(mu, 0.0);
+		amb *= mix(vec3(1.0), vec3(1.12, 0.83, 0.86), sunset * facing);
+		sunc += vec3(0.17, 0.049, 0.022) * sunset * facing * (1.0 - cloud_dark);
 		float silver = pow(max(mu, 0.0), 6.0) * (1.0 - dens) * 2.5;
 		vec3 ccol = sunc * (1.0 - 0.7 * occl) * (0.65 + silver) + amb;
 		ccol *= mix(1.0, 0.32, cloud_dark * dens);

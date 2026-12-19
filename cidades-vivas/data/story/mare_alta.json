@@ -4,6 +4,7 @@
   {
    "id": 1,
    "capitulo": "Chegada",
+   "expressao": "feliz",
    "cidade": "Porto Aurora",
    "nome": "Rodoviária",
    "quem": "Rô Bastos",
@@ -15,6 +16,7 @@
   {
    "id": 2,
    "capitulo": "Chegada",
+   "expressao": "triste",
    "cidade": "Porto Aurora",
    "nome": "O 1104",
    "quem": "Rô Bastos",
@@ -26,6 +28,7 @@
   {
    "id": 3,
    "capitulo": "Chegada",
+   "expressao": "triste",
    "cidade": "Porto Aurora",
    "nome": "Velório",
    "quem": "Kaique Farol",
@@ -37,6 +40,7 @@
   {
    "id": 4,
    "capitulo": "Herança",
+   "expressao": "neutra",
    "cidade": "Porto Aurora",
    "nome": "O quiosque",
    "quem": "Rô Bastos",
@@ -48,6 +52,7 @@
   {
    "id": 5,
    "capitulo": "Herança",
+   "expressao": "triste",
    "cidade": "Porto Aurora",
    "nome": "A dívida",
    "quem": "Kaique Farol",
@@ -59,6 +64,7 @@
   {
    "id": 6,
    "capitulo": "Herança",
+   "expressao": "neutra",
    "cidade": "Porto Aurora",
    "nome": "Escritório do tio",
    "quem": "—",
@@ -70,6 +76,7 @@
   {
    "id": 7,
    "capitulo": "Herança",
+   "expressao": "feliz",
    "cidade": "Porto Aurora",
    "nome": "Mestre Joca",
    "quem": "Mestre Joca",
@@ -81,6 +88,7 @@
   {
    "id": 8,
    "capitulo": "Herança",
+   "expressao": "brava",
    "cidade": "Porto Aurora",
    "nome": "Contêiner 14",
    "quem": "Kaique Farol",
@@ -92,6 +100,7 @@
   {
    "id": 9,
    "capitulo": "Herança",
+   "expressao": "feliz",
    "cidade": "Porto Aurora",
    "nome": "Primeira noite no Solar",
    "quem": "Rodolfo Valadares",
@@ -103,6 +112,7 @@
   {
    "id": 10,
    "capitulo": "Herança",
+   "expressao": "brava",
    "cidade": "Porto Aurora",
    "nome": "O delegado",
    "quem": "Aurélio Farias",
@@ -114,6 +124,7 @@
   {
    "id": 11,
    "capitulo": "Herança",
+   "expressao": "triste",
    "cidade": "Porto Aurora",
    "nome": "Câmeras do prédio",
    "quem": "Seu Valdir",
@@ -125,6 +136,7 @@
   {
    "id": 12,
    "capitulo": "Herança",
+   "expressao": "feliz",
    "cidade": "Porto Aurora",
    "nome": "Tainá",
    "quem": "Tainá Rocha",
@@ -136,6 +148,7 @@
   {
    "id": 13,
    "capitulo": "Herança",
+   "expressao": "brava",
    "cidade": "Porto Aurora",
    "nome": "Operação",
    "quem": "Kaique Farol",
@@ -147,6 +160,7 @@
   {
    "id": 14,
    "capitulo": "Herança",
+   "expressao": "triste",
    "cidade": "Porto Aurora",
    "nome": "Quem empurrou",
    "quem": "Aurélio Farias",
@@ -158,6 +172,7 @@
   {
    "id": 15,
    "capitulo": "Herança",
+   "expressao": "neutra",
    "cidade": "Porto Aurora",
    "nome": "O caderno",
    "quem": "—",
@@ -191,6 +206,7 @@
   {
    "id": 16,
    "capitulo": "Concreto",
+   "expressao": "triste",
    "cidade": "Nova Paulânia",
    "nome": "Estrada",
    "quem": "—",
@@ -202,6 +218,7 @@
   {
    "id": 17,
    "capitulo": "Concreto",
+   "expressao": "neutra",
    "cidade": "Nova Paulânia",
    "nome": "Marina Kato",
    "quem": "Marina Kato",
@@ -213,6 +230,7 @@
   {
    "id": 18,
    "capitulo": "Concreto",
+   "expressao": "brava",
    "cidade": "Nova Paulânia",
    "nome": "A construtora",
    "quem": "Heitor Prado",
@@ -224,6 +242,7 @@
   {
    "id": 19,
    "capitulo": "Concreto",
+   "expressao": "neutra",
    "cidade": "Nova Paulânia",
    "nome": "Dentro da torre",
    "quem": "Cris Prado",
@@ -235,6 +254,7 @@
   {
    "id": 20,
    "capitulo": "Concreto",
+   "expressao": "triste",
    "cidade": "Nova Paulânia",
    "nome": "O Professor",
    "quem": "Wagner Lins",
@@ -246,6 +266,7 @@
   {
    "id": 21,
    "capitulo": "Concreto",
+   "expressao": "triste",
    "cidade": "Nova Paulânia",
    "nome": "Celular na cela",
    "quem": "Wagner Lins",
@@ -257,6 +278,7 @@
   {
    "id": 22,
    "capitulo": "Concreto",
+   "expressao": "brava",
    "cidade": "Nova Paulânia",
    "nome": "Desmanche",
    "quem": "Ernesto Acosta",
@@ -268,6 +290,7 @@
   {
    "id": 23,
    "capitulo": "Concreto",
+   "expressao": "feliz",
    "cidade": "Nova Paulânia",
    "nome": "Baile",
    "quem": "Nádia Lopes",
@@ -279,6 +302,7 @@
   {
    "id": 24,
    "capitulo": "Concreto",
+   "expressao": "brava",
    "cidade": "Nova Paulânia",
    "nome": "Milícia",
    "quem": "Valter Paes",
@@ -290,6 +314,7 @@
   {
    "id": 25,
    "capitulo": "Concreto",
+   "expressao": "feliz",
    "cidade": "Nova Paulânia",
    "nome": "Velvet 22",
    "quem": "Bia Monteiro",
@@ -301,6 +326,7 @@
   {
    "id": 26,
    "capitulo": "Concreto",
+   "expressao": "triste",
    "cidade": "Nova Paulânia",
    "nome": "O viaduto",
    "quem": "Marina Kato",
@@ -312,6 +338,7 @@
   {
    "id": 27,
    "capitulo": "Concreto",
+   "expressao": "brava",
    "cidade": "Nova Paulânia",
    "nome": "Prado ou Lins",
    "quem": "—",
@@ -337,6 +364,7 @@
   {
    "id": 28,
    "capitulo": "Neblina",
+   "expressao": "triste",
    "cidade": "Serra Azul",
    "nome": "Subida da serra",
    "quem": "—",
@@ -348,6 +376,7 @@
   {
    "id": 29,
    "capitulo": "Neblina",
+   "expressao": "feliz",
    "cidade": "Serra Azul",
    "nome": "Hóspede",
    "quem": "Marcos Rinaldi",
@@ -359,6 +388,7 @@
   {
    "id": 30,
    "capitulo": "Neblina",
+   "expressao": "neutra",
    "cidade": "Serra Azul",
    "nome": "Dona Helga",
    "quem": "Helga Brandt",
@@ -370,6 +400,7 @@
   {
    "id": 31,
    "capitulo": "Neblina",
+   "expressao": "triste",
    "cidade": "Serra Azul",
    "nome": "Otto e Frida",
    "quem": "Otto Brandt",
@@ -381,6 +412,7 @@
   {
    "id": 32,
    "capitulo": "Neblina",
+   "expressao": "feliz",
    "cidade": "Serra Azul",
    "nome": "Greta",
    "quem": "Greta Lenz",
@@ -392,6 +424,7 @@
   {
    "id": 33,
    "capitulo": "Neblina",
+   "expressao": "brava",
    "cidade": "Serra Azul",
    "nome": "Gruta do Sino",
    "quem": "Raul Pires",
@@ -403,6 +436,7 @@
   {
    "id": 34,
    "capitulo": "Neblina",
+   "expressao": "neutra",
    "cidade": "Serra Azul",
    "nome": "O mosteiro",
    "quem": "Dom Bento",
@@ -414,6 +448,7 @@
   {
    "id": 35,
    "capitulo": "Neblina",
+   "expressao": "feliz",
    "cidade": "Serra Azul",
    "nome": "Festival de inverno",
    "quem": "—",
@@ -425,6 +460,7 @@
   {
    "id": 36,
    "capitulo": "Neblina",
+   "expressao": "brava",
    "cidade": "Serra Azul",
    "nome": "A Liga",
    "quem": "—",
@@ -450,6 +486,7 @@
   {
    "id": 37,
    "capitulo": "Correnteza",
+   "expressao": "neutra",
    "cidade": "Ribeira do Norte",
    "nome": "Balsa",
    "quem": "—",
@@ -461,6 +498,7 @@
   {
    "id": 38,
    "capitulo": "Correnteza",
+   "expressao": "feliz",
    "cidade": "Ribeira do Norte",
    "nome": "Recreio",
    "quem": "Francisca Batista",
@@ -472,6 +510,7 @@
   {
    "id": 39,
    "capitulo": "Correnteza",
+   "expressao": "brava",
    "cidade": "Ribeira do Norte",
    "nome": "Comandante",
    "quem": "Jurandir Lobo",
@@ -483,6 +522,7 @@
   {
    "id": 40,
    "capitulo": "Correnteza",
+   "expressao": "triste",
    "cidade": "Ribeira do Norte",
    "nome": "Iara",
    "quem": "Iara Tavares",
@@ -494,6 +534,7 @@
   {
    "id": 41,
    "capitulo": "Correnteza",
+   "expressao": "neutra",
    "cidade": "Ribeira do Norte",
    "nome": "Aldeia",
    "quem": "Cacique Aruã",
@@ -505,6 +546,7 @@
   {
    "id": 42,
    "capitulo": "Correnteza",
+   "expressao": "feliz",
    "cidade": "Ribeira do Norte",
    "nome": "Lancha",
    "quem": "Kauã Pereira",
@@ -516,6 +558,7 @@
   {
    "id": 43,
    "capitulo": "Correnteza",
+   "expressao": "brava",
    "cidade": "Ribeira do Norte",
    "nome": "Agente Prates",
    "quem": "Hugo Prates",
@@ -527,6 +570,7 @@
   {
    "id": 44,
    "capitulo": "Correnteza",
+   "expressao": "triste",
    "cidade": "Ribeira do Norte",
    "nome": "Cheia",
    "quem": "—",
@@ -538,6 +582,7 @@
   {
    "id": 45,
    "capitulo": "Correnteza",
+   "expressao": "neutra",
    "cidade": "Ribeira do Norte",
    "nome": "O rio",
    "quem": "—",
@@ -563,6 +608,7 @@
   {
    "id": 46,
    "capitulo": "Poder",
+   "expressao": "neutra",
    "cidade": "Planalto Central",
    "nome": "Capital",
    "quem": "—",
@@ -574,6 +620,7 @@
   {
    "id": 47,
    "capitulo": "Poder",
+   "expressao": "neutra",
    "cidade": "Planalto Central",
    "nome": "Assessor",
    "quem": "Caio Valadares",
@@ -585,6 +632,7 @@
   {
    "id": 48,
    "capitulo": "Poder",
+   "expressao": "feliz",
    "cidade": "Planalto Central",
    "nome": "Jantar no Lago",
    "quem": "Augusto Quintela",
@@ -596,6 +644,7 @@
   {
    "id": 49,
    "capitulo": "Poder",
+   "expressao": "brava",
    "cidade": "Planalto Central",
    "nome": "Thiago",
    "quem": "Thiago Quintela",
@@ -607,6 +656,7 @@
   {
    "id": 50,
    "capitulo": "Poder",
+   "expressao": "neutra",
    "cidade": "Planalto Central",
    "nome": "Procuradora",
    "quem": "Celina Andrade",
@@ -618,6 +668,7 @@
   {
    "id": 51,
    "capitulo": "Poder",
+   "expressao": "brava",
    "cidade": "Planalto Central",
    "nome": "Coronel Moura",
    "quem": "Dário Moura",
@@ -629,6 +680,7 @@
   {
    "id": 52,
    "capitulo": "Poder",
+   "expressao": "neutra",
    "cidade": "Planalto Central",
    "nome": "Deputada Raquel",
    "quem": "Raquel Moura",
@@ -640,6 +692,7 @@
   {
    "id": 53,
    "capitulo": "Poder",
+   "expressao": "triste",
    "cidade": "Planalto Central",
    "nome": "Aterro",
    "quem": "Neide Conceição",
@@ -651,6 +704,7 @@
   {
    "id": 54,
    "capitulo": "Poder",
+   "expressao": "brava",
    "cidade": "Planalto Central",
    "nome": "Operação no lago",
    "quem": "—",
@@ -662,6 +716,7 @@
   {
    "id": 55,
    "capitulo": "Poder",
+   "expressao": "brava",
    "cidade": "Planalto Central",
    "nome": "Escolha final",
    "quem": "Augusto Quintela",
@@ -691,6 +746,7 @@
   {
    "id": 56,
    "capitulo": "Maré Baixa",
+   "expressao": "feliz",
    "cidade": "Porto Aurora",
    "nome": "Volta",
    "quem": "Rô Bastos",
@@ -702,6 +758,7 @@
   {
    "id": 57,
    "capitulo": "Maré Baixa",
+   "expressao": "triste",
    "cidade": "Porto Aurora",
    "nome": "O farol",
    "quem": "—",

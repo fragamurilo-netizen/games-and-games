@@ -54,8 +54,8 @@ vec4 biome_col(int b, vec2 p, float big, float mid, float fine, float fw, out fl
 	vec3 c;
 	float h = fine;
 	if (b == 2 || b == 13 || b == 9) { // pasto, parque, quintal urbano
-		vec3 g1 = vec3(0.33, 0.47, 0.18);
-		vec3 g2 = vec3(0.50, 0.58, 0.24);
+		vec3 g1 = vec3(0.20, 0.35, 0.11);
+		vec3 g2 = vec3(0.39, 0.51, 0.18);
 		float dry = b == 13 ? 0.0 : smoothstep(0.6, 0.85, mid) * 0.35;
 		vec4 g = g_grass(p, fw, mix(g1, g2, smoothstep(0.3, 0.7, big) * 0.4), g2, dry, b == 13 ? 0.75 : (b == 2 ? 1.3 : 1.0), rough);
 		c = g.rgb;
@@ -85,17 +85,20 @@ vec4 biome_col(int b, vec2 p, float big, float mid, float fine, float fw, out fl
 		c *= 1.0 - stain * 0.18;
 		h = fine * 0.5 + slab * 0.2;
 	} else if (b == 102) { // gramado bem cuidado (casas nobres, campus, eixo, superquadra)
-		vec4 g = g_grass(p, fw, vec3(0.30, 0.50, 0.17), vec3(0.40, 0.57, 0.21), 0.0, 0.7, rough);
+		vec4 g = g_grass(p, fw, vec3(0.15, 0.33, 0.10), vec3(0.29, 0.47, 0.14), 0.0, 0.7, rough);
 		c = mix(g.rgb, g.rgb * (0.92 + 0.1 * step(0.5, fract((p.x + p.y) / 5.0))), 0.6);
 		h = g.a;
 	} else if (b == 103) { // centro: calçamento de concreto em placas e pedra
-		vec2 tile = fract(p / 2.0);
-		float joint = 1.0 - smoothstep(0.0, 0.04, min(min(tile.x, 1.0 - tile.x), min(tile.y, 1.0 - tile.y)));
-		vec3 base = mix(vec3(0.66, 0.64, 0.6), vec3(0.58, 0.56, 0.52), hash12(floor(p / 2.0)) * 0.7 + mid * 0.3);
-		c = base * (0.92 + 0.1 * fine) - joint * 0.12;
-		float dirt = smoothstep(0.6, 0.85, fbm(p * 0.15));
-		c = mix(c, vec3(0.45, 0.42, 0.37), dirt * 0.35);
-		h = 1.0 - joint;
+		vec2 tile = 1.0 - abs(fract(p / 2.0) * 2.0 - 1.0);
+		float edge = min(tile.x, tile.y);
+		// Junta de dilatação com cobertura proporcional à largura do pixel.
+		float joint = clamp((0.012 + fw * 0.5 - edge) / fw, 0.0, min(1.0, 0.024 / fw));
+		vec3 base = mix(vec3(0.42, 0.40, 0.37), vec3(0.32, 0.31, 0.29), hash12(floor(p / 2.0)) * 0.7 + mid * 0.3);
+		float bevel = 1.0 - smoothstep(0.01, 0.07, edge);
+		c = base * (0.9 + 0.16 * fine + 0.07 * bevel - joint * 0.5);
+		float dirt = smoothstep(0.56, 0.84, fbm(p * 0.15));
+		c = mix(c, vec3(0.21, 0.18, 0.14), dirt * (0.32 + bevel * 0.35));
+		h = 0.86 - joint * 0.48 - bevel * 0.16 + fine * 0.05;
 		rough = 0.8;
 	} else if (b == 104) { // pátio industrial e de porto: concreto gasto, cascalho, mancha de óleo
 		vec3 conc = mix(vec3(0.57, 0.56, 0.53), vec3(0.47, 0.46, 0.44), mid);
@@ -189,9 +192,11 @@ ivec2 texel(vec2 p) {
 	return clamp(ivec2(floor(f)), ivec2(0), ivec2(world_size) - 1);
 }
 
-int biome_at(ivec2 t) {
+int biome_at(ivec2 t, out float via) {
 	vec4 px = texelFetch(relevo_tex, t, 0);
-	int b = int(round(px.b * 255.0)) & 31;
+	int bits = int(round(px.b * 255.0));
+	via = (bits & 32) != 0 ? 1.0 : 0.0;
+	int b = bits & 31;
 	if (b == 9) {
 		int dist = int(round(px.a * 255.0));
 		int k = int(round(texelFetch(district_kind_tex, ivec2(dist, 0), 0).r * 255.0));
@@ -200,10 +205,6 @@ int biome_at(ivec2 t) {
 		}
 	}
 	return b;
-}
-float via_at(ivec2 t) {
-	int v = int(round(texelFetch(relevo_tex, t, 0).b * 255.0));
-	return float((v & 32) != 0 ? 1 : 0);
 }
 
 void vertex() {
@@ -229,7 +230,8 @@ void fragment() {
 	if (in_hole(p0, hole_a) || in_hole(p0, hole_b)) {
 		discard;
 	}
-	float fw = max(length(fwidth(p0)), 1e-5);
+	// Maior dimensão da pegada do pixel, independente da rotação da câmera.
+	float fw = max(max(length(dFdx(p0)), length(dFdy(p0))), 1e-5);
 	float big = fbm(p0 * 0.02);
 	float mid = fbm(p0 * 0.3);
 	float fine = vnoise(p0 * 3.5);
@@ -240,10 +242,11 @@ void fragment() {
 	vec2 t = fract(f);
 	t = smoothstep(0.15, 0.85, t);
 	ivec2 i00 = clamp(ivec2(base), ivec2(0), ivec2(world_size) - 2);
-	int b00 = biome_at(i00);
-	int b10 = biome_at(i00 + ivec2(1, 0));
-	int b01 = biome_at(i00 + ivec2(0, 1));
-	int b11 = biome_at(i00 + ivec2(1, 1));
+	float v00; float v10; float v01; float v11;
+	int b00 = biome_at(i00, v00);
+	int b10 = biome_at(i00 + ivec2(1, 0), v10);
+	int b01 = biome_at(i00 + ivec2(0, 1), v01);
+	int b11 = biome_at(i00 + ivec2(1, 1), v11);
 	// encosta íngreme vira rocha e terra
 	float slope = 1.0 - clamp(wnrm.y, 0.0, 1.0);
 	float rk = smoothstep(0.38, 0.6, slope + (mid - 0.5) * 0.25);
@@ -263,20 +266,30 @@ void fragment() {
 	float glen = bm == 13 ? 0.75 : (bm == 102 ? 0.7 : ((bm == 2 || bm == 4 || bm == 14) ? 1.3 : 1.0));
 	if (kind != G_GRASS) glen = 1.0;
 	vec2 p = g_pom(kind, p0, V, fw, wpos.y, glen, g_pom_amount(fw) * (1.0 - under));
-	float r00; float r10; float r01; float r11;
-	vec4 c00 = biome_col(b00, p, big, mid, fine, fw, r00);
-	vec4 c10 = b10 == b00 ? c00 : biome_col(b10, p, big, mid, fine, fw, r10);
-	vec4 c01 = b01 == b00 ? c00 : biome_col(b01, p, big, mid, fine, fw, r01);
-	vec4 c11 = b11 == b00 ? c00 : biome_col(b11, p, big, mid, fine, fw, r11);
-	if (b10 == b00) r10 = r00;
-	if (b01 == b00) r01 = r00;
-	if (b11 == b00) r11 = r00;
-	vec4 c = mix(mix(c00, c10, t.x), mix(c01, c11, t.x), t.y);
-	float rough = mix(mix(r00, r10, t.x), mix(r01, r11, t.x), t.y);
+	// Até quatro amostras do mapa por pixel, geralmente todas do mesmo
+	// bioma. Somar os pesos antes de calcular o material evita até três
+	// repetições do folhiço, da grama ou do cascalho na borda dos bairros.
+	float via = dot(vec4(v00, v10, v01, v11), vec4(w00, w10, w01, w11));
+	if (b11 == b00) { w00 += w11; w11 = 0.0; }
+	else if (b11 == b10) { w10 += w11; w11 = 0.0; }
+	else if (b11 == b01) { w01 += w11; w11 = 0.0; }
+	if (b01 == b00) { w00 += w01; w01 = 0.0; }
+	else if (b01 == b10) { w10 += w01; w01 = 0.0; }
+	if (b10 == b00) { w00 += w10; w10 = 0.0; }
+	ivec4 biomes = ivec4(b00, b10, b01, b11);
+	vec4 weights = vec4(w00, w10, w01, w11);
+	vec4 c = vec4(0.0);
+	float rough = 0.0;
+	for (int j = 0; j < 4; j++) {
+		if (weights[j] > 0.0) {
+			float r;
+			c += weights[j] * biome_col(biomes[j], p, big, mid, fine, fw, r);
+			rough += weights[j] * r;
+		}
+	}
 	vec3 col = c.rgb;
 	float h = c.a;
 	// acostamento: terra batida e cascalho perto das rodovias
-	float via = mix(mix(via_at(i00), via_at(i00 + ivec2(1, 0)), t.x), mix(via_at(i00 + ivec2(0, 1)), via_at(i00 + ivec2(1, 1)), t.x), t.y);
 	col = mix(col, vec3(0.55, 0.48, 0.38) * (0.85 + 0.25 * fine), via * 0.35 * smoothstep(0.3, 0.7, mid));
 	if (rk > 0.001) {
 		float rr;
@@ -291,30 +304,25 @@ void fragment() {
 		float ca = pow(1.0 - abs(vnoise(q) - vnoise(q * 1.7 + 3.1)), 8.0);
 		col = mix(col, col * vec3(0.75, 0.92, 0.95) + ca * 0.35, under * clamp(1.0 + (wpos.y - sea_level) * 0.15, 0.0, 1.0));
 	}
-	rough = mix(rough, 0.3, cv_wet * 0.6);
-	col *= 1.0 - cv_wet * 0.25;
+	// A junta da placa e as depressões retêm a água por mais tempo.
+	float damp = cv_wet * (1.0 - 0.34 * h);
+	rough = mix(rough, 0.24, damp * (bm == 103 || bm == 104 ? 0.85 : 0.57));
+	col *= 1.0 - damp * 0.28;
 
-	if (kind != 0) {
-		vec3 nw = g_normal(kind, p, g_height(kind, p, fw, wpos.y, glen), fw, wpos.y, glen, normalize(wnrm), bump_strength * (0.5 + 0.5 * wm));
-		NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
-	} else {
-		vec3 dpdx = dFdx(VERTEX);
-		vec3 dpdy = dFdy(VERTEX);
-		float dhx = dFdx(h);
-		float dhy = dFdy(h);
-		vec3 r1 = cross(dpdy, NORMAL);
-		vec3 r2 = cross(NORMAL, dpdx);
-		float det = dot(dpdx, r1);
-		vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
-		vec3 nb = abs(det) * NORMAL - grad * 0.08 * bump_strength;
-		float l2 = dot(nb, nb);
-		if (l2 > 1e-24) {
-			vec3 bn = nb * inversesqrt(l2);
-			if (dot(bn, NORMAL) > 0.2) {
-				NORMAL = bn;
-			}
-		}
-	}
+	// Usar a altura final do material, incluindo a mistura de solo, vegetação e
+	// pedra. Os vizinhos do pixel já a calcularam. A derivada evita reavaliar
+	// três vezes o mesmo ruído e elimina o salto da normal na troca de bioma.
+	float depth = kind == 0 ? 0.016 : g_depth(kind) * glen;
+	depth *= bump_strength * (1.0 - smoothstep(0.06, 0.32, fw)) * (0.5 + 0.5 * wm);
+	vec3 dx = dFdx(VERTEX);
+	vec3 dy = dFdy(VERTEX);
+	vec3 r1 = cross(dy, NORMAL);
+	vec3 r2 = cross(NORMAL, dx);
+	float det = dot(dx, r1);
+	vec3 grad = (dFdx(h) * r1 + dFdy(h) * r2) * sign(det);
+	vec3 normal_bump = abs(det) * NORMAL - grad * depth;
+	float len2 = dot(normal_bump, normal_bump);
+	if (len2 > 1e-24) NORMAL = normal_bump * inversesqrt(len2);
 	ALBEDO = col;
 	ROUGHNESS = rough;
 	AO = kind != 0 ? g_ao(kind, h) : 0.85 + 0.15 * h;

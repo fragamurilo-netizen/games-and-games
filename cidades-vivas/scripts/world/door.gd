@@ -50,6 +50,7 @@ func setup(w: float, h: float, mat_leaf: Material, mat_handle: Material, gate :=
 	_setup_bodies(w, h)
 	if not gate:   # portão de grade deixa ver através
 		_setup_camera_stop(w, h)
+	set_physics_process(false)
 
 
 func _leaf_mesh(w: float, h: float, mat_leaf: Material, mat_handle: Material, gate: bool) -> ArrayMesh:
@@ -123,6 +124,7 @@ func set_locked(v: bool) -> void:
 
 
 func break_open() -> void:
+	set_physics_process(true)
 	broken = true
 	locked = false
 	_update_blocker()
@@ -144,6 +146,7 @@ func _update_blocker() -> void:
 
 func _on_enter(body: Node) -> void:
 	if allowed(body):
+		set_physics_process(true)
 		_inside_count += 1
 		if locked:
 			# morador entrando com a chave: destranca enquanto passa
@@ -154,6 +157,7 @@ func _on_enter(body: Node) -> void:
 func _on_exit(body: Node) -> void:
 	_inside_count = max(0, _inside_count - 1)
 	_hold = 0.6
+	set_physics_process(true)
 
 
 func open_side_for(from_world: Vector3) -> float:
@@ -175,3 +179,7 @@ func _physics_process(delta: float) -> void:
 	if prev != _open and _leaf_pivot:
 		var e := ease(_open, -1.8)
 		_leaf_pivot.rotation.y = -e * deg_to_rad(95.0) * swing_sign
+
+	# A área continua detectando passagens enquanto a folha está em repouso.
+	if _open == _target and (_inside_count > 0 or _hold <= 0.0):
+		set_physics_process(false)

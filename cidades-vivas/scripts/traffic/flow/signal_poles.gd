@@ -8,6 +8,8 @@ const RANGE := 240.0
 
 var net: LaneNet
 var region: RegionSim
+var _curbs: Dictionary = {}      # grade de vias das células com semáforo ativo
+var _lots: Dictionary = {}
 var _heads: Dictionary = {}      # nó -> Array de [vizinho, lâmpada verde, amarela, vermelha]
 var _roots: Dictionary = {}      # nó -> Node3D
 var _t := 0.0
@@ -55,6 +57,8 @@ func reset(n: LaneNet, r: RegionSim) -> void:
 		(_roots[k] as Node3D).queue_free()
 	_roots.clear()
 	_heads.clear()
+	_curbs.clear()
+	_lots.clear()
 	_t = 0.0
 
 
@@ -81,6 +85,36 @@ func update(time: float, focus: Vector3) -> void:
 				lamp.material_override = _on[i] if i == st else _off[i]
 
 
+func _base_position(center: Vector3, out: Vector3, radius: float, hw: float) -> Vector3:
+	# O braço da interseção pode ser oblíquo, ou estar junto de outra via.
+	# Testar o pé do poste contra a malha original e manter a face para o motorista.
+	var right := LaneNet.right_of(-out)
+	if not region or not region.data:
+		return center + out * (radius + 0.6) + right * (hw + 0.9)
+	var data := region.data
+	for side: float in [1.0, -1.0]:
+		for advance: float in [0.6, 2.2, 4.0, 6.0, 8.0, 11.0]:
+			for offset: float in [0.9, 1.65, 2.2]:
+				var at := center + out * (radius + advance) + right * side * (hw + offset)
+				var key := CostaVerde.cell_of(at)
+				if not _curbs.has(key):
+					var grid := WorldCell.new()
+					grid.data = data
+					grid._build_road_grid(data.roads_in_cell(key.x, key.y))
+					_curbs[key] = grid
+				var cell: WorldCell = _curbs[key]
+				if cell._road_hw_at(Vector2(at.x, at.z), -1, 0.45) >= 0.0:
+					continue
+				var clear := true
+				for lot: Dictionary in data._cached_buildings(key.x, key.y, _lots):
+					if data._in_footprint(lot, at.x, at.z, 0.35):
+						clear = false
+						break
+				if clear:
+					return at
+	return Vector3.INF
+
+
 func _make(j: LaneNet.Junction) -> void:
 	var root := Node3D.new()
 	add_child(root)
@@ -89,9 +123,10 @@ func _make(j: LaneNet.Junction) -> void:
 	var p := net.graph.pos[j.node]
 	for m: int in j.arms:
 		var out := net.dir(j.node, m)                 # do cruzamento para o braço
-		var travel := -out                            # sentido de quem chega
 		var hw := net.graph.hw_of(j.node, m)
-		var at := p + out * (j.radius + 0.6) + LaneNet.right_of(travel) * (hw + 0.9)
+		var at := _base_position(p, out, j.radius, hw)
+		if not at.is_finite():
+			continue
 		at.y = region._ground(Vector3(at.x, p.y + 1.0, at.z), false) if region else p.y
 		var pole := Node3D.new()
 		root.add_child(pole)

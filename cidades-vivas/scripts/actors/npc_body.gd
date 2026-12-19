@@ -146,7 +146,7 @@ func _process(delta: float) -> void:
 	NpcWater.wet_clothes(self, p, delta)    # roupa molhada (água ou chuva) e secando
 	var target := p.pos
 	global_position = target
-	var moved := (target - _last_pos).length()
+	var moved := Vector2(target.x - _last_pos.x, target.z - _last_pos.z).length()
 	_speed = lerpf(_speed, moved / maxf(delta, 0.001), clampf(delta * 6.0, 0.0, 1.0))
 	_last_pos = target
 	rotation.y = lerp_angle(rotation.y, p.yaw, clampf(delta * 10.0, 0.0, 1.0))
@@ -188,7 +188,7 @@ func _process(delta: float) -> void:
 		anim.play_action("cambalear" if person.bump_hard else "esbarrao", person.bump_side)
 	if pose == "nadando" and Ocean.current:
 		global_position.y = Swimmer.float_y(target)   # boia e sobe e desce com a onda
-	anim.speed = (Sim_speed(p) * p.pace if p.state in [Person.WALK, Person.FLEE] else 0.0)
+	anim.speed = step_speed(p, moved, delta)
 	if p.state == Person.ACT and pose in ["andar", "correr", "nadando"]:
 		anim.speed = _speed     # no mar e no resgate quem move é NpcWater/BeachSafety
 	if p.seat > 0.0:
@@ -456,8 +456,13 @@ func _exit_tree() -> void:
 		_active_ragdolls = maxi(_active_ragdolls - 1, 0)
 
 
-static func Sim_speed(p: Person) -> float:
-	return SimWorld.RUN if p.running else SimWorld.WALK
+## A areia e o mato freiam a pessoa. Usa o avanço horizontal observado para
+## a passada, sem transformar uma correção de posição em corrida.
+static func step_speed(p: Person, moved: float, delta: float) -> float:
+	if p.state != Person.WALK and p.state != Person.FLEE:
+		return 0.0
+	var intended := (SimWorld.RUN if p.running else SimWorld.WALK) * p.pace
+	return minf(intended, moved / maxf(delta, 0.001))
 
 
 func hit(dmg: float, from: Vector3, action := "soco", impulse := Vector3.ZERO) -> void:

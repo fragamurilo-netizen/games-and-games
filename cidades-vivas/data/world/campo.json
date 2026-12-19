@@ -1,5 +1,15 @@
 {
   "_sobre": "Vida fora das cidades no mapa de Costa Verde: o que aparece no campo e no mato (lagoas, cabanas, casas de campo, acampamentos, cavernas, mirantes, cachoeiras, povoados e trilhas), com que frequência, e quem vive ou passa por lá. Tudo é sorteado de forma fixa por célula de 250 m (o mesmo lugar sempre tem a mesma coisa). Código em scripts/world/costa_verde/wilds.gd (onde fica cada coisa), wild_builder.gd (a forma) e wild_folk.gd (as pessoas).",
+  "litoral": {
+    "_sobre": "Variação da linha da maré nas praias de Costa Verde. Folhas e flores só no limite seco, no alto da areia.",
+    "conchas": ["#e9c29d", "#f0debf", "#ce8c6e", "#e1a899", "#dfc297", "#decbbb"],
+    "seixos": ["#91877b", "#78665b", "#bfa891", "#866856", "#766e6a", "#948776"],
+    "marcas": "#a48663",
+    "plantas": ["capim_alto", "capim", "bromelia"],
+    "probabilidade_urbana": 0.19,
+    "probabilidade_natural": 0.62,
+    "probabilidade_pegadas": 0.13
+  },
   "montanha": {
     "_sobre": "Relevo mais real nas serras: cristas e ravinas por ruído em crista, mais fortes quanto mais alto e mais íngreme. 'altura_min' é onde começa, 'altura_cheia' onde chega à força total, 'amplitude' em metros.",
     "altura_min": 140.0,

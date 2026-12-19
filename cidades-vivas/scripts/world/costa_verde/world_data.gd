@@ -19,6 +19,8 @@ const F_URB := 128
 const V_JUNCTION := 1
 const V_BRIDGE := 2
 const V_TUNNEL := 4
+const V_LEVEL := 32        # cota comum em cruzamento de pontes urbanas
+const V_SEAM := 16         # mesma via em dois trechos do arquivo
 const V_LINK := 8          # ponta emendada em outra via por ligacoes.json (não é fim de rua)
 const BRIDGE_GRADE := 0.10
 
@@ -49,6 +51,9 @@ var pa_rect := Rect2(-260, -260, 520, 460)
 var pa_terrain: Terrain           # a fatia feita à mão (pode ser null)
 var map_img: Image
 
+var _seams := PackedFloat32Array()
+var _rings := {}  # id -> tangente de fechamento e cadência da pintura
+var _profiles := {}  # somente leitura nas threads que montam o terreno
 var _vias: PackedByteArray
 var _vias_offs := PackedInt32Array()
 var _vias_body := 0
@@ -86,6 +91,12 @@ func load_all() -> bool:
 	var pr: Array = meta.get("fatia_porto_aurora", [-260, -260, 260, 200])
 	pa_rect = Rect2(pr[0], pr[1], pr[2] - pr[0], pr[3] - pr[1])
 	districts = meta.get("bairros", [])
+	# Índice pelo distrito real do prédio. Na divisa, o pixel de 20 m pode cair no vizinho.
+	var profiles := {}
+	for city: Dictionary in meta["cidades"]:
+		profiles[city.nome] = "vilas" if city.vila else city.id
+	for district: Dictionary in districts:
+		district["perfil"] = profiles.get(district.cidade, "")
 	road_names = meta.get("nomes_vias", [])
 	relevo_img = Image.new()
 	if relevo_img.load_png_from_buffer(FileAccess.get_file_as_bytes(DIR + "relevo.dat")) != OK:
@@ -96,6 +107,7 @@ func load_all() -> bool:
 	_load_vias()
 	_load_predios()
 	_load_links()
+	_index_profiles()
 	_index_areas()
 	_index_beaches()
 	wilds = Wilds.new()
@@ -131,6 +143,11 @@ func _load_vias() -> void:
 	var body_len := _vias.decode_u32(8 + n * 4)
 	_vias_body = 12 + n * 4
 	_vias_idx = _read_index(_vias, _vias_body + body_len)
+	_seams.clear()
+	if FileAccess.file_exists(DIR + "trechos.dat"):
+		var buf := FileAccess.get_file_as_bytes(DIR + "trechos.dat")
+		if buf.size() == 8 + n * 20 and buf.slice(0, 4).get_string_from_ascii() == "CVT1" and buf.decode_u32(4) == n:
+			_seams = buf.slice(8).to_float32_array()
 
 
 func _load_predios() -> void:
@@ -142,6 +159,7 @@ func _load_predios() -> void:
 func _load_links() -> void:
 	## Fins de rua que o gerador deixou soltos e que dá para emendar (tools/world/ligar_pontas.py):
 	## a via a ganha os pontos da ligação até a ponta da via b, e os prédios que ficavam no meio saem.
+	_rings.clear()
 	_links.clear()
 	_link_ends.clear()
 	_link_cells.clear()
@@ -152,6 +170,33 @@ func _load_links() -> void:
 	var j = JSON.parse_string(FileAccess.get_file_as_string(DIR + "ligacoes.json"))
 	if not (j is Dictionary):
 		return
+	# Unifica as cotas no próprio buffer. Malha, colisão e grafo leem o mesmo valor.
+	for entry: Array in j.get("aneis", []):
+		var first := int(entry[0])
+		var last := int(entry[1])
+		if first < 0 or last >= _vias_offs.size():
+			continue
+		var tangent := Vector3(float(entry[2]), 0.0, float(entry[3]))
+		for id in range(first, last + 1):
+			_rings[id] = {"start": tangent if id == first else Vector3.ZERO,
+				"end": tangent if id == last else Vector3.ZERO, "scale": float(entry[4])}
+	for fix: Array in j.get("tabuleiros", []) + j.get("cotas", []):
+		var rid := int(fix[0])
+		var point := int(fix[1])
+		if rid < 0 or rid >= _vias_offs.size():
+			continue
+		var start := _vias_body + _vias_offs[rid]
+		if point < 0 or point >= _vias.decode_u16(start + 4):
+			continue
+		var off := start + 6 + point * 13
+		var flags := _vias.decode_u8(off + 12)
+		if _vias.decode_u8(start) in PROFILED:
+			_vias.encode_float(off + 8, float(fix[2]))
+			if fix.size() > 3:
+				_vias.encode_u8(off + 12, int(fix[3]))
+		elif flags & V_BRIDGE:
+			_vias.encode_float(off + 8, float(fix[2]))
+			_vias.encode_u8(off + 12, flags | V_LEVEL)
 	for l: Array in j.get("ligacoes", []):
 		var flat: Array = l[4]
 		var pts := PackedVector3Array()
@@ -163,7 +208,7 @@ func _load_links() -> void:
 		var b := int(l[2])
 		if not _links.has(a):
 			_links[a] = []
-		_links[a].append([int(l[1]), pts])
+		_links[a].append([int(l[1]), pts, b < 0])
 		if b < 0:
 			continue  # pedaço solto emendado no meio de outra via (em T)
 		if not _link_ends.has(b):
@@ -347,16 +392,45 @@ func base_height(x: float, z: float) -> float:
 	return hh
 
 
+## Decodifica uma vez as vias que alteram o relevo. Cada casa, carro e morador
+## pergunta pela altura, mas uma célula urbana costuma ter só ruas sem perfil.
+func _index_profiles() -> void:
+	_profiles.clear()
+	for id in _vias_offs.size():
+		if _vias.decode_u8(_vias_body + _vias_offs[id]) not in PROFILED or _no_road.has(id):
+			continue
+		var rd := road(id)
+		var pts: PackedVector3Array = rd["pts"]
+		var bounds := Rect2(pts[0].x, pts[0].z, 0.0, 0.0)
+		for point: Vector3 in pts:
+			bounds = bounds.expand(Vector2(point.x, point.z))
+		# O índice de vias guarda 20 m em volta da malha. O talude pode se
+		# estender mais 67 m e também precisa ser igual nas células vizinhas.
+		bounds = bounds.grow(float(rd.hw) + 68.0)
+		rd["bb"] = bounds
+		if rd.cls in [RODOVIA, RODOVIA_DUPLA]:
+			var axes := PackedVector2Array()
+			for i in pts.size():
+				var t := pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]
+				if rd.flags[i] & V_SEAM:
+					t = rd.start_dir if i == 0 else rd.end_dir
+				axes.append(Vector2(t.x, t.z).normalized())
+			rd["axes"] = axes
+		for z in range(floori(bounds.position.y / CELL), floori(bounds.end.y / CELL) + 1):
+			for x in range(floori(bounds.position.x / CELL), floori(bounds.end.x / CELL) + 1):
+				var cell := Vector2i(x, z)
+				if not _profiles.has(cell):
+					_profiles[cell] = []
+				_profiles[cell].append(rd)
+
+
 func height(x: float, z: float) -> float:
 	## Altura final no ponto (com as vias que têm perfil próprio). Para consultas avulsas.
 	var hh := base_height(x, z)
 	var cx := int(floor(x / CELL))
 	var cz := int(floor(z / CELL))
-	for rd: Dictionary in roads_in_cell(cx, cz):
-		if not (int(rd["cls"]) in PROFILED):
-			continue
-		hh = road_blend(rd, x, z, hh)
-	return hh
+	var profiles: Array = _profiles.get(Vector2i(cx, cz), [])
+	return hh if profiles.is_empty() else road_blend(profiles, x, z, hh)
 
 
 ## Pontes de vias sem perfil próprio (rua, avenida, vicinal): o tabuleiro vem do assado, mas o
@@ -393,41 +467,110 @@ func anchor_bridges(pts: PackedVector3Array, fl: PackedByteArray) -> PackedVecto
 			# na altura do vão (até 7 m acima do chão logo no primeiro ponto) e o carro batia na
 			# ponta da ponte; nunca abaixo do chão
 			y = minf(y, minf(ya + BRIDGE_GRADE * arc[k - a0], yb + BRIDGE_GRADE * (total - arc[k - a0])))
+			if fl[k] & V_LEVEL:
+				y = pts[k].y  # as duas pontes não podem ter correções independentes
 			out[k].y = maxf(y, height(pts[k].x, pts[k].z) + 0.4)
 		i = j + 1
 	return out
 
 
-static func road_blend(rd: Dictionary, x: float, z: float, hh: float) -> float:
-	var pts: PackedVector3Array = rd["pts"]
-	var fl: PackedByteArray = rd["flags"]
-	var hw: float = rd["hw"]
-	var best := 1e9
-	var by := 0.0
-	var bridge := false
-	for i in pts.size() - 1:
-		var a := pts[i]
-		var b := pts[i + 1]
-		var abx := b.x - a.x
-		var abz := b.z - a.z
-		var l2 := abx * abx + abz * abz
-		if l2 < 1e-6:
+static func road_blend(profiles: Array, x: float, z: float, hh: float) -> float:
+	## Uma via longa é dividida em trechos de 160 m. A projeção mais próxima
+	## determina a cota uma só vez. Aplicar cada trecho em sequência estendia
+	## a altura da ponta do próximo como um platô sobre a rampa anterior.
+	var best := INF
+	var target := hh
+	var primary := INF
+	var grade := hh
+	var ceiling := INF
+	var point := Vector2(x, z)
+	for rd: Dictionary in profiles:
+		if not (rd["bb"] as Rect2).has_point(point):
 			continue
-		var t := clampf(((x - a.x) * abx + (z - a.z) * abz) / l2, 0.0, 1.0)
-		var dx := x - a.x - abx * t
-		var dz := z - a.z - abz * t
-		var d := dx * dx + dz * dz
-		if d < best:
-			best = d
+		var pts: PackedVector3Array = rd["pts"]
+		var fl: PackedByteArray = rd["flags"]
+		var hw: float = rd["hw"]
+		var highway := int(rd.cls) == RODOVIA or int(rd.cls) == RODOVIA_DUPLA
+		var distance2 := INF
+		var by := 0.0
+		var blocked := false
+		for i in pts.size() - 1:
+			var a := pts[i]
+			var b := pts[i + 1]
+			var abx := b.x - a.x
+			var abz := b.z - a.z
+			var l2 := abx * abx + abz * abz
+			if l2 < 1e-6:
+				continue
+			var raw := ((x - a.x) * abx + (z - a.z) * abz) / l2
+			var t := clampf(raw, 0.0, 1.0)
+			var dx := x - a.x - abx * t
+			var dz := z - a.z - abz * t
+			var d := dx * dx + dz * dz
+			var common := fl[i] & fl[i + 1]
+			if highway and (common & (V_BRIDGE | V_TUNNEL)) != 0:
+				# No vão, manter o relevo ou a via de baixo. Nunca deixar
+				# o talude passar para cima do tabuleiro.
+				if common & V_BRIDGE and d < (hw + 7.1) * (hw + 7.1) and absf(raw - t) * sqrt(l2) <= 7.1:
+					ceiling = minf(ceiling, lerpf(a.y, b.y, raw) - 0.10)
+				continue
+			# A fileira nas curvas é perpendicular à tangente compartilhada
+			# pelas duas faixas de malha. Projetar só na reta que une os
+			# centros dos trechos deslocaria a cota nas bordas da curva.
+			if highway and d < (hw + 8.0) * (hw + 8.0):
+				var u: Vector2 = rd.axes[i]
+				var v: Vector2 = rd.axes[i + 1]
+				var da := (x - a.x) * u.x + (z - a.z) * u.y
+				var db := (x - b.x) * v.x + (z - b.z) * v.y
+				if da >= 0.0 and db <= 0.0 and da - db > 0.01:
+					var tangent := u.lerp(v, da / (da - db))
+					var along := abx * tangent.x + abz * tangent.y
+					if absf(along) > 0.01:
+						t = clampf(((x - a.x) * tangent.x + (z - a.z) * tangent.y) / along, 0.0, 1.0)
+					dx = x - a.x - abx * t
+					dz = z - a.z - abz * t
+					d = dx * dx + dz * dz
+				elif da < 0.0:
+					if (i > 0 or (fl[i] & V_SEAM)) and not fl[i] & 6:
+						continue
+					t = 0.0
+					d = (x - a.x) * (x - a.x) + (z - a.z) * (z - a.z)
+				else:
+					if (i + 2 < pts.size() or (fl[i + 1] & V_SEAM)) and not fl[i + 1] & 6:
+						continue
+					t = 1.0
+					d = (x - b.x) * (x - b.x) + (z - b.z) * (z - b.z)
+			if d >= distance2:
+				continue
+			distance2 = d
+			# Na boca de um túnel ou no início de uma ponte a rampa
+			# continua até a última fileira de terreno que a toca.
+			if highway and ((raw < 0.0 and fl[i] & 6) or (raw > 1.0 and fl[i + 1] & 6)):
+				t = raw
 			by = lerpf(a.y, b.y, t)
-			# ponte ou túnel: o relevo não segue a via
-			bridge = (fl[i] & 6) != 0 and (fl[i + 1] & 6) != 0
-	if bridge:
-		return hh
-	best = sqrt(best)
-	var blend := clampf(absf(hh - by) * 2.0, 14.0, 60.0)
-	var k := smoothstep(hw + 2.5, hw + 2.5 + blend, best)
-	return lerpf(by - 0.02, hh, k)
+			blocked = (common & (V_BRIDGE | V_TUNNEL)) != 0
+		if blocked or distance2 == INF:
+			continue
+		var distance := sqrt(distance2)
+		var edge := distance - hw
+		# A diagonal de uma quadrícula de 5 m pode chegar a 7,07 m.
+		# Proteger a largura toda, inclusive os 6 cm de abaulamento.
+		by -= 0.02 + minf(distance / hw, 1.0) * (0.085 if highway else 0.06)
+		if highway:
+			if edge < primary:
+				primary = edge
+				grade = by
+		elif edge < best:
+			var blend := clampf(absf(hh - by) * 2.0, 14.0, 60.0)
+			var k := smoothstep(7.1, 7.1 + blend, edge)
+			if k < 1.0:
+				best = edge
+				target = lerpf(by, hh, k)
+	# Uma vicinal que desemboca no acostamento não sobe sobre a pista.
+	if primary < 67.1:
+		var blend := clampf(absf(target - grade) * 2.0, 14.0, 60.0)
+		target = lerpf(grade, target, smoothstep(7.1, 7.1 + blend, primary))
+	return minf(target, ceiling)
 
 
 # ------------------------------------------------------------------ vias e prédios
@@ -439,7 +582,7 @@ func roads_in_cell(cx: int, cz: int) -> Array:
 		if not _no_road.has(id):
 			out.append(road(id))
 	for id in _link_cells.get(Vector2i(cx, cz), PackedInt32Array()):
-		if not ids.has(id):
+		if not ids.has(id) and not _no_road.has(id):
 			out.append(road(id))
 	return out
 
@@ -459,18 +602,33 @@ func road(id: int) -> Dictionary:
 		pts[i] = Vector3(_vias.decode_float(q), _vias.decode_float(q + 8), _vias.decode_float(q + 4))
 		fl[i] = _vias.decode_u8(q + 12)
 		q += 13
+	var arc := 0.0
+	var start_dir := Vector3.ZERO
+	var end_dir := Vector3.ZERO
+	if not _seams.is_empty() and n > 0:
+		var off := id * 5
+		arc = _seams[off]
+		start_dir = Vector3(_seams[off + 1], 0, _seams[off + 2])
+		end_dir = Vector3(_seams[off + 3], 0, _seams[off + 4])
+		if start_dir != Vector3.ZERO:
+			fl[0] |= V_SEAM
+		if end_dir != Vector3.ZERO:
+			fl[n - 1] |= V_SEAM
 	if _link_ends.has(id) and n > 0:
 		for e: int in _link_ends[id]:
 			fl[0 if e == 0 else n - 1] |= V_LINK
 	if _links.has(id) and n > 0:
 		for lk: Array in _links[id]:
 			var lp: PackedVector3Array = lk[1]
+			var mark := V_LINK | (V_JUNCTION if bool(lk[2]) else 0)
 			if int(lk[0]) == 0:
 				var head := PackedVector3Array()
 				var hf := PackedByteArray()
 				for k in range(lp.size() - 1, -1, -1):
 					head.append(lp[k])
-					hf.append(V_LINK if k == lp.size() - 1 else 0)
+					hf.append(mark if k == lp.size() - 1 else 0)
+					var v := lp[k] - (lp[k - 1] if k > 0 else pts[0])
+					arc -= Vector2(v.x, v.z).length()
 				head.append_array(pts)
 				hf.append_array(fl)
 				pts = head
@@ -478,11 +636,12 @@ func road(id: int) -> Dictionary:
 			else:
 				for k in lp.size():
 					pts.append(lp[k])
-					fl.append(V_LINK if k == lp.size() - 1 else 0)
+					fl.append(mark if k == lp.size() - 1 else 0)
 	var hw: float = HALF_WIDTH[cls]
 	if cls == PISTA_AVIAO and wd > 0:
 		hw = wd * 0.5
-	return {"id": id, "cls": cls, "name": road_names[name_i] if name_i < road_names.size() else "", "pts": pts, "flags": fl, "hw": hw}
+	return {"id": id, "cls": cls, "name": road_names[name_i] if name_i < road_names.size() else "", "pts": pts, "flags": fl, "hw": hw,
+		"arc": arc, "start_dir": start_dir, "end_dir": end_dir, "ring": _rings.get(id)}
 
 
 func buildings_in_cell(cx: int, cz: int) -> Array:
@@ -490,6 +649,30 @@ func buildings_in_cell(cx: int, cz: int) -> Array:
 	for id in _cell_ids(_pred_idx, cx, cz):
 		out.append(building(id))
 	return out
+
+
+func nearby_buildings(p: Vector3, radius: float, max_side: float) -> Array:
+	## A caixa do índice acompanha o centro, não o contorno do prédio. A meia diagonal
+	## inclui o canto próximo até quando o centro fica na célula vizinha.
+	var reach := radius + max_side * 0.707107
+	var seen := {}
+	var result := []
+	for cz in range(floori((p.z - reach) / CELL), floori((p.z + reach) / CELL) + 1):
+		for cx in range(floori((p.x - reach) / CELL), floori((p.x + reach) / CELL) + 1):
+			for id in _cell_ids(_pred_idx, cx, cz):
+				var offset := 8 + 24 * id
+				var dx := _pred.decode_float(offset) - p.x
+				var dz := _pred.decode_float(offset + 4) - p.z
+				var dist2 := dx * dx + dz * dz
+				if dist2 > reach * reach or seen.has(id):
+					continue
+				var w := _pred.decode_u16(offset + 8) * 0.1
+				var d := _pred.decode_u16(offset + 10) * 0.1
+				var limit := radius + sqrt(w * w + d * d) * 0.5
+				if dist2 <= limit * limit:
+					result.append(building(id))
+					seen[id] = true
+	return result
 
 
 func building(id: int) -> Dictionary:
@@ -586,6 +769,13 @@ func areas_in_cell(cx: int, cz: int) -> Array:
 
 
 # ------------------------------------------------------------------ nomes
+
+func building_district(b: Dictionary) -> Dictionary:
+	var index := int(b.get("dist", 0)) - 1
+	if index >= 0 and index < districts.size():
+		return districts[index]
+	return district_info(b.x, b.z)
+
 
 func district_info(x: float, z: float) -> Dictionary:
 	var d := district_at(x, z)

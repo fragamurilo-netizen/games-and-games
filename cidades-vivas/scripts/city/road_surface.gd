@@ -22,12 +22,21 @@ static func shader() -> Shader:
 	return _shader
 
 
+static func bind_asphalt(m: ShaderMaterial) -> void:
+	const TEXTURES := "res://assets/textures/vias/"
+	m.set_shader_parameter("asphalt_base", load(TEXTURES + "clean_asphalt_diff_1k.jpg"))
+	m.set_shader_parameter("asphalt_aged", load(TEXTURES + "asphalt_04_diff_1k.jpg"))
+	m.set_shader_parameter("asphalt_normal", load(TEXTURES + "clean_asphalt_nor_gl_1k.jpg"))
+	m.set_shader_parameter("asphalt_rough", load(TEXTURES + "clean_asphalt_rough_1k.jpg"))
+
+
 static func asphalt_mat() -> ShaderMaterial:
 	if _mats.has("asfalto"):
 		return _mats["asfalto"]
 	var m := ShaderMaterial.new()
 	m.shader = shader()
 	m.set_shader_parameter("mode", 0)
+	bind_asphalt(m)
 	_mats["asfalto"] = m
 	return m
 

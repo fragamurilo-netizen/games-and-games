@@ -96,7 +96,11 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 	rim = 0.0;
 	dn = vec2(0.0);
 	// dobras largas do tecido (só roupa): mais na horizontal, como em cintura, cotovelo e joelho
-	float fold = vnoise(vec2(uv.x * 7.0, uv.y * 16.0)) + 0.5 * vnoise(vec2(uv.x * 15.0 + 3.1, uv.y * 31.0));
+	float fold = 0.75;
+	if ((m == 1 || m == 2 || m == 7 || m == 13 || m == 14) && fw < 0.018) {
+		fold = vnoise(vec2(uv.x * 7.0, uv.y * 16.0)) + 0.5 * vnoise(vec2(uv.x * 15.0 + 3.1, uv.y * 31.0));
+		fold = mix(fold, 0.75, smoothstep(0.008, 0.018, fw));
+	}
 	if (m == 0) {
 		// pele: tom que varia de leve, poros e linhas finas só de perto, brilho suave
 		float tone = vnoise(uv * 7.0);
@@ -112,7 +116,9 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		vec4 tx = dtx(tex_malha, uv, vec2(0.055), dx, dy);
 		c *= 0.97 + 0.05 * (vnoise(uv * 14.0) - 0.5);
 		apply_tx(tx, 1.2, 0.6, 0.45, c, dn);
-		rough = 0.93;
+		// As fibras comprimidas na crista da dobra refletem mais que o fundo da trama.
+		rough = 0.95 - 0.13 * tx.b * smoothstep(0.45, 1.1, fold);
+		rim = 0.09;
 		spec = 0.2;
 		h = fold * 1.1;
 	} else if (m == 2) {
@@ -122,8 +128,8 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		// desbotado: mais claro onde o tecido dobra e gasta
 		c *= (0.88 + 0.24 * bleach) * (1.0 + 0.18 * smoothstep(0.55, 1.0, fold));
 		apply_tx(tx, 1.0, 0.75, 0.3, c, dn);
-		rough = 0.95;
-		spec = 0.2;
+		rough = 0.96 - 0.15 * tx.b * bleach;
+		spec = 0.22;
 		h = fold * 1.3;
 	} else if (m == 3) {
 		// couro / calçado
@@ -141,8 +147,9 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		float s3 = vnoise(vec2(uv.x * 45.0, uv.y * 2.0));
 		c *= 0.86 + 0.28 * s3;
 		apply_tx(tx, 1.1, 0.8, 0.7, c, dn);
-		rough = 0.5;
-		spec = 0.4;
+		rough = 0.69 - 0.17 * tx.b * s3;
+		spec = 0.17 + 0.12 * tx.b;
+		rim = 0.13;
 		h = s3 * 0.3;
 	} else if (m == 15) {
 		// cabelo cacheado ou crespo: cachos miúdos em vez de fios corridos
@@ -150,8 +157,9 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		float k2 = vnoise(uv * 75.0);
 		c *= 0.82 + 0.3 * k2;
 		apply_tx(tx, 0.9, 0.7, 0.6, c, dn);
-		rough = 0.74;
-		spec = 0.26;
+		rough = 0.8 - 0.21 * tx.b;
+		spec = 0.2 + 0.15 * tx.b;
+		rim = 0.16;
 		h = k2 * 0.9;
 	} else if (m == 9) {
 		// pelo curto (sobrancelha, barba, raspado): fosco, fios finos
@@ -164,20 +172,20 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 	} else if (m == 5) {
 		// olho: UV2 = direção no olho (x, y); íris e pupila desenhadas aqui, a cor da íris vem do vértice
 		float r = length(uv);
-		float aa = max(fw * 1.5, 0.01);
+		float aa = clamp(fw * 0.58, 0.01, 0.24);
 		vec3 iris = c;
 		float ang = atan(uv.y, uv.x);
 		float fib = vnoise(vec2(ang * 9.0, r * 30.0));
 		iris *= 0.75 + 0.5 * fib;
 		iris = mix(iris * 1.25, iris * 0.6, smoothstep(0.15, 0.48, r));
-		vec3 sclera = vec3(0.86, 0.83, 0.79) * mix(1.0, 0.82, smoothstep(0.6, 1.0, r));
+		vec3 sclera = vec3(0.55, 0.51, 0.47) * mix(1.0, 0.82, smoothstep(0.6, 1.0, r));
 		float ir = 1.0 - smoothstep(0.47 - aa, 0.47 + aa, r);
 		float pu = 1.0 - smoothstep(0.17 - aa, 0.17 + aa, r);
 		vec3 col = mix(sclera, iris, ir);
 		col = mix(col, iris * 0.35, (1.0 - smoothstep(0.38, 0.47, r)) * smoothstep(0.42, 0.47, r) * 0.6);
 		col = mix(col, vec3(0.015), pu);
 		// sombra da pálpebra de cima sobre o globo
-		col *= 1.0 - 0.3 * smoothstep(0.1, 0.6, uv.y);
+		col *= 1.0 - 0.46 * smoothstep(-0.15, 0.4, uv.y);
 		c = col;
 		rough = 0.14;
 		spec = 0.5;
@@ -215,7 +223,7 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		vec4 tx = dtx(tex_tecido, uv, vec2(0.028), dx, dy);
 		c *= 0.96 + 0.04 * (vnoise(uv * 30.0) - 0.5);
 		apply_tx(tx, 0.8, 0.4, 0.35, c, dn);
-		rough = 0.84;
+		rough = 0.91 - 0.13 * tx.b;
 		spec = 0.25;
 		h = fold * 0.9;
 	}
@@ -628,11 +636,11 @@ void fragment() {
 		if (dot(nn, NORMAL) > 0.2) {
 			NORMAL = nn;
 		}
-		if (m == 4 || m == 9) {
+		if ((m == 4 || m == 9 || m == 15) && min(dot(tt, tt), dot(bb, bb)) > 1e-8) {
 			// cabelo: brilho esticado de través dos fios
 			TANGENT = normalize(tt);
 			BINORMAL = normalize(bb);
-			ANISOTROPY = 0.6;
+			ANISOTROPY = m == 15 ? 0.2 : 0.42;
 		}
 	}
 	if (m == 0) {

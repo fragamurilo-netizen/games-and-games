@@ -346,6 +346,7 @@ func _dest(p: Person, s: Dictionary, r: RandomNumberGenerator, home: Dictionary,
 			var door := _nearest_shop(hp)
 			if door == Vector3.INF:
 				return {}
+			place["encontro"] = door        # mesma porta, mesmo vindo por lados diferentes
 			center = _front_of(door, hp, 2.6)
 			ring = 1.15
 		"porta_trabalho":
@@ -400,7 +401,7 @@ func _nearest_shop(from: Vector3) -> Vector3:
 			for o: Array in reg._work_in(c + Vector2i(dx, dz)):
 				if o[1] != "comercio":
 					continue
-				var door := reg._door(reg.data.building(int(o[0])))
+				var door := reg._door_by_id(int(o[0]))
 				var d := door.distance_to(from)
 				if d < bd:
 					bd = d

@@ -5,6 +5,7 @@ render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_lambert_wrap;
 
 global uniform vec3 cv_focus;
 global uniform float cv_xray;
+global uniform float cv_wet;
 global uniform float cv_wind; // vento do clima em m/s (Weather), 0 a ~17
 
 uniform int mode = 0; // 0 copa, 1 folha de palmeira (usa UV), 2 touceira de capim (usa UV)
@@ -17,13 +18,16 @@ varying vec3 wpos;
 // parede continuam fazendo sombra, senão a sombra ganha um buraco sem sentido
 varying vec3 main_fwd;
 varying float shadow_pass;
-varying float sway_w;
+varying float canopy_up;
 
-float h2(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
+// Manter a parte fracionária mesmo a dezenas de quilômetros da origem.
 float h3(vec3 p) {
-	return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+	p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+	p += dot(p, p.yzx + 33.33);
+	return fract((p.x + p.y) * p.z);
+}
+float h2(vec2 p) {
+	return h3(p.xyx);
 }
 float vn3(vec3 p) {
 	vec3 i = floor(p);
@@ -53,7 +57,7 @@ void vertex() {
 	vec3 off = (vec3(sin(t) * 0.06 + sin(t * 2.7) * 0.025, 0.0, cos(t * 0.8) * 0.05) * wk + lean) * w * wind;
 	VERTEX += (inverse(MODEL_MATRIX) * vec4(off, 0.0)).xyz;
 	wpos = wp;
-	sway_w = w;
+	canopy_up = (MODEL_NORMAL_MATRIX * NORMAL).y;
 }
 
 void fragment() {
@@ -74,10 +78,25 @@ void fragment() {
 	}
 	float n;
 	float alpha = 1.0;
+	float shade = 1.0;
 	if (mode == 0) {
-		n = vn3(wpos * 3.2) * 0.6 + vn3(wpos * 9.0) * 0.4;
+		// Os ramos somem no interior da copa. Na borda aparecem folhas em
+		// grupos, com a sombra entre elas. A textura acompanha o balanço.
+		float fw = max(length(dFdx(wpos)), length(dFdy(wpos)));
+		float detail = 1.0 - smoothstep(0.035, 0.135, fw);
+		float branch = vn3(wpos * 2.75);
+		float leaves = 0.5;
+		if (detail > 0.0) {
+			vec3 q = vec3(wpos.x + 0.45 * wpos.z, wpos.y, wpos.z - 0.45 * wpos.x);
+			leaves = smoothstep(0.28, 0.72, vn3(q * vec3(7.0, 13.0, 9.0)));
+		}
+		leaves = mix(0.5, leaves, detail);
 		float rim = 1.0 - abs(dot(NORMAL, VIEW));
-		alpha = step(rim * 0.9, n + 0.25);
+		float density = 0.61 * branch + 0.39 * leaves;
+		alpha = step(rim * 0.93, density + 0.19);
+		float crown = smoothstep(-0.75, 0.93, canopy_up);
+		n = clamp(1.26 * density - 0.22 + 0.16 * crown, 0.0, 1.0);
+		shade = (0.71 + 0.34 * crown) * (0.87 + 0.21 * leaves + 0.16 * branch);
 	} else if (mode == 2) {
 		// capim: lâminas finas que afinam para a ponta, mais altas no meio da touceira
 		float nb = 6.0;
@@ -88,19 +107,23 @@ void fragment() {
 		float across = abs(fract(UV.x * nb + bend) - 0.5) * 2.0;
 		alpha = step(UV.y, hgt) * step(across, (1.0 - UV.y / max(hgt, 0.01)) * 0.9 + 0.2);
 		n = h2(vec2(bi, 1.3)) * 0.7 + UV.y * 0.3;
+		shade = 0.57 + 0.48 * smoothstep(0.0, 0.53, UV.y);
 	} else {
 		float along = UV.y;
 		float across = abs(UV.x - 0.5) * 2.0;
-		float leaflets = abs(sin(along * 70.0));
+		float phase = along * 70.0 - across * 2.2;
+		float detail = 1.0 - smoothstep(0.8, 2.8, fwidth(phase));
+		float leaflets = mix(0.68, abs(sin(phase)), detail);
 		float width = (1.0 - along) * 0.9 + 0.1;
-		alpha = step(across, width * mix(0.15, 1.0, step(0.25, leaflets))) * step(0.02, along);
-		n = h2(floor(vec2(UV.y * 70.0, UV.x * 2.0)));
+		alpha = step(across, width * mix(0.10, 1.0, step(0.26, leaflets))) * step(0.02, along);
+		n = mix(0.5, h2(floor(vec2(phase / PI, UV.x * 2.0))), detail);
+		shade = 0.74 + 0.26 * leaflets + 0.18 * (1.0 - smoothstep(0.0, 0.08, across));
 	}
 	if (alpha < 0.5) {
 		discard;
 	}
 	vec3 col = mix(leaf_a.rgb, leaf_b.rgb, clamp(n * 1.1 + COLOR.r * 0.3 - 0.15, 0.0, 1.0));
-	ALBEDO = col * (0.75 + 0.35 * COLOR.g);
-	ROUGHNESS = 0.8;
-	BACKLIGHT = col * 0.35;
+	ALBEDO = col * (0.75 + 0.35 * COLOR.g) * shade * (1.0 - cv_wet * 0.10);
+	ROUGHNESS = 0.81 - 0.30 * cv_wet;
+	BACKLIGHT = col * 0.33 * shade;
 }

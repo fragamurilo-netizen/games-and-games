@@ -16,9 +16,20 @@ var _bar: ColorRect
 var _bar_bg: ColorRect
 var _label: Label
 var _hint: Label
+var _pct: Label
+var _tip: Label
+var _tip_id := -1
+var _displayed := -1
+const TIPS := [
+	"M abre o mapa. O botão direito marca a rota no GPS.",
+	"J abre o celular. Veja suas missões na Agenda.",
+	"F5 salva sua partida. Você também pode salvar pelo menu de pausa.",
+	"Use V para alternar entre a vista isométrica e a câmera aberta."
+]
 var _frac := 0.0
 var _shown := 0.0
 var _t0 := 0
+var _hidden_world: Viewport
 
 
 func _init() -> void:
@@ -30,6 +41,11 @@ func _init() -> void:
 func begin(g: Node, parent: Node) -> void:
 	game = g
 	_t0 = Time.get_ticks_msec()
+	# A tela de carga é opaca e toda em 2D. Evita desenhar ruas, sombras e
+	# reflexos a cada lote enquanto o cenário ainda está sendo montado.
+	if not get_viewport().disable_3d:
+		_hidden_world = get_viewport()
+		_hidden_world.disable_3d = true
 	g.set("staged", true)
 	g.connect("progress", _on_progress)
 	g.connect("ready_to_play", _on_ready, CONNECT_ONE_SHOT)
@@ -48,6 +64,25 @@ func _ready() -> void:
 	add_child(sky)
 	var f_med: Font = load("res://assets/fonts/BarlowCondensed-SemiBold.ttf")
 	var f_title: Font = load("res://assets/fonts/BarlowCondensed-Bold.ttf")
+	var mark := _mk_label("CIDADES VIVAS    /    COSTA VERDE", f_med, 27, Color("ffac94"))
+	mark.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	mark.position = Vector2(110, 82)
+	add_child(mark)
+	_tip = _mk_label("", f_med, 26, Color("d2dfed"))
+	_tip.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_tip.offset_left = 110
+	_tip.offset_top = -76
+	_tip.offset_right = 1310
+	_tip.offset_bottom = -36
+	add_child(_tip)
+	_pct = _mk_label("0%", f_title, 58, TXT)
+	_pct.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_pct.offset_left = -380
+	_pct.offset_right = -110
+	_pct.offset_top = -182
+	_pct.offset_bottom = -110
+	_pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	add_child(_pct)
 	var title := _mk_label("PORTO AURORA", f_title, 64, TXT)
 	title.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	title.offset_left = 110
@@ -75,7 +110,8 @@ func _ready() -> void:
 	_bar.position = Vector2.ZERO
 	_bar.size = Vector2(0, 6)
 	_bar_bg.add_child(_bar)
-	_hint = _mk_label("", f_med, 20, Color(1, 1, 1, 0.45))
+	var quality: String = TitleScreen.QUALITY.get(DB.cfg("grafico.qualidade"), "Média")
+	_hint = _mk_label("Qualidade gráfica    /    " + quality, f_med, 22, Color("b4bccf"))
 	_hint.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_hint.offset_left = -500
 	_hint.offset_top = -80
@@ -98,14 +134,30 @@ func _process(delta: float) -> void:
 	_shown = move_toward(_shown, _frac, delta * 1.5)
 	if _bar_bg:
 		_bar.size = Vector2(_bar_bg.size.x * _shown, 6)
-	if _hint:
-		_hint.text = "%.1f s" % ((Time.get_ticks_msec() - _t0) / 1000.0)
+	var progress := floori(_shown * 100.0)
+	if progress != _displayed:
+		_displayed = progress
+		_pct.text = "%d%%" % progress
+	var tip := int((Time.get_ticks_msec() - _t0) / 6500) % TIPS.size()
+	if tip != _tip_id:
+		_tip_id = tip
+		_tip.text = ("Abra o menu de pausa para ver os controles, salvar e consultar o celular." if Pad.active else TIPS[tip])
 
 
 func _on_progress(frac: float, label: String) -> void:
 	_frac = frac * 0.9
 	if label != "" and _label:
 		_label.text = label + "…"
+
+
+func _restore_world() -> void:
+	if is_instance_valid(_hidden_world):
+		_hidden_world.disable_3d = false
+	_hidden_world = null
+
+
+func _exit_tree() -> void:
+	_restore_world()
 
 
 func _on_ready() -> void:
@@ -123,6 +175,10 @@ func _on_ready() -> void:
 		await get_tree().process_frame
 		t += get_process_delta_time()
 	_frac = 1.0
+	_shown = 1.0
+	_restore_world()
+	# Compila o primeiro quadro completo ainda sob a tela opaca.
+	await get_tree().process_frame
 	print("[carregamento] pronto em %d ms" % (Time.get_ticks_msec() - _t0))
 	finished.emit()
 	var tw := create_tween()
@@ -141,6 +197,14 @@ class _Skyline extends Control:
 		var w := size.x
 		var h := size.y
 		var base := h * 0.72
+		var sky := Color("0b1730")
+		var horizon := Color("b35a55")
+		draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(w, 0), Vector2(w, base), Vector2(0, base)]),
+			PackedColorArray([sky, sky, horizon, horizon]))
+		var sun := Vector2(w * 0.69, h * 0.53)
+		for i in 8:
+			draw_circle(sun, h * (0.19 - i * 0.016), Color(1.0, 0.75, 0.38, 0.055))
+		draw_circle(sun, h * 0.064, Color("ffda9d"))
 		var hills := PackedVector2Array([Vector2(0, h)])
 		for i in 41:
 			var x := w * i / 40.0
@@ -159,4 +223,9 @@ class _Skyline extends Control:
 				if rng.randf() < 0.3:
 					draw_rect(Rect2(x + 4.0 + rng.randf_range(0.0, bw - 14.0), base - bh + 6.0 + k * 14.0, 4, 5), Color(1.0, 0.8, 0.5, 0.55))
 			x += bw
-		draw_rect(Rect2(0, base + 30.0, w, h - base - 30.0), Color(0.03, 0.05, 0.07))
+		draw_rect(Rect2(0, base + 30.0, w, h - base - 30.0), Color("0b111f"))
+		for i in 26:
+			var y := base + 34 + i * 7
+			var len := rng.randf_range(34.0, 140.0)
+			draw_rect(Rect2(sun.x + rng.randf_range(-45.0, 45.0) - len * 0.5, y, len, 3),
+				Color(1.0, 0.58, 0.41, lerpf(0.32, 0.0, float(i) / 26.0)))

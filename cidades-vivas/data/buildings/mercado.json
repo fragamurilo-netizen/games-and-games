@@ -27,15 +27,27 @@
  ],
  "comodos": {
   "e": {
-   "tipo": "estoque"
+   "tipo": "estoque",
+   "piso": "piso_industrial",
+   "parede": "bloco_concreto"
   },
   "b": {
-   "tipo": "banheiro"
+   "tipo": "banheiro",
+   "piso": "ceramica_cinza",
+   "parede": "tinta_branca",
+   "barrado": {
+    "sup": "azulejo_metro",
+    "altura": 1.55
+   }
   },
   "l": {
    "tipo": "loja",
    "piso": "porcelanato",
-   "parede": "tinta_branca"
+   "parede": "tinta_branca",
+   "barrado": {
+    "sup": "pastilha_verde",
+    "altura": 1.15
+   }
   }
  },
  "mobilia": {

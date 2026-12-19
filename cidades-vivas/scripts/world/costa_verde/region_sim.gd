@@ -15,6 +15,43 @@ const DAY := 1440.0
 const FAR_EVERY := 8                      ## quem está fora da tela é simulado um quadro a cada tantos
 const RESIDENTIAL_KINDS := ["casa", "sobrado", "predio", "torre", "barraco", "bloco", "mansao", "chale", "enxaimel", "lamina", "sitio", "palafita"]
 
+# Os moradores só ficam disponíveis quando o prédio inteiro está pronto. Se a câmera sair
+# antes disso, descartar a tarefa não deixa uma família incompleta em by_id.
+class BuildingJob:
+	var cell: Vector2i
+	var building: Dictionary
+	var kind: String
+	var active: bool
+	var distance_sq: float
+	var awake := 0
+	var batch: FamilyBatch
+
+class FamilyBatch:
+	var random := RandomNumberGenerator.new()
+	var nicks: Dictionary
+	var count: int
+	var index := 0
+	var door: Vector3
+	var address: String
+	var residents: Array[Person] = []
+	var options: Array = []
+	var work_cell := 0
+
+# Grafo novo e suas faixas são calculados juntos. Nenhuma tarefa lê o grafo em uso,
+# os carros ou os pedestres enquanto eles se movem.
+class RoadJob:
+	var center: Vector2i
+	var graph := StreetGraph.new()
+	var lanes: LaneNet
+	var task := -1
+
+	func build(data: WorldData, radius: int, traffic_cfg: Dictionary) -> void:
+		var span := Vector2i(radius, radius)
+		graph.build(data, center - span, center + span, data.pa_rect)
+		if not traffic_cfg.is_empty():
+			lanes = LaneNet.new()
+			lanes.build(graph, traffic_cfg)
+
 class RegionNav extends Nav:
 	var region: RegionSim
 	func path(a: Vector3, _a_bid: int, _a_fi: int, b: Vector3, _b_bid: int, _b_fi: int) -> PackedVector3Array:
@@ -30,13 +67,16 @@ var data: WorldData
 var cfg: Dictionary = {}
 var kinds: Array = []                     # nome do tipo de prédio por índice
 var graph: StreetGraph
+var lanes: LaneNet
+var traffic_cfg: Dictionary = {}
+var _road_job: RoadJob
 var holder: Node3D
 var by_id: Dictionary = {}                # id -> Person (todos que já existiram e importam)
 var by_building: Dictionary = {}          # id do prédio -> Array[int] de moradores
 var touched: Dictionary = {}              # id -> true (ferido, morto, assaltado: não esquece)
 var _active_cells: Dictionary = {}        # Vector2i -> true (moradores rodando)
 var _warm: Dictionary = {}                # Vector2i -> true (famílias prontas, paradas)
-var _jobs: Array = []                     # [célula, prédio, tipo, acordar?] na fila de montar
+var _jobs: Array[BuildingJob] = []
 var _near: Array = []                     # quem está perto do foco (refeito em _bodies)
 var _far_i := 0                          # rodízio de quem está longe
 var _body_jobs: Dictionary = {}           # id -> HumanBuilder.BuildJob (corpo montando em outra thread)
@@ -44,6 +84,11 @@ var _center := Vector2i(1 << 20, 0)
 var _graph_center := Vector2i(1 << 20, 0)
 var _body_t := 0.0
 var _space: PhysicsDirectSpaceState3D
+var _jobs_near := {}
+var _shops_near := {}
+var _doors_by_id: Dictionary = {}         # porta e cota da rua por prédio na região
+var _nick_history: Dictionary = {}         # prédio -> contagem dos apelidos quando foi criado
+var _homes: Dictionary = {}               # só prédios cujo centro pertence à célula
 var _work_cache: Dictionary = {}          # Vector2i da célula -> Array de [id prédio, tipo]
 var _area_cache: Dictionary = {}          # Vector2i -> Array de áreas
 var _beach_cache: Dictionary = {}         # célula -> ponto de praia mais perto
@@ -90,7 +135,9 @@ func _process(delta: float) -> void:
 	var c := CostaVerde.cell_of(f)
 	if c != _center:
 		_center = c
-		_refresh(c)
+		_refresh(c, true)
+	elif _road_job:
+		_update_graph(c, true)
 	if not _body_jobs.is_empty():
 		_finish_bodies()
 	if not _jobs.is_empty():
@@ -111,10 +158,14 @@ func _process(delta: float) -> void:
 	# longe: só a agenda, em rodízio, até acabar o orçamento do quadro (com o tempo acumulado)
 	var n := people.size()
 	var budget := float(cfg.get("orcamento_agenda_ms", 2.0)) * 1000.0
-	var min_n := ceili(n / float(FAR_EVERY * 4))   # ninguém fica mais de ~32 quadros parado
+	# Uma volta a cada oito quadros em condições normais. Um salto de relógio pode
+	# invalidar milhares de planos de uma vez. Mesmo então o limite de tempo prevalece.
+	var target := n if dmin > 0.5 else ceili(n / float(FAR_EVERY))
 	var done := 0
 	var n_far := 0
-	while done < n:
+	while done < target:
+		if done > 0 and Time.get_ticks_usec() - t_us >= budget:
+			break
 		if _far_i >= n:
 			_far_i = 0
 		var p: Person = people[_far_i]
@@ -122,12 +173,15 @@ func _process(delta: float) -> void:
 		done += 1
 		if p.state == Person.DEAD or p.on_screen or p.line_t > 0.0:
 			continue
+		n_far += 1
+		if p.state == Person.AWAY and now < p.act_until and p.fear <= 0.0:
+			# Está dentro de um prédio, sem fala, medo nem troca de compromisso.
+			p.sim_f = frame
+			p.sim_t = now
+			continue
 		var dt := clampf((frame - p.sim_f) * delta, 0.0, 2.0) if p.sim_f > 0 else delta
 		var dm := clampf(now - p.sim_t, 0.0, 600.0) if p.sim_t > 0.0 else dmin
 		_tick(p, dt, dm, now, mult, frame)
-		n_far += 1
-		if done >= min_n and Time.get_ticks_usec() - t_us > budget:
-			break
 	lod_count = [n_near, n_far]
 	cost_ms = lerpf(cost_ms, (Time.get_ticks_usec() - t_us) / 1000.0, 0.05)
 	_body_t -= delta
@@ -163,14 +217,55 @@ func _tick(p: Person, dt: float, dm: float, now: float, mult: float, frame: int)
 # família é caro (~1 ms por pessoa), então tudo entra numa fila e anda alguns ms por quadro, do
 # prédio mais perto para o mais longe.
 
-func _refresh(c: Vector2i) -> void:
+func _update_graph(c: Vector2i, allow_defer: bool) -> void:
+	if _road_job:
+		if allow_defer and not WorkerThreadPool.is_task_completed(_road_job.task):
+			# Mudança para uma região sem cobertura (teleporte): monta agora.
+			var move := (c - _graph_center).abs()
+			if graph and maxi(move.x, move.y) <= 1:
+				return
+		WorkerThreadPool.wait_for_task_completion(_road_job.task)
+		if _road_job.center == c:
+			graph = _road_job.graph
+			lanes = _road_job.lanes
+			_graph_center = c
+		_road_job = null
+	if graph and c == _graph_center:
+		return
+	var radius := int(cfg.get("raio_grafo", 2))
+	var step := (c - _graph_center).abs()
+	var job := RoadJob.new()
+	job.center = c
+	# Ao cruzar a divisa, ainda temos duas células de vias adiante: usa-as até
+	# terminar o grafo vizinho. Prime e saltos maiores exigem a região correta já.
+	if allow_defer and graph and radius >= 2 and maxi(step.x, step.y) == 1:
+		job.task = WorkerThreadPool.add_task(job.build.bind(data, radius, traffic_cfg), true, "vias_da_regiao")
+		_road_job = job
+		return
+	job.build(data, radius, traffic_cfg)
+	graph = job.graph
+	lanes = job.lanes
+	_graph_center = c
+
+
+func _refresh(c: Vector2i, allow_defer := false) -> void:
+	_jobs_near.clear()
+	_shops_near.clear()
+	_doors_by_id.clear()
+	# Só o último prédio pode estar em montagem. Ao trocar a ordem, recomeça esse prédio
+	# com os apelidos de quem de fato foi criado, sem gastar apelidos ao cancelar.
+	if not _jobs.is_empty():
+		_jobs[-1].batch = null
 	var r := int(cfg.get("raio_celulas", 1))
 	var rw := maxi(int(cfg.get("raio_preparo", r + 1)), r)
-	var rg := int(cfg.get("raio_grafo", 2))
-	if graph == null or (c - _graph_center).length() > 0.5:
-		_graph_center = c
-		graph = StreetGraph.new()
-		graph.build(data, c - Vector2i(rg, rg), c + Vector2i(rg, rg), data.pa_rect)
+	_update_graph(c, allow_defer)
+	# Os índices de conveniência pertencem à vizinhança, inclusive o anel de preparo.
+	# Em uma viagem longa não é preciso reter os prédios de todas as cidades visitadas.
+	for cache: Dictionary in [_work_cache, _area_cache, _beach_cache]:
+		for key: Vector2i in cache.keys():
+			var dist := (key - c).abs()
+			if maxi(dist.x, dist.y) > rw + 5:
+				cache.erase(key)
 	var want: Dictionary = {}
 	var warm: Dictionary = {}
 	for dz in range(-rw, rw + 1):
@@ -180,6 +275,20 @@ func _refresh(c: Vector2i) -> void:
 				want[k] = true
 			else:
 				warm[k] = true
+	# Uma passagem pela fila, mesmo quando um salto troca as 25 células de uma vez.
+	var remaining: Array[BuildingJob] = []
+	for j: BuildingJob in _jobs:
+		if j.active and want.has(j.cell):
+			remaining.append(j)
+		elif warm.has(j.cell) and not by_building.has(int(j.building["id"])):
+			# Mesmo saindo do raio ativo com o prédio incompleto, termina o preparo.
+			j.active = false
+			remaining.append(j)
+	_jobs = remaining
+	# Só quem tem corpo de fato precisa ser retirado da árvore.
+	for id: int in game.npcs.bodies.keys():
+		if id >= ID0 and by_id.has(id) and not want.has(_home_cell(by_id[id])):
+			_drop_body(id)
 	for k: Vector2i in _active_cells.keys():
 		if not want.has(k):
 			_deactivate(k, warm.has(k))
@@ -196,6 +305,7 @@ func _refresh(c: Vector2i) -> void:
 			_enqueue(k, false)
 	_sort_jobs()
 	people = people.filter(func(p: Person) -> bool: return _active_cells.has(_home_cell(p)))
+	_near = _near.filter(func(p: Person) -> bool: return _active_cells.has(_home_cell(p)))
 	_far_i = 0
 
 
@@ -204,9 +314,9 @@ func prime(pos: Vector3, radius := 1.0e9) -> void:
 	focus = pos
 	_center = CostaVerde.cell_of(pos)
 	_refresh(_center)
-	var rest: Array = []
-	for j: Array in _jobs:
-		if bool(j[3]) and Vector2(float(j[1]["x"]) - pos.x, float(j[1]["z"]) - pos.z).length() <= radius:
+	var rest: Array[BuildingJob] = []
+	for j: BuildingJob in _jobs:
+		if j.active and j.distance_sq <= radius * radius:
 			_job(j)
 		else:
 			rest.append(j)
@@ -216,16 +326,13 @@ func prime(pos: Vector3, radius := 1.0e9) -> void:
 func _activate(k: Vector2i) -> void:
 	_active_cells[k] = true
 	_warm.erase(k)
-	_unqueue(k)
 	_enqueue(k, true)
-
-
-func _unqueue(k: Vector2i) -> void:
-	_jobs = _jobs.filter(func(j: Array) -> bool: return j[0] != k)
 
 
 func _enqueue(k: Vector2i, run: bool) -> void:
 	## Põe na fila os prédios residenciais da célula; com `run`, os moradores também acordam.
+	var homes: Array[int] = []
+	_homes[k] = homes
 	for b: Dictionary in data.buildings_in_cell(k.x, k.y):
 		if CostaVerde.cell_of(Vector3(float(b["x"]), 0, float(b["z"]))) != k:
 			continue
@@ -234,20 +341,22 @@ func _enqueue(k: Vector2i, run: bool) -> void:
 		var kind: String = kinds[int(b["kind"])] if int(b["kind"]) < kinds.size() else ""
 		if not kind in RESIDENTIAL_KINDS:
 			continue
-		_jobs.append([k, b, kind, run])
+		homes.append(int(b["id"]))
+		var j := BuildingJob.new()
+		j.cell = k
+		j.building = b
+		j.kind = kind
+		j.active = run
+		_jobs.append(j)
 
 
 func _sort_jobs() -> void:
 	## Primeiro quem acorda (célula ativa), depois quem só se prepara; em cada grupo, o mais perto.
 	## A fila fica de trás para a frente (o próximo é o último: pop_back não move o resto).
-	var fx := focus.x
-	var fz := focus.z
-	_jobs.sort_custom(func(a: Array, b: Array) -> bool:
-		if bool(a[3]) != bool(b[3]):
-			return bool(b[3])
-		var da := Vector2(float(a[1]["x"]) - fx, float(a[1]["z"]) - fz).length_squared()
-		var db := Vector2(float(b[1]["x"]) - fx, float(b[1]["z"]) - fz).length_squared()
-		return da > db)
+	for j: BuildingJob in _jobs:
+		j.distance_sq = Vector2(float(j.building["x"]) - focus.x, float(j.building["z"]) - focus.z).length_squared()
+	_jobs.sort_custom(func(a: BuildingJob, b: BuildingJob) -> bool:
+		return b.active if a.active != b.active else a.distance_sq > b.distance_sq)
 
 
 ## Quantos prédios de célula ativa a menos de `radius` do foco ainda esperam as famílias.
@@ -255,76 +364,76 @@ func near_jobs(radius: float) -> int:
 	var n := 0
 	var r2 := radius * radius
 	for i in range(_jobs.size() - 1, -1, -1):
-		var j: Array = _jobs[i]
-		if not bool(j[3]):
+		var j: BuildingJob = _jobs[i]
+		if not j.active:
 			break
-		if Vector2(float(j[1]["x"]) - focus.x, float(j[1]["z"]) - focus.z).length_squared() > r2:
-			break
-		n += 1
+		if Vector2(float(j.building["x"]) - focus.x, float(j.building["z"]) - focus.z).length_squared() <= r2:
+			n += 1
 	return n
 
 
 func _drain(budget_us: float) -> void:
-	var t0 := Time.get_ticks_usec()
-	while not _jobs.is_empty() and Time.get_ticks_usec() - t0 < budget_us:
-		_job(_jobs.pop_back())
+	var deadline := Time.get_ticks_usec() + int(budget_us)
+	while not _jobs.is_empty() and Time.get_ticks_usec() < deadline:
+		if not _job(_jobs[-1], deadline):
+			break
+		_jobs.pop_back()
 
 
-func _job(j: Array) -> void:
-	var k: Vector2i = j[0]
-	var b: Dictionary = j[1]
-	var run := bool(j[3])
-	# a célula pode ter saído do raio enquanto o prédio esperava na fila
-	if run and not _active_cells.has(k):
-		return
-	if not run and not _warm.has(k):
-		return
-	var bid := int(b["id"])
-	var ids: Array = by_building.get(bid, [])
-	if ids.is_empty():
-		ids = _populate(b, String(j[2]), k)
-		by_building[bid] = ids
-	if not run:
-		return
-	for id: int in ids:
-		var p: Person = by_id[id]
-		people.append(p)
-		if p.state != Person.DEAD:
-			_settle_now(p)
+func _job(j: BuildingJob, deadline := 0) -> bool:
+	# Sem prazo, prime monta tudo de uma vez. Com prazo, retoma da família ou pessoa seguinte.
+	if not (_active_cells if j.active else _warm).has(j.cell):
+		return true
+	var bid := int(j.building["id"])
+	if not by_building.has(bid) and not _populate(j, deadline):
+		return false
+	if j.active:
+		var ids: Array = by_building[bid]
+		while j.awake < ids.size():
+			if deadline and Time.get_ticks_usec() >= deadline:
+				return false
+			var p: Person = by_id[ids[j.awake]]
+			j.awake += 1
+			people.append(p)
+			if p.state != Person.DEAD:
+				_settle_now(p)
+	return true
 
 
 func _deactivate(k: Vector2i, keep_families := false) -> void:
 	_active_cells.erase(k)
-	_unqueue(k)
-	for b: Dictionary in data.buildings_in_cell(k.x, k.y):
-		for id: int in by_building.get(int(b["id"]), []):
-			_drop_body(id)
-	if keep_families:
-		_warm[k] = true
-	else:
+	if not keep_families:
 		_forget(k)
+		return
+	_warm[k] = true
 
 
 func _forget(k: Vector2i) -> void:
 	## Sai do anel preparado: as famílias somem (voltam iguais, pela semente do prédio), menos as
 	## que têm alguém marcado (ferido, morto, assaltado).
 	_warm.erase(k)
-	_unqueue(k)
-	for b: Dictionary in data.buildings_in_cell(k.x, k.y):
-		var ids: Array = by_building.get(int(b["id"]), [])
+	for bid: int in _homes.get(k, []):
+		var ids: Array = by_building.get(bid, [])
 		var keep := false
 		for id: int in ids:
-			_drop_body(id)
 			if touched.has(id):
 				keep = true
+				break
 		if not keep and not ids.is_empty():
 			for id: int in ids:
 				by_id.erase(id)
-			by_building.erase(int(b["id"]))
+			by_building.erase(bid)
+	_homes.erase(k)
 
 
 func _home_cell(p: Person) -> Vector2i:
 	return p.get_meta("cell", Vector2i(1 << 20, 0))
+
+
+func _door_by_id(bid: int) -> Vector3:
+	if not _doors_by_id.has(bid):
+		_doors_by_id[bid] = _door(data.building(bid))
+	return _doors_by_id[bid]
 
 
 func _door(b: Dictionary) -> Vector3:
@@ -335,49 +444,83 @@ func _door(b: Dictionary) -> Vector3:
 	return Vector3(x, data.height(x, z), z)
 
 
-func _populate(b: Dictionary, kind: String, cell: Vector2i) -> Array:
-	var bid := int(b["id"])
-	var r := RandomNumberGenerator.new()
-	r.seed = hash(bid * 7919 + int(DB.cfg("semente", 2026)))
-	var old_rng := rng
-	rng = r
-	var spec: Array = (cfg.get("familias", {}) as Dictionary).get(kind, [1, 1])
-	var n_fam := int(spec[0])
-	if spec.size() >= 3:
-		n_fam = clampi(int(b["floors"]) * int(spec[1]), 1, int(spec[2]))
-	elif spec.size() == 2:
-		n_fam = r.randi_range(int(spec[0]), int(spec[1]))
+func _populate(j: BuildingJob, deadline: int) -> bool:
+	var bid := int(j.building["id"])
+	if j.batch == null:
+		j.batch = FamilyBatch.new()
+		var fresh := j.batch
+		fresh.random.seed = hash(bid * 7919 + int(DB.cfg("semente", 2026)))
+		fresh.nicks = _nick_history.get(bid, _body_nicks).duplicate()
+		var spec: Array = (cfg.get("familias", {}) as Dictionary).get(j.kind, [1, 1])
+		fresh.count = int(spec[0])
+		if spec.size() >= 3:
+			fresh.count = clampi(int(j.building["floors"]) * int(spec[1]), 1, int(spec[2]))
+		elif spec.size() == 2:
+			fresh.count = fresh.random.randi_range(int(spec[0]), int(spec[1]))
+		fresh.door = _door(j.building)
+		fresh.address = _address(fresh.door)
+	var batch := j.batch
+	# A primeira busca de empregos lê 81 células. Divide também esta parte, na mesma
+	# ordem usada no sorteio, sem publicar uma lista de empregos incompleta.
+	var c := CostaVerde.cell_of(batch.door)
+	if not _jobs_near.has(c):
+		while batch.work_cell < 81:
+			if deadline and Time.get_ticks_usec() >= deadline:
+				return false
+			var i := batch.work_cell
+			batch.options.append_array(_work_in(c + Vector2i(i % 9 - 4, i / 9 - 4)))
+			batch.work_cell += 1
+		_jobs_near[c] = batch.options
+	while batch.index < batch.count and batch.residents.size() < PER_BUILDING:
+		if deadline and Time.get_ticks_usec() >= deadline:
+			return false
+		_add_family(batch, j.cell, bid)
+		batch.index += 1
 	var ids: Array = []
-	var door := _door(b)
-	for fi in n_fam:
-		var fam := _family(r)
-		var unit := "casa" if n_fam == 1 else "%d" % (101 + fi)
-		for p: Person in fam:
-			if ids.size() >= PER_BUILDING:
-				break
-			p.id = ID0 + bid * PER_BUILDING + ids.size()
-			p.home_bid = -1
-			p.home_unit = unit
-			p.household = -1
-			p.pos = door
-			p.money = r.randi_range(20, 400) if p.is_adult() else r.randi_range(0, 30)
-			p.set_meta("regiao", true)
-			p.set_meta("predio", bid)
-			p.set_meta("porta", door)
-			p.set_meta("cell", cell)
-			p.set_meta("endereco", _address(door))
-			ids.append(p.id)
-			by_id[p.id] = p
-		# família: guardada à parte (p.rel fica vazio para as telas e funções da fatia)
-		var fam_ids: Array = []
-		for p: Person in fam:
-			fam_ids.append(p.id)
-		for p: Person in fam:
-			p.set_meta("familia", fam_ids)
-		for p: Person in fam:
-			_give_work(p, r, door)
+	for p: Person in batch.residents:
+		by_id[p.id] = p
+		ids.append(p.id)
+	by_building[bid] = ids
+	# O limite de apelidos altera quantos números aleatórios _nickname consome. Ao
+	# voltar, repete a contagem da primeira visita e não reserva o apelido duas vezes.
+	# Prédios compartilham a mesma tabela até que alguém ganhe um apelido novo.
+	if not _nick_history.has(bid):
+		_nick_history[bid] = _body_nicks
+		if _body_nicks != batch.nicks:
+			_body_nicks = batch.nicks
+	j.batch = null
+	return true
+
+
+func _add_family(batch: FamilyBatch, cell: Vector2i, bid: int) -> void:
+	var old_rng := rng
+	var old_nicks := _body_nicks
+	rng = batch.random
+	_body_nicks = batch.nicks
+	var fam := _family(rng)
+	var unit := "casa" if batch.count == 1 else "%d" % (101 + batch.index)
+	var fam_ids: Array = []
+	if fam.size() + batch.residents.size() > PER_BUILDING:
+		fam.resize(PER_BUILDING - batch.residents.size())
+	for p: Person in fam:
+		p.id = ID0 + bid * PER_BUILDING + batch.residents.size()
+		p.home_bid = -1
+		p.home_unit = unit
+		p.household = -1
+		p.pos = batch.door
+		p.money = rng.randi_range(20, 400) if p.is_adult() else rng.randi_range(0, 30)
+		p.set_meta("regiao", true)
+		p.set_meta("predio", bid)
+		p.set_meta("porta", batch.door)
+		p.set_meta("cell", cell)
+		p.set_meta("endereco", batch.address)
+		fam_ids.append(p.id)
+		batch.residents.append(p)
+	for p: Person in fam:
+		p.set_meta("familia", fam_ids)
+		_give_work(p, rng, batch.door)
+	_body_nicks = old_nicks
 	rng = old_rng
-	return ids
 
 
 func _family(r: RandomNumberGenerator) -> Array:
@@ -415,7 +558,7 @@ func _family(r: RandomNumberGenerator) -> Array:
 
 func _person(sex: String, age: int, surname: String, pa: Person, pb: Person) -> Person:
 	var p: Person = _make_person(sex, age, surname, pa, pb)
-	people.erase(p)                       # _make_person põe na lista; a lista daqui é a dos ativos
+	people.pop_back()                     # _make_person acaba de colocar o novo morador no fim
 	return p
 
 
@@ -440,17 +583,13 @@ func _give_work(p: Person, r: RandomNumberGenerator, home: Vector3) -> void:
 		p.job = "desempregado" if r.randf() < 0.6 else "do lar"
 		return
 	var c := CostaVerde.cell_of(home)
-	var options: Array = []
-	for dz in range(-4, 5):
-		for dx in range(-4, 5):
-			options.append_array(_work_in(c + Vector2i(dx, dz)))
+	var options: Array = _jobs_near[c]
 	var emp: Dictionary = cfg.get("empregos", {})
 	if not options.is_empty() and r.randf() < 0.72:
 		var o: Array = options[r.randi() % options.size()]
 		var jobs: Array = emp.get(o[1], ["trabalhador"])
 		p.job = jobs[r.randi() % jobs.size()]
-		var b := data.building(int(o[0]))
-		p.set_meta("trabalho", {"pos": _door(b), "nome": String(o[1]), "dentro": true, "bid": int(o[0])})
+		p.set_meta("trabalho", {"pos": _door_by_id(int(o[0])), "nome": String(o[1]), "dentro": true, "bid": int(o[0])})
 	else:
 		var far: Array = cfg.get("emprego_longe", ["trabalhador"])
 		p.job = far[r.randi() % far.size()]
@@ -558,16 +697,19 @@ func _spot(a: Dictionary, r: RandomNumberGenerator, label: String) -> Dictionary
 
 func _errand(home: Vector3, r: RandomNumberGenerator) -> Dictionary:
 	var c := CostaVerde.cell_of(home)
-	var best: Array = []
-	for dz in range(-1, 2):
-		for dx in range(-1, 2):
-			for o: Array in _work_in(c + Vector2i(dx, dz)):
-				if o[1] == "comercio" or o[1] == "posto":
-					best.append(o)
+	if not _shops_near.has(c):
+		var shops: Array = []
+		for dz in range(-1, 2):
+			for dx in range(-1, 2):
+				for o: Array in _work_in(c + Vector2i(dx, dz)):
+					if o[1] == "comercio" or o[1] == "posto":
+						shops.append(o)
+		_shops_near[c] = shops
+	var best: Array = _shops_near[c]
 	if best.is_empty():
 		return {}
 	var o: Array = best[r.randi() % best.size()]
-	return {"pos": _door(data.building(int(o[0]))), "nome": "comércio", "dentro": true}
+	return {"pos": _door_by_id(int(o[0])), "nome": "comércio", "dentro": true}
 
 
 func _now_place(p: Person, now: float) -> Array:
@@ -811,7 +953,7 @@ func _unstick(p: Person, delta: float) -> void:
 	if p.state != Person.WALK or p.path_i >= p.path.size():
 		p.set_meta("preso", 0.0)
 		return
-	if float(p.get_meta("vitrine", 0.0)) > Time.get_ticks_msec() * 0.001 or _car_blocks(p):
+	if p.on_screen and p.halt:
 		p.set_meta("preso", 0.0)
 		p.set_meta("px", p.pos.x)
 		p.set_meta("pz", p.pos.z)
@@ -854,6 +996,8 @@ func _bodies() -> void:
 	var near_r := NpcManager.R_OUT * 1.5
 	_near.clear()
 	for p: Person in people:
+		if p.state == Person.AWAY and not p.on_screen and p.line_t <= 0.0:
+			continue
 		var d := Vector2(p.pos.x - focus.x, p.pos.z - focus.z).length()
 		var has := npcs.bodies.has(p.id)
 		var show := p.state != Person.AWAY and d < (NpcManager.R_OUT if has else NpcManager.R_IN) and (has or not _passing(p))
@@ -906,6 +1050,9 @@ func _finish_bodies() -> void:
 
 
 func _exit_tree() -> void:
+	if _road_job:
+		WorkerThreadPool.wait_for_task_completion(_road_job.task)
+		_road_job = null
 	for id: int in _body_jobs:
 		(_body_jobs[id] as HumanBuilder.BuildJob).drop()
 	_body_jobs.clear()

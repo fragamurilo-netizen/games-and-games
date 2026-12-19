@@ -10,6 +10,7 @@ static var enabled := true
 static var _molds: Dictionary = {}       # chave -> Mold
 static var stats := {"built": 0, "copied": 0}
 static var _painted: Dictionary = {}     # "id da malha|cor" -> malha repintada
+static var _paintable: Dictionary = {}   # malha original -> tem vértices de lataria?
 const MARK := Color(0.137, 0.871, 0.412)  ## cor-marcadora (não existe em nenhum carro)
 const NO_RECOLOR := ["moto", "bicicleta", "skate", "lancha"]   ## a cor delas vai no material
 
@@ -28,6 +29,22 @@ class Mold:
 static func build(def: Dictionary, color: Color, extra := {}) -> VehicleBuilder.Parts:
 	if not enabled:
 		return VehicleBuilder.build(def, color, extra)
+	var m := _ensure_mold(def, color, extra)
+	stats["copied"] += 1
+	var out := _copy(m)
+	if m.recolor:
+		_recolor(out.root, color)
+	return out
+
+
+## A primeira cópia de cada modelo custa muito mais que as seguintes. Deixa o molde
+## pronto sem criar veículo, gastar a sequência de cores ou sortear uma placa.
+static func prepare(def: Dictionary, color: Color) -> void:
+	if enabled:
+		_ensure_mold(def, color, {})
+
+
+static func _ensure_mold(def: Dictionary, color: Color, extra: Dictionary) -> Mold:
 	# carro, ônibus e caminhão: a cor da lataria vai nas cores dos vértices, então o molde é
 	# montado com uma cor-marcadora e cada cópia troca a marcadora pela cor dela
 	var prof := String(def.get("perfil", def.get("classe", "sedan")))
@@ -42,23 +59,24 @@ static func build(def: Dictionary, color: Color, extra := {}) -> VehicleBuilder.
 		m = _mold(p)
 		m.recolor = recolor
 		_molds[key] = m
-	stats["copied"] += 1
-	var out := _copy(m)
-	if m.recolor:
-		_recolor(out.root, color)
-	return out
+	return m
 
 
 ## Troca a cor-marcadora pela cor do carro nas malhas que a usam (uma malha nova por cor, guardada).
 static func _recolor(n: Node, color: Color) -> void:
 	if n is MeshInstance3D:
 		var mi := n as MeshInstance3D
-		if mi.mesh is ArrayMesh:
+		if mi.mesh is ArrayMesh and _paintable.get(mi.mesh, true):
 			var k := "%d|%s" % [mi.mesh.get_instance_id(), color.to_html()]
 			var nm: Mesh = _painted.get(k)
 			if nm == null:
 				nm = _repaint(mi.mesh as ArrayMesh, color)
-				_painted[k] = nm
+				# Vidro, rodas e peças sem tinta não precisam de uma leitura de volta da GPU
+				# para cada nova cor que aparece no trânsito.
+				if nm == mi.mesh:
+					_paintable[mi.mesh] = false
+				else:
+					_painted[k] = nm
 			mi.mesh = nm
 	for c in n.get_children():
 		_recolor(c, color)
@@ -92,6 +110,7 @@ static func _repaint(mesh: ArrayMesh, color: Color) -> Mesh:
 static func clear() -> void:
 	_molds.clear()
 	_painted.clear()
+	_paintable.clear()
 	VehicleFold.clear()
 
 

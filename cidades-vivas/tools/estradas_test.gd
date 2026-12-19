@@ -32,6 +32,12 @@ func _ready() -> void:
 			for p: Vector3 in [pts[0], pts[pts.size() - 1]]:
 				cells[Vector2i(int(floor(p.x / WorldCell.CELL)), int(floor(p.z / WorldCell.CELL)))] = true
 		id += stride
+	# Regressões da viela de Ribeira e dos encontros de calçadas em Porto Aurora.
+	var checks := {Vector2(-4704.94, -32442.284): WorldData.RUA,
+		Vector2(1046.087, -1094.924): 20, Vector2(954.512, -941.149): 20}
+	for point: Vector2 in checks:
+		cells[Vector2i(floori(point.x / WorldCell.CELL), floori(point.y / WorldCell.CELL))] = true
+	var layers := {}
 	var amostras := 0
 	var sem_leito := 0
 	var chao_por_cima := 0
@@ -49,6 +55,9 @@ func _ready() -> void:
 		t_build += Time.get_ticks_usec() - tb
 		var g := c.roads
 		tris_vias += g.idx.size() / 3
+		for point: Vector2 in checks:
+			if Rect2(c.ox, c.oz, WorldCell.CELL, WorldCell.CELL).has_point(point):
+				layers[point] = _layers_at(g, point)
 		# triângulos do leito (classe < 20) num balde de BALDE metros
 		var grid := {}
 		for t in range(0, g.idx.size(), 3):
@@ -84,6 +93,12 @@ func _ready() -> void:
 						continue
 					amostras += 1
 					var h := _height_at(g, grid, p.x, p.z)
+					# Uma viela recortada na borda da célula pode terminar no asfalto
+					# cuja linha central, dona da malha, fica na célula vizinha.
+					if cls == WorldData.VIELA and (is_nan(h) or c._ground(p.x, p.z) > h + 0.02):
+						var adjacent := _adjacent_height(d, veg, k, p)
+						if not is_nan(adjacent) and (is_nan(h) or adjacent > h):
+							h = adjacent
 					if is_nan(h):
 						sem_leito += 1
 						if exemplos.size() < 8:
@@ -148,8 +163,43 @@ func _ready() -> void:
 	for e in exemplos:
 		print("  ", e)
 	var ok := sem_leito <= amostras / 500 and chao_por_cima <= amostras / 500 and calcada_no_leito <= tris_calcada / 50
+	for point: Vector2 in checks:
+		if layers.get(point, []) != [checks[point]]:
+			print("  Camadas inesperadas no encontro ", point, ": ", layers.get(point, []))
+			ok = false
+	d.wilds.data = null
 	print("estradas_test: ", "OK" if ok else "FALHOU")
 	get_tree().quit(0 if ok else 1)
+
+
+static func _layers_at(g: GeoBuf, p: Vector2, height := false) -> Array:
+	var hits := []
+	for t in range(0, g.idx.size(), 3):
+		var cls := int(g.uv2[g.idx[t]].x)
+		if cls > 20 or (height and cls == 20):
+			continue
+		var a := g.v[g.idx[t]]
+		var b := g.v[g.idx[t + 1]]
+		var e := g.v[g.idx[t + 2]]
+		var bc := _bary(p, Vector2(a.x, a.z), Vector2(b.x, b.z), Vector2(e.x, e.z))
+		if bc.x >= 0.0 and bc.y >= 0.0 and bc.z >= 0.0:
+			hits.append(a.y * bc.x + b.y * bc.y + e.y * bc.z if height else cls)
+	return hits
+
+
+static func _adjacent_height(d: WorldData, veg: Vegetation, key: Vector2i, p: Vector3) -> float:
+	var best := NAN
+	var point := Vector2(p.x, p.z)
+	for x in range(key.x - 1, key.x + 2):
+		for z in range(key.y - 1, key.y + 2):
+			var rect := Rect2(x * WorldCell.CELL, z * WorldCell.CELL, WorldCell.CELL, WorldCell.CELL)
+			if Vector2i(x, z) == key or not rect.grow(14.0).has_point(point):
+				continue
+			var neighbor := WorldCell.build(d, veg, x, z)
+			for y in _layers_at(neighbor.roads, point, true):
+				if is_nan(best) or y > best:
+					best = y
+	return best
 
 
 static func _height_at(g: GeoBuf, grid: Dictionary, x: float, z: float) -> float:

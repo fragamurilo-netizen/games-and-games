@@ -60,6 +60,8 @@ var gait := 1.0                     # passo próprio (idade, pressa, passeio, ca
 var halt := false                   # parado na calçada (esperando o carro, olhando a vitrine): o corpo fica de pé
 var mind: RefCounted               # a cabeça (Mind): jeito, emoções, memória, opiniões; criada pelo LifeSystem quando precisa
 var mind_t := 0.0                   # minuto de jogo da última atualização das emoções
+var need_minutes := 0.0
+var decay := PackedFloat64Array()
 var sim_t := 0.0                    # minuto de jogo da última passada da simulação (quem está longe roda espaçado)
 var weapon := ""                    # arma que anda com ela (GDD 16.3; só adulto, escondida até sacar)
 var sim_f := 0                      # quadro da última passada (RegionSim: tempo real acumulado de quem está longe)

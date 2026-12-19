@@ -102,6 +102,9 @@ var stats := {"vermelho": 0, "madrugada": 0, "chamado": 0, "buzinas": 0, "trocas
 var _graph: StreetGraph
 var _t := 0.0
 var _slow_t := 0.0
+var _spawn_target := 0
+var _spawn_left := 0
+var _spawn_frame := -1
 var _next_id := 1
 var _inside: Dictionary = {}        # nó -> Array[RCar] dentro do cruzamento
 var _toward: Dictionary = {}        # nó -> Array[RCar] chegando (em trecho reto)
@@ -132,6 +135,7 @@ func setup(g: Node, r: RegionSim) -> void:
 	var f := FileAccess.open("res://data/traffic/fluxo.json", FileAccess.READ)
 	if f:
 		cfg = JSON.parse_string(f.get_as_text())
+	region.traffic_cfg = cfg
 	poles = SignalPoles.new()
 	poles.name = "Semaforos"
 	add_child(poles)
@@ -191,13 +195,6 @@ func _physics_process(delta: float) -> void:
 	if region == null or region.graph == null:
 		return
 	var t_us := Time.get_ticks_usec()
-	if region.graph != _graph:
-		_graph = region.graph
-		net = LaneNet.new()
-		net.build(_graph, cfg)
-		_rehome()
-		poles.reset(net, region)
-		parking.clear()
 	time += delta
 	var focus: Vector3 = region.focus
 	# carro tomado pelo jogador ou batido sai do trânsito
@@ -210,20 +207,45 @@ func _physics_process(delta: float) -> void:
 				_crashed(c)
 			if not c.v in game.loose_vehicles:
 				game.loose_vehicles.append(c.v)
+	# Solta primeiro os veículos que o jogador tomou. A troca do grafo não pode
+	# recolocar o veículo do jogador na rua ou apagá-lo junto com a vaga antiga.
+	if region.graph != _graph:
+		var previous := _graph
+		_graph = region.graph
+		net = region.lanes
+		if net == null or net.graph != _graph:
+			net = LaneNet.new()
+			net.build(_graph, cfg)
+		_rehome(previous)
+		poles.reset(net, region)
+		for k: Variant in parking.spots.keys():
+			var v: Variant = parking.spots[k]
+			if is_instance_valid(v) and (v.mode != Vehicle.PARKED or v.wrecked):
+				parking.spots.erase(k)
+				if not v in game.loose_vehicles:
+					game.loose_vehicles.append(v)
+		parking.clear()
+		_spawn_left = 0
+		_slow_t = 0.0
 	_slow_t -= delta
 	if _slow_t <= 0.0:
 		_slow_t = 0.5
 		_slow_tick(focus)
+	# Em vez de criar três veículos e suas tripulações de uma vez, separa o custo
+	# em quadros de vídeo distintos, inclusive ao recuperar passos atrasados da física.
+	if _spawn_left > 0 and _spawn_frame != Engine.get_process_frames() and cars.size() < _spawn_target:
+		_spawn_frame = Engine.get_process_frames()
+		_spawn_left -= 1
+		if not _spawn(focus, cars.size() < _spawn_target / 2):
+			_spawn_left = 0
 	_index()
 	for c: RCar in cars:
 		var d2 := Vector2(c.v.global_position.x - focus.x, c.v.global_position.z - focus.z).length_squared()
-		if d2 < FAR * FAR:
-			_drive(c, delta, true)
-		else:
-			c.acc_t += delta
-			if (c.id + Engine.get_physics_frames()) % 3 == 0:
-				_drive(c, c.acc_t, false)
-				c.acc_t = 0.0
+		c.acc_t += delta
+		var interval := 1 if d2 < 95.0 * 95.0 else (2 if d2 < FAR * FAR else 4)
+		if (c.id + Engine.get_physics_frames()) % interval == 0 or c.acc_t >= 0.066:
+			_drive(c, c.acc_t, d2 < FAR * FAR)
+			c.acc_t = 0.0
 	poles.update(time, focus)
 	parking.update(delta, focus)
 	cost_ms = lerpf(cost_ms, (Time.get_ticks_usec() - t_us) / 1000.0, 0.05)
@@ -239,11 +261,8 @@ func _slow_tick(focus: Vector3) -> void:
 		for c: RCar in cars:
 			c.v.set_lights(night)
 	var want := _target()
-	var spawned := 0
-	while cars.size() < want and spawned < 3:
-		if not _spawn(focus, cars.size() < want / 2):
-			break
-		spawned += 1
+	_spawn_target = want
+	_spawn_left = clampi(want - cars.size(), 0, 3)
 	for c: RCar in cars.duplicate():
 		var d := Vector2(c.v.global_position.x - focus.x, c.v.global_position.z - focus.z).length()
 		if c.duty != "":
@@ -284,10 +303,30 @@ func _crashed(c: RCar) -> void:
 	Bus.noise.emit(c.v.global_position, 45.0, "batida", c.v)
 
 
-func _rehome() -> void:
-	## Grafo novo: os carros são recolocados na via mais próxima e traçam rota de novo.
+func _rehome(previous: StreetGraph = null) -> void:
+	## Preserva o trecho e a distância percorrida se os dois nós continuam no novo grafo.
+	## Assim o carro não volta para o cruzamento anterior ao cruzar o limite da célula.
 	_inside.clear()
 	for c: RCar in cars.duplicate():
+		c.scan_t = 0.0
+		c.nj = -1
+		c.in_j = -1
+		c.stopped_j = -1
+		if previous and c.tu < 0.0:
+			var old_a := previous.pos[c.a]
+			var old_b := previous.pos[c.b]
+			var a := _graph.nearest(old_a, true, 1.5)
+			var b := _graph.nearest(old_b, true, 1.5)
+			if a >= 0 and b >= 0 and a != b and _graph.astar.are_points_connected(a, b) and _graph.pos[a].distance_to(old_a) < 1.5 and _graph.pos[b].distance_to(old_b) < 1.5:
+				c.a = a
+				c.b = b
+				c.s = minf(c.s, net.length(a, b))
+				c.lane = mini(c.lane, net.lanes(a, b) - 1)
+				c.route = PackedInt64Array()
+				_edge_speed(c)
+				_pick_next(c)
+				_find_junction(c)
+				continue
 		var p := c.v.global_position
 		var n := _graph.nearest(p, true, 25.0)
 		var nb := _graph.car_neighbors(n) if n >= 0 else PackedInt64Array()
@@ -314,7 +353,9 @@ func _rehome() -> void:
 		c.lat = net.lane_off(c.a, c.b, c.lane)
 		c.shift = 0.0
 		c.shift_target = 0.0
+		_edge_speed(c)
 		_pick_next(c)
+		_find_junction(c)
 
 
 # ------------------------------------------------------------------ nascer

@@ -65,7 +65,10 @@ void vertex() {
 	main_fwd = -MAIN_CAM_INV_VIEW_MATRIX[2].xyz;
 	shadow_pass = distance(INV_VIEW_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz) > 0.01 ? 1.0 : 0.0;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	vcol = COLOR;
+	// GeoBuf guarda a paleta hexadecimal sRGB em COLOR. A iluminação é linear.
+	// Converter por vértice preserva no reboco a mesma tinta das peças de interior.
+	vec3 c = COLOR.rgb;
+	vcol = vec4(c * (c * (c * 0.305306 + 0.682171) + 0.012523), COLOR.a);
 }
 
 void fragment() {
@@ -102,11 +105,16 @@ void fragment() {
 	float L = max(vcol.a * 100.0, 1.0);
 	float u = UV.x;
 	float v = UV.y;
-	bool wall = abs(NORMAL.y) < 0.5;
+	// NORMAL chega na base da câmera. Identificar a face na vertical do mundo para
+	// que portas e janelas continuem no mesmo lugar ao girar ou inclinar a câmera.
+	bool wall = abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y) < 0.5;
 	vec2 wp = wpos.xz + wpos.y;
 	// o grão do reboco some quando fica menor que o pixel (de longe a parede chiava)
-	float near7 = 1.0 - smoothstep(0.04, 0.12, max(fwidth(u), fwidth(v)));
-	float fine = mix(0.5, vnoise(vec2(u, v) * 7.0 + seed * 50.0), near7);
+	vec2 pixel = max(fwidth(UV), vec2(0.0001));
+	float aa = max(pixel.x, pixel.y);
+	float near7 = 1.0 - smoothstep(0.04, 0.12, aa);
+	float fine = 0.5;
+	if (near7 > 0.0) fine = mix(fine, vnoise(UV * 7.0 + seed * 50.0), near7);
 	float mid = vnoise(vec2(u, v) * 0.6 + seed * 13.0);
 	vec3 col = base;
 	float rough = 0.88;
@@ -122,14 +130,13 @@ void fragment() {
 		// numa média quando o tijolo fica menor que um pixel (sem serrilhado de longe)
 		float dv = min(fract(v / 0.2), 1.0 - fract(v / 0.2)) * 0.2;
 		float du = min(fract(bu), 1.0 - fract(bu)) * 0.3;
-		float aa = max(fwidth(u), fwidth(v));
 		float mortar = 1.0 - smoothstep(0.006 - aa * 0.5, 0.006 + aa * 0.5, min(dv, du));
 		mortar = mix(mortar, 0.09, smoothstep(0.015, 0.05, aa));
 		vec3 brick = base * (0.74 + 0.32 * hash12(vec2(floor(bu), row) + seed * 9.0)) * (0.92 + 0.12 * mid);
-		col = mix(brick, vec3(0.62, 0.6, 0.55), clamp(mortar, 0.0, 1.0) * 0.8);
+		col = mix(brick, vec3(0.4, 0.37, 0.31), clamp(mortar, 0.0, 1.0) * 0.8);
 		// remendos de reboco (chapisco) aqui e ali; a maior parte fica no tijolo
 		float plaster = smoothstep(0.66, 0.7, vnoise(vec2(u, v) * 0.35 + seed * 30.0));
-		col = mix(col, vec3(0.78, 0.76, 0.7) * (0.85 + 0.2 * fine), plaster * 0.9);
+		col = mix(col, vec3(0.55, 0.52, 0.46) * (0.85 + 0.2 * fine), plaster * 0.9);
 		h = 1.0 - mortar;
 	} else if (st == 4 || st == 10) { // metal ondulado
 		float rib = sin(u * 3.14159 * (st == 4 ? 4.0 : 6.0)) * 0.5 + 0.5;
@@ -146,28 +153,42 @@ void fragment() {
 		h = gap;
 	} else if (st == 6) { // enxaimel
 		col = base * (0.92 + 0.1 * fine);
-		vec3 beam = vec3(0.30, 0.20, 0.13);
+		vec3 beam = vec3(0.105, 0.058, 0.029);
 		float lv = fract(v / fh);
 		float b1 = step(abs(fract(u / 1.25) - 0.5), 0.07);
 		float b2 = step(lv, 0.05) + step(abs(lv - 0.5), 0.03);
 		float diag = step(abs(fract((u + v) / 2.5) - 0.5) * 2.5, 0.09) * step(0.5, fract(u / 2.5));
 		col = mix(col, beam * (0.8 + 0.3 * fine), clamp(b1 + b2 + diag, 0.0, 1.0));
 	} else if (st == 7) { // laje
-		col = vec3(0.62, 0.61, 0.58) * (0.8 + 0.3 * mid);
-		float stain = smoothstep(0.55, 0.75, vnoise(wp * 0.25 + seed * 5.0));
-		col = mix(col, vec3(0.28, 0.29, 0.26), stain * 0.5);
-		float membrane = step(0.6, seed) * smoothstep(0.4, 0.45, vnoise(wp * 0.05));
-		col = mix(col, vec3(0.20, 0.20, 0.22), membrane * 0.6);
+		// Juntas da proteção mecânica. A manta exposta é aplicada em faixas
+		// no eixo do prédio. A largura aparente da emenda acompanha o pixel.
+		float membrane = step(0.72, seed);
+		vec2 span = mix(vec2(2.4, 2.4), vec2(1.0, 8.0), membrane);
+		vec2 panel = UV / span + seed;
+		vec2 edge = abs(fract(panel + 0.5) - 0.5) * span;
+		float visible = 1.0 - smoothstep(0.10, 0.36, aa);
+		float seam = (1.0 - smoothstep(0.0, 0.02 + aa, min(edge.x, edge.y))) * visible;
+		float slab = hash12(floor(panel) + seed);
+		float wear = smoothstep(0.52, 0.87, mid) * (0.11 + 0.18 * seam);
+		vec3 concrete = mix(vec3(0.40, 0.38, 0.34), vec3(0.20, 0.20, 0.19), membrane);
+		col = concrete * (0.95 + (fine - 0.5) * 0.13 + (slab - 0.5) * 0.13 * visible - wear - seam * 0.27);
+		rough = 0.86 - membrane * 0.16 - cv_wet * wear;
+		h -= seam * 0.36;
 	} else if (st == 8) { // telha cerâmica
-		float rowt = fract(v / 0.36);
-		float bump = sin(u * 3.14159 / 0.22) * 0.5 + 0.5;
-		col = base * (0.75 + 0.3 * bump) * (0.85 + 0.2 * smoothstep(0.0, 0.25, rowt));
-		col *= 0.85 + 0.25 * hash12(vec2(floor(u / 0.22), floor(v / 0.36)) + seed);
+		// Capa, canal e sombra da fiada de cima. A onda e a variação de
+		// queima viram o tom médio da telha antes de gerar moiré.
+		float detail = 1.0 - smoothstep(0.07, 0.23, aa);
+		vec2 tile = UV / vec2(0.22, 0.36);
+		float joint = 1.0 - smoothstep(0.0, 0.22, fract(tile.y));
+		float ridge = cos(tile.x * TAU) * 0.5 + 0.5;
+		float fire = hash12(floor(tile) + seed);
+		col = base * (0.98 + detail * (0.21 * (ridge - 0.5) - joint * 0.3 + 0.23 * (fire - 0.5)));
 		float moss = smoothstep(0.6, 0.85, vnoise(wp * 0.3));
-		col = mix(col, vec3(0.25, 0.25, 0.2), moss * 0.35);
-		h = bump * 0.6 + rowt * 0.4;
+		col = mix(col, vec3(0.115, 0.125, 0.072), moss * 0.42);
+		h = 0.5 + detail * (0.6 * (ridge - 0.5) - 0.29 * joint);
+		rough = 0.76 + moss * 0.14;
 	} else if (st == 9) { // zinco
-		float rib = sin(u * 3.14159 / 0.09) * 0.5 + 0.5;
+		float rib = sin(u * PI / 0.09) * 0.5 * (1.0 - smoothstep(0.045, 0.14, pixel.x)) + 0.5;
 		col = base * (0.8 + 0.25 * rib);
 		float rust = smoothstep(0.55, 0.8, vnoise(vec2(u, v) * 0.4 + seed * 7.0));
 		col = mix(col, vec3(0.5, 0.3, 0.18), rust * 0.6);
@@ -217,14 +238,18 @@ void fragment() {
 			// loja: vitrine, letreiro e porta de enrolar
 			if (front) {
 				float shop = box2(vec2(u, v), vec2(0.5, 0.15), vec2(L - 0.5, 2.9));
-				float shutter = step(hash12(vec2(seed * 91.0, floor(u / 4.0))), 0.25 + 0.5 * (1.0 - cv_night) * 0.0);
-				vec3 glass = mix(vec3(0.12, 0.15, 0.18), vec3(0.55, 0.62, 0.66), 0.25 + 0.3 * fine);
+				float shutter = step(hash12(vec2(seed * 91.0, floor(u / 4.0))), 0.25);
+				float grazing = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+				vec3 glass = mix(vec3(0.028, 0.054, 0.076), vec3(0.3, 0.4, 0.46), grazing * grazing);
 				vec3 inside = mix(vec3(0.85, 0.8, 0.7), vec3(0.4, 0.5, 0.6), hash12(vec2(seed, 3.0)));
-				glass = mix(glass, inside * 0.6, 0.35);
+				float post = 1.0 - smoothstep(0.02, 0.02 + pixel.x, abs(fract((u - 0.5) / 2.0 + 0.5) - 0.5) * 2.0);
+				post *= 1.0 - smoothstep(0.06, 0.23, pixel.x);
+				glass = mix(glass, inside * 0.4, 0.15 + 0.1 * mid);
+				glass = mix(glass, vec3(0.04), post);
 				vec3 roll = vec3(0.55, 0.56, 0.56) * (0.8 + 0.25 * (sin(v * 40.0) * 0.5 + 0.5));
 				col = mix(col, mix(glass, roll, shutter), shop);
 				rough = mix(rough, mix(0.08, 0.5, shutter), shop);
-				emit += inside * 1.4 * cv_night * shop * (1.0 - shutter);
+				emit += inside * 1.4 * cv_night * shop * (1.0 - shutter) * (1.0 - post);
 				float sign_b = box2(vec2(u, v), vec2(0.3, 3.05), vec2(L - 0.3, 3.85));
 				vec3 sc = vec3(hash12(vec2(seed, 1.0)), hash12(vec2(seed, 2.0)), hash12(vec2(seed, 5.0)));
 				sc = mix(sc, vec3(0.9, 0.2, 0.15), step(0.6, seed));
@@ -248,7 +273,9 @@ void fragment() {
 			float bu = (u - off) - bi * bw;
 			float inb = step(0.0, bi) * step(bi, nb - 1.0);
 			float win = inb * box2(vec2(bu, fv), vec2(bw * 0.5 - ww * 0.5, sill), vec2(bw * 0.5 + ww * 0.5, sill + wh));
-			float wid = hash12(vec2(bi + seed * 37.0, fi + wpos.y * 0.0) + floor(wpos.xz * 0.01));
+			// Identidade por abertura. Dividir em quadrículas mundiais cortava cortinas
+			// e luzes ao meio nas janelas que cruzavam a fronteira de 100 m.
+			float wid = hash12(vec2(bi + seed * 37.0, fi + seed * 11.0));
 			if (st == 1 && wid < 0.35) win = 0.0; // barraco: nem toda parede tem janela
 			// porta da frente
 			float door = 0.0;
@@ -266,8 +293,8 @@ void fragment() {
 			if (st == 2) {
 				// pele de vidro: montantes e faixa da laje
 				float mull = 1.0 - box2(vec2(fract(u / 1.5) * 1.5, fv), vec2(0.05, 0.2), vec2(1.45, fh - 0.25));
-				vec3 sky = mix(vec3(0.20, 0.27, 0.34), vec3(0.62, 0.72, 0.80), clamp(1.0 - dot(NORMAL, VIEW), 0.0, 1.0));
-				vec3 g = mix(base * 0.55, sky, 0.55) * (0.9 + 0.15 * hash12(vec2(floor(u / 1.5), fi) + seed));
+				vec3 sky = mix(vec3(0.065, 0.125, 0.18), vec3(0.44, 0.56, 0.64), clamp(1.0 - dot(NORMAL, VIEW), 0.0, 1.0));
+				vec3 g = mix(base * 0.35, sky, 0.72) * (0.85 + 0.25 * hash12(vec2(floor(u / 1.5), fi) + seed));
 				col = mix(g, base * 0.75, mull * 0.85);
 				rough = mix(0.06, 0.4, mull);
 				metal = mix(0.5, 0.3, mull);
@@ -277,25 +304,32 @@ void fragment() {
 			}
 			if (win > 0.5) {
 				vec2 wl = vec2(bu - (bw * 0.5 - ww * 0.5), fv - sill);
-				float frame = 1.0 - box2(wl, vec2(0.07), vec2(ww - 0.07, wh - 0.07));
-				vec3 sky = mix(vec3(0.16, 0.2, 0.25), vec3(0.55, 0.65, 0.72), clamp(1.0 - dot(NORMAL, VIEW), 0.0, 1.0) * 0.8 + 0.1);
-				vec3 glass = sky * (0.85 + 0.2 * hash12(vec2(bi, fi) + seed));
-				float curtain = step(0.55, wid) * step(wl.x, ww * (0.3 + 0.5 * fract(wid * 7.0)));
-				vec3 cc = mix(vec3(0.85, 0.8, 0.68), vec3(hash12(vec2(wid, 1.0)), hash12(vec2(wid, 2.0)), hash12(vec2(wid, 3.0))) * 0.8, 0.4);
-				glass = mix(glass, cc * 0.7, curtain);
-				// grade (comum em casa e térreo)
-				float bars = step(0.7, fract(wid * 13.0)) * step(fi, 1.0) * step(0.5, abs(fract(wl.x / 0.12) - 0.5) * 2.0 + 0.4);
-				vec3 fc = (st == 5 || st == 6) ? vec3(0.32, 0.22, 0.14) : vec3(0.93, 0.92, 0.9);
-				// sombra da verga no alto do vidro e de um lado (a janela fica recuada na parede)
-				float rec = smoothstep(0.32, 0.0, (wh - 0.07) - wl.y) * 0.45 + smoothstep(0.14, 0.0, wl.x - 0.07) * 0.25;
-				glass *= 1.0 - clamp(rec, 0.0, 0.6);
-				col = mix(glass, fc, max(frame, bars * 0.0));
-				col = mix(col, vec3(0.15), bars * (1.0 - frame) * step(0.6, fract(wl.x / 0.12)));
-				rough = mix(0.08, 0.7, frame);
+				// Esquadria, folha de correr e grade. Filtrar pela largura de um pixel
+				// mantém os montantes contínuos e evita cintilação nos andares distantes.
+				vec2 border = min(wl, vec2(ww, wh) - wl);
+				vec2 edge = 1.0 - smoothstep(vec2(0.07) - pixel * 0.5, vec2(0.07) + pixel * 0.5, border);
+				float frame = max(edge.x, edge.y);
+				float pane = 1.0 - smoothstep(0.018 - pixel.x * 0.5, 0.018 + pixel.x * 0.5, abs(wl.x - ww * 0.5));
+				frame = max(frame, pane * (1.0 - smoothstep(0.06, 0.22, pixel.x)));
+				float grazing = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+				vec3 glass = mix(vec3(0.036, 0.066, 0.09), vec3(0.34, 0.42, 0.49), grazing * grazing);
+				glass *= 0.84 + 0.26 * wid + 0.18 * wl.y / wh;
+				float curtain = step(0.45, wid) * step(border.x, ww * (0.11 + 0.42 * fract(wid * 7.0)));
+				vec3 fabric = mix(vec3(0.58, 0.45, 0.31), vec3(0.25, 0.35, 0.46), fract(wid * 19.3));
+				float folds = 1.0 + 0.2 * sin(wl.x * 39.0) * near7;
+				glass = mix(glass, fabric * 0.72 * folds, curtain);
+				float bars = 1.0 - smoothstep(0.009 - pixel.x * 0.5, 0.009 + pixel.x * 0.5, abs(fract(wl.x / 0.12) - 0.5) * 0.12);
+				bars = mix(bars, 0.15, smoothstep(0.03, 0.085, pixel.x)) * step(0.7, fract(wid * 13.0)) * step(fi, 1.0);
+				vec3 fc = (st == 5 || st == 6) ? vec3(0.13, 0.066, 0.037) : mix(vec3(0.69, 0.68, 0.63), vec3(0.095, 0.11, 0.12), step(0.68, seed));
+				float rec = (1.0 - smoothstep(0.07, 0.4, wh - wl.y)) * 0.5 + (1.0 - smoothstep(0.07, 0.21, border.x)) * 0.25;
+				glass *= 1.0 - min(rec, 0.6);
+				col = mix(mix(glass, vec3(0.035), bars), fc, frame);
+				float trim = max(frame, bars);
+				rough = mix(0.085, 0.59, trim);
 				float lit = step(fract(wid * 3.7), 0.5);
-				vec3 lamp = mix(vec3(1.0, 0.78, 0.48), vec3(0.85, 0.92, 1.0), step(0.75, fract(wid * 5.3)));
-				emit += lamp * lit * cv_night * 1.6 * (1.0 - frame);
-				h = 1.0 - frame;
+				vec3 lamp = mix(vec3(1.0, 0.69, 0.35), vec3(0.83, 0.91, 1.0), step(0.75, fract(wid * 5.3)));
+				emit += lamp * lit * cv_night * (1.0 - trim) * (1.3 - 0.84 * curtain) * (0.69 + 0.5 * wl.y / wh);
+				h = 0.25 + trim * 0.4;
 			}
 			// peitoril de concreto embaixo da janela, um pouco mais largo que ela
 			if (win < 0.5 && st != 2 && st != 1 && inb > 0.5 && door < 0.5) {
@@ -344,7 +378,10 @@ void fragment() {
 	vec3 r2 = cross(NORMAL, dpdx);
 	float det = dot(dpdx, r1);
 	vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
-	vec3 nb = abs(det) * NORMAL - grad * 0.03;
+	// Relevo em metros. O ressalto das esquadrias e juntas é menor que
+	// o de uma telha, evitando reflexos quebrados nas quinas das paredes.
+	float depth = mix(0.025, 0.011, float(wall)) * (1.0 - smoothstep(0.1, 0.3, aa));
+	vec3 nb = abs(det) * NORMAL - grad * depth;
 	float l2 = dot(nb, nb);
 	if (l2 > 1e-24) {
 		vec3 bn = nb * inversesqrt(l2);

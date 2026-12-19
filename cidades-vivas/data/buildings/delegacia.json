@@ -28,7 +28,9 @@
  "comodos": {
   "c": {
    "tipo": "cela",
-   "unidade": "cela"
+   "unidade": "cela",
+   "piso": "cimento_queimado",
+   "parede": "tinta_cinza_claro"
   },
   "o": {
    "tipo": "escritorio",
@@ -37,17 +39,37 @@
   },
   "r": {
    "tipo": "corredor",
-   "unidade": "restrito"
+   "unidade": "restrito",
+   "piso": "granilite",
+   "parede": "tinta_off_white",
+   "barrado": {
+    "sup": "tinta_cinza",
+    "altura": 1.1
+   }
   },
   "e": {
    "tipo": "escritorio",
-   "unidade": "restrito"
+   "unidade": "restrito",
+   "piso": "piso_vinilico",
+   "parede": "tinta_cinza_claro"
   },
   "n": {
-   "tipo": "recepcao"
+   "tipo": "recepcao",
+   "piso": "granilite",
+   "parede": "tinta_off_white",
+   "barrado": {
+    "sup": "granito_cinza",
+    "altura": 1.04
+   }
   },
   "b": {
-   "tipo": "banheiro"
+   "tipo": "banheiro",
+   "piso": "ceramica_cinza",
+   "parede": "tinta_branca",
+   "barrado": {
+    "sup": "azulejo_branco",
+    "altura": 1.6
+   }
   }
  },
  "mobilia": {

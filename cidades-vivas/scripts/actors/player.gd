@@ -48,6 +48,8 @@ var aim_point := Vector3.ZERO
 var _tab_ms := 0
 var aim_lock := false             # ferramentas de foto e cenas: o cursor não mexe na mira
 var prompt := ""
+var _prompt_delay := 0.0
+var _prompt_mode := -1
 var _act: Callable
 var _cool := 0.0
 var _use_obj := -1
@@ -159,7 +161,12 @@ func _physics_process(delta: float) -> void:
 			pass
 	_jump_q = false
 	_ride_body()
-	_update_prompt()
+	# A dica é visual. O comando em si sempre consulta o alcance no instante do uso.
+	_prompt_delay -= delta
+	if mode != _prompt_mode or _prompt_delay <= 0.0:
+		_prompt_delay = 0.10
+		_prompt_mode = mode
+		_update_prompt()
 	anim.update(delta)
 
 
@@ -294,7 +301,8 @@ func _foot(delta: float) -> void:
 			_break_t += delta
 			if _break_t > 1.4:
 				_break_t = 0.0
-				if _act.is_valid():
+				_update_prompt()
+				if _act.is_valid() and prompt.contains("segure"):
 					_act.call()
 		else:
 			_break_t = 0.0
@@ -369,7 +377,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 	if ev.is_action_pressed("interagir") and game and game.missions and mode == FOOT:
 		var said: String = game.missions.talk()
 		if said != "":
-			game.hud.toast(said, "missao")
+			if not game.hud.dialogue or not game.hud.dialogue.visible:
+				game.hud.toast(said, "missao")
 			get_viewport().set_input_as_handled()
 			return
 	if mode == FISH:
@@ -434,6 +443,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 	elif ev.is_action_pressed("interagir") and carrying and mode == FOOT:
 		_drop()
 	elif ev.is_action_pressed("interagir"):
+		if mode == FOOT:
+			_update_prompt()
 		if mode == USE or mode == SLEEP:
 			_stop_use()
 		elif mode == FOOT and _act.is_valid():

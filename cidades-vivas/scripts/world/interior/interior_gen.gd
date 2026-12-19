@@ -12,7 +12,7 @@ extends RefCounted
 ## Nada de interior repetido: a semente é única por prédio e cada apartamento usa a sua; a
 ## estrutura (pilares, hall, escada, prumada) se repete andar a andar, a vida não.
 
-const VERSION := 1               # mude quando o algoritmo mudar: invalida as plantas guardadas
+const VERSION := 2               # mude quando o algoritmo mudar: invalida as plantas guardadas
 const CACHE_DIR := "user://cache/interiores"
 const RC_BASE := 0x4E00          # caracteres dos cômodos na planta em texto (fora do ASCII reservado)
 
@@ -184,15 +184,18 @@ static func _cache_path(spec: Dictionary) -> String:
 	if _data_tag == "":
 		# muda se qualquer dado ou código do gerador mudar
 		var parts := PackedStringArray([str(VERSION)])
-		for dir in ["res://data/interiors", "res://data/objects"]:
+		for dir in ["res://data/interiors", "res://data/objects", "res://data/world/cidades", "res://scripts/world/costa_verde/cities"]:
 			var da := DirAccess.open(dir)
 			if da:
 				var files := da.get_files()
 				files.sort()
 				for f in files:
-					parts.append(FileAccess.get_md5(dir + "/" + f))
+					if not f.ends_with(".uid") and FileAccess.file_exists(dir + "/" + f):
+						parts.append(FileAccess.get_md5(dir + "/" + f))
 		for f in ["interior_gen.gd", "furnisher.gd", "household_plan.gd", "civic_gen.gd"]:
-			parts.append(FileAccess.get_md5("res://scripts/world/interior/" + f))
+			var source: String = "res://scripts/world/interior/" + f
+			if FileAccess.file_exists(source):
+				parts.append(FileAccess.get_md5(source))
 		parts.append(FileAccess.get_md5("res://data/objects.json"))
 		_data_tag = "-".join(parts).md5_text().substr(0, 12)
 	var key := (JSON.stringify(spec, "", true) + _data_tag).md5_text()
@@ -1969,6 +1972,7 @@ static func _to_def(c: Ctx) -> Dictionary:
 	if c.cond_extra.has("predio"):
 		out["gerado"]["predio"] = c.cond_extra["predio"]
 		out["gerado"]["rede"] = c.cond_extra.get("rede", "")
+	WorldCell.ARCHITECTURE.interior(out, c.spec)
 	return out
 
 

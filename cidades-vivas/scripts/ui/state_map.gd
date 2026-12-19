@@ -30,6 +30,9 @@ var _pin_name := ""
 var _caption := ""
 var teleport_armed := false      # o botão foi apertado: o próximo clique teleporta
 var _btn: Button
+var _controls: HBoxContainer
+var _cursor_keys := false
+const FOOTER := 104.0
 var _labels: Array = []          # [texto, Vector2 mundo, tipo]
 
 static var _cell_meshes: Dictionary = {}   # Vector2i -> ArrayMesh 2D (ruas e prédios)
@@ -90,6 +93,11 @@ func open() -> void:
 	var p: Vector3 = game.player.global_position
 	center = Vector2(p.x, p.z)
 	zoom = 0.08
+	_cursor_keys = false
+	_hover = ""
+	_mouse = Vector2.INF
+	_rpress = Vector2.INF
+	_lpress = Vector2.INF
 	teleport_armed = false
 	get_tree().paused = true
 	_layout_chrome()
@@ -122,10 +130,43 @@ func _input(ev: InputEvent) -> void:
 		shortcut_teleport()
 		get_viewport().set_input_as_handled()
 	elif ev is InputEventJoypadButton and ev.pressed and (ev as InputEventJoypadButton).button_index == JOY_BUTTON_RIGHT_STICK:
-		var p: Vector3 = game.player.global_position
-		center = Vector2(p.x, p.z)
-		queue_redraw()
+		_recenter()
 		get_viewport().set_input_as_handled()
+	elif ev is InputEventKey and ev.pressed:
+		var key := ev as InputEventKey
+		match key.keycode:
+			KEY_HOME:
+				_recenter()
+			KEY_PLUS, KEY_EQUAL, KEY_KP_ADD:
+				_zoom(1.25)
+			KEY_MINUS, KEY_KP_SUBTRACT:
+				_zoom(0.8)
+			KEY_SPACE:
+				if not key.echo:
+					_toggle_waypoint(size * 0.5)
+			KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN:
+				_cursor_keys = true
+				var dir := Vector2.RIGHT if key.keycode == KEY_RIGHT else Vector2.LEFT
+				if key.keycode == KEY_UP or key.keycode == KEY_DOWN:
+					dir = Vector2.UP if key.keycode == KEY_UP else Vector2.DOWN
+				center += dir * (110.0 if key.shift_pressed else 45.0) / zoom
+				_hover = costa.place_name(Vector3(center.x, 0, center.y))
+				queue_redraw()
+			_:
+				return
+		get_viewport().set_input_as_handled()
+
+
+func _recenter() -> void:
+	var p: Vector3 = game.player.global_position
+	center = Vector2(p.x, p.z)
+	_hover = costa.place_name(p)
+	queue_redraw()
+
+
+func _zoom(factor: float) -> void:
+	zoom = clampf(zoom * factor, MIN_ZOOM, MAX_ZOOM)
+	queue_redraw()
 
 
 ## Controle: analógico esquerdo anda pelo mapa, gatilhos dão zoom (R2 aproxima, L2 afasta).
@@ -186,6 +227,7 @@ func _gui_input(ev: InputEvent) -> void:
 	elif ev is InputEventMouseMotion:
 		var mm := ev as InputEventMouseMotion
 		_mouse = mm.position
+		_cursor_keys = false
 		if mm.button_mask & (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT):
 			center -= mm.relative / zoom
 		var w := _to_world(mm.position)
@@ -237,25 +279,27 @@ func _draw() -> void:
 	_draw_waypoint()
 	_draw_pin()
 	_draw_player()
-	if Pad.active:
+	if Pad.active or _cursor_keys:
 		_draw_pad_cross()
 	if teleport_armed and _mouse != Vector2.INF and not _ui_blocks(_mouse):
 		draw_arc(_mouse, 13.0, 0.0, TAU, 24, Color("3cc8c0"), 2.0, true)
 	# barra de baixo: indicação do destino e o botão Teleportar (filho, à direita)
 	_layout_chrome()
-	draw_rect(Rect2(0, size.y - 88, size.x, 88), Color(0.03, 0.04, 0.05, 0.86))
+	draw_rect(Rect2(0, size.y - FOOTER, size.x, FOOTER), Color("0c1421f5"))
+	draw_rect(Rect2(0, size.y - FOOTER, size.x, 2), Color("354657"))
 	var cap_col := Color("9ef0ea") if _pin != Vector2.INF or teleport_armed else Color(0.85, 0.86, 0.86)
-	draw_string(f_body, Vector2(28, size.y - 52), _caption, HORIZONTAL_ALIGNMENT_LEFT, size.x - 260.0, 18, cap_col)
-	var hint := "Arraste para mover  ·  Roda aproxima  ·  Clique marca o destino  ·  Botão direito marca o GPS  ·  Enter teleporta  ·  M ou Esc fecha"
+	draw_string(f_body, Vector2(36, size.y - 61), _caption, HORIZONTAL_ALIGNMENT_LEFT, size.x - 280.0, 24, cap_col)
+	var hint := "Setas ou arraste para mover    ·    + / −  Zoom    ·    Home  Centralizar    ·    Espaço ou botão direito  GPS    ·    Enter  Teleportar    ·    M ou Esc  Fechar"
 	if Pad.active:
 		hint = "Analógico move  ·  %s aproxima, %s afasta  ·  %s marca o GPS  ·  %s teleporta  ·  %s volta para você  ·  %s fecha" % [
 			Pad.label("rt"), Pad.label("lt"), Pad.label("a"), Pad.label("y"), Pad.label("rs"), Pad.label("b")]
-	draw_string(f_body, Vector2(28, size.y - 16), hint, HORIZONTAL_ALIGNMENT_LEFT, size.x - 56.0, 16, Color(0.78, 0.8, 0.8))
+	draw_string(f_body, Vector2(36, size.y - 23), hint, HORIZONTAL_ALIGNMENT_LEFT, size.x - 288.0, 20, Color("b4c4d6"))
+	# A faixa protege os nomes da cidade e da posição do ponteiro sobre as áreas claras.
+	draw_rect(Rect2(0, 0, size.x, 84), Color("0c1421ef"))
+	draw_rect(Rect2(36, 21, 5, 42), Color("ff7958"))
+	draw_string(f_title, Vector2(58, 56), "COSTA VERDE", HORIZONTAL_ALIGNMENT_LEFT, -1, 39, Color.WHITE)
 	if _hover != "":
-		draw_string(f_title, Vector2(size.x - 28, 88), _hover, HORIZONTAL_ALIGNMENT_RIGHT, size.x * 0.45, 20, Color(1, 1, 1))
-	draw_string(f_title, Vector2(28, 52), "ESTADO DE COSTA VERDE", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(1, 1, 1))
-	if teleport_armed and _pin == Vector2.INF:
-		draw_string(f_body, Vector2(28, 84), "Modo teleporte: clique em qualquer ponto do mapa", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("3cc8c0"))
+		draw_string(f_body, Vector2(330, 51), _hover, HORIZONTAL_ALIGNMENT_LEFT, size.x - 810.0, 23, Color("ccdae7"))
 	_draw_scale()
 
 
@@ -297,6 +341,8 @@ func _draw_labels() -> void:
 
 ## Botão direito sem arrastar: marca o destino do GPS ali (ou tira, se clicar perto dele).
 func _toggle_waypoint(sp: Vector2) -> void:
+	if _ui_blocks(sp):
+		return
 	var hud: Node = game.get("hud")
 	if hud == null or not hud.has_method("set_waypoint"):
 		return
@@ -388,7 +434,7 @@ func _draw_scale() -> void:
 			m = cand
 			break
 	var px := m * zoom
-	var at := Vector2(size.x - 28 - px, 60)
+	var at := Vector2(size.x - 318 - px, 59)
 	draw_line(at, at + Vector2(px, 0), Color(1, 1, 1), 3.0)
 	var txt := ("%d km" % int(m / 1000.0)) if m >= 1000.0 else ("%d m" % int(m))
 	draw_string(f_body, at + Vector2(0, -8), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1))
@@ -397,6 +443,12 @@ func _draw_scale() -> void:
 # ------------------------------------------------------------------ teleporte
 
 func _build_button() -> void:
+	_controls = HBoxContainer.new()
+	_controls.add_theme_constant_override("separation", 8)
+	add_child(_controls)
+	_map_button("−", "Afastar", _zoom.bind(0.8))
+	_map_button("+", "Aproximar", _zoom.bind(1.25))
+	_map_button("Centralizar", "Voltar ao jogador", _recenter)
 	_btn = Button.new()
 	_btn.name = "Teleportar"
 	_btn.text = "Teleportar"
@@ -414,11 +466,27 @@ func _build_button() -> void:
 	_refresh_ui()
 
 
+func _map_button(caption: String, hint: String, action: Callable) -> void:
+	var b := Button.new()
+	b.text = caption
+	b.tooltip_text = hint
+	b.custom_minimum_size = Vector2(50, 48)
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.add_theme_font_override("font", f_title)
+	b.add_theme_font_size_override("font_size", 23 if caption.length() > 1 else 30)
+	b.add_theme_stylebox_override("normal", _style_of(Color("202d3c")))
+	b.add_theme_stylebox_override("hover", _style_of(Color("224d58")))
+	b.pressed.connect(action)
+	_controls.add_child(b)
+
+
 func _layout_chrome() -> void:
 	if _btn == null:
 		return
-	_btn.position = Vector2(size.x - 224.0, size.y - 80.0)
-	_btn.size = Vector2(196.0, 42.0)
+	_controls.position = Vector2(size.x - 278.0, 18.0)
+	_btn.position = Vector2(size.x - 234.0, size.y - 80.0)
+	_btn.size = Vector2(200.0, 56.0)
 
 
 func _style_of(bg: Color) -> StyleBoxFlat:
@@ -447,15 +515,18 @@ func _refresh_ui() -> void:
 	elif _pin != Vector2.INF:
 		var p: Vector3 = game.player.global_position
 		var d := Vector2(p.x - _pin.x, p.z - _pin.y).length()
-		var dist := ("%d m" % int(round(d))) if d < 950.0 else ("%.1f km" % (d / 1000.0))
+		var dist := ("%d m" % int(round(d))) if d < 950.0 else ("%.1f km" % (d / 1000.0)).replace(".", ",")
 		var nome := _pin_name if _pin_name != "" else "ponto marcado"
 		_caption = "Destino: %s  ·  %s" % [nome, dist]
 		_btn.text = "Teleportar"
 		bg = Color("ff6b4a")
 		hover = Color("ff8668")
 	else:
-		_caption = "Clique no mapa para marcar o destino  ·  ou em Teleportar e depois no mapa"
+		_caption = "Clique para escolher o destino do teleporte. O GPS aparece em rosa." if not Pad.active else "Mire no destino para teleportar ou marcar o GPS."
 		_btn.text = "Teleportar"
+	var text_color := Color("17101b") if _pin != Vector2.INF else Color.WHITE
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		_btn.add_theme_color_override(state, text_color)
 	var normal := _style_of(bg)
 	var hot := _style_of(hover)
 	var down := _style_of(bg.darkened(0.08))
@@ -475,7 +546,7 @@ func pin_world() -> Vector2:
 
 
 func _ui_blocks(sp: Vector2) -> bool:
-	if sp.y > size.y - 88.0:
+	if sp.y > size.y - FOOTER or sp.y < 84.0:
 		return true
 	return _btn != null and Rect2(_btn.position, _btn.size).has_point(sp)
 

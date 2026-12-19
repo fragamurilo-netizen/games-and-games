@@ -24,6 +24,7 @@ class Car:
 	var lc_t := 1.0
 	var in_inter := -1
 	var stopped_t := 0.0
+	var pending_dt := 0.0
 	var wait_t := 0.0            # parado de propósito (ponto de ônibus, passageiro)
 	var line: Dictionary = {}
 	var next_stop := 0
@@ -56,7 +57,7 @@ var _weights: Array = []         # [id, peso] dos modelos que andam no trânsito
 var _weight_sum := 0.0
 
 
-func setup(res: CityBuilder.Result) -> void:
+func setup(res: CityBuilder.Result, frame := Callable()) -> void:
 	city = res
 	net = res.net
 	rng.seed = int(DB.cfg("semente", 2026)) + 11
@@ -65,10 +66,27 @@ func setup(res: CityBuilder.Result) -> void:
 	target_taxis = int(tr.get("taxis", 4))
 	for ln in res.bus_lines:
 		_bus_t[ln["id"]] = rng.randf_range(5.0, float(ln["intervalo"]) * 0.6)
-	_spawn_parked()
+	if frame.is_valid():
+		# O carregamento em etapas também prepara quem vai entrar pelas pontas da cidade.
+		# Um molde por vez, sem criar carros invisíveis nem mudar as escolhas do trânsito.
+		var services: Dictionary = tr.get("servicos", {})
+		for id in DB.vehicles:
+			var def: Dictionary = DB.vehicles[id]
+			if float(def.get("transito", 0.0)) > 0.0 or int(services.get(id, def.get("frota_cidade", 0))) > 0:
+				var profile := String(def.get("perfil", def.get("classe", "sedan")))
+				if profile in VehicleCache.NO_RECOLOR:
+					for color in def.get("cores", ["#cccccc"]):
+						VehicleCache.prepare(def, DB.col(color))
+						await frame.call()
+				else:
+					VehicleCache.prepare(def, VehicleCache.MARK)
+					await frame.call()
+	await _spawn_parked(frame)
 	# carros já espalhados pela cidade no começo
 	for i in target_cars:
 		_spawn_anywhere(_pick_kind())
+		if frame.is_valid() and i % 6 == 5:
+			await frame.call()
 	for i in target_taxis:
 		_spawn_anywhere("taxi")
 	_spawn_anywhere("viatura")
@@ -132,7 +150,7 @@ func make_vehicle(kind: String, col := Color(-1, 0, 0), extra := {}) -> Vehicle:
 
 # ------------------------------------------------------------------ estacionados
 
-func _spawn_parked() -> void:
+func _spawn_parked(frame: Callable) -> void:
 	var occ := float(city.def.get("estacionamento", {}).get("ocupacao", 0.45))
 	for spot in city.parking:
 		if rng.randf() > occ:
@@ -151,6 +169,8 @@ func _spawn_parked() -> void:
 		v.rotation.y = spot["yaw"]
 		v.set_mode(Vehicle.PARKED)
 		parked.append(v)
+		if frame.is_valid() and parked.size() % 6 == 0:
+			await frame.call()
 	# viaturas no pátio da delegacia
 	for b: Building in city.buildings:
 		if "policia" in b.tags:
@@ -235,8 +255,16 @@ func _physics_process(delta: float) -> void:
 	time += delta
 	_update_signals()
 	for c: Car in cars:
-		if not c.gone:
-			_drive(c, delta)
+		if c.gone:
+			continue
+		c.pending_dt += delta
+		# Trânsito distante anda pelo mesmo grafo em passos de até 1/15 s.
+		# Veículos de serviço e os próximos ao jogador mantêm a precisão normal.
+		if c.v.mode == Vehicle.AI and c.taxi_job.is_empty() and c.v.service == "" and not c.v.is_bus and not c.v.is_police and c.v.global_position.distance_squared_to(focus) > 150.0 * 150.0:
+			if c.pending_dt < 0.066 and (c.v.get_instance_id() + Engine.get_physics_frames()) % 4 != 0:
+				continue
+		_drive(c, c.pending_dt)
+		c.pending_dt = 0.0
 	_cleanup()
 	_spawn_t -= delta
 	if _spawn_t <= 0.0:

@@ -96,13 +96,21 @@ float g_streak(vec2 q, float ang, vec2 sc, float off) {
 
 float g_grass_h(vec2 p, float fw, float len) {
 	vec2 q = p / len;
-	float wsel = smoothstep(0.3, 0.7, g_vn(q * 0.7 + 2.0));
 	float df = g_detail(fw, 0.015 * len);
 	float dm = g_detail(fw, 0.055 * len);
-	float fine = mix(g_streak(q, 0.4, vec2(75.0, 6.0), 0.0), g_streak(q, 2.2, vec2(75.0, 6.0), 4.0), wsel);
-	fine = max(fine, g_streak(q, 1.3, vec2(110.0, 9.0), 7.0) * 0.9);
-	float tuft = mix(g_streak(q, 0.9, vec2(20.0, 4.0), 1.0), g_streak(q, 2.6, vec2(20.0, 4.0), 5.0), wsel);
-	tuft = tuft * 0.7 + g_vn(q * 26.0 + 3.0) * 0.3;
+	// A altura entra em cada passo do parallax. Evitar as estrias já
+	// menores que o pixel conserva o mesmo tom médio sem recalcular o ruído.
+	float fine = 0.5;
+	float tuft = 0.5;
+	if (dm > 0.0) {
+		float wsel = smoothstep(0.3, 0.7, g_vn(q * 0.7 + 2.0));
+		if (df > 0.0) {
+			fine = mix(g_streak(q, 0.4, vec2(75.0, 6.0), 0.0), g_streak(q, 2.2, vec2(75.0, 6.0), 4.0), wsel);
+			fine = max(fine, g_streak(q, 1.3, vec2(110.0, 9.0), 7.0) * 0.9);
+		}
+		tuft = mix(g_streak(q, 0.9, vec2(20.0, 4.0), 1.0), g_streak(q, 2.6, vec2(20.0, 4.0), 5.0), wsel);
+		tuft = tuft * 0.7 + g_vn(q * 26.0 + 3.0) * 0.3;
+	}
 	float body = g_fbm(q * 2.2);
 	float h = body * 0.25 + mix(0.5, tuft, dm) * 0.4 + mix(0.5, fine, df) * 0.35;
 	h = clamp((h - 0.5) * 1.7 + 0.5, 0.0, 1.0);
@@ -133,18 +141,21 @@ vec4 g_grass(vec2 p, float fw, vec3 ca, vec3 cb, float dry, float len, out float
 	float worn = smoothstep(0.62, 0.85, g_fbm(p * 0.22 + 4.0));
 	c = mix(c, soil * (0.85 + 0.3 * small), worn * smoothstep(0.35, 0.1, h) * 0.8);
 	// trevo e mato rasteiro de folha redonda
-	float clov = smoothstep(0.7, 0.8, g_fbm(p * 0.8 - 7.0));
-	vec3 vc = g_vor(p * 26.0);
-	vec3 cl = ca * (0.75 + 0.45 * smoothstep(0.0, 0.3, vc.x)) * vec3(0.85, 1.08, 0.9);
-	c = mix(c, cl, clov * 0.75 * g_detail(fw, 0.04));
-	// florzinhas brancas e amarelas
-	vec2 fc = floor(p * 3.0);
-	vec2 fo = g_hash22(fc) * 0.7 + 0.15;
-	float fd = length(fract(p * 3.0) - fo);
-	float fl = step(0.955 - clov * 0.08, g_hash12(fc + 13.0)) * smoothstep(0.05, 0.025, fd) * g_detail(fw, 0.03);
-	vec3 fcol = mix(vec3(0.92, 0.9, 0.82), vec3(0.95, 0.75, 0.12), step(0.55, g_hash12(fc + 5.0)));
-	c = mix(c, fcol, fl);
-	h = max(h, fl * 0.9);
+	float clover_detail = g_detail(fw, 0.04);
+	if (clover_detail > 0.0) {
+		float clov = smoothstep(0.7, 0.8, g_fbm(p * 0.8 - 7.0));
+		vec3 vc = g_vor(p * 26.0);
+		vec3 cl = ca * (0.75 + 0.45 * smoothstep(0.0, 0.3, vc.x)) * vec3(0.85, 1.08, 0.9);
+		c = mix(c, cl, clov * 0.75 * clover_detail);
+		// florzinhas brancas e amarelas
+		vec2 fc = floor(p * 3.0);
+		vec2 fo = g_hash22(fc) * 0.7 + 0.15;
+		float fd = length(fract(p * 3.0) - fo);
+		float fl = step(0.955 - clov * 0.08, g_hash12(fc + 13.0)) * smoothstep(0.05, 0.025, fd) * g_detail(fw, 0.03);
+		vec3 fcol = mix(vec3(0.92, 0.9, 0.82), vec3(0.95, 0.75, 0.12), step(0.55, g_hash12(fc + 5.0)));
+		c = mix(c, fcol, fl);
+		h = max(h, fl * 0.9);
+	}
 	rgh = 0.8 + 0.12 * (1.0 - h);
 	return vec4(c, h);
 }

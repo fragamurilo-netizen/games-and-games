@@ -45,11 +45,13 @@ float fbm(vec2 p) {
 
 // relevo da superfície: ondas do mar (direções que não se alinham) ou marola de rio e lago
 float surface(vec2 p, float t) {
+	if (still > 0.5) {
+		return (fbm(p * 1.4 + vec2(t * 0.25, -t * 0.18)) - 0.5) * 0.35 + (vn(p * 4.0 - t * 0.6) - 0.5) * 0.12;
+	}
 	vec2 q = p + vec2(fbm(p * 0.04 + t * 0.02), fbm(p * 0.04 - 5.0)) * 9.0;
 	float sea = sin(q.y * 0.31 + t * 1.05) * 0.45 + sin(q.x * 0.19 + q.y * 0.13 + t * 0.77) * 0.3;
 	sea += (fbm(q * 0.55 + vec2(t * 0.3, t * 0.17)) - 0.5) * 0.9;
-	float calm = (fbm(p * 1.4 + vec2(t * 0.25, -t * 0.18)) - 0.5) * 0.35 + (vn(p * 4.0 - t * 0.6) - 0.5) * 0.12;
-	return mix(sea, calm, still);
+	return sea;
 }
 
 void vertex() {
@@ -65,7 +67,11 @@ void fragment() {
 	vec2 p = wpos.xz;
 	// rio: coordenada que corre com a água
 	vec2 fp = p;
+	float coverage = 1.0;
 	if (flow > 0.0) {
+		float bank = max(UV2.x - abs(UV.x), 0.0);
+		coverage = smoothstep(0.0, 1.0, UV2.y) * smoothstep(0.0, min(1.5, UV2.x * 0.4), bank);
+		if (coverage < 0.001) { discard; }
 		fp = vec2(UV.x, UV.y - t * flow);
 	}
 	// some o detalhe fino quando a câmera está longe (sem padrão serrilhado)
@@ -100,11 +106,16 @@ void fragment() {
 	float edge_n = fbm(fp * 0.7 + vec2(t * 0.15, -t * 0.1));
 	float shore = 1.0 - smoothstep(0.0, mix(0.9, 0.35, still) * (0.6 + edge_n), thick);
 	float bubbles = smoothstep(0.45, 0.75, vn(fp * 3.1 + t * 0.4));
-	float foam = shore * (0.45 + 0.55 * bubbles);
-	// mar: cristas aqui e ali, cortadas por um ruído grande (nunca em fileira)
-	float patches = smoothstep(0.55, 0.75, fbm(p * 0.012 + vec2(t * 0.01, 0.0)));
-	float crest = smoothstep(0.55, 0.85, s0 * 0.5 + 0.5) * patches * smoothstep(0.5, 0.8, vn(fp * 0.8 - t * 0.2));
-	foam += crest * 0.6 * (1.0 - still) * detail;
+	float foam = shore * (0.24 + 0.60 * bubbles);
+	if (still < 0.5) {
+		// Deixa a areia e o tom da água aparecerem nos bancos rasos.
+		float swash = smoothstep(0.28, 0.76, edge_n + 0.14 * s0);
+		foam *= mix(0.22, 1.0, swash);
+		// mar: cristas aqui e ali, cortadas por um ruído grande (nunca em fileira)
+		float patches = smoothstep(0.55, 0.75, fbm(p * 0.012 + vec2(t * 0.01, 0.0)));
+		float crest = smoothstep(0.55, 0.85, s0 * 0.5 + 0.5) * patches * smoothstep(0.5, 0.8, vn(fp * 0.8 - t * 0.2));
+		foam += crest * 0.6 * detail;
+	}
 	// rio: listras de espuma levadas pela correnteza
 	if (flow > 0.0) {
 		float streak = smoothstep(0.62, 0.9, vn(vec2(fp.x * 1.3, fp.y * 0.12))) * smoothstep(0.3, 0.7, vn(fp * 0.05));
@@ -116,5 +127,5 @@ void fragment() {
 	ALBEDO = col;
 	ROUGHNESS = mix(mix(0.04, 0.09, still), 0.6, foam);
 	SPECULAR = 0.55;
-	ALPHA = clamp(0.62 + k * 0.38 + murk * 0.35 + foam * 0.3, 0.0, 1.0);
+	ALPHA = coverage * clamp(0.62 + k * 0.38 + murk * 0.35 + foam * 0.3, 0.0, 1.0);
 }

@@ -55,7 +55,7 @@ static func can_shift(p: Person) -> bool:
 		return false
 	if p.seat > 0.0 or int(p.goal.get("obj", -1)) >= 0 or not p.swim.is_empty():
 		return false
-	return p.pose in ["em_pe", "celular", "conversar", "em_pe_conversar", "em_pe_falando", "andar"]
+	return p.pose in ["em_pe", "celular", "escutar", "conversar", "em_pe_conversar", "em_pe_falando", "andar"]
 
 
 static func _speed(p: Person) -> float:
@@ -64,6 +64,41 @@ static func _speed(p: Person) -> float:
 
 static func _fwd(p: Person) -> Vector3:
 	return Vector3(sin(p.yaw), 0, cos(p.yaw))
+
+
+## Na saída em família, o passo inicial é o mesmo. Se uma travessia ou um desvio
+## separou o grupo, quem abriu distância reduz o ritmo e quem ficou atrás aperta
+## um pouco o passo. Não muda o caminho, a preferência do carro nem a reação ao perigo.
+## Chamado junto com os encontros (duas vezes por segundo, só na tela).
+func regroup(people: Array) -> void:
+	var parties: Dictionary = {}
+	for p: Person in people:
+		if p.state != Person.WALK or p.goal.get("act") != "ir":
+			continue
+		var place: Dictionary = p.goal.get("place", {})
+		if not place.get("junto", false) or not place.has("grupo") or not place.has("passo"):
+			continue
+		p.gait = float(place.passo)
+		if p.running or p.fear > 0.25:
+			continue
+		var key := int(place.grupo)
+		if not parties.has(key):
+			parties[key] = []
+		(parties[key] as Array).append(p)
+	for party: Array in parties.values():
+		if party.size() < 2:
+			continue
+		var center := Vector3.ZERO
+		for p: Person in party:
+			center += p.pos
+		center /= float(party.size())
+		for p: Person in party:
+			var offset := p.pos - center
+			if p.halt or offset.length_squared() > 64.0:
+				continue
+			var lead := offset.dot(_fwd(p))
+			var strength := clampf((absf(lead) - 0.45) / 1.2, 0.0, 1.0)
+			p.gait *= 1.0 + strength * (-0.27 if lead > 0.0 else 0.10)
 
 
 ## `people`: quem está na tela. `player_pos`: Vector3.INF se o jogador não está a pé.

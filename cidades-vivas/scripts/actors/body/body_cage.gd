@@ -10,6 +10,7 @@ extends RefCounted
 ## cima) e as pernas se dividem no gancho: cada perna pega meio anel do quadril e o ponto do períneo.
 
 const Bn = preload("res://scripts/actors/body/bones.gd")
+const MakeHuman = preload("res://scripts/actors/body/makehuman.gd")
 const Rig = preload("res://scripts/actors/body/rig.gd")
 
 const K := 16      # pontos por anel do tronco e do pescoço
@@ -1017,6 +1018,7 @@ static func _targets(ids: Dictionary, nv: int, j: Dictionary, g: Array, fit: Dic
 				if ri <= 2:
 					p.x = s * maxf(p.x * s, 0.006 * H)
 				P[row[m]] = p
+	MakeHuman.body(P, j)
 	return P
 
 
