@@ -13,6 +13,7 @@ var _checked_minute := -1
 
 func setup(s: OfficeSim, access_gate: Object, persist: bool) -> void:
 	sim = s
+	_checked_minute = -1
 	_gate = weakref(access_gate)
 	store.open_company(str(s.company["id"]), persist)
 	_offset = int(store.data["day"])

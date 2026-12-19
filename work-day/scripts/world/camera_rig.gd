@@ -8,6 +8,7 @@ enum Mode { GERENCIAL, TERCEIRA, PRIMEIRA, CINEMA, OBSERVAR }
 signal clicked(screen_pos: Vector2)
 signal mode_changed(mode: int)
 
+const UI := preload("res://scripts/ui/office_theme.gd")
 const LABELS := ["Gerencial", "Terceira pessoa", "Primeira pessoa", "Cinema", "Observar"]
 ## V alterna só as três primeiras; C liga o cinema e O a observação de quem está na ficha.
 const V_CYCLE := 3
@@ -66,8 +67,7 @@ var _step_left := 0.0
 var _step_goal := Vector3.INF
 var _port: PanelContainer
 var _buttons: Array[Button] = []
-var _hint: Label
-var _wall_button: CheckButton
+var _wall_button: Button
 var _crosshair: Label
 
 
@@ -259,6 +259,9 @@ func _input(e: InputEvent) -> void:
 			set_full_walls(not management_full_walls)
 			get_viewport().set_input_as_handled()
 		elif e.keycode == KEY_ESCAPE and not is_management():
+			# O jogo consome Esc para cancelar o uso do móvel antes de trocar a vista.
+			if _player.sim != null and _player.sim.boss.task.has("object_index"):
+				return
 			set_mode(Mode.GERENCIAL)
 			get_viewport().set_input_as_handled()
 		elif e.keycode == KEY_TAB and mode == Mode.PRIMEIRA:
@@ -354,8 +357,8 @@ func _process(delta: float) -> void:
 		if k != Vector2.ZERO:
 			_pan_by(Vector2(k.x, -k.y) * distance * 0.9 * dt)
 			follow = null
-		if Input.is_key_pressed(KEY_Q): yaw += 1.6 * dt
-		if Input.is_key_pressed(KEY_E): yaw -= 1.6 * dt
+		if Input.is_key_pressed(KEY_BRACKETLEFT): yaw += 1.6 * dt
+		if Input.is_key_pressed(KEY_BRACKETRIGHT): yaw -= 1.6 * dt
 	if is_instance_valid(follow):
 		target = follow.global_position
 	target = Vector3(clampf(target.x, bounds.position.x, bounds.end.x), clampf(target.y, 0.0, 2.0), clampf(target.z, bounds.position.z, bounds.end.z))
@@ -613,6 +616,7 @@ func _build_controls() -> void:
 	layer.layer = 6
 	add_child(layer)
 	var root := Control.new()
+	root.theme = UI.create(true)
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(root)
@@ -620,48 +624,33 @@ func _build_controls() -> void:
 	_port.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(_port)
 	_port.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_port.offset_left = -390
-	_port.offset_right = 390
-	_port.offset_top = -90
-	_port.offset_bottom = -10
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.05, 0.068, 0.089, 0.94)
-	style.border_color = Color(0.28, 0.36, 0.42, 0.9)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(9)
-	style.content_margin_top = 7
-	style.content_margin_bottom = 7
-	style.content_margin_left = 10
-	style.content_margin_right = 10
-	_port.add_theme_stylebox_override("panel", style)
-	var column := VBoxContainer.new()
-	_port.add_child(column)
+	_port.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_port.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_port.offset_left = -185
+	_port.offset_right = 185
+	_port.offset_top = -76
+	_port.offset_bottom = -14
+	_port.add_theme_stylebox_override("panel", UI.housing(7, 6))
 	var row := HBoxContainer.new()
-	column.add_child(row)
+	_port.add_child(row)
+	var tips := ["V alterna a câmera. Botão direito ou [ e ] giram", "WASD anda e o botão direito gira", "WASD anda e Tab libera o cursor", "C ou Esc para voltar", "Segue a pessoa da ficha. O ou Esc para voltar"]
 	for i in LABELS.size():
 		var button := Button.new()
 		button.name = "Modo%d" % i
-		button.text = LABELS[i]
-		button.tooltip_text = "Alterna também com V"
 		button.toggle_mode = true
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.focus_mode = Control.FOCUS_NONE
+		UI.key(button, UI.Icon.PLAN + i, LABELS[i] + "  ·  " + tips[i], 50, 44, 29)
 		button.pressed.connect(func() -> void: set_mode(i); _refresh_controls())
 		row.add_child(button)
 		_buttons.append(button)
-	_wall_button = CheckButton.new()
+	_wall_button = Button.new()
 	_wall_button.name = "ParedesInteiras"
-	_wall_button.text = "Paredes inteiras"
-	_wall_button.tooltip_text = "B: sobe ou recorta as paredes na vista gerencial"
+	_wall_button.toggle_mode = true
+	UI.key(_wall_button, UI.Icon.WALLS, "Paredes inteiras ou recortadas (B)", 50, 44, 29)
 	_wall_button.focus_mode = Control.FOCUS_NONE
 	_wall_button.toggled.connect(func(on: bool) -> void: set_full_walls(on); _refresh_controls())
 	row.add_child(_wall_button)
-	_hint = Label.new()
-	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint.add_theme_font_size_override("font_size", 14)
-	_hint.add_theme_color_override("font_color", Color(0.72, 0.82, 0.9))
-	column.add_child(_hint)
 	_crosshair = Label.new()
 	_crosshair.text = "+"
 	_crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -685,14 +674,10 @@ func _refresh_controls() -> void:
 		return
 	_port.visible = not _world_blocked
 	for i in _buttons.size():
-		_buttons[i].set_pressed_no_signal(i == mode)
+		var key: Button = _buttons[i]
+		key.set_pressed_no_signal(i == mode)
+		key.text = str(LABELS[i]).to_upper() if i == mode else ""
+		key.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if i == mode else HORIZONTAL_ALIGNMENT_CENTER
 	_wall_button.visible = is_management()
 	_wall_button.set_pressed_no_signal(management_full_walls)
 	_crosshair.visible = _mouse_owned and not _world_blocked
-	match mode:
-		Mode.GERENCIAL: _hint.text = "V alterna câmera · C cinema · O observar · B paredes · botão direito gira"
-		Mode.CINEMA: _hint.text = "Câmera de cinema: escolhe alguém para mostrar · C ou Esc volta"
-		Mode.OBSERVAR: _hint.text = "Observando quem está na ficha · O ou Esc volta"
-		Mode.TERCEIRA: _hint.text = "WASD anda · botão direito gira · Esc volta à gerência"
-		Mode.PRIMEIRA:
-			_hint.text = "WASD anda · Tab libera cursor · Esc volta" if _mouse_owned else "Tab ou botão direito captura · Esc volta à gerência"

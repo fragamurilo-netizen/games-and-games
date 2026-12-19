@@ -1,0 +1,70 @@
+extends Node
+## Verifica as escolhas em tela. --all também salva cada ficha.
+## --enter=agencia percorre o carregamento, a manhã e o HUD em 3D.
+func _ready() -> void:
+	var game: Node = load("res://scripts/game.gd").new()
+	add_child(game)
+	var out := "user://menu.png"
+	var enter := ""
+	var all := false
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--out="):
+			out = a.substr(6)
+		if a.begins_with("--enter="):
+			enter = a.substr(8)
+		if a == "--all":
+			all = true
+	var menu: Control = game._menu
+	var screen := get_viewport().get_visible_rect()
+	for i in menu._companies.size():
+		if not all and i > 0:
+			break
+		menu._select(i, false)
+		for frame in 4:
+			await RenderingServer.frame_post_draw
+		for btn: Button in menu.find_children("*", "Button", true, false):
+			if btn.is_visible_in_tree() and not screen.encloses(btn.get_global_rect()):
+				push_error("Controle fora da tela " + btn.text)
+				get_tree().quit(1)
+				return
+		var path := out if i == 0 else out.get_basename() + str(i) + ".png"
+		if get_viewport().get_texture().get_image().save_png(path) != OK:
+			get_tree().quit(1)
+			return
+	if enter.is_empty():
+		get_tree().quit()
+		return
+	for i in menu._companies.size():
+		if menu._companies[i].id == enter:
+			menu._names[i].pressed.emit()
+			var play: Button = menu._offers[i].find_children("*", "Button", true, false)[0]
+			play.pressed.emit()
+			break
+	while game._menu != null:
+		await get_tree().process_frame
+	print("Empresa carregada ", game.sim.company.id, " | equipe ", game.workers.size())
+	for j in 250:
+		game.sim.tick(0.5)
+		if not game.sim.pending_event.is_empty():
+			for control in game.hud._modal_box.get_children():
+				if control is Button and not control.is_queued_for_deletion():
+					control.pressed.emit()
+					break
+	for w: Worker in game.workers.values():
+		w._display_ready = false
+		w.tick(0.1, 0.1)
+	game.rig.target = Vector3(9, 0.6, 11.8)
+	game.rig.yaw = deg_to_rad(-28.0)
+	game.rig.pitch = deg_to_rad(-30.0)
+	game.rig.distance = 9.7
+	game.rig.snap()
+	for j in 9:
+		await RenderingServer.frame_post_draw
+	var result := get_viewport().get_texture().get_image().save_png(out.get_basename() + "-jogo.png")
+	print("Captura do expediente ", result)
+	await get_tree().process_frame
+	game.queue_free()
+	await get_tree().process_frame
+	print("Escritório liberado")
+	await get_tree().process_frame
+	get_tree().quit(result)

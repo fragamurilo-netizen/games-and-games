@@ -176,7 +176,8 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 	} else if (m == 5) {
 		// olho: UV2 = direção no olho (x, y); íris e pupila desenhadas aqui, a cor da íris vem do vértice
 		float r = length(uv);
-		float aa = max(fw * 1.5, 0.01);
+		// Um filtro de meio pixel preserva a pupila quando o rosto encolhe.
+		float aa = clamp(fw * 0.48, 0.01, 0.29);
 		vec3 iris = c;
 		float ang = atan(uv.y, uv.x + 1e-6);
 		float fib = vnoise(vec2(ang * 9.0, r * 30.0));
@@ -192,7 +193,7 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		col *= 1.0 - 0.72 * limbus * (1.0 - smoothstep(0.12, 0.5, aa));
 		col = mix(col, vec3(0.015), pu);
 		// sombra da pálpebra de cima sobre o globo
-		col *= 1.0 - 0.3 * smoothstep(0.1, 0.6, uv.y);
+		col *= 1.0 - 0.45 * smoothstep(0.1, 0.6, uv.y);
 		c = col;
 		// Córnea mais lisa que a esclera; evita um globo inteiro com brilho de vidro.
 		rough = mix(0.26, 0.12, ir);
@@ -644,6 +645,32 @@ void fragment() {
 	}
 	if (m == 6) {
 		METALLIC = 0.8;
+	}
+	if (m == 17) {
+		// Cartão do crachá. Face e cabelo repetem a paleta do personagem.
+		vec3 ink = vec3(0.025, 0.043, 0.064);
+		vec3 paper = vec3(0.86, 0.89, 0.93);
+		float aa = clamp(fw * 0.45, 0.002, 0.1);
+		float x = abs(puv.x - 0.5);
+		float y = puv.y;
+		vec3 print_color = mix(c, paper, smoothstep(0.25 - aa, 0.25 + aa, y));
+		vec2 photo = vec2((puv.x - 0.5) * 0.69, y - 0.31);
+		float frame = 1.0 - smoothstep(0.19 - aa, 0.19 + aa, length(photo));
+		vec3 portrait = vec3(0.59, 0.68, 0.76);
+		vec3 skin = pow(max(lt.rgb, vec3(0.0)), vec3(2.2));
+		vec3 hair = pow(max(lb.rgb, vec3(0.0)), vec3(2.2));
+		float head = length(photo * vec2(1.24, 1.0));
+		portrait = mix(portrait, mix(hair, skin, smoothstep(-0.07 - aa, -0.07 + aa, photo.y)), 1.0 - smoothstep(0.12 - aa, 0.12 + aa, head));
+		portrait = mix(portrait, ink, 1.0 - smoothstep(0.16 - aa, 0.16 + aa, length(photo - vec2(0.0, 0.26))));
+		print_color = mix(print_color, portrait, frame);
+		float line = (1.0 - smoothstep(0.28 - aa, 0.28 + aa, x)) * (1.0 - smoothstep(0.022 - aa, 0.022 + aa, abs(y - 0.61)));
+		line += (1.0 - smoothstep(0.19 - aa, 0.19 + aa, x)) * (1.0 - smoothstep(0.012 - aa, 0.012 + aa, abs(y - 0.69)));
+		float bars = step(0.48, hash12(vec2(floor(puv.x * 32.0), lt.a)));
+		float code = mix(bars, 0.5, smoothstep(0.02, 0.055, fw));
+		code *= step(x, 0.36) * (1.0 - smoothstep(0.055 - aa, 0.055 + aa, abs(y - 0.86)));
+		c = mix(print_color, ink, clamp(line + code, 0.0, 1.0));
+		rough = 0.38;
+		spec = 0.42;
 	}
 	if ((mid == 8 || shell) && (m == 1 || m == 2 || m == 7 || m == 13 || m == 14)) {
 		// barra: dobra do tecido um pouco mais escura e levantada, com a linha da costura

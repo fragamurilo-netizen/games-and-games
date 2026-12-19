@@ -1,0 +1,35 @@
+# empresa=advocacia
+# escolhas=3
+# memorias
+wdx_v3_law_interpreter|abre|projetos > 0|t_empatia - 0.3|t_disciplina - 0.42|stop:a:b:atento|A primeira consulta em Libras|A intérprete avisou que perdeu o ônibus. {a} conta que o cliente já chegou e prefere conversar em Libras. {b} conseguiu contato com uma equipe de interpretação remota.
+Contratar a intérprete remota com sigilo|O cliente concordou com o vídeo, tirou as dúvidas e conferiu os próximos passos.|G.dinheiro=-460 G.progresso=2 a.respeito=6
+Esperar a intérprete e reorganizar a manhã|O cliente preferiu esperar. {b} encaixou as outras consultas no fim da manhã.|G.progresso=-2 b.estresse=5 a.simpatia=4
+Oferecer atendimento prioritário à tarde|A consulta ficou para a tarde por acordo com o cliente. O retorno extra pesou na avaliação.|G.reputacao=-1 b.energia=4 a.satisfacao=-3
+wdx_v3_law_train|manha|projetos > 0|t_disciplina - 0.32|habilidade - 0.41|weigh:a:b:idea|Audiência na outra comarca|A ponte na divisa está interditada. {a} não vai chegar a tempo pela estrada. {b} encontrou uma colega da região que conhece o assunto e aceita substituir a equipe.
+Formalizar a substituição local|A colega recebeu os documentos autorizados e confirmou presença a tempo.|G.dinheiro=-1150 G.progresso=3 a.estresse=-6
+Pedir participação por vídeo e aguardar resposta|O juízo autorizou o vídeo. {a} ensaiou a conexão e refez o material na correria.|G.progresso=1 a.energia=-8 b.respeito=3
+Solicitar nova data e explicar ao cliente|A audiência mudou de data. O cliente teve de trocar a folga que já tinha marcado.|G.prazo=1 G.reputacao=-2 a.humor=3
+wdx_v3_law_coaching|tarde|projetos > 0|t_etica - 0.38|t_ambicao - 0.4|stop:a:b:hesitate|As respostas a lápis|Na sala de espera, {a} viu uma lista de perguntas com respostas já preenchidas pelo cliente. {b} tinha pedido só uma cronologia. A testemunha pergunta se precisa decorar aquilo.
+Trazer uma revisão ética externa|A revisão separou os fatos das sugestões. A testemunha pôde relatar o que lembrava.|G.dinheiro=-980 a.respeito=8 b.estresse=-4 G.estilo=2
+Suspender a preparação e ouvir a testemunha em separado|{a} e {b} descartaram o roteiro e registraram o relato espontâneo.|G.progresso=-3 ab.amizade=5 b.energia=-4 a.satisfacao=5
+Conversar com o cliente e devolver o roteiro|O cliente ouviu os limites da preparação. {b} ficou com a tarefa de documentar a conversa.|G.progresso=-1 b.estresse=5 a.respeito=3
+wdx_v3_law_cost|dia|projetos > 0|habilidade - 0.4|t_empatia - 0.39|hesitate:b:a:weigh|A perícia custa mais que o pedido|O orçamento do perito chegou. {a} fez a conta duas vezes. {b} conta que o cliente já vendeu a moto para pagar as despesas iniciais e pede uma alternativa.
+Custear uma avaliação técnica preliminar|A avaliação delimitou os pontos de dúvida e o cliente conseguiu comparar os custos.|G.dinheiro=-1680 G.progresso=2 b.satisfacao=6
+Levar uma proposta de acordo para autorização|O cliente aceitou abrir a conversa. {a} preparou uma nova simulação de valores.|G.progresso=-2 G.reputacao=1 a.energia=-4
+Rever o escopo da perícia com o cliente|O orçamento diminuiu. {b} explicou quais perguntas ficaram de fora e registrou a escolha.|G.progresso=1 b.estresse=4 a.motivacao=3
+wdx_v3_law_lunch|almoco|n >= 2|t_etica - 0.4|t_sociabilidade - 0.3|stop:a:b:surpreso|A mesa ao lado|No almoço, {a} reconheceu a pessoa da mesa ao lado como representante da outra parte. {b} estava prestes a explicar a estratégia de negociação do escritório.
+Reservar uma sala privativa e levar o almoço|A equipe terminou de comer e discutiu a estratégia com a porta fechada.|G.dinheiro=-310 a.estresse=-4 b.fome=-9
+Pedir que guardem o assunto para a volta|{a} agradeceu a discrição. A conversa ficou para depois do café.|a.respeito=5 b.humor=3 todos.estresse=-1
+Encerrar o almoço e voltar ao escritório|A equipe voltou em silêncio. {b} deixou o prato pela metade.|b.fome=8 b.humor=-6 a.estresse=-4 G.estilo=-1
+wdx_v3_law_archive|tarde|projetos > 0|t_disciplina - 0.3|habilidade - 0.45|idea:a:b:atento|Uma caixa de fitas cassete|A família trouxe uma caixa de depoimentos antigos. {a} achou um aparelho que ainda funciona. {b} quer preservar as fitas antes que uma delas arrebente.
+Contratar digitalização com registro de custódia|O laboratório devolveu as fitas catalogadas e uma cópia de trabalho por gravação.|G.dinheiro=-2300 G.progresso=5 a.motivacao=5
+Inventariar o material com a família primeiro|A família identificou as vozes pelas etiquetas. A dupla separou as fitas mais relevantes.|G.progresso=-2 G.reputacao=1 ab.amizade=5
+Trabalhar com as transcrições já disponíveis|O resumo ficou pronto mais cedo. {b} pediu que constasse a falta de conferência do áudio.|G.progresso=3 b.estresse=6 a.motivacao=-3
+wdx_v3_law_press|fecha|reputacao > 0.25|t_sociabilidade - 0.31|t_etica - 0.33|weigh:a:b:stop|Um pedido da rádio local|A rádio quer que {a} comente um caso conhecido antes do jornal das seis. {b} reconheceu detalhes de uma consulta reservada nas perguntas da produção.
+Acionar assessoria para preparar uma nota geral|A nota explicou o procedimento em termos gerais e preservou a consulta.|G.dinheiro=-680 G.reputacao=2 b.respeito=5
+Recusar a entrevista e avisar o cliente|O cliente agradeceu o aviso. {a} perdeu a participação que vinha tentando há meses.|b.satisfacao=7 a.motivacao=-4 G.estilo=1
+Oferecer outra pauta para a próxima semana|A rádio aceitou outro tema. {a} e {b} saíram mais tarde para fechar a proposta.|G.reputacao=1 a.energia=-5 b.energia=-4 ab.amizade=3
+wdx_v3_law_steps|dia|projetos > 0|t_ambicao - 0.37|habilidade - 0.4|idea:a:b:hesitate|A primeira sustentação|Depois de semanas de pesquisa, {a} quer apresentar o argumento no tribunal simulado do escritório. {b} sempre conduz o treino e já reservou a manhã para revisar o caso.
+Convidar uma banca independente para os dois|A banca ouviu versões diferentes e apontou uma lacuna que a dupla conseguiu corrigir.|G.dinheiro=-1350 G.progresso=2 a.motivacao=7 b.respeito=4
+Passar a palavra a {a} e deixar as perguntas com {b}|O ensaio foi longo. {b} ajudou {a} a encontrar uma resposta melhor no fim.|G.progresso=-2 ab.amizade=8 a.satisfacao=6 b.energia=-4
+Manter {b} na apresentação desta vez|A revisão terminou no horário. {a} guardou o discurso de volta na gaveta.|G.progresso=4 a.motivacao=-7 b.estresse=-4

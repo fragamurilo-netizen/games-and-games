@@ -8,6 +8,7 @@ const BUBBLE_H := 2.05
 
 var emp: Employee = null
 var sim: OfficeSim = null
+var objects: OfficeObjects
 var is_boss := false
 var anim: HumanAnimator
 var body: Node3D
@@ -72,9 +73,10 @@ func _common() -> void:
 	_bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_bubble.no_depth_test = true
 	_bubble.fixed_size = true
-	_bubble.pixel_size = 0.0011
+	_bubble.font = preload("res://assets/fonts/Barlow-SemiBold.ttf")
+	_bubble.pixel_size = 0.00082
 	_bubble.font_size = 30
-	_bubble.outline_size = 10
+	_bubble.outline_size = 7
 	_bubble.modulate = Color(1, 1, 1)
 	_bubble.outline_modulate = Color(0.08, 0.08, 0.1, 0.92)
 	_bubble.width = 420
@@ -197,6 +199,11 @@ func tick(delta: float, real_delta: float) -> void:
 		_bubble.no_depth_test = _view_management
 		_tag.no_depth_test = _view_management
 	_bubble.visible = fala != ""
+	if _bubble.visible and is_instance_valid(view_cam) and not selected and not is_boss:
+		var distance := view_cam.global_position.distance_to(global_position)
+		var screen := view_cam.get_viewport().get_visible_rect().size
+		var anchor := view_cam.unproject_position(_bubble.global_position)
+		_bubble.visible = distance <= 17.0 and anchor.y > 225 and anchor.y < screen.y - 90 and anchor.x > 180 and anchor.x < screen.x - 180
 	if is_boss:
 		# a fala do chefe fica um pouco acima e azulada, pra não encavalar com a resposta
 		_bubble.modulate = Color(0.75, 0.9, 1.0)
@@ -223,6 +230,11 @@ func tick(delta: float, real_delta: float) -> void:
 			pose = "em_pe"
 	elif not bool(st["moving"]) and _visual_speed > 0.06 and position.distance_to(target) > 0.03:
 		pose = "andar"
+	if pose in ["open_door", "pull_drawer"] and objects != null:
+		var slot: Dictionary = sim.boss.task.get("slot", {}) if is_boss else emp.slot
+		anim.hand_contacts = objects.hand_targets(slot.get("furn", -1), self)
+	elif not anim.hand_contacts.is_empty():
+		anim.hand_contacts = {}
 	anim.seat_h = float(st["seat"])
 	# Aceleração e frenagem progressivas: o passo não salta de parado para andando. A subida é
 	# mais rápida que a descida (ninguém freia seco), e o ruído do espelhamento some.
@@ -308,6 +320,16 @@ func _update_lod() -> void:
 
 func _anim_pose(p: String, act := "") -> String:
 	var q := _base_anim_pose(p)
+	if q == "em_pe_usando":
+		var slot: Dictionary = sim.boss.task.get("slot", {}) if is_boss else emp.slot
+		if slot.get("tag") == "microondas":
+			return "open_door"
+		if slot.get("tag") in ["pia", "pia_copa"]:
+			return "wash_hands"
+		if objects != null and slot.has("furn"):
+			var spec: Dictionary = objects.targets[slot.furn].spec
+			if spec.get("pose") in HumanAnimator.OBJECT_POSES:
+				return spec.pose
 	# gestos do escritório por cima: digitar com pausas e manias, descansar largado, chorar,
 	# tomar café ou água de pé
 	match q:
@@ -326,6 +348,8 @@ func _anim_pose(p: String, act := "") -> String:
 
 
 func _base_anim_pose(p: String) -> String:
+	if p in HumanAnimator.OBJECT_POSES or p == "agachado":
+		return p
 	# A atividade pode trocar os braços sem cancelar o assento reservado pela simulação.
 	if emp != null and not emp.moving and emp.phase == "fazendo":
 		var seated := HumanAnimator.is_seated_pose(str(emp.slot.get("pose", "")))
@@ -389,7 +413,16 @@ func _update_prop() -> void:
 	var hl := float(j.get("H", 1.7)) * 0.1
 	# meio da palma: um pouco abaixo do punho, do lado de dentro
 	var p := hb * Vector3(0.022, -hl * 0.55, 0.012)
-	if want in ["caneca", "copo"]:
+	if want in ["cue", "marker", "book", "remote"]:
+		var orient := Basis(Vector3.UP, rotation.y)
+		if want == "cue":
+			orient *= Basis(Vector3.RIGHT, lerpf(0.09, 1.17, smoothstep(1.6, 2.55, anim.pose_t)))
+		elif want == "book":
+			var other := sk.global_transform * sk.get_bone_global_pose(HumanBuilder.MAO_E)
+			p = p.lerp(other * Vector3(-0.022, -hl * 0.55, 0.012), 0.5)
+			orient *= Basis(Vector3.RIGHT, -0.58)
+		_prop_node.global_transform = Transform3D(orient, p)
+	elif want in ["caneca", "copo"]:
 		_prop_node.global_transform = Transform3D(Basis(Vector3.UP, rotation.y), p + Vector3(0, -0.04, 0))
 	else:
 		_prop_node.global_transform = Transform3D(hb.basis.orthonormalized(), p)
@@ -403,6 +436,31 @@ func _make_prop(kind: String) -> Node3D:
 	n.add_child(mi)
 	var m := StandardMaterial3D.new()
 	match kind:
+		"cue", "marker":
+			var rod := CylinderMesh.new()
+			var long := kind == "cue"
+			rod.height = 1.46 if long else 0.135
+			rod.bottom_radius = 0.016 if long else 0.009
+			rod.top_radius = 0.006
+			mi.mesh = rod
+			mi.rotation.x = PI * 0.5
+			mi.position.z = 0.34 if long else 0.023
+			m.albedo_color = Color("cb9659") if long else Color("164589")
+		"book", "remote":
+			var mb := MeshBatch.new()
+			if kind == "book":
+				for side: float in [-1.0, 1.0]:
+					var base := Transform3D(Basis(Vector3.BACK, side * 0.15), Vector3(side * 0.078, 0, 0))
+					mb.box(base, Vector3(0.154, 0.022, 0.208), Mats.surface("papelada"))
+					mb.box(base.translated_local(Vector3(0, -0.014, 0)), Vector3(0.157, 0.005, 0.212), Mats.surface("couro_preto"))
+					for i in 8:
+						mb.box(base.translated_local(Vector3(0, 0.0115, i * 0.017 - 0.065)), Vector3(0.11, 0.001, 0.002), Mats.surface("metal_grafite"))
+			else:
+				mb.rbox(Transform3D.IDENTITY, Vector3(0.046, 0.019, 0.148), 0.005, Mats.surface("metal_preto"))
+				for i in 5:
+					mb.box(Transform3D(Basis.IDENTITY, Vector3(0, 0.011, i * 0.02 - 0.028)), Vector3(0.029, 0.003, 0.01), Mats.surface("papelada"))
+			mi.mesh = mb.commit()
+			return n
 		"caneca":
 			var c := CylinderMesh.new()
 			c.top_radius = 0.042

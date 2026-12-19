@@ -1,17 +1,21 @@
 {
-  "_doc": "Qualidade gráfica (scripts/fx/graphics_quality.gd) e luz ao longo do dia (OfficeBuilder.set_daylight). 'niveis': o que cada nível liga. escala = resolução 3D (1 = nativa; abaixo disso usa FSR); aa = taa, msaa2, msaa4, fxaa ou nada; sombra = tamanho do mapa de sombra do sol; sombra_suave = 0..5; sombra_dist = alcance da sombra do sol (fator da maior medida do andar); ssao, ssil, ssr, glow, volumetrico (raios de luz pela janela), sombra_luminarias (as luminárias de mesa e algumas do teto fazem sombra); lod_bias = quanto antes troca para malha simples (maior = mais detalhe); npc_rosto_m = até quantos metros da câmera o rosto anima; npc_lod_m = distâncias em que a animação passa a pular quadros; detalhes = objetos miúdos do escritório (cabos, tomadas, papéis). 'dia': cor e força do sol, do céu e das luminárias por hora (interpolado).",
+  "_doc": "Qualidade gráfica (scripts/fx/graphics_quality.gd) e luz ao longo do dia (OfficeBuilder.set_daylight). 'niveis': o que cada nível liga. escala = resolução 3D (1 = nativa; abaixo disso usa FSR); aa = taa, msaa2, msaa4, fxaa ou nada; sombra = tamanho do mapa de sombra do sol; sombra_suave = 0..5; sombra_dist = alcance da sombra do sol (fator da maior medida do andar); ssao, ssil, ssr, glow, volumetrico (raios de luz pela janela), sombra_luminarias e limite_sombras_locais (spots mais próximos do foco), atlas_local (lado do atlas de sombras dos spots em pixels), sombra_detalhada (contorno exato dos móveis), reflexo_salao (captura estática), ssr_passos (orçamento de reflexos em tela); lod_bias = quanto antes troca para malha simples (maior = mais detalhe); npc_rosto_m = até quantos metros da câmera o rosto anima; npc_lod_m = distâncias em que a animação passa a pular quadros; detalhes = objetos miúdos do escritório (cabos, tomadas, papéis). 'dia': cor e força do sol, do céu e das luminárias por hora (interpolado).",
   "padrao": "alta",
   "niveis": {
     "baixa": {"nome": "Baixa", "escala": 0.67, "aa": "fxaa", "sombra": 1024, "sombra_suave": 0, "sombra_dist": 0.9, "ssao": false, "ssil": false,
+      "ssr_passos": 16, "reflexo_salao": false, "limite_sombras_locais": 0, "atlas_local": 0, "sombra_detalhada": false,
       "ssr": false, "glow": false, "volumetrico": false, "sombra_luminarias": false, "lod_bias": 0.5, "npc_rosto_m": 6.0,
       "npc_lod_m": [8.0, 14.0, 22.0, 32.0], "detalhes": false},
     "media": {"nome": "Média", "escala": 0.85, "aa": "msaa2", "sombra": 2048, "sombra_suave": 2, "sombra_dist": 1.2, "ssao": true, "ssil": false,
+      "ssr_passos": 16, "reflexo_salao": false, "limite_sombras_locais": 0, "atlas_local": 0, "sombra_detalhada": false,
       "ssr": false, "glow": true, "volumetrico": false, "sombra_luminarias": false, "lod_bias": 1.0, "npc_rosto_m": 10.0,
       "npc_lod_m": [12.0, 20.0, 30.0, 45.0], "detalhes": true},
     "alta": {"nome": "Alta", "escala": 1.0, "aa": "taa", "sombra": 4096, "sombra_suave": 3, "sombra_dist": 1.6, "ssao": true, "ssil": true,
-      "ssr": true, "glow": true, "volumetrico": false, "sombra_luminarias": false, "lod_bias": 1.5, "npc_rosto_m": 16.0,
+      "ssr_passos": 32, "reflexo_salao": true, "limite_sombras_locais": 2, "atlas_local": 2048, "sombra_detalhada": false,
+      "ssr": true, "glow": true, "volumetrico": false, "sombra_luminarias": true, "lod_bias": 1.5, "npc_rosto_m": 16.0,
       "npc_lod_m": [16.0, 26.0, 40.0, 60.0], "detalhes": true},
     "ultra": {"nome": "Ultra", "escala": 1.0, "aa": "msaa4_taa", "sombra": 8192, "sombra_suave": 5, "sombra_dist": 1.8, "ssao": true, "ssil": true,
+      "ssr_passos": 64, "reflexo_salao": true, "limite_sombras_locais": 4, "atlas_local": 4096, "sombra_detalhada": true,
       "ssr": true, "glow": true, "volumetrico": true, "sombra_luminarias": true, "lod_bias": 2.5, "npc_rosto_m": 24.0,
       "npc_lod_m": [22.0, 34.0, 50.0, 80.0], "detalhes": true}
   },

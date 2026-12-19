@@ -44,4 +44,7 @@ func _ready() -> void:
 		print(path)
 		office.queue_free()
 		await get_tree().process_frame
+	Mats._cache.clear()
+	Mats._maps.clear()
+	await RenderingServer.frame_post_draw
 	get_tree().quit()

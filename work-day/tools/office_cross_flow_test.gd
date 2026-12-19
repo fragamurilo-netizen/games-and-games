@@ -55,9 +55,14 @@ func _company(cid: String) -> void:
 	add_child(g)
 	await get_tree().process_frame
 	var menu := g.get("_menu") as Node
+	var selection: Button = menu.find_child("Empresa_" + cid, true, false)
+	if not _check(selection != null and selection.is_visible_in_tree(), "Empresa presente na seleção"):
+		g.free()
+		return
+	selection.pressed.emit()
 	var chosen: Button
 	for card: Node in menu.find_children("*", "PanelContainer", true, false):
-		if _label_contains(card, str(DB.companies[cid]["nome"])):
+		if card.is_visible_in_tree() and _label_contains(card, str(DB.companies[cid]["nome"])):
 			chosen = _button(card, "Assumir esta empresa")
 			break
 	if not _check(chosen != null, "Cartão da empresa presente"):

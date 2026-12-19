@@ -32,6 +32,7 @@ func open_desk(state: DeskInteractions, desk: String, items: PackedStringArray, 
 	_previous_focus = get_viewport().gui_get_focus_owner()
 	layer = 18
 	var backdrop := ColorRect.new()
+	backdrop.theme = preload("res://scripts/ui/office_theme.gd").create()
 	backdrop.color = Color(0.02, 0.03, 0.05, 0.86)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
@@ -142,13 +143,14 @@ func _refresh() -> void:
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 8)
 	_body.add_child(tabs)
-	if access:
-		for tab: String in ["Agenda", "Projetos", "Mensagens", "Chamados", "Bloco de notas"]:
-			var b := _button(tabs, tab, _pick.bind(tab))
-			b.button_pressed = tab == _tab
-			b.toggle_mode = true
+	var sections := ["Agenda", "Projetos", "Mensagens", "Chamados", "Bloco de notas"] if access else ["Computador"]
 	if not _items.is_empty():
-		_button(tabs, "Objetos", _pick.bind("Objetos"))
+		sections.append("Objetos")
+	for tab: String in sections:
+		var key := "Agenda" if tab == "Computador" else tab
+		var b := _button(tabs, tab, _pick.bind(key))
+		b.toggle_mode = true
+		b.set_pressed_no_signal(key == _tab)
 	if why != "":
 		_body.add_child(_label(why, 21, MUTED))
 		if why.begins_with("Aproxime-se"):
@@ -405,7 +407,7 @@ func _show_notes() -> void:
 		if _state.save_note(_desk, edit.text):
 			_set_status("Anotação salva neste computador.")
 		else:
-			_set_status("Você não tem mais acesso a esta estação."))
+			_set_status("Não foi possível salvar a anotação. Confira o acesso à mesa e o espaço disponível."))
 
 
 func _show_objects() -> void:

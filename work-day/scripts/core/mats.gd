@@ -14,6 +14,20 @@ const PATTERNS := {
 }
 
 static var _cache: Dictionary = {}
+static var _maps: Dictionary = {}
+
+
+## Uma única pirâmide de mipmaps por arquivo, compartilhada por todas as cores.
+static func _map(path: String) -> Texture2D:
+	if not _maps.has(path):
+		var tex := load(path) as Texture2D
+		var img := tex.get_image()
+		if img.is_compressed():
+			img.decompress()
+		img.generate_mipmaps()
+		_maps[path] = ImageTexture.create_from_image(img)
+	return _maps[path]
+
 static var _surface_shader: Shader
 static var _glass_shader: Shader
 static var _foliage_shader: Shader
@@ -21,13 +35,23 @@ static var _foliage_shader: Shader
 
 static func surface(spec: Variant, cut_mode := 0) -> Material:
 	var d: Dictionary = _resolve(spec)
-	var key := "s|%s|%d" % [JSON.stringify(d), cut_mode]
+	var kind: String = d.get("p", "liso")
+	var tiles: String = DB.pbr["padrao"].get(kind, "")
+	if spec is String:
+		tiles = DB.pbr["por_nome"].get(spec, tiles)
+	var key := "s|%s|%d|%s" % [JSON.stringify(d), cut_mode, tiles]
 	if _cache.has(key):
 		return _cache[key]
 	if _surface_shader == null:
 		_surface_shader = load("res://assets/shaders/surface.gdshader")
 	var m := ShaderMaterial.new()
 	m.shader = _surface_shader
+	if not tiles.is_empty():
+		var cfg: Array = DB.pbr["mapas"][tiles]
+		var path := "res://assets/pbr/" + tiles + "_%s_1k.jpg"
+		for channel: String in ["diff", "nor_gl", "arm"]:
+			m.set_shader_parameter("map_" + channel, _map(path % channel))
+		m.set_shader_parameter("map_params", Vector4(cfg[0], cfg[1], cfg[2], cfg[3]))
 	m.set_shader_parameter("pattern", PATTERNS.get(d.get("p", "liso"), 0))
 	m.set_shader_parameter("color_a", DB.col(d.get("a", "#cccccc")))
 	m.set_shader_parameter("color_b", DB.col(d.get("b", d.get("a", "#888888")), Color(0.5, 0.5, 0.5)))

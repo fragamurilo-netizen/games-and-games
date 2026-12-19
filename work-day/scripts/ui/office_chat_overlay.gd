@@ -19,6 +19,7 @@ func open_chat(pc: ComputerSystem, employee: Employee) -> void:
 	_chat.setup(pc, employee.id)
 	layer = 18
 	var curtain := ColorRect.new()
+	curtain.theme = preload("res://scripts/ui/office_theme.gd").create()
 	curtain.color = Color(0.02, 0.03, 0.045, 0.83)
 	curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(curtain)
@@ -77,6 +78,7 @@ func open_chat(pc: ComputerSystem, employee: Employee) -> void:
 	form.add_child(_input_line)
 	var send := Button.new()
 	send.text = "Enviar"
+	preload("res://scripts/ui/office_theme.gd").primary(send)
 	send.pressed.connect(func() -> void: _send(_input_line.text))
 	form.add_child(send)
 	_input_line.grab_focus()

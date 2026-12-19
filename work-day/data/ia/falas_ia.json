@@ -199,6 +199,8 @@
   "opiniao_puxa_saco": ["Tá tudo perfeito, #voc#. Sua gestão é ótima.", "Eu não mudaria nada. Sério."],
   "opiniao_nao_sei": ["Hum, nunca pensei nisso.", "Não sei. Acho que tá bom assim?"],
 
+  "colleague_support": ["{O_colega} me procurou quando eu mais precisava. Isso fez diferença.", "Posso contar com {o_colega}. Quando o dia ficou difícil, {ele_colega} veio falar comigo."],
+  "colleague_review": ["{O_colega} me ajudou numa entrega difícil. Explica bem as coisas.", "Aprendi bastante com {o_colega} na última revisão."],
   "colega_adora": ["{O_colega}? Meu parça. Pessoa incrível.", "Adoro {o_colega}. Se precisar de alguém confiável, é {ele_colega}.", "{colega} salva minha sanidade aqui dentro."],
   "colega_neutro": ["{O_colega}? Normal. A gente se fala pouco.", "Sei lá, trabalha direitinho. Não tenho muito contato.", "Gente boa, eu acho."],
   "colega_detesta": ["{O_colega}? (respira fundo) Próxima pergunta.", "Não suporto. Pronto, falei.", "{colega} é o motivo de eu tomar três cafés por dia."],

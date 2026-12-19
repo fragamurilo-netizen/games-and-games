@@ -364,6 +364,7 @@ func _build_ui() -> void:
 	canvas.layer = 8
 	add_child(canvas)
 	var root := Control.new()
+	root.theme = preload("res://scripts/ui/office_theme.gd").create()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	canvas.add_child(root)

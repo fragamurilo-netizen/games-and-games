@@ -44,14 +44,42 @@ static func shirt(o: MO, start: int, j: Dictionary, neck: Vector3, piece: Dictio
 		rows[1].append(o.add(fold, outward + Vector3.UP, col.lightened(0.05), mat, Vector2(u, 0), bw))
 		rows[2].append(o.add(tip, outward + Vector3.UP * 0.38, col, mat, Vector2(u, 0.05), [[Bn.PEITO, 1.0]]))
 	o.grid(rows, false, false)
-	if tie:
-		return
+	if not tie:
+		buttons(o, o, start, j, neck, piece, col)
+
+
+## Mede a borda superior da peça em doze direções. Inclui o lado mais
+## baixo do cós para a camisa continuar por dentro quando a pessoa senta.
+static func waist_height(trousers: MO, j: Dictionary) -> float:
+	var edge := PackedFloat32Array()
+	edge.resize(12)
+	edge.fill(-INF)
+	for p in trousers.verts:
+		if p.y < float(j.crotch):
+			continue
+		var sector := floori((atan2(p.x, p.z) + PI) * 12 / TAU) % 12
+		edge[sector] = maxf(edge[sector], p.y)
+	var lowest := INF
+	for y in edge:
+		if is_finite(y):
+			lowest = minf(lowest, y)
+	return lowest
+
+
+static func buttons(o: MO, shirt_mesh: MO, start: int, j: Dictionary, neck: Vector3, piece: Dictionary, col: Color) -> void:
+	var front := PackedInt32Array()
+	var h := float(j.H)
+	var polo := str(piece.get("gola", "")) == "polo"
+	for i in range(start, shirt_mesh.verts.size()):
+		var p := shirt_mesh.verts[i]
+		if absf(p.x) < h * 0.06 and p.z > neck.z and shirt_mesh.norms[i].z > 0.15:
+			front.append(i)
 	var count := int(piece.get("botoes", 0))
 	var waist := float(j["waist"])
 	var last := neck.y - 0.095 * h if polo else waist + 0.016 * h
 	for b in count:
 		var y := lerpf(neck.y - h * 0.051, last, float(b) / maxi(1, count - 1))
-		var point := HumanBuilder._front_at(o.verts, front, y, 0, h)
+		var point := HumanBuilder._front_at(shirt_mesh.verts, front, y, 0, h)
 		if not point.is_finite():
 			continue
 		var blend := smoothstep(waist, float(j["chest"]), y)
@@ -74,3 +102,63 @@ static func buckle_on(o: MO, start: int, y: float, h: float, metal: Color) -> vo
 	for s: int in [-1, 1]:
 		HumanBuilder._blob(o, buckle + Vector3.UP * s * size.y, Vector3(size.x, size.z, size.z), metal, Wear.M_METAL, bw, 3, 8)
 		HumanBuilder._blob(o, buckle + Vector3.RIGHT * s * size.x, Vector3(size.z, size.y, size.z), metal, Wear.M_METAL, bw, 3, 8)
+
+
+## Fecha o cós entre a borda da peça e a camisa. Cada extremidade herda
+## os pesos exatos da calça para o acabamento acompanhar o quadril.
+static func waistband(o: MO, trousers: MO, waist: float, h: float, lk: Dictionary) -> void:
+	if not is_finite(waist):
+		return
+	var edges := {}
+	var canonical := {}
+	for t in range(0, trousers.idx.size(), 3):
+		for n in 3:
+			var a := trousers.idx[t + n]
+			var b := trousers.idx[t + (n + 1) % 3]
+			var pa := trousers.verts[a]
+			var pb := trousers.verts[b]
+			if minf(pa.y, pb.y) < waist - 0.025:
+				continue
+			# Costuras de UV duplicam vértices, mas não abrem a malha.
+			a = canonical.get_or_add(pa, a)
+			b = canonical.get_or_add(pb, b)
+			var edge := Vector2i(mini(a, b), maxi(a, b))
+			edges[edge] = int(edges.get(edge, 0)) + 1
+	var start := o.verts.size()
+	var belt := bool(lk.cinto)
+	var mat := Wear.M_LEATHER if belt else int(lk.bottom_mat)
+	var col := Color("39271d") if belt else (lk.bottom_style.col as Color).darkened(0.12)
+	var rows := {}
+	var front := -INF
+	for edge: Vector2i in edges:
+		if edges[edge] != 1:
+			continue
+		for i: int in [edge.x, edge.y]:
+			if rows.has(i):
+				continue
+			var weights := []
+			for k in 4:
+				var w := trousers.weights[i * 4 + k]
+				if w > 0.0:
+					weights.append([trousers.bones[i * 4 + k], w])
+			var p := trousers.verts[i]
+			var side := Vector3(p.x, 0.0, p.z)
+			var outward := side.normalized()
+			var u := atan2(p.x, p.z) * 0.13
+			var lip := p + outward * 0.003 + Vector3.UP * 0.002
+			var height := h * (0.019 if belt else 0.012)
+			var low := lip - Vector3.UP * height + outward * 0.006
+			var lining := p - side * 0.42 - Vector3.UP * 0.009
+			if absf(p.x) < 0.03 and p.z > 0:
+				front = maxf(front, lip.y - height * 0.5)
+			rows[i] = [
+				o.add(low, outward, col, mat, Vector2(u, 0), weights),
+				o.add(lip, outward + Vector3.UP, col, mat, Vector2(u, height), weights),
+				o.add(lining, Vector3.UP, col.darkened(0.4), mat, Vector2(u, height + 0.044), weights)]
+		var a: Array = rows[edge.x]
+		var b: Array = rows[edge.y]
+		for k in 2:
+			o.tri(a[k], b[k], a[k + 1])
+			o.tri(b[k], a[k + 1], b[k + 1])
+	if belt and is_finite(front):
+		buckle_on(o, start, front, h, lk.metal_col)

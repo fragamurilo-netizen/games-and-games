@@ -15,8 +15,10 @@ var workers: Dictionary = {}        # id -> Worker
 var boss_w: Worker
 var speed := 1.0
 var selected := ""
-var _menu: Control
+const CompanyMenu = preload("res://scripts/ui/company_menu.gd")
+var _menu: CompanyMenu
 var _boss_sex := "m"
+var _hint_t := 0.0
 var _light_t := 0.0
 var _lights_on := false
 var desk_state := DeskInteractions.new()
@@ -43,126 +45,40 @@ func _ready() -> void:
 
 func _show_menu() -> void:
 	var cl := CanvasLayer.new()
+	cl.layer = 18
 	add_child(cl)
-	_menu = ColorRect.new()
-	(_menu as ColorRect).color = Color(0.06, 0.07, 0.09)
-	_menu.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_menu = CompanyMenu.new()
 	cl.add_child(_menu)
-	var vb := VBoxContainer.new()
-	vb.set_anchors_preset(Control.PRESET_CENTER)
-	vb.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	vb.grow_vertical = Control.GROW_DIRECTION_BOTH
-	vb.add_theme_constant_override("separation", 18)
-	_menu.add_child(vb)
-	var t := Label.new()
-	t.text = "WORK DAY"
-	t.add_theme_font_size_override("font_size", 64)
-	t.add_theme_color_override("font_color", Color(1, 0.8, 0.3))
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(t)
-	var sub := Label.new()
-	sub.text = "Você manda. Eles lembram.   (+18)"
-	sub.add_theme_font_size_override("font_size", 20)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(sub)
-	var sx := HBoxContainer.new()
-	sx.alignment = BoxContainer.ALIGNMENT_CENTER
-	var lb := Label.new()
-	lb.text = "Você é:"
-	sx.add_child(lb)
-	var bm := Button.new()
-	bm.text = "o chefe"
-	bm.toggle_mode = true
-	bm.button_pressed = true
-	var bf := Button.new()
-	bf.text = "a chefe"
-	bf.toggle_mode = true
-	bm.pressed.connect(func() -> void: _boss_sex = "m"; bm.button_pressed = true; bf.button_pressed = false)
-	bf.pressed.connect(func() -> void: _boss_sex = "f"; bf.button_pressed = true; bm.button_pressed = false)
-	sx.add_child(bm)
-	sx.add_child(bf)
-	vb.add_child(sx)
-	var cens := CheckButton.new()
-	cens.text = "Censura com mosaico nos momentos íntimos"
-	cens.button_pressed = GameOptions.censura()
-	cens.toggled.connect(func(on: bool) -> void: GameOptions.set_value("censura", on))
-	var cbox := HBoxContainer.new()
-	cbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	cbox.add_theme_constant_override("separation", 24)
-	cbox.add_child(cens)
-	# qualidade gráfica: baixa, média, alta, ultra (também muda no jogo com F8)
-	var ql := Label.new()
-	ql.text = "Gráficos:"
-	cbox.add_child(ql)
-	var qo := OptionButton.new()
-	qo.name = "Qualidade"
-	for id: String in GraphicsQuality.ORDER:
-		qo.add_item(GraphicsQuality.label(id))
-	qo.selected = GraphicsQuality.ORDER.find(GraphicsQuality.current_id())
-	qo.item_selected.connect(func(i: int) -> void:
-		GraphicsQuality.set_level(GraphicsQuality.ORDER[i])
-		GraphicsQuality.apply(get_viewport(), builder))
-	cbox.add_child(qo)
-	vb.add_child(cbox)
-	var cards := HBoxContainer.new()
-	cards.add_theme_constant_override("separation", 16)
-	vb.add_child(cards)
-	for c: Dictionary in DB.companies.values():
-		var p := PanelContainer.new()
-		p.custom_minimum_size = Vector2(340, 300)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.12, 0.13, 0.17)
-		sb.set_corner_radius_all(12)
-		sb.content_margin_left = 16
-		sb.content_margin_right = 16
-		sb.content_margin_top = 14
-		sb.content_margin_bottom = 14
-		p.add_theme_stylebox_override("panel", sb)
-		var cv := VBoxContainer.new()
-		cv.add_theme_constant_override("separation", 8)
-		p.add_child(cv)
-		var n := Label.new()
-		n.text = str(c["nome"])
-		n.add_theme_font_size_override("font_size", 22)
-		n.add_theme_color_override("font_color", Color(1, 0.85, 0.45))
-		n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		cv.add_child(n)
-		var ty := Label.new()
-		ty.text = "%s · %d pessoas" % [c["tipo"], int(c["total_funcionarios"])]
-		ty.add_theme_color_override("font_color", Color(0.7, 0.75, 0.82))
-		cv.add_child(ty)
-		var rs := Label.new()
-		rs.text = str(c["resumo"])
-		rs.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		rs.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		cv.add_child(rs)
-		var go := Button.new()
-		go.text = "Assumir esta empresa"
-		var cid := str(c["id"])
-		go.pressed.connect(func() -> void: _start(cid))
-		cv.add_child(go)
-		var ed := Button.new()
-		ed.text = "Criar e editar funcionários"
-		ed.pressed.connect(func() -> void: _open_cast_editor(cid))
-		cv.add_child(ed)
-		cards.add_child(p)
-	var help := Label.new()
-	help.text = "Clique em alguém para ver a ficha e agir · clique no chão para andar · botão direito gira · roda aproxima · WASD move a câmera · E usa mesa próxima · espaço pausa"
-	help.add_theme_color_override("font_color", Color(0.6, 0.63, 0.68))
-	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(help)
-	# atalho para testes: -- --empresa=agencia começa direto
+	_menu.profile_changed.connect(func(sex: String) -> void: _boss_sex = sex)
+	_menu.edit_requested.connect(_open_cast_editor)
+	_menu.start_requested.connect(_enter_company)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--empresa="):
 			_start.call_deferred(a.substr(10))
 
 
+func _enter_company(id: String) -> void:
+	if _menu == null or _menu.busy or _editor != null:
+		return
+	if DisplayServer.get_name() == "headless":
+		_start(id)
+		return
+	_menu.begin_loading(id)
+	await RenderingServer.frame_post_draw
+	await get_tree().process_frame
+	_start(id)
+
+
+func _finish_loading() -> void:
+	_menu.get_parent().queue_free()
+	_menu = null
+
+
 func _start(company_id: String) -> void:
 	if sim != null:
 		return # já começou (o atalho de linha de comando e quem chamou direto)
-	if _menu:
-		_menu.get_parent().queue_free()
-		_menu = null
+	if _menu and not _menu.busy:
+		_finish_loading()
 	sim = OfficeSim.new()
 	sim.setup(company_id, _boss_sex, 0, true)
 	builder = OfficeBuilder.new()
@@ -183,11 +99,13 @@ func _start(company_id: String) -> void:
 	for e in sim.staff:
 		var w := Worker.new()
 		add_child(w)
+		w.objects = builder.objects
 		w.setup_employee(e, sim)
 		w.position = e.pos
 		workers[e.id] = w
 	boss_w = Worker.new()
 	add_child(boss_w)
+	boss_w.objects = builder.objects
 	boss_w.setup_boss(sim)
 	boss_w.position = sim.boss["pos"]
 	rig.configure_player(boss_w, sim.layout)
@@ -236,6 +154,7 @@ func _setup_structure() -> void:
 	structure_panel = StructurePanel.new()
 	add_child(structure_panel)
 	structure_panel.bind(structure, scene_cut)
+	hud.bind_management(structure_panel)
 	structure_panel.open_pc.connect(func() -> void: _open_desk(DeskInteractions.OWN_DESK))
 	structure.hr.hired.connect(_spawn_worker)
 
@@ -245,6 +164,7 @@ func _spawn_worker(e: Employee) -> void:
 		return
 	var w := Worker.new()
 	add_child(w)
+	w.objects = builder.objects
 	w.setup_employee(e, sim)
 	w.position = e.pos
 	workers[e.id] = w
@@ -302,6 +222,8 @@ func _close_editor() -> void:
 		return
 	_editor.get_parent().queue_free()
 	_editor = null
+	if _menu != null:
+		_menu.resume()
 	if hud != null:
 		hud.set_speed(_speed_before)
 
@@ -309,6 +231,7 @@ func _close_editor() -> void:
 func _open_cast_editor(cid: String) -> void:
 	if _editor != null:
 		return
+	_menu.hide()
 	_editor_layer()
 	_editor.open_company(cid)
 
@@ -416,10 +339,52 @@ func _nearest_desk() -> String:
 	return best
 
 
+func _use_object(index: int, point := Vector2.INF) -> void:
+	if lift.is_offsite() or lift.blocks_world() or hud.modal_open() or not sim.pending_event.is_empty():
+		return
+	var item := builder.objects.targets[index]
+	if item.spec.get("tipo") == "desk" and desk_state.has_desk(item.desk):
+		_open_desk(item.desk)
+		return
+	var reason := builder.objects.use(sim, index, builder.objects.action(index, rig, point))
+	if reason.is_empty():
+		rig.follow = null
+		_select("")
+	else:
+		sim._feed(reason)
+	_hint_t = 0.0
+
+
+func _object_hint(blocked: bool) -> void:
+	var p := get_viewport().get_mouse_position()
+	if blocked or lift.is_offsite() or lift.blocks_world() or hud.over_ui(p) or structure_panel.over(p):
+		hud.show_action("")
+		return
+	var task: Dictionary = sim.boss.task
+	if task.has("object_index"):
+		var prefix := "A caminho  ·  " if sim.boss.moving else ""
+		hud.show_action(prefix + task.label + "    |    Esc  Cancelar")
+		return
+	if not task.is_empty():
+		hud.show_action("")
+		return
+	var index := builder.objects.pick(rig, p)
+	if index == -1:
+		index = builder.objects.nearby(sim.boss.pos)
+	if index == -1:
+		hud.show_action("")
+		return
+	var item := builder.objects.targets[index]
+	var label: String = builder.objects.action(index, rig, p).acao
+	if item.spec.get("tipo") == "desk" and not desk_state.has_desk(item.desk):
+		label = "Sentar na mesa livre"
+	hud.show_action("E    " + label)
+
+
 func _on_click(p: Vector2) -> void:
 	if is_instance_valid(lift) and lift.blocks_world():
 		return
-	if sim == null or hud.over_ui(p) or hud.modal_open() or _desk_overlay != null or _editor != null or _chat_overlay != null:
+	if sim == null or _menu != null or hud.over_ui(p) or structure_panel.over(p) or hud.modal_open() or _desk_overlay != null or _editor != null or _chat_overlay != null:
 		return
 	var cam := rig.cam
 	if is_instance_valid(lift) and lift.is_offsite():
@@ -429,6 +394,10 @@ func _on_click(p: Vector2) -> void:
 			var floor_hit := origin - direction * origin.y / direction.y
 			if rig.interaction_visible(floor_hit + Vector3.UP * 0.08):
 				lift.navigate_to(floor_hit)
+		return
+	var index := builder.objects.pick(rig, p)
+	if index >= 0 and Input.is_key_pressed(KEY_SHIFT):
+		_use_object(index, p)
 		return
 	var best := ""
 	var bd := 46.0
@@ -459,6 +428,10 @@ func _on_click(p: Vector2) -> void:
 	if best != "":
 		_select(best)
 		return
+	# O tapete preserva o clique para andar. E permite examiná-lo.
+	if index >= 0 and builder.objects.targets[index].recipe != "tapete":
+		_use_object(index, p)
+		return
 	# chão: o chefe anda até lá
 	var from := cam.project_ray_origin(p)
 	var dir := cam.project_ray_normal(p)
@@ -482,16 +455,23 @@ func _on_click(p: Vector2) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if _desk_overlay != null or _editor != null or _chat_overlay != null:
+	if _menu != null or (hud != null and hud.modal_open()) or _desk_overlay != null or _editor != null or _chat_overlay != null or (home_screen != null and home_screen.visible):
 		return
 	if e is InputEventKey and e.pressed and not e.echo and hud != null:
 		match (e as InputEventKey).keycode:
 			KEY_E:
-				if not hud.modal_open() and sim.pending_event.is_empty():
-					var desk := _nearest_desk()
-					if desk != "":
-						_open_desk(desk)
-						get_viewport().set_input_as_handled()
+				if not hud.modal_open() and sim.pending_event.is_empty() and not lift.is_offsite() and not lift.blocks_world():
+					var p := get_viewport().get_mouse_position()
+					var index := -1 if hud.over_ui(p) or structure_panel.over(p) else builder.objects.pick(rig, p)
+					if index < 0:
+						index = builder.objects.nearby(sim.boss.pos)
+					if index >= 0:
+						_use_object(index, p)
+					else:
+						var desk := _nearest_desk()
+						if desk != "":
+							_open_desk(desk)
+					get_viewport().set_input_as_handled()
 			KEY_L:
 				if not hud.modal_open() and _desk_overlay == null and not is_instance_valid(_editor):
 					if not (sim.boss["task"] as Dictionary).has("service"):
@@ -505,16 +485,31 @@ func _unhandled_input(e: InputEvent) -> void:
 				_apply_npc_quality()
 				sim._feed("Gráficos: " + GraphicsQuality.label(nq))
 			KEY_SPACE:
-				hud.set_speed(0 if speed > 0.0 else 1)
+				hud.toggle_pause()
 			KEY_1, KEY_2, KEY_3, KEY_4:
 				hud.set_speed((e as InputEventKey).keycode - KEY_1 + 1)
 			KEY_ESCAPE:
+				if sim.boss.task.has("object_index"):
+					sim._boss_release_service()
+					_hint_t = 0.0
 				_select("")
 				rig.follow = null
 
 
 func _process(delta: float) -> void:
 	if sim == null:
+		return
+	if _menu != null and _menu.busy:
+		rig.set_world_input_blocked(true)
+		var ready_count := 0
+		for w: Worker in workers.values():
+			w.tick(0.0, 0.0)
+			ready_count += int(w.ready_body())
+		boss_w.tick(0.0, 0.0)
+		ready_count += int(boss_w.ready_body())
+		_menu.update_progress(ready_count, workers.size() + 1)
+		if ready_count == workers.size() + 1:
+			_finish_loading()
 		return
 	var world_blocked := hud.modal_open() or (home_screen != null and home_screen.visible) or _editor != null or _desk_overlay != null or _chat_overlay != null or not sim.pending_event.is_empty()
 	var sp := speed if not world_blocked else 0.0
@@ -529,7 +524,17 @@ func _process(delta: float) -> void:
 	if sp > 0.0:
 		desk_state.tick()
 		Campanha.pass_time(delta * sp * MIN_PER_SEC, HomeSim.rates())
-	var anim_dt := delta * maxf(sp, 0.0001) if sp > 0.0 else delta * 0.35
+	var task: Dictionary = sim.boss.task
+	if task.has("object_index") and task.service_stage == "using" and not task.has("opened"):
+		if builder.objects.targets[task.object_index].recipe == "balcao_rh":
+			structure_panel.open_hr()
+			task.opened = true
+	builder.objects.advance(sim, delta * sp)
+	_hint_t -= delta
+	if _hint_t <= 0.0:
+		_hint_t = 0.09
+		_object_hint(world_blocked)
+	var anim_dt := delta * sp
 	Worker.view_cam = get_viewport().get_camera_3d()
 	if not lift.is_offsite():
 		for w: Worker in workers.values():

@@ -52,6 +52,10 @@ static func apply(vp: Viewport, builder: Node = null, q: Dictionary = {}) -> voi
 	vp.msaa_3d = Viewport.MSAA_4X if aa.begins_with("msaa4") else (Viewport.MSAA_2X if aa == "msaa2" else Viewport.MSAA_DISABLED)
 	vp.mesh_lod_threshold = 1.0 / maxf(float(q.get("lod_bias", 1.0)), 0.1)
 	RenderingServer.directional_shadow_atlas_set_size(int(q.get("sombra", 4096)), true)
+	# Sem spots com sombra, o andar dispensa o atlas de luzes locais.
+	var local_size := int(q.get("atlas_local", 2048)) if q.get("sombra_luminarias", false) else 0
+	if vp.positional_shadow_atlas_size != local_size:
+		vp.positional_shadow_atlas_size = local_size
 	var soft := clampi(int(q.get("sombra_suave", 3)), 0, 5)
 	RenderingServer.directional_soft_shadow_filter_set_quality(soft as RenderingServer.ShadowQuality)
 	RenderingServer.positional_soft_shadow_filter_set_quality(mini(soft, 4) as RenderingServer.ShadowQuality)

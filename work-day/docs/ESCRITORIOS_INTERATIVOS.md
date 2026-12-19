@@ -1,0 +1,51 @@
+# Jogar no escritório
+
+Escolha uma das três empresas na lista ou com as teclas 1 a 3. A ficha mostra andar, equipe, caixa e custo diário. Selecione o personagem e clique em **Assumir esta empresa**. O botão **Opções** permite mudar os gráficos e a censura com mosaico. O editor de funcionários usa a empresa selecionada.
+
+## Controles do expediente
+
+| Comando | Ação |
+| --- | --- |
+| Clique no piso | Caminhar até o ponto |
+| Clique em uma pessoa | Abrir a ficha |
+| Clique no móvel ou E | Usar o objeto sob o cursor. E também procura um móvel próximo |
+| Shift + clique | Dar prioridade ao móvel quando há uma pessoa na frente |
+| Esc | Cancelar uma ação com o móvel e liberar a vaga |
+| Espaço | Pausar ou retomar na velocidade anterior |
+| 1 a 4 | Selecionar 1×, 3×, 8× ou 20× |
+| Tecla com o número da alternativa | Resolver a decisão enquanto o relógio está parado |
+| V, C e O | Alternar a vista, usar cinema e observar |
+| Botão direito, [ e ] | Girar a câmera gerencial |
+| F8 | Trocar a qualidade gráfica |
+
+O relógio de ponto fica à esquerda. O cartão da empresa à direita dá acesso à equipe, gestão, mesa, computador e locais. Passe o cursor sobre cada ícone para ver a função. O painel de prazos e o rádio corredor podem ser recolhidos.
+
+## O que responde ao jogador
+
+- A agência tem 96 instâncias de móveis, a advocacia 73 e a central de atendimento 79. Dessas 248 instâncias, 84 são mesas ou baias. A quantidade de objetos pessoais depende da equipe.
+- A seleção considera o volume local do móvel, sua rotação e a visibilidade para a câmera. Uma mesa com dono abre a ficha do computador. As permissões de aproximação, agenda e conversa continuam valendo. Nas mesas vagas é possível se sentar.
+- A pia, a cafeteira e o micro-ondas têm áreas de clique próprias na bancada. O RH abre a gestão ao chegar. As cabines e pias do banheiro mantêm os comandos de entrada, uso e saída.
+- Portas de salas reagem à aproximação. Cadeiras de escritório, portas de refrigeradores, gavetas, impressão e torneiras acompanham as vagas em uso. TV, console, luminária e quadro branco conservam o estado durante a partida. A câmera gerencial recorta luminárias no alto. A vista interna mostra os aparelhos.
+- Os objetos pessoais permitem consulta e conversa. O restante da decoração faz parte da malha do móvel ou da arquitetura. Um livro de uma estante, por exemplo, não tem inventário individual. Os gestos são procedurais no esqueleto, com acessórios na mão e ajuste do braço aos puxadores. A tacada é uma animação curta.
+
+## Ajustes e verificação
+
+As ações e áreas de clique estão em `data/objetos.json`. As vagas e pontos de entrada ficam em `data/moveis.json`. Os mapas e escalas dos materiais ficam em `data/materiais_pbr.json`. As fontes de textura e licenças estão em [LEIAME](../assets/pbr/LEIAME.md).
+
+No Godot 4.7.2, execute a partir de `work-day/`. Para testes que gravam progresso, use um perfil de teste separado. No Linux, um diretório vazio em `XDG_DATA_HOME` isola o perfil.
+
+```sh
+godot --headless --import
+godot --headless -- --tool=office_objects_test
+godot --headless -- --tool=interaction_flow_test
+godot --headless -- --tool=graphics_quality_test
+godot --headless -- --tool=hud_test
+godot --headless -- --tool=desk_objects_test
+godot --headless -- --tool=peer_support_test
+godot --headless -- --tool=event_catalog_volume3_test
+godot --headless -- --tool=office_cross_flow_test
+```
+
+Para gerar capturas em uma sessão gráfica, use `-- --tool=menu_shot --all --enter=agencia --out=/caminho/menu.png` ou `-- --tool=interaction_shot --item=geladeira --frames=46 --out=/caminho/quadros`. A primeira ferramenta percorre o próprio menu. A segunda usa a simulação e uma câmera fixa para examinar o contato das mãos.
+
+O perfil de exportação **Windows** usa o template oficial x86-64 do Godot 4.7.2. Mantenha `Work Day.exe` e `Work Day.pck` juntos.

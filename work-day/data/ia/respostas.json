@@ -216,6 +216,8 @@
       {"id": "nao_sei", "peso": "0.2 + (1.0 - habilidade) * 0.5 + (1.0 - t_sociabilidade) * 0.3", "fala": "opiniao_nao_sei"}
     ],
     "perguntar_colega": [
+      {"id": "remember_support", "se": "peer_support > 0.5 and rel_amizade >= -0.25 and repetiu == 0", "peso": "2.0 + p_confia * 0.5", "fala": "colleague_support"},
+      {"id": "remember_review", "se": "peer_review > 0.5 and rel_amizade >= -0.25 and repetiu == 0", "peso": "2.0 + p_confia * 0.5", "fala": "colleague_review"},
       {"id": "adora", "se": "tem_alvo > 0.5 and rel_amizade > 0.35", "peso": "0.6 + rel_amizade", "fala": "colega_adora"},
       {"id": "neutro", "se": "tem_alvo > 0.5 and rel_amizade <= 0.35 and rel_amizade >= -0.25", "peso": "0.6", "fala": "colega_neutro"},
       {"id": "detesta", "se": "tem_alvo > 0.5 and rel_amizade < -0.25", "peso": "0.4 - rel_amizade + t_temperamento * 0.4", "fala": "colega_detesta"},

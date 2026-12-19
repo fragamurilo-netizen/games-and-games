@@ -10,18 +10,45 @@ const WALL_T := 0.12
 const DOOR_H := 2.15
 const BUILDING := 0.0
 
+var objects := OfficeObjects.new()
 var layout: OfficeLayout
 var ctx: Dictionary = {}
 var lights: Array[Light3D] = []
 var sun: DirectionalLight3D
 var env: Environment
 var reflection: ReflectionProbe
+var _panels: Array[SpotLight3D] = []
+var _diffuser: ShaderMaterial
+var _ceiling_lamps: MeshInstance3D
+var _pendants: MeshInstance3D
+var _furniture_mesh: MeshInstance3D
+var _shadow_mesh: MeshInstance3D
+var _lights_on := true
+var _shadow_focus := Vector3.INF
+var _shadow_budget := 0
+var _shadow_timer := 0.0
+var _room_bounds: Dictionary = {}
 var bathroom_doors: BathroomDoors
 var cut_labels: Array[Label3D] = []   # placas presas a paredes que o recorte pode esconder
 var floor_y := 0.0   # altura do piso do andar no mundo (sempre 0; a cidade fica embaixo)
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
+	# A vista de planta esconde só as carcaças acima da cabeça, conservando
+	# as fontes de luz. Nas vistas internas cada luminária volta ao lugar.
+	var eye := get_viewport().get_camera_3d()
+	if eye and _ceiling_lamps:
+		var overhead := CameraRig.cutaway_enabled and eye.global_position.y > layout.height
+		if overhead == _ceiling_lamps.visible:
+			_ceiling_lamps.visible = not overhead
+			if _pendants:
+				_pendants.visible = not overhead
+			objects.set_overhead(overhead)
+	if _lights_on and _shadow_budget > 0:
+		_shadow_timer -= dt
+		if _shadow_timer <= 0.0:
+			_shadow_timer = 0.25
+			_update_shadows()
 	# Label3D não passa pelo shader de recorte; some junto com a parede em que está preso.
 	if cut_labels.is_empty():
 		return
@@ -54,7 +81,9 @@ func build(l: OfficeLayout, context: Dictionary) -> void:
 	add_child(bathroom_doors)
 	bathroom_doors.build(layout)
 	Decor.build(self)
+	_measure_rooms()
 	_room_lights()
+	_ceiling()
 	_ceiling_details()
 	_environment()
 	_city()
@@ -247,14 +276,23 @@ func _door(mb: MeshBatch, gmb: MeshBatch, d: Dictionary, h: float, glass: Materi
 		mb.box(Transform3D(Basis.IDENTITY, c3 + Vector3(0, DOOR_H, 0)), along * (length + 0.04) + across * 0.08 + Vector3(0, 0.06, 0), frame)
 		for s: float in [-0.5, 0.5]:
 			mb.box(Transform3D(Basis.IDENTITY, c3 + along * (length * s) + Vector3(0, h * 0.5, 0)), along * 0.06 + across * 0.08 + Vector3(0, h, 0), frame)
-		# folha de vidro aberta, encostada
-		var leaf_w := minf(length, 1.0) - 0.06
-		var hinge := c3 + along * (length * 0.5 - 0.04)
-		var open_dir := across * (1.0 if d.get("right", "") != "" else -1.0)
-		gmb.box(Transform3D(Basis.IDENTITY, hinge + open_dir * (leaf_w * 0.5) + Vector3(0, DOOR_H * 0.5, 0)), open_dir.abs() * leaf_w + along * 0.02 + Vector3(0, DOOR_H - 0.04, 0), glass)
-		mb.box(Transform3D(Basis.IDENTITY, hinge + open_dir * (leaf_w - 0.08) + Vector3(0, 1.05, 0) - along * 0.04), Vector3(0.025, 0.9, 0.025), Mats.surface("inox", 1))
+		# Folhas de correr com roldanas e puxadores presos à própria folha.
+		var panes := 2 if length > 1.5 else 1
+		var width := (length - 0.08) / panes
+		for k in panes:
+			var sign_x := -1.0 if k == 0 else 1.0
+			var rail := MeshBatch.new()
+			var center := c3 + across * 0.058 + along * ((k - (panes - 1) * 0.5) * width)
+			var pane := Vector3.UP * (DOOR_H * 0.5)
+			rail.box(Transform3D(Basis.IDENTITY, pane), along * (width - 0.006) + across * 0.02 + Vector3.UP * (DOOR_H - 0.045), glass)
+			rail.box(Transform3D(Basis.IDENTITY, pane - along * sign_x * (width * 0.5 - 0.09) + across * 0.032), Vector3(0.025, 0.76, 0.025), Mats.surface("inox", 1))
+			for y: float in [0.04, DOOR_H - 0.04]:
+				rail.box(Transform3D(Basis.IDENTITY, Vector3.UP * y), along * width + across * 0.032 + Vector3.UP * 0.045, frame)
+			var glass_leaf := _mi(rail.commit(), "PortaVidro", true)
+			glass_leaf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			objects.passage(glass_leaf, center, c3, length, along * sign_x * (width - 0.06), 0.0)
 		return
-	# parede comum: verga acima da porta, batentes e folha de madeira aberta
+	# parede comum: verga acima da porta, batentes e folhas de madeira articuladas
 	_solid_wall(mb, a, b, DOOR_H, h, d["left"], d["right"], Mats.surface("rodape", 1), false)
 	for s: float in [-0.5, 0.5]:
 		mb.box(Transform3D(Basis.IDENTITY, c3 + along * (length * s - 0.025 * signf(s)) + Vector3(0, DOOR_H * 0.5, 0)), along * 0.05 + across * (WALL_T + 0.03) + Vector3(0, DOOR_H, 0), batente)
@@ -264,20 +302,79 @@ func _door(mb: MeshBatch, gmb: MeshBatch, d: Dictionary, h: float, glass: Materi
 	for k in n_leaves:
 		var sgn := -1.0 if k == 0 else 1.0
 		var hinge := c3 + along * (sgn * (length * 0.5 - 0.05))
-		var into := across * (1.0 if k == 0 else -1.0) if n_leaves == 1 else across
-		var leaf_c := hinge + into * (leaf * 0.5 + 0.03) + Vector3(0, (DOOR_H - 0.02) * 0.5, 0)
-		mb.box(Transform3D(Basis.IDENTITY, leaf_c), into.abs() * leaf + along * 0.04 + Vector3(0, DOOR_H - 0.03, 0), Mats.surface("nogueira_movel", 1))
-		mb.box(Transform3D(Basis.IDENTITY, hinge + into * (leaf - 0.05) - along * (sgn * 0.045) + Vector3(0, 1.02, 0)), Vector3(0.02, 0.02, 0.02) + into.abs() * 0.1, Mats.surface("inox", 1))
+		var axis := -along * sgn
+		var swing := MeshBatch.new()
+		var wood := Mats.surface("nogueira_movel", 1)
+		var metal := Mats.surface("inox", 1)
+		var center := axis * (leaf * 0.5) + Vector3.UP * (DOOR_H * 0.5)
+		swing.box(Transform3D(Basis.IDENTITY, center), along * (leaf - 0.01) + across * 0.04 + Vector3.UP * (DOOR_H - 0.034), wood)
+		for side: float in [-1.0, 1.0]:
+			var latch := axis * (leaf - 0.085) + Vector3.UP * 1.03 + across * side * 0.04
+			swing.box(Transform3D(Basis.IDENTITY, latch), along * 0.034 + across * 0.055 + Vector3.UP * 0.042, metal)
+			swing.box(Transform3D(Basis.IDENTITY, latch - axis * 0.05 + across * side * 0.025), along * 0.134 + across * 0.018 + Vector3.UP * 0.02, metal)
+		for y: float in [0.19, 1.0, 1.88]:
+			swing.cyl(Transform3D(Basis.IDENTITY, Vector3.UP * y), 0.024, 0.024, 0.092, metal, Color.WHITE, 8)
+		var door := _mi(swing.commit(), "PortaMadeira", true)
+		objects.passage(door, hinge, c3, length, Vector3.ZERO, axis.signed_angle_to(across, Vector3.UP))
 
 
 # ------------------------------------------------------------------ móveis
 
+# A forma arredondada permanece na imagem. Para os mapas de sombra basta o
+# contorno das peças, num lote opaco sem materiais PBR, teclas nem cabos.
+class FurnitureBatch extends MeshBatch:
+	var silhouette := MeshBatch.new()
+	var matte := StandardMaterial3D.new()
+
+	func box(xf: Transform3D, size: Vector3, mat: Material, col := Color.WHITE, skip_bottom := false) -> void:
+		super.box(xf, size, mat, col, skip_bottom)
+		if size.length_squared() > 0.01 and not (mat is ShaderMaterial and mat.shader == preload("res://assets/shaders/glass.gdshader")):
+			silhouette.box(xf, size, matte)
+
+	func rbox(xf: Transform3D, size: Vector3, r: float, mat: Material, col := Color.WHITE, seg := 2, skip_bottom := false) -> void:
+		if minf(r, 0.49 * minf(size.x, minf(size.y, size.z))) < 0.002:
+			box(xf, size, mat, col, skip_bottom)
+			return
+		super.rbox(xf, size, r, mat, col, seg, skip_bottom)
+		if size.length_squared() > 0.01:
+			silhouette.box(xf, size, matte)
+
+	func cyl(xf: Transform3D, r0: float, r1: float, h: float, mat: Material, col := Color.WHITE, segs := 14, caps := true) -> void:
+		super.cyl(xf, r0, r1, h, mat, col, segs, caps)
+		if h >= 0.12 or maxf(r0, r1) >= 0.045:
+			silhouette.cyl(xf, r0, r1, h, matte, Color.WHITE, 8, caps)
+
+	func sphere(xf: Transform3D, radii: Vector3, mat: Material, col := Color.WHITE, rings := 8, segs := 14, y_from := -1.0, y_to := 1.0) -> void:
+		super.sphere(xf, radii, mat, col, rings, segs, y_from, y_to)
+		if radii.length_squared() > 0.01:
+			silhouette.sphere(xf, radii, matte, Color.WHITE, 4, 8, y_from, y_to)
+
+	func tube(points: PackedVector3Array, radii: PackedFloat32Array, mat: Material, col := Color.WHITE, segs := 10, cols := PackedColorArray()) -> void:
+		super.tube(points, radii, mat, col, segs, cols)
+		if points.size() >= 2 and points[0].distance_squared_to(points[-1]) > 0.06 and radii[radii.size() / 2] > 0.012:
+			silhouette.tube(points, radii, matte, Color.WHITE, 3)
+
+
 func _furniture() -> void:
-	var mb := MeshBatch.new()
-	for f: Dictionary in layout.furniture:
-		Furniture.build(mb, f, ctx)
-	var mi := _mi(mb.commit(), "Moveis")
-	mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	var mb := FurnitureBatch.new()
+	var overhead := MeshBatch.new()
+	objects.setup(layout)
+	ctx["objects"] = objects
+	for i in layout.furniture.size():
+		ctx["furniture_index"] = i
+		var f: Dictionary = layout.furniture[i]
+		Furniture.build(overhead if f.recipe == "luminaria_pendente" else mb, f, ctx)
+	if not overhead.is_empty():
+		_pendants = _mi(overhead.commit(), "Pendentes")
+	objects.attach(self)
+	ctx.erase("objects")
+	ctx.erase("furniture_index")
+	_furniture_mesh = _mi(mb.commit(), "Moveis")
+	_furniture_mesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	if not mb.silhouette.is_empty():
+		_shadow_mesh = _mi(mb.silhouette.commit(), "SombrasMoveis")
+		_shadow_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		_shadow_mesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	# nome da empresa sobre o logo da recepção
 	for f: Dictionary in layout.furniture:
 		if f["forma"] == "logo_parede":
@@ -297,25 +394,30 @@ func _furniture() -> void:
 
 # ------------------------------------------------------------------ luz
 
+# A mesma leitura da planta serve à iluminação, aos detectores e aos reflexos.
+func _measure_rooms() -> void:
+	for z in layout.D:
+		for x in layout.W:
+			var room := layout.room_at_cell(x, z)
+			var cell := Rect2i(x, z, 1, 1)
+			_room_bounds[room] = cell if not _room_bounds.has(room) else (_room_bounds[room] as Rect2i).merge(cell)
+
+
 func _room_lights() -> void:
 	var panels := MeshBatch.new()
 	var housing := Mats.surface("painel_luminaria", 1)
-	var diffuser := Mats.surface("difusor_luminaria", 1)
+	# Duplicata local: desligar as luzes de um andar não altera o cache do jogo.
+	_diffuser = Mats.surface("difusor_luminaria", 1).duplicate()
 	var step := 4.5
 	for letter: String in layout.rooms:
 		var r: Dictionary = layout.rooms[letter]
 		var col := DB.col(r.get("luz", "#fff4e6"))
-		var mn := Vector2i(9999, 9999)
-		var mx := Vector2i(-1, -1)
-		for z in layout.D:
-			for x in layout.W:
-				if layout.room_at_cell(x, z) == letter:
-					mn = Vector2i(mini(mn.x, x), mini(mn.y, z))
-					mx = Vector2i(maxi(mx.x, x), maxi(mx.y, z))
-		if mx.x < 0:
+		if not _room_bounds.has(letter):
 			continue
-		var w := mx.x - mn.x + 1
-		var dpt := mx.y - mn.y + 1
+		var bounds: Rect2i = _room_bounds[letter]
+		var mn := bounds.position
+		var w := bounds.size.x
+		var dpt := bounds.size.y
 		var nx := maxi(1, int(round(w / step)))
 		var nz := maxi(1, int(round(dpt / step)))
 		for i in nx:
@@ -323,22 +425,55 @@ func _room_lights() -> void:
 				var p := Vector3(mn.x + w * (i + 0.5) / nx, layout.height - 0.35, mn.y + dpt * (j + 0.5) / nz)
 				if layout.room_at(p) != letter:
 					continue
-				var l := OmniLight3D.new()
+				# Uma fonte voltada para as mesas evita iluminar o piso de cima.
+				# Cada sombra de spot ocupa apenas uma face no atlas.
+				var l := SpotLight3D.new()
+				l.rotation.x = -PI * 0.5
 				l.position = p
 				l.light_color = col
-				l.light_energy = 0.55
-				l.omni_range = step * 1.35
-				l.omni_attenuation = 1.2
+				l.light_energy = 0.78
+				l.spot_range = step * 1.35
+				l.spot_attenuation = 1.12
+				l.spot_angle = 74.0
+				l.spot_angle_attenuation = 0.55
+				l.light_size = 0.18
+				l.light_volumetric_fog_energy = 0.15
 				l.shadow_enabled = false
+				l.shadow_bias = 0.045
+				l.shadow_normal_bias = 0.65
+				l.shadow_opacity = 0.66
 				l.light_specular = 0.25
 				add_child(l)
 				lights.append(l)
+				_panels.append(l)
 				# A fonte de luz agora tem uma luminária visível, sem outra Light3D.
 				# O recorte de parede também esconde os painéis à frente da câmera.
-				var panel_p := Vector3(p.x, layout.height - 0.14, p.z)
+				var panel_p := Vector3(p.x, layout.height - 0.035, p.z)
 				panels.box(Transform3D(Basis.IDENTITY, panel_p), Vector3(1.2, 0.065, 0.6), housing)
-				panels.box(Transform3D(Basis.IDENTITY, panel_p - Vector3(0, 0.035, 0)), Vector3(1.12, 0.012, 0.52), diffuser)
-	_mi(panels.commit(), "PaineisDeLuz", true)
+				panels.box(Transform3D(Basis.IDENTITY, panel_p - Vector3(0, 0.035, 0)), Vector3(1.12, 0.012, 0.52), _diffuser)
+	_ceiling_lamps = _mi(panels.commit(), "PaineisDeLuz", true)
+	_ceiling_lamps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Forro modular de uma face. Visível de baixo nas câmeras internas.
+## A câmera de gestão vê a planta por cima sem precisar cortar cada módulo.
+func _ceiling() -> void:
+	var ceiling := MeshBatch.new()
+	var panel := Mats.surface({"p": "reboco", "a": "#e4e4de", "r": 0.94, "v": 0.18})
+	var track := Mats.surface({"p": "liso", "a": "#aeb3b4", "r": 0.54, "bump": 0})
+	var y := layout.height
+	var w := float(layout.W)
+	var d := float(layout.D)
+	ceiling.quad(Vector3(0, y, 0), Vector3(w, y, 0), Vector3(w, y, d), Vector3(0, y, d), Vector3.DOWN, track)
+	for i in ceili(w / 1.2):
+		for k in ceili(d / 0.6):
+			var x0 := i * 1.2 + 0.007
+			var z0 := k * 0.6 + 0.007
+			var x1 := minf(w, (i + 1) * 1.2) - 0.007
+			var z1 := minf(d, (k + 1) * 0.6) - 0.007
+			var h := y - 0.004
+			ceiling.quad(Vector3(x0, h, z0), Vector3(x1, h, z0), Vector3(x1, h, z1), Vector3(x0, h, z1), Vector3.DOWN, panel)
+	_mi(ceiling.commit(), "Forro").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Teto de escritório de verdade: sprinklers numa grade de 3 m, detector de fumaça por sala e
@@ -351,17 +486,12 @@ func _ceiling_details() -> void:
 	var slot := Mats.surface({"p": "liso", "a": "#2a2c2e", "r": 0.7}, 1)
 	var y := layout.height
 	for letter: String in layout.rooms:
-		var mn := Vector2i(9999, 9999)
-		var mx := Vector2i(-1, -1)
-		for z in layout.D:
-			for x in layout.W:
-				if layout.room_at_cell(x, z) == letter:
-					mn = Vector2i(mini(mn.x, x), mini(mn.y, z))
-					mx = Vector2i(maxi(mx.x, x), maxi(mx.y, z))
-		if mx.x < 0:
+		if not _room_bounds.has(letter):
 			continue
-		var w := float(mx.x - mn.x + 1)
-		var d := float(mx.y - mn.y + 1)
+		var bounds: Rect2i = _room_bounds[letter]
+		var mn := bounds.position
+		var w := float(bounds.size.x)
+		var d := float(bounds.size.y)
 		var nx := maxi(1, int(round(w / 3.0)))
 		var nz := maxi(1, int(round(d / 3.0)))
 		for i in nx:
@@ -390,8 +520,16 @@ func _ceiling_details() -> void:
 
 
 func set_lights_on(on: bool) -> void:
+	_lights_on = on
 	for l in lights:
 		l.visible = on
+	_update_diffuser()
+
+
+func _update_diffuser() -> void:
+	if _diffuser != null:
+		_diffuser.set_shader_parameter("emission_strength", _lamp_k if _lights_on else 0.0)
+		_diffuser.set_shader_parameter("emission_color", _lamp_col)
 
 
 var sky_mat: ProceduralSkyMaterial
@@ -481,23 +619,44 @@ func apply_quality(q: Dictionary) -> void:
 	env.ssao_enabled = bool(q.get("ssao", true))
 	env.ssil_enabled = bool(q.get("ssil", true))
 	env.ssr_enabled = bool(q.get("ssr", false))
+	env.ssr_max_steps = int(q.get("ssr_passos", 32))
+	if reflection != null:
+		reflection.visible = bool(q.get("reflexo_salao", true))
+	if _shadow_mesh != null:
+		var exact := bool(q.get("sombra_detalhada", false))
+		_shadow_mesh.visible = not exact
+		_furniture_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if exact else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	env.glow_enabled = bool(q.get("glow", true))
 	env.volumetric_fog_enabled = bool(q.get("volumetrico", false))
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if int(q.get("sombra", 4096)) >= 4096 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = clampf(maxf(layout.W, layout.D) * float(q.get("sombra_dist", 1.6)), 24.0, 80.0)
-	# luminárias com sombra só no ultra, e no máximo 8 (sombra de luz pontual custa caro)
-	var n := 0
-	for l in lights:
-		var on := bool(q.get("sombra_luminarias", false)) and n < 8 and l is OmniLight3D
-		l.shadow_enabled = on
-		if on:
-			l.shadow_bias = 0.08
-			l.shadow_normal_bias = 1.0
-			n += 1
+	_shadow_budget = clampi(int(q.get("limite_sombras_locais", 0)), 0, _panels.size()) if q.get("sombra_luminarias", false) else 0
+	_update_shadows(true)
 	if has_meta("detalhes_node"):
 		var dn: Node3D = get_meta("detalhes_node")
 		if is_instance_valid(dn):
 			dn.visible = bool(q.get("detalhes", true))
+
+
+## Seleciona fontes próximas ao foco, com 1 m de histerese nas trocas de câmera.
+func _update_shadows(force := false) -> void:
+	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var focus := CameraRig.focus if CameraRig.cutaway_enabled or camera == null else camera.global_position
+	if is_inside_tree():
+		focus = to_local(focus)
+	if not force and _shadow_focus.distance_squared_to(focus) < 1.0:
+		return
+	_shadow_focus = focus
+	var nearest: Array[SpotLight3D] = []
+	if _shadow_budget > 0:
+		nearest = _panels.duplicate()
+		nearest.sort_custom(func(a: SpotLight3D, b: SpotLight3D) -> bool:
+			return a.position.distance_squared_to(focus) < b.position.distance_squared_to(focus))
+		nearest.resize(_shadow_budget)
+	for light in _panels:
+		var active := nearest.has(light)
+		if active != light.shadow_enabled:
+			light.shadow_enabled = active
 
 
 ## Chave de luz do dia em `data/graficos.json` interpolada na hora t.
@@ -550,6 +709,7 @@ func set_daylight(t: float) -> void:
 	env.fog_light_color = (d["ceu_horizonte"] as Color).lerp(Color(0.72, 0.78, 0.85), 0.5)
 	_lamp_k = float(d["luminaria"])
 	_lamp_col = d["luminaria_cor"]
+	_update_diffuser()
 	for l in lights:
 		if l.has_meta("base_e"):
 			l.light_energy = float(l.get_meta("base_e")) * _lamp_k
@@ -560,30 +720,22 @@ func set_daylight(t: float) -> void:
 
 
 func _reflections() -> void:
-	## Captura aproximada do salão, não espelho planar nem reflexo de pessoas.
-	## Uma captura estática do cenário (seis faces só ao carregar) em vez de SSR
-	## ou probes atualizados a cada frame. Móveis fora do volume usam o céu.
-	if not layout.rooms.has("O"):
+	## Uma captura estática do salão complementa os reflexos em tela.
+	if not _room_bounds.has("O"):
 		return
-	var mn := Vector2i(layout.W, layout.D)
-	var mx := Vector2i(-1, -1)
-	for z in layout.D:
-		for x in layout.W:
-			if layout.room_at_cell(x, z) == "O":
-				mn = mn.min(Vector2i(x, z))
-				mx = mx.max(Vector2i(x, z))
-	if mx.x < 0:
-		return
+	var bounds: Rect2i = _room_bounds["O"]
+	var center := Vector2(bounds.position) + Vector2(bounds.size) * 0.5
 	reflection = ReflectionProbe.new()
 	reflection.name = "ReflexoEstaticoSalao"
-	reflection.position = Vector3((mn.x + mx.x + 1) * 0.5, layout.height * 0.5, (mn.y + mx.y + 1) * 0.5)
-	reflection.size = Vector3(mx.x - mn.x + 1, layout.height, mx.y - mn.y + 1)
+	reflection.position = Vector3(center.x, layout.height * 0.5, center.y)
+	reflection.size = Vector3(bounds.size.x, layout.height, bounds.size.y)
 	reflection.box_projection = true
 	reflection.cull_mask = 2
 	reflection.enable_shadows = false
 	reflection.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
 	reflection.update_mode = ReflectionProbe.UPDATE_ONCE
 	reflection.intensity = 0.65
+	reflection.visible = bool(_quality.get("reflexo_salao", true))
 	add_child(reflection)
 
 

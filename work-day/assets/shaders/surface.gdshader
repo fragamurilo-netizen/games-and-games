@@ -1,6 +1,6 @@
 shader_type spatial;
 // Superfície procedural do Cidades Vivas: um único shader desenha reboco, tijolo, piso, madeira,
-// asfalto, calçada, areia, grama, telha, tecido, metal e pedra portuguesa, em coordenadas de mundo
+// asfalto, calçada, areia, grama, telha, tecido, metal e pedra portuguesa, em metros locais
 // (sem UV), com relevo (bump) e filtro contra serrilhado de longe. Também faz:
 // - recorte de paredes (cutaway) do prédio onde o jogador está, como nos simuladores de vida;
 // - "raio-x": abre um círculo pontilhado em tudo o que fica entre a câmera e o jogador.
@@ -21,6 +21,11 @@ uniform int pattern = 0;
 uniform vec4 color_a : source_color = vec4(0.8, 0.8, 0.8, 1.0);
 uniform vec4 color_b : source_color = vec4(0.5, 0.5, 0.5, 1.0);
 uniform float scale = 1.0;
+uniform sampler2D map_diff : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D map_nor_gl : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D map_arm : filter_linear_mipmap_anisotropic, repeat_enable;
+// Largura em metros, média linear do albedo, participação da cor e força da normal.
+uniform vec4 map_params = vec4(0.0);
 uniform float rough = 0.85;
 uniform float metal = 0.0;
 uniform float bump = 1.0;
@@ -37,7 +42,10 @@ varying vec3 wpos;
 
 varying vec3 main_fwd;
 varying float shadow_pass;
-varying vec3 wnrm;
+// O lote estático já vem em metros do mundo. A malha de uma dobradiça,
+// cadeira ou gaveta guarda os mesmos metros em relação ao próprio pivô.
+varying vec3 grain_pos;
+varying vec3 grain_normal;
 
 float hash12(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -412,7 +420,8 @@ void vertex() {
 	main_fwd = -MAIN_CAM_INV_VIEW_MATRIX[2].xyz;
 	shadow_pass = distance(INV_VIEW_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz) > 0.01 ? 1.0 : 0.0;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	grain_pos = VERTEX;
+	grain_normal = NORMAL;
 }
 
 void fragment() {
@@ -443,7 +452,7 @@ void fragment() {
 		}
 	}
 
-	vec3 n = normalize(wnrm);
+	vec3 n = normalize(grain_normal);
 	if (two_sided && !FRONT_FACING) {
 		n = -n;
 	}
@@ -452,15 +461,15 @@ void fragment() {
 	vec3 T;
 	vec3 B;
 	if (an.y > 0.6) {
-		uv = wpos.xz;
+		uv = grain_pos.xz;
 		T = vec3(1.0, 0.0, 0.0);
 		B = vec3(0.0, 0.0, 1.0);
 	} else if (an.x > an.z) {
-		uv = vec2(wpos.z, wpos.y);
+		uv = grain_pos.zy;
 		T = vec3(0.0, 0.0, 1.0);
 		B = vec3(0.0, 1.0, 0.0);
 	} else {
-		uv = vec2(wpos.x, wpos.y);
+		uv = grain_pos.xy;
 		T = vec3(1.0, 0.0, 0.0);
 		B = vec3(0.0, 1.0, 0.0);
 	}
@@ -480,22 +489,58 @@ void fragment() {
 	}
 	float r0 = rough;
 	float ao = 1.0;
-	vec4 s0 = surf(uv, fw, vert, r0, ao);
-	vec3 albedo = s0.rgb;
-	// Dois samples de altura só enquanto o relevo tem dimensão visível.
-	float bump_detail = 1.0 - smoothstep(0.018, 0.055, fw);
-	if (bump > 0.0 && bump_detail > 0.001) {
-		float e = max(fw * 0.6, 0.004);
-		float rx = r0;
-		float ry = r0;
-		float a1 = 1.0;
-		float hx = surf(uv + vec2(e, 0.0), fw, vert, rx, a1).a;
-		float hy = surf(uv + vec2(0.0, e), fw, vert, ry, a1).a;
-		float k = bump * 0.012 / e;
-		k *= bump_detail;
-		vec3 nb = normalize(n - (T * (hx - s0.a) + B * (hy - s0.a)) * k);
-		n = nb;
+	// Os mapas medidos já contêm o ruído fino destes acabamentos. Evita
+	// calcular várias oitavas de ruído por cima da fibra, da chapa e do reboco.
+	// Pisos e azulejos preservam as juntas e a variação entre placas.
+	bool mapped_base = map_params.x > 0.0 && (
+		pattern == 1 || pattern == 10 || pattern == 11 || pattern == 13 ||
+		pattern == 14 || pattern == 15 || pattern == 24);
+	vec4 s0 = vec4(color_a.rgb, 0.5);
+	if (mapped_base) {
+		if (pattern == 24) {
+			s0.rgb = mix(color_a.rgb, color_b.rgb, 0.33 * variation);
+		} else if (pattern == 10 || pattern == 13) {
+			r0 = 0.98;
+		}
+	} else {
+		s0 = surf(uv, fw, vert, r0, ao);
 	}
+	vec3 albedo = s0.rgb;
+	// Para acabamentos sem normal map, transporta as derivadas da altura
+	// para os dois eixos do material. Reaproveita a única avaliação de surf().
+	if (map_params.x <= 0.0 && bump > 0.0) {
+		vec2 dx = dFdx(uv);
+		vec2 dy = dFdy(uv);
+		float hx = dFdx(s0.a);
+		float hy = dFdy(s0.a);
+		float det = dx.x * dy.y - dx.y * dy.x;
+		float fade = 1.0 - smoothstep(0.018, 0.055, fw);
+		if (abs(det) > 1e-10 && fade > 0.0) {
+			vec2 slope = vec2(hx * dy.y - hy * dx.y, hy * dx.x - hx * dy.x) / det;
+			slope = clamp(slope * (bump * 0.012 * fade), vec2(-0.7), vec2(0.7));
+			n = normalize(n - T * slope.x - B * slope.y);
+		}
+	}
+	float metal_finish = metal;
+	if (map_params.x > 0.0) {
+		vec2 tex_uv = uv / map_params.x;
+		vec3 dye = texture(map_diff, tex_uv).rgb;
+		vec3 arm = texture(map_arm, tex_uv).rgb;
+		vec3 detail = texture(map_nor_gl, tex_uv).rgb * 2.0 - 1.0;
+		// Mantém a paleta da empresa e as variações reais da fibra e do veio.
+		float value = dot(dye, vec3(0.25, 0.60, 0.15));
+		vec3 grain = mix(vec3(value), dye, 0.28) / map_params.y;
+		albedo *= mix(vec3(1.0), clamp(grain, vec3(0.18), vec3(2.2)), map_params.z);
+		ao *= arm.r;
+		if (pattern == 11 && metal > 0.35) {
+			metal_finish = mix(metal, arm.b, 0.25);
+		}
+		r0 = clamp(mix(r0, arm.g, 0.48), 0.11, 0.99);
+		vec3 slope = T * detail.x - B * detail.y;
+		n = normalize(n + (slope - n * dot(n, slope)) * map_params.w);
+	}
+	// A rotação da peça transporta também o relevo e a escovação.
+	n = normalize(MODEL_NORMAL_MATRIX * n);
 	albedo *= COLOR.rgb * tint.rgb;
 	float wet = cv_wet * clamp(n.y, 0.0, 1.0);
 	albedo *= 1.0 - 0.35 * wet;
@@ -506,14 +551,15 @@ void fragment() {
 		BACKLIGHT = albedo * 0.3 * s0.a;
 	}
 	ROUGHNESS = mix(r0, 0.12, wet);
-	METALLIC = metal;
+	METALLIC = metal_finish;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	// Verniz conserva a fibra sob o reflexo. Aço segue a direção da escovação.
 	if (pattern == 24 || pattern == 4) {
 		CLEARCOAT = (1.0 - smoothstep(0.3, 0.65, rough)) * (pattern == 24 ? 0.42 : 0.22);
 		CLEARCOAT_ROUGHNESS = clamp(r0 * 0.62, 0.15, 0.43);
 	} else if (pattern == 11 && metal > 0.35) {
-		vec3 tangent = T - n * dot(T, n);
+		vec3 axis = mat3(MODEL_MATRIX) * T;
+		vec3 tangent = axis - n * dot(axis, n);
 		if (dot(tangent, tangent) > 1e-5) {
 			TANGENT = normalize((VIEW_MATRIX * vec4(tangent, 0.0)).xyz);
 			BINORMAL = cross(NORMAL, TANGENT);

@@ -217,6 +217,9 @@ func _vars(e: Employee, p: Dictionary, post: Dictionary, conv: Dictionary, papel
 	ctx["tem_alvo"] = 1.0 if alvo != "" else 0.0
 	ctx["rel_amizade"] = float(e.rel(alvo)["amizade"]) / 100.0 if alvo != "" else 0.0
 	ctx["rel_atracao"] = float(e.rel(alvo)["atracao"]) / 100.0 if alvo != "" else 0.0
+	var help := sim.social.recent_help(e.id, alvo, sim.day) if sim != null and alvo != "" else ""
+	ctx["peer_support"] = float(help == "support")
+	ctx["peer_review"] = float(help == "review")
 	ctx["alvo_segredo"] = 0.0
 	if alvo != "" and sim != null and sim.by_id.has(alvo):
 		var o: Employee = sim.by_id[alvo]

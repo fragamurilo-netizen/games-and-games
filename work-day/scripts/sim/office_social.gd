@@ -30,13 +30,34 @@ func setup(company: String, seed: int, persist: bool) -> void:
 	_data = d if d is Dictionary else {}
 
 
-func weighted_partner(e: Employee, o: Employee, now: float) -> float:
+func available(e: Employee, o: Employee, now: float) -> bool:
+	if e == o or o.status != "presente" or o.moving or o.talking or o.ocupado_chefe:
+		return false
+	if o.mente.has("abordagem") or o.act.get("onde") == "fora" or o.slot.get("tag") in ["banheiro", "rh", "pia"]:
+		return false
+	if o.act.get("id") in ["chorar", "banheiro", "visitar_rh", "abordar_chefe"] or str(o.act.get("id", "")).begins_with("favor_"):
+		return false
+	return now - float(_last_attempt.get(_pair(e.id, o.id), -9999.0)) >= RETRY_MINUTES
+
+
+func recent_help(who: String, other: String, day: int) -> String:
+	# Só quem recebeu o apoio pode contar que o recebeu, inclusive após recarregar.
+	var list: Array = records.get(who, [])
+	var earliest := runtime_day(day) - 3
+	for i in range(list.size() - 1, -1, -1):
+		var row: Dictionary = list[i]
+		if int(row.day) < earliest:
+			break
+		if row.other == other and row.get("received", false):
+			return row.kind
+	return ""
+
+
+func weighted_partner(e: Employee, o: Employee, _now: float) -> float:
 	var row: Dictionary = e.relacoes.get(o.id, {})
 	var trust := float(row.get("confianca", 0.0))
 	var respect := float(row.get("respeito_profissional", 0.0))
-	var pair := _pair(e.id, o.id)
-	var recent := now - float(_last_attempt.get(pair, -9999.0)) < RETRY_MINUTES
-	return trust * 0.004 + respect * 0.002 - (0.30 if recent else 0.0)
+	return trust * 0.004 + respect * 0.002
 
 
 func begin(e: Employee, o: Employee, day: int, now: float, company_project: String, stress: float) -> String:
@@ -52,7 +73,20 @@ func begin(e: Employee, o: Employee, day: int, now: float, company_project: Stri
 	for tag: String in e.vida.get("gostos", []):
 		if tag in o.vida.get("gostos", []):
 			shared.append(tag)
-	if did_recall:
+	var plan: Dictionary = e.mente.get("peer_plan", {})
+	if plan.get("other") == o.id and now <= float(plan.get("until", -1.0)):
+		kind = plan.kind
+		if e.doing("conversar"):
+			# A ficha exibe a ação específica sem alterar a receita global de conversa.
+			e.act = e.act.duplicate()
+			e.act["nome"] = _data[kind].activity
+		did_recall = false
+		e.mente.erase("peer_plan")
+		if kind == "support":
+			e.mente.erase("check_in")
+		else:
+			e.mente["review_day"] = day
+	elif did_recall:
 		kind = "resume"
 		topic = recent["topic"]
 	elif not shared.is_empty() and (recent.is_empty() or recent.get("kind") != "common_interest"):
@@ -65,6 +99,10 @@ func begin(e: Employee, o: Employee, day: int, now: float, company_project: Stri
 		topic = "a pausa no expediente"
 	var row: Dictionary = o.relacoes.get(e.id, {})
 	var receptive := o.v("estresse") < (0.66 + o.t("empatia") * 0.20) and float(row.get("confianca", 0.0)) > -45.0
+	if kind == "review":
+		receptive = receptive and o.v("energia") > 0.2 and float(o.rel(e.id).amizade) > -25.0
+	elif kind == "support":
+		receptive = float(row.get("confianca", 0.0)) > -25.0 and float(o.rel(e.id).amizade) > -25.0 and o.v("estresse") < 0.92
 	var cue := "interesse" if receptive else "limite"
 	active[e.id] = {"started": now, "turn": 0, "next_at": now + 2.2, "other": o.id,
 		"kind": kind, "topic": topic, "recall": did_recall, "accepts": receptive, "cue": cue}
@@ -81,7 +119,7 @@ func advance(e: Employee, o: Employee, day: int, now: float) -> Dictionary:
 		current["next_at"] = now + 2.1
 		return {"speaker": o.id, "line": _line(k, "answer", e.apelido, current["topic"]), "closed": false}
 	var response := {"speaker": e.id, "line": _line(k, "close", o.apelido, current["topic"]), "closed": true}
-	_commit(e, o, current, day)
+	_commit(e, o, current, day, now)
 	active.erase(e.id)
 	return response
 
@@ -109,10 +147,11 @@ func runtime_day(local_day: int) -> int:
 	return _offset + local_day
 
 
-func _commit(e: Employee, o: Employee, s: Dictionary, day: int) -> void:
+func _commit(e: Employee, o: Employee, s: Dictionary, day: int, now: float) -> void:
 	var accepts := bool(s["accepts"])
 	var kind := str(s["kind"])
 	var state := "ouvido" if accepts else "limite_respeitado"
+	var recipient: Employee = null
 	if accepts:
 		e.add_rel(o.id, "amizade", 2.0 if kind == "common_interest" else 1.1)
 		o.add_rel(e.id, "amizade", 1.3)
@@ -121,6 +160,16 @@ func _commit(e: Employee, o: Employee, s: Dictionary, day: int) -> void:
 		if kind == "project":
 			_change(e, o, "respeito_profissional", 2.1)
 			_change(o, e, "respeito_profissional", 0.9)
+		if kind in ["support", "review"]:
+			recipient = o if kind == "support" else e
+			var helper := e if recipient == o else o
+			var def: Dictionary = _data[kind]
+			for metric: String in def.effects:
+				recipient.add(metric, float(def.effects[metric]))
+			recipient.lembrar(day, str(def.memory).replace("{nome}", helper.apelido))
+			_change(recipient, helper, "confianca" if kind == "support" else "respeito_profissional", 3.0)
+			if kind == "review":
+				recipient.mente["reviewed_at"] = now
 		e.add("humor", 0.8)
 		o.add("social", -1.1)
 	else:
@@ -131,7 +180,10 @@ func _commit(e: Employee, o: Employee, s: Dictionary, day: int) -> void:
 	for who: Employee in [e, o]:
 		var other := o if who == e else e
 		var list: Array = records.get(who.id, [])
-		list.append({"other": other.id, "day": runtime_day(day), "kind": kind, "topic": s["topic"], "outcome": state})
+		var memo := {"other": other.id, "day": runtime_day(day), "kind": kind, "topic": s["topic"], "outcome": state}
+		if who == recipient:
+			memo["received"] = true
+		list.append(memo)
 		while list.size() > HISTORY_LIMIT:
 			list.pop_front()
 		records[who.id] = list

@@ -19,7 +19,7 @@ func _check(ok: bool, code: String) -> void:
 
 func _ready() -> void:
 	var social: Array = DB.events.values().filter(func(e: Dictionary) -> bool: return e.get("lote", "") == "social_v1")
-	var extras: Array = social.filter(func(e: Dictionary) -> bool: return not str(e.get("id", "")).begins_with("wdx_v2_"))
+	var extras: Array = social.filter(func(e: Dictionary) -> bool: return not str(e["id"]).begins_with("wdx_v2_") and not str(e["id"]).begins_with("wdx_v3_"))
 	_check(extras.size() == 48, "primeiro volume intacto")
 	_check(DB.events.size() - social.size() == 24, "24 originais carregados")
 	var stats := {}

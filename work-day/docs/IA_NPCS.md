@@ -44,6 +44,27 @@ decidindo o ato e a consequência, então o jogo fica igual com ou sem modelo.
   tamanho em horas de trabalho e qualidade. A pessoa aceita, reclama, negocia prazo ou recusa;
   depois vem entregar. Atraso aparece no feed.
 
+## Apoio e revisão entre colegas
+
+Uma pessoa que viu o chefe xingar ou humilhar alguém pode procurar esse colega na próxima pausa.
+Empatia, amizade, medo, estresse e a lembrança de ajuda recebida influenciam quem toma a iniciativa.
+Quem só ouviu a bronca não sabe quem estava envolvido. A intenção dura até 135 minutos de jogo e
+pode perder a vez para necessidades urgentes ou um compromisso.
+
+Diante de uma entrega difícil, o funcionário pode pedir uma revisão a alguém mais experiente. A
+escolha considera habilidade, confiança, respeito profissional, afinidade e distância. O colega
+pode recusar, por exemplo se estiver esgotado. A revisão só rende um ganho de produtividade se a
+conversa terminar com a ajuda aceita. O ganho começa em 12% e diminui até zerar em 65 minutos de
+jogo. Cada pessoa pode pedir uma revisão por expediente.
+
+O apoio reduz o estresse e melhora o humor de quem o recebeu. Tanto o apoio quanto a revisão ficam
+na memória social da empresa. Durante os três dias seguintes, uma pergunta como “O que você acha
+da Bruna?” pode trazer esse episódio de volta se a Bruna tiver ajudado a pessoa com quem você fala.
+
+Os pesos e prazos ficam em `data/ia/iniciativas.json` e os diálogos em `data/social_dialogue.json`.
+Rode `godot --headless --path . -- --tool=peer_support_test` para verificar a cooperação, as recusas,
+as interrupções, as áreas privadas e um expediente espontâneo em cada empresa.
+
 ## Temas de conversa
 
 - **Demissão**: "você está demitido" abre a conversa; a explicação, o consolo, o xingamento ou o

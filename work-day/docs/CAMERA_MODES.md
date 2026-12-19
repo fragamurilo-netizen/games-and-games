@@ -1,8 +1,8 @@
 # Câmeras do Work Day
 
-A vista inicial continua gerencial. Na barra inferior, escolha **Gerencial**, **Terceira pessoa** ou **Primeira pessoa**. V alterna entre elas; Esc volta diretamente à gerência.
+A vista inicial continua gerencial. Na barra inferior, escolha **Gerencial**, **Terceira pessoa** ou **Primeira pessoa**. V alterna entre elas. Durante o uso de um móvel, Esc cancela a ação. Pressione Esc novamente para voltar à gerência.
 
-- **Gerencial:** WASD/setas deslocam a câmera, botão direito gira, botão do meio arrasta, roda aproxima. Clique em funcionários e no piso como antes.
+- Na **vista gerencial**, WASD ou as setas deslocam a câmera. Gire com o botão direito ou as teclas `[` e `]`. Arraste com o botão do meio e aproxime com a roda. Use E para interagir com móveis.
 - **Terceira pessoa:** siga o chefe, gire com o botão direito e ajuste o afastamento pela roda. WASD/setas pedem trajetos curtos usando a mesma navegação do clique. Parede encurta o braço da câmera e a distância se recupera ao liberar a passagem.
 - **Primeira pessoa:** câmera na altura dos olhos, com ajuste ao sentar/levantar, sem colocar o modelo do chefe na frente da lente. Mova o mouse para olhar; clique no centro para selecionar. Tab solta ou recaptura o cursor e botão direito recaptura. Quando solto, clique no HUD normalmente. WASD/setas usam a navegação do escritório.
 - Eventos, menus modais e o editor liberam o cursor. O mouse não é recapturado sozinho ao fechar um modal. A câmera não altera o relógio, nem cancela uma ação do chefe em andamento.

@@ -7,6 +7,8 @@ extends CanvasLayer
 signal open_pc
 signal go_home
 
+const UI := preload("res://scripts/ui/office_theme.gd")
+
 var bridge: StructureBridge
 var cut: SceneCut
 var _root: Control
@@ -34,43 +36,28 @@ func _ready() -> void:
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
-	var toggle := Button.new()
-	toggle.text = "Gestão"
-	toggle.anchor_left = 1.0
-	toggle.anchor_right = 1.0
-	toggle.anchor_top = 1.0
-	toggle.anchor_bottom = 1.0
-	toggle.offset_left = -120
-	toggle.offset_top = -96
-	toggle.offset_right = -14
-	toggle.offset_bottom = -60
-	toggle.pressed.connect(func() -> void:
-		_panel.visible = not _panel.visible
-		refresh())
-	_root.add_child(toggle)
+	_root.theme = UI.create()
 	_panel = PanelContainer.new()
-	_panel.anchor_left = 1.0
-	_panel.anchor_right = 1.0
-	_panel.offset_left = -520
-	_panel.offset_right = -14
-	_panel.offset_top = 60
-	_panel.anchor_bottom = 1.0
-	_panel.offset_bottom = -104
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.07, 0.08, 0.1, 0.94)
-	sb.set_corner_radius_all(10)
-	sb.content_margin_left = 12
-	sb.content_margin_right = 12
-	sb.content_margin_top = 10
-	sb.content_margin_bottom = 10
-	_panel.add_theme_stylebox_override("panel", sb)
-	_panel.visible = false
 	_root.add_child(_panel)
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+	_panel.offset_left = -555
+	_panel.offset_right = -18
+	_panel.offset_top = 184
+	_panel.offset_bottom = -18
+	_panel.hide()
 	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 14)
 	_panel.add_child(vb)
+	var head := HBoxContainer.new()
+	vb.add_child(head)
+	var title := _label(head, "GESTÃO", 26, UI.PAPER)
+	title.add_theme_font_override("font", UI.TITLE)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(head, "Fechar", set_open.bind(false))
 	_msg = Label.new()
+	_msg.hide()
 	_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_msg.add_theme_color_override("font_color", Color(1, 0.8, 0.45))
+	_msg.add_theme_color_override("font_color", UI.GOLD)
 	vb.add_child(_msg)
 	_tabs = TabContainer.new()
 	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -78,19 +65,43 @@ func _ready() -> void:
 	_room_box = _tab("Minha sala")
 	_hr_box = _tab("RH")
 	_opt_box = _tab("Opções")
-	_tabs.tab_changed.connect(func(_i: int) -> void: refresh())
+	_tabs.tab_changed.connect(func(_i: int) -> void:
+		say("")
+		refresh())
+
+
+func set_open(show_panel: bool) -> void:
+	_panel.visible = show_panel
+	say("")
+	if show_panel:
+		refresh()
+	else:
+		_confirm_fire = ""
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if is_open() and e.is_action_pressed("ui_cancel"):
+		set_open(false)
+		get_viewport().set_input_as_handled()
 
 
 func _tab(title: String) -> VBoxContainer:
 	var sc := ScrollContainer.new()
 	sc.name = title
+	sc.follow_focus = true
+	sc.mouse_force_pass_scroll_events = false
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_tabs.add_child(sc)
 	var box := VBoxContainer.new()
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_theme_constant_override("separation", 6)
+	box.add_theme_constant_override("separation", 10)
 	sc.add_child(box)
 	return box
+
+
+func open_hr() -> void:
+	_tabs.current_tab = 1
+	set_open(true)
 
 
 func is_open() -> bool:
@@ -113,6 +124,7 @@ func _process(delta: float) -> void:
 
 func say(t: String) -> void:
 	_msg.text = t
+	_msg.visible = not t.is_empty()
 
 
 func refresh() -> void:
@@ -134,7 +146,8 @@ func _label(parent: Node, text: String, size := 15, col := Color(0.9, 0.92, 0.95
 	var l := Label.new()
 	l.text = text
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", maxi(16, size + 1))
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.add_theme_color_override("font_color", col)
 	parent.add_child(l)
 	return l
@@ -145,7 +158,10 @@ func _button(parent: Node, text: String, cb: Callable, enabled := true, tip := "
 	b.text = text
 	b.disabled = not enabled
 	b.tooltip_text = tip
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if enabled else Control.CURSOR_ARROW
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	if parent is VBoxContainer:
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.pressed.connect(cb)
 	parent.add_child(b)
 	return b
@@ -169,13 +185,17 @@ func _fill_room() -> void:
 		_button(_room_box, "Ir para a minha sala", func() -> void: bridge.sim.boss_go_desk())
 	for o: Dictionary in bridge.objects.in_room(room):
 		var st := str(o["state"])
-		_label(_room_box, "%s%s" % [o["name"], (" · " + st) if st != "" else ""], 16, Color(0.85, 0.9, 1.0))
+		_label(_room_box, "%s%s" % [o["name"], ("  ·  " + st) if st != "" else ""], 17, UI.MINT)
+		var flow := HFlowContainer.new()
+		flow.add_theme_constant_override("h_separation", 6)
+		flow.add_theme_constant_override("v_separation", 6)
+		_room_box.add_child(flow)
 		for v: Dictionary in bridge.objects.verbs(o["id"]):
 			var ok: bool = v["ok"]
 			var why := str(v["why"])
 			var obj_id := str(o["id"])
 			var verb_id := str(v["id"])
-			_button(_room_box, "   " + str(v["nome"]), func() -> void: _use(obj_id, verb_id), ok, why)
+			_button(flow, str(v["nome"]), func() -> void: _use(obj_id, verb_id), ok, why)
 
 
 func _use(obj_id: String, verb_id: String) -> void:
@@ -217,6 +237,9 @@ func _fill_hr() -> void:
 	var row := HBoxContainer.new()
 	_hr_box.add_child(row)
 	var pick := OptionButton.new()
+	pick.fit_to_longest_item = false
+	pick.clip_text = true
+	pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for c: Dictionary in hr.cargos():
 		pick.add_item(str(c.get("nome", "")))
 		pick.set_item_metadata(pick.item_count - 1, str(c.get("id", "")))
@@ -226,7 +249,7 @@ func _fill_hr() -> void:
 		var v := hr.open_vacancy(str(pick.get_item_metadata(pick.selected)))
 		say(str(v.get("why", "Vaga aberta. Candidatos chegam em até dois dias.")))
 		refresh(), free > 0 and Campanha.role.can("abrir_vaga"), "não tem mesa livre" if free == 0 else "")
-	_label(_hr_box, "%d mesa(s) livre(s)." % free, 13, Color(0.7, 0.75, 0.82))
+	_label(_hr_box, "1 mesa livre" if free == 1 else "%d mesas livres" % free, 15, UI.SOFT)
 	for v: Dictionary in hr.vacancies:
 		if v["aberta"]:
 			var n := hr.candidates.values().filter(func(c: Dictionary) -> bool: return c["vaga"] == v["id"] and c["status"] in ["a_caminho", "aguardando", "entrevistado"]).size()
@@ -269,7 +292,8 @@ func _fill_hr() -> void:
 				refresh())
 			_button(erow, "Não", func() -> void: _confirm_fire = ""; refresh())
 		else:
-			_button(erow, "Demitir", func() -> void: _confirm_fire = eid; refresh(), Campanha.role.can("demitir"))
+			var dismiss := _button(erow, "Demitir", func() -> void: _confirm_fire = eid; refresh(), Campanha.role.can("demitir"))
+			dismiss.add_theme_color_override("font_color", UI.RED)
 
 
 func _fill_interview(c: Dictionary) -> void:
@@ -290,6 +314,7 @@ func _fill_interview(c: Dictionary) -> void:
 	_label(_hr_box, "Escolha até três perguntas e o tom:", 14)
 	for q: Dictionary in hr.questions():
 		var cb := CheckBox.new()
+		cb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cb.text = str(q["texto"]) + (" (!)" if q.get("inadequada", false) else "")
 		cb.tooltip_text = "Pergunta inadequada: pode virar queixa." if q.get("inadequada", false) else ""
 		cb.button_pressed = q["id"] in _asked

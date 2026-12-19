@@ -1,4 +1,20 @@
 {
+ "support": {
+  "activity": "oferecendo apoio a um colega",
+  "open": ["{nome}, vi o que aconteceu. Quer conversar um pouco?", "Foi pesado lá atrás, {nome}. Quer companhia?"],
+  "answer": ["Quero. Na hora eu travei. Valeu por vir aqui.", "Quero, sim. Tava difícil me concentrar depois daquilo."],
+  "close": ["Se quiser falar mais tarde, tô por perto.", "Vamos respirar um pouco. Se precisar, eu te acompanho até o RH."],
+  "memory": "{nome} veio oferecer apoio depois da bronca.",
+  "effects": {"estresse": -7, "humor": 4}
+ },
+ "review": {
+  "activity": "pedindo uma revisão",
+  "open": ["{nome}, dá uma olhada nessa entrega comigo?", "Travei numa parte. Tem um minuto pra me mostrar como você faz?"],
+  "answer": ["Vamos comparar com a última entrega. Olha onde mudou o pedido.", "Vamos por partes. Primeiro confere os dados de entrada, depois o resultado."],
+  "close": ["Agora entendi onde errei. Vou conferir o resto.", "Boa, vou testar assim. Valeu pela revisão!"],
+  "memory": "{nome} ajudou a revisar uma entrega.",
+  "effects": {"estresse": -3, "motivacao": 3}
+ },
  "common_interest": {
   "open": ["{nome}, vi que você também curte {assunto}. Como começou?", "A gente nunca conversou direito sobre {assunto}, né?"],
   "answer": ["Fui me interessando aos poucos. Depois te mostro uma coisa que eu gosto.", "É uma das poucas coisas que me fazem desligar do trabalho."],

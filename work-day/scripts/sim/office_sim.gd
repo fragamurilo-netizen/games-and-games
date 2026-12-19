@@ -469,6 +469,7 @@ func _decide(e: Employee) -> void:
 	if (hour >= e.saida_h and not e.hora_extra) or hour >= fim - 0.25 or e.sai_cedo:
 		_go_home(e)
 		return
+	ai.prepare_decision(e)
 	var ctx := _ctx(e)
 	var scored: Array = []
 	for a: Dictionary in _acts:
@@ -530,10 +531,10 @@ func _best_partner(e: Employee) -> Employee:
 	var best: Employee = null
 	var bs := 0.15
 	for o in staff:
-		if o == e or not o.present() or o.moving or o.talking or o.ocupado_chefe or o.status == "saindo":
+		if not social.available(e, o, abs_min):
 			continue
-		if o.doing("chorar") or o.doing("banheiro") or o.act.get("onde", "") == "fora":
-			continue
+		if ai.preferred_peer(e, o):
+			return o
 		var r := e.rel(o.id)
 		var s := float(r["amizade"]) / 100.0 + float(r["atracao"]) / 100.0 * e.t("romantismo") + o.t("sociabilidade") * 0.3 - e.pos.distance_to(o.pos) / 60.0 + social.weighted_partner(e, o, abs_min)
 		if s > bs:
@@ -862,7 +863,7 @@ func _boss_update(dm: float) -> void:
 				task["service_stage"] = "ready_exit"
 				_feed("Você terminou. Abra e saia para liberar o local.")
 			else:
-				_feed("Você concluiu a visita: " + layout.room_name(str(task["service"])) + ".")
+				_feed("Concluído · " + str(task.get("label", layout.room_name(str(task["service"])))))
 				_boss_release_service()
 		return
 	if task.has("ate"):
@@ -908,6 +909,7 @@ func _boss_update(dm: float) -> void:
 				boss["pos"] = chair["pos"]
 				boss["yaw"] = chair["yaw"]
 				boss["pose"] = "sentado_mesa"
+				boss["seat"] = chair["seat"]
 				boss["sentado"] = true
 				boss["task"] = {}
 			elif task.has("acao"):
@@ -924,7 +926,7 @@ func _boss_update(dm: float) -> void:
 						boss["yaw"] = slot["yaw"]
 						boss["pose"] = slot["pose"]
 						boss["seat"] = slot["seat"]
-						boss["sentado"] = slot["tag"] == "banheiro"
+						boss["sentado"] = slot["tag"] == "banheiro" or slot.pose in ["sentado", "sentado_mesa", "sentado_reuniao", "comer", "relaxar"]
 						task["service_stage"] = "using"
 						task["service_until"] = abs_min + (2.0 if slot["tag"] == "pia" else (3.0 if slot["tag"] == "banheiro" else 4.0))
 						_feed("Você chegou: " + layout.room_name(str(task["service"])) + ".")
@@ -1332,7 +1334,7 @@ func apply_boss_action(e: Employee, a: Dictionary, task: Dictionary, override: D
 			w.lembrar(day, "Viu você: %s com %s." % [str(a["nome"]).to_lower(), e.apelido])
 		else:
 			w.lembrar(day, "Ouviu uma conversa no escritório sem ver quem estava lá.")
-	ai.on_boss_action(e, a, not wit.is_empty())
+	ai.on_boss_action(e, a, not wit.is_empty(), senses)
 	if override.get("silencioso", false):
 		return {}
 	# reação

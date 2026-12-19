@@ -49,6 +49,7 @@ const M_HAIR := 4
 const M_EYE := 5
 const M_METAL := 6
 const M_CLOTH := 7
+const M_BADGE := 17
 
 const RING := 16
 ## Camada de desenho dos corpos (11): o sangue do chão não pinta quem está em pé, e o ferimento
@@ -377,6 +378,7 @@ static func _look(p: Dictionary, j: Dictionary) -> Dictionary:
 		"acc": p.get("acessorios", []), "tie_col": _c(p.get("cor_gravata", "#7b241c")),
 		"metal_col": Color(0.83, 0.66, 0.3) if str(p.get("metal", "prata")) == "ouro" else Color(0.78, 0.79, 0.8),
 		"badge_col": _c(p.get("cor_cracha", "#1f4e8c")),
+		"badge_code": absi(str(p.get("nome", "")).hash()) % 2048,
 	}
 	if "batom" in (lk["acc"] as Array):
 		lk["lips"] = _c(p.get("cor_batom", "#a93226")).lerp(skin, 0.15)
@@ -880,9 +882,15 @@ static func accessories_on(o: MO, j: Dictionary, lk: Dictionary, g: Array, V: Pa
 		var r := 0.0175 * H * (1.0 + 0.25 * float(j.get("fat", 0.0)))
 		if want == "relogio":
 			_blob(o, wrist, Vector3(r * 1.06, 0.0075 * H, r * 0.86), Color(0.12, 0.1, 0.09), M_LEATHER, bw, 3, 12, basis)
-			var face := wrist + basis * Vector3(r * 0.95, 0, 0) * s
-			_blob(o, face, Vector3(0.0035 * H, 0.012 * H, 0.011 * H), metal, M_METAL, bw, 3, 10, basis)
-			_blob(o, face + basis * Vector3(0.0022 * H * s, 0, 0), Vector3(0.0015 * H, 0.0095 * H, 0.0088 * H), Color(0.9, 0.9, 0.88), M_EYE, bw, 2, 10, basis)
+			var face := wrist - basis.x * r * 0.95 * s
+			_blob(o, face, Vector3(0.0036, 0.012, 0.011) * H, metal, M_METAL, bw, 4, 16, basis)
+			var dial := face - basis.x * 0.0026 * H * s
+			_blob(o, dial, Vector3(0.0013, 0.0096, 0.0089) * H, Color("163648"), Wear.M_RUBBER, bw, 4, 16, basis)
+			for angle: float in [-0.9, 0.76]:
+				var hand_basis := basis * Basis(Vector3.RIGHT, angle)
+				var len := (0.0036 if angle < 0 else 0.0027) * H
+				var center := dial - basis.x * 0.0014 * H * s + hand_basis.y * len
+				_box(o, center, Vector3(0.00025 * H, len, 0.00048 * H), metal, M_METAL, bw, hand_basis)
 		else:
 			_blob(o, wrist + axis * 0.004 * H, Vector3(r * 1.12, 0.0035 * H, r * 0.92), metal, M_METAL, bw, 2, 12, basis)
 	# aliança no anelar esquerdo
@@ -959,28 +967,37 @@ static func accessories_on(o: MO, j: Dictionary, lk: Dictionary, g: Array, V: Pa
 		var cord: Color = lk["badge_col"]
 		var card := bp + Vector3(0, 0.004 * H, 0.002 * H)
 		for sd: float in [1.0, -1.0]:
-			var side_top := Vector3(sd * half * 0.62, y_neck + 0.006 * H, neck.z + 0.012 * H)
+			var side_top := Vector3(sd * minf(half * 0.58, 0.051 * H), y_neck + 0.006 * H, neck.z - 0.012 * H)
 			var clip := card + Vector3(sd * 0.004 * H, 0.03 * H, 0)
-			var lp: Array = []
-			var lw: Array = []
-			var lb: Array = []
+			var back := neck + Vector3(sd * 0.018, -0.008, -0.022) * H
+			var lp: Array = [back]
+			var lw: Array = [0.006 * H]
+			var lb: Array = [[[PESCOCO, 0.5], [PEITO, 0.5]]]
 			for k in 7:
 				var t := float(k) / 6.0
 				var pt := side_top.lerp(clip, t)
 				var fp := _front_at(V, torso, pt.y, pt.x, H)
 				if fp != Vector3.INF:
-					pt.z = maxf(pt.z, fp.z + 0.003 * H)
+					pt.z = lerpf(pt.z, maxf(pt.z, fp.z + 0.003 * H), smoothstep(0.0, 0.16, t))
 				lp.append(pt)
-				lw.append(0.0075 * H)
+				lw.append(0.006 * H)
 				lb.append([[PESCOCO, 0.5 * (1.0 - t)], [PEITO, 0.5 + 0.5 * t]])
 			_ribbon(o, lp, lw, 0.0008 * H, cord, M_CLOTH, lb)
 		var cb := [[PEITO, 1.0]]
-		_box(o, card, Vector3(0.0185, 0.027, 0.0012) * H, Color(0.96, 0.96, 0.94), M_CLOTH, cb)
-		_box(o, card + Vector3(0, 0.019 * H, 0.0013 * H), Vector3(0.0185, 0.008, 0.0004) * H, cord, M_CLOTH, cb)
-		_box(o, card + Vector3(-0.008 * H, -0.002 * H, 0.0013 * H), Vector3(0.0065, 0.008, 0.0004) * H, Color(0.62, 0.52, 0.46), M_CLOTH, cb)
-		for li in 2:
-			_box(o, card + Vector3(0.007 * H, (-0.0 - li * 0.007) * H, 0.0013 * H), Vector3(0.008, 0.0012, 0.0003) * H, Color(0.25, 0.27, 0.3), M_CLOTH, cb)
-		_box(o, card + Vector3(0, 0.03 * H, 0.0005 * H), Vector3(0.004, 0.003, 0.0012) * H, Color(0.7, 0.7, 0.72), M_METAL, cb)
+		# Estojo com borda, lâmina impressa e presilha metálica.
+		_box(o, card, Vector3(0.019, 0.027, 0.0011) * H, Color("445362"), Wear.M_RUBBER, cb)
+		var face := PackedInt32Array()
+		var skin: Color = lk.skin
+		var hair: Color = lk.hair
+		for uv: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+			var point := card + Vector3((uv.x - 0.5) * 0.036, (0.5 - uv.y) * 0.052, 0.0013) * H
+			var vi := o.add(point, Vector3.BACK, cord, M_BADGE, uv, cb)
+			o.set_custom(vi, Color(skin.r, skin.g, skin.b, float(lk.badge_code)), hair)
+			face.append(vi)
+		o.tri(face[0], face[1], face[2])
+		o.tri(face[0], face[2], face[3])
+		_box(o, card + Vector3(0, 0.028, 0.0005) * H, Vector3(0.004, 0.004, 0.0012) * H, metal, M_METAL, cb)
+		_box(o, card + Vector3(0, 0.029, 0.0018) * H, Vector3(0.0028, 0.001, 0.0003) * H, cord, M_CLOTH, cb)
 	# headset: arco por cima da cabeça, conchas nas orelhas e o microfone até a boca
 	if "headset" in acc:
 		var black := Color(0.08, 0.08, 0.09)

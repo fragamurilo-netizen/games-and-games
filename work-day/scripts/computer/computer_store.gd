@@ -14,6 +14,7 @@ var load_warning := ""
 
 
 func open_company(cid: String, persist := true) -> void:
+	load_warning = ""
 	_company = cid
 	_path = "user://work_day_computer_%s.json" % cid if persist and DB.companies.has(cid) else ""
 	data = {"serial": 0, "day": 0, "notes": {}, "agenda": [], "tasks": [], "messages": [], "tickets": []}
@@ -41,7 +42,7 @@ func open_company(cid: String, persist := true) -> void:
 					break
 				if author is String and values[author] is String:
 					data["notes"][author] = str(values[author]).substr(0, 600)
-		elif values is Array:
+		elif section != "notes" and values is Array:
 			for entry: Variant in values.slice(maxi(0, values.size() - LIMIT)):
 				if entry is Dictionary and entry.get("id", "") is String and entry.get("id", "") != "":
 					data[section].append(entry)
@@ -70,6 +71,12 @@ func save(day: int) -> bool:
 	var f := FileAccess.open(_path + ".tmp", FileAccess.WRITE)
 	if f == null:
 		return false
-	f.store_string(text)
+	if not f.store_string(text):
+		f.close()
+		return false
+	f.flush()
+	var written := f.get_error() == OK
 	f.close()
+	if not written:
+		return false
 	return DirAccess.rename_absolute(ProjectSettings.globalize_path(_path + ".tmp"), ProjectSettings.globalize_path(_path)) == OK

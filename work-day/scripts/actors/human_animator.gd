@@ -41,6 +41,8 @@ const ACTION_LEN := {"soco": 0.6, "cambalear": 0.6, "aceno": 0.6, "disparo": 0.1
 	"arremessar": 0.7, "serrar": 0.3, "reacao_cabeca": 0.5, "reacao_peito": 0.55, "reacao_barriga": 0.8,
 	"reacao_costas": 0.55, "reacao_braco": 0.5, "reacao_perna": 0.7, "destravar": 0.9}
 var t := 0.0
+const OBJECT_POSES := ["pull_drawer", "open_door", "write_board", "pool_shot", "read_book", "remote", "inspect", "tend_plant", "wash_hands", "brew"]
+var hand_contacts := {}
 var pose_t := 0.0              # tempo desde que a pose atual começou (levantar, debruçar)
 var lean_h := 1.0              # altura do apoio ao debruçar (parapeito, balcão)
 var lean_off := 0.0            # quanto o quadril vai para a frente (+) ou para trás (-) até o apoio
@@ -72,6 +74,7 @@ var office_cup := false
 var office_cup_sip := 0.0
 var social_cue := ""
 var social_cue_weight := 0.0
+var social_cue_time := 0.0
 var smile := 0.0               # -1 (bravo/triste) .. 1 (sorriso)
 ## Expressão e linguagem corporal (NpcExpression.params): rosto, postura e jeito de andar.
 var emo: Dictionary = {}
@@ -290,6 +293,10 @@ func update(delta: float) -> void:
 		root = _from_root.lerp(root, k)
 		if is_seated_pose(_from_pose) != is_seated_pose(pose):
 			root = _chair_transition(rots, _from_root, tgt[1], _blend, is_seated_pose(pose))
+	if pose in ["pull_drawer", "open_door"]:
+		var contact := smoothstep(0.04, 0.31, pose_t) * (1.0 - smoothstep(1.12, 1.59, pose_t))
+		for side: int in hand_contacts:
+			_reach_handle(rots, root, side, hand_contacts[side], contact)
 	_cur_rot = rots
 	_cur_root = root
 	for i in rots.size():
@@ -432,6 +439,8 @@ func _face_layer(delta: float) -> void:
 	var grip := 0.0
 	if action == "soco" or pose in ["brigar", "guarda"]:
 		grip = 1.0
+	elif pose in ["pull_drawer", "open_door"]:
+		grip = 0.65 * smoothstep(0.19, 0.42, pose_t) * (1.0 - smoothstep(1.06, 1.5, pose_t))
 	elif hold != "" or aiming:
 		grip = 0.75
 	elif dead:
@@ -533,24 +542,61 @@ func _head(r: Array, pitch := 0.0) -> void:
 # ------------------------------------------------------------------ poses
 
 func _office_reaction(r: Array, cue: String, w: float) -> void:
-	# Cues são leitura do evento ativo. Não associam afeto, contato ou posição à animação.
-	var pulse := 0.5 + 0.5 * sin(t * 2.1 + _var * TAU)
+	# A cabeça antecede os ombros, que conduzem a mão. A ênfase termina
+	# uma vez e dá lugar à espera, mesmo com o relógio da simulação parado.
+	var elapsed := maxf(0.0, social_cue_time) * lerpf(0.90, 1.12, _var)
+	var accent := smoothstep(0.0, 0.18, elapsed) * (1.0 - smoothstep(0.46, 1.48, elapsed))
+	var reach := smoothstep(0.08, 0.42, elapsed) * (1.0 - smoothstep(0.95, 1.73, elapsed))
+	var pulse := sin(elapsed * 2.7)
+	var nod := smoothstep(0.0, 0.28, elapsed) * (1.0 - smoothstep(0.28, 0.56, elapsed))
+	var free := pose in ["em_pe", "conversar", "em_pe_falando", "sentar_falando", "sentado", "sentado_mesa", "sentado_reuniao", "digitar"]
 	match cue:
 		"atento":
-			r[B.CABECA] = r[B.CABECA] * qx(4.0 * pulse * w)
-		"apreensivo":
-			r[B.COLUNA] = r[B.COLUNA] * qx(4.5 * w)
-			r[B.CABECA] = r[B.CABECA] * qx(9.0 * w)
+			r[B.CABECA] *= qx((2.0 + 7.0 * nod + pulse) * w)
+			r[B.PEITO] *= qx(3.0 * w)
+		"apreensivo", "hesitate":
+			r[B.COLUNA] *= qx((4.0 + 3.0 * accent) * w)
+			r[B.CABECA] *= qx((6.0 + 7.0 * accent) * w) * qz((4.0 + pulse) * w)
+			r[B.OMBRO_E] *= qz(6.0 * reach * w)
+			r[B.OMBRO_D] *= qz(-5.0 * reach * w)
+			if free and cue == "hesitate":
+				r[B.BRACO_E] = r[B.BRACO_E].slerp(qy(-32) * qx(-28), reach * w)
+				r[B.ANTEBRACO_E] = r[B.ANTEBRACO_E].slerp(qx(-115), reach * w)
 		"aliviado":
-			r[B.PEITO] = r[B.PEITO] * qx(-4.0 * w)
-			r[B.CABECA] = r[B.CABECA] * qx(-3.0 * pulse * w)
+			r[B.PEITO] *= qx((-3.0 - 4.0 * accent + pulse) * w)
+			r[B.CABECA] *= qx((-4.0 * accent + 3.0 * reach) * w)
+			r[B.OMBRO_E] *= qz(-4.0 * reach * w)
+			r[B.OMBRO_D] *= qz(4.0 * reach * w)
 		"discorda":
-			r[B.CABECA] = r[B.CABECA] * qy((pulse - 0.5) * 16.0 * w)
+			r[B.CABECA] *= qy((2.0 * pulse + sin(elapsed * 11.0) * 12.0 * accent) * w)
+			r[B.PEITO] *= qy(-4.0 * reach * w)
 		"surpreso":
-			r[B.CABECA] = r[B.CABECA] * qx(-10.0 * w)
-			r[B.PEITO] = r[B.PEITO] * qx(-2.5 * w)
-		"explica":
-			r[B.ANTEBRACO_E] = r[B.ANTEBRACO_E] * qx((-4.0 - 13.0 * pulse) * w)
+			r[B.CABECA] *= qx((-3.0 - 9.0 * accent) * w)
+			r[B.PEITO] *= qx(-5.0 * accent * w)
+			r[B.OMBRO_E] *= qz(7.0 * accent * w)
+			r[B.OMBRO_D] *= qz(-7.0 * accent * w)
+		"explica", "idea", "stop":
+			var stop := cue == "stop"
+			r[B.CABECA] *= qx((4.0 * nod - 5.0 * accent + pulse) * w)
+			r[B.PEITO] *= qy(-7.0 * reach * w) * qx((-4.0 if stop else 3.0) * reach * w)
+			if free:
+				var upper := 69.0 if stop else (48.0 if cue == "idea" else 38.0)
+				var elbow := 33.0 if stop else (108.0 if cue == "idea" else 72.0)
+				r[B.BRACO_E] = r[B.BRACO_E].slerp(qz(13) * qx(-upper - 4.0 * pulse), reach * w)
+				r[B.ANTEBRACO_E] = r[B.ANTEBRACO_E].slerp(qx(-elbow), reach * w)
+				r[B.MAO_E] *= qx((-52.0 if stop else -12.0) * reach * w)
+		"weigh":
+			var side := sin((elapsed - 0.18) * 5.4)
+			r[B.CABECA] *= qz((2.0 + 6.5 * side * reach) * w)
+			r[B.PEITO] *= qy(5.0 * side * reach * w)
+			if free:
+				for signum: int in [1, -1]:
+					if signum == -1 and office_cup:
+						continue
+					var b := B.BRACO_E if signum == 1 else B.BRACO_D
+					r[b] = r[b].slerp(qz(18 * signum) * qx(-37), reach * w)
+					r[b + 1] = r[b + 1].slerp(qx(-74 - 15 * signum * side), reach * w)
+					r[b + 2] *= qy(-44.0 * signum * reach * w)
 
 
 func _compute(p: String) -> Array:
@@ -606,6 +652,8 @@ func _compute(p: String) -> Array:
 			_arm(r, -1, 50, 10, 70)
 			root = Vector3(0, -hip * 0.42, -0.06 * H)
 			_head(r, -20)
+		"pull_drawer", "open_door", "write_board", "pool_shot", "read_book", "remote", "inspect", "tend_plant", "wash_hands", "brew":
+			root = _use_object(r, p)
 		"imprimir":
 			_stand(r)
 			var reach := smoothstep(0.1, 0.4, fposmod(t * 0.22 + _var, 1.0)) * (1.0 - smoothstep(0.6, 0.9, fposmod(t * 0.22 + _var, 1.0)))
@@ -1783,3 +1831,114 @@ func _surf(r: Array, p: String) -> Vector3:
 			look = deg_to_rad(70.0)
 			_head(r, 6)
 			return Vector3(0, -hip * (0.05 + 0.22 * c), 0)
+
+
+## O alvo é a posição do puxador já transformada pelo giro da porta ou curso da gaveta.
+## Resolve cotovelo e punho em espaço local, sem esticar o braço de pessoas mais baixas.
+func _reach_handle(r: Array, root: Vector3, side: int, at: Vector3, weight: float) -> void:
+	if weight <= 0.0:
+		return
+	var arm := B.BRACO_E if side == 1 else B.BRACO_D
+	var shoulder := _rest_root + root
+	var parent: Quaternion = r[B.RAIZ]
+	for bone: int in [B.COLUNA, B.PEITO, arm - 1, arm]:
+		shoulder += parent * sk.get_bone_rest(bone).origin
+		if bone != arm:
+			parent *= r[bone]
+	var upper := sk.get_bone_rest(arm + 1).origin
+	var lower := sk.get_bone_rest(arm + 2).origin
+	var a := upper.length()
+	var b := lower.length() + H * 0.052
+	var axis := shoulder.direction_to(at)
+	if axis.is_zero_approx():
+		return
+	var d := clampf(shoulder.distance_to(at), absf(a - b) + 0.01, a + b - 0.001)
+	var along := (a * a - b * b + d * d) / (2.0 * d)
+	var pole := Vector3(side * 0.58, -1, -0.55).slide(axis).normalized()
+	var elbow := axis * along + pole * sqrt(maxf(0, a * a - along * along))
+	var rot := Quaternion(upper.normalized(), parent.inverse() * elbow.normalized())
+	var fore := Quaternion(lower.normalized(), (parent * rot).inverse() * (axis * d - elbow).normalized())
+	r[arm] = (r[arm] as Quaternion).slerp(rot, weight)
+	r[arm + 1] = (r[arm + 1] as Quaternion).slerp(fore, weight)
+
+
+func _use_object(r: Array, p: String) -> Vector3:
+	_stand(r)
+	var root := Vector3.ZERO
+	var reach := smoothstep(0.0, 0.36, pose_t)
+	var scan := sin(pose_t * 3.4)
+	match p:
+		"pull_drawer", "open_door":
+			var low := false
+			for point: Vector3 in hand_contacts.values():
+				low = low or point.y < 0.75
+			var pull := smoothstep(0.32, 1.08, pose_t)
+			var lean := (14.0 if p == "pull_drawer" else 8.0) + (20.0 if low else 0.0)
+			r[B.COLUNA] *= qx(lean - 6.0 * pull)
+			r[B.PEITO] *= qy(scan * 4.0)
+			_arm(r, -1, 45 - 26 * pull, 12, 29 + 45 * pull, 0, 12)
+			_arm(r, 1, 8 + 18 * pull, 14, 33 + 21 * pull)
+			root.z = -(0.13 if p == "pull_drawer" else 0.08) * pull
+			if low:
+				root.y = -0.16
+				for side: int in [-1, 1]:
+					_leg_ik(r, side, root, Vector3(side * 0.1, j.get("ankle", 0.08), 0.0))
+			_head(r, 13 + scan * 3)
+		"write_board":
+			prop = "marker"
+			var line := sin(pose_t * 7.3)
+			r[B.PEITO] *= qy(scan * 7.0)
+			_arm(r, -1, 71 + 8 * line, 9, 36 + 5 * line, 0, 14 + 16 * scan)
+			r[B.MAO_D] = qz(14 * sin(pose_t * 12.0))
+			_head(r, -5 + line * 2)
+		"pool_shot":
+			prop = "cue"
+			var hit := smoothstep(0.64, 0.85, pose_t) - 0.65 * smoothstep(1.1, 1.65, pose_t)
+			var aim := 1.0 - smoothstep(1.7, 2.45, pose_t)
+			r[B.COLUNA] *= qx(34 * aim) * qy(-13 * aim)
+			r[B.PEITO] *= qx(14 * aim)
+			_arm(r, 1, 75 + 29 * aim, 8, 13, 0, 13)
+			_arm(r, -1, 14 + 28 * hit, 12, 78 - 32 * hit)
+			_head(r, -27 * aim)
+		"read_book":
+			prop = "book"
+			var turn := pow(maxf(0.0, sin(2.5 * pose_t)), 6.0)
+			_arm(r, 1, 21 + 6 * turn, 8, 76 + 13 * turn, 0, 14 + 23 * turn)
+			_arm(r, -1, 22, 8, 76, 0, 13)
+			_head(r, 27 + scan)
+			r[B.CABECA] *= qy(4 * scan)
+		"remote":
+			prop = "remote"
+			var press := reach * (1.0 - smoothstep(1.0, 1.7, pose_t))
+			_arm(r, -1, 19 + 42 * press, 7, 64 - 32 * press, 0, 9)
+			r[B.MAO_D] *= qx(8 * sin(pose_t * 9.0) * press)
+			_head(r, -7.0)
+		"inspect":
+			_arm(r, -1, 34, 11, 129, 0, 35)
+			_arm(r, 1, 19, 9, 89, 0, 49)
+			r[B.CABECA] *= qy(scan * 9)
+			_head(r, -4 + 6 * sin(pose_t * 1.5))
+		"tend_plant":
+			r[B.COLUNA] *= qx(14 + scan * 3.0)
+			_arm(r, -1, 47 + scan * 12, 19, 42, 0, 10)
+			_arm(r, 1, 36 - scan * 8, 9, 51 + scan * 8)
+			_head(r, 15.0)
+		"brew":
+			var lift := smoothstep(1.75, 2.35, pose_t)
+			var sip := smoothstep(2.38, 3.04, pose_t) * (1.0 - smoothstep(3.61, 4.12, pose_t))
+			_arm(r, 1, 19, 12, 24)
+			_arm_mix(r, -1, [46, 6, 34, 0, 19], [25, 10, 92, 0, 18], lift)
+			if sip > 0:
+				_arm_mix(r, -1, [25, 10, 92, 0, 18], [58, 10, 146, 0, 30], sip)
+			if pose_t >= 1.8:
+				prop = "caneca"
+			r[B.COLUNA] *= qx(8 * (1 - lift))
+			_head(r, 14 * (1 - lift) - 5 * sip)
+		"wash_hands":
+			r[B.COLUNA] *= qx(10)
+			for side: int in [-1, 1]:
+				var rub := side * sin(pose_t * 11.0)
+				_arm(r, side, 38 + 4 * rub, 4, 52 - 3 * rub, 0, 25)
+				r[B.MAO_E if side == 1 else B.MAO_D] = qz(rub * 16)
+			_head(r, 25)
+	return root

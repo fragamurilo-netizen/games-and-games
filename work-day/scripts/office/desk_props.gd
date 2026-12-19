@@ -11,40 +11,86 @@ extends RefCounted
 const TOP := 0.75
 
 
+# O retângulo cobre a base e as saliências de cada peça no tampo, em metros.
+# O centro de clique também respeita a altura real, inclusive nas peças baixas.
+const SIZES := {
+	"livros": Vector3(0.23, 0.09, 0.27), "jornal": Vector3(0.30, 0.016, 0.22),
+	"fone_grande": Vector3(0.28, 0.05, 0.21), "pote_marmita": Vector3(0.19, 0.08, 0.13),
+	"suculentas": Vector3(0.23, 0.09, 0.08), "regador": Vector3(0.26, 0.12, 0.11),
+	"foto_pet": Vector3(0.17, 0.17, 0.14), "garrafa_agua": Vector3(0.08, 0.23, 0.08),
+	"garrafa_esporte": Vector3(0.08, 0.23, 0.08), "shaker": Vector3(0.10, 0.19, 0.10),
+	"globo": Vector3(0.14, 0.19, 0.14), "calculadora": Vector3(0.12, 0.026, 0.17),
+	"oculos_sol_mesa": Vector3(0.15, 0.012, 0.25), "terco": Vector3(0.14, 0.01, 0.20),
+	"novelo": Vector3(0.11, 0.09, 0.21), "miniatura_carro": Vector3(0.13, 0.05, 0.14),
+	"chaveiro": Vector3(0.09, 0.007, 0.08), "palheta": Vector3(0.08, 0.008, 0.06),
+	"biscoitos": Vector3(0.15, 0.05, 0.21), "camera": Vector3(0.14, 0.10, 0.20),
+	"copinhos": Vector3(0.15, 0.055, 0.12), "brinquedo_pet": Vector3(0.06, 0.06, 0.06),
+}
+
+
+static func _reserve_space(occupied: Array[Rect2], size: Vector2, hw: float) -> Vector2:
+	# Primeiro as duas laterais. Deixa o apoio de punho livre na frente do teclado.
+	var limit := hw - 0.015 - size.x * 0.5
+	for row in 18:
+		var z := -0.38 + size.y * 0.5 + row * 0.04
+		if z + size.y * 0.5 > 0.31:
+			break
+		for side: float in [-1.0, 1.0]:
+			for inset: float in [0.0, 0.16, 0.3]:
+				var at := Vector2(side * (limit - inset), z)
+				var area := Rect2(at - size * 0.5, size).grow(0.006)
+				var fits := true
+				for taken in occupied:
+					if taken.intersects(area):
+						fits = false
+						break
+				if fits:
+					occupied.append(area)
+					return at
+	return Vector2.INF
+
+
 static func draw(c: Dictionary, dono: Dictionary, baia: bool) -> void:
 	var rng: RandomNumberGenerator = c["rng"]
 	var hw := (1.16 if baia else 1.4) * 0.5
 	var items: Array = (dono.get("itens", []) as Array).duplicate()
 	var estilo := str(dono.get("estilo", ""))
-	# lugares livres no tampo, do fundo para a frente, e no biombo
-	var top_slots: Array = [Vector2(-hw + 0.17, -0.27), Vector2(hw - 0.17, -0.27), Vector2(-hw + 0.2, 0.06), Vector2(hw - 0.2, 0.0), Vector2(-hw + 0.38, -0.3), Vector2(hw - 0.12, 0.2)]
+	var occupied: Array[Rect2] = [
+		Rect2(-0.23, -0.01, 0.46, 0.34), # teclado e mãos
+		Rect2(0.24, -0.01, 0.11, 0.16), # mouse
+	]
+	var half_screen := 0.57 if c.get("dual_monitor", false) else 0.31
+	occupied.append(Rect2(-half_screen, -0.40, half_screen * 2.0, 0.30))
 	if baia:
-		top_slots = [Vector2(hw - 0.14, -0.28), Vector2(-0.3, 0.24), Vector2(0.4, -0.12)]
+		occupied.append(Rect2(-0.49, -0.28, 0.23, 0.17)) # suporte do headset
+		occupied.append(Rect2(0.22, -0.08, 0.28, 0.36)) # roteiro de atendimento
 	var wall_slots: Array = [-hw + 0.17, hw - 0.17]
-	var floor_slots: Array = [Vector2(-hw + 0.3, -0.12), Vector2(-0.1, -0.2)]
-	# porta-canetas e lixeira: todo mundo tem
-	if baia:
-		_pen_cup(c, -hw + 0.12, 0.14, rng)
-	else:
-		var pc: Vector2 = top_slots.pop_back()
-		_pen_cup(c, pc.x, pc.y, rng)
+	var floor_slots: Array = [Vector2(-hw + 0.3, -0.12), Vector2(-0.06, -0.2)]
+	var pens := Vector2(-hw + 0.07 if baia else hw - 0.07, 0.25)
+	_pen_cup(c, pens.x, pens.y, rng)
+	occupied.append(Rect2(pens - Vector2(0.04, 0.04), Vector2(0.08, 0.08)))
 	_bin(c, floor_slots.pop_front() as Vector2, rng)
 	_cables(c, hw, baia, rng)
 	if estilo == "baguncada":
-		Furniture._papers(c, -0.15, 0.27, TOP, 6, rng)
-		for k in 3:
-			_crumple(c, rng.randf_range(-hw + 0.1, hw - 0.1), rng.randf_range(-0.05, 0.28), rng)
+		if not baia:
+			var papers := _reserve_space(occupied, Vector2(0.32, 0.36), hw)
+			if papers.is_finite():
+				Furniture._papers(c, papers.x, papers.y, TOP, 6, rng)
 		_post_its(c, hw, rng, 5)
-	elif estilo == "arrumada":
-		_tray(c, -hw + 0.2, 0.06)
-		top_slots.erase(Vector2(-hw + 0.2, 0.06))
+	elif estilo == "arrumada" and not baia:
+		_tray(c, -hw + 0.17, 0.10)
+		occupied.append(Rect2(-hw + 0.04, -0.065, 0.26, 0.33))
 	else:
 		_post_its(c, hw, rng, rng.randi_range(0, 2))
 	var cores: Array = dono.get("time_cores", [])
 	# o mais pessoal primeiro: se faltar lugar, sobra a garrafa, não a foto do filho
 	var first := ["foto_pet", "desenho_filho", "flamula_time", "caneca_time", "fotos_mural"]
 	items.sort_custom(func(a: String, b: String) -> bool: return (first.find(a) if a in first else 99) < (first.find(b) if b in first else 99))
+	var drawn := {}
 	for it: String in items:
+		if drawn.has(it) or not DeskInteractions.ITEM_LABELS.has(it):
+			continue
+		drawn[it] = true
 		match it:
 			"flamula_time", "fotos_mural", "cartao_postal", "versiculo", "desenho_filho", "post_its":
 				if wall_slots.is_empty():
@@ -58,11 +104,22 @@ static func draw(c: Dictionary, dono: Dictionary, baia: bool) -> void:
 					_sneakers(c, shoe, rng)
 					_register(c, it, shoe.x, 0.06, shoe.y)
 			_:
-				if top_slots.is_empty():
+				var size: Vector3 = SIZES.get(it, Vector3(0.15, 0.10, 0.11))
+				var p := _reserve_space(occupied, Vector2(size.x, size.z), hw)
+				if not p.is_finite():
 					continue
-				var p: Vector2 = top_slots.pop_front()
 				_on_top(c, it, p, cores, dono, rng)
-				_register(c, it, p.x, TOP + 0.08, p.y)
+				_register(c, it, p.x, TOP + size.y * 0.5, p.y)
+	if estilo == "baguncada":
+		for k in 3:
+			var paper := _reserve_space(occupied, Vector2(0.062, 0.06), hw)
+			if paper.is_finite():
+				_crumple(c, paper.x, paper.y, rng)
+	if not baia and rng.randf() < 0.4:
+		var phone := _reserve_space(occupied, Vector2(0.1, 0.17), hw)
+		if phone.is_finite():
+			Furniture._rbox(c, phone.x, TOP + 0.005, phone.y, Vector3(0.075, 0.01, 0.15), 0.004, Furniture._s("metal_preto"))
+			Furniture._box(c, phone.x, TOP + 0.0105, phone.y, Vector3(0.068, 0.001, 0.135), _mat("#17262e", 0.1))
 	# bolsa ou mochila no chão ao lado da cadeira
 	if rng.randf() < 0.75:
 		for v: Dictionary in Furniture._vagas(c, "trabalhar"):
@@ -133,6 +190,17 @@ static func _wire(c: Dictionary, pts: Array, r: float, m: Material) -> void:
 	(c["mb"] as MeshBatch).tube(p, rad, m, Color.WHITE, 5)
 
 
+static func _lining(mesh: MeshBatch, at: Transform3D, bottom: float, top: float, height: float, segments: int, material: Material, tone := Color.WHITE) -> void:
+	# A superfície principal descarta faces traseiras. A parede interna olha para o eixo.
+	for k in segments:
+		var a := TAU * k / segments
+		var b := TAU * (k + 1) / segments
+		var u := Vector3(cos(a), 0, sin(a))
+		var v := Vector3(cos(b), 0, sin(b))
+		mesh.quad(at * (u * bottom), at * (v * bottom), at * (v * top + Vector3.UP * height),
+			at * (u * top + Vector3.UP * height), at.basis * -(u + v).normalized(), material, tone)
+
+
 static func _mat(hex: String, r := 0.5, m := 0.0) -> Material:
 	return Furniture._s({"p": "liso", "a": hex, "r": r, "m": m})
 
@@ -161,9 +229,24 @@ static func _on_top(c: Dictionary, it: String, p: Vector2, cores: Array, dono: D
 				mc = _team(cores, 0, Color(0.8, 0.2, 0.2))
 			elif it == "caneca_engracada":
 				mc = [Color(0.98, 0.85, 0.2), Color(0.95, 0.45, 0.6), Color(0.4, 0.8, 0.6)][rng.randi() % 3]
-			Furniture._mug(c, x, z, y, mc)
+			var mug: MeshBatch = c.mb
+			var ceramic := Furniture._s("loucas")
+			var at := Furniture._t(c, x, y, z)
+			# Louça aberta, com borda, líquido e uma alça vazada.
+			mug.cyl(at, 0.037, 0.042, 0.095, ceramic, mc, 14, false)
+			mug.cyl(at.translated_local(Vector3.UP * 0.094), 0.042, 0.037, 0.002, ceramic, mc, 14, false)
+			_lining(mug, at.translated_local(Vector3.UP * 0.092), 0.037, 0.037, 0.004, 14, ceramic, mc)
+			var tea := Color("9b582d") if it == "caneca_cha" else Color("3f291a")
+			mug.cyl(at.translated_local(Vector3.UP * 0.090), 0.039, 0.039, 0.002, _mat("#ffffff", 0.18), tea)
+			var handle := PackedVector3Array()
+			var widths := PackedFloat32Array()
+			for k in 9:
+				var angle := PI * k / 8.0
+				handle.append(at * Vector3(0.037 + 0.029 * sin(angle), 0.05 + 0.029 * cos(angle), 0))
+				widths.append(0.006)
+			mug.tube(handle, widths, ceramic, mc, 6)
 			if it == "caneca_time":
-				Furniture._cyl(c, x, y + 0.035, z, 0.0425, 0.0425, 0.025, Furniture._s("loucas"), _team(cores, 1, Color.WHITE), 12)
+				mug.cyl(at.translated_local(Vector3.UP * 0.035), 0.0393, 0.0407, 0.025, ceramic, _team(cores, 1, Color.WHITE), 14, false)
 			if it == "caneca_cha":
 				# linha e etiqueta do saquinho de chá
 				Furniture._box(c, x - 0.045, y + 0.06, z, Vector3(0.003, 0.05, 0.003), _mat("#eeeeee"))
@@ -174,18 +257,41 @@ static func _on_top(c: Dictionary, it: String, p: Vector2, cores: Array, dono: D
 			Furniture._cyl(c, x, y + 0.006, z, 0.022, 0.026, 0.07, _mat("#ffffff", 0.4), bc, 10)
 			(c["mb"] as MeshBatch).sphere(Furniture._t(c, x, y + 0.1, z), Vector3(0.032, 0.03, 0.03), _mat("#f2d3b0", 0.45), Color.WHITE, 6, 10)
 			(c["mb"] as MeshBatch).sphere(Furniture._t(c, x, y + 0.115, z - 0.004), Vector3(0.034, 0.022, 0.032), _mat("#ffffff", 0.5), bc.darkened(0.4), 6, 10, 0.0, 1.0)
-		"fone_grande", "palheta":
+		"fone_grande":
 			_headphones(c, x, z, rng)
+		"palheta":
+			# Três palhetas num estojo aberto.
+			var case := Furniture._t(c, x, y + 0.003, z)
+			var mesh: MeshBatch = c.mb
+			mesh.rbox(case, Vector3(0.077, 0.006, 0.052), 0.002, _mat("#28252a"))
+			var outline := PackedVector2Array([Vector2(0, -0.017), Vector2(-0.012, -0.001), Vector2(-0.011, 0.009), Vector2(0, 0.013), Vector2(0.011, 0.009), Vector2(0.012, -0.001)])
+			for k in 3:
+				var piece := case * Transform3D(Basis(Vector3.UP, (k - 1) * 0.3) * Basis(Vector3.RIGHT, PI * 0.5), Vector3((k - 1) * 0.021, 0.004 + k * 0.001, 0))
+				mesh.extrude(piece, outline, 0.001, _mat("#ffffff", 0.3), [Color("d89733"), Color("a94a55"), Color("5da6a2")][k])
 		"livros", "jornal":
 			if it == "jornal":
-				Furniture._box(c, x, y + 0.008, z, Vector3(0.3, 0.016, 0.22), Furniture._s("papelada"), Color(0.82, 0.82, 0.8), rng.randf_range(-0.3, 0.3))
-				Furniture._box(c, x - 0.02, y + 0.017, z - 0.03, Vector3(0.22, 0.002, 0.08), _mat("#555555"), Color.WHITE, 0.1)
+				Furniture._box(c, x, y + 0.008, z, Vector3(0.3, 0.016, 0.22), Furniture._s("papelada"), Color(0.82, 0.82, 0.8))
+				var ink := _mat("#555555")
+				Furniture._box(c, x, y + 0.017, z - 0.084, Vector3(0.26, 0.001, 0.026), ink)
+				Furniture._box(c, x - 0.084, y + 0.017, z - 0.01, Vector3(0.083, 0.001, 0.09), ink)
+				for k in 3:
+					for line in 9:
+						if k > 0 or line >= 6:
+							Furniture._box(c, x + (k - 1) * 0.085, y + 0.017, z - 0.054 + line * 0.017, Vector3(0.073 - (line % 3) * 0.006, 0.001, 0.003), ink)
 			else:
 				var cols := [Color(0.55, 0.12, 0.12), Color(0.16, 0.25, 0.42), Color(0.15, 0.36, 0.22), Color(0.85, 0.75, 0.55), Color(0.3, 0.3, 0.32)]
 				var hy := y
 				for k in rng.randi_range(2, 4):
 					var t := rng.randf_range(0.025, 0.045)
-					Furniture._box(c, x + rng.randf_range(-0.01, 0.01), hy + t * 0.5, z, Vector3(0.16, t, 0.23), _mat("#ffffff", 0.6), cols[rng.randi() % cols.size()], rng.randf_range(-0.2, 0.2))
+					var book := Furniture._t(c, x + rng.randf_range(-0.01, 0.01), hy + t * 0.5, z, rng.randf_range(-0.2, 0.2))
+					var cover := _mat("#ffffff", 0.6)
+					var tone: Color = cols[rng.randi() % cols.size()]
+					var batch: MeshBatch = c.mb
+					batch.box(book, Vector3(0.153, t - 0.006, 0.222), Furniture._s("papelada"))
+					for side: float in [-1.0, 1.0]:
+						batch.box(book.translated_local(Vector3(0, side * (t - 0.003) * 0.5, 0)), Vector3(0.16, 0.003, 0.23), cover, tone)
+					batch.box(book.translated_local(Vector3(-0.078, 0, 0)), Vector3(0.004, t, 0.23), cover, tone.darkened(0.22))
+					batch.box(book.translated_local(Vector3(0, t * 0.5 + 0.0004, -0.06)), Vector3(0.109, 0.0008, 0.014), cover, tone.lightened(0.6))
 					hy += t
 		"pote_marmita":
 			Furniture._rbox(c, x, y + 0.035, z, Vector3(0.18, 0.07, 0.12), 0.015, _mat("#e8eef2", 0.3))
@@ -206,6 +312,10 @@ static func _on_top(c: Dictionary, it: String, p: Vector2, cores: Array, dono: D
 		"camera":
 			Furniture._rbox(c, x, y + 0.045, z, Vector3(0.13, 0.09, 0.07), 0.012, _mat("#1b1b1b", 0.5))
 			Furniture._hcyl(c, x, y + 0.045, z + 0.06, 0.032, 0.06, _mat("#111111", 0.3), false)
+			Furniture._hcyl(c, x, y + 0.045, z + 0.085, 0.033, 0.006, Furniture._s("inox"), false)
+			Furniture._hcyl(c, x, y + 0.045, z + 0.091, 0.025, 0.004, _mat("#17262e", 0.1), false)
+			Furniture._box(c, x, y + 0.09, z, Vector3(0.046, 0.02, 0.046), _mat("#111111", 0.3))
+			Furniture._box(c, x, y + 0.091, z + 0.024, Vector3(0.032, 0.012, 0.003), Furniture._s("inox"))
 			Furniture._cyl(c, x + 0.04, y + 0.09, z, 0.008, 0.008, 0.012, _mat("#9a9a9a", 0.3, 0.8))
 		"terco":
 			var mb: MeshBatch = c["mb"]
@@ -230,8 +340,15 @@ static func _on_top(c: Dictionary, it: String, p: Vector2, cores: Array, dono: D
 			var bc2: Color = [Color(0.9, 0.2, 0.2), Color(0.2, 0.6, 0.9), Color(0.95, 0.8, 0.2)][rng.randi() % 3]
 			(c["mb"] as MeshBatch).sphere(Furniture._t(c, x, y + 0.03, z), Vector3(0.03, 0.03, 0.03), _mat("#ffffff", 0.6), bc2, 6, 10)
 		"calculadora":
-			Furniture._rbox(c, x, y + 0.01, z, Vector3(0.09, 0.02, 0.15), 0.006, _mat("#2b2b2b", 0.5), Color.WHITE, rng.randf_range(-0.3, 0.3))
-			Furniture._box(c, x, y + 0.021, z - 0.045, Vector3(0.07, 0.002, 0.03), _mat("#9fae8f", 0.3))
+			var calc := Furniture._t(c, x, y + 0.01, z, rng.randf_range(-0.15, 0.15))
+			var batch: MeshBatch = c.mb
+			batch.rbox(calc, Vector3(0.09, 0.02, 0.15), 0.006, _mat("#2b2b2b", 0.5))
+			batch.box(calc.translated_local(Vector3(0, 0.011, -0.045)), Vector3(0.07, 0.002, 0.03), _mat("#9fae8f", 0.3))
+			var key := _mat("#ffffff", 0.6)
+			for row in 5:
+				for col in 4:
+					var pos := Vector3((col - 1.5) * 0.019, 0.013, -0.014 + row * 0.018)
+					batch.box(calc.translated_local(pos), Vector3(0.015, 0.006, 0.014), key, Color("dd8534") if col == 3 else Color("e0e2de"))
 		"novelo":
 			var nc := Color.from_hsv(rng.randf(), 0.55, 0.85)
 			(c["mb"] as MeshBatch).sphere(Furniture._t(c, x, y + 0.045, z), Vector3(0.05, 0.045, 0.05), Furniture._s({"p": "tecido", "a": "#ffffff", "b": "#dddddd", "s": 20.0}), nc, 8, 12)
@@ -241,7 +358,14 @@ static func _on_top(c: Dictionary, it: String, p: Vector2, cores: Array, dono: D
 			var cc := Color.from_hsv(rng.randf(), 0.75, 0.8)
 			var yaw := rng.randf_range(-0.6, 0.6)
 			Furniture._rbox(c, x, y + 0.025, z, Vector3(0.05, 0.022, 0.11), 0.008, _mat("#ffffff", 0.2, 0.4), cc, yaw)
-			Furniture._rbox(c, x, y + 0.042, z + 0.005, Vector3(0.045, 0.018, 0.055), 0.008, _mat("#203040", 0.1), Color.WHITE, yaw)
+			var car := Furniture._t(c, x, y, z, yaw)
+			var batch: MeshBatch = c.mb
+			batch.rbox(car.translated_local(Vector3(0, 0.042, 0.005)), Vector3(0.045, 0.018, 0.055), 0.008, _mat("#203040", 0.1))
+			for side: float in [-1.0, 1.0]:
+				for end: float in [-1.0, 1.0]:
+					var wheel := car * Transform3D(Basis(Vector3.BACK, -side * PI * 0.5), Vector3(0.018 * side, 0.012, end * 0.033))
+					batch.cyl(wheel, 0.012, 0.012, 0.01, _mat("#1c1c1c", 0.6), Color.WHITE, 10)
+					batch.cyl(wheel.translated_local(Vector3(0, 0.01, 0)), 0.006, 0.006, 0.001, Furniture._s("aluminio"), Color.WHITE, 8)
 		"chaveiro":
 			Furniture._cyl(c, x, y, z, 0.015, 0.015, 0.003, _mat("#bdbdbd", 0.3, 0.9), Color.WHITE, 10)
 			Furniture._box(c, x + 0.02, y + 0.003, z + 0.01, Vector3(0.012, 0.004, 0.045), _mat("#bdbdbd", 0.3, 0.9), Color.WHITE, 0.4)
@@ -288,12 +412,19 @@ static func _on_panel(c: Dictionary, it: String, wx: float, cores: Array, rng: R
 			# casinha, sol e gente de palito em giz de cera
 			Furniture._box(c, wx - 0.04, 0.95, z + 0.002, Vector3(0.06, 0.05, 0.001), _mat("#ffffff"), Color(0.9, 0.3, 0.25))
 			mb.extrude(Furniture._t(c, wx - 0.04, 0.985, z + 0.002), PackedVector2Array([Vector2(-0.04, 0.0), Vector2(0.04, 0.0), Vector2(0.0, 0.035)]), 0.001, _mat("#ffffff"), Color(0.55, 0.3, 0.15))
-			Furniture._cyl(c, wx + 0.07, 1.03, z + 0.002, 0.018, 0.018, 0.001, _mat("#ffffff"), Color(0.98, 0.8, 0.1), 10)
+			mb.cyl(Furniture._t(c, wx + 0.07, 1.03, z + 0.002, 0, PI * 0.5), 0.018, 0.018, 0.001, _mat("#ffffff"), Color(0.98, 0.8, 0.1), 10)
 			Furniture._box(c, wx + 0.04, 0.95, z + 0.002, Vector3(0.004, 0.04, 0.001), _mat("#ffffff"), Color(0.2, 0.3, 0.8))
 			Furniture._box(c, wx, 0.912, z + 0.002, Vector3(0.2, 0.01, 0.001), _mat("#ffffff"), Color(0.3, 0.7, 0.3))
 			_pin(c, wx, 1.045, z, rng)
 		"post_its":
-			_post_its(c, 0.7, rng, 4)
+			# Este conjunto acompanha o ponto de interação no próprio biombo.
+			for k in 4:
+				var px := wx + (k % 2 - 0.5) * 0.078
+				var py := 1.0 + (k / 2 - 0.5) * 0.078
+				var col := Color("f6d656") if k % 2 == 0 else Color("83d5ca")
+				Furniture._box(c, px, py, z, Vector3(0.072, 0.072, 0.002), _mat("#ffffff", 0.7), col)
+				for line in 3:
+					Furniture._box(c, px - line * 0.003, py + 0.01 - line * 0.012, z + 0.0015, Vector3(0.046 - line * 0.006, 0.002, 0.001), _mat("#555555"))
 
 
 static func _pin(c: Dictionary, x: float, y: float, z: float, rng: RandomNumberGenerator) -> void:
@@ -306,8 +437,8 @@ static func _post_its(c: Dictionary, hw: float, rng: RandomNumberGenerator, n: i
 	for k in n:
 		# nas pontas do biombo, que o monitor não tapa
 		var x := (1.0 if rng.randf() < 0.5 else -1.0) * rng.randf_range(0.36, maxf(hw - 0.08, 0.4))
-		var y := rng.randf_range(0.9, 1.12)
-		Furniture._box(c, x, y, -0.386, Vector3(0.075, 0.075, 0.002), _mat("#ffffff", 0.7), cols[rng.randi() % cols.size()], rng.randf_range(-0.12, 0.12))
+		var y := rng.randf_range(0.81, 0.86)
+		Furniture._box(c, x, y, -0.386, Vector3(0.075, 0.075, 0.002), _mat("#ffffff", 0.7), cols[rng.randi() % cols.size()], 0.0)
 
 
 static func _pen_cup(c: Dictionary, x: float, z: float, rng: RandomNumberGenerator) -> void:
@@ -322,10 +453,18 @@ static func _pen_cup(c: Dictionary, x: float, z: float, rng: RandomNumberGenerat
 
 static func _bin(c: Dictionary, p: Vector2, rng: RandomNumberGenerator) -> void:
 	## Lixeira de tela embaixo da mesa, às vezes com papel amassado.
-	Furniture._cyl(c, p.x, 0.0, p.y, 0.12, 0.14, 0.3, _mat("#2b2b2b", 0.6, 0.4), Color.WHITE, 16)
-	Furniture._cyl(c, p.x, 0.29, p.y, 0.142, 0.142, 0.012, _mat("#1a1a1a", 0.5, 0.5), Color.WHITE, 16)
+	var mesh: MeshBatch = c.mb
+	var base := Furniture._t(c, p.x, 0.0, p.y)
+	var rim := _mat("#1a1a1a", 0.5, 0.5)
+	mesh.cyl(base, 0.12, 0.14, 0.3, _mat("#2b2b2b", 0.6, 0.4), Color.WHITE, 16, false)
+	_lining(mesh, base, 0.115, 0.134, 0.303, 16, rim)
+	mesh.cyl(base, 0.12, 0.12, 0.005, rim, Color.WHITE, 16)
+	mesh.cyl(base.translated_local(Vector3.UP * 0.29), 0.142, 0.142, 0.012, rim, Color.WHITE, 16, false)
+	mesh.cyl(base.translated_local(Vector3.UP * 0.302), 0.142, 0.134, 0.001, rim, Color.WHITE, 16, false)
 	if rng.randf() < 0.6:
-		(c["mb"] as MeshBatch).sphere(Furniture._t(c, p.x + 0.02, 0.27, p.y), Vector3(0.05, 0.04, 0.05), Furniture._s("papelada"), Color(0.95, 0.95, 0.93), 4, 7)
+		for k in 3:
+			var pos := Vector3((k % 2 - 0.5) * 0.065, 0.053 + k * 0.078, 0)
+			mesh.sphere(base.translated_local(pos), Vector3(0.074, 0.052, 0.067), Furniture._s("papelada"), Color(0.95, 0.95, 0.93), 3, 6)
 
 
 static func _crumple(c: Dictionary, x: float, z: float, rng: RandomNumberGenerator) -> void:
@@ -350,23 +489,34 @@ static func _frame(c: Dictionary, x: float, z: float, rng: RandomNumberGenerator
 	var tilt := b * Transform3D(Basis(Vector3.RIGHT, -0.18), Vector3(0, 0.0, 0))
 	mb.rbox(tilt * Transform3D(Basis.IDENTITY, Vector3(0, 0.085, 0)), Vector3(0.14, 0.17, 0.014), 0.004, Furniture._s("moldura_preta"))
 	mb.box(tilt * Transform3D(Basis.IDENTITY, Vector3(0, 0.085, 0.0075)), Vector3(0.11, 0.14, 0.002), _mat("#ffffff", 0.3), Color.from_hsv(rng.randf_range(0.05, 0.6), 0.35, 0.75))
-	mb.sphere(tilt * Transform3D(Basis.IDENTITY, Vector3(0, 0.07, 0.009)), Vector3(0.03, 0.03, 0.002), _mat("#ffffff", 0.4), Color(0.55, 0.38, 0.22), 4, 8)
+	var print_mat := _mat("#ffffff", 0.4)
+	var fur := Color("b57648")
+	mb.sphere(tilt.translated_local(Vector3(0, 0.045, 0.009)), Vector3(0.04, 0.03, 0.001), print_mat, fur.darkened(0.2), 5, 10)
+	mb.sphere(tilt.translated_local(Vector3(0, 0.09, 0.010)), Vector3(0.033, 0.032, 0.001), print_mat, fur, 6, 12)
+	mb.sphere(tilt.translated_local(Vector3(0, 0.077, 0.011)), Vector3(0.016, 0.011, 0.001), print_mat, Color("ead2aa"), 4, 8)
+	mb.sphere(tilt.translated_local(Vector3(0, 0.081, 0.012)), Vector3(0.006, 0.005, 0.001), print_mat, Color("282022"), 4, 6)
+	for side: float in [-1.0, 1.0]:
+		var ear := tilt * Transform3D(Basis(Vector3.BACK, side * 0.27), Vector3(side * 0.031, 0.099, 0.011))
+		mb.sphere(ear, Vector3(0.012, 0.024, 0.001), print_mat, fur.darkened(0.42), 4, 8)
+		mb.sphere(tilt.translated_local(Vector3(side * 0.012, 0.095, 0.011)), Vector3(0.004, 0.005, 0.001), print_mat, Color("282022"), 4, 6)
 
 
 static func _headphones(c: Dictionary, x: float, z: float, rng: RandomNumberGenerator) -> void:
 	var mb: MeshBatch = c["mb"]
 	var dark := _mat("#1d1d1d", 0.45)
-	var yaw := rng.randf_range(-0.5, 0.5)
+	var band := Furniture._t(c, x, TOP + 0.025, z - 0.015, rng.randf_range(-0.12, 0.12))
 	var pts := PackedVector3Array()
 	var rad := PackedFloat32Array()
 	for k in 9:
 		var a := PI * k / 8.0
-		pts.append(Furniture._t(c, x + cos(a) * 0.085, TOP + 0.025, z + sin(a) * 0.075, yaw).origin)
+		pts.append(band * Vector3(cos(a) * 0.085, 0, sin(a) * 0.075))
 		rad.append(0.011)
 	mb.tube(pts, rad, dark, Color.WHITE, 6)
 	for s: float in [-1.0, 1.0]:
-		var p := Furniture._t(c, x + s * 0.085, TOP + 0.03, z, yaw)
+		var p := band.translated_local(Vector3(s * 0.085, 0.005, 0))
 		mb.cyl(p * Transform3D(Basis.IDENTITY, Vector3(0, -0.03, 0)), 0.045, 0.045, 0.035, dark, Color.WHITE, 14)
+		mb.cyl(p.translated_local(Vector3(0, 0.005, 0)), 0.041, 0.033, 0.012, Furniture._s("couro_preto"), Color.WHITE, 14)
+		mb.cyl(p.translated_local(Vector3(0, 0.017, 0)), 0.025, 0.025, 0.002, Furniture._s("metal_grafite"), Color.WHITE, 14)
 
 
 static func _sneakers(c: Dictionary, p: Vector2, rng: RandomNumberGenerator) -> void:
@@ -389,7 +539,7 @@ static func _bag(c: Dictionary, x: float, z: float, fem: bool, rng: RandomNumber
 		var rad := PackedFloat32Array()
 		for k in 7:
 			var a := PI * k / 6.0
-			pts.append(Furniture._t(c, x, 0.25, z, yaw).origin + Basis(Vector3.UP, yaw) * Vector3(cos(a) * 0.11, sin(a) * 0.12, 0))
+			pts.append(Furniture._t(c, x, 0.25, z, yaw) * Vector3(cos(a) * 0.11, sin(a) * 0.12, 0))
 			rad.append(0.008)
 		mb.tube(pts, rad, Furniture._s("couro_marrom"), col.lightened(0.3), 5)
 	else:
@@ -397,4 +547,7 @@ static func _bag(c: Dictionary, x: float, z: float, fem: bool, rng: RandomNumber
 		var col2: Color = [Color(0.15, 0.15, 0.18), Color(0.2, 0.3, 0.5), Color(0.35, 0.35, 0.3), Color(0.5, 0.15, 0.15)][rng.randi() % 4]
 		var yaw2 := rng.randf_range(-0.8, 0.8)
 		Furniture._rbox(c, x, 0.22, z, Vector3(0.3, 0.42, 0.16), 0.06, Furniture._s({"p": "tecido", "a": "#ffffff", "b": "#dddddd", "s": 12.0}), col2, yaw2)
-		Furniture._rbox(c, x, 0.14, z + 0.09 * cos(yaw2), Vector3(0.22, 0.18, 0.06), 0.03, Furniture._s({"p": "tecido", "a": "#ffffff", "b": "#dddddd", "s": 12.0}), col2.darkened(0.15), yaw2)
+		var pocket := Furniture._t(c, x, 0.14, z, yaw2).translated_local(Vector3(0, 0, 0.09))
+		mb.rbox(pocket, Vector3(0.22, 0.18, 0.06), 0.03, Furniture._s({"p": "tecido", "a": "#ffffff", "b": "#dddddd", "s": 12.0}), col2.darkened(0.15))
+		mb.box(pocket.translated_local(Vector3(0, 0.05, 0.030)), Vector3(0.18, 0.005, 0.003), Furniture._s("metal_preto"))
+		mb.box(pocket.translated_local(Vector3(0.07, 0.038, 0.032)), Vector3(0.009, 0.025, 0.004), Furniture._s("aluminio"))
