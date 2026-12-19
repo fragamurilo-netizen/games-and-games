@@ -16,6 +16,8 @@ const ESPN_HEADSHOTS := "https://a.espncdn.com/i/headshots/mma/players/full/"
 ## 3.27: a pose de corpo inteiro recortada da mesma ficha (tatuagens e porte) e a ficha em si.
 const ESPN_STANCE := "https://a.espncdn.com/i/headshots/mma/players/stance/left/"
 const ESPN_ATHLETE := "https://site.web.api.espn.com/apis/common/v3/sports/mma/athletes/"
+## 3.48: a página de histórico (carreira luta a luta), lida por FightHistoryWeb.
+const ESPN_HISTORY := "https://www.espn.com/mma/fighter/history/_/id/"
 const SHERDOG := "https://www.sherdog.com"
 ## Banco público de fichas (chave de teste do TheSportsDB). Só entra quem é de luta.
 const SPORTSDB := "https://www.thesportsdb.com/api/v1/json/3/searchplayers.php?p="
@@ -76,7 +78,7 @@ static func allowed(url: String, image: bool) -> bool:
 		return false
 	if not image:
 		for root: String in [UFC, PFL, ONE, "https://www.ufc.com/athlete/", "https://ufc.com/athlete/", "https://pflmma.com/fighter/", WIKI, COMMONS,
-				ESPN, ESPN_ATHLETE, SHERDOG + "/stats/fightfinder?", SHERDOG + "/fighter/", SPORTSDB, WIKIDATA, BING]:
+				ESPN, ESPN_ATHLETE, ESPN_HISTORY, SHERDOG + "/stats/fightfinder?", SHERDOG + "/fighter/", SPORTSDB, WIKIDATA, BING]:
 			if url.begins_with(root):
 				return true
 		return false

@@ -122,26 +122,39 @@ static func _lead(w: GameWorld, d: Dictionary, r: Dictionary) -> Control:
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var f: Fighter = w.fighter(int(r.fid)) if w != null and int(r.fid) >= 0 else null
 	var change := _change(d, r)
-	if f != null:
-		var fid := f.id
-		return FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": fid}), _status(w, d, r), Color(0, 0, 0, 0), "", value,
-			change, UIColors.GREEN if change != "" else Color(0, 0, 0, 0))
 	var h := UIKit.hbox(UITokens.S2)
-	h.custom_minimum_size.y = 72
-	h.add_child(UIKit.icon_tile("trophy", 52, UIColors.GOLD))
+	h.custom_minimum_size.y = 84
+	if f != null:
+		h.add_child(FightKit.cutout(w, f, 84, false, 1.12))
+	else:
+		h.add_child(UIKit.icon_tile("trophy", 52, UIColors.GOLD))
 	var tv := UIKit.vbox(2)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var top := UIKit.hbox(8)
+	if f != null:
+		var fl := UIKit.flag(f.nation, 26)
+		fl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		top.add_child(fl)
 	var n := UIKit.label(String(r.name), "Section")
 	n.uppercase = true
 	n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	tv.add_child(n)
+	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(n)
+	tv.add_child(top)
 	var sub := _status(w, d, r)
 	if sub != "":
-		tv.add_child(UIKit.label(sub, "Small"))
+		var sl := UIKit.label(sub, "Small")
+		sl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		tv.add_child(sl)
+	if change != "":
+		tv.add_child(UIKit.state_pill(change, UIColors.GREEN, 15))
 	h.add_child(tv)
 	value.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(value)
+	if f != null:
+		var fid := f.id
+		return UIKit.tap_row(h, func(): UIManager.push("fighter", {"id": fid}))
 	return h
 
 

@@ -236,6 +236,18 @@ static func _scalar(v: Variant) -> bool:
 	return v is String or v is int or v is float or v is bool
 
 
+## A ficha do índice de um atleta do mundo ("" se não há). Pelo nome e conferindo com
+## `career_fighter`, para não trocar homônimos.
+static func row_for(w: GameWorld, f: Fighter) -> String:
+	var n := Directory.fold(f.first + " " + f.last)
+	for row: Dictionary in all().values():
+		if Directory.fold(String(row.name)) != n:
+			continue
+		if career_fighter(w, row) == f:
+			return String(row.id)
+	return ""
+
+
 static func read_personal(path: String = OVERLAY) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {"ok":true, "rows":{}}

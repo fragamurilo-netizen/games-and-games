@@ -33,6 +33,12 @@ var _draft: GameWorld
 var _ready_form := false
 
 
+
+## 3.48: aberta pelo Editor do Mundo Real, a tela lê o mundo do editor, não a carreira.
+func world() -> GameWorld:
+	var d: Variant = params.get("desk") if params != null else null
+	return d if d is GameWorld else super.world()
+
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	show_nav = false

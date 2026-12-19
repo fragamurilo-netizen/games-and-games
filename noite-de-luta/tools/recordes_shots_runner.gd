@@ -41,6 +41,10 @@ func _scroll(px: int) -> void:
 		s.scroll().scroll_vertical = px
 
 
+func _has_base() -> bool:
+	return ResourceLoader.exists("res://scripts/systems/world_editor_base.gd")
+
+
 func _run() -> void:
 	var weeks := 0
 	for a in OS.get_cmdline_user_args():
@@ -56,19 +60,32 @@ func _run() -> void:
 	await _shot("01_editor_inicio")
 	_scroll(900)
 	await _shot("01b_editor_inicio_meio")
+	if _has_base():
+		WorldEditorBase.build_now()
 	UIManager.replace("world_editor", {"org": "ufc"})
 	await _shot("02_editor_ufc")
+	_scroll(700)
+	await _shot("02b_editor_ufc_tabela")
+	UIManager.replace("world_editor", {"org": "ksw"})
+	await _shot("02c_editor_ksw")
 	var miller := ""
 	for row: Dictionary in preload("res://scripts/systems/world_editor_index.gd").all().values():
 		if String(row.name) == "Jim Miller":
 			miller = String(row.id)
 	if miller != "":
-		UIManager.replace("world_editor", {"person": miller})
-		await _shot("03_editor_ficha_miller")
-		_scroll(900)
-		await _shot("03b_editor_ficha_miller_meio")
+		for tab: String in ["resumo", "atributos", "lutas", "editar"]:
+			UIManager.replace("world_editor", {"person": miller, "tab": tab})
+			await _shot("03_editor_ficha_miller_" + tab)
 	UIManager.replace("world_editor", {"person": "legacy-history:ngannou"})
 	await _shot("04_editor_ficha_ngannou")
+	if _has_base() and miller != "":
+		var base: GameWorld = WorldEditorBase.world()
+		var f = preload("res://scripts/systems/world_editor_index.gd").career_fighter(base, preload("res://scripts/systems/world_editor_index.gd").all()[miller])
+		if f != null:
+			UIManager.replace("career_editor", {"fighter": f.id, "base": base, "row": miller, "tab": "hub"})
+			await _shot("06_editor_base_menu")
+			UIManager.replace("career_editor", {"fighter": f.id, "base": base, "row": miller, "tab": "atributos"})
+			await _shot("06b_editor_base_atributos")
 	if UIManager.SCREENS.has("records"):
 		UIManager.replace("records")
 		await _shot("05_livro_sem_carreira")
@@ -86,5 +103,13 @@ func _run() -> void:
 	await _shot("10b_recordes_meio")
 	_scroll(1800)
 	await _shot("10c_recordes_fim")
+	var heavy: Array = w.rankings.get("M70", [])
+	if heavy.size() > 1:
+		UIManager.push("fighter", {"id": int(heavy[1])})
+		await _shot("11_ficha_carreira")
+	UIManager.push("career_editor")
+	await _shot("12_editor_carreira")
+	_scroll(500)
+	await _shot("12b_editor_carreira_tabela")
 	await _frames(10)
 	get_tree().quit()

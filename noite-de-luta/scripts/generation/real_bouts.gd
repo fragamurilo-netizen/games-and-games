@@ -46,9 +46,19 @@ static func _ligas() -> Dictionary:
 
 
 ## A ficha da ESPN de quem é das outras ligas, pela chave "Nome|Sobrenome" do elenco ({} se não houver).
+## 3.48: o histórico baixado no aparelho (`FightHistoryWeb`, botão "Buscar na internet") vale
+## quando o arquivo do jogo não tem a pessoa ou tem menos lutas dela.
 static func league_item(key: String) -> Dictionary:
 	var v: Variant = _ligas().get(key, {})
+	var web := FightHistoryWeb.item(key)
+	if not web.is_empty() and (not v is Dictionary or (web.get("lutas", []) as Array).size() > ((v as Dictionary).get("lutas", []) as Array).size()):
+		return web
 	return v if v is Dictionary else {}
+
+
+## Depois de gravar um histórico da internet: o índice de adversários é refeito.
+static func reload_user() -> void:
+	_index_key = ""
 
 
 ## As lutas de verdade de um atleta real, da mais antiga para a mais nova ([] para os demais): as

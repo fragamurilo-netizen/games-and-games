@@ -1,0 +1,36 @@
+==Mixed martial arts record==
+{{MMA record start}}
+|-
+|Win
+|align=center|3–1 (1)
+|[[Piotr Exemplo]]
+|KO (head kick)
+|[[KSW 112]]
+|{{dts|November 15, 2025}}
+|align=center|1
+|align=center|2:15
+|[[Gdańsk]], Poland
+|{{small|Won the KSW Lightweight Championship.}}
+|-
+|Win
+|align=center|2–1 (1)
+|Marek Modelo
+|Submission (rear-naked choke)
+|KSW 107
+|{{dts|2025|06|07}}
+|align=center|2
+|align=center|3:40
+|Warsaw, Poland
+|
+|-
+|Loss
+|align=center|1–1 (1)
+|Adam Rival
+|Decision (split)
+|KSW 101
+|{{dts|December 14, 2024}}
+|align=center|3
+|align=center|5:00
+|Kraków, Poland
+|
+{{end}}
