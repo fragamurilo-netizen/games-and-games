@@ -72,7 +72,12 @@ if REAL:
                 d[side][0] = n - d[side][1] - d[side][2]
             d["rec"] = list(e["rec"])
             d["fim"] = e["fim"]
-        if e.get("definitiva"):
+        if e.get("status_factual") == "inativo_na_promocao":
+            # Ausência de uma promoção não é aposentadoria. Mantém o arquivo, não inventa volta.
+            d.pop("aposentou", None)
+            d.pop("definitiva", None)
+            d["status_factual"] = "inativo_na_promocao"
+        elif e.get("definitiva"):
             d["definitiva"] = True
         elif e.get("voltou"):
             d["aposentou"] = [int(x) for x in e["voltou"]["data"].split("-")[:2]]

@@ -9,6 +9,7 @@ const AthleteBook := preload("res://scripts/systems/athlete_book.gd")
 const PhotoCrop := preload("res://scripts/ui/components/photo_crop.gd")
 const MarketKit := preload("res://scripts/ui/components/athlete_market_kit.gd")
 const AthleteRoutes := preload("res://scripts/ui/components/athlete_routes_kit.gd")
+const RealCatalog := preload("res://scripts/systems/real_catalog.gd")
 const ReignArt := preload("res://scripts/ui/title_art_kit.gd")
 var _tab := "ficha"
 var _f: Fighter
@@ -41,6 +42,9 @@ func refresh() -> void:
 		standing += Matchmaker.division_name(f.division)
 		var record := w.league_name() + " · " + Fmt.plural(f.title_defenses, "defesa", "defesas")
 		c.add_child(ReignArt.band("current", standing, record, true))
+	var factual_key := RealCatalog.key_of(w, f)
+	if factual_key != "":
+		c.add_child(UIKit.menu_row("book", "História real e equipes", "Fontes documentadas • separado da carreira simulada", func(): UIManager.push("real_catalog", {"athlete": factual_key})))
 	var tabs := [["ficha", "Ficha"], ["tecnicas", I18n.t("Técnicas")], ["carreira", "Carreira"]]
 	var mine := w.is_user_fighter(f)
 	if mine:
@@ -1015,7 +1019,7 @@ func _bonds_card(w: GameWorld, f: Fighter) -> Control:
 	if rows.is_empty() and people.is_empty():
 		return null
 	var card := UIKit.card("Card", UITokens.S2)
-	card.add_child(UIKit.label("Laços", "Section"))
+	card.add_child(UIKit.label("Laços na simulação" if RealWorld.is_real(w) else "Laços", "Section"))
 	for r: Control in rows:
 		card.add_child(r)
 	c_people(w, card, people)

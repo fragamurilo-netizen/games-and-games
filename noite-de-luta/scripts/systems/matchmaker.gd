@@ -28,7 +28,7 @@ static func rest_weeks(f: Fighter) -> int:
 ## Primeira semana em que o lutador pode lutar: o descanso da última luta (ver Health), a
 ## suspensão médica, a lesão (mais duas semanas para voltar a treinar) e a suspensão do antidoping.
 static func free_from(w: GameWorld, f: Fighter) -> int:
-	if f == null or f.retired:
+	if f == null or f.retired or preload("res://scripts/systems/real_catalog.gd").memorial_block(w,f):
 		return 1 << 30
 	var wk := w.week
 	if f.rest_until > -900:

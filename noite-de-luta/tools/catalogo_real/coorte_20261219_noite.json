@@ -1,0 +1,144 @@
+{
+  "base_source_sha256": "930315b745c90ab7f43ae5f23430ab3aeca16906c777c5d6acbd9489a7f39759",
+  "added_athletes": [
+    "carlos-condit",
+    "chan-sung-jung",
+    "chuck-liddell",
+    "forrest-griffin",
+    "frankie-edgar",
+    "glover-teixeira",
+    "matt-hughes",
+    "mauricio-rua",
+    "michael-bisping",
+    "randy-couture",
+    "rich-franklin"
+  ],
+  "added_teams": [
+    "american-kickboxing-academy",
+    "american-top-team",
+    "jackson-wink-mma",
+    "teixeira-mma-&-fitness",
+    "tristar-gym",
+    "xtreme-couture"
+  ],
+  "preserved_old_athletes": 15,
+  "runtime_inserts": 0,
+  "scope": "Arquivo factual somente; sem novos Fighters, alterações ao roster ou migração de saves.",
+  "preserved": {
+    "sources": {
+      "keys": [
+        "nerds24",
+        "nerds26",
+        "prates26",
+        "vtt",
+        "bruna",
+        "ruffy",
+        "ruffycamp",
+        "gsp",
+        "khabib",
+        "khabibcoach",
+        "miocic",
+        "dc",
+        "dccoach",
+        "aldo",
+        "aldoreturn",
+        "aldofirst",
+        "joanna",
+        "joannap",
+        "lawler",
+        "dj",
+        "djprofile",
+        "randleman",
+        "arlovski",
+        "arlovski303",
+        "freestyle_alias"
+      ],
+      "sha256": "32b6596652b87aaedcc97d5cb55fc7b983252d759b838b6963cc02141d9d9ac8"
+    },
+    "athletes": {
+      "keys": [
+        "caio-borralho",
+        "carlos-prates",
+        "jean-silva",
+        "mauricio-ruffy",
+        "bruna-brasil",
+        "georges-st-pierre",
+        "khabib-nurmagomedov",
+        "stipe-miocic",
+        "daniel-cormier",
+        "jose-aldo",
+        "joanna-jedrzejczyk",
+        "robbie-lawler",
+        "demetrious-johnson",
+        "kevin-randleman",
+        "andrei-arlovski"
+      ],
+      "sha256": "a32567786c79b11bf83cae16dc988be119a19ba1006731354c31dfc40f247412"
+    },
+    "teams": {
+      "keys": [
+        "fighting-nerds",
+        "vale-top-team",
+        "freestyle-mma",
+        "city-kickboxing"
+      ],
+      "sha256": "39dc947c120ebe38ef02c2d3460aee04f9a3fb89102c9056e52049df0d96d727"
+    }
+  },
+  "added": {
+    "sources": [
+      "aka",
+      "att",
+      "bisping2018",
+      "condit2021",
+      "conditprofile",
+      "couture2011",
+      "couturebio",
+      "edgarhof",
+      "edgarprofile",
+      "franklin2015",
+      "glover2023",
+      "glovergym",
+      "griffin2013",
+      "griffinimmaf",
+      "hughes2013",
+      "jacksonwink",
+      "liddellbio",
+      "shogun2023",
+      "shogunhof",
+      "teixeiragym",
+      "tristar",
+      "xcmma",
+      "zombie2023"
+    ],
+    "athletes": [
+      "carlos-condit",
+      "chan-sung-jung",
+      "chuck-liddell",
+      "forrest-griffin",
+      "frankie-edgar",
+      "glover-teixeira",
+      "matt-hughes",
+      "mauricio-rua",
+      "michael-bisping",
+      "randy-couture",
+      "rich-franklin"
+    ],
+    "teams": [
+      "american-kickboxing-academy",
+      "american-top-team",
+      "jackson-wink-mma",
+      "teixeira-mma-&-fitness",
+      "tristar-gym",
+      "xtreme-couture"
+    ]
+  },
+  "unchanged_files_sha256": {
+    "data/world/mundo_real.json": "05988d74159269a64c32c2f24bfd15423db717e3488fd852f89334b57d8f67e3",
+    "data/world/historia_real.json": "c8fcba27c90a7f006cb6e83422e8e8cbe31696c2630a49df20e5edbede53604c",
+    "data/world/elenco_regional.json": "7896fe05fdcc077bae9ab64eb45caa4911e4c2982b8b8a2ba38768a29e3b63e4",
+    "data/world/perfis_ufc.json": "af48f20852b67eeb8d19208cea9786b0b5c359860baf4d834b219e2b29682050",
+    "data/world/perfis_ligas.json": "bc2548ed1907e411effa270fe0ec0ccc9a8aea9f35666187711c8f1cf946817f",
+    "tools/historia_real/aposentadorias.json": "589a0289a939e2a0afc428d80fd16c003cf679e47dd352770cc2d4be36ff06c2"
+  }
+}

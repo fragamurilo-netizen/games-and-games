@@ -18,14 +18,17 @@
 			"chave": "arlovski",
 			"n": "Andrei",
 			"s": "Arlovski",
-			"ano": 2024,
-			"mes": 6,
+			"ano": null,
+			"mes": null,
 			"definitiva": false,
 			"voltou": null,
-			"motivo": "Saiu do UFC após a UFC 303 (jun/2024) sem anunciar aposentadoria; seguiu no boxe e no bare knuckle e virou campeão peso-pesado do BKFC em fev/2026.",
+			"motivo": "Perfil oficial UFC: Not Fighting; não confirma aposentadoria do MMA. UFC 303 foi uma luta, não um anúncio de aposentadoria. Atividade em outras modalidades não comprova retorno ao MMA.",
 			"fontes": [
-				"https://en.wikipedia.org/wiki/Andrei_Arlovski"
-			]
+				"https://www.ufc.com/athlete/andrei-arlovski",
+				"https://www.ufc.com/news/official-judges-scorecards-ufc-303-pereira-vs-prochazka-2"
+			],
+			"status_factual": "inativo_na_promocao",
+			"revisado_em": "2026-12-19"
 		},
 		{
 			"chave": "cain",

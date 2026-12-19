@@ -216,7 +216,7 @@ func _identity() -> void:
 		stage._apply_frame(boot)
 		stage.free()
 	_check(appearances.size() == 6,"Seis combinações distintas de pele/cabelo/forma/cor no rig 2D")
-	_check(AppSettings.FIGHT_VIEWS == ["2d","texto"],"A vista 3D interna permanece fora do seletor")
+	_check(AppSettings.FIGHT_VIEWS == ["2d","texto","octagon3d"] and "3d" not in AppSettings.FIGHT_VIEWS,"O seletor mantém a vista 3D legada fora da lista")
 
 
 func _ready() -> void:
