@@ -6,13 +6,13 @@ extends RefCounted
 ## As últimas, na liga, são de verdade: vêm de `LeaguePast` (adversário que existe no mundo, a
 ## mesma luta nos dois lados, cinturão com linhagem). O que vem antes delas, nos circuitos
 ## regional e continental, sai sempre igual da semente do lutador e não vai para o save; ali os
-## adversários são gente de fora do mundo do jogo (nome e cartel da época) e a linha não abre
-## ficha. O que amarra a data e a sequência é o que ele tinha ao estrear no jogo (`pre_week`,
+## adversários sem ID abrem uma ficha daquela noite, com o nome e o cartel da época. O que amarra a data e a sequência é o que ele tinha ao estrear no jogo (`pre_week`,
 ## `pre_streak`, guardados na primeira luta dentro do jogo).
 ##
 ## Cada item tem as mesmas chaves de `Fighter.history` mais `past` (true) e `opp_rec`; `opp` é o
 ## id do adversário nas lutas da liga e -1 nas outras.
 
+const Archive := preload("res://scripts/systems/fight_archive.gd")
 const KO_HOW := ["direto", "gancho", "cruzado", "uppercut", "overhand", "chute alto", "joelhada", "cotovelada", "joelhada voadora"]
 const SUB_W := {"mata_leao": 30, "guilhotina": 18, "chave_braco": 16, "triangulo": 12, "kimura": 7, "katagatame": 6, "darce": 4, "americana": 3, "chave_calcanhar": 3, "anaconda": 1}
 
@@ -60,6 +60,8 @@ static func of(w: GameWorld, f: Fighter) -> Array:
 	var c := counts(f)
 	var key := "%d|%s|%d|%d|%d|%d|%d|%d" % [f.id, str(c.values()), f.pre_week, f.last_fight_week if f.history.is_empty() else 0, f.history.size(),
 		w.get_instance_id(), w.league_past.size(), LeaguePast.rev]
+	if f.vida.has("espelho"):
+		key += "/espelho"
 	var hit: Dictionary = _cache.get(f.id, {})
 	if String(hit.get("key", "")) == key:
 		return hit["list"]
@@ -77,6 +79,8 @@ static func _raw(w: GameWorld, f: Fighter) -> Array:
 	var c := counts(f)
 	var key := "%d|%s|%d|%d|%d|%d|%d|%d" % [f.id, str(c.values()), f.pre_week, f.last_fight_week if f.history.is_empty() else 0, f.history.size(),
 		w.get_instance_id(), w.league_past.size(), LeaguePast.rev]
+	if f.vida.has("espelho"):
+		key += "/espelho"
 	var hit: Dictionary = _raw_cache.get(f.id, {})
 	if String(hit.get("key", "")) == key:
 		return hit["list"]
@@ -102,6 +106,18 @@ static func _rng(f: Fighter, salt: int) -> RandomNumberGenerator:
 
 
 static func _build(w: GameWorld, f: Fighter, c0: Dictionary, rec: bool) -> Array:
+	var pro := Archive.documented(w, f)
+	if not pro.is_empty():
+		var published := []
+		for bout: Array in pro:
+			var line := RealBouts.entry(w, f, bout)
+			var rival := Archive.fighter(w, String(bout[9]))
+			if rival != null and rival != f:
+				line.opp = rival.id
+				line.opp_name = rival.display_name()
+				line.opp_nation = rival.nation
+			published.append(line)
+		return published
 	var rng := _rng(f, 0)
 	# 0. As últimas, na liga, são de verdade; o resto do cartel fica para os circuitos de antes.
 	# Atleta do Mundo real com lutas no UFC: valem as de verdade, com data, adversário e evento.

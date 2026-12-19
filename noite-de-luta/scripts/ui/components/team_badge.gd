@@ -240,6 +240,13 @@ func _draw() -> void:
 	if s < 4.0:
 		return
 	var r := Rect2((size.x - s) * 0.5, (size.y - s) * 0.5, s, s)
+	# A liga espelhada tem marca própria, separada do cache de imagens oficiais.
+	if team != null and team.is_ufc and MirrorWorld.active():
+		var mark := MirrorMarks.texture("ufc", "escuro")
+		draw_rect(r, Color("#07172F"))
+		draw_rect(Rect2(r.position.x, r.end.y - s * 0.06, s, s * 0.06), Color("#18D9D0"))
+		OrgMarks.draw_centered(self, mark, r.get_center(), s * 0.84 / OrgMarks.aspect(mark))
+		return
 	# O UFC do presidente (licenciado): a marca oficial branca no quadrado vermelho.
 	if team != null and team.is_ufc and AppSettings.real_ufc and ResourceLoader.exists(UFC_WHITE):
 		draw_rect(r, Color("#D20A0A"))

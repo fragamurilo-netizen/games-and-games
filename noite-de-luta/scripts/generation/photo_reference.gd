@@ -3,6 +3,8 @@ extends RefCounted
 ## fica em pixels da imagem, independente do zoom e da orientação da tela.
 ## Não há identificação, nem estimativa de altura, peso ou atributos esportivos.
 
+const Profile := preload("res://scripts/generation/profile_guides.gd")
+var profile := false
 const HEAD := ["Têmporas", "Mandíbula", "Topo e queixo", "Pupilas", "Nariz", "Boca",
 	"Maçãs", "Olho esquerdo", "Olho direito", "Pálpebras", "Lábios", "Cabelo"]
 const BODY := ["Ombros", "Cintura", "Quadris", "Topo e sola", "Pescoço",
@@ -34,7 +36,8 @@ var landmarks := PackedVector2Array()
 var auto := {}
 
 
-func _init(source: Image, full: bool) -> void:
+func _init(source: Image, full: bool, side := false) -> void:
+	profile = side and not full
 	img = source
 	body = full
 	_small = img.duplicate()
@@ -52,7 +55,9 @@ func _init(source: Image, full: bool) -> void:
 			outline = true
 	if not outline:
 		bounds = Rect2i(Vector2i.ZERO, _small.get_size())
-	if body:
+	if profile:
+		points = Profile.guides(bounds)
+	elif body:
 		_body(bounds)
 	else:
 		_face(bounds)
@@ -442,6 +447,8 @@ func _length(index: int) -> float:
 ## Referencial solidário ao corpo. Uma rotação no plano da câmera
 ## mantém as medidas. Na face, a linha pupilar define a horizontal.
 func axis() -> Vector2:
+	if profile:
+		return Profile.axes(points)[0]
 	var origin := 0 if body else 6
 	return (points[origin + 1] - points[origin]).normalized()
 
@@ -458,6 +465,10 @@ func size_of(i: int) -> float:
 
 
 func assess() -> Dictionary:
+	if profile:
+		var warning := problem()
+		var score := 0.34 + confirmed.size() * 0.11
+		return {"score":score, "valid":warning.is_empty(), "tip":"%d de 6 guias ajustadas" % confirmed.size()}
 	var tilt := absf(rad_to_deg(axis().angle()))
 	var w := _length(0)
 	var coverage := float(mini(img.get_width(), img.get_height()))
@@ -490,6 +501,8 @@ func assess() -> Dictionary:
 
 
 func problem() -> String:
+	if profile:
+		return Profile.issue(points)
 	var upright := 6 if body else 4
 	var h := _length(upright / 2)
 	if h < 24 or points[upright + 1].y - points[upright].y < h * 0.89:
@@ -527,6 +540,8 @@ static func _axis(ratio: float, mid: float, span: float) -> float:
 
 ## A referência muda somente eixos que o próprio editor oferece.
 func targets() -> Dictionary:
+	if profile:
+		return Profile.measure(points)
 	if problem() != "":
 		return {}
 	var width := size_of(0)
@@ -656,6 +671,8 @@ static func consensus(values: Array, weights: Array) -> float:
 
 
 func _guide_of(key: String) -> int:
+	if profile:
+		return Profile.SOURCE.get(key, -1)
 	var rows := {"shoulders": 0, "waist": 1, "hips": 2, "torso": 3, "neck_width": 4,
 		"ribs": 5, "forearms": 6, "quads": 7, "calves": 8, "ankles": 9,
 		"width": 0, "jaw": 1, "length": 2, "spacing": 3, "nose": 4, "bridge": 4, "mouth": 5,
@@ -701,6 +718,8 @@ func _coverage(anchor: Vector2, breadth: float, depth: float, skin: Color, tone:
 
 
 func styling(female: bool) -> Dictionary:
+	if profile:
+		return {}
 	if body or problem() != "":
 		return {}
 	var w := size_of(0)

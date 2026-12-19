@@ -1,4 +1,6 @@
 extends BaseScreen
+const ArchiveRoutes := preload("res://scripts/ui/components/archive_routes.gd")
+const Archive := preload("res://scripts/systems/fight_archive.gd")
 ## Editor do Mundo Real (3.48), no jeito do modo de edição dos jogos de futebol: organizações, o
 ## elenco de cada uma por categoria, a ficha do atleta com as abas (resumo, atributos, lutas) e a
 ## edição (perfil, estilo, atributos, aparência) que vale nas carreiras novas do Mundo real.
@@ -9,7 +11,22 @@ extends BaseScreen
 
 const Index := preload("res://scripts/systems/world_editor_index.gd")
 const HistoryJob := preload("res://scripts/generation/history_fetch_job.gd")
-const PAGE := 30
+const PAGE := 20
+const Desk := preload("res://scripts/ui/components/editor_ui.gd")
+const Sections := preload("res://scripts/ui/screens/sections_screen.gd")
+var _library: VBoxContainer
+var _first_id := ""
+var _first_org := ""
+var _quick_edit := false
+var _base_wait := false
+var _roster_target: VBoxContainer
+var _org_hits := {}
+var _people: Array = []
+var _searchable := {}
+var _alias := ""
+var _note := ""
+var _notes_dirty := false
+var _notes_id := ""
 const TABS := [["resumo", "Resumo"], ["atributos", "Atributos"], ["lutas", "Lutas"], ["editar", "Editar"]]
 
 var _org := ""
@@ -34,7 +51,9 @@ func _stamp() -> String:
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	show_nav = false
-	max_content_width = 820
+	max_content_width = 1500 if Desk.wide() else 940
+	intro_enabled = false
+	scroll().follow_focus = true
 	_org = String(params.get("org", ""))
 	_query = String(params.get("query", ""))
 	_tab = String(params.get("tab", "resumo"))
@@ -42,6 +61,7 @@ func setup(p: Dictionary) -> void:
 
 func refresh() -> void:
 	var c := reset()
+	c.add_theme_constant_override(&"separation", 12)
 	var personal := Index.read_personal()
 	_personal = personal.rows
 	var row: Dictionary = Index.all().get(params.get("person", ""), {})
@@ -74,7 +94,8 @@ func _base(c: VBoxContainer) -> GameWorld:
 	if WorldEditorBase.ready():
 		return WorldEditorBase.world()
 	c.add_child(UIKit.state_block("loading", "Montando o Mundo real", "Na primeira vez o editor monta todos os atletas como entram numa carreira nova. Leva alguns segundos."))
-	if not WorldEditorBase.building():
+	if not _base_wait:
+		_base_wait = true
 		_wait_base.call_deferred()
 	return null
 
@@ -82,81 +103,158 @@ func _base(c: VBoxContainer) -> GameWorld:
 func _wait_base() -> void:
 	await get_tree().process_frame
 	await WorldEditorBase.build(get_tree())
-	if is_inside_tree():
+	_base_wait = false
+	if is_inside_tree() and UIManager.current() == self:
 		refresh()
 
 
 # --- Início --------------------------------------------------------------------------------
 
+func _input(event: InputEvent) -> void:
+	if UIManager.current() != self or UIManager.has_modal():
+		return
+	if Desk.focus_search(_search, event):
+		get_viewport().set_input_as_handled()
+	elif _notes_dirty and event is InputEventKey and event.pressed and event.ctrl_pressed and event.keycode == KEY_S:
+		_save_notes()
+		get_viewport().set_input_as_handled()
+
+
 func _home(c: VBoxContainer) -> void:
-	c.add_child(UIKit.label("Escolha uma organização ou busque um atleta. O que você editar entra nas carreiras novas do Mundo real.", "Small", true))
-	_search = LineEdit.new()
-	_search.placeholder_text = "Buscar por nome, apelido, equipe ou liga"
-	_search.accessibility_name = "Buscar atleta"
-	_search.clear_button_enabled = true
-	_search.custom_minimum_size.y = 48
-	_search.text = _query
-	_search.text_changed.connect(func(q: String):
+	_org_hits.clear()
+	for row: Dictionary in Index.all().values():
+		for code: String in row.orgs:
+			_org_hits[code] = int(_org_hits.get(code, 0)) + 1
+	var edited := Index.edited_count()
+	var stat := I18n.t("%d atletas     /     %d organizações     /     %d editados") % [Index.all().size(), _org_hits.size(), edited]
+	c.add_child(Desk.banner(I18n.t("Elencos do mundo real"), stat, I18n.t("As edições valem nas novas carreiras do Mundo Real.")))
+	var search_row := UIKit.hbox(10)
+	_search = Desk.search("Nome, apelido, equipe ou organização", _query, func(q: String):
 		_query = q
 		_limit = PAGE
-		_update())
-	_search.text_submitted.connect(func(_q: String): _search.release_focus())
-	c.add_child(_search)
+		_update(), _open_hit)
+	search_row.add_child(_search)
+	if Desk.wide():
+		search_row.add_child(UIKit.button(I18n.t("Buscar") + "    Ctrl + F", "GhostButton", func(): _search.grab_focus(), "search"))
+	c.add_child(search_row)
 	_count = UIKit.label("", "Small", true)
 	c.add_child(_count)
-	_results = UIKit.vbox(2)
+	_results = UIKit.vbox(4)
 	c.add_child(_results)
-	_update()
-	var edited := Index.edited_count()
+	_library = UIKit.vbox(12)
+	c.add_child(_library)
+	var columns := Desk.split(_library, 1.52)
+	var orgs: VBoxContainer = columns[0]
+	var sidebar: VBoxContainer = columns[1]
+	orgs.add_child(UIKit.section_header("Organizações"))
+	var codes := _org_hits.keys()
+	codes.sort_custom(func(a: String, b: String) -> bool:
+		return int(_org_hits[a]) > int(_org_hits[b]) or (int(_org_hits[a]) == int(_org_hits[b]) and Index.title(a) < Index.title(b)))
+	var tiles := []
+	for code: String in codes:
+		tiles.append(Desk.org_tile(code, int(_org_hits[code]), UIManager.push.bind("world_editor", {"org": code})))
+	var grid := UIKit.shortcut_grid(tiles)
+	grid.columns = 3 if Desk.wide() else 2
+	orgs.add_child(grid)
 	var tools: Array = []
 	tools.append(UIKit.menu_row("tactics", "Atletas editados", "%d com edições salvas" % edited if edited > 0 else "Nenhum ainda",
 		UIManager.push.bind("world_editor", {"edited": true})))
-	tools.append(UIKit.menu_row("globe", "Refinar pela internet", "Buscar a carreira luta a luta de quem ainda não tem (%d já baixados)" % FightHistoryWeb.count(), _batch))
+	tools.append(UIKit.menu_row("globe", "Refinar pela internet", "Importar lutas · %d históricos baixados" % FightHistoryWeb.count(), _batch))
 	tools.append(UIKit.menu_row("trophy", "Livro de recordes do UFC", "Os recordes de verdade, de %s" % RecordBook.stamp(), UIManager.push.bind("records")))
+	tools.append(UIKit.menu_row("book", I18n.t("Histórico de lutas"), I18n.t("Atletas e adversários"), UIManager.push.bind("real_catalog", {"section":"history"})))
 	tools.append(UIKit.menu_row("book", "Arquivo e academias", "Lendas, ex-atletas e equipes", UIManager.push.bind("real_catalog")))
 	if Promotions.licensed():
 		tools.append(UIKit.menu_row("users", "Elenco e ranking do UFC", "Campeões, top 15 e agenda", UIManager.push.bind("ufc_roster", {"career": world() != null})))
-	c.add_child(UIKit.section_header("Ferramentas"))
-	c.add_child(UIKit.menu_group(tools))
-	c.add_child(UIKit.section_header("Organizações"))
-	var counts := {}
-	for r: Dictionary in Index.all().values():
-		for code: String in r.orgs:
-			counts[code] = int(counts.get(code, 0)) + 1
-	var codes: Array = counts.keys()
-	codes.sort_custom(func(a: String, b: String) -> bool:
-		return int(counts[a]) > int(counts[b]) or (int(counts[a]) == int(counts[b]) and Index.title(a) < Index.title(b)))
-	var tiles: Array = []
-	for code: String in codes:
-		var org := code
-		tiles.append(UIKit.shortcut_tile("users", Index.title(code), "%d atletas" % int(counts[code]), UIManager.push.bind("world_editor", {"org": org})))
-	c.add_child(UIKit.shortcut_grid(tiles))
-	scroll().follow_focus = true
+	sidebar.add_child(UIKit.section_header("Ferramentas"))
+	sidebar.add_child(UIKit.menu_group(tools))
+	if not Desk.wide():
+		# No celular, as ferramentas ficam acessíveis sem percorrer toda a liga.
+		var drawer := sidebar.get_child(sidebar.get_child_count() - 1) as Control
+		var heading := sidebar.get_child(sidebar.get_child_count() - 2) as Control
+		heading.hide()
+		drawer.hide()
+		var expand := UIKit.button(I18n.t("Ferramentas e edições salvas"), "GhostButton", func():
+			drawer.visible = not drawer.visible, "gear")
+		sidebar.add_child(expand)
+		sidebar.move_child(expand, 0)
+		sidebar.move_child(drawer, 1)
+	_update()
 
 
-## A busca na hora (só o índice, sem montar o mundo).
+func _open_hit() -> void:
+	if not _first_org.is_empty():
+		UIManager.push("world_editor", {"org": _first_org})
+	elif not _first_id.is_empty():
+		UIManager.push("world_editor", {"person": _first_id})
+
+
+func _key(row: Dictionary) -> String:
+	var id := String(row.id)
+	if not _searchable.has(id):
+		var orgs := PackedStringArray()
+		for code: String in row.orgs:
+			orgs.append(Index.title(code))
+		_searchable[id] = Sections.search_key(" ".join([row.name, " ".join(row.aliases), row.team,
+			" ".join(orgs), row.division, (Matchmaker.division_short(row.division) if not DataDB.division(row.division).is_empty() else "")]))
+	var user: Dictionary = _personal.get(id, {})
+	if user.is_empty():
+		return _searchable[id]
+	var changed: Dictionary = user.get("edit", {})
+	return String(_searchable[id]) + " " + Sections.search_key(" ".join([user.get("alias", ""), changed.get("first", ""),
+		changed.get("last", ""), changed.get("nickname", "")]))
+
+
+## O índice de pesquisa só é montado quando a primeira consulta é enviada.
 func _update() -> void:
-	if _results == null:
+	if not is_instance_valid(_results):
 		return
 	UIKit.clear(_results)
-	if _query.strip_edges().length() < 2:
-		_count.text = ""
+	_first_org = ""
+	_first_id = ""
+	var key := Sections.search_key(_query.strip_edges())
+	var searching := key.length() >= 2
+	_library.visible = not searching
+	_results.visible = searching
+	_count.visible = not key.is_empty()
+	if not searching:
+		_count.text = I18n.t("Digite mais uma letra para pesquisar.")
 		return
 	var hits: Array = []
+	var terms := key.split(" ", false)
 	for row: Dictionary in Index.all().values():
-		if Index.matches(row, _query, "", "", _personal.get(row.id, {})):
+		if Desk.matches(_key(row), terms):
 			hits.append(row)
 	hits.sort_custom(func(x: Dictionary, y: Dictionary):
 		var cmp := String(x.name).naturalnocasecmp_to(String(y.name))
-		return cmp < 0 if cmp != 0 else String(x.id) < String(y.id))
-	_count.text = "1 atleta" if hits.size() == 1 else "%d atletas · mostrando %d" % [hits.size(), mini(_limit, hits.size())]
-	if hits.is_empty():
-		_results.add_child(UIKit.label("Nenhum atleta com esse nome.", "Small", true))
+		if cmp != 0:
+			return cmp < 0
+		if x.orgs.is_empty() != y.orgs.is_empty():
+			return not x.orgs.is_empty()
+		return String(x.id) < String(y.id))
+	for code: String in _org_hits:
+		var org_title := Sections.search_key(Index.title(code))
+		if Desk.matches(org_title, terms):
+			if org_title == key or (hits.is_empty() and _first_org.is_empty()):
+				_first_org = code
+			_results.add_child(Desk.org_tile(code, int(_org_hits[code]), UIManager.push.bind("world_editor", {"org": code})))
+	_count.text = Fmt.plural(hits.size(), "atleta", "atletas")
+	if hits.size() > _limit:
+		_count.text += I18n.t("   /   Mostrando %d") % _limit
+	if hits.is_empty() and not _first_org.is_empty():
 		return
-	for i: int in mini(hits.size(), _limit):
-		var row: Dictionary = hits[i]
-		var id := String(row.id)
-		_results.add_child(UIKit.menu_row("user", row.name, _orgs_line(row), func(): UIManager.push("world_editor", {"person": id})))
+	if hits.is_empty():
+		_results.add_child(UIKit.label(I18n.t("Tente outra grafia ou remova um dos termos."), "Small", true))
+		return
+	_first_id = String(hits[0].id)
+	var grid := GridContainer.new()
+	grid.columns = 2 if Desk.wide() else 1
+	grid.add_theme_constant_override(&"h_separation", 12)
+	grid.add_theme_constant_override(&"v_separation", 5)
+	for row: Dictionary in hits.slice(0, _limit):
+		var line := UIKit.menu_row("user", row.name, _orgs_line(row), UIManager.push.bind("world_editor", {"person": String(row.id)}))
+		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(line)
+	_results.add_child(grid)
 	if hits.size() > _limit:
 		_results.add_child(UIKit.button("Mostrar mais atletas", "GhostButton", func():
 			_limit += PAGE
@@ -167,19 +265,29 @@ func _orgs_line(row: Dictionary) -> String:
 	var parts: PackedStringArray = []
 	for code: String in row.orgs:
 		parts.append(Index.title(code))
+	if parts.is_empty():
+		parts.append(I18n.t(Index.state_label(Index.state_of(row, ""))))
+	if not DataDB.division(row.division).is_empty():
+		parts.append(Matchmaker.division_short(row.division))
 	var line := " · ".join(parts)
 	var alias := String(_personal.get(row.id, {}).get("alias", ""))
 	if alias != "":
 		line += " · " + alias
-	if (_personal.get(row.id, {}) as Dictionary).has("edit"):
+	if _edited(String(row.id)):
 		line += " · editado"
 	return line
 
 
 # --- Elenco de uma organização ---------------------------------------------------------------
 
+func _edited(id: String) -> bool:
+	var entry: Dictionary = _personal.get(id, {})
+	return entry.has("edit") or entry.has("look")
+
+
 func _roster(c: VBoxContainer, base: GameWorld) -> void:
-	var people: Array = []
+	_people.clear()
+	var people := _people
 	for row: Dictionary in Index.all().values():
 		if params.has("edited"):
 			var e: Dictionary = _personal.get(row.id, {})
@@ -195,6 +303,19 @@ func _roster(c: VBoxContainer, base: GameWorld) -> void:
 		var d := f.division if f != null else String((it[0] as Dictionary).division)
 		if not DataDB.division(d).is_empty():
 			divs[d] = true
+	var tools := UIKit.hbox(10)
+	_search = Desk.search("Filtrar elenco", _query, func(q: String):
+		_query = q
+		_limit = PAGE
+		_tstate.editor_scroll = 0
+		_roster_list(base), _open_hit)
+	tools.add_child(_search)
+	if not params.has("edited"):
+		tools.add_child(UIKit.button(I18n.t("Só editados"), "PrimaryButton" if _quick_edit else "GhostButton", func():
+			_quick_edit = not _quick_edit
+			_tstate.editor_scroll = 0
+			refresh()))
+	c.add_child(tools)
 	if divs.size() > 1:
 		var tabs: Array = [["", "Todas"]]
 		for d: Dictionary in DataDB.divisions():
@@ -203,7 +324,28 @@ func _roster(c: VBoxContainer, base: GameWorld) -> void:
 		c.add_child(UIKit.scroll_tabs(tabs, _div, func(k: String):
 			_div = k
 			_sel = -1
-			refresh()))
+			_tstate.editor_scroll = 0
+			_roster_list(base)))
+	_roster_target = UIKit.vbox(10)
+	c.add_child(_roster_target)
+	_roster_list(base)
+
+
+func _roster_list(base: GameWorld) -> void:
+	var c := _roster_target
+	UIKit.clear(c)
+	_first_id = ""
+	var words := Sections.search_key(_query.strip_edges()).split(" ", false)
+	var people := _people
+	if _quick_edit:
+		people = people.filter(func(it: Array): return _edited(String(it[0].id)))
+	if not words.is_empty():
+		people = people.filter(func(it: Array):
+			var person: Fighter = it[1]
+			var terms := _key(it[0])
+			if person != null:
+				terms += " " + Sections.search_key(" ".join([person.display_name(), person.nickname, person.nation, DataDB.nation_name(person.nation)]))
+			return Desk.matches(terms, words))
 	if _div != "":
 		people = people.filter(func(it: Array) -> bool:
 			var f: Fighter = it[1]
@@ -234,27 +376,32 @@ func _roster(c: VBoxContainer, base: GameWorld) -> void:
 			_sel = pick.id
 		var rid := String(row_of[pick.id])
 		var cap := "%s · %s · %s" % [Index.title(_org) if _org != "" else "Editado", Matchmaker.division_short(pick.division), pick.record_text()]
-		c.add_child(RosterCreator.hero(base, pick, cap, UIManager.push.bind("world_editor", {"person": rid}),
-			UIManager.push.bind("career_editor", {"fighter": pick.id, "base": base, "row": rid, "tab": "atributos"})))
-		c.add_child(UIKit.scroll_tabs(RosterCreator.VIEWS, _view, func(k: String):
-			_view = k
-			refresh()))
-		c.add_child(UIKit.label("%d atletas · toque para ver no alto, toque de novo para abrir a ficha" % fighters.size(), "Small", true))
+		_first_id = rid
+		var summary := RosterCreator.hero(base, pick, cap, UIManager.push.bind("world_editor", {"person": rid}),
+			UIManager.push.bind("career_editor", {"fighter": pick.id, "base": base, "row": rid, "tab": "hub"}), "Editar em 3D")
 		var table := RosterCreator.table(base, fighters, _view, _tstate, _sel, func(f: Fighter) -> String:
-			return "✎" if (_personal.get(row_of.get(f.id, ""), {}) as Dictionary).has("edit") else "")
+			return "✎" if _edited(String(row_of.get(f.id, ""))) else "")
 		table.row_pressed.connect(func(item: Variant):
 			var f := item as Fighter
 			if f.id == _sel:
 				UIManager.push("world_editor", {"person": String(row_of[f.id])})
 				return
 			_sel = f.id
-			refresh())
-		c.add_child(table)
+			_roster_list(base))
+		Desk.roster(c, summary, table, _view, func(k: String):
+			_view = k
+			_roster_list(base), "Selecione novamente para abrir a ficha.")
 	if not outside.is_empty():
 		c.add_child(UIKit.section_header("Fora das carreiras (%d)" % outside.size()))
-		for row: Dictionary in outside.slice(0, 30):
+		for row: Dictionary in outside.slice(0, _limit):
 			var id := String(row.id)
-			c.add_child(UIKit.menu_row("user", row.name, Index.state_label(Index.state_of(row, _org)), func(): UIManager.push("world_editor", {"person": id})))
+			if _first_id.is_empty():
+				_first_id = id
+			c.add_child(UIKit.menu_row("user", row.name, Index.state_label(Index.state_of(row, _org)), UIManager.push.bind("world_editor", {"person": id})))
+		if outside.size() > _limit:
+			c.add_child(UIKit.button("Mostrar mais atletas", "GhostButton", func():
+				_limit += PAGE
+				_roster_list(base), "down"))
 
 
 # --- Ficha do atleta -----------------------------------------------------------------------
@@ -264,7 +411,15 @@ func _profile(c: VBoxContainer, base: GameWorld, row: Dictionary, can_edit: bool
 	if f == null:
 		_outside(c, row, can_edit)
 		return
-	c.add_child(_header(base, f, row))
+	var cols := Desk.split(c, 0.84)
+	var profile: VBoxContainer = cols[0]
+	profile.add_child(_header(base, f, row))
+	profile.add_child(UIKit.button("Abrir estúdio 3D", "PrimaryButton", _open_editor.bind(base, f, row, "hub"), "user"))
+	if Desk.wide():
+		profile.add_child(UIKit.label(I18n.t("Pontos fortes"), "Section"))
+		profile.add_child(UIKit.label(RosterCreator.strengths(f), "Body", true))
+		profile.add_child(UIKit.label(I18n.t("As edições desta ficha valem nas próximas carreiras do Mundo Real."), "Small", true))
+	c = cols[1]
 	c.add_child(UIKit.segment(TABS, _tab, func(k: String):
 		_tab = k
 		refresh()
@@ -374,7 +529,9 @@ func _attributes(c: VBoxContainer, base: GameWorld, f: Fighter, row: Dictionary)
 
 
 func _fights(c: VBoxContainer, base: GameWorld, f: Fighter) -> void:
-	var real := RealBouts.raw(f)
+	var real := Archive.documented(base, f)
+	if real.is_empty():
+		real = RealBouts.raw(f)
 	var row: Dictionary = Index.all().get(params.get("person", ""), {})
 	var ufc := String(f.vida.get("ufcstats", "")) != ""
 	if not ufc:
@@ -386,40 +543,19 @@ func _fights(c: VBoxContainer, base: GameWorld, f: Fighter) -> void:
 	if real.is_empty():
 		c.add_child(UIKit.state_block("empty", "Sem a carreira luta a luta", "O arquivo do jogo só tem o cartel deste atleta (%s). As lutas antigas dele são sorteadas a partir dele. A busca tenta a ESPN, o Sherdog e a Wikipedia." % f.record_text()))
 		return
-	var tally := [0, 0, 0]
+	var tally := {"V":0, "D":0, "E":0, "SR":0}
 	for b: Array in real:
-		var res := String(b[1])
-		tally[0 if res == "V" else (1 if res == "D" else 2)] += 1
-	c.add_child(UIKit.label("%d lutas de verdade (%d-%d-%d). Cartel no jogo: %s." % [real.size(), tally[0], tally[1], tally[2], f.record_text()], "Small", true))
-	var list := UIKit.vbox(2)
-	c.add_child(list)
-	var items := real.duplicate()
-	items.reverse()
-	for b: Array in items.slice(0, 60):
-		list.add_child(_fight_row(b))
-	if items.size() > 60:
-		c.add_child(UIKit.label("E mais %d lutas antes destas." % (items.size() - 60), "Muted"))
-
-
-func _fight_row(b: Array) -> Control:
-	var res := String(b[1])
-	var h := UIKit.hbox(10)
-	h.custom_minimum_size.y = 56
-	var sq := AthleteKit.result_square(res if res in ["V", "D", "E"] else "E")
-	sq.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(sq)
-	var tv := UIKit.vbox(0)
-	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var n := UIKit.label(String(b[2]), "H3")
-	n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	tv.add_child(n)
-	var day := String(b[0]).split("-")
-	var when := "%s/%s/%s" % [day[2], day[1], day[0]] if day.size() == 3 else String(b[0])
-	var m := UIKit.label("%s · R%d %s · %s · %s" % [String(b[4]), int(b[5]), String(b[6]), String(b[7]), when], "Meta")
-	m.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	tv.add_child(m)
-	h.add_child(tv)
-	return h
+		tally[b[1]] = int(tally.get(b[1], 0)) + 1
+	var rec := "%d-%d-%d" % [tally.V, tally.D, tally.E]
+	if tally.SR > 0:
+		rec += " · %d SR" % tally.SR
+	c.add_child(UIKit.label(I18n.t("%d lutas registradas (%s). Cartel no jogo %s.") % [real.size(), rec, f.record_text()], "Small", true))
+	var key := Archive.key_of(base, f)
+	var page := preload("res://scripts/ui/components/progressive_roster.gd").new()
+	c.add_child(page)
+	var fill := func(list: Container, i: int):
+		list.add_child(ArchiveRoutes.fight_row(key, f.display_name(), real[real.size() - i - 1]))
+	page.start(scroll(), UIKit.vbox(2), real.size(), fill)
 
 
 func _edit_tab(c: VBoxContainer, base: GameWorld, f: Fighter, row: Dictionary, can_edit: bool) -> void:
@@ -435,13 +571,7 @@ func _edit_tab(c: VBoxContainer, base: GameWorld, f: Fighter, row: Dictionary, c
 	if not edits.is_empty() or ((_personal.get(row.id, {}) as Dictionary).has("look")):
 		var id := String(row.id)
 		c.add_child(UIKit.button("Voltar aos dados originais", "GhostButton", func():
-			var err := Index.write_edits(id, {}, {}, true)
-			if err != OK:
-				UIManager.toast("Não foi possível apagar as edições.", UIColors.RED)
-				return
-			WorldEditorBase.invalidate()
-			UIManager.toast("Edições apagadas. O atleta volta ao original.")
-			refresh(), "back"))
+			UIManager.confirm(I18n.t("Restaurar %s?") % f.display_name(), I18n.t("O perfil, os atributos e a aparência voltam aos valores de origem. Suas notas serão mantidas."), I18n.t("Restaurar"), _reset_record.bind(id)), "back"))
 	var career := Index.career_fighter(world(), row)
 	if career != null:
 		c.add_child(UIKit.section_header("Carreira aberta"))
@@ -449,6 +579,41 @@ func _edit_tab(c: VBoxContainer, base: GameWorld, f: Fighter, row: Dictionary, c
 		c.add_child(UIKit.button("Abrir ficha na carreira", "GhostButton", UIManager.push.bind("fighter", {"id":cid}), "user"))
 		c.add_child(UIKit.button("Editar nesta carreira", "GhostButton", UIManager.push.bind("career_editor", {"fighter":cid}), "tactics"))
 	_personal_fields(c, row, can_edit)
+
+
+func _reset_record(id: String) -> void:
+	if Index.write_edits(id, {}, {}, true) != OK:
+		UIManager.toast(I18n.t("Não foi possível apagar as edições."), UIColors.RED)
+		return
+	WorldEditorBase.invalidate()
+	UIManager.toast(I18n.t("Dados originais restaurados."))
+	refresh()
+
+
+func editor_back() -> bool:
+	if not _notes_dirty:
+		return false
+	UIManager.dialog(I18n.t("Nota pessoal pendente"), I18n.t("Salvar a nota e o apelido de busca antes de sair?"), [
+		{"text": I18n.t("Salvar e sair"), "style": "PrimaryButton", "cb": func():
+			if _save_notes():
+				UIManager.back()},
+		{"text": I18n.t("Continuar editando"), "style": "GhostButton"},
+		{"text": I18n.t("Descartar e sair"), "style": "DangerButton", "cb": UIManager.back}])
+	return true
+
+
+func _save_notes() -> bool:
+	if _note.length() > 280:
+		UIManager.toast(I18n.t("A nota deve ter até 280 caracteres."), UIColors.RED)
+		return false
+	var err := Index.write_personal(_notes_id, _alias, _note)
+	if err != OK:
+		UIManager.toast(I18n.t("Não foi possível salvar a ficha pessoal."), UIColors.RED)
+		return false
+	_notes_dirty = false
+	UIManager.toast(I18n.t("Ficha pessoal salva."), UIColors.GREEN)
+	refresh()
+	return true
 
 
 ## Apelido de busca e nota (só neste aparelho; não mudam o atleta).
@@ -459,15 +624,19 @@ func _personal_fields(c: VBoxContainer, row: Dictionary, can_edit: bool) -> void
 		c.add_child(UIKit.label("O arquivo pessoal não pôde ser lido. A cópia anterior não será sobrescrita.", "Body", true))
 		return
 	var local: Dictionary = _personal.get(row.id, {})
+	if not _notes_dirty or _notes_id != String(row.id):
+		_notes_id = String(row.id)
+		_alias = local.get("alias", "")
+		_note = local.get("note", "")
 	var alias := LineEdit.new()
-	alias.text = local.get("alias", "")
+	alias.text = _alias
 	alias.placeholder_text = "Apelido de busca"
 	alias.accessibility_name = "Apelido de busca"
 	alias.max_length = 60
 	alias.custom_minimum_size.y = 46
 	c.add_child(alias)
 	var note := TextEdit.new()
-	note.text = local.get("note", "")
+	note.text = _note
 	note.placeholder_text = "Nota pessoal (até 280 caracteres)"
 	note.accessibility_name = "Nota pessoal"
 	note.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
@@ -478,12 +647,21 @@ func _personal_fields(c: VBoxContainer, row: Dictionary, can_edit: bool) -> void
 	note.add_theme_color_override(&"font_color", UIColors.TEXT)
 	note.add_theme_color_override(&"font_placeholder_color", UIColors.MUTED)
 	note.add_theme_color_override(&"caret_color", UIColors.TEXT)
-	c.add_child(UIKit.button("Salvar na base pessoal", "GhostButton", func():
-		if note.text.length() > 280:
-			UIManager.toast("A nota deve ter até 280 caracteres.", UIColors.RED)
-			return
-		var err := Index.write_personal(row.id, alias.text, note.text)
-		UIManager.toast("Ficha pessoal salva." if err == OK else "Não foi possível salvar a ficha pessoal.", UIColors.GREEN if err == OK else UIColors.RED), "check"))
+	var meter := UIKit.label("", "Small")
+	meter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	c.add_child(meter)
+	var save := UIKit.button("Salvar na base pessoal", "GhostButton", _save_notes, "check")
+	c.add_child(save)
+	var update := func():
+		_note = note.text
+		_alias = alias.text
+		_notes_dirty = _note != local.get("note", "") or _alias != local.get("alias", "")
+		meter.text = "%d / 280" % _note.length()
+		meter.add_theme_color_override(&"font_color", UIColors.RED if _note.length() > 280 else UIColors.MUTED)
+		save.disabled = not _notes_dirty or _note.length() > 280
+	note.text_changed.connect(update)
+	alias.text_changed.connect(func(_text: String): update.call())
+	update.call()
 
 
 ## Quem está no índice mas não entra nas carreiras (ficha de referência da PFL e do ONE, por

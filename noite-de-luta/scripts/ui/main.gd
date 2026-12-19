@@ -1,5 +1,8 @@
 extends Control
 ## Raiz da interface: área segura, navegação e relayout coalescido fora do sinal de resize.
+const PCControls := preload("res://scripts/ui/pc_controls.gd")
+var desktop: PCControls
+
 const UfcArt := preload("res://scripts/ui/brand/ufc_art.gd")
 
 @onready var safe_area: MarginContainer = $SafeArea
@@ -22,6 +25,7 @@ var _was_dark := false
 ## Tela de noite à vista (luta, gala, abertura): fundo de arena e barras transparentes. Fora dela
 ## (menus, claros ou escuros) as barras são pretas e as bordas do sistema também.
 var _is_night := false
+var _desktop_scale := -1
 var _size_class := -1
 var _live := false
 var _lp_wanted := true
@@ -45,6 +49,9 @@ func _ready() -> void:
 		Engine.max_fps = 60
 	AppSettings.load_settings()
 	PerfPanel.sync(self)
+	if PCControls.enabled():
+		desktop = PCControls.new()
+		add_child(desktop)
 	_configure_window()
 	UILayout.viewport = get_viewport_rect().size
 	$Background.color = UIColors.BG
@@ -142,7 +149,7 @@ func _configure_window() -> bool:
 	var window := get_tree().root
 	if window.size.x <= 0 or window.size.y <= 0:
 		return false
-	var base := UILayout.base_size_for(window.size, UILayout.is_tablet())
+	var base := desktop.base_size() if desktop != null else UILayout.base_size_for(window.size, UILayout.is_tablet())
 	var factor: float = UILayout.device_scale()
 	var changed := false
 	if window.content_scale_size != base:
@@ -267,11 +274,14 @@ func _apply_layout() -> void:
 	var landscape := UILayout.is_landscape()
 	var first := _size_class < 0
 	var changed := sc != _size_class or landscape != _last_landscape
+	if desktop != null:
+		changed = changed or desktop.scale_index != _desktop_scale
+		_desktop_scale = desktop.scale_index
 	_size_class = sc
 	_last_landscape = landscape
 	if not changed:
 		return
-	var wide := sc != UILayout.COMPACT
+	var wide := sc != UILayout.COMPACT and desktop == null
 	var target: Node = middle if wide else $SafeArea/Layout
 	if bottom_nav.get_parent() != target:
 		bottom_nav.reparent(target, false)
@@ -370,6 +380,12 @@ func apply_chrome(screen: BaseScreen, can_go_back: bool) -> void:
 		UIColors.apply_colors(team.color1, team.color2)
 	else:
 		UIColors.apply_colors(null, null)
+	if desktop != null:
+		top_bar.hide()
+		bottom_nav.hide()
+		desktop.header.sync(screen, can_go_back)
+		desktop.restore_focus.call_deferred(screen)
+		return
 	top_bar.visible = screen.show_top
 	# Celular deitado: a altura é curta, a barra superior encolhe.
 	top_bar.custom_minimum_size.y = 72 if UILayout.is_landscape() and not UILayout.is_tablet() else 92
@@ -441,6 +457,8 @@ var _keys_nav := false
 
 ## Toque e clique não deixam foco em botão (o contorno de foco é só para teclado e controle).
 func _input(event: InputEvent) -> void:
+	if desktop != null and event is InputEventMouseButton and event.button_index != MOUSE_BUTTON_LEFT:
+		return
 	if event is InputEventKey or event is InputEventJoypadButton:
 		_keys_nav = true
 	elif event is InputEventMouseButton or event is InputEventScreenTouch:

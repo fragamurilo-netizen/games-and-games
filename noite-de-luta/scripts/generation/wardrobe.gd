@@ -41,6 +41,27 @@ static func block(cut: int, fem: bool) -> Vector4:
 	return shape
 
 
+## O escudo bordado no uniforme é o mesmo de frente e de perfil.
+## As linhas internas formam um pulso ou, no campeão, a coroa.
+static var BADGE := PackedVector2Array([
+	Vector2(-0.914, -0.79), Vector2(0.914, -0.79), Vector2(0.831, 0.247),
+	Vector2(0.594, 0.628), Vector2(0.0, 0.991), Vector2(-0.594, 0.628),
+	Vector2(-0.831, 0.247)])
+static var PULSE := PackedVector2Array([
+	Vector2(-0.678, 0), Vector2(-0.388, 0), Vector2(-0.154, -0.384),
+	Vector2(0.085, 0.357), Vector2(0.316, 0), Vector2(0.632, 0)])
+static var CROWN := PackedVector2Array([
+	Vector2(-0.52, -0.237), Vector2(-0.448, 0.147), Vector2(0.448, 0.147),
+	Vector2(0.52, -0.237), Vector2(0.22, -0.053), Vector2(0.0, -0.392),
+	Vector2(-0.22, -0.053), Vector2(-0.52, -0.237)])
+
+
+static func badge_ink(base: Color, champion: bool) -> Color:
+	if champion:
+		return Color("#F3C86F")
+	return Color("#0B1220") if base.get_luminance() > 0.57 else Color("#F3F5F7")
+
+
 static func lining(base: Color) -> Color:
 	return Color("#10121a").lerp(base,0.21)
 

@@ -18,7 +18,7 @@ const HEADLINES := ["Title", "Screen", "Section", "H2", "Display"]
 
 static func label(text: String, variation: String = "", wrap: bool = false) -> Label:
 	var l := Label.new()
-	l.text = text
+	l.text = I18n.in_world(text)
 	if variation != "":
 		l.theme_type_variation = variation
 		l.uppercase = variation in HEADLINES
@@ -74,10 +74,10 @@ const PLATE_BUTTONS := ["PrimaryButton", "InkButton"]
 
 static func button(text: String, variation: String = "", cb: Callable = Callable(), icon_name: String = "") -> Button:
 	var b := Button.new()
-	b.text = text
+	b.text = I18n.in_world(text)
 	if variation in PLATE_BUTTONS:
 		# Caixa alta no texto em português: a tradução tem as chaves em maiúsculas também.
-		b.text = text.to_upper()
+		b.text = b.text.to_upper()
 	if variation != "":
 		b.theme_type_variation = variation
 	# O primário é só o texto; nos outros o ícone anda junto do texto, à esquerda (ícone colado na
@@ -118,7 +118,7 @@ static func icon_button(icon_name: String, cb: Callable, tip: String = "") -> Bu
 static func chip(text: String, pressed: bool, group: ButtonGroup, cb: Callable) -> Button:
 	var b := Button.new()
 	b.theme_type_variation = "ChipButton"
-	b.text = text
+	b.text = I18n.in_world(text)
 	b.toggle_mode = true
 	b.button_group = group
 	b.button_pressed = pressed

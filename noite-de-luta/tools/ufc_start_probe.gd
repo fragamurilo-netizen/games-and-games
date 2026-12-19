@@ -1,6 +1,7 @@
 extends SceneTree
 ## godot --headless --path . --script res://tools/ufc_start_probe.gd
 
+const Opening := preload("res://scripts/systems/opening_ranks.gd")
 var failures := 0
 
 
@@ -18,7 +19,7 @@ func _audit(w: GameWorld, rankings: Dictionary, profiles: Dictionary) -> void:
 	var contracts := 0
 	for div: String in rankings:
 		var ids: Array = [w.champions[div]]
-		ids.append_array(w.rankings[div])
+		ids.append_array(Opening.ids(w, div))
 		var positions: Array = rankings[div]
 		for i in positions.size():
 			var f := w.fighter(int(ids[i]))
@@ -54,6 +55,11 @@ func _audit(w: GameWorld, rankings: Dictionary, profiles: Dictionary) -> void:
 		var bio: Dictionary = profiles[key]
 		var r := f.record
 		var line := "%d-%d-%d" % [r.w, r.l, r.d]
+		if Leagues.org_of(f) == "vfl":
+			var info: Dictionary = DataDB._load("res://data/world/perfis_ligas.json").atletas.get(key, {})
+			_check(info.get("liga") == "PFL" and bio.status == "inativo" and not Promotions.on_roster(w, f), "transferência " + key)
+			_check(info.has("cartel") and line == "%d-%d-%d" % info.cartel.slice(0, 3), "cartel da nova liga " + key)
+			continue
 		_check(bio.cartel == line, "%s %s ≠ %s" % [key, line, bio.cartel])
 		# Estreante sem luta no UFC ainda (3.43): sem "ultimas", a sequência vem da carreira de fora.
 		if not (bio.ultimas as Array).is_empty():
@@ -65,7 +71,7 @@ func _audit(w: GameWorld, rankings: Dictionary, profiles: Dictionary) -> void:
 			_check(Org.eligible(w, f) and Rankings.tier_of(w,f) == 2, "contratado fora da liga " + key)
 		if bio.status != "ativo":
 			_check(not Org.eligible(w, f), "inativo elegível no presidente " + key)
-	_check(top == 176 and checked.size() == profiles.size() and contracts == 664, "faltam fichas ou posições")
+	_check(top == 176 and checked.size() == profiles.size() and contracts == 685, "faltam fichas ou posições")
 	print("%s · %d fichas · %d posições · %d contratos nas %d categorias" % [w.role, checked.size(), top, contracts, rankings.size()])
 
 

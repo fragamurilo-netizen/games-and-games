@@ -60,7 +60,7 @@ static func parts(ident: Dictionary, champ: bool) -> Dictionary:
 		var c2: Color = ident.get("c2", panel)
 		panel = (c2 if c2.get_luminance() < c1.get_luminance() else c1).darkened(0.55)
 		accent = c1 if c1.get_luminance() > 0.12 else c2
-	if String(ident.get("key", "")) == "ufc":
+	if String(ident.get("key", "")) == "ufc" and not e.get("mirror", false):
 		var ufc := OrgMarks.ufc(true)
 		if ufc != null:
 			logo = ufc

@@ -19,7 +19,7 @@ static var _cache := {}
 ## Logo oficial para a identidade `ident` (ver Promotions.identity), ou null quando a organização
 ## não tem marca oficial no jogo. `white`: a versão branca.
 static func logo(ident: Dictionary, white: bool = false) -> Texture2D:
-	if String(ident.get("key", "")) != "ufc" or String(ident.get("logo", "")) != "UFC":
+	if MirrorWorld.active() or String(ident.get("key", "")) != "ufc" or String(ident.get("logo", "")) != "UFC":
 		return null
 	return ufc(white)
 
@@ -27,6 +27,8 @@ static func logo(ident: Dictionary, white: bool = false) -> Texture2D:
 static func ufc(white: bool = false) -> Texture2D:
 	if not Promotions.licensed():
 		return null
+	if MirrorWorld.active():
+		return MirrorMarks.texture("ufc", "branco" if white else "cor")
 	var path := _UFC_WHITE_PATH if white else _UFC_RED_PATH
 	if not _cache.has(path):
 		_cache[path] = load(path) if ResourceLoader.exists(path) else null
@@ -38,6 +40,8 @@ static func ufc(white: bool = false) -> Texture2D:
 static func ufc_font() -> Font:
 	if not Promotions.licensed():
 		return null
+	if MirrorWorld.active():
+		return RealOrgs.font(RealOrgs.of_name("AFC"))
 	if not _cache.has(_UFC_FONT_PATH):
 		var f: Font = null
 		if ResourceLoader.exists(_UFC_FONT_PATH):
@@ -55,6 +59,8 @@ static func ufc_font() -> Font:
 
 ## Fonte de títulos da organização `ident`: a do UFC licenciado ou `fallback`.
 static func title_font(ident: Dictionary, fallback: Font) -> Font:
+	if ident.get("mirror",false):
+		return RealOrgs.font(RealOrgs.of(ident))
 	if String(ident.get("key", "")) == "ufc" and String(ident.get("logo", "")) == "UFC":
 		var f := ufc_font()
 		if f != null:
@@ -66,6 +72,8 @@ static func title_font(ident: Dictionary, fallback: Font) -> Font:
 ## Nome da noite sem a sigla quando o logo já aparece do lado ("UFC 343" vira "343", "UFC Fight
 ## Night 263" vira "Fight Night 263"): com o logo e a sigla juntos, o UFC aparecia três vezes.
 static func short_event_name(ident: Dictionary, event_name: String) -> String:
+	if ident.get("mirror",false):
+		return event_name.trim_prefix(String(ident.get("logo", "")) + " ")
 	if logo(ident) != null and event_name.begins_with("UFC "):
 		return event_name.substr(4)
 	return event_name
@@ -88,6 +96,8 @@ static func draw_centered(ci: CanvasItem, tex: Texture2D, center: Vector2, h: fl
 ## Marcas das ligas do Mundo real. Não confundir um nome de ginásio escolhido pelo jogador
 ## com a identidade da liga, nem usar a marca no lugar das artes próprias da VFL e da Zenith.
 static func league(ident: Dictionary) -> String:
+	if MirrorWorld.active():
+		return ""
 	if ident.get("league") == "vfl" and ident.get("logo") == "PFL":
 		return "pfl"
 	if ident.get("league") == "zen" and ident.get("logo") == "ONE":
@@ -112,6 +122,8 @@ static func league_paths(code: String, ink: String, detail: String) -> String:
 
 
 static func league_texture(code: String, mono: bool = false, mat: bool = false) -> Texture2D:
+	if MirrorWorld.active() and code in ["pfl", "one"]:
+		return MirrorMarks.texture(code, "branco" if mono else ("cor" if mat else "escuro"))
 	var key := code + ("_white" if mono else ("_mat" if mat else "_metal"))
 	if _cache.has(key):
 		return _cache[key]

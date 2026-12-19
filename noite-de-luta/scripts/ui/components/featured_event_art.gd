@@ -1,6 +1,7 @@
 extends RefCounted
 ## Capas editoriais usadas pelo Início da Organização e pela agenda. Fotos são o fundo;
 ## nomes, cartéis, tipo de evento e situação vêm do estado da carreira.
+const MenuArt := preload("res://scripts/ui/components/menu_art.gd")
 const Type := preload("res://scripts/ui/event_type_kit.gd")
 const HOME := "res://assets/ui/eventos/confronto.jpg"
 const AGENDA := "res://assets/ui/eventos/agenda.jpg"
@@ -108,7 +109,10 @@ static func art(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Contro
 	st.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	st.custom_minimum_size.y = h
 	st.set_meta("event_id", ev.id)
-	_background(st, event_backdrop(w, ev))
+	var backdrop := event_backdrop(w, ev) if compact or ev.ppv else MenuArt.ARENA
+	_background(st, backdrop)
+	if backdrop == MenuArt.ARENA:
+		st.get_child(-1).modulate = Color(0.56, 0.57, 0.62)
 	var fa: Fighter = w.fighter(main.a) if main != null else null
 	var fb: Fighter = w.fighter(main.b) if main != null else null
 	if fa != null and fb != null:
@@ -124,7 +128,8 @@ static func art(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Contro
 	body.offset_top = 42
 	body.offset_bottom = -12
 	var numbered := ev.ppv
-	body.add_child(_label(ev.name, "headline", 23 if compact else 30, 16, Color("#F0D58F") if numbered else Color.WHITE))
+	var title := RealOrgs.title_of(w, ev, false)
+	body.add_child(_label(title, "headline", 23 if compact else 30, 16, Color("#F0D58F") if numbered else Color.WHITE))
 	if fa != null and fb != null:
 		if compact:
 			var row := UIKit.hbox(5)
@@ -138,17 +143,26 @@ static func art(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Contro
 			body.add_child(row)
 			body.add_child(_label("%s  ·  %s" % [fa.record_text(), fb.record_text()], "number", 18, 15, Color("#D8DDE5")))
 		else:
-			body.add_child(_label(fa.short_name(), "headline", 54, 22, Color.WHITE))
-			body.add_child(_label("VS", "headline", 20, 16, Color("#D8DDE5")))
-			body.add_child(_label(fb.short_name(), "headline", 54, 22, Color.WHITE))
+			for fighter: Fighter in [fa, fb]:
+				if fighter == fb:
+					body.add_child(_label("VS", "headline", 20, 16, Color("#D8DDE5")))
+				var face_name := _label(fighter.short_name(), "headline", 54, 22, Color.WHITE)
+				# O nome de cartaz encolhe antes de alcançar os olhos dos atletas.
+				var band := UIKit.hbox(0)
+				band.add_child(UIKit.spacer())
+				face_name.size_flags_stretch_ratio = 2.4
+				band.add_child(face_name)
+				band.add_child(UIKit.spacer())
+				body.add_child(band)
 			var corners := UIKit.hbox(0)
-			corners.add_child(_label(I18n.t("Canto vermelho"), "body", 18, 14, Color("#FFC4C4")))
-			corners.add_child(_label(I18n.t("Canto azul"), "body", 18, 14, Color("#C3E4FF")))
+			corners.add_child(_label(I18n.t("Canto vermelho") + "  ·  " + fa.record_text(), "body", 18, 14, Color("#FFC4C4")))
+			corners.add_child(_label(I18n.t("Canto azul") + "  ·  " + fb.record_text(), "body", 18, 14, Color("#C3E4FF")))
 			body.add_child(corners)
 	else:
 		body.add_child(_label(I18n.t("Sem luta principal"), "headline", 34, 17, Color.WHITE))
 	if not compact:
-		body.add_child(_label("%s  ·  %s" % [UIKit.date_dots(ev.week), ev.city], "number", 21, 16, Color("#E7EAF0")))
+		var place := "" if ev.city.is_empty() or title.contains(ev.city) else "  ·  " + ev.city
+		body.add_child(_label(UIKit.date_dots(ev.week) + place, "number", 21, 16, Color("#E7EAF0")))
 	st.add_child(body)
 	if header != null:
 		header.mouse_filter = Control.MOUSE_FILTER_IGNORE

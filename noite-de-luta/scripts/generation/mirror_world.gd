@@ -1,0 +1,251 @@
+class_name MirrorWorld
+extends RefCounted
+## A carreira espelhada nasce do mesmo recorte esportivo. Os nomes são
+## persistidos nos objetos do save, sem alterar o catálogo compartilhado.
+static var pending := false
+static var _on := false
+static var _building := false
+const BOOK := "res://data/world/espelho.json"
+static var _book := {}
+static var _people := {}
+static var _reverse := {}
+static var _phrases := {}
+static var _width := {}
+static var _last := {}
+static var _words: RegEx
+
+
+static func active() -> bool:
+	return _on
+
+
+static func ready() -> bool:
+	return _on and not _building
+
+
+static func is_mirror(w: GameWorld) -> bool:
+	return w != null and int(w.event_counters.get("_mirror", 0)) == 1
+
+
+## O dicionário é compartilhado, somente para leitura. Não se faz uma cópia do
+## catálogo esportivo e nenhuma substituição altera os dados do Mundo Real.
+static func _load() -> void:
+	if not _book.is_empty():
+		return
+	_words = RegEx.create_from_string("[\\p{L}\\p{N}]+(?:['’-][\\p{L}\\p{N}]+)*")
+	_book = DataDB._load(BOOK)
+	_people = _book.pessoas
+	for src: String in _people:
+		var target := String(_people[src])
+		if not _reverse.has(target):
+			_reverse[target] = src
+		_index(src, target)
+		var last := src.rsplit(" ", true, 1)[-1]
+		if last.length() >= 3 and not _last.has(last):
+			_last[last] = target.rsplit(" ", true, 1)[-1]
+	for src: String in _book.academias:
+		_index(src, String(_book.academias[src]))
+	for target: String in _book.homonimos.values():
+		_reverse[target] = "Magomed Magomedov"
+
+
+## Busca por sequências completas de palavras. Não percorrer 13 mil nomes a
+## cada notícia nem trocar parte de outro sobrenome que tenha o mesmo início.
+static func _index(src: String, target: String) -> void:
+	_phrases[src.to_lower()] = target
+	var start := src.get_slice(" ", 0).to_lower().trim_suffix(".")
+	_width[start] = maxi(int(_width.get(start, 0)), src.count(" ") + 1)
+
+
+static func athlete(full_name: String) -> String:
+	_load()
+	var name := full_name.strip_edges()
+	if _people.has(name):
+		return String(_people[name])
+	if _reverse.has(name):
+		return name
+	return String(_phrases.get(name.to_lower(), name))
+
+
+static func original(full_name: String) -> String:
+	_load()
+	return String(_reverse.get(full_name.strip_edges(), full_name))
+
+
+static func nickname_of(alias: String) -> String:
+	_load()
+	return String(_book.apelidos.get(alias, ""))
+
+
+static func gym(real_name: String) -> String:
+	_load()
+	return String(_book.academias.get(real_name, real_name))
+
+
+static func mask(text: String) -> String:
+	if text.is_empty():
+		return ""
+	_load()
+	if _reverse.has(text):
+		return text
+	var changed := MirrorBrands.mask(text)
+	var exact := changed.to_lower()
+	if _phrases.has(exact):
+		return String(_phrases[exact])
+	var words := _words.search_all(changed)
+	var offset := 0
+	var index := 0
+	var parts := PackedStringArray()
+	# Ao processar uma segunda vez um card já espelhado, não trocar o
+	# sobrenome de uma pessoa fictícia por coincidência com outro atleta.
+	var pair := (" vs" in exact or " x " in exact or " × " in exact) and changed != text
+	while index < words.size():
+		var part: RegExMatch = words[index]
+		var token := part.get_string()
+		var width := mini(int(_width.get(token.to_lower(), 0)), words.size() - index)
+		var replacement := ""
+		var end := part.get_end()
+		while width > 0:
+			end = words[index + width - 1].get_end()
+			var key := exact.substr(part.get_start(), end - part.get_start())
+			if _phrases.has(key):
+				replacement = String(_phrases[key])
+				break
+			if _phrases.has(key + "."):
+				replacement = String(_phrases[key + "."])
+				if changed.substr(end, 1) == ".":
+					end += 1
+				break
+			width -= 1
+		if replacement == "" and pair and _last.has(token):
+			replacement = String(_last[token])
+		if replacement != "":
+			parts.append(changed.substr(offset, part.get_start() - offset))
+			parts.append(replacement)
+			offset = end
+		index += maxi(1, width)
+	return changed if offset == 0 else "".join(parts) + changed.substr(offset)
+
+
+static func activate(on: bool, building := false) -> void:
+	_on = on
+	_building = on and building
+	if on:
+		_load()
+
+
+## Os dados esportivos, os IDs e o estado do gerador são os mesmos da entrada
+## real. A transformação é feita uma única vez, após campeões, vínculos,
+## rankings e confrontos terem sido resolvidos pelos IDs e nomes de origem.
+static func finish(w: GameWorld) -> void:
+	if not is_mirror(w) or not _building:
+		return
+	var ids := {}
+	for value: Variant in w.lore.get("ids", {}).values():
+		ids[int(value)] = true
+	var used := {}
+	for f: Fighter in w.fighters.values():
+		if not RealWorld.is_real_fighter(f) and not ids.has(f.id):
+			continue
+		var source := (f.first + " " + f.last).strip_edges()
+		var key := String(f.vida.get("chave_ligas", ""))
+		var name := String(_book.homonimos.get(key, athlete(source)))
+		name = _distinct(name, used)
+		f.vida["espelho"] = 1
+		f.vida.erase("portrait_key")
+		f.first = name.get_slice(" ", 0)
+		f.last = name.substr(f.first.length() + 1)
+		f.family_first = false
+		# Não reutilizar recortes, retratos ou o molde de rosto da pessoa real.
+		# Preservar só constituição física, cultura e sexo para o desenhista.
+		var fresh := {"semente":hash(["espelho", name])}
+		for k: String in ["wt","ms","bf","tr","cu","fem","sk"]:
+			if f.look.has(k):
+				fresh[k] = f.look[k]
+		f.look = fresh
+		f.look0 = {}
+		VisualIdentity.sync(f)
+		var r := RandomNumberGenerator.new()
+		r.seed = hash([name, "estilo"])
+		FighterGenerator._grooming(f, r, String(f.look.get("cu", "en")))
+		f.nickname = _nickname(f, name)
+	for f: Fighter in w.fighters.values():
+		# Um gerado aleatório nunca deve ocupar o nome reservado de um campeão.
+		if not f.vida.has("espelho"):
+			avoid_namesake(f, used)
+			used[f.display_name().strip_edges()] = true
+		_text_fields(f.history)
+		_text_fields(f.marks)
+		_text_fields(f.past_teams)
+	for t: Team in w.teams.values():
+		var dest := gym(t.name)
+		if dest != t.name:
+			t.name = dest
+			t.short = WorldGenerator.short_of(dest)
+			var crest := IdentityGen.crest_of(t)
+			t.crest_shape = int(crest[0])
+			t.crest_pattern = int(crest[1])
+			t.logo_style = absi(hash(dest + "logo")) % GymLogo.STYLES.size()
+	for match_row: Array in w.league_past:
+		for slot in [5, 6]:
+			if match_row.size() > slot and match_row[slot] != "":
+				match_row[slot] = athlete(String(match_row[slot]))
+	for ev: FightEvent in w.events.values():
+		ev.name = mask(ev.name)
+	for rows: Variant in [w.news, w.hall, w.title_history, w.awards, w.leagues, w.records, w.inbox, w.offers]:
+		_text_fields(rows)
+	_building = false
+
+
+static func _text_fields(value: Variant) -> void:
+	if value is Array:
+		for item: Variant in value:
+			_text_fields(item)
+	elif value is Dictionary:
+		for key: Variant in value:
+			var item: Variant = value[key]
+			if item is Dictionary or item is Array:
+				_text_fields(item)
+			elif item is String and key in ["name", "n", "event", "opp_name", "text", "how", "fim", "reason", "title", "body", "label"]:
+				value[key] = mask(item)
+
+
+## Não gastar outra retirada da sequência da simulação para resolver uma
+## coincidência entre a nova safra e uma identidade reservada do arquivo.
+static func avoid_namesake(f: Fighter, used: Dictionary = {}) -> void:
+	var display := f.display_name().strip_edges()
+	var i := 0
+	while used.has(display) or _people.has(display) or _reverse.has(display):
+		f.last += " " + _middle(f.id + i)
+		display = f.display_name().strip_edges()
+		i += 1
+
+
+static func _middle(id: int) -> String:
+	const SECOND := ["Lima","Rios","Neves","Vega","Melo","Lopes","Ramos","Rosa","Neri","Costa","Lira","Cruz"]
+	return SECOND[absi(id) % SECOND.size()]
+
+
+static func _distinct(name: String, used: Dictionary) -> String:
+	var result := name
+	var i := 0
+	while used.has(result):
+		result += " " + _middle(hash(name) + i)
+		i += 1
+	used[result] = true
+	return result
+
+
+static func _nickname(f: Fighter, name: String) -> String:
+	if _book.apelidos.has(name):
+		return String(_book.apelidos[name])
+	if f.nickname.is_empty():
+		return ""
+	var lang := FighterGenerator._lang_of(String(f.look.get("cu", "en")))
+	var pool: Dictionary = DataDB.mma().get("nick_f" if f.is_female() else "nicknames", {})
+	var choices: Array = pool.get(lang, pool.get("en", []))
+	for i in choices.size():
+		var label := String(choices[(absi(hash(name)) + i) % choices.size()])
+		if label.to_lower() != f.nickname.to_lower():
+			return label
+	return ""

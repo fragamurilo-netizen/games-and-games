@@ -1,6 +1,7 @@
 extends BaseScreen
 ## Pesquisa esportiva. Nenhuma foto baixada entra no gerador ou no histórico.
 const Catalog := preload("res://scripts/generation/scout_catalog.gd")
+const ArchiveRoutes := preload("res://scripts/ui/components/archive_routes.gd")
 const Fetcher := preload("res://scripts/generation/record_fetcher.gd")
 const Edit := preload("res://scripts/systems/career_edit.gd")
 const Preview := preload("res://scripts/ui/components/athlete_preview.gd")
@@ -77,7 +78,7 @@ func _go() -> void:
 func _library(c: VBoxContainer) -> void:
 	c.add_child(UIKit.section_header("%s fichas" % Fmt.thousands(Catalog.size())))
 	_form = LineEdit.new()
-	_form.placeholder_text = "Nome, apelido ou link do UFCStats"
+	_form.placeholder_text = "Nome" if MirrorWorld.ready() else "Nome, apelido ou link do UFCStats"
 	_form.clear_button_enabled = true
 	_form.custom_minimum_size.y = 82
 	_form.max_length = 192
@@ -105,6 +106,7 @@ func _library(c: VBoxContainer) -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.disabled = _busy
 		actions.add_child(b)
+	actions.visible = not MirrorWorld.ready()
 	c.add_child(actions)
 	_results = UIKit.vbox(12)
 	c.add_child(_results)
@@ -123,7 +125,7 @@ func _list() -> void:
 	var local := Catalog.find(_query, _page + 1)
 	var hits := _online if not _online.is_empty() else local
 	if hits.is_empty():
-		_results.add_child(UIKit.label("Sem resultado local. Confira a grafia ou busque online.", "Body", true))
+		_results.add_child(UIKit.label("Sem resultados." if MirrorWorld.ready() else "Sem resultado local. Confira a grafia ou busque online.", "Body", true))
 		return
 	_results.add_child(UIKit.label("UFCStats · internet" if not _online.is_empty() else "Elenco e arquivo local", "Muted"))
 	var cards := []
@@ -278,6 +280,8 @@ func _details(c: VBoxContainer) -> void:
 	c.add_child(UIKit.card_panel(hero))
 	var actions := UIKit.hbox(8)
 	for item: Array in [["Buscar", _another], ["Atualizar", _update_record], ["Fotos", _gallery]]:
+		if MirrorWorld.ready() and item[1] != _another:
+			continue
 		var b := UIKit.button(item[0], "GhostButton", item[1])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		actions.add_child(b)
@@ -293,12 +297,14 @@ func _details(c: VBoxContainer) -> void:
 		"history": _history(c)
 		_: _style(c)
 	var source: String = {"mirror":"UFCStats · espelho Greco1899", "ufcstats":"UFCStats · site"}.get(_row.get("source", ""), "UFCStats · arquivo no aparelho" if _row.has("recent") else "Elenco no aparelho")
+	if MirrorWorld.ready():
+		source = "Elenco e arquivo local"
 	if _row.get("local_history", false):
 		source += " · histórico local"
 	if _row.has("last"):
 		source += "  /  " + _date(_row.last)
 	c.add_child(UIKit.label(source, "Small", true))
-	if _row.get("id", "") != "":
+	if not MirrorWorld.ready() and _row.get("id", "") != "":
 		c.add_child(UIKit.label("ID   " + str(_row.id), "Small", true))
 	if _row.get("ambiguous", false):
 		c.add_child(UIKit.label("Nome compartilhado. Resultados sem identificação segura ficam de fora.", "Small", true))
@@ -398,7 +404,9 @@ func _history(c: VBoxContainer) -> void:
 			b.add_child(UIKit.label("Golpes  %d × %d     Quedas  %d × %d" % [v.sig, v.opp_sig, v.td, v.opp_td], "Body", true))
 		if v.get("detail","") != "":
 			b.add_child(UIKit.label(v.detail, "Small", true))
-		c.add_child(UIKit.card_panel(b))
+		var tap := UIKit.tap_row(b, ArchiveRoutes.from_scout.bind(String(_row.get("id", "")), String(_row.name), r), "Card")
+		tap.find_child("Tap", true, false).accessibility_name = String(r[2])
+		c.add_child(tap)
 	if _history_limit < recent.size():
 		c.add_child(UIKit.button("Ver mais lutas", "GhostButton", func():
 			_history_limit += 12

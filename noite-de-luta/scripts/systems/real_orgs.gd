@@ -37,7 +37,9 @@ static func active() -> bool:
 static func of_name(name: String) -> Dictionary:
 	if not active() or name == "":
 		return {}
-	return ((doc().get("orgs", {}) as Dictionary).get(name, {}) as Dictionary)
+	var original := MirrorBrands.real_name(name) if MirrorWorld.active() else name
+	var source: Dictionary = (doc().get("orgs", {}) as Dictionary).get(original, {})
+	return MirrorBrands.sheet(source) if MirrorWorld.active() else source
 
 
 ## Nome da organização pelo código do elenco (vida.liga_real): o campo "elenco" da ficha ou, sem
@@ -49,7 +51,7 @@ static func name_of_roster(code: String) -> String:
 	for nm: String in orgs:
 		var e: Dictionary = orgs[nm]
 		if String(e.get("elenco", e.get("id", ""))) == code:
-			return nm
+			return MirrorBrands.name_of(nm) if MirrorWorld.active() else nm
 	return ""
 
 
@@ -79,7 +81,7 @@ static func color(e: Dictionary, k: String, fallback: Color = Color.BLACK) -> Co
 
 ## As cores da casa na identidade: c1 = destaque do site, c2 = o painel escuro. O UFC não muda.
 static func dress(ident: Dictionary) -> Dictionary:
-	if ident.is_empty() or String(ident.get("key", "")) == "ufc":
+	if ident.is_empty() or (ident.get("key") == "ufc" and not MirrorWorld.active()):
 		return ident
 	var e := of(ident)
 	if e.is_empty():
@@ -87,6 +89,10 @@ static func dress(ident: Dictionary) -> Dictionary:
 	ident["c1"] = color(e, "destaque", ident.get("c1", Color.RED))
 	ident["c2"] = color(e, "painel", ident.get("c2", Color.BLACK))
 	ident["real"] = String(e.get("id", ""))
+	if e.get("mirror", false):
+		ident["name"] = e.alias
+		ident["logo"] = e.sigla
+		ident["mirror"] = true
 	if ident.has("mark"):
 		ident["mark"] = mark_dict(e, ident["mark"])
 	return ident
@@ -95,6 +101,8 @@ static func dress(ident: Dictionary) -> Dictionary:
 ## Marca desenhada (PromoMarks) das promoções reais que ainda não têm logo: palavra nas cores
 ## do site, sem o símbolo inventado.
 static func mark_dict(e: Dictionary, mk: Dictionary) -> Dictionary:
+	if e.get("mirror", false):
+		return MirrorMarks.mark(e.id)
 	var out := mk.duplicate()
 	out["f"] = "palavra"
 	out["c1"] = color(e, "painel").to_html(false)
@@ -148,6 +156,8 @@ static func font(e: Dictionary) -> Font:
 # --- Logos ------------------------------------------------------------------------------------
 
 static func has_logo(e: Dictionary) -> bool:
+	if e.get("mirror", false):
+		return MirrorBrands.BRANDS.has(e.id)
 	return String(e.get("logo", "")) != "" and ResourceLoader.exists(LOGO_DIR + String(e["logo"]) + ".png")
 
 
@@ -156,6 +166,8 @@ static func has_logo(e: Dictionary) -> bool:
 static func logo(e: Dictionary, variant: String = "cor") -> Texture2D:
 	if not has_logo(e):
 		return null
+	if e.get("mirror", false):
+		return MirrorMarks.texture(e.id, variant)
 	var base := LOGO_DIR + String(e["logo"])
 	var path := base + ".png"
 	match variant:
@@ -231,16 +243,177 @@ static func hashtag(e: Dictionary, ev_name: String) -> String:
 	return fmt.format({"n": digits, "n3": digits.pad_zeros(3)}) if fmt != "" and digits != "" else ""
 
 
-## O nome da noite para a tela (Mundo real) a partir de uma noite qualquer.
-static func title_of(w: GameWorld, ev: FightEvent) -> String:
-	if ev == null or not active():
-		return ev.name if ev != null else ""
-	var e := of(Promotions.identity(w, ev))
-	return event_title(e, ev.name, ev.city) if not e.is_empty() else ev.name
+## O nome interno continua estável para a numeração, a busca e os saves antigos.
+## A chamada acompanha a principal oficial, inclusive se o presidente trocar o card.
+static func main_line(w: GameWorld, ev: FightEvent) -> String:
+	for b: Bout in Card.bouts(w, ev):
+		if not b.main_event or b.status not in ["marcada", "feita"]:
+			continue
+		var a := w.fighter(b.a)
+		var z := w.fighter(b.b)
+		if a == null or z == null:
+			return ""
+		var names := [a.short_name(), z.short_name()]
+		if names[0] == names[1]:
+			names = [a.display_name(), z.display_name()]
+		var number := 1
+		for h: Dictionary in a.history:
+			if int(h.get("opp", -1)) == z.id and int(h.get("week", ev.week)) < ev.week and h.get("method") != "SR":
+				number += 1
+		var line := "%s vs %s" % names + (" %d" % number if number > 1 else "")
+		# Depois da criação, o próprio atleta já usa o sobrenome do espelho.
+		return MirrorWorld.mask(line) if MirrorWorld.is_mirror(w) and not MirrorWorld.ready() else line
+	return ""
+
+
+## Nos cartazes que já têm os dois nomes em destaque, exibe apenas a série.
+static func title_of(w: GameWorld, ev: FightEvent, with_main := true) -> String:
+	var title := _title_of(w, ev, with_main)
+	if not MirrorWorld.is_mirror(w):
+		return title
+	# Os registros antigos podem incluir os atletas no nome salvo. No calendário
+	# vivo, main_line já leu os atletas do mundo e só a marca precisa de tradução.
+	if ev != null and ev.week >= 0 and MirrorWorld.ready():
+		return MirrorBrands.mask(title)
+	return MirrorWorld.mask(title)
+
+
+static func _title_of(w: GameWorld, ev: FightEvent, with_main: bool) -> String:
+	if ev == null:
+		return ""
+	if w == null or ev.week < 0:
+		return ev.name
+	var series := MirrorBrands.unmask(ev.name) if MirrorWorld.is_mirror(w) else ev.name
+	var ufc := ev.tier == 2 and series.begins_with("UFC ") and Promotions.org_key(w, ev) == "ufc"
+	if not ufc and not active():
+		return ev.name
+	var e := {} if ufc else of(Promotions.identity(w, ev))
+	if not ufc and (e.is_empty() or e.get("historica", false)):
+		return ev.name
+	var id := "ufc" if ufc else String(e.get("id", ""))
+	var digits := ev.name.substr(ev.name.rstrip("0123456789").length())
+	if digits.is_empty():
+		return ev.name
+	var base := event_title(e, ev.name, ev.city)
+	var main := main_line(w, ev) if with_main else ""
+	match id:
+		"ufc":
+			if series.begins_with("UFC Fight Night "):
+				if main != "":
+					return "UFC Fight Night: " + main
+				return "UFC Fight Night" if ev.city == "" else "UFC Fight Night · " + ev.city
+		"pfl":
+			var phase := Leagues.stage_of(ev)
+			var city := "PFL " + ev.city if ev.city != "" else "PFL"
+			if phase != "" and series.contains("World Tournament"):
+				var leg := "Finais" if phase == "f" else String(Leagues.STAGE_NAMES[phase])
+				var cup := "World Cup" if MirrorWorld.is_mirror(w) else "World Tournament"
+				return "%s · %s %d · %s" % [city, cup, int(GameWorld.date_of(ev.week).year), I18n.t(leg)]
+			var tour := series.rstrip("0123456789 ").strip_edges()
+			base = tour + " · " + ev.city if tour in ["PFL MENA", "PFL Africa"] else city
+		"one":
+			# A série mensal e as edições numeradas possuem contadores distintos.
+			base = ev.name
+		"oktagon":
+			if main == "" and ev.city != "":
+				return base + ": " + ev.city
+		"lfa", "lux":
+			return base + (" – " + ev.city if ev.city != "" else "")
+		"eternal":
+			return ("Coral Fight" if MirrorWorld.is_mirror(w) else "Eternal") + " %s" % digits + (": " + ev.city if ev.city != "" else "")
+		"unified":
+			base = "Unified MMA " + digits
+		"fmd":
+			base = ("Lotus Circuit " if MirrorWorld.is_mirror(w) else "FMD") + digits
+		"cw", "deep", "rizin", "roadfc", "jungle", "efc", "brave", "shooto", "thunder", "superior", "clanwars", "welovemma", "hex", "uaew", "uwc":
+			return base.trim_suffix(": ")
+	return base + (": " + main if main != "" else "")
+
+
+## O vínculo regional é uma preferência esportiva. Contratos exclusivos têm precedência.
+static func roster_code(w: GameWorld, f: Fighter) -> String:
+	if f == null or f.retired or not f.is_pro() or Rival.signed(f):
+		return ""
+	if Promotions.on_roster(w, f):
+		return "ufc"
+	match Leagues.org_of(f):
+		"zen": return "one"
+		"vfl": return "pfl"
+	var org := String(f.vida.get("liga_real", ""))
+	return "" if org in ["one", "pfl", "ufc"] else org
+
+
+static func host_code(ev: FightEvent) -> String:
+	if ev == null or ev.kind != "" or ev.tier >= 2 or not active():
+		return ""
+	var e := of_name(Promotions._series(ev))
+	return String(e.get("elenco", e.get("id", "")))
+
+
+## As casas regionais usam uma chave própria no livro de cinturões do save.
+## Mantém isolados os títulos do UFC, das ligas e dos circuitos continentais.
+const BELT_PREFIX := "regional/"
+
+
+static func belt_key(code: String, div: String) -> String:
+	var confed := String({"cw":"UEFA", "lfa":"CONCACAF", "jungle":"CONMEBOL", "efc":"CAF", "brave":"AFC", "eternal":"OFC"}.get(code, BELT_PREFIX + code))
+	return Promotions.cont_key(confed, div)
+
+
+static func champion(w: GameWorld, code: String, div: String) -> Fighter:
+	var f := w.fighter(int(w.cont_belts.get(belt_key(code, div), -1)))
+	return f if f != null and f.division == div and roster_code(w, f) == code else null
+
+
+## Quando duas fichas da casa se encontram, a defesa do campeão tem
+## prioridade. Uma vaga só abre disputa entre profissionais experientes.
+static func regional_belt(w: GameWorld, ev: FightEvent, a: Fighter, b: Fighter) -> String:
+	if ev.tier != 0 or not w.event_counters.has("_circuitos_reais") or a.division != b.division:
+		return ""
+	var code := host_code(ev)
+	if code.is_empty() or not belt_key(code, a.division).begins_with(BELT_PREFIX):
+		return ""
+	if roster_code(w, a) != code or roster_code(w, b) != code:
+		return ""
+	var champ := champion(w, code, a.division)
+	if champ != null:
+		return BELT_PREFIX + code if champ == a or champ == b else ""
+	if mini(int(a.record.w), int(b.record.w)) < 5 or mini(a.streak, b.streak) < 0:
+		return ""
+	for event: FightEvent in w.events.values():
+		if event.done or event.tier != 0 or event.week < w.week or host_code(event) != code:
+			continue
+		for bout: Bout in Card.bouts(w, event):
+			if bout.division == a.division and bout.belt == BELT_PREFIX + code and bout.status == "marcada":
+				return ""
+	return BELT_PREFIX + code
+
+
+## Um desafiante acima do peso não leva o título. O campeão nessa situação
+## perde a posse na balança, mesmo se vencer ou terminar empatado.
+static func settle_belt(w: GameWorld, b: Bout, winner: int) -> void:
+	var key := Promotions.cont_key(b.belt, b.division)
+	var previous := int(w.cont_belts.get(key, -1))
+	var missed: Array = b.weigh.get("missed", [])
+	if previous in missed:
+		w.cont_belts.erase(key)
+	if winner < 0 or winner in missed or not b.has(winner) or b.result.get("method") == "SR" or b.result.get("overturned", false):
+		return
+	var f := w.fighter(winner)
+	var code := b.belt.trim_prefix(BELT_PREFIX)
+	if f == null or roster_code(w, f) != code:
+		return
+	w.cont_belts[key] = winner
+	var rival := w.fighter(b.other(winner))
+	var text := "%s %s o cinturão do %s (%s)." % [f.display_name(), "defende" if previous == winner else "conquista",
+		name_of_roster(code), Matchmaker.division_name(b.division, true)]
+	w.add_news("cinturao", text, [winner, b.other(winner)], w.is_user_fighter(f) or (rival != null and w.is_user_fighter(rival)))
 
 
 ## A próxima noite numerada de uma organização (0: a numeração do jogo).
 static func number_of(name: String) -> int:
+	if MirrorWorld.active():
+		name = MirrorBrands.real_name(name)
 	return int(((doc().get("orgs", {}) as Dictionary).get(name, {}) as Dictionary).get("numero", 0))
 
 
@@ -248,6 +421,8 @@ static func number_of(name: String) -> int:
 ## Onde a organização real monta a noite: sorteio próprio pelos pesos de `cidades` (as cidades
 ## das noites de 2025/2026), para o sorteio do mundo andar igual. Vazio: a cidade do jogo.
 static func pick_city(name: String, seed_v: int) -> Array:
+	if MirrorWorld.active():
+		name = MirrorBrands.real_name(name)
 	var list: Array = ((doc().get("orgs", {}) as Dictionary).get(name, {}) as Dictionary).get("cidades", [])
 	if list.is_empty():
 		return []

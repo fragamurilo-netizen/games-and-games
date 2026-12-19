@@ -16,6 +16,12 @@ func refresh() -> void:
 	var c := reset()
 	if world() != null:
 		c.add_child(UIKit.menu_group([UIKit.menu_row("tactics", I18n.t("Editor de carreira"), I18n.t("Atletas, equipes e valores"), func(): UIManager.push("career_editor"))]))
+	var pc: Node = UIManager.main.get("desktop") if UIManager.main != null else null
+	if pc != null:
+		c.add_child(UIKit.section_header(I18n.t("Computador")))
+		var computer := UIKit.card()
+		pc.add_options(computer)
+		c.add_child(UIKit.card_panel(computer))
 	c.add_child(UIKit.section_header("Idioma"))
 	var langs := GridContainer.new()
 	langs.columns = 2
@@ -63,10 +69,11 @@ func refresh() -> void:
 			AppSettings.music_volume = int(k)
 			AppSettings.save_settings()
 			Sfx.apply_volumes()))
-	sound.add_child(_toggle("Vibração", AppSettings.vibration, func(on: bool):
-		AppSettings.vibration = on
-		if on:
-			Sfx.vibrate(30)))
+	if pc == null:
+		sound.add_child(_toggle("Vibração", AppSettings.vibration, func(on: bool):
+			AppSettings.vibration = on
+			if on:
+				Sfx.vibrate(30)))
 	c.add_child(UIKit.card_panel(sound))
 
 	c.add_child(UIKit.section_header("Luta ao vivo"))
@@ -86,6 +93,17 @@ func refresh() -> void:
 		AppSettings.fight_view = k
 		AppSettings.save_settings()))
 	fight.add_child(UIKit.label("Você também pode trocar de vista durante a luta.", "Meta", true))
+	fight.add_child(UIKit.label("Qualidade da luta em 2D e 3D", "H3"))
+	var quality := OptionButton.new()
+	quality.custom_minimum_size.y = 68
+	for value: String in ["Automática", "Desempenho", "Equilibrado", "Alto", "Ultra"]:
+		quality.add_item(I18n.t(value))
+	quality.select(AppSettings.fight_quality + 1)
+	quality.item_selected.connect(func(index: int):
+		AppSettings.fight_quality = index - 1
+		AppSettings.save_settings())
+	fight.add_child(quality)
+	fight.add_child(UIKit.label("Vale a partir da próxima luta. Em caso de travamentos ou aquecimento, escolha Desempenho.", "Meta", true))
 	fight.add_child(UIKit.label(I18n.t("Ferimentos na transmissão"), "Muted"))
 	fight.add_child(UIKit.segment([["0", I18n.t("Normal")], ["1", I18n.t("Reduzido")], ["2", I18n.t("Desligado")]], str(AppSettings.injuries), func(k: String):
 		AppSettings.injuries = int(k)
@@ -98,7 +116,7 @@ func refresh() -> void:
 	screen.add_child(UIKit.label("Aparência", "H3"))
 	var looks: Array = [["claro", I18n.t("Claro")], ["escuro", I18n.t("Escuro")]]
 	if DisplayServer.is_dark_mode_supported():
-		looks.append(["auto", I18n.t("Do celular")])
+		looks.append(["auto", I18n.t("Do sistema") if pc != null else I18n.t("Do celular")])
 	screen.add_child(UIKit.segment(looks, AppSettings.appearance, func(k: String):
 		if k == AppSettings.appearance:
 			return
@@ -107,7 +125,9 @@ func refresh() -> void:
 		AppSettings.save_settings()
 		if AppSettings.dark_ui() != was:
 			UIManager.restyle.call_deferred()))
-	screen.add_child(_toggle("Sem bonecos 2D", AppSettings.no_rigs, func(on: bool): AppSettings.no_rigs = on))
+	if not MirrorWorld.is_mirror(world()):
+		screen.add_child(preload("res://scripts/ui/components/cover_library.gd").new())
+	screen.add_child(_toggle("Só texto nas lutas", AppSettings.no_rigs, func(on: bool): AppSettings.no_rigs = on))
 	screen.add_child(UIKit.label("Menus ficam no retrato ou na foto. A luta corre só em texto, sem montar o palco.", "Meta", true))
 	screen.add_child(_toggle("Menos animação", AppSettings.reduce_motion, func(on: bool): AppSettings.reduce_motion = on))
 	screen.add_child(UIKit.label("Encurta as transições entre as telas e pula a abertura do jogo.", "Meta", true))
@@ -119,20 +139,24 @@ func refresh() -> void:
 	screen.add_child(UIKit.label("Mostra no alto da tela os quadros por segundo, a memória e quanto demoram a semana, o save e as telas. Toque no painel para copiar os números.", "Meta", true))
 	c.add_child(UIKit.card_panel(screen))
 
-	c.add_child(UIKit.section_header("Organização de topo"))
-	var org := UIKit.card()
-	org.add_child(_toggle("Nome real do UFC", AppSettings.real_ufc, func(on: bool):
-		AppSettings.real_ufc = on
-		var cw := world()
-		if cw != null:
-			Promotions.apply_name(cw)
-			GameManager.save_now()
-		GameManager.rev += 1
-		UIManager.refresh_chrome()
-		refresh.call_deferred()))
-	org.add_child(UIKit.label("Desligado, a organização de topo volta a se chamar %s." % Promotions.fictional_name(), "Meta", true))
-	c.add_child(UIKit.card_panel(org))
-	_real_world(c)
+	if MirrorWorld.is_mirror(world()):
+		c.add_child(UIKit.section_header("Mundo fictício"))
+		c.add_child(UIKit.label("A identidade da AFC, das equipes e dos atletas fica salva nesta carreira. Você pode editar os lutadores no Editor de carreira.", "Small", true))
+	else:
+		c.add_child(UIKit.section_header("Organização de topo"))
+		var org := UIKit.card()
+		org.add_child(_toggle("Nome real do UFC", AppSettings.real_ufc, func(on: bool):
+			AppSettings.real_ufc = on
+			var cw := world()
+			if cw != null:
+				Promotions.apply_name(cw)
+				GameManager.save_now()
+			GameManager.rev += 1
+			UIManager.refresh_chrome()
+			refresh.call_deferred()))
+		org.add_child(UIKit.label("Desligado, a organização de topo volta a se chamar %s." % Promotions.fictional_name(), "Meta", true))
+		c.add_child(UIKit.card_panel(org))
+		_real_world(c)
 
 	var w := world()
 	if w != null:

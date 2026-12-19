@@ -16,10 +16,10 @@ static var sfx_volume: int = 90
 static var music: bool = true
 static var music_volume: int = 60
 static var fight_speed: int = 0
-## Texto, palco 2D original ou octógono 3D independente. O identificador legado "3d" continua migrando para 2D.
+## Texto ou a mesma transmissão em 2D e 3D. O identificador legado "3d" continua migrando para 2D.
 const FIGHT_VIEWS: Array[String] = ["2d", "texto", "octagon3d"]
 const FIGHT_VIEW_NAMES: Array[String] = ["2D", "Texto", "3D"]
-static var fight_view: String = "2d"
+static var fight_view: String = "octagon3d"
 ## Só apresentação: médico, estatísticas e resultado não dependem desta preferência.
 static var injuries: int = 0 # normal, reduzido, desligado
 
@@ -37,6 +37,8 @@ static var perf_panel: bool = false
 ## Luta 2D com imagem de cinema (foco do fundo, luz de cima, suor, cor e cortes de câmera).
 ## Desligado fica o desenho simples, mais leve para celulares fracos.
 static var cinema: bool = true
+static var fight_quality: int = -1 # automático, desempenho, equilibrado, alto, ultra
+static var cover_filter := 1 # original, arena, preto e branco
 ## Listas de lutadores (ranking, equipe): "lista" ou "cards" (grade de cards com o busto).
 static var roster_view: String = "lista"
 ## Sem os bonecos 2D: menus mostram retrato ou foto, e a luta corre só em texto.
@@ -87,6 +89,8 @@ static func _read() -> void:
 	roster_view = String(cfg.get_value("jogo", "roster_view", roster_view))
 	no_rigs = bool(cfg.get_value("jogo", "no_rigs", no_rigs))
 	photo_cutout = bool(cfg.get_value("jogo", "photo_cutout", photo_cutout))
+	fight_quality = clampi(int(cfg.get_value("jogo", "qualidade_lutas", -1)), -1, 3)
+	cover_filter = clampi(int(cfg.get_value("jogo", "filtro_capa", 1)), 0, 2)
 	cinema = bool(cfg.get_value("jogo", "cinema", cinema))
 	last_slot = clampi(int(cfg.get_value("jogo", "last_slot", last_slot)), 1, 3)
 	appearance = String(cfg.get_value("jogo", "appearance", appearance))
@@ -129,6 +133,8 @@ static func save_settings() -> void:
 	cfg.set_value("jogo", "no_rigs", no_rigs)
 	cfg.set_value("jogo", "photo_cutout", photo_cutout)
 	cfg.set_value("jogo", "cinema", cinema)
+	cfg.set_value("jogo", "qualidade_lutas", fight_quality)
+	cfg.set_value("jogo", "filtro_capa", cover_filter)
 	cfg.set_value("jogo", "last_slot", last_slot)
 	cfg.set_value("jogo", "appearance", appearance)
 	cfg.set_value("jogo", "visual_336", true)

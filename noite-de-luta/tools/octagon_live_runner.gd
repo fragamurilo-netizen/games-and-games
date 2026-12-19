@@ -20,21 +20,30 @@ func _step(f: FightScreen, dt: float) -> void:
 
 func _verify_lens(f: FightScreen, label: String) -> void:
 	var v := f._view3d
-	_check(v.cam.current and v.vp.world_3d != get_viewport().world_3d,label+" mundo separado e câmera ativa")
-	_check(v.figures.size()==2 and v.figures[0].athlete_id == f._b.a and v.figures[1].athlete_id == f._b.b,label+" IDs corretos")
-	_check(v.figures[0].face_signature != v.figures[1].face_signature,label+" identidades distintas")
-	for p in v.figures:
-		var pos: Vector3 = p.global_position+Vector3.UP*0.9
-		var on := v.cam.unproject_position(pos)
-		_check(not v.cam.is_position_behind(pos) and Rect2(Vector2.ZERO,Vector2(v.vp.size)).has_point(on),label+" atleta enquadrado")
-	_check(v.applied>0 and v.stamp>0 and v.last_focus.distance_to((v.figures[0].position+v.figures[1].position)*0.5+Vector3.UP*0.8)<0.8,label+" câmera acompanha dupla")
+	_check(v._cam.current and v._vp.world_3d != get_viewport().world_3d,label+" mundo separado e câmera ativa")
+	_check(v.brain == f._stage and v._figs.size() == 2 and v.brain._fgt[0].id == f._b.a and v.brain._fgt[1].id == f._b.b,label+" IDs corretos")
+	_check(v._figs[0].rig != v._figs[1].rig and v._figs[0].body.skel != v._figs[1].body.skel,label+" identidades distintas")
+	for fig: Dictionary in v._figs:
+		var pos := FightView3D._v(fig.joints.hip, fig.depth)
+		var on := v._cam.unproject_position(pos)
+		_check(not v._cam.is_position_behind(pos) and Rect2(Vector2.ZERO,Vector2(v._vp.size)).has_point(on),label+" atleta enquadrado")
+	_check(f._bi > 0 and v._cam_look.distance_to(v._bbox().get_center()) < 2.0,label+" câmera acompanha dupla")
 
 func _pass(fixture: String, org: bool, mode: String) -> void:
-	var data = JSON.parse_string(FileAccess.get_file_as_string(fixture))
-	if not _check(data is Dictionary,"Carreira QA disponível"):
-		return
-	var w := GameWorld.from_dict(data)
-	var ev := _arena(w,"Arena de teste",w.week)
+	var w: GameWorld
+	if fixture.is_empty():
+		w = _fixture("presidente" if org else "empresario")
+		if w == null:
+			return
+	else:
+		var data = JSON.parse_string(FileAccess.get_file_as_string(fixture))
+		if not _check(data is Dictionary,"Carreira QA disponível"):
+			return
+		w = GameWorld.from_dict(data)
+	var ev := _arena(w,"UFC 336" if render_only else "Arena de teste",w.week)
+	if render_only:
+		AppSettings.real_ufc = true
+		ev.ppv = true
 	var a := _sport(w,77,"F61" if org else "M70")
 	var z := _sport(w,74,"F61" if org else "M70")
 	if not org:
@@ -56,7 +65,7 @@ func _pass(fixture: String, org: bool, mode: String) -> void:
 	await _frames(4)
 	if not _check(f != null and f._b.id == b.id,"Tela oficial de luta ativa"):
 		return
-	_check((f._stage!=null)==(mode=="2d") and (f._view3d!=null)==(mode=="octagon3d"),"Apenas a visão pedida foi montada")
+	_check((f._stage!=null)==(mode!="texto") and (f._view3d!=null)==(mode=="octagon3d"),"Apenas a visão pedida foi montada")
 	if f._stage:
 		f._stage.skip()
 	var switched := false
@@ -64,10 +73,21 @@ func _pass(fixture: String, org: bool, mode: String) -> void:
 	for j in 22000:
 		if f._state=="round":
 			_step(f,1.0/48.0)
-			if mode=="octagon3d" and f._clock > 14 and f._view3d.applied > 1 and not checked_cam:
+			if mode=="octagon3d" and f._clock > 14 and f._bi > 1 and not checked_cam:
 				_verify_lens(f,"Ativo")
 				checked_cam = true
 			if mode=="octagon3d" and f._clock > 22 and checked_cam and not switched:
+				if f._desk != null:
+					f._desk_action("pause")
+					var t0 := f._clock
+					f._process(0.5)
+					_check(t0 == f._clock and not f._stage.is_processing() and not f._view3d.is_processing(), "Pausa congela a luta e a câmera")
+					f._desk_action("tv")
+					_check(not f._side_col.visible and not f._board_holder.visible, "Modo TV oculta painéis")
+					f._desk_action("tv")
+					f._desk_action("pause")
+					_check(f._stage.is_processing() and f._view3d.is_processing() and f._side_col.visible, "Retoma a transmissão")
+					_freeze(f)
 				var before := [f._e.get_instance_id(),f._e.t,f._e.round_no,f._bi,f._cue_i,f._clock,f._clock_lbl.text,f._e.beats.size(),w.rng.state]
 				for name_tag: String in ["TEXTO","2D","3D"]:
 					var btn := _action(name_tag)
@@ -77,7 +97,7 @@ func _pass(fixture: String, org: bool, mode: String) -> void:
 					btn.pressed.emit()
 					_freeze(f)
 				var after := [f._e.get_instance_id(),f._e.t,f._e.round_no,f._bi,f._cue_i,f._clock,f._clock_lbl.text,f._e.beats.size(),w.rng.state]
-				_check(before==after and f._stage==null and f._view3d!=null,"Troca sem avançar tempo, RNG, índice ou criar outro motor")
+				_check(before==after and f._stage!=null and f._view3d!=null and f._stage==f._view3d.brain,"Troca sem avançar tempo, RNG, índice ou criar outro motor")
 				AppSettings.fight_view = "texto"
 				AppSettings._read()
 				_check(AppSettings.fight_view == "octagon3d","Preferência restaurada do disco")
@@ -87,10 +107,17 @@ func _pass(fixture: String, org: bool, mode: String) -> void:
 					f._view3d._process(1.0/60.0)
 				await _frames(3)
 				await RenderingServer.frame_post_draw
-				var view: Image = f._view3d.vp.get_texture().get_image()
+				var view: Image = f._view3d._vp.get_texture().get_image()
 				var viewport: Image = get_viewport().get_texture().get_image()
 				_check(view.save_png(out_dir+"/octagon-scene.png")==OK and viewport.save_png(out_dir+"/octagon-full.png")==OK,"Captura real")
-				print("CAPTURE 3D ",view.get_size()," / ",viewport.get_size()," position=",f._view3d.state.get("pos")," conteudo=",f._view3d.state.get("type"))
+				if f._desk != null:
+					_check(f._desk.size.x <= f._body.size.x and f._side_col.get_global_rect().end.x <= f._body.get_global_rect().end.x + 1, "Controles de PC dentro da tela")
+					f._desk_action("tv")
+					_freeze(f)
+					await _frames(3)
+					await RenderingServer.frame_post_draw
+					_check(get_viewport().get_texture().get_image().save_png(out_dir+"/octagon-tv.png")==OK,"Modo TV em tela cheia")
+				print("CAPTURE 3D ",view.get_size()," / ",viewport.get_size()," position=",f._stage.st.get("pos")," conteudo=",f._stage.st.get("type"))
 				# Baseline de frames na nuvem; não equivale ao Android.
 				var us := PackedInt64Array()
 				for frame in 34:

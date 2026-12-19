@@ -27,7 +27,7 @@ var hits: Array = []
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	show_nav = false
-	career = p.get("career", false) and world() != null
+	career = MirrorWorld.is_mirror(world()) or (p.get("career", false) and world() != null)
 	show_nav = career and not p.has("key")
 	cards = RosterKit.cards_on()
 	div = String(p.get("div",""))
@@ -58,15 +58,16 @@ func refresh() -> void:
 			book.published()
 	if div not in book.divisions:
 		div = ""
-	screen_subtitle = ("UFC  /  " + GameWorld.week_short(world().week)) if career else "Fichas de " + book.dates.profiles
+	screen_subtitle = (Promotions.top_short() + "  /  " + GameWorld.week_short(world().week)) if career else "Fichas de " + book.dates.profiles
 	if params.has("key") and book.rows.has(params.key):
 		screen_title = I18n.t("Perfil UFC")
 		UIManager.refresh_chrome()
 		_profile(c, book.rows[params.key])
 		return
 	UIManager.refresh_chrome()
-	c.add_child(UIKit.button("Editar o Mundo Real", "GhostButton", UIManager.push.bind("world_editor", {"org":"ufc"}), "users"))
-	if params.get("career", false):
+	if not MirrorWorld.is_mirror(world()):
+		c.add_child(UIKit.button("Editar o Mundo Real", "GhostButton", UIManager.push.bind("world_editor", {"org":"ufc"}), "users"))
+	if params.get("career", false) and not MirrorWorld.is_mirror(world()):
 		c.add_child(UIKit.segment([["game",I18n.t("Carreira")], ["real",I18n.t("UFC real")]], "game" if career else "real", _source))
 	if career:
 		var caption := I18n.t("Mercado do UFC") if Promotions.expanded(world()) else I18n.t("Buscar talentos")

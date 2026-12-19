@@ -55,7 +55,7 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 		top.add_child(tr)
 	else:
 		top.add_child(OrgBadge.make(ident, 40.0))
-	var short := OrgMarks.short_event_name(ident, ev.name)
+	var short := OrgMarks.short_event_name(ident, RealOrgs.title_of(w, ev, false))
 	var lockup := short.is_valid_int() or short.begins_with("Fight Night")
 	if lockup:
 		var series := UIKit.label(short.to_upper(), "")
@@ -105,8 +105,8 @@ func _house_bill(w: GameWorld, ev: FightEvent) -> void:
 		banner.add_child(logo)
 	var title := UIKit.vbox(-3)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var headline := ev.name
-	if OrgMarks.league(ident) == "pfl" and ev.name.begins_with("PFL World Tournament "):
+	var headline := RealOrgs.title_of(w, ev, false)
+	if OrgMarks.league(ident) == "pfl" and headline.begins_with("PFL World Tournament "):
 		headline = ev.name.trim_prefix("PFL ")
 	var topic := Broadcast.night_kind(w, ev)
 	if season:

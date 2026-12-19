@@ -120,6 +120,7 @@ func close_career() -> void:
 		_wait_task()
 		_write()
 	world = null
+	RealWorld.sync(null)
 
 
 # --- Espaços de carreira ----------------------------------------------------------------------
@@ -239,8 +240,11 @@ func flush() -> void:
 
 func _meta() -> Dictionary:
 	var t := world.user_team()
-	return {"team": t.name if t != null else "", "week": world.week, "balance": t.balance if t != null else 0.0,
+	var meta := {"team": t.name if t != null else "", "week": world.week, "balance": t.balance if t != null else 0.0,
 		"date": GameWorld.week_text(world.week), "app": app_version(), "role": world.role}
+	if MirrorWorld.is_mirror(world):
+		meta["mirror"] = 1
+	return meta
 
 
 ## Gravação inteira na hora.

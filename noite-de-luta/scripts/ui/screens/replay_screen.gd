@@ -27,6 +27,7 @@ var _prev: Button
 var _next: Button
 var _round_label: Label
 var _stage: FightStage2D
+var _display: Control
 var _index := 0
 var _pending: Array
 var _pause := false
@@ -65,10 +66,29 @@ func setup(p: Dictionary) -> void:
 	_index = int(p.get("clip", 0))
 
 
+func _input(event: InputEvent) -> void:
+	if not preload("res://scripts/ui/pc_controls.gd").enabled() or not is_instance_valid(_stage) or UIManager.current() != self or UIManager.has_modal():
+		return
+	if not event is InputEventKey or not event.pressed or event.echo or event.alt_pressed or event.is_command_or_control_pressed():
+		return
+	match event.keycode:
+		KEY_SPACE: _toggle_play()
+		KEY_LEFT: _step(-1)
+		KEY_RIGHT: _step(1)
+		_: return
+	get_viewport().set_input_as_handled()
+
+
+func _motion(on: bool) -> void:
+	_stage.set_process(on)
+	if _display != _stage:
+		_display.set_process(on)
+
+
 func on_hide() -> void:
 	set_process(false)
 	if is_instance_valid(_stage):
-		_stage.set_process(false)
+		_motion(false)
 		Sfx.crowd_stop(0.25)
 
 
@@ -76,7 +96,7 @@ func on_show() -> void:
 	super.on_show()
 	if is_instance_valid(_stage) and not _done and not _pause:
 		_crowd()
-		_stage.set_process(_countdown <= 0.0)
+		_motion(_countdown <= 0.0)
 		set_process(true)
 
 
@@ -91,7 +111,7 @@ func refresh() -> void:
 	# o próximo lance, a câmera lenta e uma pausa durante a passagem de luta.
 	var keep := is_instance_valid(_stage) and _b == target and Reel.playable(w, target)
 	if keep:
-		_slot.remove_child(_stage)
+		_slot.remove_child(_display)
 	var c := reset()
 	_b = target
 	if not Reel.playable(w, _b):
@@ -100,7 +120,7 @@ func refresh() -> void:
 		return
 	var ev := w.event(_b.event_id)
 	var studio: Dictionary = _studio().scope(Promotions.identity(w, ev), true)
-	screen_subtitle = ev.name.trim_prefix(TV.NAME + " · ")
+	screen_subtitle = RealOrgs.title_of(w, ev).trim_prefix(TV.NAME + " · ")
 	UIManager.refresh_chrome()
 	var details := UIKit.vbox(UITokens.S2)
 	_slot = UIKit.vbox(0)
@@ -155,8 +175,8 @@ func refresh() -> void:
 
 func _mount() -> void:
 	var h := UILayout.viewport.y - 168.0 if UILayout.is_landscape() else content_width() * 0.78
-	_stage.custom_minimum_size = Vector2(0.0, clampf(h, 292.0, 818.0))
-	_slot.add_child(_stage)
+	_display.custom_minimum_size = Vector2(0.0, clampf(h, 292.0, 818.0))
+	_slot.add_child(_display)
 
 
 func _controls() -> HBoxContainer:
@@ -331,6 +351,11 @@ func _play(index: int) -> void:
 	_stage.set_weigh(_b.weigh)
 	_stage.set_event(w, w.event(_b.event_id))
 	_crowd()
+	_display = _stage
+	if AppSettings.fight_view == "octagon3d":
+		var view := FightView3D.new()
+		view.setup(_stage, _stage._org, _stage.logo)
+		_display = view
 	_stage.archive_clip = true
 	_stage.intro = false
 	_stage.walkout = false
@@ -394,7 +419,7 @@ func _process(delta: float) -> void:
 	if next >= 0:
 		_play(next)
 		return
-	_stage.set_process(false)
+	_motion(false)
 	if _cursor + 1 < _lineup.size():
 		_countdown = BREAK_S
 	else:
@@ -435,7 +460,7 @@ func _toggle_play() -> void:
 	else:
 		_crowd()
 	set_process(not _pause)
-	_stage.set_process(not _pause and _countdown <= 0.0)
+	_motion(not _pause and _countdown <= 0.0)
 	_update_controls()
 
 

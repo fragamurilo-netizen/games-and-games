@@ -262,8 +262,9 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 	if e != null and not e.timeline.is_empty():
 		b.result["timeline"] = e.timeline
 	var champ_before := int(w.champions.get(b.division, -1))
-	var ra := w.rank_of(fa)
-	var rb := w.rank_of(fb)
+	var ra := Rankings.rank_at(w, fa, b.division)
+	var rb := Rankings.rank_at(w, fb, b.division)
+	var wide := Rankings.wide_decision(b)
 	# Lugar no card e rivalidade como estavam antes da luta.
 	var slot := Card.slot(w, ev, b)
 	var heat_before := Rivalry.heat(w, fa, fb)
@@ -299,10 +300,12 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 			rec[k2] = int(rec[k2]) + 1
 			# Derrota atrasa os desafios para cima (LEATHER).
 			f.challenge_lock = w.week + 8
-		f.history.append({"week": w.week, "opp": o.id, "opp_name": o.display_name(), "res": res_code, "method": method,
+		f.history.append({"week": w.week, "opp": o.id, "opp_rank": rb if i == 0 else ra, "opp_name": o.display_name(), "res": res_code, "method": method,
 			"detail": String(res.get("detail", "")), "round": int(res.get("round", b.rounds)), "time": float(res.get("time", 300.0)),
 			"event": ev.name if ev != null else "", "title": b.title, "tier": ev.tier if ev != null else 0, "bout": b.id,
 			"pf": Evolution.fight_score(e, i, won, method)})
+		if wide:
+			(f.history.back() as Dictionary)["wide"] = true
 		if dethroned:
 			(f.history.back() as Dictionary)["dethroned"] = true
 		# 3.48: defesa do cinturão (o livro de recordes conta as defesas seguidas por aqui).

@@ -5,8 +5,15 @@ extends BaseScreen
 ## A abertura só toca uma vez por vez que o app abre.
 static var opened := false
 
-var _back: BrandBackdrop
-var _logo: BrandLogo
+const MenuArt := preload("res://scripts/ui/components/menu_art.gd")
+const Photos := preload("res://scripts/ui/components/cover_photo.gd")
+const COVERS := [
+	["alex-pereira", "ALEX PEREIRA", "BRA", "PESO-PESADO"],
+	["kayla-harrison", "KAYLA HARRISON", "USA", "PESO-GALO FEMININO"],
+	["ilia-topuria", "ILIA TOPURIA", "GEO", "PESO-LEVE"],
+	["alex-cinturoes", "ALEX PEREIRA", "BRA", "PESO-PESADO"],
+]
+var _cover := 0
 static var _poster_index := 0
 var _poster_pair := -1
 
@@ -15,10 +22,16 @@ func setup(p: Dictionary) -> void:
 	super.setup(p)
 	show_top = false
 	show_nav = false
-	_back = BrandBackdrop.new()
-	_back.strength = 0.12
-	add_child(_back)
-	move_child(_back, 0)
+	var arena := ColorRect.new()
+	arena.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	arena.color = Color.BLACK
+	arena.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	MenuArt.photo(arena, MenuArt.ARENA, Color(0.23, 0.24, 0.28) if UILayout.is_landscape() else Color(0.09, 0.10, 0.12))
+	add_child(arena)
+	move_child(arena, 0)
+	max_content_width = 1620.0
+	_margin_node.add_theme_constant_override(&"margin_top", UITokens.S2)
+	_margin_node.add_theme_constant_override(&"margin_bottom", UITokens.S2)
 	scroll().resized.connect(_fit_height)
 
 
@@ -39,50 +52,123 @@ func on_show() -> void:
 
 func refresh() -> void:
 	var c := reset()
-	c.add_theme_constant_override(&"separation", UITokens.S4)
-	var view := UILayout.viewport
+	c.add_theme_constant_override(&"separation", UITokens.S2)
 	var wide := UILayout.is_landscape()
 	var actions := _actions()
 	if wide:
-		# Deitado: a marca de um lado, os botões do outro.
-		var short := UILayout.is_short()
-		_logo = BrandLogo.new(120.0 if short else 176.0, 86 if short else 146, true)
-		var left := UIKit.vbox(UITokens.S2 if short else UITokens.S6)
-		left.alignment = BoxContainer.ALIGNMENT_CENTER
-		left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		left.add_child(_logo)
-		if view.y >= 480:
-			left.add_child(_faceoff(184 if short else 260))
-		actions.custom_minimum_size.x = 460.0 if short else 600.0
-		actions.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var row := UIKit.hbox(UITokens.S8)
+		var row := UIKit.hbox(UITokens.S5)
 		row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		row.add_child(left)
+		actions.custom_minimum_size.x = clampf(UILayout.viewport.x * 0.405, 488, 580)
+		actions.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(_gallery())
 		row.add_child(actions)
 		c.add_child(row)
 	else:
-		# Em pé: a marca em cima, os rostos no meio e os botões embaixo. Em tela curta o
-		# emblema encolhe para tudo caber sem rolar.
-		var tall := view.y >= 1200.0
-		var big := view.x >= 900.0
-		_logo = BrandLogo.new(228.0 if big else (152.0 if tall else 112.0), 193 if big else (131 if tall else 96), true)
-		if not tall:
-			c.add_theme_constant_override(&"separation", UITokens.S2)
-		c.add_child(UIKit.gap(UITokens.S2 if tall else UITokens.S1))
-		c.add_child(_logo)
-		c.add_child(_faceoff(int((230 if big else (176 if tall else 148)) * 1.35)))
+		c.add_child(_gallery())
 		c.add_child(actions)
-	_logo.word_a.add_theme_color_override(&"font_color", UIColors.ON_INK)
-	_logo.resized.connect(_aim, CONNECT_DEFERRED)
 	_fit_height.call_deferred()
-	_aim.call_deferred()
 
 
-func _stretch() -> Control:
-	var s := Control.new()
-	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	return s
+## A troca só reconstrói a arte. O foco, a posição da página, os botões e o save
+## selecionado ficam intactos. A última capa é a dupla animada do próprio jogo.
+func _gallery() -> Control:
+	var v := UIKit.vbox(0)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var stage := Control.new()
+	stage.custom_minimum_size.y = 288.0
+	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stage.clip_contents = true
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(stage)
+	var bar := UIKit.hbox(4)
+	var indicators := Control.new()
+	indicators.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	indicators.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	indicators.draw.connect(func():
+		for i in COVERS.size() + 1:
+			var at := indicators.size * 0.5 + Vector2(46 * (i - COVERS.size() * 0.5) - 19, -2)
+			indicators.draw_rect(Rect2(at, Vector2(38, 5)), UIColors.L_RED if _cover == i else UIColors.ON_INK_MUTED.darkened(0.43)))
+	for dir: int in [-1, 1]:
+		var arrow := UIKit.button("", "GhostButton", func():
+			_cover = posmod(_cover + dir, COVERS.size() + 1)
+			_fill_cover(stage)
+			indicators.queue_redraw())
+		arrow.icon = UIKit.icon("back" if dir < 0 else "forward")
+		arrow.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		arrow.accessibility_name = I18n.t("Capa anterior") if dir < 0 else I18n.t("Próxima capa")
+		arrow.custom_minimum_size = Vector2(88, 58)
+		arrow.add_theme_constant_override(&"icon_max_width", 23)
+		arrow.flat = true
+		bar.add_child(arrow)
+		if dir < 0:
+			bar.add_child(indicators)
+	v.add_child(bar)
+	_fill_cover(stage)
+	return v
+
+
+func _fill_cover(stage: Control) -> void:
+	UIKit.clear(stage)
+	if _cover == COVERS.size():
+		var live := _faceoff(142)
+		stage.add_child(live)
+		live.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		return
+	var pic := Control.new()
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	stage.add_child(pic)
+	var athlete: Array = COVERS[_cover]
+	Photos.apply_filter(pic)
+	pic.draw.connect(func(): Photos.draw(pic, athlete[0], true))
+	# Duas áreas de leitura fora da linha dos olhos. A foto e o letreiro
+	# permanecem estáticos, inclusive com a abertura e os efeitos ligados.
+	pic.draw.connect(func():
+		var s := pic.size
+		for top: bool in [false, true]:
+			var a := 0.0 if top else s.y
+			var b := s.y * (0.30 if top else 0.53)
+			pic.draw_polygon(PackedVector2Array([Vector2(0, a), Vector2(s.x, a), Vector2(s.x, b), Vector2(0, b)]),
+				PackedColorArray([Color(0,0,0,0.89), Color(0,0,0,0.28 if top else 0.80), Color(0,0,0,0), Color(0,0,0,0)])))
+	var logo := BrandLogo.new(116, 118, true)
+	logo.word_a.add_theme_color_override(&"font_color", UIColors.ON_INK)
+	pic.add_child(logo)
+	var nameplate := UIKit.vbox(0)
+	var meta := UIKit.hbox(12)
+	var flag := UIKit.flag(athlete[2], 35)
+	flag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	meta.add_child(flag)
+	var weight := UIKit.colored(I18n.t(athlete[3]), Color("#EEEDF1"))
+	weight.add_theme_font_override(&"font", BrandLogo.font(680, 87, 2))
+	weight.add_theme_font_size_override(&"font_size", 23)
+	meta.add_child(weight)
+	nameplate.add_child(meta)
+	var caption := UIKit.colored(athlete[1], Color.WHITE)
+	caption.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	caption.add_theme_font_override(&"font", BrandLogo.font(900, 67))
+	caption.add_theme_font_size_override(&"font_size", 66)
+	nameplate.add_child(caption)
+	var line := ColorRect.new()
+	line.color = Color("#FF293B")
+	line.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	line.custom_minimum_size = Vector2(92, 6)
+	nameplate.add_child(line)
+	pic.add_child(nameplate)
+	var fit := func():
+		var extent := logo.full_size()
+		logo.size = extent
+		logo.place()
+		var k := minf((pic.size.x * 0.48) / extent.x, (pic.size.y * 0.16) / extent.y)
+		logo.scale = Vector2.ONE * k
+		var inset := minf(pic.size.x, pic.size.y) * 0.056
+		logo.position = Vector2(inset, inset)
+		nameplate.reset_size()
+		var n := minf(minf(1.0, pic.size.x * 0.88 / nameplate.size.x), pic.size.y * 0.28 / nameplate.size.y)
+		nameplate.scale = Vector2.ONE * n
+		nameplate.position = Vector2(inset, pic.size.y - inset - nameplate.size.y * n)
+	pic.resized.connect(fit)
+	fit.call_deferred()
 
 
 ## O conteúdo ocupa pelo menos a altura da tela, para os botões assentarem embaixo.
@@ -93,14 +179,6 @@ func _fit_height() -> void:
 		return
 	var pad := _margin_node.get_theme_constant(&"margin_top") + _margin_node.get_theme_constant(&"margin_bottom")
 	c.custom_minimum_size.y = maxf(0.0, sc.size.y - pad)
-
-
-## A luz de fundo mira no emblema.
-func _aim() -> void:
-	if not is_instance_valid(_logo) or not is_instance_valid(_back) or size.x < 1.0 or size.y < 1.0:
-		return
-	var p := _logo.emblem.get_global_rect().get_center() - get_global_rect().position
-	_back.focus = p / size
 
 
 ## Dois lutadores frente a frente sob o refletor, na guarda de cada um, vivos: a cara do jogo
@@ -134,7 +212,7 @@ func _faceoff(px: int) -> Control:
 	var art := Control.new()
 	art.clip_contents = true
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	art.draw.connect(func(): _poster(art))
+	MenuArt.photo(art, MenuArt.ARENA, Color(0.55, 0.56, 0.62))
 	art.custom_minimum_size.y = px
 	art.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	art.add_child(st)
@@ -165,70 +243,6 @@ func _faceoff(px: int) -> Control:
 	holder.add_child(art)
 	holder.add_child(UIKit.margin(strip, UITokens.S2, UITokens.S1, UITokens.S2, 0))
 	return holder
-
-
-## Estrutura da arena ao fundo, com refletores e o lado oposto da grade.
-static func _poster(c: Control) -> void:
-	var w := c.size.x
-	var h := c.size.y
-	if minf(w, h) < 1.0:
-		return
-	var ink := Color("#08090D")
-	c.draw_rect(Rect2(0, 0, w, h), ink)
-	for i in 2:
-		var accent := Color("#E82839") if i == 0 else Color("#699CEC")
-		var corner := Color("#8F101D") if i == 0 else Color("#204274")
-		var sx := 1.0 if i == 0 else -1.0
-		var edge := w * i
-		var mid := w * 0.5
-		var bay := PackedVector2Array([Vector2(edge, 0), Vector2(mid + 0.084 * w, 0),
-			Vector2(mid - 0.084 * w, h), Vector2(edge, h)])
-		c.draw_polygon(bay, PackedColorArray([corner.darkened(0.33), ink, corner.darkened(0.58), ink]))
-		# Feixes que atravessam a névoa atrás de cada canto.
-		var y := h * 0.048
-		for n in 4:
-			var x := edge + sx * w * (0.042 + 0.049 * n)
-			var p := Vector2(x, y + h * (0.035 - 0.012 * n))
-			var d := Vector2(sx * w * 0.22, h * 0.58)
-			c.draw_polygon(PackedVector2Array([p, p + d + Vector2(w * 0.22, 0), p + d - Vector2(w * 0.22, 0)]),
-				PackedColorArray([Color(accent.lightened(0.66), 0.14), Color(accent, 0.0), Color(accent, 0.0)]))
-			for j in range(7, 0, -1):
-				c.draw_circle(p, w * 0.009 * j, Color(1, 0.96, 0.87, 0.068 / j))
-			c.draw_circle(p, w * 0.006, Color("#FFFAE8"), true, -1, true)
-		c.draw_rect(Rect2(i * w * 0.51, 0.0, w * 0.49, maxf(2.0, w * 0.006)), accent)
-	# O emblema fica no vão acima da guarda. Em telas baixas os refletores o substituem.
-	var crest := minf(w * 0.235, h - w * 0.86)
-	if crest >= w * 0.12:
-		var plaque := Rect2((w - crest) * 0.5, (h - w * 0.81 - crest) * 0.5, crest, crest)
-		c.draw_texture_rect(BrandLogo.EMBLEM, plaque, false, Color(1, 1, 1, 0.58))
-	# A malha fica atrás dos atletas. O tamanho da célula acompanha a largura do cartaz.
-	var top := h * 0.48
-	var base := h * 0.90
-	var step := w / 21.0
-	var drift := (base - top) * 0.72
-	var wire := Color(0.74, 0.85, 0.98, 0.10)
-	for i in range(-24, 46):
-		var x := i * step
-		for side in [-1.0, 1.0]:
-			c.draw_line(Vector2(x, top), Vector2(x + drift * side, base), wire, 1.1, true)
-	for x in [0.05, 0.30, 0.70, 0.95]:
-		c.draw_rect(Rect2(x * w - 5, top - 4, 10, base - top + 4), Color("#090A10"))
-		c.draw_rect(Rect2(x * w - 5, top - 4, 1, base - top + 4), wire)
-	c.draw_rect(Rect2(0, top - 8, w, 10), Color("#090A10"))
-	c.draw_rect(Rect2(0, top - 9, w, 1.5), wire)
-	# Luzes em três distâncias e reflexão no piso.
-	for n in 106:
-		var x := w * fposmod(0.61803 * n, 1.0)
-		var y := h * (0.845 + 0.048 * sin(n * 5.11))
-		c.draw_circle(Vector2(x, y), w * (0.0016 + (n % 5) * 0.0008), Color(1.0, 0.84, 0.62, 0.07 + 0.07 * (n % 4)))
-	c.draw_rect(Rect2(0, h * 0.898, w, h * 0.102), ink)
-	for i in 2:
-		var col := Color("#C92B37") if i == 0 else Color("#376EAE")
-		c.draw_rect(Rect2(w * 0.5 * i, h * 0.906, w * 0.5, 2), col)
-	c.draw_polygon(PackedVector2Array([Vector2(0,h*0.93),Vector2(w,h*0.93),Vector2(w,h),Vector2(0,h)]),
-		PackedColorArray([Color("#37373A"),Color("#37373A"),ink,ink]))
-	c.draw_rect(Rect2(0, h - 4, w * 0.5, 4), UIColors.CORNER_RED)
-	c.draw_rect(Rect2(w * 0.5, h - 4, w * 0.5, 4), UIColors.CORNER_BLUE)
 
 
 func _actions() -> VBoxContainer:
@@ -274,39 +288,92 @@ func _actions() -> VBoxContainer:
 		box.add_child(UIKit.button("Continuar", "PrimaryButton", func(): _open_slot(GameManager.slot)))
 	if used >= 2:
 		box.add_child(UIKit.button("Carreiras (%d de %d)" % [used, GameManager.SLOTS], "GhostButton", _slots_sheet))
+	var has_save := GameManager.has_save()
 	var sports := UIKit.hbox(10)
-	var mma := UIKit.button("Carreira MMA", "GhostButton" if GameManager.has_save() else "PrimaryButton", func():
+	var mma := UIKit.button("Carreira MMA", "GhostButton" if has_save else "PrimaryButton", func():
 		var free := GameManager.free_slot()
 		if free > 0:
 			UIManager.push("new_career", {"slot": free})
 		else:
 			_slots_sheet(true))
 	mma.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sports.add_child(mma)
+	if has_save:
+		sports.add_child(mma)
+	else:
+		mma.custom_minimum_size.y = 90
+		mma.add_theme_font_size_override(&"font_size", 36)
+		mma.icon = UIKit.icon("forward")
+		mma.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		mma.add_theme_constant_override(&"icon_max_width", 25)
+		box.add_child(mma)
 	var boxing := UIKit.button("Boxe", "GhostButton", func(): UIManager.push("boxing"), "glove")
 	boxing.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	boxing.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sports.add_child(boxing)
+	if not has_save and Promotions.licensed():
+		var roster := UIKit.button(I18n.t("Mundo Real"), "GhostButton", UIManager.push.bind("world_editor"), "users")
+		roster.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sports.add_child(roster)
 	box.add_child(sports)
 	var row := UIKit.hbox(UITokens.S2)
 	var shortcuts := [["Opções", "settings", "gear"], ["Créditos", "credits", "info"]]
-	if Promotions.licensed():
+	if has_save and Promotions.licensed():
 		shortcuts.push_front(["Mundo Real", "world_editor", "users"])
 	for item: Array in shortcuts:
 		var b := UIKit.button(I18n.t(String(item[0])), "GhostButton", func(): UIManager.push(String(item[1])), String(item[2]))
-		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if shortcuts.size() > 2:
 			b.add_theme_font_size_override(&"font_size", 22)
 			b.icon = null
+			b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 			UIKit.shrink_button(b)
 		row.add_child(b)
 	box.add_child(row)
+	for action: Node in box.get_children():
+		if action is Button:
+			_action_style(action)
+		elif action is HBoxContainer:
+			for btn: Node in action.get_children():
+				if btn is Button:
+					_action_style(btn)
 	var ver := UIKit.label(I18n.t("Versão %s") % GameManager.app_version(), "Meta")
 	ver.add_theme_color_override(&"font_color", UIColors.ON_INK_MUTED)
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(ver)
 	return box
+
+
+## Os comandos usam a mesma faixa inclinada e a mesma família de
+## títulos do PC. A área de toque continua retangular em toda a linha.
+func _action_style(b: Button) -> void:
+	var primary := b.theme_type_variation == &"PrimaryButton"
+	b.add_theme_font_override(&"font", BrandLogo.font(850 if primary else 730, 76))
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT if primary or b.icon != null else HORIZONTAL_ALIGNMENT_CENTER
+	if primary:
+		b.add_theme_font_size_override(&"font_size", 40)
+		b.icon = UIKit.icon("forward")
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		b.add_theme_constant_override(&"icon_max_width", 27)
+		b.draw.connect(func():
+			var x := b.size.x
+			var h := b.size.y
+			b.draw_colored_polygon(PackedVector2Array([Vector2(x-11,0),Vector2(x,0),Vector2(x-22,h),Vector2(x-33,h)]),Color("#ED0B31")))
+	for state: String in ["normal", "hover", "pressed"]:
+		var style := StyleBoxFlat.new()
+		style.content_margin_left = 42 if primary else 18
+		style.content_margin_right = 67 if primary else 12
+		style.bg_color = Color("#D6092B") if primary else Color("#14161BEF")
+		if state != "normal":
+			style.bg_color = style.bg_color.lightened(0.12) if state == "hover" else style.bg_color.darkened(0.22)
+		if primary:
+			style.skew = Vector2(0.25, 0.0)
+			style.expand_margin_left = -10
+			style.expand_margin_right = -31
+		else:
+			style.border_width_top = 2
+			style.border_color = Color("#474951")
+		b.add_theme_stylebox_override(state, style)
+		b.add_theme_color_override("font_color" if state == "normal" else "font_"+state+"_color", Color.WHITE)
 
 
 ## Abre a carreira de um espaço e vai para o Início.

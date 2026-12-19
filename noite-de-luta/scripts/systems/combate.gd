@@ -644,7 +644,7 @@ static func _memory(w: GameWorld) -> Variant:
 	for f: Fighter in [wa, wb]:
 		if f != null:
 			ids.append(f.id)
-	var a := _art("memoria", 46.0 + (10.0 if title_fight else 0.0), "Há %d anos: %s vs %s" % [years, na, nb], History.note_of(e), paras, ids)
+	var a := _art("memoria", 46.0 + (10.0 if title_fight else 0.0), "Há %d anos: %s vs %s" % [years, na, nb], History.note_of(e, w), paras, ids)
 	# Marca a luta (não o lutador) como lembrada
 	var seen: Dictionary = w.site.get("seen", {})
 	var mm: Dictionary = seen.get("memoria", {})
@@ -985,24 +985,15 @@ static func _facts(w: GameWorld, r: RandomNumberGenerator) -> Array:
 
 # --- Ranking peso por peso ----------------------------------------------------------------------
 
+## O site reproduz a lista publicada pela liga. A comparação mensal usa
+## os mesmos atletas e critérios da tela de rankings, inclusive no feminino.
 static func p4p_score(w: GameWorld, f: Fighter) -> float:
-	return f.rating + f.level() * 4.0 + (60.0 if w.rank_of(f) == 0 else 0.0) + clampi(f.streak, -3, 6) * 8.0
+	return float(Rankings.p4p_details(w, f).get("score", -INF))
 
 
 static func p4p(w: GameWorld, fem: bool, n: int = -1) -> Array:
-	# Só quem está entre o campeão e o 10º de cada categoria.
-	var pool: Array = []
-	for div: String in w.rankings:
-		var ids: Array = (w.rankings[div] as Array).slice(0, 10)
-		var ch := int(w.champions.get(div, -1))
-		if ch >= 0:
-			ids = [ch] + ids
-		for id: int in ids:
-			var f := w.fighter(id)
-			if f != null and not f.retired and f.is_female() == fem:
-				pool.append([p4p_score(w, f), f])
-	pool.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]))
-	return pool.slice(0, n if n > 0 else (15 if not fem else 10)).map(func(a: Array) -> Fighter: return a[1])
+	var ids := Rankings.p4p(w, "f" if fem else "m")
+	return ids.slice(0, n if n > 0 else ids.size()).map(func(id: int) -> Fighter: return w.fighter(id))
 
 
 ## Quanto subiu (+) ou caiu (-) desde a edição passada; 99 = estreia na lista.
@@ -1010,10 +1001,12 @@ static func p4p_move(w: GameWorld, fem: bool, f: Fighter, pos: int) -> int:
 	var prev: Array = (w.site.get("p4p0", {}) as Dictionary).get("f" if fem else "m", [])
 	if prev.is_empty():
 		return 0
-	var i := prev.find(f.id)
-	if i < 0:
-		return 99
-	return i - pos
+	# IDs no JSON de saves antigos voltam como float. Array.find exige o
+	# mesmo tipo e marcaria todos os atletas como novos ao reabrir o jogo.
+	for i in prev.size():
+		if int(prev[i]) == f.id:
+			return i - pos
+	return 99
 
 
 # --- Listas -------------------------------------------------------------------------------------

@@ -5,15 +5,18 @@ extends Node
 ## montado uma vez, fora da tela e em outra thread, vira uma imagem e fica guardado na memória e
 ## em disco. As telas mostram a imagem com o `Portrait` (um quadrilátero).
 ##
-## Caminho de um pedido: memória → arquivo em disco (`VDIR`) → montar e assar os triângulos
-## (thread) e fotografar num SubViewport (thread principal, um por quadro) → gravar o arquivo.
+## Primeiro busca na memória e no disco. Para os fictícios, uma thread
+## monta os parâmetros de Studio e carrega as duas pranchas necessárias.
+## Para um desenho sob medida, monta os triângulos de PortraitView.
+## Um SubViewport renderiza o resultado uma vez e o envia ao cache.
 ##
 ## 1.75: o retrato aparece uma vez só, no tamanho e no enquadramento certos. Antes a tela mostrava
 ## na hora o mesmo rosto de outro tamanho (que tinha outro enquadramento: zoom fechado e pouca
 ## resolução) ou o desenho da versão anterior, e trocava pelo certo quando ficava pronto.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 78
+const VERSION := 79
+const Studio := preload("res://scripts/generation/studio_portrait.gd")
 ## No Android os arquivos ficam na pasta de cache do sistema, fora do `user://`: o backup do
 ## Android leva o `user://` inteiro e desiste se passar de 25 MB (e os retratos passam). O sistema
 ## pode limpar essa pasta quando faltar espaço; o retrato só é montado de novo.
@@ -49,6 +52,8 @@ class Job:
 	var keep := false
 	## Camadas já assadas em triângulos (`PortraitBake`): a thread principal só as reproduz.
 	var layers: Array = []
+	var studio: Dictionary = {}
+	var pages: Array = []
 	var image: Image
 	var save := false
 	var path := ""
@@ -59,6 +64,9 @@ class Job:
 	## própria thread: fora da árvore, nada dele passa pela thread principal).
 	var spec: Dictionary = {}
 
+# Mantém só as pranchas efetivamente usadas. Dividem com os retratos o
+# mesmo teto de texturas, inclusive no Android.
+var _pages: Dictionary = {}
 var _mem: Dictionary = {} # chave -> [textura, bytes]
 var _order: Array = [] # chaves, da menos para a mais recente
 var _bytes := 0
@@ -117,6 +125,7 @@ func _exit_tree() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_OS_MEMORY_WARNING:
+		_pages.clear()
 		_trim_mem(budget / 4)
 
 
@@ -154,6 +163,9 @@ static func spec_of(w: GameWorld, f: Fighter) -> Dictionary:
 		# A pose entra na chave do cache sem alterar o visual salvo do atleta.
 		spec.look = spec.look.duplicate()
 		spec.look["studio_pose"] = true
+		if Studio.eligible(f, spec.look, real):
+			spec.look["fem"] = 1 if f.is_female() else 0
+			spec["procedural"] = true
 	return spec
 
 
@@ -186,6 +198,8 @@ static func key_v(spec: Dictionary, bucket: int, ver: int) -> int:
 	var base := hash([ver, bucket, int(spec.get("seed", 0)), int(spec.get("eth", 0)), int(spec.get("age", 0)), spec.get("look", {}),
 		bool(spec.get("suit", false)), spec.get("trim", Color.BLACK), spec.get("accent", Color.BLACK), spec.get("gear",Color("16161a")),
 		String(spec.get("photo", ""))])
+	if ver >= 79 and spec.get("procedural", false):
+		base = hash([base, "estudio"])
 	return hash([base, spec.recovery]) if ver >= 58 and spec.has("recovery") else base
 
 
@@ -323,7 +337,13 @@ func _worker() -> void:
 				while _slow and not _exit and wait < 6:
 					OS.delay_msec(25)
 					wait += 1
-				job.layers = _build(job)
+				if job.spec.get("procedural", false):
+					job.studio = Studio.recipe(job.spec)
+					job.pages = Studio.load_pages(bool(job.spec.look.fem))
+					if job.pages.has(null):
+						job.studio.clear()
+				if job.studio.is_empty():
+					job.layers = _build(job)
 		_lock.lock()
 		_done.append(job)
 		_lock.unlock()
@@ -484,7 +504,8 @@ func _step() -> void:
 		var job: Job = null
 		for i in _done.size():
 			var j: Job = _done[i]
-			if (j.image != null and loads > 0) or (j.image == null and j.layers.is_empty()) or (j.image == null and room > 0):
+			var skipped := j.layers.is_empty() and j.studio.is_empty()
+			if (j.image != null and loads > 0) or (j.image == null and (skipped or room > 0)):
 				job = j
 				_done.remove_at(i)
 				break
@@ -495,7 +516,7 @@ func _step() -> void:
 			loads -= 1
 			loaded += 1
 			_finish(job, job.image, false)
-		elif job.layers.is_empty():
+		elif job.layers.is_empty() and job.studio.is_empty():
 			# Ninguém mais queria: o pedido some sem custo.
 			_drop(job)
 		else:
@@ -526,12 +547,16 @@ func _render(job: Job) -> void:
 	vp.disable_3d = true
 	vp.gui_disable_input = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	var r := Replayer.new()
-	r.layers = job.layers
-	r.size = Vector2(logical, logical)
-	r.scale = Vector2(px / logical, px / logical)
-	vp.add_child(r)
-	vp.add_child(photo_grade(px, Vector2.ZERO, job.spec))
+	if not job.studio.is_empty():
+		_pages[bool(job.spec.look.fem)] = job.pages
+		vp.add_child(Studio.draw_at(px, job.studio, job.pages))
+	else:
+		var r := Replayer.new()
+		r.layers = job.layers
+		r.size = Vector2(logical, logical)
+		r.scale = Vector2(px / logical, px / logical)
+		vp.add_child(r)
+		vp.add_child(photo_grade(px, Vector2.ZERO, job.spec))
 	add_child(vp)
 	await RenderingServer.frame_post_draw
 	var img: Image = null
@@ -603,7 +628,7 @@ func _finish(job: Job, img: Image, fresh: bool) -> void:
 		_queue.append(s)
 		_lock.unlock()
 		_sem.post()
-	_trim_mem(budget)
+	_trim_mem(budget - _pages.size() * 2 * 1254 * 1254 * 4)
 
 
 func _trim_mem(limit: int) -> void:

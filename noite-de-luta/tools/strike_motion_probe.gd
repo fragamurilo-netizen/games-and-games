@@ -1,5 +1,5 @@
 extends SceneTree
-## godot --headless --path . --script res://tools/strike_motion_probe.gd [-- --detalhe]
+## godot --headless --path . --script res://tools/strike_motion_probe.gd [-- --detalhe --space]
 ## Os golpes da 2.2 e da 3.2 precisam chegar ao alvo no quadro marcado, tanto na guarda
 ## convencional quanto na canhota. Não compara uma foto a uma pose ideal.
 
@@ -19,6 +19,7 @@ var errors := 0
 var samples := 0
 var worst := {}
 var verbose := false
+var use_space := false
 
 
 func _check(valid: bool, label: String) -> void:
@@ -84,6 +85,11 @@ func _case(w: GameWorld, a: Fighter, b: Fighter, k: String, side: int, rate: int
 	var distance := 1 if FightEngine.POOL[1].has(k) else (2 if FightEngine.POOL[2].has(k) else 0)
 	var beat := {"r": 1, "t": 12.3, "type": "golpe", "side": side, "pos": "solto", "g": "", "top": -1, "cage": false,
 		"dist": distance, "k": k, "z": zone, "hit": not covered, "dmg": 0.0 if covered else 0.75}
+	if use_space:
+		# Um quarto de octógono entre a postura inicial e a posição
+		# indicada pelo motor não deve tirar o pé de apoio da linha.
+		beat.merge({"mover":side, "move":"cortar", "space":0.25, "lane":-0.45,
+			"angle":0.2, "stamina":[0.6,0.8]})
 	if covered:
 		beat.def = "check" if zone == "leg" else "block"
 	for i in roundi(rate * 0.42):
@@ -196,6 +202,7 @@ func _choices() -> void:
 
 func _initialize() -> void:
 	verbose = "--detalhe" in OS.get_cmdline_user_args()
+	use_space = "--space" in OS.get_cmdline_user_args()
 	if not _catalog():
 		quit(1)
 		return

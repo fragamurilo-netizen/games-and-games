@@ -1828,7 +1828,8 @@
 				"pfl": "sergei-bilostenniy",
 				"envergadura": 191,
 				"estilo2": "kickboxing",
-				"peso_ficha": 120.2
+				"peso_ficha": 120.2,
+				"campeao": true
 			},
 			{
 				"nome": "Vadim",
@@ -3330,7 +3331,8 @@
 					"jab",
 					"direto",
 					"chute_corpo"
-				]
+				],
+				"campeao": true
 			},
 			{
 				"nome": "Luke",
@@ -3345,7 +3347,8 @@
 				"pfl": "luke-trainer",
 				"envergadura": 197,
 				"estilo2": "kickboxing",
-				"peso_ficha": 93.0
+				"peso_ficha": 93.0,
+				"pfl_rank": 2
 			},
 			{
 				"nome": "Simeon",
@@ -3360,7 +3363,8 @@
 				"pfl": "simeon-powell",
 				"envergadura": 216,
 				"estilo2": "wrestling",
-				"peso_ficha": 93.0
+				"peso_ficha": 93.0,
+				"pfl_rank": 3
 			},
 			{
 				"nome": "Dovlet",
@@ -3375,7 +3379,8 @@
 				"pfl": "dovlet-yagshimuradov",
 				"envergadura": 183,
 				"estilo2": "kickboxing",
-				"peso_ficha": 93.0
+				"peso_ficha": 93.0,
+				"pfl_rank": 4
 			},
 			{
 				"nome": "Rasul",
@@ -3390,7 +3395,8 @@
 				"pfl": "rasul-magomedov",
 				"envergadura": 185,
 				"estilo2": "boxe",
-				"peso_ficha": 93.0
+				"peso_ficha": 93.0,
+				"pfl_rank": 5
 			},
 			{
 				"nome": "Sullivan",
@@ -3405,7 +3411,8 @@
 				"pfl": "sullivan-cauley",
 				"envergadura": 193,
 				"estilo2": "kickboxing",
-				"peso_ficha": 93.0
+				"peso_ficha": 93.0,
+				"pfl_rank": 6
 			},
 			{
 				"nome": "Emiliano",
@@ -3420,7 +3427,8 @@
 				"pfl": "emiliano-sordi",
 				"envergadura": 196,
 				"estilo2": "bjj",
-				"peso_ficha": 93.0
+				"peso_ficha": 93.0,
+				"pfl_rank": 7
 			},
 			{
 				"nome": "Rafael",
@@ -3435,7 +3443,8 @@
 				"pfl": "rafael-xavier",
 				"envergadura": 198,
 				"estilo2": "kickboxing",
-				"peso_ficha": 93.0
+				"peso_ficha": 93.0,
+				"pfl_rank": 8
 			},
 			{
 				"nome": "Khabib",
@@ -3449,7 +3458,8 @@
 				"altura": 185,
 				"pfl": "khabib-nabiev",
 				"estilo2": "kickboxing",
-				"peso_ficha": 93.0
+				"peso_ficha": 93.0,
+				"pfl_rank": 9
 			},
 			{
 				"nome": "Moustapha",
@@ -3464,7 +3474,8 @@
 				"pfl": "moustapha-diakhat",
 				"envergadura": 193,
 				"estilo2": "boxe",
-				"peso_ficha": 93.0
+				"peso_ficha": 93.0,
+				"pfl_rank": 10
 			}
 		],
 		"M84": [
@@ -5308,6 +5319,19 @@
 				"perfil": "por_cima++ queda+ finalizacao+ def_queda- defesa-"
 			},
 			{
+				"nome": "Trent",
+				"sobrenome": "Miller",
+				"pais": "USA",
+				"apelido": "",
+				"cartel": "1-1-0",
+				"nascimento": 1995,
+				"mes": 10,
+				"ufcstats": "2b6a37a97541a4fd",
+				"estilo": "mma",
+				"altura": 179,
+				"envergadura": 183
+			},
+			{
 				"nome": "Costello",
 				"sobrenome": "van Steenis",
 				"apelido": "The Spaniard",
@@ -5320,7 +5344,8 @@
 				"pfl": "costello-vansteenis",
 				"envergadura": 196,
 				"estilo2": "bjj",
-				"peso_ficha": 83.9
+				"peso_ficha": 83.9,
+				"campeao": true
 			},
 			{
 				"nome": "Johnny",
@@ -7382,6 +7407,89 @@
 				"peso_ficha": 77.1
 			},
 			{
+				"nome": "Christopher",
+				"sobrenome": "Alvidrez",
+				"pais": "USA",
+				"apelido": "",
+				"cartel": "1-0-0",
+				"nascimento": 1996,
+				"mes": 12,
+				"ufcstats": "f4abf9aeda861283",
+				"estilo": "mma",
+				"altura": 183,
+				"envergadura": 189
+			},
+			{
+				"nome": "Jorge",
+				"sobrenome": "Masvidal",
+				"pais": "USA",
+				"apelido": "Gamebred",
+				"cartel": "35-17-0",
+				"nascimento": 1984,
+				"mes": 11,
+				"ufcstats": "47b9e0e7703a4868",
+				"estilo": "boxe",
+				"estilo2": "kickboxing",
+				"altura": 180,
+				"envergadura": 188
+			},
+			{
+				"nome": "Mike",
+				"sobrenome": "Perry",
+				"pais": "USA",
+				"apelido": "Platinum",
+				"cartel": "14-8-0",
+				"nascimento": 1991,
+				"mes": 9,
+				"ufcstats": "f2b6fdb20675b11c",
+				"estilo": "boxe",
+				"estilo2": "mma",
+				"altura": 178,
+				"envergadura": 180
+			},
+			{
+				"nome": "Sean",
+				"sobrenome": "Clancy Jr.",
+				"pais": "SCO",
+				"apelido": "",
+				"cartel": "1-0-0",
+				"nascimento": 2002,
+				"mes": 11,
+				"ufcstats": "c02862a5f6d3fbd0",
+				"estilo": "mma",
+				"altura": 185,
+				"envergadura": 183
+			},
+			{
+				"nome": "Conor",
+				"sobrenome": "McGregor",
+				"pais": "IRL",
+				"apelido": "The Notorious",
+				"cartel": "22-7-0",
+				"nascimento": 1988,
+				"mes": 7,
+				"ufcstats": "f4c49976c75c5ab2",
+				"estilo": "boxe",
+				"estilo2": "karate",
+				"altura": 175,
+				"envergadura": 188
+			},
+			{
+				"nome": "Victor",
+				"sobrenome": "Valenzuela",
+				"pais": "CHI",
+				"apelido": "Psicosis",
+				"cartel": "14-4-0",
+				"nascimento": 1994,
+				"mes": 2,
+				"ufcstats": "078695e385ec2f57",
+				"estilo": "kickboxing",
+				"estilo2": "mma",
+				"ufc": "victor-valenzuela-0",
+				"altura": 175,
+				"envergadura": 182
+			},
+			{
 				"nome": "Thad",
 				"sobrenome": "Jean",
 				"apelido": "The Silverback",
@@ -7399,7 +7507,8 @@
 				"golpes": [
 					"gancho",
 					"direto"
-				]
+				],
+				"campeao": true
 			},
 			{
 				"nome": "Shamil",
@@ -10148,6 +10257,47 @@
 				"perfil": "maos-"
 			},
 			{
+				"nome": "Cristian",
+				"sobrenome": "Perez",
+				"pais": "MEX",
+				"apelido": "Puas",
+				"cartel": "15-2-0",
+				"nascimento": 1999,
+				"mes": 8,
+				"ufcstats": "d84033157714ee94",
+				"estilo": "mma",
+				"ufc": "cristian-perez-gonzalez",
+				"altura": 175,
+				"envergadura": 183
+			},
+			{
+				"nome": "Piero",
+				"sobrenome": "Guaylupo",
+				"pais": "PER",
+				"apelido": "",
+				"cartel": "1-0-0",
+				"nascimento": 2004,
+				"mes": 10,
+				"ufcstats": "b4e8867d60ef0e69",
+				"estilo": "mma",
+				"altura": 173,
+				"envergadura": 174
+			},
+			{
+				"nome": "Rafael",
+				"sobrenome": "dos Anjos",
+				"pais": "BRA",
+				"apelido": "",
+				"cartel": "32-18-0",
+				"nascimento": 1984,
+				"mes": 10,
+				"ufcstats": "6a2f7c151031653d",
+				"estilo": "bjj",
+				"estilo2": "muay_thai",
+				"altura": 173,
+				"envergadura": 178
+			},
+			{
 				"nome": "Usman",
 				"sobrenome": "Nurmagomedov",
 				"apelido": "",
@@ -10167,7 +10317,8 @@
 					"chute_corpo",
 					"direto",
 					"joelhada"
-				]
+				],
+				"campeao": true
 			},
 			{
 				"nome": "Alexander",
@@ -12316,6 +12467,72 @@
 				"peso_ficha": 65.8
 			},
 			{
+				"nome": "Ezra",
+				"sobrenome": "Elliot",
+				"pais": "USA",
+				"apelido": "",
+				"cartel": "8-0-0",
+				"nascimento": 2000,
+				"mes": 5,
+				"ufcstats": "b852ad2b35354fcb",
+				"estilo": "mma",
+				"altura": 175,
+				"envergadura": 183
+			},
+			{
+				"nome": "JeongYeong",
+				"sobrenome": "Lee",
+				"pais": "KOR",
+				"apelido": "Korean Tiger",
+				"cartel": "11-4-0",
+				"nascimento": 1995,
+				"mes": 11,
+				"ufcstats": "d008d785f6347dc2",
+				"estilo": "bjj",
+				"estilo2": "boxe",
+				"altura": 178,
+				"envergadura": 187
+			},
+			{
+				"nome": "Ramiro",
+				"sobrenome": "Jimenez",
+				"pais": "MEX",
+				"apelido": "",
+				"cartel": "1-0-0",
+				"nascimento": 1999,
+				"mes": 1,
+				"ufcstats": "1c02b964466c10e4",
+				"estilo": "mma",
+				"altura": 177,
+				"envergadura": 185
+			},
+			{
+				"nome": "Roman",
+				"sobrenome": "Puga",
+				"pais": "USA",
+				"apelido": "",
+				"cartel": "1-0-0",
+				"nascimento": 1996,
+				"mes": 9,
+				"ufcstats": "44f95ae20a6238e5",
+				"estilo": "mma",
+				"altura": 171,
+				"envergadura": 182
+			},
+			{
+				"nome": "Taner",
+				"sobrenome": "Trembley",
+				"pais": "USA",
+				"apelido": "",
+				"cartel": "0-1-0",
+				"nascimento": 1994,
+				"mes": 12,
+				"ufcstats": "00b8dd0fbe2fbfd9",
+				"estilo": "mma",
+				"altura": 175,
+				"envergadura": 177
+			},
+			{
 				"nome": "AJ",
 				"sobrenome": "McKee",
 				"apelido": "Mercenary",
@@ -13137,34 +13354,6 @@
 				"canhoto": false,
 				"alterna": true,
 				"ufcstats": "18d01f7f8338ae72",
-				"peso_ficha": 61.2
-			},
-			{
-				"nome": "Daniel",
-				"sobrenome": "Marcos",
-				"apelido": "Soncora",
-				"pais": "PER",
-				"nascimento": 1993,
-				"cartel": "18-1",
-				"estilo": "mma",
-				"academia": "",
-				"etnia": "and",
-				"cultura": "pe",
-				"visual": {
-					"cabelo": "Curto",
-					"pele": 4,
-					"olhos": "castanho-escuro",
-					"tatuagens": 0,
-					"barba": "Curta",
-					"grisalho": 0.0,
-					"cor_cabelo": "Preto"
-				},
-				"perfil": "maos+",
-				"mes": 3,
-				"altura": 170,
-				"envergadura": 175,
-				"canhoto": false,
-				"ufcstats": "850266b3dc4e506e",
 				"peso_ficha": 61.2
 			},
 			{
@@ -14141,6 +14330,48 @@
 				"perfil": "finalizacao+ def_queda-"
 			},
 			{
+				"nome": "Cody",
+				"sobrenome": "Garbrandt",
+				"pais": "USA",
+				"apelido": "No Love",
+				"cartel": "15-8-0",
+				"nascimento": 1991,
+				"mes": 7,
+				"ufcstats": "d8c7c61b176e3994",
+				"estilo": "boxe",
+				"estilo2": "wrestling",
+				"altura": 173,
+				"envergadura": 166
+			},
+			{
+				"nome": "Louis",
+				"sobrenome": "Lee Scott",
+				"pais": "ENG",
+				"apelido": "",
+				"cartel": "1-0-0",
+				"nascimento": 2000,
+				"mes": 2,
+				"ufcstats": "4327506eb9ee342f",
+				"estilo": "mma",
+				"altura": 173,
+				"envergadura": 178
+			},
+			{
+				"nome": "Adrián",
+				"sobrenome": "Luna Martinetti",
+				"pais": "ECU",
+				"apelido": "",
+				"cartel": "17-2-0",
+				"nascimento": 1995,
+				"mes": 8,
+				"ufcstats": "e3b30b573e7f0d19",
+				"estilo": "mma",
+				"estilo2": "wrestling",
+				"ufc": "juan-martinetti",
+				"altura": 173,
+				"envergadura": 180
+			},
+			{
 				"nome": "Mitch",
 				"sobrenome": "McKee",
 				"apelido": "Merciless",
@@ -14256,6 +14487,35 @@
 				"envergadura": 178,
 				"estilo2": "nogi",
 				"peso_ficha": 61.2
+			},
+			{
+				"nome": "Daniel",
+				"sobrenome": "Marcos",
+				"apelido": "Soncora",
+				"pais": "PER",
+				"nascimento": 1993,
+				"cartel": "19-1-0",
+				"estilo": "mma",
+				"academia": "",
+				"etnia": "and",
+				"cultura": "pe",
+				"visual": {
+					"cabelo": "Curto",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 0,
+					"barba": "Curta",
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "maos+",
+				"mes": 3,
+				"altura": 170,
+				"envergadura": 175,
+				"canhoto": false,
+				"ufcstats": "850266b3dc4e506e",
+				"peso_ficha": 61.2,
+				"pfl": "daniel-marcos"
 			},
 			{
 				"nome": "Lewis",
@@ -15499,6 +15759,21 @@
 					"Peso-mosca havaiano invicto vindo do LFA, nocauteou com golpe no corpo no Contender Series 2026 e ganhou contrato com o UFC."
 				],
 				"ufc": "christian-natividad"
+			},
+			{
+				"nome": "Ronaldo",
+				"sobrenome": "Rodriguez",
+				"pais": "MEX",
+				"apelido": "Lazy Boy",
+				"cartel": "17-3-0",
+				"nascimento": 1999,
+				"mes": 5,
+				"ufcstats": "f2900678e98f6d6a",
+				"estilo": "mma",
+				"estilo2": "bjj",
+				"ufc": "luis-rodriguez",
+				"altura": 168,
+				"envergadura": 166
 			}
 		],
 		"F52": [
@@ -16638,6 +16913,21 @@
 					"Brasileira invicta, campeã peso-palha do LFA, que finalizou no primeiro round do Contender Series 2026 e ganhou contrato com o UFC."
 				],
 				"ufc": "aieza-bertolso"
+			},
+			{
+				"nome": "Stephanie",
+				"sobrenome": "Luciano",
+				"pais": "BRA",
+				"apelido": "Rondinha",
+				"cartel": "8-2-1",
+				"nascimento": 1999,
+				"mes": 12,
+				"ufcstats": "1b35af4d1529adf6",
+				"estilo": "muay_thai",
+				"estilo2": "bjj",
+				"ufc": "stephanie-bruna-luciano",
+				"altura": 168,
+				"envergadura": 166
 			}
 		],
 		"F57": [
@@ -17601,33 +17891,6 @@
 				"peso_ficha": 57.0
 			},
 			{
-				"nome": "Viviane",
-				"sobrenome": "Araújo",
-				"apelido": "Vivi",
-				"pais": "BRA",
-				"nascimento": 1986,
-				"cartel": "13-6",
-				"estilo": "bjj",
-				"academia": "",
-				"etnia": "mix",
-				"cultura": "br",
-				"visual": {
-					"cabelo": "Rabo de cavalo",
-					"pele": 4,
-					"olhos": "castanho-escuro",
-					"tatuagens": 1,
-					"grisalho": 0.0,
-					"cor_cabelo": "Preto"
-				},
-				"perfil": "maos+",
-				"mes": 11,
-				"altura": 163,
-				"envergadura": 173,
-				"canhoto": false,
-				"ufcstats": "36541f1e6c5d4955",
-				"peso_ficha": 56.7
-			},
-			{
 				"nome": "Ariane",
 				"sobrenome": "da Silva",
 				"apelido": "Sorriso",
@@ -17985,7 +18248,8 @@
 				"pfl": "jena-bishop",
 				"envergadura": 169,
 				"estilo2": "nogi",
-				"peso_ficha": 56.7
+				"peso_ficha": 56.7,
+				"campeao": true
 			},
 			{
 				"nome": "Dakota",
@@ -18098,6 +18362,34 @@
 					"direto",
 					"chute_corpo"
 				]
+			},
+			{
+				"nome": "Viviane",
+				"sobrenome": "Araújo",
+				"apelido": "Vivi",
+				"pais": "BRA",
+				"nascimento": 1986,
+				"cartel": "14-8-0",
+				"estilo": "bjj",
+				"academia": "",
+				"etnia": "mix",
+				"cultura": "br",
+				"visual": {
+					"cabelo": "Rabo de cavalo",
+					"pele": 4,
+					"olhos": "castanho-escuro",
+					"tatuagens": 1,
+					"grisalho": 0.0,
+					"cor_cabelo": "Preto"
+				},
+				"perfil": "maos+",
+				"mes": 11,
+				"altura": 163,
+				"envergadura": 173,
+				"canhoto": false,
+				"ufcstats": "36541f1e6c5d4955",
+				"peso_ficha": 56.7,
+				"pfl": "viviane-araujo"
 			},
 			{
 				"nome": "Shannon",
@@ -18958,6 +19250,18 @@
 					"Peso-galo de Denver, treina na Tiger Beetle e venceu Bella Mir por decisão no Contender Series 2026 para ganhar contrato com o UFC."
 				],
 				"ufc": "alex-apodaca"
+			},
+			{
+				"nome": "Smilla",
+				"sobrenome": "Sundell",
+				"pais": "SWE",
+				"apelido": "",
+				"cartel": "1-0-0",
+				"nascimento": 2004,
+				"mes": 11,
+				"ufcstats": "b6a871a01c66438a",
+				"estilo": "muay_thai",
+				"estilo2": "kickboxing"
 			}
 		]
 	}

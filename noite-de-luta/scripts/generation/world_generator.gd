@@ -22,7 +22,12 @@ const RUS_TEAM_CULT := ["dag", "dag", "chech", "ru", "ru"]
 
 
 static func generate(seed_v: int, ufc_calendar: bool = true) -> GameWorld:
+	var mirror := MirrorWorld.pending
+	MirrorWorld.pending = false
 	var w := GameWorld.new()
+	if mirror:
+		RealWorld.pending = true
+		w.event_counters["_mirror"] = 1
 	w.seed = seed_v
 	w.rng.seed = seed_v
 	w.event_counters["_v"] = Calendar.NUM_V
@@ -32,7 +37,7 @@ static func generate(seed_v: int, ufc_calendar: bool = true) -> GameWorld:
 	# Mundo real (1.77): os dados de verdade (organizações e, desde a 1.78, a história do UFC) valem
 	# desde já; os nomes feitos à mão que ainda lutam vêm do elenco real em `RealWorld.apply`.
 	var real := RealWorld.pending
-	RealWorld.activate(real)
+	RealWorld.activate(real, mirror, true)
 	if not real:
 		# Os nomes feitos à mão que ainda lutam (ex-campeões veteranos e prospectos). Ver History.
 		History.add_active(w)
@@ -40,7 +45,7 @@ static func generate(seed_v: int, ufc_calendar: bool = true) -> GameWorld:
 	# Mundo real: os lutadores, as academias e as organizações de verdade no topo.
 	if real:
 		RealWorld.pending = false
-		if ufc_calendar and Promotions.licensed() and not RealWorld.has_user_file():
+		if ufc_calendar and Promotions.licensed() and not RealWorld.uses_import():
 			w.event_counters["_ufc_full"] = 1
 		RealWorld.apply(w)
 	# Famílias de lutadores (irmãos na mesma equipe), antes de qualquer retrato ser desenhado.
@@ -53,16 +58,18 @@ static func generate(seed_v: int, ufc_calendar: bool = true) -> GameWorld:
 	# A história feita à mão antes disso: lendas, linhagem desde 1993, Hall e prêmios.
 	History.build(w)
 	# 3.48: o que o jogador mudou no Editor do Mundo Real entra em cada atleta de verdade.
-	if real:
+	if real and not mirror:
 		preload("res://scripts/systems/world_editor_index.gd").apply_edits(w)
 	preload("res://scripts/systems/real_catalog.gd").opening(w)
 	# O elenco do UFC: o campeão e os primeiros de cada categoria (ver Promotions).
-	Promotions.ensure(w, real and not RealWorld.has_user_file())
+	Promotions.ensure(w, real and not RealWorld.uses_import())
 	StaffMarket.refresh(w)
 	Calendar.ensure_events(w)
 	for _i in 2:
 		Matchmaker.book_cpu(w)
 	CareerStats.ensure_all_marks(w)
+	if mirror:
+		MirrorWorld.finish(w)
 	return w
 
 

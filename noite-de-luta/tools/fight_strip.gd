@@ -7,7 +7,10 @@ extends SceneTree
 ## --normal reproduz no ritmo Normal da tela da luta.
 ## --medir mede 180 quadros após 30 de aquecimento. Use --fixed-fps 30, sem vsync e sem gravar filme.
 ## --contatos captura o quadro de contato de cada golpe, respeitando o tempo da animação.
+## --3d usa o esqueleto e a câmera da transmissão em 3D.
+## --qualidade=0 a 3 fixa o perfil de imagem só nesta execução, de Desempenho até Ultra.
 ## --filme usa --write-movie /tmp/arena.avi --fixed-fps 30 e grava o áudio da arena.
+## --espelho usa a identidade AFC, SCL ou KAI com --org=ufc, pfl ou one.
 ## --circuito acrescenta trocas de eixo, corte e saída lateral no caso arena.
 ## --estilos usa os dez golpes da 1.91, pressão no clinch e disputa da guarda no caso arena.
 ## --evolucao abre o caso arena com as variações de encontro, troca de base e passo.
@@ -417,6 +420,8 @@ func _initialize() -> void:
 			base_a = a.get_slice("=", 1)
 		elif a.begins_with("--bb="):
 			base_b = a.get_slice("=", 1)
+		elif a.begins_with("--qualidade="):
+			AppSettings.fight_quality = clampi(int(a.get_slice("=", 1)), -1, 3)
 		elif a.begins_with("--sw="):
 			SW = int(a.get_slice("=", 1))
 		elif a.begins_with("--sh="):
@@ -473,7 +478,22 @@ func _initialize() -> void:
 	st.setup(w, fa, fb)
 	if "--normal" in OS.get_cmdline_user_args():
 		st.time_scale = AppSettings.FIGHT_MOTION[0]
-	if org_arg != "":
+	if "--espelho" in OS.get_cmdline_user_args() and org_arg in ["ufc", "pfl", "one"]:
+		RealWorld.activate(true, true)
+		w.event_counters = {"_real":1, "_mirror":1}
+		var ev := FightEvent.new()
+		ev.tier = 2 if org_arg == "ufc" else 0
+		ev.name = MirrorBrands.short(org_arg) + " 337"
+		ev.kind = {"pfl":"vfl", "one":"zen"}.get(org_arg, "")
+		ev.week = 7
+		ev.city = {"ufc":"Las Vegas", "one":"Bangcoc", "pfl":"Chicago"}[org_arg]
+		st.set_event(w, ev)
+		st.production = 2
+		st.set_scorebug({"a": fa.last.to_upper(), "b": fb.last.to_upper(), "ta": "C", "tb": "4",
+			"title": "CINTURÃO PESO-MEIO-MÉDIO · " + MirrorBrands.short(org_arg), "rounds": 5})
+		st.set_clock(2, "4:45")
+		st.bout_info = {"event":ev.name, "city":ev.city, "ppv":true, "rounds":5}
+	elif org_arg != "":
 		var o: Dictionary = Promotions.ORGS.get(org_arg, Promotions.ORGS["lgc"])
 		st.production = 2
 		st.apply_identity({"key": org_arg, "logo": Promotions.top_short() if org_arg in ["ufc", "lgc"] else String(o.get("logo", "")), "c1": Color(String(o["c1"])), "c2": Color(String(o["c2"]))})
@@ -502,11 +522,17 @@ func _initialize() -> void:
 	var primitives := 0.0
 	if measure:
 		max_n = 210
+	var display: Control = st
+	if "--3d" in OS.get_cmdline_user_args():
+		var view := FightView3D.new()
+		view.setup(st, st._org, st.logo)
+		view.size = Vector2(SW, SH)
+		display = view
 	if movie:
-		bg.add_child(st)
+		bg.add_child(display)
 		frames = "filme"
 	else:
-		root.add_child(st)
+		root.add_child(display)
 	await process_frame
 	st.set_process(false)
 	var beats: Array = (_cases().get(which, []) as Array).duplicate()

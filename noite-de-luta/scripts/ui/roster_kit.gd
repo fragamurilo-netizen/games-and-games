@@ -337,7 +337,9 @@ static func _last_fight_body(w: GameWorld, f: Fighter, o: Fighter, hst: Dictiona
 	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(tl)
 	var evn := String(hst.get("event", ""))
-	if evn.begins_with("UFC") and OrgMarks.ufc(true) != null:
+	if MirrorWorld.is_mirror(w):
+		evn = MirrorBrands.mask(evn)
+	if evn.begins_with(Promotions.top_short() + " ") and OrgMarks.ufc(true) != null:
 		var tr := TextureRect.new()
 		tr.texture = OrgMarks.ufc(true)
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -379,8 +381,8 @@ static func _last_fight_body(w: GameWorld, f: Fighter, o: Fighter, hst: Dictiona
 	var names := _name_label(w, "%s  VS  %s" % [ln, lo], 24)
 	names.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(UIKit.fit_font(names, 18))
-	if evn.begins_with("UFC ") and OrgMarks.ufc(true) != null:
-		evn = evn.substr(4)
+	if evn.begins_with(Promotions.top_short() + " ") and OrgMarks.ufc(true) != null:
+		evn = evn.trim_prefix(Promotions.top_short() + " ")
 	var sub := UIKit.label("%s · %s" % [evn, GameWorld.fight_date_text(int(hst["week"]), true).trim_prefix("sáb, ")], "Small", true)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_color_override(&"font_color", UIColors.MUTED)

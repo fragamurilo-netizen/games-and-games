@@ -269,6 +269,33 @@ for key, lg in L.items():
     else:
         assert lg["fim"] is not None, key + ": aposentado sem ano"
 
+if REAL:
+    # Os cartéis documentados substituem os palpites legados apenas no
+    # arquivo. Quem retorna à ativa já recebe a ficha do elenco na carreira.
+    with open(os.path.join(os.path.dirname(OUT), "arquivo_mma.json"), encoding="utf-8") as fh:
+        archived = json.load(fh)["athletes"]
+    for person in archived.values():
+        lg = L[person["history"]]
+        assert not lg["ativo"]
+        fights = person["fights"]
+        lg["rec"] = [sum(b[1] == result for b in fights) for result in ("V", "D", "E", "SR")]
+        for result, side in (("V", "kw"), ("D", "kl")):
+            # O modelo da carreira só tem três classes. As desclassificações
+            # ficam na terceira e preservam o motivo na linha da luta.
+            totals = [0, 0, 0]
+            for b in fights:
+                if b[1] == result:
+                    totals[0 if b[3] in ("KO", "TKO") else 1 if b[3] == "FIN" else 2] += 1
+            lg[side] = totals
+        lg["estreia"] = int(fights[0][0][:4])
+        lg["ultima_mma"] = [int(part) for part in fights[-1][0].split("-")]
+        run = 0
+        for bout in reversed(fights):
+            if bout[1] != fights[-1][1] or bout[1] not in ("V", "D"):
+                break
+            run += 1 if bout[1] == "V" else -1
+        lg["sequencia_mma"] = run
+
 for key in HALL:
     assert key in L, "hall: " + key
     fim = L[key]["fim"]
@@ -296,6 +323,23 @@ out = {
 }
 if getattr(extras, "OUTRAS", None):
     out["outras"] = extras.OUTRAS
+    if REAL:
+        # Cada linha antiga podia misturar categorias e vários campeões.
+        # Um par por pessoa permite abrir a ficha até de um campeão avulso.
+        import re
+        for org in out["outras"]:
+            champions = []
+            for line in org["campeoes"]:
+                for group in line.split("; "):
+                    desc, separator, names = group.partition(": ")
+                    if not separator:
+                        name, desc = group.split(", ", 1)
+                        champions.append([name, desc[0].upper() + desc[1:]])
+                        continue
+                    for item in re.split(", | e ", names):
+                        name, _, period = item.partition(" (")
+                        champions.append([name, desc + (" · " + period.rstrip(")") if period else "")])
+            org["titulares"] = champions
 with open(OUT, "w", encoding="utf-8") as fh:
     json.dump(out, fh, ensure_ascii=False, indent="\t")
     fh.write("\n")

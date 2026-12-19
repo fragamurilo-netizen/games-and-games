@@ -24,7 +24,7 @@ func refresh() -> void:
 	if ev == null:
 		c.add_child(UIKit.state_block("empty", "Evento não encontrado"))
 		return
-	screen_title = ev.name
+	screen_title = RealOrgs.title_of(w, ev)
 	screen_subtitle = "%s · %s" % [ev.city, GameWorld.fight_date_text(ev.week)]
 	UIManager.refresh_chrome()
 	var lst := Org.event_bouts(w, ev)
@@ -152,7 +152,7 @@ func _bout_sheet(w: GameWorld, ev: FightEvent, b: Bout) -> void:
 	if open:
 		rows.append(UIKit.menu_row("close", "Tirar do card", "As equipes não gostam: a organização perde um pouco de prestígio", func():
 			UIManager.close_modal()
-			UIManager.confirm("Tirar a luta do card?", "%s vs %s sai da %s." % [fa.short_name(), fb.short_name(), ev.name], "Remover", func():
+			UIManager.confirm("Tirar a luta do card?", "%s vs %s sai da %s." % [fa.short_name(), fb.short_name(), RealOrgs.title_of(w, ev)], "Remover", func():
 				Org.cancel(w, b)
 				GameManager.save_now()
 				refresh())))
@@ -176,7 +176,7 @@ func _details(c: VBoxContainer, w: GameWorld, ev: FightEvent, lst: Array) -> voi
 	var open := not (ev.closed or ev.done)
 	var head := UIKit.card("CardHighlight" if ev.ppv else "Card", UITokens.S1)
 	var hh := UIKit.hbox(8)
-	var tl := UIKit.label("Evento numerado" if ev.ppv else "Fight Night", "Section")
+	var tl := UIKit.label("Evento numerado" if ev.ppv else Broadcast.night_kind(w, ev), "Section")
 	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hh.add_child(tl)
 	hh.add_child(UIKit.label("%d de %d lutas" % [lst.size(), ev.slots], "H3"))

@@ -35,9 +35,12 @@ static func release() -> void:
 
 static func _make() -> GameWorld:
 	var keep := RealWorld.pending
+	var mirror := MirrorWorld.pending
+	MirrorWorld.pending = false
 	RealWorld.pending = true
 	var w := WorldGenerator.generate(SEED, true)
 	RealWorld.pending = keep
+	MirrorWorld.pending = mirror
 	return w
 
 

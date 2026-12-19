@@ -19,10 +19,12 @@ var title_font: Font
 var small := BrandLogo.font(730, 87)
 var number := BrandLogo.font(880, 88)
 var signature := ""
+var mirrored := false
 
 
 func configure(look: Dictionary) -> void:
 	var ident: Dictionary = look.get("ident", {})
+	mirrored = bool(look.get("real",{}).get("mirror", false))
 	signature = OrgMarks.league(ident)
 	if signature == "":
 		signature = String(ident.get("league", look.get("key", "")))
@@ -192,6 +194,25 @@ func _athlete(ci: CanvasItem, r: Rect2, side: int, name: String, rank: String) -
 	_text(ci, title_font if title_font != null else small, room, name, 0.54 if style != TICKET else 0.65, ink, align)
 
 
+## Identificação da transmissão no canto superior. A cidade aparece nos
+## primeiros 30 segundos de cada round e sai para liberar o enquadramento.
+func station(ci: CanvasItem, width: float, unit: float, mark: Texture2D, archive: bool, city: String) -> void:
+	var height := clampf(unit * 0.59, 13.0, 31.0)
+	var caption := I18n.t("REPLAY") if archive else I18n.t("AO VIVO")
+	var flag_width := maxf(2.4 * height, small.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, int(height * 0.62)).x + height * 0.6)
+	var mark_width := clampf(OrgMarks.aspect(mark) * 0.62 + 0.54, 1.6, 2.6) * height
+	var flag := Rect2(width - unit * 0.32 - flag_width, unit * 0.32, flag_width, height)
+	var field := Rect2(flag.position.x - mark_width, flag.position.y, mark_width, height)
+	ci.draw_rect(field, Color(panel, 0.96))
+	_logo(ci, _part(field, 0.08, 0.15, 0.84, 0.7), mark)
+	ci.draw_rect(flag, stripe)
+	_text(ci, number, _part(flag, 0.08, 0, 0.84, 1), caption, 0.6, panel)
+	if not city.is_empty():
+		var place := Rect2(field.position.x, field.end.y, flag_width + mark_width, height * 0.76)
+		ci.draw_rect(place, Color(panel, 0.82))
+		_text(ci, small, _part(place, 0.04, 0, 0.92, 1), city.to_upper(), 0.69, Color.WHITE)
+
+
 func score(ci: CanvasItem, w: float, h: float, mark: Texture2D, data: Dictionary, stat: Dictionary) -> void:
 	var title := String(data.get("title", ""))
 	var cells := layout(w, h, title != "" or not stat.is_empty())
@@ -246,7 +267,7 @@ func score(ci: CanvasItem, w: float, h: float, mark: Texture2D, data: Dictionary
 		WINGS:
 			ci.draw_rect(crest, panel)
 			ci.draw_colored_polygon(OrgLook.plate_points(clock, "chanfro"), accent)
-			clock_ink = OrgLook.ink_on(accent)
+			clock_ink = panel if mirrored else OrgLook.ink_on(accent)
 		FINE:
 			ci.draw_rect(crest, Color("#0B0B0D"))
 			ci.draw_rect(clock, Color("#0B0B0D"))
@@ -264,7 +285,7 @@ func score(ci: CanvasItem, w: float, h: float, mark: Texture2D, data: Dictionary
 		_:
 			ci.draw_colored_polygon(OrgLook.plate_points(crest, cut, true), panel)
 			ci.draw_rect(clock, accent)
-			clock_ink = OrgLook.ink_on(accent)
+			clock_ink = panel if mirrored else OrgLook.ink_on(accent)
 			ci.draw_rect(_part(rd, 0, 0, 0.07, 1), stripe)
 	_logo(ci, _part(crest, 0.09, 0.08, 0.82, 0.84), mark)
 	if late:

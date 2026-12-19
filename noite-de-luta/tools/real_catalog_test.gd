@@ -142,7 +142,7 @@ func _run() -> void:
 		var verified_count := 0
 		for k: String in counts:
 			if bool(Catalog.athlete(k).get("verified",false)):verified_count+=1
-		ok(verified_count==48,role+" coortes runtime têm 48 pessoas, sem criar novos Fighters ("+str(verified_count)+")")
+		ok(verified_count==50,role+" coortes runtime têm 50 pessoas, sem criar novos Fighters ("+str(verified_count)+")")
 		var path := "user://catalog-state-"+role+".json"
 		var file := FileAccess.open(path,FileAccess.WRITE)
 		file.store_string(JSON.stringify(saved));file.close()

@@ -94,6 +94,10 @@ def title_kind(weightclass, day, names):
 def main(folder):
 	roster = json.loads((WORLD / "mundo_real.json").read_text(encoding="utf8"))
 	tott = {r["URL"].split("/")[-1]: r for r in rows(folder, "fighter_tott")}
+	# O cadastro de Juan Adrian Luna usa o nome civil. A súmula do galo
+	# contra Davey Grant e a ficha do UFC usam Adrián Luna Martinetti.
+	if "e3b30b573e7f0d19" in tott:
+		tott["e3b30b573e7f0d19"]["FIGHTER"] = "Adrian Luna Martinetti"
 	wanted = {}
 	weights = {}
 	for division in roster["categorias"].values():

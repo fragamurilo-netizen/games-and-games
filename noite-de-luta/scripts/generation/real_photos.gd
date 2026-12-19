@@ -96,6 +96,12 @@ static func official_url(key: String) -> String:
 ## história, sem a marca de lutador ativo. A chave da história vale só
 ## dentro do próprio mundo, inclusive em carreiras de versões anteriores.
 static func eligible(f: Fighter, w: GameWorld = null) -> bool:
+	# A chave de outra liga distingue homônimos. Não emprestar ao
+	# atleta do ONE a foto, o estudo ou o rosto do atleta da PFL.
+	if f != null and (f.vida.has("chave_ligas") or f.vida.has("espelho")):
+		return false
+	if MirrorWorld.is_mirror(w):
+		return false
 	if RealWorld.is_real_fighter(f):
 		return true
 	return w != null and f != null and f.retired and RealWorld.is_real(w) and w.fighter(f.id) == f and History.is_legend(w, f)
@@ -1080,7 +1086,7 @@ static func league_names() -> Array:
 		var cats: Dictionary = DataDB._load(RealWorld.REGIONAL).get("categorias", {})
 		for div: String in cats:
 			for e: Variant in cats[div]:
-				if e is Dictionary:
+				if e is Dictionary and not e.has("chave_ligas"):
 					_league_row(String(e.get("nome", "")), String(e.get("sobrenome", "")), seen)
 		var careers: Dictionary = DataDB._load("res://data/world/lutas_ligas.json")
 		for k: String in careers:

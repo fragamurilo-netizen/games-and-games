@@ -29,16 +29,26 @@ static var pending := false
 static var _active := false
 static var _orig: Dictionary = {}
 static var _doc: Dictionary = {}
+static var _base: Dictionary = {}
 
 
 # --- Arquivo do elenco -------------------------------------------------------------------------
 
 static func doc() -> Dictionary:
+	# Não importar nomes, fotografias ou fichas privadas do outro modo.
+	if MirrorWorld.active():
+		if _base.is_empty():
+			_base = _read(BUNDLED)
+		return _base
 	if _doc.is_empty():
 		_doc = _read(USER)
 		if _doc.is_empty():
 			_doc = _read(BUNDLED)
 	return _doc
+
+
+static func uses_import() -> bool:
+	return not MirrorWorld.active() and has_user_file()
 
 
 static func has_user_file() -> bool:
@@ -156,7 +166,7 @@ static func reset_file() -> void:
 ## Grava o elenco em uso num arquivo para editar fora do jogo.
 static func export_file(path: String, w: GameWorld = null) -> bool:
 	var src := FileAccess.get_file_as_string(USER if has_user_file() else BUNDLED)
-	if is_real(w):
+	if is_real(w) and not MirrorWorld.is_mirror(w):
 		var copy := doc().duplicate(true)
 		var rows := {}
 		# O ranking e a categoria podem mudar. Evita transferir um visual entre homônimos.
@@ -197,7 +207,7 @@ static func is_real_fighter(f: Fighter) -> bool:
 
 
 static func sync(w: GameWorld) -> void:
-	activate(is_real(w))
+	activate(is_real(w), MirrorWorld.is_mirror(w))
 
 
 ## Os nomes de verdade estão nos dados do jogo agora (carreira do Mundo real aberta).
@@ -206,9 +216,12 @@ static func active() -> bool:
 
 
 ## Troca os nomes das organizações inventadas pelos de verdade nos dados do jogo (ou desfaz).
-static func activate(on: bool) -> void:
-	if on == _active:
+static func activate(on: bool, mirror := false, building := false) -> void:
+	var same := on == _active and mirror == MirrorWorld.active()
+	MirrorWorld.activate(mirror, building)
+	if same:
 		return
+	_by_name.clear()
 	var m := DataDB.mma()
 	if _orig.is_empty():
 		_orig = {"continental": (m.get("continental", {}) as Dictionary).duplicate(true),
@@ -227,7 +240,7 @@ static func activate(on: bool) -> void:
 	for confed: String in co:
 		var nm := _org_name(co[confed])
 		if nm != "" and cont.has(confed):
-			cont[confed] = nm
+			cont[confed] = MirrorBrands.name_of(nm) if mirror else nm
 	var promos: Dictionary = m["national_promos"]
 	var marks: Dictionary = m["promo_marks"]
 	var na: Dictionary = orgs.get("nacionais", {})
@@ -242,7 +255,7 @@ static func activate(on: bool) -> void:
 				continue
 			var row: Array = lst[i]
 			var old := String(row[0])
-			row[0] = nm
+			row[0] = MirrorBrands.name_of(nm) if mirror else nm
 			# Sede, fundação e a próxima noite numerada de verdade (3.13.0, competicoes_reais.json).
 			# A cidade só troca o nome sorteado; o sorteio da semana anda igual.
 			var real: Dictionary = ((RealOrgs.doc().get("orgs", {}) as Dictionary).get(nm, {}) as Dictionary)
@@ -254,10 +267,10 @@ static func activate(on: bool) -> void:
 				row[3] = int(real["numero"])
 			if marks.has(old):
 				var mk: Dictionary = (marks[old] as Dictionary).duplicate()
-				var words := nm.split(" ", false)
+				var words := String(row[0]).split(" ", false)
 				mk["s"] = String(words[0]).to_upper()
 				mk["sub"] = " ".join(words.slice(1)).to_upper() if words.size() > 1 else ""
-				marks[nm] = mk
+				marks[row[0]] = mk
 
 
 static func _org_name(v: Variant) -> String:
@@ -271,7 +284,13 @@ static func _org_name(v: Variant) -> String:
 static func historic_promos() -> Dictionary:
 	if not _active:
 		return {}
-	return ((doc().get("organizacoes", {}) as Dictionary).get("historicas", {}) as Dictionary)
+	var history: Dictionary = doc().get("organizacoes", {}).get("historicas", {})
+	if not MirrorWorld.active():
+		return history
+	var other := {}
+	for country: String in history:
+		other[country] = history[country].map(MirrorBrands.name_of)
+	return other
 
 
 ## O nome de verdade de uma liga rival (Leagues: "vfl" é a PFL, "zen" é o ONE) no mundo real; ""
@@ -281,7 +300,8 @@ static func league_name(o: String, short: bool) -> String:
 		return ""
 	var v: Variant = ((doc().get("organizacoes", {}) as Dictionary).get("ligas", {}) as Dictionary).get(o, null)
 	if v is Dictionary:
-		return String((v as Dictionary).get("sigla" if short else "nome", ""))
+		var label := String((v as Dictionary).get("sigla" if short else "nome", ""))
+		return MirrorBrands.name_of(label) if MirrorWorld.active() else label
 	return ""
 
 
@@ -291,6 +311,8 @@ static func circuit_logo(confed: String, dflt: String) -> String:
 		return dflt
 	var v: Variant = ((doc().get("organizacoes", {}) as Dictionary).get("continentais", {}) as Dictionary).get(confed, null)
 	if v is Dictionary and String((v as Dictionary).get("sigla", "")) != "":
+		if MirrorWorld.active():
+			return MirrorBrands.short(String(RealOrgs.of_name(String(v.nome)).get("id", "")))
 		return String(v["sigla"])
 	return dflt
 
@@ -320,12 +342,25 @@ static func _opening_categories(cats: Dictionary, profiles: Dictionary, ranking:
 				entry.cartel = bio.cartel
 			entry["_profile"] = bio
 			indexed[name] = [div, entry]
+	# Quando o mesmo atleta consta em dois rankings, a ficha determina a
+	# categoria de contrato. O cinturão tem prioridade sobre essa escolha.
+	var primary := {}
+	var champions := {}
+	for div: String in ranking:
+		for pos: Dictionary in ranking[div]:
+			var name := String(pos.ficha)
+			if indexed.has(name):
+				if int(pos.rank) == 0:
+					champions[name] = div
+				elif indexed[name][1]._profile.get("div", "") == div:
+					primary[name] = div
+	primary.merge(champions, true)
 	for div: String in ranking:
 		if not result.has(div):
 			continue
 		for pos: Dictionary in ranking[div]:
 			var name := String(pos.ficha)
-			if indexed.has(name):
+			if indexed.has(name) and primary.get(name, div) == div:
 				result[div].append(indexed[name][1])
 				indexed.erase(name)
 	# Ordem do arquivo para o restante, sem perder a vaga de quem mudou de peso.
@@ -427,7 +462,7 @@ static func apply(w: GameWorld) -> void:
 		return
 	w.event_counters["_real"] = 1
 	w.event_counters["_pfl8"] = 1
-	activate(true)
+	activate(true, MirrorWorld.is_mirror(w), true)
 	# Uma atleta do arquivo histórico pode estar de volta no elenco atual.
 	# Só reunir a ficha aposentada se nome, país e nascimento coincidirem.
 	var archived := {}
@@ -443,12 +478,12 @@ static func apply(w: GameWorld) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([w.seed, "mundo real"])
 	var gyms := _gyms(w, d.get("academias", {}))
-	if not has_user_file():
+	if not uses_import():
 		gyms.merge(_gyms(w, _league_gyms(d, gyms), gyms, 62.0))
 	var supplemental: Array = []
 	var free := {}
 	var cats: Dictionary = d.get("categorias", {})
-	var official := not has_user_file()
+	var official := not uses_import()
 	if official:
 		var profiles: Dictionary = DataDB._load(UFC_PROFILES).get("atletas", {})
 		var ranking: Dictionary = DataDB._load(UFC_RANKINGS).get("categorias", {})
@@ -528,11 +563,14 @@ static func apply(w: GameWorld) -> void:
 		w.fighters[f.id] = f
 		if f.division in spec.divs and pos < int(spec.per_div):
 			Leagues.join(w, f, "vfl", Leagues.offer_pay(w, f, "vfl"), 4, "", false)
-			f.league["seed"] = pos
+			f.league["seed"] = int(link[1].get("pfl_rank", pos))
+			if official and bool(link[1].get("campeao", false)):
+				f.league["c"] = 1
 		added[f.division] = pos + 1
 	w.next_id = next_id
 	w.rng.state = previous
 	if official:
+		w.event_counters["_circuitos_reais"] = 1
 		_regional(w, free, gyms, rng)
 		_prospects(w, free, gyms, rng)
 	# Quem ainda luta na história e não está no elenco entra gerado pela ficha, numa equipe inventada.
@@ -556,6 +594,11 @@ static func apply(w: GameWorld) -> void:
 ## ficavam fora da carreira (o editor mostrava o atleta, mas ele não existia no jogo).
 const REGIONAL_EXTRA := 999
 
+## A chave explícita separa homônimos de casas diferentes.
+static func _league_key(e: Dictionary) -> String:
+	return String(e.get("chave_ligas", String(e.get("nome", "")) + "|" + String(e.get("sobrenome", ""))))
+
+
 static func _regional(w: GameWorld, free: Dictionary, gyms: Dictionary, rng: RandomNumberGenerator) -> void:
 	var cats: Dictionary = DataDB._load(REGIONAL).get("categorias", {})
 	var zen: Array = Leagues.spec(w, "zen")["divs"]
@@ -574,7 +617,7 @@ static func _regional(w: GameWorld, free: Dictionary, gyms: Dictionary, rng: Ran
 		var listed: Array = []
 		for i in (cats[div] as Array).size():
 			var r: Dictionary = cats[div][i]
-			var has_c := not RealBouts.league_item(String(r.get("nome", "")) + "|" + String(r.get("sobrenome", ""))).is_empty()
+			var has_c := not RealBouts.league_item(_league_key(r)).is_empty()
 			listed.append([0 if has_c else 1, i, r])
 		listed.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
 		for item: Array in listed:
@@ -594,10 +637,11 @@ static func _regional(w: GameWorld, free: Dictionary, gyms: Dictionary, rng: Ran
 		for row: Array in rows:
 			var e: Dictionary = row[3]
 			var one := String(e.get("org", "")) == "one" and div in zen
+			var pfl := String(e.get("org", "")) == "pfl" or bool(e.get("pfl_campeao", false))
 			var old: Fighter = null
 			# Quem é do ONE assina com a liga asiática: entra numa vaga nova, sem tirar ninguém
 			# dos circuitos (com as vagas tomadas, uma categoria ficava com menos de dez por nível).
-			if not one:
+			if not one and not pfl:
 				for cand: Fighter in pool:
 					if not used.has(cand.id) and cand.nation == String(e.get("pais", "")):
 						old = cand
@@ -609,7 +653,7 @@ static func _regional(w: GameWorld, free: Dictionary, gyms: Dictionary, rng: Ran
 							break
 			var lvl := -1.0
 			if old == null:
-				if not one and extra >= REGIONAL_EXTRA:
+				if not one and not pfl and extra >= REGIONAL_EXTRA:
 					continue
 				# Vaga nova, no nível de quem chega dos eventos nacionais (do ONE, no da liga). Só a
 				# moldura que _put lê (sem gerar um lutador inteiro para jogar fora).
@@ -622,8 +666,25 @@ static func _regional(w: GameWorld, free: Dictionary, gyms: Dictionary, rng: Ran
 				old.popularity = clampf((lvl - 45.0) * 1.3 + rng.randf_range(0.0, 10.0), 1.0, 90.0)
 				old.last_fight_week = w.week - rng.randi_range(2, 22)
 				old.contract = {"cut": 0.2, "fights": rng.randi_range(2, 6)}
-				if not one:
+				if not one and not pfl:
 					extra += 1
+			if not one:
+				# A vaga sorteada não define o nível de um veterano ou campeão.
+				# A estimativa é esportiva, a ficha importada continua soberana.
+				var record := String(e.get("cartel", "")).split("-")
+				if record.size() >= 2:
+					var wins := maxi(0, int(record[0]))
+					var losses := maxi(0, int(record[1]))
+					var share := (wins + 3.0) / (wins + losses + 6.0)
+					var base := 52.0 + 22.0 * (share - 0.5) + minf(8.0, wins * 0.48)
+					if bool(e.get("campeao", false)):
+						base += 7.0
+					elif bool(e.get("promessa", false)):
+						base += 2.0
+					if pfl:
+						base += 8.0
+					lvl = clampf(base + (absi(hash([e.nome, e.sobrenome, div])) % 501) * 0.01 - 2.5, 47.0, 78.0)
+					old.rating = 1000.0 + (lvl - 44.0) * 17.0
 			used[old.id] = true
 			var f := _put(w, old, e, gyms, rng, 99, one_pos if one else -1, lvl)
 			w.fighters.erase(f.id)
@@ -632,6 +693,10 @@ static func _regional(w: GameWorld, free: Dictionary, gyms: Dictionary, rng: Ran
 			f.vida["liga_real"] = String(e.get("org", ""))
 			if bool(e.get("campeao", false)):
 				f.vida["liga_real_c"] = 1
+				if not one and not pfl:
+					var key := RealOrgs.belt_key(String(e.org), div)
+					if not w.cont_belts.has(key):
+						w.cont_belts[key] = f.id
 			if bool(e.get("promessa", false)):
 				# Prospecto da casa que a imprensa aponta para o UFC: entra no radar da contratação.
 				f.vida["promessa"] = 1
@@ -640,6 +705,15 @@ static func _regional(w: GameWorld, free: Dictionary, gyms: Dictionary, rng: Ran
 				if bool(e.get("campeao", false)):
 					f.league["c"] = 1
 				one_pos += 1
+			elif pfl:
+				Leagues.join(w, f, "vfl", Leagues.offer_pay(w, f, "vfl"), 4, "", false)
+				if e.has("circuito"):
+					f.league["circuito"] = String(e.circuito)
+				if e.has("pfl_rank"):
+					f.league["seed"] = int(e.pfl_rank)
+				if bool(e.get("pfl_campeao", false)):
+					f.league["c"] = 1
+					f.league["seed"] = -1
 		if extra > 0 and w.event_counters.has("_pool_" + div):
 			w.event_counters["_pool_" + div] = int(w.event_counters["_pool_" + div]) + extra
 
@@ -749,7 +823,7 @@ static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rn
 	var div := old.division
 	var dd := DataDB.division(div)
 	# Das outras ligas (PFL do elenco, ONE, regionais): a ficha da ESPN completa o que a linha não diz.
-	var lkey := String(e.get("nome", "")) + "|" + String(e.get("sobrenome", ""))
+	var lkey := _league_key(e)
 	var lg: Dictionary = RealBouts.league_item(lkey) if not e.has("ufcstats") and (e.has("pfl") or e.has("org")) else {}
 	if not lg.is_empty():
 		e = _with_league(e, lg, gyms)
@@ -804,11 +878,17 @@ static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rn
 		f.vida["alterna"] = true
 	if e.has("ufcstats"):
 		f.vida["ufcstats"] = String(e.ufcstats)
+	if e.has("chave_ligas"):
+		f.vida["chave_ligas"] = lkey
 	if not lg.is_empty():
 		f.vida["ligas"] = lkey
 	# Bits independentes para medidas fornecidas, inclusive as do editor.
 	f.vida["medidas"] = (1 if e.has("altura") else 0) | (2 if e.has("envergadura") else 0) | (4 if e.has("peso_habitual") else 0)
 	var sample := UfcSample.of(f)
+	# Sem indicação de escola, usa a evidência de golpes e finalizações.
+	# Na falta de amostra a ficha fica generalista, sem herdar a arte da vaga.
+	if not e.has("estilo") and (e.has("pfl") or e.has("org")):
+		f.base = _league_style(lg.get("lutas", []))
 	# "mma" genérico vira a escola que a amostra de lutas mostra, antes de montar os números.
 	_sharpen_base(f, e, sample)
 	# Uma segunda arte escrita no elenco prevalece inclusive quando vazia.
@@ -831,7 +911,9 @@ static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rn
 		RealBouts.fit_record(f)
 		_temper(f, String(e.get("_traco", "")), e.has("tracos"))
 	# Cartel, escola e jeito têm de contar a mesma história. O que está escrito no arquivo fica.
+	_tune_form(f, e, RealBouts.raw(f))
 	_align(f, e)
+	f.potential = maxf(f.potential, float(f.level()))
 	f.wear = f.fights() * 0.03 + float(f.record.ko_l) * 0.12
 	# O arquivo traz a ficha descritiva e os controles opcionais do editor.
 	# O que a pessoa ajustou tem prioridade sobre os padrões do perfil.
@@ -877,7 +959,7 @@ static func _league_gyms(d: Dictionary, gyms: Dictionary) -> Dictionary:
 	var count := {}
 	var nations := {}
 	for e: Dictionary in rows:
-		var it := RealBouts.league_item(String(e.get("nome", "")) + "|" + String(e.get("sobrenome", "")))
+		var it := RealBouts.league_item(_league_key(e))
 		var nm := String(it.get("equipe", "")).split(" / ")[0].strip_edges()
 		if nm == "" or nm.length() > 34 or _gym_named(gyms, nm) != "":
 			continue
@@ -936,12 +1018,100 @@ static func _gym_named(gyms: Dictionary, name: String) -> String:
 	return ""
 
 
+## Numa carreira grande a normalização das mesmas equipes era repetida
+## para cada atleta. Aqui o cache só guarda textos, sem referências ao save.
+static var _gym_keys := {}
+
+
 static func _gym_key(name: String) -> String:
+	if _gym_keys.has(name):
+		return _gym_keys[name]
 	var words: Array = []
 	for t: String in RealPhotos.slug(name, "").split("-", false):
 		if not t in ["team", "mma", "the", "academy", "gym", "fight", "club", "fc"]:
 			words.append(t)
-	return "".join(words)
+	var key := "".join(words)
+	if _gym_keys.size() >= 2048:
+		_gym_keys.clear()
+	_gym_keys[name] = key
+	return key
+
+
+## Base aproximada pelo modo de terminar as lutas. TKO genérico não prova
+## boxe, assim como vencer por decisão não identifica wrestling.
+static func _league_style(fights: Array) -> String:
+	var wins := 0
+	var subs := 0
+	var kick := 0
+	var hands := 0
+	var ground := 0
+	for row: Array in fights:
+		if row[1] != "V":
+			continue
+		wins += 1
+		var detail := String(row[4]).to_lower()
+		if row[3] == "FIN":
+			subs += 1
+		elif row[3] in ["KO", "TKO"]:
+			if detail.contains("no chão"):
+				ground += 1
+			elif detail.contains("chute") or detail.contains("joelhada"):
+				kick += 1
+			elif detail.contains("soco") or detail.contains("direto") or detail.contains("cruzado"):
+				hands += 1
+	if subs >= 3 and subs * 2 >= wins:
+		return "bjj"
+	if ground >= 3 and ground * 3 >= wins:
+		return "wrestling"
+	if kick >= 2 and kick > hands:
+		return "kickboxing"
+	if hands >= 3 and hands * 3 >= wins:
+		return "boxe"
+	return "mma"
+
+
+## Amostra recente da carreira anterior ao save. Acumula sinais por técnica,
+## com peso decrescente e teto baixo. Uma atuação isolada não define o atleta.
+static func _tune_form(f: Fighter, e: Dictionary, fights: Array) -> void:
+	if fights.size() < 4:
+		return
+	var locked: Dictionary = e.get("atributos", {}) if e.get("atributos") is Dictionary else {}
+	var signals := {}
+	var observed := 0
+	for i in range(fights.size() - 1, -1, -1):
+		var fight: Array = fights[i]
+		if fight[1] not in ["V", "D"]:
+			continue
+		var weight := 1.0 - observed * 0.065
+		observed += 1
+		var detail := String(fight[4]).to_lower()
+		var evidence: Array = []
+		if fight[1] == "V":
+			if int(fight[5]) >= 4:
+				evidence.append_array(["cardio", "qi"])
+			if fight[3] == "FIN":
+				evidence.append("por_baixo" if detail.contains("triângulo") or detail.contains("chave de braço") else "por_cima")
+			elif fight[3] in ["KO", "TKO"]:
+				if detail.contains("no chão"):
+					evidence.append_array(["queda", "por_cima"])
+				elif detail.contains("joelhada") or detail.contains("cotovelada"):
+					evidence.append("clinch")
+				elif detail.contains("chute"):
+					evidence.append("chutes")
+				elif detail.contains("soco") or detail.contains("cruzado"):
+					evidence.append("maos")
+		elif fight[3] == "FIN":
+			evidence.append("def_finalizacao")
+		elif fight[3] in ["KO", "TKO"] and detail.contains("nocaute"):
+			evidence.append("def_queda" if detail.contains("no chão") else "defesa")
+		for key: String in evidence:
+			signals[key] = float(signals.get(key, 0.0)) + weight * (1.0 if fight[1] == "V" else -1.0)
+		if observed == 10:
+			break
+	for key: String in signals:
+		var value := float(signals[key])
+		if absf(value) >= 1.25:
+			_bump(f, key, clampf(value * 1.25, -4.0, 5.0), locked)
 
 
 ## "Formado no MMA" sem escola escrita: a amostra longa escolhe wrestling, jiu-jítsu, kickboxing
@@ -1242,11 +1412,19 @@ static func entry_of(f: Fighter) -> Dictionary:
 			for it: Variant in d["categorias"][div]:
 				if it is Dictionary:
 					_by_name[String(it.get("nome", "")) + "|" + String(it.get("sobrenome", ""))] = it
-	return _by_name.get(f.first + "|" + f.last, {})
+					_by_name[(String(it.get("nome", "")) + " " + String(it.get("sobrenome", ""))).strip_edges()] = it
+	if f.vida.has("espelho"):
+		var source := MirrorWorld.original(f.display_name())
+		return _by_name.get(source, {})
+	return _by_name.get(FightHistoryWeb.key_of(f), {})
 
 
 ## A biografia escrita no arquivo (vazia se não houver).
 static func bio_of(f: Fighter) -> Array:
+	if f != null and f.vida.has("espelho"):
+		# O perfil usa o texto esportivo gerado. Uma biografia factual pode
+		# citar terceiros e detalhes pessoais que não pertencem ao personagem.
+		return []
 	var b: Variant = entry_of(f).get("bio", [])
 	return (b as Array).duplicate() if b is Array else []
 

@@ -122,5 +122,14 @@ func _run() -> void:
 		_check(key.begins_with("an_") and absf(float(dna[key.substr(3)]) - float(actor.look[key])) < 0.001, "Save de " + key)
 	body.points[7] = body.points[6]
 	_check(body.propose(actor, 1.0).is_empty(), "Altura inválida")
+	var side := Study.new(studio, false, true)
+	_check(side.problem() == "" and side.targets().size() == 6, "seis controles no perfil")
+	var measures := side.targets()
+	for i in side.points.size():
+		side.points[i] = Vector2(-side.points[i].x, side.points[i].y).rotated(.28) * 1.4
+	for k: String in measures:
+		_check(absf(side.targets()[k] - measures[k]) < .0001, "perfil independente de escala, rotação e espelho " + k)
+	side.points[5] = side.points[4]
+	_check(not side.problem().is_empty() and side.targets().is_empty(), "nariz inconsistente não altera o rosto")
 	print("[foto] 14 eixos faciais, 12 corporais, alinhamento, consenso, cores, zoom e save. Falhas ", failures)
 	quit(1 if failures else 0)

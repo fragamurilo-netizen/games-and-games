@@ -26,7 +26,7 @@ func refresh() -> void:
 	if ev == null:
 		c.add_child(UIKit.state_block("empty", "Evento não encontrado"))
 		return
-	screen_title = ev.name
+	screen_title = RealOrgs.title_of(w, ev)
 	screen_subtitle = "%s · %s" % [ev.city, GameWorld.fight_date_text(ev.week)]
 	UIManager.refresh_chrome()
 	var lst := Card.bouts(w, ev)

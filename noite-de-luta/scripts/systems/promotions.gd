@@ -66,14 +66,18 @@ const WEIGH_TEXT := {"vespera": "Pesagem na véspera", "mesmo_dia": "Pesagem no 
 # --- Nome ------------------------------------------------------------------------------------
 
 static func licensed() -> bool:
-	return AppSettings.real_ufc
+	return MirrorWorld.active() or AppSettings.real_ufc
 
 
 static func top_short() -> String:
+	if MirrorWorld.active():
+		return MirrorBrands.short("ufc")
 	return "UFC" if licensed() else String(((DataDB.mma()["promotions"] as Dictionary)["2"] as Dictionary)["short"])
 
 
 static func top_name() -> String:
+	if MirrorWorld.active():
+		return MirrorBrands.name_of("UFC")
 	return "UFC" if licensed() else fictional_name()
 
 
@@ -111,7 +115,8 @@ static func event_name(w: GameWorld, wk: int, ppv: bool = false) -> String:
 		return "%s %d" % [short, n]
 	var m := int(w.event_counters.get("UFC_FN", Calendar.num_at(w, "ufc_fn", "", wk) - 1)) + 1
 	w.event_counters["UFC_FN"] = m
-	return "%s Fight Night %d" % [short, m]
+	var label := "%s Fight Night %d" % [short, m]
+	return MirrorBrands.mask(label) if MirrorWorld.is_mirror(w) else label
 
 
 # --- Identidade e regras ---------------------------------------------------------------------
@@ -129,13 +134,17 @@ static func circuit_of(f: Fighter) -> String:
 static func circuit_of_event(ev: FightEvent) -> String:
 	var cont: Dictionary = DataDB.mma().get("continental", {})
 	for confed: String in cont:
-		if ev.name.begins_with(String(cont[confed]) + " "):
+		var circuit := String(cont[confed])
+		if ev.name.begins_with(circuit + " ") or (MirrorWorld.active() and ev.name.begins_with(MirrorBrands.real_name(circuit) + " ")):
 			return confed
 	return circuit_of_nation(ev.nation)
 
 
 static func circuit_name(confed: String) -> String:
-	return String((DataDB.mma()["continental"] as Dictionary).get(confed, "Circuito Continental"))
+	if confed.begins_with(RealOrgs.BELT_PREFIX):
+		return RealOrgs.name_of_roster(confed.trim_prefix(RealOrgs.BELT_PREFIX))
+	var title := String((DataDB.mma()["continental"] as Dictionary).get(confed, "Circuito Continental"))
+	return MirrorBrands.name_of(title) if MirrorWorld.active() else title
 
 
 static func org_key(w: GameWorld, ev: FightEvent) -> String:
@@ -233,8 +242,8 @@ static func _identity(w: GameWorld, ev: FightEvent) -> Dictionary:
 		out["name"] = top_name()
 		out["logo"] = top_short()
 	elif k == "dwcs":
-		out["name"] = String(o["name"])
-		out["logo"] = String(o["logo"])
+		out["name"] = "AFC Prospect Series" if MirrorWorld.active() else String(o["name"])
+		out["logo"] = "PROSPECT" if MirrorWorld.active() else String(o["logo"])
 	else:
 		out["name"] = circuit_name(k)
 		out["logo"] = String(o.get("logo", k))
@@ -258,7 +267,7 @@ static func venue(w: GameWorld, ev: FightEvent) -> String:
 		return ""
 	if Calendar.ufc_calendar(w):
 		if ev.city == "Las Vegas" and not ev.ppv:
-			return "Meta APEX"
+			return "AFC Forum" if MirrorWorld.is_mirror(w) else "Meta APEX"
 		if ev.city == "Sydney":
 			return "Afterpay Arena"
 		if ev.city == "Nagoya":
@@ -268,7 +277,7 @@ static func venue(w: GameWorld, ev: FightEvent) -> String:
 		if ev.city == "Cleveland":
 			return "Rocket Arena"
 	if ev.city == "Las Vegas":
-		return "T-Mobile Arena" if ev.ppv else "UFC APEX"
+		return "T-Mobile Arena" if ev.ppv else ("AFC Forum" if MirrorWorld.is_mirror(w) else "UFC APEX")
 	return String(UFC_VENUES.get(ev.city, ""))
 
 
@@ -287,21 +296,31 @@ static func _ident_of_name(w: GameWorld, ev_name: String) -> Dictionary:
 		var t := w.user_team()
 		if t != null:
 			return {"key": "org", "name": t.name, "logo": t.short.to_upper(), "c1": t.color1, "c2": t.color2, "shape": "octogono"}
+	if MirrorWorld.active():
+		series = MirrorBrands.mask(series)
+		if series == "AFC Prospect Series" or series.begins_with("AFC Prospect Series "):
+			return {"key":"dwcs", "name":"AFC Prospect Series", "logo":"PROSPECT", "shape":"estrela",
+				"c1":Color("#53EBCA"), "c2":Color("#07172F")}
+		if series == MirrorBrands.name_of("Professional Fighters League") or series == "SCL" or series.begins_with("SCL "):
+			return _league_ident("vfl")
+		if series == MirrorBrands.name_of("ONE Championship") or series == "KAI" or series.begins_with("KAI "):
+			return _league_ident("zen")
+		first = series.get_slice(" ", 0)
 	if first in ["UFC", "LGC", top_short()]:
-		var k := "ufc" if first == "UFC" and licensed() else "lgc"
+		var k := "ufc" if first == top_short() and licensed() else "lgc"
 		var o: Dictionary = ORGS[k]
 		return {"key": k, "name": "UFC" if k == "ufc" else fictional_name(), "logo": "UFC" if k == "ufc" else "LGC",
 			"c1": Color(String(o["c1"])), "c2": Color(String(o["c2"])), "shape": "octogono"}
 	for league: String in Leagues.KINDS:
 		var label := Leagues.short_of(league)
-		if series == label or series.begins_with(label + " World Tournament"):
+		if series in [label, label + " Fight Night", label + " Africa", label + " MENA"] or series.begins_with(label + " World Tournament"):
 			return _league_ident(league)
 	if series.begins_with("Contender Series"):
 		var d: Dictionary = ORGS["dwcs"]
 		return {"key": "dwcs", "name": String(d["name"]), "logo": String(d["logo"]), "c1": Color(String(d["c1"])), "c2": Color(String(d["c2"])), "shape": "estrela"}
 	var cont: Dictionary = DataDB.mma()["continental"]
 	for confed: String in cont:
-		if String(cont[confed]) == series:
+		if circuit_name(confed) == series:
 			return circuit_ident(confed)
 	var mk := series_mark(series)
 	return {"key": "reg", "name": series, "logo": _initials(series), "c1": Color(String(mk["c1"])), "c2": Color(String(mk["c2"])),
@@ -458,7 +477,7 @@ static func rules(w: GameWorld, ev: FightEvent) -> Dictionary:
 	r["league"] = org_key(w, ev)
 	# No ONE simulado, a sede define a arena. Em Bangcoc e Tóquio continuam as cordas.
 	# O julgamento global, os golpes permitidos e o protocolo de peso são os mesmos.
-	if r.league == "zen" and RealWorld.is_real(w) and Leagues.short_of("zen") == "ONE" and ev.city != "" and ev.city not in ["Bangcoc", "Tóquio"]:
+	if r.league == "zen" and RealWorld.is_real(w) and Leagues.short_of("zen") in ["ONE", "KAI"] and ev.city != "" and ev.city not in ["Bangcoc", "Tóquio"]:
 		r["cage"] = true
 		r["circle"] = true
 	# Mundo real: o regulamento publicado pela casa (3.13.0). O ONE segue a sede acima.
@@ -475,7 +494,25 @@ static func rules(w: GameWorld, ev: FightEvent) -> Dictionary:
 
 
 static func rules_for_bout(w: GameWorld, b: Bout) -> Dictionary:
-	return rules(w, w.event(b.event_id))
+	var applied := rules(w, w.event(b.event_id))
+	if not RealWorld.is_real(w):
+		return applied
+	# O motor reserva "title" para o título principal do jogo. O desempate
+	# da casa também vale para os cinturões próprios e as finais de liga.
+	if applied.get("no_draw", false) and (b.belt != "" or b.interim or b.bmf or b.lg in ["vfl:f", "zen:t"]):
+		applied["forced"] = true
+	if applied.get("real") == "deep":
+		var kg: Array = b.weigh.get("kg", [])
+		var limit := float(b.weigh.get("limit", 0))
+		if limit > 0.0 and kg.size() == 2:
+			var penalty := [1, 1]
+			for side in 2:
+				if snappedf(float(kg[side]) - limit, 0.1) >= 0.5:
+					penalty[side] = 2
+			applied["miss_points"] = penalty
+		if b.division.begins_with("F") or b.rounds < 3:
+			applied["soccer"] = false
+	return applied
 
 
 ## Mundo real: a luta passa a ter os rounds do regulamento da casa (RIZIN e ROAD FC decidem
@@ -667,7 +704,9 @@ static func after_fight(w: GameWorld, b: Bout, winner_id: int) -> void:
 		return
 	if expanded(w) and (bool(b.result.get("overturned", false)) or b.result.get("method") == "SR"):
 		return
-	if b.belt != "":
+	if b.belt.begins_with(RealOrgs.BELT_PREFIX):
+		RealOrgs.settle_belt(w, b, winner_id)
+	elif b.belt != "":
 		_cont_result(w, b, winner_id)
 	for fid: int in [b.a, b.b]:
 		var f := w.fighter(fid)

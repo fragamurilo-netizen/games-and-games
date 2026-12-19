@@ -23,7 +23,7 @@ func refresh() -> void:
 		refresh()))
 	var events := Org.upcoming_events(w) if _view == "next" else Org.past_events(w)
 	if w.plays_ufc():
-		c.add_child(UIKit.segment([["all", "Todos"], ["numbered", "Numerados"], ["fn", "Fight Night"]], _series, func(k: String):
+		c.add_child(UIKit.segment([["all", "Todos"], ["numbered", "Numerados"], ["fn", "Nightfall" if MirrorWorld.is_mirror(w) else "Fight Night"]], _series, func(k: String):
 			_series = k
 			refresh()))
 		if _series != "all":

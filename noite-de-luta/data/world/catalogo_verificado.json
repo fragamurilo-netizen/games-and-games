@@ -3,14 +3,14 @@
   "checked_at": "2026-12-19",
   "scope": "Catálogo interno do Cage Pulse, não censo mundial. Revisão factual incremental. Dados esportivos e vida pública profissional apenas.",
   "coverage": {
-    "catalog_identity_keys": 2086,
-    "legacy_legends": 266,
+    "catalog_identity_keys": 2421,
+    "legacy_legends": 267,
     "legacy_retirement_rows": 131,
     "legacy_gyms": 36,
-    "verified_athletes": 61,
+    "verified_athletes": 63,
     "verified_teams": 14,
     "canonical_teams": 41,
-    "unreviewed_catalog_keys": 2025,
+    "unreviewed_catalog_keys": 2358,
     "warning": "Chaves normalizadas, não censo de pessoas: homônimos e divergências de grafia ainda exigem revisão. Legado não revisado não comprova aposentadoria."
   },
   "sources": {
@@ -744,6 +744,42 @@
       "checked_at": "2026-12-19",
       "evidence": "Página própria identifica Masanori Kanehara como representante da Reversal Gym Tachikawa ALPHA, em Tachikawa. Não implica contrato com o jogador ou camp no save.",
       "access": "página primária aberta; texto diretamente conferido"
+    },
+    "silvaSherdog": {
+      "url": "https://www.sherdog.com/fighter/Anderson-Silva-1356",
+      "publisher": "Sherdog",
+      "checked_at": "2026-12-19",
+      "evidence": "Cartel profissional de Anderson Silva no MMA."
+    },
+    "sonnenSherdog": {
+      "url": "https://www.sherdog.com/fighter/Chael-Sonnen-4112",
+      "publisher": "Sherdog",
+      "checked_at": "2026-12-19",
+      "evidence": "Cartel profissional de Chael Sonnen no MMA."
+    },
+    "silvaUFC": {
+      "url": "https://www.ufc.com.br/athlete/anderson-silva",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Perfil de Anderson Silva no UFC."
+    },
+    "ufc117": {
+      "url": "https://www.ufc.com.br/event/ufcr-117",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Primeira disputa de cinturão entre Silva e Sonnen."
+    },
+    "ufc148": {
+      "url": "https://www.ufc.com.br/event/ufcr-148-live-pay-view",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Revanche entre Silva e Sonnen."
+    },
+    "sonnenRet": {
+      "url": "https://www.lowkickmma.com/chael-sonnen-announces-retirement/",
+      "publisher": "LowKick MMA",
+      "checked_at": "2026-12-19",
+      "evidence": "Declaração de Sonnen após a luta contra Lyoto Machida no Bellator 222."
     }
   },
   "identity_refs": {
@@ -792,6 +828,9 @@
     "history:tanner": "evan-tanner",
     "history:franklin": "rich-franklin",
     "history:anderson": "anderson-silva",
+    "ufcstats:1f454354805b6f75": "anderson-silva",
+    "history:sonnen": "chael-sonnen",
+    "ufcstats:48d1f690b763934c": "chael-sonnen",
     "history:weidman": "chris-weidman",
     "history:rockhold": "luke-rockhold",
     "history:bisping": "michael-bisping",
@@ -1280,20 +1319,55 @@
         "history": [
           "anderson"
         ],
-        "ufcstats": []
+        "ufcstats": [
+          "1f454354805b6f75"
+        ]
       },
       "name": "Anderson Silva",
       "born": 1975,
       "nation": "BRA",
       "history_key": "anderson",
       "legacy_archive": true,
-      "status": "nao_revisado",
-      "sources": [],
-      "bio": [],
+      "status": "inativo_na_promocao",
+      "sources": [
+        "silvaSherdog",
+        "silvaUFC",
+        "ufc117",
+        "ufc148"
+      ],
+      "bio": [
+        "Conquistou o cinturão dos médios contra Rich Franklin em 2006. A sequência de 16 vitórias no UFC incluiu duas defesas contra Chael Sonnen."
+      ],
       "events": [],
       "affiliations": [],
       "post_career": [],
-      "verified": false
+      "verified": true,
+      "status_at": "2020-10-31",
+      "checked_at": "2026-12-19",
+      "identity_sources": [
+        "silvaSherdog",
+        "silvaUFC"
+      ],
+      "aliases": [
+        "Anderson Silva",
+        "The Spider"
+      ],
+      "career_milestones": [
+        {
+          "date": "2010-08-07",
+          "text": "UFC 117 · Silva finalizou Sonnen no quinto round.",
+          "sources": [
+            "ufc117"
+          ]
+        },
+        {
+          "date": "2012-07-07",
+          "text": "UFC 148 · Silva venceu a revanche por nocaute técnico no segundo round.",
+          "sources": [
+            "ufc148"
+          ]
+        }
+      ]
     },
     "andrei-arlovski": {
       "canonical_id": "cage-person-0015",
@@ -2276,6 +2350,62 @@
       "affiliations": [],
       "post_career": [],
       "verified": false
+    },
+    "chael-sonnen": {
+      "canonical_id": "cage-person-0063",
+      "match_ids": {
+        "history": [
+          "sonnen"
+        ],
+        "ufcstats": [
+          "48d1f690b763934c"
+        ]
+      },
+      "name": "Chael Sonnen",
+      "born": 1977,
+      "nation": "USA",
+      "history_key": "sonnen",
+      "legacy_archive": true,
+      "status": "aposentado_mma",
+      "sources": [
+        "sonnenSherdog",
+        "sonnenRet",
+        "ufc117",
+        "ufc148"
+      ],
+      "bio": [
+        "Disputou o título dos médios duas vezes contra Anderson Silva e desafiou Jon Jones nos meio-pesados. Anunciou a aposentadoria após lutar com Lyoto Machida no Bellator 222."
+      ],
+      "events": [],
+      "affiliations": [],
+      "post_career": [],
+      "verified": true,
+      "status_at": "2019-06-14",
+      "checked_at": "2026-12-19",
+      "identity_sources": [
+        "sonnenSherdog",
+        "sonnenRet"
+      ],
+      "aliases": [
+        "Chael Sonnen",
+        "The American Gangster"
+      ],
+      "career_milestones": [
+        {
+          "date": "2010-08-07",
+          "text": "UFC 117 · Silva finalizou Sonnen no quinto round.",
+          "sources": [
+            "ufc117"
+          ]
+        },
+        {
+          "date": "2012-07-07",
+          "text": "UFC 148 · Silva venceu a revanche por nocaute técnico no segundo round.",
+          "sources": [
+            "ufc148"
+          ]
+        }
+      ]
     },
     "chan-sung-jung": {
       "canonical_id": "cage-person-0026",
@@ -6531,7 +6661,7 @@
         "ufcstats": []
       },
       "name": "Nicco Montaño",
-      "born": 1989,
+      "born": 1988,
       "nation": "USA",
       "history_key": "montano",
       "legacy_archive": true,
@@ -6657,7 +6787,7 @@
         "ufcstats": []
       },
       "name": "Pat Miletich",
-      "born": 1966,
+      "born": 1968,
       "nation": "USA",
       "history_key": "miletich",
       "legacy_archive": true,

@@ -192,7 +192,14 @@ R("franklin", "Rich", "Franklin", "Ace", "USA", [1974, 10], "M84", "kickboxing",
 R("anderson", "Anderson", "Silva", "Spider", "BRA", [1975, 4], "M84", "muay_thai", "34-11", 2020, 96, ("showman", "frio"), [
     "Dez defesas seguidas, o recorde do UFC por anos, com golpes que ninguém tinha visto.",
     "O chute frontal em Vitor Belfort e o nocaute de costas na grade viraram filme."], cidade="São Paulo", et="afr", ko=23,
-  estreia=1997, pop=97)
+  estreia=1997, pop=97, canhoto=True, alt=188, env=196, base2="bjj")
+L["anderson"]["rec"][3] = 1
+R("sonnen", "Chael", "Sonnen", "The American Gangster", "USA", [1977, 4], "M84", "wrestling", "31-17-1", 2019,
+  84, ("falastrao", "guerreiro"), [
+    "Disputou o título dos médios contra Anderson Silva duas vezes e o dos meio-pesados contra Jon Jones.",
+    "No Bellator 222, em junho de 2019, anunciou a aposentadoria do MMA após enfrentar Lyoto Machida."],
+  ko=8, sub=4, kol=7, subl=9, base2="boxe", cidade="West Linn", estreia=1997, pop=89, alt=185, env=185, canhoto=True)
+L["sonnen"]["definitiva"] = True
 R("weidman", "Chris", "Weidman", "The All-American", "USA", [1984, 6], "M84", "wrestling", "16-8", 2025, 88, ("disciplinado", "humilde"), [
     "Nocauteou Anderson Silva em 2013 e quebrou a perna dele na revanche."], cu="it", et="med", estreia=2009)
 R("rockhold", "Luke", "Rockhold", "", "USA", [1984, 10], "M84", "bjj", "16-6", 2022, 86, ("falastrao", "festeiro"), [
@@ -219,7 +226,7 @@ R("chimaev", "Khamzat", "Chimaev", "Borz", "SWE", [1994, 5], "M84", "wrestling",
 
 # --- Meio-médios -----------------------------------------------------------------------------
 
-R("miletich", "Pat", "Miletich", "The Croatian Sensation", "USA", [1966, 3], "M77", "mma", "29-7-2", 2008, 84,
+R("miletich", "Pat", "Miletich", "The Croatian Sensation", "USA", [1968, 3], "M77", "mma", "29-8-2", 2023, 84,
   ("lider", "disciplinado"), [
     "Primeiro campeão dos meio-médios, em 1998, e técnico de uma geração de campeões em Iowa.",
     "Hall da Fama em 2014."], cu="hr", et="bal", estreia=1995)
@@ -351,7 +358,7 @@ R("zhang", "Weili", "Zhang", "Magnum", "CHN", [1990, 8], "F52", "sanda", "26-5",
     "Em 2025 subiu ao peso-mosca para desafiar Valentina Shevchenko."])
 R("dern", "Mackenzie", "Dern", "", "BRA", [1993, 3], "F52", "bjj", "17-5", None, 87, ("showman", "humilde"), [
     "Campeã mundial de jiu-jítsu, filha de Wellington Megaton, campeã dos palhas em 2025."], et="eur")
-R("montano", "Nicco", "Montaño", "", "USA", [1989, 1], "F57", "mma", "4-4", 2020, 75, ("nervoso", "humilde"), [
+R("montano", "Nicco", "Montaño", "", "USA", [1988, 12], "F57", "mma", "4-3", 2019, 75, ("nervoso", "humilde"), [
     "Venceu o The Ultimate Fighter e foi a primeira campeã dos moscas, em 2017."], cu="mx", et="lat", estreia=2015)
 R("shevchenko", "Valentina", "Shevchenko", "Bullet", "KGZ", [1988, 3], "F57", "muay_thai", "25-4-1", None, 95,
   ("disciplinado", "frio"), [
@@ -402,7 +409,7 @@ M("couture", kl=(6, 4, 1))
 M("miocic", kl=(4, 0, 1))
 M("dc", kl=(1, 0, 2))
 M("prochazka", kl=(4, 0, 1))
-M("anderson", kw=(23, 3, 8), kl=(3, 2, 6))
+M("anderson", kw=(23, 3, 8), kl=(4, 2, 5))
 M("gsp", kw=(8, 6, 12), kl=(1, 1, 0))
 M("mcgregor", kl=(2, 4, 0))
 M("oliveira", kw=(10, 21, 4))

@@ -5,6 +5,7 @@ extends BaseScreen
 
 const NATIONS := ["BRA", "USA", "POR", "ENG", "IRL", "MEX", "ARG", "POL", "RUS", "JPN", "AUS", "CAN", "FRA", "ESP"]
 
+const MenuArt := preload("res://scripts/ui/components/menu_art.gd")
 const LogoStudio := preload("res://scripts/ui/components/logo_studio.gd")
 
 var _page := "sede"
@@ -48,6 +49,17 @@ func setup(p: Dictionary) -> void:
 
 func refresh() -> void:
 	var c := reset()
+	c.add_theme_constant_override(&"separation", UITokens.S2)
+	# A escolha fica à esquerda da ficha em janelas largas. O estúdio usa toda a largura.
+	var details := c
+	if _mode == "livre" and _page != "marca" and UILayout.viewport.x >= 1120:
+		var split := UIKit.hbox(UITokens.S4)
+		c.add_child(split)
+		c = UIKit.vbox(UITokens.S2)
+		details = UIKit.vbox(UITokens.S2)
+		for column: Control in [c, details]:
+			column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			split.add_child(column)
 	c.add_child(UIKit.segment([["livre", "Carreira livre"], ["cenario", "Cenário"]], _mode, func(k: String):
 		_mode = k
 		refresh()))
@@ -55,11 +67,15 @@ func refresh() -> void:
 		_scenarios(c)
 		return
 	var pres := _role == "presidente"
-	c.add_child(UIKit.segment([["empresario", "Empresário"], ["presidente", "Presidente"]], _role, func(k: String):
+	c.add_child(MenuArt.roles(_role, func(k: String):
 		if k == _role:
 			return
 		_change_role(k)
 		refresh()))
+	var description := I18n.t("Contrate atletas, treine a equipe e dispute o cinturão.")
+	if pres:
+		description = I18n.t("Monte os cards, escolha os desafiantes e cuide das contas.")
+	c.add_child(UIKit.label(description, "Small", true))
 	c.add_child(UIKit.segment([["ficticio", "Mundo fictício"], ["real", "Mundo real"]], "real" if _real else "ficticio", func(k: String):
 		_real = k == "real"
 		refresh()))
@@ -72,10 +88,12 @@ func refresh() -> void:
 			refresh()))
 		if _download_photos:
 			c.add_child(UIKit.label(I18n.t("Busca no UFC, na PFL, no ONE e na Wikimedia. Usa internet e preserva as fotos da galeria."), "Small", true))
-	c.add_child(UIKit.label("Dono de uma academia: contrata, treina, aceita lutas e leva alguém até o cinturão." if not pres else "Presidente da liga de elite: marca as noites, monta os cards, decide quem disputa o cinturão e cuida das contas.", "Small", true))
-	var ufc := pres and _ufc and Promotions.licensed()
-	if pres and Promotions.licensed():
-		c.add_child(UIKit.segment([["ufc", "Comandar o UFC"], ["nova", "Criar uma organização"]], "ufc" if _ufc else "nova", func(k: String):
+	else:
+		c.add_child(UIKit.label(I18n.t("AFC, SCL e KAI. As divisões e os cartéis acompanham o mundo real, com outros nomes e escudos."), "Small", true))
+	c = details
+	var ufc := pres and _ufc and (not _real or Promotions.licensed())
+	if pres and (not _real or Promotions.licensed()):
+		c.add_child(UIKit.segment([["ufc", "Comandar o UFC" if _real else "Comandar a AFC"], ["nova", "Criar uma organização"]], "ufc" if _ufc else "nova", func(k: String):
 			_ufc = k == "ufc"
 			_funds = 1
 			refresh()))
@@ -159,7 +177,7 @@ func _headquarters(c: VBoxContainer, pres: bool, cities: Array) -> void:
 	var prev := UIKit.card("CardHighlight", UITokens.S2)
 	var ph := UIKit.hbox(UITokens.S3)
 	var badge := TeamBadge.new()
-	badge.custom_minimum_size = Vector2(133, 133)
+	badge.custom_minimum_size = Vector2(108, 108)
 	badge.team = _preview_team()
 	ph.add_child(badge)
 	var pv := UIKit.vbox(2)
@@ -275,19 +293,26 @@ func _initial(c: VBoxContainer, pres: bool) -> void:
 func _ufc_block(c: VBoxContainer) -> void:
 	var prev := UIKit.card("CardHighlight", UITokens.S2)
 	var ph := UIKit.hbox(UITokens.S3)
-	var badge := TeamBadge.new()
-	badge.custom_minimum_size = Vector2(96, 96)
-	badge.team = _ufc_team()
-	ph.add_child(badge)
+	if _real:
+		var badge := TeamBadge.new()
+		badge.custom_minimum_size = Vector2(96, 96)
+		badge.team = _ufc_team()
+		ph.add_child(badge)
+	else:
+		var badge := TextureRect.new()
+		badge.texture = MirrorMarks.texture("ufc", "escuro")
+		badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		badge.custom_minimum_size = Vector2(132, 96)
+		ph.add_child(badge)
 	var pv := UIKit.vbox(2)
 	pv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	pv.add_child(UIKit.label("UFC", "Section"))
+	pv.add_child(UIKit.label("UFC" if _real else "Atlas Fighting Championship", "Section", true))
 	pv.add_child(UIKit.label("Las Vegas · %s" % DataDB.nation_name("USA"), "Small"))
-	pv.add_child(UIKit.label("UFC APEX", "Small"))
+	pv.add_child(UIKit.label("UFC APEX" if _real else "AFC Forum", "Small"))
 	ph.add_child(pv)
 	prev.add_child(ph)
-	prev.add_child(UIKit.label("A maior organização do mundo, com a numeração de verdade dos eventos. Você é o novo presidente.", "Small", true))
 	c.add_child(UIKit.card_panel(prev))
 	c.add_child(UIKit.section_header("Caixa inicial"))
 	c.add_child(UIKit.segment([["0", "US$ 25 mi"], ["1", "US$ 50 mi"], ["2", "US$ 100 mi"]], str(_funds), func(k: String):
@@ -297,7 +322,7 @@ func _ufc_block(c: VBoxContainer) -> void:
 		_tutorial = k == "1"))
 	var f := footer()
 	UIKit.clear(f)
-	f.add_child(UIKit.button("Assumir o UFC", "PrimaryButton", _start))
+	f.add_child(UIKit.button("Assumir o UFC" if _real else "Assumir a AFC", "PrimaryButton", _start))
 
 
 func _ufc_team() -> Team:
@@ -437,47 +462,67 @@ func _start_photos() -> void:
 		RealPhotoFetcher.start(get_tree())
 
 
+## A simulação monta o universo fora da thread da interface. A tarefa
+## recebe apenas dados, sem ler a árvore de controles durante a geração.
+static func _make_world(config: Dictionary) -> GameWorld:
+	MirrorWorld.pending = not config.real
+	RealWorld.pending = true
+	if config.top:
+		var org_name := "UFC" if config.real else "AFC"
+		return Org.new_career(org_name, org_name, "USA", Color("#D20A0A" if config.real else "#18D9D0"),
+			Color("#0B0B0D" if config.real else "#07172F"), Org.UFC_FUNDS[config.funds], config.seed,
+			"Las Vegas", "UFC APEX" if config.real else "AFC Forum", true)
+	if config.role == "presidente":
+		return Org.new_career(config.name, config.short, config.nation, config.c1, config.c2,
+			Org.START_FUNDS[config.funds], config.seed, config.city, config.arena)
+	return Career.new_career(config.name, config.short, config.nation, config.city, config.c1, config.c2,
+		Career.START_FUNDS[config.funds], config.seed)
+
+
+var _creating := false
+
+
 func _start() -> void:
-	if _role == "presidente" and _ufc and Promotions.licensed():
-		UIManager.toast("Criando o mundo do MMA…")
-		await get_tree().process_frame
-		await get_tree().process_frame
-		GameManager.use_slot(int(params.get("slot", GameManager.slot)))
-		GameManager.delete_save()
-		var sv := int(Time.get_unix_time_from_system()) % 100000
-		RealWorld.pending = _real
-		var wu := Org.new_career("UFC", "UFC", "USA", Color("#D20A0A"), Color("#0B0B0D"), Org.UFC_FUNDS[_funds], sv, "Las Vegas", "UFC APEX", true)
-		Tutorial.start(wu, _tutorial)
-		GameManager.start_career(wu)
-		_start_photos()
-		await UIManager.screens_ready()
-		UIManager.goto("hub")
+	if _creating:
 		return
-	if _name.length() < 3:
+	var top := _role == "presidente" and _ufc and (not _real or Promotions.licensed())
+	if not top and _name.length() < 3:
 		UIManager.toast("Dê um nome à %s." % ("organização" if _role == "presidente" else "academia"), UIColors.RED)
 		return
 	if _arena.length() < 3:
 		_arena = IdentityGen.default_arena(_city)
-	UIManager.toast("Criando o mundo do MMA…")
-	await get_tree().process_frame
-	await get_tree().process_frame
-	# O espaço que o menu escolheu (um vazio, ou o que o jogador mandou trocar).
-	GameManager.use_slot(int(params.get("slot", GameManager.slot)))
-	GameManager.delete_save()
-	var seed_v := int(Time.get_unix_time_from_system()) % 100000
+	var config := {"role": _role, "real": _real, "top": top, "name": _name, "short": _short, "nation": _nation,
+		"city": _city, "arena": _arena, "c1": _c1, "c2": _c2, "funds": _funds, "seed": int(Time.get_unix_time_from_system()) % 100000}
+	_creating = true
+	await UIManager.busy("Criando o mundo do MMA…", "Montando elencos, categorias e calendários.")
+	UIManager.hold_screens(true)
 	var w: GameWorld
-	RealWorld.pending = _real
-	if _role == "presidente":
-		w = Org.new_career(_name, _short, _nation, _c1, _c2, Org.START_FUNDS[_funds], seed_v, _city, _arena)
+	var thread := Thread.new()
+	if DisplayServer.get_name() != "headless" and thread.start(_make_world.bind(config)) == OK:
+		while thread.is_alive():
+			await get_tree().process_frame
+		w = thread.wait_to_finish()
 	else:
-		w = Career.new_career(_name, _short, _nation, _city, _c1, _c2, Career.START_FUNDS[_funds], seed_v)
-	var t := w.user_team()
-	t.crest_shape = _shape
-	t.crest_pattern = _pattern
-	t.logo_style = _style
-	t.logo_icon = _icon
+		w = _make_world(config)
+	UIManager.hold_screens(false)
+	if w == null:
+		RealWorld.pending = false
+		MirrorWorld.pending = false
+		RealWorld.sync(GameManager.world)
+		_creating = false
+		UIManager.busy_done()
+		UIManager.toast("Não foi possível montar a carreira.", UIColors.RED)
+		return
+	if not top:
+		var t := w.user_team()
+		t.crest_shape = _shape
+		t.crest_pattern = _pattern
+		t.logo_style = _style
+		t.logo_icon = _icon
 	Tutorial.start(w, _tutorial)
+	GameManager.use_slot(int(params.get("slot", GameManager.slot)))
 	GameManager.start_career(w)
 	_start_photos()
 	await UIManager.screens_ready()
+	UIManager.busy_done()
 	UIManager.goto("hub")

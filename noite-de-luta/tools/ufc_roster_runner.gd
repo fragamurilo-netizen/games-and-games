@@ -45,7 +45,7 @@ func _ready() -> void:
 	UIManager.push("ufc_roster")
 	var page = UIManager.current()
 	await _shot("02-ativos", page)
-	_check(page.hits.size() == 679 and page.book.rows.size() == 700, "Cobertura da edição")
+	_check(page.hits.size() == 685 and page.book.rows.size() == 706, "Cobertura da edição")
 	_check(page.book.divisions.size() == 11, "Divisões oficiais")
 	for wgt: String in page.book.divisions:
 		for source: String in ["media","meta"]:
@@ -53,6 +53,8 @@ func _ready() -> void:
 			_check(top.size() == 16 and top[0].position == 0 and top[-1].position <= 15, "Lista " + source + " " + wgt)
 	_check(page.book.select("champs","","media","").size() == 11, "Onze campeões")
 	_check(page.book.select("archive","","media","").size() == 21, "Inativos e aposentados")
+	for moved: String in ["daniel-marcos", "viviane-araujo"]:
+		_check(page.book.rows.has(moved) and not page.book.rows[moved].active, "Transferência para a PFL preserva o arquivo de " + moved)
 	_check(page.book.select("next","","media","").size() == 94, "Com luta marcada")
 	_check(page.book.select("p4p","M","media","").size() == 15, "P4P masculino")
 	_check(page.book.select("p4p","F","media","").size() == 15, "P4P feminino")
@@ -123,7 +125,7 @@ func _ready() -> void:
 		UIManager.push("ufc_roster",{"career":true, "div":"M70"})
 		page = UIManager.current()
 		await _shot("14-contratos-" + str(pres),page)
-		_check(page.hits.size() >= 16 and page.book.rows.size() == 664, "Categoria com elenco")
+		_check(page.hits.size() >= 16 and page.book.rows.size() == 685, "Categoria com elenco")
 		_check(page.book.select("p4p","F","media","").size() == 15, "Peso por peso da carreira")
 		for row: Dictionary in page.book.rows.values():
 			var f := w.fighter(int(row.key))
@@ -132,7 +134,7 @@ func _ready() -> void:
 		for row: Dictionary in page.hits:
 			_check(Matchmaker.bookable(w,w.fighter(int(row.key))), "Atleta indisponível")
 		page._source("real")
-		_check(page.hits.size() == 103, "Leves da publicação")
+		_check(page.hits.size() == 104, "Leves da publicação")
 		page._source("game")
 		_check(w.rng.state == state and w.week == week and next == w.next_id, "Leitura não avança simulação")
 		if not pres:

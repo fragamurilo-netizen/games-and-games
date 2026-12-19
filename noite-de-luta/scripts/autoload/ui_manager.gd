@@ -147,20 +147,26 @@ func _instance(name: String, params: Dictionary) -> BaseScreen:
 	var real := name
 	if GameManager.has_career():
 		real = String((ROLE_SCREENS.get(GameManager.world.role, {}) as Dictionary).get(name, name))
-	if not _script_cache.has(real):
-		var path: String = SCREENS[real]
+	var path: String = SCREENS[real]
+	var pc: Node = main.get("desktop") if main != null else null
+	var dedicated: bool = pc != null and pc.has_screen(real, params)
+	if dedicated:
+		path = pc.screen_path(real)
+	if not _script_cache.has(path):
 		# Já compilada pelo aquecimento (ou compila agora; se o aquecimento estiver nela, espera ele).
-		_script_cache[real] = load(path)
-	var dark := real in DARK_SCREENS or AppSettings.dark_ui()
+		_script_cache[path] = load(path)
+	var dark := real in DARK_SCREENS or AppSettings.dark_ui() or (dedicated and real != "settings")
 	_set_palette(dark)
-	var node: BaseScreen = _script_cache[real].new()
+	var node: BaseScreen = _script_cache[path].new()
 	node.screen_name = name
 	if dark:
-		node.theme = dark_theme()
+		node.theme = pc.theme() if pc != null and real not in ["fight", "boxing_fight", "replay"] else dark_theme()
 		node.set_meta(&"dark", true)
 	if real in DARK_SCREENS:
 		node.set_meta(&"night", true)
 	node.setup(params)
+	if pc != null and node.show_top and node.fit_content and node.max_content_width == 1100.0:
+		node.max_content_width = 1480.0
 	return node
 
 
@@ -344,7 +350,7 @@ func _animate_in(screen: Control, from_x: float) -> void:
 	if AppSettings.reduce_motion:
 		from_x = 0.0
 	screen.position.x = from_x
-	if not Anim.on():
+	if not Anim.on() or (main != null and main.get("desktop") != null and screen.screen_name == "menu"):
 		screen.modulate.a = 1.0
 		screen.position.x = 0.0
 		return
@@ -359,7 +365,7 @@ func _animate_in(screen: Control, from_x: float) -> void:
 ## descartada no fim (voltar); sem, fica guardada e escondida (empilhar outra por cima).
 func _animate_out(screen: Control, to_x: float, free_after: bool) -> void:
 	_stop_nav_tween(screen)
-	if AppSettings.reduce_motion or not screen.is_inside_tree() or DisplayServer.get_name() == "headless":
+	if AppSettings.reduce_motion or not screen.is_inside_tree() or DisplayServer.get_name() == "headless" or (main != null and main.get("desktop") != null and screen.screen_name == "menu"):
 		if free_after:
 			screen.queue_free()
 		else:
@@ -452,6 +458,9 @@ func handle_back() -> void:
 	# nova leria o mundo no meio da conta.
 	if GameManager.turning or is_instance_valid(_busy):
 		return
+	var editor := current()
+	if not has_modal() and editor != null and editor.has_method(&"editor_back") and editor.call(&"editor_back"):
+		return
 	if back():
 		return
 	var cur := current()
@@ -502,6 +511,8 @@ func show_modal(content: Control, as_sheet: bool = false, dismissable: bool = tr
 	var side := 0 if as_sheet else 28
 	var vw := layer.get_viewport_rect().size.x
 	var cap := 820.0 if as_sheet else 680.0
+	if content.get_meta(&"pc_wide", false) and main.get("desktop") != null:
+		cap = 1080.0
 	if vw > cap + 2.0 * side:
 		side = int((vw - cap) / 2.0)
 	holder.add_theme_constant_override(&"margin_left", side)

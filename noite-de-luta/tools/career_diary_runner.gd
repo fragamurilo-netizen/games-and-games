@@ -29,6 +29,20 @@ func _tap_prefix(prefix: String) -> bool:
 	return true
 
 
+func _fixture(role: String) -> GameWorld:
+	var filename := "1.55.0-presidente-26sem.json.gz" if role=="presidente" else "2.1.0-empresario-26sem.json.gz"
+	var bytes := FileAccess.get_file_as_bytes("res://tests/saves/"+filename)
+	var decoded: Dictionary = load("res://scripts/autoload/game_manager.gd").decode(bytes.decompress_dynamic(-1,FileAccess.COMPRESSION_GZIP))
+	var parsed = decoded.get("data")
+	if not _check(parsed is Dictionary,"Legacy fixture decode "+filename):
+		return null
+	var w := GameWorld.from_dict(parsed)
+	w.event_counters["_real"]=1
+	w.rng.seed=234
+	w.role=role
+	w.user_team().is_ufc=role=="presidente"
+	return w
+
 func _arena(w: GameWorld,name: String,wk: int) -> FightEvent:
 	var e := FightEvent.new()
 	e.id = w.new_id()

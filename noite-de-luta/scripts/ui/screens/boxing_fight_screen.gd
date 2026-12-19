@@ -1,6 +1,7 @@
 extends BaseScreen
 ## Transmissão, instruções de intervalo e reprises do circuito de boxe.
 ## O relógio só revela os dados que já chegaram ao ringue.
+const PC := preload("res://scripts/ui/pc_controls.gd")
 const BoxUI = preload("res://scripts/ui/screens/boxing_screen.gd")
 const League = preload("res://scripts/systems/boxing_world.gd")
 const Match = preload("res://scripts/systems/boxing_match.gd")
@@ -23,6 +24,7 @@ var _engine
 var _world := GameWorld.new()
 var _f: Array[Fighter] = []
 var _stage: FightStage2D
+var _display: Control
 var _state := "corner"
 var _round := {}
 var _plans := []
@@ -50,6 +52,8 @@ var _full := false
 var _pause_button: Button
 var _overlay: Control
 var _wide: VBoxContainer
+var _tv_toggle: Button
+var _desk_slot: VBoxContainer
 
 
 func setup(p: Dictionary) -> void:
@@ -57,7 +61,7 @@ func setup(p: Dictionary) -> void:
 	show_top = false
 	show_nav = false
 	intro_enabled = false
-	max_content_width = 1100
+	max_content_width = 1900 if PC.enabled() else 1100
 	_league = p.league
 	_row = p.row
 	_mode = p.mode
@@ -110,7 +114,7 @@ func _leave() -> void:
 func refresh() -> void:
 	if _state == "live" and is_instance_valid(_stage):
 		if not _full:
-			_stage.custom_minimum_size.y = clampf(content_width()*0.68,250,536)
+			_display.custom_minimum_size.y = _ring_height()
 		return
 	var c := reset()
 	c.add_theme_constant_override(&"separation",9 if _round.is_empty() else 14)
@@ -341,16 +345,51 @@ func _start_round() -> void:
 	set_process(true)
 
 
+func _ring_height() -> float:
+	return clampf(UILayout.viewport.y - 204.0, 300.0, 886.0) if PC.enabled() else clampf(content_width() * 0.68, 250, 536)
+
+
+func _input(event: InputEvent) -> void:
+	if _state != "live" or not PC.enabled() or UIManager.current() != self or UIManager.has_modal():
+		return
+	if not event is InputEventKey or not event.pressed or event.echo or event.alt_pressed or event.is_command_or_control_pressed():
+		return
+	match event.keycode:
+		KEY_SPACE: _pause()
+		KEY_T: _expand()
+		_: return
+	get_viewport().set_input_as_handled()
+
+
 func _show_ring(c: VBoxContainer) -> void:
+	_desk_slot = null
+	if PC.enabled():
+		var split := UIKit.hbox(24)
+		c.add_child(split)
+		_desk_slot = UIKit.vbox(0)
+		_desk_slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		split.add_child(_desk_slot)
+		c = UIKit.vbox(22)
+		c.custom_minimum_size.x = clampf(UILayout.viewport.x * 0.30, 416.0, 536.0)
+		c.alignment = BoxContainer.ALIGNMENT_CENTER
+		split.add_child(c)
 	_stage = FightStage2D.new()
 	_stage.setup_boxing(_world,_f[0],_f[1],String(_row.get("stage","title" if _row.title else "ranked")))
 	_stage.event_shown.connect(_on_event_shown)
-	_stage.custom_minimum_size.y = clampf(content_width()*0.68,250,536)
+	_display = _stage
+	if AppSettings.fight_view == "octagon3d":
+		var view := FightView3D.new()
+		view.setup(_stage, _stage._org, _stage.logo)
+		_display = view
+	_display.custom_minimum_size.y = _ring_height()
 	_stage.intro = _engine.round_no == 1 and _mode != "replay"
 	_stage.walkout = false
 	_stage.time_scale = SPEED[_speed]
 	_stage.clip_contents = true
-	c.add_child(_stage)
+	if _desk_slot != null:
+		_desk_slot.add_child(_display)
+	else:
+		c.add_child(_display)
 	var header := UIKit.hbox(12)
 	for i in 2:
 		if i == 1:
@@ -398,10 +437,14 @@ func _show_ring(c: VBoxContainer) -> void:
 func _expand() -> void:
 	if _full:
 		_stage.bug = {}
-		_stage.size_flags_vertical = Control.SIZE_FILL
-		_stage.custom_minimum_size.y = clampf(content_width()*0.68,250,536)
-		_stage.reparent(content(),false)
-		content().move_child(_stage,2)
+		_display.size_flags_vertical = Control.SIZE_FILL
+		_display.custom_minimum_size.y = _ring_height()
+		if _desk_slot != null:
+			_display.reparent(_desk_slot, false)
+		else:
+			_display.reparent(content(), false)
+			content().move_child(_display, 2)
+		_tv_toggle = null
 		_overlay.queue_free()
 		_full = false
 		return
@@ -414,15 +457,14 @@ func _expand() -> void:
 	_overlay.add_child(_wide)
 	_overlay.resized.connect(_layout_wide)
 	_layout_wide()
-	_stage.custom_minimum_size.y = 0
-	_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_stage.reparent(_wide,false)
+	_display.custom_minimum_size.y = 0
+	_display.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_display.reparent(_wide,false)
 	_stage.set_scorebug({"a":_f[0].last,"b":_f[1].last,"rounds":_engine.rounds})
 	_stage.set_clock(_engine.round_no,Fmt.clock(maxf(0, _engine.limit - _clock)))
 	var controls := UIKit.hbox(8)
-	var toggle := UIKit.button(_pause_button.text,"GhostButton",_pause)
-	toggle.pressed.connect(func(): toggle.text = _pause_button.text)
-	controls.add_child(toggle)
+	_tv_toggle = UIKit.button(_pause_button.text,"GhostButton",_pause)
+	controls.add_child(_tv_toggle)
 	var close := UIKit.button("Voltar à transmissão","GhostButton",_expand)
 	close.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	controls.add_child(close)
@@ -444,6 +486,10 @@ func _pause() -> void:
 	_paused = not _paused
 	_pause_button.text = "Continuar" if _paused else "Pausar"
 	_stage.set_process(not _paused)
+	if _display != _stage:
+		_display.set_process(not _paused)
+	if is_instance_valid(_tv_toggle):
+		_tv_toggle.text = _pause_button.text
 
 
 func _feed() -> void:

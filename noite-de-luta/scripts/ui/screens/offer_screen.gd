@@ -35,7 +35,7 @@ func refresh() -> void:
 	var title := bool(o.get("title", false))
 	var interim := bool(o.get("interim", false))
 	var slot := Negotiation.slot_of(w, o)
-	screen_subtitle = ev.name
+	screen_subtitle = RealOrgs.title_of(w, ev)
 	UIManager.refresh_chrome()
 	var card := UIKit.card("CardHighlight", UITokens.S2)
 	card.add_child(UIKit.label("%s · %s, %s" % [Rankings.tier_name(ev.tier), ev.city, GameWorld.fight_date_text(ev.week)], "Small"))

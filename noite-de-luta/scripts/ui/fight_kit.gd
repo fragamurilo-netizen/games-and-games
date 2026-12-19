@@ -529,7 +529,7 @@ static func physique_text(f: Fighter, age: int = 27) -> String:
 ## esquerda, azul à direita, esmaecendo até o preto no meio), o "VS" no meio e, embaixo, o sobrenome em
 ## letra de cartaz, o apelido ou o primeiro nome, a bandeira e o cartel. `px` é a altura do palco.
 ## `corners` falso: antes de a luta ser marcada ainda não há corner (campos neutros).
-static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corners: bool = true) -> VBoxContainer:
+static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corners: bool = true, links: bool = false) -> VBoxContainer:
 	var big := px >= 100
 	# Cartaz grande só usa os bonecos quando os dois estão sem foto e a opção de boneco está ligada.
 	# Com retrato oficial, ou no modo sem bonecos, os dois saem no recorte (foto ou busto).
@@ -654,6 +654,12 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 			fl.add_child(rec)
 			fl.add_child(fg)
 		v.add_child(fl)
-		names.add_child(v)
+		if links:
+			var link := UIKit.tap_row(v, UIManager.push.bind("fighter", {"id":f.id}))
+			link.find_child("Tap", true, false).accessibility_name = f.display_name()
+			link.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			names.add_child(link)
+		else:
+			names.add_child(v)
 	box.add_child(names)
 	return box

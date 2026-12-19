@@ -91,7 +91,7 @@ func _agency(w: GameWorld, c: VBoxContainer) -> void:
 		var night := w.event(booked.event_id)
 		if night != null and o != null:
 			c.add_child(_hero(w, night, f, o))
-			c.add_child(UIKit.menu_row("clock", "Card completo", night.name, UIManager.push.bind("event", {"id": night.id})))
+			c.add_child(UIKit.menu_row("clock", "Card completo", RealOrgs.title_of(w, night), UIManager.push.bind("event", {"id": night.id})))
 			c.add_child(UIKit.button("Ver preparação", "PrimaryButton", UIManager.push.bind("fighter", {"id": f.id})))
 		return
 	var reason := Circuit.blocked(w, f)
@@ -113,7 +113,7 @@ func _agency(w: GameWorld, c: VBoxContainer) -> void:
 			var city := UIKit.label(ev.city.to_upper(), "Caps")
 			city.add_theme_color_override(&"font_color", UIColors.ACCENT)
 			where.add_child(city)
-			var en := UIKit.label(ev.name, "H3", true)
+			var en := UIKit.label(RealOrgs.title_of(w, ev), "H3", true)
 			en.uppercase = true
 			where.add_child(en)
 			when.add_child(where)
@@ -141,7 +141,7 @@ func _agency(w: GameWorld, c: VBoxContainer) -> void:
 				sets[sid] = true
 				received.append(UIKit.menu_row("list", "Comparar propostas", f.display_name(), UIManager.push.bind("offer_set", {"set": sid})))
 		else:
-			received.append(UIKit.menu_row("clock", opp.display_name(), ev.name, UIManager.push.bind("offer", {"id": offer.id})))
+			received.append(UIKit.menu_row("clock", opp.display_name(), RealOrgs.title_of(w, ev), UIManager.push.bind("offer", {"id": offer.id})))
 	if not received.is_empty():
 		c.add_child(UIKit.section_header("Propostas recebidas"))
 		c.add_child(UIKit.menu_group(received))
@@ -160,7 +160,7 @@ func _hero(w: GameWorld, ev: FightEvent, a: Fighter, b: Fighter) -> Control:
 		h.add_child(OrgBadge.make(Promotions.identity(w, ev), 58))
 		var names := UIKit.vbox(1)
 		names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		names.add_child(UIKit.colored(ev.name.to_upper(), UIColors.GOLD, "H3", true))
+		names.add_child(UIKit.colored(RealOrgs.title_of(w, ev).to_upper(), UIColors.GOLD, "H3", true))
 		names.add_child(UIKit.label("%s  ·  %s" % [GameWorld.fight_date_text(ev.week, false), ev.city], "Small", true))
 		h.add_child(names)
 		v.add_child(h)
@@ -245,9 +245,10 @@ func _calendar(w: GameWorld, c: VBoxContainer) -> void:
 		var b := focus if focus != null else (own if own != null else Circuit.spotlight(w, ev))
 		if b != null and ev == cards[0] and w.fighter(b.a) != null and w.fighter(b.b) != null:
 			c.add_child(_hero(w, ev, w.fighter(b.a), w.fighter(b.b)))
+		var display := RealOrgs.title_of(w, ev)
 		var sub := "%s  ·  %d/%d lutas" % [ev.city, ev.bouts.size(), ev.slots] if not ev.bouts.is_empty() else ev.city + "  ·  Em montagem"
 		var stage := Leagues.event_line(w, ev) if ev.kind == "vfl" else ""
-		if stage != "":
+		if stage != "" and not display.contains("World Tournament"):
 			sub = "%s  ·  %s" % [ev.city, stage]
 		if b != null and w.fighter(b.a) != null and w.fighter(b.b) != null:
 			var matchup := "%s vs %s" % [w.fighter(b.a).short_name(), w.fighter(b.b).short_name()]
@@ -255,7 +256,8 @@ func _calendar(w: GameWorld, c: VBoxContainer) -> void:
 				matchup = Circuit.result_line(w, b)
 			if b.title or b.interim or b.belt != "" or b.lg in ["zen:t", "vfl:f"]:
 				matchup = "Cinturão  ·  " + matchup
-			sub += "\n" + matchup
+			if not display.contains(matchup):
+				sub += "\n" + matchup
 		var route := "org_event" if w.is_president() and ev.tier == 2 and not past else "event"
 		var route_params := Tournament.card_route(ev, focus) if focus != null else {"id":ev.id}
 		if own != null:
@@ -264,7 +266,7 @@ func _calendar(w: GameWorld, c: VBoxContainer) -> void:
 		if not pending.is_empty():
 			sub = Fmt.plural(pending.size(),"pendência","pendências") + " · " + sub
 			route_params["diary"] = true
-		c.add_child(UIKit.menu_row("", ev.name, sub, UIManager.push.bind(route, route_params), OrgBadge.make(Promotions.identity(w, ev), 48)))
+		c.add_child(UIKit.menu_row("", display, sub, UIManager.push.bind(route, route_params), OrgBadge.make(Promotions.identity(w, ev), 48)))
 	if cards.size() > limit:
 		c.add_child(UIKit.button("Mais eventos", "GhostButton", func():
 			limit += 12
@@ -334,7 +336,7 @@ func _titles(w: GameWorld, c: VBoxContainer) -> void:
 	if booked != null:
 		var ev := w.event(booked.event_id)
 		if ev != null:
-			c.add_child(UIKit.menu_row("belt", ev.name, "%s vs %s  ·  %s" % [w.fighter(booked.a).short_name(), w.fighter(booked.b).short_name(), GameWorld.fight_date_text(ev.week, false)], UIManager.push.bind("event", {"id": ev.id})))
+			c.add_child(UIKit.menu_row("belt", RealOrgs.title_of(w, ev), "%s vs %s  ·  %s" % [w.fighter(booked.a).short_name(), w.fighter(booked.b).short_name(), GameWorld.fight_date_text(ev.week, false)], UIManager.push.bind("event", {"id": ev.id})))
 	c.add_child(UIKit.section_header("Fila do título"))
 	if zen:
 		c.add_child(UIKit.label("Contam a classificação e as três últimas lutas na casa em 12 meses.", "Small", true))

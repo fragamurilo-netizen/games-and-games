@@ -16,6 +16,9 @@ static func profile(look: Dictionary, official_ufc: bool) -> String:
 	if official_ufc:
 		return "ufc"
 	var real: Dictionary = look.get("real", {})
+	# As ligas espelhadas usam o placar da sua ficha em CompetitionTV.
+	if real.get("mirror", false):
+		return "neutral"
 	var id := String(real.get("id", ""))
 	if id in ["pfl", "one", "rizin"]:
 		return id

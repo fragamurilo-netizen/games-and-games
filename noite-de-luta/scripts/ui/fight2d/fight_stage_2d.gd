@@ -18,6 +18,9 @@ extends Control
 ## golpes só é atualizado na chegada ao alvo ou no fim da esquiva.
 signal event_shown(beat: Dictionary)
 
+const CombatMotion := preload("res://scripts/ui/fight2d/combat_motion.gd")
+const FightQuality := preload("res://scripts/ui/fight2d/fight_quality.gd")
+const DuelSpace := preload("res://scripts/ui/fight2d/duel_space.gd")
 const ARENA := 15.0 ## meia largura do octógono, em U
 ## Distância de estudo entre as cinturas por distância do motor (longa, média, curta). 1.52.0: os
 ## dois medem de fora (como numa luta de verdade) e entram para bater; antes ficavam colados.
@@ -1282,7 +1285,9 @@ var _snap := -1
 ## Entrada para a troca (1.52.0): 0 = cada um na distância de estudo; 1 = quem ataca já entrou na
 ## distância do golpe (`_eng_gap`). Sobe rápido no golpe e desce devagar depois (a saída).
 var _eng := 0.0
+var _duel := DuelSpace.new()
 var _eng_gap := 4.05
+var _eng_share := 0.8
 var _eng_side := 0
 var _eng_hold := 0.0
 ## Finalização em cena: {"key", "a" (quem ataca), "lock", "s" (estado de chão), "sprawl"}. Fica
@@ -1565,6 +1570,7 @@ var _snd_rng := RandomNumberGenerator.new()
 var _ooh_t := 0.0
 ## Camadas da imagem (ver `_build_layers`) e onde a pintura da vez está desenhando.
 var _ci: CanvasItem
+var _quality_level := FightQuality.HIGH
 var _lay_back: Control
 var _lay_dof: ColorRect
 var _lay_actors: Control
@@ -1661,6 +1667,7 @@ func setup(w: GameWorld, fa: Fighter, fb: Fighter, org_color: Color = Color("#C8
 	_tape = []
 	_scale_kg = []
 	_fgt = [fa, fb]
+	_duel.configure(rigs, _fgt)
 	for i in 2:
 		var traits := Persona.profile(_fgt[i])
 		_temper[i] = Vector3(float(traits.composure), float(traits.boldness), float(traits.discipline))
@@ -1785,6 +1792,8 @@ func set_event(w: GameWorld, ev: FightEvent) -> void:
 	var rules := Promotions.rules(w, ev)
 	ring = not bool(rules.get("cage", true))
 	apply_identity(ident)
+	var shape := String(RealOrgs.of(ident).get("regras", {}).get("palco", ""))
+	cage_sides = 6 if shape == "hexagono" else (10 if shape == "decagono" else 8)
 	# Mundo real: gaiola circular quando o regulamento da casa pede (3.13.0).
 	if bool(rules.get("circle", false)) and not ring:
 		_circle = true
@@ -1792,6 +1801,8 @@ func set_event(w: GameWorld, ev: FightEvent) -> void:
 
 ## Cor, sigla e logo oficial da casa (ver Promotions.identity). As ferramentas chamam direto.
 func apply_identity(ident: Dictionary) -> void:
+	if MirrorWorld.active() and not ident.get("mirror", false):
+		ident = RealOrgs.dress(ident.duplicate())
 	_org = ident.get("c1", _org)
 	logo = I18n.t(String(ident.get("logo", logo)))
 	_floor_wear.clear()
@@ -2175,6 +2186,7 @@ func _settle_strike() -> void:
 ## O placar só muda quando o gesto termina de chegar. Os lances pulados
 ## pela aceleração usam o mesmo contador durante a aplicação silenciosa.
 func _record_strike(side: int, b: Dictionary) -> void:
+	_duel.observe(b)
 	event_shown.emit(b)
 	var row: Dictionary = _stat[side]
 	_last_target[1 - side] = b.get("z", "head")
@@ -2202,6 +2214,7 @@ func _apply_state(b: Dictionary, silent: bool) -> void:
 	var type := String(b["type"])
 	var side := int(b["side"])
 	var pending := (type in ["golpe", "gnp"] and bool(b.get("hit", false))) or (type == "queda" and bool(b.get("ok", false)))
+	_duel.plan(b, rigs, stamina, rock)
 	if silent or not pending:
 		_damage_state(b)
 	if type not in ["golpe", "gnp"]:
@@ -2364,6 +2377,8 @@ func _start(b: Dictionary) -> void:
 		var idle_gap: float = GAP[clampi(int(st["dist"]), 0, 2)]
 		var target := String(b.get("z", "head"))
 		_eng_gap = _attack_gap(_eng_side, k, target) if type == "golpe" else maxf(HIT_GAP["chute"], idle_gap - 0.9)
+		_eng_gap += _duel.miss_gap
+		_eng_share = _duel.entry
 	_act_n += 1
 	_focus = -1
 	_director_on(type, k)
@@ -3025,10 +3040,31 @@ func _record(dt: float) -> void:
 		_hl_pending = {}
 
 
+## As duas vistas recebem a fase da própria gravação, inclusive na reprise
+## espelhada. Nenhum comando nem estado da simulação é executado de novo.
+var _motion_replay: Dictionary = {}
+
+
+func motion_cue() -> Dictionary:
+	if in_replay():
+		return _motion_replay
+	if not _live_cam() or AppSettings.reduce_motion:
+		return {}
+	var b: Dictionary = _act.get("b", {})
+	var k := String(b.get("k",""))
+	var code := String(CONTACT[k][0]) if CONTACT.has(k) and k not in SPINS else ""
+	return {"type":_act.get("type",""), "side":_act.get("side",-1), "p":_act.get("p",0.0),
+		"pos":st.get("pos","solto"), "top":st.get("top",-1), "g":st.get("g",""),
+		"k":k, "code":code, "at":_contact_time(k), "hit":b.get("hit",false), "zone":b.get("z","head"),
+		"defense":b.get("def",""), "quality":b.get("quality",0.65),
+		"td":TD_KIND.get(b.get("td",""), ""), "ok":b.get("ok",false)}
+
+
 ## Um quadro do palco: poses, posições, pés, brilhos, danos, manchas e efeitos.
 func _frame(dt: float) -> Dictionary:
 	var fr := {"hands": [], "azimuth": _azimuth, "dt": dt, "at": _rec_clock, "p": [], "x": [], "d": [], "f": [], "ft": [], "fx": _fx.duplicate(true), "tr": _trail.duplicate(true), "damage": [], "stains": stains.duplicate(true)}
 	fr["net"] = [_net_left, _net_right, _net_y]
+	fr["motion"] = motion_cue()
 	if ring or not _net_depth.is_zero_approx():
 		fr["tension"] = [_net_depth, _cables[0], _cables[1]]
 	for r: Rig2D in [rigs[0], rigs[1], ref]:
@@ -3130,6 +3166,13 @@ func _restore_damage(frame: Dictionary) -> void:
 ## quem estava à esquerda aparece à direita e o braço que estava perto da câmera fica longe.
 func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: bool = false, mc: float = 0.0) -> void:
 	_replay_lens_key.clear()
+	_motion_replay = (fr.get("motion", {}) as Dictionary).duplicate()
+	var following: Dictionary = nxt.get("motion", {})
+	if not _motion_replay.is_empty() and not following.is_empty():
+		var same: bool = (following.type == _motion_replay.type and following.side == _motion_replay.side
+				and following.k == _motion_replay.k and following.td == _motion_replay.td)
+		if same and following.p >= _motion_replay.p:
+			_motion_replay.p = lerpf(_motion_replay.p, following.p, f)
 	_restore_damage(fr)
 	var all := [rigs[0], rigs[1], ref]
 	var blend := not nxt.is_empty() and f > 0.001
@@ -3586,6 +3629,7 @@ func _advance_rhythm(dt: float) -> void:
 
 
 func _reset_stride() -> void:
+	_duel.reset()
 	_stride_speed.fill(0.0)
 	_side_speed.fill(0.0)
 	_brake_load.fill(Vector2.ZERO)
@@ -3644,6 +3688,7 @@ func _track_space(dt: float) -> float:
 			var plant := smoothstep(0.06, 0.32, phase) * (1.0 - smoothstep(0.48, 0.94, phase))
 			exit_step = lerpf(exit_step, plant, wall)
 		room *= (rigs[evader] as Rig2D).style_motion.gait.w
+		room *= 1.0 + _duel.offset.z
 		lane_target = bias * (exit_step - trail * (0.32 if cut else 0.14)) * room
 		lane_target *= (1.0 - 0.52 * strain) * (1.0 - _eng)
 	var drive := _damped(_cut_angle.x - lane_target, _cut_angle.y, 6.3, 0.91, dt)
@@ -3696,6 +3741,7 @@ func _measure_range() -> Vector2:
 	var beat := floori(clock / 2.25)
 	var phase := fposmod(clock, 2.25)
 	var bias := 0.5 + 0.21 * (float(rigs[0].manner.press) - float(rigs[1].manner.press))
+	bias += 0.18 * _duel.pressure
 	var who := 0 if _hash01(beat, 137) < clampf(bias, 0.22, 0.78) else 1
 	var other := 1 - who
 	var wait := _time - maxf(float(_read_at[who]), float(_threw_at[who]))
@@ -3715,6 +3761,14 @@ func _measure_range() -> Vector2:
 	return Vector2(show, answer) * free * (1.0 if who == 0 else -1.0)
 
 
+## Separação no plano do piso, em unidades do esqueleto. A leitura
+## também funciona no replay porque usa só as posições já gravadas.
+func footwork_line() -> Vector2:
+	var first: Rig2D = rigs[0]
+	var second: Rig2D = rigs[1]
+	return Vector2(second.px - first.px, float(second.pose.get("orbit", 0.0)) - float(first.pose.get("orbit", 0.0)))
+
+
 func _animate(dt: float) -> void:
 	# Só a luta em pé usa a cadência da escola. Quedas, entradas, replays
 	# gravados, árbitro e cerimônias têm coreografia própria.
@@ -3722,6 +3776,7 @@ func _animate(dt: float) -> void:
 	for r: Rig2D in rigs:
 		r.style_motion.active = standing
 	_advance_rhythm(dt)
+	_duel.tick(dt, standing)
 	_advance_roam(dt, standing)
 	_center_mix = 1.0 - exp(-1.21 * dt)
 	_range_beat = _measure_range()
@@ -3774,6 +3829,10 @@ func _animate(dt: float) -> void:
 		# conserva a separação entre os dois e zera no choque.
 		var pivot_center := 0.31 * _escape_side * orbit
 		tg_pose["orbit"] = (orbit if i == 0 else -orbit) + pivot_center
+		# Só a esquiva confirmada no motor sai do eixo de contato.
+		# A câmera de replay recebe esta mesma profundidade no quadro.
+		if standing and _duel.evasion != 0.0 and _act.get("type") == "golpe" and i != int(_act.side) and not AppSettings.reduce_motion:
+			tg_pose["orbit"] += _duel.lateral(float(_act.p), _contact_time(String(_act.b.get("k", ""))))
 		var lateral := (float(tg_pose.orbit) - float(r.pose.get("orbit", 0.0))) / maxf(dt, 0.001)
 		_side_speed[i] = lerpf(float(_side_speed[i]), clampf(lateral, -4.2, 4.2) if stepping else 0.0, 1.0 - exp(-20.0 * dt))
 		if absf(orbit) > 0.001:
@@ -5893,6 +5952,7 @@ func _base(s: Dictionary) -> Array:
 	if pos == "solto" and _fgt.size() == 2:
 		var span := float(_fgt[0].reach_cm + _fgt[1].reach_cm) * 0.5
 		gap += clampf((span - 181.0) * 0.016, -0.33, 0.40)
+		gap += _duel.offset.x * (1.0 - _eng)
 	if pos == "clinch":
 		# Clinch de verdade (1.52.1): quadris afastados e peitos encostados, como um "A" visto de lado.
 		# Antes os dois ficavam a 2 U um do outro e inclinados 30 graus, e os troncos e as cabeças se
@@ -5981,6 +6041,8 @@ func _base(s: Dictionary) -> Array:
 		target_cx += _roam * (1.0 - smoothstep(0.30, 0.70, absf(float(s["space"]))))
 		if s.get("move", "") == "circular":
 			target_cx += _arc_depth * 0.64 + _angle_advantage * 0.35
+	if pos == "solto":
+		target_cx += _duel.offset.y
 	if bool(s["cage"]):
 		# Costas de quem é empurrado encostadas na tela da grade (que cede um pouco).
 		# Em pé o pé de trás precisa de espaço. Com a pegada fechada a base
@@ -5991,6 +6053,11 @@ func _base(s: Dictionary) -> Array:
 			# circulação. Sai um pouco da grade para contornar o canto.
 			heel_room += 0.60 * absf(_arc_depth) * (1.0 - _eng)
 		target_cx = _cage_side * (ARENA - heel_room - gap * 0.5)
+	# Com o pé plantado, não arrastar os dois atletas para outra
+	# região da lona. A dupla retoma a circulação após o contato.
+	if pos == "solto" and s.has("space") and _act.get("type") == "golpe":
+		var contact_at := _contact_time(String(_act.b.get("k", "")))
+		target_cx = lerpf(_cx, target_cx, smoothstep(contact_at, contact_at + 0.23, float(_act.p)))
 	_cx = lerpf(_cx, target_cx, _center_mix)
 	pxs = [_cx - gap * 0.5, _cx + gap * 0.5]
 	if pos == "solto":
@@ -6009,8 +6076,9 @@ func _base(s: Dictionary) -> Array:
 		if _eng > 0.001:
 			var a := clampi(_eng_side, 0, 1)
 			var shrink := (absf(float(pxs[1]) - float(pxs[0])) - _eng_gap) * smoothstep(0.0, 1.0, _eng)
-			pxs[a] = float(pxs[a]) + float(dirs[a]) * shrink * 0.8
-			pxs[1 - a] = float(pxs[1 - a]) + float(dirs[1 - a]) * shrink * 0.2
+			var covered := _eng_share if shrink > 0.0 else 0.8
+			pxs[a] = float(pxs[a]) + float(dirs[a]) * shrink * covered
+			pxs[1 - a] = float(pxs[1 - a]) + float(dirs[1 - a]) * shrink * (1.0 - covered)
 		# Reposiciona a dupla sem alterar o alcance do golpe.
 		var shift := maxf(0.0, -ARENA + 1.58 - float(pxs[0])) - maxf(0.0, float(pxs[1]) - ARENA + 1.58)
 		pxs[0] += shift
@@ -10200,7 +10268,10 @@ class PaintLayer extends Control:
 func _build_layers() -> void:
 	if _lay_actors != null:
 		return
-	var cine := AppSettings.cinema
+	_quality_level = FightQuality.current()
+	# Cada filtro de tela exige uma cópia do quadro inteiro no GLES.
+	# O material dos atletas permanece em todos os níveis.
+	var cine := AppSettings.cinema and _quality_level >= FightQuality.BALANCED
 	_lay_back = _add_layer(PaintLayer.new())
 	(_lay_back as PaintLayer).paint = _paint_back
 	_lay_back.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
@@ -10209,6 +10280,7 @@ func _build_layers() -> void:
 		_add_copy()
 		_lay_dof = _add_layer(ColorRect.new()) as ColorRect
 		_lay_dof.material = StageFX.dof()
+		(_lay_dof.material as ShaderMaterial).set_shader_parameter("wide_aperture", _quality_level == FightQuality.ULTRA)
 	_lay_actors = _add_layer(PaintLayer.new())
 	(_lay_actors as PaintLayer).paint = _paint_actors
 	_lay_actors.material = StageFX.actors()
@@ -10218,7 +10290,7 @@ func _build_layers() -> void:
 	(_lay_rail as PaintLayer).paint = _paint_rail
 	_lay_rail.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	_lay_rail.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	if cine:
+	if cine and _quality_level >= FightQuality.HIGH:
 		_add_copy()
 		_lay_grade = _add_layer(ColorRect.new()) as ColorRect
 		_lay_grade.material = StageFX.grade()
@@ -10406,8 +10478,8 @@ func _emit_spots() -> void:
 ## Sombra de contato sobre a pintura da lona. A mesma projeção das pernas
 ## distingue o pé mais próximo do mais distante e conserva a ponta no
 ## piso quando o calcanhar sobe. A abertura acompanha a altura da luz.
-func _floor_contact(rig: Rig2D, lens: Vector3, project: bool) -> void:
-	var j := rig.joints(lens.x, lens.y, lens.z)
+func _floor_contact(rig: Rig2D, lens: Vector3, project: bool, visual: Dictionary = {}) -> void:
+	var j := rig.joints(lens.x, lens.y, lens.z) if visual.is_empty() else visual.duplicate()
 	if project:
 		rig.project_feet(j, lens.x, lens.z, Vector3(_cam, _lens_height, _lens_distance))
 	var u := float(j.U)
@@ -10461,6 +10533,19 @@ func _floor_contact(rig: Rig2D, lens: Vector3, project: bool) -> void:
 
 ## Quem está no octógono (e o que fica na frente dele): sangue na lona, árbitro, cantos, médico,
 ## locutor, os dois lutadores, o atendimento, o rastro dos golpes, os efeitos e a grade da frente.
+func _pose_doctor() -> void:
+	var patient: Rig2D = rigs[_medical_side]
+	doctor.dir = patient.dir * -1.0
+	doctor.px = patient.px + patient.dir * 3.45
+	doctor.blink = _blink_at(doctor)
+	doctor.gesture = 0.84
+	doctor.pose.merge({"torso": 23.0 + 2.0 * sin(_rt * 2.2), "crouch": 0.54,
+		"na_s": 88.0, "na_e": 26.0, "head": 12.0 + 5.0 * sin(_rt * 3.1)}, true)
+	var who := {"T": doctor, "B": patient}
+	SubScenes.apply_grab(who, ["T", "na", "B", "head", 0.31, 0.17, -1.0], patient.dir, 1.0)
+	SubScenes.apply_grab(who, ["T", "fa", "B", "chin", 0.28, -0.06, -1.0], patient.dir, 1.0)
+
+
 func _paint_actors(ci: CanvasItem) -> void:
 	if not _frame_setup():
 		return
@@ -10519,11 +10604,16 @@ func _paint_actors(ci: CanvasItem) -> void:
 				_ci.draw_line(sp - across * 0.5 - axis * 0.38, sp - across * 0.5, Color(0.92, 0.68, 0.62, 0.47 * wet), 0.68, true)
 	_presentation_light(ox)
 	var layered_floor := replay.is_empty() and (not _sub_draw.is_empty() or not _hold_draw.is_empty())
-	for athlete: Rig2D in rigs:
+	var action := motion_cue()
+	var drawings := [{}, {}]
+	for index in 2:
+		var athlete: Rig2D = rigs[index]
 		var lens := _project_athlete(athlete, ox)
 		if layered_floor:
 			lens = Vector3(ox, _ground + float(athlete.pose.get("zz", 0.0)) * _U * 0.35, _U)
-		_floor_contact(athlete, lens, not layered_floor)
+		elif action.get("type", "") in ["golpe", "queda"] and action.pos == "solto":
+			drawings[index] = CombatMotion.new().planar(athlete, lens, index, action)
+		_floor_contact(athlete, lens, not layered_floor, drawings[index])
 	if promoter != null and _ann >= 0.0 and _ann <= 7.2 and replay.is_empty():
 		_emit_spots()
 		_draw_presentation(ox)
@@ -10563,16 +10653,7 @@ func _paint_actors(ci: CanvasItem) -> void:
 			c.rim_light = RIM_LIGHT
 			c.draw(_ci, ox + c.px * (_U - uc), _ground - _U * 0.36, uc)
 	if _medical_side >= 0 and (_between or _method == "medical") and _ann <= 0.2 and replay.is_empty():
-		var patient: Rig2D = rigs[_medical_side]
-		doctor.dir = patient.dir * -1.0
-		doctor.px = patient.px + patient.dir * 3.45
-		doctor.blink = _blink_at(doctor)
-		doctor.gesture = 0.84
-		doctor.pose.merge({"torso": 23.0 + 2.0 * sin(_rt * 2.2), "crouch": 0.54,
-			"na_s": 88.0, "na_e": 26.0, "head": 12.0 + 5.0 * sin(_rt * 3.1)}, true)
-		var who := {"T": doctor, "B": patient}
-		SubScenes.apply_grab(who, ["T", "na", "B", "head", 0.31, 0.17, -1.0], patient.dir, 1.0)
-		SubScenes.apply_grab(who, ["T", "fa", "B", "chin", 0.28, -0.06, -1.0], patient.dir, 1.0)
+		_pose_doctor()
 		var ud := _U * 0.94
 		doctor.view = Transform2D(0.0, Vector2(_vzd, _vzd), 0.0, _vo)
 		doctor.rim_light = RIM_LIGHT
@@ -10636,7 +10717,7 @@ func _paint_actors(ci: CanvasItem) -> void:
 		for i: int in order:
 			var rg: Rig2D = rigs[i]
 			var lens := _project_athlete(rg, ox)
-			rg.draw(_ci, lens.x, lens.y, lens.z, 1 if i == layered else 0, Vector3(_cam, _lens_height, _lens_distance))
+			rg.draw(_ci, lens.x, lens.y, lens.z, 1 if i == layered else 0, Vector3(_cam, _lens_height, _lens_distance), drawings[i])
 		if layered >= 0:
 			(rigs[layered] as Rig2D).draw(_ci, ox, _ground, _U, 2)
 	_draw_girl(ox, xf)
@@ -10712,8 +10793,21 @@ func _fx_params(ox: float) -> void:
 		g.set_shader_parameter("bloom", 0.42 + 0.12 * _flash)
 
 
+## A visibilidade do palco governa som, replay, entrada e intervalos. Em 3D
+## desliga só a pintura e as cópias da tela, nunca a animação ou o relógio.
+var spatial_view := false
+var cage_sides := 8
+
+func set_spatial_view(on: bool) -> void:
+	spatial_view = on
+	for layer: Node in get_children(true):
+		if layer is CanvasItem and layer.show_behind_parent:
+			layer.visible = not on
+	queue_redraw()
+
+
 func _draw() -> void:
-	if not _frame_setup():
+	if spatial_view or not _frame_setup():
 		return
 	var w := size.x
 	var h := size.y
@@ -10887,6 +10981,8 @@ func _draw_vignette(w: float, h: float) -> void:
 ## A tela da luta diz quem são e o que vale a luta: {"a", "b", "ta", "tb", "title", "rounds"}.
 func set_scorebug(d: Dictionary) -> void:
 	bug = d.duplicate(true)
+	if _broadcast.mirrored and bug.has("title"):
+		bug["title"] = MirrorBrands.mask(String(bug.title))
 	bug["clock"] = ("2:00" if _fgt[0].is_female() else "3:00") if boxing else "5:00"
 	bug["r"] = 1
 
@@ -10995,6 +11091,10 @@ func _draw_bug(w: float, _h: float) -> void:
 	if not replay.is_empty():
 		return
 	var a := 0.55 if _intro_p() < 0.0 else 0.3
+	if _broadcast.mirrored and _score_visible():
+		var city := String(bout_info.get("city", "")) if UfcTv._secs(String(bug.get("clock", ""))) >= 270 else ""
+		_broadcast.station(_ci, w, _U, _package_logo(), archive_clip, city)
+		return
 	if _mark_w == null:
 		if _emblem():
 			OrgEmblems.draw(_ci, _org_key, Vector2(w - _U * 0.9, _U * 0.75), _U * 0.36, _org, _org2, Color(1, 1, 1, a))
@@ -11599,6 +11699,8 @@ func _quad(pts: PackedVector2Array, cols: PackedColorArray) -> void:
 ## A lotação muda com o porte da noite. O APEX tem arquibancada curta.
 func _bake_arena(w: float, h: float, apex: bool) -> void:
 	var rows := 2 if apex else 3 + production * 2
+	if not apex and production > 0:
+		rows += [-2, -1, 0, 1][_quality_level]
 	if _bake_key == Vector2(w, h) and _crowd_layers.size() == rows:
 		return
 	_bake_key = Vector2(w, h)

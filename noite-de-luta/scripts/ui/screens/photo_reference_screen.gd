@@ -1,6 +1,7 @@
 extends BaseScreen
 ## Referência local para o editor Visual. Apenas os valores aceitos deixam esta tela.
 const Study := preload("res://scripts/generation/photo_reference.gd")
+const Preview := preload("res://scripts/ui/components/fit_preview_3d.gd")
 const Guides := preload("res://scripts/ui/components/photo_guides.gd")
 const HEAD_HELP := [
 	"Marque as laterais do rosto, sem incluir as orelhas.",
@@ -30,6 +31,8 @@ const BODY_HELP := [
 ]
 var _actor: Fighter
 var _body := false
+var _side := false
+var _preview_angle := "flat"
 var _study: Study
 var _texture: ImageTexture
 var _guides: Guides
@@ -76,13 +79,18 @@ func refresh() -> void:
 
 
 func _start(c: VBoxContainer) -> void:
-	c.add_child(UIKit.segment([["head", "Rosto"], ["body", "Corpo"]], "body" if _body else "head", func(key: String):
+	c.add_child(UIKit.segment([["head", "Frente"], ["side", "Perfil"], ["body", "Corpo"]], "body" if _body else ("side" if _side else "head"), func(key: String):
 		_body = key == "body"
+		_side = key == "side"
 		refresh()))
 	var shot := _view_control({}, minf(content_width() - 12, UILayout.viewport.y * 0.42))
 	c.add_child(shot)
-	c.add_child(UIKit.label(I18n.t("De frente, da cabeça aos pés" if _body else "De frente, da cabeça aos ombros"), "H3", true))
-	c.add_child(UIKit.label(I18n.t("Mantenha os braços afastados do tronco. Evite roupas largas." if _body else "Use luz uniforme, sem inclinar a cabeça. Deixe olhos e queixo visíveis."), "Meta", true))
+	if _side:
+		c.add_child(UIKit.label("Foto de perfil", "H3"))
+		c.add_child(UIKit.label("Escolha um perfil a 90° com a orelha, o nariz e o queixo visíveis. Ajuste os seis pares de pontos. Você pode combinar com uma foto de frente.", "Meta", true))
+	else:
+		c.add_child(UIKit.label(I18n.t("De frente, da cabeça aos pés" if _body else "De frente, da cabeça aos ombros"), "H3", true))
+		c.add_child(UIKit.label(I18n.t("Mantenha os braços afastados do tronco. Evite roupas largas." if _body else "Use luz uniforme, sem inclinar a cabeça. Deixe olhos e queixo visíveis."), "Meta", true))
 	c.add_child(UIKit.label(I18n.t("Compare até quatro fotos do mesmo atleta. Só os ajustes aceitos vão para o editor. As fotos ficam no aparelho."), "Meta", true))
 	footer().add_child(UIKit.button(I18n.t("Escolher fotos"), "PrimaryButton", _pick.bind(true), "user"))
 
@@ -141,7 +149,7 @@ func _open(path: String) -> void:
 			UIManager.toast(I18n.t("Recorte a imagem em torno do atleta."), UIColors.RED)
 			return
 		img.resize(width, height, Image.INTERPOLATE_BILINEAR)
-	var model := Study.new(img, _body)
+	var model := Study.new(img, _body, _side)
 	for previous in _studies:
 		if previous.fingerprint == model.fingerprint:
 			UIManager.toast(I18n.t("Esta foto já está na seleção."))
@@ -173,6 +181,7 @@ func _undo() -> void:
 	var entry: Dictionary = _history.pop_back()
 	_studies = entry.items
 	_study = entry.active
+	_side = _study.profile
 	_study.points = entry.points
 	_study.sampled = entry.colors
 	_study.confirmed = entry.marks
@@ -187,6 +196,7 @@ func _undo() -> void:
 
 func _activate(model: Study) -> void:
 	_study = model
+	_side = model.profile
 	_texture = ImageTexture.create_from_image(model.img)
 	_center = _texture.get_size() * 0.5
 	_zoom = 1.0
@@ -209,7 +219,7 @@ func _rotate() -> void:
 	_remember()
 	var img: Image = _study.img.duplicate()
 	img.rotate_90(CLOCKWISE)
-	var model := Study.new(img, _body)
+	var model := Study.new(img, _body, _study.profile)
 	_studies[_studies.find(_study)] = model
 	_activate(model)
 
@@ -221,6 +231,8 @@ func _reset_guides() -> void:
 
 
 func _names() -> Array:
+	if _study.profile:
+		return Study.Profile.LABELS
 	if _body:
 		return Study.BODY
 	return Study.HEAD + Study.COLORS.slice(0, 2 if _actor.is_female() else 3)
@@ -266,10 +278,37 @@ func _strip(c: VBoxContainer) -> void:
 	row.add_child(UIKit.button(I18n.t("Girar"), "TextButton", _rotate))
 
 
+func _orientation(next: String) -> void:
+	var profile := next == "side"
+	if profile == _study.profile:
+		return
+	_remember()
+	var model := Study.new(_study.img, false, profile)
+	_studies[_studies.find(_study)] = model
+	_activate(model)
+
+
+func _flip_profile() -> void:
+	_remember()
+	for i in _study.points.size():
+		_study.points[i].x = _study.img.get_width() - 1 - _study.points[i].x
+	_zoom = 1.0
+	_center = _texture.get_size() * 0.5
+	refresh()
+
+
 func _workspace(c: VBoxContainer) -> void:
 	var panel := c
 	var wide := content_width() > 740
 	_strip(c)
+	if not _body:
+		var modes := UIKit.hbox(8)
+		c.add_child(modes)
+		var picker := UIKit.segment([["front","Frente"], ["side","Perfil"]], "side" if _study.profile else "front", _orientation)
+		picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		modes.add_child(picker)
+		if _study.profile:
+			modes.add_child(UIKit.button("Inverter perfil", "GhostButton", _flip_profile))
 	if wide:
 		var row := UIKit.hbox(20)
 		c.add_child(row)
@@ -368,7 +407,7 @@ func _update_status() -> void:
 		if _sample_button.disabled:
 			_hint.text = I18n.t("Mova o ponto para dentro da silhueta.")
 	else:
-		_hint.text = I18n.t(BODY_HELP[_index] if _body else HEAD_HELP[_index])
+		_hint.text = I18n.t(Study.Profile.HELP[_index] if _study.profile else (BODY_HELP[_index] if _body else HEAD_HELP[_index]))
 		if _index >= (Study.BODY_BASE if _body else Study.HEAD_BASE):
 			_include.text = I18n.t("Retirar medida" if _study.tracked(_index) else "Incluir medida")
 	if warning != "":
@@ -380,13 +419,21 @@ func _compare() -> void:
 	if _study.problem() != "":
 		return
 	_comparing = true
-	_original = _studies.size() > 1
+	_original = _studies.size() > 1 or _study.profile
+	_preview_angle = "side" if _study.profile else "flat"
 	refresh()
 	scroll().scroll_vertical = 0
 
 
 func _view_control(changes: Dictionary, height: float) -> Control:
 	var view: Control
+	if _comparing and _preview_angle != "flat":
+		var preview := Preview.new()
+		var angle := float({"front":0.0,"angle":PI/4,"side":PI/2}.get(_preview_angle, 0))
+		if _study.profile and _study.axis().x < 0:
+			angle *= -1
+		preview.setup(world(), _actor, changes, height, angle, not _body)
+		return preview
 	if _body:
 		var body := BodyView.new()
 		body.live = false
@@ -416,6 +463,9 @@ func _preview(c: VBoxContainer) -> void:
 	var options := [["current", "Atual"], ["source", "Foto"]]
 	c.add_child(UIKit.segment(options, "source" if _original else "current", func(k: String):
 		_original = k == "source"
+		refresh()))
+	c.add_child(UIKit.segment([["flat","2D"],["front","3D"],["angle","¾"],["side","Perfil"]], _preview_angle, func(k: String):
+		_preview_angle = k
 		refresh()))
 	var width := (content_width() - 22.0) * 0.5
 	var h := minf(width * (1.94 if _body else 1.0), maxf(225, UILayout.viewport.y - 655))
@@ -449,7 +499,7 @@ func _preview(c: VBoxContainer) -> void:
 	c.add_child(UIKit.segment([["25", "25%"], ["50", "50%"], ["75", "75%"], ["100", "100%"]], _power, func(p: String):
 		_power = p
 		refresh()))
-	if not _body:
+	if not _body and not result.styles.is_empty():
 		c.add_child(UIKit.label(I18n.t("Sugestões de estilo"), "H3"))
 		var suggestions := HFlowContainer.new()
 		suggestions.add_theme_constant_override("h_separation", 8)
@@ -459,6 +509,8 @@ func _preview(c: VBoxContainer) -> void:
 			var name_style: String = catalogs[key][result.styles[key]]
 			suggestions.add_child(UIKit.chip(I18n.t(name_style), _styles.get(key, false), null, _toggle_style.bind(key)))
 	var detail := "Altura, peso e alcance ficam iguais." if _body else "Toque para testar cada sugestão."
+	if result.styles.is_empty() and not _body:
+		detail = "Os controles ajustam a forma do rosto. Confira o resultado de frente e de perfil."
 	if result.count != set_used.size():
 		detail = "Fotos com pontos inválidos ou repetidas ficaram de fora."
 	if not _body and RealPhotos.show_photo(_actor, world()):
@@ -489,7 +541,7 @@ func _changes(c: VBoxContainer, conflicts: Array) -> void:
 	var captions := {
 		"width": "Largura do rosto", "length": "Altura do rosto", "jaw": "Mandíbula",
 		"chin": "Queixo", "spacing": "Distância entre olhos", "nose": "Largura do nariz",
-		"bridge": "Ponte nasal", "mouth": "Boca", "shoulders": "Ombros",
+		"tip": "Ponta do nariz", "orbit": "Órbita", "ears": "Orelhas", "bridge": "Ponte nasal", "mouth": "Boca", "shoulders": "Ombros",
 		"waist": "Cintura", "hips": "Quadris", "neck_width": "Pescoço",
 		"torso": "Tronco", "waist_height": "Altura da cintura", "lats": "Dorsais",
 		"cheek": "Maçãs", "eyes": "Largura dos olhos", "slant": "Inclinação", "lid": "Pálpebras",

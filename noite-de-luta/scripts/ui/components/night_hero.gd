@@ -124,7 +124,7 @@ static func stage(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Cont
 	mid.offset_left = px * 0.22
 	mid.offset_right = -px * 0.22
 	if show_name:
-		var evl := _poster_label(ev.name, "H3", 8)
+		var evl := _poster_label(RealOrgs.title_of(w, ev, false), "H3", 8)
 		UIKit.fit_font(evl, 18)
 		mid.add_child(evl)
 	if fa != null and fb != null:
@@ -231,7 +231,7 @@ static func strip(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Cont
 	mid.offset_bottom = -UITokens.S3
 	mid.offset_left = px * 0.30
 	mid.offset_right = -px * 0.30
-	var evl := _poster_label(ev.name, "Caps", 6)
+	var evl := _poster_label(RealOrgs.title_of(w, ev, false), "Caps", 6)
 	if gold:
 		evl.add_theme_color_override(&"font_color", OrgMarks.UFC_GOLD)
 	UIKit.fit_font(evl, 13)

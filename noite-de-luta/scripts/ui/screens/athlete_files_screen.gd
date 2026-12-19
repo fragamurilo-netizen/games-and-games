@@ -62,6 +62,9 @@ func _catalog() -> void:
 
 func refresh() -> void:
 	var c := reset()
+	if MirrorWorld.is_mirror(world()):
+		c.add_child(UIKit.button("Consultar elenco da AFC", "PrimaryButton", UIManager.replace.bind("ufc_roster", {"career":true})))
+		return
 	if rows.is_empty():
 		_catalog()
 	var row: Dictionary = rows.get(params.get("key", ""), {})

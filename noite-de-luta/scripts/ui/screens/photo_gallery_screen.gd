@@ -49,6 +49,8 @@ func setup(p: Dictionary) -> void:
 	intro_enabled = false
 	fit_content = false
 	scroll().follow_focus = true
+	if MirrorWorld.is_mirror(world()):
+		return
 	if world() != null and p.has("id"):
 		_fighter = world().fighter(int(p.id))
 	for row: Array in RealPhotos.wanted():
@@ -77,6 +79,9 @@ func on_hide() -> void:
 
 func refresh() -> void:
 	var c := reset()
+	if MirrorWorld.is_mirror(world()):
+		c.add_child(UIKit.label("Os retratos do mundo fictício são gerados no aparelho. Edite o visual na ficha do atleta.", "Small", true))
+		return
 	c.add_theme_constant_override(&"separation", UITokens.S2)
 	var row := UIKit.hbox(UITokens.S1)
 	_field = LineEdit.new()

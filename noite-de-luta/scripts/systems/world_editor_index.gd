@@ -210,9 +210,7 @@ static func career_fighter(w: GameWorld, row: Dictionary) -> Fighter:
 				continue
 			score += 8
 		for org: String in row.orgs:
-			if String(f.vida.get("liga_real", "")) == org or f.league.get("id", "") == org:
-				score += 4
-			if org == "pfl" and f.vida.has("ligas") and String(f.league.get("id", "")) == "vfl":
+			if String(f.vida.get("liga_real", "")) == org or RealOrgs.roster_code(w, f) == org:
 				score += 4
 		if row.division != "" and f.division == String(row.division):
 			score += 2

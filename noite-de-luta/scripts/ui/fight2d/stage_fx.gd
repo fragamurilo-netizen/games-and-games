@@ -21,6 +21,7 @@ uniform float y_feet = 0.86;
 uniform float y_base = 0.8;
 uniform float y_top = 0.2;
 uniform float max_lod = 2.6;
+uniform bool wide_aperture = false;
 // Centro e chão no quadro, unidade em pixels e avanço da câmera em U.
 uniform vec4 floor_view = vec4(0.);
 uniform vec2 viewport_size = vec2(1.);
@@ -102,6 +103,15 @@ void fragment() {
 		c = texture(screen_tex, SCREEN_UV).rgb * 0.28;
 		c += (texture(screen_tex, SCREEN_UV + u).rgb + texture(screen_tex, SCREEN_UV - u).rgb) * 0.18;
 		c += (texture(screen_tex, SCREEN_UV + v).rgb + texture(screen_tex, SCREEN_UV - v).rgb) * 0.18;
+		// Ultra completa o disco da lente com os quatro cantos.
+		// A soma dos pesos é 1 para preservar a luminosidade.
+		if (wide_aperture) {
+			vec2 d1 = (u + v) * 0.707107;
+			vec2 d2 = (u - v) * 0.707107;
+			c *= 0.64;
+			c += (texture(screen_tex, SCREEN_UV + d1).rgb + texture(screen_tex, SCREEN_UV - d1).rgb) * 0.09;
+			c += (texture(screen_tex, SCREEN_UV + d2).rgb + texture(screen_tex, SCREEN_UV - d2).rgb) * 0.09;
+		}
 	}
 	if (floor_view.z > 0.) {
 		float above = 1.0 - smoothstep(y_top - 0.14, y_base, UV.y);

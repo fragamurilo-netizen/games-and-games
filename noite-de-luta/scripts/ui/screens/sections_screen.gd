@@ -7,6 +7,7 @@ extends BaseScreen
 ## A busca roda no mundo inteiro (ativos e aposentados): nome, apelido, equipe e país. Cada
 ## palavra digitada tem de começar uma palavra do atleta; sem acento e sem diferença de maiúscula.
 
+const MenuArt := preload("res://scripts/ui/components/menu_art.gd")
 const MenuKit := preload("res://scripts/ui/career_menu.gd")
 const MAX_HITS := 30
 const ProgressiveRoster := preload("res://scripts/ui/components/progressive_roster.gd")
@@ -14,6 +15,8 @@ var _debounce: Timer
 ## Atletas que o jogador abriu nesta sessão, do mais recente para o mais antigo (UIManager anota).
 const RECENT_SHOWN := 5
 
+var _links: Array = []
+var _org_names: Dictionary = {}
 var _query := ""
 var _field: LineEdit
 var _results: VBoxContainer
@@ -40,8 +43,11 @@ func refresh() -> void:
 	c.add_child(_search_box())
 	_results = UIKit.vbox(UITokens.S1)
 	c.add_child(_results)
-	_below = UIKit.vbox(UITokens.S3)
+	_margin_node.add_theme_constant_override(&"margin_bottom", UITokens.S2)
+	_below = UIKit.vbox(UITokens.S1)
 	c.add_child(_below)
+	_links.clear()
+	_org_names.clear()
 	_build_sections(w)
 	_run_query()
 
@@ -59,8 +65,8 @@ func _search_box() -> Control:
 	var h := UIKit.hbox(UITokens.S2)
 	h.add_child(UIKit.icon_rect("search", 32, UIColors.ON_INK))
 	_field = LineEdit.new()
-	_field.placeholder_text = I18n.t("Atleta, apelido, equipe ou país")
-	_field.accessibility_name = I18n.t("Buscar atleta, apelido, equipe ou país")
+	_field.placeholder_text = I18n.t("Atleta, equipe, organização ou seção")
+	_field.accessibility_name = I18n.t("Buscar atleta, apelido, equipe, país, organização ou seção")
 	_field.text = _query
 	_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_field.custom_minimum_size.y = 64
@@ -122,9 +128,12 @@ func _run_query() -> void:
 	if q == "":
 		_results.hide()
 		return
+	if q.length() >= 2:
+		_directions(q)
 	var hits := _search(q)
 	if hits.is_empty():
-		_results.add_child(UIKit.state_block("empty", "Ninguém com \"%s\"" % _query.strip_edges(), "Tente o sobrenome, o apelido, a equipe ou o país."))
+		if _results.get_child_count() == 0:
+			_results.add_child(UIKit.state_block("empty", I18n.t("Sem resultados para “%s”") % _query.strip_edges(), I18n.t("Tente um sobrenome, uma sigla ou o nome de uma seção.")))
 		return
 	var w := world()
 	_results.add_child(UIKit.section_header("Atletas · %d" % hits.size() if hits.size() < MAX_HITS else "Atletas · %d ou mais" % MAX_HITS))
@@ -132,6 +141,57 @@ func _run_query() -> void:
 	_results.add_child(page)
 	var fill := func(rows: Container, i: int): rows.add_child(_row(w, hits[i]))
 	page.start(scroll(), UIKit.vbox(UITokens.S1), hits.size(), fill, int(get_meta(&"scroll_y", 0)))
+
+
+## O mesmo campo encontra uma tela pelo título ou uma promoção pelo nome ou
+## sigla. Só indexa as casas do mundo atual e encaminha pela série canônica.
+func _directions(q: String) -> void:
+	var w := world()
+	if _org_names.is_empty():
+		_org_names[Promotions.top_short()] = Promotions.top_name()
+		var prospects := I18n.in_world("Contender Series")
+		_org_names[prospects] = prospects
+		for kind: String in Leagues.KINDS:
+			_org_names[Leagues.short_of(kind)] = Leagues.name_of(kind)
+		for title: String in DataDB.mma().get("continental", {}).values():
+			_org_names[title] = title
+		var national: Dictionary = DataDB.mma().get("national_promos", {})
+		for nation: String in national:
+			if nation.begins_with("_"):
+				continue
+			for item: Array in national[nation]:
+				_org_names[item[0]] = item[0]
+		for past: Array in RealWorld.historic_promos().values():
+			for series: String in past:
+				_org_names[series] = series
+	var orgs: Array = []
+	for series: String in _org_names:
+		var title := String(_org_names[series])
+		var real := RealOrgs.of_name(title)
+		var long_name := String(real.get("completo", ""))
+		var terms := " ".join([series, title, long_name, String(real.get("sigla", real.get("id", "")))])
+		if not (" " + search_key(terms)).contains(" " + q):
+			continue
+		var ident := Promotions.ident_of_name(w, series + " 1")
+		var badge := OrgBadge.make(ident, 30.0)
+		var route := UIManager.push.bind("competicao", {"series": series})
+		var info := long_name if long_name != "" and long_name != title else String(real.get("sede", ""))
+		if info == "" and series != title:
+			info = series
+		orgs.append(UIKit.menu_row("", title, info, route, badge))
+		if orgs.size() == 4:
+			break
+	if not orgs.is_empty():
+		_results.add_child(UIKit.section_header(I18n.t("Organizações")))
+		_results.add_child(UIKit.menu_group(orgs))
+	var links := _links.filter(func(it: Array) -> bool:
+		return (" " + search_key(String(it[1]))).contains(" " + q))
+	if "peso por peso".begins_with(q) or "pound for pound".begins_with(q) or q == "p4p":
+		links.push_front(["chart", I18n.t("Peso por peso"), UIManager.push.bind("rankings", {"div": "p4p"}), I18n.t("Rankings")])
+	if not links.is_empty():
+		_results.add_child(UIKit.section_header(I18n.t("Menu")))
+		for it: Array in links.slice(0, 4):
+			_results.add_child(UIKit.menu_row(it[0], it[1], it[3] if it.size() > 3 else "", it[2]))
 
 
 func _row(w: GameWorld, f: Fighter) -> Control:
@@ -241,6 +301,7 @@ func _build_sections(w: GameWorld) -> void:
 		mine.append(["globe", I18n.t("Mundo da academia"), _go.bind("hub_world"), I18n.t("Agenda, temporada, prêmios e notícias")])
 		mine.append(["money", I18n.t("Negócios"), _go.bind("business"), I18n.t("Alunos, turmas, loja e patrocínio")])
 	var league := [
+		["chart", I18n.t("Rankings"), UIManager.switch_area.bind("rankings"), I18n.t("Categorias e peso por peso")],
 		["globe", "Circuito mundial", _go.bind("circuito"), "Cards, chaves e disputas de cinturão"],
 		["news", I18n.t("Combate"), _go.bind("combate"), I18n.t("Capa, notícias, matérias e peso por peso")],
 		["play", "CagePulse TV", _go.bind("highlights"), I18n.t("Melhores momentos, eventos e especiais")],
@@ -254,11 +315,13 @@ func _build_sections(w: GameWorld) -> void:
 		league.insert(3, ["belt", I18n.t("Cinturões"), _go.bind("titles"), I18n.t("O campeão de cada categoria e a linhagem")])
 	else:
 		league.insert(3, ["card", I18n.t("Eventos"), UIManager.switch_area.bind("events")])
-	if w.plays_ufc() or (Promotions.licensed() and Promotions.ready(w)):
+	if MirrorWorld.is_mirror(w):
+		league.push_front(["users", "Elenco da AFC", UIManager.push.bind("ufc_roster", {"career":true}), "Contratos, ranking e agenda"])
+	elif w.plays_ufc() or (Promotions.licensed() and Promotions.ready(w)):
 		league.push_front(["users", "Editar o Mundo Real", UIManager.push.bind("world_editor"), "Elencos, ligas e arquivo"])
 	league.push_front(["search", I18n.t("Buscar talentos"), UIManager.push.bind("talentos"), I18n.t("Viagens, observações e atletas em alta")])
-	_below.add_child(_group(I18n.t("Organização") if pres else I18n.t("Sua academia"), mine))
-	_below.add_child(_group(I18n.t("A liga"), league))
+	_below.add_child(_group(I18n.t("Organização") if pres else I18n.t("Sua academia"), mine, MenuArt.ARENA if pres else MenuArt.GYM))
+	_below.add_child(_group(I18n.t("A liga"), league, MenuArt.FACEOFF if pres else MenuArt.ARENA))
 	_below.add_child(_group(I18n.t("Jogo"), [
 		["gear", I18n.t("Opções"), _go.bind("settings"), I18n.t("Aparência, som, idioma e salvar")],
 		["info", I18n.t("Créditos e licenças"), _go.bind("licenses")],
@@ -270,9 +333,18 @@ func _go(destination: String) -> void:
 	UIManager.push(destination)
 
 
-func _group(title: String, rows: Array) -> Control:
+func _group(title: String, rows: Array, backdrop := "") -> Control:
+	_links.append_array(rows)
 	var v := UIKit.vbox(UITokens.S1)
-	v.add_child(UIKit.section_header(title))
+	if backdrop.is_empty():
+		v.add_child(UIKit.section_header(title))
+	else:
+		var title_label := UIKit.colored(title, UIColors.ON_INK, "Section")
+		title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		var header := UIKit.margin(title_label, UITokens.S2, 0, UITokens.S2, 0)
+		header.custom_minimum_size.y = 59
+		MenuArt.photo(header, backdrop, Color(0.47, 0.47, 0.50), Vector2(0.5, 0.29 if backdrop == MenuArt.FACEOFF else (0.63 if backdrop == MenuArt.ARENA else 0.48)))
+		v.add_child(header)
 	var cols := UILayout.columns_for(content_width(), 2)
 	v.add_child(MenuKit.grid(rows, content_width() / cols - (20 if cols > 1 else 0)))
 	return v

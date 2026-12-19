@@ -39,6 +39,11 @@ static func palette(ident: Dictionary) -> Dictionary:
 		"one":
 			accent = Color("#76551B") if UIColors.light else Color("#E4C485")
 			stage = Color("#141311")
+	if ident.get("mirror", false):
+		stage = ident.c2
+		accent = ident.c1
+		if UIColors.light and accent.get_luminance() > 0.17:
+			accent = accent.darkened(0.45)
 	return {"paper": Color.WHITE if UIColors.light else UIColors.SURFACE,
 		"ink": UIColors.TEXT, "muted": UIColors.MUTED, "line": UIColors.LINE,
 		"accent": accent, "stage": stage}

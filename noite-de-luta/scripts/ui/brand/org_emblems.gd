@@ -58,7 +58,7 @@ static func has(key: String) -> bool:
 
 
 static func word(key: String) -> String:
-	return String(WORD.get(key, ""))
+	return "PROSPECT" if key == "dwcs" and MirrorWorld.active() else String(WORD.get(key, ""))
 
 
 ## A letra da casa (a Saira com o peso e a largura de cada marca).
@@ -100,6 +100,9 @@ static func _px_for(ci: CanvasItem, h: float) -> int:
 ## O emblema rasterizado com `px` de altura (a largura é 1,2 vez). `mono`: branco, com o alfa
 ## guardando o desenho pela claridade.
 static func texture(key: String, px: int, c1: Color, c2: Color, mono: bool = false) -> Texture2D:
+	if key == "dwcs" and MirrorWorld.active():
+		return PromoMarks.texture({"s":"PROSPECT","sub":"AFC SERIES","f":"placa","m":"estrela",
+			"c1":"#07172F","c2":"#53EBCA","c3":"#FFFFFF","ink":"#FFFFFF"}, px, mono)
 	return _tex("%s|%d|%s|%s|%s" % [key, px, c1.to_html(false), c2.to_html(false), mono], func() -> String: return svg(key, c1, c2), px, mono)
 
 
@@ -149,6 +152,8 @@ static func series_accent(series: String) -> String:
 static func belt_logo(w: GameWorld) -> Texture2D:
 	if w == null:
 		return null
+	if MirrorWorld.is_mirror(w) and (not w.is_president() or w.plays_ufc()):
+		return MirrorMarks.texture("ufc","branco")
 	if w.is_president():
 		var t := w.user_team()
 		if t == null or w.plays_ufc():

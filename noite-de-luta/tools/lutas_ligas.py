@@ -22,6 +22,10 @@ ele também estiver no arquivo e a luta aparecer dos dois lados].
 A lista é recusada quando passa do cartel do elenco (outro atleta com o mesmo nome ou cartel velho)
 ou quando é parcial e o país não bate. A ESPN só cobre parte dos eventos regionais: a lista parcial
 vale e o jogo sorteia o resto do cartel antes dela.
+
+O arquivo também guarda carreiras do Sherdog. A montagem da ESPN preserva essa fonte e
+as fichas de atletas ainda presentes que não estejam no cache. Homônimos com chave_ligas
+exigem identificação individual e ficam fora da busca por nome.
 """
 import json
 import re
@@ -56,6 +60,8 @@ def athletes():
     reg = json.loads((WORLD / "elenco_regional.json").read_text(encoding="utf8"))
     for div, rows in reg["categorias"].items():
         for e in rows:
+            if e.get("chave_ligas"):
+                continue
             out.append((e["nome"], e["sobrenome"], e.get("pais", ""), div, e.get("org", ""), e.get("cartel", ""), bool(e.get("campeao"))))
     return out
 
@@ -274,12 +280,33 @@ def profile_of(fights, extra, champion):
     return rep, " ".join(perfil), trait, raw
 
 
+def reconciliar(antes, novos, elenco):
+    """Preserva fontes validadas e aceita o vínculo só quando as duas fichas ainda o trazem."""
+    ambos = {k: v for k, v in antes.items() if k in elenco}
+    for k, item in novos.items():
+        if "sherdog" not in ambos.get(k, {}):
+            ambos[k] = item
+    seen = set()
+    for k, item in ambos.items():
+        pid = item.get("espn")
+        if pid and pid in seen:
+            raise ValueError("ID compartilhado por duas fichas da ESPN " + str(pid))
+        if pid:
+            seen.add(pid)
+        for f in item["lutas"]:
+            other = f[9]
+            if other and not any(r[0] == f[0] and r[9] == k for r in ambos.get(other, {}).get("lutas", [])):
+                f[9] = ""
+    return ambos
+
+
 def montar(cache):
     out = {}
     by_espn = {}
     raws = {}
     fora = []
-    for nome, sobrenome, pais, _div, org, cartel, champion in athletes():
+    rows = athletes()
+    for nome, sobrenome, pais, _div, org, cartel, champion in rows:
         hf = file_of(cache, nome, sobrenome, "historico.html")
         if not hf.exists():
             continue
@@ -361,6 +388,12 @@ def montar(cache):
     for k, item in out.items():
         for i, f in enumerate(item["lutas"]):
             f[9] = links.get((k, i), "")
+    anterior = WORLD / "lutas_ligas.json"
+    if anterior.exists():
+        elenco = {key_of(nome, sobrenome) for nome, sobrenome, *_ in rows}
+        reg = json.loads((WORLD / "elenco_regional.json").read_text(encoding="utf8"))
+        elenco.update(e["chave_ligas"] for div in reg["categorias"].values() for e in div if e.get("chave_ligas"))
+        out = reconciliar(json.loads(anterior.read_text(encoding="utf8")), out, elenco)
     lines = []
     for k in sorted(out):
         lines.append("\t" + json.dumps(k, ensure_ascii=False) + ": " + json.dumps(out[k], ensure_ascii=False))

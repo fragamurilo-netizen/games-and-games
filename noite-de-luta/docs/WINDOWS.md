@@ -1,10 +1,37 @@
 # CagePulse MMA no Windows 10 e 11
 
-O jogo fica na pasta `noite-de-luta` do [repositório games-and-games](https://github.com/fragamurilo-netizen/games-and-games/tree/codex/ndl-197-luz/noite-de-luta). O PC e o Codex trabalham no branch `codex/ndl-197-luz`. Feche o Godot depois de salvar as cenas e use o PowerShell com sua conta comum.
+## Jogar a edição Windows x64
 
-## Primeira vez
+Extraia o ZIP completo. Abra **CagePulse.exe** e deixe **CagePulse.pck** na mesma pasta. A prévia é portátil e não tem assinatura digital. Consulte o [guia do jogador](LEIA-ME-PC.txt) para ver os atalhos e o local dos saves.
 
-Se recebeu o kit em ZIP, confira a origem e abra **Propriedades** do ZIP. Marque **Desbloquear** se aparecer essa opção, extraia os arquivos e abra **Iniciar.cmd**. Para receber o código em outro dia, use **Atualizar.cmd**.
+Use **F1** para consultar os controles e **F11** ou **Alt + Enter** para alternar entre janela e tela cheia. Em **Opções → Computador**, escolha a escala da interface e o limite de quadros. **F2** abre as opções. Na carreira, use **1** a **5** para trocar de área, **I** para abrir a caixa de entrada e **Ctrl + F** para pesquisar. As preferências da janela ficam em `janela.cfg`, junto dos saves do usuário. A janela inicial é de 1280 × 720 quando a área de trabalho comporta esse tamanho.
+
+Nos editores, **Ctrl + F** foca a busca de elencos. Pesquise por nome, sobrenome ou equipe em qualquer ordem e pressione **Enter** para abrir o destaque. No estúdio do atleta, **Q** e **E** trocam de seção e **V** troca a câmera. **Ctrl + Z** alterna entre o original e o rascunho quando o foco está fora de um campo de texto. **Ctrl + S** abre a revisão antes de confirmar as alterações ou salva as anotações da ficha.
+
+## Gerar o ZIP
+
+Com o Godot 4.7.2 e os modelos de exportação correspondentes instalados, execute os comandos na pasta `noite-de-luta`. O script usa somente a biblioteca padrão do Python 3 e grava o ZIP em `build/windows`.
+
+```powershell
+godot --headless --import
+python tools/export_windows.py
+```
+
+Se o editor ficar fora do PATH, indique seu caminho no argumento `--godot`. Pelo editor, o preset **Windows Desktop** também gera os arquivos `.exe` e `.pck`. O recurso `cage_pc` ativa os controles do PC só nessa exportação. Para testar pelo código, use `godot -- --pc`.
+
+## Interface do PC
+
+As telas específicas do PC em `scripts/ui/pc/` usam o roteamento do `UIManager`. O menu, as opções, a criação da carreira, o painel de cada papel, o elenco, os eventos e as mensagens usam layouts de desktop. As demais áreas aproveitam os formulários compartilhados, o tema e a navegação superior do PC. A modalidade portátil usa os mesmos dados das carreiras locais do Godot.
+
+Para testar as duas carreiras e os controles com um perfil de usuário isolado, execute `godot --audio-driver Dummy --script res://tools/pc_test.gd -- --pc`. Acrescente `--out=PASTA` com o caminho de uma pasta existente para gravar as capturas. O teste cria carreiras temporárias e modifica o arquivo de preferências da janela desse perfil.
+
+## Kit de desenvolvimento
+
+O projeto fica na pasta `noite-de-luta` do repositório games-and-games. O assistente de desenvolvimento usa o branch `codex/ndl-197-luz`. Feche o Godot depois de salvar as cenas e use o PowerShell com sua conta comum.
+
+### Primeira vez
+
+Se recebeu o kit de desenvolvimento em ZIP, confira a origem e abra **Propriedades** do ZIP. Marque **Desbloquear** se aparecer essa opção, extraia os arquivos e abra **Iniciar.cmd**. Para receber o código em outro dia, use **Atualizar.cmd**.
 
 ### Pelo PowerShell
 

@@ -486,6 +486,9 @@ var _hip_space := 0.0
 var corner_balance := [0, 0]
 var corner_margin := [0.0, 0.0]
 var _observed := [0.0, 0.0]
+## Risco que cada lado aceita no fim. Positivo para caçar o desfecho,
+## negativo para administrar. A mesma leitura vale para toda a troca.
+var _late_risk: Array[float] = [0.0, 0.0]
 var _level_threat := [0.0, 0.0]
 var _entries: Array = [{}, {}]
 
@@ -602,6 +605,7 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	corner_balance = [0, 0]
 	corner_margin = [0.0, 0.0]
 	_observed = [0.0, 0.0]
+	_late_risk.fill(0.0)
 	_level_threat = [0.0, 0.0]
 	_entries = [{}, {}]
 	_patterns = [{}, {}]
@@ -663,7 +667,7 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	if bool(rules.get("miss_point", false)):
 		for side: Variant in opts.get("missed", []):
 			if int(side) in [0, 1]:
-				miss_point[int(side)] = 1
+				miss_point[int(side)] = int(rules["miss_points"][int(side)]) if rules.has("miss_points") else 1
 	var weights: Array = opts.get("night_kg", [])
 	for i in 2:
 		var kg := float(weights[i]) if weights.size() == 2 else 0.0
@@ -808,6 +812,8 @@ func step_round() -> bool:
 		return false
 	if t < ROUND_S and not finished:
 		var first_beat := beats.size()
+		if round_no == rounds and t >= ROUND_S - 120.0:
+			_read_clock()
 		var dt := minf(_next_action_delay(), ROUND_S - t)
 		var previous := t
 		var phase := pos
@@ -1116,12 +1122,38 @@ func _savvy(i: int) -> float:
 	return clampf(0.1 + _at(i, "qi") / 160.0 + 0.3 * float(pers[i].get("composure", 0.5)), 0.2, 1.0)
 
 
-## Pressa: no último round, quem acredita estar atrás se arrisca mais; nos dez segundos finais de
-## cada round, todo mundo solta as mãos.
+## Nos dois minutos finais o córner reavalia o caminho para vencer. Estar
+## dois rounds atrás exige o desfecho, mesmo ganhando o assalto. No ONE e
+## no RIZIN uma boa recuperação pode virar a margem da luta inteira.
+## Usa apenas ações concluídas até a pausa, sem acesso à papeleta nem sorteio.
+func _read_clock() -> void:
+	var rs: Array = round_stats.back()
+	var time_pressure := smoothstep(ROUND_S - 120.0, ROUND_S - 15.0, t)
+	for i in 2:
+		var q := clampf((_at(i, "qi") + 30.0) / 135.0, 0.25, 0.97)
+		var margin := FightStudy.margin(rs[i], rs[1 - i], q)
+		var predicted: float
+		if whole_fight():
+			predicted = clampf((float(_observed[i]) + margin) / 9.0, -1.0, 1.0)
+		else:
+			var current := clampf(margin / 6.0, -1.0, 1.0)
+			predicted = clampf(current - int(corner_balance[i]), -1.0, 1.0)
+		# Acelerar tem custo. Sem base ou ainda atordoado é preciso se recompor.
+		var capacity := (0.45 + 0.55 * float(s[i].st)) * (1.0 - clampf(float(s[i].rock) * 1.6, 0.0, 1.0))
+		var chase := maxf(0.0, -predicted) * capacity * minf(1.0, _killer(i))
+		var protect := maxf(0.0, predicted) * _savvy(i)
+		_late_risk[i] = time_pressure * (chase - protect)
+
+
+## No último round a leitura do intervalo perde peso à medida que o
+## técnico percebe o que está acontecendo. Todos reagem ao aviso final.
 func _urgency(i: int) -> float:
 	var u := 1.0
-	if round_no == rounds and rounds > 1 and int(corner_balance[i]) > 0:
-		u *= 1.12 + 0.05 * minf(2.0, float(corner_balance[i] - 1))
+	if round_no == rounds:
+		if rounds > 1 and int(corner_balance[i]) > 0:
+			var push := 0.12 + 0.05 * minf(2.0, float(corner_balance[i] - 1))
+			u += push * (1.0 - smoothstep(ROUND_S - 120.0, ROUND_S - 15.0, t))
+		u += _late_risk[i] * (0.31 if _late_risk[i] > 0.0 else 0.09)
 	if t > ROUND_S - 15.0:
 		u *= 1.1
 	return u
@@ -1249,7 +1281,8 @@ func _shot_bias(i: int) -> float:
 
 ## O especialista em finalização caça mais do que a média; quem não sabe pegar quase não tenta.
 func _sub_bias(i: int) -> float:
-	return lerpf(0.7, 1.7, smoothstep(45.0, 85.0, _at(i, "finalizacao")))
+	var base := lerpf(0.7, 1.7, smoothstep(45.0, 85.0, _at(i, "finalizacao")))
+	return base * (1.0 + 0.56 * maxf(0.0, _late_risk[i]))
 
 
 func _tick_standing(dt: float) -> void:
@@ -1471,6 +1504,8 @@ func _exchange() -> void:
 	if missed_any:
 		counter_p += 0.06 + 0.09 * float(s[att]["effort"])
 	counter_p += 0.08 * _tr(d, "counter")
+	# Apostar tudo nos golpes de força deixa a saída descoberta.
+	counter_p += 0.12 * maxf(0.0, _late_risk[att])
 	# O boxeador que tirou a cabeça da linha já sai batendo (o gancho de checagem, o direto por
 	# cima); o karateca entra e sai antes de o outro responder.
 	var slipped := bool(s[d].get("slipped", false))
@@ -1729,6 +1764,7 @@ func _pick_strike(i: int, zone_dist: int, counter: bool = false) -> String:
 	var follow: Dictionary = FOLLOW[_last_strike] if has_follow else {}
 	# Caçando quem balançou: golpe de força; o jab e o chute de medir somem.
 	var hunt := float(s[1 - i]["rock"]) * _killer(i)
+	hunt = maxf(hunt, 0.58 * _late_risk[i])
 	# Leitura: quem pensa troca a arma que o outro já está lendo.
 	var read: Dictionary = s[1 - i]["seen"]
 	var wits := clampf(_at(i, "qi") / 70.0, 0.4, 1.4)
@@ -2992,9 +3028,11 @@ func _tick_ground(dt: float) -> void:
 				else:
 					_advance(tp)
 			2:
+				# Só amarrar por cima não resolve uma desvantagem. O jogo
+				# de controle procura golpes do espaço que já conquistou.
 				if rng.randf() < 0.4:
 					_advance(tp)
-				elif rng.randf() < 0.35:
+				elif rng.randf() < 0.35 + 0.53 * maxf(0.0, _late_risk[tp]):
 					_gnp(tp)
 			3:
 				pos = "solto"
@@ -3506,9 +3544,14 @@ func _score_round() -> void:
 		var jd: Dictionary = judges[j]
 		var impact := [_judge_impact(rs[0], jd), _judge_impact(rs[1], jd)]
 		var x := log((float(impact[0]) + 1.0) / (float(impact[1]) + 1.0))
-		if absf(x) < 0.25:
-			var attempts := int(rs[0]["sig_att"]) - int(rs[1]["sig_att"]) + int(rs[0]["td_att"]) - int(rs[1]["td_att"])
-			x += attempts * float(jd["ag"]) * 0.014 + clampf((float(rs[0]["ctrl"]) - float(rs[1]["ctrl"])) / 30.0, -1.0, 1.0) * 0.05
+		if absf(x) < 0.15:
+			# Agressividade efetiva desempata. Avançar sem acertar ou
+			# insistir em quedas defendidas não rende pontos sozinho.
+			var initiative := int(rs[0].sig_land) - int(rs[1].sig_land) + int(rs[0].td) - int(rs[1].td)
+			var aggression := clampf(initiative * 0.018, -0.12, 0.12) * float(jd["ag"])
+			if absf(aggression) < 0.03:
+				aggression += clampf((float(rs[0]["ctrl"]) - float(rs[1]["ctrl"])) / 45.0, -1.0, 1.0) * 0.05
+			x += aggression * (1.0 - absf(x) / 0.15)
 		x += _judge_view(j, 0.0) * 0.33 * float(jd["noise"])
 		var card := [10, 10]
 		if absf(x) >= 0.01:

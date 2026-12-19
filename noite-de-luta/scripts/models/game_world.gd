@@ -312,6 +312,8 @@ func age_of(f: Fighter) -> int:
 
 
 func add_news(kind: String, text: String, ids: Array = [], important: bool = false) -> void:
+	if MirrorWorld.is_mirror(self):
+		text = MirrorBrands.mask(text)
 	news.append({"week": week, "kind": kind, "text": text, "fighters": ids, "important": important})
 	if news.size() > 300:
 		news = news.slice(news.size() - 300)

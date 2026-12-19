@@ -276,6 +276,7 @@ var scalp_contact := 0.0
 var _braid_tension := 0.0
 var tail_length := 0.0
 var neck_k := 1.0
+var _head_scale := 1.0
 
 
 
@@ -292,11 +293,15 @@ static func physique_row(features: Dictionary) -> int:
 	return 2 * roundi(definition * 4.0) + int(bool(features.get("fem", false)))
 
 
-static func from_fighter(w: GameWorld, f: Fighter, facing: float) -> Rig2D:
+static func from_fighter(w: GameWorld, f: Fighter, facing: float, static_pose := false) -> Rig2D:
 	var r := Rig2D.new()
-	# Mundo real: o boneco tem o rosto do retrato (RealPhotos.model_look). Fictícios: a ficha.
-	r.face = FaceGen.features(f.face_seed, f.eth, w.age_of(f), RealPhotos.model_look(f, w))
-	r.skin = r.face["skin"]
+	# O acervo de retratos serve para poses estáticas. Nas animações
+	# o modelo nasce da ficha e dos ajustes locais aceitos no editor,
+	# sem transportar os rostos baixados ou o estudo do catálogo.
+	var model := RealPhotos.model_look(f, w) if static_pose else f.look
+	r.face = FaceGen.features(int(model.get("semente", f.face_seed)), int(model.get("base_visual", f.eth)), w.age_of(f), model)
+	r.skin = PortraitView.exposed_skin(r.face.skin)
+	r._head_scale = AthleteAnatomy.cranial_scale(r.face)
 	r.hair = r.face.get("hair", Color("#2A1D16"))
 	r.beard = r.face.get("beard_col", r.hair)
 	r._read_face()
@@ -3395,10 +3400,10 @@ static func _oval(c: Vector2, ax: Vector2, ay: Vector2, n: int = 12) -> PackedVe
 var guard_axis := Vector4.ZERO
 
 
-func draw(ci: CanvasItem, origin_x: float, ground_y: float, U: float, layer: int = 0, floor_lens: Vector3 = Vector3.ZERO) -> void:
+func draw(ci: CanvasItem, origin_x: float, ground_y: float, U: float, layer: int = 0, floor_lens: Vector3 = Vector3.ZERO, visual: Dictionary = {}) -> void:
 	_damage_alpha = AppSettings.damage_scale()
 	_hair_floor = ground_y
-	var j := joints(origin_x, ground_y, U)
+	var j := joints(origin_x, ground_y, U) if visual.is_empty() else visual
 	if floor_lens.z > 0.0:
 		project_feet(j, origin_x, U, floor_lens)
 		_project_guard(j, origin_x, U, floor_lens)
@@ -5358,35 +5363,28 @@ func _foot_detail(data: Array, bone: Vector2, shin: Vector2, unit: float, sk: Co
 ## Escudo bordado. No plano aberto sobra a silhueta do escudo.
 ## O pulso e a coroa são símbolos próprios dos kits de competição.
 func _print_mark(center: Vector2, x: Vector2, y: Vector2, scale_px: float) -> void:
-	var gold := Color("#F3C86F")
-	var ink := Color("#0B1220") if shorts.get_luminance() > 0.57 else Color("#F3F5F7")
+	var accent := Wardrobe.badge_ink(shorts, kit_title)
 	if scale_px < 21.0:
-		_ov(center,x*scale_px*0.089,y*scale_px*0.103,6,gold if kit_title else ink)
+		_ov(center, x * scale_px * 0.089, y * scale_px * 0.103, 6, accent)
 		return
-	var accent := gold if kit_title else ink
 	var body := shorts.darkened(0.71) if accent.get_luminance() > 0.36 else Color("#F4EDD9")
 	var u := x * (scale_px * 0.099)
 	var v := y * (scale_px * 0.111)
-	# As duas faces laterais e o vértice da base dividem o mesmo eixo.
-	var frame := PackedVector2Array([center-u*0.914-v*0.79,center+u*0.914-v*0.79,
-		center-u*0.831+v*0.247,center+u*0.831+v*0.247,center-u*0.594+v*0.628,
-		center+u*0.594+v*0.628,center+v*0.991,center+v*0.991])
-	_push_flat(frame,accent)
+	var outer := Transform2D(u, v, center)
+	var shape := outer * Wardrobe.BADGE
+	# Percorre as laterais em pares para montar a tira de triângulos.
+	var frame := PackedVector2Array([shape[0], shape[1], shape[6], shape[2], shape[5], shape[3], shape[4], shape[4]])
+	_push_flat(frame, accent)
 	for j in frame.size():
-		frame[j] = center.lerp(frame[j],0.818)
-	_push_flat(frame,body)
-	if scale_px > 47.0:
-		var path := PackedVector2Array([center-u*0.678,center-u*0.388,
-			center-u*0.154-v*0.384,center+u*0.085+v*0.357,center+u*0.316,center+u*0.632])
+		frame[j] = center.lerp(frame[j], 0.818)
+	_push_flat(frame, body)
+	if scale_px > 37.0:
+		var motif := Wardrobe.CROWN if kit_title else Wardrobe.PULSE
+		_pl(outer * motif, accent, maxf(0.65, scale_px * 0.0118))
 		if kit_title:
-			path = PackedVector2Array([center-u*0.52-v*0.237,center-u*0.448+v*0.147,
-				center+u*0.448+v*0.147,center+u*0.52-v*0.237,center+u*0.22-v*0.053,
-				center-v*0.392,center-u*0.22-v*0.053,center-u*0.52-v*0.237])
-		_pl(path,accent,scale_px*0.0118)
-		if kit_title:
-			_ln(center-u*0.402+v*0.336,center+u*0.402+v*0.336,gold,scale_px*0.01)
+			_ln(center - u * 0.402 + v * 0.336, center + u * 0.402 + v * 0.336, accent, maxf(0.61, scale_px * 0.01))
 	else:
-		_dot(center,scale_px*0.033,accent)
+		_dot(center, scale_px * 0.033, accent)
 
 
 ## A bermuda de boxe tem pernas amplas, pequenas aberturas e espaço
@@ -7249,7 +7247,7 @@ static var _hood_ring := PackedVector2Array()
 func _hood(j: Dictionary, Uh: float) -> void:
 	var c: Vector2 = j["head"]
 	var neck: Vector2 = j["neck"]
-	var r := R_HEAD * Uh
+	var r := R_HEAD * Uh * _head_scale
 	var up := (c - neck).normalized()
 	var X := Vector2(-up.y, up.x) * dir * r
 	var Y := up * r
@@ -7333,7 +7331,8 @@ func _belt(Uh: float, tdir: Vector2, tn: Vector2) -> void:
 
 static func _skull(deg: float) -> Vector2:
 	var a := deg_to_rad(deg)
-	return Vector2(0.97 * cos(a) - 0.02, sin(a))
+	var x := cos(a)
+	return Vector2(x * (0.896 if x < 0.0 else 0.97) - 0.02, sin(a))
 
 
 ## Curva quadrática ao redor de cada marco sem extrapolar o contorno.
@@ -9064,8 +9063,12 @@ func _prep_head_shapes() -> void:
 	p[16] = Vector2(0.099 - 0.08 * box - 0.056 * mass, maxf(angle_y, p[15].y + 0.077))
 	p[17] = Vector2(-0.046 - 0.039 * jw - 0.041 * box, p[16].y + 0.136 + 0.04 * incline)
 	p[18] = Vector2(-0.227 - 0.03 * fat, lerpf(-0.35, p[17].y, 0.22))
-	p[19].y += 0.124 - 0.016 * fat
-	p[20].y += 0.101
+	# O occipital encontra a nuca com uma curva curta. A implantação
+	# dos fios em _skull acompanha a mesma profundidade do crânio.
+	for i in range(19,25):
+		p[i].x *= 0.924
+	p[19].y += 0.093 - 0.016 * fat
+	p[20].y += 0.062
 	_hp = p
 	_prep_eye()
 	var ac := p[8] + Vector2(-0.065 - 0.026 * nw, 0.059 + 0.011 * up)
@@ -10673,7 +10676,7 @@ func _profile_band(t: Transform2D, r: float) -> void:
 func _head_body(j: Dictionary, Uh: float, sk: Color) -> void:
 	var c: Vector2 = j["head"]
 	var neck: Vector2 = j["neck"]
-	var r := R_HEAD * Uh
+	var r := R_HEAD * Uh * _head_scale
 	var up := (c - neck).normalized()
 	var fw := Vector2(-up.y, up.x) * dir
 	var X := fw * r

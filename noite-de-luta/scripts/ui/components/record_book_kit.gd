@@ -1,5 +1,6 @@
 class_name RecordBookKit
 extends RefCounted
+const ArchiveRoutes := preload("res://scripts/ui/components/archive_routes.gd")
 ## Telas do livro de recordes do UFC (3.48): a aba Recordes do Legado no Mundo real e o livro
 ## aberto pelo Editor do Mundo Real, sem carreira. Os números vêm de `RecordBook`.
 
@@ -11,6 +12,8 @@ static func build(c: VBoxContainer, w: GameWorld, active: bool, on_filter: Calla
 	var org := Promotions.top_short()
 	var intro := "Começa no livro oficial do %s de %s." % [org, RecordBook.stamp()]
 	intro += " Muda com as lutas desta carreira." if w != null else " Numa carreira do Mundo real, muda a cada luta."
+	if MirrorWorld.is_mirror(w):
+		intro = I18n.t("Os recordes acompanham os resultados da sua carreira.")
 	c.add_child(UIKit.label(intro, "Small", true))
 	if w != null:
 		c.add_child(UIKit.segment([["todos", "Todos"], ["ativa", "Na ativa"]], "ativa" if active else "todos", on_filter))
@@ -25,6 +28,8 @@ static func build(c: VBoxContainer, w: GameWorld, active: bool, on_filter: Calla
 
 ## A linha das fontes, no fim da página (depois das colunas).
 static func footnote(c: VBoxContainer) -> void:
+	if MirrorWorld.ready():
+		return
 	c.add_child(UIKit.label("Fontes: livro oficial do UFC (statleaders.ufc.com) e, nas defesas seguidas e nas finalizações mais rápidas, a lista de recordes da Wikipedia. O que está \"a conferir\" não tem data de revisão na fonte.", "Muted", true))
 
 
@@ -62,7 +67,7 @@ static func _break_row(w: GameWorld, e: Dictionary) -> Control:
 	var text := RecordBook.line(d, String(e.get("kind", "")), String(e.get("name", "")), int(e.get("v", 0)), String(e.get("prev", "")), int(e.get("old", 0)))
 	var fid := int(e.get("fid", -1))
 	var f := w.fighter(fid)
-	var cb := (func(): UIManager.push("fighter", {"id": fid})) if f != null else Callable()
+	var cb := UIManager.push.bind("fighter", {"id": fid}) if f != null else ArchiveRoutes.named.bind(e.get("name", ""), text)
 	return UIKit.menu_row("trophy", Fmt.month_year(int(when["month"]), int(when["year"])), text, cb)
 
 
@@ -77,6 +82,8 @@ static func _card(w: GameWorld, d: Dictionary, rows: Array, active: bool) -> Con
 		head.add_child(UIKit.state_pill("A conferir", UIColors.ORANGE, 15))
 	card.add_child(head)
 	var note := String(d.get("nota", ""))
+	if MirrorWorld.is_mirror(w):
+		note = MirrorWorld.mask(note)
 	if note != "":
 		card.add_child(UIKit.label(note, "Muted", true))
 	if rows.is_empty():
@@ -155,7 +162,7 @@ static func _lead(w: GameWorld, d: Dictionary, r: Dictionary) -> Control:
 	if f != null:
 		var fid := f.id
 		return UIKit.tap_row(h, func(): UIManager.push("fighter", {"id": fid}))
-	return h
+	return UIKit.tap_row(h, ArchiveRoutes.named.bind(r.name, "%s · %s" % [d.titulo, r.text]))
 
 
 ## As outras posições: lugar, nome, mudança e número, numa linha.
@@ -189,4 +196,4 @@ static func _line(w: GameWorld, d: Dictionary, r: Dictionary, place: int) -> Con
 	var fid := int(r.fid)
 	if w != null and fid >= 0 and w.fighter(fid) != null:
 		return UIKit.tap_row(h, func(): UIManager.push("fighter", {"id": fid}))
-	return h
+	return UIKit.tap_row(h, ArchiveRoutes.named.bind(r.name, "%s · %s" % [d.titulo, r.text]))

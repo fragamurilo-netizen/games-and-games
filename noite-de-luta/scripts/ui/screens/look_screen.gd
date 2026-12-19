@@ -48,6 +48,7 @@ class Swatch extends Button:
 class RigPreview extends Control:
 	var rig: Rig2D = null
 	var close_up := false
+	var beside_portrait := false
 	var kit_detail := false
 
 	func _lighting(ground: float, unit: float) -> void:
@@ -75,10 +76,12 @@ class RigPreview extends Control:
 			rig.draw(self,pos.x,pos.y,unit)
 			return
 		if close_up:
-			var unit := size.y * 0.705 / rig.height_k
+			# Ao lado da frente, alinhar os olhos e incluir os ombros.
+			var unit := size.y * (0.578 if beside_portrait else 0.705) / rig.height_k
 			var at: Vector2 = rig.joints(0, 0, unit).head
-			_lighting(size.y * 0.47 - at.y, unit)
-			rig.draw(self, size.x * 0.49 - at.x, size.y * 0.47 - at.y, unit)
+			var ground := size.y * (0.39 if beside_portrait else 0.47) - at.y
+			_lighting(ground, unit)
+			rig.draw(self, size.x * 0.49 - at.x, ground, unit)
 			return
 		draw_rect(Rect2(0, size.y - 14.0, size.x, 14.0), Color(1, 1, 1, 0.05))
 		# Enquadra a guarda inteira: a do wrestler é larga (tronco para a frente, braços estendidos).
@@ -185,6 +188,8 @@ var _hair_cat := "sug"
 var _beard_cat := ""
 var _feat: Dictionary = {}
 var _portrait: PortraitView
+var _face_frame: Control
+var _media_face: Portrait
 var _body: BodyView
 var _rig: RigPreview
 var _tabs_host: Control
@@ -241,13 +246,21 @@ func _build_preview() -> void:
 	var v := UIKit.vbox(4)
 	var row := UIKit.hbox(8)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_face_frame = Control.new()
+	_face_frame.custom_minimum_size = Vector2(232, 232)
+	_face_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_face_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(_face_frame)
 	_portrait = PortraitView.new()
 	_portrait.blank = true
 	_portrait.cutout = true
-	_portrait.custom_minimum_size = Vector2(232, 232)
-	_portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(_portrait)
+	_face_frame.add_child(_portrait)
+	_portrait.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_media_face = Portrait.new()
+	_media_face.cutout = true
+	_face_frame.add_child(_media_face)
+	_media_face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_body = BodyView.new()
 	_body.custom_minimum_size = Vector2(132, 268)
 	_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -307,11 +320,12 @@ func _size_preview() -> void:
 		h = minf(h, maxf(100.0, size.y - 430.0))
 	h = floorf(h)
 	_rig.kit_detail = detail
-	_portrait.visible = faces or _view == "frente"
+	_face_frame.visible = faces or _view == "frente"
 	_body.visible = (all_views and not faces) or _view == "corpo"
 	_rig.visible = (all_views or _view in ["perfil", "guarda"]) and _motion == null
 	_rig.close_up = _view == "perfil" or faces
-	_portrait.custom_minimum_size = Vector2(h, h)
+	_rig.beside_portrait = faces
+	_face_frame.custom_minimum_size = Vector2(h, h)
 	_body.custom_minimum_size = Vector2(h * 0.50, h)
 	var scale_x := 1.42 if detail else (1.0 if faces else (1.04 if all_views else 1.19))
 	_rig.custom_minimum_size = Vector2(h * scale_x, h)
@@ -666,11 +680,22 @@ func _update_preview() -> void:
 	var preview := actor.look.duplicate()
 	if _tab in ["corpo", "estudio"] or (_tab in ["calcao", "roupa"] and not _preview_walk):
 		preview["outfit"] = 0
-	var portrait := RealPhotos.portrait_look(actor, w).duplicate()
-	if _tab == "corpo":
-		portrait["outfit"] = 0
-	if _portrait.visible:
-		_portrait.set_face_async(actor.face_seed, actor.eth, w.age_of(actor), portrait)
+	if _face_frame.visible:
+		# A comparação com o original usa o mesmo recorte da ficha. Uma
+		# prévia intermediária do controle deslizante não vai para o disco.
+		var spec := Portraits.spec_of(w, actor)
+		_media_face.visible = spec.get("procedural", false)
+		_portrait.visible = not _media_face.visible
+		if _media_face.visible:
+			spec["temp"] = true
+			_media_face.setup(spec, 232)
+			_media_face.custom_minimum_size = Vector2.ZERO
+		else:
+			var portrait: Dictionary = spec.look.duplicate()
+			portrait.erase("studio_pose")
+			if _tab == "corpo":
+				portrait["outfit"] = 0
+			_portrait.set_face_async(actor.face_seed, actor.eth, w.age_of(actor), portrait)
 	if _body.visible:
 		_body.live = false
 		_body.set_fighter(w, actor)
@@ -811,6 +836,8 @@ func _photo_apply(changes: Dictionary, full: bool) -> void:
 func _tab_face(c: VBoxContainer) -> void:
 	if _face_area == "forma":
 		c.add_child(UIKit.button(I18n.t("Ajustar rosto por foto"), "GhostButton", _photo_ref.bind(false), "user"))
+		if Portraits.Studio.eligible(_f, _f.look, RealPhotos.eligible(_f, world())) and not RealPhotos.has_photo(_f, world()):
+			c.add_child(UIKit.label(I18n.t("As medidas ajustam o retrato de estúdio. Estilos do catálogo usam o desenho do editor."), "Small", true))
 	var groups := [["forma", I18n.t("Forma")], ["olhos", I18n.t("Olhos")], ["centro", I18n.t("Nariz e boca")], ["marcas", I18n.t("Marcas")]]
 	c.add_child(UIKit.segment(groups, _face_area, func(k: String):
 		_face_area = k

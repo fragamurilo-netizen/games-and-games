@@ -75,6 +75,15 @@ func _paint(r: Rect2) -> void:
 			var t := r.size.y * 0.2
 			_on.draw_rect(Rect2(r.position.x + (r.size.x - t) * 0.5, r.position.y, t, r.size.y), Color(cols[1]))
 			_on.draw_rect(Rect2(r.position.x, r.position.y + (r.size.y - t) * 0.5, r.size.x, t), Color(cols[1]))
+			# As quatro cruzes menores distinguem a bandeira da Geórgia.
+			if code == "GEO":
+				var arm := fh * 0.113
+				var stroke := maxf(1.0, fh * 0.06)
+				for u: float in [0.2167, 0.7833]:
+					for v: float in [0.2, 0.8]:
+						var point := r.position + r.size * Vector2(u, v)
+						_on.draw_line(point - Vector2.RIGHT * arm, point + Vector2.RIGHT * arm, Color(cols[1]), stroke)
+						_on.draw_line(point - Vector2.DOWN * arm, point + Vector2.DOWN * arm, Color(cols[1]), stroke)
 		"saltire":
 			if cols.size() >= 4:
 				# Triângulos alternados (Jamaica)

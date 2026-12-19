@@ -212,6 +212,8 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 	# Moral de partida: perto do meio, fixa pelo rosto (não gasta o sorteio do mundo).
 	f.morale = 50.0 + float(absi(hash([f.face_seed, "moral"])) % 19)
 	VisualIdentity.assign(w, f)
+	if MirrorWorld.is_mirror(w) and MirrorWorld.ready():
+		MirrorWorld.avoid_namesake(f)
 	return f
 
 

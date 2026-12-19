@@ -52,13 +52,15 @@ func refresh() -> void:
 	]))
 
 	var fic := UIKit.card()
-	fic.add_child(UIKit.section("Universo fictício"))
-	fic.add_child(UIKit.label("Todos os lutadores, equipes, ligas e eventos são inventados. Qualquer semelhança com pessoas ou organizações reais é coincidência.", "Muted", true))
+	fic.add_child(UIKit.section("Carreiras"))
+	fic.add_child(UIKit.label("O mundo real usa dados esportivos publicados. O mundo fictício adapta os elencos e campeonatos com outros nomes. As lutas da carreira são simulações.", "Muted", true))
+	fic.add_child(UIKit.section("Fotografias das capas"))
+	fic.add_child(UIKit.label("Alex Pereira e Ilia Topuria na pesagem · Sgt. 1st Class Brittany Primavera, U.S. Army. Alex Pereira na coletiva · U.S. Department of the Interior. Kayla Harrison · Daniel Torok, White House. Acervo Wikimedia Commons.", "Muted", true))
 	c.add_child(UIKit.card_panel(fic))
 
 	var priv := UIKit.card()
 	priv.add_child(UIKit.section("Privacidade"))
-	priv.add_child(UIKit.label("O jogo funciona sem internet, não tem anúncios e não coleta nenhum dado. A carreira fica guardada no seu aparelho.", "Muted", true))
+	priv.add_child(UIKit.label("A carreira fica no aparelho e funciona offline. Buscar fotos e históricos online envia a consulta aos sites esportivos.", "Muted", true))
 	c.add_child(UIKit.card_panel(priv))
 
 	var bye := UIKit.label("Obrigado por jogar.", "Muted")

@@ -1,5 +1,13 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 167 de 19/12/2026 — CagePulse MMA 3.49.0 (versionCode 196)
+
+- **PC e celular.** A edição [Windows x64](WINDOWS.md) tem menu próprio, mouse, atalhos, escala da interface, janela e limite de quadros. A edição de celular mantém a navegação por toque. As [capas](../assets/ui/menu/FONTES.md) usam fotografias reais com filtros e oferecem substituição local.
+- **Transmissão.** Luta, replay e noite do presidente compartilham as poses, a distância e o resultado. `DuelSpace` e `CombatMotion` tratam a movimentação. `FightView3D` monta a arena, a equipe da transmissão, a câmera e os efeitos. A opção de lesões controla as marcas. `FightQuality` separa os orçamentos de resolução de PC e celular. Só o perfil automático adapta a resolução à cadência. Alto e Ultra aumentam os detalhes quando o equipamento comporta.
+- **Atletas e editor.** A prévia tem quatro ângulos ou enquadramentos e ajuste de medidas pela frente e pelo perfil. As referências do usuário ficam no aparelho. Os retratos procedurais dos personagens combinam 36 bases de estúdio. O editor distingue a ficha ativa do histórico e avisa ao sair com mudanças pendentes.
+- **Carreira.** O Assistente e a ficha cruzam agenda, saúde, preparação, rivais, metas e contrato. Os [eventos e rankings](EVENTOS_349.md) acompanham a carreira. Ao criar um jogo, veja as [organizações e cinturões](ELENCOS_349.md) e o [mundo fictício espelhado](MUNDO_ESPELHO.md). O [arquivo de lutas](ARQUIVO_MMA.md) tem histórico navegável e atletas para seguir. As fontes podem divergir e há cartéis parciais.
+- **Saves e testes.** A versão preserva carreiras em curso e compacta o histórico com os dados de mérito. Há uma amostra de 26 semanas de 3.48.0 em `tests/saves`. Os dois papéis passaram a simulação de dez anos. Compare as três transmissões com `tools/design_shots.gd -- --runner=octagon_live_runner`. Para verificar a importação de capas, use `tools/cover_library_test.gd` com pasta de dados vazia. Testes gráficos locais em Linux com Xvfb e Mesa, Windows via Wine. Android sem ensaio em celular físico.
+
 ## Rodada 166 de 19/12/2026 — CagePulse MMA 3.48.0 (versionCode 194) — Editor do Mundo Real refeito, livro de recordes e histórico pela internet
 
 Pedidos do dono (19/12, Eduardo): melhorar o Editor do Mundo Real ("editor do jogo mesmo", no jeito do PES e do criador de elencos do NBA 2K, para celular), aba de recordes na carreira com base na vida real e mutável no save, os ~2 mil atletas corretos dentro da carreira, refinar quem não tem histórico, botão que busca na internet (ESPN e outros sites) e edição de atletas mais fácil na carreira. Branch `claude/cagepulse-recordes-editor`, sobre a main 7b54f14 (QA195).

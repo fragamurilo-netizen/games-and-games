@@ -94,11 +94,13 @@ static func week_line(w: GameWorld, ev: FightEvent) -> String:
 static func night_kind(w: GameWorld, ev: FightEvent) -> String:
 	var k := Promotions.org_key(w, ev)
 	if k == "dwcs":
-		return "Contender Series"
+		return "AFC Prospect Series" if MirrorWorld.is_mirror(w) else "Contender Series"
 	if k == "rival":
 		return "Liga rival"
 	if k == "reality":
 		return "Reality"
+	if k == "ufc" and not ev.ppv and MirrorWorld.is_mirror(w):
+		return "Nightfall"
 	if k == "ufc" and ev.ppv:
 		return "Evento numerado"
 	if ev.tier >= 2:

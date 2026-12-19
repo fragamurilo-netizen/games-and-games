@@ -1,4 +1,5 @@
 extends BaseScreen
+const ArchiveRoutes := preload("res://scripts/ui/components/archive_routes.gd")
 ## Combate: o site de MMA dentro do jogo (regras em Combate). Capa com a manchete da semana, todas
 ## as notícias, as matérias (com leitura), o peso por peso, as listas, as promessas, os
 ## aposentados e os bastidores. Os dois papéis abrem pelo Início.
@@ -841,7 +842,7 @@ func _leagues(w: GameWorld, c: VBoxContainer) -> void:
 
 ## Mundo real: as organizações que fizeram a história do MMA fora do UFC (History, "outras").
 func _real_orgs(c: VBoxContainer) -> void:
-	var lst: Array = History.doc().get("outras", [])
+	var lst := History.organizations(world())
 	if lst.is_empty():
 		return
 	c.add_child(UIKit.section_header("Na história"))
@@ -856,10 +857,9 @@ func _real_orgs(c: VBoxContainer) -> void:
 		var tx := UIKit.label(String(it.get("texto", "")), "", true)
 		tx.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		card.add_child(tx)
-		for ln: Variant in it.get("campeoes", []):
-			var l := UIKit.label(String(ln), "Small", true)
-			l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-			card.add_child(l)
+		for champion: Array in it.get("titulares", []):
+			var context := "%s · %s" % [it.nome, champion[1]]
+			card.add_child(UIKit.menu_row("user", champion[0], champion[1], ArchiveRoutes.named.bind(champion[0], context)))
 		c.add_child(UIKit.card_panel(card))
 
 
