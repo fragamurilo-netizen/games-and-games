@@ -68,6 +68,7 @@ var memoria: Array = []                  # [{dia, texto}]
 var produzido_hoje := 0.0
 var trabalho_min_hoje := 0.0
 var dias_casa := 0
+var mente: Dictionary = {}               # IA (scripts/ai): memória de episódios, voz, tarefa, agenda, conversa
 
 
 static func from_data(d: Dictionary, initial: RandomNumberGenerator = null) -> Employee:

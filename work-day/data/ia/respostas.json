@@ -1,0 +1,572 @@
+{
+  "_doc": "Atos de resposta da conversa livre (Dialogue). Para cada intenção do jogador há uma lista de atos; cada ato tem 'peso' (fórmula), 'se' opcional (só vale se der 1), 'fala' (chave em falas_ia.json), 'efeitos' (mudança imediata no estado de quem responde), 'consequencia' (o que acontece no jogo), 'texto' (linha do feed, {nome} = quem responde), 'acao' (troca ou anula a ação do chefe ligada à intenção; \"\" anula), 'tema' (o assunto que fica aberto), 'lembra' (pode citar a última coisa ruim que você fez) e 'fim' (encerra a conversa). Variáveis: estado de 0 a 1 (humor, estresse, energia, motivacao, satisfacao, respeito, medo, simpatia), traços t_*, atracao, caso, recusou, assedio, queixas, segredo, hora, prazo, testemunhas, publico, vezes; postura p_raiva, p_gratidao, p_confia, p_medo, p_carinho, p_intimidade, p_humilhado; tom da frase f_grosseria, f_cortesia, f_carinho, f_explicito, f_preconceito, f_pressa, f_grito, f_pergunta; e ainda turno, repetiu, saudacao_errada, tem_alvo, rel_amizade (-1 a 1), rel_atracao, alvo_segredo, enrolando, trabalhando, tarefa, tarefa_pronta, tarefa_progresso, tarefa_atrasada, produziu, vida_assunto, sabe_vida, tem_filhos, comprometido, estagiario, rival_existe, amigo_existe, prazo_dito, prazo_apertado. Conteúdo: todo mundo é adulto; romance só com consentimento e nunca explícito (a cena corta antes); insistir depois de um não é assédio.",
+  "atos": {
+    "nada": [
+      {"id": "nao_entendeu", "peso": "0.6 + t_empatia * 0.3", "fala": "nao_entendeu"},
+      {"id": "desconversa", "peso": "0.2 + p_raiva * 0.8 + estresse * 0.4", "fala": "desconversa"},
+      {"id": "concorda_vago", "peso": "0.2 + p_medo * 0.9 + (1.0 - t_orgulho) * 0.3", "fala": "concorda_vago"},
+      {"id": "puxa_gancho", "peso": "-0.2 + t_sociabilidade * 0.9 + humor * 0.4", "fala": "puxa_gancho"}
+    ],
+    "cumprimentar": [
+      {"id": "saudacao_errada", "se": "saudacao_errada > 0.5", "peso": "1.4 + t_sociabilidade * 0.4", "fala": "saudacao_errada"},
+      {"id": "simpatico", "peso": "0.5 + simpatia * 1.0 + humor * 0.6 + t_sociabilidade * 0.4", "fala": "cumprimentar_simpatico", "efeitos": {"simpatia": 1}},
+      {"id": "seco", "peso": "0.2 + p_raiva * 1.4 + estresse * 0.6 + (1.0 - t_sociabilidade) * 0.4", "fala": "cumprimentar_seco", "lembra": true},
+      {"id": "nervoso", "peso": "-0.1 + p_medo * 1.3 + enrolando * 0.8", "fala": "cumprimentar_nervoso"},
+      {"id": "puxa_saco", "peso": "-0.3 + t_ambicao * 0.9 + (1.0 - t_etica) * 0.6 + (1.0 - t_orgulho) * 0.3", "fala": "cumprimentar_puxa_saco"},
+      {"id": "flertando", "se": "atracao > 0.55 and recusou < 0.5", "peso": "atracao * 1.4 + p_carinho * 0.8", "fala": "cumprimentar_flerte"}
+    ],
+    "perguntar_estado": [
+      {"id": "bem", "peso": "0.3 + humor * 1.2 - estresse * 0.6", "fala": "estado_bem"},
+      {"id": "cansado", "peso": "-0.2 + (1.0 - energia) * 1.6", "fala": "estado_cansado"},
+      {"id": "estressado_conta", "peso": "-0.4 + estresse * 1.4 + p_confia * 0.8", "fala": "estado_estresse_conta", "efeitos": {"estresse": -4, "simpatia": 3}},
+      {"id": "mente_que_ta_bem", "peso": "-0.2 + (1.0 - humor) * 0.8 + (1.0 - p_confia) * 0.9 + t_orgulho * 0.4", "fala": "estado_mente"},
+      {"id": "desabafa", "se": "humor < 0.4", "peso": "-0.3 + p_confia * 1.3 + t_sociabilidade * 0.5 + (1.0 - humor) * 0.6", "fala": "estado_desabafa", "efeitos": {"estresse": -8, "simpatia": 6, "humor": 4}, "consequencia": "revela_capitulo"},
+      {"id": "culpa_voce", "peso": "-0.3 + p_raiva * 1.6", "fala": "estado_culpa_chefe", "lembra": true},
+      {"id": "ressaca", "se": "t_excessos > 0.6 and energia < 0.5", "peso": "0.6 + t_excessos", "fala": "estado_ressaca"}
+    ],
+    "conversar": [
+      {"id": "engata", "peso": "0.3 + t_sociabilidade * 1.0 + simpatia * 0.6 + humor * 0.3", "fala": "conversa_engata", "consequencia": "revela_capitulo"},
+      {"id": "hobby", "peso": "0.2 + t_sociabilidade * 0.8 + humor * 0.4", "fala": "conversa_hobby", "consequencia": "revela_vida"},
+      {"id": "ocupado", "peso": "0.1 + prazo * 1.0 + t_disciplina * 0.6 + estresse * 0.4", "fala": "conversa_ocupado"},
+      {"id": "frio", "peso": "-0.2 + p_raiva * 1.3 + (1.0 - t_sociabilidade) * 0.6", "fala": "conversa_fria", "lembra": true},
+      {"id": "fofoca_escapa", "se": "t_sociabilidade > 0.6", "peso": "-0.4 + t_sociabilidade * 0.7 + (1.0 - t_etica) * 0.6", "fala": "conversa_fofoca", "consequencia": "revela_fofoca"}
+    ],
+    "perguntar_vida": [
+      {"id": "conta", "peso": "0.4 + p_confia * 1.2 + t_sociabilidade * 0.6", "fala": "vida_conta", "consequencia": "revela_vida"},
+      {"id": "conta_filho", "se": "tem_filhos > 0.5", "peso": "0.5 + p_confia * 0.8 + t_empatia * 0.4", "fala": "vida_filhos", "consequencia": "revela_vida"},
+      {"id": "reservado", "peso": "0.1 + (1.0 - t_sociabilidade) * 0.9 + (1.0 - p_confia) * 0.8 + p_raiva * 0.6", "fala": "vida_reservado"},
+      {"id": "estranha", "se": "atracao < 0.4 and p_confia < 0.4", "peso": "0.2 + t_orgulho * 0.6 + repetiu * 0.8", "fala": "vida_estranha", "efeitos": {"simpatia": -3}}
+    ],
+    "pedir_fofoca": [
+      {"id": "conta_tudo", "peso": "-0.1 + t_sociabilidade * 1.0 + (1.0 - t_etica) * 0.8 + p_confia * 0.6", "fala": "fofoca_conta", "consequencia": "revela_fofoca"},
+      {"id": "nao_sabe", "peso": "0.4 + t_etica * 0.6", "fala": "fofoca_nao_sabe"},
+      {"id": "recusa_dedurar", "peso": "0.1 + t_lealdade * 0.9 + t_etica * 0.6 + p_raiva * 0.5", "fala": "fofoca_recusa"},
+      {"id": "fala_de_voce", "se": "estilo < -0.2", "peso": "0.2 + (1.0 - p_medo) * 0.8 + t_orgulho * 0.4", "fala": "fofoca_sobre_chefe"}
+    ],
+    "perguntar_trabalho": [
+      {"id": "ta_andando", "se": "enrolando < 0.5", "peso": "0.4 + motivacao * 0.8 + produziu * 0.6", "fala": "trabalho_andando"},
+      {"id": "tarefa_quase", "se": "tarefa > 0.5 and tarefa_progresso > 0.6", "peso": "1.3", "fala": "trabalho_tarefa_quase"},
+      {"id": "tarefa_comecando", "se": "tarefa > 0.5 and tarefa_progresso <= 0.6", "peso": "1.0 + t_etica * 0.4", "fala": "trabalho_tarefa_comecando"},
+      {"id": "mente_enrolando", "se": "enrolando > 0.5", "peso": "0.6 + (1.0 - t_etica) * 1.0 + p_medo * 0.6", "fala": "trabalho_mente", "efeitos": {"estresse": 3}},
+      {"id": "assume_enrolando", "se": "enrolando > 0.5", "peso": "0.2 + t_etica * 0.9 + (1.0 - p_medo) * 0.4", "fala": "trabalho_assume", "consequencia": "acelera"},
+      {"id": "reclama_carga", "peso": "-0.2 + estresse * 1.2 + prazo * 0.8 + t_temperamento * 0.3", "fala": "trabalho_carga"},
+      {"id": "pede_ajuda", "peso": "-0.4 + (1.0 - habilidade) * 1.2 + prazo * 0.6 + p_confia * 0.4", "fala": "trabalho_ajuda"}
+    ],
+    "cobrar": [
+      {"id": "acelera", "peso": "0.3 + p_medo * 1.0 + t_disciplina * 0.6 + f_pressa * 0.2", "fala": "cobrar_acelera", "consequencia": "acelera", "efeitos": {"estresse": 4}},
+      {"id": "justifica", "peso": "0.3 + t_orgulho * 0.4 + (1.0 - p_medo) * 0.4 + tarefa_progresso * 0.4", "fala": "cobrar_justifica"},
+      {"id": "promete", "peso": "0.2 + t_lealdade * 0.6 + p_gratidao * 0.6 + f_cortesia * 0.4", "fala": "cobrar_promete", "consequencia": "acelera", "efeitos": {"motivacao": 3}},
+      {"id": "retruca", "peso": "-0.4 + t_temperamento * 1.1 + p_raiva * 1.0 + f_grosseria * 0.4 - p_medo * 0.8", "fala": "cobrar_retruca", "consequencia": "revida", "lembra": true},
+      {"id": "joga_no_colega", "se": "rival_existe > 0.5", "peso": "-0.2 + (1.0 - t_etica) * 0.9 + t_ambicao * 0.4", "fala": "cobrar_culpa_colega"},
+      {"id": "desmorona", "se": "estresse > 0.7", "peso": "-0.4 + estresse * 1.2 + (1.0 - t_orgulho) * 0.6 + f_grosseria * 0.3", "fala": "cobrar_desmorona", "consequencia": "chora"}
+    ],
+    "mandar_trabalhar": [
+      {"id": "obedece", "peso": "0.4 + p_medo * 1.0 + t_disciplina * 0.5", "fala": "mandar_obedece", "consequencia": "acelera"},
+      {"id": "injusto", "se": "trabalhando > 0.5 and enrolando < 0.5", "peso": "1.4 + t_orgulho * 0.6", "fala": "mandar_injusto", "efeitos": {"simpatia": -6, "satisfacao": -4}, "lembra": true},
+      {"id": "desculpa_esfarrapada", "se": "enrolando > 0.5", "peso": "0.3 + (1.0 - t_etica) * 0.8 + t_sociabilidade * 0.3", "fala": "mandar_desculpa", "consequencia": "acelera"},
+      {"id": "revira_olhos", "peso": "-0.2 + t_orgulho * 0.8 + p_raiva * 0.7 - p_medo * 0.6", "fala": "mandar_revira", "consequencia": "acelera"},
+      {"id": "retruca", "peso": "-0.6 + t_temperamento * 1.0 + p_raiva * 1.0 + f_grosseria * 0.5 - p_medo", "fala": "mandar_retruca", "consequencia": "revida"}
+    ],
+    "dar_tarefa": [
+      {"id": "aceita", "peso": "0.4 + t_disciplina * 0.7 + motivacao * 0.6 + p_medo * 0.4 + f_cortesia * 0.3", "fala": "tarefa_aceita", "consequencia": "tarefa", "acao": ""},
+      {"id": "aceita_animado", "peso": "-0.2 + t_ambicao * 1.0 + motivacao * 0.6 + p_gratidao * 0.4", "fala": "tarefa_animado", "consequencia": "tarefa", "efeitos": {"motivacao": 5}, "acao": ""},
+      {"id": "reclama_mas_faz", "peso": "-0.1 + estresse * 0.9 + t_temperamento * 0.4 + prazo * 0.5", "fala": "tarefa_reclama", "consequencia": "tarefa", "efeitos": {"estresse": 5, "satisfacao": -2}, "acao": ""},
+      {"id": "negocia_prazo", "se": "prazo_apertado > 0.5 or prazo > 0.6", "peso": "0.4 + t_orgulho * 0.6 + (1.0 - p_medo) * 0.5 + habilidade * 0.3", "fala": "tarefa_negocia", "consequencia": "tarefa_negociada", "acao": ""},
+      {"id": "recusa", "peso": "-1.1 + p_raiva * 1.4 + t_temperamento * 0.6 + estresse * 0.6 + f_grosseria * 0.4 - p_medo * 0.8", "fala": "tarefa_recusa", "consequencia": "recusa_tarefa", "acao": "", "lembra": true},
+      {"id": "nao_sabe_fazer", "peso": "-0.6 + (1.0 - habilidade) * 1.4 + t_etica * 0.3", "fala": "tarefa_nao_sabe", "consequencia": "tarefa", "efeitos": {"estresse": 6}, "acao": ""}
+    ],
+    "elogiar": [
+      {"id": "agradece", "peso": "0.5 + simpatia * 0.6 + t_empatia * 0.3", "fala": "elogio_agradece"},
+      {"id": "envergonhado", "peso": "0.1 + (1.0 - t_orgulho) * 0.8 + (1.0 - t_sociabilidade) * 0.5", "fala": "elogio_envergonhado"},
+      {"id": "convencido", "peso": "-0.1 + t_orgulho * 1.0 + t_ambicao * 0.4", "fala": "elogio_convencido"},
+      {"id": "aproveita_pede", "peso": "-0.4 + t_ambicao * 1.0 + (1.0 - satisfacao) * 0.7", "fala": "elogio_pede_aumento", "tema": "abordagem.pedir_aumento"},
+      {"id": "desconfia", "peso": "-0.3 + p_raiva * 1.2 + vezes * 0.4", "fala": "elogio_desconfia", "lembra": true},
+      {"id": "credita_colega", "se": "amigo_existe > 0.5", "peso": "-0.2 + t_empatia * 0.8 + t_lealdade * 0.4", "fala": "elogio_credita_amigo"}
+    ],
+    "elogiar_publico": [
+      {"id": "radiante", "peso": "0.6 + t_sociabilidade * 0.6 + t_orgulho * 0.4", "fala": "elogio_publico_radiante"},
+      {"id": "sem_graca", "peso": "0.2 + (1.0 - t_sociabilidade) * 1.0", "fala": "elogio_envergonhado"}
+    ],
+    "agradecer": [
+      {"id": "de_nada", "peso": "0.6 + simpatia * 0.6", "fala": "agradecer_de_nada"},
+      {"id": "cobra_favor", "peso": "-0.3 + t_ambicao * 0.8 + (1.0 - t_etica) * 0.4", "fala": "agradecer_cobra"},
+      {"id": "ironico", "peso": "-0.3 + p_raiva * 1.4", "fala": "agradecer_ironico", "lembra": true}
+    ],
+    "pedir_desculpa": [
+      {"id": "sem_motivo", "se": "p_raiva < 0.2 and p_humilhado < 0.1", "peso": "1.0", "fala": "desculpa_sem_motivo"},
+      {"id": "perdoa", "peso": "0.2 + t_empatia * 1.0 + t_lealdade * 0.4 + f_cortesia * 0.3 - p_humilhado * 0.6", "fala": "desculpa_perdoa", "consequencia": "perdoa", "efeitos": {"simpatia": 6, "humor": 5}},
+      {"id": "perdoa_desconfiado", "peso": "0.3 + p_raiva * 0.5 + t_orgulho * 0.3", "fala": "desculpa_desconfiada", "consequencia": "perdoa_parcial", "efeitos": {"simpatia": 2}},
+      {"id": "nao_perdoa", "peso": "-0.4 + p_raiva * 1.2 + t_orgulho * 0.8 + p_humilhado * 1.0 + repetiu * 0.5", "fala": "desculpa_nao", "lembra": true},
+      {"id": "chora_alivio", "se": "humor < 0.35", "peso": "0.2 + (1.0 - t_orgulho) * 0.8", "fala": "desculpa_chora", "consequencia": "perdoa", "efeitos": {"estresse": -10, "simpatia": 5}}
+    ],
+    "consolar": [
+      {"id": "abre", "se": "humor < 0.5 or estresse > 0.6", "peso": "0.5 + p_confia * 1.0 + t_sociabilidade * 0.3", "fala": "consolo_abre", "consequencia": "revela_capitulo", "efeitos": {"estresse": -10, "humor": 6, "simpatia": 7}},
+      {"id": "agradece_fecha", "peso": "0.3 + t_orgulho * 0.6 + (1.0 - p_confia) * 0.5", "fala": "consolo_fecha", "efeitos": {"simpatia": 3}},
+      {"id": "estranha", "se": "humor >= 0.5 and estresse <= 0.6", "peso": "0.8", "fala": "consolo_estranha"},
+      {"id": "pede_folga", "se": "estresse > 0.7 or tem_filhos > 0.5", "peso": "-0.2 + estresse * 0.8 + p_confia * 0.5", "fala": "consolo_pede_folga", "tema": "abordagem.pedir_folga"}
+    ],
+    "xingar": [
+      {"id": "engole", "peso": "0.2 + p_medo * 1.4 + (1.0 - t_orgulho) * 0.5", "fala": "xingado_engole"},
+      {"id": "chora", "peso": "-0.3 + (1.0 - t_orgulho) * 0.8 + estresse * 0.8 + publico * 0.4", "fala": "xingado_chora", "consequencia": "chora"},
+      {"id": "revida", "peso": "-0.4 + t_temperamento * 1.3 + t_orgulho * 0.6 - p_medo * 0.9 + p_raiva * 0.5", "fala": "xingado_revida", "consequencia": "revida", "lembra": true},
+      {"id": "ironiza", "peso": "-0.3 + t_orgulho * 0.6 + (1.0 - p_medo) * 0.6 + t_sociabilidade * 0.2", "fala": "xingado_ironiza"},
+      {"id": "rh", "peso": "-0.9 + t_etica * 1.2 + vezes * 0.5 + publico * 0.3 + queixas * 0.3", "fala": "xingado_rh", "consequencia": "queixa_rh"},
+      {"id": "pede_demissao", "peso": "-1.4 + t_orgulho * 0.8 + (1.0 - satisfacao) * 1.0 + vezes * 0.4 + p_humilhado * 0.6", "fala": "xingado_demissao", "consequencia": "pede_demissao", "fim": true}
+    ],
+    "humilhar": [
+      {"id": "chora", "peso": "0.2 + (1.0 - t_orgulho) * 0.9 + estresse * 0.6", "fala": "xingado_chora", "consequencia": "chora"},
+      {"id": "engole", "peso": "0.1 + p_medo * 1.2", "fala": "xingado_engole"},
+      {"id": "revida", "peso": "-0.4 + t_temperamento * 1.2 + t_orgulho * 0.8 - p_medo * 0.8", "fala": "xingado_revida", "consequencia": "revida"},
+      {"id": "rh", "peso": "-0.5 + t_etica * 1.2 + vezes * 0.6", "fala": "xingado_rh", "consequencia": "queixa_rh"},
+      {"id": "pede_demissao", "peso": "-1.0 + t_orgulho * 1.0 + (1.0 - satisfacao) * 1.0 + vezes * 0.5", "fala": "xingado_demissao", "consequencia": "pede_demissao", "fim": true}
+    ],
+    "preconceito": [
+      {"id": "rh_processo", "peso": "0.6 + t_etica * 1.0 + t_orgulho * 0.6", "fala": "preconceito_processo", "consequencia": "discriminacao", "acao": "humilhar", "texto": "{nome} disse que vai te processar por discriminação."},
+      {"id": "choque", "peso": "0.4 + p_medo * 0.8", "fala": "preconceito_choque", "consequencia": "queixa_rh", "acao": "humilhar"},
+      {"id": "revida", "peso": "0.1 + t_temperamento * 1.2", "fala": "xingado_revida", "consequencia": "discriminacao", "acao": "humilhar"}
+    ],
+    "ameacar": [
+      {"id": "medo", "peso": "0.4 + p_medo * 1.0 + (1.0 - t_orgulho) * 0.4 + (1.0 - habilidade) * 0.3", "fala": "ameaca_medo", "consequencia": "acelera"},
+      {"id": "desafia", "peso": "-0.3 + t_orgulho * 1.0 + habilidade * 0.6 - p_medo * 0.6", "fala": "ameaca_desafia", "consequencia": "revida"},
+      {"id": "manda_demitir", "peso": "-0.8 + (1.0 - satisfacao) * 1.2 + t_orgulho * 0.5", "fala": "ameaca_entao_demite"},
+      {"id": "grava", "peso": "-1.0 + t_etica * 0.9 + (1.0 - t_lealdade) * 0.6 + vezes * 0.6", "fala": "ameaca_grava", "consequencia": "queixa_rh"}
+    ],
+    "demitir": [
+      {"id": "comeca", "peso": "1.0", "fala": "demissao_abre", "tema": "demissao", "acao": "", "consequencia": "demissao_inicio"}
+    ],
+    "flertar": [
+      {"id": "corresponde", "se": "recusou < 0.5", "peso": "-0.6 + atracao * 2.4 + t_romantismo * 0.8 + simpatia * 0.6 + p_carinho * 0.6 - medo * 1.2 - publico * 0.6 - comprometido * 0.4", "fala": "flerte_corresponde", "consequencia": "caso", "efeitos": {"humor": 8}},
+      {"id": "corresponde_discreto", "se": "recusou < 0.5 and publico > 0.5 and atracao > 0.5", "peso": "atracao * 1.6 + t_romantismo * 0.4", "fala": "flerte_discreto", "consequencia": "caso"},
+      {"id": "sem_graca", "peso": "0.5 + p_medo * 0.8 + (1.0 - atracao) * 0.6", "fala": "flerte_sem_graca", "consequencia": "recusa_flerte", "efeitos": {"estresse": 5, "simpatia": -5}},
+      {"id": "corta", "peso": "0.1 + t_orgulho * 0.6 + t_etica * 0.6 + (1.0 - atracao) * 0.8 + comprometido * 0.6 - p_medo * 0.5", "fala": "flerte_corta", "consequencia": "recusa_flerte", "efeitos": {"simpatia": -10, "respeito": -8}},
+      {"id": "comprometido", "se": "comprometido > 0.5 and atracao < 0.6", "peso": "0.8 + t_lealdade * 0.6", "fala": "flerte_comprometido", "consequencia": "recusa_flerte"},
+      {"id": "assedio", "se": "recusou > 0.5 and caso < 0.5", "peso": "1.2 + t_etica * 1.2 + vezes * 0.6 + repetiu * 0.8", "fala": "flerte_assedio", "consequencia": "assedio", "efeitos": {"humor": -15, "estresse": 18, "simpatia": -20}, "texto": "{nome} disse que já falou não e que isso é assédio."},
+      {"id": "ja_e_caso", "se": "caso > 0.5", "peso": "1.6 + p_carinho", "fala": "flerte_caso"}
+    ],
+    "explicito": [
+      {"id": "aqui_nao", "se": "caso > 0.5 and p_carinho > 0.4", "peso": "1.0 + p_carinho", "fala": "explicito_caso", "acao": "", "efeitos": {"estresse": 2}},
+      {"id": "assedio", "peso": "1.0 + t_etica * 1.0 + (1.0 - atracao) * 1.0", "fala": "explicito_assedio", "acao": "flertar", "consequencia": "assedio", "efeitos": {"humor": -20, "estresse": 20, "simpatia": -25, "respeito": -15}, "texto": "{nome} se sentiu assediado(a) e foi direto ao RH."},
+      {"id": "travou", "peso": "0.4 + p_medo * 1.2", "fala": "explicito_travou", "acao": "flertar", "consequencia": "assedio", "efeitos": {"humor": -14, "estresse": 22, "medo": 10}}
+    ],
+    "sair_junto": [
+      {"id": "aceita", "se": "recusou < 0.5", "peso": "-0.6 + atracao * 2.2 + p_carinho * 0.8 + caso * 1.0 - comprometido * 0.6", "fala": "sair_aceita", "consequencia": "encontro", "efeitos": {"humor": 10}},
+      {"id": "aceita_amigo", "se": "atracao < 0.45", "peso": "0.1 + t_sociabilidade * 0.9 + simpatia * 0.5", "fala": "sair_amigavel", "acao": "", "efeitos": {"simpatia": 3}},
+      {"id": "recusa_educada", "peso": "0.4 + (1.0 - atracao) * 0.8 + comprometido * 0.6", "fala": "sair_recusa", "consequencia": "recusa_flerte"},
+      {"id": "assedio", "se": "recusou > 0.5 and caso < 0.5", "peso": "1.0 + t_etica + repetiu * 0.8", "fala": "flerte_assedio", "consequencia": "assedio"}
+    ],
+    "convidar_reservado": [
+      {"id": "aceita", "se": "recusou < 0.5 and (caso > 0.5 or atracao > 0.7) and publico < 0.5", "peso": "0.4 + p_carinho * 1.6 + t_romantismo * 0.6 + t_excessos * 0.3 - t_etica * 0.3 - estresse * 0.4", "fala": "reservado_aceita", "consequencia": "reservado", "acao": "", "efeitos": {"humor": 10}},
+      {"id": "aqui_nao", "se": "recusou < 0.5 and (caso > 0.5 or atracao > 0.6)", "peso": "0.3 + publico * 1.5 + t_disciplina * 0.5 + t_etica * 0.3", "fala": "reservado_aqui_nao", "acao": ""},
+      {"id": "recusa", "peso": "0.3 + (1.0 - atracao) * 1.2", "fala": "flerte_corta", "acao": "flertar", "consequencia": "recusa_flerte"},
+      {"id": "assedio", "se": "recusou > 0.5 or atracao < 0.3", "peso": "0.6 + t_etica * 1.0 + repetiu * 0.8", "fala": "flerte_assedio", "acao": "flertar", "consequencia": "assedio"}
+    ],
+    "terminar": [
+      {"id": "aceita", "peso": "0.4 + t_orgulho * 0.6 + (1.0 - p_carinho) * 0.6", "fala": "terminar_aceita", "consequencia": "fim_caso"},
+      {"id": "chora", "peso": "0.1 + p_carinho * 1.0 + t_romantismo * 0.6", "fala": "terminar_chora", "consequencia": "fim_caso"},
+      {"id": "vinganca", "peso": "-0.6 + t_temperamento * 1.0 + p_carinho * 0.6 + (1.0 - t_etica) * 0.6", "fala": "terminar_vinganca", "consequencia": "fim_caso_vinganca"},
+      {"id": "nada_a_terminar", "se": "caso < 0.5", "peso": "2.0", "fala": "terminar_que_caso", "acao": ""}
+    ],
+    "pedir_hora_extra": [
+      {"id": "aceita", "peso": "0.3 + t_ambicao * 0.7 + p_medo * 0.6 + t_lealdade * 0.4", "fala": "hora_extra_aceita", "consequencia": "hora_extra"},
+      {"id": "aceita_pago", "peso": "0.1 + t_ambicao * 0.5 + (1.0 - satisfacao) * 0.5", "fala": "hora_extra_paga", "consequencia": "hora_extra"},
+      {"id": "recusa_filho", "se": "tem_filhos > 0.5", "peso": "0.3 + t_empatia * 0.4 + (1.0 - p_medo) * 0.5", "fala": "hora_extra_filho"},
+      {"id": "recusa", "peso": "0.1 + (1.0 - energia) * 0.8 + estresse * 0.5 + p_raiva * 0.6 - p_medo * 0.5", "fala": "hora_extra_recusa"}
+    ],
+    "pedir_cafe": [
+      {"id": "vai", "peso": "0.4 + p_medo * 0.8 + (1.0 - t_orgulho) * 0.6", "fala": "cafe_vai", "consequencia": "vai_cafe"},
+      {"id": "vai_ofendido", "peso": "0.1 + t_orgulho * 0.9 + habilidade * 0.3", "fala": "cafe_ofendido", "consequencia": "vai_cafe", "efeitos": {"simpatia": -4}},
+      {"id": "recusa", "peso": "-0.6 + t_orgulho * 1.0 + p_raiva * 0.8 - p_medo * 0.8", "fala": "cafe_recusa", "acao": ""}
+    ],
+    "folga": [
+      {"id": "agradece", "peso": "0.6 + (1.0 - energia) * 0.6 + estresse * 0.4", "fala": "folga_agradece", "consequencia": "sai_cedo"},
+      {"id": "desconfia", "peso": "0.1 + p_medo * 0.8 + t_ambicao * 0.4", "fala": "folga_desconfia", "consequencia": "sai_cedo"},
+      {"id": "prefere_ficar", "peso": "-0.2 + t_ambicao * 0.8 + t_disciplina * 0.5 + prazo * 0.5", "fala": "folga_fica", "acao": ""}
+    ],
+    "dar_bonus": [
+      {"id": "feliz", "peso": "1.0", "fala": "dinheiro_feliz"},
+      {"id": "esperava_mais", "peso": "-0.4 + t_ambicao * 1.0 + (1.0 - satisfacao) * 0.6", "fala": "dinheiro_pouco"}
+    ],
+    "dar_aumento": [
+      {"id": "feliz", "peso": "1.0 + t_empatia * 0.3", "fala": "dinheiro_feliz"},
+      {"id": "chora", "peso": "-0.2 + (1.0 - satisfacao) * 0.6 + t_romantismo * 0.3 + tem_filhos * 0.4", "fala": "dinheiro_chora"},
+      {"id": "esperava_mais", "peso": "-0.4 + t_ambicao * 1.1", "fala": "dinheiro_pouco"}
+    ],
+    "cortar_salario": [
+      {"id": "processo", "peso": "0.2 + t_etica * 0.6 + t_orgulho * 0.6", "fala": "corte_processo", "consequencia": "processo"},
+      {"id": "demissao", "peso": "-0.1 + t_orgulho * 0.8 + habilidade * 0.6", "fala": "corte_demissao", "consequencia": "pede_demissao", "fim": true},
+      {"id": "aceita_engolindo", "peso": "0.1 + p_medo * 1.0 + tem_filhos * 0.4", "fala": "corte_engole"}
+    ],
+    "promover": [
+      {"id": "radiante", "peso": "1.0", "fala": "promocao_feliz"},
+      {"id": "quer_dinheiro", "peso": "-0.2 + t_ambicao * 1.0", "fala": "promocao_e_o_salario"}
+    ],
+    "confrontar": [
+      {"id": "nao_sei", "se": "segredo < 0.5", "peso": "2.0", "fala": "confronto_nada", "acao": ""},
+      {"id": "confessa", "peso": "0.2 + t_etica * 0.8 + p_medo * 0.6 + p_confia * 0.4", "fala": "confronto_confessa", "consequencia": "confessa"},
+      {"id": "nega", "peso": "0.3 + (1.0 - t_etica) * 0.9 + t_orgulho * 0.4", "fala": "confronto_nega"},
+      {"id": "ameaca_contar", "se": "caso > 0.5", "peso": "0.4 + t_temperamento * 0.8 + (1.0 - t_etica) * 0.5", "fala": "confronto_ameaca_contar"},
+      {"id": "pede_demissao", "peso": "-0.6 + t_orgulho * 1.0", "fala": "confronto_demissao", "consequencia": "pede_demissao", "fim": true}
+    ],
+    "pedir_opiniao": [
+      {"id": "ideia", "peso": "0.2 + t_ambicao * 0.8 + habilidade * 0.6 + p_confia * 0.4", "fala": "opiniao_ideia", "consequencia": "ideia", "efeitos": {"motivacao": 8, "simpatia": 3}},
+      {"id": "reclama_salario", "se": "satisfacao < 0.45", "peso": "0.2 + (1.0 - satisfacao) * 0.9 + (1.0 - p_medo) * 0.4", "fala": "opiniao_salario"},
+      {"id": "reclama_chefe", "se": "estilo < -0.1", "peso": "-0.2 + (1.0 - p_medo) * 0.9 + t_etica * 0.4 + t_orgulho * 0.3", "fala": "opiniao_chefe", "lembra": true},
+      {"id": "reclama_colega", "se": "rival_existe > 0.5", "peso": "0.0 + t_temperamento * 0.6 + (1.0 - t_etica) * 0.3", "fala": "opiniao_colega"},
+      {"id": "puxa_saco", "peso": "-0.2 + p_medo * 0.8 + (1.0 - t_etica) * 0.5 + t_ambicao * 0.3", "fala": "opiniao_puxa_saco"},
+      {"id": "nao_sei", "peso": "0.2 + (1.0 - habilidade) * 0.5 + (1.0 - t_sociabilidade) * 0.3", "fala": "opiniao_nao_sei"}
+    ],
+    "perguntar_colega": [
+      {"id": "adora", "se": "tem_alvo > 0.5 and rel_amizade > 0.35", "peso": "0.6 + rel_amizade", "fala": "colega_adora"},
+      {"id": "neutro", "se": "tem_alvo > 0.5 and rel_amizade <= 0.35 and rel_amizade >= -0.25", "peso": "0.6", "fala": "colega_neutro"},
+      {"id": "detesta", "se": "tem_alvo > 0.5 and rel_amizade < -0.25", "peso": "0.4 - rel_amizade + t_temperamento * 0.4", "fala": "colega_detesta"},
+      {"id": "disfarca_detesta", "se": "tem_alvo > 0.5 and rel_amizade < -0.25", "peso": "0.2 + t_etica * 0.6 + p_medo * 0.4", "fala": "colega_disfarca"},
+      {"id": "fica_vermelho", "se": "tem_alvo > 0.5 and rel_atracao > 0.45", "peso": "0.8 + rel_atracao * 1.2", "fala": "colega_crush"},
+      {"id": "solta_segredo", "se": "tem_alvo > 0.5 and alvo_segredo > 0.5", "peso": "-0.4 + (1.0 - t_etica) * 0.8 + t_sociabilidade * 0.5 + p_confia * 0.3", "fala": "colega_segredo", "consequencia": "revela_fofoca"}
+    ],
+    "piada": [
+      {"id": "ri", "peso": "0.4 + humor * 0.8 + t_sociabilidade * 0.5 + simpatia * 0.3", "fala": "piada_ri", "efeitos": {"humor": 4, "simpatia": 2}},
+      {"id": "ri_amarelo", "peso": "0.2 + p_medo * 1.0", "fala": "piada_amarelo"},
+      {"id": "nao_achou_graca", "peso": "-0.1 + p_raiva * 1.0 + estresse * 0.6 + (1.0 - t_sociabilidade) * 0.4", "fala": "piada_sem_graca"},
+      {"id": "manda_outra", "peso": "-0.4 + t_sociabilidade * 0.8 + t_excessos * 0.6 + humor * 0.4", "fala": "piada_outra", "efeitos": {"humor": 5}}
+    ],
+    "despedir": [
+      {"id": "tchau", "peso": "0.6 + simpatia * 0.4", "fala": "tchau", "fim": true},
+      {"id": "tchau_alivio", "peso": "0.1 + p_medo * 0.8 + p_raiva * 0.6", "fala": "tchau_alivio", "fim": true}
+    ],
+    "aceitar": [
+      {"id": "ok", "peso": "1.0", "fala": "aceitar_generico"}
+    ],
+    "recusar": [
+      {"id": "ok", "peso": "1.0", "fala": "recusar_generico"}
+    ],
+    "explicar": [
+      {"id": "ok", "peso": "1.0", "fala": "concorda_vago"}
+    ]
+  },
+  "temas": {
+    "demissao": {
+      "_doc": "Conversa de demissão. A primeira fala sai do ato 'demitir.comeca'. Cada resposta do chefe pesa no processo trabalhista e no clima de quem fica.",
+      "explicar": [
+        {"id": "entende", "peso": "0.4 + t_empatia * 0.6 + p_confia * 0.6 + f_cortesia * 0.3", "fala": "demissao_entende", "consequencia": "demite", "efeitos": {"humor": 3}, "fim": true},
+        {"id": "nao_aceita_motivo", "peso": "0.2 + t_orgulho * 0.8 + habilidade * 0.4", "fala": "demissao_contesta"},
+        {"id": "processa", "peso": "-0.4 + t_etica * 0.4 + p_raiva * 0.9 + p_humilhado * 0.8 + queixas * 0.3", "fala": "demissao_advogado", "consequencia": "demite_processo", "fim": true}
+      ],
+      "consolar": [
+        {"id": "agradece", "peso": "0.6 + t_empatia * 0.5", "fala": "demissao_agradece", "consequencia": "demite", "fim": true},
+        {"id": "nao_quer_pena", "peso": "0.2 + t_orgulho * 1.0", "fala": "demissao_sem_pena", "consequencia": "demite", "fim": true}
+      ],
+      "elogiar": [
+        {"id": "entao_por_que", "peso": "1.0", "fala": "demissao_entao_porque"}
+      ],
+      "pedir_desculpa": [
+        {"id": "agradece", "peso": "0.6 + t_empatia * 0.6", "fala": "demissao_agradece", "consequencia": "demite", "fim": true}
+      ],
+      "recusar": [
+        {"id": "alivio", "peso": "1.0", "fala": "demissao_desistiu", "consequencia": "desiste_demissao", "efeitos": {"medo": 20, "estresse": 15, "simpatia": -8}, "tema": "", "fim": true}
+      ],
+      "aceitar": [
+        {"id": "sai_calado", "peso": "0.5 + t_orgulho * 0.4", "fala": "demissao_sai", "consequencia": "demite", "fim": true},
+        {"id": "suplica", "se": "tem_filhos > 0.5 or satisfacao > 0.5", "peso": "0.4 + tem_filhos * 0.6 + (1.0 - t_orgulho) * 0.6", "fala": "demissao_suplica"}
+      ],
+      "xingar": [
+        {"id": "explode", "peso": "0.6 + t_temperamento", "fala": "demissao_explode", "consequencia": "demite_processo", "fim": true},
+        {"id": "sai_chorando", "peso": "0.4 + (1.0 - t_orgulho)", "fala": "xingado_chora", "consequencia": "demite_processo", "fim": true}
+      ],
+      "demitir": [
+        {"id": "confirma", "peso": "1.0", "fala": "demissao_sai", "consequencia": "demite", "fim": true}
+      ],
+      "nada": [
+        {"id": "pede_motivo", "peso": "0.6 + t_orgulho * 0.4", "fala": "demissao_pede_motivo"},
+        {"id": "suplica", "peso": "0.2 + tem_filhos * 0.8 + (1.0 - t_orgulho) * 0.5", "fala": "demissao_suplica"},
+        {"id": "silencio", "peso": "0.3 + (1.0 - t_sociabilidade) * 0.6", "fala": "demissao_silencio"}
+      ]
+    },
+    "abordagem": {
+      "_doc": "Quando a pessoa vem até você com um assunto (NpcBrain.iniciativas). O tema é abordagem.<tipo>; a fala de abertura já foi dita.",
+      "nada": [
+        {"id": "repete", "peso": "1.0", "fala": "abordagem_repete"}
+      ],
+      "recusar": [
+        {"id": "aceita_nao", "peso": "0.6 + p_medo * 0.6", "fala": "abordagem_ok_nao", "consequencia": "fim_abordagem", "tema": "", "efeitos": {"satisfacao": -3}, "fim": true},
+        {"id": "insiste", "peso": "0.1 + t_orgulho * 0.6 + t_ambicao * 0.4", "fala": "abordagem_insiste"}
+      ],
+      "aceitar": [
+        {"id": "agradece", "peso": "1.0", "fala": "abordagem_agradece", "consequencia": "fim_abordagem", "tema": "", "efeitos": {"simpatia": 4}, "fim": true}
+      ],
+      "despedir": [
+        {"id": "ignorado", "peso": "1.0", "fala": "abordagem_ignorado", "consequencia": "fim_abordagem", "tema": "", "efeitos": {"simpatia": -5, "satisfacao": -3}, "fim": true}
+      ]
+    },
+    "abordagem.pedir_aumento": {
+      "aceitar": [
+        {"id": "ganhou", "peso": "1.0", "fala": "dinheiro_feliz", "acao": "aumento", "consequencia": "fim_abordagem", "tema": "", "fim": true}
+      ],
+      "dar_aumento": [
+        {"id": "ganhou", "peso": "1.0", "fala": "dinheiro_feliz", "acao": "aumento", "consequencia": "fim_abordagem", "tema": "", "fim": true}
+      ],
+      "recusar": [
+        {"id": "decepcionado", "peso": "0.6 + p_medo * 0.5", "fala": "aumento_negado", "consequencia": "fim_abordagem", "efeitos": {"satisfacao": -10, "motivacao": -8}, "tema": "", "fim": true},
+        {"id": "ameaca_sair", "peso": "-0.2 + t_ambicao * 1.0 + habilidade * 0.6 + t_orgulho * 0.3", "fala": "aumento_ameaca_sair", "consequencia": "fim_abordagem", "efeitos": {"satisfacao": -14}, "tema": "abordagem.proposta"},
+        {"id": "pede_demissao", "peso": "-1.2 + t_orgulho * 0.8 + (1.0 - satisfacao) * 1.2 + t_ambicao * 0.4", "fala": "aumento_vou_embora", "consequencia": "pede_demissao", "fim": true}
+      ],
+      "explicar": [
+        {"id": "aceita_explicacao", "peso": "0.4 + t_empatia * 0.8", "fala": "aumento_entende", "consequencia": "fim_abordagem", "efeitos": {"satisfacao": -4}, "tema": "", "fim": true},
+        {"id": "nao_cola", "peso": "0.2 + t_ambicao * 0.8", "fala": "aumento_nao_cola"}
+      ],
+      "elogiar": [
+        {"id": "elogio_nao_paga", "peso": "1.0", "fala": "aumento_elogio_nao_paga", "acao": ""}
+      ]
+    },
+    "abordagem.proposta": {
+      "aceitar": [
+        {"id": "fica", "peso": "1.0", "fala": "dinheiro_feliz", "acao": "aumento", "consequencia": "fim_abordagem", "tema": "", "fim": true}
+      ],
+      "recusar": [
+        {"id": "vai", "peso": "1.0", "fala": "aumento_vou_embora", "consequencia": "pede_demissao", "fim": true}
+      ]
+    },
+    "abordagem.pedir_folga": {
+      "aceitar": [
+        {"id": "obrigado", "peso": "1.0", "fala": "folga_agradece", "acao": "folga", "consequencia": "sai_cedo", "tema": "", "fim": true}
+      ],
+      "folga": [
+        {"id": "obrigado", "peso": "1.0", "fala": "folga_agradece", "consequencia": "sai_cedo", "tema": "", "fim": true}
+      ],
+      "recusar": [
+        {"id": "engole", "peso": "0.5 + p_medo", "fala": "folga_negada", "consequencia": "fim_abordagem", "efeitos": {"satisfacao": -8, "estresse": 8, "simpatia": -6}, "tema": "", "fim": true},
+        {"id": "vai_assim_mesmo", "se": "tem_filhos > 0.5", "peso": "0.2 + t_orgulho * 0.6 + (1.0 - p_medo) * 0.6", "fala": "folga_vai_mesmo", "consequencia": "sai_cedo", "efeitos": {"simpatia": -8}, "tema": "", "fim": true}
+      ]
+    },
+    "abordagem.reclamar_colega": {
+      "aceitar": [
+        {"id": "aliviado", "peso": "1.0", "fala": "reclamacao_aliviado", "consequencia": "fim_abordagem", "efeitos": {"simpatia": 5, "estresse": -6}, "tema": "", "fim": true}
+      ],
+      "recusar": [
+        {"id": "decepcionado", "peso": "1.0", "fala": "reclamacao_ignorada", "consequencia": "fim_abordagem", "efeitos": {"simpatia": -6, "satisfacao": -4}, "tema": "", "fim": true}
+      ],
+      "perguntar_colega": [
+        {"id": "detalha", "peso": "1.0", "fala": "colega_detesta"}
+      ]
+    },
+    "abordagem.entregar_tarefa": {
+      "elogiar": [
+        {"id": "orgulho", "peso": "1.0", "fala": "elogio_agradece", "consequencia": "fim_abordagem", "tema": "", "fim": true}
+      ],
+      "aceitar": [
+        {"id": "ok", "peso": "1.0", "fala": "tarefa_entregue_ok", "consequencia": "fim_abordagem", "tema": "", "fim": true}
+      ],
+      "agradecer": [
+        {"id": "ok", "peso": "1.0", "fala": "agradecer_de_nada", "consequencia": "fim_abordagem", "tema": "", "fim": true}
+      ],
+      "cobrar": [
+        {"id": "ofendido", "peso": "1.0", "fala": "tarefa_entregue_cobrado", "acao": "", "consequencia": "fim_abordagem", "efeitos": {"simpatia": -6, "motivacao": -5}, "tema": "", "fim": true}
+      ],
+      "recusar": [
+        {"id": "refazer", "peso": "1.0", "fala": "tarefa_refazer", "consequencia": "refazer_tarefa", "efeitos": {"motivacao": -6}, "tema": "", "fim": true}
+      ]
+    },
+    "abordagem.flertar_chefe": {
+      "aceitar": [
+        {"id": "sorri", "peso": "1.0", "fala": "flerte_corresponde", "acao": "", "consequencia": "caso", "tema": "", "fim": true}
+      ],
+      "flertar": [
+        {"id": "sorri", "peso": "1.0", "fala": "flerte_caso", "acao": "", "consequencia": "caso", "tema": "", "fim": true}
+      ],
+      "sair_junto": [
+        {"id": "marca", "peso": "1.0", "fala": "sair_aceita", "consequencia": "encontro", "tema": "", "fim": true}
+      ],
+      "recusar": [
+        {"id": "sem_graca", "peso": "1.0", "fala": "flerte_levou_fora", "acao": "", "consequencia": "levou_fora", "efeitos": {"humor": -8}, "tema": "", "fim": true}
+      ]
+    },
+    "abordagem.contar_fofoca": {
+      "aceitar": [
+        {"id": "conta", "peso": "1.0", "fala": "fofoca_conta", "consequencia": "revela_fofoca", "tema": "", "fim": true}
+      ],
+      "pedir_fofoca": [
+        {"id": "conta", "peso": "1.0", "fala": "fofoca_conta", "consequencia": "revela_fofoca", "tema": "", "fim": true}
+      ],
+      "recusar": [
+        {"id": "ok", "peso": "1.0", "fala": "abordagem_ok_nao", "consequencia": "fim_abordagem", "tema": "", "fim": true}
+      ]
+    },
+    "abordagem.pedir_ajuda": {
+      "aceitar": [
+        {"id": "aliviado", "peso": "1.0", "fala": "ajuda_aliviado", "consequencia": "ajuda", "tema": "", "fim": true}
+      ],
+      "recusar": [
+        {"id": "sozinho", "peso": "1.0", "fala": "ajuda_negada", "consequencia": "fim_abordagem", "efeitos": {"estresse": 8, "simpatia": -4}, "tema": "", "fim": true}
+      ],
+      "explicar": [
+        {"id": "aprende", "peso": "1.0", "fala": "ajuda_aliviado", "consequencia": "ajuda", "tema": "", "fim": true}
+      ]
+    },
+    "entrevista": {
+      "_doc": "Entrevista de emprego. Quem responde é um candidato (Interview). Pergunta indevida (gravidez, religião, namoro) ofende e pode virar denúncia; xingar ou flertar com candidato derruba a reputação.",
+      "cumprimentar": [
+        {"id": "nervoso", "peso": "0.3 + (1.0 - t_sociabilidade) * 0.8", "fala": "ent_oi_nervoso"},
+        {"id": "confiante", "peso": "0.3 + t_sociabilidade * 0.6 + t_orgulho * 0.4", "fala": "ent_oi_confiante"}
+      ],
+      "entrevista_apresentar": [
+        {"id": "conta", "peso": "1.0", "fala": "ent_apresenta", "consequencia": "ent_nota", "texto": "apresentacao"}
+      ],
+      "conversar": [
+        {"id": "conta", "peso": "1.0", "fala": "ent_apresenta", "consequencia": "ent_nota", "texto": "apresentacao"}
+      ],
+      "entrevista_experiencia": [
+        {"id": "honesto", "peso": "0.3 + t_etica * 1.0", "fala": "ent_experiencia_honesta", "consequencia": "ent_nota", "texto": "experiencia"},
+        {"id": "exagera", "peso": "0.1 + (1.0 - t_etica) * 0.9 + t_ambicao * 0.5", "fala": "ent_experiencia_exagera", "consequencia": "ent_exagera", "texto": "experiencia"}
+      ],
+      "entrevista_defeito": [
+        {"id": "cliche", "peso": "0.5 + (1.0 - t_etica) * 0.4", "fala": "ent_defeito_cliche", "consequencia": "ent_nota", "texto": "defeito"},
+        {"id": "sincero", "peso": "0.3 + t_etica * 0.8", "fala": "ent_defeito_sincero", "consequencia": "ent_revela_traco", "texto": "defeito"}
+      ],
+      "entrevista_qualidade": [
+        {"id": "vende", "peso": "0.4 + t_orgulho * 0.6 + t_ambicao * 0.4", "fala": "ent_qualidade", "consequencia": "ent_revela_traco", "texto": "qualidade"},
+        {"id": "humilde", "peso": "0.3 + (1.0 - t_orgulho) * 0.8", "fala": "ent_qualidade_humilde", "consequencia": "ent_revela_traco", "texto": "qualidade"}
+      ],
+      "entrevista_saida": [
+        {"id": "diplomatico", "peso": "0.4 + t_etica * 0.6", "fala": "ent_saida_diplomatica", "consequencia": "ent_nota", "texto": "saida"},
+        {"id": "fala_mal", "peso": "0.1 + t_temperamento * 0.8 + (1.0 - t_lealdade) * 0.5", "fala": "ent_saida_fala_mal", "consequencia": "ent_alerta", "texto": "saida"}
+      ],
+      "entrevista_salario": [
+        {"id": "pede", "peso": "1.0", "fala": "ent_pretensao", "consequencia": "ent_pretensao", "texto": "pretensao"}
+      ],
+      "entrevista_pressao": [
+        {"id": "tranquilo", "peso": "0.3 + t_disciplina * 0.6 + (1.0 - t_temperamento) * 0.6", "fala": "ent_pressao_ok", "consequencia": "ent_revela_traco", "texto": "pressao"},
+        {"id": "sincero", "peso": "0.2 + t_temperamento * 0.6 + t_etica * 0.4", "fala": "ent_pressao_sincero", "consequencia": "ent_revela_traco", "texto": "pressao"}
+      ],
+      "entrevista_porque": [
+        {"id": "pesquisou", "peso": "0.3 + t_disciplina * 0.8 + t_ambicao * 0.3", "fala": "ent_porque_pesquisou", "consequencia": "ent_nota", "texto": "empresa"},
+        {"id": "precisa", "peso": "0.3 + (1.0 - t_disciplina) * 0.5 + tem_filhos * 0.4", "fala": "ent_porque_precisa", "consequencia": "ent_nota", "texto": "empresa"}
+      ],
+      "entrevista_pessoal": [
+        {"id": "desconforto", "peso": "0.5 + p_medo * 0.4", "fala": "ent_pessoal_desconforto", "consequencia": "ent_ofende", "efeitos": {"simpatia": -10}},
+        {"id": "denuncia", "peso": "0.1 + t_etica * 1.0 + t_orgulho * 0.5", "fala": "ent_pessoal_denuncia", "consequencia": "ent_ofende_grave", "efeitos": {"simpatia": -25}}
+      ],
+      "entrevista_perguntas": [
+        {"id": "pergunta", "peso": "1.0", "fala": "ent_tem_pergunta", "consequencia": "ent_nota", "texto": "interesse"}
+      ],
+      "aceitar": [
+        {"id": "aceita", "se": "simpatia >= 0.35", "peso": "1.0", "fala": "ent_aceita", "consequencia": "contrata", "fim": true},
+        {"id": "declina", "se": "simpatia < 0.35", "peso": "1.0", "fala": "ent_declina", "consequencia": "candidato_recusa", "fim": true}
+      ],
+      "recusar": [
+        {"id": "educado", "peso": "0.6 + t_empatia * 0.4", "fala": "ent_dispensado", "consequencia": "dispensa", "fim": true},
+        {"id": "insiste", "peso": "0.1 + t_ambicao * 0.8 + (1.0 - t_orgulho) * 0.2", "fala": "ent_insiste"}
+      ],
+      "xingar": [
+        {"id": "vai_embora", "peso": "1.0", "fala": "ent_ofendido_sai", "consequencia": "ent_ofende_grave", "fim": true}
+      ],
+      "flertar": [
+        {"id": "constrangido", "peso": "0.6 + t_etica * 0.6", "fala": "ent_flerte", "consequencia": "ent_ofende_grave", "efeitos": {"simpatia": -30}},
+        {"id": "ignora", "peso": "0.4 + p_medo", "fala": "ent_flerte_ignora", "consequencia": "ent_ofende", "efeitos": {"simpatia": -12}}
+      ],
+      "explicito": [
+        {"id": "sai", "peso": "1.0", "fala": "ent_ofendido_sai", "consequencia": "ent_ofende_grave", "fim": true}
+      ],
+      "piada": [
+        {"id": "ri", "peso": "0.5 + t_sociabilidade", "fala": "piada_ri", "efeitos": {"simpatia": 4}},
+        {"id": "nervoso", "peso": "0.5", "fala": "piada_amarelo"}
+      ],
+      "elogiar": [
+        {"id": "agradece", "peso": "1.0", "fala": "elogio_agradece", "efeitos": {"simpatia": 6}}
+      ],
+      "nada": [
+        {"id": "pede_repetir", "peso": "0.5", "fala": "ent_pede_repetir"},
+        {"id": "responde_generico", "peso": "0.5 + t_sociabilidade * 0.4", "fala": "ent_generico", "consequencia": "ent_nota", "texto": "conversa"}
+      ]
+    },
+    "reservado": {
+      "nada": [
+        {"id": "corta_cena", "peso": "1.0", "fala": "reservado_depois", "fim": true}
+      ]
+    }
+  },
+  "papeis": {
+    "_doc": "Ganchos para quem não é funcionário: família em casa e o futuro modo em que o jogador é funcionário (o NPC é o chefe dele). Mesmo motor, outras tabelas. Variáveis de escritório valem 0 fora dele.",
+    "conjuge": {
+      "cumprimentar": [
+        {"id": "carinhoso", "peso": "0.4 + simpatia + humor * 0.5", "fala": "casa_conjuge_oi"},
+        {"id": "seco", "peso": "0.1 + p_raiva * 1.4", "fala": "casa_conjuge_seco", "lembra": true}
+      ],
+      "perguntar_estado": [
+        {"id": "conta_dia", "peso": "0.5 + simpatia", "fala": "casa_conjuge_dia"},
+        {"id": "cobra_atencao", "peso": "0.1 + p_raiva + (1.0 - simpatia) * 0.6", "fala": "casa_conjuge_cobra"}
+      ],
+      "flertar": [
+        {"id": "corresponde", "peso": "0.4 + p_carinho + humor * 0.5 - p_raiva", "fala": "casa_conjuge_flerte", "efeitos": {"humor": 6, "simpatia": 4}},
+        {"id": "agora_nao", "peso": "0.2 + estresse + p_raiva", "fala": "casa_conjuge_agora_nao"}
+      ],
+      "convidar_reservado": [
+        {"id": "mais_tarde", "peso": "0.5 + p_carinho - p_raiva", "fala": "casa_conjuge_mais_tarde", "consequencia": "cena_casal"},
+        {"id": "agora_nao", "peso": "0.2 + estresse + p_raiva", "fala": "casa_conjuge_agora_nao"}
+      ],
+      "explicito": [
+        {"id": "mais_tarde", "peso": "1.0", "fala": "casa_conjuge_mais_tarde", "consequencia": "cena_casal"}
+      ],
+      "pedir_desculpa": [
+        {"id": "perdoa", "peso": "0.4 + t_empatia", "fala": "casa_conjuge_perdoa", "consequencia": "perdoa"},
+        {"id": "magoado", "peso": "0.2 + p_raiva", "fala": "casa_conjuge_magoado"}
+      ],
+      "xingar": [
+        {"id": "briga", "peso": "0.5 + t_temperamento", "fala": "casa_conjuge_briga", "efeitos": {"humor": -20, "simpatia": -20}},
+        {"id": "chora", "peso": "0.3 + (1.0 - t_orgulho)", "fala": "casa_conjuge_chora", "efeitos": {"humor": -25, "simpatia": -15}}
+      ],
+      "nada": [
+        {"id": "hum", "peso": "1.0", "fala": "casa_conjuge_hum"}
+      ]
+    },
+    "filho": {
+      "cumprimentar": [
+        {"id": "feliz", "peso": "0.5 + simpatia", "fala": "casa_filho_oi"},
+        {"id": "na_tela", "peso": "0.3 + (1.0 - simpatia) * 0.6", "fala": "casa_filho_na_tela"}
+      ],
+      "perguntar_estado": [
+        {"id": "escola", "peso": "1.0", "fala": "casa_filho_escola"}
+      ],
+      "conversar": [
+        {"id": "conta", "peso": "0.5 + simpatia", "fala": "casa_filho_conta"},
+        {"id": "pede_brincar", "peso": "0.4 + social", "fala": "casa_filho_brincar"}
+      ],
+      "elogiar": [
+        {"id": "orgulho", "peso": "1.0", "fala": "casa_filho_orgulho", "efeitos": {"humor": 10, "simpatia": 8}}
+      ],
+      "xingar": [
+        {"id": "triste", "peso": "1.0", "fala": "casa_filho_triste", "efeitos": {"humor": -25, "simpatia": -15, "medo": 10}}
+      ],
+      "cobrar": [
+        {"id": "dever", "peso": "1.0", "fala": "casa_filho_dever"}
+      ],
+      "pedir_desculpa": [
+        {"id": "abraco", "peso": "1.0", "fala": "casa_filho_abraco", "consequencia": "perdoa"}
+      ],
+      "nada": [
+        {"id": "ue", "peso": "1.0", "fala": "casa_filho_ue"}
+      ]
+    },
+    "chefe_npc": {
+      "_doc": "Modo futuro: o jogador é funcionário e fala com um chefe NPC.",
+      "cumprimentar": [
+        {"id": "ok", "peso": "1.0", "fala": "chefenpc_oi"}
+      ],
+      "dar_aumento": [
+        {"id": "nao", "peso": "0.6 + (1.0 - t_empatia)", "fala": "chefenpc_aumento_nao"},
+        {"id": "vou_ver", "peso": "0.5 + t_empatia", "fala": "chefenpc_aumento_ver"}
+      ],
+      "folga": [
+        {"id": "pode", "peso": "0.4 + t_empatia", "fala": "chefenpc_folga_sim"},
+        {"id": "nao", "peso": "0.4 + t_disciplina", "fala": "chefenpc_folga_nao"}
+      ],
+      "pedir_desculpa": [
+        {"id": "ultima", "peso": "1.0", "fala": "chefenpc_ultima_vez"}
+      ],
+      "xingar": [
+        {"id": "rua", "peso": "1.0", "fala": "chefenpc_rua", "consequencia": "jogador_demitido", "fim": true}
+      ],
+      "nada": [
+        {"id": "ocupado", "peso": "1.0", "fala": "chefenpc_ocupado"}
+      ]
+    }
+  }
+}
