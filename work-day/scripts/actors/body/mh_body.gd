@@ -482,8 +482,8 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 			entry.tuck = waist
 		var garment := _modeled_piece(P, J, entry, fit)
 		garments[entry.slot] = garment
-		if entry.slot == "top" and fit.top.get("colarinho", false) and "gravata" not in lk.acc:
-			Tailoring.buttons(ow, garment, 0, j, J.neck, fit.top, entry.col)
+		if entry.slot == "top":
+			Tailoring.finish_top(ow, garment, j, J.neck, fit.top, lk, g)
 	ob.normals_from_tris()
 	ow.normals_from_tris()
 	var arr := ob.to_arrays()

@@ -462,6 +462,7 @@ static func _outfit(p: Dictionary, j: Dictionary, lk: Dictionary) -> Dictionary:
 	for t: Dictionary in tights + forced:
 		if t.get("parte", "") == "cima":
 			bra = true
+	lk["long_sleeves"] = float(top.get("manga", 0.0)) > 5.0
 	lk["top_mat"] = Wear.fabric(top)
 	lk["bottom_mat"] = Wear.fabric(bottom)
 	lk["top_style"] = _style(_c(p.get("cor_blusa", "#2980b9")), lk["top_mat"], p.get("estampa_blusa", "liso"))
@@ -873,19 +874,25 @@ static func accessories_on(o: MO, j: Dictionary, lk: Dictionary, g: Array, V: Pa
 		var fa: Vector3 = g[ANTEBRACO_E if s == 1 else ANTEBRACO_D]
 		var hand: Vector3 = g[MAO_E if s == 1 else MAO_D]
 		var axis := (hand - fa).normalized()
-		var wrist := fa.lerp(hand, 0.86)
+		var wrist := fa.lerp(hand, 0.90)
 		var x := axis.cross(Vector3.BACK).normalized()
 		if x.length() < 0.5:
 			x = Vector3.RIGHT
 		var basis := Basis(x, axis, x.cross(axis).normalized())
 		var bw := [[ANTEBRACO_E if s == 1 else ANTEBRACO_D, 1.0]]
-		var r := 0.0175 * H * (1.0 + 0.25 * float(j.get("fat", 0.0)))
+		var r := 0.0183 * H * (1.0 + 0.25 * float(j.get("fat", 0.0)))
+		if lk.get("long_sleeves", false):
+			r += 0.0034 * H
 		if want == "relogio":
 			_blob(o, wrist, Vector3(r * 1.06, 0.0075 * H, r * 0.86), Color(0.12, 0.1, 0.09), M_LEATHER, bw, 3, 12, basis)
 			var face := wrist - basis.x * r * 0.95 * s
 			_blob(o, face, Vector3(0.0036, 0.012, 0.011) * H, metal, M_METAL, bw, 4, 16, basis)
 			var dial := face - basis.x * 0.0026 * H * s
 			_blob(o, dial, Vector3(0.0013, 0.0096, 0.0089) * H, Color("163648"), Wear.M_RUBBER, bw, 4, 16, basis)
+			for index in 4:
+				var marker := basis * Basis(Vector3.RIGHT, index * PI * 0.5)
+				var at := dial - basis.x * 0.0012 * H * s + marker.y * 0.0076 * H
+				_box(o, at, Vector3(0.0004, 0.0009, 0.00045) * H, metal, M_METAL, bw, marker)
 			for angle: float in [-0.9, 0.76]:
 				var hand_basis := basis * Basis(Vector3.RIGHT, angle)
 				var len := (0.0036 if angle < 0 else 0.0027) * H
@@ -1006,7 +1013,12 @@ static func accessories_on(o: MO, j: Dictionary, lk: Dictionary, g: Array, V: Pa
 		for s: int in [1, -1]:
 			var ear: Vector3 = hp["ear"][s]
 			_blob(o, ear, Vector3(0.012, 0.024, 0.022) * H, black, M_LEATHER, hb, 4, 10)
-			_blob(o, ear + Vector3(0.006 * s * H, 0, 0), Vector3(0.006, 0.014, 0.013) * H, Color(0.25, 0.25, 0.27), M_METAL, hb, 3, 8)
+			var pad := ear + Vector3(0.011 * s * H, 0, 0)
+			_blob(o, pad, Vector3(0.005, 0.020, 0.018) * H, Color("475263"), M_METAL, hb, 3, 10)
+			_blob(o, pad + Vector3(0.003 * s * H, 0, 0), Vector3(0.003, 0.015, 0.014) * H, Color("263044"), Wear.M_RUBBER, hb, 3, 10)
+			var yoke := pad + Vector3(0.004 * s, 0.014, 0) * H
+			_box(o, yoke, Vector3(0.0018, 0.010, 0.004) * H, metal, M_METAL, hb)
+			_box(o, pad + Vector3(0.006 * s, -0.004, 0) * H, Vector3(0.00085, 0.0012, 0.005) * H, lk.badge_col, M_CLOTH, hb)
 		var cup: Vector3 = hp["cup"]
 		var mouth: Vector3 = hp["mouth"]
 		var mid2 := cup.lerp(mouth, 0.5) + Vector3(0.012 * H, -0.004 * H, 0)

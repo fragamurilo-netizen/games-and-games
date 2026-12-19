@@ -10,14 +10,20 @@ const Wear = preload("res://scripts/actors/body/wear.gd")
 static func shirt(o: MO, start: int, j: Dictionary, neck: Vector3, piece: Dictionary, style: Dictionary, tie: bool) -> void:
 	if not piece.get("colarinho", false):
 		return
+	_collar(o, o, start, j, neck, piece, style)
+	if not tie:
+		buttons(o, o, start, j, neck, piece, style.col)
+
+
+static func _collar(o: MO, garment: MO, start: int, j: Dictionary, neck: Vector3, piece: Dictionary, style: Dictionary) -> void:
 	var h := float(j["H"])
 	var polo := str(piece.get("gola", "")) == "polo"
 	var col: Color = style["col"]
 	var mat: int = style["mat"]
 	var front := PackedInt32Array()
-	for i in range(start, o.verts.size()):
-		var p := o.verts[i]
-		if absf(p.x) < h * 0.06 and p.z > neck.z and o.norms[i].z > 0.15:
+	for i in range(start, garment.verts.size()):
+		var p := garment.verts[i]
+		if absf(p.x) < h * 0.06 and p.z > neck.z and garment.norms[i].z > 0.15:
 			front.append(i)
 	# A dobra acompanha o pescoço. As pontas assentam no tecido à frente do peito.
 	var radius := clampf(float(j["sh_x"]) * 0.38, h * 0.034, h * 0.047)
@@ -26,16 +32,16 @@ static func shirt(o: MO, start: int, j: Dictionary, neck: Vector3, piece: Dictio
 		var angle := lerpf(0.24, TAU - 0.24, k / 36.0)
 		var outward := Vector3(sin(angle), 0, cos(angle))
 		var f := smoothstep(0.0, 1.0, outward.z)
-		var y := neck.y + h * (0.023 - f * 0.032)
+		var y := neck.y + h * ((0.008 - f * 0.019) if polo else (0.023 - f * 0.032))
 		var fold := Vector3(0, y, neck.z) + outward * radius
 		var tip := fold + outward * h * (0.009 + 0.009 * f)
 		tip.y -= h * (0.023 + f * (0.012 if polo else 0.023))
 		tip.x += signf(outward.x) * f * h * 0.016
 		if f > 0.1:
-			var chest := HumanBuilder._front_at(o.verts, front, tip.y, tip.x, h)
+			var chest := HumanBuilder._front_at(garment.verts, front, tip.y, tip.x, h)
 			if chest.is_finite():
 				tip.z = lerpf(tip.z, chest.z + 0.004 * h, smoothstep(0.1, 0.7, f))
-			var throat := HumanBuilder._front_at(o.verts, front, y - 0.012 * h, fold.x, h)
+			var throat := HumanBuilder._front_at(garment.verts, front, y - 0.012 * h, fold.x, h)
 			if throat.is_finite():
 				fold.z = lerpf(fold.z, throat.z + 0.003 * h, f)
 		var bw := [[Bn.PEITO, 0.65], [Bn.PESCOCO, 0.35]]
@@ -44,8 +50,89 @@ static func shirt(o: MO, start: int, j: Dictionary, neck: Vector3, piece: Dictio
 		rows[1].append(o.add(fold, outward + Vector3.UP, col.lightened(0.05), mat, Vector2(u, 0), bw))
 		rows[2].append(o.add(tip, outward + Vector3.UP * 0.38, col, mat, Vector2(u, 0.05), [[Bn.PEITO, 1.0]]))
 	o.grid(rows, false, false)
-	if not tie:
-		buttons(o, o, start, j, neck, piece, col)
+
+
+## Acabamento da malha vestida. Coordenadas em repouso mantêm costuras e
+## pespontos presos à peça mesmo no cotovelo e na dobra da cintura.
+static func finish_top(o: MO, top: MO, j: Dictionary, neck: Vector3, piece: Dictionary, lk: Dictionary, joints: Array) -> void:
+	var h := float(j.H)
+	var style: Dictionary = lk.top_style
+	var polo := str(piece.gola) == "polo"
+	var formal := str(piece.gola) in ["camisa", "v"]
+	var jacket := str(piece.tecido) == "moletom"
+	var long_sleeves := float(piece.manga) > 5.0
+	var kind := 5 if jacket else (4 if str(piece.gola) == "v" else (3 if formal else (2 if polo else 1)))
+	var has_pocket := str(piece.gola) == "camisa" or polo
+	var cuff := float(j.shoulder)
+	var hem := INF
+	# O corte da manga curta pode ocorrer entre vértices. A distância
+	# guardada pelo gerador também dá a altura exata do corte.
+	for i in top.verts.size():
+		var b := top.bones[i * 4]
+		var y := top.verts[i].y
+		if b in [Bn.BRACO_E, Bn.ANTEBRACO_E, Bn.MAO_E, Bn.BRACO_D, Bn.ANTEBRACO_D, Bn.MAO_D]:
+			cuff = minf(cuff, maxf(y, y - top.uvs[i].y - 1.0))
+		else:
+			hem = minf(hem, y)
+	var phase := float(lk.badge_code % 23) * 0.27
+	var width := float(j.sh_x)
+	for i in top.verts.size():
+		var b := top.bones[i * 4]
+		var pt := top.verts[i]
+		var sleeve := b in [Bn.BRACO_E, Bn.ANTEBRACO_E, Bn.MAO_E, Bn.BRACO_D, Bn.ANTEBRACO_D, Bn.MAO_D]
+		var edge := (pt.y - (cuff if sleeve else hem)) / h
+		var drape := Vector3.ZERO
+		if sleeve:
+			var arm := Bn.BRACO_E if pt.x > 0 else Bn.BRACO_D
+			var axis: Vector3 = joints[arm + 1] if long_sleeves else joints[arm]
+			var end: Vector3 = joints[arm + 2] if long_sleeves else joints[arm + 1]
+			var outward := pt - axis.lerp(end, clampf(inverse_lerp(axis.y, end.y, pt.y), 0.0, 1.0))
+			outward.y = 0.0
+			outward = outward.normalized()
+			# Manga pregueada antes do punho e pequena dobra na bainha.
+			var length := 0.031 if long_sleeves else 0.013
+			var tuck := smoothstep(length - 0.005, length, edge) * (1.0 - smoothstep(length, length + 0.012, edge))
+			var turn := 1.0 - smoothstep(length - 0.004, length + 0.002, edge)
+			var pleat := sin(phase + pt.z * 47.0 + edge * 178.0) * smoothstep(length, length + 0.012, edge) * (1.0 - smoothstep(0.07, 0.115, edge))
+			# As duas faces de um punho dobrado já se sobrepõem. Mantemos
+			# a espessura também em corpos de braço estreito.
+			drape += outward * h * (0.0015 * turn + 0.0014 * tuck + 0.0008 * pleat)
+		else:
+			# A folga concentra-se nas laterais e dobra sobre o cós, sem
+			# deslocar o centro da peça onde ficam gravata e crachá.
+			var side := smoothstep(width * 0.20, width * 0.73, absf(pt.x))
+			var band := (pt.y - float(j.waist)) / h
+			var fall := smoothstep(-0.04, 0.018, band) * (1.0 - smoothstep(0.04, 0.17, band))
+			var fold := sin(band * 113.0 + absf(pt.x) * 25.0 + phase) * 0.0023
+			var ease := float(piece.caimento) * (0.011 + 0.003 * sin(phase))
+			drape = Vector3(pt.x, 0, pt.z).normalized() * h * side * fall * (fold + ease)
+		top.verts[i] = pt + drape
+		top.smooth[i] = 1
+		# Tipo, bainha e largura do peito controlam o acabamento no shader.
+		top.set_custom(i, Color(pt.x / width, (neck.y - pt.y) / h, pt.z / h, edge),
+			Color(float(kind), float(sleeve), float(long_sleeves), float(has_pocket)))
+	top.normals_from_tris()
+	if polo:
+		_collar(o, top, 0, j, neck, piece, style)
+	if (formal or polo) and "gravata" not in lk.acc:
+		buttons(o, top, 0, j, neck, piece, style.col)
+	if jacket:
+		var col: Color = style.col
+		# Costura da lapela e botões da peça com bolsos frontais.
+		buttons(o, top, 0, j, neck, {"botoes": 4, "inicio": 0.132}, col.darkened(0.6))
+	if long_sleeves and formal:
+		for s: int in [-1, 1]:
+			var side := Bn.ANTEBRACO_E if s > 0 else Bn.ANTEBRACO_D
+			var outer := Vector3.ZERO
+			for i in top.verts.size():
+				var pt := top.verts[i]
+				if top.bones[i * 4] != side or absf(pt.y - cuff - 0.017 * h) > 0.018 * h:
+					continue
+				if s * pt.x > s * outer.x:
+					outer = pt
+			if outer != Vector3.ZERO:
+				var pos := Vector3(outer.x, cuff + 0.017 * h, outer.z)
+				HumanBuilder._blob(o, pos, Vector3(0.0018, 0.0036, 0.0036) * h, lk.metal_col, Wear.M_METAL, [[side, 1.0]], 3, 8)
 
 
 ## Mede a borda superior da peça em doze direções. Inclui o lado mais
@@ -74,17 +161,22 @@ static func buttons(o: MO, shirt_mesh: MO, start: int, j: Dictionary, neck: Vect
 		var p := shirt_mesh.verts[i]
 		if absf(p.x) < h * 0.06 and p.z > neck.z and shirt_mesh.norms[i].z > 0.15:
 			front.append(i)
-	var count := int(piece.get("botoes", 0))
+	var count := int(piece.get("botoes", 5))
 	var waist := float(j["waist"])
 	var last := neck.y - 0.095 * h if polo else waist + 0.016 * h
 	for b in count:
-		var y := lerpf(neck.y - h * 0.051, last, float(b) / maxi(1, count - 1))
+		var y := lerpf(neck.y - h * float(piece.get("inicio", 0.076 if not polo else 0.05)), last, float(b) / maxi(1, count - 1))
 		var point := HumanBuilder._front_at(shirt_mesh.verts, front, y, 0, h)
 		if not point.is_finite():
 			continue
 		var blend := smoothstep(waist, float(j["chest"]), y)
 		var bw := [[Bn.COLUNA, 1.0 - blend], [Bn.PEITO, blend]]
-		HumanBuilder._blob(o, Vector3(0, y, point.z + h * 0.001), h * Vector3(0.0035, 0.0035, 0.0014), col.lerp(Color.IVORY, 0.68), Wear.M_RUBBER, bw, 3, 8)
+		var button := Vector3(0, y, point.z + h * 0.001)
+		var rim := col.lerp(Color.IVORY, 0.18 if piece.has("inicio") else 0.61)
+		HumanBuilder._blob(o, button, h * Vector3(0.0035, 0.0035, 0.0014), rim, Wear.M_RUBBER, bw, 3, 8)
+		for side: int in [-1, 1]:
+			HumanBuilder._box(o, button + h * Vector3(0.0009 * side, 0, 0.00134),
+				h * Vector3(0.00042, 0.00048, 0.00013), col.darkened(0.56), Wear.M_CLOTH, bw)
 
 
 ## O couro segue a própria calça no shader, sem atravessá-la ao sentar.

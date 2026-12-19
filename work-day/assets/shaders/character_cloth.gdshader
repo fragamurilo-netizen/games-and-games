@@ -18,10 +18,58 @@ varying flat int fabric;
 
 varying vec2 tuv;
 varying float sleeve_edge;
+// Coordenadas da peça em repouso. Para calça e sapato CUSTOM1.x é zero.
+varying vec4 panel;
+varying vec4 trim;
+
 void vertex() {
 	tuv = UV2;
 	sleeve_edge = UV.y + 1.0;
 	fabric = int(UV.x + 0.5);
+	panel = CUSTOM0;
+	trim = CUSTOM1;
+}
+
+// Linha fina com perda gradual de contraste quando fica menor que um pixel.
+float seam(float distance_to_line, float size, float pixel) {
+	return (1.0 - smoothstep(max(0.0, size - pixel), size + pixel, abs(distance_to_line))) * min(1.0, size * 1.9 / pixel);
+}
+
+float tailoring(vec4 coord, vec4 model, vec3 aa) {
+	float x = coord.x;
+	float y = coord.y;
+	float edge = coord.w;
+	float width = mix(0.012, 0.031, model.z * model.y);
+	float band = 1.0 - smoothstep(width - aa.z, width + aa.z, edge);
+	float result = 1.0 - band * mix(0.06, 0.17, model.y);
+	result -= 0.26 * seam(edge - width, 0.0009, aa.z);
+	result += 0.14 * seam(edge - width + 0.0027, 0.00065, aa.z);
+	float front = smoothstep(0.006, 0.030, coord.z) * (1.0 - model.y);
+	if (model.x > 1.5 && front > 0.0) {
+		float placket = smoothstep(0.032, 0.07, y);
+		if (model.x < 2.5) {
+			placket *= 1.0 - smoothstep(0.106, 0.11, y);
+		}
+		float d = abs(x) - (model.x > 4.5 ? 0.113 : 0.072);
+		result -= front * placket * (0.09 * (1.0 - smoothstep(-aa.x, aa.x, d)) + 0.26 * seam(d, 0.008, aa.x));
+		result += front * placket * 0.19 * seam(d + 0.018, 0.007, aa.x);
+		if (model.w > 0.5) {
+			// Bolso esquerdo com cantos chanfrados e bainha de duas costuras.
+			vec2 q = abs(vec2((x - 0.48) * 0.101, y - 0.139));
+			float pocket = max(max(q.x - 0.028, q.y - 0.032), q.x + max(y - 0.139, 0.0) - 0.052);
+			float pixel = max(aa.x * 0.101, aa.y);
+			float mask = 1.0 - smoothstep(-pixel, pixel, pocket);
+			float lip = mask * (1.0 - smoothstep(0.114, 0.119, y));
+			result += front * (0.065 * mask - 0.31 * seam(pocket, 0.0013, pixel)
+				- 0.12 * mask * seam(pocket + 0.0032, 0.0007, pixel)
+				- 0.26 * mask * seam(y - 0.116, 0.0011, pixel) + 0.17 * lip);
+		}
+	}
+	if (model.x < 1.5) {
+		float neck = length(vec2(x * 0.093, (y + 0.006) * 1.48));
+		result -= front * (0.21 * (1.0 - smoothstep(0.057, 0.062, neck)) + 0.19 * seam(neck - 0.061, 0.001, aa.y));
+	}
+	return result;
 }
 
 void fragment() {
@@ -31,6 +79,7 @@ void fragment() {
 	vec3 py = dFdy(VERTEX);
 	vec4 t = texture(tex, tuv);
 	float aa = max(0.0005, fwidth(sleeve_edge));
+	vec3 stitch_pixel = max(fwidth(panel.xyw) * 0.65, vec3(0.00012));
 	if (t.a < 0.4 || sleeve_edge < 0.0) {
 		discard;
 	}
@@ -54,6 +103,9 @@ void fragment() {
 	float hem = 1.0 - smoothstep(0.012 - aa, 0.012 + aa, sleeve_edge);
 	float stitch = (1.0 - smoothstep(0.0005, 0.0015 + aa, abs(sleeve_edge - 0.01))) * (1.0 - smoothstep(0.001, 0.006, aa));
 	ALBEDO = c * mix(1.0, ao, 0.25) * (1.0 - 0.09 * hem - 0.2 * stitch);
+	if (trim.x > 0.5) {
+		ALBEDO *= tailoring(panel, trim, stitch_pixel);
+	}
 	AO = ao;
 	AO_LIGHT_AFFECT = 0.6;
 	if (!FRONT_FACING) {
