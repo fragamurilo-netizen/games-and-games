@@ -15,9 +15,11 @@ var layout: OfficeLayout
 var ctx: Dictionary = {}
 var lights: Array[Light3D] = []
 var sun: DirectionalLight3D
+var _bounce: DirectionalLight3D
 var env: Environment
 var reflection: ReflectionProbe
 var _panels: Array[SpotLight3D] = []
+var _window_lights: Array[SpotLight3D] = []
 var _diffuser: ShaderMaterial
 var _ceiling_lamps: MeshInstance3D
 var _pendants: MeshInstance3D
@@ -85,6 +87,7 @@ func build(l: OfficeLayout, context: Dictionary) -> void:
 	Decor.build(self)
 	_measure_rooms()
 	_room_lights()
+	_window_fill()
 	_ceiling()
 	_ceiling_details()
 	_environment()
@@ -110,6 +113,11 @@ func _mi(mesh: ArrayMesh, name_: String, cut := false) -> MeshInstance3D:
 # ------------------------------------------------------------------ pisos
 
 func _floors() -> void:
+	var contacts := preload("res://scripts/office/floor_occlusion.gd").new()
+	contacts.name = "Contato"
+	add_child(contacts)
+	var occlusion := contacts.bake(layout)
+	var finishes := {}
 	var mb := MeshBatch.new()
 	for z in layout.D:
 		var x := 0
@@ -119,7 +127,13 @@ func _floors() -> void:
 			while x1 + 1 < layout.W and layout.room_at_cell(x1 + 1, z) == r:
 				x1 += 1
 			var room: Dictionary = layout.rooms.get(r, {})
-			var mat := Mats.surface(room.get("piso", "carpete_escritorio"))
+			var floor_id: String = room.get("piso", "carpete_escritorio")
+			if not finishes.has(floor_id):
+				var material: ShaderMaterial = Mats.surface(floor_id).duplicate()
+				material.set_shader_parameter("floor_contact", occlusion)
+				material.set_shader_parameter("floor_span", Vector2(layout.W, layout.D))
+				finishes[floor_id] = material
+			var mat: ShaderMaterial = finishes[floor_id]
 			var w := float(x1 - x + 1)
 			mb.box(Transform3D(Basis.IDENTITY, Vector3(x + w * 0.5, -0.03, z + 0.5)), Vector3(w, 0.06, 1.0), mat, Color.WHITE, true)
 			x = x1 + 1
@@ -149,11 +163,11 @@ func _walls() -> void:
 	var mb := MeshBatch.new()
 	var glass_mb := MeshBatch.new()
 	var h := layout.height
-	var frame := Mats.surface("aluminio", 1)
+	var frame := Mats.surface("metal_grafite", 1)
 	var dark_frame := Mats.surface("metal_preto", 1)
 	var rodape := Mats.surface("rodape", 1)
-	var glass := Mats.glass(Color(0.62, 0.74, 0.8), 0.22)
-	var facade_glass := Mats.glass(Color(0.45, 0.6, 0.68), 0.3)
+	var glass := Mats.glass(Color(0.58, 0.76, 0.81), 0.13)
+	var facade_glass := Mats.glass(Color(0.57, 0.74, 0.82), 0.16)
 	for w: Dictionary in layout.walls:
 		var a: Vector2 = w["a"]
 		var b: Vector2 = w["b"]
@@ -228,7 +242,7 @@ func _glass_wall(mb: MeshBatch, gmb: MeshBatch, a: Vector2, b: Vector2, h: float
 		var t := -length * 0.5 + length * k / n
 		mb.box(Transform3D(Basis.IDENTITY, c3 + along * t + Vector3(0, h * 0.5, 0)), along * 0.045 + across * 0.07 + Vector3(0, h, 0), frame)
 	# faixa jateada na altura dos olhos (norma de segurança em vidro)
-	gmb.box(Transform3D(Basis.IDENTITY, c3 + Vector3(0, 1.4, 0)), along * length + across * 0.026 + Vector3(0, 0.12, 0), Mats.glass(Color(0.92, 0.94, 0.95), 0.75))
+	gmb.box(Transform3D(Basis.IDENTITY, c3 + Vector3(0, 1.4, 0)), along * length + across * 0.026 + Vector3(0, 0.075, 0), Mats.glass(Color(0.92, 0.94, 0.95), 0.48))
 
 
 func _facade(mb: MeshBatch, gmb: MeshBatch, a: Vector2, b: Vector2, h: float, left: String, right: String, glass: Material, frame: Material) -> void:
@@ -395,6 +409,29 @@ func set_desk_owner(desk: String, owner_data: Dictionary) -> void:
 	_personal_mesh.mesh = _personal_batch()
 
 
+## Revestimento acústico com lâminas de madeira sobre fundo de feltro,
+## arremate metálico e friso de luz no lado de circulação.
+func _column_finish(batch: MeshBatch, xf: Transform3D) -> void:
+	var h := layout.height
+	var timber := Mats.surface("ripado_madeira")
+	var frame := Mats.surface("metal_grafite")
+	var felt := Mats.surface("tecido_cadeira")
+	var glow := Mats.emissive(Color("ffcf90"), 1.35)
+	# A tampa passa 3 mm acima da coluna para evitar faces coincidentes na vista aérea.
+	for y: float in [0.07, h - 0.067]:
+		batch.box(xf.translated_local(Vector3(0, y, 0)), Vector3(0.569, 0.14, 0.569), frame)
+	for side in 4:
+		var face := xf.rotated_local(Vector3.UP, side * PI * 0.5)
+		batch.box(face.translated_local(Vector3(0, h * 0.5, 0.257)), Vector3(0.538, h - 0.28, 0.014), felt)
+		for i in 8:
+			var x := (i - 3.5) * 0.067
+			var offset := Vector3(x, h * 0.5, 0.272)
+			var color := Color.WHITE * (0.86 + (i % 3) * 0.07)
+			batch.box(face.translated_local(offset), Vector3(0.046, h - 0.31, 0.026), timber, color)
+		if side % 2 == 0:
+			batch.box(face.translated_local(Vector3(0, h * 0.5, 0.268)), Vector3(0.012, h - 0.39, 0.006), glow)
+
+
 func _furniture() -> void:
 	var mb := FurnitureBatch.new()
 	var overhead := MeshBatch.new()
@@ -406,6 +443,8 @@ func _furniture() -> void:
 		ctx["furniture_index"] = i
 		var f: Dictionary = layout.furniture[i]
 		Furniture.build(overhead if f.recipe == "luminaria_pendente" else mb, f, ctx)
+		if f.recipe == "coluna":
+			_column_finish(mb, f.xf)
 	if not overhead.is_empty():
 		_pendants = _mi(overhead.commit(), "Pendentes")
 	ctx.erase("stations")
@@ -479,18 +518,18 @@ func _room_lights() -> void:
 				l.rotation.x = -PI * 0.5
 				l.position = p
 				l.light_color = col
-				l.light_energy = 0.78
+				l.light_energy = 1.7
 				l.spot_range = step * 1.35
 				l.spot_attenuation = 1.12
 				l.spot_angle = 74.0
-				l.spot_angle_attenuation = 0.55
-				l.light_size = 0.18
+				l.spot_angle_attenuation = 0.8
+				l.light_size = 0.42
 				l.light_volumetric_fog_energy = 0.15
 				l.shadow_enabled = false
 				l.shadow_bias = 0.045
 				l.shadow_normal_bias = 0.65
-				l.shadow_opacity = 0.66
-				l.light_specular = 0.25
+				l.shadow_opacity = 0.78
+				l.light_specular = 0.16
 				add_child(l)
 				lights.append(l)
 				_panels.append(l)
@@ -501,6 +540,41 @@ func _room_lights() -> void:
 				panels.box(Transform3D(Basis.IDENTITY, panel_p - Vector3(0, 0.035, 0)), Vector3(1.12, 0.012, 0.52), _diffuser)
 	_ceiling_lamps = _mi(panels.commit(), "PaineisDeLuz", true)
 	_ceiling_lamps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## A luz difusa do céu entra pelas fachadas mesmo quando o sol já está do outro
+## lado do prédio. Cones largos, só na primeira faixa de mesas, sem atlas extra.
+func _window_fill() -> void:
+	for wall: Dictionary in layout.walls:
+		if wall.kind != "fachada":
+			continue
+		var a: Vector2 = wall.a
+		var b: Vector2 = wall.b
+		var inward := Vector3.ZERO
+		var mid := a.lerp(b, 0.5)
+		if is_zero_approx(mid.x):
+			inward = Vector3.RIGHT
+		elif is_equal_approx(mid.x, layout.W):
+			inward = Vector3.LEFT
+		elif is_zero_approx(mid.y):
+			inward = Vector3.BACK
+		else:
+			inward = Vector3.FORWARD
+		var count := maxi(1, roundi(a.distance_to(b) / 6.0))
+		for i in count:
+			var at := a.lerp(b, (i + 0.5) / count)
+			var light := SpotLight3D.new()
+			light.position = Vector3(at.x, layout.height * 0.74, at.y) - inward * 1.3
+			light.basis = Basis.looking_at(inward + Vector3.DOWN * 0.32)
+			light.spot_range = 8.5
+			light.spot_attenuation = 0.84
+			light.spot_angle = 70.0
+			light.spot_angle_attenuation = 0.84
+			light.light_specular = 0.0
+			light.light_volumetric_fog_energy = 0.0
+			light.shadow_enabled = false
+			_window_lights.append(light)
+			add_child(light)
 
 
 ## Forro modular de uma face. Visível de baixo nas câmeras internas.
@@ -522,6 +596,11 @@ func _ceiling() -> void:
 			var h := y - 0.004
 			ceiling.quad(Vector3(x0, h, z0), Vector3(x1, h, z0), Vector3(x1, h, z1), Vector3(x0, h, z1), Vector3.DOWN, panel)
 	_mi(ceiling.commit(), "Forro").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# A laje permanece no mapa de sombra em todos os modos de câmera, inclusive
+	# ao remover o forro para a vista da gestão. Só dois triângulos por face.
+	var slab := MeshBatch.new()
+	slab.box_at(Vector3(w * 0.5, y + 0.1, d * 0.5), Vector3(w, 0.2, d), StandardMaterial3D.new())
+	_mi(slab.commit(), "LajeSuperior").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
 
 ## Teto de escritório de verdade: sprinklers numa grade de 3 m, detector de fumaça por sala e
@@ -595,12 +674,20 @@ func _environment() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun.directional_shadow_max_distance = clampf(maxf(layout.W, layout.D) * 1.6, 40.0, 70.0)
-	sun.shadow_normal_bias = 0.5
-	sun.shadow_bias = 0.03
-	sun.shadow_blur = 1.5
-	sun.light_angular_distance = 0.6     # penumbra: sombra nítida perto do objeto e macia longe
+	sun.shadow_normal_bias = 0.32
+	sun.shadow_bias = 0.018
+	sun.shadow_blur = 1.15
+	sun.light_angular_distance = 1.1     # penumbra: sombra nítida perto do objeto e macia longe
 	sun.light_volumetric_fog_energy = 1.4
 	add_child(sun)
+	# Rebatimento largo na face oposta à janela. Sem um segundo mapa de sombra.
+	_bounce = DirectionalLight3D.new()
+	_bounce.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	_bounce.light_specular = 0.08
+	_bounce.light_volumetric_fog_energy = 0.0
+	_bounce.shadow_enabled = false
+	_bounce.rotation_degrees = Vector3(-22, -31, 0)
+	add_child(_bounce)
 	env = Environment.new()
 	var sky := Sky.new()
 	sky_mat = ProceduralSkyMaterial.new()
@@ -613,33 +700,38 @@ func _environment() -> void:
 	sky.sky_material = sky_mat
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_sky_contribution = 0.34
+	env.ambient_light_color = Color("dce6f2")
 	env.ambient_light_energy = 0.55
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	# AgX: realces suaves e cores que não estouram (luz de janela, monitores, luminárias)
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.08
+	env.tonemap_exposure = 1.24
 	env.tonemap_white = 6.0
 	env.ssao_enabled = true
-	env.ssao_radius = 0.65
-	env.ssao_intensity = 1.35
-	env.ssao_detail = 0.6
-	env.ssao_light_affect = 0.15
+	env.ssao_radius = 0.57
+	env.ssao_intensity = 3.1
+	env.ssao_power = 1.65
+	env.ssao_sharpness = 0.91
+	env.ssao_detail = 0.84
+	env.ssao_light_affect = 0.54
 	env.ssil_enabled = true
-	env.ssil_radius = 4.0
-	env.ssil_intensity = 0.9
+	env.ssil_radius = 2.1
+	env.ssil_intensity = 1.04
 	env.ssr_enabled = false
 	env.ssr_max_steps = 48
 	env.ssr_fade_in = 0.2
 	env.ssr_fade_out = 2.5
 	env.ssr_depth_tolerance = 0.25
 	env.glow_enabled = true
-	env.glow_intensity = 0.25
-	env.glow_bloom = 0.04
-	env.glow_hdr_threshold = 1.1
+	env.glow_intensity = 0.24
+	env.glow_bloom = 0.015
+	env.glow_hdr_threshold = 1.45
+	env.glow_hdr_luminance_cap = 2.6
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.72, 0.78, 0.85)
-	env.fog_density = 0.0016
+	env.fog_density = 0.00095
 	env.fog_aerial_perspective = 0.6
 	env.volumetric_fog_density = 0.0045
 	env.volumetric_fog_albedo = Color(0.95, 0.93, 0.9)
@@ -648,8 +740,8 @@ func _environment() -> void:
 	env.volumetric_fog_ambient_inject = 0.1
 	env.volumetric_fog_sky_affect = 0.0
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.04
-	env.adjustment_contrast = 1.04
+	env.adjustment_saturation = 1.06
+	env.adjustment_contrast = 1.065
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -676,6 +768,8 @@ func apply_quality(q: Dictionary) -> void:
 		_furniture_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if exact else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if _personal_mesh:
 			_personal_mesh.cast_shadow = _furniture_mesh.cast_shadow
+	for light in _window_lights:
+		light.visible = bool(q.get("luz_janelas", true))
 	env.glow_enabled = bool(q.get("glow", true))
 	env.volumetric_fog_enabled = bool(q.get("volumetrico", false))
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if int(q.get("sombra", 4096)) >= 4096 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
@@ -744,21 +838,26 @@ func set_daylight(t: float) -> void:
 	if d.is_empty():
 		return
 	var day := clampf(sin((t - 6.0) / 12.0 * PI), 0.0, 1.0)
-	sun.light_energy = float(d["sol"])
+	sun.light_energy = float(d["sol"]) * 2.1
 	sun.visible = float(d["sol"]) > 0.01
-	sun.light_color = d["sol_cor"]
+	sun.light_color = (d["sol_cor"] as Color).lerp(Color("ffdaab"), 0.47 * day)
 	# o sol nasce a leste e se põe a oeste; baixo de manhã e no fim da tarde (sombra comprida)
-	sun.rotation_degrees = Vector3(-6.0 - 52.0 * day, -95.0 + (t - 6.0) * 15.0, 0)
+	sun.rotation_degrees = Vector3(-5.0 - 13.0 * day, -104.0 + 208.0 * smoothstep(9.25, 15.6, t), 0)
+	_bounce.light_color = (d["luminaria_cor"] as Color).lerp(Color("fff0d3"), 0.32)
+	_bounce.light_energy = 0.13 + 0.26 * day
+	for light in _window_lights:
+		light.light_color = (d["ceu_horizonte"] as Color).lerp(Color("b0d7ff"), 0.55)
+		light.light_energy = 1.85 * float(d["ceu"])
 	if sky_mat != null:
 		sky_mat.sky_top_color = d["ceu_topo"]
 		sky_mat.sky_horizon_color = d["ceu_horizonte"]
 		sky_mat.ground_horizon_color = (d["ceu_horizonte"] as Color).darkened(0.25)
-		sky_mat.sun_angle_max = lerpf(30.0, 12.0, day)
-	env.ambient_light_energy = float(d["ambiente"])
+		sky_mat.sun_angle_max = lerpf(12.0, 5.0, day)
+	env.ambient_light_energy = float(d["ambiente"]) * 0.92
 	env.background_energy_multiplier = float(d["ceu"])
 	env.fog_light_color = (d["ceu_horizonte"] as Color).lerp(Color(0.72, 0.78, 0.85), 0.5)
-	_lamp_k = float(d["luminaria"])
-	_lamp_col = d["luminaria_cor"]
+	_lamp_k = float(d["luminaria"]) * lerpf(0.57, 1.0, day)
+	_lamp_col = (d["luminaria_cor"] as Color).lerp(Color("ffdfba"), 0.42)
 	_update_diffuser()
 	for l in lights:
 		if l.has_meta("base_e"):

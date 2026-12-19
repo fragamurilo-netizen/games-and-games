@@ -48,6 +48,8 @@ static func apply(vp: Viewport, builder: Node = null, q: Dictionary = {}) -> voi
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if scale >= 0.999 else Viewport.SCALING_3D_MODE_FSR
 	var aa := str(q.get("aa", "taa"))
 	vp.use_taa = aa == "taa" or aa == "msaa4_taa"
+	# Recupera contraste da trama distante após a filtragem temporal.
+	vp.texture_mipmap_bias = -0.32 if vp.use_taa else 0.0
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if aa == "fxaa" else Viewport.SCREEN_SPACE_AA_DISABLED
 	vp.msaa_3d = Viewport.MSAA_4X if aa.begins_with("msaa4") else (Viewport.MSAA_2X if aa == "msaa2" else Viewport.MSAA_DISABLED)
 	vp.mesh_lod_threshold = 1.0 / maxf(float(q.get("lod_bias", 1.0)), 0.1)

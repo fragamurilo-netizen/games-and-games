@@ -26,6 +26,8 @@ uniform sampler2D map_nor_gl : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D map_arm : filter_linear_mipmap_anisotropic, repeat_enable;
 // Largura em metros, média linear do albedo, participação da cor e força da normal.
 uniform vec4 map_params = vec4(0.0);
+uniform sampler2D floor_contact : hint_default_white, filter_linear_mipmap, repeat_disable;
+uniform vec2 floor_span = vec2(0.0);
 uniform float rough = 0.85;
 uniform float metal = 0.0;
 uniform float bump = 1.0;
@@ -524,6 +526,16 @@ void fragment() {
 	float metal_finish = metal;
 	if (map_params.x > 0.0) {
 		vec2 tex_uv = uv / map_params.x;
+		// Placas comerciais assentadas em quartos de volta. Cada placa tem
+		// orientação de trama própria, mantendo a densidade em metros.
+		bool rotate_pile = false;
+		if (pattern == 23) {
+			vec2 cell = floor(uv / scale);
+			rotate_pile = mod(cell.x + cell.y, 2.0) > 0.5;
+			tex_uv = (rotate_pile ? vec2(-uv.y, uv.x) : uv) / (map_params.x * 2.15);
+			tex_uv += hash22(cell);
+			albedo *= mix(0.87, 1.12, hash12(cell + 4.2));
+		}
 		vec3 dye = texture(map_diff, tex_uv).rgb;
 		vec3 arm = texture(map_arm, tex_uv).rgb;
 		vec3 detail = texture(map_nor_gl, tex_uv).rgb * 2.0 - 1.0;
@@ -536,6 +548,9 @@ void fragment() {
 			metal_finish = mix(metal, arm.b, 0.25);
 		}
 		r0 = clamp(mix(r0, arm.g, 0.48), 0.11, 0.99);
+		if (rotate_pile) {
+			detail.xy = vec2(-detail.y, detail.x);
+		}
 		vec3 slope = T * detail.x - B * detail.y;
 		n = normalize(n + (slope - n * dot(n, slope)) * map_params.w);
 	}
@@ -545,8 +560,11 @@ void fragment() {
 	float wet = cv_wet * clamp(n.y, 0.0, 1.0);
 	albedo *= 1.0 - 0.35 * wet;
 	ALBEDO = albedo;
+	if (floor_span.x > 0.0) {
+		ao *= texture(floor_contact, grain_pos.xz / floor_span).r;
+	}
 	AO = ao;
-	AO_LIGHT_AFFECT = 0.5;
+	AO_LIGHT_AFFECT = floor_span.x > 0.0 ? 0.80 : 0.5;
 	if (pattern == 8) {
 		BACKLIGHT = albedo * 0.3 * s0.a;
 	}
