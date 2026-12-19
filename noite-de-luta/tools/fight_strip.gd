@@ -10,6 +10,7 @@ extends SceneTree
 ## --3d usa o esqueleto e a câmera da transmissão em 3D.
 ## --qualidade=0 a 3 fixa o perfil de imagem só nesta execução, de Desempenho até Ultra.
 ## --filme usa --write-movie /tmp/arena.avi --fixed-fps 30 e grava o áudio da arena.
+## --sede="Madison Square Garden" fixa a planta da arena no 2D e no 3D.
 ## --espelho usa a identidade AFC, SCL ou KAI com --org=ufc, pfl ou one.
 ## --circuito acrescenta trocas de eixo, corte e saída lateral no caso arena.
 ## --estilos usa os dez golpes da 1.91, pressão no clinch e disputa da guarda no caso arena.
@@ -365,6 +366,7 @@ func _initialize() -> void:
 	var out := "/tmp/tira.png"
 	var which := "troca"
 	var frames := ""
+	var venue := ""
 	var every := 5
 	var max_n := 48
 	var cols := 6
@@ -386,7 +388,9 @@ func _initialize() -> void:
 	var base_a := "boxe"
 	var base_b := "muay_thai"
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--frames="):
+		if a.begins_with("--sede="):
+			venue = a.substr(7)
+		elif a.begins_with("--frames="):
 			frames = a.substr(9)
 			DirAccess.make_dir_recursive_absolute(frames)
 		elif a.begins_with("--out="):
@@ -502,6 +506,11 @@ func _initialize() -> void:
 		if which == "impacto" and org_arg == "ufc":
 			st.bout_info = {"event": "UFC Fight Night", "venue": "UFC APEX", "city": "Las Vegas", "ppv": false, "div": "Peso-meio-médio", "slot": "Luta principal", "rounds": 5}
 			st.set_scorebug({"a": fa.last.to_upper(), "b": fb.last.to_upper(), "ta": "3", "tb": "4", "title": "", "rounds": 5})
+	if not venue.is_empty():
+		var site := st.bout_info.duplicate()
+		site["venue"] = venue
+		st.bout_info = site
+		print("Arena ", st.building.key)
 	if which == "cerimonia" and dec in [0, 1]:
 		st.result_info = {"side":dec, "name":(fa if dec == 0 else fb).last.to_upper(), "method":"DEC"}
 	if tones:

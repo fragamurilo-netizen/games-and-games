@@ -87,11 +87,30 @@ vec3 patch(vec3 cloth, vec2 pt, float aa) {
 
 void fragment() {
 	vec2 seam = (UV-vec2(0.,3.))/.127;
-	float aa = clamp(.46*fwidth(seam.y),.011,.286);
+	vec2 cloth_pixel = fwidth(UV);
+	float aa = clamp(3.62*cloth_pixel.y,.011,.286);
+	// Distância entre amostras em unidades da malha, antes da pose.
+	vec3 scale = fwidth(rest);
+	float pixel = max(scale.x,max(scale.y,scale.z));
+	float close_up = 1.-smoothstep(.006,.026,pixel);
 	vec4 map = texture(detail,vec2(UV.x,min(UV.y,.98)));
 	vec3 base = map.rgb*COLOR.rgb;
 	if (UV.y>1.5) {
 		base = COLOR.rgb;
+		// Dobras de tensão do gancho até a lateral e duas costuras
+		// estreitas. Desaparecem antes de virarem ruído na vista geral.
+		if (!spare) {
+			float guide = abs(UV.x-.271);
+			float run = 1.-smoothstep(.007,.022+cloth_pixel.x,abs(guide-.069));
+			float edge = 1.-smoothstep(.001,.007+cloth_pixel.x,abs(guide-.074));
+			float stitch = run*(1.-smoothstep(.012,.065,cloth_pixel.x));
+			float fold = UV.y*29.+UV.x*12.+2.4*sin(11.*UV.x+7.9*UV.y);
+			float wave = sin(fold)*(.47+.49*cos(17.*UV.x-3.*UV.y));
+			float relief = wave*(1.-smoothstep(.025,.081,cloth_pixel.y));
+			base *= 1.-.26*stitch+.109*relief;
+			base += vec3(.112,.108,.097)*edge*stitch;
+			base += vec3(.031,.032,.044)*max(relief,0.);
+		}
 		if (abs(seam.x)<1.38 && abs(seam.y)<1.38) {
 			base = patch(base,seam,aa);
 		}
@@ -107,7 +126,14 @@ void fragment() {
 	float stain = 0.;
 	float fresh = 0.;
 	float skin = 1.;
-	float hair = 1.-smoothstep(.24,.52,COLOR.a);
+	float hair = 1.-smoothstep(.24,.496,COLOR.a);
+	if (!spare && hair>.0 && close_up>.0) {
+		// Fios na direção do penteado e da barba, ancorados ao crânio.
+		float axis = p.z*1.097-.86*p.x+scalp*(scalp<-.06 ? -.18 : .42);
+		float tuft = axis*36.+sin(17.*p.x+scalp*11.);
+		float strand = 1.-smoothstep(.18,.61,abs(sin(3.*tuft+1.38*sin(tuft))));
+		base = base*(1.-strand*.204*close_up)+.034*close_up*hair*strand;
+	}
 	float flesh = smoothstep(.716,.935,COLOR.a);
 	if (scalp > -.54) {
 		vec2 q = vec2(p.z*pose.x/features.y, scalp);
@@ -181,12 +207,23 @@ void fragment() {
 	base = mix(base, mix(flush,plum,smoothstep(.21,.947,pressure)),(.82*smoothstep(0.,.95,pressure)));
 	base = mix(base,mix(vec3(.211,.022,.033),vec3(.428,.032,.051),fresh),clamp(stain*noise*1.25,0.,1.));
 	// Reflexo úmido em pequenas ilhas sobre o filme de suor.
-	float humidity = wet.x*skin;
-	vec3 film = p*31.+vec3(0.,sin(6.283*wet.y)*.25,0.);
-	float speck = grain(floor(film));
-	vec3 bead = fract(film)-.5;
-	float drop = smoothstep(.71,.93,speck)*(1.-smoothstep(.017,.164,dot(bead,bead)))*humidity;
-	base *= 1. + skin*(grain_v-.5)*.031;
+	float humidity = wet.x*skin*(.56+.44*smoothstep(-1.3,1.63,p.y));
+	float drop = 0.;
+	float pore = grain_v-.5;
+	if (!spare && skin>.0) {
+		// O suor se acumula no supercílio e nos ombros. A película
+		// continua visível quando a gota cai abaixo de um pixel.
+		vec3 film = p*vec3(24.,20.,24.) + vec3(0.,sin(6.283*wet.y)*.32,0.);
+		float speck = grain(floor(film));
+		vec3 bead = fract(film)-.5;
+		float blur = smoothstep(.014,.042,pixel);
+		float patch_wet = (.8+.36*speck+.123*noise);
+		humidity *= mix(patch_wet,1.,blur);
+		drop = smoothstep(.63,.91,speck)*(1.-smoothstep(.011,.156,dot(bead,bead)))*humidity*(1.-blur);
+		// Poros e variação de cor fina saem ao afastar a câmera.
+		float freckle = grain(floor(p*58.));
+		base *= 1. + skin*((pore*.078+.066*(freckle-.5))*close_up+.184*(noise-.98));
+	}
 	base = mix(base,vec3(1.,.882,.8),.084*max(0.,pressure_wave)*skin);
 	// Lesões e tatuagens entram antes da separação em planos, para
 	// conservar o mesmo tom de luz da parte móvel que recebeu a marca.
@@ -201,16 +238,7 @@ void fragment() {
 	base *= 1.-.126*neck;
 	base *= mix(vec3(1.),vec3(1.,.66,.61),pose.z);
 	vec3 paint = sports_ink(base,NORMAL,VIEW,flesh,hair,0.,humidity,face);
-	// Linhas oblíquas ancoradas à malha. A frequência sai antes
-	// de tocar o limite da amostragem, evitando cintilação em movimento.
-	if (studio) {
-		float field = dot(rest,vec3(-18.7,31.5,16.87));
-		float near = 1.-smoothstep(.136,.46,fwidth(field));
-		float line = 1.-smoothstep(.025,.165,abs(fract(field)-.5));
-		float dark = 1.-smoothstep(-.42,-.046,dot(NORMAL,vec3(-.416,.765,.492)));
-		paint *= 1.-line*dark*near*.185;
-	}
-	paint += vec3(.209,.24,.278)*drop*max(0.,dot(NORMAL,vec3(-.285,.64,.65)));
+	paint += vec3(.474,.511,.579)*drop*max(0.,dot(NORMAL,vec3(-.285,.64,.65)));
 	paint += vec3(.09,.027,.012)*fresh;
 	if (staff) {
 		paint = mix(paint,vec3(dot(paint,vec3(.25,.65,.1))),.27)*vec3(.846,.867,.913);

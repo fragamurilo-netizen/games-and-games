@@ -392,7 +392,10 @@ func apply_chrome(screen: BaseScreen, can_go_back: bool) -> void:
 	bottom_nav.visible = screen.show_nav and GameManager.has_career()
 	if screen.show_top:
 		top_bar.set_state(screen.screen_title, screen.screen_subtitle, can_go_back, team)
-		top_bar.set_mail(team != null and screen.show_nav, Inbox.pending(GameManager.world).size() if team != null else 0)
+		var count := 0
+		if team != null:
+			count = preload("res://scripts/systems/athlete_career.gd").pending(GameManager.world) if GameManager.world.role == "atleta" else Inbox.pending(GameManager.world).size()
+		top_bar.set_mail(team != null and screen.show_nav, count)
 		top_bar.set_menu(GameManager.has_career() and screen.show_nav and not UIManager.is_night(screen))
 	bottom_nav.set_role(GameManager.world.role if GameManager.has_career() else "empresario")
 	bottom_nav.select(UIManager.area)

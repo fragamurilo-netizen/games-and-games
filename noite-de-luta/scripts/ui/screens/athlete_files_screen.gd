@@ -229,7 +229,6 @@ func _backdrop(art: Control) -> void:
 	else:
 		Ringside.slash(art, at.x - 40, 0, 212, s.y, Color("#8e1322"))
 		Ringside.slash(art, at.x - 55, 0, 4, s.y, accent)
-	art.draw_rect(Rect2(0, s.y - 5, 86, 5), accent)
 
 
 func _hero(row: Dictionary) -> Control:

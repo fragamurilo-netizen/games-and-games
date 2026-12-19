@@ -45,6 +45,8 @@ var sign_block: Dictionary = {}
 ## na Liga Global: marca as noites, monta os cards, paga as bolsas). Nos dois o jogo é o mesmo
 ## mundo andando sozinho; o papel é o jeito de participar dele.
 var role: String = "empresario"
+## Carreira individual. A referência é o ID do lutador, inclusive após a aposentadoria.
+var athlete: Dictionary = {}
 ## Lutadores que o jogador acompanha (como fã): aparecem no Início com a próxima luta e o último
 ## resultado, em qualquer papel.
 var followed: Array = []
@@ -338,7 +340,7 @@ func to_dict() -> Dictionary:
 		"fighters": fs, "teams": ts, "events": es, "bouts": bs, "offers": offers, "news": news,
 		"champions": champions, "rankings": rankings, "user_team": user_team_id, "staff_market": staff_market,
 		"played": played_this_week, "ev_count": event_counters, "cal": calendar_weeks, "ch_block": challenge_block,
-		"sign_block": sign_block, "role": role, "followed": followed, "titles": title_history, "lp": league_past, "lore": lore,
+		"sign_block": sign_block, "role": role, "athlete": athlete, "followed": followed, "titles": title_history, "lp": league_past, "lore": lore,
 		"delegate": delegate_cards, "bout_block": bout_block, "incidents": incidents,
 		"season": season, "awards": awards, "hall": hall, "scouting": scouting,
 		"rival": rivalries, "cbelt": cont_belts, "interim": interim, "bmf": bmf, "tv": tv, "tv_offers": tv_offers, "belt_wait": belt_wait, "rprev": rank_prev, "rweek": rank_week,
@@ -396,6 +398,7 @@ static func from_dict(d: Dictionary) -> GameWorld:
 	for k in (d.get("sign_block", {}) as Dictionary):
 		w.sign_block[int(k)] = int(d["sign_block"][k])
 	w.role = String(d.get("role", "empresario"))
+	w.athlete = d.get("athlete", {})
 	w.followed = (d.get("followed", []) as Array).map(func(v): return int(v))
 	w.title_history = d.get("titles", {})
 	w.delegate_cards = bool(d.get("delegate", true))

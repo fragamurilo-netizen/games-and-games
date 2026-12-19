@@ -66,6 +66,10 @@ func _contracts() -> void:
 func _ready() -> void:
 	_contracts()
 	await _gallery()
+	if "--pesos" in OS.get_cmdline_user_args():
+		await _weights()
+		await _axes(false)
+		await _axes(true)
 	if "--editor" in OS.get_cmdline_user_args():
 		await _editor()
 	if "--lote" in OS.get_cmdline_user_args():
@@ -212,3 +216,103 @@ func _editor() -> void:
 	UIManager.main = null
 	GameManager.world = null
 	await get_tree().process_frame
+
+## O mesmo rosto é mantido em quatro categorias de cada vez.
+## As oito categorias masculinas e quatro femininas vêm do catálogo.
+func _weights() -> void:
+	var vp := SubViewport.new()
+	vp.size = Vector2i(1408, 1552)
+	vp.disable_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(vp)
+	var bg := ColorRect.new()
+	bg.color = Color("101217")
+	bg.size = vp.size
+	vp.add_child(bg)
+	var divisions := ["M57","M61","M66","M70","M77","M84","M93","M120","F52","F57","F61","F66"]
+	for row in 4:
+		var fem := row >= 2
+		var first := Vector4.ZERO
+		var base_width := 0.0
+		for col in 4:
+			var f := _fixture([15,7,6,9][row], fem)
+			f.division = divisions[mini(2,row) * 4 + col]
+			var d := DataDB.division(f.division)
+			f.look.wt = d.wt
+			f.look.body_kg = float(d.limit_kg) + 4.0
+			var spec := Portraits.spec_of(null, f)
+			var shape := Studio.recipe(spec)
+			if col == 0:
+				first = shape.base
+				base_width = shape.neck_profile.y
+			else:
+				_check(first == shape.base, "O peso não troca a pessoa")
+			if col == 3:
+				var delta: float = 100.0 * (shape.neck_profile.y / base_width - 1.0)
+				_check(delta > 0, "Resposta ao peso")
+				print("Linha %d, pescoço %+.2f%% da primeira à quarta coluna" % [row+1,delta])
+			var p := Portrait.new().setup(spec,332)
+			var pos := Vector2(10 + col * 352, 8 + row * 388)
+			p.position = pos
+			p.size = Vector2.ONE * 332
+			vp.add_child(p)
+			var label := Label.new()
+			label.text = "%s  ·  %s kg" % [String(d.name).to_upper(), ("%.1f" % d.limit_kg).replace(".",",")]
+			label.position = pos + Vector2(0,334)
+			label.size = Vector2(332,42)
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			label.add_theme_font_size_override(&"font_size",18)
+			label.add_theme_color_override(&"font_color",Color("eceff5"))
+			vp.add_child(label)
+	var start := Time.get_ticks_msec()
+	while Portraits.pending() and Time.get_ticks_msec() - start < 90000:
+		await get_tree().process_frame
+	_check(Portraits.pending() == 0, "Fila das categorias")
+	await get_tree().create_timer(0.30).timeout
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	await RenderingServer.frame_post_draw
+	_check(vp.get_texture().get_image().save_png(out_dir.path_join("categorias.png")) == OK, "Grade das categorias")
+	vp.queue_free()
+
+## Verifica a ação isolada de cada eixo renderizando a mesma pessoa três
+## vezes por eixo. Não extrapola a contagem para combinações não testadas.
+func _axes(fem: bool) -> void:
+	var axes := ["width","length","jaw","chin","cheek","eyes","spacing","lid","nose","bridge","tip",
+		"mouth","lips","asym","slant","brow","brow_gap","orbit","ears","volume","density","neck",
+		"neck_width","shoulders","slope","cuts"]
+	if not fem:
+		axes.append("growth")
+	var vp := SubViewport.new()
+	const PX := 160
+	vp.size = Vector2i(PX * 9, PX * 9)
+	vp.transparent_bg = true
+	vp.disable_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	add_child(vp)
+	var pages := Studio.load_pages(fem)
+	var spec := Portraits.spec_of(null,_fixture(1 if not fem else 6, fem))
+	for i in axes.size():
+		for j in 3:
+			spec.look["an_" + axes[i]] = (j - 1) * 0.95
+			var part := Studio.draw_at(PX, Studio.recipe(spec), pages)
+			spec.look.erase("an_" + axes[i])
+			part.position = Vector2(3 * (i % 3) + j, i / 3) * PX
+			vp.add_child(part)
+	await RenderingServer.frame_post_draw
+	var img := vp.get_texture().get_image()
+	var effective := 0
+	for i in axes.size():
+		var hashes := {}
+		for j in 3:
+			var p := Vector2i(3 * (i % 3) + j, i / 3) * PX
+			var tile := img.get_region(Rect2i(p,Vector2i.ONE * PX))
+			tile.resize(48,48,Image.INTERPOLATE_LANCZOS)
+			tile.convert(Image.FORMAT_L8)
+			hashes[hash(tile.get_data())] = true
+		if hashes.size() == 3:
+			effective += 1
+		else:
+			print("Sem diferença em ", axes[i])
+	print("%s, %d/%d eixos mudaram a miniatura de 48px nos três níveis" % ["Feminino" if fem else "Masculino",effective,axes.size()])
+	_check(effective >= 24,"Variação em menos de 24 eixos")
+	vp.queue_free()

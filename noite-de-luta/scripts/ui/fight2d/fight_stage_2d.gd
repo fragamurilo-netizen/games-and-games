@@ -1427,7 +1427,20 @@ var _brand_tv: Texture2D = null
 var _brand_mat: Texture2D = null
 var _brand_mat_tint := Color.WHITE
 ## Gráficos de TV (TvGfx): a faixa da luta na apresentação e o resultado oficial com os cartões.
-var bout_info := {}
+const VenueDesign := preload("res://scripts/ui/fight2d/venue_design.gd")
+var building := VenueDesign.new()
+var bout_info := {}:
+	set(v):
+		bout_info = v
+		_select_venue()
+
+
+func _select_venue() -> void:
+	var info := bout_info.duplicate()
+	info["league"] = _league_art
+	building = VenueDesign.new(info, production, _ev)
+	_bake_key = Vector2.ZERO
+
 var result_info := {}
 ## Placar da transmissão: sobrenomes, etiqueta de ranking ("C",
 ## "4"), linha do cinturão, relógio e round. A tela da luta preenche (`set_scorebug`, `set_clock`).
@@ -1789,6 +1802,7 @@ func set_event(w: GameWorld, ev: FightEvent) -> void:
 		return
 	_ev = ev
 	production = production_for(w, ev)
+	bout_info = {"venue": Promotions.venue(w, ev), "city":ev.city, "ppv":ev.ppv}
 	if ev.name.rstrip("0123456789 ") != "":
 		logo = ev.name.rstrip("0123456789 ").to_upper()
 	# Identidade da organização: cor da casa, sigla na lona e ringue ou octógono.
@@ -1816,6 +1830,7 @@ func apply_identity(ident: Dictionary) -> void:
 	_org_key = String(ident.get("key", ""))
 	_org2 = ident.get("c2", _org2)
 	_league_art = OrgMarks.league(ident)
+	_select_venue()
 	_circle = _league_art == "one" and not ring
 	for rig: Rig2D in rigs:
 		rig.league_belt = _league_art
@@ -3058,10 +3073,19 @@ func motion_cue() -> Dictionary:
 	var b: Dictionary = _act.get("b", {})
 	var k := String(b.get("k",""))
 	var code := String(CONTACT[k][0]) if CONTACT.has(k) and k not in SPINS else ""
+	var defense := String(b.get("def",""))
+	var actor := int(_act.get("side",-1))
+	# Alguns lances antigos não gravavam a escolha da defesa. Repetir
+	# a leitura já feita pela pose de base, sem criar uma nova jogada.
+	if _act.get("type") == "golpe" and not b.has("def") and not b.get("hit",false) and actor in [0,1] and rigs.size() == 2:
+		defense = _defense(b,rigs[1-actor])
 	return {"type":_act.get("type",""), "side":_act.get("side",-1), "p":_act.get("p",0.0),
 		"pos":st.get("pos","solto"), "top":st.get("top",-1), "g":st.get("g",""),
 		"k":k, "code":code, "at":_contact_time(k), "hit":b.get("hit",false), "zone":b.get("z","head"),
-		"defense":b.get("def",""), "quality":b.get("quality",0.65),
+		"defense":defense, "quality":b.get("quality",0.65),
+		"impulse":b.get("impulse",b.get("dmg",0.49)), "recoil":b.get("recoil",0.15),
+		"imbalance":b.get("imbalance",0.16), "impact_kind":b.get("impact_kind",""),
+		"intercept":b.get("intercept",""), "rhythm":Vector2(_rhythm_phase[0],_rhythm_phase[1]),
 		"td":TD_KIND.get(b.get("td",""), ""), "ok":b.get("ok",false)}
 
 
@@ -3179,6 +3203,8 @@ func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: 
 	_motion_replay = (fr.get("motion", {}) as Dictionary).duplicate()
 	var following: Dictionary = nxt.get("motion", {})
 	if not _motion_replay.is_empty() and not following.is_empty():
+		if _motion_replay.has("rhythm") and following.has("rhythm"):
+			_motion_replay.rhythm = Vector2(_motion_replay.rhythm).lerp(following.rhythm,f)
 		var same: bool = (following.type == _motion_replay.type and following.side == _motion_replay.side
 				and following.k == _motion_replay.k and following.td == _motion_replay.td)
 		if same and following.p >= _motion_replay.p:
@@ -8883,6 +8909,24 @@ func _knee_motion(r: Rig2D, pose: Dictionary, k: String, p: float) -> void:
 	var close := smoothstep(0.035, 0.48, recoil) * (1.0 - smoothstep(0.58, 0.85, recoil))
 	pose[active + "_h"] = lerpf(pose[active + "_h"], 34.0 if lead else 12.0, close * 0.88)
 	pose["x"] = float(pose.get("x", 0)) - close * 0.36
+	if st.pos == "clinch" and not low and _act.b.get("z","") == "body":
+		# Contra a grade o pé de trás às vezes fica muito longe da
+		# cintura. Encurtar a base antes de lançar o joelho permite
+		# elevar o quadril sem esticar o fêmur ou puxar o adversário.
+		if not _act.has("tie_step"):
+			var foe: Rig2D = rigs[1-int(_act.side)]
+			var torso := SubScenes.joints_of(foe)
+			var rib := Vector2(torso.hip).lerp(torso.neck,0.38)
+			var pivot := float(r.feet[support])
+			var span := (r.thigh_length+r.shin_length)*r.height_k
+			var range_u := span*0.57 + r.thigh_length*r.height_k*0.88 + 0.51*foe.height_k
+			_act.tie_step = Vector2(pivot,clampf((rib.x-pivot)*r.dir-range_u,0.0,0.58*r.height_k))
+		var tap: Vector2 = _act.tie_step
+		if tap.y > 0.06:
+			var load := smoothstep(0.05,at*0.78,p)
+			r.feet[support] = tap.x + r.dir*tap.y*load
+			r.feet_up[support] = 0.18*tap.y*sin(PI*load)
+		return
 	if st.pos != "solto":
 		return
 	if not _act.has("knee_step"):
@@ -11746,6 +11790,7 @@ func _bake_arena(w: float, h: float, apex: bool) -> void:
 	var rows := 2 if apex else 3 + production * 2
 	if not apex and production > 0:
 		rows += [-2, -1, 0, 1][_quality_level]
+	rows = building.rows(rows)
 	if _bake_key == Vector2(w, h) and _crowd_layers.size() == rows:
 		return
 	_bake_key = Vector2(w, h)
@@ -11760,7 +11805,7 @@ func _bake_arena(w: float, h: float, apex: bool) -> void:
 		var rad := _U * lerpf(0.17, 0.325, d)
 		var row := Stands.new()
 		row.build(hash([_org_key, event_key, j, "plateia"]), w + _U * 4.0, y, rad,
-			lerpf(0.29, 0.82, d), _org, d > 0.48, false)
+			lerpf(0.29, 0.82, d), _org.lerp(building.seats, 0.65), d > 0.48, false)
 		_crowd_layers.append(row)
 
 
@@ -11771,7 +11816,7 @@ func _rafters(w: float, y: float) -> void:
 	var start := floori((-_vo.x / _vzd - scroll) / span)
 	var end := ceili(((w - _vo.x) / _vzd - scroll) / span)
 	var rail := y + 0.48 * _U
-	var tint := Color("#448CDB").lerp(_org, 0.22)
+	var tint := building.light.lerp(_org, 0.18)
 	var alpha := 1.0 if production == 2 else 0.58
 	for j in range(start, end):
 		var at := Vector2(scroll + j * span, rail)
@@ -11851,7 +11896,7 @@ func _league_truss(w: float, y: float) -> void:
 
 
 func _draw_arena(w: float, h: float) -> void:
-	var apex: bool = _ufc() and bout_info.get("venue", "") == "UFC APEX"
+	var apex := building.kind == VenueDesign.STUDIO
 	_bake_arena(w, h, apex)
 	# Alto e pé da grade do fundo (o painel de trás do octógono, longe da câmera).
 	var fence_top := _proj(0.0, FENCE_H, OCT_R).y
@@ -11862,7 +11907,14 @@ func _draw_arena(w: float, h: float) -> void:
 	var period := w + _U * 4.0
 	var calm := AppSettings.reduce_motion
 	var clock := 0.0 if calm else _rt
+	var near_edge := minf(0.0, -_vo.x / _vzd - _U)
+	var far_edge := maxf(w, (w - _vo.x) / _vzd + _U)
+	var center := w * 0.5 - (_cam * 0.16 + _yaw_s * 14.0) * _U
+	var cornice := fence_top + _U * (1.65 if building.low_roof() else 1.08)
 	for l in _crowd_layers.size():
+		if l == mini(2, _crowd_layers.size() - 1):
+			_view()
+			building.paint(_ci, near_edge, far_edge, center, cornice, _U)
 		var d := float(l) / maxi(1, _crowd_layers.size() - 1)
 		var off := fposmod((-_cam * lerpf(0.18, 0.44, d) - _yaw_s * lerpf(22.0, 13.5, d)) * _U, period)
 		var time := clock + 1.8 * l
@@ -12790,8 +12842,8 @@ func _led_deck(a: Vector2, b: Vector2) -> void:
 		logo = false
 	elif not _ended and not bout_info.is_empty() and fmod(_rt, 12.0) < 4.0:
 		text = String(bout_info.get("event", "")).to_upper()
-		if bout_info.get("venue", "") == "UFC APEX":
-			text = "UFC APEX"
+		if building.kind == VenueDesign.STUDIO:
+			text = String(bout_info.get("venue", text)).to_upper()
 		tc = OrgMarks.UFC_GOLD if bout_info.get("ppv", false) else Color.WHITE
 		logo = text.is_empty()
 	else:

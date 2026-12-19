@@ -50,26 +50,52 @@ func refresh() -> void:
 	var hero := _hero(w, mine, pending, night, events)
 	hero.size_flags_horizontal = Kit.WIDE
 	hero.size_flags_stretch_ratio = 1.6
-	hero.custom_minimum_size.y = 310 if compact else clampf(UILayout.viewport.y * 0.43, 365, 490)
+	hero.custom_minimum_size.y = 336 if compact else clampf(UILayout.viewport.y * 0.51, 390, 520)
 	split.add_child(hero)
 	var agenda := _tasks(w, compact)
 	agenda.size_flags_horizontal = Kit.WIDE
 	split.add_child(agenda)
 	c.add_child(split)
-	var links := UIKit.hbox(14)
+	var links := UIKit.hbox(3)
 	if president:
-		links.add_child(Kit.tile(I18n.t("Eventos"), I18n.t("Agenda e cards"), "clock", UIManager.switch_area.bind("events")))
+		links.add_child(_link_pc(I18n.t("Eventos"), Fmt.plural(events.size(), "evento agendado", "eventos agendados"), "clock", UIManager.switch_area.bind("events")))
 	else:
-		links.add_child(Kit.tile(I18n.t("Mercado"), I18n.t("Procurar reforços"), "users", UIManager.switch_area.bind("market")))
-	links.add_child(Kit.tile(I18n.t("Circuito mundial"), I18n.t("Ligas e competições"), "globe", UIManager.push.bind("circuito")))
-	links.add_child(Kit.tile(I18n.t("Assistente"), I18n.t("Delegar decisões"), "tactics", UIManager.push.bind("assistant")))
-	links.add_child(Kit.tile(I18n.t("CagePulse TV"), I18n.t("Lutas e especiais"), "play", UIManager.push.bind("highlights")))
-	c.add_child(links)
+		links.add_child(_link_pc(I18n.t("Mercado"), I18n.t("Procurar reforços"), "users", UIManager.switch_area.bind("market")))
+	links.add_child(_link_pc(I18n.t("Circuito mundial"), I18n.t("Ligas e competições"), "globe", UIManager.push.bind("circuito")))
+	links.add_child(_link_pc(I18n.t("Assistente"), I18n.t("Delegar decisões"), "tactics", UIManager.push.bind("assistant")))
+	links.add_child(_link_pc(I18n.t("CagePulse TV"), I18n.t("Lutas e especiais"), "play", UIManager.push.bind("highlights")))
+	c.add_child(Kit.panel(links, Kit.PANEL))
 	_actions_pc(w, pending, night)
 	SeasonKit.celebrate(w)
 	DashKit.scenario_end(w)
 	if not mine.is_empty():
 		Portraits.prewarm(w, mine.slice(0, 6))
+
+
+func _link_pc(title: String, detail: String, icon: String, go: Callable) -> Button:
+	var b := Kit.button("", go)
+	b.accessibility_name = title
+	b.accessibility_description = detail
+	b.size_flags_horizontal = Kit.WIDE
+	b.custom_minimum_size.y = 86 if UILayout.viewport.y < 820 else 114
+	var body := UIKit.hbox(16)
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	body.offset_left = 20
+	body.offset_right = -14
+	var symbol := UIKit.icon_rect(icon, 31, Kit.WHITE)
+	symbol.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	symbol.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.add_child(symbol)
+	var lines := UIKit.vbox(-3)
+	lines.size_flags_horizontal = Kit.WIDE
+	lines.alignment = BoxContainer.ALIGNMENT_CENTER
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lines.add_child(Kit.fitted(title.to_upper(), 28))
+	lines.add_child(Kit.fitted(detail, 18, Kit.MUTED, false))
+	body.add_child(lines)
+	b.add_child(body)
+	return b
 
 
 func _stat(value: String, label: String) -> Control:
@@ -118,13 +144,18 @@ func _hero(w: GameWorld, mine: Array, pending: Array, night: FightEvent, events:
 		var gap := event.week - w.week
 		label = I18n.t("NOITE DE LUTA") if gap <= 0 else I18n.t("PRÓXIMA NOITE")
 		title = RealOrgs.title_of(w, event, false).to_upper()
-		sub = "%s    /    %s" % [GameWorld.fight_date_text(event.week, false), event.city]
+		sub = GameWorld.fight_date_text(event.week)
+		if not event.city.is_empty() and not title.contains(event.city.to_upper()):
+			sub += "   ·   " + event.city
 		if pres:
+			for match_up: Bout in Card.bouts(w, event):
+				if match_up.main_event:
+					bout = match_up
+					break
 			action = I18n.t("Abrir card")
 			go = UIManager.push.bind("org_event", {"id": event.id})
 		elif bout != null:
-			label = title
-			title = "%s  vs  %s" % [w.fighter(bout.a).last.to_upper(), w.fighter(bout.b).last.to_upper()]
+			label = I18n.t("LUTA DA SEMANA") if gap <= 0 else I18n.t("PRÓXIMA LUTA")
 			if gap > 0:
 				action = I18n.t("Preparar luta")
 				var fid := bout.a if w.is_user_fighter(w.fighter(bout.a)) else bout.b
@@ -137,21 +168,37 @@ func _hero(w: GameWorld, mine: Array, pending: Array, night: FightEvent, events:
 	MenuArt.photo(art, image, Color(0.91, 0.91, 0.96))
 	Kit.gradient(art, Color("#06070910"), Color("#040509F5"), false)
 	Kit.gradient(art, Color("#06070998"), Color("#06070900"))
-	var text := UIKit.vbox(3)
-	text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	text.offset_left = 29
-	text.offset_top = 25
-	text.offset_bottom = -25
-	text.offset_right = -29
-	art.add_child(text)
+	var group := UIKit.hbox(16)
+	group.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	group.offset_left = 26
+	group.offset_top = 24
+	group.offset_bottom = -24
+	group.offset_right = -26
+	art.add_child(group)
+	var text := UIKit.vbox(0)
+	text.size_flags_horizontal = Kit.WIDE
+	group.add_child(text)
+	var can_show := bout != null and w.fighter(bout.a) != null and w.fighter(bout.b) != null
+	var small := UILayout.viewport.y < 820 or UILayout.viewport.x < 1400
+	text.add_child(Kit.fitted(label, 19, Color("#D5DBEB"), false))
 	text.add_child(UIKit.spacer())
-	var eyebrow := UIKit.hbox(12)
-	eyebrow.add_child(Kit.strip(Kit.RED, 6, 21))
-	eyebrow.add_child(Kit.fitted(label, 22))
-	text.add_child(eyebrow)
-	text.add_child(Kit.fitted(title, 62))
-	text.add_child(Kit.fitted(sub, 23, Kit.WHITE, false))
-	text.add_child(UIKit.gap(10))
+	var card_name := title.get_slice(" · ", 0)
+	text.add_child(Kit.fitted(card_name, 46 if small else 56))
+	if card_name != title:
+		text.add_child(Kit.fitted(title.trim_prefix(card_name + " · "), 35 if small else 40))
+	text.add_child(Kit.fitted(sub, 21, Kit.WHITE, false))
+	if can_show:
+		var weight := Matchmaker.division_short(bout.division)
+		if bout.title or bout.interim:
+			weight += "   ·   " + (I18n.t("Cinturão") if bout.title else I18n.t("Interino"))
+		text.add_child(Kit.fitted(weight, 20, Color("#CCD3E2"), false))
+		var pairing := MenuArt.duel(w, bout, 160 if small else clampi(int(UILayout.viewport.x * 0.132), 165, 232))
+		pairing.name = "Confronto"
+		pairing.size_flags_horizontal = Kit.WIDE
+		pairing.size_flags_stretch_ratio = 1.54
+		pairing.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		group.add_child(pairing)
+	text.add_child(UIKit.spacer())
 	var cta := Kit.button(action, go, "forward", true, 23)
 	cta.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	cta.name = "PCDefault"
@@ -165,7 +212,6 @@ func _tasks(w: GameWorld, compact: bool) -> Control:
 	heading.add_child(Kit.fitted(I18n.t("ESTA SEMANA"), 30))
 	heading.add_child(Kit.text_button(I18n.t("Boletim completo"), _bulletin, "list", 19))
 	body.add_child(heading)
-	body.add_child(Kit.strip(Kit.RULE))
 	if Tutorial.active(w):
 		var step := Tutorial.current(w)
 		var status := UIKit.hbox(8)
@@ -185,7 +231,13 @@ func _tasks(w: GameWorld, compact: bool) -> Control:
 		body.add_child(Kit.fitted(I18n.t("Nenhuma decisão pendente."), 22, Kit.MUTED, false))
 	for message: Dictionary in inbox.slice(0, limit):
 		var cb := InboxKit.run.bind(w, message, refresh) if String(message["act"]) != "none" else UIManager.push.bind("inbox")
-		var row := Kit.button(I18n.t(String(message["t"])), cb, "mail", false, 21)
+		var row := Kit.button("", cb)
+		row.accessibility_name = I18n.t(String(message["t"]))
+		var subject := Kit.fitted(row.accessibility_name, 19, Kit.WHITE, false)
+		subject.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		subject.offset_left = 14
+		subject.offset_right = -8
+		row.add_child(subject)
 		row.tooltip_text = I18n.t(String(message["x"]))
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		row.clip_text = true
@@ -194,6 +246,7 @@ func _tasks(w: GameWorld, compact: bool) -> Control:
 	body.add_child(UIKit.spacer())
 	var open := Kit.text_button(I18n.t("Caixa de entrada") + "  (%d)" % inbox.size(), UIManager.push.bind("inbox"), "forward", 19)
 	open.custom_minimum_size.y = 36
+	open.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	body.add_child(open)
 	return Kit.panel(body, Color("#14171D"), 18)
 

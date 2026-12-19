@@ -343,8 +343,6 @@ static func ink_card(build: Callable, sep: int = 10) -> PanelContainer:
 	sb.content_margin_right = 20
 	sb.content_margin_top = 18
 	sb.content_margin_bottom = 20
-	sb.border_color = UIColors.L_RED
-	sb.border_width_top = 0
 	# 3.44: canto reto (o chanfro da 3.35 saiu de todos os blocos).
 	p.add_theme_stylebox_override(&"panel", sb)
 	ink_bg = sb.bg_color
@@ -756,19 +754,11 @@ static func kicker(text: String, color: Color = Color(0, 0, 0, 0)) -> Label:
 	return l
 
 
-## Cabeçalho de seção: barra vermelha, título de cartaz em caixa alta e um fio que cruza a tela.
-## Opcional, um link à direita. O vermelho é o filete do ufc.com.br, não um corte decorativo.
+## Cabeçalho de seção com título e ação opcional à direita.
 static func section_header(text: String, action: String = "", cb: Callable = Callable()) -> HBoxContainer:
 	var h := hbox(10)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.custom_minimum_size.y = 46
-	# 3.44: o título do site do UFC: caixa alta pesada, filete fino embaixo e um traço vermelho
-	# curto sob o começo do título (a marca inclinada da 3.36 parecia vinheta de modelo pronto).
-	var rule := UIColors.LINE
-	var red := UIColors.L_RED
-	h.draw.connect(func():
-		h.draw_rect(Rect2(0, h.size.y - 1, h.size.x, 1), rule)
-		h.draw_rect(Rect2(0, h.size.y - 3, 36, 3), red))
 	var l := label(text, "Section")
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1008,20 +998,6 @@ static func date_dots(week: int) -> String:
 	return "%02d.%02d.%02d" % [int(d["day"]), int(d["month"]), int(d["year"]) % 100]
 
 
-## 3.36: o traço vermelho curto e grosso colado na borda de baixo de uma foto, à esquerda (site do UFC).
-static func red_tick(parent: Control, w_px: float = 88.0, h_px: float = 8.0) -> ColorRect:
-	var r := ColorRect.new()
-	r.color = UIColors.RED
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	r.anchor_top = 1.0
-	r.anchor_bottom = 1.0
-	r.offset_top = -h_px
-	r.offset_left = UITokens.S3
-	r.offset_right = UITokens.S3 + w_px
-	parent.add_child(r)
-	return r
-
-
 static func date_block(week: int, on_ink: bool = false, accent: Color = Color(0, 0, 0, 0)) -> PanelContainer:
 	var d := GameWorld.date_of(week, 5)
 	var p := PanelContainer.new()
@@ -1033,8 +1009,6 @@ static func date_block(week: int, on_ink: bool = false, accent: Color = Color(0,
 		sb.bg_color = Color(0, 0, 0, 0)
 	else:
 		sb.bg_color = UIColors.INK if UIColors.light else UIColors.SURFACE_3
-		sb.border_color = UIColors.L_RED
-		sb.border_width_top = 4
 	sb.content_margin_left = 8
 	sb.content_margin_right = 8
 	sb.content_margin_top = 4
@@ -1042,12 +1016,10 @@ static func date_block(week: int, on_ink: bool = false, accent: Color = Color(0,
 	p.add_theme_stylebox_override(&"panel", sb)
 	var v := vbox(-6)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var stripe := UIColors.L_RED if accent.a <= 0.0 else accent
-	if not on_ink:
-		sb.border_color = stripe
+	var day_ink := UIColors.INK_ACCENT if accent.a <= 0.0 else accent
 	var day := label(str(int(d["day"])), "Section")
 	day.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	day.add_theme_color_override(&"font_color", stripe)
+	day.add_theme_color_override(&"font_color", day_ink)
 	day.add_theme_font_size_override(&"font_size", 30)
 	var mon := label(Fmt.month(int(d["month"])).to_upper(), "Caps")
 	mon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1302,8 +1274,12 @@ static func option_grid(items: Array, selected: String, cb: Callable, cols: int 
 		t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		head.add_child(t)
-		if on and check:
-			head.add_child(icon_rect("check", 22, UIColors.ACCENT))
+		if on:
+			if check:
+				head.add_child(icon_rect("check", 22, UIColors.ACCENT))
+			else:
+				# Nas opções estreitas do Scout o título indica a escolha.
+				t.add_theme_color_override(&"font_color", UIColors.ACCENT)
 		v.add_child(head)
 		if it.size() > 2 and String(it[2]) != "" and (on or not help_on_pick):
 			var s := label(String(it[2]), "Small", true)

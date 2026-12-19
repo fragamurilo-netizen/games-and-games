@@ -65,14 +65,14 @@ func refresh() -> void:
 	_tip = Kit.fitted("", 22, Color("#D3D5DB"), false)
 	if saved:
 		var meta := GameManager.save_summary()
-		_resume = "%s   /   %s" % [meta.get("team", ""), GameWorld.week_short(int(meta.get("week", 0)))]
+		_resume = "%s   /   %s   /   %s" % [_save_role(meta), meta.get("team", ""), GameWorld.week_short(int(meta.get("week", 0)))]
 		_item(column, I18n.t("Continuar"), _resume, _open_slot.bind(GameManager.slot))
-		_item(column, I18n.t("Carreiras salvas"), I18n.t("Escolha uma das três carreiras."), _slots_sheet)
-	_item(column, I18n.t("Nova carreira") if saved else I18n.t("Carreira MMA"), I18n.t("Comande uma equipe ou presida uma organização."), _new)
+		_item(column, I18n.t("Carreiras salvas"), I18n.t("Escolha uma carreira para continuar."), _slots_sheet)
+	_item(column, I18n.t("Nova carreira") if saved else I18n.t("Carreira MMA"), I18n.t("Jogue como atleta, empresário ou presidente."), _new)
 	_item(column, I18n.t("Boxe"), I18n.t("Assuma o córner de um boxeador."), UIManager.push.bind("boxing"), Kit.BOXING)
 	if Promotions.licensed():
 		_item(column, I18n.t("Editor"), I18n.t("Edite atletas, equipes e organizações."), UIManager.push.bind("world_editor"), Kit.KAYLA)
-	_item(column, I18n.t("Opções"), I18n.t("Ajuste a tela, o som e os controles."), UIManager.push.bind("settings"), Kit.ILIA)
+	_item(column, I18n.t("Opções"), I18n.t("Mundo, imagem, áudio e controles."), UIManager.push.bind("settings"), Kit.ILIA)
 	_item(column, I18n.t("Créditos"), I18n.t("Equipe e licenças."), UIManager.push.bind("credits"), Kit.BELTS)
 	_item(column, I18n.t("Sair"), I18n.t("Fechar o jogo e voltar à área de trabalho."), _exit_game)
 	column.add_child(UIKit.gap(10))
@@ -212,9 +212,6 @@ func _credit(cover: Control, key: String) -> void:
 	athlete.add_theme_constant_override(&"outline_size", 6)
 	athlete.add_theme_color_override(&"font_outline_color", Color("#00000078"))
 	box.add_child(athlete)
-	var line := Kit.strip(Kit.RED, 86, 5)
-	line.size_flags_horizontal = Control.SIZE_SHRINK_END
-	box.add_child(line)
 	cover.add_child(box)
 
 

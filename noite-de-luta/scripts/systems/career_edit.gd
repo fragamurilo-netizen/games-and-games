@@ -103,7 +103,7 @@ static func athlete_values(w: GameWorld, f: Fighter) -> Dictionary:
 		data["trait_b"] = f.traits[1]
 	for k: String in Fighter.ATTRS:
 		data[k] = f.a(k)
-	if not f.retired and w.team(f.team_id) != null and not f.contract.is_empty():
+	if not f.retired and w.team(f.team_id) != null and not f.contract.is_empty() and not (w.role == "atleta" and w.is_user_fighter(f)):
 		if f.contract.has("cut"):
 			data["cut"] = snappedf(float(f.contract.cut) * 100.0, 0.001)
 		if f.contract.has("fights"):
@@ -126,7 +126,7 @@ static func team_values(w: GameWorld, t: Team) -> Dictionary:
 	var data := {"city": t.city, "nation": t.nation, "reputation": t.reputation, "balance": t.balance}
 	# A identidade oficial vem da licença. Editar uma liga criada pelo jogador
 	# não deve ativar, desligar ou substituir a identificação de uma liga real.
-	if not t.is_ufc:
+	if not t.is_ufc and not (t.is_user and w.role == "atleta"):
 		data.merge({"name": t.name, "short": t.short, "logo_icon": t.logo_icon, "logo_style": t.logo_style,
 			"color1": t.color1.to_html(false), "color2": t.color2.to_html(false)})
 	if t.kind == "organizacao":
@@ -302,6 +302,9 @@ static func _apply_athlete(w: GameWorld, f: Fighter, changes: Dictionary) -> voi
 			"rate": f.promo["k"] = float(v) / 100.0
 			"show", "win": scheduled(w, f).purse_of(f.id)[k] = v
 			_: f.set(k, v)
+	if w.role == "atleta" and w.is_user_fighter(f):
+		w.user_team().name = f.display_name()
+		w.user_team().short = WorldGenerator.short_of(f.display_name())
 	var bits := int(f.vida.get("medidas", 0))
 	if changes.has("height_cm"):
 		bits |= 1

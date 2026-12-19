@@ -74,7 +74,7 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 		kind.add_theme_color_override(&"font_color", _accent)
 		top.add_child(kind)
 	# 3.36: o palco segue a página de evento do ufc.com.br (recortes grandes, sobrenomes enormes
-	# empilhados, data 13.12.26 e cidade, traço vermelho no pé).
+	# empilhados, data 13.12.26 e cidade).
 	var main: Bout = null
 	for b: Bout in Card.bouts(w, ev):
 		if b.main_event:
@@ -156,17 +156,6 @@ func _type(value: String, px: int, ink: Color, center: bool = true) -> Label:
 	return UIKit.fit_font(line, 16)
 
 
-static func _strip(content: Control, bg: Color, edge := Color.TRANSPARENT) -> Control:
-	var box := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = edge
-	sb.border_width_top = 3 if edge.a > 0 else 0
-	box.add_theme_stylebox_override(&"panel", sb)
-	box.add_child(UIKit.margin(content, 18, 6, 18, 6))
-	return box
-
-
 ## "FALTAM 12 DIAS" em blocos (semanas e dias), ou "É HOJE" / "É NESTA SEMANA".
 func _countdown(w: GameWorld, ev: FightEvent) -> Control:
 	# A semana do jogo começa na segunda; a noite é no sábado.
@@ -186,8 +175,6 @@ func _countdown(w: GameWorld, ev: FightEvent) -> Control:
 		var box := PanelContainer.new()
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color(1, 1, 1, 0.08)
-		sb.border_color = Color(_accent, 0.7)
-		sb.border_width_bottom = 2
 		sb.content_margin_left = 8
 		sb.content_margin_right = 8
 		sb.content_margin_top = 2
@@ -208,8 +195,7 @@ func _countdown(w: GameWorld, ev: FightEvent) -> Control:
 	return row
 
 
-## Fundo do cartaz: preto, a cor da casa subindo de baixo, faixas inclinadas e o canto cortado
-## de octógono, com a linha fina da cor de destaque em cima.
+## Fundo do cartaz com o padrão e a iluminação da organização.
 class _Bg:
 	extends Control
 	var poster: EventPoster
@@ -227,7 +213,6 @@ class _Bg:
 		# chapado e escuro, como o bloco de dados da página de evento do site (texto limpo, sem
 		# textura atrás).
 		draw_rect(Rect2(Vector2.ZERO, size), Color("#141417"))
-		draw_line(Vector2(0, 1), Vector2(w, 1), poster._accent, 2.0)
 
 	func _bill_ground(w: float, h: float) -> void:
 		var lk := poster.look
@@ -267,4 +252,3 @@ class _Bg:
 		else:
 			OrgLook.draw_pattern(self, Rect2(0, 0, w, h), lk.pattern, Color(lk.accent, 0.13), 1.4)
 			draw_colored_polygon(OrgLook.plate_points(Rect2(0, 0, w, 88), lk.cut), Color(panel, 0.83))
-		draw_rect(Rect2(0, 0, w, 3), edge)

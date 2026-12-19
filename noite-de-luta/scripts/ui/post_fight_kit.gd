@@ -60,9 +60,8 @@ static func build(w: GameWorld, b: Bout) -> PanelContainer:
 	sb.bg_color = INK
 	var ev := w.event(b.event_id)
 	var scope_: Dictionary = _studio().scope(Promotions.identity(w, ev) if ev != null else {}, true)
-	sb.border_color = scope_.foil
+	sb.border_color = BORDER
 	sb.set_border_width_all(1)
-	sb.border_width_top = 3
 	sb.set_corner_radius_all(0)
 	sb.content_margin_left = 12
 	sb.content_margin_right = 12

@@ -75,16 +75,13 @@ func refresh() -> void:
 			_front(w, c)
 
 
-## O logotipo do site: faixa preta com o nome em branco, pesado e comprimido, e a régua vermelha
-## embaixo (cabeçalho de portal esportivo).
+## O nome do portal e o acesso à TV dividem a faixa preta.
 func _masthead() -> Control:
 	var p := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = UIColors.INK if UIColors.light else Color("#000000")
 	sb.set_content_margin_all(UITokens.S2)
 	sb.content_margin_left = UITokens.S3
-	sb.border_color = UIColors.L_RED
-	sb.border_width_bottom = 6
 	p.add_theme_stylebox_override(&"panel", sb)
 	var h := UIKit.hbox(UITokens.S2)
 	var tick := ColorRect.new()
@@ -199,7 +196,7 @@ func _headline(w: GameWorld, a: Dictionary) -> Control:
 
 
 ## As outras matérias da capa: lista numerada em bloco preto, número branco em quadrado vermelho,
-## o tipo em cinza e o título em caixa alta, com um fio vermelho entre uma e outra.
+## o tipo em cinza e o título em caixa alta.
 func _top_list(w: GameWorld, arts: Array) -> Control:
 	var box := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
@@ -215,8 +212,8 @@ func _top_list(w: GameWorld, arts: Array) -> Control:
 		var a: Dictionary = arts[i]
 		if i > 0:
 			var line := ColorRect.new()
-			line.color = UIColors.L_RED
-			line.custom_minimum_size.y = 2
+			line.color = UIColors.INK_LINE
+			line.custom_minimum_size.y = 1
 			line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			v.add_child(line)
 		var h := UIKit.hbox(UITokens.S3)

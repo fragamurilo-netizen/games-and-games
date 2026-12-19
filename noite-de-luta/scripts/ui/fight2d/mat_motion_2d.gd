@@ -2,26 +2,9 @@ extends RefCounted
 ## Última passagem da transmissão lateral. Todos os valores de trabalho
 ## são juntas descartáveis em pixels da imagem. Nunca altera o rig.
 const CombatMotion := preload("res://scripts/ui/fight2d/combat_motion.gd")
+const ShinContact := preload("res://scripts/ui/fight2d/shin_contact.gd")
 
-## Altura de base, altura da mão dianteira, alcance da mão e balanço
-## vertical. A altura usa o sentido positivo para baixo da tela.
-const STANCE := {
-	"mma": Vector4(0.036, -0.062, 0.071, 0.051),
-	"boxe": Vector4(0.065, -0.18, 0.015, 0.087),
-	"thai": Vector4(-0.052, -0.235, 0.118, 0.031),
-	"kick": Vector4(0.022, -0.107, 0.133, 0.074),
-	"dutch": Vector4(0.058, -0.207, -0.145, 0.052),
-	"kyokushin": Vector4(0.06, -0.129, -0.11, 0.038),
-	"karate": Vector4(0.01, 0.037, 0.231, 0.111),
-	"tkd": Vector4(-0.047, 0.084, 0.162, 0.139),
-	"capoeira": Vector4(0.126, 0.027, 0.092, 0.163),
-	"judo": Vector4(0.079, -0.03, 0.172, 0.039),
-	"greco": Vector4(0.08, -0.016, 0.146, 0.057),
-	"sumo": Vector4(0.19, 0.17, 0.115, 0.03),
-	"sambo": Vector4(0.11, 0.06, 0.117, 0.047),
-	"bjj": Vector4(0.155, 0.075, 0.136, 0.041),
-	"wrestler": Vector4(0.17, 0.132, 0.175, 0.069),
-}
+const GuardRead := preload("res://scripts/ui/fight2d/guard_read.gd")
 
 
 static func _pulse(p: float, a: float, b: float, c: float) -> float:
@@ -81,17 +64,6 @@ static func _plant(j: Dictionary, r: Rig2D, side: String, weight: float, press: 
 	j[side + "_toe"] = ball.lerp(tip, contact*lock)
 
 
-static func _stance(r: Rig2D) -> Vector4:
-	var family := r.family()
-	var initial: Vector4 = STANCE.get(family, STANCE.mma)
-	if r.guard.begins_with("mma_"):
-		initial = STANCE.mma.lerp(initial, 0.5)
-	if r.style_motion.blend > 0.0 and r.style_motion.secondary != "":
-		var other := Rig2D._guard_for(r.style_motion.secondary)
-		initial = initial.lerp(STANCE.get(other, STANCE.mma), r.style_motion.blend)
-	return initial
-
-
 ## Janela de voo da técnica em fração do lance, seguida da altura em U.
 ## A parábola tem aceleração constante. A animação de contato continua
 ## soberana junto ao alvo. Na chegada o corpo cede sobre os joelhos.
@@ -144,13 +116,13 @@ static func pose(r: Rig2D, opponent: Rig2D, lens: Vector3, i: int, cue: Dictiona
 	var elevation := float(r.pose.get("step_lift",r.pose.get("y",0.0)))
 	var rooted := 1.0 - smoothstep(0.01, 0.16, elevation)
 	rooted *= 1.0 - smoothstep(0.0, 0.15, float(r.pose.get("fall_mix",0.0)))
-	var style := _stance(r)
-	var phase := clock * float(r.manner.tempo) * 5.9 + float(r.manner.phase)
+	var style := GuardRead.stance(r)
+	var phase := GuardRead.phase(r,i,cue,clock)
+	var read := GuardRead.read(r,opponent,cue,i,phase)
 	var rhythm := 0.5 + 0.5 * sin(phase)
-	var survey := _pulse(fposmod(phase * 0.05, 1.0), 0.13, 0.31, 0.58)
-	var tire := clampf(0.79 * r.winded + 0.41 * r.effort + 0.23 * r.guard_load, 0.0, 1.0)
-	var range_u := absf(opponent.px - r.px) / maxf(r.height_k, 0.5)
-	var near := 1.0 - smoothstep(3.35, 5.95, range_u)
+	var survey := read.x
+	var tire := read.w
+	var near := read.z
 	var opponent_is_attacking := action == "golpe" and int(cue.side) != i
 	var family := r.family()
 	var grappler := family in ["bjj","wrestler","sambo","judo","sumo","greco"]
@@ -167,7 +139,7 @@ static func pose(r: Rig2D, opponent: Rig2D, lens: Vector3, i: int, cue: Dictiona
 	# As duas pernas limitam a altura máxima do quadril. A bacia cede
 	# quando a parte anterior da sola pousa depois do passo.
 	var hip: Vector2 = j.hip
-	var forward := (0.053 * sin(phase*0.5) - 0.107*r.leg_dmg + level*0.109) * freedom
+	var forward := (read.y - 0.107*r.leg_dmg + level*0.109) * freedom
 	hip += Vector2(forward*r.dir, load) * u
 	for side: String in [front_leg, back_leg]:
 		var ankle: Vector2 = j[side + "_an"]
@@ -206,7 +178,7 @@ static func pose(r: Rig2D, opponent: Rig2D, lens: Vector3, i: int, cue: Dictiona
 		var wrist: Vector2 = j[arm + "_wr"]
 		j[arm + "_sh"] += bend
 		var high := style.y if front else -0.081
-		var probe := (0.22*survey + style.z) * (1.0-near) if front else 0.0
+		var probe := 0.32*survey + style.z*(1.0-near) if front else 0.0
 		var fatigue := (0.245 if front else 0.16) * tire
 		var delta := Vector2(r.dir * (probe - 0.13*near), high + fatigue + 0.052*sin(phase + (0.0 if front else 0.86)))
 		wrist += bend + delta * freedom * u
@@ -222,6 +194,16 @@ static func pose(r: Rig2D, opponent: Rig2D, lens: Vector3, i: int, cue: Dictiona
 		var height := 0.125 if cue.zone == "head" else 0.43
 		var guard: Vector2 = j.head + Vector2((0.83 if front else 0.48)*r.dir,height)*u
 		wrist += (guard-wrist).limit_length(1.06*u) * minf(0.91,cover)
+		if opponent_is_attacking and m.block > 0.0 and m.defense != "check":
+			# O desvio intercepta o ataque à distância. A guarda alta
+			# protege o queixo e a baixa fecha o cotovelo nas costelas.
+			var shield: Vector2 = j.head + Vector2((0.69 if front else 0.425)*r.dir,0.243)*u
+			if front and m.defense == "parry":
+				shield = j.head + Vector2(1.551*r.dir,0.223+0.263*m.redirect)*u
+			elif front and m.zone == "body":
+				shield = j[arm + "_sh"] + Vector2(0.772*r.dir,0.196)*u
+			shield.x -= 0.124 * r.dir * u * m.reaction
+			wrist = wrist.lerp(shield,m.block)
 		var brow := float(j.head.y) - (0.21 if m.blocked else 0.105) * u
 		if wrist.y < brow:
 			wrist.y = lerpf(wrist.y, brow, 0.73 * freedom)
@@ -232,7 +214,13 @@ static func pose(r: Rig2D, opponent: Rig2D, lens: Vector3, i: int, cue: Dictiona
 ## A perspectiva do punho e a projeção do rosto ocorrem em planos
 ## diferentes. O último ajuste só fecha um golpe confirmado nas mãos.
 static func contact(rigs: Array, drawings: Array, cue: Dictionary) -> void:
-	if cue.get("type") != "golpe" or not cue.hit or not String(cue.code).ends_with("a") or cue.pos != "solto":
+	if cue.get("type") != "golpe" or cue.pos != "solto":
+		return
+	var part := String(cue.code).right(1)
+	if part not in ["a","l","k"]:
+		return
+	var defended: bool = not cue.hit and cue.get("defense","") in ["block","cover","parry","check"]
+	if not cue.hit and not defended:
 		return
 	if cue.k in ["jab_ombro", "jab_peito"]:
 		return
@@ -246,6 +234,9 @@ static func contact(rigs: Array, drawings: Array, cue: Dictionary) -> void:
 	var other: Dictionary = drawings[1-index]
 	if j.is_empty() or other.is_empty() or r.boxing or r.ko:
 		return
+	if part != "a":
+		ShinContact.planar(r,rigs[1-index],j,other,cue,weight)
+		return
 	var arm := (r.lead() if String(cue.code).begins_with("L") else r.rear()) + "a"
 	var fist := r.hand_near if arm == "na" else r.hand_far
 	var glove := (0.544 - 0.035*fist.z) * r.hand_size * float(j.U)
@@ -256,9 +247,23 @@ static func contact(rigs: Array, drawings: Array, cue: Dictionary) -> void:
 	if cue.zone == "body":
 		center = Vector2(other.neck).lerp(other.hip,0.45)
 		radius = 0.536
+	if defended:
+		var foe: Rig2D = rigs[1-index]
+		var lead := foe.lead()+"a"
+		var palm := FightStage2D._knuckles(foe,other,lead)
+		center = Geometry2D.get_closest_point_to_segment(point,other[lead+"_el"],palm)
+		radius = 0.257 if cue.zone == "head" else 0.219
+		# Numa aparada longa quem fecha o espaço é a mão que
+		# defende. Aumentar o alcance do atacante simularia um acerto.
+		if cue.defense == "parry":
+			var meet := point + Vector2(r.dir*radius,0.09) * float(other.U)
+			var current: Vector2 = other[lead+"_wr"]
+			_arm(other,foe,lead,current + (meet-current).limit_length(0.83*float(other.U))*weight)
+			palm = FightStage2D._knuckles(foe,other,lead)
+			center = Geometry2D.get_closest_point_to_segment(point,other[lead+"_el"],palm)
 	var ray := point - center
 	var preferred := Vector2(-r.dir, 0.22 if cue.zone == "head" else 0.0)
 	var normal := preferred.lerp(ray.normalized(),0.32).normalized()
 	var target := center + normal * radius * float(other.U)
-	var correction := (target-point).limit_length(0.43 * float(j.U))
+	var correction := (target-point).limit_length((0.687 if defended else 0.43) * float(j.U))
 	_arm(j, r, arm, point + correction * weight, glove)

@@ -1270,6 +1270,8 @@ func _neck_light() -> void:
 	var chin := _hc.y + _fh * (1.0 + float(_f.get("chin_len", 0.0)))
 	var fem := bool(_f.get("fem", false))
 	var strength := (0.66 if fem else 0.94) * (1.0 - 0.8 * float(_f.fat))
+	if look.get("studio_pose", false):
+		strength *= 0.65
 	var dark := _skin.darkened(0.671)
 	var lit := _skin.lightened(0.378)
 	for sx: float in [-1.0, 1.0]:
@@ -1399,7 +1401,7 @@ func _setup(c: Vector2, s: float) -> void:
 		# Arco dentário e base nasal acompanham a largura do terço médio.
 		_MW = clampf(lerpf(_MW, 0.393 * breadth, 0.35), 0.30, _X + 0.04)
 		_NW = lerpf(_NW, 0.265 * breadth, 0.23)
-		_EW *= 0.962
+		_EW *= 1.014 if look.get("studio_pose", false) else 0.962
 	# 3.27: medidas diretas da foto (`look.geo`, FaceScan.fit_geo) por cima dos traços sorteados.
 	_geo = look.get("geo", {}) if look.get("geo") is Dictionary else {}
 	_geo_v = PackedFloat32Array(_geo.get("hv", []))
@@ -2821,6 +2823,8 @@ func _skin_torso_col(p: Vector2) -> Color:
 		var root := lerpf(0.97 + side_turn * 0.24, 0.18, pow(t, 1.37))
 		var d := side - root
 		var tendon := (0.287 + 0.137 * float(f.get("muscle", 0.6))) * depth * (1.0 - side_turn)
+		if look.get("studio_pose", false):
+			tendon *= 0.73
 		tendon *= 1.0 - smoothstep(_ynotch - s * 0.006, _ynotch + s * 0.028, y)
 		lum += tendon * (0.96 * _g(d, 0.173) - 0.78 * _g(d + 0.206, 0.174)) * (1.0 if dx < 0 else 0.81)
 		lum += tendon * (0.32 * _g(d - 0.38 * t, 0.19) - 0.45 * _g(d - 0.61 * t, 0.134))

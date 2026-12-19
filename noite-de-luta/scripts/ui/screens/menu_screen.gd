@@ -157,11 +157,6 @@ func _fill_cover(stage: Control) -> void:
 	caption.add_theme_font_override(&"font", BrandLogo.font(900, 67))
 	caption.add_theme_font_size_override(&"font_size", 66)
 	nameplate.add_child(caption)
-	var line := ColorRect.new()
-	line.color = Color("#FF293B")
-	line.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	line.custom_minimum_size = Vector2(92, 6)
-	nameplate.add_child(line)
 	pic.add_child(nameplate)
 	var fit := func():
 		var extent := logo.full_size()
@@ -273,8 +268,7 @@ func _actions() -> VBoxContainer:
 		if not meta.is_empty():
 			var summary := UIKit.hbox(UITokens.S2)
 			var name_tag := String(meta.get("team", ""))
-			var pres := String(meta.get("role", "")) == "presidente"
-			var role := I18n.t("Presidente") if pres else I18n.t("Empresário")
+			var role := _save_role(meta)
 			var slot := UIKit.vbox(0)
 			slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			slot.add_child(UIKit.kicker("%02d   /   %s" % [GameManager.slot, role], UIColors.ON_INK_MUTED))
@@ -377,9 +371,6 @@ func _action_style(b: Button) -> void:
 			style.skew = Vector2(0.25, 0.0)
 			style.expand_margin_left = -10
 			style.expand_margin_right = -31
-		else:
-			style.border_width_top = 2
-			style.border_color = Color("#474951")
 		b.add_theme_stylebox_override(state, style)
 		b.add_theme_color_override("font_color" if state == "normal" else "font_"+state+"_color", Color.WHITE)
 
@@ -396,6 +387,13 @@ func _open_slot(n: int) -> void:
 	else:
 		UIManager.busy_done()
 		UIManager.toast("Não foi possível abrir o save.", UIColors.RED)
+
+
+static func _save_role(meta: Dictionary) -> String:
+	match String(meta.get("role", "")):
+		"atleta": return I18n.t("Atleta")
+		"presidente": return I18n.t("Presidente")
+	return I18n.t("Empresário")
 
 
 ## Os três espaços de carreira: tocar num ocupado abre a carreira; num vazio, começa uma nova ali.
@@ -416,7 +414,7 @@ func _slots_sheet(replace: bool = false) -> void:
 				UIManager.close_modal()
 				UIManager.push("new_career", {"slot": k})))
 			continue
-		var role := "Presidente" if String(meta.get("role", "")) == "presidente" else "Empresário"
+		var role := _save_role(meta)
 		var sub := "%s · %s" % [role, GameWorld.week_short(int(meta.get("week", 0)))]
 		var team := String(meta.get("team", ""))
 		if replace:

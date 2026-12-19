@@ -140,8 +140,8 @@ func _directory(host: VBoxContainer, w: GameWorld) -> void:
 	rail.add_child(UIKit.tabs([["size","Elenco"],["top","Top 15"],["az","A–Z"]], _order, func(k: String):
 		_order = k
 		_filter(_query.text)))
-	if not _editor and not w.is_president() and w.user_team() != null:
-		rail.add_child(UIKit.menu_row("team", w.user_team().name, "Minha academia", UIManager.switch_area.bind("team")))
+	if not _editor and w.role == "empresario" and w.user_team() != null:
+		rail.add_child(UIKit.menu_row("glove", w.user_team().name, "Minha academia", UIManager.switch_area.bind("team")))
 	_results = UIKit.vbox(6)
 	cols[1].add_child(_results)
 	_filter(_query.text)
@@ -256,6 +256,8 @@ func _roster(w: GameWorld, club: Dictionary) -> void:
 	for m: Dictionary in _unmatched:
 		var bucket := "camps" if m.kind in ["associada", "camp"] else ("past" if m.kind == "historia" else "active")
 		if _tab == bucket:
+			if extra == 0 and bucket == "active":
+				_results.add_child(UIKit.section_header(I18n.t("Outros atletas da academia")))
 			extra += 1
 			_results.add_child(UIKit.menu_row("user", m.name, club.title, _archived.bind(m)))
 	if group.is_empty() and extra == 0:

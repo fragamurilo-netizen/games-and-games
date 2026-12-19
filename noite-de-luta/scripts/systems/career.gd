@@ -662,6 +662,8 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	_finances(w)
 	t = _lap("finanças", t)
 	Development.week(w)
+	if w.role == "atleta":
+		preload("res://scripts/systems/athlete_career.gd").finish_week(w)
 	t = _lap("treino e idade", t)
 	_contracts(w)
 	t = _lap("contratos", t)
@@ -673,7 +675,8 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 		Legacy.year_end(w, y_now - 1)
 		Season.year_end(w, y_now - 1)
 		Fortuna.year_end(w, y_now - 1)
-		RoleSwap.year_end(w, y_now - 1)
+		if w.role != "atleta":
+			RoleSwap.year_end(w, y_now - 1)
 		Rival.year_end(w, y_now - 1)
 		t = _lap("virada do ano", t)
 	Commitments.week(w)
@@ -690,7 +693,8 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 		Fortuna.month(w)
 		Social.month(w)
 		Development.month(w)
-		home_prospects(w)
+		if w.role != "atleta":
+			home_prospects(w)
 		StaffMarket.refresh(w)
 		Vida.month(w)
 		Signing.cpu_signings(w)
@@ -764,7 +768,8 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	Combate.week(w)
 	t = _lap("Combate", t)
 	# O assistente toca o que foi delegado, já com a semana nova na mesa.
-	Assistant.run(w)
+	if w.role != "atleta":
+		Assistant.run(w)
 	t = _lap("assistente", t)
 	# Decisões vencidas saem pela padrão; quem terminou o descanso avisa que pode marcar luta.
 	Decisions.week(w)
@@ -876,6 +881,8 @@ static func debt_limit(w: GameWorld) -> float:
 
 
 static func _finances(w: GameWorld) -> void:
+	if w.role == "atleta":
+		return
 	if w.is_president():
 		Org.weekly(w)
 		return
@@ -968,6 +975,10 @@ static func _night_bonuses(w: GameWorld, ev: FightEvent) -> void:
 		var com := amount * float(f.contract.get("cut", 0.2))
 		t.add_money(w.week, "%s: %s" % [String(it[1]), f.short_name()], com)
 		f.popularity = clampf(f.popularity + 2.0, 0.0, 100.0)
+		if w.role == "atleta":
+			Fortuna.earn(w, f, amount - com)
+			w.add_news("equipe", "%s recebe %s por %s." % [f.display_name(), Fmt.money(amount), it[1]], [f.id], true)
+			continue
 		w.add_news("equipe", "%s leva o bônus de %s em %s: %s, e %s de comissão para a %s." % [f.display_name(), String(it[1]), ev.name, Fmt.money(amount), Fmt.money(com), t.name], [f.id], true)
 
 

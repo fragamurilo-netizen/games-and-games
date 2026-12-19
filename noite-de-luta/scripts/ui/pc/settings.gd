@@ -25,7 +25,6 @@ func refresh() -> void:
 	var drawer := UIKit.vbox(4)
 	drawer.custom_minimum_size.x = 370
 	var title := UIKit.hbox(12)
-	title.add_child(Kit.strip(Kit.RED, 5, 30))
 	title.add_child(Kit.line(I18n.t("CONFIGURAÇÕES"), 31))
 	drawer.add_child(title)
 	drawer.add_child(UIKit.gap(11))
@@ -33,7 +32,6 @@ func refresh() -> void:
 	right.size_flags_horizontal = Kit.WIDE
 	_heading = Kit.fitted("", 44, UIColors.TEXT)
 	right.add_child(_heading)
-	right.add_child(Kit.strip(UIColors.LINE))
 	for item: Node in controls:
 		c.remove_child(item)
 		var subtitle := item.get_child(0) as Label if item is HBoxContainer and item.get_child_count() > 0 else null
@@ -42,7 +40,7 @@ func refresh() -> void:
 			item.queue_free()
 			continue
 		if _pages.is_empty():
-			_section(drawer, right, I18n.t("Editor de carreira"))
+			_section(drawer, right, I18n.t("Editor"))
 		_pages.back().add_child(item)
 	layout.add_child(Kit.panel(drawer, Kit.INK, 21))
 	layout.add_child(right)

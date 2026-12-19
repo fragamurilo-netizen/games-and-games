@@ -34,6 +34,7 @@ var _mode := "livre"
 ## Mundo real (1.77): os lutadores, as academias e as organizações de verdade (RealWorld).
 var _real := AppSettings.world_real
 var _download_photos := false
+var _athlete_filter := "all"
 var _name_edit: LineEdit
 var _rng := RandomNumberGenerator.new()
 
@@ -73,6 +74,8 @@ func refresh() -> void:
 		_change_role(k)
 		refresh()))
 	var description := I18n.t("Contrate atletas, treine a equipe e dispute o cinturão.")
+	if _role == "atleta":
+		description = I18n.t("Escolha um atleta, prepare seu camp e lute pelo cinturão.")
 	if pres:
 		description = I18n.t("Monte os cards, escolha os desafiantes e cuide das contas.")
 	c.add_child(UIKit.label(description, "Small", true))
@@ -86,7 +89,7 @@ func refresh() -> void:
 	if _real:
 		if Promotions.licensed():
 			c.add_child(UIKit.button("Consultar elenco do UFC", "GhostButton", UIManager.push.bind("ufc_roster"), "users"))
-		c.add_child(UIKit.label(I18n.t("%d lutadores de verdade no topo das categorias, com academias e organizações reais.") % RealWorld.count(), "Small", true))
+		c.add_child(UIKit.label(I18n.t("UFC, PFL, ONE e as demais organizações."), "Small", true))
 		c.add_child(UIKit.segment([["local", I18n.t("Retratos locais")], ["web", I18n.t("Baixar fotos")]], "web" if _download_photos else "local", func(k: String):
 			_download_photos = k == "web"
 			refresh()))
@@ -94,6 +97,21 @@ func refresh() -> void:
 			c.add_child(UIKit.label(I18n.t("Usa internet e preserva suas fotos."), "Small", true))
 	else:
 		c.add_child(UIKit.label(I18n.t("AFC, SCL e KAI lideram o circuito mundial."), "Small", true))
+	if _role == "atleta":
+		var route := UIKit.card("Card")
+		route.add_child(UIKit.label("Ponto de partida", "Section"))
+		var paths := [["all","Elenco completo"],["young","Até 23 anos"],["champ","Campeões"],["free","Sem luta marcada"]]
+		route.add_child(UIKit.option_grid(paths,_athlete_filter,func(key: String):
+			_athlete_filter = key
+			refresh()))
+		var guide := {"all":"Assuma a carreira de um atleta. As lutas já agendadas continuam valendo.",
+			"young":"Construa o cartel de um jovem e busque um contrato nas grandes ligas.",
+			"champ":"Comece no topo e prepare sua próxima defesa de cinturão.",
+			"free":"Escolha alguém disponível para negociar a próxima luta."}
+		route.add_child(UIKit.label(guide[_athlete_filter],"Small",true))
+		details.add_child(UIKit.card_panel(route))
+		footer().add_child(UIKit.button("Escolher atleta", "PrimaryButton", _start, "glove"))
+		return
 	c = details
 	var ufc := pres and _ufc and (not _real or Promotions.licensed())
 	if pres and (not _real or Promotions.licensed()):
@@ -471,6 +489,8 @@ func _start_photos() -> void:
 static func _make_world(config: Dictionary) -> GameWorld:
 	MirrorWorld.pending = not config.real
 	RealWorld.pending = true
+	if config.role == "atleta":
+		return WorldGenerator.generate(config.seed)
 	if config.top:
 		var org_name := "UFC" if config.real else "AFC"
 		return Org.new_career(org_name, org_name, "USA", Color("#D20A0A" if config.real else "#18D9D0"),
@@ -490,7 +510,7 @@ func _start() -> void:
 	if _creating:
 		return
 	var top := _role == "presidente" and _ufc and (not _real or Promotions.licensed())
-	if not top and _name.length() < 3:
+	if not top and _role != "atleta" and _name.length() < 3:
 		UIManager.toast("Dê um nome à %s." % ("organização" if _role == "presidente" else "academia"), UIColors.RED)
 		return
 	if _arena.length() < 3:
@@ -516,6 +536,11 @@ func _start() -> void:
 		_creating = false
 		UIManager.busy_done()
 		UIManager.toast("Não foi possível montar a carreira.", UIColors.RED)
+		return
+	if _role == "atleta":
+		_creating = false
+		UIManager.busy_done()
+		UIManager.push("athlete_select", {"draft":w, "slot":int(params.get("slot", GameManager.slot)), "photos":_real and _download_photos, "filter":_athlete_filter})
 		return
 	if not top:
 		var t := w.user_team()

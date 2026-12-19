@@ -178,7 +178,7 @@ static func tile(name: String, sub: String, image: String, cb: Callable, focus :
 	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.clip_contents = true
-	if image.begins_with("res://"):
+	if image.begins_with("res://") or image == Art.PLAYER:
 		Art.photo(layer, image, Color(0.94, 0.94, 0.96), focus)
 		gradient(layer, Color("#05060906"), Color("#050609FC"), false)
 		gradient(layer, Color("#05060966"), Color("#05060900"))
@@ -201,7 +201,7 @@ static func tile(name: String, sub: String, image: String, cb: Callable, focus :
 	text.add_child(fitted(sub, 19, MUTED, false))
 	text.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	text.offset_left = 20
-	text.offset_right = -16 if image.begins_with("res://") else -110
+	text.offset_right = -16 if image.begins_with("res://") or image == Art.PLAYER else -110
 	text.offset_top = -97
 	text.offset_bottom = -17
 	layer.add_child(text)
@@ -248,7 +248,6 @@ static func _commands(title: String, pairs: Array) -> VBoxContainer:
 	var col := UIKit.vbox(8)
 	col.size_flags_horizontal = WIDE
 	col.add_child(line(title, 24, UIColors.TEXT))
-	col.add_child(strip(RED, 0, 3))
 	for pair: Array in pairs:
 		var row := UIKit.hbox(16)
 		var key := line(pair[0], 20)
@@ -270,7 +269,7 @@ static func game_theme(source: Theme) -> Theme:
 			["BottomBar", "panel", Color("#0D0F13")], ["Segment", "panel", Color("#17191F")],
 			["PrimaryButton", "normal", ACTIVE], ["PrimaryButton", "hover", RED],
 			["GhostButton", "normal", Color("#232731")], ["GhostButton", "hover", Color("#333C49")],
-			["InkButton", "normal", Color("#282D36")], ["InkButton", "hover", Color("#393F4D")],
+			["InkButton", "normal", Color("#3D4656")], ["InkButton", "hover", Color("#4A5669")],
 			["RowOverlay", "hover", Color("#FFFFFF12")]]:
 		var kind := StringName(entry[0])
 		var state := StringName(entry[1])

@@ -62,10 +62,10 @@ static func status(w: GameWorld, f: Fighter) -> Dictionary:
 			missing.append(Fmt.plural(3 - wins, "vitória como profissional", "vitórias como profissional"))
 		if wins <= losses:
 			missing.append("cartel positivo")
-		if f.streak < 1:
-			missing.append("voltar a vencer")
 		if idle > 60:
 			missing.append("voltar a lutar")
+	if f.streak < 1 and (not belt or Promotions.expanded(w)):
+		missing.append("voltar a vencer")
 	if f.suspension > 12 or int(f.injury.get("weeks", 0)) > 12:
 		missing.append("voltar da lesão" if f.suspension <= 12 else "cumprir a suspensão")
 	var route: Array = out.route
@@ -74,7 +74,7 @@ static func status(w: GameWorld, f: Fighter) -> Dictionary:
 	var finishes := int(f.record.get("ko_w", 0)) + int(f.record.get("sub_w", 0))
 	if wins >= 4 and finishes * 2 >= wins:
 		route.append("Finaliza com frequência: isso abre os olhos do UFC")
-	if belt:
+	if belt and missing.is_empty():
 		route.append("Campeão do %s: entra na próxima vaga" % Promotions.circuit_name(Promotions.circuit_of(f)))
 	if not missing.is_empty():
 		out.stage = "longe" if missing.size() >= 2 or score < 45 else "perto"

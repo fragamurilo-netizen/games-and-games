@@ -224,7 +224,7 @@ func _initialize() -> void:
 			have += 1
 	_ok(have == gyms.size(), "as %d academias reais existem (%d)" % [gyms.size(), have])
 	var mak: Array = reals.filter(func(f: Fighter) -> bool: return f.last == "Makhachev")
-	_ok(not mak.is_empty() and w.team(mak[0].team_id) != null and w.team(mak[0].team_id).name == "Eagles MMA", "Makhachev treina na Eagles MMA")
+	_ok(not mak.is_empty() and w.team(mak[0].team_id) != null and w.team(mak[0].team_id).name == "American Kickboxing Academy", "Makhachev na American Kickboxing Academy conforme a equipe atual")
 	_ok(not mak.is_empty() and mak[0].record_text().begins_with("29-1"), "cartel do arquivo (Makhachev %s)" % (mak[0].record_text() if not mak.is_empty() else "?"))
 	_ok(Promotions.circuit_name("UEFA") == "Cage Warriors" and Promotions.circuit_ident("AFC")["logo"] == "BRAVE", "circuitos com nome e sigla reais")
 	# Rosto, corpo e jeito de cada um (1.78).

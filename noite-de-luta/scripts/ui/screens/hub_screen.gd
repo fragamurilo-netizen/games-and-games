@@ -148,8 +148,7 @@ func _fight_night(w: GameWorld, b: Bout) -> Control:
 func _fight_night_body(w: GameWorld, b: Bout, card: VBoxContainer) -> void:
 	var ev := w.event(b.event_id)
 	var head := UIKit.hbox(8)
-	head.add_child(UIKit.date_block(b.week, true))
-	var k := UIKit.kicker("Noite de luta")
+	var k := UIKit.kicker(I18n.t("Noite de luta"), UIColors.ON_INK)
 	k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(k)
 	if b.title or b.interim:
@@ -185,7 +184,7 @@ func _next_fight(w: GameWorld, mine: Array) -> Control:
 	var ev := w.event(best.event_id)
 	var left := best.week - w.week
 	var p := UIKit.ink_card(func(card: VBoxContainer): _next_fight_body(w, best, who, ev, left, card), UITokens.S1)
-	MenuArt.photo(p, MenuArt.ARENA, Color(0.25, 0.26, 0.29))
+	MenuArt.photo(p, MenuArt.ARENA, Color(0.20, 0.24, 0.29))
 	var fid := who.id
 	var tap := Button.new()
 	tap.accessibility_name = I18n.t("Treino de %s") % who.display_name()
@@ -199,25 +198,24 @@ func _next_fight(w: GameWorld, mine: Array) -> Control:
 
 func _next_fight_body(w: GameWorld, best: Bout, who: Fighter, ev: FightEvent, left: int, card: VBoxContainer) -> void:
 	var head := UIKit.hbox(8)
-	head.add_child(UIKit.date_block(best.week, true))
-	var el := UIKit.kicker("Próxima luta")
+	var el := UIKit.kicker(I18n.t("Próxima luta"), UIColors.ON_INK)
 	el.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(el)
 	if best.title or best.interim:
 		head.add_child(UIKit.pill("Cinturão" if best.title else "Interino", UIColors.GOLD))
-	head.add_child(UIKit.pill("Faltam %s" % Fmt.plural(left, "semana", "semanas"), UIColors.BLUE))
+	head.add_child(UIKit.kicker(I18n.t("Em %s") % Fmt.plural(left, "semana", "semanas"), UIColors.ON_INK))
 	card.add_child(head)
 	var title := RealOrgs.title_of(w, ev, false)
 	if ev != null:
-		var en := UIKit.label(title, "Section")
+		var en := UIKit.label(title, "Title")
 		en.uppercase = true
 		card.add_child(UIKit.fit_font(en, 22))
 	var place := "" if ev == null or ev.city.is_empty() or title.contains(ev.city) else " · " + ev.city
-	var info := UIKit.label(GameWorld.fight_date_text(best.week, false) + place + " · " + Matchmaker.division_short(best.division), "Small")
+	var info := UIKit.fit_font(UIKit.colored(GameWorld.fight_date_text(best.week, false) + place + " · " + Matchmaker.division_short(best.division), UIColors.ON_INK, "Small"), UITokens.F_CAPTION)
 	info.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	card.add_child(info)
 	card.add_child(UIKit.gap(2))
-	card.add_child(MenuArt.duel(w, best, 136 if UILayout.is_short() else 166))
+	card.add_child(MenuArt.duel(w, best, 154 if UILayout.is_short() else 194))
 	if Camp.in_window(w, who) or float(who.camp.get("pts", 0.0)) > 0.0:
 		var pts := float(Camp.ensure(w, who).get("pts", 0.0))
 		var row := UIKit.hbox(UITokens.S2)

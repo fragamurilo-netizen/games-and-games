@@ -3,6 +3,8 @@ extends Node
 ## Veio do Mais Uma Rodada; as telas aqui são scripts que montam o próprio esqueleto (BaseScreen).
 
 const SCREENS := {
+	"athlete_select": "res://scripts/ui/screens/athlete_select_screen.gd",
+	"athlete": "res://scripts/ui/screens/athlete_screen.gd",
 	"menu": "res://scripts/ui/screens/menu_screen.gd",
 	"boxing": "res://scripts/ui/screens/boxing_screen.gd",
 	"boxing_fight": "res://scripts/ui/screens/boxing_fight_screen.gd",
@@ -68,6 +70,7 @@ const SCREENS := {
 ## As cinco áreas da carreira de cada papel. Cada área guarda a própria pilha: trocar de área e
 ## voltar devolve a tela como o jogador deixou (filtros, busca, rolagem).
 const TABS_BY_ROLE := {
+	"atleta": ["hub", "athlete_train", "rankings", "athlete_offers", "athlete_history"],
 	"empresario": ["hub", "team", "rankings", "market", "gym"],
 	"presidente": ["hub", "events", "rankings", "titles", "org"],
 }
@@ -82,7 +85,12 @@ var _warm: Resource = null # segurá-lo mantém as telas compiladas no cache
 var _dark_theme: Theme = null
 
 ## O Início do presidente é outra tela, com o mesmo nome de área.
-const ROLE_SCREENS := {"presidente": {"hub": "org_hub"}}
+const ROLE_SCREENS := {
+	"presidente": {"hub": "org_hub"},
+	"atleta": {"hub": "athlete", "rankings": "athlete", "athlete_train": "athlete",
+		"athlete_offers": "athlete", "athlete_history": "athlete", "inbox": "athlete",
+		"team": "athlete", "market": "athlete", "gym": "athlete", "fighter": "athlete"},
+}
 
 var main: Node = null # scripts/ui/main.gd
 var area := "hub"

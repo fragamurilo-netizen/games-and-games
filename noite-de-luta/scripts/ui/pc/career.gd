@@ -41,6 +41,7 @@ func refresh() -> void:
 	manager.name = "PCDefault"
 	choices.add_child(manager)
 	choices.add_child(_choice("presidente", I18n.t("PRESIDENTE"), I18n.t("Monte os cards, escolha os desafiantes e negocie os contratos."), MenuArt.ARENA))
+	choices.add_child(_choice("atleta", I18n.t("ATLETA"), I18n.t("Escolha um atleta, prepare seu camp e lute pelo cinturão."), MenuArt.PLAYER))
 	c.add_child(choices)
 	var bottom := UIKit.hbox(20)
 	var options := UIKit.vbox(7)
@@ -67,7 +68,7 @@ func refresh() -> void:
 	bottom.add_child(detail)
 	c.add_child(Kit.panel(bottom, Kit.PANEL, 20))
 	if _real:
-		var caption := I18n.t("%d atletas reais no topo das categorias.") % RealWorld.count()
+		var caption := I18n.t("UFC, PFL, ONE e as demais organizações.")
 		if _download_photos:
 			caption += " " + I18n.t("A busca de imagens usa a internet.")
 		var line := UIKit.hbox(12)
@@ -81,6 +82,9 @@ func _choice(role: String, title: String, sub: String, art: String) -> Button:
 	var b := Kit.tile(title, sub, art, func():
 		if role != _role:
 			_change_role(role)
+		if role == "atleta":
+			_start()
+			return
 		_setup_team = true
 		scroll_to_top()
 		refresh())

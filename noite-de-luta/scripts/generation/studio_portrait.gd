@@ -4,6 +4,11 @@ extends RefCounted
 ## Os dados de cada atleta são calculados só quando entra na fila de Portraits.
 
 const SHADER := preload("res://assets/portrait/studio/composite.gdshader")
+const TORSO := "res://assets/portrait/poses/athletic.png"
+# Duas pranchas por sexo, uma de anatomia comum com níveis de detalhe.
+static func texture_bytes(sets: int) -> int:
+	return 0 if sets <= 0 else 1254 * 1254 * 4 * (2 * sets) + ceili(1254 * 1254 * 16.0 / 3.0)
+
 const PAGES := [
 	["res://assets/portrait/studio/m1.png", "res://assets/portrait/studio/m2.png"],
 	["res://assets/portrait/studio/w1.png", "res://assets/portrait/studio/w2.png"],
@@ -53,6 +58,32 @@ const LANDMARKS := [
 	[632, 1008, 42, 1064, 1100, 1155, 1, 0, 5, 914, "c6998a", 845, 1253, 114, 109],
 	[1048, 1001, 41, 1056, 1092, 1156, 4, 0, 2, 915, "c49581", 841, 1252, 110, 109],
 ]
+
+# Meia largura em pixels na base do maxilar. Tranças e mechas que
+# passam à frente do pescoço não entram na medida.
+const NECK_HALF := [
+	89, 92, 88, 103, 94, 94, 105, 109, 102,
+	82, 99, 93, 104, 97, 97, 92, 103, 99,
+	83, 77, 80, 82, 80, 79, 83, 84, 80,
+	80, 79, 80, 85, 81, 81, 80, 79, 81,
+]
+
+# Medidas no centro da garganta, 22 a 42 px abaixo da ponta do
+# queixo. A pele do ombro usa o mesmo balanço de branco da garganta.
+const THROAT := [
+	"936e5e","8f6852","42281d","986952","845943","af877e","8b6a5f","5e3c29","97725a",
+	"a27d6d","9f7860","4f3125","8a5f49","926955","9a735d","996e59","9a7566","9c735f",
+	"8f6e59","936f55","4f3220","916a50","886349","9f7d70","a27a68","815a41","805d45",
+	"8b6a52","967053","4d3325","886148","9b7864","946e53","946f56","947566","89654d",
+]
+# Tranças que passam sobre o trapézio. Início à esquerda e à direita,
+# distância ao eixo na base da ficha e meia largura do feixe.
+const BRAIDS := {
+	24: Vector4(105, 106, 122, 13),
+	26: Vector4(106, 104, 126, 19),
+	30: Vector4(110, 105, 121, 16),
+	34: Vector4(104, 103, 121, 15),
+}
 
 enum { CX, EYE_Y, IPD, NOSE, MOUTH, CHIN, SKIN, BEARD, HAIR, HAIRLINE, CHEEK, TOP, BOTTOM, TEMPLE_L, TEMPLE_R }
 enum { SHAVED, SHORT, BRUSHED, CURLY, BRAIDED, FAIR }
@@ -202,13 +233,32 @@ static func recipe(spec: Dictionary) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([person, "luz"])
 	var mature := clampf((age - 30.0) / 22.0, 0.0, 1.0)
-	var chin := 0.72 + 0.022 * float(dna.length) + 0.014 * float(dna.chin) + 0.009 * mature
+	# A altura do terço inferior acompanha o crânio. Barba e queixo não
+	# alongam o pescoço. Os limites deixam espaço para ambos na foto.
+	var chin := 0.749 + 0.021 * float(dna.length) + 0.013 * float(dna.chin) + 0.006 * mature
 	if r[BEARD] == 2:
-		chin += 0.032
+		chin += 0.027
+	chin = clampf(chin, 0.716, 0.797)
+	var fem := bool(f.fem)
+	var trap := clampf(float(f.get("trap", 0.0)), 0.0, 1.0)
+	# O peso altera tecidos moles e a inserção dos trapézios, mantendo
+	# o crânio e as partes da face. A escala delas vai de palha a pena.
+	var kg := float(look.get("body_kg", 60.0 if fem else 79.0))
+	var by_mass := inverse_lerp(51.0, 73.0, kg) if fem else inverse_lerp(60.0, 117.0, kg)
+	var division := clampf(float(look.get("wt", by_mass)), 0.0, 1.0)
+	var mass := lerpf(division, clampf(by_mass, 0.0, 1.0), 0.29) if look.has("body_kg") else division
+	var muscle := clampf(float(f.get("muscle", 0.55)) + 0.12 * dna.delts, 0.0, 1.0)
+	var half_neck: float = (0.168 if fem else 0.207) * (1.0 + 0.038 * dna.neck + 0.066 * dna.neck_width
+		+ 0.038 * dna.width + 0.034 * trap + (mass - 0.44) * (0.116 if fem else 0.174))
+	var stretch := clampf(half_neck * 418.0 / float(NECK_HALF[parts.x]), 0.73, 1.105)
+	var neck_profile := Vector4(stretch, stretch * NECK_HALF[parts.x] / 418.0, float(fem), trap)
 	var recovery: Vector3i = spec.get("recovery", Vector3i.ZERO)
 	# Pigmento de FaceGen convertido à exposição e ao balanço de branco do estúdio.
 	var skin := _rgb(f.skin) * Vector3(0.81, 0.8, 0.83) + Vector3(0.105, 0.067, 0.064)
-	skin = skin.lerp(_rgb(Color(r[CHEEK])), 0.23)
+	skin = skin.lerp(_rgb(Color(r[CHEEK])), 0.26)
+	# Os extremos da escala recebem o mesmo preenchimento neutro.
+	skin = skin.lerp(Vector3(0.84, 0.66, 0.56), 0.28 * smoothstep(0.789, 0.879, skin.x))
+	skin += Vector3(0.044, 0.032, 0.027) * (1.0 - smoothstep(0.315, 0.509, skin.x))
 	return {
 		"base": _patch(parts.x, EYE_Y),
 		"crown": _patch(cap_id, EYE_Y),
@@ -223,7 +273,16 @@ static func recipe(spec: Dictionary) -> Dictionary:
 		"tint_lips": _rgb(Color(LANDMARKS[parts.w][CHEEK])),
 		"bounds": Vector4(r[TOP], r[BOTTOM] - 1, (parts.x % 3) * 418 + 7, (parts.x % 3 + 1) * 418 - 7),
 		"profile": Vector3(r[NOSE], r[MOUTH], r[CHIN]),
-		"landmarks": Vector4(0.37, 0.493 + 0.014 * dna.bridge, 0.58 + 0.014 * dna.chin + 0.008 * dna.bridge, chin),
+		"landmarks": Vector4(0.377, 0.506 + 0.013 * dna.bridge, 0.596 + 0.012 * dna.chin + 0.008 * dna.bridge, chin),
+		"neck_profile": neck_profile,
+		"physique": Vector4(mass, muscle, dna.cuts, float(f.get("body_fat", 0.16))),
+		"garment": _rgb(spec.get("gear", Color("16161a"))),
+		"trim": _rgb(spec.get("trim", Color("b52735"))),
+		"surface": Vector4(dna.density, dna.volume, dna.growth, rng.randf()),
+		"throat_color": _rgb(Color(THROAT[parts.x])),
+		"braids": BRAIDS.get(parts.x, Vector4.ZERO),
+		"collar_lift": float({3: 0.021, 6: 0.069, 7: 0.03, 12: 0.015}.get(parts.x, 0.0)),
+		"sculpt": Vector4(dna.brow, dna.brow_gap, dna.orbit, float(f.get("cheekbone",0.0))),
 		"skull": Vector4(dna.width, dna.jaw, dna.cheek, dna.ears),
 		"gaze": Vector4(dna.eyes, dna.lid, dna.spacing, dna.slant),
 		"features": Vector4(dna.nose, dna.tip, dna.mouth, dna.lips),
@@ -236,7 +295,7 @@ static func recipe(spec: Dictionary) -> Dictionary:
 
 static func load_pages(fem: bool) -> Array:
 	var pair: Array = PAGES[1 if fem else 0]
-	return [load(pair[0]), load(pair[1])]
+	return [load(pair[0]), load(pair[1]), load(TORSO)]
 
 
 static func draw_at(px: int, params: Dictionary, pages: Array) -> ColorRect:
@@ -247,6 +306,10 @@ static func draw_at(px: int, params: Dictionary, pages: Array) -> ColorRect:
 	m.shader = SHADER
 	m.set_shader_parameter(&"sheet_a", pages[0])
 	m.set_shader_parameter(&"sheet_b", pages[1])
+	m.set_shader_parameter(&"torso_map", pages[2])
+	# Integra a área de cada pixel antes de formar o cache pequeno.
+	var shrink := 418.0 / maxf(1.0, px)
+	m.set_shader_parameter(&"sample_radius", 0.27 * sqrt(maxf(0.0, shrink * shrink - 1.0)))
 	for key: String in params:
 		m.set_shader_parameter(key, params[key])
 	view.material = m

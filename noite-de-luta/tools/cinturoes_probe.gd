@@ -64,13 +64,17 @@ func _initialize() -> void:
 			why[k] = int(why.get(k, 0)) + 1
 	print("trocas de categoria por motivo: ", why)
 	var stages := {}
+	var errors := 0
 	for row: Dictionary in UfcPath.board(w):
 		stages[row.stage] = int(stages.get(row.stage, 0)) + 1
+		if row.stage == "pronto" and w.fighter(int(row.id)).streak < 1:
+			errors += 1
+			push_error("Radar indica contrato sem vitória recente para %d" % row.id)
 	print("radar (todas as categorias, %d nomes): %s" % [UfcPath.board(w).size(), stages])
 	for row: Dictionary in UfcPath.board(w, "M70").slice(0, 6):
 		var f2 := w.fighter(int(row.id))
 		print("   %s (%s) %s · falta: %s · %s" % [f2.display_name(), f2.record_text(), row.label, ", ".join(row.missing), ", ".join(row.route)])
-	quit()
+	quit(int(errors > 0))
 
 
 func _find(w: GameWorld, name: String) -> Fighter:

@@ -82,7 +82,7 @@ static func body(w: GameWorld, ev: FightEvent, kicker: String, badge: String, ca
 
 ## O palco do cartaz no padrão da página de evento do ufc.com.br: os dois da luta principal grandes
 ## nas pontas, o nome do evento pequeno, os sobrenomes enormes empilhados com "vs", a data no
-## formato 13.12.26 com a cidade e o traço vermelho curto no pé. `header` vai no topo (selo,
+## formato 13.12.26 com a cidade. `header` vai no topo (selo,
 ## logo); `show_name` põe o nome do evento acima dos sobrenomes.
 static func stage(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Control, show_name: bool) -> Control:
 	var px := int(h * 0.98)
@@ -149,7 +149,6 @@ static func stage(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Cont
 		header.offset_right = -UITokens.S3
 		header.offset_top = UITokens.S2
 		st.add_child(header)
-	UIKit.red_tick(st)
 	return st
 
 
@@ -255,5 +254,4 @@ static func strip(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Cont
 		header.offset_right = -UITokens.S3
 		header.offset_top = UITokens.S2
 		st.add_child(header)
-	UIKit.red_tick(st, 56.0, 6.0)
 	return st

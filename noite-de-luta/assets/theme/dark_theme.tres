@@ -99,8 +99,6 @@ content_margin_top = 14.0
 content_margin_right = 20.0
 content_margin_bottom = 14.0
 bg_color = Color(0.22745098, 0.21176471, 0.19607843, 1)
-border_width_top = 2
-border_color = Color(0.34117648, 0.31764707, 0.2901961, 1)
 corner_detail = 1
 anti_aliasing = false
 
@@ -119,8 +117,6 @@ content_margin_top = 14.0
 content_margin_right = 20.0
 content_margin_bottom = 14.0
 bg_color = Color(0.18039216, 0.18039216, 0.18039216, 1)
-border_width_top = 2
-border_color = Color(0.2784314, 0.25882354, 0.23529412, 1)
 corner_detail = 1
 anti_aliasing = false
 
@@ -181,9 +177,7 @@ content_margin_left = 20.0
 content_margin_top = 18.0
 content_margin_right = 20.0
 content_margin_bottom = 18.0
-bg_color = Color(0.09019608, 0.09019608, 0.09019608, 1)
-border_width_top = 3
-border_color = Color(1, 0.3529412, 0.3529412, 1)
+bg_color = Color(0.105882354, 0.10980392, 0.1254902, 1)
 corner_detail = 1
 anti_aliasing = false
 
@@ -440,8 +434,6 @@ content_margin_top = 12.0
 content_margin_right = 18.0
 content_margin_bottom = 12.0
 bg_color = Color(0.22745098, 0.21176471, 0.19607843, 1)
-border_width_top = 2
-border_color = Color(0.34117648, 0.31764707, 0.2901961, 1)
 corner_detail = 1
 anti_aliasing = false
 
@@ -460,8 +452,6 @@ content_margin_top = 12.0
 content_margin_right = 18.0
 content_margin_bottom = 12.0
 bg_color = Color(0.18039216, 0.18039216, 0.18039216, 1)
-border_width_top = 2
-border_color = Color(0.2784314, 0.25882354, 0.23529412, 1)
 corner_detail = 1
 anti_aliasing = false
 
@@ -605,9 +595,7 @@ content_margin_left = 22.0
 content_margin_top = 14.0
 content_margin_right = 22.0
 content_margin_bottom = 14.0
-bg_color = Color(0.21960784, 0.21960784, 0.23137255, 1)
-border_width_bottom = 3
-border_color = Color(0.8235294, 0.039215688, 0.039215688, 1)
+bg_color = Color(0.3019608, 0.33333334, 0.38039216, 1)
 corner_detail = 1
 anti_aliasing = false
 
@@ -617,8 +605,6 @@ content_margin_top = 17.0
 content_margin_right = 22.0
 content_margin_bottom = 11.0
 bg_color = Color(0.11764706, 0.11764706, 0.1254902, 1)
-border_width_bottom = 3
-border_color = Color(0.8235294, 0.039215688, 0.039215688, 1)
 corner_detail = 1
 anti_aliasing = false
 
@@ -627,9 +613,7 @@ content_margin_left = 22.0
 content_margin_top = 14.0
 content_margin_right = 22.0
 content_margin_bottom = 14.0
-bg_color = Color(0.16470589, 0.16470589, 0.17254902, 1)
-border_width_bottom = 3
-border_color = Color(0.8235294, 0.039215688, 0.039215688, 1)
+bg_color = Color(0.2509804, 0.27450982, 0.3137255, 1)
 corner_detail = 1
 anti_aliasing = false
 
@@ -1069,8 +1053,6 @@ content_margin_top = 22.0
 content_margin_right = 24.0
 content_margin_bottom = 22.0
 bg_color = Color(0.09019608, 0.09019608, 0.09019608, 1)
-border_width_top = 3
-border_color = Color(1, 0.3529412, 0.3529412, 1)
 corner_detail = 1
 anti_aliasing = false
 

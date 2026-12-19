@@ -1,0 +1,85 @@
+extends RefCounted
+## O corpo que recebe o ataque é posado primeiro. A projeção seguinte
+## conhece a posição final da guarda sem reler o esqueleto nem atrasar
+## a colisão por um quadro. Os dois dicionários só vivem neste instante.
+const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
+
+
+static func prepare(pair: Array) -> int:
+	for i in pair.size():
+		var motion: Motion = pair[i].motion
+		if motion.contact <= 0.001 or not (motion.landed or motion.blocked):
+			continue
+		if motion.part not in ["a","l","k"] or pair[i].grapple:
+			continue
+		var surface := {}
+		pair[i].aim = surface
+		pair[1-i].receive = surface
+		return 1-i
+	return 0
+
+
+## Uma mão contra um rosto não termina no centro do rosto. A direção da
+## normal vem da técnica. Um bloqueio interrompe o golpe na parte externa
+## da guarda. A aparada recebe o punho antes de levá-lo para fora da linha.
+static func _point(m: Motion, surface: Dictionary, shoulder: Vector3, tip: Vector3, flank: Vector3, u: float) -> Vector3:
+	if m.blocked:
+		var wrist: Vector3 = surface.wrist
+		var elbow: Vector3 = surface.elbow
+		var palm := wrist + elbow.direction_to(wrist)*0.323*u
+		var shield := Geometry3D.get_closest_point_to_segment(tip,elbow,palm)
+		var normal := shield.direction_to(shoulder)
+		var pad := 0.256 if m.zone=="head" else 0.217
+		return shield + normal*pad*u
+	var high := m.zone == "head"
+	var center: Vector3 = surface.head if high else surface.body
+	var outward := center.direction_to(shoulder)
+	if m.hook:
+		outward += flank * 0.705
+	elif m.rising:
+		outward += Vector3.DOWN * 0.726
+	elif m.hammer:
+		outward += Vector3.UP * 0.357 + flank * 0.18
+	elif high:
+		outward.y = lerpf(outward.y,0.007,0.51)
+	outward += flank * m.glance*0.48
+	var radius := 0.422 if high else 0.536
+	return center + outward.normalized() * u * radius
+
+
+## O comprido do antebraço inclui provisoriamente o acolchoamento
+## comprimido. Depois da solução o punho recua exatamente essa parcela.
+static func punch(r: Rig2D, pair: Dictionary, side: String, chain: Array) -> void:
+	var m: Motion = pair.motion
+	if m.part != "a" or side != m.strike_side or r.boxing:
+		return
+	var surface: Dictionary = pair.aim
+	if not surface.has("wrist"):
+		return
+	var u := m.u
+	var flank := Vector3.BACK if side == "n" else Vector3.FORWARD
+	var hand := r.hand_near if side == "n" else r.hand_far
+	var glove := 0.463 * (1.0-0.093*clampf(hand.z,0.0,1.0)) * clampf(r.hand_size,0.93,1.12)*u
+	var shoulder: Vector3 = chain[0]
+	var elbow: Vector3 = chain[1]
+	var wrist: Vector3 = chain[2]
+	var tip := wrist + elbow.direction_to(wrist)*glove
+	var target := _point(m,surface,shoulder,tip,flank,float(pair.foe_u))
+	var force := smoothstep(0.0,0.91,m.contact)
+	var end := tip + (target-tip).limit_length(0.923*u)*force
+	var a := r.upper_arm*u*r.reach_k
+	var b := r.forearm*u*r.reach_k
+	var pole := (elbow-shoulder.lerp(wrist,0.5))/u
+	var intent := flank*0.82 + Vector3.DOWN*0.29 if m.hook else Vector3.DOWN + flank*0.29
+	pole = pole.lerp(intent,0.45*force)
+	# A escápula permite uma pequena protração. Além desse limite,
+	# o alcance real do braço prevalece, inclusive em guarda oposta.
+	var extra := clampf(shoulder.distance_to(end)-(a+b+glove)*0.995,0.0,0.149*u)
+	shoulder += shoulder.direction_to(end)*extra*force
+	var locked := Motion.solve(shoulder,elbow,end,pole,a,b+glove,0.244,1.0)
+	var hinge: Vector3 = locked[0]
+	var solved := hinge + hinge.direction_to(locked[1])*b
+	var weight := smoothstep(0.0,0.38,m.contact)
+	chain[0] = shoulder
+	chain[1] = elbow.lerp(hinge,weight)
+	chain[2] = wrist.lerp(solved,weight)

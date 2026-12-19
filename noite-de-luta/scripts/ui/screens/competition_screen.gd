@@ -478,7 +478,6 @@ func _league_home(w: GameWorld, c: VBoxContainer, lk: Dictionary, spec: Dictiona
 	var season: Dictionary = w.leagues.get("vfl", {}).get("season", {})
 	var year := int(season.get("y", w.year()))
 	var head := LeagueBanner.new()
-	head.look = lk
 	head.playoffs = tournament
 	head.mark = OrgLook.mark(lk, 200)
 	head.clip_contents = true
@@ -732,7 +731,6 @@ func _pair(w: GameWorld, pair: Dictionary, seeds: Array) -> HBoxContainer:
 
 class LeagueBanner:
 	extends Control
-	var look: Dictionary
 	var playoffs := false
 	var mark: Texture2D
 	var line: String
@@ -756,8 +754,6 @@ class LeagueBanner:
 			for i in 7:
 				var x := w * 0.35 + float(i) * 14
 				draw_colored_polygon(PackedVector2Array([Vector2(x,0), Vector2(x+9,0),Vector2(x-h*0.48+9,h),Vector2(x-h*0.48,h)]), Color(0.17,0.42,0.99,0.16-i*0.018))
-			draw_rect(Rect2(0, h-5,w,5), Color("#1762D9"))
-			draw_rect(Rect2(0, h-5, w * 0.28,5), look.stripe)
 			OrgMarks.draw_centered(self, mark, Vector2(w*0.19,h*0.5), minf(110, w*0.31/OrgMarks.aspect(mark)))
 			var tx := w*0.405
 			_type(line.to_upper(), Vector2(tx,48),w-tx-15,30,Color.WHITE,true)
@@ -772,7 +768,6 @@ class LeagueBanner:
 			for i in 70:
 				var ray := Vector2.from_angle(TAU*i/70.0)
 				draw_line(center+ray*135, center+ray*143, Color(1,0.75,0.34,0.31), 1.5)
-			draw_rect(Rect2(0,h-3,w,3), look.stripe)
 			OrgMarks.draw_centered(self, mark, Vector2(99,56), minf(80,154/OrgMarks.aspect(mark)))
 			var room := w-258.0
 			_type(line.to_upper(), Vector2(24,126),room,21,accent)
@@ -836,7 +831,6 @@ class OrgHero:
 		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), PackedInt32Array([0, 1, 2, 0, 2, 3]),
 			PackedVector2Array([Vector2(0, h * 0.4), Vector2(w, h * 0.4), Vector2(w, h), Vector2(0, h)]),
 			PackedColorArray([Color(c1, 0.0), Color(c1, 0.0), Color(c1.darkened(0.25), 0.5), Color(c1.darkened(0.25), 0.5)]))
-		draw_rect(Rect2(0, 0, w, 3), look.get("stripe", c1))
 		var x := 18.0
 		if _tex != null:
 			var mh := h * 0.62
@@ -987,21 +981,14 @@ func _real_page(w: GameWorld, series: String, ident: Dictionary, real: Dictionar
 	c.add_child(UIKit.margin(body, UITokens.GUTTER, UITokens.S4, UITokens.GUTTER, UITokens.S4))
 
 
-## Título de seção do site: a letra da casa em caixa alta, com o filete do destaque embaixo.
+## A família tipográfica da casa identifica as seções do site.
 func _site_head(real: Dictionary, text: String, ink: Color) -> Control:
-	var box := UIKit.vbox(6)
 	var l := UIKit.colored(I18n.t(text).to_upper(), ink)
 	var f := RealOrgs.font(real)
 	if f != null:
 		l.add_theme_font_override(&"font", f)
 	l.add_theme_font_size_override(&"font_size", 31)
-	box.add_child(UIKit.fit_font(l, 20))
-	var rule := ColorRect.new()
-	rule.color = RealOrgs.color(real, "destaque", Color.RED)
-	rule.custom_minimum_size = Vector2(52, 4)
-	rule.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	box.add_child(rule)
-	return box
+	return UIKit.fit_font(l, 20)
 
 
 func _site_text(text: String, color: Color, px: int, weight := 560.0) -> Label:
@@ -1454,8 +1441,6 @@ class SiteBar:
 			while fs > 20 and f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w * 0.8:
 				fs -= 1
 			draw_string(f, Vector2(22, h * 0.5 + fs * 0.36), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, OrgLook.ink_on(bar))
-			var accent := RealOrgs.color(real, "destaque", Color.RED)
-			draw_rect(Rect2(22, h * 0.5 + fs * 0.36 + 8, 40, 4), accent)
 
 
 ## A capa do site: cartaz da encarada (KSW, PFL, Jungle), cartão do próximo evento (ONE, Oktagon)

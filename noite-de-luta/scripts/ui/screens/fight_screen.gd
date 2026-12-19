@@ -307,8 +307,6 @@ func _build_board(w: GameWorld) -> void:
 			var clock_box := PanelContainer.new()
 			var cb := StyleBoxFlat.new()
 			cb.bg_color = Color("#000000")
-			cb.border_color = OrgMarks.UFC_RED
-			cb.border_width_top = 3
 			cb.content_margin_left = 14
 			cb.content_margin_right = 14
 			cb.content_margin_top = 6

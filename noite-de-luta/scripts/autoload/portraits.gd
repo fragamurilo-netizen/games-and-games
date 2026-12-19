@@ -15,7 +15,7 @@ extends Node
 ## resolução) ou o desenho da versão anterior, e trocava pelo certo quando ficava pronto.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 79
+const VERSION := 80
 const Studio := preload("res://scripts/generation/studio_portrait.gd")
 ## No Android os arquivos ficam na pasta de cache do sistema, fora do `user://`: o backup do
 ## Android leva o `user://` inteiro e desiste se passar de 25 MB (e os retratos passam). O sistema
@@ -312,7 +312,9 @@ func _worker() -> void:
 			continue
 		if job.save:
 			if job.image != null:
-				job.image.save_webp(job.path, true, 0.92)
+				# Evita sangramento de cor entre olhos, cílios e pele quando
+				# o jogo reabre uma miniatura. A ficha grande fica compacta.
+				job.image.save_webp(job.path, job.image.get_width() > 144, 0.965)
 			continue
 		if job.want > 0 or job.keep:
 			if job.spec.has("photo"):
@@ -597,9 +599,11 @@ static func photo_grade(px: int, rect_size := Vector2.ZERO, spec: Dictionary = {
 	m.set_shader_parameter(&"clarity", lerpf(0.3, 0.65, clampf((px - 144.0) / 368.0, 0.0, 1.0)))
 	m.set_shader_parameter(&"grain", 0.012 if px < 200 else 0.02)
 	if spec.get("studio", false) and not spec.get("suit", false):
-		# Revelação das fotos oficiais: mais contraste (sombra densa, luz limpa) e a cor inteira.
-		m.set_shader_parameter(&"contrast", 0.34)
-		m.set_shader_parameter(&"saturation", 1.0)
+		# O desenho de referência já tem luz de malha. Evita saturar
+		# novamente a pele nas bochechas, na testa e na garganta.
+		m.set_shader_parameter(&"contrast", 0.246)
+		m.set_shader_parameter(&"saturation", 0.93)
+		m.set_shader_parameter(&"grain", 0.009 if px < 200 else 0.013)
 	g.material = m
 	return g
 
@@ -630,11 +634,11 @@ func _finish(job: Job, img: Image, fresh: bool) -> void:
 		_queue.append(s)
 		_lock.unlock()
 		_sem.post()
-	_trim_mem(budget - _pages.size() * 2 * 1254 * 1254 * 4)
+	_trim_mem(budget - Studio.texture_bytes(_pages.size()))
 
 
 func _trim_mem(limit: int) -> void:
-	while _bytes > limit and _order.size() > 24:
+	while _bytes > limit and _order.size() > 1:
 		var k: int = _order.pop_front()
 		if _mem.has(k):
 			_bytes -= int(_mem[k][1])

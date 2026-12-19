@@ -131,7 +131,7 @@ static var _muscle_sources := {}
 ## lutador fica com cara de manequim; o tom escuro quase não muda.
 static func skin_tone(c: Color) -> Color:
 	var t := smoothstep(0.36,0.95,c.v)
-	return Color.from_hsv(c.h, minf(0.82, c.s * 1.08 + 0.03), c.v * lerpf(1.05, 0.75, t), c.a)
+	return Color.from_hsv(c.h, minf(0.82, c.s * 1.012 + 0.019), c.v * lerpf(1.05, 0.75, t), c.a)
 
 
 static func side_bone(side: int, part: int) -> int:
@@ -581,7 +581,7 @@ func _torso(r: Rig2D, is_ref: bool) -> void:
 		var neck := top.duplicate()
 		neck.c = head+Vector3(-float(row[2]),-float(row[0]),0)*H
 		neck.k = 3.43-float(row[0])
-		neck.rad = [top.rad[0]*row[1],top.rad[1]*row[1],top.rad[2]*row[1],top.rad[3]*row[1]]
+		neck.rad = [top.rad[0]*row[1],top.rad[1]*row[1]*(1.0-0.143*smoothstep(0.0,0.17,0.399-float(row[0]))),top.rad[2]*row[1],top.rad[3]*row[1]]
 		rings.append(neck)
 	# Roupa por faixa de altura: calção, cós, camisa do árbitro, top das mulheres.
 	var cos_col := r.shirt.lightened(0.1) if is_ref else r.trim
@@ -793,12 +793,12 @@ func _head(r: Rig2D) -> void:
 		Vector4(-0.36,0.874*jaw+square*0.62,0.409,0.115),
 		Vector4(-0.307,jaw*0.939,0.425,0.222),
 		Vector4(-0.251,0.603*jaw+0.132,0.429,0.313),
-		Vector4(-0.194,0.321+fat*0.052,0.411,0.391),
-		Vector4(-0.11,0.353*cheek_w+fat*0.021,0.409,0.447),
-		Vector4(-0.057,0.362*cheek_w,0.402,0.473),
-		Vector4(0.005,0.363,0.396,0.486),
-		Vector4(0.076,0.359,0.418,0.493),
-		Vector4(0.15,0.362*temple,0.407,0.481),
+		Vector4(-0.194,0.321+fat*0.052,0.411,0.358),
+		Vector4(-0.11,0.353*cheek_w+fat*0.021,0.409,0.422),
+		Vector4(-0.057,0.362*cheek_w,0.402,0.453),
+		Vector4(0.005,0.363,0.396,0.466),
+		Vector4(0.076,0.359,0.418,0.474),
+		Vector4(0.15,0.362*temple,0.407,0.464),
 		Vector4(0.25,0.345*temple,0.381+front,0.453),Vector4(0.336,0.309,0.327+front,0.399),
 		Vector4(0.429,0.225,0.235,0.286),Vector4(0.493,0.106,0.071,0.146),
 		Vector4(0.51,0.0,-0.044,0.044)]
@@ -855,19 +855,24 @@ func _head(r: Rig2D) -> void:
 					var fold := absf(sin(y*67.0+0.121*sin(27.0*v.z)-8.18*z*z))
 					shade += old*0.091*(1.0-smoothstep(0.02,0.419,fold))*(1.0-smoothstep(0.112,0.261,z))
 				pigment = pigment.lerp(shadow,shadow_k*orbit*0.51*smoothstep(-0.021,0.027,local_eye))
-				shade += 0.158*orbit + 0.083*hollow - 0.039*ridge
+				shade += 0.207*orbit + 0.126*hollow - 0.048*ridge
+				# A curva da maçã afina até o sulco que vem da narina.
+				var cheek_edge := smoothstep(0.0,0.24,z) * (1.0-smoothstep(0.25,0.352,z))
+				var turn := exp(-pow((y+0.171-0.21*z)/0.087,2.0))*cheek_edge
+				v.x += (0.013*turn-0.012*hollow)*(1.0-0.87*fat)
+				shade -= 0.059*turn
 				var yn := y-nose.y
-				var dorsum := smoothstep(-0.041,0.018,yn)*(1.0-smoothstep(-0.142,0.092,y))
+				var dorsum := smoothstep(-0.053,0.007,yn)*(1.0-smoothstep(-0.142,0.092,y))
 				var axis := absf(v.z-deviation*0.58*exp(-pow((yn-0.012)/0.11,2.0)))
 				var hump := exp(-pow((yn-0.097)/0.034,2.0))
-				var tip := exp(-pow((yn-0.005)/0.037,2.0))
+				var tip := exp(-pow((yn-0.002)/0.043,2.0))
 				var wing := exp(-pow((yn+0.013)/0.023,2.0)-pow((axis-0.748*nose_w)/(0.355*nose_w),2.0))
-				var span := lerpf(root_w,0.049*tip_w,tip)
+				var span := lerpf(root_w,0.057*tip_w,tip)
 				var crest := exp(-pow(axis/span,2.0))
-				var bridge_lift := dorsum*(0.032+0.041*bridge+0.015*arch*hump)
-				var lobule := tip*(0.038*projection+0.012)
+				var bridge_lift := dorsum*(0.027+0.037*bridge+0.015*arch*hump)
+				var lobule := tip*(0.032*projection+0.006)
 				var nostril := exp(-pow((yn+0.029)/0.0097,2.0)-pow((axis-0.566*nose_w)/0.0145,2.0))
-				v.x += horizon*(crest*(bridge_lift+lobule)+0.056*wing-0.006*nostril)
+				v.x += horizon*(crest*(bridge_lift+lobule)+0.052*wing-0.009*nostril)
 				shade += 0.247*exp(-pow((yn+0.038)/0.016,2.0)-pow(axis/nose_w,2.0))+0.483*nostril
 				var philtrum := exp(-pow((y+mouth_y-0.059)/0.031,2.0))
 				var column := exp(-pow((z-0.019)/0.014,2.0))
@@ -879,13 +884,17 @@ func _head(r: Rig2D) -> void:
 				shade += 0.086 * exp(-pow((y+mouth_y+0.05)/0.022,2.0)-pow(z/0.095,2.0))
 				pigment = AthleteAnatomy.perfusion(pigment,(0.59+0.63*flush)*cheek + 0.34*tip*crest)
 			shade += 0.12 * smoothstep(0.4,0.95,-horizon) * (1.0-smoothstep(-0.10,0.22,y))
-			var strand := sin(115.0*a+seed+sin(y*87.0+a*6.0))
+			var strand := sin((87.0 if studio else 41.0)*a+seed+sin(y*87.0+a*6.0))
 			pigment = pigment.darkened(clampf(shade + 0.006 * strand,0.0,0.52))
 			var growth := 0.0
 			if beard and y < 0.0:
-				var edge := -0.34 + smoothstep(0.0,0.94,absf(sin(a))) * (0.151+0.34*whiskers)
-				var guide := edge + 0.010 * strand + 0.011 * sin(4.0*a + seed)
-				growth = smoothstep(-0.007,0.029,guide-y)*minf(1.0,0.742+beard_k*0.304)
+				# O fio termina na costeleta. A mandíbula e a nuca
+				# compartilham um anel, a barba cobre apenas a frente.
+				var edge := -0.337 + smoothstep(0.0,0.94,absf(sin(a))) * (0.145+0.34*whiskers)
+				var guide := edge + 0.006 * strand + 0.009 * sin(4.0*a + seed)
+				growth = smoothstep(-0.026,0.038,guide-y)*minf(1.0,0.742+beard_k*0.304)
+				var jawline := smoothstep(-0.322,-0.029,y)
+				growth *= smoothstep(-0.271+0.379*jawline,0.007+0.215*jawline,horizon)
 				if r.beard_kind == HairShape.BD_GOATEE:
 					growth *= smoothstep(0.31,0.85,horizon)
 				if r.beard_kind == HairShape.BD_STUBBLE:
@@ -990,7 +999,8 @@ func _hair(r: Rig2D, c: Vector3, skin: Color, tab: Array) -> void:
 			var a := TAU * float(k%n) / n
 			var x := cos(a)
 			var z := sin(a)
-			var line := 0.075 + 0.211*smoothstep(0.46,0.72,x) - 0.269*smoothstep(0.0,0.78,-x)
+			var line := 0.086 + 0.188*smoothstep(0.38,0.77,x) - 0.252*smoothstep(0.0,0.78,-x)
+			line += 0.022*exp(-pow((x-0.693)/0.119,2.0)) - 0.019*exp(-pow((x-0.905)/0.107,2.0))
 			line -= 0.111 * exp(-pow((x-0.091)/0.151,2.0))
 			line += 0.016*sin(4.0*a+part.x) - 0.047*float(shape.get("front",0.0))*maxf(x,0.0)
 			line += 0.006*sin(31.0*a + part.z*8.0)
@@ -998,6 +1008,7 @@ func _hair(r: Rig2D, c: Vector3, skin: Color, tab: Array) -> void:
 			line += thinning*0.14*exp(-pow((x-0.681)/0.137,2.0))
 			var y := lerpf(line,0.51,1.0-pow(1.0-v,1.51))
 			var p := _cranial_point(_cranial_row(tab,y),y,a,skull)
+			var scalp := p
 			var normal := (p+Vector3(0.04,0,0)).normalized()
 			var sweep := a*(14.0 if curls else 11.0) + v*(3.21+part.x*2.4) + sin(a*4.0)
 			var lock := sin(sweep*2.0)
@@ -1005,7 +1016,7 @@ func _hair(r: Rig2D, c: Vector3, skin: Color, tab: Array) -> void:
 			var curl := sin(15.0*a + part.y*12.0) * cos(v*39.0 + a*8.0)
 			var weight := smoothstep(0.0,0.31,v)
 			var ridge := 1.0 - smoothstep(0.072,0.27,absf(p.z)) if crest else 1.0
-			var lift := top * ridge * (1.0 + 0.08 * lock * (1.0-v))
+			var lift := top * ridge * (1.0 + 0.14 * lock * (1.0-v))
 			var strand := (0.005*lock+0.014*clump)*(0.38 if buzz else 1.0)
 			if curls:
 				strand += 0.026*curl
@@ -1015,15 +1026,20 @@ func _hair(r: Rig2D, c: Vector3, skin: Color, tab: Array) -> void:
 			var width := side*(1.0-height*0.74)*ridge
 			p += normal * (0.009 + maxf(0.0, width + strand*(1.0-v)) * weight)
 			p.y += (lift * height + strand * 0.25) * weight
-			p.z += 0.22 * part.x * top * v
+			p.z += 0.22 * part.x * top * v + 0.094*top*part.y*sin(v*PI)*weight*height
 			p.x += 0.14 * part.y * top * v
+			# O penteado pode inclinar-se. Uma mecha jamais atravessa
+			# o crânio ao ser penteada para o lado.
+			p += normal*maxf(0.0,0.009-(p-scalp).dot(normal))
 			var fade := (0.953*taper+0.106*thinning)*(1.0-smoothstep(0.0,0.44,v))*(1.0-smoothstep(0.52,0.78,x))
+			# Alguns fios curtos suavizam a implantação frontal.
+			fade += (1.0-fade)*(0.59+0.22*curl)*(1.0-smoothstep(0.0,0.123,v))
 			if i == 0:
-				p -= 0.019 * normal
+				p -= 0.013 * normal
 			_vs[st+k] = c+p*H
 			var strand_value := smoothstep(0.04,0.83,clump)*weight
 			var sheen := smoothstep(0.717,0.86,lock)*smoothstep(0.14,0.43,v)*(1.0-smoothstep(0.665,0.97,v))
-			var tint := r.hair.lightened(0.083*strand_value+0.093*sheen).darkened(0.159*(1.0-curl))
+			var tint := r.hair.lightened(0.092*strand_value+0.119*sheen).darkened(0.159*(1.0-curl))
 			tint = tint.lerp(Color("#100D1C"),0.446*(1.0-smoothstep(0.011,0.143,v)))
 			if clump < -0.52:
 				tint = tint.darkened(0.267*weight)
@@ -1161,11 +1177,32 @@ func _leg(r: Rig2D, s: int, is_ref: bool) -> void:
 			col = r.shorts if t < minf(end*0.81,0.488) else skin_tone(r.skin)
 		var rad := [float(row[1])*lk*cloth*shape.x,float(row[2])*lk*cloth*shape.y,float(row[3])*lk*cloth*shape.z,float(row[4])*lk*cloth*shape.z]
 		var mods: Array = []
-		if t > 1.6 and t < 2.0 and not is_ref:
-			mods.append([0.0, 0.55, 0.06, -0.04]) # rótula
+		if not is_ref:
+			# Vasto lateral, tendão patelar e relevo dos côndilos.
+			# A sombra se concentra sob o joelho quando a perna dobra.
+			if 1.32 < t and t < 2.248:
+				var patella := exp(-pow((t-1.808)/0.14,2.0))
+				var groove := exp(-pow((t-1.975)/0.087,2.0))
+				mods.append([0.0,0.56,0.084*patella-0.029*groove,0.104*groove-0.047*patella])
+				mods.append([1.391,0.441,0.086*patella,0.07*patella])
+				mods.append([-1.431,0.481,0.067*patella,0.047*patella])
+			if 1.979 < t and t < 3.484:
+				var lower := smoothstep(1.979,2.363,t)*(1.0-smoothstep(2.691,3.484,t))
+				var peak := lower*build_shape.cut
+				mods.append([0.29,0.253,0.087*peak,-0.028*lower])
+				mods.append([1.231,0.488,-0.103*peak,0.145*lower])
+				mods.append([-2.994,0.296,-0.095*peak,0.083*lower])
+			if t > 2.818:
+				var tendon := smoothstep(2.818,3.589,t)
+				mods.append([PI,0.43,0.086*tendon,0.025*tendon])
+				var ankle := exp(-pow((t-3.486)/0.091,2.0))
+				mods.append([1.84,0.473,0.127*ankle,-0.045*ankle])
+				mods.append([-1.629,0.475,0.109*ankle,-0.041*ankle])
 		if t > 0.3 and t < 1.5 and not is_ref:
 			mods.append([1.2 - t * 0.45, 0.17, -0.03, 0.135])
-			mods.append([1.48,0.61,0.064,-0.01])
+			var quad := exp(-pow((t-1.111)/0.283,2.0))
+			mods.append([1.48,0.61,0.064+0.059*quad,-0.019*quad])
+			mods.append([1.836,0.242,-0.038*quad,0.122*quad])
 		if t > 1.2 and t <= 1.68:
 			mods.append([-0.48,0.45,0.109,-0.01])
 		elif t > 2.0 and t < 3.34:
@@ -1215,6 +1252,8 @@ func _leg(r: Rig2D, s: int, is_ref: bool) -> void:
 			if r.kit_cut in ["fenda","thai"]:
 				v.y += seam * 0.21 * H
 			var pleat := sin(angle*7.0+t2*1.2) + 0.49*sin(angle*13.0-t2*4.0)
+			var front_fold := sin(angle*2.0+5.3*t2)*sin(9.11*t2+angle*3.1)
+			v.x += 0.017 * H * cos(angle) * front_fold * smoothstep(0.08,0.396,t2)
 			var drift := smoothstep(0.17,0.94,t2)
 			v.z += z * 0.016 * H * pleat * drift
 			v.y += 0.014 * H * sin(5.0*angle)*drift
@@ -1279,28 +1318,61 @@ func _foot(r: Rig2D, s: int, is_ref: bool) -> void:
 	var k := (1.12 if is_ref else 1.0) * H * r.foot_size * (0.95 + 0.1 * r.leg_k)
 	# [para a frente, altura do centro, cima, baixo, fora, dentro]
 	var tab := [
-		[-0.14, 0.11, 0.11, 0.105, 0.111, 0.111],
-		[0.0, 0.126, 0.204, 0.126, 0.128, 0.121],
-		[0.18, 0.10, 0.13, 0.09, 0.125, 0.115],
-		[0.38, 0.09, 0.11, 0.08, 0.176, 0.146],
-		[0.55, 0.073, 0.07, 0.063, 0.181, 0.15],
-		[0.692, 0.06, 0.046, 0.051, 0.147, 0.12],
+		[-0.151, 0.104, 0.085, 0.081, 0.084, 0.091],
+		[-0.099, 0.117, 0.132, 0.116, 0.109, 0.107],
+		[-0.019, 0.128, 0.181, 0.127, 0.133, 0.128],
+		[0.093, 0.129, 0.162, 0.126, 0.139, 0.119],
+		[0.172, 0.112, 0.139, 0.095, 0.137, 0.113],
+		[0.282, 0.104, 0.117, 0.077, 0.152, 0.119],
+		[0.389, 0.093, 0.09, 0.075, 0.166, 0.138],
+		[0.514, 0.076, 0.069, 0.071, 0.176, 0.148],
+		[0.602, 0.07, 0.063, 0.066, 0.167, 0.149],
+		[0.684, 0.056, 0.05, 0.049, 0.133, 0.123],
 	]
 	var prev := -1
 	for row: Array in tab:
 		var c := an + Vector3(float(row[0]) * k, float(row[1]) * k + 0.012, 0)
 		var st := _ring(12, c, Vector3.UP, Vector3(0, 0, z), [float(row[2]) * k, float(row[3]) * k, float(row[4]) * k, float(row[5]) * k], 0.8, col, b, b, 0.0)
+		if not is_ref and not r.boxing:
+			for j in range(st,st+13):
+				var local := (_vs[j]-an)/k
+				var arch := smoothstep(0.145,0.282,local.x)*(1.0-smoothstep(0.338,0.498,local.x))
+				var sole := 1.0-smoothstep(0.042,0.119,local.y)
+				_vs[j].y += k * 0.046*arch*sole*smoothstep(-0.071,0.081,-local.z*z)
+				_cs[j] = col.lerp(Color("#BD7354"),0.138*sole).darkened(0.17*sole)
+				# O alto do tornozelo acompanha parte da canela no pivô.
+				var joint := smoothstep(0.163,0.298,local.y)*(1.0-smoothstep(0.106,0.24,local.x))
+				_bs[4*j+1] = side_bone(s,P_SHIN)
+				_ws[4*j+1] = 0.587*joint
+				_ws[4*j] = 1.0-_ws[4*j+1]
 		if prev < 0:
-			_cap(st, 12, an + Vector3(-0.2 * k, 0.09 * k, 0), col, b)
+			_cap(st, 12, an + Vector3(-0.174 * k, 0.098 * k, 0), col, b)
 		else:
 			_bridge(prev, st, 12)
 		prev = st
 	_cap(prev, 12, an + Vector3(0.736 * k, 0.045 * k, 0), col, b)
 	if not is_ref and not r.boxing:
 		for toe in 5:
-			var span := 0.05 if toe == 0 else 0.036 - 0.002 * toe
-			var pos := an + Vector3(0.748-toe*toe*0.004,0.056,z*(-0.11+toe*0.065))*k
-			_ball(pos,span*k,col,b)
+			# A polpa de cada dedo nasce dentro do antepé. O dedo
+			# maior não fica separado quando o pé aponta para a frente.
+			var span := (0.047 if toe == 0 else 0.037-0.002*toe)*k
+			var mid := 0.727-toe*toe*0.0055
+			var offset := z*(-0.108+toe*0.068)
+			var start := an + Vector3(mid-0.127,0.062,offset*0.912)*k
+			var end := an + Vector3(mid+0.053,0.049,offset)*k
+			var last := -1
+			for q in 4:
+				var t: float = [0.0,0.411,0.717,0.929][q]
+				var radius := span * (1.0-0.27*smoothstep(0.72,0.963,t))
+				var pos := start.lerp(end,t)
+				var st := _ring(8,pos,Vector3.UP,Vector3(0,0,z),[radius,radius*0.866,radius,radius],0.859,col,b,b,0.0)
+				if q > 1:
+					_cs[st] = col.lightened(0.23)
+					_cs[st+8] = _cs[st]
+				if q > 0:
+					_bridge(last,st,8)
+				last = st
+			_cap(last,8,end,col,b)
 
 
 ## Origem na altura do corpo, meia altura, posição angular e meia largura.

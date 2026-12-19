@@ -1,7 +1,6 @@
-// Cor local, sombra de forma e luz de recorte. Quatro valores claros
-// por material, com uma transição de aproximadamente um pixel entre eles.
-// A direção da chave acompanha o enquadramento da transmissão: de frente,
-// de perfil e na câmera superior a parte de cima continua legível.
+// Luz principal e dois recortes de arena em espaço da câmera. O gradiente
+// contínuo sustenta o volume entre os poucos planos de sombra estilizados.
+// Os pontos de brilho dependem do ângulo de vista do espectador.
 uniform bool outline_pass = false;
 uniform bool studio = false;
 
@@ -11,49 +10,54 @@ float plane(float boundary, float value, float pixel) {
 
 vec3 sports_ink(vec3 pigment, vec3 n, vec3 look, float skin, float hair, float leather, float wetness, float face) {
 	float depth = abs(dot(n,look));
-	float key = dot(n,vec3(-.416,.765,.492));
+	float key = dot(n,vec3(-.424,.747,.511));
 	float contour = dot(n,vec3(.741,.595,-.312));
 	float tone = dot(pigment,vec3(.24,.64,.12));
 	float cotton = 1.-max(skin,max(hair,leather));
 	float dark_skin = (1.-smoothstep(.26,.59,tone))*skin;
-	// A luz de preenchimento é mais ampla no rosto. Conserva a
-	// órbita e o perfil do nariz nos dois lados da transmissão.
-	key = mix(key,key*.76+.195,face);
-	key += .08*dark_skin;
-	float pixel = clamp(.509*fwidth(key),.029,.145)+face*.021;
-	float shadow = plane(-.21,key,pixel);
-	float warm = plane(.243,key,pixel);
-	float direct = plane(.731,key,pixel);
-	vec3 ink = vec3(.055,.052,.106);
-	vec3 dark = pigment * vec3(.412,.335,.428)+vec3(.037,.034,.082);
-	vec3 half_tone = pigment * vec3(.787,.698,.695)+vec3(.026,.022,.049);
-	vec3 base = pigment * vec3(1.037,.965,.942)+vec3(.011,.009,.026);
-	vec3 paper = pigment*vec3(1.085,1.059,1.024) + vec3(.105,.078,.054)*skin;
-	vec3 paint = mix(dark,half_tone,shadow);
-	paint = mix(paint,base,warm);
-	paint = mix(paint,paper,direct);
-	// Unificar os tons na área escura sem perder a cor do uniforme.
-	paint = mix(paint,pigment*vec3(.985,1.016,1.047),.092+.095*cotton);
-	paint *= .972 + .045*key;
-	paint += vec3(.066,.051,.049)*dark_skin*(.85+.39*face);
-	vec3 mids = pigment*(.89+.157*key)+vec3(.044,.026,.037);
-	paint = mix(paint,mids,.226*face);
-	paint += hair*plane(.577,key,pixel)*vec3(.073,.071,.081);
-	// O recorte azul da grade não vira brilho branco em toda a pele.
-	float border = plane(.424,contour,pixel) * (1.-smoothstep(.33,.793,depth));
-	float bounce = plane(.828,contour,pixel) * (1.-smoothstep(.14,.525,depth));
-	vec3 cool = vec3(.42,.637,.856)+pigment*.26;
-	paint = mix(paint,cool,(.296*border+.38*bounce)*(1.-.32*face));
-	// Reservar o reflexo forte para a transpiração, couro e cachos.
-	float spec = dot(n,vec3(-.317,.666,.672));
-	float hit = plane(.95-.023*leather,spec,pixel*.47);
-	float peak = plane(.989,spec,pixel*.227);
-	paint += vec3(.971,.928,.852)*hit*(.039*skin+.145*leather+.066*hair+.03*cotton);
-	paint += vec3(1.,.953,.84)*peak*(.071*skin+.206*wetness+.123*leather);
-	// A margem de dentro distingue braços cruzados e roupa. Na
-	// opção leve, também substitui o traço geométrico externo.
-	float line = mix(.270,.143,float(outline_pass)) - .079*face;
-	float edge = 1.-smoothstep(line-.076,line+.065,depth);
-	paint = mix(paint,ink+pigment*.075,edge*(.68-.22*face));
-	return clamp(paint,vec3(.017,.014,.028),vec3(1.));
+	// Mais luz rebatida na órbita e na face. A diferença entre tons
+	// de pele persiste nas áreas escuras e nas altas luzes.
+	key = mix(key,key*.82+(studio ? .171 : .146),face);
+	key += .067*dark_skin;
+	float pixel = clamp(.5*fwidth(key),.028,.156) + face*.046;
+	float shoulder = plane(-.13,key,pixel+.168);
+	float ramp = plane(.336,key,pixel+.194);
+	float crown = plane(.782,key,pixel+.104);
+	float key_fill = .5+.5*key;
+	float diffuse = .39+.371*key_fill+.194*shoulder+.119*ramp+.071*crown;
+	vec3 warmer = pigment*vec3(1.018,.976,.951);
+	vec3 shade = pigment*vec3(.87,.769,.853)+vec3(.043,.045,.084);
+	vec3 paint = mix(shade,warmer,clamp(.36*shoulder+.5*key_fill,0.,1.))*diffuse;
+	paint = mix(paint,pigment*(.897+.154*key)+vec3(.024,.021,.032),.22*face+.126*cotton);
+	paint += vec3(.045,.032,.034)*dark_skin;
+	// Meia-luz quente sob a pele e reflexo da lona, mais frio e difuso.
+	float wrap = 1.-abs(key);
+	paint += skin*vec3(.051,.018,.013)*wrap*wrap;
+	paint += vec3(.018,.026,.041)*(1.-smoothstep(-.91,.08,n.y));
+	// Reflexos extensos nos contornos molhados. O tecido absorve luz,
+	// enquanto as luvas conservam um reflexo mais bem delimitado.
+	float edge = 1.-smoothstep(.056,.826,depth);
+	float border = smoothstep(.17,.942,contour)*edge;
+	float bounce = smoothstep(.684,.976,contour)*edge;
+	vec3 cool = vec3(.472,.664,.914)+pigment*.218;
+	paint = mix(paint,cool,(.326*border+.153*bounce)*(1.-.47*face));
+	float spec = max(dot(n,normalize(look+vec3(-.411,.847,.326))),0.);
+	float soft = spec*spec;
+	soft *= soft;
+	soft *= soft;
+	float glaze = soft*soft;
+	float peak = glaze*glaze;
+	float core = peak*peak;
+	float wet_gloss = wetness*(.157*peak+.176*core);
+	float sheen = (.051*skin+.136*leather+.058*hair+.039*cotton)*soft;
+	sheen += (.043*skin+.061*dark_skin+.147*leather+.059*hair)*peak;
+	sheen += .049*core*leather+wet_gloss;
+	paint += vec3(.952,.952,.979)*sheen;
+	paint += vec3(.876,.943,.995)*bounce*(.097*skin+.109*leather+.115*wetness);
+	// A passagem externa aparece apenas na qualidade alta. O contorno
+	// interno compensa objetos menores sem exigir amostra adicional.
+	float line = mix(.193,.076,float(outline_pass))-.048*face;
+	float stroke = 1.-smoothstep(line-.078,line+.099,depth);
+	paint = mix(paint,vec3(.042,.038,.064)+pigment*.103,stroke*(.64-.27*face));
+	return clamp(paint,vec3(.015,.013,.021),vec3(1.));
 }

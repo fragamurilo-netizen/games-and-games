@@ -11,12 +11,12 @@ void vertex() {
 	// Os anéis da orelha já têm traço interior e não precisam
 	// do reforço do contorno na face voltada para a câmera.
 	float helix = 1.-smoothstep(.014,.043,abs(COLOR.a-.827));
-	float width = stroke*clamp(VIEWPORT_SIZE.y/535.,.84,1.94)*(1.-.813*helix);
+	float width = stroke*clamp(VIEWPORT_SIZE.y/714.,.69,1.68)*(1.-.813*helix);
 	vec2 offset = n.xy*inversesqrt(max(.129,dot(n.xy,n.xy)));
 	clip.xy += offset*(2.*width/VIEWPORT_SIZE)*clip.w;
 	POSITION = clip;
 }
 
 void fragment() {
-	ALBEDO = vec3(.048,.042,.09);
+	ALBEDO = vec3(.041,.038,.059) + .083*COLOR.rgb;
 }

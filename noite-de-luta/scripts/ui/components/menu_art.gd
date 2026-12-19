@@ -3,6 +3,8 @@ extends RefCounted
 ## para conservar tradução, foco e legibilidade em layouts de celular e desktop.
 
 const ARENA := "res://assets/ui/menu/arena.png"
+const PLAYER := "athlete_cover"
+const Photo := preload("res://scripts/ui/components/cover_photo.gd")
 const GYM := "res://assets/ui/menu/academia.png"
 const FACEOFF := "res://assets/ui/menu/encarada.png"
 
@@ -10,6 +12,9 @@ const FACEOFF := "res://assets/ui/menu/encarada.png"
 ## Preenche o espaço sem distorcer. O ponto focal da foto pode ser deslocado para
 ## manter a encarada ou a área de treino visível ao girar o aparelho.
 static func photo(panel: Control, path: String, tint := Color.WHITE, focus := Vector2(0.5, 0.5)) -> void:
+	if path == PLAYER:
+		_player(panel)
+		return
 	var texture := load(path) as Texture2D
 	if texture == null:
 		return
@@ -23,13 +28,53 @@ static func photo(panel: Control, path: String, tint := Color.WHITE, focus := Ve
 		panel.draw_texture_rect_region(texture, Rect2(Vector2.ZERO, size), Rect2(start, crop), tint))
 
 
+## Fora de uma carreira, a capa do modo usa uma fotografia licenciada ou
+## uma pose fixa do jogo no universo fictício. Sem carregar o elenco todo.
+static func _player(panel: Control) -> void:
+	if AppSettings.world_real:
+		Photo.apply_filter(panel)
+		panel.draw.connect(func(): Photo.draw(panel,"ilia-topuria",true))
+		return
+	photo(panel, FACEOFF, Color(0.6,0.6,0.65))
+	if DisplayServer.get_name() == "headless":
+		return
+	var pose := preload("res://scripts/ui/components/fit_preview_3d.gd").new()
+	panel.clip_contents = true
+	panel.add_child(pose)
+	pose.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if UILayout.viewport.x >= 1230:
+		pose.anchor_top = -0.09
+		pose.anchor_bottom = 1.0
+		pose.anchor_left = 0.09
+		pose.anchor_right = 1.09
+	pose.ready.connect(func():
+		var f := Fighter.new()
+		f.face_seed = 1403
+		f.look = {"eth": 2, "beard": 3, "hair": 4}
+		pose.setup(null,f,{},1.0,-0.30,true)
+		var vp := pose.get_child(0) as SubViewport
+		vp.transparent_bg = true
+		var key := DirectionalLight3D.new()
+		key.rotation_degrees = Vector3(-32,115,0)
+		key.light_color = Color("#FFE5D7")
+		key.light_energy = 0.98
+		vp.add_child(key)
+		var rim := DirectionalLight3D.new()
+		rim.rotation_degrees = Vector3(-14,-47,0)
+		rim.light_color = Color("#8FB8FF")
+		rim.light_energy = 1.5
+		vp.add_child(rim)
+	, CONNECT_ONE_SHOT)
+
+
 ## A escolha do papel usa os mesmos botões em toda a foto. O estado selecionado
 ## se distingue também pelo visto e pela moldura, mesmo sem ver a cor.
 static func roles(selected: String, choose: Callable) -> Control:
 	var h := UIKit.hbox(UITokens.S2)
 	var group := ButtonGroup.new()
 	for row: Array in [["empresario", I18n.t("Empresário"), GYM, Vector2(0.63, 0.46)],
-			["presidente", I18n.t("Presidente"), ARENA, Vector2(0.5, 0.58)]]:
+			["presidente", I18n.t("Presidente"), ARENA, Vector2(0.5, 0.58)],
+			["atleta", I18n.t("Atleta"), PLAYER, Vector2(0.53, 0.5)]]:
 		var role := String(row[0])
 		var active := role == selected
 		var pic := Control.new()
@@ -42,7 +87,7 @@ static func roles(selected: String, choose: Callable) -> Control:
 		b.button_group = group
 		b.button_pressed = active
 		b.add_theme_font_override(&"font", Fonts.ui(800, 69))
-		b.add_theme_font_size_override(&"font_size", 27)
+		b.add_theme_font_size_override(&"font_size", 24)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		b.icon = UIKit.icon("check") if active else null

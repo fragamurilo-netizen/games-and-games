@@ -133,8 +133,6 @@ static func render(build: Callable) -> Image:
 	root.size = Vector2(LOGICAL)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = UIColors.INK
-	sb.border_color = UIColors.L_RED
-	sb.border_width_top = 8
 	sb.set_content_margin_all(20)
 	sb.content_margin_top = 22
 	root.add_theme_stylebox_override(&"panel", sb)

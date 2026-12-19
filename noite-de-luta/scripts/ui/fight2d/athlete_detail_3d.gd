@@ -61,7 +61,7 @@ func eye(r: Rig2D, side: float) -> ArrayMesh:
 	var opening := clampf(float(r.face.get("eye_h",0.108)) * 0.263,0.019,0.033)
 	var tilt := clampf(float(r.face.get("eye_tilt",0.0)) * 0.152,-0.008,0.012)
 	var skin := Body3D.skin_tone(r.skin)
-	var wet := Color("#EEE0C9").lerp(skin,0.097)
+	var wet := Color("#F4EADD").lerp(skin,0.052)
 	var cover := float(r.face.get("hooded",false))
 	var edge := clampf(float(r.face.get("limbal",0.56)),0.12,1.0)
 	var lash := float(r.face.get("lash_heavy",0.0))
@@ -82,16 +82,20 @@ func eye(r: Rig2D, side: float) -> ArrayMesh:
 				var upper := opening * arc * (0.896 - 0.086*cover - 0.148 * u)
 				var lower := -opening * arc * (0.71 + 0.12 * u)
 				var y := lerpf(lower, upper, t) if shut == 0 else lower + t * 0.002
-				var light := wet.darkened(0.36 * t*t + 0.24 * absf(u))
+				var light := wet.darkened(0.273 * t*t + 0.215 * absf(u))
 				var distance := Vector2(u * width + 0.002, y - 0.005).length()
-				var iris := iris_col.darkened(0.062+0.38*t)
+				# Luz difusa da lona na metade inferior e reflexo da
+				# luminária no quadrante superior, sob a pálpebra.
+				var iris := iris_col.lightened(0.17*(1.0-t)).darkened(0.38*t*t)
 				iris = iris.lerp(inner,ring*(1.0-smoothstep(0.012,0.022,distance)))
 				iris = iris.lerp(Color("#100A08"),(0.59+0.407*edge)*smoothstep(0.019,0.027,distance))
 				light = light.lerp(iris, 1.0 - smoothstep(0.028,0.034,distance))
-				if distance < 0.015:
-					light = Color("#0B0908")
-				if j == 7 and i == 5:
-					light = Color("#F4FEFF")
+				if distance < 0.014:
+					light = Color("#090B14")
+				if i == 5 and j in [6,7]:
+					light = light.lerp(Color("#F4FEFF"),1.0 if j == 7 else 0.46)
+				elif i == 2 and j == 9:
+					light = light.lightened(0.29)
 				if i >= 7:
 					light = lashes
 					y += ((0.0062+0.0026*lash)*arc+0.002) if i == 8 else 0.0
@@ -128,7 +132,7 @@ func eye(r: Rig2D, side: float) -> ArrayMesh:
 
 ## Sobrancelha curva e afilada, com movimento independente ao receber o golpe.
 func brow(r: Rig2D, side: float) -> ArrayMesh:
-	var thickness := clampf(float(r.face.get("brow_t",0.062)) * 0.286,0.014,0.026)
+	var thickness := clampf(float(r.face.get("brow_t",0.062)) * 0.251,0.012,0.024)*(0.784 if r.fem else 1.0)
 	var pigment: Color = r.face.get("brow_col",r.hair)
 	var color := pigment.darkened(0.21).lerp(Color("#1F1420"),0.424)
 	var slope := clampf(float(r.face.get("brow_tilt",0.014))*0.336,-0.011,0.017)
@@ -143,13 +147,15 @@ func brow(r: Rig2D, side: float) -> ArrayMesh:
 		for j in 13:
 			var u := (j-6.0) / 6.0
 			var arch := 1.0-0.67*u*u-0.251*absf(u-0.319)
-			var curve := rise*arch+u*(0.012+0.007*float(r.fem)+slope)+gap
-			var w := thickness*(0.945-0.264*u)*(1.0-pow(absf(u),4)*0.97)
+			var curve := rise*arch+u*(0.009+0.007*float(r.fem)+slope)+gap-0.009*smoothstep(0.38,1.0,u)
+			var w := thickness*(0.971-0.392*u)*(1.0-pow(absf(u),4)*0.93)
 			var p := Vector3(-0.052*u*u+0.003*sin(t*PI)-0.024*u,curve+(t*2.0-1.0)*w,side*span*u)
 			if cut and j == 9:
 				_grid_vertex(p,rough,13,i,j)
 				continue
-			_grid_vertex(p, color.lightened(0.032 * (t + sin(j * 4.1))), 13, i, j)
+			var fringe := 0.27*t*t + 0.164*pow(absf(u),3.0)
+			var strand := color.lightened(0.054 * (t + sin(j * 4.1)))
+			_grid_vertex(p, strand.lerp(rough,fringe), 13, i, j)
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface(Vector3.RIGHT))
 	return mesh

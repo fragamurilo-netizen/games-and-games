@@ -119,7 +119,7 @@ static func arm(r: Rig2D, pair: Dictionary, near: bool, chain: Array, head: Vect
 ## lateral para a pose 3D. Resolver o par de ossos preserva as proporções.
 static func _grip(r: Rig2D, pair: Dictionary, near: bool, chain: Array, head: Vector3) -> void:
 	var motion: Motion = pair.motion
-	var high_block := motion.block if motion.zone == "head" else 0.0
+	var high_block := motion.block if motion.zone in ["head","body"] and motion.defense != "check" else 0.0
 	var close := float(pair.get("brace",0.0))
 	var falling := float(pair.get("fall",0.0))
 	var amount := maxf(high_block,maxf(close,falling))
@@ -145,6 +145,17 @@ static func _grip(r: Rig2D, pair: Dictionary, near: bool, chain: Array, head: Ve
 		var lead := r.lead() == side
 		target = head + (front*(0.599 if lead else 0.401) + flank*(0.39 if lead else 0.476) - Vector3.UP*0.197)*u
 		bend = Vector3.DOWN + flank*0.177 + front*0.19
+		if lead and motion.defense == "parry":
+			# A palma sai da linha do queixo, intercepta a luva
+			# estendida e a empurra de lado. A mão de trás cobre.
+			target = head + (front*1.449 - Vector3.UP*(0.235+0.134*motion.redirect) + flank*(0.358-0.559*motion.redirect))*u
+			bend = Vector3.DOWN + flank*0.392 + front*0.41
+		elif lead and motion.zone == "body":
+			# No bloqueio baixo, encostar o cotovelo no flanco e
+			# manter a outra mão entre a têmpora e o adversário.
+			target = shoulder + (front*0.736 - Vector3.UP*0.256 - flank*0.231)*u
+			bend = Vector3.DOWN + front*0.168 - flank*0.071
+		target -= front*u*0.113*motion.reaction
 	else:
 		var neck: Vector3 = pair.nape
 		var hips: Vector3 = pair.hips

@@ -135,8 +135,6 @@ static func details(w: GameWorld, ev: FightEvent, ident: Dictionary) -> Control:
 	panel.name = "EventEditorialPaper"
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = pal.paper
-	sb.border_color = pal.accent
-	sb.border_width_top = 3
 	sb.content_margin_left = UITokens.S3
 	sb.content_margin_right = UITokens.S3
 	sb.content_margin_top = UITokens.S3

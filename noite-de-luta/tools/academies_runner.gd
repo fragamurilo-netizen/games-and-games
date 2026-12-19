@@ -4,6 +4,11 @@ func _snap(label: String) -> void:
 	await _frames(6)
 	_fit(label)
 	if DisplayServer.get_name() != "headless":
+		for i in 90:
+			if Portraits.pending() == 0:
+				break
+			await _frames(1)
+		await _frames(3)
 		await RenderingServer.frame_post_draw
 		_check(get_viewport().get_texture().get_image().save_png(out_dir.path_join(label + ".png")) == OK, label)
 
@@ -17,13 +22,17 @@ func _ready() -> void:
 	await _frames(4)
 	await UIManager.screens_ready()
 	UIManager.push("academias", {"editor":true, "q":"nerds"})
-	for i in 5600:
-		if WorldEditorBase.ready():
-			break
-		await _frames(1)
+	var deadline := Time.get_ticks_msec() + 180000
+	while not WorldEditorBase.ready() and Time.get_ticks_msec() < deadline:
+		await get_tree().create_timer(0.1).timeout
+	if not _check(WorldEditorBase.ready(), "Preparo do elenco em segundo plano"):
+		get_tree().quit(1)
+		return
 	await _snap("academias")
 	var page := UIManager.current()
-	_check(page.get("_first") == "Fighting Nerds", "Busca de equipe")
+	if not _check(page.get("_first") == "Fighting Nerds", "Busca de equipe"):
+		get_tree().quit(1)
+		return
 	page.call("_open", "Fighting Nerds")
 	await _frames(8)
 	page = UIManager.current()

@@ -70,8 +70,8 @@ vec3 finish_skin(vec3 c, vec2 uv, float y, float relief, float detail, float noi
 		// mais de corpo nas sombras, sem apagar a rebarba branca dos lados.
 		float tone = luma(c);
 		float mids = smoothstep(0.1, 0.32, tone) * (1.0 - smoothstep(0.86, 1.0, tone));
-		c = mix(vec3(tone), c, 1.0 + skin * (0.08 + 0.2 * mids));
-		c += skin * mids * vec3(0.016, 0.002, -0.013);
+		c = mix(vec3(tone), c, 1.0 + skin * 0.058 * mids);
+		c += skin * mids * vec3(0.008, 0.002, -0.006);
 		c *= 1.0 - 0.3 * smoothstep(0.8, 1.0, uv.y) * (1.0 - 0.6 * rim);
 		c -= skin * 0.05 * (1.0 - smoothstep(0.08, 0.4, tone)) * tone;
 		// O rosto vira para longe do painel nas têmporas e nas bochechas de fora; a pele
@@ -79,8 +79,13 @@ vec3 finish_skin(vec3 c, vec2 uv, float y, float relief, float detail, float noi
 		// órbitas um pouco mais fundas. O quadro é o mesmo em todo tamanho (queixo a 74%).
 		c *= 1.0 - skin * 0.15 * smoothstep(0.1, 0.24, q.x) * (1.0 - 0.5 * rim);
 		c *= 1.0 - skin * 0.09 * smoothstep(0.62, 0.92, tone);
-		c *= 1.0 - 0.2 * softbox((q - vec2(0.0, 0.79)) * vec2(6.5, 20.0));
-		c *= 1.0 - skin * 0.07 * sockets;
+		c *= 1.0 - 0.114 * softbox((q - vec2(0.0, 0.777)) * vec2(6.0, 19.0));
+		c *= 1.0 - skin * 0.044 * sockets;
+		// Luz neutra do mesmo painel do retrato sintético. Recupera
+		// sombra nos olhos e pescoço sem tingir cabelo e equipamento.
+		float fill = (1.0 - smoothstep(0.18, 0.55, tone)) * smoothstep(0.02, 0.145, tone);
+		c += vec3(0.035, 0.045, 0.055) * fill * (0.32 + 0.68 * skin);
+		c += skin * vec3(-0.018, 0.004, 0.009);
 	}
 	return c;
 }

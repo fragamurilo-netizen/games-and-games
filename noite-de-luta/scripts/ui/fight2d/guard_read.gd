@@ -1,0 +1,59 @@
+extends RefCounted
+## Altura de base, altura da mão dianteira, alcance da mão e balanço
+## vertical. A altura usa o sentido positivo para baixo da tela.
+const STANCE := {
+	"mma": Vector4(0.036, -0.062, 0.071, 0.051),
+	"boxe": Vector4(0.065, -0.18, 0.015, 0.087),
+	"thai": Vector4(-0.052, -0.235, 0.118, 0.031),
+	"kick": Vector4(0.022, -0.107, 0.133, 0.074),
+	"dutch": Vector4(0.058, -0.207, -0.145, 0.052),
+	"kyokushin": Vector4(0.06, -0.129, -0.11, 0.038),
+	"karate": Vector4(0.01, 0.037, 0.231, 0.111),
+	"tkd": Vector4(-0.047, 0.084, 0.162, 0.139),
+	"capoeira": Vector4(0.126, 0.027, 0.092, 0.163),
+	"judo": Vector4(0.079, -0.03, 0.172, 0.039),
+	"greco": Vector4(0.08, -0.016, 0.146, 0.057),
+	"sumo": Vector4(0.19, 0.17, 0.115, 0.03),
+	"sambo": Vector4(0.11, 0.06, 0.117, 0.047),
+	"bjj": Vector4(0.155, 0.075, 0.136, 0.041),
+	"wrestler": Vector4(0.17, 0.132, 0.175, 0.069),
+}
+
+
+static func stance(r: Rig2D) -> Vector4:
+	var family := r.family()
+	var initial: Vector4 = STANCE.get(family, STANCE.mma)
+	if r.guard.begins_with("mma_"):
+		initial = STANCE.mma.lerp(initial, 0.5)
+	if r.style_motion.blend > 0.0 and r.style_motion.secondary != "":
+		var other := Rig2D._guard_for(r.style_motion.secondary)
+		initial = initial.lerp(STANCE.get(other, STANCE.mma), r.style_motion.blend)
+	return initial
+
+
+## O tempo da passada desacelera com o esforço. Reprises antigas usam
+## o relógio da pose como antes, sem avançar com a câmera.
+static func phase(r: Rig2D, i: int, cue: Dictionary, clock: float) -> float:
+	var progress := float(cue.rhythm[i]) if cue.has("rhythm") else clock*float(r.manner.tempo)
+	return progress*5.9 + float(r.manner.phase)
+
+
+## Pela distância entre quadris e pelo último gesto que o adversário
+## já iniciou, estimar o espaço para medir com a mão da frente. A guarda
+## responde à ameaça antes de saber se a ação vai conectar.
+## x = abertura, y = transferência para a frente, z = pressão, w = fadiga.
+static func read(r: Rig2D, foe: Rig2D, cue: Dictionary, i: int, cycle: float) -> Vector4:
+	var gap := absf(foe.px-r.px)/maxf(0.56,0.5*(r.height_k+foe.height_k))
+	var pressure := 1.0-smoothstep(3.31,5.92,gap)
+	var advancing := 0.0
+	if cue.get("type") == "golpe" and i != cue.get("side"):
+		var at := float(cue.at)
+		var p := float(cue.p)
+		advancing = smoothstep(0.088,at*0.818,p)*(1.0-smoothstep(at,at+0.284,p))
+		pressure = maxf(pressure,advancing)
+	var tire := clampf(0.79*r.winded+0.41*r.effort+0.23*r.guard_load,0.0,1.0)
+	var swing := sin(cycle*0.53)
+	var measure := fposmod(cycle*0.073,1.0)
+	var jab := smoothstep(0.14,0.229,measure)*(1.0-smoothstep(0.229,0.411,measure))
+	var room := (1.0-pressure)*(1.0-tire*0.72)
+	return Vector4(jab*room,(swing*0.069+jab*0.122)*room - advancing*0.085,pressure,tire)

@@ -1,4 +1,5 @@
 extends BaseScreen
+const StudioPose := preload("res://scripts/ui/components/studio_pose.gd")
 const WeeklyReviewKit := preload("res://scripts/ui/components/weekly_review_kit.gd")
 const Evidence := preload("res://scripts/generation/mma_evidence.gd")
 const ArchiveRoutes := preload("res://scripts/ui/components/archive_routes.gd")
@@ -146,10 +147,19 @@ func _profile_hero(w: GameWorld, f: Fighter) -> Control:
 
 	# Retrato dinâmico do jogo; não usa nenhum pixel das referências de UI.
 	var portrait_size := clampi(roundi(content_width() * 0.53), 180, 410)
-	var cut := FightKit.cutout(w, f, portrait_size, false, 1.04)
+	var mode := StudioPose.BELT if champ else StudioPose.HALF
+	var cut: Control
+	if RealPhotos.has_photo(f, w):
+		# O retrato oficial salvo já tem sua própria pose.
+		var photo := FightKit.cutout(w, f, portrait_size, false, 1.04)
+		photo.bust = true
+		photo.belt_right = true
+		cut = photo
+	else:
+		var generated := StudioPose.new()
+		generated.hero = true
+		cut = generated.setup(w, f, mode)
 	cut.name = "AthleteHeroPortrait"
-	cut.bust = true
-	cut.belt_right = true
 	cut.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(cut)
 	cut.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -228,6 +238,9 @@ func _profile_hero(w: GameWorld, f: Fighter) -> Control:
 		jump.add_theme_font_size_override("font_size", 21)
 		v.add_child(jump)
 	stage.add_child(v)
+	var poses := StudioPose.shortcut(StudioPose.open.bind(w, f, mode))
+	stage.add_child(poses)
+	poses.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 8)
 	var resize_title := func():
 		if not is_instance_valid(v):
 			return
@@ -332,12 +345,6 @@ func _ratings(f: Fighter) -> Control:
 	cap.add_theme_color_override(&"font_color", UIColors.MUTED)
 	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ovr.add_child(cap)
-	var tick := ColorRect.new()
-	tick.color = UIColors.L_RED
-	tick.custom_minimum_size = Vector2(36, 4)
-	tick.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ovr.add_child(UIKit.margin(tick, 0, 6, 0, 0))
 	row.add_child(ovr)
 	var rule := ColorRect.new()
 	rule.color = UIColors.LINE

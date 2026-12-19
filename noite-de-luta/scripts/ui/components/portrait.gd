@@ -81,20 +81,35 @@ static func for_slug(key: String, px: int, scale_k: float, placeholder: Control,
 const PHOTO_SHADER := "
 uniform bool photograph = false;
 uniform bool studio = false;
-vec3 studio_light(vec3 c, vec4 avg) {
-	// A exposição já foi calculada antes de guardar o retrato. Aqui só
-	// compensamos a perda de nitidez ao reduzir a foto para a ficha.
-	vec3 detail = c - avg.rgb / max(avg.a, 0.004);
-	return clamp(c + clamp(detail, vec3(-0.045), vec3(0.045)) * 0.42, 0.0, 1.0);
+// A área de um pixel da tela costuma abranger dois ou três texels da
+// ficha. Quatro amostras bilineares cobrem essa área sem manter uma
+// pirâmide de texturas por atleta. O raio acompanha o zoom do aparelho.
+vec4 resolve_pixel(sampler2D img, vec2 uv, vec2 texel, vec2 footprint) {
+	vec2 scale = footprint / texel;
+	if (max(scale.x, scale.y) < 1.17) {
+		return texture(img, uv);
+	}
+	vec2 offset = texel * 0.253 * sqrt(max(scale * scale - 1.0, vec2(0.0)));
+	vec2 cross_axis = vec2(offset.x, -offset.y);
+	return 0.25 * (texture(img, uv + offset) + texture(img, uv - offset)
+		+ texture(img, uv + cross_axis) + texture(img, uv - cross_axis));
 }
-vec3 develop(vec4 avg, vec2 uv, vec4 pixel) {
+
+// Trabalha com alfa pré-multiplicado. O contraste adicional se limita à
+// luminância e ao interior opaco, sem acender as bordas do cabelo.
+vec3 develop(sampler2D img, vec2 uv, vec4 pixel, vec2 kernel) {
+	vec2 dx = vec2(kernel.x, 0.0);
+	vec2 dy = vec2(0.0, kernel.y);
+	vec4 avg = 0.25 * (texture(img, uv + dx) + texture(img, uv - dx)
+		+ texture(img, uv + dy) + texture(img, uv - dy));
 	vec3 c = pixel.rgb / max(pixel.a, 0.004);
 	vec3 detail = c - avg.rgb / max(0.004, avg.a);
-	float high = clamp(dot(detail, vec3(0.299, 0.587, 0.114)), -0.065, 0.065);
-	c += high * 0.35 * smoothstep(0.80, 0.99, min(avg.a, pixel.a));
-	c *= 1.0 - 0.088 * smoothstep(0.66, 1.0, uv.y);
-	// Luz suave na borda interna da silhueta.
-	c += vec3(0.12, 0.15, 0.18) * max(0.0, pixel.a - avg.a);
+	float delta = dot(detail, vec3(0.299, 0.587, 0.114));
+	float high = clamp(delta, -0.084, 0.084) * (1.0 - smoothstep(0.115, 0.38, abs(delta)));
+	c += high * 0.38 * smoothstep(0.76, 0.99, min(avg.a, pixel.a));
+	if (photograph) {
+		c *= 1.0 - 0.064 * smoothstep(0.68, 1.0, uv.y);
+	}
 	return clamp(c, 0.0, 1.0) * pixel.a;
 }
 "
@@ -127,14 +142,12 @@ void vertex() {
 void fragment() {
 	// A textura vem com a cor já multiplicada pela opacidade (foto de um SubViewport transparente).
 	// O arquivo em disco é comprimido: cor que sobra onde a opacidade é zero é ruído, e sai aqui.
-	vec4 t = texture(TEXTURE, UV) * (1.0 - empty);
+	vec2 pixel_size = fwidth(UV);
+	vec4 t = resolve_pixel(TEXTURE, UV, TEXTURE_PIXEL_SIZE, pixel_size) * (1.0 - empty);
 	t.rgb = min(t.rgb, vec3(t.a));
 	if (t.a > 0.004) {
 		if (photograph || studio) {
-			vec2 dx = vec2(TEXTURE_PIXEL_SIZE.x, 0.0);
-			vec2 dy = vec2(0.0, TEXTURE_PIXEL_SIZE.y);
-			vec4 avg = 0.25 * (texture(TEXTURE, UV + dx) + texture(TEXTURE, UV - dx) + texture(TEXTURE, UV + dy) + texture(TEXTURE, UV - dy));
-			t.rgb = photograph ? develop(avg, UV, t) : studio_light(t.rgb / t.a, avg) * t.a;
+			t.rgb = develop(TEXTURE, UV, t, max(TEXTURE_PIXEL_SIZE, pixel_size * 0.92));
 		} else {
 			t.rgb = grade(t.rgb / t.a * falloff(UV)) * t.a;
 		}
@@ -149,7 +162,8 @@ void fragment() {
 	bg += vec3(0.1) * spot * spot;
 	if (studio) {
 		// Fundo das fotos oficiais: cinza-grafite quase liso, um pouco mais claro atrás da cabeça.
-		bg = vec3(0.148, 0.153, 0.168) * (0.9 + 0.16 * spot) * mix(1.0, 0.86, smoothstep(0.6, 1.0, UV.y));
+		bg = mix(vec3(0.081, 0.088, 0.105), vec3(0.245, 0.256, 0.277), spot);
+		bg *= mix(1.0, 0.80, smoothstep(0.62, 1.0, UV.y));
 	}
 	if (empty > 0.5) {
 		vec2 hp = (UV - vec2(0.5, 0.42)) * vec2(1.0, 0.86);
@@ -164,7 +178,8 @@ void fragment() {
 	float d = max(max(q.x, q.y) - 0.5, (q.x + q.y - (1.0 - radius)) * 0.7071);
 	float aa = fwidth(d) + 0.0005;
 	// Moldura de chapa: filete de luz nas bordas de cima, sombra nas de baixo.
-	float band = smoothstep(-0.03, -0.004, d);
+	float bevel = clamp(aa * 1.26, 0.006, 0.021);
+	float band = smoothstep(-bevel, 0.0, d);
 	rgb += vec3(0.16) * band * (1.0 - smoothstep(0.2, 0.6, UV.y));
 	rgb *= 1.0 - 0.35 * band * smoothstep(0.4, 1.0, UV.y);
 	COLOR = vec4(rgb, (1.0 - smoothstep(-aa, aa, d)) * tint.a);
@@ -193,20 +208,20 @@ void vertex() {
 	tint = COLOR;
 }
 void fragment() {
-	vec4 t = texture(TEXTURE, UV);
+	vec2 pixel_size = fwidth(UV);
+	vec4 t = resolve_pixel(TEXTURE, UV, TEXTURE_PIXEL_SIZE, pixel_size);
 	t.rgb = min(t.rgb, vec3(t.a));
 	if (t.a > 0.004) {
 		if (photograph || studio) {
-			vec2 dx = vec2(TEXTURE_PIXEL_SIZE.x, 0.0);
-			vec2 dy = vec2(0.0, TEXTURE_PIXEL_SIZE.y);
-			vec4 avg = 0.25 * (texture(TEXTURE, UV + dx) + texture(TEXTURE, UV - dx) + texture(TEXTURE, UV + dy) + texture(TEXTURE, UV - dy));
-			t.rgb = photograph ? develop(avg, UV, t) : studio_light(t.rgb / t.a, avg) * t.a;
+			t.rgb = develop(TEXTURE, UV, t, max(TEXTURE_PIXEL_SIZE, pixel_size * 0.92));
 		} else {
 			t.rgb = grade(t.rgb / t.a * falloff(UV)) * t.a;
 		}
 	}
 	t.rgb *= tint.rgb;
-	COLOR = t * (smoothstep(1.0, 0.84, UV.y) * tint.a);
+	float bottom = 1.0 - smoothstep(0.898, 1.0, UV.y);
+	float sides = 1.0 - smoothstep(0.435, 0.505, abs(UV.x - 0.5)) * smoothstep(0.73, 0.88, UV.y);
+	COLOR = t * (bottom * sides * tint.a);
 }
 "
 
@@ -323,6 +338,7 @@ static func _prepare() -> void:
 
 
 func _init() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_prepare()
 	_pick_material()

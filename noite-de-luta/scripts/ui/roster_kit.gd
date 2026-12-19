@@ -100,10 +100,6 @@ static func fighter_card(w: GameWorld, f: Fighter, cb: Callable, tag: String = "
 		chip.position = Vector2(8, 8)
 		top.add_child(chip)
 	v.add_child(top)
-	var rule := ColorRect.new()
-	rule.color = UIColors.L_RED
-	rule.custom_minimum_size = Vector2(0, 3)
-	v.add_child(rule)
 	var body := UIKit.vbox(0)
 	if f.nickname != "":
 		var nk := UIKit.label("“%s”" % f.nickname.to_upper(), "Caps")

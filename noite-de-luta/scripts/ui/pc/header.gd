@@ -32,7 +32,7 @@ func sync(screen: BaseScreen, back: bool) -> void:
 	if career:
 		_funds.text = Fmt.money(w.user_team().balance)
 		_date.text = GameWorld.week_short(w.week).to_upper()
-		var count := Inbox.pending(w).size()
+		var count := preload("res://scripts/systems/athlete_career.gd").pending(w) if role == "atleta" else Inbox.pending(w).size()
 		_mail.text = str(count) if count > 0 else ""
 		_mail.add_theme_color_override(&"font_color", Kit.RED if count > 0 else Kit.WHITE)
 	if is_instance_valid(_title):
@@ -84,7 +84,7 @@ func _build(screen: BaseScreen, career: bool, back: bool, compact: bool) -> void
 		row.add_child(options)
 	add_child(Kit.panel(UIKit.margin(row, 30, 0, 30, 0), Kit.INK))
 	add_child(Kit.strip(Kit.RULE))
-	if career and (back or screen.screen_name != "hub"):
+	if career and (back or (screen.screen_name != "hub" and GameManager.world.role != "atleta")):
 		var info := UIKit.hbox(18)
 		if back:
 			info.add_child(Kit.text_button(I18n.t("Voltar"), UIManager.handle_back, "back", 19))

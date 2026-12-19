@@ -1,4 +1,5 @@
 extends BaseScreen
+const StudioPose := preload("res://scripts/ui/components/studio_pose.gd")
 ## Visual. No perfil, grava direto no atleta. Dentro do editor de carreira
 ## trabalha numa cópia e só devolve as escolhas ao tocar em Aplicar.
 
@@ -261,6 +262,9 @@ func _build_preview() -> void:
 	_media_face.cutout = true
 	_face_frame.add_child(_media_face)
 	_media_face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var poses := StudioPose.shortcut(_studio_poses)
+	_face_frame.add_child(poses)
+	poses.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE)
 	_body = BodyView.new()
 	_body.custom_minimum_size = Vector2(132, 268)
 	_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -655,10 +659,18 @@ func _randomize() -> void:
 	_studio_more()
 
 
-func _update_preview() -> void:
-	var actor := _before if _comparing else _f
+func _preview_actor() -> Fighter:
 	if _tab == "estudio":
-		actor = _f if _comparing or _studio_actor == null else _studio_actor
+		return _f if _comparing or _studio_actor == null else _studio_actor
+	return _before if _comparing else _f
+
+
+func _studio_poses() -> void:
+	StudioPose.open(world(), _preview_actor(), StudioPose.FACE, true)
+
+
+func _update_preview() -> void:
+	var actor := _preview_actor()
 	if actor == null or _portrait == null:
 		return
 	var w := world()
