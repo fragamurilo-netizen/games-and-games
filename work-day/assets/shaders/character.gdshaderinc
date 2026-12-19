@@ -178,7 +178,7 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		float r = length(uv);
 		float aa = max(fw * 1.5, 0.01);
 		vec3 iris = c;
-		float ang = atan(uv.y, uv.x);
+		float ang = atan(uv.y, uv.x + 1e-6);
 		float fib = vnoise(vec2(ang * 9.0, r * 30.0));
 		iris *= 0.75 + 0.5 * fib;
 		iris = mix(iris * 1.25, iris * 0.6, smoothstep(0.15, 0.48, r));
@@ -187,7 +187,9 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		float ir = 1.0 - smoothstep(0.47 - aa, 0.47 + aa, r);
 		float pu = 1.0 - smoothstep(0.17 - aa, 0.17 + aa, r);
 		vec3 col = mix(sclera, iris, ir);
-		col = mix(col, iris * 0.35, (1.0 - smoothstep(0.38, 0.47, r)) * smoothstep(0.42, 0.47, r) * 0.6);
+		// Anel limbar no limite da íris, filtrado quando o olho ocupa poucos pixels.
+		float limbus = smoothstep(0.355 - aa, 0.445 + aa, r) * ir;
+		col *= 1.0 - 0.72 * limbus * (1.0 - smoothstep(0.12, 0.5, aa));
 		col = mix(col, vec3(0.015), pu);
 		// sombra da pálpebra de cima sobre o globo
 		col *= 1.0 - 0.3 * smoothstep(0.1, 0.6, uv.y);
@@ -531,6 +533,13 @@ void fragment() {
 		edge = lt.a;
 		c = pattern(lay & 31, puv, lb.r, c, pow(max(lt.rgb, vec3(0.0)), vec3(2.2)), fw);
 	}
+	if ((lay & 8192) != 0 && edge < 0.022 * body_height) {
+		// Cinto de couro justo no cós. A calça não pode atravessar o cinto ao dobrar o quadril.
+		m = 3;
+		c = vec3(0.038, 0.021, 0.013);
+		float stitch = abs(abs(edge / body_height - 0.011) - 0.008);
+		c *= 1.0 + 0.55 * (1.0 - smoothstep(0.0004, 0.001, stitch)) * fd(850.0, fw);
+	}
 	if (mid == 16) {
 		// calçado: sola (e salto) até a altura de repouso em CUSTOM1.a, cabedal acima; costura na emenda
 		float yr = -puv.y;
@@ -594,14 +603,28 @@ void fragment() {
 		vec3 ratio = pow(max(sd.rgb * 2.0, vec3(0.0)), vec3(2.2));
 		c *= mix(vec3(1.0), ratio, skin_detail_k);
 		h += (sd.a - 0.5) * 0.55 * fade;
-		rough += (0.5 - sd.a) * 0.25;
+		rough += (0.5 - sd.a) * 0.25 * fade;
+		// CUSTOM0.rg acompanha a expressão. Lábio úmido, pelo mais difuso que a pele.
+		float beard = clamp(lt.r, 0.0, 1.0);
+		float lip = smoothstep(0.1, 0.85, lt.g);
+		if (beard > 0.001) {
+			vec4 hair = dtx(tex_cabelo, puv, vec2(0.012, 0.019), pdx, pdy);
+			apply_tx(hair, 0.42 * beard, 0.36 * beard, 0.24 * beard, c, dn);
+		}
+		rough = mix(mix(rough, 0.37, lip), 0.81, beard);
+		spec = mix(mix(spec, 0.46, lip), 0.24, beard);
 	}
 	if ((lay & 2048) != 0 && m == 7) {
 		// CUSTOM1.g = acabamento; b = x em repouso e a = direção frontal.
 		// Sarja fosca da calça e popeline da camisa reagem diferente sob a luz.
 		float woven = smoothstep(0.5, 1.0, lb.g);
 		float poplin = smoothstep(1.5, 2.0, lb.g);
-		rough = mix(rough, 0.91, woven);
+		rough = mix(rough, 0.89, woven);
+		// Vinco frontal da calça. O eixo da perna está em CUSTOM1.b em repouso.
+		float crease = (1.0 - smoothstep(0.001, 0.009, abs(lb.b))) * smoothstep(0.6, 0.95, lb.a);
+		crease *= (woven - poplin) * fd(270.0, fw);
+		h += 0.22 * crease;
+		rough -= 0.09 * crease;
 		rough = mix(rough, 0.73, poplin);
 		spec = mix(spec, 0.34, poplin);
 		if (poplin > 0.0) {
@@ -691,7 +714,7 @@ void fragment() {
 		}
 	}
 	if (m == 0) {
-		SSS_STRENGTH = 0.22;
+		SSS_STRENGTH = 0.22 * (1.0 - clamp(lt.r, 0.0, 1.0) * float((lay & 4096) != 0));
 	}
 	ALBEDO = c;
 	ROUGHNESS = clamp(rough, 0.08, 1.0);

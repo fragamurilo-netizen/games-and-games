@@ -21,6 +21,7 @@ const Bn = preload("res://scripts/actors/body/bones.gd")
 const Rig = preload("res://scripts/actors/body/rig.gd")
 const MO = preload("res://scripts/actors/body/mesh_out.gd")
 const Wear = preload("res://scripts/actors/body/wear.gd")
+const Tailoring = preload("res://scripts/actors/body/tailoring.gd")
 const DIR := "res://assets/humanos/makehuman/"
 
 const M_SKIN := 0
@@ -434,7 +435,7 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	var cover := _coverage(P, J, j, fit_shell, lk)
 	cover["lining"] = (fit_shell["bottom"] as Dictionary).has("saia") or (fit_shell["top"] as Dictionary).has("saia")
 	cover["hide_base"] = hide_base
-	_skin(ob, P, N, j, lk, cover)
+	_skin(ob, P, N, j, lk, cover, J["mouth_c"])
 	_eyes(ob, P, J, lk)
 	_mouth_parts(ob, P)
 	var NT := _normals(P, ["justa"])
@@ -455,7 +456,8 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 		_proxy(og, P, J, _clothes[g3["outfit"]], g3["col"], g3["parts"], float(g3["mode"]), false,
 			float(g3.get("clip", -INF)), g3.get("pull", []))
 		if og.verts.size() > 0:
-			surfaces.append({"arrays": og.to_arrays(), "lods": _lods(og.to_arrays()), "wear": true, "card": "roupa:" + str(g3["outfit"])})
+			var cloth_arrays := og.to_arrays()
+			surfaces.append({"arrays": cloth_arrays, "lods": _lods(cloth_arrays), "wear": true, "card": "roupa:" + str(g3["outfit"])})
 	for cd: Array in _card_list(p, lk):
 		var oc := MO.new()
 		_card(oc, P, J, str(cd[0]), cd[1])
@@ -992,7 +994,10 @@ static func _along(p: Vector3, a: Vector3, b: Vector3, c: Vector3) -> float:
 
 static func _neckline(p: Vector3, neck_y: float, neck_z: float, gola: String, H: float) -> float:
 	var front := smoothstep(neck_z - 0.02, neck_z + 0.06, p.z)
-	var base := neck_y - 0.012 * H
+	# A curva se fecha antes dos ombros, mesmo quando a manga e o tronco
+	# têm pesos diferentes na base do braço.
+	var shoulder := smoothstep(0.036 * H, 0.073 * H, absf(p.x))
+	var base := neck_y - 0.012 * H + shoulder * 0.053 * H
 	match gola:
 		"v":
 			base -= front * (0.07 * H / 1.7) * (1.0 - smoothstep(0.0, 0.06, absf(p.x)))
@@ -1011,7 +1016,7 @@ static func _neckline(p: Vector3, neck_y: float, neck_z: float, gola: String, H:
 
 # ------------------------------------------------------------------ partes
 
-static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, j: Dictionary, lk: Dictionary, cover: Dictionary) -> void:
+static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, j: Dictionary, lk: Dictionary, cover: Dictionary, mouth: Vector3) -> void:
 	var pd: Dictionary = _parts["pele"]
 	var v: PackedInt32Array = pd["v"]
 	var uv: PackedVector2Array = pd["uv"]
@@ -1046,14 +1051,18 @@ static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, j: Dictio
 		var bw := _brow_weight(P[i], brows)
 		if bw > 0.0:
 			c = c.lerp(brow_col, bw * (0.45 if _cards.has("sobrancelha") else 0.85))
-		if beard != "nenhuma" and beard != "":
-			c = c.lerp(hair.darkened(0.1), _beard_weight(P[i], P, beard) * 0.8)
+		var beard_k := 0.0
+		var lip := mlip[r] if r < mlip.size() else 0.0
+		if beard != "nenhuma" and beard != "" and absf(P[i].y - mouth.y) < 0.09:
+			beard_k = _beard_weight((P[i] - mouth) * (1.7 / float(j["H"])), beard) * (1.0 - smoothstep(0.0, 0.3, lip))
+			c = c.lerp(hair.darkened(0.12), beard_k * 0.88)
 		var bwv := []
 		for k in 4:
 			var w := _weights[i * 4 + k]
 			if w > 0.0:
 				bwv.append([_bones[i * 4 + k], w])
 		var sv := o.add(P[i], N[i], c, M_SKIN, uv[r] * 1.9, bwv)
+		o.set_custom(sv, Color(beard_k, lip, 0, 0), Color.TRANSPARENT)
 		if _skin_arr != null:
 			o.uvs[sv] = Vector2(M_SKIN, 4096.0)
 		var cov := -1.0
@@ -1106,8 +1115,20 @@ static func _brow_weight(p: Vector3, lines: Array) -> float:
 	return best
 
 
-static func _beard_weight(p: Vector3, P: PackedVector3Array, kind: String) -> float:
-	return 0.0
+## Máscara relativa ao centro real da boca. Deixa lábios, base do nariz e pescoço livres.
+static func _beard_weight(p: Vector3, kind: String) -> float:
+	var x := absf(p.x)
+	var front := smoothstep(-0.067, -0.023, p.z) * (1.0 - smoothstep(0.059, 0.072, x))
+	var upper := smoothstep(0.001, 0.007, p.y + x * 0.17) * (1.0 - smoothstep(0.013, 0.019, p.y + x * 0.22))
+	var moustache := upper * (1.0 - smoothstep(0.024, 0.034, x))
+	if kind == "bigode":
+		return front * moustache
+	var chin := (1.0 - smoothstep(-0.022, -0.009, p.y)) * (1.0 - smoothstep(0.021, 0.034, x))
+	var sides := smoothstep(0.020, 0.032, x) * (1.0 - smoothstep(-0.019, -0.006, p.y - (x - 0.026) * 1.23))
+	if kind == "cavanhaque":
+		sides = smoothstep(0.015, 0.024, x) * (1.0 - smoothstep(0.024, 0.033, x)) * (1.0 - smoothstep(0.001, 0.009, p.y))
+	var edge := smoothstep(-0.068, -0.049, p.y + minf(p.z, 0.0) * 0.42)
+	return front * edge * maxf(moustache, maxf(chin, sides)) * (0.48 if kind == "rala" else 1.0)
 
 
 static func _eyes(o: MO, P: PackedVector3Array, J: Dictionary, lk: Dictionary) -> void:
@@ -1176,7 +1197,10 @@ static func _shell(o: MO, P: PackedVector3Array, NT: PackedVector3Array, dist: P
 			need[tri[t]] = 1
 			need[tri[t + 1]] = 1
 			need[tri[t + 2]] = 1
-	var code := float(CUT + pattern)
+	var finish := float(extra.get("finish", 0.0))
+	var code := float(CUT + pattern + (Wear.FINISH if finish > 0.0 else 0))
+	if extra.get("belt", false):
+		code += 8192.0
 	if extra.has("lay"):
 		code = float(extra["lay"])
 	for r in v.size():
@@ -1188,13 +1212,18 @@ static func _shell(o: MO, P: PackedVector3Array, NT: PackedVector3Array, dist: P
 		for k in 4:
 			if _weights[i * 4 + k] > 0.0:
 				bwv.append([_bones[i * 4 + k], _weights[i * 4 + k]])
+		var crease_x := p.x
+		var front := NT[i].z
+		if finish == 1.0:
+			crease_x -= signf(p.x) * float(extra["hip_x"])
+			front *= 1.0 - smoothstep(0.42, 0.51, p.y / H)
 		var vi := o.add(p, NT[i], col, mat, uv[r] * 1.9, bwv)
 		o.uvs[vi] = Vector2(mat, code)
 		if mat == M_SHOE:
 			o.uv2s[vi] = Vector2(uv[r].x * 1.9, -p.y)
 			o.set_custom(vi, Color(float(extra.get("upper", 3)), 0, 0, dist[i]), Color(col2.r, col2.g, col2.b, float(extra.get("sole", 0.01))))
 		else:
-			o.set_custom(vi, Color(col2.r, col2.g, col2.b, dist[i]), Color(scale, 0, p.x, NT[i].z))
+			o.set_custom(vi, Color(col2.r, col2.g, col2.b, dist[i]), Color(scale, finish, crease_x, front))
 		map[r] = vi
 	for t in range(0, tri.size(), 3):
 		if keep[tri[t]] + keep[tri[t + 1]] + keep[tri[t + 2]] == 0:
@@ -1257,17 +1286,24 @@ static func _garments(o: MO, P: PackedVector3Array, NT: PackedVector3Array, J: D
 		var st: Dictionary = lk["bottom_style"]
 		if (fit["top"] as Dictionary).has("saia"):
 			st = lk["top_style"]
+		var first := o.verts.size()
+		var belted: bool = lk.get("cinto", false) and not cover["lining"] and fit["top"].get("para_dentro", false)
 		var reto := float((fit["bottom"] as Dictionary).get("reto", 0.3)) if not bool(cover.get("lining", false)) else 0.0
-		_shell(o, _loosen(P, J, j, 2, reto), NT, bot, 0.0035 + float((fit["bottom"] as Dictionary).get("folga", 0.004)) * 0.6, st["col"], st["col2"], st["mat"], int(st.get("pattern", 0)), float(st.get("scale", 1.0)), H)
+		_shell(o, _loosen(P, J, j, 2, reto), NT, bot, 0.0035 + float((fit["bottom"] as Dictionary).get("folga", 0.004)) * 0.6, st["col"], st["col2"], st["mat"], int(st.get("pattern", 0)), float(st.get("scale", 1.0)), H, {"belt": belted, "hip_x": j["hip_x"], "finish": 1.0 if fit["bottom"].get("vinco", false) else 0.0})
+		if belted:
+			var waist := lerpf(j["crotch"], j["waist"], float(fit["bottom"].get("cos", 1.85)) / 2.35)
+			Tailoring.buckle_on(o, first, waist - 0.011 * H, H, lk["metal_col"])
 	if top.size() > 0:
 		var st: Dictionary = lk["top_style"]
 		var tucked: bool = (fit["top"] as Dictionary).get("para_dentro", false)
 		# a peça de cima passa por cima da de baixo (por dentro dela, se está para dentro)
 		var off := 0.004 + float((fit["top"] as Dictionary).get("folga", 0.007)) * 0.6
 		if bot.size() > 0 and tucked:
-			off -= 0.0015
+			off = minf(off, 0.0055)
+		var first := o.verts.size()
 		var cai := float((fit["top"] as Dictionary).get("caimento", 0.4))
-		_shell(o, _loosen(P, J, j, 1, cai), NT, top, off, st["col"], st["col2"], st["mat"], int(st.get("pattern", 0)), float(st.get("scale", 1.0)), H)
+		_shell(o, _loosen(P, J, j, 1, cai), NT, top, off, st["col"], st["col2"], st["mat"], int(st.get("pattern", 0)), float(st.get("scale", 1.0)), H, {"finish": 2.0 if int(fit["top"].get("botoes", 0)) > 0 else 0.0})
+		Tailoring.shirt(o, first, j, J["neck"], fit["top"], st, "gravata" in lk["acc"])
 	if shoe.size() > 0:
 		var sh: Dictionary = fit["shoe"]
 		var upper := 3 if str(sh.get("tecido", "couro")) == "couro" else (11 if str(sh.get("tecido", "")) == "borracha" else 7)

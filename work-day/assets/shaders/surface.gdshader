@@ -280,7 +280,11 @@ vec4 surf(vec2 uv, float fw, float vert, inout float rough_out, inout float ao_o
 	} else if (pattern == 14) { // couro / plástico liso
 		float n = fbm(uv * 30.0);
 		col = ca * (0.95 + 0.08 * n);
-		h = n * 0.5;
+		float detail = 1.0 - smoothstep(0.001, 0.009, fw);
+		float pores = (vnoise(uv * 310.0) - 0.5) * detail;
+		h = n * 0.36 + pores * 0.12;
+		rough_out = clamp(rough + (n - 0.5) * 0.19 - pores * 0.13, 0.14, 0.96);
+		ao_out = 1.0 - max(-pores, 0.0) * 0.18;
 	} else if (pattern == 15) { // lajota de cimento queimado / piso industrial
 		float n = fbm(uv * 1.2);
 		float n2 = fbm(uv * 12.0);
@@ -504,6 +508,18 @@ void fragment() {
 	ROUGHNESS = mix(r0, 0.12, wet);
 	METALLIC = metal;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	// Verniz conserva a fibra sob o reflexo. Aço segue a direção da escovação.
+	if (pattern == 24 || pattern == 4) {
+		CLEARCOAT = (1.0 - smoothstep(0.3, 0.65, rough)) * (pattern == 24 ? 0.42 : 0.22);
+		CLEARCOAT_ROUGHNESS = clamp(r0 * 0.62, 0.15, 0.43);
+	} else if (pattern == 11 && metal > 0.35) {
+		vec3 tangent = T - n * dot(T, n);
+		if (dot(tangent, tangent) > 1e-5) {
+			TANGENT = normalize((VIEW_MATRIX * vec4(tangent, 0.0)).xyz);
+			BINORMAL = cross(NORMAL, TANGENT);
+			ANISOTROPY = 0.58 * metal;
+		}
+	}
 	if (emission_strength > 0.0) {
 		EMISSION = emission_color.rgb * emission_strength;
 	}

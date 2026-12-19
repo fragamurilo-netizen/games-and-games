@@ -21,7 +21,11 @@ const SIM_CONSEQ := ["revela_capitulo", "revela_vida", "revela_fofoca", "queixa_
 	"pede_demissao", "revida", "chora", "sai_cedo", "hora_extra", "acelera", "vai_cafe", "caso", "encontro",
 	"recusa_flerte", "fim_caso", "fim_caso_vinganca", "confessa"]
 
-var sim: OfficeSim
+# OfficeSim já mantém a IA e o diálogo vivos. Evita reter o elenco ao sair.
+var _office: WeakRef
+var sim: OfficeSim:
+	get:
+		return _office.get_ref() if _office != null else null
 var dialogue := Dialogue.new()
 var rng := RandomNumberGenerator.new()
 var data: Dictionary = {}
@@ -33,7 +37,7 @@ var _chat_after: Dictionary = {}     # id -> "depois" acumulado na conversa
 
 
 func setup(s: OfficeSim) -> void:
-	sim = s
+	_office = weakref(s) if s != null else null
 	rng.seed = hash("ia|%d" % s.rng.seed)
 	dialogue.setup(s, rng.randi())
 	var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATA))

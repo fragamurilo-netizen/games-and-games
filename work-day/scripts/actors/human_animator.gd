@@ -124,7 +124,7 @@ func setup(skeleton: Skeleton3D, proportions: Dictionary, seed_v: int) -> void:
 	j = proportions
 	H = float(j.get("H", 1.72))
 	_rest_root = sk.get_bone_rest(B.RAIZ).origin
-	_var = float(seed_v % 1000) / 1000.0
+	_var = float(posmod(hash(str(seed_v)), 1000)) / 1000.0
 	t = _var * 10.0
 	_cur_rot.resize(B.BONE_NAMES.size())
 	_from_rot.resize(B.BONE_NAMES.size())
@@ -289,13 +289,7 @@ func update(delta: float) -> void:
 			rots[i] = (_from_rot[i] as Quaternion).slerp(rots[i], k)
 		root = _from_root.lerp(root, k)
 		if is_seated_pose(_from_pose) != is_seated_pose(pose):
-			# Antecipação: o tronco leva o peso à frente durante sentar/levantar.
-			# A envoltória zera nos dois extremos, sem mudar a posição na simulação.
-			var shift := sin(_blend * PI)
-			rots[B.COLUNA] = (rots[B.COLUNA] as Quaternion) * qx(14.0 * shift)
-			rots[B.PEITO] = (rots[B.PEITO] as Quaternion) * qx(4.0 * shift)
-			rots[B.CABECA] = (rots[B.CABECA] as Quaternion) * qx(-8.0 * shift)
-			root.z += 0.035 * H * shift
+			root = _chair_transition(rots, _from_root, tgt[1], _blend, is_seated_pose(pose))
 	_cur_rot = rots
 	_cur_root = root
 	for i in rots.size():
@@ -311,6 +305,33 @@ func update(delta: float) -> void:
 
 ## Rosto neutro (pálpebra aberta, olhar à frente, boca fechada) quando a camada do rosto desliga
 ## longe da câmera: a pose refaz o corpo a cada atualização, mas os ossos do rosto ficariam
+## Transferência de peso. Primeiro o tronco dobra, depois o quadril muda de
+## altura e por último os ombros voltam. Avaliação por fase, sem integrar por FPS.
+func _chair_transition(r: Array, start: Vector3, finish: Vector3, phase: float, sitting: bool) -> Vector3:
+	var lean := smoothstep(0.0, 0.42, phase) * (1.0 - smoothstep(0.48, 1.0, phase))
+	var lift := smoothstep(0.13 if sitting else 0.22, 0.83 if sitting else 0.94, phase)
+	var root := start.lerp(finish, lift)
+	root.z += H * (0.018 if sitting else 0.046) * lean
+	if sitting:
+		# Pequeno assentamento no estofado, sem alterar a altura final.
+		root.y -= H * 0.006 * smoothstep(0.66, 0.83, phase) * (1.0 - smoothstep(0.83, 1.0, phase))
+	r[B.COLUNA] *= qx((14.0 if sitting else 21.0) * lean)
+	r[B.PEITO] *= qx(5.0 * lean)
+	r[B.CABECA] *= qx(-12.0 * lean)
+	# A interpolação simples entre ângulos enterra os tornozelos durante a flexão.
+	# Resolve as duas pernas contra o piso, deixando entrar e sair o passo original.
+	var weight := smoothstep(0.0, 0.18, phase) * (1.0 - smoothstep(0.82, 1.0, phase))
+	if weight > 0.0 and pose != "sentado_alto" and _from_pose != "sentado_alto":
+		var stance := lift if sitting else 1.0 - lift
+		var thigh := float(j.get("hip", 0.9)) - float(j.get("knee", 0.5))
+		var reach := thigh * 0.9 * smoothstep(0.0, 1.0, stance)
+		var contact := r.duplicate()
+		_seated_feet(contact, root, thigh, reach)
+		for i in range(B.COXA_E, B.PE_D + 1):
+			r[i] = (r[i] as Quaternion).slerp(contact[i], weight)
+	return root
+
+
 ## parados no meio de uma piscada ou de uma sílaba.
 func _face_rest_pose() -> void:
 	var Bn = B.Bn
@@ -970,7 +991,7 @@ func _sip(r: Array, p: String) -> void:
 ## Ouvindo numa conversa: braços cruzados ou soltos, balança a cabeça de vez em quando.
 func _listen(r: Array) -> void:
 	var cross := float(fposmod(_var * 17.0, 1.0) < 0.5)
-	var arms: Array = [22, 10, 100, -70, 12] if cross > 0.5 else [4, 6, 14, 0, 0]
+	var arms: Array = [30, 12, 105, -67, 11] if cross > 0.5 else [4, 6, 14, 0, 0]
 	_arm(r, 1, arms[0], arms[1], arms[2], arms[3], arms[4])
 	_arm(r, -1, float(arms[0]) - 4.0, arms[1], float(arms[2]) + 4.0, arms[3], arms[4])
 	var nod := maxf(sin(t * 0.8 + _var * 3.0), 0.0)
@@ -993,8 +1014,8 @@ func _idle_arms(r: Array) -> void:
 		var tmp := r.duplicate()
 		match kind:
 			0:
-				_arm(tmp, 1, 22, 10, 100, -70, 12)
-				_arm(tmp, -1, 18, 10, 104, -70, 12)
+				_arm(tmp, 1, 30, 12, 105, -67, 11)
+				_arm(tmp, -1, 23, 11, 99, -69, 11)
 			1:
 				_arm(tmp, 1, -24, 8, 40, 0, -20)
 				_arm(tmp, -1, -24, 8, 40, 0, -20)
@@ -1011,8 +1032,8 @@ func _idle_arms(r: Array) -> void:
 		return
 	match kind:
 		0:
-			_arm_mix(r, 1, rest, [22, 10, 100, -70, 12], w)
-			_arm_mix(r, -1, rest, [18, 10, 104, -70, 12], w)
+			_arm_mix(r, 1, rest, [30, 12, 105, -67, 11], w)
+			_arm_mix(r, -1, rest, [23, 11, 99, -69, 11], w)
 		1:
 			_arm_mix(r, 1, rest, [-24, 8, 40, 0, -20], w)
 			_arm_mix(r, -1, rest, [-24, 8, 40, 0, -20], w)
@@ -1248,11 +1269,11 @@ func _typing_weight() -> float:
 	return smoothstep(0.15, 0.6, phase) * (1.0 - smoothstep(5.2, 6.1, phase))
 
 
-func _seated_feet(r: Array, root: Vector3, thigh: float) -> void:
+func _seated_feet(r: Array, root: Vector3, thigh: float, reach := -1.0) -> void:
 	# A perna se adapta à altura real da cadeira e à estatura, sem alongar ossos.
 	var shin := float(j.get("knee", 0.5)) - float(j.get("ankle", 0.07))
 	var dy := float(j.get("ankle", 0.07)) - float(j.get("hip", 0.9)) - root.y
-	var dz := thigh * 0.9 - root.z
+	var dz := (thigh * 0.9 if reach < 0.0 else reach) - root.z
 	var d := clampf(sqrt(dy * dy + dz * dz), 0.08, thigh + shin - 0.002)
 	var hip_angle := atan2(dz, -dy) + acos(clampf((thigh * thigh + d * d - shin * shin) / (2.0 * thigh * d), -1.0, 1.0))
 	var knee_angle := PI - acos(clampf((thigh * thigh + shin * shin - d * d) / (2.0 * thigh * shin), -1.0, 1.0))

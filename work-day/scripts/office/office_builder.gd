@@ -601,8 +601,9 @@ func _city() -> void:
 	mb.box(Transform3D(Basis.IDENTITY, Vector3(layout.W * 0.5, -drop - 0.5, layout.D * 0.5)), Vector3(900, 1, 900), ground)
 	# o próprio prédio abaixo do andar
 	mb.box(Transform3D(Basis.IDENTITY, Vector3(layout.W * 0.5, -drop * 0.5 - 0.6, layout.D * 0.5)), Vector3(layout.W + 0.4, drop, layout.D + 0.4), Mats.surface({"p": "concreto", "a": "#8e959c", "b": "#7a8188", "s": 0.4}))
-	var win := Mats.surface({"p": "liso", "a": "#2c3a46", "r": 0.08, "m": 0.3})
-	var win_lit := Mats.surface({"p": "liso", "a": "#d9c39a", "r": 0.3, "e": 0.8, "ec": "#ffd9a0"})
+	var facade := ShaderMaterial.new()
+	facade.shader = preload("res://assets/shaders/skyline.gdshader")
+	facade.set_shader_parameter("street_y", -drop - 0.5)
 	var cx := layout.W * 0.5
 	var cz := layout.D * 0.5
 	for i in range(-6, 7):
@@ -614,15 +615,9 @@ func _city() -> void:
 			var dist := Vector2(i, j).length()
 			var bw := rng.randf_range(14, 26)
 			var bd := rng.randf_range(14, 26)
-			var bh := rng.randf_range(12, 70) * (1.0 if dist < 4 else 0.7)
+			var bh := roundf(rng.randf_range(12, 78) * (1.0 if dist < 4 else 0.8) / 3.4) * 3.4
 			var y0 := -drop - 0.5
-			mb.box(Transform3D(Basis.IDENTITY, Vector3(bx, y0 + bh * 0.5, bz)), Vector3(bw, bh, bd), block_m, _city_tint(rng))
-			# faixas de janela por andar nas quatro faces
-			var floors := int(bh / 3.4)
-			for f in floors:
-				var y := y0 + 1.6 + f * 3.4
-				var m := win_lit if rng.randf() < 0.25 else win
-				mb.box(Transform3D(Basis.IDENTITY, Vector3(bx, y, bz)), Vector3(bw + 0.05, 1.5, bd + 0.05), m)
+			mb.box(Transform3D(Basis.IDENTITY, Vector3(bx, y0 + bh * 0.5, bz)), Vector3(bw, bh, bd), facade, _city_tint(rng), true)
 			mb.box(Transform3D(Basis.IDENTITY, Vector3(bx, y0 + bh + 0.6, bz)), Vector3(bw * 0.4, 1.2, bd * 0.4), block_m, Color(0.8, 0.8, 0.8))
 	var mi := _mi(mb.commit(), "Cidade")
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

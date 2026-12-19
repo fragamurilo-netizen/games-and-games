@@ -711,7 +711,9 @@ static func _front_at(V: PackedVector3Array, ids: PackedInt32Array, y: float, x:
 		var v := V[i]
 		if absf(v.y - y) < tol_y and absf(v.x - x) < tol_x and (best == Vector3.INF or v.z > best.z):
 			best = v
-	return best
+	# O vértice vizinho informa a profundidade. Preservar o eixo pedido evita
+	# que a gravata e as alças ziguezagueiem conforme a triangulação do peito.
+	return Vector3(x, y, best.z) if best.is_finite() else Vector3.INF
 
 
 static func _side_at(V: PackedVector3Array, ids: PackedInt32Array, y: float, s: float, H: float) -> float:

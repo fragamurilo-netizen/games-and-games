@@ -19,7 +19,11 @@ const DATA := "res://data/ia/respostas.json"
 
 static var _data: Dictionary = {}
 
-var sim: OfficeSim = null
+# OfficeSim já mantém a IA e o diálogo vivos. Evita reter o elenco ao sair.
+var _office: WeakRef
+var sim: OfficeSim:
+	get:
+		return _office.get_ref() if _office != null else null
 var rng := RandomNumberGenerator.new()
 var company_id := ""
 var boss_female := false
@@ -35,7 +39,7 @@ static func data() -> Dictionary:
 
 
 func setup(s: OfficeSim, seed := 0) -> void:
-	sim = s
+	_office = weakref(s) if s != null else null
 	rng.seed = seed if seed != 0 else hash("dialogo|%d" % Time.get_ticks_usec())
 	if s != null:
 		company_id = str(s.company.get("id", ""))
