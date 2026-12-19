@@ -459,6 +459,8 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	_mouth_parts(ob, P)
 	var NT := _normals(P, ["justa"])
 	_garments(ow, P, NT, J, j, lk, fit_shell, cover)
+	if fit_shell.shoe.get("forma", "") == "salto":
+		_raise_heels(ob, ow, g, j, fit_shell.shoe, lk.shoe_col)
 	_skirt(ow, P, j, lk, fit_shell)
 	_hair(ow, P, N, J, j, lk)
 	_glasses(ow, J, j, lk)
@@ -1038,17 +1040,27 @@ static func _coverage(P: PackedVector3Array, J: Dictionary, j: Dictionary, fit: 
 		d.resize(n)
 		var ank := float(j["ankle"])
 		var cano := float(shoe.get("cano", 0.0))
-		var open := str(shoe.get("forma", "")) in ["chinelo", "sandalia"]
+		var shape := str(shoe.forma)
+		var origin := (J["l-ankle"] as Vector3).z
+		var span := maxf(0.08, (J["l-toe-2-1"] as Vector3).z - origin)
+		d.fill(-1.0)
 		for i in n:
 			var p := P[i]
-			var top_y := ank + 0.01 + cano
-			if str(shoe.get("forma", "")) in ["salto", "sapatilha"]:
-				# sapato baixo: o peito do pé aparece
-				top_y = ank - 0.025 + (p.z - (J["l-ankle"] as Vector3).z) * -0.15
-			var v := top_y - p.y
-			if open:
-				v = 0.012 - p.y
-			d[i] = v if region[i] == 4 or (region[i] == 2 and p.y < ank + 0.25) else -1.0
+			if region[i] != 4 and (region[i] != 2 or p.y >= ank + 0.25):
+				continue
+			# O eixo segue a medida do próprio pé. O cabedal volta a subir
+			# antes dos dedos, deixando o peito do pé à mostra.
+			var u := (p.z - origin) / span
+			var v := ank + 0.01 + cano - p.y
+			if shape in ["salto", "sapatilha"]:
+				var rim := 0.79 - 0.48 * smoothstep(-0.14, 0.44, u)
+				rim += 0.65 * smoothstep(0.55 if shape == "salto" else 0.63, 0.92, u)
+				v = ank * rim - p.y
+			elif shape in ["chinelo", "sandalia"]:
+				# A tira é mais estreita que a grade da malha. Conserve a
+				# pele visível e recorte o couro no shader do personagem.
+				v = minf(0.01, ank * 1.18 - p.y)
+			d[i] = v
 		out["shoe"] = d
 	return out
 
@@ -1345,7 +1357,8 @@ static func _shell(o: MO, P: PackedVector3Array, NT: PackedVector3Array, dist: P
 		o.uvs[vi] = Vector2(mat, code)
 		if mat == M_SHOE:
 			o.uv2s[vi] = Vector2(uv[r].x * 1.9, -p.y)
-			o.set_custom(vi, Color(float(extra.get("upper", 3)), 0, 0, dist[i]), Color(col2.r, col2.g, col2.b, float(extra.get("sole", 0.01))))
+			var u := (p.z - float(extra.origin)) / float(extra.span)
+			o.set_custom(vi, Color(float(extra.upper), u, float(extra.straps), dist[i]), Color(col2.r, col2.g, col2.b, float(extra.sole)))
 		else:
 			o.set_custom(vi, Color(col2.r, col2.g, col2.b, dist[i]), Color(scale, finish, crease_x, front))
 		map[r] = vi
@@ -1432,7 +1445,44 @@ static func _garments(o: MO, P: PackedVector3Array, NT: PackedVector3Array, J: D
 		var sh: Dictionary = fit["shoe"]
 		var upper := 3 if str(sh.get("tecido", "couro")) == "couro" else (11 if str(sh.get("tecido", "")) == "borracha" else 7)
 		var sole_col := Color(0.92, 0.91, 0.88) if str(sh.get("forma", "")) == "tenis" else Color(0.08, 0.07, 0.06)
-		_shell(o, P, NT, shoe, 0.006, lk["shoe_col"], sole_col, M_SHOE, 0, 1.0, H, {"upper": upper, "sole": float(sh.get("sola", 0.01)) + 0.004, "lay": CUT})
+		var straps := 2 if sh.forma == "sandalia" else (1 if sh.forma == "chinelo" else 0)
+		var origin := (J["l-ankle"] as Vector3).z
+		var span := maxf(0.08, (J["l-toe-2-1"] as Vector3).z - origin)
+		_shell(o, P, NT, shoe, 0.005, lk["shoe_col"], sole_col, M_SHOE, 0, 1.0, H,
+			{"upper": upper, "sole": float(sh.get("sola", 0.01)) + 0.004, "lay": CUT,
+			"straps": straps, "origin": origin, "span": span})
+
+
+## Eleva o calcanhar e o pivô do tornozelo juntos. Mantém a base dos
+## dedos no piso e a altura do joelho usada pela cinemática das pernas.
+static func _raise_heels(body: MO, clothes: MO, bones: Array, j: Dictionary, shoe: Dictionary, col: Color) -> void:
+	var rise := float(shoe.salto)
+	var ankle: Vector3 = bones[Bn.PE_E]
+	var span := (bones[Bn.DEDOS_PE_E] as Vector3).z - ankle.z
+	for part: MO in [body, clothes]:
+		for i in part.verts.size():
+			var p := part.verts[i]
+			if p.y < j.knee:
+				var instep := 1.0 - smoothstep(ankle.z + span * 0.04, ankle.z + span, p.z)
+				p.y += rise * instep * (1.0 - smoothstep(ankle.y * 1.4, j.knee, p.y))
+				part.verts[i] = p
+	j.ankle += rise
+	for bone: int in [Bn.PE_E, Bn.PE_D]:
+		bones[bone].y += rise
+		var a: Vector3 = bones[bone]
+		var rows := []
+		# Base de borracha, haste e encaixe que se alarga sob a palmilha.
+		for spec: Vector3 in [Vector3(0, 0.08, 0.02), Vector3(0.09, 0.08, 0.02),
+				Vector3(0.44, 0.087, 0.0), Vector3(0.78, 0.16, -0.045), Vector3(1.08, 0.23, -0.06)]:
+			var row := PackedInt32Array()
+			for k in 12:
+				var axis := Vector3(cos(k * TAU / 12), 0.0, sin(k * TAU / 12))
+				var point := Vector3(a.x, spec.x * rise, a.z + span * spec.z) + axis * span * spec.y
+				row.append(clothes.add(point, axis, col.darkened(0.25), 3, Vector2(k / 12.0, spec.x), [[bone, 1.0]]))
+			rows.append(row)
+		clothes.grid(rows, true, false)
+		for k in range(1, 11):
+			clothes.tri_n(rows[0][0], rows[0][k], rows[0][k + 1], Vector3.DOWN)
 
 
 static func _skirt(o: MO, P: PackedVector3Array, j: Dictionary, lk: Dictionary, fit: Dictionary) -> void:

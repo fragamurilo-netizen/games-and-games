@@ -605,6 +605,18 @@ void fragment() {
 		// calçado: sola (e salto) até a altura de repouso em CUSTOM1.a, cabedal acima; costura na emenda
 		float yr = -puv.y;
 		float aa = max(fwidth(yr), 1e-4);
+		// Tiras em coordenadas de repouso, da linha do tornozelo até os dedos.
+		// O recorte acompanha a passada mesmo com poucos triângulos no cabedal.
+		if (lt.b > 0.5 && yr > lb.a) {
+			float band = 0.14 - abs(lt.g - 0.87);
+			if (lt.b > 1.5) {
+				band = max(band, 0.10 - abs(lt.g - 0.49 - yr));
+				band = max(band, -0.10 - lt.g);
+			}
+			if (band < 0.0) {
+				discard;
+			}
+		}
 		float so = 1.0 - smoothstep(lb.a - aa, lb.a + aa, yr);
 		m = so > 0.5 ? 11 : int(lt.r + 0.5);
 		c = mix(c, pow(max(lb.rgb, vec3(0.0)), vec3(2.2)), so);
