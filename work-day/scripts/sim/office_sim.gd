@@ -49,6 +49,7 @@ var _arrived_today: Dictionary = {}
 var _departed_today: Dictionary = {}
 var social := OfficeSocial.new()
 var perception := OfficePerception.new()
+var ai := NpcAI.new()          # cérebro e fala dos NPCs (scripts/ai)
 var coffee_order: Dictionary = {}
 var _coffee_serial := 0
 const COFFEE_ACTIVE := ["solicitado", "aceito", "aguardando", "preparando", "retornando"]
@@ -92,6 +93,7 @@ func setup(company_id: String, boss_sex := "m", seed := 0, persist_social := fal
 		"coffee": {}, "coffee_consumed": 0, "coffee_sip_until": -1.0}
 	for k in 2:
 		projects.append(_new_project(true))
+	ai.setup(self)
 	_start_day(true)
 
 
@@ -209,6 +211,7 @@ func tick(dm: float) -> void:
 			_coffee_fail("O funcionário ficou indisponível ou demorou demais.")
 	for e in staff:
 		_update(e, dm)
+	ai.tick(dm)
 	if abs_min >= _next_check:
 		_next_check = abs_min + 20.0
 		_check_events()
@@ -373,6 +376,7 @@ func _work(e: Employee, dm: float) -> void:
 	var energy := 0.45 + 0.55 * e.v("energia")
 	var boost := 1.3 if abs_min < e.acelera_ate else 1.0
 	var pts := base * (0.45 + e.habilidade) * mood * energy * boost * dm
+	pts = ai.on_work(e, pts)
 	e.produzido_hoje += pts
 	e.trabalho_min_hoje += dm
 	_progress(pts)
@@ -439,6 +443,8 @@ func _arrive_office(e: Employee, instant := false) -> void:
 			e.pos = s["approach"]
 	var first_arrival := not _arrived_today.has(e.id)
 	_arrived_today[e.id] = true
+	if first_arrival:
+		ai.on_day_start(e)
 	if first_arrival and not instant and rng.randf() < 0.3:
 		_say(e, DB.line("chegada", rng))
 	_decide(e)
@@ -472,7 +478,7 @@ func _decide(e: Employee) -> void:
 			continue
 		if not _available(e, a):
 			continue
-		var s := formula(str(a.get("peso", "0")), ctx) + rng.randf_range(-0.15, 0.15) + e.mania_bonus(str(a["id"]))
+		var s := formula(str(a.get("peso", "0")), ctx) + rng.randf_range(-0.15, 0.15) + e.mania_bonus(str(a["id"])) + ai.decide_bonus(e, str(a["id"]))
 		if str(a["id"]) == e.last_act:
 			s -= 0.45
 		scored.append([s, a])
@@ -541,6 +547,7 @@ func _start(e: Employee, a: Dictionary) -> void:
 		return
 	e.act = a
 	e.last_act = str(a.get("id", ""))
+	ai.on_start(e, e.last_act)
 	var dur: Array = a.get("duracao", [10, 20])
 	e.act_left = rng.randf_range(float(dur[0]), float(dur[1]))
 	e.partner = null
@@ -1265,7 +1272,19 @@ func _boss_perform() -> void:
 	e.talking = true
 	var mins := float(a.get("minutos", 3))
 	task["ate"] = abs_min + mins
-	_boss_say(gtext(DB.line(str(a.get("fala_chefe", "")), rng).replace("{nome}", e.apelido), e.sexo == "f"))
+	if task.has("fala"):
+		_boss_say(str(task["fala"]))
+	else:
+		_boss_say(gtext(DB.line(str(a.get("fala_chefe", "")), rng).replace("{nome}", e.apelido), e.sexo == "f"))
+	apply_boss_action(e, a, task, task.get("resposta", {}), was_working, was_slacking)
+
+
+func apply_boss_action(e: Employee, a: Dictionary, task: Dictionary, override: Dictionary = {}, was_working := false, was_slacking := false) -> Dictionary:
+	## Efeito de uma ação do chefe: no alvo, em quem viu ou ouviu, na fama e no caixa, e a reação.
+	## `override` vem da conversa livre (NpcAI.chat): a reação já escolhida pela Dialogue, com a
+	## fala pronta em "fala_texto". {"silencioso": true} aplica só os efeitos, sem reação.
+	var aid := str(a["id"])
+	var mins := float(a.get("minutos", 3))
 	# efeito no alvo
 	var ctx := _ctx(e)
 	var n := e.vezes(aid, abs_min)
@@ -1313,13 +1332,16 @@ func _boss_perform() -> void:
 			w.lembrar(day, "Viu você: %s com %s." % [str(a["nome"]).to_lower(), e.apelido])
 		else:
 			w.lembrar(day, "Ouviu uma conversa no escritório sem ver quem estava lá.")
+	ai.on_boss_action(e, a, not wit.is_empty())
+	if override.get("silencioso", false):
+		return {}
 	# reação
-	var rc := _pick_reaction(a, ctx)
+	var rc := override if not override.is_empty() else _pick_reaction(a, ctx)
 	var text := str(a["nome"])
 	if not rc.is_empty():
 		for k: String in rc.get("efeitos", {}):
 			e.add(k, float(rc["efeitos"][k]))
-		var line := DB.line(str(rc.get("fala", "")), rng)
+		var line := str(rc["fala_texto"]) if rc.has("fala_texto") else DB.line(str(rc.get("fala", "")), rng)
 		_say(e, line)
 		e.fala_ate = abs_min + mins + 2.0
 		text = gtext(str(rc.get("texto", "")).replace("{nome}", e.apelido).replace("{cargo}", e.cargo), e.sexo == "f")
@@ -1331,6 +1353,21 @@ func _boss_perform() -> void:
 	e.lembrar(day, "%s: %s" % [str(a["nome"]), text])
 	if a.get("demite", false) and not e.gone():
 		_fire(e, true)
+	return rc
+
+
+func _spot_near_boss(e: Employee) -> Vector3:
+	## Lugar livre ao lado do chefe para alguém vir falar com ele.
+	var bp: Vector3 = boss["pos"]
+	var to := e.pos - bp
+	to.y = 0.0
+	var dir := to.normalized() if to.length() > 0.05 else Vector3.BACK
+	for ang: float in [0.0, 0.6, -0.6, 1.2, -1.2, PI]:
+		var c := bp + dir.rotated(Vector3.UP, ang) * 1.05
+		var cell := layout.to_cell(c)
+		if layout.nav.is_in_boundsv(cell) and not layout.nav.is_point_solid(cell):
+			return c
+	return bp + dir * 1.05
 
 
 func reveal_life(e: Employee, falar: bool) -> String:

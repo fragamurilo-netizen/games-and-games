@@ -61,12 +61,15 @@ func open_chat(pc: ComputerSystem, employee: Employee) -> void:
 	for h: Dictionary in _chat.history():
 		_add_line(_name + " · dia %s" % h.get("day", "?"), h["reply"], false)
 	if _list.get_child_count() == 0:
-		_add_line("Comece por aqui", "Experimente ‘projetos’, ‘prazo’, ‘pode buscar café?’ ou ‘me lembre às 14:30’.", false)
+		_add_line("Comece por aqui", "Fale do jeito que quiser: elogie, cobre, passe uma tarefa, pergunte da vida, peça fofoca, flerte ou dê bronca. Cada pessoa reage do seu jeito e lembra do que você disse. Atalhos: ‘projetos’, ‘pode buscar café?’, ‘me lembre às 14:30’.", false)
+	var opener := _chat.opening()
+	if opener != "":
+		_add_line(_name, opener, false)
 	var form := HBoxContainer.new()
 	body.add_child(form)
 	_input_line = LineEdit.new()
 	_input_line.max_length = 220
-	_input_line.placeholder_text = "Escreva uma frase curta"
+	_input_line.placeholder_text = "Diga qualquer coisa para " + _name
 	_input_line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_input_line.add_theme_font_size_override("font_size", 22)
 	_input_line.custom_minimum_size.y = 46
@@ -124,6 +127,8 @@ func _finish() -> void:
 	if not visible:
 		return
 	visible = false
+	if _chat != null:
+		_chat.close()
 	closed.emit()
 	if is_instance_valid(_before_focus) and _before_focus.is_visible_in_tree():
 		_before_focus.grab_focus()

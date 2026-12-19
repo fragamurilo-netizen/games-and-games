@@ -13,6 +13,7 @@ O documento de design está em `docs/GDD.md`; leia antes de mudar regra de jogo.
 - Fotos do jogo rodando: `-- --tool=game_shot --empresa=agencia --out=/tmp/wd`.
 - Fotos de mesas, NPCs e editor: `--tool=desk_shot`, `--tool=npc_shot`, `--tool=editor_shot` (mesmos argumentos).
 - Conferir NPCs gerados sem tela: `--tool=npc_test`.
+- Testar a IA e a conversa dos NPCs (conversas, demissão, entrevista, romance, família, um dia com o chefe rondando): `--tool=ia_test --empresa=agencia`.
   Em servidor sem tela: `xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver vulkan --resolution 1600x900 -- --tool=...`.
 
 ## Onde fica o quê
@@ -29,6 +30,8 @@ O documento de design está em `docs/GDD.md`; leia antes de mudar regra de jogo.
 - `scripts/actors/`: corpos e animação (herdados do Cidades Vivas) e o Worker, que espelha a simulação.
 - `scripts/ui/hud.gd` e `scripts/game.gd`: interface e cola do jogo. `scripts/ui/npc_editor.gd` é o criador e
   editor de funcionários; as edições ficam em `user://work_day_npcs.json` por empresa (`scripts/sim/npc_store.gd`).
+- `scripts/ai/` e `data/ia/`: cérebro e fala dos NPCs (conversa livre, rotina, reação ao chefe,
+  iniciativas, tarefas, entrevista, demissão, romance). Explicado em `docs/IA_NPCS.md`.
 - Vida pessoal, conhecidos, manias e objetos de mesa vêm de `data/detalhes.json` (gerado por
   `tools/content/gerar_detalhes.py`).
 
