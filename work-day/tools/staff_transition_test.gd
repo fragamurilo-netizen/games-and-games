@@ -11,7 +11,7 @@ func _ready() -> void:
 		add_child(game)
 		game._start(cid)
 		game.hud.set_speed(0)
-		_cycle(game)
+		await _cycle(game)
 		game.queue_free()
 		await get_tree().process_frame
 	print("Troca de equipe em 3D | verificações ", checks, " | falhas ", errors)
@@ -97,10 +97,18 @@ func _cycle(game: Node) -> void:
 	_check(_targets(game.desk_targets, other.mesa, false) == neighbor, "Objetos do vizinho preservados")
 	_check(not sim.ai.personality(newbie).title.is_empty(), "Personalidade gerada")
 	sim._next_check = INF
-	for i in 180:
+	# Cheque a chegada no instante da entrada. Às 9h a pessoa já pode
+	# ter saído para uma pausa fora do prédio por decisão própria.
+	while sim.hour < newbie.chegada_h + 0.5 and not newbie.present():
 		sim.tick(0.5)
-	game._process(0.01)
-	_check(newbie.present() and game.workers[newbie.id].visible, "Novo funcionário no andar")
+		if sim.day_over or not sim.pending_event.is_empty():
+			break
+	var actor: Worker = game.workers[newbie.id]
+	var deadline := Time.get_ticks_msec() + 60000
+	while not actor.ready_body() and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	_check(newbie.present() and actor.visible and actor.ready_body(), "%s no andar às %s • %s" % [newbie.nome, sim.clock_text(), newbie.status])
+	_check(actor.position.distance_to(newbie.pos) < 0.15, "Corpo na posição do novo funcionário")
 	sim._quit(newbie, "mudança")
 	_check(not gate.has_desk(desk) and not builder.ctx.donos.has(desk), "Pedido de demissão também libera mesa")
 	print(sim.company.id, " | ", desk, " | ", e.nome, " → ", newbie.nome, " | objetos ", state.size(), " → ", new_items.size())
