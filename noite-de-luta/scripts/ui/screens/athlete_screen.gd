@@ -1,6 +1,7 @@
 extends BaseScreen
 ## Cinco áreas da carreira individual. A navegação, a simulação, a pesagem e
 ## o motor de luta são os mesmos usados nas demais carreiras.
+const Program := preload("res://scripts/systems/athlete_program.gd")
 const Mode := preload("res://scripts/systems/athlete_career.gd")
 const Profile := preload("res://scripts/ui/components/athlete_panel.gd")
 const Desk := preload("res://scripts/ui/components/editor_ui.gd")
@@ -147,6 +148,7 @@ func _home(left: VBoxContainer, right: VBoxContainer) -> void:
 	if _f.retired:
 		right.add_child(UIKit.state_block("empty","Carreira encerrada","Veja suas lutas, títulos e evolução na trajetória."))
 		return
+	left.add_child(UIKit.button("Agenda e contratos","GhostButton",UIManager.push.bind("athlete_office"),"clock"))
 	var decisions := Decisions.of_fighter(_w,_f.id)
 	var offers := Mode.offers(_w,_f)
 	if _bout != null:
@@ -171,10 +173,22 @@ func _home(left: VBoxContainer, right: VBoxContainer) -> void:
 		goal.add_child(UIKit.button("Estudar a categoria","GhostButton",UIManager.switch_area.bind("rankings"),"belt"))
 	if not decisions.is_empty():
 		right.add_child(UIKit.button("Decisões pendentes  ·  %d" % decisions.size(),"PrimaryButton",UIManager.switch_area.bind("athlete_offers"),"mail"))
+	var sponsor: Dictionary = _w.athlete.get("sponsor",{})
+	if not sponsor.is_empty():
+		left.add_child(UIKit.label(sponsor.brand + "   /   " + Program.status(_w,sponsor),"Small",true))
+	elif not _w.athlete.get("log",[]).is_empty():
+		var last: Dictionary = _w.athlete.log.front()
+		if int(last.week) == _w.week - 1:
+			left.add_child(UIKit.label(last.title + "   /   " + last.text,"Small",true))
 	var routine := Profile.card(left if _bout != null and Desk.wide() else right,"Minha semana")
 	routine.add_child(UIKit.kv("Treino", "%s  ·  %s" % [Development.FOCUS[_f.training.focus].name,Development.INTENSITY[Camp.intensity_for(_f)]]))
 	routine.add_child(UIKit.kv("Atividade",Mode.ACTIVITIES[_w.athlete.activity][0]))
 	routine.add_child(UIKit.kv("Fundo de treino",Fmt.money(_w.user_team().balance)))
+	var teacher := Program.Coach.mentor(_w.user_team(),_f.id)
+	if not teacher.is_empty():
+		routine.add_child(UIKit.kv(Fighter.ATTR_NAMES[teacher.lesson.skill],"%d/4 aulas" % int(teacher.lesson.n)))
+	elif _w.athlete.has("video"):
+		routine.add_child(UIKit.kv("Análise de vídeo","+%s de preparação" % Fmt.dec(float(_w.athlete.video.extra),1)))
 	routine.add_child(UIKit.button("Planejar a semana","GhostButton",UIManager.switch_area.bind("athlete_train"),"glove"))
 	if not _w.athlete.diary.is_empty():
 		var past: Dictionary = _w.athlete.diary.back()
@@ -244,6 +258,7 @@ func _training(left: VBoxContainer, right: VBoxContainer) -> void:
 			_f.training.intensity = int(k)
 			_save()))
 		practice.add_child(UIKit.label(["Mais recuperação e menos evolução.","Equilíbrio entre evolução e desgaste.","Evolução acelerada com mais fadiga e risco de lesão."][Camp.intensity_for(_f)],"Small",true))
+	left.add_child(UIKit.button("Academia e aulas particulares","GhostButton",UIManager.push.bind("athlete_office",{"tab":"staff"}),"glove"))
 	var activity := Profile.card(left,"Atividade extra")
 	var extras := []
 	for key: String in Mode.ACTIVITIES:
@@ -281,6 +296,10 @@ func _camp(host: VBoxContainer,c: Dictionary) -> void:
 	var box := Profile.card(host,"Camp contra " + opp.short_name())
 	var left := Camp.weeks_left(_w,_f)
 	var forecast := Camp.week_gain(_w,_f,_w.user_team())
+	var video: Dictionary = _w.athlete.get("video",{})
+	if int(video.get("bout",-1)) == _bout.id:
+		forecast *= 1.0 + float(video.pct) / 100.0
+		box.add_child(UIKit.label("Análise de vídeo   ·   %d sessões restantes" % int(video.left),"Small",true))
 	if Camp.starts_in(_w,_f) > 0:
 		box.add_child(UIKit.label("O camp começa em %d semanas." % Camp.starts_in(_w,_f),"Small",true))
 	else:
@@ -348,6 +367,8 @@ func _offers(left: VBoxContainer, right: VBoxContainer) -> void:
 			for row: Array in OfferRead.rows(_w,o):
 				box.add_child(UIKit.kv(row[0],row[1],UIColors.ink(row[2])))
 		box.add_child(UIKit.label("Prazo até %s" % GameWorld.week_short(int(o.expires)),"Small"))
+		if why.is_empty():
+			box.add_child(UIKit.button("Negociar bolsa e data","GhostButton",_terms.bind(o)))
 		var buttons := UIKit.hbox(12)
 		buttons.add_child(UIKit.button("Recusar","GhostButton",func():
 			UIManager.confirm("Recusar esta luta?",opponent.display_name(),"Recusar",func():
@@ -374,8 +395,39 @@ func _offers(left: VBoxContainer, right: VBoxContainer) -> void:
 		overview.add_child(UIKit.button("Ver trajetória","GhostButton",UIManager.switch_area.bind("athlete_history")))
 
 
+func _terms(o: Dictionary) -> void:
+	var box := UIKit.vbox(12)
+	var lev := Negotiation.leverage(_w,o)
+	box.add_child(UIKit.label("Negociação   /   " + _w.fighter(int(o.opp)).short_name(),"H3",true))
+	box.add_child(UIKit.kv("Para lutar",Fmt.money(float(o.show))))
+	box.add_child(UIKit.kv("Se vencer","+" + Fmt.money(float(o.win))))
+	box.add_child(UIKit.kv("Poder de negociação", Negotiation.leverage_label(lev.value)))
+	for reason: Array in lev.reasons.slice(0,3):
+		box.add_child(UIKit.colored(reason[0], UIColors.ink(UIColors.GREEN if reason[1] > 0 else UIColors.ORANGE),"Small",true))
+	box.add_child(UIKit.label("Paciência   %d/%d   ·   Um pedido por categoria. Você pode perder a proposta." % [Negotiation.patience(o),Negotiation.PATIENCE],"Small",true))
+	for key: String in Negotiation.ORDER:
+		var item: Dictionary = Negotiation.ASKS[key]
+		var why := Negotiation.block_reason(_w,o,key)
+		var label: String = item.name if why != "" else item.name + "   ·   " + Fmt.percent(Negotiation.chance(_w,o,key))
+		var button := UIKit.button(label,"GhostButton",_ask.bind(o,key))
+		button.disabled = why != ""
+		box.add_child(button)
+		box.add_child(UIKit.label(why if why != "" else item.help,"Small",true))
+	box.add_child(UIKit.button("Voltar","GhostButton",UIManager.close_modal))
+	UIManager.show_modal(box)
+
+
+func _ask(o: Dictionary,key: String) -> void:
+	UIManager.close_modal()
+	var result := Program.negotiate(_w,o,key)
+	_save()
+	UIManager.info("Resposta da organização",result.text)
+
+
 func _book(o: Dictionary) -> void:
 	var reason := Mode.book(_w,o)
+	if reason.is_empty():
+		Program.note(_w,"Luta assinada", "%s   ·   %s + %s pela vitória" % [_w.fighter(int(o.opp)).display_name(),Fmt.money(float(o.show)),Fmt.money(float(o.win))])
 	GameManager.save_now()
 	if not reason.is_empty():
 		UIManager.toast(reason,UIColors.RED)
@@ -456,6 +508,10 @@ func _rival(box: VBoxContainer, opp: Fighter) -> void:
 		follow.text = I18n.t("Deixar de seguir" if _w.is_followed(opp) else "Acompanhar atleta")
 		GameManager.save_now())
 	box.add_child(follow)
+	if Rivalry.heat(_w,_f,opp) > 0:
+		box.add_child(UIKit.button("Ver rivalidade","GhostButton",func():
+			UIManager.close_all_modals()
+			UIManager.push("rivalidade",{"a":_f.id,"b":opp.id})))
 	var why := Matchmaker.challenge_block_reason(_w,_f,opp)
 	if _bout != null and opp.id == _bout.other(_f.id):
 		box.add_child(UIKit.label("Prioridade defensiva  ·  " + String(Fighter.ATTR_NAMES.get(Camp.counter_attr(opp),"Defesa")),"Body",true))
@@ -464,22 +520,9 @@ func _rival(box: VBoxContainer, opp: Fighter) -> void:
 		box.add_child(UIKit.label("Chance de aceite  ·  " + Fmt.percent(p),"Small"))
 		box.add_child(UIKit.button("Lançar desafio","PrimaryButton",func():
 			UIManager.close_all_modals()
-			UIManager.confirm("Desafiar " + opp.display_name() + "?","Se o desafio for aceito, a luta fica marcada. Uma recusa bloqueia outra tentativa por seis semanas.","Desafiar",_challenge.bind(opp))))
+			UIManager.push("challenge",{"mine":_f.id,"target":opp.id})))
 	else:
 		box.add_child(UIKit.label(why,"Small",true))
-
-
-func _challenge(opp: Fighter) -> void:
-	var answer := Matchmaker.challenge(_w,_f,opp)
-	if answer.ok:
-		_w.offers = _w.offers.filter(func(o: Dictionary): return int(o.fighter) != _f.id)
-		Camp.ensure(_w,_f)
-	GameManager.save_now()
-	if answer.ok:
-		UIManager.switch_area("athlete_train")
-	else:
-		refresh()
-	UIManager.dialog("Desafio aceito" if answer.ok else "Sem acordo",answer.text,[{"text":"Continuar"}])
 
 
 func _history_change(key: String) -> void:
@@ -507,6 +550,9 @@ func _history(left: VBoxContainer,right: VBoxContainer) -> void:
 				attr.add_child(UIKit.kv(Fighter.ATTR_NAMES[key],"%d  (%+d)" % [roundi(score),gain]))
 				attr.add_child(UIKit.bar(progress,1.0,UIColors.GREEN,6))
 		"diary":
+			for decision: Dictionary in _w.athlete.get("log",[]):
+				var entry := Profile.card(left,GameWorld.week_short(int(decision.week)) + "   /   " + String(decision.title))
+				entry.add_child(UIKit.label(decision.text,"Body",true))
 			var weeks: Array = _w.athlete.diary.duplicate()
 			weeks.reverse()
 			if weeks.is_empty():

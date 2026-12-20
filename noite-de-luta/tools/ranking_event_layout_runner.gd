@@ -61,6 +61,38 @@ func _ready() -> void:
 	GameManager.world = w
 	RealWorld.sync(w)
 	var state := w.rng.state
+	if "--agenda" not in OS.get_cmdline_user_args():
+		await _ranks_and_events()
+	UIManager.push("circuito", {"tab":"agenda"})
+	await _capture("agenda")
+	# Um card presidencial tem várias lutas da organização. A agenda deve
+	# exibir a principal, e não a primeira preliminar vinculada à equipe.
+	var event: FightEvent = Org.upcoming_events(w).front()
+	var duel := RealOrgs.main_line(w, event).to_upper()
+	var found := false
+	for label: Label in UIManager.current().find_children("*", "Label", true, false):
+		if label.text == duel:
+			found = true
+			break
+	_check(not duel.is_empty() and found, "Agenda diverge da luta principal " + duel)
+	await _tap("Regional")
+	await _capture("regionais")
+	UIManager.goto("menu")
+	await _frames()
+	_check(w.rng.state == state, "Navegação consumiu sorteio")
+	UIManager.close_all_modals()
+	GameManager.world = null
+	RealWorld.sync(null)
+	main.queue_free()
+	await _frames(3)
+	UIManager.stack.clear()
+	UIManager.stacks.clear()
+	UIManager.main = null
+	print("Layout dos rankings e eventos · %d falhas" % fails)
+	get_tree().quit(int(fails > 0))
+
+
+func _ranks_and_events() -> void:
 	UIManager.goto("rankings", {"div":"M70"})
 	await _capture("categoria")
 	await _tap("Critérios")
@@ -86,20 +118,3 @@ func _ready() -> void:
 	await _capture("numerados")
 	await _tap("Anteriores")
 	await _capture("anteriores")
-	UIManager.push("circuito", {"tab":"agenda"})
-	await _capture("agenda")
-	await _tap("Regional")
-	await _capture("regionais")
-	UIManager.goto("menu")
-	await _frames()
-	_check(w.rng.state == state, "Navegação consumiu sorteio")
-	UIManager.close_all_modals()
-	GameManager.world = null
-	RealWorld.sync(null)
-	main.queue_free()
-	await _frames(3)
-	UIManager.stack.clear()
-	UIManager.stacks.clear()
-	UIManager.main = null
-	print("Layout dos rankings e eventos · %d falhas" % fails)
-	get_tree().quit(int(fails > 0))

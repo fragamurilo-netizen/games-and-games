@@ -1,6 +1,8 @@
 extends Node
 ## Somente em perfil de teste vazio.
 ## godot --script res://tools/design_shots.gd -- --runner=athlete_runner --out=DIR [--pc] [--real]
+const Program := preload("res://scripts/systems/athlete_program.gd")
+const Coach := preload("res://scripts/systems/coaching.gd")
 const Mode := preload("res://scripts/systems/athlete_career.gd")
 const Creation := preload("res://scripts/ui/screens/new_career_screen.gd")
 var out_dir := "user://test-athlete"
@@ -63,7 +65,9 @@ func _ready() -> void:
 	for row: Dictionary in selector.get("_hits"):
 		var candidate: Fighter = row.f
 		var rank := initial.rank_of(candidate)
-		if candidate.division == "M70" and Matchmaker.bookable(initial,candidate) and rank >= 22 and rank < 70 and not Leagues.signed(candidate):
+		if AppSettings.world_real and not Coach.can_gain(candidate,"maos"):
+			continue
+		if candidate.division == "M70" and Matchmaker.bookable(initial,candidate) and rank >= 22 and rank < 100 and not Leagues.signed(candidate):
 			f = candidate
 			break
 	if not check(f != null,"Candidato ativo livre"):
@@ -84,6 +88,7 @@ func _ready() -> void:
 	UIManager.push("secoes")
 	UIManager.push("fighter",{"id":int(w.champions[f.division])})
 	await shot("06-rival")
+	check(UIManager.current().get_script().resource_path.ends_with("/athlete_screen.gd"),"Seções abre adversário em modo de consulta")
 	UIManager.back()
 	UIManager.back()
 	UIManager.switch_area("athlete_offers")
@@ -98,6 +103,11 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	var o: Dictionary = offers.front()
+	UIManager.current().call("_terms",o)
+	await shot("07-negociacao")
+	UIManager.close_modal()
+	var response := Program.negotiate(w,o,"bolsa15")
+	check(not response.gone and Negotiation.asked(o,"bolsa"),"Contraproposta de bolsa registrada")
 	UIManager.current().call("_book",o)
 	check(not Mode.book(w,o).is_empty(),"Proposta não pode ser aceita duas vezes")
 	var b := w.bout(f.bout_id)
@@ -105,7 +115,57 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	print("Camp terá ",b.week-w.week," semanas")
-	w.athlete.activity = "aula"
+	if DisplayServer.get_name() != "headless":
+		await get_tree().create_timer(2.6).timeout
+	UIManager.push("athlete_office",{"tab":"brands"})
+	await shot("08-marcas")
+	var rng_before := w.rng.state
+	var deal := Program.quote(w,"midia",false)
+	var upfront := Program.quote(w,"midia",true)
+	check(float(upfront.down) > float(deal.down) and float(upfront.down)+float(upfront.rest) < float(deal.down)+float(deal.rest),"Antecipar custa parte do total")
+	var opening := w.user_team().balance
+	check(Program.sign(w,deal) and not Program.sign(w,deal) and is_equal_approx(w.user_team().balance-opening,deal.down),"Entrada creditada uma única vez")
+	check(Program.schedule(w,w.week,"aula") and Program.schedule(w,w.week+2,"midia") and Program.schedule(w,w.week+3,"midia") and not Program.schedule(w,w.week+6,"aula"),"Agenda de seis semanas")
+	UIManager.current().call("_change","agenda")
+	await shot("08-agenda")
+	UIManager.current().call("_change","staff")
+	await shot("08-academias")
+	var schools := Program.schools(w)
+	check(not schools.is_empty(),"Academias do mundo disponíveis")
+	var active := false
+	for school: Dictionary in schools:
+		for key: String in Coach.SKILLS[school.role]:
+			if not Coach.can_gain(f,key):
+				continue
+			var cost := Coach.price(school,false)
+			var start := w.user_team().balance
+			var reason := Program.enroll(w,school,key,false)
+			active = reason.is_empty()
+			check(active and is_equal_approx(start-w.user_team().balance,cost),"Ciclo contratado   /   " + reason)
+			if active:
+				var s := Coach.mentor(w.user_team(),f.id)
+				check(Coach.switch_load(w,s).is_empty() and Coach.switch_load(w,s).is_empty() and is_equal_approx(start-w.user_team().balance,cost),"Ajuste reversível da carga")
+			break
+		if active:
+			break
+	var has_video := false
+	if not active and not schools.is_empty():
+		has_video = Program.hire_video(w,schools[0])
+		check(has_video and not Program.hire_video(w,schools[0]),"Consultoria para atleta no limite técnico")
+	check(active or has_video,"Treino contratado")
+	check(w.rng.state == rng_before,"Agenda e contratos não alteram o sorteio")
+	UIManager.current().refresh()
+	await shot("08-aulas")
+	UIManager.current().call("_change","social")
+	await shot("08-rede")
+	var posts := Social.pitches(w,f)
+	for pitch: Dictionary in posts:
+		if pitch.k == "desafio":
+			var target_f := w.fighter(int(pitch.target))
+			var heat := Rivalry.heat(w,f,target_f)
+			check(not Social.publish(w,f,pitch.k,target_f.id).is_empty() and Rivalry.heat(w,f,target_f)>heat and Social.pitches(w,f).is_empty(),"Provocação, rivalidade e prazo de publicação")
+			break
+	UIManager.back()
 	f.training.focus = "wrestling"
 	f.camp.focus = "folego"
 	GameManager.save_now()
@@ -124,10 +184,20 @@ func _ready() -> void:
 	b = w.bout(bid)
 	check(w.role == "atleta" and f.id == fid and w.week == date and w.rng.state == rng,"Titular, semana e sorteio preservados")
 	check(w.athlete.activity == "aula" and f.camp.focus == "folego" and f.training.focus == "wrestling","Agenda, treino e estratégia restaurados")
+	check(w.athlete.sponsor.brand == deal.brand and Program.plan(w,date+3) == "midia","Contrato e compromissos preservados")
+	if active:
+		check(not Coach.mentor(w.user_team(),f.id).is_empty(),"Treinador particular preservado")
+	if has_video:
+		check(w.athlete.has("video"),"Contrato de vídeo restaurado")
 	UIManager.restart_career()
 	await UIManager.current().call("_next_week")
 	check(w.week == date + 1 and w.athlete.diary.size() == 1 and w.athlete.activity == "livre","Atividade resolvida uma única vez")
 	check(w.user_team().balance > training_money,"Receita do seminário")
+	if has_video:
+		check(not w.athlete.has("video") or float(w.athlete.video.extra) > 0.0,"Vídeo melhora o preparo")
+	if active:
+		var loaded := Coach.mentor(w.user_team(),f.id)
+		check(not loaded.is_empty() and int(loaded.lesson.n) > 0,"Aula realmente aplicada")
 	if "--real" not in OS.get_cmdline_user_args():
 		for i in 18:
 			if w.week >= b.week or b.status != "marcada":
@@ -147,6 +217,18 @@ func _ready() -> void:
 			GameManager.save_now()
 			UIManager.goto("hub")
 			await shot("11-resultado")
+			for i in 5:
+				if w.week >= date+5:
+					break
+				await GameManager.advance_week_async()
+			check(not w.athlete.has("sponsor") and w.athlete.log.any(func(item: Dictionary)->bool: return String(item.text).begins_with("Contrato cumprido.")),"Meta cumprida e bônus depositado")
+			if active:
+				var m := Coach.mentor(w.user_team(),f.id)
+				check(m.is_empty() or int(m.lesson.n) > 0,"Aulas avançam com o treino real")
+			GameManager.save_now()
+			UIManager.push("athlete_office",{"tab":"staff"})
+			await shot("11-ciclo")
+			UIManager.back()
 	UIManager.switch_area("athlete_history")
 	await shot("12-trajetoria")
 	for key: String in ["skills","diary","money"]:

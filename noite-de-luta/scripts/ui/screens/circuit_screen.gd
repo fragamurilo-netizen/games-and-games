@@ -31,7 +31,7 @@ func refresh() -> void:
 	if w == null:
 		return
 	var tabs := [["agenda", "Agenda"], ["titulos", "Títulos"]]
-	if not w.is_president():
+	if w.role == "empresario":
 		tabs.push_front(["agenciar", "Agenciar"])
 	elif tab == "agenciar":
 		tab = "agenda"
@@ -253,9 +253,21 @@ func _calendar(w: GameWorld, c: VBoxContainer) -> void:
 			var date := Index.line(GameWorld.fight_date_text(week).to_upper(), 24, UIColors.MUTED, "headline")
 			rows.add_child(UIKit.margin(date, 0, 16, 0, 4))
 		var focus := Tournament.spotlight(w, ev)
-		var own := Cycle.spotlight(w, ev)
-		var b := focus if focus != null else (own if own != null else Circuit.spotlight(w, ev))
-		var route := "org_event" if w.is_president() and ev.tier == 2 and not past else "event"
+		# Na presidência, toda a noite é do jogador. O foco do empresário
+		# aqui escolheria a primeira preliminar em vez da luta anunciada.
+		var owns_card := w.is_president() and ev.tier == 2
+		var own: Bout
+		if owns_card:
+			for match_up: Bout in Card.bouts(w, ev):
+				if match_up.main_event and match_up.status in ["marcada", "feita"]:
+					own = match_up
+					break
+		else:
+			own = Cycle.spotlight(w, ev)
+		var b := focus if focus != null else own
+		if b == null and not owns_card:
+			b = Circuit.spotlight(w, ev)
+		var route := "org_event" if owns_card and not past else "event"
 		var route_params := Tournament.card_route(ev, focus) if focus != null else {"id":ev.id}
 		if own != null:
 			route_params["bout"] = own.id
@@ -284,6 +296,8 @@ func _night(w: GameWorld, ev: FightEvent, bout: Bout, pending: int, action: Call
 	var agenda := "%d/%d lutas" % [count, ev.slots] if count > 0 else I18n.t("Em montagem")
 	var category := ""
 	var match_name := ""
+	if bout == null and count > 0 and not past:
+		category = I18n.t("Luta principal a definir")
 	if bout != null and w.fighter(bout.a) != null and w.fighter(bout.b) != null:
 		var pa := w.fighter(bout.a)
 		var pb := w.fighter(bout.b)

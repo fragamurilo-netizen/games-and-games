@@ -3,6 +3,7 @@ extends Node
 ## Veio do Mais Uma Rodada; as telas aqui são scripts que montam o próprio esqueleto (BaseScreen).
 
 const SCREENS := {
+	"athlete_office": "res://scripts/ui/screens/athlete_office_screen.gd",
 	"athlete_select": "res://scripts/ui/screens/athlete_select_screen.gd",
 	"athlete": "res://scripts/ui/screens/athlete_screen.gd",
 	"menu": "res://scripts/ui/screens/menu_screen.gd",
@@ -89,7 +90,10 @@ const ROLE_SCREENS := {
 	"presidente": {"hub": "org_hub"},
 	"atleta": {"hub": "athlete", "rankings": "athlete", "athlete_train": "athlete",
 		"athlete_offers": "athlete", "athlete_history": "athlete", "inbox": "athlete",
-		"team": "athlete", "market": "athlete", "gym": "athlete", "fighter": "athlete"},
+		"team": "athlete", "market": "athlete", "gym": "athlete", "fighter": "athlete",
+		"assistant": "athlete", "business": "athlete_office", "gym_logo": "athlete", "hub_world": "athlete",
+		"talentos": "athlete", "scout": "athlete", "org": "athlete", "book": "athlete", "org_event": "athlete",
+		"offer": "athlete", "offer_set": "athlete", "world_editor": "career_editor"},
 }
 
 var main: Node = null # scripts/ui/main.gd

@@ -11,6 +11,8 @@ func setup(p: Dictionary) -> void:
 	screen_title = "Desafio"
 	show_nav = false
 	_mine = int(p.get("mine", -1))
+	if world() != null and world().role == "atleta":
+		_mine = int(world().athlete.id)
 
 
 func refresh() -> void:
@@ -90,6 +92,11 @@ func refresh() -> void:
 	if why == "":
 		footer().add_child(UIKit.button("Desafiar", "PrimaryButton", func():
 			var r := Matchmaker.challenge(w, mine, target, _ask)
+			if w.role == "atleta":
+				preload("res://scripts/systems/athlete_program.gd").note(w,"Desafio a " + target.short_name(),r.text)
+				if bool(r.ok):
+					w.offers = w.offers.filter(func(o: Dictionary): return int(o.fighter) != mine.id)
+					Camp.ensure(w,mine)
 			UIManager.toast(String(r["text"]), UIColors.GREEN if bool(r["ok"]) else UIColors.RED)
 			GameManager.save_now()
 			if bool(r["ok"]):

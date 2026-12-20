@@ -7,6 +7,10 @@ extends RefCounted
 ## com gostos diferentes pontuam os rounds (10-9, 10-8). Nada aqui conhece a interface.
 
 const ROUND_S := 300.0
+const Adjustment := preload("res://scripts/systems/fight_adjustments.gd")
+## Ativada pelo formato da carreira, para os dois córneres. O vetor
+## vazio conserva a sequência e a física das carreiras clássicas.
+var adjustments: Array[Adjustment] = []
 
 ## Golpes: precisão-base, força, atributo técnico, alvo padrão e custo de fôlego.
 const STRIKES := {
@@ -593,6 +597,9 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	t = 0.0
 	finished = false
 	round_live = false
+	adjustments.clear()
+	if bool(opts.get("adjustments", false)):
+		adjustments.assign([Adjustment.new(), Adjustment.new()])
 	result = {}
 	cards = [[], [], []]
 	round_stats = []
@@ -717,6 +724,8 @@ func ref_label() -> String:
 
 func set_plan(side: int, plan: Dictionary) -> void:
 	plans[side] = plan.duplicate()
+	if not adjustments.is_empty():
+		adjustments[side].reset_plan()
 	_reread()
 
 
@@ -814,6 +823,8 @@ func step_round() -> bool:
 		var first_beat := beats.size()
 		if round_no == rounds and t >= ROUND_S - 120.0:
 			_read_clock()
+		if not adjustments.is_empty() and pos == "solto":
+			_adjust_standing()
 		var dt := minf(_next_action_delay(), ROUND_S - t)
 		var previous := t
 		var phase := pos
@@ -867,6 +878,21 @@ func step_round() -> bool:
 		round_damage.append(damage_snapshot())
 		round_live = false
 	return round_live
+
+
+## Reavalia o que funcionou até a pausa. Não lê a decisão que o outro
+## lado vai tomar agora e não chama o sorteio de combate nem de narração.
+func _adjust_standing() -> void:
+	for i in 2:
+		var mine := adjustments[i]
+		if t < mine.next_read:
+			continue
+		var rival := adjustments[1 - i]
+		mine.assess(t, plans[i], rival.attempts, rival.counters, _savvy(i), float(s[i].st), _late_risk[i], _trait[i])
+		if narrate:
+			var line := mine.cue(t)
+			if not line.is_empty():
+				_log(i, "info", I18n.t(line) % f[i].short_name())
 
 
 ## A duração do trecho depende da disputa atual. O mesmo sorteio
@@ -959,6 +985,11 @@ func _doctor_in_round() -> void:
 func between_rounds() -> void:
 	for i in 2:
 		var cap := 1.0 - float(s[i]["body"]) * 0.22
+		if not adjustments.is_empty():
+			# O canto recupera a respiração, mas não todo o desgaste
+			# de repetir explosões de potência sem espaço para descansar.
+			cap -= adjustments[i].fatigue_limit
+			adjustments[i].interval()
 		_grip_load[i] *= 0.24
 		_level_threat[i] *= 0.18
 		_denied[i] *= 0.19
@@ -1091,6 +1122,10 @@ func _rate(i: int) -> float:
 	r *= (1.0 + 0.14 * _tr(i, "volume")) * _style[i].x
 	# Atleta real: a cadência que ele mostrou no UFC (RealRep).
 	r *= _pace[i]
+	if not adjustments.is_empty():
+		var read := adjustments[i]
+		var following := (0.106 + 0.086 * _tr(i, "volume")) * float(s[i].st)
+		r *= read.rate + read.opening * following * (1.0 - read.breather)
 	# Do segundo round em diante o fôlego curto aparece. Quem tem cardio de cinco rounds
 	# segura o ritmo; quem não tem, solta menos a cada round (teto de 22%).
 	if round_no >= 2:
@@ -1185,6 +1220,8 @@ func _drain(dt: float) -> void:
 		# Quem acabou de ser abalado não se recupera retroativamente.
 		s[i].rock = maxf(0.0, float(s[i].rock) - dt * 0.011 * (0.6 + _at(i, "coracao") / 120.0))
 		_recover_effort(i, dt)
+		if not adjustments.is_empty():
+			adjustments[i].decay(dt, pos == "solto")
 		_recover_contact(s[i], dt)
 		var base: float = float(DRAIN_RITMO[int(p["ritmo"])]) * float(DRAIN_POSTURA[int(p["postura"])])
 		if pos == "chao":
@@ -1197,6 +1234,8 @@ func _spend(i: int, amount: float) -> void:
 	var cost := amount * (1.3 - f[i].a("cardio") / 200.0)
 	# Séries em altitude custam mais que golpes isolados.
 	cost *= 1.0 + float(_thin_air[i]) * (0.04 + 0.15 * float(s[i]["effort"]))
+	if not adjustments.is_empty():
+		cost = adjustments[i].spend(cost, float(s[i].effort))
 	s[i]["st"] = maxf(0.05, float(s[i]["st"]) - cost)
 	s[i]["effort"] = minf(1.0, float(s[i]["effort"]) + cost * 22.0)
 
@@ -1270,6 +1309,8 @@ func _shot_window(i: int, linked: bool) -> float:
 	if linked:
 		drive = lerpf(drive, 1.0, 0.24)
 		cost *= 0.54
+	if not adjustments.is_empty():
+		drive *= adjustments[i].shot_weight(linked, pos == "clinch")
 	return drive * maxf(0.31, 1.0 - cost)
 
 
@@ -1436,7 +1477,12 @@ func _exchange() -> void:
 	var d := 1 - att
 	s[0]["opening"] = 0.0
 	s[1]["opening"] = 0.0
-	if rng.randf() < (0.07 + _at(att, "qi") / 650.0) * float(s[att]["st"]):
+	var feint_chance := 0.07 + _at(att, "qi") / 650.0
+	if not adjustments.is_empty():
+		# A finta custa energia e pode provocar a resposta de quem
+		# antecipou a mudança de nível. Usa a mesma rolagem do lance.
+		feint_chance += 0.21 * adjustments[att].caution + 0.16 * adjustments[att].prepare
+	if rng.randf() < feint_chance * float(s[att]["st"]):
 		if not _feint(att) or finished or pos != "solto":
 			return
 	var combo: int = [1, rng.randi_range(2, 3), rng.randi_range(3, 5)][int(plans[att]["combinacoes"])]
@@ -1449,6 +1495,10 @@ func _exchange() -> void:
 		return
 	# A combinação da academia dele (o 1-2-3 e o chute baixo do holandês, o chute duplo do
 	# taekwondista, o jab que esconde a entrada na perna do wrestler) ou golpes soltos.
+	if not adjustments.is_empty() and combo > 2:
+		var response := adjustments[att]
+		if response.breather > 0.56 or (response.caution > 0.49 and int(plans[att].postura) < 2):
+			combo -= 1
 	var school := _school_combo(att, combo)
 	var n_hits := combo if school.is_empty() else (school["s"] as Array).size()
 	var landed_any := false
@@ -1540,6 +1590,8 @@ func _intercept_chance(i: int, defense: String, known: float) -> float:
 	var chance := 0.075 + reaction + 0.086 * _tr(i, "counter") + 0.024 * known
 	chance += 0.066 if int(plans[i].contra) == 1 else 0.0
 	chance += 0.055 * float(s[1-i].effort)
+	if not adjustments.is_empty():
+		chance += 0.068 * adjustments[i].opening * _tr(i, "counter")
 	var recovery := 1.0 - 0.65 * float(s[i].effort) - 0.25 * float(s[i].guard_load)
 	if defense == "check":
 		recovery *= 0.67 * (1.0 - 0.75 * minf(1.0, float(s[i].legs)))
@@ -1758,6 +1810,11 @@ func _pick_strike(i: int, zone_dist: int, counter: bool = false) -> String:
 		var opp: Dictionary = s[1 - i]
 		for z: String in ["head", "body", "legs"]:
 			zone_k[z] = (1.0 + minf(0.4, float(opp.get(z, 0.0)) * qi / 200.0)) * _line_weight(i, z, qi / 72.0)
+		if not adjustments.is_empty() and pos == "solto":
+			var focus := adjustments[i].target
+			zone_k.head *= focus.x
+			zone_k.body *= focus.y
+			zone_k.legs *= focus.z
 	var has_follow := _combo_i > 0 and FOLLOW.has(_last_strike)
 	var caution := float(_counter_risk[i]) * 0.45 + 0.29 * float(_level_threat[1-i])
 	kick_k *= 1.0 - 0.41 * float(_level_threat[1-i])
@@ -2246,6 +2303,8 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	if zone == "head":
 		acc += clampf((float(s[d]["swell"]) - 0.8) * 0.08, 0.0, 0.07)
 	acc += _read_line(d, zone)
+	if not adjustments.is_empty() and pos == "solto":
+		acc += adjustments[d].guard[Adjustment.line(zone)]
 	# Antebraços cansados deixam brechas em cima. A grade limita o recuo
 	# somente para quem está de costas para ela.
 	if zone == "head":
@@ -2258,6 +2317,8 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	acc -= 0.048 * float(s[att]["effort"]) - 0.023 * float(s[d]["effort"])
 	acc = clampf(acc, 0.05, 0.9)
 	var roll := rng.randf()
+	if not adjustments.is_empty() and pos == "solto":
+		adjustments[att].strike(zone, roll < acc, counter)
 	if roll >= acc:
 		s[d]["unans"] = 0
 		s[d].flurry *= 0.38
@@ -2265,6 +2326,8 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 		# esquiva do boxeador abre o contragolpe).
 		var defense := _defense_for(d, kind, zone, (roll - acc) / (1.0 - acc))
 		_last_defense = defense
+		if not adjustments.is_empty() and pos == "solto":
+			adjustments[d].defend(defense)
 		if pos == "solto" and defense in ["check", "cover", "parry", "block"]:
 			var line := 0 if zone == "head" else (1 if zone == "body" else 2)
 			_denied[att][line] = minf(1.0, _denied[att][line] + 0.67)
@@ -2291,6 +2354,8 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 		return false
 	# Acertou
 	if pos == "solto":
+		if not adjustments.is_empty():
+			adjustments[d].opening = 0.0
 		var line := 0 if zone == "head" else (1 if zone == "body" else 2)
 		_denied[att][line] *= 0.32
 		if counter:
@@ -2635,7 +2700,10 @@ func _takedown(i: int, from_clinch: bool, depth: int = 0, linked := false) -> vo
 	p = clampf(p, 0.05, 0.9)
 	_spend(i, 0.022)
 	_spend(o, 0.008)
-	if rng.randf() < p:
+	var converted := rng.randf() < p
+	if not adjustments.is_empty():
+		adjustments[i].takedown(converted, depth == 0 and not from_clinch and not linked)
+	if converted:
 		_level_threat[i] = 1.0
 		_stuffed[i] = 0.0
 		if depth > 0 or linked:
@@ -3679,6 +3747,8 @@ func _beat(type: String, side: int, data: Dictionary = {}) -> void:
 				if _combo_i > 0:
 					tempo -= 0.036 * (_tr(side, "blitz") + _tr(side, "volume")) * float(s[side].st)
 					tempo += 0.043 * float(_counter_risk[side])
+				if not adjustments.is_empty():
+					tempo *= adjustments[side].gesture_time(bool(data.get("ctr", false)))
 			tempo += clampf((float(night_mass[side]) - 77.0) * 0.0013, -0.044, 0.069)
 			if APPROACH.has(action):
 				tempo *= APPROACH[action].z

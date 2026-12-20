@@ -68,9 +68,12 @@ func refresh() -> void:
 		_profile(c, book.rows[params.key])
 		return
 	UIManager.refresh_chrome()
-	if not MirrorWorld.is_mirror(world()):
+	var spectator := world() != null and world().role == "atleta"
+	if not spectator and not MirrorWorld.is_mirror(world()):
 		c.add_child(UIKit.button("Editar elenco", "GhostButton", UIManager.push.bind("world_editor", {"org":"ufc"}), "users"))
-	if career:
+	if spectator:
+		c.add_child(UIKit.button("Minha categoria", "GhostButton", UIManager.switch_area.bind("rankings"), "chart"))
+	elif career:
 		var caption := I18n.t("Mercado do UFC") if Promotions.expanded(world()) else I18n.t("Buscar talentos")
 		c.add_child(UIKit.button(caption, "GhostButton", UIManager.push.bind("talentos", {"div":div,"ufc":true}), "search"))
 	else:

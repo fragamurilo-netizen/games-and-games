@@ -118,4 +118,4 @@ static func finish_week(w: GameWorld) -> void:
 		"cash": money, "focus": String(f.training.get("focus", "equilibrado")), "level": f.level()})
 	if diary.size() > 52:
 		diary.pop_front()
-	w.athlete.activity = "livre"
+	preload("res://scripts/systems/athlete_program.gd").weekly(w,f,key)

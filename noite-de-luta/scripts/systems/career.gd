@@ -178,6 +178,9 @@ static func engine_for(w: GameWorld, b: Bout, narrate: bool) -> FightEngine:
 	r.seed = hash([w.seed, b.id, "luta"])
 	e.setup(w.fighter(b.a), w.fighter(b.b), b.rounds, b.title, r, {"narrate": narrate, "capture": true,
 		"timeline": narrate or b.title or b.interim or b.main_event or w.is_user_fighter(w.fighter(b.a)) or w.is_user_fighter(w.fighter(b.b)), "mods": mods, "ko": float(DataDB.division(b.division).get("ko", 1.0)),
+		# A marca vem do calendário salvo. Trocar nomes ou o modo de
+		# exibição não muda o motor de uma carreira em andamento.
+		"adjustments": Promotions.expanded(w),
 		"rules": Promotions.rules_for_bout(w, b), "night_kg": b.weigh.get("night_kg", []), "grudge": float(b.weigh.get("grudge", 0.0)),
 		"missed": (b.weigh.get("missed", []) as Array).map(func(id: Variant) -> int: return 0 if int(id) == b.a else 1)})
 	# Cada córner chega com o plano do seu técnico, que lê as tendências do outro conforme a
