@@ -134,6 +134,7 @@ uniform float unit = 20.0;
 uniform float falloff = 1.0;
 // Quanto a luz de cima clareia quem está no alto (1 = só escurece embaixo, como nos menus).
 uniform float lift = 1.025;
+uniform bool direct_fill = false;
 // Centro físico do octógono, independente do enquadramento da transmissão.
 uniform float stage_mid = 0.0;
 uniform float ring_light = 0.0;
@@ -519,6 +520,18 @@ void fragment() {
 				}
 			}
 			COLOR.rgb += max(vec3(0.), 1. - COLOR.rgb) * glow * COLOR.a;
+			// Nos perfis sem correção de cor em tela cheia, a luz
+			// rebatida é calculada aqui sem copiar outro quadro.
+			if (direct_fill) {
+				float mask = smoothstep(.014,.116,COLOR.r-COLOR.b);
+				vec3 amber = vec3(.054,.021,.006);
+				vec3 reflected = vec3(.019,.034,.063)*dark;
+				float exposed_skin = mask*(.73+.27*occlusion)*(1.-.36*screen_k);
+				COLOR.rgb += max(vec3(0.),1.-COLOR.rgb)*exposed_skin*(amber+reflected);
+				if (head) {
+					COLOR.rgb *= 1.+(.061+.136*dark)*exposed_skin;
+				}
+			}
 		} else if (row >= 1944. && row < 2200. && px >= 768.) {
 			// A malha do calção cisalha junto à costura. Filtrar o fio
 			// pela projeção da peça impede o moiré em câmera aberta.

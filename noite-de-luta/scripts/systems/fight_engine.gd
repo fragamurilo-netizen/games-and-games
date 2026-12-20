@@ -11,6 +11,8 @@ const Adjustment := preload("res://scripts/systems/fight_adjustments.gd")
 ## Ativada pelo formato da carreira, para os dois córneres. O vetor
 ## vazio conserva a sequência e a física das carreiras clássicas.
 var adjustments: Array[Adjustment] = []
+const Weapons := preload("res://scripts/systems/weapon_reads.gd")
+var weapons: Array[Weapons] = []
 
 ## Golpes: precisão-base, força, atributo técnico, alvo padrão e custo de fôlego.
 const STRIKES := {
@@ -387,6 +389,7 @@ const SK_SPIN := 4
 const SK_POWER := 8
 const SK_MEASURE := 16
 const SK_SITUATIONAL := 32
+const FAMILY_SHIFT := 6
 
 ## Estrangulamentos: quem não bate apaga (finalização técnica). O resto é chave de articulação:
 ## quem não bate sai machucado.
@@ -598,8 +601,11 @@ func setup(fa: Fighter, fb: Fighter, n_rounds: int, is_title: bool, r: RandomNum
 	finished = false
 	round_live = false
 	adjustments.clear()
+	weapons.clear()
 	if bool(opts.get("adjustments", false)):
 		adjustments.assign([Adjustment.new(), Adjustment.new()])
+		if bool(opts.get("weapon_reads", true)):
+			weapons.assign([Weapons.new(), Weapons.new()])
 	result = {}
 	cards = [[], [], []]
 	round_stats = []
@@ -723,9 +729,13 @@ func ref_label() -> String:
 
 
 func set_plan(side: int, plan: Dictionary) -> void:
+	var previous_stance := _stance(side) if not weapons.is_empty() else -1
 	plans[side] = plan.duplicate()
 	if not adjustments.is_empty():
 		adjustments[side].reset_plan()
+		# A troca da base muda o corredor para os dois lados.
+		if previous_stance >= 0 and previous_stance != _stance(side):
+			adjustments[1 - side].next_read = 0.0
 	_reread()
 
 
@@ -888,7 +898,11 @@ func _adjust_standing() -> void:
 		if t < mine.next_read:
 			continue
 		var rival := adjustments[1 - i]
-		mine.assess(t, plans[i], rival.attempts, rival.counters, _savvy(i), float(s[i].st), _late_risk[i], _trait[i])
+		var savvy := _savvy(i)
+		mine.assess(t, plans[i], rival.attempts, rival.counters, savvy, float(s[i].st), _late_risk[i], _trait[i])
+		if not weapons.is_empty():
+			var fatigue := maxf(mine.breather, 1.0 - smoothstep(0.18, 0.58, float(s[i].st)))
+			weapons[i].review(t, savvy, _stance(i) != _stance(1 - i), fatigue, mine.caution, _late_risk[i])
 		if narrate:
 			var line := mine.cue(t)
 			if not line.is_empty():
@@ -990,6 +1004,8 @@ func between_rounds() -> void:
 			# de repetir explosões de potência sem espaço para descansar.
 			cap -= adjustments[i].fatigue_limit
 			adjustments[i].interval()
+			if not weapons.is_empty():
+				weapons[i].rest()
 		_grip_load[i] *= 0.24
 		_level_threat[i] *= 0.18
 		_denied[i] *= 0.19
@@ -1311,6 +1327,9 @@ func _shot_window(i: int, linked: bool) -> float:
 		cost *= 0.54
 	if not adjustments.is_empty():
 		drive *= adjustments[i].shot_weight(linked, pos == "clinch")
+		if not weapons.is_empty() and not linked and pos == "solto":
+			# Parte das quedas a seco dá lugar à aproximação com as mãos.
+			drive *= 0.94 - 0.11 * _tr(i, "chain")
 	return drive * maxf(0.31, 1.0 - cost)
 
 
@@ -1446,6 +1465,8 @@ func _feint(att: int) -> bool:
 	var read := 0.46 + (_at(att, "qi") - _at(d, "qi")) / 220.0 + 0.08 * _tr(att, "counter")
 	var fooled := rng.randf() < clampf(read, 0.15, 0.75)
 	s[d]["opening"] = 0.075 if fooled else 0.0
+	if not weapons.is_empty() and fooled and int(plans[att].alvo) != 2:
+		weapons[att].high = 0.62
 	if narrate or reel != null:
 		_beat("finta", att, {"ok": fooled, "z": "body" if int(plans[att]["alvo"]) == 2 else "head"})
 	if narrate and t - _last_feint_comment >= 24.0 and commentary_rng.randf() < 0.5:
@@ -1477,6 +1498,9 @@ func _exchange() -> void:
 	var d := 1 - att
 	s[0]["opening"] = 0.0
 	s[1]["opening"] = 0.0
+	if not weapons.is_empty():
+		weapons[att].start()
+		weapons[d].start()
 	var feint_chance := 0.07 + _at(att, "qi") / 650.0
 	if not adjustments.is_empty():
 		# A finta custa energia e pode provocar a resposta de quem
@@ -1543,6 +1567,10 @@ func _exchange() -> void:
 			_log(att, "info", _say([("{a} solta %s, coisa de academia." % String(school["name"])), ("%s de {a}, do jeito que se treina." % String(school["name"]).capitalize())], att))
 		if _school_after(att, String(school.get("after", "")), landed_any):
 			return
+	# Uma sequência solta também pode abrir a perna. Nunca repetir a
+	# tentativa se a escola já mandou agarrar ou se a série foi cortada.
+	if not weapons.is_empty() and not school.has("after") and _switch_level(att, false):
+		return
 	# Resposta: contragolpe planejado ou a troca natural.
 	var counter_p := 0.0
 	if int(plans[d]["contra"]) == 1:
@@ -1689,6 +1717,33 @@ func _school_combo(att: int, combo: int) -> Dictionary:
 			w *= [0.15, 1.0, 1.8][int(plans[att]["jogo"])]
 		elif after == "clinch" and int(plans[att]["distancia"]) == 2:
 			w *= 1.6
+		if not weapons.is_empty():
+			# Duas combinações que começam pelo mesmo jab podem terminar
+			# em linhas opostas. A defesa, o plano e o esforço da série
+			# inteira entram na escolha antes do primeiro movimento.
+			var tactics := weapons[att]
+			var finish: Array = steps.back()
+			var spec: Dictionary = STRIKES[finish[0]]
+			var aim := String(finish[1]) if finish[1] != "" else String(spec.zone)
+			var target := int(plans[att].alvo)
+			w *= tactics.bias[Weapons.family(finish[0], spec)]
+			# O golpe da casa também aparece nas séries, não só avulso.
+			if finish[0] == sigs[att] or SCHOOL_MOVE.get(finish[0], "") == sigs[att]:
+				w *= 1.48
+			if int(plans[att].jogo) > 0 and first[0].begins_with("chute") and spec.skill == "maos":
+				w *= 1.0 + 0.49 * _tr(att, "chain") + 0.65 * adjustments[att].prepare
+			if target == 0:
+				w *= adjustments[att].target[Adjustment.line(aim)]
+				if steps.size() > 1 and aim != zone:
+					w *= 1.0 + 0.59 * _denied[att][Adjustment.line(zone)] * awareness
+			elif target == Adjustment.line(aim) + 1:
+				w *= 1.57
+			if steps.size() > 2:
+				w *= 1.0 - 0.54 * tactics.strain
+			if after in ["shot", "guard"]:
+				if int(plans[att].jogo) == 0 or (after == "guard" and int(plans[att].por_baixo) != 2):
+					continue
+				w *= 1.0 + 0.82 * adjustments[att].prepare
 		opts.append(c)
 		ws.append(w)
 	var i := RngUtil.weighted_index(rng, ws)
@@ -1717,6 +1772,8 @@ func _school_after(att: int, after: String, landed: bool) -> bool:
 	if after in ["shot", "guard"]:
 		if int(plans[att]["jogo"]) == 0:
 			return false
+		if not weapons.is_empty():
+			return _switch_level(att, true)
 		var ch := (0.3 + 0.3 * _tr(att, "chain") + (0.1 if landed else 0.0)) * (0.6 if int(plans[att]["jogo"]) == 1 else 1.0)
 		if rng.randf() < ch * _shot_window(att, true):
 			# Os golpes escondem a entrada: o outro levanta a guarda e a perna fica aberta.
@@ -1728,6 +1785,12 @@ func _school_after(att: int, after: String, landed: bool) -> bool:
 			return true
 	elif after == "clinch":
 		var ch2 := 0.25 + (_at(att, "clinch") - _at(d, "movimentacao")) / 200.0 + 0.2 * maxf(_tr(att, "cage"), _tr(att, "throws"))
+		if not weapons.is_empty():
+			var read := weapons[att]
+			if read.withdrew and dist == 0:
+				return false
+			ch2 *= (0.57 if read.reversed or read.withdrew else 1.0 + 0.14 * read.high)
+			ch2 *= 1.0 - 0.32 * read.strain
 		if rng.randf() < clampf(ch2, 0.1, 0.7):
 			_enter_clinch(att)
 			cage = rng.randf() < 0.45 + 0.3 * _tr(att, "cage") and not ring
@@ -1736,6 +1799,49 @@ func _school_after(att: int, after: String, landed: bool) -> bool:
 			_log(att, "info", _say(["{a} bate para entrar e já amarra {b} pela pegada.", "{a} usa os socos para fechar a distância e agarra {b}."], att))
 			return true
 	return false
+
+
+## Entrada na perna depois de um golpe. A série treinada pode terminar
+## numa tentativa ruim. A improvisada exige uma guarda alta observável.
+func _switch_level(i: int, trained: bool) -> bool:
+	var game := int(plans[i].jogo)
+	if game == 0 or finished or pos != "solto" or float(s[i].rock) > 0.29:
+		return false
+	var read := weapons[i]
+	var gap := read.entry(dist, float(s[i].st), _support(i))
+	var chain := _tr(i, "chain")
+	var chance: float
+	if trained:
+		chance = (0.38 + 0.30 * chain) * (0.43 + 1.05 * gap)
+	else:
+		if gap < 0.40 or dist == 0 or (game == 1 and chain < 0.15 and _style[i].y < 0.48):
+			return false
+		var drive := 0.15 + 0.10 * chain + 0.16 * adjustments[i].prepare
+		if read.chained:
+			drive += 0.16
+		chance = drive * gap * _shot_scale
+	chance *= (0.60 if game == 1 else 1.0) * _shot_window(i, true)
+	chance *= 1.0 - 0.40 * read.strain
+	if rng.randf() >= minf(0.87, chance):
+		return false
+	var other := 1 - i
+	# A entrada precipitada não recebe a mesma vantagem da bem escondida.
+	var linked := gap >= 0.32
+	var attempts := int(s[i].total.td_att)
+	if linked:
+		s[other].opening = 0.064 * gap
+		if narrate and commentary_rng.randf() < 0.42:
+			var text := "{a} prende a guarda de {b} em cima e muda de nível."
+			if read.chained:
+				text = "{a} chuta, volta com a mão e já busca as pernas de {b}."
+			_log(i, "info", _say([text], i))
+	_takedown(i, false, 0, linked)
+	if linked and int(s[i].total.td_att) > attempts:
+		read.prepared += 1
+		read.improvised += int(not trained)
+		read.kick_entries += int(read.chained)
+	s[other].opening = 0.0
+	return true
 
 
 ## Teep de parada: quem tem o chute frontal da escola (muay thai, caratê, savate, sanda) põe a
@@ -1815,6 +1921,15 @@ func _pick_strike(i: int, zone_dist: int, counter: bool = false) -> String:
 			zone_k.head *= focus.x
 			zone_k.body *= focus.y
 			zone_k.legs *= focus.z
+	var tactics := not weapons.is_empty() and pos == "solto"
+	var bias := weapons[i].bias if tactics else PackedFloat32Array()
+	if tactics and alvo == 0 and _combo_i > 0:
+		# O golpe baixo acompanhado de contato traz a mão de volta por
+		# cima. A guarda levantada pelo jab deixa a costela e a base.
+		var previous := weapons[i]
+		zone_k.head *= 1.0 + 0.52 * previous.low
+		zone_k.body *= 1.0 + 0.42 * previous.high
+		zone_k.legs *= 1.0 + 0.48 * previous.high
 	var has_follow := _combo_i > 0 and FOLLOW.has(_last_strike)
 	var caution := float(_counter_risk[i]) * 0.45 + 0.29 * float(_level_threat[1-i])
 	kick_k *= 1.0 - 0.41 * float(_level_threat[1-i])
@@ -1834,6 +1949,8 @@ func _pick_strike(i: int, zone_dist: int, counter: bool = false) -> String:
 			weights[n] = 0.0
 			continue
 		var flag := fl[n]
+		if tactics:
+			w *= bias[flag >> FAMILY_SHIFT]
 		if flag & SK_SITUATIONAL:
 			w *= _window(i, keys[n], counter)
 		if flag & SK_KICK:
@@ -2013,6 +2130,8 @@ func _strike_table(i: int, zone_dist: int, alvo: int) -> Array:
 			w *= 1.0 + 0.32 * _tr(i, "volume") + 0.26 * _tr(i, "blitz")
 		elif flag & SK_POWER:
 			w *= 1.0 + 0.36 * _tr(i, "power")
+		if not weapons.is_empty():
+			flag |= Weapons.family(k, sp) << FAMILY_SHIFT
 		sw.append(w)
 		fl.append(flag)
 		cost.append(float(sp["cost"]))
@@ -2319,6 +2438,10 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 	var roll := rng.randf()
 	if not adjustments.is_empty() and pos == "solto":
 		adjustments[att].strike(zone, roll < acc, counter)
+		if not weapons.is_empty() and roll < acc:
+			weapons[att].observe(Weapons.family(kind, sp), zone, true, "", counter)
+			if counter:
+				weapons[d].punish()
 	if roll >= acc:
 		s[d]["unans"] = 0
 		s[d].flurry *= 0.38
@@ -2328,6 +2451,8 @@ func _strike(att: int, idx: int, counter: bool, forced: String = "", zone_dist: 
 		_last_defense = defense
 		if not adjustments.is_empty() and pos == "solto":
 			adjustments[d].defend(defense)
+			if not weapons.is_empty():
+				weapons[att].observe(Weapons.family(kind, sp), zone, false, defense, counter)
 		if pos == "solto" and defense in ["check", "cover", "parry", "block"]:
 			var line := 0 if zone == "head" else (1 if zone == "body" else 2)
 			_denied[att][line] = minf(1.0, _denied[att][line] + 0.67)
@@ -2703,6 +2828,8 @@ func _takedown(i: int, from_clinch: bool, depth: int = 0, linked := false) -> vo
 	var converted := rng.randf() < p
 	if not adjustments.is_empty():
 		adjustments[i].takedown(converted, depth == 0 and not from_clinch and not linked)
+		if not weapons.is_empty():
+			weapons[i].feedback(tech, converted)
 	if converted:
 		_level_threat[i] = 1.0
 		_stuffed[i] = 0.0
@@ -2775,7 +2902,13 @@ func _pick_td(i: int, from_clinch: bool) -> String:
 		var fr := String(Styles.takedown(k).get("from", "ambos"))
 		if fr == "ambos" or (fr == "clinch") == from_clinch:
 			var path := ("clinch/" if from_clinch else "livre/") + k
-			w[k] = float(tds[k]) / (1.0 + 0.52 * float(_entries[1-i].get(path, 0.0)) * _savvy(i))
+			var savvy := _savvy(i)
+			w[k] = float(tds[k]) / (1.0 + 0.52 * float(_entries[1-i].get(path, 0.0)) * savvy)
+			if not weapons.is_empty():
+				if k == "puxar_guarda" and int(plans[i].por_baixo) != 2:
+					w.erase(k)
+				else:
+					w[k] *= weapons[i].takedown_weight(k, from_clinch, cage, savvy)
 	if w.is_empty():
 		return "corpo" if from_clinch else "duas_pernas"
 	return String(RngUtil.weighted_key(rng, w))
@@ -2816,6 +2949,8 @@ func _catch_kick(d: int, att: int, landed: bool) -> bool:
 	if pos != "solto" or finished or rng.randf() >= ch:
 		return false
 	var rs: Array = round_stats.back()
+	if not weapons.is_empty():
+		weapons[att].punish()
 	rs[d]["td_att"] += 1
 	s[d]["total"]["td_att"] += 1
 	var p := 0.5 + (_at(d, "queda") + _at(d, "clinch") - _at(att, "def_queda") - _at(att, "movimentacao")) / 200.0

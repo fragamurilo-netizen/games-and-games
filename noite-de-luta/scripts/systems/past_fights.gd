@@ -257,6 +257,8 @@ static func _build(w: GameWorld, f: Fighter, c0: Dictionary, rec: bool) -> Array
 		elif peak == 1:
 			tier = 1 if p >= 0.5 else 0
 		var h := how(rng, res, kind, 3)
+		if res == "V" and kind in ["ko", "sub"] and RealRep.of(f).get("treino", false):
+			FighterGenerator.Circuit.finish_detail(f, h, i)
 		# Adversário: no começo, gente da terra; mais para cima, do mundo todo.
 		var nat := f.nation if rng.randf() < [0.78, 0.4][tier] else FighterGenerator.pick_nation(rng, fem)
 		var origin := NameGenerator.pick_origin(rng, nat, fem)

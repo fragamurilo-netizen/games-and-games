@@ -5,6 +5,7 @@ extends RefCounted
 ## nível. O nível alvo vem de fora (o gerador do mundo distribui do campeão ao estreante).
 
 const Profile := preload("res://scripts/generation/generated_profile.gd")
+const Circuit := preload("res://scripts/generation/circuit_fighter.gd")
 const ATTR_MIN := 18.0
 const ATTR_MAX := 99.0
 
@@ -99,7 +100,8 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 	f.nation = nation if nation != "" else pick_nation(rng, fem, level if not amateur else 0.0, float(d.get("wt", 0.5)))
 	var origin := NameGenerator.pick_origin(rng, f.nation, fem, elite_t(level) if not amateur else 0.0)
 	f.eth = int(origin["eth"])
-	var generated := Profile.DIVISIONS.has(div) and not RealWorld.pending and not (RealWorld.is_real(w) and w.week == 0)
+	var placeholder := RealWorld.is_real(w) and w.week == 0 and not (amateur and Promotions.expanded(w))
+	var generated := Profile.DIVISIONS.has(div) and not RealWorld.pending and not placeholder
 	var nm := NameGenerator.generate(rng, String(origin["c"]), _used(w), fem, _div_last(w, div), f.nation if generated else "")
 	f.first = String(nm["first"])
 	f.last = String(nm["last"])
@@ -194,9 +196,11 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 	f.condition = rng.randf_range(88.0, 100.0)
 	if f.is_pro():
 		f.last_fight_week = w.week - rng.randi_range(2, 22)
-	if generated:
-		Profile.experience(f, w.week, age)
 	f.wear = maxf(0.0, f.fights() * rng.randf_range(0.02, 0.06))
+	if generated and (Promotions.expanded(w) or w.has_meta(&"origin")):
+		Circuit.finish(f, age, level, w.week, d)
+	elif generated:
+		Profile.experience(f, w.week, age)
 	f.look["cu"] = String(origin["c"])
 	# Apelido de verdade pelo nome, pelo tamanho ou pela terra (Dudu, Marcão, Baiano), às vezes.
 	if not amateur:
@@ -206,12 +210,15 @@ static func make(w: GameWorld, div: String, level: float, age_: int = 0, amateur
 	if generated:
 		Profile.physique(f, rng, d, age)
 		Profile.training_build(f, w.week)
+		InkStudio.design(f,age)
 	else:
 		physique(f, rng, String(origin["c"]))
 	Persona.make(f, rng, String(origin["c"]))
 	# Moral de partida: perto do meio, fixa pelo rosto (não gasta o sorteio do mundo).
 	f.morale = 50.0 + float(absi(hash([f.face_seed, "moral"])) % 19)
 	VisualIdentity.assign(w, f)
+	if not w.has_meta(&"assembling_roster") and (generated or w.has_meta(&"origin")):
+		preload("res://scripts/generation/portrait_cast.gd").assign(w,f)
 	if MirrorWorld.is_mirror(w) and MirrorWorld.ready():
 		MirrorWorld.avoid_namesake(f)
 	return f
@@ -235,6 +242,8 @@ static func formation(f: Fighter) -> String:
 			return I18n.t("Transição de outro esporte")
 		"prodigio":
 			return I18n.t("Treina desde a infância")
+	if f.base2 != "" and f.base2 != f.base:
+		return Styles.describe(f)
 	return I18n.t("%s de academia") % Styles.short(f.base)
 
 

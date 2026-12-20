@@ -11,6 +11,38 @@ Nos leves, a envergadura média de referência é **182,10 cm**, com desvio de 5
 - **Treino.** Quatro fatores compartilhados ligam trocação, distância e leitura, quedas e controle, e técnicas no solo. Uma parte do sorteio continua exclusiva de cada fundamento. Uma das duas especialidades tem preferência pelo que as duas artes treinam, a outra é livre. O mesmo vale para as lacunas. O ajuste final preserva o nível solicitado.
 - **Porte.** A massa em relação à altura, a força em relação ao nível e o treino influenciam musculatura e pescoço. Na geração nova, trocar apenas a nacionalidade, mantendo os sorteios físicos, estilo e divisão, não altera essas medidas. As escalas de aparência são controles visuais. O jogo não estima percentuais clínicos de gordura.
 
+## Atletas do circuito expandido
+
+Na geração nova, as quatro medidas de treino são seguidas de seis coeficientes de estrutura corporal. Eles distribuem volume entre tronco e pernas, relacionam a largura de punhos, ombros e tornozelos e variam a inserção muscular. A estatura e a envergadura da ficha continuam determinando as distâncias finais entre as articulações. As alterações manuais do Editor têm prioridade em cada região. Fichas que já existiam mantêm os valores salvos.
+
+Os atletas gerados com tatuagem podem ter um conjunto de peças relacionadas. Oito coleções combinam motivos, faixas e escritas de um mesmo tema. A tinta é gravada no formato editável da ficha. O estúdio, a pesagem e as vistas de combate compartilham a região anatômica e o desenho. Luvas, braços, top e cinturão escondem parte do corpo conforme a pose. Não se desenham tatuagens sobre as fotos pessoais do jogador.
+
+A experiência amadora e a idade da estreia limitam o histórico fictício. As armas preferidas do atleta influenciam tanto a descrição de vitórias simuladas anteriores quanto as decisões na luta. A escolha de golpes responde a defesas e contragolpes recentes, base aberta ou fechada e fôlego. A troca de nível pode ser preparada por golpes em pé. A escolha de desenho, repertório e composição corporal é uma decisão de simulação. As estatísticas públicas abaixo descrevem a amostra usada nas medidas.
+
+Para repetir as verificações, rode na pasta do jogo com Godot 4.7.2.
+
+```sh
+godot --headless --script res://tools/circuit_generation_probe.gd -- --mundos
+godot --headless --script res://tools/studio_identity_probe.gd
+godot --headless --script res://tools/weapon_reads_probe.gd -- --n=720
+godot --audio-driver Dummy --resolution 960x540 --script res://tools/design_shots.gd -- --runner=generated_cast_runner --out=/tmp/elenco
+```
+
+O último comando grava as 12 categorias, cada uma com três atletas, em quatro vistas. Para isolar o caso de comparação do meio-médio, acrescente `--div=M77`.
+
+## Identidade do retrato
+
+Na criação de uma carreira, `portrait_cast.gd` distribui as peças de estúdio depois da montagem dos times e do espelhamento. No decorrer da carreira o gerador consulta as combinações que já estão em uso. A reserva por pessoa tem quatro índices em `look.studio_cast`. Os 24 bits também entram na chave do cache. Uma coincidência de sementes recebe uma semente visual própria, preservando a que o simulador usa. Cada rascunho do Editor trabalha com uma cópia das reservas.
+
+Para evitar sósias nas mesmas listas, o gerador prefere combinações inéditas, penaliza a repetição de contorno na categoria e no país dentro da categoria e verifica a compatibilidade da barba. Dois atletas podem compartilhar um penteado, uma mandíbula ou a textura de uma região. A forma de cada parte, a posição, a cor e as proporções variam de forma contínua. Em grupos extremos que esgotem todas as combinações compatíveis, a anatomia individual continua a distinguir quem usa os mesmos recortes. O jogo preserva edições manuais, fotos importadas e os recortes já escolhidos nas carreiras antigas.
+
+```sh
+godot --headless --script res://tools/portrait_cast_probe.gd -- --mundos
+godot --audio-driver Dummy --script res://tools/design_shots.gd -- --runner=studio_identity_runner --out=/tmp/fisionomias
+```
+
+O controle com país fixo reúne 36 homens e 36 mulheres por grupo, em 22 grupos de aparência já presentes no jogo. Cada sexo fica na mesma categoria de peso. A seleção individual deu 1.416 combinações de quatro peças em 1.584 pessoas. Com as reservas houve 1.584 combinações. Em mais 400 tentativas com a mesma semente de entrada, as 400 sementes visuais e as 400 combinações também ficaram distintas. O ensaio com o mundo espelhado de semente 2027 contou 2.580 fichas com combinações próprias, de 117 países. Os testes de peças incluem a reabertura e o envelhecimento. A folha gráfica separa a variação de anatomia das diferenças de luz, pigmentação, penteado e textura. Rostos parecidos continuam possíveis.
+
 ## Referência pública
 
 Usamos [UFCStats](http://ufcstats.com/statistics/events/completed?page=all) pelo [espelho de Greco1899](https://github.com/Greco1899/scrape_ufc_stats) nos anos completos de 2021 a 2025. A análise usa apenas as 12 divisões do jogo com identificação direta na coluna de categoria, incluindo disputas interinas. Os totais podem diferir de análises que incluem peso casado e torneios especiais. Os quatro CSVs servem para análise local. O aplicativo leva só os parâmetros agregados.

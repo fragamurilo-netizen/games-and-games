@@ -20,6 +20,12 @@ static func dress(body: Body3D, r: Rig2D) -> ShaderMaterial:
 	mat.shader = SKIN
 	mat.set_shader_parameter("detail", body.mat.albedo_texture)
 	mat.set_shader_parameter("title",r.kit_title)
+	var print_map := preload("res://scripts/ui/fight2d/kit_print.gd").get_pattern(r.kit_pattern,r.kit_width)
+	if print_map != null:
+		mat.set_shader_parameter("print_map",print_map)
+		mat.set_shader_parameter("print_width",body.hw*2.19/body.H)
+		mat.set_shader_parameter("print_length",float(Rig2D.DrapeMotion.PANEL_LENGTH.get(r.kit_cut,1.04)))
+		mat.set_shader_parameter("thread",r.kit_thread if r.kit_thread.a > 0.0 else r.trim)
 	mat.set_shader_parameter("embroidery",Wardrobe.badge_ink(r.shorts,r.kit_title))
 	var h: Vector3 = body.rest_pos[Body3D.B_HEAD]
 	mat.set_shader_parameter("size_ref", Vector4(body.H, h.y/body.H, -r.thigh_length, -r.thigh_length-r.shin_length))

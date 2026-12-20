@@ -28,6 +28,7 @@ static func generate(seed_v: int, ufc_calendar: bool = true, editor := false) ->
 	if mirror:
 		RealWorld.pending = true
 		w.event_counters["_mirror"] = 1
+	w.set_meta(&"assembling_roster",true)
 	w.seed = seed_v
 	w.rng.seed = seed_v
 	w.event_counters["_v"] = Calendar.NUM_V
@@ -48,6 +49,7 @@ static func generate(seed_v: int, ufc_calendar: bool = true, editor := false) ->
 		if ufc_calendar and Promotions.licensed() and not RealWorld.uses_import():
 			w.event_counters["_ufc_full"] = 1
 		RealWorld.apply(w)
+		FighterGenerator.Circuit.opening(w)
 	# Famílias de lutadores (irmãos na mesma equipe), antes de qualquer retrato ser desenhado.
 	Vida.seed_families(w)
 	Rankings.rebuild(w)
@@ -75,6 +77,8 @@ static func generate(seed_v: int, ufc_calendar: bool = true, editor := false) ->
 	if mirror:
 		MirrorWorld.finish(w)
 		Editor.apply_edits(w, Editor.MIRROR_FILE)
+	w.remove_meta(&"assembling_roster")
+	preload("res://scripts/generation/portrait_cast.gd").opening(w)
 	return w
 
 

@@ -14,7 +14,7 @@ args = parser.parse_args()
 rev = subprocess.check_output(["git", "rev-parse", "--verify", args.revision + "^{commit}"], cwd=root, text=True).strip()
 files = ("mundo_real elenco_regional academias_reais historia_real arquivo_mma catalogo_verificado "
          "perfis_ufc perfis_ligas competicoes_reais ufc_ativos ufc_rankings ufc_sample "
-         "lutas_ufc lutas_ligas recordes_ufc repertorio_real promessas scout").split()
+         "lutas_ufc lutas_ligas recordes_ufc repertorio_real promessas scout indumentaria_ufc").split()
 manifest = {"version": 1, "revision": rev, "files": {}}
 with zipfile.ZipFile(args.output, 'w') as z:
     for key in files:

@@ -4,6 +4,7 @@ extends RefCounted
 ## lenta e reprise podem pedir o mesmo instante sem acumular deslocamento.
 ## Todas as distâncias estão em unidades da altura da cabeça do atleta.
 const GuardRead := preload("res://scripts/ui/fight2d/guard_read.gd")
+const Gesture := preload("res://scripts/ui/fight2d/stance_actions_2d.gd")
 
 var twist := 0.0
 var pelvis_turn := 0.0
@@ -12,6 +13,7 @@ var shift := 0.0
 var turn_head := 0.0
 var upright := 0.0
 var strike_side := ""
+var technique := ""
 var part := ""
 var zone := ""
 var lead := false
@@ -28,6 +30,12 @@ var recoil := 0.0
 var return_arc := 0.0
 var load := 0.0
 var kick := 0.0
+var pivot_side := ""
+var heel_drive := 0.0
+var brace := 0.0
+var extend := 0.0
+var guide := 0.0
+var recover := 0.0
 var cover := 0.0
 var block := 0.0
 var defense := ""
@@ -41,6 +49,87 @@ var back_guard := Vector3.ZERO
 var shoot := 0.0
 var sprawl := 0.0
 var u := 1.0
+var face := Vector4.ZERO
+var grip := 0.0
+var release_air := 0.0
+var _prior: RefCounted
+var _blend := 0.0
+
+
+static func bridge_weight(cue: Dictionary) -> float:
+	# Soltar o braço anterior antes da aceleração final do próximo
+	# golpe para não concentrar os dois movimentos no mesmo quadro.
+	var w := 1.0-smoothstep(0.0,float(cue.at)*0.82,float(cue.p))
+	return w*w
+
+
+const TORSO := ["hip","waist","neck","sh","head","na_sh","na_el","na_wr","fa_sh","fa_el","fa_wr"]
+
+
+## Onze pontos por atleta no último quadro mostrado. Os ângulos-alvo
+## do golpe já mudaram quando a mão sai da guarda e não bastam para
+## recuperar a posição de um braço ainda amortecido pelas molas.
+static func exits(rigs: Array) -> Array:
+	var both := []
+	for r: Rig2D in rigs:
+		var points := [r.dir]
+		var j := r.joints(0.0,0.0,1.0)
+		for key: String in TORSO:
+			points.append(j[key])
+		both.append(points)
+	return both
+
+
+static func restore_exit(r: Rig2D, j: Dictionary, cue: Dictionary, i: int, lens: Vector3) -> void:
+	if not cue.has("origins"):
+		return
+	var points: Array = cue.origins[i]
+	var mirror := float(points[0])*r.dir < 0.0
+	var scale := Vector2(-lens.z if mirror else lens.z,lens.z)
+	var offset := Vector2(lens.x,lens.y)
+	if mirror:
+		offset.x += float(cue.get("reflection",0.0))*lens.z
+	for k in TORSO.size():
+		var key: String = TORSO[k]
+		if mirror and k>=5:
+			key = ("f" if key.begins_with("n") else "n")+key.substr(1)
+		j[key] = Vector2(points[k+1])*scale + offset
+
+
+## A sola e a passada continuam nas mãos do rig. Transferir o gesto
+## do tronco e dos braços até que a outra mão assuma a combinação.
+static func bridge_joints(now: Dictionary, prior: Dictionary, w: float) -> void:
+	for k in 5:
+		var key: String = TORSO[k]
+		now[key] = Vector2(now[key]).lerp(prior[key],w)
+	for side: String in ["na","fa"]:
+		var sh := side+"_sh"
+		var el := side+"_el"
+		var wr := side+"_wr"
+		var upper: Vector2 = now[el]-now[sh]
+		var lower: Vector2 = now[wr]-now[el]
+		# Interpolar o ângulo de cada segmento em torno da própria
+		# articulação evita encolher o antebraço no meio da passagem.
+		now[sh] = Vector2(now[sh]).lerp(prior[sh],w)
+		now[el] = now[sh] + upper.slerp(prior[el]-prior[sh],w)
+		now[wr] = now[el] + lower.slerp(prior[wr]-prior[el],w)
+
+
+func bridge_spatial(old: RefCounted, w: float) -> void:
+	_prior = old
+	_blend = w
+	twist = lerpf(twist,old.twist,w)
+	pelvis_turn = lerpf(pelvis_turn,old.pelvis_turn,w)
+	slip = lerpf(slip,old.slip,w)
+	shift = lerpf(shift,old.shift,w)
+	turn_head = lerpf(turn_head,old.turn_head,w)
+	cover = lerpf(cover,old.cover,w)
+	alignment = lerpf(alignment,old.alignment,w)
+	front_guard = front_guard.lerp(old.front_guard,w)
+	back_guard = back_guard.lerp(old.back_guard,w)
+	face = face.lerp(old.face,w)
+	grip = lerpf(grip,old.grip,w)
+	release_air = lerpf(release_air,old.release_air,w)
 
 
 static func _pulse(t: float, start: float, peak: float, end: float) -> float:
@@ -79,24 +168,36 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 		blocked = not landed and defense in ["block", "cover", "guard", "parry", "check", "shell"]
 		var impulse := clampf(float(cue.get("impulse",0.49)),0.0,1.0)
 		var instability := clampf(float(cue.get("imbalance",0.16)),0.0,1.0)
+		var fatigue := clampf(0.74*r.winded+0.31*r.guard_load,0.0,1.0)
+		var inertia := clampf(r.inertia,0.84,1.22)
+		var cadence := clampf(float(cue.get("cadence",100))*0.01,0.88,1.37)
+		# Em uma combinação os golpes têm durações diferentes. A
+		# resposta mecânica nasce no contato e varia com massa e fadiga.
+		var seconds := float(cue.get("seconds",0.42))
+		var elapsed := dt*clampf(seconds/(0.42*inertia),0.68,1.47)
+		var settle := elapsed/(1.0+0.231*fatigue)
+		var resistance := clampf(float(cue.get("recoil",0.15)),0.0,1.0)
+		var softness := clampf((1.0-at-dt)*12.0,0.0,1.0)
+		softness = smoothstep(0.0,1.0,softness)
 		# O impulso distingue dois golpes de mesma qualidade e massas
 		# diferentes. No desvio, só uma fração do choque move o tronco.
 		var grazed: bool = landed and cue.get("impact_kind","") == "glance"
 		power *= (0.68 if grazed else 0.76 + 0.57 * impulse)
 		if grazed:
-			glance = _pulse(dt,-0.047,0.069,0.236)*on_feet
+			glance = _pulse(elapsed,0.0,0.069,0.236)*on_feet
 		if blocked and defense == "parry":
 			redirect = _pulse(dt,-0.078,0.063,0.245)*on_feet
 		if landed or blocked:
-			reaction = _pulse(dt,0.0,0.071,0.241)*impulse*on_feet
+			reaction = _pulse(elapsed,0.0,0.071,0.241)*impulse*on_feet
 		if active:
+			technique = k
 			lead = code.begins_with("L")
 			strike_side = r.lead() if lead else r.rear()
 			part = code.right(1)
 			hook = k.begins_with("gancho") or k.begins_with("cruzado")
 			rising = k.begins_with("uppercut") or k == "jab_ascendente"
 			hammer = k.begins_with("overhand")
-			straight_kick = k.begins_with("chute_frontal") or k.begins_with("chute_lateral") or k == "chute_obliquo"
+			straight_kick = FightStage2D._straight_kick(k) or k.begins_with("chute_lateral")
 			var leg := part in ["l", "k"]
 			var side := 1.0 if strike_side == "n" else -1.0
 			var bridge := 0.62 if cue.pos == "clinch" else 1.0
@@ -110,10 +211,22 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 			load = _pulse(p, at * 0.16, at * 0.83, at + 0.33) * power * bridge
 			drive = _pulse(p, at * 0.39, at, at + (0.32 if leg else 0.23)) * on_feet
 			contact = impact * on_feet
-			recoil = _pulse(dt, 0.01, 0.17, 0.42) * power
+			# A mão acelera por último, freia contra a guarda e volta
+			# antes do corpo. No vazio o cotovelo demora mais a dobrar.
+			var resisted := blocked or landed
+			var release := 0.147 if resisted else 0.228
+			var rebound := _pulse(elapsed,0.002,0.084,0.221)*resistance
+			recoil = _pulse(settle,0.009,release,0.417) * power
 			if blocked:
-				recoil += _pulse(dt,0.004,0.084,0.264) * clampf(float(cue.get("recoil",0.15)),0.0,1.0)*on_feet
-			return_arc = _pulse(dt, 0.01, 0.14, 0.37) * on_feet
+				recoil += rebound*on_feet*1.17
+			elif landed:
+				recoil += rebound*on_feet*0.52
+			recoil *= softness
+			return_arc = _pulse(settle,0.01,release,0.39) * on_feet * softness
+			grip = _pulse(dt,-0.139,0.0,0.175)*on_feet
+			release_air = _pulse(elapsed,0.0,0.132,0.412)*on_feet*softness
+			var delay := _pulse(p,at*0.27,at*0.616,at)
+			windup += delay*(0.19*fatigue+0.46*(cadence-1.0))*on_feet
 			kick = drive if leg else 0.0
 			var direction := -1.0 if lead else 1.0
 			# A rotação sai primeiro da bacia, depois chega à clavícula.
@@ -158,6 +271,40 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 					chest.y += 0.16 * windup - 0.098 * drive
 				if hammer:
 					chest.y += 0.113 * drive
+			if cue.pos == "solto" and part in ["a","l"]:
+				# O jab empurra da base de trás. O gancho gira no próprio
+				# antepé e o chute no pé oposto ao da canela que sai.
+				var jab := k.begins_with("jab")
+				var opposite := "n" if strike_side == "f" else "f"
+				pivot_side = opposite if leg else (r.rear() if jab else strike_side)
+				var lever := 0.49 if jab else (0.58 if straight_kick else 1.0)
+				var phase := p / maxf(0.01,at)
+				heel_drive = lever * on_feet * smoothstep(0.045,0.61,phase)
+				heel_drive *= 1.0-smoothstep(at*0.87,at+0.29,p)
+				# Compressão, saída da bacia, rotação do ombro. Ceder
+				# ao alvo original no impacto e absorver a volta da base.
+				var coil := lever * windup
+				var roll := lever * on_feet * _pulse(phase,0.22,0.615,1.0)
+				var follow := lever * on_feet * _pulse(phase,0.42,0.78,1.0)
+				var settle_back := lever * return_arc
+				hip += Vector2(0.087*roll-0.094*coil,0.076*coil-0.044*roll+0.041*settle_back)
+				chest += Vector2(0.061*follow-0.102*coil-0.055*settle_back,0.103*coil-0.088*follow)
+				pelvis_turn += direction * (0.153*roll-0.083*coil)
+				twist += direction * ((0.18 if hook else 0.125)*follow-0.146*coil)
+				brace = smoothstep(0.045,0.715,phase)*(1.0-smoothstep(0.057,0.368,dt))
+				brace *= on_feet * (0.84-0.21*fatigue)
+				if part == "a":
+					# Após a pausa de impacto, soltar a projeção da luva
+					# antes de o cotovelo dobrar. Manter a mão presa ao alvo
+					# durante a reação da cabeça concentra a volta num quadro.
+					contact *= 1.0-0.81*smoothstep(0.0,0.089,dt)
+					# A luva sai da face por último e volta antes do tronco.
+					# No jab já existe extensão do braço da frente.
+					if not hook and not rising and not hammer:
+						extend = smoothstep(0.088 if jab else 0.16,0.768,phase)
+						guide = _pulse(phase,0.016,0.548,0.951)*on_feet*0.758
+					recover = _pulse(settle,0.054,0.214 if resisted else 0.308,0.519)
+					recover *= on_feet*softness*(0.54 if resisted else 0.375)
 			if answer > 0.0:
 				var down := 0.132 if reply == "roll" else 0.036
 				var cross := -0.161 if reply in ["slip","roll"] else 0.089
@@ -170,8 +317,11 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 			var evade := _pulse(dt, -minf(0.32, at), -0.02, 0.31) * on_feet
 			if landed:
 				# O queixo cede antes dos ombros. A pelve freia a volta.
-				var shock := _pulse(dt, 0.0, 0.061, 0.262) * power
-				var brace := _pulse(dt, 0.009, 0.126, 0.39) * power * (0.88 + instability*0.67)
+				var shock := _pulse(elapsed, 0.0, 0.067, 0.249) * power / inertia
+				var brace := _pulse(settle, 0.009, 0.149, 0.396) * power * (0.81 + instability*0.68) * softness
+				var absorb := _pulse(settle,0.089,0.231,0.44) * instability*power*softness
+				grip = minf(1.0,shock*0.79)
+				release_air = _pulse(settle,0.053,0.19,0.427)*power*softness
 				var head_hit := zone == "head"
 				var rise := -0.137 if k.begins_with("uppercut") else (0.089 if k.begins_with("overhand") else -0.048)
 				chin = Vector2(-0.158, rise) * shock if head_hit else Vector2.ZERO
@@ -182,12 +332,20 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 					hip = Vector2(-0.124,0.159) * brace
 					pelvis_turn = 0.125 * shock
 				turn_head = turn * ((0.201 if head_hit else 0.043) * shock + 0.109 * glance)
+				# A bacia cede sobre a perna carregada depois do tronco.
+				# Na linha de cintura dobra o abdome, no rosto gira o eixo.
+				hip += Vector2(-0.106,0.155+0.081*fatigue)*absorb
+				chest += Vector2(-0.074 if head_hit else 0.119,0.088)*absorb
+				twist -= (0.112*shock+0.194*glance)*turn
+				pelvis_turn += 0.117*absorb*turn
 				slip = -turn * (shock * 0.137 + glance*0.093) * u
 				cover = 0.58 * brace
 			elif blocked:
 				block = evade
 				cover = evade
 				var give := reaction * (0.34 if defense=="parry" else 1.0)
+				grip = 0.48*evade + 0.33*give
+				release_air = _pulse(elapsed,0.025,0.12,0.279)*0.32
 				chest = Vector2(-0.07, 0.061) * evade + Vector2(-0.143,0.056)*give
 				hip = Vector2(-0.057,0.068)*give
 				twist = -0.148 * redirect + 0.079 * give
@@ -242,7 +400,7 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 ## A guarda espacial usa os mesmos perfis e o compasso da passagem
 ## lateral. A mão da frente mede a distância, a outra protege o queixo.
 ## No contato a trajetória do golpe e do bloqueio assume o controle.
-func ready(r: Rig2D, other: Rig2D, i: int, cue: Dictionary) -> void:
+func ready(r: Rig2D, other: Rig2D, i: int, cue: Dictionary, j: Dictionary = {}) -> void:
 	if r.boxing or upright <= 0.001 or not r.grounded() or not cue.has("rhythm"):
 		return
 	var style := GuardRead.stance(r)
@@ -264,6 +422,45 @@ func ready(r: Rig2D, other: Rig2D, i: int, cue: Dictionary) -> void:
 	var turn := 1.0 if r.rear()=="n" else -1.0
 	slip += turn*u*idle*(read.y*0.69 + travel*0.57)
 	twist += idle*(0.086*read.x + 0.032*sin(beat*0.54))
+	if j.is_empty():
+		return
+	var action := Gesture.new()
+	action.sample(r,other,cue,i,beat,read,idle)
+	face = action.expression
+	if String(cue.type) not in ["","move","pausa","estudo","finta"]:
+		return
+	var scale := Vector2(r.dir,1.0)*u
+	var weight := action.shift*scale
+	var spine: Vector2 = j.neck-j.hip
+	var tilt := action.tilt*r.dir
+	var lean := weight + spine.rotated(tilt)-spine
+	j.hip += weight
+	j.waist += weight.lerp(lean,0.44)
+	j.neck += lean
+	j.sh += lean
+	j.head += lean + Vector2(action.chin*r.dir,action.chin*0.47)*u
+	var chamber := action.chamber*(1.0-smoothstep(0.016,0.19,float(r.feet_up[r.rear()+"l"])))
+	chamber *= 1.0-clampf(float(r._free_w[r.rear()+"l"]),0.0,1.0)
+	if chamber>0.001:
+		var leg := r.lead()+"l"
+		var ankle: Vector2 = j[leg+"_an"]
+		var toes := ankle.direction_to(j[leg+"_toe"])
+		r._support_leg(j,leg,ankle+Vector2(-0.123,-1.194)*scale*chamber,u)
+		var axis := toes.lerp(Vector2(0.51*r.dir,0.86),chamber).normalized()
+		j[leg+"_toe"] = j[leg+"_an"]+axis*0.55*u
+	for s: String in [r.lead(),r.rear()]:
+		var arm := s+"a"
+		var front := s==r.lead()
+		var reach := (action.front if front else action.rear)*scale
+		j[arm+"_sh"] += lean + (action.shoulder*scale if front else Vector2.ZERO)
+		j[arm+"_el"] += lean + reach*0.42
+		j[arm+"_wr"] += lean + reach
+	front_guard += Vector3(action.front.x,-action.front.y,-action.shell*0.13)
+	back_guard += Vector3(action.rear.x,-action.rear.y,-action.shell*0.12)
+	cover = maxf(cover,action.shell)
+	pelvis_turn += action.transfer*0.11
+	twist += 0.27*action.shoulder.x
+	slip += turn*u*(0.23*action.transfer+action.tilt*0.7)
 
 
 ## Cinemática inversa no plano definido pela articulação e pelo polo.
@@ -304,10 +501,18 @@ func arm(r: Rig2D, pair: Dictionary, side: String, shoulder: Vector3, elbow: Vec
 		shoulder += (forward * 0.114 + Vector3.UP * 0.094) * u * drive
 		wrist += lateral * (sweep * (windup + 0.53 * return_arc) + drive * (1.0 - contact) * sweep) * u
 		wrist -= forward * u * (0.085 * windup + 0.166 * recoil)
+		wrist += forward*u*0.17*answer
 		if rising:
 			wrist.y -= 0.26 * u * (windup + 0.48 * return_arc)
 		if hammer:
 			wrist.y += 0.175 * u * windup
+		if guide > 0.0 or recover > 0.0:
+			var home := head + (forward*0.445 + lateral*0.406 + Vector3.DOWN*0.158)*u
+			if guide > 0.0:
+				var line := forward + Vector3.UP*(0.375 if zone=="head" else -0.189) - lateral*0.123
+				var start := home + forward*u*(0.615 if lead else 0.0)
+				wrist = wrist.lerp(start.lerp(shoulder+line.normalized()*(a+b),extend),guide)
+			wrist = wrist.lerp(home,recover)
 		var arc := lateral * (1.0 if hook or part == "e" else 0.49) + Vector3.DOWN * (0.22 if hook else 0.86)
 		if hook and not blocked and not landed and defense in ["roll","duck","esquiva","slip"]:
 			# O gancho perdido sai tangente à guarda e volta em arco.
@@ -376,9 +581,28 @@ func arm(r: Rig2D, pair: Dictionary, side: String, shoulder: Vector3, elbow: Vec
 			goal.y += cover*0.108*u
 		wrist += (goal-wrist).limit_length(1.02*u)*adjust
 		pole = pole.lerp(Vector3.DOWN + lateral*0.228,adjust*0.47)
+	if brace > 0.0 and side != strike_side:
+		var cheek := head + (forward*(0.484 if side==r.lead() else 0.373) + lateral*0.507 + Vector3.DOWN*(0.142+0.076*kick))*u
+		wrist = wrist.lerp(cheek,brace)
+		pole = pole.lerp(Vector3.DOWN + lateral*0.337,brace*0.74)
 	pole += lateral * 0.096 * amount
 	var chain := solve(shoulder, elbow, wrist, pole, a, b, 0.258, amount)
 	return [shoulder, chain[0], chain[1]]
+
+
+## A mão que acabou de bloquear pode ser a que vai contra-atacar.
+## Misturar os alvos com a orientação anterior do cotovelo e resolver o
+## comprimento novamente para não encurtar o braço na troca de função.
+func bridge_arm(r: Rig2D, pair: Dictionary, side: String, start: Vector3, bend: Vector3, tip: Vector3, head: Vector3, arm_pose: Array) -> Array:
+	var old: Array = _prior.arm(r,pair,side,start,bend,tip,head)
+	if _blend >= 0.999:
+		return old
+	var shoulder := Vector3(arm_pose[0]).lerp(old[0],_blend)
+	var elbow := Vector3(arm_pose[1]).lerp(old[1],_blend)
+	var wrist := Vector3(arm_pose[2]).lerp(old[2],_blend)
+	var pole := (elbow - shoulder.lerp(wrist,0.5))/u
+	var chain := solve(shoulder,elbow,wrist,pole,r.upper_arm*r.reach_k*u,r.forearm*r.reach_k*u,0.258,1.0)
+	return [shoulder,chain[0],chain[1]]
 
 
 func leg(r: Rig2D, pair: Dictionary, side: String, hip: Vector3, knee: Vector3, ankle: Vector3, toe: Vector3) -> Array:
@@ -410,11 +634,13 @@ func leg(r: Rig2D, pair: Dictionary, side: String, hip: Vector3, knee: Vector3, 
 		# Girar o calcanhar em torno da bola do pé plantado. O pé que
 		# atravessa a base continua seguindo a passada original.
 		var support := 1.0 - clampf(float(r._free_w[side + "l"]), 0.0, 1.0)
-		var pivot := (kick * 0.61 + load * 0.22) * support
+		var push_foot := heel_drive if side==pivot_side else 0.0
+		var transfer := load if pivot_side=="" else push_foot*1.41
+		var pivot := (kick * 0.61 + transfer * 0.22) * support
 		if pivot > 0.001:
 			var pivot_angle := pivot * r.dir * lateral.z
 			ankle = toe + (ankle - toe).rotated(Vector3.UP, pivot_angle)
-			ankle.y += (0.104 * kick + 0.071 * load) * u * support
+			ankle.y += (0.104 * kick + 0.071 * transfer) * u * support
 		if kick > 0.0:
 			# Na saída de um chute manter o antepé na lona e o calcanhar móvel.
 			var push := kick * (1.0 - smoothstep(0.08, 0.53, toe.y / u))
@@ -443,6 +669,7 @@ func leg(r: Rig2D, pair: Dictionary, side: String, hip: Vector3, knee: Vector3, 
 ## Só a guarda e a preparação/recuperação podem afastar o punho.
 func planar(r: Rig2D, lens: Vector3, i: int, cue: Dictionary) -> Dictionary:
 	var j := r.joints(lens.x, lens.y, lens.z)
+	restore_exit(r,j,cue,i,lens)
 	var original := j.duplicate()
 	sample(r, j, i, cue)
 	if upright + shoot + sprawl <= 0.0:
@@ -480,6 +707,14 @@ func planar(r: Rig2D, lens: Vector3, i: int, cue: Dictionary) -> Dictionary:
 			wrist.x -= r.dir * (0.11 * windup + 0.17 * recoil) * u
 			var arc := 0.25 if rising else (-0.19 if hammer else 0.04)
 			wrist.y += arc * (windup + 0.53 * return_arc) * u
+			if guide > 0.0 or recover > 0.0:
+				var home: Vector2 = j.head + Vector2(r.dir*0.445,0.158)*u
+				if guide > 0.0:
+					var line := Vector2(r.dir,-0.375 if zone=="head" else 0.189)
+					var start := home + Vector2(r.dir*0.615 if lead else 0.0,0.0)*u
+					var full := (r.upper_arm+r.forearm)*r.reach_k*u
+					wrist = wrist.lerp(start.lerp(shoulder+line.normalized()*full,extend),guide)
+				wrist = wrist.lerp(home,recover)
 			if hook and not landed and not blocked and defense in ["roll","duck","esquiva","slip"]:
 				var miss := Vector2(shoulder.x+r.dir*u*1.61,float(j.head.y)-0.421*u)
 				wrist = wrist.lerp(miss,smoothstep(0.09,0.89,drive))

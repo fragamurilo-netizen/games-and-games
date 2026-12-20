@@ -262,9 +262,7 @@ func _build_preview() -> void:
 	_media_face.cutout = true
 	_face_frame.add_child(_media_face)
 	_media_face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var poses := StudioPose.shortcut(_studio_poses)
-	_face_frame.add_child(poses)
-	poses.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE)
+	StudioPose.mount(_face_frame, _studio_poses, 0)
 	_body = BodyView.new()
 	_body.custom_minimum_size = Vector2(132, 268)
 	_body.mouse_filter = Control.MOUSE_FILTER_IGNORE

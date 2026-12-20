@@ -4,6 +4,7 @@ extends RefCounted
 var points := PackedVector3Array()
 var colors := PackedColorArray()
 var tris := PackedInt32Array()
+var studio := false
 
 
 func _grid_vertex(p: Vector3, color: Color, stride: int, i: int, k: int) -> void:
@@ -62,6 +63,10 @@ func eye(r: Rig2D, side: float) -> ArrayMesh:
 	var tilt := clampf(float(r.face.get("eye_tilt",0.0)) * 0.152,-0.008,0.012)
 	var skin := Body3D.skin_tone(r.skin)
 	var wet := Color("#F4EADD").lerp(skin,0.052)
+	if studio:
+		wet = wet.lerp(skin,.371)
+		opening *= .853
+		width *= .949
 	var cover := float(r.face.get("hooded",false))
 	var edge := clampf(float(r.face.get("limbal",0.56)),0.12,1.0)
 	var lash := float(r.face.get("lash_heavy",0.0))
@@ -83,7 +88,7 @@ func eye(r: Rig2D, side: float) -> ArrayMesh:
 				var lower := -opening * arc * (0.71 + 0.12 * u)
 				var y := lerpf(lower, upper, t) if shut == 0 else lower + t * 0.002
 				var light := wet.darkened(0.273 * t*t + 0.215 * absf(u))
-				var distance := Vector2(u * width + 0.002, y - 0.005).length()
+				var distance := Vector2(u * width + (0.006 if studio else .002), y - 0.005).length()
 				# Luz difusa da lona na metade inferior e reflexo da
 				# luminária no quadrante superior, sob a pálpebra.
 				var iris := iris_col.lightened(0.17*(1.0-t)).darkened(0.38*t*t)
@@ -93,14 +98,14 @@ func eye(r: Rig2D, side: float) -> ArrayMesh:
 				if distance < 0.014:
 					light = Color("#090B14")
 				if i == 5 and j in [6,7]:
-					light = light.lerp(Color("#F4FEFF"),1.0 if j == 7 else 0.46)
+					light = light.lerp(Color("#F4FEFF"),(.67 if studio else 1.) if j == 7 else 0.29)
 				elif i == 2 and j == 9:
 					light = light.lightened(0.29)
 				if i >= 7:
-					light = lashes
+					light = lashes.lerp(skin,.269 if studio else .0)
 					y += ((0.0062+0.0026*lash)*arc+0.002) if i == 8 else 0.0
 				elif i == 0:
-					light = skin.darkened(0.472)
+					light = skin.darkened(.316 if studio else .472)
 					y -= 0.004 * arc
 				_grid_vertex(Vector3(0.008*arc-0.016*u*u-0.006*u,y+tilt*u,width*side*u),light,17,i,j)
 		# A sombra da prega fica na pele. Os dois arcos seguem o
@@ -141,6 +146,10 @@ func brow(r: Rig2D, side: float) -> ArrayMesh:
 	var slit := int(r.face.get("brow_slit",0))
 	var cut := (side > 0.0 and slit % 10 > 0) or (side < 0.0 and slit >= 10)
 	var rough := Body3D.skin_tone(r.skin).darkened(0.155)
+	if studio:
+		thickness = .005+.397*thickness
+		color = color.lerp(rough,.17)
+		span *= 1.07
 	var gap := clampf((float(r.face.get("brow_gap",0.192))-0.192)*0.231,-0.009,0.011)
 	for i in 4:
 		var t := i / 3.0
@@ -149,6 +158,8 @@ func brow(r: Rig2D, side: float) -> ArrayMesh:
 			var arch := 1.0-0.67*u*u-0.251*absf(u-0.319)
 			var curve := rise*arch+u*(0.009+0.007*float(r.fem)+slope)+gap-0.009*smoothstep(0.38,1.0,u)
 			var w := thickness*(0.971-0.392*u)*(1.0-pow(absf(u),4)*0.93)
+			if studio:
+				w *= .926+.073*sin(16.*u+side)+.042*cos(29.*u)
 			var p := Vector3(-0.052*u*u+0.003*sin(t*PI)-0.024*u,curve+(t*2.0-1.0)*w,side*span*u)
 			if cut and j == 9:
 				_grid_vertex(p,rough,13,i,j)
@@ -174,6 +185,10 @@ func mouth(r: Rig2D) -> ArrayMesh:
 	var half := clampf(float(r.face.get("mouth_w",0.314)) * 0.414,0.102,0.161)
 	var lower := clampf(float(r.face.get("lip_l",0.06)) * 0.45,0.016,0.04)
 	var upper := clampf(float(r.face.get("lip_u",0.05)) * 0.422,0.011,0.033)
+	if studio:
+		lower *= 1.22
+		upper *= 1.235
+		lip = lip.lerp(Color("#994C49"),.28)
 	var states := []
 	for open in 2:
 		for i in 10:
@@ -182,9 +197,11 @@ func mouth(r: Rig2D) -> ArrayMesh:
 				var k := 1.0-u*u
 				var cupid := (0.001+0.006*cupid_k)*cos(8.5*u)*k
 				var y := (corners-0.004)*u*u + (0.002+0.047*asym)*sin(3*u)
-				var x := -0.047*u*u-0.003
+				var x := (-0.044 if studio else -0.047)*u*u-0.003
 				var ink := lip
 				var gap := (0.0044 + open * 0.029) * k
+				if studio:
+					gap *= .65
 				match i:
 					0:
 						y -= lower * k + gap
@@ -193,14 +210,14 @@ func mouth(r: Rig2D) -> ArrayMesh:
 					1:
 						y -= lower * k * 0.48 + gap
 						x += 0.017 * k
-						ink = lip.lightened(0.138+0.129*gloss)
+						ink = lip.lightened((.096 if studio else .138)+.129*gloss)
 					2:
 						y -= gap + 0.005 * k
 						x += 0.011 * k
 					3,4:
 						y += (-gap if i == 3 else gap * 0.29)
 						x += 0.008 * k
-						ink = Color("#230F18")
+						ink = Color("#230F18").lerp(lip,.293 if studio else 0.)
 					5,6:
 						y += gap * (0.34 if i == 5 else 0.47)
 						x += 0.009 * k
@@ -312,6 +329,76 @@ func tail(r: Rig2D) -> ArrayMesh:
 			path[6]+lane*width*0.92+curl,path[7]+lane*width*0.57+curl*0.5,
 			path[8]+lane*width*0.41+Vector3.DOWN*0.056*sin(a*2.0)],
 			[k*0.27,k*0.96,k,k*0.71,k*0.072],[hair.lightened(0.022*(1+sin(a)))],5)
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,_surface())
+	return mesh
+
+
+## A nuca segue a curvatura do crânio. O cabelo solto afina em mechas,
+## com variação de comprimento e de brilho determinada pelo próprio corte.
+func nape(r: Rig2D) -> ArrayMesh:
+	var hs := r.hair_shape
+	var length := clampf(float(hs.get("back",0.2)),0.2,1.0)
+	var width := clampf(float(hs.get("side",0.08)),0.02,0.21)
+	var curls := bool(hs.get("curly",false))
+	var braid := bool(hs.get("strands",false))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(r.face.get("hair_seed",0))
+	var count := 13 if braid else 17
+	for i in count:
+		var u := 2.0 * i / (count-1) - 1.0
+		var a := u * (0.99 + width * 1.77)
+		var depth := Vector3(-cos(a),0.0,sin(a))
+		var across := Vector3(sin(a),0.0,cos(a))
+		var fringe := rng.randf_range(0.87,1.07) * (1.0 - 0.22 * u*u)
+		var bottom := (0.195 + length * 0.79) * fringe
+		var wave := rng.randf_range(-PI, PI)
+		var path := PackedVector3Array()
+		var sizes := []
+		var tints := []
+		var tint := r.hair.darkened(rng.randf_range(0.0,0.19))
+		var radius := 0.042 if braid else 0.055
+		for j in 9:
+			var v := j / 8.0
+			var y := lerpf(0.185, -bottom,v)
+			var d := 0.39 + width*0.56 + 0.033*sin(v*PI)
+			d -= 0.081 * u*u + 0.108 * (1.0-smoothstep(0.0,0.32,v))
+			d -= 0.056 * smoothstep(0.54,1.0,v)
+			var ripple := sin(wave + v * (14.6 if curls else 4.6))
+			var p := Vector3(-0.051, y, 0) + depth * (d + ripple * (0.026 if curls else 0.007))
+			p += across * (0.022 * v * cos(wave+v*6.7) + 0.018 * v * u)
+			path.append(p)
+			var tip := 1.0 - smoothstep(0.78 if braid else 0.55,1.0,v) * 0.92
+			sizes.append(Vector2(radius, radius*1.16) * (tip*(1.0 + ripple*0.1)))
+			tints.append(tint.lightened(0.021*(ripple+1.0)).darkened(v*0.16))
+		_tube(path,sizes,tints,5)
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,_surface())
+	return mesh
+
+
+## Coque preso pelo lado inferior. As faixas dão a volta na massa
+## e voltam para o centro do elástico sem um polo visível no topo.
+func knot(r: Rig2D) -> ArrayMesh:
+	var curly := bool(r.hair_shape.get("curly",false))
+	var woven := String(r._hair_style.get("knot",""))=="woven"
+	var n := 48
+	var groups := 13 if curly else (9 if woven else 7)
+	var seed_ := float(int(r.face.get("hair_seed",5))%31)*0.611
+	for j in 15:
+		var v := float(j)/14.0
+		var arc := v*PI
+		for i in n+1:
+			var a := TAU*float(i%n)/n
+			var spiral := (a+v*1.34+0.094*sin(a*3.0+seed_))*groups
+			var pinch := 0.5+0.5*sin(spiral)
+			var fold := sin(arc)*(0.94+(0.093 if curly else 0.061)*sin(spiral))
+			var wool := 0.049*sin(2.77*arc+11.0*a+seed_) if curly else 0.016*sin(spiral*2.0)
+			var radius := maxf(0.001,fold+sin(arc)*wool)
+			var level := -0.84*cos(arc)-smoothstep(0.81,1.0,v)*0.26+0.054*fold*cos(spiral)
+			var point := Vector3(cos(a)*radius,level,sin(a)*radius*0.94)
+			var tone := r.hair.darkened(0.28*(1.0-pinch)).lightened(0.042*pinch*v)
+			_grid_vertex(point,tone,n+1,j,i)
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,_surface())
 	return mesh

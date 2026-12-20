@@ -212,6 +212,7 @@ static func prepare(w: GameWorld, div: String, level: int, age: int, beginner: b
 	box.set_meta(&"used_names", used)
 	box.set_meta(&"div_last", {div: surnames})
 	box.set_meta(&"nick_used", nicknames)
+	preload("res://scripts/generation/portrait_cast.gd").preview(w,box)
 	var f := FighterGenerator.make(box, div, level, age, beginner, country, base)
 	f.team_id = -1
 	f.contract.clear()
@@ -233,7 +234,7 @@ static func insert(w: GameWorld, box: GameWorld, id: int) -> String:
 			return "Já há um atleta com esse nome. Ajuste a ficha."
 	w.new_id()
 	w.fighters[f.id] = f
-	for k: String in ["used_names", "div_last", "nick_used", "visual_index"]:
+	for k: String in ["used_names", "div_last", "nick_used", "visual_index", "portrait_cast"]:
 		if w.has_meta(k):
 			w.remove_meta(k)
 	box.remove_meta(&"origin")

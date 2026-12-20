@@ -8,6 +8,7 @@ extends SceneTree
 ##   --eth=1                 etnia para --looks; --age=28; --fem (só mulheres)
 ##   --cols=4 --cell=400     colunas e lado de cada retrato na imagem; --logical=220
 ##   --seed=N                sorteio; --light (fundo claro dos menus, em vez do escuro)
+##   --studio                pose e enquadramento da ficha desenhada do atleta
 ##   --raw                   sem a revelação de foto
 
 var _out := "/tmp/retratos_hd.png"
@@ -25,6 +26,7 @@ func _initialize() -> void:
 	var seed := 4000
 	var light := false
 	var raw := false
+	var studio := "--studio" in OS.get_cmdline_user_args()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			_out = a.substr(6)
@@ -93,7 +95,12 @@ func _initialize() -> void:
 		v.size = Vector2(logical, logical)
 		v.scale = Vector2.ONE * (float(cell) / logical)
 		v.position = pos
-		v.set_face(int(it[0]), int(it[1]), int(it[2]), it[3])
+		var features: Dictionary = it[3].duplicate()
+		if studio:
+			v.athlete_portrait = true
+			features.studio_pose = true
+			features.fem = int(fem)
+		v.set_face(int(it[0]), int(it[1]), int(it[2]), features)
 		root.add_child(v)
 		labels.append([pos, String(it[4])])
 	if not raw:
@@ -105,7 +112,10 @@ func _initialize() -> void:
 		l.size = Vector2(cell, lh)
 		l.add_theme_font_size_override("font_size", 12 if looks.is_empty() else 14)
 		l.add_theme_color_override("font_color", Color("#222222") if light else Color("#E8E8E8"))
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.clip_text = true
+		if studio and looks.is_empty():
+			l.text = String(it[1]).get_slice(" · ", 0)
 		root.add_child(l)
 	for i in 3:
 		await process_frame

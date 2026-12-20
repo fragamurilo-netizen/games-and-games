@@ -87,9 +87,16 @@ func _bench(level: int) -> void:
 	v.set_process(false)
 	var build_us := Time.get_ticks_usec() - clock
 	var fans := 0
+	var sections := 0
 	for node in v._venue.get_children():
-		if node is MultiMeshInstance3D and node.multimesh.mesh is CapsuleMesh:
-			fans += node.multimesh.instance_count
+		# Duas malhas por assento, com os mesmos dados de reação.
+		if node is MultiMeshInstance3D and node.material_override == v._fans:
+			var count: int = node.multimesh.instance_count
+			check(node.multimesh.use_custom_data and node.multimesh.mesh is ArrayMesh, "malha articulada da torcida")
+			check(sections == 0 or count == fans, "assentos com cabeça e tronco")
+			fans = count
+			sections += 1
+	check(sections == 2, "duas camadas da torcida")
 	check(fans > 400, "público")
 	check(v._vp.msaa_3d == Quality.MSAA[level], "MSAA")
 	var shadows := 0

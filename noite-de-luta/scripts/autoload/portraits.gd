@@ -15,7 +15,7 @@ extends Node
 ## resolução) ou o desenho da versão anterior, e trocava pelo certo quando ficava pronto.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 81
+const VERSION := 85
 const Studio := preload("res://scripts/generation/studio_portrait.gd")
 ## No Android os arquivos ficam na pasta de cache do sistema, fora do `user://`: o backup do
 ## Android leva o `user://` inteiro e desiste se passar de 25 MB (e os retratos passam). O sistema
@@ -164,6 +164,9 @@ static func spec_of(w: GameWorld, f: Fighter, preview_style := "") -> Dictionary
 		# A pose entra na chave do cache sem alterar o visual salvo do atleta.
 		spec.look = spec.look.duplicate()
 		spec.look["studio_pose"] = true
+		# A mesma precisão do campo visual no save, inclusive nos 93 kg.
+		if spec.look.has("wt"):
+			spec.look.wt = snappedf(float(spec.look.wt), 0.001)
 		if drawing:
 			spec.look["fem"] = int(f.is_female())
 		elif Studio.eligible(f, spec.look, real):
@@ -205,7 +208,15 @@ static func key_v(spec: Dictionary, bucket: int, ver: int) -> int:
 		String(spec.get("photo", ""))])
 	if ver >= 79 and spec.get("procedural", false):
 		base = hash([base, "estudio"])
-	return hash([base, spec.recovery]) if ver >= 58 and spec.has("recovery") else base
+	if ver >= 58 and spec.has("recovery"):
+		base = hash([base, spec.recovery])
+	# A mesma chave serve ao disco e à fila de renderização. Guardar os
+	# 24 bits do molde acima do hash evita trocar duas pessoas de molde
+	# distinto mesmo se os resumos de 32 bits coincidirem.
+	if ver >= 85:
+		var cast := int(spec.get("look",{}).get("studio_cast",0))
+		base |= (cast & 0xffffff) << 32
+	return base
 
 
 ## A textura, se já estiver na memória.

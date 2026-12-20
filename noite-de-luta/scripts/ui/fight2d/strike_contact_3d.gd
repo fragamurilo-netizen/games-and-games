@@ -31,6 +31,12 @@ static func _point(m: Motion, surface: Dictionary, shoulder: Vector3, tip: Vecto
 		var normal := shield.direction_to(shoulder)
 		var pad := 0.256 if m.zone=="head" else 0.217
 		return shield + normal*pad*u
+	if m.technique == "jab_ombro":
+		var deltoid: Vector3 = surface.shoulder
+		return deltoid + deltoid.direction_to(shoulder)*0.284*u
+	if m.technique == "jab_peito":
+		var chest: Vector3 = surface.chest
+		return chest + chest.direction_to(shoulder)*0.523*u
 	var high := m.zone == "head"
 	var center: Vector3 = surface.head if high else surface.body
 	var outward := center.direction_to(shoulder)
@@ -47,7 +53,7 @@ static func _point(m: Motion, surface: Dictionary, shoulder: Vector3, tip: Vecto
 	return center + outward.normalized() * u * radius
 
 
-## O comprido do antebraço inclui provisoriamente o acolchoamento
+## O comprimento do antebraço inclui provisoriamente o acolchoamento
 ## comprimido. Depois da solução o punho recua exatamente essa parcela.
 static func punch(r: Rig2D, pair: Dictionary, side: String, chain: Array) -> void:
 	var m: Motion = pair.motion

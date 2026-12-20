@@ -154,8 +154,31 @@ static func training_build(f: Fighter, week: int) -> void:
 		roundi(clampf(kicks, -1.0, 1.0) * training * 100.0),
 		roundi(frame * 100.0)
 	]
+	if f.vida.get("rep",{}).get("treino",false):
+		_structure(f,row,relative_height,training,grappling,punches,kicks)
 	# A referência do amador não anda com o calendário nem com as edições de aparência.
 	f.vida["circuito"] = week
+
+
+## Cada dimensão representa um conjunto de articulações ou a distribuição
+## de volume ao longo de uma cadeia. A semente local não afeta o próximo
+## atleta. As quatro primeiras posições continuam legíveis em fichas 3.48.
+static func _structure(f: Fighter, row: Array, height: float, practice: float, grip: float, hands: float, kicks: float) -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = hash([f.face_seed,"estrutura corporal"])
+	# Parte da envergadura que não se explica pela estatura. O comprimento
+	# total só é resolvido depois por AthleteAnatomy.measure.
+	var expected := float(row[2])+float(row[3])*float(row[4])*height
+	var extra := (float(f.reach_cm)-expected)/maxf(3.0,float(row[3]))
+	var density := (float(f.look.get("ms",0.55))-0.55)*1.8
+	var breadth := random.randfn(0.0,0.42) + 0.28*density - 0.13*height
+	var leverage := random.randfn(0.0,0.32) + 0.42*extra
+	var trunk := random.randfn(0.0,0.48) - 0.11*height
+	var balance := random.randfn(0.0,0.35) + practice*(0.32*hands+0.14*grip-0.34*kicks)
+	var taper := random.randfn(0.0,0.45) + 0.18*practice*grip
+	var insertion := random.randfn(0.0,0.54)
+	for axis: float in [breadth,leverage,trunk,balance,taper,insertion]:
+		f.look.treino.append(roundi(clampf(axis,-1.0,1.0)*100.0))
 
 
 ## Um único marco, antes da estreia. O cartel vem da ficha e a escola vem da

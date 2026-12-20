@@ -844,7 +844,9 @@ static func studio_basis(pv: PortraitView) -> Basis:
 	return Basis(Vector3.UP, -pv._turn) * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, -pv._roll)
 
 
-static func studio_key(soft: float, frontal := false) -> Vector3:
+static func studio_key(soft: float, frontal := false, drawing := false) -> Vector3:
+	if drawing:
+		return Vector3(-0.386, -0.548, 0.744).lerp(Vector3(-0.294, -0.416, 0.89), soft).normalized()
 	if frontal:
 		# Pose de estúdio das fotos oficiais (3.35.0): painel grande quase de frente, pouco acima
 		# da lente e só um pouco à esquerda. A sombra do nariz cai curta embaixo dele, os dois
@@ -914,7 +916,8 @@ func _run() -> void:
 	# do reflexo nos olhos, nas maçãs, na implantação e nos ombros.
 	var studio := studio_basis(pv)
 	var camera := studio * Vector3.BACK
-	var L := studio * studio_key(_soft, bool(pv.look.get("studio_pose", false)))
+	var drawn := pv._drawn_card
+	var L := studio * studio_key(_soft, bool(pv.look.get("studio_pose", false)), drawn)
 	# Rebatedor amplo em frente e abaixo dos olhos. Usa o tom de pele
 	# para preservar contraste na sombra sem estourar os tons claros.
 	var fill_k := 1.0 - smoothstep(0.204, 0.624, pigment)
@@ -939,6 +942,10 @@ func _run() -> void:
 	if _portrait:
 		panel_width *= 0.71
 		sheen *= 1.55
+	if drawn:
+		# Uma fonte maior preserva o volume mesmo onde a pele é oleosa.
+		panel_width *= 1.39
+		sheen *= 0.69
 	var shine_k := 1.0 - 0.22 * clampf(float(pv._f.get("aging", 0.0)), 0.0, 1.0)
 	var dir := Vector2(L.x, L.y).normalized()
 	# A sombra projetada usa uma luz mais alta que a do volume: com a do volume, o nariz (mais alto
@@ -1046,6 +1053,14 @@ func _run() -> void:
 			var socket := _g2(absf(p.x) - _X, y - lid_y + 0.027, _ew * 1.52, 0.118)
 			var columella := _g2(p.x - _ND - 0.042, y - _N - 0.031, _NW * 1.13, 0.064)
 			lum *= 1.0 - (0.161 + 0.094 * _hood) * socket - 0.11 * columella
+			if drawn:
+				var malar_y := _malar.y + _cheek_drop - 0.046 * _malar_lift[0 if p.x < 0.0 else 1]
+				var dx := absf(p.x) - _malar.x
+				var arch := _g2(dx, y - malar_y + 0.24 * dx, 0.293, 0.105)
+				var hollow := _g2(dx - 0.06, y - malar_y - 0.224 + 0.32 * dx, 0.225, 0.169)
+				lum += front * (arch * (0.041 + 0.034 * _arch) * (0.3 + direct) - hollow * (0.163 - 0.067 * _buccal))
+				lum -= 0.088 * socket * (0.51 + 0.68 * _hood + 0.43 * _brow_tension)
+				lum += 0.215 * edge_lit + 0.022 * returned
 			val[id] = lum * 0.923 * key_scale + fill * (1.0 - 0.58 * direct) - BASE + 0.301 * edge_lit
 			if _in[id] == 1:
 				var oil := _oil(p.x, p.y / _a)
@@ -1069,6 +1084,8 @@ func _run() -> void:
 				var glow := (0.121 + 0.311 * wet) * _reflection(panel, width2) + (0.174 + 0.53 * fresnel) * _reflection(panel, 0.04)
 				spc[id] += rim * glow * (0.64 + 0.78 * pore)
 				spc[id] += 0.422 * edge_lit * (0.788 + 0.396 * pore)
+				if drawn:
+					spc[id] *= 0.952 - 0.41 * smoothstep(0.18, 0.66, -y)
 				spc[id] /= 1.0 + 0.45 * spc[id]
 				val[id] += (0.044 * (grain_k - 0.5) + 0.061 * (pore - 0.5)) * front
 	# Espalhamento sob a pele: mistura entre pontos próximos da luz difusa,

@@ -210,7 +210,7 @@ func build(parent: Node3D, budget: int) -> Array[Transform3D]:
 ## Perfis baratos para o público. A gola, os ombros, a mandíbula e a linha do
 ## cabelo ficam na mesma malha em todas as fileiras. A cor varia por assento.
 func spectator(head: bool, detailed: bool) -> ArrayMesh:
-	var rings := [[-0.78,0.40,0.31,0.46],[0.10,0.50,0.31,0.73],[0.46,0.61,0.32,0.94],
+	var rings := [[-1.34,0.40,0.31,0.46],[0.10,0.50,0.31,0.73],[0.46,0.61,0.32,0.94],
 		[0.56,0.48,0.30,1.0],[0.68,0.19,0.17,0.98],[0.77,0.15,0.14,0.76]]
 	if head:
 		rings = [[-0.31,0.12,0.20,0.43],[-0.13,0.25,0.26,0.80],[0.15,0.27,0.29,1.0],
@@ -224,6 +224,7 @@ func spectator(head: bool, detailed: bool) -> ArrayMesh:
 			var a := TAU*i/sides
 			# A plateia olha para o centro da área de luta (eixo local -Z).
 			var k := float(item[3]) * (0.78 - 0.19 * cos(a))
+			builder.set_uv(Vector2(0.0, 1.0 if head and detailed else 0.0))
 			builder.set_color(Color(k, k, k))
 			var face := -0.06 if head and j < 3 else 0.0
 			builder.add_vertex(Vector3(sin(a)*item[1], item[0], cos(a)*item[2]+face))
@@ -232,4 +233,40 @@ func spectator(head: bool, detailed: bool) -> ArrayMesh:
 				var next := (j - 1)*sides+(i+1)%sides
 				for v: int in [index,next,index+sides,next,next+sides,index+sides]:
 					builder.add_index(v)
+	if head and detailed:
+		_arms(builder, rings.size() * sides)
 	return builder.commit()
+
+
+## Duas mangas, antebraços e punhos. O shader move anéis pelo comprimento
+## do membro sem precisar atualizar transformações de centenas de pessoas.
+static func _arms(builder: SurfaceTool, first: int) -> void:
+	const SIDES := 4
+	for side in 2:
+		for j in 5:
+			var radius: float = [0.138, 0.122, 0.102, 0.084, 0.118][j]
+			var tint: float = [0.24, 0.27, 0.64, 0.85, 1.0][j]
+			for i in SIDES:
+				var a := TAU * i / SIDES
+				var p := Vector3(cos(a), 0.0, sin(a))
+				builder.set_uv(Vector2(0.5 + 0.5 * side, j * 0.25))
+				builder.set_color(Color(tint, tint, tint))
+				builder.add_vertex(p * radius)
+				if j > 0:
+					var base := first + (side * 5 + j - 1) * SIDES
+					var k := base + i
+					var next := base + (i+1)%SIDES
+					for v: int in [k,next,k+SIDES,next,next+SIDES,k+SIDES]:
+						builder.add_index(v)
+		var cap := first + (side * 5 + 4) * SIDES
+		for i: int in [0,1,2,0,2,3]:
+			builder.add_index(cap + i)
+
+	# Tela na mão direita. Apenas parte da plateia fotografa a luta.
+	var phone := first + 10 * SIDES
+	builder.set_uv(Vector2(1.5, 1.0))
+	for corner in [Vector3(-0.082,0.02,-0.09),Vector3(0.082,0.02,-0.09),
+			Vector3(0.082,0.27,-0.09),Vector3(-0.082,0.27,-0.09)]:
+		builder.add_vertex(corner)
+	for i: int in [0,1,2,0,2,3]:
+		builder.add_index(phone + i)

@@ -5,6 +5,13 @@ const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
 const FRACTION := 0.84
 
 
+static func _uses_shin(key: String) -> bool:
+	# Esses golpes têm alvos próprios na sola, calcanhar ou peito
+	# do pé, e os de panturrilha já saem do palco na altura correta.
+	return not FightStage2D._straight_kick(key) and not key.begins_with("chute_lateral") \
+		and not key.begins_with("chute_panturrilha") and key not in ["chute_chicote","chute_machado","chute_voador"]
+
+
 ## Ajusta a rotação da coxa sobre o quadril para que a patela encontre
 ## a superfície. Interseção de duas esferas no plano do golpe.
 static func _knee(origin: Vector3, bend: Vector3, center: Vector3, radius: float, length: float) -> Vector3:
@@ -87,7 +94,7 @@ static func _adjust(r: Rig2D, u: float, foe_u: float, hip: Vector3, leg: Array, 
 
 static func spatial(r: Rig2D, pair: Dictionary, side: String, hip: Vector3, leg: Array) -> void:
 	var motion: Motion = pair.motion
-	if motion.part not in ["k","l"] or side != motion.strike_side or motion.straight_kick or r.boxing:
+	if motion.part not in ["k","l"] or side != motion.strike_side or not _uses_shin(motion.technique) or r.boxing:
 		return
 	var surface: Dictionary = pair.aim
 	if not surface.has("knee"):
@@ -102,7 +109,7 @@ static func _flat(p: Vector2) -> Vector3:
 
 static func planar(r: Rig2D, enemy: Rig2D, j: Dictionary, foe: Dictionary, cue: Dictionary, weight: float) -> void:
 	var key := String(cue.k)
-	if key.begins_with("chute_frontal") or key.begins_with("chute_lateral") or key == "chute_obliquo":
+	if not _uses_shin(key):
 		return
 	var lead := enemy.lead()
 	var other := lead+"l"

@@ -53,10 +53,7 @@ func _init() -> void:
 		_switch.add_theme_color_override("font_color" if state == "normal" else "font_" + state + "_color", UIColors.ON_INK)
 		_switch.add_theme_color_override("icon_normal_color" if state == "normal" else "icon_" + state + "_color", UIColors.ON_INK)
 	add_child(_switch)
-	var poses := StudioPose.shortcut(func(): StudioPose.open(_world, _fighter, StudioPose.HALF, true))
-	poses.z_index = 1
-	add_child(poses)
-	poses.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 8)
+	StudioPose.mount(self, func(): StudioPose.open(_world, _fighter, StudioPose.HALF, true))
 	resized.connect(_arrange)
 
 

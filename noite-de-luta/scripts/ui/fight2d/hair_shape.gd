@@ -450,6 +450,15 @@ static func beard(i: int) -> int:
 		return BD_NONE
 	if _bcache.has(i):
 		return _bcache[i]
+	var result := beard_profile(i)
+	_bcache[i] = result
+	return result
+
+
+## Versão sem escrita no cache, também usada pela fila de retratos em threads.
+static func beard_profile(i: int) -> int:
+	if i <= 0 or i >= FaceGen.BEARD_PARTS.size():
+		return BD_NONE
 	var p: Dictionary = FaceGen.BEARD_PARTS[i]
 	var k := BD_SHORT
 	if p.has("kind"):
@@ -462,5 +471,4 @@ static func beard(i: int) -> int:
 		k = BD_LONG
 	elif float(p.ln) >= 0.1:
 		k = BD_MEDIUM
-	_bcache[i] = k
 	return k

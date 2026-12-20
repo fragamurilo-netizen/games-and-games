@@ -19,6 +19,9 @@ func _run() -> void:
 		assert(Mod.path_for("res://data/world/nations.json") == "res://data/world/nations.json")
 		assert(RealWorld.count() > 600)
 		assert(DataDB._load("res://data/world/academias_reais.json").teams.size() > 500)
+		var kits := "res://data/world/indumentaria_ufc.json"
+		assert(Mod.path_for(kits) == Mod.folder() + kits.get_file())
+		assert(DataDB._load(kits).atletas.size() >= 685)
 		assert(Mod.select(false) == OK)
 		assert(not Mod.selected())
 		print("Reabertura do pacote OK")

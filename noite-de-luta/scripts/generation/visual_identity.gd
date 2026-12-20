@@ -124,6 +124,33 @@ static func _training(g: Dictionary, look: Dictionary) -> void:
 		"quads": 0.25 * kicks + 0.18 * muscle, "hamstrings": 0.16 * kicks + 0.17 * muscle,
 		"cuts": 0.2 * muscle - 0.37 * fat, "veins": 0.14 * muscle - 0.29 * fat,
 	}
+	# Ombros e punhos partilham a ossatura. Ganhos no tronco e nas
+	# pernas se compensam, sem somar massa a todas as regiões de uma vez.
+	if t.size() >= 10:
+		var breadth := float(t[4])*0.01
+		var leverage := float(t[5])*0.01
+		var trunk := float(t[6])*0.01
+		var upper := float(t[7])*0.01
+		var taper := float(t[8])*0.01
+		var insertion := float(t[9])*0.01
+		shape.merge({
+			"shoulders": 0.39*breadth+0.22*leverage+0.31*taper,
+			"hips": 0.32*breadth-0.22*taper-0.13*upper,
+			"ribs": 0.33*breadth+0.14*taper, "wrists":0.54*breadth-0.11*leverage,
+			"ankles": 0.47*breadth-0.15*upper, "torso":0.52*trunk,
+			"arms": -0.38*leverage, "legs":0.27*trunk+0.15*insertion,
+			"waist_height": -0.36*trunk, "bicep_peak":0.49*insertion,
+			"calf_height":0.45*insertion-0.08*trunk,
+			"pecs":0.24*upper+0.12*breadth+0.11*hands,
+		})
+		shape.upper += 0.29*upper
+		shape.lower -= 0.29*upper
+		shape.waist += 0.16*breadth-0.26*taper
+		shape.lats += 0.24*taper
+		shape.forearms += 0.19*breadth
+		shape.delts += 0.22*upper
+		shape.quads -= 0.18*upper
+		shape.calves -= 0.14*upper+0.16*insertion
 	for axis: String in shape:
 		if not look.has("an_" + axis):
 			g[axis] = clampf(float(g[axis]) * 0.84 + float(shape[axis]), -1.0, 1.0)

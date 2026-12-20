@@ -52,6 +52,8 @@ static var pending := 0
 static var _tasks: Array[int] = []
 
 var _f: Dictionary = {}
+# Modelos vindos de uma captura mantêm escala, pose e malha próprias.
+var _generated := false
 var _head: PortraitView = null
 var _hair_back: PortraitView = null
 ## A cabeça cujas camadas já estão no cache de comandos (rosto, visual e tamanho).
@@ -192,6 +194,7 @@ func set_fighter(w: GameWorld, f: Fighter) -> void:
 	eth = int(model.get("base_visual", f.eth))
 	age = w.age_of(f)
 	look = model
+	_generated = not bool(f.vida.get("real", false))
 	height_cm = f.height_cm
 	reach_cm = f.reach_cm
 	_lead = -1.0 if f.southpaw else 1.0
@@ -226,6 +229,10 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
 		queue_redraw()
+
+
+func _weigh_in() -> bool:
+	return _generated and not PortraitView.calibrated_look(look)
 
 
 func _draw() -> void:
@@ -266,13 +273,18 @@ func _draw() -> void:
 	var top := feet - fig_h
 	var cx := size.x * 0.5
 	var head_h := U * AthleteAnatomy.cranial_scale(f)
+	# O crânio do perfil é projetado em perspectiva. De frente, manter
+	# a linha do topo e devolver à cervical a altura da projeção.
+	var weigh := _weigh_in()
+	var lift := head_h * (0.059 if fem else 0.077) if weigh else 0.0
+	head_h -= lift
 	var fh_px := head_h / (2.02 + float(f.get("chin_len",0.0)))
 	var asp := PortraitView.face_aspect(f)
 	var s := fh_px / (float(f["fh"]) * PortraitView.HEAD_SCALE * float(f.get("head_k", 1.0)) * asp.y)
 	var fw_px := float(f["fw"]) * s * PortraitView.HEAD_SCALE * PortraitView.HEAD_W * float(f.get("head_k", 1.0)) * asp.x
 	# A base do crânio fica à mesma distância do osso da clavícula.
 	# Reserva espaço no topo para cabelos altos e para o coque.
-	var chin := top + U * 1.008
+	var chin := top + U * 1.008 - lift
 	var hc := Vector2(cx, chin - head_h + fh_px * 1.02)
 	# A largura da nuca fica contida sob a mandíbula, inclusive em pesos altos.
 	var nw := clampf(U * float(volumes.neck) * (0.846 - 0.066 * _contour.soft), fw_px * 0.526, fw_px * 0.736)
@@ -281,10 +293,17 @@ func _draw() -> void:
 	# O perímetro do braço cresce mais que o punho. A mudança de
 	# composição preserva os centros articulares e a envergadura.
 	arm_w *= clampf(0.985 + 0.102 * (mus - 0.5) + 0.026 * _contour.bulk, 0.92, 1.062)
+	if weigh:
+		# A nuca mantém a massa do trapézio ao reduzir o crânio. O
+		# deltoide conserva o centro articular escolhido no esqueleto.
+		nw = minf(nw * (1.062 + 0.044 * trap), fw_px * 0.787)
+		arm_w *= 1.0 + (0.037 if fem else 0.082) * mus
 	var sw := U*float(skeleton.socket_span)*0.5+arm_w*0.16
 	# Sem a guarda o ombro desce. O peso do braço traciona a clavícula
 	# para baixo e o trapézio mais alto preenche parte da inclinação.
 	var shoulder_y := float(skeleton.shoulder_y) + 0.124 - 0.034 * trap
+	if weigh:
+		shoulder_y += 0.04 - 0.019 * trap
 	var ys := top + U * (shoulder_y - 0.34)
 	var y_chest := top + U * (float(skeleton.chest) + 0.054)
 	var y_waist := top+U*float(skeleton.waist)
@@ -298,6 +317,8 @@ func _draw() -> void:
 	# A medida torácica inclui os dorsais. Na projeção frontal a caixa
 	# recua levemente antes da axila. O ombro mantém a envergadura real.
 	var thorax := U * float(volumes.chest) * (0.921 if fem else 0.944)
+	if weigh:
+		thorax *= 1.0 + 0.046 * mus
 	var chest_w := clampf(thorax, socket * 0.717, socket + arm_w * 0.196)
 	var waist_w := minf(U * float(volumes.waist), chest_w * (1.01 + bf * 0.24))
 	# A crista ilíaca é óssea. O resto da largura do quadril vem do
@@ -411,7 +432,10 @@ func _draw() -> void:
 	# trapézio grande (`trap`) sobe e enche a rampa.
 	var acr := socket - arm_w * 0.29
 	var insertion := ys + U * (0.217 + float(anatomy.slope) - 0.014 * mus)
-	var root_y := minf(insertion - U * 0.12, chin + U * ((0.085 if fem else 0.06) - 0.041 * trap))
+	var neck_length := (0.085 if fem else 0.06) - 0.041 * trap
+	if weigh:
+		neck_length += float(skeleton.neck) * 0.286
+	var root_y := minf(insertion - U * 0.12, chin + U * neck_length)
 	var ramp := (0.61 if fem else 0.53) - 0.099 * trap
 	var rows := [
 		[chin - U * 0.25, nw * 0.963],
@@ -502,7 +526,7 @@ func _draw() -> void:
 	_soft(Vector2(cx + nw * 0.09, chin + U * 0.047), nw * 1.18, U * 0.165, Color(_skin.darkened(0.64), 0.62))
 	# Cabeça. Montar as camadas custa caro (dezenas de milissegundos): fora do editor, isso roda
 	# em outra thread e, até ficar pronto, aparece uma cabeça lisa no tom da pele.
-	var hk := hash([face_seed, eth, age, look, snappedf(s, 0.01)])
+	var hk := hash([face_seed, eth, age, look, weigh, snappedf(s, 0.01)])
 	if not live and _heads_for != hk:
 		# Enquanto a cabeça nova não chega fica a anterior (um ajuste no editor não pisca); na
 		# primeira vez, uma cabeça lisa.
@@ -523,8 +547,9 @@ func _draw() -> void:
 			else:
 				_head = pv
 	for pv: PortraitView in [_hair_back, _head]:
+		pv.athlete_portrait = weigh
 		pv.size = Vector2(s, s)
-		pv.position = hc - Vector2(s * 0.5, s * 0.4)
+		pv.position = hc - Vector2(s * 0.5, s * (0.415 if weigh else 0.4))
 		if pv.face_seed != face_seed or pv.eth != eth or pv.age != age or pv.look != look:
 			pv.set_face(face_seed, eth, age, look)
 		pv.queue_redraw()
@@ -560,6 +585,7 @@ func _warm(hk: int, s: float) -> void:
 	var pvs: Array = []
 	for back: bool in [true, false]:
 		var pv := _head_view(back)
+		pv.athlete_portrait = _weigh_in()
 		pv.size = Vector2(s, s)
 		pv.set_face(face_seed, eth, age, look.duplicate(true))
 		pvs.append(pv)

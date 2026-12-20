@@ -509,6 +509,9 @@ func _initialize() -> void:
 	if not venue.is_empty():
 		var site := st.bout_info.duplicate()
 		site["venue"] = venue
+		var city = Promotions.UFC_VENUES.find_key(venue)
+		if city != null:
+			site["city"] = city
 		st.bout_info = site
 		print("Arena ", st.building.key)
 	if which == "cerimonia" and dec in [0, 1]:

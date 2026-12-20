@@ -45,6 +45,17 @@ static func phase(r: Rig2D, i: int, cue: Dictionary, clock: float) -> float:
 static func read(r: Rig2D, foe: Rig2D, cue: Dictionary, i: int, cycle: float) -> Vector4:
 	var gap := absf(foe.px-r.px)/maxf(0.56,0.5*(r.height_k+foe.height_k))
 	var pressure := 1.0-smoothstep(3.31,5.92,gap)
+	if cue.has("read_a"):
+		var guard: Vector4 = cue.read_a if i == 0 else cue.read_b
+		# Quem gira na lona pode estar perto no enquadramento e ainda
+		# longe no espaço. Braços longos exigem mais folga para medir.
+		var depth := float(foe.pose.get("orbit",0.0)) - float(r.pose.get("orbit",0.0))
+		var span := maxf(0.56,0.5*(r.height_k*r.reach_k+foe.height_k*foe.reach_k))
+		var real_gap := Vector2(foe.px-r.px,depth).length()/span
+		pressure = 1.0-smoothstep(3.92,6.26,real_gap)
+		# Com o rival entrando, não estender a mão de medição através
+		# da guarda dele, nem após uma pancada recente na cabeça.
+		pressure = maxf(pressure, maxf(guard.x*0.87, guard.y))
 	var advancing := 0.0
 	if cue.get("type") == "golpe" and i != cue.get("side"):
 		var at := float(cue.at)

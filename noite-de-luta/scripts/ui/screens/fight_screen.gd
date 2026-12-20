@@ -1578,7 +1578,8 @@ static func _holder(w: GameWorld, bout: Bout) -> int:
 ## No palco, o árbitro levanta o braço do vencedor; quem sai com o cinturão leva ele na cintura e
 ## o locutor diz se é o novo campeão ou se o campeão continua.
 func _announce(w: GameWorld, wid: int) -> void:
-	if _stage == null or wid < 0:
+	var drawn := wid < 0 and String(_b.result.get("method","")) == "EMP"
+	if _stage == null or (wid < 0 and not drawn):
 		return
 	var f := w.fighter(wid)
 	var belt := false
@@ -1605,7 +1606,11 @@ func _announce(w: GameWorld, wid: int) -> void:
 	if not String(_b.result.get("method", "")) in ["DEC", "EMP"]:
 		when = "%s %d · %s" % [I18n.t("ROUND"), int(_b.result.get("round", 1)), Fmt.elapsed(float(_b.result.get("time", 0.0)))]
 	if _stage != null:
-		_stage.result_info = {"side": 0 if wid == _b.a else 1, "name": f.display_name() if f != null else "", "method": how.substr(0, 1).to_upper() + how.substr(1),
+		var side := -1 if drawn else (0 if wid == _b.a else 1)
+		var headline := f.display_name() if f != null else ""
+		if drawn:
+			headline = "%s  ×  %s" % [w.fighter(_b.a).short_name(), w.fighter(_b.b).short_name()]
+		_stage.result_info = {"side": side, "name": headline, "method": how.substr(0, 1).to_upper() + how.substr(1),
 			"when": when, "caption": caption, "cards": cards, "round": int(_b.result.get("round", 1)), "secs": float(_b.result.get("time", 0.0)), "rounds": _b.rounds}
 		_stage.announce(belt, caption)
 

@@ -129,3 +129,60 @@ static func compose(face: Dictionary, base: Array) -> Array:
 			continue
 		out.append(piece(zone, -1.0 if key.ends_with("_r") else 1.0, spec, seed_value, age))
 	return out
+
+
+## Conjuntos de motivos compatíveis. A peça longa usa a curvatura
+## do braço, a larga acompanha a clavícula. Os vetores guardam, na
+## ordem, os motivos focais, as faixas, as escritas e o tom de acento.
+const COLLECTIONS := [
+	[["koi","lotus","crane","botan","sakura"], ["waves","scales","tide"], ["moons","mountain"], 2],
+	[["panther","fern","peony","sunflower","ginkgo","palm"], ["bamboo","plume","fern"], ["leaves","pine"], 3],
+	[["eclipse","crescent","iris","mandala","moth"], ["geo","honeycomb"], ["moons","orbit","sunburst"], 6],
+	[["skull","swallow","rose","clock","dagger","heart"], ["barbed","rose"], ["script","blackletter"], 2],
+	[["raven","tiger","snake","lion","wolf","owl"], ["scales","tribal"], ["eagle","wings","roman"], 7],
+	[["anchor","lighthouse","compass","orca","kraken","nautilus"], ["waves","tide"], ["sierra","script"], 5],
+	[["prism","scarab","sun","hourglass","snake","cross"], ["meander","geo","honeycomb"], ["pulse","roman"], 4],
+	[["fox","owl","wolf","eclipse","plume","raven"], ["fern","plume","bamboo"], ["sierra","pine","mountain"], 7],
+]
+
+
+## Só no nascimento dos atletas gerados. Mantém o número inicial de
+## tatuagens e as regiões escolhidas. O resultado usa o formato editável
+## da ficha e permanece o mesmo se o catálogo mudar após o primeiro save.
+static func design(f: Fighter, age: int) -> void:
+	var n := int(f.look.get("tt",0))
+	if n == 0 or f.look.has("ink") or f.look.has("ed") or not f.vida.get("rep",{}).get("treino",false):
+		return
+	var seed_value := f.face_seed
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([seed_value,"coleção de estúdio"])
+	if r.randf() < 0.21:
+		return
+	var collection: Array = COLLECTIONS[r.randi() % COLLECTIONS.size()]
+	var finish := r.randi_range(0,3)
+	var accent := r.randf() < 0.32
+	var old := RigInk.pieces(seed_value,n,0,f.is_female(),age,f.eth in [FaceGen.E_PAC,FaceGen.E_MEL])
+	var overrides := {}
+	var used := []
+	for pc: Dictionary in old:
+		var zone := String(pc.z)
+		if f.is_female() and zone in COVERED:
+			continue
+		var group := 2 if zone in ["clav","chest"] else (1 if zone in ["sleeve","forearm"] else 0)
+		var pool: Array = collection[group]
+		var start := r.randi() % pool.size()
+		var m := String(pool[start])
+		for i in pool.size():
+			m = pool[(start+i) % pool.size()]
+			if m not in used:
+				break
+		used.append(m)
+		var slot_name := slot("delt" if zone=="sleeve" else zone,pc.sx)
+		var written := m in ["script","roman","blackletter"]
+		var tilt := 1 if group==2 or written else r.randi_range(0,2)
+		var size := 2 if group == 1 or r.randf() < 0.61 else r.randi_range(0,1)
+		var tone := int(collection[3]) if group == 0 and accent and r.randf() < 0.43 else 1
+		overrides[slot_name] = {"m":m, "size":size, "finish":finish, "tone":tone, "turn":tilt,
+			"flip":not written and group!=2 and pc.sx<0.0}
+	if not overrides.is_empty():
+		f.look.ink = clean(overrides)

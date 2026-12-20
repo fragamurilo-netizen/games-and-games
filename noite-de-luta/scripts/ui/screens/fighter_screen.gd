@@ -149,7 +149,7 @@ func _profile_hero(w: GameWorld, f: Fighter) -> Control:
 	var portrait_size := clampi(roundi(content_width() * 0.53), 180, 410)
 	var mode := StudioPose.BELT if champ else StudioPose.HALF
 	var cut: Control
-	if RealPhotos.has_photo(f, w):
+	if AppSettings.portrait_style != "2d" and RealPhotos.has_photo(f, w):
 		# O retrato oficial salvo já tem sua própria pose.
 		var photo := FightKit.cutout(w, f, portrait_size, false, 1.04)
 		photo.bust = true
@@ -238,9 +238,7 @@ func _profile_hero(w: GameWorld, f: Fighter) -> Control:
 		jump.add_theme_font_size_override("font_size", 21)
 		v.add_child(jump)
 	stage.add_child(v)
-	var poses := StudioPose.shortcut(StudioPose.open.bind(w, f, mode))
-	stage.add_child(poses)
-	poses.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 8)
+	StudioPose.mount(stage, StudioPose.open.bind(w, f, mode))
 	var resize_title := func():
 		if not is_instance_valid(v):
 			return

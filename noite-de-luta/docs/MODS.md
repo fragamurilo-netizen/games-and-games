@@ -4,7 +4,7 @@
 
 O jogo pessoal abre no mundo real. Em **Opções → Mundo** a escolha vale para o Editor e a criação de carreiras. Cada save conserva a própria seleção. O menu do mundo fictício troca as capas e as identidades das organizações.
 
-Em **Opções → Mods**, escolha **Baixar Mundo Real**. O jogo baixa 18 arquivos, verifica cada arquivo antes de gravar e registra o pacote quando a coleção está completa. Se a conexão cair, toque novamente para retomar pelos arquivos que faltam. A instalação continua ao sair da tela enquanto o jogo estiver aberto.
+Em **Opções → Mods**, escolha **Baixar Mundo Real**. O jogo baixa 19 arquivos, verifica cada arquivo antes de gravar e registra o pacote quando a coleção está completa. Se a conexão cair, toque novamente para retomar pelos arquivos que faltam. A instalação continua ao sair da tela enquanto o jogo estiver aberto.
 
 Para instalar sem internet, escolha **Instalar pacote .cpmod** e abra o arquivo da versão. Em ambos os casos, reabra o jogo depois da instalação. **Desativar pacote** volta a usar os dados incluídos no aplicativo após uma nova abertura. Instalar um pacote preserva a escolha de mundo em Opções.
 
@@ -15,7 +15,7 @@ Para instalar sem internet, escolha **Instalar pacote .cpmod** e abra o arquivo 
 A lista de arquivos, a revisão do repositório e os SHA-256 ficam em `data/mods/mundo_real.json`. Para nova distribuição, publique a revisão dos dados e execute na pasta do jogo com o mesmo conteúdo no disco e no Git.
 
 ```sh
-python3 tools/world_pack.py cea64c8 /tmp/Mundo-Real.cpmod
+python3 tools/world_pack.py d9eff69 /tmp/Mundo-Real.cpmod
 export XDG_DATA_HOME="$(mktemp -d)"
 godot --headless --script res://tools/world_mod_test.gd -- --file=/tmp/Mundo-Real.cpmod
 godot --headless --script res://tools/world_mod_test.gd -- --reload

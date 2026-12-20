@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "revision": "cea64c8d2d99338bdf9631ff0777535e4b5de8b2",
+  "revision": "d9eff696d8646f381c029a7b14b30c65deb6696a",
   "files": {
     "mundo_real.json": {
       "size": 423807,
@@ -73,7 +73,11 @@
     "scout.json": {
       "size": 2866172,
       "sha256": "0c2b32b96aeb19b4b4a583932c02733a273bebd9f60ef51d4b41723be811d969"
+    },
+    "indumentaria_ufc.json": {
+      "size": 65731,
+      "sha256": "1c3cd9a667f931ef1e4b8c16429ed6a7642aa7d565a9611b44cf5f74c9b4d1f4"
     }
   },
-  "package": "3d59e2870a683674b2b65c71f04bec546078f4f5346e21bcdea0928244240f38"
+  "package": "15233830cb7cb9aab4bb51baed55ba50d999c93270469185b0fbf53feee639d3"
 }
