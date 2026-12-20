@@ -53,6 +53,13 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 3.50.0 (código 197, `Portraits.VERSION` 90)
+
+Rodada 168 do HANDOFF. Cabeça desenhada sempre sobre o corpo desenhado (`StudioPose` usa o
+`BodyView` nas três poses quando `_values.drawn`); Realista segue com as pranchas de foto. Lutas da
+semana em sequência nas primeiras 60 de cada sessão (`Career.WARM_FIGHTS`) contra o sinal 11 das
+lutas simultâneas. Ferramentas: `monkey_runner --papel=atleta --2d`, `leak_runner`.
+
 ## O que entrou na 3.48.0 (código 194, `Portraits.VERSION` 78)
 
 Rodada 166 do HANDOFF. Editor do Mundo Real refeito (organizações, criador de elenco, ficha com

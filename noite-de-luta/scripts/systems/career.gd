@@ -543,6 +543,13 @@ static func _lap(k: String, t: int) -> int:
 ## devolve vazio e cada luta corre na hora, como antes. O resultado do mundo é o mesmo nos dois
 ## jeitos (a impressão digital confere).
 static var parallel_fights := OS.get_processor_count() >= 4
+## Lutas já corridas numa thread só nesta sessão. A máquina do GDScript guarda o tipo de cada conta
+## sem tipo na primeira vez que ela roda, e duas threads chegando juntas nessa primeira vez podem ler
+## o tipo já gravado com a função ainda vazia e derrubar o jogo (sinal 11 visto no CI na 3.49). As
+## primeiras lutas de cada sessão correm uma depois da outra e esquentam o motor; só depois a
+## semana usa as threads. O resultado é o mesmo nos dois jeitos.
+static var _warm_fights := 0
+const WARM_FIGHTS := 60
 
 
 static func _run_week_fights(w: GameWorld, evs: Array, auto: bool) -> Dictionary:
@@ -564,6 +571,11 @@ static func _run_week_fights(w: GameWorld, evs: Array, auto: bool) -> Dictionary
 			engines.append(e)
 	if engines.size() < 2:
 		return {}
+	if _warm_fights < WARM_FIGHTS:
+		for e: FightEngine in engines:
+			e.run_all()
+		_warm_fights += engines.size()
+		return out
 	var job := func(i: int) -> void:
 		(engines[i] as FightEngine).run_all()
 	var gid := WorkerThreadPool.add_group_task(job, engines.size(), -1, true, "lutas da semana")

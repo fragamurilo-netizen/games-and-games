@@ -31,6 +31,14 @@ var _values: Dictionary
 var _waiting := false
 var _shader: ShaderMaterial
 var _markings := {}
+## Cabeça desenhada (2D, ou visual personalizado no Realista) vai sobre o
+## corpo desenhado do jogo, nunca sobre o corpo fotográfico das pranchas.
+var _body: BodyView
+var _world: GameWorld
+var _fighter: Fighter
+## Até onde o quadro mostra o corpo desenhado, em fração da altura da
+## figura: rosto e peito, até o calção, e até a coxa com o cinturão.
+const DRAWN_CROP := [0.29, 0.53, 0.6]
 
 
 static func _rgb(c: Color) -> Vector3:
@@ -195,6 +203,15 @@ func setup(w: GameWorld, f: Fighter, mode: int = FACE, preview := false) -> Cont
 	if preview:
 		_spec.temp = true
 	_values = parameters(f, _spec)
+	_world = w
+	_fighter = f
+	if _values.drawn:
+		_setup_drawn(w, f)
+		set_pose(mode)
+		return self
+	if _body != null:
+		_body.queue_free()
+		_body = null
 	_shader = ShaderMaterial.new()
 	_shader.shader = ShaderPose
 	_shader.set_shader_parameter(&"bodies", load(ATLAS[_values.sheet]))
@@ -218,9 +235,52 @@ func setup(w: GameWorld, f: Fighter, mode: int = FACE, preview := false) -> Cont
 	return self
 
 
+func _setup_drawn(w: GameWorld, f: Fighter) -> void:
+	material = null
+	_shader = null
+	mouse_filter = MOUSE_FILTER_IGNORE
+	clip_contents = true
+	if _body == null:
+		_body = BodyView.new()
+		_body.name = "DrawnBody"
+		_body.mouse_filter = MOUSE_FILTER_IGNORE
+		add_child(_body)
+	_body.live = false
+	if w != null:
+		_body.set_fighter(w, f)
+	else:
+		# Prévias sem carreira (testes e folhas): o mesmo visual do atleta.
+		_body.face_seed = int(f.look.get("semente", f.face_seed))
+		_body.eth = int(f.look.get("base_visual", f.eth))
+		_body.age = int(_spec.get("age", 28))
+		_body.look = f.look
+		_body.height_cm = f.height_cm
+		_body.reach_cm = f.reach_cm
+	_body.ref_cm = f.height_cm
+	_layout_drawn()
+
+
+## O corpo desenhado inteiro fica atrás do quadro, com o topo do cabelo
+## logo abaixo da borda; o quadro recorta no peito, no calção ou na coxa.
+func _layout_drawn() -> void:
+	if _body == null or size.x < 4.0 or size.y < 4.0:
+		return
+	var margin := size.y * (0.085 if pose == FACE else 0.04)
+	var frac: float = DRAWN_CROP[pose]
+	var tall := (size.y - margin) / (frac * 0.97)
+	_body.size = Vector2(size.x, tall)
+	_body.position = Vector2(0.0, margin - tall * 0.015)
+	_body.queue_redraw()
+
+
 func set_pose(value: int) -> void:
 	pose = clampi(value, FACE, BELT)
 	if _values.is_empty():
+		return
+	if _body != null:
+		_body.belt = pose == BELT
+		_layout_drawn()
+		queue_redraw()
 		return
 	var m := _values
 	var plate := int(m.sheet)
@@ -259,6 +319,13 @@ func set_pose(value: int) -> void:
 
 func _enter_tree() -> void:
 	_retry()
+	if _body != null:
+		_layout_drawn.call_deferred()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED and _body != null:
+		_layout_drawn()
 
 
 func _exit_tree() -> void:
@@ -273,7 +340,7 @@ func _release() -> void:
 
 
 func _retry() -> void:
-	if _spec.is_empty() or not is_inside_tree():
+	if _spec.is_empty() or not is_inside_tree() or _body != null:
 		return
 	key = Portraits.want(_spec, 220, self)
 	texture = Portraits.texture(key)
@@ -288,7 +355,7 @@ func _on_texture(tex: Texture2D) -> void:
 
 
 func _draw() -> void:
-	if texture == null or texture.has_meta(&"photograph") or size.x < 4.0 or size.y < 4.0:
+	if _body != null or texture == null or texture.has_meta(&"photograph") or size.x < 4.0 or size.y < 4.0:
 		return
 	# Uma escala isotrópica. Cortes de foto verticais, quadrados e de
 	# cartaz nunca alteram a proporção do rosto.
@@ -375,6 +442,8 @@ static func _light(bg: TextureRect, index: int) -> void:
 ## O PNG é feito em um quadro fora da tela, com o mesmo material da foto
 ## selecionada. Não captura a interface, barras, notificações ou dados da carreira.
 func capture() -> Image:
+	if _body != null:
+		return await _capture_drawn()
 	if texture == null or texture.has_meta(&"photograph") or not is_inside_tree():
 		return null
 	var vp := SubViewport.new()
@@ -428,8 +497,33 @@ static func write_png(path: String, img: Image) -> bool:
 	return ok
 
 
+func _capture_drawn() -> Image:
+	if not is_inside_tree() or _fighter == null:
+		return null
+	var vp := SubViewport.new()
+	vp.size = Vector2i(1080, 1350)
+	vp.disable_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(vp)
+	_light(_background(vp_as_stage(vp)), pose)
+	var picture = new()
+	picture.size = vp.size
+	vp.add_child(picture)
+	picture.setup(_world, _fighter, pose)
+	# Sem a thread: a cabeça sai pronta no primeiro desenho do quadro.
+	picture._body.live = true
+	picture._layout_drawn()
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	if not is_instance_valid(vp):
+		return null
+	var img := vp.get_texture().get_image()
+	vp.queue_free()
+	return img
+
+
 func _save(label: String, button: Button) -> void:
-	if texture == null:
+	if texture == null and _body == null:
 		UIManager.toast(I18n.t("Aguarde o retrato ficar pronto."))
 		return
 	button.disabled = true

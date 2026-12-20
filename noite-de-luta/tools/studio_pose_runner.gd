@@ -61,7 +61,11 @@ func identity() -> void:
 				pose.setup(null, f, Pose.BELT)
 				for mode in [Pose.HALF, Pose.FACE, Pose.BELT]:
 					pose.set_pose(mode)
-					check(pose._values.drawn == (style == "2d") and pose._shader.get_shader_parameter(&"drawn") == (style == "2d"), "Rosto e tronco no estilo selecionado")
+					# 2D: cabeça e corpo desenhados. Realista: rosto e tronco do estúdio.
+					var drawn_body := pose._body != null and pose._shader == null and pose.material == null
+					var studio_body: bool = pose._body == null and pose._shader != null and pose._shader.get_shader_parameter(&"drawn") == false
+					check(pose._values.drawn == (style == "2d") and (drawn_body if style == "2d" else studio_body), "Rosto e tronco no estilo selecionado")
+					check(pose._body == null or pose._body.belt == (mode == Pose.BELT), "Cinturão no corpo desenhado")
 				seen[pose._values.sheet] = true
 				var body := [pose._values.sheet, pose._values.head, pose._values.shape, pose._values.build,
 					pose._values.gear, pose._values.anatomy, pose._values.guard_pose, pose._values.pigment]
@@ -69,7 +73,7 @@ func identity() -> void:
 					physique = body
 				else:
 					check(physique == body, "Mesmo corpo com ambos os estilos")
-				check(pose._spec == studio and pose._shader.shader != null, "Estúdio usa o avatar")
+				check(pose._spec == studio and (pose._body != null or pose._shader.shader != null), "Estúdio usa o avatar")
 				pose.free()
 			if original == null:
 				RealPhotos._has.erase(path)
@@ -128,9 +132,10 @@ func _ready() -> void:
 
 func settle() -> void:
 	var time := Time.get_ticks_msec()
-	while Portraits.pending() > 0 and Time.get_ticks_msec() - time < 30000:
+	await get_tree().process_frame
+	while (Portraits.pending() > 0 or BodyView.pending > 0) and Time.get_ticks_msec() - time < 30000:
 		await get_tree().process_frame
-	check(Portraits.pending() == 0, "Retratos pendentes")
+	check(Portraits.pending() == 0 and BodyView.pending == 0, "Retratos pendentes")
 	await get_tree().create_timer(0.26).timeout
 
 
@@ -229,13 +234,13 @@ func gallery(fem: bool, divisions := false, faces: Array[Fighter] = [], page := 
 				p.size = Vector2(340, 400)
 				vp.add_child(p)
 				poses.append(p)
-				check(p._values == params and p.key == Portraits.key_of(spec, 2), "Identidade")
+				check(p._values == params and (p._body != null or p.key == Portraits.key_of(spec, 2)), "Identidade")
 				check(p._values.fem == int(fem), "Uniforme correto")
 				check(p.pose == mode and p.texture == Portraits.texture(p.key), "Fila de retrato")
 			check(before == f.to_dict(), "Não editar o lutador")
 	await settle()
 	for p in poses:
-		check(p.texture != null and not p.texture.has_meta(&"photograph"), "Recorte do avatar")
+		check(p._body != null or (p.texture != null and not p.texture.has_meta(&"photograph")), "Recorte do avatar")
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	await RenderingServer.frame_post_draw
 	var img := vp.get_texture().get_image()
@@ -285,16 +290,16 @@ func exercise(w: GameWorld, f: Fighter, context: String) -> void:
 		buttons[i].button_pressed = true
 		buttons[i].pressed.emit()
 		await shot(context + str(i))
-		check(pic.key == expected and pic.pose == [Pose.HALF, Pose.FACE, Pose.BELT][i], "Identidade da prévia · " + context)
+		check((pic._body != null or pic.key == expected) and pic.pose == [Pose.HALF, Pose.FACE, Pose.BELT][i], "Identidade da prévia · " + context)
 		check(before == w.champions, "Cinturão cênico")
 		check(buttons[i].get_global_rect().end.x <= get_viewport().get_visible_rect().size.x, "Largura dos botões")
 		for name_id: String in ["StudioClose", "StudioSave"]:
 			var control := modal.find_child(name_id, true, false) as Button
 			check(control != null and view.encloses(control.get_global_rect()), "Ação dentro da tela · " + name_id)
-		if context == "ficha" and "--png" in OS.get_cmdline_user_args():
+		if context.begins_with("ficha") and "--png" in OS.get_cmdline_user_args():
 			var img: Image = await pic.capture()
 			check(img != null and img.get_size() == Vector2i(1080, 1350), "Dimensões do PNG")
-			var dest := out_dir.path_join("foto-%d.png" % i)
+			var dest := out_dir.path_join("foto-%s%d.png" % [context.trim_prefix("ficha"), i])
 			check(Pose.write_png(dest, img), "Gravação da pose")
 			var read := Image.load_from_file(dest)
 			check(read != null and read.get_size() == img.get_size() and read.get_data() == img.get_data(), "PNG íntegro")
@@ -329,8 +334,9 @@ func navigation() -> void:
 	UIManager.current().refresh()
 	await shot("modo-2d")
 	var drawing := UIManager.current().find_child("AthleteHeroPortrait", true, false)
-	check(drawing != null and drawing.key == Portraits.key_of(Portraits.spec_of(w, f), 2), "Identidade do modo 2D")
+	check(drawing != null and drawing._body != null and drawing._body.belt, "Corpo desenhado com o cinturão no modo 2D")
 	check(not drawing._spec.get("procedural", false) and not drawing._spec.has("photo"), "Sem foto no modo 2D")
+	await exercise(w, f, "ficha-2d-")
 	AppSettings.portrait_style = "realista"
 	var draft := Fighter.from_dict(f.to_dict().duplicate(true))
 	UIManager.push("look", {"id": f.id, "sample": draft, "tab": "rosto"})
