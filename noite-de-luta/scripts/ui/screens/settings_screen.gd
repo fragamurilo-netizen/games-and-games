@@ -18,6 +18,7 @@ func refresh() -> void:
 		c.add_child(UIKit.menu_group([UIKit.menu_row("tactics", I18n.t("Editor"), I18n.t("Atletas, equipes e valores"), func(): UIManager.push("career_editor"))]))
 	else:
 		c.add_child(UIKit.section_header("Mundo"))
+		c.add_child(_world_cover())
 		c.add_child(UIKit.segment([["real","Mundo real"],["ficticio","Mundo fictício"]], "real" if AppSettings.world_real else "ficticio", func(mode: String):
 			if AppSettings.world_real == (mode == "real"):
 				return
@@ -28,6 +29,8 @@ func refresh() -> void:
 			refresh.call_deferred()))
 		c.add_child(UIKit.label("Vale para o Editor e para novas carreiras. As carreiras salvas mantêm o próprio mundo.", "Meta", true))
 		c.add_child(UIKit.menu_row("tactics", "Editor", "Atletas, organizações e academias", UIManager.push.bind("world_editor")))
+	c.add_child(UIKit.section_header(I18n.t("Retratos")))
+	c.add_child(preload("res://scripts/ui/components/portrait_options.gd").new())
 	var pc: Node = UIManager.main.get("desktop") if UIManager.main != null else null
 	if pc != null:
 		c.add_child(UIKit.section_header(I18n.t("Computador")))
@@ -167,6 +170,31 @@ func refresh() -> void:
 	c.add_child(UIKit.menu_group([
 		UIKit.menu_row("book", "Créditos e licenças", "CagePulse MMA, versão %s" % GameManager.app_version(), func(): UIManager.push("credits")),
 	]))
+
+
+func _world_cover() -> Control:
+	var scene := Control.new()
+	scene.custom_minimum_size.y = clampf(UILayout.viewport.y * 0.32, 196, 328) if UILayout.viewport.x >= 1200 else 136
+	scene.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	const Art := preload("res://scripts/ui/components/menu_art.gd")
+	Art.photo(scene, Art.ARENA, Color(0.41,0.44,0.52), Vector2(0.5,0.36))
+	var logos := UIKit.hbox(30)
+	logos.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	logos.offset_left = 38
+	logos.offset_right = -38
+	var entries: Dictionary = RealOrgs.doc().get("orgs", {})
+	for spec: Array in [["ufc","UFC"],["pfl","Professional Fighters League"],["one","ONE Championship"]]:
+		var mark := TextureRect.new()
+		mark.texture = RealOrgs.logo(entries.get(spec[1], {}), "branco") if AppSettings.world_real else MirrorMarks.texture(spec[0],"branco")
+		mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		mark.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mark.custom_minimum_size.y = scene.custom_minimum_size.y * 0.33
+		mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		logos.add_child(mark)
+	scene.add_child(logos)
+	return scene
 
 
 func _set_lang(code: String) -> void:

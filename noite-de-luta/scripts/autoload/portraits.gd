@@ -15,7 +15,7 @@ extends Node
 ## resolução) ou o desenho da versão anterior, e trocava pelo certo quando ficava pronto.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 80
+const VERSION := 81
 const Studio := preload("res://scripts/generation/studio_portrait.gd")
 ## No Android os arquivos ficam na pasta de cache do sistema, fora do `user://`: o backup do
 ## Android leva o `user://` inteiro e desiste se passar de 25 MB (e os retratos passam). O sistema
@@ -139,7 +139,8 @@ static func bucket_for(px: int) -> int:
 
 
 ## O que identifica um retrato: {seed, eth, age, look, trim, suit, accent}.
-static func spec_of(w: GameWorld, f: Fighter) -> Dictionary:
+static func spec_of(w: GameWorld, f: Fighter, preview_style := "") -> Dictionary:
+	var drawing := (AppSettings.portrait_style if preview_style == "" else preview_style) == "2d"
 	var kit := Wardrobe.fight_kit(w,f)
 	var spec := {"seed": f.face_seed, "eth": f.eth, "age": w.age_of(f) if w != null else 28, "look": RealPhotos.portrait_look(f, w),
 		"trim": kit.trim, "gear": kit.color}
@@ -155,15 +156,17 @@ static func spec_of(w: GameWorld, f: Fighter) -> Dictionary:
 	# Pose e luz de estúdio para todo lutador desenhado (3.35.0), não só o elenco licenciado:
 	# as telas das outras ligas mostram o mesmo recorte e a mesma luz das fotos oficiais.
 	spec["studio"] = true
-	# Foto oficial guardada no aparelho vale mais que o retrato desenhado, em qualquer tela.
-	if RealPhotos.has_photo(f, w):
+	# A preferência 2D desliga a foto somente na apresentação.
+	if not drawing and preview_style.is_empty() and RealPhotos.has_photo(f, w):
 		spec["photo_path"] = RealPhotos.path_of(f)
 		RealPhotos.bind_photo(spec)
 	if spec.get("studio", false) and not spec.has("photo"):
 		# A pose entra na chave do cache sem alterar o visual salvo do atleta.
 		spec.look = spec.look.duplicate()
 		spec.look["studio_pose"] = true
-		if Studio.eligible(f, spec.look, real):
+		if drawing:
+			spec.look["fem"] = int(f.is_female())
+		elif Studio.eligible(f, spec.look, real):
 			# Masculino é o padrão de FaceGen. Não inventar um campo nas fichas antigas.
 			if f.is_female() or spec.look.has("fem"):
 				spec.look["fem"] = 1 if f.is_female() else 0

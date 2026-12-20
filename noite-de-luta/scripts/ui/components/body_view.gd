@@ -304,7 +304,7 @@ func _draw() -> void:
 	# volume da coxa e da cobertura na região do trocanter.
 	var hip_w := U * lerpf(float(volumes.hips), (0.757 if fem else 0.697) * _contour.pelvis, 0.43)
 	waist_w *= lerpf(1.0, _contour.abdomen, 0.36)
-	var trunk_mass := clampf(0.079 * _contour.bulk + 0.123 * _contour.soft - 0.027 * _contour.tone, -0.054, 0.112)
+	var trunk_mass := clampf(0.091 * _contour.bulk + 0.154 * _contour.soft - 0.054 * _contour.tone, -0.063, 0.132)
 	waist_w = minf(waist_w * (1.0 + trunk_mass), chest_w * (1.01 + 0.128 * _contour.soft))
 	hip_w *= 1.0 + trunk_mass * 0.41
 	# Encaixe do braço no ombro (metade da distância entre os dois).
@@ -842,7 +842,11 @@ func _limb_relief(x: float, y: float, tile: int, side: float) -> float:
 			var brach := 0.111*exp(-pow((o-0.495)/0.322,2)-pow((height-0.779)/0.157,2))
 			var triceps := 0.148 * exp(-pow((o - 0.562 - 0.33*belly) / 0.388, 2) - pow((height - 0.508) / 0.2, 2))
 			var groove := -0.046 * exp(-pow((o - 0.283 + 0.4*belly) / 0.192, 2) - pow((height - 0.52) / 0.206, 2))
+			# Intervalo entre o deltoide e os flexores do cotovelo.
+			# A prega perde força com maior cobertura subcutânea.
+			var furrow := -0.056 * exp(-pow((o-0.113+0.32*belly)/0.173,2)-pow((height-0.722)/0.19,2))
 			h += biceps * float(a.biceps) + triceps * float(a.triceps) + groove + brach
+			h += (furrow + 0.31 * brach) * (1.0 - _contour.soft)
 		if absf(height - 0.969) < 0.321:
 			var fossa := -0.06*exp(-pow((o+0.192)/0.414,2)-pow((height-0.969+o*0.102)/0.071,2))
 			# Tendão distal entre a dobra e o braquiorradial.
@@ -1155,7 +1159,8 @@ func _torso(cx: float, rows: Array, base: Color, mus: float, bf: float, fem: boo
 		var v := inverse_lerp(clavicle, waistband, y)
 		var lat := exp(-pow((v - _pec_line - 0.055) / 0.157, 2))
 		var core := exp(-pow((v - 0.749) / 0.198, 2))
-		var shape := 1.0 + definition * (0.017 * lat + 0.012 * core) + 0.074 * _contour.soft * core
+		var flank := exp(-pow((v - 0.559) / 0.163, 2))
+		var shape := 1.0 + definition * (0.038 * lat - 0.021 * flank + 0.006 * core) + 0.087 * _contour.soft * core
 		var tilt := _tilt * (waistband - clavicle) * 0.023 * (1.0 - smoothstep(0.18, 0.66, v))
 		var shoulder_blend := smoothstep(float(rows[2][0]),float(rows[4][0]),y)*(1.0-smoothstep(float(rows[6][0]),float(rows[7][0]),y))
 		var shoulder := smoothstep(-0.076, 0.052, v) * (1.0 - smoothstep(0.146, 0.39, v))
@@ -1170,8 +1175,8 @@ func _torso(cx: float, rows: Array, base: Color, mus: float, bf: float, fem: boo
 			var center := (i + 1) * stride + k + 1
 			var dx := (relief[center + 1] - relief[center - 1]) * columns * 0.25
 			var dy := (relief[center + stride] - relief[center - stride]) / (2.0 * dv)
-			var nx := x * 0.896 - dx * 0.768
-			var ny := -0.061 - dy * 0.429
+			var nx := x * 0.901 - dx * 0.883
+			var ny := -0.061 - dy * 0.503
 			# Sob o deltoide a superfície continua em direção ao braço.
 			# Usar o raio do tronco aqui criava uma quina escura na junção.
 			var cap := shoulder * smoothstep(0.43, 0.92, absf(x))
@@ -2568,7 +2573,8 @@ func _body_relief(x: float, y: float, anatomy: Dictionary, definition: float) ->
 		var fan := exp(-pow((u + 0.123) / 0.17, 2) - pow((lateral - 0.426) / 0.52, 4))
 		var shelf := exp(-pow((u + 0.038) / (0.071 + 0.051 * soft), 2) - pow((lateral - 0.438) / 0.395, 4))
 		var fold := exp(-pow((u - 0.052) / 0.034, 2) - pow((lateral - 0.486) / 0.37, 4))
-		volume += _pectoral_scale * sternal * (0.118 * fan + 0.065 * shelf)
+		var insertion := exp(-pow((u+0.19*lateral+0.018)/0.077,2)-pow((lateral-0.614)/0.255,2))
+		volume += _pectoral_scale * sternal * (0.109 * fan + 0.067 * shelf + 0.026*insertion*definition)
 		volume -= 0.033 * fold * definition
 		# Transição do feixe da clavícula para a inserção do deltoide.
 		var delta := lateral - 0.661 - 0.175 * smoothstep(0.054, 0.307, y)
@@ -2589,7 +2595,7 @@ func _body_relief(x: float, y: float, anatomy: Dictionary, definition: float) ->
 		# Os feixes do reto têm comprimento e assimetria próprios. As
 		# interseções tendinosas não se alinham como numa grade perfeita.
 		var mid := absf(x - 0.024 * _tilt * smoothstep(0.41, 0.85, y))
-		var top := _pec_line + 0.093
+		var top := _pec_line + 0.099
 		var pitch := (0.757 - top) * 0.5
 		# A bainha fibrosa se estende até a pelve e une as interseções.
 		# A linha central acompanha a torção do tronco.
@@ -2598,9 +2604,9 @@ func _body_relief(x: float, y: float, anatomy: Dictionary, definition: float) ->
 			var offset := _rectus_offset[row]
 			var center := top + row * pitch + 0.011 * side + _rectus_tilt * x + 0.043 * lateral + offset * 0.059 * x
 			var width := 0.225 + offset * 0.046 + soft * 0.044
-			var block := mid - (0.208 - 0.008 * row)
+			var block := mid - (0.214 - 0.019 * row + 0.036*offset)
 			var fiber := exp(-pow(block / width, 2) - pow((y - center) / (pitch * 0.521 + 0.006 * row), 2))
-			abdomen += (0.133 - row * 0.009) * fiber
+			abdomen += (0.127 - row * 0.008) * fiber
 		abdomen -= 0.008 * exp(-pow(mid / 0.059, 2) - pow((y - 0.618) / 0.197, 2))
 		volume -= 0.009 * exp(-pow(x / 0.064, 2) - pow((y - 0.811) / 0.037, 2))
 	if lateral > 0.18:
@@ -2609,7 +2615,7 @@ func _body_relief(x: float, y: float, anatomy: Dictionary, definition: float) ->
 		var diagonal := y - _pec_line + (lateral - 0.71) * 0.36
 		var serratus := 0.035 * exp(-pow((lateral - 0.736) / 0.172, 2) - pow((diagonal - 0.134) / 0.051, 2))
 		serratus += 0.022 * exp(-pow((lateral - 0.693) / 0.143, 2) - pow((diagonal - 0.206) / 0.047, 2))
-		var oblique := 0.089 * exp(-pow((lateral - 0.887 + y * 0.369) / 0.214, 2) - pow((y - 0.673) / 0.229, 2))
+		var oblique := 0.113 * exp(-pow((lateral - 0.887 + y * 0.369) / 0.214, 2) - pow((y - 0.673) / 0.229, 2))
 		var semilunar := -0.018 * exp(-pow((lateral - 0.508 + y * 0.116) / 0.114, 2) - pow((y - 0.678) / 0.169, 2))
 		var iliac := 0.038 * exp(-pow((y - 1.041 + lateral * 0.381) / 0.069, 2) - pow((lateral - 0.682) / 0.269, 2))
 		abdomen += oblique + semilunar + serratus + iliac + rib

@@ -38,7 +38,7 @@ func _ready() -> void:
 			f.look.fem = 1
 		if i > 3:
 			f.look.drawn_portrait = 1
-		var spec := Portraits.spec_of(null, f)
+		var spec := Portraits.spec_of(null, f, "realista")
 		_check(bool(spec.get("procedural", false)) == (i <= 3), "Renderizador")
 		var p := Vector2i((i % 2) * STEP.x + 8, (i / 2) * STEP.y)
 		for px in SIZES:
@@ -72,12 +72,19 @@ func _ready() -> void:
 				var ref := img.get_region(Rect2i(positions[k], Vector2i.ONE * SIZES[0]))
 				ref.resize(n, n, Image.INTERPOLATE_LANCZOS)
 				var sample := img.get_region(Rect2i(positions[k+j], Vector2i.ONE * n))
+				var low := 1.0
+				var high := 0.0
 				for y in range(roundi(n * 0.16),roundi(n * 0.84)):
 					for x in range(roundi(n * 0.31),roundi(n * 0.69)):
 						var a := ref.get_pixel(x,y).get_luminance()
 						var b := sample.get_pixel(x,y).get_luminance()
+						low = minf(low,b)
+						high = maxf(high,b)
 						error += absf(a-b)
 						count += 1
-			print("Diferença média de luminância %s a %d px = %.3f/255" % ["estúdio" if p == 0 else "desenho",n,255.0 * error/count])
+				_check(high - low > 0.12, "Miniatura sem variação de luz")
+			var mae := 255.0 * error/count
+			_check(mae > 0.0 and mae < (5.5 if p == 0 else 10.0), "Luminância a %d px" % n)
+			print("Diferença média de luminância %s a %d px = %.3f/255" % ["estúdio" if p == 0 else "desenho",n,mae])
 	print("Retratos em cinco escalas, %d falhas" % _errors)
 	get_tree().quit(0 if _errors == 0 else 1)

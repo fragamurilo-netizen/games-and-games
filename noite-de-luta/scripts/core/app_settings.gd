@@ -48,6 +48,7 @@ static var no_rigs: bool = false
 ## 3.45: tirar o fundo de cena das fotos reais ao salvar (BackgroundCut). Fundo liso de estúdio
 ## já saía antes, com ou sem esta opção.
 static var photo_cutout: bool = true
+static var portrait_style := "realista"
 ## Espaço de carreira jogado por último (1 a 3): o "Continuar" do menu abre este.
 static var last_slot: int = 1
 ## Aparência dos menus: "claro", "escuro" ou "auto" (segue o modo do celular). A luta, a gala e a
@@ -91,6 +92,7 @@ static func _read() -> void:
 	perf_panel = bool(cfg.get_value("jogo", "perf_panel", perf_panel))
 	roster_view = String(cfg.get_value("jogo", "roster_view", roster_view))
 	no_rigs = bool(cfg.get_value("jogo", "no_rigs", no_rigs))
+	portrait_style = "2d" if cfg.get_value("jogo", "estilo_retratos", "realista") == "2d" else "realista"
 	photo_cutout = bool(cfg.get_value("jogo", "photo_cutout", photo_cutout))
 	fight_quality = clampi(int(cfg.get_value("jogo", "qualidade_lutas", -1)), -1, 3)
 	cover_filter = clampi(int(cfg.get_value("jogo", "filtro_capa", 1)), 0, 2)
@@ -135,6 +137,7 @@ static func save_settings() -> void:
 	cfg.set_value("jogo", "roster_view", roster_view)
 	cfg.set_value("jogo", "no_rigs", no_rigs)
 	cfg.set_value("jogo", "photo_cutout", photo_cutout)
+	cfg.set_value("jogo", "estilo_retratos", portrait_style)
 	cfg.set_value("jogo", "cinema", cinema)
 	cfg.set_value("jogo", "qualidade_lutas", fight_quality)
 	cfg.set_value("jogo", "filtro_capa", cover_filter)
