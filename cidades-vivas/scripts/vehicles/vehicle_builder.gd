@@ -39,6 +39,10 @@ class Parts:
 	var brake_mat: StandardMaterial3D
 	var head_mat: StandardMaterial3D
 	var siren: Array = []         # [MeshInstance3D vermelha, azul]
+	var front_door_hinge := Vector3.ZERO  # eixo esquerdo na base do vidro
+	var front_door_rear := 0.0            # coluna B
+	var front_door_sill := 0.0
+	var front_door_roof := Vector3.ZERO
 	var seat_driver := Vector3.ZERO
 	var exit_left := Vector3.ZERO
 	var wheel_r := 0.31
@@ -525,6 +529,12 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 		z_c = minf(z_c, rear_edge + 0.055)
 	if def.get("painel_traseiro", false):
 		z_c = z_b + 0.02         # furgão: atrás do motorista é chapa, sem janela
+	# As duas portas seguem os vincos do perfil, inclusive nas cabines curtas.
+	var hinge_z := z_cf + 0.06
+	p.front_door_hinge = Vector3(sh.hw(hinge_z), sh.ytop(z_b) - 0.03, hinge_z)
+	p.front_door_rear = z_b
+	p.front_door_sill = sh.y_bot0 + 0.05
+	p.front_door_roof = sh.glass_pt(z_rf, ROOF_T)
 	for side: float in [-1.0, 1.0]:
 		var t0 := PI if side < 0.0 else 0.0
 		var t1 := PI - ROOF_T if side < 0.0 else ROOF_T

@@ -296,8 +296,9 @@ func _urban_dispatch(j: Job) -> bool:
 	for e: RoadNet.Edge in tr.net.edges:
 		if e.kind != 0 or e.length < 20.0 or not tr._free_at(e.id, 6.0, 12.0):
 			continue
-		var d := e.point_at(6.0).distance_to(j.pos)
-		if d < 90.0 or d > 320.0 or d > cost:
+		var at := e.point_at(6.0)
+		var d := at.distance_to(j.pos)
+		if d < 90.0 or d > 320.0 or d > cost or tr._observed(at) or traffic._in_view(at):
 			continue
 		var route := tr.net.find_path(e.id, dest)
 		if route.is_empty():
@@ -333,6 +334,19 @@ func _depart(j: Job, distance: float) -> void:
 	_update(j, "Equipe a caminho", true)
 
 
+## A posição do chamado pode estar longe da câmera. Verifica a faixa
+## que a equipe de fato vai ocupar, afastada do centro do cruzamento.
+func _dispatch_start(edge: Vector2i) -> float:
+	var net := traffic.net
+	var s := maxf(5.0, net.radius(edge.x) + 1.0)
+	if s > net.length(edge.x, edge.y) - net.radius(edge.y) - 5.0:
+		return -1.0
+	var at := net.point(edge.x, edge.y, s, net.lane_off(edge.x, edge.y, 0))
+	if traffic.region.focus.distance_squared_to(at) < 45.0 * 45.0 or traffic._in_view(at):
+		return -1.0
+	return s if traffic._clear_for_car(at) else -1.0
+
+
 func _dispatch(j: Job) -> void:
 	if _clock - j.t0 > 55.0:
 		_cancel(j, "Sem rota livre até o local")
@@ -359,7 +373,7 @@ func _dispatch(j: Job) -> void:
 			continue
 		if not is_instance_valid(idle.v) or idle.v.mode != Vehicle.AI or idle.v.kind not in opts:
 			continue
-		if idle.v.driver_id < 0 or idle.v.wrecked or idle.v.siren_on:
+		if idle.v.driver_id < 0 or idle.v.wrecked or idle.v.siren_on or idle.v.has_meta("boarding"):
 			continue
 		var route := graph.astar.get_id_path(idle.b, j.dest)
 		if route.size() < 2:
@@ -374,23 +388,28 @@ func _dispatch(j: Job) -> void:
 	if j.direct or j.kind == "bombeiros" or (j.kind == "policia" and game.crime.wanted > 0):
 		nm = cfg.get("urgencia_m", [95, 185])
 	var best := Vector2i(-1, -1)
-	for tries in 8:
+	var best_s := 0.0
+	for tries in 12:
 		var e := graph.random_car_edge(rng, j.pos, float(nm[0]), float(nm[1]))
-		if e.x < 0 or not traffic._clear_for_car(graph.pos[e.x]):
+		if e.x < 0:
+			continue
+		var start := _dispatch_start(e)
+		if start < 0.0:
 			continue
 		var path := graph.astar.get_id_path(e.y, j.dest)
 		if path.size() < 2:
 			continue
-		var plen := graph.pos[e.x].distance_to(graph.pos[e.y])
+		var plen := graph.pos[e.x].distance_to(graph.pos[e.y]) - start
 		for i in path.size() - 1:
 			plen += graph.pos[path[i]].distance_to(graph.pos[path[i + 1]])
 		if plen < best_len:
 			best_len = plen
 			best = e
+			best_s = start
 	if best.x < 0 and not best_car:
 		j.t = _clock + 5.0
 		return
-	var c := traffic.add_car(_vehicle(j), best.x, best.y, 0.0) if best.x >= 0 else best_car
+	var c := traffic.add_car(_vehicle(j), best.x, best.y, best_s, null, 0) if best.x >= 0 else best_car
 	if not traffic.route_to(c, j.dest):
 		if c != best_car:
 			traffic._drop(c)

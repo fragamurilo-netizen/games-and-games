@@ -74,6 +74,36 @@ func _run() -> void:
 	click.pressed = false
 	game._unhandled_input(click)
 	_check(_rig.pitch_deg == CameraRig.PITCH, "clique no analógico restaura a câmera")
+	_check(is_equal_approx(_rig.zoom, 26.0), "clique restaura o zoom")
+	var yaw := _rig.yaw_deg
+	Input.action_press("olhar_dir")
+	Input.action_press("olhar_cima", 0.15)
+	game._pad_frame(0.2)
+	Input.action_release("olhar_dir")
+	_check(_rig.yaw_deg < yaw and is_equal_approx(_rig.zoom, 26.0), "giro a pé sem zoom involuntário")
+	Input.action_press("olhar_cima")
+	game._pad_frame(0.2)
+	var near := _rig.zoom
+	_check(near < 26.0 and _rig.pitch_deg == CameraRig.PITCH, "zoom a pé sem clique")
+	_pl.aim = true
+	game._pad_frame(0.2)
+	_check(_rig.zoom == near and _pl.aim_point.distance_to(_pl.position) > 10.0, "mira sem zoom")
+	_pl.aim = false
+	_pl.mode = Player.DRIVE
+	Input.action_press("frear")
+	game._pad_frame(0.2)
+	Input.action_release("frear")
+	_check(_rig.zoom < near, "zoom durante a frenagem")
+	near = _rig.zoom
+	Input.action_press("camera_padrao")
+	game._pad_frame(0.1)
+	Input.action_release("camera_padrao")
+	Input.action_release("olhar_cima")
+	game._unhandled_input(click)
+	_check(_rig.zoom == near and _rig.pitch_deg < CameraRig.PITCH, "inclinar sem reset ao soltar")
+	_pl.mode = Player.FOOT
+	_rig.reset_view()
+	_rig.zoom = 24.0
 	_rig._apply(true)
 	_rig.tilt(21.0)
 	_advance(3, 30.0)

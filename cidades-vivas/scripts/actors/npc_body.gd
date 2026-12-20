@@ -22,7 +22,10 @@ var _bump := 0                       # último encontrão já animado (Person.bu
 var _looks_rev := 0
 var _last_pos := Vector3.ZERO
 var _speed := 0.0
+var _arrival_mesh: MeshInstance3D
+var _walking_outside := false
 var hidden_by_cut := false
+var outside_time := 0.0             # segundos além da margem de retenção da câmera
 var ragdoll: Ragdoll                 # montado só quando o corpo cai (golpe forte, carro, morte)
 var _rag_t := 0.0
 var _cap: CollisionShape3D
@@ -74,6 +77,13 @@ func setup(p: Person, s: SimWorld, built: Dictionary = {}, uniform: Variant = nu
 	global_position = p.pos
 	rotation.y = p.yaw
 	_last_pos = p.pos
+	# Só suaviza malhas que terminaram de montar já no campo de visão em plena rua.
+	# Quem entrou por uma porta, já estava pronto fora da vista ou viaja não muda.
+	if not built.is_empty() and p.bid < 0 and p.state in STREET_STATES and p.ride.is_empty():
+		var cam := get_viewport().get_camera_3d()
+		if cam and cam.is_position_in_frustum(p.pos + Vector3.UP):
+			_arrival_mesh = body.get_node("esqueleto/malha")
+			_arrival_mesh.transparency = 1.0
 
 
 func _rebuild() -> void:
@@ -87,6 +97,7 @@ func _apply_body(built: Dictionary) -> void:
 	ragdoll = null
 	var previous := anim
 	if body:
+		_arrival_mesh = null
 		body.queue_free()
 	body = HumanBuilder.assemble(built)
 	add_child(body)
@@ -120,8 +131,30 @@ func has_key_for(building: Node, unit: String) -> bool:
 	return b != null and b.bid == person.home_bid and (unit == person.home_unit or unit == "" or unit == "comum")
 
 
+## Pequenos acertos de rota depois de desviar de alguém são distribuídos por alguns
+## passos. Não interfere na posição simulada, nas escadas nem nas mudanças de cena.
+func _street_target(delta: float, walking: bool) -> Vector3:
+	var pos := person.pos
+	var continuous := _walking_outside and walking
+	_walking_outside = walking
+	if not continuous or absf(pos.y - _last_pos.y) > 0.2:
+		return pos
+	var offset := pos - _last_pos
+	offset.y = 0.0
+	var speed := 6.0 if person.running or person.state == Person.FLEE else 2.6
+	var distance := offset.length()
+	if distance <= speed * delta or distance > 1.25:
+		return pos
+	var step := maxf(speed, distance * 7.0) * delta
+	return pos - offset * maxf(0.0, 1.0 - step / distance)
+
+
 func _process(delta: float) -> void:
 	var p := person
+	if _arrival_mesh:
+		_arrival_mesh.transparency = move_toward(_arrival_mesh.transparency, 0.0, delta * 6.0)
+		if _arrival_mesh.transparency <= 0.0:
+			_arrival_mesh = null
 	if anim:
 		anim.lod = _anim_lod()
 	if has_meta("dano"):
@@ -134,6 +167,7 @@ func _process(delta: float) -> void:
 		var fwd := global_transform.basis.z
 		held.place(fwd, anim.aiming if anim else false, fwd)
 	if ragdoll and ragdoll.active:
+		_walking_outside = false
 		_ragdoll_tick(delta)
 		return
 	if _job and _job.done():
@@ -141,6 +175,7 @@ func _process(delta: float) -> void:
 		_job = null
 		_apply_body(built)
 	if not p.ride.is_empty():
+		_walking_outside = false
 		anim.pedestrian = false
 		_ride_tick(delta)
 		return
@@ -159,11 +194,13 @@ func _process(delta: float) -> void:
 			_outfit_frame = frame
 			refresh_looks()
 	if _getup_t > 0.0 or _should_get_up():
+		_walking_outside = false
 		_getup_tick(delta)
 		return
 	var wpose := NpcWater.update(p, delta)   # no mar: anda no raso, foge da onda, a corrente leva
 	NpcWater.wet_clothes(self, p, delta)    # roupa molhada (água ou chuva) e secando
-	var target := p.pos
+	var walking := p.bid < 0 and (p.state == Person.WALK or p.state == Person.FLEE) and not p.halt
+	var target := _street_target(delta, walking and wpose.is_empty() and not hidden_by_cut and Clock.boost <= 1.0)
 	global_position = target
 	var moved := Vector2(target.x - _last_pos.x, target.z - _last_pos.z).length()
 	_speed = lerpf(_speed, moved / maxf(delta, 0.001), clampf(delta * 6.0, 0.0, 1.0))
@@ -334,6 +371,15 @@ func _ride_tick(delta: float) -> void:
 		return
 	var st: Dictionary = seats[si]
 	_cap.disabled = true
+	if v.has_meta("driver_exit") or p.ride.has("exiting"):
+		var progress := VehicleCrew.driver_exit(v, p, st)
+		if progress >= 0.0:
+			global_transform = VehicleCrew.exit_transform(v, st, progress)
+			_last_pos = global_position
+			var brace := sin(PI * progress)
+			anim.car_transition(st, 1.0, 1.0 - progress, brace, brace * 0.48)
+			anim.update(delta)
+			return
 	global_transform = v.parts.root.global_transform * Transform3D(Basis(Vector3.UP, float(st.get("yaw", 0.0))), st["p"])
 	_last_pos = global_position
 	if st.has("ceiling"):

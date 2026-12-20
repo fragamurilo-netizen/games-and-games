@@ -104,7 +104,7 @@ func _build(p: Person, day: int) -> Array:
 	out.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 	if reg.life:
 		reg.life.extend_plan(p, day, out, reg)
-	# Uma única tentativa de encaixar uma saída curta perto de casa ou do serviço.
+	# No máximo uma pausa curta perto de casa ou do serviço.
 	# Os compromissos da família, o plantão, o trabalho e os eventos do dia têm precedência.
 	if p.is_adult() and not p.has_meta("ambulante") and not p.has_meta("noturno"):
 		var roll := posmod(hash(p.id * 1753 + day * 3761), 1000)
@@ -112,7 +112,13 @@ func _build(p: Person, day: int) -> Array:
 			var spec: Dictionary = _breaks[i]
 			roll -= int(spec["peso"])
 			if roll < 0:
-				_try_outing(p, day, spec, 256 + i, out, home, mood)
+				if not _try_outing(p, day, spec, 256 + i, out, home, mood):
+					# Quando não há praça por perto ou a agenda já está ocupada,
+					# tenta outro horário no comércio da própria quadra.
+					var alternatives: Array = reg.cfg.get("pausas_alternativas", [])
+					if not alternatives.is_empty():
+						var alt := posmod(hash(p.id * 139 + day * 211), alternatives.size())
+						_try_outing(p, day, alternatives[alt], 512 + alt, out, home, mood)
 				break
 	out.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 	return out

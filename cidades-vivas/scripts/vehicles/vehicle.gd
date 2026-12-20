@@ -61,6 +61,7 @@ var _shape: CollisionShape3D
 var _shape_center := Vector3.ZERO
 var _tilt := Vector2.ZERO      # inclinação do chão sob as rodas (x = frente, y = lado)
 var _vy := 0.0                 # velocidade de queda (saiu de uma beirada)
+var _engine_load := 0.0        # resposta do motor ao pressionar o pedal
 var _reverse_delay := 0.0      # parada curta entre freada e ré com o mesmo gatilho
 var _sample_on_entry := true
 var _spin := 0.0               # giro extra de uma batida fora do centro (rad/s)
@@ -72,6 +73,22 @@ var _smoke_h := 100.0
 var ride: RefCounted
 var ride_jump := false
 var ride_sprint := false
+
+
+const FrontDoors := preload("res://scripts/vehicles/front_doors.gd")
+var _doors: FrontDoors
+
+
+## +X é o motorista. Abertura de 0 a 1, já temporizada pela animação de embarque.
+func set_front_door(side: float, amount: float) -> void:
+	if not parts or def.get("classe") != "carro" or is_zero_approx(side):
+		return
+	if not _doors:
+		if amount <= 0.0:
+			return
+		_doors = FrontDoors.new()
+	if _doors.move(parts, signf(side), clampf(amount, 0.0, 1.0)):
+		_doors = null
 
 
 static var _serial := 0
@@ -188,6 +205,7 @@ func set_mode(m: int) -> void:
 		chassis.stop_spray()
 	if m == PLAYER and mode != PLAYER and chassis:
 		_reverse_delay = 0.0
+		_engine_load = 0.0
 		_sample_on_entry = true
 		chassis.yaw_rate = 0.0
 		chassis.v_lat = 0.0
@@ -329,13 +347,31 @@ func _update_smoke() -> void:
 
 # ------------------------------------------------------------------ direção do jogador
 
+## Velocidade no sentido da marcha escolhida, antes do atrito e da gravidade.
+## Só o motor respeita a máxima. Uma pancada ou descida ainda pode superá-la
+## e nesse caso o carro perde o excesso aos poucos, sem saltar para o limite.
+func _powered_speed(current: float, limit: float, force: float, pedal: float, delta: float) -> float:
+	_engine_load = minf(pedal, _engine_load + delta * 6.0)
+	var drag := 1.5 + absf(current) * 0.05
+	if current >= limit:
+		return move_toward(current, limit * _engine_load, drag * delta)
+	var ratio := clampf(current / limit, 0.0, 1.0)
+	var pull := force * _engine_load * (1.0 - 0.85 * ratio)
+	# Um toque leve no gatilho não sustenta velocidade de rodovia.
+	pull -= drag * (1.0 - _engine_load) * smoothstep(0.0, 2.0, current)
+	return current + minf(pull, (limit - current) * 1.5) * delta
+
+
 func drive(delta: float, throttle: float, brake: float, steer_in: float, handbrake: bool) -> void:
 	## throttle/brake 0..1, steer_in -1..1 (positivo = esquerda).
 	if ride:
 		ride.drive(delta, throttle, brake, steer_in, ride_jump, ride_sprint)
 		ride_jump = false
 		return
-	var vmax := max_speed()
+	throttle = clampf(throttle, 0.0, 1.0)
+	brake = clampf(brake, 0.0, 1.0)
+	steer_in = clampf(steer_in, -1.0, 1.0)
+	var vmax := maxf(0.1, max_speed())
 	var accel := float(def.get("acel", 7.0))
 	var brk := float(def.get("freio", 14.0))
 	var turn_rate := float(def.get("giro", 2.2))
@@ -350,13 +386,17 @@ func drive(delta: float, throttle: float, brake: float, steer_in: float, handbra
 	var holding := false
 	if brake <= 0.0 or throttle > 0.0:
 		_reverse_delay = 0.0
-	# aceleração / freio / ré
-	if throttle > 0.0:
+	# Os dois pedais juntos acionam o freio, sem engatar a ré nem
+	# disparar para frente. O freio de mão também corta a tração.
+	if throttle > 0.0 and brake > 0.0:
+		holding = true
+		speed = move_toward(speed, 0.0, brk * brake * delta)
+	elif throttle > 0.0 and not handbrake:
 		if speed < -0.05:
 			holding = true
 			speed = move_toward(speed, 0.0, brk * throttle * delta)
 		else:
-			speed += accel * throttle * (1.0 - clampf(speed / vmax, 0.0, 1.0) * 0.85) * delta
+			speed = _powered_speed(speed, vmax, accel, throttle, delta)
 	elif brake > 0.0:
 		if speed > 0.05:
 			_reverse_delay = 0.25
@@ -366,11 +406,13 @@ func drive(delta: float, throttle: float, brake: float, steer_in: float, handbra
 			holding = true
 			speed = move_toward(speed, 0.0, brk * brake * delta)
 		else:
-			speed = move_toward(speed, -vmax * 0.25, accel * 0.6 * brake * delta)
+			speed = -_powered_speed(-speed, vmax * 0.25, accel * 0.6, brake, delta)
 	else:
 		speed = move_toward(speed, 0.0, (1.5 + absf(speed) * 0.05) * delta)
 	if handbrake:
 		speed = move_toward(speed, 0.0, brk * 0.6 * delta)
+	if holding or handbrake or air or (throttle <= 0.0 and brake <= 0.0):
+		_engine_load = 0.0
 	set_brake(holding or handbrake)
 	_squeal = maxf(_squeal - delta, 0.0)
 	if not air and not boat and _squeal <= 0.0 and absf(s_in) > 8.0 and (brake > 0.65 or handbrake):

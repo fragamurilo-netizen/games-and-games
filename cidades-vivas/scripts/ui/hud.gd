@@ -550,7 +550,7 @@ func _fill_pause_keys() -> void:
 	var keys: Array
 	if Pad.active:
 		keys = [
-			["pad:lstick", "Andar / esterçar"], ["pad:rstick", "Mirar (no carro e no cavalo: girar a câmera)"],
+			["pad:lstick", "Andar / esterçar"], ["pad:rstick", "Girar ↔  ·  Zoom ↕  ·  Com a mira, apontar"],
 			["pad:ls", "Correr (toque liga até soltar o analógico)"], ["pad:b", "Agachar (sem barulho)"],
 			["pad:a", "Interagir / segure para arrombar"], ["pad:y", "Entrar, roubar ou sair do veículo / montar e desmontar"],
 			["pad:rt", "Golpe rápido / atirar / acelerar"], ["pad:lt", "Guarda / mirar / frear e ré"],
@@ -558,7 +558,7 @@ func _fill_pause_keys() -> void:
 			["pad:x", "Golpe forte / recarregar"], ["pad:lb", "Toque: próxima arma  ·  segure: roda de armas"],
 			["pad:du", "Binóculo (analógico direito espia)"], ["pad:dd", "Estilo de luta / modo de tiro / sirene"],
 			["pad:dl", "Chamar táxi"], ["pad:dr", "Buzina / assobiar para o cavalo"],
-			["pad:rs", "Toque para restaurar a vista ou segure e mova ↑↓ para o zoom"], ["pad:a", "No mapa, marcar ou limpar o destino no GPS"],
+			["pad:rs", "Toque para restaurar  ·  Segure e mova ↕ para inclinar"], ["pad:a", "No mapa, marcar ou limpar o destino no GPS"],
 			["pad:back", "Mapa e GPS" + ("  ·  Ou pressione o touchpad" if Pad.style == "ps" else "")], ["pad:start", "Pausa"],
 			["pad:ls+pad:b", "A cavalo: sobe e desce o andamento"], ["pad:dh", "Pescando: troca a isca"],
 		]

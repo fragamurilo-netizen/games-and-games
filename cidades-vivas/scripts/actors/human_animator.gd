@@ -17,6 +17,11 @@ var speed := 0.0               # m/s (para o ciclo de passos)
 var _wheel_center := Vector3.ZERO
 var _car_foot_z := 0.0
 var _car_recline := 0.0
+var _door_side := 1
+var _door_seated := 0.0
+var _door_reach := 0.0
+var _door_force := 0.0
+var _door_driver := false
 var seat_h := 0.46             # altura do assento quando sentado
 var lie_h := 0.58              # altura do colchão quando deitado
 var look := 0.0                # giro da cabeça (rad)
@@ -108,7 +113,7 @@ var lod := 0
 const LOD_EVERY := [1, 1, 2, 3, 8]
 ## Sem rosto, a camada do rosto e das mãos ainda roda quando a mão fecha (arma, soco, volante,
 ## guidão) ou o corpo está caído (olho fechado).
-const HAND_POSES := ["brigar", "guarda", "car_driver", "dirigir", "pedalar", "pedalar_em_pe", "bike_parado",
+const HAND_POSES := ["brigar", "guarda", "car_transition", "car_driver", "dirigir", "pedalar", "pedalar_em_pe", "bike_parado",
 	"morto", "morto_brucos", "desmaiado", "dormir", "deitado_dormindo", "agonia"]
 var _lod_acc := 0.0
 var _lod_n := 0
@@ -175,7 +180,7 @@ func setup(skeleton: Skeleton3D, proportions: Dictionary, seed_v: int) -> void:
 
 ## O mesmo ajuste para jogador e pedestres. As medidas do esqueleto permanecem
 ## em metros. O banco abaixa no trilho e o encosto reclina para quem é alto.
-func sit_in_car(st: Dictionary) -> void:
+func _fit_car(st: Dictionary) -> void:
 	var hip := float(j.get("hip", H * 0.527))
 	var torso := H - hip
 	var ceiling := float(st["ceiling"])
@@ -188,8 +193,25 @@ func sit_in_car(st: Dictionary) -> void:
 	_car_foot_z = float(st["foot_z"])
 	_wheel_center = st.get("wheel_center", Vector3.ZERO)
 	speed = 0.0
+
+
+func sit_in_car(st: Dictionary) -> void:
+	_fit_car(st)
 	set_pose("car_driver" if st["papel"] == "motorista" else "car_passenger")
 	# A transição a partir da pose em pé atravessaria o teto.
+	_blend = 1.0
+
+
+## É o percurso pela porta que marca o tempo. Na saída, percorre as mesmas
+## etapas ao contrário, mantendo o banco ajustado à altura deste ocupante.
+func car_transition(st: Dictionary, side: float, seated: float, reach: float, force: float) -> void:
+	_fit_car(st)
+	_door_driver = st["papel"] == "motorista"
+	_door_side = 1 if side >= 0.0 else -1
+	_door_seated = clampf(seated, 0.0, 1.0)
+	_door_reach = clampf(reach, 0.0, 1.0)
+	_door_force = clampf(force, 0.0, 1.0)
+	set_pose("car_transition")
 	_blend = 1.0
 
 
@@ -409,6 +431,8 @@ func _face_layer(delta: float) -> void:
 		grip = 1.0
 	elif hold != "" or aiming:
 		grip = 0.75
+	elif pose == "car_transition":
+		grip = maxf(_door_reach * 0.56, _door_force * 0.93)
 	elif dead:
 		grip = 0.15
 	elif lod == 0 and _street_motion and pose in ["andar", "correr", "em_pe"]:
@@ -485,6 +509,8 @@ func _compute(p: String, r: Array) -> Vector3:
 	var root := Vector3.ZERO
 	var hip := float(j.get("hip", 0.9))
 	match p:
+		"car_transition":
+			return _through_door(r, hip)
 		"andar", "correr", "esgueirar":
 			root = _locomotion(r, p)
 		"sentado", "sentado_mesa", "sentado_alto", "dirigir", "car_driver", "car_passenger", "comer", "balanco":
@@ -1198,6 +1224,61 @@ func _hold_wheel(r: Array, side: int, root: Vector3) -> void:
 	r[arm] = Quaternion(upper.normalized(), parent.inverse() * elbow.normalized())
 	var forearm := parent * (r[arm] as Quaternion)
 	r[arm + 1] = Quaternion(lower.normalized(), forearm.inverse() * (axis * distance - elbow).normalized())
+
+
+func _through_door(r: Array, hip: float) -> Vector3:
+	var k := _door_seated
+	var side := _door_side
+	var pull := _door_force
+	var reach := maxf(_door_reach, pull)
+	var duck := sin(PI * k)
+	# O quadril baixa antes de passar pela coluna do carro. A cabeça acompanha
+	# a inclinação e volta ao encosto depois que a perna de fora passou.
+	var root := _sit(r, "car_driver" if _door_driver else "car_passenger", hip)
+	var seated := r.duplicate()
+	r.fill(Quaternion.IDENTITY)
+	_stand(r)
+	_head(r)
+	var sit := smoothstep(0.0, 0.70, k)
+	root *= sit
+	root.z -= 0.046 * H * pull * (1.0 - sit)
+	root.y -= 0.032 * H * pull * (1.0 - sit)
+	for i in r.size():
+		r[i] = (r[i] as Quaternion).slerp(seated[i], sit)
+	# Ao passar da flexão para o encosto a coluna cruza a vertical. Inclinar
+	# também para o lado mantém a cabeça dos mais altos sob a calha do teto.
+	var tuck := (1.0 - smoothstep(0.70, 0.96, k)) * smoothstep(0.34, 0.60, k)
+	var bend := 42.0 * duck * (1.0 - smoothstep(0.60, 0.89, k))
+	r[B.COLUNA] = r[B.COLUNA] * qz(-side * _car_recline * tuck) * qx(bend + 9.0 * reach * (1.0 - k) - 18.0 * pull)
+	r[B.PEITO] = r[B.PEITO] * qy(side * (14.0 * duck + 12.0 * pull)) * qz(-side * (10.0 * duck + 6.0 * reach))
+	r[B.CABECA] = r[B.CABECA] * qx(-13.0 * duck + 12.0 * pull) * qy(side * reach * 15.0)
+	# Um pé atravessa a soleira, o outro ainda sustenta o peso. Depois o
+	# segundo recolhe sob o painel. A altura do pé depende do porte da pessoa.
+	var ankle := float(j.get("ankle", 0.07))
+	for s: int in [side, -side]:
+		var step := smoothstep(0.30, 1.0, k) if s == side else smoothstep(0.0, 0.64, k)
+		var lift := sin(PI * step)
+		var foot := Vector3(0, lerpf(ankle, maxf(ankle, seat_h + H * 0.055 - _thigh), step) + 0.10 * H * lift,
+			minf(_car_foot_z, _thigh * 1.44) * step - 0.12 * H * pull * s * side * (1.0 - sit))
+		var leg := B.COXA_E if s == 1 else B.COXA_D
+		var rest := r.slice(leg, leg + 3)
+		_leg_ik(r, s, root, foot, 7.0 * lift, 4.0 + 13.0 * lift + 7.0 * pull)
+		var weight := maxf(smoothstep(0.0, 0.10, k) * (1.0 - smoothstep(0.90, 1.0, k)), pull)
+		for i in 3:
+			r[leg + i] = (rest[i] as Quaternion).slerp(r[leg + i], weight)
+		# A mão do lado da porta vai da maçaneta ao puxador interno. No puxão
+		# firme os dois cotovelos recuam e o tronco recebe a carga.
+		var arm := B.BRACO_E if s == 1 else B.BRACO_D
+		var upper: Quaternion = r[arm]
+		var lower: Quaternion = r[arm + 1]
+		var hand := maxf(reach, duck * 0.68) if s == side else maxf(pull, duck * 0.48)
+		if s == side:
+			_arm(r, s, 46.0 - 22.0 * pull, 8.0 + 53.0 * k, 19.0 + 51.0 * pull, 0.0, 12.0 - 31.0 * k)
+		else:
+			_arm(r, s, 43.0 - 17.0 * pull, 10.0, 34.0 + 38.0 * pull, 0.0, 11.0)
+		r[arm] = upper.slerp(r[arm], hand)
+		r[arm + 1] = lower.slerp(r[arm + 1], hand)
+	return root
 
 
 func _sit(r: Array, p: String, hip: float) -> Vector3:

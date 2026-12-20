@@ -55,7 +55,7 @@ var _down := false
 var _wanted := 0                   ## nível de procurado (luz do DualSense)
 var _pad_dir := Vector3.FORWARD    ## mira do controle: direção no chão
 var _pad_dist := 3.0
-var _pad_zoomed := false
+var _pad_adjusted := false
 var _pad_bino := Vector3.ZERO      ## binóculo no controle: quanto o ponto de vista andou
 
 signal progress(frac: float, label: String)   ## em etapas: quanto da abertura já foi e o que vem
@@ -402,6 +402,7 @@ func _player_looks() -> Dictionary:
 func _inputs() -> void:
 	var keys := {
 		"mover_frente": [KEY_W, KEY_UP], "mover_tras": [KEY_S, KEY_DOWN], "mover_esq": [KEY_A, KEY_LEFT], "mover_dir": [KEY_D, KEY_RIGHT],
+		"pedal_frente": [KEY_W, KEY_UP], "pedal_re": [KEY_S, KEY_DOWN],
 		"correr": [KEY_SHIFT], "agachar": [KEY_C], "interagir": [KEY_E], "veiculo": [KEY_F], "taxi": [KEY_T], "binoculo": [KEY_B],
 		"girar_esq": [KEY_Q], "girar_dir": [KEY_R], "freio_mao": [KEY_SPACE], "buzina": [KEY_H], "sirene": [KEY_G],
 		"mapa": [KEY_M], "arma_1": [KEY_1], "arma_2": [KEY_2], "arma_3": [KEY_3], "arma_4": [KEY_4], "arma_5": [KEY_5],
@@ -460,12 +461,12 @@ func _unhandled_input(ev: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif ev.is_action_pressed("camera_padrao"):
 		if ev is InputEventJoypadButton:
-			_pad_zoomed = false
+			_pad_adjusted = false
 		else:
 			camera.reset_view()
 	elif ev is InputEventJoypadButton and ev.is_action_released("camera_padrao"):
-		if not _pad_zoomed:
-			camera.reset_view()
+		if not _pad_adjusted:
+			camera.reset_view(true)
 	elif ev is InputEventMouseMotion and (ev as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_MIDDLE:
 		# botão do meio arrastando: gira para os lados e inclina para cima e para baixo
 		camera.orbit((ev as InputEventMouseMotion).relative)
@@ -552,22 +553,23 @@ func _process(delta: float) -> void:
 		_update_lights(focus)
 
 
-## Controle: o analógico direito mira (a pé), espia (binóculo) ou gira a câmera (no veículo e no
-## cavalo, ou a pé segurando R1). Também cuida da luz do DualSense.
+## A pé e dirigindo, o direito gira e aproxima. Mirar empresta o analógico à arma.
 func _pad_frame(delta: float) -> void:
-	var rs := Pad.stick(true)
 	Pad.update_light(delta, player.health, _wanted)
-	var cam_mode := player.mode != Player.FOOT or Pad.button(JOY_BUTTON_RIGHT_SHOULDER)
-	if hud.wheel and hud.wheel.is_open:
+	if hud and hud.wheel and hud.wheel.is_open:
 		return
-	if Input.is_action_pressed("camera_padrao"):
-		if absf(rs.y) > 0.08:
+	var rs := Input.get_vector("olhar_esq", "olhar_dir", "olhar_cima", "olhar_baixo", Pad.DEAD)
+	var held := Input.is_action_pressed("camera_padrao")
+	var aiming := player.mode == Player.FOOT and (player.aim or Input.is_action_pressed("atacar"))
+	if player.binoculars and held:
+		if absf(rs.y) > 0.06:
 			camera.zoom_by(exp(rs.y * 1.45 * delta))
-			_pad_zoomed = true
+			_pad_adjusted = true
 		return
-	if cam_mode and not player.binoculars:
-		if rs != Vector2.ZERO:
-			camera.orbit_stick(rs, delta)
+	if not player.binoculars and (not aiming or held):
+		var tilt := held or (player.mode == Player.FOOT and Pad.button(JOY_BUTTON_RIGHT_SHOULDER))
+		if camera.control_stick(rs, delta, tilt) and held:
+			_pad_adjusted = true
 		if player.mode != Player.FOOT:
 			return
 		rs = Vector2.ZERO
@@ -581,7 +583,6 @@ func _pad_frame(delta: float) -> void:
 		player.aim_point = pos + _pad_bino
 		return
 	_pad_bino = Vector3.ZERO
-	var aiming: bool = player.aim or Input.is_action_pressed("atacar")
 	if world.length() > 0.05:
 		_pad_dir = world.normalized()
 		_pad_dist = lerpf(3.0, 18.0, rs.length())
@@ -593,7 +594,7 @@ func _pad_frame(delta: float) -> void:
 			_pad_dir = f.normalized()
 		_pad_dist = 3.0
 	var aim_p := pos + _pad_dir * _pad_dist
-	if aiming:
+	if aiming and npcs:
 		aim_p = _pad_assist(pos, aim_p)
 	player.aim_point = aim_p
 
@@ -703,6 +704,10 @@ func all_vehicles() -> Array:
 			out.append(v)
 	if region_traffic:
 		out.append_array(region_traffic.vehicles())
+	# Um carro tomado sai da fila da IA, mas continua acessível quando estacionado.
+	for v: Variant in loose_vehicles:
+		if is_instance_valid(v) and v not in out:
+			out.append(v)
 	if rides:
 		for v: Vehicle in rides.vehicles:
 			if is_instance_valid(v):
@@ -869,7 +874,9 @@ func on_player_down(kind: String) -> void:
 	if kind == "afogado" and BeachSafety.current and BeachSafety.current.revive_player():
 		return
 	_down = true
-	if player.mode == Player.DRIVE:
+	if player.mode == Player.BOARDING:
+		player.release_for_teleport()
+	elif player.mode == Player.DRIVE:
 		player._exit_vehicle(true)
 	var where: Vector3
 	var msg := ""

@@ -121,10 +121,15 @@ func tilt(deg: float) -> void:
 	pitch_deg = clampf(pitch_deg - deg, PITCH_MIN, PITCH_MAX)
 
 
-func reset_view() -> void:
+func reset_view(reset_zoom := false) -> void:
 	# volta ao ângulo isométrico mais próximo do atual (não dá meia-volta)
 	yaw_deg = YAW_DEFAULT + roundf((yaw_deg - YAW_DEFAULT) / 90.0) * 90.0
 	pitch_deg = PITCH
+	if reset_zoom:
+		if _binoculars():
+			_bino_zoom = 11.0
+		else:
+			zoom = clampf(26.0, zoom_min, zoom_max)
 
 
 func _binoculars() -> bool:
@@ -144,6 +149,18 @@ func scroll(steps: float, incline: bool) -> void:
 		tilt(-4.0 * steps)
 	else:
 		zoom_by(pow(0.88, steps))
+
+
+func control_stick(stick: Vector2, delta: float, incline: bool) -> bool:
+	# Uma pequena diagonal involuntária ao girar não deve mudar o zoom.
+	if stick.length_squared() < 0.0004:
+		return false
+	var x := stick.x * smoothstep(0.19, 0.55, absf(stick.x) / stick.length())
+	var y := stick.y * smoothstep(0.23, 0.57, absf(stick.y) / stick.length())
+	orbit_stick(Vector2(x, y if incline else 0.0), delta)
+	if not incline and y != 0.0:
+		zoom_by(exp(y * lerpf(0.52, 1.48, absf(y)) * delta))
+	return true
 
 
 func orbit_stick(stick: Vector2, delta: float) -> void:

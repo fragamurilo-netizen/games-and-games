@@ -57,7 +57,11 @@ func build(data: WorldData, c0: Vector2i, c1: Vector2i, exclude: Rect2) -> void:
 				var cur: Array = []
 				for i in pts.size():
 					var p := pts[i]
-					var inside := grow.has_point(Vector2(p.x, p.z)) and not exclude.has_point(Vector2(p.x, p.z))
+					# A ponta marcada no asfalto existe dentro da margem da área inicial.
+					# Preserve só esse vértice, sem criar atalhos entre ruas próximas.
+					var xy := Vector2(p.x, p.z)
+					var linked_end := cls == WorldData.AVENIDA and (i == 0 or i == pts.size() - 1) and (int(fl[i]) & WorldData.V_LINK) != 0
+					var inside := grow.has_point(xy) and (not exclude.has_point(xy) or (linked_end and not exclude.grow(-12.0).has_point(xy)))
 					if not inside or (int(fl[i]) & WorldData.V_TUNNEL) != 0:
 						if cur.size() >= 2:
 							runs.append({"cls": cls, "hw": float(rd["hw"]), "road": id, "pts": cur, "ins": []})

@@ -79,7 +79,7 @@ func regroup(people: Array) -> void:
 		if not place.get("junto", false) or not place.has("grupo") or not place.has("passo"):
 			continue
 		p.gait = float(place.passo)
-		if p.running or p.fear > 0.25:
+		if p.running or p.fear > 0.25 or Intent.in_crossing(p):
 			continue
 		var key := int(place.grupo)
 		if not parties.has(key):
@@ -177,6 +177,11 @@ func step(delta: float, people: Array, player_pos: Vector3, life: Node) -> void:
 						continue
 					var same_way := q_moving and facing > 0.6
 					if same_way:
+						if q.halt and Intent.in_crossing(q) and absf(lat) < rsum + 0.12:
+							# Preserva espaço na fila e arranca gradualmente quando o da frente sai.
+							pace = minf(pace, smoothstep(rsum + 0.15, rsum + 1.3, ahead))
+							yielding = true
+							continue
 						# vai atrás: ultrapassa se está mais rápido e tem espaço, senão acompanha
 						var qs := _speed(q)
 						if qs >= spd * p.pace - 0.05 and not (p.running and not q.running):
@@ -202,6 +207,10 @@ func step(delta: float, people: Array, player_pos: Vector3, life: Node) -> void:
 				var lat := rel.dot(right)
 				if ahead > 0.0 and ahead < look and absf(lat) < rp + 0.6:
 					steer += (1.0 if lat <= 0.12 else -1.0) * (1.0 - ahead / look)
+		if p.halt:
+			# A fila pode se abrir para os lados, sem empurrar quem aguarda para a rua.
+			steer = 0.0
+			push -= fwd * maxf(0.0, push.dot(fwd))
 		steer = clampf(steer, -1.0, 1.0)
 		p.dodge = steer if moving and not held else 0.0
 		p.pace = move_toward(p.pace, pace, PACE_RATE * delta) if not held else 0.0

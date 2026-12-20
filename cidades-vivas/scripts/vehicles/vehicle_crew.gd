@@ -74,6 +74,13 @@ func _tick() -> void:
 			var p: Person = sim.people[id]
 			p.pos = v.global_position
 			p.yaw = yaw
+			if v.has_meta("driver_exit") and p.state == Person.RIDE:
+				var st: Dictionary = v.parts.seats[int(p.ride.get("seat", 0))]
+				var progress := driver_exit(v, p, st)
+				if progress >= 0.0:
+					var xf := exit_transform(v, st, progress)
+					p.pos = xf.origin
+					p.yaw = xf.basis.get_euler().y
 	stats["veiculos"] = crews.size()
 	var n := 0
 	for key in crews:
@@ -289,10 +296,32 @@ func _leave(cr: Dictionary, _why: String) -> void:
 			p.label = "Trabalhando fora da cidade"
 
 
+## A entrega do carro ao jogador e a próxima atualização da tripulação podem
+## estar em quadros diferentes. Não deixe o condutor voltar ao banco neste intervalo.
+static func driver_exit(v: Vehicle, p: Person, st: Dictionary) -> float:
+	if st.get("papel") != "motorista" or not st.has("ceiling"):
+		return -1.0
+	if v.mode == Vehicle.PLAYER and p.ride.has("exiting"):
+		return 1.0
+	if v.mode != Vehicle.AI or not v.has_meta("boarding") or not v.has_meta("driver_exit"):
+		p.ride.erase("exiting")
+		return -1.0
+	p.ride["exiting"] = true
+	return clampf(float(v.get_meta("driver_exit")), 0.0, 1.0)
+
+
+static func exit_transform(v: Vehicle, st: Dictionary, progress: float) -> Transform3D:
+	var seat: Vector3 = st["p"]
+	var start := v.parts.root.global_transform * Transform3D(Basis(Vector3.UP, float(st.get("yaw", 0.0))), seat)
+	# Sai pela esquerda, alinhado ao banco. O jogador espera 65 cm atrás.
+	var end := v.global_transform * Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(v.width * 0.5 + 0.7, 0, seat.z))
+	var xf := start.interpolate_with(end, smoothstep(0.0, 1.0, progress))
+	xf.origin.y = lerpf(start.origin.y, end.origin.y, smoothstep(0.38, 0.97, progress))
+	return xf
+
+
 func _eject(cr: Dictionary, v: Vehicle, stolen: bool) -> void:
 	## Desce todo mundo pela porta; com o carro tomado, fogem; depois de uma batida, ficam ali.
-	var k := 0
-	var fwd := v.global_transform.basis.z
 	for id: int in cr["ids"]:
 		var p: Person = sim.people[id]
 		if p.state != Person.RIDE:
@@ -300,11 +329,16 @@ func _eject(cr: Dictionary, v: Vehicle, stolen: bool) -> void:
 		var st: Dictionary = v.parts.seats[int(p.ride.get("seat", 0))]
 		var local: Vector3 = st["p"]
 		var side := 1.0 if local.x >= 0.0 else -1.0
+		if stolen and p.ride.has("exiting"):
+			var xf := exit_transform(v, st, 1.0)
+			p.pos = xf.origin
+			p.yaw = xf.basis.get_euler().y
+		else:
+			p.pos = v.global_transform * Vector3(side * (v.width * 0.5 + 0.7), 0.0, local.z)
+			p.pos.y = v.global_position.y
 		p.ride = {}
 		p.seat = 0.0
 		p.pose = "em_pe"
-		p.pos = v.global_transform * Vector3(side * (v.width * 0.5 + 0.7), 0.0, local.z) - fwd * 0.0
-		p.pos.y = v.global_position.y
 		p.state = Person.IDLE
 		p.bid = -1
 		p.label = "Desceu do veículo"
@@ -314,7 +348,6 @@ func _eject(cr: Dictionary, v: Vehicle, stolen: bool) -> void:
 		else:
 			p.remember(Clock.minutes, "Sofreu uma batida de trânsito")
 			p.fear = minf(p.fear + 0.5, 1.0)
-		k += 1
 	if v.driver_id >= 0:
 		v.driver_id = -1
 

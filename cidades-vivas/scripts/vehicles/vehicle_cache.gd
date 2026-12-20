@@ -184,6 +184,10 @@ static func _copy(m: Mold) -> VehicleBuilder.Parts:
 		p.loose[rg] = arr
 	p.roof_anchor = src.roof_anchor
 	p.bed_anchor = src.bed_anchor
+	p.front_door_hinge = src.front_door_hinge
+	p.front_door_rear = src.front_door_rear
+	p.front_door_sill = src.front_door_sill
+	p.front_door_roof = src.front_door_roof
 	p.seat_driver = src.seat_driver
 	p.exit_left = src.exit_left
 	p.wheel_r = src.wheel_r

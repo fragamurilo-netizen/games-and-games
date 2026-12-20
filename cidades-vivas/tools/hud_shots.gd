@@ -161,6 +161,10 @@ func _run() -> void:
 		pl.global_position = car.exit_point()
 		await _frames(5)
 		pl._try_enter_vehicle()
+		for frame in 180:
+			if pl.mode != Player.BOARDING:
+				break
+			await get_tree().physics_frame
 		car.set_lights(true)
 		# põe o carro numa faixa comprida e livre, apontado para frente (+Z é a frente)
 		for e: RoadNet.Edge in g.traffic.net.edges:
@@ -175,14 +179,14 @@ func _run() -> void:
 		await _frames(5)
 		var top := 0.0
 		# acelera de verdade (o Player lê a entrada e dirige o carro)
-		Input.action_press("mover_frente")
+		Input.action_press("pedal_frente")
 		for i in 240:
 			top = maxf(top, hud.speedo.kmh)
 			await get_tree().process_frame
 			if hud.speedo.kmh > 45.0:
 				break
 		await _shot("03_dirigindo")
-		Input.action_release("mover_frente")
+		Input.action_release("pedal_frente")
 		print("velocímetro: máx %d km/h; agora %d km/h, marcha %s, giro %.2f" % [int(top), int(hud.speedo.kmh), hud.speedo.gear, hud.speedo.rpm])
 		if not hud.speedo.visible or top < 5.0:
 			_fail("velocímetro não apareceu ou não marcou")
@@ -193,6 +197,10 @@ func _run() -> void:
 			await get_tree().physics_frame
 		Input.action_release("freio_mao")
 		pl._exit_vehicle()
+		for frame in 120:
+			if pl.mode != Player.BOARDING:
+				break
+			await get_tree().physics_frame
 		await _frames(5)
 	# câmera inclinada e girada com o mouse
 	g.camera.orbit(Vector2(-160, -60))

@@ -24,6 +24,14 @@ Arraste a prévia para examinar o rosto de perfil. Dê dois cliques para alterna
 - M abre o mapa. Selecione o destino e marque o GPS. Siga o trajeto no minimapa.
 - J abre o celular. Esc mostra os comandos. Tab abre a roda de armas. Com os punhos selecionados, N alterna o estilo de luta, X dá o golpe forte, o clique esquerdo dá o golpe rápido e o direito faz a guarda.
 
+## No controle
+
+- Use o analógico esquerdo para andar ou esterçar. O direito gira a câmera na horizontal e controla o zoom na vertical. Empurre para cima para aproximar e para baixo para afastar.
+- Clique no analógico direito para restaurar o ângulo isométrico e o zoom. Segure o clique e mova para cima ou para baixo para inclinar a câmera. Com o binóculo, o mesmo gesto ajusta a ampliação da lente.
+- A pé, segure LT ou L2 para mirar e aponte com o analógico direito. No carro, RT ou R2 acelera, LT ou L2 freia e, depois de parar, engata a ré. RB ou R1 aciona o freio de mão.
+- Aperte Y no Xbox, triângulo no PlayStation ou F no teclado perto da porta. Para tomar um carro ocupado, aproxime-se pelo lado do motorista quando ele parar. Para pegar um táxi, use a porta do passageiro. Forçar uma porta trancada ou tirar o motorista do carro conta como crime.
+- Pare onde haja espaço para descer. Se houver uma parede de um lado, o personagem procura a outra saída. Aguarde a porta fechar antes de dirigir.
+
 ## Surfe em Porto Aurora
 
 Em J → Achar, toque em Aluguel de prancha para marcar o posto mais próximo com pranchas disponíveis. A consulta é gratuita. Use F na areia para alugar por R$ 40 e entre no mar. O guarda-roupa em O inclui traje de banho.

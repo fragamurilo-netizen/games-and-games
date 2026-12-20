@@ -23,7 +23,7 @@ class Result:
 	var parking: Array = []          # [{pos: Vector3, yaw: float, road: String}]
 	var bus_stops: Array = []        # [{pos, yaw, name, line, uid, curb: Vector3}]
 	var bus_lines: Array = []        # [{id, nome, cor, intervalo, path: Array[int], stops: Array}]
-	var signal_heads: Array = []     # [{inter, axis, lamps: [MeshInstance3D x3]}]
+	var signal_heads: Array = []     # [{inter, axis, lens: MeshInstance3D}]
 	var spawn := Vector3.ZERO
 	var walk_rects: Array = []       # Rect2 por onde se anda (calçadas, quarteirões, praia)
 	var crosswalks: Array = []       # Rect2 das faixas de pedestre
@@ -901,9 +901,6 @@ static func _build_signals(r: Result) -> void:
 	var holder := Node3D.new()
 	holder.name = "semaforos"
 	r.root.add_child(holder)
-	var m_pole := Mats.surface("metal_escuro")
-	var m_box := Mats.painted(Color(0.08, 0.08, 0.09), 0.6)
-	var m_off := Mats.painted(Color(0.12, 0.12, 0.12), 0.3)
 	var placa := load("res://assets/fonts/BarlowCondensed-SemiBold.ttf")
 	for it: RoadNet.Inter in r.net.inters:
 		# placas com os nomes das ruas numa esquina
@@ -931,39 +928,9 @@ static func _build_signals(r: Result) -> void:
 							_stop_sign(holder, Vector3(pos.x, CURB_H, pos.z), atan2(-tan.x, -tan.z), placa)
 					continue
 				var pos2 := center_end - tan * 0.5 + right * (rd.half + 0.9)
-				var head := _signal_head(holder, Vector3(pos2.x, CURB_H, pos2.z), atan2(-tan.x, -tan.z), m_pole, m_box, m_off)
-				r.signal_heads.append({"inter": it.id, "axis": inc.axis, "lamps": head})
-
-
-static func _signal_head(parent: Node3D, base: Vector3, yaw: float, m_pole: Material, m_box: Material, m_off: Material) -> Array:
-	var node := Node3D.new()
-	node.position = base
-	node.rotation.y = yaw
-	parent.add_child(node)
-	var b := MeshBatch.new()
-	b.cyl(Transform3D(Basis.IDENTITY, Vector3.ZERO), 0.09, 0.07, 4.6, m_pole, Color.WHITE, 10)
-	b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, 3.7, 0.16)), Vector3(0.36, 1.05, 0.24), 0.04, m_box)
-	# pala de cada lâmpada
-	for i in 3:
-		b.box_at(Vector3(0, 4.05 - i * 0.33, 0.33), Vector3(0.3, 0.025, 0.14), m_box)
-	var mi := MeshInstance3D.new()
-	mi.mesh = b.commit()
-	node.add_child(mi)
-	var lamps: Array = []
-	for i in 3:
-		var lm := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.11
-		sm.height = 0.1
-		sm.radial_segments = 12
-		sm.rings = 4
-		lm.mesh = sm
-		lm.position = Vector3(0, 4.03 - i * 0.33, 0.29)
-		lm.material_override = m_off
-		lm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		node.add_child(lm)
-		lamps.append(lm)
-	return lamps
+				var lens := SignalPoles.make_head(holder, Vector3(pos2.x, CURB_H, pos2.z), atan2(-tan.x, -tan.z))
+				SignalPoles.set_light(lens, r.net.signal_state(it, inc.axis, 0.0))
+				r.signal_heads.append({"inter": it.id, "axis": inc.axis, "lens": lens})
 
 
 static func _stop_sign(parent: Node3D, base: Vector3, yaw: float, font: Font) -> void:

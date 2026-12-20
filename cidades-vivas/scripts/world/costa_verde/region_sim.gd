@@ -77,6 +77,7 @@ var by_id: Dictionary = {}                # id -> Person (todos que já existira
 var by_building: Dictionary = {}          # id do prédio -> Array[int] de moradores
 var touched: Dictionary = {}              # id -> true (ferido, morto, assaltado: não esquece)
 var _active_cells: Dictionary = {}        # Vector2i -> true (moradores rodando)
+var _visiting: Dictionary = {}            # id -> morador ainda na cena, com a casa fora da área
 var _warm: Dictionary = {}                # Vector2i -> true (famílias prontas, paradas)
 var _jobs: Array[BuildingJob] = []
 var _near: Array = []                     # quem está perto do foco (refeito em _bodies)
@@ -325,10 +326,21 @@ func _refresh(c: Vector2i, allow_defer := false) -> void:
 			j.active = false
 			remaining.append(j)
 	_jobs = remaining
-	# Só quem tem corpo de fato precisa ser retirado da árvore.
-	for id: int in game.npcs.bodies.keys():
-		if id >= ID0 and by_id.has(id) and not want.has(_home_cell(by_id[id])):
-			_drop_body(id)
+	# Cruzar a fronteira da célula da casa não encerra a viagem do morador.
+	# Até sair da vista, guarda a família no anel de preparo e só simula o visitante.
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	for p: Person in _near:
+		var home := _home_cell(p)
+		if want.has(home):
+			continue
+		var d2 := Vector2(p.pos.x - focus.x, p.pos.z - focus.z).length_squared()
+		if p.on_screen and p.state != Person.AWAY and game.npcs.retain_body(p.id, _in_range(cam, p.pos, d2, true), d2, 0.0):
+			_visiting[p.id] = p
+			warm[home] = true
+		else:
+			_visiting.erase(p.id)
+			p.on_screen = false
+			_drop_body(p.id)
 	for k: Vector2i in _active_cells.keys():
 		if not want.has(k):
 			_deactivate(k, warm.has(k))
@@ -344,8 +356,8 @@ func _refresh(c: Vector2i, allow_defer := false) -> void:
 			_warm[k] = true
 			_enqueue(k, false)
 	_sort_jobs()
-	people = people.filter(func(p: Person) -> bool: return _active_cells.has(_home_cell(p)))
-	_near = _near.filter(func(p: Person) -> bool: return _active_cells.has(_home_cell(p)))
+	people = people.filter(func(p: Person) -> bool: return _active_cells.has(_home_cell(p)) or _visiting.has(p.id))
+	_near = _near.filter(func(p: Person) -> bool: return _active_cells.has(_home_cell(p)) or _visiting.has(p.id))
 	_priority.clear()
 	_far_i = 0
 
@@ -438,6 +450,8 @@ func _job(j: BuildingJob, deadline := 0) -> bool:
 				return false
 			var p: Person = by_id[ids[j.awake]]
 			j.awake += 1
+			if _visiting.erase(p.id):
+				continue  # ainda está em people, com o trajeto em andamento
 			people.append(p)
 			if p.state != Person.DEAD:
 				_settle_now(p)
@@ -827,8 +841,8 @@ func _settle_now(p: Person) -> void:
 		p.remove_meta("travessia")
 	var np := _rain_check(p, _now_place(p, Clock.minutes))
 	var place: Dictionary = np[0]
-	var r := RandomNumberGenerator.new()
-	r.seed = hash(p.id + int(Clock.minutes))
+	if not p.on_screen and place.get("dentro", true) and _resume_trip(p, place):
+		return
 	if place.get("longe", false):
 		p.state = Person.AWAY
 		p.act_until = np[1]
@@ -836,11 +850,35 @@ func _settle_now(p: Person) -> void:
 		return
 	p.pos = place["pos"]
 	_arrive_at(p, place, np[1])
-	# uma parte sai um pouco antes: rua com gente desde o primeiro minuto
-	if place.get("dentro", true) and float(np[1]) - Clock.minutes < 35.0 and r.randf() < 0.6:
-		var nxt: Dictionary = _now_place(p, float(np[1]) + 0.02)[0]
-		if not nxt.get("junto", false):        # quem sai junto sai no mesmo minuto
-			p.act_until = Clock.minutes + r.randf_range(0.0, 3.0)
+
+
+## A agenda marca a saída. Ao carregar a quadra, refaz só as viagens recentes
+## que podem estar na vizinhança, pelo mesmo percurso e passo da simulação distante.
+func _resume_trip(p: Person, place: Dictionary) -> bool:
+	if not graph or _rain_out():
+		return false
+	var day := floori(Clock.minutes / DAY)
+	var plan := _plan(p, day)
+	var minute := Clock.minutes - day * DAY
+	for i in range(plan.size() - 1, 0, -1):
+		var elapsed := minute - float(plan[i][0])
+		if elapsed < 0.0:
+			continue
+		var previous: Dictionary = plan[i - 1][1]
+		if elapsed > 9.0 or previous.get("longe", false) or plan[i][1] != place:
+			return false
+		var start: Vector3 = previous.pos
+		var distance := elapsed * Routine.FAR_SPEED
+		if start.distance_squared_to(focus) > (distance + NpcManager.VIEW_LIMIT) ** 2 or start.distance_to(place.pos) * 1.65 < distance:
+			return false
+		p.state = Person.AWAY if previous.get("dentro", true) else Person.ACT
+		p.pos = start
+		p.set_meta("predio_atual", _place_building(p, previous))
+		_next(p)
+		if p.state == Person.WALK:
+			_step(p, 0.0, elapsed)
+		return true
+	return false
 
 
 func _rain_out() -> bool:
@@ -971,12 +1009,32 @@ func _next(p: Person) -> void:
 	# quem só passa pela área que você vê aparece às vezes; os outros passam sem corpo, no passo
 	# da agenda (senão a rua perto da câmera junta gente que nunca chega). Quem sai junto decide junto.
 	var key := int(place["grupo"]) * 31 + int(Clock.minutes / DAY) if place.has("grupo") else p.id * 92821 + int(np[1])
-	p.goal["fantasma"] = float(posmod(hash(key), 1000)) / 1000.0 >= _passing_chance
+	p.goal["fantasma"] = float(posmod(hash(key), 1000)) / 1000.0 >= _foot_flow(target, place)
 	var nm := String(place.get("nome", ""))
 	if place.has("ida"):
 		p.label = String(place["ida"])
 	else:
 		p.label = "Voltando para casa" if nm == "casa" else ("Indo para a escola" if nm == "escola" else ("Indo trabalhar" if nm in ["longe"] or (cfg.get("empregos", {}) as Dictionary).has(nm) else "Saindo"))
+
+
+## Sorteio único por viagem, sem ligar/desligar a pessoa quando a hora muda.
+func _foot_flow(target: Vector3, place: Dictionary) -> float:
+	var flow := _passing_chance
+	var hour := fposmod(Clock.minutes, DAY) / 60.0
+	var curve: Array = cfg.get("fluxo_a_pe_hora", [])
+	for i in range(1, curve.size()):
+		if hour <= float(curve[i][0]):
+			var t := inverse_lerp(float(curve[i - 1][0]), float(curve[i][0]), hour)
+			flow *= lerpf(float(curve[i - 1][1]), float(curve[i][1]), t)
+			break
+	if place.has("fachada") or place.has("area") or place.get("nome") in cfg.get("polos_a_pe", []):
+		flow *= 1.25
+	if graph:
+		var access := graph._access(target)
+		if not access.is_empty():
+			var edge: Vector2i = access.edge
+			flow *= float(cfg.get("fluxo_a_pe_via", {}).get(str(graph.cls_of(edge.x, edge.y)), 1.0))
+	return clampf(flow, 0.0, 1.0)
 
 
 func _ground_pace(p: Person) -> float:
@@ -1043,6 +1101,8 @@ func _step(p: Person, delta: float, dmin := 0.0) -> void:
 			p.pos = t if stairs else Vector3(t.x, p.pos.y, t.z)
 			p.path_i += 1
 			rem -= dist
+			if p.on_screen and p.state == Person.WALK and dmin <= 0.5 and Clock.boost <= 1.0:
+				break  # Decide no meio-fio antes de consumir o restante do passo.
 		else:
 			p.pos += d / dist * rem
 			rem = 0.0
@@ -1092,27 +1152,35 @@ func _car_blocks(p: Person) -> bool:
 	var net_id := rt.net.get_instance_id()
 	if status.get("destino") != nxt or status.get("rede") != net_id:
 		var arm := rt.net.crossing_arm(p.pos, nxt)
-		status = {"destino": nxt, "rede": net_id, "via": arm, "inicio": p.pos,
+		status = {"destino": nxt, "rede": net_id, "via": arm, "inicio": p.pos, "direcao": fwd, "entrou": false,
 			"espera": false, "pede": false, "abriu": false, "olhar": rt.time, "consulta": 0.0}
 		p.set_meta("travessia", status)
 		if arm.x >= 0:
 			# Uma breve conferência dos dois lados, até na chuva.
-			status.olhar += 0.36 if p.running else 0.68 + 0.04 * (p.id % 5)
+			status.olhar += Intent.look_delay(p)
 			p.set_meta("gesto_rua", "olhar_faixa")
 			p.yaw = atan2(fwd.x, fwd.z)
 	if rt.time < float(status.consulta):
 		return bool(status.espera)
-	status.consulta = rt.time + 0.09
+	status.consulta = rt.time + 0.09 + 0.008 * (absi(p.id) % 5)
 	var arm: Vector2i = status.via
-	var entering := arm.x >= 0 and p.pos.distance_squared_to(status.inicio) < 0.64
+	# Abrir espaço de lado na calçada não equivale a já estar na pista.
+	if arm.x >= 0 and (p.pos - Vector3(status.inicio)).dot(status.direcao) >= 0.8:
+		status.entrou = true
+	var entering := arm.x >= 0 and not bool(status.entrou)
+	var pace := Intent.crossing_pace(p)
 	var red := false
 	if entering:
 		var j: LaneNet.Junction = rt.net.junctions[arm.x]
-		red = j.ctrl == "semaforo" and rt.net.light(j, arm.y, rt.time) != LaneNet.RED
+		if j.ctrl == "semaforo":
+			# Não iniciar nos últimos segundos, especialmente se a pessoa anda devagar.
+			var margin := clampf(meters / pace * 0.35, 1.5, 3.0)
+			red = not rt.net.pedestrian_green(j, arm.y, rt.time, margin)
 		if red and not bool(status.espera):
 			rt.stats.espera_no_sinal += 1
-	status.pede = entering and not red
-	var risk := rt.crossing_risk(p.pos, fwd, bool(status.espera), meters, RUN if p.running else WALK)
+	# Mesmo que pare diante de um risco na outra faixa, o motorista ainda vê a intenção.
+	status.pede = bool(status.entrou) or (entering and not red)
+	var risk := rt.crossing_risk(p.pos, fwd, bool(status.espera), meters, pace)
 	var stopped := red or risk != 0 or rt.time < float(status.olhar)
 	if absi(risk) == 2 and not red and rt.time >= float(p.get_meta("susto_ate", -1.0)):
 		rt.stats.sustos += 1
@@ -1165,7 +1233,7 @@ func _unstick(p: Person, delta: float) -> void:
 	if p.state != Person.WALK or p.path_i >= p.path.size():
 		p.set_meta("preso", 0.0)
 		return
-	if p.on_screen and p.halt:
+	if p.on_screen and (p.halt or p.pace < 0.12):
 		p.set_meta("preso", 0.0)
 		p.set_meta("px", p.pos.x)
 		p.set_meta("pz", p.pos.z)
@@ -1200,6 +1268,11 @@ func _ground(q: Vector3, precise: bool) -> float:
 
 # ------------------------------------------------------------------ corpos na tela
 
+func _in_range(cam: Camera3D, pos: Vector3, d2: float, existing: bool) -> bool:
+	var radius := NpcManager.R_OUT if existing else NpcManager.R_IN
+	return d2 < radius * radius or (cam != null and d2 < NpcManager.VIEW_LIMIT * NpcManager.VIEW_LIMIT and NpcManager.keep_in_view(cam, pos, focus, existing))
+
+
 func _bodies() -> void:
 	var npcs: NpcManager = game.npcs
 	var mine := 0
@@ -1224,8 +1297,9 @@ func _bodies() -> void:
 		var d2 := Vector2(p.pos.x - focus.x, p.pos.z - focus.z).length_squared()
 		var has := npcs.bodies.has(p.id)
 		var queued := _body_jobs.has(p.id)
-		var radius := NpcManager.R_OUT if has or queued else NpcManager.R_IN
-		var show := p.state != Person.AWAY and d2 < radius * radius and (has or queued or not _passing(p))
+		var show := p.state != Person.AWAY and _in_range(cam, p.pos, d2, has or queued) and (has or queued or not _passing(p))
+		if has and p.state != Person.AWAY:
+			show = npcs.retain_body(p.id, show, d2, _street_elapsed)
 		# Só quem tem corpo ou aguarda a malha precisa de chão preciso,
 		# IA de travessia e um passo por quadro.
 		p.on_screen = show and (has or queued)
@@ -1250,11 +1324,20 @@ func _bodies() -> void:
 			# Uma família pode terminar de carregar com a praça já à vista.
 			# Deixa o grupo entrar pelo caminho ou pelo limite da câmera.
 			var meeting := float(p.get_meta("encontro_ate", -1.0)) > Clock.minutes
-			if not meeting and not initial and p.state == Person.ACT and p.goal.get("act") == "lugar" and cam and cam.is_position_in_frustum(p.pos + Vector3.UP):
-				continue
+			if not meeting and not initial and cam and cam.is_position_in_frustum(p.pos + Vector3.UP):
+				# Quem sai de uma porta pode entrar em cena. Um transeunte
+				# ainda sem corpo não deve aparecer a meio caminho na tela.
+				if p.goal.get("act") == "lugar" or (p.state == Person.WALK and (p.path.is_empty() or p.pos.distance_squared_to(p.path[0]) > 9.0)):
+					continue
 			# Um compromisso já confirmado ganha o próximo corpo disponível.
 			var score := -1.0 if meeting else d2 * (0.67 if p.state == Person.WALK else 1.0)
 			want.append([score, p, tile])
+	for id: int in _visiting.keys():
+		var visitor: Person = _visiting[id]
+		if not visitor.on_screen:
+			_visiting.erase(id)
+			people.erase(visitor)
+			_near.erase(visitor)
 	var free := mini(int(cfg.get("max_corpos", 60)) - mine, NpcManager.MAX_BODIES - npcs.bodies.size() - npcs._jobs.size())
 	var slots := mini(free, NpcManager.MAX_JOBS) - _body_jobs.size()
 	if slots <= 0 or want.is_empty():
@@ -1264,6 +1347,9 @@ func _bodies() -> void:
 		if taken.has(w[2]):
 			continue
 		var p: Person = w[1]
+		# Reserva vagas para chegadas no primeiro plano, sem expulsar ninguém.
+		if free <= 10 and float(w[0]) > NpcManager.R_IN * NpcManager.R_IN:
+			break
 		if p.goal.get("faz") == "vender":
 			if stalls <= 0:
 				continue
@@ -1274,6 +1360,7 @@ func _bodies() -> void:
 		p.on_screen = true
 		_body_jobs[p.id] = HumanBuilder.start(p.current_looks(), p.in_uniform)
 		slots -= 1
+		free -= 1
 		if slots == 0:
 			break
 
@@ -1295,7 +1382,7 @@ func _finish_bodies() -> void:
 			continue
 		_body_jobs.erase(id)
 		var p: Person = by_id.get(id)
-		if p == null or not p.on_screen or p.state == Person.AWAY or npcs.bodies.has(id) or not _active_cells.has(_home_cell(p)) or npcs.bodies.size() >= NpcManager.MAX_BODIES:
+		if p == null or not p.on_screen or p.state == Person.AWAY or npcs.bodies.has(id) or (not _active_cells.has(_home_cell(p)) and not _visiting.has(id)) or npcs.bodies.size() >= NpcManager.MAX_BODIES:
 			if p and not npcs.bodies.has(id):
 				p.on_screen = false
 			job.drop()
@@ -1305,6 +1392,7 @@ func _finish_bodies() -> void:
 		var nb := NpcBody.new()
 		holder.add_child(nb)
 		nb.setup(p, self, job.take(), job.tag)
+		npcs._update_visibility(nb)
 		npcs.bodies[p.id] = nb
 		spawned += 1
 		if spawned >= NpcManager.SPAWN_PER_FRAME:

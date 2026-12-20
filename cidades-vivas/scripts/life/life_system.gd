@@ -51,6 +51,8 @@ func setup(g: Node) -> void:
 	Bus.noise.connect(_on_noise)
 	for w: SimWorld in worlds():
 		w.life = self
+		if w == game.sim:
+			w.street_traffic = game.get("traffic") as Traffic
 		w.person_died.connect(_on_death)
 
 
@@ -525,7 +527,7 @@ func _free_to_talk(p: Person, m: Mind, now: float) -> bool:
 func _can_pause(p: Person, now: float) -> bool:
 	# Trabalho, escola, compromissos e saídas em grupo admitem só aceno de passagem.
 	# Trocar a meta de quem está num lugar também apagaria a postura e a hora de saída.
-	if p.state != Person.WALK or _raining or p.is_child():
+	if p.state != Person.WALK or _raining or p.is_child() or Intent.in_crossing(p):
 		return false
 	var place: Dictionary = p.goal.get("place", {})
 	if place.get("junto", false) or (place.get("dentro", true) and place.get("nome") != "casa"):

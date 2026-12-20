@@ -19,6 +19,7 @@ const SKIP_ACTS := ["dormir", "conversar", "intimidade", "abrir_cofre", "patrulh
 
 var res: CityBuilder.Result
 var nav: Nav
+var street_traffic: Traffic
 var people: Array = []                 # Array[Person]
 var households: Array = []             # [{id, bid, unit, members: Array[int], name}]
 var school_bid := -1
@@ -524,6 +525,20 @@ func _need_done(p: Person) -> bool:
 
 
 func _walk(p: Person, delta: float) -> void:
+	var visible_walk := p.on_screen and p.state == Person.WALK and street_traffic != null
+	p.halt = false
+	if visible_walk:
+		while p.path_i < p.path.size() and p.pos.distance_squared_to(p.path[p.path_i]) <= 0.0025:
+			p.path_i += 1
+		# Durante o trajeto entre dois prédios, bid ainda aponta para o primeiro.
+		var cell := nav.cell_of(p.pos) if nav else Vector2i.ZERO
+		var inside := nav != null and nav.in_grid(cell) and nav.bid_map[cell.y * nav.size.x + cell.x] >= 0
+		if not inside and p.path_i < p.path.size():
+			var driver: Player = life.game.player if life and life.game else null
+			p.halt = Intent.local_wait(p, street_traffic, driver.vehicle if driver else null)
+			if p.halt:
+				p.pace = 0.0
+				return
 	var spd := (RUN if p.running else WALK) * (p.pace if p.on_screen else FAR_MULT)
 	if p.on_screen and p.bid < 0:
 		# na rua: areia fofa e lama deixam o passo mais lento (como o do jogador)
@@ -539,6 +554,8 @@ func _walk(p: Person, delta: float) -> void:
 			p.pos = t
 			p.path_i += 1
 			rem -= dist
+			if visible_walk and Clock.boost <= 1.0:
+				break  # Confere o próximo trecho antes de virar para a pista.
 		else:
 			p.pos += d / dist * rem
 			rem = 0.0
@@ -802,6 +819,15 @@ func _idle_wait(p: Person, mins: float) -> void:
 
 func _set_goal(p: Person, g: Dictionary) -> void:
 	p.goal = g
+	p.halt = false
+	if p.has_meta("travessia"):
+		p.remove_meta("travessia")
+	# Passo estável de cada morador, sem sortear outra velocidade a cada quadro.
+	p.gait = 0.91 + float(absi(p.id * 17) % 23) * 0.01
+	if p.age >= 65 or p.age < 9:
+		p.gait *= 0.86
+	if float(p.needs.get("energia", 1.0)) < 0.25:
+		p.gait *= 0.91
 	var tb := int(g.get("bid", -1))
 	var tf := int(g.get("floor", 0))
 	p.path = nav.path(p.pos, p.bid, p.floor_i, g["pos"], tb, tf)

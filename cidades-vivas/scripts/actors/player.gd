@@ -19,7 +19,10 @@ signal taxi_menu(open: bool, options: Array)
 
 var _walk_shape: CapsuleShape3D
 
-enum { FOOT, DRIVE, TAXI, USE, SLEEP, SURF, FALLEN, RIDE, FISH }
+enum { FOOT, DRIVE, TAXI, USE, SLEEP, SURF, FALLEN, RIDE, FISH, BOARDING }
+
+const CarAccess := preload("res://scripts/actors/car_access.gd")
+var _access: CarAccess
 
 const WALK := 1.55
 const RUN := 4.4
@@ -170,6 +173,10 @@ func _physics_process(delta: float) -> void:
 	if _hurt_t > 6.0 and health < 100.0:
 		health = minf(health + delta * 4.0, 100.0)
 	match mode:
+		BOARDING:
+			_access_tick(delta)
+			anim.update(delta)
+			return
 		FOOT:
 			_foot(delta)
 			_weapon_tick(delta)
@@ -239,6 +246,8 @@ var _riding := false
 
 func _ride_body() -> void:
 	## Dirigindo ou de táxi, o protagonista aparece no banco (vidro de verdade: dá para ver).
+	if held and (mode in [DRIVE, TAXI] or _riding):
+		held.visible = mode not in [DRIVE, TAXI]
 	if mode == RIDE and is_instance_valid(horse):
 		if not _riding:
 			_riding = true
@@ -257,14 +266,7 @@ func _ride_body() -> void:
 		_riding = true
 		_body_rest = body.transform
 	var seats: Array = v.parts.seats
-	var si := 0
-	if mode == TAXI:
-		# de táxi vai atrás, do lado do passageiro
-		si = seats.size() - 1
-		for i in seats.size():
-			if String(seats[i]["papel"]) == "passageiro" and (seats[i]["p"] as Vector3).x < 0.0 and i > 1:
-				si = i
-				break
+	var si := _passenger_seat(v) if mode == TAXI else 0
 	var st: Dictionary = seats[si]
 	body.visible = true
 	body.global_transform = v.parts.root.global_transform * Transform3D(Basis(Vector3.UP, float(st.get("yaw", 0.0))), st["p"])
@@ -416,12 +418,9 @@ func _drive(delta: float) -> void:
 	if not is_instance_valid(vehicle):
 		_exit_vehicle(true)
 		return
-	var thr := Input.get_action_strength("acelerar")
-	var brk := Input.get_action_strength("frear")
-	if not Pad.active:
-		# no controle o analógico só esterça; acelera e freia nos gatilhos
-		thr = maxf(thr, Input.get_action_strength("mover_frente"))
-		brk = maxf(brk, Input.get_action_strength("mover_tras"))
+	# Mexer no mouse ou trocar de dispositivo nunca transforma o eixo Y em pedal.
+	var thr := maxf(Input.get_action_strength("acelerar"), Input.get_action_strength("pedal_frente"))
+	var brk := maxf(Input.get_action_strength("frear"), Input.get_action_strength("pedal_re"))
 	var st := Input.get_action_strength("mover_esq") - Input.get_action_strength("mover_dir")
 	_crash_rumble(delta)
 	if vehicle.ride:
@@ -434,7 +433,7 @@ func _drive(delta: float) -> void:
 # ------------------------------------------------------------------ entrada
 
 func _unhandled_input(ev: InputEvent) -> void:
-	if ev.is_action_pressed("pausar"):
+	if ev.is_action_pressed("pausar") or mode == BOARDING:
 		return
 	if ev.is_action_pressed("celular") and game and game.phone:
 		game.phone.toggle()
@@ -578,7 +577,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 			_set_weapon(weapons[k])
 	elif ev.is_action_pressed("atacar") and mode == FOOT and not binoculars:
 		_attack()
-	elif ev.is_action_pressed("mirar"):
+	elif ev.is_action_pressed("mirar") and mode == FOOT:
 		aim = true
 	elif ev.is_action_released("mirar"):
 		aim = false
@@ -1648,7 +1647,99 @@ func _nearest_vehicle(r: float, rideable := false) -> Vehicle:
 	return best
 
 
+func _passenger_seat(v: Vehicle) -> int:
+	for i in v.parts.seats.size():
+		var seat: Dictionary = v.parts.seats[i]
+		if seat.papel == "passageiro" and (seat.p as Vector3).x < 0.0:
+			return i
+	return v.parts.seats.size() - 1
+
+
+func _start_access(v: Vehicle, feet: Vector3, entering: bool, taxi := false) -> void:
+	var index := _passenger_seat(v) if taxi else 0
+	_access = CarAccess.new(v, feet, rotation.y, entering, taxi, index)
+	if not _riding:
+		_body_rest = body.transform
+	mode = BOARDING
+	velocity = Vector3.ZERO
+	_speed = 0.0
+	aim = false
+	anim.aiming = false
+	anim.action = ""
+	fighter.cancel()
+	if binoculars:
+		binoculars = false
+		binoculars_changed.emit(false)
+	if held:
+		held.visible = false
+	body.visible = true
+	_collide(false)
+	_update_prompt()
+	_prompt_delay = 0.0
+	if taxi and not entering:
+		taxi_menu.emit(false, [])
+
+
+func _clear_access() -> void:
+	_access.clear()
+	_access = null
+	_riding = false
+	body.transform = _body_rest
+	if held:
+		held.visible = true
+
+
+func _cancel_access() -> void:
+	if not _access:
+		return
+	global_position = _access.outside
+	_clear_access()
+	mode = DRIVE if is_instance_valid(vehicle) else (TAXI if is_instance_valid(_taxi) else FOOT)
+	if mode == FOOT:
+		_collide(true)
+		anim.set_pose("em_pe", 0.15)
+		game.camera.set_target(self)
+
+
+func _access_tick(delta: float) -> void:
+	var seq := _access
+	if not is_instance_valid(seq.car) or seq.car.is_queued_for_deletion():
+		_cancel_access()
+		return
+	if not seq.step(self, delta):
+		return
+	if not seq.entering:
+		# Um pedestre pode ter chegado à porta enquanto o jogador descia.
+		var safe := _car_exit(seq.car, seq.side < 0.0)
+		if not safe.is_finite() or safe.distance_to(seq.outside) > 0.45:
+			game.hud.toast("A passagem ficou bloqueada. Tente sair de novo.", "info")
+			_clear_access()
+			mode = TAXI if seq.taxi else DRIVE
+			global_position = seq.car.global_position
+			_ride_body()
+			if seq.taxi and _taxi_dest == Vector3.ZERO:
+				taxi_menu.emit(true, _taxi_options)
+			return
+		seq.outside = safe
+	_clear_access()
+	if seq.entering:
+		if seq.taxi:
+			_board_taxi(seq.car)
+		else:
+			_take_vehicle(seq.car)
+		global_position = seq.car.global_position
+		_ride_body()
+	elif seq.taxi:
+		_finish_taxi_leave(seq.outside)
+	else:
+		_finish_exit(seq.outside)
+	if mode == FOOT:
+		anim.set_pose("em_pe", 0.12)
+
+
 func _try_enter_vehicle() -> void:
+	if mode != FOOT:
+		return
 	var v := _nearest_vehicle(3.2, board != null)
 	if v == null:
 		return
@@ -1666,17 +1757,30 @@ func _try_enter_vehicle() -> void:
 		game.crime.commit("furto", v.global_position)
 		game.hud.toast("Cadeado cortado. Você levou a %s." % String(v.def.get("nome", "bicicleta")).to_lower() if v.def.get("classe", "") == "bicicleta" else "Você pegou o skate de alguém.", "crime")
 		v.locked = false
-	if v.is_taxi and v.mode == Vehicle.AI:
+	var taxi: bool = v.is_taxi and v.mode == Vehicle.AI and game.traffic.car_of(v) != null
+	if v.def.get("classe") == "carro" and not v.parts.seats.is_empty():
+		if v.mode == Vehicle.AI and (v.to_local(global_position).x > 0.0) == taxi:
+			game.hud.toast("Entre pelo lado do passageiro." if taxi else "Vá até a porta do motorista.", "info")
+			return
+		_start_access(v, global_position, true, taxi)
+		return
+	if taxi:
 		_board_taxi(v)
 		return
+	_take_vehicle(v)
+
+
+func _take_vehicle(v: Vehicle) -> void:
 	if v.mode == Vehicle.AI:
 		# tira o motorista e leva o carro
 		game.traffic.release(v)
+		if v not in game.loose_vehicles:
+			game.loose_vehicles.append(v)
 		game.crime.commit("roubo_veiculo", v.global_position)
 		game.hud.toast("Você tomou o carro do motorista!", "crime")
 	elif v.locked:
 		game.crime.commit("roubo_veiculo", v.global_position)
-		game.hud.toast("Vidro quebrado, ligação direta feita.", "crime")
+		game.hud.toast("Você forçou a porta e levou o veículo.", "crime")
 		v.locked = false
 	vehicle = v
 	v.set_mode(Vehicle.PLAYER)
@@ -1696,6 +1800,12 @@ func _try_enter_vehicle() -> void:
 
 
 func _exit_vehicle(force := false) -> void:
+	if mode == BOARDING:
+		if not force:
+			return
+		_cancel_access()
+		if mode != DRIVE:
+			return
 	var out := global_position + Vector3(2.0, 0, 0)
 	if is_instance_valid(vehicle):
 		out = vehicle.exit_point() + Vector3.UP * 0.3
@@ -1706,9 +1816,17 @@ func _exit_vehicle(force := false) -> void:
 			var safe := _car_exit(vehicle)
 			if safe.is_finite():
 				out = safe
+				if not force and not vehicle.parts.seats.is_empty():
+					_start_access(vehicle, out, false)
+					return
 			elif not force:
 				game.hud.toast("Portas bloqueadas. Estacione em outro lugar.", "info")
 				return
+	_finish_exit(out)
+
+
+func _finish_exit(out: Vector3) -> void:
+	if is_instance_valid(vehicle):
 		vehicle.set_mode(Vehicle.PARKED)
 		vehicle.velocity = Vector3.ZERO
 		vehicle.speed = 0.0
@@ -1819,6 +1937,8 @@ func _taxi_skip() -> void:
 
 
 func _taxi_leave() -> void:
+	if mode != TAXI:
+		return
 	if is_instance_valid(_taxi):
 		if not _taxi.can_board():
 			game.hud.toast("Espere o táxi parar.", "info")
@@ -1827,8 +1947,17 @@ func _taxi_leave() -> void:
 		if not safe.is_finite():
 			game.hud.toast("As duas portas estão bloqueadas.", "info")
 			return
-		game.traffic.free_taxi(_taxi)
+		if _taxi.def.get("classe") == "carro" and not _taxi.parts.seats.is_empty():
+			_start_access(_taxi, safe, false, true)
+			return
 		global_position = safe
+	_finish_taxi_leave(global_position)
+
+
+func _finish_taxi_leave(feet: Vector3) -> void:
+	if is_instance_valid(_taxi):
+		game.traffic.free_taxi(_taxi)
+	global_position = feet
 	if _arrival_fare > 0:
 		Game.add_money(-mini(_arrival_fare, Game.money))
 		game.hud.toast("Corrida: R$ %d" % _arrival_fare, "dinheiro")
@@ -1845,8 +1974,8 @@ func _taxi_leave() -> void:
 # ------------------------------------------------------------------ bicicleta, skate e prancha
 
 func _vehicle_prompt(v: Vehicle) -> String:
-	if v.is_taxi and v.mode == Vehicle.AI:
-		return "Pegar o táxi"
+	if v.is_taxi and v.mode == Vehicle.AI and game.traffic.car_of(v):
+		return "Pegar o táxi" if v.to_local(global_position).x < 0.0 else "Táxi · use a porta do passageiro"
 	if v.is_light():
 		var price := int(v.get_meta("aluguel", 0))
 		var nm := String(v.def.get("nome", "")).to_lower()
@@ -1858,6 +1987,8 @@ func _vehicle_prompt(v: Vehicle) -> String:
 			return "Cortar o cadeado e levar" if v.def.get("classe", "") == "bicicleta" else "Levar o skate de alguém"
 		return "Subir na " + nm if v.def.get("classe", "") == "bicicleta" else "Subir no " + nm
 	if v.mode == Vehicle.AI:
+		if v.def.get("classe") == "carro" and v.to_local(global_position).x < 0.0:
+			return "Use a porta do motorista"
 		return "Tomar o veículo do motorista"
 	return "Entrar no veículo" if not v.locked else "Roubar o veículo"
 
@@ -2235,6 +2366,9 @@ func _sell_fish() -> void:
 ## Sai de carro, táxi, cavalo, prancha, pesca ou de dentro de um móvel antes de um teleporte.
 ## O mapa chama isto e em seguida coloca o jogador no destino.
 func release_for_teleport() -> void:
+	_cancel_access()
+	if held:
+		held.visible = true
 	binoculars = false
 	aim = false
 	fighter.cancel()
