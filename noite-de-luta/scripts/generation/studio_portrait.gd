@@ -245,10 +245,16 @@ enum { CX, EYE_Y, IPD, NOSE, MOUTH, CHIN, SKIN, BEARD, HAIR, HAIRLINE, CHEEK, TO
 enum { SHAVED, SHORT, BRUSHED, CURLY, BRAIDED, FAIR }
 
 
-## O desenho sob medida continua disponível para quem modelou o rosto,
-## aplicou uma referência ou tem um estudo de aparência do elenco real.
+## A foto salva tem prioridade na ficha. Sem foto, a origem do
+## atleta não deve impor uma cabeça desenhada ao corpo do estúdio.
 static func eligible(f: Fighter, look: Dictionary, real: bool) -> bool:
-	if real or look.get("drawn_portrait", 0) == 1 or look.has("geo") or look.has("scan") or look.has("scanb") or look.has("scanh"):
+	if look.get("drawn_portrait", 0) == 1:
+		return false
+	# Os perfis do elenco podem incluir medidas e a marca de edição
+	# de fábrica. Usar os dados do rosto como entrada do modo Realista.
+	if real:
+		return true
+	if look.has("geo") or look.has("scan") or look.has("scanb") or look.has("scanh"):
 		return false
 	if not look.has("ed"):
 		return true
@@ -549,13 +555,14 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 	var f := current if age == 28 and not current.is_empty() else FaceGen.features(person, int(spec.eth), 28, look)
 	var dna: Dictionary = f.dna
 	var parts := stored_parts(look,bool(f.fem))
+	var roster := bool(spec.get("roster", false))
 	if parts.x < 0:
-		parts = _parts(person, f)
+		parts = _parts(person, f, roster)
 	var r: Array = LANDMARKS[parts.x]
 	# Atualizar corte, cor dos fios e calvície na idade da ficha sem
 	# substituir o contorno, os olhos ou o nariz ao fazer aniversário.
 	var grooming := current if not current.is_empty() else (f if age == 28 else FaceGen.features(person, int(spec.eth), age, look))
-	var cap_id := _scalp(person, parts.x, grooming, int(look.get("studio_cast", -1)) >= 0)
+	var cap_id := _scalp(person, parts.x, grooming, roster or int(look.get("studio_cast", -1)) >= 0)
 	var cap: Array = LANDMARKS[cap_id]
 	var style: Dictionary = PortraitView.STYLE_P[int(grooming.style)]
 	var plaits := _plaits(grooming)

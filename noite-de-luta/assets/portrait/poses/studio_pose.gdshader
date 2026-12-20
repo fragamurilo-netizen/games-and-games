@@ -189,7 +189,7 @@ vec3 develop(vec3 c, vec2 p, vec2 atlas_uv, float detail_scale, float scale_body
 	tone_skin *= 1.0 + 0.067 * oblique * (padding - 0.6 * dermis.x);
 	tone_skin *= 1.0 + 0.049 * anatomy.z * sign(x) * oblique;
 	tone_skin *= 1.0 - 0.082 * dermis.z * smoothstep(0.62, 0.88, tone);
-	if (detail_scale > 0.048 && skin > 0.72) {
+	if (!drawn && detail_scale > 0.048 && skin > 0.72) {
 		float pattern = grain(floor(1.34 * p + dermis.w * 107.0));
 		float pore = (pattern - 0.5) * 0.019;
 		float spots = smoothstep(0.967, 1.0, pattern) * (0.037 * surface.z + 0.026 * dermis.z);
@@ -206,10 +206,14 @@ vec3 develop(vec3 c, vec2 p, vec2 atlas_uv, float detail_scale, float scale_body
 	}
 	tone_skin *= depth * (1.0 + build.w * (tone - 0.51));
 	if (drawn) {
-		// A ilustração tem luz mais difusa e as sombras mais neutras.
-		vec3 diffuse = mix(pigment, vec3(luma(pigment)), 0.11);
-		tone_skin = diffuse + (tone_skin - pigment) * 0.862;
-		tone_skin = mix(tone_skin, vec3(luma(tone_skin)), 0.082);
+		// Os planos largos de sombra evitam reflexos de fotografia na
+		// pele desenhada. A mandíbula mantém a sombra de contato.
+		float value = luma(tone_skin) / max(luma(pigment), 0.08);
+		float planes = 0.46 + 0.21 * smoothstep(0.48, 0.69, value)
+			+ 0.18 * smoothstep(0.72, 0.84, value) + 0.14 * smoothstep(0.93, 1.05, value)
+			+ 0.096 * smoothstep(1.16, 1.30, value);
+		tone_skin = mix(pigment * planes, tone_skin, 0.21);
+		tone_skin = mix(tone_skin, vec3(luma(tone_skin)), 0.086);
 	}
 	if (has_ink && y > 0.0 && y < 510.0 && ax < 255.0) {
 		vec2 coord = vec2(x * stance.x + 256.0, y) / 512.0;
@@ -403,6 +407,12 @@ vec4 body_at(vec2 p) {
 	}
 	vec2 sample_uv = (pixel / 627.0 + quadrant) * 0.5;
 	vec4 body = texture(bodies, sample_uv);
+	if (drawn) {
+		// O modo 2D usa as massas de sombra do desenho. Suprimir
+		// textura de pele e reflexos fotográficos antes de aplicar a tinta.
+		vec4 softened = textureLod(bodies, sample_uv, max(1.8, log2(scale_body)));
+		body.rgb = mix(body.rgb, softened.rgb, 0.82 * smoothstep(0.86, 0.98, softened.a));
+	}
 	if (body.a <= 0.03 || pixel.x < 1.5 || pixel.x > 625.0 || pixel.y < edge || pixel.y > 619.0) {
 		body = vec4(0.0);
 	} else {

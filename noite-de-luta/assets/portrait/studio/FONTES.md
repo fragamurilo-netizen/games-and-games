@@ -4,7 +4,7 @@ As pranchas de `m1.png` a `m7.png` e de `w1.png` a `w7.png` foram geradas para o
 
 O jogo usa as medidas de `scripts/generation/studio_portrait.gd` para encaixar olhos, nariz, boca, cabelo e contorno. O genoma do atleta controla as proporções, e a semente mantém as escolhas entre sessões. Algumas combinações preservam partes juntas, como o bigode com a boca e as tranças com os ombros. É possível reconhecer um mesmo corte de cabelo ou contorno em retratos diferentes.
 
-As fotos locais, as aparências de atletas reais e os rostos com referência digitalizada seguem os caminhos já existentes. O editor permite alterar proporções do retrato de estúdio. Os controles específicos do desenho, como as opções do catálogo de penteados e as marcas de rosto, usam o desenho detalhado. Desfazer essas personalizações restaura o retrato gerado.
+A partir do cache 90, em Realista, a ficha mostra a foto disponível no aparelho. Sem foto, o elenco real tem o mesmo tratamento de rosto e corpo do estúdio, com as medidas disponíveis da ficha. Trata-se de uma aproximação procedural. A escolha 2D usa sombras simplificadas e menos brilho na pele nas três poses. Nenhuma opção grava a montagem no atleta. O editor permite alterar proporções do retrato de estúdio. Os controles específicos do desenho, como as opções do catálogo de penteados e as marcas de rosto, usam o desenho detalhado. Desfazer essas personalizações restaura o retrato gerado.
 
 ## Enquadramento e anatomia
 

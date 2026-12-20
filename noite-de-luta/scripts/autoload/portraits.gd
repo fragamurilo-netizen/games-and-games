@@ -15,7 +15,7 @@ extends Node
 ## resolução) ou o desenho da versão anterior, e trocava pelo certo quando ficava pronto.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 89
+const VERSION := 90
 const Studio := preload("res://scripts/generation/studio_portrait.gd")
 ## No Android os arquivos ficam na pasta de cache do sistema, fora do `user://`: o backup do
 ## Android leva o `user://` inteiro e desiste se passar de 25 MB (e os retratos passam). O sistema
@@ -181,6 +181,9 @@ static func spec_of(w: GameWorld, f: Fighter, preview_style := "") -> Dictionary
 		# A mesma precisão do campo visual no save, inclusive nos 93 kg.
 		if spec.look.has("wt"):
 			spec.look.wt = snappedf(float(spec.look.wt), 0.001)
+		if real:
+			# A seleção acontece na exibição e não grava peças no save.
+			spec["roster"] = true
 		if drawing:
 			spec.look["fem"] = int(f.is_female())
 		elif Studio.eligible(f, spec.look, real):
@@ -222,6 +225,8 @@ static func key_v(spec: Dictionary, bucket: int, ver: int) -> int:
 		String(spec.get("photo", ""))])
 	if ver >= 79 and spec.get("procedural", false):
 		base = hash([base, "estudio"])
+		if ver >= 90 and spec.get("roster", false):
+			base = hash([base, "elenco"])
 	if ver >= 58 and spec.has("recovery"):
 		base = hash([base, spec.recovery])
 	# A mesma chave serve ao disco e à fila de renderização. Guardar os

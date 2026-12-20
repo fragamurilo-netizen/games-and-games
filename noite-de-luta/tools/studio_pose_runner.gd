@@ -45,16 +45,23 @@ func identity() -> void:
 			f.vida.real = 1
 			var path := RealPhotos.path_of(f)
 			var original: Variant = RealPhotos._has.get(path)
-			RealPhotos._has[path] = true
 			var physique := []
 			for style in ["realista", "2d"]:
 				AppSettings.portrait_style = style
-				var standard := Portraits.spec_of(null, f)
+				RealPhotos._has[path] = false
+				var fallback := Portraits.spec_of(null, f)
 				var studio := Pose.generated_spec(null, f)
+				check(fallback == studio and not fallback.has("photo"), "Ficha sem foto e ensaio usam o mesmo avatar")
+				check(bool(fallback.get("procedural", false)) == (style == "realista"), "Estilo do rosto sem foto")
+				RealPhotos._has[path] = true
+				var standard := Portraits.spec_of(null, f)
 				check(standard.has("photo") == (style == "realista"), "Foto da ficha preservada")
 				check(not studio.has("photo") and not studio.has("photo_path"), "O ensaio não lê fotos")
 				var pose := Pose.new()
 				pose.setup(null, f, Pose.BELT)
+				for mode in [Pose.HALF, Pose.FACE, Pose.BELT]:
+					pose.set_pose(mode)
+					check(pose._values.drawn == (style == "2d") and pose._shader.get_shader_parameter(&"drawn") == (style == "2d"), "Rosto e tronco no estilo selecionado")
 				seen[pose._values.sheet] = true
 				var body := [pose._values.sheet, pose._values.head, pose._values.shape, pose._values.build,
 					pose._values.gear, pose._values.anatomy, pose._values.guard_pose, pose._values.pigment]
