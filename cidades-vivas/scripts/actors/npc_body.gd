@@ -5,6 +5,7 @@ extends CharacterBody3D
 ## (camada "atores"). Some quando a pessoa fica longe da câmera; a pessoa continua vivendo.
 
 const LAYER_ACTOR := 2
+const STREET_STATES := [Person.WALK, Person.FLEE, Person.WAIT, Person.IDLE]
 const Bn = preload("res://scripts/actors/body/bones.gd")
 
 const Fighter = preload("res://scripts/combat/fighter.gd")
@@ -84,16 +85,20 @@ func _rebuild() -> void:
 func _apply_body(built: Dictionary) -> void:
 	_end_ragdoll(false)
 	ragdoll = null
-	var old_pose := anim.pose if anim else ""
+	var previous := anim
 	if body:
 		body.queue_free()
 	body = HumanBuilder.assemble(built)
 	add_child(body)
 	anim = HumanAnimator.new()
 	anim.setup(body.get_node("esqueleto"), body.get_meta("j"), person.id * 31 + 7)
-	if old_pose != "":
-		anim.set_pose(old_pose, 0.01)
-		anim.update(0.016)
+	if previous:
+		anim.set_pose(previous.pose, 0.01)
+		if previous.pedestrian:
+			anim.resume_walk(previous)
+			anim.update(0.0)
+		else:
+			anim.update(0.016)
 	head_h = float((body.get_meta("j") as Dictionary)["H"])
 	# membros perdidos continuam perdidos quando o corpo é refeito (troca de roupa, volta à tela)
 	if person.has_meta("membros_perdidos"):
@@ -136,6 +141,7 @@ func _process(delta: float) -> void:
 		_job = null
 		_apply_body(built)
 	if not p.ride.is_empty():
+		anim.pedestrian = false
 		_ride_tick(delta)
 		return
 	if _cap.disabled:
@@ -215,6 +221,12 @@ func _process(delta: float) -> void:
 	if pose == "nadando" and Ocean.current:
 		global_position.y = Swimmer.float_y(target)   # boia e sobe e desce com a onda
 	anim.speed = step_speed(p, moved, delta)
+	anim.pedestrian = anim.lod <= 1 and p.is_adult() and wpose == "" and p.state in STREET_STATES
+	if anim.pedestrian and (pose == "andar" or pose == "correr"):
+		var turn := route_turn(p, rotation.y, anim.speed)
+		anim.turn = lerpf(anim.turn, turn, 1.0 - exp(-delta * 9.0))
+	else:
+		anim.turn = 0.0
 	if p.state == Person.ACT and pose in ["andar", "correr", "nadando"]:
 		anim.speed = _speed     # no mar e no resgate quem move é NpcWater/BeachSafety
 	if p.seat > 0.0:
@@ -268,12 +280,25 @@ static func lod_for(an: HumanAnimator, pos: Vector3, h: float, vp: Viewport) -> 
 	return lvl
 
 
+## Antecipa a esquina pelo próximo trecho do caminho. Um degrau ou dois
+## pontos coincidentes não devem atrair o olhar para uma direção arbitrária.
+static func route_turn(p: Person, heading: float, speed: float) -> float:
+	var target := p.yaw
+	if p.path_i >= 0 and p.path_i + 1 < p.path.size():
+		var corner := p.path[p.path_i]
+		var distance := p.pos.distance_squared_to(corner)
+		var reach := clampf(0.55 * speed, 0.45, 1.7)
+		if distance < reach * reach:
+			var next := p.path[p.path_i + 1] - corner
+			if next.x * next.x + next.z * next.z > 0.01:
+				var amount := 1.0 - smoothstep(0.0, reach * reach, distance)
+				target = lerp_angle(target, atan2(next.x, next.z), amount)
+	return clampf(angle_difference(heading, target), -0.76, 0.76)
+
+
 func _idle_pose(p: Person) -> String:
-	## Quem espera não fica em posição de sentido: encosta, debruça, olha o celular ou fica em pé.
-	if p.age >= 16 and p.id % 5 == 0:
-		return "encostado"
-	if p.age >= 18 and p.id % 5 == 1:
-		return "debrucado"
+	# O ponto de ônibus não garante parede ou parapeito junto ao morador.
+	# As poses de apoio ficam reservadas a lugares com apoio de verdade.
 	if p.id % 3 == 0:
 		return "celular"
 	return "em_pe"

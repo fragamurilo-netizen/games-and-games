@@ -1135,7 +1135,15 @@ func _process(delta: float) -> void:
 		lbl_weapon.text = "%s  ·  %d KM/H" % [(String(p.board.def.get("nome", "")).to_upper() if p.board else "PRANCHA"), int(p.surf.vel.length() * 3.6)]
 		var info: Dictionary = p.surf.ride_info()
 		if p.surf.state == SurfRide.STAND and not info.is_empty():
-			lbl_ammo.text = "%.0f s em pé  ·  %d manobras%s" % [float(info["t"]), int(info["turns"]), ("  ·  TUBO" if p.surf.in_tube else "")]
+			var turns := int(info["turns"])
+			var detail := "TUBO" if p.surf.in_tube else ("%d manobra%s" % [turns, "" if turns == 1 else "s"])
+			lbl_ammo.text = "%.1f s  ·  %.0f m  ·  %s" % [float(info["t"]), float(info["dist"]), detail]
+		elif p.surf.state == SurfRide.WIPEOUT or p.surf.duck:
+			lbl_ammo.text = "Ar  ·  %d%%" % roundi(100.0 * clampf(p.surf.breath, 0.0, 1.0))
+		elif p.surf.takeoff_ready():
+			lbl_ammo.text = "%s  ·  Levante agora" % (Pad.label("rb") if Pad.active else "Espaço")
+		elif p.surf.face_push > 0.15:
+			lbl_ammo.text = "Reme forte para a praia"
 		else:
 			lbl_ammo.text = "Onda a %.1f m/s" % p.surf.wave_speed
 	else:

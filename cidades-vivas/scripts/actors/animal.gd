@@ -38,6 +38,9 @@ var _phase := 0.0
 var _elapsed := 0.0
 var _rng := RandomNumberGenerator.new()
 var _legs: Array = []
+var _limbs: Array[MeshInstance3D] = []
+var _near_pose := true
+var _was_bending := false
 var _head: Node3D
 var _tail: Node3D
 var _wings: Array = []
@@ -67,6 +70,10 @@ func setup(w: Wildlife, id: String, variant: int, at: Vector3, seed_v: int) -> v
 	add_child(body)
 	_alt = float(body.get_meta("altura", 0.5)) * sc
 	_legs = body.get_meta("pernas", [])
+	for leg: Node3D in _legs:
+		var limb := leg.get_child(0) as MeshInstance3D
+		limb.extra_cull_margin = leg.position.y * 0.16
+		_limbs.append(limb)
 	_head = body.get_meta("cabeca") if body.has_meta("cabeca") else null
 	_tail = body.get_meta("rabo") if body.has_meta("rabo") else null
 	for nm in ["asa_e", "asa_d"]:
@@ -112,7 +119,9 @@ func tick(delta: float, player_pos: Vector3, player_fast: bool) -> void:
 		return
 	# Fora da vizinhança do jogador, reduz o ritmo de pensamento e de pose
 	# sem perder o tempo acumulado. Fuga e ataque têm resposta imediata.
-	if state not in [FLEE, FLY, CHASE] and position.distance_squared_to(player_pos) > 10000.0:
+	var distance_sq := position.distance_squared_to(player_pos)
+	_near_pose = distance_sq < 2025.0
+	if state not in [FLEE, FLY, CHASE] and distance_sq > 10000.0:
 		_elapsed += delta
 		if _elapsed < 0.111:
 			return
@@ -383,20 +392,47 @@ func _animate(delta: float) -> void:
 	var moving := speed > 0.15
 	var flying := state == FLY or state == SOAR
 	var hop: bool = moving and def.get("salta", false)
-	_phase += delta * (2.0 + speed * 3.2 / maxf(_alt, 0.2))
-	var amp := clampf(speed / maxf(float(def.get("correr", 6.0)), 0.5) * 0.9 + 0.25, 0.0, 0.85) if moving else 0.0
+	var pace := clampf(speed / maxf(float(def.get("correr", 6.0)), 0.5), 0.0, 1.0)
+	var amp := 0.306 + pace * 0.395 if moving else 0.0
+	# A pata avança enquanto dobra. No apoio, volta ao chão e passa
+	# para trás. Os pares diagonais se sincronizam quando começa o trote.
+	var leg_length: float = _legs[0].position.y * body.scale.y
+	var cadence := 2.0
+	if moving:
+		cadence = clampf(speed * PI / maxf(2.0 * leg_length * sin(amp), 0.034), 2.0, 29.0)
+	_phase = fposmod(_phase + delta * cadence, TAU)
+	var stride := amp * absf(sin(_phase))
+	var bounce := stride * 0.054 * leg_length if moving and not flying else 0.0
+	if hop:
+		bounce += maxf(0.0, sin(_phase)) * 0.35 * _alt
+	var rest := -_alt * 0.22 if state == REST else 0.0
+	body.position.y = lerpf(body.position.y, bounce + rest, minf(delta * (17.0 if moving else 3.5), 1.0))
+	var bending := _near_pose and moving and not flying
+	var rear_phase := PI * lerpf(0.54, 1.0, smoothstep(0.15, 0.69, pace))
+	var ease_leg := minf(delta * 24.0, 1.0)
 	for i in _legs.size():
 		var lg: Node3D = _legs[i]
-		var ph := _phase + (PI if i % 2 == 1 else 0.0) + (PI * 0.5 if i >= 2 else 0.0)
+		var ph := _phase + (PI if i % 2 == 1 else 0.0) + (rear_phase if i >= 2 else 0.0)
 		if hop:
 			ph = _phase + (PI if i >= 2 else 0.0)
-		lg.rotation.x = lerpf(lg.rotation.x, 1.33 if flying else sin(ph) * amp, clampf(delta * 12.0, 0.0, 1.0))
-	if body:
-		body.position.y = (absf(sin(_phase)) * 0.03 * _alt * amp) if moving else lerpf(body.position.y, (-_alt * 0.22 if state == REST else 0.0), delta * 2.0)
-		if hop:
-			body.position.y += maxf(0.0, sin(_phase)) * 0.35 * _alt
+		var angle := sin(ph) * amp
+		lg.rotation.x = lerpf(lg.rotation.x, 1.33 if flying else angle, ease_leg)
+		var length := 1.0
+		if bending:
+			var lift := maxf(0.0, -cos(ph)) * amp
+			length = minf(1.19, (1.0 - 0.37 * lift) / cos(angle))
+			var bend := lift * lg.position.y * (0.211 if i < 2 and _wings.is_empty() else -0.176)
+			_limbs[i].set_instance_shader_parameter(&"limb", Vector2(1.0 / lg.position.y, bend))
+		elif _was_bending:
+			_limbs[i].set_instance_shader_parameter(&"limb", Vector2.ZERO)
+		if state == REST:
+			length = maxf(0.51, 1.0 + body.position.y / (lg.position.y * body.scale.y))
+		lg.scale.y = lerpf(lg.scale.y, length, ease_leg)
+	_was_bending = bending
 	if _head:
 		var want := 0.0
+		if moving and not flying:
+			want = sin(_phase * 2.0 - 0.54) * amp * (0.168 if not _wings.is_empty() else 0.073)
 		match state:
 			GRAZE, EAT:
 				want = 0.75 + sin(Time.get_ticks_msec() * 0.003 + _phase) * 0.08
@@ -414,15 +450,17 @@ func _animate(delta: float) -> void:
 		var sgn := 1.0 if i == 0 else -1.0
 		var flap := 0.0
 		if state == FLY:
-			flap = sin(Time.get_ticks_msec() * 0.03) * 0.9
+			var beat := clampf(24.0 / maxf(float(def.get("envergadura", 0.81)), 0.28), 12.0, 39.0)
+			flap = sin(Time.get_ticks_msec() * 0.001 * beat) * 0.919
 		elif state == SOAR:
 			flap = 0.05 + sin(Time.get_ticks_msec() * 0.002 + _phase) * 0.08
 		# Ao pousar, a ponta recolhe para trás, paralela ao dorso.
 		var ease := minf(delta * 15.0, 1.0)
 		var fold := 0.0 if flying else 1.0
-		w.rotation.x = lerpf(w.rotation.x, fold * 1.293, ease)
+		w.rotation.x = lerpf(w.rotation.x, fold * -1.193, ease)
 		w.rotation.y = lerpf(w.rotation.y, fold * 1.384 * sgn, ease)
 		w.rotation.z = lerpf(w.rotation.z, flap * sgn, ease)
 		var length := float(def.comp)
 		var span := float(def.get("envergadura", length * 1.6))
-		w.scale.x = lerpf(w.scale.x, minf(1.0, length * 1.279 / span) if not flying else 1.0, ease)
+		w.scale.x = lerpf(w.scale.x, minf(1.0, length * 1.463 / span) if not flying else 1.0, ease)
+		w.scale.z = lerpf(w.scale.z, 1.0 if flying else 0.762, ease)

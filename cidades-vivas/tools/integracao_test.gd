@@ -31,6 +31,18 @@ func _run() -> void:
 	var identity := player.looks.duplicate(true)
 	var zoom := camera.zoom
 	phone.show_phone()
+	phone._open("achar")
+	var before_money := Game.money
+	var rental: Vehicle = g.rides.nearest_board_rental(player.global_position)
+	_check(rental != null, "Prancha disponível junto ao posto de salva-vidas")
+	var old_waypoint: Vector3 = g.hud.waypoint
+	for button in phone._choices.get_children():
+		if button is Button and button.text.contains("prancha"):
+			button.pressed.emit()
+			break
+	_check(rental != null and g.hud.waypoint == rental.global_position, "Rota até o aluguel pelo celular")
+	_check(before_money == Game.money, "Consultar o aluguel não cobra a diária")
+	g.hud.set_waypoint(old_waypoint)
 	phone._open("saude")
 	_check(phone._choices.get_child_count() >= 2, "Atalhos da tela de saúde")
 	phone._choices.get_child(0).pressed.emit()
@@ -96,5 +108,29 @@ func _run() -> void:
 		phone._back()
 	phone.hide_phone()
 	_check(not get_tree().paused, "Retomar a partida")
+	if is_instance_valid(rental):
+		_surf(player, rental)
 	print("Integração · %d verificações · %d falhas" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
+
+
+func _surf(player: Player, rental: Vehicle) -> void:
+	var price := int(rental.get_meta("aluguel", 0))
+	var balance := Game.money
+	player.global_position = rental.global_position
+	player._try_enter_vehicle()
+	_check(player.board == rental and price > 0 and Game.money == balance - price, "Pegar a prancha e pagar uma vez")
+	if player.board != rental:
+		return
+	_check(g.rides.nearest_board_rental(player.global_position) != rental, "O GPS ignora a prancha em uso")
+	var oc := Ocean.current
+	var peak: Vector4 = oc.peaks[0]
+	player.global_position = Vector3(peak.x, oc.height_at(peak.x, peak.y), peak.y)
+	_check(player._board_water_ok(), "O primeiro pico permite remar")
+	player._start_surf()
+	player._surf_tick(1.0 / 60.0)
+	g.hud._process(0.01)
+	_check(player.mode == Player.SURF and player.surf.board == rental, "Prancha alugada na água")
+	_check("KM/H" in g.hud.lbl_weapon.text and not g.hud.lbl_ammo.text.is_empty(), "Velocidade e leitura da onda")
+	player._leave_surf()
+	_check(player.mode == Player.FOOT and Game.money == balance - price, "Retorno a pé sem nova cobrança")

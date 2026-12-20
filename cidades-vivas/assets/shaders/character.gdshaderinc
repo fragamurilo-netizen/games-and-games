@@ -277,6 +277,17 @@ void face_paint(vec3 hp, float px, inout vec3 c, inout float rough, inout float 
 	float kid = face_h.w;
 	vec3 hair = pow(max(face_g.rgb, vec3(0.0)), vec3(2.2));
 	float det = clamp(1.5 - px * 260.0, 0.0, 1.0);      // detalhe fino só de perto
+	// A câmera da rua ainda distingue maçãs, dorso do nariz e têmporas
+	// quando os poros já somem. As medidas vêm da cabeça de cada morador.
+	float portrait = front * smoothstep(0.009, 0.041, px) * (1.0 - smoothstep(0.14, 0.24, px));
+	if (portrait > 0.0) {
+		float cheekbone = g2((ax - ex * 1.32) / 0.097, (y - ey + 0.107) / 0.073);
+		float bridge = g2(ax / (0.044 * nw), (y - ey + 0.081) / 0.114);
+		float temple = smoothstep(0.21, 0.33, ax) * (1.0 - smoothstep(0.14, 0.28, abs(y - ey)));
+		c *= 1.0 - 0.13 * portrait * temple;
+		c += portrait * (c + vec3(0.032, 0.018, 0.012)) *
+				(cheekbone * vec3(0.145, 0.057, 0.043) + bridge * vec3(0.19, 0.17, 0.16));
+	}
 	// Com poucos pixels por cabeça, um fio de sobrancelha cobria a
 	// órbita inteira e o corte de pálpebra deixava o olho piscando.
 	// Integra a mancha de cada feição na área de um pixel. Continua
@@ -549,6 +560,61 @@ vec3 pattern(int id, vec2 uv, float scale, vec3 a, vec3 b, float fw) {
 	return mix(a, mix(b, a * 0.6, step(r, 0.05)), k * fd(180.0 / scale, fw));
 }
 
+#ifdef WEAR
+// Gabarito da peça em repouso (Wear.shell). O ângulo parte da frente
+// e os anéis seguem do gancho ao pescoço ou descem em direção ao pé.
+// As costuras e pregas ficam no mesmo ponto nos três níveis de detalhe.
+void tailoring(vec3 q, int cut, float pixel, inout vec3 c, inout float h) {
+	float visible = 1.0 - smoothstep(0.016, 0.032, pixel);
+	if (visible <= 0.0) return;
+	float a = q.x;
+	float row = q.y;
+	bool pants = (cut & 128) != 0;
+	float seam = abs(a - 1.571) * 0.11;
+	float depth = 0.0;
+	float relief = 0.0;
+	if (pants) {
+		// Pregas oblíquas acima do joelho e tecido que se acumula no tornozelo.
+		float knee = row + 4.12 - 0.26 * a;
+		float ankle = row + 7.34 + 0.12 * a;
+		relief = (1.0 - smoothstep(0.0, 0.92, abs(knee))) * sin(knee * 6.8)
+				+ 0.68 * (1.0 - smoothstep(0.0, 0.74, abs(ankle))) * sin(ankle * 8.0);
+		if ((cut & 256) != 0) {
+			// Vinco passado na frente e atrás da calça social.
+			float pressed = (1.0 - smoothstep(0.01, 0.14, min(a, 3.142 - a))) * smoothstep(0.0, 1.0, -row);
+			relief += pressed * 1.25;
+		}
+	} else {
+		// Tensão na cintura e no cotovelo. A dobra estreita perto da cava
+		// segue a emenda do braço, sem atravessar a estampa do peito.
+		float torso = 1.0 - smoothstep(0.0, 0.34, q.z);
+		float waist = row - 2.72 + 0.56 * a - 0.48 * face_l.x;
+		float elbow = row - 4.8 + 0.32 * a;
+		relief = torso * (1.0 - smoothstep(0.0, 1.44, abs(waist))) * sin(waist * 5.9)
+				+ smoothstep(0.82, 1.0, q.z) * (1.0 - smoothstep(0.0, 1.0, abs(elbow))) * sin(elbow * 7.2);
+		seam = min(seam + 0.1 * (1.0 - torso), abs(q.z - 0.61) * 0.064);
+	}
+	if ((cut & 32) != 0 && q.z < 0.15) {
+		// Vista dos botões ou braguilha.
+		float cover = smoothstep(0.0, 0.4, row) * (1.0 - smoothstep(0.056, 0.14, a));
+		relief += 0.74 * cover;
+		seam = min(seam, abs(a - 0.104) * 0.154 + max(0.0, 0.18 - row));
+	}
+	if ((cut & 64) != 0 && q.z < 0.15) {
+		// Bolsos com a ponta dobrada atrás do jeans e no peito da farda.
+		float u = (pants ? 3.142 - a : a) - 0.637;
+		vec2 p = vec2(u * 0.16, (row - (pants ? 0.65 : 5.54)) * 0.06);
+		float pocket = max(abs(p.x) - 0.053, max(p.y - 0.058, -p.y + 0.34 * abs(p.x) - 0.062));
+		seam = min(seam, abs(pocket));
+		depth += 0.084 * (1.0 - smoothstep(-pixel, max(pixel, 0.001), pocket));
+	}
+	float thread = (1.0 - smoothstep(0.001, 0.004 + pixel * 0.85, seam)) * min(1.0, 0.006 / max(pixel, 0.001));
+	depth += 0.34 * thread;
+	c *= 1.0 + visible * (0.117 * relief - depth);
+	h += visible * (0.24 * relief - 0.31 * thread);
+}
+#endif
+
 // Os pigmentos respondem à luz difusa do céu e à luz refletida no chão.
 // Usa a normal lisa antes da trama, mantendo o reflexo e o relevo do PBR.
 vec3 palette(vec3 c, int m, float up, float facing, float far_view) {
@@ -665,6 +731,24 @@ void fragment() {
 		h += hem * 0.6 - stitch * 0.5;
 	}
 #ifdef WEAR
+	if (mid == 16 && (lay & 32) != 0 && m != 11) {
+		// Língua, ilhoses e cadarços cruzados de tênis e coturnos.
+		// Integra a trama quando o espaçamento cai abaixo de dois pixels.
+		float instep = lt.b;
+		float lateral = abs(lt.g - 0.062 * instep);
+		float tongue = (1.0 - smoothstep(0.074, 0.114, lateral)) *
+				smoothstep(0.08, 0.15, instep) * (1.0 - smoothstep(0.42, 0.5, instep));
+		float step_y = abs(fract((instep - 0.13) * 13.0 + 0.5) - 0.5);
+		float eyelet = 1.0 - smoothstep(0.01, 0.019, length(vec2(lateral - 0.079, step_y * 0.077)));
+		float crossing = abs(step_y - (0.5 - lateral * 6.25));
+		float lace = 1.0 - smoothstep(0.052, 0.15, crossing);
+		float detail = 1.0 - smoothstep(0.024, 0.074, hpx);
+		c *= 1.0 - tongue * (0.37 + 0.39 * detail * eyelet);
+		c = mix(c, pow(lb.rgb, vec3(2.2)) * 0.81 + 0.018, tongue * mix(0.22, lace, detail));
+		h += detail * tongue * (0.29 * lace - 0.16 * eyelet);
+	} else if (shell && mid != 16 && m != 14) {
+		tailoring(lb.gba, lay, pixel, c, h);
+	}
 	if (!FRONT_FACING) {
 		// avesso da peça
 		NORMAL = -NORMAL;

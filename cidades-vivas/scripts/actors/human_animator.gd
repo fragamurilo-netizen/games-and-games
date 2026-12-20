@@ -20,6 +20,8 @@ var _car_recline := 0.0
 var seat_h := 0.46             # altura do assento quando sentado
 var lie_h := 0.58              # altura do colchão quando deitado
 var look := 0.0                # giro da cabeça (rad)
+var pedestrian := false        # habilitado pelo NpcBody nas rotinas de rua dos adultos
+var turn := 0.0                # rumo da próxima curva em relação ao corpo, em radianos
 var dodge := 0.0               # desvio de ombro ao passar por alguém: -1 (esquerda) a 1 (direita)
 var fight_style := ""
 var fight_guard := ""
@@ -67,6 +69,11 @@ var _grade := 0.0
 var _slope := 0.0
 var _sneaking := false
 var _stance := 0.58
+var _footprints: Array[Vector3] = [Vector3.INF, Vector3.INF]
+var _offsets: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _planted := false
+var _street_motion := false
+const STREET_ACTIONS := ["", "olhar_faixa", "recuo_faixa", "agradecer_faixa"]
 var _speed_scale := 1.0
 var _age := 0.0
 var _style := 1.0
@@ -186,6 +193,27 @@ func sit_in_car(st: Dictionary) -> void:
 	_blend = 1.0
 
 
+## O esqueleto novo pode ter outras proporções. Mantém o ritmo e as
+## pegadas da pessoa, mas usa as medidas novas ao resolver os joelhos.
+func resume_walk(previous: HumanAnimator) -> void:
+	pedestrian = true
+	t = previous.t
+	pose_t = previous.pose_t
+	turn = previous.turn
+	speed = previous.speed
+	_phase = previous._phase
+	_run = previous._run
+	_stride = previous._stride
+	_stride_speed = previous._stride_speed
+	_adjusting_stride = true
+	_grade = previous._grade
+	_last_ground = previous._last_ground
+	_footprints.assign(previous._footprints)
+	_offsets.assign(previous._offsets)
+	_planted = previous._planted
+	_blend = 1.0
+
+
 func set_pose(p: String, fade := 0.25) -> void:
 	if p == pose:
 		return
@@ -263,6 +291,9 @@ func update(delta: float) -> void:
 		action_t += delta
 		if action_t > action_len:
 			action = ""
+	_street_motion = pedestrian and lod <= 1 and action in STREET_ACTIONS and fight_style == "" and hold == "" and not aiming and limp == 0.0
+	if _planted and (not _street_motion or (pose != "andar" and pose != "correr")):
+		_clear_steps()
 	if pose == "andar" or pose == "correr" or pose == "esgueirar":
 		_track_grade(delta)
 	# Os 19 ossos do corpo têm um vetor fixo. Rosto e dedos são outra camada,
@@ -342,6 +373,8 @@ func _face_layer(delta: float) -> void:
 		_gaze_to = Vector2(cos(a) * 11.0 * r, sin(a) * 5.0 * r - 1.5)
 	var gaze := _gaze_to * (0.26 if pose == "escutar" or pose == "em_pe_falando" else 1.0)
 	var tgt := gaze + Vector2(rad_to_deg(look) * 0.35, 0.0)
+	if _street_motion and action == "" and (pose == "andar" or pose == "correr"):
+		tgt.x = tgt.x * (1.0 - absf(turn)) + rad_to_deg(turn) * 0.24
 	_gaze = _gaze.lerp(tgt, minf(delta * 22.0, 1.0))
 	if dead:
 		_gaze = Vector2.ZERO
@@ -378,6 +411,10 @@ func _face_layer(delta: float) -> void:
 		grip = 0.75
 	elif dead:
 		grip = 0.15
+	elif lod == 0 and _street_motion and pose in ["andar", "correr", "em_pe"]:
+		# Dedos em repouso ficam levemente curvos. Na corrida a mão fecha
+		# mais, sem chegar à tensão de um punho de luta.
+		grip = (0.31 if pose == "correr" else 0.14) + 0.09 * _var
 	if grip == _grip:
 		return
 	_grip = move_toward(_grip, grip, delta * 6.0)
@@ -673,7 +710,10 @@ func _compute(p: String, r: Array) -> Vector3:
 			_leg(r, -1, 20 + 30 * sin(pose_t * 4.1 + 2.0), 50)
 			root = Vector3(0, -float(j.get("hip", 0.9)) * 0.5, 0)
 		_:
-			_stand(r)
+			if p == "em_pe" and _street_motion and not talking:
+				root = _wait(r)
+			else:
+				_stand(r)
 			_head(r)
 	if hold != "" and p in ["em_pe", "andar", "correr", "esgueirar", "encolhido", "choque"]:
 		_weapon_layer(r)
@@ -891,6 +931,33 @@ func _stand(r: Array) -> void:
 	_breath(r)
 
 
+## Em pé sem apoio externo. A bacia repousa mais sobre uma perna e só muda
+## de lado de tempos em tempos. As duas solas permanecem no chão.
+func _wait(r: Array) -> Vector3:
+	var habit := _var * 2.0 - 1.0
+	var cycle := t * (0.55 + _var * 0.22)
+	var shift := 2.0 * smoothstep(-0.38, 0.38, sin(cycle)) - 1.0
+	var weight := 0.8 * shift + 0.2 * habit
+	var pelvis := qz(weight * 2.5)
+	var root := Vector3(_ankle_x * 0.54 * weight, -_reach * 0.017, 0.0)
+	var step := _reach * 0.055 * habit
+	var inv := pelvis.inverse()
+	r[B.RAIZ] = pelvis
+	_plant(r, 1, _rest_root + root + pelvis * _left_hip, Vector3(0, _ankle, step), inv)
+	_plant(r, -1, _rest_root + root + pelvis * _right_hip, Vector3(0, _ankle, -step), inv)
+	# Breves olhares alternados, com pausas entre eles. A mão acompanha a
+	# transferência de peso e fica relaxada enquanto a pessoa espera.
+	var glance := sin(t * (0.8 + _var * 0.33) + 1.8) if action == "" else 0.0
+	glance *= smoothstep(0.68, 0.96, absf(glance))
+	r[B.COLUNA] = qz(-3.6 * weight) * qx(3.0 * _age)
+	r[B.PEITO] = qy(4.5 * glance)
+	r[B.CABECA] = qy((19.0 + 6.0 * habit) * glance) * qz(1.8 * weight)
+	_arm(r, 1, 3.0 - 3.0 * weight, 5.0, 11.0 + 6.0 * habit)
+	_arm(r, -1, 3.0 + 3.0 * weight, 5.0, 11.0 - 6.0 * habit)
+	_breath(r)
+	return root
+
+
 ## Cinemática da passada. A fase representa um ciclo de dois passos. A distância
 ## percorrida nos quadros pulados pelo LOD também entra na fase, mesmo se a velocidade mudou.
 func _advance_gait(delta: float) -> void:
@@ -929,6 +996,8 @@ func _track_grade(delta: float) -> void:
 	var move := xf.origin - _last_ground
 	_last_ground = xf.origin
 	var distance_sq := move.x * move.x + move.z * move.z
+	if _planted and distance_sq >= 1.0:
+		_clear_steps()
 	var target := 0.0
 	if distance_sq > 0.000004 and distance_sq < 1.0 and move.y * move.y < 0.25 * distance_sq:
 		target = move.y * (move.x * xf.basis.z.x + move.z * xf.basis.z.z) / distance_sq
@@ -972,6 +1041,37 @@ func _foot_path(phase: float, strength: float) -> Vector3:
 	return Vector3(pitch, y, z + _ankle * s + pivot * (cos(_slope) - c))
 
 
+func _clear_steps() -> void:
+	_footprints.fill(Vector3.INF)
+	_offsets.fill(Vector3.ZERO)
+	_planted = false
+
+
+## A passada retilínea já compensa o avanço. Ao virar, desviar ou frear,
+## conserva também a posição e a direção da pegada no mundo. A marca é da
+## sola plana para não anular o giro do tornozelo sobre calcanhar e ponta.
+## O ajuste (x, giro, z) cede em curvas fechadas e se desfaz no ar.
+func _foot_lock(i: int, phase: float, xf: Transform3D, yaw: float) -> Vector3:
+	if phase >= _stance:
+		_footprints[i] = Vector3.INF
+		return _offsets[i] * (1.0 - smoothstep(_stance, lerpf(_stance, 1.0, 0.55), phase))
+	var x := _ankle_x if i == 0 else -_ankle_x
+	var z := _stride * (lerpf(0.46, 0.40, _run) * _stance - phase)
+	var mark := _footprints[i]
+	if mark == Vector3.INF:
+		mark = xf * Vector3(x, 0.0, z)
+		mark.y = yaw
+		_footprints[i] = mark
+		_offsets[i] = Vector3.ZERO
+	else:
+		var local := Vector3(mark.x - xf.origin.x, 0.0, mark.z - xf.origin.z) * xf.basis
+		var limit := _ankle_x * 0.72
+		var dx := clampf(local.x - x, -limit, limit)
+		var dz := clampf(local.z - z, -_reach * 0.125, _reach * 0.125)
+		_offsets[i] = Vector3(dx, clampf(angle_difference(yaw, mark.y), -0.36, 0.36), dz)
+	return _offsets[i]
+
+
 ## Limite de altura do quadril para o pé não perder o chão na passada longa.
 func _hip_limit(hip: Vector3, foot: Vector3) -> float:
 	var dz := foot.z - hip.z
@@ -988,11 +1088,11 @@ func _soft_min(x: float, y: float) -> float:
 ## Resolve a cadeia de dois ossos na direção do tornozelo. As duas inclinações
 ## originais do joelho são descontadas antes de aplicar as rotações. Compensa o
 ## balanço lateral e o giro da bacia, de modo que a sola continue no mesmo lugar.
-func _plant(r: Array, side: int, hip: Vector3, foot: Vector3, inv: Quaternion) -> void:
+func _plant(r: Array, side: int, hip: Vector3, foot: Vector3, inv: Quaternion, offset := Vector3.ZERO) -> void:
 	var b := B.COXA_E if side == 1 else B.COXA_D
 	var down := hip.y - foot.y
 	var forward := foot.z - hip.z
-	var dx := _ankle_x * side - hip.x
+	var dx := _ankle_x * side + offset.x - hip.x
 	var local_dx := _rest_dx * side
 	var vertical := sqrt(maxf(down * down + dx * dx - local_dx * local_dx, 0.0001))
 	var tilt := atan2(dx, down) - atan2(local_dx, vertical)
@@ -1005,7 +1105,10 @@ func _plant(r: Array, side: int, hip: Vector3, foot: Vector3, inv: Quaternion) -
 	var bend := Quaternion(Vector3.RIGHT, knee + _rest_shin - _rest_thigh)
 	r[b] = inv * upper
 	r[b + 1] = bend
-	r[b + 2] = (upper * bend).inverse() * Quaternion(Vector3.RIGHT, foot.x)
+	var angle := Quaternion(Vector3.RIGHT, foot.x)
+	if offset.y != 0.0:
+		angle = Quaternion(Vector3.UP, offset.y) * angle
+	r[b + 2] = (upper * bend).inverse() * angle
 
 
 func _locomotion(r: Array, p: String) -> Vector3:
@@ -1020,7 +1123,21 @@ func _locomotion(r: Array, p: String) -> Vector3:
 	var pelvis := qy(-twist) * qz(roll)
 	r[B.RAIZ] = pelvis
 	var left := _foot_path(_phase, strength)
-	var right := _foot_path(_phase + 0.5 if _phase < 0.5 else _phase - 0.5, strength)
+	var right_phase := _phase + 0.5 if _phase < 0.5 else _phase - 0.5
+	var right := _foot_path(right_phase, strength)
+	var lock_l := Vector3.ZERO
+	var lock_r := Vector3.ZERO
+	var walking := _street_motion and not sneak
+	if walking and sk.is_inside_tree():
+		var xf := sk.global_transform
+		var yaw := atan2(xf.basis.z.x, xf.basis.z.z)
+		lock_l = _foot_lock(0, _phase, xf, yaw)
+		lock_r = _foot_lock(1, right_phase, xf, yaw)
+		_planted = true
+		left.z += lock_l.z
+		right.z += lock_r.z
+		left.y += lock_l.z * _grade
+		right.y += lock_r.z * _grade
 	var bob := 0.5 + 0.5 * cos(2.0 * a - 0.58)
 	var drop := lerpf(0.018 + 0.051 * bob, 0.084 + 0.055 * cos(2.0 * a - 1.8), _run)
 	var root := Vector3(weight * _reach * 0.033 * amplitude, -_reach * drop, 0)
@@ -1030,8 +1147,8 @@ func _locomotion(r: Array, p: String) -> Vector3:
 	var hip_r := _rest_root + pelvis * _right_hip
 	root.y = _soft_min(root.y, _soft_min(_hip_limit(hip_l, left), _hip_limit(hip_r, right)))
 	var inv := pelvis.inverse()
-	_plant(r, 1, hip_l + root, left, inv)
-	_plant(r, -1, hip_r + root, right, inv)
+	_plant(r, 1, hip_l + root, left, inv, lock_l)
+	_plant(r, -1, hip_r + root, right, inv, lock_r)
 	# O peito gira contra a bacia. Ombros e braços chegam um pouco depois do pé.
 	var lean := lerpf(4.0, 14.0, _run) * strength + (20.0 if sneak else 0.0) + _age * 3.0
 	r[B.COLUNA] = qx(lean) * qz(-roll * 0.7) * qy(0.7 * twist)
@@ -1042,6 +1159,21 @@ func _locomotion(r: Array, p: String) -> Vector3:
 	var elbow := lerpf(15.0, 77.0, _run)
 	var reach := lerpf(2.0, 6.0, _run)
 	var out := 4.0 + 3.0 * _run
+	if walking:
+		# A cabeça aponta primeiro para a próxima rua. O peito segue e o
+		# corpo inclina para dentro, sobretudo na corrida. O desvio de ombro
+		# tem preferência se outro morador estiver passando.
+		if absf(turn) > 0.001 and action == "":
+			var bend := rad_to_deg(turn) * strength * (1.0 - absf(dodge))
+			r[B.PEITO] = r[B.PEITO] * qy(0.23 * bend) * qz(-bend * (0.07 + 0.09 * _run))
+			r[B.CABECA] = r[B.CABECA] * qy(0.65 * bend)
+		var habit := _var * 2.0 - 1.0
+		arm *= 1.0 + habit * 0.17
+		elbow += 6.0 * habit
+		r[B.OMBRO_E] = qz(1.7 * habit) * qx(arm * 0.12)
+		r[B.OMBRO_D] = qz(1.7 * habit) * qx(-arm * 0.12)
+		r[B.MAO_E] = qx(arm * 0.21) * qz(3.0)
+		r[B.MAO_D] = qx(-arm * 0.21) * qz(-3.0)
 	_arm(r, 1, reach - arm, out, elbow + maxf(-arm, 0.0) * 0.48)
 	_arm(r, -1, reach + arm, out, elbow + maxf(arm, 0.0) * 0.48)
 	return root

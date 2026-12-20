@@ -56,8 +56,10 @@ var chop_k := PackedFloat32Array()
 var chop_w := PackedFloat32Array()
 var chop_a := PackedFloat32Array()
 var chop_d := PackedVector2Array()
+var _chop_fade := PackedFloat32Array()
 var rips: Array = []                    # [{o: Vector2, s: Vector2, w, len, v}]
 var peaks: Array = []                   # picos de surf [Vector4(x, z, raio, ganho)] (water.json "picos")
+var _peel_speed := PackedFloat32Array() # avanço da quebra ao longo da praia, +leste / -oeste (m/s)
 var wakes: Array = []                   # [Vector4(x, z, idade, força)]
 var _wake_axis := PackedVector2Array()
 var _wake_count := 0
@@ -107,7 +109,6 @@ func setup(tr: Terrain, def: Dictionary = {}) -> void:
 	var t0 := Time.get_ticks_msec()
 	_bake()
 	_place_rips()
-	_place_peaks()
 	_build_meshes()
 	_build_body()
 	for i in MAX_WAKES:
@@ -175,6 +176,9 @@ func _apply(h: float, period: float, w: float, keep_phase: bool) -> void:
 		for i in CHOP_L.size():
 			var k := TAU / float(CHOP_L[i])
 			chop_k.append(k)
+			# O material converte em normais as ondulações com menos de
+			# quatro passos. Filtrar também o empuxo antes de rodar a física.
+			_chop_fade.append(smoothstep(2.0 * near_step, 4.0 * near_step, float(CHOP_L[i])))
 			chop_w.append(sqrt(G * k))
 			chop_a.append(0.0)
 			var a := base + float(CHOP_DIR[i])
@@ -273,6 +277,11 @@ func _bake() -> void:
 			for ix in nx:
 				var p := Vector2(area.position.x + ix * cell, area.position.y + iz * cell)
 				time_f[iz * nx + ix] = p.dot(wind_dir) / (w / wave_k(w, 50.0)) * -1.0 + 1000.0
+	# A ponta da bancada freia a onda. O desnível no tempo de chegada
+	# inclina a frente e faz a seção que quebra correr ao longo da praia.
+	# Alterar T antes da derivada refrata a direção na física e na textura.
+	_place_peaks()
+	_refract_peaks()
 	# direção de propagação = -grad(T)
 	for iz in nz:
 		for ix in nx:
@@ -349,8 +358,7 @@ func _sample(x: float, z: float) -> Vector4:
 	var dep := lerpf(lerpf(depth_f[a], depth_f[b], tx), lerpf(depth_f[c], depth_f[d], tx), tz)
 	var tt := lerpf(lerpf(time_f[a], time_f[b], tx), lerpf(time_f[c], time_f[d], tx), tz)
 	var dv := dir_f[a].lerp(dir_f[b], tx).lerp(dir_f[c].lerp(dir_f[d], tx), tz)
-	if dv.length() > 1e-4:
-		dv = dv.normalized()
+	dv = dv.normalized() if dv.length() > 1e-4 else Vector2(0.0, -1.0)
 	return Vector4(dep, tt, dv.x, dv.y)
 
 
@@ -405,6 +413,7 @@ func _set_mod(p: Vector2) -> float:
 ## profundidade pedida descendo a praia em x. Até 4 picos.
 func _place_peaks() -> void:
 	peaks.clear()
+	_peel_speed.clear()
 	for pd: Dictionary in cfg.get("picos", []):
 		if peaks.size() >= 4:
 			break
@@ -413,9 +422,32 @@ func _place_peaks() -> void:
 		var z := area.position.y
 		while z < area.end.y:
 			if _sample(x, z).x >= want:
-				peaks.append(Vector4(x, z, float(pd.get("raio", 26.0)), float(pd.get("ganho", 0.35))))
+				peaks.append(Vector4(x, z, maxf(float(pd.get("raio", 26.0)), cell), float(pd.get("ganho", 0.35))))
+				_peel_speed.append(float(pd.get("abertura_ms", 0.0)))
 				break
 			z += 1.0
+
+
+func _refract_peaks() -> void:
+	for i in peaks.size():
+		var speed := _peel_speed[i]
+		if absf(speed) < 1.0:
+			continue
+		var pk: Vector4 = peaks[i]
+		var center := Vector2(pk.x, pk.y) - area.position
+		var radius := pk.z * 2.5
+		var lo := (center - Vector2.ONE * radius) / cell
+		var hi := (center + Vector2.ONE * radius) / cell
+		for iz in range(maxi(ceili(lo.y), 0), mini(floori(hi.y) + 1, nz)):
+			for ix in range(maxi(ceili(lo.x), 0), mini(floori(hi.x) + 1, nx)):
+				var j := iz * nx + ix
+				if depth_f[j] <= 0.05:
+					continue
+				var d := Vector2(ix, iz) * cell - center
+				var fade := 1.0 - smoothstep(0.0, radius, d.length())
+				# A fase é ω(t+T). Diminuir T atrasa a chegada. Suaviza
+				# tanto na linha d'água quanto na borda externa da bancada.
+				time_f[j] -= d.x / speed * fade * smoothstep(0.0, 5.0, time_f[j])
 
 
 func _shoal(w: float, d: float) -> float:
@@ -450,13 +482,19 @@ func eval_wave(x: float, z: float) -> Dictionary:
 	var c := 0.5 + 0.5 * cos(pw)
 	var f := 2.0 * pow(c, 1.0 + 2.0 * u) - 1.0 + 0.28 * (1.0 - exp(-3.0 * u))
 	var land := 1.0 - smoothstep(0.0, 0.6, d)
+	# Parede côncava e lábio concentrado na crista. "zone" descreve
+	# a arrebentação como um todo, "break" só a parte que está tombando.
+	var wall := smoothstep(0.30, 0.93, r) * smoothstep(0.12, 0.68, e_eff)
+	var br := smoothstep(0.82, 1.12, r) * smoothstep(0.34, 0.91, cos(pw + 0.18))
+	var curl := pow(maxf(cos(pw), 0.0), 12.0)
+	var hollow := pow(maxf(cos(pw + 0.66), 0.0), 9.0)
+	f += wall * (0.38 * curl - 0.16 * hollow)
 	var eta := e_eff * f * (1.0 - land)
 	var kl := float(swell_w[0]) / sqrt(G * de) if de < 20.0 else wave_k(float(swell_w[0]), de)
 	# sem dobrar a malha: a soma das inclinações horizontais fica abaixo de 1
 	var q := minf(0.35 + 0.45 * u, 0.6 / maxf(e_eff * kl * (1.0 + sk), 0.01))
-	var br := smoothstep(0.85, 1.1, r)
-	var lip := br * minf(0.9 * e_eff, 0.07 / maxf(kl, 0.01))
-	var hx := q * e_eff * sin(pw) + lip * pow(maxf(cos(pw), 0.0), 6.0)
+	var lip := (0.23 * wall + 0.77 * br) * minf(0.95 * e_eff, 0.135 / maxf(kl, 0.01))
+	var hx := q * e_eff * sin(pw) + lip * pow(maxf(cos(pw), 0.0), 8.0)
 	hx *= (1.0 - land)
 	# espraiamento: a água sobe a areia e volta
 	var run := clampf(env0 * 0.32, 0.03, 0.45 + 0.13 * _squall)
@@ -471,11 +509,13 @@ func eval_wave(x: float, z: float) -> Dictionary:
 		var k: float = chop_k[i]
 		var dv: Vector2 = chop_d[i]
 		var att := clampf(de * 2.0 * k / TAU, 0.0, 1.0) * chop_gain
-		var a: float = float(chop_a[i]) * att
+		var a: float = float(chop_a[i]) * att * _chop_fade[i]
+		if a < 0.00001:
+			continue
 		var th2 := k * p.dot(dv) - float(chop_w[i]) * t + float(i) * 1.7
 		eta += a * cos(th2)
 		off += dv * (0.5 * a * sin(th2))
-	return {"eta": eta, "off": dir * hx + off, "break": br, "zone": zone, "psi": psi, "e": e_eff, "dir": dir, "depth": d, "rip": rm, "land": land}
+	return {"eta": eta, "off": dir * hx + off, "break": br, "wall": wall, "pw": pw, "zone": zone, "psi": psi, "e": e_eff, "dir": dir, "depth": d, "rip": rm, "land": land}
 
 
 ## No mapa regional o oceano só cobre biomas litorâneos. Uma rua
@@ -488,37 +528,101 @@ func covers(x: float, z: float) -> bool:
 	return terrain.region.data.biome_at(x, z) in [WorldData.OCEANO, WorldData.AREIA, WorldData.RESTINGA, WorldData.MANGUE]
 
 
-## Mesmas fases de water_world.gdshader no entorno do jogador. A distância
-## reduz o detalhe só na malha visual. O empuxo continua na resolução plena.
+func _sea_margin(p: Vector2) -> float:
+	# A janela de Porto Aurora se estende 40 m além da grade de profundidade.
+	return maxf(maxf(area.position.x - p.x, p.x - area.end.x), maxf(area.position.y - p.y, p.y - area.end.y))
+
+
+func _regional_dir() -> Vector2:
+	return Weather.current.wind_dir if Weather.current else Vector2(-0.342, -0.94)
+
+
+## Mesmas fases de water_world.gdshader no entorno do jogador. A segunda
+## harmônica afia a crista da ondulação dominante (aproximação de Stokes).
 func _regional_wave(p: Vector2, orbital := false) -> float:
-	var weather := Weather.current
-	var dir := weather.wind_dir if weather else Vector2(-0.342, -0.94)
+	var dir := _regional_dir()
 	var side := Vector2(-dir.y, dir.x)
 	var a := p.dot(dir) * 0.224 - t * sqrt(G * 0.224)
 	var b := p.dot(dir * 0.8 + side * 0.6) * 0.359 - t * sqrt(G * 0.359) + 2.76
 	var c := p.dot(dir * 0.6 - side * 0.8) * 0.55 - t * sqrt(G * 0.55) + 5.21
-	var gain := 0.135 + 0.87 * (weather.agitation if weather else 0.0)
-	# A janela de Porto Aurora se estende 40 m além da grade física.
-	var margin := maxf(maxf(area.position.x - p.x, p.x - area.end.x), maxf(area.position.y - p.y, p.y - area.end.y))
-	var blend := smoothstep(51.0, 84.0, margin)
+	var gain := 0.135 + 0.87 * (Weather.current.agitation if Weather.current else 0.0)
+	var blend := smoothstep(51.0, 84.0, _sea_margin(p))
+	var main := 0.54 * sin(a) - 0.065 * gain * cos(2.0 * a)
 	if orbital:
-		return (0.54 * sqrt(G * 0.224) * sin(a) + 0.28 * sqrt(G * 0.359) * sin(b) + 0.18 * sqrt(G * 0.55) * sin(c)) * gain * blend
-	var wave := 0.54 * sin(a) + 0.28 * sin(b) + 0.18 * sin(c)
-	return (tide + wave * gain) * blend
+		return (sqrt(G * 0.224) * main + 0.28 * sqrt(G * 0.359) * sin(b) + 0.18 * sqrt(G * 0.55) * sin(c)) * gain * blend
+	return (tide + (main + 0.28 * sin(b) + 0.18 * sin(c)) * gain) * blend
+
+
+func _surface(p: Vector2, edge: float) -> Dictionary:
+	# A prancha está em p, a malha veio de q. Resolver q + off(q) = p
+	# também para a fase e a espuma. Uma secante acelera nas faces íngremes.
+	var q := p
+	var prev := Vector2.ZERO
+	var w: Dictionary
+	for i in 5:
+		w = eval_wave(q.x, q.y)
+		var delta := p - q - (w["off"] as Vector2) * edge
+		if delta.length_squared() < 0.000016 or i == 4:
+			break
+		var step := delta
+		if i == 1:
+			var ratio := clampf(delta.dot(prev) / prev.length_squared(), -0.5, 0.53)
+			step /= 1.0 - ratio
+		prev = step
+		q += step
+	w["source"] = q
+	w["height"] = sea_level + (tide + float(w["eta"])) * edge
+	return w
 
 
 func height_at(x: float, z: float) -> float:
-	## Altura da superfície da água no ponto do mundo (x, z), já com maré, ondas e espraiamento.
-	if not area.has_point(Vector2(x, z)):
-		if terrain and is_instance_valid(terrain.region):
-			return sea_level + _regional_wave(Vector2(x, z))
+	## Altura absoluta em coordenadas do mundo, com a mesma transição dos dois materiais.
+	var p := Vector2(x, z)
+	if area.has_point(p):
+		return _surface(p, 1.0)["height"]
+	if not terrain or not is_instance_valid(terrain.region):
 		return sea_level + tide
-	# a superfície é deslocada na horizontal: duas iterações para achar o ponto de origem
-	var q := Vector2(x, z)
-	for i in 2:
-		var w := eval_wave(q.x, q.y)
-		q = Vector2(x, z) - (w["off"] as Vector2)
-	return sea_level + tide + float(eval_wave(q.x, q.y)["eta"])
+	var margin := _sea_margin(p)
+	if margin >= 40.0:
+		return sea_level + _regional_wave(p)
+	return _surface(p, smoothstep(8.0, 38.0, 40.0 - margin))["height"]
+
+
+func surf_sample(x: float, z: float) -> Dictionary:
+	## Estado de uma mesma partícula da superfície, já deslocada até (x, z).
+	var p := Vector2(x, z)
+	var margin := _sea_margin(p)
+	if margin >= 40.0 or (margin > 0.0 and not is_instance_valid(terrain.region)):
+		# Em mar aberto não há bancada: a prancha segue a ondulação do
+		# material regional, sem herdar quebra ou retorno da última célula.
+		var dir := _regional_dir()
+		var y := height_at(x, z)
+		var d := sea_level + tide - bed_at(x, z)
+		var psi := wrapf(t * sqrt(G * 0.224) - p.dot(dir) * 0.224 + PI * 0.5, -PI, PI)
+		var amp := 0.54 * (0.135 + 0.87 * (Weather.current.agitation if Weather.current else 0.0))
+		amp *= smoothstep(51.0, 84.0, margin) if is_instance_valid(terrain.region) else 0.0
+		return {"height": y, "dir": dir, "depth": d, "psi": psi, "e": amp,
+			"break": 0.0, "zone": 0.0, "face": maxf(-sin(psi), 0.0) * amp,
+			"peel": Vector2.ZERO, "speed": sqrt(G / 0.224), "velocity": velocity_at(x, z)}
+	var edge := smoothstep(8.0, 38.0, 40.0 - margin)
+	var w := _surface(p, edge)
+	var q: Vector2 = w["source"]
+	var dir: Vector2 = w["dir"]
+	var pw: float = w["pw"]
+	w["face"] = float(w["wall"]) * smoothstep(-1.55, -0.68, pw) * (1.0 - smoothstep(-0.19, 0.0, pw)) * edge
+	w["break"] = float(w["break"]) * edge
+	w["peel"] = Vector2.ZERO
+	for i in peaks.size():
+		var pk: Vector4 = peaks[i]
+		if q.distance_squared_to(Vector2(pk.x, pk.y)) < pk.z * pk.z * 2.25:
+			w["peel"] = Vector2(-dir.y, dir.x) * signf(_peel_speed[i])
+			break
+	# Levar em conta a frente oblíqua. A distância de duas amostras
+	# dividida por ΔT dá a velocidade da fase na direção da onda.
+	var dt := _sample(q.x - dir.x, q.y - dir.y).y - _sample(q.x + dir.x, q.y + dir.y).y
+	w["speed"] = clampf(2.0 / maxf(dt, 0.1), 1.7, 12.0)
+	w["velocity"] = _wave_velocity(x, z, w, edge)
+	return w
 
 
 func normal_at(x: float, z: float) -> Vector3:
@@ -579,10 +683,20 @@ func current_at(x: float, z: float) -> Vector3:
 
 func velocity_at(x: float, z: float) -> Vector3:
 	## Corrente + movimento da água da onda (vai e vem; empurra para a praia na espuma).
-	if not area.has_point(Vector2(x, z)) and is_instance_valid(terrain.region):
-		var drift := Weather.current.wind_dir if Weather.current else wind_dir
-		return current_at(x, z) + Vector3(drift.x, 0.0, drift.y) * _regional_wave(Vector2(x, z), true)
-	var w := eval_wave(x, z)
+	var p := Vector2(x, z)
+	if not area.has_point(p):
+		if not is_instance_valid(terrain.region):
+			return Vector3.ZERO
+		var margin := _sea_margin(p)
+		if margin >= 40.0:
+			var drift := _regional_dir()
+			return current_at(x, z) + Vector3(drift.x, 0.0, drift.y) * _regional_wave(p, true)
+		var edge := smoothstep(8.0, 38.0, 40.0 - margin)
+		return _wave_velocity(x, z, _surface(p, edge), edge)
+	return _wave_velocity(x, z, _surface(p, 1.0))
+
+
+func _wave_velocity(x: float, z: float, w: Dictionary, edge := 1.0) -> Vector3:
 	var dir: Vector2 = w["dir"]
 	var de := maxf(float(w["depth"]), 0.05)
 	var e: float = w["e"]
@@ -591,20 +705,22 @@ func velocity_at(x: float, z: float) -> Vector3:
 	var c := current_at(x, z)
 	var land: float = w["land"]
 	var back := -(dir * 0.8 * land * maxf(-sin(float(w["psi"])), 0.0))
-	return c + Vector3(dir.x, 0, dir.y) * (orb * (1.0 - land) + bore) + Vector3(back.x, 0, back.y)
+	var wave := dir * (orb * (1.0 - land) + bore) + back
+	return c + Vector3(wave.x, 0.0, wave.y) * edge
 
 
 # ------------------------------------------------------------------ malhas e material
 
 func _build_meshes() -> void:
-	## Uma malha só, que acompanha a câmera: passo fino (1 m) no centro, crescendo até 8 m longe.
+	## Redistribui os vértices da faixa costeira para enxergar a frente
+	## da onda de meio em meio metro perto da prancha, sem somar anéis.
 	## Ela anda em saltos de 8 m, múltiplo do passo fino, então o miolo não "nada" ao mover.
 	var sh: Shader = load("res://assets/shaders/water.gdshader")
 	mat_near = ShaderMaterial.new()
 	mat_near.shader = sh
 	near = MeshInstance3D.new()
 	near.name = "mar"
-	near.mesh = _lod_mesh(near_size * 0.5, near_step, COARSE, FAR_R)
+	near.mesh = _lod_mesh(near_size * 0.5, near_step, COARSE, FAR_R, true)
 	near.material_override = mat_near
 	near.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	near.custom_aabb = AABB(Vector3(-FAR_R, -10, -FAR_R), Vector3(FAR_R * 2, 20, FAR_R * 2))
@@ -628,14 +744,17 @@ const COARSE := 8.0
 const FAR_R := 760.0
 
 
-static func _axis(inner: float, fine: float, coarse: float, outer: float) -> Array:
-	## Coordenadas de um eixo: fino até `inner`, passo crescendo 18% até `coarse`, depois `coarse`.
+static func _axis(inner: float, fine: float, coarse: float, outer: float, surf := false) -> Array:
+	## No surf, o passo da primeira sexta parte cai à metade, o da
+	## última terça parte dobra. Os anéis ainda encaixam em múltiplos de 8.
 	var pos: Array = [0.0]
 	var x := 0.0
 	var st := fine
 	while x < outer:
 		if x >= inner:
 			st = minf(st * 1.18, coarse)
+		elif surf:
+			st = fine * (0.5 if x < inner / 6.0 else (2.0 if x >= inner * 2.0 / 3.0 else 1.0))
 		x += st
 		pos.append(x)
 	var out: Array = []
@@ -645,8 +764,8 @@ static func _axis(inner: float, fine: float, coarse: float, outer: float) -> Arr
 	return out
 
 
-static func _lod_mesh(inner: float, fine: float, coarse: float, outer: float) -> ArrayMesh:
-	var ax := _axis(inner, fine, coarse, outer)
+static func _lod_mesh(inner: float, fine: float, coarse: float, outer: float, surf := false) -> ArrayMesh:
+	var ax := _axis(inner, fine, coarse, outer, surf)
 	var n := ax.size()
 	var verts := PackedVector3Array()
 	var uvs := PackedVector2Array()
@@ -657,7 +776,9 @@ static func _lod_mesh(inner: float, fine: float, coarse: float, outer: float) ->
 	for i in n:
 		var a := float(ax[maxi(i - 1, 0)])
 		var b := float(ax[mini(i + 1, n - 1)])
-		stp[i] = (b - a) * 0.5
+		# O anel mais fino resolve o lábio, sem ativar novas componentes
+		# do vento ao se aproximar. O corte físico continua em `fine`.
+		stp[i] = maxf(fine, (b - a) * 0.5)
 	for iz in n:
 		for ix in n:
 			verts[iz * n + ix] = Vector3(ax[ix], 0, ax[iz])
@@ -868,6 +989,14 @@ func step(delta: float) -> void:
 func add_wake(p: Vector3, strength := 1.0) -> void:
 	## Ponto de espuma que se abre em anel (nadador, objeto caindo).
 	_emit_wake(p, strength, Vector2.ZERO)
+
+
+func board_wake(p: Vector3, velocity: Vector3, bank: float) -> void:
+	## Rastro curto de água deslocada pela borda. A cava abre mais leque.
+	var v := Vector2(velocity.x, velocity.z)
+	if v.length() < 1.5:
+		return
+	_emit_wake(p, clampf(v.length() * 0.06 + absf(bank) * 0.35, 0.1, 0.78), v.normalized())
 
 
 func _emit_wake(p: Vector3, strength: float, axis: Vector2) -> void:

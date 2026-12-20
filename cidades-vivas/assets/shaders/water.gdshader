@@ -60,6 +60,8 @@ varying vec3 wpos;
 varying vec3 v_n;
 varying float v_break;
 varying float v_zone;
+varying float v_wall;
+varying vec2 v_shore;
 varying vec2 v_phase;       // (cos, sin) da fase: o ângulo cru dá salto de 2π ao interpolar
 varying float v_rip;
 varying float v_land;
@@ -74,6 +76,8 @@ struct Wave {
 	vec2 off;
 	float brk;
 	float zone;
+	float wall;
+	vec2 dir;
 	float psi;
 	float e;
 	float rip;
@@ -179,13 +183,19 @@ Wave eval_wave(vec2 p, float t, float mesh_step) {
 	float c = 0.5 + 0.5 * cos(pw);
 	float f = 2.0 * pow(c, 1.0 + 2.0 * u) - 1.0 + 0.28 * (1.0 - exp(-3.0 * u));
 	float land = 1.0 - smoothstep(0.0, 0.6, d);
+	// Perfil assimétrico da parede e frente do lábio. Deve coincidir com
+	// Ocean.eval_wave inclusive na espuma que derruba a prancha.
+	float wall = smoothstep(0.30, 0.93, r) * smoothstep(0.12, 0.68, e_eff);
+	float br = smoothstep(0.82, 1.12, r) * smoothstep(0.34, 0.91, cos(pw + 0.18));
+	float curl = pow(max(cos(pw), 0.0), 12.0);
+	float hollow = pow(max(cos(pw + 0.66), 0.0), 9.0);
+	f += wall * (0.38 * curl - 0.16 * hollow);
 	float eta = e_eff * f * (1.0 - land);
 	float kl = de < 20.0 ? swell_w.x / sqrt(G * de) : wave_k(swell_w.x, de);
 	// sem dobrar a malha: a soma das inclinações horizontais fica abaixo de 1
 	float q = min(0.35 + 0.45 * u, 0.6 / max(e_eff * kl * (1.0 + sk), 0.01));
-	float br = smoothstep(0.85, 1.1, r);
-	float lip = br * min(0.9 * e_eff, 0.07 / max(kl, 0.01));
-	float hx = q * e_eff * sin(pw) + lip * pow(max(cos(pw), 0.0), 6.0);
+	float lip = (0.23 * wall + 0.77 * br) * min(0.95 * e_eff, 0.135 / max(kl, 0.01));
+	float hx = q * e_eff * sin(pw) + lip * pow(max(cos(pw), 0.0), 8.0);
 	hx *= (1.0 - land);
 	float run = clamp(env0 * 0.32, 0.03, 0.45 + 0.13 * squall);
 	float ps = psi - 0.6 * (1.0 - cos(psi));
@@ -209,6 +219,8 @@ Wave eval_wave(vec2 p, float t, float mesh_step) {
 	o.off = dir * hx + off;
 	o.brk = br;
 	o.zone = zone;
+	o.wall = wall;
+	o.dir = dir;
 	o.psi = psi;
 	o.e = e_eff;
 	o.rip = rm;
@@ -228,7 +240,13 @@ void vertex() {
 	float t = ocean_time;
 	float st = UV.y;
 	float margin = window.z > window.x ? shore_window(p) : 100.0;
-	if (still > 0.5 || margin < -10.0) {
+	// Na vista isométrica, a grade acompanha o jogador por 760 m.
+	// A folga cobre a diagonal do anel de 8 m, a maré e o deslocamento
+	// da crista. Vértices além dela dispensam as três leituras da onda.
+	vec2 scale_xy = abs(vec2(PROJECTION_MATRIX[0][0], PROJECTION_MATRIX[1][1]));
+	vec2 screen = (PROJECTION_MATRIX * (VIEW_MATRIX * vec4(wp, 1.0))).xy;
+	bool outside = PROJECTION_MATRIX[3][3] > 0.5 && any(greaterThan(abs(screen), vec2(1.0) + scale_xy * 24.0));
+	if (still > 0.5 || margin < -10.0 || outside) {
 		v_n = vec3(0.0, 1.0, 0.0);
 		v_step = max(st, 1.0);
 		v_bed = 100.0;
@@ -237,6 +255,8 @@ void vertex() {
 		v_rest = p;
 		v_break = 0.0;
 		v_zone = 0.0;
+		v_wall = 0.0;
+		v_shore = vec2(0.0);
 		v_phase = vec2(1.0, 0.0);
 		v_rip = 0.0;
 		v_land = 0.0;
@@ -249,7 +269,7 @@ void vertex() {
 		// analítica evita duas avaliações adicionais de toda a arrebentação.
 		vec3 swell_normal = normalize(vec3(-w.slope.x, 1.0, -w.slope.y));
 		v_n = swell_normal;
-		if (st < 3.0 && (cv_weather.z > 0.5 || w.zone > 0.01)) {
+		if (st < 3.0 && (cv_weather.z > 0.5 || w.zone > 0.01 || w.wall > 0.1)) {
 			float e = clamp(st, 0.5, 2.0);
 			vec3 sx = surf_pos(p + vec2(e, 0.0), t, st);
 			vec3 sz = surf_pos(p + vec2(0.0, e), t, st);
@@ -265,6 +285,8 @@ void vertex() {
 		v_rest = p;
 		v_break = w.brk * edge;
 		v_zone = w.zone * edge;
+		v_wall = w.wall * edge;
+		v_shore = w.dir;
 		v_phase = vec2(cos(w.psi), sin(w.psi));
 		v_rip = w.rip;
 		v_land = w.land;
@@ -378,17 +400,46 @@ void fragment() {
 	vec2 ph = normalize(v_phase + vec2(1e-5, 0.0));
 	float v_psi = atan(ph.y, ph.x);
 	float psi_since = mod(v_psi + TAU_, TAU_);       // 0 = a crista acabou de passar
-	float crest_front = pow(max(ph.x, 0.0), 3.0);
 	float foam = 0.0;
 	float sea_part = 1.0 - v_land;
-	foam += v_break * crest_front * 1.5 * sea_part;                       // crista quebrando
-	foam += v_zone * (exp(-psi_since * 1.5) * 1.0 + 0.12) * sea_part;    // espuma que a onda deixa
+	// O lábio corre sobre a face. Abaixo dele fica uma faixa mais
+	// escura, com transmissão azul-esverdeada na parte fina da crista.
+	float ahead = smoothstep(-1.2, -0.56, v_psi) * (1.0 - smoothstep(-0.28, 0.0, v_psi));
+	float wall = v_wall * sea_part;
+	float glass = wall * smoothstep(0.66, 1.0, ph.x) * (1.0 - v_land);
+	// A cavidade sob o lábio recebe pouca luz direta. Na câmera isométrica
+	// essa faixa e o reflexo na face indicam onde a prancha pode correr.
+	float slope = clamp(dot(n.xz, v_shore) * 2.8, 0.0, 1.0);
+	float hollow = wall * ahead * (0.48 + 0.52 * slope);
+	col = mix(col, vec3(0.008, 0.105, 0.16), hollow * 0.78);
+	col = mix(col, vec3(0.024, 0.46, 0.42) * (1.0 - 0.56 * mud), glass * (0.52 - 0.38 * ahead));
+	float froth = 0.5;
+	float flecks = 0.5;
+	if (v_break + v_zone > 0.01 && detail > 0.01) {
+		// Dois ritmos: bolhas lançadas para a frente e flocos que
+		// ficam na esteira. Fase local evita saltos ao mudar a direção.
+		vec2 spit = wpos.xz - 2.8 * v_shore * sin(v_psi) - cv_breeze.xy * (0.25 * t);
+		froth = cv_water_noise(spit * 1.28).x;
+		froth = mix(froth, cv_water_noise(spit * 3.9).x, 0.30);
+		if (px < 0.18) {
+			vec2 drift = v_shore * (0.22 * sin(v_psi * 2.0) + 0.3 * froth);
+			vec2 bubbles = (spit + drift) * 10.5;
+			flecks = mix(vn(bubbles), 0.5, smoothstep(0.035, 0.18, px));
+		}
+	}
+	// Espuma concentrada na crista. Depois da quebra ficam redemoinhos
+	// que se desfazem, deixando aparecer a água por baixo.
+	float lace = clamp(0.60 * froth + 0.40 * flecks, 0.0, 1.0);
+	float lip = 1.0 - smoothstep(0.08, 0.41, abs(v_psi + 0.035) - (lace - 0.5) * 0.56);
+	foam += v_break * lip * (0.56 + 0.68 * lace) * sea_part;
+	float wash = exp(-psi_since * 1.7) * (0.18 + 1.06 * lace);
+	foam += v_zone * (wash + 0.065) * sea_part;
 	// linha de espuma só na pontinha da água (a lâmina do espraiamento é transparente)
 	foam += (1.0 - smoothstep(0.0, 0.14, v_col)) * 0.75;        // renda na ponta do espraiamento
 	foam += cv_contact(thick, agitation, swirl) * sea_part;
 	float wake = cv_wake_foam(wpos.xz);
 	float ws = clamp(wind / 12.0, 0.0, 1.0);
-	foam += smoothstep(0.55, 1.0, v_crest) * ws * 0.45 * (1.0 - v_land);
+	foam += smoothstep(0.55, 1.0, v_crest) * ws * (0.45 - 0.33 * wall) * sea_part;
 	if (squall > 0.01 && still < 0.5) {
 		float spray = vn(wpos.xz * vec2(0.33, 0.66) - cv_breeze.xy * t * 0.6);
 		float crest = smoothstep(0.40, 0.87, v_crest + spray * 0.28);
@@ -408,10 +459,14 @@ void fragment() {
 			fp = mix(foam_pattern(advected, t), fp, smoothstep(0.08, 0.24, px));
 		}
 	}
+	float churn = clamp(v_break * lip + v_zone * wash, 0.0, 1.0) * sea_part;
+	fp = mix(fp, clamp(0.50 * fp + 0.50 * lace, 0.0, 1.0), churn);
 	float foam_v = smoothstep(1.0 - foam * 0.75, 1.15 - foam * 0.75, fp) * min(foam * 1.4, 1.0);
-	foam_v = max(foam_v, smoothstep(1.2, 1.6, foam) * crest_front);
+	foam_v *= 1.0 - churn * 0.80 * (1.0 - smoothstep(0.20, 0.64, lace));
+	foam_v = max(foam_v, v_break * lip * (0.22 + 0.63 * lace) * sea_part * (1.0 - v_rip));
 	foam_v = max(foam_v, min(wake, 1.0) * (0.38 + 0.46 * fp) * (1.0 - 0.7 * still));
-	col = mix(col, foam_color.rgb * (0.86 + 0.14 * fp), foam_v * (0.8 + 0.2 * fp));   // bolhas: a espuma não é chapada
+	vec3 bubbles_color = mix(vec3(0.44, 0.76, 0.78), vec3(1.0), smoothstep(0.19, 0.68, lace));
+	col = mix(col, foam_color.rgb * (0.86 + 0.14 * fp) * mix(vec3(1.0), bubbles_color, churn), foam_v * (0.8 + 0.2 * fp));
 
 	ALBEDO = col;
 	// aspereza das ondinhas que nem a malha nem a normal alcançam (Cox-Munk: a inclinação média
@@ -419,7 +474,7 @@ void fragment() {
 	float micro = 0.5 * pow(0.003 + 0.00512 * wind, 0.25);
 	ROUGHNESS = mix(micro + rainfall * 0.06, 0.7, foam_v);
 	SPECULAR = 0.36;   // F0 da água ~0,02
-	BACKLIGHT = vec3(0.08, 0.42, 0.36) * v_crest * (1.0 - foam_v) * (1.0 - k * 0.5);
+	BACKLIGHT = vec3(0.08, 0.42, 0.36) * (v_crest + 0.65 * glass) * (1.0 - foam_v) * (1.0 - k * 0.5);
 	float edge = smoothstep(0.0, 0.12, thick) * mix(1.0, 0.55, v_land * (1.0 - foam_v));
 	ALPHA = edge;
 }

@@ -166,6 +166,10 @@ func options() -> Array:
 		if _items.size() > 1:
 			buttons.append(["proximo", "Próximo"])
 			buttons.append(["anterior", "Anterior"])
+	if _app == "achar" and game.get("rides") and game.get("player"):
+		var board: Vehicle = game.rides.nearest_board_rental(game.player.global_position)
+		if board:
+			buttons.append(["surfe", "GPS · Aluguel de prancha · R$ %d" % int(board.get_meta("aluguel"))])
 	return buttons
 
 
@@ -198,6 +202,12 @@ func choose(op: String) -> String:
 			page = ["inicio", "extrato", "contas", "conta"].find(op)
 		"anterior", "proximo":
 			_at = posmod(_at + (-1 if op == "anterior" else 1), _items.size())
+		"surfe":
+			var board: Vehicle = game.rides.nearest_board_rental(game.player.global_position)
+			if not board:
+				return "Todas as pranchas estão em uso."
+			game.hud.set_waypoint(board.global_position)
+			return "Aluguel marcado na praia. Pague com F ao pegar a prancha."
 		"gps":
 			var entry: Dictionary = _items[_at]
 			game.hud.set_waypoint(entry.local.pos if _app == "ingressos" else entry.pos)

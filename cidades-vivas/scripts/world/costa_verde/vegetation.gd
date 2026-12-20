@@ -3,7 +3,7 @@ extends RefCounted
 ## Malhas das plantas do mapa (uma por espécie, feitas uma vez) e a tabela do que nasce em cada
 ## bioma. Espécies e cores vêm de data/world/vegetacao.json; aqui só moram as formas: copa de
 ## mata, embaúba, palmeira, araucária, pinheiro, eucalipto, árvore torta do cerrado, mangue,
-## bananeira, arbusto, touceira (capim, cana, soja) e rocha.
+## bananeira, arbusto, capim, touceira (cana, soja) e rocha.
 
 var species: Dictionary = {}      # id -> def
 var meshes: Dictionary = {}       # id -> ArrayMesh
@@ -33,6 +33,13 @@ func _build(s: Dictionary) -> ArrayMesh:
 	var ca := DB.col(s.get("a", "#2c5a24"))
 	var cb := DB.col(s.get("b", "#6e9a35"))
 	var shape: String = s.get("forma", "copa")
+	if shape == "capim":
+		var grass := ShaderMaterial.new()
+		grass.shader = preload("res://assets/shaders/grass_blade.gdshader")
+		grass.set_shader_parameter("leaf_a", ca)
+		grass.set_shader_parameter("leaf_b", cb)
+		_grass(b, grass, rng, s, h, r)
+		return b.commit()
 	var leaf := Mats.foliage(ca, cb, 1 if shape in ["palmeira", "samambaia"] else 0)
 	var trunk_col := DB.col(s.get("tronco_cor", "#6e5039"))
 	var trunk := Mats.surface({"p": "madeira", "a": trunk_col.to_html(), "b": trunk_col.darkened(0.3).to_html(), "s": 2.0})
@@ -242,6 +249,66 @@ func _crown(b: MeshBatch, center: Vector3, size: Vector3, mat: Material, rng: Ra
 			var normal: Vector3 = surface["n"][x] + surface["n"][z + n]
 			b._tri_idx(surface, x, z, z + n, normal)
 			b._tri_idx(surface, x, z + n, x + n, normal)
+
+
+func _grass(b: MeshBatch, mat: Material, rng: RandomNumberGenerator, s: Dictionary, h: float, r: float) -> void:
+	# Cada folha usa cinco vértices, três triângulos e uma única ponta.
+	# As folhas novas crescem em pé no centro e as velhas se curvam para fora.
+	var surface := b._s(mat)
+	var leaves := int(s["folhas"])
+	var spikes := int(s["espigas"])
+	for i in leaves + spikes:
+		var spike := i >= leaves
+		var age := 0.26 if spike else float(i) / (leaves - 1)
+		var angle := i * 2.39996 + rng.randf_range(-0.31, 0.31)
+		var dir := Vector3(cos(angle), 0, sin(angle))
+		var across := dir.cross(Vector3.UP)
+		var start := dir * (r * age * 0.22)
+		var reach := r * (0.13 + 0.63 * age) * rng.randf_range(0.72, 1.08)
+		var rise := h * rng.randf_range(0.8, 1.1) * (1.22 if spike else 1.0 - 0.16 * age)
+		var sag := rise * age * (0.15 if spike else 0.7)
+		var width := float(s["largura"]) * rng.randf_range(0.39, 0.63)
+		var seed_v := rng.randf()
+		var last := 3 if spike else 2
+		for k in last + 1:
+			var t := k / 2.0 if not spike else float([0.0, 0.73, 0.85, 1.0][k])
+			var center := start + dir * (reach * t * t) + Vector3.UP * (rise * t - sag * t * t)
+			var normal := (Vector3.UP * reach * 2.0 * t - dir * (rise - 2.0 * sag * t)).normalized()
+			var color := Color(seed_v, age, 1.0 if spike else 0.0, t * t)
+			if k == last:
+				var tip := b._vert(surface, center, normal, color, Vector2(0.5, 1.0))
+				b._tri_idx(surface, tip - 2, tip - 1, tip, normal)
+				continue
+			var half := width * (0.83 + t * 0.34)
+			if spike:
+				half = width * (0.24 if k < 2 else 0.92)
+			var side := (across + normal * (t * (seed_v - 0.5))).normalized() * half
+			var left := b._vert(surface, center - side, normal, color, Vector2(0, t))
+			var right := b._vert(surface, center + side, normal, color, Vector2(1, t))
+			if k > 0:
+				b._tri_idx(surface, left - 2, right - 2, right, normal)
+				b._tri_idx(surface, left - 2, right, left, normal)
+
+
+	# Brotos laterais baixos no mesmo lote. Um triângulo por folha,
+	# sem mais instâncias, consultas de ocupação ou sorteios da célula.
+	if spikes == 0:
+		return
+	for clump in 3:
+		var angle := clump * 2.39996 + rng.randf_range(-0.38, 0.38)
+		var foot := Vector3(cos(angle), 0.0, sin(angle)) * r * rng.randf_range(0.62, 1.14)
+		for i in 5:
+			var a := angle + i * 2.39996
+			var dir := Vector3(cos(a), 0, sin(a))
+			var side := dir.cross(Vector3.UP) * float(s["largura"]) * 0.66
+			var normal := (Vector3.UP - dir).normalized()
+			var seed_v := rng.randf()
+			var tip := foot + dir * r * (0.19 + 0.27 * seed_v) + Vector3.UP * h * (0.53 - 0.29 * seed_v)
+			var base_color := Color(seed_v, 0.38, 0.5, 0)
+			var left := b._vert(surface, foot - side, normal, base_color, Vector2.ZERO)
+			var right := b._vert(surface, foot + side, normal, base_color, Vector2.RIGHT)
+			var end := b._vert(surface, tip, normal, Color(seed_v, 0.38, 0.5, 1), Vector2(0.5, 1.0))
+			b._tri_idx(surface, left, right, end, normal)
 
 
 func _frond(b: MeshBatch, start: Vector3, angle: float, length: float, rise: float, sag: float, width: float,

@@ -58,8 +58,8 @@ vec4 biome_col(int b, vec2 p, float big, float mid, float fine, float fw, out fl
 	vec3 c;
 	float h = fine;
 	if (b == 2 || b == 13 || b == 9) { // pasto, parque, quintal urbano
-		vec3 g1 = vec3(0.20, 0.35, 0.11);
-		vec3 g2 = vec3(0.39, 0.51, 0.18);
+		vec3 g1 = b == 13 ? vec3(0.088, 0.205, 0.052) : vec3(0.128, 0.215, 0.051);
+		vec3 g2 = b == 13 ? vec3(0.235, 0.420, 0.097) : vec3(0.335, 0.413, 0.108);
 		float dry = b == 13 ? 0.0 : smoothstep(0.6, 0.85, mid) * 0.35;
 		vec4 g = g_grass(p, fw, mix(g1, g2, smoothstep(0.3, 0.7, big) * 0.4), g2, dry, b == 13 ? 0.75 : (b == 2 ? 1.3 : 1.0), rough);
 		c = g.rgb;
@@ -121,7 +121,7 @@ vec4 biome_col(int b, vec2 p, float big, float mid, float fine, float fw, out fl
 	} else if (b == 4 || b == 14) { // cerrado e campo de altitude: capim ralo sobre terra vermelha
 		float rd;
 		vec4 soil = g_dirt(p, fw, vec3(0.46, 0.21, 0.11), vec3(0.38, 0.17, 0.09), rd);
-		vec4 gr = g_grass(p, fw, b == 4 ? vec3(0.55, 0.52, 0.28) : vec3(0.45, 0.52, 0.26), b == 4 ? vec3(0.70, 0.62, 0.35) : vec3(0.58, 0.60, 0.33), b == 4 ? 0.45 : 0.2, 1.4, rough);
+		vec4 gr = g_grass(p, fw, b == 4 ? vec3(0.26, 0.235, 0.065) : vec3(0.18, 0.25, 0.083), b == 4 ? vec3(0.49, 0.411, 0.153) : vec3(0.36, 0.412, 0.172), b == 4 ? 0.38 : 0.17, 1.3, rough);
 		float g = smoothstep(0.15, 0.5, mid + fine * 0.3) * (b == 4 ? 0.85 : 0.95);
 		g *= smoothstep(0.0, 0.2, gr.a);
 		c = mix(soil.rgb, gr.rgb, g);
@@ -234,8 +234,22 @@ void fragment() {
 	if (in_hole(p0, hole_a) || in_hole(p0, hole_b)) {
 		discard;
 	}
-	// Maior dimensão da pegada do pixel, independente da rotação da câmera.
+	// Em encostas vistas de raspão, as derivadas da posição saltam de uma
+	// face à outra. Projetar um pixel no plano da normal interpolada mantém
+	// o mesmo nível de detalhe nos dois lados da diagonal da malha.
+	vec3 V = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+	float incidence = abs(dot(NORMAL, VIEW));
 	float fw = max(max(length(dFdx(p0)), length(dFdy(p0))), 1e-5);
+	float grazing = 1.0 - smoothstep(0.37, 0.60, incidence);
+	if (grazing > 0.0) {
+		float view_depth = PROJECTION_MATRIX[3].w > 0.5 ? 1.0 : max(0.1, -VERTEX.z);
+		float pixel = (2.0 * view_depth) / (VIEWPORT_SIZE.y * abs(PROJECTION_MATRIX[1].y));
+		vec2 slope_ray = V.xz / max(0.19, incidence);
+		vec2 along_x = INV_VIEW_MATRIX[0].xz - slope_ray * NORMAL.x;
+		vec2 along_y = INV_VIEW_MATRIX[1].xz - slope_ray * NORMAL.y;
+		float span = pixel * max(length(along_x), length(along_y));
+		fw = mix(fw, span, grazing);
+	}
 	float big = fbm(p0 * 0.02);
 	float mid = fbm(p0 * 0.3);
 	float fine = vnoise(p0 * 3.5);
@@ -252,7 +266,7 @@ void fragment() {
 	int b01 = biome_at(i00 + ivec2(0, 1), v01);
 	int b11 = biome_at(i00 + ivec2(1, 1), v11);
 	// encosta íngreme vira rocha e terra
-	float slope = 1.0 - clamp(wnrm.y, 0.0, 1.0);
+	float slope = 1.0 - clamp(normalize(wnrm).y, 0.0, 1.0);
 	float rk = smoothstep(0.38, 0.6, slope + (mid - 0.5) * 0.25);
 	// o bioma que mais pesa aqui decide o relevo do parallax
 	float w00 = (1.0 - t.x) * (1.0 - t.y);
@@ -265,7 +279,6 @@ void fragment() {
 	if (w01 > wm) { bm = b01; wm = w01; }
 	if (w11 > wm) { bm = b11; wm = w11; }
 	int kind = rk > 0.5 ? G_ROCK : ground_kind(bm);
-	vec3 V = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	float under = 1.0 - smoothstep(sea_level - 0.6, sea_level - 0.05, wpos.y);
 	float glen = bm == 13 ? 0.75 : (bm == 102 ? 0.7 : ((bm == 2 || bm == 4 || bm == 14) ? 1.3 : 1.0));
 	if (kind != G_GRASS) glen = 1.0;
@@ -338,6 +351,7 @@ void fragment() {
 	// três vezes o mesmo ruído e elimina o salto da normal na troca de bioma.
 	float depth = kind == 0 ? 0.016 : g_depth(kind) * glen;
 	depth *= bump_strength * (1.0 - smoothstep(0.06, 0.32, fw)) * (0.5 + 0.5 * wm);
+	depth *= smoothstep(0.09, 0.40, incidence);
 	vec3 dx = dFdx(VERTEX);
 	vec3 dy = dFdy(VERTEX);
 	vec3 r1 = cross(dy, NORMAL);

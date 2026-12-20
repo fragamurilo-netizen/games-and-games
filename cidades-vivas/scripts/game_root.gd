@@ -47,6 +47,7 @@ var loose_vehicles: Array = []
 var rides: RideSpots               ## bicicletas, skates e pranchas soltos no mundo; pistas de skate
 var _lamp_pool: Array = []
 var _light_t := 0.0
+var _shader_focus := Vector3.INF
 var _cut: Building
 var _land_frames := 0              ## quadros ajustando o pé no chão depois de um teleporte
 var _night := false
@@ -78,6 +79,8 @@ const STAGE_LABELS := {
 
 
 func _ready() -> void:
+	# Os parâmetros globais sobrevivem à troca de partida pelo menu.
+	RenderingServer.global_shader_parameter_set("cv_cut_building", -1.0)
 	if staged:
 		# nada roda até a partida estar inteira; a tela de carregamento continua desenhando
 		process_mode = Node.PROCESS_MODE_DISABLED
@@ -539,7 +542,9 @@ func _process(delta: float) -> void:
 	if interiors:
 		interiors.focus = player.global_position
 		interiors.night = is_night()
-	RenderingServer.global_shader_parameter_set("cv_focus", player.global_position)
+	if _shader_focus != player.global_position:
+		_shader_focus = player.global_position
+		RenderingServer.global_shader_parameter_set("cv_focus", _shader_focus)
 	_update_cut()
 	_light_t -= delta
 	if _light_t <= 0.0:
@@ -655,7 +660,7 @@ func _update_cut() -> void:
 		if is_instance_valid(_cut):
 			_cut.set_cut(-1)
 		_cut = active
-	RenderingServer.global_shader_parameter_set("cv_cut_building", float(active.bid) if active else -1.0)
+		RenderingServer.global_shader_parameter_set("cv_cut_building", float(active.bid) if active else -1.0)
 	if active:
 		active.set_cut(info["floor"], info["unit"])
 
@@ -749,7 +754,8 @@ func place_at(land: Vector3, target: Node3D) -> Vector3:
 	traffic.focus = land
 	if region:
 		region.focus = land
-	RenderingServer.global_shader_parameter_set("cv_focus", player.global_position)
+	_shader_focus = player.global_position
+	RenderingServer.global_shader_parameter_set("cv_focus", _shader_focus)
 	_land_frames = 12
 	return player.global_position
 

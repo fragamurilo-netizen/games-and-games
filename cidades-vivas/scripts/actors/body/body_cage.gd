@@ -266,6 +266,10 @@ static func _build_topo() -> Dictionary:
 	var vl := PackedInt32Array()
 	var uvk := PackedFloat32Array()
 	uvk.resize(nv2)
+	# Coordenadas das costuras, compartilhadas por todas as roupas e LODs.
+	# Ângulo desde a frente, anel do molde, peso do braço (+) ou da perna (-).
+	var cut := PackedVector3Array()
+	cut.resize(nv2)
 	for i in nv2:
 		if famv[i * 9] > 0.001:
 			vt.append(i)
@@ -279,6 +283,13 @@ static func _build_topo() -> Dictionary:
 			uvk[i] = absf(wrapf(famv[i * 9 + 8] - 1.57, -PI, PI)) * 0.05
 		else:
 			uvk[i] = absf(famv[i * 9 + 2]) * 0.09
+		var k := i * 9
+		var arm := famv[k + 3]
+		var leg := famv[k + 6]
+		var angle := lerpf(absf(famv[k + 2]), absf(famv[k + 8]), leg)
+		var ring := lerpf(famv[k + 1], -famv[k + 7], leg)
+		cut[i] = Vector3(lerpf(angle, absf(famv[k + 5]), arm), lerpf(ring, famv[k + 4], arm), arm - leg)
+	topo_d["cut"] = cut
 	var vtop := PackedInt32Array()
 	var vbot := PackedInt32Array()
 	for i in nv2:
@@ -1030,7 +1041,36 @@ static func _targets(ids: Dictionary, nv: int, j: Dictionary, g: Array, fit: Dic
 					p.x = s * maxf(p.x * s, 0.006 * H)
 				P[row[m]] = p
 	MakeHuman.body(P, j)
+	if leg_s >= 1.0:
+		_drape_thighs(P, TT, LL, leg_s)
 	return P
+
+
+## Na passagem do tronco para as duas pernas o molde muda de eixo.
+## O tecido acompanha o volume da coxa desde o quadril, sem um ressalto
+## no primeiro anel. Mantém o gancho central e a abertura dos shorts.
+static func _drape_thighs(points: PackedVector3Array, torso: Array, legs: Array, hem: float) -> void:
+	var cover := smoothstep(1.0, 2.5, hem)
+	for side in 2:
+		var rows: Array = legs[side]
+		for k in range(1, 8):
+			var col := k if side == 0 else K - k
+			var id: int = torso[0][col]
+			var hip := points[torso[1][col]]
+			var upper := points[rows[0][k]].lerp(points[rows[1][k]], 0.2)
+			var seat := points[id]
+			var curve := hip.lerp(upper, 0.72)
+			curve.y = seat.y
+			seat = seat.lerp(curve, 0.89)
+			points[id] = seat
+			var thigh := points[rows[2][k]]
+			for r in 2:
+				var vi: int = rows[r][k]
+				var p := points[vi]
+				var t := (seat.y - p.y) / maxf(seat.y - thigh.y, 0.001)
+				var draped := seat.lerp(thigh, smoothstep(0.0, 1.13, t))
+				draped.y = p.y
+				points[vi] = p.lerp(draped, 0.94 * cover)
 
 
 # ------------------------------------------------------------------ montagem por pessoa

@@ -53,6 +53,21 @@ func setup(g: Node) -> void:
 	SkatePark.build_all(self, game)
 
 
+## O aluguel deixa de existir na prancha assim que ela é paga. Não apontar o GPS
+## para alguém no mar ou para uma prancha que já foi largada em outro bairro.
+func nearest_board_rental(origin: Vector3) -> Vehicle:
+	var nearest: Vehicle
+	var best := INF
+	for v: Vehicle in vehicles:
+		if not is_instance_valid(v) or not v.has_meta("aluguel") or not v.is_board():
+			continue
+		var d := origin.distance_squared_to(v.global_position)
+		if d < best:
+			nearest = v
+			best = d
+	return nearest
+
+
 func _spawn(id: String, at: Vector3, yaw: float, locked: bool) -> Vehicle:
 	var vd: Dictionary = DB.vehicles[id]
 	var cols: Array = vd.get("cores", ["#cccccc"])

@@ -24,6 +24,12 @@ Arraste a prévia para examinar o rosto de perfil. Dê dois cliques para alterna
 - M abre o mapa. Selecione o destino e marque o GPS. Siga o trajeto no minimapa.
 - J abre o celular. Esc mostra os comandos. Tab abre a roda de armas. Com os punhos selecionados, N alterna o estilo de luta, X dá o golpe forte, o clique esquerdo dá o golpe rápido e o direito faz a guarda.
 
+## Surfe em Porto Aurora
+
+Em J → Achar, toque em Aluguel de prancha para marcar o posto mais próximo com pranchas disponíveis. A consulta é gratuita. Use F na areia para alugar por R$ 40 e entre no mar. O guarda-roupa em O inclui traje de banho.
+
+Reme com WASD e use C para passar por baixo da espuma. Na frente da onda, aponte para a praia e segure Shift para remar forte. Quando aparecer “Levante agora”, aperte Espaço. Use A e D para seguir a parede da onda, W para ganhar velocidade, S para recuar o peso e C para abaixar no tubo. Volte ao raso para sair da água e pressione F para largar a prancha.
+
 ## Seu primeiro dia
 
 1. Em Bico → Carreiras, procure uma vaga de caixa ou hotelaria e reserve o turno. Siga o GPS e aperte E no térreo, dentro do horário. Confira a próxima etapa no celular. A conclusão do turno gera o pagamento.

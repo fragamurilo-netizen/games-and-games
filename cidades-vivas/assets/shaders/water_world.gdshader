@@ -47,6 +47,12 @@ vec3 waves(vec2 p) {
 	vec2 dir = cv_breeze.xy;
 	vec2 side = vec2(-dir.y, dir.x);
 	vec3 w = wave_band(p, dir, 0.224, 0.54, 0.0);
+	if (still < 0.5) {
+		// Segunda harmônica presa à fase dominante de Ocean._regional_wave.
+		float clock = ocean_time < 0.0 ? TIME : ocean_time;
+		float a = dot(p, dir) * 0.224 - clock * sqrt(9.81 * 0.224);
+		w += 0.065 * (0.135 + 0.87 * cv_weather.w) * vec3(-cos(2.0 * a), 0.448 * sin(2.0 * a) * dir);
+	}
 	w += wave_band(p, dir * 0.8 + side * 0.6, 0.359, 0.28, 2.76);
 	w += wave_band(p, dir * 0.6 - side * 0.8, 0.55, 0.18, 5.21);
 	return w;
@@ -84,7 +90,7 @@ void fragment() {
 	}
 	float detail = 1.0 - smoothstep(0.23, 1.45, px);
 	vec3 swell = waves(p);
-	vec2 slope = swell.yz * mix(0.23 + storm * 0.9, 0.044 + storm * 0.36, still);
+	vec2 slope = swell.yz * mix(0.135 + storm * 0.87, 0.044 + storm * 0.36, still);
 	vec2 drift = cv_breeze.xy * t;
 	float white = 0.5;
 	if (detail > 0.001) {

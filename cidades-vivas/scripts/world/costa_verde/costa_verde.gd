@@ -10,7 +10,7 @@ const R_LOAD := 2            ## células carregadas em volta do foco (5 × 5 = 1
 const R_KEEP := 3            ## descarrega o que passar disso
 const MAX_TASKS := 3
 const SUB := 2               ## plantas divididas em 2 × 2 blocos por célula (corte por câmera)
-const NO_SHADOW := ["capim", "capim_alto", "soja", "cana", "arbusto", "arbusto_seco", "rocha", "samambaia", "samambaia_alta", "bromelia", "toco", "horta", "taboa"]
+const NO_SHADOW := ["capim", "capim_alto", "capim_serra", "capim_baixo", "soja", "cana", "arbusto", "arbusto_seco", "rocha", "samambaia", "samambaia_alta", "bromelia", "toco", "horta", "taboa"]
 const WATER_COLORS := {
 	"barrento": [Color(0.55, 0.45, 0.30), Color(0.33, 0.25, 0.15)],
 	"escuro": [Color(0.32, 0.22, 0.12), Color(0.07, 0.05, 0.04)],

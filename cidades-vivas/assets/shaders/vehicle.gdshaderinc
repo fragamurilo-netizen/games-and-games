@@ -6,6 +6,7 @@
 // Poeira por carro (instância "dirt", 0 = limpo): barro e pó na parte de baixo, em manchas, que
 // tiram o brilho do verniz. As rodas giram e ficam sem (não recebem o parâmetro).
 
+global uniform float cv_wet;
 uniform vec3 head_color : source_color = vec3(1.0, 0.93, 0.8);
 uniform vec3 brake_color : source_color = vec3(1.0, 0.08, 0.05);
 uniform sampler2D flakes : hint_default_white, filter_linear_mipmap, repeat_enable;
@@ -68,10 +69,14 @@ void fragment() {
 		rough = mix(rough, 0.93, d);
 		cc *= 1.0 - d;
 	}
-	ROUGHNESS = rough;
+	// Verniz automotivo molhado. Só as superfícies expostas e envernizadas
+	// recebem a película, sem polir bancos, pneus e plástico fosco.
+	float wet = clamp(cv_wet, 0.0, 1.0) * cc;
+	ROUGHNESS = mix(rough, rough * 0.64, wet);
+	ALBEDO *= 1.0 - wet * 0.09;
 	METALLIC = UV.y;
 	CLEARCOAT = cc;
-	CLEARCOAT_ROUGHNESS = 0.12;
+	CLEARCOAT_ROUGHNESS = mix(0.12, 0.05, wet);
 	float e = UV2.y;
 	vec3 em = vec3(0.0);
 	if (e > 0.0) {
@@ -80,6 +85,16 @@ void fragment() {
 		em = brake_color * brake_energy;
 	} else if (e < -0.5) {
 		em = head_color * head_energy;
+	}
+	// Frisos prismáticos da lente, atenuados quando cabem em menos de dois pixels.
+	if (e < -0.5) {
+		float line = v_pos.y * 72.0;
+		float resolved = 1.0 - smoothstep(0.14, 0.5, fwidth(line));
+		float prism = resolved * cos(line * 6.2831853);
+		ALBEDO *= 0.88 + prism * 0.12;
+		ROUGHNESS = 0.15 + prism * 0.05;
+		CLEARCOAT = 0.85;
+		em *= 1.0 + prism * 0.18;
 	}
 	EMISSION = em;
 }

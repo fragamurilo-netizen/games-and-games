@@ -19,6 +19,7 @@ var _hide: PackedStringArray = []
 ## --ponto=nome:x:z:zoom[:yaw[:hora[:p]]]  acrescenta um lugar avulso (pode repetir); com "p" no fim,
 ##   a foto sai em perspectiva, da altura de quem anda na rua (zoom 9..70 = perto..longe).
 ##   Com "a" no fim, dois modelos adultos posam no mesmo ponto para aferir luz e pele.
+##   "v" usa a faixa da Av. Gisele Nogueira. Exemplo --ponto=faixa:1050:-1092:8:20:15:v
 var PLACES := {
 	"centro_pa": {"focus": [0, 0, -40], "zoom": 160.0, "yaw": 45.0, "dist": 260.0},
 	"borda_pa": {"focus": [250, 0, -120], "zoom": 120.0, "yaw": 225.0, "dist": 220.0},
@@ -57,8 +58,9 @@ func _ready() -> void:
 					pl["hour"] = float(q[5])
 				if q.size() > 6 and q[6] == "p":
 					pl["persp"] = true
-				if q.size() > 6 and q[6] == "a":
+				if q.size() > 6 and q[6] in ["a", "v"]:
 					pl["atores"] = true
+					pl["travessia"] = q[6] == "v"
 				PLACES[q[0]] = pl
 				_places.append(q[0])
 		elif a.begins_with("--climas="):
@@ -151,20 +153,53 @@ func _run() -> void:
 		RenderingServer.global_shader_parameter_set("cv_focus", f)
 		var models: Array[Node3D] = []
 		if pl.get("atores", false):
+			var crossing := bool(pl.get("travessia", false))
+			var across := Vector3(1, 0, 1).normalized()
+			var lane := Vector3(1, 0, -1).normalized()
+			var start := f + lane * 2.3 if crossing else f
 			for i in [0, 3]:
 				var actor := HumanBuilder.instantiate(preload("res://tools/preview_people.gd").PEOPLE[i])
 				var offset := 0.48 if i == 0 else -0.48
-				var foot := f + Vector3(offset, 0.0, -offset)
+				var foot := start + Vector3(offset, 0.0, -offset)
+				if crossing:
+					foot += across * (0.6 + offset)
 				foot.y = costa.ground_height(foot.x, foot.z) + 0.09
 				actor.position = foot
-				actor.rotation.y = deg_to_rad(rig.yaw_deg + (-32.0 if i == 0 else 32.0))
+				actor.rotation.y = PI * 0.25 if crossing else deg_to_rad(rig.yaw_deg + (-32.0 if i == 0 else 32.0))
 				world.add_child(actor)
 				var anim := HumanAnimator.new()
 				anim.setup(actor.get_node("esqueleto"), actor.get_meta("j"), i * 37)
+				if crossing:
+					anim.pedestrian = true
+					anim.set_pose("andar", 0.01)
+					anim.speed = 1.45
+					actor.position -= across * anim.speed * 0.4
 				for frame in 12:
+					if crossing:
+						actor.position += across * anim.speed / 30.0
 					anim.update(1.0 / 30.0)
 				models.append(actor)
-			rig.focus = f + Vector3.UP
+			rig.focus = start + Vector3.UP
+			if crossing:
+				var car := Vehicle.new()
+				car.setup(DB.vehicles["sedan"], Color("265583"))
+				world.add_child(car)
+				car.set_physics_process(false)
+				var spot := start + lane * 5.1 - across * 1.6
+				spot.y = costa.ground_height(spot.x, spot.z) + 0.09
+				car.position = spot
+				car.rotation.y = -PI * 0.25
+				car.set_lights(sky.night > 0.3)
+				var driver := HumanBuilder.instantiate(preload("res://tools/preview_people.gd").PEOPLE[2])
+				car.parts.root.add_child(driver)
+				var seat: Dictionary = car.parts.seats[0]
+				driver.position = seat.p
+				var seated := HumanAnimator.new()
+				seated.setup(driver.get_node("esqueleto"), driver.get_meta("j"), 1)
+				seated.sit_in_car(seat)
+				seated.update(0.1)
+				models.append(car)
+				rig.focus += lane * 2.6 - across * 0.3
 			rig._apply(true)
 		for nd in costa.find_children("*", "Node3D", true, false):
 			if String(nd.name) in _hide:

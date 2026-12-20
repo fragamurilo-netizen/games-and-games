@@ -3181,13 +3181,54 @@ func _canoe(q: Vector3, yaw: float, r: RandomNumberGenerator, _seed_v: float) ->
 	preload("res://scripts/world/costa_verde/field_craft.gd").canoe(self, q, b, L, hull)
 
 
+func _grass_free(p: Vector3) -> bool:
+	# A dispersão pode levar o pé da touceira para o outro lado da divisa.
+	# Só o gerador específico de dunas planta sobre a areia da retaguarda.
+	var sample := data.biome_flags_at(p.x, p.z)
+	var biome := sample & 31
+	if sample & WorldData.F_AGUA or biome in [WorldData.OCEANO, WorldData.LEITO, WorldData.AREIA]:
+		return false
+	if biome == WorldData.URBANO:
+		var style := String(data.district_info(p.x, p.z).get("estilo", ""))
+		if int(CostaVerde.GROUND_BY_STYLE.get(style, 0)) not in [0, 2]:
+			return false
+	if not _building_grid.is_empty() and _inside_building(p, 0.6):
+		return false
+	var point := Vector2(p.x, p.z)
+	if not _road_grid.is_empty() and _road_hw_at(point, -1, 4.5, p.y) >= 0.0:
+		return false
+	for pool: Dictionary in waters:
+		if Geometry2D.is_point_in_polygon(point, pool["poly"]):
+			return false
+	return true
+
+
+func _grass_basis(p: Vector3, basis: Basis) -> Basis:
+	# Só inclinar a base. As hastes continuam crescendo para cima.
+	if terrain.is_empty():
+		return basis
+	var i := clampi(roundi((p.x - ox) / step), 0, n - 1)
+	var j := clampi(roundi((p.z - oz) / step), 0, n - 1)
+	var up: Vector3 = terrain.n[j * n + i]
+	basis.x.y = -up.dot(basis.x) / up.y
+	basis.z.y = -up.dot(basis.z) / up.y
+	return basis
+
+
 func _plant(sp: String, p: Vector3, s: float) -> void:
 	# a fatia feita à mão tem as plantas dela (lavoura em fileira nascia em cima das ruas de lá)
 	if data.pa_rect.grow(4.0).has_point(Vector2(p.x, p.z)):
 		return
+	# Preserva o sorteio de orientação mesmo quando a touceira é descartada.
+	var yaw := rng.randf() * TAU
+	var basis := Basis(Vector3.UP, yaw).scaled(Vector3.ONE * s)
+	if sp.begins_with("capim"):
+		if not _grass_free(p):
+			return
+		basis = _grass_basis(p, basis)
 	if not plants.has(sp):
 		plants[sp] = []
-	(plants[sp] as Array).append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), p))
+	(plants[sp] as Array).append(Transform3D(basis, p))
 	var cr := veg.collision_radius(sp)
 	if cr > 0.0:
 		trunks.append([p, cr * s, 4.0])
@@ -3199,6 +3240,8 @@ func _plant_xf(sp: String, xf: Transform3D) -> void:
 		return
 	if not plants.has(sp):
 		plants[sp] = []
+	if sp.begins_with("capim"):
+		xf.basis = _grass_basis(xf.origin, xf.basis)
 	(plants[sp] as Array).append(xf)
 
 
@@ -3306,7 +3349,9 @@ func _vegetation() -> void:
 				continue
 			var capim: float = bd.get("capim", 0.0)
 			if capim > 0.0 and rng.randf() < capim * 0.5:
-				WildBuilder.scatter(self, String(bd.get("capim_tipo", "capim")), x + rng.randf_range(-1, 1), z + rng.randf_range(-1, 1), rng.randf_range(0.7, 1.4), 0.05)
+				var species := String(bd.get("capim_tipo", "capim"))
+				var sink := 0.016 if species == "capim_baixo" else 0.05
+				WildBuilder.scatter(self, species, x + rng.randf_range(-1, 1), z + rng.randf_range(-1, 1), rng.randf_range(0.7, 1.4), sink)
 			if bd.get("fileiras", false):
 				if bd.has("sub_bosque") and rng.randf() < (base * base) / pow(float((bd["sub_bosque"] as Dictionary).get("espaco", 7.0)), 2.0):
 					_plant(_choose((bd["sub_bosque"] as Dictionary)["especies"]), Vector3(x, hh - 0.08, z), rng.randf_range(0.7, 1.2))

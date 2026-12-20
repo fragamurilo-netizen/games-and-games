@@ -44,6 +44,8 @@ func _meshes() -> void:
 				_check(p.is_finite(), "posição inválida na espécie " + id)
 			for n: Vector3 in a[Mesh.ARRAY_NORMAL]:
 				_check(n.is_finite() and is_equal_approx(n.length(), 1.0), "normal inválida na espécie " + id)
+		if plants.species[id]["forma"] == "capim":
+			_grass_mesh(id, m)
 		_check(t > 0 and v > 0, "malha vazia de " + id)
 		vertices[id] = v
 		triangles[id] = t
@@ -51,6 +53,28 @@ func _meshes() -> void:
 		total_t += t
 		surfaces += m.get_surface_count()
 	print("Malhas únicas: %d espécies, %d superfícies, %d vértices e %d triângulos." % [plants.meshes.size(), surfaces, total_v, total_t])
+
+
+func _grass_mesh(id: String, mesh: ArrayMesh) -> void:
+	_check(mesh.get_surface_count() == 1 and id in CostaVerde.NO_SHADOW, "capim fora do lote sem sombra " + id)
+	var a := mesh.surface_get_arrays(0)
+	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+	var colors: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	var positions: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var tips := 0
+	var shoots := 0
+	var roots := 0
+	for i in uv.size():
+		if uv[i].y == 0.0:
+			_check(is_zero_approx(positions[i].y) and is_zero_approx(colors[i].a), "raiz solta " + id)
+			roots += 1
+		elif uv[i].y == 1.0:
+			_check(positions[i].y > 0.0 and colors[i].a == 1.0, "ponta sem vento " + id)
+			tips += 1
+			if colors[i].b > 0.25 and colors[i].b < 0.75:
+				shoots += 1
+	var spec: Dictionary = plants.species[id]
+	_check(roots == 2 * tips and tips - shoots == int(spec.folhas + spec.espigas), "folha incompleta " + id)
 
 
 func _sample() -> void:
@@ -73,6 +97,12 @@ func _sample() -> void:
 		var cell := WorldCell.build(data, plants, p.x, p.y)
 		for id: String in cell.plants:
 			_check(vertices.has(id), "espécie sem malha " + id)
+			if plants.species[id]["forma"] == "capim":
+				for xf: Transform3D in cell.plants[id]:
+					var root := xf.origin
+					_check(not data.is_water(root.x, root.z), "capim na água")
+					_check(not cell._inside_building(root, 0.4), "capim dentro de construção")
+					_check(cell._road_hw_at(Vector2(root.x, root.z), -1, 3.5, root.y) < 0.0, "capim no passeio")
 			var count: int = cell.plants[id].size()
 			v_count += count * int(vertices.get(id, 0))
 			t_count += count * int(triangles.get(id, 0))

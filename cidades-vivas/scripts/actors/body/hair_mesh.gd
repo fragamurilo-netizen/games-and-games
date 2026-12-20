@@ -74,9 +74,9 @@ static func build(o: MO, head: Dictionary, j: Dictionary, lk: Dictionary, body_p
 	# espessura duplicava a largura da cabeça e afastava as laterais.
 	if style == "black":
 		t_top = float(st[0])
-		t_side = float(st[1]) * 0.86
-		amp = 0.028
-		vol = 0.58
+		t_side = float(st[1]) * 0.83
+		amp = 0.024
+		vol = 0.48
 	if style in ["rabo", "coque", "trancas", "militar"]:
 		amp *= 0.3
 		vol = 0.0
@@ -95,6 +95,7 @@ static func build(o: MO, head: Dictionary, j: Dictionary, lk: Dictionary, body_p
 	# Com chapéu, deixa espaço para a copa do acessório.
 	var detail: Vector4 = lk.get("details", Vector4.ZERO)
 	var part := -1.0 if detail.x < 0.5 else 1.0
+	var part_angle := -part * (0.41 + detail.y * 0.27)
 	var crest := 0.0
 	if lk["hat"] == "" and style not in ["militar", "black"]:
 		crest = (0.012 + 0.015 * detail.y) if style in ["curto", "topete", "medio"] else 0.008
@@ -175,6 +176,10 @@ static func build(o: MO, head: Dictionary, j: Dictionary, lk: Dictionary, body_p
 					var sweep := smoothstep(0.12, 0.84, fv)
 					base.x += crest * 1.35 * part * sweep
 					base.z += crest * 0.45 * sweep
+					if amp == 0.0 and not loose:
+						var dx := thk - part_angle - part * 0.21 * fv
+						var furrow := 1.0 - smoothstep(0.015, 0.16, absf(dx))
+						thick += shape * crest * (0.73 * _g(dx - part * 0.4, fv - 0.47, 0.57, 0.37) - 0.86 * furrow)
 			var p := base + n * thick
 			if vol > 0.0:
 				var dirc := (p - center).normalized()
@@ -182,7 +187,14 @@ static func build(o: MO, head: Dictionary, j: Dictionary, lk: Dictionary, body_p
 				var sph := center + dirc * maxf(rv, (p - center).length())
 				p = p.lerp(sph, vol * smoothstep(0.1, 0.6, fv))
 			if amp > 0.0:
-				p += n * amp * _curl(p, 34.0 if tex == "cacheado" else 60.0) * smoothstep(0.0, 0.25, fv)
+				# Agrupa os cachos em volumes maiores que um pixel à distância
+				# de jogo. A ondulação lateral converge para a mesma coroa.
+				var clumps := sin(7.0 * thk + 4.1 * fv + detail.x * TAU) * sin(4.0 * thk - 5.2 * fv + detail.y)
+				var curl := _curl(p, 34.0 if tex == "cacheado" else 52.0)
+				p += n * amp * (curl + clumps * 1.47 * sin(PI * fv)) * smoothstep(0.0, 0.25, fv)
+				if style == "black":
+					var crown := smoothstep(0.24, 0.88, fv)
+					p += Vector3(0.037 * part, 0.015 + 0.039 * detail.y, -0.027) * crown
 			# fio liso e ondulado não fecha num capacete: a borda ondula de coluna em coluna
 			if vol < 0.45 and tex != "crespo":
 				var wob := sin(th * 8.0 + float(k) * 0.85) * 0.009 * smoothstep(0.2, 0.8, fv) * (1.0 - smoothstep(0.79, 1.0, fv))
@@ -213,8 +225,9 @@ static func build(o: MO, head: Dictionary, j: Dictionary, lk: Dictionary, body_p
 	o.fan(cap_rows[NCAP], ti)
 	# --- mechas por cima: uma segunda camada mais curta, com a borda de baixo desfiada
 	if not (style in ["militar", "rabo", "coque", "trancas"]):
-		_locks(o, q, cap_pos, NC, col, center, t_top, 3, 0.028, 0.006, 17.0, flow, mat)
-		_locks(o, q, cap_pos, NC, col.lightened(0.04), center, t_top, 5, 0.04, 0.012, 41.0, flow, mat)
+		# Nas duas distâncias maiores só a camada externa define a silhueta.
+		_locks(o, q, cap_pos, NC, col, center, t_top, 3, 0.028, 0.006, 17.0, flow, mat, 0)
+		_locks(o, q, cap_pos, NC, col.lightened(0.034), center, t_top, 5, 0.04, 0.012, 41.0, flow, mat, 3)
 	var fringe: float = st[5]
 	if fringe > 0.0 and tex != "crespo":
 		_fringe(o, q, head, cap_pos, NC, col, fringe, mat)
@@ -272,7 +285,7 @@ static func _fray(o: MO, i: int, dist: float, fray: float) -> void:
 ## Camada de mechas sobre a calota: da fileira `v0` até o topo, um pouco levantada, com a borda de
 ## baixo desfiada. `seed_u` desloca o padrão das mechas (cada camada desfia num lugar).
 static func _locks(o: MO, q: Dictionary, cap_pos: Array, NC: int, col: Color, center: Vector3, t_top: float,
-		v0: int, fray: float, lift: float, seed_u: float, flow: int, mat: int) -> void:
+		v0: int, fray: float, lift: float, seed_u: float, flow: int, mat: int, lod_mask: int) -> void:
 	var hh: float = q["hh"]
 	var rows: Array = []
 	for v in range(v0 - 2, NCAP + 1):
@@ -289,11 +302,11 @@ static func _locks(o: MO, q: Dictionary, cap_pos: Array, NC: int, col: Color, ce
 			_fray(o, vi, along - fray, fray)
 			row.append(vi)
 		rows.append(row)
-	o.grid(rows, true, true)
+	o.grid(rows, true, true, lod_mask)
 	var top := Head.to_body(q, ((cap_pos[NCAP] as Array)[0] as Vector3).lerp((cap_pos[NCAP] as Array)[NC / 2], 0.5) + Vector3(0, lift, 0))
 	var ti := o.add(top, Vector3.UP, col, mat, Vector2(_flow_u(Vector3(0.001, 1.0, -0.02), flow) + seed_u, -top.y), [[Bn.CABECA, 1.0]], true)
 	_fray(o, ti, 1.0, 0.0)
-	o.fan(rows[rows.size() - 1], ti)
+	o.fan(rows[rows.size() - 1], ti, true, lod_mask)
 
 
 ## Franja: do alto da calota cai para a frente, sobre a testa, até perto da sobrancelha.

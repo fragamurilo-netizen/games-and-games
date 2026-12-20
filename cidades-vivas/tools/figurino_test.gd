@@ -2,6 +2,9 @@ extends Node
 ## --tool=figurino_test verifica o armário sem depender de janela ou de um mapa aberto.
 
 const Wardrobe = preload("res://scripts/life/wardrobe.gd")
+const Wear = preload("res://scripts/actors/body/wear.gd")
+const Foot = preload("res://scripts/actors/body/foot_mesh.gd")
+const Cage = preload("res://scripts/actors/body/body_cage.gd")
 var _failed := false
 
 func _check(ok: bool, message: String) -> void:
@@ -108,7 +111,56 @@ func _meshes() -> void:
 		var result := HumanBuilder.build_arrays(lk)
 		_check(result.surfaces.size() == 2 and result.surfaces[1].wear, "Sem roupa 3D em " + lk.blusa)
 	_check(sim.rng.state == state, "O figurino mudou a semente da simulação")
+	var uniform := Wardrobe.outfit(people[0], {"ocasiao": "casual"})
+	uniform.merge({"blusa": "farda", "calca": "calca_social", "calcado": "coturno",
+			"estampa_blusa": {"tipo": "listras", "escala": 1.25}}, true)
+	var dressed := HumanBuilder.build_arrays(uniform)
+	_cut(dressed.surfaces[1])
+	_trousers(dressed.j)
 	sim.free()
+
+
+func _trousers(j: Dictionary) -> void:
+	var fit := Wear.fit_of(Wear.piece("farda"), Wear.piece("calca_social"), true)
+	var points := Cage.positions(j, HumanBuilder.joint_positions(j), fit)
+	var ids: Dictionary = Cage.topo().ids
+	for side in 2:
+		var hip := absf(points[ids.T[0][4 if side == 0 else 12]].x)
+		var thigh := absf(points[ids.L[side][0][4]].x)
+		var below := absf(points[ids.L[side][1][4]].x)
+		_check(thigh <= maxf(hip, below) + j.H * 0.002, "Ressalto no alto da coxa da calça social")
+
+
+func _cut(surface: Dictionary) -> void:
+	# A troca de LOD precisa conservar o molde e a escala da estampa.
+	var arrays: Array = surface.arrays
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var data: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM1]
+	var shoe: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM0]
+	var levels: Array = [arrays[Mesh.ARRAY_INDEX]]
+	levels.append_array(surface.lods.values())
+	for indices: PackedInt32Array in levels:
+		var chest := false
+		var knee := false
+		var instep := false
+		for i in indices:
+			var cut := int(uv[i].y)
+			if int(uv[i].x) == Foot.M_SHOE:
+				if (cut & Foot.LACES) != 0 and absf(shoe[i * 4 + 1]) < 0.09 and absf(shoe[i * 4 + 2] - 0.28) < 0.13:
+					instep = true
+				continue
+			if (cut & Wear.CUT) == 0:
+				continue
+			var ring := data[i * 4 + 2]
+			var limb := data[i * 4 + 3]
+			if cut == (Wear.CUT | Wear.PLACKET | Wear.POCKETS | 1):
+				if absf(ring - 6.0) < 0.6 and absf(limb) < 0.1 and is_equal_approx(data[i * 4], 1.25):
+					chest = true
+			elif (cut & (Wear.TROUSERS | Wear.PRESSED)) == (Wear.TROUSERS | Wear.PRESSED):
+				if absf(ring + 4.0) < 0.6 and limb < -0.9:
+					knee = true
+		_check(chest and knee, "Bolsos, estampa e vinco da roupa nos três níveis de detalhe")
+		_check(instep, "Cadarço do coturno no peito do pé")
 
 
 func _valid(lk: Dictionary) -> void:

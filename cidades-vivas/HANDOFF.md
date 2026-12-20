@@ -3,6 +3,16 @@
 Prompt para o próximo agente. Leia tudo antes de começar. Responda à Marcia sempre em
 português do Brasil.
 
+## Revisão de 20/12/2026 · Mundo e surfe
+
+Base em `d9828b4`, PR #245. O [guia de partida](docs/COMO-JOGAR.md) explica como marcar o aluguel no GPS e pegar a primeira onda. O botão em Achar consulta os veículos disponíveis em `RideSpots`. A cobrança continua em `Player._pay_rental`. O teste `integracao_test` usa o botão do celular, posiciona o jogador junto à prancha, pega o veículo e o posiciona no pico para conferir o painel e a saída.
+
+O deslocamento lateral da água entra em `Ocean.surf_sample`. As curvas de fase também estão nos materiais da água. Altere os dois lados em conjunto e rode `surf_wave_test`, `ride_test --so=surf`, `water_test`, `wake_test` e `storm_test`. O erro de inversão do primeiro teste compara os cálculos na CPU. A verificação visual usa `--tool=surf_shots --out=/tmp/surfe --serie`, com uma sequência a 15 quadros por segundo da melhor onda do piloto automático. A geometria da água é uma superfície deslocada, com espuma simulando a quebra.
+
+Para reproduzir os ensaios de imagem da rua, rode `--tool=preview_world --local --climas=sol --ponto=faixa:1050:-1092:8:20:15:v --ponto=lontra:-10120:-9615:20:192:15.5 --out=/tmp/rua`. A opção `v` posiciona dois pedestres e um sedã com motorista na faixa para avaliar escala, materiais e sombras. Os controles do jogador mantêm a projeção isométrica.
+
+Os testes `frota_fauna_test`, `anatomia_fauna_test`, `acabamento_veiculos_test`, `gestos_test`, `figurino_test` e `natureza_test` cobrem as peças e a movimentação. A variante distante das rodas e os movimentos de articulação nos animais dependem da distância. Confira os pares de modelos em `preview_catalogo` e os tecidos em `preview_figurino`.
+
 ## Revisão de 20/12/2026 · Vida em Costa Verde
 
 Base em `548e4d4`, PR #245. O [guia de partida](docs/COMO-JOGAR.md) reúne os controles, a localização do arquivo de partida e um roteiro de primeiro dia. O [progresso do GDD](docs/gdd/PROGRESSO.md) diferencia os sistemas jogáveis dos trechos que ainda faltam.

@@ -15,6 +15,7 @@ const M_SKIN := 0
 const M_NAIL := 12
 const M_SHOE := 16
 const CUT := 512
+const LACES := 32       # UV.y do material 16
 const KC := 40          # colunas (pontos do anel do tornozelo)
 const ROWS := 9         # fileiras entre o tornozelo e o anel dos dedos
 ## Dedos (dedão ao mínimo): [largura relativa, comprimento (x L), raio (x L)]
@@ -395,6 +396,7 @@ static func _shoe(o: MO, fr: Dictionary, aloc: Array, spec: Dictionary, form: St
 	var wk: float = fr["wk"]
 	var col: Color = lk["shoe_col"]
 	var sole_h := float(spec.get("sola", 0.01)) * H
+	var code := CUT | (LACES if spec.get("cadarco", false) else 0)
 	var heel := float(spec.get("salto", 0.0)) * H
 	var cano := float(spec.get("cano", 0.0)) * H
 	var up_mat := {"couro": 3, "tecido": 7, "borracha": 11, "malha": 1}.get(str(spec.get("tecido", "couro")), 3) as int
@@ -477,8 +479,9 @@ static func _shoe(o: MO, fr: Dictionary, aloc: Array, spec: Dictionary, form: St
 			else:
 				bw = [[pb, 1.0]]
 			var vi := o.add(wp, Vector3.UP, col, M_SHOE, Vector2(float(q) / KC * 0.3, -wp.y), bw, true)
-			o.uvs[vi] = Vector2(M_SHOE, CUT)
-			o.set_custom(vi, Color(float(up_mat), 0.0, 0.0, edge), Color(sole_col.r, sole_col.g, sole_col.b, top_y))
+			# CUSTOM0.gb acompanha o peito do pé em repouso, inclusive ao dobrar os dedos.
+			o.uvs[vi] = Vector2(M_SHOE, code)
+			o.set_custom(vi, Color(float(up_mat), lp.x / (L * wk), lp.z / L, edge), Color(sole_col.r, sole_col.g, sole_col.b, top_y))
 			row.append(vi)
 		ids.append(row)
 	for r in nr - 1:
@@ -491,8 +494,8 @@ static func _shoe(o: MO, fr: Dictionary, aloc: Array, spec: Dictionary, form: St
 	tip_l.y -= 0.0
 	var tip_w := _w(fr, tip_l)
 	var ti := o.add(tip_w, fr["Fw"], col, M_SHOE, Vector2.ZERO, [[pb, 0.5], [tb, 0.5]], true)
-	o.uvs[ti] = Vector2(M_SHOE, CUT)
-	o.set_custom(ti, Color(float(up_mat), 0, 0, (float(collar.call(0.0)) - tip_l.y) if not sandal else (sole_h * 0.9 - tip_l.y)), Color(sole_col.r, sole_col.g, sole_col.b, sole_h * 0.7))
+	o.uvs[ti] = Vector2(M_SHOE, code)
+	o.set_custom(ti, Color(float(up_mat), tip_l.x / (L * wk), tip_l.z / L, float(collar.call(0.0)) - tip_l.y), Color(sole_col.r, sole_col.g, sole_col.b, sole_h * 0.7))
 	for q in KC:
 		o.tri_n(last[q], last[(q + 1) % KC], ti, fr["Fw"])
 	if form == "chinelo" or form == "sandalia":

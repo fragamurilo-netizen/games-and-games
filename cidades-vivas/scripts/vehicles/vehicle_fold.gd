@@ -13,6 +13,7 @@ extends RefCounted
 # se o vértice deve usar a cor da instância (0,25 com granulado ou 0,75 sem).
 const PAINT_META := "vf_pintura"
 const MARK := Color(0.137, 0.871, 0.412)
+const WHEEL_LOD := "vf_roda_distante" ## geometria simplificada no molde original
 const LIGHTS_META := "vf_luzes"       ## malha dobrada que tem farol ou lanterna
 static var _done: Dictionary = {}      ## id da malha original -> malha dobrada (rodas são divididas)
 static var _mats: Array = [null, null] ## [uma face, duas faces]
@@ -82,6 +83,17 @@ static func fold_mesh(mesh: ArrayMesh, head: Material, brake: Material) -> Array
 		var b: Dictionary = buckets[i]
 		if (b["i"] as PackedInt32Array).is_empty():
 			continue
+		var near_indices: PackedInt32Array = b["i"]
+		var lods := {}
+		if i == 0 and mesh.has_meta(WHEEL_LOD):
+			# O nível de detalhe é escolhido pelo tamanho projetado na tela.
+			# Um único conjunto de vértices serve aos dois mapas de índices.
+			var far_mesh: ArrayMesh = mesh.get_meta(WHEEL_LOD)
+			b["i"] = PackedInt32Array()
+			for si in far_mesh.get_surface_count():
+				var spec := _spec(far_mesh.surface_get_material(si), head, brake)
+				_append(b, far_mesh.surface_get_arrays(si), spec)
+			lods[0.025] = b["i"]
 		var arr := []
 		arr.resize(Mesh.ARRAY_MAX)
 		arr[Mesh.ARRAY_VERTEX] = b["v"]
@@ -89,8 +101,8 @@ static func fold_mesh(mesh: ArrayMesh, head: Material, brake: Material) -> Array
 		arr[Mesh.ARRAY_COLOR] = b["c"]
 		arr[Mesh.ARRAY_TEX_UV] = b["uv"]
 		arr[Mesh.ARRAY_TEX_UV2] = b["uv2"]
-		arr[Mesh.ARRAY_INDEX] = b["i"]
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		arr[Mesh.ARRAY_INDEX] = near_indices
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], lods)
 		out.surface_set_material(out.get_surface_count() - 1, material(i == 1))
 		folded += 1
 	if folded == 0:

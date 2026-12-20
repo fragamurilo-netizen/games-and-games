@@ -18,14 +18,9 @@ static func car_glass(tint := Color(0.16, 0.2, 0.24), alpha := 0.48) -> Material
 	var key := "%s|%.2f" % [tint.to_html(), alpha]
 	if _glass_cache.has(key):
 		return _glass_cache[key]
-	var m := StandardMaterial3D.new()
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(tint.r, tint.g, tint.b, alpha)
-	m.roughness = 0.04
-	m.metallic = 0.25
-	m.metallic_specular = 0.9
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://assets/shaders/vehicle_glass.gdshader")
+	m.set_shader_parameter("tint", Color(tint.r, tint.g, tint.b, alpha))
 	m.render_priority = 1
 	_glass_cache[key] = m
 	return m
@@ -272,12 +267,22 @@ class CarShape:
 		var a := hw(z)
 		var yc := (yb + yt) * 0.5
 		var hh := (yt - yb) * 0.5
+		# A nervura do capô se desfaz antes da grelha, das emendas e do
+		# para-brisa. Aproveita os vértices da chapa, sem linhas sobrepostas.
+		var ridge := 0.0
+		if not cab.is_empty() and z > u_cf * L:
+			var t := (z - u_cf * L) / maxf(L * (0.5 - u_cf), 0.01)
+			ridge = 0.018 * smoothstep(0.06, 0.28, t) * (1.0 - smoothstep(0.66, 0.92, t))
 		var out := PackedVector3Array()
 		for i in m:
 			var t := TAU * i / m
 			var s := sin(t)
 			var n := n_top if s >= 0.0 else n_bot
-			out.append(Vector3(a * se(cos(t), 2.0 / n), yc + hh * se(s, 2.0 / n), z))
+			var u := se(cos(t), 2.0 / n)
+			var y := yc + hh * se(s, 2.0 / n)
+			if s > 0.0 and ridge > 0.0:
+				y += ridge * (0.65 + absf(u) * 0.55) * (1.0 - smoothstep(0.6, 0.77, absf(u)))
+			out.append(Vector3(a * u, y, z))
 		return out
 
 	func cab_top(z: float) -> float:
@@ -292,6 +297,12 @@ class CarShape:
 		var w := smoothstep(0.0, 0.05, minf(u - u_cr, u_cf - u))
 		return maxf(lerpf(raw, sm / 5.0, w), ytop(z) - 0.03)
 
+	func glass_ratio(z: float) -> float:
+		# O para-brisa ocupa a largura da base e estreita até a calha.
+		var edge := float(cab[1][0]) * L
+		var along := clampf((u_cf * L - z) / maxf(u_cf * L - edge, 0.01), 0.0, 1.0)
+		return lerpf(1.0, roof_ratio, along)
+
 	func glass_pt(z: float, t: float) -> Vector3:
 		## t = PI na borda de baixo do vidro à esquerda, PI/2 no meio do teto, 0 à direita.
 		var y0 := ytop(z) - 0.03
@@ -300,7 +311,7 @@ class CarShape:
 		# Vidro quase plano até a calha, chanfro curto e leve coroa no teto.
 		var angle := minf(t, PI - t)
 		var sign_x := 1.0 if t < PI * 0.5 else -1.0
-		var top := gb * roof_ratio
+		var top := gb * glass_ratio(z)
 		if angle <= ROOF_T:
 			var u := angle / ROOF_T
 			return Vector3(sign_x * lerpf(gb, top, u), lerpf(y0, y1, u * 0.94), z)
@@ -396,7 +407,7 @@ class CarShape:
 			return 0.0
 		var yf := clampf((y - y0) / maxf(y1 - y0, 0.01), 0.0, 1.0)
 		var gb := side_x(z, y0) - 0.004
-		return gb * lerpf(1.0, roof_ratio, minf(yf / 0.94, 1.0))
+		return gb * lerpf(1.0, glass_ratio(z), minf(yf / 0.94, 1.0))
 
 
 const ROOF_T := 0.694   # ângulo da borda do teto (acima dele é chapa, abaixo é janela)
@@ -503,6 +514,15 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 	var z_b := lerpf(z_rf, z_rr, float(def.get("coluna_b", 0.42 if four_doors else 0.62)))
 	var c_len := {"sedan": 0.42, "suv": 0.16, "hatch": 0.2, "picape": 0.06}
 	var z_c := z_rr + float(def.get("coluna_c", c_len.get(base, 0.2))) * (z_rf - z_rr)
+	var rear_door: bool = four_doors and not def.get("painel_traseiro", false)
+	var rear_edge := maxf(z_c - 0.04, z_b - 1.22)
+	if rear_door and base != "van":
+		# A tampa do porta-malas pode começar bem atrás do teto. A porta
+		# acompanha a caixa de roda e a divisão entre as duas fileiras.
+		rear_edge = maxf(z_cr + 0.12, sh.axles[1] + sh.arch * 0.72)
+		if not def.has("coluna_b"):
+			z_b = minf(z_rf - 0.085, lerpf(z_cf + 0.06, rear_edge, 0.545))
+		z_c = minf(z_c, rear_edge + 0.055)
 	if def.get("painel_traseiro", false):
 		z_c = z_b + 0.02         # furgão: atrás do motorista é chapa, sem janela
 	for side: float in [-1.0, 1.0]:
@@ -513,8 +533,10 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 		var ra := PackedFloat32Array()
 		for k in 9:
 			var f := k / 8.0
-			pa.append(_out(sh.glass_pt(lerpf(z_cf, z_rf, f), lerpf(t0, t1, f)), 0.012))
-			ra.append(0.042)
+			# A borda já sobe com o perfil do vidro. Interpolar também a
+			# altura da seção fazia a coluna descer em arco nas picapes.
+			pa.append(_out(sh.glass_pt(lerpf(z_cf, z_rf, f), t1), 0.009))
+			ra.append(lerpf(0.04, 0.033, f))
 		b.tube(pa, ra, paint, color, 8)
 		# coluna B
 		var pb := PackedVector3Array()
@@ -523,6 +545,12 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 			pb.append(_out(sh.glass_pt(z_b, lerpf(t0, t1, k / 6.0)), 0.01))
 			rb.append(0.03)
 		b.tube(pb, rb, black if four_doors else paint, Color.WHITE if four_doors else color, 8)
+		# A janela de canto das peruas e utilitários fica fixa após a porta.
+		if base != "van" and rear_door and rear_edge - z_c > 0.16:
+			var fixed := PackedVector3Array()
+			for i in 3:
+				fixed.append(_out(sh.glass_pt(rear_edge, lerpf(t0, t1, i * 0.5)), 0.008))
+			b.tube(fixed, PackedFloat32Array([0.022, 0.023, 0.024]), black, Color.WHITE, 6)
 		# Travessas entre os vidros laterais das vans de passageiros.
 		if base == "van" and not def.get("painel_traseiro", false):
 			for k in [1, 2]:
@@ -575,18 +603,19 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 		b.tube(crease, widths, paint, color, 4)
 		# portas: vincos e maçanetas na lateral
 		var seams: Array[float] = [z_cf + 0.06, z_b]
-		var rear_door: bool = four_doors and not def.get("painel_traseiro", false)
-		var rear_edge := maxf(z_c - 0.04, z_b - 1.22) if base == "van" else z_c - 0.04
 		if rear_door:
 			seams.append(rear_edge)
 		for zs_: float in seams:
 			var ps := PackedVector3Array()
 			var rs := PackedFloat32Array()
-			var y0 := sh.ybot(zs_) + 0.05
+			var sill := maxf(zs_, sh.axles[1] + sh.arch + 0.05) if rear_door and zs_ == rear_edge else zs_
+			var y0 := sh.ybot(sill) + 0.05
 			var y1 := sh.ytop(zs_) - 0.03
-			for k in 6:
-				var y := lerpf(y0, y1, k / 5.0)
-				ps.append(Vector3(side * (sh.side_x(zs_, y) + 0.001), y, zs_))
+			for k in 8:
+				var f := k / 7.0
+				var y := lerpf(y0, y1, f)
+				var z := lerpf(sill, zs_, smoothstep(0.45, 1.0, f))
+				ps.append(Vector3(side * (sh.side_x(z, y) + 0.001), y, z))
 				rs.append(0.006)
 			b.tube(ps, rs, black, Color.WHITE, 4)
 		for hz: float in ([z_b + 0.14, rear_edge + 0.14] if rear_door else [z_b + 0.14]):
@@ -596,11 +625,22 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 		var mz := z_cf - 0.06
 		var mg := sh.glass_pt(mz, t0)
 		var mb := MeshBatch.new()
-		mb.rbox(Transform3D(Basis.IDENTITY, Vector3(side * (absf(mg.x) + 0.11), mg.y + 0.07, mz)), Vector3(0.13, 0.1, 0.08), 0.03, paint, color)
-		mb.box_at(Vector3(side * (absf(mg.x) + 0.04), mg.y + 0.05, mz + 0.01), Vector3(0.08, 0.025, 0.04), black)
-		mb.box_at(Vector3(side * (absf(mg.x) + 0.11), mg.y + 0.07, mz - 0.039), Vector3(0.1, 0.066, 0.008), chrome)
+		# A haste entra na porta sob o vidro, acompanhando o recuo da cabine.
+		# O espelho fica levemente virado para o motorista.
+		var w := clampf(W * 0.104, 0.16, 0.21)
+		var anchor := Vector3(side * sh.side_x(mz, mg.y), mg.y, mz)
+		var stem := Basis(Vector3.BACK, side * 0.35)
+		mb.box(Transform3D(stem, anchor + Vector3(side * 0.038, 0.021, 0.012)), Vector3(0.12, 0.036, 0.055), black)
+		var turn := Basis(Vector3.UP, side * 0.18)
+		var center := anchor + Vector3(side * (w * 0.5 + 0.027), 0.08, 0)
+		var shell := Transform3D(turn * Basis(Vector3.RIGHT, PI * 0.5), center)
+		mb.sphere(shell, Vector3(w * 0.5, 0.07, 0.055), paint, color, 4, 12, 0.0, 1.0)
+		mb.sphere(shell, Vector3(w * 0.5, 0.015, 0.055), black, Color.WHITE, 2, 12, -1.0, 0.0)
+		shell.origin -= turn.z * 0.011
+		mb.sphere(shell, Vector3(w * 0.44, 0.007, 0.045), chrome, Color.WHITE, 2, 12, -1.0, 0.0)
 		if def.get("led", false):
-			mb.box_at(Vector3(side * (absf(mg.x) + 0.121), mg.y + 0.066, mz + 0.04), Vector3(0.083, 0.013, 0.008), Mats.painted(Color("edab46"), 0.2))
+			var indicator := Transform3D(turn, center + turn * Vector3(side * 0.012, -0.01, 0.061))
+			mb.box(indicator, Vector3(w * 0.45, 0.01, 0.015), Mats.painted(Color("edab46"), 0.2))
 		_loose_piece(p, "esquerda" if side > 0.0 else "direita", "retrovisor", mb)
 	_bumpers(p, sh, def, color, under)
 	_front_rear(p, b, sh, def, base, chrome, black)
@@ -810,6 +850,52 @@ static func _end_patch(b: MeshBatch, sh: CarShape, e: float, x0: float, x1: floa
 	b.loft(rings, mat, false, false, col, [], Vector3(signf(x0 + x1) * 0.3, 0, e))
 
 
+static func _lamp_band(b: MeshBatch, sh: CarShape, xa: float, xb: float, y0: float, y1: float, bottom: float, top: float, off: float, mat: Material) -> void:
+	# Contorno afunilado nas pontas da caixa óptica. A moldura e o filete
+	# de luz diurna usam a mesma curva do refletor.
+	var rings := []
+	for i in 11:
+		var t := i * 0.1
+		var x := lerpf(xa, xb, t)
+		var low := lerpf(y0, y1, 0.38 * pow(1.0 - t, 4.0) + 0.13 * pow(t, 6.0))
+		var high := lerpf(y0, y1, 1.0 - 0.19 * t * t)
+		var line := PackedVector3Array()
+		for j in 3:
+			var y := lerpf(low, high, lerpf(bottom, top, j * 0.5))
+			var z := sh.end_z(1.0, x, y)
+			line.append(Vector3(x, y, z) + sh.plan_dir(1.0, x, z) * off)
+		rings.append(line)
+	b.loft(rings, mat, false, false, Color.WHITE, [], Vector3(signf(xa) * 0.35, 0, 1))
+
+
+static func _projector(b: MeshBatch, sh: CarShape, cx: float, cy: float, r: float, ring: Material, lens: Material) -> void:
+	# Aro cônico e lente convexa. Apoiar cada ponto na chapa evita que o
+	# conjunto fique enterrado ou flutue na quina curva do para-lama.
+	var outer := PackedVector3Array()
+	var inner := PackedVector3Array()
+	for i in 12:
+		var a := TAU * i / 12.0
+		for j in 2:
+			var rad := r if j == 0 else r * 0.73
+			var x := cx + cos(a) * rad
+			var y := cy + sin(a) * rad
+			var z := sh.end_z(1.0, x, y)
+			var point := Vector3(x, y, z) + sh.plan_dir(1.0, x, z) * (0.013 if j == 0 else 0.021)
+			if j == 0:
+				outer.append(point)
+			else:
+				inner.append(point)
+	var zc := sh.end_z(1.0, cx, cy)
+	var normal := sh.plan_dir(1.0, cx, zc)
+	var center := Vector3(cx, cy, zc) + normal * 0.029
+	b.loft([outer, inner], ring, true, false, Color.WHITE, [], normal)
+	for i in 12:
+		var a := inner[i]
+		var c := inner[(i + 1) % 12]
+		var face := (a - center).cross(c - center).normalized()
+		b.tri(center, a, c, face if face.dot(normal) > 0 else -face, lens)
+
+
 static func _front_rear(p: Parts, b: MeshBatch, sh: CarShape, def: Dictionary, base: String, chrome: Material, black: Material) -> void:
 	## Faróis e lanternas que dobram a quina, grade com moldura e frisos, pisca, ré e emblema.
 	var L := sh.L
@@ -821,7 +907,7 @@ static func _front_rear(p: Parts, b: MeshBatch, sh: CarShape, def: Dictionary, b
 	var hl_h := clampf(float(def.get("farol_alt", 0.11)), 0.06, 0.2)
 	# o farol sobe pela curva do bico até perto da linha do capô
 	var hy1 := maxf(nose_top, sh.ytop(L * 0.5 - 0.07) - 0.035) - 0.02
-	var hy0 := maxf(hy1 - hl_h, bump_top + 0.012)
+	var hy0 := clampf(bump_top + 0.012, hy1 - hl_h, hy1 - 0.06)
 	var hl_w := float(def.get("farol_larg", 0.36)) * W / 1.75
 	var edge := W * 0.5 - 0.05
 	for s: float in [-1.0, 1.0]:
@@ -829,19 +915,18 @@ static func _front_rear(p: Parts, b: MeshBatch, sh: CarShape, def: Dictionary, b
 		var xb := s * (edge - hl_w)
 		# Farol com fundo escuro, projetores individuais e assinatura de luz.
 		var hb := MeshBatch.new()
-		_end_patch(hb, sh, 1.0, xa + s * 0.012, xb - s * 0.012, hy0 - 0.012, hy1 + 0.01, 0.004, gloss)
-		_end_patch(hb, sh, 1.0, xa, xb, hy0, hy1, 0.008, chrome)
+		var reflector := Mats.painted(Color("42505e"), 0.17, 0.68, 0.85)
+		_lamp_band(hb, sh, xa + s * 0.01, xb - s * 0.01, hy0 - 0.011, hy1 + 0.009, 0.0, 1.0, 0.005, gloss)
+		_lamp_band(hb, sh, xa, xb, hy0, hy1, 0.0, 1.0, 0.009, reflector)
 		for f: float in [0.36, 0.72]:
 			var cx := lerpf(xa, xb, f)
-			var cy := lerpf(hy0, hy1, 0.46)
-			var radius := minf(0.051, (hy1 - hy0) * 0.39)
-			var center := Vector3(cx, cy, sh.end_z(1.0, cx, cy) + 0.012)
-			var axis := Basis(Vector3.RIGHT, PI * 0.5)
-			hb.cyl(Transform3D(axis, center), radius, radius, 0.006, gloss, Color.WHITE, 12, true)
-			hb.cyl(Transform3D(axis, center + Vector3.BACK * 0.006), radius * 0.72, radius * 0.62, 0.006, p.head_mat, Color.WHITE, 12, true)
-		_end_patch(hb, sh, 1.0, xa, lerpf(xa, xb, 0.18), hy0 - 0.03, hy0 - 0.014, 0.007, Mats.emissive(Color(1.0, 0.55, 0.1), 0.5), Color.WHITE, 3, 1)
-		if def.get("led", false):
-			_end_patch(hb, sh, 1.0, xa, xb, hy1 - 0.016, hy1 - 0.003, 0.015, Mats.emissive(Color(0.82, 0.93, 1.0), 1.2))
+			var cy := lerpf(hy0, hy1, 0.49 if f < 0.5 else 0.43)
+			var radius := minf(minf(0.051, hl_w * 0.155), (hy1 - hy0) * (0.365 if f < 0.5 else 0.32))
+			_projector(hb, sh, cx, cy, radius, chrome, p.head_mat)
+		var amber := Mats.painted(Color("ed922b"), 0.17, 0.15, 0.8)
+		_end_patch(hb, sh, 1.0, xa, lerpf(xa, xb, 0.12), lerpf(hy0, hy1, 0.38), lerpf(hy0, hy1, 0.73), 0.016, amber, Color.WHITE, 3, 1)
+		var strip := Mats.emissive(Color(0.82, 0.93, 1.0), 1.2) if def.get("led", false) else chrome
+		_lamp_band(hb, sh, xa, xb, hy0, hy1, 0.88, 1.0, 0.014, strip)
 		_loose_piece(p, "frente", "farol", hb)
 		if base == "picape" or def.get("cacamba", false):
 			# picape: lanterna em pé na quina da caçamba
@@ -856,12 +941,15 @@ static func _front_rear(p: Parts, b: MeshBatch, sh: CarShape, def: Dictionary, b
 			continue
 		# lanterna: caixa, luz de freio e luz de ré branca na ponta de dentro
 		var tail_top := sh.ytop(-L * 0.5 + 0.005) - 0.025
-		var ty0 := maxf(tail_top - float(def.get("lanterna_alt", 0.13)), bump_top + 0.01)
+		var ty0 := minf(tail_top - 0.055, maxf(tail_top - float(def.get("lanterna_alt", 0.13)), bump_top + 0.01))
 		var tw := float(def.get("lanterna_larg", 0.34)) * W / 1.75
 		var tb := MeshBatch.new()
 		_end_patch(tb, sh, -1.0, xa + s * 0.01, xa - s * (tw + 0.01), ty0 - 0.01, tail_top + 0.01, 0.004, gloss)
 		_end_patch(tb, sh, -1.0, xa, xa - s * tw * 0.72, ty0, tail_top, 0.008, p.brake_mat)
-		_end_patch(tb, sh, -1.0, xa - s * tw * 0.74, xa - s * tw, ty0, tail_top, 0.008, Mats.painted(Color(0.92, 0.92, 0.9), 0.1, 0.2), Color.WHITE, 3, 2)
+		var band := lerpf(ty0, tail_top, 0.69)
+		_end_patch(tb, sh, -1.0, xa - s * tw * 0.74, xa - s * tw, ty0, band, 0.008, Mats.painted(Color(0.8, 0.82, 0.83), 0.1, 0.32), Color.WHITE, 3, 2)
+		_end_patch(tb, sh, -1.0, xa - s * tw * 0.72, xa - s * tw, band + 0.005, tail_top, 0.008, p.brake_mat, Color.WHITE, 3, 1)
+		_end_patch(tb, sh, -1.0, xa, xa - s * tw * 0.72, band, band + 0.005, 0.012, gloss, Color.WHITE, 8, 1)
 		_loose_piece(p, "tras", "lanterna", tb)
 	# grade entre os faróis: moldura cromada, fundo preto e frisos
 	var gx := edge - hl_w - 0.03
@@ -908,15 +996,23 @@ static func _trim(b: MeshBatch, sh: CarShape, def: Dictionary, base: String, col
 		cr.append(0.012)
 	b.tube(cw, cr, plastic, Color.WHITE, 5)
 	# palhetas deitadas no para-brisa
-	var y_cf := sh.ytop(z_cf)
-	var y_rf := sh.yroof(z_rf)
 	for k in 2:
-		var x0 := 0.1 + k * hwc * 0.85 - hwc * 0.62
-		var f0 := 0.05
-		var f1 := 0.11
-		var a := Vector3(x0, lerpf(y_cf, y_rf, f0) + 0.02, lerpf(z_cf, z_rf, f0))
-		var c := Vector3(x0 - hwc * 0.7, lerpf(y_cf, y_rf, f1) + 0.02, lerpf(z_cf, z_rf, f1))
-		b.tube(PackedVector3Array([a, c]), PackedFloat32Array([0.008, 0.006]), black, Color.WHITE, 5)
+		# Cada haste parte da grelha e prende a palheta no meio. Ambas ficam
+		# entre as colunas, mesmo nos compactos de para-brisa estreito.
+		var x0 := hwc * (-0.025 + k * 0.72)
+		var hinge := Vector3(x0, sh.top_y(zc, x0) + 0.014, zc)
+		var blade := PackedVector3Array()
+		var widths := PackedFloat32Array()
+		for i in 5:
+			var f := i * 0.25
+			var x := x0 - hwc * (0.02 + 0.66 * f)
+			var z := lerpf(z_cf, z_rf, 0.075 + 0.045 * f)
+			var u := clampf(1.0 - absf(x) / (sh.side_x(z, sh.ytop(z) - 0.03) * sh.glass_ratio(z)), 0.0, 1.0)
+			var q := sh.glass_pt(z, lerpf(ROOF_T, PI * 0.5, u))
+			blade.append(Vector3(x, q.y + 0.009, z + 0.007))
+			widths.append(0.006 + 0.004 * sin(PI * f))
+		b.tube(blade, widths, black, Color.WHITE, 5)
+		b.tube(PackedVector3Array([hinge, blade[2] + Vector3.UP * 0.01]), PackedFloat32Array([0.012, 0.008]), black, Color.WHITE, 5)
 	# vincos do capô (laterais e frente) e da tampa traseira
 	var hood_len := L * 0.5 - z_cf
 	for sd: float in [-1.0, 1.0]:
@@ -1071,17 +1167,22 @@ static func _cabin(p: Parts, b: MeshBatch, sh: CarShape, def: Dictionary, z_cf: 
 	# painel, instrumentos e central multimídia
 	# o painel fica atrás do para-brisa inclinado: a frente dele começa onde o vidro já passa
 	# da altura do painel
-	var zd0 := z_cf - 0.04
-	while zd0 > z_d + 0.6 and sh.yroof(zd0) - 0.035 < deck + 0.15:
-		zd0 -= 0.02
-	var zd1 := maxf(z_d + 0.5, zd0 - 0.38)
-	var dw := minf(sh.side_x(zd1, sh.ytop(zd1) - 0.03), sh.side_x(zd0, sh.ytop(zd0) - 0.03)) * 2.0 - 0.08
-	b.rbox(Transform3D(Basis(Vector3.RIGHT, 0.08), Vector3(0, deck + 0.07, (zd0 + zd1) * 0.5)), Vector3(dw, 0.13, zd0 - zd1), 0.05, dash)
-	b.rbox(Transform3D(Basis(Vector3.RIGHT, -0.3), Vector3(x_d, deck + 0.15, zd1 + 0.07)), Vector3(0.36, 0.07, 0.15), 0.03, dash)
-	b.box_at(Vector3(x_d, deck + 0.14, zd1 + 0.0), Vector3(0.28, 0.06, 0.012), gloss)
-	b.rbox(Transform3D(Basis(Vector3.RIGHT, -0.5), Vector3(0, deck + 0.17, zd1 + 0.02)), Vector3(0.22, 0.13, 0.03), 0.012, gloss)
+	var zd1 := z_d + 0.485
+	var zd0 := minf(z_cf - 0.04, zd1 + 0.38)
+	while zd0 > zd1 + 0.1 and sh.yroof(zd0) < deck + 0.18:
+		zd0 -= 0.015
+	# A largura precisa caber dentro da parte inclinada do vidro. Nos
+	# esportivos o painel e a cobertura dos instrumentos também são mais baixos.
+	var dh := clampf(sh.yroof(zd0) - deck - 0.045, 0.045, 0.13)
+	var dw := minf(sh.side_x(zd1, sh.ytop(zd1) - 0.03), sh.side_x(zd0, sh.ytop(zd0) - 0.03)) * 2.0 * sh.roof_ratio - 0.045
+	var gauge := minf(dh + 0.017, sh.yroof(zd1 + 0.115) - deck - 0.08)
+	var screen := minf(dh + 0.035, sh.yroof(zd1 + 0.065) - deck - 0.095)
+	b.rbox(Transform3D(Basis(Vector3.RIGHT, 0.08), Vector3(0, deck + dh * 0.5, (zd0 + zd1) * 0.5)), Vector3(dw, dh, zd0 - zd1), minf(dh * 0.4, 0.04), dash)
+	b.rbox(Transform3D(Basis(Vector3.RIGHT, -0.3), Vector3(x_d, deck + gauge, zd1 + 0.05)), Vector3(0.34, 0.065, 0.12), 0.027, dash)
+	b.box_at(Vector3(x_d, deck + gauge - 0.01, zd1), Vector3(0.28, 0.06, 0.012), gloss)
+	b.rbox(Transform3D(Basis(Vector3.RIGHT, -0.5), Vector3(0, deck + screen, zd1 + 0.02)), Vector3(0.22, 0.13, 0.03), 0.012, gloss)
 	for s: float in [-1.0, 1.0]:
-		b.cyl(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(s * (dw * 0.5 - 0.09), deck + 0.12, zd1 - 0.005)), 0.035, 0.035, 0.02, alu, Color.WHITE, 10)
+		b.cyl(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(s * (dw * 0.5 - 0.09), deck + dh - 0.032, zd1 - 0.005)), 0.035, 0.035, 0.02, alu, Color.WHITE, 10)
 	# volante (aro, cubo e coluna) inclinado para o motorista
 	var driver: Dictionary = p.seats[0]
 	var wc := Vector3(x_d, minf(deck + 0.085, footwell + float(driver["h"]) + 0.52), z_d + 0.37)
@@ -1251,6 +1352,52 @@ static func _xcyl(b: MeshBatch, xa: float, xb: float, ra: float, rb: float, mat:
 	b.cyl(Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(xa, 0, 0)), ra, rb, xa - xb, mat, col, segs, caps)
 
 
+static func _spoke(b: MeshBatch, angle: float, hw: float, hub: float, rr: float, width: float, metal: Material, simple: bool) -> void:
+	# As faces chanfradas do raio saem do cubo e abrem em leque até o aro.
+	var radial := Vector3(0, cos(angle), sin(angle))
+	var tangent := Vector3.RIGHT.cross(radial)
+	var inner := Vector3.RIGHT * (hw + 0.003) + radial * hub * 0.6
+	var outer := Vector3.RIGHT * (hw - 0.008) + radial * rr * 1.03
+	var short := tangent * width * 0.32
+	var wide := tangent * width * 0.51
+	var normal := (Vector3.RIGHT + radial * 0.07).normalized()
+	b.quad(inner - short, inner + short, outer + wide, outer - wide, normal, metal)
+	if simple:
+		return
+	var depth := -Vector3.RIGHT * 0.016
+	for side: float in [-1.0, 1.0]:
+		var a := inner + short * side
+		var c := outer + wide * side
+		var bevel := tangent * side * 0.004 - Vector3.RIGHT * 0.007
+		b.quad(a, c, c + bevel, a + bevel, (normal + tangent * side).normalized(), metal)
+		b.quad(a + bevel, c + bevel, c + depth, a + depth, tangent * side, metal)
+	b.quad(inner - short + depth, inner + short + depth, outer + wide + depth, outer - wide + depth, -normal, metal)
+
+
+static func _wheel_lod(r: float, hw: float, rr: float, style: int, rim_mat: Material, tire: Material, disc: Material) -> ArrayMesh:
+	# Preserva diâmetro, desenho e rotação. Sulcos, porcas e frisos já ficam
+	# menores que um pixel quando a roda passa a usar esta versão.
+	var b := MeshBatch.new()
+	_xcyl(b, hw - 0.018, -hw, r, r, tire, 16, true)
+	_xcyl(b, hw, hw - 0.018, rr * 1.04, r, tire, 16)
+	_xcyl(b, hw + 0.002, hw - 0.011, rr * 0.94, rr * 1.06, rim_mat, 16)
+	if style % 4 == 3:
+		_xcyl(b, hw - 0.002, hw - 0.009, rr, rr, rim_mat, 16, true)
+	else:
+		_xcyl(b, hw - 0.012, hw - 0.016, rr * 0.8, rr * 0.8, disc, 12, true)
+		_xcyl(b, hw + 0.006, hw - 0.006, r * 0.15, r * 0.17, rim_mat, 8, true)
+		_spokes(b, style, hw, r * 0.17, rr, rim_mat, true)
+	return b.commit()
+
+
+static func _spokes(b: MeshBatch, style: int, hw: float, hub: float, rr: float, rim_mat: Material, simple: bool) -> void:
+	var cnt: int = [5, 6, 10][style % 4]
+	var width: float = [0.029, 0.07, 0.028][style % 4]
+	for k in cnt:
+		for d: float in ([-0.14, 0.14] if style % 4 == 0 else [0.0]):
+			_spoke(b, TAU * k / cnt + d, hw, hub, rr, width, rim_mat, simple)
+
+
 static func _wheel(r: float, width: float, rim_mat: Material, style := 0) -> Node3D:
 	## Roda com pneu de verdade (banda, ombro e flanco), aro com borda, raios que ficam dentro
 	## do aro, cubo com porcas e disco de freio aparecendo entre os raios. O lado de fora é +X.
@@ -1268,7 +1415,8 @@ static func _wheel(r: float, width: float, rim_mat: Material, style := 0) -> Nod
 		var sh := minf(0.035, width * 0.16)
 		var rr := r * (0.64 if r < 0.4 else 0.6)
 		# pneu: flanco de dentro (fechado), banda e flanco de fora
-		_xcyl(b, -hw + sh, -hw, r * 0.985, rr * 1.12, side, 28, true)
+		_xcyl(b, -hw + sh, -hw + sh * 0.38, r, r * 0.964, tire, 28)
+		_xcyl(b, -hw + sh * 0.38, -hw, r * 0.964, rr * 1.07, side, 28, true)
 		# Três sulcos circunferenciais com ombros inclinados e fundo rebaixado.
 		var edge := hw - sh
 		var groove := edge * 0.075
@@ -1280,7 +1428,18 @@ static func _wheel(r: float, width: float, rim_mat: Material, style := 0) -> Nod
 			_xcyl(b, center, center - groove, r - 0.006, r, well, 28)
 			start = center - groove
 		_xcyl(b, start, -edge, r, r, tire, 28)
-		_xcyl(b, hw, hw - sh, rr * 1.1, r * 0.985, side, 28)
+		# Flanco levemente abaulado até o talão, sem vão entre banda e aro.
+		_xcyl(b, hw + 0.003, hw - sh * 0.36, r * 0.87, r * 0.964, side, 28)
+		_xcyl(b, hw - sh * 0.36, hw - sh, r * 0.964, r, tire, 28)
+		# O raio volta a diminuir na face externa. A normal deve apontar para +X.
+		var bead := []
+		for pair: Vector2 in [Vector2(hw - 0.004, rr * 1.03), Vector2(hw + 0.003, r * 0.87)]:
+			var section := PackedVector3Array()
+			for i in 28:
+				var a := TAU * i / 28.0
+				section.append(Vector3(pair.x, pair.y * cos(a), pair.y * sin(a)))
+			bead.append(section)
+		b.loft(bead, side, true, false, Color.WHITE, [], Vector3.RIGHT)
 		# fundo do aro (escuro) e disco de freio
 		_xcyl(b, hw - 0.06, hw - 0.07, rr * 0.98, rr * 0.98, well, 20, true)
 		_xcyl(b, hw - 0.035, hw - 0.05, rr * 0.78, rr * 0.78, disc, 20, true)
@@ -1296,20 +1455,7 @@ static func _wheel(r: float, width: float, rim_mat: Material, style := 0) -> Nod
 		var hub := r * 0.17
 		match style % 4:
 			0, 1, 2:
-				var cnt: int = [5, 6, 10][style % 4]
-				var wd: float = [0.045, 0.07, 0.026][style % 4]
-				var dbl := style % 4 == 0
-				for k in cnt:
-					for d: float in ([-0.13, 0.13] if dbl else [0.0]):
-						var a := TAU * k / cnt + d
-						var dirv := Vector3(0, cos(a), sin(a))
-						var r0 := hub * 0.9
-						var r1 := rr * 1.0
-						var mid := dirv * (r0 + r1) * 0.5
-						var bas := Basis(Vector3.RIGHT, a)
-						# o raio sai do cubo (mais para fora) e entra no aro (mais para dentro)
-						var tilt := Basis(Vector3.BACK.rotated(Vector3.RIGHT, a), -0.12)
-						b.box(Transform3D(tilt * bas, Vector3(hw - 0.012, 0, 0) + mid), Vector3(0.02, r1 - r0, wd * (0.7 if dbl else 1.0)), rim_mat)
+				_spokes(b, style, hw, hub, rr, rim_mat, false)
 			3:
 				# roda de ferro pintada com calota de plástico e furos
 				var cap := Mats.painted(Color(0.72, 0.73, 0.75), 0.35, 0.4)
@@ -1327,6 +1473,7 @@ static func _wheel(r: float, width: float, rim_mat: Material, style := 0) -> Nod
 				b.cyl(Transform3D(Basis(Vector3.BACK, PI * 0.5), c), 0.009, 0.009, 0.012, disc, Color.WHITE, 6)
 		_xcyl(b, hw + 0.014, hw + 0.004, hub * 0.32, hub * 0.38, well, 12, true)
 		mesh = b.commit()
+		mesh.set_meta(VehicleFold.WHEEL_LOD, _wheel_lod(r, hw, rr, style, rim_mat, tire, disc))
 		_wheel_cache[key] = mesh
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh

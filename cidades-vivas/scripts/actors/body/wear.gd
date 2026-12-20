@@ -20,6 +20,11 @@ const M_RUBBER := 11
 const M_FLEECE := 13
 const M_LYCRA := 14
 
+# UV.y reserva os cinco bits baixos à estampa.
+const PLACKET := 32
+const POCKETS := 64
+const TROUSERS := 128
+const PRESSED := 256
 const CUT := 512          # UV.y: a peça é cortada por CUSTOM0.a
 const MARGIN := 0.014     # quanto da casca passa da borda (o corte por pixel acontece aí)
 const HIDE := 0.022       # o que está mais fundo que isso embaixo de uma peça some
@@ -208,7 +213,7 @@ static func cover_bottom(spec: Dictionary, j: Dictionary) -> PackedFloat32Array:
 ## superfície vestida; `lift` = quanto a casca sobe além dela (m), por vértice ou vazio.
 ## `style` = {col, col2, mat, pattern, scale}. Devolve {map: índice do corpo -> índice em `o`}.
 static func shell(o: MO, j: Dictionary, Vc: PackedVector3Array, Nc: PackedVector3Array, dist: PackedFloat32Array,
-		lift: PackedFloat32Array, style: Dictionary) -> Dictionary:
+		lift: PackedFloat32Array, style: Dictionary, spec: Dictionary) -> Dictionary:
 	var T := Cage.topo()
 	var nv2: int = T["nv2"]
 	var keep := PackedByteArray()
@@ -240,7 +245,18 @@ static func shell(o: MO, j: Dictionary, Vc: PackedVector3Array, Nc: PackedVector
 	var col: Color = style["col"]
 	var col2: Color = style.get("col2", col)
 	var mat: int = style["mat"]
-	var code := float(CUT + int(style.get("pattern", 0)))
+	var code := CUT | int(style.get("pattern", 0))
+	if int(spec.get("botoes", 0)) >= 4 or spec.get("braguilha", false):
+		code |= PLACKET
+	if spec.get("bolsos", false):
+		code |= POCKETS
+	if spec.get("camada", "") == "baixo":
+		code |= TROUSERS
+	if spec.get("vinco", false):
+		code |= PRESSED
+	var cut: PackedVector3Array = T["cut"]
+	var scale := float(style.get("scale", 1.0))
+	var lb := PackedFloat32Array()
 	var has_lift := lift.size() == nv2
 	var base := o.verts.size()
 	var map := PackedInt32Array()
@@ -279,6 +295,11 @@ static func shell(o: MO, j: Dictionary, Vc: PackedVector3Array, Nc: PackedVector
 		pl.append(col2.g)
 		pl.append(col2.b)
 		pl.append(dist[i])
+		# CUSTOM1.r mantém a escala da estampa; gba acompanha a pose da roupa.
+		lb.append(scale)
+		lb.append(cut[i].x)
+		lb.append(cut[i].y)
+		lb.append(cut[i].z)
 	o.verts.append_array(pv)
 	o.norms.append_array(pn)
 	o.uvs.append_array(pu)
@@ -294,9 +315,6 @@ static func shell(o: MO, j: Dictionary, Vc: PackedVector3Array, Nc: PackedVector
 	sm.resize(n)
 	sm.fill(0)
 	o.smooth.append_array(sm)
-	var lb := PackedFloat32Array()
-	lb.resize(n * 4)
-	lb.fill(float(style.get("scale", 1.0)))
 	o.lay_bot.append_array(lb)
 	o.add_tris(Cage.tris(0, keep, 0, map), Cage.tris(1, keep, 0, map), Cage.tris(2, keep, 0, map))
 	return {"map": map}

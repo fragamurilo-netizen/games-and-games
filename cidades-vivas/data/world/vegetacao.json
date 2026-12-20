@@ -22,8 +22,10 @@
     {"id": "arbusto_seco", "forma": "arbusto", "altura": 1.1, "raio": 1.0, "a": "#6b7238", "b": "#a5a45a"},
     {"id": "cana", "largura": 0.088, "forma": "touceira", "altura": 3.2, "raio": 1.9, "folhas": 22, "a": "#6a9a34", "b": "#b8d066"},
     {"id": "soja", "largura": 0.14, "forma": "touceira", "altura": 0.7, "raio": 1.6, "folhas": 14, "a": "#5d8a2a", "b": "#a6c454"},
-    {"id": "capim", "forma": "touceira", "altura": 0.55, "raio": 0.45, "folhas": 7, "a": "#6d8a3a", "b": "#b4bb68"},
-    {"id": "capim_alto", "forma": "touceira", "altura": 1.1, "raio": 0.6, "folhas": 9, "a": "#8a8c45", "b": "#d0c27a"},
+    {"id": "capim", "forma": "capim", "altura": 0.47, "raio": 0.46, "folhas": 13, "largura": 0.045, "espigas": 1, "a": "#597833", "b": "#afbd64"},
+    {"id": "capim_baixo", "forma": "capim", "altura": 0.15, "raio": 0.21, "folhas": 11, "largura": 0.032, "espigas": 0, "a": "#466d32", "b": "#92b950"},
+    {"id": "capim_serra", "forma": "capim", "altura": 0.78, "raio": 0.51, "folhas": 14, "largura": 0.047, "espigas": 2, "a": "#6b793e", "b": "#bdbf7d"},
+    {"id": "capim_alto", "forma": "capim", "altura": 1.02, "raio": 0.62, "folhas": 15, "largura": 0.052, "espigas": 2, "a": "#84723e", "b": "#d4bd74"},
     {"id": "arvore_rua", "forma": "copa", "altura": 7.0, "raio": 2.7, "copas": 8, "tronco": 0.22, "a": "#2f5e26", "b": "#77a23a", "colisao": 0.22},
     {"id": "rocha", "forma": "rocha", "altura": 1.6, "raio": 1.8, "a": "#7a756c", "b": "#a19b90"},
     {"id": "samambaia", "forma": "samambaia", "altura": 0.9, "raio": 1.1, "folhas": 10, "a": "#2f5a25", "b": "#7aa63e"},
@@ -54,11 +56,11 @@
     "restinga": {"espaco": 9.0, "especies": {"arbusto": 4, "arbusto_seco": 2, "coqueiro": 0.8}, "capim": 0.45},
     "mangue": {"espaco": 4.5, "especies": {"mangue": 1}, "capim": 0.0},
     "areia": {"espaco": 40.0, "especies": {"coqueiro": 1}, "capim": 0.0},
-    "campo_altitude": {"espaco": 26.0, "especies": {"araucaria": 1, "arbusto_seco": 3, "rocha": 1}, "capim": 0.7, "capim_tipo": "capim_alto"},
+    "campo_altitude": {"espaco": 26.0, "especies": {"araucaria": 1, "arbusto_seco": 3, "rocha": 1}, "capim": 0.7, "capim_tipo": "capim_serra"},
     "rocha": {"espaco": 16.0, "especies": {"rocha": 3, "arbusto_seco": 1}, "capim": 0.1},
     "terra": {"espaco": 30.0, "especies": {"arbusto_seco": 2, "rocha": 1}, "capim": 0.2},
-    "parque": {"espaco": 14.0, "especies": {"mata_media": 3, "ipe_roxo": 1, "ipe_amarelo": 1, "arvore_rua": 2, "coqueiro": 0.5, "arbusto": 2}, "capim": 0.25},
-    "urbano": {"espaco": 26.0, "especies": {"arvore_rua": 3, "mata_media": 1, "coqueiro": 0.6, "bananeira": 0.6, "arbusto": 2}, "capim": 0.12}
+    "parque": {"espaco": 14.0, "especies": {"mata_media": 3, "ipe_roxo": 1, "ipe_amarelo": 1, "arvore_rua": 2, "coqueiro": 0.5, "arbusto": 2}, "capim": 0.25, "capim_tipo": "capim_baixo"},
+    "urbano": {"espaco": 26.0, "especies": {"arvore_rua": 3, "mata_media": 1, "coqueiro": 0.6, "bananeira": 0.6, "arbusto": 2}, "capim": 0.12, "capim_tipo": "capim_baixo"}
   },
   "rua": {"arvore_cada": 17.0, "poste_cada": 30.0, "poste_esquina": 11.0}
 }

@@ -49,6 +49,10 @@ var _wipe_t := 0.0
 var _push_t := 0.0
 var _ride := {}                   # {t, dist, top, turns, tube, acc}
 var _bob := 0.0
+var _wave_dir := Vector3.ZERO
+var _wake_distance := 0.0
+var peel := Vector3.ZERO          # direção da parede aberta sobre a bancada
+var face := 0.0                    # 0 fora da parede, 1 no trecho mais íngreme
 
 
 func _f(k: String, d: float) -> float:
@@ -64,6 +68,16 @@ func start(b: Vehicle, at: Vector3, yaw: float) -> void:
 	state = PADDLE
 	done = false
 	event = ""
+	duck = false
+	in_tube = false
+	face = 0.0
+	face_push = 0.0
+	lean = 0.0
+	crouch = 0.0
+	_idle_t = 0.0
+	_wave_dir = Vector3.ZERO
+	peel = Vector3.ZERO
+	_wake_distance = 0.0
 	_ride = {}
 	_place(0.0)
 
@@ -81,34 +95,45 @@ func step(delta: float, wish: Vector3, turn: float, fwd_in: float, jump: bool, s
 		return
 	var x := pos.x
 	var z := pos.z
-	var n := oc.normal_at(x, z)
+	var w := oc.surf_sample(x, z)
+	var n := _board_normal(oc, float(w["height"]))
 	var g_face := Vector3(n.x, 0.0, n.z) / maxf(n.y, 0.35) * G
-	var w := oc.eval_wave(x, z)
 	var wd: Vector2 = w["dir"]
 	var wdir := Vector3(wd.x, 0, wd.y)        # para a praia
-	var depth := oc.water_depth_at(x, z)
-	wave_speed = sqrt(G * clampf(float(w["depth"]), 0.3, 12.0))
+	_wave_dir = wdir
+	var tangent: Vector2 = w["peel"]
+	peel = Vector3(tangent.x, 0, tangent.y)
+	face = w["face"]
+	wave_speed = w["speed"]
 	face_push = g_face.dot(wdir)
-	var uw := oc.velocity_at(x, z)
+	var uw: Vector3 = w["velocity"]
 	uw.y = 0.0
 	var h := Vector3(sin(heading), 0, cos(heading))
 	var side := Vector3(cos(heading), 0, -sin(heading))
 	var vk := clampf(_vol() / 30.0, 0.7, 2.4)
 	match state:
 		PADDLE, SIT:
-			_paddle(delta, wish, jump, sprint, low, g_face, uw, h, side, wdir, depth, vk)
+			_paddle(delta, wish, jump, sprint, low, g_face, uw, h, side, vk)
 		STAND:
 			_stand(delta, turn, fwd_in, low, g_face, uw, h, side, wdir, w)
 		WIPEOUT:
 			_wipe(delta, uw)
 	# não entra em pedra nem sobe na areia correndo
 	var nxt := pos + vel * delta
-	var nd := oc.water_depth_at(nxt.x, nxt.z)
-	if nd < 0.12 and state != STAND:
+	var surface := oc.height_at(nxt.x, nxt.z)
+	var depth := surface - oc.bed_at(nxt.x, nxt.z)
+	if depth < 0.12 and state != STAND:
 		vel *= 0.2
 		nxt = pos + vel * delta
+		surface = oc.height_at(nxt.x, nxt.z)
+		depth = surface - oc.bed_at(nxt.x, nxt.z)
+	_wake_distance = _wake_distance + pos.distance_to(nxt) if state == STAND else 0.0
 	pos = nxt
-	depth = oc.water_depth_at(pos.x, pos.z)
+	pos.y = surface
+	if state == STAND and _wake_distance >= 1.25:
+		_wake_distance = 0.0
+		var aft := float(board.def.get("comp", 2.0)) * 0.4 if board else 0.8
+		oc.board_wake(pos - Vector3(sin(heading), 0, cos(heading)) * aft, vel, lean)
 	var leave := _f("sai_em_pe_m", 0.32) if state == STAND else _f("sai_m", 0.45)
 	if depth < leave and state != WIPEOUT:
 		if state == STAND:
@@ -119,7 +144,7 @@ func step(delta: float, wish: Vector3, turn: float, fwd_in: float, jump: bool, s
 
 # ------------------------------------------------------------------ deitado e sentado
 
-func _paddle(delta: float, wish: Vector3, jump: bool, sprint: bool, low: bool, g_face: Vector3, uw: Vector3, h: Vector3, side: Vector3, wdir: Vector3, depth: float, vk: float) -> void:
+func _paddle(delta: float, wish: Vector3, jump: bool, sprint: bool, low: bool, g_face: Vector3, uw: Vector3, h: Vector3, side: Vector3, vk: float) -> void:
 	var moving := wish.length() > 0.1
 	duck = low and state == PADDLE and breath > 0.05
 	if moving or duck or jump:
@@ -161,20 +186,34 @@ func _paddle(delta: float, wish: Vector3, jump: bool, sprint: bool, low: bool, g
 		acc += g_face * 0.25
 	vel += acc * delta
 	vel.y = 0.0
-	if jump and state == PADDLE:
-		_pop_up(wdir, h, vk)
+	if jump and state == PADDLE and not duck:
+		_pop_up()
 
 
-func _pop_up(wdir: Vector3, h: Vector3, vk: float) -> void:
-	## Levantar: precisa da face empurrando e de a prancha já correr com a onda.
-	var along := vel.dot(wdir)
+func takeoff_ready() -> bool:
+	## O aviso do HUD usa a mesma janela de drop da ação de levantar.
+	return _takeoff_error().is_empty()
+
+
+func _takeoff_error() -> String:
+	if done or duck or state != PADDLE or face_push < _f("levantar_ladeira", 0.5):
+		return "sem_onda"
+	var along := vel.dot(_wave_dir)
+	var vk := clampf(_vol() / 30.0, 0.7, 2.4)
 	# face em pé (íngreme) empurra mais: dá para levantar com menos velocidade, porque em pé a
 	# gravidade inteira da face acelera a prancha
 	var frac := lerpf(_f("levantar_vel_frac", 0.72), _f("levantar_vel_frac_ingreme", 0.42), smoothstep(0.5, 3.0, face_push))
 	var need := wave_speed * frac / clampf(0.9 + 0.1 * vk, 1.0, 1.15)
-	var slope_ok := face_push >= _f("levantar_ladeira", 0.5)
-	var aimed := h.dot(wdir) > 0.2
-	if slope_ok and along >= need and aimed:
+	if along < need:
+		return "atrasou"
+	if Vector3(sin(heading), 0, cos(heading)).dot(_wave_dir) <= 0.2:
+		return "de_lado"
+	return ""
+
+
+func _pop_up() -> void:
+	event = _takeoff_error()
+	if event.is_empty():
 		state = STAND
 		crouch = 0.6
 		_slow_t = 0.0
@@ -182,12 +221,6 @@ func _pop_up(wdir: Vector3, h: Vector3, vk: float) -> void:
 		event = "dropou"
 		return
 	vel *= 0.6
-	if not slope_ok:
-		event = "sem_onda"
-	elif along < need:
-		event = "atrasou"
-	else:
-		event = "de_lado"
 
 
 # ------------------------------------------------------------------ em pé
@@ -207,7 +240,10 @@ func _stand(delta: float, turn: float, fwd_in: float, low: bool, g_face: Vector3
 	var rel := vel - uw
 	var rf := rel.dot(h)
 	var rl := rel.dot(side)
-	var acc := g_face
+	# A borda converte a pressão da face em velocidade transversal
+	# se o jogador embica para o ombro aberto, sem virar por conta própria.
+	var trim := maxf(h.dot(peel), 0.0) * face
+	var acc := g_face + h * trim * minf(maxf(face_push, 0.0), 3.0) * _f("borda_parede", 0.72)
 	acc -= h * (_f("arrasto_em_pe", 0.06) * rf + _f("arrasto_quadrado_em_pe", 0.012) * rf * absf(rf))
 	acc -= side * _f("quilha", 5.5) * rl
 	if fwd_in > 0.1 and face_push > 0.2:
@@ -235,10 +271,10 @@ func _stand(delta: float, turn: float, fwd_in: float, low: bool, g_face: Vector3
 	var br := float(w["break"])
 	var steep := face_push
 	# tempo na parede (onda ainda em pé, não na espuma): é o que vale nota
-	if float(w["zone"]) < 0.6 and steep > 0.3:
+	if face > 0.12 and br < 0.65 and steep > 0.3:
 		_ride["wall"] = float(_ride["wall"]) + delta
 	var angle := rad_to_deg(acos(clampf(h.dot(wdir), -1.0, 1.0)))
-	in_tube = br > 0.5 and steep > 1.0 and angle > 50.0 and crouch > 0.75
+	in_tube = br > 0.5 and face > 0.3 and steep > 1.0 and angle > 50.0 and crouch > 0.75
 	if in_tube:
 		_ride["tube"] = float(_ride["tube"]) + delta
 	if absf(a_lat) > _f("cai_curva_g", 1.5) * G:
@@ -266,7 +302,8 @@ func _wipeout(why: String) -> void:
 	state = WIPEOUT
 	var hgt := 0.0
 	if Ocean.current:
-		hgt = float(Ocean.current.eval_wave(pos.x, pos.z)["e"]) * 2.0
+		hgt = float(Ocean.current.surf_sample(pos.x, pos.z)["e"]) * 2.0
+		Ocean.current.splash(pos, clampf(hgt * 0.65, 0.4, 1.6))
 	_wipe_t = _f("caldo_s", 1.2) + _f("caldo_por_m", 1.6) * hgt
 	vel *= 0.3
 	event = why
@@ -283,6 +320,7 @@ func _wipe(delta: float, uw: Vector3) -> void:
 
 
 func _end_ride(why: String) -> void:
+	in_tube = false
 	if _ride.is_empty():
 		return
 	var t := float(_ride["t"])
@@ -299,15 +337,29 @@ func ride_info() -> Dictionary:
 
 # ------------------------------------------------------------------ prancha e corpo
 
+func _board_normal(oc: Ocean, y: float) -> Vector3:
+	# Bico e rabeta leem a água de acordo com o comprimento da prancha.
+	# A borda lê a inclinação transversal. Uma crista curta sob o centro
+	# não lança a prancha como acontecia com uma única normal pontual.
+	var axis := Vector2(sin(heading), cos(heading))
+	var side := Vector2(axis.y, -axis.x)
+	var span := float(board.def.get("comp", 2.0)) * 0.40 if board else 0.80
+	var nose := oc.height_at(pos.x + axis.x * span, pos.z + axis.y * span)
+	var tail := oc.height_at(pos.x - axis.x * span, pos.z - axis.y * span)
+	var rail := oc.height_at(pos.x + side.x * 0.32, pos.z + side.y * 0.32)
+	var slope := axis * ((nose - tail) / (2.0 * span)) + side * ((rail - y) / 0.32)
+	return Vector3(-slope.x, 1.0, -slope.y).normalized()
+
+
 func _place(delta: float) -> void:
 	var oc := Ocean.current
 	if oc == null or board == null:
 		return
-	var y := oc.height_at(pos.x, pos.z)
-	var n := oc.normal_at(pos.x, pos.z)
-	pos.y = y
+	if delta == 0.0:
+		pos.y = oc.height_at(pos.x, pos.z)
+	var n := _board_normal(oc, pos.y)
 	var f := Vector3(sin(heading), 0, cos(heading))
-	var up := n.lerp(Vector3.UP, 0.25).normalized()
+	var up := n.lerp(Vector3.UP, 0.08).normalized()
 	var r := up.cross(f).normalized()
 	f = r.cross(up).normalized()
 	var b := Basis(r, up, f)

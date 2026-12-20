@@ -5,6 +5,14 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 
 Última atualização em 20/12/2026.
 
+## Fauna, vegetação, trânsito e surfe · PR #245
+
+- [x] Novas proporções de cabeça, tronco, patas e cauda por família de animais. Pelagem, penas, cascos e escamas têm acabamentos próprios. As articulações ganham movimento perto da câmera.
+- [x] O capim acompanha a encosta e dobra com o vento a partir da raiz. A distribuição evita construções, asfalto, passeios e água.
+- [x] A frota usa vidro com reflexo em ângulo, pintura sensível à chuva, faróis com lentes e rodas com menos geometria à distância.
+- [x] Moradores adultos seguem a curva com o olhar e mantêm o pé de apoio durante a passada. A aparência MakeHuman ganhou novos detalhes de cabelo, rosto, costura e calçado.
+- [x] No Pico do Canto e no Pico da Laje a onda quebra em sentidos diferentes. A prancha acompanha a inclinação da água no bico, na rabeta e na borda. O celular indica a prancha disponível mais próxima e o painel avisa quando levantar.
+
 ## Personagem, trabalho e iluminação · PR #245
 
 - [x] Criador com 80 ajustes, câmera de rosto e corpo, sorteio parcial, desfazer e refazer e quatro espaços de modelo. A ficha acompanha o jogador em Vida Livre e Maré Alta.
