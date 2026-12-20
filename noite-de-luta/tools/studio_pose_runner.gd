@@ -35,7 +35,7 @@ func sample(i: int, fem: bool) -> Fighter:
 func identity() -> void:
 	var previous := AppSettings.portrait_style
 	var sheets := []
-	for path: String in Pose.ATLAS:
+	for path: String in Pose.ATLAS + Pose.ALTERNATES:
 		sheets.append(load(path))
 		check(sheets.back() is Texture2D, "Textura do estúdio disponível")
 	for fem in [false, true]:
@@ -66,6 +66,10 @@ func identity() -> void:
 					var studio_body: bool = pose._body == null and pose._shader != null and pose._shader.get_shader_parameter(&"drawn") == false
 					check(pose._values.drawn == (style == "2d") and (drawn_body if style == "2d" else studio_body), "Rosto e tronco no estilo selecionado")
 					check(pose._body == null or pose._body.belt == (mode == Pose.BELT), "Cinturão no corpo desenhado")
+				if style == "realista":
+					var source := int(pose._values.sheet) + (Pose.ATLAS.size() if pose._values.alternate else 0)
+					check(pose._shader.get_shader_parameter(&"bodies") == sheets[source], "Base do corpo selecionada para a pose")
+					check(pose._shader.get_shader_parameter(&"divider_shift") == Pose.DIVIDER_SHIFT[source], "Limite entre os recortes")
 				seen[pose._values.sheet] = true
 				var body := [pose._values.sheet, pose._values.head, pose._values.shape, pose._values.build,
 					pose._values.gear, pose._values.anatomy, pose._values.guard_pose, pose._values.pigment]

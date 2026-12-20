@@ -1,5 +1,15 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 169 de 20/12/2026 — CagePulse MMA 3.51.0 (versionCode 198) — Corpos do estúdio Realista
+
+O pedido foi ampliar a variedade dos corpos mantendo o estilo das quatro pranchas anteriores. Entraram quatro pranchas transparentes novas em `assets/portrait/poses/`, cada uma com versões masculina e feminina, sem e com cinturão. Há uma guarda mais larga, uma base esguia de braços baixos, uma de braços cruzados com mais volume abdominal e outra de camisa de compressão. O shader separa as poses junto ao cotovelo e protege a camisa da aplicação de tatuagens no tronco.
+
+Em `studio_pose.gd`, a semente visual seleciona um dos 1.296 perfis de ombros, cintura, comprimento do tronco e braços, cada medida com seis níveis. As proporções são relativas ao porte já definido pelo atleta. A seleção da prancha considera o peso e só carrega a textura escolhida. O corpo realista de atletas existentes pode mudar ao atualizar. Preservados o desenho 2D, o arquivo de carreira, as fotos pessoais e a simulação.
+
+O gerador `tools/body_catalog_runner.gd` confere as medidas e exporta uma série de 1.296 WebP com índice CSV, com porte e pigmentação variáveis ou fixos. Instruções em `assets/portrait/poses/FONTES.md`. Os catálogos ficam fora do jogo.
+
+Verificação local com Godot 4.7.2 no Linux. 815 scripts sem erro. O teste do estúdio passou nas 1.228 verificações sem vídeo e nas 1.489 com OpenGL. O processo gráfico avisou sobre seis instâncias ObjectDB ao encerrar. Conferidas as galerias e a separação das poses na segunda base de braços cruzados. Sem teste em celular físico.
+
 ## Rodada 168 de 20/12/2026 — CagePulse MMA 3.50.0 (versionCode 197) — Corpo no mesmo estilo do rosto e virada de semana sem fechar
 
 Pedido do dono (19/12, 22:55): juntar a 3.49 na main (já feito no PR #247), otimizar, corrigir bugs e fechamentos, melhorar a experiência e mandar o APK; retratos com "o corpo 2D com a cabeça 2D e o realista com o corpo realista, simples, mas muito mais corpos, com máximo de realismo". Branch `claude/project-thread-t6odfj`, sobre a main 71a6f41.
