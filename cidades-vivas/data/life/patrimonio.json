@@ -1,0 +1,20 @@
+{
+  "_nota": "Valores em reais inteiros. Juros da reserva acumulam centavos até o próximo crédito. Imóveis de renda mantêm o contrato da família que já mora na unidade.",
+  "casa": {
+    "luz": 81, "agua": 46, "condominio": 260,
+    "prazo_dias": 10, "multa": 0.02, "juros_mora_mes": 0.01,
+    "estoque_inicial": 3, "validade_dias": 4, "compra": "compras_rapidas",
+    "receita": "marmita", "preparo_min": 15, "forno_luz": 1,
+    "agua_copo": 0.39, "copos_por_real": 40
+  },
+  "banco": {
+    "reserva_mes": 0.005, "aplicacao": 100, "credito": 900,
+    "juros_emprestimo_mes": 0.025, "parcelas": 6, "extrato": 24
+  },
+  "classificados": {
+    "leves": ["skate_longboard", "bicicleta_speed"],
+    "usado": 0.49, "revenda": 0.80, "preco_m2": 3570, "aluguel": 0.0042,
+    "iptu_ano": 0.005, "ipva_ano": 0.03, "manutencao_mes": 0.00045,
+    "mostruario": 4
+  }
+}

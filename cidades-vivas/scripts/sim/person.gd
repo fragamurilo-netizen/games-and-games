@@ -4,6 +4,9 @@ extends RefCounted
 ## onde trabalha ou estuda, como está (necessidades, humor, medo) e o que está fazendo agora.
 ## Só dados: o corpo na tela (NpcBody) só aparece quando ela está perto da câmera.
 
+const HairGrowth = preload("res://scripts/life/hair_growth.gd")
+const Wardrobe = preload("res://scripts/life/wardrobe.gd")
+
 enum { IDLE, WALK, ACT, AWAY, DEAD, FLEE, WAIT, RIDE }
 
 var id := 0
@@ -14,6 +17,7 @@ var sex := "m"
 var age := 30
 var looks: Dictionary = {}          # parâmetros do HumanBuilder (roupa do dia a dia)
 var work_looks: Dictionary = {}     # com uniforme (se o emprego tem)
+var outfit_stamp := 0
 var looks_rev := 0                  # sobe quando a aparência muda (roupa, corpo, idade): o corpo na tela é refeito
 var traits: Array = []
 var household := -1
@@ -89,7 +93,15 @@ func alive() -> bool:
 
 
 func current_looks() -> Dictionary:
-	return work_looks if in_uniform and not work_looks.is_empty() else looks
+	var ctx := Wardrobe.context(self)
+	outfit_stamp = Wardrobe.stamp(self, ctx)
+	var outfit := Wardrobe.outfit(self, ctx)
+	HairGrowth.resident(outfit, id, int(ctx.dia))
+	return outfit
+
+
+func outfit_changed() -> bool:
+	return outfit_stamp != Wardrobe.stamp(self, Wardrobe.context(self))
 
 
 func mood() -> float:

@@ -1,0 +1,36 @@
+{
+  "locais": {
+    "espelho_parede": "espelho", "guarda_roupa_espelho": "espelho",
+    "pia_banheiro": "pia", "gabinete_banheiro": "pia",
+    "cadeira_barbeiro": "salao", "cadeira_cabeleireiro": "salao", "lavatorio_cabelo": "salao"
+  },
+  "cortes": {
+    "raspado": ["Raspar", 0], "militar": ["Militar", 3], "curto": ["Curto", 15],
+    "cacheado_curto": ["Cachos curtos", 25], "topete": ["Topete", 48],
+    "black": ["Black power", 70], "medio": ["Médio", 95], "chanel": ["Chanel", 145],
+    "cacheado": ["Cacheado", 170], "coque": ["Coque", 220], "rabo": ["Rabo de cavalo", 260],
+    "trancas": ["Tranças", 275], "longo": ["Longo", 330]
+  },
+  "barbas": {
+    "nenhuma": ["Raspar", 0], "rala": ["Aparar bem rente", 0.68],
+    "cheia": ["Alinhar barba cheia", 3.4], "bigode": ["Bigode", 3.4], "cavanhaque": ["Cavanhaque", 3.4]
+  },
+  "minutos": {"barba": 6, "cabelo": 18, "lavar": 4},
+  "precos": {"barba": 15, "cabelo": 32},
+  "raio": 1100,
+  "suor_kcal": 0.00055,
+  "banho_min": 4,
+  "descanso": 0.04,
+  "intervalo_h": 4,
+  "convivio": {"conversa": 0.32, "apoio": 0.42, "cafe": 0.58, "role": 0.72, "namoro": 0.52, "casamento": 0.75},
+  "reacoes": {
+    "suor": ["Veio correndo pela orla? A ducha ali ia cair bem.", "Tá um calor danado, hein? Até dá saudade de um banho."],
+    "corte": ["Mudou o visual? Ficou a sua cara!", "Onde você fez esse corte? Tô precisando também."],
+    "retorno": ["Que bom te ver de novo! Conta as novidades.", "Saudade de jogar conversa fora com você."]
+  },
+  "memorias": {
+    "suor": "Chegou com a roupa cheirando a suor.",
+    "corte": "Veio mostrar o corte novo.",
+    "retorno": "Colocamos a conversa em dia."
+  }
+}

@@ -3,7 +3,30 @@
 Checklist vivo do GDD, por marco (cap. 8.2) e por sistema. **Atualizado a cada entrega**:
 quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda não completo.
 
-Última atualização em 19/12/2026.
+Última atualização em 20/12/2026.
+
+## Personagem, trabalho e iluminação · PR #245
+
+- [x] Criador com 80 ajustes, câmera de rosto e corpo, sorteio parcial, desfazer e refazer e quatro espaços de modelo. A ficha acompanha o jogador em Vida Livre e Maré Alta.
+- [x] Guarda-roupa com oito conjuntos e figurino contextual dos moradores. Os cortes de cabelo e a barba evoluem com o calendário. A manutenção do visual dos moradores ocorre por ciclos individuais.
+- [x] 175 academias no mapa. A alimentação, o sono e o exercício afetam o volume corporal, a força e o desempenho.
+- [~] Oito estilos de luta com golpes rápidos e fortes, defesa e animações por técnica. Falta o combate prolongado no chão.
+- [x] 15 campi distribuídos nas cinco cidades. Quatro formações têm aulas, provas, reposição, recuperação e diplomação presencial.
+- [~] Seis trabalhos com ponto, uniforme, tarefas, acertos, faltas e progressão. Ações de campo incluem extintor, primeiros socorros e apuração de notícias. As etapas de balcão usam decisões por menu. Cada cidade tem uma redação.
+- [~] Casamento, adoção, gestação, consultas, escola, convívio, pensão e luto. Limite de dois filhos. Crianças pequenas recebem cuidados em casa e circulam como moradores a partir dos seis anos.
+- [~] Chamados ao 190, 192 e 193 com deslocamento das equipes e protocolos salvos. A internação e a alta são simuladas fora de cena.
+- [x] Novos peitoris, vitrines, fachadas e vãos por uso e região. O céu, os postes e as luzes de estabelecimentos respondem ao horário, à cobertura de nuvens e à chuva. As janelas distantes seguem horários aproximados por tipo de imóvel.
+- [x] A água reage ao vento e ao escoamento da chuva. A espuma se distribui na margem e acompanha a esteira de barcos em curvas e em marcha a ré.
+
+## Campanha e vida em Costa Verde · PR #245
+
+- [x] Materiais regionais nos 104 bairros. Dez padrões de passeio, cores herdadas das fachadas, umidade, poeira, maresia e fuligem. As duas vilas de palafitas conservam as vias de terra.
+- [x] A câmera externa preserva as paredes. A silhueta marca o jogador encoberto. A câmera interna revela a unidade ocupada e o mapa de rua mostra a cobertura dos vizinhos.
+- [x] Mapa e minimapa mostram o percurso pelo grafo de vias, mão única, travessias, instruções e recálculo. As duas balsas aceitam o jogador a pé ou dirigindo. A espera e a travessia avançam o relógio.
+- [x] As dunas têm relevo, colisão, vegetação, duas superfícies de areia e pegadas temporárias. A umidade, o vento e o temporal afetam o estado da água, as poças e a frenagem.
+- [~] Moradores usam acessos, esquinas e faixas e reagem aos carros. A densidade varia por hora. As amostras de teste cobrem as cinco cidades. Ainda faltam trajetos em lotes sem passagem lateral.
+- [~] As 57 missões de Maré Alta têm 59 cenas, 305 falas, 22 decisões e seis finais. Ações específicas do roteiro como perseguir e infiltrar-se ainda exigem mecânicas próprias.
+- [~] A nova economia conecta Banco Sol, Classificados, Achar, cozinha, aluguel, calendário e ingressos. Bico paga por entregas e Rango envia um entregador da região. As profissões do capítulo 25 continuam incompletas.
 
 ## Revisão de Costa Verde em 19/12
 
@@ -25,8 +48,8 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 | 4 · Porto Aurora e o mapa | em andamento: Costa Verde assada, ruas, trânsito, praia, serviços |
 | 5 · Violência | em andamento: armas, ferimentos, socorro no mapa gerado |
 | 6 a 11 | não começados como marco (há peças: surf, skate, bicicleta, cavalos, campo) |
-| 12 · Maré Alta | 57 missões jogáveis em cadeia (ir, falar, escolher); faltam as cenas filmadas de cada uma |
-| 13 e 14 | em andamento: HUD, clima, céu; falta áudio geral, salvar e acessibilidade |
+| 12 · Maré Alta | 57 missões com cenas de diálogo e escolhas. Faltam sequências de ação específicas de cada missão |
+| 13 e 14 | HUD, opções, salvamento e acessibilidade em andamento. Falta áudio completo e avaliação em GPU física |
 
 O GDD (caps. 1 a 49 e os dossiês) continua a referência de design. O que está marcado
 `[x]` abaixo existe no código. O que está `[ ]` ainda é desenho: não foi cortado, só
@@ -51,8 +74,8 @@ estava pela metade (ver o `HANDOFF.md`).
 
 **Interiores**
 - [x] Interior continua visível ao sentar, deitar ou usar um móvel (#161)
-- [ ] Interiores só aparecem ao abrir a porta (cap. 1.7)
-- [~] Raio-x só dentro do prédio do jogador (a câmera aberta não recorta a casa; a isométrica ainda corta)
+- [x] A câmera revela o interior após o jogador atravessar a soleira. Binóculo ou câmera do lado de fora preservam a cobertura (#245)
+- [x] Na isométrica, abre o andar e a unidade do jogador. A silhueta localiza o jogador atrás dos prédios. Vizinhos continuam ocultos (#245)
 - [x] Gerador de interiores únicos coerentes com a fachada (cap. 14.7)
 
 **Mundo e streaming**
@@ -68,7 +91,7 @@ estava pela metade (ver o `HANDOFF.md`).
 **Desenho e animação** (cap. 7)
 - [x] Nível de detalhe da animação dos bonecos: rosto e dedos só perto da câmera, longe pula quadros, fora da tela a cada 8 (#233)
 - [x] Veículos com as peças opacas num material só (~57 → ~12 chamadas de desenho por veículo); farol, freio e sujeira por instância (#233)
-- [ ] Molde de veículo pronto antes de aparecer (o primeiro de cada modelo ainda leva 65–140 ms)
+- [~] Moldes do tráfego preparados durante o carregamento. A pintura varia por instância. Combinações inéditas com peças extras ainda podem gerar moldes na partida (#245)
 
 **Física e colisão** (cap. 1.6 e 7.2)
 - [x] Jolt como motor de física, com massa e tipo físico por objeto (#161)
@@ -101,7 +124,7 @@ estava pela metade (ver o `HANDOFF.md`).
 - [x] Salva-vidas resgatando (jogador e moradores; reanimação na areia), bandeira por condição e no retorno, condição do mar ligada ao clima sem salto nas ondas
 - [x] Moradores no mar: entram andando, ficam no raso, fogem da onda grande, o retorno leva, quem sabe nada de lado, saem com bandeira vermelha
 - [x] Molhado: roupa escurece até onde a água chegou e seca (sol mais rápido, chuva não), pistola falha, celular estraga; fôlego na HUD
-- [~] Clima básico (`Weather`): sol, nublado, chuva, temporal, ressaca; chuva molha o chão (`cv_wet`). Falta o visual da chuva e do céu nublado
+- [x] Sol, nuvens, chuva orientada pelo vento, temporal, ressaca, poças e trovoadas em Weather e WeatherFx (#245)
 - [~] Rios com correnteza, lagos e piscinas (WaterBody, falta ligar no mapa novo); mergulho; chuva na água e céu fechado; falta surf
 
 **Salvar**
@@ -117,15 +140,15 @@ estava pela metade (ver o `HANDOFF.md`).
 - [x] Ragdoll básico: soco forte, atropelamento, tiro e arremesso derrubam o corpo (#161)
 - [~] Ragdoll ativo (corpo que tenta se equilibrar e levanta animado): levanta de costas e de bruços; ainda não se equilibra no ar
 - [~] Rosto e emoções: piscar, olhar, boca ao falar; o sorriso segue alegria, raiva, tristeza e medo
-- [ ] Criador de personagem
-- [ ] Corpo que muda (cap. 27)
+- [~] Criador com prévia 3D, duas bases corporais, altura, peso, musculatura, idade, traços, cabelo e vestuário. Faltam assimetrias, voz e outras camadas do cap. 3 (#245)
+- [~] Saúde calcula consumo, gasto, hidratação, sono e variação do peso. A malha reflete gordura e musculatura, com oito regiões treináveis. Os valores são parâmetros de jogo (cap. 27, #245)
 - [ ] Primeira pessoa
 
 ## Marco 3 · Vida funda
 - [ ] Decisão em quatro camadas e planejador do dia
 - [x] Memória e fofoca: base no `LifeSystem` (memória com peso, notícia de boca em boca, fama do jogador). Falta: segredos, mentira, memória de anos
-- [ ] Relações, família e gerações
-- [ ] Economia doméstica e trabalhos de verdade (cap. 25)
+- [~] Relações, família, escola e cuidado dos filhos. A simulação de múltiplas gerações segue em aberto (#245)
+- [~] Economia doméstica, crédito, entregas e seis ocupações presenciais. Faltam as demais profissões e atividades específicas do capítulo 25 (#245)
 - [ ] Acontecimentos naturais com diretor (cap. 19)
 - [ ] Mente a fundo: crenças, conversa, segredos (cap. 43). Feito: jeito em seis eixos, emoções com meia-vida, percepção (ouvir e ver), reação por jeito e idade, conversa de rua, acontecimentos do dia, agenda pelo jeito
 - [ ] Amor e traição entre adultos (cap. 42)
@@ -135,13 +158,13 @@ estava pela metade (ver o `HANDOFF.md`).
 ## Marco 4 · Porto Aurora completa
 - [ ] Gerador de território, 6 zonas e 22 bairros
 - [ ] Serviços do dia a dia por bairro
-- [ ] Casa do protagonista (cap. 24)
+- [~] Casa do protagonista com chaves e cozinha funcional. A planta completa do 1104 continua em aberto (cap. 24, #245)
 - [x] Celular (cap. 31): Aurora OS com os 21 aplicativos, tecla J. Saldo, missão, GPS, mensagens e notas vêm da partida.
-- [ ] Comprar e possuir (cap. 29)
+- [~] Classificados permite comprar e vender veículos e imóveis (cap. 29, #245)
 - [~] Trânsito realista (cap. 10 e 17): faixas, semáforos, preferencial, perfis, rota, contorno, buzina, corredor, hora, estacionados e socorro (viatura e ambulância). Viatura e ambulância não travam mais no caminho: vaga longe da esquina mesmo quando a rua começa colada na avenida, gente a pé na frente sai para o lado e o prazo do chamado corre no tempo do jogo (#228). Falta: viagem do morador no próprio carro, ônibus no mapa gerado, guincho
 - [ ] Ônibus com itinerário e rodoviária (cap. 46)
-- [ ] Casas que fazem sentido (cap. 45)
-- [ ] Praia viva no nível da régua visual (cap. 21.10)
+- [~] Térreos com laje, rampas e escadas para desníveis. Portas, mobiliário e uso por horário verificados por amostra (cap. 45, #245)
+- [~] Praia com relevo, marcas na areia, vegetação e mar regional. Faltam microeventos completos (cap. 21.10, #245)
 
 **Ruas e calçadas** (cap. 17, 23 e 34)
 - [x] Asfalto com agregado, trilha de pneu, óleo na vaga, remendo, vala de obra, trinca selada, sarjeta de concreto e poça na chuva; tinta das faixas gasta pela idade da rua
@@ -190,7 +213,7 @@ estava pela metade (ver o `HANDOFF.md`).
 
 ## Marco 8 · Atividades e esporte
 - [x] Os minijogos do cap. 15: catálogo jogável com habilidade, aposta e prêmio. Surf, skate, bicicleta, pesca e cavalo seguem no mundo; o resto treina pela mesma conta de acerto.
-- [ ] Clubes, futebol jogável e assistido (cap. 28 e 40)
+- [~] Campeonato com calendário, resultados, classificação e ingressos. Falta futebol jogável e assistido em 3D (cap. 28 e 40, #245)
 - [ ] Eventos com público
 
 ## Marco 9 · Primeira estrada e a serra
@@ -209,17 +232,18 @@ estava pela metade (ver o `HANDOFF.md`).
 ## Marco 12 · História "Maré Alta"
 - [x] Elenco e catálogo da campanha enviados pela Marcia no GDD (`historia/`) (#161)
 - [x] Unificar caps. 11 e 30 com o material ampliado (#176)
-- [x] Retrato e caixa de fala nas conversas (cap. 20.2, estilo em ESTILO.md) (#176); faltam as artes dos retratos
-- [x] 57 missões, escolhas e o gancho dos finais (cap. 30): catálogo, ordem, ir ao lugar, falar, escolha, prêmio e GPS. As cenas únicas de cada missão (perseguição, caverna, invasão) ainda usam o resumo no lugar da encenação filmada.
-- [ ] Modos Vida Livre, Assumir morador, Dinastia e Observador
+- [x] Caixa de fala e retratos com expressões do elenco (cap. 20.2, #176 e #245)
+- [x] 57 missões encadeadas com diálogo dirigido, decisões persistentes e seis desfechos (cap. 30, #245)
+- [x] Vida Livre sem missões obrigatórias (#245)
+- [ ] Modos Assumir morador, Dinastia e Observador
 
 ## Marco 13 · Cultura e mundo
 - [ ] Sotaques e falas, fé, futebol estadual, carnaval
-- [ ] Calendário completo, rádios e TV, moda, saúde
+- [~] Calendário, compromissos, ingressos e saúde. Faltam rádio e TV completos e evolução da moda (#245)
 - [ ] Natureza, desastres e microdetalhes
 
 ## Marco 14 · Acabamento
-- [ ] Interface no padrão do cap. 13.7
-- [ ] Opções, acessibilidade e legendas
+- [~] Menu principal, pausa, HUD, celular, mapa, diálogos, táxi e roda de armas revisados (cap. 13.7, #245)
+- [~] Opções de leitura, movimento, volume, vídeo, câmera e mira na abertura e na pausa (#245)
 - [ ] DualSense completo: gatilhos, háptica, barra de luz, alto-falante
 - [ ] Áudio completo e otimização final

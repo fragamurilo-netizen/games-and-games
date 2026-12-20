@@ -28,6 +28,7 @@ class Car:
 	var wait_t := 0.0            # parado de propósito (ponto de ônibus, passageiro)
 	var line: Dictionary = {}
 	var next_stop := 0
+	var service_stop := {}        # ponto da ocorrência no grafo da área inicial
 	var taxi_job := {}           # {state: "indo_buscar"/"levando", target_edge, target_s}
 	var blocked := 0.0
 	var obstacle_d := 1e9
@@ -368,6 +369,13 @@ func _next_edge(c: Car) -> int:
 	return opts[0]
 
 
+static func stop_duration(boarding: int, leaving: int, rain: float) -> float:
+	## A porta de saída funciona ao mesmo tempo que a de entrada.
+	## Na chuva demora um pouco mais para subir e guardar o guarda-chuva.
+	var flow := maxf(1.35 * boarding, 0.95 * leaving)
+	return minf(5.0 + flow * (1.0 + 0.25 * rain), 22.0)
+
+
 func _drive(c: Car, delta: float) -> void:
 	if not is_instance_valid(c.v) or c.v.mode != Vehicle.AI:
 		c.gone = true
@@ -462,20 +470,32 @@ func _drive(c: Car, delta: float) -> void:
 					lead_v = 0.0
 					c.reason = "ponto"
 				if d_stop < 1.0 and c.spd < 0.6:
-					c.wait_t = rng.randf_range(7.0, 11.0)
 					c.next_stop += 1
-					bus_at_stop.emit(c.v, st)
-	# 6) táxi chamado: para no ponto combinado
-	if c.taxi_job.has("edge") and int(c.taxi_job["edge"]) == c.edge:
-		var d_t := float(c.taxi_job["s"]) - c.s
+					# Somente esta visita recebe os totais, sem mudar o ponto da linha.
+					var visit := st.duplicate()
+					bus_at_stop.emit(c.v, visit)
+					var rain := Weather.current.rain if Weather.current else 0.0
+					c.wait_t = stop_duration(visit.get("embarques", 0), visit.get("desembarques", 0), rain)
+					c.spd = 0.0
+					c.v.set_brake(true)
+					_place(c)
+					return
+	# 6) Táxis e veículos de emergência param no destino combinado.
+	var stop := c.service_stop if not c.service_stop.is_empty() else c.taxi_job
+	if stop.has("edge") and int(stop["edge"]) == c.edge:
+		var d_t := float(stop["s"]) - c.s
 		if d_t + 2.0 < gap:
 			gap = maxf(d_t + 2.0, 0.0)
 			lead_v = 0.0
-			c.reason = "passageiro"
+			c.reason = "passageiro" if c.service_stop.is_empty() else "ocorrencia"
 		if d_t < 1.0 and c.spd < 0.5:
-			c.taxi_job.erase("edge")
-			c.wait_t = 0.5
-			taxi_arrived.emit(c.v)
+			if not c.service_stop.is_empty():
+				c.service_stop["chegou"] = true
+				c.wait_t = 600.0
+			else:
+				c.taxi_job.erase("edge")
+				c.wait_t = 0.5
+				taxi_arrived.emit(c.v)
 	# 7) obstáculo físico (pedestre, jogador, carro do jogador) — só perto da câmera
 	c.obstacle_t -= delta
 	if c.obstacle_t <= 0.0:
@@ -490,9 +510,12 @@ func _drive(c: Car, delta: float) -> void:
 	if e.kind == 1:
 		v0 = minf(v0, e.speed)
 	var a_max := 1.6 if not c.v.is_bus else 1.0
-	var b_comf := 2.6
+	var wet := Weather.current.rain if Weather.current else 0.0
+	v0 *= 1.0 - 0.2 * wet
+	# Ônibus carrega gente em pé, por isso antecipa mais as paradas.
+	var b_comf := (1.9 if c.v.is_bus else 2.6) * (1.0 - 0.2 * wet)
 	var s0 := 2.2
-	var T := 1.25
+	var T := (1.5 if c.v.is_bus else 1.25) * (1.0 + 0.35 * wet)
 	var acc_free := 1.0 - pow(c.spd / maxf(v0, 0.1), 4.0)
 	var acc_int := 0.0
 	if gap < INF:

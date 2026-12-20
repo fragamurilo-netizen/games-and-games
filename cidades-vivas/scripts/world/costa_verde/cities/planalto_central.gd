@@ -7,6 +7,11 @@ extends RefCounted
 static var config: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/cidades/planalto_central.json"))
 
 
+static func trim_palette(district: String, _key: int) -> Dictionary:
+	var row: Dictionary = config.bairros.get(district, {})
+	return {} if row.is_empty() else {"modelo": "brise", "cor": row.esmalte, "filete": row.concreto, "recuo": row.motivo == "lago"}
+
+
 static func exterior(g: GeoBuf, b: Dictionary, xf: Transform3D, height: float, district: Dictionary, key: int) -> void:
 	var district_data: Dictionary = config.bairros.get(district.get("nome", ""), {})
 	if district_data.is_empty():

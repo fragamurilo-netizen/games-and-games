@@ -7,6 +7,10 @@ extends CharacterBody3D
 const LAYER_ACTOR := 2
 const Bn = preload("res://scripts/actors/body/bones.gd")
 
+const Fighter = preload("res://scripts/combat/fighter.gd")
+var _duelist: Fighter
+var _reply_time := 0.0
+var _exchange_count := 0
 var person: Person
 var sim: SimWorld
 var body: Node3D
@@ -26,6 +30,7 @@ var _getup_t := 0.0                  # levantando (segura a pessoa no lugar até
 var _getup_pos := Vector3.ZERO
 const MAX_RAGDOLLS := 14
 static var _active_ragdolls := 0
+static var _outfit_frame := -20
 ## Nível de detalhe da animação: a câmera é lida uma vez por quadro (por quem rodar primeiro) e
 ## cada corpo escolhe o seu nível pelo tamanho na tela e pela distância do foco (ver HumanAnimator.lod).
 static var _lod_frame := -1
@@ -45,6 +50,7 @@ var _job: HumanBuilder.BuildJob      # corpo novo sendo montado em segundo plano
 ## é montado na hora (ferramentas e testes).
 func setup(p: Person, s: SimWorld, built: Dictionary = {}, uniform: Variant = null) -> void:
 	person = p
+	_looks_rev = p.looks_rev
 	sim = s
 	name = "npc_%d" % p.id
 	collision_layer = LAYER_ACTOR
@@ -136,9 +142,16 @@ func _process(delta: float) -> void:
 		# acabou de descer do veículo: volta a ficar em pé, com colisão
 		_cap.disabled = false
 		global_transform.basis = Basis(Vector3.UP, p.yaw)
-	if p.in_uniform != _uniform or p.looks_rev != _looks_rev:
+	if not _job and (p.in_uniform != _uniform or p.looks_rev != _looks_rev):
 		_looks_rev = p.looks_rev
 		refresh_looks()
+	elif not _job and (hidden_by_cut or anim.lod == 4) and p.alive():
+		# Mudança de clima ou rotina só troca roupa fora da vista. Distribui o trabalho
+		# para que uma chuva repentina não ocupe a fila de montagem de todos os corpos.
+		var frame := Engine.get_process_frames()
+		if frame - _outfit_frame >= 12 and (frame + p.id) % 91 == 0 and p.outfit_changed():
+			_outfit_frame = frame
+			refresh_looks()
 	if _getup_t > 0.0 or _should_get_up():
 		_getup_tick(delta)
 		return
@@ -153,7 +166,7 @@ func _process(delta: float) -> void:
 	var pose := p.pose
 	match p.state:
 		Person.WALK:
-			pose = "andar" if p.pace > 0.08 else "em_pe"   # esperando alguém passar
+			pose = ("correr" if p.running else "andar") if p.pace > 0.08 and not p.halt else "em_pe"   # esperando alguém passar
 		Person.FLEE:
 			pose = "correr"
 		Person.DEAD:
@@ -164,6 +177,14 @@ func _process(delta: float) -> void:
 			pose = "em_pe"
 	if p.fear > 0.6 and p.state == Person.ACT:
 		pose = "encolhido"
+	var rival: Player
+	if _duelist and p.state == Person.ACT and p.goal.get("act", "") == "duelo":
+		rival = get_tree().get_first_node_in_group("jogador") as Player
+		anim.lod = 0
+		pose = _duel_step(delta, rival)
+	elif _duelist and _duelist.active > 0.0:
+		_duelist.cancel()
+		_duelist.pose(anim)
 	if p.state == Person.ACT and p.goal.get("act", "") == "revidar":
 		_fight_tick(delta)
 		pose = "em_pe"
@@ -182,6 +203,11 @@ func _process(delta: float) -> void:
 	anim.set_pose(pose, 0.3)
 	_face(p, pose, delta)
 	anim.dodge = lerpf(anim.dodge, person.dodge, clampf(delta * 9.0, 0.0, 1.0))
+	if p.has_meta("gesto_rua"):
+		var gesture := String(p.get_meta("gesto_rua"))
+		p.remove_meta("gesto_rua")
+		if p.state == Person.WALK and pose in ["em_pe", "andar", "correr"] and anim.hold == "" and (anim.action == "" or anim.action == "olhar_faixa"):
+			anim.play_action(gesture, float(p.get_meta("lado_rua", 1.0)))
 	if person.bump != _bump:
 		# encontrão: quem levou a pancada de alguém correndo cambaleia; o resto recua o ombro
 		_bump = person.bump
@@ -195,6 +221,8 @@ func _process(delta: float) -> void:
 		anim.seat_h = p.seat
 		anim.lie_h = p.seat
 	anim.update(delta)
+	if rival:
+		_duel_contact(rival)
 
 
 static func _lod_view(vp: Viewport) -> void:
@@ -541,6 +569,131 @@ func arm_with(weapon_id: String) -> void:
 
 var _gun: Weapon
 var _gun_rng := RandomNumberGenerator.new()
+
+
+## Só quem participa de uma briga recebe um lutador. O restante da multidão
+## continua usando a simulação de rotina e a animação por distância.
+func can_fight(pl: Player) -> bool:
+	return not hidden_by_cut and not is_queued_for_deletion() and person.alive() \
+		and _getup_t <= 0.0 and not (ragdoll and ragdoll.active) and person.ride.is_empty() \
+		and person.state != Person.AWAY and person.health > 1.0 \
+		and person.goal.get("act", "") not in ["nocaute", "ferido_grave", "caido_chao"] \
+		and ActionGate.allows("soco", pl, person)
+
+
+func exchange(pl: Player, region: String) -> void:
+	if not can_fight(pl):
+		return
+	if not _duelist:
+		_duelist = Fighter.new()
+		_duelist.set_profile(person)
+	var dir := (global_position - pl.global_position).normalized()
+	var result := pl.fighter.resolve(_duelist, region, global_basis.z.dot(-dir) > 0.24)
+	if result.dano <= 0.0:
+		_reply_time = 0.04
+		return
+	var dmg := minf(result.dano, person.health - 1.0)
+	if sim.hurt(person, dmg, pl.global_position, true, "soco") <= 0.0:
+		return
+	var down := person.health <= 1.0
+	if down and person.goal.get("act", "") != "nocaute":
+		sim.knock_out(person)
+	if down or result.queda:
+		_duelist.cancel()
+		_duelist.pose(anim)
+		knock_down((dir + Vector3.UP * 0.19) * 39.0)
+		return
+	if not result.defendido:
+		_duelist.displace(pl.fighter.move, global_position - pl.global_position, pl.fighter.weight)
+		anim.play_action(_duelist.reaction(region), 1.0, 0.22)
+	# A agressão já passou por testemunhas, memória, medo e fuga em SimWorld.
+	# Só quem decide se defender interrompe essa fuga para enfrentar o jogador.
+	if not _duelist.will_reply(person):
+		_duelist.cancel()
+		_duelist.pose(anim)
+		return
+	sim.fight_back(person, pl.global_position)
+	person.goal.act = "duelo"
+	person.label = "Em guarda · " + _duelist.style_name()
+	person.act_until = Clock.minutes + 6.0
+	_reply_time = 0.28 + (person.id % 13) * 0.024
+	if held:
+		arm_with("")
+
+
+func _duel_step(delta: float, pl: Player) -> String:
+	if pl == null or hidden_by_cut or pl.mode != Player.FOOT or pl._thrown_t > 0.0 \
+			or pl.swim.state >= Swimmer.SWIM or not ActionGate.allows("soco", person, pl):
+		_leave_duel()
+		return "em_pe"
+	var to := pl.global_position - global_position
+	if to.length_squared() > 3.7 * 3.7 or absf(to.y) > 0.67:
+		_leave_duel()
+		return "em_pe"
+	to.y = 0.0
+	var dist := to.length()
+	if dist > 0.05:
+		person.yaw = atan2(to.x, to.z)
+	var front := global_basis.z.dot(to.normalized()) > 0.72
+	_reply_time -= delta
+	var guard := ""
+	var correction := _duelist.take_step(delta)
+	if correction != Vector3.ZERO:
+		_duel_move(correction)
+	elif front and _duelist.move == "" and _duelist.stagger <= 0.0:
+		var danger := pl.fighter.move != "" and pl.fighter.elapsed < pl.fighter.length * 0.55
+		if dist > 0.82:
+			_duel_move(to.normalized() * minf(delta * 1.25, dist - 0.77))
+		elif _reply_time <= 0.0 and _duelist.stamina > 0.23 and not danger:
+			_exchange_count += 1
+			_duelist.request((_exchange_count + person.id) % 3 == 0)
+			_reply_time = _duelist.length + 0.27 + (person.id % 5) * 0.09
+		elif danger and pl.fighter.elapsed > 0.10 + (person.id % 4) * 0.03:
+			guard = "baixa" if (person.id + _exchange_count) % 3 == 0 else "alta"
+	_duelist.tick(delta, guard)
+	_duelist.active = 1.0
+	_duelist.pose(anim)
+	return "andar" if person.pos.distance_squared_to(global_position) > 0.00001 else "em_pe"
+
+
+## Só o passo curto da disputa. Confere chão, paredes e presença de outro
+## morador antes de avançar ou receber um empurrão.
+func _duel_move(step: Vector3) -> void:
+	var space := get_world_3d().direct_space_state
+	var pos := global_position + step
+	var floor_ray := PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 0.28, pos - Vector3.UP * 0.35, 1)
+	var floor_hit := space.intersect_ray(floor_ray)
+	if floor_hit.is_empty() or floor_hit.normal.y < 0.72:
+		return
+	var mask := 1 | 2 | 4 | 8 | 32 | PhysProp.LAYER_PROP
+	var wall_ray := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP, pos + Vector3.UP + step.normalized() * 0.28, mask)
+	wall_ray.exclude = [get_rid()]
+	if space.intersect_ray(wall_ray).is_empty():
+		person.pos = Vector3(pos.x, floor_hit.position.y, pos.z)
+
+
+func _leave_duel() -> void:
+	_duelist.cancel()
+	_duelist.pose(anim)
+	person.state = Person.IDLE
+	person.pose = "em_pe"
+	person.goal = {}
+
+
+func _duel_contact(pl: Player) -> void:
+	if not pl or _duelist.move == "" or _duelist.struck or pl._thrown_t > 0.0:
+		return
+	var impact := _duelist.sweep(self, [pl])
+	if impact.is_empty():
+		return
+	var front := pl.global_basis.z.dot((global_position - pl.global_position).normalized()) > 0.24
+	var result := _duelist.resolve(pl.fighter, impact.regiao, front)
+	if result.dano > 0.0:
+		if not result.defendido:
+			pl.fighter.displace(_duelist.move, pl.global_position - global_position, _duelist.weight)
+		pl.receive_blow(result.dano, global_position, result.queda, impact.regiao)
+	else:
+		anim.play_action("cambalear", 1.0, 0.26)
 
 
 ## Revidando: saca a arma do morador, vira para o jogador e atira (a mesma balística de todos).

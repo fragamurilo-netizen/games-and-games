@@ -68,6 +68,9 @@ var _pred_cells: Dictionary = {}  # Vector2i -> ids da célula sem os prédios t
 var _no_road: Dictionary = {}     # id da via -> true: pedaço solto que sai do mapa
 var districts: Array = []
 var road_names: Array = []
+const DUNE_SIDE := 51  # 250 m em passos de 5 m, com a borda do vizinho
+var _sand := PackedByteArray()
+var dune_tiles: Dictionary = {}
 var _beach_idx: Dictionary = {}      # Vector2i da célula -> Array de pontos de praia (beira d'água)
 var beaches: Array = []               # [{nome, urbana}] na ordem do mundo.json
 var wilds: Wilds                     # lagoas, cabanas, acampamentos, cavernas, povoados, trilhas (campo.json)
@@ -110,6 +113,7 @@ func load_all() -> bool:
 	_index_profiles()
 	_index_areas()
 	_index_beaches()
+	_load_dunes()
 	wilds = Wilds.new()
 	wilds.setup(self)
 	_mtn_cfg = wilds.mtn
@@ -264,8 +268,8 @@ func _px(i: int, j: int) -> int:
 func raster_height(x: float, z: float) -> float:
 	var fx := (x - x0) / res
 	var fz := (z - z0) / res
-	var i := int(floor(fx))
-	var j := int(floor(fz))
+	var i := floori(fx)
+	var j := floori(fz)
 	var tx := fx - i
 	var tz := fz - j
 	var a := _hpx(i, j)
@@ -280,14 +284,17 @@ func _hpx(i: int, j: int) -> float:
 	return float((relevo[p] << 8) | relevo[p + 1]) / 65535.0 * (h_max - h_min) + h_min
 
 
+func biome_flags_at(x: float, z: float) -> int:
+	var p := _px(roundi((x - x0) / res), roundi((z - z0) / res))
+	return relevo[p + 2]
+
+
 func biome_at(x: float, z: float) -> int:
-	var p := _px(int(round((x - x0) / res)), int(round((z - z0) / res)))
-	return relevo[p + 2] & 31
+	return biome_flags_at(x, z) & 31
 
 
 func flags_at(x: float, z: float) -> int:
-	var p := _px(int(round((x - x0) / res)), int(round((z - z0) / res)))
-	return relevo[p + 2] & 0xE0
+	return biome_flags_at(x, z) & 0xE0
 
 
 func district_at(x: float, z: float) -> int:
@@ -299,8 +306,8 @@ func micro_amp(x: float, z: float) -> float:
 	## Amplitude do ruído fino, interpolada entre os 4 pixels (sem degrau na troca de bioma).
 	var fx := (x - x0) / res
 	var fz := (z - z0) / res
-	var i := int(floor(fx))
-	var j := int(floor(fz))
+	var i := floori(fx)
+	var j := floori(fz)
 	var tx := fx - i
 	var tz := fz - j
 	var a := _amp_px(i, j)
@@ -327,8 +334,8 @@ func mountain_detail(x: float, z: float, rh: float) -> float:
 		return 0.0
 	var fx := (x - x0) / res
 	var fz := (z - z0) / res
-	var i := int(floor(fx))
-	var j := int(floor(fz))
+	var i := floori(fx)
+	var j := floori(fz)
 	var tx := fx - i
 	var tz := fz - j
 	var m := lerpf(lerpf(_mtn_px(i, j), _mtn_px(i + 1, j), tx), lerpf(_mtn_px(i, j + 1), _mtn_px(i + 1, j + 1), tx), tz)
@@ -371,24 +378,69 @@ static func _h2(x: float, z: float) -> float:
 	return s - floorf(s)
 
 
+func _load_dunes() -> void:
+	dune_tiles.clear()
+	# Mapas de desenvolvimento anteriores à geração das dunas continuam válidos.
+	if not FileAccess.file_exists(DIR + "dunas.dat"):
+		return
+	_sand = FileAccess.get_file_as_bytes(DIR + "dunas.dat")
+	var stride := 4 + DUNE_SIDE * DUNE_SIDE * 2
+	if _sand.size() < 12 or _sand.slice(0, 4).get_string_from_ascii() != "DUN1" or _sand.decode_u32(4) != DUNE_SIDE or _sand.size() != 12 + stride * _sand.decode_u32(8):
+		push_error("Grade de dunas inválida. Rode tools/world/dunas.py.")
+		return
+	for offset in range(12, _sand.size(), stride):
+		var key := Vector2i(_sand.decode_s16(offset), _sand.decode_s16(offset + 2))
+		dune_tiles[key] = offset + 4
+
+
+func sand_height(x: float, z: float) -> float:
+	var cell := Vector2i(floori(x / CELL), floori(z / CELL))
+	var base: int = dune_tiles.get(cell, -1)
+	if base < 0:
+		return 0.0
+	var fx := (x - cell.x * CELL) / 5.0
+	var fz := (z - cell.y * CELL) / 5.0
+	var i := mini(floori(fx), DUNE_SIDE - 2)
+	var j := mini(floori(fz), DUNE_SIDE - 2)
+	var at := base + 2 * (j * DUNE_SIDE + i)
+	var a := _sand.decode_u16(at)
+	if fx == i and fz == j:
+		return a * 0.01
+	# Mesma diagonal dos triângulos enviados à física em WorldCell._terrain.
+	var b := _sand.decode_u16(at + 2)
+	var c := _sand.decode_u16(at + 2 * DUNE_SIDE)
+	var u := fx - i
+	var v := fz - j
+	if u + v <= 1.0:
+		return (a + (b - a) * u + (c - a) * v) * 0.01
+	var d := _sand.decode_u16(at + 2 * DUNE_SIDE + 2)
+	return (d + (c - d) * (1.0 - u) + (b - d) * (1.0 - v)) * 0.01
+
+
 func base_height(x: float, z: float) -> float:
 	## Relevo + ruído fino + emenda com a fatia de Porto Aurora (sem o ajuste fino das vias).
-	var rh := raster_height(x, z)
-	var hh := rh + micro_noise(x, z) * micro_amp(x, z) + mountain_detail(x, z, rh)
-	if wilds:
-		hh = wilds.carve(x, z, hh)
+	# Dentro de Porto Aurora a grade local substitui integralmente a do mundo.
+	var d := 70.0
 	if pa_terrain:
 		var dx := maxf(maxf(pa_rect.position.x - x, x - pa_rect.end.x), 0.0)
 		var dz := maxf(maxf(pa_rect.position.y - z, z - pa_rect.end.y), 0.0)
-		var d := sqrt(dx * dx + dz * dz)
-		if d < 70.0:
-			var px := clampf(x, pa_rect.position.x, pa_rect.end.x)
-			var pz := clampf(z, pa_rect.position.y, pa_rect.end.y)
-			var ph := pa_terrain.height(px, pz)
-			if d <= 0.0:
-				return ph
-			var t := smoothstep(0.0, 70.0, d)
-			hh = lerpf(ph, hh, t)
+		d = sqrt(dx * dx + dz * dz)
+		if d <= 0.0:
+			return pa_terrain.height(x, z)
+	var rh := raster_height(x, z)
+	# Sob a malha viária e nos bairros urbanos a amplitude é zero.
+	var amp := micro_amp(x, z)
+	var detail := micro_noise(x, z) * amp if amp != 0.0 else 0.0
+	var hh := rh + detail + mountain_detail(x, z, rh)
+	if rh > sea_level and rh < sea_level + 9.0:
+		hh += sand_height(x, z)
+	if wilds:
+		hh = wilds.carve(x, z, hh)
+	if d < 70.0:
+		var px := clampf(x, pa_rect.position.x, pa_rect.end.x)
+		var pz := clampf(z, pa_rect.position.y, pa_rect.end.y)
+		var ph := pa_terrain.height(px, pz)
+		hh = lerpf(ph, hh, smoothstep(0.0, 70.0, d))
 	return hh
 
 

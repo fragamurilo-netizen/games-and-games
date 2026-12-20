@@ -1,17 +1,18 @@
 class_name VehicleCache
 ## Visual de veículo reaproveitado. O VehicleBuilder leva de 50 a 120 ms para montar um carro;
-## copiar um já montado leva ~1 ms. O primeiro carro de cada modelo + cor + extra é montado de
+## copiar um já montado leva ~1 ms. O primeiro carro de cada modelo + extra é montado de
 ## verdade e guardado como molde; os seguintes são cópias do molde, com materiais próprios de
 ## freio e farol (cada carro acende os seus) e a mesma malha da carroceria (o amassado do
 ## BodyDamage troca a malha só daquele carro). O desenho continua todo no VehicleBuilder; o molde
 ## passa pelo VehicleFold (peças opacas num material só, freio e farol por instância).
 
 static var enabled := true
+static var _equipment: Dictionary = {}
 static var _molds: Dictionary = {}       # chave -> Mold
 static var stats := {"built": 0, "copied": 0}
 static var _painted: Dictionary = {}     # "id da malha|cor" -> malha repintada
 static var _paintable: Dictionary = {}   # malha original -> tem vértices de lataria?
-const MARK := Color(0.137, 0.871, 0.412)  ## cor-marcadora (não existe em nenhum carro)
+const MARK := VehicleFold.MARK  ## cor-marcadora (não existe em nenhum carro)
 const NO_RECOLOR := ["moto", "bicicleta", "skate", "lancha"]   ## a cor delas vai no material
 
 
@@ -32,6 +33,8 @@ static func build(def: Dictionary, color: Color, extra := {}) -> VehicleBuilder.
 	var m := _ensure_mold(def, color, extra)
 	stats["copied"] += 1
 	var out := _copy(m)
+	if def.has("carroceria_base"):
+		VehicleBuilder.mount_equipment(out, _equipment[def.id])
 	if m.recolor:
 		_recolor(out.root, color)
 	return out
@@ -45,8 +48,15 @@ static func prepare(def: Dictionary, color: Color) -> void:
 
 
 static func _ensure_mold(def: Dictionary, color: Color, extra: Dictionary) -> Mold:
-	# carro, ônibus e caminhão: a cor da lataria vai nas cores dos vértices, então o molde é
-	# montado com uma cor-marcadora e cada cópia troca a marcadora pela cor dela
+	# Carga e bagagem são uma malha por versão. O restante usa o molde do veículo de origem.
+	if def.has("carroceria_base"):
+		var base := _ensure_mold(DB.vehicles[def.carroceria_base], color, extra)
+		if not _equipment.has(def.id):
+			var mesh := VehicleBuilder.Equipment.build(def.equipamento, base.parts.roof_anchor, base.parts.bed_anchor)
+			_equipment[def.id] = VehicleFold.fold_mesh(mesh, null, null) if VehicleFold.enabled else mesh
+		return base
+	# A cor-marcadora define a área da pintura. O shader usa a tinta da cópia.
+	# Nos modelos de NO_RECOLOR o material muda, então a chave inclui a cor.
 	var prof := String(def.get("perfil", def.get("classe", "sedan")))
 	var recolor := not prof in NO_RECOLOR
 	var key := "%s|%s|%s" % [def.get("id", def.get("classe", "")), "*" if recolor else color.to_html(), var_to_str(extra)]
@@ -62,11 +72,16 @@ static func _ensure_mold(def: Dictionary, color: Color, extra: Dictionary) -> Mo
 	return m
 
 
-## Troca a cor-marcadora pela cor do carro nas malhas que a usam (uma malha nova por cor, guardada).
+## A tinta viaja com a instância, inclusive nas peças que podem se soltar.
+## A malha dobrada é só uma para todas as cores. A repintura na CPU fica para
+## as malhas que não admitem o material único e para o teste sem VehicleFold.
 static func _recolor(n: Node, color: Color) -> void:
 	if n is MeshInstance3D:
 		var mi := n as MeshInstance3D
-		if mi.mesh is ArrayMesh and _paintable.get(mi.mesh, true):
+		if mi.mesh and mi.mesh.has_meta(VehicleFold.PAINT_META):
+			if mi.mesh.get_meta(VehicleFold.PAINT_META):
+				mi.set_instance_shader_parameter("body_tint", Vector3(color.r, color.g, color.b))
+		elif mi.mesh is ArrayMesh and _paintable.get(mi.mesh, true):
 			var k := "%d|%s" % [mi.mesh.get_instance_id(), color.to_html()]
 			var nm: Mesh = _painted.get(k)
 			if nm == null:
@@ -109,6 +124,7 @@ static func _repaint(mesh: ArrayMesh, color: Color) -> Mesh:
 
 static func clear() -> void:
 	_molds.clear()
+	_equipment.clear()
 	_painted.clear()
 	_paintable.clear()
 	VehicleFold.clear()
@@ -166,6 +182,8 @@ static func _copy(m: Mold) -> VehicleBuilder.Parts:
 		for np: Array in m.loose[rg]:
 			arr.append(_at(p.root, np))
 		p.loose[rg] = arr
+	p.roof_anchor = src.roof_anchor
+	p.bed_anchor = src.bed_anchor
 	p.seat_driver = src.seat_driver
 	p.exit_left = src.exit_left
 	p.wheel_r = src.wheel_r

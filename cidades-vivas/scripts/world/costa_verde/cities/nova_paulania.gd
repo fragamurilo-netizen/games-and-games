@@ -9,6 +9,11 @@ const LIGHT := WorldCell.S_GLOW
 static var _cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/cidades/nova_paulania.json"))
 
 
+static func trim_palette(district: String, _key: int) -> Dictionary:
+	var row: Array = _cfg.bairros.get(district, [])
+	return {} if row.is_empty() else {"modelo": "deco", "cor": row[PAINT], "filete": row[ACCENT]}
+
+
 static func exterior(g: GeoBuf, b: Dictionary, xf: Transform3D, height: float, district: Dictionary, key: int) -> void:
 	var row: Array = _cfg.bairros.get(district.get("nome", ""), [])
 	if row.is_empty() or height < 2.5:

@@ -52,14 +52,18 @@ var swell_w: Array = [0.0, 0.0, 0.0]
 var swell_a: Array = [0.0, 0.0, 0.0]
 var swell_off: Array = [0.0, 0.0, 0.0]  # fase somada (transição de clima sem salto)
 var _blend: Dictionary = {}
-var chop_k: Array = []
-var chop_w: Array = []
-var chop_a: Array = []
-var chop_d: Array = []
+var chop_k := PackedFloat32Array()
+var chop_w := PackedFloat32Array()
+var chop_a := PackedFloat32Array()
+var chop_d := PackedVector2Array()
 var rips: Array = []                    # [{o: Vector2, s: Vector2, w, len, v}]
 var peaks: Array = []                   # picos de surf [Vector4(x, z, raio, ganho)] (water.json "picos")
 var wakes: Array = []                   # [Vector4(x, z, idade, força)]
-var _wake_i := 0
+var _wake_axis := PackedVector2Array()
+var _wake_count := 0
+var _world_sea: ShaderMaterial
+var _window_center := Vector3.INF
+var _squall := 0.0
 
 var mat_near: ShaderMaterial
 var near: MeshInstance3D
@@ -69,6 +73,11 @@ var focus := Vector3.ZERO
 var _terrain_mat: ShaderMaterial
 var _splashes: Array = []               # [{node, t}]
 var _floaters := {}
+
+
+func _exit_tree() -> void:
+	if current == self:
+		current = null
 
 
 static func build(tr: Terrain, parent: Node3D, def: Dictionary = {}) -> Ocean:
@@ -103,6 +112,7 @@ func setup(tr: Terrain, def: Dictionary = {}) -> void:
 	_build_body()
 	for i in MAX_WAKES:
 		wakes.append(Vector4(0, 0, 99.0, 0.0))
+		_wake_axis.append(Vector2.ZERO)
 	# material do terreno: a faixa de areia molhada acompanha a maré
 	for c in get_parent().get_children():
 		if c is MeshInstance3D and c.name == "relevo":
@@ -158,17 +168,21 @@ func _apply(h: float, period: float, w: float, keep_phase: bool) -> void:
 			swell_off[i] = float(swell_off[i]) + (float(swell_w[i]) - nw) * t
 		swell_w[i] = nw
 		swell_a[i] = swell_h * 0.5 * float(SWELL_A[i]) / 0.62   # a onda dominante tem metade da altura; as outras fazem as séries
-	chop_k.clear(); chop_w.clear(); chop_a.clear(); chop_d.clear()
+	# A direção e a frequência não dependem da condição. O vento só
+	# muda as amplitudes. Conservamos os vetores durante toda a transição.
+	if chop_k.is_empty():
+		var base := atan2(wind_dir.x, wind_dir.y)
+		for i in CHOP_L.size():
+			var k := TAU / float(CHOP_L[i])
+			chop_k.append(k)
+			chop_w.append(sqrt(G * k))
+			chop_a.append(0.0)
+			var a := base + float(CHOP_DIR[i])
+			chop_d.append(Vector2(sin(a), cos(a)))
 	var steep := clampf(0.035 + wind * 0.007, 0.03, 0.16)
-	var base := atan2(wind_dir.x, wind_dir.y)
-	for i in CHOP_L.size():
-		var L: float = CHOP_L[i]
-		var k := TAU / L
-		chop_k.append(k)
-		chop_w.append(sqrt(G * k))
-		chop_a.append(steep / k / float(CHOP_L.size()) * 1.6 * clampf(wind / 6.0, 0.25, 2.0) * (1.0 if L > 2.0 else 0.6))
-		var a := base + float(CHOP_DIR[i])
-		chop_d.append(Vector2(sin(a), cos(a)))
+	var energy := steep * 1.6 * clampf(wind / 6.0, 0.25, 2.0) / float(CHOP_L.size())
+	for i in chop_k.size():
+		chop_a[i] = energy / chop_k[i] * (1.0 if float(CHOP_L[i]) > 2.0 else 0.6)
 	if mat_near:
 		_push_waves()
 
@@ -422,7 +436,8 @@ func eval_wave(x: float, z: float) -> Dictionary:
 		var th: float = float(swell_w[i]) * (t + tt) + float(SWELL_PH[i]) + float(swell_off[i])
 		cx += float(swell_a[i]) * cos(th)
 		sy += float(swell_a[i]) * sin(th)
-	var env := sqrt(cx * cx + sy * sy) * _set_mod(p)
+	var env0 := sqrt(cx * cx + sy * sy) * (1.0 + 0.18 * _squall)
+	var env := env0 * _set_mod(p)
 	var psi := atan2(sy, cx)
 	var de := maxf(d, 0.02)
 	var es := env * _shoal(float(swell_w[0]), de)
@@ -444,27 +459,59 @@ func eval_wave(x: float, z: float) -> Dictionary:
 	var hx := q * e_eff * sin(pw) + lip * pow(maxf(cos(pw), 0.0), 6.0)
 	hx *= (1.0 - land)
 	# espraiamento: a água sobe a areia e volta
-	var env0 := sqrt(cx * cx + sy * sy)
-	var run := clampf(env0 * 0.32, 0.03, 0.45)
+	var run := clampf(env0 * 0.32, 0.03, 0.45 + 0.13 * _squall)
 	var ps := psi - 0.6 * (1.0 - cos(psi))
 	var swash := run * pow(0.5 + 0.5 * cos(ps), 1.6)
 	eta += swash * land
 	# ondulação do vento
 	var off := Vector2.ZERO
+	var zone := smoothstep(0.9, 1.4, r)
+	var chop_gain := (1.0 - 0.6 * zone) * (1.0 + 0.25 * _squall)
 	for i in chop_k.size():
 		var k: float = chop_k[i]
 		var dv: Vector2 = chop_d[i]
-		var att := clampf(de * 2.0 * k / TAU, 0.0, 1.0) * (1.0 - 0.6 * smoothstep(0.9, 1.4, r))
+		var att := clampf(de * 2.0 * k / TAU, 0.0, 1.0) * chop_gain
 		var a: float = float(chop_a[i]) * att
 		var th2 := k * p.dot(dv) - float(chop_w[i]) * t + float(i) * 1.7
 		eta += a * cos(th2)
 		off += dv * (0.5 * a * sin(th2))
-	return {"eta": eta, "off": dir * hx + off, "break": br, "zone": smoothstep(0.9, 1.4, r), "psi": psi, "e": e_eff, "dir": dir, "depth": d, "rip": rm, "land": land}
+	return {"eta": eta, "off": dir * hx + off, "break": br, "zone": zone, "psi": psi, "e": e_eff, "dir": dir, "depth": d, "rip": rm, "land": land}
+
+
+## No mapa regional o oceano só cobre biomas litorâneos. Uma rua
+## rebaixada a quilômetros da orla não é uma coluna de água.
+func covers(x: float, z: float) -> bool:
+	if area.has_point(Vector2(x, z)):
+		return true
+	if not terrain or not is_instance_valid(terrain.region):
+		return false
+	return terrain.region.data.biome_at(x, z) in [WorldData.OCEANO, WorldData.AREIA, WorldData.RESTINGA, WorldData.MANGUE]
+
+
+## Mesmas fases de water_world.gdshader no entorno do jogador. A distância
+## reduz o detalhe só na malha visual. O empuxo continua na resolução plena.
+func _regional_wave(p: Vector2, orbital := false) -> float:
+	var weather := Weather.current
+	var dir := weather.wind_dir if weather else Vector2(-0.342, -0.94)
+	var side := Vector2(-dir.y, dir.x)
+	var a := p.dot(dir) * 0.224 - t * sqrt(G * 0.224)
+	var b := p.dot(dir * 0.8 + side * 0.6) * 0.359 - t * sqrt(G * 0.359) + 2.76
+	var c := p.dot(dir * 0.6 - side * 0.8) * 0.55 - t * sqrt(G * 0.55) + 5.21
+	var gain := 0.135 + 0.87 * (weather.agitation if weather else 0.0)
+	# A janela de Porto Aurora se estende 40 m além da grade física.
+	var margin := maxf(maxf(area.position.x - p.x, p.x - area.end.x), maxf(area.position.y - p.y, p.y - area.end.y))
+	var blend := smoothstep(51.0, 84.0, margin)
+	if orbital:
+		return (0.54 * sqrt(G * 0.224) * sin(a) + 0.28 * sqrt(G * 0.359) * sin(b) + 0.18 * sqrt(G * 0.55) * sin(c)) * gain * blend
+	var wave := 0.54 * sin(a) + 0.28 * sin(b) + 0.18 * sin(c)
+	return (tide + wave * gain) * blend
 
 
 func height_at(x: float, z: float) -> float:
 	## Altura da superfície da água no ponto do mundo (x, z), já com maré, ondas e espraiamento.
 	if not area.has_point(Vector2(x, z)):
+		if terrain and is_instance_valid(terrain.region):
+			return sea_level + _regional_wave(Vector2(x, z))
 		return sea_level + tide
 	# a superfície é deslocada na horizontal: duas iterações para achar o ponto de origem
 	var q := Vector2(x, z)
@@ -484,12 +531,14 @@ func normal_at(x: float, z: float) -> Vector3:
 
 func bed_at(x: float, z: float) -> float:
 	## Altura do fundo (a mesma interface do `WaterBody`, ver `Water`).
+	if not area.has_point(Vector2(x, z)) and is_instance_valid(terrain.region):
+		return terrain.region.bed_height(x, z)
 	return terrain.height(x, z)
 
 
 func water_depth_at(x: float, z: float) -> float:
 	## Coluna de água no ponto (superfície menos fundo); <= 0 é seco.
-	return height_at(x, z) - terrain.height(x, z)
+	return height_at(x, z) - bed_at(x, z)
 
 
 func is_wet(p: Vector3, margin := 0.0) -> bool:
@@ -500,6 +549,10 @@ func current_at(x: float, z: float) -> Vector3:
 	## Corrente média (m/s): retornos puxam para o fundo; na zona de arrebentação a água corre
 	## ao longo da praia até o retorno mais perto; fora dela, deriva leve do vento.
 	var p := Vector2(x, z)
+	if not area.has_point(p) and is_instance_valid(terrain.region):
+		var force := Weather.current.gust_wind if Weather.current else wind
+		var dir := Weather.current.wind_dir if Weather.current else wind_dir
+		return Vector3(dir.x, 0.0, dir.y) * force * 0.012
 	var s := _sample(x, z)
 	var d := s.x + tide
 	if d <= 0.0:
@@ -516,7 +569,7 @@ func current_at(x: float, z: float) -> Vector3:
 		var ln: float = r["len"]
 		var fan := w * (1.0 + maxf(along, 0.0) / ln * 1.5)
 		var m := exp(-(across * across) / (fan * fan)) * smoothstep(-6.0, 4.0, along) * (1.0 - smoothstep(ln * 0.65, ln, along))
-		v += sv * float(r["v"]) * m * (w / fan)
+		v += sv * float(r["v"]) * m * (w / fan) * (1.0 + _squall * 0.28)
 		# corrente de alimentação ao longo da praia, até ~60 m do retorno
 		var feed := surf * (1.0 - smoothstep(w, 60.0, absf(across))) * (1.0 - m)
 		v += -perp * signf(across) * 0.35 * feed * float(r["v"])
@@ -526,6 +579,9 @@ func current_at(x: float, z: float) -> Vector3:
 
 func velocity_at(x: float, z: float) -> Vector3:
 	## Corrente + movimento da água da onda (vai e vem; empurra para a praia na espuma).
+	if not area.has_point(Vector2(x, z)) and is_instance_valid(terrain.region):
+		var drift := Weather.current.wind_dir if Weather.current else wind_dir
+		return current_at(x, z) + Vector3(drift.x, 0.0, drift.y) * _regional_wave(Vector2(x, z), true)
 	var w := eval_wave(x, z)
 	var dir: Vector2 = w["dir"]
 	var de := maxf(float(w["depth"]), 0.05)
@@ -657,6 +713,10 @@ func _on_body_entered(b: Node3D) -> void:
 func _push_uniforms() -> void:
 	var m := mat_near
 	m.set_shader_parameter("bake", bake_tex)
+	m.set_shader_parameter("chop_k", chop_k)
+	m.set_shader_parameter("chop_w", chop_w)
+	m.set_shader_parameter("chop_d", chop_d)
+	m.set_shader_parameter("wake_count", 0)
 	m.set_shader_parameter("bake_origin", area.position)
 	m.set_shader_parameter("bake_n", Vector2(nx, nz))
 	m.set_shader_parameter("bake_cell", cell)
@@ -688,14 +748,7 @@ func _push_waves() -> void:
 	m.set_shader_parameter("swell_w", Vector3(swell_w[0], swell_w[1], swell_w[2]))
 	m.set_shader_parameter("swell_a", Vector3(swell_a[0], swell_a[1], swell_a[2]))
 	m.set_shader_parameter("swell_off", Vector3(swell_off[0], swell_off[1], swell_off[2]))
-	var ck := PackedFloat32Array(); var cw := PackedFloat32Array(); var ca := PackedFloat32Array()
-	var cd := PackedVector2Array()
-	for i in chop_k.size():
-		ck.append(chop_k[i]); cw.append(chop_w[i]); ca.append(chop_a[i]); cd.append(chop_d[i])
-	m.set_shader_parameter("chop_k", ck)
-	m.set_shader_parameter("chop_w", cw)
-	m.set_shader_parameter("chop_a", ca)
-	m.set_shader_parameter("chop_d", cd)
+	m.set_shader_parameter("chop_a", chop_a)
 	m.set_shader_parameter("wind", wind)
 
 
@@ -703,6 +756,62 @@ func _push_waves() -> void:
 
 func _process(delta: float) -> void:
 	step(delta)
+
+
+func connect_world_sea(material: ShaderMaterial) -> void:
+	_world_sea = material
+	_sync_window()
+
+
+func _sync_window() -> void:
+	# Uma janela compartilhada por ambos os materiais. Mantém folga para
+	# deslocamento horizontal e para o último anel da grade adaptativa.
+	var center := near.global_position
+	if not _world_sea or center == _window_center:
+		return
+	_window_center = center
+	var half := Vector2.ONE * (FAR_R - COARSE * 2.0)
+	# Os 38 metros finais da malha suavizam a altura até o plano estadual.
+	# A costura fica do lado de fora da área de nado e de empuxo.
+	var clipped := area.grow(40.0).intersection(Rect2(Vector2(center.x, center.z) - half, half * 2.0))
+	near.visible = clipped.size.x > 8.0 and clipped.size.y > 8.0
+	var rect := Vector4(clipped.position.x, clipped.position.y, clipped.end.x, clipped.end.y) if near.visible else Vector4.ZERO
+	_world_sea.set_shader_parameter("hole", rect)
+	mat_near.set_shader_parameter("window", rect)
+
+
+func _step_wakes(delta: float) -> void:
+	if _wake_count <= 0:
+		return
+	var alive := 0
+	var lo := Vector2.INF
+	var hi := -Vector2.INF
+	for i in _wake_count:
+		var wv: Vector4 = wakes[i]
+		wv.z += delta
+		if wv.z < 9.0:
+			wakes[alive] = wv
+			_wake_axis[alive] = _wake_axis[i]
+			alive += 1
+			# Mesmo raio de descarte rápido de water_surface.gdshaderinc.
+			var radius := Vector2.ONE * (4.0 + 4.0 * wv.z)
+			var p := Vector2(wv.x, wv.y)
+			lo = lo.min(p - radius)
+			hi = hi.max(p + radius)
+	_wake_count = alive
+	var bounds := Vector4(lo.x, lo.y, hi.x, hi.y) if alive else Vector4.ZERO
+	var points := PackedVector4Array(wakes) if alive else PackedVector4Array()
+	_sync_wakes(mat_near, bounds, points)
+	if _world_sea:
+		_sync_wakes(_world_sea, bounds, points)
+
+
+func _sync_wakes(material: ShaderMaterial, bounds: Vector4, points: PackedVector4Array) -> void:
+	material.set_shader_parameter("wake_count", _wake_count)
+	if _wake_count > 0:
+		material.set_shader_parameter("wake_bounds", bounds)
+		material.set_shader_parameter("wakes", points)
+		material.set_shader_parameter("wake_axis", _wake_axis)
 
 
 func step(delta: float) -> void:
@@ -717,41 +826,60 @@ func step(delta: float) -> void:
 	var mare: Dictionary = cfg.get("mare", {})
 	var hours := Clock.minutes / 60.0 + float(mare.get("fase_horas", 0.0))
 	tide = float(mare.get("amplitude", 0.45)) * sin(TAU * hours / float(mare.get("periodo_horas", 12.42)))
-	for i in MAX_WAKES:
-		var wv: Vector4 = wakes[i]
-		wv.z += delta
-		wakes[i] = wv
+	_step_wakes(delta)
+	# A ondulação pequena responde mais rápido que o swell de fundo. O
+	# mesmo ganho entra em eval_wave e no shader, inclusive no espraiamento.
+	var target := Weather.current.agitation if Weather.current else 0.0
+	if target != _squall:
+		_squall = move_toward(_squall, target, delta * 0.25)
+		mat_near.set_shader_parameter("squall", _squall)
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	if cam:
-		var f := cam.global_position
-		# o centro da malha fina vai para onde a câmera olha (no plano da água)
-		var fw := -cam.global_transform.basis.z
-		if fw.y < -0.05:
-			var k := (sea_level - f.y) / fw.y
-			f = f + fw * k
-		focus = f
-	near.global_position = Vector3(snappedf(focus.x, COARSE), 0, snappedf(focus.z, COARSE))
-	mat_near.set_shader_parameter("ocean_time", t)
-	mat_near.set_shader_parameter("tide", tide)
-	mat_near.set_shader_parameter("wakes", PackedVector4Array(wakes))
+		var rig := cam.get_parent() as CameraRig
+		if rig:
+			focus = rig.focus
+		else:
+			focus = cam.global_position
+			var fw := -cam.global_transform.basis.z
+			if fw.y < -0.05:
+				focus += fw * ((sea_level - focus.y) / fw.y)
+	var center := Vector3(snappedf(focus.x, COARSE), 0, snappedf(focus.z, COARSE))
+	if center != near.global_position:
+		near.global_position = center
+		_sync_window()
+	if near.visible:
+		mat_near.set_shader_parameter("ocean_time", t)
+		mat_near.set_shader_parameter("tide", tide)
+	if _world_sea:
+		_world_sea.set_shader_parameter("ocean_time", t)
+		_world_sea.set_shader_parameter("tide", tide)
 	if _terrain_mat:
 		_terrain_mat.set_shader_parameter("sea_level", sea_level + tide + 0.12)
-	var keep: Array = []
-	for s: Dictionary in _splashes:
+	for i in range(_splashes.size() - 1, -1, -1):
+		var s: Dictionary = _splashes[i]
 		s["t"] = float(s["t"]) + delta
 		if float(s["t"]) > 2.5:
 			(s["node"] as Node).queue_free()
-		else:
-			keep.append(s)
-	_splashes = keep
+			_splashes.remove_at(i)
 
 
 # ------------------------------------------------------------------ espuma, respingo e barcos
 
 func add_wake(p: Vector3, strength := 1.0) -> void:
-	## Ponto de espuma que se abre em anel (barco, nadador, objeto caindo).
-	wakes[_wake_i] = Vector4(p.x, p.z, 0.0, strength)
-	_wake_i = (_wake_i + 1) % MAX_WAKES
+	## Ponto de espuma que se abre em anel (nadador, objeto caindo).
+	_emit_wake(p, strength, Vector2.ZERO)
+
+
+func _emit_wake(p: Vector3, strength: float, axis: Vector2) -> void:
+	if _wake_count >= MAX_WAKES:
+		wakes.pop_front()
+		wakes.append(Vector4.ZERO)
+		_wake_axis.remove_at(0)
+		_wake_axis.append(Vector2.ZERO)
+		_wake_count -= 1
+	wakes[_wake_count] = Vector4(p.x, p.z, 0.0, strength)
+	_wake_axis[_wake_count] = axis
+	_wake_count += 1
 
 
 func splash(p: Vector3, strength := 1.0) -> void:
@@ -800,7 +928,8 @@ func boat_step(v: Node3D, vel: Vector3, delta: float) -> Dictionary:
 	## raso, as ondas empurram e a proa deixa espuma. Devolve {"stop": bool}.
 	var nxt := v.global_position + vel * delta
 	var bow := v.global_transform.basis.z
-	if water_depth_at(nxt.x + bow.x * 2.0, nxt.z + bow.z * 2.0) < 0.45:
+	var probe := -bow if vel.dot(bow) < 0.0 else bow
+	if water_depth_at(nxt.x + probe.x * 2.0, nxt.z + probe.z * 2.0) < 0.45:
 		return {"stop": true}
 	var drift := current_at(nxt.x, nxt.z) * delta
 	nxt += drift
@@ -823,23 +952,44 @@ func boat_step(v: Node3D, vel: Vector3, delta: float) -> Dictionary:
 	var trl := atan2(hl - hr, W * 2.0)
 	st["pitch"] = lerpf(float(st["pitch"]), tp, clampf(delta * 3.0, 0.0, 1.0))
 	st["roll"] = lerpf(float(st["roll"]), trl, clampf(delta * 3.0, 0.0, 1.0))
-	v.set_meta("boat", st)
 	v.global_position = Vector3(nxt.x, float(st["y"]), nxt.z)
-	var spd := vel.length()
-	if spd > 2.0:
-		var wt: float = v.get_meta("wake_t", 0.0)
-		wt -= delta
-		if wt <= 0.0:
-			add_wake(v.global_position - fz * L, clampf(spd / 10.0, 0.3, 1.4))
-			wt = 0.25
-		v.set_meta("wake_t", wt)
+	_boat_trail(st, nxt, Vector2(vel.x, vel.z), L)
+	v.set_meta("boat", st)
 	return {"stop": false, "pitch": float(st["pitch"]), "roll": float(st["roll"])}
+
+
+func _boat_trail(st: Dictionary, pos: Vector3, travel: Vector2, half_length: float) -> void:
+	# Amostra por distância para manter a esteira contínua em alta velocidade.
+	var spd := travel.length()
+	if spd <= 2.0:
+		st.erase("wake_pos")
+		return
+	var axis := travel / spd
+	var tail := Vector2(pos.x, pos.z) - axis * half_length
+	var last: Vector2 = st.get("wake_pos", tail)
+	var prev: Vector2 = st.get("wake_axis", axis)
+	var dist := last.distance_to(tail)
+	var strength := clampf(spd / 10.0, 0.3, 1.4)
+	if not st.has("wake_pos") or dist > 9.0 or axis.dot(prev) < 0.0:
+		# Um salto ou inversão não deve riscar uma linha através do casco.
+		_emit_wake(Vector3(tail.x, 0, tail.y), strength, axis)
+		st["wake_pos"] = tail
+		st["wake_axis"] = axis
+	elif dist >= 2.0:
+		var stride := last.direction_to(tail) * 2.0
+		for i in floori(dist * 0.5):
+			last += stride
+			_emit_wake(Vector3(last.x, 0, last.y), strength, axis)
+		st["wake_pos"] = last
+		st["wake_axis"] = axis
 
 
 func car_step(v: Node3D, delta: float) -> float:
 	## Carro na água: freia pela profundidade e afoga o motor acima de ~0,9 m.
 	## Devolve o fator de velocidade (1 = seco, 0 = motor afogado).
 	var p := v.global_position
+	if not covers(p.x, p.z):
+		return 1.0
 	var dep := height_at(p.x, p.z) - p.y
 	if dep <= 0.15:
 		return 1.0
@@ -850,4 +1000,6 @@ func car_step(v: Node3D, delta: float) -> float:
 		v.set_meta("motor_afogado", true)
 	if v.has_meta("motor_afogado"):
 		return 0.0
-	return clampf(1.0 - dep * 0.7, 0.15, 1.0) * pow(0.5, delta)
+	# Arrasto por segundo. Aplicar a fração da profundidade a cada quadro
+	# fazia 16 cm de água travarem o carro quase instantaneamente.
+	return exp(-delta * (0.55 + dep * dep * 7.5))

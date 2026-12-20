@@ -42,7 +42,9 @@ static func build(def: Dictionary, parent: Node3D) -> Result:
 	var t0 := Time.get_ticks_msec()
 	var r := _begin(def, parent)
 	var t1 := Time.get_ticks_msec()
-	_build_terrain(r)
+	_build_surface(r, _prepare_surface(r))
+	_build_coast(r)
+	_build_forest(r)
 	var t2 := Time.get_ticks_msec()
 	_build_roads(r)
 	_build_quadras(r)
@@ -61,7 +63,21 @@ static func build_staged(def: Dictionary, parent: Node3D, pause: Callable) -> Re
 	var t0 := Time.get_ticks_msec()
 	var r := _begin(def, parent)
 	var t1 := Time.get_ticks_msec()
-	_build_terrain(r)
+	# Ler duas texturas por vez permite atualizar a tela de carregamento
+	# sem disputar a fila de trabalho com a preparação do mapa estadual.
+	var flats := _prepare_surface(r)
+	await pause.call()
+	var maps := Terrain.sand_maps()
+	var loaded := {}
+	for key: String in maps:
+		loaded[key] = load(maps[key])
+		if loaded.size() % 2 == 0:
+			await pause.call()
+	_build_surface(r, flats, loaded)
+	await pause.call()
+	_build_coast(r)
+	await pause.call()
+	_build_forest(r)
 	await pause.call()
 	var t2 := Time.get_ticks_msec()
 	_build_roads(r)
@@ -116,7 +132,7 @@ static func _report(r: Result, t: Array) -> void:
 
 # ------------------------------------------------------------------ relevo e mar
 
-static func _build_terrain(r: Result) -> void:
+static func _prepare_surface(r: Result) -> Array:
 	var flats: Array = []
 	for rd: RoadNet.Road in r.net.roads.values():
 		flats.append(r.net.road_rect(rd))
@@ -124,9 +140,13 @@ static func _build_terrain(r: Result) -> void:
 		flats.append(q["rect"])
 	r.terrain = Terrain.new()
 	r.terrain.setup(r.def.get("relevo", {}), flats)
+	return flats
+
+
+static func _build_surface(r: Result, flats: Array, sand: Dictionary = {}) -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "relevo"
-	mi.mesh = r.terrain.build_mesh(flats)
+	mi.mesh = r.terrain.build_mesh(flats, sand)
 	r.root.add_child(mi)
 	var body := StaticBody3D.new()
 	body.name = "relevo_colisao"
@@ -134,8 +154,14 @@ static func _build_terrain(r: Result) -> void:
 	body.collision_mask = 0
 	body.add_child(r.terrain.build_collision())
 	r.root.add_child(body)
+
+
+static func _build_coast(r: Result) -> void:
 	# mar com física (ondas, quebra, maré, correntes, empuxo): scripts/world/ocean.gd
 	r.ocean = Ocean.build(r.terrain, r.root, r.def)
+
+
+static func _build_forest(r: Result) -> void:
 	# mata nos morros (MultiMesh)
 	var pts := r.terrain.forest_points(int(DB.cfg("semente", 2026)), 0.012)
 	var kinds := ["arvore_copa", "arvore_ipe", "arvore_copa", "palmeira"]
@@ -477,7 +503,12 @@ static func _build_lot(r: Result, holder: Node3D, generated: Dictionary, li: int
 		push_warning("lote com prédio desconhecido: " + str(lot["predio"]))
 		return
 	var bid := r.index.buildings.size()
-	var b := BuildingBuilder.build(bdef, lot, bid, r.index)
+	var ground := func(x: float, z: float) -> float:
+		for block: Dictionary in r.quadras:
+			if (block.rect as Rect2).has_point(Vector2(x, z)):
+				return CURB_H
+		return r.terrain.height(x, z)
+	var b := BuildingBuilder.build(bdef, lot, bid, r.index, ground)
 	holder.add_child(b)
 	r.index.buildings.append(b)
 	r.buildings.append(b)

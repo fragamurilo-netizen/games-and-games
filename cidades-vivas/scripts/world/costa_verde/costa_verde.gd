@@ -62,8 +62,14 @@ class Cell:
 	var key: Vector2i
 	var root: Node3D
 	var body: StaticBody3D
+	var road_grid: Dictionary = {}
+	var heights: PackedFloat32Array
+	var side: int
+	var step: float
 	var lights: Array = []
+	var storefronts: PackedVector4Array
 	var sign_bids: Array = []   ## prédios com letreiro de parede nesta célula
+	var outdoor_gym: Array = []  ## aparelhos realmente instalados nas praças
 
 
 ## Letreiro de parede dos prédios de serviço: id do prédio -> textos (Label3D) nas células montadas.
@@ -94,6 +100,8 @@ func setup(pa_terrain: Terrain, city_root: Node3D) -> bool:
 	elif not data.load_all():
 		return false
 	data.pa_terrain = pa_terrain
+	if pa_terrain:
+		pa_terrain.region = self
 	# As primeiras nove células ficam prontas antes da cena de atmosfera. Elas também
 	# precisam respeitar a distância e a sombra das plantas escolhidas no menu.
 	if not Atmosphere.current:
@@ -108,13 +116,13 @@ func setup(pa_terrain: Terrain, city_root: Node3D) -> bool:
 	_materials()
 	lamp_mesh = ObjectBuilder.mesh_for("poste_luz", 0)
 	glow_mesh = _make_glow_mesh()
-	# o mar da fatia vira o mar do estado inteiro
-	if city_root:
-		for nm in ["mar"]:
-			var n := city_root.get_node_or_null(nm)
-			if n:
-				n.queue_free()
 	_ocean()
+	# O mar com empuxo está em Oceano/mar. O plano geral abre espaço
+	# para ele só na baía, sem duas superfícies brigando na mesma costa.
+	if city_root:
+		var local_sea := city_root.get_node_or_null("Oceano") as Ocean
+		if local_sea:
+			local_sea.connect_world_sea(ocean.material_override as ShaderMaterial)
 	_far_terrain()
 	_rivers()
 	_lakes()
@@ -126,6 +134,9 @@ func setup(pa_terrain: Terrain, city_root: Node3D) -> bool:
 func _materials() -> void:
 	m_terrain = ShaderMaterial.new()
 	m_terrain.shader = load("res://assets/shaders/terrain_world.gdshader")
+	Mats.bind_regions(m_terrain)
+	Mats.bind_paving(m_terrain)
+	Terrain.bind_sand(m_terrain)
 	m_terrain.set_shader_parameter("relevo_tex", ImageTexture.create_from_image(data.relevo_img))
 	m_terrain.set_shader_parameter("world_rect", Vector4(data.x0, data.z0, data.res, 0.0))
 	m_terrain.set_shader_parameter("world_size", Vector2(data.w, data.h))
@@ -134,14 +145,15 @@ func _materials() -> void:
 	m_road = ShaderMaterial.new()
 	m_road.shader = load("res://assets/shaders/road.gdshader")
 	RoadSurface.bind_asphalt(m_road)
-	const MAPS := {"gravel": "gravel_road", "paving": "concrete_pavement_02"}
-	for kind: String in MAPS:
-		var prefix: String = "res://assets/textures/vias/" + MAPS[kind]
-		m_road.set_shader_parameter(kind + "_base", load(prefix + "_diff_1k.jpg"))
-		m_road.set_shader_parameter(kind + "_normal", load(prefix + "_nor_gl_1k.jpg"))
-		m_road.set_shader_parameter(kind + "_rough", load(prefix + "_rough_1k.jpg"))
+	Mats.bind_paving(m_road)
+	const GRAVEL := "res://assets/textures/vias/gravel_road"
+	m_road.set_shader_parameter("gravel_base", load(GRAVEL + "_diff_1k.jpg"))
+	m_road.set_shader_parameter("gravel_normal", load(GRAVEL + "_nor_gl_1k.jpg"))
+	m_road.set_shader_parameter("gravel_rough", load(GRAVEL + "_rough_1k.jpg"))
 	m_facade = ShaderMaterial.new()
 	m_facade.shader = load("res://assets/shaders/facade.gdshader")
+	Mats.bind_regions(m_facade)
+	Mats.bind_masonry(m_facade, true, true)
 	var tm := StandardMaterial3D.new()
 	tm.vertex_color_use_as_albedo = true
 	tm.roughness = 1.0
@@ -257,11 +269,11 @@ func _update_far_hole(c0: Vector2i) -> void:
 func _ocean() -> void:
 	ocean = MeshInstance3D.new()
 	ocean.name = "mar"
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(8000, 8000)
-	pm.subdivide_width = 160
-	pm.subdivide_depth = 160
-	ocean.mesh = pm
+	# A malha de 50 m não resolve cristas perto do observador. Passo
+	# múltiplo de 2 no centro, sem densificar os 8 km do horizonte.
+	var fine := 4.0 if str(DB.cfg("grafico.qualidade", "alta")) == "baixa" else 2.0
+	ocean.mesh = Ocean._lod_mesh(68.0, fine, 64.0, 4000.0)
+	ocean.extra_cull_margin = 2.0
 	ocean.material_override = _water_mat("mar")
 	ocean.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ocean.position = Vector3(0, data.sea_level, 0)
@@ -474,8 +486,8 @@ func _pole_mesh(obj: String) -> Mesh:
 
 
 static func _make_glow_mesh() -> Mesh:
-	## Luz de poste vista de longe: só as luzes de verdade mais perto da câmera (pool do
-	## GameRoot) iluminam; o resto da rua ganha esta poça de luz somada ao chão, que some de dia.
+	## O mesmo plano desenha tanto o reflexo no piso quanto o foco no braço do poste.
+	## Perto da câmera, as luzes de GameRoot também iluminam os objetos à volta.
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(22.0, 22.0)
 	var sm := ShaderMaterial.new()
@@ -516,35 +528,46 @@ func _multimesh_buffers(wc: WorldCell) -> Dictionary:
 			(groups[g] as Array).append(xf)
 		var packed := {}
 		for g: int in groups:
-			var arr := PackedFloat32Array()
-			for t: Transform3D in groups[g]:
-				var b := t.basis
-				var o := t.origin
-				arr.append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z])
-			packed[g] = arr
+			packed[g] = _pack(groups[g])
 		out[sp] = packed
-	var lb := PackedFloat32Array()
-	for xf: Transform3D in wc.lamps:
-		var b := xf.basis
-		var o := xf.origin
-		lb.append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z])
-	out["__postes"] = {0: lb}
+	out["__postes"] = {0: _pack(wc.lamps)}
 	for obj: String in wc.poles:
 		out["__poste:" + obj] = {0: _pack(wc.poles[obj])}
 	# poça de luz no chão embaixo de cada poste (só aparece à noite, pelo shader)
 	var gl: Array = []
 	for g: Vector3 in wc.glows:
 		gl.append(Transform3D(Basis.IDENTITY, g + Vector3(0, 0.12, 0)))
+	# O brilho da luminária e a poça no chão saem no mesmo lote.
+	# A escala menor identifica o plano voltado para a câmera.
+	var bulb := Basis.from_scale(Vector3(0.1, 1.0, 0.1))
+	for socket: Vector3 in wc.fixtures:
+		gl.append(Transform3D(bulb, socket))
 	out["__brilho"] = {0: _pack(gl)}
 	return out
 
 
+## Três linhas de quatro floats por instância de MultiMesh. Reserva o bloco
+## inteiro para evitar alocar e copiar um vetor temporário por planta ou poste.
 static func _pack(xfs: Array) -> PackedFloat32Array:
 	var arr := PackedFloat32Array()
+	arr.resize(xfs.size() * 12)
+	var i := 0
 	for t: Transform3D in xfs:
 		var b := t.basis
 		var o := t.origin
-		arr.append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z])
+		arr[i] = b.x.x
+		arr[i + 1] = b.y.x
+		arr[i + 2] = b.z.x
+		arr[i + 3] = o.x
+		arr[i + 4] = b.x.y
+		arr[i + 5] = b.y.y
+		arr[i + 6] = b.z.y
+		arr[i + 7] = o.y
+		arr[i + 8] = b.x.z
+		arr[i + 9] = b.y.z
+		arr[i + 10] = b.z.z
+		arr[i + 11] = o.z
+		i += 12
 	return arr
 
 
@@ -552,10 +575,28 @@ func _instantiate(k: Vector2i, wc: WorldCell, mm: Dictionary) -> void:
 	var t0 := Time.get_ticks_usec()
 	var c := Cell.new()
 	c.key = k
+	var stations: Array = DB.street.get("mapa_gerado", {}).get("praca", {}).get("academia", [])
+	for key: String in wc.poles:
+		var id := key.get_slice("#", 0)
+		if id in stations:
+			for placed: Transform3D in wc.poles[key]:
+				c.outdoor_gym.append({"def": id, "pos": placed.origin})
 	c.root = Node3D.new()
 	c.root.name = "celula_%d_%d" % [k.x, k.y]
 	# relevo
 	var tr: Dictionary = wc.terrain
+	# Mantém os triângulos de altura e a parte local do índice de vias para
+	# identificar o piso sem percorrer o mapa ou duplicar as malhas.
+	c.heights = tr.heights
+	c.side = wc.n
+	c.step = wc.step
+	if not wc._road_grid.is_empty():
+		var bucket := WorldCell.ROAD_BUCKET
+		for z in range(floori(wc.oz / bucket), ceili((wc.oz + WorldCell.CELL) / bucket)):
+			for x in range(floori(wc.ox / bucket), ceili((wc.ox + WorldCell.CELL) / bucket)):
+				var key := Vector2i(x, z)
+				if wc._road_grid.has(key):
+					c.road_grid[key] = wc._road_grid[key]
 	if not (tr["i"] as PackedInt32Array).is_empty():
 		var arr := []
 		arr.resize(Mesh.ARRAY_MAX)
@@ -673,6 +714,7 @@ func _instantiate(k: Vector2i, wc: WorldCell, mm: Dictionary) -> void:
 		holder.shape_owner_add_shape(oid, it[0])
 		in_holder += 1
 	c.lights = wc.lights
+	c.storefronts = wc.storefronts
 	# Entra na árvore já com os corpos completos. O motor de física não precisa
 	# reconstruir cada composto a cada caixa ou tronco acrescentado.
 	add_child(c.root)
@@ -843,6 +885,8 @@ func _notification(what: int) -> void:
 
 
 func _exit_tree() -> void:
+	if data.pa_terrain and data.pa_terrain.region == self:
+		data.pa_terrain.region = null
 	if _data_task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_data_task)
 		_data_task = -1
@@ -853,7 +897,7 @@ func _exit_tree() -> void:
 
 # ------------------------------------------------------------------ serviços
 
-func lights_near(p: Vector3, radius: float) -> Array:
+func lights_near(p: Vector3, radius: float, storefronts: Array = []) -> Array:
 	var out: Array = []
 	var r2 := radius * radius
 	var center := cell_of(p)
@@ -865,6 +909,9 @@ func lights_near(p: Vector3, radius: float) -> Array:
 		for l: Vector3 in c.lights:
 			if Vector2(l.x - p.x, l.z - p.z).length_squared() < r2:
 				out.append(l)
+		for shop: Vector4 in c.storefronts:
+			if Vector2(shop.x - p.x, shop.z - p.z).length_squared() < minf(r2, 45.0 * 45.0):
+				storefronts.append(shop)
 	return out
 
 
@@ -874,6 +921,62 @@ func place_name(p: Vector3) -> String:
 
 func ground_height(x: float, z: float) -> float:
 	return data.height(x, z)
+
+
+## A coluna de água e o contato com o solo usam a malha no ponto exato.
+func bed_height(x: float, z: float) -> float:
+	var cell: Cell = cells.get(cell_of(Vector3(x, 0.0, z)))
+	if not cell:
+		return ground_height(x, z)
+	var local := (Vector2(x, z) - Vector2(cell.key) * WorldCell.CELL) / cell.step
+	return WorldCell.sample_grid(cell.heights, cell.side, local.x, local.y)
+
+
+## Material no ponto de contato do pneu ou pé. O bioma tem resolução de
+## 20 m e sozinho confunde a estrada com o terreno dos dois lados.
+func surface_at(p: Vector3) -> String:
+	var cell: Cell = cells.get(cell_of(p))
+	var point := Vector2(p.x, p.z)
+	var y := bed_height(p.x, p.z)
+	if cell:
+		var key := Vector2i((point / WorldCell.ROAD_BUCKET).floor())
+		var unpaved := false
+		for edge: Array in cell.road_grid.get(key, []):
+			var cls := int(edge[7])
+			if cls == WorldData.FERROVIA:
+				continue
+			var width := float(edge[3]) + float(WorldData.SIDEWALK[cls])
+			var a: Vector2 = edge[1]
+			var b: Vector2 = edge[2]
+			var q := Geometry2D.get_closest_point_to_segment(point, a, b)
+			if q.distance_squared_to(point) > width * width:
+				continue
+			if edge[6]:
+				# A mesma coordenada pode ter areia sob o tabuleiro.
+				var t := a.distance_to(q) / maxf(a.distance_to(b), 0.001)
+				if absf(lerpf(edge[4], edge[5], t) - p.y) > 1.0:
+					continue
+				return "pavimento"
+			if cls in [WorldData.ESTRADA_TERRA, WorldData.VICINAL]:
+				unpaved = true
+			else:
+				return "pavimento"
+		if unpaved:
+			return "terra"
+	elif data.flags_at(p.x, p.z) & WorldData.F_VIA:
+		return "pavimento"
+	if p.y > y + 0.2 or p.y < y - 1.0:
+		return "pavimento"  # interior sobre o terreno ou pista de túnel
+	match data.biome_at(p.x, p.z):
+		WorldData.AREIA, WorldData.RESTINGA, WorldData.OCEANO:
+			return "areia_molhada" if y < data.sea_level + 0.62 else "areia"
+		WorldData.MANGUE, WorldData.LEITO:
+			return "lama"
+		WorldData.ROCHA:
+			return "rocha"
+		WorldData.URBANO:
+			return "pavimento"
+	return "terra"
 
 
 func _missing() -> int:

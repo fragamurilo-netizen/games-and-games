@@ -9,6 +9,7 @@ Lê data/world/costa_verde.json (o mapa desenhado à mão, em km) e gera o que o
                            ~160 m, com altura e bandeiras por ponto) + índice por célula
   data/world/predios.dat   prédios gerados (posição, tamanho, giro, andares, tipo) + índice por célula
   data/world/mundo.json    metadados: limites, bairros, cidades, rios, lagos, nomes, marcos
+  data/world/gps.dat       grafo do GPS de carro e a pé com índice espacial
   data/world/mapa.dat      PNG do mapa do estado (tela de mapa e minimapa)
 
 Uso:  python3 tools/world/bake_world.py [--preview /tmp/mapa.png] [--rapido | --so-mapa]
@@ -21,6 +22,7 @@ import struct
 import sys
 import time
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 from PIL import Image
@@ -33,6 +35,8 @@ from geo import Grid, km, catmull, resample, fractal, meander, FieldAcc  # noqa:
 from noise import Noise, smoothstep  # noqa: E402
 import maprender  # noqa: E402
 import ligar_pontas  # noqa: E402
+import gps  # noqa: E402
+import revestimentos  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "data" / "world"
@@ -1054,6 +1058,21 @@ def write_index(f, idx):
     f.write(ids.astype("<u4").tobytes())
 
 
+def align_frontages(buildings):
+    """Libera os eixos que atravessam a quadra. A ordem dos lotes é a
+    mesma no índice espacial, nos interiores e nos jogos salvos.
+    """
+    tweaks = json.loads((OUT / 'ajustes_viarios.json').read_text())
+    origins = {(round(lot['origem'][0], 1), round(lot['origem'][1], 1)): lot for lot in tweaks['lotes']}
+    for b in buildings:
+        lot = origins.get((round(b['x'], 1), round(b['z'], 1)))
+        if not lot or b['kind'] != 2 or math.dist(lot['origem'], (b['x'], b['z'])) > .05:
+            continue
+        x, z = lot['destino']
+        assert (x // CELL, z // CELL) == (b['x'] // CELL, b['z'] // CELL)
+        b.update(x=x, z=z, rot=math.radians(lot['frente_graus']))
+
+
 def render_saved_map(g, info, src, meta, preview):
     """Usa os mesmos trechos e ligações que WorldData carrega, inclusive após corrigir só vias."""
     with Image.open(OUT / "relevo.dat") as relief:
@@ -1087,11 +1106,18 @@ def render_saved_map(g, info, src, meta, preview):
                  for i, (x, z, w, d, rot, kind) in enumerate(ligar_pontas.load_buildings()) if i not in hidden)
     img = maprender.render(g, h, rgba[..., 2] & 31, rgba[..., 2] & 224, info,
                            None, None, roads, streets, buildings, None, src, meta)
-    img.save(OUT / "mapa.dat", format="PNG", optimize=True)
+    # Uma partida pode carregar o mapa enquanto o PNG ainda está sendo
+    # comprimido. O arquivo visível só muda quando a imagem está completa.
+    with TemporaryDirectory(dir=OUT) as scratch:
+        tmp = Path(scratch) / "mapa.dat"
+        img.save(tmp, format="PNG", optimize=True)
+        tmp.replace(OUT / "mapa.dat")
     if preview:
         img.save(preview)
         maprender.render_labeled(img, g, None, src, meta).save(preview.replace(".png", "_nomes.png"))
     log("mapa atualizado com %d ligações" % len(links["ligacoes"]))
+    gps.main()
+    revestimentos.OUT.write_bytes(revestimentos.build())
 
 
 def main():
@@ -1307,6 +1333,7 @@ def main():
 
         # ---- prédios (ordenados por célula)
         buildings.sort(key=lambda b: (int(math.floor(b["z"] / CELL)), int(math.floor(b["x"] / CELL))))
+        align_frontages(buildings)
         with open(OUT / "predios.dat", "wb") as f:
             f.write(b"CVP1")
             f.write(struct.pack("<I", len(buildings)))
@@ -1352,6 +1379,8 @@ def main():
     # O mapa definitivo usa os dados já gravados com as emendas e exclusões aplicadas.
     if not args.rapido:
         ligar_pontas.main()
+        import dunas
+        (dunas.WORLD / "dunas.dat").write_bytes(dunas.bake(2026))
         render_saved_map(g, info, src, meta, args.preview)
     elif args.preview:
         img = maprender.render(g, h, biome, flags, info, rivers, lakes, profiled, streets, buildings, plan, src, meta)

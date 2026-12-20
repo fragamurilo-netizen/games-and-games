@@ -183,12 +183,23 @@ func spec_for(bd: Dictionary) -> Dictionary:
 	if region == "vilas":
 		region = WorldCell.ARCHITECTURE.VILLAGES.region(di.cidade)
 	var reg: Array = REGIONS.get(region, ["litoral", "quente"])
-	# a planta tem uma célula de folga em volta: as paredes passam no meio das células
+	# A parede de 16 cm fica no eixo da última célula. O retângulo
+	# útil começa em (1,1), sem a segunda margem que invadia a calçada.
+	# Nas plantas estreitas, preserve o vão mínimo para a escada existente.
+	var width := maxi(5, roundi(float(bd.w) + 0.84))
+	var depth := maxi(5, roundi(float(bd.d) + 0.84))
+	if floors > 1:
+		var min_w := 9 if uso == "sobrado" else 6
+		var min_d := 11 if uso == "sobrado" else 9
+		if uso in ["apartamentos", "escritorio"]:
+			min_w = 12
+		width = mini(roundi(float(bd.w) + 2.84), maxi(min_w, width))
+		depth = mini(roundi(float(bd.d) + 2.84), maxi(min_d, depth))
 	var spec := {
 		"semente": id + 1, "id": "mapa_%d" % id,
 		"perfil": di.get("perfil", ""), "cidade": di.get("cidade", ""),
 		"bairro": di.get("nome", ""), "estilo": di.get("estilo", ""),
-		"w": maxi(5, int(round(float(bd["w"]) + 2.84))), "d": maxi(5, int(round(float(bd["d"]) + 2.84))),
+		"w": width, "d": depth,
 		"andares": floors, "uso": uso, "classe": cls, "regiao": reg[0], "clima": reg[1],
 		"quintal": false, "fachada": _facade(kind, pal),
 	}
@@ -357,6 +368,14 @@ func wait_all() -> void:
 
 # ------------------------------------------------------------------ montar / desmontar
 
+func _floor_sample(x: float, z: float) -> float:
+	var cell: CostaVerde.Cell = costa.cells.get(CostaVerde.cell_of(Vector3(x, 0, z)))
+	if cell == null or cell.heights.is_empty():
+		return costa.data.height(x, z)
+	var local := (Vector2(x, z) - Vector2(cell.key) * WorldCell.CELL) / cell.step
+	return WorldCell.sample_grid(cell.heights, cell.side, local.x, local.y)
+
+
 func floor_y_of(bd: Dictionary) -> float:
 	## Mesmo nível que o mapa usa para o prédio (ponto mais alto do terreno + 12 cm).
 	var x: float = bd["x"]
@@ -367,7 +386,7 @@ func floor_y_of(bd: Dictionary) -> float:
 	var gmax := -1e9
 	for c: Vector3 in [Vector3(-w, 0, -d), Vector3(w, 0, -d), Vector3(w, 0, d), Vector3(-w, 0, d), Vector3.ZERO]:
 		var wp := basis * (c * 0.5)
-		gmax = maxf(gmax, costa.data.height(x + wp.x, z + wp.z))
+		gmax = maxf(gmax, _floor_sample(x + wp.x, z + wp.z))
 	var fy := gmax + 0.12
 	if (int(bd["flags"]) & WorldCell.FL_STILTS) != 0 and float(bd["base"]) > -9000.0:
 		fy = maxf(float(bd["base"]), gmax + 0.3)
@@ -400,6 +419,12 @@ func _begin_build(bd: Dictionary, def: Dictionary) -> void:
 	index.buildings.append(null)        # reserva o número; entra no índice quando ficar pronto
 	index.sim_off[bid] = true
 	var c := BuildingBuilder.build_begin(def, lot, bid, index)
+	c.ground = _floor_sample
+	if not (int(bd.flags) & WorldCell.FL_STILTS):
+		var side := Vector3(float(bd.w), 0, float(bd.d)) * 0.5
+		for corner in [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]:
+			var point: Vector3 = c.b.transform * (corner * side)
+			c.depth = maxf(c.depth, fy - _floor_sample(point.x, point.z) + 0.35)
 	_job = {"id": int(bd["id"]), "bd": bd, "c": c, "fy": fy, "us": Time.get_ticks_usec() - t}
 
 

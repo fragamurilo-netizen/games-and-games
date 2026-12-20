@@ -502,7 +502,7 @@ def main(perto=None):
                         # as duas apontam para o lado da outra ou para a frente (nunca para trás)
                         cand.append((1, d, k, m))
     dropped = set()
-    def check(poly, cls, skip_ids, curve, max_hide):
+    def check(poly, cls, skip_ids, curve, max_hide, exact=False):
         """Motivo para não ligar por este caminho (ou None) e os prédios que saem."""
         # nada de água no caminho
         if any(water.at(poly[i][0] + (poly[i + 1][0] - poly[i][0]) * t, poly[i][1] + (poly[i + 1][1] - poly[i][1]) * t)
@@ -552,6 +552,27 @@ def main(perto=None):
                         return (ux * c - uz * s, ux * s + uz * c)
                     for i in range(len(poly) - 1):
                         la, lb = loc(*poly[i]), loc(*poly[i + 1])
+                        if exact:
+                            # Frente reta em T. O teste anterior arredondava as
+                            # pontas e barrava até fachadas atrás da esquina.
+                            dx, dz = lb[0] - la[0], lb[1] - la[1]
+                            length = math.hypot(dx, dz)
+                            if length < .001:
+                                continue
+                            dx, dz = dx / length, dz / length
+                            hw, hd = w * .5, dd * .5
+                            along = -(la[0] * dx + la[1] * dz)
+                            aside = abs(la[0] * dz - la[1] * dx)
+                            margin = abs(dx) * hw + abs(dz) * hd
+                            if along < -margin or along > length + margin:
+                                continue
+                            if aside > grow + abs(dz) * hw + abs(dx) * hd:
+                                continue
+                            if min(abs(la[0]), abs(lb[0])) > hw + grow * abs(dz) and la[0] * lb[0] > 0:
+                                continue
+                            if min(abs(la[1]), abs(lb[1])) > hd + grow * abs(dx) and la[1] * lb[1] > 0:
+                                continue
+                            return "predio", []
                         if seg_hits_rect(la[0], la[1], lb[0], lb[1], w / 2 + grow - 0.6, dd / 2 + grow - 0.6):
                             block.append(bi)
                             if max(w, dd) > BIG or kind not in COMUNS or cls not in HIDE_CLS:
@@ -735,6 +756,15 @@ def main(perto=None):
     # Vicinais geradas até o acostamento da estrada principal: completar só o
     # acesso curto, sem redesenhar o perfil da estrada principal.
     reach_by_class = {RUA: 88.0, AVENIDA: 115.0, VIELA: 38.0, VICINAL: 16.0}
+    pending = []
+    recovered = defaultdict(int)
+
+    def overlaps_link(a, q):
+        return any(seg_cross(a, q, u, v) is not None
+                   for gx in range(math.floor(min(a[0], q[0])/B), math.floor(max(a[0], q[0])/B)+1)
+                   for gz in range(math.floor(min(a[1], q[1])/B), math.floor(max(a[1], q[1])/B)+1)
+                   for u, v in new_segments.get((gx, gz), ()))
+
     for rid, (cls, pts) in enumerate(roads):
         if cls not in reach_by_class or rid in dropped or len(pts) < 2:
             continue
@@ -793,12 +823,9 @@ def main(perto=None):
                     continue
                 # A ligação ocupa também a largura da rua. Sem demolir novas casas.
                 why, block = check([a, q], cls, (rid, oid), False, 0)
-                if why or block:
-                    continue
-                if any(seg_cross(a, q, u, v) is not None
-                       for gx in range(math.floor(min(x, q[0])/B), math.floor(max(x, q[0])/B)+1)
-                       for gz in range(math.floor(min(z, q[1])/B), math.floor(max(z, q[1])/B)+1)
-                       for u, v in new_segments.get((gx, gz), ())):
+                if why in ("predio_grande", "muitos_predios") and d <= 25.0:
+                    pending.append((a, q, cls, rid, ei, oid, j, ty))
+                if why or block or overlaps_link(a, q):
                     continue
                 links.append([rid, ei, -1, -1, [round(q[0], 3), round(ty, 3), round(q[1], 3)]])
                 junctions.append([rid, ei, oid, j])
@@ -806,6 +833,124 @@ def main(perto=None):
                 add_cells([a, q], rid, 68.0 if cls == VICINAL else HW[cls] + CALCADA[cls] + 0.3)
                 reached[cls] += 1
                 break
+    # As avenidas geradas param antes da borda da região desenhada à mão.
+    # Só prolongar a ponta voltada para a continuação real da mesma avenida.
+    city = json.loads((ROOT / "data/cities/porto_aurora.json").read_text())
+    pa = json.loads((DIR / "mundo.json").read_text())["fatia_porto_aurora"]
+    used = {(a, e) for a, e, *_ in links} | {(b, e) for _, _, b, e, _ in links if b >= 0}
+    for street in city["ruas"]:
+        for q, other in ((street["de"], street["ate"]), (street["ate"], street["de"])):
+            if min(abs(q[k % 2] - border) for k, border in enumerate(pa)) > 12.:
+                continue
+            length = math.dist(q, other)
+            aim = ((q[0] - other[0])/length, (q[1] - other[1])/length)
+            choices = []
+            for rid, _ in segs_near(*q, 30.):
+                cls, pts = roads[rid]
+                if rid in dropped or cls != AVENIDA or len(pts) < 2:
+                    continue
+                for side, (a, b) in enumerate(((pts[0], pts[1]), (pts[-1], pts[-2]))):
+                    if (rid, side) in used or a[3] & 6 or is_seam(rid, side, a):
+                        continue
+                    dist = math.dist(q, a[:2])
+                    if not .5 < dist < 30.:
+                        continue
+                    if sum((a[k] - q[k])*aim[k] for k in (0, 1)) < dist * .995:
+                        continue
+                    if sum((b[k] - a[k])*aim[k] for k in (0, 1)) < math.dist(b[:2], a[:2])*.98:
+                        continue
+                    choices.append((dist, rid, side, a))
+            if choices:
+                _, rid, side, a = min(choices)
+                # A rua da fatia tem cota de referência zero no RoadNet. No
+                # renderer e na física o asfalto urbano segue o relevo local.
+                links.append([rid, side, -1, -1, [q[0], 0., q[1]]])
+                used.add((rid, side))
+                add_cells([a[:2], q], rid, HW[AVENIDA] + CALCADA[AVENIDA] + .3)
+    # Segunda passagem sem alterar os eixos já aprovados. Encaixa o
+    # retângulo real do passeio nos trechos curtos junto às fachadas.
+    for a, q, cls, rid, ei, oid, j, ty in pending:
+        if (rid, ei) in used or overlaps_link(a, q):
+            continue
+        why, _ = check([a, q], cls, (rid, oid), False, 0, exact=True)
+        if why:
+            continue
+        dx, dz = q[0] - a[0], q[1] - a[1]
+        w = HW[cls] / math.hypot(dx, dz)
+        if any(water.at(a[0] + t * dx - dz * k, a[1] + t * dz + dx * k)
+               for t in (0., .25, .5, .75, 1.) for k in (-w, w)):
+            continue
+        links.append([rid, ei, -1, -1, [round(q[0], 3), round(ty, 3), round(q[1], 3)]])
+        junctions.append([rid, ei, oid, j])
+        used.add((rid, ei))
+        record_segment(a, q)
+        add_cells([a, q], rid, 68.0 if cls == VICINAL else HW[cls] + CALCADA[cls] + 0.3)
+        recovered[cls] += 1
+
+    # As transversais da Orla têm um cruzamento intermediário antes da
+    # avenida. Mantê-lo aberto em vez de terminar nas duas faces da quadra.
+    tweaks = json.loads((DIR / "ajustes_viarios.json").read_text())
+    for pair in tweaks["corredores"]:
+        rid, ei = pair["via"], pair["ponta"]
+        oid, side = pair["continua"], pair["lado"]
+        if max(rid, oid) >= len(roads):
+            continue
+        p, t = roads[rid][1][-ei], roads[oid][1][-side]
+        if math.dist(p[:2], pair["origem"]) > .05 or math.dist(t[:2], pair["destino"]) > .05:
+            continue
+        # A nova travessia termina no eixo já corrigido do cruzamento,
+        # inclusive se a outra face recebeu uma pequena extensão.
+        target = next((row for row in junctions if row[:2] == [oid, side]), None)
+        if target and target[2] == rid:
+            # A avenida já alcançou esta ponta. Prolongar a rua estreita
+            # até a avenida evita recobrir as duas pistas com outro leito.
+            links[:] = [row for row in links if row[:2] != [oid, side]]
+            junctions.remove(target)
+            target = None
+        if target is not None:
+            flat = next(row[4] for row in links if row[:2] == [oid, side])
+            t = (flat[-3], flat[-1], flat[-2])
+        dest = target[2] if target else oid
+        poly = [p[:2], t[:2]]
+        why, _ = check(poly, roads[rid][0], (rid, oid, dest, pair['cruza']), False, 0, exact=True)
+        if why:
+            raise ValueError(f"Corredor {rid} → {oid} obstruído por {why}")
+        links[:] = [row for row in links if row[:2] != [rid, ei]]
+        junctions[:] = [row for row in junctions if row[:2] != [rid, ei]]
+        if target:
+            junctions.append([rid, ei, *target[2:]])
+        flat = [round(t[0], 3), round(t[2], 3), round(t[1], 3)]
+        links.append([rid, ei, -1 if target else oid, -1 if target else side, flat])
+        add_cells(poly, rid, HW[roads[rid][0]] + CALCADA[roads[rid][0]] + .3)
+    # A Travessa 130 contorna a quadra até o início da Rua 42. A rua de
+    # destino já tem um retorno, por isso referenciamos seu segmento original.
+    for pair in tweaks.get("curvas", []):
+        rid, ei = pair["via"], pair["ponta"]
+        oid, side = pair["continua"], pair["lado"]
+        if max(rid, oid) >= len(roads) or rid in dropped or oid in dropped:
+            continue
+        p, q = roads[rid][1][-ei], roads[oid][1][-side]
+        if math.dist(p[:2], pair["origem"]) > .05 or math.dist(q[:2], pair["destino"]) > .05:
+            continue
+        if any(row[:2] == [rid, ei] or row[2:4] == [rid, ei] for row in links):
+            continue
+        a, b = pair["controle"]
+        poly = [p[:2]]
+        flat = []
+        for step in range(1, 17):
+            t = step / 16
+            u = 1 - t
+            x, z = (u**3*p[i] + 3*u*u*t*a[i] + 3*u*t*t*b[i] + t**3*q[i] for i in (0, 1))
+            poly.append((x, z))
+            flat.extend((round(x, 3), round(u*p[2] + t*q[2], 3), round(z, 3)))
+        cls = roads[rid][0]
+        why, _ = check(poly, cls, (rid, oid), True, 0, exact=True)
+        if why or min_radius(poly) < 12.0:
+            raise ValueError(f"Curva {rid} → {oid} inválida ({why or 'raio'})")
+        links.append([rid, ei, -1, -1, flat])
+        junctions.append([rid, ei, oid, len(roads[oid][1]) - 2 if side else 0])
+        add_cells(poly, rid, HW[cls] + CALCADA[cls] + .3)
+    print("Conexões recuperadas junto às fachadas:", dict(recovered))
     print("Novas entradas em T por classe:", dict(reached))
     out = {
         "aneis": bake_seams(roads, dropped),

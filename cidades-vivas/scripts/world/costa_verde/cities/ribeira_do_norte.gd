@@ -10,6 +10,11 @@ const T := Vector2(WorldCell.S_PLAIN, 30.0)
 static var cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/cidades/ribeira_do_norte.json"))
 
 
+static func trim_palette(district: String, key: int) -> Dictionary:
+	var row: Dictionary = cfg.bairros.get(district, {})
+	return {} if row.is_empty() else {"modelo": "lambrequim", "cor": row.cor[key % row.cor.size()], "filete": IVORY.to_html(false)}
+
+
 static func exterior(g: GeoBuf, b: Dictionary, xf: Transform3D, height: float, district: Dictionary, key: int) -> void:
 	var profile: Dictionary = cfg.bairros.get(district.nome, {})
 	if profile.is_empty():

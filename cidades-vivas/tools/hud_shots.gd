@@ -5,10 +5,11 @@ extends Node
 ## além do alcance). Sem --out só confere que nada quebra (velocímetro marca, rota existe, roda
 ## abre e fecha, câmera inclina, mira aparece, parede vira X, granada tem arco).
 ##   xvfb-run godot --path . --rendering-driver vulkan --resolution 1600x900 -- --tool=hud_shots --out=/tmp/hud
-## Com --so_mira pula direto para as fotos da mira.
+## Com --so_mira pula direto para as fotos da mira. --so_menus captura a pausa e os serviços.
 
 var _out := ""
 var _only_aim := false
+var _only_menus := false
 var g: Node
 var _failures := 0
 
@@ -19,6 +20,8 @@ func _ready() -> void:
 			_out = a.substr(6)
 		elif a == "--so_mira":
 			_only_aim = true
+		elif a == "--so_menus":
+			_only_menus = true
 	if _out != "":
 		DirAccess.make_dir_recursive_absolute(_out)
 	_run.call_deferred()
@@ -53,8 +56,13 @@ func _menus(hud: Hud, phone: Phone) -> void:
 		_fail("abertura do celular pelo menu de pausa")
 	var saldo := Game.money
 	var inicial := phone.snapshot()
-	for id in ["camera", "ajustes", "rango"]:
+	for id in ["camera", "ajustes", "rango", "bico", "saude"]:
 		phone._open(id)
+		if id in Phone.DAILY_APPS:
+			await _shot("01d_" + id)
+			if "daily" in g and g.daily:
+				if phone._body.text.is_empty() or phone._action.text != g.daily.action_for(id):
+					_fail("serviço incorreto em " + id)
 		phone._back()
 	if Game.money != saldo or phone.snapshot() != inicial:
 		_fail("apenas consultar um aplicativo alterou a partida")
@@ -67,13 +75,25 @@ func _menus(hud: Hud, phone: Phone) -> void:
 	phone.hide_phone()
 	if get_tree().paused:
 		_fail("o jogo continuou em pausa ao fechar o celular")
+	var options: Array = g.destinations()
+	hud.show_taxi_menu(true, options)
+	await _shot("01e_taxi")
+	if hud._taxi_buttons.size() != options.size() or not get_viewport().get_visible_rect().encloses(hud.taxi_panel.get_global_rect()):
+		_fail("destinos do táxi fora da tela")
+	hud.show_taxi_menu(false, [])
 
 
 func _run() -> void:
-	if _only_aim:
+	if _only_aim or _only_menus:
 		g = load("res://scripts/game_root.gd").new()
 		g.name = "Jogo"
 		add_child(g)
+		if _only_menus:
+			g.hud.intro.visible = false
+			await _frames(6)
+			await _menus(g.hud, g.phone)
+			_finish("pausa e serviços")
+			return
 		await _frames(40)
 		await _crosshair(g.player, g.hud)
 		_finish("mira")

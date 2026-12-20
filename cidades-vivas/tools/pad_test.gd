@@ -47,6 +47,16 @@ func _run() -> void:
 	for a: String in Pad.BUTTONS.keys() + Pad.AXES.keys():
 		assert(InputMap.has_action(a), "ação sem InputMap: " + a)
 		assert(Pad._has_pad_event(a), "ação sem controle: " + a)
+	# O clique no analógico restaura a vista em todas as formas de locomoção.
+	assert(not InputMap.has_action("camera_vista"), "troca de vista ainda vinculada")
+	g.camera.tilt(8.0)
+	_press(JOY_BUTTON_RIGHT_SHOULDER)
+	_press(JOY_BUTTON_RIGHT_STICK)
+	_press(JOY_BUTTON_RIGHT_STICK, false)
+	_press(JOY_BUTTON_RIGHT_SHOULDER, false)
+	await _frames(2)
+	assert(g.camera.pitch_deg == CameraRig.PITCH, "R3 não restaurou a inclinação")
+	assert(g.camera.cam.projection == Camera3D.PROJECTION_ORTHOGONAL, "R3 trocou a projeção")
 	# 2. um botão do controle liga o modo controle; o mouse volta para teclado
 	_press(JOY_BUTTON_DPAD_RIGHT)
 	_press(JOY_BUTTON_DPAD_RIGHT, false)
@@ -86,8 +96,10 @@ func _run() -> void:
 		await _frames(5)
 	# 5. mapa: abre, marca destino no centro com ✕, fecha com ○
 	if g.state_map:
-		g.state_map.open()
+		_press(JOY_BUTTON_TOUCHPAD)
+		_press(JOY_BUTTON_TOUCHPAD, false)
 		await _frames(3)
+		assert(g.state_map.visible and g.camera.cam.projection == Camera3D.PROJECTION_ORTHOGONAL, "touchpad sem mapa isométrico")
 		# longe do jogador, senão o GPS considera que já chegou e apaga o destino
 		g.state_map.center += Vector2(400, 0)
 		g.hud.set_waypoint(Vector3.INF)

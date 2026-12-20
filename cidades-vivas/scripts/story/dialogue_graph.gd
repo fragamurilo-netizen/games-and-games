@@ -1,7 +1,7 @@
 class_name DialogueGraph
 extends RefCounted
-## Grafo de fala da Maré Alta. Cada missão é um nó com uma fala e, nas escolhas,
-## um ramo por opção. O custo da escolha fica na transição, não num nó que se revisita.
+## Grafo de fala da Maré Alta. Cada fala tem uma chave estável dentro
+## da cena. As decisões anteriores liberam respostas e mudam falas posteriores.
 ## A caixa de fala só mostra; o estado mora aqui e no quadro de missões.
 
 const CAST := {
@@ -42,54 +42,114 @@ const CAST := {
 }
 
 
+## Cada nó de fala tem uma saída. A resposta sai do nó de escolha e
+## converge na mesma despedida da cena, sem cobrar duas vezes a recompensa.
 static func build() -> Dictionary:
 	var nodes := {}
-	for row in DB.story.get("missoes", []):
-		var id := int(row["id"])
-		var speaker := speaker_for(String(row.get("quem", "")))
-		var start := "m%d" % id
-		var end_id := "m%d_fim" % id
-		nodes[end_id] = {"end": true}
-		if row.get("escolha", false):
+	for row: Dictionary in DB.story.missoes + DB.story.get("encerramento", {}).values():
+		var prefix := String(row.get("chave", "m%d" % int(row.id)))
+		var finish := prefix + "_fim"
+		nodes[finish] = {"end": true}
+		var tail := _sequence(nodes, prefix + "_saida", row.get("saida", []), finish)
+		if row.has("opcoes"):
 			var choices: Array = []
-			for op in row.get("opcoes", []):
-				var nid := "m%d_%s" % [id, op["id"]]
-				nodes[nid] = {"speaker": speaker, "line": String(op["texto"]), "set": {"escolha": String(op["id"])}, "next": end_id}
-				choices.append({"text": String(op["texto"]), "to": nid, "id": String(op["id"])})
-			nodes[start] = {"speaker": speaker, "line": String(row["resumo"]), "choices": choices}
-		else:
-			nodes[start] = {"speaker": speaker, "line": String(row["resumo"]), "next": end_id}
+			for option: Dictionary in row.opcoes:
+				var first := _sequence(nodes, prefix + "_" + option.id, option.resposta, tail)
+				choices.append({"option": option, "to": first})
+			tail = prefix + "_opcoes"
+			nodes[tail] = {"choices": choices}
+		_sequence(nodes, prefix, row.cena, tail)
 	return {"start": "m1", "nodes": nodes}
+
+
+static func _sequence(nodes: Dictionary, prefix: String, lines: Array, tail: String) -> String:
+	for i in range(lines.size() - 1, -1, -1):
+		var line: Dictionary = lines[i]
+		var key := prefix if i == 0 else "%s_%d" % [prefix, i]
+		nodes[key] = {"speaker": line.ator, "line": line.texto, "next": tail,
+				"expr": line.get("expressao", "neutra"), "gesture": line.get("gesto", ""),
+				"condition": line.get("se", {}), "remote": line.get("remota", false)}
+		tail = key
+	return tail
+
+
+static func _matches(flags: Dictionary, state: Dictionary) -> int:
+	var count := 0
+	for id in flags:
+		if state.get(int(id), "") == flags[id]:
+			count += 1
+	return count
+
+
+static func available(option: Dictionary, state: Dictionary) -> bool:
+	var needed: Dictionary = option.get("apoios", {})
+	var support := _matches(needed, state)
+	if support < int(option.get("minimo", needed.size())) or support > int(option.get("maximo", needed.size())):
+		return false
+	return not option.has("alternativas") or _matches(option.alternativas, state) > 0
+
+
+static func eligible(line: Dictionary, state: Dictionary) -> bool:
+	var required: Dictionary = line.get("condition", {})
+	return _matches(required, state) == required.size()
 
 
 static func problems(graph: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	var nodes: Dictionary = graph.get("nodes", {})
-	if not nodes.has(String(graph.get("start", ""))):
-		out.append("sem nó inicial")
-	for id in nodes:
+	var options := {}
+	var roots := []
+	for row: Dictionary in DB.story.missoes:
+		roots.append("m%d" % int(row.id))
+		var ids: Array = []
+		var open := false
+		for op: Dictionary in row.get("opcoes", []):
+			if op.id in ids or op.texto.is_empty() or op.registro.is_empty():
+				out.append("Opção inválida na missão %d" % row.id)
+			ids.append(op.id)
+			if available(op, {}):
+				open = true
+			elif not op.has("motivo"):
+				out.append("Opção bloqueada sem motivo em %s" % op.id)
+			for field in ["apoios", "alternativas"]:
+				_validate(op.get(field, {}), options, out)
+		if not ids.is_empty() and not open:
+			out.append("Não há saída garantida na missão %d" % row.id)
+		options[int(row.id)] = ids
+	for extra: Dictionary in DB.story.get("encerramento", {}).values():
+		roots.append(extra.chave)
+	var reached := {}
+	var pending := roots.duplicate()
+	while not pending.is_empty():
+		var id: String = pending.pop_back()
+		if reached.has(id):
+			continue
+		if not nodes.has(id):
+			out.append("Falta o nó %s" % id)
+			continue
+		reached[id] = true
 		var node: Dictionary = nodes[id]
-		var exits := 0
 		if node.get("end", false):
-			exits += 1
-		if node.has("next"):
-			exits += 1
-			if not nodes.has(String(node["next"])):
-				out.append("%s aponta para %s, que não existe" % [id, node["next"]])
+			continue
 		if node.has("choices"):
-			exits += 1
-			for choice in node["choices"]:
-				if not nodes.has(String(choice.get("to", ""))):
-					out.append("%s tem escolha sem destino" % id)
-		if exits == 0:
-			out.append("%s não tem saída" % id)
-		var speaker := String(node.get("speaker", ""))
-		if speaker != "" and not DB.characters.has(speaker):
-			out.append("%s fala com %s, que não está no elenco" % [id, speaker])
-	for row in DB.story.get("missoes", []):
-		if not nodes.has("m%d" % int(row["id"])):
-			out.append("missão %s sem fala" % row["id"])
+			for branch: Dictionary in node.choices:
+				pending.append(branch.to)
+		elif node.has("next"):
+			pending.append(node.next)
+			_validate(node.condition, options, out)
+			if not DB.characters.has(node.speaker) or node.line.is_empty() or node.expr not in DialogueBox.EXPRESSIONS:
+				out.append("Fala inválida em %s" % id)
+		else:
+			out.append("Sem saída em %s" % id)
+	if reached.size() != nodes.size():
+		out.append("Nó fora da campanha")
 	return out
+
+
+static func _validate(flags: Dictionary, options: Dictionary, out: PackedStringArray) -> void:
+	for id in flags:
+		if flags[id] not in options.get(int(id), []):
+			out.append("Escolha desconhecida em %s · %s" % [id, flags[id]])
 
 
 static func speaker_for(quem: String) -> String:

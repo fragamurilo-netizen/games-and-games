@@ -37,7 +37,11 @@ const ROOT_UNDER := 0.045   # a calota começa um pouco abaixo da linha da raiz,
 
 static func build(o: MO, head: Dictionary, j: Dictionary, lk: Dictionary, body_pos: PackedVector3Array) -> void:
 	var style: String = lk["hair_style"]
-	if style == "careca" or style == "raspado" or not STYLES.has(style):
+	var mm := clampf(float(lk.get("hair_growth_mm", 0.0)), 0.0, 85.0)
+	var shaved := style == "raspado"
+	if shaved and mm >= 2.0:
+		style = "militar"
+	if not STYLES.has(style):
 		return
 	var q: Dictionary = head["q"]
 	var P: PackedVector3Array = head["grid"]
@@ -76,6 +80,26 @@ static func build(o: MO, head: Dictionary, j: Dictionary, lk: Dictionary, body_p
 	if style in ["rabo", "coque", "trancas", "militar"]:
 		amp *= 0.3
 		vol = 0.0
+	# Comprimento em metros convertido para unidades da cabeça. Fios soltos
+	# crescem para baixo; nos cortes curtos ganham volume em torno da raiz.
+	var growth := mm * 0.001 / hh
+	var loose := float(st[2]) < 5.0
+	var tied := style in ["rabo", "coque", "trancas"]
+	var volume := growth * (0.09 if loose or tied else 0.86)
+	if shaved:
+		t_top = 0.0
+		t_side = 0.0
+	t_top += minf(volume, 0.092 if lk["hat"] == "" else 0.012)
+	t_side += minf(volume * 0.65, 0.065)
+	# A risca, o caimento e a espessura das mechas pertencem à pessoa.
+	# Com chapéu, deixa espaço para a copa do acessório.
+	var detail: Vector4 = lk.get("details", Vector4.ZERO)
+	var part := -1.0 if detail.x < 0.5 else 1.0
+	var crest := 0.0
+	if lk["hat"] == "" and style not in ["militar", "black"]:
+		crest = (0.012 + 0.015 * detail.y) if style in ["curto", "topete", "medio"] else 0.008
+		t_top += crest
+		t_side += crest * 0.47
 	var col: Color = lk["hair"]
 	var flow := int(st[6])
 	var fringe_amt: float = st[5]
@@ -140,6 +164,17 @@ static func build(o: MO, head: Dictionary, j: Dictionary, lk: Dictionary, body_p
 				thick += t_top * 0.75 * (1.0 - smoothstep(0.5, 1.0, th)) * smoothstep(0.0, 0.14, fv) * (1.0 - smoothstep(0.3, 0.75, fv))
 			if style == "topete":
 				thick += 0.06 * _g(th, fv - 0.55, 0.5, 0.25)
+			# Sulcos acompanhando o penteado. A amplitude fecha no redemoinho
+			# para não separar as colunas que dividem o mesmo vértice no topo.
+			if crest > 0.0:
+				var shape := sin(fv * PI)
+				var lock := cos(12.0 * thk + 2.2 * shape + 0.68 * sin(5.0 * thk))
+				thick += crest * shape * (0.39 * lock + 0.42 * sin(thk * part + fv))
+				if flow == 0:
+					# A crista cai para um lado e a raiz continua colada ao rosto.
+					var sweep := smoothstep(0.12, 0.84, fv)
+					base.x += crest * 1.35 * part * sweep
+					base.z += crest * 0.45 * sweep
 			var p := base + n * thick
 			if vol > 0.0:
 				var dirc := (p - center).normalized()
@@ -150,7 +185,7 @@ static func build(o: MO, head: Dictionary, j: Dictionary, lk: Dictionary, body_p
 				p += n * amp * _curl(p, 34.0 if tex == "cacheado" else 60.0) * smoothstep(0.0, 0.25, fv)
 			# fio liso e ondulado não fecha num capacete: a borda ondula de coluna em coluna
 			if vol < 0.45 and tex != "crespo":
-				var wob := sin(th * 8.0 + float(k) * 0.85) * 0.011 * smoothstep(0.2, 0.8, fv)
+				var wob := sin(th * 8.0 + float(k) * 0.85) * 0.009 * smoothstep(0.2, 0.8, fv) * (1.0 - smoothstep(0.79, 1.0, fv))
 				p += Vector3(cos(th), 0.12, -sin(th) * 0.6) * wob
 			(cap_pos[v] as Array).append(p)
 	# cor e ossos
@@ -186,6 +221,9 @@ static func build(o: MO, head: Dictionary, j: Dictionary, lk: Dictionary, body_p
 	# --- cortina (cortes compridos)
 	var y_side: float = st[2]
 	var y_back: float = st[3]
+	if loose:
+		y_side -= growth * 0.78
+		y_back -= growth
 	if tex == "cacheado" or tex == "crespo":
 		# cacho encolhe: o comprimento cai
 		y_side = lerpf(y_side, 0.4, 0.3) if y_side < 5.0 else y_side
@@ -194,12 +232,12 @@ static func build(o: MO, head: Dictionary, j: Dictionary, lk: Dictionary, body_p
 		_curtain(o, q, cap_pos, NC, col, y_side, y_back, t_side, amp, wave, tex, body_pos, flow, mat)
 	match style:
 		"rabo":
-			_tail(o, q, col, tex, body_pos)
+			_tail(o, q, col, tex, growth)
 		"coque":
-			_bun(o, q, col, tex)
+			_bun(o, q, col, tex, growth)
 		"trancas":
 			for s: int in [1, -1]:
-				_braid(o, q, col, s, body_pos)
+				_braid(o, q, col, s, growth)
 
 
 static func _g(dx: float, dy: float, sx: float, sy: float) -> float:
@@ -482,14 +520,14 @@ static func _tube(o: MO, q: Dictionary, path: Array, radii: Array, col: Color, b
 	o.fan(rows[0], o.add(root, Vector3.FORWARD, col, M_HAIR, Vector2(0, -root.y), bones[0], true))
 
 
-static func _tail(o: MO, q: Dictionary, col: Color, tex: String, body_pos: PackedVector3Array) -> void:
+static func _tail(o: MO, q: Dictionary, col: Color, tex: String, growth: float) -> void:
 	var path: Array = []
 	var radii: Array = []
 	var bones: Array = []
 	var curly := tex == "cacheado" or tex == "crespo"
 	for i in 9:
 		var t := float(i) / 8.0
-		var y := lerpf(0.62, -0.35 if not curly else -0.1, t)
+		var y := lerpf(0.62, (-0.35 if not curly else -0.1) - growth, t)
 		var z := lerpf(-0.47, -0.52, t) - 0.08 * sin(t * PI * 0.8)
 		path.append(Vector3(0, y, z))
 		radii.append(lerpf(0.06, 0.03, t) * (1.6 if curly else 1.0) * (1.0 + 0.4 * sin(t * PI)))
@@ -499,9 +537,9 @@ static func _tail(o: MO, q: Dictionary, col: Color, tex: String, body_pos: Packe
 	_tube(o, q, [Vector3(0, 0.66, -0.43), Vector3(0, 0.62, -0.47), Vector3(0, 0.58, -0.5)], [0.045, 0.05, 0.045], col.darkened(0.5), [[[Bn.CABECA, 1.0]], [[Bn.CABECA, 1.0]], [[Bn.CABECA, 1.0]]])
 
 
-static func _bun(o: MO, q: Dictionary, col: Color, tex: String) -> void:
-	var c := Vector3(0, 0.74, -0.47)
-	var r := 0.13 * (1.3 if tex == "cacheado" or tex == "crespo" else 1.0)
+static func _bun(o: MO, q: Dictionary, col: Color, tex: String, growth: float) -> void:
+	var c := Vector3(0, 0.77, -0.462)
+	var r := (0.146 + growth * 0.12) * (1.23 if tex == "cacheado" or tex == "crespo" else 1.0)
 	var path: Array = []
 	var radii: Array = []
 	var bones: Array = []
@@ -513,13 +551,13 @@ static func _bun(o: MO, q: Dictionary, col: Color, tex: String) -> void:
 	_tube(o, q, path, radii, col, bones)
 
 
-static func _braid(o: MO, q: Dictionary, col: Color, s: int, body_pos: PackedVector3Array) -> void:
+static func _braid(o: MO, q: Dictionary, col: Color, s: int, growth: float) -> void:
 	var path: Array = []
 	var radii: Array = []
 	var bones: Array = []
 	for i in 13:
 		var t := float(i) / 12.0
-		var y := lerpf(0.42, -0.9, t)
+		var y := lerpf(0.42, -0.9 - growth, t)
 		path.append(Vector3(s * lerpf(0.24, 0.12, t), y, lerpf(-0.36, -0.5, smoothstep(0.0, 0.4, t))))
 		radii.append(lerpf(0.04, 0.026, t))
 		bones.append(_bones_at(y))

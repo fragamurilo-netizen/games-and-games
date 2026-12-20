@@ -1,0 +1,10 @@
+{
+  "bombeiro": {"alcance": 6.0, "duracao": 3.6, "acao": "Usar o extintor", "progresso": "Combatendo o fogo"},
+  "medico": {"alcance": 1.9, "duracao": 2.4, "acao": "Prestar socorro", "progresso": "Prestando socorro"},
+  "memoria": "Recebeu os primeiros socorros de um plantonista.",
+  "fogo": "Foco controlado. Verifique se há outros focos.",
+  "leve": "Curativo concluído. Paciente liberado.",
+  "grave": "Paciente estabilizado. SAMU avisado.",
+  "lotado": "Paciente estabilizado. Central ocupada, tente o 192.",
+  "fim": "Atendimento interrompido."
+}

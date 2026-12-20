@@ -6,6 +6,7 @@ extends RefCounted
 ## Também moto, bicicleta (com pedivela que gira), skate, prancha de surfe e lancha. Frente do veículo = +Z (igual às pessoas).
 ## Rodas ficam em nós separados (para girar); luzes têm materiais próprios (freio, farol, sirene).
 
+const Equipment = preload("res://scripts/vehicles/equipment.gd")
 const GLASS_COL := Color(0.1, 0.13, 0.17)
 static var _glass_cache: Dictionary = {}
 static var _shape_memo: Dictionary = {}     ## modelo -> buscas da pele já feitas
@@ -34,6 +35,8 @@ static func _seat(p: Parts, pos: Vector3, h: float, pose: String, role: String, 
 	p.seats.append({"p": pos, "h": h, "pose": pose, "papel": role, "yaw": yaw})
 
 class Parts:
+	var roof_anchor := Vector3.ZERO
+	var bed_anchor := Vector3.ZERO
 	var root: Node3D
 	var body: MeshInstance3D
 	var wheels: Array = []        # Node3D (giram no eixo X)
@@ -80,7 +83,18 @@ class Parts:
 			_set_dirt(c, amount, skip)
 
 
+static func mount_equipment(p: Parts, mesh: ArrayMesh) -> void:
+	var cargo := MeshInstance3D.new()
+	cargo.name = "equipamento"
+	cargo.mesh = mesh
+	p.root.add_child(cargo)
+
+
 static func build(def: Dictionary, color: Color, extra := {}) -> Parts:
+	if def.has("carroceria_base"):
+		var base := build(DB.vehicles[def.carroceria_base], color, extra)
+		mount_equipment(base, Equipment.build(def.equipamento, base.roof_anchor, base.bed_anchor))
+		return base
 	var p := Parts.new()
 	p.root = Node3D.new()
 	p.root.name = "visual"
@@ -484,7 +498,7 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 			var q := sh.glass_pt(z, PI - ROOF_T - (PI - 2.0 * ROOF_T) * i / 10.0)
 			r.append(Vector3(q.x * 1.018, q.y + 0.011, q.z))
 		roof_rings.append(r)
-	b.loft(roof_rings, paint, false, false, color)
+	b.loft(roof_rings, paint, false, false, DB.col(def.cor_teto) if def.has("cor_teto") else color)
 	var four_doors := int(def.get("portas", 2 if base in ["hatch", "picape", "cupe"] else 4)) >= 4
 	var z_b := lerpf(z_rf, z_rr, float(def.get("coluna_b", 0.42 if four_doors else 0.62)))
 	var c_len := {"sedan": 0.42, "suv": 0.16, "hatch": 0.2, "picape": 0.06}
@@ -584,6 +598,9 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 		var mb := MeshBatch.new()
 		mb.rbox(Transform3D(Basis.IDENTITY, Vector3(side * (absf(mg.x) + 0.11), mg.y + 0.07, mz)), Vector3(0.13, 0.1, 0.08), 0.03, paint, color)
 		mb.box_at(Vector3(side * (absf(mg.x) + 0.04), mg.y + 0.05, mz + 0.01), Vector3(0.08, 0.025, 0.04), black)
+		mb.box_at(Vector3(side * (absf(mg.x) + 0.11), mg.y + 0.07, mz - 0.039), Vector3(0.1, 0.066, 0.008), chrome)
+		if def.get("led", false):
+			mb.box_at(Vector3(side * (absf(mg.x) + 0.121), mg.y + 0.066, mz + 0.04), Vector3(0.083, 0.013, 0.008), Mats.painted(Color("edab46"), 0.2))
 		_loose_piece(p, "esquerda" if side > 0.0 else "direita", "retrovisor", mb)
 	_bumpers(p, sh, def, color, under)
 	_front_rear(p, b, sh, def, base, chrome, black)
@@ -592,6 +609,7 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 		var z0 := -L * 0.5 + 0.06
 		var z1 := z_cr - 0.06
 		var ytp := sh.ytop((z0 + z1) * 0.5)
+		p.bed_anchor = Vector3(0, ytp + 0.012, (z0 + z1) * 0.5)
 		var bw := sh.side_x((z0 + z1) * 0.5, ytp - 0.03)
 		b.box_at(Vector3(0, ytp + 0.006, (z0 + z1) * 0.5), Vector3(bw * 2.0 - 0.12, 0.012, z1 - z0), black)
 		for s: float in [-1.0, 1.0]:
@@ -600,6 +618,14 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 		b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, ytp + 0.13, z1)), Vector3(bw * 2.0 - 0.02, 0.26, 0.06), 0.025, paint, color)
 	var roof_y := sh.yroof((z_rf + z_rr) * 0.5)
 	var roof_z := (z_rf + z_rr) * 0.5
+	p.roof_anchor = Vector3(0, roof_y + 0.011, roof_z)
+	if def.get("aerofolio", false):
+		var z := -L * 0.453
+		var top := sh.ytop(z)
+		for s: float in [-1.0, 1.0]:
+			b.box_at(Vector3(s * W * 0.256, top + 0.037, z), Vector3(0.052, 0.206, 0.105), black)
+			b.box_at(Vector3(s * W * 0.419, top + 0.155, z), Vector3(0.025, 0.113, 0.245), paint, color)
+		b.rbox(Transform3D(Basis(Vector3.RIGHT, 0.09), Vector3(0, top + 0.147, z)), Vector3(W * 0.84, 0.042, 0.202), 0.018, black)
 	_cabin(p, b, sh, def, z_cf, z_cr, W, H)
 	if def.has("pintura"):
 		_livery(p, b, sh, def["pintura"], roof_y, roof_z, W, H, L)
@@ -955,16 +981,6 @@ static func _trim(b: MeshBatch, sh: CarShape, def: Dictionary, base: String, col
 		# antena tubarão no fim do teto
 		var q := sh.glass_pt(z_rr + 0.08, PI * 0.5)
 		b.sphere(Transform3D(Basis.IDENTITY, q + Vector3(0, 0.02, 0)), Vector3(0.03, 0.035, 0.08), Mats.car_paint(), color, 4, 10, 0.0, 1.0)
-	# maçanetas nas portas (uma por porta; cupê e picape só na da frente)
-	var span := z_cf - z_cr
-	var doors := 1 if base in ["cupe", "picape"] or span < 1.15 else 2
-	for di in doors:
-		var z_h := lerpf(z_cr, z_cf, 0.28 if di == 1 else 0.62)
-		var y_h := sh.ytop(z_h) - 0.28
-		for sd: float in [-1.0, 1.0]:
-			var xh := sd * (sh.side_x(z_h, y_h) + 0.006)
-			b.rbox(Transform3D(Basis.IDENTITY, Vector3(xh, y_h, z_h)), Vector3(0.016, 0.02, 0.1), 0.006, chrome)
-			b.box_at(Vector3(xh + sd * 0.004, y_h, z_h + 0.02), Vector3(0.01, 0.012, 0.028), plastic)
 	# para-barro atrás das rodas de trás
 	if sh.axles.size() > 1 and base != "moto":
 		var za: float = sh.axles[1] - sh.wr * 0.2

@@ -9,6 +9,11 @@ static var neighborhoods: Dictionary = JSON.parse_string(
 const PLAIN := Vector2(WorldCell.S_PLAIN, 30.0)
 
 
+static func trim_palette(district: String, _key: int) -> Dictionary:
+	var row: Dictionary = neighborhoods.get(district, {})
+	return {} if row.is_empty() else {"modelo": "ladrilho", "cor": row.esmalte, "filete": row.moldura}
+
+
 static func exterior(g: GeoBuf, b: Dictionary, xf: Transform3D, height: float, district: Dictionary, key: int) -> void:
 	var profile: Dictionary = neighborhoods.get(district.get("nome", ""), {})
 	var w := float(b.w)

@@ -182,7 +182,7 @@ void fragment() {
 				conc = mix(conc, vec3(0.035, 0.05, 0.025), algae * 0.5);
 				col = mix(conc, vec3(0.012), seam * 0.6);
 				rough = 0.85;
-				wet_boost = smoothstep(0.25, 0.0, from_curb) * 0.8;
+				wet_boost = (1.0 - smoothstep(0.0, 0.36, from_curb)) * 0.34;
 				h = 0.3 + 0.3 * vnoise(p * 9.0) - joint * 0.4;
 			} else {
 				// remendos: retângulos de asfalto mais novo, cortados na serra, com a junta selada
@@ -249,19 +249,12 @@ void fragment() {
 				col *= 1.0 - cr * 0.5;
 			}
 		}
-		// poças nas partes baixas quando chove
-		if (cv_wet > 0.15) {
-			float low = smoothstep(0.6, 0.72, fbm(p * 0.22 + 31.0)) + wet_boost;
-			float puddle = clamp(low, 0.0, 1.0) * smoothstep(0.15, 0.6, cv_wet);
-			col = mix(col, col * 0.45, puddle * 0.8);
-			rough = mix(rough, 0.04, puddle);
-			h = mix(h, 0.5, puddle);
-		}
 	}
 	rough = mix(rough, rough * 0.35, cv_wet);
 	col *= 1.0 - cv_wet * 0.25;
 
 	// relevo pelo gradiente da altura (barato: sem reamostrar)
+	float up = dot(NORMAL, VIEW_MATRIX[1].xyz);
 	vec3 dpdx = dFdx(VERTEX);
 	vec3 dpdy = dFdy(VERTEX);
 	float dhx = dFdx(h);
@@ -279,6 +272,9 @@ void fragment() {
 		}
 	}
 	NORMAL = road_normal(NORMAL, relief, mat3(VIEW_MATRIX));
+	if (cv_weather.y > 0.001) {
+		cv_puddle(p, fw, wet_boost, up, mat3(VIEW_MATRIX), NORMAL, col, rough);
+	}
 	ALBEDO = col;
 	ROUGHNESS = clamp(rough, 0.03, 1.0);
 	SPECULAR = 0.4;

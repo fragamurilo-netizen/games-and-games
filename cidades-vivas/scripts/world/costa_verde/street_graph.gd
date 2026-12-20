@@ -1,7 +1,7 @@
 class_name StreetGraph
 extends RefCounted
 ## Grafo das vias geradas de um pedaço do estado (várias células em volta do jogador). Serve para
-## quem anda a pé (calçada do lado direito de quem caminha) e para os carros (faixa da direita,
+## quem anda a pé (as duas calçadas e os recuos das esquinas) e para os carros (faixa da direita,
 ## mão brasileira). As pontas das vias que se cruzam caem no mesmo nó porque o gerador grava o
 ## ponto do cruzamento nas duas (bandeira V_JUNCTION); o encaixe é por grade de 1,5 m.
 
@@ -21,6 +21,8 @@ var edge_hw: Dictionary = {}             # Vector2i(menor, maior) -> meia largur
 var _key: Dictionary = {}                # Vector2i encaixado -> nó
 var _levels: Dictionary = {}             # nós do mesmo XZ em outro nível
 var _bucket: Dictionary = {}             # Vector2i do balde -> PackedInt32Array de nós
+var _access_cache: Dictionary = {}      # portas repetidas das famílias, só até a troca de grafo
+var _foot_edges: Dictionary = {}        # trechos por quadra, inclusive no meio de ruas longas
 var car_nodes := PackedInt32Array()      # nós que têm pelo menos uma ligação de carro
 var car_len := 0.0
 var bounds := Rect2()
@@ -249,6 +251,14 @@ func _link(a: int, b: int, cls: int, hw: float) -> void:
 		astar.connect_points(a, b)
 	if cls in FOOT_CLASSES:
 		foot.connect_points(a, b)
+		var lo := pos[a].min(pos[b])
+		var hi := pos[a].max(pos[b])
+		for z in range(floori(lo.z / BUCKET), floori(hi.z / BUCKET) + 1):
+			for x in range(floori(lo.x / BUCKET), floori(hi.x / BUCKET) + 1):
+				var bin := Vector2i(x, z)
+				if not _foot_edges.has(bin):
+					_foot_edges[bin] = []
+				_foot_edges[bin].append(k)
 
 
 func cls_of(a: int, b: int) -> int:
@@ -259,7 +269,7 @@ func hw_of(a: int, b: int) -> float:
 	return float(edge_hw.get(Vector2i(mini(a, b), maxi(a, b)), 3.0))
 
 
-func nearest(p: Vector3, for_car := false, max_r := 160.0) -> int:
+func nearest(p: Vector3, for_car := false, max_r := 160.0, height_limit := INF) -> int:
 	var best := -1
 	var bd := max_r * max_r
 	var b0 := Vector2i(floori((p.x - max_r) / BUCKET), floori((p.z - max_r) / BUCKET))
@@ -271,7 +281,7 @@ func nearest(p: Vector3, for_car := false, max_r := 160.0) -> int:
 				continue
 			for n: int in arr:
 				var g: AStar2D = astar if for_car else foot
-				if g.get_point_connections(n).is_empty():
+				if absf(pos[n].y - p.y) > height_limit or g.get_point_connections(n).is_empty():
 					continue
 				var d := Vector2(pos[n].x - p.x, pos[n].z - p.z).length_squared()
 				if d < bd:
@@ -296,70 +306,124 @@ func nodes_near(p: Vector3, r: float) -> PackedInt32Array:
 	return out
 
 
+## Projeta a porta na calçada do mesmo lado. Só procurar o nó mais próximo
+## levava a pessoa até o meio do cruzamento até para visitar o vizinho.
+func _access(p: Vector3) -> Dictionary:
+	if _access_cache.has(p):
+		return _access_cache[p]
+	var best := {}
+	var score := INF
+	var origin := Vector2i(floori(p.x / BUCKET), floori(p.z / BUCKET))
+	for radius: int in [1, 5]:
+		for z in range(origin.y - radius, origin.y + radius + 1):
+			for x in range(origin.x - radius, origin.x + radius + 1):
+				var edges: Variant = _foot_edges.get(Vector2i(x, z))
+				if edges == null:
+					continue
+				for edge: Vector2i in edges:
+					var a := pos[edge.x]
+					var d := pos[edge.y] - a
+					var ab := Vector3(d.x, 0.0, d.z)
+					var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
+					var center := a + d * t
+					var normal := LaneNet.right_of(ab.normalized())
+					var side := -1.0 if (p - center).dot(normal) < 0 else 1.0
+					var pt := center + normal * _side(edge.x, edge.y) * side
+					var cost := pt.distance_squared_to(p)
+					if cost < score:
+						score = cost
+						best = {"edge": edge, "point": pt, "center": center, "node": edge.x if t < 0.5 else edge.y}
+		if score < BUCKET * BUCKET:
+			break
+	if _access_cache.size() >= 2048:
+		_access_cache.clear()
+	_access_cache[p] = best
+	return best
+
+
+static func _append_walk(out: PackedVector3Array, point: Vector3) -> void:
+	if out.is_empty() or out[-1].distance_squared_to(point) > 0.0225:
+		out.append(point)
+
+
+func _walk_dir(a: int, b: int) -> Vector3:
+	var d := pos[b] - pos[a]
+	return Vector3(d.x, 0.0, d.z).normalized()
+
+
 func walk_path(from: Vector3, to: Vector3) -> PackedVector3Array:
-	## Caminho a pé pela calçada da direita. Numa curva fecha, atravessa pelo meio do
-	## cruzamento (a faixa) em vez de cortar a quina do quarteirão. Sem ligação, vai reto.
-	var out := PackedVector3Array()
-	var a := nearest(from)
-	var b := nearest(to)
-	if a < 0 or b < 0:
-		out.append(to)
-		return out
-	var ids := _drop_loops(foot.get_id_path(a, b))
-	if ids.is_empty():
-		out.append(to)
-		return out
-	var side_pts: Array[Vector3] = []
-	for i in ids.size():
-		var n: int = ids[i]
-		var p := pos[n]
-		var dir := Vector3.ZERO
-		var off := 0.0
-		if i + 1 < ids.size():
-			dir = pos[ids[i + 1]] - p
-			off = _side(n, ids[i + 1])
-		elif i > 0:
-			dir = p - pos[ids[i - 1]]
-			off = _side(ids[i - 1], n)
-		dir.y = 0.0
-		if dir.length() > 0.2:
-			p += Vector3(-dir.z, 0, dir.x).normalized() * off
-		side_pts.append(p)
-	out.append(from)
-	for i in side_pts.size():
-		var p: Vector3 = side_pts[i]
-		if i > 0 and i + 1 < side_pts.size():
-			var vin := p - side_pts[i - 1]
-			var vout := side_pts[i + 1] - p
-			vin.y = 0.0
-			vout.y = 0.0
-			if vin.length() > 0.4 and vout.length() > 0.4 and vin.normalized().dot(vout.normalized()) < 0.72:
-				out.append(p)
-				var mid := pos[int(ids[i])]
-				mid.y = p.y
-				out.append(mid)
-				continue
-		if out.size() > 0 and out[out.size() - 1].distance_squared_to(p) < 0.36:
-			continue
-		out.append(p)
-	if out[out.size() - 1].distance_squared_to(to) > 0.25:
-		out.append(to)
-	return out
-
-
-func _drop_loops(ids: PackedInt64Array) -> PackedInt64Array:
-	## Se o caminho volta a um nó já visitado, corta o laço. A* quase não faz isso; o corte
-	## segura um desvio que entraria em círculo na calçada.
-	var seen: Dictionary = {}
-	var out := PackedInt64Array()
-	for id in ids:
-		if seen.has(id):
-			while out.size() > 0 and int(out[out.size() - 1]) != int(id):
-				seen.erase(int(out[out.size() - 1]))
-				out.remove_at(out.size() - 1)
-			continue
-		seen[int(id)] = true
-		out.append(int(id))
+	var first := _access(from)
+	var last := _access(to)
+	if first.is_empty() or last.is_empty():
+		return PackedVector3Array([to])
+	var out := PackedVector3Array([from])
+	var s: Vector3 = first.point
+	var e: Vector3 = last.point
+	_append_walk(out, s)
+	if first.edge == last.edge:
+		# Na mesma quadra, atravessa perpendicularmente em vez de andar
+		# em diagonal pelo asfalto. Não volta para a esquina já passada.
+		var off: Vector3 = s - first.center
+		if off.dot(e - last.center) < 0.0:
+			_append_walk(out, last.center + off)
+	else:
+		var ids := foot.get_id_path(first.node, last.node)
+		if ids.is_empty():
+			return PackedVector3Array([to])
+		# Inclui as duas meias quadras sem alterar a malha de A* compartilhada.
+		var a: int = first.edge.x if first.edge.y == ids[0] else first.edge.y
+		var b: int = last.edge.x if last.edge.y == ids[-1] else last.edge.y
+		if ids.size() < 2 or ids[1] != a:
+			ids.insert(0, a)
+		if ids.size() < 2 or ids[-2] != b:
+			ids.append(b)
+		var side := -1.0 if (s - first.center).dot(LaneNet.right_of(_walk_dir(ids[0], ids[1]))) < 0 else 1.0
+		for i in range(1, ids.size() - 1):
+			var prev := ids[i - 1]
+			var n := ids[i]
+			var nxt := ids[i + 1]
+			var incoming := _walk_dir(prev, n)
+			var outgoing := _walk_dir(n, nxt)
+			var u := LaneNet.right_of(incoming)
+			var v := LaneNet.right_of(outgoing)
+			var wi := _side(prev, n)
+			var wo := _side(n, nxt)
+			var side_out := side
+			if i == ids.size() - 2 and wo > 0.0:
+				side_out = -1.0 if (e - last.center).dot(v) < 0 else 1.0
+			var center := pos[n]
+			var entry := center + u * wi * side
+			var exit := center + v * wo * side_out
+			var front := incoming.dot(outgoing)
+			var junction := astar.get_point_connections(n).size() >= 3
+			# A faixa pintada começa a 90 cm da outra via. Guarde os dois
+			# meios-fios para olhar os carros antes de dar o primeiro passo.
+			if junction or front < 0.8 or side != side_out:
+				var width := maxf(wi, wo)
+				if junction:
+					for m in astar.get_point_connections(n):
+						width = maxf(width, hw_of(n, m) + 1.3)
+				var approach := minf(width, pos[prev].distance_to(center) * 0.47)
+				var departure := minf(width, pos[nxt].distance_to(center) * 0.47)
+				if i == 1:
+					approach = minf(approach, maxf(0.0, (center - s).dot(incoming)))
+				if i == ids.size() - 2:
+					departure = minf(departure, maxf(0.0, (e - center).dot(outgoing)))
+				_append_walk(out, entry - incoming * approach)
+				if absf(front) < 0.8:
+					# Interseção das calçadas prolongadas. Numa curva interna
+					# a pessoa contorna a quina. Na externa, cruza em L.
+					var turn := (exit - entry).dot(incoming - outgoing * front) / (1.0 - front * front)
+					_append_walk(out, entry + incoming * clampf(turn, -approach, width * 1.4))
+				elif side != side_out:
+					_append_walk(out, center + u * wi * side_out - incoming * approach)
+				_append_walk(out, exit + outgoing * departure)
+			else:
+				_append_walk(out, (entry + exit) * 0.5)
+			side = side_out
+	_append_walk(out, e)
+	_append_walk(out, to)
+	out[-1] = to
 	return out
 
 

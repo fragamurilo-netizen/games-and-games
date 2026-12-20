@@ -10,6 +10,22 @@
     "probabilidade_natural": 0.62,
     "probabilidade_pegadas": 0.13
   },
+  "caminhos": {
+    "_sobre": "Pintura das trilhas, floradas na borda da mata e tecidos nos sítios. Distâncias em metros.",
+    "marcas_trilha": ["#b54d29", "#237066", "#2f6890", "#b1851e"],
+    "passo_balizador": 42,
+    "passo_vicinal": 84,
+    "maximo_balizadores": 20,
+    "maximo_placas": 3,
+    "maximo_floradas": 13,
+    "flores": {
+      "altitude": ["#ccaeef", "#f3f0e7", "#cd7bbd"],
+      "mata": ["#fc734a", "#dc4080", "#ee9959"],
+      "campo": ["#f3c239", "#f7e5b2", "#eda43d"],
+      "costa": ["#cb86cb", "#eecdf0", "#faf6f1"]
+    },
+    "tecidos": ["#296f7e", "#f6efe1", "#bc4939", "#e9af45", "#6085b4", "#d77c59"]
+  },
   "montanha": {
     "_sobre": "Relevo mais real nas serras: cristas e ravinas por ruído em crista, mais fortes quanto mais alto e mais íngreme. 'altura_min' é onde começa, 'altura_cheia' onde chega à força total, 'amplitude' em metros.",
     "altura_min": 140.0,

@@ -235,3 +235,35 @@ func turn_angle(a: int, b: int, c: int) -> float:
 	var d1 := dir(a, b)
 	var d2 := dir(b, c)
 	return atan2(d1.z * d2.x - d1.x * d2.z, d1.dot(d2))
+
+
+## Localiza o braço que o pedestre vai cortar. Nem todo caminho perto
+## de um semáforo exige espera: quem dobra pela calçada continua livre.
+func crossing_arm(at: Vector3, target: Vector3) -> Vector2i:
+	var step := target - at
+	step.y = 0.0
+	var meters := step.length()
+	if meters < 2.0:
+		return Vector2i(-1, -1)
+	var fwd := step / meters
+	var best := Vector2i(-1, -1)
+	var nearest := INF
+	for node in graph.nodes_near(at, 21.0):
+		var j: Junction = junctions.get(node)
+		if not j or absf(graph.pos[node].y - at.y) > 2.5:
+			continue
+		var rel := at - graph.pos[node]
+		for arm in j.arms:
+			var d := dir(node, arm)
+			var normal := right_of(d)
+			var alignment := fwd.dot(normal)
+			if absf(alignment) < 0.70:
+				continue
+			var dist := -rel.dot(normal) / alignment
+			if dist < graph.hw_of(node, arm) - 0.3 or dist > meters or dist >= nearest:
+				continue
+			var along := (rel + fwd * dist).dot(d)
+			if along > 0.1 and along < minf(j.radius + 3.5, length(node, arm)):
+				nearest = dist
+				best = Vector2i(node, arm)
+	return best

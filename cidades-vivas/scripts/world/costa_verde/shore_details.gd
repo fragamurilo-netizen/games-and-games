@@ -7,6 +7,8 @@ const T := Vector2(WorldCell.S_PLAIN, 30.0)
 
 
 static func build(c: WorldCell) -> void:
+	if c.data.dune_tiles.has(Vector2i(c.cx, c.cz)):
+		_backdune(c)
 	var points := c.data.beach_points_in_cell(c.cx, c.cz)
 	if points.is_empty():
 		return
@@ -45,6 +47,30 @@ static func build(c: WorldCell) -> void:
 				p.y = c.grid_h(p.x, p.z) - 0.04
 				var scale_v := rng.randf_range(0.55, 1.09)
 				c._plant_xf(plants[slot], Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * scale_v), p))
+
+
+static func _backdune(c: WorldCell) -> void:
+	# Fileiras descontínuas de gramíneas nas laterais das dunas. As cristas
+	# móveis e a faixa de banho ficam livres. Um gerador próprio mantém as
+	# conchas no mesmo lugar ao mudar a densidade de vegetação.
+	var plants: Array = c.data.wilds.cfg.litoral.plantas
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Vector3i(c.cx, c.cz, 2849))
+	for j in range(1, c.n - 1, 2):
+		for i in range(1, c.n - 1, 2):
+			var x := c.ox + i * c.step
+			var z := c.oz + j * c.step
+			var depth := c.data.sand_height(x, z)
+			if depth < 0.34 or depth > 3.7 or rng.randf() > 0.27:
+				continue
+			var kind: String = plants[rng.randi_range(0, plants.size() - 1)]
+			for shoot in rng.randi_range(3, 8):
+				var p := Vector3(x + rng.randfn(0.0, 1.6), 0, z + rng.randfn(0.0, 0.74))
+				if not _dry(c, p):
+					continue
+				p.y = c.grid_h(p.x, p.z) - 0.035
+				var size := rng.randf_range(0.55, 0.95)
+				c._plant_xf(kind, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * size), p))
 
 
 static func _dry(c: WorldCell, p: Vector3) -> bool:

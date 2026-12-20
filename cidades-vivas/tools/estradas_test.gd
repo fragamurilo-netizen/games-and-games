@@ -34,7 +34,12 @@ func _ready() -> void:
 		id += stride
 	# Regressões da viela de Ribeira e dos encontros de calçadas em Porto Aurora.
 	var checks := {Vector2(-4704.94, -32442.284): WorldData.RUA,
-		Vector2(1046.087, -1094.924): 20, Vector2(954.512, -941.149): 20}
+		Vector2(1046.087, -1094.924): 20, Vector2(954.512, -941.149): 20,
+		# Canteiro entre três vias, passeio externo e viela. Cada ponto deve
+		# ter exatamente uma superfície, sem buraco nem dois pisos sobrepostos.
+		Vector2(1058.040, -1090.238): 20, Vector2(1065.631, -1090.384): 20,
+		Vector2(1045.537, -1095.667): 20, Vector2(1067.903, -1087.066): 20,
+		Vector2(-4705.389, -32401.017): 20}
 	for point: Vector2 in checks:
 		cells[Vector2i(floori(point.x / WorldCell.CELL), floori(point.y / WorldCell.CELL))] = true
 	var layers := {}

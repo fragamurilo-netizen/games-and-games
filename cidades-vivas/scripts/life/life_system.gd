@@ -157,6 +157,8 @@ func _perceive(w: SimWorld, p: Person, kind: String, sd: Dictionary, pos: Vector
 		to.y = 0.0
 		var fwd := Vector3(sin(p.yaw), 0, cos(p.yaw))
 		saw = d < 8.0 or to.normalized().dot(fwd) > -0.2
+	if saw and kind in ["morte", "arrombamento"] and game.get("consequences"):
+		saw = game.consequences.sees(p, pos)
 	var heard := hear > 0.0 and d <= hear * (0.35 if sleeping else 1.0) * (0.6 if indoors else 1.0)
 	if not saw and not heard:
 		return
@@ -166,6 +168,9 @@ func _perceive(w: SimWorld, p: Person, kind: String, sd: Dictionary, pos: Vector
 	var reach := maxf(hear, see)
 	var k := 1.0 - 0.6 * d / maxf(reach, 1.0)
 	var by_player := bool(opts.get("by_player", false))
+	if by_player and kind == "morte" and saw and game.get("consequences"):
+		# Ver a vítima cair não basta para reconhecer o autor.
+		by_player = game.consequences.sees(p, game.player.global_position)
 	for e in sd.get("emocoes", {}):
 		var amt := float(sd["emocoes"][e]) * k * (0.6 + 0.8 * m.axis("neuroticismo"))
 		if e == "medo":
@@ -199,6 +204,11 @@ func _perceive(w: SimWorld, p: Person, kind: String, sd: Dictionary, pos: Vector
 		return
 	(stats["respostas"] as Dictionary)[resp] = int((stats["respostas"] as Dictionary).get(resp, 0)) + 1
 	_event_count[resp] = int(_event_count.get(resp, 0)) + 1
+	# Identificar o som da porta ou avistar só a vítima permite pedir ajuda,
+	# mas não atribuir a autoria ao jogador.
+	if not saw and kind == "arrombamento" or not by_player and kind == "morte":
+		opts = opts.duplicate()
+		opts["by_player"] = false
 	_do(w, p, m, resp, rd, pos, opts, found)
 	reacted.emit(p, kind, resp)
 
@@ -364,9 +374,17 @@ func _go(w: SimWorld, p: Person, target: Vector3, running: bool, then: Dictionar
 
 
 func _shelter(w: SimWorld, p: Person) -> void:
-	## Começou a chover: quem está parado ao ar livre vai para casa; quem está andando aperta o passo.
+	## Na chuva, quem caminha apressa o passo. A agenda regional considera o serviço e as fachadas próximas.
 	if p.bid >= 0:
 		return
+	if w is RegionSim and p.goal.get("act") in ["lugar", "ir"] and p.goal.has("place"):
+		var place: Dictionary = p.goal.place
+		if place.get("plantao", false) or place.get("abrigo", false):
+			return
+		if p.state == Person.ACT:
+			# A agenda local decide se há um abrigo próximo ou se volta para casa.
+			p.act_until = Clock.minutes
+			return
 	if p.state == Person.WALK:
 		p.running = true
 		return
@@ -860,6 +878,8 @@ func _building_place(reg: RegionSim, home: Vector3, kind: String, cells: int, r:
 ## Linhas a mais da ficha da pessoa: [[título, texto], ...].
 func dossier(p: Person) -> Array:
 	var out: Array = []
+	if game and game.get("consequences"):
+		out.append_array(game.consequences.dossier(p))
 	var m := mind(p)
 	var now := Clock.minutes
 	var e := m.dominant()

@@ -23,6 +23,7 @@ static func shader() -> Shader:
 
 
 static func bind_asphalt(m: ShaderMaterial) -> void:
+	Mats.bind_regions(m)
 	const TEXTURES := "res://assets/textures/vias/"
 	m.set_shader_parameter("asphalt_base", load(TEXTURES + "clean_asphalt_diff_1k.jpg"))
 	m.set_shader_parameter("asphalt_aged", load(TEXTURES + "asphalt_04_diff_1k.jpg"))

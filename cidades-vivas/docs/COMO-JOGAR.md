@@ -1,0 +1,33 @@
+# Cidades Vivas · Costa Verde
+
+Extraia o ZIP e abra CidadesVivas.exe em um PC Windows de 64 bits. Esta é uma versão de desenvolvimento. Na primeira visita a um bairro, o jogo gera plantas e prepara materiais. Em Opções, ajuste a qualidade gráfica ao seu computador.
+
+## Antes de começar
+
+O jogo salva automaticamente a cada hora do relógio da cidade. Use F5 para salvar na hora. Existe um único arquivo de partida. Se quiser manter uma partida antiga ao criar outra, guarde uma cópia de
+
+    %APPDATA%\Godot\app_userdata\Cidades Vivas\save\partida.json
+
+Para retomar o progresso, escolha Continuar. Os quatro modelos de personagem ficam separados do arquivo da partida.
+
+## Novo jogo
+
+Em Maré Alta, vá até a rodoviária de Porto Aurora para encontrar Rô. Em Vida Livre, escolha sua rotina. A campanha permite idades de 25 a 38 anos e o modo livre, de 18 a 80.
+
+Arraste a prévia para examinar o rosto de perfil. Dê dois cliques para alternar entre corpo e rosto. Em Corpo, altere a altura e o peso e confira como a silhueta acompanha essas medidas. Os controles de gordura e musculatura são escalas visuais do jogo. Em Modelos, salve uma combinação antes de experimentar outra.
+
+## Na rua
+
+- WASD move o personagem. Shift corre. F entra no veículo ou sai dele.
+- E executa a ação indicada na tela. O abre o guarda-roupa a pé, de mãos livres e fora do expediente.
+- Q e R giram a câmera. A roda ajusta o zoom. Home restaura a vista isométrica. Quando uma parede encobre o personagem, procure a silhueta. Entre pela porta para ver o cômodo.
+- M abre o mapa. Selecione o destino e marque o GPS. Siga o trajeto no minimapa.
+- J abre o celular. Esc mostra os comandos. Tab abre a roda de armas. Com os punhos selecionados, N alterna o estilo de luta, X dá o golpe forte, o clique esquerdo dá o golpe rápido e o direito faz a guarda.
+
+## Seu primeiro dia
+
+1. Em Bico → Carreiras, procure uma vaga de caixa ou hotelaria e reserve o turno. Siga o GPS e aperte E no térreo, dentro do horário. Confira a próxima etapa no celular. A conclusão do turno gera o pagamento.
+2. Em Bico → Faculdade, marque um campus. Faça a matrícula na recepção. Aulas e avaliações acontecem nas salas indicadas. A matrícula ativa permite estágio em medicina, jornalismo, polícia ou bombeiros. A formação libera o cargo.
+3. No plantão, vá até o local marcado e volte à base para fechar o registro. Médicos e bombeiros de mãos livres podem usar E junto de uma vítima ou de um foco de incêndio. Afastar-se interrompe o atendimento. Em Telefone, 190 chama a polícia, 192 chama o SAMU e 193 chama os bombeiros.
+4. Em Saúde, localize uma academia ou confira os cuidados pessoais. Use E junto ao aparelho. Os exercícios nas praças são gratuitos. Alimentação, treino e descanso alteram o corpo ao longo dos dias.
+5. Em Rolê, confira os convites. Em Match → Família, consulte a casa, os planos de adoção e gestação e as atividades com os filhos.

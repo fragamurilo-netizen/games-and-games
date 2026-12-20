@@ -1,8 +1,7 @@
 class_name NpcManager
 extends Node3D
 ## Dá corpo às pessoas perto da câmera (e tira de quem ficou longe), poucas por quadro para não
-## engasgar. Também esconde quem está num andar acima do recorte quando o jogador está dentro de
-## um prédio, e marca quem está "na tela" (essas andam na velocidade normal).
+## engasgar. Mantém os corpos e a simulação ao esconder moradores de interiores fechados.
 
 const R_IN := 62.0
 const R_OUT := 74.0
@@ -11,8 +10,9 @@ const MAX_BODIES := 70
 var sim: SimWorld
 var index: WorldIndex
 var focus := Vector3.ZERO
-var cut_bid := -1                 # prédio recortado (jogador dentro)
-var cut_floor := -1
+var _observer_bid := -1
+var _observer_floor := -1
+var _observer_unit := ""
 var bodies: Dictionary = {}       # id -> NpcBody
 var _jobs: Dictionary = {}        # id -> corpo sendo montado em segundo plano
 var _t := 0.0
@@ -54,18 +54,35 @@ func _process(delta: float) -> void:
 		var p: Person = w[1]
 		if not _jobs.has(p.id):
 			_jobs[p.id] = HumanBuilder.start(p.current_looks(), p.in_uniform)
-	# recorte: quem está acima do andar visível some
-	for id in bodies:
-		var nb: NpcBody = bodies[id]
-		var p := nb.person
-		var hide := false
-		if cut_bid >= 0:
-			var b: Building = index.building(cut_bid)
-			var local := b.world_xf().affine_inverse() * p.pos
-			if absf(local.x) < b.plan.w * 0.5 and absf(local.z) < b.plan.d * 0.5:
-				hide = b.plan.floor_at_height(p.pos.y - b.world_xf().origin.y) > cut_floor
-		nb.hidden_by_cut = hide
-		nb.visible = not hide
+	_refresh_visibility()
+
+
+func set_observer(bid := -1, floor_i := -1, unit := "") -> void:
+	if _observer_bid == bid and _observer_floor == floor_i and _observer_unit == unit:
+		return
+	_observer_bid = bid
+	_observer_floor = floor_i
+	_observer_unit = unit
+	# Fechar o apartamento no mesmo quadro da saída, inclusive no teletransporte.
+	_refresh_visibility()
+
+
+func can_see(pos: Vector3) -> bool:
+	var info := index.building_at(pos + Vector3.UP * 0.3)
+	if not info["inside"]:
+		return true
+	var b: Building = info["building"]
+	return b.bid == _observer_bid and info["floor"] == _observer_floor and info["unit"] == _observer_unit
+
+
+func _refresh_visibility() -> void:
+	for nb: NpcBody in bodies.values():
+		_update_visibility(nb)
+
+
+func _update_visibility(nb: NpcBody) -> void:
+	nb.hidden_by_cut = not can_see(nb.person.pos)
+	nb.visible = not nb.hidden_by_cut
 
 
 ## Põe na cena os corpos que acabaram de ser montados (poucos por quadro).
@@ -86,6 +103,7 @@ func _finish_jobs() -> void:
 		var nb := NpcBody.new()
 		add_child(nb)
 		nb.setup(p, sim, built, job.tag)
+		_update_visibility(nb)
 		bodies[id] = nb
 		spawned += 1
 		if spawned >= SPAWN_PER_FRAME:

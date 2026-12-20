@@ -287,7 +287,8 @@ static func hairline_at(pts: PackedVector2Array, a: float) -> float:
 ## Entradas do cabelo (0 a 0,8): homem adulto, com a idade.
 static func receding_of(j: Dictionary) -> float:
 	if float(j["mdev"]) > 0.85:
-		return clampf(float(j["age"]) / 60.0 - 0.35, 0.0, 1.0) * 0.8
+		var progression := clampf(float(j["age"]) / 60.0 - 0.35, 0.0, 1.0)
+		return progression * clampf(0.64 + 0.47 * _gene(j, "testa"), 0.23, 0.92)
 	return 0.0
 
 
@@ -857,6 +858,12 @@ static func _face_params(q: Dictionary, j: Dictionary, lk: Dictionary) -> Dictio
 	var stubble := 0.0
 	if male_adult:
 		stubble = 0.16 if beard == "nenhuma" else (0.55 if beard == "rala" else 0.0)
+		var mm := float(lk.get("beard_mm", -1.0))
+		if mm >= 0.0 and beard in ["nenhuma", "rala"]:
+			stubble = clampf(mm / 2.25, 0.0, 1.0)
+		elif mm >= 0.0:
+			# Com barba definida, o mesmo canal informa o volume do corte.
+			stubble = clampf(mm / 25.0, 0.0, 1.0)
 	var beard_id := 0.0
 	match beard:
 		"cheia": beard_id = 1.0
@@ -865,7 +872,7 @@ static func _face_params(q: Dictionary, j: Dictionary, lk: Dictionary) -> Dictio
 	var scalp := 0.0
 	match style:
 		"careca": scalp = 2.0 if float(j["age"]) > 45.0 else 0.0
-		"raspado": scalp = 0.6
+		"raspado": scalp = 0.6 + 0.4 * clampf(float(lk.get("hair_growth_mm", 0.0)) / 2.0, 0.0, 1.0)
 		_: scalp = 1.0
 	var fdev: float = j["fdev"]
 	var mat: float = q["mat"]
@@ -886,7 +893,8 @@ static func _face_params(q: Dictionary, j: Dictionary, lk: Dictionary) -> Dictio
 		"face_h": Vector4(q["nw"], q["fsv"], mel, float(q["kid"])),
 		"face_i": Vector4(float(q["ez"]) * float(q["sz"]), q["eye_al"], q["eye_am"], q["eye_tilt"]),
 		"face_j": Vector4(q["eye_hu"], q["eye_hl"], q["eye_crease"], lash),
-		"face_k": Vector4(q["rl"], q["dm"], 0.0, 0.0),
+		"face_k": Vector4(q["rl"], q["dm"], _gene(j, "sobrancelha_osso"), _gene(j, "olhos_incl")),
+		"face_l": lk.get("details", Vector4.ZERO),
 	}
 
 
@@ -926,7 +934,7 @@ static func _eye(o: MO, q: Dictionary, j: Dictionary, lk: Dictionary, s: int) ->
 	var hh: float = q["hh"]
 	var org: Vector3 = q["origin"]
 	var c := eye_center_m(q, s)
-	# --- globo: esfera com o polo na frente (a córnea sobe um pouco sobre a íris, de 5,9 mm de raio)
+	# O raio da íris é independente da estatura.
 	var iris_ang := asin(clampf(0.0059 / (re * hh), 0.1, 0.9))
 	var uvk := 0.47 / sin(iris_ang)
 	var gams := [0.0, 6.0, 12.0, 17.0, 21.0, 25.0, 31.0, 40.0, 52.0, 66.0, 82.0, 100.0]

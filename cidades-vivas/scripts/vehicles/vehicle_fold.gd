@@ -9,6 +9,10 @@ extends RefCounted
 ## Vidro, sirene e o que tiver textura ou transparência ficam como estavam.
 ## Roda no molde do VehicleCache, uma vez por modelo; as cópias herdam a malha pronta.
 
+# O molde tem uma única cor sentinela. O canal de granulado também informa
+# se o vértice deve usar a cor da instância (0,25 com granulado ou 0,75 sem).
+const PAINT_META := "vf_pintura"
+const MARK := Color(0.137, 0.871, 0.412)
 const LIGHTS_META := "vf_luzes"       ## malha dobrada que tem farol ou lanterna
 static var _done: Dictionary = {}      ## id da malha original -> malha dobrada (rodas são divididas)
 static var _mats: Array = [null, null] ## [uma face, duas faces]
@@ -96,6 +100,7 @@ static func fold_mesh(mesh: ArrayMesh, head: Material, brake: Material) -> Array
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, k[0])
 		out.surface_set_material(out.get_surface_count() - 1, k[1])
 		out.surface_set_name(out.get_surface_count() - 1, k[2])
+	out.set_meta(PAINT_META, buckets[0].paint or buckets[1].paint)
 	if lights:
 		out.set_meta(LIGHTS_META, true)
 	stats["malhas"] += 1
@@ -110,7 +115,7 @@ static func clear() -> void:
 
 
 static func _bucket() -> Dictionary:
-	return {"v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(),
+	return {"paint": false, "v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(),
 		"uv": PackedVector2Array(), "uv2": PackedVector2Array(), "i": PackedInt32Array()}
 
 
@@ -139,6 +144,7 @@ static func _append(b: Dictionary, arrays: Array, spec: Dictionary) -> void:
 		for k in verts.size():
 			bn.append(Vector3.UP)
 	var pc: PackedColorArray = cols if use_vc else PackedColorArray()
+	var paint := false
 	for k in verts.size():
 		var c := albedo
 		if use_vc:
@@ -146,12 +152,17 @@ static func _append(b: Dictionary, arrays: Array, spec: Dictionary) -> void:
 			var vl := v.srgb_to_linear() if vc_srgb else v
 			c = Color(lin.r * vl.r, lin.g * vl.g, lin.b * vl.b).linear_to_srgb()
 		c.a = alpha
+		if absf(c.r - MARK.r) < 0.004 and absf(c.g - MARK.g) < 0.004 and absf(c.b - MARK.b) < 0.004:
+			c.a = 0.25 if alpha < 0.5 else 0.75
+			paint = true
 		bc.append(c)
 		bu.append(uv)
 		bu2.append(uv2)
 	var bi: PackedInt32Array = b["i"]
 	for k in idx.size():
 		bi.append(idx[k] + base)
+	if paint:
+		b["paint"] = true
 	b["v"] = bv
 	b["n"] = bn
 	b["c"] = bc

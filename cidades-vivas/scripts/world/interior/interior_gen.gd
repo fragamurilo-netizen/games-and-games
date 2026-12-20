@@ -12,7 +12,7 @@ extends RefCounted
 ## Nada de interior repetido: a semente é única por prédio e cada apartamento usa a sua; a
 ## estrutura (pilares, hall, escada, prumada) se repete andar a andar, a vida não.
 
-const VERSION := 2               # mude quando o algoritmo mudar: invalida as plantas guardadas
+const VERSION := 3               # mude quando o algoritmo mudar: invalida as plantas guardadas
 const CACHE_DIR := "user://cache/interiores"
 const RC_BASE := 0x4E00          # caracteres dos cômodos na planta em texto (fora do ASCII reservado)
 
@@ -248,6 +248,7 @@ static func generate(spec: Dictionary) -> Dictionary:
 		uso = "kitnets" if String(spec["padrao"]) == "kitnets" else "apartamentos_alto"
 	if CivicGen.handles(uso):
 		CivicGen.build(c, uso)
+		_check_front(c)
 		_finishes(c)
 		CivicGen.finishes(c)
 		Furnisher.furnish(c)
@@ -259,19 +260,54 @@ static func generate(spec: Dictionary) -> Dictionary:
 			_shack(c, uso)
 		"apartamentos":
 			_apartments(c)
-		"loja":
+		"loja", "academia":
 			_shop_building(c)
 		"escritorio":
 			_offices(c)
+		"redacao":
+			_offices(c)
+			c.tags.append(uso)
+			c.cond_extra = {"predio": uso, "rede": "particular"}
+			c.hours = [6, 24]
+			c.days = []
 		"galpao":
 			_warehouse(c)
 		"igreja":
 			_church(c)
 		_:
 			_house(c, "casa")
+	_check_front(c)
 	_finishes(c)
 	Furnisher.furnish(c)
 	return _to_def(c)
+
+
+## Uma divisória ou o núcleo da escada pode terminar no eixo escolhido
+## para a fachada. Desloca o vão até uma célula interna antes de mobiliar,
+## para que a reserva de circulação acompanhe a porta real.
+static func _check_front(c: Ctx) -> void:
+	var g: Grid = c.grids[0]
+	var z := c.d - 1
+	for x in g.w:
+		if g.at(x, z) != C_MAIN or g.at(x, z - 1) == C_ROOM:
+			continue
+		var best := -1
+		var score := INF
+		for i in range(1, g.w - 1):
+			if g.at(i, z - 1) != C_ROOM or g.at(i, z) not in [C_WALL, C_WIN, C_VIT, C_BASC]:
+				continue
+			var room: Room = c.rooms[g.rid(i, z - 1)]
+			var d := float(absi(i - x))
+			if room.tipo not in PUBLIC and room.tipo not in ["entrada", "circulacao"]:
+				d += g.w
+			if g.at(i, z - 2) != C_ROOM:
+				d += 2.0
+			if d < score:
+				score = d
+				best = i
+		if best >= 0:
+			g.put(x, z, C_WALL)
+			g.put(best, z, C_MAIN)
 
 
 static func _pick_era(c: Ctx) -> void:
@@ -1253,6 +1289,8 @@ static func _house(c: Ctx, uso: String) -> void:
 	var door := Vector2i(body.position.x + entry_u, body.end.y)
 	if two:
 		_sobrado(c, body, hp, entry_u)
+		if c.forced_door >= 0:
+			door.x = clampi(c.forced_door, body.position.x, body.end.x - 1)
 	else:
 		var made := layout_unit(c, 0, body, S, entry_u, hp, "casa", {"quintal": yard and by > 0})
 		_windows_all(c, 0, made)
@@ -1617,11 +1655,14 @@ static func _shop_building(c: Ctx) -> void:
 	var body := Rect2i(1, 1, c.w - 2, c.d - 2)
 	var g0: Grid = c.grids[0]
 	g0.ring(body)
-	var shop := _pick_shop(c)
+	var gym: bool = c.spec.get("uso") == "academia"
+	var shop := "academia" if gym else _pick_shop(c)
+	if gym:
+		c.cond_extra = {"predio": shop, "rede": c.spec.get("rede", "particular")}
 	var V := body.size.y
 	var back_d := clampi(int(V * 0.3), 2, 4) if V >= 7 else 0
 	var main_r := Rect2i(body.position.x, body.position.y + (back_d + 1 if back_d > 0 else 0), body.size.x, V - (back_d + 1 if back_d > 0 else 0))
-	var sales := c.add_room("loja", "publico", 0, main_r)
+	var sales := c.add_room("academia" if gym else "loja", "publico", 0, main_r)
 	sales.shop = shop
 	var made: Array = [sales]
 	if back_d > 0:

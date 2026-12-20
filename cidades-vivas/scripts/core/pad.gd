@@ -26,7 +26,6 @@ const BUTTONS := {
 	"binoculo": [JOY_BUTTON_DPAD_UP], "modo_tiro": [JOY_BUTTON_DPAD_DOWN], "sirene": [JOY_BUTTON_DPAD_DOWN],
 	"taxi": [JOY_BUTTON_DPAD_LEFT], "buzina": [JOY_BUTTON_DPAD_RIGHT],
 	"pausar": [JOY_BUTTON_START], "mapa": [JOY_BUTTON_BACK, JOY_BUTTON_TOUCHPAD],
-	"camera_vista": [JOY_BUTTON_TOUCHPAD],
 }
 const AXES := {
 	"mover_frente": [JOY_AXIS_LEFT_Y, -1.0], "mover_tras": [JOY_AXIS_LEFT_Y, 1.0],

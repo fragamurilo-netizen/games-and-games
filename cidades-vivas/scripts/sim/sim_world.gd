@@ -1033,15 +1033,21 @@ func _try_couple_night(p: Person) -> bool:
 
 func on_bus_at_stop(_bus: Vehicle, stop: Dictionary) -> void:
 	var su: int = stop.get("uid", -1)
+	var boarding := 0
+	var leaving := 0
 	for pid in _waiting.get(su, []):
 		var p: Person = people[pid]
 		if p.state == Person.WAIT:
 			_board(p)
+			boarding += 1
 	_waiting[su] = []
 	# quem volta do trabalho desce aqui
 	for p: Person in people:
 		if p.state == Person.AWAY and Clock.minutes >= p.away_until:
 			_come_back(p, stop["pos"])
+			leaving += 1
+	stop["embarques"] = boarding
+	stop["desembarques"] = leaving
 
 
 func _board(p: Person) -> void:
@@ -1224,6 +1230,9 @@ func kill(p: Person, by_player := true) -> void:
 	p.killed_by_player = by_player
 	p.line = ""
 	for oid in p.rel:
+		# -1 identifica o jogador. A família da região usa by_id no RegionSim.
+		if oid < 0 or oid >= people.size() or p.has_meta("regiao"):
+			continue
 		var o: Person = people[oid]
 		if o.state != Person.DEAD and p.rel[oid]["tipo"] in ["conjuge", "filho", "filha", "pai", "mae", "irmao", "irma"]:
 			o.needs["diversao"] = 0.0

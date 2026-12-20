@@ -32,6 +32,9 @@ var _pitch_v := 0.0
 var roll := 0.0                  # + = lado esquerdo mais alto
 var _roll_v := 0.0
 var grip := 1.0                  # atrito médio sob as rodas
+var _surface_grip := 1.0          # atrito em baixa velocidade
+var _paved := 0.0                # fração de pneus em pavimento
+var _longitudinal := 0.0          # aceleração efetiva pelos pneus, sem peso e rolamento
 var rolling := 0.0               # resistência extra do chão (m/s²)
 var sink := 0.0                  # quanto as rodas afundam
 var surface := "pavimento"
@@ -44,8 +47,10 @@ var has_ground := false          # alguma roda achou chão no último sample
 var ground_y := 0.0              # altura do chão no centro (média das rodas, pesada pelos eixos)
 var ground_pitch := 0.0          # inclinação do chão entre os eixos (+ = frente mais alta)
 var ground_roll := 0.0           # inclinação entre os lados (+ = esquerda mais alta)
-var _dust: GPUParticles3D
+var _sprays: Array[GPUParticles3D] = []
+var _spray_kind := ""
 var _sample_t := 0.0
+var _sample_origin := Vector3.INF
 
 
 func setup(vehicle: Vehicle) -> void:
@@ -84,6 +89,7 @@ func sample(delta: float) -> void:
 	var origin := v.global_position
 	var y0 := origin.y
 	var reach_up := v.clearance + 0.05
+	var reach_down := 1.0 if v.is_light() else 0.30
 	var sum_f := 0.0
 	var sum_r := 0.0
 	var n_f := 0
@@ -95,7 +101,10 @@ func sample(delta: float) -> void:
 	for i in holders.size():
 		var r: Vector3 = rest[i]
 		var mount := origin + basis * Vector3(r.x, 0.0, r.z)
-		var q := PhysicsRayQueryParameters3D.create(mount + Vector3(0, reach_up, 0), mount + Vector3(0, -1.0, 0), 1)
+		# Uma roda além da cabeceira pode estar pendurada sobre o barranco.
+		# O raio de queda no centro do veículo procura o chão mais fundo.
+		# Aqui só o curso real da suspensão pode apoiar cada roda.
+		var q := PhysicsRayQueryParameters3D.create(mount + Vector3(0, reach_up, 0), mount + Vector3(0, -reach_down, 0), 1)
 		q.exclude = [v.get_rid()]
 		var hit := space.intersect_ray(q)
 		var off := -0.3
@@ -115,11 +124,6 @@ func sample(delta: float) -> void:
 				sum_rt += hy
 				n_rt += 1
 		offsets[i] = off
-	var xf := v.global_transform
-	var gr := 0.0
-	var rl := 0.0
-	var sk := 0.0
-	var n := 0
 	has_ground = n_f + n_r > 0
 	if has_ground:
 		var L := maxf(a + b, 0.5)
@@ -130,75 +134,115 @@ func sample(delta: float) -> void:
 			ground_pitch = clampf(atan2(f - rr, L), -0.6, 0.6)
 		else:
 			ground_y = (sum_f + sum_r) / (n_f + n_r)
+			ground_pitch = 0.0
 		if n_l > 0 and n_rt > 0 and not v.two_wheels():
 			ground_roll = clampf(atan2(sum_l / n_l - sum_rt / n_rt, maxf(track, 0.3)), -0.5, 0.5)
 		else:
 			ground_roll = 0.0
 	_sample_t -= delta
 	if not fixed_ground.is_empty():
-		grip = float(fixed_ground.get("atrito", 1.0))
+		_surface_grip = float(fixed_ground.get("atrito", 1.0))
 		rolling = float(fixed_ground.get("rolamento", 0.0))
 		sink = float(fixed_ground.get("afunda", 0.0))
 		surface = String(fixed_ground.get("tipo", "pavimento"))
-	elif _sample_t <= 0.0:
+		_paved = 1.0 if surface == "pavimento" else 0.0
+	elif _sample_t <= 0.0 or origin.distance_squared_to(_sample_origin) > 1.0:
+		_sample_origin = origin
 		_sample_t = 0.15
+		var gr := 0.0
+		var rl := 0.0
+		var sk := 0.0
+		var paved := 0.0
+		var weakest := INF
 		for i in holders.size():
 			var r: Vector3 = rest[i]
-			var gd := Terrain.ground_at(xf * Vector3(r.x, 0.0, r.z))
-			gr += float(gd.get("atrito", 1.0))
+			var wheel := origin + basis * Vector3(r.x, 0.0, r.z)
+			wheel.y = y0 + float(offsets[i])
+			var gd := Terrain.ground_at(wheel)
+			var mu := float(gd.get("atrito", 1.0))
+			gr += mu
 			rl += float(gd.get("rolamento", 0.0))
 			sk += float(gd.get("afunda", 0.0))
-			n += 1
-			if i == holders.size() - 1:
+			if gd.tipo == "pavimento":
+				paved += 1.0
+			if mu < weakest:
+				weakest = mu
 				surface = String(gd.get("tipo", "pavimento"))
-		if n > 0:
-			grip = gr / n
-			rolling = rl / n
-			sink = sk / n
+		_surface_grip = gr / holders.size()
+		rolling = rl / holders.size()
+		sink = sk / holders.size()
+		_paved = paved / holders.size()
+	# Quanto mais água acumulada na pista, menor a aderência em alta velocidade.
+	# Usa o mesmo reservatório das poças do shader. A poça drena após a chuva.
+	var water := Weather.current.puddles if Weather.current else 0.0
+	var lift := smoothstep(14.0, 33.0, absf(v.speed)) * water * _paved
+	grip = _surface_grip * (1.0 - 0.35 * lift)
 
 
 ## Limita o quanto a velocidade pode mudar neste quadro pelo atrito do chão (tração e
 ## freio). Devolve a velocidade possível e marca se a roda patinou.
-func traction(old_speed: float, new_speed: float, throttle: float, delta: float) -> float:
+func traction(old_speed: float, new_speed: float, throttle: float, delta: float, hold := false) -> float:
 	var dv := new_speed - old_speed
-	var accelerating := throttle > 0.0 and signf(dv) == signf(old_speed if absf(old_speed) > 0.3 else 1.0)
-	var lim := grip * G * (0.8 if accelerating else 1.0) * delta
+	var accelerating := (throttle > 0.0 or new_speed < 0.0) and absf(new_speed) > absf(old_speed)
+	var grade := ground_pitch if has_ground else 0.0
+	var lim := grip * G * cos(grade) * (0.8 if accelerating else 1.0) * delta
 	wheelspin = lerpf(wheelspin, 0.0, clampf(delta * 4.0, 0.0, 1.0))
 	if absf(dv) > lim:
 		if accelerating:
 			wheelspin = clampf((absf(dv) - lim) / maxf(absf(dv), 0.001), 0.0, 1.0)
 		dv = signf(dv) * lim
-	var s := old_speed + dv
-	# areia e lama seguram o carro
+	_longitudinal = dv / maxf(delta, 0.0001)
+	# O peso ao longo da rampa não consome aderência como uma força do motor.
+	# Segurar o pedal ou o freio de mão mantém a posição se os pneus aguentam.
+	var downhill := -G * sin(grade) * delta
+	if hold and absf(old_speed + dv) < 0.02:
+		return move_toward(downhill, 0.0, lim)
+	var s := old_speed + dv + downhill
+	if not accelerating and absf(s) <= lim and new_speed == 0.0:
+		return 0.0
+	# Na lama a resistência vem da deformação do solo com o giro, não de
+	# uma força constante que impedia até arrancar em marcha lenta.
 	if rolling > 0.0:
-		s = move_toward(s, 0.0, rolling * delta)
+		s = move_toward(s, 0.0, rolling * delta * smoothstep(0.0, 4.0, absf(s)))
 	return s
 
 
-## Modelo de bicicleta com pneus que saturam. Devolve [velocidade lateral, giro (rad/s)].
+## Modelo de bicicleta com pneus que saturam. Devolve [lateral, giro, longitudinal].
 func lateral(speed: float, steer: float, accel: float, handbrake: bool, delta: float) -> Array:
 	var m := v.mass
-	var vx := maxf(speed, 0.5)
+	var vx := speed
 	var L := a + b
 	var inertia := m * (a * a + b * b) * 0.55
-	var nf := m * G * b / L - m * accel * cg_h / L
-	var nr := m * G * a / L + m * accel * cg_h / L
-	nf = maxf(nf, m * G * 0.15)
-	nr = maxf(nr, m * G * 0.15)
-	var mu_f := grip
-	var mu_r := grip * (0.42 if handbrake else 1.0)
+	var weight := m * G * cos(ground_pitch)
+	var transfer := accel + G * sin(ground_pitch)
+	var nf := clampf(weight * b / L - m * transfer * cg_h / L, weight * 0.15, weight * 0.85)
+	var nr := weight - nf
+	# Elipse de atrito. A frenagem deixa uma pequena reserva para o volante.
+	var demand := absf(_longitudinal) / maxf(grip * G, 0.01)
+	var reserve := sqrt(maxf(0.09, 1.0 - demand * demand))
+	var mu_f := grip * (1.0 if handbrake else reserve)
+	var mu_r := grip * (0.42 if handbrake else reserve)
+	var cs := cos(steer)
+	var sn := sin(steer)
 	var h := delta / SUBSTEPS
 	var slide := 0.0
 	for k in SUBSTEPS:
-		var af := steer - atan2(v_lat + yaw_rate * a, vx)
-		var ar := -atan2(v_lat - yaw_rate * b, vx)
+		var af := steer - atan2(v_lat + yaw_rate * a, maxf(vx, 0.5))
+		var ar := -atan2(v_lat - yaw_rate * b, maxf(vx, 0.5))
 		var ff := mu_f * nf * sin(TIRE_C * atan(TIRE_B * af))
 		var fr := mu_r * nr * sin(TIRE_C * atan(TIRE_B * ar))
-		v_lat += ((ff * cos(steer) + fr) / m - vx * yaw_rate) * h
-		yaw_rate += (a * ff * cos(steer) - b * fr) / inertia * h
+		vx -= ff * sn / m * h
+		v_lat += (ff * cs + fr) / m * h
+		yaw_rate += (a * ff * cs - b * fr) / inertia * h
+		# A direção muda junto com a base do carro. Rodar só a componente
+		# lateral criava energia em toda derrapagem, sobretudo de freio de mão.
+		var turn := yaw_rate * h
+		var x := vx * cos(turn) + v_lat * sin(turn)
+		v_lat = v_lat * cos(turn) - vx * sin(turn)
+		vx = x
 		slide = maxf(slide, maxf(absf(af), absf(ar)))
 	sliding = clampf((slide - 0.14) / 0.25, 0.0, 1.0)
-	return [v_lat, yaw_rate]
+	return [v_lat, yaw_rate, vx]
 
 
 ## Pancada vertical na mola (aterrissagem, buraco): m/s para baixo.
@@ -257,41 +301,76 @@ func spring(delta: float) -> void:
 		var body_here := heave + tan(pitch) * rp.z + tan(roll) * rp.x
 		var hd := holders[i] as Node3D
 		hd.position.y = rp.y + clampf(float(offsets[i]) - sink * 0.5 - body_here, -0.16, 0.16)
-	_update_dust(delta)
+	_update_spray()
 
 
-func _update_dust(_delta: float) -> void:
-	var dusty := surface in ["areia", "terra", "lama"] and (absf(v.speed) > 3.0 or wheelspin > 0.2)
-	if dusty and _dust == null:
-		_dust = GPUParticles3D.new()
-		_dust.name = "poeira"
-		_dust.amount = 60
-		_dust.lifetime = 1.4
-		var pm := ParticleProcessMaterial.new()
-		pm.direction = Vector3(0, 0.6, -1)
-		pm.spread = 35.0
-		pm.initial_velocity_min = 1.0
-		pm.initial_velocity_max = 3.0
-		pm.gravity = Vector3(0, -1.2, 0)
-		pm.scale_min = 1.0
-		pm.scale_max = 2.6
-		pm.damping_min = 1.0
-		pm.damping_max = 2.0
-		_dust.process_material = pm
-		var qm := SphereMesh.new()
-		qm.radius = 0.18
-		qm.height = 0.36
-		qm.radial_segments = 6
-		qm.rings = 3
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.8, 0.72, 0.55, 0.35)
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		qm.material = mat
-		_dust.draw_pass_1 = qm
-		_dust.position = Vector3(0, 0.15, -b - 0.2)
-		v.add_child(_dust)
-	if _dust:
-		_dust.emitting = dusty
-		var mat := ((_dust.draw_pass_1 as SphereMesh).material as StandardMaterial3D)
-		mat.albedo_color = Color(0.35, 0.27, 0.18, 0.4) if surface == "lama" else Color(0.82, 0.74, 0.56, 0.32)
+func stop_spray() -> void:
+	for emitter in _sprays:
+		emitter.emitting = false
+
+
+func _update_spray() -> void:
+	var wet := Weather.current.puddles if Weather.current else 0.0
+	var water := surface == "pavimento" and wet > 0.13 and absf(v.speed) > 5.0
+	var loose := surface in ["areia", "terra", "lama"] and (absf(v.speed) > 3.0 or wheelspin > 0.2)
+	if not has_ground or not (water or loose) or v._vy != 0.0:
+		stop_spray()
+		return
+	if _sprays.is_empty():
+		_make_spray()
+	var particles := _sprays[0].process_material as ParticleProcessMaterial
+	var kind := "agua" if water else surface
+	if kind != _spray_kind:
+		_spray_kind = kind
+		var heavy := water or kind == "lama"
+		particles.gravity = Vector3.DOWN * (7.8 if heavy else 0.85)
+		particles.scale_min = 0.35 if heavy else 1.1
+		particles.scale_max = 1.2 if heavy else 2.6
+		particles.color = Color(0.72, 0.79, 0.85, 0.52) if water else (Color(0.38, 0.26, 0.15, 0.7) if heavy else Color(0.79, 0.71, 0.54, 0.35))
+	particles.direction = Vector3(0, 0.65, 1.0 if v.speed < 0.0 else -1.0)
+	var flow := smoothstep(2.0, 17.0, absf(v.speed)) * (wet if water else 1.0)
+	for emitter in _sprays:
+		emitter.amount_ratio = clampf(maxf(flow, wheelspin), 0.15, 1.0)
+		emitter.emitting = true
+
+
+## Um emissor em cada pneu traseiro. Partilham a mesma malha, material e
+## orçamento de partículas. A poeira fica para trás quando o carro vira.
+func _make_spray() -> void:
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3(0, 0.65, -1)
+	pm.spread = 36.0
+	pm.initial_velocity_min = 1.4
+	pm.initial_velocity_max = 3.4
+	var fade := Gradient.new()
+	fade.set_color(0, Color.WHITE)
+	fade.set_color(1, Color(1, 1, 1, 0))
+	var age := GradientTexture1D.new()
+	age.gradient = fade
+	pm.color_ramp = age
+	var spot := GradientTexture2D.new()
+	spot.gradient = fade
+	spot.width = 32
+	spot.height = 32
+	spot.fill = GradientTexture2D.FILL_RADIAL
+	spot.fill_from = Vector2(0.5, 0.5)
+	spot.fill_to = Vector2(1.0, 0.5)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = spot
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.vertex_color_use_as_albedo = true
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2(0.4, 0.4)
+	mesh.material = mat
+	for side: float in [0.0] if v.two_wheels() else [-1.0, 1.0]:
+		var emitter := GPUParticles3D.new()
+		emitter.amount = 30
+		emitter.lifetime = 0.82
+		emitter.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		emitter.process_material = pm
+		emitter.draw_pass_1 = mesh
+		emitter.position = Vector3(side * track * 0.5, 0.12, -b - 0.12)
+		v.add_child(emitter)
+		_sprays.append(emitter)

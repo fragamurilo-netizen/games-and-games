@@ -325,7 +325,7 @@ func _get_visitor(job: String, lo: int, hi: int, origin: String) -> Person:
 	## Alguém de fora livre (com esse emprego) ou uma pessoa nova.
 	var free: Array = []
 	for p: Person in sim.people:
-		if p.origin == "" or p.state != Person.AWAY or not p.ride.is_empty():
+		if p.origin == "" or p.state != Person.AWAY or not p.ride.is_empty() or p.has_meta("em_patrulha") or p.has_meta("internado"):
 			continue
 		if p.age < lo or p.age > hi:
 			continue
@@ -351,7 +351,7 @@ func _family_member(of: Person, tipo: String) -> Person:
 		if t != want:
 			continue
 		var q: Person = sim.people[int(oid)]
-		if q.state == Person.AWAY and q.ride.is_empty() and q.origin != "":
+		if q.state == Person.AWAY and q.ride.is_empty() and q.origin != "" and not q.has_meta("em_patrulha") and not q.has_meta("internado"):
 			stats["reusadas"] += 1
 			return q
 	stats["criadas"] += 1

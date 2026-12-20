@@ -21,6 +21,10 @@ var seat_h := 0.46             # altura do assento quando sentado
 var lie_h := 0.58              # altura do colchão quando deitado
 var look := 0.0                # giro da cabeça (rad)
 var dodge := 0.0               # desvio de ombro ao passar por alguém: -1 (esquerda) a 1 (direita)
+var fight_style := ""
+var fight_guard := ""
+var fight_move := ""
+var fight_phase := 0.0
 var action := ""               # ação curta por cima da pose (soco, aceno)
 var action_t := 0.0
 var action_side := 1.0         # de que lado veio o golpe (cambalear, esbarrao)
@@ -36,7 +40,8 @@ var limp := 0.0                # 0..1: perna ferida (manca)
 var arm_hurt := 0.0            # 0..1: braço ferido (a mira treme)
 
 ## Duração das ações curtas por cima da pose (s).
-const ACTION_LEN := {"soco": 0.6, "cambalear": 0.6, "aceno": 0.6, "disparo": 0.18, "bombear": 0.55,
+const ACTION_LEN := {"olhar_faixa": 0.88, "recuo_faixa": 0.69, "agradecer_faixa": 0.78,
+	"soco": 0.6, "cambalear": 0.6, "aceno": 0.6, "disparo": 0.18, "bombear": 0.55,
 	"ferrolho": 0.8, "recarregar": 2.0, "corte": 0.5, "estocada": 0.38, "golpe_duplo": 0.85,
 	"arremessar": 0.7, "serrar": 0.3, "reacao_cabeca": 0.5, "reacao_peito": 0.55, "reacao_barriga": 0.8,
 	"reacao_costas": 0.55, "reacao_braco": 0.5, "reacao_perna": 0.7, "destravar": 0.9}
@@ -276,7 +281,7 @@ func update(delta: float) -> void:
 		sk.set_bone_pose_rotation(i, rots[i])
 	sk.set_bone_pose_position(B.RAIZ, _rest_root + root)
 	if face_on and sk.get_bone_count() >= B.Bn.TOTAL:
-		if lod == 0 or _grip > 0.0 or hold != "" or aiming or action == "soco" or pose in HAND_POSES:
+		if lod == 0 or _grip > 0.0 or hold != "" or aiming or fight_style != "" or action == "soco" or pose in HAND_POSES:
 			_face_layer(delta)
 			_face_rested = false
 		elif not _face_rested:
@@ -367,7 +372,7 @@ func _face_layer(delta: float) -> void:
 			sk.set_bone_pose_position(sb, (_face_rest[sb] as Vector3) + Vector3(0, lift * hh, 0))
 	# mãos: punho no soco e na briga, pegada quando segura algo, solta no resto
 	var grip := 0.0
-	if action == "soco" or pose in ["brigar", "guarda"]:
+	if fight_style != "" or action == "soco" or pose in ["brigar", "guarda"]:
 		grip = 1.0
 	elif hold != "" or aiming:
 		grip = 0.75
@@ -497,6 +502,22 @@ func _compute(p: String, r: Array) -> Vector3:
 			_head(r, 18)
 		"em_pe_falando", "conversar", "escutar":
 			_conversation(r, p == "escutar")
+		"cena_oferecer", "cena_indicar", "cena_baixar", "cena_acolher":
+			_conversation(r, false)
+			var reach := smoothstep(0.08, 0.63, pose_t) * (1.0 - smoothstep(1.65, 2.55, pose_t))
+			if p == "cena_baixar":
+				r[B.CABECA] = r[B.CABECA] * qx(19 * reach)
+				r[B.COLUNA] = r[B.COLUNA] * qx(8 * reach)
+			elif p == "cena_acolher":
+				for side in [-1, 1]:
+					_arm(r, side, 5 + 22 * reach, 7 + 34 * reach, 12 + 27 * reach, -18 * reach)
+			elif p == "cena_indicar":
+				r[B.PEITO] = r[B.PEITO] * qy(-18 * reach)
+				r[B.CABECA] = r[B.CABECA] * qy(-16 * reach)
+				_arm(r, -1, 8 + 63 * reach, 9 + 32 * reach, 20 - 12 * reach)
+			else:
+				_arm(r, -1, 5 + 36 * reach, 8, 18 + 24 * reach, -48 * reach, 18 * reach)
+				r[B.CABECA] = r[B.CABECA] * qx(11 * reach)
 		"em_pe_vigia", "vigiar":
 			_stand(r)
 			look = sin(t * 0.4 + _var * 4.0) * 0.9
@@ -662,6 +683,8 @@ func _compute(p: String, r: Array) -> Vector3:
 		r[B.COLUNA] = r[B.COLUNA] * qz(-5.0 * limp * ph)
 		root.y -= 0.025 * H * limp * maxf(ph, 0.0)
 	# ações curtas por cima
+	if fight_style != "" and p in ["em_pe", "andar", "esgueirar", "agachado", "correr", "guarda"] and hold == "" and action == "":
+		return _fight_layer(r, root)
 	if action != "" and _action_layer(r):
 		return root
 	if action == "soco":
@@ -731,6 +754,130 @@ func _conversation(r: Array, listening: bool) -> void:
 	_arm(r, side, 10.0 + 28.0 * accent, 6.0 + 9.0 * accent, 26.0 + 55.0 * accent, -10.0 * accent, 9.0 * accent)
 	_arm(r, -side, 4.0 + 17.0 * follow, 5.0 + 6.0 * follow, 16.0 + 38.0 * follow)
 	r[shoulder + 3] = qz(11.0 * side * accent) * qx(-6.0 * follow)
+
+
+## Base lateral, guarda e transferência de peso. A janela do punho ou pé usa os
+## mesmos ossos que o jogador vê e o mesmo relógio do Fighter.
+func _fight_layer(r: Array, root: Vector3) -> Vector3:
+	var u := fight_phase
+	var k := smoothstep(0.12, 0.445, u) * (1.0 - smoothstep(0.5, 0.91, u))
+	var prep := sin(PI * clampf(u / 0.33, 0.0, 1.0))
+	var left := fight_move in ["jab", "cruzado", "rasteira", "bencao", "imobilizar", "empurrao"]
+	var side := 1 if left else -1
+	var low := fight_guard == "baixa"
+	var cover := fight_guard != ""
+	var ginga := sin(t * 4.3) * (1.0 - k) if fight_style == "capoeira" else 0.0
+	var ready := (0.82 if fight_style == "boxe" else 0.6) if not cover else 1.0
+	var upright := 0.04 if low else 0.0
+	var footwork := pose in ["andar", "correr", "esgueirar"] and fight_move == ""
+	var free_side := 0
+	if not footwork:
+		r[B.RAIZ] = Quaternion.IDENTITY
+		root = Vector3(0.045 * ginga, -0.023 * H - upright - 0.014 * absf(ginga), 0.01)
+	var bend := 10.0 + prep * 9.0 + (13.0 if low else 0.0)
+	if fight_style == "jiu_jitsu":
+		bend += 8.0
+	r[B.COLUNA] = qz(-7 * ginga) * qx(bend)
+	r[B.PEITO] = qy(-9 * (1.0 - k))
+	_head(r, -bend * 0.48)
+	for s: int in [1, -1]:
+		_arm(r, s, (31 if low else 40) + ready * 10 - 15 * ginga * s, 10, (79 if low else 94) + 24 * ready, 0, 15)
+	if fight_move == "":
+		return root if footwork else _fight_feet(r, root, 0)
+	var advance := k * H * 0.078
+	root.z += advance - prep * 0.03
+	match fight_move:
+		"jab", "direto", "cruzado", "gancho", "uppercut":
+			var hook := fight_move == "cruzado" or fight_move == "gancho"
+			var rising := fight_move == "uppercut"
+			var turn := 19.0 if not hook else 31.0
+			var arc := 24.0 * prep + (14.0 * k if hook else 0.0)
+			var swing := 12.0 * prep - turn * k
+			r[B.PEITO] = qy(swing * side)
+			r[B.CABECA] = qy(-swing * side * 0.85)
+			_arm(r, side, 44 + 67 * k - prep * (42 if rising else 15), 9 + arc,
+				107 - k * (65 if hook or rising else 101), 0, 10 - k * (38 if hook else 17))
+			if rising:
+				root.y -= prep * 0.14
+				r[B.COLUNA] = qx(bend - k * 10)
+		"cotovelo", "joelho":
+			r[B.PEITO] = qy(k * 32 - prep * 14)
+			if fight_move == "cotovelo":
+				_arm(r, -1, 38 + k * 72, 8 + k * 39, 113 + k * 24, -60 * k, 5 - k * 21)
+			else:
+				free_side = -1
+				_leg(r, -1, -7 + 137 * k, 16 + 115 * k, 28 * k)
+				_arm(r, 1, 50 + k * 37, 12, 103 - 58 * k, 0, 12)
+				r[B.COLUNA] = qx(bend - k * 17)
+			root.z += k * 0.09
+		"rasteira", "chute_baixo", "armada", "bencao", "martelo":
+			free_side = side
+			var high := fight_move == "armada"
+			var sweep := fight_move == "rasteira"
+			var angle := 140.0 if high else (114.0 if fight_move == "martelo" else 102.0)
+			if sweep or fight_move == "chute_baixo":
+				angle = 55.0 if sweep else 72.0
+			var swing := 24.0 * prep - 13.0 * k
+			var chamber := sin(PI * smoothstep(0.02, 0.45, u))
+			r[B.RAIZ] = qy(360.0 * smoothstep(0.0, 0.45, u) if high else 0.0)
+			r[B.COLUNA] = qz(side * 18 * k) * qx(bend - 24 * k)
+			_leg(r, side, angle * k + 41 * chamber, 15 + 89 * chamber - 8 * k, 18 * k, 5)
+			var thigh := B.COXA_E if left else B.COXA_D
+			r[thigh] = qy(side * swing) * r[thigh]
+			_arm(r, -side, 30, 11 + k * 55, 94 - k * 72)
+			root.x -= side * k * 0.07
+			if sweep:
+				root.y -= 0.185 * k
+		"empurrao", "puxada", "queda", "imobilizar":
+			var down := fight_move == "queda"
+			if down:
+				root.y -= 0.26 * k
+			r[B.COLUNA] = qx(bend + (34 if down else 8) * k)
+			r[B.PEITO] = qy((-40 * k if fight_move == "imobilizar" else 0.0) * smoothstep(0.45, 0.75, u))
+			for s: int in [1, -1]:
+				_arm(r, s, 35 + k * (43 if down else 61), 12, 98 - 82 * k, 0, 14)
+			if fight_move == "puxada":
+				root.z -= 0.18 * sin(PI * smoothstep(0.48, 1.0, u))
+	return _fight_feet(r, root, free_side)
+
+
+## A sola de apoio conserva o lugar e a orientação enquanto o quadril avança
+## ou gira. A perna que golpeia solta o apoio e o retoma no fim do arco.
+func _fight_feet(r: Array, root: Vector3, free_side: int) -> Vector3:
+	var pelvis: Quaternion = r[B.RAIZ]
+	var inv := pelvis.inverse()
+	var lead := _reach * 0.19
+	var opening := _reach * 0.075
+	var left := Vector3(0.0, _ankle, lead)
+	var right := Vector3(0.0, _ankle, -lead)
+	var hip_l := _rest_root + pelvis * _left_hip - Vector3.RIGHT * opening
+	var hip_r := _rest_root + pelvis * _right_hip + Vector3.RIGHT * opening
+	var lift := smoothstep(0.0, 0.24, fight_phase) * (1.0 - smoothstep(0.65, 0.98, fight_phase))
+	for side: int in [1, -1]:
+		if free_side == side and lift >= 0.99:
+			continue
+		var hip := hip_l if side == 1 else hip_r
+		var dx := hip.x + root.x - _ankle_x * side
+		var dz := hip.z + root.z - lead * side
+		var limit := _ankle - hip.y + sqrt(maxf(0.001, _reach * _reach * 0.99 - dx * dx - dz * dz))
+		root.y = _soft_min(root.y, limit)
+	for side: int in [1, -1]:
+		if free_side == side and lift >= 1.0:
+			continue
+		var hip := hip_l if side == 1 else hip_r
+		var foot := left if side == 1 else right
+		if free_side != side:
+			_plant(r, side, hip + root, foot, inv)
+			continue
+		var b := B.COXA_E if side == 1 else B.COXA_D
+		var thigh: Quaternion = r[b]
+		var shin: Quaternion = r[b + 1]
+		var ankle: Quaternion = r[b + 2]
+		_plant(r, side, hip + root, foot, inv)
+		r[b] = (r[b] as Quaternion).slerp(thigh, lift)
+		r[b + 1] = (r[b + 1] as Quaternion).slerp(shin, lift)
+		r[b + 2] = (r[b + 2] as Quaternion).slerp(ankle, lift)
+	return root
 
 
 func _stand(r: Array) -> void:
@@ -1224,11 +1371,31 @@ func _weapon_layer(r: Array) -> void:
 			_arm(r, -1, 26, 8, 70, 0, 10)
 
 
-## Ações de combate (disparo, recarga, golpes, arremesso, reação ao tiro). Devolve true se tratou.
+## Gestos e ações de combate por cima da pose. Devolve true se tratou.
 func _action_layer(r: Array) -> bool:
 	var u := clampf(action_t / maxf(action_len, 0.01), 0.0, 1.0)
 	var k := sin(u * PI)
 	match action:
+		"olhar_faixa":
+			var turn := sin(u * TAU)
+			r[B.PEITO] = r[B.PEITO] * qy(10 * turn)
+			r[B.PESCOCO] = r[B.PESCOCO] * qy(15 * turn)
+			r[B.CABECA] = r[B.CABECA] * qy(33 * turn) * qx(4 * k)
+		"recuo_faixa":
+			# Recolhe os ombros e protege o peito com as mãos. Os pés
+			# continuam no meio-fio e o olhar acompanha o lado do carro.
+			var flinch := smoothstep(0.0, 0.17, u) * (1.0 - smoothstep(0.28, 1.0, u))
+			r[B.COLUNA] = r[B.COLUNA] * qx(-13.0 * flinch)
+			r[B.PEITO] = r[B.PEITO] * qy(action_side * 15.0 * flinch)
+			r[B.CABECA] = r[B.CABECA] * qy(action_side * 40 * k) * qx(12.0 * flinch)
+			for side: int in [1, -1]:
+				_arm(r, side, 8 + 29 * flinch, 5 + 16 * flinch, 18 + 80 * flinch, 0, 24 * flinch)
+		"agradecer_faixa":
+			# Sinal breve com a mão e a cabeça, ainda caminhando.
+			var lift := smoothstep(0.0, 0.35, u) * (1.0 - smoothstep(0.56, 1.0, u))
+			r[B.BRACO_D] = (r[B.BRACO_D] as Quaternion).slerp(qz(-32) * qx(-62), lift)
+			r[B.ANTEBRACO_D] = (r[B.ANTEBRACO_D] as Quaternion).slerp(qx(-78), lift)
+			r[B.CABECA] = r[B.CABECA] * qx(10 * k)
 		"disparo":
 			# coice: os braços sobem e voltam, o tronco cede
 			var kick := (1.0 - u) * (1.0 - u) * recoil

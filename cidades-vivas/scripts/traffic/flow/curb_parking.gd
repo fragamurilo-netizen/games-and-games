@@ -185,6 +185,8 @@ func _edges_near(graph: StreetGraph, focus: Vector3, r: float) -> Array:
 
 
 func _park(r: RandomNumberGenerator, at: Vector3, d: Vector3) -> Vehicle:
+	if traffic.game.get("household") and traffic.game.household.market.occupied(at):
+		return null
 	if _weights.is_empty():
 		return null
 	var x := r.randf() * _wsum

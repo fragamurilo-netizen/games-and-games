@@ -10,12 +10,15 @@ var _hour := 15.5
 ## --local fotografa só as células vizinhas já carregadas em volta do ponto.
 ## Útil para comparar o mesmo cruzamento em duas versões sem esperar as células distantes.
 var _local := false
+## --climas=sol,temporal usa os mesmos efeitos da partida e repete a foto sem mover a câmera.
+var _weather := PackedStringArray()
 var _measure := false
 var _places: PackedStringArray = []
 var _hide: PackedStringArray = []
 
 ## --ponto=nome:x:z:zoom[:yaw[:hora[:p]]]  acrescenta um lugar avulso (pode repetir); com "p" no fim,
 ##   a foto sai em perspectiva, da altura de quem anda na rua (zoom 9..70 = perto..longe).
+##   Com "a" no fim, dois modelos adultos posam no mesmo ponto para aferir luz e pele.
 var PLACES := {
 	"centro_pa": {"focus": [0, 0, -40], "zoom": 160.0, "yaw": 45.0, "dist": 260.0},
 	"borda_pa": {"focus": [250, 0, -120], "zoom": 120.0, "yaw": 225.0, "dist": 220.0},
@@ -54,8 +57,12 @@ func _ready() -> void:
 					pl["hour"] = float(q[5])
 				if q.size() > 6 and q[6] == "p":
 					pl["persp"] = true
+				if q.size() > 6 and q[6] == "a":
+					pl["atores"] = true
 				PLACES[q[0]] = pl
 				_places.append(q[0])
+		elif a.begins_with("--climas="):
+			_weather = a.trim_prefix("--climas=").split(",", false)
 		elif a == "--local":
 			_local = true
 		elif a == "--medir":
@@ -90,6 +97,19 @@ func _run() -> void:
 	var rig := CameraRig.new()
 	world.add_child(rig)
 	rig.zoom_max = 2000.0
+	var lamps: Array = []
+	if not _weather.is_empty():
+		var weather := Weather.build(self, 2026)
+		weather.regional.setup(weather.cfg.regional, costa.data.meta.cidades, weather.rng.seed)
+		for i in 22:
+			var lamp := OmniLight3D.new()
+			lamp.omni_range = 16.5
+			lamp.omni_attenuation = 1.3
+			lamp.visible = false
+			world.add_child(lamp)
+			lamps.append(lamp)
+		WeatherFx.build(world, sky)
+		Atmosphere.build(world, sky)
 	for nm in _places:
 		if not PLACES.has(nm):
 			continue
@@ -117,13 +137,54 @@ func _run() -> void:
 		rig.focus = f
 		rig.yaw_deg = float(pl["yaw"])
 		rig.zoom = float(pl["zoom"])
-		rig.view = 1 if pl.get("persp", false) else 0
+		var photo_lens := bool(pl.get("persp", false))
+		rig.set_process(not photo_lens)
 		rig._apply(true)
+		if photo_lens:
+			# Foto técnica de rua. A partida usa sempre projeção ortográfica.
+			var k := clampf((rig.zoom - 9.0) / 61.0, 0.0, 1.0)
+			var pitch := deg_to_rad(lerpf(-9.0, -32.0, k))
+			var basis := Basis.from_euler(Vector3(pitch, deg_to_rad(rig.yaw_deg), 0.0), EULER_ORDER_YXZ)
+			var eye := f + Vector3.UP * 1.6 + basis.z * lerpf(5.5, 60.0, k * k)
+			rig.cam.set_perspective(52.0, 0.15, 16000.0)
+			rig.cam.global_transform = Transform3D(basis, eye)
 		RenderingServer.global_shader_parameter_set("cv_focus", f)
+		var models: Array[Node3D] = []
+		if pl.get("atores", false):
+			for i in [0, 3]:
+				var actor := HumanBuilder.instantiate(preload("res://tools/preview_people.gd").PEOPLE[i])
+				var offset := 0.48 if i == 0 else -0.48
+				var foot := f + Vector3(offset, 0.0, -offset)
+				foot.y = costa.ground_height(foot.x, foot.z) + 0.09
+				actor.position = foot
+				actor.rotation.y = deg_to_rad(rig.yaw_deg + (-32.0 if i == 0 else 32.0))
+				world.add_child(actor)
+				var anim := HumanAnimator.new()
+				anim.setup(actor.get_node("esqueleto"), actor.get_meta("j"), i * 37)
+				for frame in 12:
+					anim.update(1.0 / 30.0)
+				models.append(actor)
+			rig.focus = f + Vector3.UP
+			rig._apply(true)
 		for nd in costa.find_children("*", "Node3D", true, false):
 			if String(nd.name) in _hide:
 				(nd as Node3D).visible = false
-		await _shot("%s/%s.png" % [_out, nm])
+		if _weather.is_empty():
+			await _shot("%s/%s.png" % [_out, nm])
+		else:
+			for state: String in _weather:
+				if not Weather.current.cfg.estados.has(state):
+					push_error("Clima desconhecido na prévia")
+					get_tree().quit(2)
+					return
+				Weather.current._read_station(Vector2(f.x, f.z))
+				Weather.current.force_stable(state)
+				sky.atmos.light_pollution = Weather.current.local_weather.luz
+				sky.update_sky()
+				preload("res://scripts/world/street_lights.gd").apply(lamps, f, res.lamps, costa, sky.night)
+				await _shot("%s/%s_%s.png" % [_out, nm, state])
+		for actor in models:
+			actor.free()
 		print("  %s: %s · %d células" % [nm, costa.place_name(f), costa.cells.size()])
 	print("tempos: ", costa.stats_text())
 	get_tree().quit()

@@ -6,6 +6,11 @@ extends RefCounted
 static var _profiles: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/cidades/serra_azul.json"))["bairros"]
 
 
+static func trim_palette(district: String, key: int) -> Dictionary:
+	var row: Dictionary = _profiles.get(district, {})
+	return {} if row.is_empty() else {"modelo": "alpino", "cor": row.estrutura, "filete": row.detalhes[key % row.detalhes.size()]}
+
+
 static func exterior(g: GeoBuf, b: Dictionary, xf: Transform3D, height: float, district: Dictionary, key: int) -> void:
 	var profile: Dictionary = _profiles.get(district.get("nome", ""), {})
 	if profile.is_empty():

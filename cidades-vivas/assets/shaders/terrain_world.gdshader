@@ -22,6 +22,10 @@ uniform vec4 hole_a = vec4(0.0);
 uniform vec4 hole_b = vec4(0.0);
 
 #include "res://assets/shaders/ground.gdshaderinc"
+#include "res://assets/shaders/coast_sand.gdshaderinc"
+#include "res://assets/shaders/rain.gdshaderinc"
+#include "res://assets/shaders/regional.gdshaderinc"
+#include "res://assets/shaders/paving.gdshaderinc"
 
 varying vec3 wpos;
 varying vec3 wnrm;
@@ -70,13 +74,13 @@ vec4 biome_col(int b, vec2 p, float big, float mid, float fine, float fw, out fl
 			c = mix(c, d.rgb, bare * 0.7);
 			h = mix(h, d.a, bare * 0.7);
 			float slab = smoothstep(0.62, 0.68, fbm(p * 0.05 - 7.0));
-			c = mix(c, vec3(0.6, 0.59, 0.56) * (0.9 + 0.1 * fine), slab * 0.8);
+			c = mix(c, vec3(0.34, 0.32, 0.29) * (0.9 + 0.1 * fine), slab * 0.8);
 			h = mix(h, 0.8, slab * 0.8);
 		}
 	} else if (b == 101) { // favela e palafita: terra batida, cimento rachado, pouco mato
 		vec3 dirt = mix(vec3(0.56, 0.39, 0.27), vec3(0.45, 0.32, 0.23), mid);
 		float slab = smoothstep(0.48, 0.56, fbm(p * 0.11 + 2.0));
-		vec3 cem = vec3(0.60, 0.58, 0.55) * (0.88 + 0.16 * vnoise(p * 1.7));
+		vec3 cem = vec3(0.37, 0.35, 0.32) * (0.88 + 0.16 * vnoise(p * 1.7));
 		float crack = smoothstep(0.03, 0.0, abs(vnoise(p * 0.9) - 0.5)) * slab;
 		c = mix(dirt, cem, slab * 0.85) * (0.86 + 0.22 * fine) - crack * 0.12;
 		float weed = smoothstep(0.66, 0.8, fbm(p * 0.21 - 4.0)) * (1.0 - slab);
@@ -101,7 +105,7 @@ vec4 biome_col(int b, vec2 p, float big, float mid, float fine, float fw, out fl
 		h = 0.86 - joint * 0.48 - bevel * 0.16 + fine * 0.05;
 		rough = 0.8;
 	} else if (b == 104) { // pátio industrial e de porto: concreto gasto, cascalho, mancha de óleo
-		vec3 conc = mix(vec3(0.57, 0.56, 0.53), vec3(0.47, 0.46, 0.44), mid);
+		vec3 conc = mix(vec3(0.39, 0.37, 0.33), vec3(0.26, 0.25, 0.22), mid);
 		float gravel = smoothstep(0.55, 0.7, fbm(p * 0.07 + 11.0));
 		c = mix(conc, vec3(0.5, 0.45, 0.39) * (0.8 + 0.4 * vnoise(p * 6.0)), gravel * 0.8);
 		float oil = smoothstep(0.75, 0.9, vnoise(p * 0.4 - 3.0));
@@ -149,7 +153,7 @@ vec4 biome_col(int b, vec2 p, float big, float mid, float fine, float fw, out fl
 		dry *= 0.96 + 0.06 * rip2 + 0.05 * (fine - 0.5);
 		// linha de maré: onde a onda alcança na maré cheia
 		float tide = 1.05 + 0.35 * (vnoise(p * 0.05) - 0.5);
-		float wrack = smoothstep(0.16, 0.0, abs(y - tide)) * smoothstep(0.35, 0.75, vnoise(p * 0.9 + 3.1));
+		float wrack = (1.0 - smoothstep(0.0, 0.16, abs(y - tide))) * smoothstep(0.35, 0.75, vnoise(p * 0.9 + 3.1));
 		vec3 c_wrack = mix(vec3(0.36, 0.30, 0.20), vec3(0.20, 0.26, 0.14), vnoise(p * 2.3));
 		// faixa molhada
 		float wet = 1.0 - smoothstep(tide - 0.35, tide - 0.05, y);
@@ -262,7 +266,7 @@ void fragment() {
 	if (w11 > wm) { bm = b11; wm = w11; }
 	int kind = rk > 0.5 ? G_ROCK : ground_kind(bm);
 	vec3 V = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
-	float under = smoothstep(sea_level - 0.05, sea_level - 0.6, wpos.y);
+	float under = 1.0 - smoothstep(sea_level - 0.6, sea_level - 0.05, wpos.y);
 	float glen = bm == 13 ? 0.75 : (bm == 102 ? 0.7 : ((bm == 2 || bm == 4 || bm == 14) ? 1.3 : 1.0));
 	if (kind != G_GRASS) glen = 1.0;
 	vec2 p = g_pom(kind, p0, V, fw, wpos.y, glen, g_pom_amount(fw) * (1.0 - under));
@@ -280,11 +284,17 @@ void fragment() {
 	vec4 weights = vec4(w00, w10, w01, w11);
 	vec4 c = vec4(0.0);
 	float rough = 0.0;
+	float sand_mix = 0.0;
+	float paving_mix = 0.0;
 	for (int j = 0; j < 4; j++) {
 		if (weights[j] > 0.0) {
 			float r;
 			c += weights[j] * biome_col(biomes[j], p, big, mid, fine, fw, r);
 			rough += weights[j] * r;
+			if (biomes[j] == 1 || biomes[j] == 0) sand_mix += weights[j];
+			if (biomes[j] == 12) sand_mix += weights[j] * 0.35;
+			if (biomes[j] == 103 || biomes[j] == 104) paving_mix += weights[j];
+			if (biomes[j] == 101) paving_mix += weights[j] * 0.56;
 		}
 	}
 	vec3 col = c.rgb;
@@ -297,6 +307,20 @@ void fragment() {
 		col = mix(col, rock.rgb, rk);
 		h = mix(h, rock.a, rk);
 		rough = mix(rough, rr, rk);
+	}
+	// A textura do concreto termina gradualmente na borda do pátio.
+	vec2 paving_relief = vec2(0.0);
+	float coverage = paving_mix * (1.0 - rk) * (1.0 - under);
+	if (coverage > 0.001) {
+		float paving_r;
+		vec3 paving = cv_paving(p0, fw, paving_relief, paving_r);
+		col *= mix(vec3(1.0), clamp(paving * 4.33, vec3(0.43), vec3(1.32)), coverage);
+		rough = mix(rough, paving_r, coverage * 0.62);
+	}
+	// A mesma terra e o mesmo depósito de umidade continuam do caminho ao acostamento.
+	float exposure = (1.0 - sand_mix) * (1.0 - under);
+	if (exposure > 0.0) {
+		cv_weathering(cv_region(wpos.xz, 0.0), exposure * (0.32 + 0.46 * mid), cv_wet, col, rough);
 	}
 	// embaixo d'água: cáusticas e tom esverdeado
 	if (under > 0.0) {
@@ -323,9 +347,23 @@ void fragment() {
 	vec3 normal_bump = abs(det) * NORMAL - grad * depth;
 	float len2 = dot(normal_bump, normal_bump);
 	if (len2 > 1e-24) NORMAL = normal_bump * inversesqrt(len2);
+	if (coverage > 0.001) {
+		vec3 grain = mat3(VIEW_MATRIX) * vec3(paving_relief.x, 0.0, -paving_relief.y);
+		NORMAL = normalize(NORMAL + coverage * grain * bump_strength);
+	}
+	float occlusion = kind != 0 ? g_ao(kind, h) : 0.85 + 0.15 * h;
+	if (sand_mix > 0.002 && under < 1.0) {
+		float tide = 0.80 + 0.26 * (mid - 0.5) + 0.2 * cv_weather.w;
+		float wet_sand = max(0.73 * cv_wet, 1.0 - smoothstep(0.08, tide, wpos.y - sea_level));
+		cv_sand(p, fw, wet_sand, sand_mix * (1.0 - rk) * (1.0 - under),
+			h * 0.7 + mid * 0.3, mat3(VIEW_MATRIX), NORMAL, col, rough, occlusion);
+	}
+	if (cv_weather.y > 0.001 && under < 0.01 && (bm == 103 || bm == 104 || bm == 101)) {
+		cv_puddle(wpos.xz, fw, (0.5 - h) * 0.12, wnrm.y, mat3(VIEW_MATRIX), NORMAL, col, rough);
+	}
 	ALBEDO = col;
 	ROUGHNESS = rough;
-	AO = kind != 0 ? g_ao(kind, h) : 0.85 + 0.15 * h;
+	AO = occlusion;
 	AO_LIGHT_AFFECT = 0.5;
 	if (kind == G_GRASS) {
 		BACKLIGHT = col * 0.3 * h;

@@ -3,9 +3,8 @@ shader_type spatial;
 // para não parecer bola lisa e deixa a luz atravessar um pouco (aparência de folha).
 render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_lambert_wrap;
 
-global uniform vec3 cv_focus;
-global uniform float cv_xray;
 global uniform float cv_wet;
+global uniform vec4 cv_breeze;
 global uniform float cv_wind; // vento do clima em m/s (Weather), 0 a ~17
 
 uniform int mode = 0; // 0 copa, 1 folha de palmeira (usa UV), 2 touceira de capim (usa UV)
@@ -14,10 +13,6 @@ uniform vec4 leaf_b : source_color = vec4(0.45, 0.6, 0.2, 1.0);
 uniform float wind = 1.0;
 
 varying vec3 wpos;
-// recortes (raio-x, parede cortada) valem só para a câmera: na passada de sombra o telhado e a
-// parede continuam fazendo sombra, senão a sombra ganha um buraco sem sentido
-varying vec3 main_fwd;
-varying float shadow_pass;
 varying float canopy_up;
 
 // Manter a parte fracionária mesmo a dezenas de quilômetros da origem.
@@ -45,15 +40,15 @@ float vn3(vec3 p) {
 }
 
 void vertex() {
-	main_fwd = -MAIN_CAM_INV_VIEW_MATRIX[2].xyz;
-	shadow_pass = distance(INV_VIEW_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz) > 0.01 ? 1.0 : 0.0;
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float w = COLOR.a; // quanto o vértice balança (0 no tronco, 1 na ponta)
 	// vento do clima: brisa balança pouco, temporal dobra a copa para o lado do vento e chacoalha
 	float wk = clamp(cv_wind / 6.0, 0.25, 3.2);
-	float t = TIME * (1.0 + wk * 0.6) + wp.x * 0.15 + wp.z * 0.11;
-	float gust = 0.6 + 0.4 * sin(TIME * 0.7 + wp.x * 0.02);
-	vec3 lean = vec3(0.9, 0.0, 0.35) * max(wk - 0.8, 0.0) * 0.09 * gust;
+	// A fase é a integral da velocidade. Multiplicar o tempo total pelo
+	// vento instantâneo fazia as folhas saltarem durante uma rajada.
+	float t = TIME + cv_breeze.z * 0.1 - dot(wp.xz, cv_breeze.xy) * 0.18;
+	float gust = 0.78 + 0.22 * sin(TIME * 0.7 - dot(wp.xz, cv_breeze.xy) * 0.09);
+	vec3 lean = vec3(cv_breeze.x, 0.0, cv_breeze.y) * max(wk - 0.8, 0.0) * 0.12 * gust;
 	vec3 off = (vec3(sin(t) * 0.06 + sin(t * 2.7) * 0.025, 0.0, cos(t * 0.8) * 0.05) * wk + lean) * w * wind;
 	VERTEX += (inverse(MODEL_MATRIX) * vec4(off, 0.0)).xyz;
 	wpos = wp;
@@ -61,21 +56,6 @@ void vertex() {
 }
 
 void fragment() {
-	if (cv_xray > 0.0 && shadow_pass < 0.5 && wpos.y > cv_focus.y + 1.2) {
-		vec3 fwd = normalize(main_fwd);
-		vec3 v = wpos - cv_focus;
-		float t = dot(v, fwd);
-		float r = length(v - fwd * t);
-		float R = cv_xray * 1.1;
-		if (t < -0.4 && r < R) {
-			float a = smoothstep(R, R * 0.65, r);
-			vec2 px = floor(FRAGCOORD.xy);
-			float bayer = fract(dot(px, vec2(0.5, 0.25)) + 0.125 * mod(px.y, 2.0) + 0.0625 * mod(px.x + px.y, 4.0));
-			if (a > bayer) {
-				discard;
-			}
-		}
-	}
 	float n;
 	float alpha = 1.0;
 	float shade = 1.0;

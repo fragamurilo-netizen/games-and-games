@@ -13,6 +13,7 @@ shader_type sky;
 // A câmera isométrica normalmente só vê o céu nos reflexos. Um subpasse em meia tela
 // ignoraria a oclusão dos prédios e repetiria a integração até nos pixels cobertos.
 // A luz incidente e a cor do zênite são as mesmas em todos os pixels e vêm de Atmosphere.
+uniform bool economy = false;
 uniform vec3 direct_sun = vec3(0.95, 0.89, 0.78);
 uniform vec3 cloud_ambient = vec3(0.35, 0.48, 0.7);
 uniform float twinkle_time = 0.0;
@@ -56,15 +57,15 @@ vec2 ray_sphere(vec3 ro, vec3 rd, float r) {
 
 // Luz que chega por um raio de visão (por unidade de energia do sol), com transmissão até o
 // observador. Mesmo algoritmo de Atmosphere.scatter() (lá com menos passos).
-vec3 scatter(vec3 rd, vec3 sd, float mie_k) {
+vec3 scatter(vec3 rd, vec3 sd, float mie_k, bool coarse) {
 	vec3 ro = vec3(0.0, RE + 50.0, 0.0);
 	float tmax = ray_sphere(ro, rd, RA).y;
 	vec2 g = ray_sphere(ro, rd, RE);
 	if (g.x > 0.0) {
 		tmax = min(tmax, g.x);
 	}
-	const int N = 14;
-	const int L = 4;
+	int N = coarse ? 8 : 14;
+	int L = coarse ? 3 : 4;
 	float seg = tmax / float(N);
 	float odr = 0.0;
 	float odm = 0.0;
@@ -172,11 +173,14 @@ void sky() {
 	if (rdh.y < 0.0) {
 		rdh = normalize(vec3(rd.x, 0.0, rd.z) + vec3(0.0, 0.002, 0.0));
 	}
-	vec3 col = scatter(rdh, sd, mk) * sun_energy;
+	// A reflexão do céu já passa por convolução. Oito segmentos são
+	// suficientes para a radiância difusa e as resoluções menores.
+	bool coarse = AT_CUBEMAP_PASS || economy;
+	vec3 col = scatter(rdh, sd, mk, coarse) * sun_energy;
 	// a lua também espalha um pouco de luz azulada
 	vec3 md = normalize(moon_dir);
 	if (night > 0.001 && md.y > -0.1) {
-		col += scatter(rdh, md, mk) * sun_energy * night * 0.0025 * moon_light * vec3(0.8, 0.9, 1.15);
+		col += scatter(rdh, md, mk, coarse) * sun_energy * night * 0.0025 * moon_light * vec3(0.8, 0.9, 1.15);
 	}
 	// fundo noturno e poluição luminosa no horizonte
 	float hz = exp(-max(rdh.y, 0.0) * 7.0);
@@ -241,7 +245,7 @@ void sky() {
 	// nuvens
 	if (rd.y > 0.0) {
 		float t = 1.6 / max(rd.y, 0.03);            // km até a camada (base a ~1,6 km)
-		vec2 p = rd.xz * t + cloud_offset;
+		vec2 p = rd.xz * t - cloud_offset;
 		float dens = cumulus(p);
 		float fade = exp(-t * 0.012) * smoothstep(0.0, 0.06, rd.y);
 		// auto-sombra: densidade um pouco na direção do sol
@@ -258,6 +262,14 @@ void sky() {
 		float silver = pow(max(mu, 0.0), 6.0) * (1.0 - dens) * 2.5;
 		vec3 ccol = sunc * (1.0 - 0.7 * occl) * (0.65 + silver) + amb;
 		ccol *= mix(1.0, 0.32, cloud_dark * dens);
+		// Base mais baixa que a camada principal. Avança mais rápido e
+		// forma cortinas escuras de precipitação sob o teto fechado.
+		if (cloud_dark > 0.45) {
+			vec2 low = rd.xz * (0.68 / max(rd.y, 0.025)) - cloud_offset * 1.22;
+			float sheet = fbm(low * vec2(0.82, 1.65), coarse ? 2 : 4);
+			float veil = smoothstep(0.45, 0.96, cloud_dark) * smoothstep(0.17, 0.77, sheet);
+			ccol *= mix(vec3(1.0), vec3(0.47, 0.56, 0.68), veil);
+		}
 		// cidade acesa pinta a base das nuvens de laranja
 		ccol += city_glow * light_pollution * night * 0.035 * (0.4 + dens);
 		// relâmpago dentro da nuvem
@@ -268,10 +280,12 @@ void sky() {
 		cloud_a = max(cloud_a, deck * 0.97);
 		col = mix(col, ccol, cloud_a);
 		// cirros altos e finos
-		vec2 pc = rd.xz * (8.0 / max(rd.y, 0.05)) * 0.18 + cloud_offset * 0.25;
-		float ci = smoothstep(0.55, 0.95, fbm(vec2(pc.x * 0.6, pc.y * 2.2), 5)) * cirrus * (1.0 - cloud_a);
-		ci *= exp(-t * 0.004);
-		col = mix(col, sunc * 1.1 + amb, ci * 0.6);
+		if (cloud_a < 0.94) {
+			vec2 pc = rd.xz * (8.0 / max(rd.y, 0.05)) * 0.18 - cloud_offset * 0.25;
+			float ci = smoothstep(0.55, 0.95, fbm(vec2(pc.x * 0.6, pc.y * 2.2), coarse ? 3 : 5)) * cirrus * (1.0 - cloud_a);
+			ci *= exp(-t * 0.004);
+			col = mix(col, sunc * 1.1 + amb, ci * 0.6);
+		}
 	}
 
 	// arco-íris: 40,7° a 42,3° do ponto oposto ao sol, só onde ainda chove e o sol aparece

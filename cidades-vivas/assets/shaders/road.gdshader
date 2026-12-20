@@ -8,9 +8,7 @@ render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_sc
 
 global uniform float cv_wet;
 #include "res://assets/shaders/asphalt.gdshaderinc"
-uniform sampler2D paving_base : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D paving_normal : hint_normal, filter_linear_mipmap, repeat_enable;
-uniform sampler2D paving_rough : filter_linear_mipmap, repeat_enable;
+#include "res://assets/shaders/paving.gdshaderinc"
 uniform sampler2D gravel_base : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D gravel_normal : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D gravel_rough : filter_linear_mipmap, repeat_enable;
@@ -42,6 +40,89 @@ float dash(float s, float on, float period) {
 	return clamp((coverage.y - coverage.x) / fw, 0.0, 1.0);
 }
 
+// As juntas e a tinta usam metros no plano XZ. Os cantos das quadras,
+// rampas e pedaços de células vizinhas recortam o mesmo tapete de pedra.
+// A largura do pixel vem de fora das bifurcações por bairro.
+float paving_joint(vec2 p, vec2 cell, float width, float px) {
+	return max(paving_stripe(p.x, width, cell.x, px), paving_stripe(p.y, width, cell.y, px));
+}
+
+vec3 sidewalk_at(vec2 p, float px, float mid, float fine, out float joint, out vec2 relief, out float rough) {
+	vec4 district = cv_region(p, 1.0);
+	float fade;
+	vec3 glaze = cv_enamel(district, fade);
+	int style = int(round(district.a * 255.0));
+	vec3 cement = cv_paving(p, px * 0.7, relief, rough);
+	float grain = clamp(dot(cement, vec3(1.2, 2.45, 0.74)), 0.51, 1.38);
+	float aa = max(px * 0.76, 0.008);
+	float detail = 1.0 - smoothstep(0.085, 0.38, px);
+	float base_joint = paving_joint(p, vec2(1.2), 0.018, aa);
+	float repair = hash12(floor(p / 1.2));
+	cement *= 0.92 + 0.16 * repair;
+	vec3 stone = cement;
+	vec3 ivory = vec3(0.35, 0.327, 0.27);
+	vec3 ink = vec3(0.038, 0.044, 0.049);
+	vec2 diag = vec2(p.x + p.y, p.y - p.x) * 0.70710678;
+	float seams = base_joint;
+	float polish = 0.0;
+	if (style == 1) { // Orla: calcário e basalto em ondas, com um fio de esmalte
+		float wave = cv_wave(p);
+		stone = mix(ivory, ink, paving_stripe(wave, 0.56, 1.86, aa * 1.3));
+		stone = mix(stone, glaze, paving_stripe(wave - 0.7, 0.13, 1.86, aa * 1.3));
+		float cobble = hash12(floor(p * 8.0));
+		stone *= grain * (1.0 + (cobble - 0.5) * 0.35 * (1.0 - smoothstep(0.03, 0.11, px)));
+		seams = paving_joint(p, vec2(0.125), 0.008, aa);
+		polish = 0.12;
+	} else if (style == 2) { // Centro histórico: ladrilho hidráulico de quatro pétalas
+		vec2 q = abs(mod(p, 1.2) - 0.6);
+		float petal = length(vec2(min(q.x, q.y), max(q.x, q.y) - 0.24));
+		float border = abs(q.x + q.y - 0.63);
+		stone = mix(ivory, glaze, 1.0 - smoothstep(0.158 - aa, 0.158 + aa, petal));
+		stone = mix(stone, ink, 1.0 - smoothstep(0.052 - aa, 0.052 + aa, border));
+		stone = mix(stone, vec3(0.39, 0.18, 0.054), 1.0 - smoothstep(0.117 - aa, 0.117 + aa, length(q)));
+		stone = mix(ivory * 0.61, stone, detail) * grain;
+		seams = paving_joint(p, vec2(0.3), 0.007, aa);
+		polish = 0.21;
+	} else if (style == 3) { // Nova Paulânia: granito cinza serrado em faixas oblíquas
+		stone = mix(cement * 1.12, mix(ink, glaze, 0.28) * grain, paving_stripe(diag.x, 0.44, 2.2, aa));
+		stone = mix(stone, ivory * grain, paving_stripe(diag.x - 0.55, 0.22, 2.2, aa));
+		seams = paving_joint(diag, vec2(0.55, 1.1), 0.012, aa);
+		polish = 0.14;
+	} else if (style == 4 || style == 5) { // Serra: pedra aparelhada. Planalto: tijoleira
+		vec2 size = style == 4 ? vec2(0.48, 0.32) : vec2(0.36, 0.18);
+		vec2 block = vec2(p.x + mod(floor(p.y / size.y), 2.0) * size.x * 0.5, p.y);
+		float variation = (hash12(floor(block / size)) - 0.5) * (1.0 - smoothstep(0.05, size.y, px));
+		vec3 clay = mix(vec3(0.285, 0.115, 0.063), vec3(0.34, 0.21, 0.093), mid);
+		stone = (style == 4 ? vec3(0.13, 0.135, 0.14) : clay) * (1.0 + variation * 0.75) * grain;
+		seams = paving_joint(block, size, 0.016, aa);
+	} else if (style == 6) { // Eixo cívico: pórticos de azulejo espelhados
+		vec2 q = abs(mod(p, 3.2) - 1.6) - 0.8;
+		float arch = length(vec2(q.x, max(q.y, 0.0)));
+		stone = mix(ivory, glaze, 1.0 - smoothstep(0.17 - aa, 0.17 + aa, abs(arch - 0.47)));
+		stone *= grain;
+		seams = paving_joint(p, vec2(0.4), 0.01, aa);
+		polish = 0.16;
+	} else if (style == 7) { // Oficina: laje de concreto frisado com pintura gasta
+		stone = mix(cement * 0.76, vec3(0.46, 0.26, 0.045) * grain,
+				paving_stripe(p.x, 0.13, 3.6, aa) * smoothstep(0.37, 0.7, fine * 0.6 + mid * 0.4));
+		seams = paving_joint(p, vec2(1.8), 0.026, aa) + 0.19 * paving_stripe(p.y, 0.025, 0.15, aa);
+	} else if (style == 8) { // Reparos de argamassa de diferentes idades
+		stone = cement * mix(vec3(0.53, 0.58, 0.6), vec3(1.13, 0.93, 0.73), repair);
+		stone = mix(stone, stone * 0.65, smoothstep(0.54, 0.61, mid * 0.82 + fine * 0.18));
+	} else if (style == 9) { // Ribeira: trama de barro e faixas em espinha
+		float braid = p.y + abs(mod(p.x, 1.8) - 0.9);
+		stone = mix(vec3(0.27, 0.14, 0.08), glaze, paving_stripe(braid, 0.45, 1.8, aa * 1.4));
+		stone = mix(stone, ivory, paving_stripe(braid - 0.45, 0.225, 1.8, aa * 1.4)) * grain;
+		seams = paving_joint(vec2(p.x, braid), vec2(0.45, 0.225), 0.013, aa);
+	}
+	joint = mix(base_joint, seams, fade);
+	rough = clamp(rough - polish * fade, 0.35, 0.96);
+	relief *= 1.0 - polish * fade * 2.6;
+	vec3 col = mix(cement, stone, fade) * (0.79 + 0.15 * fine + 0.24 * mid) * (1.0 - 0.49 * joint);
+	cv_weathering(cv_region(p, 0.0), 0.41 + 0.61 * mid + 0.35 * joint, cv_wet, col, rough);
+	return col;
+}
+
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
@@ -65,46 +146,21 @@ void fragment() {
 	float rough = 0.85;
 	vec2 relief = vec2(0.0);
 	float h = fine * 0.3;
+	float basin = 0.0;
 	float paint_mask = 1.0 - smoothstep(0.1, 0.6, junction);
 
-	if (cls == 20) { // uma paginação contínua por trecho de 48 m, com juntas entre as placas
-		float pick = hash12(vec2(floor(s / 48.0), sign(x) * 7.3 + 1.0));
-		float tile = pick < 0.6 ? 1.2 : (pick < 0.8 ? 0.12 : 0.4);
-		float joint = max(dash(s, tile * 0.022, tile), dash(x, tile * 0.022, tile));
-		float slab = hash12(floor(vec2(x, s) / tile));
-		slab = mix(slab, 0.5, smoothstep(tile * 0.25, tile, px));
-		if (pick < 0.6) {
-			// Placas orientadas pelo passeio, nunca pelo limite da célula.
-			vec2 st = vec2(x, s) / 1.8;
-			col = texture(paving_base, st).rgb * vec3(1.23, 1.35, 1.46);
-			rough = texture(paving_rough, st).r;
-			vec2 n = texture(paving_normal, st).rg * 2.0 - 1.0;
-			vec2 dx = dFdx(p);
-			vec2 dy = dFdy(p);
-			float orientation = sign(dFdx(x) * dFdy(s) - dFdy(x) * dFdx(s));
-			vec2 u = (dx * dFdy(s) - dy * dFdx(s)) * orientation;
-			u *= inversesqrt(max(dot(u,u), 1e-18));
-			vec2 v = (dy * dFdx(x) - dx * dFdy(x)) * orientation;
-			v *= inversesqrt(max(dot(v,v), 1e-18));
-			relief = (u * n.x - v * n.y) * vec2(0.36, -0.36);
-			joint = 0.0;
-		} else if (pick < 0.8) { // mosaico de pedra portuguesa, ondas paralelas ao meio-fio
-			float wave = x + 0.36 * sin(s * 1.28);
-			col = mix(vec3(0.55, 0.52, 0.46), vec3(0.062, 0.066, 0.07), dash(wave, 0.45, 1.4));
-		} else {
-			float diamond = dot(abs(fract(vec2(x, s) / tile) - 0.5), vec2(1.0));
-			float motif = (1.0 - smoothstep(0.26, 0.38, diamond)) * near6;
-			col = mix(vec3(0.34, 0.19, 0.13), vec3(0.6, 0.45, 0.29), motif);
-		}
-		col *= (0.76 + 0.16 * slab + 0.16 * fine + 0.16 * mid) * (1.0 - 0.43 * joint);
+	if (cls == 20) {
+		float joint;
+		col = sidewalk_at(p, px, mid, fine, joint, relief, rough);
 		col *= 1.0 - 0.19 * cv_wet;
 		h = fine * 0.28 - joint * 0.35;
+		basin = -0.068 + joint * 0.11;
 		rough = mix(rough, 0.46, cv_wet);
-	} else if (cls == 21) { // no espelho do meio-fio, x é a distância ao longo da rua
-		float stone = hash12(vec2(floor(x / 48.0), 5.1));
+	} else if (cls == 21) { // espelho do meio-fio, com junta e marcas de respingo
 		float joint = dash(x, 0.025, 1.2);
-		col = mix(vec3(0.3, 0.295, 0.28), vec3(0.62, 0.6, 0.54), smoothstep(0.43, 0.7, stone));
-		col *= (0.74 + 0.18 * fine + 0.18 * smoothstep(0.0, 0.18, s)) * (1.0 - 0.48 * joint);
+		col = vec3(0.23, 0.226, 0.211) * (0.71 + 0.19 * fine + 0.18 * smoothstep(0.0, 0.18, s));
+		col *= (0.82 + 0.34 * mid) * (1.0 - 0.48 * joint);
+		cv_weathering(cv_region(p, 0.0), 1.0 + mid * 0.29, cv_wet, col, rough);
 		h = fine * 0.4 - joint * 0.35;
 	} else if (cls == 5 || cls == 8) { // terra
 		vec2 st = p * 0.5;
@@ -112,13 +168,13 @@ void fragment() {
 		relief = (texture(gravel_normal, st).rg * 2.0 - 1.0) * 0.52;
 		rough = texture(gravel_rough, st).r;
 		col = gravel * (cls == 5 ? vec3(1.35, 1.24, 1.22) : vec3(1.29, 1.39, 1.5)) * (0.81 + 0.38 * mid);
+		cv_weathering(cv_region(p, 0.0), 0.71 + mid * 0.47, cv_wet, col, rough);
 		float rut = line(x, -1.15, 0.7) + line(x, 1.15, 0.7);
 		col = mix(col, col * 0.82, rut * 0.6);
 		if (cls == 8) col = mix(col, vec3(0.14, 0.17, 0.055), line(x, 0.0, 0.9) * 0.7); // capim no meio
-		float puddle = smoothstep(0.62, 0.7, mid) * cv_wet;
-		col = mix(col, col * 0.5, puddle);
-		rough = mix(rough, 0.15, puddle);
-		relief *= 1.0 - puddle;
+		basin = rut * 0.17 - 0.035;
+		col *= 1.0 - cv_wet * 0.3;
+		rough = mix(rough, 0.38, cv_wet);
 		h = fine * 0.6 + rut * 0.3;
 	} else if (cls == 6) { // ferrovia: brita e dormentes
 		float gravel = mix(0.5, vnoise(p * 18.0), near22);
@@ -131,11 +187,11 @@ void fragment() {
 			float plank = dash(s, 0.018, 0.25);
 			col = vec3(0.46, 0.35, 0.24) * (0.8 + 0.3 * fine) * (1.0 - 0.4 * plank);
 		} else {
-			vec2 st = p / 1.8;
-			col = texture(paving_base, st).rgb * vec3(0.77, 0.86, 0.96) * (0.84 + 0.32 * mid);
-			rough = mix(texture(paving_rough, st).r, 0.39, cv_wet);
-			relief = (texture(paving_normal, st).rg * 2.0 - 1.0) * 0.22;
+			col = cv_paving(p, px * 0.7, relief, rough) * (0.84 + 0.32 * mid);
+			rough = mix(rough, 0.39, cv_wet);
+			relief *= 0.69;
 		}
+		cv_weathering(cv_region(p, 0.0), 0.57 + mid * 0.6, cv_wet, col, rough);
 		h = fine;
 	} else { // asfalto
 		// O asfalto e a base da faixa usam as mesmas coordenadas mundiais nas emendas.
@@ -159,6 +215,7 @@ void fragment() {
 				float gutter = line(ax, curb - 0.16, 0.32) * paint_mask;
 				vec3 cement = vec3(0.18, 0.17, 0.15) * (0.78 + 0.32 * fine - 0.36 * dash(s, 0.02, 1.2));
 				col = mix(col, cement, gutter);
+				basin += 0.29 * gutter;
 			}
 		}
 		float worn = 0.72 + 0.2 * mid + (agg - 0.5) * 0.42;
@@ -197,6 +254,7 @@ void fragment() {
 		col *= 1.0 - cv_wet * 0.2;
 		h = (agg * 0.08 - patch * 0.035) * near6;
 	}
+	float up = dot(NORMAL, VIEW_MATRIX[1].xyz);
 	vec3 dpdx = dFdx(VERTEX);
 	vec3 dpdy = dFdy(VERTEX);
 	float dhx = dFdx(h);
@@ -214,6 +272,9 @@ void fragment() {
 		}
 	}
 	NORMAL = road_normal(NORMAL, relief, mat3(VIEW_MATRIX));
+	if (cv_weather.y > 0.001 && cls != 21 && cls != 9 && cls != 6) {
+		cv_puddle(p, px, basin, up, mat3(VIEW_MATRIX), NORMAL, col, rough);
+	}
 	ALBEDO = col;
 	ROUGHNESS = rough;
 	SPECULAR = 0.35;

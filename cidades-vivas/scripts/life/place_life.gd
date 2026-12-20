@@ -28,13 +28,41 @@ func arrive(p: Person, place: Dictionary, until: float) -> void:
 	p.goal = {"act": "lugar", "place": place, "until": until, "faz": faz, "t": _r.randf_range(0.5, 5.0), "anchor": place["pos"], "k": p.id % 8}
 	p.state = Person.ACT
 	p.running = false
+	if faz == "caminhada":
+		p.goal["k"] = 0
+		p.goal["t"] = 0.0
 	_pose(p, faz)
 	_face(p, place, faz)
+	if faz == "piquenique":
+		_share_food(p, int(place.grupo))
+
+
+func _share_food(p: Person, group: int) -> void:
+	# Só se abre a cesta depois de duas pessoas da casa chegarem de fato.
+	# Reentrada na célula e volta da chuva não repetem a refeição.
+	var together: Array[Person] = []
+	for id: int in p.get_meta("familia", []):
+		var q: Person = reg.by_id.get(id)
+		if not q or not q.alive() or q.goal.get("faz") != "piquenique" or not q.goal.has("place"):
+			continue
+		if q.goal.place.get("grupo") == group and q.pos.distance_squared_to(p.pos) < 36.0:
+			together.append(q)
+	if together.size() < 2 or not together.any(func(q: Person) -> bool: return q.is_adult()):
+		return
+	var meal: Dictionary = spots.piquenique.necessidades
+	for q: Person in together:
+		if int(q.get_meta("lanche_em_familia", -1)) == Clock.day():
+			continue
+		q.set_meta("lanche_em_familia", Clock.day())
+		for need: String in meal:
+			q.needs[need] = minf(1.0, float(q.needs.get(need, 0.5)) + float(meal[need]))
+		if q.mind:
+			(q.mind as Mind).feel("alegria", 0.16)
 
 
 func tick(p: Person, dt: float) -> void:
 	var g: Dictionary = p.goal
-	if g.has("roda_ativa"):
+	if g.has("roda_ativa") or float(g.get("conversando_ate", -1.0)) > Clock.minutes:
 		return
 	g["t"] = float(g["t"]) - dt
 	if float(g["t"]) > 0.0:
@@ -51,7 +79,7 @@ func tick(p: Person, dt: float) -> void:
 	var tr: Array = spec.get("troca", [12, 30])
 	g["t"] = _r.randf_range(float(tr[0]), float(tr[1]))
 	if faz == "vender" and _r.randf() < 0.55:
-		var lines: Array = amb.get("pregao", [])
+		var lines: Array = p.get_meta("pregao_rua", amb.get("pregao", []))
 		if not lines.is_empty():
 			p.say(String(lines[_r.randi() % lines.size()]), 3.0)
 			stats["pregoes"] += 1
@@ -61,13 +89,13 @@ func tick(p: Person, dt: float) -> void:
 	if off > rad * 1.3 + 1.0:
 		_go(p, anchor, false)
 		return
-	if _r.randf() < float(spec.get("volta", 0.2)):
+	if not place.has("fachada") and _r.randf() < float(spec.get("volta", 0.2)):
 		var a := _r.randf() * TAU
 		var to := anchor + Vector3(cos(a), 0, sin(a)) * _r.randf_range(rad * 0.3, rad)
 		_go(p, to, bool(spec.get("corre", false)) and p.age < 16 and _r.randf() < 0.7)
 		stats["voltas"] += 1
 		return
-	_pose(p, faz)
+	_pose(p, faz, true)
 	_face(p, place, faz)
 
 
@@ -80,7 +108,10 @@ func reached(p: Person) -> void:
 	p.path_i = 0
 	var faz := String(g.get("faz", "praca"))
 	if faz == "caminhada" and Clock.minutes < float(g.get("until", 0.0)):
-		_ring_walk(p, g)
+		if p.on_screen:
+			_ring_walk(p, g)
+		else:
+			g["t"] = 0.0
 		return
 	if faz == "pelada":
 		p.pose = "em_pe"
@@ -95,17 +126,23 @@ func reached(p: Person) -> void:
 
 # ------------------------------------------------------------------ jeitos de estar
 
-func _pose(p: Person, faz: String) -> void:
+func _pose(p: Person, faz: String, changing := false) -> void:
 	var spec: Dictionary = spots.get(faz, spots.get("praca", {}))
 	var list: Array = spec.get("crianca", spec.get("posturas", [])) if p.age < 13 else spec.get("posturas", [])
 	if list.is_empty():
 		list = [["em_pe", 1]]
 	var tot := 0.0
+	# Quando decide mudar de postura, sorteia entre as outras opções
+	# sem alterar os pesos relativos de cada atividade.
+	var previous := p.pose if changing and list.size() > 1 else ""
 	for e: Array in list:
-		tot += float(e[1])
+		if e[0] != previous:
+			tot += float(e[1])
 	var x := _r.randf() * tot
 	var pose := "em_pe"
 	for e: Array in list:
+		if e[0] == previous:
+			continue
 		x -= float(e[1])
 		if x <= 0.0:
 			pose = String(e[0])
@@ -147,14 +184,14 @@ func _go(p: Person, to: Vector3, run: bool) -> void:
 
 
 func _ring_walk(p: Person, g: Dictionary) -> void:
-	## Caminhada em volta da praça: oito pontos de uma volta, sempre no mesmo sentido.
+	## Doze pontos por volta. Os dois sentidos têm pistas diferentes.
 	var place: Dictionary = g["place"]
 	var c: Vector3 = place.get("centro", g["anchor"])
 	var rad := float(place.get("raio_volta", 8.0))
-	g["k"] = (int(g["k"]) + 1) % 8
-	var a := float(g["k"]) * TAU / 8.0 + float(p.id % 3) * 0.4
+	g["k"] = (int(g["k"]) + int(place.get("sentido", 1))) % 12
+	var a := float(g["k"]) * TAU / 12.0 + float(place.get("fase", float(p.id % 3) * 0.4))
 	_go(p, c + Vector3(cos(a), 0, sin(a)) * rad, false)
-	p.gait = float(((spots.get("caminhada", {}) as Dictionary).get("passo", 1.1)))
+	p.gait = float(place["passo"]) if place.has("passo") else reg.routine.base_gait(p) * float((spots.get("caminhada", {}) as Dictionary).get("passo", 1.1))
 
 
 func _ball(place: Dictionary) -> Vector3:

@@ -2,7 +2,7 @@
 // aro, frisos, plástico, cromado, faróis e lanternas) viram uma superfície só, desenhada de uma vez.
 // Cor no vértice (sRGB), aspereza e metal no UV, verniz e luz no UV2 (UV2.y > 0: brilho próprio
 // com essa força; -1: farol; -2: freio/lanterna). Freio e farol acendem por carro, com parâmetros
-// por instância (sem material próprio por carro). Alfa do vértice < 1: pintura com granulado.
+// por instância (sem material próprio por carro). Alfa abaixo de 0,5 indica granulado.
 // Poeira por carro (instância "dirt", 0 = limpo): barro e pó na parte de baixo, em manchas, que
 // tiram o brilho do verniz. As rodas giram e ficam sem (não recebem o parâmetro).
 
@@ -13,6 +13,7 @@ uniform float flake_scale = 3.0;
 instance uniform float head_energy = 0.0;
 instance uniform float brake_energy = 0.3;
 instance uniform float dirt = 0.0;
+instance uniform vec3 body_tint = vec3(1.0); // sRGB, como a pintura de vértice original
 
 varying vec3 v_obj;
 varying vec3 v_objn;
@@ -34,6 +35,12 @@ vec3 vf_srgb_to_linear(vec3 c) {
 }
 
 void vertex() {
+	// As peças fixas têm alfa 0 ou 1. As pintáveis usam 0,25 ou 0,75 no
+	// molde. Recuperar o granulado no vértice evita interpolar a marca.
+	if (COLOR.a > 0.1 && COLOR.a < 0.9) {
+		COLOR.rgb = body_tint;
+		COLOR.a = step(0.5, COLOR.a);
+	}
 	COLOR.rgb = vf_srgb_to_linear(COLOR.rgb);
 	v_obj = VERTEX * flake_scale;
 	v_objn = NORMAL;

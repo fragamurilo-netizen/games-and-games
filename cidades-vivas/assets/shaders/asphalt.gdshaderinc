@@ -1,3 +1,6 @@
+#include "res://assets/shaders/rain.gdshaderinc"
+#include "res://assets/shaders/regional.gdshaderinc"
+
 // Texturas CC0 do Poly Haven, dimensionadas em metros. As coordenadas do mundo
 // garantem a mesma base na faixa de pedestres e nos encontros de duas pistas.
 uniform sampler2D asphalt_base : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -13,7 +16,9 @@ vec3 asphalt_at(vec2 p, float age, out vec2 relief, out float roughness) {
 	vec3 worn = texture(asphalt_aged, worn_uv).rgb;
 	relief = texture(asphalt_normal, st).rg * 2.0 - 1.0;
 	roughness = clamp(0.26 + 0.79 * texture(asphalt_rough, st).r + age * 0.075, 0.55, 0.96);
-	return mix(fresh * vec3(0.86, 0.88, 0.94), worn * 0.49, 0.09 + age * 0.7);
+	vec3 col = mix(fresh * vec3(0.86, 0.88, 0.94), worn * 0.49, 0.09 + age * 0.7);
+	cv_weathering(cv_region(p, 0.0), 0.35 + age * 0.24, cv_wet, col, roughness);
+	return col;
 }
 
 // O GeoBuf não precisa acrescentar uma tangente a cada vértice. As texturas

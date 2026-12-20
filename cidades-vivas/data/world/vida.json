@@ -3,6 +3,8 @@
   "raio_celulas": 1,
   "raio_grafo": 2,
   "max_corpos": 60,
+  "fluxo_pedestres": 2.0,
+  "ambulantes_proximos": 4,
   "familias": {
     "casa": [1, 1], "sobrado": [1, 2], "predio": [2, 2, 12], "torre": [2, 2, 16], "barraco": [1, 1],
     "bloco": [2, 2, 12], "mansao": [1, 1], "chale": [1, 1], "enxaimel": [1, 1], "lamina": [2, 3, 12],
@@ -42,6 +44,19 @@
     "salas_comerciais": ["advogado", "contador", "psicólogo", "corretor de imóveis", "dentista", "auxiliar de escritório"]
   },
   "emprego_longe": ["pedreiro", "diarista", "vendedor ambulante", "motorista de aplicativo", "técnico de manutenção", "cozinheiro"],
-  "carros_por_km": 7.0,
-  "max_carros": 36
+  "_intervalos": "Uma saída por adulto livre, sorteio por mil. Horas locais, durações em minutos e alcance a pé em metros. O que sobrar fica sem saída extra.",
+  "intervalos_bairro": [
+    {"peso": 155, "janela": [6.0, 7.35], "dura": [32, 58], "alcance": 145, "destino": "praca", "faz": "caminhada", "rotulo": "Fazendo a caminhada da manhã", "ida": "Saindo para caminhar"},
+    {"peso": 105, "janela": [6.25, 7.25], "dura": [28, 50], "alcance": 150, "rodas": 4, "destino": "praca", "faz": "roda", "roda": true, "rotulo": "Encontrando os vizinhos na praça", "ida": "Indo encontrar os vizinhos"},
+    {"peso": 145, "janela": [6.2, 8.4], "dura": [14, 28], "alcance": 175, "destino": "calcada", "faz": "roda", "rotulo": "Tomando café na calçada", "ida": "Saindo para o café"},
+    {"peso": 105, "janela": [11.55, 12.9], "dura": [24, 42], "onde": "ambos", "alcance": 180, "destino": "praca", "faz": "caminhada", "rotulo": "Caminhando na hora do almoço", "ida": "Indo à praça"},
+    {"peso": 120, "janela": [11.6, 13.05], "dura": [32, 52], "onde": "ambos", "alcance": 185, "destino": "calcada", "faz": "roda", "rotulo": "Almoçando na calçada", "ida": "Saindo para o almoço"},
+    {"peso": 95, "janela": [14.3, 16.5], "dura": [18, 34], "alcance": 180, "destino": "calcada", "faz": "roda", "rotulo": "Na pausa para um lanche", "ida": "Indo lanchar"},
+    {"peso": 110, "janela": [17.1, 19.1], "dura": [34, 58], "alcance": 155, "destino": "praca", "faz": "caminhada", "rotulo": "Dando uma volta na praça", "ida": "Indo fazer uma caminhada"},
+    {"peso": 110, "janela": [17.55, 20.8], "dura": [25, 48], "alcance": 180, "destino": "calcada", "faz": "roda", "rotulo": "Conversando depois do expediente", "ida": "Indo encontrar a turma"},
+    {"peso": 50, "janela": [11.85, 12.45], "dura": [32, 48], "onde": "ambos", "alcance": 230, "rodas": 5, "destino": "praca", "faz": "roda", "roda": true, "rotulo": "Na praça depois do almoço", "ida": "Indo descansar na praça"}
+  ],
+  "fracao_local": 0.25,
+  "carros_por_km": 8.0,
+  "max_carros": 40
 }

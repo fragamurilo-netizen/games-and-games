@@ -3,6 +3,41 @@
 Prompt para o próximo agente. Leia tudo antes de começar. Responda à Marcia sempre em
 português do Brasil.
 
+## Revisão de 20/12/2026 · Vida em Costa Verde
+
+Base em `548e4d4`, PR #245. O [guia de partida](docs/COMO-JOGAR.md) reúne os controles, a localização do arquivo de partida e um roteiro de primeiro dia. O [progresso do GDD](docs/gdd/PROGRESSO.md) diferencia os sistemas jogáveis dos trechos que ainda faltam.
+
+### Cenário e simulação
+
+- A iluminação usa a posição do sol e o clima regional. O sensor dos postes reage à neblina e à chuva. Até seis das 22 luzes próximas iluminam vitrines. A luz interna simulada de fachadas distantes segue horários por uso. Janelas e coberturas preservam a privacidade. A mudança de aparência do personagem também reaplica a silhueta atrás das paredes.
+- Em `preview_world`, use `--local --climas=sol,temporal --ponto=manha:1050:-1092:49:45:9 --ponto=tarde:1050:-1092:49:45:17.8 --ponto=noite:1050:-1092:49:45:21`. O sufixo de `--ponto=atores:1050:-1092:5.5:45:21:a` põe dois modelos adultos de teste no mesmo ponto para conferir os tons de pele e a roupa sob as luzes.
+- As janelas das plantas próximas recebem floreiras, persianas, roupa no varal e barrados de vitrine conforme o uso. Para conferir as duas distâncias, rode `vaos_test` e `peitoris_test`. No campo, `caminhos_test` cobre sinalização, trilhas e vegetação. `dunas_test`, `storm_test`, `water_test` e `wake_test` cobrem areia, chuva, água e esteiras.
+- As ruas Enseada e Concha voltaram a atravessar os dois lotes obstruídos na orla. As torres ficam na Av. Kamilly Araújo, com as entradas verificadas. Os ajustes locais em `data/world/ajustes_viarios.json` incluem também a Travessa 130 em Nova Paulânia. O gerador preserva os becos onde prolongar a rua atingiria construções ou água.
+- No mapa desta revisão, `rede_test --orla` contou 43.721 trechos ativos, 30.207 emendas e 8.249 ligações, 8.169 em T. Em 68 células, `estradas_test` verificou 32.037 amostras no eixo e 106.508 triângulos de calçada. Não houve asfalto encoberto nem calçada sobre o leito. Restam 88 pontas livres entre 619 examinadas, incluindo becos. A inspeção visual do mapa é amostral.
+- Depois de alterar o mapa, faça o preparo em uma cópia do projeto. Para ajustes em ligações, rode `python3 tools/world/ligar_pontas.py` e `python3 tools/world/bake_world.py --so-mapa`. Confira as diferenças em `ligacoes.json`, `trechos.dat`, `gps.dat` e `mapa.dat`. Mudanças estruturais em lotes ou terreno podem exigir o preparo completo.
+
+### Personagens e vida no mapa
+
+O corpo HM08 serve ao criador e ao mundo. O peso em kg, a altura, os controles de volume e os oito grupos musculares afetam a malha e as roupas. O criador oferece 80 controles e quatro espaços de modelo. `criacao_test --partida`, `escultura_test`, `figurino_test`, `armario_test`, `academia_test --todas` e `cuidados_test` verificam a ficha, o guarda-roupa e a evolução. As medidas de gordura e força são do jogo. O estúdio usa fundo transparente e o Vulkan desliga a difusão da pele nessa prévia. Alguns penteados têm irregularidades nas bordas.
+
+Os bairros têm 175 academias e 15 campi. As cinco redações do Correio da Costa têm endereço e letreiro próprios. Os turnos de polícia, bombeiros, medicina e jornalismo incluem uma visita externa. A escala usa chamados da central quando disponíveis nas proximidades ou uma visita de rotina. O editor só publica matérias checadas. Caixa e hotelaria usam problemas interativos na unidade. As tarefas do turno usam escolhas no celular depois de E no endereço. Extintor e primeiros socorros têm alcance, tempo de execução e interrupção física.
+
+Os testes `integracao_test`, `carreiras_test`, `faculdade_test`, `familia_mundo_test` e `plantao_ativo_test` cobrem os fluxos. A ferramenta de carreiras posiciona o jogador nas plantas reais para acionar E e verificar as transições. Os percursos são testados separadamente. Para trânsito e ocorrências use `tracao_test`, `plantao_test`, `emergencias_test` e `responders_test`. O percurso completo do auto-bomba ainda requer conferência no mapa. O encontro para jantar com o cônjuge está implementado na simulação da área inicial. Moradores regionais mantêm suas rotinas.
+
+### Desempenho da revisão de vida e carreiras
+
+Medianas de três execuções por versão em Linux, sem GPU, quatro núcleos e 38 interiores em cache. Todas usaram Godot 4.7.2 com `--headless --fixed-fps 60 --path . -- --tool=perf_test --hora=8 --quadros=240 --etapas`. Houve 5.985 moradores ativos em cada ensaio. A posição de cada morador e a quantidade de carros próximos variam entre as execuções. O intervalo máximo da abertura e o pior quadro do percurso diminuíram. O início da partida e a média em deslocamento ficaram mais lentos com o novo conteúdo.
+
+| Métrica | 548e4d4 | Revisão |
+|---|---:|---:|
+| Abertura (s) | 18,73 | 21,16 |
+| Maior intervalo sem desenhar na abertura (ms) | 1365,0 | 994,0 |
+| Tempo médio antes de mover o jogador (ms) | 19,9 | 19,6 |
+| Tempo médio em deslocamento (ms) | 19,7 | 20,4 |
+| Percentil 95 em deslocamento (ms) | 35,4 | 36,1 |
+| Pior quadro em deslocamento (ms) | 84,9 | 58,3 |
+| Tempo médio após o deslocamento (ms) | 18,9 | 21,0 |
+
 ## Revisão de 19/12/2026 · Costa Verde e personagens
 
 Base do trabalho em `01615da`. Os materiais de rua são compartilhados entre a área inicial de Porto Aurora e o mapa gerado. O asfalto usa coordenadas do mundo. O eixo e as faixas usam a distância acumulada e as tangentes nas divisas. As ligações novas mantêm 7.819 encontros, incluindo 7.743 em T. Existem também becos e acessos com fim livre. Em caso de dúvida, confira o relevo, a ponte e as construções antes de prolongar uma rua.

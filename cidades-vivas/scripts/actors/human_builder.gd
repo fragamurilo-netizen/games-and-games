@@ -191,10 +191,10 @@ static func all_joints(j: Dictionary) -> Array:
 	return g
 
 
-static func make_skeleton(j: Dictionary) -> Skeleton3D:
+static func make_skeleton(j: Dictionary, joints: Array = []) -> Skeleton3D:
 	var sk := Skeleton3D.new()
 	sk.name = "esqueleto"
-	var gp := all_joints(j)
+	var gp := all_joints(j) if joints.is_empty() else joints
 	for i in Bn.TOTAL:
 		sk.add_bone(Bn.NAMES[i])
 		var par: int = Bn.PARENTS[i]
@@ -222,7 +222,7 @@ static func finish(r: Dictionary) -> Dictionary:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sf["arrays"], [], sf["lods"], MO.FORMAT)
 		mesh.surface_set_material(k, material_wear() if sf["wear"] else material())
 		k += 1
-	return {"mesh": mesh, "skeleton": make_skeleton(r["j"]), "j": r["j"], "face": r.get("face", {})}
+	return {"mesh": mesh, "skeleton": make_skeleton(r["j"], r.get("joints", [])), "j": r["j"], "face": r.get("face", {})}
 
 
 ## Só os vetores (pode rodar fora da thread principal). A pele visível e os olhos ficam
@@ -238,12 +238,22 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	var ob := MO.new()
 	var ow := MO.new()
 	# --- molde de ajuste das peças e da pele
-	var nude := Cage.surface(j, g, {"sutia": fit_d["bra"]})
-	var Vn: PackedVector3Array = nude["pos"]
-	ob.add_bulk(Vn, nude["nrm"], T["bones"], T["weights"], look["skin"], M_SKIN)
+	var Vn := Cage.positions(j, g, {"sutia": fit_d["bra"]})
+	# O molde não é desenhado. Seus pesos, ossos e normais seriam descartados
+	# na troca pela HM08. Conserva só os canais de controle da pele e da roupa.
+	ob.verts = Vn.duplicate()
+	ob.cols.resize(nv2)
+	ob.cols.fill(look.skin)
+	ob.uvs.resize(nv2)
+	ob.lay_top.resize(nv2 * 4)
+	ob.lay_top.fill(-1.0)
+	ob.lay_bot = ob.lay_top.duplicate()
 	var uvk: PackedFloat32Array = T["uvk"]
+	var coords := PackedVector2Array()
+	coords.resize(nv2)
 	for i in nv2:
-		ob.uv2s[i] = Vector2(uvk[i] * H, -Vn[i].y)
+		coords[i] = Vector2(uvk[i] * H, -Vn[i].y)
+	ob.uv2s = coords
 	_skin_paint(ob, j, look, Vn)
 	_tight_layers(ob, j, look, fit_d, Vn)
 	# --- roupa: cascas na superfície vestida
@@ -306,12 +316,13 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	look["shoe"] = fit_d["shoe"]
 	for s: int in [1, -1]:
 		Foot.build(ob, ow, j, look, g, s, Cage.row(Cage.FAM_L, s, 8.0), true)
-	ob = HM08.build(ob, j, look, head, all_joints(j), hidden)
+	var joints := all_joints(j)
+	ob = HM08.build(ob, j, look, head, joints, hidden)
 	ow.normals_from_tris()
 	var surfaces: Array = [{"arrays": ob.to_arrays(), "lods": {0.012 * H: ob.lod1, 0.03 * H: ob.lod2}, "wear": false}]
 	if ow.verts.size() > 0:
 		surfaces.append({"arrays": ow.to_arrays(), "lods": {0.012 * H: ow.lod1, 0.03 * H: ow.lod2}, "wear": true})
-	return {"surfaces": surfaces, "j": j, "face": head.get("face", {})}
+	return {"surfaces": surfaces, "j": j, "joints": joints, "face": head.get("face", {})}
 
 
 static func instantiate(p: Dictionary) -> Node3D:
@@ -343,14 +354,39 @@ static func assemble(r: Dictionary) -> Node3D:
 static func _look(p: Dictionary, j: Dictionary) -> Dictionary:
 	var skin := _c(p.get("pele", "#d9a582"))
 	var hair := _c(p.get("cabelo_cor", "#2b1d15"))
+	# A semente dos detalhes pertence ao rosto. O uniforme e a roupa de
+	# passeio da mesma pessoa recebem a mesma distribuição de sinais.
+	var mark := str(p.get("marca", ""))
+	var features: Dictionary = j.f
+	var seed := hash([features.testa, features.orelhas, features.queixo, features.nariz_ponte])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var freckles := 0.79 if mark == "sardas" else maxf(0.0, rng.randf() - 0.8) * 2.8
+	var mark_id := 1 if rng.randf() < 0.19 else 0
+	match mark:
+		"nenhuma": mark_id = 0
+		"pinta": mark_id = 1
+		"cicatriz": mark_id = 2
+		"covinhas": mark_id = 3
+		"acne": mark_id = 4
+		"falha": mark_id = 5
+	var shadow := 0.88 if mark in ["cansado", "olheiras"] else rng.randf_range(0.05, 0.47)
+	shadow = clampf(float(p.get("olheiras", shadow)), 0.0, 1.0)
 	var lk := {
-		"freckles": float(p.get("sardas", 0.0)), "frame_color": p.get("cor_oculos", ""),
+		"makeup": clampf(float(p.get("maquiagem", 0.0)), 0.0, 1.0),
+		"hair_growth_mm": float(p.get("crescimento_mm", 0.0)), "beard_mm": float(p.get("barba_mm", -1.0)),
+		"freckles": clampf(float(p.get("sardas", freckles)), 0.0, 1.0), "frame_color": p.get("cor_oculos", ""),
+		"details": Vector4(rng.randf(), rng.randf(), float(mark_id), shadow),
 		"skin": skin, "hair": hair, "hair_style": p.get("cabelo", "curto"), "beard": p.get("barba", "nenhuma"),
 		"shoe_col": _c(p.get("cor_calcado", "#1c1c1c")), "hat": p.get("chapeu", ""), "glasses": _glasses_of(p), "cinto": p.get("cinto", false),
 		"coldre": p.get("coldre", p.get("blusa", "") == "farda"), "chinelo": p.get("chinelo", false), "fem": j["fem"] > 0.5,
 		"lips": skin.darkened(0.25).lerp(Color(0.55, 0.2, 0.2), 0.3 + 0.25 * j["fem"]),
 		"eye_col": _c((j["f"] as Dictionary).get("olhos_cor", "#5a3a22")), "textura": j["textura"],
 	}
+	if p.has("desvio_nariz") or p.has("desvio_queixo") or p.has("desvio_boca"):
+		lk["assimetria"] = Vector3(p.get("desvio_nariz", 0.0), p.get("desvio_queixo", 0.0), p.get("desvio_boca", 0.0)).clampf(-1.0, 1.0)
+	if p.get("heterocromia", false):
+		lk["olho_direito"] = _c(p.get("olho_direito", lk.eye_col))
 	# compatibilidade com as peças antigas
 	var H: float = j["H"]
 	lk["pants_top"] = float(j["hip"]) + 0.018 * H
@@ -475,7 +511,6 @@ static func _skin_paint(o: MO, j: Dictionary, lk: Dictionary, V: PackedVector3Ar
 ## (parte de cima) e CUSTOM1 (parte de baixo); o shader corta a borda por pixel.
 static func _tight_layers(o: MO, j: Dictionary, lk: Dictionary, od: Dictionary, V: PackedVector3Array) -> void:
 	var T := Cage.topo()
-	var nv2: int = T["nv2"]
 	var d_up := PackedFloat32Array()
 	var d_lo := PackedFloat32Array()
 	var m_up := M_KNIT
@@ -494,23 +529,31 @@ static func _tight_layers(o: MO, j: Dictionary, lk: Dictionary, od: Dictionary, 
 		return
 	var col: Color = od["under_col"]
 	var code := float(m_up + 16 * m_lo)
-	var uv := Vector2(MO.M_LAYERED, code)
-	for i in nv2:
-		o.uvs[i] = uv
+	o.uvs.fill(Vector2(MO.M_LAYERED, code))
 	if not d_up.is_empty():
+		var layer_top := o.lay_top
+		# Sob uma gola fechada, termina a alça interna dentro da blusa.
+		# A malha HM08 e a casca da roupa não têm os mesmos triângulos no ombro.
+		var covered: bool = not bool(od.minor) and od.top.get("gola", "") in ["canoa", "redonda", "v"]
+		var family: PackedFloat32Array = T.fam
 		for i: int in (T["v_top"] as PackedInt32Array):
 			var k := i * 4
-			o.lay_top[k] = col.r
-			o.lay_top[k + 1] = col.g
-			o.lay_top[k + 2] = col.b
-			o.lay_top[k + 3] = d_up[i]
+			layer_top[k] = col.r
+			layer_top[k + 1] = col.g
+			layer_top[k + 2] = col.b
+			layer_top[k + 3] = d_up[i]
+			if covered and family[9 * i + 1] > 8.0:
+				layer_top[k + 3] = minf(d_up[i], (8.1 - family[9 * i + 1]) * 0.05)
+		o.lay_top = layer_top
 	if not d_lo.is_empty():
+		var layer_bot := o.lay_bot
 		for i: int in (T["v_bot"] as PackedInt32Array):
 			var k := i * 4
-			o.lay_bot[k] = col.r
-			o.lay_bot[k + 1] = col.g
-			o.lay_bot[k + 2] = col.b
-			o.lay_bot[k + 3] = d_lo[i]
+			layer_bot[k] = col.r
+			layer_bot[k + 1] = col.g
+			layer_bot[k + 2] = col.b
+			layer_bot[k + 3] = d_lo[i]
+		o.lay_bot = layer_bot
 
 
 static func _max_f(a: PackedFloat32Array, b: PackedFloat32Array) -> PackedFloat32Array:
@@ -609,13 +652,13 @@ static func _blob(o: MO, center: Vector3, radii: Vector3, col: Color, mat: int, 
 static func _glasses_of(p: Dictionary) -> String:
 	## Óculos explícito, ou um sorteio estável: grau em quem é mais velho, sol em adulto.
 	## Criança pequena não usa sol. Sem id (o protagonista, por exemplo) não ganha óculos sozinho.
-	var asked := str(p.get("oculos", ""))
-	if asked != "":
-		return asked
-	if not p.has("id"):
+	# O figurino define também a ausência de óculos, inclusive à noite e na chuva.
+	if p.has("oculos"):
+		return str(p.oculos)
+	if not p.has("id") and not p.has("ancestralidade"):
 		return ""
 	var age := int(p.get("idade", 30))
-	var n := int(p.get("id", 0))
+	var n := int(p.id) if p.has("id") else absi(hash(p.get("rosto", {})))
 	if age >= 48 and n % 5 == 0:
 		return "grau"
 	if age >= 8 and age < 18 and n % 17 == 0:
@@ -625,37 +668,60 @@ static func _glasses_of(p: Dictionary) -> String:
 	return ""
 
 
+static func _frame_bar(o: MO, a: Vector3, b: Vector3, r: float, color: Color) -> void:
+	var d := b - a
+	var axis := Basis(Quaternion(Vector3.BACK, d.normalized()))
+	_blob(o, (a + b) * 0.5, Vector3(r, r, d.length() * 0.55 + r), color, M_METAL, [[CABECA, 1.0]], 3, 8, axis)
+
+
 static func _glasses(o: MO, j: Dictionary, lk: Dictionary) -> void:
-	## Armação na frente dos olhos: grau (aro fino, lente clara) ou sol (lente escura).
 	var kind: String = lk.get("glasses", "")
 	if kind == "":
 		return
 	var q := Head.params(j)
 	var sun := kind == "sol"
-	var frame := Color(0.1, 0.1, 0.11) if sun else Color(0.22, 0.18, 0.14)
+	var frame := Color(0.115, 0.1, 0.115) if sun else Color(0.235, 0.18, 0.145)
 	if lk.get("frame_color", "") != "":
 		frame = _c(lk["frame_color"])
-	var lens := Color(0.04, 0.045, 0.05) if sun else Color(0.72, 0.8, 0.86)
+	# Toda a armação segue o centro das pupilas, inclusive a largura da ponte.
+	# A lente escura preenche o aro. A de grau mantém o olhar livre.
 	var hb := [[CABECA, 1.0]]
-	var hh: float = q["hh"]
-	var centers: Array[Vector3] = []
-	for s: int in [1, -1]:
-		var e := Head.eye_center(q, s)
-		e.z += 0.055
-		var p := Head.to_body(q, e)
-		centers.append(p)
-		var rw := 0.016 * hh * (1.15 if sun else 1.0)
-		var rh := 0.011 * hh
-		_blob(o, p, Vector3(rw, rh, 0.0035 * hh), lens, M_METAL, hb, 3, 10)
-		_blob(o, p, Vector3(rw * 1.18, rh * 1.22, 0.0022 * hh), frame, M_METAL, hb, 3, 12)
-	if centers.size() == 2:
-		var mid := ((centers[0] + centers[1]) * 0.5) + Vector3(0, 0.002 * hh, 0.004 * hh)
-		_blob(o, mid, Vector3(0.012 * hh, 0.003 * hh, 0.003 * hh), frame, M_METAL, hb, 2, 6)
-		for s: int in [0, 1]:
-			var side := 1.0 if s == 0 else -1.0
-			var hinge := centers[s] + Vector3(side * 0.014 * hh, 0.002 * hh, -0.004 * hh)
-			var ear := hinge + Vector3(side * 0.01 * hh, -0.004 * hh, -0.045 * hh)
-			_blob(o, hinge.lerp(ear, 0.5), Vector3(0.0022 * hh, 0.0022 * hh, 0.024 * hh), frame, M_METAL, hb, 2, 6)
+	var hh: float = q.hh
+	var rw := float(q.ex) * (0.87 if sun else 0.79)
+	var rh := 0.086 if sun else 0.071
+	var rim := 0.016 if sun else 0.012
+	var bridge := Head.to_body(q, Vector3(0, float(q.ey) + 0.026, 0.462))
+	for side: int in [1, -1]:
+		var e := Head.eye_center(q, side)
+		e.z += float(q.rl) / float(q.sz) + 0.059
+		var rows := []
+		for ratio: float in [0.0, 0.52, 1.0]:
+			var row := PackedInt32Array()
+			for k in 24:
+				var t := TAU * float(k) / 24.0
+				var v := _se(t, rw + ratio * rim, rh + ratio * rim, 2.8 if sun else 2.3)
+				var p := e + Vector3(v.x, v.y, -v.x * side * 0.17 + sin(PI * ratio) * 0.006)
+				var n := Vector3(v.x / rw, v.y / rh, 0.0) * (ratio - 0.5) + Vector3.BACK
+				row.append(o.add(Head.to_body(q, p), n, frame, M_METAL, Vector2.ZERO, hb))
+			rows.append(row)
+		o.grid(rows, true)
+		if sun:
+			var lens := Color(0.09, 0.135, 0.17)
+			var center := o.add(Head.to_body(q, e), Vector3.BACK, lens, M_METAL, Vector2.ZERO, hb)
+			var ring := PackedInt32Array()
+			for v: int in rows[0]:
+				var p := o.verts[v]
+				var shade := clampf((p.y - o.verts[center].y) / (hh * rh), -1.0, 1.0)
+				var tint := lens.lightened(maxf(-shade, 0.0) * 0.13).darkened(maxf(shade, 0.0) * 0.38)
+				ring.append(o.add(p, Vector3.BACK, tint, M_METAL, Vector2.ZERO, hb))
+			o.fan(ring, center)
+		var nose := Head.to_body(q, e + Vector3(-rw * side, 0.012, rw * 0.17))
+		var hinge := Head.to_body(q, e + Vector3((rw + rim) * side, 0.0, -rw * 0.17))
+		var temple := Head.to_body(q, Vector3(0.347 * side, float(q.ey) + 0.01, 0.28))
+		var ear := Head.to_body(q, Vector3(0.35 * side, float(q.ey) - 0.012, -0.057))
+		_frame_bar(o, nose, bridge, hh * 0.007, frame)
+		_frame_bar(o, hinge, temple, hh * 0.01, frame)
+		_frame_bar(o, temple, ear, hh * 0.009, frame)
 
 
 static func _hat(o: MO, j: Dictionary, lk: Dictionary) -> void:
