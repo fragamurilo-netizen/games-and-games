@@ -66,5 +66,12 @@ static func read(r: Rig2D, foe: Rig2D, cue: Dictionary, i: int, cycle: float) ->
 	var swing := sin(cycle*0.53)
 	var measure := fposmod(cycle*0.073,1.0)
 	var jab := smoothstep(0.14,0.229,measure)*(1.0-smoothstep(0.229,0.411,measure))
+	# Com bases opostas as luvas da frente disputam o mesmo corredor.
+	# Aproximar a mão para o toque só quando houver alcance e tempo.
+	if cue.has("read_a") and r.southpaw != foe.southpaw and not cue.get("type") in ["queda", "clinch"]:
+		var lead := clampf(0.5 + 2.1 * (r.reach_k - foe.reach_k), 0.08, 0.92)
+		var window := 1.0 - smoothstep(5.72, 7.31, gap)
+		var tap := smoothstep(0.51,0.62,measure) * (1.0 - smoothstep(0.64,0.76,measure))
+		jab += (0.23 + 0.41 * lead) * tap * window
 	var room := (1.0-pressure)*(1.0-tire*0.72)
 	return Vector4(jab*room,(swing*0.069+jab*0.122)*room - advancing*0.085,pressure,tire)

@@ -172,7 +172,10 @@ func setup(w: GameWorld, f: Fighter, mode: int = FACE, preview := false) -> Cont
 	_shader.shader = ShaderPose
 	_shader.set_shader_parameter(&"bodies", load(ATLAS[_values.sheet]))
 	if _values.braids.w > 0.0:
-		_shader.set_shader_parameter(&"plait_map", load(Studio.PAGES[1][int(_values.plait_root.w)]))
+		var page := mini(int(_values.plait_root.w), Studio.PAGES[1].size() - 1)
+		if page > 1 and not ResourceLoader.exists(Studio.PAGES[1][page]):
+			page = 1
+		_shader.set_shader_parameter(&"plait_map", load(Studio.PAGES[1][page]))
 	var kit := Wardrobe.fight_kit(w,f)
 	var print_map := preload("res://scripts/ui/fight2d/kit_print.gd").get_pattern(kit.pattern,kit.width)
 	_shader.set_shader_parameter(&"print_map",print_map)
@@ -215,7 +218,7 @@ func set_pose(value: int) -> void:
 	var ink: Texture2D = _markings.get(prize)
 	var uniforms := {
 		"markings": ink, "has_ink": ink != null,
-		"quadrant": Vector2(prize, fem), "plate": plate, "collar": Vector4(m.chin, m.neck, neck.x, neck.y),
+		"framing": Studio.FRAMING, "quadrant": Vector2(prize, fem), "plate": plate, "collar": Vector4(m.chin, m.neck, neck.x, neck.y),
 		"pigment": m.pigment, "drawn": m.drawn, "locks": m.locks, "reference": _rgb(Color(BASE[plate][fem])),
 		"arms": m.arms, "trunk": m.trunk, "dermis": m.skin, "surface": m.surface,
 		"anatomy": m.anatomy, "guard_pose": m.guard_pose,
@@ -268,6 +271,9 @@ func _draw() -> void:
 	var crown := head * (float(_values.chin) + 0.033)
 	var fit := 0.306 if _values.sheet == 0 else 0.366
 	var frame := Vector2(head * 1.14, crown + fit * head)
+	if pose == FACE and not _values.drawn:
+		# A mesma proporção de crânio e busto da foto quadrada da ficha.
+		frame = Vector2.ONE * head / Studio.FRAMING.x
 	if pose != FACE:
 		var torso := float(_values.build.z) * (502.0 if pose == BELT else 609.0)
 		frame = Vector2(700.0, crown + torso)

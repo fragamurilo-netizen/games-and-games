@@ -13,12 +13,20 @@ var trapped := Vector2.ZERO
 var _notice := Vector2.ZERO
 var _danger: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _turn := Vector2.ZERO
+# O acerto gera proteção imediata. A repetição de alvo cria uma
+# preferência mais duradoura, independente do último impacto.
+var _last := Vector2i(-1, -1)
+var _since := Vector2.ZERO
+var _pattern: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 
 
 func reset() -> void:
 	_notice = Vector2.ZERO
 	_turn = Vector2.ZERO
 	_danger.fill(Vector3.ZERO)
+	_last = Vector2i(-1, -1)
+	_since = Vector2.ZERO
+	_pattern.fill(Vector3.ZERO)
 	guard.fill(Vector4.ZERO)
 	trapped = Vector2.ZERO
 	advance = Vector2.ZERO
@@ -51,6 +59,16 @@ func observe(b: Dictionary) -> void:
 		return
 	var zone := String(b.get("z", "head"))
 	var index := 2 if zone in ["leg","legs"] else (1 if zone == "body" else 0)
+	var pattern := _pattern[other]
+	if _last[other] == index:
+		var rhythm := 1.0 - smoothstep(0.60, 2.15, _since[other])
+		pattern[index] += (1.0 - pattern[index]) * (0.42 + 0.48 * power) * rhythm
+	else:
+		# Ao mudar de andar, uma guarda muito comprometida se desfaz.
+		pattern *= 0.41
+	_pattern[other] = pattern
+	_last[other] = index
+	_since[other] = 0.0
 	var risk := _danger[other]
 	# As duas mãos ainda podem proteger linhas diferentes após um 1-2.
 	risk[index] += (1.0 - risk[index]) * power
@@ -83,7 +101,13 @@ func tick(dt: float, st: Dictionary, rigs: Array, plan: Duel, velocity: Array, s
 		var delay := 0.19 - 0.095 * plan.reading[i] + 0.115 * tired + 0.038 * r.winded
 		var feedback := 1.0 - exp(-dt * 2.0 / delay)
 		_notice[i] = lerpf(_notice[i], target if free else 0.0, feedback)
+		_since[i] += dt
+		_pattern[i] *= exp(-dt * (0.62 if free else 2.1))
+		if not free:
+			_last[i] = -1
 		var hit := _danger[i]
+		var adapt := (0.28 + 0.59 * plan.reading[i]) * (0.61 + 0.39 * near) * (1.0 - 0.44 * tired)
+		hit += (Vector3.ONE - hit) * _pattern[i] * adapt
 		var aim := Vector4(_notice[i],hit.x,hit.y,hit.z) if free else Vector4.ZERO
 		guard[i] = guard[i].lerp(aim, feedback)
 		var alarm := guard[i]

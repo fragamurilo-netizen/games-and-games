@@ -32,7 +32,8 @@ void fragment() {
 		noise += sin(point.z*254.+point.y*24.)*.124 + leather*.31;
 		float knuckle = dot(vec2(point.y-.406,point.z+.023),vec2(4.5,1.7));
 		float patch = (1.0-abs(knuckle))*.66 + noise;
-		stain = smoothstep(.28,.94,transfer*1.57*patch) * contact;
+		float smear = smoothstep(.004,.29,transfer);
+		stain = smear*smoothstep(.61-.32*smear,.95,patch)*contact;
 	}
 	float wear = .033*smoothstep(.25,.42,point.y) * leather * contact;
 	vec3 dye = mix(color+vec3(wear),vec3(.403,.023,.032),stain);

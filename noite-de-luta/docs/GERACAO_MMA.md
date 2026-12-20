@@ -32,7 +32,7 @@ O último comando grava as 12 categorias, cada uma com três atletas, em quatro 
 
 ## Identidade do retrato
 
-Na criação de uma carreira, `portrait_cast.gd` distribui as peças de estúdio depois da montagem dos times e do espelhamento. No decorrer da carreira o gerador consulta as combinações que já estão em uso. A reserva por pessoa tem quatro índices em `look.studio_cast`. Os 24 bits também entram na chave do cache. Uma coincidência de sementes recebe uma semente visual própria, preservando a que o simulador usa. Cada rascunho do Editor trabalha com uma cópia das reservas.
+Na criação de uma carreira, `portrait_cast.gd` distribui as peças de estúdio depois da montagem dos times e do espelhamento. No decorrer da carreira o gerador consulta as combinações que já estão em uso. A reserva por pessoa tem quatro índices em `look.studio_cast`. Cada índice ocupa sete bits. Os 28 bits e o marcador de formato entram na chave do cache. O leitor conserva o formato anterior de quatro índices de seis bits e valida cada posição antes de buscar a textura. Uma coincidência de sementes recebe uma semente visual própria, preservando a que o simulador usa. Cada rascunho do Editor trabalha com uma cópia das reservas.
 
 Para evitar sósias nas mesmas listas, o gerador prefere combinações inéditas, penaliza a repetição de contorno na categoria e no país dentro da categoria e verifica a compatibilidade da barba. Dois atletas podem compartilhar um penteado, uma mandíbula ou a textura de uma região. A forma de cada parte, a posição, a cor e as proporções variam de forma contínua. Em grupos extremos que esgotem todas as combinações compatíveis, a anatomia individual continua a distinguir quem usa os mesmos recortes. O jogo preserva edições manuais, fotos importadas e os recortes já escolhidos nas carreiras antigas.
 
@@ -41,7 +41,7 @@ godot --headless --script res://tools/portrait_cast_probe.gd -- --mundos
 godot --audio-driver Dummy --script res://tools/design_shots.gd -- --runner=studio_identity_runner --out=/tmp/fisionomias
 ```
 
-O controle com país fixo reúne 36 homens e 36 mulheres por grupo, em 22 grupos de aparência já presentes no jogo. Cada sexo fica na mesma categoria de peso. A seleção individual deu 1.416 combinações de quatro peças em 1.584 pessoas. Com as reservas houve 1.584 combinações. Em mais 400 tentativas com a mesma semente de entrada, as 400 sementes visuais e as 400 combinações também ficaram distintas. O ensaio com o mundo espelhado de semente 2027 contou 2.580 fichas com combinações próprias, de 117 países. Os testes de peças incluem a reabertura e o envelhecimento. A folha gráfica separa a variação de anatomia das diferenças de luz, pigmentação, penteado e textura. Rostos parecidos continuam possíveis.
+O controle com país fixo reúne 36 homens e 36 mulheres por grupo, em 22 grupos de aparência já presentes no jogo. Cada sexo fica na mesma categoria de peso. A seleção original com 36 bases deu 1.416 combinações de quatro peças em 1.584 pessoas. Com as 126 bases e as reservas houve 1.584 combinações. Em mais 400 tentativas com a mesma semente de entrada, as 400 sementes visuais e as 400 combinações também ficaram distintas. O ensaio com o mundo espelhado de semente 2027 contou 2.580 fichas com combinações próprias, de 117 países. Os testes de peças incluem a reabertura e o envelhecimento. A folha gráfica separa a variação de anatomia das diferenças de luz, pigmentação, penteado e textura. Rostos parecidos continuam possíveis.
 
 ## Referência pública
 

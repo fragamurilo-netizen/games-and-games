@@ -266,13 +266,16 @@ vec2 sweat_lens(vec2 cell, vec2 axis, float wet, float pixel) {
 	float size_k = fract(dot(pore, vec2(31.31, 59.73)));
 	vec2 v = (fract(cell) - 0.5 - (pore - 0.5) * 0.58) * vec2(1.06, 0.91);
 	v /= 0.076 + 0.103 * size_k;
-	float density = smoothstep(1. - wet * 0.385, 1.08 - wet * 0.385, size_k);
+	// A retenção de água e o raio dos poros não são a mesma
+	// grandeza. As gotas menores aparecem antes de o filme se unir.
+	float retention = fract(dot(pore, vec2(17.81, 43.37)));
+	float density = smoothstep(1. - wet * 0.32, 1.06 - wet * 0.32, retention);
 	float cover = 1. - smoothstep(0.29, 1., dot(v,v));
 	float light = clamp(dot(v, axis), -1., 1.);
 	vec2 focus = v - 0.34 * axis;
 	float glint = max(0., 1. - (1. - 0.42 * pixel) * 5.38 * dot(focus, focus));
 	float caustic = max(-light, 0.) * cover;
-	return vec2(cover, glint * glint + caustic) * density;
+	return vec2(cover, glint * glint + caustic * 0.76) * density;
 }
 // Distribuição de microfacetas normalizada no ápice. A película
 // adere ao relevo da pele sem apagar os meios-tons em contraluz.
@@ -510,8 +513,8 @@ void fragment() {
 					COLOR.rgb *= 1. - 0.292 * lens.x;
 					glow += vec3(1., 0.976, 0.947) * lens.y * (0.37 + 1.64 * diffuse) * (1. - screen_k);
 				}
-				float gleam = skin_reflection(nh, 0.179) * (1. - screen_k);
-				glow += vec3(1., 0.957, 0.908) * gleam * damp * (0.11 + 0.22 * grain);
+				float gleam = skin_reflection(nh, mix(0.23,0.127,damp)) * (1. - screen_k);
+				glow += vec3(1., 0.957, 0.908) * gleam * damp * (0.16 + 0.26 * grain);
 				glow += vec3(0.44, 0.59, 0.77) * kicker * (0.047 + 0.134 * damp);
 				if (nape) {
 					// A cabeça intercepta a maior parte da luz de cima.

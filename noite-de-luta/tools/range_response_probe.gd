@@ -62,7 +62,37 @@ func _path(s: FightStage2D, hz: int, zone: String, wall := false, defense := "",
 	return Vector4(cover, r.advance.y, r.lane, early)
 
 
+func _repeat(s: FightStage2D, hz: int, zone: String) -> float:
+	var same := Response.new()
+	var mixed := Response.new()
+	var hit := _beat(zone,0.0,0.0)
+	var other := _beat("head" if zone != "head" else "body",0.0,0.0)
+	var axis := int({"head":1,"body":2,"leg":3}[zone])
+	for i in 3:
+		same.observe(hit)
+		mixed.observe(other if i == 1 else hit)
+		for frame in hz/2:
+			for r: Response in [same,mixed]:
+				r.tick(1.0/hz,hit,s.rigs,s._duel,[0.0,0.0],[0.0,0.0],0.0,true)
+		if i == 0:
+			_check(same._pattern[1].is_zero_approx(),"Primeiro contato sem previsão")
+	var cover := same.guard[1][axis]
+	_check(cover > mixed.guard[1][axis] + 0.025 and cover < 1.0, "Ajuste de guarda por repetição em " + zone)
+	_check(same.guard[0].is_zero_approx(), "Somente o defensor aprende o padrão")
+	for frame in 8*hz:
+		same.tick(1.0/hz,hit,s.rigs,s._duel,[0.0,0.0],[0.0,0.0],0.0,true)
+	_check(same.guard[1][axis]<0.012,"Relaxamento da guarda")
+	mixed.reset()
+	mixed.observe(hit)
+	_check(mixed._pattern[1].is_zero_approx() and mixed.guard[1].is_zero_approx(),"Reinício da leitura")
+	return cover
+
+
 func _response(s: FightStage2D) -> void:
+	for zone in ["head","body","leg"]:
+		var ref := _repeat(s,30,zone)
+		for hz in [60,120]:
+			_check(absf(ref-_repeat(s,hz,zone)) < 0.027,"Leitura por frequência")
 	var prior := Vector4.ZERO
 	for hz in [30,60,120]:
 		var caught := _path(s,hz,"head")

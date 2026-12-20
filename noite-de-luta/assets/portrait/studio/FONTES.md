@@ -1,6 +1,6 @@
 # Retratos de estúdio do CagePulse
 
-As pranchas `m1.png`, `m2.png`, `w1.png` e `w2.png` foram geradas para o jogo com o gerador de imagens da OpenAI. São 36 atletas adultos fictícios em roupa de treino, 18 homens e 18 mulheres. Cada prancha contém nove recortes transparentes. Nenhuma foto do elenco ou do aparelho entra nessas pranchas.
+As pranchas de `m1.png` a `m7.png` e de `w1.png` a `w7.png` foram geradas para o jogo com o gerador de imagens da OpenAI. São 126 atletas adultos fictícios em roupa de treino, 63 homens e 63 mulheres. Cada prancha contém nove recortes transparentes. Nenhuma foto do elenco ou do aparelho entra nessas pranchas.
 
 O jogo usa as medidas de `scripts/generation/studio_portrait.gd` para encaixar olhos, nariz, boca, cabelo e contorno. O genoma do atleta controla as proporções, e a semente mantém as escolhas entre sessões. Algumas combinações preservam partes juntas, como o bigode com a boca e as tranças com os ombros. É possível reconhecer um mesmo corte de cabelo ou contorno em retratos diferentes.
 
@@ -8,7 +8,9 @@ As fotos locais, as aparências de atletas reais e os rostos com referência dig
 
 ## Enquadramento e anatomia
 
-A partir do cache 80, o estúdio substitui as camisetas das pranchas pelo recorte das clavículas de `assets/portrait/poses/athletic.png`, compartilhado com a galeria. As alças e a gola do top seguem a paleta de luta. O motor combina a largura da garganta medida em cada uma das 36 bases com as proporções do atleta, a categoria, o peso natural, os ombros e o trapézio. A sombra do queixo e o tom da pele são calculados depois do encaixe. Os retratos locais permanecem intactos.
+A partir do cache 80, o estúdio substitui as camisetas das pranchas pelo recorte das clavículas de `assets/portrait/poses/athletic.png`, compartilhado com a galeria. As alças e a gola do top seguem a paleta de luta. O motor combina a largura da garganta medida em cada uma das 126 bases com as proporções do atleta, a categoria, o peso natural, os ombros e o trapézio. A sombra do queixo e o tom da pele são calculados depois do encaixe. Os retratos locais permanecem intactos.
+
+A partir do cache 88, a foto quadrada inclui as clavículas e parte do peito. A escala e a margem superior estão em `Studio.FRAMING`. No meio corpo e no cinturão o compositor desfaz esse enquadramento antes de posicionar a mandíbula sobre o tronco. Os limites do pescoço e do lóbulo seguem curvas independentes.
 
 A geração compensa o tamanho do pixel nas pranchas. A exibição faz uma segunda redução conforme a escala real de tela. O cache conta a textura de anatomia uma vez, mesmo se o jogador visualizar ambos os sexos. A versão de 144 px usa WebP sem perdas. As maiores usam WebP com qualidade de 96,5%.
 

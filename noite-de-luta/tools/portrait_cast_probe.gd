@@ -124,7 +124,34 @@ func _roster() -> void:
 	print("Espelho completo · %d faces reservadas, %d países, %d origens de aparência" % [total,countries.size(),groups.size()])
 
 
+func _sheets() -> void:
+	var total := Studio.LANDMARKS.size()
+	check(total == 126 and Studio.GROOM.size() == total and Studio.NECK_HALF.size() == total and Studio.THROAT.size() == total, "Medidas incompletas")
+	for fem in [false,true]:
+		var ids := Studio.sources(fem)
+		check(ids.size() == 63 and Studio.PAGES[int(fem)].size() == 7, "Catálogo incompleto")
+		for i in ids.size():
+			var id := int(ids[i])
+			var p := Vector4i(id, ids[(i+9)%63], ids[(i+27)%63], ids[(i+54)%63])
+			var code := Studio.pack_parts(p)
+			var look: Dictionary = JSON.parse_string(JSON.stringify({Cast.FIELD: code}))
+			check(Studio.stored_parts(look,fem) == p, "Reserva perdida no JSON %d" % id)
+			check(Studio.stored_parts(look,not fem).x < 0,"Mistura de catálogos")
+			check(int(Studio._patch(id,Studio.EYE_Y).w) == i/9, "Página %d" % id)
+			var m: Array = Studio.LANDMARKS[id]
+			check(int(m[Studio.CX])/418 == i%3 and int(m[Studio.EYE_Y])/418 == (i/3)%3
+				and m[Studio.TOP] < m[Studio.EYE_Y] and m[Studio.EYE_Y] < m[Studio.NOSE]
+				and m[Studio.NOSE] < m[Studio.MOUTH] and m[Studio.MOUTH] < m[Studio.CHIN]
+				and m[Studio.CHIN] < m[Studio.BOTTOM], "Pontos fora da célula %d" % id)
+			if id < 54:
+				var legacy := id | (id << 6) | (id << 12) | (id << 18)
+				check(Studio.stored_parts({Cast.FIELD:legacy},fem) == Vector4i(id,id,id,id), "Reserva antiga %d" % id)
+		for code in [-1, 1 << 24, (1 << 29) - 1, 1 << 29, 0xffffffff]:
+			check(Studio.stored_parts({Cast.FIELD:code},fem).x < 0,"Código inválido")
+
+
 func _initialize() -> void:
+	_sheets()
 	_batch()
 	if "--mundos" in OS.get_cmdline_user_args():
 		_roster()

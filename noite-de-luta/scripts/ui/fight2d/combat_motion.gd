@@ -36,6 +36,10 @@ var brace := 0.0
 var extend := 0.0
 var guide := 0.0
 var recover := 0.0
+var evade_cover := 0.0
+var evade_front := Vector3.ZERO
+var evade_rear := Vector3.ZERO
+var shrug := 0.0
 var cover := 0.0
 var block := 0.0
 var defense := ""
@@ -354,8 +358,10 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 					hip.y += 0.071*evade
 			elif defense in ["slip", "roll", "duck", "back", "pull", "lean", "legback", "esquiva"]:
 				var lateral := float(r.pose.get("orbit", 0.0))
-				var flank := signf(lateral) if absf(lateral) > 0.12 else turn
 				var low := defense in ["duck", "roll", "esquiva"]
+				# A curva de saída não pode trocar de lado instantaneamente
+				# quando a passada lateral cruza o centro da câmera.
+				var flank := turn if low else lerpf(turn,signf(lateral),smoothstep(0.07,0.63,absf(lateral)))
 				slip = flank * (0.17 if low else 0.31) * u * evade
 				hip.y = (0.136 if low else 0.057) * evade
 				chest.y = (0.191 if low else 0.081) * evade
@@ -365,6 +371,64 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 					slip *= 0.37
 					chest.x -= (0.198 if defense == "lean" else 0.091) * evade
 				cover = 0.49 * evade
+				if cue.pos == "solto" and zone=="head" and not r.boxing:
+					# O pé que suporta a saída recebe o peso enquanto o
+					# ombro ainda passa sob o golpe. O queixo volta por
+					# último, protegido pela mão do lado de saída.
+					var dip := _pulse(dt,-minf(0.292,at),0.023,0.306)*on_feet
+					var entry := _pulse(dt,-minf(0.328,at),-0.088,0.079)*on_feet
+					var out := _pulse(dt,-0.054,0.128,0.378)*on_feet*softness
+					var reset := _pulse(dt,0.069,0.232,0.453)*on_feet*softness
+					var rolling := defense == "roll"
+					var retreat := defense in ["lean","back","pull"]
+					var family := r.family()
+					var high := family in ["muay_thai","kickboxing"]
+					var compact := family in ["boxe","muay_thai"]
+					if low:
+						# Pêndulo: agachar antes de transferir a cabeça para
+						# o outro lado. O mergulho reto não cruza o eixo.
+						var weave := 0.19*entry
+						if rolling:
+							weave = _pulse(dt,-minf(0.264,at),-0.074,0.132)
+							weave -= _pulse(dt,-0.091,0.167,0.419)
+							weave *= on_feet*softness*0.89
+						var sink := dip*(0.173 if rolling else 0.206)
+						hip += Vector2(-0.074*entry+0.068*out,sink)
+						chest += Vector2(-0.143*entry+0.054*weave, sink+0.038*dip)
+						chin += Vector2(-0.052*dip,0.052*dip)
+						slip += flank*u*(0.269*weave-0.079*out)
+						twist += flank*(0.288*weave-0.054*dip)
+						pelvis_turn -= flank*0.147*weave
+					elif retreat:
+						# No recuo o quadril permanece sob a base, enquanto
+						# a escápula volta à frente antes da cabeça.
+						var pull := 0.124 if defense=="pull" else 0.076
+						hip += Vector2(0.088*entry-0.083*out,0.074*out)
+						chest += Vector2(-pull*dip + 0.125*reset,0.044*entry)
+						chin = Vector2(0.046,0.106)*dip
+						twist += turn*(0.121*out-0.113*entry)
+						pelvis_turn += turn*0.097*out
+					else:
+						# A esquiva curta é uma rotação no plano transversal.
+						# A lateral 2D lê o recuo do queixo e a subida do ombro.
+						chest += Vector2(-0.087*entry+0.076*reset,0.039*dip)
+						hip += Vector2(-0.032*dip,0.036*entry)
+						chin = Vector2(-0.054,0.093)*dip
+						slip += flank*u*(0.201*dip+0.118*out)
+						twist += flank*(0.204*dip-0.093*reset)
+						pelvis_turn -= flank*0.091*out
+					# Uma esquiva bem-sucedida não deve parecer um bloqueio
+					# por manter a luva estendida até o pé ou punho que errou.
+					evade_cover = smoothstep(-minf(0.323,at),-0.053,dt)*(1.0-smoothstep(0.116,0.392,dt))
+					evade_cover *= on_feet*softness*(0.938 - 0.107*fatigue)
+					var reach := (0.552 if compact else 0.711) + (0.151*out if not retreat else 0.112*dip)
+					var sink_hand := 0.138*dip if retreat else 0.0
+					evade_front = Vector3(reach,(0.166 if high else 0.251)+0.118*fatigue+0.061*entry+sink_hand,0.432)
+					evade_rear = Vector3(0.374,0.134+0.094*fatigue+0.053*out+0.57*sink_hand,0.491)
+					shrug = (0.171 if family=="boxe" else 0.117)*(0.69*entry + 0.75*dip)
+					cover = maxf(cover,0.673*evade_cover)
+					grip = 0.39*evade_cover
+					release_air = (0.21+0.16*fatigue)*out
 	elif kind == "queda" and cue.td in ["double", "single"]:
 		# A entrada baixa termina antes que a coreografia de chão assuma.
 		var level := _pulse(p, 0.0, 0.19, 0.48) * smoothstep(0.66, 1.61, depth)
@@ -393,6 +457,8 @@ func sample(r: Rig2D, j: Dictionary, i: int, cue: Dictionary) -> void:
 	for arm in ["na","fa"]:
 		var anchored := drive if arm.left(1) == strike_side and part in ["a", "e"] else shoot
 		j[arm + "_sh"] += chest * scale
+		if shrug > 0.0 and arm.left(1)==r.lead():
+			j[arm + "_sh"] += Vector2(0.346*shrug,-shrug)*scale
 		j[arm + "_el"] += chest * scale * (1.0 - 0.57 * anchored)
 		j[arm + "_wr"] += chest * scale * (1.0 - anchored)
 
@@ -585,6 +651,11 @@ func arm(r: Rig2D, pair: Dictionary, side: String, shoulder: Vector3, elbow: Vec
 		var cheek := head + (forward*(0.484 if side==r.lead() else 0.373) + lateral*0.507 + Vector3.DOWN*(0.142+0.076*kick))*u
 		wrist = wrist.lerp(cheek,brace)
 		pole = pole.lerp(Vector3.DOWN + lateral*0.337,brace*0.74)
+	if evade_cover > 0.0:
+		var temple := evade_front if side==r.lead() else evade_rear
+		var slot := head+(forward*temple.x + Vector3.DOWN*temple.y + lateral*temple.z)*u
+		wrist = wrist.lerp(slot,evade_cover)
+		pole = pole.lerp(Vector3.DOWN + forward*0.16 + lateral*0.271,evade_cover*0.83)
 	pole += lateral * 0.096 * amount
 	var chain := solve(shoulder, elbow, wrist, pole, a, b, 0.258, amount)
 	return [shoulder, chain[0], chain[1]]

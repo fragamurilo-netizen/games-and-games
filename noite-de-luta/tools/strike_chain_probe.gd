@@ -2,6 +2,7 @@ extends "res://tools/drape_motion_probe.gd"
 ## godot --headless --script res://tools/strike_chain_probe.gd
 ## --resolution 1024x360 -- --out=/tmp/golpes para comparar os dois ângulos.
 const SHOTS := ["jab","direto","gancho","uppercut","chute_corpo","chute_frontal"]
+const EVASIONS := [["gancho","roll"], ["direto","slip"], ["jab","pull"], ["chute_alto","lean"], ["direto","back"], ["gancho","duck"]]
 const Mat := preload("res://scripts/ui/fight2d/mat_motion_2d.gd")
 var guard_frames := 0
 var guard_gap := Vector2.ZERO
@@ -60,6 +61,49 @@ func _measure(cue: Dictionary) -> void:
 	positions += 1
 
 
+## Uma esquiva não pode deixar a mão da frente parada no lugar
+## da cabeça. A janela inclui a passada de saída depois do golpe.
+func _evades(dt: float) -> void:
+	var actor: Rig2D = stage.rigs[1]
+	var f: Dictionary = arena._figs[1]
+	var room := Vector2.ZERO
+	var count := 0
+	var crossed := 0
+	for i in EVASIONS.size():
+		var action := {"r":1, "t":20.0+i, "type":"golpe", "side":0, "k":EVASIONS[i][0], "pos":"solto",
+			"dist":1,"cage":false,"g":"","top":-1,"z":"head","hit":false,"def":EVASIONS[i][1],
+			"quality":0.74,"dmg":0.0,"impulse":0.16,"cadence":100}
+		stage.add_beat(action)
+		var shot := 0
+		for tick in 90:
+			stage._process(dt)
+			arena._process(dt)
+			var cue := stage.motion_cue()
+			if cue.get("type")=="golpe":
+				var t := float(cue.p)-float(cue.at)
+				if t>=-0.081 and t<0.159:
+					var j := Mat.pose(actor,stage.rigs[0],Vector3(0,0,1),1,cue,stage._time)
+					var h: Vector3 = f.body.skel.get_bone_pose_position(Body3D.B_HEAD)
+					var wrist: Vector2 = j[actor.lead()+"a_wr"]
+					var mitt: Vector3 = f[actor.lead()+"a_g"].position
+					room += Vector2(wrist.distance_to(j.head),mitt.distance_to(h))/float(j.U)
+					count += 1
+				if is_zero_approx(t):
+					crossed += 1
+				if shot<4 and t>=[-0.184,0.0,0.109,0.254][shot]:
+					await _capture(true)
+					shot += 1
+			if stage.idle():
+				break
+		for wait in 24:
+			stage._process(dt)
+			arena._process(dt)
+	room /= maxi(1,count)
+	_check(count>=30 and crossed==EVASIONS.size(),"Esquiva incompleta")
+	_check(room.x<1.25 and room.y<1.31,"A guarda ficou na linha do golpe")
+	print("Esquivas ",crossed," amostras ",count," guarda 2D/3D ",room.snappedf(0.001))
+
+
 func _run() -> void:
 	var w := GameWorld.new()
 	w.rng.seed = 5
@@ -109,6 +153,7 @@ func _run() -> void:
 			stage._process(dt)
 			arena._process(dt)
 		old.clear()
+	await _evades(dt)
 	_check(w.rng.state==rng,"Alterou o mundo")
 	_check(arrivals==SHOTS.size() and positions>=120,"Sequência incompleta")
 	# O relógio de teste é fixo em 60 Hz. Aguardar o contato sem

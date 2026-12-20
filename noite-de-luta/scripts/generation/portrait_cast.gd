@@ -75,7 +75,7 @@ static func assign(w: GameWorld, f: Fighter) -> void:
 		person = candidate
 		f.look["semente"] = person
 	var face := FaceGen.features(f.face_seed, f.eth, w.age_of(f), f.look)
-	var first := Studio._parts(person,face)
+	var first := Studio._parts(person,face,true)
 	var div: Dictionary = index.div.get(f.division,{})
 	var area: Dictionary = index.local.get(f.division + "/" + f.nation,{})
 	var result := first
@@ -85,12 +85,14 @@ static func assign(w: GameWorld, f: Fighter) -> void:
 	# dentro de um mesmo país. Conservar a compatibilidade de barba e
 	# luminosidade de cada alternativa. Nenhuma chamada usa w.rng.
 	for i in 18:
-		var p := first if i == 0 else Studio._parts(hash([person,"foto",i]),face)
+		var p := first if i == 0 else Studio._parts(hash([person,"foto",i]),face,true)
 		if not face.fem and Studio._beard_cost(beard,Studio.GROOM[p.x]) >= 12.0:
 			continue
 		if index.used.has(p):
 			continue
 		var score := float(div.get(p.x,0))*.25 + float(area.get(p.x,0))*.82
+		var shade := absf(float(Studio.LANDMARKS[p.x][Studio.SKIN]) - face.skin_i)
+		score += maxf(0.0, shade - 1.9) * 0.92
 		if index.pairs.has(Vector3i(p.x,p.y,p.z)):
 			score += 4.0
 		if score < best:
@@ -104,25 +106,23 @@ static func assign(w: GameWorld, f: Fighter) -> void:
 		result = _available(index.used,first,face)
 		# Caso todos os pares deste contorno estejam ocupados, outro
 		# molde compatível pode ceder o maxilar e, se preciso, o bigode.
-		for x in range(Studio.COUNT if face.fem else 0, Studio.COUNT*2 if face.fem else Studio.COUNT):
+		for x: int in Studio.sources(bool(face.fem)):
 			if not index.used.has(result):
 				break
 			if not face.fem and Studio._beard_cost(beard,Studio.GROOM[x]) >= 12.0:
 				continue
 			var lips := first.w if face.fem else (x if Studio.LANDMARKS[x][Studio.BEARD] > 0 else 0)
 			result = _available(index.used,Vector4i(x,first.y,first.z,lips),face)
-	f.look[FIELD] = result.x | (result.y << 6) | (result.z << 12) | (result.w << 18)
+	f.look[FIELD] = Studio.pack_parts(result)
 	_mark(index,f,result)
 
 
 static func _available(used: Dictionary, first: Vector4i, face: Dictionary) -> Vector4i:
-	var start := Studio.COUNT if face.fem else 0
+	var ids := Studio.sources(bool(face.fem))
 	var result := first
 	var best := INF
-	for i in Studio.COUNT:
-		var eye := start + (first.y+i)%Studio.COUNT
-		for j in Studio.COUNT:
-			var nose := start + (first.z+j)%Studio.COUNT
+	for eye: int in ids:
+		for nose: int in ids:
 			var p := Vector4i(first.x,eye,nose,first.w)
 			if used.has(p):
 				continue

@@ -33,3 +33,23 @@ godot --headless -s res://tools/design_shots.gd -- --runner=studio_pose_runner
 godot --audio-driver Dummy --resolution 390x844 -s res://tools/design_shots.gd -- --runner=studio_pose_runner --out=/tmp/poses-telefone --divisions --anatomy --editor --png
 godot --audio-driver Dummy --resolution 1280x720 -s res://tools/design_shots.gd -- --runner=studio_pose_runner --out=/tmp/poses-pc --divisions --anatomy --editor --png --pc
 ```
+
+### Diversidade facial
+
+A anatomia no estúdio deriva da identidade visual de cada atleta. Inclinação dos olhos, distância entre eles, arco das sobrancelhas, abertura das pálpebras, largura e ponta do nariz, espessura de cada lábio, queixo, maxilar e têmporas têm variações independentes com limites locais. Há pequenas assimetrias e diferenças de relevo. A forma dos ossos não muda ao envelhecer. Os ajustes de anatomia não consultam a nacionalidade.
+
+```sh
+godot --audio-driver Dummy -s res://tools/design_shots.gd -- --runner=studio_identity_runner --out=/tmp/geometria --mobile --all
+godot --audio-driver Dummy -s res://tools/design_shots.gd -- --runner=studio_portrait_runner --out=/tmp/lote --pesos --lote
+godot --audio-driver Dummy -s res://tools/design_shots.gd -- --runner=studio_pose_runner --out=/tmp/novos --atlas
+```
+
+O primeiro teste mantém as referências dos olhos, nariz, boca e contorno, penteado, pigmentos e luz iguais dentro de cada grupo. Ele renderiza 64 homens e 64 mulheres em duas grades. A imagem `geometria.png` mostra os primeiros oito de cada grupo. A imagem `variedade.png` mostra 32 exemplos sem esses controles.
+
+Para medir diferenças, o teste reduz o recorte central de 76 × 85 para 24 × 27 em cinza. Ele remove a média e normaliza cada vetor antes de medir a distância euclidiana para todos os outros rostos do grupo. A mediana das distâncias ao vizinho mais próximo e o par mais próximo ajudam a identificar regressões. Essas medidas descrevem apenas os pixels da amostra e não garantem que duas pessoas jamais vão se parecer. O segundo teste exercita o fluxo normal de geração em lote.
+
+A opção `--all` repete a medição controlada com um rosto de referência de cada prancha de cada sexo. A sonda também verifica os sete canais de textura, e compara o resultado da leitura de todas as pranchas com o da leitura apenas das peças necessárias para cada retrato.
+
+A opção `--mobile` aplica o limite de 48 MiB do cache de texturas ao processo de teste. Cada pedido mantém as pranchas para o contorno, os olhos, o nariz, a boca, o cabelo e, quando necessário, as tranças. A textura de clavículas é compartilhada. Durante a renderização em lote, o cache móvel retém até seis pranchas de rosto. Ao parar a rolagem, com a fila vazia e depois de pelo menos 1,5 segundo, ficam as três mais recentes. A sonda confere a ordem de descarte, a recarga e o limite calculado de bytes. Ela pode ser executada em PC e não mede o consumo físico de um aparelho Android.
+
+A opção `--atlas` seleciona em uma carreira de teste o primeiro atleta gerado para cada contorno. Para as pranchas adicionadas depois das duas iniciais, o teste grava arquivos numerados por prancha e sexo, como `atlas3-m.png` e `atlas3-f.png`. Cada imagem mostra os nove atletas nas três poses com as características atribuídas pela carreira.

@@ -2,6 +2,7 @@ shader_type canvas_item;
 render_mode blend_premul_alpha;
 // O corpo usa o plano tangente à base da mandíbula como origem. Distâncias
 // em px da prancha de 1.254. A cabeça permanece no quadrado original.
+uniform vec2 framing;
 uniform sampler2D bodies : filter_linear_mipmap, repeat_disable;
 uniform sampler2D markings : hint_default_white, filter_linear_mipmap, repeat_disable;
 uniform bool has_ink;
@@ -28,6 +29,8 @@ uniform sampler2D print_map : hint_default_black, filter_linear_mipmap, repeat_d
 uniform int plate;
 uniform bool drawn;
 uniform bool locks;
+// Uma só textura para ambas as tranças. A ficha liga aqui a prancha de
+// plait_root.w (0 a 6), sem manter as demais na memória da pose.
 uniform sampler2D plait_map : filter_linear, repeat_disable;
 uniform vec4 braids;
 uniform vec4 plait_root;
@@ -368,17 +371,20 @@ void fragment() {
 	float c = cos(stance.y);
 	vec2 uv = mat2(vec2(c, s), vec2(-s, c)) * p / crop.w + vec2(0.5, collar.x - 0.043);
 	vec4 head = vec4(0.0);
-	vec2 footprint = fwidth(uv);
+	// As máscaras da mandíbula usam medidas da cabeça. A textura
+	// do retrato também inclui o tórax, exceto na ilustração 2D.
+	vec2 photo = drawn ? uv : (uv - vec2(0.5, 0.0)) * framing.x + vec2(0.5, framing.y);
+	vec2 footprint = fwidth(photo);
 	if (uv.y > 0.0 && uv.y < 1.0 && abs(uv.x - 0.5) < 0.5) {
 		vec2 pixel = TEXTURE_PIXEL_SIZE;
 		vec2 radius = 0.25 * sqrt(max(vec2(0.0), footprint * footprint - pixel * pixel));
 		vec2 normal = vec2(-radius.x, radius.y);
-		vec4 center = 0.25 * (texture(TEXTURE, uv - radius) + texture(TEXTURE, uv + radius)
-			+ texture(TEXTURE, uv - normal) + texture(TEXTURE, uv + normal));
+		vec4 center = 0.25 * (texture(TEXTURE, photo - radius) + texture(TEXTURE, photo + radius)
+			+ texture(TEXTURE, photo - normal) + texture(TEXTURE, photo + normal));
 		vec2 dx = vec2(max(footprint.x, pixel.x), 0.0);
 		vec2 dy = vec2(0.0, max(footprint.y, pixel.y));
-		vec4 mean = 0.25 * (texture(TEXTURE, uv - dx) + texture(TEXTURE, uv + dx)
-			+ texture(TEXTURE, uv - dy) + texture(TEXTURE, uv + dy));
+		vec4 mean = 0.25 * (texture(TEXTURE, photo - dx) + texture(TEXTURE, photo + dx)
+			+ texture(TEXTURE, photo - dy) + texture(TEXTURE, photo + dy));
 		float detail = luma(center.rgb - mean.rgb);
 		center.rgb += 0.36 * clamp(detail, -0.085, 0.085) * smoothstep(0.77, 0.99, min(center.a, mean.a));
 		head = clamp(center, vec4(0.0), vec4(center.a));

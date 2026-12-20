@@ -136,6 +136,8 @@ func _stress(fem: bool) -> void:
 	var tiny := {}
 	var types := {}
 	var combinations := {}
+	var gaps := 0
+	var cast := GameWorld.new()
 	var count := 8192 if "--amplo" in OS.get_cmdline_user_args() else 2048
 	for offset in range(0, count, BATCH):
 		var vp := SubViewport.new()
@@ -145,7 +147,12 @@ func _stress(fem: bool) -> void:
 		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 		add_child(vp)
 		for n in BATCH:
-			var spec := Portraits.spec_of(null, _fixture(n + offset, fem))
+			var f := _fixture(n + offset, fem)
+			f.id = cast.new_id()
+			f.division = "F57" if fem else "M77"
+			f.birth_year = cast.year() - 28
+			preload("res://scripts/generation/portrait_cast.gd").assign(cast, f)
+			var spec := Portraits.spec_of(null,f)
 			var recipe := Studio.recipe(spec)
 			_check(spec.get("procedural", false) and bool(spec.look.get("fem", 0)) == fem, "Sexo")
 			types[recipe.base] = true
@@ -159,17 +166,42 @@ func _stress(fem: bool) -> void:
 			img.save_png(out_dir.path_join("amostra-f.png" if fem else "amostra-m.png"))
 		for n in BATCH:
 			var origin := Vector2i(n % 8, n / 8) * TILE
-			var face := img.get_region(Rect2i(origin + Vector2i(28, 20), Vector2i(40, 44)))
-			_check(face.get_pixel(20, 20).a > 0.95, "Rosto ausente")
+			if not _continuous(img,origin):
+				if gaps < 3:
+					var path := "falha-%s-%d.png" % ["f" if fem else "m",offset+n]
+					img.get_region(Rect2i(origin, Vector2i(TILE,TILE))).save_png(out_dir.path_join(path))
+				gaps += 1
+			var face := img.get_region(Rect2i(origin + Vector2i(33, 19), Vector2i(30, 33)))
+			_check(face.get_pixel(15, 16).a > 0.95, "Rosto ausente")
 			exact[hash(face.get_data())] = true
 			face.resize(16, 16, Image.INTERPOLATE_BILINEAR)
 			face.convert(Image.FORMAT_L8)
 			tiny[hash(face.get_data())] = true
 		vp.queue_free()
 	_check(exact.size() == count and tiny.size() == count, "Repetição")
+	_check(gaps == 0, "Lacunas visíveis entre a testa e o pescoço")
+	print("Continuidade do retrato · ",count," amostras, ",gaps," com lacunas")
 	print("%s: %d renderizações em %d ms, %d contornos, %d combinações de fontes, %d imagens diferentes e %d distintas a 16x16 em cinza" % [
 		"Feminino" if fem else "Masculino", count, Time.get_ticks_msec() - start,
 		types.size(), combinations.size(), exact.size(), tiny.size()])
+
+
+## Verifica o interior da silhueta. A região de teste afunila na
+## altura do queixo para não contar o fundo ao lado do pescoço.
+func _continuous(img: Image, origin: Vector2i) -> bool:
+	var zoom := Studio.FRAMING.x
+	var margin := Studio.FRAMING.y * TILE
+	# Comparar em coordenadas anatômicas. A partir do queixo o fundo
+	# encosta no pescoço. Testar cada pixel, até a base do tórax.
+	for y in range(roundi(margin + zoom * 21), TILE):
+		var level := (y + 0.5 - margin) / zoom
+		var span := floori(zoom * (10 if level < 55 else (7 if level < 65 else 4)))
+		if level > 93:
+			span = 12
+		for x in range(-span,span+1):
+			if img.get_pixel(origin.x+TILE/2+x,origin.y+y).a < .83:
+				return false
+	return true
 
 
 func _editor() -> void:

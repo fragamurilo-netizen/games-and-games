@@ -8,7 +8,7 @@ extends Control
 
 const R_OCT := 16.8 ## raio do octógono (vértices), em U; o lado plano fica em ARENA + 0.5
 const FENCE_H := 7.0
-const AthleteDetail := preload("res://scripts/ui/fight2d/athlete_detail_3d.gd")
+const AthleteDetail := preload("res://scripts/ui/fight2d/arena_face_3d.gd")
 const Fibers := preload("res://scripts/ui/fight2d/fibers_3d.gd")
 const FightQuality := preload("res://scripts/ui/fight2d/fight_quality.gd")
 const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
@@ -943,8 +943,7 @@ func _build_fighter(r: Rig2D) -> Dictionary:
 	f["lips"] = _part(detail.mouth(r), face_mat.duplicate())
 	for key: String in ["n","f"]:
 		var mirror := r.dir * (1.0 if key == "n" else -1.0)
-		f["eye_"+key] = _part(detail.eye(r, mirror), face_mat)
-		f["brow_"+key] = _part(detail.brow(r, mirror), face_mat)
+		f["eye_"+key] = _part(detail.eye(r,mirror),AthleteDetail.cornea(r,mirror))
 		f["nostril_"+key] = _part(sph,_mat(Body3D.skin_tone(r.skin).darkened(0.54),0.8))
 	# Cabelo pelo volume do penteado (HairShape): calota, parte que cai na nuca, coque/rabo.
 	var hs: Dictionary = r.hair_shape
@@ -1356,34 +1355,49 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	body.pose_block(Body3D.B_HEAD, head, Basis(hf, hu, hf.cross(hu).normalized()),Vector3.ONE * head_scale)
 	if not is_ref and not f.walking:
 		Rig2D.DrapeMotion.crown(f.surface,r,hr,body.rest_pos[Body3D.B_HEAD].y,hf,hu)
-	var blink := 1.0 if r.ko else clampf(maxf(r.blink,r.wince * 0.95) + r.effort * 0.14,0.0,1.0)
+	# A direção da pupila vem do eixo local da cabeça e da posição
+	# amostrada do adversário, inclusive quando se volta no replay.
+	var aim: Vector3 = pair.get("head",head+hf*3.0*hr)
+	var eye_side := lateral*r.dir
+	var strain := clampf(.64*r.effort+.59*effort+.53*acting.x,0.,1.)
+	var recoil := clampf(maxf(r.wince,acting.w),0.,1.)
+	var blink := 1.0 if r.ko else clampf(maxf(r.blink,recoil*.974)+strain*.136+r.winded*.071,0.,1.)
 	blink = maxf(blink,acting.w*0.96)
-	var brow := 0.02 + r.wince * 0.22 + r.effort * 0.18 + acting.x*0.154 + effort*0.056
+	var edema := 0.0 if is_ref else ArenaEffects.edema(r)
 	for ek: String in ["n","f"]:
 		var facing := 1.0 if ek == "n" else -1.0
 		var out := lateral * facing
 		var separation := clampf(float(r.face.get("eye_dx",0.434)) * 0.355,0.137,0.176) * body.skull
-		var ep := head + (hf * 0.36 + hu * (body.eyes-0.005) + out * separation) * hr
-		var look := (hf+out*0.34).normalized()
+		var ep := head + (hf * 0.359 + hu * (body.eyes-0.003) + out * separation) * hr
+		var look := (hf+out*.393).normalized()
 		var eye: MeshInstance3D = f["eye_"+ek]
-		var swell := r.swelling * AppSettings.damage_scale() * (0.53 if ek == "n" else 0.06)
-		eye.set_blend_shape_value(0,lerpf(blink,1.0,swell))
+		var swell := edema * (0.611 if ek == "n" else 0.048)
+		ep += (look*0.019 + hu*0.004)*swell*hr
+		var close_lid := lerpf(blink,1.0,swell)
+		var target := (aim-ep).normalized()
+		var focus := clampf(target.dot(eye_side)*.048,-.018,.018)
+		var elevation := clampf(target.dot(hu)*.038,-.007,.011)
+		var pupil := Vector4(focus-r.dir*facing*.003,elevation+.0027,close_lid,swell)
+		(eye.material_override as ShaderMaterial).set_shader_parameter("focus",pupil)
+		eye.set_blend_shape_value(0,close_lid)
 		_ell(eye,ep,look,hu,lateral, Vector3.ONE*hr)
-		var raised := hu.rotated(look,-r.dir*facing*brow)
-		_ell(f["brow_"+ek],ep + hu*hr*(0.047-0.017*r.effort-0.013*effort)+look*hr*0.043,look,raised,lateral,Vector3.ONE*hr)
 		var nostril := head + (hf * (0.45) + hu * (body.nose.y-0.026) + out * body.nose.z*0.578)*hr
 		_ell(f["nostril_"+ek],nostril,hf,hu,lateral,Vector3(0.023,0.014,0.028)*hr)
 	var opening := clampf(maxf(r.talk,r.gasp)+r.winded*0.26+r.effort*0.23,0.0,1.0)
 	opening = clampf(maxf(opening,0.56*exhale+0.39*acting.z)*(1.0-0.37*acting.y),0.0,1.0)
 	var mouth_y := clampf(float(r.face.get("mouth_y",0.575)) * 0.494,0.266,0.314)
-	var lip := head + (hf * 0.433 - hu * (mouth_y + exhale*0.016)) * hr
+	var lip := head+(hf*.438-hu*(mouth_y+exhale*.005))*hr
+	if not is_ref:
+		(f.surface as ShaderMaterial).set_shader_parameter("expression",Vector4(strain,recoil,opening,r.winded))
+	var snarl := clampf(.141*r.smirk+.049*recoil+.02*strain,-.11,.11)
+	var labial_axis := hu.rotated(hf,r.dir*snarl*.62)
 	var lips: MeshInstance3D = f.lips
 	lips.set_blend_shape_value(0,opening)
-	_ell(lips, lip, hf, hu, lateral, Vector3.ONE*hr)
+	var lip_load := 0.0 if is_ref else maxf(r.face_marks.w,0.0)*AppSettings.damage_scale()
+	_ell(lips,lip+hf*lip_load*0.009*hr,hf,labial_axis,lateral,Vector3(1.+lip_load*.18,1.+lip_load*.46-strain*.079,1.+strain*.051-opening*.06)*hr)
 	if not is_ref:
 		var mark := clampf(r.glove_blood,0.0,0.82) if AppSettings.injuries == 0 else 0.0
 		(f.mitt_m as ShaderMaterial).set_shader_parameter("transfer",mark)
-		var lip_load := maxf(r.face_marks.w,0.0) * AppSettings.damage_scale()
 		var wet := r.local_flow(3) if AppSettings.injuries == 0 and r.sites.size() == 4 else 0.0
 		(lips.material_override as StandardMaterial3D).albedo_color = Color.WHITE.lerp(Color("#923453"),lip_load).lerp(Color("#A30919"),wet)
 	# A base do penteado é presa ao crânio. O comprimento solto responde à inércia.

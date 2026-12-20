@@ -209,6 +209,43 @@ const RIBS := 0
 const THIGH := 1
 const CALF := 2
 const ORBIT := 3
+const SkinQuality := preload("res://scripts/ui/fight2d/fight_quality.gd")
+# A cor do contato cede ao hematoma que o motor já acumulou.
+# XY em unidades da região, Z carga, W segundos desde o toque.
+# Manter apenas um toque recente por área, inclusive no replay.
+var pressure_2d := PackedVector4Array()
+var _skin_detail := SkinQuality.HIGH
+
+
+func register_pressure(zone: String, point: Vector2, amount: float) -> void:
+	if amount <= 0.04 or not point.is_finite():
+		return
+	if pressure_2d.is_empty():
+		pressure_2d.resize(4)
+	var region := ORBIT
+	match zone:
+		"leg": region = THIGH
+		"calf": region = CALF
+		"body": region = RIBS
+	var prior := pressure_2d[region]
+	var residual_load := prior.z * (1.0 - smoothstep(0.0, 0.81, prior.w))
+	pressure_2d[region] = Vector4(point.x, point.y, clampf(amount + 0.25*residual_load, 0.0, 1.0), 0.0)
+
+
+func age_pressure(dt: float) -> void:
+	var live := false
+	for i in pressure_2d.size():
+		var pulse := pressure_2d[i]
+		if pulse.z <= 0.0:
+			continue
+		pulse.w += dt
+		if pulse.w >= 2.16:
+			pressure_2d[i] = Vector4.ZERO
+		else:
+			pressure_2d[i] = pulse
+			live = true
+	if not live and not pressure_2d.is_empty():
+		pressure_2d.clear()
 const CHEEK := 4
 ## Cinturão de campeão na cintura (0 a 1: entra no anúncio do vencedor).
 var belt := 0.0
@@ -2803,7 +2840,7 @@ func _wet_skin(surface: float, unit: float, dim: float) -> void:
 	var base := part if torso else (4 if arm else 8)
 	# O filme de suor acompanha a textura de pele. O brilho direto
 	# do refletor já está no material da arena, sobretudo no ombro.
-	var factor := smoothstep(0.045, 0.94, sheen) * dim * (0.354 if arm else (0.329 if torso else 0.272))
+	var factor := smoothstep(0.045, 0.94, sheen) * dim * (0.389 if arm else (0.372 if torso else 0.283))
 	factor *= 0.69 + 0.31 * minf(1.0, _def())
 	var positions := PackedVector2Array()
 	var tint := PackedColorArray()
@@ -2866,6 +2903,7 @@ func _skin_glint(t: float, u: float, length: float, width: float, unit: float, i
 	var x := along * (unit * length)
 	var y := across * width * 0.5
 	var active := smoothstep(0.18,0.95,sheen) * intensity
+	active *= 1.0 + 0.213*clampf(effort+0.47*winded,0.0,1.0)
 	active *= clampf(0.61 + 0.77 * u * face,0.12,0.96)
 	var spot := _at(at,roll)
 	active *= 1.0 - 0.33 * smoothstep(0.38,0.72,skin.get_luminance())
@@ -2874,6 +2912,18 @@ func _skin_glint(t: float, u: float, length: float, width: float, unit: float, i
 	if unit > 29.0:
 		var crest := spot + x * 0.037 + y * 0.058
 		_glow(crest,x * 0.52 - y * 0.047,y * 0.272,Color(1.0,0.987,0.932,active * 0.46))
+		if active > 0.18 and _skin_detail >= SkinQuality.HIGH:
+			# O filme mais espesso se divide em pequenas lentes sobre
+			# o ombro, o braço e a coxa. Não cintila quando o jogo pausa.
+			var seed_x := float(int(self.face.get("texture_seed", 0)) % 59) + t*37.168
+			for i in 4:
+				var q := seed_x + float(i)*13.987
+				var peak := 0.5 + 0.5*cos(q + TAU*sweat_phase)
+				var pin := crest + x*(sin(q)*0.614) + y*(cos(q*1.69)*0.573)
+				var a := maxf(0.71,unit*(0.009+0.011*peak))
+				var moisture := clampf(active*(0.47+0.53*peak),0.0,1.0)
+				_glow(pin+Vector2.DOWN*0.41*a,Vector2.RIGHT*a*1.22,Vector2.UP*a*1.65,Color(skin.darkened(0.73),0.58*moisture))
+				_glow(pin-Vector2(0.23,0.42)*a,Vector2.RIGHT*a*0.86,Vector2.UP*a*0.89,Color(1.0,0.943,0.885,moisture))
 		if active > 0.27 and unit > 43.0:
 			var drop := _at(t + length * 0.274, u * 0.7)
 			var rad := clampf(unit * 0.013,0.62,2.38)
@@ -2987,7 +3037,7 @@ func _emit(key: String, dim: float, edge: float = 0.0, ew: float = 1.0, tail: in
 	if surface >= 0.0:
 		var first := floori(surface)
 		var volume := outfit == "" and key in ["na","nl","tronco","fa","fl"]
-		var body_color := skin.lerp(Color(0.8, 0.22, 0.18), flash * 0.35 * _damage_alpha)
+		var body_color := skin.lerp(Color(0.8, 0.22, 0.18), flash * 0.106 * _damage_alpha)
 		var shoulder_fade := lerpf(0.213, -0.167, smoothstep(0.125, 0.284, beard_length))
 		var turn := surface - first
 		var warp := _muscle_warp(first, dim >= 1.0) if volume else Vector3.ZERO
@@ -3421,6 +3471,7 @@ func project_lateral(j: Dictionary, lens: Vector3, camera: Vector3) -> void:
 
 func draw(ci: CanvasItem, origin_x: float, ground_y: float, U: float, layer: int = 0, floor_lens: Vector3 = Vector3.ZERO, visual: Dictionary = {}) -> void:
 	_damage_alpha = AppSettings.damage_scale()
+	_skin_detail = SkinQuality.current()
 	_hair_floor = ground_y
 	var j := joints(origin_x, ground_y, U) if visual.is_empty() else visual
 	if floor_lens.z > 0.0 and not j.has("projected"):
@@ -3669,7 +3720,7 @@ func _shadow(j: Dictionary, ground_y: float, Uh: float, lens: Vector3 = Vector3.
 
 func _pass(j: Dictionary, layer: int) -> void:
 	var Uh: float = j["U"]
-	var sk := skin.lerp(Color(0.8, 0.22, 0.18), flash * 0.35 * _damage_alpha)
+	var sk := skin.lerp(Color(0.8, 0.22, 0.18), flash * 0.106 * _damage_alpha)
 	var hip: Vector2 = j["hip"]
 	var neck: Vector2 = j["neck"]
 	var tdir := (neck - hip).normalized()
@@ -4570,6 +4621,19 @@ func _glove_detail(wr: Vector2, along: Vector2, across: Vector2, leather: Color,
 	_pl(welt,shadow,sw*1.7)
 	var shine := clampf(0.56 - across.normalized().y * 0.28 + 0.1*sheen,0.1,0.98)
 	_glow(middle+across*0.043,along*0.18,across*0.113,Color(gleam,0.39*shine))
+	# O painel do teto desliza pela curvatura do dorso da luva
+	# quando o punho vira. A espuma achata esse reflexo no impacto.
+	if u > 21.0 and _skin_detail >= SkinQuality.BALANCED:
+		var light := Vector2(-0.49-0.27*light_yaw,-0.84).normalized()
+		var roll := across.normalized().dot(light)
+		var yaw := along.normalized().dot(light)
+		var pane := t*_pad_point(5,0.5+0.266*roll,open,grip,impact)
+		pane += along*0.083*yaw
+		var major := along*(0.186-0.053*impact)-across*(0.038*roll)
+		var minor := across*(0.063+0.027*impact)
+		var beam := clampf(dim*(0.281+0.24*roll+0.18*absf(yaw)),0.035,0.574)
+		_glow(pane,major,minor*1.659,Color(0.536,0.649,0.779,0.443*beam))
+		_glow(pane+minor*0.216,major*0.819,minor*0.473,Color(0.946,0.961,0.995,0.621*beam))
 	var knuckles := PackedVector2Array()
 	# O enchimento é contínuo. A luz só separa as cabeças dos metacarpos.
 	for i in 4:
@@ -5069,6 +5133,9 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 			_skin_contusion(CALF, minf(1.0, calf_dmg * 1.63), 2.49, -0.123, Uh, visibility)
 		if thigh_dmg > 0.033:
 			_skin_contusion(THIGH, thigh_dmg, 1.19, 0.103, Uh, visibility)
+		if not pressure_2d.is_empty():
+			_pressure_mark(THIGH, visibility)
+			_pressure_mark(CALF, visibility)
 	if _ol <= 0.0 and ring:
 		# Sola e a faixa do tênis na cor do evento.
 		_ln(org + f * (-0.12 * fk) + upv * (0.02 * fk), org + f * (0.78 * fk) + upv * (0.02 * fk), _tone(trim, dim * 0.9), maxf(1.0, Uh * 0.04))
@@ -6437,6 +6504,8 @@ func _arm_occlusion(j: Dictionary, unit: float, sk: Color) -> void:
 	var upper_k := 1.0 / maxf(0.0001,upper.length_squared())
 	var lower_k := 1.0 / maxf(0.0001,lower.length_squared())
 	var drop := -Vector2(LIGHT.x,LIGHT.y) * unit * 0.456
+	var crossing: Vector4 = j.get("crossing_2d",Vector4.ZERO)
+	var strike := Vector2(crossing.x,crossing.y) + drop*0.36
 	var fall := 1.0 / (unit * unit * clampf(arm_k,0.8,1.3))
 	var color := sk * Color(0.189,0.122,0.158)
 	var points := PackedVector2Array()
@@ -6463,6 +6532,9 @@ func _arm_occlusion(j: Dictionary, unit: float, sk: Color) -> void:
 			var socket := pt - sh - upper * clampf(upper.dot(pt-sh) * upper_k,0.0,0.62)
 			var cavity := (1.0 - smoothstep(0.028,0.213,socket.length_squared()*fall)) * 0.471
 			var opacity := lerpf(maxf(upper_occlusion,fore_occlusion),0.653,cavity)
+			if crossing.z > 0.0:
+				var shade := 1.0 - smoothstep(0.046,0.614*crossing.w,pt.distance_squared_to(strike)*fall)
+				opacity += (1.0-opacity)*0.664*shade*crossing.z
 			opacity *= coverage * (1.0 - smoothstep(0.68,0.99,absf(u)))
 			points.append(pt)
 			colors.append(Color(color,opacity))
@@ -6987,6 +7059,8 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 		var side_view := 1.0 - smoothstep(0.99, 1.58, uc)
 		if side_view > 0.01:
 			_skin_contusion(RIBS, body_dmg, 1.234, clampf(uc - 0.503, -0.54, 0.63), Uh, side_view)
+	if not pressure_2d.is_empty() and outfit == "" and _damage_alpha > 0.0:
+		_pressure_mark(RIBS, 1.0 - smoothstep(1.03, 1.47, uc))
 	if smear > 0.05 and _damage_alpha > 0.0 and AppSettings.injuries == 0 and uc < 1.05:
 		# Sangue do outro: borrões que escorrem no peito e na barriga (mais escuros onde secou).
 		var sa := clampf(smear, 0.0, 1.0) * _damage_alpha
@@ -10191,6 +10265,18 @@ func _perspiration(t: Transform2D, wet: float) -> void:
 	var down := Vector2(t.x.y, t.y.y) / radius
 	var film := smoothstep(0.16, 0.91, wet)
 	var count := 12 if radius >= 38.0 else (9 if radius >= 31.0 else 5)
+	if _skin_detail == SkinQuality.PERFORMANCE:
+		count = mini(5,count)
+	var puff := _orbital_edema()
+	var bruised := smoothstep(0.12,0.79,maxf(face_marks.x,face_marks.y))*_damage_alpha
+	var tilt := t.x.normalized().y
+	# Reflexos quebrados na testa e na crista da maçã. A pele estirada
+	# pelo edema ganha uma borda larga sob a pálpebra e perde os pontos.
+	var crest := _socket_center + Vector2(-0.177,-0.235-0.061*puff)
+	var rim := t.x*0.134+t.y*(0.013+0.035*tilt)
+	_glow(t*crest, rim*1.42, t.y*(0.046+0.033*puff), Color(0.91,0.85,0.81,film*(0.262+0.123*puff)))
+	_glow(t*(crest+Vector2(-0.029,0.017)), rim*0.619,t.y*0.021,Color(0.98,0.957,0.913,film*0.292))
+	_glow(t*Vector2(0.51+0.04*tilt,0.472), t.x*0.103,t.y*0.06,Color(1.0,0.964,0.91,film*0.33))
 	for i in count:
 		# A gota se acumula, supera a tensão superficial e deixa uma
 		# película cada vez mais fina. O tempo vem do próprio replay.
@@ -10202,14 +10288,17 @@ func _perspiration(t: Transform2D, wet: float) -> void:
 		if i >= 5:
 			at = Vector2(0.427 + 0.193 * salt, 0.343 + 0.097 * cos(i * 1.74) if high else -0.254 - 0.087 * salt)
 		at.x += salt * 0.021
-		var distance := smoothstep(0.37, 0.96, phase) * (0.26 + 0.16 * film + salt * 0.06)
+		var distance := smoothstep(0.37, 0.96, phase) * (0.172 + 0.172 * film + salt * 0.086)
 		var endpoint := at + down * distance
 		if high:
 			# A saliência da sobrancelha desvia a água para a têmpora.
-			endpoint.x -= smoothstep(0.31, 0.14, endpoint.y) * smoothstep(0.27, 0.57, at.x) * (0.19 + 0.052 * _orbital_edema())
+			endpoint.x -= smoothstep(0.31, 0.14, endpoint.y) * smoothstep(0.27, 0.57, at.x) * (0.19 + 0.052 * puff)
+		else:
+			endpoint.x -= distance*(0.163+0.082*salt)
 		if not _inside_face(endpoint * _skull_scale):
 			continue
 		var strength := fade * film * (1.0 - smoothstep(0.8, 0.946, endpoint.length()))
+		strength *= (0.9+0.1*salt) if high else (0.76-0.41*bruised)
 		if strength < 0.031:
 			continue
 		var bead := t * endpoint
@@ -10217,7 +10306,7 @@ func _perspiration(t: Transform2D, wet: float) -> void:
 		var run := bead - t * at
 		if run.length_squared() > 0.45:
 			var cross := run.orthogonal().normalized() * sz
-			_glow(bead - run * 0.28, cross * 1.39, run * 0.48, Color(0.96, 0.93, 0.86, 0.27 * strength), 8)
+			_glow(bead - run * 0.28, cross * 1.39, run * 0.447, Color(0.96, 0.93, 0.86, 0.194 * strength), 8)
 			if radius > 31.0:
 				_glow(bead - run * 0.249 + cross * 0.71, cross * 0.49, run * 0.32, Color(0.13, 0.079, 0.041, 0.21 * strength), 8)
 		if radius > 21.0:
@@ -10225,15 +10314,20 @@ func _perspiration(t: Transform2D, wet: float) -> void:
 			_glow(bead - Vector2.DOWN * sz * 0.16, Vector2.RIGHT * sz * 1.21, Vector2.DOWN * sz * 1.7, Color(0.93, 0.97, 1.0, 0.5 * strength), 8)
 			_dot(bead + Vector2.DOWN * sz * 0.83, sz * 0.51, Color(0.99, 0.83, 0.69, 0.53 * strength))
 		_glow(bead - Vector2(0.31, 0.53) * sz, Vector2.RIGHT * sz * 0.87, Vector2.UP * sz * 0.66, Color(0.98, 0.99, 1.0, strength))
-	if radius >= 35.0 and film > 0.27:
+	if radius >= 25.0 and film > 0.27 and _skin_detail >= SkinQuality.BALANCED:
 		# Microgotas na crista da maçã e na testa brilham com a luz de cima.
 		var specular := clampf(0.57 - 0.43 * t.y.normalized().y, 0.17, 1.0)
-		for i in 28:
-			var p := Vector2(0.519 + 0.196 * sin(i * 13.83 + offset), (0.457 if i % 2 else -0.149) + 0.066 * cos(9.77 * i + offset))
-			var flash_k := 0.46 + 0.39 * cos(TAU * (sweat_phase + 0.27 * i))
-			var shine := flash_k * specular * film
-			var width := 0.006 + 0.011 * flash_k
-			_glow(t * p, t.x * width, t.y * width * 0.689, Color(1.0, 0.98, 0.95, shine))
+		for i in (27 if radius>=42.0 and _skin_detail>=SkinQuality.HIGH else 12):
+			var forehead := i%3!=1
+			var axis := sin(i*66.19+offset*8.3)
+			var scatter := cos(18.43*i+1.871*axis)
+			var p := Vector2(0.489+0.235*axis,0.474+0.095*scatter) if forehead else crest+Vector2(0.158*axis,0.068*scatter)
+			if not _inside_face(p*_skull_scale):
+				continue
+			var flash_k := 0.46 + 0.39*cos(TAU*(sweat_phase+0.173*i)+axis)
+			var shine := flash_k*specular*film*(0.77 if forehead else 0.67-0.51*bruised)
+			var width := maxf(0.617/radius,0.004 + 0.012 * flash_k)
+			_glow(t*p, t.x*width, t.y*width*(0.83+0.25*scatter), Color(1.0,0.98,0.95,shine))
 
 
 ## O volume acumulado eleva a borda inferior e pesa na superior.
@@ -10258,9 +10352,9 @@ func _orbital_edema() -> float:
 static func _bruise_color(base: Color, depth: float) -> Color:
 	var light := smoothstep(0.05, 0.68, base.get_luminance())
 	var warm := base * Color(1.057, 0.551, 0.543)
-	var red := warm.lerp(Color("#A62921"), 0.16 + 0.29 * light)
-	var pooled := (base * Color(0.71, 0.243, 0.334)).lerp(Color("#702026"), 0.24 + 0.22 * light)
-	var dark := (base * Color(0.324, 0.197, 0.346)).lerp(Color("#341C29"), 0.29 + 0.21 * light)
+	var red := warm.lerp(Color("#A33828"), 0.16 + 0.29 * light)
+	var pooled := (base * Color(0.71, 0.289, 0.407)).lerp(Color("#68283B"), 0.24 + 0.22 * light)
+	var dark := (base * Color(0.324, 0.197, 0.404)).lerp(Color("#312237"), 0.29 + 0.21 * light)
 	return red.lerp(pooled, smoothstep(0.0, 0.54, depth)).lerp(dark, smoothstep(0.38, 1.0, depth))
 
 
@@ -11132,6 +11226,8 @@ func _head_body(j: Dictionary, Uh: float, sk: Color) -> void:
 	if _damage_alpha > 0.0:
 		if face_marks.x >= 0.0:
 			_local_bruises(T, sk, e)
+		if not pressure_2d.is_empty():
+			_pressure_mark(ORBIT, 1.0, T)
 		var puff := _orbital_edema()
 		if puff > 0.01:
 			_orbital_ridge(e, X, Y, sk, puff)
@@ -11169,6 +11265,16 @@ func _head_body(j: Dictionary, Uh: float, sk: Color) -> void:
 			_ln(lens - X * 0.079 + Y * 0.064, lens + X * 0.04 - Y * 0.067, Color(1, 1, 1, 0.7), maxf(0.66, r * 0.045))
 	if outfit == "" and not _clothed():
 		_perspiration(T, sheen * clampf(0.81 - up.y * 0.27, 0.4, 1.0))
+		if j.has("crossing_2d"):
+			var crossing: Vector4 = j.crossing_2d
+			var delta := Vector2(crossing.x,crossing.y)-c
+			var shade := (1.0-smoothstep(0.96,1.92,delta.length()/r))*crossing.z
+			if shade > 0.017:
+				var axis := delta.normalized()*r
+				var tangent := axis.orthogonal()
+				var edge := c + delta.limit_length(r*0.654) + Vector2.DOWN*0.071*r
+				_glow(edge,axis*0.597,tangent*(0.63+0.087*crossing.w),Color(0.082,0.047,0.056,0.573*shade))
+				_glow(edge+axis*0.081,axis*0.291,tangent*0.446,Color(0.092,0.051,0.066,0.346*shade))
 	# Cada luva que fecha a guarda intercepta parte do refletor no rosto.
 	if outfit == "" and not _clothed():
 		for hand_key: String in ["na_wr", "fa_wr"]:
@@ -11226,9 +11332,9 @@ func _injury_colors(zone: int, amount: float, steps: int, visibility: float = 1.
 	var red := _bruise_color(skin, 0.043)
 	var plum := _bruise_color(skin, 0.49)
 	var center := _bruise_color(skin, 0.98)
-	var depth := smoothstep(0.179, 0.836, strength)
-	var spread := 0.554 + 0.468 * smoothstep(0.051, 0.93, strength)
-	var mix_k := smoothstep(0.014, 0.488, strength)
+	var depth := smoothstep(0.157, 0.824, strength)
+	var spread := 0.571 + 0.528 * smoothstep(0.029, 0.856, strength)
+	var mix_k := smoothstep(0.014, 0.411, strength)
 	var shift := 0.192 * cos(phase)
 	var palette := PackedColorArray()
 	palette.resize((steps + 1) * (steps + 1))
@@ -11270,10 +11376,14 @@ func _injury_colors(zone: int, amount: float, steps: int, visibility: float = 1.
 			var lobes := maxf(smoothstep(0.56 * spread, 0.0, side), smoothstep(0.46 * spread, 0.0, outer))
 			field = maxf(field, lobes * (0.53 + 0.37 * depth))
 			var pooled := smoothstep(0.23, 0.99, field + 0.16 * variation + crease * 0.16 + lobes * 0.156)
-			var tint := red.lerp(plum, depth * (0.32 + 0.62 * pooled))
+			# Sangue extravasado concentra pigmento nos sulcos. A pele
+			# vizinha fica ruborizada, com uma transição irregular.
+			var tint := red.lerp(plum, depth * (0.209 + 0.788 * pooled))
+			var mottled := smoothstep(0.15,0.68,variation+0.287*crease)*depth
+			tint = tint.lerp(center,0.449*mottled)
 			tint = tint.lerp(center, clampf(depth * pooled * (0.42 + 0.59 * crease + 0.34 * variation), 0.0, 1.0))
 			var opacity := field * (0.48 + 0.293 * strength + 0.125 * variation) + 0.251 * crease * sqrt(field)
-			tint.a = clampf(opacity, 0.0, 0.891) * border * fade * mix_k
+			tint.a = clampf(opacity + 0.164*mottled*sqrt(field), 0.0, 0.91) * border * fade * mix_k
 			palette[row * (steps + 1) + column] = tint
 	var strip := PackedColorArray()
 	for j in steps:
@@ -11289,6 +11399,47 @@ func _injury_colors(zone: int, amount: float, steps: int, visibility: float = 1.
 
 ## As duas extremidades de cada faixa são amostradas na própria pele.
 ## A equimose não ultrapassa o contorno mesmo quando a perna dobra.
+## A compressão clareia o centro por alguns milissegundos. O rubor
+## retorna de fora para dentro e se dissipa na fibra que recebeu o golpe.
+func _pressure_mark(region: int, visibility: float, face_frame: Transform2D = Transform2D.IDENTITY) -> void:
+	var p := pressure_2d[region]
+	if p.z <= 0.0 or visibility <= 0.01:
+		return
+	var gain := _damage_alpha * visibility * sqrt(p.z)
+	var push := gain * (1.0 - smoothstep(0.008,0.112,p.w))
+	var flush := gain * smoothstep(0.012,0.123,p.w) * (1.0 - smoothstep(0.195,2.16,p.w))
+	var scale := 0.71 + 0.31 * smoothstep(0.013,0.28,p.w)
+	var center: Vector2
+	var cross: Vector2
+	var along: Vector2
+	if region == ORBIT:
+		var x := clampf(p.x/R_HEAD-0.137,0.09,0.603)
+		var y := clampf(p.y/R_HEAD,-0.486,0.49)
+		center = face_frame * Vector2(x,y)
+		cross = face_frame.x * 0.274 - face_frame.y * 0.057
+		along = face_frame.y * 0.211
+	else:
+		var at := 0.0
+		match region:
+			RIBS: at = clampf(1.315+p.y,0.83,1.10 if fem else 1.885)
+			THIGH: at = clampf(1.161-p.y,0.95,1.662)
+			CALF: at = clampf(2.637-p.y,2.139,3.031)
+		var x := clampf(0.87*p.x,-0.37,0.39)
+		center = _at(at,x)
+		cross = _at(at,x + 0.265)-_at(at,x - 0.265)
+		along = _at(at+0.091,x) - _at(at-0.091,x)
+	cross *= scale
+	along *= scale
+	var red := _bruise_color(skin,0.025)
+	_glow(center, cross*1.249, along*1.47, Color(red, 0.57*flush + 0.24*push))
+	_glow(center, cross*0.777, along*0.763, Color(skin.lightened(0.167), 0.81*push))
+	_glow(center+cross*0.161, cross*0.863, along*0.63, Color(_bruise_color(skin,0.411),0.48*flush))
+	if _skin_detail >= SkinQuality.BALANCED and cross.length() > 6.0:
+		for j in 3:
+			var q := center + cross*(0.342*j-0.343) + along*0.377
+			_glow(q, cross*0.257, along*0.497, Color(red,0.323*flush))
+
+
 func _skin_contusion(zone: int, amount: float, level: float, side: float, unit: float, visibility: float) -> void:
 	var body := zone == RIBS
 	var steps := 18 if unit > 77.0 else (12 if unit > 39.0 else 6)
@@ -11330,6 +11481,18 @@ func _skin_contusion(zone: int, amount: float, level: float, side: float, unit: 
 	var flushed := _bruise_color(skin, 0.126)
 	var swell := smoothstep(0.19, 0.95, amount) * visibility * _damage_alpha
 	var phase := float(int(face.get("texture_seed", 0)) % 71) + zone * 6.37
+	if body and amount > 0.121:
+		# Acúmulo lateral por baixo do arco das costelas. O centro
+		# roxo ganha densidade sobre a pele já avermelhada na periferia.
+		var pigment := 1.0 - smoothstep(0.235,0.548,skin.get_luminance())
+		var severity := smoothstep(0.307-0.186*pigment,0.927-0.253*pigment,amount)*visibility*_damage_alpha
+		var ribs := _at(level,clampf(side, -0.33,0.27))
+		var axis := across*1.12 - along*0.68
+		var height := along*(1.885 if fem else 2.59)
+		var blush := flushed.lerp(Color("#A72B22"),pigment*0.53)
+		_glow(ribs,axis*1.42,height*1.16,Color(blush,0.854*severity))
+		_glow(ribs-across*0.128,axis,height,Color(_bruise_color(skin,0.591),0.788*severity))
+		_glow(ribs+along*0.116,axis*0.733,height*0.794,Color(dark,0.822*severity))
 	# O edema projeta uma sombra curta embaixo de cada costela.
 	# Na coxa acompanha a faixa oblíqua e na canela desce pelo eixo.
 	if unit >= 33.0:
@@ -11344,14 +11507,14 @@ func _skin_contusion(zone: int, amount: float, level: float, side: float, unit: 
 				var across_u := clampf(side + u * (-0.32 if zone == CALF else 1.07), -0.839, 0.839)
 				line.append(_at(at, across_u))
 				path.append(_at(at + 0.032, across_u + (0.061 if zone == CALF else 0.0)))
-			_soft(line, Color(dark, swell * 0.29), unit * 0.118, line[2] - along)
-			_soft(path, Color(bright, swell * (0.058 + 0.056 * sheen)), unit * 0.087, path[2] + along)
+			_soft(line, Color(dark, swell * 0.22), unit * 0.138, line[2] - along)
+			_soft(path, Color(bright, swell * (0.041 + 0.036 * sheen)), unit * 0.102, path[2] + along)
 	for i in (17 if unit >= 75.0 else (7 if unit >= 41.0 else 3)):
 		var sx := sin(i * 7.61 + phase)
 		var sy := cos(i * 4.996 - phase)
 		var local := _at(level + span * (sy * 0.439 + 0.061 * sx), clampf(side + 0.39 * sx, -0.713, 0.713))
-		var axis := along * (0.297 + 0.124 * sy) + across * (0.264 + 0.106 * sx)
-		_glow(local, axis, axis.orthogonal() * 0.61, Color(flushed if i % 3 == 2 else dark, swell * (0.417 + 0.189 * sy)), 7)
+		var axis := along * (0.126 * cos(i*3.7+phase) + 0.31 * sy) + across * (0.251 + 0.197 * sx)
+		_glow(local, axis, axis.orthogonal() * (0.47 + 0.24 * sx), Color(flushed if i % 3 == 2 else dark, swell * (0.47 + 0.172 * sy)), 7)
 		if unit >= 75.0:
 			_dot(local + axis * 0.19, unit * (0.004 + 0.002 * sx), Color(dark, 0.29 * swell))
 		if unit > 41.0 and i % 2 == 0:
@@ -11664,13 +11827,13 @@ func _blood_wash(frame: Transform2D, local: PackedVector2Array, width: float, fr
 
 ## Uma fita de largura variável conserva o miolo úmido e a borda mais
 ## escura, sem círculos sobrepostos nem emendas entre segmentos.
-func _blood_film(path: PackedVector2Array, width: float, fresh: float, seed_x: float, wet: Color, radius: float) -> void:
+func _blood_film(path: PackedVector2Array, width: float, fresh: float, seed_x: float, wet: Color, radius: float, drying: bool = false) -> void:
 	var n := path.size()
 	if n < 2:
 		return
 	var core := PackedVector2Array()
 	var tint := PackedColorArray()
-	var rim := Color(0.245, 0.039, 0.027, 0.81 * wet.a)
+	var rim := Color(0.241, 0.032, 0.042, 0.84 * wet.a)
 	var edge := Color(0.43, 0.041, 0.014, 0.0)
 	var distance := 0.0
 	var highlights := PackedVector2Array()
@@ -11688,15 +11851,21 @@ func _blood_film(path: PackedVector2Array, width: float, fresh: float, seed_x: f
 		var drop := smoothstep(0.82, 1.0, u)
 		var at := distance * 15.8 / radius
 		var ripple := 0.181 * sin(at * 2.15 + seed_x) + 0.114 * sin(0.849 * at - seed_x)
-		var thick := width * maxf(0.089, 0.541 - 0.369 * u + 0.128 * drop + ripple)
+		# A borda antiga se rompe e afina até sumir. Uma trilha
+		# recente sustenta um menisco arredondado na extremidade.
+		var coating := 1.0
+		if drying:
+			coating = (1.0-smoothstep(0.62,1.0,u))*(0.71+0.29*cos(3.1*at+seed_x))
+		var thick := width * maxf(0.121, 0.534 - 0.314 * u + 0.132 * drop + ripple)
+		thick *= 0.31 + 0.69*coating
 		var mist := 0.304 + 0.231 * sin(1.147 * at + seed_x)
 		var edge_offset := normal * (thick + width * mist + 0.71)
 		var half := normal * thick
 		core.append(path[i] - edge_offset)
 		core.append(path[i] - half)
 		tint.append(edge)
-		tint.append(rim)
-		if i > 0 and width > 1.37 and fresh > 0.11 and cos(at * 2.61 + seed_x) > 0.61:
+		tint.append(Color(rim,rim.a*coating))
+		if i > 0 and width > 1.37 and fresh > 0.11 and cos(at * 1.71 + seed_x) > 0.812:
 			var offset := half * (0.46 if normal.x < 0.0 else -0.46)
 			highlights.append(path[i - 1].lerp(path[i], 0.49) + offset)
 			highlights.append(path[i - 1].lerp(path[i], 0.81) + offset)
@@ -11707,15 +11876,17 @@ func _blood_film(path: PackedVector2Array, width: float, fresh: float, seed_x: f
 		var wetness := (0.721 + 0.279 * cos(1.89 * at + seed_x)) * (1.0 - 0.41 * u * (1.0 - fresh))
 		var fluid := rim.lerp(wet, wetness)
 		var caught := normal.dot(Vector2(-0.6, -0.8))
-		cols.append(rim.lerp(fluid, 0.64 - 0.35 * caught))
-		cols.append(rim.lerp(fluid, 0.69 + 0.31 * caught))
+		var a := rim.lerp(fluid, 0.64 - 0.35 * caught)
+		var b := rim.lerp(fluid, 0.69 + 0.31 * caught)
+		cols.append(Color(a,a.a*coating))
+		cols.append(Color(b,b.a*coating))
 		outer.append(path[i] + normal * (thick + width * (0.63 - mist) + 0.71))
 		outer.append(right)
 	_push(core, tint, _flat_uv(n * 2))
 	_push(fill, cols, _flat_uv(n * 2))
 	_push(outer, tint, _flat_uv(n * 2))
 	for i in range(0, highlights.size(), 2):
-		_ln(highlights[i], highlights[i + 1], Color(1.0, 0.84, 0.76, 0.658 * fresh), width * 0.059)
+		_ln(highlights[i], highlights[i + 1], Color(0.997, 0.631, 0.487, 0.462 * fresh), width * 0.081)
 
 
 ## A cor da marca seca não depende do fluxo do instante. A passagem pelo
@@ -11769,13 +11940,17 @@ func _cut_mark(t: Transform2D, local: Vector2, severity: float, flow: float, tra
 					_glow(origin + half * 1.7, edge * 0.31, normal * 0.66, Color(_bruise_color(skin, 0.43), amount * 0.69))
 					_glow(origin - half * 1.51, edge * 0.163, normal * 0.39, Color(skin.lightened(0.19), amount * 0.42))
 			_push(line_top, surface, _flat_uv(line_top.size()))
-	var wet := Color(0.242, 0.043, 0.031, 0.57).lerp(Color(0.648, 0.023, 0.019, 1.0), fresh)
+	var wet := Color(0.242, 0.043, 0.031, 0.57).lerp(Color(0.563, 0.032, 0.048, 1.0), fresh)
 	wet.a *= 1.0 - 0.052 * sheen
 	if trace.length_squared() > 0.015:
 		var old := frame * _blood_path(local, trace)
-		var stain := Color(0.31, 0.052, 0.024, 0.181 + 0.131 * scale)
-		_pl(old, stain, maxf(0.41, r * (0.013 + 0.019 * scale)))
-		if r >= 21.0 and old.size() > 1:
+		var stain := Color(0.318, 0.071, 0.044, 0.171 + 0.161 * scale)
+		var residue := maxf(0.52, r*(0.018+0.023*scale))
+		if r > 18.0 and _skin_detail >= SkinQuality.BALANCED:
+			_blood_film(old,residue,0.0,phase+0.61,stain,r,true)
+		elif old.size() > 1:
+			_glow(old[0].lerp(old[-1],0.44), (old[-1]-old[0])*0.63, (old[-1]-old[0]).orthogonal().normalized()*residue, stain)
+		if r >= 21.0 and old.size() > 1 and _skin_detail >= SkinQuality.BALANCED:
 			# Borda difusa de pigmento que o suor dilui. O resíduo
 			# deve terminar em transparência quando o fluxo muda.
 			for i in range(1, old.size()):
@@ -11796,13 +11971,13 @@ func _cut_mark(t: Transform2D, local: Vector2, severity: float, flow: float, tra
 	var supply := smoothstep(0.07, 0.82, flow)
 	var radius := 0.008 + 0.008 * scale + 0.017 * fresh + 0.022 * supply
 	var factor := 0.731 if lip else (0.813 if nose else (1.0 if brow else 0.892))
-	var width := maxf(0.38 + 0.47 * fresh, r * radius * factor)
+	var width := maxf(0.559 + 0.494 * fresh, r * radius * factor)
 	if r >= 17.0 and path.size() >= 4:
 		var softness := 0.096 + 0.130 * sheen
 		_pl(path, Color(0.49, 0.029, 0.041, softness), width * (1.29 + sheen * 0.68))
-		if r > 26.0 and not lip and not nose:
+		if r > 26.0 and not lip and not nose and _skin_detail >= SkinQuality.BALANCED:
 			_blood_wash(frame, trail, width, fresh, phase, brow)
-	if r < 17.0:
+	if r < 17.0 or _skin_detail == SkinQuality.PERFORMANCE:
 		_pl(path, wet.lerp(Color("#650710"), 0.32 * fresh), width)
 	else:
 		_blood_film(path, width, fresh, phase, wet, r)
@@ -11811,10 +11986,11 @@ func _cut_mark(t: Transform2D, local: Vector2, severity: float, flow: float, tra
 		var along := (tip - path[path.size() - 2]).normalized()
 		var depth := width * (0.443 + 0.246 * fresh)
 		var center := tip - along * depth * 0.4
+		_glow(center - along*depth*0.77, along.orthogonal()*width, along*depth*1.97, Color(wet, fresh*0.359))
 		_ov(center, along.orthogonal() * (depth * 0.71), along * depth, 9, wet.darkened(0.31))
 		_glow(center, along.orthogonal() * (depth * 0.67), along * depth, wet)
 		if r > 19.0:
-			_dot(center - Vector2(0.224, 0.34) * depth, maxf(0.22, depth * 0.155), Color(1.0, 0.67, 0.6, wet.a * 0.71))
+			_dot(center - Vector2(0.224, 0.34) * depth, maxf(0.27, depth * 0.165), Color(1.0, 0.67, 0.6, wet.a * fresh*0.68))
 
 
 # --- Malha única ---------------------------------------------------------------------------

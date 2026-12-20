@@ -3,6 +3,11 @@ shader_type canvas_item;
 // solicitado. O resultado é armazenado, não há shader de geração na lista.
 uniform sampler2D sheet_a : filter_linear, repeat_disable;
 uniform sampler2D sheet_b : filter_linear, repeat_disable;
+uniform sampler2D sheet_c : filter_linear, repeat_disable;
+uniform sampler2D sheet_d : filter_linear, repeat_disable;
+uniform sampler2D sheet_e : filter_linear, repeat_disable;
+uniform sampler2D sheet_f : filter_linear, repeat_disable;
+uniform sampler2D sheet_g : filter_linear, repeat_disable;
 uniform vec4 base;
 uniform vec4 crown;
 uniform sampler2D shaved_map : filter_linear, repeat_disable;
@@ -47,8 +52,13 @@ uniform vec3 pigment;
 uniform vec3 hair;
 uniform vec3 iris;
 uniform vec3 healing;
+uniform vec4 scar_track;
+uniform vec4 ear_detail;
+uniform vec4 under_lid;
+uniform vec4 nasal_axis;
 uniform vec4 neck_profile;
 uniform float sample_radius;
+uniform vec2 framing;
 uniform sampler2D torso_map : filter_linear_mipmap, repeat_disable;
 uniform vec4 physique;
 uniform vec4 surface;
@@ -78,6 +88,15 @@ float pigment_spots(vec2 uv) {
 
 vec4 lookup(vec2 xy, float page) {
 	vec2 uv = xy / 1254.0;
+	// A página é uniforme na chamada. Divisão em árvore mantém no
+	// máximo três decisões e só uma amostra por ponto.
+	if (page > 3.5) {
+		if (page > 5.5) return texture(sheet_g, uv);
+		return page > 4.5 ? texture(sheet_f, uv) : texture(sheet_e, uv);
+	}
+	if (page > 1.5) {
+		return page > 2.5 ? texture(sheet_d, uv) : texture(sheet_c, uv);
+	}
 	return page > 0.5 ? texture(sheet_b, uv) : texture(sheet_a, uv);
 }
 
@@ -151,28 +170,28 @@ vec4 shoulders(vec4 head, vec2 p) {
 	// logo abaixo da clavícula. Diâmetro cervical e deltoides têm escalas
 	// independentes para evitar esticar a base do maxilar nos pesados.
 	float source_neck = mix(55.0, 49.0, fem);
-	float spread = 405.0 - 78.0 * mass - 34.0 * build.y;
+	float spread = 365.0 - 63.0 * mass - 22.0 * build.y;
 	float outside = max(0.0, x - neck);
 	float width = min(1.0, x / neck) * source_neck + spread * outside;
 	float at_shoulder = smoothstep(0.116, 0.41, x);
 	float pitch = 3.9 * build.w * p.x + (mass * 9.0 - build.z * 6.5) * at_shoulder;
-	float py = 22.5 + (y - chin) * (345.0 + 12.0 * fem) + pitch;
+	float py = 27.0 + (y - chin) * (327.0 + 8.0 * fem) + pitch;
 	// Variação de largura das alças e profundidade do corte frontal.
 	// A transformação pára antes da silhueta do ombro.
 	float seam_area = fem * smoothstep(36.0, 81.0, py) * (1.0 - smoothstep(82.0, 133.0, width));
 	py += ((surface.w - 0.52) * 26.0 + (frame.z - 0.5) * 8.0) * seam_area * (1.0 - smoothstep(32.0, 79.0, width));
 	width += surface.y * 7.0 * seam_area * smoothstep(38.0, 61.0, width);
 	float px = mix(317.0, 316.0, fem) + sign(p.x) * width;
-	vec2 uv = vec2(px, clamp(py, 4.0, 145.0) + fem * 627.0) / 1254.0;
+	vec2 uv = vec2(px, clamp(py, 4.0, 237.0) + fem * 627.0) / 1254.0;
 	// Mip explícito para a amostra nas bordas, onde a derivada da
 	// coordenada muda entre o retrato e a região transparente.
 	vec4 sample_body = textureLod(torso_map, uv, max(0.0, log2(max(1.0, sample_radius * 2.94))));
 	float cut = chin - 0.031 - collar_lift;
 	float aa = 0.0016 + 0.002 * sample_radius;
-	float jaw_limit = neck + 0.125 * smoothstep(0.0, 0.228 - 0.56 * collar_lift, cut - y);
+	float jaw_limit = neck + 0.101 * smoothstep(0.0, 0.236 - 0.52 * collar_lift, cut - y);
 	// Abrir o limite no começo da composição dos ombros para que a
 	// borda inferior da orelha termine na pele sem um corte horizontal.
-	jaw_limit += 0.122 * (1.0 - smoothstep(chin - 0.186, chin - 0.131, y));
+	jaw_limit += 0.096 * smoothstep(0.081, 0.217, chin - y);
 	float outline = 1.0 - smoothstep(jaw_limit - aa, jaw_limit + aa, x);
 	float overlap = smoothstep(cut - 0.073, cut - 0.017, y);
 	float side = smoothstep(neck * 0.52, neck * 1.02, x);
@@ -232,8 +251,8 @@ vec4 shoulders(vec4 head, vec2 p) {
 }
 
 void fragment() {
-	float y = UV.y;
-	float x = UV.x - 0.5;
+	float y = (UV.y - framing.y) / framing.x;
+	float x = (UV.x - 0.5) / framing.x;
 	float side = x < 0.0 ? -1.0 : 1.0;
 	float ax = abs(x);
 	float eyes = landmarks.x;
@@ -245,9 +264,11 @@ void fragment() {
 	float jaw = oval(vec2(0.0, y - mouth - 0.04 - 0.024 * mandible.y), vec2(1.0, 0.16), 0.2);
 	float zygoma = oval(vec2(0.0, y - nose + 0.03), vec2(1.0, 0.125), 0.1);
 	float ear = smoothstep(0.18, 0.285, ax) * zygoma;
-	float neck = smoothstep(chin - 0.137, chin - 0.019, y);
+	// A borda anterior do masseter perde largura gradualmente depois
+	// da orelha. Um único recorte reto formava quinas sob os lóbulos.
+	float neck = smoothstep(chin - 0.221, chin - 0.002, y);
 	float shoulder = smoothstep(chin + 0.023, 1.015, y);
-	float width = 1.0 + 0.076 * skull.x + 0.078 * skull.y * jaw + 0.043 * skull.z * zygoma + 0.089 * skull.w * ear;
+	float width = 1.0 + 0.076 * skull.x + 0.078 * skull.y * jaw + 0.043 * skull.z * zygoma + 0.042 * skull.w * ear;
 	// Suaviza a junção só nos lados. O queixo fica inteiro, mesmo sob
 	// uma barba mais larga que o pescoço.
 	float outside = smoothstep(0.073, 0.181, ax);
@@ -261,11 +282,21 @@ void fragment() {
 	float maxilla = spot(vec2(ax - 0.126, y - nose - 0.035), vec2(0.104, 0.069));
 	float chin_pad = spot(vec2(ax - 0.091, y - chin + 0.053), vec2(0.102, 0.074));
 	width += (0.043 * temples.x + side * 0.38 * temples.y) * temple_band;
-	width += ear * (0.051 * temples.w + 0.029 * temples.z);
+	width += ear * (0.025 * temples.w + 0.017 * temples.z);
 	width += 0.051 * cheekbone.y * cheek + 0.057 * maxilla * nasal_root.z;
-	width += outside * jaw * (0.064 * mandible.x + 0.034 * jaw_plane.y);
+	width += outside * jaw * (0.057 * mandible.x + 0.030 * jaw_plane.y);
 	width += chin_pad * (0.083 * mandible.z + 0.043 * mandible.w);
-	width = clamp(width, 0.806, 1.211);
+	float pinna = spot(vec2(ax - .269, y - eyes - .046), vec2(.049, .076));
+	float cartilage = ear_detail.x * (.81 + .19 * side * ear_detail.y);
+	width += pinna * (.044 * cartilage + .021 * ear_detail.z);
+	// O lóbulo já está na foto. Comprimir só as extremidades do
+	// recorte impede somar a largura do zigoma à orelha por inteiro.
+	width = clamp(width * 0.951, 0.805, 1.084);
+	float edge_ear = smoothstep(0.19, 0.293, ax) * smoothstep(eyes - 0.082, eyes + 0.014, y)
+		* (1.0 - smoothstep(mouth, chin, y));
+	width = mix(width, clamp(width * 0.944, 0.814, 0.932), edge_ear);
+	float taper = smoothstep(0.127, 0.221, ax) * smoothstep(0.034, 0.129, y - nose);
+	width -= taper * (0.029 + 0.036 * smoothstep(1.008, 1.181, width));
 	width = mix(width, neck_profile.x, neck * outside);
 	float torso = 1.12 + 0.043 * build.y + neck_profile.w * 0.03;
 	width = mix(width, torso, shoulder * mix(0.45, 1.0, outside));
@@ -277,6 +308,7 @@ void fragment() {
 	dy += (0.014 * mandible.y - 0.008 * mandible.w) * lower_face;
 	dy -= chin_pad * (0.006 * jaw_plane.z + 0.007 * mandible.w);
 	dy += ear * 0.092 * temples.z * (0.454 - y);
+	dy += pinna * (.063 * cartilage - .04 * ear_detail.w) * (y - eyes - .042);
 	// Topo do crânio, pupilas, columela, linha dos lábios, queixo e gola.
 	float forehead = (base.y - bounds.x) / (eyes - 0.026);
 	float bridge_slope = (profile.x - base.y) / (nose - eyes);
@@ -301,7 +333,7 @@ void fragment() {
 	float sx = base.x + dx * 418.0;
 	vec4 original = layer(vec2(clamp(sx, bounds.z, bounds.w), sy), base.w);
 	vec3 c = original.rgb;
-	float alpha = original.a;
+	float alpha = original.a * (1.0 - smoothstep(0.385, 0.415, ax));
 	// Retira manchas finas em planos de pele lisa. A diferença de
 	// luminância protege os contornos de barba, gola e tranças.
 	if (y > chin && alpha > 0.98 && sample_radius < 0.68) {
@@ -384,6 +416,11 @@ void fragment() {
 	e.y += side * 0.0021 * build.w - (gaze.w * 0.095 + socket.w * 0.107) * side * e.x;
 	e.y -= 0.0076 * canthus.x * outer_lid;
 	e.y *= 1.0 + 1.43 * canthus.y * side;
+	// Canto nasal e prega superior independentes. O centro da
+	// pupila permanece onde o contorno da órbita se encontra.
+	float fold_inner = smoothstep(.016,.056,-side*e.x);
+	e.x *= 1. + .125 * under_lid.y * fold_inner;
+	e.y += smoothstep(.004,.023,-e.y) * (.003 * under_lid.x + .006 * under_lid.z);
 	float socket_shade = spot(e + vec2(0.0, 0.014), vec2(0.095, 0.055));
 	float eye_mask = oval(e + vec2(0.0, -0.005), vec2(0.098, 0.054), 0.58);
 	if (eye_mask > 0.0) {
@@ -408,7 +445,10 @@ void fragment() {
 	vec2 n = vec2(dx, y - nose);
 	float tip_weight = smoothstep(eyes + 0.013, nose - 0.013, y);
 	n.x += 0.006 * build.w * tip_weight + 0.17 * nasal_root.x * (1.0 - tip_weight);
+	float bridge_bump = spot(vec2(n.x,n.y+.073), vec2(.029,.027)) * nasal_axis.y;
+	n.x -= nasal_axis.x * (.191 * tip_weight + .074 * bridge_bump);
 	float alar_wing = smoothstep(0.017, 0.062, abs(n.x));
+	n.x *= 1. - .134 * alar_wing * nasal_axis.z * tip_weight;
 	n.y += alar_wing * septum.w * 0.71 * tip_weight;
 	float nostril = oval(n + vec2(0.0, 0.027), vec2(0.107, 0.078), 0.65);
 	nostril *= 1.0 - smoothstep(0.011, 0.037, n.y);
@@ -419,6 +459,7 @@ void fragment() {
 		vec2 local = n * 418.0 / (vec2(1.0) + vec2(span, tip));
 		vec3 bridge = layer(alar.xy + local, alar.w).rgb;
 		c = mix(c, match_skin(bridge, tint_nose), nostril);
+		c *= 1. + .083 * bridge_bump - .035 * nasal_axis.w * (1.-tip_weight) * nostril;
 	}
 	vec2 p = vec2(dx, y - mouth + 0.003 * build.w * side * smoothstep(0.0, 0.08, ax));
 	// Mesmo gesto do avatar. O zigomático ergue os cantos dos lábios,
@@ -480,6 +521,12 @@ void fragment() {
 	// Profundidade das órbitas e do dorso nasal. As luzes pertencem
 	// aos planos da face e seguem a distância entre os olhos.
 	float brow_fibers = ridge * (1.0 - smoothstep(0.23, 0.69, lum / max(luma(tint_base), 0.08)));
+	// Conservar também o arco claro quando os pelos da fonte têm
+	// contraste baixo. Fazer a correção em torno das fibras existentes.
+	float pale = smoothstep(0.43, 0.71, lum) * (1.0 - smoothstep(0.48, 0.72, luma(brow_tone.rgb)));
+	float strand_y = y - eyes + 0.055 + 0.009 * arch_shape - 0.005 * expression.w;
+	float arch = spot(vec2(abs(dx) - 0.108, strand_y), vec2(0.077, 0.010 + 0.002 * arches.y));
+	brow_fibers = max(brow_fibers, 0.71 * pale * arch * (1.0 - eye_mask));
 	c = mix(c, brow_tone.rgb * (0.26 + lum) + vec3(lum * 0.61), brow_fibers * 0.44);
 	c *= 1.0 - 0.062 * socket_shade * canthus.z - 0.21 * brow_fibers * (brow_tone.w - 0.73);
 	// A dobra inferior da pálpebra e as laterais da órbita recebem
@@ -487,6 +534,8 @@ void fragment() {
 	float fold_light = spot(vec2(e.x, e.y - 0.027), vec2(0.08, 0.031)) * smoothstep(0.012, 0.028, e.y);
 	float shadow = 1.0 - smoothstep(0.42, 0.88, luma(c) / max(0.11, luma(pigment)));
 	c = mix(c, pigment, shadow * fold_light * 0.22);
+	float trough = spot(vec2(e.x,e.y-.035-.14*abs(e.x)), vec2(.052,.008));
+	c *= 1. - trough * (.04 * under_lid.w + .055 * light.z);
 	float dorsum = spot(vec2(abs(n.x) - 0.038, n.y + 0.066), vec2(0.018, 0.062));
 	float glint = spot(vec2(n.x, n.y + 0.04), vec2(0.024, 0.062));
 	c *= 1.0 + skin * ((0.061 * glint - 0.083 * dorsum) * nasal_root.y + 0.046 * maxilla * nasal_root.w);
@@ -501,7 +550,9 @@ void fragment() {
 	float warmth = skin * (0.072 * (skin_optics.y - 0.72) * cheek + 0.075 * (skin_optics.w - 0.81) * ear);
 	c += vec3(1.0, -0.36, -0.22) * warmth;
 	float cast = smoothstep(0.054, 0.17, c.g - c.b) * (1.0 - smoothstep(0.067, 0.154, c.r - c.g));
-	c += vec3(0.043, -0.032, 0.056) * cast * (1.0 - scalp) * (1.0 - eye_mask);
+	c += vec3(0.050, -0.041, 0.054) * cast * (1.0 - scalp) * (1.0 - eye_mask);
+	float high_key = smoothstep(0.643, 0.852, luma(pigment)) * skin * (1.0 - eye_mask);
+	c -= vec3(0.011, 0.038, 0.039) * high_key * (1.0 - smoothstep(0.79, 0.98, lum));
 	c += vec3(0.157 * spec * (skin_optics.x - 1.0 - (skin_optics.z - 0.51) * 1.85));
 	float temple = spot(vec2(abs(dx) - 0.163, y - eyes - 0.015), vec2(0.048, 0.033));
 	float folds = (0.5 + 0.5 * sin(490.0 * y + 17.0 * abs(dx))) * temple;
@@ -524,8 +575,40 @@ void fragment() {
 	float stubble = smoothstep(mouth - 0.012, chin - 0.038, y) * (1.0 - smoothstep(chin - 0.025, chin + 0.004, y));
 	stubble *= 1.0 - neck_profile.z;
 	c *= 1.0 - surface.z * 0.14 * stubble;
+	// Uma sombra de barba clara conserva o subtom da bochecha.
+	float green = smoothstep(-0.048, 0.012, c.g - c.r) * smoothstep(0.27, 0.56, lum);
+	c += vec3(0.048, -0.019, 0.012) * green * smoothstep(mouth + 0.04, chin, y);
 	c += vec3(0.054) * stubble * light.w * (1.0 - skin);
 	c += vec3(0.02, 0.011, 0.006) * sculpt.w * zygoma * outside * skin;
+	// Tecido antigo tem centro despigmentado e relevo lateral,
+	// fixo ao arco da sobrancelha ou à pele sobre o zigomático.
+	if (scar_track.w > .5 && sample_radius < 1.38) {
+		float brow_side = scar_track.x;
+		vec2 center = vec2(scar_track.y, .47 + scar_track.z);
+		vec2 axis = normalize(vec2(1.,.53));
+		float half_len = .023;
+		if (abs(brow_side) > .5) {
+			center = vec2(brow_side * (ipd + .012),eyes-.058-.0019*brow_shift);
+			axis = normalize(vec2(-brow_side*(.38+.18*roots.x),1.));
+			half_len = .033;
+		}
+		vec2 rel = vec2(dx,y)-center;
+		float t = dot(rel,axis) / half_len;
+		float d = dot(rel,vec2(-axis.y,axis.x))+.0014*t*t+.00056*sin(t*8.+roots.x*2.);
+		float tip = 1.-smoothstep(.46,1.,abs(t));
+		float line = tip * (1.-smoothstep(.00085,.0034,abs(d)));
+		float edge = tip * (1.-smoothstep(.001,.003,abs(d-.0037)));
+		vec3 healed = pigment*vec3(1.018,.946,.932)+vec3(.08);
+		c = mix(c,healed,.66*line);
+		c *= 1.-.124*edge;
+	}
+	if (cartilage > 0. && pinna > .025) {
+		// O volume cobre parte da sombra da concha sem criar
+		// pixels fora da silhueta nem alterar o cabelo.
+		float whorl = sin(119.*(y-eyes)+1.6*sin(174.*ax));
+		vec3 relief = pigment * (.81+.094*whorl) * vec3(1.09,.915,.89);
+		c = mix(c,relief,.56*pinna*cartilage*skin);
+	}
 	// Recuperação da lesão registrada na carreira. Mesmo lado e três
 	// estágios de cicatrização da versão desenhada.
 	if (healing.x > 0.0) {
@@ -541,13 +624,13 @@ void fragment() {
 		}
 		c *= vec3(1.0) - k * vec3(0.19, 0.37, 0.27);
 	}
-	if (y > chin - 0.186) {
+	if (y > chin - 0.209) {
 		vec4 bust = shoulders(vec4(c, alpha), vec2(x, y));
 		c = bust.rgb;
 		alpha = bust.a;
 	}
 	if (braids.w > 0.0 && y > 0.481 && abs(x) > 0.154) {
-		float u = ramp(y, 0.481, 1.0);
+		float u = ramp(y, 0.481, (1.0 - framing.y) / framing.x);
 		float sw = mix(0.239, 0.298, smoothstep(0.13, 1.0, u));
 		float radius = braids.w / 418.0;
 		float d = (abs(x) - sw) / radius;

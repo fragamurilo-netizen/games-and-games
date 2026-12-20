@@ -817,7 +817,7 @@ func _head(r: Rig2D) -> void:
 	var stache := r.has_stache()
 	var length := minf(r.beard_length*0.504,0.244)
 	var beard := r.beard_kind == HairShape.BD_STUBBLE or r.has_beard
-	var n := 112 if studio else (62 if build_shape.active else 40)
+	var n := 112 if studio else (68 if build_shape.active else 40)
 	# Mais amostras no nariz, no lábio e no sulco da órbita.
 	var levels := PackedFloat32Array()
 	var layers := 69 if studio else (34 if build_shape.active else 24)
@@ -825,6 +825,11 @@ func _head(r: Rig2D) -> void:
 		levels.append(lerpf(float(tab[0].x),0.507,float(i)/float(layers-1)))
 	if studio:
 		for y: float in [eyes+0.032,eyes-0.051,eyes-0.063,nose.y+0.033,-mouth_y+0.023,-mouth_y+0.065,0.192,0.233]:
+			levels.append(y)
+	elif build_shape.active:
+		# Arestas de apoio evitam um nariz pontudo e o degrau entre a
+		# pálpebra inferior e a bolsa malar no plano fechado da luta.
+		for y: float in [eyes-.061,nose.y-.021,nose.y+.012,nose.y+.025,nose.y+.049,-mouth_y-.028,-mouth_y+.035]:
 			levels.append(y)
 	for extra in [nose.y-0.044,nose.y-0.027,nose.y-0.013,nose.y+0.004,nose.y+0.022,-mouth_y,eyes,eyes+0.04,eyes-0.035]:
 		levels.append(extra)
@@ -882,7 +887,15 @@ func _head(r: Rig2D) -> void:
 				var bridge_lift := dorsum*(0.027+0.037*bridge+0.015*arch*hump)
 				var lobule := tip*(.025*projection+.007)
 				var nostril := exp(-pow((yn+0.029)/0.0097,2.0)-pow((axis-0.566*nose_w)/0.0145,2.0))
-				v.x += horizon*(crest*(bridge_lift+lobule)+.032*wing-.008*nostril)
+				if studio:
+					v.x += horizon*(crest*(bridge_lift+lobule)+.032*wing-.008*nostril)
+				else:
+					var dome := exp(-pow(axis/(span*1.219),2.0))
+					var round_tip := exp(-pow((yn-.011)/.036,2.))
+					v.x += horizon*(dome*(bridge_lift*.869+lobule*.642+.011*round_tip)+.036*wing-.009*nostril)
+					var masseter := exp(-pow((z-.239)/.081,2.)-pow((y+.238)/.148,2.))
+					v.x += .009*masseter
+					shade += .063*masseter
 				v.x += .009*exp(-pow((y+mouth_y)/.057,2.)-pow(z/.154,2.))
 				shade += 0.247*exp(-pow((yn+0.038)/0.016,2.0)-pow(axis/nose_w,2.0))+0.483*nostril
 				var philtrum := exp(-pow((y+mouth_y-0.059)/0.031,2.0))
@@ -963,7 +976,7 @@ func _ear(c: Vector3, skin: Color, side: float, r: Rig2D) -> void:
 	var cauliflower := clampf(float(r.face.get("cauli",0.0)),0.0,1.0)
 	var prev := -1
 	var axis := Vector3.BACK*side
-	var divisions := 18 if studio else 12
+	var divisions := 18 if studio else 24
 	for row in [[0.69,-0.029,0.16],[1.0,0.017,0.081],[0.919,0.04,0.017],[0.739,0.046,0.08],[0.611,0.036,0.216],[0.419,0.039,0.071],[0.184,0.031,0.351]]:
 		var scale := float(row[0])
 		var k := H*scale*size
@@ -979,10 +992,27 @@ func _ear(c: Vector3, skin: Color, side: float, r: Rig2D) -> void:
 			var hollow := smoothstep(0.05,0.812,width)*(1.0-smoothstep(-0.49,0.05,top))
 			var lobe := 1.0-smoothstep(-0.85,-0.32,top)
 			var lift := 0.014*top*(1.0+flare)+0.033*flare*scale+0.013*hollow
-			_vs[st+j].x += H*(-0.018*top*scale+0.021*bowl-0.017*hollow*scale-0.013*lobe*width)
-			_vs[st+j].y += H*(-0.022*bowl-0.013*hollow*scale)
-			_vs[st+j].z += side*H*(lift*scale+cauliflower*0.014*bowl)
-			_cs[st+j] = tint.lerp(skin,clampf(lobe*0.741+0.2*cauliflower,0.0,1.0))
+			if studio:
+				_vs[st+j].x += H*(-0.018*top*scale+0.021*bowl-0.017*hollow*scale-0.013*lobe*width)
+				_vs[st+j].y += H*(-0.022*bowl-0.013*hollow*scale)
+				_vs[st+j].z += side*H*(lift*scale+cauliflower*0.014*bowl)
+				_cs[st+j] = tint.lerp(skin,clampf(lobe*0.741+0.2*cauliflower,0.0,1.0))
+			else:
+				# Hélix arredondado sobre a anti-hélix. O trago desloca o
+				# canal para a frente. O lóbulo é independente da concha.
+				var tragus := smoothstep(.43,.92,width)*exp(-pow((top+.278)/.318,2.))
+				var concha := exp(-pow((scale-.49)/.229,2.))
+				var roll := exp(-pow((scale-.855)/.166,2.))
+				var fork := exp(-pow((scale-.479)/.176,2.))*smoothstep(-.479,.51,top)
+				var inner := exp(-pow((scale-.611)/.14,2.))
+				var volume := (.011*roll+.012*fork+.015*tragus*concha-.008*inner)*(1.-.73*lobe)
+				var fold := .012*top+.011*scale*flare+.004*cauliflower
+				_vs[st+j].x += H*(-.021*top*scale+.017*bowl-.009*tragus*scale-.003*lobe*width-.011*concha*width*top)
+				_vs[st+j].y += H*(-.026*bowl-.011*tragus*scale-.005*lobe*scale)
+				_vs[st+j].z += side*H*(volume+fold*scale+cauliflower*.016*bowl-.007*width)
+				var shadow := .168*inner+.129*concha*(1.-tragus)-.15*roll-.191*fork
+				var rim := tint.lerp(skin,(.72*lobe+.16*cauliflower)*scale)
+				_cs[st+j] = rim.darkened(maxf(0.,shadow)).lightened(maxf(0.,-shadow)*.47)
 		if prev >= 0:
 			if scale == 1.0:
 				_bridge(prev,st,divisions)

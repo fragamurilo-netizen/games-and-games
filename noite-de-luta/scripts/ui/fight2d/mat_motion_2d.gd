@@ -248,6 +248,10 @@ static func _sample(r: Rig2D, opponent: Rig2D, lens: Vector3, i: int, cue: Dicti
 			var reach := (0.562 if front else 0.458) + 0.055*m.kick
 			var cheek: Vector2 = j.head + Vector2(reach*r.dir,0.151+0.093*m.kick)*u
 			wrist = wrist.lerp(cheek,m.brace)
+		if m.evade_cover > 0.0:
+			var temple := m.evade_front if front else m.evade_rear
+			var slot: Vector2 = j.head + Vector2(temple.x*r.dir,temple.y)*u
+			wrist = wrist.lerp(slot,m.evade_cover)
 		if opponent_is_attacking and m.block > 0.0 and m.defense != "check":
 			# O desvio intercepta o ataque à distância. A guarda alta
 			# protege o queixo e a baixa fecha o cotovelo nas costelas.
@@ -270,6 +274,54 @@ static func _sample(r: Rig2D, opponent: Rig2D, lens: Vector3, i: int, cue: Dicti
 static func contact(rigs: Array, drawings: Array, cue: Dictionary) -> void:
 	if cue.get("type") != "golpe" or cue.pos != "solto":
 		return
+	_resolve(rigs,drawings,cue)
+	# Uma esquiva pode cruzar a projeção em câmera lateral mesmo
+	# passando por outro plano. Não pintar contato nesse caso.
+	if not cue.hit:
+		return
+	var i := int(cue.side)
+	if i not in [0,1] or drawings[i].is_empty() or drawings[1-i].is_empty():
+		return
+	var r: Rig2D = rigs[i]
+	var a: Dictionary = drawings[i]
+	var d: Dictionary = drawings[1-i]
+	var size := float(d.U)
+	var dt := float(cue.p)-float(cue.at)
+	if r.boxing or size<15.0 or dt < -0.218 or dt > 0.193 or cue.zone not in ["head","body"]:
+		return
+	var code := String(cue.code)
+	var side := r.lead() if code.begins_with("L") else r.rear()
+	var point: Vector2
+	var limb: Vector2
+	var broad := false
+	match code.right(1):
+		"a":
+			point = FightStage2D._knuckles(r,a,side+"a")
+			limb = a[side+"a_wr"]
+		"l":
+			point = a[side+"l_toe"]
+			limb = Vector2(a[side+"l_an"]).lerp(a[side+"l_kn"],0.39)
+			broad = true
+		"e":
+			point = a[side+"a_el"]
+			limb = point.lerp(a[side+"a_wr"],0.34)
+		"k":
+			point = a[side+"l_kn"]
+			limb = point.lerp(a[side+"l_an"],0.175)
+			broad = true
+		_:
+			return
+	# A sombra cai sobre a pele já posada. O alcance é o do segmento
+	# projetado, sem força aplicada a nenhum dos dois esqueletos.
+	var target: Vector2 = d.head if cue.zone=="head" else Vector2(d.neck).lerp(d.hip,0.45)
+	var near := Geometry2D.get_closest_point_to_segment(target,point,limb)
+	var cover := 1.0-smoothstep(0.433,1.217,near.distance_to(target)/size)
+	cover *= _pulse(dt,-0.218,-0.012,0.193)
+	if cover > 0.021:
+		d["crossing_2d"] = Vector4(near.x,near.y,cover,1.31 if broad else 1.0)
+
+
+static func _resolve(rigs: Array, drawings: Array, cue: Dictionary) -> void:
 	var part := String(cue.code).right(1)
 	if part not in ["a","l","k"]:
 		return

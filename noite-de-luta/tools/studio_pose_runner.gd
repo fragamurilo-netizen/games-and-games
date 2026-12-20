@@ -3,6 +3,7 @@ extends Node
 ## godot --audio-driver Dummy --resolution 390x844 --script res://tools/design_shots.gd -- --runner=studio_pose_runner --out=/tmp/poses --editor --png
 
 const Pose := preload("res://scripts/ui/components/studio_pose.gd")
+const Cast := preload("res://scripts/generation/portrait_cast.gd")
 var out_dir := "/tmp/poses"
 var failed := 0
 var checked := 0
@@ -79,6 +80,16 @@ func _ready() -> void:
 		get_tree().quit(1 if failed > 0 else 0)
 		return
 	AppSettings.portrait_style = "realista"
+	if "--atlas" in OS.get_cmdline_user_args():
+		for fem in [false, true]:
+			var faces := _cast(fem)
+			var pages := Pose.Studio.sources(fem).size() / 9
+			if faces.size() == pages * 9:
+				for index in range(2, pages):
+					await gallery(fem, false, faces.slice(index * 9, index * 9 + 9), index + 1)
+		print("ATLAS · %d verificações · %d falhas" % [checked, failed])
+		get_tree().quit(1 if failed > 0 else 0)
+		return
 	if "--cohort" in OS.get_cmdline_user_args() or "--braids" in OS.get_cmdline_user_args():
 		await cohort("--braids" in OS.get_cmdline_user_args())
 		print("COORTE · %d verificações · %d falhas" % [checked, failed])
@@ -116,17 +127,49 @@ func settle() -> void:
 	await get_tree().create_timer(0.26).timeout
 
 
-func gallery(fem: bool, divisions := false) -> void:
+## O primeiro sorteio de cada contorno do catálogo. As peças vêm
+## da mesma reserva da carreira, sem trocar olhos, nariz ou cabelo à mão.
+func _cast(fem: bool) -> Array[Fighter]:
+	var w := GameWorld.new()
+	var ids := Pose.Studio.sources(fem)
+	var seen := {}
+	var selected: Array[Fighter] = []
+	for i in 2048:
+		var f := sample(i, fem)
+		f.birth_year = w.year() - 28
+		f.reach_cm = f.height_cm + (i % 16) - 2
+		Cast.assign(w, f)
+		var parts := Pose.Studio.stored_parts(f.look, fem)
+		if parts.x in ids and not seen.has(parts.x):
+			seen[parts.x] = f
+			if seen.size() == ids.size():
+				break
+	for id: int in ids:
+		check(seen.has(id), "Contorno %d disponível" % id)
+		if seen.has(id):
+			var f: Fighter = seen[id]
+			var spec := Pose.generated_spec(null, f)
+			var recipe := Pose.Studio.recipe(spec)
+			check(int(recipe.base.w) == Pose.Studio._page(id), "Página do contorno %d" % id)
+			check(int(recipe.base.w) == ids.find(id) / 9, "Ordem das referências %d" % id)
+			selected.append(f)
+	print("ATLAS %s · %d de %d contornos %s" % ["f" if fem else "m", selected.size(), ids.size(), ids])
+	return selected
+
+
+func gallery(fem: bool, divisions := false, faces: Array[Fighter] = [], page := 0) -> void:
 	var categories: Array[Dictionary] = []
 	var sex := "f" if fem else "m"
 	for division: Dictionary in DataDB.divisions():
 		if division.sex == sex:
 			categories.append(division)
-	var count := categories.size() if divisions else 8
-	var rows := ceili(count * 0.5)
+	var atlas := not faces.is_empty()
+	var count := faces.size() if atlas else (categories.size() if divisions else 8)
+	var columns := 3 if atlas else 2
+	var rows := ceili(float(count) / columns)
 	var dy := 442 if divisions else 400
 	var vp := SubViewport.new()
-	vp.size = Vector2i(2040, rows * dy)
+	vp.size = Vector2i(1020 * columns, rows * dy)
 	vp.disable_3d = true
 	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(vp)
@@ -136,11 +179,11 @@ func gallery(fem: bool, divisions := false) -> void:
 	vp.add_child(bg)
 	var poses := []
 	for row in rows:
-		for column in 2:
-			var index := row * 2 + column
+		for column in columns:
+			var index := row * columns + column
 			if index >= count:
 				continue
-			var f := sample(index, fem)
+			var f := faces[index] if atlas else sample(index, fem)
 			if divisions:
 				var d := categories[index]
 				f.division = d.id
@@ -160,7 +203,7 @@ func gallery(fem: bool, divisions := false) -> void:
 				heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 				vp.add_child(heading)
-			elif index == 7:
+			elif index == 7 and not atlas:
 				f.look.drawn_portrait = 1
 			var before := f.to_dict().duplicate(true)
 			var spec := Portraits.spec_of(null, f)
@@ -190,12 +233,14 @@ func gallery(fem: bool, divisions := false) -> void:
 	await RenderingServer.frame_post_draw
 	var img := vp.get_texture().get_image()
 	for i in count:
-		var origin := Vector2i((i % 2) * 1020, (i / 2 + 1) * dy - 400)
+		var origin := Vector2i((i % columns) * 1020, (i / columns + 1) * dy - 400)
 		var a := img.get_region(Rect2i(origin, Vector2i(340, 400)))
 		var b := img.get_region(Rect2i(origin + Vector2i(340, 0), Vector2i(340, 400)))
 		var c := img.get_region(Rect2i(origin + Vector2i(680, 0), Vector2i(340, 400)))
 		check(a.get_data() != b.get_data() and b.get_data() != c.get_data(), "Três poses distintas")
 	var tag := "divisoes-" + AppSettings.portrait_style if divisions else "poses"
+	if atlas:
+		tag = "atlas%d" % page
 	check(img.save_png(out_dir.path_join("%s-%s.png" % [tag, sex])) == OK, "Galeria")
 	vp.queue_free()
 	await get_tree().process_frame

@@ -14,6 +14,14 @@ uniform sampler2D print_map : hint_default_black, filter_linear_mipmap, repeat_d
 uniform vec4 embroidery : source_color = vec4(1.);
 uniform bool staff = false;
 uniform bool spare = false;
+uniform bool fine_skin = false;
+uniform float eye_dx = .154;
+uniform float arm_axis = .737;
+uniform float skin_phase = 0.;
+uniform vec4 brow_style; // comprimento, arco, inclinação, espessura
+uniform vec3 brow_trim; // distância e falhas em cada lado
+uniform vec4 brow_ink : source_color;
+uniform vec4 expression; // contração, impacto, abertura do maxilar, cansaço
 uniform vec4 size_ref; // escala, altura do crânio, joelho e tornozelo
 uniform vec4 features; // órbita, largura da cabeça, nariz e boca
 uniform vec4 face_marks;
@@ -56,14 +64,25 @@ void vertex() {
 		VERTEX -= NORMAL * pressure_wave * .031 * size_ref.x;
 	}
 	vec3 p = rest - vec3(0., size_ref.y, 0.);
-	if (p.x > .075 && abs(p.y) < .33 && wet.w > .001) {
-		// Volume na pálpebra inferior e na crista da maçã. A normal
-		// da malha guia o deslocamento com o rosto já articulado.
-		float side = p.z * pose.x / features.y;
-		vec2 eye = vec2(side-.17, p.y-features.x);
-		float swelling = .027*spot(eye + vec2(-.015,.066), vec2(.13,.055))
-			+ .013*spot(eye - vec2(.02,.066), vec2(.141,.04));
-		VERTEX += NORMAL * swelling * wet.w * size_ref.x;
+	if (p.y<-.174 && p.y>-.546 && p.x>.04 && expression.x+expression.z>.01) {
+		// Na expiração o queixo baixa e o masseter relaxa. A contração
+		// reaparece com o maxilar travado na preparação do golpe.
+		float z = abs(p.z)/features.y;
+		float chin = spot(vec2(z,p.y+.464),vec2(.156,.088));
+		float jaw = spot(vec2(z-.255,p.y+.265),vec2(.107,.142));
+		VERTEX += NORMAL*size_ref.x*(.012*expression.x*jaw+.014*expression.z*chin);
+	}
+	if (p.x > .075 && abs(p.y)<.369 && (wet.w+face_marks.z+face_marks.w)>.001) {
+		// A bolsa malar projeta-se abaixo do olho. O lábio e a asa
+		// nasal podem inchar sem alterar a abertura da pálpebra.
+		vec2 q = vec2(p.z*pose.x/features.y,p.y);
+		vec2 eye = q-vec2(eye_dx,features.x);
+		eye.y -= 1.21*eye.x*eye.x;
+		float swelling = wet.w*(.038*spot(eye+vec2(-.02,.068),vec2(.129,.048))
+			+.019*spot(eye-vec2(.029,.065),vec2(.127,.043)));
+		swelling += .015*face_marks.z*spot(q-vec2(.024,features.z),vec2(.073,.065))
+			+.014*face_marks.w*spot(q-vec2(.044,features.w),vec2(.104,.059));
+		VERTEX += NORMAL*swelling*size_ref.x*smoothstep(.53,.91,COLOR.a);
 	}
 }
 
@@ -73,16 +92,18 @@ float grain(vec3 p) {
 	return fract((q.x + q.y) * q.z);
 }
 
-float trail(vec2 uv, vec2 line, float width) {
+// Distância assinada ao filete, com diâmetro variável. O líquido
+// estica no percurso e se acumula na extremidade por tensão superficial.
+float trail(vec2 uv,vec2 line,float width) {
 	float d = dot(line,line);
-	if (d < .00002) return 0.;
-	float s = clamp(dot(uv,line)/d, 0., 1.);
+	if (d < .00002) return .2;
+	float s = clamp(dot(uv,line)/d,0.,1.);
 	vec2 p = uv-line*s;
 	vec2 perp = vec2(line.y,-line.x)*inversesqrt(d);
-	float offset = sin(uv.y*42.)*.006 + sin(uv.y*19.-1.41)*.009;
-	p -= perp * offset * s;
-	float r = width * (.83-.37*s + .61*smoothstep(.916,1.,s) + .13*cos(uv.y*67.));
-	return 1.-smoothstep(.4*r,r+.004,length(p));
+	float offset = sin(uv.y*51.)*.0047 + sin(uv.y*22.-1.41)*.007;
+	p -= perp*offset*s*(1.-s)*4.;
+	float r = width*(.79-.48*s+.98*smoothstep(.948,1.,s)+.15*cos(uv.y*91.));
+	return length(p)-r;
 }
 
 // O pulso do uniforme e a coroa do campeão acompanham a coxa e
@@ -179,94 +200,163 @@ void fragment() {
 		// Evitar a luz avermelhada e o brilho da pele nesses tecidos.
 		flesh *= smoothstep(.018,.095,base.r-base.b);
 	}
+	float edge_light = 0.;
+	float tissue_tint = 0.;
+	float fluid_light = 0.;
+	float sweat_zone = 1.;
 	if (scalp > -.54) {
-		vec2 q = vec2(p.z*pose.x/features.y, scalp);
-		// A órbita, o nariz e o lábio têm alturas próprias.
-		vec2 eye = q - vec2(.168, features.x);
+		vec2 q = vec2(p.z*pose.x/features.y,scalp);
+		vec2 eye = q-vec2(eye_dx,features.x);
 		float front = smoothstep(.025,.206,p.x);
-		skin = front * (1. - smoothstep(.26,.397,scalp));
-		float orbit = spot(eye + vec2(0.,.039), vec2(.146,.085)) * (face_marks.x + wet.w*.27);
-		float cheek = spot(eye + vec2(-.053,.131), vec2(.125,.077)) * face_marks.y;
-		float nose = spot(q-vec2(0.,features.z+.05),vec2(.096,.112))*face_marks.z;
-		float lip = spot(q-vec2(.029,features.w),vec2(.14,.079))*face_marks.w;
-		bruise = front * (orbit + cheek + nose + lip);
-		if (dot(sites,vec4(1.)) > 0. && front > 0.) {
+		skin = (.63+.37*front)*(1.-smoothstep(.26,.392,scalp));
+		sweat_zone = .83+.54*spot(vec2(0.,eye.y-.134),vec2(1.,.089));
+		if (pose.w>.001 && front>.0) {
+			// A órbita preserva uma faixa mais clara de pele tensionada.
+			// A equimose concentra-se na meia-lua sob a pálpebra.
+			eye.y += .0035*sin(q.x*64.+scalp*19.);
+			eye.y -= 1.42*eye.x*eye.x;
+			float orbital = spot(eye+vec2(-.013,.049),vec2(.142,.098));
+			float lid = spot(eye+vec2(-.023,.047),vec2(.111,.027));
+			float fold = spot(eye+vec2(-.018,.081),vec2(.122,.019));
+			float brow = spot(eye-vec2(.027,.076),vec2(.122,.041));
+			vec2 malar = q-vec2(eye_dx+.067,features.x-.114);
+			malar.y -= .283*malar.x;
+			float cheek = spot(malar,vec2(.148,.072));
+			float nose = spot(q-vec2(.014,features.z+.028),vec2(.093,.107));
+			float lip = spot(q-vec2(.073,features.w),vec2(.126,.069));
+			bruise = front*((.73*orbital+.64*brow+.4*fold)*face_marks.x
+				+(.33*orbital+.23*lid+.29*fold)*wet.w
+				+cheek*face_marks.y+nose*face_marks.z+lip*face_marks.w);
+			tissue_tint = front*(orbital*.61+fold*.39)*max(face_marks.x,wet.w);
+			edge_light = wet.w*front*(.068*lid-.065*fold+.032*brow);
+		}
+		if (dot(sites,vec4(1.))>0. && front>0.) {
 			for (int i=0; i<4; i++) {
-				if (sites[i] < .001) continue;
-				vec2 anchor = vec2(.213,features.x+.091);
-				if (i==1) anchor = vec2(.242,features.x-.104);
-				if (i==2) anchor = vec2(.04,features.z-.024);
-				if (i==3) anchor = vec2(.089,features.w-.015);
+				if (sites[i]<.001) continue;
+				vec2 anchor = vec2(eye_dx+.062,features.x+.084);
+				if (i==1) anchor = vec2(eye_dx+.081,features.x-.096);
+				if (i==2) anchor = vec2(.039,features.z-.014);
+				if (i==3) anchor = vec2(.077,features.w-.012);
 				vec2 d = q-anchor;
 				float size = smoothstep(0.,.36,sites[i]);
-				float moist = smoothstep(0.,.47,flow[i]);
-				vec2 wound = vec2(d.x,d.y-d.x*.24);
-				float cut = spot(wound,vec2(.026+.041*size,.009+.01*size));
-				bruise += .55*size*spot(wound,vec2(.097,.042));
-				float amount = (.39+.54*size)*pose.w;
-				float width = (.005+.005*moist+.004*size)*pose.w;
+				float moist = smoothstep(0.,.36,flow[i]);
+				float slope = i==0 ? -.21 : .41;
+				vec2 wound = vec2(d.x,d.y-d.x*slope-.0024*sin(143.*d.x));
+				bruise += .51*size*spot(wound,vec2(.089,.033));
+				float crisp = clamp(pixel*.52,.0014,.012);
+				float cut_rad = .003+.0038*size;
+				float incision = length(wound*vec2(.124,1.));
+				float cut = (1.-smoothstep(.31*cut_rad,cut_rad+crisp,incision))*(.58+.42*size);
+				float width = .0022+.0032*moist+.0018*size;
 				vec2 move = vec2(-.32,.47);
-				// Desvia na borda da órbita antes de alcançar a maçã.
-				if (i==0) d.x -= .029*spot(vec2(0.,d.y+.111),vec2(1.,.092));
-				if (i==1) d.x += .027*smoothstep(0.,.225,-d.y);
-				if (i==2) d.x -= .017*smoothstep(0.,.14,-d.y);
-				float blood = cut*amount;
-				if (pose.w > .95) {
-					float channel = trail(d, trace[i].xy*move,width);
-					float wash = trail(d, trace[i].xy*move,width*2.4);
-					blood = max(blood,(channel*.8 + wash*.2)*(.38+.56*moist));
-					base += vec3(.073,.017,.014)*channel*moist*noise;
-					blood = max(blood,.57*trail(d,trace[i].zw*move,width*1.34));
+				// A gravidade vem do quadro de replay. O arco desvia
+				// o líquido para a têmpora, além da borda do olho.
+				if (i==0) {
+					float arc = smoothstep(0.,.068,-d.y);
+					d.x -= arc*(.038+.49*(p.x-.335)-.024*smoothstep(.155,.319,-d.y));
 				}
+				if (i==1) d.x += .027*smoothstep(0.,.225,-d.y);
+				if (i==2) d.x -= .011*smoothstep(0.,.14,-d.y);
+				float channel = trail(d,trace[i].xy*move,width);
+				float dried = trail(d,trace[i].zw*move,width*.86);
+				float stream = 1.-smoothstep(-.001,crisp+.001,channel);
+				float wash = 1.-smoothstep(-.002,.008+crisp,dried);
+				float blood = max(cut,max(stream*(.36+.49*moist),wash*(.29+.17*grain_v)));
 				stain = max(stain,blood*front);
-				fresh = max(fresh,blood*moist*front);
+				fresh = max(fresh,moist*front*max(.53*cut,stream));
+				if (fine_skin) {
+					vec2 tip = d-trace[i].xy*move;
+					float gleam = spot(tip+vec2(.003,-.002),vec2(.002,.0033))*stream;
+					float gleam_edge = 1.-smoothstep(.0,.0021+crisp*.51,abs(channel+.0016));
+					float film = smoothstep(.32,.89,.61+.39*cos(d.y*96.+sin(d.x*138.)));
+					fluid_light += moist*front*close_up*(.47*gleam+.097*gleam_edge*film+.051*stream*grain_v);
+				}
 			}
 		}
-	} else if (UV.y >= .76 && UV.y < .949) {
-		// O peso vai para a perna da frente. Os golpes na coxa e
-		// na panturrilha respeitam seus próprios contadores.
+	} else if (UV.y>=.76 && UV.y<.949) {
 		float side = p.z*pose.y;
-		vec2 axis = vec2(side-.506,p.y);
-		float thigh = spot(axis-vec2(0.,size_ref.z*.688),vec2(.261,.448));
-		float calf = spot(axis-vec2(0.,mix(size_ref.z,size_ref.w,.397)),vec2(.193,.426));
-		bruise = (thigh*body_marks.y+calf*body_marks.z) * smoothstep(-.048,.127,p.x+.179);
-	} else if (UV.y >= .54 && UV.y < .739) {
-		bruise = body_marks.w*.62*spot(vec2(0.,p.y-.36),vec2(1.,.436));
-	} else if (UV.y < .53) {
+		vec2 axis = vec2(side-.506,p.y+.31*(p.x-.049));
+		float thigh = spot(axis-vec2(0.,size_ref.z*.688),vec2(.281,.412));
+		float calf = spot(axis-vec2(0.,mix(size_ref.z,size_ref.w,.397)),vec2(.202,.371));
+		bruise = (thigh*body_marks.y+calf*body_marks.z)*smoothstep(-.048,.127,p.x+.179);
+	} else if (UV.y>=.54 && UV.y<.739) {
+		bruise = body_marks.w*.78*spot(vec2(0.,p.y-.36+.19*p.x),vec2(1.,.398));
+		if (wet.z>.006) {
+			float outer = p.z*pose.x-arm_axis;
+			float press = p.y-.39-.68*p.x+.019*sin(46.*p.x);
+			float smear = spot(vec2(p.x-.059,press),vec2(.113,.053));
+			smear += .62*spot(vec2(p.x,press+.102),vec2(.076,.024));
+			float broken = .46+.56*grain_v+.166*cos(203.*press);
+			stain = smoothstep(.138,.97,smear*broken)*smoothstep(.008,.24,wet.z)
+				*smoothstep(-.08,.113,outer)*.67;
+		}
+	} else if (UV.y<.53) {
 		float x = p.z*pose.x;
-		bruise = body_marks.x * spot(vec2(x-.38,p.y-1.12+.34*x),vec2(.43,.37)) * smoothstep(-.21,.19,p.x);
-		if (wet.z > .01) {
-			float transfer = spot(vec2(x+.29,p.y-1.67-.42*x),vec2(.284,.135));
-			stain = smoothstep(.13,.62,wet.z*transfer*(.5+grain_v))*smoothstep(.06,.31,p.x);
+		bruise = body_marks.x*spot(vec2(x-.38,p.y-1.12+.34*x),vec2(.43,.31))*smoothstep(-.21,.19,p.x);
+		sweat_zone += .26*smoothstep(1.19,1.71,p.y);
+		if (wet.z>.006) {
+			float drag = p.y-1.71-.37*x+.013*sin(x*33.);
+			float smear = spot(vec2(x+.29,drag),vec2(.293,.086));
+			smear += .6*spot(vec2(x+.27,drag+.124),vec2(.184,.039));
+			smear += .81*spot(vec2(x-.39,p.y-1.84+.49*x),vec2(.17,.085));
+			float broken = (.68+.53*grain_v+.21*sin(181.*drag));
+			stain = smoothstep(.19,.84,smear*broken)*smoothstep(.048,.269,p.x)*smoothstep(.006,.211,wet.z)*.79;
+			fresh = .53*stain;
 		}
 	} else {
 		skin = 0.;
 	}
 	skin *= flesh;
-	float pressure = clamp(bruise*noise*.917,0.,1.)*flesh;
-	// A vermelhidão inicial varia com o tom da pele e a congestão
-	// evolui do centro para fora. A luz continua reagindo à pele.
-	vec3 flush = base * vec3(1.017,.526,.465) + vec3(.036,.004,.008);
-	vec3 plum = base * vec3(.488,.249,.391) + vec3(.046,.011,.049);
-	base = mix(base, mix(flush,plum,smoothstep(.21,.947,pressure)),(.82*smoothstep(0.,.95,pressure)));
-	base = mix(base,mix(vec3(.211,.022,.033),vec3(.428,.032,.051),fresh),clamp(stain*noise*1.25,0.,1.));
-	// Reflexo úmido em pequenas ilhas sobre o filme de suor.
-	float humidity = wet.x*skin*(.56+.44*smoothstep(-1.3,1.63,p.y));
+	stain *= flesh;
+	fresh *= flesh;
+	// O modo reduzido controla a opacidade final da equimose. Usá-lo
+	// dentro da curva de cor faria marcas sumirem em peles mais escuras.
+	float region = 1./max(.3,pose.w);
+	float pressure = clamp(bruise*region*(.827+1.56*(noise-.95)),0.,1.)*flesh;
+	vec3 flush = base*vec3(1.,.428,.391)+vec3(.037,.005,.012);
+	vec3 plum = base*vec3(.353,.179,.315)+vec3(.046,.006,.042);
+	base = mix(base,mix(flush,plum,smoothstep(.21,.875,pressure+.26*tissue_tint*region)),.88*pose.w*smoothstep(0.,.792,pressure));
+	// Cada gota tem fase e tamanho próprios. A película continua
+	// visível a distância, quando a gota ocupa menos de um pixel.
+	float humidity = clamp(wet.x*skin*(.56+.44*smoothstep(-1.3,1.63,p.y))*sweat_zone,0.,1.)*(1.-stain);
 	float drop = 0.;
-	float pore = grain_v-.5;
 	if (!studio && !spare && skin>.0) {
-		// O suor se acumula no supercílio e nos ombros. A película
-		// continua visível quando a gota cai abaixo de um pixel.
-		vec3 film = p*vec3(24.,20.,24.) + vec3(0.,sin(6.283*wet.y)*.32,0.);
-		float speck = grain(floor(film));
-		vec3 bead = fract(film)-.5;
-		float blur = smoothstep(.014,.042,pixel);
-		float patch_wet = (.8+.36*speck+.123*noise);
-		humidity *= mix(patch_wet,1.,blur);
-		drop = smoothstep(.63,.91,speck)*(1.-smoothstep(.011,.156,dot(bead,bead)))*humidity*(1.-blur);
-		// Poros e variação de cor fina saem ao afastar a câmera.
 		float freckle = grain(floor(p*58.));
-		base *= 1. + skin*((pore*.078+.066*(freckle-.5))*close_up+.184*(noise-.98));
+		base *= 1.+skin*(((grain_v-.5)*.078+.066*(freckle-.5))*close_up+.184*(noise-.98));
+		if (humidity>.063 && close_up>.0) {
+			vec2 uv = vec2(p.z-.738*p.x,p.y)*vec2(16.9,11.34);
+			uv.x += .27*sin(27.*p.y+5.*p.z);
+			vec2 cell = floor(uv);
+			float seed = grain(vec3(cell,72.+skin_phase));
+			float clock = fract(wet.y+grain(vec3(cell,23.31+skin_phase)));
+			float state = smoothstep(.0,.17,clock)*(1.-smoothstep(.81,1.,clock));
+			vec2 center = vec2(.179+.635*grain(vec3(cell,17.)),.71-.459*clock*clock);
+			vec2 bead = (fract(uv)-center)*vec2(.67,.86);
+			float radius = .034+.046*seed;
+			float aa_bead = clamp(pixel*5.6,.008,.093);
+			float lens = 1.-smoothstep(.29*radius,radius+aa_bead,length(bead));
+			float shine = 1.-smoothstep(0.,radius*.56+aa_bead,length(bead+vec2(.013,-.021)));
+			float density = smoothstep(.93-.69*humidity,.911+.089*humidity,seed)*state*close_up;
+			drop = density*humidity*(.46*shine-.092*lens);
+			if (fine_skin) {
+				float run = 1.-smoothstep(.0,.014+aa_bead,abs(bead.x));
+				run *= smoothstep(.019,.067,bead.y)*(1.-smoothstep(.061,.069+.275*clock,bead.y));
+				drop += .082*run*density*humidity;
+				if (scalp>-.29 && p.x>.056 && humidity>.21) {
+					// Filetes junto à têmpora, com menisco em contraluz.
+					float lane = p.z*pose.x/features.y-.27-.58*(p.x-.29);
+					float side = step(.067,lane);
+					float t = fract(wet.y+skin_phase+side*.47);
+					float rise = (.307-.127*side)-.357*t*t;
+					vec2 drip = vec2(lane-.158*side+.007*cos(scalp*33.),scalp-rise);
+					float amount = smoothstep(.01,.18,t)*(1.-smoothstep(.815,1.,t));
+					float lens_rim = spot(drip,vec2(.0056,.0102));
+					float light = spot(drip-vec2(.001,.004),vec2(.0036,.0045));
+					float ridge = spot(vec2(drip.x,drip.y-.046),vec2(.0024,.049));
+					drop += (light*.57-lens_rim*.134+.127*ridge)*amount*close_up*humidity;
+				}
+			}
+		}
 	}
 	base = mix(base,vec3(1.,.882,.8),.084*max(0.,pressure_wave)*skin);
 	// Lesões e tatuagens entram antes da separação em planos, para
@@ -390,10 +480,69 @@ void fragment() {
 			float arch = spot(eye-vec2(.092,-.205),vec2(.107,.092));
 			vec3 planes = vec3(.073,.039,.025)*cheek + vec3(.079,.059,.04)*brow;
 			paint += (planes - paint*(.19*socket+.127*arch))*cheek_plane;
+			if (!staff && close_up>.0 && cheek_plane>.0) {
+				vec2 q = vec2(abs(p.z)/features.y,scalp);
+				float jaw = q.y-features.w;
+				float nose = q.y-features.z;
+				float channel = spot(vec2(q.x-.019,jaw-.054),vec2(.011,.029));
+				float ala = spot(vec2(q.x-.066,nose+.006),vec2(.035,.031));
+				float chin = spot(vec2(q.x,jaw+.093),vec2(.096,.061));
+				float under = spot(vec2(q.x,jaw+.048+.027*expression.z),vec2(.098,.016));
+				float nostril = spot(vec2(q.x-.053,nose+.032),vec2(.041,.016));
+				float zygoma = spot(eye-vec2(.109,-.069),vec2(.096,.032));
+				float cheekbone = spot(eye-vec2(.089,-.177),vec2(.122,.059));
+				float tension = .73*expression.x+.46*expression.y+.19*expression.w;
+				float nasal_fold = .088-.49*(nose+.019);
+				float smile = spot(vec2(q.x-nasal_fold,jaw-.037),vec2(.019,.078));
+				float fold = spot(vec2(q.x-.03-.128*eye.y,eye.y-.079),vec2(.013,.05));
+				float shade = .184*under+.317*nostril+.127*cheekbone+.043*socket;
+				shade += (.081+.135*tension)*smile+.136*tension*fold;
+				vec3 accents = vec3(.069,.058,.051)*(.86*ala+.58*channel+.72*chin+.81*zygoma);
+				paint += (accents-shade*paint)*close_up*cheek_plane;
+			}
 		}
 	}
-	paint += vec3(.474,.511,.579)*drop*max(0.,dot(NORMAL,vec3(-.285,.64,.65)));
-	paint += vec3(.09,.027,.012)*fresh;
+	// O arco segue a superfície. A raiz desce e se aproxima do nariz
+	// sob esforço. No impacto a cauda preserva a altura e o lado
+	// atingido responde ao inchaço. Mesmo traço em ambos os perfis.
+	if (!studio && p.x>.14 && abs(scalp-features.x-.056)<.081 && flesh>.0) {
+		float tense = min(1.,expression.x+.56*expression.y);
+		float swell = p.z*pose.x>.0 ? wet.w : .0;
+		float half_span = max(.01,brow_style.x);
+		float u = (abs(p.z)/features.y-eye_dx-.016+.008*tense)/half_span;
+		float rise = brow_style.y*(1.-.63*u*u-.301*abs(u-.348));
+		float height = .046+brow_trim.x+rise+.009*swell-.012*tense;
+		height += (brow_style.z+.014*tense)*u-.018*smoothstep(.341,1.,u);
+		float d = scalp-features.x-height;
+		float span = brow_style.w*(1.-.271*u)*(1.-.966*pow(abs(u),4.));
+		float fiber = sin(131.*u-263.*d+skin_phase)*cos(58.*u+67.*d);
+		span *= 1.+.072*fiber*close_up;
+		float aa_hair = clamp(.53*pixel,.0018,.018);
+		float cut = p.z>.0 ? brow_trim.y : brow_trim.z;
+		float split = cut*(1.-smoothstep(.031,.077+aa_hair*5.,abs(u-.5-2.71*d)));
+		float opacity = 1.-smoothstep(-aa_hair,aa_hair,abs(d)-span);
+		opacity *= smoothstep(.146,.229,p.x)*(1.-split)*(1.-smoothstep(.85,1.05,abs(u)));
+		vec3 dye = brow_ink.rgb*.81+vec3(.021,.018,.015);
+		dye += .071*max(.0,fiber)*close_up+.057*smoothstep(.001,.02,d);
+		paint = mix(paint,dye,.986*opacity);
+	}
+	if (!studio && !staff) {
+		paint += vec3(1.,.81,.83)*edge_light*flesh;
+		float glint = max(0.,dot(NORMAL,vec3(-.309,.423,.85)));
+		float flash = glint*glint;
+		flash *= flash;
+		float shine = max(0.,dot(NORMAL,vec3(.442,.321,.836)));
+		float glaze = shine*shine;
+		glaze *= glaze;
+		glaze *= glaze;
+		float sheen = humidity*(.041*flash+.109*flash*flash*flash+.084*glaze*glaze*face);
+		paint *= 1.-humidity*.048;
+		paint += vec3(.817,.897,1.)*(sheen+drop*(.59+.67*glint));
+		vec3 fluid = mix(vec3(.185,.017,.033),vec3(.471,.016,.033),fresh);
+		fluid *= .78+.19*glint+.09*grain_v;
+		paint = mix(paint,fluid,clamp(stain*1.09,0.,1.));
+		paint += fluid_light*flesh*vec3(1.,.71,.67);
+	}
 	if (staff) {
 		// Rebote levemente quente, como no traço da câmera lateral.
 		// O uniforme continua escuro. A pele mantém o pigmento da ficha.

@@ -2937,6 +2937,8 @@ func _tick_fx(delta: float) -> void:
 			mark["age"] = float(mark.get("age", 0.0)) + delta
 	for r: Rig2D in rigs:
 		r.bleed = maxf(0.0, r.bleed - delta * (0.13 if _between else 0.006))
+		if not r.pressure_2d.is_empty():
+			r.age_pressure(delta * (3.0 if _between else 1.0))
 		if AppSettings.injuries == 0:
 			r.advance_tracks(delta, _between)
 	if AppSettings.injuries == 0 and not _between and not _ended:
@@ -3171,7 +3173,7 @@ func _frame(dt: float) -> Dictionary:
 			float(r.hold["nl"]), float(r.hold["fl"]), float(r.foot_pitch.nl), float(r.foot_pitch.fl), float(r.feet_tap.nl), float(r.feet_tap.fl),
 			float(r.feet_depth.nl), float(r.feet_depth.fl), float(r.swing.nl), float(r.swing.fl), float(int(r.plant))])
 	for r: Rig2D in rigs:
-		fr["damage"].append([r.cut, r.bleed, r.wound, r.bruise, r.body_dmg, r.leg_dmg, r.glove_blood, r.ko, r.sheen, r.blink, r.smear, r.wince, r.effort, r.smirk, r.talk, r.gasp, r.sites, r.calf_dmg, r.swelling, r.thigh_dmg, r.flows, r.residual, r.guard_load, r.tracks.duplicate(), r.sweat_phase, r.traces.duplicate(), r.face_marks, r.winded, r.sting])
+		fr["damage"].append([r.cut, r.bleed, r.wound, r.bruise, r.body_dmg, r.leg_dmg, r.glove_blood, r.ko, r.sheen, r.blink, r.smear, r.wince, r.effort, r.smirk, r.talk, r.gasp, r.sites, r.calf_dmg, r.swelling, r.thigh_dmg, r.flows, r.residual, r.guard_load, r.tracks.duplicate(), r.sweat_phase, r.traces.duplicate(), r.face_marks, r.winded, r.sting, r.pressure_2d.duplicate()])
 	return fr
 
 
@@ -3243,6 +3245,7 @@ func _restore_damage(frame: Dictionary) -> void:
 		r.face_marks = state[26] if state.size() > 26 else Vector4(-1, -1, -1, -1)
 		r.winded = float(state[27]) if state.size() > 27 else 0.0
 		r.sting = float(state[28]) if state.size() > 28 else 0.0
+		r.pressure_2d = state[29].duplicate() if state.size() > 29 else PackedVector4Array()
 		if state.size() > 25:
 			r.traces = state[25].duplicate()
 		else:
@@ -3831,7 +3834,10 @@ func _track_space(dt: float) -> float:
 	_angle_advantage = lerpf(_angle_advantage, edge, 1.0 - exp(-5.0 * dt))
 	var outside: Rig2D = rigs[evader]
 	var mobility := clampf((1.0 - 0.32 * float(_strain[evader]) - 0.28 * outside.leg_dmg) / outside.inertia, 0.46, 1.13)
-	var arc := _damped(_arc_depth - travel, _arc_speed, 4.8 * mobility, 0.94, dt)
+	# Frear o arco ao pisar perto da grade. O tronco precisa passar
+	# por cima do pé plantado antes de inverter a direção lateral.
+	var arc_speed := (4.8 - 0.52*wall) * mobility
+	var arc := _damped(_arc_depth - travel, _arc_speed, arc_speed, 0.94, dt)
 	_arc_depth = clampf(travel + arc.x, -1.0, 1.0)
 	_arc_speed = arc.y
 	var edge_limit := 1.0 - smoothstep(0.45, 0.85, absf(float(st.get("space", 0.0))))
@@ -10335,6 +10341,7 @@ func _impact() -> void:
 	var transferred := lerpf(dmg * impulse, clampf(float(b.get("impulse", dmg * impulse)), 0.0, 1.6), 0.39)
 	var glanced := String(b.get("impact_kind", "")) == "glance"
 	if tip_contact:
+		rd.register_pressure(surface, local, transferred * (0.47 if glanced else 1.0))
 		_fx.append({"t": 0.0, "kind": "hit", "x": fx, "y": fy, "pw": transferred, "z": surface,
 			"v": away, "seed": hit_seed, "side": d, "local": local, "slope": motion.y})
 		_emit_sweat(d, contact, z, transferred, motion.y, wet, water_seed, false)
@@ -13540,9 +13547,19 @@ func _blood_in_air(f: Dictionary, age: float, pw: float) -> void:
 		var tail := _liquid_pos(f, prev.x, origin_y - prev.y, zo)
 		var axis := q - tail
 		var tint := Color(0.58, 0.017, 0.035, 0.94).lerp(Color(0.36, 0.011, 0.021, 0.81), clampf(0.31 * (z - depth), 0.0, 1.0))
-		if axis.length_squared() > 0.11:
+		if axis.length_squared() > 0.11 and not AppSettings.reduce_motion:
 			var stretch := axis.limit_length(5.0 * radius)
 			_ci.draw_line(q - stretch, q, Color(0.28, 0.013, 0.023, 0.53 + 0.21 * mass), radius * 1.34, true)
+			# A fração menor se desprende da gota ao vencer a tensão
+			# superficial. Perde velocidade primeiro, diluída no suor.
+			# Mantém os mesmos impactos na lona nos dois renderizadores.
+			if not drip and pw > 0.107 and t < 0.196 and _quality_level >= FightQuality.BALANCED:
+				var fine_v := v.rotated((_hash01(sd,i+351)-0.5)*0.28)*0.91
+				var fine := _flight(fine_v,t,drag*2.41)
+				if fine.y < origin_y:
+					var sat := _liquid_pos(f,fine.x,origin_y-fine.y,_spray_depth(f,i,fine.x))
+					var opacity := smoothstep(0.009,0.033,t)*(1.0-smoothstep(0.057,0.196,t))
+					_ci.draw_circle(sat,maxf(0.416/_vzd, radius*0.586),Color(0.579,0.061,0.043,0.67*opacity),true,-1.0,true)
 		_ci.draw_circle(q, radius, tint)
 		if radius * _vzd > 0.96:
 			var reflection := 0.54 + 0.24 * sin(39.0 * t + float(sd + i))
@@ -13693,6 +13710,8 @@ func _draw_sweat_pass(behind: bool) -> void:
 		var floor_spray := bool(f.get("mat", false))
 		var angle := float(f.get("angle", 0.0))
 		var count := clampi(roundi(1.0 + wet * minf(1.0, float(f.pw)) * 53.0), 2, 52)
+		if _quality_level == FightQuality.PERFORMANCE:
+			count = mini(count,24)
 		for i in count:
 			if (i % 3 == 1) != behind:
 				continue

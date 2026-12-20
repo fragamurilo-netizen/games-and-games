@@ -6,7 +6,7 @@ extends Node
 ## em disco. As telas mostram a imagem com o `Portrait` (um quadrilátero).
 ##
 ## Primeiro busca na memória e no disco. Para os fictícios, uma thread
-## monta os parâmetros de Studio e carrega as duas pranchas necessárias.
+## monta os parâmetros de Studio e carrega as pranchas necessárias.
 ## Para um desenho sob medida, monta os triângulos de PortraitView.
 ## Um SubViewport renderiza o resultado uma vez e o envia ao cache.
 ##
@@ -15,7 +15,7 @@ extends Node
 ## resolução) ou o desenho da versão anterior, e trocava pelo certo quando ficava pronto.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 85
+const VERSION := 88
 const Studio := preload("res://scripts/generation/studio_portrait.gd")
 ## No Android os arquivos ficam na pasta de cache do sistema, fora do `user://`: o backup do
 ## Android leva o `user://` inteiro e desiste se passar de 25 MB (e os retratos passam). O sistema
@@ -54,6 +54,7 @@ class Job:
 	var layers: Array = []
 	var studio: Dictionary = {}
 	var pages: Array = []
+	var holds_atlas := false
 	var image: Image
 	var save := false
 	var path := ""
@@ -66,7 +67,14 @@ class Job:
 
 # Mantém só as pranchas efetivamente usadas. Dividem com os retratos o
 # mesmo teto de texturas, inclusive no Android.
-var _pages: Dictionary = {}
+var _pages: Dictionary = {} # Caminho -> textura, em ordem de uso.
+var _torso: Texture2D
+# Os trabalhos de disco e de desenho seguem paralelos. Reservar o lote
+# de uma única pessoa até o fim da renderização evita que a fila de
+# espera retenha todas as pranchas do catálogo ao abrir uma lista.
+var _page_slot := Semaphore.new()
+const ATLAS_GRACE_MS := 1500
+var _page_deadline := 0
 var _mem: Dictionary = {} # chave -> [textura, bytes]
 var _order: Array = [] # chaves, da menos para a mais recente
 var _bytes := 0
@@ -100,6 +108,7 @@ func _ready() -> void:
 	# As tabelas preguiçosas do gerador nascem aqui, antes de qualquer thread precisar delas.
 	FaceGen.features(1, 1, 25, {})
 	_disk_ok = _cache_ready()
+	_page_slot.post()
 	# Celular de 8 núcleos: 3 montando ao mesmo tempo (eram 4, e os núcleos rápidos ficavam todos
 	# ocupados: a tela engasgava enquanto as listas montavam os retratos).
 	var n := clampi(int(OS.get_processor_count() * 0.5), 1, 3)
@@ -118,6 +127,7 @@ func _exit_tree() -> void:
 	_exit = true
 	for t: Thread in _threads:
 		_sem.post()
+		_page_slot.post()
 	for t: Thread in _threads:
 		t.wait_to_finish()
 	_threads.clear()
@@ -125,7 +135,11 @@ func _exit_tree() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_OS_MEMORY_WARNING:
+		_lock.lock()
 		_pages.clear()
+		_torso = null
+		_lock.unlock()
+		_page_deadline = 0
 		_trim_mem(budget / 4)
 
 
@@ -211,11 +225,11 @@ static func key_v(spec: Dictionary, bucket: int, ver: int) -> int:
 	if ver >= 58 and spec.has("recovery"):
 		base = hash([base, spec.recovery])
 	# A mesma chave serve ao disco e à fila de renderização. Guardar os
-	# 24 bits do molde acima do hash evita trocar duas pessoas de molde
+	# bits do molde acima do hash evita trocar duas pessoas de molde
 	# distinto mesmo se os resumos de 32 bits coincidirem.
 	if ver >= 85:
 		var cast := int(spec.get("look",{}).get("studio_cast",0))
-		base |= (cast & 0xffffff) << 32
+		base |= (cast & (0x1fffffff if ver >= 87 else 0xffffff)) << 32
 	return base
 
 
@@ -357,14 +371,52 @@ func _worker() -> void:
 					wait += 1
 				if job.spec.get("procedural", false):
 					job.studio = Studio.recipe(job.spec)
-					job.pages = Studio.load_pages(bool(job.spec.look.get("fem", 0)))
+					_page_slot.wait()
+					if _exit:
+						return
+					job.holds_atlas = true
+					job.pages = Studio.load_pages(bool(job.spec.look.get("fem", 0)), job.studio, _reserve_pages)
 					if job.pages.has(null):
 						job.studio.clear()
+						_release_pages(job)
 				if job.studio.is_empty():
 					job.layers = _build(job)
 		_lock.lock()
 		_done.append(job)
 		_lock.unlock()
+
+
+## A reserva acontece antes de abrir as imagens. A chave inserida por
+## último fica no fim do Dictionary, inclusive se a prancha já existia.
+## O pacote móvel comporta seis fotos e as clavículas (~44 MiB).
+func _reserve_pages(paths: Array) -> void:
+	_lock.lock()
+	for path: String in paths:
+		var retained: Texture2D = _pages.get(path)
+		_pages.erase(path)
+		_pages[path] = retained
+	_limit_pages(6 if budget < BUDGET else 10)
+	_lock.unlock()
+	_trim_for_studio.call_deferred()
+
+
+func _limit_pages(limit: int) -> void:
+	while _pages.size() > limit:
+		_pages.erase(_pages.keys()[0])
+
+
+func _trim_for_studio() -> void:
+	_lock.lock()
+	var reserved := Studio.texture_bytes(_pages.size())
+	_lock.unlock()
+	_trim_mem(budget - reserved)
+
+
+func _release_pages(job: Job) -> void:
+	if job.holds_atlas:
+		job.pages = []
+		job.holds_atlas = false
+		_page_slot.post()
 
 
 ## Monta o retrato num PortraitView solto (fora da árvore, nesta thread) e assa os comandos em
@@ -496,8 +548,13 @@ func _trim_disk() -> void:
 
 func _process(delta: float) -> void:
 	if _jobs.is_empty() and _rendering == 0:
-		set_process(false)
 		_slow = false
+		if _page_deadline > 0:
+			if Time.get_ticks_msec() < _page_deadline:
+				return
+			_limit_pages(3)
+			_page_deadline = 0
+		set_process(false)
 		return
 	_slow = delta > SLOW_FRAME
 	var t0 := Time.get_ticks_usec()
@@ -566,7 +623,12 @@ func _render(job: Job) -> void:
 	vp.gui_disable_input = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	if not job.studio.is_empty():
-		_pages[bool(job.spec.look.get("fem", 0))] = job.pages
+		_torso = job.pages[2]
+		for tex: Texture2D in job.pages:
+			if tex != _torso:
+				_pages[tex.resource_path] = tex
+		if budget < BUDGET and _pages.size() > 3:
+			_page_deadline = Time.get_ticks_msec() + ATLAS_GRACE_MS
 		vp.add_child(Studio.draw_at(px, job.studio, job.pages))
 	else:
 		var r := Replayer.new()
@@ -585,6 +647,7 @@ func _render(job: Job) -> void:
 		vp.queue_free()
 	_rendering -= 1
 	job.layers = []
+	_release_pages(job)
 	if img == null or img.is_empty():
 		_drop(job)
 		return
@@ -648,7 +711,7 @@ func _finish(job: Job, img: Image, fresh: bool) -> void:
 		_queue.append(s)
 		_lock.unlock()
 		_sem.post()
-	_trim_mem(budget - Studio.texture_bytes(_pages.size()))
+	_trim_for_studio()
 
 
 func _trim_mem(limit: int) -> void:
