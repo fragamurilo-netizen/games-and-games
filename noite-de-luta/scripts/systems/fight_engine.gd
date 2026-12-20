@@ -2598,20 +2598,22 @@ func _record_quality(att: int, quality: float) -> void:
 		s[att]["total"][key] += 1
 
 
+## Usar aritmética tipada desde o primeiro contato, inclusive quando
+## vários motores entram nesta rotina em paralelo pela primeira vez.
 func _recover_contact(st: Dictionary, dt: float) -> void:
-	st.flurry *= exp(-dt / 11.0)
-	st.winded *= exp(-dt / 9.0)
-	st.sting *= exp(-dt / 15.0)
-	st.shock *= exp(-dt * 0.135)
-	st.guard_load *= exp(-dt * 0.063)
+	st.flurry = float(st.flurry) * exp(-dt / 11.0)
+	st.winded = float(st.winded) * exp(-dt / 9.0)
+	st.sting = float(st.sting) * exp(-dt / 15.0)
+	st.shock = float(st.shock) * exp(-dt * 0.135)
+	st.guard_load = float(st.guard_load) * exp(-dt * 0.063)
 	if float(st.edema) > 0.0:
 		var spread := float(st.edema) * (1.0 - exp(-dt / 26.0))
-		st.swell += spread
-		st.edema -= spread
+		st.swell = float(st.swell) + spread
+		st.edema = float(st.edema) - spread
 	if float(st.bleed) <= 0.0:
 		return
 	st.bleed = FightDamage.dry(st.sites, st.flows, dt)
-	if st.bleed > 0.0:
+	if float(st.bleed) > 0.0:
 		st.source = st.flows.find(st.flows.max())
 
 
