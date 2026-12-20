@@ -184,7 +184,8 @@ func set_mode(next: int) -> bool:
 	var from_management := is_management()
 	# transição: a câmera sai de onde está e desliza até o novo enquadramento
 	_blend_from = cam.global_transform
-	_blend_t = 0.0
+	# Ao voltar da primeira pessoa, a lente começa dentro da cabeça.
+	_blend_t = 1.0 if mode == Mode.PRIMEIRA else 0.0
 	_release_mouse()
 	_reset_mouse_gestures()
 	if from_management:
@@ -651,11 +652,11 @@ func snap() -> void:
 
 
 func _mark_geometry(node: Node) -> void:
+	# A câmera desenha qualquer camada em comum. O corpo nasce na camada
+	# dos personagens, que precisa continuar visível para os colegas.
+	if node is VisualInstance3D:
+		(node as VisualInstance3D).layers = 1 << (PLAYER_LAYER - 1)
 	for child: Node in node.get_children():
-		if child is VisualInstance3D:
-			var visual := child as VisualInstance3D
-			visual.set_layer_mask_value(1, false)
-			visual.set_layer_mask_value(PLAYER_LAYER, true)
 		_mark_geometry(child)
 
 
@@ -758,27 +759,41 @@ func step_player_navigation(sim: OfficeSim, dt: float, clock_running: bool) -> v
 	if is_management() or is_show() or _world_blocked or _text_editing() or not clock_running:
 		return
 	var keys := _key_vector()
-	if keys == Vector2.ZERO:
-		_step_left = 0.0
-		return
-	_step_left -= dt
-	if _step_left > 0.0:
-		return
-	_step_left = STEP_PERIOD
 	var b: Dictionary = sim.boss
 	if not (b["task"] as Dictionary).is_empty():
+		_step_goal = Vector3.INF
 		return # não interrompe conversa/ação ou ida à mesa pendentes
-	var to := _walking_target(b["pos"], keys.normalized())
-	if to.is_finite() and (not bool(b["moving"]) or to.distance_to(_step_goal) > 0.21):
+	# Só interrompe a passada originada pelo teclado. Um clique no chão
+	# continua até o destino, inclusive no modo gerencial.
+	var path: PackedVector3Array = b.path
+	var manual := _step_goal.is_finite() and not path.is_empty() and path[-1].is_equal_approx(_step_goal)
+	if keys == Vector2.ZERO:
+		_step_left = 0.0
+		if manual and b.moving:
+			b.moving = false
+			b.pose = "em_pe"
+		_step_goal = Vector3.INF
+		return
+	var running := Input.is_key_pressed(KEY_SHIFT)
+	if manual and b.moving:
+		b.pose = "correr" if running else "andar"
+	_step_left -= dt
+	if _step_left > 0.0 and b.moving and manual:
+		return
+	_step_left = STEP_PERIOD * (0.5 if running else 1.0)
+	var to := _walking_target(b.pos, keys.normalized())
+	if to.is_finite() and (not b.moving or to.distance_to(_step_goal) > 0.21):
 		_step_goal = to
-		sim.boss_walk_to(to)
+		sim.boss_walk_to(to, running)
+
 
 
 func _walking_target(from: Vector3, keys: Vector2) -> Vector3:
 	var look := Basis(Vector3.UP, _look_yaw)
 	var direction := look.x * keys.x - look.z * keys.y
 	var result := Vector3.INF
-	var got_free := false
+	var origin_cell := _layout.to_cell(from)
+	var got_free := _layout.nav.is_in_boundsv(origin_cell) and not _layout.nav.is_point_solid(origin_cell)
 	for i in range(1, 9):
 		var p := from + direction * STEP_DISTANCE * float(i) / 8.0
 		if p.x < 0.09 or p.x >= float(_layout.W) - 0.09 or p.z < 0.09 or p.z >= float(_layout.D) - 0.09:
@@ -817,7 +832,7 @@ func _build_controls() -> void:
 	_port.add_theme_stylebox_override("panel", UI.housing(7, 6))
 	var row := HBoxContainer.new()
 	_port.add_child(row)
-	var tips := ["Roda aproxima no cursor. Botão do meio arrasta, direito gira. F segue a pessoa, Home mostra o andar. V alterna.", "WASD anda e o botão direito gira", "WASD anda e Tab libera o cursor", "C ou Esc para voltar", "Segue a pessoa da ficha. O ou Esc para voltar"]
+	var tips := ["Roda aproxima no cursor. Botão do meio arrasta, direito gira. F segue a pessoa, Shift + clique no chão corre. V alterna.", "WASD anda, Shift corre e o botão direito gira", "WASD anda, Shift corre e Tab libera o cursor", "C ou Esc para voltar", "Segue a pessoa da ficha. O ou Esc para voltar"]
 	for i in LABELS.size():
 		var button := Button.new()
 		button.name = "Modo%d" % i

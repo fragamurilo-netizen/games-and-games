@@ -1,40 +1,99 @@
 {
-  "call": "Você tem um minuto? Pode passar na minha sala?",
+  "call": "Pode passar um minuto na minha sala?",
   "wary": "Podemos conversar aqui mesmo? Prefiro ficar perto do pessoal.",
   "busy": "Posso ir mais tarde? Preciso resolver uma coisa primeiro.",
-  "ack": ["Estou indo. Vou levar meu caderno.", "Vou só salvar isso aqui e já vou.", "Se for sobre a caneca, tenho testemunhas.", "Claro. Quer que eu leve alguma coisa?"],
-  "greeting": ["Você me chamou. Aconteceu alguma coisa?", "Tenho uns minutos. O que manda?", "Vim. Preciso anotar ou posso guardar a caneta?"],
+  "ack": ["Já tô indo.", "Vou só salvar isso aqui e já vou.", "Se for sobre a caneca, tenho testemunhas.", "Claro. Quer que eu leve alguma coisa?"],
+  "greeting": ["Tudo certo? O que foi?", "Pois então. O que manda?", "Da última vez que ouvi ‘um minuto’ perdi a hora do ônibus. Manda."],
+  "voices": {
+    "independence": {
+      "ack":"Tô indo. Deixa eu só marcar onde parei.",
+      "greeting":"Fala. Tô com a solução de uma coisa na cabeça e, se eu demorar, ela foge.",
+      "approve":"Então deixa comigo. Te chamo quando tiver alguma coisa pra mostrar.",
+      "pressure":"Toda vez que eu paro pra dizer quanto falta, falta um pouco mais."
+    },
+    "influence": {
+      "ack":"Vou sim. Só eu ou chamo o pessoal também?",
+      "greeting":"O que foi? Se tiver que dar um recado pra equipe, eu dou.",
+      "approve":"Boa. Vou ouvir primeiro quem quase nunca consegue falar.",
+      "pressure":"Eu consigo puxar isso. Você me dá carta branca pra dividir as tarefas?"
+    },
+    "credit": {
+      "ack":"Quero até te mostrar uma coisa. Já vou.",
+      "greeting":"É sobre o que eu fiz? Pela sua cara não dá pra saber.",
+      "approve":"Opa. Vou mostrar como ficou antes e depois. Dá uma diferença danada.",
+      "pressure":"Tem coisa minha pronta que tá circulando sem meu nome. Você viu?"
+    },
+    "listen": {
+      "ack":"Vou, claro. Tá tudo bem aí?",
+      "greeting":"Pronto, pode falar. Aqui ninguém vai ficar passando atrás da gente.",
+      "approve":"Tem gente com ideia boa que não abre a boca em reunião. Vou ouvir de perto.",
+      "pressure":"Posso te contar o que tá pegando? Preciso que você me ouça até o fim."
+    },
+    "clarity": {
+      "ack":"Pego o caderno e já vou.",
+      "greeting":"Trouxe até a caneta que funciona. O que eu anoto?",
+      "approve":"Ótimo. Assim eu consigo riscar uma coisa de cada vez.",
+      "pressure":"Eu tô com três prioridades. Se você escolher uma, ela sai."
+    },
+    "study": {
+      "ack":"Posso levar uma dúvida junto?",
+      "greeting":"A minha pergunta pode esperar. O que você queria falar comigo?",
+      "approve":"Já sei pra quem perguntar. Se eu descobrir como faz, deixo anotado.",
+      "pressure":"Me mostra uma que ficou boa? Se eu continuar no chute vou ter que fazer duas vezes."
+    },
+    "respect": {
+      "ack":"Melhor aí mesmo. Vou já.",
+      "greeting":"Que bom que você me chamou aqui. Lá fora o pessoal escuta até pensamento.",
+      "approve":"Vou ali e já volto. Eu tava precisando respirar um pouco.",
+      "pressure":"Pode me cobrar. Só deixa essa conversa entre a gente, por favor."
+    },
+    "pay": {
+      "ack":"Se for aumento, chego em dez segundos.",
+      "greeting":"E aí? Já posso começar a fazer as contas?",
+      "approve":"Vou comparar com o que eu anotei. Se faltar alguma coisa, te mostro.",
+      "pressure":"Antes de eu correr mais, me diz o que vai entrar na conta no fim do mês."
+    },
+    "pace": {
+      "ack":"Um minuto mesmo? Tá, já vou.",
+      "greeting":"Tenho um tempinho. Sobre o que você quer falar?",
+      "approve":"Valeu. Comer com o prato no colo do lado do teclado não dá.",
+      "pressure":"O que fica pra amanhã se eu pegar isso agora? Meu horário de saída continua o mesmo."
+    }
+  },
   "jokes": {
     "agencia": [
-      ["O cliente quer uma campanha viral. Deixei o briefing de molho em álcool.", "Ótimo. Agora esteriliza o grupo do cliente.", "Essa campanha já me tirou duas noites de sono."],
+      ["O cliente aprovou de primeira. Aí eu acordei.", "Já ia perguntar se você tinha isso por escrito.", "Poxa, por um segundo eu acreditei."],
+      ["O cliente quer uma coisa ousada. Mandou o anúncio do ano passado de referência.", "Bota o preço deste ano. Vão cair pra trás.", "Se a gente fizer diferente, vai voltar tudo."],
       ["Pedi um logo maior. A criação me mandou um outdoor pelo correio.", "Se couber no elevador, aprovo.", "Já refizemos esse logo quatro vezes. Vamos poupar a criação?"],
       ["Hoje a reunião vai ser curta. Só vamos escolher a fonte da ata.", "Posso levar um travesseiro em negrito?", "Dá pra cancelar a reunião e mandar a ata?"]
     ],
     "advocacia": [
-      ["A cafeteira pediu habeas corpus. Diz que a gente prende o café até esfriar.", "Vou pedir uma liminar pra soltar o pão de queijo.", "A audiência é daqui a pouco. É sobre ela?"],
+      ["O cliente jurou que contou tudo. Aí mandou um áudio de doze minutos.", "Deixa eu adivinhar. Começa com ‘só um detalhe’.", "Eu tenho medo real desse tipo de áudio."],
+      ["Escrevi ‘segue em anexo’ e lembrei de anexar. Acho que hoje eu ganho todas.", "Já pediu pra registrar esse feito em cartório?", "Confere se foi o arquivo certo antes de comemorar."],
       ["Quero processar o despertador por danos morais.", "Temos testemunhas. O prédio inteiro ouviu.", "Eu pegaria esse caso se já não tivesse mais oito."],
       ["O arquivo foi intimado. Alegou que estava em outra pasta.", "Por isso ele vive pedindo vista.", "O protocolo é hoje. A gente precisa achar esse arquivo."]
     ],
     "atendimento": [
-      ["Liguei pro suporte pra reclamar da espera. Adivinha quem atendeu? Eu.", "E conseguiu resolver seu próprio problema?", "Eu passei a manhã inteira na fila de retorno."],
+      ["Atendi o interfone de casa com ‘em que posso ajudar?’.", "E o entregador pediu o protocolo ou só a assinatura?", "Eu já fiz isso. No meu dia de folga."],
+      ["Ontem pedi pro meu barbeiro aguardar um instante. Ele tirou a tesoura da minha orelha.", "E você agradeceu por ele continuar na linha?", "Eu também ando levando trabalho pra casa."],
       ["A impressora gravou a própria espera. Agora ela toca jazz quando atola.", "Se ela imprimir a partitura, a gente monta uma banda.", "Hoje eu só preciso imprimir a escala."],
       ["De zero a dez, quanto você recomendaria esta reunião?", "Dez, se eu puder desligar agora.", "Sinceramente? Eu precisava de uma pausa."]
     ]
   },
   "joke_score": "humor * 0.38 + sociable * 0.25 + trust * 0.31 - stress * 0.45 - fear * 0.20",
   "topics": {
-    "idea": ["Ouvir uma ideia", "Se você pudesse mudar uma coisa aqui, por onde começaria?"],
-    "approve": ["Dar autonomia", "Fechado. Pode tocar do seu jeito. Se alguém reclamar, fala comigo."],
+    "idea": ["Ouvir uma ideia", "O que você queria fazer hoje e ainda não teve espaço?"],
+    "approve": ["Dar autonomia", "Pode sim. Se alguém reclamar, manda falar comigo."],
     "joke": ["Contar uma piada", ""],
     "thanks": ["Reconhecer o trabalho", "Eu vi o que você fez pela equipe. Queria agradecer pessoalmente."],
-    "pressure": ["Cobrar resultado", "Eu preciso ver resultado hoje. O que está segurando a entrega?"],
+    "pressure": ["Cobrar resultado", "Eu preciso disso pronto hoje. O que tá faltando?"],
     "early": ["Dispensar por hoje", "Pode ir mais cedo hoje. Eu cubro o resto do turno."],
     "flertar": ["Flertar", ""],
     "sair_junto": ["Chamar para um encontro", ""],
     "respect_boundary": ["Reconhecer o limite", ""]
   },
   "replies": {
-    "approve": ["Vou avisar o pessoal agora. Valeu por confiar em mim.", "Então eu começo hoje. Quero te mostrar quando ficar pronto."],
+    "approve": ["Valeu. Já vai fazer diferença.", "Boa. Vou aproveitar enquanto dá tempo."],
     "pressure": ["Se eu parar de vir aqui explicar o atraso, ganho uns dez minutos.", "Os pedidos mudam toda hora. Qual deles eu faço primeiro?", "Eu preciso de ajuda. Cobrança eu já tenho de sobra."],
     "early": ["Aí sim! Hoje eu pego o ônibus antes de lotar.", "Vou aproveitar pra resolver uma coisa em casa. Obrigado(a).", "Oba. Minha geladeira vai finalmente conhecer um legume."]
   }

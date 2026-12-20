@@ -10,6 +10,7 @@ const TABS := ["Hoje","Família","Cômodos","Compras","Celular"]
 const ROOMS := ["S","Z","Q","F","B","A","J","G"]
 const THINGS := {"ingredientes":"Ingredientes","comida":"Refeições","racao":"Ração","louca":"Louça","grama":"Grama","roupa_suja":"Roupa suja","sujeira_quintal":"Sujeira no quintal"}
 
+var play := preload("res://scripts/ui/home_play.gd").new()
 var home: HomeSim
 var cut: SceneCut
 var view: HomeView
@@ -110,6 +111,8 @@ func _ready() -> void:
 func bind(h: HomeSim, scene_cut: SceneCut) -> void:
 	home = h
 	cut = scene_cut
+	add_child(play)
+	play.setup(self)
 	home.changed.connect(refresh)
 	home.said.connect(func(id: String, text: String) -> void: _msg = "%s    “%s”" % [home.member(id).get("nome",id),text])
 
@@ -398,10 +401,19 @@ func _use(id: String, action: String) -> void:
 	var result := home.use(id,action)
 	if not result.ok:
 		_feedback.text = result.why
+		if play.visible:
+			play.tell(result.why)
 		return
 	if result.vai_para == "escritorio":
-		done.emit()
+		if play.visible and is_instance_valid(view.car):
+			view.begin_drive()
+		else:
+			done.emit()
 		return
+	if play.visible:
+		play.performed(result,action)
+		if action == "banho":
+			return
 	if not result.fim_do_dia:
 		_feedback.text = "%s    /    %d min" % [result.name, result.minutes]
 		if not result.cut:

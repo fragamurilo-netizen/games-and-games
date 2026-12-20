@@ -160,7 +160,7 @@ func use_street() -> bool:
 	return _street.use_nearby(_view)
 
 
-func navigate_to(p: Vector3) -> bool:
+func navigate_to(p: Vector3, running := false) -> bool:
 	if blocks_world():
 		return true
 	if not is_offsite():
@@ -176,7 +176,7 @@ func navigate_to(p: Vector3) -> bool:
 	elif not l.nav.is_point_solid(l.to_cell(p)):
 		if floor_id == Stop.TERREO:
 			_street.cancel_route()
-		_view.boss_walk_to(p)
+		_view.boss_walk_to(p, running)
 	return true
 
 

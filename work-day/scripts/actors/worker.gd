@@ -29,6 +29,7 @@ var _was_visible := false
 var _display_day := -1
 var _visual_speed := 0.0
 var _office_visual := OfficeInteractionVisual.new()
+var _heat := preload("res://scripts/actors/heat_visual.gd").new()
 var _incident_fx := preload("res://scripts/actors/confrontation_fx.gd").new()
 var _improv_props := preload("res://scripts/actors/improv_props.gd").new()
 var _break_props := preload("res://scripts/actors/break_props.gd").new()
@@ -294,12 +295,13 @@ func tick(delta: float, real_delta: float) -> void:
 			_meal_left = -1.0
 	# Aceleração e frenagem progressivas: o passo não salta de parado para andando. A subida é
 	# mais rápida que a descida (ninguém freia seco), e o ruído do espelhamento some.
-	var want := _visual_speed if pose == "andar" else 0.0
+	var walking := pose == "andar" or pose == "correr"
+	var want := _visual_speed if walking else 0.0
 	var rate := 10.0 if want > _anim_speed else 7.0
 	_anim_speed = lerpf(_anim_speed, want, 1.0 - exp(-rate * maxf(real_delta, 0.0)))
 	if reset_display:
 		_anim_speed = want
-	anim.speed = _anim_speed if pose == "andar" else 0.0
+	anim.speed = _anim_speed if walking else 0.0
 	var yr := angle_difference(_prev_yaw, _yaw) / maxf(real_delta, 0.0001) if real_delta > 0.0 else 0.0
 	anim.yaw_rate = lerpf(anim.yaw_rate, clampf(yr, -4.0, 4.0), 1.0 - exp(-8.0 * maxf(real_delta, 0.0)))
 	_prev_yaw = _yaw
@@ -334,6 +336,7 @@ func tick(delta: float, real_delta: float) -> void:
 		anim.set_pose(pose, fade)
 	_pose = pose
 	anim.update(delta)
+	_heat.sync(self,delta)
 	if pose == "comer":
 		_meal_props.sync(self, anim)
 	if not anim.confront.kind.is_empty() or _incident_fx.active():
@@ -483,7 +486,7 @@ func _base_anim_pose(p: String) -> String:
 	if is_boss and HumanAnimator.is_seated_pose(p) and bool(sim.boss["talking"]):
 		return "sentar_falando"
 	match p:
-		"andar", "sentado_mesa", "sentado", "comer", "sentar_celular", "sentar_falando", "sentado_reuniao", "imprimir", "taco", "em_pe_usando", "em_pe_falando", "conversar", "celular", "encolhido", "digitar", "relaxar", "chorar", "beber":
+		"andar", "correr", "sentado_mesa", "sentado", "comer", "sentar_celular", "sentar_falando", "sentado_reuniao", "imprimir", "taco", "em_pe_usando", "em_pe_falando", "conversar", "celular", "encolhido", "digitar", "relaxar", "chorar", "beber":
 			return p
 	return "em_pe"
 

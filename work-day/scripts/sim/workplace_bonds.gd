@@ -103,8 +103,10 @@ func _record(e: Employee, key: String, mood: String) -> void:
 	touch(e)
 
 
-func _line(e: Employee, key: String) -> String:
-	var pool: Array = data.outcomes[key][1]
+func _line(e: Employee, key: String, action := "") -> String:
+	# O mesmo vínculo pode nascer de falas diferentes. Responder ao que
+	# a pessoa disse preserva o sentido de um convite ou agradecimento.
+	var pool: Array = data.by_action.get(key, {}).get(action, data.outcomes[key][1])
 	var b := state(e)
 	var index := int(b.get("turn_" + key, absi(hash(e.id + "|" + key))))
 	b["turn_" + key] = (index + 1) % pool.size()
@@ -236,7 +238,7 @@ func respond(e: Employee, action: String, task: Dictionary) -> Dictionary:
 	var key := _decide(e, action, task)
 	sim.social.feelings.after_manager(e, action, key)
 	var mood := str(data.outcomes[key][0])
-	var line := _line(e, key)
+	var line := _line(e, key, action)
 	if key not in ["repeat", "clarify"]:
 		_record(e, key, mood)
 	e.registrar(action, sim.abs_min)

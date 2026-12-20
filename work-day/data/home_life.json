@@ -1,4 +1,16 @@
 {
+ "banho": {
+  "noite": {"inicio":1110, "limite":1340, "intervalos":[12,18,10,22,16], "duracoes":[13,11,14,12,10]},
+  "manha": {"inicio":390, "limite":445, "intervalos":[18,12,21,15,10], "duracoes":[9,8,10,9,11]},
+  "prioridade":20, "folga":3,
+  "ocupado":"{name} está no banho. O banheiro fica livre em {minutes} min.",
+  "entrou":"{name} foi tomar banho e fechou a porta.",
+  "saiu":"{name} deixou o banheiro livre.",
+  "adiado":"{name} separou a roupa e vai esperar sua vez no banheiro.",
+  "depois":"Já tomei banho. Deixei sua toalha no gancho.",
+  "tarde":"Hoje vou deixar pra outra hora. Pode ir.",
+  "hoje":"Pode deixar, a gente já combinou isso."
+ },
  "saldo": 420,
  "renda": 95,
  "despesas": 70,
@@ -39,7 +51,7 @@
  "escritorio": {
   "legal":{"pessoa":"conjuge","titulo":"A notícia chegou em casa","texto":"Preciso entender o que aconteceu antes que o Theo pergunte. A gente vai conseguir pagar as contas?",
    "opcoes":[
-    {"nome":"Contar o ocorrido e rever os gastos","min":35,"afeto":4,"estresse":-0.05,"resposta":"Ainda estou com medo. Obrigado por me contar."},
+    {"nome":"Contar o ocorrido e rever os gastos","min":35,"afeto":4,"estresse":-0.05,"resposta":"Ainda tô com medo. Foi bom ouvir isso de você."},
     {"nome":"Pagar uma consulta de orientação","min":20,"custo":180,"afeto":2,"resposta":"Vamos separar os papéis e conversar com calma."},
     {"nome":"Evitar o assunto","min":1,"afeto":-9,"estresse":0.12,"resposta":"Eu também moro aqui. Não quero ficar sabendo pelos outros."}]},
   "atraso":{"pessoa":"conjuge","titulo":"O prazo passou","texto":"Você nem largou a pasta. O que vai acontecer com a entrega atrasada?",

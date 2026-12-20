@@ -27,6 +27,8 @@ var _offset := 0
 var _rng := RandomNumberGenerator.new()
 var _last_attempt: Dictionary = {}
 var _persist := false
+var _heard := {}
+var _serial := 0
 
 
 func setup(company: String, seed: int, persist: bool) -> void:
@@ -81,8 +83,9 @@ func begin(e: Employee, o: Employee, day: int, now: float, company_project: Stri
 		return ""
 	_last_attempt[pair] = now
 	var recent := _memory(e.id, o.id)
-	var did_recall: bool = not recent.is_empty() and int(recent["day"]) < runtime_day(day) and recent["outcome"] == "ouvido" and recent["topic"] != ""
+	var did_recall: bool = not recent.is_empty() and int(recent["day"]) < runtime_day(day) and recent["outcome"] == "ouvido" and recent["topic"] != "" and recent.get("kind") != "resume"
 	var topic := ""
+	var interest := ""
 	var kind := "break"
 	var shared: Array[String] = []
 	for tag: String in e.vida.get("gostos", []):
@@ -106,12 +109,13 @@ func begin(e: Employee, o: Employee, day: int, now: float, company_project: Stri
 		topic = recent["topic"]
 	elif not shared.is_empty() and (recent.is_empty() or recent.get("kind") != "common_interest"):
 		kind = "common_interest"
-		topic = _interest_label(e, shared[_rng.randi_range(0, shared.size() - 1)])
+		interest = shared[_rng.randi_range(0, shared.size() - 1)]
+		topic = _interest_label(e, interest)
 	elif company_project != "" and (stress > 0.35 or recent.get("kind", "") == "break"):
 		kind = "project"
 		topic = company_project
 	else:
-		topic = "a pausa no expediente"
+		topic = _data["break"].topic
 	var row: Dictionary = o.relacoes.get(e.id, {})
 	var receptive: bool = feelings.read(o, e).sympathy > float(feelings.rules.hate) and o.v("estresse") < (0.66 + o.t("empatia") * 0.20) and float(row.get("confianca", 0.0)) > -45.0
 	if kind == "review":
@@ -123,9 +127,9 @@ func begin(e: Employee, o: Employee, day: int, now: float, company_project: Stri
 		"kind": kind, "topic": topic, "recall": did_recall, "accepts": receptive, "cue": cue}
 	if peers.data.has(kind):
 		active[e.id].mood = peers.data[kind].mood
+		if kind in ["peer_friend", "peer_support"]:
+			return _scene(active[e.id], e, o, interest, recent)
 		return peers.line(kind, "open", e, o)
-	if kind == "welcome":
-		return str(e.mente.identity.welcome)
 	if world != null and kind in ["break", "project", "common_interest", "resume"]:
 		var report := world.share(e, o)
 		if not report.is_empty():
@@ -140,7 +144,7 @@ func begin(e: Employee, o: Employee, day: int, now: float, company_project: Stri
 			active[e.id].personal = personal
 			active[e.id].topic = ""
 			return personal.open
-	return _line(kind, "open", o.apelido, topic)
+	return _scene(active[e.id], e, o, interest, recent)
 
 
 func advance(e: Employee, o: Employee, day: int, now: float) -> Dictionary:
@@ -149,17 +153,13 @@ func advance(e: Employee, o: Employee, day: int, now: float) -> Dictionary:
 		return {}
 	if peers.data.has(current.kind):
 		return _peer_turn(e, o, current, day, now)
-	var k := str(current["kind"]) if current["accepts"] else "boundary"
+	var exchange: Dictionary = current.get("personal", current.get("dialogue", {}))
 	if current["turn"] == 0:
 		current["turn"] = 1
 		current["next_at"] = now + 2.1
-		var answer := world.answer(o, current) if current.kind == "world" else _line(k, "answer", e.apelido, current["topic"])
-		if current.has("personal"):
-			answer = current.personal.answer
+		var answer: String = world.answer(o, current) if current.kind == "world" else exchange.answer
 		return {"speaker": o.id, "line": answer, "closed": false}
-	var line := world.conclude(e, o, current) if current.kind == "world" else _line(k, "close", o.apelido, current["topic"])
-	if current.has("personal"):
-		line = current.personal.close
+	var line: String = world.conclude(e, o, current) if current.kind == "world" else exchange.close
 	var response := {"speaker": e.id, "line": line, "closed": true}
 	_commit(e, o, current, day, now)
 	active.erase(e.id)
@@ -174,6 +174,11 @@ func _peer_turn(e: Employee, o: Employee, turn: Dictionary, day: int, now: float
 		turn.reply = peers.response(e, o, kind)
 		turn.accepts = turn.reply == kind
 		turn.mood = peers.data[turn.reply].mood
+		if turn.has("dialogue"):
+			if not turn.accepts:
+				var boundary := _choose(_data.boundary.scenes)
+				turn.dialogue = {"answer":boundary[0], "close":boundary[1]}
+			return {"speaker":o.id, "line":turn.dialogue.answer, "closed":false}
 		return {"speaker": o.id, "line": peers.line(turn.reply, "answer", o, e), "closed": false}
 	var outcome: String = turn.reply
 	if kind in peers.ROMANCE and outcome == kind and peers.response(e, o, kind) != kind:
@@ -197,7 +202,8 @@ func _peer_turn(e: Employee, o: Employee, turn: Dictionary, day: int, now: float
 		records[who.id] = rows
 	completed += 1
 	active.erase(e.id)
-	return {"speaker":e.id, "line":peers.line(outcome, "close", e, o), "closed":true}
+	var close: String = turn.dialogue.close if turn.has("dialogue") else peers.line(outcome, "close", e, o)
+	return {"speaker":e.id, "line":close, "closed":true}
 
 
 func interrupted(eid: String) -> void:
@@ -274,6 +280,8 @@ func _commit(e: Employee, o: Employee, s: Dictionary, day: int, now: float) -> v
 		var other := o if who == e else e
 		var list: Array = records.get(who.id, [])
 		var memo := {"other": other.id, "day": runtime_day(day), "kind": kind, "topic": s["topic"], "outcome": state}
+		if s.has("echo") and accepts:
+			memo.echo = s.echo
 		if who == recipient:
 			memo["received"] = true
 		list.append(memo)
@@ -304,11 +312,86 @@ static func _interest_label(e: Employee, tag: String) -> String:
 	return tag.replace("_", " ")
 
 
-func _line(kind: String, key: String, other: String, topic: String) -> String:
-	var lines: Array = (_data.get(kind, {}) as Dictionary).get(key, [])
-	if lines.is_empty():
+# O texto é escolhido por cena, nunca em três sorteios independentes. Uma
+# mesma pergunta sai da rotação do andar até que as alternativas circulem.
+func _scene(turn: Dictionary, e: Employee, o: Employee, interest: String, recent: Dictionary) -> String:
+	var kind: String = turn.kind
+	var d: Dictionary = _data["support" if kind == "peer_support" else kind]
+	var style: String = e.mente.get("identity", {}).get("style", "")
+	var choices: Array = d.get("scenes", []).duplicate()
+	var company: Array = d.get("companies", {}).get(_company, [])
+	var voice: Array = d.get("voices", {}).get(style, [])
+	var taste: Array = d.get("interests", {}).get(interest, [])
+	var echo: Array = d.get("echo", {}).get(recent.get("echo", ""), [])
+	var lines: Array
+	if kind == "welcome":
+		var guide: Array = d.guides.get(style, d.guides.study)
+		lines = [e.mente.identity.welcome, guide[0], guide[1]]
+	else:
+		choices.append_array(company)
+		choices.append_array(taste)
+		for extra: Array in [voice, echo]:
+			if not extra.is_empty():
+				choices.append(extra)
+		if kind == "resume" and not echo.is_empty():
+			lines = echo
+		else:
+			lines = _choose(choices, taste + [voice], company)
+		if lines.size() > 3:
+			turn.echo = lines[3]
+	var pair: Array = lines.slice(1, 3) if (turn.accepts or peers.data.has(kind)) else _choose(_data.boundary.scenes)
+	turn.dialogue = {"answer":o.g(str(pair[0]).format({"nome":e.apelido,"assunto":turn.topic})),
+		"close":e.g(str(pair[1]).format({"nome":o.apelido,"assunto":turn.topic}))}
+	return e.g(str(lines[0]).format({"nome":o.apelido,"assunto":turn.topic}))
+
+
+func _choose(choices: Array, preferred: Array = [], local: Array = []) -> Array:
+	var best: Array
+	var high := -INF
+	for line: Array in choices:
+		# Toda opção inédita vem antes das repetidas, sem favorecer
+		# sempre o mesmo hobby ou vício de linguagem entre dois colegas.
+		var score := float(_serial - int(_heard.get(line[0], -1)))
+		if not _heard.has(line[0]):
+			score += _rng.randf()
+			if line in preferred:
+				score += 0.55
+			elif line in local:
+				score += 0.45
+		if score > high:
+			high = score
+			best = line
+	_serial += 1
+	_heard[best[0]] = _serial
+	return best
+
+
+# Mesmo consumo de RNG da simulação que DB.line (uma palavra por balão).
+func bark(e: Employee, key: String, draw: int) -> String:
+	var options: Array = DB.lines.get(key, []).duplicate()
+	options.append_array(DB.lines.get(key + "." + _company, []))
+	var style: String = e.mente.get("identity", {}).get("style", "")
+	if key == "chegada" and e.v("energia") < 0.65:
+		style = "sleepy"
+	elif key == "saida" and e.hora_extra:
+		style = "late"
+	var personal: Array = DB.lines.get(key + "." + style, [])
+	options.append_array(personal)
+	if options.is_empty():
 		return ""
-	return str(lines[_rng.randi_range(0, lines.size() - 1)]).replace("{nome}", other).replace("{assunto}", topic)
+	var pick := ""
+	var longest := -1
+	for i in options.size():
+		var text: String = options[(draw + i) % options.size()]
+		var age := _serial - int(_heard.get(text, -10000))
+		if age > longest or (text in personal and age > options.size()):
+			longest = age
+			pick = text
+			if text in personal and age > options.size():
+				break
+	_serial += 1
+	_heard[pick] = _serial
+	return e.g(pick)
 
 
 static func _change(e: Employee, o: Employee, metric: String, amount: float) -> void:

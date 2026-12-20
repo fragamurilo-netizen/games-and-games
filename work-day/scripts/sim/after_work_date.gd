@@ -45,18 +45,19 @@ func book(e: Employee) -> bool:
 	var b := sim.bonds.state(e)
 	var turn := absi(hash(e.id)) + e.encontros
 	var lines: Array = data.joke[sim.company.id]
+	var greetings: Array = data.returning if e.encontros > 0 else data.welcome
+	var opening: Array = greetings[turn % greetings.size()]
 	invitation = {"state":"accepted", "day":sim.day, "host":e.id, "host_name":e.apelido, "name":e.apelido,
 		"address":data.address, "dish":data.dish, "choices":data.choices.duplicate(), "choice":-1, "tone":"",
-		"welcome":data.welcome[turn % data.welcome.size()], "greeting":data.greeting, "joke":lines[turn % lines.size()]}
+		"welcome":opening[0], "greeting":opening[1], "joke":lines[turn % lines.size()]}
 	if not e.caso:
 		b.before_date = "dated" if b.stage == "dated" else "interest"
 		sim.bonds._stage(e, "planned")
 	return true
 
 
-func _remember(e: Employee, key: String) -> void:
+func _remember(e: Employee, line: String) -> void:
 	var b := sim.bonds.state(e)
-	var line: String = data.memories[key]
 	b.date_note = line
 	b.last = line
 	b.erase("before_date")
@@ -78,7 +79,7 @@ func cancel(expired := false) -> void:
 	if b.stage == "planned":
 		sim.bonds._stage(e, b.get("before_date","interest"))
 	if b.stage in ["interest", "dated", "together"]:
-		_remember(e, invitation.state)
+		_remember(e, data.memories[invitation.state])
 	if sim.day_over:
 		sim.save_social()
 
@@ -91,27 +92,29 @@ func complete(choice: int) -> String:
 	var music: String = e.vida.get("musica", "")
 	var tone := "warm"
 	var key := "music"
-	var line := ""
 	match choice:
 		0:
 			if music.is_empty():
 				key = "quiet"
-			else:
-				line = str(data.answers.music[e.encontros % data.answers.music.size()]).format({"music":music})
-				if not "musica" in e.conhecidos:
-					e.conhecidos.append("musica")
+			elif not "musica" in e.conhecidos:
+				e.conhecidos.append("musica")
 		1:
 			if family.is_empty() or NpcMind.posture(e, sim.day).confia < 0.6 or e.t("sociabilidade") < 0.3:
 				key = "private"
 				tone = "calm"
 			else:
 				key = "family"
-				line = str(data.answers.family).format({"relative":family})
-				e.mente.personal.shared.family = line
 		2:
 			var tired := e.v("estresse") > 0.45 or e.t("disciplina") < 0.7
 			key = "work" if tired else "patient"
 			tone = "boundary" if tired else "calm"
+	# O relato da manhã retoma o detalhe que realmente apareceu à mesa.
+	var variants: Array = data.answers[key]
+	var pair: Array = variants[(absi(hash(e.id+"|"+key))+e.encontros) % variants.size()]
+	var fields := {"music":music,"relative":family}
+	var line := e.g(str(pair[0]).format(fields))
+	if key == "family":
+		e.mente.personal.shared.family = line
 	invitation.choice = choice
 	invitation.tone = tone
 	invitation.state = "complete"
@@ -121,9 +124,9 @@ func complete(choice: int) -> String:
 	e.encontros += 1
 	if not e.caso:
 		sim.bonds._stage(e, "dated")
-	_remember(e, key)
+	_remember(e, e.g(str(pair[1]).format(fields)))
 	sim.save_social()
-	return e.g(line if not line.is_empty() else data.answers[key])
+	return line
 
 
 func answer(e: Employee, text: String) -> Dictionary:
@@ -135,5 +138,5 @@ func answer(e: Employee, text: String) -> Dictionary:
 			cancel()
 		return {"intent":"encontro", "reply":data.changed if planned else data.none, "effect":data.dismiss if planned else ""}
 	if planned:
-		return {"intent":"encontro", "reply":str(data.later).format(invitation), "choices":[data.dismiss]}
+		return {"intent":"encontro", "reply":str(data.later).format({"address":str(invitation.address).replace("   ·   ",", na ")}), "choices":[data.dismiss]}
 	return {"intent":"encontro", "reply":sim.bonds.state(e).get("date_note", data.none)}

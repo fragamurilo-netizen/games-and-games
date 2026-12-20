@@ -1,8 +1,19 @@
 extends SubViewportContainer
-## Maquete viva da planta. O clique projeta no piso da residência e a caminhada
-## usa os mesmos obstáculos e entradas das interações de HomeSim.
+## A planta e as vistas a pé usam uma só cena, com os mesmos moradores e objetos.
 
 signal room_selected(id: String)
+signal drive_finished
+var walk := preload("res://scripts/home/home_walk.gd").new()
+var interior := preload("res://scripts/home/home_interior.gd").new()
+var shower := preload("res://scripts/home/home_shower.gd").new()
+var props := preload("res://scripts/home/home_props.gd").new()
+var _low_walls: MeshInstance3D
+var car: Node3D
+var moving_view := false
+var driving := false
+var _ride := 0.0
+var _route := PackedVector3Array()
+var _board := Vector3.ZERO
 
 var home: HomeSim
 var view := SubViewport.new()
@@ -39,7 +50,15 @@ func setup(sim: HomeSim) -> void:
 	eye.keep_aspect = Camera3D.KEEP_HEIGHT
 	focus("", true)
 	_render = DisplayServer.get_name() != "headless"
+	room.add_child(interior)
+	room.add_child(shower)
+	room.add_child(props)
+	shower.build(home)
+	walk.setup(home, shower)
 	if not _render:
+		for id: String in ["boss", "conjuge", "filho", "cachorro"]:
+			_actor(id, {})
+		update_scene(true)
 		return
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -60,8 +79,14 @@ func setup(sim: HomeSim) -> void:
 	geometry.layout = home.layout
 	geometry.ctx = {"identity": {}, "altura": home.layout.height, "empresa_nome": "", "andar": 0}
 	geometry._floors()
+	geometry.ctx["home_car_parent"] = room
 	geometry._furniture()
+	props.objects = geometry.objects
+	props.build(home)
+	car = geometry.ctx.get("home_car")
 	_shell()
+	interior.build(home)
+	interior.hide()
 	for id: String in ["Q", "Z", "F", "S", "B", "G"]:
 		var light := OmniLight3D.new()
 		room.add_child(light)
@@ -111,6 +136,8 @@ func _shell() -> void:
 		var width := Vector3(maxf(absf(a.x-b.x), 0.14), 0, maxf(absf(a.y-b.y), 0.14))
 		mb.box_at(base + Vector3.UP * height * 0.5, width + Vector3.UP * height, cream if not outer else teal)
 		mb.box_at(base + Vector3.UP * height, width + Vector3(0.04, 0.08, 0.04), wood)
+	_low_walls = _mesh(mb)
+	mb = MeshBatch.new()
 	# Colchas, tapetes, piso de entrada, pratos, almofadas e cadeiras.
 	for point: Vector3 in [Vector3(3,0,4.92), Vector3(7,0,5.12)]:
 		var width := 1.6 if point.x == 3 else 0.97
@@ -171,6 +198,8 @@ func _actor(id: String, looks: Dictionary) -> void:
 	room.add_child(pivot)
 	pivot.name = id
 	_actors[id] = {"node": pivot, "anim": null, "job": null, "dest": Vector3.INF, "path": PackedVector3Array(), "pose": "em_pe"}
+	if not _render:
+		return
 	if id == "cachorro":
 		_dog(pivot)
 	else:
@@ -204,22 +233,30 @@ func _dog(parent: Node3D) -> void:
 
 
 func update_scene(immediate := false) -> void:
-	if not _render:
-		return
-	lamp.light_energy = 1.0 if home.morning else 0.52
-	lamp.light_color = Color("ffe5bb" if home.morning else "a7bfee")
-	for light: OmniLight3D in _lights:
-		light.light_energy = 1.15 if home.morning else 1.75
-	_dirty.visible = home.house.louca > 0
-	_cover.visible = home.house.roupa_suja > 0
-	_dish.visible = home.member("cachorro").fome < 0.2
-	_market.visible = home.house.comida > 0
+	if _render:
+		lamp.light_energy = 0.90 if home.morning else 0.33
+		eye.environment.ambient_light_energy = 0.43 if home.morning else 0.29
+		lamp.light_color = Color("ffe5bb" if home.morning else "a7bfee")
+		eye.environment.background_color = Color("9ac7d8" if home.morning else "14243b") if walk.active else Color("10282d")
+		for light: OmniLight3D in _lights:
+			light.light_energy = 1.15 if home.morning else 1.75
+		_dirty.visible = home.house.louca > 0
+		_cover.visible = home.house.roupa_suja > 0
+		_dish.visible = home.member("cachorro").fome < 0.2
+		_market.visible = home.house.comida > 0
+	_update_people(immediate)
+
+
+func _update_people(immediate := false) -> void:
 	for id: String in _actors:
 		var entry: Dictionary = _actors[id]
 		var node: Node3D = entry.node
+		if id == "boss" and walk.active and not immediate:
+			continue
 		var place := home.player_room if id == "boss" else str(home.member(id).sala)
-		node.visible = place != "fora"
+		node.visible = place != "fora" and id != home.shower_occupant()
 		if not node.visible:
+			entry.was_away = true
 			continue
 		var end := home.layout.room_center(place)
 		var pose := "em_pe"
@@ -245,16 +282,135 @@ func update_scene(immediate := false) -> void:
 				end += Vector3(-1.1,0,-0.82)
 		entry.pose = pose
 		end = home.layout.cell_pos(home.layout.free_cell_near(home.layout.to_cell(end)))
-		if immediate or entry.dest == Vector3.INF:
+		if place == "B":
+			end = shower.outside(end, 0.2)
+		if immediate or entry.dest == Vector3.INF or entry.get("was_away", false):
+			if id == "boss" and place == "V":
+				node.rotation.y = PI
 			node.position = end
 			entry.path = PackedVector3Array()
 		elif end != entry.dest:
 			entry.path = home.layout.path(node.position,end)
 		entry.dest = end
+		entry.was_away = false
+
+
+func set_walk(enabled: bool, first := false) -> void:
+	if _animation:
+		_animation.kill()
+	if not enabled:
+		walk.release(_actors.boss.node)
+		if _render:
+			props.advance(1.0,"",home)
+	walk.active = enabled
+	if enabled:
+		walk.first = first
+	walk.paused = false
+	mouse_filter = Control.MOUSE_FILTER_IGNORE if enabled else Control.MOUSE_FILTER_STOP
+	interior.visible = enabled
+	if _render:
+		_low_walls.visible = not enabled
+		for light in _lights:
+			light.visible = not enabled
+	eye.projection = Camera3D.PROJECTION_PERSPECTIVE if enabled else Camera3D.PROJECTION_ORTHOGONAL
+	_actors.boss.node.show()
+	if enabled:
+		_actors.boss.path = PackedVector3Array()
+		walk.camera(eye, _actors.boss, 0.0)
+	else:
+		focus("", true)
+	update_scene()
+
+
+func begin_drive() -> void:
+	driving = true
+	_ride = 0.0
+	var player: Node3D = _actors.boss.node
+	_route = home.layout.path(player.position, walk.CAR_ENTRY)
+	_board = walk.CAR_ENTRY
+	walk.action = ""
+	walk.action_time = 0.0
+
+
+func _driving(dt: float, player: Node3D) -> void:
+	if not _route.is_empty():
+		var dir := _route[0] - player.position
+		if dir.length_squared() > 0.0001:
+			player.rotation.y = lerp_angle(player.rotation.y, atan2(dir.x,dir.z), minf(dt*13,1.0))
+		player.position = player.position.move_toward(_route[0],dt*2.8)
+		if player.position.is_equal_approx(_route[0]):
+			_route.remove_at(0)
+		walk.speed = 2.8
+		walk.yaw = lerp_angle(walk.yaw,player.rotation.y+PI,minf(dt*6,1.0))
+		walk.camera(eye,_actors.boss,dt)
+		return
+	walk.speed = 0.0
+	_ride = minf(1.0, _ride+dt/4.2)
+	if car != null:
+		var state: Dictionary = car.depart(_ride)
+		player.position = _board.lerp(state.seat, state.enter)
+		player.rotation.y = lerpf(-0.92,0.0,state.enter)
+		player.visible = not walk.first
+		eye.fov = 69.0
+		if walk.first:
+			eye.position = (_board+Vector3.UP*1.6).lerp(state.eye, state.enter)
+			eye.look_at(eye.position + (Vector3.LEFT*0.85 + Vector3.BACK*0.5).lerp(state.forward, state.enter) + Vector3.DOWN*0.11)
+		else:
+			var center := car.position + Vector3.UP*0.78
+			eye.position = Vector3(21.66,1.74,10.97)
+			if _ride < 0.58:
+				eye.look_at(center + Vector3.RIGHT*0.48)
+			else:
+				eye.position = Vector3(20.9,1.82,4.24) + Vector3.BACK * float(state.distance) * 0.78
+				eye.look_at(center)
+	if _ride >= 1.0:
+		driving = false
+		drive_finished.emit()
+
+
+func _play_actor(dt: float) -> void:
+	var entry: Dictionary = _actors.boss
+	var player: Node3D = entry.node
+	if driving:
+		_driving(dt, player)
+	else:
+		if walk.step(player,dt):
+			_update_people()
+		if walk.action == "banho":
+			player.hide()
+			eye.fov = 61.0
+			eye.transform = shower.camera_transform()
+		else:
+			walk.camera(eye, entry, dt)
+	if entry.anim == null:
+		return
+	var anim: HumanAnimator = entry.anim
+	var pose := "em_pe"
+	if driving and _ride > 0.12:
+		# Primeiro baixa o corpo junto à porta. O encaixe no banco precisa
+		# acontecer antes de a cabeça entrar no teto do cupê.
+		if _ride > 0.235:
+			anim.sit_in_car({"papel":"motorista", "h":0.43, "ceiling":1.26,
+				"foot_z":0.54, "wheel_center":Vector3(0,0.712,0.321)})
+			anim.update(dt)
+			return
+		anim.seat_h = 0.39
+		pose = "sentado"
+	elif walk.speed > 0.03:
+		pose = "correr" if walk.speed > 2.6 else "andar"
+	elif walk.action != "" and not walk.approaching():
+		anim.seat_h = 0.44 if walk.action in ["sentar","descansar","ler"] else 0.46
+		pose = {"cozinhar":"brew","ovo":"brew","lavar_louca":"wash_hands","escovar":"wash_hands",
+			"lavar_carro":"wash_hands","licao":"read_book","ler":"sentar_celular","jantar":"comer",
+			"ver_tv":"remote","futebol":"remote","agua":"beber","cerveja":"beber",
+			"sentar":"relaxar","descansar":"relaxar","conversa":"conversar"}.get(walk.action,"inspect")
+	anim.speed = walk.speed
+	anim.set_pose(pose)
+	anim.update(dt)
 
 
 func _process(delta: float) -> void:
-	if not _render or not is_visible_in_tree():
+	if not is_visible_in_tree() or home == null:
 		return
 	_clock += delta
 	for id: String in _actors:
@@ -266,8 +422,15 @@ func _process(delta: float) -> void:
 			pivot.add_child(body)
 			var anim := HumanAnimator.new()
 			anim.setup(body.get_node("esqueleto"),body.get_meta("j"),absi(id.hash()))
-			anim.face_on = false
+			anim.face_on = walk.active
 			entry.anim = anim
+		if entry.anim != null:
+			entry.anim.face_on = walk.active
+		if walk.active and id == "boss":
+			_play_actor(delta)
+			continue
+		if not pivot.visible:
+			continue
 		var path: PackedVector3Array = entry.path
 		var walking := not path.is_empty()
 		if walking:
@@ -291,13 +454,27 @@ func _process(delta: float) -> void:
 			animator.speed = 1.7 if walking else 0.0
 			animator.set_pose("andar" if walking else entry.pose)
 			animator.update(delta*2.5 if walking else delta)
-		if id == "cachorro":
+		if _render and id == "cachorro":
 			_dog_tail.rotation.y = sin(_clock*9)*0.79
 			for i in 4:
 				_dog_legs[i].rotation.x = sin(_clock*20)*0.65*(1 if i in [1,2] else -1) if walking else 0.0
 
 
+	if walk.active and _render:
+		var positions: Array[Vector3] = [_actors.boss.node.position]
+		for id: String in _actors:
+			if id != "boss" and _actors[id].node.visible:
+				positions.append(_actors[id].node.position)
+		if driving and car != null:
+			positions.append(car.position)
+		interior.advance(delta,positions,not home.morning)
+		props.advance(delta if not walk.paused else 0.0, "" if walk.approaching() else walk.action, home)
+	shower.advance(delta, "boss" if walk.action == "banho" else home.shower_occupant())
+
+
 func focus(id: String, immediate := false) -> void:
+	if walk.active:
+		return
 	_focus = id
 	var center := Vector3(11,0.15,7.5) if id == "" else home.layout.room_center(id) + Vector3.UP*0.54
 	var dest := center + Vector3(3.0,27,19) if id == "" else center + Vector3(4.0,13,17)
@@ -316,7 +493,7 @@ func focus(id: String, immediate := false) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if not event is InputEventMouseButton or not event.pressed:
+	if walk.active or not event is InputEventMouseButton or not event.pressed:
 		return
 	if event.button_index == MOUSE_BUTTON_RIGHT:
 		room_selected.emit("")
@@ -328,6 +505,8 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _exit_tree() -> void:
+	if moving_view:
+		return
 	for actor: Dictionary in _actors.values():
 		if actor.job != null:
 			actor.job.drop()

@@ -12,6 +12,7 @@ signal event_ready(ev: Dictionary)
 signal day_ended(report: Dictionary)
 signal chapter_revealed(who: String, text: String)
 
+const RUN_MULTIPLIER := 2.15
 const WALK := 2.0              # metros por minuto de jogo
 const TALK_DIST := 0.85
 
@@ -55,6 +56,8 @@ var visit := preload("res://scripts/sim/office_visit.gd").new()
 var response := preload("res://scripts/sim/incident_response.gd").new()
 var improv := preload("res://scripts/sim/improv.gd").new()
 var confrontation := preload("res://scripts/sim/confrontation.gd").new()
+var climate := preload("res://scripts/sim/office_climate.gd").new()
+var lounge := preload("res://scripts/sim/lounge.gd").new()
 var breaks := preload("res://scripts/sim/office_breaks.gd").new()
 var bonds := preload("res://scripts/sim/workplace_bonds.gd").new()
 var perception := OfficePerception.new()
@@ -235,6 +238,8 @@ func tick(dm: float) -> void:
 			_coffee_fail("O funcionário ficou indisponível ou demorou demais.")
 	for e in staff:
 		_update(e, dm)
+	climate.tick(self, dm)
+	lounge.tick(self, dm)
 	ai.tick(dm)
 	if abs_min >= _next_check and boss.task.get("acao") != "break_time" and visit.guest.is_empty() and not response.serving() and improv.active.is_empty() and confrontation.active.is_empty() and not improv.released:
 		_next_check = abs_min + 20.0
@@ -261,6 +266,7 @@ func clock_text() -> String:
 func _start_day(first := false) -> void:
 	day_over = false
 	breaks.new_day()
+	climate.new_day()
 	improv.new_day()
 	confrontation.new_day()
 	_arrived_today.clear()
@@ -503,7 +509,7 @@ func _arrive_office(e: Employee, instant := false) -> void:
 	if first_arrival:
 		ai.on_day_start(e)
 	if first_arrival and not instant and rng.randf() < 0.3:
-		_say(e, DB.line("chegada", rng))
+		_say(e, social.bark(e, "chegada", rng.randi()))
 	_decide(e)
 
 
@@ -515,7 +521,7 @@ func _go_home(e: Employee) -> void:
 	e.act = {"id": "ir_embora", "nome": "indo embora", "onde": "fora"}
 	_route(e, layout.entrance)
 	if rng.randf() < 0.25:
-		_say(e, DB.line("saida", rng))
+		_say(e, social.bark(e, "saida", rng.randi()))
 
 
 func _decide(e: Employee) -> void:
@@ -528,6 +534,7 @@ func _decide(e: Employee) -> void:
 		return
 	ai.prepare_decision(e)
 	social.peers.plan(e)
+	var invitation := lounge.option(self, e)
 	var ctx := _ctx(e)
 	var scored: Array = []
 	for a: Dictionary in _acts:
@@ -538,9 +545,17 @@ func _decide(e: Employee) -> void:
 		if not _available(e, a):
 			continue
 		var s := formula(str(a.get("peso", "0")), ctx) + rng.randf_range(-0.15, 0.15) + e.mania_bonus(str(a["id"])) + ai.decide_bonus(e, str(a["id"]))
+		if a.id == "agua":
+			s += climate.drink_bonus(e.id, abs_min)
 		if str(a["id"]) == e.last_act:
 			s -= 0.45
-		scored.append([s, a])
+		if invitation.get("id") == a.id:
+			var shared := a.duplicate()
+			shared.room = invitation.room
+			shared.session = invitation.session
+			scored.append([s + float(invitation.bonus), shared])
+		else:
+			scored.append([s, a])
 	if scored.is_empty():
 		_start(e, DB.activities.get("trabalhar", {}))
 		return
@@ -551,12 +566,15 @@ func _decide(e: Employee) -> void:
 	for x: Array in top:
 		total += exp((float(x[0]) - best) * 3.0)
 	var r := rng.randf() * total
+	var chosen: Dictionary = top[0][1]
 	for x: Array in top:
 		r -= exp((float(x[0]) - best) * 3.0)
 		if r <= 0.0:
-			_start(e, x[1])
-			return
-	_start(e, top[0][1])
+			chosen = x[1]
+			break
+	_start(e, chosen)
+	if chosen.has("session"):
+		lounge.invited(self, e, chosen)
 
 
 func _available(e: Employee, a: Dictionary) -> bool:
@@ -741,7 +759,7 @@ func _arrived(e: Employee) -> void:
 			else:
 				e.pose = "em_pe"
 			if e.act.has("fala") and rng.randf() < 0.3:
-				_say(e, DB.line(str(e.act["fala"]), rng))
+				_say(e, social.bark(e, str(e.act["fala"]), rng.randi()))
 	e.phase = "fazendo"
 
 
@@ -869,7 +887,7 @@ func encounter(id: String) -> Dictionary:
 		"duration": duration, "role": "lead" if lead else "reply", "player_choice": player_choice}
 
 
-func boss_walk_to(p: Vector3) -> void:
+func boss_walk_to(p: Vector3, running := false) -> void:
 	if not visit.guest.is_empty() or response.serving() or not improv.active.is_empty() or boss.task.get("acao") in ["confrontation", "break_time"]:
 		return
 	if boss.talking:
@@ -880,6 +898,8 @@ func boss_walk_to(p: Vector3) -> void:
 	_coffee_cancel_unheard()
 	boss["task"] = {}
 	_boss_route(p)
+	if running:
+		boss.pose = "correr"
 
 
 func boss_go_desk() -> void:
@@ -1042,6 +1062,8 @@ func _boss_update(dm: float) -> void:
 		return
 	if boss["moving"]:
 		var step := WALK * 1.15 * dm * breaks.pace()
+		if boss.pose == "correr" and task.is_empty():
+			step *= RUN_MULTIPLIER
 		if abs_min < float(boss.get("wound_until", -1.0)):
 			step *= float(confrontation.data.wound_speed)
 		var path: PackedVector3Array = boss["path"]
@@ -1102,7 +1124,14 @@ func _boss_update(dm: float) -> void:
 						boss["sentado"] = slot["tag"] == "banheiro" or slot.pose in ["sentado", "sentado_mesa", "sentado_reuniao", "comer", "relaxar"]
 						task["service_stage"] = "using"
 						task["service_until"] = abs_min + (2.0 if slot["tag"] == "pia" else (3.0 if slot["tag"] == "banheiro" else 4.0))
-						_feed("Você chegou: " + layout.room_name(str(task["service"])) + ".")
+						if slot.tag == "air_conditioner":
+							task.label = climate.toggle(self, slot.room)
+							task.service_until = abs_min + 1.0
+							_feed(task.label)
+						elif task.has("object_index"):
+							lounge.start(self, task)
+						else:
+							_feed("Você chegou: " + layout.room_name(str(task["service"])) + ".")
 
 
 func _boss_release() -> void:
@@ -1267,6 +1296,8 @@ func _boss_release_service() -> void:
 	var task: Dictionary = boss.get("task", {})
 	if not task.has("service"):
 		return
+	if task.has("object_index") and task.get("service_stage") == "using" and task.slot.tag != "air_conditioner":
+		lounge.end_use(self, task)
 	var i: int = task["slot"]["i"]
 	if reserved.get(i) == "_chefe_servico":
 		reserved.erase(i)

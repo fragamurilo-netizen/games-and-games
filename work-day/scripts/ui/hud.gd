@@ -184,7 +184,7 @@ func _top_bar() -> void:
 	machine.add_theme_constant_override("separation", 9)
 	_header.add_child(machine)
 	_dial.custom_minimum_size = Vector2(116, 116)
-	_dial.tooltip_text = "Relógio de ponto"
+	_dial.tooltip_text = "Use 4 para acelerar. Escolha Ir para casa no relatório de fim de expediente."
 	_dial.draw.connect(_draw_clock)
 	machine.add_child(_dial)
 	var time := VBoxContainer.new()
@@ -687,6 +687,12 @@ func _process(delta: float) -> void:
 	_day.text = "DIA %02d" % sim.day
 	_status.text = "PAUSADO" if speed_i == 0 else "EXPEDIENTE"
 	_status.modulate = UI.VERMILION if speed_i == 0 else UI.MINT
+	if speed_i > 0 and not sim.boss.get("offsite", false):
+		var room := sim.layout.room_at(sim.boss.pos)
+		var temp := roundi(sim.climate.temperature(room))
+		if not sim.climate.is_on(room) or temp > 23:
+			_status.text = "%d °C  ·  %s" % [temp, "AR" if sim.climate.is_on(room) else "T  LIGAR"]
+			_status.modulate = UI.GOLD if temp < 28 else UI.VERMILION
 	if sim.money != _last_money:
 		_last_money = sim.money
 		_money.text = "R$ %s" % OfficeSim._money(sim.money)

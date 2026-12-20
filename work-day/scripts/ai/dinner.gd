@@ -79,12 +79,24 @@ func _close(state: String) -> void:
 	_remember(e)
 	var rows: Array = e.mente.personal.diary
 	if not rows.is_empty() and rows[0].day == _date() and rows[0].mode == "hosting":
-		rows[0].line = data.solo if state != "complete" else _recall(e)
+		rows[0].line = data.solo if state != "complete" else _visit_note(e)
 
 
 func _recall(e: Employee) -> String:
 	var record: Dictionary = e.mente.personal.dinner
+	# O diário guarda a fala da visita. Mesmo que a meta ou o pet mudem
+	# no dia seguinte, a lembrança é a mesma, inclusive após recarregar.
+	for row: Dictionary in e.mente.personal.diary:
+		if row.day == record.day and row.mode == "hosting":
+			return row.line
+	return _visit_note(e)
+
+
+func _visit_note(e: Employee) -> String:
+	var record: Dictionary = e.mente.personal.dinner
 	var index := 3 if record.tone == "boundary" else int(record.choice)
+	if e == host() and invitation.state == "complete" and index in [0,1]:
+		return invitation.notes[index]
 	return str(data.recall[index]).format(record)
 
 
@@ -146,7 +158,10 @@ func _invite(e: Employee) -> bool:
 	if sim.day_over or invitation.get("day") == sim.day or sim.bonds.dates.available() or not _safe() or not _willing(e) or e.status != "presente":
 		return false
 	var food: Array = data.food.get(e.vida.get("comida", ""), data.food.default)
+	var visits := int(e.mente.personal.get("dinner",{}).get("visits",0))
 	var voice: Array = data.voices.get(e.mente.identity.style, data.voices.listen)
+	if visits > 0 and visits % 2 == 1:
+		voice = data.another[(visits / 2) % data.another.size()]
 	var code := absi(hash("%s/%s/%s" % [sim.company.id, e.id, e.nome]))
 	var home := str(data.address).format({"street":data.streets[code % data.streets.size()], "number":10 + code % 531})
 	var p: Dictionary = e.mente.personal
@@ -156,17 +171,22 @@ func _invite(e: Employee) -> bool:
 		options.append("pet")
 	if not str(e.vida.get("musica", "")).is_empty():
 		options.append("music")
-	var topic: String = options[(code + int(p.get("dinner", {}).get("visits", 0))) % options.size()]
+	var topic: String = options[(code + visits) % options.size()]
 	var fields := {"dish":food[0], "goal":p.goal, "friend":p.friend, "relative":p.relative,
 		"music":e.vida.get("musica", ""), "pet":pet, "hobby":sim.ai.life.data.hobbies[p.hobby][0]}
 	var conversation: Array = data.topics[topic]
+	var story: String = conversation[1]
+	if topic == "pet":
+		story = data.pets.get(e.vida.pet.get("tipo",""),story)
 	var choices_list: Array[String] = [food[1], str(conversation[0]).format(fields), data.work[0]]
 	invitation = {"host":e.id, "host_name":e.apelido, "day":sim.day, "state":"pending", "after_work":false,
 		"text":e.g(str(voice[0]).format(fields)), "dish":food[0], "welcome":e.g(voice[1]), "address":home,
 		"choices":choices_list, "topic":topic, "choice":-1, "reply":"", "tone":"",
-		"lines":[food[2], str(conversation[1]).format(fields), str(data.work[1]).format(fields)]}
+		"notes":[food[3], str(conversation[2]).format(fields)],
+		"lines":[food[2], story.format(fields), str(data.work[1]).format(fields)]}
 	_remember(e)
-	sim._feed(str(data.feed).format({"name":e.apelido}), "info", e.id)
+	invitation.notice = str(data.feed).format({"name":e.apelido})
+	sim._feed(invitation.notice, "info", e.id)
 	if sim.boss_near(e) and not e.talking and not e.moving and not e.ocupado_chefe and e.fala.is_empty():
 		sim._say(e, invitation.text)
 	return true

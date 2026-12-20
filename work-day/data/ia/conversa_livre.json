@@ -93,25 +93,51 @@
   "🙂": " tudo bem ",
   "😔": " estou triste ",
   "😢": " estou triste ",
-  "❤️": " carinho "
+  "❤️": " carinho ",
+  "😆": " kkk ",
+  "😅": " kkk ",
+  "😁": " kkk ",
+  "🥱": " to com sono ",
+  "😴": " to com sono ",
+  "🙄": " sem graca ",
+  "🤦": " essa doeu ",
+  "👀": " conta mais "
  },
  "salutation": [
-  "bom dia",
+  "so passei pra dar um oi",
+  "so passei pra dizer oi",
+  "passei pra dar um oi",
+  "boa tarde pra voce",
+  "boa noite pra voce",
+  "boa noite pessoal",
+  "bom dia pra voce",
+  "bom dia pessoal",
+  "olha eu de novo",
+  "bom dia gente",
+  "opa bom dia",
+  "ola de novo",
+  "to de volta",
+  "opa beleza",
+  "oi de novo",
   "boa tarde",
   "boa noite",
+  "bom dia",
+  "fala ai",
+  "alo alo",
+  "voltei",
+  "salve",
   "e ai",
-  "oi",
+  "fala",
   "ola",
   "opa",
-  "salve",
-  "fala ai",
-  "fala",
-  "ei",
   "alo",
   "hey",
   "eae",
   "iae",
-  "eai"
+  "eai",
+  "oie",
+  "oi",
+  "ei"
  ],
  "polite": [
   "por favor",
@@ -173,7 +199,36 @@
    "tudo bem por ai",
    "tudo bom",
    "como ta tudo",
-   "tem algo te preocupando"
+   "tem algo te preocupando",
+   "tudo bem contigo",
+   "como vai voce",
+   "tudo bem ai",
+   "ta tudo beleza",
+   "como ta a vida",
+   "tudo na boa",
+   "como voce ta indo",
+   "como e que voce ta",
+   "como e que ta",
+   "como e que voce esta",
+   "voce ta de boa",
+   "tudo tranquilo por ai",
+   "como voce esta se sentindo",
+   "ta na paz",
+   "tudo em cima",
+   "de boa por ai",
+   "como vai indo",
+   "como estao as coisas por ai",
+   "como anda a vida",
+   "tudo nos conformes",
+   "beleza por ai",
+   "tudo beleza",
+   "como ta indo",
+   "como ta indo por ai",
+   "tudo firme",
+   "tudo de boa",
+   "ta bem",
+   "como e que vai",
+   "como vai isso ai"
   ],
   "como posso ajudar": [
    "o que eu posso fazer por voce",
@@ -647,7 +702,18 @@
   "me conta uma boa",
   "me conta uma piada boa",
   "me conta outra",
-  "me conta outra piada"
+  "me conta outra piada",
+  "conta outra vai",
+  "conta mais uma",
+  "manda outra piada",
+  "me conta outra boa",
+  "mais uma vai",
+  "faz eu rir",
+  "me conte algo engracado",
+  "piada",
+  "me manda uma piada",
+  "solta uma piada",
+  "me faz dar risada"
  ],
  "laugh": [
   "kkkk",
@@ -664,7 +730,39 @@
   "boa",
   "muito boa",
   "que boa",
-  "gostei dessa"
+  "gostei dessa",
+  "ri",
+  "eu ri",
+  "morri",
+  "morri de rir",
+  "essa e boa",
+  "ri alto",
+  "sensacional",
+  "muito bom",
+  "muito boa essa",
+  "rir demais",
+  "boa demais",
+  "essa foi otima",
+  "amei essa",
+  "genial",
+  "rindo muito",
+  "hahah",
+  "rsrsrs",
+  "rsrsrsrs",
+  "ksksks",
+  "hahahaha",
+  "hah",
+  "adorei",
+  "kkkk essa foi boa",
+  "essa foi boa kkk",
+  "kkk boa",
+  "kkk kkk",
+  "kkk kkk kkk",
+  "kkk boa demais",
+  "kkk essa foi boa",
+  "kkk morri",
+  "rachei",
+  "rachei de rir"
  ],
  "feedback": [
   "tenho um feedback",
@@ -761,7 +859,10 @@
   "seu trabalho ficou otimo",
   "excelente trabalho",
   "mandou muito bem",
-  "parabens pelo trabalho"
+  "parabens pelo trabalho",
+  "eu acredito em voce",
+  "acredito em voce",
+  "eu boto fe em voce"
  ],
  "yes": [
   "sim",
@@ -839,11 +940,55 @@
    "Como está a tarefa?"
   ],
   "chat_again": [
-   "Onde paramos?",
-   "Como você está?"
+   "Sim",
+   "Outro assunto"
   ],
   "chat_name": [
    "Melhor não"
+  ],
+  "chat_open": [
+   "Puxa um assunto",
+   "Me conta uma piada"
+  ],
+  "chat_hear": [
+   "É o trabalho",
+   "Nem sei por onde começar"
+  ],
+  "chat_better": [
+   "Tô melhor",
+   "Ainda tá difícil"
+  ],
+  "chat_choice": [
+   "Quero um conselho",
+   "Só desabafar"
+  ],
+  "chat_room": [
+   "Valeu por me ouvir",
+   "Quero um conselho"
+  ],
+  "chat_listening": [
+   "Valeu por me ouvir",
+   "E você?"
+  ],
+  "chat_after_joke": [
+   "Conta outra",
+   "Puxa um assunto"
+  ],
+  "chat_daily": [
+   "Eu também",
+   "Eu não"
+  ],
+  "chat_thanks": [
+   "O que você acha de mim?",
+   "Por quê?"
+  ],
+  "chat_quality": [
+   "Por quê?",
+   "Como está a tarefa?"
+  ],
+  "chat_pause_done": [
+   "Como você está?",
+   "Puxa um assunto"
   ]
  },
  "delta": {
@@ -912,45 +1057,118 @@
  "peer_score": "habilidade * 0.4 + t_empatia * 0.2 + afinidade * 0.45 - estresse * 0.25",
  "jokes": {
   "agencia": [
-   "Sabe o que é um arquivo definitivo? Aquele que ainda vai ganhar três ‘agora vai’ no nome.",
-   "O cliente pediu uma peça que falasse por si. A gente mandou um áudio.",
-   "O cliente queria uma campanha sem filtro. Agora a gente só toma café coado no pano."
+   {
+    "line": "A gente chama o arquivo de “final” pra ver se ele acredita. Até hoje nenhum acreditou.",
+    "why": "Cada alteração ganha outro “final” no nome. Daqui a pouco o nome fica maior que a peça.",
+    "echo": "Riu? Espera abrir a pasta “final mesmo”."
+   },
+   {
+    "line": "O cliente pediu uma peça que falasse por si. Mandei um áudio.",
+    "why": "Ele queria que desse pra entender sem explicação. Eu levei o “falasse” ao pé da letra.",
+    "echo": "Agora só falta ele pedir pra aumentar o logo do áudio."
+   },
+   {
+    "line": "Pedem uma campanha sem filtro e depois reclamam da borra no café.",
+    "why": "Misturei o filtro da foto com o de passar café. Essa precisava de mais um rascunho.",
+    "echo": "Vou coar melhor a próxima."
+   },
+   {
+    "line": "Qual é a cor preferida de quem aprova a arte? A da versão anterior.",
+    "why": "É aquela história de mudar tudo e no fim escolher o primeiro rascunho.",
+    "echo": "Só não conta que eu já tenho a versão anterior da próxima."
+   },
+   {
+    "line": "O cliente pediu pra deixar um espaço em branco. Agora quer saber quanto custa anunciar nele.",
+    "why": "Era pra dar um respiro na arte. Ele viu o vazio e pensou em vender.",
+    "echo": "Se vender bem, a gente entrega uma folha inteira e bate a meta."
+   }
   ],
   "advocacia": [
-   "Fui pedir um café sem açúcar. O colega pediu pra constar em ata.",
-   "Sabe por que a impressora virou sócia? Porque ela sempre tem a última folha pra assinar.",
-   "A única coisa que transitou em julgado hoje foi a última fatia de bolo."
+   {
+    "line": "Perguntei se alguém queria dividir a conta. Já teve quem pedisse vista do cardápio.",
+    "why": "“Pedir vista” é pedir tempo pra examinar o processo. A conta do almoço virou um processo.",
+    "echo": "E olha que a sobremesa ainda cabe em recurso."
+   },
+   {
+    "line": "O que o advogado disse quando o café esfriou? “Peço que volte à pauta quente.”",
+    "why": "Forcei um trocadilho com a pauta de julgamento e a temperatura do café.",
+    "echo": "Essa vai voltar pra gaveta antes que alguém recorra."
+   },
+   {
+    "line": "A última fatia do bolo transitou em julgado. Acabaram os recursos e o bolo.",
+    "why": "Quando não cabe mais recurso, acabou. Com bolo, nem dá tempo de recorrer.",
+    "echo": "A única prova que sobrou foi uma migalha."
+   },
+   {
+    "line": "O despertador tocou e eu pedi mais cinco minutos. Indeferido.",
+    "why": "Eu fiz um pedido formal de soneca e o despertador negou.",
+    "echo": "Amanhã vou recorrer antes de sair da cama."
+   },
+   {
+    "line": "Comprei um caderno sem pauta. Finalmente uma reunião que eu quero abrir.",
+    "why": "O caderno é sem linhas. A reunião também não tem assunto, só que aí já complica.",
+    "echo": "Se deixar, a primeira página já vira ata."
+   }
   ],
   "atendimento": [
-   "Minha mãe me ligou ontem. Quase pedi o número do protocolo antes de dizer oi.",
-   "O computador pediu pra reiniciar e eu perguntei se podia colocar ele na espera.",
-   "Ganhei um minuto de silêncio. Aí lembrei que tinha esquecido de tirar o fone do mudo."
+   {
+    "line": "O telefone de casa toca e eu tenho que me segurar pra não pedir o número do protocolo.",
+    "why": "Depois de tantas ligações, o atendimento continua no automático até em casa.",
+    "echo": "Imagina alguém da família respondendo “já passei pro outro atendente”."
+   },
+   {
+    "line": "O computador pediu pra reiniciar. Eu pedi pra ele aguardar só mais um minutinho.",
+    "why": "É a minha vez de deixar a máquina esperando. Normalmente sou eu.",
+    "echo": "Agora ele sabe como é ficar ouvindo a ventoinha."
+   },
+   {
+    "line": "Ganhei um minuto de silêncio. Aí lembrei que o fone tava no mudo.",
+    "why": "Achei que a fila tinha acabado. Eu que não tava ouvindo ninguém.",
+    "echo": "Foi o minuto mais tranquilo e mais curto da história."
+   },
+   {
+    "line": "Se a ligação é tão importante, por que a música de espera não muda desde 2008?",
+    "why": "A gravação diz que a ligação importa, mas ninguém se dá ao trabalho de trocar a música.",
+    "echo": "Aposto que você ouviu a musiquinha só de ler."
+   },
+   {
+    "line": "Meu sonho é ouvir “sua chamada é a próxima” e ser eu quem tá ligando pra pedir pizza.",
+    "why": "Do lado de cá, a próxima chamada é trabalho. Do lado de lá, pode ser jantar.",
+    "echo": "E se disserem que vai demorar, eu peço uma borda de cortesia."
+   }
   ]
  },
  "lines": {
   "morning": [
-   "Bom dia! Consegui um tempinho antes da próxima tarefa. Como você está?",
-   "Oi! Como começou o seu dia?"
+   "Bom dia! Por aqui ainda dá tempo de começar com calma. E o seu dia, como começou?",
+   "Oi, bom dia! Como você tá hoje?",
+   "Bom dia! E aí, levantou com disposição hoje?",
+   "Oi! A manhã começou numa boa por aqui. E por aí?"
   ],
   "afternoon": [
-   "Boa tarde! Como está indo o dia por aí?",
-   "Oi! Deu pra respirar um pouco depois do almoço?"
+   "Boa tarde! Como foi a manhã por aí?",
+   "Oi! Deu pra respirar um pouco hoje?",
+   "Boa tarde! Ainda tem bastante dia pela frente. Você tá bem?",
+   "Oi, tudo joia? A tarde tá rendendo por aí?"
   ],
   "evening": [
-   "Oi! Já estou pensando no que vai ficar pra amanhã. E por aí?",
-   "Boa noite! Como foi o seu dia?"
+   "Boa noite! Minha cabeça já tá fazendo a lista de amanhã. Como foi o dia por aí?",
+   "Olha a hora! Deu pra fazer o que você queria hoje?",
+   "Oi! Já estamos na reta final. Como você tá?"
   ],
   "return": [
    "Oi de novo. Quer continuar de onde paramos?",
    "Pode falar. Ficou alguma coisa pendente?"
   ],
   "busy": [
-   "Oi. Posso falar um minuto, mas estou com uma coisa apertada aqui.",
-   "Oi. O dia está puxado. É alguma coisa urgente?"
+   "Oi, pode falar. Só vou pedir pra ir direto ao ponto porque o dia apertou aqui.",
+   "Oi. Tenho um minutinho. É urgente?",
+   "Oi, tô tentando desembolar umas coisas. Se for rápido, dá pra falar."
   ],
   "guarded": [
    "Oi. Se for sobre o trabalho, pode falar.",
-   "Estou ouvindo. O que você precisa?"
+   "Pois não? O que você precisa?",
+   "Prefiro que a gente fale só do serviço hoje."
   ],
   "unsafe": [
    "Agora preciso de espaço. Prefiro falar com alguém de confiança.",
@@ -969,52 +1187,60 @@
    "Faltou um pedaço. Isso é sobre mim ou sobre o trabalho?"
   ],
   "already": [
-   "Obrigado(a). Já falamos disso hoje.",
-   "Entendi, vou guardar o que você disse."
+   "Eu ouvi, viu? Fez diferença você ter reparado.",
+   "Assim eu até fico sem jeito. Valeu!",
+   "Poxa, duas vezes no mesmo dia. Vou guardar essa."
   ],
   "thanks": [
-   "Foi bom ouvir isso. Às vezes parece que o esforço passa despercebido.",
-   "Valeu por reparar. Deu trabalho, mas está valendo a pena."
+   "Que bom que você reparou. Essa parte costuma passar batida.",
+   "Poxa, valeu. Já tava achando que só eu sabia o trabalho que deu.",
+   "Ganhei o dia. Sério mesmo.",
+   "Eu precisava ouvir isso hoje. Valeu."
   ],
   "thanks_guarded": [
    "Obrigado(a). Ainda preciso de um tempo pra voltar a confiar.",
    "Eu ouvi. O que vai fazer diferença é como a gente se trata daqui pra frente."
   ],
   "lead": [
-   "O que me ajuda é ter clareza sobre a prioridade. Quando tudo é urgente, eu acabo perdendo tempo.",
-   "Gosto quando você pergunta antes de decidir. Dá pra manter isso?"
+   "Gosto quando você ouve a gente antes de decidir. Queria que acontecesse mais vezes.",
+   "Uma coisa que facilitaria muito é você me dizer o que pode esperar. Eu tenho dificuldade de adivinhar."
   ],
   "lead_space": [
-   "Tenho um pouco de dificuldade quando sinto que estão me vigiando. Prefiro combinar um horário pra mostrar o resultado.",
-   "Se você me der um tempo pra fazer do meu jeito, eu consigo render melhor."
+   "Eu rendo mais quando a gente combina uma hora pra ver o resultado. Aí consigo trabalhar sem ficar olhando o relógio.",
+   "Posso falar? Se eu puder tocar uma parte do meu jeito e te mostrar depois, vai render bem mais."
   ],
   "lead_tense": [
    "Eu não me sinto à vontade pra falar disso com você agora. Prefiro manter a conversa no trabalho.",
    "Está difícil falar com franqueza. Ainda estou pensando no jeito como você falou comigo."
   ],
   "lead_seen": [
-   "O que fez diferença foi você perceber o esforço. Queria que a gente conversasse assim mais vezes.",
-   "Gostei de ouvir que você viu meu trabalho. Isso me dá segurança pra sugerir coisas."
+   "Eu gostei de você ter parado pra reconhecer meu trabalho. Faz falta ouvir isso de vez em quando.",
+   "Olha, a conversa de hoje já ajuda bastante. Fiquei à vontade pra te dizer o que penso."
   ],
   "respect": [
-   "Agradeço. Vou aproveitar esse tempo e volto a te procurar se precisar.",
-   "Combinado. Assim eu consigo me organizar sem perder o foco."
+   "Fechado. Se eu travar, eu te chamo.",
+   "Ah, bom. Assim eu consigo pegar o fio da meada de novo.",
+   "Combinado. Vou tocar daqui e te aviso se precisar."
   ],
   "feedback": [
-   "Pode falar. É sobre a qualidade da entrega, o prazo ou a comunicação com a equipe?",
-   "Quero entender onde eu posso melhorar. É na qualidade, no prazo ou na comunicação?"
+   "Manda. É sobre como ficou, o prazo ou a conversa com a equipe?",
+   "Pode falar. Você quer comentar a qualidade, o prazo ou a comunicação?",
+   "Tô ouvindo. É coisa da entrega, do prazo ou de como eu falei com o pessoal?"
   ],
   "quality": [
-   "Vou separar um bloco sem interrupções pra conferir os detalhes. Se eu encontrar algo, te aviso.",
-   "Vou conferir o que fiz antes de passar adiante. Preciso de um tempo pra me concentrar."
+   "Vou dar uma última conferida com calma. Tem detalhe que só aparece na segunda passada.",
+   "Tá. Vou separar um tempo só pra conferir o que pode ter escapado.",
+   "Vou reler do começo, sem ficar pulando de uma coisa pra outra."
   ],
   "peer": [
-   "Acho que {name} pode me dar uma segunda opinião. Posso perguntar?",
-   "Quero conferir uma coisa com {name}. Tudo bem se eu chamar?"
+   "Queria uma segunda opinião. Posso ver se {name} tem um minuto?",
+   "Pensei em chamar {name} pra conferir comigo. Pode ser?",
+   "Acho que {name} vai pegar o que eu não vi. Posso perguntar?"
   ],
   "asked": [
-   "Vou procurar {name} assim que der. Depende de ter um intervalo na agenda.",
-   "Combinado. Vou falar com {name} na próxima oportunidade."
+   "Vou ver quando {name} pode parar um pouco. Se der certo, a gente confere junto.",
+   "Vou procurar {name}. Só falta achar uma hora boa pra gente.",
+   "Fechado. Vou ver se {name} consegue fazer uma pausa pra revisar comigo."
   ],
   "unavailable": [
    "Agora eu não tenho com quem fazer essa revisão. Podemos tentar mais tarde?",
@@ -1029,36 +1255,36 @@
    "A gente ainda não conseguiu parar pra revisar. Estou tentando falar com {name}."
   ],
   "done": [
-   "Deu certo. Consegui revisar com {name} e já sei o que ajustar.",
-   "{name} me ajudou a conferir o trabalho. Foi bom ter outro olhar."
+   "Deu certo! {name} conferiu comigo. Foi bom ter mais alguém olhando.",
+   "Sim, {name} conseguiu um tempinho e a gente já conferiu.",
+   "{name} me ajudou a revisar. Valeu pela ideia."
   ],
   "missed": [
-   "Não conseguimos revisar juntos. Vou conferir o trabalho por aqui.",
-   "Não deu certo dessa vez. Vou ter que conferir o trabalho por conta própria."
+   "A gente não conseguiu parar ao mesmo tempo. Vou conferir por aqui.",
+   "Não rolou dessa vez. Vou ter que dar outra olhada por conta própria."
   ],
   "skip": [
    "Tudo bem, vou deixar pra outra hora.",
    "Certo. A gente retoma isso depois."
   ],
   "pause": [
-   "Vou fazer uma pausa assim que puder. Preciso mesmo respirar um pouco.",
-   "Valeu. Vou tentar parar uns minutos antes de voltar."
+   "Boa. Vou aproveitar a primeira brecha pra esticar as pernas.",
+   "Valeu. Assim que der eu paro um pouquinho.",
+   "Vou dar uma respirada assim que puder."
   ],
   "pause_offer": [
-   "Uma pausa curta ia ajudar. Posso tirar uns minutos agora?",
-   "Acho que sim. Você consegue me liberar um pouquinho?"
+   "Uns minutinhos iam cair bem. Posso parar agora?",
+   "Tava precisando. Você me libera pra dar uma respirada?",
+   "Uma pausa curta ia ajudar. Tudo bem se eu parar um pouco?"
   ],
   "joke_busy": [
-   "Hoje estou sem cabeça pra piada. Dá pra deixar pra outra hora?",
-   "Prefiro deixar a brincadeira pra depois. Estou com muita coisa na cabeça."
+   "Hoje a piada não vai sair. Tô com a cabeça em outro lugar.",
+   "Vou ficar devendo essa. Hoje não tô no clima.",
+   "Uma hora dessas? Deixa eu resolver umas coisas primeiro."
   ],
   "joke_more": [
    "Acabou meu repertório por hoje. Agora é sua vez.",
    "Já gastei todas as boas. Amanhã eu tento de novo."
-  ],
-  "laugh": [
-   "Ainda bem que alguém riu! Já estava pensando em aposentar essa.",
-   "Fazia tempo que eu não ria assim no trabalho."
   ],
   "no_memory": [
    "Não lembro de nenhum combinado recente. Pode me dar uma pista?",
@@ -1069,28 +1295,24 @@
    "Já reservei um tempo pra conferir o trabalho."
   ],
   "why_quality": [
-   "Preciso conferir os detalhes antes de entregar. Assim diminuo a chance de ter que refazer.",
-   "Quero ter certeza de que não deixei passar nada."
+   "Tem erro que o olho pula depois de um tempo. Eu gosto de ler de novo com calma.",
+   "É bem mais rápido conferir agora do que explicar depois por que aquilo passou."
   ],
   "why_peer": [
    "Uma segunda pessoa costuma ver o que escapou na primeira leitura.",
    "Depois de muito tempo olhando a mesma coisa, eu deixo passar detalhes."
   ],
-  "why_humor": [
-   "Às vezes rir um pouco ajuda a atravessar o dia.",
-   "É uma forma de aliviar a pressão da rotina."
-  ],
   "why_lead": [
-   "Posso falar do meu jeito de trabalhar. {voice}",
-   "O que eu levo em conta é isto. {voice}"
+   "{voice}",
+   "Um exemplo? {voice}"
   ],
   "why_pause": [
-   "Se eu conseguir parar uns minutos, volto com mais disposição.",
-   "Estou precisando respirar um pouco e organizar as ideias."
+   "Faz um tempo que eu tô lendo a mesma coisa duas vezes. Acho que preciso parar um pouco.",
+   "É só pra desligar a cabeça uns minutos e conseguir voltar com atenção."
   ],
   "why_thanks": [
-   "É importante saber que alguém viu o esforço. Nem sempre a gente tem esse retorno.",
-   "Quando você reconhece meu trabalho fica mais fácil confiar."
+   "Porque o que dá mais trabalho costuma ficar escondido. Quando sai direito, parece fácil.",
+   "É que a gente ouve na hora quando erra. Quando acerta, às vezes passa batido."
   ],
   "peer_unknown": [
    "Com quem você quer que eu fale? Pode me dizer o nome?",
@@ -1115,13 +1337,194 @@
   "partner": [
    "Estou em um relacionamento. Prefiro guardar os detalhes pra mim.",
    "Estou com uma pessoa. O resto eu prefiro manter em particular."
+  ],
+  "open": [
+   "Oi de novo! Agora me conta, era só um oi ou tem papo?",
+   "Opa, voltei. Sobre o que a gente vai falar?"
+  ],
+  "drained": [
+   "Oi. Tô piscando devagar pra ver se descanso um olho de cada vez. É urgente?",
+   "Oi. Hoje o cansaço bateu cedo. Posso te ouvir um minutinho."
+  ],
+  "check_in": [
+   "Oi! Fiquei pensando no que você me contou. Melhorou um pouquinho?",
+   "Ei, e aquela história de hoje mais cedo? Deu uma aliviada?"
+  ],
+  "lunch": [
+   "Oi! Minha cabeça já tá no almoço. E o seu dia, como tá?",
+   "Oi! A barriga já reclamou duas vezes. Por aí, tudo bem?"
+  ],
+  "return_thanks": [
+   "Oi! Fiquei com o que você me disse na cabeça. Quer voltar àquele papo?",
+   "Oi de novo. Você tava falando do meu trabalho. Era isso?"
+  ],
+  "return_quality": [
+   "Oi! Era sobre conferir a entrega?",
+   "Você voltou! Quer retomar aquela parte da qualidade?"
+  ],
+  "return_pause": [
+   "Oi! Era sobre a pausa que você liberou?",
+   "Oi de novo. Quer voltar ao assunto do intervalo?"
+  ],
+  "return_laugh": [
+   "Quase soltei outra piada agora. Era desse papo que você queria lembrar?",
+   "Oi de novo! Era sobre a piada que eu contei?"
+  ],
+  "trust": [
+   "Pode deixar. Se eu vir que não vou dar conta, você vai saber por mim.",
+   "Bom ouvir isso. Fico bem mais à vontade pra trazer uma ideia ainda crua."
+  ],
+  "trust_again": [
+   "E pode confiar que, se apertar, eu aviso. Nada de surpresa na última hora.",
+   "Isso conta muito. Inclusive pra eu te dizer quando discordo."
+  ],
+  "rest_again": [
+   "Pode deixar, já ouvi. Vou aproveitar a primeira brecha.",
+   "Tá combinado, sim. Eu paro assim que der."
+  ],
+  "flop": [
+   "Justo. Essa vai direto pra lixeira, sem passar pela pasta de rascunhos.",
+   "Ouvi até o ar-condicionado parar pra julgar.",
+   "É, eu devia ter parado antes da última frase."
+  ],
+  "your_turn": [
+   "Mas agora fiquei curioso(a). Você faz isso também?",
+   "E você? Também é assim?"
+  ],
+  "chuckle": [
+   "Pode rir, eu sei que parece bobagem.",
+   "Vai, pode rir. Eu também dou risada disso."
+  ],
+  "hear": [
+   "Claro. O que tá pesando mais hoje?",
+   "Pode falar. Quer começar pelo que aconteceu ou pelo que tá sentindo?",
+   "Tô ouvindo. O que foi?"
+  ],
+  "heard": [
+   "Imagina. Que bom que você conseguiu pôr isso pra fora.",
+   "Sempre que der, eu escuto. Espero que o resto do dia pegue leve com você."
+  ],
+  "better": [
+   "Que alívio. Eu tava aqui torcendo pra passar.",
+   "Ah, que bom. Às vezes só de dividir já fica mais leve."
+  ],
+  "still": [
+   "Poxa. Quer que eu dê um palpite ou hoje você só quer falar?",
+   "Entendi. Quer uma ideia ou prefere que eu só escute?"
+  ],
+  "listening": [
+   "Tá bom. Sem palpite. Pode falar no seu tempo.",
+   "Combinado. Às vezes a gente só quer terminar de falar sem ninguém tentar resolver."
+  ],
+  "vent_work": [
+   "Quando tudo cai no colo ao mesmo tempo, dá vontade de fechar o computador. Quer uma ideia ou só desabafar?",
+   "Pesa ter de decidir o que vai ficar pra trás. Quer que eu dê um palpite?"
+  ],
+  "vent_family": [
+   "É difícil virar a chave quando a cabeça ficou em casa. Quer uma sugestão ou só falar um pouco?",
+   "Poxa. Nem precisa me contar os detalhes. Quer que eu dê um palpite ou só escute?"
+  ],
+  "vent_sleep": [
+   "Até escolher por onde começar cansa quando falta sono. Quer uma ideia ou só desabafar?",
+   "Puxado, hein? Quer ouvir o que eu faço nesses dias ou prefere só falar?"
+  ],
+  "vent_team": [
+   "Mexer com gente cansa de um jeito diferente. Quer um palpite ou só desabafar?",
+   "Entendi. Pode falar sem citar nomes. Quer que eu dê uma ideia ou só escute?"
+  ],
+  "vent_unsure": [
+   "Nem precisa começar pelo começo. Quer uma ideia ou prefere só falar?",
+   "Pode vir tudo misturado mesmo. Quer um palpite ou só companhia?"
+  ],
+  "advice_work": [
+   "Eu escreveria só o que tem hora pra acabar hoje. O que sobrou pode esperar uma conversa sobre prioridade.",
+   "Eu escolheria uma coisa pra terminar e avisaria o pessoal do que vai ter de esperar."
+  ],
+  "advice_family": [
+   "Eu tiraria uns minutos pra fazer uma ligação em particular. Às vezes ajuda mais do que ficar olhando o celular.",
+   "Eu procuraria um canto tranquilo pra falar com alguém de casa. A gente consegue esperar um pouco."
+  ],
+  "advice_sleep": [
+   "Se der, antes da próxima decisão importante eu faria uma pausa de verdade. Longe da tela.",
+   "Quando eu durmo mal, releio até o nome do destinatário antes de mandar um e-mail. Vai com calma hoje."
+  ],
+  "advice_team": [
+   "Eu chamaria uma pessoa por vez, em particular. A conversa costuma mudar quando ninguém tá tentando ganhar a discussão.",
+   "Eu começaria perguntando o que a outra pessoa entendeu. Às vezes a briga tá toda nesse pedaço."
+  ],
+  "advice_unsure": [
+   "Eu pego uma folha e escrevo o que tá me preocupando. Quando sai da cabeça, fica mais fácil separar as coisas.",
+   "Eu tentaria dar nome a uma coisa só. O que mais te incomodou na última hora, por exemplo."
+  ],
+  "seen_detail": [
+   "Porque você reparou no trabalho antes de perguntar o que vinha depois. Eu senti a diferença.",
+   "Você parou pra agradecer. Parece pouco, mas tem dia em que a gente só ouve o que faltou."
+  ],
+  "peer_detail": [
+   "Depois de um tempo, eu leio o que quis escrever. {name} vai ler o que ficou de verdade. Posso chamar?",
+   "Quero ver se {name} entende de primeira, sem eu ficar explicando do lado. Posso perguntar?"
+  ],
+  "explain_feedback": [
+   "Por exemplo, faltou capricho na entrega, eu demorei ou deixei alguém sem resposta?",
+   "Você quer falar do resultado, do tempo que levou ou de como eu avisei a equipe?"
+  ],
+  "lead_independence": [
+   "Se eu precisar explicar cada passo, acabo perdendo o fio. Prefiro mostrar uma primeira versão e conversar em cima dela."
+  ],
+  "lead_influence": [
+   "Quando a equipe fica sabendo só no fim, ninguém consegue avisar a tempo que o prazo não fecha."
+  ],
+  "lead_credit": [
+   "Se o que deu certo fica sem nome, quem fez o trabalho acaba achando que não fez diferença."
+  ],
+  "lead_listen": [
+   "Às vezes a melhor ideia vem justamente de quem ficou quieto na reunião inteira. Eu gosto de dar uma brecha."
+  ],
+  "lead_clarity": [
+   "Se duas pessoas saem da mesma conversa com prazos diferentes, lá no fim alguém vai levar uma bronca de graça."
+  ],
+  "lead_pace": [
+   "Se eu atropelo o intervalo pra ganhar dez minutos, perco meia hora corrigindo coisa boba depois."
+  ],
+  "lead_respect": [
+   "Eu consigo ouvir uma crítica numa boa. Com a sala toda olhando, só fico pensando na hora de sair dali."
+  ],
+  "lead_study": [
+   "Se eu só corrijo e mando de volta, na próxima vez vou errar igual. Eu quero entender o motivo."
+  ],
+  "lead_pay": [
+   "Eu preciso saber o que muda no fim do mês. Não dá pra fazer conta em casa com um “depois a gente vê”."
+  ],
+  "return_trust": [
+   "Oi de novo. Quer falar mais sobre aquela confiança que você me deu?",
+   "Oi! É sobre o que você me falou agora há pouco?"
+  ],
+  "lead_trusted": [
+   "Hoje você me disse que confia em mim. Se a gente puder levar isso pro dia a dia, já muda muita coisa.",
+   "Gostei de ouvir que você confia em mim. Agora quero ver como vai ser quando a gente discordar."
+  ],
+  "trust_detail": [
+   "É fácil concordar quando a ideia é boa. Preciso saber se posso dizer quando acho que ela vai dar errado.",
+   "Se eu puder te avisar cedo que um plano não vai funcionar, sobra tempo pra arrumar."
+  ],
+  "trust_why": [
+   "Confiança pra mim também é poder te contar que alguma coisa saiu diferente do plano.",
+   "É mais fácil trazer uma dúvida antes que ela vire um problema."
+  ],
+  "support_end": [
+   "Tudo bem. A gente pode deixar por aqui.",
+   "Claro. Se quiser voltar a falar disso, você me chama."
+  ],
+  "respect_again": [
+   "Já combinamos, sim. Se eu precisar, te chamo.",
+   "Pode deixar que eu aviso se travar."
   ]
  },
  "history": {
-  "thanks": "Você reconheceu o esforço que eu fiz. Guardei isso.",
-  "quality": "Falamos de separar tempo pra conferir a qualidade das entregas.",
+  "thanks": "Você agradeceu pelo esforço. Eu não esperava ouvir aquilo.",
+  "quality": "A gente falou da qualidade do trabalho. Eu ia conferir os detalhes com mais calma.",
   "respect": "Combinamos que eu teria espaço pra trabalhar com mais autonomia.",
-  "laugh": "A gente riu de uma piada durante o expediente.",
+  "laugh": "A gente acabou dando risada de uma piada de escritório.",
   "pause": "Você me liberou pra fazer uma pausa.",
   "asked": "Combinamos de procurar {name} pra uma revisão.",
   "done": "Consegui fazer aquela revisão com {name}.",
@@ -1137,7 +1540,8 @@
   "bond": "A gente conversou sobre a nossa relação.",
   "pledge": "A gente combinou de retomar uma conversa sobre {subject}.",
   "appointment_kept": "Você cumpriu o que tinha combinado comigo.",
-  "appointment_missed": "Aquele combinado ficou sem resposta."
+  "appointment_missed": "Aquele combinado ficou sem resposta.",
+  "trust": "Você disse que confia em mim. Lembro bem disso."
  },
  "judgement": {
   "quality": [
@@ -1251,5 +1655,713 @@
   "confere com",
   "revisar com o",
   "revisar com a"
+ ],
+ "registers": {
+  "brief": {
+   "morning": [
+    "Bom dia! Tudo certo por aí?",
+    "Oi! Começou bem o dia?",
+    "Bom dia. Como você tá?"
+   ],
+   "afternoon": [
+    "Boa tarde! Tudo bem?",
+    "Oi. Tá tudo certo por aí?",
+    "Oi! Como foi a manhã?"
+   ],
+   "evening": [
+    "Boa noite! Como foi hoje?",
+    "Oi. Dia puxado?",
+    "Boa noite! E por aí?"
+   ],
+   "thanks": [
+    "Poxa. Valeu mesmo.",
+    "Que bom que você viu.",
+    "Bom saber. Obrigado(a)."
+   ],
+   "already": [
+    "Obrigado(a). Fico até sem jeito.",
+    "Tá bom, já tô sorrindo."
+   ],
+   "busy": [
+    "Oi. Tá corrido. Precisa de mim?",
+    "Oi, tenho um minuto."
+   ],
+   "quality": [
+    "Tá. Vou conferir com calma.",
+    "Pode deixar. Eu reviso antes de passar adiante."
+   ],
+   "pause_offer": [
+    "Pode ser agora?",
+    "Pode ser. Me libera um minuto?"
+   ],
+   "pause": [
+    "Valeu, vou aproveitar.",
+    "Vou parar assim que der."
+   ],
+   "hear": [
+    "Pode. Tô aqui.",
+    "Fala. O que houve?"
+   ],
+   "respect": [
+    "Combinado. Se precisar, te chamo.",
+    "Fechado. Valeu."
+   ],
+   "joke_busy": [
+    "Hoje eu passo.",
+    "Tô sem cabeça pra isso hoje."
+   ]
+  },
+  "formal": {
+   "morning": [
+    "Bom dia! Conseguiu começar a manhã com calma?",
+    "Bom dia. Como você está hoje?",
+    "Olá, bom dia. Como vai?"
+   ],
+   "afternoon": [
+    "Boa tarde! Conseguiu fazer um intervalo hoje?",
+    "Boa tarde. Como está o dia por aí?",
+    "Olá! Como foi a manhã?"
+   ],
+   "evening": [
+    "Boa noite. Como foi o dia para você?",
+    "Boa noite! Ainda tem muita coisa pela frente?"
+   ],
+   "busy": [
+    "Olá. Estou com pouco tempo. É urgente?",
+    "Posso falar por um minuto, sim. O que houve?"
+   ],
+   "drained": [
+    "Olá. Hoje o cansaço pesou um pouco. Precisa de mim agora?",
+    "Oi. Hoje estou com pouca energia. Pode ser uma conversa breve?"
+   ],
+   "open": [
+    "Olá de novo. Quer conversar sobre alguma coisa?",
+    "Pois não? Tenho uns minutos."
+   ],
+   "thanks": [
+    "Agradeço por ter reparado. Nem sempre essa parte do trabalho aparece.",
+    "Fico contente de saber que valeu a pena. Obrigado(a).",
+    "É bom ter esse retorno. Eu me dediquei bastante."
+   ],
+   "trust_again": [
+    "Se o prazo apertar, eu aviso antes de virar problema. Pode contar comigo.",
+    "Bom saber. Eu vou ser franco(a) com você, mesmo quando a gente discordar."
+   ],
+   "already": [
+    "Fico sem jeito com tanto elogio. Obrigado(a).",
+    "Gentileza sua. Agradeço de verdade."
+   ],
+   "lead_seen": [
+    "A conversa de hoje me fez bem. É importante ter uma ideia de como você vê meu trabalho.",
+    "Você fez questão de reconhecer o esforço. Agradeço por isso."
+   ],
+   "quality": [
+    "Vou revisar a entrega com calma antes de encaminhar.",
+    "Vou separar um tempo para conferir os detalhes. Depois te aviso se precisar de algum ajuste."
+   ],
+   "pause_offer": [
+    "Se puder me liberar alguns minutos, eu agradeço. Pode ser agora?",
+    "Seria bom, sim. Posso fazer um intervalo curto?"
+   ],
+   "pause": [
+    "Obrigado(a). Vou aproveitar a primeira oportunidade para fazer uma pausa.",
+    "Agradeço. Assim que puder, vou descansar um pouco."
+   ],
+   "peer": [
+    "Pensei em consultar {name}. Posso ver se tem disponibilidade?",
+    "Acredito que {name} possa ajudar. Posso perguntar?"
+   ],
+   "hear": [
+    "Claro. O que aconteceu?",
+    "Pode falar. O que mais preocupa você agora?"
+   ],
+   "joke_busy": [
+    "Vou ficar devendo. Hoje não estou no clima.",
+    "Prefiro deixar a brincadeira para outra hora."
+   ],
+   "flop": [
+    "Essa pode sair do repertório, então.",
+    "Justo. Eu devia ter escolhido outra."
+   ],
+   "feedback": [
+    "Pode falar. É sobre a qualidade da entrega, o prazo ou a comunicação com a equipe?",
+    "Claro. Você se refere à qualidade, aos prazos ou à comunicação?"
+   ]
+  },
+  "casual": {}
+ },
+ "more": [
+  "por que",
+  "porque",
+  "e por que",
+  "me conta mais",
+  "me fala mais",
+  "como assim",
+  "o que houve",
+  "pode explicar",
+  "explica essa",
+  "nao entendi",
+  "nao peguei",
+  "nao saquei",
+  "que historia e essa",
+  "e depois",
+  "e ai o que aconteceu",
+  "serio",
+  "me explica",
+  "fala mais",
+  "conta mais",
+  "que mais",
+  "e por qual motivo",
+  "por que isso",
+  "porque voce acha isso",
+  "da um exemplo",
+  "por exemplo",
+  "por que voce acha isso",
+  "explica essa piada",
+  "me explica essa",
+  "como assim me conta mais"
+ ],
+ "smalltalk": [
+  "vamos jogar conversa fora",
+  "bora jogar conversa fora",
+  "jogar conversa fora",
+  "vamos conversar um pouco",
+  "puxa um assunto",
+  "puxa assunto",
+  "me conta uma curiosidade",
+  "me conta qualquer coisa",
+  "me conta algo aleatorio",
+  "me conta uma coisa aleatoria",
+  "me distrai",
+  "vamos mudar de assunto",
+  "muda de assunto",
+  "vamos falar de outra coisa",
+  "outro assunto",
+  "uma curiosidade",
+  "me conta uma mania sua",
+  "tem alguma mania",
+  "qual e sua mania",
+  "me surpreende",
+  "to entediado",
+  "to entediada",
+  "to no tedio",
+  "me fala qualquer coisa",
+  "tava a fim de conversar",
+  "me conta algo sobre voce",
+  "vamos bater papo",
+  "vamos bater um papo",
+  "conversa fiada",
+  "manda uma curiosidade",
+  "outra curiosidade"
+ ],
+ "mirror": [
+  "e voce",
+  "e tu",
+  "e contigo",
+  "e com voce",
+  "e do seu lado",
+  "e ai com voce",
+  "e por ai",
+  "e voce como esta",
+  "e voce tudo bem",
+  "e voce como ta",
+  "e o seu",
+  "e o seu dia"
+ ],
+ "agree": [
+  "eu tambem",
+  "tambem",
+  "tambem faco isso",
+  "eu tambem faco",
+  "eu tambem faco isso",
+  "faco",
+  "faco sim",
+  "eu sim",
+  "sou assim",
+  "sou desses",
+  "sou dessas",
+  "sou igual",
+  "eu sou assim",
+  "eu sou igual",
+  "sou assim tambem",
+  "direto",
+  "sempre",
+  "demais",
+  "todo dia",
+  "as vezes",
+  "tambem gosto",
+  "eu gosto",
+  "adoro",
+  "comigo tambem",
+  "eu tambem gosto",
+  "tambem ja",
+  "ja",
+  "ja sim"
+ ],
+ "disagree": [
+  "eu nao",
+  "nem um pouco",
+  "eu nunca",
+  "nunca",
+  "nao muito",
+  "nem tanto",
+  "nunca fiz isso",
+  "sou o contrario",
+  "eu sou o contrario",
+  "nada disso",
+  "comigo nao",
+  "ainda nao",
+  "nao gosto",
+  "nao faco",
+  "eu nao faco isso",
+  "nao faco isso",
+  "nem sempre"
+ ],
+ "flop": [
+  "essa foi ruim",
+  "nao achei graca",
+  "nao teve graca",
+  "nao gostei da piada",
+  "muito ruim",
+  "essa foi pessima",
+  "essa foi de doer",
+  "sem graca",
+  "que piada ruim",
+  "piada de tiozao",
+  "essa nao",
+  "essa foi fraca",
+  "forcou",
+  "que horror",
+  "essa foi horrivel",
+  "essa doeu",
+  "essa nao teve graca",
+  "nao ri",
+  "piada ruim",
+  "que piada sem graca",
+  "pessima"
+ ],
+ "trust": [
+  "confio em voce",
+  "eu confio em voce",
+  "voce tem meu voto de confianca",
+  "voce tem meu apoio",
+  "confio no seu trabalho",
+  "eu acredito em voce",
+  "acredito em voce",
+  "eu boto fe em voce"
+ ],
+ "open_up": [
+  "posso desabafar",
+  "posso desabafar com voce",
+  "preciso desabafar",
+  "preciso desabafar com voce",
+  "quero desabafar",
+  "to precisando desabafar",
+  "preciso falar com alguem",
+  "voce pode me ouvir",
+  "voce pode me escutar",
+  "me escuta um pouco",
+  "pode me escutar um pouco",
+  "pode me ouvir um pouco",
+  "voce pode me ouvir um pouco",
+  "to precisando falar com alguem"
+ ],
+ "grateful": [
+  "valeu por ouvir",
+  "valeu por me ouvir",
+  "valeu por me escutar",
+  "obrigado por me ouvir",
+  "obrigada por me ouvir",
+  "obrigado por ouvir",
+  "obrigada por ouvir",
+  "obrigada por me escutar",
+  "obrigado por me escutar",
+  "obrigado pelo conselho",
+  "obrigada pelo conselho",
+  "valeu pelo conselho",
+  "valeu por escutar",
+  "obrigado pela dica",
+  "obrigada pela dica",
+  "brigada por me ouvir"
+ ],
+ "relief": [
+  "ja passou",
+  "estou melhor",
+  "ja estou melhor",
+  "to melhor",
+  "ja to melhor",
+  "passou",
+  "agora estou melhor",
+  "melhorou",
+  "estou bem",
+  "agora sim",
+  "melhorei um pouco",
+  "bem melhor",
+  "me ajudou",
+  "ajudou sim",
+  "foi bom falar",
+  "to melhor agora",
+  "bem melhor agora"
+ ],
+ "still": [
+  "nao muito",
+  "ainda nao",
+  "nem tanto",
+  "ainda ta dificil",
+  "ainda ta ruim",
+  "estou mal",
+  "continua dificil",
+  "continua igual",
+  "ta igual",
+  "to mal",
+  "nem um pouco",
+  "nao melhorei"
+ ],
+ "advice": [
+  "um conselho",
+  "quero um conselho",
+  "me da um conselho",
+  "pode dar um conselho",
+  "o que voce faria",
+  "o que faco",
+  "o que eu faco",
+  "tem alguma dica",
+  "alguma dica",
+  "alguma ideia",
+  "o que sugere",
+  "o que voce sugere",
+  "queria sua opiniao",
+  "tem algum conselho",
+  "o que eu deveria fazer",
+  "me da uma dica",
+  "que conselho voce me da",
+  "qual a sua sugestao",
+  "que sugestao"
+ ],
+ "just_listen": [
+  "so quero desabafar",
+  "so desabafar",
+  "so queria desabafar",
+  "so escuta",
+  "so me escuta",
+  "so queria falar",
+  "so me ouve",
+  "prefiro desabafar",
+  "nao quero conselho",
+  "sem conselho",
+  "so ouvir",
+  "so escutar",
+  "so me ouvir",
+  "quero ser ouvido",
+  "quero ser ouvida",
+  "nao precisa falar nada"
+ ],
+ "vent": {
+  "work": [
+   "muita coisa pra fazer",
+   "to cheio de coisa",
+   "to cheia de coisa",
+   "tem coisa demais",
+   "nao dou conta",
+   "nao to dando conta",
+   "nao estou dando conta",
+   "o trabalho",
+   "e o trabalho",
+   "trabalho",
+   "o trabalho ta puxado",
+   "trabalho demais",
+   "ta puxado no trabalho",
+   "e muita coisa",
+   "muita cobranca",
+   "ta muita correria",
+   "muita pressao",
+   "pressao",
+   "a pressao",
+   "to sobrecarregado",
+   "to sobrecarregada",
+   "estou sobrecarregada",
+   "estou sobrecarregado",
+   "to atolado",
+   "to atolada",
+   "prazos",
+   "os prazos",
+   "tudo e urgente"
+  ],
+  "family": [
+   "problemas em casa",
+   "e em casa",
+   "em casa",
+   "ta dificil em casa",
+   "as coisas em casa",
+   "coisas de casa",
+   "problemas pessoais",
+   "assunto pessoal",
+   "coisa de familia",
+   "familia",
+   "minha familia",
+   "e a minha familia",
+   "e a familia",
+   "e pessoal",
+   "problema de familia",
+   "briguei em casa",
+   "discuti em casa"
+  ],
+  "sleep": [
+   "dormi mal",
+   "nao dormi",
+   "mal dormi",
+   "nao consegui dormir",
+   "quase nao dormi",
+   "to com sono",
+   "to morto de sono",
+   "to morta de sono",
+   "to cansado",
+   "to cansada",
+   "estou cansado",
+   "estou cansada",
+   "to exausto",
+   "to exausta",
+   "cansaco",
+   "e o cansaco",
+   "so cansaco",
+   "nao tenho dormido bem",
+   "virei a noite"
+  ],
+  "team": [
+   "briguei com a equipe",
+   "e a equipe",
+   "minha equipe",
+   "a equipe",
+   "o pessoal",
+   "o time",
+   "a equipe ta dificil",
+   "problema com a equipe",
+   "o clima da equipe",
+   "o clima aqui",
+   "tive uma discussao",
+   "discuti com alguem",
+   "me desentendi com alguem",
+   "briguei com alguem"
+  ],
+  "unsure": [
+   "nem eu sei",
+   "nem sei",
+   "nao sei",
+   "nao sei explicar",
+   "nem sei explicar",
+   "nem sei por onde comecar",
+   "nao sei por onde comecar",
+   "e tanta coisa",
+   "ta tudo dificil",
+   "tudo junto",
+   "tudo ao mesmo tempo",
+   "aconteceu tanta coisa",
+   "nem sei direito",
+   "e tudo junto",
+   "to meio perdido",
+   "to meio perdida",
+   "to sem rumo"
+  ]
+ },
+ "daily": {
+  "independence": {
+   "line": "Às vezes eu ponho o fone sem tocar música nenhuma. Você também faz isso?",
+   "more": "É que de fone as pessoas perguntam se podem interromper. Sem fone, elas já vêm interrompendo.",
+   "yes": "Pronto, achei outra pessoa que escuta silêncio no volume máximo.",
+   "no": "Então você ainda tem esperança de que vão bater antes de entrar."
+  },
+  "influence": {
+   "line": "Eu sou de anotar a hora em que a reunião devia acabar. Você também fica de olho no relógio?",
+   "more": "Se deixar, a gente passa mais tempo combinando a próxima reunião do que resolvendo a de hoje.",
+   "yes": "Então me ajuda a encerrar a próxima antes de alguém dizer “já que tá todo mundo aqui”.",
+   "no": "Você deve ter uma paciência que eu não tenho. Com meia hora eu já quero sair com uma decisão."
+  },
+  "credit": {
+   "line": "Eu guardo os elogios que recebo numa pastinha. Já fez isso?",
+   "more": "É pra reler naqueles dias em que parece que eu desaprendi tudo. A pasta tem até nome, “pra quando der ruim”.",
+   "yes": "Ajuda, né? Tem coisa que eu só acredito quando leio de novo.",
+   "no": "Experimenta guardar um só. Até um “ficou bom” vale."
+  },
+  "listen": {
+   "line": "Tenho mania de puxar uma cadeira pra quem tá meio de fora da conversa. Você repara nisso também?",
+   "more": "Às vezes a pessoa só tá esperando alguém abrir espaço na roda. Eu já fui essa pessoa.",
+   "yes": "Na próxima, você puxa de um lado e eu, do outro.",
+   "no": "Quando eu tô falando sem parar também me escapa. Por isso comecei a reparar."
+  },
+  "clarity": {
+   "line": "Eu adoro riscar item de lista. Às vezes escrevo uma coisa que já fiz só pra riscar. Você também?",
+   "more": "É o barulhinho da caneta no papel. O quadradinho do computador não tem a mesma graça.",
+   "yes": "A vitória é pequena, mas é da gente.",
+   "no": "Pois se me vir riscando “fazer lista”, pode rir."
+  },
+  "pace": {
+   "line": "Se eu almoço na mesa, quando vejo já comi tudo sem sentir o gosto. Já aconteceu com você?",
+   "more": "Uma mão vai no teclado e a outra vai no garfo. Quando vou procurar a parte boa, cadê?",
+   "yes": "Então a gente precisa se policiar. Pelo menos a sobremesa merece atenção.",
+   "no": "Melhor assim. Eu tô tentando deixar a tela longe da comida."
+  },
+  "respect": {
+   "line": "Eu releio mensagem curta em voz alta. Você também acha que um “ok.” com ponto parece bronca?",
+   "more": "O mesmo “ok” com exclamação já parece que a pessoa tá feliz da vida. Olha o poder de um risquinho.",
+   "yes": "Ainda bem. Se eu mandar um “ok.” seco, pode apostar que foi o corretor.",
+   "no": "Bom saber. Já vou economizar umas três exclamações com você."
+  },
+  "study": {
+   "line": "Eu adoro descobrir um atalho de teclado. Você usa esses atalhos todos?",
+   "more": "Quando aprendo um novo, passo o dia procurando uma desculpa pra usar. Aí, no dia seguinte, esqueço.",
+   "yes": "Você deve ter um favorito. O meu ainda é o de desfazer.",
+   "no": "O mouse agradece a preferência. Eu gosto de deixar as duas mãos no teclado."
+  },
+  "pay": {
+   "line": "Eu calculo o preço das coisas em almoços. Você faz essas contas de cabeça também?",
+   "more": "O preço da cadeira, por exemplo, me assusta mais quando eu penso em quantos pratos feitos cabem nela.",
+   "yes": "É uma ótima maneira de desistir de uma compra em dez segundos.",
+   "no": "É melhor nem aprender. Agora eu olho pra uma mochila e vejo duas semanas de feijão."
+  },
+  "independence_other": {
+   "line": "Se alguém fica olhando por cima do meu ombro, até minha senha eu erro. Acontece com você?",
+   "more": "Basta ouvir “é rapidinho, eu espero” que some a memória muscular.",
+   "yes": "Vamos combinar de olhar pra janela quando alguém for digitar, então.",
+   "no": "Que sorte. Eu já começo errando o próprio nome."
+  },
+  "influence_other": {
+   "line": "Eu ensaio conversa difícil no caminho. Você também monta os dois lados da discussão?",
+   "more": "No ensaio eu sou brilhante. Ao vivo, a pessoa responde uma coisa que nem passou pela minha cabeça.",
+   "yes": "E a outra pessoa nunca respeita o roteiro, né?",
+   "no": "Talvez improvisar dê menos trabalho mesmo."
+  },
+  "credit_other": {
+   "line": "Se alguém agradece “à equipe toda”, eu fico com vontade de saber quem fez o quê. Você também?",
+   "more": "Às vezes tem uma pessoa que resolveu a parte chata sozinha. Eu gosto de saber o nome dela.",
+   "yes": "Da próxima vez a gente pergunta. Aposto que a história vai ser boa.",
+   "no": "Eu tenho essa curiosidade. Sempre sobra uma história boa por trás."
+  },
+  "listen_other": {
+   "line": "Sou de lembrar como cada pessoa toma café e esquecer onde pus minha caneca. Já te aconteceu?",
+   "more": "Acho que guardo melhor o que alguém me conta do que aquilo que eu faço no automático.",
+   "yes": "A próxima caneca perdida a gente procura em dupla.",
+   "no": "Então, se vir a minha dando sopa, me avisa."
+  },
+  "clarity_other": {
+   "line": "Eu dou nome pros arquivos pensando em como vou procurar daqui a seis meses. Você também?",
+   "more": "Não aguento abrir uma pasta e encontrar “novo”, “novo2” e “agora sim”.",
+   "yes": "Que alívio. Você pode mexer nas minhas pastas sem medo.",
+   "no": "Se aparecer um “versão boa mesmo” na próxima pasta, vou lembrar de você."
+  },
+  "pace_other": {
+   "line": "Quando eu travo, vou dar uma volta até o bebedouro. Você também tem dessas?",
+   "more": "Na volta quase sempre lembro o que ia fazer. Menos de encher o copo, que era a missão original.",
+   "yes": "O bebedouro devia entrar nos créditos do trabalho da gente.",
+   "no": "Eu preciso desse intervalo. Se eu insistir, só fico encarando a mesma linha."
+  },
+  "respect_other": {
+   "line": "Quando alguém manda só “oi” e some, eu já começo a imaginar o pior. Você também?",
+   "more": "Fico pensando se é uma pergunta boba ou se fiz alguma coisa e esqueci. Aí chega “tem grampeador?”.",
+   "yes": "Então, comigo pode mandar direto a parte do grampeador.",
+   "no": "Admiro essa paz. Aqui o “digitando…” já dispara a imaginação."
+  },
+  "study_other": {
+   "line": "Tenho mais coisa salva pra ler do que tempo pra ler. Você também acumula link?",
+   "more": "Chamo de biblioteca. Se der uma olhada com calma, é uma gaveta de bagunça com busca.",
+   "yes": "A gente podia trocar um link por semana. Ler já seria pedir demais.",
+   "no": "Se descobrir o segredo, aceita ensinar?"
+  },
+  "pay_other": {
+   "line": "Você também compara o preço da fatia com o do bolo inteiro?",
+   "more": "Se a conta favorece o bolo, eu começo a procurar gente pra dividir antes mesmo de escolher o sabor.",
+   "yes": "Então já sei quem chamar quando a conta fechar.",
+   "no": "A vantagem é que você come a fatia antes de esfriar o café."
+  },
+  "agencia": {
+   "line": "Você também lê os cartazes na rua procurando erro de digitação?",
+   "more": "Pior é quando tá tudo certo e eu fico pensando se uma vírgula não deixava mais bonito.",
+   "yes": "Pronto, temos dois revisores de ponto de ônibus.",
+   "no": "Que bom. Alguém tem que ver o anúncio e lembrar do produto."
+  },
+  "agencia_other": {
+   "line": "Você também fica com música de propaganda na cabeça o dia inteiro?",
+   "more": "É só alguém cantar a primeira frase. O resto do meu dia já tem trilha sonora.",
+   "yes": "Não vou cantar nenhuma agora. Pelo bem da equipe.",
+   "no": "Eu queria ter esse talento. Até a música de espera pega."
+  },
+  "advocacia": {
+   "line": "Você também fica com vontade de corrigir a letra miúda das embalagens?",
+   "more": "Às vezes o “leia antes de abrir” vem justo na parte que a gente rasga pra abrir.",
+   "yes": "Que bom. Já tenho testemunha.",
+   "no": "Eu tento me controlar. Na última vez quase fiz uma anotação no pacote de biscoito."
+  },
+  "advocacia_other": {
+   "line": "Quando alguém diz “são só duas páginas”, você também olha o tamanho da fonte?",
+   "more": "Em fonte oito cabe quase um livro. Aí vem a nota de rodapé com vida própria.",
+   "yes": "Pelo menos a gente sabe quando pegar os óculos.",
+   "no": "Eu aprendi da pior forma. A segunda página era só assinatura e a primeira tinha tudo."
+  },
+  "atendimento": {
+   "line": "Você também abaixa o volume da música pra procurar um endereço?",
+   "more": "Eu preciso de silêncio até pra enxergar o número da casa. Vai entender.",
+   "yes": "Ainda bem. Nunca consegui explicar essa lógica.",
+   "no": "Queria conseguir. Eu desligo até o ventilador pra ler um número de protocolo."
+  },
+  "atendimento_other": {
+   "line": "Já desligou o telefone e continuou com o sorriso de atendimento no rosto?",
+   "more": "Você termina um “tenha um ótimo dia” e fica sorrindo pra tela por uns dois segundos.",
+   "yes": "É aí que alguém olha e pergunta qual é a boa notícia.",
+   "no": "Aqui às vezes eu demoro um pouquinho pra desligar junto com o telefone."
+  },
+  "before_lunch": {
+   "line": "Você também olha o relógio achando que já tá perto do almoço e ainda são dez e pouco?",
+   "more": "Eu começo a fazer as contas de trás pra frente. Se eu terminar uma coisa e responder dois e-mails, dá meio-dia?",
+   "yes": "Então hoje o relógio tá de brincadeira com a gente.",
+   "no": "Queria esse poder. O meu estômago tem um fuso horário próprio."
+  },
+  "after_lunch": {
+   "line": "Você também tem uma hora da tarde em que lê a mesma linha três vezes?",
+   "more": "Eu leio, entendo todas as palavras e, quando chego no ponto final, já esqueci o começo.",
+   "yes": "O segredo é escolher uma linha curta. Pelo menos a gente chega ao fim.",
+   "no": "Que inveja. Vou guardar o texto mais comprido pra amanhã de manhã."
+  },
+  "end_shift": {
+   "line": "Você também anota uma coisa pra amanhã bem na hora de fechar o computador?",
+   "more": "Quando eu tô com o arquivo aberto, não lembro de nada. É só fechar que a memória resolve funcionar.",
+   "yes": "Hoje eu vou deixar um papel aqui do lado. Vamos ver se engano a memória.",
+   "no": "Sorte sua. Eu já reabri um arquivo três vezes seguidas por causa disso."
+  },
+  "desk": {
+   "line": "Você também tem uma caneta favorita que não empresta pra ninguém?",
+   "more": "Eu deixo uma segunda caneta à vista, justamente pra emprestar. Aprendi depois que a primeira sumiu.",
+   "yes": "Pelo menos agora eu sei que a minha tá segura perto de você.",
+   "no": "Pois eu sei até qual delas faz mais barulho quando cai no chão."
+  },
+  "notes": {
+   "line": "Você também tem um papel na mesa que ninguém pode jogar fora, mesmo parecendo lixo?",
+   "more": "Às vezes é só um número sem legenda. Até eu esqueço o que significa. Mas vai que é importante?",
+   "yes": "Então você entende o susto quando alguém diz que deu uma arrumadinha na mesa.",
+   "no": "Deve ser ótimo achar espaço pra apoiar o braço."
+  }
+ },
+ "joke_return": [
+  "mais uma",
+  "manda outra",
+  "sabe mais alguma",
+  "tem outra",
+  "manda mais uma",
+  "tenta outra"
+ ],
+ "quit_listening": [
+  "deixa quieto",
+  "deixa pra la",
+  "melhor nao",
+  "nao quero falar",
+  "nao quero falar disso",
+  "nao quero mais falar",
+  "agora nao",
+  "prefiro nao",
+  "mudei de ideia",
+  "pode parar",
+  "melhor deixar",
+  "esquece",
+  "deixa isso pra la",
+  "para por aqui",
+  "ja chega"
  ]
 }

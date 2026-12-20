@@ -19,6 +19,17 @@ static func build(mb: MeshBatch, f: Dictionary, ctx: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("%s|%.2f|%.2f" % [forma, xf.origin.x, xf.origin.z])
 	var c := {"mb": mb, "f": f, "xf": xf, "rng": rng, "h": float(ctx.get("altura", 3.0)), "ctx": ctx}
+	if f.get("recipe", "") == "carro":
+		var car := preload("res://scripts/home/home_car.gd").new()
+		car.build(xf)
+		var parent: Node3D = ctx.get("home_car_parent")
+		if parent != null:
+			parent.add_child(car)
+			ctx["home_car"] = car
+		else:
+			car.bake_into(mb)
+			car.free()
+		return
 	match forma:
 		"estacao": _estacao(c, false)
 		"baia": _estacao(c, true)
@@ -62,6 +73,12 @@ static func build(mb: MeshBatch, f: Dictionary, ctx: Dictionary) -> void:
 # ------------------------------------------------------------------ móvel feito só de dados
 
 static func _caixas(c: Dictionary) -> void:
+	if c.f.get("recipe") == "chuveiro":
+		# A cabine completa, com fechamento opaco, vem de HomeShower.
+		return
+	if c.f.get("recipe") == "vaso_sanitario":
+		_vaso_casa(c)
+		return
 	## Móvel simples descrito na receita: "caixas" = [[x, y, z, larg, alt, prof, papel], ...].
 	## Serve para pôr objetos novos (casa, carro, cama) no jogo sem código; a frente de arte pode
 	## trocar depois por uma forma desenhada.
@@ -723,6 +740,47 @@ static func _bebedouro(c: Dictionary) -> void:
 
 
 # ------------------------------------------------------------------ banheiro e copa
+
+static func _vaso_casa(c: Dictionary) -> void:
+	# As seções vão do pé ao aro. O tampo fechado respeita a altura do assento da planta.
+	var mb: MeshBatch = c.mb
+	var xf: Transform3D = c.xf
+	var louca := _m(c, "loucas", "porcelana")
+	var metal := _s("inox")
+	var junta := _s("metal_preto")
+	var perfil := [
+		# altura, largura / 2, profundidade / 2, centro longitudinal
+		Vector4(0.003,0.133,0.194,-0.047),Vector4(0.019,0.136,0.199,-0.046),
+		Vector4(0.042,0.124,0.191,-0.048),Vector4(0.149,0.108,0.181,-0.059),
+		Vector4(0.201,0.123,0.221,-0.014),Vector4(0.258,0.169,0.253,0.027),
+		Vector4(0.302,0.183,0.264,0.039),Vector4(0.359,0.186,0.265,0.043),
+		Vector4(0.372,0.181,0.261,0.043)]
+	var rings := []
+	for v: Vector4 in perfil:
+		var ring := PackedVector3Array()
+		for i in 32:
+			var a := TAU * i/32.0
+			ring.append(xf * Vector3(v.y*cos(a),v.x,v.w+v.z*sin(a)))
+		rings.append(ring)
+	mb.loft(rings, louca, true, true)
+	mb.sphere(_t(c,0,0.001,-0.047),Vector3(0.137,0.008,0.199),louca,Color(0.38,0.42,0.41),4,32)
+	_rbox(c,0.0,0.337,-0.175,Vector3(0.267,0.079,0.196),0.034,louca)
+	_rbox(c,0.0,0.567,-0.217,Vector3(0.375,0.397,0.166),0.045,louca)
+	_rbox(c,0.0,0.759,-0.217,Vector3(0.369,0.009,0.156),0.004,junta)
+	_rbox(c,0.0,0.772,-0.217,Vector3(0.393,0.024,0.181),0.011,louca)
+	_cyl(c,0.0,0.782,-0.217,0.035,0.031,0.008,metal,Color.WHITE,24)
+	_cyl(c,0.0,0.790,-0.217,0.023,0.023,0.002,metal,Color(0.65,0.69,0.72),24)
+	for x in [-0.072,0.072]:
+		_hcyl(c,x,0.392,-0.091,0.015,0.053,metal)
+	mb.sphere(_t(c,0,0.384,0.091),Vector3(0.179,0.013,0.218),louca,Color(0.88,0.91,0.93),6,32)
+	mb.sphere(_t(c,0,0.397,0.091),Vector3(0.174,0.005,0.217),junta,Color.WHITE,4,32)
+	mb.sphere(_t(c,0,0.409,0.091),Vector3(0.184,0.014,0.223),louca,Color.WHITE,6,32)
+	# Suporte de papel na parede à esquerda, no alcance de quem usa o banheiro.
+	_hcyl(c,-0.484,0.627,0.044,0.009,0.127,metal)
+	_hcyl(c,-0.423,0.627,0.114,0.009,0.149,metal,false)
+	_hcyl(c,-0.423,0.627,0.115,0.058,0.107,_s("papelada"),false)
+	_box(c,-0.366,0.563,0.115,Vector3(0.002,0.128,0.106),_s("papelada"))
+
 
 static func _bancada_pia(c: Dictionary) -> void:
 	var pedra := _m(c, "pedra", "pedra_bancada")

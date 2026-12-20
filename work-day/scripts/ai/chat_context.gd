@@ -3,7 +3,7 @@ extends RefCounted
 ## Uma pergunta em aberto é local à conversa, sem aceite implícito ao reabrir.
 const MEMORY := 6
 const FOLLOW := {"chat_peer":"peer", "chat_review":"peer", "chat_quality":"quality", "chat_lead":"lead",
-	"chat_joke":"humor", "chat_thanks":"thanks", "chat_pause":"pause"}
+	"chat_thanks":"thanks", "chat_pause":"pause", "chat_pause_done":"pause"}
 const TOPICS := {"elogiar":"thanks", "elogiar_publico":"thanks", "agradecer":"thanks",
 	"pedir_desculpa":"apology", "xingar":"hurt", "humilhar":"hurt", "ameacar":"hurt",
 	"dialogo_help":"offered", "dialogo_break":"pause", "work_style":"style",
@@ -30,14 +30,17 @@ static func _contains(text: String, terms: Array) -> bool:
 
 static func prepare(s: OfficeSim, e: Employee, typed: String) -> Dictionary:
 	var rules := _rules()
+	NpcVoice.profile(e, s.company.id)
 	if _aliases.is_empty():
 		for key: String in rules.aliases:
 			for alias: String in rules.aliases[key]:
 				_aliases[alias] = key
 	var text := IntentParser.normalize(typed)
 	var original := text
+	var phrase_only: bool = text in rules.more or text in rules.salutation
 	var addressed := IntentParser.normalize(e.apelido)
-	var call := [addressed, IntentParser.normalize(e.nome).get_slice(" ", 0)]
+	var full := IntentParser.normalize(e.nome)
+	var call := [full, addressed, full.get_slice(" ", 0)]
 	var prefixes: Array = rules.salutation + rules.polite + call
 	for pass_index in 3:
 		var before := text
@@ -45,12 +48,17 @@ static func prepare(s: OfficeSim, e: Employee, typed: String) -> Dictionary:
 			if text.begins_with(phrase + " "):
 				text = text.substr(phrase.length() + 1)
 				break
+		# “Oi, Dra. Heloísa” contém o primeiro nome no próprio vocativo.
+		# Remover esse sufixo de novo deixaria apenas “Dra.” como assunto.
+		if text in call:
+			break
 		for phrase: String in call + ["por favor", "por gentileza"]:
 			if text.ends_with(" " + phrase):
 				text = text.trim_suffix(" " + phrase)
 		if before == text:
 			break
-	if text.is_empty() or text in call:
+	var called: bool = text in call and original != text
+	if text.is_empty() or text in call or phrase_only:
 		text = original
 	var question: String = e.mente.get("dialogo", {}).get("question", "")
 	var canonical: String = _aliases.get(text, text)
@@ -66,7 +74,8 @@ static func prepare(s: OfficeSim, e: Employee, typed: String) -> Dictionary:
 	p.texto = typed
 	p.grito = IntentParser._shout(typed)
 	p.pergunta = typed.contains("?")
-	p.greeting = text in rules.salutation or (original != text and (text in call or original in rules.salutation))
+	p.stopped = text in rules.quit_listening
+	p.greeting = text in rules.salutation or called
 	p.negated = _contains(text, rules.negation)
 	p.hypothetical = _contains(text, rules.conditional)
 	p.chat_guard = _guard(p, rules)
@@ -102,6 +111,8 @@ static func intercept(p: Dictionary) -> bool:
 	if p.chat_guard != "" or p.greeting:
 		return true
 	var rules := _rules()
+	if text in rules.smalltalk or text in rules.open_up:
+		return true
 	if text in rules.lead or text in rules.acknowledge or text in rules.ack_space or text in rules.feedback or text in rules.joke:
 		return true
 	if text in rules.partner or text in ["o que fez depois do trabalho", "como foi depois do expediente", "como foi sua noite", "voce tem um gato", "qual o nome do seu gato", "seu gato", "seu pet", "como vai seu gato", "como esta seu gato"]:
@@ -109,14 +120,25 @@ static func intercept(p: Dictionary) -> bool:
 	return _contains(text, rules.review) or text in rules.review_status
 
 
-static func _say(e: Employee, m: Dictionary, key: String, topic: String, ask := "", fields: Dictionary = {}) -> Dictionary:
-	var pool: Array = _rules().lines[key]
-	var n := int(m.lines.get(key, absi(hash(e.id + "/reply/" + key))))
-	m.lines[key] = n + 1
+static func _turn(m: Dictionary, key: String, topic: String, ask: String, line: String) -> Dictionary:
 	m.last = "chat_" + key
 	m.topic = "chat_" + topic
 	m.question = ask
-	return {"id":m.last, "line":str(pool[n % pool.size()]).format(fields)}
+	return {"id":m.last, "line":line}
+
+
+static func _say(e: Employee, m: Dictionary, key: String, topic: String, ask := "", fields: Dictionary = {}, variant := "") -> Dictionary:
+	var data := _rules()
+	var voice: Dictionary = e.mente.get("voz", {})
+	var register := "formal" if voice.get("formalidade", 0.0) > 0.58 else ("brief" if voice.get("prolixo", 0.5) < 0.37 else "casual")
+	var part := variant if variant != "" else key
+	var pool: Array = data.registers[register].get(part, data.lines[part])
+	# A mesma palavra pode nomear uma fala de humor no diálogo principal.
+	# Contadores independentes impedem que uma saudação pule a sua própria réplica.
+	var counter := "chat_" + part
+	var n := int(m.lines.get(counter, absi(hash(e.id + "/reply/" + part)) + m.day))
+	m.lines[counter] = n + 1
+	return _turn(m, key, topic, ask, str(pool[n % pool.size()]).format(fields))
 
 
 static func _date(s: OfficeSim) -> int:
@@ -136,7 +158,7 @@ static func _note(s: OfficeSim, e: Employee, kind: String, peer := "") -> void:
 	p.chat_notes = notes
 
 
-static func _benefit(s: OfficeSim, e: Employee, key: String) -> bool:
+static func _benefit(s: OfficeSim, e: Employee, key: String, note := "") -> bool:
 	var m: Dictionary = e.mente.dialogo
 	var days: Dictionary = m.get("benefits", {})
 	if days.get(key) == s.day:
@@ -147,7 +169,7 @@ static func _benefit(s: OfficeSim, e: Employee, key: String) -> bool:
 	for metric: String in effects:
 		e.add(metric, float(effects[metric]))
 	NpcMind.remember(e, s.day, s.abs_min, "chat_" + key, 0.1 if key == "greet" else 0.3)
-	_note(s, e, key)
+	_note(s, e, note if note else key)
 	return true
 
 
@@ -260,6 +282,132 @@ static func tick(s: OfficeSim, e: Employee) -> void:
 		_note(s, e, review.state, review.other)
 
 
+static func _greet(s: OfficeSim, e: Employee, m: Dictionary, tense: bool, shock: bool) -> Dictionary:
+	if shock or tense:
+		return _say(e, m, "unsafe" if shock else "guarded", "social")
+	if e.v("estresse") > 0.64 or e.v("energia") < 0.2:
+		return _say(e, m, "busy", "social", "", {}, "drained" if e.v("energia") < 0.2 else "busy")
+	if not _benefit(s, e, "greet"):
+		var heard: Dictionary = m.get("heard", {})
+		if heard.get("day") == s.day and not heard.get("checked", false):
+			heard.checked = true
+			return _say(e, m, "return", "listening", "chat_better", {}, "check_in")
+		var notes: Array = e.mente.get("personal", {}).get("chat_notes", [])
+		if notes.is_empty():
+			return _say(e, m, "return", "open", "", {}, "open")
+		var recent: String = notes[0].kind
+		var variant := "return_" + recent
+		if not _rules().lines.has(variant) or notes[0].day != _date(s):
+			variant = "return"
+		return _say(e, m, "return", "again", "chat_again", {}, variant)
+	var key := "morning" if s.hour < 12 else ("afternoon" if s.hour < 18 else "evening")
+	var variant := "lunch" if e.v("fome") > 0.72 and s.hour >= 11.5 and s.hour <= 14.0 else key
+	return _say(e, m, key, "greet", "you", {}, variant)
+
+
+static func _humor(s: OfficeSim, e: Employee, m: Dictionary, text: String, q: String, busy: bool) -> Dictionary:
+	var rules := _rules()
+	var jokes: Array = rules.jokes[s.company.id]
+	var another: bool = m.topic in ["chat_joke","chat_after_joke"] and text in rules.joke_return
+	if text in rules.joke or another:
+		if busy or e.v("estresse") > 0.67 or e.v("humor") < 0.27:
+			return _say(e, m, "joke_busy", "social")
+		var count := int(m.get("jokes", 0)) if m.get("joke_day") == s.day else 0
+		if count >= jokes.size():
+			return _say(e, m, "joke_more", "open")
+		m.jokes = count + 1
+		m.joke_day = s.day
+		var start := absi(hash(e.id)) + _date(s)
+		if count == 0 and start % jokes.size() == m.get("punch", -1):
+			start += 1
+		if count == 0:
+			m.joke_start = start
+		m.punch = (m.joke_start + count) % jokes.size()
+		return _turn(m, "joke", "joke", "chat_joke", jokes[m.punch].line)
+	if m.topic != "chat_joke" or q != "chat_joke" or m.get("joke_day") != s.day or not m.has("punch"):
+		return {}
+	var joke: Dictionary = jokes[m.punch]
+	if text in rules.flop:
+		return _say(e, m, "flop", "after_joke")
+	if text in rules.more:
+		if m.last == "chat_why_humor":
+			return _say(e, m, "flop", "after_joke")
+		return _turn(m, "why_humor", "joke", q, joke.why)
+	if text in rules.laugh and not busy:
+		_benefit(s, e, "laugh")
+		return _turn(m, "laugh", "after_joke", "", joke.echo)
+	return {}
+
+
+## O assunto fica aberto para uma réplica concreta. Uma negativa responde à
+## pergunta da pessoa sem cancelar um combinado de trabalho em paralelo.
+static func _smalltalk(s: OfficeSim, e: Employee, m: Dictionary, text: String, q: String, tense: bool) -> Dictionary:
+	var rules := _rules()
+	if text in rules.smalltalk:
+		if tense:
+			return _say(e, m, "guarded", "social")
+		if e.v("estresse") > 0.67 or e.v("energia") < 0.2:
+			return _say(e, m, "busy", "social")
+		var style: String = e.mente.identity.style
+		var clock := "before_lunch" if s.hour < 12 else ("after_lunch" if s.hour < 17 else "end_shift")
+		var desk := "desk" if e.t("disciplina") > 0.52 else "notes"
+		var deck := [style, s.company.id, style + "_other", s.company.id + "_other", clock, desk]
+		if _date(s) % 2 == 0:
+			deck.reverse()
+		var index := int(m.get("daily_count", 0))
+		m.daily_count = index + 1
+		m.daily_key = deck[index % deck.size()]
+		return _turn(m, "daily", "daily", "chat_daily", rules.daily[m.daily_key].line)
+	if q != "chat_daily" or not m.has("daily_key"):
+		return {}
+	var card: Dictionary = rules.daily[m.daily_key]
+	if text in rules.more or text in rules.mirror:
+		if m.last in ["chat_daily_more", "chat_your_turn"]:
+			return _say(e, m, "your_turn", "daily", "chat_daily")
+		return _turn(m, "daily_more", "daily", q, card.more)
+	if text in rules.no or text in rules.disagree:
+		return _turn(m, "daily_no", "open", "", card.no)
+	if text in rules.yes or text in rules.agree:
+		return _turn(m, "daily_yes", "open", "", card.yes)
+	if text in rules.laugh:
+		return _say(e, m, "chuckle", "open")
+	return {}
+
+
+## Guarda só a categoria enquanto o dia dura. Nenhum trecho do desabafo é
+## copiado para a ficha, o arquivo social ou a fala de outra pessoa.
+static func _listen(s: OfficeSim, e: Employee, m: Dictionary, text: String, q: String, tense: bool) -> Dictionary:
+	var rules := _rules()
+	var active := q in ["listen","hear","chat_hear","chat_better","chat_choice","chat_room"]
+	var heard: Dictionary = m.get("heard", {})
+	if text in rules.open_up:
+		if tense:
+			return _say(e, m, "guarded", "social")
+		return _say(e, m, "hear", "listening", "chat_hear")
+	if active and tense:
+		return {}
+	if active or (m.topic == "chat_listening" and heard.get("day") == s.day):
+		if text in rules.grateful:
+			return _say(e, m, "heard", "open")
+		if text in rules.relief or (q == "chat_better" and text in rules.yes):
+			heard.checked = true
+			return _say(e, m, "better", "open")
+		if q == "chat_better" and (text in rules.no or text in rules.still):
+			return _say(e, m, "still", "listening", "chat_choice")
+		if text in rules.just_listen:
+			return _say(e, m, "listening", "listening", "chat_room")
+		if text in rules.advice or (q == "chat_choice" and text in rules.yes):
+			return _say(e, m, "advice", "listening", "", {}, "advice_" + str(heard.get("issue", "unsure")))
+		if active:
+			for issue: String in rules.vent:
+				if text in rules.vent[issue]:
+					if heard.get("day") == s.day and heard.issue == issue:
+						return _say(e, m, "still", "listening", "chat_choice")
+					m.heard = {"issue":issue, "day":s.day}
+					return _say(e, m, "vent", "listening", "chat_choice", {}, "vent_" + issue)
+	return {}
+
+
 static func respond(s: OfficeSim, e: Employee, p: Dictionary, post: Dictionary, m: Dictionary, q: String) -> Dictionary:
 	var text: String = p.norm
 	var rules := _rules()
@@ -273,19 +421,24 @@ static func respond(s: OfficeSim, e: Employee, p: Dictionary, post: Dictionary, 
 		return Dialogue.Continuity._reply(e, tag)
 	if tag != "" and not (q == "chat_feedback" and text in rules.judgement.deadline):
 		return _say(e, m, tag, "shift")
+	if p.get("greeting", false) or text in rules.salutation:
+		return _greet(s, e, m, tense, shock)
+	if m.topic == "chat_listening" and (p.get("stopped", false) or (no and q != "chat_better")):
+		if m.has("heard"):
+			m.heard.checked = true
+		return _say(e, m, "support_end", "open")
+	var support := _listen(s, e, m, text, q, tense or shock)
+	if not support.is_empty():
+		return support
+	var everyday := _smalltalk(s, e, m, text, q, tense or shock)
+	if not everyday.is_empty():
+		return everyday
+	if text in rules.mirror and (q == "you" or m.topic in ["chat_greet","chat_open","chat_listening"]):
+		return Dialogue.Continuity._mood(s, e, post)
 	if q.begins_with("chat_") and no:
 		return _say(e, m, "skip", "social")
 	if text in rules.recall or (text in ["retomar", "do que falamos", "onde paramos", "papo anterior", "ultimo assunto", "nossa conversa"] and not m.has("appointment") and m.topic.begins_with("chat_")):
 		return _recall(s, e, m, text)
-	if p.get("greeting", false) or text in rules.salutation:
-		if shock or tense:
-			return _say(e, m, "unsafe" if shock else "guarded", "social")
-		if e.v("estresse") > 0.64 or e.v("energia") < 0.2:
-			return _say(e, m, "busy", "social")
-		var key := "morning" if s.hour < 12 else ("afternoon" if s.hour < 18 else "evening")
-		if not _benefit(s, e, "greet"):
-			return _say(e, m, "return", "again", "chat_again")
-		return _say(e, m, key, "greet", "you")
 	if q == "chat_again" and yes:
 		return _recall(s, e, m, text)
 	if text in rules.partner:
@@ -296,26 +449,22 @@ static func respond(s: OfficeSim, e: Employee, p: Dictionary, post: Dictionary, 
 		return Dialogue.Continuity._life(s, e, "estado_civil", post)
 	if text in rules.review_status:
 		return _status(s, e, m)
-	if text in rules.joke:
-		if tense or shock or e.v("estresse") > 0.67 or e.v("humor") < 0.27:
-			return _say(e, m, "joke_busy", "social")
-		var jokes: Array = rules.jokes[s.company.id]
-		var count := int(m.get("jokes", 0)) if m.get("joke_day") == s.day else 0
-		if count >= jokes.size():
-			return _say(e, m, "joke_more", "social")
-		m.jokes = count + 1
-		m.joke_day = s.day
-		m.topic = "chat_joke"
-		m.question = "chat_joke"
-		m.last = "chat_joke"
-		return {"id":"chat_joke", "line":jokes[(absi(hash(e.id)) + count + s.day) % jokes.size()]}
-	if q == "chat_joke" and (text in rules.laugh or text.begins_with("kk") or text.begins_with("haha")):
-		_benefit(s, e, "laugh")
-		return _say(e, m, "laugh", "social")
-	if (m.topic in FOLLOW or m.topic in ["chat_feedback", "chat_peer"]) and text in ["por que", "porque", "e por que", "me conta mais", "me fala mais", "como assim", "o que houve", "pode explicar"]:
+	var joke := _humor(s, e, m, text, q, tense or shock)
+	if not joke.is_empty():
+		return joke
+	if (m.topic in FOLLOW or m.topic == "chat_feedback") and text in rules.more:
 		if m.topic == "chat_feedback":
-			return _say(e, m, "feedback", "feedback", "chat_feedback")
-		return _say(e, m, "why_" + FOLLOW[m.topic], str(m.topic).trim_prefix("chat_"), q, {"voice":e.mente.identity.voice})
+			return _say(e, m, "feedback", "feedback", "chat_feedback", {}, "explain_feedback")
+		var why: String = "why_" + FOLLOW[m.topic]
+		if m.last == "chat_lead_seen":
+			return _say(e, m, why, "lead", q, {}, "trust_detail" if m.get("trusted") == s.day else "seen_detail")
+		if m.topic == "chat_thanks" and m.get("trusted") == s.day:
+			return _say(e, m, why, "thanks", q, {}, "trust_why")
+		if m.topic == "chat_lead" and m.last != "chat_why_lead":
+			return _say(e, m, why, "lead", q, {}, "lead_" + str(e.mente.identity.style))
+		if m.topic == "chat_peer" and m.has("candidate") and s.by_id.has(m.candidate):
+			return _say(e, m, why, "peer", q, {"name":s.by_id[m.candidate].apelido}, "peer_detail")
+		return _say(e, m, why, str(m.topic).trim_prefix("chat_"), q, {"voice":e.mente.identity.voice})
 	if text in rules.lead:
 		if tense or shock:
 			return _say(e, m, "lead_tense", "social")
@@ -323,18 +472,20 @@ static func respond(s: OfficeSim, e: Employee, p: Dictionary, post: Dictionary, 
 		if m.get("benefits", {}).get("thanks") == s.day or NpcMind.count(e, "elogiar", s.day, 1) > 0:
 			key = "lead_seen"
 		_note(s, e, "lead")
-		return _say(e, m, key, "lead")
+		return _say(e, m, key, "lead", "", {}, "lead_trusted" if m.get("trusted") == s.day else key)
 	if text in rules.acknowledge:
 		if tense or shock:
 			return _say(e, m, "thanks_guarded", "social")
-		if not _benefit(s, e, "thanks"):
-			return _say(e, m, "already", "social")
-		return _say(e, m, "thanks", "thanks")
+		var trust: bool = text in rules.trust
+		if not _benefit(s, e, "thanks", "trust" if trust else "thanks"):
+			return _say(e, m, "already", "thanks", "", {}, "trust_again" if trust else "already")
+		m.trusted = s.day if trust else -1
+		return _say(e, m, "thanks", "thanks", "", {}, "trust" if trust else "thanks")
 	if text in rules.ack_space:
 		if shock or tense:
 			return _say(e, m, "guarded", "social")
 		if not _benefit(s, e, "respect"):
-			return _say(e, m, "already", "social")
+			return _say(e, m, "already", "social", "", {}, "respect_again")
 		e.mente.world_focus = maxf(s.abs_min + 50.0, e.mente.get("world_focus", 0.0))
 		return _say(e, m, "respect", "quality")
 	if text in rules.feedback:
@@ -372,10 +523,10 @@ static func respond(s: OfficeSim, e: Employee, p: Dictionary, post: Dictionary, 
 		if p.pergunta and not yes:
 			return _say(e, m, "pause_offer", "pause", "chat_pause")
 		if m.get("helped") == s.day:
-			return _say(e, m, "already", "social")
+			return _say(e, m, "already", "social", "", {}, "rest_again")
 		Dialogue.Continuity._help(s, e, true)
 		_note(s, e, "pause")
-		return _say(e, m, "pause", "pause")
+		return _say(e, m, "pause", "pause_done")
 	if text in ["o que", "que", "e o", "mas e", "e a", "e sobre", "como", "o", "a", "e", "sobre", "qual", "eu queria", "me ajuda", "uma duvida"] and m.topic == "":
 		return _say(e, m, "unclear", "shift")
 	return {}

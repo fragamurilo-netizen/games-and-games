@@ -1,5 +1,5 @@
 {
- "_doc": "A casa do jogador. Planta no mesmo formato das do escritório (OfficeLayout: 1 caractere = 1 m, salas, portas, móveis com vagas), mais a família (HomeSim), a rotina de cada um e as interações da casa. 'externa' marca salas ao ar livre (quintal, frente). Conteúdo adulto só sugerido: o banho e o quarto têm corte de câmera, sem nudez.",
+ "_doc": "A casa do jogador. Planta no mesmo formato das do escritório (OfficeLayout: 1 caractere = 1 m, salas, portas, móveis com vagas), mais a família (HomeSim), a rotina de cada um e as interações da casa. 'externa' marca salas ao ar livre (quintal, frente). Conteúdo adulto só sugerido: banho com vidro e vapor ou corte de câmera, quarto com corte de cena, sem nudez.",
  "pe_direito": 2.7,
  "planta": [
   "JJJJJJJJJJJJJJJJJJJJJJ",
@@ -99,7 +99,7 @@
  "portas": [
   {
    "c": [
-    3,
+    1,
     7
    ],
    "lado": "s",
@@ -115,7 +115,7 @@
   },
   {
    "c": [
-    12,
+    11,
     7
    ],
    "lado": "n",
@@ -131,7 +131,7 @@
   },
   {
    "c": [
-    13,
+    11,
     7
    ],
    "lado": "s",
@@ -140,7 +140,7 @@
   {
    "c": [
     16,
-    9
+    11
    ],
    "lado": "l",
    "larg": 1.0
@@ -156,15 +156,15 @@
   },
   {
    "c": [
-    19,
+    18,
     12
    ],
    "lado": "s",
-   "larg": 2.0
+   "larg": 3.0
   },
   {
    "c": [
-    15,
+    16,
     3
    ],
    "lado": "n",
@@ -367,7 +367,8 @@
    "verbos": [
     {
      "id": "banho",
-     "nome": "Tomar banho (corte de câmera)",
+     "banheiro": true,
+     "nome": "Tomar banho",
      "min": 15,
      "corte_de_cena": true,
      "efeitos": {
@@ -382,6 +383,7 @@
    "verbos": [
     {
      "id": "escovar",
+     "banheiro": true,
      "nome": "Escovar os dentes",
      "min": 3,
      "efeitos": {
@@ -390,6 +392,7 @@
     },
     {
      "id": "barbear",
+     "banheiro": true,
      "nome": "Fazer a barba / se arrumar",
      "min": 10,
      "efeitos": {
@@ -404,6 +407,7 @@
    "verbos": [
     {
      "id": "usar",
+     "banheiro": true,
      "nome": "Usar o banheiro",
      "min": 4,
      "corte_de_cena": true,
@@ -411,6 +415,22 @@
       "bexiga": -1.0
      }
     }
+   ]
+  },
+  "sofa": {
+   "nome": "Sofá",
+   "verbos": [
+    {"id":"sentar", "nome":"Sentar no sofá", "min":5, "efeitos":{"estresse":-0.02}},
+    {"id":"ler", "nome":"Ler um capítulo", "min":20, "efeitos":{"estresse":-0.07,"humor":0.04}},
+    {"id":"descansar", "nome":"Esticar as pernas", "min":15, "efeitos":{"energia":0.06,"estresse":-0.04}}
+   ]
+  },
+  "poltrona": {
+   "nome": "Poltrona",
+   "verbos": [
+    {"id":"sentar", "nome":"Sentar na poltrona", "min":5, "efeitos":{"estresse":-0.02}},
+    {"id":"ler", "nome":"Ler uma revista", "min":15, "efeitos":{"estresse":-0.05,"humor":0.03}},
+    {"id":"descansar", "nome":"Descansar um pouco", "min":10, "efeitos":{"energia":0.04,"estresse":-0.03}}
    ]
   },
   "tv_sala": {
@@ -676,8 +696,9 @@
      "nome": "Perguntar como foi o dia",
      "afeto": 3,
      "falas": [
-      "Foi corrido. Minha chefe não me deixa respirar.",
-      "Tranquilo. E o seu? Você chegou com cara de quem brigou."
+      "Saí do trabalho na hora certa e ainda consegui perder o ônibus. Foi uma proeza.",
+      "Hoje eu consegui almoçar no sol. Dez minutinhos. Mudou o dia todo.",
+      "Fui pegar a marmita e tinha outra igualzinha. Quase trouxe estrogonofe pra casa."
      ]
     },
     {
@@ -686,21 +707,23 @@
      "afeto": 2,
      "estresse": -0.1,
      "falas": [
-      "Então demite logo esse cara.",
-      "Você tá trabalhando demais. A gente quase não se vê."
+      "Você quer uma opinião ou só quer que eu fique aqui ouvindo?",
+      "Quando você começa a falar de trabalho até a Pipoca deita. Vem cá, senta um pouco."
      ]
     },
     {
      "id": "carinho",
      "nome": "Fazer um carinho",
      "afeto": 4,
-     "precisa_afeto": 35
+     "precisa_afeto": 35,
+     "falas": ["Ah, era bem aí onde tava doendo. Fica mais um pouco?", "Senti falta disso hoje."]
     },
     {
      "id": "beijo",
      "nome": "Dar um beijo",
      "afeto": 5,
-     "precisa_afeto": 45
+     "precisa_afeto": 45,
+     "falas": ["Eu tava com saudade de você.", "Era isso que eu queria desde a hora que te vi."]
     },
     {
      "id": "discutir",
@@ -708,9 +731,27 @@
      "afeto": -8,
      "estresse": 0.1,
      "falas": [
-      "De novo isso? Às dez da noite?",
+      "A gente mal terminou uma conversa e já tá brigando por outra coisa?",
       "Você nunca escuta o que eu falo."
      ]
+    },
+    {
+     "id": "banho_agora",
+     "nome": "O banheiro está livre pra você",
+     "min": 1,
+     "falas": ["Vou aproveitar. Se tocar o interfone, atende pra mim?", "Ótimo, já separei a roupa. Não deixa a Pipoca levar meu chinelo."]
+    },
+    {
+     "id": "banho_depois",
+     "nome": "Pedir a vez no banheiro",
+     "min": 1,
+     "falas": ["Pode ir. Eu ainda vou escolher a roupa.", "Vai lá, eu espero. Só lembra de pendurar a toalha."]
+    },
+    {
+     "id": "lembrar",
+     "nome": "Lembrar do primeiro encontro",
+     "min": 12, "afeto": 3, "estresse": -0.05, "precisa_afeto": 30,
+     "falas": ["Você fingiu que não viu meu ônibus chegando. Eu também.", "Eu já sabia que ia te ligar no dia seguinte. Fiquei com o papel do seu telefone na mão até chegar em casa."]
     },
     {
      "id": "planejar",
@@ -758,7 +799,7 @@
     [
      20.5,
      21.0,
-     "B"
+     "Z"
     ],
     [
      21.0,
@@ -782,6 +823,12 @@
      "nome": "Disputar uma partida no console",
      "afeto": 6,
      "min": 30
+    },
+    {
+     "id": "estagio",
+     "nome": "Ensaiar uma entrevista de estágio",
+     "min": 18, "afeto": 3, "escola": 3,
+     "falas": ["Vou começar pela ponte da faculdade. Eu consigo explicar até por que ela caiu.", "Pera, repete essa pergunta. Eu sempre travo quando pedem pra falar de mim."]
     },
     {
      "id": "bronca",

@@ -17,8 +17,18 @@ func setup(s: OfficeSim) -> void:
 	_office = weakref(s)
 
 
-func _pick(e: Employee, options: Array) -> Variant:
-	return options[absi(hash("%s/%s/%d" % [sim.company.id, e.id, sim.day])) % options.size()]
+func _pick(e: Employee, topic: String, options: Array) -> Variant:
+	# A primeira chamada revela o jeito da pessoa. Nas seguintes, reveza
+	# com as outras falas sem consumir o sorteio da simulação.
+	var visit := maxi(0, e.historico.get("office_visit", []).size() - 1)
+	var style: String = e.mente.get("identity", {}).get("style", "")
+	var voice: Dictionary = data.voices.get(style, {})
+	if voice.has(topic):
+		if visit % (options.size() + 1) == 0:
+			return voice[topic]
+		visit -= 1 + visit / (options.size() + 1)
+	var offset := absi(hash("%s/%s/%s" % [sim.company.id, e.id, topic]))
+	return options[(offset + visit) % options.size()]
 
 
 func available(e: Employee, releasing := false) -> String:
@@ -67,7 +77,7 @@ func start(id: String) -> String:
 	e.ocupado_chefe = true
 	e.act = {"id":"office_visit", "nome":"conversa na direção"}
 	sim._route_slot(e)
-	sim._say(e, _pick(e, data.ack))
+	sim._say(e, _pick(e, "ack", data.ack))
 	if not sim.boss.sentado or (sim.boss.pos as Vector3).distance_to(chair.pos) > 0.1:
 		sim.boss_go_desk()
 	guest = id
@@ -92,7 +102,7 @@ func tick() -> bool:
 			return false
 		if not e.moving:
 			phase = "choose"
-			_intro = _pick(e, data.greeting)
+			_intro = _pick(e, "greeting", data.greeting)
 			_until = sim.abs_min + 30.0
 			sim._say(e, _intro)
 			sim.boss.pose = "sentado"
@@ -153,7 +163,7 @@ func choose(action: String) -> bool:
 		reply = answer.fala
 		mood = answer.mood
 	elif action == "joke":
-		var joke: Array = _pick(e, data.jokes[sim.company.id])
+		var joke: Array = _pick(e, "joke", data.jokes[sim.company.id])
 		line = joke[0]
 		var post := NpcMind.posture(e, sim.day)
 		var score := sim.formula(data.joke_score, {"humor":e.v("humor"), "sociable":e.t("sociabilidade"),
@@ -168,7 +178,7 @@ func choose(action: String) -> bool:
 		reply = e.mente.identity.proposal
 		e.add("respeito", 3)
 	else:
-		reply = _pick(e, data.replies[action])
+		reply = _pick(e, action, data.replies[action])
 		if action == "pressure":
 			mood = "boundary"
 			e.add("estresse", 10)

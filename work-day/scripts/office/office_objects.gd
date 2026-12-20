@@ -6,6 +6,7 @@ extends RefCounted
 var targets: Array[Dictionary] = []
 var passages: Array[Dictionary] = []
 var parts: Array[Dictionary] = []
+var air_units: Array[Dictionary] = []
 var _slots := {}
 var _switches := {}
 var _last := -1
@@ -32,6 +33,30 @@ func setup(layout: OfficeLayout) -> void:
 		var xf: Transform3D = f.xf
 		targets.append({"spec": spec, "recipe": f.recipe, "desk": f.id, "xf": xf,
 			"inv": xf.affine_inverse(), "box": AABB(center - extent * 0.5, extent), "index": i})
+
+
+## As evaporadoras ficam nas paredes livres e são montadas depois dos
+## móveis. Assim os índices de vagas e estações continuam estáveis.
+func register_ac(xf: Transform3D, room: String, flap: MeshInstance3D, lamp: MeshInstance3D) -> void:
+	var item := {"spec":{"acao":"Desligar o ar", "pose":"remote"}, "recipe":"air_conditioner",
+		"index":targets.size(), "xf":xf, "inv":xf.affine_inverse(), "room":room, "desk":"",
+		"box":AABB(Vector3(-0.48, -0.16, -0.11), Vector3(0.96, 0.32, 0.23)),
+		"lamp":lamp, "flap":flap, "rest":flap.transform, "amount":1.0}
+	targets.append(item)
+	air_units.append(item)
+	flap.transform = flap.transform.rotated_local(Vector3.RIGHT, 1.65)
+
+
+func _update_ac(sim: OfficeSim, dt: float) -> void:
+	for unit in air_units:
+		var on := sim.climate.is_on(unit.room)
+		var amount := move_toward(unit.amount, 1.0 if on else 0.0, dt * 1.4)
+		if amount == unit.amount:
+			continue
+		unit.amount = amount
+		unit.lamp.visible = on
+		unit.spec.acao = sim.climate.data.off if on else sim.climate.data.on
+		unit.flap.transform = unit.rest.rotated_local(Vector3.RIGHT, smoothstep(0, 1, amount) * 1.65)
 
 
 func set_overhead(value: bool) -> void:
@@ -98,7 +123,8 @@ func _approach(layout: OfficeLayout, item: Dictionary) -> Dictionary:
 	var box: AABB = item.box
 	var front := clampf(box.end.z + 0.40, 0.48, 1.1)
 	var expected := xf * Vector3(0, 0, front)
-	var preferred_room := layout.room_at(xf * Vector3(0, 0, minf(front, 0.32)))
+	expected.y = 0.0
+	var preferred_room: String = item.get("room", layout.room_at(xf * Vector3(0, 0, minf(front, 0.32))))
 	var best := Vector3.INF
 	var best_distance := INF
 	var center := layout.to_cell(expected)
@@ -259,6 +285,7 @@ func _open_passages(sim: OfficeSim, dt: float) -> void:
 func advance(sim: OfficeSim, dt: float) -> void:
 	if dt <= 0.0:
 		return
+	_update_ac(sim, dt)
 	_open_passages(sim, dt)
 	var active := {}
 	var seats := {}
@@ -299,6 +326,8 @@ func advance(sim: OfficeSim, dt: float) -> void:
 		match mode:
 			"screen", "ink", "lamp":
 				on = _switches.get(obj.index, false)
+				if mode == "screen":
+					on = sim.lounge.screens.get(obj.index, on)
 				duration = 2.4 if mode == "ink" else 0.32
 			"chair", "tap":
 				on = seats.has(obj.slot)

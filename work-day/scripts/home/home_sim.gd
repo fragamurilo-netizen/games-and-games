@@ -40,6 +40,7 @@ var today := {}
 var target := ""
 var last_action := ""
 var last_member := ""
+var _shower := {}  # minutos do relógio da casa, pode passar de 24 h
 
 
 func after_work(sim: OfficeSim) -> void:
@@ -79,7 +80,11 @@ func setup(boss_sex := "m", seed := 0) -> void:
 	life = JSON.parse_string(FileAccess.get_file_as_string("res://data/home_life.json"))
 	balance = int(life.saldo)
 	evening = 0
+	day = 1
+	hour = 19.0
+	player_room = "V"
 	morning = false
+	_shower.clear()
 	ledger.clear()
 	stories.clear()
 	promises.clear()
@@ -127,11 +132,100 @@ func arrive_home(at_hour: float, d: int) -> void:
 	player_room = layout.room_at(layout.entrance_in)
 	for m: Dictionary in family:
 		m["falou_hoje"] = false
+	_plan_shower()
 	_place_family()
 	changed.emit()
 
 
-func advance(minutes: float) -> void:
+func _plan_shower() -> void:
+	# O banho da noite acompanha inclusive uma volta mais tarde do jantar.
+	# A variação por dia não consome o sorteio das conversas.
+	var slot: Dictionary = life.banho.manha if morning else life.banho.noite
+	var n := maxi(0, evening - 1)
+	var interval := float(slot.intervalos[n % slot.intervalos.size()])
+	var duration := float(slot.duracoes[n % slot.duracoes.size()])
+	var start := maxf(hour * 60.0, float(slot.inicio)) + interval
+	var limit := float(slot.limite)
+	_shower = {"start":start, "duration":duration, "limit":limit,
+		"state":"done" if start + duration > limit else "pending"}
+
+
+func shower_occupant() -> String:
+	if _shower.get("state") != "active":
+		return ""
+	var m := member("conjuge")
+	return "conjuge" if int(m.get("idade",0)) >= 22 and m.get("sala") == "B" else ""
+
+
+func bathroom_locked() -> bool:
+	return not shower_occupant().is_empty()
+
+
+func _shower_left() -> float:
+	return maxf(0.0, float(_shower.start) + float(_shower.duration) - hour * 60.0)
+
+
+func bathroom_message() -> String:
+	if not bathroom_locked():
+		return ""
+	return str(life.banho.ocupado).format({"name":member("conjuge").nome, "minutes":maxi(1,ceili(_shower_left() - 0.00001))})
+
+
+func wait_for_bathroom() -> bool:
+	if not bathroom_locked():
+		return false
+	advance(_shower_left())
+	changed.emit()
+	return true
+
+
+func _place_spouse(together: bool) -> void:
+	if _shower.is_empty() or _shower.state == "done":
+		return
+	var m := member("conjuge")
+	if int(m.get("idade",0)) < 22 or m.get("especie") != "gente":
+		_shower.state = "done"
+		return
+	var now := hour * 60.0
+	if now + 0.00001 < float(_shower.start):
+		return
+	if _shower.state == "pending":
+		if player_room == "B" or together:
+			# Ninguém entra durante o banho do jogador. Uma refeição em
+			# família ou conversa já iniciada também termina primeiro.
+			_shower.start = now + float(life.banho.folga)
+			if float(_shower.start) + float(_shower.duration) > float(_shower.limit):
+				_shower.state = "done"
+			elif not _shower.get("deferred", false):
+				_shower.deferred = true
+				_log(str(life.banho.adiado).format({"name":m.nome}))
+			return
+		if _shower_left() <= 0.00001 or m.sala == "fora":
+			# Uma atividade longa, como cozinhar, pode atravessar a janela inteira.
+			_shower.state = "done"
+			return
+		_shower.state = "active"
+		_log(str(life.banho.entrou).format({"name":m.nome}))
+	if _shower_left() <= 0.00001:
+		_shower.state = "done"
+		_log(str(life.banho.saiu).format({"name":m.nome}))
+		return
+	m.sala = "B"
+
+
+func _arrange_shower(topic: String, minutes: float, speech: Dictionary) -> void:
+	var now := hour * 60.0 + minutes
+	# O pedido de preferência reserva tempo para os 15 minutos do banho.
+	var start := now if topic == "banho_agora" else now + float(life.banho.prioridade)
+	if _shower.get("state") != "pending":
+		speech.fala = life.banho.depois
+	elif start + float(_shower.duration) > float(_shower.limit) or player_room == "B":
+		speech.fala = life.banho.tarde
+	else:
+		_shower.start = start if topic == "banho_agora" else maxf(start, float(_shower.start))
+
+
+func advance(minutes: float, together := false) -> void:
 	if minutes <= 0.0:
 		return
 	hour += minutes / 60.0
@@ -139,10 +233,10 @@ func advance(minutes: float) -> void:
 	for m: Dictionary in family:
 		if m["especie"] == "cachorro":
 			m["fome"] = clampf(float(m["fome"]) + 0.05 * minutes / 60.0, 0.0, 1.0)
-	_place_family()
+	_place_family(together)
 
 
-func _place_family() -> void:
+func _place_family(together := false) -> void:
 	var h := fmod(hour, 24.0)
 	for m: Dictionary in family:
 		m["sala"] = "fora"
@@ -150,6 +244,7 @@ func _place_family() -> void:
 			if h >= float(slot[0]) and h < float(slot[1]):
 				m["sala"] = str(slot[2])
 				break
+	_place_spouse(together)
 
 
 func sleep_until_morning() -> void:
@@ -191,6 +286,7 @@ func sleep_until_morning() -> void:
 	player_room = "Q"
 	day += 1
 	hour = 6.5
+	_plan_shower()
 	_place_family()
 	slept.emit()
 
@@ -217,7 +313,7 @@ func _people_in(room: String) -> Array:
 
 
 func _partner(kind: String) -> String:
-	if kind == "conjuge":
+	if kind == "conjuge" and not bathroom_locked():
 		var c := member("conjuge")
 		if not c.is_empty() and c["sala"] != "fora" and float(c["afeto"]) >= 40.0:
 			return "conjuge"
@@ -236,11 +332,18 @@ func talk(member_id: String, topic_id: String) -> Dictionary:
 	var m := member(member_id)
 	if m.is_empty():
 		return {"ok": false, "why": "não tem ninguém aqui com esse nome"}
+	if member_id == shower_occupant():
+		return {"ok":false, "why":bathroom_message()}
 	if m["sala"] == "fora":
 		return {"ok": false, "why": "%s não está em casa agora" % m["nome"]}
 	if not morning and hour >= 30.5:
 		return {"ok": false, "why": "Amanheceu. Descanse antes de sair."}
+	var arranging := member_id == "conjuge" and topic_id in ["banho_agora","banho_depois"]
 	var key := member_id + "/" + topic_id
+	if arranging:
+		key += "/manha" if morning else "/noite"
+		if today.has(key):
+			return {"ok":false, "why":life.banho.hoje}
 	var topic: Dictionary = {}
 	for t: Dictionary in m["conversas"]:
 		if t["id"] == topic_id:
@@ -279,7 +382,12 @@ func talk(member_id: String, topic_id: String) -> Dictionary:
 		_family_mod(member_id, "fome", 0.05)
 	m["falou_hoje"] = true
 	Campanha.apply_effects({"estresse": float(res["estresse"]), "humor": float(res["afeto"]) * 0.01})
-	advance(float(topic.get("min", 5)))
+	var minutes := float(topic.get("min", 5))
+	if arranging:
+		_arrange_shower(topic_id, minutes, res)
+	advance(minutes, member_id == "conjuge" and not arranging)
+	if arranging and bathroom_locked():
+		last_member = ""
 	if str(res["fala"]) != "":
 		said.emit(member_id, str(res["fala"]))
 		_log("%s: \"%s\"" % [m["nome"], res["fala"]])
@@ -328,13 +436,13 @@ func use(obj_id: String, verb_id: String) -> Dictionary:
 			member(mid)["falou_hoje"] = true
 	if r["junta_familia"]:
 		for m: Dictionary in family:
-			if m["sala"] != "fora":
+			if m["sala"] != "fora" and m.id != shower_occupant():
 				_family_mod(m["id"], "afeto", 2.0)
 				m["falou_hoje"] = true
 	if r["fim_do_dia"]:
 		sleep_until_morning()
 	else:
-		advance(float(r["minutes"]))
+		advance(float(r["minutes"]), bool(r.junta_familia) or r.partner == "conjuge")
 	changed.emit()
 	return r
 
@@ -360,7 +468,7 @@ func to_save() -> Dictionary:
 	return {"casa": house, "familia": fam, "dia": day, "objetos": objects.to_save(), "hora": hour,
 		"saldo": balance, "extrato": ledger, "noite": evening, "manha": morning, "eventos": stories,
 		"promessas": promises, "hoje": today, "log": log, "sala": player_room, "recados": messages,
-		"expediente": brief, "visual": boss_look, "rng": str(rng.state)}.duplicate(true)
+		"expediente": brief, "visual": boss_look, "rng": str(rng.state), "banho": _shower}.duplicate(true)
 
 
 func from_save(d: Dictionary) -> void:
@@ -386,6 +494,10 @@ func from_save(d: Dictionary) -> void:
 	brief = d.get("expediente", {}).duplicate(true)
 	boss_look = d.get("visual", boss_look).duplicate(true)
 	rng.state = int(d.get("rng", str(rng.state)))
+	if d.has("banho"):
+		_shower = d.banho.duplicate(true)
+	else:
+		_plan_shower()
 	target = ""
 	last_action = ""
 	last_member = ""
@@ -433,6 +545,9 @@ func _open_evening() -> void:
 			if int(brief.charge) > 0:
 				note.texto += " O custo para a empresa foi de R$ %d." % int(brief.charge)
 		stories.push_front(note)
+	for story: Dictionary in stories:
+		for choice: Dictionary in story.opcoes:
+			choice.pessoa = story.pessoa
 
 
 func _remember(id: String, text: String) -> void:
@@ -453,6 +568,8 @@ func _fulfill(activity: String) -> void:
 
 func unavailable(v: Dictionary) -> String:
 	var action := str(v.get("id", ""))
+	if bathroom_locked() and (v.get("banheiro", false) or v.get("requer_familia") == "conjuge" or action == "jantar" or v.get("pessoa") == "conjuge"):
+		return bathroom_message()
 	if action == "trabalho" and not morning:
 		return "Durma antes de voltar ao trabalho."
 	if action == "dormir":
@@ -474,13 +591,13 @@ func unavailable(v: Dictionary) -> String:
 	return ""
 
 
-func _apply_choice(option: Dictionary, title: String) -> void:
+func _apply_choice(option: Dictionary, title: String, together := false) -> void:
 	var amount := int(option.get("custo", 0))
 	if amount > 0:
 		_post(title, -amount)
 	for key: String in option.get("casa", {}):
 		house[key] = clampf(float(house.get(key, 0)) + float(option.casa[key]), 0.0, 100.0)
-	advance(float(option.min))
+	advance(float(option.min), together)
 	Campanha.apply_effects({"estresse": float(option.get("estresse", 0))})
 
 
@@ -501,7 +618,7 @@ func decide(id: String, index: int) -> bool:
 			continue
 		var option: Dictionary = story.opcoes[index]
 		var m := member(story.pessoa)
-		if m.sala == "fora" or unavailable(option) != "":
+		if m.sala == "fora" or m.id == shower_occupant() or unavailable(option) != "":
 			return false
 		story.reply = option.resposta
 		last_action = "decide"
@@ -515,7 +632,7 @@ func decide(id: String, index: int) -> bool:
 			promises.append({"activity": option.promessa, "owner": m.id, "label": option.meta})
 			if today.has(option.promessa):
 				_fulfill(option.promessa)
-		_apply_choice(option, story.titulo)
+		_apply_choice(option, story.titulo, m.id == "conjuge")
 		_remember(m.id, story.reply)
 		said.emit(m.id, story.reply)
 		changed.emit()

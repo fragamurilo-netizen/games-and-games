@@ -11,6 +11,8 @@ var desk: DeskInteractions
 func _ready() -> void:
 	for cid: String in ["agencia","advocacia","atendimento"]:
 		_talk(cid)
+		_daily(cid)
+		_cast(cid)
 		_safety(cid)
 		_commitment(cid)
 		_pair(cid)
@@ -192,3 +194,82 @@ func _commitment(cid: String) -> void:
 	sim.ai.life.begin(e)
 	var ret := _say("Qual foi o combinado?", "waiting")
 	_check("15h" in ret.reply and e.mente.dialogo.appointment.day == 1, "dia e hora no retorno")
+
+
+func _daily(cid: String) -> void:
+	_fixture(cid)
+	var start := e.estado.duplicate()
+	var lines := []
+	for idx in 6:
+		var intro := _say("Puxa um assunto", "chat_daily")
+		_check("?" in intro.reply and intro.reply not in lines, "seis assuntos distintos por perfil")
+		lines.append(intro.reply)
+		_check("Eu também" in Dialogue.Continuity.suggestions(sim,e), "sugestão responde à pergunta")
+		_say("Como assim?", "chat_daily_more")
+		if idx%2 == 0:
+			_say("Eu também", "chat_daily_yes")
+		else:
+			_say("Eu não", "chat_daily_no")
+	_check(start == e.estado, "papo casual não dá bônus repetidos")
+	_say("Bom dia!", "chat_morning")
+	_say("E vc?", "morning")
+	_say("Oi, " + e.apelido,"chat_return")
+	_say("Posso desabafar?", "chat_hear")
+	_say("É o trabalho", "chat_vent")
+	_say("Quero um conselho", "chat_advice")
+	_say("Valeu por me ouvir", "chat_heard")
+	_say("Opa", "chat_return")
+	_say("Ainda tá difícil", "chat_still")
+	_say("Só desabafar", "chat_listening")
+	_say("Já tô melhor", "chat_better")
+	_check(not "ainda ta dificil" in JSON.stringify(e.mente.personal), "desabafo só na conversa")
+	_fixture(cid)
+	_say("Tô na bad", "listen")
+	_say("Sim", "listen_more")
+	_say("Dormi mal", "chat_vent")
+	_say("O que você faria?", "chat_advice")
+	_say("Puxa um assunto", "chat_daily")
+	_say("Não quero te demitir", "chat_negated")
+	_check(not e.gone() and not e.mente.has("tarefa"), "resposta ambígua não dispara ação")
+	_fixture(cid)
+	var j := _say("Me faz rir", "chat_joke")
+	var why := _say("Não peguei", "chat_why_humor")
+	_check(j.reply != why.reply, "explica a piada atual")
+	_say("Essa foi ruim", "chat_flop")
+	_check(not e.mente.dialogo.has("benefits"), "silêncio e crítica não dão humor")
+	_say("Tenta outra", "chat_joke")
+	_say("KKKK", "chat_laugh")
+	var morale := e.v("humor")
+	for attempt in 3:
+		_say("Conta outra", "chat_joke")
+		_say("Ri muito", "chat_laugh")
+	_say("Conta outra", "chat_joke_more")
+	_check(e.v("humor") == morale, "rir de novo mantém o limite diário")
+
+
+func _cast(cid: String) -> void:
+	_fixture(cid)
+	var seen := {}
+	for who: Employee in sim.staff:
+		who.status = "presente"
+		who.estado.merge({"estresse":8,"medo":0,"humor":85,"simpatia":85,"respeito":85,"energia":88}, true)
+		who.pos = e.pos
+		var line := sim.ai.chat(who.id, "Uma curiosidade")
+		_check(line.intencao == "dialogo_chat_daily" and "?" in line.fala, who.id + " puxa conversa")
+		var key: String = who.mente.identity.style
+		seen[key] = true
+		_check(who.mente.dialogo.get("daily_key","") == key, who.id + " assunto combina com a personalidade")
+		_check(sim.ai.chat(who.id, "Por quê?").intencao == "dialogo_chat_daily_more", who.id + " se explica")
+		_check(sim.ai.chat(who.id, "Também faço isso").intencao == "dialogo_chat_daily_yes", who.id + " reconhece afinidade")
+	_check(seen.size() >= 4, "variação de voz por empresa")
+	_fixture(cid)
+	_say("Boa tarde, " + e.apelido, "chat_morning")
+	_say("Posso desabafar?", "chat_hear")
+	_say("Problemas em casa", "chat_vent")
+	_say("Não quero falar disso", "chat_support_end")
+	_say("Oi de novo", "chat_return")
+	_check(e.mente.dialogo.question != "chat_better", "não insiste em assunto encerrado")
+	_fixture(cid)
+	e.estado.medo = 96
+	_say("Puxa um assunto", "chat_guarded")
+	_say("Me faz rir", "chat_joke_busy")

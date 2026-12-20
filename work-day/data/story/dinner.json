@@ -13,24 +13,27 @@
   "finish":"Voltar para casa   ›",
   "you":"Você",
   "decision":"O que você quer dizer?",
-  "thanks":"Valeu pelo convite, {name}. Hoje eu quase jantei em pé na cozinha do escritório.",
+  "thanks":"Valeu pelo convite, {name}. Se dependesse de mim, hoje era pão com queijo em pé na cozinha.",
   "reply": {
     "agencia":[
-      "Aqui a regra é simples. A primeira pessoa que pedir pra aumentar o logotipo lava a louça.",
-      "Na primeira vez que recebi gente aqui eu fiz um cardápio. Foram seis versões. O jantar esfriou."
+      "O combinado aqui é o seguinte. Quem pedir pra aumentar o logo lava a louça.",
+      "Já tentei fazer um cardápio pra receber visita. Na sexta versão, o jantar tinha esfriado.",
+      "Gostei dessa ideia. Amanhã, se pedirem uma campanha de pão com queijo, já sei quem chamar."
     ],
     "advocacia":[
-      "A cadeira do canto range. Já tentei negociar com ela. Acho que vamos ter que chamar um mediador.",
-      "Antes que você pergunte, a última fatia é de quem chegar primeiro. Tem precedente aqui em casa."
+      "Se alguém perguntar, eu não ouvi essa confissão sobre o pão com queijo.",
+      "Hoje eu abri uma exceção. Aqui a regra é que quem come em pé fica com a louça.",
+      "Tenho uma amiga que chama isso de jantar em caráter de urgência. Já me salvou muito."
     ],
     "atendimento":[
-      "Se o telefone tocar, deixa. Meu turno acabou e agora eu quero saber como foi o seu dia de verdade.",
-      "Sabe o que eu mais gosto de jantar aqui? Posso deixar o garfo na mesa e ninguém cronometra minha pausa."
+      "Pão com queijo foi meu almoço outro dia. Com direito a três minutos de intervalo e uma ligação no meio.",
+      "Sabe o que eu mais gosto de jantar aqui? Posso descansar o garfo e ninguém cronometra minha pausa.",
+      "Então hoje você vai ter atendimento completo. Já vou avisando que a sobremesa é por sua conta."
     ]
   },
   "farewell":{
-    "warm":"Gostei de conhecer esse pedacinho da sua vida. Deixa que eu ajudo com os pratos.",
-    "calm":"Amanhã eu separo um horário pra gente conversar. Agora pode deixar a louça comigo.",
-    "boundary":"Tudo bem. Desculpa trazer o escritório pra sua mesa. Obrigado(a) por me receber."
+    "warm":"A gente devia repetir isso. Hoje a louça é minha. Onde você guarda o pano de prato?",
+    "calm":"Combinado, amanhã você me mostra. Agora deixa a louça comigo.",
+    "boundary":"Claro. Desculpa, eu trouxe o escritório pra sua mesa. Aceita uma ajuda com a louça?"
   }
 }

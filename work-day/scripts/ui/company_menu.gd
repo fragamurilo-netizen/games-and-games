@@ -408,8 +408,8 @@ func _preferences() -> void:
 	quality.selected = GraphicsQuality.ORDER.find(GraphicsQuality.current_id())
 	quality.item_selected.connect(func(i: int) -> void: GraphicsQuality.set_level(GraphicsQuality.ORDER[i]))
 	for i in 6:
-		var key := ["WASD", "E", "Espaço", "F8", "Botão direito", "Roda"][i] as String
-		var action := ["Mover câmera", "Interagir", "Pausar", "Gráficos", "Girar", "Zoom"][i] as String
+		var key := ["WASD", "E", "Espaço", "F8", "Botão direito", "Shift"][i] as String
+		var action := ["Mover", "Interagir", "Pausar", "Gráficos", "Girar", "Correr"][i] as String
 		var x := 30 if i % 2 == 0 else 345
 		var y := 237 + floori(i / 2.0) * 50
 		_text(prefs, key, Rect2(x, y, 150, 40), 21, GOLD, HEAD)

@@ -11,6 +11,7 @@ var taxi := 0
 var counts := {}
 var _wears_off := 0.0
 var _serial := 0
+var _cursors := {}
 var last := {}
 
 
@@ -165,6 +166,29 @@ func _charge(cost: int, label: String) -> void:
 	sim._feed(message, "ruim")
 
 
+func _voice(bank: String, key: String) -> String:
+	var options: Array = data.voices[bank][key]
+	var id := bank + "/" + key
+	var cursor := int(_cursors.get(id, absi(hash(str(sim.company.id) + id))))
+	_cursors[id] = (cursor + 1) % options.size()
+	return options[cursor % options.size()]
+
+
+func _spoken(result: Dictionary, kind: String, tone: String, listener: String) -> void:
+	if result.complaint:
+		result.line = _voice("bad", "complaint")
+	elif kind == "smoke" or (kind == "beer" and result.upset):
+		result.line = _voice("bad", kind)
+	elif result.upset:
+		result.line = _voice("bad", tone)
+	elif tone == "listen" and listener in ["strict", "outgoing", "overloaded"]:
+		result.line = _voice("local", sim.company.id)
+	else:
+		result.line = _voice("good", kind if tone == "quiet" else tone)
+	if not result.upset:
+		result.context = _voice("profiles", listener)
+
+
 func _apply(kind: String, tone: String) -> void:
 	_serial += 1
 	var item: Dictionary = data.items[kind]
@@ -191,14 +215,16 @@ func _apply(kind: String, tone: String) -> void:
 	if zone == "R" and kind in ["beer","smoke"]:
 		sim.reputacao = maxf(0.0,sim.reputacao - 3.0)
 	if how.line != "":
-		sim._boss_say(how.line)
+		sim._boss_say(_voice("boss", tone))
 	sim.perception.record(seen,sim.boss.pos,sim.abs_min,kind == "smoke" or tone == "pressure")
 	var reports := 0
 	var speakers := 0
 	var note := str(data.report).format({"item":item.memory,"tone":how.memory})
 	for id: String in seen:
 		var e: Employee = sim.by_id[id]
-		var result := reaction(kind,tone,zone,period,profile(e),repeat)
+		var listener := profile(e)
+		var result := reaction(kind,tone,zone,period,listener,repeat)
+		_spoken(result, kind, tone, listener)
 		for key: String in result.effects:
 			e.add(key, result.effects[key])
 		if tone == "pressure" and not result.complaint and not e.talking:
@@ -212,7 +238,7 @@ func _apply(kind: String, tone: String) -> void:
 		e.lembrar(sim.day,note)
 		NpcMind.remember(e,sim.day,sim.abs_min,"break_" + kind,-0.45 if result.upset else 0.15,0.75,seen.size() > 1)
 		if speakers < 2 and not e.talking and not e.ocupado_chefe and e.fala == "":
-			sim._say(e,result.line if speakers == 0 else result.context)
+			sim._say(e, result.line)
 			speakers += 1
 		if tone == "gossip":
 			_pass_rumor(e,seen)

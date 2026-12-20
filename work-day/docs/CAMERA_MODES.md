@@ -9,10 +9,15 @@ A vista inicial continua gerencial. Na barra inferior, escolha **Gerencial**, **
 
 Nas câmeras próximas as paredes não são recortadas. A detecção de obstáculo usa a planta e a área ocupada pelos móveis do escritório (as malhas do cenário são agrupadas, sem corpos físicos); ela não é um colisor exato por triângulo. Impacto de leitura dos menus, recorte visual fino e sensibilidade percebida ainda precisam de revisão em uma execução gráfica.
 
+Segure **Shift** para correr a pé ou use **Shift + clique** no chão na visão gerencial. Em casa, **V** alterna entre as duas câmeras do personagem. **Tab** abre a planta e volta à caminhada. O mouse gira a câmera e a roda ajusta a distância em terceira pessoa.
+
 ## Validação automatizada
 
 ```sh
 godot --headless --path work-day --import
+godot --headless --path work-day -- --tool=running_test
+godot --headless --path work-day -- --tool=first_person_view_test
+godot --headless --path work-day -- --tool=home_play_test
 godot --headless --path work-day -- --tool=camera_regression --empresa=agencia
 godot --headless --path work-day -- --tool=camera_regression --empresa=advocacia
 godot --headless --path work-day -- --tool=camera_regression --empresa=atendimento

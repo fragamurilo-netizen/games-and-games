@@ -11,6 +11,8 @@ var _store: ComputerStore
 var _offset := 0
 var _responses := {}
 var portal := {}
+var _screen: Dictionary = DB._read("computer/live_screen.json", {})
+var _sent := {}
 
 
 func setup(sim: OfficeSim, store: ComputerStore) -> void:
@@ -20,6 +22,7 @@ func setup(sim: OfficeSim, store: ComputerStore) -> void:
 	var content: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(WORK))
 	portal = content[sim.company.id]
 	_responses = content.responses
+	_sent.clear()
 
 
 func _day() -> int:
@@ -210,10 +213,14 @@ func _produce(e: Employee, row: Dictionary) -> bool:
 	return true
 
 
+func _reply_kind(e: Employee) -> String:
+	return "busy" if e.v("estresse") >= 0.65 else ("focused" if e.t("disciplina") > 0.55 else "regular")
+
+
 func _answer(e: Employee, row: Dictionary) -> bool:
 	if not _room("messages"):
 		return false
-	var key := "busy" if e.v("estresse") >= 0.65 else ("focused" if e.t("disciplina") > 0.55 else "regular")
+	var key := _reply_kind(e)
 	var file := _lookup(str(row.get("file_id", "")))
 	var text := str(_responses[key])
 	if file.get("peer") == e.id and file.get("kind") == "copy":
@@ -222,7 +229,12 @@ func _answer(e: Employee, row: Dictionary) -> bool:
 	row.read = true
 	row.state = "received"
 	_mail(e.id, BOSS, text, "receipt")
-	return _store.commit(before, _day())
+	if not _store.commit(before, _day()):
+		return false
+	# Apenas o tipo de recibo e sua hora. O nome do anexo pode conter dados pessoais.
+	_sent[e.id] = {"day": _day(), "start": e.trabalho_min_hoje, "time": _sim.clock_text(),
+		"reply": key, "attachment": file.get("kind") == "copy"}
+	return true
 
 
 func _service(e: Employee, row: Dictionary) -> bool:
@@ -295,51 +307,137 @@ func active_app(e: Employee) -> String:
 	return str(screen_frame(e).get("app", portal.app))
 
 
-## Projeção somente de leitura. Não há segundo relógio de produção na tela.
-## Nenhum conteúdo de e-mail, chamado, orientação ou rascunho sai da estação.
+## Projeção de leitura independente da permissão de operação. A tela nunca
+## recebe o registro original, títulos privados, anexos, instruções ou anotações.
 enum View { OFF, PROJECT, MAIL, SUPPORT, EDIT, REVIEW, BREAK }
 
 
-func screen_frame(e: Employee) -> Dictionary:
-	if e == null or e.status != "presente" or e.moving or e.phase != "fazendo" or e.mesa.is_empty() or e.slot.get("owner") != e.mesa:
-		return {"mode":View.OFF}
-	if not _working(e) or _sim.day_over or not _sim.pending_event.is_empty():
-		return {"mode":View.BREAK}
-	var clock := float(e.trabalho_min_hoje)
-	var frame := {"mode":View.PROJECT, "clock":clock, "progress":0.0, "app":str(portal.app) if clock > 0 else "Projetos"}
-	for mail: Dictionary in _store.data.messages:
-		if mail.get("to") == e.id and mail.get("state") == "queued":
-			frame.mode = View.MAIL
-			frame.app = "Mensagens"
-			return frame
+func _app(frame: Dictionary, mode: View, layout: String) -> Dictionary:
+	frame.mode = mode
+	frame.layout = layout
+	frame.app = _screen.apps[layout]
+	return frame
+
+
+func _workspace(e: Employee) -> String:
+	var job := e.cargo.to_lower()
+	for key: String in _screen.jobs:
+		for match_text: String in _screen.jobs[key]:
+			if job.contains(match_text):
+				if key == "brief" and _sim.company.id == "advocacia":
+					return "legal"
+				return key
+	return _screen.default[_sim.company.id]
+
+
+func _project(p: Dictionary) -> Dictionary:
+	return {"project": str(p.nome), "client": str(p.cliente), "due": int(p.prazo_dia),
+		"done": float(p.feito), "goal": float(p.pontos), "serial": str(p.id).get_slice("_", 2),
+		"progress": clampf(float(p.feito) / maxf(1.0, float(p.pontos)), 0.0, 1.0)}
+
+
+func _project_list(e: Employee, frame: Dictionary, layout: String) -> Dictionary:
+	var rows := []
+	for project: Dictionary in _sim.projects:
+		rows.append(_project(project))
+	var tasks := [0, 0, 0]
+	for task: Dictionary in _store.data.tasks:
+		if task.get("actor") == e.id and not _sim.project_by_id(str(task.get("project", ""))).is_empty():
+			var i := ProjectsModule.STATES.find(task.get("state"))
+			if i >= 0:
+				tasks[i] += 1
+	frame.rows = rows
+	frame.tasks = tasks
+	frame.points = e.produzido_hoje
+	if not rows.is_empty():
+		frame.merge(rows[0], true)
+	return _app(frame, View.PROJECT, layout)
+
+
+func _mail_frame(e: Employee, frame: Dictionary, pending: Dictionary) -> Dictionary:
+	var sent := pending.is_empty()
+	var receipt: Dictionary = _sent.get(e.id, {})
+	var key := str(receipt.reply) if sent else _reply_kind(e)
+	frame.sent = sent
+	frame.time = receipt.time if sent else str(pending.get("clock", ""))
+	frame.attachment = receipt.attachment if sent else pending.has("file_id")
+	frame.reply = str(_screen.attached if frame.attachment else _responses[key])
+	frame.progress = 1.0 if sent else fposmod(frame.clock, 1.0)
+	return _app(frame, View.MAIL, "mail")
+
+
+func _support(e: Employee, frame: Dictionary) -> bool:
+	var waiting := 0
+	var resolved := 0
+	var current := {}
 	for ticket: Dictionary in _store.data.tickets:
-		if ticket.get("assigned", "") == e.id and ticket.get("status") != "resolved":
-			frame.mode = View.SUPPORT
-			frame.app = "Chamados"
-			if ticket.get("working_id") == e.id and int(ticket.get("work_day", 0)) == _day():
-				frame.progress = clampf(1 - (float(ticket.finish) - clock) / 10.0, 0.0, 1.0)
-			return frame
+		if ticket.get("assigned", "") != e.id:
+			continue
+		if ticket.get("status") == "resolved":
+			resolved += 1
+			continue
+		if current.is_empty():
+			current = ticket
+		else:
+			waiting += 1
+	if current.is_empty():
+		return false
+	frame.waiting = waiting
+	frame.resolved = resolved
+	frame.number = str(int(str(current.id).get_slice("_", 1))).pad_zeros(3)
+	var history: Array = current.get("history", [])
+	frame.time = str(history[0].get("clock", "")) if not history.is_empty() else ""
+	frame.state = str(TicketsModule.LABELS.get(current.get("status"), ""))
+	if current.get("working_id") == e.id and int(current.get("work_day", 0)) == _day():
+		frame.progress = clampf(1.0 - (float(current.finish) - frame.clock) / 10.0, 0.0, 1.0)
+	_app(frame, View.SUPPORT, "ticket")
+	return true
+
+
+func screen_frame(e: Employee, auxiliary := false) -> Dictionary:
+	if e == null or e.status != "presente" or e.moving or e.phase != "fazendo" or e.mesa.is_empty() or e.slot.get("owner") != e.mesa:
+		return {"mode": View.OFF}
+	var clock := float(e.trabalho_min_hoje)
+	var frame := {"clock": clock, "progress": 0.0, "user": e.apelido, "job": e.cargo, "day": _sim.day,
+		"auxiliary": auxiliary, "variant": absi(hash(e.id)) % 12}
+	if not _working(e) or _sim.day_over or not _sim.pending_event.is_empty():
+		frame.label = _screen.talk if e.talking or e.ocupado_chefe else _screen.away
+		return _app(frame, View.BREAK, "break")
+	if auxiliary:
+		return _project_list(e, frame, "sheet")
+	for mail: Dictionary in _store.data.messages:
+		if mail.get("to") == e.id and mail.get("from") == BOSS and mail.get("state") == "queued":
+			return _mail_frame(e, frame, mail)
+	if _support(e, frame):
+		return frame
 	for row: Dictionary in _store.data.files:
 		if row.get("owner") != e.id or row.get("kind") != "delivery" or row.status in FINAL:
 			continue
 		var p := _sim.project_by_id(row.project)
 		if p.is_empty():
 			continue
-		frame.project = p.nome
-		frame.app = "Arquivos"
+		frame.merge(_project(p), true)
 		frame.version = int(row.revision)
+		frame.project_progress = frame.progress
+		frame.number = str(int(str(row.id).get_slice("_", 1))).pad_zeros(3)
 		if row.status == "review":
-			frame.mode = View.REVIEW
 			frame.progress = 1.0
-		else:
-			frame.mode = View.EDIT
-			frame.version += 1
-			if row.status == "working" and int(row.get("work_day", 0)) == _day():
-				var minutes := 12.0 if frame.version == 1 else 8.0
-				frame.progress = clampf(1.0 - (float(row.finish) - clock) / minutes, 0.0, 1.0)
-		return frame
-	if not _sim.projects.is_empty():
-		var p: Dictionary = _sim.projects[0]
-		frame.project = p.nome
-		frame.progress = clampf(float(p.feito) / maxf(1.0, float(p.pontos)), 0.0, 1.0)
-	return frame
+			frame.time = str(row.clock)
+			return _app(frame, View.REVIEW, "review")
+		frame.progress = 0.0
+		frame.version += 1
+		frame.started = row.status == "working" and int(row.get("work_day", 0)) == _day()
+		if frame.started:
+			var minutes := 12.0 if frame.version == 1 else 8.0
+			frame.progress = clampf(1.0 - (float(row.finish) - clock) / minutes, 0.0, 1.0)
+		return _app(frame, View.EDIT, "edit")
+	var last: Dictionary = _sent.get(e.id, {})
+	if last.get("day") == _day() and clock - float(last.start) < 2.0:
+		return _mail_frame(e, frame, {})
+	if _sim.projects.is_empty():
+		return _app(frame, View.PROJECT, "empty")
+	var layout := _workspace(e)
+	if layout == "board":
+		return _project_list(e, frame, layout)
+	frame.merge(_project(_sim.projects[0]), true)
+	return _app(frame, View.PROJECT, layout)

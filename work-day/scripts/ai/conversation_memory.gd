@@ -291,6 +291,21 @@ static func _life(s: OfficeSim, e: Employee, key: String, post: Dictionary) -> D
 	return {"id": "life", "line": answer}
 
 
+static func _climate(s: OfficeSim, e: Employee) -> Dictionary:
+	var m := _memory(e)
+	var room := s.layout.room_at(e.pos)
+	var degrees := s.climate.temperature(room)
+	var key := "climate_comfort"
+	if not s.climate.is_on(room):
+		key = "climate_hot" if degrees >= 27.0 else "climate_warming"
+	elif degrees >= 26.0:
+		key = "climate_cooling"
+	elif m.topic == "climate" and m.last in ["climate_hot","climate_cooling"]:
+		key = "climate_recovered"
+	m.topic = "climate"
+	return _reply(e,key,"",{"graus":roundi(degrees)})
+
+
 static func _mood(s: OfficeSim, e: Employee, post: Dictionary) -> Dictionary:
 	var m := _memory(e)
 	m.topic = "mood"
@@ -304,6 +319,8 @@ static func _mood(s: OfficeSim, e: Employee, post: Dictionary) -> Dictionary:
 		return _reply(e, "public" if hurt.publico else "hurt", "hurt")
 	if post.confia < 0.33 or post.medo > 0.74:
 		return _reply(e, "guarded")
+	if s.climate.sweat(e.id) > 0.5 and s.climate.temperature(s.layout.room_at(e.pos)) >= 27.0:
+		return _climate(s,e)
 	if e.v("fome") > 0.72:
 		return _reply(e, "hungry", "pause")
 	if e.v("energia") < 0.31:
@@ -332,6 +349,8 @@ static func resolve(s: OfficeSim, e: Employee, p: Dictionary, post: Dictionary, 
 	m.day = s.day
 	m.question = ""
 	if topic == "":
+		if _word(text, "clima") or (m.topic == "climate" and text in ["e agora","melhorou","e ai melhorou","liguei o ar","desliguei o ar","e ai ta melhor"]):
+			return _climate(s,e)
 		var story := preload("res://scripts/ai/story_dialogue.gd").respond(s, e, text)
 		if story != "":
 			m.topic = "story"

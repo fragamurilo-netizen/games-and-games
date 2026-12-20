@@ -13,9 +13,9 @@
   "music_off":"Ouvir música",
   "rooms":[{"logo":"BISTRÔ DO LARGO", "fabric":"tecido_vinho_escuro"}],
   "farewell":{
-    "warm":"Gostei de ficar aqui com você. Vamos dar uma volta na praça antes de ir?",
-    "calm":"Sobremesa, então. Me ajuda a escolher entre o pudim e o bolo de milho?",
-    "boundary":"Claro, vamos pedir a conta. Desculpa trazer o trabalho pro nosso encontro."
+    "warm":"Ainda bem que a gente veio. Se você topar, dá tempo de dar uma volta na praça antes de ir.",
+    "calm":"Dois votos pra sobremesa. Eu voto no pudim e aceito negociar.",
+    "boundary":"Desculpa. Você veio pra sair comigo. Vou pedir a conta."
   },
   "score":{
     "bpm":84,

@@ -101,13 +101,10 @@ func talk(e: Employee, typed: String, papel := "chefe", extra: Dictionary = {}, 
 	var fields := _fields(e, p, extra)
 	var line := ""
 	if act.has("line"):
-		# Os depoimentos sobre a reunião têm texto próprio, sem cacoetes aleatórios.
-		line = act.line if act.id == "enredo" else NpcVoice.finish(act.line, e, reg, fields, rng, boss_female)
+		# A memória já variou a resposta. Só faltam os campos da pessoa e do projeto.
+		line = act.line if act.id == "enredo" else NpcVoice.finish(act.line, e, reg, fields, rng, boss_female, true)
 	else:
-		for attempt in 4:
-			line = NpcVoice.realize(str(act.get("fala", "")), e, reg, fields, rng, boss_female)
-			if line != conv.get("last_reply"):
-				break
+		line = NpcVoice.realize(str(act.get("fala", "")), e, reg, fields, rng, boss_female)
 	if line == "":
 		line = NpcVoice.realize("generico", e, reg, fields, rng, boss_female)
 	# lembrança puxa o assunto de antes ("Depois de ontem...")
@@ -293,7 +290,8 @@ func _fields(e: Employee, p: Dictionary, extra: Dictionary) -> Dictionary:
 	if not gl.is_empty():
 		f["hobby"] = str(gl[0].get("nome", "")).to_lower()
 	var nf := int(e.vida.get("filhos", 0))
-	f["filhos"] = "meu filho" if nf == 1 else ("o caçula" if nf > 1 else "")
+	if nf > 0:
+		f["filhos"] = "meu filho" if nf == 1 else "o caçula"
 	if sim != null and not sim.projects.is_empty():
 		f["projeto"] = str(sim.projects[0].get("nome", "o projeto"))
 		f["cliente"] = str(sim.projects[0].get("cliente", "o cliente"))

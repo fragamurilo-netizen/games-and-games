@@ -289,12 +289,16 @@ func _arrive_home(extra: float) -> void:
 	home.after_work(sim)
 	home.arrive_home(maxf(sim.hour, 18.0) + 0.6 + extra, sim.day)
 	Campanha.set_scene("casa")
+	rig.set_world_input_blocked(true)
 	home_screen.visible = true
 	home_screen.refresh()
+	home_screen.play.start(rig.mode == CameraRig.Mode.PRIMEIRA)
 
 
 func _back_to_work() -> void:
+	home_screen.play.stop()
 	home_screen.visible = false
+	rig.set_world_input_blocked(false)
 	Campanha.set_scene("escritorio")
 	sim.next_day()
 	structure.on_next_day() # hired cria cada corpo uma única vez
@@ -594,6 +598,8 @@ func _object_hint(blocked: bool) -> void:
 		return
 	var item := builder.objects.targets[index]
 	var label: String = builder.objects.action(index, rig, p).acao
+	if item.recipe == "air_conditioner":
+		label += "   ·   %s   %d °C" % [sim.layout.room_name(item.room), roundi(sim.climate.temperature(item.room))]
 	if item.spec.get("tipo") == "desk" and not desk_state.has_desk(item.desk):
 		label = "Sentar na mesa livre"
 	hud.show_action("E    " + label)
@@ -617,7 +623,7 @@ func _on_click(p: Vector2) -> void:
 		if direction.y < -0.001:
 			var floor_hit := origin - direction * origin.y / direction.y
 			if rig.interaction_visible(floor_hit + Vector3.UP * 0.08):
-				lift.navigate_to(floor_hit)
+				lift.navigate_to(floor_hit, Input.is_key_pressed(KEY_SHIFT))
 		return
 	var delivery: String = work_signals.hit(p)
 	if delivery != "":
@@ -671,13 +677,13 @@ func _on_click(p: Vector2) -> void:
 	var hit := from + dir * t
 	if (sim.boss["task"] as Dictionary).has("service"):
 		if rig.interaction_visible(hit + Vector3.UP * 0.08):
-			sim.boss_walk_to(hit)
+			sim.boss_walk_to(hit, Input.is_key_pressed(KEY_SHIFT))
 		return
 	if rig.interaction_visible(hit + Vector3.UP * 0.08) and lift.navigate_to(hit):
 		return
 	var cell := sim.layout.to_cell(hit)
 	if sim.layout.nav.is_in_boundsv(cell) and rig.interaction_visible(hit + Vector3.UP * 0.08):
-		sim.boss_walk_to(hit)
+		sim.boss_walk_to(hit, Input.is_key_pressed(KEY_SHIFT))
 		rig.follow = null
 	_select("")
 
@@ -706,6 +712,12 @@ func _unhandled_input(e: InputEvent) -> void:
 						var desk := _nearest_desk()
 						if desk != "":
 							_open_desk(desk)
+					get_viewport().set_input_as_handled()
+			KEY_T:
+				if not lift.is_offsite() and not lift.blocks_world() and not agenda.page.visible:
+					var result := sim.climate.remote(sim)
+					if not result.is_empty():
+						sim._feed(result)
 					get_viewport().set_input_as_handled()
 			KEY_L:
 				if sim.response.serving() or not sim.visit.guest.is_empty() or sim.boss.task.get("acao") in ["confrontation","break_time"]:
@@ -754,7 +766,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	if sim == null:
+	if sim == null or (home_screen != null and home_screen.visible):
 		return
 	if _menu != null and _menu.busy:
 		rig.set_world_input_blocked(true)
@@ -830,10 +842,11 @@ func _process(delta: float) -> void:
 	elif not lift.is_offsite():
 		Worker.arrange_speech(workers, boss_w)
 	if screen_focus != null:
-		if lift.is_offsite() or rig.conversation.active or _chat_overlay != null or not sim.improv.active.is_empty() or sim.response.serving() or not sim.confrontation.active.is_empty():
+		if lift.is_offsite():
 			screen_focus.clear()
 		else:
-			screen_focus.tick(delta, desk_state, desk_targets, rig)
+			var show_tag := not rig.conversation.active and _chat_overlay == null and sim.improv.active.is_empty() and not sim.response.serving() and sim.confrontation.active.is_empty()
+			screen_focus.tick(delta, desk_state, desk_targets, rig, show_tag)
 	_light_t -= delta
 	if _light_t <= 0.0:
 		_light_t = 1.0

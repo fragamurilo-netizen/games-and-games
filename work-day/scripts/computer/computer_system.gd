@@ -264,8 +264,9 @@ func ticket_status(actor: String, desk: String, id: String, state: String) -> bo
 	return TicketsModule.status(store, actor, id, state, day_index(), sim.clock_text()) and store.commit(before, day_index())
 
 
-func screen_snapshot(desk: String) -> Dictionary:
-	## Só a estação liberada informa o aplicativo e o progresso da entrega.
+func screen_snapshot(desk: String, auxiliary := false) -> Dictionary:
+	## O monitor público é uma projeção da atividade. A autorização para
+	## operar aplicativos continua em may_use e nunca é concedida aqui.
 	var gate: Object = _gate.get_ref()
 	if gate == null:
 		return {}
@@ -277,11 +278,8 @@ func screen_snapshot(desk: String) -> Dictionary:
 	var at_desk: bool = e.phase == "fazendo" and not e.moving and e.slot.get("owner", "") == desk
 	if not at_desk:
 		return {"actor": e.id, "state": 1, "label": e.apelido + " · Fora da mesa"}
-	var permitted := may_use(BOSS, desk)
-	if not permitted:
-		return {"actor": e.id, "state": 2, "label": e.apelido + " · Tela bloqueada"}
-	var frame := work.screen_frame(e)
+	var frame := work.screen_frame(e, auxiliary)
 	if not frame.has("app"):
-		return {"actor": e.id, "state": 1, "label": e.apelido + " · Em outra atividade"}
-	return {"actor": e.id, "state": 3, "app": frame.app, "activity": "trabalhar", "frame":frame,
+		return {"actor": e.id, "state": 1, "label": e.apelido + " · Fora da mesa"}
+	return {"actor": e.id, "state": 3, "app": frame.app, "activity": str(e.act.get("id", "")), "frame":frame,
 		"label": e.apelido + " · " + str(frame.app)}

@@ -16,7 +16,10 @@ func _ready() -> void:
 		add_child(builder)
 		builder.build(sim.layout, {})
 		var objects := builder.objects
-		check(objects.targets.size() == sim.layout.furniture.size(), id + " catálogo incompleto")
+		check(objects.targets.size() == sim.layout.furniture.size() + objects.air_units.size(), id + " catálogo incompleto")
+		check(not objects.air_units.is_empty(), id + " aparelhos de ar-condicionado")
+		for i in sim.layout.furniture.size():
+			check(objects.targets[i].recipe == sim.layout.furniture[i].recipe, id + " índice de móvel %d" % i)
 		var start: Vector3 = sim.boss.pos
 		# Primeiro simula a ocupação integral de um móvel. Depois, faz uma vistoria
 		# sem os NPCs para que o resultado não dependa do turno sorteado.

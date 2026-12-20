@@ -15,7 +15,9 @@ Escolha **O chefe** ou **A chefe** no menu e abra **Personalizar personagem**. O
 | Clique no piso | Caminhar até o ponto |
 | Clique em uma pessoa | Abrir a ficha |
 | Clique no móvel ou E | Usar o objeto sob o cursor. E também procura um móvel próximo |
-| Shift + clique | Dar prioridade ao móvel quando há uma pessoa na frente |
+| Shift + clique | Correr até o piso indicado ou dar prioridade ao móvel quando há alguém na frente |
+| Shift + WASD | Correr em primeira ou terceira pessoa |
+| T | Ligar ou desligar o ar da sala onde você está |
 | Esc | Cancelar uma ação com o móvel e liberar a vaga |
 | Espaço | Pausar ou retomar na velocidade anterior |
 | 1 a 4 | Selecionar 1×, 3×, 8× ou 20× |
@@ -54,11 +56,17 @@ Confira o custo e o grupo previsto. **Começar** retoma em 1×. A chefia caminha
 
 ## Computadores
 
-O monitor no cartão da empresa abre a estação da chefia. Se estiver longe, use **Ir até a mesa**. Nos computadores da equipe, peça autorização à pessoa responsável. A permissão vale para o dia. O sistema simula arquivos, mensagens e intranet dentro do jogo.
+O monitor no cartão da empresa abre a estação da chefia. Se estiver longe, use **Ir até a mesa**. Para operar o computador de outra pessoa, peça autorização a ela. A permissão vale para o dia. O sistema simula arquivos, mensagens e intranet dentro do jogo.
 
 Em **Projetos**, distribua uma tarefa a alguém da equipe. A pessoa precisa estar trabalhando no próprio posto para avançar. Feche o computador e deixe o relógio correr. Confira as entregas em **Arquivos**, leia a versão entregue, peça ajustes ou aprove o trabalho. Anexos preservam a cópia enviada mesmo quando o original é editado depois.
 
-Em **P**, escolha um cliente e arraste uma entrega no quadro ou use os botões de ação. Os marcadores sobre a equipe mostram fila, produção, revisão e ajustes. Clique em um marcador para abrir o trabalho correspondente. Com a autorização do dono da mesa e a chefia por perto, o monitor mostra o aplicativo, o cursor e a versão do documento em produção. Só o monitor autorizado mais próximo ganha a visualização detalhada. As outras telas mostram atividade sem expor o texto.
+Em **P**, escolha um cliente e arraste uma entrega no quadro ou use os botões de ação. Os marcadores sobre a equipe mostram fila, produção, revisão e ajustes. Clique em um marcador para abrir o trabalho correspondente. Aproxime a câmera para ver os aplicativos, o cursor e os documentos em edição em várias mesas ao mesmo tempo. Você pode acompanhar a produção sem pedir acesso. As mensagens privadas ficam ocultas.
+
+## Copa, lounge e temperatura
+
+Use **E** perto de um móvel para ver o que fazer ali. Experimente uma pausa com colegas no lounge ou pegue a marmita na geladeira e aqueça no micro-ondas. As atividades disponíveis dependem dos móveis da empresa.
+
+Clique no aparelho de ar ou use **T** na sala. A temperatura muda aos poucos. Repare nos gestos dos colegas e pergunte “Você tá com calor?”. Ligue o ar, deixe passar um tempo e pergunte “E agora?”.
 
 ## Pausas, escolhas e consequências
 
@@ -74,7 +82,15 @@ Em **Ações → Confronto**, leia o risco antes de confirmar. Um soco pode erra
 
 Em **Perfil → Rede da equipe**, escolha um retrato para comparar as relações ou ir conversar. Cada empresa começa com dois casais no elenco padrão. Perfis modificados e registros anteriores podem mudar essa configuração. Colegas combinam programas e às vezes precisam cancelar. O chat e os diários registram o que aconteceu.
 
-Para convidar alguém à sala, use a ficha ou o chat. A pessoa pode aceitar ou recusar. Em **Ações → Vínculos → Interesse**, converse sobre um encontro. No fim do dia, decida se vai ao bistrô. **Esc** antes da escolha cancela o encontro. No jantar por convite na casa de um colega, sair antes da escolha equivale a agradecer pelo prato. Depois de escolher, a resposta fica registrada. Ao chegar em casa, confira as despesas e os recados da família.
+Para convidar alguém à sala, use a ficha ou o chat. A pessoa pode aceitar ou recusar. Em **Ações → Vínculos → Interesse**, converse sobre um encontro. No fim do dia, decida se vai ao bistrô. **Esc** antes da escolha cancela o encontro. No jantar por convite na casa de um colega, sair antes da escolha equivale a agradecer pelo prato. Depois de escolher, a resposta fica registrada. O convite também abre pelo aviso no rádio corredor. Esc fecha o cartão sem recusar o convite.
+
+## Ir para casa
+
+Se quiser acelerar o turno, aperte **4**. No relatório de fim do expediente, clique em **Ir para casa**. Se já confirmou um jantar, vá à visita ou escolha **Avisar que não vou e voltar para casa**.
+
+Use **V** para alternar entre primeira e terceira pessoa. Olhe com o mouse, ande com **WASD** e segure **Shift** para correr. Aproxime-se de alguém ou de um objeto e aperte **E** ou clique. **Tab** abre e fecha o painel com a planta, as compras e os recados. Se o banheiro estiver ocupado, use **E** junto à porta para esperar.
+
+À noite, use a cama e confirme o descanso. De manhã, vá à garagem e use **E** ao lado da porta do motorista. A saída é guiada até o próximo expediente.
 
 ## O que responde ao jogador
 

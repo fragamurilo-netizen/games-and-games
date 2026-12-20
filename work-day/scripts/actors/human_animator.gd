@@ -292,7 +292,7 @@ func update(delta: float) -> void:
 	_turn_lean = lerpf(_turn_lean, lean_to, 1.0 - exp(-6.0 * delta))
 	var stride := 0.0
 	var hip_h := float(j.get("hip", 0.9))
-	if speed > 2.6:
+	if pose == "correr" or speed > 2.6:
 		stride = hip_h * 2.7
 	else:
 		# passada cresce com a velocidade (quem anda devagar dá passos curtos) e com o ânimo
