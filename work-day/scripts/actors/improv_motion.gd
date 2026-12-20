@@ -2,7 +2,7 @@ extends RefCounted
 ## A apresentação lê a sessão da simulação. Cada batida usa segundos de
 ## animação para coincidir com a reação dos participantes e com os objetos.
 const B = preload("res://scripts/actors/body/bones.gd")
-const KINDS := ["party", "mimic", "trophy", "meeting", "announcement", "sport", "game", "dance", "release", "bonus"]
+const KINDS := ["party", "mimic", "trophy", "meeting", "announcement", "sport", "game", "dance", "release", "bonus", "printer", "radio", "birthday"]
 var kind := ""
 var reaction := ""
 var role := ""
@@ -23,6 +23,8 @@ var rhythm := 0.0
 var _beat := 0.0
 var _cycle := 0.0
 var period := 0.0
+var page := 0.0
+var flame := 0.0
 var _lift := 0.0
 var _gesture := 0.0
 var _delayed := 0.0
@@ -58,7 +60,9 @@ func read(w: Worker, info: Dictionary) -> void:
 	_beat = 0.5 + 0.5 * sin(_delayed * 5.34)
 	_lift = _pulse(_cycle, 0.16, 0.68, 1.66, 2.49)
 	_gesture = _pulse(_cycle, 1.74, 2.14, 2.46, 3.41)
-	var dance_kind := kind == "dance" or (kind == "party" and choice == 1)
+	page = smoothstep(1.17, 2.13, time)
+	flame = 1.0 - smoothstep(duration * 0.56, duration * 0.60, time)
+	var dance_kind := kind == "dance" or (kind == "party" and choice == 1) or (not lead and kind == "radio" and choice == 1)
 	if dance_kind and (lead or reaction == "laugh"):
 		dance = weight * (1.0 if lead else lerpf(0.6, 0.91, w.anim._var))
 		rhythm = (time - (0.0 if lead else 0.12 + w.anim._var * 0.16)) * TAU * (0.91 + 0.17 * choice)
@@ -156,6 +160,26 @@ func pose(a: HumanAnimator, r: Array, root: Vector3) -> void:
 	var up := _lift
 	var back := _gesture
 	match kind:
+		"printer":
+			# Toca o painel, agarra o papel na bandeja, vira o tronco e exibe a circular.
+			var press := _pulse(time, 0.05, 0.40, 0.62, 1.14)
+			var read := page * (0.55 + 0.45 * up)
+			_lean(a, r, 22.0 - 21.0 * page, 33 * page, -6.0 * press, 30 - 26 * read, 46 * page)
+			var pickup := Vector3(0.021, 0.91 / a.H, 0.146)
+			var display := Vector3(0.013 + 0.053 * up, 0.69 + 0.13 * read, 0.18)
+			_hand(a, r, root, -1, pickup.lerp(display, page), 79 + 49 * page, 12 + 42 * page, 0.40)
+			_hand(a, r, root, 1, Vector3(0.118, 0.70 - 0.08 * press + 0.11 * back, 0.14 + 0.06 * press), 94 + 41 * back, 4, 0.19)
+		"radio":
+			var offer := back if choice_b else 0.0
+			var bounce := sin(time * 6.3)
+			_lean(a, r, 3.0 + 8 * offer, 9 * bounce, 5 * bounce, 5 - up * 9, turn)
+			_hand(a, r, root, -1, Vector3(-0.10 + 0.08 * up, 0.83 - 0.11 * offer + 0.024 * beat, 0.093 + 0.16 * offer), 129 - 36 * offer, 4.0, 0.75)
+			_hand(a, r, root, 1, Vector3(0.16, 0.66 + 0.10 * up + 0.031 * bounce, 0.15), 92, 2, 0.66)
+		"birthday":
+			var offer := _pulse(time / duration, 0.26, 0.43, 0.63, 0.86)
+			_lean(a, r, 3.0 + 9.0 * offer, 5.0 * sin(time * 2.2), 0.0, 14.0 - 12.0 * offer, turn)
+			for side: int in [-1, 1]:
+				_hand(a, r, root, side, Vector3(0.078 * side, 0.67 + 0.046 * up, 0.131 + 0.116 * offer), 87, 79, 0.22)
 		"party":
 			_lean(a, r, 2.0 - 6.0 * up, -10.0 * up + 9.0 * back, 4.0 * beat, -7.0 * up, turn)
 			_hand(a, r, root, -1, Vector3(-0.135 - 0.105 * up, 0.62 + 0.27 * up + 0.053 * beat, 0.193), 103 + 40 * up, 3, 0.63)
@@ -232,6 +256,13 @@ func _audience(a: HumanAnimator, r: Array, root: Vector3) -> void:
 	var punchline := _lift
 	var echo := _gesture
 	var tilt := 6.0 if a._var < 0.5 else -6.0
+	if target_role and kind == "birthday" and reaction != "annoyed":
+		var blow := _pulse(time/duration, 0.38, 0.51, 0.58, 0.68)
+		_lean(a, r, 4 + 16 * blow, turn * 0.4, 3, 9.0 * blow, turn)
+		a.emo.boca_abre = lerpf(a._e("boca_abre"), 4.0, blow)
+		for side: int in [-1, 1]:
+			_hand(a, r, root, side, Vector3(side * (0.09+0.035 * _beat), 0.66 + 0.085 * blow, 0.14 + 0.085 * blow), 106, 4, 0.13)
+		return
 	if dance > 0.0:
 		_dance(a, r, root)
 		return

@@ -77,7 +77,10 @@ var social_cue_weight := 0.0
 var social_cue_time := 0.0
 var encounter := preload("res://scripts/actors/social_motion.gd").new()
 var support_motion := preload("res://scripts/actors/support_motion.gd").new()
+var break_motion := preload("res://scripts/actors/break_motion.gd").new()
+var meal := preload("res://scripts/actors/meal_motion.gd").new()
 var glance := preload("res://scripts/actors/office_glance.gd").new()
+var confront := preload("res://scripts/actors/confrontation_motion.gd").new()
 var improv := preload("res://scripts/actors/improv_motion.gd").new()
 var smile := 0.0               # -1 (bravo/triste) .. 1 (sorriso)
 ## Expressão e linguagem corporal (NpcExpression.params): rosto, postura e jeito de andar.
@@ -96,7 +99,7 @@ var lod := 0
 const LOD_EVERY := [1, 1, 2, 3, 8]
 ## Sem rosto, a camada do rosto e das mãos ainda roda quando a mão fecha (arma, soco, volante,
 ## guidão) ou o corpo está caído (olho fechado).
-const HAND_POSES := ["brigar", "guarda", "car_driver", "dirigir", "pedalar", "pedalar_em_pe", "bike_parado",
+const HAND_POSES := ["break_time", "brigar", "guarda", "car_driver", "dirigir", "pedalar", "pedalar_em_pe", "bike_parado",
 	"morto", "morto_brucos", "desmaiado", "dormir", "deitado_dormindo", "agonia"]
 var _lod_acc := 0.0
 var _lod_n := 0
@@ -384,7 +387,7 @@ func _face_rest_pose() -> void:
 ## humor e os dedos fecham para socar ou segurar.
 func _face_layer(delta: float) -> void:
 	var Bn = B.Bn
-	var dead := pose in ["morto", "desmaiado", "dormir", "deitado_dormindo", "agonia"]
+	var dead := (confront.fallen and confront.relative > 0.47) or pose in ["morto", "desmaiado", "dormir", "deitado_dormindo", "agonia"]
 	# piscar: a cada 2 a 6 s, 0,16 s fechando e abrindo; às vezes duas seguidas
 	var lid := 0.0
 	if dead:
@@ -430,7 +433,7 @@ func _face_layer(delta: float) -> void:
 	var speak := talking or pose == "telefone" or (pose in ["em_pe_falando", "sentar_falando"] and social_listen < 0.04 and not emo.has("office"))
 	if encounter.weight > 0.01:
 		speak = encounter.speaking
-	elif improv.weight > 0.01:
+	elif improv.weight > 0.01 or confront.weight > 0.01:
 		speak = talking
 	var jaw := 0.0
 	if speak and not dead:
@@ -440,11 +443,17 @@ func _face_layer(delta: float) -> void:
 		jaw = 9.0
 	else:
 		jaw = maxf(_e("boca_abre"), 0.0)
+	if pose == "comer" and (meal.jaw > 0.01 or not speak):
+		jaw = meal.jaw
+	elif pose == "break_time":
+		jaw = break_motion.jaw
 	sk.set_bone_pose_rotation(Bn.MANDIBULA, qx(jaw))
 	# cantos da boca e sobrancelhas pelo humor (posição, em metros da cabeça)
 	var hh: float = float(j.get("head_h", 0.23))
 	var sm := clampf(_e("sorriso") + smile * (0.35 if not emo.is_empty() else 1.0), -1.0, 1.0)
 	var wide := _e("boca_larga") - _e("tension") * 0.12
+	if pose == "break_time":
+		wide -= 0.53 * maxf(break_motion.inhale, break_motion.exhale)
 	var brow := _e("sobrancelha")
 	var furrow := _e("franze")
 	var tilt := _e("inclina_sob")
@@ -489,6 +498,15 @@ func _face_layer(delta: float) -> void:
 		if improv.weight > 0.0 and not (s == -1 and office_cup):
 			gesture = improv.weight
 			g = lerpf(g, improv.grip[k], gesture)
+		if confront.weight > 0.0:
+			gesture = confront.weight
+			g = lerpf(g,confront.grip,gesture)
+		if pose == "comer":
+			gesture = 0.62
+			g = meal.grip if s == -1 else 0.18
+		if pose == "break_time" and s == -1:
+			gesture = 1.0
+			g = break_motion.grip
 		if pose == "digitar" and emo.has("office"):
 			g = maxf(g, 0.12 + _pause_weight * 0.11)
 		for f in range(1, 5):
@@ -501,6 +519,8 @@ func _face_layer(delta: float) -> void:
 				tap += 0.13 * _mouse * pow(maxf(sin(_work_clock * 7.5), 0.0), 6.0) * (1.0 - _pause_weight)
 			# O indicador abre primeiro e o mínimo continua um pouco dobrado.
 			var flex := g * (1.0 + gesture * (f - 2.5) * 0.16)
+			if pose == "break_time" and break_motion.kind == "smoke" and s == -1 and f <= 2:
+				flex = 0.04
 			for sg in 3:
 				var ang := deg_to_rad([62.0, 78.0, 48.0][sg]) * maxf(flex, tap)
 				var finger_rotation := Quaternion(ax, -float(s) * ang)
@@ -718,6 +738,8 @@ func _compute(p: String) -> Array:
 			_arm(r, 1, 14, 8, 45)
 			r[B.COLUNA] = r[B.COLUNA] * qx(5 * reach)
 			_head(r, 14 + 8 * reach)
+		"break_time":
+			_stand(r)
 		"beber", "fumar":
 			_stand(r)
 			_sip(r, p)
@@ -978,12 +1000,20 @@ func _compute(p: String) -> Array:
 		support_motion.standing(self, r)
 	if glance.weight > 0.0 and encounter.weight < 0.001:
 		glance.pose(self, r)
+	if p == "break_time" and not break_motion.kind.is_empty():
+		break_motion.apply(self, r, root + _stand_off)
+	elif p == "comer":
+		meal.eat(self, r, root + _stand_off)
+	elif p in ["beber", "brew"] and prop != "" and not office_cup:
+		meal.drink(self, r, root + _stand_off, prop == "caneca")
 	if p == "digitar" and emo.has("office") and action == "" and hold == "":
 		_desk_hands(r, root)
 	if encounter.weight > 0.001 and p in ["em_pe", "em_pe_falando", "conversar", "sentar_falando", "sentado", "sentado_mesa", "sentado_reuniao", "digitar"]:
 		encounter.pose(self, r, root + _stand_off)
 	if improv.weight > 0.001 and p in ["em_pe", "em_pe_falando", "sentar_falando"]:
 		improv.pose(self, r, root + _stand_off)
+	if confront.weight > 0.001 and (p in ["em_pe","sentar_falando"] or (p == "andar" and confront.role == "audience")):
+		return [r,confront.pose(self,r,root + _stand_off)]
 	return [r, root + _stand_off]
 
 
@@ -1522,11 +1552,8 @@ func _sit(r: Array, p: String, hip: float) -> Vector3:
 			r[B.PEITO] = qx(6 + 2.5 * sob)
 			_head(r, 30)
 		"comer":
-			var c := 0.5 + 0.5 * sin(t * 1.9)
-			_arm(r, -1, 35 + 30 * c, 12, 80 + 60 * c)
-			_arm(r, 1, 40, 8, 80)
-			r[B.COLUNA] = qx(8)
-			_head(r, 8 - 8 * c)
+			# Os braços encontram o prato após aplicar olhar e postura.
+			_head(r, 1.0)
 		"dirigir":
 			_arm(r, 1, 52, 10, 48)
 			_arm(r, -1, 52, 10, 48)

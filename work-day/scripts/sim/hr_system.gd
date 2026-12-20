@@ -430,9 +430,12 @@ func to_save() -> Dictionary:
 	for e: Employee in sim.staff:
 		# O elenco inicial continua no editor. Só as admissões precisam de uma ficha extra.
 		roster[e.id] = {"saida": e.status if e.gone() else "", "salario": e.salario, "cargo": e.cargo}
+		if e.status == "hospital":
+			roster[e.id]["return_day"] = e.mente.return_day
 		if admissions.has(e.id):
 			roster[e.id]["ficha"] = e.to_data()
 	return {"empresa": sim.company.id, "dia": sim.day, "caixa": sim.money,
+		"ocorrencias": sim.response.to_save(),
 		"custos": sim.report.custos, "saidas": sim.report.saidas.duplicate(),
 		"vagas": vacancies.duplicate(true), "candidatos": candidates.duplicate(true),
 		"admissoes": admissions.duplicate(), "equipe": roster, "proximo": _next,
@@ -454,6 +457,8 @@ func from_save(d: Dictionary) -> void:
 	sim.money = float(d.caixa)
 	sim.report.custos = float(d.custos)
 	sim.report.saidas = d.saidas.duplicate()
+	if d.has("ocorrencias"):
+		sim.response.from_save(d.ocorrencias)
 	var roster: Dictionary = d.equipe
 	# Restaura sem uma nova cobrança ou uma nova reação de quem ficou.
 	for e: Employee in sim.active_staff():
@@ -485,3 +490,13 @@ func from_save(d: Dictionary) -> void:
 			e.chegada_h = float(DB.cfg("tempo.inicio", 9.0)) - 0.3
 			e.saida_h = float(DB.cfg("tempo.fim", 18.0))
 			hired.emit(e)
+		if int(row.get("return_day", 0)) > sim.day:
+			sim._release(e)
+			e.slot = {}
+			e.mente.return_day = int(row.return_day)
+			e.status = "hospital"
+			e.moving = false
+			e.ocupado_chefe = false
+		elif e.status == "hospital":
+			e.mente.erase("return_day")
+			e.status = "casa"

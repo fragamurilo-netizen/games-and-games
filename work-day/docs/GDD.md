@@ -80,7 +80,7 @@ chamar para sair, terminar um caso, confrontar sobre um segredo, demitir.
 
 ## Eventos
 
-Vinte e quatro situações com escolhas: cliente novo, cliente furioso, aniversário, pedido de
+O catálogo tem 162 eventos escritos. Entre as situações iniciais estão cliente novo, cliente furioso, aniversário, pedido de
 aumento, proposta da concorrência, clima entre colegas, briga, internet caindo, happy hour, erro
 grave, café acabando, alguém chorando no banheiro, bilhete na sua mesa, caso descoberto, sinuca
 em dia de atraso, fofoca no grupo, sindicato, visita de cliente, emergência de família, ideia
@@ -100,9 +100,8 @@ Projetos têm pontos, prazo e valor. A produção de cada um depende da habilida
 energia e estresse. Entregar no prazo paga tudo e dá fama; atrasar desconta 15% por dia, e no
 terceiro dia de atraso o cliente cancela.
 
-## O que falta (próximos passos)
+## Expediente e vida pessoal
 
-- Reuniões de verdade na sala de reunião, com a equipe sentada.
-- Mais eventos encadeados por pessoa (arcos que duram dias).
-- Salvar e carregar partida.
-- Som: telefone, teclado, conversa ao fundo.
+O [guia para jogar](ESCRITORIOS_INTERATIVOS.md) cobre os objetos, a rede de relações, as pausas, as ocorrências e o trabalho nos computadores. A chefia pode delegar e revisar pelo [chat](QA_CHAT.md). Os colegas decidem se ajudam uns aos outros. Ao fechar o expediente, pode haver jantar, encontro ou uma volta direta para casa. Despesas e recados da equipe acompanham a chefia.
+
+As [histórias](HISTORIAS.md) se passam nas salas de reunião e têm cinco capítulos por empresa. As últimas decisões podem depender de visitas ao [bairro](ELEVATOR.md). O editor, os computadores e as relações mantêm registros próprios. Ainda falta retomar a campanha inteira pelo menu após fechar o jogo. As cenas têm texto e animação, sem dublagem.

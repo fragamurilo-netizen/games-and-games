@@ -1,0 +1,36 @@
+{
+  "rooms": [
+    {"wall":"tinta_pessego","cabinets":"29605d","fabric":"tecido_vinho_escuro"},
+    {"wall":"tinta_off_white","cabinets":"385471","fabric":"tecido_mostarda_sofa"},
+    {"wall":"tinta_menta","cabinets":"803833","fabric":"tecido_azul_petroleo"}
+  ],
+  "title":"Na casa de {name}",
+  "header":"DEPOIS DO EXPEDIENTE",
+  "details":"{address}    /    {dish}",
+  "skip":"Agradecer e sair    Esc",
+  "exit":"Sair    Esc",
+  "advance":"Continuar   ›",
+  "finish":"Voltar para casa   ›",
+  "you":"Você",
+  "decision":"O que você quer dizer?",
+  "thanks":"Valeu pelo convite, {name}. Hoje eu quase jantei em pé na cozinha do escritório.",
+  "reply": {
+    "agencia":[
+      "Aqui a regra é simples. A primeira pessoa que pedir pra aumentar o logotipo lava a louça.",
+      "Na primeira vez que recebi gente aqui eu fiz um cardápio. Foram seis versões. O jantar esfriou."
+    ],
+    "advocacia":[
+      "A cadeira do canto range. Já tentei negociar com ela. Acho que vamos ter que chamar um mediador.",
+      "Antes que você pergunte, a última fatia é de quem chegar primeiro. Tem precedente aqui em casa."
+    ],
+    "atendimento":[
+      "Se o telefone tocar, deixa. Meu turno acabou e agora eu quero saber como foi o seu dia de verdade.",
+      "Sabe o que eu mais gosto de jantar aqui? Posso deixar o garfo na mesa e ninguém cronometra minha pausa."
+    ]
+  },
+  "farewell":{
+    "warm":"Gostei de conhecer esse pedacinho da sua vida. Deixa que eu ajudo com os pratos.",
+    "calm":"Amanhã eu separo um horário pra gente conversar. Agora pode deixar a louça comigo.",
+    "boundary":"Tudo bem. Desculpa trazer o escritório pra sua mesa. Obrigado(a) por me receber."
+  }
+}

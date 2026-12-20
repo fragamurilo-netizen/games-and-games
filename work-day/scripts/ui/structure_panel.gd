@@ -17,6 +17,7 @@ var _tabs: TabContainer
 var _room_box: VBoxContainer
 var _hr_box: VBoxContainer
 var _opt_box: VBoxContainer
+var _records_box: VBoxContainer
 var _msg: Label
 var _photos := preload("res://scripts/ui/staff_photo.gd").new()
 var _refresh_t := 0.0
@@ -82,6 +83,7 @@ func _ready() -> void:
 	_room_box = _tab("Minha sala")
 	_hr_box = _tab("RH")
 	_opt_box = _tab("Opções")
+	_records_box = _tab("Ocorrências")
 	_tabs.tab_changed.connect(func(_i: int) -> void:
 		say("")
 		refresh())
@@ -177,6 +179,7 @@ func refresh() -> void:
 		0: _fill_room()
 		1: _fill_hr()
 		2: _fill_options()
+		3: _fill_records()
 
 
 static func _clear(c: Node) -> void:
@@ -591,3 +594,35 @@ func _fill_options() -> void:
 		var b := _button(_opt_box, r.name + ("" if r.unlocked else " (em breve)"), func() -> void: pass, r.unlocked)
 		b.toggle_mode = true
 		b.button_pressed = Campanha.role == r
+
+
+func _fill_records() -> void:
+	_clear(_records_box)
+	var sim := bridge.sim
+	var incidents := sim.response
+	var n := incidents.total
+	var head := _label(_records_box, "LIVRO DE OCORRÊNCIAS     /     %03d" % n, 17, UI.GOLD)
+	head.add_theme_font_override("font", UI.NUMBERS)
+	if incidents.suspended_until >= sim.day:
+		_label(_records_box, "Supervisão externa até o dia %d. Confrontos suspensos." % incidents.suspended_until, 17, UI.RED)
+	if incidents.records.is_empty():
+		_label(_records_box, "Nenhuma ocorrência registrada nesta empresa.", 18, UI.SOFT)
+		return
+	if n > incidents.records.size():
+		_label(_records_box, "Últimos %d registros." % incidents.records.size(), 15, UI.SOFT)
+	for fact: Dictionary in incidents.records:
+		_records_box.add_child(HSeparator.new())
+		var stamp := _label(_records_box, "Nº %03d     DIA %02d    %s     R$ %s" % [fact.id, fact.day, fact.clock, OfficeSim._money(fact.cost)], 16, UI.MINT)
+		stamp.add_theme_font_override("font", UI.NUMBERS)
+		_label(_records_box, fact.label, 19, UI.PAPER)
+		var observers: int = fact.people.size()
+		var witness_note := "Sem testemunhas presenciais."
+		if observers > 0:
+			witness_note = "Uma testemunha." if observers == 1 else "%d testemunhas." % observers
+		var result := "Em atendimento."
+		if fact.resolved:
+			result = "Detenção e fim do expediente." if fact.get("detained", false) else "Denúncia registrada."
+		_label(_records_box, witness_note + "  " + result, 16, UI.SOFT)
+		var subject: Employee = sim.by_id.get(fact.victim)
+		if fact.outcome == "critical" and subject and subject.status == "hospital":
+			_label(_records_box, "Previsão de retorno no dia %d." % int(subject.mente.return_day), 16, UI.GOLD)

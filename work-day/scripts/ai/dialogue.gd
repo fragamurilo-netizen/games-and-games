@@ -61,11 +61,11 @@ func set_topic(e: Employee, tema: String) -> void:
 	c["turnos"] = 0
 
 
-func talk(e: Employee, typed: String, papel := "chefe", extra: Dictionary = {}) -> Dictionary:
+func talk(e: Employee, typed: String, papel := "chefe", extra: Dictionary = {}, parsed: Dictionary = {}) -> Dictionary:
 	var conv := conversation(e)
 	var tema: String = str(extra.get("tema", conv["tema"]))
 	var staff: Array = sim.staff if sim != null else extra.get("pessoas", [])
-	var p := IntentParser.parse(typed, staff, tema, e.id)
+	var p := parsed if not parsed.is_empty() else IntentParser.parse(typed, staff, tema, e.id)
 	var intent: String = p["intencao"]
 	# tom muda a leitura: palavrão pesado sem outra intenção forte é xingamento
 	if float(p["grosseria"]) >= 1.5 and not intent in ["xingar", "humilhar", "cobrar", "mandar_trabalhar", "ameacar", "demitir", "pedir_desculpa", "piada"]:
@@ -257,7 +257,7 @@ func _vars(e: Employee, p: Dictionary, post: Dictionary, conv: Dictionary, papel
 	ctx["vida_assunto"] = 1.0 if p["vida"] != "" else 0.0
 	ctx["sabe_vida"] = 1.0 if str(p["vida"]) in e.conhecidos else 0.0
 	ctx["tem_filhos"] = 1.0 if int(e.vida.get("filhos", 0)) > 0 else 0.0
-	var ec := str(e.vida.get("estado_civil", ""))
+	var ec := e.relationship_status()
 	ctx["comprometido"] = 1.0 if ec.begins_with("casad") or ec.begins_with("namor") or ec.begins_with("noiv") or ec.begins_with("uniao") or ec == "noivo" else 0.0
 	ctx["estagiario"] = 1.0 if e.cargo.to_lower().contains("estagi") else 0.0
 	ctx["rival_existe"] = 1.0 if _rival(e) != null else 0.0

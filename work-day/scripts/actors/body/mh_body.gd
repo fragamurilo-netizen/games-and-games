@@ -459,7 +459,7 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	var cover := _coverage(P, J, j, fit_shell, lk)
 	cover["lining"] = (fit_shell["bottom"] as Dictionary).has("saia") or (fit_shell["top"] as Dictionary).has("saia")
 	cover["hide_base"] = _hidden_base(P, j, plan)
-	_skin(ob, P, N, j, lk, cover, J)
+	var beard_detail := _skin(ob, P, N, j, lk, cover, J)
 	_eyes(ob, P, J, lk)
 	_mouth_parts(ob, P)
 	var NT := _normals(P, ["justa"])
@@ -467,7 +467,7 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	if fit_shell.shoe.get("forma", "") == "salto":
 		_raise_heels(ob, ow, g, j, fit_shell.shoe, lk.shoe_col)
 	_skirt(ow, P, j, lk, fit_shell)
-	_hair(ow, P, N, J, j, lk)
+	_hair(ow, ob, P, N, J, j, lk)
 	_glasses(ow, J, j, lk)
 	_accessories(ow, P, NT, J, j, lk, fit, g, not plan.is_empty() and (plan[0] as Dictionary)["slot"] == "top")
 	# A borda da calça já vestida define onde a camisa vai entrar.
@@ -493,7 +493,14 @@ static func build_arrays(p: Dictionary) -> Dictionary:
 	ob.normals_from_tris()
 	ow.normals_from_tris()
 	var arr := ob.to_arrays()
-	var surfaces: Array = [{"arrays": arr, "lods": _lods(arr), "wear": false}]
+	var skin_lods := _lods(arr)
+	# Na visão do escritório basta o material da barba. Fios só na
+	# malha cheia evita preservar centenas de ilhas no simplificador.
+	if not beard_detail.is_empty():
+		arr.clear()
+		preload("res://scripts/actors/body/facial_hair.gd").grow(ob, beard_detail.triangles, J.mouth_c, lk.beard_col, beard_detail.growth, int(lk.badge_code))
+		arr = ob.to_arrays()
+	var surfaces: Array = [{"arrays": arr, "lods": skin_lods, "wear": false}]
 	if ow.verts.size() > 0:
 		var arr2 := ow.to_arrays()
 		surfaces.append({"arrays": arr2, "lods": _lods(arr2), "wear": true})
@@ -566,7 +573,7 @@ static func card_material(name: String) -> ShaderMaterial:
 			m.set_shader_parameter("alpha_cut", 0.3)
 			m.set_shader_parameter("aniso", 0.0)
 		elif name.begins_with("sobrancelha"):
-			m.set_shader_parameter("alpha_cut", 0.23)
+			m.set_shader_parameter("alpha_cut", 0.165)
 			m.set_shader_parameter("aniso", 0.2)
 			m.set_shader_parameter("base_spec", 0.2)
 		else:
@@ -579,9 +586,9 @@ static func card_material(name: String) -> ShaderMaterial:
 			var curly := name == "afro01"
 			for material: ShaderMaterial in [m, soft]:
 				material.set_shader_parameter("is_hair", true)
-				material.set_shader_parameter("base_rough", 0.81 if curly else 0.75)
-				material.set_shader_parameter("aniso", 0.14 if curly else 0.29)
-				material.set_shader_parameter("base_spec", 0.13 if curly else 0.16)
+				material.set_shader_parameter("base_rough", 0.79 if curly else 0.645)
+				material.set_shader_parameter("aniso", 0.18 if curly else 0.41)
+				material.set_shader_parameter("base_spec", 0.135 if curly else 0.205)
 				material.set_shader_parameter("strand_map", HumanBuilder._tex_cache.get("cachos" if curly else "cabelo"))
 			m.next_pass = soft
 		_card_mats[name] = m
@@ -710,7 +717,7 @@ static func _card_list(p: Dictionary, lk: Dictionary) -> Array:
 		if _cards.has(pick):
 			out.append([pick, hair])
 	var thin := str(p.get("sexo", "")) == "f"
-	out.append(["sobrancelha_fina" if thin else "sobrancelha", hair.darkened(0.27).lerp(lk["skin"], 0.2)])
+	out.append(["sobrancelha_fina" if thin else "sobrancelha", hair.darkened(0.19).lerp(lk["skin"], 0.12)])
 	out.append(["cilios", Color(0.05, 0.04, 0.035)])
 	return out
 
@@ -766,16 +773,19 @@ static func _proxy(o: MO, P: PackedVector3Array, J: Dictionary, cd: Dictionary, 
 			# A camada segue a expressão da pele. Afasta os fios do osso
 			# frontal e deixa o gene de espessura atuar também na geometria.
 			var point := pos[i]
-			point.z += 0.0016
-			var thickness := float(J.brow_width) * 0.29 - (0.12 if card == "sobrancelha" else 0.0)
-			point.y += (point.y - eye.y - 0.018) * thickness
+			point.z += 0.00115
+			var thickness := float(J.brow_width) * 0.22 + (0.04 if card == "sobrancelha" else 0.12)
+			var progress := smoothstep(0.012, 0.054, absf(point.x))
+			point.y += (point.y - eye.y - 0.018) * thickness + 0.0018 * sin(progress*PI)
 			pos[i] = point
 		elif hair:
 			# Evita que a testa e a base opaca atravessem a raiz da mecha.
-			var radial := pos[i] - (J.head as Vector3)
+			var radial := (pos[i] - (J.head as Vector3)).normalized()
 			var lift := smoothstep(0.008, 0.05, pos[i].y - eye.y)
-			pos[i] += radial.normalized() * 0.002 * lift
-			pos[i] += _hair_volume(pos[i], J)
+			var volume := _hair_volume(pos[i], J)
+			# As mechas acompanham o limite da raiz também no topo.
+			var raised := 0.0035 - minf(0.0, volume.dot(radial))
+			pos[i] += volume + radial * raised * lift
 		if skin_p.y < tuck + 0.115 and _region_of(a) != 1:
 			# Mantém todas as faces da bainha. A compressão gradual põe o
 			# tecido dentro do cós sem cortar punhos nem abrir o tronco.
@@ -919,6 +929,7 @@ static func _fill_j(j: Dictionary, J: Dictionary, g: Array, P: PackedVector3Arra
 	j["crotch"] = j["hip"] - 0.045 * H
 	var chin := (J["mouth_c"] as Vector3).y - 0.042 * H / 1.7
 	j["chin"] = chin
+	j["mouth_anchor"] = (J["mouth_c"] as Vector3) - (J["head"] as Vector3)
 	j["head_h"] = H - chin
 	j["sh_x"] = absf((J["l-shoulder"] as Vector3).x)
 	j["hip_x"] = absf((J["l-upper-leg"] as Vector3).x)
@@ -1138,7 +1149,7 @@ static func _neckline(p: Vector3, neck_y: float, neck_z: float, gola: String, H:
 
 # ------------------------------------------------------------------ partes
 
-static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, j: Dictionary, lk: Dictionary, cover: Dictionary, J: Dictionary) -> void:
+static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, j: Dictionary, lk: Dictionary, cover: Dictionary, J: Dictionary) -> Dictionary:
 	var mouth: Vector3 = J.mouth_c
 	var eye: Vector3 = J.eye_center
 	var pd: Dictionary = _parts["pele"]
@@ -1168,6 +1179,9 @@ static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, j: Dictio
 		"ancora": 0.004, "costeletas": 0.0035, "bigode": 0.0026}.get(beard, 0.001))
 	var tint: Color = lk.beard_col
 	var beard_scale := 0.024 / float(J.mouth_width)
+	var fringe := PackedInt32Array()
+	var has_beard := beard not in ["nenhuma", ""]
+	var has_brows := _cards.has("sobrancelha")
 	var brow_scale := clampf(1.0 + float(J.brow_width) * 0.44, 0.65, 1.45)
 	for r in v.size():
 		var i := v[r]
@@ -1183,10 +1197,10 @@ static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, j: Dictio
 		var brow := 0.0
 		if face_k > 0.0 and delta.y > -0.002 and delta.y < 0.045:
 			brow = _brow_weight(P[i], brows, brow_scale)
-			c = c.lerp(brow_col, brow * (0.32 if _cards.has("sobrancelha") else 0.78))
+			c = c.lerp(brow_col, brow * (0.09 if has_brows else 0.78))
 		var beard_k := 0.0
 		var lip := mlip[r] if r < mlip.size() else 0.0
-		if beard not in ["nenhuma", ""] and absf(P[i].y - mouth.y) < 0.09:
+		if has_beard and absf(P[i].y - mouth.y) < 0.09:
 			var relative := P[i] - mouth
 			relative.x *= beard_scale
 			beard_k = _beard_weight(relative, beard) * (1.0 - smoothstep(0.0, 0.35, lip))
@@ -1229,6 +1243,9 @@ static func _skin(o: MO, P: PackedVector3Array, N: PackedVector3Array, j: Dictio
 		# MakeHuman é anti-horário; o Godot desenha a frente horária
 		var tt := PackedInt32Array([base + tri[t], base + tri[t + 2], base + tri[t + 1]])
 		o.add_tris(tt, tt, tt)
+		if has_beard and growth > 0.001 and o.lay_top[tt[0]*4] > 0.14:
+			fringe.append_array(tt)
+	return {} if fringe.is_empty() else {"triangles": fringe, "growth": growth}
 
 
 static func _brow_lines(P: PackedVector3Array) -> Array:
@@ -1309,11 +1326,11 @@ static func _eyes(o: MO, P: PackedVector3Array, J: Dictionary, lk: Dictionary) -
 			var p := P[v[r]]
 			var d := p - c
 			var nrm := d.normalized()
-			# UV2 = direção no olho; a íris (5,9 mm) fica no raio 0,47
-			var e2 := Vector2(d.x, d.y) * (0.47 / 0.0059) if d.z > 0.0 else Vector2(3, 3)
+			# UV2 = direção no olho; a íris (5,75 mm) fica no raio 0,47
+			var e2 := Vector2(d.x, d.y + 0.00065) * (0.47 / 0.00575) if d.z > 0.0 else Vector2(3, 3)
 			# Pequena calota da córnea. O reflexo se move com o osso ocular.
 			var bulge := 1.0 - smoothstep(0.07, 0.53, e2.length())
-			p.z += bulge * 0.0006
+			p.z += bulge * 0.00048
 			nrm = nrm.lerp(Vector3.BACK, bulge * 0.14).normalized()
 			o.add(p, nrm, iris, M_EYE, e2, [[bone, 1.0]])
 		for t in range(0, tri.size(), 3):
@@ -1626,9 +1643,15 @@ static func _hair_volume(p: Vector3, J: Dictionary) -> Vector3:
 			var wave := sin(p.x * 186.0 + side) * cos(delta.z * 182.0 + delta.y * 112.0)
 			var depth := 0.011 if J.hair_style == "cacheado_curto" else 0.018
 			var dir := (p - (J.head as Vector3)).normalized()
-			return dir * lift * (depth + 0.003 * wave)
+			return dir * lift * (depth + 0.006 * wave + 0.0035 * sin(p.x*67.0 + delta.y*42.0))
 		"social", "curto":
-			return Vector3(side * 0.004, 0.004, 0) * lift
+			# A linha da testa permanece estável sob as mechas da frente.
+			var height := smoothstep(0.078, 0.136, delta.y)
+			var part := sin(delta.x*54.0 + side + delta.z*19.0)
+			return Vector3(side*0.009, -0.012*height + part*0.0037, part*0.003) * lift
+		"longo", "liso_longo", "solto", "comprido":
+			var crown := smoothstep(0.032,0.101,delta.y)
+			return Vector3(0.008*side,0.004 + 0.002*sin(delta.x*75.0),0.001) * crown
 		"militar":
 			return Vector3(0, -0.006, 0) * lift
 	return Vector3.ZERO
@@ -1636,7 +1659,7 @@ static func _hair_volume(p: Vector3, J: Dictionary) -> Vector3:
 
 ## Cabelo: o molde do MakeHuman (vai do couro cabeludo até o meio das costas) cortado na altura do
 ## penteado, com volume pelo tipo de fio. Careca não tem.
-static func _hair(o: MO, P: PackedVector3Array, NS: PackedVector3Array, J: Dictionary, j: Dictionary, lk: Dictionary) -> void:
+static func _hair(o: MO, skin: MO, P: PackedVector3Array, NS: PackedVector3Array, J: Dictionary, j: Dictionary, lk: Dictionary) -> void:
 	var style := str(lk.get("hair_style", "curto"))
 	if style in ["careca", "nenhum", ""]:
 		return
@@ -1703,6 +1726,8 @@ static func _hair(o: MO, P: PackedVector3Array, NS: PackedVector3Array, J: Dicti
 	var line_at := func(p: Vector3) -> float:
 		var az := absf(atan2(p.x - head.x, p.z - cz))
 		var temple := 0.006 * sin(minf(az, 0.8) * 3.8)
+		if carded and not fringe:
+			temple -= 0.008 * (1.0 - smoothstep(0.6,1.1,az))
 		var l := lerpf(hairline + temple, side_y, smoothstep(0.55, 1.25, az))
 		return lerpf(l, nape, smoothstep(1.85, 2.6, az))
 	# 1) couro cabeludo: a casca sai da própria pele da cabeça, rente ao crânio (com volume pelo tipo de fio)
@@ -1739,7 +1764,16 @@ static func _hair(o: MO, P: PackedVector3Array, NS: PackedVector3Array, J: Dicti
 		if style == "degrade":
 			var fade := smoothstep(0.0, 0.039, dist[r])
 			root_col = (lk.skin as Color).lerp(col, 0.51 + 0.49 * fade)
-		var vi := o.add(p + n * off + _hair_volume(p, J), n, root_col, mat, Vector2(around, -p.y), [[Bn.CABECA, 1.0]])
+		# A coroa nunca pode entrar no crânio ao comprimir ou repartir o
+		# cabelo. A base acompanha a pele sob as mechas mesmo em LODs
+		# distintos. A ordem dos vértices da pele é a mesma de sv.
+		var volume := _hair_volume(p, J)
+		var root := volume * smoothstep(-0.001, 0.018, dist[r])
+		root -= n * minf(0.0, n.dot(root))
+		if dist[r] > 0.002:
+			var strength := smoothstep(0.002, 0.012, dist[r])
+			skin.cols[r] = skin.cols[r].lerp(root_col, strength)
+		var vi := o.add(p + n * off + root, n, root_col, mat, Vector2(around, -p.y), [[Bn.CABECA, 1.0]])
 		o.uvs[vi] = Vector2(mat, float(HAIR_EDGE))
 		o.set_custom(vi, Color(col.r, col.g, col.b, dist[r]), Color(0.01, 0, 0, 0))
 		map[r] = vi

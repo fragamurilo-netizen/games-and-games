@@ -37,12 +37,10 @@ func standing(a: HumanAnimator, r: Array) -> void:
 		root.y -= 0.026 * height * absf(swing) * dance
 		r[B.RAIZ] *= a.qy(-11.0 * swing * dance) * a.qz(4.0 * swing * dance)
 	a._stand_off = root
-	var pelvis: Quaternion = r[B.RAIZ]
 	var fidget := 0.6 + 0.65 * a._e("inquieto") + 0.3 * a.stress
 	var lift := fposmod(balance, 1.0)
 	var adjust := smoothstep(0.29, 0.38, lift) * (1.0 - smoothstep(0.46, 0.60, lift))
 	for s: int in [1, -1]:
-		var hip := B.COXA_E if s == 1 else B.COXA_D
 		var toes := B.DEDOS_PE_E if s == 1 else B.DEDOS_PE_D
 		var free := maxf(0.0, -s * side)
 		var flex := free * (1.6 + 5.3 * adjust * fidget)
@@ -55,20 +53,27 @@ func standing(a: HumanAnimator, r: Array) -> void:
 		if dance > 0.0:
 			var step := pow(maxf(-s * swing, 0.0), 2.0) * dance
 			anchor += Vector3(0.024 * s, 0.059, 0.067) * step * height
-		var origin := a._rest_root + root + pelvis * a.sk.get_bone_rest(hip).origin
-		var thigh := a.sk.get_bone_rest(hip + 1).origin
-		var shin := a.sk.get_bone_rest(hip + 2).origin
-		var axis := origin.direction_to(anchor)
-		var d := clampf(origin.distance_to(anchor), 0.08, thigh.length() + shin.length() - 0.0005)
-		var along := (thigh.length_squared() - shin.length_squared() + d * d) / (2.0 * d)
-		var pole := Vector3(0.13 * s, 0, 1).slide(axis).normalized()
-		var knee := axis * along + pole * sqrt(maxf(0.0, thigh.length_squared() - along * along))
-		var upper := Quaternion(thigh.normalized(), pelvis.inverse() * knee.normalized())
-		var lower := Quaternion(shin.normalized(), (pelvis * upper).inverse() * (axis * d - knee).normalized())
-		r[hip] = upper
-		r[hip + 1] = lower
-		r[hip + 2] = (pelvis * upper * lower).inverse() * foot
-		r[toes] = a.qx(-flex)
+		plant(a,r,root,s,anchor,foot,flex)
+
+
+func plant(a: HumanAnimator, r: Array, root: Vector3, s: int, anchor: Vector3, foot: Quaternion, flex: float) -> void:
+	var hip := B.COXA_E if s == 1 else B.COXA_D
+	var toes := B.DEDOS_PE_E if s == 1 else B.DEDOS_PE_D
+	var pelvis: Quaternion = r[B.RAIZ]
+	var origin := a._rest_root + root + pelvis * a.sk.get_bone_rest(hip).origin
+	var thigh := a.sk.get_bone_rest(hip + 1).origin
+	var shin := a.sk.get_bone_rest(hip + 2).origin
+	var axis := origin.direction_to(anchor)
+	var d := clampf(origin.distance_to(anchor), 0.08, thigh.length() + shin.length() - 0.0005)
+	var along := (thigh.length_squared() - shin.length_squared() + d * d) / (2.0 * d)
+	var pole := Vector3(0.13 * s, 0, 1).slide(axis).normalized()
+	var knee := axis * along + pole * sqrt(maxf(0.0, thigh.length_squared() - along * along))
+	var upper := Quaternion(thigh.normalized(), pelvis.inverse() * knee.normalized())
+	var lower := Quaternion(shin.normalized(), (pelvis * upper).inverse() * (axis * d - knee).normalized())
+	r[hip] = upper
+	r[hip + 1] = lower
+	r[hip + 2] = (pelvis * upper * lower).inverse() * foot
+	r[toes] = a.qx(-flex)
 
 
 func seated(a: HumanAnimator, r: Array, root: Vector3) -> Vector3:

@@ -1,6 +1,7 @@
 extends RefCounted
 ## A pergunta em aberto dura uma conversa. O assunto, os combinados e as lembranças
 ## ficam com a pessoa. Nenhum texto livre digitado vira chave, fórmula ou dado salvo.
+const Chat := preload("res://scripts/ai/chat_context.gd")
 const DATA := "res://data/ia/dialogo_continuo.json"
 const SUBJECTS := {"review": "a revisão", "aumento": "o aumento", "bonus": "o bônus"}
 const HARM := ["xingar", "humilhar", "ameacar", "preconceito", "discriminacao"]
@@ -65,6 +66,7 @@ static func _settle(s: OfficeSim, e: Employee, result: String) -> void:
 	var a: Dictionary = m.appointment
 	a.status = result
 	a.closed = s.day
+	Chat.sync(s, e)
 	var good := result in ["kept", "late"]
 	var texts := {"missed": "A chefia deixou passar o prazo para %s.",
 		"cancel": "A chefia cancelou o combinado sobre %s.",
@@ -334,9 +336,18 @@ static func resolve(s: OfficeSim, e: Employee, p: Dictionary, post: Dictionary, 
 		if story != "":
 			m.topic = "story"
 			return {"id": "enredo", "line": story}
-		var account := s.ai.world.respond(e, text, post, m, q)
+		var account := {} if text in IntentParser.chat_data().joke else s.ai.world.respond(e, text, post, m, q)
 		if not account.is_empty():
 			return account
+		var invitation := s.ai.dinner.respond(e, text, m, q)
+		if not invitation.is_empty():
+			return invitation
+		var plans := s.ai.life.respond(e, text, post, m, q)
+		if not plans.is_empty():
+			return plans
+		var contact := Chat.respond(s, e, p, post, m, q)
+		if not contact.is_empty():
+			return contact
 	var a: Dictionary = m.get("appointment", {})
 	var task: Dictionary = e.mente.get("tarefa", {})
 	var pending: bool = a.get("status") == "pending"
@@ -473,6 +484,14 @@ static func suggestions(s: OfficeSim, e: Employee) -> Array:
 	var approach: String = e.mente.get("abordagem", {}).get("tipo", "")
 	if approach != "":
 		return ["Sim", "Agora não"] if approach == "retorno" else []
+	if m.day == s.day and str(m.topic).begins_with("chat_"):
+		return Chat.suggestions(m)
+	if m.day != s.day or m.question == "" or m.topic == "dinner":
+		var dinner := s.ai.dinner.suggestions(e)
+		if not dinner.is_empty():
+			return dinner
+	if m.day == s.day and m.topic == "personal":
+		return s.ai.life.suggestions(e, m)
 	var choices := s.ai.world.suggestions(e, m)
 	if not choices.is_empty() and m.topic == "world":
 		return choices
@@ -497,4 +516,6 @@ static func suggestions(s: OfficeSim, e: Employee) -> Array:
 		return ["O que combinamos?", "Como você está?"]
 	if m.topic in ["peer", "style"] and m.day == s.day:
 		return ["Por quê?", "Como posso ajudar?"]
+	if choices.is_empty():
+		choices = s.ai.life.suggestions(e, m)
 	return choices if not choices.is_empty() else ["Como você está?", "Como posso ajudar?"]

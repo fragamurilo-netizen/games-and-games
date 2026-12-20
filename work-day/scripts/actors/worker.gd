@@ -29,7 +29,13 @@ var _was_visible := false
 var _display_day := -1
 var _visual_speed := 0.0
 var _office_visual := OfficeInteractionVisual.new()
+var _incident_fx := preload("res://scripts/actors/confrontation_fx.gd").new()
 var _improv_props := preload("res://scripts/actors/improv_props.gd").new()
+var _break_props := preload("res://scripts/actors/break_props.gd").new()
+const MealProps = preload("res://scripts/actors/meal_props.gd")
+var _meal_props := MealProps.new()
+var _meal_length := 0.0
+var _meal_left := -1.0
 ## Câmera e distâncias de detalhe (o jogo atualiza pelo nível de qualidade gráfica). Longe da
 ## câmera, ou fora da tela, a animação pula quadros e o rosto fica neutro.
 static var view_cam: Camera3D = null
@@ -176,6 +182,9 @@ func tick(delta: float, real_delta: float) -> void:
 	visible = bool(st["visible"])
 	if not visible:
 		_improv_props.clear()
+		_break_props.clear()
+		if _was_visible:
+			_incident_fx.clear()
 		_was_visible = false
 		return
 	var target: Vector3 = st["pos"]
@@ -248,17 +257,41 @@ func tick(delta: float, real_delta: float) -> void:
 			pose = "em_pe"
 	elif not bool(st["moving"]) and _visual_speed > 0.06 and position.distance_to(target) > 0.03:
 		pose = "andar"
+	var shot := {}
+	var rescue := {}
+	if not sim.confrontation.active.is_empty():
+		shot = sim.confrontation.visual("boss" if is_boss else emp.id)
+	if not is_boss and emp.mente.has("casualty"):
+		rescue = sim.response.visual(emp.id)
+	if not shot.is_empty() or not rescue.is_empty():
+		var held := HumanAnimator.is_seated_pose(_pose if rescue.get("down",false) else pose)
+		if shot.get("role") == "target":
+			held = shot.seated
+		if not st.moving:
+			pose = "sentar_falando" if held else "em_pe"
 	var improv := {}
 	if not sim.improv.active.is_empty() and not st.moving and chat_performance.is_empty():
 		improv = sim.improv.visual("boss" if is_boss else emp.id)
 		if not improv.is_empty() and pose != "andar":
 			pose = "sentar_falando" if HumanAnimator.is_seated_pose(pose) else ("em_pe_falando" if is_boss else "em_pe")
+	if is_boss and sim.boss.task.get("acao") == "break_time" and pose == "em_pe" and not st.moving and chat_performance.is_empty() and shot.is_empty() and improv.is_empty():
+		var kind := str(sim.boss.task.get("kind", ""))
+		if kind in anim.break_motion.KINDS:
+			pose = "break_time"
+			anim.break_motion.kind = kind
+			anim.break_motion.progress = clampf(float(sim.boss.task.get("progress", 0.0)), 0.0, 1.0)
 	if pose in ["open_door", "pull_drawer"] and objects != null:
 		var slot: Dictionary = sim.boss.task.get("slot", {}) if is_boss else emp.slot
 		anim.hand_contacts = objects.hand_targets(slot.get("furn", -1), self)
 	elif not anim.hand_contacts.is_empty():
 		anim.hand_contacts = {}
 	anim.seat_h = float(st["seat"])
+	if pose == "comer":
+		_serving()
+	elif _meal_left >= 0.0:
+		_meal_props.clear()
+		if is_boss or not emp.doing("almocar"):
+			_meal_left = -1.0
 	# Aceleração e frenagem progressivas: o passo não salta de parado para andando. A subida é
 	# mais rápida que a descida (ninguém freia seco), e o ruído do espelhamento some.
 	var want := _visual_speed if pose == "andar" else 0.0
@@ -278,9 +311,16 @@ func tick(delta: float, real_delta: float) -> void:
 	anim.energy = float(st["energy"])
 	anim.stress = float(st["stress"])
 	_office_visual.update(self, st, real_delta)
+	if pose in ["comer", "break_time"]:
+		# A caneca guardada continua no inventário, sem ocupar a mão do garfo.
+		anim.office_cup = false
 	anim.glance.update(self, delta)
 	if not improv.is_empty() or not anim.improv.kind.is_empty():
 		anim.improv.read(self, improv)
+	if not shot.is_empty() or not rescue.is_empty() or not anim.confront.kind.is_empty():
+		anim.confront.read(self,shot,rescue)
+	if is_boss:
+		anim.limp = 0.69 if sim.boss.get("wound_until", -1.0) > sim.abs_min else 0.0
 	anim.smile = clampf(float(st["mood"]), -1.0, 1.0)
 	if rebuilt or reset_display:
 		# Recriar roupa/corpo não faz a pessoa levantar por um quadro.
@@ -294,9 +334,17 @@ func tick(delta: float, real_delta: float) -> void:
 		anim.set_pose(pose, fade)
 	_pose = pose
 	anim.update(delta)
+	if pose == "comer":
+		_meal_props.sync(self, anim)
+	if not anim.confront.kind.is_empty() or _incident_fx.active():
+		_incident_fx.sync(self)
+	if anim.confront.fallen:
+		_bubble.hide()
+		_tag.hide()
 	_office_visual.sync_cup(self)
 	if is_boss:
 		_improv_props.sync(self)
+		_break_props.sync(self)
 	_update_prop()
 	_tag.position.y = head_h + anim._cur_root.y + 0.22
 	if _tag.visible and is_instance_valid(view_cam):
@@ -307,6 +355,19 @@ func tick(delta: float, real_delta: float) -> void:
 		var margin := _tag.font.get_string_size(_tag.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _tag.font_size).x * px * 0.54 + 8
 		_tag.offset.x = (clampf(anchor.x, margin, bounds.size.x - margin) - anchor.x) / maxf(0.001, px)
 	_bubble.position.y = head_h + anim._cur_root.y + 0.36
+
+
+## O relógio da porção é o da atividade, inclusive durante uma pausa ou
+## aceleração. Trocar de roupa no meio da refeição mantém o que já se comeu.
+func _serving() -> void:
+	var left := float(sim.boss.task.get("service_until", sim.abs_min + 4.0)) - sim.abs_min if is_boss else emp.act_left
+	if _meal_left < 0.0 or left > _meal_left + 0.01:
+		_meal_length = maxf(0.01, left)
+	_meal_left = maxf(0.0, left)
+	anim.meal.progress = clampf(1.0 - _meal_left / _meal_length, 0.0, 1.0)
+	anim.meal.table_height = 0.755
+	anim.meal.table_distance = 0.395
+	anim.meal.dish = "" if is_boss else str(emp.vida.get("comida", ""))
 
 
 ## Reserva primeiro o espaço da resposta selecionada, depois o da fala
@@ -362,7 +423,10 @@ func _update_lod() -> void:
 	for i in lod_m.size():
 		if d > float(lod_m[i]):
 			lod = i + 1
-	if not view_cam.is_position_in_frustum(global_position + Vector3(0, head_h * 0.5, 0)):
+	# Em primeiro plano a cintura pode sair do enquadramento enquanto
+	# a boca, a mão e o objeto continuam visíveis.
+	var focus_h := 0.85 if is_boss and sim.boss.task.get("acao") == "break_time" else 0.5
+	if not view_cam.is_position_in_frustum(global_position + Vector3(0, head_h * focus_h, 0)):
 		lod = maxi(lod, 3)
 	anim.lod = lod
 	anim.face_on = d < face_m
@@ -392,7 +456,9 @@ func _anim_pose(p: String, act := "") -> String:
 			if act == "chorar":
 				return "chorar"
 		"em_pe_usando":
-			if act == "cafe" or act == "agua":
+			if act == "cafe":
+				return "brew"
+			if act == "agua":
 				return "beber"
 	return q
 
@@ -440,8 +506,7 @@ var _props := {}
 var _prop_node: Node3D = null
 
 
-## Caneca, copinho, celular ou cigarro na mão direita quando a animação pede. O copo fica de pé no
-## mundo; o celular e o cigarro seguem a mão.
+## A borda do copo inclina junto aos lábios. O celular e o cigarro seguem a mão.
 func _update_prop() -> void:
 	var want := anim.prop
 	if want in ["caneca", "copo"] and anim.office_cup:
@@ -473,7 +538,13 @@ func _update_prop() -> void:
 			orient *= Basis(Vector3.RIGHT, -0.58)
 		_prop_node.global_transform = Transform3D(orient, p)
 	elif want in ["caneca", "copo"]:
-		_prop_node.global_transform = Transform3D(Basis(Vector3.UP, rotation.y), p + Vector3(0, -0.04, 0))
+		if anim.pose in ["brew", "beber"]:
+			var cup := anim.meal.cup
+			var offset := anim.sk.get_bone_global_pose(HumanBuilder.MAO_D).origin - anim.meal.wrist
+			cup.origin += offset
+			_prop_node.transform = cup
+		else:
+			_prop_node.global_transform = Transform3D(Basis(Vector3.UP, rotation.y), p)
 	else:
 		_prop_node.global_transform = Transform3D(hb.basis.orthonormalized(), p)
 
@@ -511,24 +582,9 @@ func _make_prop(kind: String) -> Node3D:
 					mb.box(Transform3D(Basis.IDENTITY, Vector3(0, 0.011, i * 0.02 - 0.028)), Vector3(0.029, 0.003, 0.01), Mats.surface("papelada"))
 			mi.mesh = mb.commit()
 			return n
-		"caneca":
-			var c := CylinderMesh.new()
-			c.top_radius = 0.042
-			c.bottom_radius = 0.04
-			c.height = 0.095
-			mi.mesh = c
-			mi.position.y = 0.047
-			m.albedo_color = [Color(0.9, 0.9, 0.88), Color(0.2, 0.35, 0.6), Color(0.75, 0.2, 0.18), Color(0.15, 0.15, 0.16)][_seed % 4]
-			m.roughness = 0.3
-		"copo":
-			var c2 := CylinderMesh.new()
-			c2.top_radius = 0.035
-			c2.bottom_radius = 0.026
-			c2.height = 0.085
-			mi.mesh = c2
-			mi.position.y = 0.042
-			m.albedo_color = Color(0.95, 0.95, 0.93)
-			m.roughness = 0.6
+		"caneca", "copo":
+			mi.mesh = MealProps.drinkware(kind == "caneca")
+			return n
 		"celular":
 			var b := BoxMesh.new()
 			b.size = Vector3(0.012, 0.15, 0.072)

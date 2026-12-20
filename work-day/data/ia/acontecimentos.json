@@ -20,7 +20,44 @@
     "world_when":["O que você achou?","E no seu trabalho?"],"world_view":["E no seu trabalho?","Como você soube?"],
     "world_pause":["Claro","Agora não"],"world_work":["Pode sim","Hoje não"],"world_end":["Mais alguma coisa?","Como você está?"]
   },
+  "incidents":{
+    "punch":{
+      "miss":"Vi uma tentativa de agressão contra {name}. O soco não acertou.",
+      "hurt":"Vi {name} levar um soco. A pessoa se machucou.",
+      "critical":"Vi a agressão contra {name}. A situação foi grave.",
+      "fatal":"Vi a agressão contra {name}. Depois veio a notícia da morte.",
+      "self_miss":"Você tentou me acertar. Eu consegui me afastar.",
+      "self_hurt":"Você me acertou. Preciso de atendimento e de espaço."
+    },
+    "shoot":{
+      "miss":"Eu estava lá quando houve um disparo contra {name}. Não atingiu a pessoa.",
+      "hurt":"Eu vi o disparo. {name} se feriu.",
+      "critical":"Vi o disparo contra {name}. O estado da pessoa é grave.",
+      "fatal":"Eu presenciei o disparo contra {name}. Depois soube da morte.",
+      "self_miss":"O disparo não me atingiu. Ainda estou tentando me acalmar.",
+      "self_hurt":"Fui atingido(a). Preciso de atendimento."
+    },
+    "prank":{
+      "humiliated":"Eu vi quando a brincadeira expôs {name} na frente da equipe.",
+      "miss":"Vi uma tentativa de pregar uma peça em {name}.",
+      "self_humiliated":"A brincadeira foi comigo. Fiquei constrangido(a).",
+      "self_miss":"Eu percebi a brincadeira a tempo. Não quero participar."
+    }
+  },
+  "incident_style":{
+    "independence":"Preciso poder sair daqui e escolher com quem conversar sobre isso.",
+    "influence":"Quero ter certeza de que a equipe pode se afastar sem medo de represália.",
+    "credit":"Não vou tratar como espetáculo o que aconteceu com uma pessoa da equipe.",
+    "listen":"Quero saber se quem estava perto tem companhia e se consegue pedir ajuda.",
+    "clarity":"Quero registrar exatamente o que vi. O que eu não sei vai ficar em aberto.",
+    "pace":"Meu turno parou ali. Neste momento o prazo pode esperar.",
+    "respect":"É importante respeitar o espaço de quem passou por isso.",
+    "study":"Eu não sei o que fazer sozinho(a). Preciso de alguém de confiança agora.",
+    "pay":"Estou preocupado(a) com a segurança da equipe. O resto pode esperar.",
+    "cautious":"Não me sinto à vontade pra continuar essa conversa."
+  },
   "facts": {
+    "incident":"Presenciou um incidente no trabalho.",
     "humilhar":"A chefia constrangeu {name} na frente da equipe.",
     "humilhar_self":"Você me expôs na frente da equipe.",
     "humilhar_heard":"Ouvi alguém sendo constrangido. Não consegui ver quem era.",
@@ -62,6 +99,7 @@
     "fiscalizacao":{"Abrir":"Veio uma fiscalização. A chefia abriu os registros para conferência.","Pedir":"Veio uma fiscalização e a chefia pediu pra gente dizer que estava tudo bem."}
   },
   "ask": {
+    "safe":["voce esta bem","voce ta bem","como voce esta","como esta se sentindo"],
     "day":["como foi seu dia","como foi o seu dia","como esta o seu dia","como ta seu dia","o que rolou","o que houve","o que aconteceu","como foi o dia"],
     "personal":["e do seu jeito","e voce como faria","como voce faria","como voce prefere fazer","e como voce prefere","como voce lida com isso","qual e o seu jeito"],
     "news":["o que aconteceu hoje","o que rolou hoje","o que voce viu","o que voce ouviu","como foi o expediente","como foi seu expediente","alguma novidade","tem novidade","o que aconteceu no escritorio","o que esta acontecendo","como esta o clima","como ta o clima","o que rolou aqui","o que rolou no escritorio","me conta do seu dia","o que marcou seu dia","o que aconteceu ontem","o que rolou ontem","e ontem","e hoje"],
@@ -75,6 +113,7 @@
     "no":["nao","agora nao","hoje nao","melhor nao","nao pode","prefiro nao","deixa pra la"]
   },
   "topics": {
+    "incident":["incidente","disparo","tiro","tentativa de agressao","agressao","soco","ataque","acidente","pegadinha pesada","o que aconteceu aqui","violencia"],
     "boss_joke":["brincadeira","piada","improviso","danca","pegadinha","imitacao","palhacada","brincadeiras","videogame","torneio","festa surpresa","saida antecipada","gratificacao","bonus coletivo","votacao","show de imitacoes","trofeu","anuncio no alto falante","cesta de papel"],
     "pc":["no computador","no pc","pela revisao","sua revisao","sua entrega","seu envio","arquivo de trabalho","sua correcao","seu arquivo"],
     "queda_internet":["internet","conexao","rede caiu"],
@@ -90,7 +129,7 @@
     "departure":["saida da equipe","saiu da equipe","quem saiu","desligamento"],
     "elogiar_publico":["elogio","reconhecimento em publico"],
     "promover":["promocao"],
-    "incident":["gritaria","bronca","xingamento","xingamentos","humilhacao","discussao"]
+    "reprimand":["gritaria","bronca","xingamento","xingamentos","humilhacao","discussao"]
   },
   "styles": {
     "independence":["Pra mim faz diferença poder escolher como vou trabalhar depois disso.","Quando o plano muda sem aviso, custa pra eu recuperar a concentração."],
@@ -155,6 +194,12 @@
     "via_date":["Só fiquei sabendo depois. Não sei a hora exata.","Quem me contou não falou o horário."],
     "via_view":["Prefiro ouvir a versão de quem estava lá antes de opinar.","Se foi assim mesmo, eu gostaria de entender o outro lado."],
     "retold":["Já te contei o que lembro. {fact}","Foi disso que eu falei. {fact}"],
+    "incident_self":["Eu quero distância. Vou procurar uma pessoa de confiança.","Não vou discutir isso a sós com você. Preciso de espaço."],
+    "incident_friend":["É alguém muito próximo de mim. Ainda estou tentando processar o que aconteceu.","A gente convive todo dia. Estou sem condições de seguir com o trabalho."],
+    "incident_loss":["É muito difícil olhar pra mesa vazia. Preciso de tempo.","Eu ainda estou de luto. Prefiro não conversar sobre os detalhes."],
+    "incident_prank":["Eu não achei graça. Não quero ver ninguém exposto desse jeito.","Não dá pra rir de alguém que ficou sem jeito na frente de todo mundo."],
+    "incident_work":["Preciso interromper o trabalho e procurar apoio.","Não consigo pensar em entrega agora. Preciso me sentir em segurança."],
+    "incident_safe":["Preciso de distância e de alguém de confiança por perto.","Não quero ficar a sós com você. Por favor, respeite isso."],
     "personal":["O que mais me pegou foi pensar em como voltar pra mesa depois disso.","Eu gostaria de receber um retorno sobre o trabalho sem me sentir diminuído(a)."],
     "dismissal":["Agora eu fico pensando em como vai ser trabalhar sem essa pessoa por perto.","Vou sentir a mudança na rotina. E ainda preciso entender quem pega o que ficou pendente."],
     "via_light":["Parece que foi divertido. Eu queria ter visto.","Do jeito que me contaram, fiquei curioso(a). Como foi de verdade?"],

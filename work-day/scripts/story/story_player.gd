@@ -73,7 +73,7 @@ func blocks_click(p: Vector2) -> bool:
 
 func _can_open() -> bool:
 	var sim := arc.sim
-	return not arc.book.is_empty() and not sim.day_over and sim.pending_event.is_empty() and sim.boss.task.is_empty() and not sim.boss.moving \
+	return not arc.book.is_empty() and not sim.day_over and not sim.response.serving() and not sim.boss.get("detained", false) and sim.pending_event.is_empty() and sim.boss.task.is_empty() and not sim.boss.moving \
 		and not game.lift.blocks_world() and not game.lift.is_offsite() and not game.scene_cut.busy \
 		and not game.hud.modal_open() and not game.hud._team.visible and not game.hud._panel.visible \
 		and not game.structure_panel.is_open() and not game.hud._destinations.get_popup().visible \
@@ -88,7 +88,7 @@ func step(dt: float, blocked: bool) -> bool:
 		if visible_now:
 			var ready := not _muted and arc.available()
 			if ready and not _was_ready:
-				_invite.text = "Assistir  ·  %s   %d/3" % [arc.book.title, arc.history.size() + 1]
+				_invite.text = "Assistir  ·  %s   %d/%d" % [arc.book.title, arc.history.size() + 1, arc.book.chapters.size()]
 			_was_ready = ready
 			_invite.visible = ready
 		return false
@@ -204,6 +204,11 @@ func open_archive() -> void:
 		var choice: Dictionary = arc.book.chapters[arc.history.size() - 1].choices[entry.pick]
 		var note := _label(col, "Última decisão    ·    " + str(choice.memory), 19, UI.MINT)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if arc.history.size() < arc.book.chapters.size():
+		var hint: String = arc.book.chapters[arc.history.size()].get("hint", "")
+		if hint != "":
+			var clue := _label(col, hint, 18, UI.GOLD)
+			clue.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_label(col, "Uma decisão por dia. As reprises preservam suas escolhas.", 18, UI.SOFT)
 	var bar := HBoxContainer.new()
 	col.add_child(bar)
@@ -239,7 +244,8 @@ func play(index: int) -> void:
 	_lines = arc.script_for(index, _cast)
 	stage = Stage.new()
 	game.add_child(stage)
-	stage.setup(game.builder, game.rig, game.workers, game.boss_w, _cast, arc.book.chapters[index].stamp)
+	var chapter: Dictionary = arc.book.chapters[index]
+	stage.setup(game.builder, game.rig, game.workers, game.boss_w, _cast, chapter.stamp, chapter.get("map_label", ""))
 	_build_screen()
 	_show_line()
 
@@ -251,7 +257,7 @@ func _build_screen() -> void:
 	header.add_theme_stylebox_override("panel", UI.box(UI.WELL, 0, Color.TRANSPARENT, 54, 22))
 	var row := HBoxContainer.new()
 	header.add_child(row)
-	_label(row, ("REPRISE" if replay else "CAPÍTULO") + "   %02d / 03     " % (_index + 1), 20, UI.GOLD, UI.NUMBERS)
+	_label(row, ("REPRISE" if replay else "CAPÍTULO") + "   %02d / %02d     " % [_index + 1, arc.book.chapters.size()], 20, UI.GOLD, UI.NUMBERS)
 	_label(row, arc.book.title.to_upper(), 29, UI.PAPER, UI.TITLE)
 	_label(row, "   /   " + str(arc.book.chapters[_index].title), 22, UI.SOFT)
 	_gap(row)

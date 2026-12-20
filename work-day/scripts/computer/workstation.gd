@@ -292,13 +292,54 @@ func tick() -> void:
 
 
 func active_app(e: Employee) -> String:
-	for m: Dictionary in _store.data.messages:
-		if m.get("to") == e.id and m.get("state") == "queued":
-			return "Mensagens"
+	return str(screen_frame(e).get("app", portal.app))
+
+
+## Projeção somente de leitura. Não há segundo relógio de produção na tela.
+## Nenhum conteúdo de e-mail, chamado, orientação ou rascunho sai da estação.
+enum View { OFF, PROJECT, MAIL, SUPPORT, EDIT, REVIEW, BREAK }
+
+
+func screen_frame(e: Employee) -> Dictionary:
+	if e == null or e.status != "presente" or e.moving or e.phase != "fazendo" or e.mesa.is_empty() or e.slot.get("owner") != e.mesa:
+		return {"mode":View.OFF}
+	if not _working(e) or _sim.day_over or not _sim.pending_event.is_empty():
+		return {"mode":View.BREAK}
+	var clock := float(e.trabalho_min_hoje)
+	var frame := {"mode":View.PROJECT, "clock":clock, "progress":0.0, "app":str(portal.app) if clock > 0 else "Projetos"}
+	for mail: Dictionary in _store.data.messages:
+		if mail.get("to") == e.id and mail.get("state") == "queued":
+			frame.mode = View.MAIL
+			frame.app = "Mensagens"
+			return frame
 	for ticket: Dictionary in _store.data.tickets:
-		if ticket.get("assigned") == e.id and ticket.get("status") != "resolved":
-			return "Chamados"
+		if ticket.get("assigned", "") == e.id and ticket.get("status") != "resolved":
+			frame.mode = View.SUPPORT
+			frame.app = "Chamados"
+			if ticket.get("working_id") == e.id and int(ticket.get("work_day", 0)) == _day():
+				frame.progress = clampf(1 - (float(ticket.finish) - clock) / 10.0, 0.0, 1.0)
+			return frame
 	for row: Dictionary in _store.data.files:
-		if row.get("kind") == "delivery" and row.get("owner") == e.id and row.get("status") == "working" and not _sim.project_by_id(row.project).is_empty():
-			return "Arquivos"
-	return str(portal.app) if e.trabalho_min_hoje > 0.0 else "Projetos"
+		if row.get("owner") != e.id or row.get("kind") != "delivery" or row.status in FINAL:
+			continue
+		var p := _sim.project_by_id(row.project)
+		if p.is_empty():
+			continue
+		frame.project = p.nome
+		frame.app = "Arquivos"
+		frame.version = int(row.revision)
+		if row.status == "review":
+			frame.mode = View.REVIEW
+			frame.progress = 1.0
+		else:
+			frame.mode = View.EDIT
+			frame.version += 1
+			if row.status == "working" and int(row.get("work_day", 0)) == _day():
+				var minutes := 12.0 if frame.version == 1 else 8.0
+				frame.progress = clampf(1.0 - (float(row.finish) - clock) / minutes, 0.0, 1.0)
+		return frame
+	if not _sim.projects.is_empty():
+		var p: Dictionary = _sim.projects[0]
+		frame.project = p.nome
+		frame.progress = clampf(float(p.feito) / maxf(1.0, float(p.pontos)), 0.0, 1.0)
+	return frame

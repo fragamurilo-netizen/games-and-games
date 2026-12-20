@@ -140,7 +140,16 @@ void fragment() {
 		ALBEDO *= tailoring(panel, trim, stitch_pixel);
 	}
 	AO = ao;
-	AO_LIGHT_AFFECT = 0.6;
+	AO_LIGHT_AFFECT = 0.72;
+	if (trim.x > 0.5 && trim.x < 6.5) {
+		// Sombra sob a gola e pequenos vincos na junção com a manga.
+		float side = abs(panel.x);
+		float collar = (1.0 - smoothstep(0.0, 0.039, abs(panel.y - 0.032 + 0.07*side))) * (1.0 - smoothstep(0.44,0.81,side));
+		float shoulder = smoothstep(0.41,0.82,side) * (1.0 - smoothstep(0.83,1.05,side));
+		float fold = sin(panel.y * 136.0 + side * 28.0 + sin(panel.y*38.0 + side*36.0));
+		float arm = smoothstep(0.05,0.13,panel.y) * (1.0 - smoothstep(0.17,0.26,panel.y));
+		ALBEDO *= 1.0 - 0.18*collar + fold*0.082*arm*shoulder*(1.0-smoothstep(0.001,0.013,print_pixel));
+	}
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 		ALBEDO *= 0.6;
@@ -162,7 +171,7 @@ void fragment() {
 			}
 			float close_weight = 1.0 - smoothstep(0.0008, 0.005, max(length(dx), length(dy)));
 			if (close_weight > 0.0) {
-				float tiling = fabric == 3 ? 23.0 : 42.0;
+				float tiling = fabric == 3 ? 23.0 : (fabric == 7 ? 34.0 : 28.0);
 				vec2 uv = tuv * tiling;
 				vec2 sx = dx * tiling;
 				vec2 sy = dy * tiling;
@@ -176,8 +185,8 @@ void fragment() {
 				} else {
 					weave = textureGrad(tex_malha, uv, sx, sy);
 				}
-				ALBEDO *= 1.0 + close_weight * (0.36 * (weave.a - 0.5) - 0.12 * (1.0 - weave.b));
-				bump += (weave.rg * 2.0 - 1.0) * close_weight * 0.32;
+				ALBEDO *= 1.0 + close_weight * (0.46 * (weave.a - 0.5) - 0.15 * (1.0 - weave.b));
+				bump += (weave.rg * 2.0 - 1.0) * close_weight * 0.41;
 			}
 			variance = dot(bump, bump) * detail;
 			vec3 offset = (tangent * bump.x - bitangent * bump.y) * inversesqrt(norm2);

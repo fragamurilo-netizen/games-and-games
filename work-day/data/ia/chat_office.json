@@ -1,0 +1,20 @@
+{
+  "visit": ["vem a minha sala", "venha a minha sala", "venha na minha sala", "passe na minha sala", "me encontre na sala", "pode ir na minha sala", "pode ir ate minha sala", "vem na minha sala", "vem aqui na sala", "vem aqui na minha sala", "passa na minha sala", "vamos a minha sala", "vamos pra minha sala", "vamos para minha sala", "vamos conversar na minha sala", "me encontra na minha sala", "vem pra minha sala", "vem para a minha sala", "vem aqui no meu escritorio"],
+  "early": ["pode sair mais cedo", "pode ir mais cedo", "pode ir embora", "liberado por hoje", "liberada por hoje", "pode ir pra casa", "pode ir para casa", "te libero mais cedo", "dispensado por hoje", "dispensada por hoje", "pode encerrar o expediente"],
+  "agenda": ["me avisa", "me avise", "me lembre", "me lembrar", "me lembra", "me recorda", "marque um lembrete", "lembrete", "agendar", "agende", "agenda", "calendario"],
+  "negative": ["nao", "nem", "nunca", "sem", "jamais", "cancele", "desiste", "esquece", "esqueca", "cancelar", "cancela", "deixa pra la", "melhor nao", "nao precisa", "pensando bem nao"],
+  "conditional": ["e se", "e caso", "se eu", "se voce", "hipoteticamente", "por exemplo", "o que acontece", "o que aconteceria", "estou pensando em", "talvez", "se a gente", "voce disse", "alguem disse", "ouvi dizer"],
+  "confirm": ["sim", "ok", "confirmo", "confirmar", "pode", "isso", "isso mesmo", "combinado", "fechado", "pode vir", "pode ir", "pode sim", "pode ser", "sim pode", "ta confirmado", "vem sim", "pode vir sim"],
+  "prompt_visit": "É para ir agora? Vou precisar parar o que estou fazendo.",
+  "prompt_early": "Posso mesmo encerrar o expediente? Se eu sair, volto só no próximo turno.",
+  "early_line": ["Valeu! Hoje consigo pegar o ônibus vazio.", "Vou deixar minha mesa em ordem e já desço.", "Essa é a primeira reunião do dia que eu queria que se repetisse."],
+  "visit_line": ["Vou guardar o que estou fazendo e já passo na sua sala.", "Tá. Levo o caderno ou a caneca? Por via das dúvidas, levo os dois.", "Já estou indo. Pode deixar a porta aberta?"],
+  "status": ["no que voce esta trabalhando", "o que voce esta fazendo", "ta fazendo o que", "qual sua tarefa", "o que voce ta fazendo", "como esta sua carga", "como ta sua carga", "o que esta fazendo agora"],
+  "ask_clock": "A que horas eu deixo o lembrete? Posso anotar para hoje ou amanhã.",
+  "noted": "Deixei o lembrete agendado para {when}, às {time}.",
+  "conflict": "Qual deles primeiro? Se eu tentar resolver tudo de uma vez, vou deixar alguma coisa passar.",
+  "no": "Tudo bem. Deixamos como está.",
+  "impossible": "Não consigo fazer isso agora. Podemos conversar depois?",
+  "cancel": "Combinado, vou continuar o que estava fazendo.",
+  "doubled": "Entendi dois horários. Qual deles você quer guardar?"
+}

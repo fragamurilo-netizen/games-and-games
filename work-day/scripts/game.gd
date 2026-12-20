@@ -31,6 +31,8 @@ var _chat_overlay: OfficeChatOverlay
 var _chat_speed := 1
 var _chat_walk := {}
 var _desk_speed := 1
+var _project_walk := ""
+var work_signals: Control
 # estrutura: sala do chefe, RH, casa, corte de cena (scripts/sim/structure_bridge.gd)
 var structure: StructureBridge
 var structure_panel: StructurePanel
@@ -41,6 +43,12 @@ var home_screen: HomeScreen
 const Story = preload("res://scripts/story/story_player.gd")
 var story: Story
 var improv: CanvasLayer
+var breaks: CanvasLayer
+var agenda: CanvasLayer
+var dinner_visit: CanvasLayer
+var _previous_view := false
+const Team := preload("res://scripts/actors/incident_team.gd")
+var incident_team: Team
 
 
 func _ready() -> void:
@@ -115,6 +123,8 @@ func _start(company_id: String) -> void:
 	boss_w.setup_boss(sim)
 	boss_w.position = sim.boss["pos"]
 	rig.configure_player(boss_w, sim.layout)
+	incident_team = Team.new()
+	add_child(incident_team)
 	lift = OfficeLift.new()
 	add_child(lift)
 	lift.bind(sim, builder, boss_w, rig)
@@ -152,6 +162,17 @@ func _start(company_id: String) -> void:
 	improv = preload("res://scripts/ui/improv_panel.gd").new()
 	add_child(improv)
 	improv.bind(self)
+	breaks = preload("res://scripts/ui/break_panel.gd").new()
+	add_child(breaks)
+	breaks.bind(self)
+	hud.breaks = breaks
+	agenda = preload("res://scripts/ui/social_agenda.gd").new()
+	add_child(agenda)
+	agenda.bind(self)
+	hud.agenda = agenda
+	work_signals = preload("res://scripts/ui/work_signals.gd").new()
+	work_signals.bind(self)
+	hud.project_request.connect(_projects)
 
 
 # ------------------------------------------------------------------ estrutura: sala, RH, casa
@@ -230,6 +251,33 @@ func _go_home() -> void:
 	if home_screen != null and home_screen.visible:
 		return
 	hud.set_speed(0)
+	if dinner_visit != null:
+		return
+	var dating := sim.bonds.dates.available()
+	if dating or (sim.ai.dinner.available() and sim.ai.dinner.invitation.state == "accepted"):
+		rig.set_world_input_blocked(true)
+		_previous_view = get_viewport().disable_3d
+		get_viewport().disable_3d = true
+		dinner_visit = load("res://scripts/story/date_visit.gd" if dating else "res://scripts/story/dinner_visit.gd").new()
+		add_child(dinner_visit)
+		dinner_visit.finished.connect(_finish_dinner.bind(dating), CONNECT_ONE_SHOT)
+		dinner_visit.begin(sim)
+		return
+	_arrive_home(0.0)
+
+
+func _finish_dinner(dating: bool) -> void:
+	get_viewport().disable_3d = _previous_view
+	dinner_visit.queue_free()
+	dinner_visit = null
+	if dating and sim.bonds.dates.invitation.get("state") != "complete":
+		_arrive_home(0.3)
+		return
+	Campanha.apply_effects({"fome": -0.55, "sede": -0.25, "energia": -0.06})
+	_arrive_home(1.4)
+
+
+func _arrive_home(extra: float) -> void:
 	if home == null:
 		home = HomeSim.new()
 		home.setup(_boss_sex, sim.rng.randi())
@@ -238,7 +286,8 @@ func _go_home() -> void:
 		add_child(home_screen)
 		home_screen.bind(home, scene_cut)
 		home_screen.done.connect(_back_to_work)
-	home.arrive_home(maxf(sim.hour, 18.0) + 0.6, sim.day)
+	home.after_work(sim)
+	home.arrive_home(maxf(sim.hour, 18.0) + 0.6 + extra, sim.day)
 	Campanha.set_scene("casa")
 	home_screen.visible = true
 	home_screen.refresh()
@@ -290,6 +339,8 @@ func _open_cast_editor(cid: String) -> void:
 
 
 func _open_person_editor(id: String) -> void:
+	if sim and (sim.response.serving() or not sim.visit.guest.is_empty() or sim.boss.task.get("acao") in ["confrontation","break_time"]):
+		return
 	var e: Employee = sim.by_id.get(id)
 	if e == null or e.gone() or _editor != null or _desk_overlay != null or _chat_overlay != null:
 		return
@@ -321,6 +372,30 @@ func _select(id: String) -> void:
 
 
 func _act(id: String, action: String) -> void:
+	if action == "office_visit":
+		var why := sim.visit.start(id)
+		if not why.is_empty():
+			sim._feed(why, "info", id)
+		else:
+			_select("")
+			hud.set_speed(1)
+		return
+	if not sim.visit.guest.is_empty():
+		return
+	if action.begins_with("confrontation/"):
+		var reason := sim.confrontation.start(action.trim_prefix("confrontation/"), id)
+		if reason != "":
+			sim._feed(reason, "info", id)
+			return
+		hud.set_speed(1)
+		rig.set_world_input_blocked(false)
+		_select("")
+		rig.frame_group(sim.boss.pos)
+		rig.follow = boss_w
+		return
+	if sim.response.serving() or sim.boss.task.get("acao") in ["confrontation","break_time"]:
+		sim._feed("Aguarde o fim da ocorrência.", "info", id)
+		return
 	if action == "demitir":
 		structure_panel.open_dismissal(id)
 		return
@@ -330,13 +405,15 @@ func _act(id: String, action: String) -> void:
 
 
 func _open_chat(id: String) -> void:
+	if sim and (sim.response.serving() or not sim.visit.guest.is_empty() or sim.boss.task.get("acao") in ["confrontation","break_time"]):
+		return
 	if sim == null or _chat_overlay != null or _desk_overlay != null or _editor != null or hud.modal_open() or lift.is_offsite() or lift.blocks_world():
 		return
 	var target: Employee = sim.by_id.get(id)
 	if target == null or target.talking or target.ocupado_chefe or not sim.boss.task.is_empty():
 		sim._feed("Aguarde o fim da interação em andamento.", "info", id)
 		return
-	if not desk_state.pc.talkable(id) or (sim.boss.pos as Vector3).distance_to(target.pos) > 1.8:
+	if not desk_state.pc.talkable(id) or (sim.boss.pos as Vector3).distance_to(target.pos) > (2.05 if target.doing("office_visit") else 1.8):
 		if not sim.request_chat(target):
 			sim._feed("A pessoa precisa estar disponível em uma área comum.", "info", id)
 		elif hud.speed_i == 0:
@@ -378,7 +455,40 @@ func _close_chat() -> void:
 	hud.set_speed(_chat_speed)
 
 
+func _projects(id := "") -> void:
+	if sim == null or sim.day_over or _editor != null or _menu != null or hud.modal_open() or _chat_overlay != null or _desk_overlay != null or dinner_visit != null or story.active or lift.blocks_world() or sim.response.serving():
+		return
+	if lift.is_offsite():
+		sim._feed("Volte ao escritório para abrir o quadro de projetos.")
+		return
+	if id == "":
+		id = str(work_signals.priority)
+	if id == "" or sim.project_by_id(id).is_empty():
+		if sim.projects.is_empty():
+			sim._feed("Não há projetos em andamento.")
+			return
+		id = sim.projects[0].id
+		for p: Dictionary in sim.projects:
+			if p.prazo_dia < sim.project_by_id(id).prazo_dia:
+				id = p.id
+	if not desk_state.access(DeskInteractions.OWN_DESK):
+		var why := desk_state.approach(DeskInteractions.OWN_DESK)
+		if why != "":
+			sim._feed(why)
+			return
+		_project_walk = id
+		sim.boss.task = {"project": id}
+		if hud.speed_i == 0:
+			hud.set_speed(1)
+		return
+	_open_desk(DeskInteractions.OWN_DESK)
+	if _desk_overlay != null:
+		_desk_overlay.open_projects(id)
+
+
 func _open_desk(desk: String, item := "") -> void:
+	if sim and (sim.response.serving() or not sim.visit.guest.is_empty() or sim.boss.task.get("acao") in ["confrontation","break_time"]):
+		return
 	if lift.is_offsite() or lift.blocks_world():
 		return
 	if sim == null or hud.modal_open() or _editor != null or _desk_overlay != null or _chat_overlay != null or not sim.pending_event.is_empty():
@@ -443,10 +553,29 @@ func _use_object(index: int, point := Vector2.INF) -> void:
 
 func _object_hint(blocked: bool) -> void:
 	var p := get_viewport().get_mouse_position()
-	if blocked or lift.is_offsite() or lift.blocks_world() or hud.over_ui(p) or structure_panel.over(p):
-		hud.show_action("")
+	if blocked or lift.is_offsite() or lift.blocks_world():
+		hud.show_action(lift.street_hint() if not blocked and lift.is_offsite() and not lift.blocks_world() else "")
 		return
 	var task: Dictionary = sim.boss.task
+	if task.get("acao") == "break_time":
+		hud.show_action(str(sim.breaks.data.hint).format({"name":sim.breaks.data.items[task.kind].name,"progress":roundi(task.progress*100)}))
+		return
+	if task.has("project"):
+		hud.show_action("A caminho do computador    /    Esc  Cancelar")
+		return
+	if task.get("acao") == "office_visit":
+		hud.show_action("A caminho da sala    /    Esc  Cancelar" if sim.visit.phase == "walking" else "")
+		return
+	if task.get("acao") == "confrontation" and not sim.confrontation.active.get("hit", false):
+		hud.show_action("Confronto    |    Esc  Cancelar")
+		return
+	if sim.response.serving():
+		var eta := ceili(float(sim.response.emergency.eta) - sim.abs_min)
+		hud.show_action("Polícia no andar    /    Aguardando depoimentos" if eta <= 0 else "Polícia a caminho    /    %d min" % eta)
+		return
+	if hud.over_ui(p) or structure_panel.over(p):
+		hud.show_action("")
+		return
 	if task.get("acao") == "improv" and sim.improv.active.is_empty():
 		hud.show_action("A caminho do improviso    |    Esc  Cancelar")
 		return
@@ -471,6 +600,8 @@ func _object_hint(blocked: bool) -> void:
 
 
 func _on_click(p: Vector2) -> void:
+	if sim and (sim.response.serving() or not sim.visit.guest.is_empty() or sim.boss.task.get("acao") in ["confrontation","break_time"]):
+		return
 	if story and story.blocks_click(p):
 		return
 	if is_instance_valid(lift) and lift.blocks_world():
@@ -479,12 +610,18 @@ func _on_click(p: Vector2) -> void:
 		return
 	var cam := rig.cam
 	if is_instance_valid(lift) and lift.is_offsite():
+		if lift.street_click(p):
+			return
 		var origin := cam.project_ray_origin(p)
 		var direction := cam.project_ray_normal(p)
 		if direction.y < -0.001:
 			var floor_hit := origin - direction * origin.y / direction.y
 			if rig.interaction_visible(floor_hit + Vector3.UP * 0.08):
 				lift.navigate_to(floor_hit)
+		return
+	var delivery: String = work_signals.hit(p)
+	if delivery != "":
+		_projects(delivery)
 		return
 	var index := builder.objects.pick(rig, p)
 	if index >= 0 and Input.is_key_pressed(KEY_SHIFT):
@@ -546,13 +683,18 @@ func _on_click(p: Vector2) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if story and story.active:
+	if dinner_visit != null or (story and story.active):
 		return
 	if _menu != null or (hud != null and hud.modal_open()) or _desk_overlay != null or _editor != null or _chat_overlay != null or (home_screen != null and home_screen.visible):
 		return
 	if e is InputEventKey and e.pressed and not e.echo and hud != null:
 		match (e as InputEventKey).keycode:
 			KEY_E:
+				if lift.is_offsite() and not lift.blocks_world() and lift.use_street():
+					get_viewport().set_input_as_handled()
+					return
+				if sim.response.serving() or not sim.visit.guest.is_empty() or sim.boss.task.get("acao") in ["confrontation","break_time"]:
+					return
 				if not hud.modal_open() and sim.pending_event.is_empty() and not lift.is_offsite() and not lift.blocks_world():
 					var p := get_viewport().get_mouse_position()
 					var index := -1 if hud.over_ui(p) or structure_panel.over(p) else builder.objects.pick(rig, p)
@@ -566,11 +708,19 @@ func _unhandled_input(e: InputEvent) -> void:
 							_open_desk(desk)
 					get_viewport().set_input_as_handled()
 			KEY_L:
+				if sim.response.serving() or not sim.visit.guest.is_empty() or sim.boss.task.get("acao") in ["confrontation","break_time"]:
+					return
 				if not hud.modal_open() and _desk_overlay == null and not is_instance_valid(_editor):
 					if not (sim.boss["task"] as Dictionary).has("service"):
 						lift.request_access()
 					else:
 						sim._feed("Saia da cabine ou pia antes de chamar o elevador.")
+			KEY_X:
+				breaks.open()
+				get_viewport().set_input_as_handled()
+			KEY_P:
+				_projects()
+				get_viewport().set_input_as_handled()
 			KEY_F8:
 				var nq := GraphicsQuality.next_id(GraphicsQuality.current_id())
 				GraphicsQuality.set_level(nq)
@@ -582,6 +732,17 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_1, KEY_2, KEY_3, KEY_4:
 				hud.set_speed((e as InputEventKey).keycode - KEY_1 + 1)
 			KEY_ESCAPE:
+				sim.breaks.cancel()
+				if sim.boss.task.has("project"):
+					sim.boss.task = {}
+					sim.boss.moving = false
+					sim.boss.pose = "em_pe"
+					_project_walk = ""
+				if not sim.visit.guest.is_empty():
+					sim.visit.finish()
+				if sim.boss.task.get("acao") == "confrontation":
+					sim.confrontation.cancel()
+					_hint_t = 0.0
 				if sim.boss.task.get("acao") == "improv" and sim.improv.active.is_empty():
 					sim.boss_walk_to(sim.boss.pos)
 					_hint_t = 0.0
@@ -607,7 +768,11 @@ func _process(delta: float) -> void:
 		if ready_count == workers.size() + 1:
 			_finish_loading()
 		return
-	var world_blocked := hud.modal_open() or (home_screen != null and home_screen.visible) or _editor != null or _desk_overlay != null or _chat_overlay != null or not sim.pending_event.is_empty()
+	if dinner_visit != null:
+		return
+	var world_blocked: bool = hud.modal_open() or (home_screen != null and home_screen.visible) or _editor != null or _desk_overlay != null or _chat_overlay != null or not sim.pending_event.is_empty()
+	agenda.step(world_blocked)
+	world_blocked = world_blocked or agenda.page.visible
 	improv.step()
 	if story and story.step(delta, world_blocked):
 		screen_focus.clear()
@@ -615,12 +780,23 @@ func _process(delta: float) -> void:
 	var sp := speed if not world_blocked else 0.0
 	lift.step(delta, world_blocked)
 	rig.set_world_input_blocked(world_blocked or lift.blocks_world())
-	rig.step_player_navigation(lift.active_navigation(), delta, sp > 0.0 or lift.is_offsite())
+	rig.step_player_navigation(lift.active_navigation(), delta, (sp > 0.0 or lift.is_offsite()) and not sim.response.serving() and sim.visit.guest.is_empty() and sim.boss.task.get("acao") not in ["confrontation","break_time"])
 	var dm := delta * sp * MIN_PER_SEC
-	while dm > 0.0:
+	while dm > 0.0 and sim.visit.phase != "choose":
 		var step := minf(dm, 0.5)
 		sim.tick(step)
 		dm -= step
+	if _project_walk != "":
+		if sim.day_over or sim.boss.task.get("project") != _project_walk:
+			_project_walk = ""
+		elif not world_blocked and not sim.boss.moving and sim.pending_event.is_empty():
+			var project := _project_walk
+			_project_walk = ""
+			sim.boss.task = {}
+			if desk_state.access(DeskInteractions.OWN_DESK):
+				_projects(project)
+			else:
+				sim._feed("Não foi possível chegar ao computador.")
 	if not _leaving.is_empty():
 		_finish_departures()
 	if sp > 0.0:
@@ -638,12 +814,13 @@ func _process(delta: float) -> void:
 		_object_hint(world_blocked)
 	var anim_dt := delta * sp
 	Worker.view_cam = get_viewport().get_camera_3d()
+	incident_team.tick(sim, anim_dt, rig)
 	if _chat_overlay != null:
 		_chat_overlay.stage(self, delta)
 	if not lift.is_offsite():
 		for w: Worker in workers.values():
 			w.tick(anim_dt if w.chat_performance.is_empty() else delta, delta)
-	boss_w.tick(anim_dt if boss_w.chat_performance.is_empty() else delta, delta)
+	boss_w.tick(delta if lift.is_offsite() or not boss_w.chat_performance.is_empty() else anim_dt, delta)
 	rig.conversation.prepare(rig, self, world_blocked or lift.blocks_world() or lift.is_offsite())
 	if _chat_overlay != null or rig.conversation.active:
 		for w: Worker in workers.values() + [boss_w]:
@@ -653,7 +830,7 @@ func _process(delta: float) -> void:
 	elif not lift.is_offsite():
 		Worker.arrange_speech(workers, boss_w)
 	if screen_focus != null:
-		if rig.conversation.active or _chat_overlay != null or not sim.improv.active.is_empty():
+		if lift.is_offsite() or rig.conversation.active or _chat_overlay != null or not sim.improv.active.is_empty() or sim.response.serving() or not sim.confrontation.active.is_empty():
 			screen_focus.clear()
 		else:
 			screen_focus.tick(delta, desk_state, desk_targets, rig)

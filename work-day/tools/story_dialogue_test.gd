@@ -23,7 +23,7 @@ func _ready() -> void:
 			var campaign := Arc.new()
 			campaign.setup(s)
 			_check(After.respond(s, s.staff[0], "e a reuniao").is_empty(), "sem spoiler")
-			for chapter in 3:
+			for chapter in campaign.book.chapters.size():
 				s.day = chapter + 1
 				var cast := campaign.scene_cast(chapter)
 				_check(campaign.choose(chapter, pick, cast), "decisão %s %d %d" % [cid, chapter, pick])
@@ -52,6 +52,6 @@ func _ready() -> void:
 			_check(s.ai.chat(witness.id, "O que achou da decisão?").ato == "enredo", "consulta da última escolha restaurada")
 			s.abs_min += 60.0
 			_check(After.respond(s, witness, "por que").is_empty(), "elipse expira")
-		_check(unique.size() == 24, "doze pares de respostas específicas em " + cid)
+		_check(unique.size() == 40, "vinte pares de respostas específicas em " + cid)
 	print("Conversas após as reuniões | verificações ", checks, " | falhas ", failed)
 	get_tree().quit(0 if failed == 0 else 1)

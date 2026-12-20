@@ -24,7 +24,7 @@ func _office(cid: String) -> OfficeSim:
 func _ready() -> void:
 	for cid: String in ["agencia", "advocacia", "atendimento"]:
 		var s := _office(cid)
-		_check(s.improv.actions.size() == 10, cid + " catálogo")
+		_check(s.improv.actions.size() == 13, cid + " catálogo")
 		for action: Dictionary in s.improv.actions:
 			for choice in 2:
 				_run(cid, action.id, choice)
@@ -69,6 +69,11 @@ func _run(cid: String, id: String, choice: int) -> void:
 	_check(g.visual("boss").role == "boss" and g.visual(witness.id).kind == id and g.visual("ausente").is_empty(), key + "animações")
 	if with_target:
 		_check(g.visual(target).role == "target" and sim.boss.pos.distance_to(sim.by_id[target].pos) <= 1.85, key + "posição do alvo")
+	if id == "printer":
+		_check(sim.boss.pos.distance_to(plan.fixture.pos) < 0.24 and sim.reserved.get(plan.fixture.i) == g.PRINTER_USER, key + "reserva no equipamento")
+		_check(sim.boss.task.slot.tag == "imprimir" and sim.boss.task.service_stage == "using", key + "bandeja ativa")
+	if id == "birthday" or id == "radio":
+		_check(sim.boss.fala.contains(sim.by_id[target].apelido) and not sim.boss.fala.contains("{"), key + "personalização")
 	if id == "announcement":
 		_check(sim.boss.fala.length() == 88 and sim.boss.fala.begins_with("É hoje! teste x") and sim.log.front().texto.contains(sim.boss.fala), key + "anúncio limpo")
 	if id == "sport":
@@ -86,6 +91,8 @@ func _run(cid: String, id: String, choice: int) -> void:
 	_check(g.last.get("id") == id and g.last.cost == sim.report.custos and g.last.enjoyed + g.last.annoyed <= participants.size(), key + "resultado")
 	_check(witness.ultima("improv_" + id) >= 0, key + "lembrança")
 	_check(g.preview(id, target, choice).reason != "", key + "intervalo")
+	if id == "printer":
+		_check(not sim.reserved.has(plan.fixture.i), key + "libera máquina")
 	if id in ["trophy", "mimic"] and choice == 1:
 		_check(sim.report.queixas == 1 and sim.by_id[target].queixas == 1, key + "reclamação")
 	if id == "release" and choice == 1:
@@ -103,6 +110,10 @@ func _invalid(cid: String) -> void:
 	var g := sim.improv
 	var target := g.targets()[0].id
 	_check(g.start("no_such_action") != "" and g.start("trophy", target, 2) != "" and g.start("party") != "", cid + " argumentos")
+	var printer: Dictionary = g.preview("printer").fixture
+	sim.reserved[printer.i] = "outro"
+	_check(g.start("printer") != "" and sim.reserved.get(printer.i) == "outro", cid + "impressora já reservada")
+	sim.reserved.erase(printer.i)
 	sim.money = 0
 	_check(g.start("bonus") != "" and g.start("party", target) != "", cid + " caixa")
 	sim.set_boss_offsite(true)

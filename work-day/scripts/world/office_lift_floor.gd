@@ -26,7 +26,7 @@ func build(parking: bool) -> void:
 	geometry.name = "Geometria"
 	add_child(geometry)
 	geometry.layout = layout
-	geometry.ctx = {"altura": layout.height, "empresa_nome": room_name, "andar": 1}
+	geometry.ctx = {"identity": {}, "altura": layout.height, "empresa_nome": room_name, "andar": 1}
 	geometry._floors()
 	geometry._walls()
 	geometry._furniture()

@@ -17,17 +17,17 @@ Entre em uma das três empresas. Quando a diretoria estiver livre no escritório
 
 Cada escolha registra uma lembrança nos dois participantes. Depois da reunião, pergunte a cada um **“O que você achou da reunião?”** e siga com **“Por quê?”**. A resposta depende de quem estava lá e da última decisão.
 
-O capítulo seguinte fica disponível no dia posterior à escolha, mesmo para quem começou a história mais tarde. Cada empresa tem três capítulos e oito desfechos. Se alguém sair da empresa, outra pessoa da equipe pode assumir o caso. São necessários dois funcionários para uma reunião nova.
+O capítulo seguinte fica disponível no dia posterior à escolha, mesmo para quem começou a história mais tarde. Cada empresa tem cinco capítulos. As três escolhas iniciais dão oito rumos ao caso. Nos dois capítulos seguintes, o que você viu no bairro e o estado do escritório podem mudar o diálogo e as consequências. Se alguém sair da empresa, outra pessoa da equipe pode assumir o caso. São necessários dois funcionários para uma reunião nova.
 
 No arquivo **H**, use **Rever** para ver o elenco e a decisão daquele dia. A reprise não cobra custos nem repete recompensas. Desmarque **Avisar ao liberar um capítulo** para ocultar os convites. O arquivo continua disponível.
 
 ## Roteiro e testes
 
-Os três roteiros ficam em `data/story/`. Cada fala guarda participante, gesto, enquadramento e texto. `echo` usa a sequência das escolhas anteriores, começando em zero, para selecionar a abertura e a consequência do capítulo. `endings` usa as três escolhas para o encerramento.
+Os três roteiros ficam em `data/story/`. Cada fala guarda participante, gesto, enquadramento e texto. `echo` usa a sequência das escolhas anteriores, começando em zero, para selecionar a abertura e a consequência do capítulo. O roteiro principal usa as três primeiras escolhas em `endings`. A continuação lê as escolhas a partir de `ending_from`.
 
 Em `scripts/story/`, `story_arc.gd` registra as escolhas na campanha e chama o mesmo sistema de efeitos dos eventos do escritório. A confirmação é o único ponto que altera a simulação. O identificador `story_last` publica a decisão para as conversas. `story_player.gd` controla o arquivo e a leitura. `meeting_stage.gd` usa a mesa de reunião da empresa e cópias dos personagens com esqueletos próprios.
 
-Na raiz do projeto, use Godot 4.7.2 para percorrer as 24 rotas e verificar o palco nas três empresas.
+Na raiz do projeto, use Godot 4.7.2 para percorrer as 96 sequências de escolhas e verificar o palco nas três empresas.
 
 ```sh
 godot --headless -- --tool=story_test

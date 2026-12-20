@@ -22,7 +22,7 @@ func setup(s: OfficeSim) -> void:
 
 func _left(id: String) -> void:
 	var e: Employee = sim.by_id.get(id)
-	if e != null and e.moving and e.doing("ir_embora"):
+	if e != null and not e.mente.has("casualty") and e.moving and e.doing("ir_embora"):
 		notice("departure", e)
 
 
@@ -35,7 +35,7 @@ static func _safe(value: Variant) -> String:
 
 
 func _present(e: Employee) -> bool:
-	if e.status != "presente" or e.gone() or e.doing("visitar_rh") or e.doing("banheiro"):
+	if e.status != "presente" or e.gone() or e.mente.has("casualty") or e.doing("visitar_rh") or e.doing("banheiro"):
 		return false
 	var room := sim.layout.room_at(e.pos)
 	return room != "" and not OfficePerception._private_room(sim.layout, room)
@@ -72,7 +72,13 @@ func _react(e: Employee, row: Dictionary) -> void:
 		return
 	var style: String = e.mente.get("identity", {}).get("style", "")
 	var next := ""
-	if row.reaction == "annoyed" or row.kind in ["xingar", "humilhar"]:
+	if row.kind == "incident":
+		if e.mente.has("life_shift") and (row.activity != "prank" or row.sense == "self"):
+			e.mente.life_shift.shock = true
+		var force := 0.8 if row.activity == "prank" else (2.8 if row.outcome in ["critical", "fatal"] else 1.9)
+		NpcMind.remember(e, sim.day, sim.abs_min, "incident", -0.9, force, row.sense == "self", row.source)
+		next = "descansar" if e.t("sociabilidade") < 0.5 else "agua"
+	elif row.reaction == "annoyed" or row.kind in ["xingar", "humilhar"]:
 		next = "agua" if style in ["respect", "pace", "study"] or e.v("estresse") > 0.5 else "trabalhar"
 	elif row.reaction == "laugh" or row.kind in ["project_done", "promover", "elogiar_publico"]:
 		next = "conversar" if style in ["influence", "listen", "credit"] or e.t("sociabilidade") > 0.58 else "trabalhar"
@@ -103,6 +109,9 @@ func recall(e: Employee) -> Dictionary:
 
 func notice(kind: String, source: Employee, info := {}) -> void:
 	if not data.has("facts") or not data.facts.has(kind):
+		return
+	if kind == "incident":
+		_incident(source, info)
 		return
 	if kind in COMPUTER and source != null and not source.gone() and not _present(source):
 		# O aviso aparece quando a pessoa volta ao posto, sem guardar a instrução privada.
@@ -161,6 +170,41 @@ func notice(kind: String, source: Employee, info := {}) -> void:
 		_remember(e, row)
 
 
+func _incident(victim: Employee, info: Dictionary) -> void:
+	if victim == null:
+		return
+	var action := str(info.get("kind", ""))
+	var outcome := str(info.get("outcome", ""))
+	var facts: Dictionary = data.incidents.get(action, {})
+	if not facts.has(outcome):
+		return
+	var witnesses: Array = info.get("people", [])
+	var id := "%s|%s|%s|%d|%d" % [action, victim.id, outcome, _date(), int(sim.abs_min)]
+	for e: Employee in sim.staff:
+		var direct := e == victim
+		if (not direct and e.id not in witnesses) or not _present(e):
+			continue
+		var field := "self_" + outcome if direct else outcome
+		if not facts.has(field):
+			continue
+		var fact := e.g(str(facts[field]).format({"name":_safe(victim.apelido)}))
+		_remember(e, {"day": _date(), "time": sim.clock_text(), "key": id, "kind":"incident",
+			"source":victim.id, "sense":"self" if direct else "seen", "public":false, "via":"",
+			"subject":"", "summary":fact, "activity":action, "outcome":outcome, "reaction":""})
+
+
+func _incident_view(e: Employee, row: Dictionary) -> String:
+	if row.sense == "self":
+		return _line(e, "incident_self")
+	if row.outcome == "fatal":
+		return _line(e, "incident_loss")
+	if row.activity == "prank":
+		return _line(e, "incident_prank")
+	if e.rel(row.source).amizade >= 25 or e.mente.get("peer_partner") == row.source:
+		return _line(e, "incident_friend")
+	return e.g(data.incident_style[e.mente.get("identity", {}).get("style", "cautious")])
+
+
 func read_notices(e: Employee) -> void:
 	if not e.doing("trabalhar") or e.moving or e.phase != "fazendo" or not _present(e):
 		return
@@ -203,6 +247,8 @@ func _role(e: Employee, row: Dictionary) -> String:
 
 
 func _opinion(e: Employee, row: Dictionary, listening := false) -> String:
+	if row.kind == "incident":
+		return _incident_view(e, row)
 	if row.sense == "via":
 		if row.kind in COMPUTER:
 			return _line(e, "via_pc")
@@ -247,7 +293,7 @@ func _find(e: Employee, category := "", key := "", age := -1, skip := "") -> Dic
 			continue
 		if category == "" or category == row.kind:
 			return row
-		if (category == "project" and row.kind in ["project_done", "project_late"]) or (category == "incident" and row.kind in ["humilhar", "xingar"]) or (category == "pc" and row.kind in COMPUTER):
+		if (category == "project" and row.kind in ["project_done", "project_late"]) or (category == "reprimand" and row.kind in ["humilhar", "xingar"]) or (category == "pc" and row.kind in COMPUTER):
 			return row
 	return {}
 
@@ -338,11 +384,18 @@ func respond(e: Employee, text: String, post: Dictionary, m: Dictionary, questio
 	var active: bool = m.topic == "world" and m.get("world", "") != ""
 	var row := _find(e, "", m.world) if active else {}
 	var ask: Dictionary = data.ask
+	if text in ask.safe:
+		var incident := _find(e, "incident", "", 0)
+		if not incident.is_empty():
+			return _turn(e, m, incident, "end", _line(e, "incident_safe"))
 	if text in ask.day and (question == "" or question.begins_with("world_")):
 		var today := _find(e, "", "", 0)
 		if not today.is_empty():
 			return _story(e, m, today, active and today.key == row.get("key"))
 	if active and not row.is_empty():
+		if row.kind == "incident" and (text in ask.view or text in ask.role or text in ask.personal):
+			var reaction := _line(e, "incident_work") if text in ask.role else _incident_view(e, row)
+			return _turn(e, m, row, "end", reaction)
 		if text in ask.personal and e.mente.has("identity"):
 			return _turn(e, m, row, "view", str(e.mente.identity.voice))
 		if question in ["world_work", "world_pause"] and (text in ask.yes or text in ask.no):
@@ -388,10 +441,14 @@ func respond(e: Employee, text: String, post: Dictionary, m: Dictionary, questio
 			return {}
 	var age := 1 if "ontem" in text else (0 if "hoje" in text else -1)
 	var found := _find(e, category, "", age)
+	if category in ["incident", "boss_joke"]:
+		var incident := _find(e, "incident", "", age)
+		if not incident.is_empty() and (category == "incident" or (incident.activity == "prank" and found.is_empty())):
+			found = incident
 	if found.is_empty():
 		return _turn(e, m, {}, "end", _line(e, "missing"))
 	if "achou" in text or "gostou" in text or "se sentiu" in text:
-		var view := _line(e, "private") if post.medo > 0.72 or post.confia < 0.28 else _opinion(e, found)
+		var view := _line(e, "private") if found.kind != "incident" and (post.medo > 0.72 or post.confia < 0.28) else _opinion(e, found)
 		return _turn(e, m, found, "view", view)
 	return _story(e, m, found, active and row.get("key", "") == found.key)
 
@@ -423,6 +480,8 @@ static func restore(e: Employee, rows: Variant, previous_day: int) -> void:
 		if day > previous_day or previous_day - day >= RETAIN_DAYS:
 			continue
 		if item.get("sense") not in ["seen", "heard", "self", "present", "via", "recipient", "author", "office"]:
+			continue
+		if item.get("kind") == "incident" and item.get("outcome") not in ["miss", "hurt", "critical", "fatal", "humiliated"]:
 			continue
 		if item.get("reaction") not in ["", "neutral", "laugh", "annoyed"]:
 			continue

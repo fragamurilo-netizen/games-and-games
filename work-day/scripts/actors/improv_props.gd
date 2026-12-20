@@ -8,6 +8,8 @@ const RED := Color("d84331")
 const TEAL := Color("167580")
 const GOLD := Color("ffc342")
 const INK := Color("102332")
+static var _jingles := {}
+var speaker: AudioStreamPlayer3D
 var held: MeshInstance3D
 var extra: MeshInstance3D
 var basket: MeshInstance3D
@@ -23,6 +25,10 @@ var _finish := Vector3.ZERO
 func clear() -> void:
 	if _key == "":
 		return
+	if is_instance_valid(speaker):
+		speaker.stop()
+		speaker.stream = null
+		speaker = null
 	for node: Node in [held, extra, basket, confetti]:
 		if is_instance_valid(node):
 			node.hide()
@@ -57,6 +63,56 @@ func _build(w: Worker, act: Motion) -> void:
 	var dark := Mats.painted(INK, 0.41, 0.31)
 	var variant := act.choice == 1
 	match act.kind:
+		"printer":
+			mb.box(_xf(0.099,0,0),Vector3(0.21,0.293,0.002),paint,PAPER)
+			mb.box(_xf(0.099,0.11,0.0015),Vector3(0.18,0.034,0.001),paint,RED if variant else TEAL)
+			for k in 10:
+				var line := 0.18 - 0.009 * (k%4)
+				mb.box(_xf(0.009 + line * 0.5,0.073-k*0.019,0.0015),Vector3(line,0.006,0.001),paint,INK)
+			mb.cyl(_xf(0.151,-0.089,0.002).rotated_local(Vector3.RIGHT,PI/2),0.029,0.029,0.002,paint,RED)
+			mb.cyl(_xf(0.151,-0.089,0.004).rotated_local(Vector3.RIGHT,PI/2),0.023,0.023,0.001,paint,PAPER)
+		"radio":
+			mb.cyl(_xf(0,-0.088),0.017,0.023,0.155,dark)
+			mb.cyl(_xf(0,0.049),0.024,0.024,0.018,gold)
+			mb.sphere(_xf(0,0.089),Vector3(0.043,0.052,0.043),paint,INK)
+			mb.cyl(_xf(0,0.085),0.044,0.044,0.009,gold)
+			var box := MeshBatch.new()
+			box.rbox(_xf(0,-0.152),Vector3(0.36,0.199,0.134),0.017,paint,TEAL if variant else RED)
+			box.tube(PackedVector3Array([Vector3(-0.093,-0.06,0),Vector3(-0.093,0,0),Vector3(0.093,0,0),Vector3(0.093,-0.06,0)]),PackedFloat32Array([0.012,0.011,0.011,0.012]),dark)
+			for side: int in [-1,1]:
+				var xf := _xf(0.096*side,-0.165,0.063).rotated_local(Vector3.RIGHT,PI/2)
+				box.cyl(xf,0.071,0.071,0.009,gold)
+				box.cyl(xf.translated_local(Vector3(0,0.009,0)),0.064,0.058,0.008,dark)
+				box.cyl(xf.translated_local(Vector3(0,0.017,0)),0.027,0.027,0.005,paint,TEAL if variant else RED)
+			box.box(_xf(0,-0.077,0.067),Vector3(0.197,0.023,0.005),paint,PAPER)
+			for k in 13:
+				box.box(_xf((k-6)*0.014,-0.077,0.072),Vector3(0.003,0.017 if k%2 == 0 else 0.009,0.003),paint,INK)
+			extra = _add(w, box.commit(), "RadioPortatil")
+			speaker = AudioStreamPlayer3D.new()
+			speaker.max_distance = 18
+			speaker.volume_db = -11.0
+			extra.add_child(speaker)
+			speaker.stream = _jingle(act.choice)
+			speaker.play()
+		"birthday":
+			mb.cyl(_xf(0,0.008),0.165,0.175,0.013,paint,TEAL,32)
+			mb.cyl(_xf(0,0.021),0.138,0.138,0.09,paint,Color("623019"),32)
+			mb.cyl(_xf(0,0.054),0.141,0.141,0.021,paint,Color("f09787"),32)
+			mb.cyl(_xf(0,0.111),0.142,0.142,0.019,paint,PAPER,32)
+			for k in 19:
+				var angle := TAU*k/19
+				mb.sphere(_xf(0.121*cos(angle),0.13,0.121*sin(angle)),Vector3(0.016,0.022,0.016),paint,RED if k%3==0 else PAPER,4,7)
+			if not variant:
+				var card := _xf(0,0.168,0.065).rotated_local(Vector3.RIGHT,-0.27)
+				mb.box(card,Vector3(0.122,0.078,0.004),paint,GOLD)
+				for k in 3:
+					mb.box(card.translated_local(Vector3(0,0.017-k*0.017,0.003)),Vector3(0.087,0.005,0.002),paint,INK)
+			var fire := MeshBatch.new()
+			for i in (3 if variant else 1):
+				var x := (i-1) * 0.058 if variant else 0.0
+				mb.cyl(_xf(x,0.127),0.009,0.009,0.073,paint,TEAL if i%2 else RED,10)
+				fire.sphere(_xf(x,0.013),Vector3(0.01,0.02,0.01),Mats.emissive(Color("ffb223"),2.3),Color.WHITE,4,8)
+			extra = _add(w, fire.commit(), "Velas")
 		"party":
 			mb.cyl(_xf(0,-0.095), 0.023, 0.033, 0.184, paint, TEAL)
 			for k in 4:
@@ -138,6 +194,29 @@ func _build(w: Worker, act: Motion) -> void:
 	held = _add(w, mb.commit(), act.kind)
 
 
+## Duas vinhetas originais curtas, geradas uma vez para o alto-falante.
+static func _jingle(option: int) -> AudioStreamWAV:
+	if _jingles.has(option):
+		return _jingles[option]
+	var audio := AudioStreamWAV.new()
+	audio.mix_rate = 16000
+	audio.format = AudioStreamWAV.FORMAT_16_BITS
+	var notes := [64,67,71,74,71,69,67,64,66,69,72,71,67,64,60] if option == 0 else [57,64,64,67,69,67,64,57,60,59,60,64,67,69,69]
+	var pcm := PackedByteArray()
+	var count := 4230 if option == 0 else 3072
+	pcm.resize(2 * count * notes.size())
+	for n in notes.size():
+		var pitch := 440.0 * pow(2.0, (notes[n] - 69) / 12.0)
+		for i in count:
+			var t := i / float(audio.mix_rate)
+			var envelope := minf(1.0, t*170) * exp(-11.0*t) * minf(1.0,(count-i)*0.015)
+			var phase := TAU*t*pitch
+			pcm.encode_s16(2*(count*n+i),int(14300*envelope*(sin(phase)+0.22*sin(phase*2)+0.26*sin(phase*0.5))))
+	audio.data = pcm
+	_jingles[option] = audio
+	return audio
+
+
 func _sprinkles(w: Worker) -> void:
 	var bits := MultiMesh.new()
 	bits.transform_format = MultiMesh.TRANSFORM_3D
@@ -172,11 +251,26 @@ func sync(w: Worker) -> void:
 	var right := sk.global_transform * sk.get_bone_global_pose(B.MAO_D)
 	var palm := right * Vector3(0.022, -0.047*w.anim.H, 0.003)
 	var orient := w.global_basis
-	if act.kind == "game":
+	if act.kind in ["game", "birthday"]:
 		var left := sk.global_transform * sk.get_bone_global_pose(B.MAO_E)
 		var other := left * Vector3(-0.022, -0.047*w.anim.H, 0.003)
 		orient *= Basis(Vector3.BACK,asin(clampf((other.y - palm.y) / 0.25,-0.48,0.48)))
 		palm = palm.lerp(other,0.5)
+	if act.kind == "printer":
+		# A folha emerge do compartimento e a mão gira o papel para a plateia.
+		var start := w.to_global(Vector3(0.04,0.856,0.365-0.19*smoothstep(0.1,1.15,act.time)))
+		var turn := smoothstep(1.12,2.10,act.time)
+		palm = start.lerp(palm, turn)
+		orient *= Basis(Vector3.UP, 0.65 * turn) * Basis(Vector3.RIGHT, -PI*0.5*(1.0-turn))
+	elif act.kind == "radio":
+		var left := sk.global_transform * sk.get_bone_global_pose(B.MAO_E)
+		var handle := left * Vector3(-0.022, -0.047*w.anim.H, 0.003)
+		extra.global_transform = Transform3D((orient * Basis(Vector3.BACK,sin(act.time*6.3)*0.13)).scaled(Vector3.ONE*scale),handle)
+		orient *= Basis(Vector3.RIGHT,-0.45 + 1.12*act._gesture*act.choice)
+	elif act.kind == "birthday":
+		extra.visible = act.flame > 0.01
+		var fire := Vector3(scale,scale*maxf(0.001,act.flame)*(1.0+0.11*sin(act.time*28)),scale)
+		extra.global_transform = Transform3D(orient.scaled_local(fire),palm+orient.y*0.2*scale)
 	if act.kind == "bonus":
 		orient *= Basis(Vector3.BACK, 0.21 * sin(act.time*8.6))
 	if act.kind == "party":

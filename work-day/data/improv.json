@@ -14,6 +14,16 @@
     "tied": "Empate, a pauta ficou para a próxima. ",
     "vote": "%s venceu por %d a %d. ",
     "payment": "Recebeu R$ %d da chefia.",
+    "printer_busy": "A impressora está ocupada ou sem acesso. Tente de novo em instantes.",
+    "printer_praise": "A circular saiu da impressora. ",
+    "printer_jam": "A bandeja dois recebeu seus elogios. ",
+    "on_air": "No ar com %s. ",
+    "dedication": "Curtiu a dedicatória para %s na rádio da firma.",
+    "wish": "%s ganhou um pedaço de bolo. ",
+    "memory_card": "Recebeu um cartão e um bolo da equipe.",
+    "memory_surprise": "Foi o centro das atenções no parabéns da firma.",
+    "quiet": "Preferia receber um cartão sem tanta gente olhando.",
+    "no_solo": "Prefiro ouvir. Da próxima vez, me pergunta antes de anunciar um solo.",
     "summary": "%s%s · Curtiram %d  /  Irritados %d"
   },
   "replies": {
@@ -91,6 +101,27 @@
       "choices": [
         {"name": "Vale-lanche", "description": "R$ 25 por pessoa para o lanche. Dá um alívio no estresse.", "duration": 4, "cost": 0, "each": 25, "base": 0.61, "line": "Todo mundo ganhou vinte e cinco reais. Quem sabe onde tem coxinha boa?", "reply": "Vou montar o mapa dos salgados da região.", "risk": "Baixo"},
         {"name": "Bônus coletivo", "description": "R$ 200 por pessoa. O reconhecimento aumenta a motivação.", "duration": 5, "cost": 0, "each": 200, "base": 0.89, "line": "Tem duzentos reais a mais pra cada um. Inclusive pra quem está de folga!", "reply": "Já conferi o saldo duas vezes. É sério!", "risk": "Baixo"}
+      ]
+    },
+    {
+      "id": "printer", "name": "Central de cópias", "description": "Vá até a impressora e mostre a circular para a turma que está por perto. A máquina fica ocupada durante a cena.", "target": false, "local": true, "duration": 4, "cost": 4, "hobbies": ["artesanato", "series"],
+      "choices": [
+        {"name": "Classificados da firma", "description": "Imprima uma oferta impossível. A equipe vai reconhecer o endereço.", "duration": 4, "cost": 4, "base": 0.38, "line": "Classificados da firma!", "local_lines": {"agencia":"Vende-se arquivo FINAL_agora_sim. Único dono, sessenta e três versões!", "advocacia":"Procura-se testemunha que tenha visto o último clipe desta repartição.", "atendimento":"Troco três minutos de música de espera por um cliente que lembra a senha."}, "reply":"Aceita vale-refeição e um pacote de grampos?", "risk":"Baixo"},
+        {"name": "Manual da máquina", "description": "Espalhe uma instrução falsa. Quem depende da impressora pode perder a paciência.", "duration": 7, "cost": 18, "base": 0.21, "line":"Nova regra de impressão! Antes de apertar o botão verde, elogie a bandeja dois.", "reply":"Linda bandeja. Agora pode devolver meu papel?", "risk":"Alto"}
+      ]
+    },
+    {
+      "id":"radio", "name":"Rádio da firma", "description":"Leve um rádio portátil até alguém da equipe. A preferência musical da pessoa e as amizades em volta mudam o clima.", "target":true, "local":true, "duration":6, "cost":0, "hobbies":["musica","balada"],
+      "choices":[
+        {"name":"Dedicatória no ar", "description":"Toque uma vinheta para a pessoa escolhida. Colegas que compartilham o gosto dela podem se aproximar.", "duration":6, "cost":0, "base":0.32, "line":"Alô, {nome}! Hora de ouvir {musica}. Essa vai pra você!", "reply":"Posso escolher a próxima?", "risk":"Baixo"},
+        {"name":"Plantão cantado", "description":"Puxe o coro e faça a pessoa improvisar o refrão. Os mais reservados podem detestar a exposição.", "duration":8, "cost":0, "base":0.16, "line":"É com você, {nome}!", "local_lines":{"agencia":"Essa é a Rádio Briefing! {nome}, canta comigo. Se o logo não cabe, a gente faz o quê?", "advocacia":"Rádio Habeas Som no ar! {nome}, qual é o prazo pra recorrer desse refrão?", "atendimento":"Aperte um pra ouvir o refrão. Aperte dois pro solo de {nome}!"}, "reply":"Aumenta o volume que eu sei essa!", "risk":"Alto"}
+      ]
+    },
+    {
+      "id":"birthday", "name":"Parabéns de surpresa", "description":"Invente um aniversário de crachá para alguém. A chefia traz o bolo, mas a pessoa pode preferir uma comemoração discreta.", "target":true, "local":true, "duration":6, "cost":68, "hobbies":["culinaria"],
+      "choices":[
+        {"name":"Bolinho e cartão", "description":"Ofereça o primeiro pedaço e um bilhete de agradecimento. Uma pausa curta para quem gosta de sossego.", "duration":6,"cost":68,"base":0.39,"line":"{nome}, todo mundo assinou o cartão. O primeiro pedaço é seu.", "reply":"Até quem vive de dieta merece esse pedaço!", "risk":"Baixo"},
+        {"name":"Coro e velinhas", "description":"Acenda três velas e peça uma salva de palmas. Amigos entram na festa, mas nem todos gostam de uma plateia.", "duration":9, "cost":148,"base":0.28,"line":"Parabéns pro crachá de {nome}! Faz um pedido antes que o ar-condicionado apague as velas.", "reply":"Pedi uma sexta-feira sem reunião!", "risk":"Médio"}
       ]
     }
   ]

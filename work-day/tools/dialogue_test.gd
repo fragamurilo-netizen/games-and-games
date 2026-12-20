@@ -76,7 +76,13 @@ func _situation(cid: String) -> void:
 	_say("Eu tô mal", "dialogo_listen")
 	_say("Sim", "dialogo_listen_more")
 	_say("As coisas em casa não estão fáceis", "dialogo_listen_end")
-	_check(not JSON.stringify(chat.history()).contains("coisas em casa"), "não gravar texto cru")
+	_check(chat.history().back().get("player", "").contains("coisas em casa"), "texto visível durante a conversa")
+	sim.social._persist = true
+	sim.social._company = "test_dialogue_" + cid
+	sim.save_social()
+	var saved := FileAccess.get_file_as_string(OfficeSocial.SAVE_ROOT + sim.social._company + ".json")
+	_check(saved.contains("dialogo_listen_end") and not saved.contains("coisas em casa"), "não gravar texto cru")
+	sim.social._persist = false
 	_say("Quem é você?", "dialogo_intro")
 	_say("Claro", "dialogo_why_work")
 	_say("Qual sua comida favorita?", "dialogo_life_question")
@@ -174,6 +180,9 @@ func _broken(cid: String) -> void:
 	sim.ai.tick(0.25)
 	sim.ai.tick(0.25)
 	_check(e.v("simpatia") < before and NpcMind.count(e, "acordo_missed", sim.day) == 1, "falha uma vez sem conversa")
+	_check(chat.respond("Oi").intent == "indisponivel", "a janela fechada não executa falas")
+	chat = OfficeGameChat.new()
+	chat.setup(desk.pc, e.id)
 	_say("Como você está?", "dialogo_missed")
 	_say("Desculpa, exagerei", "dialogo_missed_apology")
 	_say("Vamos revisar agora", "dialogo_late")

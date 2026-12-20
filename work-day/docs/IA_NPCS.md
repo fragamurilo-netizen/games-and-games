@@ -210,3 +210,42 @@ Para a estrutura (vagas, contratação, salas, interação):
 
 Para personagens e animação: `e.mente["chefe_perto"]`, `e.mente["vigiado"]` (minutos) e
 `e.mente["fingindo_ate"]` servem para olhar para o chefe, postura tensa e digitação nervosa.
+
+## Metas e vida fora do expediente
+
+Abra **Perfil → Planos pessoais** para acompanhar uma meta em etapas. Na conversa,
+experimente “Qual é sua meta?” e “Qual o próximo passo?”. Se a pessoa pedir tempo,
+“Pode sim” antecipa e aumenta a prioridade da atividade daquele dia. O progresso
+só conta depois de trabalhar no local ou concluir uma conversa aceita. A meta
+seguinte pode depender de um hobby. Nesse caso, a pausa no escritório ajuda a
+descansar, e o avanço depende de reservar a noite.
+
+Cada pessoa pondera cansaço, saudade, compromissos, tempo de deslocamento, afinidade
+e interesses. Pode mandar uma mensagem para casa na pausa ou procurar uma amizade
+de fora do trabalho. Dois colegas só combinam de sair se ambos quiserem e nenhum
+tiver imposto um limite. No dia seguinte, podem retomar a experiência entre si.
+O descanso, as horas extras e a companhia da noite anterior afetam a chegada.
+
+“Como foi sua noite?”, “Como vai a família?” e “Com quem você anda?” dependem
+de confiança. A ficha revela os detalhes que a pessoa compartilhou. Pergunte
+“O que aconteceu aqui?” a quem presenciou um incidente. Vítima e testemunhas
+têm lembranças próprias, preservadas de comentários de corredor e dos PCs.
+
+## Convite para jantar
+
+Uma pessoa com quem você tem boa relação pode convidar você para jantar em casa.
+O primeiro convite pode chegar na primeira manhã. Confira o aviso do escritório,
+a ficha de quem convidou ou o relatório no fim do turno. Na conversa, use
+“E o jantar?”, “Aceito o jantar”, “Hoje não vou ao jantar” ou “Cancela o jantar”.
+A recusa é livre. Horas extras, afastamento, medo e incidentes podem cancelar
+o convite. O jantar é uma visita entre colegas.
+
+No relatório, confirme a visita ou siga para casa. À mesa, comente o prato,
+pergunte sobre a vida da pessoa ou fale de trabalho. Alguns anfitriões preferem
+deixar as metas para o expediente. A pergunta “E o jantar de ontem?” retoma a
+escolha. A reação e a memória da visita são aplicadas uma vez.
+
+Os dados ficam em `data/ia/vida_autonoma.json`, `data/ia/acontecimentos.json` e
+`data/ia/jantares.json`. A memória social guarda o progresso, as últimas quatro
+noites e a visita mais recente por pessoa e por empresa. Os testes headless
+`--tool=personal_life_test` e `--tool=dinner_test` percorrem as três empresas.

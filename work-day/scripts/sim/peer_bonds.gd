@@ -3,6 +3,7 @@ extends RefCounted
 ## conversa, sem efeitos na relação antes da resposta e do encerramento.
 const ROMANCE := ["peer_flirt", "peer_date", "peer_couple"]
 var data: Dictionary = DB._read("ia/colegas.json", {})
+var home := preload("res://scripts/sim/peer_household.gd").new()
 var _office: WeakRef
 var sim: OfficeSim:
 	get:
@@ -13,10 +14,25 @@ var _last_conflict_day := 0
 
 func setup(s: OfficeSim) -> void:
 	_office = weakref(s)
+	home.setup(s)
+	data.merge(home.data.actions)
+	s.social.feelings.rules.peers.merge(home.data.feelings)
+
+
+func seed_couples() -> void:
+	home.seed_couples()
+
+
+func partner(e: Employee) -> Employee:
+	return home.partner(e)
+
+
+func household(e: Employee) -> Dictionary:
+	return home.household(e)
 
 
 static func _eligible(e: Employee, o: Employee) -> bool:
-	if e.idade < 22 or e.gone() or e.caso or e.mente.get("boss_bond", {}).get("stage") in ["interest", "planned", "dated"]:
+	if e.idade < 22 or e.gone() or e.caso or e.mente.get("boss_bond", {}).get("stage") in ["interest", "planned", "dated", "together"]:
 		return false
 	if e.vida.get("estado_civil", "") in ["casado", "namorando", "noivo", "uniao"]:
 		return false
@@ -38,13 +54,29 @@ func _choice(e: Employee, o: Employee) -> String:
 	if e.mente.get("peer_conflict", {}).get("other") == o.id:
 		return "peer_repair" if e.mente.peer_conflict.mediation or e.t("empatia") > 0.38 else ""
 	if e.mente.get("peer_partner") == o.id:
-		if not _interested(e, o) or float(tie.amizade) < 0.0:
+		# Estresse passageiro pode suspender o interesse sem desfazer um namoro.
+		if float(tie.amizade) < 0.0 or float(tie.atracao) <= 0.0 or (e.v("estresse") < 0.78 and not _interested(e, o)):
 			return "peer_breakup"
-		return "peer_couple" if tie.get("stage") == "date" else ""
+		if tie.get("stage") == "date":
+			if not _interested(e, o) or not _interested(o, e):
+				return ""
+			return "peer_date" if home.postponed(e, o) else "peer_couple"
+		if partner(e) != o:
+			return ""
+		if o.v("estresse") >= 0.58 or o.v("energia") < 0.37:
+			return "peer_care"
+		if not home.accept(e, o, "peer_evening"):
+			return ""
+		var cycle := (sim.social.runtime_day(sim.day) + mini(hash(e.id), hash(o.id))) % 4
+		if cycle == 0 and sim.day > 1:
+			return ""
+		return "peer_family" if cycle in [0, 2] else "peer_evening"
 	if tie.get("stage") == "flirt" and _interested(e, o):
 		return "peer_date"
 	if o.v("estresse") > 0.72 and float(tie.amizade) > 20 and e.t("empatia") > 0.45:
 		return "peer_support"
+	if home.share(e, o):
+		return "peer_news"
 	if _interested(e, o) and e.t("romantismo") > 0.25:
 		return "peer_flirt"
 	if _last_conflict_day < sim.day and float(tie.amizade) < -32.0 and not tie.has("conflict_day") and not e.mente.has("peer_conflict") and not o.mente.has("peer_conflict"):
@@ -60,15 +92,21 @@ func plan(e: Employee) -> void:
 	if e.v("bexiga") > 0.7 or e.v("fome") > 0.8 or e.v("energia") < 0.15 or e.mente.has("tarefa"):
 		return
 	var slot := absi(hash("social|%d|%s" % [sim.day, e.id])) % 270
-	if sim.hour * 60.0 < 575 + slot or sim.hour * 60.0 > 730 + slot:
+	var paired := e.mente.has("peer_partner")
+	if paired:
+		slot %= 90
+	if sim.hour * 60.0 < 575 + slot or sim.hour * 60.0 > (935 if paired else 730 + slot):
 		return
 	var weights := {"peer_harassment":9, "peer_breakup":8, "peer_repair":7, "peer_couple":6,
+		"peer_family":6, "peer_evening":6, "peer_care":7, "peer_news":3,
 		"peer_date":6, "peer_support":5, "peer_flirt":4, "peer_conflict":2, "peer_friend":1}
 	var best := 0.0
 	for o: Employee in sim.staff:
 		if o.idade < 22 or o.mente.get("bond_day") == sim.day or not sim.social.available(e, o, sim.abs_min):
 			continue
 		var kind := _choice(e, o)
+		if paired and sim.hour < 12.0 and o.id != e.mente.peer_partner and kind in ["peer_friend", "peer_news"]:
+			continue
 		if kind == "":
 			continue
 		var score := float(weights[kind]) - 0.018 * e.pos.distance_to(o.pos)
@@ -80,12 +118,16 @@ func plan(e: Employee) -> void:
 
 
 func line(kind: String, turn: String, who: Employee, other: Employee) -> String:
+	if home.data.actions.has(kind):
+		return home.line(kind, turn, who, other)
 	var lines: Array = data[kind][turn]
 	var i := absi(hash("%d|%s|%s|%s" % [sim.day, who.id, other.id, kind])) % lines.size()
 	return who.g(str(lines[i]).replace("{nome}", other.apelido))
 
 
 func response(e: Employee, o: Employee, kind: String) -> String:
+	if home.data.actions.has(kind):
+		return kind if home.accept(e, o, kind) else "declined"
 	if kind in ROMANCE:
 		return kind if _interested(e, o) and _interested(o, e) else "not_interested"
 	if kind in ["peer_breakup", "peer_harassment"]:
@@ -141,6 +183,10 @@ func commit(e: Employee, o: Employee, kind: String, outcome: String) -> void:
 			"peer_harassment":
 				tie.blocked = true
 				person.add_rel(other.id, "amizade", -30)
+	if outcome in ["peer_breakup", "not_interested", "withdrawn"]:
+		home.clear(e, o)
+	elif home.data.actions.has(outcome) or outcome == "peer_date":
+		home.commit(e, o, outcome)
 	if outcome == "peer_harassment":
 		o.add("estresse", 16)
 		o.mente.peer_incident = {"other": e.id, "day": sim.day}

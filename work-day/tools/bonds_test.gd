@@ -93,6 +93,9 @@ func _manager(cid: String) -> void:
 	_check(sim.boss_act(e.id, "sair_junto") == "", "convidar após interesse")
 	_wait()
 	_check(sim.bonds.state(e).stage == "planned" and e.encontros == 0, "encontro futuro")
+	sim.day_over = true
+	_check(sim.bonds.dates.complete(0) != "", "encontro no bistrô")
+	sim.day_over = false
 	sim.day += 1
 	sim.bonds.new_day(e)
 	_check(sim.bonds.state(e).stage == "dated" and e.encontros == 1, "dia seguinte")

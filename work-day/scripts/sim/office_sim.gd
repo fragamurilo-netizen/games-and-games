@@ -51,7 +51,11 @@ var _arrived_today: Dictionary = {}
 var _departed_today: Dictionary = {}
 var hr := HrSystem.new()
 var social := OfficeSocial.new()
+var visit := preload("res://scripts/sim/office_visit.gd").new()
+var response := preload("res://scripts/sim/incident_response.gd").new()
 var improv := preload("res://scripts/sim/improv.gd").new()
+var confrontation := preload("res://scripts/sim/confrontation.gd").new()
+var breaks := preload("res://scripts/sim/office_breaks.gd").new()
 var bonds := preload("res://scripts/sim/workplace_bonds.gd").new()
 var perception := OfficePerception.new()
 var ai := NpcAI.new()          # cérebro e fala dos NPCs (scripts/ai)
@@ -98,12 +102,17 @@ func setup(company_id: String, boss_sex := "m", seed := 0, persist_social := fal
 		"coffee": {}, "coffee_consumed": 0, "coffee_sip_until": -1.0}
 	for k in 2:
 		projects.append(_new_project(true))
+	response.setup(self)
+	visit.setup(self)
 	improv.setup(self)
+	confrontation.setup(self)
+	breaks.setup(self)
 	bonds.setup(self)
 	social.peers.setup(self)
 	social.feelings.setup(self)
 	for i in staff.size():
 		social.feelings.introduce(staff[i], staff.slice(0, i))
+	social.peers.seed_couples()
 	hr.setup(self)
 	ai.setup(self)
 	_start_day(true)
@@ -217,6 +226,9 @@ func tick(dm: float) -> void:
 	abs_min += dm
 	hour += dm / 60.0
 	_boss_update(dm)
+	response.tick()
+	if day_over:
+		return
 	if _coffee_active():
 		var courier: Employee = by_id.get(coffee_order["employee"])
 		if courier == null or courier.status != "presente" or abs_min >= float(coffee_order["expires"]):
@@ -224,7 +236,7 @@ func tick(dm: float) -> void:
 	for e in staff:
 		_update(e, dm)
 	ai.tick(dm)
-	if abs_min >= _next_check and improv.active.is_empty() and not improv.released:
+	if abs_min >= _next_check and boss.task.get("acao") != "break_time" and visit.guest.is_empty() and not response.serving() and improv.active.is_empty() and confrontation.active.is_empty() and not improv.released:
 		_next_check = abs_min + 20.0
 		_check_events()
 	var fim := float(_cfg_t.get("fim", 18.0))
@@ -248,7 +260,9 @@ func clock_text() -> String:
 
 func _start_day(first := false) -> void:
 	day_over = false
+	breaks.new_day()
 	improv.new_day()
+	confrontation.new_day()
 	_arrived_today.clear()
 	_departed_today.clear()
 	social.active.clear()
@@ -256,12 +270,17 @@ func _start_day(first := false) -> void:
 	hour = float(_cfg_t.get("abre", 7.5))
 	_next_check = abs_min + 30.0
 	report = {"dia": day, "receita": 0.0, "salarios": 0.0, "custos": 0.0, "entregues": [], "atrasados": [], "saidas": [], "queixas": 0, "fatos": []}
+	response.new_day()
 	var ini := float(_cfg_t.get("inicio", 9.0))
 	var fim := float(_cfg_t.get("fim", 18.0))
 	for e in staff:
 		if e.gone():
 			e.moving = false
 			continue
+		if int(e.mente.get("return_day", 0)) > day:
+			e.status = "hospital"
+			continue
+		e.mente.erase("return_day")
 		e.status = "casa"
 		e.mente.erase("improv_today")
 		e.mente.erase("listener")
@@ -307,6 +326,8 @@ func _start_day(first := false) -> void:
 # ------------------------------------------------------------------ funcionários
 
 func _update(e: Employee, dm: float) -> void:
+	if e.status == "hospital" or e.mente.has("casualty"):
+		return
 	if e.fala_ate > 0.0 and abs_min > e.fala_ate:
 		e.fala = ""
 		e.fala_ate = -1.0
@@ -335,6 +356,9 @@ func _update(e: Employee, dm: float) -> void:
 				_decide(e)
 			return
 	_needs(e, dm)
+	if visit.guest == e.id and e.moving:
+		_walk(e, dm)
+		return
 	if e.ocupado_chefe:
 		return
 	if e.mente.has("waiting_for"):
@@ -665,6 +689,9 @@ func _walk(e: Employee, dm: float) -> void:
 
 
 func _arrived(e: Employee) -> void:
+	if visit.guest == e.id and e.status == "presente":
+		visit.arrived(e)
+		return
 	if e.status == "saindo":
 		# A rota pela soleira completou. "casa" agora significa fim da jornada, não atraso.
 		_departed_today[e.id] = true
@@ -843,7 +870,7 @@ func encounter(id: String) -> Dictionary:
 
 
 func boss_walk_to(p: Vector3) -> void:
-	if not improv.active.is_empty():
+	if not visit.guest.is_empty() or response.serving() or not improv.active.is_empty() or boss.task.get("acao") in ["confrontation", "break_time"]:
 		return
 	if boss.talking:
 		_boss_release()
@@ -856,7 +883,7 @@ func boss_walk_to(p: Vector3) -> void:
 
 
 func boss_go_desk() -> void:
-	if not improv.active.is_empty():
+	if not visit.guest.is_empty() or response.serving() or not improv.active.is_empty() or boss.task.get("acao") in ["confrontation", "break_time"]:
 		return
 	if boss.talking:
 		_boss_release()
@@ -974,8 +1001,18 @@ func _boss_update(dm: float) -> void:
 		boss["fala"] = ""
 		boss["fala_ate"] = -1.0
 	var task: Dictionary = boss["task"]
+	if task.get("acao") == "break_time":
+		breaks.tick(task)
+		return
+	if not visit.guest.is_empty() and visit.tick():
+		return
 	if not improv.active.is_empty():
 		improv.tick()
+		return
+	if not confrontation.active.is_empty():
+		confrontation.tick()
+		return
+	if task.get("acao") == "confrontation" and confrontation.approach(task):
 		return
 	if task.has("service_until"):
 		if abs_min >= float(task["service_until"]):
@@ -1004,7 +1041,9 @@ func _boss_update(dm: float) -> void:
 		_feed("O caminho ficou bloqueado. Tente a conversa outra hora.")
 		return
 	if boss["moving"]:
-		var step := WALK * 1.15 * dm
+		var step := WALK * 1.15 * dm * breaks.pace()
+		if abs_min < float(boss.get("wound_until", -1.0)):
+			step *= float(confrontation.data.wound_speed)
 		var path: PackedVector3Array = boss["path"]
 		var i: int = boss["path_i"]
 		var pos: Vector3 = boss["pos"]
@@ -1044,7 +1083,8 @@ func _boss_update(dm: float) -> void:
 				boss["pose"] = "sentado_mesa"
 				boss["seat"] = chair["seat"]
 				boss["sentado"] = true
-				boss["task"] = {}
+				if visit.guest.is_empty():
+					boss["task"] = {}
 			elif task.has("acao"):
 				_boss_perform()
 			elif task.has("service"):
@@ -1079,13 +1119,13 @@ func _boss_release() -> void:
 			return
 		if next == "visitar_rh":
 			_release(e)
-			var visit: Dictionary = DB.activities.get("visitar_rh", {})
+			var appointment: Dictionary = DB.activities.get("visitar_rh", {})
 			var spot := _free_slot(e, "rh")
-			if visit.is_empty() or spot.is_empty() or not _service_reachable(e.pos, spot["approach"]):
+			if appointment.is_empty() or spot.is_empty() or not _service_reachable(e.pos, spot["approach"]):
 				_feed("RH indisponível para %s agora. Tente mais tarde." % e.apelido, "info", e.id)
 				_decide(e)
 				return
-			_start(e, visit)
+			_start(e, appointment)
 			return
 		if next == "entregar_cafe":
 			if _coffee_active() and coffee_order["employee"] == e.id:
@@ -1131,6 +1171,8 @@ func _service_reachable(from: Vector3, target: Vector3) -> bool:
 
 
 func boss_go_service(room: String, fixture := "", selection := -1) -> String:
+	if response.serving():
+		return "Aguarde o fim da ocorrência."
 	if bool(boss.get("offsite", false)):
 		return "Volte ao escritório para usar esse local."
 	if day_over or not pending_event.is_empty():
@@ -1386,6 +1428,9 @@ func _boss_perform() -> void:
 	if task.get("acao") == "improv":
 		improv.begin(task)
 		return
+	if task.get("acao") == "confrontation":
+		confrontation.begin(task)
+		return
 	var a: Dictionary = DB.boss_actions.get(task.get("acao", ""), {})
 	var e: Employee = by_id.get(task.get("alvo", ""))
 	var aid := str(task.get("acao", ""))
@@ -1572,6 +1617,11 @@ func _life_line(e: Employee, key: String) -> String:
 	match key:
 		"estado_civil":
 			var ec := e.g(str((DB.details.get("estado_civil", {}) as Dictionary).get(str(v.get("estado_civil", "")), "")))
+			var partner := social.peers.partner(e)
+			if partner != null:
+				ec = "namoro com " + partner.apelido
+			elif e.caso:
+				ec = "estou namorando com você"
 			var nf := int(v.get("filhos", 0))
 			return "Eu? %s%s." % [ec[0].to_upper() + ec.substr(1) if ec != "" else "", ("" if nf == 0 else (", com um filho" if nf == 1 else ", com %d filhos" % nf))]
 		"pet":
@@ -1802,10 +1852,11 @@ func _fire(e: Employee, with_feed: bool, use_cause := true) -> void:
 
 
 func _leave_staff(e: Employee, status: String) -> void:
-	var walk_out := e.present() and not day_over
+	var walk_out := e.present() and not day_over and status != "morto"
 	e.status = status
 	hr.admissions.erase(e.id)
-	_friends_react(e, "demitido" if status == "demitido" else "saiu")
+	if status != "morto":
+		_friends_react(e, "demitido" if status == "demitido" else "saiu")
 	_release(e)
 	e.slot = {}
 	e.ocupado_chefe = false
@@ -2143,8 +2194,14 @@ func _settle(p: Dictionary, index: int) -> void:
 # ------------------------------------------------------------------ fim do dia
 
 func _end_day() -> void:
+	breaks.cancel()
+	visit.finish()
+	confrontation._finish()
+	response.finish()
 	if not improv.active.is_empty():
 		improv._finish()
+	ai.dinner.finish_day()
+	ai.life.finish_day()
 	save_social()
 	day_over = true
 	_boss_release_service()
@@ -2178,6 +2235,8 @@ func _end_day() -> void:
 	for e in staff:
 		if e.gone():
 			e.moving = false
+			continue
+		if e.status == "hospital":
 			continue
 		e.status = "casa"
 		e.add("energia", 60.0 - e.t("excessos") * 20.0)

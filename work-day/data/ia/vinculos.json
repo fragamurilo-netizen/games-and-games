@@ -70,6 +70,7 @@
     "invite_group":["friendly",["Vamos almoçar com a equipe hoje? Eu ia chamar o pessoal.", "Vou fazer uma pausa com o pessoal. Quer vir também?"],"Convidou você para uma pausa em grupo."],
     "invite_date":["warm",["Gostei da nossa conversa. Quer sair comigo hoje depois do trabalho?", "Você gostaria de sair comigo depois do expediente? Se não, tudo bem."],"Convidou você para um encontro."],
     "expired":["neutral",["Não deu pra combinar. Vou seguir com os meus planos.", "Melhor deixar pra outro dia."],"O convite venceu sem resposta."],
+    "busy_night":["neutral",["Hoje não vai dar. Prefiro combinar quando a noite estiver livre."],"O encontro ficou para outro dia."],
     "date_happened":["warm",["Eu gostei de conversar fora daqui. Foi bom te conhecer melhor.", "Gostei do nosso encontro. Vamos com calma, tudo bem?"],"Vocês saíram depois do expediente."],
     "repeat":["neutral",["A gente já conversou sobre isso. Prefiro seguir com o meu dia.", "Já te dei uma resposta. Podemos voltar ao trabalho?"],"O assunto já foi tratado hoje."]
   }

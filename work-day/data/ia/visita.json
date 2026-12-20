@@ -1,0 +1,41 @@
+{
+  "call": "Você tem um minuto? Pode passar na minha sala?",
+  "wary": "Podemos conversar aqui mesmo? Prefiro ficar perto do pessoal.",
+  "busy": "Posso ir mais tarde? Preciso resolver uma coisa primeiro.",
+  "ack": ["Estou indo. Vou levar meu caderno.", "Vou só salvar isso aqui e já vou.", "Se for sobre a caneca, tenho testemunhas.", "Claro. Quer que eu leve alguma coisa?"],
+  "greeting": ["Você me chamou. Aconteceu alguma coisa?", "Tenho uns minutos. O que manda?", "Vim. Preciso anotar ou posso guardar a caneta?"],
+  "jokes": {
+    "agencia": [
+      ["O cliente quer uma campanha viral. Deixei o briefing de molho em álcool.", "Ótimo. Agora esteriliza o grupo do cliente.", "Essa campanha já me tirou duas noites de sono."],
+      ["Pedi um logo maior. A criação me mandou um outdoor pelo correio.", "Se couber no elevador, aprovo.", "Já refizemos esse logo quatro vezes. Vamos poupar a criação?"],
+      ["Hoje a reunião vai ser curta. Só vamos escolher a fonte da ata.", "Posso levar um travesseiro em negrito?", "Dá pra cancelar a reunião e mandar a ata?"]
+    ],
+    "advocacia": [
+      ["A cafeteira pediu habeas corpus. Diz que a gente prende o café até esfriar.", "Vou pedir uma liminar pra soltar o pão de queijo.", "A audiência é daqui a pouco. É sobre ela?"],
+      ["Quero processar o despertador por danos morais.", "Temos testemunhas. O prédio inteiro ouviu.", "Eu pegaria esse caso se já não tivesse mais oito."],
+      ["O arquivo foi intimado. Alegou que estava em outra pasta.", "Por isso ele vive pedindo vista.", "O protocolo é hoje. A gente precisa achar esse arquivo."]
+    ],
+    "atendimento": [
+      ["Liguei pro suporte pra reclamar da espera. Adivinha quem atendeu? Eu.", "E conseguiu resolver seu próprio problema?", "Eu passei a manhã inteira na fila de retorno."],
+      ["A impressora gravou a própria espera. Agora ela toca jazz quando atola.", "Se ela imprimir a partitura, a gente monta uma banda.", "Hoje eu só preciso imprimir a escala."],
+      ["De zero a dez, quanto você recomendaria esta reunião?", "Dez, se eu puder desligar agora.", "Sinceramente? Eu precisava de uma pausa."]
+    ]
+  },
+  "joke_score": "humor * 0.38 + sociable * 0.25 + trust * 0.31 - stress * 0.45 - fear * 0.20",
+  "topics": {
+    "idea": ["Ouvir uma ideia", "Se você pudesse mudar uma coisa aqui, por onde começaria?"],
+    "approve": ["Dar autonomia", "Fechado. Pode tocar do seu jeito. Se alguém reclamar, fala comigo."],
+    "joke": ["Contar uma piada", ""],
+    "thanks": ["Reconhecer o trabalho", "Eu vi o que você fez pela equipe. Queria agradecer pessoalmente."],
+    "pressure": ["Cobrar resultado", "Eu preciso ver resultado hoje. O que está segurando a entrega?"],
+    "early": ["Dispensar por hoje", "Pode ir mais cedo hoje. Eu cubro o resto do turno."],
+    "flertar": ["Flertar", ""],
+    "sair_junto": ["Chamar para um encontro", ""],
+    "respect_boundary": ["Reconhecer o limite", ""]
+  },
+  "replies": {
+    "approve": ["Vou avisar o pessoal agora. Valeu por confiar em mim.", "Então eu começo hoje. Quero te mostrar quando ficar pronto."],
+    "pressure": ["Se eu parar de vir aqui explicar o atraso, ganho uns dez minutos.", "Os pedidos mudam toda hora. Qual deles eu faço primeiro?", "Eu preciso de ajuda. Cobrança eu já tenho de sobra."],
+    "early": ["Aí sim! Hoje eu pego o ônibus antes de lotar.", "Vou aproveitar pra resolver uma coisa em casa. Obrigado(a).", "Oba. Minha geladeira vai finalmente conhecer um legume."]
+  }
+}

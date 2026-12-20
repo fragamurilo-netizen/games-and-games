@@ -11,9 +11,12 @@ const DIALOGUE := "res://data/social_dialogue.json"
 
 const Awareness := preload("res://scripts/ai/office_awareness.gd")
 var world: Awareness
+const PersonalLife := preload("res://scripts/ai/personal_life.gd")
+var life: PersonalLife
 var feelings := preload("res://scripts/sim/feelings.gd").new()
 var peers := preload("res://scripts/sim/peer_bonds.gd").new()
 var records: Dictionary = {}
+var _session_lines := {}
 var player_chats: Dictionary = {} # pessoa -> memória pública sobre uma interação sua
 var active: Dictionary = {}  # iniciador -> sessão transitória
 var completed := 0
@@ -66,7 +69,8 @@ func weighted_partner(e: Employee, o: Employee, _now: float) -> float:
 	var feeling := feelings.read(e, o)
 	if feeling.blocked or feeling.sympathy <= feelings.rules.hate:
 		return -2.0
-	return float(feeling.sympathy) + float(feeling.interest) * e.t("romantismo") + trust * 0.0015 + respect * 0.002
+	var personal := life.peer_weight(e, o) if life != null else 0.0
+	return personal + float(feeling.sympathy) + float(feeling.interest) * e.t("romantismo") + trust * 0.0015 + respect * 0.002
 
 
 func begin(e: Employee, o: Employee, day: int, now: float, company_project: String, stress: float) -> String:
@@ -130,6 +134,12 @@ func begin(e: Employee, o: Employee, day: int, now: float, company_project: Stri
 			active[e.id].topic = ""
 			active[e.id].recall = false
 			return report.opener
+	if life != null and receptive and kind in ["break", "common_interest"]:
+		var personal := life.peer_exchange(e, o)
+		if not personal.is_empty():
+			active[e.id].personal = personal
+			active[e.id].topic = ""
+			return personal.open
 	return _line(kind, "open", o.apelido, topic)
 
 
@@ -144,8 +154,12 @@ func advance(e: Employee, o: Employee, day: int, now: float) -> Dictionary:
 		current["turn"] = 1
 		current["next_at"] = now + 2.1
 		var answer := world.answer(o, current) if current.kind == "world" else _line(k, "answer", e.apelido, current["topic"])
+		if current.has("personal"):
+			answer = current.personal.answer
 		return {"speaker": o.id, "line": answer, "closed": false}
 	var line := world.conclude(e, o, current) if current.kind == "world" else _line(k, "close", o.apelido, current["topic"])
+	if current.has("personal"):
+		line = current.personal.close
 	var response := {"speaker": e.id, "line": line, "closed": true}
 	_commit(e, o, current, day, now)
 	active.erase(e.id)
@@ -164,13 +178,17 @@ func _peer_turn(e: Employee, o: Employee, turn: Dictionary, day: int, now: float
 	var outcome: String = turn.reply
 	if kind in peers.ROMANCE and outcome == kind and peers.response(e, o, kind) != kind:
 		outcome = "withdrawn"
+	elif peers.home.data.actions.has(kind) and outcome == kind and peers.response(e, o, kind) != kind:
+		outcome = "declined"
 	peers.commit(e, o, kind, outcome)
+	if life != null and (outcome in ["peer_support", "peer_friend", "peer_repair"] or peers.home.data.actions.has(outcome)):
+		life.connected(e, o)
 	feelings.after_pair(e, o, outcome, runtime_day(day))
 	for who: Employee in [e, o]:
 		var other := o if who == e else e
 		var rows: Array = records.get(who.id, [])
 		var note := {"day":runtime_day(day), "other":other.id, "kind":kind, "topic":"", "outcome":outcome}
-		if outcome == "peer_support" and who == o:
+		if outcome in ["peer_support", "peer_care"] and who == o:
 			note.kind = "support"
 			note.received = true
 		rows.append(note)
@@ -186,19 +204,30 @@ func interrupted(eid: String) -> void:
 	active.erase(eid)
 
 
-func remember_player_chat(who: String, day: int, intent: String, reply: String, project: String) -> void:
+func remember_player_chat(who: String, day: int, intent: String, reply: String, project: String, player := "", clock := "", effect := "") -> void:
 	# Não escreve texto bruto digitado, só a intenção entendida e a resposta ficcional.
 	if who == "" or intent == "":
 		return
 	var rows: Array = player_chats.get(who, [])
-	rows.append({"day": runtime_day(day), "intent": intent, "reply": reply.substr(0, 420), "project": project})
+	var lines: Array = _session_lines.get(who, [])
+	while lines.size() < rows.size():
+		lines.append("")
+	lines.append(player.left(220))
+	rows.append({"day": runtime_day(day), "intent": intent, "reply": reply.left(420), "project": project, "clock": clock, "effect": effect.left(130)})
 	while rows.size() > HISTORY_LIMIT:
 		rows.pop_front()
+		lines.pop_front()
+	_session_lines[who] = lines
 	player_chats[who] = rows
 
 
 func player_chat_records(who: String) -> Array:
-	return (player_chats.get(who, []) as Array).duplicate(true)
+	var rows: Array = player_chats.get(who, []).duplicate(true)
+	var typed: Array = _session_lines.get(who, [])
+	for i in mini(rows.size(), typed.size()):
+		if not typed[i].is_empty():
+			rows[i].player = typed[i]
+	return rows
 
 
 func runtime_day(local_day: int) -> int:
@@ -211,6 +240,8 @@ func _commit(e: Employee, o: Employee, s: Dictionary, day: int, now: float) -> v
 	var state := "ouvido" if accepts else "limite_respeitado"
 	var recipient: Employee = null
 	if accepts:
+		if life != null and kind != "world":
+			life.connected(e, o)
 		e.add_rel(o.id, "amizade", 2.0 if kind == "common_interest" else 1.1)
 		o.add_rel(e.id, "amizade", 1.3)
 		_change(e, o, "confianca", 1.2 if s["recall"] else 0.5)
@@ -307,7 +338,8 @@ func load_company(staff: Array[Employee]) -> void:
 			for row: Variant in chat[id]:
 				if row is Dictionary and row.get("intent") is String and row.get("reply") is String and row.get("project","") is String:
 					rows.append({"day": int(row.get("day",0)), "intent": str(row["intent"]).substr(0, 40),
-						"reply": str(row["reply"]).substr(0,420), "project": str(row.get("project","")).substr(0, 120)})
+						"reply": str(row["reply"]).substr(0,420), "project": str(row.get("project","")).substr(0, 120),
+						"clock": str(row.get("clock","")).left(5), "effect": str(row.get("effect","")).left(130)})
 			player_chats[id] = rows.slice(maxi(0, rows.size() - HISTORY_LIMIT))
 	for id: String in (d.get("memories", {}) as Dictionary):
 		if not identities.has(id):
@@ -333,6 +365,8 @@ func load_company(staff: Array[Employee]) -> void:
 			if identities.has(id) and people[id] is Dictionary:
 				feelings.restore_person(identities[id], people[id], identities)
 				Awareness.restore(identities[id], people[id].get("world_seen"), _offset)
+				if people[id].get("personal") is Dictionary:
+					identities[id].mente.personal_saved = people[id].personal
 		for e: Employee in staff:
 			if e.mente.has("peer_partner"):
 				var partner: Employee = identities.get(e.mente.peer_partner)
@@ -351,12 +385,19 @@ func save_company(staff: Array[Employee], day: int) -> bool:
 		var saved := feelings.save_person(e, day)
 		if e.mente.has("world_seen"):
 			saved.world_seen = e.mente.world_seen
+		if e.mente.has("personal"):
+			saved.personal = e.mente.personal
+		elif e.mente.has("personal_saved"):
+			saved.personal = e.mente.personal_saved
 		if not saved.is_empty():
 			people[e.id] = saved
 		# O limite das últimas 12 conversas não apaga a história de outros pares.
 		var known := {}
 		for memo: Dictionary in records.get(e.id, []):
 			known[memo.other] = true
+		for evening: Dictionary in e.mente.get("personal", {}).get("diary", []):
+			if evening.mode == "meet":
+				known[evening.peer] = true
 		for id: String in e.relacoes:
 			var tie: Dictionary = e.relacoes[id]
 			if not known.has(id) and not tie.has("impressions") and not tie.has("boundary") and not tie.has("stage"):

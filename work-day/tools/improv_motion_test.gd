@@ -1,6 +1,6 @@
 extends Node
 ## --headless -- --tool=improv_motion_test
-## Executa as vinte variantes pelo mesmo caminho das ações da diretoria.
+## Executa todas as variantes pelo mesmo caminho das ações da diretoria.
 const B = preload("res://scripts/actors/body/bones.gd")
 const Motion = preload("res://scripts/actors/improv_motion.gd")
 var checks := 0
@@ -83,6 +83,7 @@ func _run(id: String, option: int) -> void:
 	var flight := 0
 	var arrivals := {}
 	var colors := false
+	var detail := false
 	var duration: int = show.active.duration
 	for i in duration * 15:
 		sim.tick(1.0 / 15.0)
@@ -101,6 +102,12 @@ func _run(id: String, option: int) -> void:
 		step = maxf(step, foot.distance_to(sk.get_bone_global_pose(B.PE_E).origin))
 		if shows_item:
 			valid = valid and is_instance_valid(props.held) and props.held.mesh.get_surface_count() > 0 and props.held.global_transform.is_finite()
+		if id == "radio":
+			detail = detail or (props.speaker.stream.get_length() > 2 and props.extra.global_transform.is_finite())
+		if id == "birthday":
+			detail = detail or (act.time > act.duration*0.65 and not props.extra.visible)
+		if id == "printer":
+			detail = detail or (act.time <= 1.17 and absf(props.held.global_position.y - 0.856) < 0.02)
 		if id == "party":
 			colors = colors or props.confetti.visible
 		if id == "sport":
@@ -123,6 +130,8 @@ func _run(id: String, option: int) -> void:
 	_check(seen and valid, label + "ossos e objetos")
 	_check(mobile > 0.1, label + "braço da chefia")
 	_check(seated, label + "preserva assento")
+	if id in ["printer", "birthday", "radio"]:
+		_check(detail, label + "objeto em ação")
 	if id == "dance":
 		_check(step > 0.06, label + "pés participam da dança")
 	if id == "party":

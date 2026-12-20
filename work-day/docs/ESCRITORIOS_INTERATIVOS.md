@@ -22,6 +22,10 @@ Escolha **O chefe** ou **A chefe** no menu e abra **Personalizar personagem**. O
 | Tecla com o número da alternativa | Resolver a decisão enquanto o relógio está parado |
 | V, C e O | Alternar a vista, usar cinema e observar |
 | Botão direito, [ e ] | Girar a câmera gerencial |
+| P | Ir ao próprio computador e abrir o quadro de projetos |
+| X ou Locais → Fazer uma pausa | Escolher o consumo e como agir perto da equipe |
+| L | Chamar o elevador e explorar o bairro |
+| H | Abrir a história da empresa |
 | I ou o megafone | Escolher um improviso. Durante a ação, reenquadrar a equipe |
 | F na vista gerencial | Acompanhar a pessoa selecionada ou a chefia |
 | Home | Ver o andar inteiro |
@@ -44,7 +48,7 @@ Os monitores e a cadeira pertencem à estação. Quando alguém sai, perde os ob
 
 ## Improvisar no escritório
 
-Pressione **I** ou clique no megafone. O tempo para enquanto você escolhe. Há dez ideias, da festa surpresa à liberação antecipada do expediente. Cada ideia oferece duas formas de agir. Em **Anúncio absurdo**, você pode escrever até 88 caracteres para o balão de fala. O histórico registra o texto. As lembranças dos colegas guardam o tema.
+Pressione **I** ou clique no megafone. O tempo para enquanto você escolhe. Há 13 ideias, entre elas a rádio da firma, a central de cópias, o aniversário de crachá e a liberação antecipada do expediente. Cada ideia oferece duas formas de agir. Em **Anúncio absurdo**, você pode escrever até 88 caracteres para o balão de fala. O histórico registra o texto. As lembranças dos colegas guardam o tema.
 
 Confira o custo e o grupo previsto. **Começar** retoma em 1×. A chefia caminha até o local e, ao chegar, verifica de novo quem pode participar. Esc cancela a caminhada sem custo. Durante a ação, o megafone marca o tempo restante e a câmera pode ser reposicionada com I. Quem está sob pressão pode se irritar. Um prêmio que constrange alguém pode gerar queixa. Depois, pergunte “O que rolou hoje?” e “Como você soube?” para comparar os relatos.
 
@@ -53,6 +57,24 @@ Confira o custo e o grupo previsto. **Começar** retoma em 1×. A chefia caminha
 O monitor no cartão da empresa abre a estação da chefia. Se estiver longe, use **Ir até a mesa**. Nos computadores da equipe, peça autorização à pessoa responsável. A permissão vale para o dia. O sistema simula arquivos, mensagens e intranet dentro do jogo.
 
 Em **Projetos**, distribua uma tarefa a alguém da equipe. A pessoa precisa estar trabalhando no próprio posto para avançar. Feche o computador e deixe o relógio correr. Confira as entregas em **Arquivos**, leia a versão entregue, peça ajustes ou aprove o trabalho. Anexos preservam a cópia enviada mesmo quando o original é editado depois.
+
+Em **P**, escolha um cliente e arraste uma entrega no quadro ou use os botões de ação. Os marcadores sobre a equipe mostram fila, produção, revisão e ajustes. Clique em um marcador para abrir o trabalho correspondente. Com a autorização do dono da mesa e a chefia por perto, o monitor mostra o aplicativo, o cursor e a versão do documento em produção. Só o monitor autorizado mais próximo ganha a visualização detalhada. As outras telas mostram atividade sem expor o texto.
+
+## Pausas, escolhas e consequências
+
+Em **X**, escolha café, lanche, água, cerveja ou cigarro. Você pode ficar em silêncio, fazer piada, celebrar, escutar, cobrar um prazo ou espalhar um boato. A comanda mostra o custo pessoal e a previsão para suas necessidades. Quem vê ou ouve reage conforme a sala, o horário e a própria personalidade. Depois da pausa, abra a [conversa](QA_CHAT.md) e pergunte “O que achou da pausa?”.
+
+O primeiro gole ou a primeira mordida confirma a ação. **Esc** antes disso cancela sem custo. Beber reduz o ritmo por um tempo e acrescenta uma única corrida de táxi ao orçamento de casa. Fumar na frente da equipe pode gerar queixas. A recepção expõe a empresa e um incidente perto de equipamentos pode custar dinheiro.
+
+O teste `office_breaks_test` percorre os cinco consumos, seis atitudes, quatro períodos, cinco perfis de reação e os ambientes de cada planta. As três empresas somam 12 mil avaliações de contexto. Ao agrupar pelas mudanças de necessidades, efeitos nos colegas, queixa e incômodo, há 4.800 combinações distintas. São resultados das regras aplicadas a cada testemunha. Os eventos escritos ficam em `data/eventos.json`.
+
+Em **Ações → Confronto**, leia o risco antes de confirmar. Um soco pode errar ou provocar revide. O disparo pode ser fatal. A provocação com urina tem mosaico. Ferimentos, atendimento, denúncias e depoimentos afetam o expediente. Consulte **Gestão → Ocorrências** para ver as consequências.
+
+## Vínculos e vida fora da empresa
+
+Em **Perfil → Rede da equipe**, escolha um retrato para comparar as relações ou ir conversar. Cada empresa começa com dois casais no elenco padrão. Perfis modificados e registros anteriores podem mudar essa configuração. Colegas combinam programas e às vezes precisam cancelar. O chat e os diários registram o que aconteceu.
+
+Para convidar alguém à sala, use a ficha ou o chat. A pessoa pode aceitar ou recusar. Em **Ações → Vínculos → Interesse**, converse sobre um encontro. No fim do dia, decida se vai ao bistrô. **Esc** antes da escolha cancela o encontro. No jantar por convite na casa de um colega, sair antes da escolha equivale a agradecer pelo prato. Depois de escolher, a resposta fica registrada. Ao chegar em casa, confira as despesas e os recados da família.
 
 ## O que responde ao jogador
 

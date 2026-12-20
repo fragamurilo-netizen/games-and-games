@@ -1,0 +1,54 @@
+{
+ "saldo": 420,
+ "renda": 95,
+ "despesas": 70,
+ "bonus_entrega": 35,
+ "compras": [
+  {"id":"mercado","nome":"Feira da semana","custo":86,"min":20,"casa":{"ingredientes":6,"racao":3}},
+  {"id":"pizza","nome":"Pedir pizza para a mesa","custo":48,"min":25,"casa":{"comida":3}},
+  {"id":"pet","nome":"Saco de ração","custo":32,"min":10,"casa":{"racao":6}},
+  {"id":"diarista","nome":"Contratar ajuda na limpeza","custo":125,"min":10,"casa":{"roupa_suja":-100,"louca":-100,"sujeira_quintal":-100}}
+ ],
+ "recados": [
+  {"id":"feira","pessoa":"filho","titulo":"A banca de engenharia","texto":"Amanhã vou apresentar uma ponte na faculdade. O protótipo cedeu no teste de carga. Pode conferir os cálculos comigo depois do jantar?",
+   "opcoes":[
+    {"nome":"Combinar de ajudar hoje","min":5,"promessa":"licao","meta":"Revisar o projeto da faculdade","resposta":"A planilha está na escrivaninha. Me chama quando der."},
+    {"nome":"Comprar o material e montar juntos","min":45,"custo":32,"afeto":6,"escola":6,"resposta":"Agora a carga ficou bem distribuída. Vou levar os resultados para a banca."},
+    {"nome":"Deixar que resolva sozinho","min":2,"afeto":-2,"escola":1,"resposta":"Vou refazer o modelo da treliça. Acho que dá tempo."}]},
+  {"id":"plantao","pessoa":"conjuge","titulo":"Troca de turno","texto":"Amanhã tenho que sair mais cedo. Posso deixar a louça por sua conta hoje?",
+   "opcoes":[
+    {"nome":"Assumir a louça hoje","min":2,"promessa":"lavar_louca","meta":"Lavar a louça","resposta":"Combinado. Vou separar a roupa de amanhã."},
+    {"nome":"Dividir a pia agora","min":15,"afeto":4,"casa":{"louca":-100},"resposta":"Você enxuga, eu lavo. A gente termina num instante."}]},
+  {"id":"coleira","pessoa":"cachorro","titulo":"A guia na porta","texto":"Pipoca traz a guia, solta no seu pé e fica de olho na maçaneta.",
+   "opcoes":[
+    {"nome":"Reservar um passeio antes de dormir","min":1,"promessa":"passear","meta":"Passear com Pipoca","resposta":"Pipoca se deita ao lado da guia."},
+    {"nome":"Inventar um circuito no quintal","min":20,"afeto":5,"estresse":-0.08,"resposta":"Pipoca dá duas voltas e cai na grama."}]},
+  {"id":"foto","pessoa":"filho","titulo":"A exposição do campus","texto":"A turma de fotografia vai montar uma exposição sobre famílias. Topam entrar no ensaio?",
+   "opcoes":[
+    {"nome":"Montar um álbum de papel","min":30,"custo":18,"afeto":5,"escola":2,"resposta":"Olha o tamanho da Pipoca nessa foto!"},
+    {"nome":"Tirar uma foto agora","min":8,"afeto":2,"resposta":"Todo mundo junto. Vou mandar para o pessoal da exposição."}]},
+  {"id":"vazamento","pessoa":"conjuge","titulo":"Uma goteira na cozinha","texto":"Tem um balde atrás da geladeira. A gente precisa resolver isso antes da próxima chuva.",
+   "opcoes":[
+    {"nome":"Chamar alguém para consertar","min":10,"custo":145,"afeto":4,"resposta":"O telhado ficou pronto. Vou devolver o balde."},
+    {"nome":"Reparar juntos","min":65,"estresse":0.06,"afeto":3,"resposta":"Acho que agora segura. A roupa toda ficou molhada.","casa":{"roupa_suja":4}}]},
+  {"id":"reserva","pessoa":"conjuge","titulo":"Domingo no parque","texto":"Faz um tempão que a gente não faz um programa só nosso. O que você acha de um piquenique?",
+   "opcoes":[
+    {"nome":"Preparar uma cesta com o que tem em casa","min":20,"afeto":4,"casa":{"comida":-1},"resposta":"Vou levar aquela toalha de xadrez."},
+    {"nome":"Planejar uma caminhada","min":10,"afeto":2,"resposta":"A trilha perto do lago deve estar bonita."}]}
+ ],
+ "escritorio": {
+  "legal":{"pessoa":"conjuge","titulo":"A notícia chegou em casa","texto":"Preciso entender o que aconteceu antes que o Theo pergunte. A gente vai conseguir pagar as contas?",
+   "opcoes":[
+    {"nome":"Contar o ocorrido e rever os gastos","min":35,"afeto":4,"estresse":-0.05,"resposta":"Ainda estou com medo. Obrigado por me contar."},
+    {"nome":"Pagar uma consulta de orientação","min":20,"custo":180,"afeto":2,"resposta":"Vamos separar os papéis e conversar com calma."},
+    {"nome":"Evitar o assunto","min":1,"afeto":-9,"estresse":0.12,"resposta":"Eu também moro aqui. Não quero ficar sabendo pelos outros."}]},
+  "atraso":{"pessoa":"conjuge","titulo":"O prazo passou","texto":"Você nem largou a pasta. O que vai acontecer com a entrega atrasada?",
+   "opcoes":[
+    {"nome":"Desabafar um pouco","min":15,"afeto":3,"estresse":-0.12,"resposta":"Anota a primeira coisa a resolver amanhã. Hoje chega."},
+    {"nome":"Ficar no telefone até mais tarde","min":45,"afeto":-4,"estresse":0.09,"resposta":"Vou guardar a sua parte do jantar."}]},
+  "entrega":{"pessoa":"conjuge","titulo":"Um brinde à equipe","texto":"Saiu aquela entrega? A gente devia comemorar.",
+   "opcoes":[
+    {"nome":"Trazer sobremesa","min":12,"custo":24,"afeto":4,"estresse":-0.08,"resposta":"Deixa um pedaço para o Theo."},
+    {"nome":"Combinar um jantar em família","min":3,"promessa":"jantar","meta":"Jantar em família","resposta":"Vou pegar as taças. Me chama para jantar."}]}
+ }
+}

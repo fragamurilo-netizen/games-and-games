@@ -1,6 +1,7 @@
 extends RefCounted
 ## Improvisos do chefe. O deslocamento pode ser interrompido sem custo. O caixa
 ## e os participantes só ficam comprometidos quando a apresentação começa.
+const PRINTER_USER := "_chefe_improviso"
 var data: Dictionary = DB._read("improv.json", {})
 var actions: Array[Dictionary] = []
 var active: Dictionary = {}
@@ -109,6 +110,22 @@ func preview(id: String, target := "", choice := 0) -> Dictionary:
 	return _plan(id, target, choice, false)
 
 
+## O papel só sai da máquina reservada. Durante a caminhada outra pessoa
+## ainda pode usar a impressora, por isso revalidamos antes de cobrar.
+func _printer(arriving: bool) -> Dictionary:
+	var best := {}
+	var distance := INF
+	var pos: Vector3 = sim.boss.pos
+	for slot: Dictionary in sim.layout.slots_by_tag("imprimir"):
+		if sim.reserved.has(slot.i):
+			continue
+		var d := pos.distance_to(slot.pos)
+		if d < distance and (not arriving or d < 0.24) and sim._service_reachable(pos, slot.pos):
+			best = slot
+			distance = d
+	return best
+
+
 func _plan(id: String, target: String, choice: int, arriving: bool) -> Dictionary:
 	var plan := {"reason": "Opção indisponível.", "cost": 0, "duration": 0, "people": [], "risk": ""}
 	var action: Dictionary = _index.get(id, {})
@@ -130,6 +147,21 @@ func _plan(id: String, target: String, choice: int, arriving: bool) -> Dictionar
 		plan.reason = "Aguarde a equipe chegar ou terminar o que está fazendo."
 		return plan
 	var center: Vector3 = sim.boss.pos if arriving else _site(focus)
+	if id == "printer":
+		plan.fixture = _printer(arriving)
+		if plan.fixture.is_empty():
+			plan.reason = data.results.printer_busy
+			return plan
+		# A impressora fica numa sala de apoio. A circular é da equipe
+		# mais próxima dela, não apenas de quem entrou nessa sala.
+		var d := INF
+		for e: Employee in pool:
+			if arriving and e.moving:
+				continue
+			var gap := _site(e).distance_to(plan.fixture.pos)
+			if gap < d:
+				d = gap
+				center = _site(e)
 	if arriving and action.target and center.distance_to(focus.pos) > 1.85:
 		plan.reason = "A pessoa já saiu desse lugar."
 		return plan
@@ -197,7 +229,7 @@ func start(id: String, target := "", choice := 0, message := "") -> String:
 		return plan.reason
 	var action: Dictionary = _index[id]
 	var focus: Employee = sim.by_id[plan.focus]
-	var dest := _spot(_site(focus))
+	var dest: Vector3 = plan.fixture.pos if id == "printer" else _spot(_site(focus))
 	if not dest.is_finite() or not sim._service_reachable(sim.boss.pos, dest):
 		return "Não há espaço livre para a apresentação."
 	var task := {"acao": "improv", "id": id, "choice": choice, "target": target if action.target else "",
@@ -224,7 +256,14 @@ func begin(task: Dictionary) -> void:
 	var focus: Employee = sim.by_id[plan.focus]
 	var point: Vector3 = task.get("basket", focus.pos)
 	var direction: Vector3 = point - sim.boss.pos
-	var line := str(option.line).replace("{nome}", focus.apelido)
+	var line := str(option.get("local_lines", {}).get(sim.company.id, option.line))
+	line = line.format({"nome":focus.apelido, "musica":focus.vida.get("musica", "pop")})
+	if task.id == "printer":
+		task.slot = plan.fixture
+		task.service_stage = "using"
+		sim.reserved[task.slot.i] = PRINTER_USER
+		direction = Vector3.BACK.rotated(Vector3.UP, task.slot.yaw)
+		point = sim.boss.pos + direction * 0.65
 	if task.message != "":
 		line = task.message
 	var hits: Array[bool] = []
@@ -234,6 +273,8 @@ func begin(task: Dictionary) -> void:
 	active = {"id": task.id, "name": action.name, "target": task.target, "choice": task.choice, "position": point,
 		"started": sim.abs_min, "end": sim.abs_min + plan.duration, "duration": plan.duration, "cost": plan.cost,
 		"people": plan.people, "reactions": {}, "hits": hits, "line": line, "option": option}
+	if task.id == "printer":
+		active.fixture = task.slot.i
 	sim.boss.moving = false
 	sim.boss.talking = true
 	sim.boss.pose = "em_pe_falando"
@@ -274,12 +315,23 @@ func _reaction(e: Employee, pressure: float) -> String:
 		spotlight = (e.t("sociabilidade") - 0.45) * 0.9 if active.id == "party" else 0.30
 	elif active.id == "trophy":
 		spotlight = sim.social.feelings.read(e, sim.by_id[active.target]).sympathy * 0.4 - e.t("ambicao") * 0.2
+	if active.id in ["radio", "birthday"]:
+		var person: Employee = sim.by_id[active.target]
+		if highlight:
+			# Um bilhete à mesa e um solo em público pesam de maneira diferente.
+			spotlight = (e.t("sociabilidade") - 0.48) * 1.55 if active.choice == 1 else 0.32
+		else:
+			spotlight = sim.social.feelings.read(e, person).sympathy * 0.56
+		if active.id == "radio" and e.vida.get("musica", "") == person.vida.get("musica", "-"):
+			spotlight += 0.18
+	elif active.id == "printer" and active.choice == 1:
+		spotlight = -0.37 * e.t("disciplina") - 0.16 * pressure
 	var hobby := 0.0
 	for tag: String in action.hobbies:
 		if tag in e.vida.get("gostos", []):
 			hobby = 0.38
 			break
-	if "silencioso" in e.vida.get("manias", []) and active.id in ["party", "dance", "meeting"]:
+	if "silencioso" in e.vida.get("manias", []) and (active.id in ["party", "dance", "meeting", "radio"] or (active.id == "birthday" and active.choice == 1)):
 		hobby -= 0.25
 	var result := 0.0
 	if active.id == "sport":
@@ -294,6 +346,9 @@ func _reaction(e: Employee, pressure: float) -> String:
 func tick() -> void:
 	if active.is_empty():
 		return
+	if active.id == "printer" and sim.abs_min - active.started >= 1.05:
+		# A folha já passou da bandeja para a mão da chefia.
+		sim.boss.task.erase("service_stage")
 	if not active.has("replied") and sim.abs_min >= active.started + active.duration * 0.54:
 		active.replied = true
 		_reply()
@@ -319,6 +374,8 @@ func _reply() -> void:
 		var lines: Array = data.replies[reaction]
 		var custom: bool = reaction == "laugh" and int(_counts[active.id]) == 1
 		var line := str(active.option.reply if custom else lines[_rng.randi_range(0, lines.size() - 1)])
+		if e.id == active.target and active.id in ["radio", "birthday"] and reaction == "annoyed" and active.choice == 1:
+			line = data.results.quiet if active.id == "birthday" else data.results.no_solo
 		sim._say(e, line)
 
 
@@ -334,7 +391,19 @@ func _effects(e: Employee, reaction: String) -> void:
 		e.registrar("improv_insult", sim.abs_min)
 		NpcMind.remember(e, sim.day, sim.abs_min, "humilhar", -0.80, 1.4, true)
 		sim.social.feelings.after_manager(e, "humilhar")
-	if active.id == "party":
+	if active.id == "birthday":
+		e.add("fome", -25 if highlight else -11)
+		if highlight:
+			e.lembrar(sim.day, data.results.memory_card if active.choice == 0 else data.results.memory_surprise)
+			if reaction == "laugh":
+				e.add("satisfacao", 5)
+	elif active.id == "radio" and reaction == "laugh":
+		e.add("energia", 5)
+		if highlight and "musica" not in e.conhecidos:
+			e.conhecidos.append("musica")
+	elif active.id == "printer" and reaction == "laugh":
+		e.add("motivacao", 4)
+	elif active.id == "party":
 		e.add("fome", -22 if active.choice == 0 else -6)
 	elif active.id == "mimic" and active.choice == 0 and reaction == "laugh":
 		e.add("medo", -5)
@@ -348,8 +417,36 @@ func _effects(e: Employee, reaction: String) -> void:
 	e.mente.improv_today = int(e.mente.get("improv_today", 0)) + 1
 
 
+func _celebration() -> String:
+	var person: Employee = sim.by_id[active.target]
+	var note := str(data.results.on_air if active.id == "radio" else data.results.wish) % person.apelido
+	if person.gone() or active.reactions[person.id] != "laugh":
+		return note
+	# Duas pessoas que curtiram juntas passam a se dar melhor. Uma pessoa
+	# irritada ou que já estabeleceu um limite não entra nessa aproximação.
+	for id: String in active.people:
+		if id == person.id or active.reactions[id] != "laugh":
+			continue
+		var other: Employee = sim.by_id[id]
+		var bond := sim.social.feelings.read(other, person)
+		if other.gone() or bond.blocked or bond.boundary:
+			continue
+		if active.id == "radio" and active.choice == 0 and person.vida.get("musica", "") != other.vida.get("musica", "-"):
+			continue
+		var delta := 3.0 if active.choice else 2.0
+		person.add_rel(id, "amizade", delta)
+		other.add_rel(person.id, "amizade", delta)
+		if active.id == "radio":
+			other.lembrar(sim.day, str(data.results.dedication) % person.apelido)
+	return note
+
+
 func _result() -> String:
 	match active.id:
+		"birthday", "radio":
+			return _celebration()
+		"printer":
+			return str(data.results.printer_praise if active.choice == 0 else data.results.printer_jam)
 		"sport":
 			return str(data.results.score) % [active.hits.count(true), active.hits.size()]
 		"meeting":
@@ -413,6 +510,10 @@ func _policy() -> void:
 
 
 func _finish() -> void:
+	if active.id == "printer":
+		var slot := int(active.fixture)
+		if sim.reserved.get(slot) == PRINTER_USER:
+			sim.reserved.erase(slot)
 	var enjoyed := 0
 	var annoyed := 0
 	for id: String in _locked:

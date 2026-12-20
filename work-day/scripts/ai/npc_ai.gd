@@ -15,6 +15,7 @@ signal private_scene(id: String, place: String)              # cena romântica: 
 signal caught(witness: String, what: String)                 # flagra (cena reservada ou momento privado)
 signal fired(id: String, lawsuit: bool)                      # demissão concluída na conversa
 
+const Chat := preload("res://scripts/ai/chat_context.gd")
 const DATA := "res://data/ia/iniciativas.json"
 const SLACK := ["enrolar", "sinuca", "descansar", "conversar"]
 const SIM_CONSEQ := ["revela_capitulo", "revela_vida", "revela_fofoca", "queixa_rh", "assedio", "processo",
@@ -27,6 +28,8 @@ var sim: OfficeSim:
 	get:
 		return _office.get_ref() if _office != null else null
 var dialogue := Dialogue.new()
+var dinner := preload("res://scripts/ai/dinner.gd").new()
+var life := preload("res://scripts/ai/personal_life.gd").new()
 var world := preload("res://scripts/ai/office_awareness.gd").new()
 var _individuality := preload("res://scripts/ai/individuality.gd").new()
 var rng := RandomNumberGenerator.new()
@@ -45,6 +48,9 @@ func setup(s: OfficeSim) -> void:
 	dialogue.setup(s, rng.randi())
 	world.setup(s)
 	s.social.world = world
+	life.setup(s)
+	dinner.setup(s)
+	s.social.life = life
 	var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATA))
 	data = j if j is Dictionary else {}
 	_cooperation = data.get("cooperation", {})
@@ -72,6 +78,7 @@ func on_day_start(e: Employee) -> void:
 	e.mente["agenda"] = ag
 	_individuality.start_day(sim, e)
 	sim.bonds.new_day(e)
+	life.begin(e)
 	e.mente.erase("world_action")
 	e.mente.erase("world_focus")
 	e.mente.erase("fingindo_ate")
@@ -86,7 +93,7 @@ func on_day_start(e: Employee) -> void:
 
 
 func decide_bonus(e: Employee, act_id: String) -> float:
-	var b := _individuality.bonus(e, act_id)
+	var b := _individuality.bonus(e, act_id) + life.bonus(e, act_id)
 	if e.mente.has("world_action"):
 		b += world.bonus(e, act_id)
 	if act_id == "trabalhar" and sim.abs_min < float(e.mente.get("world_focus", -1.0)):
@@ -213,6 +220,8 @@ func prepare_decision(e: Employee) -> void:
 			e.mente["peer_plan"] = {"kind": check_in.get("kind", "support"), "other": other.id, "until": check_in.until,
 				"bonus": sim.formula(_cooperation.support_bonus, e.vars({}))}
 			return
+	if Chat.review_plan(sim, e):
+		return
 	if not sim._work_hours() or e.mente.get("review_day") == sim.day:
 		return
 	var task: Dictionary = e.mente.get("tarefa", {})
@@ -251,11 +260,15 @@ func preferred_peer(e: Employee, other: Employee) -> bool:
 func tick(dm: float) -> void:
 	if sim.day_over:
 		return
+	dinner.tick()
 	for e: Employee in sim.staff:
-		if e.mente.has("personal_day") and e.status in ["presente", "fora"]:
+		if e.mente.has("personal_day") and not e.mente.has("casualty") and e.status in ["presente", "fora"]:
 			_individuality.arrived(e)
-		if not e.present() or e.status == "saindo":
+		if not e.present() or e.status == "saindo" or e.mente.has("casualty"):
 			continue
+		life.tick(e, dm)
+		if e.mente.has("chat_review"):
+			Chat.tick(sim, e)
 		if e.mente.has("world_inbox"):
 			world.read_notices(e)
 		if e.mente.has("dialogo"):
@@ -343,6 +356,8 @@ func _bubble(e: Employee, key: String) -> void:
 # ------------------------------------------------------------------ iniciativas
 
 func _initiatives(e: Employee) -> void:
+	if e.mente.get("life_shift", {}).get("shock", false):
+		return
 	if e.ocupado_chefe or e.moving or e.talking or e.mente.has("abordagem") or bool(sim.boss.get("offsite", false)):
 		return
 	if sim._coffee_active() and sim.coffee_order.employee == e.id:
@@ -355,7 +370,7 @@ func _initiatives(e: Employee) -> void:
 		e.mente.dialogo.appointment.notified = true
 		stats["iniciativas"] += 1
 		return
-	var invitation := sim.bonds.offer(e)
+	var invitation := {} if e == dinner.host() and dinner.available() else sim.bonds.offer(e)
 	if not invitation.is_empty() and _approach(e, invitation):
 		stats["iniciativas"] += 1
 		return
@@ -571,13 +586,23 @@ func _bond_reply(e: Employee, action: String) -> Dictionary:
 func chat(id: String, typed: String) -> Dictionary:
 	## Uma fala do jogador para a pessoa. Aplica efeitos e consequências na hora.
 	var e: Employee = sim.by_id.get(id)
-	if e == null or not e.present():
+	if e == null or not e.present() or e.mente.has("casualty"):
 		return {"fala": "", "erro": "não está aqui"}
 	stats["conversas"] += 1
-	var social_action := sim.bonds.chat_action(e, typed)
+	var before := Chat.snapshot(sim, e)
+	var result := _respond(e, typed)
+	Chat.finish(sim, e, before, result)
+	return result
+
+
+func _respond(e: Employee, typed: String) -> Dictionary:
+	var id := e.id
+	var topic: String = e.mente.get("conversa", {}).get("tema", "")
+	var parsed := Chat.prepare(sim, e, typed) if topic == "" else {}
+	var social_action := "" if dinner.explicit(e, typed) or (not parsed.is_empty() and Chat.intercept(parsed)) else sim.bonds.chat_action(e, typed)
 	if social_action != "":
 		return _bond_reply(e, social_action)
-	var res := dialogue.talk(e, typed)
+	var res := dialogue.talk(e, typed, "chefe", {}, parsed)
 	# Uma intenção antiga durante outro assunto não pode pular a escolha pessoal.
 	if res.consequencia in ["caso", "encontro", "reservado"] and (not e.caso or not sim.bonds.willing(e)):
 		return _bond_reply(e, "couple_check" if e.caso else "clarify")

@@ -4,6 +4,7 @@ extends CanvasLayer
 signal closed
 
 const UI := preload("res://scripts/ui/office_theme.gd")
+const PROJECTS := "Projetos"
 const PLAYER := ComputerSystem.BOSS
 const INK := UI.TEXT
 const MUTED := UI.SOFT
@@ -20,6 +21,8 @@ var _items: PackedStringArray
 var _tab := "Início"
 var _status := ""
 var _project := ""
+var _plans := {}
+var _board: VBoxContainer
 var _message_peer := ""
 var _agenda_edit: Dictionary = {}
 var _file_id := ""
@@ -44,8 +47,8 @@ func open_desk(state: DeskInteractions, desk: String, items: PackedStringArray, 
 	_state = state
 	_desk = desk
 	_items = items
-	_item = item
-	_tab = "Objetos" if item != "" else "Início"
+	_item = "" if item == PROJECTS else item
+	_tab = PROJECTS if item == PROJECTS else ("Objetos" if item != "" else "Início")
 	_previous_focus = get_viewport().gui_get_focus_owner()
 	layer = 18
 	var backdrop := ColorRect.new()
@@ -136,6 +139,7 @@ func _process(delta: float) -> void:
 	if _authorized and not _state.access(_desk):
 		_status = "Sessão encerrada."
 		_draft.clear()
+		_plans.clear()
 		_unsaved.clear()
 		_mail_draft = ""
 		_tab = "Início"
@@ -310,6 +314,16 @@ func _set_status(s: String) -> void:
 	_refresh.call_deferred()
 
 
+func open_projects(project_id := "") -> void:
+	if not visible or _state == null or not is_instance_valid(_scroll):
+		return
+	_project = project_id
+	_tab = PROJECTS
+	_status = ""
+	_scroll.scroll_vertical = 0
+	_refresh()
+
+
 func _pick(tab: String) -> void:
 	_tab = tab
 	_status = ""
@@ -338,8 +352,10 @@ func _refresh() -> void:
 	var standard := "    /    ".join([_station, "Aplicativos de trabalho", "Dados locais da empresa"])
 	_feedback.text = _status if _status != "" else (memory if memory != "" else standard)
 	_feedback.add_theme_color_override("font_color", UI.GOLD if _status != "" or memory != "" else MUTED)
-	_body.add_child(_plain(_tab if access or _tab == "Objetos" else _station, 37, INK, UI.TITLE))
-	_rule(_body)
+	_board = null
+	if _tab != PROJECTS or not access or not why.is_empty():
+		_body.add_child(_plain(_tab if access or _tab == "Objetos" else _station, 37, INK, UI.TITLE))
+		_rule(_body)
 	if why != "":
 		_body.add_child(_label(why, 21, MUTED))
 		if why.begins_with("Aproxime-se"):
@@ -406,96 +422,25 @@ func _set_result(ok: bool, text: String, fail: String) -> void:
 
 
 func _show_projects() -> void:
-	var pc := _state.pc
 	var rows := _state.project_rows(_desk)
-	if rows.is_empty():
-		_body.add_child(_label("Nenhum projeto ativo.", 21, MUTED))
-		return
-	if _project.is_empty():
-		_project = str(rows[0].id)
-	var choice := OptionButton.new()
-	_body.add_child(choice)
-	choice.add_item("Selecione um projeto")
-	choice.set_item_metadata(0, "")
-	var selected: Dictionary = {}
-	for p: Dictionary in rows:
-		choice.add_item(p["title"])
-		choice.set_item_metadata(choice.item_count - 1, p["id"])
-		if p["id"] == _project:
-			selected = p
-			choice.select(choice.item_count - 1)
-	choice.item_selected.connect(func(_i: int) -> void:
-		_project = _chosen(choice)
-		_refresh.call_deferred())
-	if selected.is_empty():
-		if _project != "":
-			_body.add_child(_label("O projeto selecionado não está mais ativo.", 18, MUTED))
-		return
-	var summary := _row(_body)
-	var head := _plain(selected.due, 21, ACCENT)
-	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	summary.add_child(head)
-	_button(summary, "Portal do cliente", _open_project.bind(_project, "Intranet"))
-	var meter := ProgressBar.new()
-	meter.max_value = 100
-	meter.value = roundf(float(selected["progress"]) * 100.0)
-	meter.custom_minimum_size.y = 25
-	_body.add_child(meter)
-	_body.add_child(_plain("Entregas da equipe", 25, UI.GOLD, UI.TITLE))
-	var pending := false
-	for file: Dictionary in pc.read(PLAYER, _desk, "files", _project):
-		if file.kind != "delivery":
-			continue
-		if file.status != "canceled" and (file.status != "approved" or int(file.day) == pc.day_index()):
-			pending = true
-		_file_line(file)
-	var reply := _row(_body)
-	var who: OptionButton
-	if _desk == DeskInteractions.OWN_DESK:
-		who = _people_picker(reply)
-	else:
-		var colleague := _state.owner(_desk)
-		if colleague != null:
-			reply.add_child(_plain(colleague.nome, 19))
-	var responsible := func() -> String:
-		if who != null:
-			return _chosen(who)
-		var owner := _state.owner(_desk)
-		return owner.id if owner != null else ""
-	_button(reply, "Pedir atualização deste projeto", func() -> void:
-		_set_status(pc.request_project_update(PLAYER, _desk, responsible.call(), _project)))
-	if not pending:
-		var order := _row(_body)
-		var message := _edit(order, "Orientação para a entrega (opcional)", 180)
-		var ask := _button(order, "Pedir entrega", func() -> void:
-			var job := pc.assign_delivery(PLAYER, _desk, _project, responsible.call(), message.text)
-			_set_result(not job.is_empty(), "Pedido enviado. A entrega ficará em Arquivos quando a pessoa trabalhar à mesa.",
-				"A pessoa ou o projeto já tem uma entrega pendente, ou falta espaço."))
-		UI.primary(ask)
-	else:
-		_body.add_child(_label("Uma entrega por projeto ao dia. Abra o arquivo acima para acompanhar a revisão.", 17, MUTED))
+	var head := _row(_body,13)
+	head.add_child(_plain("Projetos",35,INK,UI.TITLE))
 	_rule(_body)
-	_body.add_child(_plain("Tarefas de acompanhamento", 23, INK, UI.TITLE))
-	for t: Dictionary in pc.read(PLAYER, _desk, "tasks", _project):
-		var row := HBoxContainer.new()
-		_body.add_child(row)
-		var label := _label(t["title"], 19)
-		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(label)
-		var select := OptionButton.new()
-		row.add_child(select)
-		for key: String in ProjectsModule.STATES:
-			select.add_item(ProjectsModule.LABELS[key])
-			select.set_item_metadata(select.item_count - 1, key)
-			if key == t["state"]:
-				select.select(select.item_count - 1)
-		select.item_selected.connect(func(_i: int) -> void:
-			_set_result(pc.update_task(PLAYER, _desk, _project, t["id"], _chosen(select)), "Tarefa atualizada.", "O projeto não está mais ativo ou você perdeu acesso."))
-	var add := HBoxContainer.new()
-	_body.add_child(add)
-	var input := _edit(add, "Nova tarefa")
-	_button(add, "Adicionar", func() -> void:
-		_set_result(not pc.add_task(PLAYER, _desk, _project, input.text).is_empty(), "Tarefa adicionada.", "Não deu para adicionar a tarefa."))
+	if rows.is_empty():
+		_body.add_child(_label("Nenhum projeto ativo.",21,MUTED))
+		return
+	if _state.pc.sim.project_by_id(_project).is_empty():
+		_project = rows[0].id
+	if not _plans.has(_project):
+		_plans[_project] = {}
+	var board := preload("res://scripts/computer/project_board.gd").new()
+	_board = board
+	_body.add_child(board)
+	board.changed.connect(_set_status)
+	board.selected.connect(_open_project.bind(PROJECTS))
+	board.brief_requested.connect(_open_project.bind(_project,"Intranet"))
+	board.file_requested.connect(_open_file)
+	board.build(_state,_desk,_project,_plans[_project],head,rows)
 
 
 func _show_agenda() -> void:

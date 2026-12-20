@@ -12,10 +12,12 @@ signal edit_request(id: String)
 signal boss_desk_request
 signal desk_request(desk: String)
 signal chat_request(id: String)
+signal project_request(id: String)
 signal next_day_request
 signal event_choice(index: int)
 
 const UI := preload("res://scripts/ui/office_theme.gd")
+const Incidents := preload("res://scripts/ui/incident_panel.gd")
 const GROUPS := {"conversa": "Conversar", "elogio": "Elogiar", "cobranca": "Cobrar", "duro": "Pegar pesado",
 	"pessoal": "Pessoal", "dinheiro": "Dinheiro e cargo", "demissao": "Demitir"}
 const GROUP_ORDER := ["conversa", "elogio", "cobranca", "duro", "pessoal", "dinheiro", "demissao"]
@@ -24,6 +26,8 @@ const KIND_COL := {"bom": Color(0.55, 0.9, 0.6), "ruim": Color(1.0, 0.5, 0.45), 
 
 var sim: OfficeSim
 var improv: CanvasLayer
+var breaks: CanvasLayer
+var agenda: CanvasLayer
 var selected_id := ""
 var speed_i := 1
 var _resume_speed := 1
@@ -60,6 +64,7 @@ var _team_btn: Button
 var _clock: Label
 var _day := Label.new()
 var _projects_panel: PanelContainer
+var board := Button.new()
 var _news_panel: PanelContainer
 var _projects_count := Label.new()
 var _project_name := Label.new()
@@ -295,6 +300,10 @@ func _company_badge() -> void:
 		if sim == null or modal_open():
 			return
 		var row_data: Dictionary = _destinations.get_popup().get_item_metadata(i)
+		if row_data.has("interval"):
+			if is_instance_valid(breaks):
+				breaks.open()
+			return
 		var why := sim.boss_go_service(row_data["room"], row_data.get("tag", ""), int(row_data.get("slot", -1)))
 		if why != "":
 			sim._feed("Não deu: " + why))
@@ -380,7 +389,16 @@ func _activity_card(caption: String, content: VBoxContainer, bottom: bool, width
 	head.offset_left = 14
 	head.offset_right = -32
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_symbol(head, UI.Icon.NEWS if bottom else UI.Icon.PROJECTS, UI.VERMILION if bottom else UI.GOLD, 25)
+	if bottom:
+		_symbol(head, UI.Icon.NEWS, UI.VERMILION, 25)
+	else:
+		board.name = "OpenProjects"
+		head.add_child(board)
+		board.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		board.pressed.connect(func() -> void: project_request.emit(""))
+		UI.key(board, UI.Icon.PROJECTS, "Abrir quadro de projetos   ·   P", 40, 38, 26)
+		board.add_theme_color_override("icon_normal_color", UI.GOLD)
+		head.add_theme_constant_override("separation", 8)
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -630,6 +648,8 @@ func bind(s: OfficeSim) -> void:
 				number += 1
 				menu.add_item("%s · %s %d" % [site["name"], "cabine" if tag == "banheiro" else "pia", number])
 				menu.set_item_metadata(menu.item_count - 1, {"room": site["room"], "tag": tag, "slot": slot["i"]})
+	menu.add_item(sim.breaks.data.menu)
+	menu.set_item_metadata(menu.item_count - 1, {"interval": true, "room":""})
 	_destinations.visible = menu.item_count > 0
 	sim.feed.connect(func(_t: String, _k: String, _w: String) -> void: _feed_dirty = true)
 	_top.text = sim.company.get("nome", "")
@@ -656,6 +676,9 @@ func set_speed(i: int) -> void:
 func _process(delta: float) -> void:
 	if sim == null:
 		return
+	var incident: bool = not sim.visit.guest.is_empty() or sim.response.serving() or sim.boss.task.get("acao") == "confrontation"
+	_manage.disabled = incident
+	_destinations.disabled = incident
 	_clock.text = sim.clock_text()
 	var second := int(sim.hour * 3600)
 	if second != _last_second:
@@ -734,6 +757,8 @@ func _fill_projects() -> void:
 			name_row.add_child(title)
 			var percent := _label("", 16, UI.MINT, false)
 			name_row.add_child(percent)
+			var go := _button(name_row, "", func() -> void: project_request.emit(str(col.get_meta("project", ""))))
+			UI.key(go, UI.Icon.COMPUTER, "Abrir este projeto no computador", 44, 36, 24)
 			var due := _label("", 17)
 			col.add_child(due)
 			var pb := ProgressBar.new()
@@ -751,6 +776,7 @@ func _fill_projects() -> void:
 		elif left > 0:
 			due = "Entrega amanhã" if left == 1 else "Entrega em %d dias" % left
 		var accent := UI.RED if left < 0 else (UI.GOLD if left <= 1 else UI.MINT)
+		_projects.get_child(i).set_meta("project", p.id)
 		row.title.text = p.nome
 		row.title.tooltip_text = "%s · %s" % [p.nome, p.cliente]
 		row.title.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -860,7 +886,11 @@ func _fill_panel(force: bool) -> void:
 	_profile_salary.text = "%d anos   /   R$ %s por mês" % [e.idade, OfficeSim._money(e.salario)]
 	_profile_strip.queue_redraw()
 	var doing := "em casa"
-	if e.gone():
+	if e.status == "hospital":
+		doing = "no hospital até o dia %d" % int(e.mente.get("return_day", sim.day))
+	elif e.mente.has("casualty"):
+		doing = "aguardando socorro"
+	elif e.gone():
 		doing = "não trabalha mais aqui"
 	elif e.status == "fora":
 		doing = "fora do escritório (%s)" % e.act.get("nome", "")
@@ -899,8 +929,13 @@ func _person_actions(e: Employee) -> void:
 		chat.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		UI.primary(chat)
 	# ações
-	if e.present() and e.status != "saindo":
+	if e.present() and e.status != "saindo" and not e.mente.has("casualty"):
+		var visit := _button(_panel_box, "Chamar à minha sala", func() -> void: action_request.emit(e.id, "office_visit"))
+		visit.name = "CallToOffice"
+		visit.tooltip_text = "Reservar uma cadeira e conversar na sala da direção."
+		visit.add_theme_color_override("font_color", UI.MINT)
 		preload("res://scripts/ui/relationship_actions.gd").build(self, _panel_box, e)
+		Incidents.entry(self, _panel_box, e)
 		var by_group: Dictionary = {}
 		for a: Dictionary in DB.boss_actions.values():
 			if sim.bonds.handles(a.id):
@@ -1009,6 +1044,7 @@ func _person_profile(e: Employee, personality: Dictionary) -> void:
 	habit.add_child(_label(personality.routine, 17, UI.MINT))
 	_profile_heading("Neste momento")
 	_panel_box.add_child(_label(personality.reason, 17, UI.TEXT))
+	preload("res://scripts/ui/personal_life_panel.gd").build(self, _panel_box, e)
 	_profile_heading("Relações")
 	preload("res://scripts/ui/feelings_panel.gd").build(self, _panel_box, e)
 	_profile_heading("Jeito")
@@ -1085,6 +1121,10 @@ func _close_team() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _modal.visible and _modal.has_meta("confrontation") and event.is_action_pressed("ui_cancel"):
+		Incidents.cancel(self)
+		get_viewport().set_input_as_handled()
+		return
 	if _modal.visible and event is InputEventKey and event.pressed and not event.echo:
 		var i: int = event.keycode - KEY_1
 		if i >= 0 and i < _choices.size():
@@ -1244,8 +1284,39 @@ func show_report(r: Dictionary) -> void:
 	if r.dinheiro < 0:
 		_modal_box.add_child(_label("O caixa está negativo. O banco cobra juros e a equipe já desconfia.", 15, Color(1, 0.5, 0.45)))
 	var b := Button.new()
-	b.text = "Ir para casa"
+	if sim.boss.get("legal_day", 0) == sim.day:
+		_modal_box.add_child(_label("Ocorrências   /   R$ %s em despesas" % OfficeSim._money(sim.boss.legal_total), 20, UI.RED))
+		if sim.boss.detained:
+			_modal_box.add_child(_label("Após o depoimento, a chefia volta sob supervisão até o dia %d." % sim.response.suspended_until, 18))
+	b.text = "Após o depoimento" if sim.boss.get("detained", false) else "Ir para casa"
+	var dates := sim.bonds.dates
+	if dates.available():
+		var letter := dates.invitation
+		_modal_box.add_child(_label(str(dates.data.note).format(letter), 22, UI.GOLD))
+		var go := _button(_modal_box, str(dates.data.button).format(letter), func() -> void:
+			_modal.hide()
+			next_day_request.emit())
+		go.name = "GoToDate"
+		UI.primary(go)
+		b.text = dates.data.return
+	elif sim.ai.dinner.available():
+		var dinner := sim.ai.dinner
+		var letter := dinner.invitation
+		_modal_box.add_child(_label("Jantar na casa de " + str(letter.host_name), 24, UI.GOLD))
+		_modal_box.add_child(_label("“%s”   ·   %s" % [letter.text, letter.address], 19))
+		var go := _button(_modal_box, "Aceitar e visitar " + str(letter.host_name) if letter.state == "pending" else "Ir ao jantar com " + str(letter.host_name), func() -> void:
+			if dinner.available() and (dinner.invitation.state == "accepted" or dinner.accept()):
+				_modal.hide()
+				next_day_request.emit())
+		go.name = "GoToDinner"
+		UI.primary(go)
+		b.text = "Avisar que não vou e voltar para casa"
+	b.name = "GoHome"
 	b.pressed.connect(func() -> void:
+		if dates.available():
+			dates.cancel()
+		if sim.ai.dinner.available():
+			sim.ai.dinner.decline()
 		_modal.visible = false
 		next_day_request.emit())
 	UI.primary(b)
@@ -1268,10 +1339,14 @@ func show_action(text: String) -> void:
 
 
 func modal_open() -> bool:
-	return _modal.visible or (is_instance_valid(improv) and improv.panel.visible)
+	return _modal.visible or (is_instance_valid(breaks) and breaks.panel.visible) or _root.has_node("TeamNetwork") or (is_instance_valid(agenda) and agenda.page.visible) or (is_instance_valid(improv) and improv.panel.visible)
 
 
 func over_ui(p: Vector2) -> bool:
+	if _root.has_node("TeamNetwork"):
+		return true
+	if is_instance_valid(agenda) and agenda.ticket.is_visible_in_tree() and agenda.ticket.get_global_rect().has_point(p):
+		return true
 	if is_instance_valid(improv) and improv.ticket.is_visible_in_tree() and improv.ticket.get_global_rect().has_point(p):
 		return true
 	for c: Control in [_header, _badge, _panel, _team, _modal, _controls, _projects_panel, _news_panel]:

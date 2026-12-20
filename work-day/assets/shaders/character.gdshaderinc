@@ -113,8 +113,8 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		vec4 tx = dtx(tex_pele, uv, vec2(0.06), dx, dy);
 		c *= 0.965 + 0.05 * tone;
 		// Poros são micro-relevo, não manchas escuras ou escamas. Preserva o tom escolhido.
-		apply_tx(tx, 0.28, 0.14, 0.06, c, dn);
-		rough = 0.57 - 0.05 * tone + 0.12 * (1.0 - tx.b);
+		apply_tx(tx, 0.155, 0.105, 0.042, c, dn);
+		rough = 0.56 - 0.055 * tone + 0.09 * (1.0 - tx.b);
 		spec = 0.32 * mix(0.8, 1.0, tx.b);
 		rim = 0.06;
 	} else if (m == 1) {
@@ -153,8 +153,8 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		c *= 0.92 + 0.16 * s3;
 		apply_tx(tx, 0.7, 0.34, 0.22, c, dn);
 		// Mechas com brilho largo; cavidades não esmagam cabelos castanhos em preto.
-		rough = 0.74 + 0.11 * (1.0 - tx.b);
-		spec = 0.18;
+		rough = 0.62 + 0.12 * (1.0 - tx.b);
+		spec = 0.24;
 		h = s3 * 0.3;
 	} else if (m == 15) {
 		// cabelo cacheado ou crespo: cachos miúdos em vez de fios corridos
@@ -178,27 +178,33 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		float r = length(uv);
 		// Um filtro de meio pixel preserva a pupila quando o rosto encolhe.
 		float aa = clamp(fw * 0.48, 0.01, 0.29);
+		// Estrias radiais, colarete quente e anel limbar. O filtro usa o
+		// raio em pixels e preserva a cor da íris mesmo à distância.
+		float ring = 1.0 - smoothstep(0.46 - aa, 0.46 + aa, r);
+		float pupil = 1.0 - smoothstep(0.20 - aa, 0.20 + aa, r);
+		float close = 1.0 - smoothstep(0.055, 0.26, fw);
 		vec3 iris = c;
-		float ang = atan(uv.y, uv.x + 1e-6);
-		float fib = vnoise(vec2(ang * 9.0, r * 30.0));
-		float spoke = vnoise(vec2(ang * 28.0 + fib, r * 5.0));
-		iris *= 0.66 + 0.4 * fib + 0.31 * spoke;
-		iris = mix(iris * 1.25, iris * 0.6, smoothstep(0.15, 0.48, r));
-		// esclera não é branca pura: creme, mais escura e rosada nos cantos
-		vec3 sclera = mix(vec3(0.6, 0.56, 0.51), vec3(0.5, 0.38, 0.34), smoothstep(0.55, 1.05, r)) * (0.95 + 0.08 * vnoise(uv * 40.0));
-		float ir = 1.0 - smoothstep(0.47 - aa, 0.47 + aa, r);
-		float pu = 1.0 - smoothstep(0.17 - aa, 0.17 + aa, r);
-		vec3 col = mix(sclera, iris, ir);
-		// Anel limbar no limite da íris, filtrado quando o olho ocupa poucos pixels.
-		float limbus = smoothstep(0.355 - aa, 0.445 + aa, r) * ir;
-		col *= 1.0 - 0.72 * limbus * (1.0 - smoothstep(0.12, 0.5, aa));
-		col = mix(col, vec3(0.005, 0.004, 0.006), pu);
-		// sombra da pálpebra de cima sobre o globo
-		col *= 1.0 - 0.56 * smoothstep(0.015, 0.48, uv.y);
+		if (close > 0.0 && ring > 0.0) {
+			float angle = atan(uv.y, uv.x + 1e-6);
+			float strand = vnoise(vec2(angle * 24.0, r * 6.0));
+			float curl = vnoise(vec2(angle * 9.0, r * 17.0 + strand));
+			float detail = (strand - 0.5) * 1.25 + (curl - 0.5) * 0.82;
+			float collar = 1.0 - smoothstep(0.014,0.068,abs(r - 0.26 - 0.044 * curl));
+			iris *= 1.0 + close * detail;
+			iris += vec3(0.035,0.014,0.003) * close * collar;
+		}
+		// A íris é mais clara embaixo. A pálpebra faz sombra em cima.
+		iris *= 1.04 - 0.62 * smoothstep(0.31 - aa, 0.46 + aa, r);
+		iris *= 1.18 - 0.66 * smoothstep(-0.30,0.20,uv.y);
+		float corner = smoothstep(0.45,1.0,abs(uv.x));
+		vec3 sclera = mix(vec3(0.42,0.392,0.35),vec3(0.24,0.14,0.11),corner);
+		sclera *= 1.0 - 0.39 * smoothstep(0.06,0.53,abs(uv.y));
+		vec3 col = mix(sclera,iris,ring);
+		col = mix(col,vec3(0.003,0.002,0.003),pupil);
+		col *= 1.0 - 0.61 * smoothstep(-0.045,0.44,uv.y);
 		c = col;
-		// Córnea mais lisa que a esclera; evita um globo inteiro com brilho de vidro.
-		rough = mix(0.31, 0.13, ir);
-		spec = 0.5;
+		rough = mix(0.36,0.115,ring);
+		spec = 0.52;
 	} else if (m == 6) {
 		rough = 0.3;
 		spec = 0.5;
@@ -490,12 +496,22 @@ void skin_zones(vec4 local, vec4 mask, float px, inout vec3 c, inout float rough
 	float lower_lip = 1.0 - smoothstep(face_a.y - 0.004, face_a.y + 0.003, p.y);
 	// Distribuição de sangue e oleosidade, com sombra suave na órbita.
 	c *= vec3(1.0) - vec3(0.14, 0.2, 0.18) * socket - vec3(0.09, 0.12, 0.08) * bag * (0.45 + age);
-	c *= 1.0 - 0.26 * lid - 0.22 * brow;
+	c *= 1.0 - 0.29 * lid - 0.08 * brow;
+	// Sombra de contato da asa do nariz e do queixo. Usa a largura
+	// real da boca para não deslocar os contornos com genes diferentes.
+	float width = max(face_a.z, 0.016);
+	vec2 mp = vec2(p.x/width,(p.y-face_a.y)/width);
+	float chin = 1.0 - smoothstep(0.0, 0.52, length(vec2(mp.x * 0.46,mp.y + 0.68)));
+	float corner = 1.0 - smoothstep(0.08, 0.41, length(mp - vec2(0.95,0.02)));
+	float crease = abs(mp.x + mp.y*0.55 - 0.98);
+	float fold = (1.0 - smoothstep(0.015,0.235,crease)) * smoothstep(0.02,0.39,mp.y) * (1.0-smoothstep(0.69,1.17,mp.y));
+	float wing = 1.0 - smoothstep(0.0,0.39,length((mp - vec2(0.41,0.87))*vec2(0.78,1.3)));
+	c *= 1.0 - face * (0.25*chin + 0.21*corner + fold*(0.041 + 0.137*age) + 0.135*wing);
 	c *= vec3(1.0) + vec3(0.069, -0.087, -0.062) * (blush * (0.68 + 0.62 * seed) + nose * 0.48);
 	c *= 1.0 - 0.14 * lip * (1.0 - lower_lip);
 	rough = clamp(rough + 0.08 * blush + 0.045 * age - 0.115 * nose, 0.37, 0.79);
-	rough = mix(rough, 0.49 - 0.13 * lower_lip, lip);
-	spec = mix(spec, 0.43, lip);
+	rough = mix(rough, 0.57 - 0.107 * lower_lip, lip);
+	spec = mix(spec, 0.31, lip);
 	// Pinta e sardas variam por pessoa. Some antes de ficar subpixel.
 	float fine = 1.0 - smoothstep(0.0007, 0.0032, px);
 	if (face * fine > 0.001) {
@@ -518,11 +534,17 @@ void skin_zones(vec4 local, vec4 mask, float px, inout vec3 c, inout float rough
 		vec2 tangent_uv = vec2(local.x * (1.0 + 0.17 * clamp(direction, -1.0, 1.0)), local.y);
 		float lock = vnoise(tangent_uv * vec2(490.0, 165.0) + seed);
 		float grain = mix(0.5, lock, fine);
-		float depth = smoothstep(0.04, 1.04, beard + (grain - 0.5) * 0.47);
+		float depth = smoothstep(0.07, 1.055, beard + (grain - 0.5) * 0.69);
 		vec3 color = pow(face_g.rgb * 0.92, vec3(2.2)) + vec3(0.009, 0.006, 0.004);
-		color *= 0.61 + 0.91 * grain;
+		// Mechas acompanham a curvatura do queixo. Evita blocos de cor no maxilar.
+		float strand = 0.5;
+		if (fine > 0.0) {
+			vec2 dir = tangent_uv * vec2(1170.0, 204.0);
+			strand = mix(0.5, vnoise(dir + vec2(lock * 1.8,seed)), fine);
+		}
+		color *= 0.33 + 0.96 * grain + 0.59 * strand;
 		c = mix(c, color, 0.94 * depth);
-		h += (grain - 0.5) * 0.058 * beard;
+		h += ((grain - 0.5) * 0.05 + (strand - 0.5)*0.021) * beard;
 		rough = mix(rough, 0.76, beard);
 		spec = mix(spec, 0.23, beard);
 	}
@@ -630,9 +652,12 @@ void fragment() {
 		vec2 suv = puv / 1.9;
 		vec4 sd = texture(skin_detail, vec3(suv.x, 1.0 - suv.y, skin_layer));
 		vec3 ratio = pow(max(sd.rgb * 2.0, vec3(0.0)), vec3(2.2));
-		c *= mix(vec3(1.0), ratio, skin_detail_k);
-		h += (sd.a - 0.5) * 0.55 * fade;
-		rough += (0.5 - sd.a) * 0.25 * fade;
+		// As camadas de pele têm exposição diferente. Limite o ganho
+		// nos destaques para reter pigmento nas testas e nas bochechas.
+		vec3 tone = mix(vec3(1.0), clamp(ratio,vec3(0.26),vec3(1.58)), skin_detail_k);
+		c *= tone * vec3(0.946,0.921,0.9);
+		h += (sd.a - 0.5) * 0.16 * fade;
+		rough += (0.5 - sd.a) * 0.15 * fade;
 		if (lt.b + lt.r > 0.001 && face_px < 0.02) {
 			skin_zones(lb, lt, face_px, c, rough, spec, h);
 			if (lt.r > 0.001) {
@@ -673,10 +698,13 @@ void fragment() {
 		// Reflexo da janela na superfície da córnea. A posição depende
 		// da curvatura e da visão, enquanto a íris acompanha o olhar.
 		vec2 reflection = reflect(-VIEW, NORMAL).xy;
-		float glint = length((reflection - vec2(-0.32, 0.26)) * vec2(0.88, 1.25));
-		float filter_width = clamp(fw * 0.46, 0.02, 0.18);
-		float highlight = 1.0 - smoothstep(0.105 - filter_width, 0.105 + filter_width, glint);
-		EMISSION = vec3(0.86, 0.93, 1.0) * highlight * (1.0 - smoothstep(0.1, 0.36, fw));
+		vec2 light = abs(reflection - vec2(-0.32, 0.26));
+		float filter_width = clamp(fw * 0.8, 0.028, 0.25);
+		float window = 1.0 - smoothstep(-filter_width,filter_width,max(light.x-0.127,light.y-0.094));
+		float secondary = 1.0 - smoothstep(0.055-filter_width,0.055+filter_width,length(reflection-vec2(0.46,0.13)));
+		float sheen = 1.0 - smoothstep(0.0,0.42,length(light));
+		EMISSION = vec3(0.82,0.925,1.0)*(window*1.25 + secondary*0.35 + sheen*0.056)
+			*(1.0 - smoothstep(0.13,0.45,fw));
 	}
 	if (m == 6) {
 		METALLIC = 0.8;
@@ -776,7 +804,7 @@ void fragment() {
 		}
 	}
 	if (m == 0) {
-		SSS_STRENGTH = 0.22 * (1.0 - clamp(lt.r, 0.0, 1.0) * float((lay & 4096) != 0));
+		SSS_STRENGTH = 0.31 * (1.0 - clamp(lt.r, 0.0, 1.0) * float((lay & 4096) != 0));
 	}
 	ALBEDO = c;
 	ROUGHNESS = clamp(rough, 0.08, 1.0);

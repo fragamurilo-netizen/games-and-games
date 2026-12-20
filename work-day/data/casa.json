@@ -72,7 +72,7 @@
   },
   "G": {
    "nome": "Garagem",
-   "piso": "concreto",
+   "piso": "cimento_quintal",
    "parede": "reboco_terracota",
    "luz": "#f4f8ff"
   },
@@ -443,19 +443,23 @@
     {
      "id": "cozinhar",
      "nome": "Fazer a janta",
+     "precisa_casa": {"ingredientes": 2},
      "min": 45,
      "efeitos": {
       "energia": -0.05
      },
      "casa": {
+      "ingredientes": -2,
       "comida": 4
      }
     },
     {
      "id": "ovo",
      "nome": "Fritar um ovo",
+     "precisa_casa": {"ingredientes": 1},
      "min": 8,
      "casa": {
+      "ingredientes": -1,
       "comida": 1
      }
     }
@@ -464,6 +468,12 @@
   "geladeira": {
    "nome": "Geladeira",
    "verbos": [
+    {
+     "id": "agua",
+     "nome": "Beber água",
+     "min": 2,
+     "efeitos": {"sede": -0.85}
+    },
     {
      "id": "lanche",
      "nome": "Pegar um lanche",
@@ -558,6 +568,8 @@
     {
      "id": "racao",
      "nome": "Pôr ração",
+     "precisa_casa": {"racao": 1},
+     "casa": {"racao": -1},
      "min": 2,
      "familia": {
       "cachorro": {
@@ -586,7 +598,7 @@
    "verbos": [
     {
      "id": "licao",
-     "nome": "Ajudar na lição de casa",
+     "nome": "Revisar o projeto da faculdade",
      "min": 30,
      "familia": {
       "filho": {
@@ -624,7 +636,7 @@
    "papel": "conjuge",
    "nome_m": "Carla",
    "nome_f": "Rafael",
-   "idade": 38,
+   "idade": 46,
    "sexo_oposto": true,
    "rotina": [
     [
@@ -705,7 +717,7 @@
      "nome": "Planejar o fim de semana",
      "afeto": 4,
      "falas": [
-      "Bora levar o moleque na praia?",
+      "O Theo topa pegar a estrada com a gente?",
       "Sua mãe quer almoço no domingo. Já aviso."
      ]
     }
@@ -716,7 +728,7 @@
    "papel": "filho",
    "nome_m": "Theo",
    "nome_f": "Theo",
-   "idade": 9,
+   "idade": 22,
    "rotina": [
     [
      0,
@@ -757,35 +769,35 @@
    "conversas": [
     {
      "id": "escola",
-     "nome": "Perguntar da escola",
+     "nome": "Perguntar pela faculdade",
      "afeto": 3,
      "escola": 1,
      "falas": [
-      "A professora brigou comigo, mas não fui eu!",
-      "Tirei nove em matemática!"
+      "O orientador gostou do projeto. Só falta fechar o orçamento.",
+      "A empresa do estágio chamou para uma segunda entrevista."
      ]
     },
     {
      "id": "brincar",
-     "nome": "Jogar videogame com ele",
+     "nome": "Disputar uma partida no console",
      "afeto": 6,
      "min": 30
     },
     {
      "id": "bronca",
-     "nome": "Dar uma bronca",
+     "nome": "Cobrar a parte dele nas contas",
      "afeto": -5,
      "escola": 2,
      "falas": [
-      "Tá bom, pai... desculpa."
+      "O estágio começa no mês que vem. A gente pode fazer um acordo?"
      ]
     },
     {
      "id": "dormir",
-     "nome": "Mandar ir dormir",
+     "nome": "Sugerir uma pausa nos estudos",
      "afeto": -1,
      "falas": [
-      "Só mais cinco minutos!"
+      "Já vou desligar. Estou terminando um relatório."
      ]
     }
    ]
@@ -837,6 +849,8 @@
  ],
  "casa_inicial": {
   "comida": 2,
+  "ingredientes": 3,
+  "racao": 4,
   "louca": 3,
   "grama": 40,
   "roupa_suja": 4,

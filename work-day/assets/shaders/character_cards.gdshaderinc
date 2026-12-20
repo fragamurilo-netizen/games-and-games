@@ -24,7 +24,9 @@ void fragment() {
 	vec3 dpy = dFdy(VERTEX);
 	vec2 dux = dFdx(tuv);
 	vec2 duy = dFdy(tuv);
-	vec2 groom = vec2(scalp.x, -scalp.y) / vec2(0.071, 0.13);
+	// A trama segue o crescimento. Um desvio gradual evita faixas
+	// verticais repetidas em todo o comprimento dos penteados.
+	vec2 groom = vec2(scalp.x + cut.y * 0.006 * sin(scalp.y * 20.0 + scalp.x * 30.0), -scalp.y) / vec2(0.071, 0.13);
 	vec2 gx = dFdx(groom);
 	vec2 gy = dFdy(groom);
 	if (cut.x > 0.5) {
@@ -36,7 +38,7 @@ void fragment() {
 	if (t.a >= alpha_cut || t.a < 0.03) {
 		discard;
 	}
-	ALPHA = t.a / alpha_cut * 0.79;
+	ALPHA = smoothstep(0.03,alpha_cut,t.a) * 0.92;
 #else
 	ALPHA = t.a;
 	ALPHA_SCISSOR_THRESHOLD = alpha_cut;
@@ -48,7 +50,8 @@ void fragment() {
 		NORMAL = -NORMAL;
 	}
 	vec3 tint = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
-	vec3 pigment = tint * clamp(t.rgb / 0.351, vec3(0.18), vec3(2.1));
+	float strength = is_hair ? 0.39 : 0.35;
+	vec3 pigment = tint * clamp(t.rgb / strength, vec3(0.19), vec3(1.74));
 	float rough = base_rough;
 	if (is_hair) {
 		if (streak.a > 0.5) {
@@ -78,10 +81,13 @@ void fragment() {
 			BINORMAL = normalize(cross(NORMAL, TANGENT));
 			ANISOTROPY = aniso;
 		}
-		float root = smoothstep(0.052, 0.115, scalp.y);
-		pigment *= 1.05 - 0.27 * root;
+		float root = smoothstep(0.025, 0.109, scalp.y);
+		float wave = 0.5 + 0.5 * sin(groom.x * 12.0 + sin(groom.y * 2.4));
+		float part = 0.5 + 0.5 * sin(groom.x * 37.0 + 1.9 * wave + cut.y);
+		pigment *= (1.02 - 0.23 * root) * mix(1.0, 0.67 + 0.34 * wave + 0.28 * part, detail);
+		rough += (0.54-wave)*0.09*detail;
 		pigment += vec3(0.006, 0.004, 0.003) * t.r;
-		BACKLIGHT = pigment * 0.17;
+		BACKLIGHT = pigment * 0.145;
 		rough += 0.065 * (1.0 - t.r);
 	}
 	ALBEDO = pigment;

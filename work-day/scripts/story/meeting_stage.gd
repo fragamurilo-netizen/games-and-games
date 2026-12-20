@@ -22,7 +22,7 @@ var _rig: CameraRig
 var _look: Dictionary = {}
 
 
-func setup(office: OfficeBuilder, rig: CameraRig, workers: Dictionary, boss: Worker, actors: Dictionary, stamp: String) -> void:
+func setup(office: OfficeBuilder, rig: CameraRig, workers: Dictionary, boss: Worker, actors: Dictionary, stamp: String, map_label := "") -> void:
 	_rig = rig
 	var table: Dictionary
 	for item in office.objects.targets:
@@ -82,6 +82,8 @@ func setup(office: OfficeBuilder, rig: CameraRig, workers: Dictionary, boss: Wor
 		cast[role] = {"body": body, "anim": anim, "eyes": eyes, "expression": NpcExpression.new()}
 		_look[role] = 0.0
 	_dossier(stamp)
+	if map_label != "":
+		_route_map(boss.sim.company.id, map_label)
 
 
 func restore() -> void:
@@ -179,6 +181,61 @@ func _dossier(stamp: String) -> void:
 	_folder.add_child(title)
 
 
+func _map_caption(card: MeshInstance3D, text: String, color: Color, x: float, z: float, width: float) -> void:
+	var label := Label3D.new()
+	label.font = UI.TITLE
+	label.font_size = 72
+	label.outline_size = 0
+	label.text = text.to_upper()
+	label.modulate = color
+	label.position = Vector3(x, 0.0055, z)
+	label.rotation.x = -PI * 0.5
+	label.pixel_size = minf(width / UI.TITLE.get_string_size(label.text, HORIZONTAL_ALIGNMENT_CENTER, -1, 72).x, 0.00022)
+	card.add_child(label)
+
+
+func _route_map(company: String, destination: String) -> void:
+	# A ordem das fachadas muda por empresa. A ficha reproduz a disposição
+	# da própria praça, com a rua no meio e a baia fechada no outro lado.
+	var street: Dictionary = DB._read("bairro.json", {})
+	var stores: Array = street.empresas[company].vitrines
+	var route := MeshInstance3D.new()
+	route.name = "MapaDoDesvio"
+	_folder.add_child(route)
+	route.position = Vector3(0, 0.016, 0)
+	var mb := MeshBatch.new()
+	var ink := Mats.painted(UI.INK, 0.78)
+	var gold := Mats.painted(UI.GOLD, 0.65)
+	var red := Mats.painted(UI.VERMILION, 0.55)
+	var paper := Mats.painted(UI.PAPER, 0.82)
+	var gray := Mats.painted(Color("a8bdad"), 0.77)
+	mb.box_at(Vector3.ZERO, Vector3(0.318, 0.002, 0.215), paper)
+	mb.box_at(Vector3(0, 0.0017, -0.005), Vector3(0.31, 0.001, 0.026), ink)
+	mb.box_at(Vector3(0, 0.0017, 0.053), Vector3(0.296, 0.001, 0.062), gray)
+	mb.box_at(Vector3(0, 0.0026, -0.052), Vector3(0.052, 0.003, 0.041), ink)
+	var focus := 0.0
+	for i in stores.size():
+		var x := (float([4.4, 12.6, 29.4, 37.6][i]) - 21.0) * 0.007
+		var selected: bool = street.lojas[stores[i]].nome == destination
+		mb.box_at(Vector3(x, 0.0026, -0.052), Vector3(0.049, 0.003, 0.041), gold if selected else gray)
+		if selected:
+			focus = x
+	for x: float in [-0.105, 0.0, 0.105]:
+		for j in 5:
+			mb.box_at(Vector3(x, 0.003, -0.016 + j * 0.0055), Vector3(0.014, 0.0005, 0.0024), paper)
+	# Itinerário de pedestres destacado e um alfinete de cada lado da via.
+	var crossing := signf(focus) * 0.105
+	for edge: Vector3 in [Vector3(0.084, 0, 0.047), Vector3(focus, 0, -0.042)]:
+		mb.box_at(Vector3((crossing + edge.x) / 2, 0.005, edge.z), Vector3(absf(edge.x - crossing), 0.001, 0.004), red)
+		mb.cyl(Transform3D(Basis.IDENTITY, edge + Vector3.UP * 0.012), 0.0012, 0.0012, 0.017, ink)
+		mb.sphere(Transform3D(Basis.IDENTITY, edge + Vector3.UP * 0.021), Vector3.ONE * 0.006, red)
+	mb.box_at(Vector3(crossing, 0.005, 0.002), Vector3(0.004, 0.001, 0.092), red)
+	_map_caption(route, destination, UI.INK, clampf(focus, -0.078, 0.078), -0.089, 0.145)
+	_map_caption(route, street.rua, UI.PAPER, -0.052, -0.005, 0.085)
+	_map_caption(route, street.aviso, UI.INK, 0, 0.068, 0.16)
+	route.mesh = mb.commit()
+
+
 func frame(line: Array, length: float) -> void:
 	current = line
 	time = 0.0
@@ -187,6 +244,18 @@ func frame(line: Array, length: float) -> void:
 	camera.fov = 36.0
 	var eyes: Vector3 = cast[line[0]].eyes
 	match line[2]:
+		"map":
+			_from = Vector3(0.215, 1.37, -0.122)
+			_target = Vector3(0.22, 0.80, -0.292)
+			_distance = 0.04
+			camera.fov = 32.0
+		"reaction":
+			var other := "b" if line[0] == "a" else "a"
+			var side := 1.0 if other == "a" else -1.0
+			_from = Vector3(-0.23 * side, 1.30, 0.04)
+			_target = cast[other].eyes + Vector3(0.06 * side, -0.06, 0)
+			_distance = 0.04
+			camera.fov = 30.0
 		"insert":
 			_from = Vector3(0.27, 1.34, 0.18)
 			_target = Vector3(0.21, 0.78, -0.31)
@@ -214,6 +283,8 @@ func animate(dt: float) -> void:
 	camera.look_at(to_global(_target))
 	var speaker: String = current[0]
 	var toward := "boss" if speaker != "boss" else "a"
+	if current[2] == "reaction":
+		toward = "b" if speaker == "a" else "a"
 	for role: String in cast:
 		var actor: Dictionary = cast[role]
 		var a: HumanAnimator = actor.anim
@@ -222,6 +293,8 @@ func animate(dt: float) -> void:
 		var beat := time if leads else maxf(0, time - 0.45)
 		var intensity := smoothstep(0, 0.28, beat) * (1.0 - 0.8 * smoothstep(1.2, 2.65, beat))
 		var cue: String = current[1] if leads else "atento"
+		if not leads and current[2] == "reaction" and role == toward:
+			cue = "weigh"
 		var face: NpcExpression = actor.expression
 		face.forced = MOODS[cue]
 		face.forced_intensity = intensity * (0.86 if leads else 0.3)
@@ -238,5 +311,5 @@ func animate(dt: float) -> void:
 		var goal := clampf(atan2(dir.x, dir.z), -0.66, 0.66)
 		_look[role] = lerpf(_look[role], goal, 1.0 - exp(-6.0 * dt))
 		a.social_yaw = _look[role]
-		a.look_pitch = lerpf(a.look_pitch, 0.36 if current[2] == "insert" else -0.025, 1.0 - exp(-5.5 * dt))
+		a.look_pitch = lerpf(a.look_pitch, 0.36 if current[2] in ["insert", "map"] else -0.025, 1.0 - exp(-5.5 * dt))
 		a.update(dt)

@@ -1,0 +1,15 @@
+{
+  "menu": ["Projetos", "Mensagens", "Chamados", "Arquivos"],
+  "status": ["", "Projeto em curso", "Mensagem recebida", "Atendimento", "Em produção", "Enviada para revisão"],
+  "info": "Estação de trabalho",
+  "mail": "Lendo a solicitação",
+  "receipt": "A resposta será enviada pela estação.",
+  "ticket": "Fila de suporte",
+  "review": "Aguardando a revisão da chefia",
+  "private": "Os detalhes ficam com o responsável.",
+  "label": "Versão {n}",
+  "file": "Documento",
+  "progress": "Progresso do projeto",
+  "send": "Preparando a resposta",
+  "record": "Registro de atendimento"
+}

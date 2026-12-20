@@ -85,7 +85,7 @@ func _can_use() -> bool:
 	return game._menu == null and game._editor == null and game._desk_overlay == null and game._chat_overlay == null \
 		and game.hud.visible and not game.hud.modal_open() and not game.hud._destinations.get_popup().visible \
 		and not game.story.active and not game.lift.blocks_world() and not game.lift.is_offsite() and not game.scene_cut.busy \
-		and (game.home_screen == null or not game.home_screen.visible) and not sim.day_over and sim.pending_event.is_empty()
+		and (game.home_screen == null or not game.home_screen.visible) and not sim.day_over and sim.pending_event.is_empty() and not sim.response.serving() and sim.visit.guest.is_empty() and sim.boss.task.get("acao") != "confrontation"
 
 
 func step() -> void:
@@ -223,9 +223,10 @@ func _build() -> void:
 	_sheet.draw.connect(_draw_pad)
 	_label(_sheet, "IMPROVISO", Rect2(44, 12, 428, 110), 78, UI.GOLD, DISPLAY)
 	_label(_sheet, "ESCOLHA O QUE FAZER", Rect2(47, 107, 397, 43), 20, UI.MINT, UI.NUMBERS)
+	var spacing := mini(60, floori(604.0 / sim.improv.actions.size()))
 	for i in sim.improv.actions.size():
 		var a: Dictionary = sim.improv.actions[i]
-		var b := _button(Rect2(32, 164+i*60, 422, 55), "  %02d     %s" % [i+1, a.name], _show.bind(i), 24 if str(a.name).length() > 25 else 27)
+		var b := _button(Rect2(32, 164+i*spacing, 422, spacing-4), "  %02d     %s" % [i+1, a.name], _show.bind(i), 22 if str(a.name).length() > 25 else 25)
 		b.name = "Idea_" + a.id
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_list.append(b)

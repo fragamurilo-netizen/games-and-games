@@ -8,11 +8,13 @@ var _office: WeakRef
 var sim: OfficeSim:
 	get:
 		return _office.get_ref()
+var dates := preload("res://scripts/sim/after_work_date.gd").new()
 var next_offer := 0.0
 
 
 func setup(s: OfficeSim) -> void:
 	_office = weakref(s)
+	dates.setup(s)
 
 
 func handles(action: String) -> bool:
@@ -49,7 +51,7 @@ func visible(e: Employee, action: String) -> bool:
 	match action:
 		"accept_offer", "decline_offer": return b.offer != ""
 		"flertar": return not boundary and stage in ["neutral", "friend"] and b.offer == ""
-		"sair_junto": return not boundary and stage in ["neutral", "friend", "interest", "dated"] and b.offer == ""
+		"sair_junto": return not boundary and stage in ["neutral", "friend", "interest", "dated", "together"] and b.offer == "" and not dates.available()
 		"ask_out": return not boundary and stage == "ambiguous"
 		"start_relationship": return not boundary and stage == "dated"
 		"couple_check": return not boundary and e.caso
@@ -170,6 +172,8 @@ func _decide(e: Employee, action: String, task: Dictionary) -> String:
 			var withdrawn: bool = b.stage in PAIR or e.caso
 			_stage(e, "boundary")
 			return "withdraw" if withdrawn else ("committed" if committed(e) else "no")
+		if action == "sair_junto":
+			return "date" if dates.book(e) else "busy_night"
 		if action == "couple_check" or e.caso:
 			return "stay"
 		if action == "start_relationship":
@@ -182,9 +186,6 @@ func _decide(e: Employee, action: String, task: Dictionary) -> String:
 		if action == "flertar" and b.stage not in ["interest", "dated"] and (e.atracao_chefe < 0.55 or e.v("simpatia") < 0.50):
 			_stage(e, "ambiguous")
 			return "unsure"
-		if action == "sair_junto":
-			_stage(e, "planned")
-			return "date"
 		if b.stage != "dated":
 			_stage(e, "interest")
 		return "yes"
@@ -259,9 +260,12 @@ func new_day(e: Employee) -> void:
 		_stage(e, "boundary")
 		_record(e, "withdraw", "boundary")
 	elif b.stage == "planned" and int(b.since) < sim.day:
-		_stage(e, "dated")
-		e.encontros += 1
-		_record(e, "date_happened", "warm")
+		# Uma reserva sem comparecimento nunca conta como encontro.
+		if e == dates.host():
+			dates.cancel(true)
+		else:
+			_stage(e, b.get("before_date","interest"))
+			_record(e, "expired", "neutral")
 
 
 func offer(e: Employee) -> Dictionary:
@@ -316,6 +320,6 @@ func chat_action(e: Employee, text: String) -> String:
 		return "terminar"
 	if p.intencao in ["flertar", "sair_junto", "convidar_reservado"] and e.caso and not willing(e):
 		return "couple_check"
-	if p.intencao in ["flertar", "sair_junto", "convidar_reservado"] and not e.caso:
+	if p.intencao == "sair_junto" or (p.intencao in ["flertar", "convidar_reservado"] and not e.caso):
 		return "sair_junto" if p.intencao == "sair_junto" else "flertar"
 	return ""

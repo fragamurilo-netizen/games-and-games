@@ -1,5 +1,6 @@
 extends RefCounted
 ## Mostra as duas direções sem misturar amizade e intenção de se aproximar.
+const Network := preload("res://scripts/ui/team_network.gd")
 const UI := preload("res://scripts/ui/office_theme.gd")
 
 
@@ -17,19 +18,9 @@ static func build(hud: Hud, parent: Control, e: Employee) -> void:
 	row.add_child(pick)
 	pick.add_item("Com você")
 	pick.set_item_metadata(0, "")
-	var available := []
-	for o: Employee in hud.sim.active_staff():
-		if o == e:
-			continue
-		var a := feelings.read(e, o)
-		var b := feelings.read(o, e)
-		var priority := maxf(absf(a.sympathy), absf(b.sympathy)) + maxf(a.interest, b.interest)
-		if e.mente.get("peer_partner") == o.id or e.mente.get("peer_conflict", {}).get("other") == o.id or a.blocked:
-			priority += 2.0
-		available.append([priority, o])
-	available.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
-	for pair: Array in available:
-		var o: Employee = pair[1]
+	Network.entry(hud, parent, e)
+	for pair: Dictionary in Network.ranked(hud, e):
+		var o: Employee = hud.sim.by_id[pair.id]
 		pick.add_item(o.nome)
 		pick.set_item_metadata(pick.item_count - 1, o.id)
 		if o.id == hud.get_meta("relationship_target", ""):

@@ -1,14 +1,14 @@
 class_name OfficeLift
 extends Node3D
 ## Cabine, portas e ciclo de viagem. O Game da empresa continua vivo enquanto o mesmo
-## Worker do chefe navega em outro andar. Não cria equipe, loja, carros dirigíveis ou save novo.
+## Worker do chefe navega em outro andar ou explora o bairro no térreo.
 
-enum Stop { ESCRITORIO, PRIMEIRO, ESTACIONAMENTO }
+enum Stop { ESCRITORIO, PRIMEIRO, ESTACIONAMENTO, TERREO }
 enum Phase { LIVRE, ABRINDO_ENTRADA, EMBARCANDO, PAINEL, FECHANDO, VIAGEM, ABRINDO_SAIDA, DESEMBARCANDO }
 
 signal floor_changed(floor_id: int)
 
-const STOPS := ["Escritório", "1º andar", "Estacionamento"]
+const STOPS := ["Escritório", "1º andar", "Estacionamento", "Térreo · Bairro"]
 const DOOR_T := 0.48
 const WALK_RATE := 1.45
 const CALL_RADIUS := 1.55
@@ -27,6 +27,8 @@ var _rig: CameraRig
 var _gate_office := Vector3.ZERO
 var _toward_hall := Vector3.FORWARD
 var _levels: Dictionary = {}
+var _street: Node
+var _stored_camera := Vector3.ZERO
 var _cabins: Dictionary = {}
 var _step_path := Vector3.ZERO
 var _notice := ""
@@ -108,6 +110,9 @@ func request_board() -> bool:
 			_notice = "Aguarde a entrega do café ou cancele o pedido."
 			return false
 		_view = OfficeSim.new()
+		# A navegação troca de planta, mas o ritmo da caminhada ainda
+		# depende do que a chefia consumiu neste expediente.
+		_view.breaks = _office.breaks
 		_view.layout = _office.layout
 		_view.day = _office.day
 		_view.boss = _office.boss.duplicate(true)
@@ -121,7 +126,7 @@ func request_board() -> bool:
 
 
 func request_destination(stop: int) -> bool:
-	if phase != Phase.PAINEL or stop < Stop.ESCRITORIO or stop > Stop.ESTACIONAMENTO:
+	if phase != Phase.PAINEL or stop < Stop.ESCRITORIO or stop > Stop.TERREO:
 		return false
 	if stop == floor_id:
 		_step_path = hall_point()
@@ -130,6 +135,29 @@ func request_destination(stop: int) -> bool:
 		_requested = stop
 		_phase(Phase.FECHANDO)
 	return true
+
+
+func street_click(pixel: Vector2) -> bool:
+	if floor_id != Stop.TERREO or blocks_world():
+		return false
+	var panel := AABB(gate() - Vector3(1,0,0.1), Vector3(2,2.4,0.2))
+	if panel.intersects_ray(_rig.cam.project_ray_origin(pixel), _rig.cam.project_ray_normal(pixel)) != null:
+		return request_access()
+	return _street.click(pixel, _rig, _view)
+
+
+func street_hint() -> String:
+	if floor_id != Stop.TERREO or blocks_world():
+		return ""
+	return _street.hint(_view, _near_call())
+
+
+func use_street() -> bool:
+	if floor_id != Stop.TERREO or blocks_world():
+		return false
+	if _near_call():
+		return request_board()
+	return _street.use_nearby(_view)
 
 
 func navigate_to(p: Vector3) -> bool:
@@ -146,6 +174,8 @@ func navigate_to(p: Vector3) -> bool:
 	if p.distance_to(hall_point()) <= 0.60 and _near_call():
 		request_board()
 	elif not l.nav.is_point_solid(l.to_cell(p)):
+		if floor_id == Stop.TERREO:
+			_street.cancel_route()
 		_view.boss_walk_to(p)
 	return true
 
@@ -158,6 +188,11 @@ func _walk_office_hall() -> bool:
 	if not is_instance_valid(_office) or not _office.pending_event.is_empty() or blocks_world() or _office.day_over:
 		return false
 	if is_offsite():
+		if floor_id == Stop.TERREO:
+			_street.cancel_route()
+			if _rig.is_management():
+				_rig.follow = _boss
+				_rig.distance = clampf(_rig.distance, 10, 18)
 		_view.boss_walk_to(hall_point())
 		return true
 	# Sai pela porta que já existe, antes de virar no hall. O corredor fica fora
@@ -194,11 +229,13 @@ func step(delta: float, interface_blocked: bool) -> void:
 	_time += delta
 	if is_instance_valid(_view):
 		_view.abs_min = _office.abs_min
+	if floor_id == Stop.TERREO:
+		_street.advance(0.0 if interface_blocked else delta, _view)
 	match phase:
 		Phase.LIVRE:
 			if door_amount > 0.0:
 				doors(maxf(0.0, door_amount - delta / DOOR_T))
-			if is_offsite() and not interface_blocked:
+			if is_offsite() and not interface_blocked and (floor_id != Stop.TERREO or _street.crossing_clear(_view)):
 				_view._boss_update(delta * 0.65)
 		Phase.ABRINDO_ENTRADA:
 			doors(lerpf(_open_from, 1.0, clampf(_time / DOOR_T, 0.0, 1.0)))
@@ -259,8 +296,15 @@ func _walk_small(delta: float, to: Vector3) -> bool:
 
 func _switch_floor() -> void:
 	doors(0.0)
+	var returning := floor_id == Stop.TERREO
 	floor_id = _requested
-	if is_offsite() and not _levels.has(floor_id):
+	if floor_id == Stop.TERREO and _street == null:
+		_street = load("res://scripts/world/street_floor.gd").new()
+		add_child(_street)
+		_street.setup(_office)
+		_levels[floor_id] = _street
+		_build_cabin(floor_id, _street.gate, _street.facing)
+	elif is_offsite() and not _levels.has(floor_id):
 		var floor_ := OfficeLiftFloor.new()
 		add_child(floor_)
 		floor_.build(floor_id == Stop.ESTACIONAMENTO)
@@ -285,7 +329,21 @@ func _switch_floor() -> void:
 		_rig.add_view_blocks(_hall_boxes)
 	_rig.bounds = AABB(Vector3(-2,0,-2), Vector3(_view.layout.W + 4,3,_view.layout.D + 6))
 	_rig.follow = null
-	_rig.look_at_point(_boss.position)
+	if not _rig.is_management() and not _rig.is_show():
+		# O hall do outro andar pode ficar do lado oposto à porta de embarque.
+		_rig._look_yaw = wrapf(float(_view.boss["yaw"]) + PI, -PI, PI)
+	if floor_id == Stop.TERREO:
+		_rig.add_view_blocks(_street.camera_blocks)
+		_stored_camera = Vector3(_rig.yaw, _rig.pitch, _rig.distance)
+		_rig.yaw = deg_to_rad(-8)
+		_rig.pitch = deg_to_rad(-31)
+		_rig.look_at_point(_street.overview, 27.0)
+	elif returning:
+		_rig.yaw = _stored_camera.x
+		_rig.pitch = _stored_camera.y
+		_rig.look_at_point(_boss.position, _stored_camera.z)
+	else:
+		_rig.look_at_point(_boss.position)
 	_rig.snap()
 	floor_changed.emit(floor_id)
 
@@ -378,7 +436,7 @@ func _build_ui() -> void:
 	_ui.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_ui.offset_left = -170
 	_ui.offset_right = 170
-	_ui.offset_top = -260
+	_ui.offset_top = -308
 	_ui.offset_bottom = -103
 	var col := VBoxContainer.new()
 	_ui.add_child(col)
@@ -405,7 +463,7 @@ func _build_ui() -> void:
 func _refresh(interface_blocked: bool) -> void:
 	if not is_instance_valid(_ui):
 		return
-	_ui.visible = not interface_blocked and (phase != Phase.LIVRE or _near_call())
+	_ui.visible = not interface_blocked and (phase != Phase.LIVRE or (floor_id != Stop.TERREO and _near_call()))
 	_shade.visible = phase == Phase.VIAGEM
 	_title.text = _notice if not _notice.is_empty() else STOPS[floor_id]
 	_call.visible = phase == Phase.LIVRE

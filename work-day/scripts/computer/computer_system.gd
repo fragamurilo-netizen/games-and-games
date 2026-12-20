@@ -56,11 +56,11 @@ func read(actor: String, desk: String, app: String, project := "") -> Array:
 	return []
 
 
-func add_task(actor: String, desk: String, project: String, title: String) -> Dictionary:
+func add_task(actor: String, desk: String, project: String, title: String, state := "todo") -> Dictionary:
 	if not may_use(actor, desk):
 		return {}
 	var before := store.data.duplicate(true)
-	var task := ProjectsModule.add_task(sim, store, actor, project, title)
+	var task := ProjectsModule.add_task(sim, store, actor, project, title, state)
 	return task if not task.is_empty() and store.commit(before, day_index()) else {}
 
 
@@ -120,6 +120,37 @@ func talkable(target: String) -> bool:
 	return room != "" and sim.layout.room_at(e.pos) == room and p.distance_squared_to(e.pos) <= 2.75 * 2.75 and not OfficePerception._private_room(sim.layout, room)
 
 
+## Uma conversa presencial só expõe as entregas compartilhadas pelo interlocutor.
+## Revalida o vínculo e a versão no envio, sem conceder acesso à estação dele.
+func chat_deliveries(target: String) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	if talkable(target):
+		for row: Dictionary in work.files(BOSS):
+			if row.active and row.kind == "delivery" and row.owner == target and row.get("peer") == BOSS:
+				rows.append(row)
+	return rows
+
+
+func chat_delivery_available(target: String, project: String) -> bool:
+	return talkable(target) and not sim.project_by_id(project).is_empty() and work._may_assign(project, target)
+
+
+func chat_assign_delivery(target: String, project: String, instruction: String) -> Dictionary:
+	if not talkable(target):
+		return {}
+	var e: Employee = sim.by_id[target]
+	if sim.hour < e.chegada_h or (sim.hour >= e.saida_h and not e.hora_extra):
+		return {}
+	return work.assign(project, target, instruction)
+
+
+func chat_review_delivery(target: String, snapshot: Dictionary, action: String, instruction: String) -> bool:
+	for row: Dictionary in chat_deliveries(target):
+		if row.id == snapshot.get("id") and row.project == snapshot.get("project") and row.status == snapshot.get("status") and row.revision == snapshot.get("revision"):
+			return work.review(row.id, action, instruction)
+	return false
+
+
 func chat_project_update(target: String, project: String) -> String:
 	if not talkable(target):
 		return "A pessoa não está disponível para conversar agora."
@@ -170,10 +201,10 @@ func agenda_put(actor: String, desk: String, id: String, title: String, due_day:
 	return _save_agenda(actor,id,title,due_day,minute)
 
 
-func chat_agenda_put(target: String, title: String, minute: int) -> Dictionary:
+func chat_agenda_put(target: String, title: String, minute: int, tomorrow := false) -> Dictionary:
 	if not talkable(target):
 		return {}
-	return _save_agenda(BOSS,"",title,day_index(),minute)
+	return _save_agenda(BOSS,"",title,day_index() + int(tomorrow),minute)
 
 
 func _save_agenda(actor: String,id: String,title: String,due_day: int,minute: int) -> Dictionary:
@@ -234,7 +265,7 @@ func ticket_status(actor: String, desk: String, id: String, state: String) -> bo
 
 
 func screen_snapshot(desk: String) -> Dictionary:
-	## A projeção aponta para o mesmo id do dono, sem consultar mensagem, nota, tarefa ou conteúdo.
+	## Só a estação liberada informa o aplicativo e o progresso da entrega.
 	var gate: Object = _gate.get_ref()
 	if gate == null:
 		return {}
@@ -249,7 +280,8 @@ func screen_snapshot(desk: String) -> Dictionary:
 	var permitted := may_use(BOSS, desk)
 	if not permitted:
 		return {"actor": e.id, "state": 2, "label": e.apelido + " · Tela bloqueada"}
-	if not e.doing("trabalhar"):
+	var frame := work.screen_frame(e)
+	if not frame.has("app"):
 		return {"actor": e.id, "state": 1, "label": e.apelido + " · Em outra atividade"}
-	var app := work.active_app(e)
-	return {"actor": e.id, "state": 3, "app": app, "activity": "trabalhar", "label": e.apelido + " · " + app}
+	return {"actor": e.id, "state": 3, "app": frame.app, "activity": "trabalhar", "frame":frame,
+		"label": e.apelido + " · " + str(frame.app)}
