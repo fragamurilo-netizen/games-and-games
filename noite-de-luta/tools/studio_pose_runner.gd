@@ -50,12 +50,12 @@ func identity() -> void:
 				AppSettings.portrait_style = style
 				RealPhotos._has[path] = false
 				var fallback := Portraits.spec_of(null, f)
-				var studio := Pose.generated_spec(null, f)
-				check(fallback == studio and not fallback.has("photo"), "Ficha sem foto e ensaio usam o mesmo avatar")
-				check(bool(fallback.get("procedural", false)) == (style == "realista"), "Estilo do rosto sem foto")
+				check(RealPhotos.needs_silhouette(f) and not fallback.has("photo"), "Real sem foto")
+				check(Portraits.texture(Portraits.want(fallback, 72)) == Portraits.SILHOUETTE, "Silhueta imediata em ambos os estilos")
 				RealPhotos._has[path] = true
 				var standard := Portraits.spec_of(null, f)
 				check(standard.has("photo") == (style == "realista"), "Foto da ficha preservada")
+				var studio := Pose.generated_spec(null, f)
 				check(not studio.has("photo") and not studio.has("photo_path"), "O ensaio não lê fotos")
 				var pose := Pose.new()
 				pose.setup(null, f, Pose.BELT)
@@ -95,6 +95,11 @@ func _ready() -> void:
 		get_tree().quit(1 if failed > 0 else 0)
 		return
 	AppSettings.portrait_style = "realista"
+	if "--profile" in OS.get_cmdline_user_args():
+		await navigation()
+		print("FICHA · %d verificações · %d falhas" % [checked, failed])
+		get_tree().quit(int(failed > 0))
+		return
 	if "--atlas" in OS.get_cmdline_user_args():
 		for fem in [false, true]:
 			var faces := _cast(fem)
@@ -275,8 +280,13 @@ func exercise(w: GameWorld, f: Fighter, context: String) -> void:
 	if button == null:
 		return
 	var view := get_viewport().get_visible_rect()
+	if context.begins_with("ficha"):
+		check(button.get_parent().name == "AthleteProfileActions", "Atalho junto de Editar atleta")
+		var scroll := UIManager.current().scroll() as ScrollContainer
+		scroll.ensure_control_visible(button)
+		await get_tree().process_frame
 	check(view.encloses(button.get_global_rect()), "Atalho dentro da tela")
-	check(button.get_parent().get_global_rect().encloses(button.get_global_rect()), "Atalho dentro do retrato")
+	check(button.get_parent().get_global_rect().encloses(button.get_global_rect()), "Atalho dentro do grupo")
 	var expected := Portraits.key_of(Pose.generated_spec(w, f), 2)
 	var before := w.champions.duplicate()
 	button.pressed.emit()
@@ -327,21 +337,28 @@ func navigation() -> void:
 	UIManager.push("fighter", {"id": f.id})
 	await shot("perfil")
 	var hero := UIManager.current().find_child("AthleteHeroPortrait", true, false)
-	check(hero != null and hero.pose == Pose.HALF, "Perfil sem atribuição indevida de cinturão")
+	check(hero is Portrait and not hero.belt, "Perfil sem atribuição indevida de cinturão")
 	await exercise(w, f, "ficha")
 	w.champions[f.division] = f.id
 	UIManager.current().refresh()
 	await shot("campeao")
 	hero = UIManager.current().find_child("AthleteHeroPortrait", true, false)
-	check(hero != null and hero.pose == Pose.BELT, "Cartaz do campeão")
+	check(hero is Portrait and hero.belt, "Cartaz do campeão")
 	AppSettings.portrait_style = "2d"
 	UIManager.current().refresh()
 	await shot("modo-2d")
 	var drawing := UIManager.current().find_child("AthleteHeroPortrait", true, false)
-	check(drawing != null and drawing._body != null and drawing._body.belt, "Corpo desenhado com o cinturão no modo 2D")
+	check(drawing is Portrait and drawing.belt, "Retrato com o cinturão no modo 2D")
 	check(not drawing._spec.get("procedural", false) and not drawing._spec.has("photo"), "Sem foto no modo 2D")
 	await exercise(w, f, "ficha-2d-")
 	AppSettings.portrait_style = "realista"
+	f.vida.real = 1
+	UIManager.current().refresh()
+	await shot("sem-foto")
+	var unknown := UIManager.current().find_child("AthleteHeroPortrait", true, false) as Portrait
+	check(unknown != null and unknown._tex == Portraits.SILHOUETTE, "Silhueta no cartaz do campeão")
+	check(UIManager.current().find_child("StudioPoses", true, false) == null, "Sem ensaio fictício no perfil real")
+	f.vida.erase("real")
 	var draft := Fighter.from_dict(f.to_dict().duplicate(true))
 	UIManager.push("look", {"id": f.id, "sample": draft, "tab": "rosto"})
 	var page: Variant = UIManager.current()

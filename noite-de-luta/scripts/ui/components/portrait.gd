@@ -64,16 +64,13 @@ static func _download(tree: SceneTree, selected: Array) -> void:
 
 ## Convidado do diretório sem Fighter na carreira. Nunca gera uma
 ## identidade fictícia para preencher uma foto ausente ou ilegível.
-static func for_slug(key: String, px: int, scale_k: float, placeholder: Control, full := false) -> Portrait:
+static func for_slug(key: String, px: int, scale_k: float, full := false) -> Portrait:
 	var out := Portrait.new()
 	out.cutout = true
 	out.zoom = scale_k
 	out.bust = full
 	out.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	out._placeholder = placeholder
-	out.add_child(placeholder)
-	placeholder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	return out.setup({"photo_path":RealPhotos.path_for(key, ""), "photo_only":true}, px)
+	return out.setup({"photo_path":RealPhotos.path_for(key, ""), "photo_only":true, "studio":true}, px)
 
 
 ## O retrato fotográfico já vem iluminado. Microcontraste só no interior
@@ -244,12 +241,18 @@ var belt := false:
 			_belt.zoom = zoom
 			_belt.gem = OrgMarks.UFC_RED if Promotions.licensed() else UIColors.GOLD
 			# Sem o retrato na tela, o cinturão sozinho ficava boiando no fundo: aparece com ele.
-			_belt.visible = _tex != null and not _tex.has_meta(&"photograph")
+			_belt.visible = _tex != null and _tex != Portraits.SILHOUETTE and not _tex.has_meta(&"photograph")
 			add_child(_belt)
 		elif not v and _belt != null:
 			_belt.queue_free()
 			_belt = null
 var _belt: ChampBelt = null
+
+
+func set_profile_belt() -> void:
+	if _belt != null:
+		_belt.profile = true
+		_belt.queue_redraw()
 
 
 ## Marca gravada na placa do cinturão (o logo do UFC no campeão do UFC licenciado).
@@ -266,7 +269,6 @@ var zoom := 1.0:
 			_belt.zoom = zoom
 		queue_redraw()
 
-var _placeholder: Control
 var bust := false:
 	set(v):
 		bust = v
@@ -324,9 +326,7 @@ func _init() -> void:
 func _pick_material() -> void:
 	var photo := _tex != null and _tex.has_meta(&"photograph")
 	if _belt != null:
-		_belt.visible = _tex != null and not photo
-	if _placeholder != null:
-		_placeholder.visible = not photo
+		_belt.visible = _tex != null and _tex != Portraits.SILHOUETTE and not photo
 	if photo:
 		material = _mat_pose if cutout else _mat_photo
 	elif _tex != null and _spec.get("studio", false):
@@ -379,13 +379,6 @@ func _exit_tree() -> void:
 func _ask() -> void:
 	if _asked and not _real:
 		Portraits.release(_key, self)
-	if _placeholder != null and not _spec.has("photo"):
-		_asked = false
-		_tex = null
-		_real = false
-		_pick_material()
-		queue_redraw()
-		return
 	_asked = true
 	# Com o corte fechado, pede o retrato guardado maior (senão o rosto ampliado fica borrado).
 	var px := int(_px * zoom) if cutout and not _spec.get("studio", false) else _px

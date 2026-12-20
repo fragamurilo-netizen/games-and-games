@@ -147,25 +147,23 @@ func _profile_hero(w: GameWorld, f: Fighter) -> Control:
 
 	# Retrato dinâmico do jogo; não usa nenhum pixel das referências de UI.
 	var portrait_size := clampi(roundi(content_width() * 0.53), 180, 410)
-	var mode := StudioPose.BELT if champ else StudioPose.HALF
-	var cut: Control
-	if AppSettings.portrait_style != "2d" and RealPhotos.has_photo(f, w):
-		# O retrato oficial salvo já tem sua própria pose.
-		var photo := FightKit.cutout(w, f, portrait_size, false, 1.04)
-		photo.bust = true
-		photo.belt_right = true
-		cut = photo
-	else:
-		var generated := StudioPose.new()
-		generated.hero = true
-		cut = generated.setup(w, f, mode)
+	# A ficha usa o mesmo busto recortado das listas. Os corpos de meio
+	# quadro e o ensaio com o cinturão ficam no seletor de poses.
+	var cut := FightKit.cutout(w, f, portrait_size)
+	cut.bust = true
+	cut.belt = champ
+	cut.set_profile_belt()
 	cut.name = "AthleteHeroPortrait"
 	cut.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(cut)
 	cut.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	cut.offset_left = -portrait_size
-	cut.offset_top = -minf(portrait_size * 1.28, stage.custom_minimum_size.y - 4.0)
-	cut.offset_right = 0
+	# A imagem salva já tem recorte próprio. Para o avatar, abrir a área
+	# do busto nos dois lados preserva o eixo do nariz no cartaz.
+	var saved := AppSettings.portrait_style != "2d" and RealPhotos.has_photo(f, w)
+	var inset := 0.0 if saved else portrait_size * 0.064
+	cut.offset_left = -portrait_size - inset
+	cut.offset_top = -minf(portrait_size * (1.28 if saved else 1.128), stage.custom_minimum_size.y - 4.0)
+	cut.offset_right = inset
 	cut.offset_bottom = 0
 
 	# Scrim só sob a coluna de leitura; substitui o antigo contorno nos glifos.
@@ -182,6 +180,19 @@ func _profile_hero(w: GameWorld, f: Fighter) -> Control:
 	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(scrim)
 	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	# A sombra cobre o fim do busto e da placa com a mesma transição.
+	var foot := TextureRect.new()
+	var shade := GradientTexture2D.new()
+	shade.gradient = Gradient.new()
+	shade.gradient.colors = PackedColorArray([Color(0,0,0,0), Color(0,0,0,0.92)])
+	shade.fill_to = Vector2.DOWN
+	foot.texture = shade
+	foot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage.add_child(foot)
+	foot.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	foot.anchor_top = 0.82
 
 	var v := UIKit.vbox(3)
 	v.name = "AthleteHeroCopy"
@@ -238,7 +249,6 @@ func _profile_hero(w: GameWorld, f: Fighter) -> Control:
 		jump.add_theme_font_size_override("font_size", 21)
 		v.add_child(jump)
 	stage.add_child(v)
-	StudioPose.mount(stage, StudioPose.open.bind(w, f, mode))
 	var resize_title := func():
 		if not is_instance_valid(v):
 			return
@@ -288,7 +298,7 @@ static func _fit_headline(label: Label, width: int, desired: int, minimum: int) 
 func _profile_buttons(w: GameWorld, f: Fighter, card: VBoxContainer) -> void:
 	var actions := GridContainer.new()
 	actions.name = "AthleteProfileActions"
-	actions.columns = 5 if content_width() >= 700.0 else 2
+	actions.columns = 6 if content_width() >= 940.0 else (3 if content_width() >= 700.0 else 2)
 	actions.add_theme_constant_override(&"h_separation", 8)
 	actions.add_theme_constant_override(&"v_separation", 6)
 	var following := w.is_followed(f)
@@ -307,6 +317,12 @@ func _profile_buttons(w: GameWorld, f: Fighter, card: VBoxContainer) -> void:
 		UIKit.button("Foto", "GhostButton", _photo_menu.bind(f), "user"),
 	]
 	buttons[0].tooltip_text = I18n.t("Perfil, estilo, atributos e aparência nesta carreira")
+	if not RealPhotos.needs_silhouette(f, w):
+		var champ := not f.retired and int(w.champions.get(f.division, -1)) == f.id
+		var mode := StudioPose.BELT if champ else StudioPose.HALF
+		var poses := UIKit.button(I18n.t("3 poses"), "GhostButton", StudioPose.open.bind(w, f, mode), "swap")
+		poses.name = "StudioPoses"
+		buttons.append(poses)
 	if RealPhotos.has_photo(f, w):
 		buttons.append(UIKit.button("Recortar", "GhostButton", _adjust_crop.bind(f), "user"))
 	for button: Button in buttons:

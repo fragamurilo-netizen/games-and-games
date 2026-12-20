@@ -41,7 +41,6 @@ const PROFILE_COUNT := 6 * 6 * 6 * 6
 
 
 var pose := FACE
-var hero := false
 var key := 0
 var texture: Texture2D
 var _spec: Dictionary
@@ -86,8 +85,8 @@ static func _rgb(c: Color) -> Vector3:
 	return Vector3(c.r, c.g, c.b)
 
 
-## A foto pessoal permanece intocada na ficha. O estúdio sempre seleciona
-## o avatar do jogo, inclusive para quem tem uma foto no aparelho.
+## A foto pessoal permanece intocada na ficha. O ensaio seleciona
+## o avatar do jogo e respeita a silhueta de atletas reais sem foto.
 static func generated_spec(w: GameWorld, f: Fighter) -> Dictionary:
 	return Portraits.spec_of(w, f, AppSettings.portrait_style)
 
@@ -247,6 +246,16 @@ func setup(w: GameWorld, f: Fighter, mode: int = FACE, preview := false) -> Cont
 	_release()
 	_markings.clear()
 	_spec = generated_spec(w, f)
+	if _spec.get("photo_only", false):
+		if _body != null:
+			_body.queue_free()
+			_body = null
+		_values = {}
+		_shader = null
+		material = null
+		texture = Portraits.SILHOUETTE
+		queue_redraw()
+		return self
 	if preview:
 		_spec.temp = true
 	_values = parameters(f, _spec)
@@ -406,6 +415,11 @@ func _on_texture(tex: Texture2D) -> void:
 func _draw() -> void:
 	if _body != null or texture == null or texture.has_meta(&"photograph") or size.x < 4.0 or size.y < 4.0:
 		return
+	if texture == Portraits.SILHOUETTE:
+		var side := minf(size.x, size.y)
+		var square := Vector2.ONE * side
+		draw_texture_rect(texture, Rect2((size - square) * 0.5, square), false)
+		return
 	# Uma escala isotrópica. Cortes de foto verticais, quadrados e de
 	# cartaz nunca alteram a proporção do rosto.
 	# O desenho deixa mais respiro lateral ao redor da cabeça que a
@@ -424,20 +438,13 @@ func _draw() -> void:
 	if pose != FACE:
 		var torso := float(_values.build.z) * (502.0 if pose == BELT else 609.0)
 		frame = Vector2(700.0, crown + torso)
-		if hero:
-			# O cartaz permite estender o cotovelo sob o degradê de leitura.
-			# A margem da foto não corta o braço antes do fim do cartaz.
-			frame.y = crown + 357.0
-	var aperture := 456.0 if hero and pose != FACE else frame.x
-	var extent := frame * minf(size.x / aperture, size.y / frame.y)
+	var extent := frame * minf(size.x / frame.x, size.y / frame.y)
 	var p := (size - extent) * 0.5
-	if hero:
-		p.y = size.y - extent.y
 	_shader.set_shader_parameter(&"crop", Vector4(frame.x, frame.y, crown, head))
 	draw_texture_rect(texture, Rect2(p, extent), false)
 
 
-## Atalho no cartaz e na prévia do editor. O botão recebe callback para
+## Atalho na prévia do editor. O botão recebe callback para
 ## resolver o rascunho no instante do toque, inclusive durante a comparação.
 static func mount(host: Control, cb: Callable, margin := 8) -> void:
 	var b := UIKit.button(I18n.t("3 poses"), "GhostButton", cb, "swap")
@@ -493,7 +500,7 @@ static func _light(bg: TextureRect, index: int) -> void:
 func capture() -> Image:
 	if _body != null:
 		return await _capture_drawn()
-	if texture == null or texture.has_meta(&"photograph") or not is_inside_tree():
+	if texture == null or texture == Portraits.SILHOUETTE or texture.has_meta(&"photograph") or not is_inside_tree():
 		return null
 	var vp := SubViewport.new()
 	vp.size = Vector2i(1080, 1350)
@@ -604,7 +611,7 @@ func _save(label: String, button: Button) -> void:
 
 
 static func open(w: GameWorld, f: Fighter, mode: int = HALF, preview := false) -> void:
-	if f == null or UIManager.has_modal():
+	if f == null or UIManager.has_modal() or RealPhotos.needs_silhouette(f, w):
 		return
 	var viewport := UIManager.get_viewport().get_visible_rect().size
 	var wide := viewport.x > viewport.y and viewport.x > 615.0

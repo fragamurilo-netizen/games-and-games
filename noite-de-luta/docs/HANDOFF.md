@@ -1,5 +1,13 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 170 de 20/12/2026 — CagePulse MMA 3.52.0 (versionCode 199) — Silhueta, recorte e luz da ficha
+
+Atletas reais sem foto usam uma silhueta preta compartilhada pela ficha, listas, diretório e cartazes nos dois estilos. O caminho do arquivo permanece observado para a primeira foto aparecer sem reabrir a tela. Uma falha de leitura na fila de fotos também devolve a silhueta. A identificação inclui lendas reais e separa homônimos de outras ligas do mundo espelho. O ensaio de três poses fica indisponível para atletas reais sem foto. A mudança é de apresentação dos retratos e preserva a simulação, os bonecos de luta e o save.
+
+A ficha passou a usar o busto com zoom e a placa sobre o ombro dos campeões. O botão “3 poses” saiu do cartaz e fica junto a “Editar atleta”. Os gerados nos modos Realista e 2D usam a luz frontal de estúdio de `assets/portrait/luz_estudio.gdshaderinc` e escalas próprias para alinhar olhos e queixo. A referência é a proporção do retrato no cartaz enviado pelo dono. Fotos salvas mantêm o recorte pessoal. Cache de retrato v91. A calibração do scanner não usa o modo de estúdio alterado nesta rodada.
+
+Testes locais no Godot 4.7.2 para Linux. Conferidos os scripts, o padrão de recorte, as fotos reais, o ensaio sem vídeo e a ficha a 390 × 844 com exportação de PNG. A galeria `headshots_runner` compara os dois estilos e confere a silhueta, a chegada da primeira foto, a falha de leitura e a exclusão. O teste gráfico da ficha emite aviso de instâncias ObjectDB ao encerrar. Sem teste em celular físico.
+
 ## Rodada 169 de 20/12/2026 — CagePulse MMA 3.51.0 (versionCode 198) — Corpos do estúdio Realista
 
 O pedido foi ampliar a variedade dos corpos mantendo o estilo das quatro pranchas anteriores. Entraram quatro pranchas transparentes novas em `assets/portrait/poses/`, cada uma com versões masculina e feminina, sem e com cinturão. Há uma guarda mais larga, uma base esguia de braços baixos, uma de braços cruzados com mais volume abdominal e outra de camisa de compressão. O shader separa as poses junto ao cotovelo e protege a camisa da aplicação de tatuagens no tronco.

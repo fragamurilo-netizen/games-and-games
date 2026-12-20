@@ -110,6 +110,15 @@ static func eligible(f: Fighter, w: GameWorld = null) -> bool:
 	return w != null and f != null and f.retired and RealWorld.is_real(w) and w.fighter(f.id) == f and History.is_legend(w, f)
 
 
+## Alguns homônimos têm ficha real, mas não podem compartilhar uma foto por nome.
+static func real_identity(f: Fighter, w: GameWorld = null) -> bool:
+	return eligible(f, w) or (RealWorld.is_real_fighter(f) and not f.vida.has("espelho") and not MirrorWorld.is_mirror(w))
+
+
+static func needs_silhouette(f: Fighter, w: GameWorld = null) -> bool:
+	return real_identity(f, w) and not has_photo(f, w)
+
+
 static func _changed(path: String) -> void:
 	# 3.45: a fila de fotos grava nas threads dela; o aviso às telas vem na thread principal.
 	if OS.get_thread_caller_id() != OS.get_main_thread_id():
@@ -462,7 +471,7 @@ static func _available(path: String) -> bool:
 	return bool(_has[path])
 
 
-## Foto oficial no aparelho entra na ficha, nas listas e nos cards. O desenho só aparece sem ela.
+## A foto disponível no aparelho entra na ficha, nas listas e nos cards.
 static func show_photo(f: Fighter, w: GameWorld = null) -> bool:
 	return has_photo(f, w)
 

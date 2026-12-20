@@ -403,16 +403,11 @@ func _combat(c: VBoxContainer, b: Dictionary) -> void:
 
 func _portraits(row: Dictionary) -> Control:
 	var f := PublicPortrait.model(row)
-	var spec := Portraits.spec_of(null, f)
+	var spec := Portraits.spec_of(null, f, AppSettings.portrait_style)
 	spec["age"] = int(row.facts.idade)
-	for key: String in ["photo_path", "photo", "temp"]:
-		spec.erase(key)
 	var pair := UIKit.hbox(6)
 	var px := clampi(int((content_width() - 12.0) * (0.24 if content_width() >= 953 else 0.5)), 165, 324)
-	var empty := _type(I18n.t("Sem foto salva"), 20, TINT)
-	empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var photo := Portrait.for_slug(row.key, px, 1.0, empty)
+	var photo := Portrait.for_slug(row.key, px, 1.0)
 	var drawing := Portrait.new().setup(spec, px)
 	drawing.cutout = true
 	for item: Array in [[photo, "Foto"], [drawing, "Retrato"]]:

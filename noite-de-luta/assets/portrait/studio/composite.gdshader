@@ -1,4 +1,5 @@
 shader_type canvas_item;
+#include "res://assets/portrait/luz_estudio.gdshaderinc"
 // Recorte fotográfico por pontos anatômicos. Uma passagem por tamanho
 // solicitado. O resultado é armazenado, não há shader de geração na lista.
 uniform sampler2D sheet_a : filter_linear, repeat_disable;
@@ -241,7 +242,9 @@ vec4 shoulders(vec4 head, vec2 p) {
 	vec2 inset = uv - vec2(sign(p.x) * 7.0 / 1254.0, 0.0);
 	material_skin = mix(material_skin, textureLod(torso_map, inset, 0.8).rgb, 0.88 * lateral);
 	vec3 body = transfer(material_skin, reference, target);
-	body = mix(body, 0.83 * body + 0.13 * target, highlight);
+	// Com o busto ampliado, comprimir o reflexo branco dos ombros sem
+	// apagar a textura da pele nem alterar a cor de referência.
+	body = mix(body, target * 1.17 + 0.15 * (body - target), highlight);
 	// A luz tangente recorta o esternocleidomastoideo. A sombra sob o
 	// queixo acompanha o pescoço em vez de pintar um semicírculo fixo.
 	float shadow = spot(vec2(x, y - chin + 0.018), vec2(neck * 0.96, 0.121));
@@ -721,5 +724,5 @@ void fragment() {
 	c += vec3(0.022, 0.024, 0.032) * lift;
 	c += 0.134 * (exposure - 0.36) * smoothstep(0.03, 0.18, exposure);
 	c -= 0.57 * max(c - vec3(0.799, 0.798, 0.804), vec3(0.0));
-	COLOR = vec4(clamp(c, 0.0, 1.0), alpha);
+	COLOR = vec4(studio_lighting(c, UV, framing.y + eyes * framing.x, framing.y + chin * framing.x), alpha);
 }

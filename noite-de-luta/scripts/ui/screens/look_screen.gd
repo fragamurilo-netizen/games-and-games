@@ -694,7 +694,8 @@ func _update_preview() -> void:
 		# A comparação com o original usa o mesmo recorte da ficha. Uma
 		# prévia intermediária do controle deslizante não vai para o disco.
 		var spec := Portraits.spec_of(w, actor)
-		_media_face.visible = spec.get("procedural", false)
+		_face_frame.get_node("StudioPoses").visible = not RealPhotos.needs_silhouette(actor, w)
+		_media_face.visible = spec.get("procedural", false) or spec.get("photo_only", false)
 		_portrait.visible = not _media_face.visible
 		if _media_face.visible:
 			spec["temp"] = true

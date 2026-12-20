@@ -1,4 +1,5 @@
 shader_type canvas_item;
+#include "res://assets/portrait/luz_estudio.gdshaderinc"
 render_mode blend_disabled;
 
 // Revelação de foto dos retratos (1.37.0): o desenho vetorial sai liso e de baixo contraste; as
@@ -133,6 +134,9 @@ void fragment() {
 	c += g * grain * (1.0 - l2 * 0.6);
 	if (skin_finish && src.a > 0.98) {
 		c = finish_skin(c, UV, l2, relief, smoothstep(1.05, 2.7, radius_px), g);
+	}
+	if (studio) {
+		c = studio_lighting(c, UV, 0.383, 0.68);
 	}
 	COLOR = vec4(clamp(c, 0.0, 1.0), src.a);
 }
