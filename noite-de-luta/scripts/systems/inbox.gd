@@ -37,7 +37,7 @@ const NEWS_TITLES := {
 	"equipe": "Sua academia", "organizacao": "Sua organização", "olheiro": "Relatório do olheiro", "marco": "Marco de carreira",
 	"cinturao": "Cinturão", "rivalidade": "Rivalidade", "resultado": "Resultado", "tv": "Contrato de TV", "premio": "Prêmios do ano",
 	"hall": "Hall da Fama", "aposentadoria": "Aposentadoria", "categoria": "Troca de categoria", "mercado": "Mercado",
-	"meta": "Meta da temporada", "conquista": "Conquista",
+	"meta": "Meta da temporada", "conquista": "Conquista", "retorno": "Retorno ao UFC",
 }
 ## Notícias que já viram pendência (não repetir como aviso).
 const NEWS_SKIP := ["O contrato de ", "está infeliz na equipe", "Três propostas estão na mesa", "A organização precisa decidir"]
@@ -507,7 +507,10 @@ static func _import_news(w: GameWorld) -> int:
 			cat = "temporada"
 			from = "Carreira" if kind == "conquista" else ("Conselho de sócios" if pres else "Associação comercial")
 		elif pres:
-			if kind == "organizacao":
+			if kind == "retorno":
+				cat = "luta"
+				from = "Matchmaker"
+			elif kind == "organizacao":
 				cat = "noite"
 				from = "Operações"
 			elif kind == "tv":

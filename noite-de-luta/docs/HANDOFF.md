@@ -1,5 +1,15 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 172 de 20/12/2026 — CagePulse MMA 3.54.0 (versionCode 201) — Conversas com lendas
+
+Na presidência do UFC, Buscar talentos → Mercado UFC → Lendas reúne os nomes disponíveis para conversar. O filtro de peso também encontra quem já conquistou o cinturão da categoria imediatamente acima. A ficha mostra a ação antes de Editar atleta ou explica o impedimento. A conversa oferece despedida ou duas lutas, permite rever a proposta e mostra a data da estreia, a bolsa mínima, o bônus e o saldo projetado. Quem está de volta mantém a foto ou a silhueta.
+
+As condições de `scripts/systems/legend_return.gd` são regras da simulação. Há uma janela de 12 semanas a 5 anos da aposentadoria, até 43 anos nos meio-pesados e pesados e 41 nas demais categorias. Desgaste, inatividade e sequência recente pesam na aceitação e no prazo de preparação. Aposentadorias definitivas e memoriais ficam de fora. Só a confirmação valida de novo e altera a carreira. O cartel fica intacto e a assinatura não dá cinturão nem reserva vaga no ranking.
+
+`promo` guarda a duração original, o piso da bolsa e a última quantidade de lutas avisada. A caixa de entrada aponta para a ficha quando reabre a janela de marcação. Na última luta o atleta para de novo, salvo proteção por título ou disputa prometida, ou possibilidade de renovação após duas vitórias até os 40 anos. O acordo não requer mudança no formato do save.
+
+Verificação com `tools/legend_return_probe.gd` e `tools/legend_return_runner.gd` (Godot 4.7.2, diretório de dados descartável e argumento `--assinar` para a confirmação). Fluxo visual em 390 × 844 e 1280 × 720. Portões de dez anos aprovados nos dois papéis. O Godot avisa sobre instâncias ObjectDB ao fechar os testes gráficos. Sem teste em celular físico.
+
 ## Rodada 171 de 20/12/2026 — CagePulse MMA 3.53.0 (versionCode 200) — Rankings de TV e saídas do UFC
 
 No UFC, a aba TV de Rankings usa a publicação da carreira. Na categoria, o campeão e os quinze primeiros ficam ao lado do destaque da rodada. A melhor entrada tem preferência, seguida pela maior subida e pelo campeão. A consulta completa permanece em Lista e Cards. No peso por peso, o líder ocupa uma faixa própria e as duas colunas seguintes mostram o restante da lista mensal. A pontuação continua em Ver pontos. O modo de escolha de adversário preserva a lista antiga.

@@ -120,6 +120,8 @@ func _header(w: GameWorld, f: Fighter) -> Control:
 	var st := FightKit.status_text(w, f)
 	data.add_child(UIKit.colored(String(st[0]), st[1], "Small", true))
 	data.add_child(UIKit.separator())
+	if AthleteRoutes.LegendSheet.Return.candidate(w, f):
+		data.add_child(AthleteRoutes.LegendSheet.invitation(w, f, refresh))
 	_profile_buttons(w, f, data)
 	root.add_child(panel)
 	return root
@@ -533,7 +535,8 @@ func _ficha(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	# pé da página) e o atleta (o corpo e os dados do site numa grade). Depois como ele está agora
 	# (saúde, moral, plano, potencial, rivais e cinturão) e, por último, quem ele é (história,
 	# noite de luta com as marcas dele, reputação, redes e dinheiro).
-	c.add_child(AthleteRoutes.card(w,f,refresh))
+	if not AthleteRoutes.LegendSheet.Return.candidate(w, f):
+		c.add_child(AthleteRoutes.card(w,f,refresh))
 	var priorities := WeeklyReviewKit.profile(w, f)
 	if priorities != null:
 		c.add_child(priorities)

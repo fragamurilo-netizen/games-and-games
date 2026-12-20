@@ -384,6 +384,10 @@ static func _boxing_book(w: GameWorld, f: Fighter, opp: String, purse: float) ->
 ## A luta de boxe acontece na semana marcada.
 static func week(w: GameWorld) -> void:
 	for f: Fighter in w.fighters.values():
+		if f.promo.has("legend_fee") and w.plays_ufc() and int(f.promo.get("legend_alert", 0)) != int(f.promo.n):
+			if Matchmaker.ready_to_book(w, f, Matchmaker.BOOK_AHEAD):
+				f.promo["legend_alert"] = int(f.promo.n)
+				w.add_news("retorno", I18n.t("Já dá para marcar a luta de %s. Escolha um card a partir de %s na ficha do atleta.") % [f.display_name(), GameWorld.week_short(Matchmaker.free_from(w, f))], [f.id], true)
 		var bx: Dictionary = f.vida.get("box", {})
 		if bx.is_empty() or int(bx.get("wk", -1)) != w.week or bx.has("res") or f.retired:
 			continue

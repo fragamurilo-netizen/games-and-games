@@ -102,6 +102,8 @@ static func purse(w: GameWorld, f: Fighter, tier: int, title: bool) -> Dictionar
 	if tier == 2:
 		mult *= float(f.promo.get("k", 1.0))
 	var show := maxf(1000.0, snappedf(base * mult, 500.0))
+	if tier == 2:
+		show = maxf(show, float(f.promo.get("legend_fee", 0.0)))
 	return {"show": show, "win": show}
 
 

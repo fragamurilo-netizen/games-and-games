@@ -1,4 +1,5 @@
 extends BaseScreen
+const LegendReturn := preload("res://scripts/systems/legend_return.gd")
 const ArchiveRoutes := preload("res://scripts/ui/components/archive_routes.gd")
 ## O empresário busca novos atletas para a equipe. Só a presidência do UFC pode
 ## alterar os contratos da organização. Viagens e relatórios usam Scouting; a aba Olheiros, o
@@ -79,6 +80,8 @@ func refresh() -> void:
 		filters = [["all","Tudo"],["entrada","Contratações"],["saida","Saídas"],["volta","Retornos"],["renovacao","Renovações"]]
 	elif view == "ufc":
 		filters = [["all","Candidatos"],["renew","Fim de contrato"],["comeback","Ex-UFC"],["roster","Elenco"]]
+		if w.plays_ufc():
+			filters.insert(1, ["legends", I18n.t("Lendas")])
 	elif view == "reports":
 		filters = [["all","Todos"],["finds","Indicações"],["visit","Viagens"],["seen","Observados"],["watch","Em estudo"],["follow","Seguindo"]]
 	elif view == "rumo":
@@ -243,7 +246,15 @@ func _build(w: GameWorld) -> void:
 				details += "  ·  " + Fmt.plural(int(m.fights),"luta","lutas")
 			_entry(w,f,details,label,UIColors.D_RED if m.kind == "saida" else UIColors.D_GREEN)
 	elif view == "ufc":
-		if focus in ["renew","roster"]:
+		if focus == "legends":
+			for f: Fighter in History.legend_fighters(w):
+				if not LegendReturn.block(w,f).is_empty():
+					continue
+				if weight != "" and weight not in LegendReturn.divisions(w,f):
+					continue
+				var months := maxi(1, roundi((w.week - f.retired_week) / 4.35))
+				_entry(w, f, I18n.t("Fora há %s") % Fmt.plural(months,"mês","meses"), I18n.t("Negociar retorno"))
+		elif focus in ["renew","roster"]:
 			var roster := []
 			for f: Fighter in w.fighters.values():
 				if (weight == "" or f.division == weight) and Promotions.on_roster(w,f) and (focus == "roster" or int(f.promo.get("n",0)) <= 1):
@@ -347,6 +358,8 @@ func _redraw() -> void:
 		return true)
 	if hits.is_empty():
 		var msg := I18n.t("Tente outra categoria ou outro filtro.")
+		if view == "ufc" and focus == "legends" and source.is_empty():
+			msg = I18n.t("Nenhuma lenda disponível para conversar sobre retorno nesta seleção.")
 		if source.is_empty() and focus == "all" and weight == "":
 			if view == "moves":
 				msg = I18n.t("A primeira contratação, renovação ou saída aparecerá aqui.")
@@ -356,7 +369,7 @@ func _redraw() -> void:
 		listing.add_child(UIKit.state_block("empty",I18n.t("Sem resultados"),msg,I18n.t("Limpar filtros"),_section.bind(view)))
 		return
 	var caption := "%d   /   %s" % [hits.size(),I18n.t({"moves":"Movimentações","reports":"Registros"}.get(view,"Atletas"))]
-	if view == "ufc" and weight != "":
+	if view == "ufc" and focus != "legends" and weight != "":
 		caption += "     •     " + Fmt.plural(Promotions.openings(world(),weight),"vaga em aberto","vagas em aberto")
 	listing.add_child(UIKit.section_header(caption))
 	var entries := hits
@@ -448,6 +461,9 @@ func _row(row: Dictionary) -> Control:
 
 
 func _open(id: int) -> void:
+	if view == "ufc" and focus == "legends":
+		_open_fighter(id)
+		return
 	UIManager.push("talentos",{"id":id})
 
 

@@ -223,7 +223,8 @@ static func month(w: GameWorld) -> void:
 	for f: Fighter in w.fighters.values():
 		if f.retired:
 			continue
-		if f.bout_id >= 0:
+		# Respeitar a preparação e o acordo curto, sem prender quem ficou sem luta.
+		if f.bout_id >= 0 or (f.promo.has("legend_fee") and w.week - int(f.promo.s) < 52):
 			active[f.division] = int(active.get(f.division, 0)) + 1
 			continue
 		var age := f.age(y, m)

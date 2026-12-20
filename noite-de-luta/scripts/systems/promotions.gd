@@ -617,21 +617,22 @@ static func ensure(w: GameWorld, official_start: bool = false) -> void:
 static func sign_up(w: GameWorld, f: Fighter, how: String, n: int = CONTRACT, announce: bool = true) -> void:
 	if f == null or f.retired or not has_division(w, f.division) or (expanded(w) and Rival.signed(f)):
 		return
+	var legend := how == "lenda" and History.is_legend(w, f)
 	if expanded(w) and how != "inicial":
-		if on_roster(w, f) or Leagues.signed(f) or f.bout_id >= 0 or Doping.suspended(f) or _waiting(w, f):
+		if on_roster(w, f) or Leagues.signed(f) or f.bout_id >= 0 or Doping.suspended(f) or (not legend and _waiting(w, f)):
 			return
 	# Quem vem de uma liga rival (contrato acabado) deixa a ficha dela para trás.
 	var ex_champ := Leagues.former_champ(w, f) if announce else ""
 	if Leagues.signed(f):
 		Leagues.let_go(w, f, "assinou com o %s" % top_name())
 	if expanded(w) and how != "inicial":
-		var reason := String({"reality": "Vitória no reality", "dwcs": "Contender Series", "substituto": "Substituição de última hora",
+		var reason := String({"lenda": "Volta da aposentadoria", "reality": "Vitória no reality", "dwcs": "Contender Series", "substituto": "Substituição de última hora",
 			"estreia": "Vitória na estreia", "cinturao": "Título continental", "presidente": "Escolha da presidência"}.get(how, "Destaque regional"))
 		if how == "olheiro":
 			reason = String(_candidate(w, f).get("reason", reason))
 		if ex_champ != "":
 			reason = "Ex-campeão da %s" % ex_champ
-		var returning := f.promo.has("ex")
+		var returning := legend or f.promo.has("ex")
 		_log(w, f, "volta" if returning else "entrada", reason, n)
 		if returning:
 			how = "retorno"
@@ -716,6 +717,17 @@ static func after_fight(w: GameWorld, b: Bout, winner_id: int) -> void:
 		if ev.tier == 2 and on_roster(w, f):
 			f.promo["n"] = int(f.promo.get("n", 1)) - 1
 			f.promo["l"] = ufc_losses(f) + 1 if winner_id >= 0 and not won else 0
+			if f.promo.has("legend_fee") and int(f.promo.n) <= 0:
+				# Uma despedida termina aqui. Num acordo de duas lutas,
+				# duas vitórias podem abrir uma renovação normal.
+				var stay := _protected(w, f) or (int(f.promo.legend_n) == 2 and won and f.streak >= 2 and w.age_of(f) <= 40)
+				if not stay:
+					f.vida["noback"] = w.week
+					Development.retire(w, f)
+					continue
+				f.promo.erase("legend_fee")
+				f.promo.erase("legend_n")
+				f.promo.erase("legend_alert")
 			_review(w, f)
 		elif won and not on_roster(w, f) and f.is_pro():
 			if expanded(w) and (Reality.busy(f) or f.id in b.weigh.get("missed", [])):

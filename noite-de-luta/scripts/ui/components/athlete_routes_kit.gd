@@ -1,6 +1,7 @@
 extends RefCounted
 ## Próximos passos da ficha. Representar o atleta e marcar uma luta usam
 ## permissões independentes. As leituras não enviam proposta nem mudam a agenda.
+const LegendSheet := preload("res://scripts/ui/components/legend_return_sheet.gd")
 const Market := preload("res://scripts/systems/athlete_market_read.gd")
 
 
@@ -158,11 +159,19 @@ static func agenda_button(w: GameWorld, f: Fighter, route: Dictionary, done: Cal
 
 
 static func card(w: GameWorld, f: Fighter, done: Callable) -> Control:
+	if LegendSheet.Return.candidate(w, f):
+		return LegendSheet.invitation(w, f, done)
 	var v := UIKit.card("Card",UITokens.S1)
 	v.add_child(UIKit.label("Contrato e agenda", "Section"))
 	v.add_child(UIKit.label("Contrato", "Caps"))
 	var why := Market.proposal_reason(w,f)
-	if why.is_empty():
+	if f.promo.has("legend_fee") and Promotions.on_roster(w,f):
+		v.add_child(UIKit.kicker(I18n.t("Despedida") if int(f.promo.legend_n) == 1 else I18n.t("Volta ao UFC"), UIColors.GOLD))
+		v.add_child(UIKit.kv(I18n.t("Contrato"), Fmt.plural(int(f.promo.n),"luta restante","lutas restantes")))
+		v.add_child(UIKit.kv(I18n.t("Bolsa mínima"), Fmt.money(float(f.promo.legend_fee))))
+		if f.bout_id < 0 and f.rest_until > w.week:
+			v.add_child(UIKit.kv(I18n.t("Pode lutar a partir de"), GameWorld.week_short(Matchmaker.free_from(w,f))))
+	elif why.is_empty():
 		var type := "com a organização" if w.is_president() else "de representação"
 		v.add_child(UIKit.label("Pode propor contrato %s. Confira os termos antes de enviar; isso não marca luta." % type,"Small",true))
 		v.add_child(contract_button(w,f,done))
