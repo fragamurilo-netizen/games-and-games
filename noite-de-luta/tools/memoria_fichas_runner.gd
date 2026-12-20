@@ -2,7 +2,7 @@ extends Node
 ## Memória ao navegar no Mundo real (presidente do UFC): as cinco áreas, a mesma ficha 12 vezes
 ## (não pode crescer), N fichas diferentes (NFICHAS, padrão 80), os caches estáticos e 4 semanas
 ## viradas em outra thread. Mostra memória estática, camadas do cache de desenho e texturas.
-## NFICHAS=80 xvfb-run -a -s "-screen 0 1400x1400x24" godot --path . --resolution 390x844 --script res://tools/design_shots.gd -- --runner=memoria_fichas_runner
+## NFICHAS=80 [ESTILO=2d] xvfb-run -a -s "-screen 0 1400x1400x24" godot --path . --resolution 390x844 --script res://tools/design_shots.gd -- --runner=memoria_fichas_runner
 var out_dir := "user://shots"
 var prefix := ""
 func _ready() -> void:
@@ -19,6 +19,8 @@ func _settle() -> void:
 func _m(tag: String) -> void:
 	print("%-28s static %4.0f MB pico %4.0f · cmd_cache %d camadas · tex retratos %.0f MB · objetos %d · tex total %.0f MB" % [tag, OS.get_static_memory_usage()/1048576.0, OS.get_static_memory_peak_usage()/1048576.0, PortraitView._cmd_cache.size(), Portraits._bytes/1048576.0, Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)/1048576.0])
 func _run() -> void:
+	if OS.get_environment("ESTILO") == "2d":
+		AppSettings.portrait_style = "2d"
 	GameManager.delete_save()
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child(main)
