@@ -28,6 +28,7 @@ var mirror := false:
 		queue_redraw()
 ## Corte fechado do retrato (Portrait.zoom); o desenho já é do quadro visível.
 var zoom := 1.0
+var profile := false
 
 
 func _init() -> void:
@@ -67,6 +68,18 @@ func _draw() -> void:
 ## como nas fotos oficiais de campeão. Nunca passa na frente do rosto.
 func _draw_photo(plate: Texture2D, s: float) -> void:
 	var aspect := float(plate.get_width()) / maxf(1.0, float(plate.get_height()))
+	if profile:
+		# No cartaz vemos só a parte superior da placa. A correia fica
+		# atrás do ombro e a parte inferior acompanha o corte do busto.
+		var direction := -1.0 if mirror else 1.0
+		var anchor := size * 0.5 + Vector2(-0.344 * direction, 0.166) * s
+		draw_set_transform(anchor, -0.53 * direction, Vector2.ONE)
+		var width := s * 0.48
+		var region := Rect2(-width * 0.5, 0, width, width / aspect)
+		draw_texture_rect(plate, Rect2(region.position + Vector2(0, s * 0.013), region.size), false, Color(0, 0, 0, 0.48))
+		draw_texture_rect(plate, region, false, Color(0.92, 0.90, 0.88))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
 	var th := s * 0.84
 	var tw := th * aspect
 	var side := -1.0 if mirror else 1.0

@@ -15,7 +15,9 @@ extends Node
 ## resolução) ou o desenho da versão anterior, e trocava pelo certo quando ficava pronto.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 90
+const VERSION := 91
+const SILHOUETTE := preload("res://assets/portrait/silhueta.svg")
+const SILHOUETTE_KEY := -2
 const Studio := preload("res://scripts/generation/studio_portrait.gd")
 ## No Android os arquivos ficam na pasta de cache do sistema, fora do `user://`: o backup do
 ## Android leva o `user://` inteiro e desiste se passar de 25 MB (e os retratos passam). O sistema
@@ -155,11 +157,20 @@ static func bucket_for(px: int) -> int:
 ## O que identifica um retrato: {seed, eth, age, look, trim, suit, accent}.
 static func spec_of(w: GameWorld, f: Fighter, preview_style := "") -> Dictionary:
 	var drawing := (AppSettings.portrait_style if preview_style == "" else preview_style) == "2d"
+	var real := RealPhotos.real_identity(f, w)
+	var saved := RealPhotos.has_photo(f, w)
+	# Um atleta real sem foto nunca entra na fila de geração. O caminho
+	# fica no pedido para a tela acompanhar a chegada do primeiro download.
+	if real and (not saved or (not drawing and preview_style.is_empty())):
+		var record := {"photo_only":true, "studio":true}
+		if saved or RealPhotos.eligible(f, w):
+			record["photo_path"] = RealPhotos.path_of(f)
+			RealPhotos.bind_photo(record)
+		return record
 	var kit := Wardrobe.fight_kit(w,f)
 	var spec := {"seed": f.face_seed, "eth": f.eth, "age": w.age_of(f) if w != null else 28, "look": RealPhotos.portrait_look(f, w),
 		"trim": kit.trim, "gear": kit.color}
 	# Mundo real com foto de verdade guardada no aparelho (1.80): o retrato é a foto.
-	var real := RealPhotos.eligible(f, w)
 	if not real and w != null and not f.injury.is_empty():
 		var mark := _recovery(f, w.week)
 		if mark.x != PortraitView.Recovery.NONE:
@@ -171,7 +182,7 @@ static func spec_of(w: GameWorld, f: Fighter, preview_style := "") -> Dictionary
 	# as telas das outras ligas mostram o mesmo recorte e a mesma luz das fotos oficiais.
 	spec["studio"] = true
 	# A preferência 2D desliga a foto somente na apresentação.
-	if not drawing and preview_style.is_empty() and RealPhotos.has_photo(f, w):
+	if not drawing and preview_style.is_empty() and saved:
 		spec["photo_path"] = RealPhotos.path_of(f)
 		RealPhotos.bind_photo(spec)
 	if spec.get("studio", false) and not spec.has("photo"):
@@ -220,6 +231,8 @@ static func key_of(spec: Dictionary, bucket: int) -> int:
 
 ## A chave do mesmo retrato no desenho da versão `ver` (o nome do arquivo que ela gravou).
 static func key_v(spec: Dictionary, bucket: int, ver: int) -> int:
+	if spec.get("photo_only", false) and not spec.has("photo"):
+		return SILHOUETTE_KEY
 	var base := hash([ver, bucket, int(spec.get("seed", 0)), int(spec.get("eth", 0)), int(spec.get("age", 0)), spec.get("look", {}),
 		bool(spec.get("suit", false)), spec.get("trim", Color.BLACK), spec.get("accent", Color.BLACK), spec.get("gear",Color("16161a")),
 		String(spec.get("photo", ""))])
@@ -240,6 +253,8 @@ static func key_v(spec: Dictionary, bucket: int, ver: int) -> int:
 
 ## A textura, se já estiver na memória.
 func texture(key: int) -> Texture2D:
+	if key == SILHOUETTE_KEY:
+		return SILHOUETTE
 	if not _mem.has(key):
 		return null
 	if _order.is_empty() or int(_order.back()) != key:
@@ -253,7 +268,7 @@ func texture(key: int) -> Texture2D:
 func want(spec: Dictionary, px: int, who: Object = null) -> int:
 	var bucket := bucket_for(px)
 	var key := key_of(spec, bucket)
-	if _mem.has(key):
+	if key == SILHOUETTE_KEY or _mem.has(key):
 		return key
 	if who != null:
 		if not _waiters.has(key):
@@ -358,10 +373,12 @@ func _worker() -> void:
 				if job.image == null:
 					job.image = RealPhotos.image_at(photo, px)
 				job.photograph = job.image != null
+				# Nunca montar um avatar se o arquivo real falhar na leitura.
 				if not job.photograph and job.spec.get("photo_only", false):
-					# O diretório exibe a inicial do nome se a foto falhar.
-					job.image = Image.create(2, 2, false, Image.FORMAT_RGBA8)
-					job.image.fill(Color(0, 0, 0, 0))
+					_lock.lock()
+					_done.append(job)
+					_lock.unlock()
+					continue
 			if job.image == null and _disk_ok and not job.temp and FileAccess.file_exists(job.path):
 				var img := Image.load_from_file(job.path)
 				if img != null and not img.is_empty() and img.get_width() == int(SIZES[job.bucket][1]):
@@ -593,7 +610,9 @@ func _step() -> void:
 		_lock.unlock()
 		if job == null:
 			break
-		if job.image != null:
+		if job.spec.get("photo_only", false) and not job.photograph:
+			_publish(job, SILHOUETTE, 0)
+		elif job.image != null:
 			loads -= 1
 			loaded += 1
 			_finish(job, job.image, false)
@@ -698,6 +717,19 @@ func _finish(job: Job, img: Image, fresh: bool) -> void:
 	if job.photograph:
 		tex.set_meta(&"photograph", true)
 	var bytes := img.get_width() * img.get_height() * 4
+	_publish(job, tex, bytes)
+	if fresh and _disk_ok and not job.temp:
+		var s := Job.new()
+		s.save = true
+		s.image = img
+		s.path = job.path
+		_lock.lock()
+		_queue.append(s)
+		_lock.unlock()
+		_sem.post()
+
+
+func _publish(job: Job, tex: Texture2D, bytes: int) -> void:
 	_mem[job.key] = [tex, bytes]
 	_order.append(job.key)
 	_bytes += bytes
@@ -708,15 +740,6 @@ func _finish(job: Job, img: Image, fresh: bool) -> void:
 		for who in lst:
 			if is_instance_valid(who):
 				who.call(&"_on_texture", tex)
-	if fresh and _disk_ok and not job.temp:
-		var s := Job.new()
-		s.save = true
-		s.image = img
-		s.path = job.path
-		_lock.lock()
-		_queue.append(s)
-		_lock.unlock()
-		_sem.post()
 	_trim_for_studio()
 
 

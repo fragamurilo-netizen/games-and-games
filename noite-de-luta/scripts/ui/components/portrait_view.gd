@@ -153,12 +153,12 @@ const FIGHT_ZOOM := 1.1
 const FIGHT_ZOOM_MIN := 0.95
 const FIGHT_ZOOM_MAX := 1.43
 ## Retrato de estúdio (3.35.0): do crânio ao queixo e altura do queixo, medidos nas fotos oficiais
-## da lista do elenco (crânio a 7% do quadro, olhos a 41%, queixo a 74%). Com cabelo alto
+## da lista do elenco (crânio a 9% do quadro, olhos a 38%, queixo a 68%). Com cabelo alto
 ## (coque, black power) a cabeça encolhe um pouco para o cabelo caber.
-const STUDIO_HEAD := 0.655
-const STUDIO_HEAD_TALL := 0.59
-const STUDIO_CHIN_Y := 0.742
-const STUDIO_CHIN_Y_TALL := 0.762
+const STUDIO_HEAD := 0.585
+const STUDIO_HEAD_TALL := 0.544
+const STUDIO_CHIN_Y := 0.677
+const STUDIO_CHIN_Y_TALL := 0.694
 
 ## Parâmetros de cada penteado: tp/sd = volume no alto/nas laterais, hl = franja (desce a linha do
 ## cabelo), sb = até onde descem as laterais, fd = degradê (1 leve, 2 alto, 3 lateral raspada),

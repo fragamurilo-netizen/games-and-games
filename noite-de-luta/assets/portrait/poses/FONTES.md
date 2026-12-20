@@ -17,6 +17,8 @@ Cada prancha tem 1.254 × 1.254 pixels, com quatro recortes de 627 × 627. Na li
 
 `scripts/ui/components/studio_pose.gd` usa o avatar da ficha ou do rascunho do editor e a mesma textura de rosto em todos os ângulos. Desde a 3.50.0 as pranchas servem só à cabeça do estúdio (Realista): quando a cabeça é desenhada (preferência 2D ou visual personalizado), as três poses usam o corpo desenhado do jogo (`BodyView`) recortado no peito, no calção ou na coxa, com o cinturão na cintura. A estatura, a massa, as proporções, as cores do uniforme e uma semente própria determinam o enquadramento e a composição. Em `studio_pose.gdshader` os ajustes do corpo são regionais. O rosto só recebe escala uniforme, rotação e iluminação. Os recortes corporais podem se repetir.
 
+Desde a 3.52.0 a ficha usa o busto do retrato e abre o ensaio por “3 poses” no grupo de ações. Se faltar a foto de um lutador real, a silhueta preta substitui o retrato e o ensaio fica indisponível. As referências de enquadramento e iluminação foram usadas apenas para ajustar a câmera e a luz do jogo.
+
 ### Variações visuais
 
 * Desde a 3.51.0, quatro medidas têm seis níveis independentes cada. A largura dos ombros, a cintura, o comprimento do tronco e a espessura dos braços oferecem 1.296 combinações para um mesmo peso e tom de pele. Cada atleta usa uma delas nas três poses. Os ajustes são relativos ao porte e podem ser sutis entre níveis vizinhos. As quatro bases alternativas foram geradas a partir das quatro originais e têm referências de pescoço e cor próprias.
@@ -31,10 +33,12 @@ O cinturão é um acessório do ensaio. A tela da ficha só o usa no cartaz de u
 
 ## Verificação
 
-Executar no diretório do projeto com Godot 4.7.2. A primeira chamada valida as oito pranchas e a separação entre avatar e foto em ambos os estilos, sem abrir a janela. As duas seguintes geram galerias comparáveis de todas as categorias de MMA em ambos os estilos, exercitam a ficha e o editor e verificam a gravação e releitura dos PNGs pixel a pixel. A opção `--anatomy` gera `proporcoes.png`, uma prova controlada com duas identidades e quatro configurações por pessoa. A mesma chamada produz `cortes.png`, com 12 combinações de cortes e tons de pele. Com `--cohort`, a verificação usa os três atletas da divisão M77 da safra 1478, de 2D e de estúdio, e grava `coorte.png`. Com `--braids`, a divisão F57 da mesma safra verifica o penteado e gera `trancas.png`. Para gerar a galeria alternativa de extremos de pigmentação e estatura, omitir a opção `--divisions`. A interação manual com o seletor do sistema fica fora do teste automatizado.
+Executar no diretório do projeto com Godot 4.7.2. A primeira chamada valida as oito pranchas e a separação entre avatar e foto em ambos os estilos, sem abrir a janela. As duas seguintes conferem os bustos e a ficha. As duas últimas geram galerias comparáveis de todas as categorias de MMA em ambos os estilos, exercitam a ficha e o editor e verificam a gravação e releitura dos PNGs pixel a pixel. A opção `--anatomy` gera `proporcoes.png`, uma prova controlada com duas identidades e quatro configurações por pessoa. A mesma chamada produz `cortes.png`, com 12 combinações de cortes e tons de pele. Com `--cohort`, a verificação usa os três atletas da divisão M77 da safra 1478, de 2D e de estúdio, e grava `coorte.png`. Com `--braids`, a divisão F57 da mesma safra verifica o penteado e gera `trancas.png`. Para gerar a galeria alternativa de extremos de pigmentação e estatura, omitir a opção `--divisions`. A interação manual com o seletor do sistema fica fora do teste automatizado.
 
 ```sh
 godot --headless -s res://tools/design_shots.gd -- --runner=studio_pose_runner
+godot --audio-driver Dummy -s res://tools/design_shots.gd -- --runner=headshots_runner --out=/tmp/retratos
+godot --audio-driver Dummy --resolution 390x844 -s res://tools/design_shots.gd -- --runner=studio_pose_runner --out=/tmp/ficha --profile --png
 godot --audio-driver Dummy --resolution 390x844 -s res://tools/design_shots.gd -- --runner=studio_pose_runner --out=/tmp/poses-telefone --divisions --anatomy --editor --png
 godot --audio-driver Dummy --resolution 1280x720 -s res://tools/design_shots.gd -- --runner=studio_pose_runner --out=/tmp/poses-pc --divisions --anatomy --editor --png --pc
 ```

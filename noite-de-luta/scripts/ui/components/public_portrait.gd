@@ -5,13 +5,7 @@ extends RefCounted
 static func make(r: Dictionary, px: int, zoom: float, year: int) -> Control:
 	var e: Dictionary = r.entry
 	if e.is_empty():
-		var initial := UIKit.label(String(r.title).left(1))
-		initial.add_theme_font_size_override(&"font_size", int(px * 0.51))
-		initial.add_theme_color_override(&"font_color", UIColors.D_MUTED)
-		initial.custom_minimum_size = Vector2(px, px)
-		initial.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		initial.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		return Portrait.for_slug(String(r.key), px, zoom, initial, px >= 200)
+		return Portrait.for_slug(String(r.key), px, zoom, px >= 200)
 	var f := model(r)
 	var spec := Portraits.spec_of(null,f)
 	spec.age = clampi(year - f.birth_year, 18, 60)

@@ -6,7 +6,7 @@ extends RefCounted
 const SHADER := preload("res://assets/portrait/studio/composite.gdshader")
 # Escala em relação às medidas da cabeça e margem superior no quadrado.
 # O estúdio usa a transformação inversa para compor com o corpo inteiro.
-const FRAMING := Vector2(0.604, 0.036)
+const FRAMING := Vector2(0.805, 0.058)
 const TORSO := "res://assets/portrait/poses/athletic.png"
 # As pranchas por sexo dividem uma de anatomia com níveis de detalhe.
 static func texture_bytes(pages: int) -> int:
