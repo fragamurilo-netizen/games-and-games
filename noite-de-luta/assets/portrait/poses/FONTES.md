@@ -46,7 +46,7 @@ godot --audio-driver Dummy -s res://tools/design_shots.gd -- --runner=studio_pos
 
 O primeiro teste mantém as referências dos olhos, nariz, boca e contorno, penteado, pigmentos e luz iguais dentro de cada grupo. Ele renderiza 64 homens e 64 mulheres em duas grades. A imagem `geometria.png` mostra os primeiros oito de cada grupo. A imagem `variedade.png` mostra 32 exemplos sem esses controles.
 
-Para medir diferenças, o teste reduz o recorte central de 76 × 85 para 24 × 27 em cinza. Ele remove a média e normaliza cada vetor antes de medir a distância euclidiana para todos os outros rostos do grupo. A mediana das distâncias ao vizinho mais próximo e o par mais próximo ajudam a identificar regressões. Essas medidas descrevem apenas os pixels da amostra e não garantem que duas pessoas jamais vão se parecer. O segundo teste exercita o fluxo normal de geração em lote.
+Para medir diferenças, o teste reduz o recorte central de 60 × 68 para 24 × 27 em cinza. Ele remove a média e normaliza cada vetor antes de medir a distância euclidiana para todos os outros rostos do grupo. A mediana das distâncias ao vizinho mais próximo e o par mais próximo ajudam a identificar regressões. Essas medidas descrevem apenas os pixels da amostra e não garantem que duas pessoas jamais vão se parecer. O segundo teste exercita o fluxo normal de geração em lote.
 
 A opção `--all` repete a medição controlada com um rosto de referência de cada prancha de cada sexo. A sonda também verifica os sete canais de textura, e compara o resultado da leitura de todas as pranchas com o da leitura apenas das peças necessárias para cada retrato.
 

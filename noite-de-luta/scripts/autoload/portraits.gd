@@ -15,7 +15,7 @@ extends Node
 ## resolução) ou o desenho da versão anterior, e trocava pelo certo quando ficava pronto.
 
 ## Muda quando o desenho do retrato muda (os arquivos antigos deixam de valer).
-const VERSION := 88
+const VERSION := 89
 const Studio := preload("res://scripts/generation/studio_portrait.gd")
 ## No Android os arquivos ficam na pasta de cache do sistema, fora do `user://`: o backup do
 ## Android leva o `user://` inteiro e desiste se passar de 25 MB (e os retratos passam). O sistema
@@ -371,6 +371,7 @@ func _worker() -> void:
 					wait += 1
 				if job.spec.get("procedural", false):
 					job.studio = Studio.recipe(job.spec)
+					job.studio["ink_mask"] = Studio.ink_for(job.studio)
 					_page_slot.wait()
 					if _exit:
 						return

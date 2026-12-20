@@ -6,7 +6,7 @@ extends RefCounted
 const SHADER := preload("res://assets/portrait/studio/composite.gdshader")
 # Escala em relação às medidas da cabeça e margem superior no quadrado.
 # O estúdio usa a transformação inversa para compor com o corpo inteiro.
-const FRAMING := Vector2(0.756, 0.039)
+const FRAMING := Vector2(0.604, 0.036)
 const TORSO := "res://assets/portrait/poses/athletic.png"
 # As pranchas por sexo dividem uma de anatomia com níveis de detalhe.
 static func texture_bytes(pages: int) -> int:
@@ -608,7 +608,7 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 	var complexion := Vector4(float(hash([person, "pele"]) % 3979) / 3979.0, float(bool(f.get("freckles", false))),
 		mole.x * 0.267, 0.437 + 0.196 * mole.y if f.get("mole", false) else -1.0)
 	var frame := Vector4(float(f.get("waist", 0.5)), float(f.get("hips", 0.5)),
-		float(f.get("bust", 0.5)), float(f.get("chest_hair", 0.0)))
+		float(f.get("bust", 0.5)), AthleteAnatomy.chest_hair(grooming))
 	var crop := 0 if fem else int(GROOM[parts.x])
 	var beard := _rgb(grooming.beard_col)
 	var follicle := HairShape.growth(int(grooming.get("hair_seed", person)))
@@ -632,7 +632,14 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 	var yellow := smoothstep(0.065, 0.162, skin.y - skin.z) * (1.0 - smoothstep(0.088, 0.188, skin.x - skin.y))
 	skin += Vector3(0.043, -0.033, 0.057) * yellow
 	var brow_tone := _rgb(grooming.brow_col)
+	var stature := clampf((float(look.get("body_h", 164 if fem else 178)) - (164.0 if fem else 178.0)) / 18.0, -1.0, 1.0)
+	var ink := {}
+	for k in ["fem", "eth", "ink_seed", "body_tat", "tattoo", "age", "skin_i", "ink_options"]:
+		if grooming.has(k):
+			ink[k] = grooming[k]
 	var params := {
+		"ink": ink,
+		"structure": Vector4(stature, dna.delts, dna.pecs, dna.arms),
 		"base": _patch(parts.x, EYE_Y),
 		"scar_track": scar,
 		"ear_detail": Vector4(clampf(float(f.get("cauli",0.0)),0.0,1.0),sin(float(int(f.texture_seed)%53)),
@@ -730,6 +737,10 @@ static func load_pages(fem: bool, params: Dictionary = {}, reserve: Callable = C
 	return result
 
 
+static func ink_for(params: Dictionary) -> Image:
+	return preload("res://scripts/ui/components/studio_ink.gd").raster_image(params.ink, 1, false, 1.0, true)
+
+
 static func draw_at(px: int, params: Dictionary, pages: Array) -> ColorRect:
 	var view := ColorRect.new()
 	view.size = Vector2(px, px)
@@ -752,7 +763,12 @@ static func draw_at(px: int, params: Dictionary, pages: Array) -> ColorRect:
 	m.set_shader_parameter(&"framing", FRAMING)
 	var shrink := 418.0 / (FRAMING.x * maxf(1.0, px))
 	m.set_shader_parameter(&"sample_radius", 0.27 * sqrt(maxf(0.0, shrink * shrink - 1.0)))
+	var ink: Image = params.ink_mask if params.has("ink_mask") else ink_for(params)
+	m.set_shader_parameter(&"has_ink", ink != null)
+	if ink != null:
+		m.set_shader_parameter(&"body_ink", ImageTexture.create_from_image(ink))
 	for key: String in params:
-		m.set_shader_parameter(key, params[key])
+		if key != "ink" and key != "ink_mask":
+			m.set_shader_parameter(key, params[key])
 	view.material = m
 	return view

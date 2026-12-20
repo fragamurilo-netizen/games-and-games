@@ -19,10 +19,19 @@ static func make(spec: Dictionary, plate: int, prize: bool, side: float) -> Text
 
 
 static func raster(face: Dictionary, plate: int, prize: bool, side: float) -> Texture2D:
+	var img := raster_image(face, plate, prize, side)
+	return ImageTexture.create_from_image(img) if img != null else null
+
+
+## No retrato da lista o busto termina acima do abdômen. Processar
+## apenas esse trecho na tarefa de fundo, antes de criar a textura.
+static func raster_image(face: Dictionary, plate: int, prize: bool, side: float, bust := false) -> Image:
 	var dark := clampf(float(face.get("skin_i",3.0))/9.0,0.0,1.0)
 	var image: Image
 	for pc: Dictionary in RigInk.for_face(face):
 		var zone := String(pc.z)
+		if bust and zone in ["forearm", "flank"]:
+			continue
 		var sx := float(pc.get("sx",1.0))
 		var box: Vector4
 		var angle := 0.0
@@ -82,7 +91,7 @@ static func raster(face: Dictionary, plate: int, prize: bool, side: float) -> Te
 		if art.is_empty():
 			continue
 		if image == null:
-			image = Image.create(512,512,false,Image.FORMAT_RGB8)
+			image = Image.create(512,288 if bust else 512,false,Image.FORMAT_RGB8)
 			image.fill(Color.WHITE)
 		var points: PackedVector2Array = art.p
 		var colors: PackedColorArray = art.m
@@ -92,5 +101,7 @@ static func raster(face: Dictionary, plate: int, prize: bool, side: float) -> Te
 			RigInk.paint_triangle(image,0,points[i-2],points[i-1],points[i],colors[i-2],colors[i-1],colors[i],false)
 	if image == null:
 		return null
+	if bust:
+		image.resize(256,144,Image.INTERPOLATE_BILINEAR)
 	image.generate_mipmaps()
-	return ImageTexture.create_from_image(image)
+	return image

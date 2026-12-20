@@ -11,6 +11,7 @@ uniform vec4 collar;        // queixo, meia largura em UV, centro e meia largura
 uniform vec4 stance;        // lado, rotação da cabeça, caimento dos ombros e balanço
 uniform vec4 build;         // diâmetros do tórax, cintura e altura do tronco, contraste
 uniform vec4 anatomy;       // costelas, abdômen, inclinação e volume superior
+uniform vec4 contour;       // massa magra dos braços, tecido, clavículas e pelve
 uniform vec4 guard_pose;    // abertura, elevação, lado da guarda e balanço
 uniform vec4 shape;         // tórax, braços, punhos, altura da cintura
 uniform vec4 arms;           // alcance relativo, proporção, pico do bíceps, cotovelo
@@ -22,6 +23,7 @@ uniform vec2 quadrant;      // pose e sexo
 uniform vec3 pigment;
 uniform vec3 reference;
 uniform vec3 garment;
+uniform float top_style;
 uniform vec3 piping;
 uniform vec4 shorts_cut;
 uniform vec3 thread;
@@ -121,8 +123,13 @@ vec3 develop(vec3 c, vec2 p, vec2 atlas_uv, float detail_scale, float scale_body
 	fabric *= 1.0 - smoothstep(0.17, 0.36, tone);
 	if (quadrant.x > 0.5) {
 		fabric *= 1.0 - smoothstep(0.14, 0.43, oval(vec2(x - 94.0, y - 280.0), vec2(59.0, 47.0)));
-	} else if (plate == 0 || plate == 2) {
-		vec2 hand = plate == 0 ? vec2(ax - 100.0, y - 107.0) : vec2(ax - 96.0, y - 188.0);
+	} else if (plate == 0) {
+		// Os punhos se inclinam sobre o top. Distinguir a luva escura
+		// e os dedos do uniforme até a costura da bandagem.
+		vec2 fist = vec2(ax - 103.0 - 0.21 * (y - 139.0), y - 139.0) / vec2(48.0, 56.0);
+		fabric *= smoothstep(0.87, 1.18, dot(fist, fist));
+	} else if (plate == 2) {
+		vec2 hand = vec2(ax - 96.0, y - 188.0);
 		fabric *= 1.0 - smoothstep(0.14, 0.43, oval(hand, vec2(35.0, 43.0)));
 	}
 	// Tecido opaco, costuras e bandagens herdam a paleta do uniforme.
@@ -137,6 +144,14 @@ vec3 develop(vec3 c, vec2 p, vec2 atlas_uv, float detail_scale, float scale_body
 	float side_panel = ax / (125.0 + 0.186 * max(waist,0.0));
 	float dye = clamp(0.266 + tone * 4.62,0.39,1.125);
 	vec3 knit = garment;
+	if (top > 0.0 && fabric > 0.0) {
+		// O mesmo recorte de tecido da foto da ficha. No ombro do
+		// cinturão, o tronco acompanha o giro do quadril.
+		float offset = quadrant.x * (y - 102.0) * 0.10;
+		float panel = smoothstep(0.0, 3.0, abs(x - offset) - 49.0 - 0.125 * (y - 108.0));
+		float dark = mix(0.13, 0.79, smoothstep(0.22, 0.70, top_style));
+		knit = mix(garment, vec3(0.078, 0.082, 0.098), mix(dark, 1.0 - dark, panel));
+	}
 	if (shorts > 0.0 && fabric > 0.0) {
 		vec2 q = vec2(side_panel, (waist-21.0)/(103.0 + 107.0*shorts_cut.x));
 		float ink = textureLod(print_map,q,max(0.0, log2(scale_body))).r;
@@ -151,6 +166,7 @@ vec3 develop(vec3 c, vec2 p, vec2 atlas_uv, float detail_scale, float scale_body
 	float body = smoothstep(39.0, 77.0, y);
 	float front = 1.0 - smoothstep(95.0, 169.0, ax);
 	float softness = clamp((0.52 - dermis.x) * 1.04 + 0.46 * dermis.y, -0.34, 0.78);
+	softness += quadrant.y * (0.178 - 0.139 * contour.x + 0.076 * contour.y);
 	// Uma camada difusa de baixa frequência modera vincos profundos
 	// preservando costuras, correias e os limites da silhueta.
 	if (abs(softness) > 0.032 && skin > 0.64 && tone > 0.18 && body > 0.0) {
@@ -165,6 +181,7 @@ vec3 develop(vec3 c, vec2 p, vec2 atlas_uv, float detail_scale, float scale_body
 	float belly = front * smoothstep(193.0, 326.0, y) * (1.0 - smoothstep(377.0, 447.0, y));
 	float padding = clamp(dermis.y + 0.27 * anatomy.y, -0.2, 1.0);
 	float diffuse = smoothstep(0.13, 0.91, padding) * belly;
+	diffuse = max(diffuse, quadrant.y * (0.29 - 0.163 * contour.x + 0.18 * contour.y) * belly);
 	tone_skin = mix(tone_skin, pigment * 0.92, diffuse * 0.57);
 	// As fibras laterais recebem luz em função da inclinação do tronco.
 	// O volume do abdômen e o relevo respondem à composição corporal.
@@ -278,6 +295,9 @@ vec2 protect(vec2 world, vec2 fitted) {
 }
 
 vec4 body_at(vec2 p) {
+	// A base das poses femininas deixa espaço demais sob o queixo.
+	// Subir a clavícula junto com o tronco e com a placa de couro.
+	p.y += quadrant.y * (6.4 + 2.6 * contour.x);
 	p.x *= stance.x;
 	float turn = stance.z;
 	// Rotação rígida em torno da base da mandíbula. O quadril compensa
@@ -289,6 +309,15 @@ vec4 body_at(vec2 p) {
 	float ax = abs(p.x);
 	float wing = smoothstep(112.0, 191.0, ax);
 	p.y /= build.z;
+	// A dobra do antebraço cruzado é horizontal. Reduzir o seu raio
+	// em torno do eixo do cotovelo, com queda suave até o cós. O couro
+	// é reposicionado pelo protect depois das mudanças anatômicas.
+	if (quadrant.y > 0.5 && quadrant.x < 0.5 && plate == 2) {
+		float axis = 253.0 + p.x * 0.071;
+		float folded = (p.y - axis) / 107.0;
+		float fold = exp(-folded * folded * 0.79);
+		p.y += (p.y - axis) * fold * (0.286 - 0.16 * contour.x - 0.064 * contour.y);
+	}
 	float lift = trunk.y * smoothstep(38.0, 128.0, ax);
 	p.y -= lift * (1.0 - smoothstep(108.0, 375.0, p.y));
 	p.y += (1.0 - wing) * shape.w * oval(vec2(0.0, p.y - 417.0), vec2(1.0, 136.0));
@@ -323,6 +352,15 @@ vec4 body_at(vec2 p) {
 	girth += anatomy.w * (0.063 * biceps + 0.072 * delt);
 	width += 0.057 * anatomy.y * abdomen + 0.053 * anatomy.x * sternum;
 	float extend = wing * smoothstep(32.0, 106.0, p.y);
+	if (quadrant.y > 0.5) {
+		// A projeção do braço deixa de coincidir com o quadril abaixo
+		// do cotovelo. A pelve segue sua própria largura até o calção.
+		float low = smoothstep(310.0, 485.0, p.y);
+		float hip_edge = (158.0 + 8.0 * contour.w) * trunk.x;
+		extend *= 1.0 - low * (1.0 - smoothstep(hip_edge - 19.0, hip_edge + 55.0, ax));
+		float cap = oval(vec2(ax - 197.0 * build.x, p.y - 118.0), vec2(57.0, 83.0));
+		width += cap * (0.013 * contour.z - 0.014);
+	}
 	// Braços próximos do corpo na guarda e na pose com cinturão
 	// admitem menos abertura que os antebraços relaxados.
 	float travel = mix(0.64, 1.0, extended);
@@ -331,8 +369,18 @@ vec4 body_at(vec2 p) {
 	width += trunk.w * 0.048 * oval(vec2(ax - 126.0, p.y - 232.0), vec2(40.0, 69.0));
 	float radius = ax - arm_center;
 	float flex = 0.784 * radius * inversesqrt(1.0 + radius * radius * 0.00031) * girth;
+	if (quadrant.y > 0.5) {
+		// Preservar a articulação, suavizar o volume do bíceps e a
+		// borda do deltoide sem diminuir mão, cotovelo ou placa.
+		flex += (0.085 * contour.x - 0.134) * radius * inversesqrt(1.0 + radius * radius * 0.00059)
+			* (0.76 * delt + biceps + 0.56 * forearm);
+	}
 	flex += (arms.w * 6.6 + arms.x * 3.1 + surface.w * sign(p.x) * 4.0) * forearm;
 	flex += (guard_pose.x * 7.8 + guard_pose.w * sign(p.x) * 4.8) * forearm;
+	if (plate == 0 && quadrant.x < 0.5) {
+		// De frente, o antebraço recobre o bíceps na guarda alta.
+		flex *= 1.0 - 0.38 * quadrant.y;
+	}
 	p.x -= sign(p.x) * extend * travel * flex;
 	// A largura do pescoço converge à do retrato apenas nos primeiros
 	// centímetros. O cabelo, a mandíbula e a placa de ouro não deformam.
@@ -449,6 +497,16 @@ void fragment() {
 	float key = studio.x * p.x / 303.0;
 	float rim = studio.z * smoothstep(170.0, 286.0, abs(p.x));
 	result.rgb *= studio.y + key + rim - 0.145 * smoothstep(221.0, 607.0, p.y);
+	// A luz principal vem do alto à esquerda. O recorte frio segue
+	// o relevo dos ombros sem atingir o rosto, as luvas ou a placa.
+	if (!drawn && p.y > -18.0 && p.y < 345.0 && result.a > 0.001) {
+		float skin = smoothstep(0.01, 0.065, (body.r - body.g) / max(0.01, body.a));
+		float wash = (1.0 - head.a) * skin * smoothstep(-18.0, 39.0, p.y) * (1.0 - smoothstep(201.0, 345.0, p.y));
+		float key_soft = oval(p - vec2(-82.0, 96.0), vec2(166.0, 165.0));
+		float edge = smoothstep(107.0, 216.0, abs(p.x)) * smoothstep(0.31, 0.72, luma(body.rgb));
+		result.rgb *= 1.0 + wash * (0.132 * key_soft - 0.078);
+		result.rgb += (vec3(result.a) - result.rgb) * vec3(0.109, 0.153, 0.204) * edge * wash;
+	}
 	float fade = smoothstep(0.877, 1.0, UV.y);
 	result *= 1.0 - fade;
 	COLOR = result * vec4(modulation.rgb * modulation.a, modulation.a);

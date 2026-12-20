@@ -10,7 +10,11 @@ As fotos locais, as aparências de atletas reais e os rostos com referência dig
 
 A partir do cache 80, o estúdio substitui as camisetas das pranchas pelo recorte das clavículas de `assets/portrait/poses/athletic.png`, compartilhado com a galeria. As alças e a gola do top seguem a paleta de luta. O motor combina a largura da garganta medida em cada uma das 126 bases com as proporções do atleta, a categoria, o peso natural, os ombros e o trapézio. A sombra do queixo e o tom da pele são calculados depois do encaixe. Os retratos locais permanecem intactos.
 
-A partir do cache 88, a foto quadrada inclui as clavículas e parte do peito. A escala e a margem superior estão em `Studio.FRAMING`. No meio corpo e no cinturão o compositor desfaz esse enquadramento antes de posicionar a mandíbula sobre o tronco. Os limites do pescoço e do lóbulo seguem curvas independentes.
+A partir do cache 89, a foto quadrada mostra as clavículas, os ombros e parte do peito. A largura dos ombros, o caimento das alças, a musculatura e o contorno dos braços acompanham a constituição e a estatura. O recorte usa a mesma tinta da pose frontal. A luz principal vem do alto à esquerda e o reflexo lateral aproveita o relevo da pele.
+
+Para estudar o enquadramento, o porte das atletas e a direção da luz, a equipe consultou os perfis de [Zhang Weili](https://www.ufc.com.br/athlete/zhang-weili), [Valentina Shevchenko](https://www.ufc.com.br/athlete/valentina-shevchenko), [Jéssica Andrade](https://www.ufc.com.br/athlete/jessica-andrade) e [Kayla Harrison](https://www.ufc.com.br/athlete/kayla-harrison), entre outros. Esses arquivos de referência ficam fora das pranchas.
+
+A escala e a margem superior estão em `Studio.FRAMING`. No meio corpo e no cinturão o compositor desfaz esse enquadramento antes de posicionar a mandíbula sobre o tronco. Os limites do pescoço e do lóbulo seguem curvas independentes.
 
 A geração compensa o tamanho do pixel nas pranchas. A exibição faz uma segunda redução conforme a escala real de tela. O cache conta a textura de anatomia uma vez, mesmo se o jogador visualizar ambos os sexos. A versão de 144 px usa WebP sem perdas. As maiores usam WebP com qualidade de 96,5%.
 

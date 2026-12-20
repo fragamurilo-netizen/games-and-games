@@ -137,6 +137,10 @@ func _stress(fem: bool) -> void:
 	var types := {}
 	var combinations := {}
 	var gaps := 0
+	var scale := Studio.FRAMING.x * TILE
+	var patch := Vector2i(roundi(scale * 0.41), roundi(scale * 0.46))
+	var top := roundi(TILE * Studio.FRAMING.y + scale * 0.21)
+	var offset_face := Vector2i((TILE - patch.x) / 2, top)
 	var cast := GameWorld.new()
 	var count := 8192 if "--amplo" in OS.get_cmdline_user_args() else 2048
 	for offset in range(0, count, BATCH):
@@ -171,8 +175,8 @@ func _stress(fem: bool) -> void:
 					var path := "falha-%s-%d.png" % ["f" if fem else "m",offset+n]
 					img.get_region(Rect2i(origin, Vector2i(TILE,TILE))).save_png(out_dir.path_join(path))
 				gaps += 1
-			var face := img.get_region(Rect2i(origin + Vector2i(33, 19), Vector2i(30, 33)))
-			_check(face.get_pixel(15, 16).a > 0.95, "Rosto ausente")
+			var face := img.get_region(Rect2i(origin + offset_face, patch))
+			_check(face.get_pixel(patch.x / 2, patch.y / 2).a > 0.95, "Rosto ausente")
 			exact[hash(face.get_data())] = true
 			face.resize(16, 16, Image.INTERPOLATE_BILINEAR)
 			face.convert(Image.FORMAT_L8)

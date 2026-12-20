@@ -11,7 +11,7 @@ const CONTROL := ["base", "crown", "hair_cut", "shaved", "clear_fringe", "helix"
 	"tint_hair", "orbit", "alar", "lips", "tint_base", "tint_eyes", "tint_nose", "tint_lips",
 	"bounds", "profile", "beard", "braids", "plait_root", "plait_trim", "collar_lift",
 	"throat_color", "pigment", "iris", "hair", "light", "surface", "complexion", "frame",
-	"garment", "trim", "physique", "healing", "lip_color", "skin_optics", "hues", "brow_tone", "scar_track"]
+	"ink", "structure", "garment", "trim", "physique", "healing", "lip_color", "skin_optics", "hues", "brow_tone", "scar_track"]
 var out_dir := "/tmp/identidade"
 var failures := 0
 
@@ -90,7 +90,11 @@ func _compact_cache() -> void:
 ## Vetor de luminância centralizado com norma 1. Um ajuste uniforme de
 ## brilho ou de contraste sozinho não aumenta a distância entre fotos.
 func _vector(face: Image) -> PackedFloat32Array:
-	var crop := face.get_region(Rect2i(90, 65, 76, 85))
+	var scale := PX * Studio.FRAMING.x
+	var w := roundi(0.39 * scale)
+	var h := roundi(0.44 * scale)
+	var top := roundi(PX * Studio.FRAMING.y + 0.284 * scale)
+	var crop := face.get_region(Rect2i((PX - w) / 2, top, w, h))
 	crop.resize(24, 27, Image.INTERPOLATE_LANCZOS)
 	crop.convert(Image.FORMAT_L8)
 	var values := PackedFloat32Array(Array(crop.get_data()))

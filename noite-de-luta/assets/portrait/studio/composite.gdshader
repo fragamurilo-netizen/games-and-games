@@ -59,6 +59,9 @@ uniform vec4 nasal_axis;
 uniform vec4 neck_profile;
 uniform float sample_radius;
 uniform vec2 framing;
+uniform vec4 structure;
+uniform bool has_ink;
+uniform sampler2D body_ink : hint_default_white, filter_linear_mipmap, repeat_disable;
 uniform sampler2D torso_map : filter_linear_mipmap, repeat_disable;
 uniform vec4 physique;
 uniform vec4 surface;
@@ -155,7 +158,7 @@ float spot(vec2 p, vec2 extent) {
 	return exp(-dot(q, q));
 }
 
-// O quadro termina nas clavículas. O trapézio nasce atrás da mandíbula,
+// O quadro inclui o alto do peito. O trapézio nasce atrás da mandíbula,
 // sobe com a massa do atleta e desce até o início do deltoide.
 vec4 shoulders(vec4 head, vec2 p) {
 	float chin = landmarks.w;
@@ -170,19 +173,32 @@ vec4 shoulders(vec4 head, vec2 p) {
 	// logo abaixo da clavícula. Diâmetro cervical e deltoides têm escalas
 	// independentes para evitar esticar a base do maxilar nos pesados.
 	float source_neck = mix(55.0, 49.0, fem);
-	float spread = 365.0 - 63.0 * mass - 22.0 * build.y;
+	// O diâmetro do pescoço segue a cabeça. O alcance do ombro segue
+	// a largura biacromial do atleta, com folga para os deltoides.
+	float strength = physique.y - mix(0.69, 0.56, fem);
+	float breadth = 0.125 * build.y + 0.064 * structure.y + 0.111 * strength - 0.052 * structure.x;
+	float spread = mix(312.0, 335.0, fem) - mix(58.0, 50.0, fem) * mass;
+	spread *= 1.0 - clamp(breadth, -0.115, 0.113);
 	float outside = max(0.0, x - neck);
 	float width = min(1.0, x / neck) * source_neck + spread * outside;
 	float at_shoulder = smoothstep(0.116, 0.41, x);
-	float pitch = 3.9 * build.w * p.x + (mass * 9.0 - build.z * 6.5) * at_shoulder;
-	float py = 27.0 + (y - chin) * (327.0 + 8.0 * fem) + pitch;
+	float pitch = 8.5 * build.w * p.x + (mass * 9.0 - build.z * 12.0 - 7.0 * fem) * at_shoulder;
+	float turn = 0.12 * (surface.w - 0.5) + 0.057 * build.w;
+	width *= 1.0 + sign(p.x) * turn * smoothstep(neck, 0.55, x);
+	float py = 24.0 + 6.0 * fem + (y - chin) * (235.0 + 8.0 * fem - 17.0 * mass) + pitch;
+	float chest = smoothstep(61.0, 146.0, py);
+	float arm = smoothstep(110.0, 202.0, width) * smoothstep(64.0, 149.0, py);
+	width *= 1.0 + arm * (0.065 * fem - 0.117 * strength - 0.046 * structure.w);
+	py += chest * (18.0 * structure.z - 14.0 * strength - 21.0 * (frame.z - 0.5) * fem);
+	py += 12.0 * (frame.x - 0.5) * chest * (1.0 - arm);
+	py += 22.0 * turn * p.x;
 	// Variação de largura das alças e profundidade do corte frontal.
 	// A transformação pára antes da silhueta do ombro.
 	float seam_area = fem * smoothstep(36.0, 81.0, py) * (1.0 - smoothstep(82.0, 133.0, width));
 	py += ((surface.w - 0.52) * 26.0 + (frame.z - 0.5) * 8.0) * seam_area * (1.0 - smoothstep(32.0, 79.0, width));
 	width += surface.y * 7.0 * seam_area * smoothstep(38.0, 61.0, width);
 	float px = mix(317.0, 316.0, fem) + sign(p.x) * width;
-	vec2 uv = vec2(px, clamp(py, 4.0, 237.0) + fem * 627.0) / 1254.0;
+	vec2 uv = vec2(px, clamp(py, 4.0, 284.0) + fem * 627.0) / 1254.0;
 	// Mip explícito para a amostra nas bordas, onde a derivada da
 	// coordenada muda entre o retrato e a região transparente.
 	vec4 sample_body = textureLod(torso_map, uv, max(0.0, log2(max(1.0, sample_radius * 2.94))));
@@ -229,10 +245,35 @@ vec4 shoulders(vec4 head, vec2 p) {
 	// A luz tangente recorta o esternocleidomastoideo. A sombra sob o
 	// queixo acompanha o pescoço em vez de pintar um semicírculo fixo.
 	float shadow = spot(vec2(x, y - chin + 0.018), vec2(neck * 0.96, 0.121));
-	float falloff = 0.91 - 0.30 * shadow - 0.042 * p.x;
+	float falloff = 0.935 - 0.34 * shadow - 0.089 * p.x;
+	float softbox = spot(vec2(p.x + 0.297, y - chin - 0.32), vec2(0.67, 0.45));
+	falloff += 0.080 * softbox - 0.053 * smoothstep(0.37, 0.74, x);
 	falloff -= 0.07 * spot(vec2(x - neck * 0.77, y - chin), vec2(0.058, 0.071));
 	float relief = 1.0 + (definition - 0.38) * 0.33 * (luma(sample_body.rgb) - 0.50);
-	body *= falloff * relief;
+	body *= falloff * relief * (1.0 - 0.086 * smoothstep(0.54, 0.81, luma(pigment)));
+	// A região pilosa acompanha o esterno e a parte interna dos peitorais.
+	// Abaixo da resolução dos fios fica apenas o tom médio.
+	if (frame.w > 0.0 && fem < 0.5 && py > 98.0) {
+		float sternum = spot(vec2(width, py - 225.0), vec2(35.0, 103.0));
+		float front = spot(vec2(width - 61.0, py - 160.0), vec2(65.0, 38.0));
+		float density = frame.w * min(1.0, sternum + 0.68 * front) * smoothstep(98.0, 143.0, py);
+		float strands = pigment_spots(vec2(px * 0.74, py * 0.44) + 17.0 * complexion.x);
+		body *= 1.0 - density * (0.142 + 0.47 * strands * (1.0 - smoothstep(0.55, 1.31, sample_radius)));
+	}
+	// O reflexo da faixa lateral nasce no relevo da clavícula e
+	// contorna o ombro. Usa a luminância local da foto de anatomia.
+	float glint = smoothstep(0.584, 0.83, luma(material_skin));
+	float strip = smoothstep(0.30, 0.67, x) * (1.0 - smoothstep(142.0, 260.0, py));
+	body += (1.0 - body) * glint * (vec3(0.174, 0.154, 0.141) * softbox
+		+ vec3(0.164, 0.231, 0.302) * strip);
+	body += vec3(0.067, 0.086, 0.118) * strip * smoothstep(0.21, 0.58, luma(material_skin));
+	// A mesma tinta do corpo inteiro acompanha a curvatura do peito
+	// antes de sobrepor o tecido. Os motivos vêm da ficha do atleta.
+	if (has_ink && width < 251.0 && py > 0.0) {
+		vec2 q = vec2(256.0 + sign(p.x) * width, py) / vec2(512.0, 288.0);
+		vec3 ink = 1.0 - textureLod(body_ink, q, max(0.0, log2(max(1.0, sample_radius * 1.3)))).rgb;
+		body *= max(vec3(0.117, 0.138, 0.16), vec3(1.0) - ink * 1.24);
+	}
 	if (fem > 0.5) {
 		// Alças, costuras e decote do top de competição usam as cores
 		// do equipamento sem tingir a pele nem a trança que passa à frente.
@@ -243,7 +284,11 @@ vec4 shoulders(vec4 head, vec2 p) {
 		float fabric = (1.0 - smoothstep(0.018, 0.088, cloth.r - cloth.g))
 			* (1.0 - smoothstep(0.21, 0.46, lum));
 		float coverage = max(fabric, accent) * smoothstep(28.0, 39.0, py);
-		vec3 material = mix(cloth, (garment + vec3(0.047)) * lum * 2.5, 0.73);
+		float tone = clamp(0.14 + 4.4 * lum, 0.28, 0.99);
+		float panel = smoothstep(0.0, 3.0, width - 49.0 - 0.125 * (py - 108.0));
+		float dark = mix(0.13, 0.79, smoothstep(0.22, 0.70, surface.w));
+		vec3 weave = mix(garment, vec3(0.078, 0.082, 0.098), mix(dark, 1.0 - dark, panel));
+		vec3 material = mix(cloth, weave * tone + vec3(0.028) * lum, 0.91);
 		material = mix(material, trim * lum * 2.81, accent * 0.97);
 		body = mix(body, material, coverage);
 	}
@@ -649,18 +694,32 @@ void fragment() {
 			alpha = max(alpha, lock);
 		}
 	}
-	// Um painel frontal amplo, preenchimento abaixo da mandíbula e
-	// refletor frio lateral dão leitura aos cabelos contra fundos escuros.
-	float rim = smoothstep(0.171, 0.281, abs(dx)) * (1.0 - smoothstep(0.57, chin, y));
-	float key = oval(vec2(dx + 0.03, y - 0.39), vec2(0.34, 0.51), 0.10);
-	float shade = 1.0 + light.x * x - 0.17 * smoothstep(chin, 1.0, y);
-	shade += 0.044 * light.y * key - 0.041 * outside * zygoma;
-	c *= shade;
+	// A luz principal fica ligeiramente acima e à esquerda da câmera.
+	// O plano da testa e as maçãs recebem luz direta. A arcada protege
+	// os olhos e a face oposta recebe o rebatedor frio do estúdio.
+	float head = 1.0 - smoothstep(chin - 0.04, chin + 0.105, y);
+	float soft = spot(vec2(dx + 0.057, y - eyes + 0.103), vec2(0.306, 0.422));
+	float front = spot(vec2(dx + 0.034, y - eyes + 0.125), vec2(0.159, 0.077));
+	float malar = spot(vec2(abs(dx) - 0.139, y - eyes - 0.074 - 0.009 * cheekbone.x), vec2(0.084, 0.048));
+	float nose_glow = spot(vec2(n.x + 0.009, n.y + 0.044), vec2(0.028, 0.077));
+	float wrap = smoothstep(0.111, 0.258, abs(dx));
 	float level = luma(c);
-	float fill = (1.0 - smoothstep(0.23, 0.63, level)) * smoothstep(0.0, 0.175, level);
-	c += vec3(0.019, 0.021, 0.025) * fill * (0.55 + 0.45 * key);
-	c += vec3(0.032, 0.041, 0.06) * rim * (1.0 - level);
-	c += (level - 0.35) * (0.041 + light.z * 0.05);
-	c -= 0.28 * max(c - 0.80, vec3(0.0));
+	float sheen = (0.88 + 0.23 * skin_optics.x) * (1.08 - 0.32 * skin_optics.z);
+	float reflectance = smoothstep(0.48, 1.05, level / max(0.12, luma(pigment)));
+	float diffuse = 0.963 + soft * 0.127 - 0.15 * wrap + (0.39 * light.x - 0.205) * dx;
+	diffuse += 0.072 * malar - 0.185 * socket_shade - 0.048 * lower_face;
+	c *= mix(1.0, diffuse, head);
+	float flash = (0.19 * front + 0.178 * malar + 0.204 * nose_glow) * (0.9 + 0.1 * light.y);
+	c += (1.0 - c) * vec3(1.0, 0.943, 0.907) * flash * sheen * reflectance * head * (1.0 - scalp);
+	float rim = smoothstep(0.183, 0.254, abs(dx)) * (1.0 - smoothstep(0.56, chin, y));
+	float strip = spot(vec2(abs(dx) - 0.212, y - eyes - 0.069), vec2(0.029, 0.212));
+	float cool = (0.117 * rim + 0.138 * strip) * (1.0 + 0.27 * side);
+	c += (1.0 - c) * vec3(0.73, 0.85, 1.0) * cool * (0.36 + 0.64 * reflectance);
+	// Contraste dos meios-tons com compressão das altas luzes.
+	float exposure = luma(c);
+	float lift = smoothstep(0.035, 0.165, exposure) * (1.0 - smoothstep(0.165, 0.43, exposure));
+	c += vec3(0.022, 0.024, 0.032) * lift;
+	c += 0.134 * (exposure - 0.36) * smoothstep(0.03, 0.18, exposure);
+	c -= 0.57 * max(c - vec3(0.799, 0.798, 0.804), vec3(0.0));
 	COLOR = vec4(clamp(c, 0.0, 1.0), alpha);
 }

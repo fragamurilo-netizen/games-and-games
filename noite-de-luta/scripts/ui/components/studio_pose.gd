@@ -143,6 +143,33 @@ static func parameters(f: Fighter, spec: Dictionary) -> Dictionary:
 	var arm_adjust := clampf((skeleton.arm_radius - (0.218 if fem else 0.236)) * 1.12, -0.089, 0.084)
 	shape.y += arm_adjust
 	shape.z += 0.78 * arm_adjust
+	# As placas femininas já trazem deltoides largos e antebraços em
+	# contração. Calibrar pela massa magra por altura e pela ossatura,
+	# mantendo a variação de tecidos, quadril e cintura independente.
+	var contour := Vector4.ZERO
+	if fem:
+		var lean := clampf((bmi * (1.0 - fat) - 17.65) / 4.2, -1.0, 1.0)
+		var upper := clampf(0.45 * lean + 0.65 * bulk + 0.29 * dna.upper + 0.14 * strength, -1.0, 1.0)
+		var bone := clampf((skeleton.shoulder_span - 1.88) * 3.7, -1.0, 1.0)
+		var pelvis := clampf((volumes.hips - 0.745) * 4.6, -1.0, 1.0)
+		var crossed_arms := float(plate == 2)
+		scale_head *= 0.929
+		shoulder *= 0.907 + 0.024 * lean + 0.014 * bone - 0.018 * crossed_arms
+		shoulder = clampf(shoulder, 0.798, 0.991)
+		waist = clampf(waist * (0.929 - 0.046 * crossed_arms) + 0.025 * soft, 0.786, 1.074)
+		hip = clampf(hip * 0.959 + 0.032 * pelvis - 0.034 * crossed_arms, 0.844, 1.084)
+		# Combinar encaixe torácico e inserção dos membros. A espessura
+		# da parede abdominal não aumenta automaticamente o braço.
+		shape.x = clampf(shape.x + 0.029 * (curves.z - 0.5), -0.067, 0.063)
+		shape.y = clampf(shape.y + 0.075 * upper - 0.153, -0.358, 0.095)
+		shape.z = clampf(shape.z + 0.051 * upper - 0.109, -0.298, 0.098)
+		arms.w = clampf(arms.w + 0.22 * upper - 0.31, -0.88, 0.58)
+		trunk.x = hip
+		trunk.y += 2.2 * (bone - upper) + 1.9 * stature
+		trunk.w = clampf(trunk.w + 0.26 * upper - 0.09, -1.0, 0.93)
+		skin.x = clampf(tone - 0.101 + 0.072 * lean, 0.045, 0.93)
+		contrast -= 0.059 - 0.026 * upper
+		contour = Vector4(upper, clampf(soft, 0.0, 1.0), bone, pelvis)
 	# A altura das costelas, a distribuição de tecido abdominal e a
 	# inclinação do quadril variam separadas da largura dos ombros.
 	var anatomy := Vector4(
@@ -155,7 +182,7 @@ static func parameters(f: Fighter, spec: Dictionary) -> Dictionary:
 	return {"who": who, "fem": int(fem), "locks": locks, "drawn": not spec.get("procedural", false), "pigment": pigment, "chin": chin, "neck": neck, "head": scale_head,
 		"sheet": plate, "build": Vector4(shoulder, waist, height, contrast), "slope": build.z, "southpaw": f.southpaw,
 		"arms": arms, "trunk": trunk, "skin": skin, "surface": surface,
-		"anatomy": anatomy, "guard_pose": guard_pose,
+		"anatomy": anatomy, "guard_pose": guard_pose, "contour": contour, "top_style": recipe.surface.w,
 		"braids": recipe.braids if spec.get("procedural", false) or Studio._plaits(face) > 0 else Vector4.ZERO,
 		"plait_root": recipe.plait_root, "plait_trim": recipe.plait_trim, "hair": recipe.hair,
 		"shape": shape, "paint": rng.randf_range(0.34, 0.72), "gear": _rgb(spec.gear), "trim": _rgb(spec.trim)}
@@ -221,7 +248,7 @@ func set_pose(value: int) -> void:
 		"framing": Studio.FRAMING, "quadrant": Vector2(prize, fem), "plate": plate, "collar": Vector4(m.chin, m.neck, neck.x, neck.y),
 		"pigment": m.pigment, "drawn": m.drawn, "locks": m.locks, "reference": _rgb(Color(BASE[plate][fem])),
 		"arms": m.arms, "trunk": m.trunk, "dermis": m.skin, "surface": m.surface,
-		"anatomy": m.anatomy, "guard_pose": m.guard_pose,
+		"anatomy": m.anatomy, "guard_pose": m.guard_pose, "contour": m.contour, "top_style": m.top_style,
 		"braids": m.braids, "plait_root": m.plait_root, "plait_trim": m.plait_trim, "plait_color": m.hair,
 		"piping": m.trim, "garment": m.gear, "studio": light, "stance": stance, "build": m.build, "shape": m.shape,
 	}
