@@ -6,6 +6,7 @@ const Identity = preload("res://scripts/office/office_identity.gd")
 var failures := 0
 var out := ""
 var rig: CameraRig
+var selected := ""
 
 
 func check(ok: bool, what: String) -> void:
@@ -19,10 +20,14 @@ func _ready() -> void:
 		if arg.begins_with("--out="):
 			out = arg.substr(6)
 			DirAccess.make_dir_recursive_absolute(out)
+		elif arg.begins_with("--empresa="):
+			selected = arg.substr(10)
 	if out != "" and DisplayServer.get_name() != "headless":
 		rig = CameraRig.new()
 		add_child(rig)
 	for id: String in ["agencia", "advocacia", "atendimento"]:
+		if selected != "" and selected != id:
+			continue
 		var sim := OfficeSim.new()
 		sim.setup(id, "m", 42)
 		var b := OfficeBuilder.new()

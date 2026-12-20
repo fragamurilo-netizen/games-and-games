@@ -20,6 +20,11 @@ const ARM_PADDING := 0.14
 const STEP_DISTANCE := 0.64
 const STEP_PERIOD := 0.16
 const SENSITIVITY := 0.0027
+const MIN_DISTANCE := 3.0
+const MAX_DISTANCE := 60.0
+const ZOOM_RATIO := 0.88
+const MIN_PITCH := -85.0
+const MAX_PITCH := -12.0
 
 var target := Vector3.ZERO
 var yaw := deg_to_rad(-35.0)
@@ -38,6 +43,7 @@ var _player: Worker
 var _layout: OfficeLayout
 var _walls: Array[AABB] = []
 var _arm_boxes: Array[AABB] = []
+var _pillars: Array[AABB] = []
 var _player_body: Node3D
 var _mask := 0
 var _world_blocked := false
@@ -48,6 +54,8 @@ var _world_pressed := false
 var _press_pos := Vector2.ZERO
 var _smooth_target := Vector3.ZERO
 var _smooth_dist := 22.0
+var _smooth_yaw := yaw
+var _smooth_pitch := pitch
 var _look_yaw := 0.0
 var _look_pitch := 0.0
 var _view_distance := 2.7
@@ -59,6 +67,7 @@ var _cine_yaw := 0.0
 var _cine_subject: Node3D = null
 var _cine_next := 0.0
 var _show_pos := Vector3.INF
+var _orbit_offset := 0.0
 var _show_look := Vector3.INF
 var _blend_from := Transform3D.IDENTITY
 var _blend_t := 1.0
@@ -102,6 +111,53 @@ func look_at_point(p: Vector3, dist := -1.0) -> void:
 	target = p
 	if dist > 0.0:
 		distance = dist
+
+
+## Enquadra a ação sem acompanhar um ator. O centro está no piso e o raio
+## cobre as posições dos participantes. A folga inclui troncos e gestos.
+func frame_group(center: Vector3, radius := 0.0) -> bool:
+	if not center.is_finite() or conversation.active or not set_mode(Mode.GERENCIAL):
+		return false
+	follow = null
+	pitch = deg_to_rad(-32.0)
+	var span := maxf(0.0, radius) + 1.25
+	var aspect := minf(1.0, get_viewport().get_visible_rect().size.aspect())
+	var fit := span / (tan(deg_to_rad(cam.fov * 0.5)) * maxf(0.5, aspect))
+	look_at_point(center + Vector3.UP * 0.92, clampf(fit, 7.0, MAX_DISTANCE))
+	return true
+
+
+func _focus_actor() -> void:
+	var person := subject if is_instance_valid(subject) and subject.is_visible_in_tree() else _player
+	if not is_instance_valid(person):
+		return
+	follow = person
+	pitch = deg_to_rad(-27.0)
+	distance = 5.6
+
+
+func _follow_point(person: Node3D) -> Vector3:
+	var center := person.global_position
+	if person is Worker:
+		var worker := person as Worker
+		var seat := worker.anim._cur_root.y if is_instance_valid(worker.anim) else 0.0
+		center.y += clampf(worker.head_h * 0.58 + seat * 0.7, 0.54, 1.18)
+	return center
+
+
+func _overview() -> void:
+	if _layout == null:
+		return
+	follow = null
+	yaw = 0.0
+	pitch = deg_to_rad(-68.0)
+	var half_h := _layout.D * 0.5
+	var half_w := _layout.W * 0.5
+	var aspect := get_viewport().get_visible_rect().size.aspect()
+	var span := maxf(half_h * -sin(pitch), half_w / maxf(0.5, aspect))
+	# A linha de mesas mais próxima precisa caber também em perspectiva.
+	var fit := span * 1.13 / tan(deg_to_rad(cam.fov) * 0.5) + half_h * cos(pitch)
+	look_at_point(Vector3(half_w, 0.45, half_h), clampf(fit, MIN_DISTANCE, MAX_DISTANCE))
 
 
 func is_management() -> bool:
@@ -151,6 +207,7 @@ func set_mode(next: int) -> bool:
 		cam.cull_mask = _mask
 		cam.set_cull_mask_value(PLAYER_LAYER, true)
 		_show_pos = Vector3.INF
+		_orbit_offset = 0.0
 		_cine_t = 0.0
 		_cine_next = 0.0
 		_cine_yaw = randf() * TAU
@@ -204,6 +261,7 @@ func _sync_cutaway() -> void:
 	# Mantém o building_id de produção: só muda a altura máxima do recorte.
 	var height := CUT_HEIGHT if cutaway_enabled or _layout == null else _layout.height + 1.0
 	RenderingServer.global_shader_parameter_set("cv_cut_height", height)
+	RenderingServer.global_shader_parameter_set("cv_xray", 0.0)
 
 
 func _capture_mouse() -> void:
@@ -234,6 +292,7 @@ func _notification(what: int) -> void:
 
 func _exit_tree() -> void:
 	_release_mouse()
+	RenderingServer.global_shader_parameter_set("cv_xray", 0.0)
 	if not cutaway_enabled:
 		cutaway_enabled = true
 		RenderingServer.global_shader_parameter_set("cv_cut_height", CUT_HEIGHT)
@@ -257,6 +316,21 @@ func _input(e: InputEvent) -> void:
 			return
 		if conversation.active and e.keycode in [KEY_A, KEY_W, KEY_S, KEY_D, KEY_BRACKETLEFT, KEY_BRACKETRIGHT, KEY_B]:
 			conversation.dismiss(self)
+		if is_management() and not conversation.active and not e.ctrl_pressed and not e.alt_pressed:
+			match e.keycode:
+				KEY_F:
+					_focus_actor()
+					get_viewport().set_input_as_handled()
+					return
+				KEY_HOME:
+					_overview()
+					get_viewport().set_input_as_handled()
+					return
+				KEY_PLUS, KEY_EQUAL, KEY_KP_ADD, KEY_MINUS, KEY_KP_SUBTRACT:
+					var zoom_in: bool = e.keycode in [KEY_PLUS, KEY_EQUAL, KEY_KP_ADD]
+					_zoom(1.0 if zoom_in else -1.0, get_viewport().get_visible_rect().get_center())
+					get_viewport().set_input_as_handled()
+					return
 		if e.keycode == KEY_V:
 			set_mode((mode + 1) % V_CYCLE if mode < V_CYCLE else Mode.GERENCIAL)
 			get_viewport().set_input_as_handled()
@@ -291,6 +365,10 @@ func _input(e: InputEvent) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if _world_blocked or _text_editing():
 		return
+	if e is InputEventMagnifyGesture and is_management() and not conversation.active:
+		_zoom(log(clampf(e.factor, 0.25, 4.0)) / -log(ZOOM_RATIO), e.position)
+		get_viewport().set_input_as_handled()
+		return
 	if e is InputEventMouseButton:
 		var mb := e as InputEventMouseButton
 		if conversation.active and mb.pressed:
@@ -311,18 +389,11 @@ func _unhandled_input(e: InputEvent) -> void:
 					_rot = mb.pressed
 			MOUSE_BUTTON_MIDDLE:
 				_pan = mb.pressed and is_management()
-			MOUSE_BUTTON_WHEEL_UP:
-				if mb.pressed:
-					if is_management():
-						distance = maxf(3.0, distance * 0.88)
-					elif mode == Mode.TERCEIRA:
-						_view_distance = maxf(1.25, _view_distance - 0.26)
-			MOUSE_BUTTON_WHEEL_DOWN:
-				if mb.pressed:
-					if is_management():
-						distance = minf(60.0, distance * 1.13)
-					elif mode == Mode.TERCEIRA:
-						_view_distance = minf(4.25, _view_distance + 0.26)
+			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+				if mb.pressed and (is_management() or mode == Mode.TERCEIRA):
+					var step := mb.factor if mb.factor > 0.0 else 1.0
+					_zoom(step if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -step, mb.position)
+					get_viewport().set_input_as_handled()
 			MOUSE_BUTTON_LEFT:
 				var pos := get_viewport().get_visible_rect().get_center() if _mouse_owned else mb.position
 				if mb.pressed:
@@ -336,14 +407,53 @@ func _unhandled_input(e: InputEvent) -> void:
 		var mm := e as InputEventMouseMotion
 		if is_management():
 			if _rot:
-				yaw -= mm.relative.x * 0.006
-				pitch = clampf(pitch - mm.relative.y * 0.005, deg_to_rad(-85), deg_to_rad(-12))
+				yaw = wrapf(yaw - mm.relative.x * 0.006, -PI, PI)
+				pitch = clampf(pitch - mm.relative.y * 0.005, deg_to_rad(MIN_PITCH), deg_to_rad(MAX_PITCH))
 			elif _pan:
-				_pan_by(Vector2(-mm.relative.x, -mm.relative.y) * distance * 0.0016)
-				follow = null
+				_drag_map(mm.position - mm.relative, mm.position)
 		elif mode == Mode.TERCEIRA and _rot:
 			_look_yaw = wrapf(_look_yaw - mm.screen_relative.x * SENSITIVITY, -PI, PI)
 			_look_pitch = clampf(_look_pitch - mm.screen_relative.y * SENSITIVITY, deg_to_rad(-55), deg_to_rad(16))
+
+
+func _bounded(p: Vector3) -> Vector3:
+	return Vector3(clampf(p.x, bounds.position.x, bounds.end.x), clampf(p.y, 0.0, 2.0), clampf(p.z, bounds.position.z, bounds.end.z))
+
+
+## A translação da câmera tem que ser paralela ao raio sob o cursor.
+## Como o alvo anda só em XZ, a componente Y vem da mudança de distância.
+## A mesma taxa de interpolação mantém o ponto fixo em cada quadro, inclusive
+## ao acumular vários passos da roda antes do próximo _process.
+func _zoom(steps: float, pixel: Vector2) -> void:
+	if mode == Mode.TERCEIRA:
+		_view_distance = clampf(_view_distance - steps * 0.26, 1.25, 4.25)
+		return
+	var next := clampf(distance * pow(ZOOM_RATIO, steps), MIN_DISTANCE, MAX_DISTANCE)
+	if is_equal_approx(next, distance):
+		return
+	distance = next
+	if is_instance_valid(follow) or _blend_t < 1.0 or _rot:
+		return
+	var ray := cam.project_ray_normal(pixel)
+	if ray.y >= -0.085:
+		return # no horizonte, a interseção iria para longe do andar
+	var back := cam.global_basis.z
+	var shift := (ray * (back.y / ray.y) - back) * (distance - _smooth_dist)
+	target = _bounded(_smooth_target + shift * smoothstep(0.085, 0.185, -ray.y))
+
+
+func _drag_map(previous: Vector2, current: Vector2) -> void:
+	var a := cam.project_ray_normal(previous)
+	var b := cam.project_ray_normal(current)
+	var height := cam.global_position.y - _smooth_target.y
+	if a.y >= -0.09 or b.y >= -0.09 or height <= 0.0:
+		return
+	var shift := (b / b.y - a / a.y) * height
+	follow = null
+	# Enquanto o botão está baixo, o piso acompanha a mão sem atraso.
+	_smooth_target = _bounded(_smooth_target + shift)
+	target = _smooth_target
+	_apply_management()
 
 
 func _key_vector() -> Vector2:
@@ -352,7 +462,7 @@ func _key_vector() -> Vector2:
 	if Input.is_physical_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): k.x += 1
 	if Input.is_physical_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP): k.y += 1
 	if Input.is_physical_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): k.y -= 1
-	return k
+	return k.limit_length(1.0)
 
 
 func _pan_by(d: Vector2) -> void:
@@ -382,10 +492,17 @@ func _process(delta: float) -> void:
 		if Input.is_key_pressed(KEY_BRACKETLEFT): yaw += 1.6 * dt
 		if Input.is_key_pressed(KEY_BRACKETRIGHT): yaw -= 1.6 * dt
 	if is_instance_valid(follow):
-		target = follow.global_position
-	target = Vector3(clampf(target.x, bounds.position.x, bounds.end.x), clampf(target.y, 0.0, 2.0), clampf(target.z, bounds.position.z, bounds.end.z))
-	_smooth_target = _smooth_target.lerp(target, 1.0 - exp(-10.0 * dt))
-	_smooth_dist = lerpf(_smooth_dist, distance, 1.0 - exp(-10.0 * dt))
+		if follow.is_visible_in_tree():
+			target = _follow_point(follow)
+		else:
+			follow = null
+	target = _bounded(target)
+	var move := 1.0 - exp(-10.0 * dt)
+	var turn := 1.0 - exp(-21.0 * dt)
+	_smooth_target = _smooth_target.lerp(target, move)
+	_smooth_dist = lerpf(_smooth_dist, distance, move)
+	_smooth_yaw = lerp_angle(_smooth_yaw, yaw, turn)
+	_smooth_pitch = lerpf(_smooth_pitch, pitch, turn)
 	_apply_management()
 	_blend_transition(dt)
 
@@ -396,7 +513,15 @@ func _blend_transition(dt: float) -> void:
 		return
 	_blend_t = minf(_blend_t + dt / BLEND_TIME, 1.0)
 	var k := smoothstep(0.0, 1.0, _blend_t)
-	cam.global_transform = _blend_from.interpolate_with(cam.global_transform, k)
+	var end := cam.global_transform
+	# Uma interpolação reta entre salas atravessaria paredes ou o teto.
+	if _layout != null and (_blend_from.origin.y > _layout.height) != (end.origin.y > _layout.height):
+		_blend_t = 1.0
+		return
+	if not _wall_clear(_blend_from.origin, end.origin):
+		_blend_t = 1.0
+		return
+	cam.global_transform = _blend_from.interpolate_with(end, k)
 
 
 func _show_subject() -> Node3D:
@@ -414,8 +539,9 @@ func _show_subject() -> Node3D:
 			_cine_subject = pool[randi() % pool.size()]
 			_cine_yaw = randf() * TAU
 			_show_pos = Vector3.INF
-			_blend_from = cam.global_transform
-			_blend_t = 0.35
+			_orbit_offset = 0.0
+			# Corta entre assuntos distantes, sem deslizar por dentro das salas.
+			_blend_t = 1.0
 		_cine_next = _cine_t + 12.0
 	return _cine_subject if is_instance_valid(_cine_subject) else _player
 
@@ -450,14 +576,15 @@ func _apply_show_view(dt: float) -> void:
 		look_at_p = head + fwd * 1.6 - Vector3(0, 0.35 + seat * 0.2, 0)
 	wished.y = clampf(wished.y, 0.45, (_layout.height if _layout != null else 3.0) - 0.25)
 	# colisão: recolhe o braço antes de atravessar parede ou móvel alto
-	var allowed := _arm_limit(head, wished)
-	var dir := (wished - head).normalized()
-	var pos := head + dir * maxf(allowed, 0.35)
+	var pos := _open_shot(head, wished)
 	var f := 1.0 if dt <= 0.0 or _show_pos == Vector3.INF else 1.0 - exp(-4.0 * dt)
-	_show_pos = pos if _show_pos == Vector3.INF else _show_pos.lerp(pos, f)
+	var candidate := pos if _show_pos == Vector3.INF else _show_pos.lerp(pos, f)
+	# Uma quina pode estar no caminho da interpolação, mesmo com as duas
+	# extremidades livres. Recolhe o braço também no quadro intermediário.
+	_show_pos = head.move_toward(candidate, _arm_limit(head, candidate))
 	_show_look = look_at_p if _show_look == Vector3.INF or f >= 1.0 else _show_look.lerp(look_at_p, 1.0 - exp(-6.0 * dt))
 	cam.global_position = _show_pos
-	if _show_pos.distance_to(_show_look) > 0.05:
+	if (_show_pos - _show_look).cross(Vector3.UP).length_squared() > 0.0004:
 		cam.look_at(_show_look, Vector3.UP)
 	if cam.attributes is CameraAttributesPractical:
 		(cam.attributes as CameraAttributesPractical).dof_blur_far_distance = _show_pos.distance_to(head) + 1.2
@@ -465,17 +592,58 @@ func _apply_show_view(dt: float) -> void:
 	RenderingServer.global_shader_parameter_set("cv_focus", focus)
 
 
+func _open_shot(head: Vector3, wished: Vector3) -> Vector3:
+	# Mantém o lado escolhido até a trajetória principal abrir de novo.
+	# Só experimenta outros ângulos se o enquadramento fechar sobre o rosto.
+	var arm := wished - head
+	var preferred := _arm_limit(head, wished)
+	var angle := _orbit_offset
+	if preferred > minf(1.14, arm.length() * 0.92):
+		angle = 0.0
+	var best := preferred if is_zero_approx(angle) else _arm_limit(head, head + arm.rotated(Vector3.UP, angle))
+	if best < 0.78:
+		for turn: float in [0.56, -0.56, 1.16, -1.16, 1.67, -1.67, PI]:
+			var allowed := _arm_limit(head, head + arm.rotated(Vector3.UP, turn))
+			if allowed > best + 0.05:
+				best = allowed
+				angle = turn
+			if best >= 1.0:
+				break
+	_orbit_offset = angle
+	return head + arm.normalized().rotated(Vector3.UP, angle) * best
+
+
 func _apply_management() -> void:
-	var dir := Vector3(sin(yaw) * cos(pitch), -sin(pitch), cos(yaw) * cos(pitch))
+	var dir := Vector3(sin(_smooth_yaw) * cos(_smooth_pitch), -sin(_smooth_pitch), cos(_smooth_yaw) * cos(_smooth_pitch))
 	cam.global_position = _smooth_target + dir * _smooth_dist
 	cam.look_at(_smooth_target, Vector3.UP)
 	focus = _smooth_target
 	RenderingServer.global_shader_parameter_set("cv_focus", focus)
+	RenderingServer.global_shader_parameter_set("cv_xray", _pillar_in_front())
+
+
+func _pillar_in_front() -> float:
+	if not cutaway_enabled or not is_instance_valid(follow) or _blend_t < 1.0:
+		return 0.0
+	# Só recua a coluna se o corpo de fato estiver atrás dela. O ponto
+	# interpolado ainda pode estar longe da pessoa no início do seguimento.
+	if focus.distance_squared_to(_follow_point(follow)) > 0.16:
+		return 0.0
+	var sight := cam.global_position - focus
+	sight.y = 0.0
+	sight = sight.normalized()
+	for box in _pillars:
+		if box.intersects_segment(focus, cam.global_position) is Vector3:
+			return maxf(0.0, (box.get_center() - focus).dot(sight))
+	return 0.0
 
 
 func snap() -> void:
 	_smooth_target = target
 	_smooth_dist = distance
+	_smooth_yaw = yaw
+	_smooth_pitch = pitch
+	_blend_t = 1.0
 	if is_management():
 		_apply_management()
 	elif is_instance_valid(_player):
@@ -534,6 +702,7 @@ func _build_collision() -> void:
 	# com pad para o plano próximo, evitam duplicar malhas ou um SpringArm sem colisores.
 	_walls.clear()
 	_arm_boxes.clear()
+	_pillars.clear()
 	for w: Dictionary in _layout.walls:
 		_walls.append(_segment_box(w["a"], w["b"], 0.0, _layout.height, WALL_HALF))
 	for d: Dictionary in _layout.doors:
@@ -546,14 +715,7 @@ func _build_collision() -> void:
 			_walls.append(_segment_box(a, b, 2.15, _layout.height, WALL_HALF))
 	for wall: AABB in _walls:
 		_arm_boxes.append(wall.grow(ARM_PADDING))
-	for f: Dictionary in _layout.furniture:
-		var xf: Transform3D = f["xf"]
-		var definition: Dictionary = f["def"]
-		# Usam o footprint sólido e a altura nominal da receita, não as malhas individuais.
-		var h := clampf(float(definition.get("alt", 1.0)), 0.35, _layout.height)
-		for rec: Array in definition.get("bloqueia", []):
-			var box := AABB(Vector3(rec[0], 0.0, rec[1]), Vector3(float(rec[2]) - float(rec[0]), h, float(rec[3]) - float(rec[1])))
-			_arm_boxes.append((xf * box).grow(ARM_PADDING))
+	preload("res://scripts/world/camera_obstacles.gd").append(_layout, _arm_boxes, _pillars, ARM_PADDING)
 
 
 func add_view_blocks(boxes: Array[AABB]) -> void:
@@ -570,11 +732,11 @@ func _arm_limit(origin: Vector3, wished: Vector3) -> float:
 		# O olho pode ficar na margem inflada de uma parede ao virar uma quina.
 		# Use a parede real em vez de liberar o braço através dela.
 		if box.has_point(origin):
-			if i >= _walls.size():
-				continue # cadeira/mesa que já contém o pivô
-			box = _walls[i]
+			box = _walls[i] if i < _walls.size() else box.grow(-ARM_PADDING)
 			if box.has_point(origin):
-				return 0.0
+				if i < _walls.size():
+					return 0.0
+				continue # a pessoa já está sentada dentro do volume do móvel
 		var hit: Variant = box.intersects_segment(origin, wished)
 		if hit is Vector3:
 			limit = minf(limit, maxf(0.0, origin.distance_to(hit) - 0.035))
@@ -655,7 +817,7 @@ func _build_controls() -> void:
 	_port.add_theme_stylebox_override("panel", UI.housing(7, 6))
 	var row := HBoxContainer.new()
 	_port.add_child(row)
-	var tips := ["V alterna a câmera. Botão direito ou [ e ] giram", "WASD anda e o botão direito gira", "WASD anda e Tab libera o cursor", "C ou Esc para voltar", "Segue a pessoa da ficha. O ou Esc para voltar"]
+	var tips := ["Roda aproxima no cursor. Botão do meio arrasta, direito gira. F segue a pessoa, Home mostra o andar. V alterna.", "WASD anda e o botão direito gira", "WASD anda e Tab libera o cursor", "C ou Esc para voltar", "Segue a pessoa da ficha. O ou Esc para voltar"]
 	for i in LABELS.size():
 		var button := Button.new()
 		button.name = "Modo%d" % i

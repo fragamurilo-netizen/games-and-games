@@ -51,6 +51,7 @@ var _arrived_today: Dictionary = {}
 var _departed_today: Dictionary = {}
 var hr := HrSystem.new()
 var social := OfficeSocial.new()
+var improv := preload("res://scripts/sim/improv.gd").new()
 var bonds := preload("res://scripts/sim/workplace_bonds.gd").new()
 var perception := OfficePerception.new()
 var ai := NpcAI.new()          # cérebro e fala dos NPCs (scripts/ai)
@@ -97,6 +98,7 @@ func setup(company_id: String, boss_sex := "m", seed := 0, persist_social := fal
 		"coffee": {}, "coffee_consumed": 0, "coffee_sip_until": -1.0}
 	for k in 2:
 		projects.append(_new_project(true))
+	improv.setup(self)
 	bonds.setup(self)
 	social.peers.setup(self)
 	social.feelings.setup(self)
@@ -222,11 +224,12 @@ func tick(dm: float) -> void:
 	for e in staff:
 		_update(e, dm)
 	ai.tick(dm)
-	if abs_min >= _next_check:
+	if abs_min >= _next_check and improv.active.is_empty() and not improv.released:
 		_next_check = abs_min + 20.0
 		_check_events()
 	var fim := float(_cfg_t.get("fim", 18.0))
-	if hour >= float(_cfg_t.get("fecha", 20.0)) or (hour >= fim + 0.75 and _nobody_in()):
+	var closing := hour >= fim + 0.75 or improv.released or (improv.shortened and hour >= fim - 1)
+	if hour >= float(_cfg_t.get("fecha", 20.0)) or (closing and _nobody_in()):
 		_end_day()
 
 
@@ -245,6 +248,7 @@ func clock_text() -> String:
 
 func _start_day(first := false) -> void:
 	day_over = false
+	improv.new_day()
 	_arrived_today.clear()
 	_departed_today.clear()
 	social.active.clear()
@@ -259,6 +263,7 @@ func _start_day(first := false) -> void:
 			e.moving = false
 			continue
 		e.status = "casa"
+		e.mente.erase("improv_today")
 		e.mente.erase("listener")
 		e.mente.erase("waiting_for")
 		e.moving = false
@@ -310,6 +315,8 @@ func _update(e: Employee, dm: float) -> void:
 		if e.moving:
 			_walk(e, dm)
 		return
+	if improv.shortened and hour >= e.saida_h and not e.ocupado_chefe and e.status in ["presente", "fora"]:
+		improv.send_home(e)
 	match e.status:
 		"casa":
 			if not day_over and not e.sai_cedo and not _departed_today.has(e.id) and hour >= e.chegada_h and hour < e.saida_h - 0.5:
@@ -421,6 +428,7 @@ func _progress(pts: float) -> void:
 		report["entregues"].append(p["nome"] + " — " + p["cliente"])
 		reputacao = clampf(reputacao + (3.0 if late == 0 else -2.0 * late), 0.0, 100.0)
 		_feed("Projeto entregue: %s para %s. Entraram R$ %s." % [p["nome"], p["cliente"], _money(val)], "bom", "")
+		ai.world.notice("project_done" if late == 0 else "project_late", null, {"project": p.nome, "project_id": p.get("id", p.nome)})
 		projects.remove_at(0)
 		if projects.is_empty():
 			projects.append(_new_project(true))
@@ -835,6 +843,8 @@ func encounter(id: String) -> Dictionary:
 
 
 func boss_walk_to(p: Vector3) -> void:
+	if not improv.active.is_empty():
+		return
 	if boss.talking:
 		_boss_release()
 	if _intercept_service_departure():
@@ -846,6 +856,8 @@ func boss_walk_to(p: Vector3) -> void:
 
 
 func boss_go_desk() -> void:
+	if not improv.active.is_empty():
+		return
 	if boss.talking:
 		_boss_release()
 	if bool(boss.get("offsite", false)) or _intercept_service_departure():
@@ -962,6 +974,9 @@ func _boss_update(dm: float) -> void:
 		boss["fala"] = ""
 		boss["fala_ate"] = -1.0
 	var task: Dictionary = boss["task"]
+	if not improv.active.is_empty():
+		improv.tick()
+		return
 	if task.has("service_until"):
 		if abs_min >= float(task["service_until"]):
 			task.erase("service_until")
@@ -1368,6 +1383,9 @@ func _coffee_deliver(e: Employee) -> void:
 
 func _boss_perform() -> void:
 	var task: Dictionary = boss["task"]
+	if task.get("acao") == "improv":
+		improv.begin(task)
+		return
 	var a: Dictionary = DB.boss_actions.get(task.get("acao", ""), {})
 	var e: Employee = by_id.get(task.get("alvo", ""))
 	var aid := str(task.get("acao", ""))
@@ -2022,6 +2040,7 @@ func choose(index: int) -> String:
 	var ch: Dictionary = ev["escolhas"][clampi(index, 0, ev["escolhas"].size() - 1)]
 	if ev.has("processo"):
 		_settle(ev["processo"], int(index))
+	ai.world.decision(ev, ch)
 	_apply_event_effects(ch.get("efeitos", []), ev["roles"], ev.get("oferta", {}))
 	var res := str(ch.get("resultado", ""))
 	_feed("%s %s" % [ev["titulo"] + ":", res if res != "" else ch["texto"]], "evento", ev.get("quem", ""))
@@ -2124,6 +2143,8 @@ func _settle(p: Dictionary, index: int) -> void:
 # ------------------------------------------------------------------ fim do dia
 
 func _end_day() -> void:
+	if not improv.active.is_empty():
+		improv._finish()
 	save_social()
 	day_over = true
 	_boss_release_service()

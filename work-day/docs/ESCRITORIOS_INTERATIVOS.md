@@ -22,6 +22,10 @@ Escolha **O chefe** ou **A chefe** no menu e abra **Personalizar personagem**. O
 | Tecla com o número da alternativa | Resolver a decisão enquanto o relógio está parado |
 | V, C e O | Alternar a vista, usar cinema e observar |
 | Botão direito, [ e ] | Girar a câmera gerencial |
+| I ou o megafone | Escolher um improviso. Durante a ação, reenquadrar a equipe |
+| F na vista gerencial | Acompanhar a pessoa selecionada ou a chefia |
+| Home | Ver o andar inteiro |
+| Roda, + e − | Ajustar o zoom. Com o mouse, a vista acompanha o ponto sob o cursor |
 | F8 | Trocar a qualidade gráfica |
 
 O relógio de ponto fica à esquerda. O cartão da empresa à direita dá acesso à equipe, gestão, mesa, computador e locais. Passe o cursor sobre cada ícone para ver a função. O painel de prazos e o rádio corredor podem ser recolhidos.
@@ -37,6 +41,18 @@ Em uma interação na sala, C aproxima a câmera e Esc retorna à gestão. A con
 Use **Gestão → RH → Contratar** para anunciar uma vaga. Em **Equipe**, confira os salários e simule uma rescisão. Também é possível começar pela ficha, em **Ações → Demitir → Revisar rescisão**. O dinheiro só sai na confirmação. [Veja como funcionam as entrevistas e os desligamentos](ESTRUTURA.md#contratar-entrevistar-e-demitir).
 
 Os monitores e a cadeira pertencem à estação. Quando alguém sai, perde os objetos pessoais e as permissões daquela mesa. Quem assume no turno seguinte leva os próprios objetos e pode procurar um colega para aprender a rotina.
+
+## Improvisar no escritório
+
+Pressione **I** ou clique no megafone. O tempo para enquanto você escolhe. Há dez ideias, da festa surpresa à liberação antecipada do expediente. Cada ideia oferece duas formas de agir. Em **Anúncio absurdo**, você pode escrever até 88 caracteres para o balão de fala. O histórico registra o texto. As lembranças dos colegas guardam o tema.
+
+Confira o custo e o grupo previsto. **Começar** retoma em 1×. A chefia caminha até o local e, ao chegar, verifica de novo quem pode participar. Esc cancela a caminhada sem custo. Durante a ação, o megafone marca o tempo restante e a câmera pode ser reposicionada com I. Quem está sob pressão pode se irritar. Um prêmio que constrange alguém pode gerar queixa. Depois, pergunte “O que rolou hoje?” e “Como você soube?” para comparar os relatos.
+
+## Computadores
+
+O monitor no cartão da empresa abre a estação da chefia. Se estiver longe, use **Ir até a mesa**. Nos computadores da equipe, peça autorização à pessoa responsável. A permissão vale para o dia. O sistema simula arquivos, mensagens e intranet dentro do jogo.
+
+Em **Projetos**, distribua uma tarefa a alguém da equipe. A pessoa precisa estar trabalhando no próprio posto para avançar. Feche o computador e deixe o relógio correr. Confira as entregas em **Arquivos**, leia a versão entregue, peça ajustes ou aprove o trabalho. Anexos preservam a cópia enviada mesmo quando o original é editado depois.
 
 ## O que responde ao jogador
 
@@ -70,8 +86,15 @@ godot --headless -- --tool=desk_objects_test
 godot --headless -- --tool=peer_support_test
 godot --headless -- --tool=event_catalog_volume3_test
 godot --headless -- --tool=office_cross_flow_test
+godot --headless -- --tool=computer_apps_test
+godot --headless -- --tool=improv_test
+godot --headless -- --tool=improv_ui_test
+godot --headless -- --tool=improv_motion_test
+godot --headless -- --tool=camera_controls_test
+godot --headless -- --tool=feelings_test
+godot --headless -- --tool=awareness_test
 ```
 
-Para gerar capturas em uma sessão gráfica, use `-- --tool=menu_shot --all --enter=agencia --profile=renata --out=/caminho/menu.png` ou `-- --tool=interaction_shot --item=geladeira --frames=46 --out=/caminho/quadros`. A primeira ferramenta percorre o próprio menu. A segunda usa a simulação e uma câmera fixa para examinar o contato das mãos.
+Para gerar capturas em uma sessão gráfica, use `-- --tool=menu_shot --all --enter=agencia --profile=renata --computer --improv --bonds --story --out=/caminho/menu.png` ou `-- --tool=interaction_shot --item=geladeira --frames=46 --out=/caminho/quadros`. A primeira ferramenta percorre o próprio menu. A segunda usa a simulação e uma câmera fixa para examinar o contato das mãos.
 
 O perfil de exportação **Windows** usa o template oficial x86-64 do Godot 4.7.2. Mantenha `Work Day.exe` e `Work Day.pck` juntos.

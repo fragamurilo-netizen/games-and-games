@@ -27,6 +27,7 @@ var sim: OfficeSim:
 	get:
 		return _office.get_ref() if _office != null else null
 var dialogue := Dialogue.new()
+var world := preload("res://scripts/ai/office_awareness.gd").new()
 var _individuality := preload("res://scripts/ai/individuality.gd").new()
 var rng := RandomNumberGenerator.new()
 var data: Dictionary = {}
@@ -42,6 +43,8 @@ func setup(s: OfficeSim) -> void:
 	_office = weakref(s) if s != null else null
 	rng.seed = hash("ia|%d" % s.rng.seed)
 	dialogue.setup(s, rng.randi())
+	world.setup(s)
+	s.social.world = world
 	var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATA))
 	data = j if j is Dictionary else {}
 	_cooperation = data.get("cooperation", {})
@@ -69,6 +72,8 @@ func on_day_start(e: Employee) -> void:
 	e.mente["agenda"] = ag
 	_individuality.start_day(sim, e)
 	sim.bonds.new_day(e)
+	e.mente.erase("world_action")
+	e.mente.erase("world_focus")
 	e.mente.erase("fingindo_ate")
 	e.mente.erase("check_in")
 	e.mente.erase("peer_plan")
@@ -82,6 +87,10 @@ func on_day_start(e: Employee) -> void:
 
 func decide_bonus(e: Employee, act_id: String) -> float:
 	var b := _individuality.bonus(e, act_id)
+	if e.mente.has("world_action"):
+		b += world.bonus(e, act_id)
+	if act_id == "trabalhar" and sim.abs_min < float(e.mente.get("world_focus", -1.0)):
+		b += float(world.data.settings.focus_bonus)
 	if act_id in ["descansar", "almocar", "agua"] and float(e.mente.get("dialogo", {}).get("pause_until", -1.0)) > sim.abs_min:
 		b += 1.8 if act_id == "descansar" or (act_id == "almocar" and e.v("fome") > 0.6) else 0.6
 	if act_id == "conversar" and e.mente.has("peer_plan"):
@@ -104,6 +113,8 @@ func decide_bonus(e: Employee, act_id: String) -> float:
 
 func on_start(e: Employee, act_id: String) -> void:
 	_individuality.started(e, act_id)
+	if e.mente.get("world_action", {}).get("id") == act_id:
+		e.mente.erase("world_action")
 	if act_id in ["descansar", "almocar", "agua"] and e.mente.has("dialogo"):
 		e.mente.dialogo.erase("pause_until")
 	if act_id != "conversar":
@@ -120,6 +131,8 @@ func on_start(e: Employee, act_id: String) -> void:
 func on_work(e: Employee, pts: float) -> float:
 	## Ajusta os pontos produzidos (fingir trabalho rende pouco; vigiado e nervoso erra) e avança a
 	## tarefa passada em conversa. Devolve os pontos que valem.
+	if sim.abs_min < float(e.mente.get("world_focus", -1.0)):
+		pts *= float(world.data.settings.efficiency)
 	if e.mente.has("reviewed_at"):
 		var age := sim.abs_min - float(e.mente.reviewed_at)
 		var focus := maxf(0.0, 1.0 - age / float(_cooperation.focus_min))
@@ -145,6 +158,8 @@ func on_work(e: Employee, pts: float) -> float:
 func on_boss_action(e: Employee, a: Dictionary, public: bool, senses: Dictionary = {}) -> void:
 	## Cada coisa que o chefe faz vira lembrança com valência, que pesa nas próximas conversas.
 	_individuality.react(sim, e, str(a.get("id", "")))
+	if a.get("id") in world.DIRECT:
+		world.notice(a.id, e, {"senses": senses})
 	Dialogue.Continuity.action(sim, e, str(a.get("id", "")))
 	var est := float(a.get("estilo", 0.0))
 	var val := clampf(est / 2.0, -1.0, 1.0)
@@ -241,6 +256,8 @@ func tick(dm: float) -> void:
 			_individuality.arrived(e)
 		if not e.present() or e.status == "saindo":
 			continue
+		if e.mente.has("world_inbox"):
+			world.read_notices(e)
 		if e.mente.has("dialogo"):
 			Dialogue.Continuity.check_time(sim, e)
 		_presence(e, dm)
@@ -260,7 +277,7 @@ func _presence(e: Employee, dm: float) -> void:
 		var slacking: bool = e.phase == "fazendo" and e.act.get("id") in SLACK
 		if e.doing("conversar"):
 			var kind: String = sim.social.active.get(e.id, {}).get("kind", "")
-			slacking = slacking and e.t("disciplina") < 0.6 and kind not in ["review", "support", "welcome"] and not kind.begins_with("peer_")
+			slacking = slacking and e.t("disciplina") < 0.6 and kind not in ["review", "support", "welcome", "world"] and not kind.begins_with("peer_")
 		if slacking:
 			var p := 0.2 + e.v("medo") * 0.5 + (1.0 - e.t("orgulho")) * 0.2 + (1.0 - e.t("etica")) * 0.1
 			if rng.randf() < p:

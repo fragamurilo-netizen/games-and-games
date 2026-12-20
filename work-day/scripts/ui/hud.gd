@@ -23,6 +23,7 @@ const KIND_COL := {"bom": Color(0.55, 0.9, 0.6), "ruim": Color(1.0, 0.5, 0.45), 
 	"segredo": Color(0.85, 0.7, 1.0), "historia": Color(0.6, 0.85, 1.0), "evento": Color(1.0, 0.85, 0.45), "info": Color(0.85, 0.87, 0.9)}
 
 var sim: OfficeSim
+var improv: CanvasLayer
 var selected_id := ""
 var speed_i := 1
 var _resume_speed := 1
@@ -1084,7 +1085,7 @@ func _close_team() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if modal_open() and event is InputEventKey and event.pressed and not event.echo:
+	if _modal.visible and event is InputEventKey and event.pressed and not event.echo:
 		var i: int = event.keycode - KEY_1
 		if i >= 0 and i < _choices.size():
 			get_viewport().set_input_as_handled()
@@ -1267,10 +1268,12 @@ func show_action(text: String) -> void:
 
 
 func modal_open() -> bool:
-	return _modal.visible
+	return _modal.visible or (is_instance_valid(improv) and improv.panel.visible)
 
 
 func over_ui(p: Vector2) -> bool:
+	if is_instance_valid(improv) and improv.ticket.is_visible_in_tree() and improv.ticket.get_global_rect().has_point(p):
+		return true
 	for c: Control in [_header, _badge, _panel, _team, _modal, _controls, _projects_panel, _news_panel]:
 		if c.visible and c.get_global_rect().has_point(p):
 			return true

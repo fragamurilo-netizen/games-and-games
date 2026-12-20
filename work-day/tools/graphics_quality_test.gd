@@ -49,6 +49,7 @@ func _ready() -> void:
 		check(contact.multimesh.visible_instance_count == 0, company + " | ocultar pessoa retira sua sombra")
 		stand_in.free()
 		_check_floor(office, company)
+		_check_view_above_ceiling(office, company)
 		var high := triangle_count(exact.mesh)
 		var low := triangle_count(proxy.mesh)
 		check(proxy.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY, company + " | malha exclusiva de sombra")
@@ -96,6 +97,26 @@ func _ready() -> void:
 		await get_tree().process_frame
 	print("Falhas ", failures)
 	get_tree().quit(1 if failures else 0)
+
+func _check_view_above_ceiling(office: OfficeBuilder, company: String) -> void:
+	var camera := Camera3D.new()
+	add_child(camera)
+	camera.make_current()
+	var trim: Node3D = office.get_node("DetalhesTeto")
+	var panels: Node3D = office.get_node("PaineisDeLuz")
+	for mode: bool in [true, false]:
+		CameraRig.cutaway_enabled = mode
+		camera.position.y = office.layout.height + 1.0
+		office._process(0.3)
+		for level: String in ["baixa", "alta"]:
+			office.apply_quality(GraphicsQuality.levels()[level])
+			check(not panels.visible and not trim.visible, company + " | teto sem peças flutuantes")
+		camera.position.y = 1.6
+		office._process(0.3)
+		check(panels.visible and trim.visible, company + " | luminárias internas voltam com a câmera")
+	CameraRig.cutaway_enabled = true
+	camera.free()
+
 
 func _check_floor(office: OfficeBuilder, company: String) -> void:
 	var mesh: ArrayMesh = office.get_node("Pisos").mesh

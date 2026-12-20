@@ -29,6 +29,7 @@ var _was_visible := false
 var _display_day := -1
 var _visual_speed := 0.0
 var _office_visual := OfficeInteractionVisual.new()
+var _improv_props := preload("res://scripts/actors/improv_props.gd").new()
 ## Câmera e distâncias de detalhe (o jogo atualiza pelo nível de qualidade gráfica). Longe da
 ## câmera, ou fora da tela, a animação pula quadros e o rosto fica neutro.
 static var view_cam: Camera3D = null
@@ -87,6 +88,7 @@ func _common() -> void:
 	_bubble.render_priority = 6
 	add_child(_bubble)
 	_tag = Label3D.new()
+	_tag.font = _bubble.font
 	_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_tag.no_depth_test = true
 	_tag.fixed_size = true
@@ -173,6 +175,7 @@ func tick(delta: float, real_delta: float) -> void:
 	var st := _state()
 	visible = bool(st["visible"])
 	if not visible:
+		_improv_props.clear()
 		_was_visible = false
 		return
 	var target: Vector3 = st["pos"]
@@ -245,6 +248,11 @@ func tick(delta: float, real_delta: float) -> void:
 			pose = "em_pe"
 	elif not bool(st["moving"]) and _visual_speed > 0.06 and position.distance_to(target) > 0.03:
 		pose = "andar"
+	var improv := {}
+	if not sim.improv.active.is_empty() and not st.moving and chat_performance.is_empty():
+		improv = sim.improv.visual("boss" if is_boss else emp.id)
+		if not improv.is_empty() and pose != "andar":
+			pose = "sentar_falando" if HumanAnimator.is_seated_pose(pose) else ("em_pe_falando" if is_boss else "em_pe")
 	if pose in ["open_door", "pull_drawer"] and objects != null:
 		var slot: Dictionary = sim.boss.task.get("slot", {}) if is_boss else emp.slot
 		anim.hand_contacts = objects.hand_targets(slot.get("furn", -1), self)
@@ -271,6 +279,8 @@ func tick(delta: float, real_delta: float) -> void:
 	anim.stress = float(st["stress"])
 	_office_visual.update(self, st, real_delta)
 	anim.glance.update(self, delta)
+	if not improv.is_empty() or not anim.improv.kind.is_empty():
+		anim.improv.read(self, improv)
 	anim.smile = clampf(float(st["mood"]), -1.0, 1.0)
 	if rebuilt or reset_display:
 		# Recriar roupa/corpo não faz a pessoa levantar por um quadro.
@@ -285,8 +295,17 @@ func tick(delta: float, real_delta: float) -> void:
 	_pose = pose
 	anim.update(delta)
 	_office_visual.sync_cup(self)
+	if is_boss:
+		_improv_props.sync(self)
 	_update_prop()
 	_tag.position.y = head_h + anim._cur_root.y + 0.22
+	if _tag.visible and is_instance_valid(view_cam):
+		var bounds := view_cam.get_viewport().get_visible_rect()
+		var anchor := view_cam.unproject_position(_tag.global_position)
+		_tag.visible = bounds.has_point(anchor) and not view_cam.is_position_behind(_tag.global_position)
+		var px := _tag.pixel_size * bounds.size.y
+		var margin := _tag.font.get_string_size(_tag.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _tag.font_size).x * px * 0.54 + 8
+		_tag.offset.x = (clampf(anchor.x, margin, bounds.size.x - margin) - anchor.x) / maxf(0.001, px)
 	_bubble.position.y = head_h + anim._cur_root.y + 0.36
 
 

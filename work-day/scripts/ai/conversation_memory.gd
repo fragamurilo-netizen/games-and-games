@@ -334,6 +334,9 @@ static func resolve(s: OfficeSim, e: Employee, p: Dictionary, post: Dictionary, 
 		if story != "":
 			m.topic = "story"
 			return {"id": "enredo", "line": story}
+		var account := s.ai.world.respond(e, text, post, m, q)
+		if not account.is_empty():
+			return account
 	var a: Dictionary = m.get("appointment", {})
 	var task: Dictionary = e.mente.get("tarefa", {})
 	var pending: bool = a.get("status") == "pending"
@@ -470,6 +473,9 @@ static func suggestions(s: OfficeSim, e: Employee) -> Array:
 	var approach: String = e.mente.get("abordagem", {}).get("tipo", "")
 	if approach != "":
 		return ["Sim", "Agora não"] if approach == "retorno" else []
+	var choices := s.ai.world.suggestions(e, m)
+	if not choices.is_empty() and m.topic == "world":
+		return choices
 	if s.has_meta(&"story_last") and e.id in s.get_meta(&"story_last").get("actors", []):
 		if m.topic == "story" and e.mente.get("story_chat", {}).get("part") == 0 and m.day == s.day:
 			return ["Por quê?", "Como você está?"]
@@ -491,4 +497,4 @@ static func suggestions(s: OfficeSim, e: Employee) -> Array:
 		return ["O que combinamos?", "Como você está?"]
 	if m.topic in ["peer", "style"] and m.day == s.day:
 		return ["Por quê?", "Como posso ajudar?"]
-	return ["Como você está?", "Como posso ajudar?"]
+	return choices if not choices.is_empty() else ["Como você está?", "Como posso ajudar?"]

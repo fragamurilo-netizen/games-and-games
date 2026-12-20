@@ -22,6 +22,8 @@ var _panels: Array[SpotLight3D] = []
 var _window_lights: Array[SpotLight3D] = []
 var _diffuser: ShaderMaterial
 var _ceiling_lamps: MeshInstance3D
+var _ceiling_trim: MeshInstance3D
+var _overhead := false
 var _pendants: MeshInstance3D
 var _furniture_mesh: MeshInstance3D
 var _shadow_mesh: MeshInstance3D
@@ -42,9 +44,12 @@ func _process(dt: float) -> void:
 	# as fontes de luz. Nas vistas internas cada luminária volta ao lugar.
 	var eye := get_viewport().get_camera_3d()
 	if eye and _ceiling_lamps:
-		var overhead := CameraRig.cutaway_enabled and eye.global_position.y > layout.height
-		if overhead == _ceiling_lamps.visible:
+		var overhead := eye.global_position.y > floor_y + layout.height
+		if overhead != _overhead:
+			_overhead = overhead
 			_ceiling_lamps.visible = not overhead
+			if _ceiling_trim:
+				_ceiling_trim.visible = not overhead and bool(_quality.get("detalhes", true))
 			if _pendants:
 				_pendants.visible = not overhead
 			objects.set_overhead(overhead)
@@ -266,15 +271,29 @@ func _facade(mb: MeshBatch, gmb: MeshBatch, a: Vector2, b: Vector2, h: float, le
 		var t := -length * 0.5 + length * k / n
 		mb.box(Transform3D(Basis.IDENTITY, c3 + along * t + Vector3(0, h * 0.5, 0)), along * 0.06 + across * 0.1 + Vector3(0, h, 0), frame)
 	mb.box(Transform3D(Basis.IDENTITY, c3 + Vector3(0, 0.9, 0)), along * length + across * 0.06 + Vector3(0, 0.04, 0), frame)
-	# persianas meio baixadas em algumas janelas
+	# Persianas de lâminas inclinadas. O vão entre elas deixa passar a luz
+	# e conserva a vista de fora. O trilho e a régua inferior fecham o perfil.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(mid)
 	var inside := -1.0 if right == "" else 1.0
+	var slat := Mats.surface("persiana_aluminio", 1)
+	var tilt := Basis(along, 0.48 * inside * (1.0 if horiz else -1.0))
+	var width := length / n - 0.079
 	for k in n:
-		if rng.randf() < 0.45:
-			var t := -length * 0.5 + length * (k + 0.5) / n
-			var drop := rng.randf_range(0.4, 1.4)
-			mb.box(Transform3D(Basis.IDENTITY, c3 + along * t + across * (0.09 * inside) + Vector3(0, h - 0.3 - drop * 0.5, 0)), along * (length / n - 0.08) + across * 0.01 + Vector3(0, drop, 0), Mats.surface({"p": "tecido", "a": "#e7e2d8", "b": "#d8d2c6", "s": 0.3}, 1))
+		var t := -length * 0.5 + length * (k + 0.5) / n
+		var rail := c3 + along * t + across * (0.061 * inside) + Vector3.UP * (h - 0.318)
+		mb.box(Transform3D(Basis.IDENTITY, rail), along * width + Vector3.UP * 0.052 + across * 0.082, frame)
+		if rng.randf() >= 0.45:
+			continue
+		var count := roundi(rng.randf_range(0.4, 1.36) / 0.065)
+		for j in count:
+			var center := rail - Vector3.UP * (0.063 + 0.065 * j)
+			mb.box(Transform3D(tilt, center), along * width + Vector3.UP * 0.007 + across * 0.074, slat)
+		var drop := 0.065 * (count + 0.58)
+		mb.box(Transform3D(Basis.IDENTITY, rail - Vector3.UP * drop), along * width + Vector3.UP * 0.022 + across * 0.068, slat)
+		for side: float in [-0.34, 0.34]:
+			var cord := rail + along * width * side - Vector3.UP * (drop * 0.5)
+			mb.box(Transform3D(Basis.IDENTITY, cord), Vector3(0.009, drop, 0.009), slat)
 
 
 func _door(mb: MeshBatch, gmb: MeshBatch, d: Dictionary, h: float, glass: Material, frame: Material) -> void:
@@ -415,10 +434,12 @@ func set_desk_owner(desk: String, owner_data: Dictionary) -> void:
 ## arremate metálico e friso de luz no lado de circulação.
 func _column_finish(batch: MeshBatch, xf: Transform3D) -> void:
 	var h := layout.height
-	var timber := Mats.surface("ripado_madeira")
-	var frame := Mats.surface("metal_grafite")
-	var felt := Mats.surface("tecido_cadeira")
-	var glow := Mats.emissive(Color("ffcf90"), 1.35)
+	var timber := Mats.surface("ripado_madeira", 2)
+	var frame := Mats.surface("metal_grafite", 2)
+	var felt := Mats.surface("tecido_cadeira", 2)
+	var glow := Mats.surface({"p":"liso", "a":"#ffcf90", "ec":"#ffcf90", "e":1.35}, 2)
+	# Tampa do recorte da coluna que encobre a pessoa seguida.
+	batch.box(xf.translated_local(Vector3(0, 0.65, 0)), Vector3(0.574, 0.02, 0.574), frame)
 	# A tampa passa 3 mm acima da coluna para evitar faces coincidentes na vista aérea.
 	for y: float in [0.07, h - 0.067]:
 		batch.box(xf.translated_local(Vector3(0, y, 0)), Vector3(0.569, 0.14, 0.569), frame)
@@ -651,9 +672,9 @@ func _ceiling_details() -> void:
 				mb.box(Transform3D(Basis.IDENTITY, a + Vector3(w * 0.25, -0.011, -0.04 + k * 0.04)), Vector3(w * 0.39, 0.004, 0.018), slot)
 	if mb.is_empty():
 		return
-	var mi := _mi(mb.commit(), "DetalhesTeto", true)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	set_meta("detalhes_node", mi)
+	_ceiling_trim = _mi(mb.commit(), "DetalhesTeto", true)
+	set_meta("detalhes_node", _ceiling_trim)
+	_ceiling_trim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func set_lights_on(on: bool) -> void:
@@ -723,7 +744,7 @@ func _environment() -> void:
 	env.ssao_radius = 0.57
 	env.ssao_intensity = 3.1
 	env.ssao_power = 1.65
-	env.ssao_sharpness = 0.91
+	env.ssao_sharpness = 0.84
 	env.ssao_detail = 0.84
 	env.ssao_light_affect = 0.54
 	env.ssil_enabled = true
@@ -751,7 +772,7 @@ func _environment() -> void:
 	env.volumetric_fog_sky_affect = 0.0
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.06
-	env.adjustment_contrast = 1.065
+	env.adjustment_contrast = 1.078
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -786,10 +807,8 @@ func apply_quality(q: Dictionary) -> void:
 	sun.directional_shadow_max_distance = clampf(maxf(layout.W, layout.D) * float(q.get("sombra_dist", 1.6)), 24.0, 80.0)
 	_shadow_budget = clampi(int(q.get("limite_sombras_locais", 0)), 0, _panels.size()) if q.get("sombra_luminarias", false) else 0
 	_update_shadows(true)
-	if has_meta("detalhes_node"):
-		var dn: Node3D = get_meta("detalhes_node")
-		if is_instance_valid(dn):
-			dn.visible = bool(q.get("detalhes", true))
+	if _ceiling_trim:
+		_ceiling_trim.visible = not _overhead and bool(q.get("detalhes", true))
 
 
 ## Seleciona fontes próximas ao foco, com 1 m de histerese nas trocas de câmera.
@@ -850,20 +869,22 @@ func set_daylight(t: float) -> void:
 	var day := clampf(sin((t - 6.0) / 12.0 * PI), 0.0, 1.0)
 	sun.light_energy = float(d["sol"]) * 2.1
 	sun.visible = float(d["sol"]) > 0.01
-	sun.light_color = (d["sol_cor"] as Color).lerp(Color("ffdaab"), 0.47 * day)
+	sun.light_color = (d["sol_cor"] as Color).lerp(Color("ffdbad"), 0.54 * day)
 	# o sol nasce a leste e se põe a oeste; baixo de manhã e no fim da tarde (sombra comprida)
 	sun.rotation_degrees = Vector3(-5.0 - 13.0 * day, -104.0 + 208.0 * smoothstep(9.25, 15.6, t), 0)
 	_bounce.light_color = (d["luminaria_cor"] as Color).lerp(Color("fff0d3"), 0.32)
 	_bounce.light_energy = 0.13 + 0.26 * day
 	for light in _window_lights:
 		light.light_color = (d["ceu_horizonte"] as Color).lerp(Color("b0d7ff"), 0.55)
-		light.light_energy = 1.85 * float(d["ceu"])
+		light.light_energy = 2.20 * float(d["ceu"])
 	if sky_mat != null:
 		sky_mat.sky_top_color = d["ceu_topo"]
 		sky_mat.sky_horizon_color = d["ceu_horizonte"]
 		sky_mat.ground_horizon_color = (d["ceu_horizonte"] as Color).darkened(0.25)
 		sky_mat.sun_angle_max = lerpf(12.0, 5.0, day)
-	env.ambient_light_energy = float(d["ambiente"]) * 0.92
+	# Mais contraste nas mesas junto à janela e rebote azul no fim do dia.
+	env.ambient_light_color = Color("cedbef").lerp(Color("dae7f5"), day)
+	env.ambient_light_energy = float(d["ambiente"]) * lerpf(0.94, 0.84, day)
 	env.background_energy_multiplier = float(d["ceu"])
 	env.fog_light_color = (d["ceu_horizonte"] as Color).lerp(Color(0.72, 0.78, 0.85), 0.5)
 	_lamp_k = float(d["luminaria"]) * lerpf(0.57, 1.0, day)

@@ -40,6 +40,7 @@ var home: HomeSim
 var home_screen: HomeScreen
 const Story = preload("res://scripts/story/story_player.gd")
 var story: Story
+var improv: CanvasLayer
 
 
 func _ready() -> void:
@@ -148,6 +149,9 @@ func _start(company_id: String) -> void:
 	story = Story.new()
 	add_child(story)
 	story.bind(self)
+	improv = preload("res://scripts/ui/improv_panel.gd").new()
+	add_child(improv)
+	improv.bind(self)
 
 
 # ------------------------------------------------------------------ estrutura: sala, RH, casa
@@ -443,6 +447,9 @@ func _object_hint(blocked: bool) -> void:
 		hud.show_action("")
 		return
 	var task: Dictionary = sim.boss.task
+	if task.get("acao") == "improv" and sim.improv.active.is_empty():
+		hud.show_action("A caminho do improviso    |    Esc  Cancelar")
+		return
 	if task.has("object_index"):
 		var prefix := "A caminho  ·  " if sim.boss.moving else ""
 		hud.show_action(prefix + task.label + "    |    Esc  Cancelar")
@@ -575,6 +582,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_1, KEY_2, KEY_3, KEY_4:
 				hud.set_speed((e as InputEventKey).keycode - KEY_1 + 1)
 			KEY_ESCAPE:
+				if sim.boss.task.get("acao") == "improv" and sim.improv.active.is_empty():
+					sim.boss_walk_to(sim.boss.pos)
+					_hint_t = 0.0
 				if sim.boss.task.has("object_index"):
 					sim._boss_release_service()
 					_hint_t = 0.0
@@ -598,7 +608,9 @@ func _process(delta: float) -> void:
 			_finish_loading()
 		return
 	var world_blocked := hud.modal_open() or (home_screen != null and home_screen.visible) or _editor != null or _desk_overlay != null or _chat_overlay != null or not sim.pending_event.is_empty()
+	improv.step()
 	if story and story.step(delta, world_blocked):
+		screen_focus.clear()
 		return
 	var sp := speed if not world_blocked else 0.0
 	lift.step(delta, world_blocked)
@@ -641,7 +653,10 @@ func _process(delta: float) -> void:
 	elif not lift.is_offsite():
 		Worker.arrange_speech(workers, boss_w)
 	if screen_focus != null:
-		screen_focus.tick(delta, desk_state, desk_targets, rig)
+		if rig.conversation.active or _chat_overlay != null or not sim.improv.active.is_empty():
+			screen_focus.clear()
+		else:
+			screen_focus.tick(delta, desk_state, desk_targets, rig)
 	_light_t -= delta
 	if _light_t <= 0.0:
 		_light_t = 1.0

@@ -109,7 +109,11 @@ func _company(cid: String) -> void:
 	_check(not replies.is_empty() and replies[-1]["project"] == second and replies[-1]["state"] == "confirmed", "Chat usa ID estável e registra resposta real")
 	chat._input_line.text_submitted.emit("Me lembre às 10:30")
 	_check(pc.store.data["agenda"].size() == 1, "Mesmo armazenamento de agenda")
-	_button(chat, "Fechar  [Esc]").pressed.emit()
+	var close_chat := _button(chat, "Voltar   Esc")
+	if not _check(close_chat != null, "O botão de voltar está disponível no chat"):
+		g.free()
+		return
+	close_chat.pressed.emit()
 	_check(g._chat_overlay == null and g.hud.speed_i == 2, "Chat devolve velocidade original")
 	await get_tree().process_frame
 	s.boss["pos"] = workstation

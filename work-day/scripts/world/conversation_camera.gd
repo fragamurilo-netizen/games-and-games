@@ -151,6 +151,12 @@ func _choose(rig: CameraRig, a: Vector3, b: Vector3, center: Vector3, ideal: flo
 			continue
 		# Prefere o lado que mostra o rosto do interlocutor, sem cortar o chefe.
 		var score := minf(arm, ideal) + 0.32 * _second.global_basis.z.dot(direction)
+		# Entre dois planos com os rostos livres, prefira o que mostra as
+		# mãos. Uma mesa ou monitor junto da lente pode tapar os gestos.
+		for face: Vector3 in [a, b]:
+			var hands := face - Vector3.UP * 0.57
+			if rig._arm_limit(hands, eye) + 0.04 < hands.distance_to(eye):
+				score -= 0.52
 		if score > best:
 			best = score
 			_side = direction

@@ -991,7 +991,7 @@ static func _tapete(c: Dictionary) -> void:
 
 static func _coluna(c: Dictionary) -> void:
 	var h: float = c["h"]
-	_box(c, 0, h * 0.5, 0, Vector3(0.5, h, 0.5), _m(c, "corpo", "tinta_gelo"))
+	_box(c, 0, h * 0.5, 0, Vector3(0.5, h, 0.5), Mats.surface(c.f.mat.get("corpo", "tinta_gelo"), 2))
 	_box(c, 0, 0.05, 0, Vector3(0.52, 0.1, 0.52), _s("rodape"))
 
 

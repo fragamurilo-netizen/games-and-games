@@ -5,7 +5,7 @@ extends RefCounted
 const VERSION := 1
 const MAX_BYTES := 384 * 1024
 const LIMIT := 90
-const SECTIONS := ["notes", "agenda", "tasks", "messages", "tickets"]
+const SECTIONS := ["notes", "agenda", "tasks", "messages", "tickets", "files"]
 
 var _path := ""
 var _company := ""
@@ -17,7 +17,7 @@ func open_company(cid: String, persist := true) -> void:
 	load_warning = ""
 	_company = cid
 	_path = "user://work_day_computer_%s.json" % cid if persist and DB.companies.has(cid) else ""
-	data = {"serial": 0, "day": 0, "notes": {}, "agenda": [], "tasks": [], "messages": [], "tickets": []}
+	data = {"serial": 0, "day": 0, "notes": {}, "agenda": [], "tasks": [], "messages": [], "tickets": [], "files": []}
 	if _path == "" or not FileAccess.file_exists(_path):
 		return
 	var file := FileAccess.open(_path, FileAccess.READ)
@@ -45,7 +45,8 @@ func open_company(cid: String, persist := true) -> void:
 		elif section != "notes" and values is Array:
 			for entry: Variant in values.slice(maxi(0, values.size() - LIMIT)):
 				if entry is Dictionary and entry.get("id", "") is String and entry.get("id", "") != "":
-					data[section].append(entry)
+					if section != "files" or _valid_file(entry):
+						data[section].append(entry)
 
 
 func new_id(prefix: String) -> String:
@@ -80,3 +81,35 @@ func save(day: int) -> bool:
 	if not written:
 		return false
 	return DirAccess.rename_absolute(ProjectSettings.globalize_path(_path + ".tmp"), ProjectSettings.globalize_path(_path)) == OK
+
+
+## Só publica as alterações depois da troca atômica do arquivo. O instantâneo é
+## criado por comando ou mudança de estado, nunca por quadro.
+func commit(before: Dictionary, day: int) -> bool:
+	if save(day):
+		return true
+	data = before
+	return false
+
+
+static func _valid_file(entry: Dictionary) -> bool:
+	for key: String in ["kind", "owner", "title", "body", "clock", "project"]:
+		if not entry.get(key) is String:
+			return false
+	for key: String in ["day", "revision"]:
+		if typeof(entry.get(key)) not in [TYPE_INT, TYPE_FLOAT] or int(entry[key]) < 0:
+			return false
+	if entry.owner == "" or entry.title == "":
+		return false
+	match entry.kind:
+		"draft":
+			return not entry.has("peer")
+		"copy":
+			return entry.get("peer") is String and entry.peer != ""
+		"delivery":
+			if entry.get("peer") != "_chefe" or not entry.get("project_name") is String or not entry.get("instruction") is String:
+				return false
+			if entry.get("status") == "working":
+				return typeof(entry.get("work_day")) in [TYPE_INT, TYPE_FLOAT] and typeof(entry.get("finish")) in [TYPE_INT, TYPE_FLOAT]
+			return entry.get("status") in ["queued", "review", "revise", "approved", "canceled"]
+	return false

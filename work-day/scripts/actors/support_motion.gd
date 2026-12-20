@@ -30,6 +30,12 @@ func standing(a: HumanAnimator, r: Array) -> void:
 	var height := a.H
 	var transfer := 1.0 - absf(side)
 	var root := Vector3(side * 0.017 * height, -(0.0081 + transfer * 0.0016) * height, transfer * 0.005 * height)
+	var dance := a.improv.dance
+	var swing := sin(a.improv.rhythm)
+	if dance > 0.0:
+		root.x += 0.038 * height * swing * dance
+		root.y -= 0.026 * height * absf(swing) * dance
+		r[B.RAIZ] *= a.qy(-11.0 * swing * dance) * a.qz(4.0 * swing * dance)
 	a._stand_off = root
 	var pelvis: Quaternion = r[B.RAIZ]
 	var fidget := 0.6 + 0.65 * a._e("inquieto") + 0.3 * a.stress
@@ -46,6 +52,9 @@ func standing(a: HumanAnimator, r: Array) -> void:
 		var ball := a.sk.get_bone_rest(toes).origin
 		var anchor := Vector3(s * height * 0.066, float(a.j.get("ankle", 0.07)), height * 0.024 * s * _step_side)
 		anchor += angle * ball - foot * ball
+		if dance > 0.0:
+			var step := pow(maxf(-s * swing, 0.0), 2.0) * dance
+			anchor += Vector3(0.024 * s, 0.059, 0.067) * step * height
 		var origin := a._rest_root + root + pelvis * a.sk.get_bone_rest(hip).origin
 		var thigh := a.sk.get_bone_rest(hip + 1).origin
 		var shin := a.sk.get_bone_rest(hip + 2).origin

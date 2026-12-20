@@ -9,6 +9,8 @@ const RETRY_MINUTES := 35.0
 const SAVE_ROOT := "user://work_day_social_"
 const DIALOGUE := "res://data/social_dialogue.json"
 
+const Awareness := preload("res://scripts/ai/office_awareness.gd")
+var world: Awareness
 var feelings := preload("res://scripts/sim/feelings.gd").new()
 var peers := preload("res://scripts/sim/peer_bonds.gd").new()
 var records: Dictionary = {}
@@ -120,6 +122,14 @@ func begin(e: Employee, o: Employee, day: int, now: float, company_project: Stri
 		return peers.line(kind, "open", e, o)
 	if kind == "welcome":
 		return str(e.mente.identity.welcome)
+	if world != null and kind in ["break", "project", "common_interest", "resume"]:
+		var report := world.share(e, o)
+		if not report.is_empty():
+			active[e.id].merge(report)
+			active[e.id].kind = "world"
+			active[e.id].topic = ""
+			active[e.id].recall = false
+			return report.opener
 	return _line(kind, "open", o.apelido, topic)
 
 
@@ -133,8 +143,10 @@ func advance(e: Employee, o: Employee, day: int, now: float) -> Dictionary:
 	if current["turn"] == 0:
 		current["turn"] = 1
 		current["next_at"] = now + 2.1
-		return {"speaker": o.id, "line": _line(k, "answer", e.apelido, current["topic"]), "closed": false}
-	var response := {"speaker": e.id, "line": _line(k, "close", o.apelido, current["topic"]), "closed": true}
+		var answer := world.answer(o, current) if current.kind == "world" else _line(k, "answer", e.apelido, current["topic"])
+		return {"speaker": o.id, "line": answer, "closed": false}
+	var line := world.conclude(e, o, current) if current.kind == "world" else _line(k, "close", o.apelido, current["topic"])
+	var response := {"speaker": e.id, "line": line, "closed": true}
 	_commit(e, o, current, day, now)
 	active.erase(e.id)
 	return response
@@ -320,6 +332,7 @@ func load_company(staff: Array[Employee]) -> void:
 		for id: String in people:
 			if identities.has(id) and people[id] is Dictionary:
 				feelings.restore_person(identities[id], people[id], identities)
+				Awareness.restore(identities[id], people[id].get("world_seen"), _offset)
 		for e: Employee in staff:
 			if e.mente.has("peer_partner"):
 				var partner: Employee = identities.get(e.mente.peer_partner)
@@ -336,6 +349,8 @@ func save_company(staff: Array[Employee], day: int) -> bool:
 	var people := {}
 	for e: Employee in staff:
 		var saved := feelings.save_person(e, day)
+		if e.mente.has("world_seen"):
+			saved.world_seen = e.mente.world_seen
 		if not saved.is_empty():
 			people[e.id] = saved
 		# O limite das últimas 12 conversas não apaga a história de outros pares.

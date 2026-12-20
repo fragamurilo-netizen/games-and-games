@@ -6,6 +6,7 @@ func _ready() -> void:
 	var game: Node = load("res://scripts/game.gd").new()
 	add_child(game)
 	var out := "user://menu.png"
+	var computer := "--computer" in OS.get_cmdline_user_args()
 	var enter := ""
 	var profile := ""
 	var all := false
@@ -49,6 +50,8 @@ func _ready() -> void:
 	print("Empresa carregada ", game.sim.company.id, " | equipe ", game.workers.size())
 	for j in 250:
 		game.sim.tick(0.5)
+		if computer:
+			game.desk_state.tick()
 		if not game.sim.pending_event.is_empty():
 			for control in game.hud._modal_box.get_children():
 				if control is Button and not control.is_queued_for_deletion():
@@ -66,6 +69,26 @@ func _ready() -> void:
 		await RenderingServer.frame_post_draw
 	var result := get_viewport().get_texture().get_image().save_png(out.get_basename() + "-jogo.png")
 	print("Captura do expediente ", result)
+	if result == OK and computer:
+		game._open_desk(DeskInteractions.OWN_DESK)
+		if game._desk_overlay and game.desk_state.access(DeskInteractions.OWN_DESK):
+			for j in 5:
+				await RenderingServer.frame_post_draw
+			result = get_viewport().get_texture().get_image().save_png(out.get_basename() + "-computador.png")
+			game._desk_overlay._finish()
+		else:
+			result = ERR_UNAVAILABLE
+		print("Captura do computador ", result)
+	if result == OK and "--improv" in OS.get_cmdline_user_args():
+		game.improv.ticket.pressed.emit()
+		if not game.improv.panel.visible:
+			result = ERR_UNAVAILABLE
+		else:
+			for j in 5:
+				await RenderingServer.frame_post_draw
+			result = get_viewport().get_texture().get_image().save_png(out.get_basename() + "-improviso.png")
+			game.improv._close(false)
+		print("Captura do improviso ", result)
 	if result == OK and "--story" in OS.get_cmdline_user_args():
 		result = await _story(game, out.get_basename())
 		print("Captura da história e da conversa ", result)

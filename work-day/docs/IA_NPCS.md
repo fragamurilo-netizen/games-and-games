@@ -62,13 +62,37 @@ vocabulário pode levar a um pedido de esclarecimento.
 
 A pergunta em aberto expira ao fechar o chat ou mudar de dia. O assunto, os compromissos
 e os efeitos na relação acompanham a pessoa entre os dias da mesma partida em
-`Employee.mente.dialogo`. A memória social em disco continua guardando apenas a intenção,
+`Employee.mente.dialogo`. O histórico de chat em disco guarda apenas a intenção,
 a resposta do personagem e a referência de projeto. Ela não restaura compromissos ativos
 quando se inicia outra partida.
 
 Use `godot --headless --path . -- --tool=dialogue_test` para percorrer os caminhos nas três
 empresas. `office_chat_test` verifica a janela e o computador. `story_dialogue_test` cobre
 a conversa sobre cada decisão do enredo.
+
+## O que cada pessoa sabe sobre o expediente
+
+Em **Ações → Conversar por texto**, pergunte “O que rolou hoje?” ou “Como foi seu dia?”.
+Se houve um episódio, dá para seguir com “Quem te contou?”, “Quando foi?”, “O que você achou?”
+e “E no seu trabalho?”. “Mais alguma coisa?” busca o episódio anterior. “E ontem?” retoma o dia anterior.
+
+- Uma testemunha visual pode identificar a pessoa envolvida. Quem só ouviu a conversa admite
+  que não viu a cena. Uma história contada por um colega preserva a fonte e a incerteza sobre
+  o horário. Áreas de privacidade e pessoas fora do escritório ficam de fora.
+- Os colegas podem comentar uma novidade pública em uma pausa. O conhecimento passa ao outro
+  somente no fim de uma conversa aceita. O colega que ouviu o relato não o retransmite.
+  Cada pessoa inicia no máximo um comentário concluído por dia. Conflitos pessoais,
+  constrangimentos, saídas e correções individuais ficam fora desses comentários.
+- “E a brincadeira?” lembra a atividade da chefia. “O que você achou?” considera a reação
+  individual na hora da ação. “E sua entrega?” consulta envio, correção ou aprovação pelos
+  computadores. Só entram o projeto e a etapa, sem copiar instruções, anexos ou falas digitadas.
+- O cargo, a forma de trabalhar, o estresse e a confiança mudam a resposta. Um pedido de pausa
+  ou concentração pode ser aceito ou recusado. A autorização favorece a próxima atividade
+  por 35 ou 50 minutos de jogo, respectivamente. A concentração também afeta a produção real.
+- Cada pessoa recorda até dez episódios do dia atual e dos três anteriores. A memória é salva
+  por empresa junto com os vínculos. Os vocabulários e as falas ficam em
+  `data/ia/acontecimentos.json`. Para conferir a integração das três empresas, execute
+  `godot --headless --path . -- --tool=awareness_test`.
 
 ## Como uma fala vira resposta
 

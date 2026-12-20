@@ -3,7 +3,7 @@ shader_type spatial;
 // asfalto, calçada, areia, grama, telha, tecido, metal e pedra portuguesa, em metros locais
 // (sem UV), com relevo (bump) e filtro contra serrilhado de longe. Também faz:
 // - recorte de paredes (cutaway) do prédio onde o jogador está, como nos simuladores de vida;
-// - "raio-x": abre um círculo pontilhado em tudo o que fica entre a câmera e o jogador.
+// - recuo do pilar que está na frente da pessoa acompanhada, com a sombra preservada.
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
 global uniform vec3 cv_focus;
@@ -32,7 +32,7 @@ uniform float rough = 0.85;
 uniform float metal = 0.0;
 uniform float bump = 1.0;
 uniform float variation = 1.0;
-uniform int cut_mode = 0; // 0 nada, 1 parede (cutaway + raio-x), 2 só raio-x
+uniform int cut_mode = 0; // 0 sem recorte, 1 parede, 2 abertura local no pilar
 uniform bool two_sided = false;
 uniform float emission_strength = 0.0;
 uniform vec4 emission_color : source_color = vec4(1.0, 0.85, 0.6, 1.0);
@@ -436,21 +436,12 @@ void fragment() {
 			discard;
 		}
 	}
-	// Raio-x pontilhado entre a câmera e o foco.
-	if (cut_mode >= 1 && cv_xray > 0.0 && shadow_pass < 0.5 && wpos.y > cv_focus.y + 0.25) {
-		vec3 fwd = normalize(main_fwd);
-		vec3 v = wpos - cv_focus;
-		float t = dot(v, fwd);
-		if (t < -0.4) {
-			float r = length(v - fwd * t);
-			if (r < cv_xray) {
-				float a = smoothstep(cv_xray, cv_xray * 0.55, r);
-				vec2 px = floor(FRAGCOORD.xy);
-				float bayer = fract(dot(px, vec2(0.5, 0.25)) + 0.125 * mod(px.y, 2.0) + 0.0625 * mod(px.x + px.y, 4.0));
-				if (a > bayer) {
-					discard;
-				}
-			}
+	// A distância horizontal identifica o pilar entre o olho e a pessoa
+	// acompanhada. O recorte é plano, com uma tampa abaixo dele.
+	if (cut_mode == 2 && cv_xray > 0.0 && cv_cut_height < 1.4 && shadow_pass < 0.5 && wpos.y > 0.662) {
+		vec2 center = cv_focus.xz - normalize(main_fwd.xz) * cv_xray;
+		if (distance(center, wpos.xz) < 0.97) {
+			discard;
 		}
 	}
 

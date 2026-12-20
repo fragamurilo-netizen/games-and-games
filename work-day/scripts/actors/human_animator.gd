@@ -78,6 +78,7 @@ var social_cue_time := 0.0
 var encounter := preload("res://scripts/actors/social_motion.gd").new()
 var support_motion := preload("res://scripts/actors/support_motion.gd").new()
 var glance := preload("res://scripts/actors/office_glance.gd").new()
+var improv := preload("res://scripts/actors/improv_motion.gd").new()
 var smile := 0.0               # -1 (bravo/triste) .. 1 (sorriso)
 ## Expressão e linguagem corporal (NpcExpression.params): rosto, postura e jeito de andar.
 var emo: Dictionary = {}
@@ -429,6 +430,8 @@ func _face_layer(delta: float) -> void:
 	var speak := talking or pose == "telefone" or (pose in ["em_pe_falando", "sentar_falando"] and social_listen < 0.04 and not emo.has("office"))
 	if encounter.weight > 0.01:
 		speak = encounter.speaking
+	elif improv.weight > 0.01:
+		speak = talking
 	var jaw := 0.0
 	if speak and not dead:
 		var word := smoothstep(-0.2, 0.4, sin(t * 2.1 + _var * 6.0) + 0.35 * sin(t * 3.7))
@@ -483,6 +486,9 @@ func _face_layer(delta: float) -> void:
 		var gesture := encounter.weight if not (s == -1 and office_cup) else 0.0
 		if gesture > 0.0:
 			g = lerpf(g, encounter.curl[k], gesture)
+		if improv.weight > 0.0 and not (s == -1 and office_cup):
+			gesture = improv.weight
+			g = lerpf(g, improv.grip[k], gesture)
 		if pose == "digitar" and emo.has("office"):
 			g = maxf(g, 0.12 + _pause_weight * 0.11)
 		for f in range(1, 5):
@@ -506,6 +512,8 @@ func _face_layer(delta: float) -> void:
 		# polegar dobra por cima dos dedos
 		var tax: Vector3 = _thumb_a[k]
 		var thumb := lerpf(_grip, g, gesture)
+		if improv.kind == "game" and improv.role == "boss":
+			thumb += 0.27 * sin(improv.time * 18.7 + k * 2.8) * gesture
 		sk.set_bone_pose_rotation(Bn.finger(s, 0, 0), Quaternion(tax, 0.5 * thumb))
 		sk.set_bone_pose_rotation(Bn.finger(s, 0, 1), Quaternion(tax, 0.5 * thumb))
 		sk.set_bone_pose_rotation(Bn.finger(s, 0, 2), Quaternion(tax, 0.45 * thumb))
@@ -974,6 +982,8 @@ func _compute(p: String) -> Array:
 		_desk_hands(r, root)
 	if encounter.weight > 0.001 and p in ["em_pe", "em_pe_falando", "conversar", "sentar_falando", "sentado", "sentado_mesa", "sentado_reuniao", "digitar"]:
 		encounter.pose(self, r, root + _stand_off)
+	if improv.weight > 0.001 and p in ["em_pe", "em_pe_falando", "sentar_falando"]:
+		improv.pose(self, r, root + _stand_off)
 	return [r, root + _stand_off]
 
 
