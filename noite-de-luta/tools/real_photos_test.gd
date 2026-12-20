@@ -165,11 +165,14 @@ func _initialize() -> void:
 	var sample := {"source":"ufc","page":"https://www.ufc.com.br/athlete/teste","credit":"UFC"}
 	var path := RealPhotos.path_for("Amostra", "Local")
 	_ok(RealPhotos.save_for("Amostra", "Local", img, Rect2i(), sample, torso) == "", "salva o rosto e a pose da mesma ficha")
+	var standing := RealPhotos.image_at(path + ".pose.webp", 512)
+	_ok(standing != null and standing.get_used_rect().size.y >= 480, "foto em pé para o ranking")
 	var tile := RealPhotos.image_at(path, 144)
 	var large := RealPhotos.image_at(path + ".bust.webp", 512)
 	_ok(RealPhotos.count() == 1 and tile != null and large != null and tile.get_width() == 144 and large.get_width() == 512, "duas escalas e um único atleta")
 	_ok(RealPhotos.credit_for("Amostra", "Local").get("page") == sample.page, "crédito vinculado ao atleta")
 	_ok(RealPhotos.save_for("Amostra", "Local", ph, Rect2i(200, 400, 100, 100)) == "" and not FileAccess.file_exists(path + ".bust.webp"), "escolher outra foto remove o busto anterior")
+	_ok(not FileAccess.file_exists(path + ".pose.webp"), "recorte manual remove a pose anterior")
 	_ok(RealPhotos.image_at(path, 144).get_pixel(72, 72).r > 0.92, "o recorte manual prevalece sobre a foto de estúdio")
 	var rev0 := RealPhotos.rev
 	_ok(RealPhotos.save_for(real.first, real.last, img) == "", "guarda a foto de %s" % real.short_name())

@@ -8,6 +8,8 @@ var _shown := 50
 var _block := -1
 var _wide := false
 var _full_table := false
+var _broadcast := true
+const Board := preload("res://scripts/ui/components/ufc_rank_board.gd")
 const Index := preload("res://scripts/ui/components/league_index.gd")
 const OpeningRanks := preload("res://scripts/systems/opening_ranks.gd")
 const RankMovement := preload("res://scripts/ui/components/ranking_movement_badge.gd")
@@ -73,7 +75,7 @@ func _pick_weight(items: Array) -> void:
 	UIManager.show_modal(list, true)
 
 
-func _filters(c: VBoxContainer, w: GameWorld) -> void:
+func _filters(c: VBoxContainer, w: GameWorld, compact := false) -> void:
 	var upper := UIKit.hbox(12)
 	var by_sex := Index.choices([["m","Masculino"], ["f","Feminino"]], _sex, _set_sex, 24)
 	upper.add_child(by_sex)
@@ -91,10 +93,10 @@ func _filters(c: VBoxContainer, w: GameWorld) -> void:
 	var options := [["p4p", "Peso por peso"]]
 	if _sex == "m":
 		options.append(["bmf", "BMF"])
-	if content_width() >= 990:
+	if not compact and content_width() >= 990:
 		options.append_array(items)
 	var lower := Index.choices(options, _div, _set_division, 23)
-	if content_width() < 990:
+	if compact or content_width() < 990:
 		var active := _div not in ["bmf","p4p"]
 		var title := Matchmaker.division_title(_div) if active else I18n.t("Categoria")
 		var picker := Index.action(title + "  ▾", _pick_weight.bind(items), active, 23)
@@ -135,9 +137,37 @@ func refresh() -> void:
 	_wide = content_width() >= 900
 	_full_table = UILayout.viewport.x >= 1340 and content_width() >= 1000
 	c.add_theme_constant_override(&"separation", 4)
+	var ufc := w.plays_ufc() or (Promotions.licensed() and Promotions.ready(w))
+	var tv := challenger == null and ufc and _div != "bmf" and Promotions.has_division(w, _div)
+	var side := tv and _broadcast and content_width() >= 1280
+	var panels := _columns(c) if side else [c,c]
+	var filters: VBoxContainer = panels[0]
 	if challenger == null:
-		_filters(c, w)
-	c.add_child(Index.rule())
+		_filters(filters, w, side)
+	filters.add_child(Index.rule())
+	if tv:
+		var points := _div == "p4p"
+		var ids := Rankings.p4p(w, _sex) if points else OpeningRanks.ids(w, _div)
+		var view := "tv" if _broadcast else AppSettings.roster_view
+		var views := [["tv", "TV"], ["lista", "Lista"]]
+		if not points:
+			views.append(["cards", "Cards"])
+		var options := Index.choices(views, "lista" if points and view != "tv" else view, _change_view, 20)
+		if not points:
+			options.add_child(Index.action("Critérios", _rank_guide, false, 20))
+		elif _broadcast and not ids.is_empty():
+			options.add_child(Index.action("Ver pontos", _p4p_guide.bind(w, ids), false, 20))
+		filters.add_child(options)
+		if _broadcast and (not points or not ids.is_empty()):
+			var holder := w.fighter(int(w.champions.get(_div, -1)))
+			var board := Board.new()
+			panels[1].add_child(board.setup(w, _div, holder, ids, content_width(), _from_board.bind(w)))
+			if not points:
+				filters.add_child(DivisionDesk.title_race(w, _div))
+			elif not w.site.get("p4p0", {}).get(_sex, []).is_empty():
+				filters.add_child(UIKit.label(I18n.t("As setas comparam com a edição mensal anterior."), "Small", true))
+			TutorialKit.tip(self, "rankings")
+			return
 	var columns := _columns(c)
 	var story: VBoxContainer = columns[0]
 	var table: VBoxContainer = columns[1]
@@ -174,13 +204,14 @@ func refresh() -> void:
 	story.add_child(Index.line(counts, 20, UIColors.MUTED))
 	if challenger == null and not no_belt:
 		story.add_child(DivisionDesk.title_race(w, _div))
-	var controls := UIKit.hbox(12)
-	var views := Index.choices([["lista", "Lista"],["cards", "Cards"]], AppSettings.roster_view, _change_view)
-	controls.add_child(views)
-	controls.add_child(UIKit.spacer())
-	if challenger == null and not no_belt:
-		controls.add_child(Index.action("Critérios", _rank_guide))
-	table.add_child(controls)
+	if not tv:
+		var controls := UIKit.hbox(12)
+		var views := Index.choices([["lista", "Lista"],["cards", "Cards"]], AppSettings.roster_view, _change_view)
+		controls.add_child(views)
+		controls.add_child(UIKit.spacer())
+		if challenger == null and not no_belt:
+			controls.add_child(Index.action("Critérios", _rank_guide))
+		table.add_child(controls)
 	var cards := RosterKit.cards_on()
 	if not cards:
 		table.add_child(_rank_head())
@@ -202,10 +233,21 @@ func refresh() -> void:
 	TutorialKit.tip(self, "rankings")
 
 
+func _from_board(f: Fighter, w: GameWorld) -> void:
+	_open(w, f, null)
+
+
 func _change_view(key: String) -> void:
-	if key != AppSettings.roster_view:
+	if key == "tv":
+		_broadcast = true
+		_switch_view()
+		return
+	var changed := _broadcast or key != AppSettings.roster_view
+	_broadcast = false
+	if _div != "p4p" and key != AppSettings.roster_view:
 		AppSettings.roster_view = key
 		AppSettings.save_settings()
+	if changed:
 		_switch_view()
 
 

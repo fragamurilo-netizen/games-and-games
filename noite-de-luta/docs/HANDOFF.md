@@ -1,5 +1,15 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 171 de 20/12/2026 — CagePulse MMA 3.53.0 (versionCode 200) — Rankings de TV e saídas do UFC
+
+No UFC, a aba TV de Rankings usa a publicação da carreira. Na categoria, o campeão e os quinze primeiros ficam ao lado do destaque da rodada. A melhor entrada tem preferência, seguida pela maior subida e pelo campeão. A consulta completa permanece em Lista e Cards. No peso por peso, o líder ocupa uma faixa própria e as duas colunas seguintes mostram o restante da lista mensal. A pontuação continua em Ver pontos. O modo de escolha de adversário preserva a lista antiga.
+
+O quadro está em `scripts/ui/components/ufc_rank_board.gd`. Usa Anton nos pesos, Sternbach no título do peso por peso, chevrons desenhados, marca d’água de octógono e bandeiras 3:2 de 218 nações em `assets/ui/ranking/bandeiras.png` (country-flag-icons 1.6.20, licença MIT na mesma pasta, 16 colunas de 104 × 72 com margem de 4 px). Atletas gerados usam a pose de braços baixos do estúdio. Na busca individual, quando a própria ficha do UFC fornece uma foto em pé transparente além do rosto, o jogo guarda o recorte longo em `.pose.webp` no aparelho. Mantém os retratos já salvos e as silhuetas pretas para atletas reais sem foto. Sem fotos de atletas no repositório.
+
+Em `Promotions` a revisão do contrato na organização de topo distingue dispensa antecipada e não renovação. Examina até quatro resultados dos últimos dois anos na passagem atual. Considera força da oposição, decisões divididas, substituições tardias, falhas na balança, derrotas contundentes, ranking e histórico de cinturão. A fase recente aparece em Fim de contrato. Os prazos das novas propostas são de duas, quatro ou seis lutas. Os pesos são critérios de simulação. A revisão usa a semente da carreira, o atleta e a semana, sem consumir o sorteio das lutas. A alteração afeta a trajetória do mundo, inclusive na carreira de empresário. A referência de 26 semanas passou a d64170cb48bd9cf2, com 626 lutas em execução sequencial e paralela. Não há migração de save.
+
+Testes locais no Godot 4.7.2 para Linux. Conferidos scripts, contratos, talentos, fotos locais, ranking por categoria e peso por peso, eventos e simulações de dez anos como empresário e presidente. O servidor do UFC devolveu HTTP 403 no ambiente. A gravação, leitura e remoção da pose foram testadas com imagens locais. Os testes gráficos podem avisar sobre instâncias ObjectDB ao encerrar. Sem teste em celular físico.
+
 ## Rodada 170 de 20/12/2026 — CagePulse MMA 3.52.0 (versionCode 199) — Silhueta, recorte e luz da ficha
 
 Atletas reais sem foto usam uma silhueta preta compartilhada pela ficha, listas, diretório e cartazes nos dois estilos. O caminho do arquivo permanece observado para a primeira foto aparecer sem reabrir a tela. Uma falha de leitura na fila de fotos também devolve a silhueta. A identificação inclui lendas reais e separa homônimos de outras ligas do mundo espelho. O ensaio de três poses fica indisponível para atletas reais sem foto. A mudança é de apresentação dos retratos e preserva a simulação, os bonecos de luta e o save.

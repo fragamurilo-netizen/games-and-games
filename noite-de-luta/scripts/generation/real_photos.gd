@@ -491,7 +491,7 @@ static func remove_all() -> void:
 	var d := DirAccess.open(DIR)
 	if d != null:
 		for fn in d.get_files():
-			if fn.ends_with(".png") or fn.ends_with(".png.credit") or fn.ends_with(".png.bust.webp") or fn.ends_with(".png.crop") or fn.ends_with(".png.std"):
+			if fn.ends_with(".png") or fn.ends_with(".png.credit") or fn.ends_with(".png.bust.webp") or fn.ends_with(".png.pose.webp") or fn.ends_with(".png.crop") or fn.ends_with(".png.std"):
 				d.remove(fn)
 	_changed("")
 
@@ -753,8 +753,9 @@ static func _difference(a: Color, b: Color) -> float:
 ## Arquivo adicional apenas para fotografias oficiais com tronco.
 ## Fichas e miniaturas compartilham a mesma versão do retrato.
 static func _clear_bust(path: String) -> void:
-	if FileAccess.file_exists(path + ".bust.webp"):
-		DirAccess.remove_absolute(path + ".bust.webp")
+	for suffix: String in [".bust.webp", ".pose.webp"]:
+		if FileAccess.file_exists(path + suffix):
+			DirAccess.remove_absolute(path + suffix)
 
 
 static func bust_image(src: Image, studio := false) -> Image:
@@ -768,6 +769,10 @@ static func bust_image(src: Image, studio := false) -> Image:
 	if not studio and used.size.y < frame.size.y * 1.23:
 		return null
 	var height := mini(used.size.y, roundi(frame.size.y * 2.17))
+	return _studio_frame(src, used, height)
+
+
+static func _studio_frame(src: Image, used: Rect2i, height: int) -> Image:
 	var rect := Rect2i(used.position, Vector2i(used.size.x, height))
 	var cut := src.get_region(rect)
 	cut.convert(Image.FORMAT_RGBA8)
@@ -828,6 +833,15 @@ static func _save_path(path: String, img: Image, frame: Rect2i, source: Dictiona
 		if bust != null and bust.save_webp(tmp, true, 0.94) == OK:
 			if DirAccess.rename_absolute(tmp, path + ".bust.webp") != OK:
 				DirAccess.remove_absolute(tmp)
+		# Na busca individual, a mesma ficha pode fornecer a foto em pé.
+		# Preserva o enquadramento até o calção sem uma nova requisição.
+		if bust != null and torso != null and source.source == "ufc":
+			var used := torso.get_used_rect()
+			if used.size.y > used.size.x * 1.35:
+				var h := mini(used.size.y, roundi(used.size.x * 2.1))
+				var pose := _studio_frame(torso, used, h)
+				if pose.save_webp(tmp, true, 0.94) == OK and DirAccess.rename_absolute(tmp, path + ".pose.webp") != OK:
+					DirAccess.remove_absolute(tmp)
 	var credit := path + ".credit"
 	if FileAccess.file_exists(credit):
 		DirAccess.remove_absolute(credit)
@@ -908,7 +922,7 @@ static func _image_at(path: String, px: int) -> Image:
 		if src.get_format() != Image.FORMAT_RGBA8:
 			src.convert(Image.FORMAT_RGBA8)
 		# Foto guardada com uma régua anterior entra no padrão uma vez e é regravada.
-		if not manual_crop(path) and not path.ends_with(".bust.webp") and not standard_current(path):
+		if not manual_crop(path) and not path.ends_with(".bust.webp") and not path.ends_with(".pose.webp") and not standard_current(path):
 			src = PortraitStandard.apply(src)
 			if src.save_png(path + ".part") == OK and DirAccess.rename_absolute(path + ".part", path) == OK:
 				_mark_standard(path, true)

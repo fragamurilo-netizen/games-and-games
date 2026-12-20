@@ -213,6 +213,21 @@ func _matches(w: GameWorld, f: Fighter) -> bool:
 	return true
 
 
+## A mesma janela de resultados da revisão. Sem antecipar o desfecho da próxima luta.
+func _renewal_note(w: GameWorld, f: Fighter) -> String:
+	var form := Promotions._form(w, f, true)
+	if form.wins + form.losses + form.draws == 0:
+		return FighterGenerator.formation(f)
+	var record := I18n.t("Fase no UFC · %dV %dD %dE") % [form.wins, form.losses, form.draws]
+	if form.misses >= 2:
+		return record + " · " + I18n.t("Problemas na balança")
+	if form.tests >= 2:
+		return record + " · " + I18n.t("Derrotas atenuadas")
+	if form.decisive >= 2:
+		return record + " · " + I18n.t("Derrotas contundentes")
+	return record
+
+
 func _build(w: GameWorld) -> void:
 	source.clear()
 	if view == "moves":
@@ -237,7 +252,8 @@ func _build(w: GameWorld) -> void:
 				var diff := int(a.promo.get("n",0)) - int(b.promo.get("n",0))
 				return diff < 0 if diff != 0 else a.display_name() < b.display_name())
 			for f: Fighter in roster:
-				_entry(w,f,FighterGenerator.formation(f),Fmt.plural(maxi(0,int(f.promo.get("n",0))),"luta restante","lutas restantes"),UIColors.D_ORANGE)
+				var note := _renewal_note(w, f) if focus == "renew" else FighterGenerator.formation(f)
+				_entry(w,f,note,Fmt.plural(maxi(0,int(f.promo.get("n",0))),"luta restante","lutas restantes"),UIColors.D_ORANGE)
 		else:
 			for row: Dictionary in Promotions.prospects(w,weight):
 				var f := w.fighter(int(row.id))

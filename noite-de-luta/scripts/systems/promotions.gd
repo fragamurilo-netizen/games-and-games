@@ -23,7 +23,7 @@ const ScaleDesk = preload("res://scripts/systems/scale_desk.gd")
 
 const ROSTER_V := 1
 const CONTRACT := 4
-## Derrotas seguidas no UFC que encerram o contrato (ex-campeão aguenta uma a mais).
+## A partir daqui há revisão mesmo com lutas restantes.
 const CUT_STREAK := 3
 
 const RULES := {
@@ -702,7 +702,7 @@ static func after_fight(w: GameWorld, b: Bout, winner_id: int) -> void:
 	var ev := w.event(b.event_id)
 	if ev == null:
 		return
-	if expanded(w) and (bool(b.result.get("overturned", false)) or b.result.get("method") == "SR"):
+	if bool(b.result.get("overturned", false)) or b.result.get("method") == "SR":
 		return
 	if b.belt.begins_with(RealOrgs.BELT_PREFIX):
 		RealOrgs.settle_belt(w, b, winner_id)
@@ -715,19 +715,8 @@ static func after_fight(w: GameWorld, b: Bout, winner_id: int) -> void:
 		var won := fid == winner_id
 		if ev.tier == 2 and on_roster(w, f):
 			f.promo["n"] = int(f.promo.get("n", 1)) - 1
-			if winner_id >= 0:
-				f.promo["l"] = 0 if won else ufc_losses(f) + 1
-			if expanded(w):
-				if winner_id < 0:
-					f.promo["l"] = 0
-				_review(w, f)
-				continue
-			var limit := CUT_STREAK + (1 if f.titles_won > 0 else 0)
-			if ufc_losses(f) >= limit and int(w.champions.get(f.division, -1)) != f.id:
-				release(w, f, "%d derrotas seguidas" % ufc_losses(f))
-				continue
-			if int(f.promo["n"]) <= 0:
-				_renewal(w, f)
+			f.promo["l"] = ufc_losses(f) + 1 if winner_id >= 0 and not won else 0
+			_review(w, f)
 		elif won and not on_roster(w, f) and f.is_pro():
 			if expanded(w) and (Reality.busy(f) or f.id in b.weigh.get("missed", [])):
 				continue # A vaga da final é concedida em Reality._finale.
@@ -774,37 +763,28 @@ static func _offer(w: GameWorld, f: Fighter, how: String) -> void:
 	Decisions.add(w, "promo", f.id, "Proposta do %s" % top_name(), text, opts, 0, w.week + 2, {"k": "assinar", "how": how, "org_name": top_name()})
 
 
-static func _renewal(w: GameWorld, f: Fighter) -> void:
-	var wins := 0
-	var fights := 0
-	for h: Dictionary in f.history.slice(maxi(0, f.history.size() - 4)):
-		if int(h.get("tier", 0)) == 2:
-			fights += 1
-			if String(h.get("res", "")) == "V":
-				wins += 1
+static func _renewal(w: GameWorld, f: Fighter, form: Dictionary) -> void:
+	var wins := int(form.wins)
+	var fights := wins + int(form.losses) + int(form.draws)
+	var n := CONTRACT
+	if _protected(w, f):
+		n = 6
+	elif ufc_losses(f) >= 2 or (int(form.losses) >= 3 and wins < 2):
+		n = 2
 	if not w.is_user_fighter(f):
-		# A organização renova com quem ganha; quem perde mais do que ganha e está longe do topo sai.
-		if not expanded(w) and wins * 2 < fights and w.rank_of(f) > 10 and int(w.champions.get(f.division, -1)) != f.id:
-			release(w, f, "contrato não renovado")
-			return
-		var n := CONTRACT
 		if expanded(w):
-			if ufc_losses(f) >= 2 and not _protected(w, f):
-				n = 2
-			elif _protected(w, f):
-				n = 6
 			_log(w, f, "renovacao", "Contrato curto após derrotas" if n == 2 else "Fim do contrato anterior", n)
 		f.promo["n"] = n
-		f.promo["k"] = float(f.promo.get("k", 1.0)) + (0.15 if wins * 2 >= fights else 0.0)
+		f.promo["k"] = float(f.promo.get("k", 1.0)) + (0.15 if fights > 0 and wins * 2 >= fights else 0.0)
 		return
-	var raise := (0.15 if wins * 2 >= fights else 0.0) + ScaleDesk.raise_bonus(w, f)
-	var text := ("O contrato de %s com o %s acabou. A proposta de renovação: %s, com bolsa %d%% maior." % [f.short_name(), top_name(), Fmt.plural(CONTRACT, "luta", "lutas"), int(round(raise * 100.0))]) if raise > 0.0 else ("O contrato de %s com o %s acabou. A proposta de renovação: %s, com a mesma bolsa." % [f.short_name(), top_name(), Fmt.plural(CONTRACT, "luta", "lutas")])
+	var raise := (0.15 if fights > 0 and wins * 2 >= fights else 0.0) + ScaleDesk.raise_bonus(w, f)
+	var text := ("O contrato de %s com o %s acabou. A proposta de renovação: %s, com bolsa %d%% maior." % [f.short_name(), top_name(), Fmt.plural(n, "luta", "lutas"), int(round(raise * 100.0))]) if raise > 0.0 else ("O contrato de %s com o %s acabou. A proposta de renovação: %s, com a mesma bolsa." % [f.short_name(), top_name(), Fmt.plural(n, "luta", "lutas")])
 	var opts := [
-		["Renovar", "Mais %s no %s." % [Fmt.plural(CONTRACT, "luta", "lutas"), top_name()]],
+		["Renovar", "Mais %s no %s." % [Fmt.plural(n, "luta", "lutas"), top_name()]],
 		["Sair do %s" % top_name(), "Vira agente livre e volta para os circuitos."],
 	]
 	f.promo["n"] = 1
-	Decisions.add(w, "promo", f.id, "Renovação com o %s" % top_name(), text, opts, 0, w.week + 3, {"k": "renovar", "raise": raise, "org_name": top_name()})
+	Decisions.add(w, "promo", f.id, "Renovação com o %s" % top_name(), text, opts, 0, w.week + 3, {"k": "renovar", "n": n, "raise": raise, "org_name": top_name()})
 
 
 static func apply_choice(w: GameWorld, f: Fighter, d: Dictionary, i: int) -> String:
@@ -827,10 +807,10 @@ static func apply_choice(w: GameWorld, f: Fighter, d: Dictionary, i: int) -> Str
 			if not on_roster(w, f):
 				return ""
 			if i == 0:
-				f.promo["n"] = CONTRACT
+				f.promo["n"] = int(a.get("n", CONTRACT))
 				f.promo["k"] = float(f.promo.get("k", 1.0)) + float(a.get("raise", 0.0))
 				if expanded(w):
-					_log(w, f, "renovacao", "Acordo com a equipe", CONTRACT)
+					_log(w, f, "renovacao", "Acordo com a equipe", int(f.promo.n))
 				return "%s renovou com o %s." % [f.short_name(), top_name()]
 			release(w, f, "não renovou o contrato")
 			return "%s deixou o %s." % [f.short_name(), top_name()]
@@ -1226,6 +1206,8 @@ static func _form(w: GameWorld, f: Fighter, inside: bool) -> Dictionary:
 	var misses := 0
 	var count := 0
 	var tests := 0
+	var decisive := 0
+	var relief := 0
 	var start := int(f.promo.get("s", 0)) if inside else int(f.promo.get("ex", -1)) + 1
 	for i in range(f.history.size() - 1, -1, -1):
 		var h: Dictionary = f.history[i]
@@ -1236,18 +1218,17 @@ static func _form(w: GameWorld, f: Fighter, inside: bool) -> Dictionary:
 			continue
 		var b := w.bout(int(h.get("bout", -1)))
 		var upset := false
-		var ranked := false
+		var pos := int(h.get("opp_rank", -1))
 		var emergency := false
 		if b != null and b.has(f.id):
 			if b.result.get("overturned", false):
 				continue
-			var pos := int(b.result.get("rb" if b.a == f.id else "ra", -1))
-			ranked = pos >= 0 and pos <= 15
+			pos = int(b.result.get("rb" if b.a == f.id else "ra", pos))
 			upset = float(b.result.get("edge", 0)) * (1 if b.a == f.id else -1) < -55
 			emergency = b.short_notice == f.id
 			if f.id in b.weigh.get("missed", []):
 				misses += 1
-		var tough := ranked or upset
+		var tough := (pos >= 0 and pos <= 15) or upset
 		var weight := (1.0 - count * 0.14) * (0.65 if age > 60 else 1.0)
 		if h.res == "V":
 			wins += 1
@@ -1257,12 +1238,16 @@ static func _form(w: GameWorld, f: Fighter, inside: bool) -> Dictionary:
 			score += weight * (1.0 + (0.55 if tough else 0.0) + (0.25 if stop else 0.0))
 		elif h.res == "D":
 			losses += 1
-			var close := String(h.get("detail", "")).contains("dividida")
+			var close := String(h.get("detail", "")).to_lower().contains("dividida")
+			if emergency or close:
+				relief += 1
+			elif not tough and (h.get("wide", false) or h.get("method") in ["KO", "TKO", "FIN"]):
+				decisive += 1
 			if tough or close or emergency:
 				tests += 1
 			score -= weight * (0.45 if close or emergency else (0.7 if tough else 1.0))
 		count += 1
-	return {"score": score - misses * 0.6, "wins": wins, "losses": losses, "stops": stops, "misses": misses, "tests": tests}
+	return {"score": score - misses * 0.6, "wins": wins, "losses": losses, "stops": stops, "misses": misses, "tests": tests, "draws": count - wins - losses, "decisive": decisive, "relief": relief}
 
 
 ## Mercado regional. A observação aceita estreantes invictos e campeões de circuito,
@@ -1403,23 +1388,64 @@ static func _scout_month(w: GameWorld) -> void:
 		demand[div] -= 1
 
 
-## O prazo contratual pesa. Derrotas apertadas, histórico de título, cobertura de última
-## hora e força da oposição podem dar uma luta a mais. Um revés isolado não causa corte.
+## Revisão esportiva do vínculo. A nota maior representa maior risco.
+## O resultado é reproduzível no save e não avança o sorteio da carreira.
+static func contract_review(w: GameWorld, f: Fighter, form: Dictionary) -> Dictionary:
+	var losses := ufc_losses(f)
+	var expired := int(f.promo.get("n", 1)) <= 0
+	var keep := {"exit":false, "risk":0}
+	if losses == 0 or _protected(w, f) or f.bout_id >= 0 or Reality.busy(f):
+		return keep
+	# Uma má noite isolada nunca basta. Duas derrotas só abrem revisão
+	# antecipada com problemas de peso repetidos e derrotas contundentes.
+	if int(form.losses) < 2 or not on_roster(w, f):
+		return keep
+	if not expired and losses < CUT_STREAK and not (losses == 2 and form.misses >= 2 and form.decisive >= 2):
+		return keep
+	if expired and losses == 1 and form.losses < 3:
+		return keep
+	var rank := w.rank_of(f)
+	var top := rank >= 1 and rank <= 10
+	var former := f.titles_won > 0
+	var risk := (38 if expired else 6) + 26 * (losses - 2)
+	risk += roundi(clampf(-float(form.score) * 13.0, -20.0, 35.0))
+	risk += 10 * int(form.decisive) + 12 * mini(2, int(form.misses))
+	risk -= 13 * int(form.tests) + 10 * int(form.relief)
+	risk -= 32 if top else (12 if rank > 10 and rank <= 15 else 0)
+	risk -= 20 if former else 0
+	risk -= 10 if f.popularity >= 75.0 else 0
+	# Uma sequência muito longa pesa mesmo com adversários de ponta.
+	# Um bom retrospecto recente, por outro lado, evita perder o contrato
+	# só por duas derrotas no fim de uma passagem vitoriosa.
+	if losses >= 5:
+		risk = maxi(risk, 80 if losses == 5 else 100)
+	elif losses <= 3 and (top or former or form.tests >= 2) and form.misses < 2:
+		risk = 0
+	elif losses == 2 and form.wins >= 2 and form.misses == 0:
+		risk = 0
+	elif expired and losses >= 3 and form.tests == 0 and form.wins == 0:
+		risk = 100
+	risk = clampi(risk, 0, 100)
+	var draw := posmod(hash([w.seed, f.id, w.week, "revisao UFC"]), 100)
+	return {"exit":draw < risk, "risk":risk}
+
+
 static func _review(w: GameWorld, f: Fighter) -> void:
 	var losses := ufc_losses(f)
 	var expired := int(f.promo.n) <= 0
-	if not expired and losses < CUT_STREAK:
+	if not expired and losses < 2:
 		return
 	var form := _form(w, f, true)
-	var rank := w.rank_of(f)
-	var grace := f.titles_won > 0 or (rank >= 0 and rank <= 10) or int(form.tests) >= 2
-	var threshold := CUT_STREAK + (1 if grace else 0)
-	if not _protected(w, f):
-		if losses >= threshold and (float(form.score) <= -1.15 or (expired and float(form.score) <= -0.95)):
-			release(w, f, "%d derrotas seguidas" % losses)
-			return
-		if expired and not grace and losses >= 2 and float(form.score) <= -1.4:
-			release(w, f, "fim de contrato após %d derrotas" % losses)
-			return
-	if expired:
-		_renewal(w, f)
+	var review := contract_review(w, f, form)
+	if review.exit:
+		var cause := "contrato não renovado" if expired else "dispensa"
+		var detail := "%d derrotas seguidas" % losses
+		if form.misses >= 2:
+			detail = "peso excedido em %d lutas" % int(form.misses)
+		elif losses == 1:
+			detail = "%d derrotas nas últimas %d lutas" % [form.losses, form.wins + form.losses + form.draws]
+		elif form.decisive >= 2:
+			detail = "%d derrotas contundentes" % int(form.decisive)
+		release(w, f, cause + " · " + detail)
+	elif expired:
+		_renewal(w, f, form)

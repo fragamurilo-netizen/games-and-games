@@ -59,6 +59,11 @@ func _ready() -> void:
 	_check(state == w.rng.state,"consultar não sorteia a próxima semana")
 	Promotions.recruit(w,f)
 	UIManager.back()
+	f.promo.n = 1
+	f.history.append({"tier":2,"week":w.week,"res":"V","method":"FIN"})
+	page._filter("renew")
+	await _shot("02-fim-do-contrato",page)
+	_check(page._renewal_note(w, f).contains("1V"),"retrospecto do vínculo")
 	page._section("moves")
 	_check(page.hits.size() == 1 and page.hits[0].id == f.id,"primeira entrada")
 	var pool := Promotions.prospects(w)
