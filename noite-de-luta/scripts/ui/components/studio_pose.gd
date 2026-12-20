@@ -274,6 +274,10 @@ func _draw() -> void:
 	if pose == FACE and not _values.drawn:
 		# A mesma proporção de crânio e busto da foto quadrada da ficha.
 		frame = Vector2.ONE * head / Studio.FRAMING.x
+	if pose == FACE:
+		# Em janelas largas o tronco deve alcançar as duas bordas.
+		# A abertura lateral não muda a escala da cabeça.
+		frame.x = maxf(frame.x, frame.y * size.aspect())
 	if pose != FACE:
 		var torso := float(_values.build.z) * (502.0 if pose == BELT else 609.0)
 		frame = Vector2(700.0, crown + torso)
