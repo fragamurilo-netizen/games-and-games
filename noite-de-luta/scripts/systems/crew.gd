@@ -161,7 +161,7 @@ static func week(w: GameWorld) -> void:
 	if not pair.is_empty() and t.climate < 48.0 and Decisions.find(w, "crew", -1).is_empty() and _roll(w, "briga") < 0.12:
 		_ask_conflict(w, t, pair)
 	# Rival querendo levar um técnico bom.
-	if w.week % 4 == 2 and Decisions.find(w, "crew", -1).is_empty():
+	if w.role != "atleta" and w.week % 4 == 2 and Decisions.find(w, "crew", -1).is_empty():
 		for s: Dictionary in t.staff:
 			var q := float(s.get("quality", 0.0))
 			if q >= 60.0 and String(s["role"]) != "assistente" and _roll(w, "proposta:%d" % int(s["id"])) < 0.035 + (q - 60.0) * 0.001:

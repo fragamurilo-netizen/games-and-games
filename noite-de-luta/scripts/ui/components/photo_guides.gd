@@ -52,6 +52,8 @@ func magnify(mag: float) -> void:
 
 
 func _pairs() -> int:
+	if study.profile:
+		return Study.Profile.LABELS.size()
 	return Study.BODY.size() if study.body else Study.HEAD.size()
 
 
@@ -146,7 +148,7 @@ func _draw() -> void:
 	# pupilas ou dos ombros, sem reamostrar nem modificar a imagem.
 	var axis := study.axis()
 	var down := Vector2(-axis.y, axis.x)
-	var pivot := origin + study._mid(0 if study.body else 3) * factor
+	var pivot := origin + study._mid(0 if study.body or study.profile else 3) * factor
 	var span := factor * study._length(0) * 0.61
 	var trace := Color("#83E5D6", 0.67)
 	draw_dashed_line(pivot - axis * span, pivot + axis * span, trace, 1.25, 5)

@@ -22,6 +22,8 @@ static func ensure_events(w: GameWorld) -> void:
 		Rival.make_event(w, wk)
 		_continental(w, wk)
 		for i in 3:
+			if i == 2 and RealWorld.is_real(w) and _tour(w, wk):
+				continue
 			_regional(w, wk, i == 0)
 		# As ligas rivais (Leagues): a Zenith a cada quatro semanas e a temporada da VFL.
 		Leagues.calendar(w, wk)
@@ -91,7 +93,7 @@ static func _new_event(w: GameWorld, wk: int, tier: int, name: String, city: Str
 	e.id = w.new_id()
 	e.week = wk
 	e.tier = tier
-	e.name = name
+	e.name = MirrorBrands.mask(name) if MirrorWorld.is_mirror(w) else name
 	e.city = city
 	e.nation = nation
 	e.slots = slots
@@ -220,6 +222,50 @@ static func _continental(w: GameWorld, wk: int) -> void:
 	_new_event(w, wk, 1, "%s %d" % [name, n], city, nat, int(cd.get("card", 8)))
 
 
+## Uma das três datas visita as casas que a distribuição por país quase
+## nunca sorteava. As grandes praças ganham datas extras. As outras duas
+## seguem a população e a cidade do empresário.
+static func _tour(w: GameWorld, wk: int) -> bool:
+	var stops: Array = []
+	var promos: Dictionary = DataDB.mma().get("national_promos", {})
+	for nat: String in promos:
+		if nat.begins_with("_"):
+			continue
+		for row: Array in promos[nat]:
+			var name := MirrorBrands.real_name(String(row[0])) if MirrorWorld.is_mirror(w) else String(row[0])
+			var e := RealOrgs.of_name(name)
+			if e.is_empty() or e.get("historica", false) or not e.has("numero"):
+				continue
+			stops.append([name, nat, row[1], int(e.numero)])
+	if stops.is_empty():
+		return false
+	var index := posmod(wk - floori((wk + 1) / 3.0) + w.seed, stops.size())
+	var slot: Array = stops[index]
+	if wk % 3 == 1:
+		var featured := ["KSW", "Oktagon MMA", "ACA", "RIZIN"]
+		var wanted: String = featured[posmod(floori(wk / 3.0), featured.size())]
+		for stop: Array in stops:
+			if stop[0] == wanted:
+				slot = stop
+				break
+	for offset in stops.size():
+		var name := String(slot[0])
+		var duplicate := false
+		for ev: FightEvent in events_in_week(w, wk):
+			if Promotions._series(ev) == (MirrorBrands.name_of(name) if MirrorWorld.is_mirror(w) else name):
+				duplicate = true
+				break
+		if not duplicate:
+			var venue := RealOrgs.pick_city(name, hash([w.seed, wk, name]))
+			var city := String(venue[0] if not venue.is_empty() else slot[2])
+			var nation := String(venue[1] if not venue.is_empty() else slot[1])
+			var num := _next_num(w, name, int(slot[3]) - 1)
+			_new_event(w, wk, 0, "%s %d" % [name, num], city, nation, 8 if name in ["KSW", "Oktagon MMA", "ACA", "RIZIN"] else 6)
+			return true
+		slot = stops[(index + offset + 1) % stops.size()]
+	return false
+
+
 ## Três noites regionais por semana. Uma delas, metade das vezes, é no país da academia do
 ## jogador: o regional é onde o amador da casa estreia.
 static func _regional(w: GameWorld, wk: int, local: bool = false) -> void:
@@ -232,6 +278,11 @@ static func _regional(w: GameWorld, wk: int, local: bool = false) -> void:
 	# Os países grandes do MMA têm as promoções deles, numeradas há anos e quase sempre na sede
 	# (sorteio próprio: o sorteio do mundo anda igual).
 	var promos: Array = (DataDB.mma().get("national_promos", {}) as Dictionary).get(nat, [])
+	if RealWorld.is_real(w) and not promos.is_empty():
+		var used := {}
+		for ev: FightEvent in events_in_week(w, wk):
+			used[Promotions._series(ev)] = true
+		promos = promos.filter(func(row: Array) -> bool: return not used.has(row[0]))
 	if not promos.is_empty():
 		var r := RandomNumberGenerator.new()
 		r.seed = hash([w.seed, wk, nat, city, "promo"])
@@ -239,7 +290,10 @@ static func _regional(w: GameWorld, wk: int, local: bool = false) -> void:
 		if r.randf() < 0.65:
 			city = String(pr[1])
 		var pkey := String(pr[0])
-		var pn := _next_num(w, pkey, int(pr[3]) + int(floor(float(wk) * 0.25)) - 1)
+		var start := int(pr[3]) + int(floor(float(wk) * 0.25))
+		if RealWorld.is_real(w) and RealOrgs.number_of(pkey) > 0:
+			start = RealOrgs.number_of(pkey)
+		var pn := _next_num(w, pkey, start - 1)
 		_new_event(w, wk, 0, "%s %d" % [pkey, pn], city, nat, 6)
 		return
 	var pats: Array = DataDB.mma()["regional_patterns"]

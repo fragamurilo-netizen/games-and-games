@@ -16,7 +16,7 @@ static var revision := 0
 
 
 static func ready() -> bool:
-	return _w != null
+	return _w != null and MirrorWorld.is_mirror(_w) != AppSettings.world_real
 
 
 static func building() -> bool:
@@ -24,7 +24,7 @@ static func building() -> bool:
 
 
 static func world() -> GameWorld:
-	return _w
+	return _w if ready() else null
 
 
 ## Solta o mundo do editor (memória): ao começar ou abrir uma carreira.
@@ -33,17 +33,20 @@ static func release() -> void:
 		_w = null
 
 
-static func _make() -> GameWorld:
+static func _make(real: bool) -> GameWorld:
 	var keep := RealWorld.pending
+	var mirror := MirrorWorld.pending
+	MirrorWorld.pending = not real
 	RealWorld.pending = true
-	var w := WorldGenerator.generate(SEED, true)
+	var w := WorldGenerator.generate(SEED, true, true)
 	RealWorld.pending = keep
+	MirrorWorld.pending = mirror
 	return w
 
 
 ## Monta já, na thread que chamou (testes e ferramentas).
 static func build_now() -> GameWorld:
-	_w = _make()
+	_w = _make(AppSettings.world_real)
 	revision += 1
 	_restore_flags()
 	return _w
@@ -52,7 +55,7 @@ static func build_now() -> GameWorld:
 ## Monta numa thread e espera sem travar a tela. Devolve o mundo (ou null se outro pedido já
 ## estava montando e terminou sem mundo).
 static func build(tree: SceneTree) -> GameWorld:
-	if _w != null:
+	if ready():
 		return _w
 	if DisplayServer.get_name() == "headless":
 		return build_now()
@@ -64,8 +67,9 @@ static func build(tree: SceneTree) -> GameWorld:
 	var ui := tree.root.get_node_or_null(^"/root/UIManager")
 	if ui != null:
 		ui.call(&"hold_screens", true)
+	var real := AppSettings.world_real
 	var out := [null]
-	var id := WorkerThreadPool.add_task(func() -> void: out[0] = _make(), true, "montar o Mundo real do editor")
+	var id := WorkerThreadPool.add_task(func() -> void: out[0] = _make(real), true, "montar elencos")
 	while not WorkerThreadPool.is_task_completed(id):
 		await tree.process_frame
 	WorkerThreadPool.wait_for_task_completion(id)
@@ -90,3 +94,4 @@ static func _restore_flags() -> void:
 static func invalidate() -> void:
 	if not _building:
 		_w = null
+		revision += 1

@@ -39,6 +39,11 @@ static func palette(ident: Dictionary) -> Dictionary:
 		"one":
 			accent = Color("#76551B") if UIColors.light else Color("#E4C485")
 			stage = Color("#141311")
+	if ident.get("mirror", false):
+		stage = ident.c2
+		accent = ident.c1
+		if UIColors.light and accent.get_luminance() > 0.17:
+			accent = accent.darkened(0.45)
 	return {"paper": Color.WHITE if UIColors.light else UIColors.SURFACE,
 		"ink": UIColors.TEXT, "muted": UIColors.MUTED, "line": UIColors.LINE,
 		"accent": accent, "stage": stage}
@@ -130,8 +135,6 @@ static func details(w: GameWorld, ev: FightEvent, ident: Dictionary) -> Control:
 	panel.name = "EventEditorialPaper"
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = pal.paper
-	sb.border_color = pal.accent
-	sb.border_width_top = 3
 	sb.content_margin_left = UITokens.S3
 	sb.content_margin_right = UITokens.S3
 	sb.content_margin_top = UITokens.S3

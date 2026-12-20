@@ -60,8 +60,8 @@ func _verify(rows: Dictionary) -> void:
 			for values: Array in [b.alvo, b.posicao]:
 				_check(values.reduce(func(a, n): return a + n, 0) == b.golpes[0], key + " acertos")
 			_check(b.quedas[0] <= b.quedas[1] and b.golpes[0] <= b.golpes[1], key + " tentativas")
-	_check(counts == {"UFC":683, "PFL":74, "ONE":60}, str(counts))
-	_check(bouts == 5692, str(bouts) + " participações")
+	_check(counts == {"UFC":687, "PFL":76, "ONE":60}, str(counts))
+	_check(bouts == 5672, str(bouts) + " participações")
 	print(counts, " · ", bouts, " participações")
 
 

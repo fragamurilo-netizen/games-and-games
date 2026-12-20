@@ -18,6 +18,8 @@ extends RefCounted
 ## Nada aqui gasta `w.rng`: cada lenda sorteia com a própria semente e o resto com uma do mundo.
 
 const V := 1
+const Evidence := preload("res://scripts/generation/mma_evidence.gd")
+const Mirror := preload("res://scripts/systems/history_mirror.gd")
 ## Semana a partir da qual a numeração das noites é a do Calendar (fim de 2023).
 const NUM_W0 := -157
 ## A numeração das noites numeradas da organização de topo antes disso: [ano, mês, número].
@@ -72,12 +74,32 @@ static func fights() -> Array:
 	return doc().get("lutas", [])
 
 
-static func eras() -> Array:
-	return doc().get("eras", [])
+static func _mirror(w: GameWorld) -> bool:
+	return MirrorWorld.ready() and MirrorWorld.is_mirror(w)
 
 
-static func org() -> Dictionary:
-	return doc().get("org", {})
+static func eras(w: GameWorld = null) -> Array:
+	var source: Array = doc().get("eras", [])
+	return Mirror.periods(source) if _mirror(w) else source
+
+
+static func org(w: GameWorld = null) -> Dictionary:
+	var source: Dictionary = doc().get("org", {})
+	return Mirror.organization(source) if _mirror(w) else source
+
+
+static func organizations(w: GameWorld) -> Array:
+	var source: Array = doc().get("outras", [])
+	if not _mirror(w):
+		return source
+	var out := []
+	for info: Dictionary in source:
+		var row := {"de":info.de, "ate":info.get("ate"), "pais":info.pais, "nome":MirrorBrands.name_of(info.nome),
+			"texto":Mirror.text(info.texto), "titulares":[]}
+		for hero: Array in info.get("titulares", []):
+			row.titulares.append([MirrorWorld.athlete(hero[0]), hero[1]])
+		out.append(row)
+	return out
 
 
 static func _raw_week(y: int, m: int, d: int = 12) -> int:
@@ -184,6 +206,16 @@ static func bio(w: GameWorld, f: Fighter) -> Array:
 	var k := key_of(w, f)
 	if k == "":
 		return []
+	if _mirror(w):
+		# O personagem mantém o percurso esportivo, sem a vida pessoal da
+		# pessoa, os sobrenomes de terceiros ou os nomes de equipes externas.
+		var d := legend(k)
+		var lines := [I18n.t("Estreou em %d com base em %s.") % [d.estreia, Styles.name(f.base)]]
+		if f.title_defenses > 0:
+			lines.append(Fmt.plural(f.title_defenses, "defesa de cinturão", "defesas de cinturão") + " · " + w.league_short())
+		if int(f.record.w) > 0:
+			lines.append(I18n.t("Soma %d vitórias por nocaute e %d por finalização.") % [f.record.ko_w, f.record.sub_w])
+		return lines
 	return legend(k).get("bio", [])
 
 
@@ -251,6 +283,8 @@ static func _make(w: GameWorld, key: String, d: Dictionary, active: bool) -> Fig
 		f.traits = [String(tr[0]), String(tr[1])]
 	var ex: Array = (Persona.TRAITS.get(String(f.traits[0]), {"ex": [0, 0]}) as Dictionary)["ex"]
 	f.look["ex"] = int(ex[0])
+	if RealWorld.is_real(w) and w.week == 0 and not amateur:
+		Evidence.historic(f, key)
 	f.popularity = clampf(float(d.get("pop", 50)), 1.0, 100.0)
 	f.rating = 1000.0 + (float(f.level()) - 44.0) * 17.0 + (int(f.record["w"]) - int(f.record["l"])) * 2.0
 	return f
@@ -675,6 +709,10 @@ static func _settle(w: GameWorld, rows: Array, dyn_end: Dictionary, actives: Dic
 					break
 				run += 1
 			f.streak = run if first == "V" else (-run if first == "D" else 0)
+		if real and d.has("ultima_mma"):
+			var date: Array = d.ultima_mma
+			f.last_fight_week = _raw_week(int(date[0]), int(date[1]), int(date[2]))
+			f.streak = int(d.sequencia_mma)
 		f.retired_week = mini(-2, maxi(ret, f.last_fight_week + 2))
 		f.wear = maxf(f.wear, f.fights() * 0.05)
 		if real:
@@ -856,6 +894,12 @@ static func reigns(w: GameWorld, div: String) -> Array:
 		var r := {"n": 0 if interim else n, "id": id, "name": String(h.get("name", "")), "start": start, "end": end, "how": how,
 			"event": String(h.get("event", "")), "fim": String(h.get("fim", "")), "interim": interim, "hist": bool(h.get("hist", false))}
 		r["def"] = int(h["def"]) if h.has("def") else (0 if interim else _defenses(w, id, start, end))
+		if _mirror(w):
+			var owner := w.fighter(id)
+			r.name = owner.display_name() if owner != null else MirrorWorld.athlete(r.name)
+			r.how = Mirror.text(r.how)
+			r.fim = Mirror.text(r.fim)
+			r.event = MirrorWorld.mask(r.event)
 		out.append(r)
 	return out
 
@@ -890,7 +934,7 @@ static func era_champions(w: GameWorld, y0: int, y1: int) -> Array:
 
 ## A linha da luta da história para `LeaguePast.entry` (round, tempo e golpe da ficha, e o país de
 ## quem só tem nome).
-static func entry_extra(e: Array, h: Dictionary, me_a: bool) -> void:
+static func entry_extra(e: Array, h: Dictionary, me_a: bool, w: GameWorld = null) -> void:
 	if e.size() < 8:
 		return
 	var ref := String(e[7])
@@ -908,19 +952,20 @@ static func entry_extra(e: Array, h: Dictionary, me_a: bool) -> void:
 		if int(it.get("tor", -1)) >= 0:
 			h["note"] = "Torneio de uma noite"
 		if String(it.get("nota", "")) != "":
-			h["note"] = String(it["nota"])
+			h["note"] = note_of(e, w)
 	elif ref.begins_with("n:"):
 		h["opp_nation"] = ref.substr(2)
 
 
 ## A nota de uma luta da história (frase da tela de história), se houver.
-static func note_of(e: Array) -> String:
+static func note_of(e: Array, w: GameWorld = null) -> String:
 	if e.size() < 8 or not String(e[7]).begins_with("h:"):
 		return ""
 	var idx := int(String(e[7]).substr(2))
 	if idx < 0 or idx >= fights().size():
 		return ""
-	return String((fights()[idx] as Dictionary).get("nota", ""))
+	var note := String((fights()[idx] as Dictionary).get("nota", ""))
+	return Mirror.text(note) if _mirror(w) else note
 
 
 ## As lutas marcantes (com nota), da mais antiga para a mais nova, como estão na liga do save.
@@ -940,8 +985,15 @@ static func tournaments(w: GameWorld) -> Array:
 	for t: Dictionary in doc().get("torneios", []):
 		var it: Dictionary = fights()[int(t["luta"])]
 		var wk := week_of(t["d"])
-		out.append({"week": wk, "id": id_of(w, String(t["a"])), "name": ref_name(String(t["a"])),
-			"text": "%s na final: %s" % [ref_name(String(t["b"])), fight_how(it)], "note": String(it.get("nota", "")), "event": event_name(w, wk)})
+		var winner := ref_name(String(t.a))
+		var runner_up := ref_name(String(t.b))
+		var note := String(it.get("nota", ""))
+		if _mirror(w):
+			winner = MirrorWorld.athlete(winner)
+			runner_up = MirrorWorld.athlete(runner_up)
+			note = Mirror.text(note)
+		out.append({"week":wk, "id":id_of(w, String(t.a)), "name":winner, "finalist":runner_up,
+			"finalist_id":id_of(w, String(t.b)), "text":fight_how(it), "note":note, "event":event_name(w, wk)})
 	return out
 
 

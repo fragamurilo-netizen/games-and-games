@@ -2,6 +2,7 @@
 """Gate offline da coorte: apenas completar lacunas factuais, sem refazer roster ou IDs."""
 import hashlib
 import json
+from catalogo_coortes import check_cohort, historical_bytes
 from pathlib import Path
 import unicodedata
 ROOT = Path(__file__).resolve().parents[1]
@@ -11,7 +12,7 @@ def digest(value):
     return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 def fold(s):
     return ' '.join(''.join(c if c.isalnum() else ' ' for c in unicodedata.normalize('NFKD', s.lower()) if not unicodedata.combining(c)).split())
-src = read('tools/catalogo_real/revisados.json')
+src = check_cohort("noite")
 manifest = read('tools/catalogo_real/coorte_20261219_noite.json')
 for kind, snapshot in manifest['preserved'].items():
     assert all(k in src[kind] for k in snapshot['keys']), 'Registro anterior removido: ' + kind
@@ -20,7 +21,7 @@ for kind, snapshot in manifest['preserved'].items():
     additions = set(src[kind]) - set(snapshot['keys'])
     assert additions == set(manifest['added'][kind]), 'Adição fora do escopo: ' + kind
 for path, expected in manifest['unchanged_files_sha256'].items():
-    assert hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == expected, 'Roster/história reescrito: ' + path
+    assert hashlib.sha256(historical_bytes(path)).hexdigest() == expected, 'Roster/história reescrito: ' + path
 hist = read('data/world/historia_real.json')['lendas']
 for key in manifest['added_athletes']:
     person = src['athletes'][key]

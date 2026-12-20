@@ -213,6 +213,12 @@ func search(source: String, first: String, last: String, hint := "") -> Array:
 	var key := RealPhotos.slug(first, last)
 	if key == "" or (source != "ufc" and RealPhotos.HOMONYMS.has(key)):
 		return []
+	if Catalog.SPORT_PAGES.has(source):
+		var profile := Catalog.page(source,key)
+		if profile == "" or stopped:
+			return []
+		var content := await _bytes(profile,false)
+		return [] if stopped else Catalog.sports(source,content.get_string_from_utf8(),key,profile)
 	if source == "wiki":
 		var js := await _bytes(Catalog.wiki_url(first, last), false)
 		var files := Catalog.wiki_files(js.get_string_from_utf8(), key)
@@ -285,3 +291,33 @@ func search(source: String, first: String, last: String, hint := "") -> Array:
 		if not page.is_empty():
 			return Catalog.ufc(page.get_string_from_utf8(), key, en)
 	return rows
+
+
+## A galeria consulta um grupo apenas depois do toque do jogador.
+## Miniaturas só são baixadas na seleção e ficam em memória.
+func browse(group: String, first: String, last: String, hint := "") -> Array:
+	if group == "web":
+		return await search(group,first,last,hint)
+	var key := RealPhotos.slug(first,last)
+	if key.is_empty() or stopped:
+		return []
+	var combined := []
+	var sources := Catalog.selections(group,key)
+	for source: String in sources:
+		for item: Dictionary in Catalog.official(key,source,key):
+			Catalog._add(combined,item.url,source,item.kind,item.page,item.credit)
+	for source: String in sources:
+		if stopped or combined.size() >= Catalog.LIMIT:
+			break
+		offline = false
+		var rows := await search(source,first,last,hint)
+		for item: Dictionary in rows:
+			Catalog._add(combined,item.url,source,item.kind,item.page,item.credit,item.caption)
+		if offline and last_code == 0:
+			break
+		if combined.size() >= 3 and group == "portrait":
+			break
+	combined.sort_custom(func(a: Dictionary,b: Dictionary) -> bool:
+		var order := {"portrait":0,"body":1,"archive":2,"event":3}
+		return int(order.get(a.kind,4)) < int(order.get(b.kind,4)))
+	return combined

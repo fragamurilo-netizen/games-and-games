@@ -119,6 +119,16 @@ static func method_text(detail: String, method: String) -> String:
 ## A mesma luta numa linha só, para listas longas: "R2  ·  2:00  ·  Finalização (triângulo)".
 static func rtm_line(hst: Dictionary, rounds_default: int = 3) -> String:
 	var m := String(hst.get("method", ""))
+	if hst.has("event_clock"):
+		# As primeiras edições tinham rounds longos e algumas súmulas não
+		# registram o tempo. Nesses casos 5:00 seria um valor inventado.
+		var parts := PackedStringArray()
+		if int(hst.get("round", 0)) > 0:
+			parts.append("R%d" % hst.round)
+		if String(hst.event_clock).contains(":"):
+			parts.append(hst.event_clock)
+		parts.append(method_text(String(hst.get("detail", "")), m))
+		return "  ·  ".join(parts)
 	var t := float(hst.get("time", 300.0))
 	if m in ["DEC", "EMP"]:
 		t = 300.0

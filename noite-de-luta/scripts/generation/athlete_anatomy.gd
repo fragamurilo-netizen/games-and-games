@@ -102,6 +102,14 @@ static func perfusion(c: Color, level: float) -> Color:
 	return Color(c.r * (1.0 + 0.068 * level), c.g * (1.0 - 0.091 * level), c.b * (1.0 - 0.084 * level), c.a)
 
 
+## A escala do rosto em relação à altura é constante entre as duas
+## vistas. Preservar o porte sorteado em FaceGen mesmo ao converter a
+## cabeça do retrato para as medidas do corpo. A colisão usa o esqueleto.
+static func cranial_scale(face: Dictionary) -> float:
+	var size := float(face.get("head_k", 1.0))
+	return clampf(1.049 + 0.74 * (size - 1.0), 1.02, 1.07)
+
+
 ## A definição é visual. O controle não altera o peso nem a preparação física.
 static func definition(face: Dictionary) -> float:
 	var muscle := float(face.get("muscle", 0.5))

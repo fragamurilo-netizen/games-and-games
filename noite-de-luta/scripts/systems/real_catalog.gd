@@ -88,7 +88,7 @@ static func UFCFold(text: String) -> String:
 ## Somente geração de carreira oficial nova, após montar a história e antes de marcar lutas.
 ## Não é migração: abrir/consultar um save antigo nunca troca equipe, cartel ou aposentadoria.
 static func opening(w: GameWorld) -> void:
-	if not RealWorld.is_real(w) or RealWorld.has_user_file():
+	if not RealWorld.is_real(w) or RealWorld.uses_import():
 		return
 	var date := GameWorld.date_of(w.week)
 	var day := "%04d-%02d-%02d" % [date.year, date.month, date.day]

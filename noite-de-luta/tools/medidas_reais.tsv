@@ -508,7 +508,7 @@ Rob Font	M61	UFC	68 in	UFC	71.5 in	UFC	135 lb	UFCStats	05339613bf8e9808		rob-fon
 Kyler Phillips	M61	UFC	68 in	UFC	72 in	UFC	135 lb	UFCStats	60425d07ef4b91a7		kyler-phillips
 Montel Jackson	M61	UFC	70 in	UFC	75.5 in	UFC	135 lb	UFCStats	cc1a8b4b38b92c6d		montel-jackson
 Vinicius Oliveira	M61	UFC	69 in	UFC	70.5 in	UFC	135 lb	UFCStats	18d01f7f8338ae72		vinicius-oliveira
-Daniel Marcos	M61	UFC	67 in	UFC	69 in	UFC	135 lb	UFCStats	850266b3dc4e506e		daniel-marcos
+Daniel Marcos	M61	PFL	67 in	UFCStats	69 in	UFCStats	135 lb	UFCStats	850266b3dc4e506e		daniel-marcos
 Chris Gutiérrez	M61	UFC	69 in	UFC	67 in	UFC	135 lb	UFCStats	45f0cc9d18f35137		chris-gutierrez
 Elijah Smith	M61	UFC	69 in	UFC	71 in	UFC	135 lb	UFCStats	7478b7f959ba61f5		elijah-smith
 Adrian Yañez	M61	UFC	67 in	UFC	70 in	UFC	135 lb	UFCStats	0232cabbc30a2372		adrian-yanez
@@ -683,7 +683,7 @@ Casey O'Neill	F57	UFC	66 in	UFC	69 in	UFC	125 lb	UFCStats	04835018f90b118c		case
 Eduarda Moura	F57	UFC	66 in	UFC	67 in	UFC	125 lb	UFCStats	de594b35c45c2e9a		eduarda-moura
 Gabriella Fernandes	F57	UFC	66 in	UFC	66 in	UFC	125 lb	UFCStats	a6eb54ae17a551be		gabriella-fernandes
 Regina Tarin	F57	UFC	67 in	UFC	66 in	UFC	57 kg	UFC			regina-malpica-rivera
-Viviane Araújo	F57	UFC	64 in	UFC	68 in	UFC	125 lb	UFCStats	36541f1e6c5d4955		viviane-araujo
+Viviane Araújo	F57	PFL	64 in	UFCStats	68 in	UFCStats	125 lb	UFCStats	36541f1e6c5d4955		viviane-araujo
 Ariane da Silva	F57	UFC	66 in	UFC	67 in	UFC	125 lb	UFCStats	6551c64fbcd1a467		ariane-da-silva
 Jennifer Maia	F57	UFC	64 in	UFC	64 in	UFC	125 lb	UFCStats	8e1f36476ef02a6a		jennifer-maia
 Katlyn Cerminara	F57	UFC	69 in	UFC	68 in	UFC	125 lb	UFCStats	e872e9a9a902c045		katlyn-cerminara
@@ -758,3 +758,24 @@ Mateus Soares	M61	UFC	65 in	UFC	66.5 in	UFC					mateus-soares
 Christian Natividad	M57	UFC									christian-natividad
 Aieza Bertolso	F52	UFC									aieza-bertolso
 Alex Apodaca	F61	UFC									alex-apodaca
+Trent Miller	M84	UFC	70.5 in	UFC	72 in	UFC			2b6a37a97541a4fd		trent-miller
+Christopher Alvidrez	M77	UFC	72 in	UFC	74.5 in	UFC			f4abf9aeda861283		christopher-alvidrez
+Jorge Masvidal	M77	UFC	71 in	UFC	74 in	UFC			47b9e0e7703a4868		jorge-masvidal
+Mike Perry	M77	UFC	70 in	UFC	71 in	UFC			f2b6fdb20675b11c		mike-perry
+Sean Clancy Jr.	M77	UFC	73 in	UFC	72 in	UFC			c02862a5f6d3fbd0		sean-clancy-jr
+Conor McGregor	M77	UFC	69 in	UFC	74 in	UFC			f4c49976c75c5ab2		conor-mcgregor
+Victor Valenzuela	M77	UFC	69 in	UFC	71.5 in	UFC			078695e385ec2f57		victor-valenzuela-0
+Cristian Perez	M70	UFC	69 in	UFC	72 in	UFC			d84033157714ee94		cristian-perez-gonzalez
+Piero Guaylupo	M70	UFC	68 in	UFC	68.5 in	UFC			b4e8867d60ef0e69		piero-guaylupo
+Rafael dos Anjos	M70	UFC	68 in	UFC	70 in	UFC			6a2f7c151031653d		rafael-dos-anjos
+Ezra Elliot	M66	UFC	69 in	UFC	72 in	UFC			b852ad2b35354fcb		ezra-elliot
+JeongYeong Lee	M66	UFC	70 in	UFC	73.5 in	UFC			d008d785f6347dc2		jeongyeong-lee
+Ramiro Jimenez	M66	UFC	69.5 in	UFC	73 in	UFC			1c02b964466c10e4		ramiro-jimenez
+Roman Puga	M66	UFC	67.5 in	UFC	71.5 in	UFC			44f95ae20a6238e5		roman-puga
+Taner Trembley	M66	UFC	69 in	UFC	69.5 in	UFC			00b8dd0fbe2fbfd9		taner-trembley
+Cody Garbrandt	M61	UFC	68 in	UFC	65.5 in	UFC			d8c7c61b176e3994		cody-garbrandt
+Louis Lee Scott	M61	UFC	68 in	UFC	70 in	UFC			4327506eb9ee342f		louis-lee-scott
+Adrián Luna Martinetti	M61	UFC	68 in	UFC	71 in	UFC			e3b30b573e7f0d19		juan-martinetti
+Ronaldo Rodriguez	M57	UFC	66 in	UFC	65.5 in	UFC			f2900678e98f6d6a		luis-rodriguez
+Stephanie Luciano	F52	UFC	66 in	UFC	65.5 in	UFC			1b35af4d1529adf6		stephanie-bruna-luciano
+Smilla Sundell	F61	UFC							b6a871a01c66438a		smilla-sundell

@@ -1,4 +1,5 @@
 extends BaseScreen
+const ArchiveRoutes := preload("res://scripts/ui/components/archive_routes.gd")
 ## Legado da liga: os prêmios de cada ano, o Hall da Fama e os recordes. É a memória do mundo:
 ## quem marcou época continua aqui depois de aposentado.
 
@@ -76,16 +77,19 @@ static func award_card(w: GameWorld, it: Dictionary, year: int) -> Control:
 	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	head.add_child(t)
 	card.add_child(head)
-	if it.has("a"):
-		var fa := w.fighter(int(it["a"]))
-		var fb := w.fighter(int(it["b"]))
-		if fa != null and fb != null:
-			card.add_child(FightKit.faceoff(w, fa, fb, 96, false))
+	var fa := w.fighter(int(it.get("a", -1)))
+	var fb := w.fighter(int(it.get("b", -1)))
+	var f := w.fighter(int(it.get("id", -1)))
+	if fa != null and fb != null:
+		card.add_child(FightKit.faceoff(w, fa, fb, 96, false, true))
+	elif f != null:
+		var fid := f.id
+		card.add_child(FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": fid}), "%s · %s" % [Matchmaker.division_short(f.division), f.record_text()]))
 	else:
-		var f := w.fighter(int(it.get("id", -1)))
-		if f != null:
-			var fid := f.id
-			card.add_child(FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": fid}), "%s · %s" % [Matchmaker.division_short(f.division), f.record_text()]))
+		# Algumas lutas do ano anteriores ao save só têm os dois nomes.
+		for nm: String in String(it.get("name", "")).split(" vs ", false):
+			var context := "%s · %d" % [it.title, year]
+			card.add_child(UIKit.menu_row("user", nm, "", ArchiveRoutes.named.bind(nm, context)))
 	var txt := String(it.get("text", ""))
 	if it.has("event") and String(it["event"]) != "":
 		txt += " · " + String(it["event"])
@@ -147,11 +151,12 @@ func _hall(w: GameWorld, c: VBoxContainer) -> void:
 		c.add_child(UIKit.section_header("Turma de %d" % y))
 		for h: Dictionary in by_year[y]:
 			var f := w.fighter(int(h["id"]))
+			var caption := History.Mirror.text(h.text) if MirrorWorld.is_mirror(w) else String(h.text)
 			if f == null:
-				c.add_child(UIKit.label("%s · %s" % [String(h["name"]), String(h["text"])], "Small", true))
+				c.add_child(UIKit.menu_row("user", h.name, caption, ArchiveRoutes.named.bind(h.name, caption)))
 				continue
 			var fid := f.id
-			c.add_child(FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": fid}), String(h["text"]), UIColors.GOLD, Matchmaker.division_short(String(h["div"]))))
+			c.add_child(FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": fid}), caption, UIColors.GOLD, Matchmaker.division_short(String(h["div"]))))
 	_hall_watch(w, c)
 
 

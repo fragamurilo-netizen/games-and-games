@@ -33,16 +33,21 @@ static var _index: Dictionary = {}
 
 static func _doc() -> Dictionary:
 	if _data.is_empty():
-		var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH)) if FileAccess.file_exists(PATH) else null
+		var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(DataDB.WorldMod.path_for(PATH))) if FileAccess.file_exists(DataDB.WorldMod.path_for(PATH)) else null
 		_data = raw if raw is Dictionary else {"_": []}
 	return _data
 
 
 static func _ligas() -> Dictionary:
 	if _leagues.is_empty():
-		var raw_doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(LEAGUES_PATH)) if FileAccess.file_exists(LEAGUES_PATH) else null
+		var raw_doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(DataDB.WorldMod.path_for(LEAGUES_PATH))) if FileAccess.file_exists(DataDB.WorldMod.path_for(LEAGUES_PATH)) else null
 		_leagues = raw_doc if raw_doc is Dictionary else {"_": {}}
 	return _leagues
+
+
+## Índice offline. Fichas baixadas depois continuam acessíveis pelo atleta.
+static func league_keys() -> Array:
+	return _ligas().keys()
 
 
 ## A ficha da ESPN de quem é das outras ligas, pela chave "Nome|Sobrenome" do elenco ({} se não houver).
@@ -50,6 +55,8 @@ static func _ligas() -> Dictionary:
 ## quando o arquivo do jogo não tem a pessoa ou tem menos lutas dela.
 static func league_item(key: String) -> Dictionary:
 	var v: Variant = _ligas().get(key, {})
+	if MirrorWorld.active():
+		return v if v is Dictionary else {}
 	var web := FightHistoryWeb.item(key)
 	if not web.is_empty() and (not v is Dictionary or (web.get("lutas", []) as Array).size() > ((v as Dictionary).get("lutas", []) as Array).size()):
 		return web
@@ -160,6 +167,37 @@ static func opponent(w: GameWorld, uid: String) -> Fighter:
 	return w.fighter(int(_index.get(uid, -1))) if _index.has(uid) else null
 
 
+## Os IDs, as chaves de ligas e o número de cada edição continuam ligados
+## à mesma súmula. Só o que sai para a ficha usa nomes da carreira espelhada.
+static func shown_event(event: String) -> String:
+	if event == "":
+		return ""
+	# Os subtítulos dos eventos normalmente são sobrenomes isolados.
+	# Preservar o nome da série e a edição sem expor esse texto livre.
+	var head := event.get_slice(" - ", 0).get_slice(": ", 0).strip_edges()
+	if head.contains(" vs") or head.contains(" x "):
+		head = head.get_slice(" ", 0)
+	var title := MirrorWorld.mask(head)
+	if title == head:
+		return I18n.t("Circuito internacional") if tier_of(event) > 0 else I18n.t("Circuito regional")
+	return title
+
+
+## Algumas fichas das ligas registram o evento sem identificar o rival.
+## A linha precisa de um nome de apresentação, sem atribuir um ID fictício.
+static func opponent_name(name: String) -> String:
+	if name.strip_edges() == "" or name == "Adversário não identificado":
+		return I18n.t("Adversário não identificado")
+	return name
+
+
+static func shown_bout(b: Array) -> Array:
+	var view := b.duplicate()
+	view[2] = opponent_name(MirrorWorld.athlete(String(b[2])))
+	view[7] = shown_event(String(b[7]))
+	return view
+
+
 ## Uma luta do arquivo no formato de `Fighter.history` (como em `PastFights`).
 static func entry(w: GameWorld, f: Fighter, b: Array) -> Dictionary:
 	var wk := week_of(String(b[0]))
@@ -169,13 +207,18 @@ static func entry(w: GameWorld, f: Fighter, b: Array) -> Dictionary:
 	if t.size() == 2 and t[0].is_valid_int() and t[1].is_valid_int():
 		secs = float(int(t[0]) * 60 + int(t[1]))
 	var method := String(b[3])
-	if not method in ["KO", "TKO", "FIN", "DEC", "EMP", "SR"]:
+	if not method in ["KO", "TKO", "FIN", "DEC", "EMP", "SR", "DQ"]:
 		method = "DEC"
 	var kind := int(b[8]) if b.size() > 8 else 0
 	var out := {"method": method, "detail": String(b[4]), "round": int(b[5]), "time": secs, "week": wk,
-		"opp": o.id if o != null else -1, "opp_name": o.display_name() if o != null else String(b[2]),
+		"opp": o.id if o != null else -1, "opp_name": o.display_name() if o != null else opponent_name(String(b[2])),
 		"opp_nation": o.nation if o != null else "", "res": String(b[1]), "event": String(b[7]), "tier": tier_of(String(b[7])),
-		"title": kind == 1, "bout": -1, "past": true, "real": true}
+		"title": kind == 1, "bout": -1, "past": true, "real": true,
+		"event_date": String(b[0]), "event_clock": String(b[6]), "opp_uid": String(b[9]) if b.size() > 9 else ""}
+	if MirrorWorld.ready() and MirrorWorld.is_mirror(w):
+		if o == null:
+			out["opp_name"] = opponent_name(MirrorWorld.athlete(String(b[2])))
+		out["event"] = shown_event(String(b[7]))
 	if kind == 2:
 		out["interim"] = true
 	elif kind == 3:
@@ -255,7 +298,13 @@ static func migrate(w: GameWorld) -> void:
 	for f: Fighter in w.fighters.values():
 		if not RealWorld.is_real_fighter(f) or f.vida.has("ligas") or f.vida.has("ufcstats"):
 			continue
-		var lk := f.first + "|" + f.last
+		var base := f.first + "|" + f.last
+		if f.vida.has("espelho"):
+			var full := MirrorWorld.original(f.first + " " + f.last)
+			var split := full.find(" ")
+			if split >= 0:
+				base = full.left(split) + "|" + full.substr(split + 1)
+		var lk := String(f.vida.get("chave_ligas", base))
 		var it := league_item(lk)
 		if it.is_empty():
 			continue

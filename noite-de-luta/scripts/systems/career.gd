@@ -178,6 +178,9 @@ static func engine_for(w: GameWorld, b: Bout, narrate: bool) -> FightEngine:
 	r.seed = hash([w.seed, b.id, "luta"])
 	e.setup(w.fighter(b.a), w.fighter(b.b), b.rounds, b.title, r, {"narrate": narrate, "capture": true,
 		"timeline": narrate or b.title or b.interim or b.main_event or w.is_user_fighter(w.fighter(b.a)) or w.is_user_fighter(w.fighter(b.b)), "mods": mods, "ko": float(DataDB.division(b.division).get("ko", 1.0)),
+		# A marca vem do calendário salvo. Trocar nomes ou o modo de
+		# exibição não muda o motor de uma carreira em andamento.
+		"adjustments": Promotions.expanded(w),
 		"rules": Promotions.rules_for_bout(w, b), "night_kg": b.weigh.get("night_kg", []), "grudge": float(b.weigh.get("grudge", 0.0)),
 		"missed": (b.weigh.get("missed", []) as Array).map(func(id: Variant) -> int: return 0 if int(id) == b.a else 1)})
 	# Cada córner chega com o plano do seu técnico, que lê as tendências do outro conforme a
@@ -262,8 +265,9 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 	if e != null and not e.timeline.is_empty():
 		b.result["timeline"] = e.timeline
 	var champ_before := int(w.champions.get(b.division, -1))
-	var ra := w.rank_of(fa)
-	var rb := w.rank_of(fb)
+	var ra := Rankings.rank_at(w, fa, b.division)
+	var rb := Rankings.rank_at(w, fb, b.division)
+	var wide := Rankings.wide_decision(b)
 	# Lugar no card e rivalidade como estavam antes da luta.
 	var slot := Card.slot(w, ev, b)
 	var heat_before := Rivalry.heat(w, fa, fb)
@@ -299,10 +303,12 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 			rec[k2] = int(rec[k2]) + 1
 			# Derrota atrasa os desafios para cima (LEATHER).
 			f.challenge_lock = w.week + 8
-		f.history.append({"week": w.week, "opp": o.id, "opp_name": o.display_name(), "res": res_code, "method": method,
+		f.history.append({"week": w.week, "opp": o.id, "opp_rank": rb if i == 0 else ra, "opp_name": o.display_name(), "res": res_code, "method": method,
 			"detail": String(res.get("detail", "")), "round": int(res.get("round", b.rounds)), "time": float(res.get("time", 300.0)),
 			"event": ev.name if ev != null else "", "title": b.title, "tier": ev.tier if ev != null else 0, "bout": b.id,
 			"pf": Evolution.fight_score(e, i, won, method)})
+		if wide:
+			(f.history.back() as Dictionary)["wide"] = true
 		if dethroned:
 			(f.history.back() as Dictionary)["dethroned"] = true
 		# 3.48: defesa do cinturão (o livro de recordes conta as defesas seguidas por aqui).
@@ -659,6 +665,8 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	_finances(w)
 	t = _lap("finanças", t)
 	Development.week(w)
+	if w.role == "atleta":
+		preload("res://scripts/systems/athlete_career.gd").finish_week(w)
 	t = _lap("treino e idade", t)
 	_contracts(w)
 	t = _lap("contratos", t)
@@ -670,7 +678,8 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 		Legacy.year_end(w, y_now - 1)
 		Season.year_end(w, y_now - 1)
 		Fortuna.year_end(w, y_now - 1)
-		RoleSwap.year_end(w, y_now - 1)
+		if w.role != "atleta":
+			RoleSwap.year_end(w, y_now - 1)
 		Rival.year_end(w, y_now - 1)
 		t = _lap("virada do ano", t)
 	Commitments.week(w)
@@ -687,7 +696,8 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 		Fortuna.month(w)
 		Social.month(w)
 		Development.month(w)
-		home_prospects(w)
+		if w.role != "atleta":
+			home_prospects(w)
 		StaffMarket.refresh(w)
 		Vida.month(w)
 		Signing.cpu_signings(w)
@@ -761,7 +771,8 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	Combate.week(w)
 	t = _lap("Combate", t)
 	# O assistente toca o que foi delegado, já com a semana nova na mesa.
-	Assistant.run(w)
+	if w.role != "atleta":
+		Assistant.run(w)
 	t = _lap("assistente", t)
 	# Decisões vencidas saem pela padrão; quem terminou o descanso avisa que pode marcar luta.
 	Decisions.week(w)
@@ -873,6 +884,8 @@ static func debt_limit(w: GameWorld) -> float:
 
 
 static func _finances(w: GameWorld) -> void:
+	if w.role == "atleta":
+		return
 	if w.is_president():
 		Org.weekly(w)
 		return
@@ -965,6 +978,10 @@ static func _night_bonuses(w: GameWorld, ev: FightEvent) -> void:
 		var com := amount * float(f.contract.get("cut", 0.2))
 		t.add_money(w.week, "%s: %s" % [String(it[1]), f.short_name()], com)
 		f.popularity = clampf(f.popularity + 2.0, 0.0, 100.0)
+		if w.role == "atleta":
+			Fortuna.earn(w, f, amount - com)
+			w.add_news("equipe", "%s recebe %s por %s." % [f.display_name(), Fmt.money(amount), it[1]], [f.id], true)
+			continue
 		w.add_news("equipe", "%s leva o bônus de %s em %s: %s, e %s de comissão para a %s." % [f.display_name(), String(it[1]), ev.name, Fmt.money(amount), Fmt.money(com), t.name], [f.id], true)
 
 

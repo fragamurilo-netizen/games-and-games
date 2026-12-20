@@ -1,5 +1,7 @@
 class_name OrgKit
 extends RefCounted
+const ArchiveRoutes := preload("res://scripts/ui/components/archive_routes.gd")
+const Archive := preload("res://scripts/systems/fight_archive.gd")
 ## Peças das telas do presidente e do "fã que acompanha o mundo": o duelo (corner vermelho ×
 ## corner azul), o cartão de uma noite da liga, as contas da noite e a lista de quem o jogador
 ## segue. Seguem o DESIGN.md: vermelho e azul só dentro da luta, ouro só para cinturão.
@@ -248,9 +250,12 @@ static func money_card(r: Dictionary, title: String, ppv: bool) -> PanelContaine
 ## "Quem você acompanha": cada lutador seguido com a próxima luta ou o último resultado.
 static func followed_section(w: GameWorld, c: VBoxContainer) -> void:
 	var ids: Array = w.followed.filter(func(id: int) -> bool: return w.fighter(id) != null)
-	if ids.is_empty():
+	var pins := Archive.saved(w)
+	if ids.is_empty() and pins.is_empty():
 		return
 	c.add_child(UIKit.section_header("Quem você acompanha"))
+	for row: Dictionary in pins.values():
+		c.add_child(UIKit.menu_row("star", row.name, I18n.t("Histórico de lutas"), ArchiveRoutes.show.bind(row)))
 	for id: int in ids:
 		var f := w.fighter(id)
 		var line := ""

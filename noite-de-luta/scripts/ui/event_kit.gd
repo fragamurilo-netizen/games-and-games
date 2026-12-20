@@ -148,11 +148,6 @@ static func _section(look: Dictionary, label: String, hint: String) -> Control:
 	var row := UIKit.hbox(UITokens.S2)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = look.panel
-	sb.border_color = look.stripe
-	if look.ident.get("league") == "zen":
-		sb.border_width_bottom = 2
-	else:
-		sb.border_width_left = 6
 	row.add_child(_caption(label.to_upper(), OrgLook.title_font(look), UITokens.F_BODY, look.accent))
 	if hint != "":
 		row.add_child(UIKit.colored(hint, Color.WHITE, "Caps"))
@@ -318,13 +313,9 @@ static func _fight(w: GameWorld, ev: FightEvent, b: Bout, look: Dictionary, cb: 
 	var row := UIKit.tap_row(UIKit.margin(card, 12, 6, 12, 6), cb.bind(b) if cb.is_valid() else Callable())
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = UIColors.SURFACE
-	sb.border_color = look.stripe
 	if bracket:
+		sb.border_color = look.stripe
 		sb.border_width_left = 5
-	elif east:
-		sb.border_width_bottom = 2
-	else:
-		sb.border_width_top = 3
 	row.add_theme_stylebox_override(&"panel", sb)
 	return row
 

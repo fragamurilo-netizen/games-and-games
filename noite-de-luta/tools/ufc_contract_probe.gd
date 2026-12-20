@@ -23,11 +23,19 @@ func _initialize() -> void:
 		return
 	for p: Dictionary in pool:
 		var athlete := w.fighter(int(p.id))
-		_check(Promotions.recruit_block(w, athlete) == "" and athlete.bout_id < 0 and athlete.streak > 0, "prospecto livre")
+		_check(Promotions.recruit_block(w, athlete) == "" and athlete.bout_id < 0 and athlete.streak > 0, "prospecto livre %d" % athlete.id)
 		_check(not Rival.signed(athlete) and not Leagues.signed(athlete) and not Promotions.on_roster(w, athlete), "sem conflito entre ligas")
 	_check(w.rng.state == state and w.next_id == next, "consulta sem alterar o mundo")
 	var new_face := w.fighter(int(pool[0].id))
 	var div := new_face.division
+	var belts := w.cont_belts.duplicate()
+	var streak := new_face.streak
+	w.cont_belts[Promotions.cont_key(Promotions.circuit_of(new_face), div)] = new_face.id
+	for recent in [-1, 0, 1]:
+		new_face.streak = recent
+		_check((Promotions.recruit_block(w, new_face) == "") == (recent > 0), "fase do campeão regional %d" % recent)
+	new_face.streak = streak
+	w.cont_belts = belts
 	var champ := w.fighter(int(w.champions[div]))
 	_check(Promotions.dismiss_block(w, champ) != "", "campeão protegido")
 	new_face.bout_id = 123

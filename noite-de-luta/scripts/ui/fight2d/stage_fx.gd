@@ -21,6 +21,7 @@ uniform float y_feet = 0.86;
 uniform float y_base = 0.8;
 uniform float y_top = 0.2;
 uniform float max_lod = 2.6;
+uniform bool wide_aperture = false;
 // Centro e chão no quadro, unidade em pixels e avanço da câmera em U.
 uniform vec4 floor_view = vec4(0.);
 uniform vec2 viewport_size = vec2(1.);
@@ -102,6 +103,15 @@ void fragment() {
 		c = texture(screen_tex, SCREEN_UV).rgb * 0.28;
 		c += (texture(screen_tex, SCREEN_UV + u).rgb + texture(screen_tex, SCREEN_UV - u).rgb) * 0.18;
 		c += (texture(screen_tex, SCREEN_UV + v).rgb + texture(screen_tex, SCREEN_UV - v).rgb) * 0.18;
+		// Ultra completa o disco da lente com os quatro cantos.
+		// A soma dos pesos é 1 para preservar a luminosidade.
+		if (wide_aperture) {
+			vec2 d1 = (u + v) * 0.707107;
+			vec2 d2 = (u - v) * 0.707107;
+			c *= 0.64;
+			c += (texture(screen_tex, SCREEN_UV + d1).rgb + texture(screen_tex, SCREEN_UV - d1).rgb) * 0.09;
+			c += (texture(screen_tex, SCREEN_UV + d2).rgb + texture(screen_tex, SCREEN_UV - d2).rgb) * 0.09;
+		}
 	}
 	if (floor_view.z > 0.) {
 		float above = 1.0 - smoothstep(y_top - 0.14, y_base, UV.y);
@@ -124,6 +134,7 @@ uniform float unit = 20.0;
 uniform float falloff = 1.0;
 // Quanto a luz de cima clareia quem está no alto (1 = só escurece embaixo, como nos menus).
 uniform float lift = 1.025;
+uniform bool direct_fill = false;
 // Centro físico do octógono, independente do enquadramento da transmissão.
 uniform float stage_mid = 0.0;
 uniform float ring_light = 0.0;
@@ -255,13 +266,16 @@ vec2 sweat_lens(vec2 cell, vec2 axis, float wet, float pixel) {
 	float size_k = fract(dot(pore, vec2(31.31, 59.73)));
 	vec2 v = (fract(cell) - 0.5 - (pore - 0.5) * 0.58) * vec2(1.06, 0.91);
 	v /= 0.076 + 0.103 * size_k;
-	float density = smoothstep(1. - wet * 0.385, 1.08 - wet * 0.385, size_k);
+	// A retenção de água e o raio dos poros não são a mesma
+	// grandeza. As gotas menores aparecem antes de o filme se unir.
+	float retention = fract(dot(pore, vec2(17.81, 43.37)));
+	float density = smoothstep(1. - wet * 0.32, 1.06 - wet * 0.32, retention);
 	float cover = 1. - smoothstep(0.29, 1., dot(v,v));
 	float light = clamp(dot(v, axis), -1., 1.);
 	vec2 focus = v - 0.34 * axis;
 	float glint = max(0., 1. - (1. - 0.42 * pixel) * 5.38 * dot(focus, focus));
 	float caustic = max(-light, 0.) * cover;
-	return vec2(cover, glint * glint + caustic) * density;
+	return vec2(cover, glint * glint + caustic * 0.76) * density;
 }
 // Distribuição de microfacetas normalizada no ápice. A película
 // adere ao relevo da pele sem apagar os meios-tons em contraluz.
@@ -499,8 +513,8 @@ void fragment() {
 					COLOR.rgb *= 1. - 0.292 * lens.x;
 					glow += vec3(1., 0.976, 0.947) * lens.y * (0.37 + 1.64 * diffuse) * (1. - screen_k);
 				}
-				float gleam = skin_reflection(nh, 0.179) * (1. - screen_k);
-				glow += vec3(1., 0.957, 0.908) * gleam * damp * (0.11 + 0.22 * grain);
+				float gleam = skin_reflection(nh, mix(0.23,0.127,damp)) * (1. - screen_k);
+				glow += vec3(1., 0.957, 0.908) * gleam * damp * (0.16 + 0.26 * grain);
 				glow += vec3(0.44, 0.59, 0.77) * kicker * (0.047 + 0.134 * damp);
 				if (nape) {
 					// A cabeça intercepta a maior parte da luz de cima.
@@ -509,6 +523,18 @@ void fragment() {
 				}
 			}
 			COLOR.rgb += max(vec3(0.), 1. - COLOR.rgb) * glow * COLOR.a;
+			// Nos perfis sem correção de cor em tela cheia, a luz
+			// rebatida é calculada aqui sem copiar outro quadro.
+			if (direct_fill) {
+				float mask = smoothstep(.014,.116,COLOR.r-COLOR.b);
+				vec3 amber = vec3(.054,.021,.006);
+				vec3 reflected = vec3(.019,.034,.063)*dark;
+				float exposed_skin = mask*(.73+.27*occlusion)*(1.-.36*screen_k);
+				COLOR.rgb += max(vec3(0.),1.-COLOR.rgb)*exposed_skin*(amber+reflected);
+				if (head) {
+					COLOR.rgb *= 1.+(.061+.136*dark)*exposed_skin;
+				}
+			}
 		} else if (row >= 1944. && row < 2200. && px >= 768.) {
 			// A malha do calção cisalha junto à costura. Filtrar o fio
 			// pela projeção da peça impede o moiré em câmera aberta.

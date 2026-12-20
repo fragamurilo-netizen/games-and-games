@@ -36,11 +36,14 @@ func _initialize() -> void:
 		print("   %s %s %s" % [GameWorld.date_of(int(x[0]))["year"], x[2], x[3]])
 	var kinds := {"superluta": 0, "duplo": 0, "bmf": 0, "categoria": 0}
 	for i in weeks:
-		var wk := w.week
+		# A virada publica notícias antes e depois do avanço da data. A última
+		# notícia já lida delimita a rodada, mesmo com o limite de 300 no mural.
+		var last: Dictionary = w.news.back() if not w.news.is_empty() else {}
 		Career.advance_week(w, true)
-		for n: Dictionary in w.news:
-			if int(n.get("week", -1)) < wk:
-				continue
+		var start := w.news.size()
+		while start > 0 and not is_same(w.news[start - 1], last):
+			start -= 1
+		for n: Dictionary in w.news.slice(start):
 			var t := String(n.get("text", ""))
 			if t.begins_with("Superluta"):
 				kinds["superluta"] += 1
@@ -61,13 +64,17 @@ func _initialize() -> void:
 			why[k] = int(why.get(k, 0)) + 1
 	print("trocas de categoria por motivo: ", why)
 	var stages := {}
+	var errors := 0
 	for row: Dictionary in UfcPath.board(w):
 		stages[row.stage] = int(stages.get(row.stage, 0)) + 1
+		if row.stage == "pronto" and w.fighter(int(row.id)).streak < 1:
+			errors += 1
+			push_error("Radar indica contrato sem vitória recente para %d" % row.id)
 	print("radar (todas as categorias, %d nomes): %s" % [UfcPath.board(w).size(), stages])
 	for row: Dictionary in UfcPath.board(w, "M70").slice(0, 6):
 		var f2 := w.fighter(int(row.id))
 		print("   %s (%s) %s · falta: %s · %s" % [f2.display_name(), f2.record_text(), row.label, ", ".join(row.missing), ", ".join(row.route)])
-	quit()
+	quit(int(errors > 0))
 
 
 func _find(w: GameWorld, name: String) -> Fighter:

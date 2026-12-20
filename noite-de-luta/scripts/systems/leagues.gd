@@ -45,6 +45,16 @@ const PFL_EXTRA_QF := 20
 const PFL_EXTRA_SF := 36
 const PFL_DIVS := ["M66", "M70", "M77", "M93", "M120", "F57", "M61", "M84"]
 const PFL_BONUS := 500000.0
+## Cards paralelos à chave. Calendário de carreira, com sedes de eventos reais.
+const PFL_TOUR := {
+	5: ["Dubai", "UAE", "MENA"], 9: ["Madri", "ESP", ""],
+	12: ["Lagos", "NGA", "Africa"], 17: ["Paris", "FRA", ""],
+	19: ["Riad", "KSA", "MENA"],
+	22: ["Riad", "KSA", "MENA"], 25: ["San Diego", "USA", ""],
+	28: ["Cidade do Cabo", "RSA", "Africa"], 31: ["Nova York", "USA", ""],
+	33: ["Belfast", "NIR", ""],
+	37: ["Casablanca", "MAR", "Africa"], 40: ["Dubai", "UAE", "MENA"],
+	43: ["Chicago", "USA", ""], 47: ["Lagos", "NGA", "Africa"], 49: ["Lyon", "FRA", ""]}
 ## Noite da Zenith: a cada quatro semanas.
 const ZEN_EVERY := 4
 ## Semanas mínimas entre duas defesas do cinturão da Zenith.
@@ -232,6 +242,13 @@ static func calendar(w: GameWorld, wk: int) -> void:
 	var y := woy(wk)
 	if y in VFL_QF or y in VFL_SF or y == VFL_F or (world_tournament(w) and y in [PFL_EXTRA_QF, PFL_EXTRA_SF]):
 		_new_event(w, wk, "vfl")
+	elif world_tournament(w) and w.event_counters.has("_circuitos_reais") and PFL_TOUR.has(y):
+		var stop: Array = PFL_TOUR[y]
+		var ev := _new_event(w, wk, "vfl")
+		ev.name = "%s%s %d" % [short_of("vfl"), " " + String(stop[2]) if stop[2] != "" else "", int(w.event_counters["liga_vfl"])]
+		ev.city = String(stop[0])
+		ev.nation = String(stop[1])
+		ev.slots = 8
 
 
 static func _new_event(w: GameWorld, wk: int, o: String) -> FightEvent:
@@ -249,8 +266,12 @@ static func _new_event(w: GameWorld, wk: int, o: String) -> FightEvent:
 	e.tier = 1
 	e.kind = o
 	e.name = "%s %d" % [short_of(o), n]
+	if o == "zen" and RealWorld.is_real(w) and (MirrorWorld.is_mirror(w) or short_of(o) == "ONE"):
+		var fight_night := int(w.event_counters.get("one_fight_night", 50)) + 1
+		w.event_counters["one_fight_night"] = fight_night
+		e.name = ("KAI Prime %d" if MirrorWorld.is_mirror(w) else "ONE Fight Night %d") % fight_night
 	if world_tournament(w) and o == "vfl":
-		e.name = "%s World Tournament %d" % [short_of(o), n]
+		e.name = ("%s World Cup %d" if MirrorWorld.is_mirror(w) else "%s World Tournament %d") % [short_of(o), n]
 	e.city = String(c[0])
 	e.nation = String(c[1])
 	e.slots = int(od["card"])
@@ -317,7 +338,11 @@ static func ensure(w: GameWorld) -> void:
 				if int(x.league.get("c", 0)) == 1:
 					ch = x
 					break
-			if o == "zen":
+			# Na base oficial não coroamos o primeiro do ranking se a casa
+			# não publicou um campeão. A vaga será decidida na carreira.
+			if w.event_counters.has("_circuitos_reais") and int(ch.league.get("c", 0)) != 1:
+				continue
+			if o == "zen" or w.event_counters.has("_circuitos_reais"):
 				state(w, o)["champ"][div] = ch.id
 				_hist(w, o, div, ch, "campeão quando a carreira começou")
 			else:
@@ -657,11 +682,27 @@ static func _has_tag(w: GameWorld, ev: FightEvent, tag: String) -> bool:
 static func _fill_card(w: GameWorld, ev: FightEvent) -> void:
 	var o := ev.kind
 	var busy := _bracket_ids(w) if o == "vfl" else {}
+	if o == "vfl" and w.event_counters.has("_circuitos_reais") and woy(w.week) == 0:
+		# O primeiro card da filial pode ser montado antes da abertura da chave.
+		for div: String in PFL_DIVS:
+			var eligible := roster(w, o, div).filter(func(f: Fighter) -> bool: return w.age_of(f) <= 38)
+			for f: Fighter in eligible.slice(0, 8):
+				busy[f.id] = true
 	if o == "zen":
 		# Preservar os campeões disponíveis para a próxima defesa.
 		for fid: Variant in state(w, "zen")["champ"].values():
 			busy[int(fid)] = true
 	var pool: Array = roster(w, o).filter(func(f: Fighter) -> bool: return _ready_for(w, f, ev) and not busy.has(f.id) and f.bout_id < 0 and ev.week - f.last_fight_week >= Matchmaker.camp_gap(w, f))
+	if o == "vfl" and w.event_counters.has("_circuitos_reais") and stage_of(ev) == "":
+		var circuit := "Africa" if ev.name.begins_with(short_of("vfl") + " Africa ") else ("MENA" if ev.name.begins_with(short_of("vfl") + " MENA ") else "")
+		# As vagas de cada filial vão primeiro para o elenco local e para
+		# quem aguarda há mais tempo. A chave oficial continua reservada.
+		pool.sort_custom(func(a: Fighter, b: Fighter) -> bool:
+			var local_a := String(a.league.get("circuito", "")) == circuit
+			var local_b := String(b.league.get("circuito", "")) == circuit
+			if local_a != local_b:
+				return local_a
+			return a.last_fight_week < b.last_fight_week if a.last_fight_week != b.last_fight_week else a.id < b.id)
 	var guard := 0
 	while ev.bouts.size() < ev.slots and pool.size() >= 2 and guard < 30:
 		guard += 1
@@ -817,6 +858,8 @@ static func _settle(w: GameWorld, br: Dictionary, st: String) -> void:
 	if woy(w.week) <= last:
 		return
 	for m: Dictionary in br.get(st, []):
+		if m.get("vacant", false):
+			continue
 		if int(m.get("w", -1)) >= 0 and (st != "f" or int(br.get("ch", -1)) >= 0):
 			continue
 		var bt := w.bout(int(m.get("bt", -1)))
@@ -861,7 +904,12 @@ static func after_fight(w: GameWorld, b: Bout, winner_id: int) -> void:
 	if not is_league_event(ev):
 		return
 	var o := ev.kind
-	if b.lg == "zen:t" and winner_id >= 0:
+	var valid := winner_id >= 0
+	if w.event_counters.has("_circuitos_reais"):
+		valid = valid and not b.result.get("overturned", false) and b.result.get("method") != "SR" and winner_id not in b.weigh.get("missed", [])
+		if b.lg == "zen:t" and int(state(w, o)["champ"].get(b.division, -1)) in b.weigh.get("missed", []):
+			state(w, o)["champ"].erase(b.division)
+	if b.lg == "zen:t" and valid:
 		var champ_before := int((state(w, o)["champ"] as Dictionary).get(b.division, -1))
 		state(w, o)["champ"][b.division] = winner_id
 		var wf := w.fighter(winner_id)
@@ -923,6 +971,13 @@ static func _bracket_result(w: GameWorld, b: Bout, winner_id: int) -> void:
 			return
 		# Empate: passa quem estava na frente nas papeletas (ou o cabeça de chave).
 		var wid := winner_id if winner_id >= 0 else _advance_on_draw(br, b)
+		if st == "f" and w.event_counters.has("_circuitos_reais") and wid in b.weigh.get("missed", []):
+			m["vacant"] = true
+			br["ch"] = -1
+			state(w, "vfl")["champ"].erase(b.division)
+			b.result["tournament"] = {"slot":slot,"qualified":-1,"decision":"weight"}
+			w.add_news("liga", "Título vago na %s (%s) após falha na balança." % [short_of("vfl"), Matchmaker.division_name(b.division, true)], [b.a, b.b], true)
+			return
 		if _winners(pairs).has(wid):
 			return
 		m["w"] = wid

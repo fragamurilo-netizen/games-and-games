@@ -1,0 +1,121 @@
+extends RefCounted
+## A ficha e as lutas continuam sendo as do mundo. A equipe pessoal reserva a
+## parte da bolsa usada em camps, sem aluguel, contratações ou mensalidades.
+const RESERVE := 0.15
+const ACTIVITIES := {
+	"livre": ["Folga", "Recupere até 3 pontos de condição."],
+	"midia": ["Imprensa", "Ganhe 1 de popularidade e gaste 4 de condição."],
+	"aula": ["Seminário", "Receba pelo tempo no tatame e gaste 6 de condição."],
+	"fisio": ["Fisioterapia", "Invista 180 do fundo para recuperar até 9 de condição."],
+}
+
+
+static func selected(w: GameWorld) -> Fighter:
+	return w.fighter(int(w.athlete.get("id", -1)))
+
+
+static func eligible(f: Fighter) -> bool:
+	return f != null and not f.retired and not Reality.busy(f) and not Rival.signed(f)
+
+
+static func begin(w: GameWorld, f: Fighter) -> bool:
+	if not eligible(f) or w.fighter(f.id) != f or w.user_team() != null:
+		return false
+	var home := w.team(f.team_id)
+	var t := Team.new()
+	t.id = w.new_id()
+	t.name = f.display_name()
+	t.short = WorldGenerator.short_of(t.name)
+	t.nation = f.nation
+	t.city = home.city if home != null else f.city
+	t.reputation = home.reputation if home != null else clampf(f.level() * 0.65, 15, 85)
+	t.is_user = true
+	t.add_money(w.week, "Apoio inicial", 1000.0 + 30.0 * f.level())
+	w.role = "atleta"
+	w.athlete = {"id": f.id, "home": f.team_id, "level": f.level(), "attrs": f.attrs.duplicate(),
+		"wins": int(f.record.w), "rank": w.rank_of(f), "earned": Fortuna.career_total(f),
+		"activity": "livre", "diary": [], "start": w.week}
+	w.teams[t.id] = t
+	w.user_team_id = t.id
+	f.team_id = t.id
+	f.team_since = w.week
+	f.contract = {"cut": RESERVE}
+	f.known = 1.0
+	Tutorial.start(w, false)
+	Camp.ensure(w, f)
+	if f.bout_id < 0 and not Leagues.signed(f):
+		Matchmaker.first_offer(w, f)
+		Matchmaker.user_offers(w)
+	return true
+
+
+static func offers(w: GameWorld, f: Fighter) -> Array:
+	if f.bout_id >= 0 or f.retired:
+		return []
+	return w.offers.filter(func(o: Dictionary) -> bool:
+		return int(o.fighter) == f.id and int(o.expires) >= w.week)
+
+
+static func pending(w: GameWorld) -> int:
+	var f := selected(w)
+	return Decisions.of_fighter(w,f.id).size() + offers(w,f).size() if f != null else 0
+
+
+static func book(w: GameWorld, offer: Dictionary) -> String:
+	var f := selected(w)
+	if not offers(w, f).has(offer):
+		return "A proposta não está mais disponível."
+	var reason := Matchmaker.accept_offer(w, offer)
+	if reason.is_empty():
+		Camp.ensure(w, f)
+	return reason
+
+
+static func seminar(f: Fighter) -> float:
+	return snappedf(150 + f.popularity * 9.0, 10.0)
+
+
+static func unavailable(w: GameWorld, f: Fighter, key: String) -> String:
+	if key == "fisio" and w.user_team().balance < 180.0:
+		return "Saldo insuficiente para a fisioterapia."
+	if key == "aula" and not Camp.contact_ok(f):
+		return "O departamento médico suspendeu o contato."
+	if key in ["aula", "midia"] and f.condition < 30.0:
+		return "Recupere a condição física primeiro."
+	return ""
+
+
+## Depois do treino comum, aplica uma única atividade. Uma escolha sem verba ou
+## sem liberação médica vira folga, com a justificativa no diário da semana.
+static func finish_week(w: GameWorld) -> void:
+	var f := selected(w)
+	if f == null or f.retired:
+		return
+	var key := String(w.athlete.get("activity", "livre"))
+	var why := unavailable(w, f, key)
+	if not why.is_empty() or not ACTIVITIES.has(key):
+		key = "livre"
+	var delta := 3.0
+	var money := 0.0
+	match key:
+		"aula":
+			delta = -6.0
+			money = seminar(f)
+		"midia":
+			delta = -4.0
+			f.popularity = minf(100.0, f.popularity + 1)
+		"fisio":
+			delta = 9.0
+			money = -180.0
+	var before := f.condition
+	var cap := 100.0 if f.injury.is_empty() else maxf(before, 80.0)
+	f.condition = clampf(before + delta, 0.0, cap)
+	var label := String(ACTIVITIES[key][0])
+	if money != 0.0:
+		w.user_team().add_money(w.week, label, money)
+	var diary: Array = w.athlete.diary
+	diary.append({"week": w.week, "activity": key, "reason": why, "change": roundi(f.condition - before),
+		"cash": money, "focus": String(f.training.get("focus", "equilibrado")), "level": f.level()})
+	if diary.size() > 52:
+		diary.pop_front()
+	preload("res://scripts/systems/athlete_program.gd").weekly(w,f,key)

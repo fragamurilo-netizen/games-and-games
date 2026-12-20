@@ -1,4 +1,5 @@
 extends Control
+const StudioPose := preload("res://scripts/ui/components/studio_pose.gd")
 ## Cartaz do rascunho. Mantém o retrato separado do palco animado para que
 ## arrastar um atributo só atualize o radar, sem reconstruir a cabeça.
 
@@ -52,6 +53,7 @@ func _init() -> void:
 		_switch.add_theme_color_override("font_color" if state == "normal" else "font_" + state + "_color", UIColors.ON_INK)
 		_switch.add_theme_color_override("icon_normal_color" if state == "normal" else "icon_" + state + "_color", UIColors.ON_INK)
 	add_child(_switch)
+	StudioPose.mount(self, func(): StudioPose.open(_world, _fighter, StudioPose.HALF, true))
 	resized.connect(_arrange)
 
 

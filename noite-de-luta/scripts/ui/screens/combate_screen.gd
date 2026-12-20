@@ -1,4 +1,5 @@
 extends BaseScreen
+const ArchiveRoutes := preload("res://scripts/ui/components/archive_routes.gd")
 ## Combate: o site de MMA dentro do jogo (regras em Combate). Capa com a manchete da semana, todas
 ## as notícias, as matérias (com leitura), o peso por peso, as listas, as promessas, os
 ## aposentados e os bastidores. Os dois papéis abrem pelo Início.
@@ -74,16 +75,13 @@ func refresh() -> void:
 			_front(w, c)
 
 
-## O logotipo do site: faixa preta com o nome em branco, pesado e comprimido, e a régua vermelha
-## embaixo (cabeçalho de portal esportivo).
+## O nome do portal e o acesso à TV dividem a faixa preta.
 func _masthead() -> Control:
 	var p := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = UIColors.INK if UIColors.light else Color("#000000")
 	sb.set_content_margin_all(UITokens.S2)
 	sb.content_margin_left = UITokens.S3
-	sb.border_color = UIColors.L_RED
-	sb.border_width_bottom = 6
 	p.add_theme_stylebox_override(&"panel", sb)
 	var h := UIKit.hbox(UITokens.S2)
 	var tick := ColorRect.new()
@@ -198,7 +196,7 @@ func _headline(w: GameWorld, a: Dictionary) -> Control:
 
 
 ## As outras matérias da capa: lista numerada em bloco preto, número branco em quadrado vermelho,
-## o tipo em cinza e o título em caixa alta, com um fio vermelho entre uma e outra.
+## o tipo em cinza e o título em caixa alta.
 func _top_list(w: GameWorld, arts: Array) -> Control:
 	var box := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
@@ -214,8 +212,8 @@ func _top_list(w: GameWorld, arts: Array) -> Control:
 		var a: Dictionary = arts[i]
 		if i > 0:
 			var line := ColorRect.new()
-			line.color = UIColors.L_RED
-			line.custom_minimum_size.y = 2
+			line.color = UIColors.INK_LINE
+			line.custom_minimum_size.y = 1
 			line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			v.add_child(line)
 		var h := UIKit.hbox(UITokens.S3)
@@ -841,7 +839,7 @@ func _leagues(w: GameWorld, c: VBoxContainer) -> void:
 
 ## Mundo real: as organizações que fizeram a história do MMA fora do UFC (History, "outras").
 func _real_orgs(c: VBoxContainer) -> void:
-	var lst: Array = History.doc().get("outras", [])
+	var lst := History.organizations(world())
 	if lst.is_empty():
 		return
 	c.add_child(UIKit.section_header("Na história"))
@@ -856,10 +854,9 @@ func _real_orgs(c: VBoxContainer) -> void:
 		var tx := UIKit.label(String(it.get("texto", "")), "", true)
 		tx.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		card.add_child(tx)
-		for ln: Variant in it.get("campeoes", []):
-			var l := UIKit.label(String(ln), "Small", true)
-			l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-			card.add_child(l)
+		for champion: Array in it.get("titulares", []):
+			var context := "%s · %s" % [it.nome, champion[1]]
+			card.add_child(UIKit.menu_row("user", champion[0], champion[1], ArchiveRoutes.named.bind(champion[0], context)))
 		c.add_child(UIKit.card_panel(card))
 
 

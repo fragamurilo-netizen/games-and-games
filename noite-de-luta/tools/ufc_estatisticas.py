@@ -28,6 +28,7 @@ SPELLINGS = {"ezra-elliot": "Ezra Elliott"}
 # O nome do atleta não identifica sozinho a pessoa nos CSVs de rounds.
 # Conferir apelido nas duas fontes e limitar por categoria e época.
 NAMESAKES = {
+    "victor-valenzuela": ("Psicosis", "2026-01-01", {"Welterweight"}),
     "bruno-silva": ("Bulldog", "2019-01-01", {"Flyweight", "Bantamweight"}),
     "jean-silva": ("Lord", "2024-01-01", {"Featherweight", "Lightweight"}),
     "mike-davis": ("Beast Boy", "2019-01-01", {"Lightweight"}),

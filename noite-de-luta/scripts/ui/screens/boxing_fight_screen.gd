@@ -1,8 +1,10 @@
 extends BaseScreen
 ## Transmissão, instruções de intervalo e reprises do circuito de boxe.
 ## O relógio só revela os dados que já chegaram ao ringue.
+const PC := preload("res://scripts/ui/pc_controls.gd")
 const BoxUI = preload("res://scripts/ui/screens/boxing_screen.gd")
 const League = preload("res://scripts/systems/boxing_world.gd")
+const Camp := preload("res://scripts/systems/boxing_camp.gd")
 const Match = preload("res://scripts/systems/boxing_match.gd")
 const DEFENSE := [["movel","Móvel"],["alta","Alta"],["fechada","Costelas"]]
 const PACE := [["medido","Poupar"],["regular","Normal"],["forte","Acelerar"]]
@@ -23,6 +25,7 @@ var _engine
 var _world := GameWorld.new()
 var _f: Array[Fighter] = []
 var _stage: FightStage2D
+var _display: Control
 var _state := "corner"
 var _round := {}
 var _plans := []
@@ -50,6 +53,8 @@ var _full := false
 var _pause_button: Button
 var _overlay: Control
 var _wide: VBoxContainer
+var _tv_toggle: Button
+var _desk_slot: VBoxContainer
 
 
 func setup(p: Dictionary) -> void:
@@ -57,7 +62,7 @@ func setup(p: Dictionary) -> void:
 	show_top = false
 	show_nav = false
 	intro_enabled = false
-	max_content_width = 1100
+	max_content_width = 1900 if PC.enabled() else 1100
 	_league = p.league
 	_row = p.row
 	_mode = p.mode
@@ -83,12 +88,16 @@ func _rebuild() -> void:
 	_reports.clear()
 	_shown = 0
 	if _mode == "career":
+		if _row.has("prep"):
+			_use_order(Camp.next_order(_row.prep,_engine))
 		# Apenas rounds já vistos entram no arquivo de retomada.
 		for pair: Array in _row.plans:
 			_round = _engine.run_round(pair[0],pair[1])
 			_store_damage()
 			_plans.append(pair)
 			_use_order(pair[0])
+		if _row.has("prep") and not _round.is_empty() and _engine.result.is_empty():
+			_use_order(Camp.next_order(_row.prep,_engine))
 	set_process(false)
 
 
@@ -110,7 +119,7 @@ func _leave() -> void:
 func refresh() -> void:
 	if _state == "live" and is_instance_valid(_stage):
 		if not _full:
-			_stage.custom_minimum_size.y = clampf(content_width()*0.68,250,536)
+			_display.custom_minimum_size.y = _ring_height()
 		return
 	var c := reset()
 	c.add_theme_constant_override(&"separation",9 if _round.is_empty() else 14)
@@ -256,6 +265,9 @@ func _round_review(c: VBoxContainer, final: bool) -> void:
 
 
 func _corner(c: VBoxContainer) -> void:
+	var split := BoxUI.wide() and _mode != "replay" and _panel == "plan"
+	var sections := BoxUI.columns(c) if split else [c,c]
+	c = sections[0]
 	if _round.is_empty():
 		c.add_child(UIKit.ink_card(func(box: VBoxContainer): BoxUI.faceoff(box,_world,_f[0],_f[1],content_width()-40)))
 		_line(c,"%d / %d" % [_f[0].height_cm,_f[0].reach_cm],"Altura / alcance (cm)","%d / %d" % [_f[1].height_cm,_f[1].reach_cm])
@@ -270,6 +282,12 @@ func _corner(c: VBoxContainer) -> void:
 	if _mode != "replay" and _panel == "plan" and _engine.modern:
 		_corner_card(c)
 	if _mode != "replay" and _panel == "plan":
+		if split and not _round.is_empty():
+			_line(c,_f[0].last,"Round %d" % _round.round,_f[1].last)
+			_stats(c,_round)
+			_line(c,"%d%%" % roundi(_round.stamina[0]*100),"Fôlego","%d%%" % roundi(_round.stamina[1]*100))
+			c.add_child(UIKit.button("Mapa de danos","GhostButton",_open_damage))
+		c = sections[1]
 		BoxUI.ribbon(c, "Plano de luta", _f[0].last)
 		for pair in [["equilibrado","pressao","distancia"],["contra","corpo","clinch"]]:
 			var row := UIKit.hbox(7)
@@ -289,15 +307,32 @@ func _corner(c: VBoxContainer) -> void:
 			_options(c, "Ritmo", PACE, _pace, func(key: String): _pace = key)
 			if not _round.is_empty():
 				_options(c, "Cuidado", CARE, _care, func(key: String): _care = key)
-		if not _round.is_empty():
-			c.add_child(UIKit.colored(NOTES[_plan],BoxUI.MUTED,"Small",true))
+		c.add_child(UIKit.colored(Camp.TACTICS[_plan][2],BoxUI.MUTED,"Small",true))
+		if _row.has("prep"):
+			var camp_order := Camp.next_order(_row.prep,_engine)
+			var policy: String = _row.prep.get("policy","coach")
+			BoxUI.ribbon(c,"Ao simular",Camp.POLICIES[policy])
+			var shortcut := UIKit.button("Plano do camp   /   " + League.PLANS[Match.instructions(camp_order)[0]],"GhostButton",func():
+				_use_order(camp_order)
+				refresh())
+			shortcut.disabled = camp_order == Match.command(_plan,_guard,_pace,_care)
+			c.add_child(shortcut)
+			c.add_child(UIKit.colored(Camp.POLICY_INFO[policy],BoxUI.MUTED,"Small",true))
+		if _engine.modern and not _round.is_empty():
+			var care_text := {"corte":"O corte segue aberto. O cuidado reduz o sangramento.", "gelo":"O gelo reduz o inchaço em 28%.", "folego":"Recupere gás extra. O dano no tronco reduz o ganho."}
+			c.add_child(UIKit.colored(care_text[_care],BoxUI.GOLD,"Small",true))
 	elif _mode == "replay" and _round.is_empty():
 		c.add_child(UIKit.label("Reprise com as instruções originais dos dois cantos.", "Small",true))
 	var actions := UIKit.hbox(10)
 	var next := UIKit.button("Round %d" % (_engine.round_no+1),"PrimaryButton",_start_round,"play")
 	next.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.add_child(next)
-	actions.add_child(UIKit.button("Resultado" if _mode == "replay" else "Simular luta","GhostButton",_resolve))
+	if _mode != "replay":
+		var skip := UIKit.button("Simular R%d" % (_engine.round_no+1) + ("   [R]" if PC.enabled() else ""),"GhostButton",_simulate_one)
+		skip.tooltip_text = "Simular apenas este round e voltar ao canto"
+		skip.accessibility_name = skip.tooltip_text
+		actions.add_child(skip)
+	actions.add_child(UIKit.button("Resultado" if _mode == "replay" else "Até o fim","GhostButton",_resolve))
 	footer().add_child(actions)
 
 
@@ -307,7 +342,10 @@ func _next(auto := false) -> void:
 	if _mode == "replay":
 		pair = plans[_engine.round_no] if _engine.round_no < plans.size() else ["",""]
 	elif _engine.modern:
-		pair = ["" if auto else Match.command(_plan, _guard, _pace, _care), ""]
+		var order := Match.command(_plan, _guard, _pace, _care)
+		if auto:
+			order = Camp.next_order(_row.prep,_engine) if _row.has("prep") else ""
+		pair = [order, ""]
 	elif _engine.round_no > 0:
 		# O outro canto administra o gás, reage à desvantagem e
 		# procura responder à última instrução do jogador.
@@ -341,16 +379,57 @@ func _start_round() -> void:
 	set_process(true)
 
 
+func _ring_height() -> float:
+	return clampf(UILayout.viewport.y - 204.0, 300.0, 886.0) if PC.enabled() else clampf(content_width() * 0.68, 250, 536)
+
+
+func _input(event: InputEvent) -> void:
+	if not PC.enabled() or UIManager.current() != self or UIManager.has_modal():
+		return
+	if not event is InputEventKey or not event.pressed or event.echo or event.alt_pressed or event.is_command_or_control_pressed():
+		return
+	if _state == "corner" and _mode != "replay" and event.keycode == KEY_R:
+		_simulate_one()
+		get_viewport().set_input_as_handled()
+		return
+	if _state != "live":
+		return
+	match event.keycode:
+		KEY_SPACE: _pause()
+		KEY_T: _expand()
+		_: return
+	get_viewport().set_input_as_handled()
+
+
 func _show_ring(c: VBoxContainer) -> void:
+	_desk_slot = null
+	if PC.enabled():
+		var split := UIKit.hbox(24)
+		c.add_child(split)
+		_desk_slot = UIKit.vbox(0)
+		_desk_slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		split.add_child(_desk_slot)
+		c = UIKit.vbox(22)
+		c.custom_minimum_size.x = clampf(UILayout.viewport.x * 0.30, 416.0, 536.0)
+		c.alignment = BoxContainer.ALIGNMENT_CENTER
+		split.add_child(c)
 	_stage = FightStage2D.new()
 	_stage.setup_boxing(_world,_f[0],_f[1],String(_row.get("stage","title" if _row.title else "ranked")))
 	_stage.event_shown.connect(_on_event_shown)
-	_stage.custom_minimum_size.y = clampf(content_width()*0.68,250,536)
+	_display = _stage
+	if AppSettings.fight_view == "octagon3d":
+		var view := FightView3D.new()
+		view.setup(_stage, _stage._org, _stage.logo)
+		_display = view
+	_display.custom_minimum_size.y = _ring_height()
 	_stage.intro = _engine.round_no == 1 and _mode != "replay"
 	_stage.walkout = false
 	_stage.time_scale = SPEED[_speed]
 	_stage.clip_contents = true
-	c.add_child(_stage)
+	if _desk_slot != null:
+		_desk_slot.add_child(_display)
+	else:
+		c.add_child(_display)
 	var header := UIKit.hbox(12)
 	for i in 2:
 		if i == 1:
@@ -398,10 +477,14 @@ func _show_ring(c: VBoxContainer) -> void:
 func _expand() -> void:
 	if _full:
 		_stage.bug = {}
-		_stage.size_flags_vertical = Control.SIZE_FILL
-		_stage.custom_minimum_size.y = clampf(content_width()*0.68,250,536)
-		_stage.reparent(content(),false)
-		content().move_child(_stage,2)
+		_display.size_flags_vertical = Control.SIZE_FILL
+		_display.custom_minimum_size.y = _ring_height()
+		if _desk_slot != null:
+			_display.reparent(_desk_slot, false)
+		else:
+			_display.reparent(content(), false)
+			content().move_child(_display, 2)
+		_tv_toggle = null
 		_overlay.queue_free()
 		_full = false
 		return
@@ -414,15 +497,14 @@ func _expand() -> void:
 	_overlay.add_child(_wide)
 	_overlay.resized.connect(_layout_wide)
 	_layout_wide()
-	_stage.custom_minimum_size.y = 0
-	_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_stage.reparent(_wide,false)
+	_display.custom_minimum_size.y = 0
+	_display.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_display.reparent(_wide,false)
 	_stage.set_scorebug({"a":_f[0].last,"b":_f[1].last,"rounds":_engine.rounds})
 	_stage.set_clock(_engine.round_no,Fmt.clock(maxf(0, _engine.limit - _clock)))
 	var controls := UIKit.hbox(8)
-	var toggle := UIKit.button(_pause_button.text,"GhostButton",_pause)
-	toggle.pressed.connect(func(): toggle.text = _pause_button.text)
-	controls.add_child(toggle)
+	_tv_toggle = UIKit.button(_pause_button.text,"GhostButton",_pause)
+	controls.add_child(_tv_toggle)
 	var close := UIKit.button("Voltar à transmissão","GhostButton",_expand)
 	close.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	controls.add_child(close)
@@ -444,6 +526,10 @@ func _pause() -> void:
 	_paused = not _paused
 	_pause_button.text = "Continuar" if _paused else "Pausar"
 	_stage.set_process(not _paused)
+	if _display != _stage:
+		_display.set_process(not _paused)
+	if is_instance_valid(_tv_toggle):
+		_tv_toggle.text = _pause_button.text
 
 
 func _feed() -> void:
@@ -538,8 +624,22 @@ func _complete() -> void:
 		_expand()
 	_stage.set_process(false)
 	_stage = null
+	_after_round()
+
+
+func _simulate_one() -> void:
+	if _state != "corner" or _mode == "replay":
+		return
+	_next()
+	_store_damage()
+	_after_round()
+
+
+func _after_round() -> void:
 	if _engine.result.is_empty():
 		_state = "corner"
+		if _row.has("prep") and _mode == "career":
+			_use_order(Camp.next_order(_row.prep,_engine))
 		_panel = "read" if _mode == "replay" else "plan"
 		if _mode == "career":
 			_row.plans = _plans.duplicate(true)
@@ -589,6 +689,8 @@ static func _stats(c: VBoxContainer, data: Dictionary) -> void:
 
 func _verdict(c: VBoxContainer) -> void:
 	var result: Dictionary = _engine.result
+	var cols := BoxUI.columns(c)
+	c = cols[0]
 	var name_win := _f[result.winner].display_name() if result.winner >= 0 else "Empate"
 	var label := String(BoxUI.METHOD[result.method])
 	c.add_child(UIKit.ink_card(func(box: VBoxContainer):
@@ -606,10 +708,19 @@ func _verdict(c: VBoxContainer) -> void:
 	if _mode == "career":
 		var f := _league.w.fighter(_league.player)
 		BoxUI.ribbon(c,"Cartel " + f.record_text(), ("Campeã" if f.is_female() else "Campeão") if _league.rank_of(f.id) == 0 else "#%d no mundo" % _league.rank_of(f.id))
-		BoxUI.ribbon(c,"Garantia " + Fmt.money(_row.gross), "Equipe e camp  −" + Fmt.money(_row.cost))
+		c = cols[1]
+		c.add_child(UIKit.section_header("Acerto da luta"))
+		BoxUI.ribbon(c,"Garantia " + BoxUI.cash(_row.gross), "Equipe e camp  −" + BoxUI.cash(_row.cost))
 		if _row.get("win_bonus", 0) > 0:
-			BoxUI.ribbon(c,"Bônus de vitória",Fmt.money(_row.get("bonus",0)))
-		BoxUI.ribbon(c,"Líquido",Fmt.money(_row.net))
+			BoxUI.ribbon(c,"Bônus de vitória",BoxUI.cash(_row.get("bonus",0)))
+		BoxUI.ribbon(c,"Líquido",BoxUI.cash(_row.net))
+		if _row.has("prep"):
+			BoxUI.ribbon(c,Camp.STAFF[_row.prep.staff],"Entrada já incluída   " + BoxUI.cash(_row.advance))
+			BoxUI.ribbon(c,"Caixa atual",BoxUI.cash(_league.balance))
+			BoxUI.ribbon(c,"Próxima luta","Carga   %d / 7" % _row.fatigue)
+			var pause := maxi(0,f.rest_until - _league.w.week)
+			BoxUI._note(c,"%d semanas de repouso obrigatório antes do próximo camp. Depois, prolongue o treino ou contrate fisioterapia para reduzir o desgaste." % pause)
+	c = cols[1]
 	c.add_child(UIKit.button("Mapa de danos","GhostButton",_open_damage))
 	_round_review(c, true)
 	var buttons := UIKit.hbox(10)

@@ -11,7 +11,7 @@ static func of(f: Fighter) -> Dictionary:
 	if id.is_empty():
 		return {}
 	if _data.is_empty():
-		var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/ufc_sample.json"))
+		var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(DataDB.WorldMod.path_for("res://data/world/ufc_sample.json")))
 		if raw is Dictionary:
 			_data = raw
 	return _data.get(id, {})

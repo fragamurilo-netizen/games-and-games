@@ -51,7 +51,7 @@ def table(key):
 
 # A chave tem de ser a mesma do jogo, inclusive para letras como ł e ø.
 ACCENTS = str.maketrans(table("ACCENTS"))
-PAGES = table("PAGES")
+PAGES = table("PAGES") | json.loads((WORLD / "fotos_paginas.json").read_text(encoding="utf-8"))["ufc"]
 HEADINGS = table("HEADINGS")
 HOMONYMS = table("HOMONYMS")
 STATUS = {"Ativo": "ativo", "Não está lutando": "inativo", "Aposentado": "aposentado"}
@@ -77,12 +77,17 @@ def slug(text):
     return re.sub("[- ]+", "-", plain).strip("-")
 
 
+# O arquivo de inativos do UFC continua apontando para a mesma pessoa
+# depois que ela assina com a PFL. Não duplicar a ficha na carreira.
+FORMER_UFC = {"daniel-marcos", "viviane-araujo"}
+
+
 def entries():
     data = json.loads((WORLD / "mundo_real.json").read_text(encoding="utf-8"))
     seen = set()
     for group in data["categorias"].values():
         for fighter in group:
-            if "pfl" in fighter:
+            if "pfl" in fighter and fighter["pfl"] not in FORMER_UFC:
                 continue
             key = slug(fighter["nome"] + " " + fighter["sobrenome"])
             page = fighter.get("ufc") or PAGES.get(key, key)

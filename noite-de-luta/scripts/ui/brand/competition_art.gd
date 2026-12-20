@@ -3,7 +3,7 @@ extends RefCounted
 ## Arte da competição atrás do lutador no topo da ficha (3.26): o fundo no painel escuro da casa,
 ## o palco dela visto de frente (octógono, decágono da PFL, hexágono, ringue do RIZIN, jaula
 ## redonda do ONE) em linhas na cor de destaque, o logo oficial grande em marca-d'água (Mundo
-## real; no UFC licenciado, o logo do UFC), o logo pequeno no canto e o filete da casa embaixo.
+## real; no UFC licenciado, o logo do UFC), e o logo pequeno no canto.
 ## Sem degradê, brilho nem cone de luz (regra dos menus): formas lisas, como nos cartazes oficiais.
 
 ## Lados do palco pelo nome das regras (RealOrgs) ou pela forma da marca no mundo fictício.
@@ -36,7 +36,7 @@ static func ident_of(w: GameWorld, f: Fighter) -> Dictionary:
 	return {}
 
 
-## Cores e peças da arte: painel (fundo), destaque (linhas e filete), logo (textura) e lados.
+## Cores e peças da arte: painel (fundo), destaque (palco), logo (textura) e lados.
 static func parts(ident: Dictionary, champ: bool) -> Dictionary:
 	var e := RealOrgs.of(ident)
 	var panel := Color("#0E0E10")
@@ -60,7 +60,7 @@ static func parts(ident: Dictionary, champ: bool) -> Dictionary:
 		var c2: Color = ident.get("c2", panel)
 		panel = (c2 if c2.get_luminance() < c1.get_luminance() else c1).darkened(0.55)
 		accent = c1 if c1.get_luminance() > 0.12 else c2
-	if String(ident.get("key", "")) == "ufc":
+	if String(ident.get("key", "")) == "ufc" and not e.get("mirror", false):
 		var ufc := OrgMarks.ufc(true)
 		if ufc != null:
 			logo = ufc
@@ -126,8 +126,6 @@ static func paint(c: Control, p: Dictionary, focus_x: float) -> void:
 			bw = 96.0
 			bh = bw * float(badge.get_height()) / maxf(1.0, float(badge.get_width()))
 		c.draw_texture_rect(badge, Rect2(Vector2(sz.x - bw - 12, 12), Vector2(bw, bh)), false)
-	# O filete da casa no pé da faixa, como nas páginas oficiais.
-	c.draw_rect(Rect2(0, sz.y - 4, sz.x, 4), accent)
 
 
 static func _ring(center: Vector2, radius: Vector2, sides: int, lift: float) -> PackedVector2Array:

@@ -1,0 +1,54 @@
+CAGEPULSE MMA
+Windows 10 e 11 de 64 bits (x64)
+
+Extraia o ZIP inteiro e abra CagePulse.exe. Mantenha CagePulse.pck na mesma pasta.
+O jogo roda sem instalar o editor Godot. Esta prévia local não tem assinatura digital.
+
+Em Opções, procure Computador para ajustar o tamanho da interface e o limite
+de quadros por segundo. Escolha 30, 60, 120 ou Livre. Em segundo plano, o
+jogo limita a exibição a 20 quadros por segundo para poupar recursos.
+A janela pode ser redimensionada e memoriza o tamanho e o modo de exibição.
+
+CONTROLES
+
+F1                         Consultar os controles
+F2                         Abrir opções
+F11 ou Alt + Enter         Alternar entre janela e tela cheia
+Esc ou botão lateral       Voltar
+1 a 5                      Abrir uma das cinco áreas da carreira
+I                          Abrir a caixa de entrada da carreira
+Ctrl + F                   Buscar seções e atletas na carreira
+Tab ou Shift + Tab         Navegar entre os controles
+Enter                      Acionar o controle selecionado
+Roda ou arrasto do mouse   Rolar uma lista
+Page Up ou Page Down       Rolar uma página
+Home ou End                Ir ao início ou ao fim da lista
+
+EDITORES
+
+Ctrl + F                   Focar a busca de elencos
+Enter na busca             Abrir o destaque ou a organização pesquisada
+Q ou E                     Trocar de seção do atleta
+V                          Trocar o enquadramento da prévia
+Ctrl + Z                   Desfazer ou refazer o rascunho fora de um campo de texto
+Ctrl + S                   Revisar alterações ou salvar as notas da ficha
+
+TRANSMISSÃO
+
+Espaço                     Pausar ou retomar a luta
+V                          Trocar a visão
+T                          Alternar modo TV
+1 a 3                      Escolher velocidade
+Setas esquerda e direita   Navegar pelo replay
+
+CARREIRAS
+
+O jogo salva as carreiras no perfil do usuário do Windows. Para fazer um backup,
+feche o jogo e copie a pasta abaixo. Para abri-la, cole o caminho no Explorador.
+
+%APPDATA%\Godot\app_userdata\CagePulse MMA
+
+Se precisar restaurar a janela padrão, renomeie apenas o arquivo janela.cfg
+dessa pasta com o jogo fechado. Os arquivos das carreiras são separados.
+
+As licenças do motor Godot e das fontes estão em Créditos.

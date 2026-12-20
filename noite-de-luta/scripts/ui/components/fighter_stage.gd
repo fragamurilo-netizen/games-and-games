@@ -39,6 +39,7 @@ var _credit := 0.0
 var _photos := false
 var _world: GameWorld
 var _cast: Array = []
+var _profile := false
 
 
 static func of(w: GameWorld, fighters: Array) -> FighterStage:
@@ -51,6 +52,20 @@ static func of(w: GameWorld, fighters: Array) -> FighterStage:
 	for i in fighters.size():
 		s.add(Rig2D.from_fighter(w, fighters[i], 1.0 if i == 0 else -1.0))
 	return s
+
+
+## Na ficha, a faixa do punho pertence ao uniforme. A cor do córner
+## só é definida na hora da luta. O espaço prevê a mão em movimento.
+static func profile(w: GameWorld, f: Fighter) -> FighterStage:
+	var stage := of(w, [f])
+	stage._profile = true
+	stage.cone = false
+	stage.need_w = 3.92
+	stage.floor_ratio = 0.977
+	for r: Rig2D in stage.rigs:
+		r.corner = r.trim
+		r.pose = stage._pose(0, r)
+	return stage
 
 
 ## A equipe em fila, todos virados para o mesmo lado, cada um na sua guarda (o vestiário).
@@ -138,6 +153,12 @@ func _draw() -> void:
 					var x := (j[key] as Vector2).x * r.dir
 					low = minf(low, x - 0.38 * r.height_k)
 					var margin := 1.05 if key.ends_with("wr") else 0.44
+					if _profile and key.ends_with("wr"):
+						var elbow: Vector2 = j[key.left(2) + "_el"]
+						var fore := ((j[key] as Vector2) - elbow).normalized()
+						margin = 0.37 + 0.51 * r.hand_size * maxf(0.0, fore.x * r.dir)
+						if Anim.on():
+							margin += 0.51
 					high = maxf(high, x + margin * r.height_k)
 				_solo_width = high - low
 				_solo_center = (low + high) * 0.5 * r.dir
@@ -224,7 +245,8 @@ func _pose(i: int, r: Rig2D) -> Dictionary:
 	p["spine"] = (3.4 if tired else 1.6) * sin(t * (3.6 if tired else 1.8) - 0.37)
 	p["cloth"] = 0.018 * sin(t * 3.6 - 0.41)
 	var bp := fposmod(t * 0.29 + float(i) * 0.41, 1.0)
-	r.blink = 1.0 if bp < 0.045 or (bp > 0.55 and bp < 0.57 and int(t * 0.29) % 3 == 1) else 0.0
+	var blink := bp < 0.045 or (bp > 0.55 and bp < 0.57 and int(t * 0.29) % 3 == 1)
+	r.blink = 1.0 if blink and Anim.on() else 0.0
 	r.gasp = (0.6 + 0.4 * breath) if mood == "cansado" else 0.0
 	match mood:
 		"encarada":
@@ -284,6 +306,28 @@ func _pose(i: int, r: Rig2D) -> Dictionary:
 	var change := 0.6 + 0.4 * float(r.manner.get("level_change", 0.0))
 	var front := r.lead() + "a"
 	var back := r.rear() + "a"
+	if _profile and mood == "guarda":
+		# Queixo junto ao ombro, olhar horizontal. Na base de boxe
+		# os cotovelos recuam para as costelas. No wrestling e no
+		# judô a palma fica pronta para a pegada.
+		var school := r.family()
+		var compact := school in ["boxe", "dutch", "kick", "kyokushin"]
+		var grip := school in ["wrestler", "greco", "judo", "sambo", "bjj", "sumo"]
+		var reach := float(r.manner.get("range", 0.0))
+		var tuck := (0.83 - 0.16 * reach) if compact else 0.24
+		p[front + "_s"] -= 7.2 * tuck
+		p[front + "_e"] = minf(143.0, p[front + "_e"] + 13.8 * tuck)
+		p[back + "_s"] += 2.4 * tuck
+		p[back + "_e"] = minf(143.0, p[back + "_e"] - 5.1 * tuck)
+		p.tw += 7.1 * tuck
+		p.torso -= 3.7 * tuck
+		p.head -= 1.42 * (float(p.torso) + 0.5 * float(p.head) - (7.0 if compact else 5.0))
+		var lead_hand := Vector3(0.69 if grip else 0.071 + 0.31 * probe, 0.13 if grip else 0.0, 0.0)
+		var rear_hand := Vector3(0.46 if grip else 0.052, 0.0, 0.0)
+		r.hand_near = lead_hand if front == "na" else rear_hand
+		r.hand_far = rear_hand if front == "na" else lead_hand
+		r.guard_load = 0.35 + 0.29 * tuck + 0.15 * dip
+		r.effort = 0.26 + 0.094 * probe
 	if not tired:
 		var length := (0.78 + float(r.manner.get("range", 0.0)) * 0.22) * probe
 		p[front + "_s"] += 13.0 * length

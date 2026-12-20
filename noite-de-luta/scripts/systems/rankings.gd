@@ -31,13 +31,91 @@ static func move(w: GameWorld, f: Fighter) -> int:
 	return (i + 1) - now
 
 
+## A posição tem que ser a da categoria disputada. Na superluta, o
+## desafiante pode carregar o cinturão de outro peso.
+static func rank_at(w: GameWorld, f: Fighter, division: String) -> int:
+	if int(w.champions.get(division, -1)) == f.id:
+		return 0
+	return w.rank_of(f) if f.division == division else -1
+
+
+static func _opponent_rank(w: GameWorld, f: Fighter, h: Dictionary) -> int:
+	if h.has("opp_rank"):
+		return int(h.opp_rank)
+	var b := w.bout(int(h.get("bout", -1)))
+	if b == null or not b.has(f.id):
+		return -1
+	return int(b.result.get("rb" if b.a == f.id else "ra", -1))
+
+
+## Uma decisão majoritária também deixou dúvida na comissão. Derrotas
+## apertadas custam menos. Margens amplas nos três cartões valem um pouco mais.
+static func _close(result: Dictionary) -> bool:
+	var detail := String(result.get("detail", ""))
+	return detail.contains("dividida") or detail.contains("majoritária")
+
+
+static func wide_decision(b: Bout) -> bool:
+	var cards: Array = b.result.get("cards", [])
+	var side := int(b.result.get("winner", -1))
+	if b.result.get("method") != "DEC" or cards.size() != 3 or side not in [0, 1]:
+		return false
+	for card: Array in cards:
+		if card.size() != 2 or int(card[side]) - int(card[1 - side]) < b.rounds:
+			return false
+	return true
+
+
+## Mérito dos últimos dois anos. Usa a posição da noite mesmo quando o jogo
+## já arquivou a luta. Não reconstrói o passado pela colocação atual do rival.
+static func resume_score(w: GameWorld, f: Fighter, across := false) -> float:
+	var points := 0.0
+	var seen := {}
+	var count := 0
+	for i in range(f.history.size() - 1, -1, -1):
+		var h: Dictionary = f.history[i]
+		var age := w.week - int(h.get("week", -999))
+		if age > 104 or count >= 6:
+			break
+		if age < 0 or h.get("method") == "SR" or h.get("res") not in ["V", "D", "E"]:
+			continue
+		if not across and h.get("div", f.division) != f.division:
+			continue
+		var tier := int(h.get("tier", 0))
+		if across and tier != 2:
+			continue
+		var opponent := int(h.get("opp", -1))
+		var pos := _opponent_rank(w, f, h) if tier == 2 else -1
+		var quality := 0.0
+		if tier == 2 and pos >= 0 and pos <= RANKED:
+			quality = 1.25 if pos == 0 else (1.0 if pos <= 5 else (0.65 if pos <= 10 else 0.4))
+		var weight := 1.0 - smoothstep(12.0, 105.0, age)
+		var close := _close(h)
+		var stopped: bool = h.get("method") in ["FIN", "KO", "TKO"]
+		var value := 0.0
+		if h.res == "V":
+			value = 4.0 + 15.0 * quality + (3.0 if stopped else (-1.5 if close else 0.0))
+			if h.get("wide", false):
+				value += 1.5
+			if h.get("defense", false) or h.get("dethroned", false):
+				value += 4.0
+			if seen.has(opponent):
+				value *= 0.55
+			if opponent >= 0:
+				seen[opponent] = true
+		elif h.res == "D":
+			var cost := 3.0 if stopped else (1.5 if h.get("wide", false) else 0.0)
+			value = -(14.0 - 7.0 * quality + cost) * (0.6 if close else 1.0)
+		else:
+			value = (quality - 0.5) * 4.0
+		points += value * weight
+		count += 1
+	return clampf(points, -55.0, 85.0)
+
+
 static func score(w: GameWorld, f: Fighter) -> float:
-	var sc := f.rating
-	var idle := w.week - f.last_fight_week
-	if idle > 40:
-		sc -= (idle - 40) * 3.0
-	sc += clampi(f.streak, -3, 5) * 6.0
-	return sc
+	var idle := _idle(w, f)
+	return f.rating + clampi(f.streak, -3, 5) * 4.0 + resume_score(w, f) - minf(180.0, maxf(0.0, idle - 40.0) * 2.5)
 
 
 ## Posição depois da noite, gravada na luta quando o ranking da semana sai (Career.advance_week):
@@ -152,17 +230,22 @@ static func claim(w: GameWorld, f: Fighter) -> Dictionary:
 		var res := String(h.get("res", ""))
 		if age < 0 or res not in ["V", "D", "E"] or h.get("method") == "SR":
 			continue
+		# O arquivo de resultados pode já ter descartado a luta. A ficha
+		# conserva categoria, casa e posição do adversário naquela noite.
 		var bout := w.bout(int(h.get("bout", -1)))
-		if bout == null or bout.division != f.division or not bout.has(f.id) or bout.result.get("method") == "SR":
+		if bout != null and (not bout.has(f.id) or bout.result.get("method") == "SR"):
 			continue
-		var opponent := bout.other(f.id)
-		var before := int(bout.result.get("rb" if f.id == bout.a else "ra", -1))
+		var division := String(h.get("div", bout.division if bout != null else ""))
+		var opponent := int(h.get("opp", bout.other(f.id) if bout != null else -1))
+		if division != f.division or opponent < 0 or int(h.get("tier", 2)) != 2:
+			continue
+		var before := _opponent_rank(w, f, h)
 		var weight := lerpf(1.0, 0.35, smoothstep(12.0, 78.0, age))
 		if latest == "":
 			latest = res
 			if res == "D":
-				var close := String(h.get("detail", "")).contains("dividida")
-				form -= (0.45 if close else (1.6 if opponent == champion else 1.1)) * weight
+				var against_champ := before == 0 or opponent == champion
+				form -= (0.45 if _close(h) else (1.6 if against_champ else 1.1)) * weight
 		if seen.has(opponent):
 			continue
 		seen[opponent] = true
@@ -170,9 +253,14 @@ static func claim(w: GameWorld, f: Fighter) -> Dictionary:
 			continue
 		wins += 1
 		best = mini(best, before)
-		form += (1.85 if before <= 5 else (1.05 if before <= 10 else 0.55)) * weight
+		var victory := 1.85 if before <= 5 else (1.05 if before <= 10 else 0.55)
+		if _close(h):
+			victory *= 0.8
+		elif h.get("method") in ["KO", "TKO", "FIN"] or h.get("wide", false):
+			victory += 0.2
+		form += victory * weight
 	form = minf(form, 3.5)
-	var idle := maxi(0, w.week - f.last_fight_week) if f.last_fight_week > -900 else 0
+	var idle := _idle(w, f)
 	form -= clampf((idle - 36) / 18.0, 0.0, 2.0)
 	var rank := w.rank_of(f)
 	return {"wins":wins, "best":best, "last":latest, "idle":idle, "form":form,
@@ -229,11 +317,16 @@ const UFC_OPENING_WEEK := "_ufc_rank_open_week"
 
 
 static func rebuild(w: GameWorld) -> void:
+	_p4p_cache.clear()
 	w.circuit_tiers.clear()
 	var opening_week := int(w.event_counters.get(UFC_OPENING_WEEK, -1))
 	if opening_week >= 0 and w.week > opening_week:
 		w.event_counters.erase(UFC_OPENING_WEEK)
 	var official_opening := opening_week >= 0 and opening_week == w.week and Promotions.expanded(w)
+	if official_opening and RealWorld.is_real(w) and not w.site.has("p4p_seed"):
+		_seed_p4p(w)
+	elif w.site.has("p4p_seed") and w.week >= int(w.site.p4p_seed.week) + 52:
+		w.site.erase("p4p_seed")
 	# Na primeira vez da semana guarda o topo de antes: é a base do "Subiu 2" / "Desceu 1" / "Novo".
 	var new_week := w.week != w.rank_week
 	if new_week:
@@ -295,8 +388,13 @@ static func rebuild(w: GameWorld) -> void:
 		var rest: Array = []
 		for fid: int in keys:
 			if not top.has(fid):
-				rest.append([float(keys[fid]), fid])
-		rest.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+				var candidate := w.fighter(fid)
+				var points := float(keys[fid])
+				# Sem o desconto, um ex-top 15 afastado reentrava na primeira vaga.
+				if _idle(w, candidate) > IDLE_OUT and candidate.bout_id < 0:
+					points -= 1500.0
+				rest.append([points, fid])
+		rest.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0] if a[0] != b[0] else a[1] < b[1])
 		w.rankings[div] = top + rest.map(func(x: Array) -> int: return int(x[1]))
 
 
@@ -351,6 +449,11 @@ static func shifted(w: GameWorld, lst: Array, champ: int, winner: int, loser: in
 		tw = pl + (0 if gap <= 5 else mini(5, ceili((gap - 5) * 0.25)))
 		if close:
 			tw += 1
+		# Quem vence um top 15 entra no painel. Uma decisão apertada
+		# contra o vizinho de cima também conta como ultrapassagem.
+		tw = mini(tw, pw - 1)
+		if pl < RANKED:
+			tw = mini(tw, RANKED - 1)
 		tl = tw + 1 + (1 if finish else 0) + (1 if pw >= RANKED else 0)
 	else:
 		# O favorito venceu: anda pouco; o derrotado perde uma ou duas posições.
@@ -359,6 +462,14 @@ static func shifted(w: GameWorld, lst: Array, champ: int, winner: int, loser: in
 			up = (1 if pl - pw <= 4 else 0) + (1 if finish and pw >= 5 else 0)
 		elif finish and pw >= 8:
 			up = 1
+		# Uma decisão apertada sobre alguém abaixo confirma a posição.
+		# Uma vitória expressiva sobre outro ranqueado coroa a boa fase.
+		if close:
+			up = 0
+		elif finish and pl < RANKED and pw > 2 and w != null:
+			var f := w.fighter(winner)
+			if f != null and f.streak >= 3:
+				up = mini(2, up + 1)
 		tw = maxi(0, pw - up)
 		tl = pl if pw <= 2 and not finish else pl + 1 + (1 if finish else 0)
 	out.erase(winner)
@@ -378,49 +489,154 @@ static func _belongs(w: GameWorld, fid: int, div: String) -> bool:
 	return f != null and f.division == div
 
 
-## Ranking peso por peso (como o da página de rankings do UFC): os 15 melhores de todas as
-## categorias de um sexo, entre os campeões e os cinco primeiros de cada fila. Pesa o rating
-## público, o cinturão, as defesas e a sequência; com o elenco do UFC montado, só quem tem
-## contrato. Guardado por semana.
+## Cada divisão tem sua própria distribuição de Elo. Comparamos a distância
+## até a mediana da elite local, depois o currículo, os cinturões e a atividade.
 const P4P_N := 15
 static var _p4p_cache := {}
 
 
-static func p4p(w: GameWorld, sex: String) -> Array:
+## O painel já publicado entra uma única vez em uma nova carreira oficial.
+## Guardar por ID preserva o save caso o atleta seja renomeado no editor ou
+## uma atualização futura traga outro ranking de abertura.
+static func _seed_p4p(w: GameWorld) -> void:
+	var book: Dictionary = DataDB._load(RealWorld.UFC_RANKINGS).get("p4p", {})
+	var names := {}
+	for sex: String in book:
+		for item: Dictionary in book[sex]:
+			names[item.ficha] = int(item.rank)
+			if MirrorWorld.is_mirror(w):
+				names[MirrorWorld.athlete(item.ficha)] = int(item.rank)
+	var seed_data := {"week": w.week}
+	for f: Fighter in w.fighters.values():
+		if f.retired or not RealWorld.is_real_fighter(f):
+			continue
+		var key := (f.first + " " + f.last).strip_edges()
+		if names.has(key):
+			seed_data[str(f.id)] = names[key]
+	if seed_data.size() > 1:
+		w.site["p4p_seed"] = seed_data
+
+
+## A sequência no circuito de acesso não vale como uma sequência no topo.
+## Na largada, a série anterior à carreira vale até a estreia na liga.
+static func _top_streak(f: Fighter) -> int:
+	var streak := 0
+	for i in range(f.history.size() - 1, -1, -1):
+		var h: Dictionary = f.history[i]
+		if h.get("method") == "SR" or h.get("res") not in ["V", "D", "E"]:
+			continue
+		if int(h.get("tier", 0)) != 2 or h.res == "E":
+			return streak
+		var step := 1 if h.res == "V" else -1
+		if streak * step < 0:
+			return streak
+		streak += step
+		if streak >= 6 or streak <= -3:
+			return streak
+	return clampi(f.streak, -3, 6) if streak == 0 or streak * f.streak > 0 else streak
+
+
+## Os mesmos componentes alimentam a ordenação e o detalhamento na tela.
+static func _p4p_parts(w: GameWorld, f: Fighter, median: float, position: int) -> Dictionary:
+	var belts := w.champions.values().count(f.id)
+	var reign := 0.0
+	if belts > 0:
+		reign = 38.0 + minf(30.0, f.title_defenses * 6.0) + (16.0 if belts > 1 else 0.0)
+	elif w.is_interim(f):
+		reign = 22.0
+	var standing := clampf((f.rating - median) * 0.25, -34.0, 42.0) - float(position) * 2.0
+	var results := resume_score(w, f, true)
+	var streak := _top_streak(f) * 2.5
+	var belts_score := reign + mini(f.titles_won, 3) * 2.0
+	var inactivity := clampf((_idle(w, f) - 32.0) * 1.1, 0.0, 70.0)
+	# O ponto de partida perde peso ao longo de um ano e desaparece
+	# mais cedo para quem já fez três lutas na liga. O resultado da noite
+	# e a inatividade sempre contam por inteiro.
+	var opening := 0.0
+	var weight := 0.0
+	var initial: Dictionary = w.site.get("p4p_seed", {})
+	if not initial.is_empty():
+		var since := int(initial.week)
+		var bouts := 0
+		for i in range(f.history.size() - 1, -1, -1):
+			var h: Dictionary = f.history[i]
+			if int(h.get("week", -1)) < since or bouts >= 3:
+				break
+			if int(h.get("tier", 0)) == 2 and h.get("res") in ["V", "D", "E"] and h.get("method") != "SR":
+				bouts += 1
+		weight = clampf(1.0 - (w.week - since) / 52.0, 0.0, 1.0) * (1.0 - bouts / 3.0)
+		var initial_rank := int(initial.get(str(f.id), P4P_N + 1))
+		opening = (P4P_N + 1 - initial_rank) * 5.0 * weight
+		standing *= 1.0 - weight
+		streak *= 1.0 - weight
+		belts_score *= 1.0 - weight
+	return {"standing":standing, "results":results, "streak":streak, "titles":belts_score,
+		"idle":-inactivity, "opening":opening, "weight":weight,
+		"score":standing + results + streak + belts_score - inactivity + opening}
+
+
+static func p4p_score(w: GameWorld, f: Fighter, median: float, position: int) -> float:
+	return float(_p4p_parts(w, f, median, position).score)
+
+
+static func _p4p_table(w: GameWorld, sex: String) -> Dictionary:
 	var ck := "%d|%d|%s" % [w.get_instance_id(), w.week, sex]
 	if _p4p_cache.has(ck):
 		return _p4p_cache[ck]
 	if _p4p_cache.size() > 8:
 		_p4p_cache.clear()
 	var roster := Promotions.ready(w)
-	var pool: Array = []
+	var pool := {}
 	for d: Dictionary in DataDB.divisions():
 		if String(d["sex"]) != sex:
 			continue
 		var div := String(d["id"])
-		var ids: Array = []
-		var ch := int(w.champions.get(div, -1))
-		if ch >= 0:
-			ids.append(ch)
+		if roster and not Promotions.has_division(w, div):
+			continue
 		var lst: Array = w.rankings.get(div, [])
-		ids.append_array(lst.slice(0, 5))
-		for fid: int in ids:
-			var f := w.fighter(fid)
-			if f == null or f.retired or not f.is_pro():
+		var ids := [int(w.champions.get(div, -1))] + lst.slice(0, RANKED)
+		var eligible := {}
+		var ratings: Array[float] = []
+		for rank in ids.size():
+			var f := w.fighter(int(ids[rank]))
+			if f == null or f.retired or not f.is_pro() or Rival.signed(f) or Leagues.signed(f):
 				continue
-			if roster and not Promotions.on_roster(w, f) and fid != ch:
+			if f.sex != sex or (rank > 0 and f.division != div):
 				continue
-			var sc := score(w, f)
-			if fid == ch:
-				sc += 50.0 + float(mini(f.title_defenses, 6)) * 10.0
-			elif w.is_interim(f):
-				sc += 40.0
-			sc += float(mini(f.titles_won, 3)) * 10.0
-			pool.append([sc, fid])
-	pool.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
-	var out: Array = pool.slice(0, P4P_N).map(func(x: Array) -> int: return int(x[1]))
+			if (roster and not Promotions.on_roster(w, f)) or _idle(w, f) > IDLE_OUT:
+				continue
+			if not eligible.has(f.id):
+				eligible[f.id] = rank
+				ratings.append(f.rating)
+		if ratings.is_empty():
+			continue
+		ratings.sort()
+		var mid := ratings.size() >> 1
+		var median := (ratings[mid] + ratings[(ratings.size() - 1) >> 1]) * 0.5
+		for fid: int in eligible:
+			var parts := _p4p_parts(w, w.fighter(fid), median, int(eligible[fid]))
+			# Campeão de duas divisões ocupa uma única linha.
+			if not pool.has(fid) or parts.score > pool[fid].score:
+				parts["div"] = div
+				pool[fid] = parts
+	var ordered := pool.keys()
+	ordered.sort_custom(func(a: int, b: int) -> bool:
+		if pool[a].score != pool[b].score:
+			return pool[a].score > pool[b].score
+		if pool[a].results != pool[b].results:
+			return pool[a].results > pool[b].results
+		return a < b)
+	var out := {"ids":ordered.slice(0, P4P_N), "parts":pool}
 	_p4p_cache[ck] = out
 	return out
+
+
+static func p4p(w: GameWorld, sex: String) -> Array:
+	return _p4p_table(w, sex).ids
+
+
+static func p4p_details(w: GameWorld, f: Fighter) -> Dictionary:
+	return _p4p_table(w, f.sex).parts.get(f.id, {})
 
 
 ## Posição dele no peso por peso (1 a 15) ou 0 fora da lista.
@@ -486,13 +702,15 @@ static func apply_result(w: GameWorld, b: Bout) -> void:
 	var method := String(b.result.get("method", "DEC"))
 	if method == "SR":
 		return
+	_p4p_cache.clear()
 	var ea := 1.0 / (1.0 + pow(10.0, (fb.rating - fa.rating) / 400.0))
 	var sa := 0.5 if win < 0 else (1.0 if win == fa.id else 0.0)
 	var k := 36.0 * (1.15 if method in ["KO", "TKO", "FIN"] else 1.0) * (1.2 if b.title else 1.0)
-	# Dois cartões contra um movem menos o rating do que um resultado
-	# unânime entre os mesmos adversários. O cinturão segue o resultado oficial.
-	if method == "DEC" and String(b.result.get("detail", "")).begins_with("decisão dividida"):
+	var close := method == "DEC" and _close(b.result)
+	if close:
 		k *= 0.78
+	elif wide_decision(b):
+		k *= 1.08
 	fa.rating += k * (sa - ea)
 	fb.rating += k * ((1.0 - sa) - (1.0 - ea))
 	for f: Fighter in [fa, fb]:
@@ -503,11 +721,13 @@ static func apply_result(w: GameWorld, b: Bout) -> void:
 		else:
 			f.streak = f.streak - 1 if f.streak <= 0 else -1
 	var champ_was := int(w.champions.get(b.division, -1))
-	if win >= 0 and not b.lg.begins_with("vfl") and not b.lg.begins_with("zen"):
+	var card := w.event(b.event_id)
+	# Uma vitória em outra casa vale Elo e currículo, sem furar a fila do UFC.
+	if win >= 0 and (card == null or card.tier == 2) and not b.lg.begins_with("vfl") and not b.lg.begins_with("zen"):
 		var lost := b.other(win)
 		var counted := b.title and (b.title_for < 0 or b.title_for == win)
 		w.rankings[b.division] = shifted(w, w.rankings.get(b.division, []), champ_was, win, lost,
-			method in ["KO", "TKO", "FIN"], String(b.result.get("detail", "")).begins_with("decisão dividida"), counted, b.division)
+			method in ["KO", "TKO", "FIN"], close, counted, b.division)
 	if b.title and win >= 0 and (b.title_for < 0 or b.title_for == win):
 		var champ_before := int(w.champions.get(b.division, -1))
 		w.champions[b.division] = win

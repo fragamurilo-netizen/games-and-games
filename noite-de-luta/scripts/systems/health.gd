@@ -484,12 +484,19 @@ static func recent_kos(w: GameWorld, f: Fighter) -> int:
 
 # --- Treino -----------------------------------------------------------------------------------
 
-## Lesão de treino (no lugar da antiga): quase sempre coisa pequena; uma em seis é séria.
-static func training_injury(w: GameWorld, f: Fighter, team: Team, intensity: int) -> void:
+## Risco de uma semana de treino regular. A prévia da academia lê a mesma
+## chance da simulação sem consumir a rolagem semanal.
+static func training_risk(w: GameWorld, f: Fighter, team: Team, intensity: int) -> float:
 	var physio := team.staff_quality("fisio") if team != null else 30.0
 	var risk: float = [0.0015, 0.004, 0.011][clampi(intensity, 0, 2)] * (1.2 - physio / 150.0) * Facilities.injury_k(team)
 	# Quem treina pesado demais com a dieta apertada e a moral baixa se machuca mais.
 	risk *= WeightPlan.injury_k(f) * Crew.injury_k(w, f) * Persona.injury_k(f)
+	return risk
+
+
+## Lesão de treino (no lugar da antiga): quase sempre coisa pequena; uma em seis é séria.
+static func training_injury(w: GameWorld, f: Fighter, team: Team, intensity: int) -> void:
+	var risk := training_risk(w, f, team, intensity)
 	if w.rng.randf() >= risk:
 		return
 	var serious := w.rng.randf() < 0.16

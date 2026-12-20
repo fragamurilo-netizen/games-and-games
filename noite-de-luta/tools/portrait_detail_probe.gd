@@ -203,7 +203,62 @@ func _cache_scope() -> void:
 	_check(cache._portrait_file("0.webp") and cache._portrait_file("4294967295.webp"), 0, "chave de cache não reconhecida")
 
 
+## A pose pertence ao retrato, não ao atleta. Valida duas montagens em
+## sequência, a troca para um uso sem pose e o isolamento das três camadas.
+func _drawn_card() -> void:
+	var view := PortraitView.new()
+	view.stage = false
+	view.athlete_portrait = true
+	view.size = Vector2.ONE * 112
+	var look := {"studio_pose": true, "ex": 10, "fem": 0}
+	var saved := look.duplicate(true)
+	view.set_face(5219, 1, 29, look)
+	var first := view.build_layers()
+	var pose := view._projection.duplicate()
+	var brow: PackedVector2Array = view._brow_paths[0].duplicate()
+	var center: Vector2 = view._eye_fin[0].ic
+	_check(view._drawn_card and not is_zero_approx(view._turn), 0, "postura perdida na ficha")
+	view.build_layers()
+	_check(pose == view._projection and brow == view._brow_paths[0], 0, "pose instável")
+	_check(center.is_equal_approx(view._eye_fin[0].ic), 0, "olhar instável")
+	view.athlete_portrait = false
+	var other := view.build_layers()
+	_check(not view._drawn_card and is_zero_approx(view._turn), 0, "pose fora da ficha")
+	for i in 3:
+		_check(first[i][0] != other[i][0], i, "reuso de camada com postura diferente")
+	_check(look == saved, 0, "ficha modificou o visual salvo")
+	view.free()
+
+
+## Barba curta com bigode na vista de corpo inteiro. O cabelo atrás
+## do ombro e o rosto à frente usam o mesmo enquadramento e expressão.
+func _weigh_in() -> void:
+	var look := {"hs": FaceGen.H_BALD, "ex": 2, "bd": 129}
+	var base := FaceGen.features(86751, 2, 29, look)
+	var body := BodyView.new()
+	body._generated = true
+	body.look = look
+	for back in [true, false]:
+		var view := BodyView._head_view(back)
+		view.athlete_portrait = body._weigh_in()
+		view.size = Vector2.ONE * 108
+		view.set_face(86751, 2, 29, look)
+		view.build_layers()
+		_check(view._drawn_card and is_zero_approx(view._turn), 0, "pesagem fora do eixo")
+		_check(view._f.style == base.style and view._f.beard == base.beard, 0, "corte e barba na pesagem")
+		_check(view._f.teeth == 0.0 and view._f.smile < base.smile, 0, "expressão da pesagem")
+		if not back:
+			_check(not view._beard_data.is_empty(), 0, "máscara da barba curta ausente")
+		view.free()
+	body.look = {"geo": {"nw": 1.03}}
+	_check(not body._weigh_in(), 0, "pose sobre geometria de referência")
+	_check(look.ex == 2 and base.smile > 0.9, 0, "pesagem alterou a expressão original")
+	body.free()
+
+
 func _run() -> void:
+	_weigh_in()
+	_drawn_card()
 	_cache_scope()
 	_recovery()
 	_gaze()

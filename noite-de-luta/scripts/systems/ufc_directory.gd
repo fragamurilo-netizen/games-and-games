@@ -1,6 +1,7 @@
 extends RefCounted
 ## Apenas leitura. A edição publicada é independente da carreira aberta, de importações
 ## do jogador e do estado do gerador. As tabelas são relacionadas pela ficha oficial.
+const Opening := preload("res://scripts/systems/opening_ranks.gd")
 const REAL := RealWorld.BUNDLED
 const PROFILES := RealWorld.UFC_PROFILES
 const TABLES := RealWorld.UFC_RANKINGS
@@ -52,8 +53,8 @@ func published() -> void:
 	dates = {"year":int(String(index.consulta).left(4)), "profiles":stamp(index.consulta), "media":stamp(tables.publicacao), "meta":stamp(tables.meta.publicacao)}
 	for group: Array in local.values():
 		for e: Dictionary in group:
-			if e.has("pfl"):
-				continue
+			# Uma contratação da PFL não apaga a passagem anterior pelo
+			# UFC. O estado da ficha publicada distingue arquivo e ativos.
 			var key := RealPhotos.slug(e.nome, e.sobrenome)
 			if not index.atletas.has(key):
 				continue
@@ -132,6 +133,15 @@ func from_world(w: GameWorld) -> void:
 				var bout := w.bout(f.bout_id)
 				if bout != null:
 					r.schedule = "%06d" % bout.week
+	if Opening.active(w):
+		for div: String in divisions:
+			var order := Opening.ids(w, div)
+			for i in order.size():
+				var r: Dictionary = rows.get(str(order[i]), {})
+				if not r.is_empty():
+					r.media[div] = {"rank": i + 1, "novo": false, "delta": 0}
+					if r.div == div:
+						r.rank = i + 1
 
 
 ## Seleciona a linha de classificação, sem mudar a categoria da biografia.

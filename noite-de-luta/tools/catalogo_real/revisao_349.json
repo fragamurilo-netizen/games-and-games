@@ -1,0 +1,35 @@
+{
+  "base": "8d31d2d2bb5d6468343591ddffc7fd99c039e3b9",
+  "base_digest": "c985b5e85d96b22926b0f4ca7c796e8799ddd469a354652ed63750ae5bcc83d8",
+  "current_digest": "56fb7110d93f12973df431527d00799702139a5d92246232a20f61a9be3138da",
+  "added": {
+    "sources": [
+      "silvaSherdog",
+      "silvaUFC",
+      "sonnenRet",
+      "sonnenSherdog",
+      "ufc117",
+      "ufc148"
+    ],
+    "athletes": [
+      "anderson-silva",
+      "chael-sonnen"
+    ],
+    "teams": []
+  },
+  "current_files_sha256": {
+    "data/world/catalogo_verificado.json": "6277f1f09bff91d1bd2c85adbdf0e45fdd7df2a83819dfa61926c7fc2c32fc08",
+    "data/world/elenco_regional.json": "020ba350059e728a32d25bdf378c953bfffb6627e4d9899a199886be19fad570",
+    "data/world/historia_real.json": "3ef386d116da34e81f62a10ad8b07abbae7eb3c8b2d8dee8b3679586771f5d4c",
+    "data/world/lutas_ligas.json": "772360722c045c78015e5703b7d4940f8621553b0c558a5086a7a551ee188111",
+    "data/world/lutas_ufc.json": "8b5b86a772e58df313cfe5f8f2002749c5afb1c8bc229e0a2e1b5c0f40667c09",
+    "data/world/mundo_real.json": "9facce821d0802204d5e1bf33567359a2e305c198c5770b12265e70da9bb9fca",
+    "data/world/perfis_ligas.json": "eac58ab55dab86182ecf305fe636815409d8d8a796e00ad89c88e8f696e3dd99",
+    "data/world/perfis_ufc.json": "38d75087dade9a8d9ee22d6499159b7fb1dab59b2e365e6e71c68b12cb7d41e1",
+    "data/world/scout.json": "0c2b32b96aeb19b4b4a583932c02733a273bebd9f60ef51d4b41723be811d969",
+    "scripts/systems/real_catalog.gd": "3e7bf362e2fbbdbc94eae51c68fdbd2ac9cada6694be03f9c888466095cb670a",
+    "tools/catalogo_real/identidade_pendencias.json": "ddaaca6ab666643e4233f64e8788e504d59520323f61aa6c563b199479a0964e",
+    "tools/catalogo_real/triagem_20261219.json": "88c81cd8bf924dd60cfc3d316a79f43c8f1a8922d54c49a871240dce18343a62",
+    "tools/historia_real/aposentadorias.json": "589a0289a939e2a0afc428d80fd16c003cf679e47dd352770cc2d4be36ff06c2"
+  }
+}

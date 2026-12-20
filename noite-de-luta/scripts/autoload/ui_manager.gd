@@ -3,6 +3,9 @@ extends Node
 ## Veio do Mais Uma Rodada; as telas aqui são scripts que montam o próprio esqueleto (BaseScreen).
 
 const SCREENS := {
+	"athlete_office": "res://scripts/ui/screens/athlete_office_screen.gd",
+	"athlete_select": "res://scripts/ui/screens/athlete_select_screen.gd",
+	"athlete": "res://scripts/ui/screens/athlete_screen.gd",
 	"menu": "res://scripts/ui/screens/menu_screen.gd",
 	"boxing": "res://scripts/ui/screens/boxing_screen.gd",
 	"boxing_fight": "res://scripts/ui/screens/boxing_fight_screen.gd",
@@ -10,6 +13,7 @@ const SCREENS := {
 	"hub": "res://scripts/ui/screens/hub_screen.gd",
 	"hub_world": "res://scripts/ui/screens/hub_world_screen.gd",
 	"team": "res://scripts/ui/screens/team_screen.gd",
+	"academias": "res://scripts/ui/screens/academies_screen.gd",
 	"talentos": "res://scripts/ui/screens/talent_screen.gd",
 	"perfis_mma": "res://scripts/ui/screens/athlete_files_screen.gd",
 	"ufc_roster": "res://scripts/ui/screens/ufc_roster_screen.gd",
@@ -67,6 +71,7 @@ const SCREENS := {
 ## As cinco áreas da carreira de cada papel. Cada área guarda a própria pilha: trocar de área e
 ## voltar devolve a tela como o jogador deixou (filtros, busca, rolagem).
 const TABS_BY_ROLE := {
+	"atleta": ["hub", "athlete_train", "rankings", "athlete_offers", "athlete_history"],
 	"empresario": ["hub", "team", "rankings", "market", "gym"],
 	"presidente": ["hub", "events", "rankings", "titles", "org"],
 }
@@ -81,7 +86,15 @@ var _warm: Resource = null # segurá-lo mantém as telas compiladas no cache
 var _dark_theme: Theme = null
 
 ## O Início do presidente é outra tela, com o mesmo nome de área.
-const ROLE_SCREENS := {"presidente": {"hub": "org_hub"}}
+const ROLE_SCREENS := {
+	"presidente": {"hub": "org_hub"},
+	"atleta": {"hub": "athlete", "rankings": "athlete", "athlete_train": "athlete",
+		"athlete_offers": "athlete", "athlete_history": "athlete", "inbox": "athlete",
+		"team": "athlete", "market": "athlete", "gym": "athlete", "fighter": "athlete",
+		"assistant": "athlete", "business": "athlete_office", "gym_logo": "athlete", "hub_world": "athlete",
+		"talentos": "athlete", "scout": "athlete", "org": "athlete", "book": "athlete", "org_event": "athlete",
+		"offer": "athlete", "offer_set": "athlete", "world_editor": "career_editor"},
+}
 
 var main: Node = null # scripts/ui/main.gd
 var area := "hub"
@@ -147,20 +160,26 @@ func _instance(name: String, params: Dictionary) -> BaseScreen:
 	var real := name
 	if GameManager.has_career():
 		real = String((ROLE_SCREENS.get(GameManager.world.role, {}) as Dictionary).get(name, name))
-	if not _script_cache.has(real):
-		var path: String = SCREENS[real]
+	var path: String = SCREENS[real]
+	var pc: Node = main.get("desktop") if main != null else null
+	var dedicated: bool = pc != null and pc.has_screen(real, params)
+	if dedicated:
+		path = pc.screen_path(real)
+	if not _script_cache.has(path):
 		# Já compilada pelo aquecimento (ou compila agora; se o aquecimento estiver nela, espera ele).
-		_script_cache[real] = load(path)
-	var dark := real in DARK_SCREENS or AppSettings.dark_ui()
+		_script_cache[path] = load(path)
+	var dark := real in DARK_SCREENS or AppSettings.dark_ui() or (dedicated and real != "settings")
 	_set_palette(dark)
-	var node: BaseScreen = _script_cache[real].new()
+	var node: BaseScreen = _script_cache[path].new()
 	node.screen_name = name
 	if dark:
-		node.theme = dark_theme()
+		node.theme = pc.theme() if pc != null and real not in ["fight", "boxing_fight", "replay"] else dark_theme()
 		node.set_meta(&"dark", true)
 	if real in DARK_SCREENS:
 		node.set_meta(&"night", true)
 	node.setup(params)
+	if pc != null and node.show_top and node.fit_content and node.max_content_width == 1100.0:
+		node.max_content_width = 1480.0
 	return node
 
 
@@ -344,7 +363,7 @@ func _animate_in(screen: Control, from_x: float) -> void:
 	if AppSettings.reduce_motion:
 		from_x = 0.0
 	screen.position.x = from_x
-	if not Anim.on():
+	if not Anim.on() or (main != null and main.get("desktop") != null and screen.screen_name == "menu"):
 		screen.modulate.a = 1.0
 		screen.position.x = 0.0
 		return
@@ -359,7 +378,7 @@ func _animate_in(screen: Control, from_x: float) -> void:
 ## descartada no fim (voltar); sem, fica guardada e escondida (empilhar outra por cima).
 func _animate_out(screen: Control, to_x: float, free_after: bool) -> void:
 	_stop_nav_tween(screen)
-	if AppSettings.reduce_motion or not screen.is_inside_tree() or DisplayServer.get_name() == "headless":
+	if AppSettings.reduce_motion or not screen.is_inside_tree() or DisplayServer.get_name() == "headless" or (main != null and main.get("desktop") != null and screen.screen_name == "menu"):
 		if free_after:
 			screen.queue_free()
 		else:
@@ -452,6 +471,9 @@ func handle_back() -> void:
 	# nova leria o mundo no meio da conta.
 	if GameManager.turning or is_instance_valid(_busy):
 		return
+	var editor := current()
+	if not has_modal() and editor != null and editor.has_method(&"editor_back") and editor.call(&"editor_back"):
+		return
 	if back():
 		return
 	var cur := current()
@@ -502,6 +524,8 @@ func show_modal(content: Control, as_sheet: bool = false, dismissable: bool = tr
 	var side := 0 if as_sheet else 28
 	var vw := layer.get_viewport_rect().size.x
 	var cap := 820.0 if as_sheet else 680.0
+	if content.get_meta(&"pc_wide", false) and main.get("desktop") != null:
+		cap = 1080.0
 	if vw > cap + 2.0 * side:
 		side = int((vw - cap) / 2.0)
 	holder.add_theme_constant_override(&"margin_left", side)

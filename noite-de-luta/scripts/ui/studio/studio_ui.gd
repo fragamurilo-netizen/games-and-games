@@ -2,7 +2,6 @@ extends RefCounted
 ## CagePulse Studio C1. A scope is read-only presentation data for a subtree.
 ## No global palette, RNG, save, roster, network or per-frame work.
 const Book := preload("res://scripts/ui/studio/competition_signatures.gd")
-const PrintMark := preload("res://scripts/ui/studio/print_mark.gd")
 const HEAD := preload("res://assets/fonts/BarlowCondensed-ExtraBold.ttf")
 const BODY := preload("res://assets/fonts/Barlow-Medium.ttf")
 const EMPHASIS := preload("res://assets/fonts/Barlow-Bold.ttf")
@@ -128,7 +127,7 @@ static func _box(bg:Color, stroke:Color, width:int=0, cut:String="rule", fill:bo
 			"rule": b.border_width_left=0;b.border_width_right=0;b.border_width_top=0
 			"split": b.border_width_left=4;b.border_width_right=0;b.border_width_top=0
 			"notch": b.border_width_left=4; b.border_width_right=4;b.border_width_top=0
-			"double": b.border_width_top=2;b.border_width_bottom=2;b.border_width_left=0;b.border_width_right=0
+			"double": b.set_border_width_all(0)
 			"cut": b.corner_radius_top_right=5;b.corner_radius_bottom_left=5
 			"rail": b.border_width_left=3;b.border_width_top=0;b.border_width_bottom=0;b.border_width_right=0
 	if _boxes.size()>=512: _boxes.erase(_boxes.keys()[0])
@@ -205,24 +204,18 @@ static func _label(parent:Control,text_:String,face:Font,fg:Color,px:int) -> Lab
 static func header(parent:Control,s:Dictionary,kicker:String,title:String,subtitle:String="") -> VBoxContainer:
 	var box:=VBoxContainer.new();box.name="StudioHeader";box.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	box.add_theme_constant_override(&"separation",5);parent.add_child(box)
-	var strip:=PrintMark.new();strip.paper=s.panel;strip.ink=s.on_panel;strip.foil=s.foil
-	strip.pattern=s.pattern;strip.sides=s.sides
-	var line:=ColorRect.new();line.color=s.rule;line.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	line.custom_minimum_size.y=2
-	match str(s.layout):
-		"ladder","rail","slant": box.add_child(strip)
-		_: pass
-	var eye:Label
-	if kicker!="": eye=_label(box,kicker,s.emphasis_font,s.accent_text,19);eye.uppercase=true
-	var h:=_label(box,title,s.display_font,s.ink,42 if s.layout!="rail" else 38)
-	match str(s.layout):
-		"seal": h.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;box.add_child(strip)
-		"ticket","split": box.add_child(strip);strip.custom_minimum_size.y=24
-		"mast": box.add_child(strip);strip.custom_minimum_size.y=14
-	if eye!=null and s.layout=="seal": eye.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	if subtitle!="": _label(box,subtitle,s.body_font,s.muted,22)
-	box.add_child(line)
+	if kicker != "":
+		var eye := _label(box,kicker,s.emphasis_font,s.accent_text,19)
+		eye.uppercase = true
+		if s.layout == "seal":
+			eye.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var h := _label(box,title,s.display_font,s.ink,42 if s.layout != "rail" else 38)
+	if s.layout == "seal":
+		h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if subtitle != "":
+		_label(box,subtitle,s.body_font,s.muted,22)
 	return box
+
 static func badge(parent:Control,s:Dictionary,text_:String,role:String="neutral") -> Label:
 	var bg:Color=s.surface
 	match role:
@@ -248,10 +241,8 @@ static func number(label:Label,s:Dictionary) -> void:
 static func state(parent:Control,s:Dictionary,kind:String,title:String,detail:String="") -> VBoxContainer:
 	var b:=VBoxContainer.new();b.size_flags_horizontal=Control.SIZE_EXPAND_FILL;b.name="StudioState";parent.add_child(b)
 	b.add_theme_constant_override(&"separation",6)
-	var col:Color=s.muted if kind!="error" else _read(Color("#A12B36"),s.paper)
-	var mark:=ColorRect.new();mark.color=col;mark.custom_minimum_size=Vector2(32 if kind=="empty" else 64,3)
-	mark.mouse_filter=Control.MOUSE_FILTER_IGNORE;mark.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN;b.add_child(mark)
-	_label(b,title,s.emphasis_font,s.ink,24)
+	var title_ink: Color = _read(Color("#A12B36"), s.paper) if kind == "error" else s.ink
+	_label(b,title,s.emphasis_font,title_ink,24)
 	if detail!="": _label(b,detail,s.body_font,s.muted,21)
 	return b
 static func cache_stats() -> Dictionary:

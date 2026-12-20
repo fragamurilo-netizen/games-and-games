@@ -15,7 +15,28 @@ func setup(p: Dictionary) -> void:
 func refresh() -> void:
 	var c := reset()
 	if world() != null:
-		c.add_child(UIKit.menu_group([UIKit.menu_row("tactics", I18n.t("Editor de carreira"), I18n.t("Atletas, equipes e valores"), func(): UIManager.push("career_editor"))]))
+		c.add_child(UIKit.menu_group([UIKit.menu_row("tactics", I18n.t("Editor"), I18n.t("Atletas, equipes e valores"), func(): UIManager.push("career_editor"))]))
+	else:
+		c.add_child(UIKit.section_header("Mundo"))
+		c.add_child(_world_cover())
+		c.add_child(UIKit.segment([["real","Mundo real"],["ficticio","Mundo fictício"]], "real" if AppSettings.world_real else "ficticio", func(mode: String):
+			if AppSettings.world_real == (mode == "real"):
+				return
+			AppSettings.world_real = mode == "real"
+			AppSettings.save_settings()
+			WorldEditorBase.invalidate()
+			GameManager.rev += 1
+			refresh.call_deferred()))
+		c.add_child(UIKit.label("Vale para o Editor e para novas carreiras. As carreiras salvas mantêm o próprio mundo.", "Meta", true))
+		c.add_child(UIKit.menu_row("tactics", "Editor", "Atletas, organizações e academias", UIManager.push.bind("world_editor")))
+	c.add_child(UIKit.section_header(I18n.t("Retratos")))
+	c.add_child(preload("res://scripts/ui/components/portrait_options.gd").new())
+	var pc: Node = UIManager.main.get("desktop") if UIManager.main != null else null
+	if pc != null:
+		c.add_child(UIKit.section_header(I18n.t("Computador")))
+		var computer := UIKit.card()
+		pc.add_options(computer)
+		c.add_child(UIKit.card_panel(computer))
 	c.add_child(UIKit.section_header("Idioma"))
 	var langs := GridContainer.new()
 	langs.columns = 2
@@ -63,10 +84,11 @@ func refresh() -> void:
 			AppSettings.music_volume = int(k)
 			AppSettings.save_settings()
 			Sfx.apply_volumes()))
-	sound.add_child(_toggle("Vibração", AppSettings.vibration, func(on: bool):
-		AppSettings.vibration = on
-		if on:
-			Sfx.vibrate(30)))
+	if pc == null:
+		sound.add_child(_toggle("Vibração", AppSettings.vibration, func(on: bool):
+			AppSettings.vibration = on
+			if on:
+				Sfx.vibrate(30)))
 	c.add_child(UIKit.card_panel(sound))
 
 	c.add_child(UIKit.section_header("Luta ao vivo"))
@@ -86,6 +108,17 @@ func refresh() -> void:
 		AppSettings.fight_view = k
 		AppSettings.save_settings()))
 	fight.add_child(UIKit.label("Você também pode trocar de vista durante a luta.", "Meta", true))
+	fight.add_child(UIKit.label("Qualidade da luta em 2D e 3D", "H3"))
+	var quality := OptionButton.new()
+	quality.custom_minimum_size.y = 68
+	for value: String in ["Automática", "Desempenho", "Equilibrado", "Alto", "Ultra"]:
+		quality.add_item(I18n.t(value))
+	quality.select(AppSettings.fight_quality + 1)
+	quality.item_selected.connect(func(index: int):
+		AppSettings.fight_quality = index - 1
+		AppSettings.save_settings())
+	fight.add_child(quality)
+	fight.add_child(UIKit.label("Vale a partir da próxima luta. Em caso de travamentos ou aquecimento, escolha Desempenho.", "Meta", true))
 	fight.add_child(UIKit.label(I18n.t("Ferimentos na transmissão"), "Muted"))
 	fight.add_child(UIKit.segment([["0", I18n.t("Normal")], ["1", I18n.t("Reduzido")], ["2", I18n.t("Desligado")]], str(AppSettings.injuries), func(k: String):
 		AppSettings.injuries = int(k)
@@ -98,7 +131,7 @@ func refresh() -> void:
 	screen.add_child(UIKit.label("Aparência", "H3"))
 	var looks: Array = [["claro", I18n.t("Claro")], ["escuro", I18n.t("Escuro")]]
 	if DisplayServer.is_dark_mode_supported():
-		looks.append(["auto", I18n.t("Do celular")])
+		looks.append(["auto", I18n.t("Do sistema") if pc != null else I18n.t("Do celular")])
 	screen.add_child(UIKit.segment(looks, AppSettings.appearance, func(k: String):
 		if k == AppSettings.appearance:
 			return
@@ -107,7 +140,9 @@ func refresh() -> void:
 		AppSettings.save_settings()
 		if AppSettings.dark_ui() != was:
 			UIManager.restyle.call_deferred()))
-	screen.add_child(_toggle("Sem bonecos 2D", AppSettings.no_rigs, func(on: bool): AppSettings.no_rigs = on))
+	if not MirrorWorld.is_mirror(world()) and (world() != null or AppSettings.world_real):
+		screen.add_child(preload("res://scripts/ui/components/cover_library.gd").new())
+	screen.add_child(_toggle("Só texto nas lutas", AppSettings.no_rigs, func(on: bool): AppSettings.no_rigs = on))
 	screen.add_child(UIKit.label("Menus ficam no retrato ou na foto. A luta corre só em texto, sem montar o palco.", "Meta", true))
 	screen.add_child(_toggle("Menos animação", AppSettings.reduce_motion, func(on: bool): AppSettings.reduce_motion = on))
 	screen.add_child(UIKit.label("Encurta as transições entre as telas e pula a abertura do jogo.", "Meta", true))
@@ -119,20 +154,11 @@ func refresh() -> void:
 	screen.add_child(UIKit.label("Mostra no alto da tela os quadros por segundo, a memória e quanto demoram a semana, o save e as telas. Toque no painel para copiar os números.", "Meta", true))
 	c.add_child(UIKit.card_panel(screen))
 
-	c.add_child(UIKit.section_header("Organização de topo"))
-	var org := UIKit.card()
-	org.add_child(_toggle("Nome real do UFC", AppSettings.real_ufc, func(on: bool):
-		AppSettings.real_ufc = on
-		var cw := world()
-		if cw != null:
-			Promotions.apply_name(cw)
-			GameManager.save_now()
-		GameManager.rev += 1
-		UIManager.refresh_chrome()
-		refresh.call_deferred()))
-	org.add_child(UIKit.label("Desligado, a organização de topo volta a se chamar %s." % Promotions.fictional_name(), "Meta", true))
-	c.add_child(UIKit.card_panel(org))
-	_real_world(c)
+	if world() == null:
+		c.add_child(UIKit.section_header("Mods"))
+		c.add_child(preload("res://scripts/ui/components/mod_controls.gd").new())
+	if (world() == null and AppSettings.world_real) or (RealWorld.is_real(world()) and not MirrorWorld.is_mirror(world())):
+		_real_world(c)
 
 	var w := world()
 	if w != null:
@@ -144,6 +170,31 @@ func refresh() -> void:
 	c.add_child(UIKit.menu_group([
 		UIKit.menu_row("book", "Créditos e licenças", "CagePulse MMA, versão %s" % GameManager.app_version(), func(): UIManager.push("credits")),
 	]))
+
+
+func _world_cover() -> Control:
+	var scene := Control.new()
+	scene.custom_minimum_size.y = clampf(UILayout.viewport.y * 0.32, 196, 328) if UILayout.viewport.x >= 1200 else 136
+	scene.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	const Art := preload("res://scripts/ui/components/menu_art.gd")
+	Art.photo(scene, Art.ARENA, Color(0.41,0.44,0.52), Vector2(0.5,0.36))
+	var logos := UIKit.hbox(30)
+	logos.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	logos.offset_left = 38
+	logos.offset_right = -38
+	var entries: Dictionary = RealOrgs.doc().get("orgs", {})
+	for spec: Array in [["ufc","UFC"],["pfl","Professional Fighters League"],["one","ONE Championship"]]:
+		var mark := TextureRect.new()
+		mark.texture = RealOrgs.logo(entries.get(spec[1], {}), "branco") if AppSettings.world_real else MirrorMarks.texture(spec[0],"branco")
+		mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		mark.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mark.custom_minimum_size.y = scene.custom_minimum_size.y * 0.33
+		mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		logos.add_child(mark)
+	scene.add_child(logos)
+	return scene
 
 
 func _set_lang(code: String) -> void:
@@ -316,7 +367,6 @@ func _real_world(c: VBoxContainer) -> void:
 	if RealWorld.is_real(world()):
 		what += I18n.t(" Inclui os visuais editados nesta carreira.")
 	var rows: Array = [
-		UIKit.menu_row("users", "Editar o Mundo Real", "Atletas, organizações e sua base pessoal", UIManager.push.bind("world_editor")),
 		UIKit.menu_row("archive", "Exportar elenco", what, _real_export),
 		UIKit.menu_row("globe", "Buscar fotos online", "Nome ou elenco importado", func(): UIManager.push("photo_gallery")),
 		UIKit.menu_row("book", "Importar elenco", "Vale para as próximas carreiras de mundo real.", _real_import),
@@ -324,6 +374,8 @@ func _real_world(c: VBoxContainer) -> void:
 	if own:
 		rows.append(UIKit.menu_row("close", "Voltar ao elenco do jogo", "Apaga o arquivo importado.", func():
 			RealWorld.reset_file()
+			WorldEditorBase.invalidate()
+			GameManager.rev += 1
 			UIManager.toast("Elenco do jogo de volta.")
 			refresh()))
 	rows.append(_photos_row())
@@ -333,7 +385,7 @@ func _real_world(c: VBoxContainer) -> void:
 				RealPhotos.remove_all()
 				UIManager.toast("Fotos apagadas.")
 				refresh())))
-	c.add_child(UIKit.section_header("Mundo real"))
+	c.add_child(UIKit.section_header("Elenco e fotos"))
 	c.add_child(UIKit.menu_group(rows))
 	c.add_child(_toggle("Tirar o fundo das fotos", AppSettings.photo_cutout, func(on: bool): AppSettings.photo_cutout = on))
 
@@ -424,6 +476,8 @@ func _real_import() -> void:
 func _real_import_done(path: String) -> void:
 	var err := RealWorld.import_file(path)
 	if err == "":
+		WorldEditorBase.invalidate()
+		GameManager.rev += 1
 		UIManager.toast(I18n.t("Elenco importado: %d lutadores.") % RealWorld.count(), UIColors.GREEN)
 	else:
 		UIManager.toast(err, UIColors.RED)

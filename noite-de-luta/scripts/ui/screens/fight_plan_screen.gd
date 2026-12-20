@@ -33,7 +33,7 @@ func refresh() -> void:
 	if _plan.is_empty():
 		_plan = plans.get(b.id, FightTells.coach_plan(w, me, opp, b)).duplicate()
 	var ev := w.event(b.event_id)
-	screen_subtitle = "%s · %s" % [ev.name, ev.city]
+	screen_subtitle = "%s · %s" % [RealOrgs.title_of(w, ev), ev.city]
 	UIManager.refresh_chrome()
 	# Capa da noite, como a página de um evento: faixa preta, o nome da noite grande, a cidade, a
 	# categoria e os dois frente a frente.
@@ -45,7 +45,7 @@ func refresh() -> void:
 		if b.title or b.interim:
 			head.add_child(UIKit.pill("Cinturão" if b.title else "Interino", UIColors.GOLD))
 		top.add_child(head)
-		var en := UIKit.label(ev.name, "Big")
+		var en := UIKit.label(RealOrgs.title_of(w, ev), "Big")
 		en.uppercase = true
 		top.add_child(UIKit.fit_font(en, 32))
 		top.add_child(UIKit.label("%s · %d rounds" % [Matchmaker.division_name(b.division), b.rounds], "Small"))

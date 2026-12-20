@@ -1,0 +1,235 @@
+extends RefCounted
+## Correção da projeção lateral apenas no corpo a corpo. Os alvos são
+## lidos dos dois esqueletos no mesmo quadro antes de aplicar as poses.
+## Usa exclusivamente a ficha do lance e os canais gravados no replay.
+const Motion := preload("res://scripts/ui/fight2d/combat_motion.gd")
+
+
+static func _envelope(t: float, start: float, full: float, release: float, end: float) -> float:
+	return smoothstep(start,full,t)*(1.0-smoothstep(release,end,t))
+
+
+static func prepare(targets: Array, rigs: Array, cue: Dictionary) -> void:
+	var kind := String(cue.get("type",""))
+	var stage := String(cue.get("pos",""))
+	var entry := kind == "queda"
+	if stage != "clinch" and stage != "chao" and not entry:
+		return
+	var p := float(cue.get("p",0.0))
+	var actor := int(cue.get("side",-1))
+	var low := entry and String(cue.get("td","")) in ["double","single"]
+	var stopped := low and not bool(cue.get("ok",false))
+	var drive := 0.0
+	if low:
+		# Na defesa bem-sucedida, a pressão na cintura persiste até
+		# desencaixar a cabeça, além do impulso inicial da entrada.
+		drive = _envelope(p,0.13,0.36,0.79,0.974) if stopped else _envelope(p,0.12,0.35,0.45,0.66)
+	var squeeze := 1.0 if stage == "clinch" else 0.0
+	if entry:
+		squeeze = 0.0 if low else _envelope(p,0.0,0.17,0.46,0.69)
+	var side := (rigs[0] as Rig2D).dir
+	if low and actor in [0,1]:
+		var shooter: Rig2D = rigs[actor]
+		# A mesma saída de cabeça de CombatMotion. Não trocar para o
+		# outro ombro quando a reação do defensor chegar ao ponto máximo.
+		side = (1.0 if shooter.rear()=="n" else -1.0) * (1.0 if actor==0 else -1.0)
+	for i in 2:
+		var me: Dictionary = targets[i]
+		var foe: Dictionary = targets[1-i]
+		var rig: Rig2D = rigs[i]
+		var u := float(me.joints.U)
+		var sign_z := side if i==0 else -side
+		var hands := maxf(rig.hand_near.y,rig.hand_far.y)
+		var tie := squeeze * smoothstep(0.0,0.62,hands)
+		me["shoot"] = drive if actor == i else 0.0
+		me["frame"] = drive if actor != i else 0.0
+		me["fall"] = _envelope(p,0.16,0.35,0.47,0.70) if entry and not low and actor != i else 0.0
+		var influence := maxf(tie,drive)
+		me["brace"] = influence
+		var lean := influence
+		if stage == "clinch" or entry:
+			var face: Vector2 = me.joints.head
+			var line := Geometry2D.get_closest_point_to_segment(face,foe.joints.neck,foe.joints.hip)
+			var gap := face.distance_to(line)
+			var radius := u*0.44 + float(me.foe_u)*0.525
+			var required := sqrt(maxf(0.0,radius*radius-gap*gap))
+			var contact := 1.0-smoothstep(0.66,1.56,gap/u)
+			# O encaixe do ombro pode persistir por alguns quadros depois
+			# de a mão soltar a perna. Liberar o pescoço só quando há espaço.
+			var hold := 1.0-smoothstep(0.925,1.0,p) if stopped else 1.0
+			lean = maxf(lean, hold*smoothstep(0.17,0.66,required/u))
+			# Se a cabeça já está fora do tronco, basta um pequeno apoio.
+			# A clavícula e a cintura dividem a mudança de profundidade.
+			var target := maxf(required,contact*0.39*u)
+			if low and i == actor:
+				target = maxf(target,u*0.8*drive)
+			var lane := sign_z * clampf(target + sign_z*(float(foe.pelvis.z)-float(me.pelvis.z)),0.0,1.025*u)
+			var delta := (lane-float(me.slip))*lean
+			me.slip += delta
+			foe.head.z += delta
+		me["lean"] = lean
+		me["neck_z"] = float(me.pelvis.z)+float(me.slip)*lerpf(0.526,0.73,lean)
+		var neck2: Vector2 = me.joints.neck
+		foe["nape"] = Vector3(neck2.x,-neck2.y,me.neck_z)
+		foe.chest.z = float(me.pelvis.z)+float(me.slip)*lerpf(0.36,0.51,lean)
+		# A guarda só fecha depois que os quadris chegaram à lona.
+		var closure := 0.0
+		var half := stage == "chao" and String(cue.get("g","")) == "meia" and int(cue.get("top",-1)) == 1-i
+		if half or me.guard:
+			closure = 1.0-smoothstep(0.61,1.38,float(me.pelvis.y)/u)
+			if entry:
+				closure *= smoothstep(0.57,0.85,p)
+			elif kind in ["repoe","passa","raspa"]:
+				closure *= smoothstep(0.4,0.88,p)
+			elif kind == "levanta":
+				closure *= 1.0-smoothstep(0.0,0.29,p)
+		if half:
+			var near := float(foe.pelvis.z) >= float(me.pelvis.z)
+			var knee: Vector2 = foe.joints["nl_kn" if near else "fl_kn"]
+			me["hook"] = Vector3(knee.x,-knee.y,float(foe.pelvis.z)+(0.36 if near else -0.36)*float(me.foe_u))
+		me["closure"] = closure
+
+
+## Girar o cotovelo sobre o eixo ombro-pulso afasta o antebraço do
+## tronco sem soltar a mão e preserva o comprimento dos dois ossos.
+static func arm(r: Rig2D, pair: Dictionary, near: bool, chain: Array, head: Vector3) -> void:
+	_grip(r,pair,near,chain,head)
+	if not pair.has("nape"):
+		return
+	var elbow: Vector3 = chain[1]
+	var surface := Geometry3D.get_closest_point_to_segment(elbow,pair.nape,pair.hips)
+	var gap := elbow.distance_to(surface)
+	var goal := 0.755*float(pair.foe_u)
+	if gap >= goal:
+		return
+	var shoulder: Vector3 = chain[0]
+	var axis := shoulder.direction_to(chain[2])
+	if axis.is_zero_approx():
+		return
+	var center := shoulder+axis*(elbow-shoulder).dot(axis)
+	var offset := elbow-center
+	var speed := axis.cross(offset).dot((elbow-surface).normalized())
+	var turn := clampf((goal-gap)*speed/(speed*speed+0.016),-0.76,0.76)
+	var trial := center+offset.rotated(axis,turn)
+	if trial.distance_squared_to(Geometry3D.get_closest_point_to_segment(trial,pair.nape,pair.hips)) > gap*gap:
+		chain[1] = trial
+
+
+## Um cotovelo solto pode estourar o alcance na passagem do desenho
+## lateral para a pose 3D. Resolver o par de ossos preserva as proporções.
+static func _grip(r: Rig2D, pair: Dictionary, near: bool, chain: Array, head: Vector3) -> void:
+	var motion: Motion = pair.motion
+	var high_block := motion.block if motion.zone in ["head","body"] and motion.defense != "check" else 0.0
+	var close := float(pair.get("brace",0.0))
+	var falling := float(pair.get("fall",0.0))
+	var amount := maxf(high_block,maxf(close,falling))
+	if amount < 0.001:
+		return
+	var state := r.hand_near if near else r.hand_far
+	var side := "n" if near else "f"
+	if motion.strike_side == side and motion.part in ["a","e"]:
+		return
+	var u := float(pair.joints.U)
+	var unit := 0.5*(u+float(pair.foe_u))
+	var flank := Vector3.BACK if near else Vector3.FORWARD
+	var front := Vector3.RIGHT*r.dir
+	var shoulder: Vector3 = chain[0]
+	var elbow: Vector3 = chain[1]
+	var wrist: Vector3 = chain[2]
+	var pole := (elbow-shoulder.lerp(wrist,0.5))/u
+	var target := wrist
+	var bend := pole
+	if high_block > 0.0:
+		# Antebraços verticais, luvas fechadas à frente das têmporas
+		# e cotovelos recolhidos, sem tentar tocar a luva que errou.
+		var lead := r.lead() == side
+		target = head + (front*(0.599 if lead else 0.401) + flank*(0.39 if lead else 0.476) - Vector3.UP*0.197)*u
+		bend = Vector3.DOWN + flank*0.177 + front*0.19
+		if lead and motion.defense == "parry":
+			# A palma sai da linha do queixo, intercepta a luva
+			# estendida e a empurra de lado. A mão de trás cobre.
+			target = head + (front*1.449 - Vector3.UP*(0.235+0.134*motion.redirect) + flank*(0.358-0.559*motion.redirect))*u
+			bend = Vector3.DOWN + flank*0.392 + front*0.41
+		elif lead and motion.zone == "body":
+			# No bloqueio baixo, encostar o cotovelo no flanco e
+			# manter a outra mão entre a têmpora e o adversário.
+			target = shoulder + (front*0.736 - Vector3.UP*0.256 - flank*0.231)*u
+			bend = Vector3.DOWN + front*0.168 - flank*0.071
+		target -= front*u*0.113*motion.reaction
+	else:
+		var neck: Vector3 = pair.nape
+		var hips: Vector3 = pair.hips
+		var foe_head: Vector3 = pair.head
+		var grip := smoothstep(0.02,0.85,state.y)
+		if float(pair.shoot)>0.0:
+			# A mão fecha por trás da coxa e o cotovelo fica por fora.
+			var hook := hips + (flank*0.528 + front*0.17 - Vector3.UP*0.584)*unit
+			target = wrist.lerp(hook,0.32+0.57*grip)
+			bend = flank*0.87 + Vector3.DOWN*0.49
+		elif float(pair.frame)>0.0 or falling>0.0:
+			# Ao defender a entrada, o peso vai sobre a escápula, não
+			# em direção à lona. A mão oposta trava a linha do pescoço.
+			var brace := neck.lerp(hips,0.185 if near else 0.095)
+			brace += (flank*0.472+Vector3.UP*0.408)*unit
+			if falling > 0.0:
+				brace = neck + (flank*0.653+front*0.028)*unit
+			target = brace
+			bend = flank*0.77 + Vector3.DOWN*0.772
+		else:
+			# A altura já resolvida pelo rig distingue o laço na nuca
+			# do encaixe sob o braço. Respeitar a mão que solta a pegada.
+			var high := smoothstep(-0.53,0.015,(wrist.y-neck.y)/unit)
+			var nape := neck.lerp(foe_head,0.235) + (front*0.146 + flank*0.422)*unit
+			var rib := hips.lerp(neck,clampf((wrist.y-hips.y)/maxf(unit,neck.y-hips.y),0.25,0.77))
+			var under := rib + (front*0.086 + flank*0.79)*unit
+			target = wrist.lerp(under.lerp(nape,high),grip*0.86)
+			bend = pole.lerp(flank*lerpf(0.64,0.51,high)+Vector3.DOWN*0.912,grip*0.82)
+			if grip < 0.5:
+				var post := foe_head.lerp(neck,0.66) + flank*unit*0.54
+				var near_head := 1.0-smoothstep(0.36,1.59,wrist.distance_to(post)/unit)
+				target = target.lerp(post,0.6*near_head*(1.0-grip))
+	var reach := (1.0-clampf(state.z,0.0,1.0))*amount
+	wrist += (target-wrist).limit_length(1.87*u)*reach
+	pole = pole.lerp(bend,reach)
+	var upper := r.upper_arm*u*r.reach_k
+	var fore := r.forearm*u*r.reach_k
+	var lock := Motion.solve(shoulder,elbow,wrist,pole,upper,fore,0.257,1.0)
+	chain[1] = elbow.lerp(lock[0],amount)
+	chain[2] = wrist.lerp(lock[1],amount)
+
+
+## A lombar do adversário dá o alvo para os calcanhares. O joelho abre
+## para o flanco e o tornozelo de cima passa por trás do outro.
+static func guard(r: Rig2D, pair: Dictionary, near: bool, hip: Vector3, leg: Array) -> void:
+	var weight := float(pair.get("closure",0.0))
+	if weight <= 0.001:
+		return
+	var u := float(pair.joints.U)
+	var knee: Vector3 = leg[0]
+	var ankle: Vector3 = leg[1]
+	var toe: Vector3 = leg[2]
+	var pelvis: Vector3 = pair.hips
+	var spine := Vector3(pair.nape) - pelvis
+	var behind := Vector3(spine.y,-spine.x,0).normalized()*r.dir
+	var side := Vector3.BACK if near else Vector3.FORWARD
+	var level := 0.34 if near else 0.245
+	var wrap := pelvis + spine*level + behind*(0.72*float(pair.foe_u)) - side*0.092*u
+	var pole := side*1.07 + Vector3.UP*0.724
+	var foot := behind*0.33 - side*0.63 - Vector3.UP*0.68
+	if pair.has("hook"):
+		# Na meia-guarda um calcanhar fica junto ao tatame e o outro
+		# cruza a coxa presa. Usar o joelho do adversário como referência.
+		var hook: Vector3 = pair.hook
+		var outer := (hook.z > float(pair.pelvis.z)) == near
+		var stride := Vector3.RIGHT*r.dir
+		wrap = hook + stride*(0.19 if outer else 0.36)*u
+		wrap.y = maxf(0.21*u,hook.y+0.42*u) if outer else 0.21*u
+		wrap += side*(0.015 if outer else 0.55)*u
+		pole = side*1.28 + Vector3.UP*(0.85 if outer else 0.29)
+		foot = stride*0.66 - side*0.6 - Vector3.UP*(0.51 if outer else 0.06)
+	var folded := Motion.solve(hip,knee,ankle.lerp(wrap,weight),pole,r.thigh_length*u,r.shin_length*u,0.34,1.0)
+	var step: Vector3 = folded[1]
+	var tip := step + foot.normalized()*0.55*u
+	leg[0] = knee.lerp(folded[0],weight)
+	leg[1] = step
+	leg[2] = (toe+step-ankle).lerp(tip,weight)

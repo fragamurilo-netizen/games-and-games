@@ -87,7 +87,7 @@ static func chance_label(p: float) -> String:
 
 
 static func block_reason(w: GameWorld, f: Fighter) -> String:
-	if w.is_president() or w.user_team() == null:
+	if w.is_president() or w.role == "atleta" or w.user_team() == null:
 		return "Este contrato de representação é do modo Empresário."
 	if f == null or w.fighter(f.id) != f:
 		return "A ficha do atleta não está disponível nesta carreira."
@@ -142,6 +142,8 @@ static func renew_chance(w: GameWorld, f: Fighter, cut: float, fights: int) -> f
 
 
 static func renew(w: GameWorld, f: Fighter, cut: float, fights: int) -> Dictionary:
+	if w.role == "atleta":
+		return {"ok":false,"text":"O fundo de treino já faz parte do seu contrato."}
 	var t := w.user_team()
 	if w.rng.randf() >= renew_chance(w, f, cut, fights):
 		release(w, f, false, "nao_renovou")
@@ -155,6 +157,8 @@ static func renew(w: GameWorld, f: Fighter, cut: float, fights: int) -> Dictiona
 
 
 static func release(w: GameWorld, f: Fighter, by_user: bool = true, why: String = "") -> void:
+	if w.role == "atleta" and w.is_user_fighter(f):
+		return
 	var b := w.bout(f.bout_id)
 	if b != null and b.status == "marcada":
 		Career.cancel_bout(w, b, "%s saiu da equipe" % f.display_name())
@@ -171,7 +175,7 @@ static func release(w: GameWorld, f: Fighter, by_user: bool = true, why: String 
 ## Só a ação explícita do empresário usa este termo. Renovações e saídas
 ## automáticas conservam o fluxo anterior; não há multa no contrato da academia.
 static func exit_snapshot(w: GameWorld, f: Fighter) -> Dictionary:
-	if w.is_president() or f == null or w.fighter(f.id) != f or not w.is_user_fighter(f):
+	if w.is_president() or w.role == "atleta" or f == null or w.fighter(f.id) != f or not w.is_user_fighter(f):
 		return {}
 	var b := w.bout(f.bout_id)
 	var bout_id := b.id if b != null and b.status == "marcada" else -1

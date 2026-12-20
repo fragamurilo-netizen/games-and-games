@@ -514,7 +514,7 @@ static func profile_of(fights: Array, extra: Array, champion: bool) -> Array:
 
 ## A chave do atleta no arquivo das ligas ("Nome|Sobrenome").
 static func key_of(f: Fighter) -> String:
-	return f.first + "|" + f.last
+	return String(f.vida.get("chave_ligas", f.first + "|" + f.last))
 
 
 ## Leva o histórico baixado para um atleta da carreira aberta: a carreira de verdade (RealBouts),

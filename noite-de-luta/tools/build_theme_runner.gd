@@ -77,28 +77,6 @@ static func notch(s: StyleBoxFlat, top: int, bottom: int = 0) -> StyleBoxFlat:
 	return s
 
 
-## Chapa com volume: degradê vertical bem leve (mais clara em cima, onde bate o refletor) e um
-## filete de luz de 2 px na borda de cima. Feita como textura de 9 partes: o filete não estica
-## com a altura do cartão, e desenhar continua custando um quadrilátero por fatia.
-static func plate(top: Color, bottom: Color, edge: Color, mx: int = 18, my: int = 16) -> StyleBoxTexture:
-	var h := 66
-	var img := Image.create(4, h, false, Image.FORMAT_RGBA8)
-	for y in h:
-		var c := edge if y < 2 else top.lerp(bottom, smoothstep(0.0, 1.0, float(y - 2) / float(h - 3)))
-		for x in 4:
-			img.set_pixel(x, y, c)
-	var s := StyleBoxTexture.new()
-	s.texture = ImageTexture.create_from_image(img)
-	s.texture_margin_top = 2
-	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
-	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
-	s.content_margin_left = mx
-	s.content_margin_right = mx
-	s.content_margin_top = my
-	s.content_margin_bottom = my
-	return s
-
-
 func _label_var(th: Theme, name: String, font: Font, size: int, color: Color) -> void:
 	th.add_type(name)
 	th.set_type_variation(name, "Label")
@@ -192,13 +170,6 @@ func _button_colors(th: Theme, name: String, fg: Color, pressed_fg: Color) -> vo
 	th.set_color(&"icon_disabled_color", name, UIColors.DIM)
 
 
-## Filete de luz de 2 px na borda de cima (o resto da borda fica sem traço).
-static func _lit(s: StyleBoxFlat, edge: Color) -> StyleBoxFlat:
-	s.border_color = edge
-	s.border_width_top = 2
-	return s
-
-
 func _buttons(th: Theme) -> void:
 	var clear := Color(0, 0, 0, 0)
 	var c: int = 0
@@ -212,8 +183,8 @@ func _buttons(th: Theme) -> void:
 		_button_colors(th, "Button", UIColors.TEXT, Color.WHITE)
 	else:
 		_button_states(th, "Button",
-			_lit(sb(UIColors.SURFACE_3, c, clear, 0, 20, 14), Color("#47423C")),
-			_lit(sb(Color("#3A3632"), c, clear, 0, 20, 14), Color("#57514A")),
+			sb(UIColors.SURFACE_3, c, clear, 0, 20, 14),
+			sb(Color("#3A3632"), c, clear, 0, 20, 14),
 			sb(Color("#4A4540"), c, clear, 0, 20, 14),
 			sb(UIColors.SURFACE, c, clear, 0, 20, 14))
 		_button_colors(th, "Button", UIColors.TEXT, UIColors.TEXT)
@@ -221,38 +192,17 @@ func _buttons(th: Theme) -> void:
 	th.set_font_size(&"font_size", "Button", UITokens.F_BODY)
 	th.set_constant(&"h_separation", "Button", 12)
 	th.set_constant(&"icon_max_width", "Button", 34)
-	# Primário: chapa amarela de cartaz, letra preta pesada em caixa alta. Uma por tela.
+	# A pressão desloca o rótulo sem alterar a dimensão do botão.
 	th.add_type("PrimaryButton")
 	th.set_type_variation("PrimaryButton", "Button")
-	# Chapa com aba: 5 px de dourado escuro embaixo e um filete claro em cima. Apertado, a aba some e
-	# o texto desce (o botão afunda).
-	var pc: int = 0
-	var lip := func(bg: Color, edge: Color, down: bool) -> StyleBoxFlat:
-		var s := sb(bg, pc, edge, 0, 24, 14)
-		if not down:
-			s.border_width_bottom = 5
-			s.border_color = edge
-			s.content_margin_bottom = 9
-		else:
-			s.content_margin_top = 17
-			s.content_margin_bottom = 6
+	var flat := func(bg: Color, down: bool) -> StyleBoxFlat:
+		var s := sb(bg, 0, clear, 0, 24, 16)
+		if down:
+			s.content_margin_top = 19
+			s.content_margin_bottom = 13
 		return s
-	if true:
-		# Chapa vermelha reta, letra branca (menus e noite). Apertada, escurece e afunda 3 px.
-		var flat := func(bg: Color, down: bool) -> StyleBoxFlat:
-			var s := sb(bg, 0, clear, 0, 24, 16)
-			if down:
-				s.content_margin_top = 19
-				s.content_margin_bottom = 13
-			return s
-		_button_states(th, "PrimaryButton", flat.call(UIColors.L_RED, false), flat.call(Color("#E21B1B"), false),
-			flat.call(UIColors.L_RED_DARK, true), sb(UIColors.SURFACE_3, 0, clear, 0, 24, 16))
-	else:
-		_button_states(th, "PrimaryButton",
-			lip.call(UIColors.D_GOLD, Color("#B98E00"), false),
-			lip.call(Color("#FFDB45"), Color("#C79B00"), false),
-			lip.call(UIColors.D_GOLD_DARK, Color("#8E6D00"), true),
-			sb(UIColors.SURFACE_2, c + 2, clear, 0, 24, 14))
+	_button_states(th, "PrimaryButton", flat.call(UIColors.L_RED, false), flat.call(Color("#E21B1B"), false),
+		flat.call(UIColors.L_RED_DARK, true), sb(UIColors.SURFACE_3, 0, clear, 0, 24, 16))
 	_button_colors(th, "PrimaryButton", UIColors.ON_GOLD, UIColors.ON_GOLD)
 	th.set_color(&"font_disabled_color", "PrimaryButton", UIColors.DIM)
 	th.set_color(&"icon_disabled_color", "PrimaryButton", UIColors.DIM)
@@ -274,15 +224,8 @@ func _buttons(th: Theme) -> void:
 			ink_flat.call(Color("#000000"), true), sb(UIColors.SURFACE_3, 0, clear, 0, 22, 14))
 		_button_colors(th, "InkButton", Color.WHITE, Color.WHITE)
 	else:
-		# 3.36: no escuro a chapa é grafite de letra branca, com o filete vermelho embaixo e o canto
-		# chanfrado, como os botões de menu dos jogos de luta (a chapa branca acendia demais no preto).
-		var ink_dark := func(bg: Color, down: bool) -> StyleBoxFlat:
-			var s2: StyleBoxFlat = ink_flat.call(bg, down)
-			s2.border_color = UIColors.L_RED
-			s2.border_width_bottom = 3
-			return s2
-		_button_states(th, "InkButton", ink_dark.call(Color("#2A2A2C"), false), ink_dark.call(Color("#38383B"), false),
-			ink_dark.call(Color("#1E1E20"), true), sb(UIColors.SURFACE_3, 0, clear, 0, 22, 14))
+		_button_states(th, "InkButton", ink_flat.call(Color("#404650"), false), ink_flat.call(Color("#4D5561"), false),
+			ink_flat.call(Color("#1E1E20"), true), sb(UIColors.SURFACE_3, 0, clear, 0, 22, 14))
 		_button_colors(th, "InkButton", Color.WHITE, Color.WHITE)
 	th.set_color(&"font_disabled_color", "InkButton", UIColors.DIM)
 	th.set_color(&"icon_disabled_color", "InkButton", UIColors.DIM)
@@ -300,8 +243,8 @@ func _buttons(th: Theme) -> void:
 		_button_colors(th, "GhostButton", UIColors.TEXT, Color.WHITE)
 	else:
 		_button_states(th, "GhostButton",
-			_lit(sb(UIColors.SURFACE_3, c, clear, 0, 18, 12), Color("#47423C")),
-			_lit(sb(Color("#3A3632"), c, clear, 0, 18, 12), Color("#57514A")),
+			sb(UIColors.SURFACE_3, c, clear, 0, 18, 12),
+			sb(Color("#3A3632"), c, clear, 0, 18, 12),
 			sb(Color("#4A4540"), c, clear, 0, 18, 12),
 			sb(UIColors.SURFACE, c, clear, 0, 18, 12))
 		_button_colors(th, "GhostButton", UIColors.TEXT, UIColors.TEXT)
@@ -448,23 +391,9 @@ func _panels(th: Theme) -> void:
 		flat_d.border_color = UIColors.D_LINE
 		flat_d.set_border_width_all(1)
 		_panel_var(th, "CardFlat", flat_d)
-	# Destaque (a luta da noite, o passo da vez): a régua vermelha grossa à esquerda.
-	if UIColors.light:
-		# Destaque no claro: papel branco com a régua vermelha grossa à esquerda.
-		# 3.44: o destaque é o filete vermelho em cima (o traço das manchetes do site), não a régua
-		# grossa à esquerda com sombra.
-		var hil := sb(UIColors.SURFACE, 0, clear, 0, 20, 18)
-		hil.border_color = UIColors.L_RED
-		hil.border_width_top = 3
-		_panel_var(th, "CardHighlight", hil)
-		_panel_var(th, "CardInset", sb(UIColors.SURFACE_2, 0, clear, 0, 16, 12))
-	else:
-		# Destaque no escuro: a mesma régua vermelha à esquerda, sem o brilho em volta.
-		var hi := sb(UIColors.D_SURFACE, 0, Color(0, 0, 0, 0), 0, 20, 18)
-		hi.border_color = UIColors.ACCENT
-		hi.border_width_top = 3
-		_panel_var(th, "CardHighlight", hi)
-		_panel_var(th, "CardInset", sb(Color("#0F0F0F"), 0, clear, 0, 16, 12))
+	# O destaque usa a cor de fundo. As margens mantêm a posição dos controles.
+	_panel_var(th, "CardHighlight", sb(lv(Color("#EFF2F7"), Color("#1B1C20")), 0, clear, 0, 20, 18))
+	_panel_var(th, "CardInset", sb(lv(UIColors.SURFACE_2, Color("#0F0F0F")), 0, clear, 0, 16, 12))
 	# Faixa preta (a próxima luta, o cartaz da semana): no claro é o bloco de peso da tela.
 	_panel_var(th, "InkBand", sb(UIColors.INK, 0, clear, 0, 20, 18))
 	# Linha de lista: sem fundo, um filete fino embaixo separa da próxima.
@@ -489,10 +418,7 @@ func _panels(th: Theme) -> void:
 	nav.border_color = lv(Color("#DADADA"), UIColors.LINE)
 	nav.border_width_top = 2
 	_panel_var(th, "BottomBar", nav)
-	var sheet := sb(UIColors.SURFACE, 0, clear, 0, 24, 22)
-	sheet.border_color = UIColors.ACCENT
-	sheet.border_width_top = 3
-	_panel_var(th, "Sheet", sheet)
+	_panel_var(th, "Sheet", sb(UIColors.SURFACE, 0, clear, 0, 24, 22))
 	_panel_var(th, "Dialog", sb(UIColors.SURFACE, 0, UIColors.LINE, 2, 24, 22))
 	_panel_var(th, "Popover", sb(lv(UIColors.SURFACE, UIColors.SURFACE_2), 0, UIColors.LINE, 2, 18, 14))
 	# Aviso: faixa grafite com régua vermelha à esquerda nos dois modos (aparece por cima de tudo,

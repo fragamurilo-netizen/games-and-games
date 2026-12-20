@@ -41,8 +41,8 @@ static var _memo_on := false
 static func doc() -> Dictionary:
 	if _doc.is_empty():
 		var raw: Variant = null
-		if FileAccess.file_exists(PATH):
-			raw = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+		if FileAccess.file_exists(DataDB.WorldMod.path_for(PATH)):
+			raw = JSON.parse_string(FileAccess.get_file_as_string(DataDB.WorldMod.path_for(PATH)))
 		_doc = raw if raw is Dictionary else {"recordes": []}
 	return _doc
 
@@ -192,13 +192,18 @@ static func _fold(name: String) -> String:
 	return Directory.fold(name)
 
 
+static func _original(f: Fighter) -> String:
+	var full := (f.first + " " + f.last).strip_edges()
+	return MirrorWorld.original(full) if f.vida.has("espelho") else full
+
+
 static func _fname(f: Fighter) -> String:
 	if _memo_on:
 		var mk := "n%d" % f.id
 		if not _memo.has(mk):
-			_memo[mk] = _fold(f.first + " " + f.last)
+			_memo[mk] = _fold(_original(f))
 		return _memo[mk]
-	return _fold(f.first + " " + f.last)
+	return _fold(_original(f))
 
 
 ## O atleta do mundo com este nome (de preferência o do Mundo real com ficha do UFC).
@@ -209,12 +214,13 @@ static func fighter_named(w: GameWorld, name: String) -> Fighter:
 	if key != _names_key:
 		_names.clear()
 		for f: Fighter in w.fighters.values():
-			var n := _fold(f.first + " " + f.last)
+			var n := _fold(_original(f))
 			var prev: Fighter = w.fighter(int(_names.get(n, -1))) if _names.has(n) else null
 			if prev == null or _better(f, prev):
 				_names[n] = f.id
 		_names_key = key
-	var fid := int(_names.get(_fold(name), -1))
+	var original := MirrorWorld.original(name) if MirrorWorld.ready() and MirrorWorld.is_mirror(w) else name
+	var fid := int(_names.get(_fold(original), -1))
 	return w.fighter(fid) if fid >= 0 else null
 
 
@@ -334,6 +340,10 @@ static func _row(w: GameWorld, d: Dictionary, name: String, base: int, f: Fighte
 	if f != null:
 		v = value(w, f, d, upto)
 	var start := value(w, f, d, 0) if f != null else base
+	if MirrorWorld.ready() and MirrorWorld.is_mirror(w):
+		if f == null:
+			name = MirrorWorld.athlete(name)
+		event = RealBouts.shown_event(event)
 	return {"name": f.display_name() if f != null else name, "value": v, "text": value_text(d, v),
 		"fid": f.id if f != null else -1, "base": base, "start": start, "changed": v != start,
 		"retired": f.retired if f != null else true, "event": event, "listed": base > 0}

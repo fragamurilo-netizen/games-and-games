@@ -25,11 +25,11 @@ static func _load(name: String) -> Texture2D:
 
 
 static func gold() -> Texture2D:
-	return _load("ouro.png")
+	return null if MirrorWorld.active() else _load("ouro.png")
 
 
 static func red() -> Texture2D:
-	return _load("vermelho.png")
+	return null if MirrorWorld.active() else _load("vermelho.png")
 
 
 static func night() -> Texture2D:
@@ -37,7 +37,7 @@ static func night() -> Texture2D:
 
 
 static func belt() -> Texture2D:
-	return _load("cinturao.png")
+	return null if MirrorWorld.active() else _load("cinturao.png")
 
 
 ## 3.36: só a placa do meio do cinturão (as tiras da foto são claras e somem no fundo escuro).
@@ -53,7 +53,7 @@ static func plate() -> Texture2D:
 
 
 static func shoulder() -> Texture2D:
-	return _load("cinturao_ombro.png")
+	return null if MirrorWorld.active() else _load("cinturao_ombro.png")
 
 
 static func versus() -> Texture2D:

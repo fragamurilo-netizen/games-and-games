@@ -1,10 +1,10 @@
 {
-	"_doc": "Elenco atual das ligas regionais e do ONE (MMA) para o Mundo real: nome, país, apelido, cartel de MMA, nascimento e altura quando a lista traz. KSW, Oktagon, ACA, RIZIN e ONE vêm das listas 'List of current ... fighters' da Wikipedia em inglês, conferidas em 15/12/2026 e montadas por tools/elenco_regional.py. Cage Warriors, LFA, Brave CF, UAE Warriors, Ares, Jungle Fight, Road FC, Lux, Levels, Alash Pride, CFFC e DEEP entraram em 18/12/2026, e EFC, Eternal, Hex, RCC, Fight Nights, FEN, Superior, Caged Steel, Clan Wars, We Love MMA, FightStar, WWFC, Fury FC, Tuff-N-Uff, Cage Titans, UWC Mexico, Unified, Shooto Brasil, Thunder Fight, Future FC e SFT na segunda leva do mesmo dia, com cartel até 17/12/2026 conferido nas fichas do Sherdog e da Wikipedia, nos sites das ligas e na imprensa especializada; essas fichas trazem também estilo, perfil, nocautes e finalizações quando as lutas sustentam, e 'promessa' para quem a imprensa aponta como candidato ao UFC. O jogo põe cada um no lugar de um gerado do mesmo país e categoria; os do ONE assinam com a liga 'zen'. O campo 'org' é o 'elenco' (ou o 'id') da casa em competicoes_reais.json.",
-	"consulta": "2026-12-18",
+	"_doc": "Elenco atual das ligas regionais e do ONE (MMA) para o Mundo real: nome, país, apelido, cartel de MMA, nascimento e altura quando a lista traz. KSW, Oktagon, ACA, RIZIN e ONE vêm das listas 'List of current ... fighters' da Wikipedia em inglês, conferidas em 15/12/2026 e montadas por tools/elenco_regional.py. Cage Warriors, LFA, Brave CF, UAE Warriors, Ares, Jungle Fight, Road FC, Lux, Levels, Alash Pride, CFFC e DEEP entraram em 18/12/2026, e EFC, Eternal, Hex, RCC, Fight Nights, FEN, Superior, Caged Steel, Clan Wars, We Love MMA, FightStar, WWFC, Fury FC, Tuff-N-Uff, Cage Titans, UWC Mexico, Unified, Shooto Brasil, Thunder Fight, Future FC e SFT na segunda leva do mesmo dia, com cartel até 17/12/2026 conferido nas fichas do Sherdog e da Wikipedia, nos sites das ligas e na imprensa especializada; essas fichas trazem também estilo, perfil, nocautes e finalizações quando as lutas sustentam, e 'promessa' para quem a imprensa aponta como candidato ao UFC. O jogo põe cada um no lugar de um gerado do mesmo país e categoria; os do ONE assinam com a liga 'zen'. O campo 'org' é o 'elenco' (ou o 'id') da casa em competicoes_reais.json. A revisão de 19/12 acrescenta profissionais dos cards regionais de 2026 no Sherdog e participantes dos circuitos da PFL. Consulte docs/ELENCOS_349.md para as fontes, critérios e lacunas.",
+	"consulta": "2026-12-19",
 	"ligas": {
 		"ksw": 121,
 		"aca": 216,
-		"one": 67,
+		"one": 71,
 		"oktagon": 234,
 		"rizin": 86,
 		"lfa": 31,
@@ -13,32 +13,33 @@
 		"ares": 11,
 		"tuffnuff": 9,
 		"cffc": 9,
-		"unified": 6,
+		"unified": 21,
 		"superior": 6,
-		"levels": 10,
+		"levels": 15,
 		"efc": 10,
-		"hex": 7,
-		"deep": 7,
+		"hex": 16,
+		"deep": 17,
 		"thunder": 6,
-		"cw": 36,
-		"uaew": 19,
-		"fury": 8,
+		"fury": 22,
+		"fightstar": 19,
+		"pfl": 175,
+		"cw": 42,
+		"uaew": 35,
 		"fen": 7,
-		"fightstar": 8,
 		"rcc": 7,
-		"fightnights": 7,
+		"fightnights": 19,
 		"shooto": 10,
 		"cagedsteel": 6,
-		"welovemma": 8,
-		"eternal": 7,
+		"welovemma": 11,
+		"eternal": 22,
 		"future": 5,
-		"sft": 6,
+		"sft": 12,
+		"alash": 15,
 		"roadfc": 3,
 		"uwc": 4,
-		"lux": 7,
+		"lux": 24,
 		"cagetitans": 8,
 		"wwfc": 5,
-		"alash": 1,
 		"clanwars": 2
 	},
 	"categorias": {
@@ -878,6 +879,75 @@
 				"bio": [
 					"Pesado de Salvador (BA), nocauteou Fernando Batista na luta principal do Thunder Fight 51, em setembro de 2025, e foi finalizado por Guilherme Uriel no Contender Series de 2026."
 				]
+			},
+			{
+				"nome": "Myron",
+				"sobrenome": "Dennis",
+				"pais": "USA",
+				"cartel": "22-15-0",
+				"org": "fury",
+				"nascimento": 1989,
+				"mes": 3,
+				"altura": 188
+			},
+			{
+				"nome": "Omar",
+				"sobrenome": "Frederick",
+				"pais": "ENG",
+				"cartel": "3-0-0",
+				"org": "fightstar"
+			},
+			{
+				"nome": "Don'Tale",
+				"sobrenome": "Mayes",
+				"pais": "USA",
+				"cartel": "11-10-0",
+				"org": "unified",
+				"nascimento": 1992,
+				"mes": 1,
+				"altura": 198
+			},
+			{
+				"nome": "Linton",
+				"sobrenome": "Vassell",
+				"org": "pfl",
+				"pais": "ENG",
+				"cartel": "26-10-0",
+				"sem_resultado": 1,
+				"apelido": "The Swarm",
+				"nascimento": 1983,
+				"mes": 6,
+				"altura": 193
+			},
+			{
+				"nome": "Hasan",
+				"sobrenome": "Mezhiev",
+				"org": "pfl",
+				"pais": "LVA",
+				"cartel": "15-1-0",
+				"nascimento": 1992,
+				"mes": 7,
+				"altura": 188
+			},
+			{
+				"nome": "Abdoullah",
+				"sobrenome": "Kane",
+				"org": "pfl",
+				"pais": "SEN",
+				"cartel": "6-2-0",
+				"nascimento": 1998,
+				"mes": 8,
+				"altura": 196,
+				"circuito": "Africa"
+			},
+			{
+				"nome": "Justin",
+				"sobrenome": "Clarke",
+				"org": "pfl",
+				"pais": "RSA",
+				"cartel": "5-1-0",
+				"altura": 191,
+				"circuito": "Africa"
 			}
 		],
 		"M93": [
@@ -1660,6 +1730,125 @@
 				"bio": [
 					"Goiano de Goiânia, manteve o cinturão meio-pesado do Shooto Brasil contra Cleber Sousa em setembro de 2025 e em 2026 passou a lutar no LFA, nos Estados Unidos."
 				]
+			},
+			{
+				"nome": "Ruslan",
+				"sobrenome": "Belkharoev",
+				"pais": "RUS",
+				"cartel": "7-1-0",
+				"org": "fightnights",
+				"nascimento": 1994,
+				"mes": 9,
+				"altura": 188
+			},
+			{
+				"nome": "Mikhail",
+				"sobrenome": "Kolobegov",
+				"pais": "RUS",
+				"cartel": "16-8-0",
+				"org": "fightnights",
+				"nascimento": 1987,
+				"mes": 11,
+				"altura": 183
+			},
+			{
+				"nome": "Valentin",
+				"sobrenome": "Moldavsky",
+				"org": "pfl",
+				"pais": "RUS",
+				"cartel": "15-5-0",
+				"sem_resultado": 2,
+				"nascimento": 1992,
+				"mes": 2,
+				"altura": 185
+			},
+			{
+				"nome": "Karl",
+				"sobrenome": "Albrektsson",
+				"org": "pfl",
+				"pais": "SWE",
+				"cartel": "14-8-0",
+				"apelido": "King",
+				"nascimento": 1993,
+				"mes": 9,
+				"altura": 188
+			},
+			{
+				"nome": "Antônio",
+				"sobrenome": "Carlos Júnior",
+				"org": "pfl",
+				"pais": "BRA",
+				"cartel": "19-6-0",
+				"sem_resultado": 1,
+				"nascimento": 1990,
+				"mes": 3,
+				"altura": 188,
+				"estilo": "bjj",
+				"pfl_rank": 1
+			},
+			{
+				"nome": "Bruno",
+				"sobrenome": "Cappelozza",
+				"org": "pfl",
+				"pais": "BRA",
+				"cartel": "17-7-0",
+				"sem_resultado": 1,
+				"nascimento": 1989,
+				"mes": 5,
+				"altura": 188
+			},
+			{
+				"nome": "Abraham",
+				"sobrenome": "Bably",
+				"org": "pfl",
+				"pais": "ENG",
+				"cartel": "8-4-0",
+				"apelido": "The One and Only",
+				"nascimento": 1995,
+				"mes": 12,
+				"altura": 178
+			},
+			{
+				"nome": "Styve",
+				"sobrenome": "Ngono",
+				"org": "pfl",
+				"pais": "CMR",
+				"cartel": "8-2-0",
+				"altura": 188
+			},
+			{
+				"nome": "Donegi",
+				"sobrenome": "Abena",
+				"org": "pfl",
+				"pais": "SUR",
+				"cartel": "1-0-0",
+				"nascimento": 1998,
+				"mes": 2,
+				"altura": 193
+			},
+			{
+				"nome": "Roland",
+				"sobrenome": "Dunlap",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "7-1-0",
+				"sem_resultado": 1,
+				"apelido": "The Dream",
+				"nascimento": 1992,
+				"mes": 12,
+				"altura": 191
+			},
+			{
+				"nome": "Richard",
+				"sobrenome": "Muzaan",
+				"org": "pfl",
+				"pais": "NGA",
+				"cartel": "6-4-1",
+				"apelido": "Shield",
+				"nascimento": 2001,
+				"mes": 4,
+				"altura": 191,
+				"circuito": "Africa"
 			}
 		],
 		"M84": [
@@ -2860,6 +3049,202 @@
 				"bio": [
 					"Curitibano com passagem pelo ACA, nocauteou Leonardo Blasco no primeiro round da luta principal do SFT 61, em maio de 2026, numa disputa de título peso-médio."
 				]
+			},
+			{
+				"nome": "Reese",
+				"sobrenome": "Watkins",
+				"pais": "USA",
+				"cartel": "6-3-0",
+				"org": "fury",
+				"nascimento": 2001,
+				"mes": 11,
+				"altura": 180
+			},
+			{
+				"nome": "Abdurakhman",
+				"sobrenome": "Umirzakov",
+				"pais": "KAZ",
+				"cartel": "8-3-0",
+				"org": "alash",
+				"altura": 178
+			},
+			{
+				"nome": "Zachary",
+				"sobrenome": "Borrego",
+				"pais": "USA",
+				"cartel": "9-7-0",
+				"org": "fury",
+				"nascimento": 1996,
+				"mes": 7,
+				"altura": 188
+			},
+			{
+				"nome": "Hunter",
+				"sobrenome": "Lee",
+				"pais": "CAN",
+				"cartel": "8-2-0",
+				"org": "unified",
+				"nascimento": 1999,
+				"mes": 10,
+				"altura": 180
+			},
+			{
+				"nome": "Davyd",
+				"sobrenome": "Titorenko",
+				"pais": "CAN",
+				"cartel": "2-1-0",
+				"org": "unified",
+				"nascimento": 2005,
+				"mes": 4,
+				"altura": 188
+			},
+			{
+				"nome": "Murad",
+				"sobrenome": "Mirzaev",
+				"pais": "RUS",
+				"cartel": "1-4-0",
+				"org": "fightnights"
+			},
+			{
+				"nome": "Shamil",
+				"sobrenome": "Magomedov",
+				"pais": "RUS",
+				"cartel": "14-1-0",
+				"org": "fightnights",
+				"nascimento": 1991,
+				"mes": 9,
+				"altura": 183
+			},
+			{
+				"nome": "Ayissi",
+				"sobrenome": "Bessala",
+				"pais": "CMR",
+				"cartel": "3-1-0",
+				"org": "uaew",
+				"altura": 183
+			},
+			{
+				"nome": "Fergus",
+				"sobrenome": "Jenkins",
+				"pais": "NZL",
+				"cartel": "5-0-0",
+				"org": "eternal",
+				"nascimento": 2000,
+				"mes": 12,
+				"altura": 188
+			},
+			{
+				"nome": "Babuli",
+				"sobrenome": "Tsoloev",
+				"pais": "RUS",
+				"cartel": "9-1-0",
+				"org": "fightnights",
+				"altura": 173
+			},
+			{
+				"nome": "Farshad",
+				"sobrenome": "Nazarnia",
+				"pais": "IRN",
+				"cartel": "5-2-0",
+				"org": "cw",
+				"altura": 185
+			},
+			{
+				"nome": "Omar",
+				"sobrenome": "Amasha",
+				"pais": "GER",
+				"cartel": "6-3-0",
+				"org": "welovemma"
+			},
+			{
+				"nome": "Clyde",
+				"sobrenome": "Brunswijk",
+				"pais": "SUR",
+				"cartel": "6-3-0",
+				"org": "levels",
+				"altura": 196
+			},
+			{
+				"nome": "Ammari",
+				"sobrenome": "Diedrick",
+				"pais": "ENG",
+				"cartel": "7-5-0",
+				"org": "levels",
+				"altura": 180
+			},
+			{
+				"nome": "Alexandr",
+				"sobrenome": "Udovyko",
+				"pais": "UKR",
+				"cartel": "4-9-1",
+				"org": "levels",
+				"nascimento": 1997,
+				"mes": 8,
+				"altura": 183
+			},
+			{
+				"nome": "Janderson",
+				"sobrenome": "Silva",
+				"pais": "BRA",
+				"cartel": "13-7-0",
+				"org": "fightstar",
+				"nascimento": 1997,
+				"mes": 11,
+				"altura": 185
+			},
+			{
+				"nome": "Grégory",
+				"sobrenome": "Babene",
+				"org": "pfl",
+				"pais": "FRA",
+				"cartel": "23-13-0",
+				"apelido": "Blade",
+				"nascimento": 1984,
+				"mes": 1,
+				"altura": 183
+			},
+			{
+				"nome": "Andrew",
+				"sobrenome": "Sanchez",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "14-9-0",
+				"apelido": "El Dirte",
+				"nascimento": 1988,
+				"mes": 4,
+				"altura": 185
+			},
+			{
+				"nome": "Jordan",
+				"sobrenome": "Fongno",
+				"org": "pfl",
+				"pais": "CMR",
+				"cartel": "5-1-0",
+				"altura": 188,
+				"circuito": "Africa"
+			},
+			{
+				"nome": "Yahaya",
+				"sobrenome": "Yahuza",
+				"org": "pfl",
+				"pais": "NGA",
+				"cartel": "8-1-0",
+				"apelido": "Smile Strong",
+				"nascimento": 2001,
+				"mes": 5,
+				"altura": 173,
+				"circuito": "Africa"
+			},
+			{
+				"nome": "Mostafa",
+				"sobrenome": "Abada Rashed Neda",
+				"org": "pfl",
+				"pais": "KSA",
+				"cartel": "10-4-0",
+				"nascimento": 1987,
+				"mes": 12,
+				"altura": 178,
+				"circuito": "MENA"
 			}
 		],
 		"M77": [
@@ -4568,6 +4953,501 @@
 				"bio": [
 					"Invicto, de Sorocaba (SP), conquistou o cinturão peso-meio-médio do SFT ao nocautear Jesus Ocampos no primeiro round, em agosto de 2026."
 				]
+			},
+			{
+				"nome": "Mukharem",
+				"sobrenome": "Yakubov",
+				"pais": "RUS",
+				"cartel": "5-1-0",
+				"org": "alash",
+				"nascimento": 2002,
+				"mes": 11,
+				"altura": 190
+			},
+			{
+				"nome": "Ildar",
+				"sobrenome": "Sharipov",
+				"pais": "KAZ",
+				"cartel": "6-0-1",
+				"org": "alash",
+				"nascimento": 2002,
+				"mes": 12,
+				"altura": 180
+			},
+			{
+				"nome": "Adil",
+				"sobrenome": "Boranbayev",
+				"pais": "KAZ",
+				"cartel": "23-13-1",
+				"org": "fightnights",
+				"altura": 178
+			},
+			{
+				"nome": "Randy",
+				"sobrenome": "Ris",
+				"pais": "NED",
+				"cartel": "4-0-0",
+				"org": "levels",
+				"altura": 183
+			},
+			{
+				"nome": "Sergey",
+				"sobrenome": "Romanov",
+				"pais": "RUS",
+				"cartel": "26-6-0",
+				"org": "fightnights",
+				"nascimento": 1990,
+				"mes": 1,
+				"altura": 183
+			},
+			{
+				"nome": "Dmitry",
+				"sobrenome": "Bikrev",
+				"pais": "RUS",
+				"cartel": "15-5-0",
+				"org": "fightnights",
+				"nascimento": 1986,
+				"mes": 4,
+				"altura": 180
+			},
+			{
+				"nome": "Rustem",
+				"sobrenome": "Kudaibergenov",
+				"pais": "KAZ",
+				"cartel": "10-9-0",
+				"org": "alash",
+				"nascimento": 1993,
+				"mes": 10,
+				"altura": 173
+			},
+			{
+				"nome": "Nathan",
+				"sobrenome": "Jones",
+				"pais": "ENG",
+				"cartel": "17-14-0",
+				"org": "cw",
+				"altura": 183
+			},
+			{
+				"nome": "Kenneth",
+				"sobrenome": "Thomas",
+				"pais": "USA",
+				"cartel": "4-1-0",
+				"org": "fury",
+				"altura": 185
+			},
+			{
+				"nome": "Jackson",
+				"sobrenome": "Weir-White",
+				"pais": "AUS",
+				"cartel": "4-1-0",
+				"org": "eternal",
+				"altura": 175
+			},
+			{
+				"nome": "Morteza",
+				"sobrenome": "Rashvandi",
+				"pais": "IRN",
+				"cartel": "3-6-0",
+				"org": "alash",
+				"nascimento": 1985,
+				"mes": 12,
+				"altura": 175
+			},
+			{
+				"nome": "Gairbek",
+				"sobrenome": "Dalgatov",
+				"pais": "RUS",
+				"cartel": "5-0-0",
+				"org": "fightnights",
+				"nascimento": 1996,
+				"mes": 8
+			},
+			{
+				"nome": "Jonathan",
+				"sobrenome": "Ramsay",
+				"pais": "CAN",
+				"cartel": "7-5-0",
+				"org": "unified"
+			},
+			{
+				"nome": "Luca",
+				"sobrenome": "Poclit",
+				"org": "pfl",
+				"pais": "MDA",
+				"cartel": "10-3-0",
+				"nascimento": 1989,
+				"mes": 9,
+				"altura": 183
+			},
+			{
+				"nome": "Chris",
+				"sobrenome": "Mixan",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "7-3-0",
+				"apelido": "Cossack",
+				"nascimento": 1998,
+				"mes": 11,
+				"altura": 185
+			},
+			{
+				"nome": "Cédric",
+				"sobrenome": "Doumbé",
+				"org": "pfl",
+				"pais": "FRA",
+				"cartel": "6-1-0",
+				"apelido": "The Best",
+				"nascimento": 1992,
+				"mes": 8,
+				"altura": 173,
+				"envergadura": 191,
+				"estilo": "kickboxing",
+				"pfl_rank": 10
+			},
+			{
+				"nome": "Daniele",
+				"sobrenome": "Miceli",
+				"org": "pfl",
+				"pais": "ITA",
+				"cartel": "13-7-0",
+				"apelido": "The Cyborg",
+				"nascimento": 1987,
+				"mes": 10,
+				"altura": 170
+			},
+			{
+				"nome": "Giannis",
+				"sobrenome": "Bachar",
+				"org": "pfl",
+				"pais": "GRE",
+				"cartel": "9-4-0",
+				"nascimento": 1990,
+				"mes": 6,
+				"altura": 185
+			},
+			{
+				"nome": "Kendly",
+				"sobrenome": "St. Louis",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "11-6-0",
+				"apelido": "The Highlander",
+				"nascimento": 1991,
+				"mes": 1,
+				"altura": 180
+			},
+			{
+				"nome": "Danny",
+				"sobrenome": "Roberts",
+				"org": "pfl",
+				"pais": "ENG",
+				"cartel": "18-9-0",
+				"apelido": "Hot Chocolate",
+				"nascimento": 1987,
+				"mes": 7,
+				"altura": 185
+			},
+			{
+				"nome": "Khamzat",
+				"sobrenome": "Abaev",
+				"org": "pfl",
+				"pais": "BEL",
+				"cartel": "6-1-0",
+				"apelido": "Borz",
+				"nascimento": 1996,
+				"mes": 9,
+				"altura": 183
+			},
+			{
+				"nome": "Kevin",
+				"sobrenome": "Jousset",
+				"org": "pfl",
+				"pais": "FRA",
+				"cartel": "10-5-0",
+				"apelido": "Air",
+				"nascimento": 1993,
+				"mes": 5,
+				"altura": 188
+			},
+			{
+				"nome": "Franco",
+				"sobrenome": "Tenaglia",
+				"org": "pfl",
+				"pais": "ARG",
+				"cartel": "6-2-0",
+				"apelido": "El Rey de la Calle",
+				"nascimento": 1996,
+				"mes": 9,
+				"altura": 175
+			},
+			{
+				"nome": "Omran",
+				"sobrenome": "Chaaban",
+				"org": "pfl",
+				"pais": "FIN",
+				"cartel": "10-1-0",
+				"apelido": "The Lebanese Gorilla",
+				"altura": 185
+			},
+			{
+				"nome": "Rhys",
+				"sobrenome": "McKee",
+				"org": "pfl",
+				"pais": "IRL",
+				"cartel": "15-8-1",
+				"apelido": "Skeletor",
+				"nascimento": 1995,
+				"mes": 9,
+				"altura": 188
+			},
+			{
+				"nome": "Alex",
+				"sobrenome": "Lohoré",
+				"org": "pfl",
+				"pais": "FRA",
+				"cartel": "26-12-0",
+				"apelido": "Da Killa King",
+				"nascimento": 1989,
+				"mes": 12,
+				"altura": 175
+			},
+			{
+				"nome": "Jonathan",
+				"sobrenome": "Piersma",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "12-4-0",
+				"apelido": "War Hawk",
+				"nascimento": 1996,
+				"mes": 3,
+				"altura": 180
+			},
+			{
+				"nome": "Trey",
+				"sobrenome": "Waters",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "10-3-0",
+				"apelido": "The Truth",
+				"nascimento": 1995,
+				"mes": 2,
+				"altura": 196
+			},
+			{
+				"nome": "Trukon",
+				"sobrenome": "Carson",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "6-2-0",
+				"apelido": "The Carolina Gamedog",
+				"nascimento": 1995,
+				"mes": 4,
+				"altura": 180
+			},
+			{
+				"nome": "Aaron",
+				"sobrenome": "McKenzie",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "12-3-1",
+				"nascimento": 1988,
+				"mes": 6,
+				"altura": 180
+			},
+			{
+				"nome": "Saygid",
+				"sobrenome": "Izagakhmaev",
+				"org": "pfl",
+				"pais": "RUS",
+				"cartel": "23-4-0",
+				"nascimento": 1994,
+				"mes": 9,
+				"altura": 183
+			},
+			{
+				"nome": "Shido",
+				"sobrenome": "Boris Esperanca",
+				"org": "pfl",
+				"pais": "ANG",
+				"cartel": "13-2-0",
+				"apelido": "Machine",
+				"nascimento": 1995,
+				"mes": 12,
+				"altura": 173,
+				"circuito": "Africa"
+			},
+			{
+				"nome": "Yabna",
+				"sobrenome": "N’Tchalá",
+				"org": "pfl",
+				"pais": "GNB",
+				"cartel": "14-4-1",
+				"apelido": "The Panther",
+				"nascimento": 1997,
+				"mes": 8,
+				"altura": 183,
+				"circuito": "Africa"
+			},
+			{
+				"nome": "Emilios",
+				"sobrenome": "Dassi",
+				"org": "pfl",
+				"pais": "CMR",
+				"cartel": "5-3-0",
+				"altura": 180,
+				"circuito": "Africa"
+			},
+			{
+				"nome": "Rivaldo",
+				"sobrenome": "Pereira",
+				"org": "pfl",
+				"pais": "GNB",
+				"cartel": "4-3-0",
+				"apelido": "Don Pepas",
+				"nascimento": 1997,
+				"mes": 5,
+				"altura": 188,
+				"circuito": "Africa"
+			},
+			{
+				"nome": "Peace",
+				"sobrenome": "Nguphane",
+				"org": "pfl",
+				"pais": "RSA",
+				"cartel": "9-4-0",
+				"apelido": "X",
+				"altura": 180,
+				"circuito": "Africa"
+			},
+			{
+				"nome": "Abdelrahman",
+				"sobrenome": "Mohamed",
+				"org": "pfl",
+				"pais": "EGY",
+				"cartel": "5-1-0",
+				"apelido": "The African Prowler",
+				"nascimento": 2000,
+				"mes": 8,
+				"altura": 175,
+				"circuito": "Africa"
+			},
+			{
+				"nome": "Badreddine",
+				"sobrenome": "Diani",
+				"org": "pfl",
+				"pais": "MAR",
+				"cartel": "12-4-0",
+				"altura": 183,
+				"circuito": "MENA"
+			},
+			{
+				"nome": "Omar",
+				"sobrenome": "Hussein",
+				"org": "pfl",
+				"pais": "PLE",
+				"cartel": "12-8-0",
+				"apelido": "187",
+				"nascimento": 1996,
+				"mes": 5,
+				"altura": 185,
+				"circuito": "MENA"
+			},
+			{
+				"nome": "Abdelkrim",
+				"sobrenome": "Zouad",
+				"org": "pfl",
+				"pais": "ALG",
+				"cartel": "9-2-0",
+				"altura": 178,
+				"circuito": "MENA"
+			},
+			{
+				"nome": "Rayan",
+				"sobrenome": "Atmani",
+				"org": "pfl",
+				"pais": "ALG",
+				"cartel": "6-3-0",
+				"nascimento": 1993,
+				"mes": 2,
+				"altura": 185,
+				"circuito": "MENA"
+			},
+			{
+				"nome": "Ahmed",
+				"sobrenome": "Darwish",
+				"org": "pfl",
+				"pais": "EGY",
+				"cartel": "6-2-0",
+				"apelido": "The Egyptian Eagle",
+				"altura": 175,
+				"circuito": "MENA"
+			},
+			{
+				"nome": "Hazem",
+				"sobrenome": "Kayyali",
+				"org": "pfl",
+				"pais": "JOR",
+				"cartel": "3-1-2",
+				"altura": 188,
+				"circuito": "MENA"
+			},
+			{
+				"nome": "Ahmed",
+				"sobrenome": "Albrahim",
+				"org": "pfl",
+				"pais": "KSA",
+				"cartel": "1-0-0",
+				"apelido": "Saudi Hulk",
+				"nascimento": 1996,
+				"mes": 10,
+				"altura": 178,
+				"circuito": "MENA"
+			},
+			{
+				"nome": "Hassan",
+				"sobrenome": "Shaaban",
+				"org": "pfl",
+				"pais": "LBN",
+				"cartel": "7-2-0",
+				"apelido": "Diaz",
+				"nascimento": 2001,
+				"mes": 9,
+				"altura": 178,
+				"circuito": "MENA"
+			},
+			{
+				"nome": "Wissame",
+				"sobrenome": "Akhmouch",
+				"org": "pfl",
+				"pais": "MAR",
+				"cartel": "7-3-0",
+				"altura": 178,
+				"circuito": "MENA"
+			},
+			{
+				"nome": "Yousef",
+				"sobrenome": "Adel",
+				"org": "pfl",
+				"pais": "EGY",
+				"cartel": "7-1-0",
+				"apelido": "El Arabawy",
+				"nascimento": 2001,
+				"mes": 12,
+				"altura": 183,
+				"circuito": "MENA"
+			},
+			{
+				"nome": "Eslam",
+				"sobrenome": "Mostafa",
+				"org": "pfl",
+				"pais": "EGY",
+				"cartel": "6-3-0",
+				"apelido": "Keliny",
+				"nascimento": 1995,
+				"mes": 1,
+				"altura": 188,
+				"circuito": "MENA"
 			}
 		],
 		"M70": [
@@ -4716,6 +5596,20 @@
 				"nascimento": 2003,
 				"mes": 1,
 				"altura": 180
+			},
+			{
+				"nome": "Magomed",
+				"sobrenome": "Magomedov",
+				"apelido": "",
+				"pais": "BHR",
+				"cartel": "16-0-0",
+				"org": "one",
+				"nascimento": 1995,
+				"altura": 175,
+				"estilo": "wrestling",
+				"estilo2": "bjj",
+				"fonte": "https://www.onefc.com/athletes/magomed-magomedov-3/",
+				"chave_ligas": "one:magomed-magomedov-3"
 			},
 			{
 				"nome": "Ivan",
@@ -6781,6 +7675,638 @@
 				"bio": [
 					"De Santo André (SP), conquistou o cinturão peso-leve do Thunder Fight ao nocautear Pedro Lopes no primeiro round do Thunder Fight 55, em agosto de 2026."
 				]
+			},
+			{
+				"nome": "Juri",
+				"sobrenome": "Ohara",
+				"pais": "JPN",
+				"cartel": "38-23-2",
+				"org": "deep",
+				"nascimento": 1990,
+				"mes": 11,
+				"altura": 180
+			},
+			{
+				"nome": "Cody",
+				"sobrenome": "Freeman",
+				"pais": "USA",
+				"cartel": "13-8-0",
+				"org": "fury",
+				"altura": 173
+			},
+			{
+				"nome": "Zac",
+				"sobrenome": "O'Brien",
+				"pais": "AUS",
+				"cartel": "2-3-0",
+				"org": "eternal",
+				"altura": 175
+			},
+			{
+				"nome": "Raphael",
+				"sobrenome": "Scott",
+				"pais": "AUS",
+				"cartel": "6-6-0",
+				"org": "hex",
+				"altura": 175
+			},
+			{
+				"nome": "Enzzo",
+				"sobrenome": "Bastos",
+				"pais": "BRA",
+				"cartel": "7-4-0",
+				"org": "sft",
+				"nascimento": 2000,
+				"mes": 12,
+				"altura": 170
+			},
+			{
+				"nome": "Roman",
+				"sobrenome": "Gusev",
+				"pais": "AZE",
+				"cartel": "3-1-0",
+				"org": "alash",
+				"nascimento": 1995,
+				"mes": 2,
+				"altura": 178
+			},
+			{
+				"nome": "Andrey",
+				"sobrenome": "Goncharov",
+				"pais": "RUS",
+				"cartel": "18-5-0",
+				"org": "fightnights",
+				"nascimento": 1998,
+				"mes": 7,
+				"altura": 168
+			},
+			{
+				"nome": "Alejandro",
+				"sobrenome": "Corrales",
+				"pais": "MEX",
+				"cartel": "10-4-0",
+				"org": "lux",
+				"nascimento": 1997,
+				"mes": 1,
+				"altura": 178
+			},
+			{
+				"nome": "Connor",
+				"sobrenome": "Funk",
+				"pais": "CAN",
+				"cartel": "3-1-0",
+				"org": "unified",
+				"altura": 180
+			},
+			{
+				"nome": "Diego",
+				"sobrenome": "Garcia",
+				"pais": "MEX",
+				"cartel": "4-0-0",
+				"org": "lux",
+				"nascimento": 2003,
+				"mes": 10,
+				"altura": 183
+			},
+			{
+				"nome": "Quincy",
+				"sobrenome": "Evans",
+				"pais": "USA",
+				"cartel": "6-0-0",
+				"org": "fury",
+				"nascimento": 1997,
+				"mes": 2,
+				"altura": 168
+			},
+			{
+				"nome": "Nick",
+				"sobrenome": "Hrabec",
+				"pais": "CAN",
+				"cartel": "12-7-0",
+				"org": "unified",
+				"altura": 188
+			},
+			{
+				"nome": "Luke",
+				"sobrenome": "Dally",
+				"pais": "AUS",
+				"cartel": "6-3-0",
+				"org": "eternal",
+				"nascimento": 1996,
+				"mes": 6,
+				"altura": 180
+			},
+			{
+				"nome": "Shawn",
+				"sobrenome": "Tillman",
+				"pais": "USA",
+				"cartel": "2-1-0",
+				"org": "fury",
+				"altura": 178
+			},
+			{
+				"nome": "Raymart",
+				"sobrenome": "Quintana",
+				"pais": "AUS",
+				"cartel": "7-3-0",
+				"org": "eternal",
+				"nascimento": 1995,
+				"mes": 9,
+				"altura": 170
+			},
+			{
+				"nome": "Yaqootshah",
+				"sobrenome": "Hakimi",
+				"pais": "AFG",
+				"cartel": "1-2-0",
+				"org": "eternal",
+				"altura": 175
+			},
+			{
+				"nome": "Gavin",
+				"sobrenome": "Hughes",
+				"pais": "ENG",
+				"cartel": "11-6-0",
+				"org": "cw",
+				"nascimento": 1987,
+				"mes": 12,
+				"altura": 178
+			},
+			{
+				"nome": "Emre",
+				"sobrenome": "Han Hekimoglu",
+				"pais": "TUR",
+				"cartel": "5-4-0",
+				"org": "hex",
+				"nascimento": 1999,
+				"mes": 9,
+				"altura": 178
+			},
+			{
+				"nome": "Billy",
+				"sobrenome": "Adams",
+				"pais": "ENG",
+				"cartel": "4-1-0",
+				"org": "fury",
+				"altura": 183
+			},
+			{
+				"nome": "Joe",
+				"sobrenome": "Horwood",
+				"pais": "ENG",
+				"cartel": "3-5-0",
+				"org": "fightstar"
+			},
+			{
+				"nome": "Romario",
+				"sobrenome": "Jaguar",
+				"pais": "ANG",
+				"cartel": "5-1-0",
+				"org": "uaew",
+				"altura": 178
+			},
+			{
+				"nome": "Aaron",
+				"sobrenome": "McDonald",
+				"pais": "NIR",
+				"cartel": "4-4-0",
+				"org": "uaew",
+				"nascimento": 1995,
+				"mes": 11,
+				"altura": 180
+			},
+			{
+				"nome": "Alejandro",
+				"sobrenome": "Cerquera",
+				"pais": "COL",
+				"cartel": "7-3-0",
+				"org": "lux",
+				"nascimento": 1998,
+				"mes": 1,
+				"altura": 175
+			},
+			{
+				"nome": "Miguel",
+				"sobrenome": "Haro",
+				"pais": "ESP",
+				"cartel": "13-12-0",
+				"org": "cw",
+				"nascimento": 1992,
+				"mes": 6,
+				"altura": 173
+			},
+			{
+				"nome": "Hugo",
+				"sobrenome": "Rubio",
+				"pais": "MEX",
+				"cartel": "4-4-0",
+				"org": "lux",
+				"nascimento": 2001,
+				"mes": 9,
+				"altura": 173
+			},
+			{
+				"nome": "Jesus",
+				"sobrenome": "Ru",
+				"pais": "ARG",
+				"cartel": "14-14-0",
+				"org": "unified",
+				"nascimento": 1998,
+				"mes": 2,
+				"altura": 173
+			},
+			{
+				"nome": "Antonino",
+				"sobrenome": "Amodeo",
+				"pais": "ITA",
+				"cartel": "5-2-0",
+				"org": "uaew",
+				"nascimento": 1990,
+				"mes": 8
+			},
+			{
+				"nome": "Pedro",
+				"sobrenome": "Carvalho",
+				"org": "pfl",
+				"pais": "POR",
+				"cartel": "15-11-0",
+				"apelido": "The Game",
+				"nascimento": 1995,
+				"mes": 8,
+				"altura": 180
+			},
+			{
+				"nome": "Mike",
+				"sobrenome": "Hamel",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "11-7-0",
+				"apelido": "Magic",
+				"nascimento": 1992,
+				"mes": 8,
+				"altura": 175
+			},
+			{
+				"nome": "Akhmed",
+				"sobrenome": "Magomedov",
+				"org": "pfl",
+				"pais": "RUS",
+				"cartel": "11-2-0",
+				"nascimento": 1996,
+				"mes": 4,
+				"altura": 173
+			},
+			{
+				"nome": "Aleksandr",
+				"sobrenome": "Chizov",
+				"org": "pfl",
+				"pais": "LVA",
+				"cartel": "13-4-0",
+				"apelido": "Pretty Boy",
+				"nascimento": 1997,
+				"mes": 12,
+				"altura": 180
+			},
+			{
+				"nome": "Mansour",
+				"sobrenome": "Barnaoui",
+				"org": "pfl",
+				"pais": "TUN",
+				"cartel": "22-7-0",
+				"apelido": "The Afro-Samurai",
+				"nascimento": 1992,
+				"mes": 9,
+				"altura": 183
+			},
+			{
+				"nome": "Connor",
+				"sobrenome": "Hughes",
+				"org": "pfl",
+				"pais": "ENG",
+				"cartel": "12-3-0",
+				"nascimento": 1997,
+				"mes": 6,
+				"altura": 180
+			},
+			{
+				"nome": "Mark",
+				"sobrenome": "Ewen",
+				"org": "pfl",
+				"pais": "SCO",
+				"cartel": "7-3-0",
+				"altura": 175
+			},
+			{
+				"nome": "Sergio",
+				"sobrenome": "Cossio",
+				"org": "pfl",
+				"pais": "MEX",
+				"cartel": "27-12-1",
+				"apelido": "Drako",
+				"nascimento": 1997,
+				"mes": 6,
+				"altura": 175
+			},
+			{
+				"nome": "Biaggio",
+				"sobrenome": "Ali Walsh",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "4-2-0",
+				"nascimento": 1998,
+				"mes": 9,
+				"altura": 178
+			},
+			{
+				"nome": "Claudio",
+				"sobrenome": "Pacella",
+				"org": "pfl",
+				"pais": "ITA",
+				"cartel": "7-3-0",
+				"altura": 175
+			},
+			{
+				"nome": "Kevin",
+				"sobrenome": "Pease",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "9-0-0",
+				"sem_resultado": 1,
+				"apelido": "Sweet Pea",
+				"nascimento": 1997,
+				"mes": 10,
+				"altura": 173
+			},
+			{
+				"nome": "Makkasharip",
+				"sobrenome": "Zaynukov",
+				"org": "pfl",
+				"pais": "RUS",
+				"cartel": "19-5-0",
+				"nascimento": 1990,
+				"mes": 12,
+				"altura": 178
+			},
+			{
+				"nome": "Mirafzal",
+				"sobrenome": "Akhtamov",
+				"org": "pfl",
+				"pais": "UZB",
+				"cartel": "9-1-1",
+				"apelido": "Mirko",
+				"nascimento": 1993,
+				"mes": 2,
+				"altura": 178
+			},
+			{
+				"nome": "Gino",
+				"sobrenome": "van Steenis",
+				"org": "pfl",
+				"pais": "ESP",
+				"cartel": "9-2-0",
+				"apelido": "Ghost Assassin",
+				"nascimento": 1998,
+				"mes": 2,
+				"altura": 185
+			},
+			{
+				"nome": "Robert",
+				"sobrenome": "Watley",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "16-5-0",
+				"apelido": "Contact",
+				"nascimento": 1989,
+				"mes": 8,
+				"altura": 175
+			},
+			{
+				"nome": "Amin",
+				"sobrenome": "Ayoub",
+				"org": "pfl",
+				"pais": "FRA",
+				"cartel": "26-6-0",
+				"apelido": "Fierceness",
+				"nascimento": 1995,
+				"mes": 11,
+				"altura": 180
+			},
+			{
+				"nome": "Kolton",
+				"sobrenome": "Englund",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "15-5-0",
+				"apelido": "White Assassin",
+				"nascimento": 1993,
+				"mes": 7,
+				"altura": 178
+			},
+			{
+				"nome": "Dakota",
+				"sobrenome": "Bush",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "17-4-0",
+				"apelido": "Hairy",
+				"nascimento": 1994,
+				"mes": 6,
+				"altura": 178
+			},
+			{
+				"nome": "Angel",
+				"sobrenome": "Alvarez",
+				"org": "pfl",
+				"pais": "CUB",
+				"cartel": "11-3-0",
+				"apelido": "Salsa King",
+				"nascimento": 1995,
+				"mes": 1,
+				"altura": 170
+			},
+			{
+				"nome": "Michael",
+				"sobrenome": "Boylan",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "6-2-0",
+				"apelido": "Hairy",
+				"nascimento": 2001,
+				"mes": 3,
+				"altura": 183
+			},
+			{
+				"nome": "Gamid",
+				"sobrenome": "Khizriev",
+				"org": "pfl",
+				"pais": "RUS",
+				"cartel": "8-0-0",
+				"altura": 180
+			},
+			{
+				"nome": "Levan",
+				"sobrenome": "Khabalaev",
+				"org": "pfl",
+				"pais": "GEO",
+				"cartel": "7-0-0",
+				"nascimento": 1999,
+				"mes": 3,
+				"altura": 188
+			},
+			{
+				"nome": "Landry",
+				"sobrenome": "Ward",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "11-3-0",
+				"apelido": "Lone Star",
+				"nascimento": 1996,
+				"mes": 12,
+				"altura": 183
+			},
+			{
+				"nome": "Tracy",
+				"sobrenome": "Reeder",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "12-7-0",
+				"nascimento": 1999,
+				"mes": 4,
+				"altura": 180
+			},
+			{
+				"nome": "Cássio",
+				"sobrenome": "Junior",
+				"org": "pfl",
+				"pais": "BRA",
+				"cartel": "10-2-1",
+				"apelido": "Barão",
+				"nascimento": 1995,
+				"mes": 3,
+				"altura": 173
+			},
+			{
+				"nome": "Cornel",
+				"sobrenome": "Thompson",
+				"org": "pfl",
+				"pais": "NGA",
+				"cartel": "12-4-0",
+				"apelido": "The Marine Boxer",
+				"nascimento": 1995,
+				"mes": 3,
+				"altura": 173,
+				"circuito": "Africa"
+			},
+			{
+				"nome": "Abderrahman",
+				"sobrenome": "Errachidy",
+				"org": "pfl",
+				"pais": "MAR",
+				"cartel": "5-2-0",
+				"apelido": "Mugiwara",
+				"nascimento": 2001,
+				"mes": 2,
+				"altura": 178,
+				"circuito": "Africa"
+			},
+			{
+				"nome": "Jean",
+				"sobrenome": "Do Santos",
+				"org": "pfl",
+				"pais": "BEN",
+				"cartel": "9-2-0",
+				"apelido": "The Black Panther",
+				"altura": 173,
+				"circuito": "Africa"
+			},
+			{
+				"nome": "Tshilomba",
+				"sobrenome": "Mikixi",
+				"org": "pfl",
+				"pais": "COD",
+				"cartel": "5-0-0",
+				"apelido": "The Old Monkey",
+				"altura": 185,
+				"circuito": "Africa"
+			},
+			{
+				"nome": "Mohsen",
+				"sobrenome": "Mohammadseifi",
+				"org": "pfl",
+				"pais": "IRN",
+				"cartel": "8-2-0",
+				"nascimento": 1989,
+				"mes": 9,
+				"altura": 165,
+				"circuito": "MENA"
+			},
+			{
+				"nome": "Salah",
+				"sobrenome": "Eddine Hamli",
+				"org": "pfl",
+				"pais": "MAR",
+				"cartel": "11-1-0",
+				"apelido": "SuperSalah",
+				"nascimento": 1998,
+				"mes": 5,
+				"altura": 183,
+				"circuito": "MENA"
+			},
+			{
+				"nome": "Mohammad",
+				"sobrenome": "Fahmi",
+				"org": "pfl",
+				"pais": "IRQ",
+				"cartel": "7-1-0",
+				"apelido": "Soulkeeper",
+				"nascimento": 1995,
+				"mes": 7,
+				"altura": 178,
+				"circuito": "MENA"
+			},
+			{
+				"nome": "Ylies",
+				"sobrenome": "Djiroun",
+				"org": "pfl",
+				"pais": "ALG",
+				"cartel": "26-9-0",
+				"apelido": "Broly",
+				"nascimento": 1992,
+				"mes": 5,
+				"altura": 178,
+				"circuito": "MENA"
+			},
+			{
+				"nome": "Georges",
+				"sobrenome": "Eid",
+				"org": "pfl",
+				"pais": "LBN",
+				"cartel": "11-6-0",
+				"apelido": "The Lebanese Bulldozer",
+				"nascimento": 1990,
+				"mes": 8,
+				"altura": 178,
+				"circuito": "MENA"
+			},
+			{
+				"nome": "Assem",
+				"sobrenome": "Ghanem",
+				"org": "pfl",
+				"pais": "EGY",
+				"cartel": "7-1-0",
+				"altura": 180,
+				"circuito": "MENA"
+			},
+			{
+				"nome": "Basel",
+				"sobrenome": "Shalaan",
+				"org": "pfl",
+				"pais": "EGY",
+				"cartel": "7-1-0",
+				"nascimento": 2002,
+				"mes": 8,
+				"altura": 170,
+				"circuito": "MENA"
 			}
 		],
 		"M66": [
@@ -6791,7 +8317,8 @@
 				"pais": "KGZ",
 				"cartel": "20-0-0",
 				"org": "rizin",
-				"campeao": true
+				"campeao": true,
+				"pfl_campeao": true
 			},
 			{
 				"nome": "Mochamed",
@@ -8922,6 +10449,718 @@
 				"bio": [
 					"Baiano de Campo Alegre de Lourdes, finalizou Edson dos Anjos com um mata-leão no primeiro round da luta principal do SFT 65, em novembro de 2026."
 				]
+			},
+			{
+				"nome": "Allen",
+				"sobrenome": "Sugino",
+				"pais": "JPN",
+				"cartel": "4-1-0",
+				"org": "deep",
+				"nascimento": 2006,
+				"mes": 12,
+				"altura": 175
+			},
+			{
+				"nome": "Edson",
+				"sobrenome": "dos Anjos",
+				"pais": "BRA",
+				"cartel": "13-6-0",
+				"org": "sft",
+				"nascimento": 1991,
+				"mes": 3,
+				"altura": 168
+			},
+			{
+				"nome": "Jonathan",
+				"sobrenome": "Astudillo",
+				"pais": "CHI",
+				"cartel": "6-2-0",
+				"org": "fury",
+				"nascimento": 1994,
+				"mes": 11,
+				"altura": 170
+			},
+			{
+				"nome": "Michael",
+				"sobrenome": "Barber",
+				"pais": "AUS",
+				"cartel": "8-11-0",
+				"org": "hex",
+				"altura": 173
+			},
+			{
+				"nome": "Ryogo",
+				"sobrenome": "Takahashi",
+				"pais": "JPN",
+				"cartel": "16-13-0",
+				"org": "deep",
+				"nascimento": 1989,
+				"mes": 2,
+				"altura": 173
+			},
+			{
+				"nome": "Justin",
+				"sobrenome": "Robinson",
+				"pais": "USA",
+				"cartel": "5-0-0",
+				"org": "fury",
+				"altura": 170
+			},
+			{
+				"nome": "Tokitaka",
+				"sobrenome": "Nakanishi",
+				"pais": "JPN",
+				"cartel": "14-4-0",
+				"org": "deep",
+				"nascimento": 1996,
+				"mes": 7,
+				"altura": 168
+			},
+			{
+				"nome": "Diego",
+				"sobrenome": "Barroso",
+				"pais": "BRA",
+				"cartel": "10-7-0",
+				"org": "sft",
+				"altura": 165
+			},
+			{
+				"nome": "Eliel",
+				"sobrenome": "Mota",
+				"pais": "MEX",
+				"cartel": "5-2-0",
+				"org": "lux",
+				"nascimento": 2002,
+				"mes": 2,
+				"altura": 173
+			},
+			{
+				"nome": "Kyle",
+				"sobrenome": "Todrank",
+				"pais": "USA",
+				"cartel": "5-3-0",
+				"org": "fury",
+				"altura": 180
+			},
+			{
+				"nome": "Uriel",
+				"sobrenome": "Cossio",
+				"pais": "MEX",
+				"cartel": "15-11-0",
+				"org": "lux",
+				"nascimento": 1997,
+				"mes": 8,
+				"altura": 175
+			},
+			{
+				"nome": "Finn",
+				"sobrenome": "Schmetzer",
+				"pais": "GER",
+				"cartel": "3-4-0",
+				"org": "welovemma"
+			},
+			{
+				"nome": "Nurtilek",
+				"sobrenome": "Jalynbekov",
+				"pais": "KGZ",
+				"cartel": "11-5-0",
+				"org": "alash",
+				"nascimento": 1997,
+				"mes": 10,
+				"altura": 175
+			},
+			{
+				"nome": "Dimps",
+				"sobrenome": "Gillies",
+				"pais": "AUS",
+				"cartel": "9-5-0",
+				"org": "eternal",
+				"nascimento": 1993,
+				"mes": 4,
+				"altura": 175
+			},
+			{
+				"nome": "Elicarlos",
+				"sobrenome": "Paraense Pinheiro",
+				"pais": "BRA",
+				"cartel": "20-22-1",
+				"org": "fightstar",
+				"sem_resultado": 1,
+				"nascimento": 1990,
+				"mes": 10,
+				"altura": 168
+			},
+			{
+				"nome": "Niels",
+				"sobrenome": "Teichert",
+				"pais": "GER",
+				"cartel": "3-1-0",
+				"org": "welovemma"
+			},
+			{
+				"nome": "Yanis",
+				"sobrenome": "Hazard",
+				"pais": "CAN",
+				"cartel": "1-2-0",
+				"org": "unified",
+				"altura": 173
+			},
+			{
+				"nome": "Azizbek",
+				"sobrenome": "Kakhramonbekov",
+				"pais": "UZB",
+				"cartel": "2-6-2",
+				"org": "alash"
+			},
+			{
+				"nome": "Tyler",
+				"sobrenome": "Ybarra",
+				"pais": "USA",
+				"cartel": "3-1-0",
+				"org": "fury",
+				"nascimento": 2002,
+				"mes": 12,
+				"altura": 183
+			},
+			{
+				"nome": "Jaures",
+				"sobrenome": "Dea Gomez",
+				"pais": "CMR",
+				"cartel": "14-7-0",
+				"org": "uaew",
+				"nascimento": 1994,
+				"mes": 8,
+				"altura": 170
+			},
+			{
+				"nome": "Harlysson",
+				"sobrenome": "Nunes Souza",
+				"pais": "BRA",
+				"cartel": "11-4-0",
+				"org": "hex",
+				"nascimento": 2001,
+				"mes": 8,
+				"altura": 175
+			},
+			{
+				"nome": "Ezher",
+				"sobrenome": "Olchonov",
+				"pais": "RUS",
+				"cartel": "3-4-0",
+				"org": "alash",
+				"nascimento": 2001,
+				"mes": 6
+			},
+			{
+				"nome": "Brandon",
+				"sobrenome": "Gonzalez",
+				"pais": "MEX",
+				"cartel": "8-3-0",
+				"org": "lux",
+				"nascimento": 2000,
+				"mes": 10,
+				"altura": 170
+			},
+			{
+				"nome": "Marouane",
+				"sobrenome": "Bellagouit",
+				"pais": "MAR",
+				"cartel": "7-5-0",
+				"org": "uaew",
+				"altura": 178
+			},
+			{
+				"nome": "Nurbek",
+				"sobrenome": "Kabdrakhmanov",
+				"pais": "KAZ",
+				"cartel": "12-4-0",
+				"org": "alash",
+				"altura": 183
+			},
+			{
+				"nome": "Cesar",
+				"sobrenome": "Vazquez",
+				"pais": "MEX",
+				"cartel": "7-7-0",
+				"org": "lux",
+				"nascimento": 1995,
+				"mes": 9,
+				"altura": 168
+			},
+			{
+				"nome": "Luis",
+				"sobrenome": "Rey Gallegos",
+				"pais": "MEX",
+				"cartel": "9-11-0",
+				"org": "lux",
+				"nascimento": 1986,
+				"mes": 6,
+				"altura": 168
+			},
+			{
+				"nome": "Jesse",
+				"sobrenome": "Medina",
+				"pais": "AUS",
+				"cartel": "17-17-0",
+				"org": "eternal",
+				"altura": 173
+			},
+			{
+				"nome": "Roberto",
+				"sobrenome": "Villalobos",
+				"pais": "MEX",
+				"cartel": "1-3-0",
+				"org": "lux",
+				"nascimento": 1992,
+				"mes": 11,
+				"altura": 168
+			},
+			{
+				"nome": "Pascal",
+				"sobrenome": "Hintzen",
+				"pais": "GER",
+				"cartel": "8-4-0",
+				"org": "levels",
+				"nascimento": 1995,
+				"mes": 12,
+				"altura": 173
+			},
+			{
+				"nome": "Abdelrahman",
+				"sobrenome": "Essam",
+				"pais": "CAN",
+				"cartel": "10-0-1",
+				"org": "uaew",
+				"nascimento": 1995,
+				"mes": 8,
+				"altura": 178
+			},
+			{
+				"nome": "Luke",
+				"sobrenome": "Catubig",
+				"pais": "PHI",
+				"cartel": "10-13-1",
+				"org": "hex",
+				"altura": 170
+			},
+			{
+				"nome": "Saul",
+				"sobrenome": "Tijerina",
+				"pais": "MEX",
+				"cartel": "4-0-0",
+				"org": "lux",
+				"nascimento": 1991,
+				"mes": 9,
+				"altura": 165
+			},
+			{
+				"nome": "Joshua",
+				"sobrenome": "Abraham",
+				"pais": "ENG",
+				"cartel": "10-6-0",
+				"org": "cw",
+				"nascimento": 1997,
+				"mes": 5,
+				"altura": 180
+			},
+			{
+				"nome": "Aaron",
+				"sobrenome": "Canarte",
+				"pais": "ECU",
+				"cartel": "12-4-0",
+				"org": "lux",
+				"nascimento": 1996,
+				"mes": 8,
+				"altura": 173
+			},
+			{
+				"nome": "Douglas",
+				"sobrenome": "Silva",
+				"pais": "BRA",
+				"cartel": "8-8-0",
+				"org": "fightstar",
+				"nascimento": 1991,
+				"mes": 10,
+				"altura": 168
+			},
+			{
+				"nome": "Gabriel",
+				"sobrenome": "Ramos",
+				"pais": "BRA",
+				"cartel": "5-5-0",
+				"org": "uaew",
+				"nascimento": 2000,
+				"mes": 12,
+				"altura": 170
+			},
+			{
+				"nome": "Alexei",
+				"sobrenome": "Pergande",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "8-1-0",
+				"apelido": "Russian DNA",
+				"nascimento": 2001,
+				"mes": 5,
+				"altura": 183,
+				"envergadura": 188,
+				"pfl_rank": 9
+			},
+			{
+				"nome": "Ethan",
+				"sobrenome": "Goss",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "12-9-0",
+				"nascimento": 1992,
+				"mes": 1,
+				"altura": 178
+			},
+			{
+				"nome": "Asaël",
+				"sobrenome": "Adjoudj",
+				"org": "pfl",
+				"pais": "FRA",
+				"cartel": "11-1-0",
+				"nascimento": 1999,
+				"mes": 1,
+				"altura": 183,
+				"envergadura": 184,
+				"pfl_rank": 8
+			},
+			{
+				"nome": "Khasan",
+				"sobrenome": "Magomedsharipov",
+				"org": "pfl",
+				"pais": "RUS",
+				"cartel": "11-1-0",
+				"nascimento": 2000,
+				"mes": 6,
+				"altura": 180,
+				"envergadura": 175,
+				"pfl_rank": 10
+			},
+			{
+				"nome": "Nathan",
+				"sobrenome": "Kelly",
+				"org": "pfl",
+				"pais": "IRL",
+				"cartel": "11-5-0",
+				"nascimento": 1997,
+				"mes": 5,
+				"altura": 173
+			},
+			{
+				"nome": "Gabriel",
+				"sobrenome": "Braga",
+				"org": "pfl",
+				"pais": "BRA",
+				"cartel": "17-4-0",
+				"nascimento": 1998,
+				"mes": 4,
+				"altura": 178,
+				"envergadura": 183,
+				"estilo": "muay_thai",
+				"pfl_rank": 7
+			},
+			{
+				"nome": "Adam",
+				"sobrenome": "Meskini",
+				"org": "pfl",
+				"pais": "FRA",
+				"cartel": "11-3-0",
+				"nascimento": 1996,
+				"mes": 7,
+				"altura": 173
+			},
+			{
+				"nome": "Ibragim",
+				"sobrenome": "Ibragimov",
+				"org": "pfl",
+				"pais": "ENG",
+				"cartel": "11-0-0",
+				"apelido": "The Mauler",
+				"nascimento": 2004,
+				"mes": 5,
+				"altura": 173,
+				"envergadura": 168,
+				"pfl_rank": 6
+			},
+			{
+				"nome": "Ignacio",
+				"sobrenome": "Campos",
+				"org": "pfl",
+				"pais": "ESP",
+				"cartel": "8-2-0",
+				"apelido": "Nacho",
+				"altura": 178
+			},
+			{
+				"nome": "Frederik",
+				"sobrenome": "Dupras",
+				"org": "pfl",
+				"pais": "CAN",
+				"cartel": "10-2-0",
+				"nascimento": 1993,
+				"mes": 9,
+				"altura": 175
+			},
+			{
+				"nome": "Gaetano",
+				"sobrenome": "Pirrello",
+				"org": "pfl",
+				"pais": "BEL",
+				"cartel": "17-7-1",
+				"apelido": "El Tigre",
+				"nascimento": 1992,
+				"mes": 4,
+				"altura": 170
+			},
+			{
+				"nome": "Caolán",
+				"sobrenome": "Loughran",
+				"org": "pfl",
+				"pais": "IRL",
+				"cartel": "11-4-0",
+				"apelido": "The Don",
+				"nascimento": 1996,
+				"mes": 5,
+				"altura": 168
+			},
+			{
+				"nome": "Julio",
+				"sobrenome": "Arce",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "22-7-0",
+				"nascimento": 1989,
+				"mes": 10,
+				"altura": 170
+			},
+			{
+				"nome": "Cheyden",
+				"sobrenome": "Leialoha",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "12-3-0",
+				"apelido": "Steadfast",
+				"nascimento": 1994,
+				"mes": 3,
+				"altura": 173
+			},
+			{
+				"nome": "Sang",
+				"sobrenome": "Won Kim",
+				"org": "pfl",
+				"pais": "KOR",
+				"cartel": "15-6-1",
+				"apelido": "No Problem",
+				"nascimento": 1993,
+				"mes": 9,
+				"altura": 175
+			},
+			{
+				"nome": "Humberto",
+				"sobrenome": "Bandenay",
+				"org": "pfl",
+				"pais": "PER",
+				"cartel": "27-10-0",
+				"apelido": "The Peruvian Problem",
+				"nascimento": 1994,
+				"mes": 9,
+				"altura": 180
+			},
+			{
+				"nome": "Keisuke",
+				"sobrenome": "Sasu",
+				"org": "pfl",
+				"pais": "JPN",
+				"cartel": "14-4-1",
+				"apelido": "Sasuke",
+				"nascimento": 1994,
+				"mes": 9,
+				"altura": 170
+			},
+			{
+				"nome": "Noah",
+				"sobrenome": "Hermosillo",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "2-0-0",
+				"nascimento": 1999,
+				"mes": 3,
+				"altura": 170
+			},
+			{
+				"nome": "Robbie",
+				"sobrenome": "Ring",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "9-2-0",
+				"apelido": "Razor",
+				"nascimento": 2000,
+				"mes": 7,
+				"altura": 175
+			},
+			{
+				"nome": "Asa",
+				"sobrenome": "Ten Pow",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "2-1-0",
+				"apelido": "The American Ninja",
+				"nascimento": 1989,
+				"mes": 9,
+				"altura": 175
+			},
+			{
+				"nome": "Wasi",
+				"sobrenome": "Adeshina",
+				"org": "pfl",
+				"pais": "NGA",
+				"cartel": "10-4-0",
+				"apelido": "The Nigerian Jaguar",
+				"nascimento": 1996,
+				"mes": 11,
+				"altura": 173,
+				"circuito": "Africa"
+			},
+			{
+				"nome": "Jean-Jacques",
+				"sobrenome": "Lubaya",
+				"org": "pfl",
+				"pais": "COD",
+				"cartel": "9-3-0",
+				"apelido": "Ziwi",
+				"nascimento": 1997,
+				"mes": 3,
+				"altura": 175,
+				"circuito": "Africa"
+			},
+			{
+				"nome": "Abdullah",
+				"sobrenome": "Al-Qahtani",
+				"org": "pfl",
+				"pais": "KSA",
+				"cartel": "10-2-0",
+				"apelido": "The Reaper",
+				"altura": 175,
+				"circuito": "MENA"
+			},
+			{
+				"nome": "Taha",
+				"sobrenome": "Bendaoud",
+				"org": "pfl",
+				"pais": "MAR",
+				"cartel": "5-3-0",
+				"apelido": "Atlas Lion",
+				"nascimento": 1995,
+				"mes": 1,
+				"altura": 173,
+				"circuito": "MENA"
+			},
+			{
+				"nome": "Rachid",
+				"sobrenome": "El Hazoume",
+				"org": "pfl",
+				"pais": "MAR",
+				"cartel": "11-4-0",
+				"apelido": "Haz",
+				"nascimento": 1992,
+				"mes": 10,
+				"altura": 178,
+				"circuito": "MENA"
+			},
+			{
+				"nome": "Elias",
+				"sobrenome": "Boudegzdame",
+				"org": "pfl",
+				"pais": "ALG",
+				"cartel": "21-9-0",
+				"apelido": "Smile",
+				"nascimento": 1993,
+				"mes": 10,
+				"altura": 178,
+				"circuito": "MENA"
+			},
+			{
+				"nome": "Yanis",
+				"sobrenome": "Ghemmouri",
+				"org": "pfl",
+				"pais": "ALG",
+				"cartel": "14-4-0",
+				"apelido": "The Desert Warrior",
+				"nascimento": 1995,
+				"mes": 1,
+				"altura": 175,
+				"circuito": "MENA"
+			},
+			{
+				"nome": "Mohammad",
+				"sobrenome": "Yahya",
+				"org": "pfl",
+				"pais": "UAE",
+				"cartel": "12-7-0",
+				"apelido": "The UAE Warrior",
+				"nascimento": 1994,
+				"mes": 5,
+				"altura": 175,
+				"circuito": "MENA"
+			},
+			{
+				"nome": "Mehdi",
+				"sobrenome": "Saadi",
+				"org": "pfl",
+				"pais": "TUN",
+				"cartel": "8-2-0",
+				"nascimento": 1993,
+				"mes": 3,
+				"altura": 168,
+				"circuito": "MENA"
+			},
+			{
+				"nome": "Shadi",
+				"sobrenome": "Kabbani",
+				"org": "pfl",
+				"pais": "SYR",
+				"cartel": "5-1-0",
+				"altura": 168,
+				"circuito": "MENA"
+			},
+			{
+				"nome": "Hussein",
+				"sobrenome": "Salem",
+				"org": "pfl",
+				"pais": "IRQ",
+				"cartel": "13-7-0",
+				"apelido": "Buffalo",
+				"nascimento": 1993,
+				"mes": 1,
+				"altura": 178,
+				"circuito": "MENA"
+			},
+			{
+				"nome": "Ahmed",
+				"sobrenome": "Tarek",
+				"org": "pfl",
+				"pais": "EGY",
+				"cartel": "7-2-0",
+				"apelido": "The Mental Rock",
+				"nascimento": 1999,
+				"mes": 9,
+				"altura": 178,
+				"circuito": "MENA"
+			},
+			{
+				"nome": "Hamza",
+				"sobrenome": "Kooheji",
+				"org": "pfl",
+				"pais": "BHR",
+				"cartel": "15-4-0",
+				"nascimento": 1993,
+				"mes": 1,
+				"altura": 170,
+				"circuito": "MENA"
 			}
 		],
 		"M61": [
@@ -10233,6 +12472,667 @@
 				"bio": [
 					"Brasiliense, conquistou o cinturão peso-galo do Future MMA ao vencer Adriano Lima Sousa por decisão unânime em cinco rounds, em março de 2026."
 				]
+			},
+			{
+				"nome": "Ozodbek",
+				"sobrenome": "Murodov",
+				"pais": "UZB",
+				"cartel": "1-5-0",
+				"org": "alash"
+			},
+			{
+				"nome": "Daniel",
+				"sobrenome": "Mercurio",
+				"pais": "AUS",
+				"cartel": "2-1-0",
+				"org": "eternal",
+				"altura": 170
+			},
+			{
+				"nome": "Taiyo",
+				"sobrenome": "Nakatsukasa",
+				"pais": "JPN",
+				"cartel": "6-0-0",
+				"org": "deep",
+				"nascimento": 2003,
+				"mes": 5,
+				"altura": 170
+			},
+			{
+				"nome": "Kushi",
+				"sobrenome": "Ishizaka",
+				"pais": "JPN",
+				"cartel": "8-2-0",
+				"org": "deep",
+				"nascimento": 2006,
+				"mes": 3,
+				"altura": 173
+			},
+			{
+				"nome": "Yuma",
+				"sobrenome": "Kurooka",
+				"pais": "JPN",
+				"cartel": "5-3-0",
+				"org": "deep",
+				"nascimento": 1999,
+				"mes": 5,
+				"altura": 170
+			},
+			{
+				"nome": "Kenu",
+				"sobrenome": "Suthakaran",
+				"pais": "ENG",
+				"cartel": "3-1-0",
+				"org": "fightstar"
+			},
+			{
+				"nome": "Edwyn",
+				"sobrenome": "Petrea",
+				"pais": "ROU",
+				"cartel": "3-0-0",
+				"org": "unified",
+				"altura": 175
+			},
+			{
+				"nome": "Kuya",
+				"sobrenome": "Ito",
+				"pais": "JPN",
+				"cartel": "18-11-1",
+				"org": "eternal",
+				"nascimento": 1996,
+				"mes": 10,
+				"altura": 165
+			},
+			{
+				"nome": "Nils",
+				"sobrenome": "Goitom",
+				"pais": "SUI",
+				"cartel": "2-1-0",
+				"org": "fightstar",
+				"altura": 170
+			},
+			{
+				"nome": "Jean",
+				"sobrenome": "Alexander Romano",
+				"pais": "AUS",
+				"cartel": "2-6-0",
+				"org": "hex",
+				"nascimento": 1995,
+				"mes": 11,
+				"altura": 175
+			},
+			{
+				"nome": "Kousei",
+				"sobrenome": "Sugino",
+				"pais": "JPN",
+				"cartel": "5-2-0",
+				"org": "deep",
+				"nascimento": 2001,
+				"mes": 12,
+				"altura": 170
+			},
+			{
+				"nome": "Shuhei",
+				"sobrenome": "Sakano",
+				"pais": "JPN",
+				"cartel": "13-5-3",
+				"org": "deep",
+				"nascimento": 1995,
+				"mes": 9,
+				"altura": 168
+			},
+			{
+				"nome": "Shodmon",
+				"sobrenome": "Pirimshoev",
+				"pais": "RUS",
+				"cartel": "2-2-0",
+				"org": "unified",
+				"nascimento": 1994,
+				"mes": 7
+			},
+			{
+				"nome": "Gaku",
+				"sobrenome": "Sakamoto",
+				"pais": "JPN",
+				"cartel": "4-6-0",
+				"org": "deep",
+				"nascimento": 1999,
+				"mes": 9,
+				"altura": 170
+			},
+			{
+				"nome": "Ruel",
+				"sobrenome": "Panales",
+				"pais": "PHI",
+				"cartel": "7-6-0",
+				"org": "uaew",
+				"nascimento": 1996,
+				"mes": 12,
+				"altura": 165
+			},
+			{
+				"nome": "Kristopher",
+				"sobrenome": "Ustijanovski",
+				"pais": "AUS",
+				"cartel": "5-3-0",
+				"org": "hex",
+				"altura": 175
+			},
+			{
+				"nome": "Moses",
+				"sobrenome": "Deng",
+				"pais": "SSD",
+				"cartel": "4-3-0",
+				"org": "eternal",
+				"nascimento": 2001,
+				"mes": 6,
+				"altura": 170
+			},
+			{
+				"nome": "Grigory",
+				"sobrenome": "Popov",
+				"pais": "RUS",
+				"cartel": "14-6-0",
+				"org": "fightnights",
+				"nascimento": 1984,
+				"mes": 4,
+				"altura": 168
+			},
+			{
+				"nome": "Assadbek",
+				"sobrenome": "Ermatov",
+				"pais": "KAZ",
+				"cartel": "4-3-0",
+				"org": "alash",
+				"nascimento": 2002,
+				"mes": 7,
+				"altura": 168
+			},
+			{
+				"nome": "Sofian",
+				"sobrenome": "Bougamoun",
+				"pais": "FRA",
+				"cartel": "8-7-0",
+				"org": "cw",
+				"altura": 180
+			},
+			{
+				"nome": "Liam",
+				"sobrenome": "Gusti",
+				"pais": "AUS",
+				"cartel": "3-1-0",
+				"org": "hex"
+			},
+			{
+				"nome": "Seong",
+				"sobrenome": "Guk Bae",
+				"pais": "KOR",
+				"cartel": "2-4-0",
+				"org": "hex",
+				"altura": 173
+			},
+			{
+				"nome": "Paiariki",
+				"sobrenome": "Cook",
+				"pais": "AUS",
+				"cartel": "2-1-0",
+				"org": "eternal",
+				"altura": 173
+			},
+			{
+				"nome": "Curtis",
+				"sobrenome": "Anderson",
+				"pais": "CAN",
+				"cartel": "2-1-0",
+				"org": "unified",
+				"nascimento": 1998,
+				"mes": 1
+			},
+			{
+				"nome": "Elton",
+				"sobrenome": "Armindo",
+				"pais": "POR",
+				"cartel": "8-1-0",
+				"org": "uaew",
+				"nascimento": 2002,
+				"mes": 1,
+				"altura": 173
+			},
+			{
+				"nome": "Ben",
+				"sobrenome": "Fehr",
+				"pais": "CAN",
+				"cartel": "3-1-0",
+				"org": "unified",
+				"nascimento": 1989,
+				"mes": 11,
+				"altura": 170
+			},
+			{
+				"nome": "Dominique",
+				"sobrenome": "Wooding",
+				"pais": "ENG",
+				"cartel": "10-8-1",
+				"org": "uaew",
+				"nascimento": 1996,
+				"mes": 8,
+				"altura": 175
+			},
+			{
+				"nome": "Farkhod",
+				"sobrenome": "Kudratov",
+				"pais": "UZB",
+				"cartel": "4-2-1",
+				"org": "uaew",
+				"altura": 175
+			},
+			{
+				"nome": "Leandro",
+				"sobrenome": "Higo",
+				"org": "pfl",
+				"pais": "BRA",
+				"cartel": "23-8-0",
+				"apelido": "Pitbull",
+				"nascimento": 1989,
+				"mes": 1,
+				"altura": 173
+			},
+			{
+				"nome": "Ciarán",
+				"sobrenome": "Clarke",
+				"org": "pfl",
+				"pais": "IRL",
+				"cartel": "10-1-0",
+				"nascimento": 1995,
+				"mes": 5,
+				"altura": 173
+			},
+			{
+				"nome": "Raufeon",
+				"sobrenome": "Stots",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "21-5-0",
+				"apelido": "Supa",
+				"nascimento": 1988,
+				"mes": 12,
+				"altura": 170
+			},
+			{
+				"nome": "Bryce",
+				"sobrenome": "Meredith",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "8-1-0",
+				"apelido": "Misfit",
+				"nascimento": 1995,
+				"mes": 4,
+				"altura": 175
+			},
+			{
+				"nome": "Marcirley",
+				"sobrenome": "Alves",
+				"org": "pfl",
+				"pais": "BRA",
+				"cartel": "15-6-0",
+				"apelido": "Durin",
+				"nascimento": 1999,
+				"mes": 7,
+				"altura": 163,
+				"envergadura": 168,
+				"pfl_rank": 10
+			},
+			{
+				"nome": "Kasum",
+				"sobrenome": "Kasumov",
+				"org": "pfl",
+				"pais": "RUS",
+				"cartel": "16-2-0",
+				"nascimento": 1994,
+				"mes": 7,
+				"altura": 173
+			},
+			{
+				"nome": "Dean",
+				"sobrenome": "Garnett",
+				"org": "pfl",
+				"pais": "ENG",
+				"cartel": "15-4-1",
+				"nascimento": 1988,
+				"mes": 7,
+				"altura": 168
+			},
+			{
+				"nome": "Mahio",
+				"sobrenome": "Campanella",
+				"org": "pfl",
+				"pais": "FRA",
+				"cartel": "8-1-0",
+				"altura": 175
+			},
+			{
+				"nome": "Justin",
+				"sobrenome": "Wetzell",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "12-4-0",
+				"nascimento": 1992,
+				"mes": 1,
+				"altura": 175
+			},
+			{
+				"nome": "Alan",
+				"sobrenome": "Philpott",
+				"org": "pfl",
+				"pais": "NIR",
+				"cartel": "21-18-0",
+				"apelido": "Super Ali",
+				"nascimento": 1992,
+				"mes": 9,
+				"altura": 173
+			},
+			{
+				"nome": "Gustavo",
+				"sobrenome": "Oliveira",
+				"org": "pfl",
+				"pais": "POR",
+				"cartel": "13-2-0",
+				"apelido": "Heart",
+				"nascimento": 1996,
+				"mes": 8,
+				"altura": 173
+			},
+			{
+				"nome": "Movsar",
+				"sobrenome": "Ibragimov",
+				"org": "pfl",
+				"pais": "BEL",
+				"cartel": "8-2-0",
+				"nascimento": 1998,
+				"mes": 8,
+				"altura": 173
+			},
+			{
+				"nome": "Nkosi",
+				"sobrenome": "Ndebele",
+				"org": "pfl",
+				"pais": "RSA",
+				"cartel": "14-3-0",
+				"apelido": "King",
+				"nascimento": 1995,
+				"mes": 3,
+				"altura": 178
+			},
+			{
+				"nome": "Baris",
+				"sobrenome": "Adiguzel",
+				"org": "pfl",
+				"pais": "FRA",
+				"cartel": "10-2-0",
+				"apelido": "The Problem",
+				"altura": 165
+			},
+			{
+				"nome": "Jack",
+				"sobrenome": "Cartwright",
+				"org": "pfl",
+				"pais": "ENG",
+				"cartel": "14-2-0",
+				"nascimento": 1994,
+				"mes": 5,
+				"altura": 175
+			},
+			{
+				"nome": "Liam",
+				"sobrenome": "Gittins",
+				"org": "pfl",
+				"pais": "ENG",
+				"cartel": "13-6-0",
+				"sem_resultado": 1,
+				"apelido": "Nightmare",
+				"altura": 168
+			},
+			{
+				"nome": "Luciano",
+				"sobrenome": "Pereira",
+				"org": "pfl",
+				"pais": "URU",
+				"cartel": "16-1-0",
+				"apelido": "El Toro",
+				"nascimento": 2001,
+				"mes": 1,
+				"altura": 160
+			},
+			{
+				"nome": "Kevin",
+				"sobrenome": "Cordero",
+				"org": "pfl",
+				"pais": "ESP",
+				"cartel": "15-6-0",
+				"nascimento": 1999,
+				"mes": 11,
+				"altura": 168
+			},
+			{
+				"nome": "Allan",
+				"sobrenome": "Begosso",
+				"org": "pfl",
+				"pais": "BRA",
+				"cartel": "10-5-1",
+				"apelido": "Mini",
+				"nascimento": 1995,
+				"mes": 11,
+				"altura": 165
+			},
+			{
+				"nome": "Jacob",
+				"sobrenome": "Thrall",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "15-8-1",
+				"apelido": "Gerberbaby",
+				"nascimento": 1995,
+				"mes": 4,
+				"altura": 168
+			},
+			{
+				"nome": "Michele",
+				"sobrenome": "Clemente",
+				"org": "pfl",
+				"pais": "ITA",
+				"cartel": "7-2-0",
+				"apelido": "The Arrow",
+				"nascimento": 2000,
+				"mes": 6,
+				"altura": 168
+			},
+			{
+				"nome": "Sean",
+				"sobrenome": "Gauci",
+				"org": "pfl",
+				"pais": "AUS",
+				"cartel": "12-1-0",
+				"nascimento": 1997,
+				"mes": 10,
+				"altura": 165
+			},
+			{
+				"nome": "Cobey",
+				"sobrenome": "Fehr",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "5-0-0",
+				"apelido": "The Don",
+				"nascimento": 1994,
+				"mes": 8,
+				"altura": 168
+			},
+			{
+				"nome": "Javid",
+				"sobrenome": "Basharat",
+				"org": "pfl",
+				"pais": "AFG",
+				"cartel": "16-2-0",
+				"apelido": "The Snow Leopard",
+				"nascimento": 1995,
+				"mes": 9,
+				"altura": 175
+			},
+			{
+				"nome": "Abdul",
+				"sobrenome": "Kamara",
+				"org": "pfl",
+				"pais": "SLE",
+				"cartel": "11-3-0",
+				"apelido": "The Reborn King",
+				"nascimento": 1991,
+				"mes": 11,
+				"altura": 178
+			},
+			{
+				"nome": "Frans",
+				"sobrenome": "Mlambo",
+				"org": "pfl",
+				"pais": "RSA",
+				"cartel": "15-7-0",
+				"apelido": "The Black Mamba",
+				"nascimento": 1991,
+				"mes": 5,
+				"altura": 175,
+				"circuito": "Africa"
+			},
+			{
+				"nome": "Boule",
+				"sobrenome": "Godogo",
+				"org": "pfl",
+				"pais": "ANG",
+				"cartel": "5-3-0",
+				"altura": 175,
+				"circuito": "Africa"
+			},
+			{
+				"nome": "Karim",
+				"sobrenome": "Henniene",
+				"org": "pfl",
+				"pais": "CAN",
+				"cartel": "7-0-0",
+				"apelido": "The Kryptonian",
+				"nascimento": 1995,
+				"mes": 7,
+				"altura": 178,
+				"circuito": "Africa"
+			},
+			{
+				"nome": "Alain",
+				"sobrenome": "Majorique",
+				"org": "pfl",
+				"pais": "CMR",
+				"cartel": "6-2-0",
+				"apelido": "African Assassin",
+				"nascimento": 1989,
+				"mes": 11,
+				"altura": 173,
+				"circuito": "Africa"
+			},
+			{
+				"nome": "Simbarashe",
+				"sobrenome": "Hokonya",
+				"org": "pfl",
+				"pais": "ZIM",
+				"cartel": "6-1-0",
+				"apelido": "The Hawk",
+				"nascimento": 1998,
+				"mes": 5,
+				"altura": 178,
+				"circuito": "Africa"
+			},
+			{
+				"nome": "Asiashu",
+				"sobrenome": "Tshitamba",
+				"org": "pfl",
+				"pais": "RSA",
+				"cartel": "7-5-0",
+				"nascimento": 1992,
+				"mes": 5,
+				"altura": 183,
+				"circuito": "Africa"
+			},
+			{
+				"nome": "Shannon",
+				"sobrenome": "van Tonder",
+				"org": "pfl",
+				"pais": "RSA",
+				"cartel": "7-4-0",
+				"nascimento": 1995,
+				"mes": 3,
+				"altura": 180,
+				"circuito": "Africa"
+			},
+			{
+				"nome": "Dauda",
+				"sobrenome": "Rajabu",
+				"org": "pfl",
+				"pais": "TAN",
+				"cartel": "4-2-0",
+				"apelido": "Go Getter",
+				"nascimento": 1993,
+				"mes": 6,
+				"altura": 180,
+				"circuito": "Africa"
+			},
+			{
+				"nome": "Edson",
+				"sobrenome": "Machavane",
+				"org": "pfl",
+				"pais": "MOZ",
+				"cartel": "7-2-0",
+				"apelido": "Trapdoor Spider",
+				"nascimento": 1995,
+				"mes": 9,
+				"altura": 175,
+				"circuito": "Africa"
+			},
+			{
+				"nome": "Thimna",
+				"sobrenome": "Mhlauli",
+				"org": "pfl",
+				"pais": "RSA",
+				"cartel": "5-1-0",
+				"apelido": "Kingslayer",
+				"altura": 173,
+				"circuito": "Africa"
+			},
+			{
+				"nome": "Nawras",
+				"sobrenome": "Abzakh",
+				"org": "pfl",
+				"pais": "JOR",
+				"cartel": "15-6-0",
+				"sem_resultado": 1,
+				"apelido": "The Honey Badger",
+				"nascimento": 1991,
+				"mes": 12,
+				"altura": 170,
+				"circuito": "MENA"
+			},
+			{
+				"nome": "Islam",
+				"sobrenome": "Youssef",
+				"org": "pfl",
+				"pais": "EGY",
+				"cartel": "7-3-0",
+				"apelido": "Moksha",
+				"altura": 165,
+				"circuito": "MENA"
+			},
+			{
+				"nome": "Ali",
+				"sobrenome": "Yazbeck",
+				"org": "pfl",
+				"pais": "LBN",
+				"cartel": "5-1-1",
+				"altura": 175,
+				"circuito": "MENA"
 			}
 		],
 		"M57": [
@@ -10525,6 +13425,32 @@
 				"nascimento": 2000,
 				"mes": 10,
 				"altura": 168
+			},
+			{
+				"nome": "Willie",
+				"sobrenome": "van Rooyen",
+				"apelido": "White Lion",
+				"pais": "RSA",
+				"cartel": "8-2-0",
+				"org": "one",
+				"nascimento": 2002,
+				"altura": 170,
+				"estilo": "mma",
+				"estilo2": "kickboxing",
+				"fonte": "https://www.onefc.com/athletes/willie-van-rooyen/"
+			},
+			{
+				"nome": "Bokang",
+				"sobrenome": "Masunyane",
+				"apelido": "Little Giant",
+				"pais": "RSA",
+				"cartel": "10-4-0",
+				"org": "one",
+				"nascimento": 1994,
+				"altura": 155,
+				"estilo": "wrestling",
+				"estilo2": "mma",
+				"fonte": "https://www.onefc.com/athletes/bokang-masunyane/"
 			},
 			{
 				"nome": "Hiromasa",
@@ -11595,6 +14521,147 @@
 				"bio": [
 					"Tocantinense de Palmas, venceu Cristian Entony com joelhada voadora no Future MMA 16 e perdeu a disputa do cinturão peso-mosca para Marcel Adur em março de 2026."
 				]
+			},
+			{
+				"nome": "Gabriel",
+				"sobrenome": "Urbino",
+				"pais": "ARG",
+				"cartel": "7-1-0",
+				"org": "lux",
+				"nascimento": 1998,
+				"mes": 11,
+				"altura": 168
+			},
+			{
+				"nome": "Abdi",
+				"sobrenome": "Iniestra",
+				"pais": "MEX",
+				"cartel": "6-0-0",
+				"org": "lux",
+				"nascimento": 2005,
+				"mes": 6,
+				"altura": 163
+			},
+			{
+				"nome": "Tony",
+				"sobrenome": "Rojas",
+				"pais": "CRC",
+				"cartel": "6-2-0",
+				"org": "unified",
+				"nascimento": 1996,
+				"mes": 3,
+				"altura": 165
+			},
+			{
+				"nome": "Aslan",
+				"sobrenome": "Utegaliev",
+				"pais": "KAZ",
+				"cartel": "13-10-0",
+				"org": "alash",
+				"nascimento": 1997,
+				"mes": 1,
+				"altura": 170
+			},
+			{
+				"nome": "Imran",
+				"sobrenome": "Hassan",
+				"pais": "ENG",
+				"cartel": "3-0-0",
+				"org": "fightstar"
+			},
+			{
+				"nome": "Gabriel",
+				"sobrenome": "Brown",
+				"pais": "CAN",
+				"cartel": "4-1-0",
+				"org": "unified",
+				"nascimento": 2003,
+				"mes": 5,
+				"altura": 175
+			},
+			{
+				"nome": "Rizvan",
+				"sobrenome": "Abuev",
+				"pais": "RUS",
+				"cartel": "20-4-0",
+				"org": "fightnights",
+				"nascimento": 1992,
+				"mes": 4,
+				"altura": 170
+			},
+			{
+				"nome": "Mahsun",
+				"sobrenome": "Beylyarov",
+				"pais": "RUS",
+				"cartel": "5-1-1",
+				"org": "alash",
+				"nascimento": 2003,
+				"mes": 3,
+				"altura": 175
+			},
+			{
+				"nome": "Takeshi",
+				"sobrenome": "Taniguchi",
+				"pais": "JPN",
+				"cartel": "5-4-0",
+				"org": "eternal",
+				"nascimento": 1998,
+				"mes": 7,
+				"altura": 170
+			},
+			{
+				"nome": "Anthony",
+				"sobrenome": "Ramirez",
+				"pais": "MEX",
+				"cartel": "4-2-0",
+				"org": "lux",
+				"nascimento": 1997,
+				"mes": 12,
+				"altura": 175
+			},
+			{
+				"nome": "Marciano",
+				"sobrenome": "Ferreira",
+				"pais": "BRA",
+				"cartel": "15-6-0",
+				"org": "uaew",
+				"nascimento": 1993,
+				"mes": 6,
+				"altura": 168
+			},
+			{
+				"nome": "Mohammad",
+				"sobrenome": "Jano",
+				"pais": "AFG",
+				"cartel": "1-3-0",
+				"org": "fightstar",
+				"altura": 170
+			},
+			{
+				"nome": "Sajid",
+				"sobrenome": "Raihan",
+				"pais": "BAN",
+				"cartel": "3-3-0",
+				"org": "unified",
+				"nascimento": 1994,
+				"mes": 3
+			},
+			{
+				"nome": "Scott",
+				"sobrenome": "Johnson",
+				"pais": "ENG",
+				"cartel": "6-3-0",
+				"org": "fightstar"
+			},
+			{
+				"nome": "Leonardo",
+				"sobrenome": "de Oliveira Barbosa",
+				"pais": "BRA",
+				"cartel": "11-9-0",
+				"org": "fightstar",
+				"nascimento": 1991,
+				"mes": 4,
+				"altura": 163
 			}
 		],
 		"F61": [
@@ -11855,6 +14922,24 @@
 				"bio": [
 					"De São José dos Campos (SP), conquistou o cinturão peso-galo feminino do SFT em junho de 2026 e o perdeu para Fernanda Barbosa por decisão dividida em outubro."
 				]
+			},
+			{
+				"nome": "Kate",
+				"sobrenome": "Bacik",
+				"pais": "POL",
+				"cartel": "9-3-0",
+				"org": "uaew",
+				"nascimento": 1993,
+				"mes": 5,
+				"altura": 170
+			},
+			{
+				"nome": "Mafalda",
+				"sobrenome": "Carmona",
+				"pais": "POR",
+				"cartel": "8-4-0",
+				"org": "uaew",
+				"altura": 168
 			}
 		],
 		"F57": [
@@ -12001,6 +15086,163 @@
 				"bio": [
 					"Paraibana de Cabedelo radicada no Rio de Janeiro, conquistou o cinturão vago peso-mosca feminino do Shooto Brasil em maio de 2026 ao nocautear Tatiane Aguiar no segundo round."
 				]
+			},
+			{
+				"nome": "Juliana",
+				"sobrenome": "Velasquez",
+				"org": "pfl",
+				"pais": "BRA",
+				"cartel": "14-4-0",
+				"nascimento": 1986,
+				"mes": 10,
+				"altura": 168
+			},
+			{
+				"nome": "Ilara",
+				"sobrenome": "Joanne",
+				"org": "pfl",
+				"pais": "BRA",
+				"cartel": "13-11-0",
+				"apelido": "Arya Stark",
+				"nascimento": 1994,
+				"mes": 6,
+				"altura": 160
+			},
+			{
+				"nome": "Kana",
+				"sobrenome": "Watanabe",
+				"org": "pfl",
+				"pais": "JPN",
+				"cartel": "13-5-1",
+				"nascimento": 1988,
+				"mes": 8,
+				"altura": 168
+			},
+			{
+				"nome": "Sumiko",
+				"sobrenome": "Inaba",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "8-3-0",
+				"apelido": "Lady Samurai",
+				"nascimento": 1991,
+				"mes": 2,
+				"altura": 163
+			},
+			{
+				"nome": "Shanna",
+				"sobrenome": "Young",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "11-9-0",
+				"apelido": "The Shanimal",
+				"nascimento": 1991,
+				"mes": 2,
+				"altura": 170
+			},
+			{
+				"nome": "Ekaterina",
+				"sobrenome": "Shakalova",
+				"org": "pfl",
+				"pais": "UKR",
+				"cartel": "9-4-0",
+				"nascimento": 1997,
+				"mes": 8,
+				"altura": 157
+			},
+			{
+				"nome": "Saray",
+				"sobrenome": "Orozco",
+				"org": "pfl",
+				"pais": "MEX",
+				"cartel": "8-8-0",
+				"apelido": "Killer Queen",
+				"nascimento": 1991,
+				"mes": 5,
+				"altura": 165
+			},
+			{
+				"nome": "Elora",
+				"sobrenome": "Dana",
+				"org": "pfl",
+				"pais": "BRA",
+				"cartel": "8-3-0",
+				"apelido": "Onca Negra",
+				"nascimento": 1998,
+				"mes": 6,
+				"altura": 160
+			},
+			{
+				"nome": "Borena",
+				"sobrenome": "Tsertsvadze",
+				"org": "pfl",
+				"pais": "GEO",
+				"cartel": "6-2-0",
+				"altura": 163
+			},
+			{
+				"nome": "Andrea",
+				"sobrenome": "Vázquez",
+				"org": "pfl",
+				"pais": "MEX",
+				"cartel": "8-4-0",
+				"apelido": "Monstruo",
+				"nascimento": 1993,
+				"mes": 12,
+				"altura": 160
+			},
+			{
+				"nome": "Qihui",
+				"sobrenome": "Yan",
+				"org": "pfl",
+				"pais": "CHN",
+				"cartel": "25-6-0",
+				"apelido": "Queen Kong",
+				"nascimento": 1996,
+				"mes": 10,
+				"altura": 160
+			},
+			{
+				"nome": "Victoria",
+				"sobrenome": "Alba",
+				"org": "pfl",
+				"pais": "MEX",
+				"cartel": "7-2-0",
+				"nascimento": 1992,
+				"mes": 10,
+				"altura": 170
+			},
+			{
+				"nome": "Mia",
+				"sobrenome": "Grawe",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "3-1-0",
+				"apelido": "Raw",
+				"nascimento": 2000,
+				"mes": 11,
+				"altura": 160
+			},
+			{
+				"nome": "Montana",
+				"sobrenome": "De La Rosa",
+				"org": "pfl",
+				"pais": "USA",
+				"cartel": "13-10-1",
+				"nascimento": 1995,
+				"mes": 2,
+				"altura": 165
+			},
+			{
+				"nome": "Lucero",
+				"sobrenome": "Acosta",
+				"org": "pfl",
+				"pais": "MEX",
+				"cartel": "6-3-0",
+				"apelido": "La Loba",
+				"nascimento": 1994,
+				"mes": 8,
+				"altura": 168
 			}
 		],
 		"F52": [
@@ -12126,6 +15368,19 @@
 				"nascimento": 1992,
 				"mes": 3,
 				"altura": 152
+			},
+			{
+				"nome": "Stamp",
+				"sobrenome": "Fairtex",
+				"apelido": "",
+				"pais": "THA",
+				"cartel": "11-2-0",
+				"org": "one",
+				"nascimento": 1997,
+				"altura": 157,
+				"estilo": "muay_thai",
+				"estilo2": "kickboxing",
+				"fonte": "https://www.onefc.com/athletes/stamp/"
 			},
 			{
 				"nome": "Ayaka",
@@ -12530,6 +15785,106 @@
 				"bio": [
 					"Uruguaia de Paysandú, nocauteou Maria Luiza Feitosa de Abreu no Thunder Fight 55, em agosto de 2026, e venceu Ingrid Silva por decisão unânime no SFT em outubro."
 				]
+			},
+			{
+				"nome": "Xiaocan",
+				"sobrenome": "Feng",
+				"pais": "CHN",
+				"cartel": "12-5-0",
+				"org": "eternal",
+				"nascimento": 2001,
+				"mes": 10,
+				"altura": 173
+			},
+			{
+				"nome": "Kim",
+				"sobrenome": "Tran",
+				"pais": "AUS",
+				"cartel": "5-1-0",
+				"org": "eternal",
+				"nascimento": 1996,
+				"mes": 11,
+				"altura": 157
+			},
+			{
+				"nome": "Ingrid",
+				"sobrenome": "Silva",
+				"pais": "BRA",
+				"cartel": "8-6-1",
+				"org": "sft",
+				"nascimento": 2000,
+				"mes": 3,
+				"altura": 160
+			},
+			{
+				"nome": "Monique",
+				"sobrenome": "Adriane",
+				"pais": "BRA",
+				"cartel": "8-4-0",
+				"org": "sft",
+				"nascimento": 1996,
+				"mes": 6,
+				"altura": 160
+			},
+			{
+				"nome": "Danna",
+				"sobrenome": "Cortes",
+				"pais": "MEX",
+				"cartel": "2-2-0",
+				"org": "lux",
+				"nascimento": 1999,
+				"mes": 5,
+				"altura": 160
+			},
+			{
+				"nome": "Arianni",
+				"sobrenome": "Rodriguez",
+				"pais": "VEN",
+				"cartel": "7-2-0",
+				"org": "sft",
+				"nascimento": 1998,
+				"mes": 1,
+				"altura": 157
+			},
+			{
+				"nome": "Flor",
+				"sobrenome": "Hernandez",
+				"pais": "MEX",
+				"cartel": "5-7-0",
+				"org": "lux",
+				"nascimento": 1991,
+				"mes": 3,
+				"altura": 157
+			},
+			{
+				"nome": "Cara",
+				"sobrenome": "Greenwell",
+				"pais": "USA",
+				"cartel": "4-2-0",
+				"org": "fury",
+				"nascimento": 1998,
+				"mes": 8,
+				"altura": 163
+			},
+			{
+				"nome": "Michele",
+				"sobrenome": "dos Santos Oliveira",
+				"pais": "BRA",
+				"cartel": "6-2-0",
+				"org": "uaew",
+				"nascimento": 1995,
+				"mes": 5,
+				"altura": 163
+			},
+			{
+				"nome": "Karla",
+				"sobrenome": "Torres",
+				"pais": "MEX",
+				"cartel": "5-3-0",
+				"org": "fury",
+				"nascimento": 2003,
+				"mes": 4,
+				"altura": 163
 			}
 		]
 	}

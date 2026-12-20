@@ -1149,7 +1149,7 @@
 			"canal": "CANAL+ · KSW TV",
 			"patrocinio": "XTB",
 			"evento": "XTB KSW {n}",
-			"numero": 124,
+			"numero": 125,
 			"regras": {
 				"nome": "Regras KSW",
 				"palco": "octogono",
@@ -1328,7 +1328,7 @@
 			"canal": "OKTAGON.TV",
 			"patrocinio": "Tipsport",
 			"evento": "OKTAGON {n}",
-			"numero": 100,
+			"numero": 101,
 			"regras": {
 				"nome": "Regras unificadas",
 				"palco": "octogono",

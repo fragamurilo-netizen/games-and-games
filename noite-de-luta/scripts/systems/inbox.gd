@@ -448,7 +448,7 @@ static func _president(w: GameWorld) -> Array:
 		if left == Venue.LOCK_WEEKS + 1 or left == Venue.LOCK_WEEKS + 2:
 			out.append(_c("sede:%d" % ev.id, "noite", "Bilheteria", "Ingressos da %s vão à venda em %s" % [ev.name, Fmt.plural(left - Venue.LOCK_WEEKS, "semana", "semanas")],
 				"Depois disso a sede e a arena não mudam mais. Hoje: %s, %s." % [ev.city, Venue.type_name(ev).to_lower()], [], "venue", {"id": ev.id}, 42))
-	for d: Dictionary in DataDB.divisions():
+	for d: Dictionary in Promotions.divisions(w):
 		var div := String(d["id"])
 		var champ := w.fighter(int(w.champions.get(div, -1)))
 		var name := Matchmaker.division_name(div, true)

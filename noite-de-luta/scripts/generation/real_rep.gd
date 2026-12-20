@@ -17,7 +17,7 @@ static var _data: Dictionary = {}
 
 static func _doc() -> Dictionary:
 	if _data.is_empty():
-		var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+		var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(DataDB.WorldMod.path_for(PATH)))
 		_data = raw if raw is Dictionary else {"_": {}}
 	return _data
 

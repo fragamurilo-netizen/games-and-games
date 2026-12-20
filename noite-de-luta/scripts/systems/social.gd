@@ -305,6 +305,13 @@ static func pitches(w: GameWorld, f: Fighter) -> Array:
 	if not can_publish(w, f):
 		return []
 	var t := w.team(f.team_id)
+	if w.role == "atleta":
+		var current := int(w.athlete.get("home",-1))
+		for teacher: Dictionary in w.user_team().staff:
+			if teacher.has("gym"):
+				current = int(teacher.gym)
+				break
+		t = w.team(current)
 	var group := t.name if t != null else I18n.t("minha equipe")
 	var city := f.city if f.city != "" else I18n.t("minha cidade")
 	var together := I18n.t("Eu entro no cage, mas a vitória começa com quem abre a porta da %s todo dia. Obrigado, equipe.") % group

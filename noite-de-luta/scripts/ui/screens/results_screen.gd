@@ -61,7 +61,7 @@ func refresh() -> void:
 		if bout != null:
 			return _bulletin(w, bout, scope_)
 		var tier := w.league_name() if ev.tier == 2 else Rankings.tier_name(ev.tier)
-		return UIKit.section_header("%s · %s" % [ev.name, tier], "Card", UIManager.push.bind("event", {"id":ev.id})), first, 5)
+		return UIKit.section_header("%s · %s" % [RealOrgs.title_of(w, ev), tier], "Card", UIManager.push.bind("event", {"id":ev.id})), first, 5)
 
 
 ## Uma ficha por corner: em decisão B, empate ou luta anulada nenhum toque é

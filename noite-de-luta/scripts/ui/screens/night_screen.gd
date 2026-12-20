@@ -19,8 +19,8 @@ func refresh() -> void:
 	if ev == null:
 		c.add_child(UIKit.state_block("empty", "Evento não encontrado"))
 		return
-	screen_title = ev.name
-	screen_subtitle = "%s · %s" % [ev.city, "pay-per-view" if ev.ppv else "Fight Night"]
+	screen_title = RealOrgs.title_of(w, ev)
+	screen_subtitle = "%s · %s" % [ev.city, Broadcast.night_kind(w, ev)]
 	UIManager.refresh_chrome()
 	var lst := Org.event_bouts(w, ev)
 	var journal := Diary.section(w,ev,bool(params.get("diary",false)),func():

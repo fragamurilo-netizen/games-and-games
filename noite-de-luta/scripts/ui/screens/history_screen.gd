@@ -1,4 +1,5 @@
 extends BaseScreen
+const ArchiveRoutes := preload("res://scripts/ui/components/archive_routes.gd")
 static var _studio_runtime: GDScript
 ## História da liga: todos os campeões de cada categoria desde a criação do cinturão, as eras desde
 ## os torneios sem regras de 1993, as lendas e as lutas que todo fã conhece. O que veio antes do
@@ -23,7 +24,8 @@ func refresh() -> void:
 	UIManager.refresh_chrome()
 	var c := reset()
 	if RealWorld.is_real(w):
-		c.add_child(UIKit.menu_row("book", "Arquivo do MMA e academias", "Aposentados, vínculos, fontes e cobertura", UIManager.push.bind("real_catalog")))
+		c.add_child(UIKit.menu_row("user", I18n.t("Histórico de lutas"), I18n.t("Buscar atletas, aposentados e adversários"), UIManager.push.bind("real_catalog", {"section":"history"})))
+		c.add_child(UIKit.menu_row("team", I18n.t("Academias"), I18n.t("Equipes e atletas"), UIManager.push.bind("academias")))
 	c.add_child(UIKit.segment([["campeoes", "Campeões"], ["eras", "Eras"], ["lendas", "Lendas"], ["lutas", "Lutas"]], _tab, func(k: String):
 		_tab = k
 		refresh()
@@ -78,9 +80,11 @@ func _division_head(w: GameWorld, div: String, rs: Array) -> Control:
 			longest_w = len_w
 			longest = r
 	if not most.is_empty() and int(most["def"]) > 0:
-		card.add_child(UIKit.kv("Mais defesas", "%s · %d" % [String(most["name"]), int(most["def"])], UIColors.GOLD))
+		card.add_child(UIKit.tap_row(UIKit.kv("Mais defesas", "%s · %d" % [String(most["name"]), int(most["def"])], UIColors.GOLD),
+			_open.bind(w, int(most.id), String(most.name), _month(int(most.start)))))
 	if not longest.is_empty():
-		card.add_child(UIKit.kv("Reinado mais longo", "%s · %s" % [String(longest["name"]), _span(longest_w)], UIColors.GOLD))
+		card.add_child(UIKit.tap_row(UIKit.kv("Reinado mais longo", "%s · %s" % [String(longest["name"]), _span(longest_w)], UIColors.GOLD),
+			_open.bind(w, int(longest.id), String(longest.name), _month(int(longest.start)))))
 	return UIKit.card_panel(card)
 
 
@@ -101,6 +105,13 @@ static func _month(wk: int) -> String:
 	return Fmt.month_year(int(d["month"]), int(d["year"]))
 
 
+func _open(w: GameWorld, fid: int, name: String, context: String) -> void:
+	if w.fighter(fid) != null:
+		UIManager.push("fighter", {"id":fid})
+	else:
+		ArchiveRoutes.named(name, context)
+
+
 func _reign_card(w: GameWorld, r: Dictionary) -> Control:
 	var card := UIKit.card("Card", UITokens.S1)
 	var f := w.fighter(int(r["id"]))
@@ -119,8 +130,7 @@ func _reign_card(w: GameWorld, r: Dictionary) -> Control:
 		var fid := f.id
 		card.add_child(FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": fid}), label, accent, right))
 	else:
-		card.add_child(UIKit.label(String(r["name"]), "H3"))
-		card.add_child(UIKit.label(label, "Small"))
+		card.add_child(UIKit.menu_row("user", r.name, label, ArchiveRoutes.named.bind(r.name, label)))
 	var how := String(r["how"])
 	if how != "":
 		var line := how.substr(0, 1).to_upper() + how.substr(1)
@@ -140,7 +150,7 @@ func _reign_card(w: GameWorld, r: Dictionary) -> Control:
 func _eras(w: GameWorld, c: VBoxContainer) -> void:
 	c.add_child(_org_card(w))
 	var cards: Array = []
-	var eras := History.eras()
+	var eras := History.eras(w)
 	for i in range(eras.size() - 1, -1, -1):
 		cards.append(_era_card(w, eras[i]))
 	for k: Control in cards:
@@ -149,7 +159,7 @@ func _eras(w: GameWorld, c: VBoxContainer) -> void:
 
 
 func _org_card(w: GameWorld) -> Control:
-	var o := History.org()
+	var o := History.org(w)
 	var card := UIKit.card("Card", UITokens.S1)
 	var f0: Array = String(o.get("fundacao", "1993-11")).split("-")
 	_studio().header(card, _studio().scope(OrgLook.top(w).ident), w.league_short(), Fmt.month_year(int(f0[1]), int(f0[0])))
@@ -173,11 +183,12 @@ func _era_card(w: GameWorld, e: Dictionary) -> Control:
 	if y0 <= 1996:
 		var names: Array = []
 		for t: Dictionary in History.tournaments(w):
-			if not names.has(String(t["name"])):
-				names.append(String(t["name"]))
+			if not names.any(func(row: Dictionary) -> bool: return row.name == t.name):
+				names.append(t)
 		if not names.is_empty():
 			card.add_child(UIKit.label("Campeões dos torneios", "Caps"))
-			card.add_child(UIKit.label(", ".join(names), "Small", true))
+			for t: Dictionary in names:
+				card.add_child(UIKit.menu_row("", t.name, t.event, _open.bind(w, int(t.id), t.name, t.event)))
 	var champs := History.era_champions(w, y0, y1)
 	if not champs.is_empty():
 		card.add_child(UIKit.label("Campeões da época", "Caps"))
@@ -187,12 +198,12 @@ func _era_card(w: GameWorld, e: Dictionary) -> Control:
 				line += " · " + Fmt.plural(int(r["def"]), "defesa", "defesas")
 			var rid := int(r["id"])
 			var l := UIKit.label(line, "Small", true)
-			card.add_child(UIKit.tap_row(l, func(): if w.fighter(rid) != null: UIManager.push("fighter", {"id": rid})))
+			card.add_child(UIKit.tap_row(l, _open.bind(w, rid, r.name, line)))
 	for e2: Array in History.memorable(w):
 		var d := GameWorld.date_of(int(e2[0]))
 		if int(d["year"]) < y0 or int(d["year"]) > y1:
 			continue
-		card.add_child(UIKit.colored(History.note_of(e2), UIColors.MUTED, "Small", true))
+		card.add_child(UIKit.colored(History.note_of(e2, w), UIColors.MUTED, "Small", true))
 		break
 	return UIKit.card_panel(card)
 
@@ -242,8 +253,9 @@ func _fights(w: GameWorld, c: VBoxContainer) -> void:
 			if f != null:
 				card.add_child(FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": tid}), "Campeão do torneio", UIColors.GOLD, " "))
 			else:
-				card.add_child(UIKit.label(String(t["name"]), "H3"))
-			card.add_child(UIKit.label(String(t["text"]), "Small", true))
+				card.add_child(UIKit.menu_row("user", t.name, t.event, ArchiveRoutes.named.bind(t.name, t.event)))
+			card.add_child(UIKit.menu_row("user", t.finalist, I18n.t("Finalista") + " · " + String(t.text),
+				_open.bind(w, int(t.finalist_id), t.finalist, t.event)))
 			if String(t["note"]) != "":
 				card.add_child(UIKit.colored(String(t["note"]), UIColors.MUTED, "Small", true))
 			c.add_child(UIKit.card_panel(card))
@@ -269,24 +281,24 @@ func _fight_card(w: GameWorld, e: Array) -> Control:
 		kick += " · cinturão"
 	card.add_child(UIKit.kicker(kick, UIColors.GOLD))
 	if a != null and b != null:
-		card.add_child(FightKit.faceoff(w, a, b, 96, false))
+		card.add_child(FightKit.faceoff(w, a, b, 96, false, true))
+	else:
+		card.add_child(UIKit.menu_row("user", na, "", _open.bind(w, int(e[1]), na, kick)))
+		card.add_child(UIKit.menu_row("user", nb, "", _open.bind(w, int(e[2]), nb, kick)))
 	var res := "%s venceu %s" % [na, nb] if String(e[3]) not in ["e", "nc"] else "%s e %s empataram" % [na, nb]
 	if div != "":
 		res += " · " + Matchmaker.division_short(div)
 	card.add_child(UIKit.label(res, "H3", true))
 	var h := {}
-	History.entry_extra(e, h, true)
+	History.entry_extra(e, h, true, w)
 	if h.has("detail"):
 		var how := String(h["detail"])
 		if not String(h.get("method", "")) in ["DEC", "EMP"]:
 			how += ", %dº round" % int(h.get("round", 1))
 		card.add_child(UIKit.label(how.substr(0, 1).to_upper() + how.substr(1), "Small", true))
-	var note := History.note_of(e)
+	var note := History.note_of(e, w)
 	if note != "":
 		card.add_child(UIKit.colored(note, UIColors.MUTED, "Small", true))
-	if a != null:
-		var aid := a.id
-		return UIKit.tap_row(card, func(): UIManager.push("fighter", {"id": aid}), "Card")
 	var p := PanelContainer.new()
 	p.theme_type_variation = "Card"
 	p.add_child(card)

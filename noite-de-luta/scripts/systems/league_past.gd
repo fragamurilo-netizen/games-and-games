@@ -84,7 +84,7 @@ static func entry(w: GameWorld, e: Array, f: Fighter) -> Dictionary:
 	h.merge({"week": wk, "opp": oid, "opp_name": oname, "opp_nation": o.nation if o != null else "", "res": rk[0],
 		"event": event_name(w, wk, title), "tier": 2, "title": title, "bout": -1, "past": true}, true)
 	# Luta da história feita à mão: método, round e golpe da ficha; país de quem só tem nome.
-	History.entry_extra(e, h, me_a)
+	History.entry_extra(e, h, me_a, w)
 	return h
 
 

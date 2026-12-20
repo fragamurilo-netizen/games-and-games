@@ -78,6 +78,9 @@ static func trend(w: GameWorld) -> float:
 
 ## Cria o que faltar (carreira nova ou save de antes das metas).
 static func ensure(w: GameWorld) -> void:
+	# A carreira individual não tem mandato, apoio municipal ou metas de academia.
+	if w.role == "atleta":
+		return
 	var t := w.user_team()
 	if t == null:
 		return

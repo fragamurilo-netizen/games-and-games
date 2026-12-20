@@ -17,23 +17,28 @@ static func _link(inner: Control, cb: Callable, label: String, detail: String = 
 
 ## Duas colunas no celular. Em colunas estreitas do tablet cada título ainda pode quebrar.
 ## Cada entrada contém ícone, título, ação e, se preciso, descrição e contador.
-static func grid(items: Array, width: float) -> GridContainer:
+static func grid(items: Array, width: float, directory := false) -> GridContainer:
 	var g := GridContainer.new()
 	g.columns = 2 if width >= 462 else 1
 	g.add_theme_constant_override(&"h_separation", 2)
 	g.add_theme_constant_override(&"v_separation", 2)
 	for entry: Array in items:
 		var h := UIKit.hbox(UITokens.S2)
-		h.add_child(UIKit.icon_rect(String(entry[0]), 30, UIColors.ACCENT))
+		var pending := entry.size() > 4 and int(entry[4]) > 0
+		h.add_child(UIKit.icon_rect(String(entry[0]), 27 if directory else 30, UIColors.MUTED if directory and not pending else UIColors.ACCENT))
 		var text := UIKit.label(String(entry[1]), "H3", true)
 		text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		h.add_child(text)
-		if entry.size() > 4 and int(entry[4]) > 0:
+		if pending:
 			var note := UIKit.kicker(str(entry[4]), UIColors.RED)
 			note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			h.add_child(note)
 		var detail := String(entry[3]) if entry.size() > 3 else ""
-		var row := _link(UIKit.margin(h, 14, 6, 10, 6), entry[2], entry[1], detail, UIColors.SURFACE)
+		var row := _link(UIKit.margin(h, 13, 5, 10, 5), entry[2], entry[1], detail, UIColors.SURFACE)
+		if directory:
+			row.custom_minimum_size.y = 66
+			text.add_theme_font_override(&"font", Fonts.ui(660, 91))
+			text.add_theme_font_size_override(&"font_size", 23)
 		g.add_child(row)
 	return g
 

@@ -160,7 +160,7 @@ func _night_body(w: GameWorld, ev: FightEvent, card: VBoxContainer) -> void:
 	head.add_child(k)
 	head.add_child(UIKit.live_tag(I18n.t("Hoje")))
 	card.add_child(head)
-	var nm := UIKit.label(ev.name, "Title")
+	var nm := UIKit.label(RealOrgs.title_of(w, ev), "Title")
 	card.add_child(UIKit.fit_font(nm, UITokens.F_SECTION))
 	var lst := Org.event_bouts(w, ev)
 	var done := lst.filter(func(b: Bout) -> bool: return b.status == "feita").size()
@@ -203,7 +203,7 @@ func _agenda(w: GameWorld, ups: Array, skip_first: bool) -> Array:
 		k += 1
 		var lock := ev.week - Venue.LOCK_WEEKS
 		if lock > w.week and k <= 2:
-			items.append({"week": lock, "title": "Ingressos da %s à venda" % ev.name, "text": "Sede e arena travam: %s, %s" % [ev.city, Venue.type_name(ev).to_lower()],
+			items.append({"week": lock, "title": "Ingressos da %s à venda" % RealOrgs.title_of(w, ev), "text": "Sede e arena travam: %s, %s" % [ev.city, Venue.type_name(ev).to_lower()],
 				"cb": func(): UIManager.push("venue", {"id": id})})
 		if skip_first and k == 1:
 			continue
@@ -211,7 +211,7 @@ func _agenda(w: GameWorld, ups: Array, skip_first: bool) -> Array:
 			continue
 		var n := Org.event_bouts(w, ev).size()
 		var belt := Card.has_belt(w, ev)
-		items.append({"week": ev.week, "title": ev.name, "text": "%s · %d de %d lutas%s" % [ev.city, n, ev.slots, " · hype %d" % int(round(Hype.event_value(w, ev))) if n > 0 else ""],
+		items.append({"week": ev.week, "title": RealOrgs.title_of(w, ev), "text": "%s · %d de %d lutas%s" % [ev.city, n, ev.slots, " · hype %d" % int(round(Hype.event_value(w, ev))) if n > 0 else ""],
 			"color": UIColors.GOLD if belt else Color(0, 0, 0, 0), "cb": func(): UIManager.push("org_event", {"id": id})})
 	var until := int(w.tv.get("until", 0))
 	if until > w.week and until - w.week <= 16:
@@ -227,7 +227,7 @@ func _agenda(w: GameWorld, ups: Array, skip_first: bool) -> Array:
 ## Os campeões da liga, categoria por categoria: quando defendem, quem está fora e o que vagou.
 func _champions_strip(w: GameWorld) -> Control:
 	var tiles: Array = []
-	for d: Dictionary in DataDB.divisions():
+	for d: Dictionary in Promotions.divisions(w):
 		var div := String(d["id"])
 		var f := w.fighter(int(w.champions.get(div, -1)))
 		var tag := Matchmaker.division_short(div)

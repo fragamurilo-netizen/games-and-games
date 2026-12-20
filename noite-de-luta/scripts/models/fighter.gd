@@ -295,6 +295,12 @@ const STAT_KEYS := ["n", "t", "sl", "sa", "ab", "oa", "td", "ta", "otd", "ota", 
 const HIST_KEYS := ["week", "opp", "opp_name", "res", "method", "detail", "round", "time", "event", "tier", "title", "bout", "st"]
 
 
+## Até 3.48 a posição 13 era um dicionário opcional. As três chaves
+## presentes em toda luta nova passam a ocupar três posições, sem perder
+## o ranking do adversário na data da luta nem os campos raros.
+const HIST_RESULT := ["opp_rank", "div", "pf"]
+
+
 static func _pack_hist(h: Dictionary) -> Array:
 	var a: Array = []
 	for k: String in HIST_KEYS:
@@ -305,9 +311,13 @@ static func _pack_hist(h: Dictionary) -> Array:
 		elif k == "st" and v is Array:
 			v = (v as Array).map(func(x: Variant) -> int: return int(round(float(x))))
 		a.append(v)
+	var compact := h.has_all(HIST_RESULT)
+	if compact:
+		for k: String in HIST_RESULT:
+			a.append(h[k])
 	var extra := {}
 	for k: String in h:
-		if not HIST_KEYS.has(k):
+		if not HIST_KEYS.has(k) and not (compact and HIST_RESULT.has(k)):
 			extra[k] = h[k]
 	if not extra.is_empty():
 		a.append(extra)
@@ -323,9 +333,13 @@ static func _unpack_hist(v: Variant) -> Dictionary:
 	for i in mini(HIST_KEYS.size(), a.size()):
 		if a[i] != null:
 			h[HIST_KEYS[i]] = a[i]
-	if a.size() > HIST_KEYS.size() and a[HIST_KEYS.size()] is Dictionary:
-		for k: String in a[HIST_KEYS.size()]:
-			h[k] = a[HIST_KEYS.size()][k]
+	var tail := HIST_KEYS.size()
+	if a.size() >= tail + HIST_RESULT.size() and a[tail] is not Dictionary:
+		for k: String in HIST_RESULT:
+			h[k] = a[tail]
+			tail += 1
+	if a.size() > tail and a[tail] is Dictionary:
+		h.merge(a[tail], true)
 	return h
 
 

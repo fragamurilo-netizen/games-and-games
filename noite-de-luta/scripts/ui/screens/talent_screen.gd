@@ -1,4 +1,5 @@
 extends BaseScreen
+const ArchiveRoutes := preload("res://scripts/ui/components/archive_routes.gd")
 ## O empresário busca novos atletas para a equipe. Só a presidência do UFC pode
 ## alterar os contratos da organização. Viagens e relatórios usam Scouting; a aba Olheiros, o
 ## relatório completo e a nota das listas vêm de ScoutDesk (rede, pedidos, destaques e dicas).
@@ -497,7 +498,7 @@ func _profile(c: VBoxContainer,w: GameWorld,f: Fighter) -> void:
 			if rival != null and rival != f:
 				c.add_child(UIKit.menu_row("",rival.display_name(),h.get("event",""),_open.bind(rival.id),_label(txt,18,color)))
 			else:
-				c.add_child(UIKit.kv(h.get("opp_name",""),txt,color))
+				c.add_child(UIKit.tap_row(UIKit.kv(h.get("opp_name",""),txt,color), ArchiveRoutes.from_history.bind(w, f, h)))
 
 
 func _follow(f: Fighter) -> void:

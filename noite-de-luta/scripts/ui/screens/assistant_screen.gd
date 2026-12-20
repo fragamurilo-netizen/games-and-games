@@ -4,6 +4,11 @@ extends BaseScreen
 const CoachUI := preload("res://scripts/ui/coaching_ui.gd")
 const Desk := preload("res://scripts/systems/assistant_desk.gd")
 
+const Review := preload("res://scripts/systems/weekly_review.gd")
+const ReviewKit := preload("res://scripts/ui/components/weekly_review_kit.gd")
+const ReviewList := preload("res://scripts/ui/components/progressive_roster.gd")
+
+var _review_group := "all"
 var _page := "week"
 var _selected := {}
 var _event := -1
@@ -30,7 +35,7 @@ func refresh() -> void:
 	screen_subtitle = w.league_name() if pres else w.user_team().name
 	UIManager.refresh_chrome()
 	var c := reset()
-	var tabs := [["week", I18n.t("Agenda")]]
+	var tabs := [["week", I18n.t("Agenda")], ["review", I18n.t("Atletas")]]
 	if not s.is_empty():
 		tabs.append(["tasks", I18n.t("Delegar")])
 	if not pres:
@@ -39,8 +44,11 @@ func refresh() -> void:
 		tabs.append(["log", I18n.t("Diário")])
 	if not tabs.any(func(tab: Array): return tab[0] == _page):
 		_page = "week"
-	c.add_child(UIKit.tabs(tabs, _page, _select))
+	c.add_child(UIKit.scroll_tabs(tabs, _page, _select))
 	match _page:
+		"review":
+			_review(w, c)
+			return
 		"market":
 			_market(w, s, c)
 		"tasks":
@@ -57,6 +65,28 @@ func refresh() -> void:
 		_:
 			_week(w, s, c)
 	columnize(c, 1, 2)
+
+
+func _review(w: GameWorld, c: VBoxContainer) -> void:
+	var title := I18n.t("Equipe · compromissos e recuperação")
+	if w.is_president():
+		title = I18n.t("Cards de até %d semanas, contratos e cinturões") % Desk.horizon(w)
+	c.add_child(UIKit.label(title, "Small", true))
+	var filters := [["all", I18n.t("Todas")], ["health", I18n.t("Saúde")],
+			["contract", I18n.t("Contratos")], ["sport", I18n.t("Competição")]]
+	c.add_child(UIKit.scroll_tabs(filters, _review_group, func(key: String):
+		_review_group = key
+		refresh()
+		scroll_to_top()))
+	var rows := Review.watch(w, _review_group)
+	if rows.is_empty():
+		c.add_child(UIKit.state_block("empty", I18n.t("Sem pendências neste filtro")))
+		return
+	c.add_child(UIKit.section_header(I18n.t("Prioridades por atleta · %d") % rows.size()))
+	var page := ReviewList.new()
+	c.add_child(page)
+	page.start(scroll(), UIKit.vbox(UITokens.S2), rows.size(), func(list: Container, i: int):
+		list.add_child(ReviewKit.line(w, rows[i])))
 
 
 func _market(w: GameWorld, s: Dictionary, c: VBoxContainer) -> void:

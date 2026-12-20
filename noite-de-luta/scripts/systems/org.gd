@@ -46,6 +46,12 @@ static func new_career(org_name: String, short: String, nation: String, c1: Colo
 	t.arena = arena if arena != "" else (IdentityGen.default_arena(t.city) if t.city != "" else "")
 	t.color1 = c1
 	t.color2 = c2
+	if ufc and MirrorWorld.is_mirror(w):
+		t.name = MirrorBrands.name_of("UFC")
+		t.short = MirrorBrands.short("ufc")
+		t.arena = MirrorBrands.mask(t.arena)
+		t.color1 = Color("#18D9D0")
+		t.color2 = Color("#07172F")
 	# O UFC já é a maior organização do mundo: começa com nome feito.
 	t.reputation = 82.0 if ufc else 55.0
 	t.balance = funds
@@ -68,7 +74,7 @@ static func new_career(org_name: String, short: String, nation: String, c1: Colo
 	for e: FightEvent in upcoming_events(w):
 		if e.week - w.week < 4:
 			auto_fill(w, e)
-	if ufc:
+	if ufc and not MirrorWorld.is_mirror(w):
 		w.add_news("organizacao", "Você assume a presidência do UFC. Os primeiros cards já estão anunciados; os próximos são seus.", [], true)
 	else:
 		w.add_news("organizacao", "Você assume a presidência da %s. Os primeiros cards já estão anunciados; os próximos são seus." % t.name, [], true)

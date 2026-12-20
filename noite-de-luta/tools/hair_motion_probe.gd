@@ -70,10 +70,22 @@ func _pony() -> void:
 		var T := Transform2D(axis, axis.orthogonal(), Vector2.ZERO)
 		var src := T * rig._pony_spine
 		rig.pose = {"tail_root": sin(t) * 0.52, "tail_tip": sin(t - 0.49), "tail_end": sin(t - 0.64)}
+		rig.pose.tail_whip = 0.36 * sin(t)
+		rig.pose.tail_split = 0.19 * cos(t)
 		rig._hair_floor = 58.0 if frame < 20 else INF
 		rig._bend_hair(0.0)
 		rig._bend_pony(T)
 		_check(rig._pony_shift[0].is_zero_approx(), "Presilha se soltou")
+		var tip := rig._pony_point(0.91,0.14) * rig._skull_scale
+		var contact := rig._pony_point(0.0,0.14) * rig._skull_scale
+		var tail := rig._hang_offset(T, tip)
+		_check(tail.is_finite() and rig._hang_offset(T,contact).is_zero_approx(), "Encaixe da mecha externa")
+		var split := rig.pose.duplicate()
+		rig.pose.tail_split = 0.0
+		rig.pose.tail_whip = 0.0
+		if frame == 10:
+			_check(tail.distance_to(rig._hang_offset(T,tip)) > 0.15, "Mechas externas rígidas")
+		rig.pose = split
 		for i in range(1, src.size()):
 			var a := src[i-1] + rig._hang_offset(T, rig._pony_spine[i-1])
 			var b := src[i] + rig._hang_offset(T, rig._pony_spine[i])

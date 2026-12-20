@@ -1,15 +1,16 @@
 """Sixth factual cohort: no runtime roster/ID/save mutation or inferred homonym merge."""
+from catalogo_coortes import check_cohort, historical_bytes
 from pathlib import Path
 import json,hashlib,unicodedata
 R=Path(__file__).resolve().parents[1]
 def read(p):return json.loads((R/p).read_text())
 def digest(o):return hashlib.sha256(json.dumps(o,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()).hexdigest()
 def fold(s):return ' '.join(''.join(c if c.isalnum() else ' ' for c in unicodedata.normalize('NFKD',s.lower()) if not unicodedata.combining(c)).split())
-src=read('tools/catalogo_real/revisados.json');m=read('tools/catalogo_real/coorte_20261219_rizin.json');h=read('data/world/historia_real.json')['lendas'];scout=read('data/world/scout.json')['athletes']
+src = check_cohort("rizin");m=read('tools/catalogo_real/coorte_20261219_rizin.json');h=read('data/world/historia_real.json')['lendas'];scout=read('data/world/scout.json')['athletes']
 for category,old in m['preserved'].items():
  assert digest({k:src[category][k]for k in old['keys']})==old['sha256']
  assert set(src[category])-set(old['keys'])==set(m['added'][category])
-for p,expected in m['unchanged_files_sha256'].items():assert hashlib.sha256((R/p).read_bytes()).hexdigest()==expected,p
+for p,expected in m['unchanged_files_sha256'].items():assert hashlib.sha256(historical_bytes(p)).hexdigest()==expected,p
 assert len(m['added']['athletes'])==3 and len(m['added']['teams'])==1
 links,lookups=0,0
 for k in m['added']['athletes']:

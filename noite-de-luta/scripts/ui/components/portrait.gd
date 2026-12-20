@@ -81,31 +81,20 @@ static func for_slug(key: String, px: int, scale_k: float, placeholder: Control,
 const PHOTO_SHADER := "
 uniform bool photograph = false;
 uniform bool studio = false;
-vec3 studio_light(vec3 c, vec4 avg) {
-	// A exposição já foi calculada antes de guardar o retrato. Aqui só
-	// compensamos a perda de nitidez ao reduzir a foto para a ficha.
-	vec3 detail = c - avg.rgb / max(avg.a, 0.004);
-	return clamp(c + clamp(detail, vec3(-0.045), vec3(0.045)) * 0.42, 0.0, 1.0);
-}
-vec3 develop(vec4 avg, vec2 uv, vec4 pixel) {
+// Trabalha com alfa pré-multiplicado. O contraste adicional se limita à
+// luminância e ao interior opaco, sem acender as bordas do cabelo.
+vec3 develop(vec2 uv, vec4 pixel, vec4 avg) {
 	vec3 c = pixel.rgb / max(pixel.a, 0.004);
 	vec3 detail = c - avg.rgb / max(0.004, avg.a);
-	float high = clamp(dot(detail, vec3(0.299, 0.587, 0.114)), -0.065, 0.065);
-	c += high * 0.35 * smoothstep(0.80, 0.99, min(avg.a, pixel.a));
-	c *= 1.0 - 0.088 * smoothstep(0.66, 1.0, uv.y);
-	// Luz suave na borda interna da silhueta.
-	c += vec3(0.12, 0.15, 0.18) * max(0.0, pixel.a - avg.a);
+	float delta = dot(detail, vec3(0.299, 0.587, 0.114));
+	float high = clamp(delta, -0.084, 0.084) * (1.0 - smoothstep(0.115, 0.38, abs(delta)));
+	c += high * 0.38 * smoothstep(0.76, 0.99, min(avg.a, pixel.a));
+	if (photograph) {
+		c *= 1.0 - 0.064 * smoothstep(0.68, 1.0, uv.y);
+	}
 	return clamp(c, 0.0, 1.0) * pixel.a;
 }
-"
 
-## A cor do vértice traz o tom do fundo multiplicado pelo `modulate` do nó (no Godot 4 o modulate
-## chega pelo vértice): o alfa é a opacidade do conjunto, como em qualquer outro item.
-const SHADER_TILE := "
-shader_type canvas_item;
-uniform float radius = 0.13;
-uniform float empty = 0.0;
-" + PHOTO_SHADER + "
 varying vec4 tint;
 // Acabamento de foto de estúdio (1.24): curva em S (sombra mais funda, luz mais limpa) e um
 // pouco mais de cor, sobre a cor sem a opacidade.
@@ -123,22 +112,50 @@ vec3 grade(vec3 c) {
 }
 void vertex() {
 	tint = COLOR;
-}
-void fragment() {
-	// A textura vem com a cor já multiplicada pela opacidade (foto de um SubViewport transparente).
-	// O arquivo em disco é comprimido: cor que sobra onde a opacidade é zero é ruído, e sai aqui.
-	vec4 t = texture(TEXTURE, UV) * (1.0 - empty);
+}"
+
+
+## TEXTURE é um parâmetro interno do fragmento. O renderizador sem janela não
+## o aceita como argumento de sampler2D, então ambos os recortes leem aqui.
+const PHOTO_PIXEL := "
+	vec2 pixel_size = fwidth(UV);
+	vec2 scale = pixel_size / TEXTURE_PIXEL_SIZE;
+	vec4 t;
+	// Quatro amostras bilineares ao reduzir o busto para ícones pequenos.
+	if (max(scale.x, scale.y) < 1.17) {
+		t = texture(TEXTURE, UV);
+	} else {
+		vec2 offset = TEXTURE_PIXEL_SIZE * 0.253 * sqrt(max(scale * scale - 1.0, vec2(0.0)));
+		vec2 cross_axis = vec2(offset.x, -offset.y);
+		t = 0.25 * (texture(TEXTURE, UV + offset) + texture(TEXTURE, UV - offset)
+			+ texture(TEXTURE, UV + cross_axis) + texture(TEXTURE, UV - cross_axis));
+	}
 	t.rgb = min(t.rgb, vec3(t.a));
 	if (t.a > 0.004) {
 		if (photograph || studio) {
-			vec2 dx = vec2(TEXTURE_PIXEL_SIZE.x, 0.0);
-			vec2 dy = vec2(0.0, TEXTURE_PIXEL_SIZE.y);
-			vec4 avg = 0.25 * (texture(TEXTURE, UV + dx) + texture(TEXTURE, UV - dx) + texture(TEXTURE, UV + dy) + texture(TEXTURE, UV - dy));
-			t.rgb = photograph ? develop(avg, UV, t) : studio_light(t.rgb / t.a, avg) * t.a;
+			vec2 kernel = max(TEXTURE_PIXEL_SIZE, pixel_size * 0.92);
+			vec2 dx = vec2(kernel.x, 0.0);
+			vec2 dy = vec2(0.0, kernel.y);
+			vec4 avg = 0.25 * (texture(TEXTURE, UV + dx) + texture(TEXTURE, UV - dx)
+				+ texture(TEXTURE, UV + dy) + texture(TEXTURE, UV - dy));
+			t.rgb = develop(UV, t, avg);
 		} else {
 			t.rgb = grade(t.rgb / t.a * falloff(UV)) * t.a;
 		}
 	}
+"
+
+
+## A cor do vértice traz o tom do fundo multiplicado pelo `modulate` do nó (no Godot 4 o modulate
+## chega pelo vértice): o alfa é a opacidade do conjunto, como em qualquer outro item.
+const SHADER_TILE := "
+shader_type canvas_item;
+uniform float radius = 0.13;
+uniform float empty = 0.0;
+" + PHOTO_SHADER + "
+void fragment() {
+" + PHOTO_PIXEL + "
+	t *= 1.0 - empty;
 	vec3 base = tint.rgb;
 	// Fundo de estúdio: a luz bate atrás da cabeça e cai para as bordas e para baixo, onde o
 	// busto assenta numa faixa mais escura.
@@ -149,7 +166,8 @@ void fragment() {
 	bg += vec3(0.1) * spot * spot;
 	if (studio) {
 		// Fundo das fotos oficiais: cinza-grafite quase liso, um pouco mais claro atrás da cabeça.
-		bg = vec3(0.148, 0.153, 0.168) * (0.9 + 0.16 * spot) * mix(1.0, 0.86, smoothstep(0.6, 1.0, UV.y));
+		bg = mix(vec3(0.081, 0.088, 0.105), vec3(0.245, 0.256, 0.277), spot);
+		bg *= mix(1.0, 0.80, smoothstep(0.62, 1.0, UV.y));
 	}
 	if (empty > 0.5) {
 		vec2 hp = (UV - vec2(0.5, 0.42)) * vec2(1.0, 0.86);
@@ -164,7 +182,8 @@ void fragment() {
 	float d = max(max(q.x, q.y) - 0.5, (q.x + q.y - (1.0 - radius)) * 0.7071);
 	float aa = fwidth(d) + 0.0005;
 	// Moldura de chapa: filete de luz nas bordas de cima, sombra nas de baixo.
-	float band = smoothstep(-0.03, -0.004, d);
+	float bevel = clamp(aa * 1.26, 0.006, 0.021);
+	float band = smoothstep(-bevel, 0.0, d);
 	rgb += vec3(0.16) * band * (1.0 - smoothstep(0.2, 0.6, UV.y));
 	rgb *= 1.0 - 0.35 * band * smoothstep(0.4, 1.0, UV.y);
 	COLOR = vec4(rgb, (1.0 - smoothstep(-aa, aa, d)) * tint.a);
@@ -174,39 +193,12 @@ const SHADER_CUT := "
 shader_type canvas_item;
 render_mode blend_premul_alpha;
 " + PHOTO_SHADER + "
-varying vec4 tint;
-// Acabamento de foto de estúdio (1.24): curva em S (sombra mais funda, luz mais limpa) e um
-// pouco mais de cor, sobre a cor sem a opacidade.
-// Luz de estúdio sobre o quadro: a principal vem do alto à esquerda e cai no peito, que fica
-// mais escuro que o rosto (como nas fotos oficiais, o olho vai direto para a cara).
-float falloff(vec2 uv) {
-	float k = 1.0 - 0.32 * smoothstep(0.5, 1.0, uv.y) - 0.08 * (uv.x - 0.5);
-	return k + 0.06 * max(0.0, 1.0 - length((uv - vec2(0.42, 0.3)) * vec2(1.6, 1.8)));
-}
-vec3 grade(vec3 c) {
-	vec3 s = c * c * (3.0 - 2.0 * c);
-	c = mix(c, s, 0.42);
-	float l = dot(c, vec3(0.299, 0.587, 0.114));
-	return clamp(mix(vec3(l), c, 1.1), 0.0, 1.0);
-}
-void vertex() {
-	tint = COLOR;
-}
 void fragment() {
-	vec4 t = texture(TEXTURE, UV);
-	t.rgb = min(t.rgb, vec3(t.a));
-	if (t.a > 0.004) {
-		if (photograph || studio) {
-			vec2 dx = vec2(TEXTURE_PIXEL_SIZE.x, 0.0);
-			vec2 dy = vec2(0.0, TEXTURE_PIXEL_SIZE.y);
-			vec4 avg = 0.25 * (texture(TEXTURE, UV + dx) + texture(TEXTURE, UV - dx) + texture(TEXTURE, UV + dy) + texture(TEXTURE, UV - dy));
-			t.rgb = photograph ? develop(avg, UV, t) : studio_light(t.rgb / t.a, avg) * t.a;
-		} else {
-			t.rgb = grade(t.rgb / t.a * falloff(UV)) * t.a;
-		}
-	}
+" + PHOTO_PIXEL + "
 	t.rgb *= tint.rgb;
-	COLOR = t * (smoothstep(1.0, 0.84, UV.y) * tint.a);
+	float bottom = 1.0 - smoothstep(0.898, 1.0, UV.y);
+	float sides = 1.0 - smoothstep(0.435, 0.505, abs(UV.x - 0.5)) * smoothstep(0.73, 0.88, UV.y);
+	COLOR = t * (bottom * sides * tint.a);
 }
 "
 
@@ -323,6 +315,7 @@ static func _prepare() -> void:
 
 
 func _init() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_prepare()
 	_pick_material()

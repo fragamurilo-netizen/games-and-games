@@ -82,7 +82,7 @@ static func body(w: GameWorld, ev: FightEvent, kicker: String, badge: String, ca
 
 ## O palco do cartaz no padrão da página de evento do ufc.com.br: os dois da luta principal grandes
 ## nas pontas, o nome do evento pequeno, os sobrenomes enormes empilhados com "vs", a data no
-## formato 13.12.26 com a cidade e o traço vermelho curto no pé. `header` vai no topo (selo,
+## formato 13.12.26 com a cidade. `header` vai no topo (selo,
 ## logo); `show_name` põe o nome do evento acima dos sobrenomes.
 static func stage(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Control, show_name: bool) -> Control:
 	var px := int(h * 0.98)
@@ -124,7 +124,7 @@ static func stage(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Cont
 	mid.offset_left = px * 0.22
 	mid.offset_right = -px * 0.22
 	if show_name:
-		var evl := _poster_label(ev.name, "H3", 8)
+		var evl := _poster_label(RealOrgs.title_of(w, ev, false), "H3", 8)
 		UIKit.fit_font(evl, 18)
 		mid.add_child(evl)
 	if fa != null and fb != null:
@@ -149,7 +149,6 @@ static func stage(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Cont
 		header.offset_right = -UITokens.S3
 		header.offset_top = UITokens.S2
 		st.add_child(header)
-	UIKit.red_tick(st)
 	return st
 
 
@@ -231,7 +230,7 @@ static func strip(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Cont
 	mid.offset_bottom = -UITokens.S3
 	mid.offset_left = px * 0.30
 	mid.offset_right = -px * 0.30
-	var evl := _poster_label(ev.name, "Caps", 6)
+	var evl := _poster_label(RealOrgs.title_of(w, ev, false), "Caps", 6)
 	if gold:
 		evl.add_theme_color_override(&"font_color", OrgMarks.UFC_GOLD)
 	UIKit.fit_font(evl, 13)
@@ -255,5 +254,4 @@ static func strip(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Cont
 		header.offset_right = -UITokens.S3
 		header.offset_top = UITokens.S2
 		st.add_child(header)
-	UIKit.red_tick(st, 56.0, 6.0)
 	return st

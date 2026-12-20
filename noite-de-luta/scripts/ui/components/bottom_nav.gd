@@ -6,6 +6,13 @@ extends PanelContainer
 signal tab_selected(tab: String)
 
 const TABS_BY_ROLE := {
+	"atleta": [
+		["hub", "Início", "home"],
+		["athlete_train", "Treino", "glove"],
+		["rankings", "Ranking", "belt"],
+		["athlete_offers", "Propostas", "mail"],
+		["athlete_history", "Trajetória", "list"],
+	],
 	"empresario": [
 		["hub", "Início", "home"],
 		["team", "Equipe", "users"],

@@ -61,7 +61,7 @@ static func of(ident: Dictionary) -> Dictionary:
 		return _cache[ck]
 	var out := {"key": key, "name": name, "logo": String(ident.get("logo", "")), "c1": c1, "c2": c2, "ident": ident}
 	# Mundo real: o pacote vem do site da casa (RealOrgs). O UFC segue com o dele.
-	var real := RealOrgs.of(ident) if key != "ufc" else {}
+	var real := RealOrgs.of(ident) if key != "ufc" or MirrorWorld.active() else {}
 	var row: Array = CURATED.get(league if league != "" else key, [])
 	if key == "ufc" and not Promotions.licensed():
 		row = CURATED["lgc"]
@@ -78,6 +78,8 @@ static func of(ident: Dictionary) -> Dictionary:
 			out["channel"] = "%s TV" % String(ident.get("logo", "Liga"))
 	else:
 		_derive(out, ident)
+	if key == "dwcs" and MirrorWorld.active():
+		out.merge({"accent":Color("#53EBCA"),"stripe":Color("#53EBCA"),"panel":Color("#07172F"), "channel":"Atlas Live"},true)
 	if not real.is_empty():
 		RealOrgs.look(out, real)
 	_cache[ck] = out

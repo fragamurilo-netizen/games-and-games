@@ -1,6 +1,7 @@
 extends BaseScreen
 ## Calendário, mesa do empresário e situação de cada divisão, no mesmo mundo.
 
+const Index := preload("res://scripts/ui/components/league_index.gd")
 const Circuit := preload("res://scripts/systems/circuit.gd")
 const Tournament := preload("res://scripts/systems/tournament_path.gd")
 const Cycle := preload("res://scripts/ui/career_cycle_kit.gd")
@@ -30,16 +31,24 @@ func refresh() -> void:
 	if w == null:
 		return
 	var tabs := [["agenda", "Agenda"], ["titulos", "Títulos"]]
-	if not w.is_president():
+	if w.role == "empresario":
 		tabs.push_front(["agenciar", "Agenciar"])
 	elif tab == "agenciar":
 		tab = "agenda"
 	var c := reset()
 	screen_subtitle = GameWorld.week_short(w.week)
 	UIManager.refresh_chrome()
-	c.add_child(UIKit.segment(tabs, tab, _open))
-	if tab != "agenciar" and (w.plays_ufc() or (Promotions.licensed() and Promotions.ready(w))):
-		c.add_child(UIKit.button("Elenco UFC", "GhostButton", UIManager.push.bind("ufc_roster", {"career":true}), "users"))
+	var roster := w.plays_ufc() or (Promotions.licensed() and Promotions.ready(w))
+	if tab == "agenda":
+		c.add_theme_constant_override(&"separation", 4)
+		var top := Index.choices(tabs, tab, _open)
+		if roster:
+			top.add_child(Index.action("Elenco UFC", UIManager.push.bind("ufc_roster", {"career":true})))
+		c.add_child(top)
+	else:
+		c.add_child(UIKit.segment(tabs, tab, _open))
+		if tab != "agenciar" and roster:
+			c.add_child(UIKit.button("Elenco UFC", "GhostButton", UIManager.push.bind("ufc_roster", {"career":true}), "users"))
 	match tab:
 		"agenciar":
 			_agency(w, c)
@@ -91,7 +100,7 @@ func _agency(w: GameWorld, c: VBoxContainer) -> void:
 		var night := w.event(booked.event_id)
 		if night != null and o != null:
 			c.add_child(_hero(w, night, f, o))
-			c.add_child(UIKit.menu_row("clock", "Card completo", night.name, UIManager.push.bind("event", {"id": night.id})))
+			c.add_child(UIKit.menu_row("clock", "Card completo", RealOrgs.title_of(w, night), UIManager.push.bind("event", {"id": night.id})))
 			c.add_child(UIKit.button("Ver preparação", "PrimaryButton", UIManager.push.bind("fighter", {"id": f.id})))
 		return
 	var reason := Circuit.blocked(w, f)
@@ -113,7 +122,7 @@ func _agency(w: GameWorld, c: VBoxContainer) -> void:
 			var city := UIKit.label(ev.city.to_upper(), "Caps")
 			city.add_theme_color_override(&"font_color", UIColors.ACCENT)
 			where.add_child(city)
-			var en := UIKit.label(ev.name, "H3", true)
+			var en := UIKit.label(RealOrgs.title_of(w, ev), "H3", true)
 			en.uppercase = true
 			where.add_child(en)
 			when.add_child(where)
@@ -141,7 +150,7 @@ func _agency(w: GameWorld, c: VBoxContainer) -> void:
 				sets[sid] = true
 				received.append(UIKit.menu_row("list", "Comparar propostas", f.display_name(), UIManager.push.bind("offer_set", {"set": sid})))
 		else:
-			received.append(UIKit.menu_row("clock", opp.display_name(), ev.name, UIManager.push.bind("offer", {"id": offer.id})))
+			received.append(UIKit.menu_row("clock", opp.display_name(), RealOrgs.title_of(w, ev), UIManager.push.bind("offer", {"id": offer.id})))
 	if not received.is_empty():
 		c.add_child(UIKit.section_header("Propostas recebidas"))
 		c.add_child(UIKit.menu_group(received))
@@ -160,7 +169,7 @@ func _hero(w: GameWorld, ev: FightEvent, a: Fighter, b: Fighter) -> Control:
 		h.add_child(OrgBadge.make(Promotions.identity(w, ev), 58))
 		var names := UIKit.vbox(1)
 		names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		names.add_child(UIKit.colored(ev.name.to_upper(), UIColors.GOLD, "H3", true))
+		names.add_child(UIKit.colored(RealOrgs.title_of(w, ev).to_upper(), UIColors.GOLD, "H3", true))
 		names.add_child(UIKit.label("%s  ·  %s" % [GameWorld.fight_date_text(ev.week, false), ev.city], "Small", true))
 		h.add_child(names)
 		v.add_child(h)
@@ -219,7 +228,7 @@ func _send(q: Dictionary) -> void:
 
 
 func _calendar(w: GameWorld, c: VBoxContainer) -> void:
-	c.add_child(UIKit.segment([["future", "Próximas"], ["done", "Resultados"]], "done" if past else "future", func(k: String):
+	c.add_child(Index.choices([["future", "Próximas"], ["done", "Resultados"]], "done" if past else "future", func(k: String):
 		past = k == "done"
 		_open("agenda")))
 	var filters := [["all", "Todas"], ["draw", "Mata-mata"], ["2", w.league_short()]]
@@ -236,39 +245,95 @@ func _calendar(w: GameWorld, c: VBoxContainer) -> void:
 		c.add_child(UIKit.state_block("empty", "Sem eventos neste período", "Últimas seis semanas" if past else "Próximas dez semanas"))
 		return
 	var week := -999
+	var rows := UIKit.vbox(0)
+	c.add_child(rows)
 	for ev: FightEvent in cards.slice(0, limit):
 		if ev.week != week:
 			week = ev.week
-			c.add_child(UIKit.section_header(GameWorld.fight_date_text(week)))
+			var date := Index.line(GameWorld.fight_date_text(week).to_upper(), 24, UIColors.MUTED, "headline")
+			rows.add_child(UIKit.margin(date, 0, 16, 0, 4))
 		var focus := Tournament.spotlight(w, ev)
-		var own := Cycle.spotlight(w,ev)
-		var b := focus if focus != null else (own if own != null else Circuit.spotlight(w, ev))
-		if b != null and ev == cards[0] and w.fighter(b.a) != null and w.fighter(b.b) != null:
-			c.add_child(_hero(w, ev, w.fighter(b.a), w.fighter(b.b)))
-		var sub := "%s  ·  %d/%d lutas" % [ev.city, ev.bouts.size(), ev.slots] if not ev.bouts.is_empty() else ev.city + "  ·  Em montagem"
-		var stage := Leagues.event_line(w, ev) if ev.kind == "vfl" else ""
-		if stage != "":
-			sub = "%s  ·  %s" % [ev.city, stage]
-		if b != null and w.fighter(b.a) != null and w.fighter(b.b) != null:
-			var matchup := "%s vs %s" % [w.fighter(b.a).short_name(), w.fighter(b.b).short_name()]
-			if past and not b.result.is_empty():
-				matchup = Circuit.result_line(w, b)
-			if b.title or b.interim or b.belt != "" or b.lg in ["zen:t", "vfl:f"]:
-				matchup = "Cinturão  ·  " + matchup
-			sub += "\n" + matchup
-		var route := "org_event" if w.is_president() and ev.tier == 2 and not past else "event"
+		# Na presidência, toda a noite é do jogador. O foco do empresário
+		# aqui escolheria a primeira preliminar em vez da luta anunciada.
+		var owns_card := w.is_president() and ev.tier == 2
+		var own: Bout
+		if owns_card:
+			for match_up: Bout in Card.bouts(w, ev):
+				if match_up.main_event and match_up.status in ["marcada", "feita"]:
+					own = match_up
+					break
+		else:
+			own = Cycle.spotlight(w, ev)
+		var b := focus if focus != null else own
+		if b == null and not owns_card:
+			b = Circuit.spotlight(w, ev)
+		var route := "org_event" if owns_card and not past else "event"
 		var route_params := Tournament.card_route(ev, focus) if focus != null else {"id":ev.id}
 		if own != null:
 			route_params["bout"] = own.id
-		var pending := FightWeek.pending(w,ev)
+		var pending := FightWeek.pending(w, ev)
 		if not pending.is_empty():
-			sub = Fmt.plural(pending.size(),"pendência","pendências") + " · " + sub
 			route_params["diary"] = true
-		c.add_child(UIKit.menu_row("", ev.name, sub, UIManager.push.bind(route, route_params), OrgBadge.make(Promotions.identity(w, ev), 48)))
+		rows.add_child(_night(w, ev, b, pending.size(), UIManager.push.bind(route, route_params)))
 	if cards.size() > limit:
 		c.add_child(UIKit.button("Mais eventos", "GhostButton", func():
 			limit += 12
 			refresh()))
+
+
+func _night(w: GameWorld, ev: FightEvent, bout: Bout, pending: int, action: Callable) -> Control:
+	var row := UIKit.hbox(14)
+	var wide := content_width() > 940
+	var mark := OrgBadge.make(Promotions.identity(w, ev), 56 if wide else 44)
+	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(mark)
+	var info := UIKit.vbox(1)
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var title := RealOrgs.title_of(w, ev, false).trim_suffix(" · " + ev.city)
+	var place := Index.place(w, ev)
+	var count := Card.bouts(w, ev).size()
+	var agenda := "%d/%d lutas" % [count, ev.slots] if count > 0 else I18n.t("Em montagem")
+	var category := ""
+	var match_name := ""
+	if bout == null and count > 0 and not past:
+		category = I18n.t("Luta principal a definir")
+	if bout != null and w.fighter(bout.a) != null and w.fighter(bout.b) != null:
+		var pa := w.fighter(bout.a)
+		var pb := w.fighter(bout.b)
+		match_name = "%s vs %s" % [pa.short_name(), pb.short_name()]
+		category = Matchmaker.division_title(bout.division)
+		if bout.title or bout.interim or bout.belt != "" or bout.lg in ["zen:t", "vfl:f"]:
+			category = I18n.t("Cinturão") + " · " + category
+		if past and not bout.result.is_empty():
+			category = Circuit.result_line(w, bout) + " · " + category
+		if ev.kind == "vfl" and not title.contains("World Tournament"):
+			var stage := Leagues.event_line(w, ev)
+			if not stage.is_empty():
+				category = stage + " · " + category
+		info.add_child(Index.line(title.to_upper(), 19, UIColors.MUTED, "headline"))
+		row.add_child(Index.pair(w, bout, 94 if wide else 72))
+	info.add_child(Index.line((title if match_name.is_empty() else match_name).to_upper(), 29, UIColors.TEXT, "headline", 18))
+	if not category.is_empty():
+		info.add_child(Index.line(category, 19, UIColors.MUTED))
+	if pending > 0:
+		info.add_child(Index.line(Fmt.plural(pending,"pendência","pendências"), 20, UIColors.ORANGE, "headline"))
+	row.add_child(info)
+	if wide:
+		var destination := UIKit.vbox(2)
+		destination.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		destination.size_flags_stretch_ratio = 0.60
+		destination.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		destination.add_child(Index.line(place, 21, UIColors.TEXT))
+		destination.add_child(Index.line(agenda, 20, UIColors.MUTED))
+		row.add_child(destination)
+	else:
+		info.add_child(Index.line(place + " · " + agenda, 19, UIColors.MUTED))
+	row.custom_minimum_size.y = UITokens.H_ROW
+	var hit := Index.link(UIKit.margin(row, 0, 12, 0, 12), action, RealOrgs.title_of(w, ev))
+	hit.find_child("Tap", true, false).accessibility_description = " · ".join([match_name, category, place, agenda])
+	return hit
+
 
 func _titles(w: GameWorld, c: VBoxContainer) -> void:
 	var groups := [["top", w.league_short()]]
@@ -334,7 +399,7 @@ func _titles(w: GameWorld, c: VBoxContainer) -> void:
 	if booked != null:
 		var ev := w.event(booked.event_id)
 		if ev != null:
-			c.add_child(UIKit.menu_row("belt", ev.name, "%s vs %s  ·  %s" % [w.fighter(booked.a).short_name(), w.fighter(booked.b).short_name(), GameWorld.fight_date_text(ev.week, false)], UIManager.push.bind("event", {"id": ev.id})))
+			c.add_child(UIKit.menu_row("belt", RealOrgs.title_of(w, ev), "%s vs %s  ·  %s" % [w.fighter(booked.a).short_name(), w.fighter(booked.b).short_name(), GameWorld.fight_date_text(ev.week, false)], UIManager.push.bind("event", {"id": ev.id})))
 	c.add_child(UIKit.section_header("Fila do título"))
 	if zen:
 		c.add_child(UIKit.label("Contam a classificação e as três últimas lutas na casa em 12 meses.", "Small", true))

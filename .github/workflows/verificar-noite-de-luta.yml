@@ -288,3 +288,5 @@ jobs:
             bash tools/ci_run.sh "$prova" "res://tools/${prova}_probe.gd"
           done
           bash tools/ci_run.sh previa res://tools/previa_luta.gd -- --teste
+      - name: Arenas, replays, rostos e opções no celular e no PC
+        run: bash tools/ci_transmission.sh

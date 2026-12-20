@@ -468,3 +468,36 @@ static func _blob(p: PackedVector2Array, m: PackedColorArray, it: Dictionary, px
 		cols[i * 2] = col
 		cols[i * 2 + 1] = e0
 	_append(p, m, rows, cols)
+
+
+## A fita de tinta do RigInk é uma sequência de triângulos. A borda suave
+## e a pressão do traço são interpoladas pela posição dentro do triângulo.
+static func paint_triangle(image: Image, slot: int, a: Vector2, b: Vector2, c: Vector2, ca: Color, cb: Color, cc: Color, wrap := true) -> void:
+	var u := b-a
+	var v := c-a
+	var det := u.cross(v)
+	if absf(det) < 0.02:
+		return
+	var lo := a.min(b).min(c).floor()
+	var hi := a.max(b).max(c).ceil()
+	for y in range(maxi(0,int(lo.y)),mini(984 if wrap else image.get_height(),int(hi.y))):
+		for x in range(int(lo.x),int(hi.x)):
+			var d := Vector2(x+0.5,y+0.5)-a
+			var b_weight := d.cross(v) / det
+			var c_weight := u.cross(d) / det
+			if b_weight < 0 or c_weight < 0 or b_weight+c_weight > 1.0:
+				continue
+			var ink := ca*(1.0-b_weight-c_weight) + cb*b_weight + cc*c_weight
+			if not wrap and (x < 0 or x >= image.get_width()):
+				continue
+			# No estúdio guardar as componentes de cor. Sobreposição de
+			# triângulos da mesma fita não deve escurecer o mesmo traço duas vezes.
+			var j := posmod(x,512)+slot if wrap else x
+			var old := image.get_pixel(j,y)
+			if wrap:
+				var light := minf(old.r,lerpf(1.0,ink.get_luminance(),minf(1.0,ink.a*1.53)))
+				image.set_pixel(j,y,Color(light,light,light))
+			else:
+				var dye := Color.WHITE.lerp(ink,clampf(ink.a*1.46,0.0,1.0))
+				if dye.get_luminance() < old.get_luminance():
+					image.set_pixel(j,y,dye)

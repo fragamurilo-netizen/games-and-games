@@ -1,75 +1,78 @@
 # Arquivo factual de atletas e equipes
 
-Recorte conferido em **19/12/2026 UTC** (noite de 18/12 no Brasil). Implementação incremental para o catálogo existente do Cage Pulse, não uma promessa de cobertura mundial.
+O catálogo do Cage Pulse 3.49 usa o recorte de 19 de dezembro de 2026. A História e a ficha do atleta abrem a consulta tanto no modo empresário quanto na presidência. O arquivo de confrontos, com perfis navegáveis e favoritos, está descrito em [Arquivo do MMA](ARQUIVO_MMA.md).
 
-## O que está pronto neste corte
+## Cobertura da revisão 3.49
 
-- Arquivo pesquisável de atletas e academias, acessível em História e na ficha do atleta, em organização e empresário.
-- 271 entradas no arquivo: as 266 lendas existentes e cinco fichas de consulta adicionais. Dessas, **15 pessoas** têm revisão factual específica: oito aposentadorias do MMA, quatro atletas com atividade documentada, dois casos de inatividade na promoção e um memorial. As demais entradas estão explicitamente não revisadas.
-- 14 dessas pessoas já estão ligadas a IDs do mundo jogável. Bruna Brasil possui ficha factual, mas nenhum atleta novo é inventado para preencher uma lacuna de identidade no elenco.
-- Fighting Nerds, Freestyle MMA, Vale Top Team e City Kickboxing com vínculos separados entre equipe, academia-base e camp. VTT não é apresentada como filial dos Nerds. Uma visita a CKB não vira filiação permanente.
-- Ruffy: Fighting Nerds como vínculo histórico; Freestyle MMA no recorte de 2026. Caio Borralho, Carlos Prates e Jean Silva permanecem vinculados aos Nerds segundo as fontes consultadas. Bruna aparece conforme o perfil oficial, sem inferir contrato ou aposentadoria.
-- Aldo: primeira aposentadoria, retorno de 2024 e nova aposentadoria de 2025 na mesma identidade. GSP, Khabib, Miocic, Cormier, Joanna, Lawler e Demetrious Johnson têm marcos e pequenas biografias profissionais com fontes.
-- Randleman: memorial, sem causa de morte ou informações familiares. Identidade falecida não retorna nem pode ser marcada em lutas, inclusive em saves antigos sem o novo metadado.
-- Arlovski: retirada a falsa data de aposentadoria de junho de 2024 do insumo e do resultado do gerador histórico. O perfil UFC só comprova inatividade na promoção; não comprova aposentadoria nem volta ao MMA. A ficha permanece no arquivo e não volta por sorteio. Não se usa atividade em boxe ou bare-knuckle para inferir status no MMA.
+O catálogo tem 284 fichas, das quais 63 têm revisão factual. O jogo consegue ligar 50 dessas 63 pessoas a referências históricas ou UFCStats. As outras 13 permanecem disponíveis para consulta. A revisão cobre 14 das 41 equipes canônicas e registra 123 fontes.
 
-## Contrato de dados
+| Situação documentada | Pessoas |
+| --- | ---: |
+| Aposentadoria do MMA | 55 |
+| Atividade documentada | 4 |
+| Inatividade na promoção | 3 |
+| Memorial | 1 |
 
-`tools/catalogo_real/revisados.json` é a fonte revisada. Cada pessoa tem um `canonical_id` persistente, referências externas, identificadores legados explícitos, URLs primárias e data de conferência. `verified` significa que os textos, estados e vínculos adicionados neste recorte foram revisados; **não certifica todos os atributos, carteis, datas de nascimento ou dados gerados herdados do jogo**. O ano de nascimento herdado serve de barreira de segurança para não anexar a biografia a uma ficha editada.
+A saída de uma promoção, por si só, deixa a situação no MMA em aberto. Anderson Silva tem registro de inatividade na promoção e Chael Sonnen tem aposentadoria documentada. Ambos aparecem com os IDs históricos e UFCStats originais. As datas e os textos das fontes delimitam cada conclusão. Resultados de boxe, treinos isolados e anúncios de lutas futuras exigem interpretação separada.
 
-Campos desconhecidos continuam desconhecidos. Datas de observação não são datas de contratação. Os textos são pequenas paráfrases de fatos esportivos e profissionais públicos, não biografias copiadas. O módulo não inventa parentes, saúde, vida íntima, trabalho atual ou academia para preencher ausência de fonte. Traços e relações simuladas não são fatos da pessoa real.
+## Evolução dos dados
 
-Reproduzir sem rede:
+| Etapa | Fichas revisadas acumuladas | Equipes revisadas acumuladas |
+| --- | ---: | ---: |
+| Primeiro corte | 15 | 4 |
+| [Segunda coorte](CATALOGO_COORTE_NOITE_20261219.md) | 26 | 10 |
+| [Triagem de aposentadorias](CATALOGO_TRIAGEM_20261219.md) | 49 | 10 |
+| Perfis oficiais | 54 | 12 |
+| [Veteranos](CATALOGO_VETERANOS_20261219.md) | 58 | 13 |
+| [Rizin](CATALOGO_RIZIN_20261219.md) | 61 | 14 |
+| Revisão 3.49 com Silva e Sonnen | 63 | 14 |
 
-```
-python3 tools/historia_build.py --real
-python3 tools/catalogo_build.py
+A terceira coorte identificou 23 lacunas factuais. Quinze tinham ID histórico, seis apareciam no Scout ou nos perfis das ligas e duas não constavam como entidades nas entradas daquela triagem. Os relatórios históricos descrevem o elenco da época.
+
+## Identidades e pendências
+
+O auditor reúne dados de lendas, aposentadorias, elencos e perfis. Um nome igual pode apontar para entidades distintas. O relatório em `tools/catalogo_real/identidade_pendencias.json` conserva as linhas candidatas para revisão.
+
+| Medida do auditor | Base histórica | Revisão 3.49 |
+| --- | ---: | ---: |
+| Linhas de entrada | 3.007 | 3.369 |
+| Chaves de nome | 2.076 | 2.410 |
+| Grupos recorrentes | 886 | 905 |
+| Grupos com referência compartilhada | 734 | 747 |
+| Grupos ligados apenas pelo nome | 145 | 150 |
+| Divergências de ID ou ano | 7 | 8 |
+| Referências com grafias diferentes | 10 | 10 |
+
+Magomed Magomedov é o oitavo grupo com divergência de ano. As linhas de 1991 e 1995 permanecem separadas. Os outros sete grupos têm análise em `tools/catalogo_real/triagem_20261219.json`. O gerador do catálogo usa uma normalização própria e conta 2.421 chaves na versão atual, incluindo 2.358 sem revisão. Essas contagens servem para medir cobertura entre fontes. Elas não medem o número de pessoas únicas no save.
+
+## Reproduzir a auditoria offline
+
+Execute na pasta `noite-de-luta`, com Python 3 sem a opção de otimização `-O`. Os comandos de conferência leem os dados em disco e preservam o save e as fontes do jogo.
+
+```sh
 python3 tools/catalogo_build.py --check
-python3 tools/catalogo_audit.py
 python3 tools/catalogo_audit.py --check
+python3 tools/catalogo_cohort_check.py
+python3 tools/catalogo_triagem_check.py
+python3 tools/catalogo_oficial_check.py
+python3 tools/catalogo_veteranos_check.py
+python3 tools/catalogo_rizin_check.py
 ```
 
-O gerador histórico mudou semanticamente apenas Arlovski neste corte. O catálogo é separado dos dados simulados; nenhum JSON de save muda de esquema.
+A revisão histórica `8d31d2d2bb5d6468343591ddffc7fd99c039e3b9` contém os arquivos que correspondem aos hashes dos cinco manifestos originais. O verificador lê esses objetos do Git sem trocar a branch. Em uma cópia sem histórico, exporte a base a partir de um clone que contenha essa revisão. Na raiz desse clone, use os comandos abaixo e mantenha a variável de ambiente ao executar as verificações na cópia atual.
 
-## Identidade e duplicação
+```sh
+base=$(mktemp -d)
+git archive 8d31d2d2bb5d6468343591ddffc7fd99c039e3b9 noite-de-luta/data/world noite-de-luta/tools/catalogo_real noite-de-luta/tools/historia_real noite-de-luta/scripts/systems/real_catalog.gd | tar -x -C "$base"
+export CATALOGO_348="$base/noite-de-luta"
+```
 
-Nomes, acentos e apelidos são candidatos de busca, nunca autorização de merge. Runtime exige UFCStats ou um ID histórico já ligado ao mesmo `Fighter.id`, além de barreiras contra fichas renomeadas. Dois personagens com o mesmo nome, ano e país, mas sem a mesma referência, continuam distintos. O retorno de Aldo não cria outro atleta.
+Cada manifesto define quais registros existiam antes da respectiva etapa e quais ela acrescentou. O verificador exige que a saída de uma etapa corresponda exatamente à entrada da próxima. Compara as 61 fichas e 14 equipes resultantes com a base histórica, depois valida as duas fichas e seis fontes adicionais da revisão 3.49. O arquivo `tools/catalogo_real/revisao_349.json` fixa os hashes atuais e as adições permitidas. Uma mudança intencional pede uma revisão documentada dos dados e das expectativas. Preserve os manifestos dos cortes anteriores.
 
-`tools/catalogo_real/identidade_pendencias.json` enumera a base inteira: 3.007 linhas, 2.076 chaves de nome, 886 grupos recorrentes entre fontes. São 734 grupos com referência compartilhada, 145 candidatos apenas por nome e sete grupos com divergência de ano/ID. Há dez conjuntos de grafias diferentes associados à mesma referência externa. **Repetição entre fontes não equivale a duas pessoas duplicadas no save.** Os sete conflitos e os 145 grupos sem referência comum continuam pendentes; não se declara zero duplicatas no universo inteiro.
+A triagem recalcula os grupos de identidade das duas bases usando o mesmo algoritmo e confere os vínculos das 23 fichas nas duas versões. Uma base ausente, uma mudança de hash ou uma alteração no conjunto de chaves interrompe a verificação.
 
-Os IDs de `Team` nos saves não são fundidos. O arquivo factual usa aliases documentados para a entidade, sem apagar academias simuladas, camps, filiais ou histórico. A normalização da cobertura do catálogo usa outra chave legada e conta 2.078 chaves: não é um censo de pessoas e não se deve misturar esse total com as 2.076 chaves do auditor.
+## Uso na carreira
 
-## Saves e comportamento
+A fonte `tools/catalogo_real/revisados.json` guarda o identificador canônico de cada pessoa, referências externas, fontes e datas de conferência. A marca `verified` cobre os fatos revisados. Os atributos simulados, as relações pessoais geradas e as datas herdadas podem exigir verificação própria.
 
-A correção inicial roda somente em nova carreira Mundo real oficial, após construir a história e antes do matchmaking. Não roda como migração de saves. Consultar o arquivo não transfere atletas, reescreve cartel, retira decisões do jogador ou consome o RNG.
-
-Aposentados documentados não retornam por sorteio. A função existente de retorno deliberado continua possível para vivos; a ficha mantém o mesmo ID e cartel. Falecimento documentado é bloqueio separado, inclusive para um save antigo que não tenha o metadado. Registros inativos, sem confirmação de atividade no MMA, não são promovidos automaticamente ao elenco ativo. O booleano legado `retired` também funciona como indisponibilidade do arquivo; o painel factual esclarece que isso não transforma Arlovski em aposentado real.
-
-Uma carreira nova com o relógio de 2023, 2024 ou 2025 respeita as transições documentadas de Aldo. Isso é teste do módulo de abertura, não um novo seletor de temporadas nem suporte geral do jogo a eras anteriores.
-
-## Gates e limites
-
-- `tools/check_scripts.gd`: compilação integral.
-- `tools/real_catalog_test.gd`: dois modos, identidade, homônimos, equipes, datas antes/depois do retorno, falecidos em saves antigos, ausência de retorno automático, retorno deliberado, preservação de alterações do jogador e roundtrip de save.
-- `tools/real_catalog_runner.gd`: interface real renderizada, navegação História → Arquivo → Equipe → Atleta → Ficha; claro 320 px e escuro 390 px, ambos os modos.
-- `tools/release_compat_probe.gd`: saves arquivados 2.1.0 empresário e 1.55.0 presidente, quatro semanas cada.
-
-Os testes visuais usam Godot Linux/OpenGL em software. Não são teste em aparelho Android nem validação de APK. Não há push, APK ou alteração de versão neste pacote.
-
-## Próximos lotes e critério de conclusão
-
-1. Revisar as 131 linhas de aposentadorias, priorizando saída de promoção, última luta sem anúncio e retornos cancelados. Frank Mir e Ben Rothwell são exemplos de casos pendentes, não novas conclusões factuais.
-2. Resolver os sete conflitos de identidade com fontes primárias e revisar os 145 grupos apenas por nome. Não apagar IDs legados: se for necessária uma união real, preservar aliases e referências de saves em migração separada, testada e reversível.
-3. Ampliar fontes e vínculos das outras academias. Há 36 entradas canônicas no arquivo, apenas quatro revisadas; camps e filiais precisam de evidência própria.
-4. Ampliar biografias profissionais e marcos de carreira dos demais integrantes. Nenhum atleta deve receber vida privada ou história inventada para aumentar a contagem.
-5. Só declarar catálogo completo quando cada registro do escopo tiver identidade resolvida, status datado, fontes, vínculos conhecidos/desconhecidos explícitos e os mesmos gates de save e interface aprovados.
-
-Rollback: remover a rota/botão e reverter os arquivos do patch, restaurando os insumos originais fornecidos na cápsula de revisão. Os campos extras em `vida` são compatíveis com o formato extensível existente. Não excluir nem regravar os saves do jogador para fazer rollback.
-
-### Resultado do corte validado
-
-Em 19/12/2026 UTC: 665 scripts compilados sem erro; gate lógico e save nos dois modos com zero falhas, incluindo 14 identidades verificadas reabertas corretamente após serialização; compatibilidade dos dois saves antigos com zero falhas; navegação e largura nos quatro cenários de UI com zero falhas. As capturas nativas mostram as telas reais, não mockups. O encerramento do runner visual registra seis instâncias ObjectDB pendentes ao sair; é um aviso de shutdown, não um teste de ausência de vazamentos durante sessões longas. Validação Android e teste prolongado continuam pendentes.
-
-## Incremento posterior
-
-A segunda coorte de 19/12/2026 está documentada em `CATALOGO_COORTE_NOITE_20261219.md`; os números acima descrevem o primeiro corte, não a cobertura atual.
+Os vínculos de equipe, academia e camp são independentes. Fighting Nerds e Freestyle MMA aparecem em fases diferentes da carreira de Maurício Ruffy. José Aldo conserva a mesma identidade durante as aposentadorias e o retorno. A ficha memorial de Kevin Randleman impede a marcação de lutas. A consulta ao catálogo preserva os contratos, as decisões do jogador e os identificadores do save.

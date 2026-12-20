@@ -56,7 +56,7 @@ func _directory(w: GameWorld) -> void:
 	var pick: Button = Studio.button(c,directory_scope,I18n.t("Buscar organização"),_picker.bind("",{}),"secondary")
 	pick.name = "DirectoryPicker"
 	pick.custom_minimum_size.y = 84
-	var tops: Array = [Promotions.top_short(), "Contender Series"]
+	var tops: Array = [Promotions.top_short(), I18n.in_world("Contender Series")]
 	c.add_child(UIKit.menu_row("globe", "Circuito mundial", "Agenda e resultados por organização", UIManager.push.bind("circuito", {"tab": "agenda"})))
 	var rows: Array = []
 	for s: String in tops:
@@ -116,7 +116,7 @@ func _other_series(w: GameWorld) -> Array[String]:
 	if not _catalog.is_empty():
 		return _catalog
 	_catalog.append(Promotions.top_short())
-	_catalog.append("Contender Series")
+	_catalog.append(I18n.in_world("Contender Series"))
 	for kind: String in Leagues.KINDS:
 		_catalog.append(Leagues.short_of(kind))
 	var data := DataDB.mma()
@@ -153,6 +153,7 @@ func _switch_series(wanted: String) -> void:
 	params = (cache.get("params", {"series":wanted}) as Dictionary).duplicate()
 	_tab = String(cache.get("tab","home"))
 	_rtab = String(cache.get("rtab",""))
+	_roster_div = ""
 	_div = String(cache.get("div",""))
 	_stage = String(cache.get("stage",""))
 	_switch_generation += 1
@@ -434,7 +435,7 @@ func _agenda(w: GameWorld, c: VBoxContainer, next: Array, past: Array, compact :
 				faces = UIKit.hbox(4)
 				faces.add_child(FightKit.portrait(w, pair[0], 48))
 				faces.add_child(FightKit.portrait(w, pair[1], 48))
-			rows.append(UIKit.agenda_row(ev.week, ev.name, sub, func(): UIManager.push("event", {"id": eid}), faces))
+			rows.append(UIKit.agenda_row(ev.week, RealOrgs.title_of(w, ev), sub, func(): UIManager.push("event", {"id": eid}), faces))
 		c.add_child(UIKit.menu_group(rows))
 
 
@@ -459,7 +460,7 @@ func _choose_stage(key: String) -> void:
 func _league_home(w: GameWorld, c: VBoxContainer, lk: Dictionary, spec: Dictionary, org: String, mark: String, lead: FightEvent, own_tabs := true) -> void:
 	var tournament := org == "vfl"
 	var tabs := [["home", "Torneio" if tournament else "Títulos"], ["agenda", "Agenda"], ["info", "Liga"]]
-	if mark != "":
+	if mark != "" and not MirrorWorld.is_mirror(w):
 		tabs.append(["files", "Perfis reais"])
 	var divisions: Array = spec.divs
 	if _div not in divisions:
@@ -477,7 +478,6 @@ func _league_home(w: GameWorld, c: VBoxContainer, lk: Dictionary, spec: Dictiona
 	var season: Dictionary = w.leagues.get("vfl", {}).get("season", {})
 	var year := int(season.get("y", w.year()))
 	var head := LeagueBanner.new()
-	head.look = lk
 	head.playoffs = tournament
 	head.mark = OrgLook.mark(lk, 200)
 	head.clip_contents = true
@@ -513,7 +513,7 @@ func _league_home(w: GameWorld, c: VBoxContainer, lk: Dictionary, spec: Dictiona
 				UIManager.push("perfis_mma", {"league": mark.to_upper()})
 			else:
 				_choose_tab(k))
-		if mark != "":
+		if mark != "" and not MirrorWorld.is_mirror(w):
 			var files := switches.get_child(tabs.size() - 1) as Button
 			files.button_group = null
 			files.toggle_mode = false
@@ -551,11 +551,11 @@ func _next_event(w: GameWorld, c: VBoxContainer, ev: FightEvent, lk: Dictionary)
 	row.add_child(UIKit.flag(ev.nation, 44))
 	var copy := UIKit.vbox(2)
 	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	copy.add_child(_line("%s   /   %s" % [ev.name, ev.city.to_upper()], Color.WHITE, 27))
+	copy.add_child(_line("%s   /   %s" % [RealOrgs.title_of(w, ev, false), ev.city.to_upper()], Color.WHITE, 27))
 	var label := I18n.t(String(Promotions.rules_lines(Promotions.rules(w, ev))[0]))
 	copy.add_child(_line("%s   ·   %s" % [GameWorld.fight_date_text(ev.week, false), label], lk.accent, 21, 610))
 	# A luta principal de outra divisão não pertence à chave selecionada.
-	var matchup := "" if ev.kind == "vfl" else _main_line(w, ev)
+	var matchup := "" if Leagues.stage_of(ev) != "" else _main_line(w, ev)
 	if matchup != "":
 		copy.add_child(_line(matchup, Color("#E5E6EA"), 22))
 	row.add_child(copy)
@@ -614,6 +614,14 @@ func _playoffs(w: GameWorld, c: VBoxContainer, bracket: Dictionary, year: int, h
 				_stage = ""
 				refresh()))
 		return
+	var winner := w.fighter(int(bracket.get("ch", -1)))
+	if winner != null:
+		holder = winner
+	if holder != null:
+		var title := "Campeã" if holder.is_female() else "Campeão"
+		c.add_child(FightKit.fighter_row(w, holder, UIManager.push.bind("fighter", {"id":holder.id}), holder.record_text(), Color.TRANSPARENT, title))
+	elif w.leagues.has("vfl"):
+		c.add_child(UIKit.label("Cinturão vago", "H3"))
 	c.add_child(UIKit.label("Resultados simulados nesta carreira.", "Small", true))
 	var matches: Array = bracket.get("qf", [])
 	if matches.is_empty():
@@ -660,7 +668,7 @@ func _playoffs(w: GameWorld, c: VBoxContainer, bracket: Dictionary, year: int, h
 				var bout := w.bout(int(pair.get("bt",-1)))
 				var card := w.event(bout.event_id) if bout != null and bout.status != "cancelada" else null
 				if card != null:
-					tile.add_child(UIKit.menu_row("clock",card.name,GameWorld.fight_date_text(card.week),
+					tile.add_child(UIKit.menu_row("clock",RealOrgs.title_of(w, card, false),GameWorld.fight_date_text(card.week),
 						UIManager.push.bind("event", Tournament.card_route(card,bout))))
 				block.add_child(tile)
 			if block.get_child_count() == 2:
@@ -677,11 +685,6 @@ func _playoffs(w: GameWorld, c: VBoxContainer, bracket: Dictionary, year: int, h
 				c.add_child(group)
 			else:
 				c.add_child(block)
-	var winner := w.fighter(int(bracket.get("ch", -1)))
-	if winner != null:
-		holder = winner
-	if holder != null:
-		c.add_child(FightKit.fighter_row(w, holder, UIManager.push.bind("fighter", {"id":holder.id}), holder.record_text(), Color.TRANSPARENT, "Título" if winner != null else "Atual"))
 
 
 func _pair(w: GameWorld, pair: Dictionary, seeds: Array) -> HBoxContainer:
@@ -728,7 +731,6 @@ func _pair(w: GameWorld, pair: Dictionary, seeds: Array) -> HBoxContainer:
 
 class LeagueBanner:
 	extends Control
-	var look: Dictionary
 	var playoffs := false
 	var mark: Texture2D
 	var line: String
@@ -752,8 +754,6 @@ class LeagueBanner:
 			for i in 7:
 				var x := w * 0.35 + float(i) * 14
 				draw_colored_polygon(PackedVector2Array([Vector2(x,0), Vector2(x+9,0),Vector2(x-h*0.48+9,h),Vector2(x-h*0.48,h)]), Color(0.17,0.42,0.99,0.16-i*0.018))
-			draw_rect(Rect2(0, h-5,w,5), Color("#1762D9"))
-			draw_rect(Rect2(0, h-5, w * 0.28,5), look.stripe)
 			OrgMarks.draw_centered(self, mark, Vector2(w*0.19,h*0.5), minf(110, w*0.31/OrgMarks.aspect(mark)))
 			var tx := w*0.405
 			_type(line.to_upper(), Vector2(tx,48),w-tx-15,30,Color.WHITE,true)
@@ -768,7 +768,6 @@ class LeagueBanner:
 			for i in 70:
 				var ray := Vector2.from_angle(TAU*i/70.0)
 				draw_line(center+ray*135, center+ray*143, Color(1,0.75,0.34,0.31), 1.5)
-			draw_rect(Rect2(0,h-3,w,3), look.stripe)
 			OrgMarks.draw_centered(self, mark, Vector2(99,56), minf(80,154/OrgMarks.aspect(mark)))
 			var room := w-258.0
 			_type(line.to_upper(), Vector2(24,126),room,21,accent)
@@ -832,7 +831,6 @@ class OrgHero:
 		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), PackedInt32Array([0, 1, 2, 0, 2, 3]),
 			PackedVector2Array([Vector2(0, h * 0.4), Vector2(w, h * 0.4), Vector2(w, h), Vector2(0, h)]),
 			PackedColorArray([Color(c1, 0.0), Color(c1, 0.0), Color(c1.darkened(0.25), 0.5), Color(c1.darkened(0.25), 0.5)]))
-		draw_rect(Rect2(0, 0, w, 3), look.get("stripe", c1))
 		var x := 18.0
 		if _tex != null:
 			var mh := h * 0.62
@@ -865,6 +863,8 @@ class OrgHero:
 # tem de verdade: noites, campeões, atletas, regulamento e a estrutura da organização.
 
 var _rtab := ""
+var _roster_div := ""
+const RosterPage := preload("res://scripts/ui/components/progressive_roster.gd")
 var _site_bg: ColorRect = null
 
 
@@ -917,6 +917,10 @@ func _site_tabs(real: Dictionary) -> Array:
 			seen[kind] = true
 	if not seen.has("eventos"):
 		out.push_front(["eventos", "Eventos"])
+	if not seen.has("campeoes") and not real.get("historica", false) and real.get("id") not in ["ufc", "one", "pfl"]:
+		out.insert(1, ["campeoes", "Campeões"])
+	if not seen.has("atletas") and not real.get("historica", false):
+		out.insert(1, ["atletas", "Atletas"])
 	if not seen.has("regras") and not (real.get("regras", {}) as Dictionary).is_empty():
 		out.append(["regras", "Regras"])
 	if not seen.has("sobre"):
@@ -977,21 +981,14 @@ func _real_page(w: GameWorld, series: String, ident: Dictionary, real: Dictionar
 	c.add_child(UIKit.margin(body, UITokens.GUTTER, UITokens.S4, UITokens.GUTTER, UITokens.S4))
 
 
-## Título de seção do site: a letra da casa em caixa alta, com o filete do destaque embaixo.
+## A família tipográfica da casa identifica as seções do site.
 func _site_head(real: Dictionary, text: String, ink: Color) -> Control:
-	var box := UIKit.vbox(6)
 	var l := UIKit.colored(I18n.t(text).to_upper(), ink)
 	var f := RealOrgs.font(real)
 	if f != null:
 		l.add_theme_font_override(&"font", f)
 	l.add_theme_font_size_override(&"font_size", 31)
-	box.add_child(UIKit.fit_font(l, 20))
-	var rule := ColorRect.new()
-	rule.color = RealOrgs.color(real, "destaque", Color.RED)
-	rule.custom_minimum_size = Vector2(52, 4)
-	rule.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	box.add_child(rule)
-	return box
+	return UIKit.fit_font(l, 20)
 
 
 func _site_text(text: String, color: Color, px: int, weight := 560.0) -> Label:
@@ -1092,7 +1089,7 @@ func _site_events(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Colo
 		var copy := UIKit.vbox(2)
 		copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		copy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var tl := UIKit.colored(RealOrgs.event_title(real, ev.name, ev.city).to_upper(), ink)
+		var tl := UIKit.colored(RealOrgs.title_of(w, ev, false).to_upper(), ink)
 		tl.add_theme_font_override(&"font", font if font != null else BrandLogo.font(820, 90))
 		tl.add_theme_font_size_override(&"font_size", 26)
 		copy.add_child(UIKit.fit_font(tl, 17))
@@ -1121,6 +1118,12 @@ func _site_champions(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: C
 			var f := Promotions.cont_champ(w, key, String(d["id"]))
 			if f != null:
 				champs.append([String(d["id"]), f])
+	if key == "reg" or key == "real":
+		var code := String(real.get("elenco", real.get("id", "")))
+		for d: Dictionary in DataDB.divisions():
+			var owner := RealOrgs.champion(w, code, String(d.id))
+			if owner != null:
+				champs.append([String(d.id), owner])
 	body.add_child(_site_head(real, "Cinturão" if not champs.is_empty() else "Ranking da casa", ink))
 	if not champs.is_empty():
 		var belt := BeltArt.make(lk, 300.0)
@@ -1182,26 +1185,81 @@ func _site_winners(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Col
 	return grads
 
 
-## O elenco de verdade da casa (RealWorld._regional): os campeões e os melhores dela.
+## Contratos e aposentadorias são lidos da carreira, sem recolocar um
+## contratado pelo UFC na antiga casa. Cada filtro abre o elenco inteiro.
 func _site_roster(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Color, n: int) -> bool:
 	var code := String(real.get("elenco", real.get("id", "")))
-	if code == "":
+	if code.is_empty():
 		return false
-	var list: Array = w.fighters.values().filter(func(f: Fighter) -> bool:
-		return not f.retired and String(f.vida.get("liga_real", "")) == code)
-	if list.is_empty():
+	var roster: Array = []
+	var divisions := {}
+	var scores := {}
+	var owners := {}
+	for f: Fighter in w.fighters.values():
+		if RealOrgs.roster_code(w, f) != code:
+			continue
+		roster.append(f)
+		divisions[f.division] = int(divisions.get(f.division, 0)) + 1
+		scores[f.id] = Rankings.score(w, f)
+		if code == "ufc":
+			var rank := w.rank_of(f)
+			if rank >= 0 and rank <= 15:
+				scores[f.id] = 10000.0 - rank * 100.0
+				if rank == 0:
+					owners[f.division] = f.id
+		elif code in ["pfl", "one"]:
+			var league := "vfl" if code == "pfl" else "zen"
+			if int(w.leagues.get(league, {}).get("champ", {}).get(f.division, -1)) == f.id:
+				scores[f.id] += 10000.0
+				owners[f.division] = f.id
+			elif code == "pfl" and w.week <= Leagues.VFL_QF[0] and f.league.has("seed"):
+				scores[f.id] = 8000.0 - int(f.league.seed) * 100.0
+		elif RealOrgs.champion(w, code, f.division) == f:
+			scores[f.id] += 5000.0
+			owners[f.division] = f.id
+		elif f.vida.has("liga_real_c") and not w.event_counters.has("_circuitos_reais"):
+			scores[f.id] += maxf(0.0, 100.0 - w.week * 2.0)
+	if roster.is_empty():
 		return false
-	# Os campeões de verdade na frente, depois o nível (o rating mistura categorias).
-	list.sort_custom(func(a: Fighter, b: Fighter) -> bool:
-		var ca := a.vida.has("liga_real_c")
-		var cb := b.vida.has("liga_real_c")
-		return ca and not cb if ca != cb else a.level() > b.level())
-	body.add_child(_site_head(real, "Elenco", ink))
-	var cc := UIKit.card("Card", UITokens.S1)
-	for f: Fighter in list.slice(0, n):
-		var fid := f.id
-		cc.add_child(FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": fid}), "%s · %s" % [f.record_text(), Matchmaker.division_name(f.division)]))
-	body.add_child(UIKit.card_panel(cc))
+	body.add_child(_site_head(real, I18n.t("Elenco · %d") % roster.size(), ink))
+	var full := _rtab == "atletas"
+	if full:
+		var choices := [["", I18n.t("Todos")]]
+		for d: Dictionary in DataDB.divisions():
+			var div := String(d.id)
+			if divisions.has(div):
+				choices.append([div, "%s · %d" % [Matchmaker.division_short(div), divisions[div]]])
+		if not divisions.has(_roster_div):
+			_roster_div = ""
+		body.add_child(UIKit.scroll_tabs(choices, _roster_div, func(div: String):
+			_roster_div = div
+			_choose_rtab("atletas")))
+		if _roster_div != "":
+			roster = roster.filter(func(f: Fighter) -> bool: return f.division == _roster_div)
+	roster.sort_custom(func(a: Fighter, b: Fighter) -> bool:
+		return scores[a.id] > scores[b.id] if scores[a.id] != scores[b.id] else a.id < b.id)
+	var page := RosterPage.new()
+	body.add_child(page)
+	var fill := func(rows: Container, i: int):
+		var f: Fighter = roster[i]
+		var line := "%s · %s" % [f.record_text(), Matchmaker.division_name(f.division)]
+		var b := w.bout(f.bout_id)
+		if b != null and b.status == "marcada":
+			line += " · " + GameWorld.fight_date_text(b.week, false)
+		var crowned := int(owners.get(f.division, -1)) == f.id
+		var place := ""
+		if crowned:
+			place = "C"
+			line = ("Campeã · " if f.is_female() else "Campeão · ") + line
+		elif full and _roster_div != "":
+			place = str(i if owners.has(f.division) else i + 1)
+		if code == "pfl" and f.league.has("circuito"):
+			line = Leagues.short_of("vfl") + " " + String(f.league.circuito) + " · " + line
+		# Não duplicar a classificação com o selo do UFC em páginas de outras casas.
+		var badge := UIKit.label(place, "H3") if place != "" else Control.new()
+		rows.add_child(FightKit.fighter_row(w, f, UIManager.push.bind("fighter", {"id": f.id}), line,
+			Color.TRANSPARENT, "", badge, "", Color.TRANSPARENT, null, AthleteKit.form(w, f)))
+	page.start(scroll(), UIKit.vbox(UITokens.S1), roster.size() if full else mini(n, roster.size()), fill)
 	return true
 
 
@@ -1307,7 +1365,7 @@ func _site_about(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Color
 		facts.append(["Patrocínio", String(real["patrocinio"])])
 	var lead: FightEvent = evs.lead
 	if lead != null:
-		facts.append(["Próxima noite", RealOrgs.event_title(real, lead.name, lead.city)])
+		facts.append(["Próxima noite", RealOrgs.title_of(w, lead)])
 	facts.append(["Noites marcadas", str((evs.next as Array).size())])
 	var grid := GridContainer.new()
 	grid.columns = 2
@@ -1383,8 +1441,6 @@ class SiteBar:
 			while fs > 20 and f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w * 0.8:
 				fs -= 1
 			draw_string(f, Vector2(22, h * 0.5 + fs * 0.36), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, OrgLook.ink_on(bar))
-			var accent := RealOrgs.color(real, "destaque", Color.RED)
-			draw_rect(Rect2(22, h * 0.5 + fs * 0.36 + 8, 40, 4), accent)
 
 
 ## A capa do site: cartaz da encarada (KSW, PFL, Jungle), cartão do próximo evento (ONE, Oktagon)
@@ -1416,7 +1472,7 @@ class SiteHero:
 		var fb: Fighter = null
 		if shown != null:
 			h.tag = I18n.t("Próximo evento" if ev != null else "Último evento")
-			h.title = RealOrgs.event_title(r, shown.name, shown.city)
+			h.title = RealOrgs.title_of(w, shown, false)
 			h.hashtag = RealOrgs.hashtag(r, shown.name)
 			h.when = "%s  ·  %s" % [GameWorld.fight_date_text(shown.week, false), shown.city]
 			for b: Bout in Card.bouts(w, shown):

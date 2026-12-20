@@ -6,24 +6,30 @@ static var _db := {}
 static var _rows: Array = []
 static var _doc := {}
 static var _linked := {}
+static var _mirror := false
 
 
 static func _key(s: String) -> String:
 	return RealPhotos.slug(s, "").replace("-", "")
 
 
-static func load_index() -> void:
-	var roster := RealWorld.doc()
+static func library_data() -> Dictionary:
 	if _db.is_empty():
-		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(DataDB.WorldMod.path_for(FILE)))
 		if data is Dictionary and data.get("athletes") is Dictionary:
 			_db = data
-	if not _rows.is_empty() and is_same(_doc, roster):
+	return _db.get("athletes", {})
+
+
+static func load_index() -> void:
+	var roster := RealWorld.doc()
+	var library := library_data()
+	if not _rows.is_empty() and is_same(_doc, roster) and _mirror == MirrorWorld.ready():
 		return
 	_rows.clear()
 	_linked.clear()
 	_doc = roster
-	var library: Dictionary = _db.get("athletes", {})
+	_mirror = MirrorWorld.ready()
 	for div: String in roster.get("categorias", {}):
 		for entry: Dictionary in roster.categorias[div]:
 			var key := String(entry.get("ufcstats", ""))
@@ -35,15 +41,17 @@ static func load_index() -> void:
 			row.merge({"name":name, "id":key, "entry":entry, "div":div, "_index":_key(tags)}, true)
 			if entry.get("apelido", "") != "":
 				row.nickname = entry.apelido
+			if _mirror:
+				row._index = _key(MirrorWorld.athlete(name))
 			_rows.append(row)
 			if not key.is_empty():
 				_linked[key] = row
 	for key: String in library:
 		if _linked.has(key):
 			continue
-		var row: Dictionary = library[key]
+		var row: Dictionary = library[key].duplicate()
 		row.id = key
-		row._index = _key(row.name + " " + String(row.get("nickname", "")))
+		row._index = _key(MirrorWorld.athlete(row.name)) if _mirror else _key(row.name + " " + String(row.get("nickname", "")))
 		_rows.append(row)
 
 
@@ -59,7 +67,7 @@ static func find(text: String, limit: int = 24) -> Array:
 		return []
 	var keys := text.strip_edges().to_lower().trim_suffix("/").get_file()
 	var found := []
-	if keys.length() == 16:
+	if keys.length() == 16 and not _mirror:
 		for candidate: Dictionary in _rows:
 			if candidate.id == keys:
 				return [candidate]
@@ -71,7 +79,7 @@ static func find(text: String, limit: int = 24) -> Array:
 				break
 		if not match_name:
 			continue
-		found.append(r)
+		found.append(_view(r))
 		if found.size() >= limit:
 			break
 	return found
@@ -85,7 +93,7 @@ static func for_fighter(f: Fighter) -> Dictionary:
 	if uid.is_empty() and not entry.is_empty():
 		for r: Dictionary in _rows:
 			if is_same(r.get("entry"), entry):
-				return r.duplicate()
+				return _view(r.duplicate(), f)
 	var r: Dictionary = _linked.get(uid, pinned).duplicate()
 	if r.is_empty():
 		r = UfcSample.of(f).duplicate()
@@ -95,7 +103,32 @@ static func for_fighter(f: Fighter) -> Dictionary:
 	if r.get("ambiguous", false):
 		# Apenas o recorte conferido por categoria do elenco original.
 		r.merge(UfcSample.of(f))
-	return r
+	return _view(r, f)
+
+
+## Converte só as linhas devolvidas à tela. O arquivo de estatísticas
+## compartilhado com o histórico continua intacto entre as duas carreiras.
+static func _view(row: Dictionary, f: Fighter = null) -> Dictionary:
+	if not _mirror:
+		return row
+	var copy := row.duplicate(true)
+	copy.name = f.display_name() if f != null else MirrorWorld.athlete(String(row.get("name", "")))
+	copy.nickname = f.nickname if f != null else MirrorWorld.nickname_of(copy.name)
+	if copy.has("entry"):
+		var e: Dictionary = copy.entry
+		e.nome = copy.name.get_slice(" ", 0)
+		e.sobrenome = copy.name.substr(e.nome.length() + 1)
+		e.apelido = copy.nickname
+		if e.has("academia"):
+			e.academia = MirrorWorld.gym(e.academia)
+		for field: String in ["bio", "ufc", "rosto", "visual"]:
+			e.erase(field)
+	for fight: Array in copy.get("recent", []):
+		if fight.size() > 2:
+			fight[2] = MirrorWorld.athlete(String(fight[2]))
+		if fight.size() > 6:
+			fight[6] = RealBouts.shown_event(String(fight[6]))
+	return copy
 
 
 static func combine(local: Dictionary, web: Dictionary) -> Dictionary:
@@ -179,6 +212,7 @@ static func prepare(w: GameWorld, div: String, level: int, age: int, beginner: b
 	box.set_meta(&"used_names", used)
 	box.set_meta(&"div_last", {div: surnames})
 	box.set_meta(&"nick_used", nicknames)
+	preload("res://scripts/generation/portrait_cast.gd").preview(w,box)
 	var f := FighterGenerator.make(box, div, level, age, beginner, country, base)
 	f.team_id = -1
 	f.contract.clear()
@@ -200,7 +234,7 @@ static func insert(w: GameWorld, box: GameWorld, id: int) -> String:
 			return "Já há um atleta com esse nome. Ajuste a ficha."
 	w.new_id()
 	w.fighters[f.id] = f
-	for k: String in ["used_names", "div_last", "nick_used", "visual_index"]:
+	for k: String in ["used_names", "div_last", "nick_used", "visual_index", "portrait_cast"]:
 		if w.has_meta(k):
 			w.remove_meta(k)
 	box.remove_meta(&"origin")

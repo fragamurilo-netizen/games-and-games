@@ -116,6 +116,12 @@ func _plan(row: Array) -> Dictionary:
 	elif RealPhotos.from_other_league(key):
 		# 3.27: KSW, Oktagon, ACA, RIZIN e afins: a ficha da ESPN tem o retrato de estúdio.
 		sources = ["espn", "sherdog", "one", "wiki", "banco", "web"]
+	# As ligas com ficha própria têm prioridade sobre busca por texto.
+	var home := RealPhotos.sports_league(key)
+	if home == "ksw" or RealPhotos.aca_page(key) != "":
+		sources.push_front("ksw" if home == "ksw" else "aca")
+	if not RealPhotos.HOMONYMS.has(key):
+		sources.insert(sources.find("wiki"), "glory")
 	var direct := []
 	if not slugs.is_empty():
 		for source: String in sources:
@@ -213,7 +219,7 @@ func _try(client: Job, plan: Dictionary, item: Dictionary, gallery: Array, seen:
 	var img: Image = await client.photo(item.url)
 	if _stop or _changed(plan):
 		return 1 if FileAccess.file_exists(RealPhotos.path_for(plan.first, plan.last)) else -1
-	if img == null:
+	if img == null or not useful(img):
 		return 0
 	# Busca da web: só vale com um rosto de frente achado na foto.
 	if source == "web" and PortraitStandard.measure(img).get("how", "") != "rosto":
@@ -244,3 +250,27 @@ func _end() -> void:
 		current = null
 	finished.emit(ok, total, missing)
 	queue_free()
+
+
+## Baixa resolução, faixas estreitas e telas vazias não substituem
+## uma foto já guardada. O recorte manual continua livre na galeria.
+static func useful(img: Image) -> bool:
+	if img == null or img.is_empty():
+		return false
+	var short_side := mini(img.get_width(),img.get_height())
+	var long_side := maxi(img.get_width(),img.get_height())
+	if short_side < 128 or long_side > short_side * 4:
+		return false
+	var count := 0
+	var low := 1.0
+	var high := 0.0
+	for y in 12:
+		for x in 12:
+			var color := img.get_pixel((2*x+1)*img.get_width()/24,(2*y+1)*img.get_height()/24)
+			if color.a < 0.16:
+				continue
+			count += 1
+			var luma := color.get_luminance()
+			low = minf(low,luma)
+			high = maxf(high,luma)
+	return count >= 14 and high-low > 0.08

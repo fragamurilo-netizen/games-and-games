@@ -57,12 +57,19 @@ static func dates(w: GameWorld, f: Fighter) -> Array:
 		if not reserved.has(o.id) and _in_pool(w, f, o, tier):
 			pool.append(o)
 	var slots := []
-	for ev: FightEvent in Calendar.open_events(w, tier, w.week + 3, w.week + Matchmaker.BOOK_AHEAD):
+	var nights := Calendar.open_events(w, tier, w.week + 3, w.week + Matchmaker.BOOK_AHEAD)
+	var home := RealOrgs.roster_code(w, f) if tier < 2 and RealWorld.is_real(w) else ""
+	if home != "":
+		for guest: FightEvent in Calendar.open_events(w, 1 - tier, w.week + 3, w.week + Matchmaker.BOOK_AHEAD):
+			if RealOrgs.host_code(guest) == home:
+				nights.append(guest)
+	for ev: FightEvent in nights:
 		if ev.kind != "" or ev.closed or not Matchmaker.can_fight_on(w, f, ev.week):
 			continue
 		if held.has(ev.id) and ev.slots - ev.bouts.size() <= 1:
 			continue
 		var local := Matchmaker.locality(w, ev, f)
+		var host := RealOrgs.host_code(ev) if tier < 2 else ""
 		var picks := []
 		for o: Fighter in pool:
 			if not Matchmaker.can_fight_on(w, o, ev.week):
@@ -72,6 +79,9 @@ static func dates(w: GameWorld, f: Fighter) -> Array:
 			# Casas menores procuram uma torcida local. O equilíbrio, a audiência
 			# e a rivalidade pesam mais que a posição absoluta no ranking.
 			var fit := draw * 12.0 + local * 18.0 - absf(0.5 - odds) * 46.0 + Rivalry.pull(w, f, o)
+			if host != "":
+				fit += 12.0 if home == host else 0.0
+				fit += 6.0 if RealOrgs.roster_code(w, o) == host else 0.0
 			if tier < 2 and maxf(draw, local) < 0.45:
 				fit -= 14.0
 			picks.append({"event": ev.id, "week": ev.week, "fighter": f.id, "opp": o.id, "fit": fit})
@@ -139,7 +149,7 @@ static func send(w: GameWorld, bid: Dictionary) -> Dictionary:
 		offer["expires"] = w.week
 		w.offers.append(offer)
 		var err := Matchmaker.accept_offer(w, offer)
-		return {"ok": err == "", "text": err if err != "" else "Luta confirmada · " + w.event(offer.event).name}
+		return {"ok": err == "", "text": err if err != "" else "Luta confirmada · " + RealOrgs.title_of(w, w.event(offer.event))}
 	return stale
 
 

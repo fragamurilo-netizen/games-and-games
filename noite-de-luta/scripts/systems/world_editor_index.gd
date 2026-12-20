@@ -3,6 +3,8 @@ extends RefCounted
 const Archive := preload("res://scripts/systems/real_catalog.gd")
 const Directory := preload("res://scripts/systems/ufc_directory.gd")
 const NHL := "res://data/world/"
+const MIRROR_FILE := "user://editor_ficticio_v1.json"
+const MIRROR_ID := "espelho/"
 const OVERLAY := "user://editor_mundo_real_v1.json"
 const STATES := {
 	"ativo": "Ativo no recorte", "desligado": "Desligado", "inativo": "Inativo na organização",
@@ -129,6 +131,7 @@ static func all() -> Dictionary:
 					id += ":s"
 			var row := _row(id, name)
 			row.division = div
+			row["league_key"] = String(p.get("chave_ligas",""))
 			row.team = p.get("academia", "")
 			if p.get("apelido", "") != "":
 				row.aliases.append(p.apelido)
@@ -168,6 +171,149 @@ static func matches(row: Dictionary, query: String, org: String, state: String, 
 	return true
 
 
+## O vínculo se resolve uma vez, antes de trocar os nomes. O mapa fica na
+## instância do mundo e não entra no arquivo da carreira nem consome sorteios.
+static func bind_world(w: GameWorld) -> void:
+	if w.has_meta(&"editor_by_id"):
+		return
+	var by_id := {}
+	var by_fighter := {}
+	var rows := all()
+	for row: Dictionary in rows.values():
+		var f := _lookup(w,row)
+		if f == null:
+			continue
+		var code := String(row.id)
+		by_id[code] = f.id
+		if by_fighter.has(f.id):
+			var previous: Dictionary = rows[by_fighter[f.id]]
+			if not previous.orgs.is_empty() or row.orgs.is_empty():
+				continue
+		by_fighter[f.id] = code
+	var legends := {}
+	for key: String in w.lore.get("ids",{}):
+		legends[int(w.lore.ids[key])] = key
+	for f: Fighter in w.fighters.values():
+		if by_fighter.has(f.id):
+			continue
+		var stable := ""
+		for key: String in ["ufcstats","chave_ligas","ligas"]:
+			if not String(f.vida.get(key,"")).is_empty():
+				stable = key + ":" + String(f.vida[key])
+				break
+		if stable.is_empty() and legends.has(f.id):
+			stable = "lore:" + String(legends[f.id])
+		if stable.is_empty():
+			# Um prospecto gerado não é o atleta de mesmo número de outra semente.
+			stable = "slot:%d:%d" % [w.seed,f.id]
+		var code := "athlete:" + stable
+		if by_id.has(code):
+			code += ":%s:%d" % [f.division,f.birth_year]
+		if by_id.has(code):
+			continue
+		by_fighter[f.id] = code
+		by_id[code] = f.id
+	w.set_meta(&"editor_by_id",by_id)
+	w.set_meta(&"editor_by_fighter",by_fighter)
+
+
+static func overlay_for(id: String) -> String:
+	return MIRROR_FILE if id.begins_with(MIRROR_ID) else OVERLAY
+
+
+static func code_for(id: String) -> String:
+	return id.trim_prefix(MIRROR_ID)
+
+
+static func title_for(org: String, mirror: bool) -> String:
+	if org == "free":
+		return "Sem contrato"
+	if org == "archive":
+		return "Aposentados"
+	if not mirror:
+		return title(org)
+	if MirrorBrands.BRANDS.has(org):
+		return String(MirrorBrands.BRANDS[org][1])
+	return "Circuito independente"
+
+
+## O menu abre antes da simulação. Somente nomes com vínculo de elenco
+## entram nesta lista rápida. As equipes e o histórico usam o mundo completo.
+static func opening(mirror: bool, personal: Dictionary) -> Dictionary:
+	var entries := {}
+	var roster := {}
+	for row: Dictionary in all().values():
+		for org: String in row.orgs:
+			if row.id.begins_with("jogo:"):
+				roster[org + "/" + Directory.fold(row.name)] = true
+	for row: Dictionary in all().values():
+		if row.orgs.is_empty():
+			continue
+		var orgs := {}
+		for org: String in row.orgs:
+			if mirror and not MirrorBrands.BRANDS.has(org):
+				continue
+			if String(row.id).contains(":fonte:") and roster.has(org + "/" + Directory.fold(row.name)):
+				continue
+			orgs[org] = {"state":"elenco"}
+		if orgs.is_empty():
+			continue
+		var id := MIRROR_ID + String(row.id) if mirror else String(row.id)
+		var display := MirrorWorld.athlete(row.name) if mirror else String(row.name)
+		if mirror and row.get("league_key","") != "":
+			display = String(MirrorWorld._book.homonimos.get(row.league_key,display))
+		if mirror and display == String(row.name):
+			continue
+		var changed: Dictionary = personal.get(id,{}).get("edit",{})
+		if changed.has("first") or changed.has("last"):
+			var first := display.get_slice(" ",0)
+			display = String(changed.get("first",first)) + " " + String(changed.get("last",display.substr(first.length()+1)))
+		var team := MirrorWorld.gym(row.team) if mirror else String(row.team)
+		var aliases: Array = [] if mirror else row.aliases
+		entries[id] = {"id":id,"name":display,"orgs":orgs,"aliases":aliases,"team":"" if mirror and team == row.team else team,
+			"division":row.division,"state":"elenco"}
+	return entries
+
+
+## Os dados visíveis vêm só do atleta pronto. No espelho não entram apelidos,
+## links, fotos, observações nem o histórico de nomes do outro universo.
+static func catalog(w: GameWorld) -> Dictionary:
+	if w == null:
+		return all() if AppSettings.world_real else {}
+	if int(w.get_meta(&"editor_revision",-1)) == user_revision:
+		return w.get_meta(&"editor_catalog")
+	var mirror := MirrorWorld.is_mirror(w)
+	var rows := all()
+	var out := {}
+	var bindings: Dictionary = w.get_meta(&"editor_by_fighter",{})
+	for fid: int in bindings:
+		var f := w.fighter(fid)
+		if f == null:
+			continue
+		var code := String(bindings[fid])
+		var id := MIRROR_ID + code if mirror else code
+		var source: Dictionary = rows.get(code,{})
+		var club := w.team(f.team_id)
+		var orgs := {}
+		for org: String in source.get("orgs",{}):
+			if not mirror or MirrorBrands.BRANDS.has(org):
+				orgs[org] = {"state":"elenco"}
+		if orgs.is_empty():
+			var org := RealOrgs.roster_code(w,f)
+			if org.is_empty() or (mirror and not MirrorBrands.BRANDS.has(org)):
+				org = "archive" if f.retired else "free"
+			orgs[org] = {"state":"elenco"}
+		var aliases: Array = [] if mirror else (source.get("aliases",[]) as Array).duplicate()
+		if not f.nickname.is_empty():
+			aliases.append(f.nickname)
+		out[id] = {"id":id,"name":f.display_name(),"orgs":orgs,"aliases":aliases,
+			"team":club.name if club != null else "", "division":f.division,"birth":f.birth_year,
+			"archive":"" if mirror else source.get("archive",""),"stats":"","state":"elenco","sources":[]}
+	w.set_meta(&"editor_revision",user_revision)
+	w.set_meta(&"editor_catalog",out)
+	return out
+
+
 static var _world_key := ""
 static var _world_names: Dictionary = {}
 
@@ -176,6 +322,17 @@ static var _world_names: Dictionary = {}
 ## lenda do arquivo e, para PFL, ONE e regionais, pelo nome com a organização e a categoria (3.48:
 ## antes só UFC e arquivo eram achados e o editor dizia que o resto não estava no jogo).
 static func career_fighter(w: GameWorld, row: Dictionary) -> Fighter:
+	if w == null or row.is_empty():
+		return null
+	var id := String(row.id)
+	if id.begins_with(MIRROR_ID) != MirrorWorld.is_mirror(w):
+		return null
+	if w.has_meta(&"editor_by_id"):
+		return w.fighter(int(w.get_meta(&"editor_by_id").get(code_for(id),-1)))
+	return null if MirrorWorld.is_mirror(w) else _lookup(w,row)
+
+
+static func _lookup(w: GameWorld, row: Dictionary) -> Fighter:
 	if w == null or not RealWorld.is_real(w):
 		return null
 	if row.archive != "":
@@ -205,14 +362,14 @@ static func career_fighter(w: GameWorld, row: Dictionary) -> Fighter:
 		if f == null:
 			continue
 		var score := 0
+		if row.get("league_key","") != "" and f.vida.get("chave_ligas","") == row.league_key:
+			score += 16
 		if row.stats != "":
 			if f.vida.get("ufcstats", "") != row.stats:
 				continue
 			score += 8
 		for org: String in row.orgs:
-			if String(f.vida.get("liga_real", "")) == org or f.league.get("id", "") == org:
-				score += 4
-			if org == "pfl" and f.vida.has("ligas") and String(f.league.get("id", "")) == "vfl":
+			if String(f.vida.get("liga_real", "")) == org or RealOrgs.roster_code(w, f) == org:
 				score += 4
 		if row.division != "" and f.division == String(row.division):
 			score += 2
@@ -239,6 +396,11 @@ static func _scalar(v: Variant) -> bool:
 ## A ficha do índice de um atleta do mundo ("" se não há). Pelo nome e conferindo com
 ## `career_fighter`, para não trocar homônimos.
 static func row_for(w: GameWorld, f: Fighter) -> String:
+	if w == null or f == null:
+		return ""
+	if w.has_meta(&"editor_by_fighter"):
+		var code := String(w.get_meta(&"editor_by_fighter").get(f.id,""))
+		return MIRROR_ID + code if not code.is_empty() and MirrorWorld.is_mirror(w) else code
 	var n := Directory.fold(f.first + " " + f.last)
 	for row: Dictionary in all().values():
 		if Directory.fold(String(row.name)) != n:
@@ -277,6 +439,8 @@ static func read_personal(path: String = OVERLAY) -> Dictionary:
 static func write_personal(id: String, alias: String, note: String, path: String = OVERLAY) -> Error:
 	if alias.length() > 60 or note.length() > 280:
 		return ERR_INVALID_PARAMETER
+	if path == OVERLAY:
+		path = overlay_for(id)
 	var doc := read_personal(path)
 	if not doc.ok:
 		return ERR_FILE_CORRUPT
@@ -290,6 +454,8 @@ static func write_personal(id: String, alias: String, note: String, path: String
 ## o visual (`look` e `look0`) quando vier. `reset` apaga as edições (o apelido de busca e a nota
 ## ficam).
 static func write_edits(id: String, changes: Dictionary, look: Dictionary = {}, reset: bool = false, path: String = OVERLAY) -> Error:
+	if path == OVERLAY:
+		path = overlay_for(id)
 	var doc := read_personal(path)
 	if not doc.ok:
 		return ERR_FILE_CORRUPT
@@ -310,12 +476,12 @@ static func write_edits(id: String, changes: Dictionary, look: Dictionary = {}, 
 
 
 static func edits_of(id: String) -> Dictionary:
-	var doc := read_personal()
+	var doc := read_personal(overlay_for(id))
 	return ((doc.rows as Dictionary).get(id, {}) as Dictionary).get("edit", {}) if doc.ok else {}
 
 
-static func edited_count() -> int:
-	var doc := read_personal()
+static func edited_count(path: String = OVERLAY) -> int:
+	var doc := read_personal(path)
 	var n := 0
 	if doc.ok:
 		for e: Dictionary in (doc.rows as Dictionary).values():
@@ -325,7 +491,9 @@ static func edited_count() -> int:
 
 
 static func write_entry(id: String, entry: Dictionary, path: String = OVERLAY) -> Error:
-	if not all().has(id):
+	if path in [OVERLAY,MIRROR_FILE] and path != overlay_for(id):
+		return ERR_INVALID_PARAMETER
+	if not all().has(code_for(id)) and not code_for(id).begins_with("athlete:"):
 		return ERR_INVALID_PARAMETER
 	var doc := read_personal(path)
 	if not doc.ok:
@@ -353,7 +521,7 @@ static func write_entry(id: String, entry: Dictionary, path: String = OVERLAY) -
 		return ERR_FILE_CANT_WRITE
 	# Só substitui o documento anterior depois de gravar o temporário por inteiro.
 	err = DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(path))
-	if err == OK and path == OVERLAY:
+	if err == OK and path in [OVERLAY,MIRROR_FILE]:
 		user_revision += 1
 	return err
 
@@ -361,19 +529,24 @@ static func write_entry(id: String, entry: Dictionary, path: String = OVERLAY) -
 ## Carreira nova do Mundo real (e o mundo do editor): as edições salvas no editor entram em cada
 ## atleta achado. Chamado por `WorldGenerator.generate` depois da história. Devolve quantos.
 static func apply_edits(w: GameWorld, path: String = OVERLAY) -> int:
+	var mirror := MirrorWorld.is_mirror(w)
+	if mirror and path == OVERLAY:
+		path = MIRROR_FILE
 	var doc := read_personal(path)
-	if not doc.ok:
+	if not doc.ok or doc.rows.is_empty():
 		return 0
+	if not w.has_meta(&"editor_by_id"):
+		if mirror:
+			return 0
+		bind_world(w)
 	var n := 0
-	var rows := all()
 	for id: String in doc.rows:
+		if id.begins_with(MIRROR_ID) != mirror:
+			continue
 		var e: Dictionary = doc.rows[id]
 		if not e.has("edit") and not e.has("look"):
 			continue
-		var row: Dictionary = rows.get(id, {})
-		if row.is_empty():
-			continue
-		var f := career_fighter(w, row)
+		var f := career_fighter(w, {"id":id})
 		if f == null:
 			continue
 		apply_to(w, f, e)

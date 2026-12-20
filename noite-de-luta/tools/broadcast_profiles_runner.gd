@@ -18,20 +18,6 @@ func _shot_live(fight: FightScreen, phase: String) -> void:
 	var result := get_viewport().get_texture().get_image().save_png(out_dir.path_join(key+".png"))
 	_check(result==OK,"native capture "+key)
 
-func _fixture(role: String) -> GameWorld:
-	var filename := "1.55.0-presidente-26sem.json.gz" if role=="presidente" else "2.1.0-empresario-26sem.json.gz"
-	var bytes := FileAccess.get_file_as_bytes("res://tests/saves/"+filename)
-	var decoded: Dictionary = load("res://scripts/autoload/game_manager.gd").decode(bytes.decompress_dynamic(-1,FileAccess.COMPRESSION_GZIP))
-	var parsed = decoded.get("data")
-	if not _check(parsed is Dictionary,"Legacy fixture decode "+filename):
-		return null
-	var w := GameWorld.from_dict(parsed)
-	w.event_counters["_real"]=1
-	w.rng.seed=234
-	w.role=role
-	w.user_team().is_ufc=role=="presidente"
-	return w
-
 func _run_fight(org: String, role: String, width: int, theme_name: String, slot: int) -> void:
 	_run_key="%s_%s_%d_%s" % [org,role,width,theme_name]
 	get_tree().root.size=Vector2i(width,844)

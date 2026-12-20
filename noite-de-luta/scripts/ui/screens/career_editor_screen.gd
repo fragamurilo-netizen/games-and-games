@@ -6,8 +6,9 @@ const Catalog := preload("res://scripts/generation/scout_catalog.gd")
 const Edit := preload("res://scripts/systems/career_edit.gd")
 const Sections := preload("res://scripts/ui/screens/sections_screen.gd")
 const Studio := preload("res://scripts/ui/components/logo_studio.gd")
-const PAGE := 12
-const Preview := preload("res://scripts/ui/components/athlete_preview.gd")
+const PAGE := 16
+const Desk := preload("res://scripts/ui/components/editor_ui.gd")
+const Preview := preload("res://scripts/ui/components/editor_preview.gd")
 const Look := preload("res://scripts/ui/screens/look_screen.gd")
 const WorldIndex := preload("res://scripts/systems/world_editor_index.gd")
 ## "hub" é o menu (3.26): o lutador grande e a lista de seções, como a tela de criar lutador dos
@@ -34,15 +35,22 @@ var _query := ""
 var _limit := PAGE
 var _index: Array = []
 var _list: VBoxContainer
+var _search: LineEdit
+var _division := ""
+var _first_result := -1
+var _team_preview: Team
+var _preview_badge: TeamBadge
+var _preview_title: Label
+var _preview_location: Label
+var _preview_funds: Label
+var _visual_previous := {}
+var _draft_previous := {}
 var _review_button: Button
 var _undo_button: Button
 ## Criador de elenco da lista de atletas (3.48): destaque, vista e estado da tabela.
 var _csel := -1
 var _cview := "simples"
 var _cstate := {}
-## Revisão na carreira: gravar também no Editor do Mundo Real (3.48).
-var _also_base := false
-var _row_cache := "?"
 
 
 func _desk() -> GameWorld:
@@ -58,12 +66,13 @@ func _base_mode() -> bool:
 
 func setup(p: Dictionary) -> void:
 	super.setup(p)
-	screen_title = I18n.t("Editor de carreira")
+	screen_title = I18n.t("Editor")
 	show_nav = false
-	max_content_width = 820.0
+	max_content_width = 1480.0 if Desk.wide() else 920.0
+	intro_enabled = false
 	_tab = String(p.get("tab", "hub" if p.has("fighter") else "ficha"))
 	if p.has("fighter"):
-		screen_title = I18n.t("Criar atleta" if p.has("studio") else ("Editar no Mundo Real" if p.has("base") else "Editar atleta"))
+		screen_title = I18n.t("Criar atleta" if p.has("studio") else "Editar atleta")
 		fit_content = false
 		intro_enabled = false
 		_columns = BoxContainer.new()
@@ -98,6 +107,38 @@ func _arrange() -> void:
 	_preview.custom_minimum_size = Vector2(floorf(size.x * 0.47), 0) if wide else Vector2(0, tall)
 
 
+func _input(event: InputEvent) -> void:
+	if UIManager.current() != self or UIManager.has_modal() or not event is InputEventKey or not event.pressed or event.echo:
+		return
+	if Desk.focus_search(_search, event):
+		get_viewport().set_input_as_handled()
+		return
+	if _edit.is_empty():
+		return
+	var focus := get_viewport().gui_get_focus_owner()
+	if event.ctrl_pressed and event.keycode == KEY_S:
+		_review()
+	elif focus is LineEdit or focus is TextEdit or event.alt_pressed or event.meta_pressed:
+		return
+	elif event.ctrl_pressed and event.keycode == KEY_Z:
+		_undo()
+	elif not event.ctrl_pressed and _preview != null and event.keycode in [KEY_Q, KEY_E]:
+		_move_tab(1 if event.keycode == KEY_E else -1)
+	elif not event.ctrl_pressed and _preview != null and event.keycode == KEY_V:
+		_preview.advance()
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+func _move_tab(step: int) -> void:
+	var choices := TABS.filter(func(pair: Array): return pair[0] != "valor" or _has_values())
+	var i := choices.find_custom(func(pair: Array): return pair[0] == _tab)
+	_tab = choices[posmod(i + step, choices.size())][0]
+	_focus_after = "tab"
+	_redraw()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if _preview == null or UIManager.current() != self or UIManager.has_modal():
 		return
@@ -106,10 +147,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	match event.button_index:
 		JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER:
 			var step := 1 if event.button_index == JOY_BUTTON_RIGHT_SHOULDER else -1
-			var i := TABS.find_custom(func(pair: Array): return pair[0] == _tab)
-			_tab = TABS[posmod(i + step, TABS.size())][0]
-			_focus_after = "tab"
-			_redraw()
+			_move_tab(step)
 		JOY_BUTTON_Y:
 			_preview.advance()
 		_:
@@ -142,7 +180,7 @@ func refresh() -> void:
 			_initial = {"look": f.look.duplicate(true), "look0": f.look0.duplicate(true)}
 			_visual = _initial.duplicate(true)
 		var sample := _sample(w, f)
-		_preview.band = I18n.t("Criar lutador" if params.has("studio") else ("Mundo Real" if _base_mode() else "Editar lutador"))
+		_preview.band = I18n.t("Criar lutador" if params.has("studio") else "Editar atleta")
 		_preview.show_athlete(w, sample, _tab, int(_group), _stat_key, _edit.original)
 		_arrange()
 		_columns.queue_redraw()
@@ -170,19 +208,19 @@ func refresh() -> void:
 		var tabs: Array = [["ficha", "Ficha"]]
 		if _edit.draft.has("name"):
 			tabs.append(["marca", "Escudo"])
+		var layout := Desk.split(c, 0.73) if _tab != "marca" else [c, c]
 		if _tab != "marca":
-			c.add_child(_banner(t, false))
+			_team_preview = Team.from_dict(t.to_dict().duplicate(true))
+			_team_info(layout[0], t)
 		tabs.append(["valor", "Valores"])
-		c.add_child(UIKit.segment(tabs, _tab, func(k: String):
+		var form: VBoxContainer = layout[1]
+		form.add_child(UIKit.segment(tabs, _tab, func(k: String):
 			_tab = k
 			_redraw()))
-		_team_fields(t, c)
+		_team_fields(t, form)
 	_review_button = UIKit.button(I18n.t("Revisar alterações"), "PrimaryButton", _review)
 	var actions := UIKit.hbox(12)
-	_undo_button = UIKit.button(I18n.t("Desfazer"), "GhostButton", func():
-		_edit.draft = _edit.original.duplicate()
-		_visual.clear()
-		_redraw())
+	_undo_button = UIKit.button(I18n.t("Desfazer"), "GhostButton", _undo)
 	actions.add_child(_undo_button)
 	_review_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.add_child(_review_button)
@@ -231,8 +269,8 @@ func _hub(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	var list := UIKit.vbox(6)
 	for r: Array in rows:
 		list.add_child(SlantButton.new(String(r[0]), String(r[1]), r[2]))
-	var done := SlantButton.new("Concluir", "", _review, true)
-	list.add_child(UIKit.margin(done, 0, 6, 0, 0))
+	if Desk.wide():
+		list.add_child(Desk.line(I18n.t("Q / E   Seções      V   Vista      Ctrl + S   Revisar      Ctrl + Z   Desfazer"), 20, Desk.MUTED, false))
 	var band := UIKit.ink_card(func(v: VBoxContainer): v.add_child(list), 0)
 	c.add_child(band)
 	if _focus_after == "tab":
@@ -255,14 +293,11 @@ func _hub_footer() -> void:
 	var h := UIKit.hbox(6)
 	bar.add_child(h)
 	_review_button = _bar_button("Aceitar", "check", _review)
-	_undo_button = _bar_button("Desfazer", "back", func():
-		_edit.draft = _edit.original.duplicate()
-		_visual.clear()
-		_redraw())
+	_undo_button = _bar_button("Desfazer", "back", _undo)
 	h.add_child(_review_button)
 	h.add_child(_bar_button("Aleatório", "swap", _shuffle))
 	h.add_child(_undo_button)
-	h.add_child(_bar_button("Sair", "close", func(): UIManager.back()))
+	h.add_child(_bar_button("Sair", "close", UIManager.handle_back))
 	foot.add_child(bar)
 
 
@@ -356,37 +391,53 @@ func _banner(t: Team, link: bool) -> PanelContainer:
 
 
 func _home(w: GameWorld, c: VBoxContainer) -> void:
+	scroll().follow_focus = true
+	c.add_theme_constant_override(&"separation", 12)
+	var cols := Desk.split(c, 1.0)
+	var left: VBoxContainer = cols[0]
+	var right: VBoxContainer = cols[1]
+	if w.user_team() != null:
+		left.add_child(_banner(w.user_team(), true))
 	var quick := UIKit.hbox(8)
 	var create := UIKit.button("Criar atleta", "PrimaryButton", func(): UIManager.push("scout", {"create":true}), "user")
 	var lookup := UIKit.button("Pesquisar MMA", "GhostButton", func(): UIManager.push("scout"), "globe")
 	for item: Button in [create, lookup]:
 		item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		quick.add_child(item)
-	c.add_child(quick)
-	if w.user_team() != null:
-		c.add_child(_banner(w.user_team(), true))
-	c.add_child(UIKit.segment([["fighter", "Atletas"], ["own", "Elenco" if w.is_president() else "Minha equipe"], ["team", "Academias"]], _scope, func(k: String):
+	right.add_child(quick)
+	right.add_child(UIKit.segment([["fighter", "Atletas"], ["own", "Elenco" if w.is_president() else "Minha equipe"], ["team", "Academias"]], _scope, func(k: String):
 		_scope = k
 		_limit = PAGE
 		_query = ""
+		_division = ""
+		_cstate.clear()
 		_redraw()))
-	var query := LineEdit.new()
-	query.custom_minimum_size.y = 76
-	query.placeholder_text = I18n.t("Academia, sigla ou cidade" if _scope == "team" else "Nome, apelido ou academia")
-	query.text = _query
-	query.clear_button_enabled = true
-	c.add_child(query)
-	_list = UIKit.vbox(12)
-	c.add_child(_list)
-	var delay := Timer.new()
-	delay.one_shot = true
-	delay.wait_time = 0.15
-	delay.timeout.connect(_results)
-	query.add_child(delay)
-	query.text_changed.connect(func(s: String):
+	var filters := UIKit.hbox(10)
+	var placeholder := I18n.t("Academia, sigla ou cidade" if _scope == "team" else "Nome, apelido, academia ou país")
+	_search = Desk.search(placeholder, _query, func(q: String):
 		_limit = PAGE
-		_query = s
-		delay.start())
+		_query = q
+		_cstate.editor_scroll = 0
+		_results(), func():
+		if _first_result >= 0:
+			_open("team" if _scope == "team" else "fighter", _first_result))
+	filters.add_child(_search)
+	if _scope != "team":
+		var category := OptionButton.new()
+		category.add_item(I18n.t("Todas"))
+		var ids := [""]
+		for d: Dictionary in DataDB.divisions():
+			ids.append(d.id)
+			category.add_item(Matchmaker.division_short(d.id))
+		category.select(maxi(ids.find(_division), 0))
+		category.item_selected.connect(func(i: int):
+			_division = ids[i]
+			_cstate.editor_scroll = 0
+			_results())
+		filters.add_child(category)
+	c.add_child(filters)
+	_list = UIKit.vbox(10)
+	c.add_child(_list)
 	_index.clear()
 	if _scope == "team":
 		for t: Team in w.teams.values():
@@ -398,7 +449,7 @@ func _home(w: GameWorld, c: VBoxContainer) -> void:
 				continue
 			var team := w.team(f.team_id)
 			var club := team.name + " " + team.short if team != null else ""
-			var key := Sections.search_key(" ".join([f.display_name(), f.nickname, club, f.nation, f.city]))
+			var key := Sections.search_key(" ".join([f.display_name(), f.nickname, club, f.nation, DataDB.nation_name(f.nation), f.city, f.division]))
 			_index.append([f.id, key, f.popularity + (200 if w.is_user_fighter(f) else 0) - (400 if f.retired else 0)])
 	_index.sort_custom(func(a: Array, b: Array): return a[2] > b[2] if a[2] != b[2] else a[0] < b[0])
 	_results()
@@ -409,41 +460,34 @@ func _results() -> void:
 		return
 	var w := _desk()
 	var key := Sections.search_key(_query.strip_edges())
-	var rows := []
-	var count := 0
+	_first_result = -1
 	UIKit.clear(_list)
 	if _scope != "team":
 		_roster_table(w, key)
 		return
+	var words := key.split(" ", false)
+	var grid := GridContainer.new()
+	grid.columns = 2 if Desk.wide() else 1
+	grid.add_theme_constant_override(&"h_separation", 12)
+	grid.add_theme_constant_override(&"v_separation", 8)
+	var count := 0
 	for item: Array in _index:
-		if key != "" and not String(item[1]).contains(key):
+		if not Desk.matches(item[1], words):
 			continue
 		count += 1
 		if count > _limit:
 			continue
-		var id := int(item[0])
-		if _scope == "team":
-			var t := w.team(id)
-			var h := UIKit.hbox(14)
-			h.add_child(_badge(t, 80))
-			h.add_child(_title(t.name, t.city + "   ·   " + t.nation))
-			rows.append(UIKit.tap_row(h, _open.bind("team", id)))
-		else:
-			var f := w.fighter(id)
-			rows.append(_roster_card(w, f))
-	if rows.is_empty():
-		_list.add_child(UIKit.label(I18n.t("Nenhum resultado."), "Muted"))
-		return
-	if _scope == "team":
-		_list.add_child(UIKit.menu_group(rows))
-	else:
-		var grid := GridContainer.new()
-		grid.columns = 3 if content_width() >= 760 else 2
-		grid.add_theme_constant_override(&"h_separation", 12)
-		grid.add_theme_constant_override(&"v_separation", 12)
-		for tile: Button in rows:
-			grid.add_child(tile)
-		_list.add_child(grid)
+		var t := w.team(int(item[0]))
+		if _first_result < 0:
+			_first_result = t.id
+		var h := UIKit.hbox(14)
+		h.add_child(_badge(t, 74))
+		h.add_child(_title(t.name, t.city + "   ·   " + t.nation, Fmt.money(t.balance)))
+		var cell := UIKit.tap_row(h, _open.bind("team", t.id))
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(cell)
+	_list.add_child(UIKit.label(Fmt.plural(count, "academia", "academias"), "Small"))
+	_list.add_child(grid)
 	if count > _limit:
 		_list.add_child(UIKit.button(I18n.t("Ver mais") + "  ·  %d / %d" % [_limit, count], "GhostButton", func():
 			_limit += PAGE
@@ -454,11 +498,12 @@ func _results() -> void:
 ## do Mundo Real. Toque escolhe o destaque; o segundo toque abre a edição.
 func _roster_table(w: GameWorld, key: String) -> void:
 	var fighters: Array = []
+	var words := key.split(" ", false)
 	for item: Array in _index:
-		if key != "" and not String(item[1]).contains(key):
+		if not Desk.matches(item[1], words):
 			continue
 		var f := w.fighter(int(item[0]))
-		if f != null:
+		if f != null and (_division == "" or f.division == _division):
 			fighters.append(f)
 	if fighters.is_empty():
 		_list.add_child(UIKit.label(I18n.t("Nenhum resultado."), "Muted"))
@@ -470,14 +515,11 @@ func _roster_table(w: GameWorld, key: String) -> void:
 	if pick == null:
 		pick = fighters[0]
 		_csel = pick.id
+	_first_result = pick.id
 	var team := w.team(pick.team_id)
 	var cap := "%s · %s · %s" % [Matchmaker.division_short(pick.division), pick.record_text(), team.short if team != null else I18n.t("Livre")]
 	var pid := pick.id
-	_list.add_child(RosterCreator.hero(w, pick, cap, UIManager.push.bind("fighter", {"id": pid}), _open.bind("fighter", pid), "Editar"))
-	_list.add_child(UIKit.scroll_tabs(RosterCreator.VIEWS, _cview, func(k: String):
-		_cview = k
-		_results()))
-	_list.add_child(UIKit.label(I18n.t("%d atletas · toque para ver no alto, toque de novo para editar") % fighters.size(), "Small", true))
+	var summary := RosterCreator.hero(w, pick, cap, UIManager.push.bind("fighter", {"id": pid}), _open.bind("fighter", pid), "Editar")
 	var table := RosterCreator.table(w, fighters, _cview, _cstate, _csel)
 	table.row_pressed.connect(func(item: Variant):
 		var f := item as Fighter
@@ -486,40 +528,9 @@ func _roster_table(w: GameWorld, key: String) -> void:
 			return
 		_csel = f.id
 		_results())
-	_list.add_child(table)
-
-
-func _roster_card(w: GameWorld, f: Fighter) -> Button:
-	var tile := UIKit.button("", "InkButton", _open.bind("fighter", f.id))
-	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tile.custom_minimum_size.y = 262
-	tile.clip_contents = true
-	var player := FightKit.cutout(w, f, 180)
-	player.position = Vector2(0, 4)
-	tile.add_child(player)
-	tile.resized.connect(func(): player.position.x = (tile.size.x - player.size.x) * 0.5)
-	var nation := UIKit.flag(f.nation, 35)
-	nation.position = Vector2(12, 14)
-	tile.add_child(nation)
-	var level := UIKit.colored(str(f.level()), UIColors.ON_INK, "Section")
-	level.position = Vector2(13, 42)
-	level.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tile.add_child(level)
-	var team := w.team(f.team_id)
-	var status := I18n.t("Inativo") if f.retired else (team.short if team != null else I18n.t("Livre"))
-	var sub := "   /   ".join([Matchmaker.division_short(f.division), f.record_text(), status])
-	var v := UIKit.vbox(0)
-	tile.add_child(v)
-	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	v.offset_top = 178
-	v.offset_left = 8
-	v.offset_right = -8
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for l: Label in [UIKit.colored(f.display_name(), UIColors.ON_INK, "Section"), UIKit.colored(sub, UIColors.ON_INK_MUTED, "Caps")]:
-		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(UIKit.fit_font(l, 17))
-	return tile
+	Desk.roster(_list, summary, table, _cview, func(k: String):
+		_cview = k
+		_results(), "Selecione novamente para editar. Enter abre o destaque." if Desk.wide() else "Toque novamente para editar.")
 
 
 func _open(kind: String, id: int) -> void:
@@ -946,6 +957,50 @@ func _tuning(c: VBoxContainer, keys: Array, selected: String) -> void:
 		scroll().ensure_control_visible.call_deferred(row)
 
 
+func _team_info(c: VBoxContainer, t: Team) -> void:
+	var row := UIKit.hbox(18)
+	_preview_badge = _badge(_team_preview, 124)
+	row.add_child(_preview_badge)
+	var text := UIKit.vbox(3)
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_preview_title = Desk.line(t.name, 36)
+	_preview_location = Desk.line("", 22, Desk.MUTED, false)
+	_preview_funds = Desk.line("", 25)
+	text.add_child(_preview_title)
+	text.add_child(_preview_location)
+	text.add_child(_preview_funds)
+	row.add_child(text)
+	c.add_child(UIKit.ink_card(func(v: VBoxContainer): v.add_child(row), 16))
+	if Desk.wide():
+		var title := I18n.t("Organização") if t.kind == "organizacao" else I18n.t("Academia")
+		c.add_child(UIKit.section_header(title))
+		var info := _card(c)
+		info.add_child(UIKit.kv(I18n.t("Prestígio atual"), str(roundi(t.reputation))))
+		if t.kind == "organizacao":
+			info.add_child(UIKit.kv(I18n.t("Arena"), t.arena))
+		else:
+			info.add_child(UIKit.kv(I18n.t("Atletas"), str(_desk().team_fighters(t.id).size())))
+		info.add_child(UIKit.label(I18n.t("O painel acima mostra o rascunho. Ctrl + S abre a revisão antes de salvar."), "Small", true))
+
+
+func _sync_team() -> void:
+	if not is_instance_valid(_preview_badge) or _tab == "marca":
+		return
+	var d: Dictionary = _edit.draft
+	for k: String in ["name", "short", "city", "nation", "logo_style", "logo_icon"]:
+		if d.has(k):
+			_team_preview.set(k, d[k])
+	if d.has("color1"):
+		_team_preview.color1 = Color("#" + String(d.color1))
+		_team_preview.color2 = Color("#" + String(d.color2))
+	_preview_badge.queue_redraw()
+	_preview_title.text = _team_preview.name.to_upper()
+	_preview_location.text = _team_preview.city + "   /   " + DataDB.nation_name(_team_preview.nation)
+	var n: Variant = Edit._parse("balance", d.balance, _team_preview)
+	_preview_funds.text = Fmt.money(n) if n != null else I18n.t("Confira o valor do caixa")
+
+
 func _team_fields(t: Team, c: VBoxContainer) -> void:
 	var d: Dictionary = _edit.draft
 	match _tab:
@@ -990,16 +1045,62 @@ func _team_fields(t: Team, c: VBoxContainer) -> void:
 				_stat(stats, "climate")
 
 
+func _count_changes() -> int:
+	if _edit.is_empty():
+		return 0
+	var count := int(_visual_changed())
+	for k: String in _edit.draft:
+		if typeof(_edit.original[k]) != typeof(_edit.draft[k]) or _edit.original[k] != _edit.draft[k]:
+			count += 1
+	return count
+
+
+func _undo() -> void:
+	if _edit.is_empty():
+		return
+	if _count_changes() > 0:
+		_draft_previous = _edit.draft.duplicate()
+		_visual_previous = _visual.duplicate(true)
+		_edit.draft = _edit.original.duplicate()
+		_visual = _initial.duplicate(true)
+	elif not _draft_previous.is_empty():
+		_edit.draft = _draft_previous.duplicate()
+		_visual = _visual_previous.duplicate(true)
+		_draft_previous.clear()
+		_visual_previous.clear()
+	else:
+		return
+	_redraw()
+
+
+func editor_back() -> bool:
+	if _count_changes() == 0:
+		return false
+	UIManager.dialog(I18n.t("Alterações pendentes"), I18n.t("Revise o rascunho antes de sair ou descarte as mudanças desta ficha."), [
+		{"text": I18n.t("Revisar alterações"), "style": "PrimaryButton", "cb": _review},
+		{"text": I18n.t("Continuar editando"), "style": "GhostButton"},
+		{"text": I18n.t("Descartar e sair"), "style": "DangerButton", "cb": UIManager.back}])
+	return true
+
+
 func _update() -> void:
 	if not is_instance_valid(_review_button):
 		return
-	var clean: bool = _edit.draft == _edit.original and not _visual_changed()
-	_undo_button.visible = not clean
+	_sync_team()
+	var changes := _count_changes()
+	var clean := changes == 0
+	var redo := clean and not _draft_previous.is_empty()
+	_undo_button.visible = not clean or redo
+	_undo_button.text = I18n.t("Refazer" if redo else "Desfazer").to_upper()
+	_review_button.text = (I18n.t("Criar atleta") if params.has("studio") else I18n.t("Revisar")).to_upper()
+	if changes > 0:
+		_review_button.text += "  (%d)" % changes
+	_review_button.tooltip_text = I18n.t("Revisar alterações") + "  [Ctrl + S]"
 	if params.has("studio"):
 		clean = false
 	_review_button.disabled = clean
 	if _preview != null:
-		if clean and _tab != "hub":
+		if clean and not redo and _tab != "hub":
 			hide_footer()
 		else:
 			footer()
@@ -1031,8 +1132,8 @@ func _review() -> void:
 		var ref := maxi(f.height_cm, after.height_cm) + 4
 		var before_body := FightKit.body(_desk(), f, 178, ref)
 		var after_body := FightKit.body(_desk(), after, 178, ref)
-		before_body.live = true
-		after_body.live = true
+		before_body.live = false
+		after_body.live = false
 		row.add_child(before_body)
 		row.add_child(UIKit.label("→", "Section"))
 		row.add_child(after_body)
@@ -1047,16 +1148,10 @@ func _review() -> void:
 		row.add_child(UIKit.label(old + "   →   " + val, "", true))
 		v.add_child(row)
 	if _base_mode():
-		v.add_child(UIKit.label(I18n.t("Vale em toda carreira nova do Mundo real. As carreiras já começadas não mudam."), "Muted", true))
-		v.add_child(UIKit.button(I18n.t("Salvar no Mundo Real"), "PrimaryButton", _save))
+		v.add_child(UIKit.label(I18n.t("Vale nas próximas carreiras deste mundo. As partidas em andamento não mudam."), "Muted", true))
+		v.add_child(UIKit.button(I18n.t("Salvar alterações"), "PrimaryButton", _save))
 	else:
-		var row_id := _world_row()
-		if row_id != "":
-			var also := CheckBox.new()
-			also.text = I18n.t("Usar também nas carreiras novas do Mundo real")
-			also.button_pressed = _also_base
-			also.toggled.connect(func(on: bool): _also_base = on)
-			v.add_child(also)
+		v.add_child(UIKit.label(I18n.t("Vale somente nesta carreira."), "Muted", true))
 		v.add_child(UIKit.button(I18n.t("Salvar na carreira"), "PrimaryButton", _save))
 	v.add_child(UIKit.button(I18n.t("Continuar editando"), "GhostButton", UIManager.close_modal))
 	UIManager.show_modal(v, true)
@@ -1069,18 +1164,27 @@ func _save() -> void:
 		return
 	if _visual_stale():
 		return
-	var result := Edit.preview(_desk(), _edit) if params.has("studio") else Edit.apply(_desk(), _edit)
+	var result := Edit.preview(_desk(), _edit)
 	if not String(result.error).is_empty():
 		UIManager.toast(result.error)
 		return
-	if _base_mode() or (_also_base and _world_row() != ""):
-		var row_id := String(params.get("row", "")) if _base_mode() else _world_row()
+	if _base_mode():
+		var row_id := String(params.get("row", ""))
+		if row_id.is_empty() or row_id.begins_with(WorldIndex.MIRROR_ID) != MirrorWorld.is_mirror(_desk()) or WorldIndex.career_fighter(_desk(), {"id":row_id}) != _desk().fighter(int(_edit.id)):
+			UIManager.toast(I18n.t("Abra a ficha novamente antes de salvar."), UIColors.RED)
+			return
 		var look := {}
 		if _visual_changed():
 			look = {"look": _visual.look.duplicate(true), "look0": _visual.look0.duplicate(true)}
 		var err := WorldIndex.write_edits(row_id, result.changes, look)
 		if err != OK:
-			UIManager.toast(I18n.t("Não foi possível salvar no Mundo Real."), UIColors.RED)
+			UIManager.toast(I18n.t("Não foi possível salvar as alterações."), UIColors.RED)
+			return
+	# Só aplicar a cópia em memória depois da gravação opcional da base.
+	if not params.has("studio"):
+		result = Edit.apply(_desk(), _edit)
+		if not String(result.error).is_empty():
+			UIManager.toast(result.error, UIColors.RED)
 			return
 	if _base_mode():
 		var bf := _desk().fighter(int(_edit.id))
@@ -1093,7 +1197,7 @@ func _save() -> void:
 			_desk().remove_meta(&"visual_index")
 		if not UIManager.back():
 			UIManager.goto("world_editor")
-		UIManager.toast(I18n.t("Salvo no Mundo Real. Vale nas carreiras novas."), UIColors.GREEN)
+		UIManager.toast(I18n.t("Alterações salvas para as próximas carreiras."), UIColors.GREEN)
 		return
 	if params.has("studio"):
 		var box := _desk()
@@ -1125,17 +1229,3 @@ func _save() -> void:
 	if not UIManager.back():
 		UIManager.goto("career_editor")
 	UIManager.toast(I18n.t("Alterações salvas na carreira."))
-
-
-## A ficha do Editor do Mundo Real deste atleta da carreira ("" se ele não é de verdade).
-func _world_row() -> String:
-	if _row_cache != "?":
-		return _row_cache
-	_row_cache = ""
-	if _base_mode() or params.has("studio") or _edit.is_empty() or _edit.kind != "fighter":
-		return _row_cache
-	var w := _desk()
-	var f := w.fighter(int(_edit.id)) if w != null else null
-	if f != null and RealWorld.is_real(w) and RealWorld.is_real_fighter(f):
-		_row_cache = WorldIndex.row_for(w, f)
-	return _row_cache

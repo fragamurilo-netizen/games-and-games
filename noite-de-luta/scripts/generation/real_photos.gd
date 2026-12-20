@@ -31,6 +31,9 @@ static var _links := {}
 static var _pfl := {}
 static var _one := {}
 static var _pages := {}
+static var _aca_pages := {}
+static var _photo_leagues := {}
+static var _espn_ids := {}
 static var _directory: Array = []
 const ONE_CDN := "https://cdn.onefc.com/wp-content/uploads/"
 const UFC_IMAGES := "https://www.ufc.com.br/images/"
@@ -96,6 +99,12 @@ static func official_url(key: String) -> String:
 ## história, sem a marca de lutador ativo. A chave da história vale só
 ## dentro do próprio mundo, inclusive em carreiras de versões anteriores.
 static func eligible(f: Fighter, w: GameWorld = null) -> bool:
+	# A chave de outra liga distingue homônimos. Não emprestar ao
+	# atleta do ONE a foto, o estudo ou o rosto do atleta da PFL.
+	if f != null and (f.vida.has("chave_ligas") or f.vida.has("espelho")):
+		return false
+	if MirrorWorld.is_mirror(w):
+		return false
 	if RealWorld.is_real_fighter(f):
 		return true
 	return w != null and f != null and f.retired and RealWorld.is_real(w) and w.fighter(f.id) == f and History.is_legend(w, f)
@@ -134,7 +143,48 @@ static func changed_since(first: String, last: String, since: int) -> bool:
 
 ## As tabelas que as threads da fila de fotos consultam, carregadas antes na thread principal
 ## (carregar a mesma tabela preguiçosa em duas threads ao mesmo tempo corrompe o Dictionary).
+## Os identificadores são somente de fichas públicas. Nenhuma imagem é
+## incluída no jogo ou obtida ao carregar este índice local.
+static func sports_index() -> void:
+	if not _photo_leagues.is_empty():
+		return
+	_aca_pages = DataDB._load("res://data/world/fotos_aca.json")
+	var cards := DataDB._load("res://data/world/elenco_regional.json")
+	for group: Array in cards.get("categorias", {}).values():
+		for entry: Variant in group:
+			if not entry is Dictionary or entry.has("chave_ligas"):
+				continue
+			var key := slug(entry.get("nome",""),entry.get("sobrenome",""))
+			if key != "" and not HOMONYMS.has(key):
+				_photo_leagues[key] = entry.get("org","")
+	var rows := DataDB._load("res://data/world/lutas_ligas.json")
+	for label: String in rows:
+		if not "|" in label or not rows[label] is Dictionary:
+			continue
+		var key := slug(label.get_slice("|",0),label.get_slice("|",1))
+		var id := str(rows[label].get("espn",""))
+		if id.is_valid_int() and id.to_int() > 0 and not HOMONYMS.has(key):
+			# Duas fichas de mesmo nome nunca dão uma escolha automática.
+			_espn_ids[key] = id if _espn_ids.get(key,id) == id else ""
+
+
+static func sports_league(key: String) -> String:
+	sports_index()
+	return _photo_leagues.get(key,"")
+
+
+static func aca_page(key: String) -> String:
+	sports_index()
+	return _aca_pages.get(key,"")
+
+
+static func sports_id(key: String) -> String:
+	sports_index()
+	return _espn_ids.get(key,"")
+
+
 static func warm_for_threads() -> void:
+	sports_index()
 	official_source("")
 	page_slug("", "ufc")
 	league_names()
@@ -1080,7 +1130,7 @@ static func league_names() -> Array:
 		var cats: Dictionary = DataDB._load(RealWorld.REGIONAL).get("categorias", {})
 		for div: String in cats:
 			for e: Variant in cats[div]:
-				if e is Dictionary:
+				if e is Dictionary and not e.has("chave_ligas"):
 					_league_row(String(e.get("nome", "")), String(e.get("sobrenome", "")), seen)
 		var careers: Dictionary = DataDB._load("res://data/world/lutas_ligas.json")
 		for k: String in careers:

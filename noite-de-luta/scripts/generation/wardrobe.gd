@@ -41,6 +41,27 @@ static func block(cut: int, fem: bool) -> Vector4:
 	return shape
 
 
+## O escudo bordado no uniforme é o mesmo de frente e de perfil.
+## As linhas internas formam um pulso ou, no campeão, a coroa.
+static var BADGE := PackedVector2Array([
+	Vector2(-0.914, -0.79), Vector2(0.914, -0.79), Vector2(0.831, 0.247),
+	Vector2(0.594, 0.628), Vector2(0.0, 0.991), Vector2(-0.594, 0.628),
+	Vector2(-0.831, 0.247)])
+static var PULSE := PackedVector2Array([
+	Vector2(-0.678, 0), Vector2(-0.388, 0), Vector2(-0.154, -0.384),
+	Vector2(0.085, 0.357), Vector2(0.316, 0), Vector2(0.632, 0)])
+static var CROWN := PackedVector2Array([
+	Vector2(-0.52, -0.237), Vector2(-0.448, 0.147), Vector2(0.448, 0.147),
+	Vector2(0.52, -0.237), Vector2(0.22, -0.053), Vector2(0.0, -0.392),
+	Vector2(-0.22, -0.053), Vector2(-0.52, -0.237)])
+
+
+static func badge_ink(base: Color, champion: bool) -> Color:
+	if champion:
+		return Color("#F3C86F")
+	return Color("#0B1220") if base.get_luminance() > 0.57 else Color("#F3F5F7")
+
+
 static func lining(base: Color) -> Color:
 	return Color("#10121a").lerp(base,0.21)
 
@@ -232,6 +253,8 @@ static func flag_colors(nation: String) -> Array:
 
 ## A mesma escolha já usada no combate, compartilhada com ficha e retrato.
 static func fight_kit(w: GameWorld, f: Fighter, regular: bool = false) -> Dictionary:
+	const Fightwear := preload("res://scripts/generation/ufc_fightwear.gd")
+	var official := Fightwear.profile(w, f)
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([f.id,f.first,f.last,"kit"])
 	var t := w.team(f.team_id) if w != null else null
@@ -249,7 +272,12 @@ static func fight_kit(w: GameWorld, f: Fighter, regular: bool = false) -> Dictio
 			accent = Color("f1f0ec") if main.get_luminance()<0.5 else Color("16171b")
 	var stripe := r.randf()<0.6
 	var band := r.randf()<0.65
-	var lk := f.look
+	if not official.is_empty():
+		main = Color(String(official.cor))
+		accent = Color(String(official.detalhe))
+		stripe = false
+		band = true
+	var lk := f.look if official.is_empty() else Fightwear.overrides(f)
 	var sc := int(lk.get("sh_c", -1))
 	var st := int(lk.get("sh_t", -1))
 	var design := int(lk.get("sh_d", -1))
@@ -292,6 +320,10 @@ static func fight_kit(w: GameWorld, f: Fighter, regular: bool = false) -> Dictio
 	if gear.randf() < 0.72:
 		cut = options[gear.randi() % options.size()]
 	var pattern := clampi(int(lk.get("sh_print", r.randi_range(0, PRINTS.size()-1))), 0, PRINTS.size()-1)
+	if not official.is_empty():
+		cut = int(official.corte)
+		if not lk.has("sh_print"):
+			pattern = int(official.estampa)
 	cut = clampi(int(lk.get("kit_cut", cut)), 0, CUTS.size() - 1)
 	var fabric := r.randi_range(0, 2)
 	if r.randf() < 0.43:
@@ -301,18 +333,27 @@ static func fight_kit(w: GameWorld, f: Fighter, regular: bool = false) -> Dictio
 	if cut >= 3 or gear.randf() < 0.46:
 		var fabrics: Array = [[0,2,4,6],[0,1,4,7],[3,8,3,8],[2,4,5,6],[1,1,7,1],[4,6,8,6],[3,8,8,3],[4,6,8,4]][cut]
 		fabric = fabrics[gear.randi() % fabrics.size()]
+	if not official.is_empty():
+		fabric = Fightwear.fabric(cut)
 	fabric = clampi(int(lk.get("sh_fabric", fabric)), 0, FABRICS.size() - 1)
 	var title := not regular and w != null and f.id >= 0 and int(w.champions.get(f.division, -1)) == f.id
 	var mode := clampi(int(lk.get("sh_title", 0)), 0, TITLE_KITS.size()-1)
+	# Respeitar também os visuais importados antes de existir sh_title.
+	if not official.is_empty() and not lk.has("sh_title") and (sc >= 0 or st >= 0 or design >= 0 or int(lk.get("sh_ink",-1)) >= 0):
+		mode = 2
 	if title and mode < 2:
 		main = Color("151620") if mode == 0 else Color("F3EFE4")
 		accent = Color("E2B558") if mode == 0 else Color("B18434")
 		stripe = true
 		band = true
-		if not lk.has("sh_print"):
+		if not official.is_empty() and not lk.has("sh_title") and official.has("titulo"):
+			main = Color(String(official.titulo))
+		if not lk.has("sh_print") and official.is_empty():
 			pattern = 3
 	var index := clampi(int(lk.get("sh_ink",-1)),-1,SHORTS_COLORS.size()-1)
 	var thread: Color = accent if index < 0 or (title and mode < 2) else SHORTS_COLORS[index]
+	if not official.is_empty() and not (title and mode < 2) and index < 0 and sc < 0 and st < 0 and design < 0 and not lk.has("kit_color"):
+		thread = Color(String(official.tinta))
 	var stroke := clampi(int(lk.get("sh_thread",1)),0,2)
 	return {"color":main, "trim":accent, "cut":cut, "thread":thread, "width":[0.65,1.0,1.82][stroke],
 		"stripe":stripe, "band":band, "pattern":pattern, "fabric":fabric, "title":title}

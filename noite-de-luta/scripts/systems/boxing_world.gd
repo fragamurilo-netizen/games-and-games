@@ -2,6 +2,7 @@ extends RefCounted
 ## Circuito de boxe profissional. O calendário, o sorteio, as bolsas e os
 ## títulos ficam separados das três carreiras de MMA. Os retratos e a
 ## transmissão recebem os mesmos objetos Fighter das fichas do circuito.
+const Camp := preload("res://scripts/systems/boxing_camp.gd")
 const Match := preload("res://scripts/systems/boxing_match.gd")
 const PATH := "user://boxe.cpb"
 const LIMIT := 14
@@ -210,18 +211,42 @@ func quote(a: int, b: int, contract := "garantia", camp := "normal") -> Dictiona
 		"rest":start - w.week,"ranks":[rank_of(a),rank_of(b)]}
 
 
-func book(b: int, focus: String, contract := "garantia", camp := "normal") -> bool:
+func carried_load() -> int:
+	return 0 if journal.is_empty() else int(journal[0].get("fatigue",0))
+
+
+func project(row: Dictionary, focus: String, prep: Dictionary) -> Dictionary:
+	if not CAMP.has(focus) or not Camp.valid(prep):
+		return {}
+	return Camp.calculate(w.fighter(player), row, CAMP[focus], prep, camp_gain(row.camp,row.contract),
+		conditioning(row.camp,row.contract), carried_load())
+
+
+func book(b: int, focus: String, contract := "garantia", camp := "normal", prep: Dictionary = {}) -> bool:
 	if player == 0 or not pending.is_empty() or not CAMP.has(focus) or not options().has(b):
 		return false
 	if not CONTRACTS.has(contract) or not CAMPS.has(camp):
 		return false
-	pending = quote(player,b,contract,camp)
+	var row := quote(player,b,contract,camp)
 	var f := w.fighter(player)
-	for attr in CAMP[focus]:
-		var gain := (2.3 if f.a(attr) < f.potential else 0.45) * camp_gain(camp,contract)
-		f.attrs[attr] = snappedf(minf(99, f.a(attr) + gain), 0.01)
+	var projection := {}
+	if not prep.is_empty():
+		projection = project(row,focus,prep)
+		if projection.is_empty() or projection.net < 0 or projection.advance > balance:
+			return false
+		row.prep = prep.duplicate(true)
+		row.advance = projection.advance
+		row.cost += row.advance
+		balance -= row.advance
+		for key: String in projection.gains:
+			f.attrs[key] = snappedf(f.a(key) + float(projection.gains[key]), 0.01)
+	else:
+		for attr in CAMP[focus]:
+			var gain := (2.3 if f.a(attr) < f.potential else 0.45) * camp_gain(camp,contract)
+			f.attrs[attr] = snappedf(minf(99, f.a(attr) + gain), 0.01)
+	pending = row
 	pending.focus = focus
-	_prepare(pending)
+	_prepare(pending, projection.get("boost",{}))
 	return true
 
 
@@ -236,14 +261,18 @@ static func conditioning(camp: String, contract: String) -> int:
 	return (3 if camp == "longo" else (-4 if camp == "acelerado" else 0)) - (2 if contract == "tv" else 0)
 
 
-func _prepare(row: Dictionary) -> void:
+func _prepare(row: Dictionary, boost: Dictionary = {}) -> void:
 	row.seed = w.rng.randi()
 	row.plans = []
 	row.corner = true
 	row.red = w.fighter(row.a).to_dict().duplicate(true)
 	row.blue = w.fighter(row.b).to_dict().duplicate(true)
 	var readiness := conditioning(row.camp,row.contract)
-	if readiness != 0:
+	if not boost.is_empty():
+		for key: String in boost:
+			var ix := Fighter.ATTRS.find(key)
+			row.red.attrs[ix] = clampf(float(row.red.attrs[ix]) + int(boost[key]), 25.0, 99.0)
+	elif readiness != 0:
 		for key in ["cardio","velocidade"]:
 			var ix := Fighter.ATTRS.find(key)
 			row.red.attrs[ix] = clampf(float(row.red.attrs[ix]) + readiness, 25.0, 99.0)
@@ -256,14 +285,19 @@ func open_match(row: Dictionary):
 	return match_engine
 
 
-func simulate(plans: Array = []) -> Dictionary:
+func simulate(plans: Array = [], orders: Array = []) -> Dictionary:
 	if pending.is_empty():
 		return {}
 	var engine = open_match(pending)
 	for pair: Array in plans:
 		if not engine.result.is_empty():
 			break
-		engine.run_round(pair[0], pair[1])
+		var played: Dictionary = engine.run_round(pair[0], pair[1])
+		orders.append(played.plans)
+	if pending.has("prep"):
+		while engine.result.is_empty():
+			var played: Dictionary = engine.run_round(Camp.next_order(pending.prep,engine),"")
+			orders.append(played.plans)
 	return engine.run_all()
 
 
@@ -405,6 +439,12 @@ func _ai_night() -> void:
 func finish(outcome: Dictionary, plans: Array) -> Dictionary:
 	if pending.is_empty() or outcome.is_empty():
 		return {}
+	# A ferramenta de simulação pode enviar só as ordens manuais. Complete
+	# as automáticas antes de arquivar para a TV reproduzir a mesma luta.
+	if pending.has("prep") and plans.size() < int(outcome.get("round",0)):
+		var complete := []
+		if simulate(plans,complete) == outcome:
+			plans = complete
 	var row := pending
 	pending = {}
 	row.plans = plans.duplicate(true)
@@ -421,7 +461,10 @@ func finish(outcome: Dictionary, plans: Array) -> Dictionary:
 		var f := w.fighter(player)
 		f.popularity = minf(100.0,f.popularity + 3.0)
 	_remember(row)
-	balance += row.net
+	if row.has("prep"):
+		row.fatigue = Camp.carry(row, outcome)
+	# A entrada foi descontada ao contratar. Pague só os custos restantes.
+	balance += int(row.net) + int(row.get("advance", 0))
 	cycle += 1
 	journal.push_front(row)
 	if journal.size() > 10:
@@ -490,6 +533,8 @@ static func _bout_valid(b: Variant) -> bool:
 	if not b.rounds in [4,6,8,10,12] or b.rounds > DIVISIONS[b.div][3] or b.plans.size() > b.rounds:
 		return false
 	if not b.get("corner",false) is bool or not CONTRACTS.has(b.get("contract","garantia")) or not CAMPS.has(b.get("camp","normal")):
+		return false
+	if not Camp.valid_row(b):
 		return false
 	if not b.get("stage","ranked") in ["ranked","comeback","title","mandatory","eliminator"]:
 		return false

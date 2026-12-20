@@ -733,6 +733,42 @@
       "checked_at": "2026-12-19",
       "evidence": "Página própria identifica Masanori Kanehara como representante da Reversal Gym Tachikawa ALPHA, em Tachikawa. Não implica contrato com o jogador ou camp no save.",
       "access": "página primária aberta; texto diretamente conferido"
+    },
+    "silvaSherdog": {
+      "url": "https://www.sherdog.com/fighter/Anderson-Silva-1356",
+      "publisher": "Sherdog",
+      "checked_at": "2026-12-19",
+      "evidence": "Cartel profissional de Anderson Silva no MMA."
+    },
+    "sonnenSherdog": {
+      "url": "https://www.sherdog.com/fighter/Chael-Sonnen-4112",
+      "publisher": "Sherdog",
+      "checked_at": "2026-12-19",
+      "evidence": "Cartel profissional de Chael Sonnen no MMA."
+    },
+    "silvaUFC": {
+      "url": "https://www.ufc.com.br/athlete/anderson-silva",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Perfil de Anderson Silva no UFC."
+    },
+    "ufc117": {
+      "url": "https://www.ufc.com.br/event/ufcr-117",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Primeira disputa de cinturão entre Silva e Sonnen."
+    },
+    "ufc148": {
+      "url": "https://www.ufc.com.br/event/ufcr-148-live-pay-view",
+      "publisher": "UFC",
+      "checked_at": "2026-12-19",
+      "evidence": "Revanche entre Silva e Sonnen."
+    },
+    "sonnenRet": {
+      "url": "https://www.lowkickmma.com/chael-sonnen-announces-retirement/",
+      "publisher": "LowKick MMA",
+      "checked_at": "2026-12-19",
+      "evidence": "Declaração de Sonnen após a luta contra Lyoto Machida no Bellator 222."
     }
   },
   "athletes": {
@@ -3197,6 +3233,110 @@
         "Miyuu Yamamoto"
       ],
       "factual_only": true
+    },
+    "anderson-silva": {
+      "name": "Anderson Silva",
+      "born": 1975,
+      "status": "inativo_na_promocao",
+      "status_at": "2020-10-31",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "silvaSherdog",
+        "silvaUFC",
+        "ufc117",
+        "ufc148"
+      ],
+      "bio": [
+        "Conquistou o cinturão dos médios contra Rich Franklin em 2006. A sequência de 16 vitórias no UFC incluiu duas defesas contra Chael Sonnen."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "canonical_id": "legacy-history:anderson",
+      "identity_sources": [
+        "silvaSherdog",
+        "silvaUFC"
+      ],
+      "match_ids": {
+        "history": [
+          "anderson"
+        ],
+        "ufcstats": [
+          "1f454354805b6f75"
+        ]
+      },
+      "aliases": [
+        "Anderson Silva",
+        "The Spider"
+      ],
+      "career_milestones": [
+        {
+          "date": "2010-08-07",
+          "text": "UFC 117 · Silva finalizou Sonnen no quinto round.",
+          "sources": [
+            "ufc117"
+          ]
+        },
+        {
+          "date": "2012-07-07",
+          "text": "UFC 148 · Silva venceu a revanche por nocaute técnico no segundo round.",
+          "sources": [
+            "ufc148"
+          ]
+        }
+      ]
+    },
+    "chael-sonnen": {
+      "name": "Chael Sonnen",
+      "born": 1977,
+      "status": "aposentado_mma",
+      "status_at": "2019-06-14",
+      "checked_at": "2026-12-19",
+      "sources": [
+        "sonnenSherdog",
+        "sonnenRet",
+        "ufc117",
+        "ufc148"
+      ],
+      "bio": [
+        "Disputou o título dos médios duas vezes contra Anderson Silva e desafiou Jon Jones nos meio-pesados. Anunciou a aposentadoria após lutar com Lyoto Machida no Bellator 222."
+      ],
+      "events": [],
+      "post_career": [],
+      "affiliations": [],
+      "canonical_id": "cage-person-0063",
+      "identity_sources": [
+        "sonnenSherdog",
+        "sonnenRet"
+      ],
+      "match_ids": {
+        "history": [
+          "sonnen"
+        ],
+        "ufcstats": [
+          "48d1f690b763934c"
+        ]
+      },
+      "aliases": [
+        "Chael Sonnen",
+        "The American Gangster"
+      ],
+      "career_milestones": [
+        {
+          "date": "2010-08-07",
+          "text": "UFC 117 · Silva finalizou Sonnen no quinto round.",
+          "sources": [
+            "ufc117"
+          ]
+        },
+        {
+          "date": "2012-07-07",
+          "text": "UFC 148 · Silva venceu a revanche por nocaute técnico no segundo round.",
+          "sources": [
+            "ufc148"
+          ]
+        }
+      ]
     }
   },
   "teams": {

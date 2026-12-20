@@ -14,6 +14,7 @@ import unicodedata
 
 WORLD = Path("data/world")
 ALIASES = {
+    "Ezra Elliot": "Ezra Elliott", "Adrián Luna Martinetti": "Juan Adrian Luna",
     "Abusupiyan Magomedov": "Abus Magomedov", "Sharabutdin Magomedov": "Shara Magomedov",
     "Patrício Pitbull": "Patricio Freire", "Mizuki Inoue": "Mizuki", "Beatriz Mesquita": "Bia Mesquita",
     "Mingyang Zhang": "Zhang Mingyang", "Weili Zhang": "Zhang Weili",
@@ -29,7 +30,7 @@ ALIASES = {
     "Tina Black": "Valesca Machado",
 }
 # O CSV das lutas não tem identificador individual. Separe homônimos por categoria.
-HOMONYMS = {"Bruno Silva": ("125 lbs.", "Flyweight"), "Jean Silva": ("145 lbs.", "Featherweight")}
+HOMONYMS = {"Victor Valenzuela": ("170 lbs.", "Welterweight"), "Bruno Silva": ("125 lbs.", "Flyweight"), "Jean Silva": ("145 lbs.", "Featherweight")}
 
 
 def norm(value):

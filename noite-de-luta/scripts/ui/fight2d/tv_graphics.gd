@@ -10,10 +10,6 @@ extends RefCounted
 ## - `result`: o resultado oficial (vencedor, como acabou, round e tempo).
 ## Tudo é desenho direto no CanvasItem do palco; nada aqui gasta RNG nem guarda estado.
 
-const RED := Color("#C8102E")
-const BLUE := Color("#1F5FD6")
-
-
 static func _corner(i: int) -> Color:
 	return UIColors.CORNER_RED if i == 0 else UIColors.CORNER_BLUE
 
@@ -29,18 +25,14 @@ static func _text(ci: CanvasItem, font: Font, at: Vector2, t: String, fs: int, c
 	ci.draw_string(font, at, t, align, width, fs, col)
 
 
-## Painel da casa: o corpo no corte da organização, a textura bem apagada, o filete em cima.
-static func panel(ci: CanvasItem, r: Rect2, look: Dictionary, a: float, flip: bool = false, stripe: bool = true) -> void:
+## A silhueta e o fundo identificam a organização. Cada placar indica seus córneres.
+static func panel(ci: CanvasItem, r: Rect2, look: Dictionary, a: float, flip: bool = false) -> void:
 	var cut := String(look.get("cut", "inclinada"))
 	var dep := minf(r.size.y, 36.0)
 	var pts := OrgLook.plate_points(r, cut, flip, dep)
 	var pc: Color = look.get("panel", Color(0.03, 0.03, 0.04))
 	ci.draw_colored_polygon(OrgLook.plate_points(Rect2(r.position + Vector2(dep * 0.08, dep * 0.1), r.size), cut, flip, dep), Color(0, 0, 0, 0.35 * a))
 	ci.draw_colored_polygon(pts, Color(pc, 0.95 * a))
-	if stripe:
-		var sc: Color = look.get("stripe", RED)
-		var top := Rect2(r.position, Vector2(r.size.x, maxf(2.0, r.size.y * 0.045)))
-		ci.draw_colored_polygon(OrgLook.plate_points(top, "reta"), Color(sc, a))
 
 
 ## A marca da casa com altura `mh` encostada em `at` (canto de cima à esquerda). Devolve a largura.
@@ -248,7 +240,7 @@ static func result(ci: CanvasItem, w: float, h: float, u: float, k: float, look:
 	var slide := (1.0 - k) * pw * (0.38 if right else -0.38)
 	var y0 := h - ph - u * 0.29
 	var r := Rect2(x0 + slide, y0, pw, ph)
-	panel(ci, r, look, a, right, false)
+	panel(ci, r, look, a, right)
 	var cc := _corner(side) if side >= 0 else Color(0.5, 0.5, 0.52)
 	ci.draw_rect(Rect2(r.position.x, y0, pw, u * 0.075), Color(cc, a))
 	# Etiqueta "VENCEDOR" no canto de cima, com a cor da casa.

@@ -118,6 +118,10 @@ static func make_bout(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter, ti
 	x.b = fb.id if a_first else fa.id
 	x.division = fa.division
 	x.title = title
+	if not title and ev.tier == 0 and RealWorld.is_real(w):
+		x.belt = RealOrgs.regional_belt(w, ev, fa, fb)
+		if not x.belt.is_empty():
+			x.billing = 3
 	x.main_event = main or title
 	x.rounds = 5 if (title or (main and ev.tier == 2)) else 3
 	x.purse_a = purse(w, w.fighter(x.a), ev.tier, title)
@@ -232,6 +236,10 @@ static func book_cpu(w: GameWorld) -> void:
 			if not pools.has(key):
 				pools[key] = []
 			pools[key].append(f)
+	# Uma organização do Mundo real tem prioridade sobre os próprios atletas,
+	# inclusive os que estão um nível acima ou abaixo no circuito aberto.
+	if RealWorld.is_real(w):
+		_book_hosts(w, pools)
 	for tier in [2, 1, 0]:
 		# Presidente: as noites da liga são do jogador (o matchmaker dele completa à parte, Org).
 		if tier == 2 and w.is_president():
@@ -258,6 +266,61 @@ static func book_cpu(w: GameWorld) -> void:
 				if not _fill_one(w, ev, tier, view, pools, loc):
 					break
 	Rival.book(w)
+
+
+## Reserva até metade de cada card para confrontos internos. Quem não
+## encontra par segue disponível à rotina normal, sem criar uma luta de favor.
+static func _book_hosts(w: GameWorld, pools: Dictionary) -> void:
+	var home := {}
+	for key: String in pools:
+		if key.begins_with("2|"):
+			continue
+		for f: Fighter in pools[key]:
+			var org := RealOrgs.roster_code(w, f)
+			if org.is_empty() or org in ["ufc", "one", "pfl"] or Promotions._holds_cont_belt(w, f):
+				continue
+			if not home.has(org):
+				home[org] = []
+			home[org].append(f)
+	for tier in [1, 0]:
+		for ev: FightEvent in Calendar.open_events(w, tier, w.week + 2, w.week + 8):
+			var code := RealOrgs.host_code(ev)
+			if not home.has(code) or ev.closed:
+				continue
+			var cap := mini(ev.slots - house_slots(w, ev), ceili(ev.slots * 0.5))
+			if ev.bouts.size() >= cap:
+				continue
+			var available: Array = home[code].filter(func(f: Fighter) -> bool:
+				return can_fight_on(w, f, ev.week) and ev.week - f.last_fight_week >= camp_gap(w, f))
+			available.sort_custom(func(a: Fighter, b: Fighter) -> bool:
+				var ac := int(w.cont_belts.get(RealOrgs.belt_key(code, a.division), -1)) == a.id
+				var bc := int(w.cont_belts.get(RealOrgs.belt_key(code, b.division), -1)) == b.id
+				if ac != bc:
+					return ac
+				return a.last_fight_week < b.last_fight_week if a.last_fight_week != b.last_fight_week else a.id < b.id)
+			for f: Fighter in available:
+				if ev.bouts.size() >= cap:
+					break
+				if f.bout_id >= 0:
+					continue
+				var best: Fighter = null
+				var cost := INF
+				for rival: Fighter in available:
+					if rival.bout_id >= 0 or not can_face(w, f, rival):
+						continue
+					var gap := absf(f.rating - rival.rating)
+					if gap > 210.0 or absf(f.level() - rival.level()) > 15.0:
+						continue
+					var diff := gap - Rivalry.pull(w, f, rival) * 2.0
+					if diff < cost:
+						cost = diff
+						best = rival
+				if best != null:
+					make_bout(w, ev, f, best, false, false)
+					for booked: Fighter in [f, best]:
+						var key := "%d|%s" % [Rankings.tier_of(w, booked), booked.division]
+						if pools.has(key):
+							pools[key].erase(booked)
 
 
 ## Vaga da casa: cada noite guarda uma luta para as propostas das academias de fora (a do
@@ -301,6 +364,10 @@ static func first_offer(w: GameWorld, f: Fighter) -> void:
 static func locality(w: GameWorld, ev: FightEvent, f: Fighter) -> float:
 	if ev == null or ev.tier >= 2:
 		return 1.0
+	if f.vida.has("liga_real") and RealWorld.is_real(w):
+		var host := RealOrgs.host_code(ev)
+		if host != "" and RealOrgs.roster_code(w, f) == host:
+			return 1.0
 	var t := w.team(f.team_id)
 	var here := ev.nation
 	if f.nation == here or (t != null and t.nation == here):
