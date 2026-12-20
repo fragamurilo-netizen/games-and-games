@@ -1,4 +1,5 @@
 extends RefCounted
+const Flag := preload("res://scripts/ui/components/nation_flag.gd")
 ## Cenas dos menus. Carrega somente a capa visível. Os textos ficam fora da imagem
 ## para conservar tradução, foco e legibilidade em layouts de celular e desktop.
 
@@ -131,6 +132,7 @@ static func duel(w: GameWorld, b: Bout, height: int) -> Control:
 		var col := UIKit.vbox(0)
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var face := FightKit.cutout(w, f, height, i == 1, 1.12)
+		BrandBackdrop.corner_light(face, i == 1)
 		face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		col.add_child(face)
 		var corner := ColorRect.new()
@@ -145,7 +147,7 @@ static func duel(w: GameWorld, b: Bout, height: int) -> Control:
 			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			col.add_child(label)
 		var info := UIKit.hbox(UITokens.S1)
-		var flag := UIKit.flag(f.nation, 26)
+		var flag := Flag.make(f.nation, 31)
 		flag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		info.alignment = BoxContainer.ALIGNMENT_CENTER
 		info.add_child(flag)

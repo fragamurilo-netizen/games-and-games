@@ -1,5 +1,15 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 173 de 20/12/2026 — CagePulse MMA 3.55.0 (versionCode 202) — Carreira mais visual
+
+Na presidência, o Início e a caixa de entrada mostram o dia, a cidade, as vagas preenchidas no card e o prazo para mudar a sede. As ações de completar e montar o card continuam na mensagem. O nome e a descrição completos ficam disponíveis para o leitor de tela. O Início dá acesso ao Mercado UFC e às Lendas nas carreiras habilitadas. Na tela do evento, Horários abre a programação e o fuso da transmissão.
+
+Organização destaca prestígio, caixa, custos, reserva e contrato de TV. Os botões de ajuda explicam as regras. O placar do reality inclui os técnicos. As fichas de avaliação e as listas de atletas destacam bandeiras, cartel e resultados recentes. A proposta de retorno mostra a data de estreia, as luvas, a bolsa por luta e o saldo projetado antes da assinatura.
+
+`scripts/ui/components/fight_metrics.gd` reúne os indicadores, a data e a barra de vagas. `nation_flag.gd` compartilha a prancha de bandeiras dos rankings. A contraluz em `BrandBackdrop` preserva as silhuetas pretas de atletas reais sem foto. As mudanças em `athlete_market_read.gd` são de texto. As regras de contratação, a simulação e o formato dos saves permanecem iguais.
+
+Teste local com Godot 4.7.2 e perfil descartável. `tools/visual_career_runner.gd` cobre o Início, o atalho de Lendas, a ajuda de prestígio, a agenda, o mercado e o cancelamento da proposta. Conferência em 320 × 720, 390 × 844 e 1280 × 720, nos temas claro e escuro. O Godot ainda avisa sobre instâncias ObjectDB ao encerrar os testes. Sem teste em aparelho físico.
+
 ## Rodada 172 de 20/12/2026 — CagePulse MMA 3.54.0 (versionCode 201) — Conversas com lendas
 
 Na presidência do UFC, Buscar talentos → Mercado UFC → Lendas reúne os nomes disponíveis para conversar. O filtro de peso também encontra quem já conquistou o cinturão da categoria imediatamente acima. A ficha mostra a ação antes de Editar atleta ou explica o impedimento. A conversa oferece despedida ou duas lutas, permite rever a proposta e mostra a data da estreia, a bolsa mínima, o bônus e o saldo projetado. Quem está de volta mantém a foto ou a silhueta.

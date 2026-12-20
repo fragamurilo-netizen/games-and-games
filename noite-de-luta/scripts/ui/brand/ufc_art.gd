@@ -58,3 +58,48 @@ static func shoulder() -> Texture2D:
 
 static func versus() -> Texture2D:
 	return _load("versus.png")
+
+
+static var _fades := {}
+
+
+static func _fade(vertical: bool, stops: PackedFloat32Array, alphas: PackedFloat32Array) -> GradientTexture2D:
+	var key := "%s%s%s" % [vertical, stops, alphas]
+	if _fades.has(key):
+		return _fades[key]
+	var g := Gradient.new()
+	var colors := PackedColorArray()
+	for a in alphas:
+		colors.append(Color(0, 0, 0, a))
+	g.offsets = stops
+	g.colors = colors
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.width = 1 if vertical else 256
+	t.height = 256 if vertical else 1
+	t.fill_from = Vector2.ZERO
+	t.fill_to = Vector2(0, 1) if vertical else Vector2(1, 0)
+	_fades[key] = t
+	return t
+
+
+static func stage_plate(art: Control, plate: Texture2D) -> void:
+	var w := art.size.x
+	var h := art.size.y
+	var x0 := w * 0.34
+	var dst := Rect2(x0, 0, w - x0, h)
+	var tex := plate.get_size()
+	var scale := maxf(dst.size.x / tex.x, dst.size.y / tex.y)
+	var src_size := dst.size / scale
+	var src := Rect2((tex - src_size) * Vector2(0.5, 0.42), src_size)
+	art.draw_texture_rect_region(plate, dst, src, Color(0.86, 0.84, 0.8))
+	# Luz quente atrás da cabeça, sem bordas.
+	var glow := Vector2(w - h * 0.42, h * 0.38)
+	for i in 6:
+		var t := float(i) / 5.0
+		art.draw_circle(glow, h * (0.18 + t * 0.42), Color(1.0, 0.86, 0.55, 0.05 * (1.0 - t)))
+	var steps := PackedFloat32Array([0.0, 0.35, 0.7, 1.0])
+	art.draw_texture_rect(_fade(false, steps, PackedFloat32Array([1.0, 0.82, 0.32, 0.0])), Rect2(x0, 0, dst.size.x * 0.62, h), false)
+	art.draw_texture_rect(_fade(false, PackedFloat32Array([0.0, 1.0]), PackedFloat32Array([0.0, 0.7])), Rect2(w - 26, 0, 26, h), false)
+	art.draw_texture_rect(_fade(true, PackedFloat32Array([0.0, 1.0]), PackedFloat32Array([0.75, 0.0])), Rect2(x0, 0, dst.size.x, h * 0.24), false)
+	art.draw_texture_rect(_fade(true, PackedFloat32Array([0.0, 1.0]), PackedFloat32Array([0.0, 0.85])), Rect2(x0, h * 0.7, dst.size.x, h * 0.3 + 1), false)

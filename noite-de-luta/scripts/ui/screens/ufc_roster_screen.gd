@@ -1,4 +1,5 @@
 extends BaseScreen
+const Flag := preload("res://scripts/ui/components/nation_flag.gd")
 const Routes := preload("res://scripts/ui/components/archive_routes.gd")
 ## A publicação pode ser consultada até no menu inicial. Nenhuma ficha publicada
 ## usa id da carreira. O retorno de uma ficha preserva filtros e posição de leitura.
@@ -69,15 +70,20 @@ func refresh() -> void:
 		return
 	UIManager.refresh_chrome()
 	var spectator := world() != null and world().role == "atleta"
+	var actions := UIKit.hbox(8)
 	if not spectator and not MirrorWorld.is_mirror(world()):
-		c.add_child(UIKit.button("Editar elenco", "GhostButton", UIManager.push.bind("world_editor", {"org":"ufc"}), "users"))
+		actions.add_child(UIKit.button("Editar elenco", "GhostButton", UIManager.push.bind("world_editor", {"org":"ufc"}), "users"))
 	if spectator:
-		c.add_child(UIKit.button("Minha categoria", "GhostButton", UIManager.switch_area.bind("rankings"), "chart"))
+		actions.add_child(UIKit.button("Minha categoria", "GhostButton", UIManager.switch_area.bind("rankings"), "chart"))
 	elif career:
 		var caption := I18n.t("Mercado do UFC") if Promotions.expanded(world()) else I18n.t("Buscar talentos")
-		c.add_child(UIKit.button(caption, "GhostButton", UIManager.push.bind("talentos", {"div":div,"ufc":true}), "search"))
+		actions.add_child(UIKit.button(caption, "GhostButton", UIManager.push.bind("talentos", {"div":div,"ufc":true}), "search"))
 	else:
-		c.add_child(UIKit.button(I18n.t("Atletas") + "    ·    UFC   /   PFL   /   ONE", "GhostButton", UIManager.push.bind("perfis_mma"), "users"))
+		actions.add_child(UIKit.button(I18n.t("Atletas") + "    ·    UFC   /   PFL   /   ONE", "GhostButton", UIManager.push.bind("perfis_mma"), "users"))
+	for button: Button in actions.get_children():
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UIKit.shrink_button(button)
+	c.add_child(actions)
 	var pool_label := I18n.t("Contratos") if book.contracts else I18n.t("Elegíveis")
 	var sections := [["all",pool_label if career else I18n.t("Ativos")], ["top",I18n.t("Top 15")], ["champs",I18n.t("Campeões")], ["p4p",I18n.t("Peso por peso")]]
 	if career:
@@ -304,51 +310,6 @@ func _badge(r: Dictionary) -> String:
 ## Palco do campeão (3.43): a placa entra sem bordas. Ocupa a direita do cartão inteira,
 ## cortada no centro sem esticar, e some em degradê contínuo para o preto à esquerda,
 ## em cima, embaixo e na borda direita. Um halo suave fica atrás da cabeça.
-static var _fades := {}
-
-
-static func _fade(vertical: bool, stops: PackedFloat32Array, alphas: PackedFloat32Array) -> GradientTexture2D:
-	var key := "%s%s%s" % [vertical, stops, alphas]
-	if _fades.has(key):
-		return _fades[key]
-	var g := Gradient.new()
-	var colors := PackedColorArray()
-	for a in alphas:
-		colors.append(Color(0, 0, 0, a))
-	g.offsets = stops
-	g.colors = colors
-	var t := GradientTexture2D.new()
-	t.gradient = g
-	t.width = 1 if vertical else 256
-	t.height = 256 if vertical else 1
-	t.fill_from = Vector2.ZERO
-	t.fill_to = Vector2(0, 1) if vertical else Vector2(1, 0)
-	_fades[key] = t
-	return t
-
-
-static func _stage_plate(art: Control, plate: Texture2D) -> void:
-	var w := art.size.x
-	var h := art.size.y
-	var x0 := w * 0.34
-	var dst := Rect2(x0, 0, w - x0, h)
-	var tex := plate.get_size()
-	var scale := maxf(dst.size.x / tex.x, dst.size.y / tex.y)
-	var src_size := dst.size / scale
-	var src := Rect2((tex - src_size) * Vector2(0.5, 0.42), src_size)
-	art.draw_texture_rect_region(plate, dst, src, Color(0.86, 0.84, 0.8))
-	# Luz quente atrás da cabeça, sem bordas.
-	var glow := Vector2(w - h * 0.42, h * 0.38)
-	for i in 6:
-		var t := float(i) / 5.0
-		art.draw_circle(glow, h * (0.18 + t * 0.42), Color(1.0, 0.86, 0.55, 0.05 * (1.0 - t)))
-	var steps := PackedFloat32Array([0.0, 0.35, 0.7, 1.0])
-	art.draw_texture_rect(_fade(false, steps, PackedFloat32Array([1.0, 0.82, 0.32, 0.0])), Rect2(x0, 0, dst.size.x * 0.62, h), false)
-	art.draw_texture_rect(_fade(false, PackedFloat32Array([0.0, 1.0]), PackedFloat32Array([0.0, 0.7])), Rect2(w - 26, 0, 26, h), false)
-	art.draw_texture_rect(_fade(true, PackedFloat32Array([0.0, 1.0]), PackedFloat32Array([0.75, 0.0])), Rect2(x0, 0, dst.size.x, h * 0.24), false)
-	art.draw_texture_rect(_fade(true, PackedFloat32Array([0.0, 1.0]), PackedFloat32Array([0.0, 0.85])), Rect2(x0, h * 0.7, dst.size.x, h * 0.3 + 1), false)
-
-
 func _hero(v: VBoxContainer, r: Dictionary) -> void:
 	var accent := GOLD if r.rank == 0 else UIColors.D_ACCENT
 	var stage := MarginContainer.new()
@@ -357,7 +318,7 @@ func _hero(v: VBoxContainer, r: Dictionary) -> void:
 	art.clip_contents = true
 	var plate := UfcArt.gold() if r.rank == 0 else UfcArt.red()
 	if plate != null:
-		art.draw.connect(func(): _stage_plate(art, plate))
+		art.draw.connect(func(): UfcArt.stage_plate(art, plate))
 	else:
 		Ringside.backdrop(art, accent, 244)
 	var face := _portrait(r, 238, 1.1)
@@ -392,7 +353,7 @@ func _hero(v: VBoxContainer, r: Dictionary) -> void:
 	lines.add_child(_text(Matchmaker.division_title(r.weight), 21, accent, true))
 	var bottom := UIKit.hbox(12)
 	if r.nation != "":
-		bottom.add_child(UIKit.flag(r.nation,32))
+		bottom.add_child(Flag.make(r.nation,32))
 	bottom.add_child(_text(r.record if r.record != "" else I18n.t("Cartel em revisão"), 24, Color.WHITE, true, true))
 	lines.add_child(bottom)
 	stage.add_child(UIKit.margin(lines,0,2,202,4))
@@ -426,14 +387,14 @@ func _row(r: Dictionary) -> Control:
 		trend.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		left.add_child(trend)
 	h.add_child(left)
-	h.add_child(_portrait(r,82,1.14))
+	h.add_child(BrandBackdrop.backlight(_portrait(r,82,1.14)))
 	var lines := UIKit.vbox(1)
 	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lines.alignment = BoxContainer.ALIGNMENT_CENTER
 	lines.add_child(_text(r.title, 29, Color.WHITE, true, true))
 	var detail := UIKit.hbox(8)
 	if r.nation != "":
-		detail.add_child(UIKit.flag(r.nation,26))
+		detail.add_child(Flag.make(r.nation,26))
 	var support := Matchmaker.division_short(r.weight)
 	if view == "archive" or career:
 		support += "  ·  " + _status(r)
@@ -538,13 +499,13 @@ func _tile(r: Dictionary) -> Control:
 	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var header := UIKit.hbox(6)
 	if r.nation != "":
-		header.add_child(UIKit.flag(r.nation,29))
+		header.add_child(Flag.make(r.nation,29))
 	header.add_child(_text(_badge(r),22,GOLD if r.rank == 0 else UIColors.D_MUTED,true,true))
 	header.add_child(_text(r.record,23,Color.WHITE,false,true))
 	lines.add_child(header)
 	var face := _portrait(r,154,1.08)
 	face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	lines.add_child(face)
+	lines.add_child(BrandBackdrop.backlight(face))
 	var name_line := _text(r.title,29,Color.WHITE,true,true)
 	name_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lines.add_child(name_line)

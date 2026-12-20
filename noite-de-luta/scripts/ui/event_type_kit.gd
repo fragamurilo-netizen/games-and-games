@@ -3,6 +3,7 @@ extends RefCounted
 ## Fontes OFL existentes, sem depender da fonte proprietária de uma marca.
 ## Acentos e números são texto renderizado, nunca rótulos assados na arte.
 
+const Metrics := preload("res://scripts/ui/components/fight_metrics.gd")
 static var _fonts: Dictionary = {}
 
 static func house(ident: Dictionary) -> String:
@@ -106,31 +107,55 @@ static func details(w: GameWorld, ev: FightEvent, ident: Dictionary) -> Control:
 			title_count += 1
 	if title_count > 0:
 		flow.add_child(chip(I18n.t("Cinturão em disputa") if not ev.done else I18n.t("Disputa de cinturão"), Color("#D7B873"), Color("#211B0C"), ident))
-	body.add_child(flow)
 	if main != null:
-		body.add_child(type_label("%s · %d rounds" % [Matchmaker.division_short(main.division), main.rounds], "number", UITokens.F_META, pal.muted, ident))
+		var division := type_label("%s · %d rounds" % [Matchmaker.division_short(main.division), main.rounds], "number", UITokens.F_META, pal.ink, ident)
+		division.autowrap_mode = TextServer.AUTOWRAP_OFF
+		division.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		flow.add_child(division)
+	body.add_child(flow)
 	var venue := Promotions.venue(w, ev)
 	var location := ev.city
 	if not venue.is_empty():
-		location = "%s · %s" % [venue, location]
+		location = venue if ev.city.is_empty() else "%s · %s" % [venue, ev.city]
+	var header := UIKit.hbox(15)
+	header.add_child(Metrics.date(ev.week))
+	var info := UIKit.vbox(5)
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.alignment = BoxContainer.ALIGNMENT_CENTER
 	if not location.strip_edges().is_empty():
-		body.add_child(type_label(location, "body", UITokens.F_BODY_SMALL, pal.ink, ident))
-	body.add_child(type_label(GameWorld.fight_date_text(ev.week), "number", UITokens.F_META, pal.muted, ident))
-	var rules := Leagues.event_line(w, ev)
-	if not rules.is_empty():
-		body.add_child(type_label(rules, "body", UITokens.F_META, pal.muted, ident))
+		info.add_child(type_label(location, "body", UITokens.F_BODY_SMALL, pal.ink, ident))
+	var numbers := UIKit.hbox(12)
 	var summary := Fmt.plural(bouts.size(), "luta", "lutas")
 	if not ev.done and ev.slots > 0:
-		summary = I18n.t("%d de %d lutas confirmadas") % [bouts.size(), ev.slots]
-	body.add_child(type_label(summary, "number", UITokens.F_META, pal.muted, ident))
+		summary = I18n.t("%d/%d lutas") % [bouts.size(), ev.slots]
+	numbers.add_child(UIKit.label(summary, "Caps"))
 	if not ev.done:
-		body.add_child(type_label("%s (%s)" % [Broadcast.schedule_line(ev, w), Broadcast.time_zone(w, ev)], "number", UITokens.F_META, pal.muted, ident))
-		body.add_child(type_label(Broadcast.week_line(w, ev), "body", UITokens.F_META, pal.muted, ident))
 		var channel := String(OrgLook.of(ident).get("channel", ""))
 		if w.plays_ufc() and w.tv.has("partner") and TVDeal.weeks_left(w) > ev.week - w.week:
 			channel = String(TVDeal.partner_of(w).name)
 		if not channel.is_empty():
-			body.add_child(type_label(I18n.t("Transmissão: %s") % channel, "body", UITokens.F_META, pal.muted, ident))
+			var station := Metrics.line("play", channel)
+			station.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			numbers.add_child(station)
+	info.add_child(numbers)
+	if not ev.done and ev.slots > 0:
+		info.add_child(Metrics.slots(bouts.size(), ev.slots))
+	header.add_child(info)
+	if not ev.done:
+		var hours := "%s (%s)" % [Broadcast.schedule_line(ev, w), Broadcast.time_zone(w, ev)]
+		var agenda := "\n".join([GameWorld.fight_date_text(ev.week), hours, Broadcast.week_line(w, ev)])
+		header.add_child(UIKit.button(I18n.t("Horários"), "TextButton", func():
+			var sheet := UIKit.vbox(12)
+			sheet.custom_minimum_size.x = 480
+			sheet.add_child(UIKit.label(I18n.t("Horários"), "Section"))
+			sheet.add_child(UIKit.label(agenda, "", true))
+			UIManager.show_modal(sheet, true), "clock"))
+	else:
+		header.add_child(UIKit.label(str(GameWorld.date_of(ev.week, 5).year), "Value"))
+	body.add_child(header)
+	var rules := Leagues.event_line(w, ev)
+	if not rules.is_empty():
+		body.add_child(type_label(rules, "body", UITokens.F_META, pal.muted, ident))
 	var panel := PanelContainer.new()
 	panel.name = "EventEditorialPaper"
 	var sb := StyleBoxFlat.new()

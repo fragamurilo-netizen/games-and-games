@@ -8,6 +8,7 @@ extends RefCounted
 ##   do nome, VS no meio e, embaixo, a faixa com bandeira, país e as cotações das casas de aposta;
 ## - card de luta do histórico: os dois bustos e a etiqueta VITÓRIA embaixo de quem venceu.
 
+const Flag := preload("res://scripts/ui/components/nation_flag.gd")
 const LINE := Color("#3A3732")
 
 
@@ -84,7 +85,7 @@ static func fighter_card(w: GameWorld, f: Fighter, cb: Callable, tag: String = "
 	bust.offset_top = 4
 	bust.offset_bottom = 160
 	top.add_child(bust)
-	var flag := UIKit.flag(f.nation, 30)
+	var flag := Flag.make(f.nation, 30)
 	top.add_child(flag)
 	flag.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	flag.offset_left = -39
@@ -204,6 +205,8 @@ static func bout_card(w: GameWorld, b: Bout, cb: Callable, hype: float = -1.0) -
 		bust_box.custom_minimum_size = Vector2(112, 120)
 		bust_box.clip_contents = true
 		var bust := FightKit.cutout(w, f, 124, i == 1, 1.3)
+		if not UIColors.light:
+			BrandBackdrop.corner_light(bust, i == 1)
 		bust.position = Vector2(-6, 6)
 		bust.size = Vector2(124, 124)
 		bust_box.add_child(bust)
@@ -261,11 +264,11 @@ static func bout_card(w: GameWorld, b: Bout, cb: Callable, hype: float = -1.0) -
 		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT
 		if i == 0:
-			nat.add_child(UIKit.flag(f.nation, 20))
+			nat.add_child(Flag.make(f.nation, 26))
 			nat.add_child(nl)
 		else:
 			nat.add_child(nl)
-			nat.add_child(UIKit.flag(f.nation, 20))
+			nat.add_child(Flag.make(f.nation, 26))
 		bh.add_child(nat)
 		if i == 0 and b.status != "feita":
 			var mid := UIKit.label(_middle_text(w, b, fa, fb), "Caps")

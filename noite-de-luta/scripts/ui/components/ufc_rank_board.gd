@@ -22,10 +22,7 @@ var _p4p := false
 var _rows := 0
 var _type := FontVariation.new()
 var _digits := FontVariation.new()
-const FLAGS := preload("res://assets/ui/ranking/bandeiras.png")
-# Índice da prancha 3:2, independente da ordem no banco de nações.
-const NATIONS := "AFG AIA ALB ALG AND ANG ARG ARM ARU ASA ATG AUS AUT AZE BAH BAN BDI BEL BEN BER BFA BHR BHU BIH BLR BLZ BOE BOL BOT BRA BRB BRU BUL CAM CAN CAY CGO CHA CHI CHN CIV CMR COD COK COL COM CPV CRC CRO CTA CUB CUW CYP CZE DEN DJI DMA DOM ECU EGY ENG EQG ERI ESP EST ETH FIJ FIN FRA FRO GAB GAM GEO GER GHA GIB GLP GNB GRE GRN GUA GUF GUI GUM GUY HAI HKG HON HUN IDN IND IRL IRN IRQ ISL ISR ITA JAM JOR JPN KAZ KEN KGZ KOR KOS KSA KUW LAO LBN LBR LBY LCA LES LIE LTU LUX LVA MAC MAD MAR MAS MDA MDV MEX MKD MLI MLT MNE MNG MOZ MRI MSR MTN MTQ MWI MYA NAM NCA NCL NED NEP NGA NIG NIR NMI NOR NZL OMA PAK PAN PAR PER PHI PLE PNG POL POR PRK PUR QAT ROU RSA RUS RWA SAM SCO SDN SEN SEY SGP SKN SLE SLV SMA SMN SMR SOL SOM SRB SRI SSD STP SUI SUR SVK SVN SWE SWZ SYR TAH TAN TCA TGA THA TJK TKM TLS TOG TPE TRI TUN TUR UAE UGA UKR URU USA UZB VAN VEN VGB VIE VIN VIR WAL YEM ZAM ZIM"
-static var _codes := NATIONS.split(" ")
+const Flag := preload("res://scripts/ui/components/nation_flag.gd")
 
 
 func setup(w: GameWorld, div: String, champion: Fighter, ids: Array, width: float, open: Callable) -> Control:
@@ -151,26 +148,10 @@ func _add(w: GameWorld, f: Fighter, pos: int, motion: Dictionary, open: Callable
 		face.custom_minimum_size = Vector2.ZERO
 		face.belt = false
 		crop.add_child(face)
-		var flag := _flag_view(f.nation)
+		var flag := Flag.make(f.nation)
 		tap.add_child(flag)
 		entry.merge({"tap":tap, "face":face, "crop":crop, "flag":flag, "shadow":RealPhotos.needs_silhouette(f, w)})
 	_entries.append(entry)
-
-
-func _flag_view(code: String) -> Control:
-	var index := _codes.find(code)
-	if index == -1:
-		return UIKit.flag(code, 1)
-	var texture := AtlasTexture.new()
-	texture.atlas = FLAGS
-	texture.region = Rect2(104 * (index % 16) + 4, 72 * (index >> 4) + 4, 96, 64)
-	texture.filter_clip = true
-	var flag := TextureRect.new()
-	flag.texture = texture
-	flag.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	flag.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	flag.mouse_filter = MOUSE_FILTER_IGNORE
-	return flag
 
 
 func _bar(i: int) -> Rect2:

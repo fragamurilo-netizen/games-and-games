@@ -81,6 +81,9 @@ static func faces(w: GameWorld, athletes: Array, width: float, mode: String) -> 
 		var info := UIKit.fit_font(UIKit.colored(sub, color, "Small"), UITokens.F_CAPTION)
 		info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tile.add_child(info)
+		if mode == "team":
+			var readiness := UIKit.bar(f.condition, 100, color, 6)
+			tile.add_child(readiness)
 		if mode == "recent":
 			var rec := UIKit.fit_font(UIKit.colored(f.record_text(), UIColors.ON_INK_MUTED, "Caps"), UITokens.F_CAPTION)
 			rec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

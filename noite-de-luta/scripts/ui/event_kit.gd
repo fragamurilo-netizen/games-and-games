@@ -1,5 +1,7 @@
 class_name EventKit
 extends RefCounted
+const Flag := preload("res://scripts/ui/components/nation_flag.gd")
+const Metrics := preload("res://scripts/ui/components/fight_metrics.gd")
 ## Peças das telas de montagem dos eventos: o termômetro de hype com os motivos, as etiquetas
 ## de uma luta (cinturão interino, rivalidade, revanche), o card em blocos (luta principal,
 ## co-principal, card principal, preliminares) e os cartões de sede, ingresso e contrato de TV.
@@ -201,7 +203,7 @@ static func tournament(w: GameWorld, ev: FightEvent, cb: Callable) -> Control:
 				continue
 			for f: Fighter in [a,z]:
 				var corner := UIKit.hbox(12)
-				corner.add_child(UIKit.flag(f.nation, 26))
+				corner.add_child(Flag.make(f.nation, 26))
 				var through := b.status == "feita" and f.id == int(recorded.qualified)
 				corner.add_child(_caption(f.display_name().to_upper(), RosterKit.name_font(w), UITokens.F_BODY, UIColors.GREEN if through else UIColors.TEXT))
 				if through:
@@ -257,6 +259,8 @@ static func _fight(w: GameWorld, ev: FightEvent, b: Bout, look: Dictionary, cb: 
 		var tone := UIColors.GREEN if won else UIColors.TEXT
 		var align := HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT
 		var face := FightKit.cutout(w, f, 70 if bracket else (112 if east else 90), right, 1.22)
+		if not UIColors.light:
+			BrandBackdrop.backlight(face)
 		var label := _caption((f.display_name() if bracket else f.short_name()).to_upper(), RosterKit.name_font(w), UITokens.F_SECTION, tone, align)
 		var corner := UIKit.hbox(UITokens.S1)
 		corner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -267,7 +271,7 @@ static func _fight(w: GameWorld, ev: FightEvent, b: Bout, look: Dictionary, cb: 
 			summary = RosterKit.american_odds(price if i == 0 else 1.0 - price)
 		if bracket:
 			corner.add_child(face)
-			corner.add_child(UIKit.flag(f.nation, 27))
+			corner.add_child(Flag.make(f.nation, 27))
 			corner.add_child(label)
 			if summary != "":
 				var quote := UIKit.colored(summary, tone, "Meta")
@@ -281,7 +285,7 @@ static func _fight(w: GameWorld, ev: FightEvent, b: Bout, look: Dictionary, cb: 
 			names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			var flags := UIKit.hbox(6)
 			flags.alignment = BoxContainer.ALIGNMENT_END if right else BoxContainer.ALIGNMENT_BEGIN
-			flags.add_child(UIKit.flag(f.nation, 24))
+			flags.add_child(Flag.make(f.nation, 24))
 			flags.add_child(UIKit.label(f.record_text(), "Meta"))
 			names.add_child(flags)
 			if f.last != "" and f.first != "":
@@ -376,11 +380,13 @@ static func tv_card(w: GameWorld, cb: Callable) -> PanelContainer:
 	head.add_child(nm)
 	head.add_child(UIKit.label(String(p["kind"]), "Caps"))
 	card.add_child(head)
-	card.add_child(UIKit.kv("Por Fight Night", Fmt.money(float(w.tv.get("fee", 0.0))), UIColors.GREEN))
-	card.add_child(UIKit.kv("Por evento numerado", Fmt.money(float(w.tv.get("fee_ppv", 0.0))), UIColors.GREEN))
-	card.add_child(UIKit.kv("Pay-per-view", "é da organização" if float(p["ppv_k"]) > 0.0 else "dentro do contrato"))
+	var values := UIKit.hbox(6)
 	var left := TVDeal.weeks_left(w)
-	card.add_child(UIKit.kv("Termina", "em %s" % Fmt.plural(left, "semana", "semanas"), UIColors.ORANGE if left <= TVDeal.NOTICE else UIColors.TEXT))
+	values.add_child(Metrics.number(Fmt.money(float(w.tv.get("fee", 0.0))), I18n.t("Fight Night"), UIColors.GREEN))
+	values.add_child(Metrics.number(Fmt.money(float(w.tv.get("fee_ppv", 0.0))), I18n.t("Numerado"), UIColors.GREEN))
+	values.add_child(Metrics.number(I18n.t("%d sem.") % left, I18n.t("Restam"), UIColors.ORANGE if left <= TVDeal.NOTICE else UIColors.TEXT))
+	card.add_child(values)
+	card.add_child(Metrics.line("play", I18n.t("PPV da organização") if float(p["ppv_k"]) > 0.0 else I18n.t("PPV no contrato")))
 	if w.tv.has("next"):
 		var nx: Dictionary = w.tv["next"]
 		card.add_child(UIKit.colored("Depois entra a %s, já assinada." % String(TVDeal.partner(String(nx["partner"]))["name"]), UIColors.GREEN, "Small", true))

@@ -1,4 +1,5 @@
 extends BaseScreen
+const MenuKit := preload("res://scripts/ui/career_menu.gd")
 const Desk := preload("res://scripts/ui/season_desk.gd")
 var _desk_open := false
 var _desk_goal := ""
@@ -77,14 +78,17 @@ func refresh() -> void:
 		if Org.Eliminators.priority(w, div) >= 0 and Org.title_booked(w, div) == null:
 			reserved += 1
 	var queue := Fmt.plural(reserved, "desafiante à espera", "desafiantes à espera") if reserved > 0 else "Eliminatórias e títulos"
-	# 3.42: primeiro as três pendências mais urgentes, depois os atalhos em ladrilhos 2×2.
+	# As pendências mantêm a prioridade da caixa de entrada.
 	c.add_child(InboxKit.todo_block(w, refresh, 3))
-	var tiles: Array = [UIKit.shortcut_tile("belt", "Divisões", queue, UIManager.push.bind("org", {"tab": "divisoes"}))]
+	var links := [["belt", I18n.t("Divisões"), UIManager.push.bind("org", {"tab":"divisoes"}), queue, reserved]]
 	if w.plays_ufc():
-		tiles.append(UIKit.shortcut_tile("users", "Elenco UFC", I18n.t("Contratos e médico") if Promotions.ready(w) else I18n.t("Elegíveis e médico"), UIManager.push.bind("ufc_roster", {"career":true})))
-	tiles.append(UIKit.shortcut_tile("globe", "Circuito mundial", "Outras ligas", UIManager.push.bind("circuito")))
-	tiles.append(UIKit.shortcut_tile("play", "CagePulse TV", "Lutas e especiais", UIManager.push.bind("highlights")))
-	c.add_child(UIKit.shortcut_grid(tiles))
+		links.append(["users", I18n.t("Elenco UFC"), UIManager.push.bind("ufc_roster", {"career":true})])
+		if Promotions.expanded(w):
+			links.append(["search", I18n.t("Mercado UFC"), UIManager.push.bind("talentos", {"ufc":true})])
+			links.append(["medal", I18n.t("Lendas"), UIManager.push.bind("talentos", {"view":"ufc", "focus":"legends"})])
+	links.append(["globe", I18n.t("Circuito mundial"), UIManager.push.bind("circuito")])
+	links.append(["play", I18n.t("CagePulse TV"), UIManager.push.bind("highlights")])
+	c.add_child(MenuKit.grid(links, content_width()))
 	c.add_child(Secretary.make(w))
 	# 3.35: no celular o que fica abaixo da dobra (cenário, identidade, temporada, agenda, campeões,
 	# notícias) chega no quadro seguinte; o toque que abriu o Início responde com metade da montagem.

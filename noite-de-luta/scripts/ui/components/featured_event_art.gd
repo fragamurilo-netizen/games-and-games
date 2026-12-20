@@ -1,6 +1,7 @@
 extends RefCounted
 ## Capas editoriais usadas pelo Início da Organização e pela agenda. Fotos são o fundo;
 ## nomes, cartéis, tipo de evento e situação vêm do estado da carreira.
+const Flag := preload("res://scripts/ui/components/nation_flag.gd")
 const MenuArt := preload("res://scripts/ui/components/menu_art.gd")
 const Type := preload("res://scripts/ui/event_type_kit.gd")
 const HOME := "res://assets/ui/eventos/confronto.jpg"
@@ -82,6 +83,7 @@ static func _portrait(st: Control, w: GameWorld, f: Fighter, right: bool, h: int
 	bust.anchor_bottom = 1.0
 	bust.offset_top = -px
 	bust.offset_bottom = 0
+	BrandBackdrop.corner_light(bust, right)
 	st.add_child(bust)
 
 ## O arquivo 211011(1) era byte a byte igual ao 211011 já importado. Fundo
@@ -119,7 +121,7 @@ static func art(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Contro
 		_portrait(st, w, fa, false, h)
 		_portrait(st, w, fb, true, h)
 	st.add_child(_fade())
-	var body := UIKit.vbox(2 if compact else 1)
+	var body := UIKit.vbox(2 if compact else -2)
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body.alignment = BoxContainer.ALIGNMENT_END
 	body.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -146,7 +148,7 @@ static func art(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Contro
 			for fighter: Fighter in [fa, fb]:
 				if fighter == fb:
 					body.add_child(_label("VS", "headline", 20, 16, Color("#D8DDE5")))
-				var face_name := _label(fighter.short_name(), "headline", 54, 22, Color.WHITE)
+				var face_name := _label(fighter.short_name(), "headline", 49, 22, Color.WHITE)
 				# O nome de cartaz encolhe antes de alcançar os olhos dos atletas.
 				var band := UIKit.hbox(0)
 				band.add_child(UIKit.spacer())
@@ -155,8 +157,23 @@ static func art(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Contro
 				band.add_child(UIKit.spacer())
 				body.add_child(band)
 			var corners := UIKit.hbox(0)
-			corners.add_child(_label(I18n.t("Canto vermelho") + "  ·  " + fa.record_text(), "body", 18, 14, Color("#FFC4C4")))
-			corners.add_child(_label(I18n.t("Canto azul") + "  ·  " + fb.record_text(), "body", 18, 14, Color("#C3E4FF")))
+			for fighter: Fighter in [fa, fb]:
+				var side := UIKit.hbox(8)
+				side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				side.alignment = BoxContainer.ALIGNMENT_CENTER
+				var red := fighter == fa
+				var flag := Flag.make(fighter.nation, 34)
+				var record := _label(fighter.record_text(), "number", 23, 16, Color.WHITE)
+				record.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+				record.clip_text = false
+				record.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+				var stripe := ColorRect.new()
+				stripe.color = UIColors.CORNER_RED if red else UIColors.CORNER_BLUE
+				stripe.custom_minimum_size = Vector2(6, 22)
+				stripe.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				for part: Control in ([stripe, flag, record] if red else [record, flag, stripe]):
+					side.add_child(part)
+				corners.add_child(side)
 			body.add_child(corners)
 	else:
 		body.add_child(_label(I18n.t("Sem luta principal"), "headline", 34, 17, Color.WHITE))

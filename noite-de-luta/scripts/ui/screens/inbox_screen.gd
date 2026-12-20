@@ -39,7 +39,7 @@ func refresh() -> void:
 		scroll_to_top()))
 	if _view == "pend":
 		if pend.is_empty():
-			c.add_child(UIKit.state_block("empty", "Nada esperando decisão", "O que precisar de você aparece aqui: propostas, contratos, imprevistos. Os avisos ficam em Tudo.", "Ver tudo", func():
+			c.add_child(UIKit.state_block("empty", I18n.t("Tudo em dia"), "", "Ver tudo", func():
 				_view = "tudo"
 				refresh()))
 		_bulk(c, w, pend)
@@ -75,7 +75,7 @@ func refresh() -> void:
 	if _cat != "":
 		lst = lst.filter(func(m: Dictionary) -> bool: return String(m["cat"]) == _cat)
 	if lst.is_empty():
-		c.add_child(UIKit.state_block("empty", "Caixa vazia", "As mensagens chegam com o passar das semanas."))
+		c.add_child(UIKit.state_block("empty", "Caixa vazia"))
 	var rows: Array = []
 	var last_wk := -99999
 	for m: Dictionary in lst.slice(0, 60):

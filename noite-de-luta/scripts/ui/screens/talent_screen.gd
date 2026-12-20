@@ -1,4 +1,5 @@
 extends BaseScreen
+const Flag := preload("res://scripts/ui/components/nation_flag.gd")
 const LegendReturn := preload("res://scripts/systems/legend_return.gd")
 const ArchiveRoutes := preload("res://scripts/ui/components/archive_routes.gd")
 ## O empresário busca novos atletas para a equipe. Só a presidência do UFC pode
@@ -253,7 +254,7 @@ func _build(w: GameWorld) -> void:
 				if weight != "" and weight not in LegendReturn.divisions(w,f):
 					continue
 				var months := maxi(1, roundi((w.week - f.retired_week) / 4.35))
-				_entry(w, f, I18n.t("Fora há %s") % Fmt.plural(months,"mês","meses"), I18n.t("Negociar retorno"))
+				_entry(w, f, I18n.t("Fora há %s") % Fmt.plural(months,"mês","meses"), I18n.t("Retorno"))
 		elif focus in ["renew","roster"]:
 			var roster := []
 			for f: Fighter in w.fighters.values():
@@ -402,7 +403,11 @@ func _hero(v: VBoxContainer,f: Fighter,r: Dictionary) -> void:
 	band.custom_minimum_size.y = 200
 	var art := Control.new()
 	art.clip_contents = true
-	Ringside.backdrop(art,GOLD if view == "ufc" else UIColors.D_ACCENT,230)
+	var plate := UfcArt.gold() if view == "ufc" else null
+	if plate != null:
+		art.draw.connect(UfcArt.stage_plate.bind(art, plate))
+	else:
+		Ringside.backdrop(art, UIColors.D_ACCENT, 230)
 	var pic := FightKit.cutout(world(),f,220,false,1.06)
 	pic.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	pic.offset_left = -209
@@ -414,7 +419,7 @@ func _hero(v: VBoxContainer,f: Fighter,r: Dictionary) -> void:
 	var text := UIKit.vbox(0)
 	text.alignment = BoxContainer.ALIGNMENT_CENTER
 	var header := UIKit.hbox(10)
-	header.add_child(UIKit.flag(f.nation,32))
+	header.add_child(Flag.make(f.nation,38))
 	header.add_child(_label(r.tag,24,GOLD,true))
 	text.add_child(header)
 	var title := f.display_name()
@@ -424,39 +429,63 @@ func _hero(v: VBoxContainer,f: Fighter,r: Dictionary) -> void:
 	text.add_child(_label(title.substr(cut+1),48,UIColors.D_TEXT,true))
 	var detail := Matchmaker.division_short(f.division) + "  ·  " + Styles.short(f.base) + "  ·  " + I18n.t("%d anos") % world().age_of(f)
 	text.add_child(_label(detail,21,UIColors.D_MUTED,true))
-	text.add_child(_label(FightKit.record_detail(f).split(" · ")[0] + "   /   " + String(r.info),20,UIColors.D_TEXT,true))
+	var score := FightKit.record_detail(f).split(" · ")[0]
+	if view == "ufc":
+		var form := UIKit.hbox(10)
+		form.add_child(_label(score, 25, GOLD, true))
+		form.add_child(_form(world(), f))
+		text.add_child(form)
+		text.add_child(_label(r.info, 20, UIColors.D_TEXT, true))
+	else:
+		text.add_child(_label(score + "   /   " + String(r.info), 20, UIColors.D_TEXT, true))
 	band.add_child(UIKit.margin(text,0,2,195,4))
 	v.add_child(band)
+
+
+## No mercado, o mesmo dado da ficha em vez de uma frase para cada sequência.
+func _form(w: GameWorld, f: Fighter) -> HBoxContainer:
+	var recent := UIKit.hbox(4)
+	for result in AthleteKit.recent_results(w, f):
+		recent.add_child(AthleteKit.result_square(result, 25))
+	return recent
 
 
 func _row(row: Dictionary) -> Control:
 	var w := world()
 	var f := w.fighter(int(row.id))
 	var h := UIKit.hbox(14)
-	h.add_child(FightKit.cutout(w,f,99,false,1.13))
-	var lines := UIKit.vbox(2)
+	var market := view == "ufc"
+	var legends := market and focus == "legends"
+	h.add_child(BrandBackdrop.backlight(FightKit.cutout(w, f, 113 if market else 99, false, 1.13)))
+	var lines := UIKit.vbox(3)
 	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var tag := UIKit.hbox(9)
-	tag.add_child(UIKit.flag(f.nation,26))
-	tag.add_child(_label(String(row.tag).to_upper(),18,row.tone,true))
-	lines.add_child(tag)
-	var title := UIKit.hbox(8)
-	title.add_child(_label(f.display_name(),30,UIColors.D_TEXT,true))
+	lines.alignment = BoxContainer.ALIGNMENT_CENTER
+	var title := UIKit.hbox(10)
+	title.add_child(Flag.make(f.nation, 34))
+	title.add_child(_label(f.display_name(), 30, UIColors.D_TEXT, true))
 	var score := f.record_text() if f.is_pro() else "%d-%d AM" % [int(f.amateur.w),int(f.amateur.l)]
-	title.add_child(_label(score,24,UIColors.D_TEXT))
+	title.add_child(_label(score, 24, GOLD if market else UIColors.D_TEXT))
 	lines.add_child(title)
 	var sub := Matchmaker.division_short(f.division) + "   ·   " + I18n.t("%d anos") % w.age_of(f)
+	if not legends and not String(row.tag).is_empty():
+		lines.add_child(_label(String(row.tag).to_upper(), 18, row.tone, true))
 	if view == "moves":
 		lines.add_child(UIKit.colored(row.info,UIColors.D_MUTED,"Small",true))
 	else:
 		lines.add_child(_label(sub + "   ·   " + Styles.short(f.base),20,UIColors.D_MUTED,true))
-		lines.add_child(_label(row.info,19,UIColors.D_MUTED,true))
+		var bottom := UIKit.hbox(10)
+		if market:
+			bottom.add_child(_form(w, f))
+		bottom.add_child(_label(row.info,19, GOLD if legends else UIColors.D_MUTED,true))
+		lines.add_child(bottom)
 	h.add_child(lines)
 	var g := ScoutDesk.row_grade(w,f) if not view in ["moves","ufc"] else ""
 	if g != "":
 		h.add_child(ScoutDesk.grade_tile(g,24))
+	if legends:
+		h.add_child(UIKit.icon_rect("chat", 26, GOLD))
 	var tap := UIKit.tap_row(h,_open.bind(f.id))
-	tap.find_child("Tap",true,false).accessibility_name = " ".join([f.display_name(),score,sub,row.info,(I18n.t("Nota %s") % g) if g != "" else ""])
+	tap.find_child("Tap",true,false).accessibility_name = " ".join([f.display_name(),score,sub,row.tag,row.info,(I18n.t("Nota %s") % g) if g != "" else ""])
 	return tap
 
 
@@ -469,17 +498,20 @@ func _open(id: int) -> void:
 
 func _profile(c: VBoxContainer,w: GameWorld,f: Fighter) -> void:
 	var head := UIKit.hbox(16)
-	head.add_child(FightKit.cutout(w,f,166,false,1.08))
+	head.add_child(BrandBackdrop.backlight(FightKit.cutout(w,f,166,false,1.08)))
 	var bio := UIKit.vbox(3)
 	bio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bio.alignment = BoxContainer.ALIGNMENT_CENTER
 	var place := UIKit.hbox(9)
-	place.add_child(UIKit.flag(f.nation,32))
+	place.add_child(Flag.make(f.nation,32))
 	place.add_child(_label((f.city if f.city != "" else DataDB.nation_name(f.nation)).to_upper(),19,GOLD,true))
 	bio.add_child(place)
 	bio.add_child(_label(f.display_name(),41,UIColors.D_TEXT,true))
 	bio.add_child(_label(Matchmaker.division_short(f.division) + "   /   " + I18n.t("%d anos") % w.age_of(f),22,UIColors.D_MUTED,true))
-	bio.add_child(_label(FighterGenerator.formation(f),22,UIColors.D_TEXT,true))
+	var form := UIKit.hbox(10)
+	form.add_child(_label(FightKit.record_detail(f).split(" · ")[0], 25, GOLD, true))
+	form.add_child(_form(w, f))
+	bio.add_child(form)
 	head.add_child(bio)
 	c.add_child(head)
 	var line := UIKit.hbox(10)
@@ -494,7 +526,11 @@ func _profile(c: VBoxContainer,w: GameWorld,f: Fighter) -> void:
 		_report(c,w,f)
 	c.add_child(AthleteRoutes.card(w,f,refresh))
 	var facts := UIKit.card("Card",5)
-	facts.add_child(UIKit.kv(I18n.t("Cartel"),FightKit.record_detail(f)))
+	if f.is_pro():
+		facts.add_child(UIKit.kv(I18n.t("Vitórias"), FightKit.record_detail(f).get_slice(" · ", 1)))
+	var formation := FighterGenerator.formation(f)
+	if formation != Styles.describe(f):
+		facts.add_child(UIKit.kv(I18n.t("Formação"), formation))
 	if f.is_pro() and int(f.amateur.w) + int(f.amateur.l) > 0:
 		facts.add_child(UIKit.kv(I18n.t("Amador"),"%d-%d" % [int(f.amateur.w),int(f.amateur.l)]))
 	var team := w.team(f.team_id)

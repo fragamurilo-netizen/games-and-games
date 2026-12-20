@@ -45,6 +45,26 @@ static func glow_texture() -> GradientTexture2D:
 	return _glow
 
 
+## Contraluz nos recortes sobre preto. A foto ou silhueta permanece intacta.
+static func backlight(face: Control, tint := Color(0.67, 0.71, 0.79, 0.85)) -> Control:
+	var light := TextureRect.new()
+	light.texture = glow_texture()
+	light.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	light.modulate = tint
+	light.mouse_filter = MOUSE_FILTER_IGNORE
+	light.show_behind_parent = true
+	light.anchor_left = -0.12
+	light.anchor_top = -0.15
+	light.anchor_right = 1.12
+	light.anchor_bottom = 1.02
+	face.add_child(light)
+	return face
+
+
+static func corner_light(face: Control, blue: bool) -> void:
+	backlight(face, Color(0.44, 0.68, 1.0, 0.76) if blue else Color(1.0, 0.44, 0.34, 0.76))
+
+
 func _draw() -> void:
 	if size.x < 2.0 or size.y < 2.0 or strength <= 0.0:
 		return
