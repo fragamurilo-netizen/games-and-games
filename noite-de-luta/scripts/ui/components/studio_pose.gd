@@ -91,7 +91,7 @@ static func generated_spec(w: GameWorld, f: Fighter) -> Dictionary:
 	return Portraits.spec_of(w, f, AppSettings.portrait_style)
 
 
-static func parameters(f: Fighter, spec: Dictionary) -> Dictionary:
+static func parameters(f: Fighter, spec: Dictionary, relaxed := false) -> Dictionary:
 	var fem := f.is_female()
 	var who := int(spec.look.get("semente", spec.seed))
 	var dna := VisualIdentity.resolve(who, spec.look)
@@ -131,7 +131,10 @@ static func parameters(f: Fighter, spec: Dictionary) -> Dictionary:
 	# distribuição dos braços evita uma única pose em cada extremo.
 	var preference := float(hash([who, "postura"]) & 0xffff) / 65535.0
 	var crossed := smoothstep(0.68 if fem else 0.58, 1.04, frame)
-	if frame > 0.992 or preference < crossed * 0.77:
+	if relaxed:
+		# Na faixa estreita dos rankings os braços ficam junto ao corpo.
+		plate = 1
+	elif frame > 0.992 or preference < crossed * 0.77:
 		plate = 2
 	elif guard < (0.442 - 0.383 * smoothstep(0.065, 0.74, frame)):
 		plate = 0
@@ -232,7 +235,7 @@ static func parameters(f: Fighter, spec: Dictionary) -> Dictionary:
 	# A versão de ombros largos favorece os pesos maiores, a mais esguia
 	# favorece os leves. Cada atleta carrega somente a prancha usada.
 	var chance := [0.24 + 0.56 * mass, 0.74 - 0.53 * mass, 0.26 + 0.34 * mass, 0.30]
-	var alternate := (hash([who, "ensaio corporal"]) & 65535) < 65536.0 * float(chance[plate])
+	var alternate := not relaxed and (hash([who, "ensaio corporal"]) & 65535) < 65536.0 * float(chance[plate])
 	return {"profile":profile, "alternate":alternate, "who": who, "fem": int(fem), "locks": locks, "drawn": not spec.get("procedural", false), "pigment": pigment, "chin": chin, "neck": neck, "head": scale_head,
 		"sheet": plate, "build": measurements.build, "slope": build.z, "southpaw": f.southpaw,
 		"arms": arms, "trunk": measurements.trunk, "skin": skin, "surface": surface,
@@ -242,7 +245,7 @@ static func parameters(f: Fighter, spec: Dictionary) -> Dictionary:
 		"shape": measurements.shape, "paint": rng.randf_range(0.34, 0.72), "gear": _rgb(spec.gear), "trim": _rgb(spec.trim)}
 
 
-func setup(w: GameWorld, f: Fighter, mode: int = FACE, preview := false) -> Control:
+func setup(w: GameWorld, f: Fighter, mode: int = FACE, preview := false, relaxed := false) -> Control:
 	_release()
 	_markings.clear()
 	_spec = generated_spec(w, f)
@@ -258,7 +261,7 @@ func setup(w: GameWorld, f: Fighter, mode: int = FACE, preview := false) -> Cont
 		return self
 	if preview:
 		_spec.temp = true
-	_values = parameters(f, _spec)
+	_values = parameters(f, _spec, relaxed)
 	_world = w
 	_fighter = f
 	if _values.drawn:

@@ -141,8 +141,7 @@ static func promo_card(w: GameWorld, f: Fighter) -> Control:
 			card.add_child(UIKit.kv("Como chegou", how))
 		var l := Promotions.ufc_losses(f)
 		if l > 0:
-			var limit := Promotions.CUT_STREAK + (1 if f.titles_won > 0 else 0)
-			card.add_child(UIKit.kv("Derrotas seguidas", str(l) if Promotions.expanded(w) else "%d de %d" % [l, limit], UIColors.RED if l >= limit - 1 else UIColors.ORANGE))
+			card.add_child(UIKit.kv("Derrotas seguidas", str(l), UIColors.RED if l >= Promotions.CUT_STREAK else UIColors.ORANGE))
 		return UIKit.card_panel(card)
 	var confed := Promotions.circuit_of(f)
 	_head(card, "Fora do %s" % top)

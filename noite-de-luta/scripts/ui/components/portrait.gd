@@ -269,6 +269,7 @@ var zoom := 1.0:
 			_belt.zoom = zoom
 		queue_redraw()
 
+var ranking_pose := false
 var bust := false:
 	set(v):
 		bust = v
@@ -385,7 +386,8 @@ func _ask() -> void:
 	var spec := _spec
 	if bust and cutout and _spec.has("photo"):
 		spec = _spec.duplicate()
-		spec.photo = String(spec.photo) + "#bust"
+		spec.photo = String(spec.photo) + ("#pose" if ranking_pose else "#bust")
+		spec["ranking_pose"] = ranking_pose
 		spec["bust"] = true
 	_key = Portraits.want(spec, px, self)
 	_tex = Portraits.texture(_key)

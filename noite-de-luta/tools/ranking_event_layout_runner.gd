@@ -103,6 +103,8 @@ func _ranks_and_events() -> void:
 	await _tap("BMF")
 	await _capture("bmf")
 	await _tap("Peso por peso")
+	await _capture("p4p-lista")
+	await _tap("TV")
 	await _capture("p4p")
 	await _tap("Ver pontos")
 	await _tap("Fechar")

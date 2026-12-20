@@ -368,7 +368,9 @@ func _worker() -> void:
 			if job.spec.has("photo"):
 				var photo := String(job.spec.photo).get_slice("#", 0)
 				var px := int(SIZES[job.bucket][1])
-				if job.spec.get("bust", false):
+				if job.spec.get("ranking_pose", false):
+					job.image = RealPhotos.image_at(photo + ".pose.webp", px)
+				if job.image == null and job.spec.get("bust", false):
 					job.image = RealPhotos.image_at(photo + ".bust.webp", px)
 				if job.image == null:
 					job.image = RealPhotos.image_at(photo, px)

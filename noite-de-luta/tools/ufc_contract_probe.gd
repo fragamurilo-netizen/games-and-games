@@ -89,14 +89,46 @@ func _review(w: GameWorld, f: Fighter) -> void:
 		b.result = {"rb": 2, "edge": -80}
 		w.bouts[b.id] = b
 		f.history.append({"week": w.week - (2 - i) * 12, "tier": 2, "res": "D", "method": "DEC", "bout": b.id})
+	var state := w.rng.state
+	var tough := Promotions._form(w, f, true)
+	_check(tough.tests == 3 and tough.relief == 3, "aceitou substituições difíceis")
 	Promotions._review(w, f)
+	_check(f.promo.get("n") == 2, "nova oportunidade em contrato curto")
 	_check(Promotions.on_roster(w, f) and Promotions.movements(w).front().kind == "renovacao", "oposição forte e pouco aviso")
 	for hist: Dictionary in f.history:
 		var b := w.bout(int(hist.bout))
 		b.result = {"rb": 40, "edge": 75}
 		b.short_notice = -1
+	var normal := Promotions._form(w, f, true)
+	var active := Promotions.contract_review(w, f, normal)
 	f.promo.n = 0
+	var expired := Promotions.contract_review(w, f, normal)
+	_check(active.risk < expired.risk and expired.exit, "fim do vínculo pesa mais")
+	_check(Promotions.contract_review(w, f, tough).risk == 0, "calendário difícil atenua risco")
+	f.bout_id = 123
+	_check(not Promotions.contract_review(w, f, normal).exit, "compromisso ativo")
+	f.bout_id = -1
+	f.titles_won = 1
+	_check(not Promotions.contract_review(w, f, normal).exit, "histórico de campeão")
+	f.titles_won = 0
+	f.promo.l = 0
+	_check(not Promotions.contract_review(w, f, normal).exit, "não dispensar após vitória")
+	f.promo.l = 2
+	f.promo.n = 1
+	for h: Dictionary in f.history:
+		var bout := w.bout(int(h.bout))
+		h.method = "TKO"
+		bout.weigh = {"missed":[f.id]}
+	var severe := Promotions._form(w, f, true)
+	_check(severe.decisive == 3 and severe.misses == 3, "balança e derrotas contundentes")
+	_check(Promotions.contract_review(w, f, severe).risk > 0 and Promotions.contract_review(w, f, normal).risk == 0, "revisão antecipada excepcional")
+	f.promo.l = 6
+	_check(Promotions.contract_review(w, f, severe).exit, "sequência muito longa")
+	f.promo.l = 3
+	f.promo.n = 0
+	_check(state == w.rng.state, "revisão sem consumir sorteio da carreira")
 	Promotions._review(w, f)
+	_check(Promotions.movements(w).front().reason.begins_with("contrato não renovado"), "motivo de saída")
 	_check(not Promotions.on_roster(w, f), "baixa performance e contrato encerrado")
 
 
