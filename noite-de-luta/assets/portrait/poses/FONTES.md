@@ -11,7 +11,7 @@ Cada prancha tem 1.254 × 1.254 pixels, com quatro recortes de 627 × 627. Na li
 | `compact.png` | Luvas encostadas à frente do abdômen |
 | `power.png` | Braços cruzados |
 
-`scripts/ui/components/studio_pose.gd` usa o avatar da ficha ou do rascunho do editor e a mesma textura de rosto em todos os ângulos. A estatura, a massa, as proporções, as cores do uniforme e uma semente própria determinam o enquadramento e a composição. Em `studio_pose.gdshader` os ajustes do corpo são regionais. O rosto só recebe escala uniforme, rotação e iluminação. Os recortes corporais podem se repetir.
+`scripts/ui/components/studio_pose.gd` usa o avatar da ficha ou do rascunho do editor e a mesma textura de rosto em todos os ângulos. Desde a 3.50.0 as pranchas servem só à cabeça do estúdio (Realista): quando a cabeça é desenhada (preferência 2D ou visual personalizado), as três poses usam o corpo desenhado do jogo (`BodyView`) recortado no peito, no calção ou na coxa, com o cinturão na cintura. A estatura, a massa, as proporções, as cores do uniforme e uma semente própria determinam o enquadramento e a composição. Em `studio_pose.gdshader` os ajustes do corpo são regionais. O rosto só recebe escala uniforme, rotação e iluminação. Os recortes corporais podem se repetir.
 
 ### Variações visuais
 

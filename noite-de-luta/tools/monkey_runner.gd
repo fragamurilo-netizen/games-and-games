@@ -1,7 +1,8 @@
 extends Node
+const Athlete := preload("res://scripts/systems/athlete_career.gd")
 ## Toca em todos os botões das cinco áreas e, em cada tela aberta, em até 25 botões (macaco), numa
 ## carreira nova do Mundo real. Pula o que sai, apaga, baixa ou vira a semana. Erros aparecem no log.
-## xvfb-run -a -s "-screen 0 1400x1400x24" godot --path . --resolution 390x844 --script res://tools/design_shots.gd -- --runner=monkey_runner --out=/tmp/mk [--papel=empresario]
+## xvfb-run -a -s "-screen 0 1400x1400x24" godot --path . --resolution 390x844 --script res://tools/design_shots.gd -- --runner=monkey_runner --out=/tmp/mk [--papel=empresario|atleta] [--2d]
 var out_dir := "user://shots"
 var prefix := ""
 const SKIP := ["Sair", "Apagar", "Excluir", "Baixar", "Adiantar", "Escanear", "Buscar dados", "Fotos online", "Restaurar", "Importar", "Exportar", "Compartilhar", "Copiar", "Desistir", "Recomeçar", "Nova carreira"]
@@ -39,6 +40,8 @@ func _press(b: BaseButton) -> void:
 	else:
 		b.pressed.emit()
 	pressed += 1
+	if pressed % 250 == 0:
+		print("[mem] toques ", pressed, " mem ", OS.get_static_memory_usage() / 1048576, " tela ", UIManager.current().name if UIManager.current() != null else "")
 
 func _host() -> Node:
 	return UIManager.main
@@ -96,13 +99,21 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--papel="):
 			role = a.substr(8)
+		if a == "--2d":
+			AppSettings.portrait_style = "2d"
 	GameManager.delete_save()
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child(main)
 	await _frames(30)
 	RealWorld.pending = true
 	var w: GameWorld
-	if role == "presidente":
+	if role == "atleta":
+		# Carreira individual (3.49): o primeiro profissional livre do mundo gerado.
+		w = WorldGenerator.generate(8)
+		for f: Fighter in w.fighters.values():
+			if f.is_pro() and Athlete.eligible(f) and Athlete.begin(w, f):
+				break
+	elif role == "presidente":
 		w = Org.new_career("UFC", "UFC", "USA", Color.RED, Color.BLUE, 20000000, 8, "Las Vegas", "", true)
 	else:
 		w = Career.new_career("Teste", "TST", "BRA", "Recife", Color.RED, Color.BLUE, 250000, 2027)
