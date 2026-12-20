@@ -24,6 +24,8 @@ uniform vec3 pigment;
 uniform vec3 reference;
 uniform vec3 garment;
 uniform float top_style;
+uniform bool rashguard = false;
+uniform float divider_shift = 0.0;
 uniform vec3 piping;
 uniform vec4 shorts_cut;
 uniform vec3 thread;
@@ -118,6 +120,11 @@ vec3 develop(vec3 c, vec2 p, vec2 atlas_uv, float detail_scale, float scale_body
 	}
 	float top = 1.0 - smoothstep(104.0, 135.0, ax);
 	top *= smoothstep(37.0, 68.0, y) * (1.0 - smoothstep(274.0, 316.0, y)) * quadrant.y;
+	// Camisa de compressão de manga curta. A cor original do tecido fica
+	// até a costura, sem o painel do top ou tinta de pele sobre a camisa.
+	if (rashguard) {
+		top = 0.0;
+	}
 	float shorts = smoothstep(387.0, 419.0, y) * (1.0 - smoothstep(165.0, 205.0, ax));
 	float fabric = max(top, shorts) * (1.0 - belt) * (1.0 - skin);
 	fabric *= 1.0 - smoothstep(0.17, 0.36, tone);
@@ -215,7 +222,7 @@ vec3 develop(vec3 c, vec2 p, vec2 atlas_uv, float detail_scale, float scale_body
 		tone_skin = mix(pigment * planes, tone_skin, 0.21);
 		tone_skin = mix(tone_skin, vec3(luma(tone_skin)), 0.086);
 	}
-	if (has_ink && y > 0.0 && y < 510.0 && ax < 255.0) {
+	if (has_ink && (!rashguard || (ax > 142.0 && y > 170.0)) && y > 0.0 && y < 510.0 && ax < 255.0) {
 		vec2 coord = vec2(x * stance.x + 256.0, y) / 512.0;
 		// Filtrar pelo tamanho projetado do corpo, inclusive em miniaturas.
 		vec3 ink = vec3(1.0) - textureLod(markings, coord, max(0.0, log2(scale_body) - 0.33)).rgb;
@@ -413,7 +420,11 @@ vec4 body_at(vec2 p) {
 		vec4 softened = textureLod(bodies, sample_uv, max(1.8, log2(scale_body)));
 		body.rgb = mix(body.rgb, softened.rgb, 0.82 * smoothstep(0.86, 0.98, softened.a));
 	}
-	if (body.a <= 0.03 || pixel.x < 1.5 || pixel.x > 625.0 || pixel.y < edge || pixel.y > 619.0) {
+	// O cotovelo da segunda base de braços cruzados passa alguns pixels
+	// para a metade esquerda da prancha. Deslocar só o limite entre as poses.
+	float left_edge = 1.5 + quadrant.x * divider_shift;
+	float right_edge = 625.0 + (1.0 - quadrant.x) * divider_shift;
+	if (body.a <= 0.03 || pixel.x < left_edge || pixel.x > right_edge || pixel.y < edge || pixel.y > 619.0) {
 		body = vec4(0.0);
 	} else {
 		body.rgb = develop(body.rgb, local, sample_uv, detail_scale, scale_body);

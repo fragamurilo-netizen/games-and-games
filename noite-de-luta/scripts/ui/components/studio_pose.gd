@@ -12,6 +12,13 @@ const ATLAS := [
 	"res://assets/portrait/poses/power.png",
 	"res://assets/portrait/poses/compact.png",
 ]
+# Mesmas quatro posturas e máscaras, com uma segunda base corporal.
+const ALTERNATES := [
+	"res://assets/portrait/poses/lean_alt.png",
+	"res://assets/portrait/poses/athletic_alt.png",
+	"res://assets/portrait/poses/power_alt.png",
+	"res://assets/portrait/poses/compact_alt.png",
+]
 # Cada par indica o eixo cervical e a meia largura do pescoço no primeiro
 # trecho de 627 px. Ordem por prancha: homem, homem com cinto, mulher, mulher com cinto.
 const NECK := [
@@ -19,8 +26,19 @@ const NECK := [
 	[Vector2(317, 55), Vector2(311, 55), Vector2(316, 49), Vector2(307, 48)],
 	[Vector2(316, 61), Vector2(307, 61), Vector2(317, 55), Vector2(311, 55)],
 	[Vector2(312, 58), Vector2(311, 58), Vector2(314, 50), Vector2(314, 50)],
+	[Vector2(314, 62), Vector2(317, 62), Vector2(317, 51), Vector2(313, 52)],
+	[Vector2(311, 54), Vector2(311, 54), Vector2(315, 45), Vector2(315, 45)],
+	[Vector2(311, 92), Vector2(310, 88), Vector2(311, 70), Vector2(310, 70)],
+	[Vector2(307, 59), Vector2(309, 58), Vector2(313, 49), Vector2(313, 49)],
 ]
-const BASE := [["c28e6b", "c7926b"], ["c08a67", "c48b62"], ["cb906d", "d5956a"], ["be8660", "cf9060"]]
+const BASE := [
+	["c28e6b", "c7926b"], ["c08a67", "c48b62"], ["cb906d", "d5956a"], ["be8660", "cf9060"],
+	["c89272", "ca916c"], ["986246", "935e40"], ["865342", "8d5941"], ["bd815d", "c4855d"],
+]
+
+const DIVIDER_SHIFT := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -12.0, 0.0]
+const PROFILE_COUNT := 6 * 6 * 6 * 6
+
 
 var pose := FACE
 var hero := false
@@ -39,6 +57,29 @@ var _fighter: Fighter
 ## Até onde o quadro mostra o corpo desenhado, em fração da altura da
 ## figura: rosto e peito, até o calção, e até a coxa com o cinturão.
 const DRAWN_CROP := [0.29, 0.53, 0.6]
+
+
+## Seis gradações por medida. Não depende da paleta, do peso, da guarda
+## nem do RNG da carreira. A mesma estrutura acompanha o atleta ao subir de peso.
+@warning_ignore("integer_division")
+static func proportions(index: int) -> Vector4:
+	return (Vector4(index % 6, index / 6 % 6, index / 36 % 6, index / 216 % 6) - Vector4.ONE * 2.5) / 2.5
+
+
+## Ajustes relativos à anatomia que já leva em conta altura, gordura,
+## idade e força. Sem escala global do rosto, das luvas ou do cinturão.
+static func physique(index: int, build: Vector4, shape: Vector4, trunk: Vector4) -> Dictionary:
+	var p := proportions(index)
+	build.x *= 1.0 + 0.051 * p.x
+	build.y *= 1.0 + 0.078 * p.y
+	build.z *= 1.0 + 0.052 * p.z
+	shape.x += 0.019 * p.x
+	shape.y += 0.105 * p.w
+	shape.z += 0.071 * p.w
+	shape.w += 5.0 * p.z
+	trunk.x *= 1.0 + 0.037 * p.y
+	trunk.y -= 2.3 * p.x
+	return {"build":build, "shape":shape, "trunk":trunk}
 
 
 static func _rgb(c: Color) -> Vector3:
@@ -187,13 +228,19 @@ static func parameters(f: Fighter, spec: Dictionary) -> Dictionary:
 		clampf(0.61 * dna.upper - 0.27 * dna.lower + 0.34 * power, -1.0, 1.0))
 	var guard_pose := Vector4(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0),
 		rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0))
-	return {"who": who, "fem": int(fem), "locks": locks, "drawn": not spec.get("procedural", false), "pigment": pigment, "chin": chin, "neck": neck, "head": scale_head,
-		"sheet": plate, "build": Vector4(shoulder, waist, height, contrast), "slope": build.z, "southpaw": f.southpaw,
-		"arms": arms, "trunk": trunk, "skin": skin, "surface": surface,
+	var profile := posmod(hash([who, "estrutura corporal"]), PROFILE_COUNT)
+	var measurements := physique(profile, Vector4(shoulder, waist, height, contrast), shape, trunk)
+	# A versão de ombros largos favorece os pesos maiores, a mais esguia
+	# favorece os leves. Cada atleta carrega somente a prancha usada.
+	var chance := [0.24 + 0.56 * mass, 0.74 - 0.53 * mass, 0.26 + 0.34 * mass, 0.30]
+	var alternate := (hash([who, "ensaio corporal"]) & 65535) < 65536.0 * float(chance[plate])
+	return {"profile":profile, "alternate":alternate, "who": who, "fem": int(fem), "locks": locks, "drawn": not spec.get("procedural", false), "pigment": pigment, "chin": chin, "neck": neck, "head": scale_head,
+		"sheet": plate, "build": measurements.build, "slope": build.z, "southpaw": f.southpaw,
+		"arms": arms, "trunk": measurements.trunk, "skin": skin, "surface": surface,
 		"anatomy": anatomy, "guard_pose": guard_pose, "contour": contour, "top_style": recipe.surface.w,
 		"braids": recipe.braids if spec.get("procedural", false) or Studio._plaits(face) > 0 else Vector4.ZERO,
 		"plait_root": recipe.plait_root, "plait_trim": recipe.plait_trim, "hair": recipe.hair,
-		"shape": shape, "paint": rng.randf_range(0.34, 0.72), "gear": _rgb(spec.gear), "trim": _rgb(spec.trim)}
+		"shape": measurements.shape, "paint": rng.randf_range(0.34, 0.72), "gear": _rgb(spec.gear), "trim": _rgb(spec.trim)}
 
 
 func setup(w: GameWorld, f: Fighter, mode: int = FACE, preview := false) -> Control:
@@ -214,7 +261,7 @@ func setup(w: GameWorld, f: Fighter, mode: int = FACE, preview := false) -> Cont
 		_body = null
 	_shader = ShaderMaterial.new()
 	_shader.shader = ShaderPose
-	_shader.set_shader_parameter(&"bodies", load(ATLAS[_values.sheet]))
+	_shader.set_shader_parameter(&"bodies", load((ALTERNATES if _values.alternate else ATLAS)[_values.sheet]))
 	if _values.braids.w > 0.0:
 		var page := mini(int(_values.plait_root.w), Studio.PAGES[1].size() - 1)
 		if page > 1 and not ResourceLoader.exists(Studio.PAGES[1][page]):
@@ -286,7 +333,8 @@ func set_pose(value: int) -> void:
 	var plate := int(m.sheet)
 	var fem := int(m.fem)
 	var prize := int(pose == BELT)
-	var neck: Vector2 = NECK[plate][fem * 2 + prize]
+	var source := plate + (4 if m.alternate else 0)
+	var neck: Vector2 = NECK[source][fem * 2 + prize]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([m.who, "fotografia", pose])
 	# A posição no estúdio pode variar. A mão que segura o cinturão
@@ -304,9 +352,10 @@ func set_pose(value: int) -> void:
 		_markings[prize] = preload("res://scripts/ui/components/studio_ink.gd").make(_spec, plate, prize == 1, side)
 	var ink: Texture2D = _markings.get(prize)
 	var uniforms := {
-		"markings": ink, "has_ink": ink != null,
+		"divider_shift": DIVIDER_SHIFT[source],
+		"markings": ink, "has_ink": ink != null, "rashguard": plate == 3 and m.alternate,
 		"framing": Studio.FRAMING, "quadrant": Vector2(prize, fem), "plate": plate, "collar": Vector4(m.chin, m.neck, neck.x, neck.y),
-		"pigment": m.pigment, "drawn": m.drawn, "locks": m.locks, "reference": _rgb(Color(BASE[plate][fem])),
+		"pigment": m.pigment, "drawn": m.drawn, "locks": m.locks, "reference": _rgb(Color(BASE[source][fem])),
 		"arms": m.arms, "trunk": m.trunk, "dermis": m.skin, "surface": m.surface,
 		"anatomy": m.anatomy, "guard_pose": m.guard_pose, "contour": m.contour, "top_style": m.top_style,
 		"braids": m.braids, "plait_root": m.plait_root, "plait_trim": m.plait_trim, "plait_color": m.hair,
