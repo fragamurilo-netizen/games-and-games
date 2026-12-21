@@ -35,6 +35,10 @@ jobs:
         run: bash tools/ci_run.sh compilar res://tools/check_scripts.gd
       - name: Lutas (amostra do motor)
         run: bash tools/ci_run.sh lutas res://tools/fight_soak.gd -- --n=60
+      - name: Faltas, lesões, fôlego e córner
+        run: |
+          bash tools/ci_run.sh incidentes res://tools/incident_probe.gd -- --n=40 --check
+          bash tools/ci_run.sh corner res://tools/design_shots.gd -- --runner=corner_minute_runner
       - name: Mundo por um ano (empresário)
         run: bash tools/ci_run.sh mundo-empresario res://tools/world_sim.gd -- --weeks=52
       - name: Mundo por um ano (presidente)

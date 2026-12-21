@@ -53,6 +53,14 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 3.63.0 (código 210)
+
+Rodada 179 do HANDOFF. Fôlego, volume, alvos e fins por round calibrados pelo UFCStats
+(`tools/incident_probe.gd` compara os dois lado a lado). Faltas e lesões dentro da luta
+(`FightEngine.Incidents`), córner com duas escolhas por intervalo (`FightEngine.Corner`), toalha do
+jogador e gritos que o atleta pode não ouvir. `method` "SR" é luta sem resultado; para saber se a
+luta foi até o gongo use `Bout.full_time`, nunca `method in ["DEC", "EMP"]`.
+
 ## O que entrou na 3.50.0 (código 197, `Portraits.VERSION` 90)
 
 Rodada 168 do HANDOFF. Cabeça desenhada sempre sobre o corpo desenhado (`StudioPose` usa o

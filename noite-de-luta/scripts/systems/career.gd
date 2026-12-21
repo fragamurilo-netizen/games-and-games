@@ -182,12 +182,18 @@ static func engine_for(w: GameWorld, b: Bout, narrate: bool) -> FightEngine:
 		# exibição não muda o motor de uma carreira em andamento.
 		"adjustments": Promotions.expanded(w),
 		"rules": Promotions.rules_for_bout(w, b), "night_kg": b.weigh.get("night_kg", []), "grudge": float(b.weigh.get("grudge", 0.0)),
+		"corner": corner_of(w, b),
 		"missed": (b.weigh.get("missed", []) as Array).map(func(id: Variant) -> int: return 0 if int(id) == b.a else 1)})
 	# Cada córner chega com o plano do seu técnico, que lê as tendências do outro conforme a
 	# qualidade dele (FightTells). O plano que o jogador monta entra por cima (set_plan).
 	for i in 2:
 		e.set_plan(i, FightTells.coach_plan(w, e.f[i], e.f[1 - i], b))
 	return e
+
+
+## Os dois córneres desta luta (ver FightCorner): quanto cada um rende no intervalo.
+static func corner_of(w: GameWorld, b: Bout) -> Array:
+	return [b.a, b.b].map(func(id: int) -> Dictionary: return FightEngine.Corner.quality(w.team(w.fighter(id).team_id)))
 
 
 ## Pesagem, camp e moral (guardados na pesagem) mais o que a coletiva deixou (Press): o que cada
@@ -213,7 +219,7 @@ static func fight_mods(w: GameWorld, b: Bout) -> Array:
 static func fight_inputs(w: GameWorld, b: Bout) -> Array:
 	var fa := w.fighter(b.a)
 	var fb := w.fighter(b.b)
-	return [fight_mods(w, b), FightTells.coach_plan(w, fa, fb, b), FightTells.coach_plan(w, fb, fa, b)]
+	return [fight_mods(w, b), FightTells.coach_plan(w, fa, fb, b), FightTells.coach_plan(w, fb, fa, b), corner_of(w, b)]
 
 
 static func simulate(w: GameWorld, b: Bout) -> void:
@@ -290,9 +296,11 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 		var f := fa if i == 0 else fb
 		var o := fb if i == 0 else fa
 		var won := winner_id == f.id
-		var res_code := "E" if winner_id < 0 else ("V" if won else "D")
+		var res_code := "SR" if method == "SR" else ("E" if winner_id < 0 else ("V" if won else "D"))
 		var rec := f.record
-		if res_code == "E":
+		if res_code == "SR":
+			rec["nc"] = int(rec.get("nc", 0)) + 1
+		elif res_code == "E":
 			rec["d"] = int(rec["d"]) + 1
 		elif won:
 			rec["w"] = int(rec["w"]) + 1
@@ -351,7 +359,7 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 		if (b.weigh.get("missed", []) as Array).has(f.id):
 			Morale.bump(w, f, -4.0, "Não bateu o peso")
 		# Rival: ganhar vale mais, perder dói mais. Nome grande nas preliminares fica contrariado.
-		if heat_before >= Rivalry.NAMED and res_code != "E":
+		if heat_before >= Rivalry.NAMED and res_code in ["V", "D"]:
 			Morale.bump(w, f, 3.0 if won else -3.0, "Venceu o rival" if won else "Perdeu para o rival")
 		var r_me := ra if i == 0 else rb
 		if slot == "prelim" and tier == 2 and r_me >= 0 and r_me <= 10:
@@ -451,6 +459,10 @@ static func _news(w: GameWorld, b: Bout, winner_id: int, method: String, champ_b
 	var mine := w.is_user_fighter(fa) or w.is_user_fighter(fb)
 	var detail := String(b.result.get("detail", ""))
 	var how := "%s no %dº round" % [detail, int(b.result.get("round", 1))] if method != "DEC" and method != "EMP" else detail
+	if method == "SR":
+		if mine or b.title or b.main_event:
+			w.add_news("resultado", "%s vs %s termina sem resultado na %s: %s." % [fa.display_name(), fb.display_name(), event_name, detail.trim_prefix("sem resultado (").trim_suffix(")")], [fa.id, fb.id], mine or b.title)
+		return
 	if winner_id < 0:
 		if mine or b.title:
 			w.add_news("resultado", "%s e %s empatam na %s." % [fa.display_name(), fb.display_name(), event_name], [fa.id, fb.id], b.title)

@@ -279,8 +279,7 @@ static func bout_card(w: GameWorld, b: Bout, cb: Callable, hype: float = -1.0) -
 	v.add_child(bar)
 	# 3.37: luta encerrada ganha a linha do site do UFC, Round · Tempo · Método lado a lado.
 	if b.status == "feita" and not b.result.is_empty():
-		var m := String(b.result.get("method", ""))
-		var t := 300.0 if m in ["DEC", "EMP"] else float(b.result.get("time", 300.0))
+		var t := 300.0 if Bout.full_time(b.result) else float(b.result.get("time", 300.0))
 		v.add_child(UIKit.margin(AthleteKit.rtm(int(b.result.get("round", b.rounds)), t, FightKit.method_line(b.result)), 10, 8, 10, 10))
 	var p := UIKit.tap_row(v, cb, "RowPanel")
 	FightKit.profile_target(row.get_child(0), fa)
@@ -294,6 +293,8 @@ static func _middle_text(w: GameWorld, b: Bout, fa: Fighter, fb: Fighter) -> Str
 		var r := int(b.result.get("round", 0))
 		if m in ["DEC", "EMP"]:
 			return I18n.t("Decisão") if m == "DEC" else I18n.t("Empate")
+		if m == "SR":
+			return I18n.t("Sem resultado")
 		return "%s · R%d" % [m, r]
 	var p := Combate.odds(fa, fb)
 	return "%s   %s   %s" % [american_odds(p), I18n.t("COTAÇÃO"), american_odds(1.0 - p)]

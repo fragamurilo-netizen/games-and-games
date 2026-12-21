@@ -1,5 +1,19 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 179 de 21/12/2026 — CagePulse MMA 3.63.0 (versionCode 210) — Luta mais fiel e córner que decide
+
+Os números 3.61, 3.62 e 3.64 a 3.67 estão reservados para frentes paralelas (3D, 2D, atletas, organizações, retratos e dados). Quem juntar por último renumera.
+
+- **Fôlego.** Na 3.60, 56% dos atletas chegavam vazios ao fim do segundo round e o volume de golpes caía 30% até o terceiro. No UFC ele sobe. `TANK_IDLE`, `TANK_WORK` e `TANK_REST` substituem o gasto e o descanso antigos, `ROUND_PACE` e `ROUND_AIM` dão o estudo do primeiro round e a cabeça como alvo nos seguintes. `HIT_FORCE`, `MAT_FORCE`, `ROUND_DANGER`, `SHOT_VOLUME`, `LINK_VOLUME` e `SUB_VOLUME` foram recalibrados juntos: mudar um pede rodar `incident_probe` de novo.
+- **Alvo da calibragem.** UFCStats, últimos 420 eventos (5.058 lutas). `tools/incident_probe.gd` imprime o jogo ao lado do UFC: golpes por minuto, alvos, quedas, controle, fins por round, faltas e lesões. Aceita `--n`, `--seed`, `--parte=k/m` (para rodar em paralelo) e `--check`.
+- **Faltas e lesões.** `FightIncidents` (`scripts/systems/fight_incidents.gd`), com sorteio próprio derivado da semente da luta. Dedo no olho, golpe baixo, grade, nuca, golpe ilegal e choque de cabeças, com advertência, ponto, desclassificação, luta sem resultado ou decisão técnica pelas Regras Unificadas. Mão, pé, joelho, costela, nariz e ombro pesam nos atributos até o fim da luta e viram a lesão do atleta depois dela (`Health`). Em torneio a papeleta sempre decide.
+- **Resultado.** Sem resultado é `method` "SR". Desclassificação e decisão técnica continuam "DEC", com `detail` próprio e o round e o tempo da parada: use `Bout.full_time` para saber se a luta foi até o gongo. `result.fouls` traz [round, segundo, lado, tipo, pontos] e `result.hurts` as lesões por lado.
+- **Intervalo.** `FightCorner` (`scripts/systems/fight_corner.gd`): cinco cuidados, tempo para dois. A comissão técnica define quanto cada um rende. Vale para os dois lados e para lutas simuladas. Na tela, `corner_minute.gd` traz os dois mais urgentes marcados.
+- **Durante o round.** O atleta pode não ouvir o grito (balançado, no calor da briga, excesso de ordens, sem gás, contrariado) e a narração diz por quê. O córner vê aberturas no rival, uma vez por tipo e round. A toalha da equipe do jogador só é jogada por ele; a moral depende de quanto o atleta já tinha apanhado.
+- **Palco.** Os lances `falta` e `lesao` são novos. A falta que para o relógio traz o árbitro para o meio; a advertência corre com a luta. Nada mais mudou no desenho.
+- **Zebra.** A forma do dia passou de 6,0 para 7,6 de desvio: com o fôlego novo o favorito ganhava mais do que as cotações diziam. `odds_calib_probe --weeks=0` fecha a no máximo 9 pontos da cotação em todas as faixas.
+@@VERIF@@
+
 ## Rodada 178 de 21/12/2026 — CagePulse MMA 3.60.0 (versionCode 207) — Transmissão e ranking mundial
 
 - **Rankings → Mundial.** `Rankings.worldwide` reúne profissionais ativos pelo peso ou peso por peso, separado por sexo. Soma mérito recente, sequência, atividade e títulos ao rating. Na lista geral desconta a mediana de cada peso. A classificação da liga e a fila do cinturão permanecem independentes.

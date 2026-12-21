@@ -20,6 +20,7 @@ static func _weight(kind: String, data: Dictionary) -> float:
 		"fin": return 12.0 if data.lock else 2.1
 		"balanca": return 10.0
 		"queda", "segura_chute": return 3.2 if data.ok else 0.2
+		"lesao": return 5.0
 		"raspa", "mat_return": return 3.1
 		"passa": return 2.6
 		"golpe", "gnp":
