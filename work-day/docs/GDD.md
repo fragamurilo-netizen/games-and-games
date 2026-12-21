@@ -101,6 +101,7 @@ energia e estresse. Entregar no prazo paga tudo e dá fama; atrasar desconta 15%
 terceiro dia de atraso o cliente cancela.
 
 ## Expediente e vida pessoal
+
 Na Agência, é possível propor que uma pessoa assuma a **etapa atual** de um projeto: conversar
 presencialmente, selecionar o projeto e digitar “assuma este projeto”. A pessoa pode dizer não por
 cargo, cansaço, carga ou horário. Quando aceita, prioriza a produção daquele projeto e passa a ser
@@ -117,7 +118,33 @@ nem paga, assina ou entrega automaticamente. Uma baia ocupada não fica reservad
 O painel Projetos do PC mostra a última etapa efetivamente validada, com nome e dia,
 mesmo depois de fechar e reabrir o expediente.
 
-## O que falta (próximos passos)
+A campanha é gravada na chegada em casa e na volta ao trabalho, um arquivo por empresa e por perfil
+da chefia. O menu mostra "Continuar · dia N"; "Começar de novo" pede dois cliques.
+
+## Ações livres (zoeira)
+
+A tecla **G** abre a paleta; J pula, N dança, Y grita e R arremessa o último objeto escolhido. O alvo é
+a pessoa selecionada ou a mais próxima. Tudo fica em `data/zoeira.json`, e a regra em
+`scripts/sim/free_actions.gd` (`sim.free`).
+
+- **Reação:** cada pessoa responde pelo próprio temperamento, humor, relação e repetição da piada. Quem
+  vê ri, bate palma, dança, filma, reclama ou se protege. O riso pega em quem está ao lado.
+- **Troco:** quem leva pode revidar na hora ou guardar rancor (salvo na campanha) e revidar outro dia.
+  Quem tem medo ou muita raiva sai de perto. Agressão repetida vira queixa no RH.
+- **Roda:** quando a chefia dança, os mais animados largam a mesa e vêm.
+- **Caos e combo:** ações diferentes em sequência fazem combo. O caos derruba o foco da equipe e, em 100,
+  começa uma guerra de papel em que todo mundo joga.
+- **Xixi** é piada de pastelão: sempre com mosaico, mesmo com a censura desligada. Nada disso é sexual.
+
+## Metas do dia
+
+Três por dia (`data/metas.json`, `sim.goals`): uma do negócio, uma da equipe e uma de zoeira. Cada uma
+vale uma estrela e um bônus na hora; as três juntas pagam um extra. O resultado aparece no relatório.
+
+## Aprender jogando
+
+A primeira partida tem um tutorial de sete passos, dicas que aparecem uma única vez quando a situação
+acontece e a ajuda em **F1** (`data/tutorial.json`, `scripts/ui/coach.gd`).
 
 O [guia para jogar](ESCRITORIOS_INTERATIVOS.md) cobre os objetos, a rede de relações, as pausas, as ocorrências e o trabalho nos computadores. A chefia pode delegar e revisar pelo [chat](QA_CHAT.md). Os colegas decidem se ajudam uns aos outros. Ao fechar o expediente, pode haver jantar, encontro ou uma volta direta para casa. Despesas e recados da equipe acompanham a chefia.
 

@@ -58,7 +58,7 @@ func _run() -> void:
 		sim.abs_min += 20.5
 		assert(state.request(desk).begins_with("Autorizado") and state.access(desk))
 		var stress := e.v("estresse")
-		assert(state.request_update(desk, str(sim.projects[0]["id"])).contains("confirmou"))
+		assert(state.request_update(desk, str(sim.projects[0]["id"])).contains("devolutiva do painel"))
 		assert(e.v("estresse") > stress)
 		assert(state.request_update(desk, str(sim.projects[0]["id"])).contains("recente"))
 		var sympathy := e.v("simpatia")

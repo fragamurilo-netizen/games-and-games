@@ -617,7 +617,7 @@ func _window_fill() -> void:
 ## A câmera de gestão vê a planta por cima sem precisar cortar cada módulo.
 func _ceiling() -> void:
 	var ceiling := MeshBatch.new()
-	var panel := Mats.surface({"p": "reboco", "a": "#e4e4de", "r": 0.94, "v": 0.18})
+	var panel := Mats.surface({"p": "reboco", "a": "#efece2", "r": 0.94, "v": 0.18, "e": 0.2, "ec": "#ffe9cc"})
 	var track := Mats.surface({"p": "liso", "a": "#aeb3b4", "r": 0.54, "bump": 0})
 	var y := layout.height
 	var w := float(layout.W)
@@ -879,6 +879,9 @@ func set_daylight(t: float) -> void:
 	sun.light_color = (d["sol_cor"] as Color).lerp(Color("ffdbad"), 0.54 * day)
 	# o sol nasce a leste e se põe a oeste; baixo de manhã e no fim da tarde (sombra comprida)
 	sun.rotation_degrees = Vector3(-5.0 - 13.0 * day, -104.0 + 208.0 * smoothstep(9.25, 15.6, t), 0)
+	# Sem a laje a sombra cobre o andar inteiro com menos resolução: mais folga contra listras.
+	sun.shadow_normal_bias = 2.2 if _overhead else 0.32
+	sun.shadow_bias = 0.06 if _overhead else 0.018
 	if _overhead:
 		# Maquete ao sol: mais alto, para a sombra de cada mesa cair perto dela.
 		sun.rotation_degrees = Vector3(-20.0 - 26.0 * day, -72.0 + 108.0 * smoothstep(7.5, 18.0, t), 0)
@@ -896,9 +899,13 @@ func set_daylight(t: float) -> void:
 	# Mais contraste nas mesas junto à janela e rebote azul no fim do dia.
 	env.ambient_light_color = Color("cedbef").lerp(Color("dae7f5"), day)
 	env.ambient_light_energy = float(d["ambiente"]) * lerpf(0.94, 0.84, day)
+	if not _overhead:
+		# De perto conta o rebote quente das paredes e do forro, que a luz direta não calcula.
+		env.ambient_light_color = env.ambient_light_color.lerp(Color("ffe6c8"), 0.55)
+		env.ambient_light_energy *= 1.28
 	env.background_energy_multiplier = float(d["ceu"])
 	env.fog_light_color = (d["ceu_horizonte"] as Color).lerp(Color(0.72, 0.78, 0.85), 0.5)
-	_lamp_k = float(d["luminaria"]) * lerpf(0.57, 1.0, day)
+	_lamp_k = float(d["luminaria"]) * lerpf(0.57, 1.0, day) * (1.0 if _overhead else 1.35)
 	_lamp_col = (d["luminaria_cor"] as Color).lerp(Color("ffdfba"), 0.42)
 	_update_diffuser()
 	for l in lights:

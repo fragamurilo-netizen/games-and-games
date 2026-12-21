@@ -63,7 +63,7 @@ static func _make(id: String) -> AudioStreamWAV:
 	pcm.resize(s.size() * 2)
 	for i in s.size():
 		var tail := minf(1.0, (s.size() - i) / 180.0)
-		pcm.encode_s16(i * 2, clampi(roundi(s[i] * tail * 25000.0), -32767, 32767))
+		pcm.encode_s16(i * 2, roundi(tanh(s[i]) * tail * 29000.0))
 	var wav := AudioStreamWAV.new()
 	wav.mix_rate = RATE
 	wav.format = AudioStreamWAV.FORMAT_16_BITS

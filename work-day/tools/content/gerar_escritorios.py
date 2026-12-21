@@ -312,6 +312,53 @@ def service_wing(d):
     return d
 
 
+# Áreas de convivência no salão: árvore com banco, canto de jogos, puffs e canteiros. Só peças que
+# não fecham porta nem corredor (conferido por --tool=zoeira_test e pelos testes de rota).
+CONVIVENCIA = {
+    "agencia": [
+        {"m": "tapete", "p": [28.0, 15.2], "r": 0, "tam": [5.0, 3.4], "mat": {"tapete": "tapete_lounge"}},
+        {"m": "arvore", "p": [23.3, 10.6], "r": 0},
+        {"m": "jardineira", "p": [23.7, 17.6], "r": 0},
+        {"m": "planta_alta", "p": [30.7, 16.6], "r": 0},
+        {"m": "fliperama", "p": [30.0, 7.5], "r": 0},
+        {"m": "fliperama", "p": [30.75, 7.5], "r": 0},
+        {"m": "cesta", "p": [36.3, 10.6], "r": 270},
+        {"m": "tapete", "p": [34.4, 10.6], "r": 0, "tam": [4.4, 3.6], "mat": {"tapete": "tapete_quadra"}},
+        {"m": "puff", "p": [33.2, 13.6], "r": 0, "mat": {"estofado": "tecido_azul_petroleo"}},
+        {"m": "puff", "p": [34.1, 14.3], "r": 0},
+        {"m": "planta_alta", "p": [36.4, 17.4], "r": 0},
+        {"m": "jardineira", "p": [36.6, 14.4], "r": 90},
+        {"m": "arvore", "p": [9.7, 23.1], "r": 0},
+    ],
+    "advocacia": [
+        {"m": "arvore", "p": [34.6, 10.6], "r": 0},
+        {"m": "tapete", "p": [34.6, 14.0], "r": 0, "tam": [4.0, 3.0], "mat": {"tapete": "tapete_chefe"}},
+        {"m": "sofa", "p": [36.4, 14.0], "r": 270},
+        {"m": "mesa_centro", "p": [34.8, 14.0], "r": 90},
+        {"m": "poltrona", "p": [33.2, 14.0], "r": 90},
+        {"m": "planta_alta", "p": [36.4, 16.4], "r": 0},
+        {"m": "jardineira", "p": [36.6, 8.6], "r": 90},
+        {"m": "jardineira", "p": [25.6, 12.0], "r": 90},
+        {"m": "arvore", "p": [7.9, 22.3], "r": 0},
+    ],
+    "atendimento": [
+        {"m": "arvore", "p": [24.6, 12.4], "r": 0},
+        {"m": "fliperama", "p": [29.8, 7.5], "r": 0},
+        {"m": "fliperama", "p": [30.55, 7.5], "r": 0},
+        {"m": "cesta", "p": [36.3, 8.9], "r": 270},
+        {"m": "tapete", "p": [34.6, 9.0], "r": 0, "tam": [4.0, 3.2], "mat": {"tapete": "tapete_quadra"}},
+        {"m": "tapete", "p": [31.0, 14.0], "r": 0, "tam": [5.4, 3.6], "mat": {"tapete": "tapete_lounge"}},
+        {"m": "poltrona", "p": [29.2, 13.2], "r": 90},
+        {"m": "poltrona", "p": [29.2, 14.8], "r": 90},
+        {"m": "puff", "p": [31.6, 12.9], "r": 0},
+        {"m": "puff", "p": [32.4, 15.0], "r": 0, "mat": {"estofado": "tecido_azul_petroleo"}},
+        {"m": "mesa_centro", "p": [30.8, 14.0], "r": 90},
+        {"m": "jardineira", "p": [22.0, 17.7], "r": 0},
+        {"m": "planta_alta", "p": [36.4, 17.4], "r": 0},
+    ],
+}
+
+
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     out = os.path.join(here, "..", "..", "data", "escritorios")
@@ -319,6 +366,7 @@ def main():
     for name, fn in (("agencia", agencia), ("advocacia", advocacia), ("atendimento", atendimento)):
         d = service_wing(fn())
         d["identidade"] = name
+        d["moveis"].extend(CONVIVENCIA[name])
         with open(os.path.join(out, name + ".json"), "w", encoding="utf-8") as f:
             json.dump(d, f, ensure_ascii=False, indent=1)
         n_desks = sum(1 for m in d["moveis"] if m.get("id", "").startswith(("mesa_", "baia_")))

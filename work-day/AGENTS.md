@@ -16,6 +16,8 @@ O documento de design está em `docs/GDD.md`; leia antes de mudar regra de jogo.
 - Gráficos, expressões, animação e câmeras novas (docs/NOVA_GERACAO.md): `--tool=nova_geracao_test --empresa=agencia`;
   CPU da animação por nível: `--tool=perf_npc_test --empresa=atendimento`; fotos: `--tool=expr_shot`, `--tool=nova_geracao_shot` e `--tool=mh_shot` (corpos MakeHuman; `--procedural=1` mostra o corpo antigo).
   No jogo: F8 troca o nível de gráfico, C liga a câmera de cinema e O a de observação.
+- Ações livres, rancor, roda de dança, metas e campanha salva: `--tool=zoeira_test`. Fotos das ações dentro do jogo:
+  `--tool=zoeira_shot --out=/tmp/wd --cenas=torta,gritar,guerra,paleta,ajuda,tutorial,geral`. Luz e cidade sem gente: `--tool=ambiente_shot`.
 - Testar a IA e a conversa dos NPCs (conversas, demissão, entrevista, romance, família, um dia com o chefe rondando): `--tool=ia_test --empresa=agencia`.
   Em servidor sem tela: `xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver vulkan --resolution 1600x900 -- --tool=...`.
 
@@ -30,6 +32,10 @@ O documento de design está em `docs/GDD.md`; leia antes de mudar regra de jogo.
   pessoais de cada mesa conforme o dono (DeskProps) e os detalhes de parede e o saguão do elevador (Decor).
   Placas com Label3D presas em parede entram em `OfficeBuilder.cut_labels`, para sumirem junto com o recorte.
 - `scripts/sim/`: a simulação pura, sem tela (OfficeSim, Employee, StaffGen). Testável headless.
+- Ações livres: `data/zoeira.json` e `scripts/sim/free_actions.gd` (`sim.free`) decidem; `scripts/actors/free_motion.gd` move o corpo;
+  `scripts/actors/free_fx.gd` mostra objetos, respingos e onomatopeias; `scripts/fx/sfx.gd` sintetiza os sons; `scripts/ui/play_panel.gd` é a paleta.
+  Metas em `data/metas.json` + `scripts/sim/daily_goals.gd`. Tutorial, dicas e ajuda em `data/tutorial.json` + `scripts/ui/coach.gd`.
+  Campanha salva em `scripts/sim/campaign_save.gd`. A cidade lá fora é `scripts/world/city_view.gd`.
 - `scripts/actors/`: corpos e animação (herdados do Cidades Vivas) e o Worker, que espelha a simulação.
 - `scripts/ui/hud.gd` e `scripts/game.gd`: interface e cola do jogo. `scripts/ui/npc_editor.gd` é o criador e
   editor de funcionários; as edições ficam em `user://work_day_npcs.json` por empresa (`scripts/sim/npc_store.gd`).

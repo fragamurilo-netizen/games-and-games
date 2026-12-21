@@ -178,8 +178,8 @@ func _palette() -> void:
 	add_child(toggle)
 	toggle.name = "Zoeira"
 	toggle.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM)
-	toggle.offset_left = 182
-	toggle.offset_right = 352
+	toggle.offset_left = 218
+	toggle.offset_right = 388
 	toggle.offset_top = -64
 	toggle.offset_bottom = -14
 	toggle.focus_mode = FOCUS_NONE
@@ -396,6 +396,7 @@ func step(delta: float) -> void:
 	card.visible = usable and not game.hud._panel.visible
 	if not usable and palette.visible:
 		palette.hide()
+	game.hud._action.modulate.a = 0.0 if palette.visible else 1.0
 	_shown = move_toward(_shown, sim.free.chaos if not sim.free.at_war() else 100.0, delta * 40.0)
 	_next -= delta
 	if _next <= 0.0:

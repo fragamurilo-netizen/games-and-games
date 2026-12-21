@@ -442,14 +442,14 @@ func _puff(at: Vector3) -> void:
 func _ring(at: Vector3, delay: float) -> void:
 	var n := MeshInstance3D.new()
 	var t := TorusMesh.new()
-	t.inner_radius = 0.93
+	t.inner_radius = 0.975
 	t.outer_radius = 1.0
 	t.rings = 40
 	t.ring_segments = 4
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color("fff1b8b0")
+	m.albedo_color = Color("fff1b870")
 	n.mesh = t
 	n.material_override = m
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -458,6 +458,6 @@ func _ring(at: Vector3, delay: float) -> void:
 	n.scale = Vector3.ONE * 0.05
 	var w := n.create_tween()
 	w.tween_interval(delay)
-	w.tween_property(n, "scale", Vector3(4.2, 1.0, 4.2), 0.62).set_ease(Tween.EASE_OUT)
+	w.tween_property(n, "scale", Vector3(2.7, 1.0, 2.7), 0.62).set_ease(Tween.EASE_OUT)
 	w.parallel().tween_property(m, "albedo_color:a", 0.0, 0.62)
 	w.tween_callback(n.queue_free)

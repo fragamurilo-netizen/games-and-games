@@ -201,6 +201,6 @@ void fragment() {
 	// O fundo das dobras é mais fosco. A trama perde contraste à distância.
 	ROUGHNESS = clamp(rough + (1.0 - ao) * 0.18 + variance * 0.16 - (ratio - 1.0) * 0.17 * detail, 0.23, 0.99);
 	SPECULAR = leather ? 0.48 : (fabric == 7 ? 0.34 : 0.24);
-	RIM = leather ? 0.0 : (fabric == 13 ? 0.16 : 0.055);
+	RIM = leather ? 0.0 : (fabric == 13 ? 0.2 : 0.1);
 	RIM_TINT = 0.88;
 }

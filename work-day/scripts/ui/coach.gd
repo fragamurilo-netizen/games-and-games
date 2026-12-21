@@ -47,7 +47,7 @@ func _label(l: Label, px: int, tint: Color, font: Font = UI.FACE) -> void:
 
 func _card() -> void:
 	add_child(card)
-	card.position = Vector2(28, 206)
+	card.position = Vector2(32, 244)
 	card.custom_minimum_size.x = 372
 	var paper := UI.box(UI.PAPER, 2, Color.TRANSPARENT, 18, 14)
 	paper.border_width_left = 7
