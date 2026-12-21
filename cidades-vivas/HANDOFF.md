@@ -845,6 +845,20 @@ Próximos passos:
 4. Torre (3) e lâmina (14) entram na tabela `USES` pelo fio "interiores dos prédios essenciais"; MAX_SIDE para campus também fica com ele.
 5. Entrar de carro, garagem e elevador ainda não existem.
 
+
+### Casas por dentro mais distintas (2026-12-21, mesmo branch, base main)
+
+**Feito**
+- Cada unidade (família ou loja) sorteia um estilo de mobília em `data/interiors/estilos.json` (8 estilos: clássico de família, moderno claro, moderno escuro, casa de praia, rústico, colorido, simples e aconchegante). O peso de cada estilo muda com classe, época, região, clima e fatos da família (idoso, criança, sozinho, estudante, dívida, mudança). Cada móvel escolhe a variação de cores (`Furnisher._variant`) cujos materiais o estilo prefere. A chance `mistura` deixa algumas peças fugirem do estilo, e móveis iguais na mesma casa saem iguais. O estilo e as variações ficam em `Ctx.looks`.
+- Mais tapetes (sala, quartos, sala de jantar, inclusive em casa simples), plantas, luminárias e capacho em `arranjos.json`.
+- Combinado com o fio dos moradores (`scripts/life/home_life.gd`): tanque, varal de chão e máquina de lavar ganharam a atividade `lavar_roupa` com vaga `em_pe_usando`. Esse fio lê `atividades`, `slots`, `unit` e `andar` de cada móvel; o `chegar` precisa cair na faixa livre da frente (`Item.clear`).
+
+**Próximos passos**
+1. Sala grande de mansão ainda fica vazia (só a mesa no meio): pôr um segundo conjunto de estar, ou dividir em ambientes.
+2. Guardar o id do estilo no def exportado, para o morador comentar a casa ou a UI mostrar.
+3. Mais variações por objeto nos `cores` (muitos têm só 3 ou 4), para os estilos terem por onde escolher.
+4. `enter_test --n=3` na main de 21/12 (depois da PR 254): casa e loja falham porque a porta fica 2 a 5 m acima do chão onde o jogador para (planta e relevo desencontrados). Não vem da mobília. A chamada a `_floor_sample`, que não existe mais, foi trocada por `cv.data.height`.
+
 ## Vida dos moradores e trânsito (branch `claude/project-thread-a69srh`; 1ª parte na main pela PR 179/190)
 
 Pedido do dono: "toda a base do amplo sistema de vida e IA dos NPCs + tráfego realista". Leia as
@@ -1137,6 +1151,47 @@ comum e o `has_key_for` aceita a chave do hotel; o `game_root` liga `interiors.b
 4. (feito, ver "Funcional") Falta: viaturas e ambulâncias estacionadas a partir de `veiculos` do
    def; camareira com chave dos quartos (NPC); internação de NPC ferido no leito (`internado`).
 5. Parques (praças do mapa) com parquinho, ATI, mesas e bancos — os móveis já estão no catálogo.
+
+**Comércio de bairro com função** (3ª etapa, 21/12/2026, mesma branch, PR nova sobre a `main` da #254).
+Pedido: "prédios com função" no mapa reduzido (Porto Aurora, Capim-Santo, orla e serra).
+- `scripts/world/costa_verde/commerce_plan.gd` (`CommercePlan.of(data, civic)`, ~2 s ao abrir):
+  decide o negócio de cada comércio, galpão e térreo de prédio do mapa (os ids mudam a cada
+  bake, então é em tempo de execução), bairro por bairro, com `data/world/comercio.json`:
+  cotas por moradores (padaria 1/2.600, farmácia 1/3.500, igreja de salão 1/3.200, oficina
+  1/9.000, agência 1/60 mil…), espaçadas; galpão que sobra vira oficina, serralheria,
+  distribuidora ou templo; o resto sorteado por peso (bar, mercadinho, lanchonete, salão…) sem
+  repetir o vizinho colado; cidade com 30+ lojas sempre tem o básico (`minimo_cidade`). Nomes
+  brasileiros únicos no bairro ("Mercadinho do Alê", "Padaria Nossa Senhora de Fátima").
+  Hoje: 30.877 comércios de 35 tipos. API: `info(id)` → {tipo, nome, cidade, bairro, classe,
+  em} e `kind_of(id)`. Sobrado com loja vira o comércio inteiro com a casa do dono em cima.
+- Streamer: `_civic_spec` põe `spec.loja`, letreiro e cores (`letreiros`); loja inteira ganha
+  `uso = loja` e o nome; loja no térreo de prédio de apartamentos fica no 1º salão.
+  `InteriorGen` (VERSION 4): `_pick_shop` usa `spec.loja` uma vez, `_shop_building` usa os
+  `fundos` do programa e os `dias`; o cômodo de venda leva `loja` no def (`comodos[ch].loja`).
+- Conteúdo: `tools/content/objetos_comercio.py` → `data/objects/comercio.json` (30 móveis:
+  forno de pizza, buffet, guichê e caixa eletrônico, elevador de oficina, banheira de pet,
+  vitrines de ótica/joias/celular/perfume…); `tools/content/comercio.py` →
+  `data/interiors/{programas,comodos,arranjos}.comercio.json` (27 programas novos), o
+  `comercio.json` e anexos em jobs (27), items (26), activities (`trabalhar_servico`, trabalho),
+  cotidiano (12 alimentos, 3 entregas) e `vida.json` → empregos (35 tipos).
+- Uso: `scripts/world/business_service.gd` (`BusinessService.prompt`, chamado no `player.gd`
+  logo depois do `CivicService`). Cada tipo lista em `comercio.json` → `vendas` o móvel (tag)
+  e o que vende: comer na hora (vai para o metabolismo), comprar para a sacola, curativo na
+  farmácia, cortar cabelo, consertar o carro na oficina/borracharia (carro do jogador perto da
+  porta), consertar celular molhado, aposta na lotérica, pagar fatura/aplicar/resgatar na
+  agência, lavanderia, dentista, autoescola. Fora do horário do programa: "Fechado agora".
+  Cobra pelo extrato da casa (`household.move`). Não exige funcionário visível: o fio dos
+  moradores (`home_life.gd`) põe o funcionário do turno nas vagas `funcionario` dos móveis com
+  atividade de trabalho; o `region_sim._work_in` já dá o emprego pelo tipo da loja.
+- `local_orders._shop_type` usa o `CommercePlan` (entrega de restaurante, pizzaria, açaí).
+- Teste: `-- --tool=commerce_test [--v]` (na verificação): plano igual em duas rodadas, básico
+  por cidade, nomes, um interior de cada tipo montado e o móvel que atende de cada um.
+
+**Próximos passos do comércio**
+1. Ícones no minimapa (fio do minimapa, `data/world/mapa_icones.json`): usar `kind_of(id)`.
+2. Posto de combustível (kind 22) com loja de conveniência por dentro; igreja e serralheria
+   ainda sem balcão de serviço (o uso é o culto e o trabalho de quem está lá).
+3. Fotos por dentro de uma padaria, oficina e agência (`preview_building`).
 ## Carregamento por partes e desempenho (branch `claude/project-thread-muq5th`)
 
 Pedido do Murilo (2026-12-16): rodar liso com o mapa inteiro (~343 mil prédios, milhares de

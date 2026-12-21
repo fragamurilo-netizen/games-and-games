@@ -192,6 +192,8 @@ func _draw() -> void:
 		m.set_shader_parameter("falloff", 0.7 if light else 0.4)
 	elif material != null:
 		material = null
+	for r: Rig2D in rigs:
+		r.sculpt = material != null
 	if light and cone:
 		var k := 1.0 if n <= 2 else 2.0 / float(n)
 		for i in n:

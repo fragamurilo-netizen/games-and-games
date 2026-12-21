@@ -1399,6 +1399,10 @@ func _find_interaction() -> Array:
 	var cs := CivicService.prompt(self, best, idx)
 	if not cs.is_empty():
 		return cs
+	# comércio de bairro do mapa: padaria, bar, oficina, banco, salão…
+	var bs := BusinessService.prompt(self, best, idx)
+	if not bs.is_empty():
+		return bs
 	if ("caixa" in tags or "balcao_padaria" in tags or "balcao_quiosque" in tags or "balcao_bar" in tags) and _worker_at(best):
 		return ["E  Comprar (%s)" % _shop_item(best)["nome"], func() -> void: _buy(best)]
 	if cont != "" and not best.get("looted", false):

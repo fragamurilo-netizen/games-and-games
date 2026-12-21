@@ -1,0 +1,61 @@
+{
+ "_doc": "Móveis dos cômodos novos dos comércios de rua.",
+ "banho_tosa": [
+  {
+   "obj": [
+    "banheira_pet"
+   ],
+   "onde": "parede",
+   "chave": "banheira"
+  },
+  {
+   "obj": [
+    "bancada_pia",
+    "armario_aereo"
+   ],
+   "onde": "parede",
+   "p": 0.8
+  },
+  {
+   "obj": [
+    "estante_aco"
+   ],
+   "onde": "parede",
+   "p": 0.5
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.6
+  }
+ ],
+ "bancada_conserto": [
+  {
+   "obj": [
+    "bancada_informatica"
+   ],
+   "onde": "parede",
+   "chave": "bancada"
+  },
+  {
+   "obj": [
+    "estante_aco",
+    "armario_aco"
+   ],
+   "onde": "parede",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 2.6
+  }
+ ]
+}
