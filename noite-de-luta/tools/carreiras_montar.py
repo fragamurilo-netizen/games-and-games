@@ -181,6 +181,13 @@ def carreiras(cache):
             dono.setdefault(sid, chave)
         if lutas:
             out[chave] = {"k": k, "e": e, "div": div, "arq": arq, "sid": sid, "f": f, "l": lutas}
+    # Luta que o UFC anulou depois: a ficha do site já diz, o arquivo de estatísticas ainda não.
+    fichas_ufc = json.loads((WORLD / "ufc_ativos.json").read_text(encoding="utf8"))["atletas"]
+    for v in out.values():
+        for u in fichas_ufc.get(norm(v["e"]["nome"] + " " + v["e"]["sobrenome"]).replace(" ", "-"), {}).get("ultimas", []):
+            for x in v["l"]:
+                if u["res"] == "SR" and x["r"] != "SR" and abs(dia(x["d"]) - dia(u["data"])) <= 2:
+                    x.update(r="SR", m="SR", t="")
     # Quem é quem do outro lado, só quando a mesma noite está nas duas fichas.
     arquivo = json.loads((WORLD / "arquivo_mma.json").read_text(encoding="utf8"))["athletes"]
     datas = {c: {dia(x["d"]) for x in v["l"]} for c, v in out.items()}

@@ -34,6 +34,7 @@ func _audit(w: GameWorld, rankings: Dictionary, profiles: Dictionary) -> void:
 	var top := 0
 	var contracts := 0
 	var ahead := 0
+	var newer := 0
 	for div: String in rankings:
 		var ids: Array = [w.champions[div]]
 		ids.append_array(Opening.ids(w, div))
@@ -85,6 +86,11 @@ func _audit(w: GameWorld, rankings: Dictionary, profiles: Dictionary) -> void:
 		# Estreante sem luta no UFC ainda (3.43): sem "ultimas", a sequência vem da carreira de fora.
 		if not (bio.ultimas as Array).is_empty():
 			var expected := int({"V": 1, "D": -1}.get(bio.ultimas[0].res, 0))
+			# 3.67: quem lutou de novo depois da ficha do site leva a sequência da luta mais nova.
+			var list := RealBouts.before_game(null, f)
+			if not list.is_empty() and RealBouts.week_of(String(list[-1][0])) > RealBouts.week_of(String(bio.ultimas[0].data)) + 1:
+				expected = int({"V": 1, "D": -1}.get(String(list[-1][1]), 0))
+				newer += 1
 			_check(signi(f.streak) == expected, "sequência " + key)
 		_check(f.retired == (bio.status == "aposentado"), "aposentadoria " + key)
 		_check(Promotions.on_roster(w,f) == (bio.status == "ativo"), "contrato " + key)
@@ -94,6 +100,8 @@ func _audit(w: GameWorld, rankings: Dictionary, profiles: Dictionary) -> void:
 			_check(not Org.eligible(w, f), "inativo elegível no presidente " + key)
 	_check(top == 176 and checked.size() == profiles.size() and contracts == 685, "faltam fichas ou posições")
 	_check(ahead <= 60, "%d cartéis passam do publicado" % ahead)
+	_check(newer <= 40, "%d com luta mais nova que a ficha" % newer)
+	print("%d com luta mais nova que a ficha" % newer)
 	print("%d cartéis com lutas que o site ainda não conta" % ahead)
 	print("%s · %d fichas · %d posições · %d contratos nas %d categorias" % [w.role, checked.size(), top, contracts, rankings.size()])
 
