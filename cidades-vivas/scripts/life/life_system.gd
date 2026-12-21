@@ -25,14 +25,15 @@ var game: Node
 var cfg: Dictionary = {}
 var rng := RandomNumberGenerator.new()
 var calls: Array = []                 # [{t, tipo, pos, por}]
-var stats := {"estimulos": 0, "percebeu": 0, "respostas": {}, "conversas": 0, "cumprimentos": 0, "fofocas": 0, "chamados": 0, "eventos": 0}
+var stats := {"estimulos": 0, "percebeu": 0, "respostas": {}, "conversas": 0, "rodas": 0, "cumprimentos": 0, "fofocas": 0, "chamados": 0, "eventos": 0}
 var _t := 0.0
 var _last_min := 0.0
 var _reacting: Dictionary = {}        # id -> Person com reação em andamento
-var _lines: Array = []                # falas marcadas: [segundo real, Person, texto]
+var _lines: Array = []                # falas marcadas: [segundo real, Person, texto, interlocutor, objetivo]
 var _clock := 0.0
 var _raining := false
 var _place_cache := ""
+var circles := preload("res://scripts/life/place_talk.gd").new()
 var crowd := Crowd.new()               # desvio e encontrão de quem está na tela
 var _seen: Array = []
 var _event_count: Dictionary = {}     # resposta -> quantos já escolheram neste acontecimento
@@ -45,10 +46,13 @@ func setup(g: Node) -> void:
 	var f := FileAccess.open("res://data/life/vida.json", FileAccess.READ)
 	if f:
 		cfg = JSON.parse_string(f.get_as_text())
+	circles.setup(cfg.get("rodas", {}), rng.seed + 19)
 	_last_min = Clock.minutes
 	Bus.noise.connect(_on_noise)
 	for w: SimWorld in worlds():
 		w.life = self
+		if w == game.sim:
+			w.street_traffic = game.get("traffic") as Traffic
 		w.person_died.connect(_on_death)
 
 
@@ -155,6 +159,8 @@ func _perceive(w: SimWorld, p: Person, kind: String, sd: Dictionary, pos: Vector
 		to.y = 0.0
 		var fwd := Vector3(sin(p.yaw), 0, cos(p.yaw))
 		saw = d < 8.0 or to.normalized().dot(fwd) > -0.2
+	if saw and kind in ["morte", "arrombamento"] and game.get("consequences"):
+		saw = game.consequences.sees(p, pos)
 	var heard := hear > 0.0 and d <= hear * (0.35 if sleeping else 1.0) * (0.6 if indoors else 1.0)
 	if not saw and not heard:
 		return
@@ -164,6 +170,9 @@ func _perceive(w: SimWorld, p: Person, kind: String, sd: Dictionary, pos: Vector
 	var reach := maxf(hear, see)
 	var k := 1.0 - 0.6 * d / maxf(reach, 1.0)
 	var by_player := bool(opts.get("by_player", false))
+	if by_player and kind == "morte" and saw and game.get("consequences"):
+		# Ver a vítima cair não basta para reconhecer o autor.
+		by_player = game.consequences.sees(p, game.player.global_position)
 	for e in sd.get("emocoes", {}):
 		var amt := float(sd["emocoes"][e]) * k * (0.6 + 0.8 * m.axis("neuroticismo"))
 		if e == "medo":
@@ -197,6 +206,11 @@ func _perceive(w: SimWorld, p: Person, kind: String, sd: Dictionary, pos: Vector
 		return
 	(stats["respostas"] as Dictionary)[resp] = int((stats["respostas"] as Dictionary).get(resp, 0)) + 1
 	_event_count[resp] = int(_event_count.get(resp, 0)) + 1
+	# Identificar o som da porta ou avistar só a vítima permite pedir ajuda,
+	# mas não atribuir a autoria ao jogador.
+	if not saw and kind == "arrombamento" or not by_player and kind == "morte":
+		opts = opts.duplicate()
+		opts["by_player"] = false
 	_do(w, p, m, resp, rd, pos, opts, found)
 	reacted.emit(p, kind, resp)
 
@@ -362,9 +376,17 @@ func _go(w: SimWorld, p: Person, target: Vector3, running: bool, then: Dictionar
 
 
 func _shelter(w: SimWorld, p: Person) -> void:
-	## Começou a chover: quem está parado ao ar livre vai para casa; quem está andando aperta o passo.
+	## Na chuva, quem caminha apressa o passo. A agenda regional considera o serviço e as fachadas próximas.
 	if p.bid >= 0:
 		return
+	if w is RegionSim and p.goal.get("act") in ["lugar", "ir"] and p.goal.has("place"):
+		var place: Dictionary = p.goal.place
+		if place.get("plantao", false) or place.get("abrigo", false):
+			return
+		if p.state == Person.ACT:
+			# A agenda local decide se há um abrigo próximo ou se volta para casa.
+			p.act_until = Clock.minutes
+			return
 	if p.state == Person.WALK:
 		p.running = true
 		return
@@ -384,9 +406,9 @@ func _shelter(w: SimWorld, p: Person) -> void:
 		p.label = "Fugindo da chuva"
 
 
-func _say_later(p: Person, text: String, secs: float) -> void:
+func _say_later(p: Person, text: String, secs: float, other: Person = null) -> void:
 	if text != "":
-		_lines.append([_clock + secs, p, text])
+		_lines.append([_clock + secs, p, text, other, p.goal])
 
 
 func _call(p: Person, pend: Dictionary) -> void:
@@ -405,13 +427,20 @@ func _call(p: Person, pend: Dictionary) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
-	if not _lines.is_empty():
-		for e: Array in _lines.duplicate():
-			if _clock >= float(e[0]):
-				var p: Person = e[1]
-				if p.alive() and p.state != Person.FLEE:
-					p.say(String(e[2]), 3.5)
-				_lines.erase(e)
+	var i := 0
+	while i < _lines.size():
+		var e: Array = _lines[i]
+		if _clock < float(e[0]):
+			i += 1
+			continue
+		_lines.remove_at(i)
+		var p: Person = e[1]
+		if p.state in [Person.DEAD, Person.FLEE, Person.AWAY, Person.RIDE] or not is_same(p.goal, e[4]):
+			continue
+		var other: Person = e[3]
+		if other != null and (other.state != Person.ACT or other.goal.get("act") != "conversar" or p.pos.distance_squared_to(other.pos) >= 16.0):
+			continue
+		p.say(String(e[2]), 3.5)
 	_crowd_step(delta)
 	_t -= delta
 	if _t > 0.0:
@@ -487,9 +516,23 @@ func _rain(seen: Array) -> void:
 func _free_to_talk(p: Person, m: Mind, now: float) -> bool:
 	if not p.has_meta("regiao") or p.bid >= 0 or m.busy(now) or now < m.chat_cd or p.fear > 0.3:
 		return false
-	if p.state == Person.WALK:
-		return not p.running and String(p.goal.get("act", "")) != "reacao"
-	return p.state == Person.ACT and not String(p.goal.get("act", "")) in ["reacao", "conversar", "dormir", "nocaute", "caido_chao"] and p.swim.is_empty()
+	if p.line != "" or p.age < 5 or p.seat > 0.0 or p.goal.has("roda_ativa"):
+		return false
+	if p.goal.get("act") == "lugar":
+		# Não distraia quem está jogando, trabalhando ou participando de uma roda.
+		return p.state == Person.ACT and p.goal.faz in ["porta", "praca", "praia"] and not p.goal.place.get("junto", false)
+	return p.state == Person.WALK and not p.running and not p.halt and p.goal.get("act") == "ir"
+
+
+func _can_pause(p: Person, now: float) -> bool:
+	# Trabalho, escola, compromissos e saídas em grupo admitem só aceno de passagem.
+	# Trocar a meta de quem está num lugar também apagaria a postura e a hora de saída.
+	if p.state != Person.WALK or _raining or p.is_child() or Intent.in_crossing(p):
+		return false
+	var place: Dictionary = p.goal.get("place", {})
+	if place.get("junto", false) or (place.get("dentro", true) and place.get("nome") != "casa"):
+		return false
+	return float(p.goal.get("until", now)) - now >= 45.0 * Clock.rate
 
 
 func _know(p: Person, q: Person, m: Mind) -> bool:
@@ -506,6 +549,10 @@ func _know(p: Person, q: Person, m: Mind) -> bool:
 
 
 func _encounters(seen: Array, now: float) -> void:
+	crowd.regroup(seen)
+	var count := circles.step(seen, now, _clock, _raining)
+	stats["rodas"] += count
+	stats["conversas"] += count
 	var cc: Dictionary = cfg.get("conversa", {})
 	var r2 := pow(float(cc.get("raio", 2.4)), 2.0)
 	var free: Array = []
@@ -532,19 +579,29 @@ func _encounters(seen: Array, now: float) -> void:
 			var known := _know(p, q, m)
 			var extro := (m.axis("extroversao") + n.axis("extroversao")) * 0.5
 			var chance := (float(cc.get("chance_conhecido", 0.75)) if known else float(cc.get("chance_estranho", 0.04))) * (0.5 + extro)
+			# Uma tentativa por par e intervalo. Cruzar sem falar não cria amizade.
+			var window := floori(now / maxf(1.0, float(cc.get("espera_par", 900))))
+			var roll := hash(mini(p.id, q.id) * 257 + maxi(p.id, q.id) * 65537 + window)
+			if float(posmod(roll, 10000)) * 0.0001 >= chance:
+				continue
 			m.met[q.id] = now
 			n.met[p.id] = now
-			if rng.randf() > chance:
-				continue
-			if not known or (p.state == Person.WALK and q.state == Person.WALK and rng.randf() < 0.55) or m.opinion_of(q.id) < -0.3:
-				_greet(p, q)
-			else:
+			var friendly := known and minf(m.opinion_of(q.id), n.opinion_of(p.id)) >= -0.3
+			if friendly and _can_pause(p, now) and _can_pause(q, now) and rng.randf() >= 0.55:
 				_chat(p, q, m, n, cc, now)
+			else:
+				_greet(p, q)
 			break
 
 
+func _greeting() -> String:
+	if Clock.in_window(Clock.hour_f(), 18.5, 5.0):
+		return "cumprimento_noite"
+	return "cumprimento_tarde" if Clock.hour_f() >= 12.0 else "cumprimento"
+
+
 func _greet(p: Person, q: Person) -> void:
-	var key := "cumprimento_noite" if Clock.hour_f() >= 18.5 or Clock.hour_f() < 5.0 else "cumprimento"
+	var key := _greeting()
 	p.say(line(key), 2.5)
 	_say_later(q, line(key), 0.9)
 	var cd := float((cfg.get("conversa", {}) as Dictionary).get("espera", 45))
@@ -569,9 +626,9 @@ func _chat(p: Person, q: Person, m: Mind, n: Mind, cc: Dictionary, now: float) -
 	stats["conversas"] += 1
 	# o que cada um conta: a lembrança que mais pesa e que o outro ainda não sabe
 	var t := 0.0
-	p.say(line("cumprimento"), 2.5)
+	p.say(line(_greeting()), 2.5)
 	t += 2.8
-	var told := false
+	var opened := false
 	for pair: Array in [[p, q, m, n], [q, p, n, m]]:
 		var a: Person = pair[0]
 		var b: Person = pair[1]
@@ -579,17 +636,18 @@ func _chat(p: Person, q: Person, m: Mind, n: Mind, cc: Dictionary, now: float) -
 		var bm: Mind = pair[3]
 		var news := _news_for(am, bm, now)
 		if news.is_empty() or b.age < 13:
-			_say_later(a, line("papo" if not told else "papo_resposta"), t)
+			_say_later(a, line("papo" if not opened else "papo_resposta"), t, b)
+			opened = true
 			t += 3.4
 			continue
-		told = true
-		_say_later(a, line("fofoca").format({"texto": String(news["conta"])}), t)
+		opened = true
+		_say_later(a, line("fofoca").format({"texto": String(news["conta"])}), t, b)
 		t += 4.2
-		_say_later(b, line("fofoca_resposta"), t)
+		_say_later(b, line("fofoca_resposta"), t, a)
 		t += 3.2
 		_tell(a, am, b, bm, news, now)
 	if t < secs - 3.0:
-		_say_later(p, line("despedida"), secs - 2.0)
+		_say_later(p, line("despedida"), secs - 2.0, q)
 
 
 func _news_for(am: Mind, bm: Mind, now: float) -> Dictionary:
@@ -805,7 +863,7 @@ func _building_place(reg: RegionSim, home: Vector3, kind: String, cells: int, r:
 				if o[1] != kind:
 					continue
 				all.append(o)
-				var door := reg._door(reg.data.building(int(o[0])))
+				var door := reg._door_by_id(int(o[0]))
 				var d := door.distance_to(home)
 				if d < bd:
 					bd = d
@@ -814,7 +872,7 @@ func _building_place(reg: RegionSim, home: Vector3, kind: String, cells: int, r:
 		return {}
 	# comércio: qualquer um por perto; igreja: a mais próxima
 	var pick: Array = all[r.randi() % all.size()] if kind == "comercio" else best
-	return {"pos": reg._door(reg.data.building(int(pick[0]))), "nome": label, "dentro": true, "rotulo": {"igreja": "Na igreja", "comércio": "Num bar da vizinhança"}.get(label, "")}
+	return {"pos": reg._door_by_id(int(pick[0])), "nome": label, "dentro": true, "rotulo": {"igreja": "Na igreja", "comércio": "Num bar da vizinhança"}.get(label, "")}
 
 
 # ------------------------------------------------------------------ para o dossiê
@@ -822,6 +880,8 @@ func _building_place(reg: RegionSim, home: Vector3, kind: String, cells: int, r:
 ## Linhas a mais da ficha da pessoa: [[título, texto], ...].
 func dossier(p: Person) -> Array:
 	var out: Array = []
+	if game and game.get("consequences"):
+		out.append_array(game.consequences.dossier(p))
 	var m := mind(p)
 	var now := Clock.minutes
 	var e := m.dominant()

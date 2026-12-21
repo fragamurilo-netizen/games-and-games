@@ -1,0 +1,23 @@
+{
+ "academia": {
+  "nome": "Academia",
+  "horario": [5, 23],
+  "piso": "piso_borracha",
+  "parede": "tinta_branca",
+  "loja": [
+   {"obj": ["saco_treino"], "onde": "parede"},
+   {"obj": ["rack_agachamento"], "onde": "parede"},
+   {"obj": ["supino"], "onde": "parede"},
+   {"obj": ["puxador_alto"], "onde": "parede"},
+   {"obj": ["bebedouro"], "onde": "parede"},
+   {"obj": ["esteira"], "onde": "parede"},
+   {"obj": ["halteres"], "onde": "parede"},
+   {"obj": ["bicicleta_ergometrica"], "onde": "parede"},
+   {"obj": ["bebedouro"], "onde": "canto", "se": {"sem": "bebedouro"}},
+   {"obj": ["espelho_parede"], "onde": "parede_alta", "n": [2, 5]},
+   {"obj": ["esteira", "bicicleta_ergometrica"], "onde": "fileiras", "eixo": "frente", "corredor": 1.25, "max": 8},
+   {"obj": ["halteres", "supino"], "onde": "parede", "n": [1, 3]},
+   {"obj": ["luminaria_tubo"], "onde": "teto", "grade": 3.0}
+  ]
+ }
+}

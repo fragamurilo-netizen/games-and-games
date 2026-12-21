@@ -1,0 +1,64 @@
+{
+  "_nota": "Durações em minutos de jogo, distâncias em metros e preços em reais. As taxas do corpo se aplicam por hora. Um pedido serve uma pessoa e inclui água.",
+  "corpo": {
+    "saciedade": 0.82, "hidratacao": 0.90, "energia": 0.94,
+    "sede_hora": 0.079, "descanso_hora": 0.13, "pausa_hora": 0.025,
+    "passo_m": 0.74, "alerta": 0.22, "corrida_min": 0.74,
+    "sede_kcal": 0.00095, "cansaco_kcal": 0.0005,
+    "kcal_kg_hora": 1.06, "kcal_kg": 7700, "max_kg_semana": 1.0
+  },
+  "academia": {
+    "diaria": 9, "pagamento": "Passe diário de academia", "intervalo_min": 180,
+    "sono_min": 300, "proteina_por_kg": 1.25, "dias_sem_treino": 12,
+    "ganho_grupo": 0.046, "ganho_cardio": 0.024, "queda_grupo": 0.006,
+    "grupos": {
+      "peito": "Peito", "costas": "Costas", "ombros": "Ombros", "bracos": "Braços",
+      "abdomen": "Abdômen", "gluteos": "Glúteos", "coxas": "Coxas", "panturrilhas": "Panturrilhas"
+    }
+  },
+  "alimentos": {
+    "pao_frances": {"proteina": 4, "kcal": 135, "agua": 0.02},
+    "coxinha": {"proteina": 12, "kcal": 310, "agua": 0.03},
+    "cafe": {"proteina": 1, "kcal": 55, "agua": 0.18},
+    "agua_coco": {"proteina": 1, "kcal": 66, "agua": 0.57},
+    "cerveja": {"proteina": 1, "kcal": 150, "agua": 0.04},
+    "marmita": {"proteina": 38, "kcal": 725, "agua": 0.26},
+    "compras_mercado": {"proteina": 28, "kcal": 600, "agua": 0.29, "porcoes": 12},
+    "compras_rapidas": {"proteina": 17, "kcal": 380, "agua": 0.36, "porcoes": 2},
+    "fardo_atacado": {"proteina": 28, "kcal": 600, "agua": 0.28, "porcoes": 18},
+    "cafe_com_pao": {"proteina": 10, "kcal": 380, "agua": 0.2},
+    "pastel": {"proteina": 14, "kcal": 520, "agua": 0.3},
+    "refrigerante": {"proteina": 0, "kcal": 140, "agua": 0.33},
+    "porcao_calabresa": {"proteina": 40, "kcal": 900, "agua": 0.05},
+    "refeicao_quilo": {"proteina": 42, "kcal": 820, "agua": 0.2},
+    "pizza_grande": {"proteina": 30, "kcal": 700, "agua": 0.05, "porcoes": 4},
+    "pizza_media": {"proteina": 44, "kcal": 1100, "agua": 0.05},
+    "acai_tigela": {"proteina": 8, "kcal": 560, "agua": 0.25},
+    "sorvete_casquinha": {"proteina": 4, "kcal": 220, "agua": 0.1},
+    "sacola_frutas": {"proteina": 4, "kcal": 300, "agua": 0.4, "porcoes": 5},
+    "carne_churrasco": {"proteina": 80, "kcal": 900, "agua": 0.1, "porcoes": 4},
+    "engradado_cerveja": {"proteina": 1, "kcal": 150, "agua": 0.04, "porcoes": 12}
+  },
+  "comercios": {
+    "padaria": {"nome": "Padaria", "horas": [5, 21], "item": "coxinha", "frete": 5},
+    "quiosque": {"nome": "Quiosque", "horas": [7, 23], "item": "agua_coco", "frete": 5},
+    "bar": {"nome": "Bar", "horas": [10, 2], "item": "marmita", "frete": 6},
+    "lanchonete": {"nome": "Lanchonete", "horas": [6, 1], "item": "marmita", "frete": 6},
+    "mercado": {"nome": "Mercado", "horas": [6, 22], "item": "marmita", "frete": 6},
+    "mercadinho": {"nome": "Mercadinho", "horas": [6, 22], "item": "marmita", "frete": 6},
+    "supermercado": {"nome": "Supermercado", "horas": [6, 23], "item": "marmita", "frete": 6},
+    "atacarejo": {"nome": "Atacarejo", "horas": [7, 21], "item": "marmita", "frete": 6},
+    "restaurante": {"nome": "Restaurante", "horas": [11, 16], "item": "refeicao_quilo", "frete": 6},
+    "pizzaria": {"nome": "Pizzaria", "horas": [18, 24], "item": "pizza_grande", "frete": 7},
+    "acaiteria": {"nome": "Açaí", "horas": [11, 23], "item": "acai_tigela", "frete": 5}
+  },
+  "bico": {
+    "raio_busca": 450, "min_rota": 45, "max_rota": 340,
+    "base": 8, "por_100_m": 3, "gorjeta": 4, "adicional_chuva": 4,
+    "folga": 30, "tolerancia": 55, "ritmo": 2.0, "intervalo": 10
+  },
+  "rango": {
+    "coleta_max": 280, "expiracao": 40, "ritmo": 1.04, "folga": 90, "agua": 0.29,
+    "rotulo": "Levando um pedido", "espera": "Aguardando a retirada"
+  }
+}

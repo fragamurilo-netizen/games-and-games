@@ -1,0 +1,12 @@
+{
+  "ocorrencia":"A central solicitou apoio em uma ocorrência.",
+  "visita":"A equipe fará uma vistoria de prevenção.",
+  "memoria":"Recebeu orientações dos bombeiros sobre a saída de emergência.",
+  "resposta":"Vou avisar quem está chegando.",
+  "tarefas":[
+    {"acao":"Inspecionar a viatura","pergunta":"{pauta} Destino da equipe · {local}. Um rádio falhou durante o teste de saída.","opcoes":["Trocar o aparelho e testar o canal","Anotar a falha só na volta","Sair sem avisar a central"],"retorno":"Confira a comunicação antes da saída.","min":20},
+    {"acao":"Orientar a saída","pergunta":"Há gente esperando na entrada. Onde estabelecer o ponto de encontro da equipe?","opcoes":["Em área livre, longe do acesso","Na pista de acesso das viaturas","Junto à porta de saída"],"rua":true,"efeito":"apoio","retorno":"O ponto de encontro precisa ficar fora das rotas de acesso e saída.","min":40},
+    {"acao":"Conferir a presença da equipe","pergunta":"Uma dupla mudou de setor e ainda não confirmou a posição. O que registrar?","opcoes":["Localização pendente e último contato","Todos de volta ao quartel","Equipe dispensada"],"rua":true,"retorno":"Localize a dupla antes de declarar o fim do serviço.","min":25},
+    {"acao":"Repor o material","pergunta":"A viatura voltou com dois itens de proteção fora de uso. Como passá-la para o próximo turno?","opcoes":["Separar, repor e conferir o inventário","Deixar tudo para a próxima saída","Guardar junto do material revisado"],"retorno":"A equipe seguinte precisa de material conferido.","min":35}
+  ]
+}

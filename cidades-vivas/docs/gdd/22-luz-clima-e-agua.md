@@ -98,10 +98,25 @@ mudam de roupa pela estação, ficam em casa com tempo ruim, vão à praia com s
 
 ## 22.6 Estado (dezembro de 2026)
 
-Feito: sol e lua pela data e latitude, lua com fase, céu físico com nuvens que andam, estrelas,
-Via Láctea e poluição luminosa; névoa com a cor do céu que esmaece a distância nas duas câmeras;
-neblina da manhã; garoa; temporal com relâmpago e trovão atrasado pela distância; arco-íris;
-sombra de nuvem; vento nas árvores; sombras com cascatas ajustadas à câmera e filtro suave;
-postes próximos com sombra; filtro de cor por momento do dia; exposição que se adapta; reflexo
-em espaço de tela; névoa volumétrica; lente (grão, vinheta, nitidez, calor no asfalto); câmera
-aberta (tecla V) que mostra o horizonte. Detalhes e pendências em `HANDOFF.md`.
+A data e a latitude determinam a posição do sol e da lua. O céu mostra as fases da lua,
+nuvens em movimento, estrelas, Via Láctea e poluição luminosa. Na vista isométrica,
+a névoa tem a cor do céu e varia com a distância e o zoom.
+
+O clima inclui neblina matinal, garoa, temporal e arco-íris. A distância do relâmpago
+determina o atraso do trovão. O vento move as árvores e as nuvens projetam sombra.
+
+A câmera usa sombras em cascata com filtro suave. Os postes próximos também projetam
+sombras. A qualidade selecionada regula exposição automática, reflexos em espaço de
+tela, névoa volumétrica e efeitos de lente. O filtro de cor acompanha a hora do dia.
+Veja os detalhes e as pendências em `HANDOFF.md`.
+
+Os circuitos dos postes acendem aos poucos conforme a altura do sol, a chuva e a
+neblina. A lâmpada visível no braço do poste e o reflexo no chão acompanham esse
+acionamento. A luz rebatida nas sombras muda do dourado da manhã para o coral do
+fim da tarde. A claridade mínima à noite leva em conta a lua, a chuva e a urbanização.
+
+Até seis vitrines das células geradas dividem as 22 luzes próximas com os postes.
+A luz sob a marquise alcança o piso e os pedestres. As fachadas distantes seguem
+horários aproximados de casas, escritórios e comércio, com redução de madrugada.
+Os vidros continuam opacos e essa simulação independe da presença de cada morador.
+O teste `iluminacao_test` verifica horários, cor, posição e quantidade de luzes.

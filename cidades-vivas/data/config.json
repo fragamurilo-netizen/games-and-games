@@ -3,7 +3,7 @@
   "semente": 2026,
   "mundo": {"inicio": "mapa", "_inicio": "mapa = começa numa praça do mapa gerado de Porto Aurora; fatia = começa na fatia feita à mão"},
   "tempo": {"minutos_por_segundo": 1.0, "inicio": {"ano": 2026, "mes": 3, "dia": 2, "hora": 7, "minuto": 0}},
-  "grafico": {"qualidade": "alta", "ssil": false, "contorno": true},
+  "grafico": {"qualidade": "media", "ssil": false, "contorno": true},
   "_jogador": "arsenal: ids de data/weapons.json na ordem dos atalhos 1-9 (Tab passa para a próxima). municao: calibre ou id do arremessável -> quantidade. O arsenal grande do começo é o de teste do sistema de armas.",
   "jogador": {"dinheiro_inicial": 350,
     "arsenal": ["punhos", "pe_de_cabra", "pst_tapajos_t9", "rev_cruzeiro_38", "esp_cruzeiro_bomba", "fz_guapore_a556", "smg_tapajos_m9", "facao", "machado", "granada", "coquetel", "fz_pa_precisao", "motosserra"],
@@ -11,10 +11,10 @@
   "violencia": "brutal",
   "_chao": "Física do chão por tipo de piso: atrito dos pneus (1 = asfalto seco), andar (multiplica a velocidade a pé), rolamento (m/s² de freio extra no carro), afunda (m que a roda e o pé afundam), poeira (levanta areia ou barro). A água fica com Ocean (cap. 12.5).",
   "chao": {
-    "pavimento": {"atrito": 1.0, "andar": 1.0, "rolamento": 0.0, "afunda": 0.0},
-    "terra": {"atrito": 0.72, "andar": 0.95, "rolamento": 0.6, "afunda": 0.01, "poeira": true},
-    "rocha": {"atrito": 0.85, "andar": 0.88, "rolamento": 0.2, "afunda": 0.0},
-    "areia": {"atrito": 0.55, "andar": 0.74, "rolamento": 2.6, "afunda": 0.07, "poeira": true},
+    "pavimento": {"atrito": 1.0, "atrito_molhado": 0.72, "andar": 1.0, "rolamento": 0.0, "afunda": 0.0},
+    "terra": {"atrito": 0.72, "saturado": "lama", "andar": 0.95, "rolamento": 0.6, "afunda": 0.01, "poeira": true},
+    "rocha": {"atrito": 0.85, "atrito_molhado": 0.48, "andar": 0.88, "rolamento": 0.2, "afunda": 0.0},
+    "areia": {"atrito": 0.55, "saturado": "areia_molhada", "andar": 0.74, "rolamento": 2.6, "afunda": 0.07, "poeira": true},
     "areia_molhada": {"atrito": 0.7, "andar": 0.86, "rolamento": 1.2, "afunda": 0.03},
     "lama": {"atrito": 0.34, "andar": 0.6, "rolamento": 3.4, "afunda": 0.1, "poeira": true}
   }

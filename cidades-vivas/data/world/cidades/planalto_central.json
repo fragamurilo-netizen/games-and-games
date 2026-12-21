@@ -1,0 +1,22 @@
+{
+  "_doc": "Famílias de materiais do Planalto. Esmalte e concreto aparecem na empena e nos brises. Entrada e painel se aplicam ao vestíbulo comum, piso e parede à sala da unidade, azulejo à cozinha e área de serviço. As reformas dos moradores têm preferência.",
+  "arena": ["#245998", "#ffce54"],
+  "bairros": {
+    "Eixo Cívico": {"motivo":"portico", "esmalte":"#376978", "concreto":"#f7f5ed", "entrada":"marmore_branco", "painel":"granito_cinza", "piso":"taco_mel", "parede":"tinta_off_white", "azulejo":"pastilha_azul"},
+    "Setor Comercial e Bancário": {"motivo":"bronze", "esmalte":"#a7794a", "concreto":"#eee1ce", "entrada":"granito_preto", "painel":"marmore_bege", "piso":"porcelanato_madeira", "parede":"tinta_cinza_claro", "azulejo":"azulejo_metro"},
+    "Ala Sul": {"motivo":"asa", "esmalte":"#1d607e", "concreto":"#fbf7dc", "entrada":"granilite", "painel":"pastilha_azul", "piso":"taco_mel", "parede":"tinta_areia", "azulejo":"azulejo_azul"},
+    "Ala Norte": {"motivo":"asa", "esmalte":"#327663", "concreto":"#e1e7db", "entrada":"granito_cinza", "painel":"pastilha_verde", "piso":"taco_claro", "parede":"tinta_off_white", "azulejo":"azulejo_verde"},
+    "Setores Novos": {"motivo":"caixilho", "esmalte":"#434f61", "concreto":"#f6eedc", "entrada":"marmore_travertino", "painel":"madeira_ripada", "piso":"porcelanato_grande", "parede":"tinta_cinza_claro", "azulejo":"azulejo_metro"},
+    "Margem Sul do Lago": {"motivo":"lago", "esmalte":"#965735", "concreto":"#f5e3c4", "entrada":"marmore_travertino", "painel":"madeira_ripada", "piso":"marmore_bege", "parede":"tinta_areia", "azulejo":"pastilha_bege"},
+    "Margem Norte do Lago": {"motivo":"lago", "esmalte":"#295968", "concreto":"#ececda", "entrada":"granito_cinza", "painel":"pastilha_verde", "piso":"porcelanato_grande", "parede":"tinta_menta", "azulejo":"azulejo_branco"},
+    "Península": {"motivo":"lago", "esmalte":"#527769", "concreto":"#e9d8ba", "entrada":"marmore_branco", "painel":"lambri", "piso":"porcelanato_madeira", "parede":"tinta_off_white", "azulejo":"pastilha_verde"},
+    "Setor de Clubes e Militar": {"motivo":"portico", "esmalte":"#586b43", "concreto":"#dad0b3", "entrada":"granilite", "painel":"cimento_liso", "piso":"ceramica_bege", "parede":"tinta_areia", "azulejo":"azulejo_metro"},
+    "Cidade dos Candangos": {"motivo":"cobogo", "esmalte":"#b45e3e", "concreto":"#efcc83", "entrada":"cimento_vermelho", "painel":"azulejo_hidraulico", "piso":"ceramica_rustica", "parede":"tinta_pessego", "azulejo":"azulejo_amarelo"},
+    "Vertentes do Cerrado": {"motivo":"caixilho", "esmalte":"#a54430", "concreto":"#e3b579", "entrada":"ladrilho_hidraulico_amarelo", "painel":"azulejo_decorado", "piso":"ceramica_bege", "parede":"tinta_menta", "azulejo":"azulejo_hidraulico"},
+    "Morada do Sol": {"motivo":"veneziana", "esmalte":"#ad512f", "concreto":"#e4ccb1", "entrada":"cimento_queimado", "painel":"azulejo_branco", "piso":"cimento_vermelho", "parede":"tinta_amarelo", "azulejo":"azulejo_decorado"},
+    "Vila do Aterro": {"motivo":"veneziana", "esmalte":"#446674", "concreto":"#cba580", "entrada":"cimento_vermelho", "painel":"azulejo_verde", "piso":"cimento_queimado", "parede":"tinta_verde_agua", "azulejo":"azulejo_branco"},
+    "Buritizal": {"motivo":"modulo", "esmalte":"#955234", "concreto":"#ecd5a4", "entrada":"granilite", "painel":"azulejo_amarelo", "piso":"ceramica_cinza", "parede":"tinta_areia", "azulejo":"azulejo_azul"},
+    "Vila dos Servidores": {"motivo":"cobogo", "esmalte":"#367c84", "concreto":"#f3dab3", "entrada":"ceramica_bege", "painel":"pastilha_bege", "piso":"taco_claro", "parede":"tinta_azul_claro", "azulejo":"azulejo_verde"},
+    "Vila Velha do Planalto": {"motivo":"platibanda", "esmalte":"#2e657b", "concreto":"#f8e4ba", "entrada":"ladrilho_xadrez", "painel":"lambri", "piso":"assoalho_largo", "parede":"tinta_pessego", "azulejo":"azulejo_hidraulico"}
+  }
+}

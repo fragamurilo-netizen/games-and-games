@@ -216,7 +216,7 @@
   "vel_max": 7.0
  },
  "atendimento": {
-  "_doc": "Viatura e ambulância que atendem os chamados dos moradores no mapa gerado (Responders). Tempos em segundos reais (1 s = 1 min de jogo).",
+  "_doc": "Polícia, SAMU e bombeiros que atendem os chamados dos moradores e do jogador (Responders). Tempos em segundos reais (1 s = 1 min de jogo).",
   "veiculo": {
    "policia": [
     "viatura",
@@ -224,9 +224,8 @@
     "viatura_suv",
     "camburao"
    ],
-   "socorro": [
-    "ambulancia"
-   ]
+   "socorro": ["ambulancia"],
+   "bombeiros": ["auto_bomba"]
   },
   "espera_s": [
    10,
@@ -236,6 +235,8 @@
    240,
    420
   ],
+  "urgencia_m": [95, 185],
+  "seguranca_s": 6.0,
   "junta_m": 90,
   "max_ativos": 4,
   "vel_chamado": 1.4,
@@ -245,10 +246,8 @@
     40,
     80
    ],
-   "socorro": [
-    25,
-    45
-   ]
+   "socorro": [25, 45],
+   "bombeiros": [20, 32]
   },
   "desiste_s": 150,
   "internado_min": [
@@ -276,5 +275,14 @@
   "faixa_com_vaga": 0.18,
   "dois_lados_meia_largura": 5.0,
   "faixa_m": 3.0
+ },
+ "carro_proprio": {
+  "_doc": "Morador que vai de carro (Commuters): chance de ter carro, distância que ainda faz a pé, quantos dirigindo ao mesmo tempo perto do jogador.",
+  "chance": 0.45,
+  "a_pe_ate_m": 450,
+  "max": 8,
+  "raio_inicio": 260,
+  "raio_limpa": 420,
+  "desiste_s": 240
  }
 }

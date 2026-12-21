@@ -92,7 +92,8 @@ func _spawn_cell(k: Vector2i) -> Array:
 		if fl & WorldData.F_AGUA or data.biome_at(px, pz) == WorldData.LEITO:
 			water += 1
 			continue
-		var bn := String(_biome_names[data.biome_at(px, pz)]) if data.biome_at(px, pz) < _biome_names.size() else ""
+		var biome := data.biome_at(px, pz)
+		var bn := String(_biome_names[biome]) if biome < _biome_names.size() else ""
 		hist[bn] = int(hist.get(bn, 0)) + 1
 	var ponds: Array = []
 	if data.wilds:
@@ -104,6 +105,8 @@ func _spawn_cell(k: Vector2i) -> Array:
 	var km2 := WorldData.CELL * WorldData.CELL / 1e6
 	var specs: Dictionary = DB.animals.get("especies", {})
 	for id: String in specs:
+		if animals.size() >= int(rules.get("max_bichos", 70)):
+			return out
 		var sd: Dictionary = specs[id]
 		var dens: Dictionary = sd.get("por_km2", {})
 		var expect := 0.0
@@ -133,38 +136,36 @@ func _spawn_cell(k: Vector2i) -> Array:
 					c = Vector3(float(h["x"]), 0, float(h["z"])) + Vector3(r.randf_range(-8, 8), 0, r.randf_range(-8, 8))
 				else:
 					c += Vector3(r.randf_range(-10, 10), 0, r.randf_range(-10, 10))
-				out.append_array(_group(r, id, specs[id], c, 12.0))
+				out.append_array(_group(r, id, specs[id], c, 12.0, true))
 	return out
 
 
 func _find_spot(r: RandomNumberGenerator, x0: float, z0: float, sd: Dictionary, ponds: Array) -> Vector3:
 	var dens: Dictionary = sd.get("por_km2", {})
-	var near_water := dens.has("agua") and dens.size() == 1
-	if near_water and not ponds.is_empty():
-		var s: Dictionary = ponds[r.randi() % ponds.size()]
-		var a := r.randf() * TAU
-		return Vector3(float(s["x"]), 0, float(s["z"])) + Vector3(cos(a), 0, sin(a)) * float(s["r"]) * r.randf_range(1.1, 1.6)
+	# A amostragem da célula define a chance de aparecer. O ponto final
+	# também precisa pertencer a um dos ambientes da espécie.
 	for tries in 12:
 		var p := Vector3(x0 + r.randf_range(15, WorldData.CELL - 15), 0, z0 + r.randf_range(15, WorldData.CELL - 15))
-		var fl := costa.data.flags_at(p.x, p.z)
-		if fl & (WorldData.F_URB | WorldData.F_VIA):
+		var pond_edge := tries < 4 and dens.has("agua") and not ponds.is_empty()
+		if pond_edge:
+			var pond: Dictionary = ponds[r.randi() % ponds.size()]
+			var angle := r.randf() * TAU
+			p = Vector3(float(pond.x), 0, float(pond.z)) + Vector3(cos(angle), 0, sin(angle)) * float(pond.r) * r.randf_range(1.1, 1.42)
+		if costa.data.flags_at(p.x, p.z) & (WorldData.F_URB | WorldData.F_VIA | WorldData.F_AGUA):
 			continue
 		if costa.data.height(p.x, p.z) <= costa.data.sea_level + 0.4:
 			continue
-		if near_water:
-			var wet := false
+		var biome := costa.data.biome_at(p.x, p.z)
+		if pond_edge or (biome < _biome_names.size() and dens.has(_biome_names[biome])):
+			return p
+		if dens.has("agua"):
 			for o: Vector2 in [Vector2(30, 0), Vector2(-30, 0), Vector2(0, 30), Vector2(0, -30)]:
 				if costa.data.flags_at(p.x + o.x, p.z + o.y) & WorldData.F_AGUA or costa.data.biome_at(p.x + o.x, p.z + o.y) in [WorldData.LEITO, WorldData.MANGUE]:
-					wet = true
-			if not wet:
-				continue
-		elif fl & WorldData.F_AGUA:
-			continue
-		return p
+					return p
 	return Vector3.INF
 
 
-func _group(r: RandomNumberGenerator, id: String, sd: Dictionary, c: Vector3, spread: float) -> Array:
+func _group(r: RandomNumberGenerator, id: String, sd: Dictionary, c: Vector3, spread: float, by_house := false) -> Array:
 	var out: Array = []
 	var g: Array = sd.get("grupo", [1, 1])
 	var n := r.randi_range(int(g[0]), int(g[1]))
@@ -173,14 +174,25 @@ func _group(r: RandomNumberGenerator, id: String, sd: Dictionary, c: Vector3, sp
 	for i in n:
 		if animals.size() >= int(rules.get("max_bichos", 70)):
 			break
-		var p := c + Vector3(r.randf_range(-spread, spread), 0, r.randf_range(-spread, spread)) * (0.3 if n > 1 else 0.0)
-		if not walkable(p, sd.get("nada", false)):
-			p = c
+		var p := Vector3.INF
+		var radius := spread * (0.63 if by_house else 0.3)
+		for attempt in 5:
+			var q := c
+			if n > 1 or attempt > 0 or by_house:
+				q += Vector3(r.randf_range(-radius, radius), 0, r.randf_range(-radius, radius))
+			if costa.data.flags_at(q.x, q.z) & WorldData.F_VIA or not walkable(q, sd.get("nada", false)):
+				continue
+			if by_house and costa.data.wilds and not costa.data.wilds._clear_of_buildings(q.x, q.z, 1.5):
+				continue
+			p = q
+			break
+		if p == Vector3.INF:
+			continue
 		p.y = ground_y(p, sd.get("nada", false))
 		var a := Animal.new()
 		add_child(a)
 		a.setup(self, id, variant + (i if r.randf() < 0.4 else 0), p, r.randi())
-		a.home = Vector3(c.x, 0, c.z)
+		a.home = Vector3(p.x, 0, p.z) if by_house else Vector3(c.x, 0, c.z)
 		a.home_r = spread
 		a.group_id = gid
 		animals.append(a)

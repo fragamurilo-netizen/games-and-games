@@ -19,7 +19,13 @@
  ],
  "comodos": {
   "k": {
-   "tipo": "cozinha_industrial"
+   "tipo": "cozinha_industrial",
+   "piso": "ceramica_rustica",
+   "parede": "tinta_off_white",
+   "barrado": {
+    "sup": "pastilha_azul",
+    "altura": 1.5
+   }
   }
  },
  "mobilia": {

@@ -84,7 +84,6 @@ class Occ:
 	var flat_used: Array = []
 	var cond := {}
 	var commerce := false
-	var missing: Array = []        # donos de cama que não couberam aqui
 
 	func ix(px: float) -> int:
 		return int(floor((px - x0) / r))
@@ -134,49 +133,32 @@ static func furnish(c: InteriorGen.Ctx) -> void:
 		o.cond["_tipos"] = unit_types.get(rm.unit, {})
 		o.commerce = not conds.has(rm.unit)
 		occs.append(o)
-	# 1. camas primeiro, em todos os cômodos (camas = moradores)
+	# O projetista pode juntar e separar grupos várias vezes. Dê preferência
+	# aos quartos finais. Só quem ficou sem cama de fato é transferido à sala.
+	var assigned := {}
 	for o: Occ in occs:
-		_sleep(c, o)
-	# confere morador a morador: quem não ganhou lugar (por falta de espaço ou porque a planta
-	# apertou os quartos) entra na lista de quem dorme fora do próprio quarto
-	var placed := {}
-	for o: Occ in occs:
+		var unit := o.rm.unit
+		if o.rm.sleepers.is_empty() or not c.units.has(unit):
+			continue
+		if not assigned.has(unit):
+			assigned[unit] = {}
+		var owners: Dictionary = assigned[unit]
+		var sleepers: Array = []
+		for i in o.rm.sleepers:
+			if not owners.has(i) and i not in sleepers:
+				sleepers.append(i)
+		_beds(c, o, c.units[unit]["plano"], sleepers, o.rm.bed)
 		for it: Item in o.items:
-			if it.dono != "":
-				for dn in it.dono.split(","):
-					placed["%s/%s" % [o.rm.unit, dn]] = true
-	for u in c.units:
-		var hp: HouseholdPlan = c.units[u]["plano"]
+			for dn in it.dono.split(",", false):
+				owners[int(dn.substr(1))] = true
+	for unit in c.units:
+		var hp: HouseholdPlan = c.units[unit]["plano"]
+		var pending: Array = []
 		for i in hp.members.size():
-			var dn := "m%d" % i
-			if placed.has("%s/%s" % [u, dn]):
-				continue
-			var already := false
-			for o: Occ in occs:
-				if o.rm.unit == u and dn in o.missing:
-					already = true
-			if already:
-				continue
-			for o: Occ in occs:
-				if o.rm.unit == u:
-					o.missing.append(dn)
-					break
-	# quem ficou sem lugar no próprio quarto dorme num colchão (bebê, no berço) em outro cômodo
-	var order := ["sala", "quarto", "quarto_crianca", "quarto_casal", "quarto_idoso", "escritorio", "dependencia", "sala_jantar", "varanda", "corredor", "cozinha"]
-	for o: Occ in occs:
-		for dono: String in o.missing:
-			var ok := false
-			for tipo: String in order:
-				for o2: Occ in occs:
-					var hp2: HouseholdPlan = c.units[o.rm.unit]["plano"]
-					var baby := int(hp2.members[int(dono.substr(1))]["idade"]) < 2
-					if o2.rm.unit == o.rm.unit and o2.rm.tipo == tipo and _bed_one(c, o2, ["berco"] if baby else ["colchao_chao"], dono, false, false) != null:
-						ok = true
-						break
-				if ok:
-					break
-			if not ok:
-				push_warning("InteriorGen %s: sem lugar para %s (%s)" % [c.spec.get("id", "?"), dono, o.rm.unit])
+			if not assigned.get(unit, {}).has(i):
+				pending.append(i)
+		if not pending.is_empty():
+			_spare_beds(c, occs, unit, hp, pending)
 	# 2. o resto da casa
 	for o: Occ in occs:
 		_furnish_room(c, o)
@@ -184,18 +166,41 @@ static func furnish(c: InteriorGen.Ctx) -> void:
 		_emit(c, o)
 
 
-static func _sleep(c: InteriorGen.Ctx, o: Occ) -> void:
-	var rm := o.rm
-	var unit_hp: HouseholdPlan = c.units.get(rm.unit, {}).get("plano", null)
-	if unit_hp == null:
-		return
-	if not rm.sleepers.is_empty():
-		_beds(c, o, unit_hp, rm.sleepers, rm.bed)
-	var sala_extra: Array = rm.extra.get("dorme_na_sala", [])
-	for m in sala_extra:
-		if m in rm.sleepers:
+static func _spare_beds(c: InteriorGen.Ctx, occs: Array, unit: String, hp: HouseholdPlan, pending: Array) -> void:
+	var rooms: Array = []
+	for tipo in ["sala", "quarto", "quarto_crianca", "quarto_casal", "quarto_idoso", "escritorio", "dependencia", "sala_jantar", "varanda", "corredor", "cozinha"]:
+		for o: Occ in occs:
+			if o.rm.unit == unit and o.rm.tipo == tipo:
+				rooms.append(o)
+	# Irmãos sem quarto próprio podem dividir um beliche, poupando a passagem.
+	var kids: Array = []
+	for i in pending:
+		var age := int(hp.members[i]["idade"])
+		if age >= 2 and age < 18:
+			kids.append(i)
+	for o: Occ in rooms:
+		if kids.size() < 2:
+			break
+		if o.rm.tipo != "sala" and not o.rm.tipo.begins_with("quarto"):
 			continue
-		_bed_one(c, o, ["colchao_chao"] if _ci(c) >= 2 else ["sofa_cama", "colchao_chao"], "m%d" % int(m), false)
+		_bunks(c, o, hp, kids, pending)
+	for i in pending:
+		var age := int(hp.members[i]["idade"])
+		var owner := "m%d" % i
+		var ok := false
+		for o: Occ in rooms:
+			var options := ["colchao_chao"]
+			if age < 2:
+				options = ["berco"]
+			elif age >= 66:
+				options = BED_SINGLE
+			elif o.rm.tipo == "sala" and _ci(c) < 2:
+				options = ["sofa_cama", "colchao_chao"]
+			if _bed_one(c, o, options, owner, false) != null:
+				ok = true
+				break
+		if not ok:
+			push_warning("InteriorGen %s: sem lugar para %s (%s)" % [c.spec.get("id", "?"), owner, unit])
 
 
 static func _furnish_room(c: InteriorGen.Ctx, o: Occ) -> void:
@@ -579,7 +584,82 @@ static func _variant(c: InteriorGen.Ctx, o: Occ, obj: String) -> int:
 		var ti := int(o.cond.get("_time", -1))
 		if ti >= 0:
 			return ti
-	return c.rng.randi() % 61
+	var look := _look(c, o)
+	var vars: Dictionary = look["vars"]
+	var same := bool((DB.interiors.get("estilos", {}) as Dictionary).get("mesmo_movel", true))
+	if same and vars.has(obj):
+		return int(vars[obj])
+	var style: Dictionary = look["estilo"]
+	var def: Dictionary = DB.objects.get(obj, {})
+	var cores: Dictionary = def.get("cores", {})
+	var vi := c.rng.randi() % VARIANTS
+	if not style.is_empty() and not cores.is_empty() and c.rng.randf() >= float(style.get("mistura", 0.1)):
+		var mat: Dictionary = style.get("mat", {})
+		var best := -1.0
+		var ties := 0
+		for v in VARIANTS:
+			var score := 0.0
+			for k in cores:
+				var opts: Array = cores[k]
+				if not opts.is_empty():
+					score += float(mat.get(str(opts[v % opts.size()]), 0.0))
+			if score > best:
+				best = score
+				vi = v
+				ties = 1
+			elif score == best:
+				# empate: troca com chance 1/n, todos os empatados ficam igualmente prováveis
+				ties += 1
+				if c.rng.randi() % ties == 0:
+					vi = v
+	vars[obj] = vi
+	return vi
+
+
+## Combinações de cores testadas: 60 cobre listas de 2, 3, 4, 5 e 6 opções por parte.
+const VARIANTS := 60
+
+
+static func _look(c: InteriorGen.Ctx, o: Occ) -> Dictionary:
+	## Estilo da unidade (família ou loja), sorteado uma vez pelo perfil dela.
+	var u := o.rm.unit
+	if c.looks.has(u):
+		return c.looks[u]
+	var styles: Dictionary = (DB.interiors.get("estilos", {}) as Dictionary).get("estilos", {})
+	var ids: Array = styles.keys()
+	ids.sort()
+	var ws: Array = []
+	for id in ids:
+		ws.append(_style_weight(styles[id].get("peso", {}), o.cond))
+	var pick: Dictionary = {}
+	var total := 0.0
+	for w in ws:
+		total += float(w)
+	if total > 0.0:
+		var x := c.rng.randf() * total
+		for i in ids.size():
+			x -= float(ws[i])
+			if x <= 0.0:
+				pick = styles[ids[i]]
+				pick = pick.duplicate()
+				pick["id"] = ids[i]
+				break
+	var look := {"estilo": pick, "vars": {}}
+	c.looks[u] = look
+	return look
+
+
+static func _style_weight(peso: Dictionary, cond: Dictionary) -> float:
+	var w := float(peso.get("base", 1.0))
+	for k in peso:
+		if k == "base":
+			continue
+		var f: Variant = peso[k]
+		if f is Dictionary:
+			w *= float((f as Dictionary).get(str(cond.get(k, "")), 1.0))
+		elif cond.get(k, false) is bool and bool(cond.get(k, false)):
+			w *= float(f)
+	return w
 
 
 # =================================================================== condições
@@ -1509,6 +1589,20 @@ static func _row_item(obj: String, tam: Vector3, p: Vector2, rot: float) -> Item
 
 # =================================================================== camas
 
+static func _bunks(c: InteriorGen.Ctx, o: Occ, hp: HouseholdPlan, kids: Array, pending: Array) -> void:
+	# O primeiro lugar é o inferior. Crianças pequenas ficam sempre embaixo.
+	kids.sort_custom(func(a: int, b: int) -> bool: return int(hp.members[a]["idade"]) < int(hp.members[b]["idade"]))
+	while kids.size() >= 2 and int(hp.members[kids.back()]["idade"]) >= 6:
+		var a := int(kids.front())
+		var b := int(kids.back())
+		if _bed_one(c, o, ["beliche"], "m%d,m%d" % [a, b], false) == null:
+			break
+		kids.pop_front()
+		kids.pop_back()
+		pending.erase(a)
+		pending.erase(b)
+
+
 static func _beds(c: InteriorGen.Ctx, o: Occ, hp: HouseholdPlan, sleepers: Array, bed: String) -> void:
 	## Uma cama por pessoa (casal divide a de casal): é daqui que a simulação conta os moradores.
 	var adults: Array = []
@@ -1552,13 +1646,7 @@ static func _beds(c: InteriorGen.Ctx, o: Occ, hp: HouseholdPlan, sleepers: Array
 	# crianças: pares no beliche, o resto em cama de solteiro
 	var rest := kids.duplicate()
 	if bed.begins_with("beliche") or (rest.size() >= 2 and (poor or o.rm.area() < 9)):
-		while rest.size() >= 2:
-			var a := int(rest.pop_front())
-			var b := int(rest.pop_front())
-			var it := _bed_one(c, o, ["beliche"], "m%d,m%d" % [a, b], false)
-			if it == null:
-				_bed_one(c, o, BED_SINGLE, "m%d" % a, false)
-				_bed_one(c, o, BED_SINGLE, "m%d" % b, false)
+		_bunks(c, o, hp, kids, rest)
 	for k in rest:
 		_bed_one(c, o, BED_SINGLE, "m%d" % int(k), false)
 	if bed == "beliche" or bed == "beliche+1":
@@ -1568,7 +1656,7 @@ static func _beds(c: InteriorGen.Ctx, o: Occ, hp: HouseholdPlan, sleepers: Array
 		_bed_one(c, o, ["berco"], "m%d" % int(b), false)
 
 
-static func _bed_one(c: InteriorGen.Ctx, o: Occ, kinds: Array, dono: String, double: bool, report := true) -> Item:
+static func _bed_one(c: InteriorGen.Ctx, o: Occ, kinds: Array, dono: String, double: bool) -> Item:
 	## Tenta a cama que a classe pede; se não couber, uma menor; no fim, colchão no chão.
 	var first := _choose(c, o, kinds)
 	var order: Array = [first]
@@ -1577,7 +1665,9 @@ static func _bed_one(c: InteriorGen.Ctx, o: Occ, kinds: Array, dono: String, dou
 	for k in smaller:
 		if not k in order and _objs.has(String(k)):
 			order.append(k)
-	if not double and not "colchao_chao" in order:
+	# Um colchão individual não comporta os dois donos de um beliche ou cama de casal.
+	var single := not double and "beliche" not in kinds and "berco" not in kinds
+	if single and not "colchao_chao" in order:
 		order.append("colchao_chao")
 	for obj: String in order:
 		if obj == "":
@@ -1588,6 +1678,8 @@ static func _bed_one(c: InteriorGen.Ctx, o: Occ, kinds: Array, dono: String, dou
 			if obj.begins_with("cama") or obj == "beliche":
 				_nightstands(c, o, it, double)
 			return it
+	if not single:
+		return null
 	# último recurso: colchão sem folga (ainda dentro do cômodo)
 	var tam := _tam("colchao_chao")
 	for s in 4:
@@ -1599,9 +1691,6 @@ static func _bed_one(c: InteriorGen.Ctx, o: Occ, kinds: Array, dono: String, dou
 				it.dono = dono
 				return it
 			t += 0.2
-	if report:
-		for dn in dono.split(","):
-			o.missing.append(dn)
 	return null
 
 
@@ -1609,13 +1698,17 @@ static func _place_bed(c: InteriorGen.Ctx, o: Occ, obj: String, double: bool) ->
 	var tam := _tam(obj)
 	var cands: Array = []
 	var diag := Vector2(o.x1 - o.x0, o.z1 - o.z0).length()
+	var modes := ["meio", "esq", "dir"] if double else ["esq", "dir", "meio"]
+	if obj == "beliche":
+		# A escada e os dois pontos de chegada ficam do lado direito (+X local).
+		modes = ["esq"]
 	for s in 4:
 		var span := o.side_len(s)
 		var lo := span.x + tam.x * 0.5
 		var hi := span.y - tam.x * 0.5
 		var t := lo
 		while t <= hi + 0.001:
-			for mode in (["meio", "esq", "dir"] if double else ["esq", "dir", "meio"]):
+			for mode in modes:
 				var it := _wall_item(o, obj, tam, s, t, 0.0)
 				var side_c := 0.55
 				var foot := Rect2(-tam.x * 0.5, tam.y * 0.5, tam.x, 0.4)

@@ -1,0 +1,173 @@
+{
+  "matricula": 120,
+  "dia": [8, 21],
+  "duracao": 50,
+  "estudo": 30,
+  "reposicao": 35,
+  "presenca": 75,
+  "nota": 7,
+  "ausencias_seguidas": 3,
+  "acoes": {
+    "matricular": "Matrícula presencial", "retomar": "Retomar o curso", "diploma": "Retirar diploma",
+    "aula": "Assistir à aula", "prova": "Resolver o caso", "recuperar": "Fazer recuperação",
+    "repor": "Repor uma falta", "revisar": "Preparar recuperação", "estudo": "Revisar a matéria",
+    "grupo": "Estudar com a turma"
+  },
+  "ambientes": {
+    "recepcao": "Recepção",
+    "sala_aula_faculdade": "Sala de aula",
+    "biblioteca": "Biblioteca",
+    "laboratorio": "Laboratório",
+    "cantina": "Cantina"
+  },
+  "cursos": {
+    "medico": {
+      "nome": "Medicina",
+      "turma": ["Helena Correia", "Daniel Sá", "Marília Andrade"],
+      "encontros": [
+        "Minha mãe esperou dois meses por uma consulta. Quero entender o que trava essa fila.",
+        "Amanhã vou observar uma consulta. Será que a pessoa vai se sentir à vontade comigo na sala?",
+        "A paciente pediu para conversar a sós. Fiquei de fora e ajudei depois com a agenda.",
+        "A equipe da noite veio conhecer a turma. Uma delas começou no estágio daqui.",
+        "Recebi a escala do estágio. Que tal a gente revisar os registros antes de ir?"
+      ],
+      "unidades": [
+        {
+          "titulo": "Direito à privacidade",
+          "estudo": "O prontuário pertence à esfera privada. Nem um conhecido da família pode receber dados de outra pessoa adulta sem autorização.",
+          "caso": "Um vizinho telefona para saber por que a moradora do 402 foi internada. O que você faz?",
+          "alternativas": ["Conto só o diagnóstico", "Preservo o sigilo", "Envio o prontuário"],
+          "correta": 1,
+          "retorno": "Mesmo confirmar uma internação pode expor a pessoa."
+        },
+        {
+          "titulo": "Escuta no ambulatório",
+          "estudo": "Uma conversa começa ouvindo o que trouxe a pessoa à unidade. Depois vêm perguntas específicas e um resumo para conferir o entendimento.",
+          "caso": "O paciente tenta explicar a dificuldade para voltar ao trabalho. Como começar a conversa?",
+          "alternativas": ["Pergunto o que mais o preocupa", "Interrompo para concluir o formulário", "Dispenso o acompanhante à força"],
+          "correta": 0,
+          "retorno": "A pergunta aberta permite ouvir a prioridade de quem veio à consulta."
+        },
+        {
+          "titulo": "Comunicação de plantão",
+          "estudo": "Uma passagem de plantão segura identifica o paciente, resume o ocorrido e explicita pendências para a equipe seguinte.",
+          "caso": "Ainda há um parecer pendente no fim do plantão. Que registro você deixa para o próximo turno?",
+          "alternativas": ["Apenas o número do leito", "Dou o caso por encerrado", "Resumo e responsabilidade pela pendência"],
+          "correta": 2,
+          "retorno": "A equipe que assume precisa saber o que verificar e por quem."
+        }
+      ]
+    },
+    "policial": {
+      "nome": "Segurança pública",
+      "turma": ["Neide Pires", "Emerson Batista", "Rita Camargo"],
+      "encontros": [
+        "Cresci ouvindo histórias bem diferentes da mesma rua. O difícil é separar memória de fato.",
+        "Fui à feira e ouvi os dois lados da briga pelas bancas. Cada feirante começou a história num dia diferente.",
+        "Chamamos a associação de feirantes. A planta da feira esclareceu os limites das bancas.",
+        "A Rita trouxe o regulamento novo. Posso emprestar minha cópia.",
+        "Quero voltar à feira na semana que vem e saber se o acordo funcionou."
+      ],
+      "unidades": [
+        {
+          "titulo": "Relato de ocorrência",
+          "estudo": "O registro separa fatos observados das versões das testemunhas. A fonte de cada informação deve ficar clara.",
+          "caso": "Duas testemunhas discordam da cor do carro. O que vai para o registro?",
+          "alternativas": ["Escolho a primeira versão", "Retiro qualquer referência ao carro", "Registro as duas versões e suas fontes"],
+          "correta": 2,
+          "retorno": "Documentar a divergência evita transformar suposição em prova."
+        },
+        {
+          "titulo": "Mediação de conflitos",
+          "estudo": "É preciso ouvir as partes com imparcialidade. Em uma disputa verbal sem ameaça imediata, reduzir a tensão ajuda a esclarecer o ocorrido.",
+          "caso": "Dois feirantes discutem pela posição das bancas. Ninguém está ferido ou sob ameaça. Como agir?",
+          "alternativas": ["Ouço os dois separadamente", "Tomo o lado de um conhecido", "Exponho os dois na internet"],
+          "correta": 0,
+          "retorno": "A escuta imparcial preserva os direitos dos dois feirantes."
+        },
+        {
+          "titulo": "Responsabilidade pelo registro",
+          "estudo": "Um item recolhido precisa de identificação, registro de origem e rastreabilidade a cada transferência.",
+          "caso": "A equipe entregou um telefone encontrado na praça. Qual registro conserva seu histórico?",
+          "alternativas": ["Uma foto sem data", "Origem, horário e responsáveis", "Uma mensagem sem identificação"],
+          "correta": 1,
+          "retorno": "A cadeia de custódia registra o caminho de um vestígio."
+        }
+      ]
+    },
+    "bombeiro": {
+      "nome": "Proteção e defesa civil",
+      "turma": ["Marta Campos", "Raul Alves", "Olívia Coelho"],
+      "encontros": [
+        "Quando o rio sobe na minha rua é o pessoal do clube que abre o abrigo. Vim aprender a organizar melhor a equipe.",
+        "A diretora do clube deixou a gente visitar o abrigo. O pessoal do bairro cuida de tudo em rodízio.",
+        "Hoje vi o estoque de doações. Tinha cobertor demais, mas quase nada de higiene pessoal.",
+        "A turma fez uma planilha com as necessidades de cada família.",
+        "Chegaram os kits de higiene. A gente podia ajudar a separar as caixas no sábado."
+      ],
+      "unidades": [
+        {
+          "titulo": "Comunicação de risco",
+          "estudo": "O alerta público deve indicar a área afetada, o período de risco e a orientação oficial com linguagem acessível.",
+          "caso": "A defesa civil emitiu um alerta de chuva para duas encostas. Como informar o bairro?",
+          "alternativas": ["Uso só siglas técnicas", "Indico área, período e orientação", "Repasso um áudio de origem incerta"],
+          "correta": 1,
+          "retorno": "O aviso precisa ajudar as pessoas a reconhecer a situação."
+        },
+        {
+          "titulo": "Plano de emergência",
+          "estudo": "Em um simulado, o ponto de encontro fica em local seguro e acessível. O cadastro ajuda a conferir se alguém precisa de assistência.",
+          "caso": "O centro comunitário está fazendo um simulado. Como saber se alguém ficou para trás?",
+          "alternativas": ["Conto apenas as mochilas", "Aceito uma estimativa", "Confiro a lista no ponto de encontro"],
+          "correta": 2,
+          "retorno": "Uma lista atualizada permite comunicar uma ausência à equipe responsável."
+        },
+        {
+          "titulo": "Logística de abrigo",
+          "estudo": "A distribuição de suprimentos considera o número de pessoas cadastradas, as necessidades de cada grupo e os estoques disponíveis.",
+          "caso": "Um abrigo recebe mais famílias ao anoitecer. Em que basear o próximo pedido de recursos?",
+          "alternativas": ["Cadastro atualizado e estoque real", "Número de veículos estacionados", "Média do mês anterior"],
+          "correta": 0,
+          "retorno": "A mudança na ocupação precisa aparecer no planejamento."
+        }
+      ]
+    },
+    "jornalista": {
+      "nome": "Jornalismo",
+      "turma": ["Sueli Miranda", "Pedro Farias", "Janaína Lopes"],
+      "encontros": [
+        "Minha primeira pauta foi o ônibus das seis. O horário no site da prefeitura não batia com a rotina de quem pegava a linha.",
+        "A empresa de ônibus me respondeu. Segundo eles, o horário mudou no começo do mês.",
+        "Achei dois avisos com datas diferentes. Vou conferir com os motoristas.",
+        "A redação pediu a matéria para amanhã. Quer revisar o texto comigo?",
+        "Saiu a reportagem. Os moradores mandaram fotos de outros pontos com o mesmo problema."
+      ],
+      "unidades": [
+        {
+          "titulo": "Verificação de fontes",
+          "estudo": "Repetições da mesma postagem têm origem comum. Procure documentos e fontes independentes que possam confirmar o fato.",
+          "caso": "Três contas repetem o mesmo boato sobre a prefeitura, todas com o mesmo vídeo. Qual o próximo passo?",
+          "alternativas": ["Busco confirmação independente", "Publico como três testemunhos", "Uso o número de curtidas como prova"],
+          "correta": 0,
+          "retorno": "A popularidade de uma versão não comprova o fato."
+        },
+        {
+          "titulo": "Direito de resposta",
+          "estudo": "Antes de publicar uma acusação, procure a parte citada. Documente as tentativas e ofereça prazo razoável para resposta.",
+          "caso": "Uma investigação aponta um contrato irregular. Como tratar a empresa citada?",
+          "alternativas": ["Presumo culpa antes da apuração", "Solicito resposta e registro o contato", "Oculto documentos que a favorecem"],
+          "correta": 1,
+          "retorno": "O contraditório protege a qualidade da reportagem."
+        },
+        {
+          "titulo": "Correção pública",
+          "estudo": "Quando um erro muda o sentido da notícia, a correção deve ser visível e explicar ao leitor o que mudou.",
+          "caso": "Uma matéria já publicada errou o valor de um contrato. Como corrigir?",
+          "alternativas": ["Troco o texto em silêncio", "Responsabilizo os leitores", "Corrijo e acrescento nota editorial"],
+          "correta": 2,
+          "retorno": "A retificação transparente permite que o público confira a mudança."
+        }
+      ]
+    }
+  }
+}

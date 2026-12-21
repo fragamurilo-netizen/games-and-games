@@ -32,11 +32,13 @@ func _ready() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.0
 	env.ssao_enabled = true
-	env.ssao_radius = 1.4
-	env.ssao_intensity = 1.8
+	env.ssao_radius = 0.86
+	env.ssao_intensity = 1.4
 	env.ssao_power = 1.4
-	env.ssao_detail = 0.6
-	env.ssao_light_affect = 0.15
+	env.ssao_detail = 0.34
+	env.ssao_horizon = 0.06
+	env.ssao_light_affect = 0.28
+	env.ssao_ao_channel_affect = 0.4
 	env.ssil_enabled = bool(DB.cfg("grafico.ssil", true))
 	env.ssil_radius = 4.0
 	env.ssil_intensity = 0.8
@@ -56,10 +58,10 @@ func _ready() -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 140.0
 	sun.directional_shadow_blend_splits = true
-	sun.shadow_blur = 1.2
-	sun.shadow_bias = 0.04
-	sun.shadow_normal_bias = 1.2
-	sun.light_angular_distance = 0.6
+	sun.shadow_blur = 0.72
+	sun.shadow_bias = 0.055
+	sun.shadow_normal_bias = 1.45
+	sun.light_angular_distance = 0.53
 	add_child(sun)
 	moon = DirectionalLight3D.new()
 	moon.name = "lua"
@@ -80,6 +82,23 @@ func update_sky() -> void:
 	if atmos:
 		atmos.update(h)
 		return
+	# As prévias de interior e os testes sem clima também usam a câmera
+	# a 90 m do personagem. No zoom fechado a segunda cascata precisa
+	# cobrir a rua, sem desperdiçar resolução no espaço vazio até a lente.
+	var cam := get_viewport().get_camera_3d()
+	if cam and cam.projection == Camera3D.PROJECTION_ORTHOGONAL:
+		var rig := cam.get_parent() as CameraRig
+		if rig:
+			var dist := maxf(cam.global_position.distance_to(rig.focus), 1.0)
+			var reach := maxf(cam.size * 1.15, 10.0)
+			sun.directional_shadow_max_distance = dist + reach
+			sun.directional_shadow_split_1 = clampf((dist - reach) / (dist + reach), 0.08, 0.84)
+			sun.directional_shadow_fade_start = 0.96
+			moon.directional_shadow_max_distance = dist + reach
+	else:
+		sun.directional_shadow_max_distance = 140.0
+		sun.directional_shadow_split_1 = 0.15
+		moon.directional_shadow_max_distance = 90.0
 	var theta := (h - 6.0) / 12.0 * PI
 	var s := Vector3(cos(theta), sin(theta) * 0.88, -sin(theta) * 0.42).normalized()
 	var sh := s.y
@@ -104,7 +123,8 @@ func update_sky() -> void:
 	sky_mat.sky_horizon_color = Color("#1b2438").lerp(Color("#c8dbe6"), day).lerp(Color("#f2a66a"), golden * 0.7)
 	sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
 	env.ambient_light_energy = lerpf(0.1, 0.62, day)
-	env.ambient_light_sky_contribution = 1.0
+	env.ambient_light_sky_contribution = lerpf(0.78, 0.86, day)
+	env.ambient_light_color = Color("#263854").lerp(Color("#b8ada1"), day)
 	env.background_color = Color("#0d121b").lerp(Color("#33404c"), day)
 	env.tonemap_exposure = lerpf(1.1, 1.0, day)
 	RenderingServer.global_shader_parameter_set("cv_night", night)

@@ -12,7 +12,7 @@ extends RefCounted
 ## Nada de interior repetido: a semente é única por prédio e cada apartamento usa a sua; a
 ## estrutura (pilares, hall, escada, prumada) se repete andar a andar, a vida não.
 
-const VERSION := 1               # mude quando o algoritmo mudar: invalida as plantas guardadas
+const VERSION := 4               # mude quando o algoritmo mudar: invalida as plantas guardadas
 const CACHE_DIR := "user://cache/interiores"
 const RC_BASE := 0x4E00          # caracteres dos cômodos na planta em texto (fora do ASCII reservado)
 
@@ -121,6 +121,7 @@ class Ctx:
 	var cond_extra: Dictionary = {}   # condições do prédio para as regras de mobília (predio, rede, porte)
 	var vehicles: Array = []          # viaturas paradas na frente (bombeiros, batalhão)
 	var extras_meta: Dictionary = {}  # dados de serviço (diária do hotel...)
+	var looks: Dictionary = {}        # unidade -> {estilo, vars: {objeto: variação}} (mobília com a cara da família)
 
 	func grid(fi: int) -> Grid:
 		return grids[fi]
@@ -184,15 +185,18 @@ static func _cache_path(spec: Dictionary) -> String:
 	if _data_tag == "":
 		# muda se qualquer dado ou código do gerador mudar
 		var parts := PackedStringArray([str(VERSION)])
-		for dir in ["res://data/interiors", "res://data/objects"]:
+		for dir in ["res://data/interiors", "res://data/objects", "res://data/world/cidades", "res://scripts/world/costa_verde/cities"]:
 			var da := DirAccess.open(dir)
 			if da:
 				var files := da.get_files()
 				files.sort()
 				for f in files:
-					parts.append(FileAccess.get_md5(dir + "/" + f))
+					if not f.ends_with(".uid") and FileAccess.file_exists(dir + "/" + f):
+						parts.append(FileAccess.get_md5(dir + "/" + f))
 		for f in ["interior_gen.gd", "furnisher.gd", "household_plan.gd", "civic_gen.gd"]:
-			parts.append(FileAccess.get_md5("res://scripts/world/interior/" + f))
+			var source: String = "res://scripts/world/interior/" + f
+			if FileAccess.file_exists(source):
+				parts.append(FileAccess.get_md5(source))
 		parts.append(FileAccess.get_md5("res://data/objects.json"))
 		_data_tag = "-".join(parts).md5_text().substr(0, 12)
 	var key := (JSON.stringify(spec, "", true) + _data_tag).md5_text()
@@ -245,6 +249,7 @@ static func generate(spec: Dictionary) -> Dictionary:
 		uso = "kitnets" if String(spec["padrao"]) == "kitnets" else "apartamentos_alto"
 	if CivicGen.handles(uso):
 		CivicGen.build(c, uso)
+		_check_front(c)
 		_finishes(c)
 		CivicGen.finishes(c)
 		Furnisher.furnish(c)
@@ -256,19 +261,54 @@ static func generate(spec: Dictionary) -> Dictionary:
 			_shack(c, uso)
 		"apartamentos":
 			_apartments(c)
-		"loja":
+		"loja", "academia":
 			_shop_building(c)
 		"escritorio":
 			_offices(c)
+		"redacao":
+			_offices(c)
+			c.tags.append(uso)
+			c.cond_extra = {"predio": uso, "rede": "particular"}
+			c.hours = [6, 24]
+			c.days = []
 		"galpao":
 			_warehouse(c)
 		"igreja":
 			_church(c)
 		_:
 			_house(c, "casa")
+	_check_front(c)
 	_finishes(c)
 	Furnisher.furnish(c)
 	return _to_def(c)
+
+
+## Uma divisória ou o núcleo da escada pode terminar no eixo escolhido
+## para a fachada. Desloca o vão até uma célula interna antes de mobiliar,
+## para que a reserva de circulação acompanhe a porta real.
+static func _check_front(c: Ctx) -> void:
+	var g: Grid = c.grids[0]
+	var z := c.d - 1
+	for x in g.w:
+		if g.at(x, z) != C_MAIN or g.at(x, z - 1) == C_ROOM:
+			continue
+		var best := -1
+		var score := INF
+		for i in range(1, g.w - 1):
+			if g.at(i, z - 1) != C_ROOM or g.at(i, z) not in [C_WALL, C_WIN, C_VIT, C_BASC]:
+				continue
+			var room: Room = c.rooms[g.rid(i, z - 1)]
+			var d := float(absi(i - x))
+			if room.tipo not in PUBLIC and room.tipo not in ["entrada", "circulacao"]:
+				d += g.w
+			if g.at(i, z - 2) != C_ROOM:
+				d += 2.0
+			if d < score:
+				score = d
+				best = i
+		if best >= 0:
+			g.put(x, z, C_WALL)
+			g.put(best, z, C_MAIN)
 
 
 static func _pick_era(c: Ctx) -> void:
@@ -1250,6 +1290,8 @@ static func _house(c: Ctx, uso: String) -> void:
 	var door := Vector2i(body.position.x + entry_u, body.end.y)
 	if two:
 		_sobrado(c, body, hp, entry_u)
+		if c.forced_door >= 0:
+			door.x = clampi(c.forced_door, body.position.x, body.end.x - 1)
 	else:
 		var made := layout_unit(c, 0, body, S, entry_u, hp, "casa", {"quintal": yard and by > 0})
 		_windows_all(c, 0, made)
@@ -1602,7 +1644,9 @@ static func _apartments(c: Ctx) -> void:
 
 static func _pick_shop(c: Ctx) -> String:
 	var shops := ["mercadinho", "farmacia", "salao", "barbearia", "lanchonete", "loja_roupa", "acougue", "loterica"]
-	if c.spec.has("loja"):
+	# o negócio do CommercePlan fica com a primeira loja do prédio; as outras salas do térreo sorteiam
+	if c.spec.has("loja") and not c.has_meta("loja_usada"):
+		c.set_meta("loja_usada", true)
 		return String(c.spec["loja"])
 	return shops[c.rng.randi() % shops.size()]
 
@@ -1614,11 +1658,14 @@ static func _shop_building(c: Ctx) -> void:
 	var body := Rect2i(1, 1, c.w - 2, c.d - 2)
 	var g0: Grid = c.grids[0]
 	g0.ring(body)
-	var shop := _pick_shop(c)
+	var gym: bool = c.spec.get("uso") == "academia"
+	var shop := "academia" if gym else _pick_shop(c)
+	if gym:
+		c.cond_extra = {"predio": shop, "rede": c.spec.get("rede", "particular")}
 	var V := body.size.y
 	var back_d := clampi(int(V * 0.3), 2, 4) if V >= 7 else 0
 	var main_r := Rect2i(body.position.x, body.position.y + (back_d + 1 if back_d > 0 else 0), body.size.x, V - (back_d + 1 if back_d > 0 else 0))
-	var sales := c.add_room("loja", "publico", 0, main_r)
+	var sales := c.add_room("academia" if gym else "loja", "publico", 0, main_r)
 	sales.shop = shop
 	var made: Array = [sales]
 	if back_d > 0:
@@ -1627,7 +1674,15 @@ static func _shop_building(c: Ctx) -> void:
 		var items: Array = [{"tipo": "estoque", "area": 6.0}, {"tipo": "banheiro_publico", "area": 3.0}]
 		if body.size.x >= 9:
 			items.append({"tipo": "copa", "area": 4.0})
-		var stair_room := c.nfl > 1
+		# os fundos do programa (cozinha do restaurante, banho e tosa, consultório...), do mais importante
+		# para o menos: o que não couber na largura fica de fora
+		var fundos: Array = Furnisher._ints.get("programas", {}).get(shop, {}).get("fundos", [])
+		if not fundos.is_empty():
+			items = []
+			for f: Dictionary in fundos:
+				items.append(f.duplicate())
+			while items.size() > 1 and float(body.size.x) < float(items.size()) * 2.0 + float(items.size() - 1):
+				items.pop_back()
 		var wants: Array = []
 		var mins: Array = []
 		for it in items:
@@ -1657,7 +1712,9 @@ static func _shop_building(c: Ctx) -> void:
 	g0.put(dx, body.end.y, C_MAIN)
 	_windows_all(c, 0, made.slice(1))
 	c.jobs = _shop_jobs(shop, body.size.x * body.size.y)
-	c.hours = Furnisher._ints.get("programas", {}).get(shop, {}).get("horario", [8, 19])
+	var prog: Dictionary = Furnisher._ints.get("programas", {}).get(shop, {})
+	c.hours = prog.get("horario", [8, 19])
+	c.days = prog.get("dias", [])
 	c.tags = ["comercio", shop]
 	# casa do dono no andar de cima (escada pelo fundo)
 	if c.nfl > 1:
@@ -1909,6 +1966,8 @@ static func _to_def(c: Ctx) -> Dictionary:
 		var rd := {"tipo": rm.tipo, "unidade": rm.unit}
 		if rm.ext:
 			rd["externo"] = true
+		if rm.shop != "":
+			rd["loja"] = rm.shop
 		for key in rm.finish:
 			rd[key] = rm.finish[key]
 		var cr := _rd(c, rm.tipo)
@@ -1969,6 +2028,7 @@ static func _to_def(c: Ctx) -> Dictionary:
 	if c.cond_extra.has("predio"):
 		out["gerado"]["predio"] = c.cond_extra["predio"]
 		out["gerado"]["rede"] = c.cond_extra.get("rede", "")
+	WorldCell.ARCHITECTURE.interior(out, c.spec)
 	return out
 
 

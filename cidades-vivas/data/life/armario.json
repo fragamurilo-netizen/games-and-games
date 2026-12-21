@@ -1,0 +1,28 @@
+{
+  "_nota": "Cada conjunto guarda só as escolhas de roupa. A base de dia a dia é a aparência definida no início de jogo.",
+  "conjuntos": {
+    "casual": {"nome": "Dia a dia", "blusa": "camiseta", "calca": "calca_jeans", "calcado": "tenis", "cor_blusa": "#2A5665", "cor_calca": "#C39A5B", "cor_calcado": "#1C1C1C"},
+    "pijama": {"nome": "Pijama", "blusa": "pijama", "calca": "calca_pijama", "calcado": "descalco", "cor_blusa": "#587A9C", "cor_calca": "#587A9C", "estampa_blusa": "listras_finas", "estampa_calca": "listras_finas", "oculos": ""},
+    "banho": {"nome": "Traje de banho", "blusa": "camisa_banho", "calca": "bermuda_banho", "calcado": "descalco", "cor_blusa": "#087875", "cor_calca": "#1B3557", "estampa_blusa": "faixa_peito", "estampa_calca": "floral", "f": {"calca": "short_banho"}},
+    "esporte": {"nome": "Treino", "blusa": "malha_corrida", "calca": "bermuda_corrida", "calcado": "tenis", "cor_blusa": "#B93D36", "cor_calca": "#20242D", "cor_calcado": "#F2EDE4", "f": {"calca": "legging"}},
+    "social": {"nome": "Social", "blusa": "camisa", "calca": "calca_social", "calcado": "sapato", "cor_blusa": "#F2EDE4", "cor_calca": "#1B3557", "cor_calcado": "#583629", "f": {"blusa": "blusa_social", "calca": "saia_social", "calcado": "sapatilha"}},
+    "serra": {"nome": "Frio", "blusa": "flanela", "calca": "calca_jeans", "calcado": "bota", "cor_blusa": "#73384E", "cor_calca": "#1B3557", "cor_calcado": "#583629", "estampa_blusa": "xadrez"},
+    "praia": {"nome": "Orla", "blusa": "linho", "calca": "bermuda", "calcado": "chinelo", "cor_blusa": "#D77654", "cor_calca": "#D9C39C", "cor_calcado": "#F2EDE4", "estampa_blusa": "floral", "oculos": "sol", "f": {"blusa": "vestido_alca", "calcado": "sandalia"}},
+    "noite": {"nome": "Noite", "blusa": "jaqueta_jeans", "calca": "sarja", "calcado": "sapatenis", "cor_blusa": "#587A9C", "cor_calca": "#20242D", "cor_calcado": "#20242D", "f": {"blusa": "vestido_midi", "cor_blusa": "#73384E", "calcado": "salto"}}
+  },
+  "opcoes": {
+    "blusa": {
+      "camiseta": "Camiseta", "camiseta_longa": "Manga longa", "baby_look": "Baby look", "regata": "Regata", "blusa_alca": "Blusa de alça", "blusa_tres_quartos": "Manga três quartos", "camisa_polo": "Polo", "camisa": "Camisa social", "camisa_curta": "Camisa de verão", "blusa_social": "Blusa social", "linho": "Camisa de linho", "raglan": "Raglan", "pulover": "Pulôver", "moletom": "Moletom", "flanela": "Flanela", "jaqueta_jeans": "Jaqueta jeans", "corta_vento": "Corta-vento", "malha_corrida": "Camiseta de treino", "camisa_sol": "Camisa UV", "camisa_banho": "Camisa de banho", "vestido": "Vestido curto", "vestido_alca": "Vestido de alça", "vestido_midi": "Vestido midi", "vestido_longo": "Vestido longo", "pijama": "Pijama longo", "pijama_curto": "Pijama curto"
+    },
+    "calca": {
+      "calca_jeans": "Jeans", "sarja": "Calça de sarja", "calca_social": "Calça social", "calca_cargo": "Calça cargo", "calca_moletom": "Moletom", "legging": "Legging", "pescador": "Pescador", "bermuda": "Bermuda", "bermuda_jeans": "Bermuda jeans", "short_jeans": "Short jeans", "short": "Short", "saia_social": "Saia social", "saia_rodada": "Saia rodada", "saia_longa": "Saia longa", "saia_curta": "Saia curta", "bermuda_corrida": "Bermuda de treino", "bermuda_banho": "Bermuda de banho", "short_banho": "Short de banho", "calca_pijama": "Calça de pijama", "short_pijama": "Short de pijama"
+    },
+    "calcado": {"tenis": "Tênis", "sapato": "Sapato", "sapatenis": "Sapatênis", "bota": "Bota", "coturno": "Coturno", "chinelo": "Chinelo", "sandalia": "Sandália", "sapatilha": "Sapatilha", "salto": "Salto", "descalco": "Pés descalços"},
+    "chapeu": {"": "Sem chapéu", "bone": "Boné", "boina": "Boina"},
+    "oculos": {"": "Sem óculos", "grau": "De grau", "sol": "De sol"}
+  },
+  "estampas": {"liso": "Lisa", "listras": "Listras", "listras_finas": "Listras finas", "risca": "Risca de giz", "xadrez": "Xadrez", "poa": "Poá", "floral": "Floral", "faixa_peito": "Faixa"},
+  "cores": {
+    "#F2EDE4": "Marfim", "#D9C39C": "Areia", "#C39A5B": "Caramelo", "#583629": "Café", "#20242D": "Grafite", "#1B3557": "Marinho", "#587A9C": "Jeans", "#2A5665": "Petróleo", "#087875": "Esmeralda", "#657047": "Oliva", "#E7AF39": "Mostarda", "#D77654": "Terracota", "#B93D36": "Tomate", "#73384E": "Vinho", "#C17993": "Rosa antigo", "#927CA8": "Lavanda"
+  }
+}

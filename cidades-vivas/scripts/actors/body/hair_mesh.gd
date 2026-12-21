@@ -37,7 +37,11 @@ const ROOT_UNDER := 0.045   # a calota começa um pouco abaixo da linha da raiz,
 
 static func build(o: MO, head: Dictionary, j: Dictionary, lk: Dictionary, body_pos: PackedVector3Array) -> void:
 	var style: String = lk["hair_style"]
-	if style == "careca" or style == "raspado" or not STYLES.has(style):
+	var mm := clampf(float(lk.get("hair_growth_mm", 0.0)), 0.0, 85.0)
+	var shaved := style == "raspado"
+	if shaved and mm >= 2.0:
+		style = "militar"
+	if not STYLES.has(style):
 		return
 	var q: Dictionary = head["q"]
 	var P: PackedVector3Array = head["grid"]
@@ -66,9 +70,37 @@ static func build(o: MO, head: Dictionary, j: Dictionary, lk: Dictionary, body_p
 			t_side *= 1.8
 			amp = 0.01
 			vol = maxf(vol, 0.3)
+	# O corte afro já prevê volume. Acumular o fator do fio crespo nesta
+	# espessura duplicava a largura da cabeça e afastava as laterais.
+	if style == "black":
+		t_top = float(st[0])
+		t_side = float(st[1]) * 0.83
+		amp = 0.024
+		vol = 0.48
 	if style in ["rabo", "coque", "trancas", "militar"]:
 		amp *= 0.3
 		vol = 0.0
+	# Comprimento em metros convertido para unidades da cabeça. Fios soltos
+	# crescem para baixo; nos cortes curtos ganham volume em torno da raiz.
+	var growth := mm * 0.001 / hh
+	var loose := float(st[2]) < 5.0
+	var tied := style in ["rabo", "coque", "trancas"]
+	var volume := growth * (0.09 if loose or tied else 0.86)
+	if shaved:
+		t_top = 0.0
+		t_side = 0.0
+	t_top += minf(volume, 0.092 if lk["hat"] == "" else 0.012)
+	t_side += minf(volume * 0.65, 0.065)
+	# A risca, o caimento e a espessura das mechas pertencem à pessoa.
+	# Com chapéu, deixa espaço para a copa do acessório.
+	var detail: Vector4 = lk.get("details", Vector4.ZERO)
+	var part := -1.0 if detail.x < 0.5 else 1.0
+	var part_angle := -part * (0.41 + detail.y * 0.27)
+	var crest := 0.0
+	if lk["hat"] == "" and style not in ["militar", "black"]:
+		crest = (0.012 + 0.015 * detail.y) if style in ["curto", "topete", "medio"] else 0.008
+		t_top += crest
+		t_side += crest * 0.47
 	var col: Color = lk["hair"]
 	var flow := int(st[6])
 	var fringe_amt: float = st[5]
@@ -128,11 +160,26 @@ static func build(o: MO, head: Dictionary, j: Dictionary, lk: Dictionary, body_p
 			var n := nrm[seg].lerp(nrm[seg + 1], tt).normalized()
 			var w_top := smoothstep(0.2, 0.75, fv)
 			var thick := 0.004 + lerpf(t_side, t_top, w_top) * smoothstep(0.03, 0.4, fv)
-			if flow != 1 and fringe_amt <= 0.0:
+			if flow != 1 and fringe_amt <= 0.0 and style != "black":
 				# na frente o cabelo curto sobe logo da raiz (penteado para cima), em vez de deitar na testa
 				thick += t_top * 0.75 * (1.0 - smoothstep(0.5, 1.0, th)) * smoothstep(0.0, 0.14, fv) * (1.0 - smoothstep(0.3, 0.75, fv))
 			if style == "topete":
 				thick += 0.06 * _g(th, fv - 0.55, 0.5, 0.25)
+			# Sulcos acompanhando o penteado. A amplitude fecha no redemoinho
+			# para não separar as colunas que dividem o mesmo vértice no topo.
+			if crest > 0.0:
+				var shape := sin(fv * PI)
+				var lock := cos(12.0 * thk + 2.2 * shape + 0.68 * sin(5.0 * thk))
+				thick += crest * shape * (0.39 * lock + 0.42 * sin(thk * part + fv))
+				if flow == 0:
+					# A crista cai para um lado e a raiz continua colada ao rosto.
+					var sweep := smoothstep(0.12, 0.84, fv)
+					base.x += crest * 1.35 * part * sweep
+					base.z += crest * 0.45 * sweep
+					if amp == 0.0 and not loose:
+						var dx := thk - part_angle - part * 0.21 * fv
+						var furrow := 1.0 - smoothstep(0.015, 0.16, absf(dx))
+						thick += shape * crest * (0.73 * _g(dx - part * 0.4, fv - 0.47, 0.57, 0.37) - 0.86 * furrow)
 			var p := base + n * thick
 			if vol > 0.0:
 				var dirc := (p - center).normalized()
@@ -140,10 +187,17 @@ static func build(o: MO, head: Dictionary, j: Dictionary, lk: Dictionary, body_p
 				var sph := center + dirc * maxf(rv, (p - center).length())
 				p = p.lerp(sph, vol * smoothstep(0.1, 0.6, fv))
 			if amp > 0.0:
-				p += n * amp * _curl(p, 34.0 if tex == "cacheado" else 60.0) * smoothstep(0.0, 0.25, fv)
+				# Agrupa os cachos em volumes maiores que um pixel à distância
+				# de jogo. A ondulação lateral converge para a mesma coroa.
+				var clumps := sin(7.0 * thk + 4.1 * fv + detail.x * TAU) * sin(4.0 * thk - 5.2 * fv + detail.y)
+				var curl := _curl(p, 34.0 if tex == "cacheado" else 52.0)
+				p += n * amp * (curl + clumps * 1.47 * sin(PI * fv)) * smoothstep(0.0, 0.25, fv)
+				if style == "black":
+					var crown := smoothstep(0.24, 0.88, fv)
+					p += Vector3(0.037 * part, 0.015 + 0.039 * detail.y, -0.027) * crown
 			# fio liso e ondulado não fecha num capacete: a borda ondula de coluna em coluna
 			if vol < 0.45 and tex != "crespo":
-				var wob := sin(th * 8.0 + float(k) * 0.85) * 0.011 * smoothstep(0.2, 0.8, fv)
+				var wob := sin(th * 8.0 + float(k) * 0.85) * 0.009 * smoothstep(0.2, 0.8, fv) * (1.0 - smoothstep(0.79, 1.0, fv))
 				p += Vector3(cos(th), 0.12, -sin(th) * 0.6) * wob
 			(cap_pos[v] as Array).append(p)
 	# cor e ossos
@@ -171,14 +225,18 @@ static func build(o: MO, head: Dictionary, j: Dictionary, lk: Dictionary, body_p
 	o.fan(cap_rows[NCAP], ti)
 	# --- mechas por cima: uma segunda camada mais curta, com a borda de baixo desfiada
 	if not (style in ["militar", "rabo", "coque", "trancas"]):
-		_locks(o, q, cap_pos, NC, col, center, t_top, 3, 0.028, 0.006, 17.0, flow, mat)
-		_locks(o, q, cap_pos, NC, col.lightened(0.04), center, t_top, 5, 0.04, 0.012, 41.0, flow, mat)
+		# Nas duas distâncias maiores só a camada externa define a silhueta.
+		_locks(o, q, cap_pos, NC, col, center, t_top, 3, 0.028, 0.006, 17.0, flow, mat, 0)
+		_locks(o, q, cap_pos, NC, col.lightened(0.034), center, t_top, 5, 0.04, 0.012, 41.0, flow, mat, 3)
 	var fringe: float = st[5]
 	if fringe > 0.0 and tex != "crespo":
 		_fringe(o, q, head, cap_pos, NC, col, fringe, mat)
 	# --- cortina (cortes compridos)
 	var y_side: float = st[2]
 	var y_back: float = st[3]
+	if loose:
+		y_side -= growth * 0.78
+		y_back -= growth
 	if tex == "cacheado" or tex == "crespo":
 		# cacho encolhe: o comprimento cai
 		y_side = lerpf(y_side, 0.4, 0.3) if y_side < 5.0 else y_side
@@ -187,12 +245,12 @@ static func build(o: MO, head: Dictionary, j: Dictionary, lk: Dictionary, body_p
 		_curtain(o, q, cap_pos, NC, col, y_side, y_back, t_side, amp, wave, tex, body_pos, flow, mat)
 	match style:
 		"rabo":
-			_tail(o, q, col, tex, body_pos)
+			_tail(o, q, col, tex, growth)
 		"coque":
-			_bun(o, q, col, tex)
+			_bun(o, q, col, tex, growth)
 		"trancas":
 			for s: int in [1, -1]:
-				_braid(o, q, col, s, body_pos)
+				_braid(o, q, col, s, growth)
 
 
 static func _g(dx: float, dy: float, sx: float, sy: float) -> float:
@@ -227,7 +285,7 @@ static func _fray(o: MO, i: int, dist: float, fray: float) -> void:
 ## Camada de mechas sobre a calota: da fileira `v0` até o topo, um pouco levantada, com a borda de
 ## baixo desfiada. `seed_u` desloca o padrão das mechas (cada camada desfia num lugar).
 static func _locks(o: MO, q: Dictionary, cap_pos: Array, NC: int, col: Color, center: Vector3, t_top: float,
-		v0: int, fray: float, lift: float, seed_u: float, flow: int, mat: int) -> void:
+		v0: int, fray: float, lift: float, seed_u: float, flow: int, mat: int, lod_mask: int) -> void:
 	var hh: float = q["hh"]
 	var rows: Array = []
 	for v in range(v0 - 2, NCAP + 1):
@@ -244,11 +302,11 @@ static func _locks(o: MO, q: Dictionary, cap_pos: Array, NC: int, col: Color, ce
 			_fray(o, vi, along - fray, fray)
 			row.append(vi)
 		rows.append(row)
-	o.grid(rows, true, true)
+	o.grid(rows, true, true, lod_mask)
 	var top := Head.to_body(q, ((cap_pos[NCAP] as Array)[0] as Vector3).lerp((cap_pos[NCAP] as Array)[NC / 2], 0.5) + Vector3(0, lift, 0))
 	var ti := o.add(top, Vector3.UP, col, mat, Vector2(_flow_u(Vector3(0.001, 1.0, -0.02), flow) + seed_u, -top.y), [[Bn.CABECA, 1.0]], true)
 	_fray(o, ti, 1.0, 0.0)
-	o.fan(rows[rows.size() - 1], ti)
+	o.fan(rows[rows.size() - 1], ti, true, lod_mask)
 
 
 ## Franja: do alto da calota cai para a frente, sobre a testa, até perto da sobrancelha.
@@ -475,14 +533,14 @@ static func _tube(o: MO, q: Dictionary, path: Array, radii: Array, col: Color, b
 	o.fan(rows[0], o.add(root, Vector3.FORWARD, col, M_HAIR, Vector2(0, -root.y), bones[0], true))
 
 
-static func _tail(o: MO, q: Dictionary, col: Color, tex: String, body_pos: PackedVector3Array) -> void:
+static func _tail(o: MO, q: Dictionary, col: Color, tex: String, growth: float) -> void:
 	var path: Array = []
 	var radii: Array = []
 	var bones: Array = []
 	var curly := tex == "cacheado" or tex == "crespo"
 	for i in 9:
 		var t := float(i) / 8.0
-		var y := lerpf(0.62, -0.35 if not curly else -0.1, t)
+		var y := lerpf(0.62, (-0.35 if not curly else -0.1) - growth, t)
 		var z := lerpf(-0.47, -0.52, t) - 0.08 * sin(t * PI * 0.8)
 		path.append(Vector3(0, y, z))
 		radii.append(lerpf(0.06, 0.03, t) * (1.6 if curly else 1.0) * (1.0 + 0.4 * sin(t * PI)))
@@ -492,9 +550,9 @@ static func _tail(o: MO, q: Dictionary, col: Color, tex: String, body_pos: Packe
 	_tube(o, q, [Vector3(0, 0.66, -0.43), Vector3(0, 0.62, -0.47), Vector3(0, 0.58, -0.5)], [0.045, 0.05, 0.045], col.darkened(0.5), [[[Bn.CABECA, 1.0]], [[Bn.CABECA, 1.0]], [[Bn.CABECA, 1.0]]])
 
 
-static func _bun(o: MO, q: Dictionary, col: Color, tex: String) -> void:
-	var c := Vector3(0, 0.74, -0.47)
-	var r := 0.13 * (1.3 if tex == "cacheado" or tex == "crespo" else 1.0)
+static func _bun(o: MO, q: Dictionary, col: Color, tex: String, growth: float) -> void:
+	var c := Vector3(0, 0.77, -0.462)
+	var r := (0.146 + growth * 0.12) * (1.23 if tex == "cacheado" or tex == "crespo" else 1.0)
 	var path: Array = []
 	var radii: Array = []
 	var bones: Array = []
@@ -506,13 +564,13 @@ static func _bun(o: MO, q: Dictionary, col: Color, tex: String) -> void:
 	_tube(o, q, path, radii, col, bones)
 
 
-static func _braid(o: MO, q: Dictionary, col: Color, s: int, body_pos: PackedVector3Array) -> void:
+static func _braid(o: MO, q: Dictionary, col: Color, s: int, growth: float) -> void:
 	var path: Array = []
 	var radii: Array = []
 	var bones: Array = []
 	for i in 13:
 		var t := float(i) / 12.0
-		var y := lerpf(0.42, -0.9, t)
+		var y := lerpf(0.42, -0.9 - growth, t)
 		path.append(Vector3(s * lerpf(0.24, 0.12, t), y, lerpf(-0.36, -0.5, smoothstep(0.0, 0.4, t))))
 		radii.append(lerpf(0.04, 0.026, t))
 		bones.append(_bones_at(y))

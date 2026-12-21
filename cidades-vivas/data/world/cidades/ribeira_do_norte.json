@@ -1,0 +1,76 @@
+{
+  "_sobre": "Amostras locais de tinta, piso, azulejo e tecido. A cor externa é o detalhe da casa. A tinta principal já vem da semente do terreno. As reformas das famílias têm prioridade.",
+  "bairros": {
+    "Cais do Porto": {
+      "estilo": "cais", "cor": ["#166d80", "#9e4838", "#2b596c", "#dd9938"],
+      "parede": ["tinta_azul_claro", "tinta_menta"], "piso": ["granilite", "ceramica_cinza"],
+      "azulejo": ["azulejo_azul", "azulejo_branco"], "tecido": ["tecido_azul", "tecido_mostarda"]
+    },
+    "Centro da Borracha": {
+      "estilo": "palacete", "cor": ["#416f64", "#c47b74", "#54798a", "#b58c44"],
+      "parede": ["tinta_off_white", "tinta_menta", "tinta_pessego"], "piso": ["taco_mel", "taco_escuro", "ceramica_floral"],
+      "azulejo": ["azulejo_hidraulico", "azulejo_decorado"], "tecido": ["tecido_vinho", "tecido_verde", "tecido_bege"]
+    },
+    "Ribeirinha Velha": {
+      "estilo": "estaleiro", "cor": ["#2a7670", "#408ca3", "#ce6f47", "#846239"],
+      "parede": ["tinta_verde_agua", "tinta_azul_claro", "tinta_areia"], "piso": ["assoalho_largo", "ceramica_rustica"],
+      "azulejo": ["azulejo_verde", "azulejo_azul"], "tecido": ["tecido_terracota", "tecido_verde", "tecido_azul"]
+    },
+    "Praça dos Bois": {
+      "estilo": "bois", "cor": ["#bc3b36", "#1d5393", "#943c31", "#385877"],
+      "parede": ["tinta_salmao", "tinta_azul_claro"], "piso": ["ceramica_vermelha", "granilite"],
+      "azulejo": ["azulejo_decorado", "azulejo_azul"], "tecido": ["tecido_vinho", "tecido_azul"]
+    },
+    "Igarapé Seco": {
+      "estilo": "remo", "cor": ["#236a83", "#b76a36", "#508060", "#935342"],
+      "parede": ["lambri", "tinta_menta", "tinta_azul_claro"], "piso": ["assoalho_largo"],
+      "azulejo": ["azulejo_branco", "azulejo_verde"], "tecido": ["tecido_mostarda", "tecido_verde", "tecido_azul"]
+    },
+    "Igarapé das Lavadeiras": {
+      "estilo": "trelica", "cor": ["#388484", "#a75c70", "#bb823d", "#457096"],
+      "parede": ["tinta_lilas", "lambri", "tinta_verde_agua"], "piso": ["assoalho_largo"],
+      "azulejo": ["azulejo_azul", "azulejo_rosa"], "tecido": ["tecido_bege", "tecido_azul", "tecido_vinho"]
+    },
+    "Ladeira do Rio": {
+      "estilo": "ondas", "cor": ["#386c80", "#39706c", "#945742", "#ae7940"],
+      "parede": ["tinta_areia", "tinta_verde_agua", "tinta_amarelo"], "piso": ["cimento_queimado", "ceramica_bege", "cimento_vermelho"],
+      "azulejo": ["azulejo_metro", "azulejo_azul"], "tecido": ["tecido_bege", "tecido_azul", "tecido_verde"]
+    },
+    "Distrito Industrial": {
+      "estilo": "fabrica", "cor": ["#285774", "#457067", "#956039", "#556372"],
+      "parede": ["tinta_cinza_claro", "tinta_azul_claro"], "piso": ["granilite", "piso_vinilico"],
+      "azulejo": ["azulejo_metro", "azulejo_branco"], "tecido": ["tecido_grafite", "tecido_mostarda"]
+    },
+    "Conjunto Novo Norte": {
+      "estilo": "bloco", "cor": ["#477d75", "#946151", "#537495", "#b5883f"],
+      "parede": ["tinta_menta", "tinta_off_white", "tinta_pessego"], "piso": ["ceramica_bege", "ceramica_cinza", "piso_vinilico"],
+      "azulejo": ["azulejo_branco", "pastilha_verde"], "tecido": ["tecido_cinza", "tecido_verde", "tecido_mostarda"]
+    },
+    "Ocupação Terra Firme": {
+      "estilo": "calha", "cor": ["#797e77", "#776459", "#4e6973", "#8d5d45"],
+      "parede": ["tinta_areia", "tinta_pessego", "tinta_branca"], "piso": ["cimento_queimado", "cimento_vermelho"],
+      "azulejo": ["azulejo_branco", "azulejo_amarelo"], "tecido": ["tecido_terracota", "tecido_grafite", "tecido_bege"]
+    },
+    "Flutuantes do Lago": {
+      "estilo": "marina", "cor": ["#23767b", "#2a5170", "#834a38", "#3e8071"],
+      "parede": ["tinta_menta", "tinta_off_white", "lambri"], "piso": ["assoalho_largo", "taco_mel"],
+      "azulejo": ["pastilha_azul", "azulejo_metro", "pastilha_verde"], "tecido": ["tecido_azul", "tecido_bege", "tecido_verde"]
+    },
+    "Praia do Lago": {
+      "estilo": "orla", "cor": ["#3e808c", "#956e52", "#388587", "#395f7d"],
+      "parede": ["tinta_off_white", "tinta_areia", "tinta_cinza_claro"], "piso": ["porcelanato_grande", "porcelanato_madeira", "taco_claro"],
+      "azulejo": ["pastilha_verde", "pastilha_azul", "azulejo_metro"], "tecido": ["tecido_bege", "tecido_azul", "tecido_cinza"]
+    },
+    "Cachoeiras do Jaraqui": {
+      "estilo": "serra", "cor": ["#66432e", "#7c5440", "#3f624d", "#8d5437"],
+      "parede": ["lambri", "tinta_areia", "tinta_menta"], "piso": ["assoalho_largo", "taco_escuro", "ceramica_rustica"],
+      "azulejo": ["azulejo_hidraulico", "azulejo_verde"], "tecido": ["tecido_verde", "tecido_terracota", "tecido_mostarda"]
+    }
+  },
+  "tecidos": {
+    "sofa_2": "$estofado", "sofa_retratil": "$estofado", "sofa_cama": "$estofado", "sofa_canto": "$estofado",
+    "cortina": "$pano", "rede_dormir": "$tecido"
+  },
+  "faixas": {"galpao": "epoxi_cinza", "nave": "lambri", "hall": "granilite"},
+  "redes": ["lencol_estampado", "tecido_terracota", "tecido_mostarda", "lencol_azul"]
+}

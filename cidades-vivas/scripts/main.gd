@@ -20,6 +20,7 @@ func _ready() -> void:
 			return
 	# sem ferramenta: abertura com menu; a partida começa quando o jogador escolhe
 	if "--direto" in OS.get_cmdline_user_args():
+		TitleScreen.apply_options(TitleScreen.load_options())
 		start_game()
 		return
 	var title := TitleScreen.new()

@@ -1,7 +1,7 @@
 class_name Cop
 extends CharacterBody3D
-## Policial atrás do jogador: corre pelos caminhos da cidade, tenta prender (1 estrela) ou atira
-## (2+). Dá para fugir, se esconder ou reagir (e aí a coisa piora).
+## O policial se dirige ao último local confirmado. Precisa ver o jogador
+## para prender ou reagir a uma ameaça armada.
 
 const RUN := 3.9
 
@@ -23,7 +23,7 @@ var gun: Weapon                     # pistola de serviço (a balística é a mes
 var held: HeldWeapon
 
 
-func setup(g: Node, c: CrimeSystem, seed_v: int) -> void:
+func setup(g: Node, c: CrimeSystem, seed_v: int, responder: Person = null) -> void:
 	game = g
 	crime = c
 	rng.seed = seed_v
@@ -43,7 +43,7 @@ func setup(g: Node, c: CrimeSystem, seed_v: int) -> void:
 		"cor_calca": "#2a3442", "cor_calcado": "#0f0f0f", "chapeu": "boina", "cinto": true}
 	if lk["sexo"] == "f":
 		lk["cabelo"] = "coque"
-	body = HumanBuilder.instantiate(lk)
+	body = HumanBuilder.instantiate(responder.current_looks() if responder else lk)
 	add_child(body)
 	anim = HumanAnimator.new()
 	anim.setup(body.get_node("esqueleto"), body.get_meta("j"), seed_v)
@@ -55,6 +55,13 @@ func setup(g: Node, c: CrimeSystem, seed_v: int) -> void:
 
 func alive() -> bool:
 	return health > 0.0
+
+
+func can_see(at: Vector3) -> bool:
+	if not is_inside_tree() or not alive() or calm:
+		return false
+	var ray := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.5, at + Vector3.UP * 1.15, 1 | Door.LAYER_DOOR)
+	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 
 func hit(dmg: float, from: Vector3) -> void:
@@ -74,8 +81,9 @@ func _physics_process(delta: float) -> void:
 			gone = true
 		return
 	var pl: Player = game.player
-	var target := pl.global_position
-	var d := global_position.distance_to(target)
+	var d := global_position.distance_to(pl.global_position)
+	var visible_now := d < 32.0 and can_see(pl.global_position)
+	var target := pl.global_position if visible_now else crime.last_pos
 	var lvl := crime.wanted
 	if calm or lvl == 0:
 		anim.set_pose("em_pe", 0.3)
@@ -84,21 +92,26 @@ func _physics_process(delta: float) -> void:
 	_repath -= delta
 	if _repath <= 0.0:
 		_repath = 1.2
-		var info: Dictionary = game.city.index.building_at(target)
-		var tb := -1
-		var tf := 0
-		if info["building"] != null:
-			tb = (info["building"] as Building).bid
-			tf = maxi(int(info["floor"]), 0)
-		var mine: Dictionary = game.city.index.building_at(global_position)
-		var mb := -1
-		var mf := 0
-		if mine["building"] != null:
-			mb = (mine["building"] as Building).bid
-			mf = maxi(int(mine["floor"]), 0)
-		_path = game.nav.path(global_position, mb, mf, target, tb, tf)
+		var central := crime._central()
+		if central:
+			_path = central.footpath(global_position, target)
+		else:
+			var info: Dictionary = game.city.index.building_at(target)
+			var tb := -1
+			var tf := 0
+			if info["building"] != null:
+				tb = (info["building"] as Building).bid
+				tf = maxi(int(info["floor"]), 0)
+			var mine: Dictionary = game.city.index.building_at(global_position)
+			var mb := -1
+			var mf := 0
+			if mine["building"] != null:
+				mb = (mine["building"] as Building).bid
+				mf = maxi(int(mine["floor"]), 0)
+			_path = game.nav.path(global_position, mb, mf, target, tb, tf)
 		_pi = 0
-	var shooting := lvl >= 2 and d < 20.0 and pl.mode == Player.FOOT or lvl >= 3 and d < 26.0
+	var threat := (pl.weapon != "punhos" and pl.aim) or lvl >= 3
+	var shooting := visible_now and threat and ((lvl >= 2 and d < 20.0 and pl.mode == Player.FOOT) or (lvl >= 3 and d < 26.0))
 	if shooting:
 		var to := target - global_position
 		rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), delta * 8.0)
@@ -133,7 +146,7 @@ func _physics_process(delta: float) -> void:
 				anim.play_action("disparo")
 			game.sim.scare(global_position, 30.0, "disparo", false)
 			Bus.noise.emit(global_position, 30.0, "disparo", self)
-	elif lvl == 1 and d < 1.7 and pl.mode == Player.FOOT:
+	elif visible_now and d < 1.7 and pl.mode == Player.FOOT:
 		anim.set_pose("em_pe_falando", 0.2)
 		_grab += delta
 		if _grab > 1.3:

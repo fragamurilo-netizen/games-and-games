@@ -113,6 +113,7 @@
   "sai_m": 0.45,
   "sai_em_pe_m": 0.32,
   "bombear": 0.9,
+  "borda_parede": 0.72,
   "agachar_freia": 0.9,
   "levantar_vel_frac_ingreme": 0.42
  },

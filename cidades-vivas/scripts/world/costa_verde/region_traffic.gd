@@ -10,8 +10,7 @@ extends Node
 ##  - seguem o da frente pelo modelo IDM (distância em segundos, freio suave) e freiam para o que
 ##    estiver no caminho deles: outro carro, destroço, o jogador, gente atravessando;
 ##  - respeitam semáforo (verde, amarelo, vermelho, com onda verde), PARE e preferencial, esperam
-##    brecha para entrar e para virar à esquerda, não fecham o cruzamento; de madrugada parte
-##    deles trata o vermelho como PARE, como acontece nas cidades brasileiras;
+##    brecha para entrar e para virar à esquerda e deixam o cruzamento livre;
 ##  - contornam carro quebrado ou parado pela contramão quando ela está livre, buzinam conforme a
 ##    paciência, abrem passagem para sirene; moto anda no corredor quando a fila para;
 ##  - ficam mais lentos na chuva e nas curvas; a quantidade segue a hora do dia (pico de manhã e
@@ -51,10 +50,12 @@ class RCar:
 	# curva em andamento
 	var tu := -1.0               # metros andados na curva (-1 = em trecho reto)
 	var tlen := 0.0
+	var turn_marks := PackedFloat32Array()
 	var t0 := Vector3.ZERO
 	var t1 := Vector3.ZERO
 	var t2 := Vector3.ZERO
 	var turn_v := 6.0
+	var turn_shift := 0.0        # desvio com que a curva foi traçada (curva de rua, sem cruzamento)
 	var r_out := 0.0
 	var lane_out := 0
 	var in_j := -1               # cruzamento ocupado agora
@@ -67,6 +68,7 @@ class RCar:
 	var lead_hw := 0.9
 	var stop_gap := 1e9          # até a linha de retenção, se não pode entrar
 	var scan_t := 0.0
+	var scan_elapsed := 0.0
 	var lc_t := 0.0
 	var wait := 0.0              # parado esperando a vez (s)
 	var blocked := 0.0           # parado atrás de algo que não anda (s)
@@ -76,8 +78,6 @@ class RCar:
 	var bypass := false
 	var filtering := false
 	var yielding := false
-	var run_red := false         # de madrugada passa o vermelho depois de parar e olhar
-	var run_yellow := false
 	var oi := -1                 # índice na lista de obstáculos do quadro
 	var nj := -1                 # próximo cruzamento de verdade no caminho
 	var nj_in := -1              # por qual braço chega nele
@@ -98,10 +98,21 @@ var net: LaneNet
 var cfg: Dictionary = {}
 var time := 0.0
 var poles: SignalPoles
-var stats := {"vermelho": 0, "madrugada": 0, "chamado": 0, "buzinas": 0, "trocas": 0, "contornos": 0, "batidas": 0, "max_espera": 0.0, "corredor": 0}
+var stats := {"vermelho": 0, "madrugada": 0, "chamado": 0, "buzinas": 0, "trocas": 0, "contornos": 0, "batidas": 0, "max_espera": 0.0, "corredor": 0, "preferencia_pedestre": 0, "espera_no_sinal": 0, "sustos": 0}
 var _graph: StreetGraph
 var _t := 0.0
 var _slow_t := 0.0
+var _spawn_target := 0
+var _spawn_left := 0
+var _spawn_frame := -1
+var _local_left := 0                  # viagens nas ruas do bairro ainda a iniciar
+var _roads: Array[Vector2i] = []
+var _weights_road := PackedFloat32Array()
+var _local_roads: Array[Vector2i] = []
+var _weights_local := PackedFloat32Array()
+var _pool_graph: StreetGraph
+var _retired: Array[Vehicle] = []
+var _local_focus := Vector3.INF
 var _next_id := 1
 var _inside: Dictionary = {}        # nó -> Array[RCar] dentro do cruzamento
 var _toward: Dictionary = {}        # nó -> Array[RCar] chegando (em trecho reto)
@@ -112,16 +123,20 @@ var _ob_fwd := PackedVector3Array()
 var _ob_hw := PackedFloat32Array()
 var _ob_hl := PackedFloat32Array()
 var _ob_kind := PackedInt32Array()
-var _ob_id := PackedInt32Array()
+var _ob_id := PackedInt32Array()  # carro: id, a pé: metros até o próximo ponto em centímetros
 var _ob_bucket: Dictionary = {}
 var _sirens: Array = []
 var responders: Responders          ## viatura e ambulância que atendem os chamados dos moradores
 var parking: CurbParking            ## carros estacionados no meio-fio
+var commuters: Commuters            ## moradores que vão de carro (o carro deles)
 var _weights: Dictionary = {}       # classe da via -> [[id, peso], ...]
-var _dawn := false
 var _rain := 0.0
 var _night := false
 var cost_ms := 0.0
+var _city: Traffic
+var _inbound: Dictionary = {}    # (nó, faixa) -> faixa de entrada da cidade
+var _outbound: Dictionary = {}   # (nó, faixa) -> faixa de saída da cidade
+var _arrivals: Array[RCar] = []
 
 
 func setup(g: Node, r: RegionSim) -> void:
@@ -132,6 +147,7 @@ func setup(g: Node, r: RegionSim) -> void:
 	var f := FileAccess.open("res://data/traffic/fluxo.json", FileAccess.READ)
 	if f:
 		cfg = JSON.parse_string(f.get_as_text())
+	region.traffic_cfg = cfg
 	poles = SignalPoles.new()
 	poles.name = "Semaforos"
 	add_child(poles)
@@ -141,6 +157,9 @@ func setup(g: Node, r: RegionSim) -> void:
 	parking = CurbParking.new()
 	add_child(parking)
 	parking.setup(self)
+	commuters = Commuters.new()
+	add_child(commuters)
+	commuters.setup(self)
 
 
 func vehicles() -> Array:
@@ -153,6 +172,11 @@ func vehicles() -> Array:
 			out.append(w[0])
 	if parking:
 		out.append_array(parking.vehicles())
+	if commuters:
+		# carros dos moradores parados no destino (os que estão andando já estão em `cars`)
+		for v: Variant in commuters.cars.values():
+			if is_instance_valid(v) and not v in out:
+				out.append(v)
 	return out
 
 
@@ -177,27 +201,75 @@ func demand() -> float:
 	return clampf(d, 0.03, 1.0)
 
 
+## Metros de pista dentro do raio de simulação. Uma avenida atrai mais
+## viagens que uma rua do mesmo tamanho. Uma estrada de terra atrai menos.
+const ROAD_FLOW := {WorldData.RUA: 1.0, WorldData.AVENIDA: 1.6, WorldData.RODOVIA: 1.3,
+		WorldData.RODOVIA_DUPLA: 2.0, WorldData.ESTRADA_TERRA: 0.28, WorldData.VICINAL: 0.56}
+const OUTER_RADIUS := 340.0
+const LOCAL_RADIUS := 138.0
+
+
+func _collect_roads(focus: Vector3) -> void:
+	if _pool_graph == _graph and _local_focus.distance_squared_to(focus) < 40.0 * 40.0:
+		return
+	_pool_graph = _graph
+	_local_focus = focus
+	_roads.clear()
+	_weights_road.clear()
+	_local_roads.clear()
+	_weights_local.clear()
+	var total := 0.0
+	var local := 0.0
+	for e: Vector2i in _graph.edge_cls:
+		var weight := float(ROAD_FLOW.get(_graph.edge_cls[e], 0.0))
+		if weight == 0.0:
+			continue
+		var p := _graph.pos[e.x]
+		var q := _graph.pos[e.y]
+		if maxf(p.x, q.x) < focus.x - OUTER_RADIUS or minf(p.x, q.x) > focus.x + OUTER_RADIUS \
+				or maxf(p.z, q.z) < focus.z - OUTER_RADIUS or minf(p.z, q.z) > focus.z + OUTER_RADIUS:
+			continue
+		var length := net.length(e.x, e.y)
+		if length < 12.0:
+			continue
+		var rel := focus - p
+		rel.y = 0.0
+		var along := rel.dot(net.dir(e.x, e.y))
+		var side2 := rel.length_squared() - along * along
+		if side2 >= OUTER_RADIUS * OUTER_RADIUS:
+			continue
+		var half := sqrt(OUTER_RADIUS * OUTER_RADIUS - side2)
+		var span := minf(length, along + half) - maxf(0.0, along - half)
+		if span <= 0.0:
+			continue
+		total += span * weight
+		_roads.append(e)
+		_weights_road.append(total)
+		if side2 >= LOCAL_RADIUS * LOCAL_RADIUS:
+			continue
+		half = sqrt(LOCAL_RADIUS * LOCAL_RADIUS - side2)
+		span = minf(length, along + half) - maxf(0.0, along - half)
+		if span > 0.0:
+			local += span * weight
+			_local_roads.append(e)
+			_weights_local.append(local)
+
+
 func _target() -> int:
-	if _graph == null:
+	if _graph == null or net == null:
 		return 0
-	var per_km := float(region.cfg.get("carros_por_km", 7.0))
-	# só a parte perto do jogador (o grafo cobre 5x5 células; carros ficam a ~400 m)
-	var share := clampf(PI * 400.0 * 400.0 / maxf(_graph.bounds.get_area(), 1.0), 0.0, 1.0)
-	var full := clampi(int(_graph.car_len / 1000.0 * per_km * share), 0, int(region.cfg.get("max_carros", 36)))
-	return maxi(int(round(full * demand())), mini(full, 2))
+	_collect_roads(region.focus)
+	if _weights_road.is_empty():
+		return 0
+	var per_km := float(region.cfg.get("carros_por_km", 10.0))
+	var full := clampi(roundi(_weights_road[-1] * 0.001 * per_km), 1, int(region.cfg.get("max_carros", 52)))
+	return maxi(roundi(full * demand()), mini(full, 2))
 
 
 func _physics_process(delta: float) -> void:
 	if region == null or region.graph == null:
 		return
 	var t_us := Time.get_ticks_usec()
-	if region.graph != _graph:
-		_graph = region.graph
-		net = LaneNet.new()
-		net.build(_graph, cfg)
-		_rehome()
-		poles.reset(net, region)
-		parking.clear()
 	time += delta
 	var focus: Vector3 = region.focus
 	# carro tomado pelo jogador ou batido sai do trânsito
@@ -210,28 +282,121 @@ func _physics_process(delta: float) -> void:
 				_crashed(c)
 			if not c.v in game.loose_vehicles:
 				game.loose_vehicles.append(c.v)
+	# Solta primeiro os veículos que o jogador tomou. A troca do grafo não pode
+	# recolocar o veículo do jogador na rua ou apagá-lo junto com a vaga antiga.
+	if region.graph != _graph:
+		var previous := _graph
+		_graph = region.graph
+		_local_focus = Vector3.INF
+		net = region.lanes
+		if net == null or net.graph != _graph:
+			net = LaneNet.new()
+			net.build(_graph, cfg)
+		_connect_city()
+		_rehome(previous)
+		poles.reset(net, region)
+		for k: Variant in parking.spots.keys():
+			var v: Variant = parking.spots[k]
+			if is_instance_valid(v) and (v.mode != Vehicle.PARKED or v.wrecked):
+				parking.spots.erase(k)
+				if not v in game.loose_vehicles:
+					game.loose_vehicles.append(v)
+		parking.rebind(previous)
+		_spawn_left = 0
+		_slow_t = 0.0
 	_slow_t -= delta
 	if _slow_t <= 0.0:
 		_slow_t = 0.5
 		_slow_tick(focus)
+	# Em vez de criar três veículos e suas tripulações de uma vez, separa o custo
+	# em quadros de vídeo distintos, inclusive ao recuperar passos atrasados da física.
+	if _spawn_left > 0 and _spawn_frame != Engine.get_process_frames() and cars.size() < _spawn_target:
+		_spawn_frame = Engine.get_process_frames()
+		_spawn_left -= 1
+		if _spawn(focus, _local_left > 0):
+			_local_left -= 1
 	_index()
 	for c: RCar in cars:
 		var d2 := Vector2(c.v.global_position.x - focus.x, c.v.global_position.z - focus.z).length_squared()
-		if d2 < FAR * FAR:
-			_drive(c, delta, true)
-		else:
-			c.acc_t += delta
-			if (c.id + Engine.get_physics_frames()) % 3 == 0:
-				_drive(c, c.acc_t, false)
-				c.acc_t = 0.0
+		if c.v.has_meta("boarding"):
+			c.spd = 0.0
+			c.v.speed = 0.0
+			c.v.braking = true
+			c.acc = 0.0
+			c.acc_t = 0.0
+			c.scan_t = 0.0
+			continue
+		c.acc_t += delta
+		var interval := 1 if d2 < 80.0 * 80.0 else (2 if d2 < 150.0 * 150.0 else 4)
+		if (c.id + Engine.get_physics_frames()) % interval == 0 or c.acc_t >= 0.066:
+			_drive(c, c.acc_t, d2 < FAR * FAR)
+			c.acc_t = 0.0
+	# Remova do vetor só depois de atualizar os demais veículos do quadro.
+	for c: RCar in _arrivals:
+		_drop(c)
+		_city.receive_from_region(c.v, _inbound[Vector2i(c.b, c.lane)], c.spd)
+	_arrivals.clear()
 	poles.update(time, focus)
 	parking.update(delta, focus)
+	commuters.update(delta)
 	cost_ms = lerpf(cost_ms, (Time.get_ticks_usec() - t_us) / 1000.0, 0.05)
 
 
+## Associa apenas extremos coincidentes e com sentidos e larguras compatíveis.
+## As chaves da rede regional mudam toda vez que outra célula vira o centro.
+func _connect_city() -> void:
+	_inbound.clear()
+	_outbound.clear()
+	_city = game.get("traffic") as Traffic if game else null
+	if not _city or not _city.net:
+		return
+	_city.region_flow = self
+	_city.outlets.clear()
+	for id: int in _city.net.exits + _city.net.entries:
+		var e: RoadNet.Edge = _city.net.edges[id]
+		var rd: RoadNet.Road = _city.net.roads[e.road]
+		var toward_end := (e.direction > 0) == e.exit
+		var center := rd.b if toward_end else rd.a
+		var a := _graph.nearest(Vector3(center.x, 0.0, center.y), true, 0.35, 0.5)
+		if a < 0:
+			continue
+		var neighbors := _graph.car_neighbors(a)
+		if neighbors.size() != 1:
+			continue
+		var b := int(neighbors[0])
+		var d := e.tangent_at(e.length) if e.exit else -e.tangent_at(0.0)
+		if d.dot(net.dir(a, b)) < 0.98 or net.lanes(a, b) != e.lanes_here or net.length(a, b) < 10.0:
+			continue
+		if rd.lane_offset(e.direction, e.lane) + 0.9 > _graph.hw_of(a, b):
+			continue
+		var key := Vector2i(a, e.lane)
+		if e.exit:
+			_city.outlets[e.id] = Vector3i(a, b, e.lane)
+			_outbound[key] = e
+		else:
+			_inbound[key] = e
+
+
+func can_receive(link: Vector3i, length: float) -> bool:
+	for o: RCar in cars:
+		if o.a == link.x and o.b == link.y and o.lane == link.z and o.s < (length + o.v.length) * 0.5 + 3.0:
+			return false
+	return true
+
+
+func receive_from_city(v: Vehicle, link: Vector3i, spd: float) -> void:
+	var c := add_car(v.kind, link.x, link.y, 0.0, v, link.z)
+	c.spd = spd
+	_find_junction(c)
+
+
+func _entry(c: RCar) -> RoadNet.Edge:
+	if c.nxt != c.a or c.duty != "" or c.halt or c.resident >= 0 or c.tu >= 0.0:
+		return null
+	return _inbound.get(Vector2i(c.b, c.lane))
+
+
 func _slow_tick(focus: Vector3) -> void:
-	var mad: Array = cfg.get("madrugada", [0.0, 5.0])
-	_dawn = Clock.in_window(Clock.hour_f(), float(mad[0]), float(mad[1]))
 	_rain = Weather.current.rain if Weather.current else 0.0
 	var night: bool = game.is_night() if game.has_method("is_night") else false
 	if night != _night:
@@ -239,25 +404,36 @@ func _slow_tick(focus: Vector3) -> void:
 		for c: RCar in cars:
 			c.v.set_lights(night)
 	var want := _target()
-	var spawned := 0
-	while cars.size() < want and spawned < 3:
-		if not _spawn(focus, cars.size() < want / 2):
-			break
-		spawned += 1
+	_spawn_target = want
+	# Mantém parte das viagens na rede do bairro. Sem isso, um centro
+	# movimentado pode ter todos os carros a quatro quarteirões do jogador.
+	_local_left = ceili(want * float(region.cfg.get("fracao_local", 0.25)))
 	for c: RCar in cars.duplicate():
 		var d := Vector2(c.v.global_position.x - focus.x, c.v.global_position.z - focus.z).length()
-		if c.duty != "":
-			continue                     # em chamado: só sai quando termina (Responders)
-		if d > 470.0 or (d > 230.0 and cars.size() > want + 2 and rng.randf() < 0.15) or (c.wait > 45.0 and d > 130.0):
+		if d < 140.0:
+			_local_left -= 1
+		if c.duty != "" or c.v.has_meta("boarding"):
+			continue
+		var excess := d > 230.0 and cars.size() > want + 2 and rng.randf() < 0.15
+		var stuck := c.wait > 45.0 and d > 130.0
+		if (d > 360.0 or excess or stuck) and not _in_view(c.v.global_position):
 			_drop(c)
 			c.v.queue_free()
+	_spawn_left = clampi(want - cars.size(), 0, 4)
+	for v: Vehicle in _retired.duplicate():
+		if not is_instance_valid(v) or v.mode != Vehicle.PARKED or v.wrecked:
+			_retired.erase(v)
+		elif v.global_position.distance_squared_to(focus) > 170.0 * 170.0 and not _in_view(v.global_position):
+			_retired.erase(v)
+			game.loose_vehicles.erase(v)
+			v.queue_free()
 	for w: Array in wrecks.duplicate():
 		var v: Variant = w[0]
 		if not is_instance_valid(v) or (v as Vehicle).mode == Vehicle.PLAYER:
 			wrecks.erase(w)
 			continue
 		var wv := v as Vehicle
-		if time - float(w[1]) > 90.0 and wv.global_position.distance_to(focus) > 260.0:
+		if time - float(w[1]) > 90.0 and wv.global_position.distance_to(focus) > 260.0 and not _in_view(wv.global_position):
 			wrecks.erase(w)
 			game.loose_vehicles.erase(wv)
 			wv.queue_free()
@@ -284,70 +460,226 @@ func _crashed(c: RCar) -> void:
 	Bus.noise.emit(c.v.global_position, 45.0, "batida", c.v)
 
 
-func _rehome() -> void:
-	## Grafo novo: os carros são recolocados na via mais próxima e traçam rota de novo.
+## O grafo muda ao trocar de célula. Reencontra os braços pela posição real,
+## inclusive o terceiro braço de quem já iniciou uma curva. A curva em si
+## continua em coordenadas do mundo, sem recolocar o carro no centro da rua.
+func _map_node(old: StreetGraph, n: int) -> int:
+	if n < 0 or n >= old.pos.size():
+		return -1
+	var at := old.pos[n]
+	var id := _graph.nearest(at, true, 1.5, 1.5)
+	return id if id >= 0 and _graph.pos[id].distance_squared_to(at) < 2.25 else -1
+
+
+func _resume_route(c: RCar, old: StreetGraph) -> bool:
+	var a := _map_node(old, c.a)
+	var b := _map_node(old, c.b)
+	var n := _map_node(old, c.nxt)
+	if a < 0 or b < 0 or a == b or not _graph.astar.are_points_connected(a, b):
+		return false
+	if n == b or (n >= 0 and not _graph.astar.are_points_connected(b, n)):
+		n = -1
+	if c.tu >= 0.0 and n < 0:
+		return false
+	var route := PackedInt64Array([b])
+	if n >= 0:
+		route.append(n)
+		for i in range(c.ri + 2, c.route.size()):
+			var id := _map_node(old, c.route[i])
+			if id < 0 or id == route[-1] or not _graph.astar.are_points_connected(route[-1], id):
+				break
+			route.append(id)
+	c.stopped_j = b if c.stopped_j == c.b else -1
+	c.a = a
+	c.b = b
+	c.s = minf(c.s, net.length(a, b))
+	c.lane = mini(c.lane, net.lanes(a, b) - 1)
+	c.route = route
+	c.ri = 0
+	c.nxt = n
+	if n < 0:
+		_pick_next(c)
+	elif c.tu >= 0.0:
+		c.lane_out = mini(c.lane_out, net.lanes(b, n) - 1)
+		if net.is_junction(b):
+			c.in_j = b
+			c.j_out = n
+			if not _inside.has(b):
+				_inside[b] = []
+			_inside[b].append(c)
+	_edge_speed(c)
+	_find_junction(c)
+	return true
+
+
+func _rehome(previous: StreetGraph = null) -> void:
 	_inside.clear()
 	for c: RCar in cars.duplicate():
-		var p := c.v.global_position
-		var n := _graph.nearest(p, true, 25.0)
-		var nb := _graph.car_neighbors(n) if n >= 0 else PackedInt64Array()
-		if n < 0 or nb.is_empty():
-			c.v.queue_free()
-			cars.erase(c)
-			continue
-		# segue no rumo em que já ia
-		var fwd := c.v.global_transform.basis.z
-		var best := int(nb[0])
-		var bd := -2.0
-		for m: int in nb:
-			var d := net.dir(n, m).dot(fwd)
-			if d > bd:
-				bd = d
-				best = m
-		c.a = n
-		c.b = best
-		c.s = 0.0
-		c.tu = -1.0
+		c.scan_t = 0.0
+		c.nj = -1
 		c.in_j = -1
-		c.route = PackedInt64Array()
-		c.lane = mini(c.lane, net.lanes(c.a, c.b) - 1)
-		c.lat = net.lane_off(c.a, c.b, c.lane)
-		c.shift = 0.0
-		c.shift_target = 0.0
-		_pick_next(c)
+		if previous and _resume_route(c, previous):
+			continue
+		if _project_route(c):
+			continue
+		cars.erase(c)
+		retire(c.v)
+
+
+## Quando o novo grafo divide uma rua longa, preserva a posição longitudinal
+## e lateral do veículo. Só aceita o mesmo sentido, altura e faixa de rodagem.
+func _project_route(c: RCar) -> bool:
+	var p := c.v.global_position
+	if p.distance_squared_to(region.focus) > 400.0 * 400.0 and not _in_view(p):
+		return false
+	_collect_roads(region.focus)
+	var fwd := c.v.global_basis.z
+	var best := 2.5
+	var found := false
+	for e: Vector2i in _roads:
+		var a := e.x
+		var b := e.y
+		var d := net.dir(a, b)
+		if d.dot(fwd) < 0.0:
+			a = e.y
+			b = e.x
+			d = -d
+		if d.dot(fwd) < 0.75:
+			continue
+		var rel := p - _graph.pos[a]
+		var along := rel.dot(d)
+		var length := net.length(a, b)
+		if along < 0.0 or along > length - minf(net.radius(b), length * 0.45):
+			continue
+		var side := rel.dot(LaneNet.right_of(d))
+		if side < 0.0 or side > _graph.hw_of(a, b) or absf(net.point(a, b, along, side).y - p.y) > 2.0:
+			continue
+		for lane in net.lanes(a, b):
+			var err := absf(side - net.lane_off(a, b, lane)) + 3.0 * (1.0 - d.dot(fwd))
+			if err < best:
+				best = err
+				found = true
+				c.a = a
+				c.b = b
+				c.s = along
+				c.lat = side
+				c.lane = lane
+	if not found:
+		return false
+	c.stopped_j = -1
+	c.tu = -1.0
+	c.route.clear()
+	c.ri = 0
+	c.shift = 0.0
+	c.shift_target = 0.0
+	_edge_speed(c)
+	_pick_next(c)
+	_find_junction(c)
+	return true
+
+
+## Um trecho removido não pode levar um carro visível com ele.
+func retire(v: Vehicle) -> void:
+	if v.global_position.distance_squared_to(region.focus) > 65.0 * 65.0 and not _in_view(v.global_position):
+		v.queue_free()
+		return
+	v.set_mode(Vehicle.PARKED)
+	v.speed = 0.0
+	_retired.append(v)
+	if not v in game.loose_vehicles:
+		game.loose_vehicles.append(v)
 
 
 # ------------------------------------------------------------------ nascer
 
-func _spawn(focus: Vector3, anywhere: bool) -> bool:
-	var e := _graph.random_car_edge(rng, focus, 0.0 if anywhere else 160.0, 420.0)
-	if e.x < 0:
+func _in_view(at: Vector3) -> bool:
+	if not is_inside_tree() or get_viewport().disable_3d:
 		return false
-	var s0 := rng.randf_range(0.0, net.length(e.x, e.y) * 0.4)      # nunca depois da linha de retenção
-	var at := net.point(e.x, e.y, s0, 0.0)
+	var cam := get_viewport().get_camera_3d()
+	if not cam:
+		return false
+	var center := at + Vector3.UP
+	if cam.is_position_behind(center):
+		return false
+	# Margem em todos os lados, inclusive para a carroceria de ônibus e caminhões.
+	var bounds := get_viewport().get_visible_rect()
+	var span := bounds.size.y if cam.keep_aspect == Camera3D.KEEP_HEIGHT else bounds.size.x
+	var margin := 7.0 * span / maxf(1.0, cam.size) if cam.projection == Camera3D.PROJECTION_ORTHOGONAL else 80.0
+	return bounds.grow(margin).has_point(cam.unproject_position(center))
+
+
+func _local_edge(focus: Vector3, local := true) -> Vector2i:
+	_collect_roads(focus)
+	var weights := _weights_local if local else _weights_road
+	var roads := _local_roads if local else _roads
+	if weights.is_empty():
+		return Vector2i(-1, -1)
+	var e: Vector2i = roads[weights.bsearch(rng.randf() * weights[-1])]
+	var inbound := _graph.pos[e.y].distance_squared_to(focus) < _graph.pos[e.x].distance_squared_to(focus)
+	return e if inbound == (rng.randf() < 0.67) else Vector2i(e.y, e.x)
+
+
+func _spawn(focus: Vector3, local: bool) -> bool:
+	# Tentativas baratas de achar espaço na faixa real, sem criar carro,
+	# tripulação ou rota até reservar um trecho livre e fora da vista.
+	for attempt in 12:
+		var close := local and attempt < 9
+		var e := _local_edge(focus, close)
+		if e.x < 0:
+			continue
+		var length := net.length(e.x, e.y)
+		var limit := LOCAL_RADIUS if close else OUTER_RADIUS
+		var along := (focus - _graph.pos[e.x]).dot(net.dir(e.x, e.y))
+		var start := maxf(maxf(5.0, net.radius(e.x)), along - limit)
+		var end := minf(length - maxf(5.0, net.radius(e.y) + (7.0 if net.is_junction(e.y) else 0.0)), along + limit)
+		if start >= end:
+			continue
+		var s := rng.randf_range(start, end)
+		var lane := rng.randi() % net.lanes(e.x, e.y)
+		var at := net.point(e.x, e.y, s, net.lane_off(e.x, e.y, lane))
+		var d2 := Vector2(at.x - focus.x, at.z - focus.z).length_squared()
+		if d2 < 32.0 * 32.0 or d2 > limit * limit or _in_view(at) or not _clear_for_car(at):
+			continue
+		var c := add_car(_kind(_graph.cls_of(e.x, e.y)), e.x, e.y, s, null, lane)
+		_find_junction(c)
+		c.spd = c.v0 * 0.6 if c.nj_dist > 35.0 else 0.0
+		return true
+	return false
+
+
+func _clear_for_car(at: Vector3) -> bool:
 	for o: RCar in cars:
-		if is_instance_valid(o.v) and o.v.global_position.distance_to(at) < 18.0:
+		if is_instance_valid(o.v) and o.v.global_position.distance_squared_to(at) < 18.0 * 18.0:
 			return false
 	for w: Array in wrecks:
-		if is_instance_valid(w[0]) and (w[0] as Vehicle).global_position.distance_to(at) < 18.0:
+		if is_instance_valid(w[0]) and (w[0] as Vehicle).global_position.distance_squared_to(at) < 18.0 * 18.0:
 			return false
-	var c := add_car(_kind(_graph.cls_of(e.x, e.y)), e.x, e.y, s0)
-	_find_junction(c)
-	c.spd = c.v0 * 0.6 if c.nj_dist > 35.0 else 0.0      # nasceu colado num cruzamento: sai parado
+	# Inclui também quem está atravessando e o carro deixado pelo jogador.
+	for z in range(floori((at.z - 7.0) / 40.0), floori((at.z + 7.0) / 40.0) + 1):
+		for x in range(floori((at.x - 7.0) / 40.0), floori((at.x + 7.0) / 40.0) + 1):
+			var bucket: Variant = _ob_bucket.get(Vector2i(x, z))
+			if bucket == null:
+				continue
+			for i: int in bucket:
+				if _ob_pos[i].distance_squared_to(at) < 7.0 * 7.0:
+					return false
 	return true
 
 
 ## Põe um carro no trânsito no trecho a->b (usado pelo sorteio e pelas viagens dos moradores).
-func add_car(kind: String, a: int, b: int, s: float, v: Vehicle = null) -> RCar:
+func add_car(kind: String, a: int, b: int, s: float, v: Vehicle = null, lane_hint := -1, staff := true) -> RCar:
+	var continuing := v != null and v.mode == Vehicle.AI
 	if v == null:
 		v = game.traffic.make_vehicle(kind)
 	if v.get_parent() != self:
 		if v.get_parent():
-			v.get_parent().remove_child(v)
-		add_child(v)
-	v.set_mode(Vehicle.AI)
-	v.driver_id = -1
-	v.set_lights(_night)
+			v.reparent(self, true)
+		else:
+			add_child(v)
+	if not continuing:
+		v.set_mode(Vehicle.AI)
+		v.driver_id = -1
+		v.set_lights(_night)
 	var c := RCar.new()
 	c.id = _next_id
 	_next_id += 1
@@ -357,15 +689,16 @@ func add_car(kind: String, a: int, b: int, s: float, v: Vehicle = null) -> RCar:
 	c.s = s
 	c.moto = v.two_wheels()
 	c.half_w = v.width * 0.5
-	c.lane = rng.randi() % net.lanes(a, b)
+	c.lane = lane_hint if lane_hint >= 0 else rng.randi() % net.lanes(a, b)
 	c.lat = net.lane_off(a, b, c.lane)
-	if game.get("crew") != null and game.crew:
+	if staff and not continuing and game.get("crew") != null and game.crew:
 		game.crew._staff(v)
 	_profile(c)
 	_edge_speed(c)
 	cars.append(c)
 	_pick_next(c)
-	_place(c, 1.0, true)
+	if not continuing:
+		_place(c, 1.0, true)
 	return c
 
 
@@ -412,7 +745,9 @@ func _profile(c: RCar) -> void:
 			break
 	# o jeito de quem dirige pesa: idade e traços da pessoa ao volante
 	var drv: Person = null
-	if c.v.driver_id >= 0 and game.sim and c.v.driver_id < game.sim.people.size():
+	if c.v.driver_id >= RegionSim.ID0 and region:
+		drv = region.by_id.get(c.v.driver_id)          # morador daqui no carro dele
+	elif c.v.driver_id >= 0 and game.sim and c.v.driver_id < game.sim.people.size():
 		drv = game.sim.people[c.v.driver_id]
 	if drv:
 		if drv.age >= 70 and rng.randf() < 0.7:
@@ -430,8 +765,6 @@ func _profile(c: RCar) -> void:
 	var vc: Dictionary = (cfg.get("veiculo", {}) as Dictionary).get(String(c.v.def.get("classe", "carro")), {})
 	c.k_vel = float(c.prof.get("vel", 1.0)) * float(vc.get("vel", 1.0)) * rng.randf_range(0.95, 1.05)
 	c.k_acc = float(vc.get("acel", 1.0))
-	c.run_red = rng.randf() < float(c.prof.get("fura_madrugada", 0.3))
-	c.run_yellow = rng.randf() < float(c.prof.get("fura_amarelo", 0.2))
 
 
 func _edge_speed(c: RCar) -> void:
@@ -455,6 +788,25 @@ func _pick_next(c: RCar) -> void:
 		c.route = PackedInt64Array()
 		return
 	var here := _graph.pos[c.b]
+	# As pontas isoladas do A* quase nunca seriam destino. Parte das viagens
+	# da vizinhança segue normalmente para a área inicial pela ligação mais próxima.
+	if c.id % 5 == 0 and not _inbound.is_empty() and c.duty == "" and c.resident < 0:
+		var dest := -1
+		var best_d := 240.0 * 240.0
+		for key: Vector2i in _inbound:
+			if key.y != 0 or key.x == c.a:
+				continue
+			var d := here.distance_squared_to(_graph.pos[key.x])
+			if d < best_d:
+				best_d = d
+				dest = key.x
+		if dest >= 0:
+			var path := _graph.astar.get_id_path(c.b, dest)
+			if path.size() >= 2 and path[1] != c.a:
+				c.route = path
+				c.ri = 0
+				c.nxt = int(path[1])
+				return
 	for tries in 5:
 		var dest: int = _graph.car_nodes[rng.randi() % _graph.car_nodes.size()]
 		if _graph.pos[dest].distance_to(here) < 220.0:
@@ -497,6 +849,8 @@ func _route_node(c: RCar, k: int) -> int:
 func _find_junction(c: RCar) -> void:
 	c.nj = -1
 	c.nj_dist = 1e9
+	if _entry(c):
+		return
 	var a := c.a
 	var b := c.b
 	var k := 0
@@ -594,7 +948,9 @@ func _index() -> void:
 			var f := pv.global_transform.basis.z
 			_add_ob(pv.global_position, f * pv.speed, f, pv.width * 0.5, pv.length * 0.5, K_PLAYER_CAR)
 		else:
-			_add_ob(game.player.global_position, Vector3.ZERO, Vector3.FORWARD, 0.35, 0.35, K_PLAYER)
+			var walk: Vector3 = game.player.velocity
+			walk.y = 0.0
+			_add_ob(game.player.global_position, walk, Vector3.FORWARD, 0.35, 0.35, K_PLAYER, 800)
 	for lv: Variant in game.loose_vehicles:
 		if is_instance_valid(lv) and lv != pv and (lv as Vehicle).mode == Vehicle.PARKED and not (lv as Vehicle).wrecked:
 			var l := lv as Vehicle
@@ -606,7 +962,83 @@ func _index() -> void:
 			var body := nb as NpcBody
 			if body.person == null or not body.person.ride.is_empty():
 				continue
-			_add_ob(body.global_position, Vector3.ZERO, Vector3.FORWARD, 0.3, 0.3, K_CHILD if body.person.age < 13 else K_PED)
+			var p := body.person
+			var velocity := Vector3.ZERO
+			var cm := 0
+			if p.state in [Person.WALK, Person.FLEE] and p.path_i < p.path.size():
+				var crossing: Dictionary = p.get_meta("travessia", {})
+				# Se pede passagem, o motorista já vê a intenção. No sinal
+				# fechado para pedestres, ainda espera no passeio.
+				if not p.halt or crossing.get("pede", false):
+					var direction := p.path[p.path_i] - p.pos
+					direction.y = 0.0
+					var dist := direction.length()
+					if dist > 0.1:
+						velocity = direction / dist * (SimWorld.RUN if p.running else SimWorld.WALK)
+						cm = roundi(dist * 100.0)
+			_add_ob(body.global_position, velocity, Vector3.FORWARD, 0.3, 0.3, K_CHILD if p.age < 13 else K_PED, cm)
+
+
+func crossing_blocked(at: Vector3, fwd: Vector3, waiting: bool) -> bool:
+	return crossing_risk(at, fwd, waiting, 16.0, SimWorld.WALK) != 0
+
+
+## +1 ou -1: carro vindo da esquerda ou da direita. Módulo 2: quase
+## atropelamento. Calcula quando cada um chegará à zona de conflito.
+## Um carro em outro piso ou que já saiu da frente não trava a calçada.
+func crossing_risk(at: Vector3, fwd: Vector3, waiting: bool, meters: float, pace: float) -> int:
+	var risk := 0
+	var reach := 47.0 if meters > 5.0 else 30.0
+	for z in range(floori((at.z - reach) / 40.0), floori((at.z + reach) / 40.0) + 1):
+		for x in range(floori((at.x - reach) / 40.0), floori((at.x + reach) / 40.0) + 1):
+			var bucket: Variant = _ob_bucket.get(Vector2i(x, z))
+			if bucket == null:
+				continue
+			for i: int in bucket:
+				if (_ob_kind[i] != K_CAR and _ob_kind[i] != K_PLAYER_CAR) or _ob_vel[i].length_squared() < 0.81:
+					continue
+				var rel := _ob_pos[i] - at
+				if absf(rel.y) >= 2.5:
+					continue
+				var ahead := rel.dot(fwd)
+				var lateral := rel.cross(fwd).y
+				var side := -1 if lateral > 0.0 else 1
+				var speed := _ob_vel[i].cross(fwd).y
+				if absf(speed) < 0.5:
+					if ahead > 1.0 and ahead < meters + 1.0 and Intent.wait_for_car(waiting, ahead, absf(lateral)):
+						risk = side
+					continue
+				# Ao passar a traseira, libera inclusive se o carro ainda está perto.
+				var eta := -lateral / speed
+				var buffer := (_ob_hl[i] + 0.75) / absf(speed)
+				if eta < -buffer or eta - buffer > (3.4 if waiting else 3.0):
+					continue
+				var lane := ahead + _ob_vel[i].dot(fwd) * maxf(eta, 0.0)
+				var gap := _ob_hw[i] + 0.65
+				if lane < 0.65 or lane > minf(meters + gap, 11.0):
+					continue
+				var clear := (lane + gap) / pace
+				var entry := (lane - gap) / pace
+				if eta - buffer > clear + 0.45 or eta + buffer < entry - (1.1 if waiting else 0.8):
+					continue
+				if absf(speed) > 7.0 and eta - buffer < 0.65 and lane < gap + 1.3:
+					return side * 2
+				risk = side
+	return risk
+
+
+## Só agradece se há um motorista de fato parado antes da travessia.
+func driver_stopped(at: Vector3, fwd: Vector3) -> bool:
+	for i in _ob_pos.size():
+		if _ob_kind[i] != K_CAR and _ob_kind[i] != K_PLAYER_CAR:
+			continue
+		var d := _ob_pos[i] - at
+		if absf(d.y) > 2.5 or d.dot(fwd) < 0.8 or d.dot(fwd) > 10.0:
+			continue
+		var front := -d.dot(_ob_fwd[i]) - _ob_hl[i]
+		if front >= 0.0 and front < 5.0 and absf(fwd.dot(_ob_fwd[i])) < 0.3 and _ob_vel[i].length_squared() < 0.64:
+			return true
+	return false
 
 
 func _add_ob(p: Vector3, vel: Vector3, fwd: Vector3, hw: float, hl: float, kind: int, id := 0) -> int:
@@ -636,24 +1068,38 @@ func _path(c: RCar, sh: float, look: float) -> PackedVector3Array:
 	var ri := c.ri
 	var rem := look
 	if c.tu >= 0.0:
-		pts.append(c.v.global_position)
-		pts.append(c.t2)
+		# curva de rua sem cruzamento: o caminho pedido (sh) também vale na curva
+		var street := not net.junctions.has(c.b) and c.nxt != c.a
+		var extra := (sh - c.shift) if street else 0.0
+		var d_out := net.dir(c.b, c.nxt)
+		var here := c.v.global_position
+		if absf(extra) > 0.001:
+			here += LaneNet.right_of(Vector3(c.v.global_transform.basis.z.x, 0, c.v.global_transform.basis.z.z).normalized()) * extra
+		pts.append(here)
+		if c.tlen - c.tu > 4.0:
+			pts.append(_bez(c, _curve_time(c, (c.tu + c.tlen) * 0.5)))
+		pts.append(c.t2 + LaneNet.right_of(d_out) * ((sh - c.turn_shift) if street else 0.0))
 		rem -= maxf(c.tlen - c.tu, 0.0)
 		a = c.b
 		b = c.nxt
 		s = c.r_out
 		lane = c.lane_out
-		ri += 1
 		var L0 := net.length(a, b)
-		pts.append(net.point(a, b, L0, net.lane_off(a, b, lane)))
+		pts.append(net.point(a, b, L0, net.lane_off(a, b, lane) + (sh if street else 0.0)))
 		rem -= L0 - s
 	else:
+		var entry := _entry(c)
+		if entry:
+			pts.append(c.v.global_position)
+			pts.append(entry.pts[0])
+			pts.append(entry.point_at(minf(look, entry.length)))
+			return pts
 		pts.append(net.point(a, b, s, c.lat + sh))
 		var L := net.length(a, b)
 		pts.append(net.point(a, b, L, c.lat + sh))
 		rem -= L - s
 	var guard := 0
-	var keep := sh if c.tu < 0.0 else 0.0     # o desvio vale até o próximo cruzamento de verdade
+	var keep := sh if c.tu < 0.0 or (not net.junctions.has(c.b) and c.nxt != c.a) else 0.0     # o desvio vale até o próximo cruzamento de verdade
 	while rem > 0.0 and guard < 10:
 		guard += 1
 		if net.junctions.has(b):
@@ -720,6 +1166,11 @@ func _scan(c: RCar, sh: float, look: float, narrow := false) -> Array:
 						continue
 					var rel := Vector2(q.x - A.x, q.z - A.z)
 					var t := rel.dot(ab) / (len * len)
+					var tc := clampf(t, 0.0, 1.0)
+					var level := lerpf(A.y, pts[k + 1].y, tc)
+					if absf(q.y - level) > 2.5:
+						arc += len
+						continue
 					if k == 0 and t <= 0.0:
 						# ficou para trás; se está em cima de mim, o de número maior espera o outro sair
 						if kind == K_CAR and rel.length() < 2.2 and c.id > _ob_id[i] and 0.0 < best:
@@ -729,16 +1180,26 @@ func _scan(c: RCar, sh: float, look: float, narrow := false) -> Array:
 							bw = _ob_hw[i]
 							bi = _ob_id[i]
 						break
-					var tc := clampf(t, 0.0, 1.0)
-					var d := (rel - ab * tc).length()
-					if d < lim:
+					var offset := rel - ab * tc
+					var d := offset.length()
+					var crossing := false
+					if kind >= K_PED and d >= lim and d < lim + 5.0 and t <= 1.0 and _ob_id[i] > 0:
+						# Não espera a pessoa entrar na frente do para-choque.
+						# Só antecipa se ela realmente caminha rumo à faixa.
+						var vel := Vector2(_ob_vel[i].x, _ob_vel[i].z)
+						var closing := -offset.dot(vel) / d
+						if closing > 0.6:
+							var delay := (d - lim) / closing
+							var eta := (arc + tc * len - my_hl) / maxf(c.spd, 3.0)
+							crossing = delay * vel.length() < _ob_id[i] * 0.01 and delay < minf(2.6, eta + 0.8)
+					if d < lim or crossing:
 						var sd := Vector3(ab.x, 0, ab.y) / len
 						var align := absf(_ob_fwd[i].dot(sd))
 						var hl := lerpf(_ob_hw[i] + 0.2, _ob_hl[i], align) if kind <= K_PLAYER_CAR else 0.3
 						var free := arc + tc * len - my_hl - hl
 						if free < best:
 							best = free
-							bv = _ob_vel[i].dot(sd)
+							bv = _ob_vel[i].dot(sd) if kind < K_PED else 0.0
 							bk = kind
 							bw = _ob_hw[i]
 							bi = _ob_id[i] if kind == K_CAR else -1
@@ -752,10 +1213,12 @@ func _scan(c: RCar, sh: float, look: float, narrow := false) -> Array:
 func _drive(c: RCar, dt: float, near: bool) -> void:
 	if not is_instance_valid(c.v):
 		return
+	c.scan_elapsed += dt
 	c.scan_t -= dt
 	if c.scan_t <= 0.0:
 		c.scan_t = SCAN_DT * (1.0 if near else 2.5) + float(c.id % 5) * 0.004
-		_sense(c, near)
+		_sense(c, near, c.scan_elapsed)
+		c.scan_elapsed = 0.0
 	else:
 		c.gap -= (c.spd - c.lead_v) * dt
 		c.stop_gap -= c.spd * dt
@@ -772,10 +1235,10 @@ func _drive(c: RCar, dt: float, near: bool) -> void:
 		return
 	# velocidade desejada agora: via, perfil, chuva, curva à frente, manobra
 	var v0 := c.v0 * (1.0 - _rain * float(cfg.get("chuva_vel", 0.22)))
-	var bcomf := float(c.prof.get("freio", 2.4))
+	var bcomf := float(c.prof.get("freio", 2.4)) * (1.0 - _rain * 0.2)
 	if c.tu >= 0.0:
 		v0 = minf(v0, c.turn_v)
-	elif c.nxt >= 0:
+	elif c.nxt >= 0 and not _entry(c):
 		var L := net.length(c.a, c.b)
 		var r_in := minf(net.radius(c.b), L * 0.45)
 		var dist := maxf(L - r_in - c.s, 0.0)
@@ -789,20 +1252,37 @@ func _drive(c: RCar, dt: float, near: bool) -> void:
 	v0 = maxf(v0, 0.5)
 	# IDM: acelera até v0, guarda distância em segundos, freia suave para o que vier primeiro
 	var amax := float(c.prof.get("acel", 2.0)) * c.k_acc
-	var T := float(c.prof.get("tempo", 1.3))
+	var T := float(c.prof.get("tempo", 1.3)) * (1.0 + _rain * 0.35)
 	var acc := amax * (1.0 - pow(c.spd / v0, 4.0))
 	var root := 2.0 * sqrt(amax * bcomf)
 	if c.gap < 1e8:
-		var s_star := S0 + maxf(c.spd * T + c.spd * (c.spd - c.lead_v) / root, 0.0)
+		# Deixa espaço para atravessar, inclusive quando a pessoa para na pista.
+		var clearance := S0
+		if c.lead_kind >= K_PED:
+			clearance += 1.4 if c.lead_kind == K_CHILD else 0.65
+		elif c.bypass and c.lead_kind in [K_STATIC, K_PLAYER_CAR] and c.shift_target < 0:
+			clearance = 0.65
+		var s_star := clearance + maxf(c.spd * T + c.spd * (c.spd - c.lead_v) / root, 0.0)
 		acc -= amax * pow(s_star / maxf(c.gap, 0.3), 2.0)
 	if c.stop_gap < 1e8:
 		var s_stop := 0.4 + maxf(c.spd * 0.4 + c.spd * c.spd / root, 0.0)
 		acc = minf(acc, amax * (1.0 - pow(c.spd / v0, 4.0) - pow(s_stop / maxf(c.stop_gap, 0.3), 2.0)))
 	acc = clampf(acc, -9.0, amax)
+	# Soltar o freio e retomar leva tempo. Não há corte instantâneo de
+	# velocidade ao ouvir uma sirene ou encontrar uma curva de limite menor.
+	# Se a folga não basta para uma freada confortável, reage sem demora.
+	var closing := maxf(c.spd - c.lead_v, 0.0)
+	var danger := closing * closing > 2.0 * bcomf * maxf(c.gap - S0, 0.0) or c.spd * c.spd > 2.0 * bcomf * maxf(c.stop_gap - 0.4, 0.0)
+	if acc > c.acc or not danger:
+		acc = move_toward(c.acc, acc, (5.0 if acc > c.acc else 9.0) * dt)
 	c.acc = acc
-	c.spd = clampf(c.spd + acc * dt, 0.0, v0 * 1.08 + 0.5)
+	c.spd = maxf(c.spd + acc * dt, 0.0)
+	if c.spd <= 0.001:
+		c.acc = 0.0
 	if c.gap < 0.2 or c.stop_gap < 0.1:
 		c.spd = 0.0
+	elif c.stop_gap < c.spd * dt:
+		c.spd = c.stop_gap / dt
 	c.v.braking = acc < -0.9 or c.spd < 0.15
 	c.v.speed = c.spd
 	var step := c.spd * dt
@@ -825,28 +1305,34 @@ func _curve_speed(a: int, b: int, n: int, r_in: float) -> float:
 
 
 static func wants_bypass(static_lead: bool, blocked: float, dist_line: float, turning: bool, side_gap: float, side_speed: float, lead_gap: float, duty: bool) -> bool:
-	## Contramão para passar de destroço ou fila parada. Quem vem no outro sentido
-	## precisa estar a mais de 6 s. Um destroço que aparece dos dois lados na mesma
-	## distância não conta como trânsito contrário.
-	if not static_lead or turning or dist_line <= 8.0:
+	## Só assume o contorno quando há espaço para voltar antes do cruzamento.
+	## Dois obstáculos lado a lado não são necessariamente o mesmo destroço.
+	if not static_lead or turning or dist_line <= maxf(8.0, lead_gap + 12.0):
 		return false
 	if blocked <= (0.5 if duty else 1.2):
 		return false
-	var side_clear := side_gap > 16.0 and (side_speed > -0.5 or side_gap / maxf(-side_speed, 0.1) > 6.0)
-	if not side_clear and side_gap > 0.0 and absf(side_gap - lead_gap) < 7.0:
-		side_clear = true
-	return side_clear
+	return side_gap > maxf(16.0, lead_gap + 12.0) and (side_speed > -0.5 or side_gap > 6.0 * (5.0 - side_speed))
 
 
-func _sense(c: RCar, near: bool) -> void:
+func _sense(c: RCar, near: bool, sdt: float) -> void:
 	var look := clampf(c.spd * 3.5 + 14.0, 18.0, 75.0)
 	var res := _scan(c, c.shift, look, c.filtering)
+	if int(res[2]) >= K_PED and c.lead_kind < K_PED and float(res[0]) < 25.0:
+		stats["preferencia_pedestre"] += 1
 	c.gap = res[0]
 	c.lead_v = res[1]
 	c.lead_kind = res[2]
 	c.lead_hw = res[3]
 	c.lead_id = res[4]
 	c.stop_gap = 1e9
+	var city_lane := _entry(c)
+	if city_lane:
+		for o: Traffic.Car in city_lane.vehicles:
+			var gap := net.length(c.a, c.b) - c.s + o.s - (o.v.length + c.v.length) * 0.5
+			if gap < c.gap:
+				c.gap = gap
+				c.lead_v = o.spd
+				c.lead_kind = K_CAR
 	_find_junction(c)
 	var dist_line := c.nj_dist
 	if c.nj >= 0 and dist_line > -0.5 and dist_line < maxf(30.0, c.spd * c.spd / 3.0 + 14.0):
@@ -855,7 +1341,6 @@ func _sense(c: RCar, near: bool) -> void:
 			c.stop_gap = maxf(dist_line - c.v.length * 0.5 - 0.3, 0.0)
 	if not near:
 		return
-	var sdt := SCAN_DT
 	# parado atrás de algo que não vai andar
 	var static_lead: bool = c.lead_kind == K_STATIC or (c.lead_kind == K_PLAYER_CAR and absf(c.lead_v) < 0.5)
 	# em chamado, fila parada ou carro encostado na frente também se contorna pela contramão
@@ -864,7 +1349,7 @@ func _sense(c: RCar, near: bool) -> void:
 	# atrás de destroço ou de gente parada o tempo conta mesmo se o carro ainda rasteja;
 	# só zera quando o caminho abre de verdade (senão a espera oscila e o contorno nunca sai)
 	var behind := (static_lead or c.lead_kind == K_PLAYER) and c.gap < (16.0 if c.duty != "" else 12.0)
-	if behind and c.spd < (4.0 if c.duty != "" else 2.8):
+	if behind and c.spd < (5.0 if c.duty != "" else 4.0):
 		c.blocked += sdt
 	elif not behind and (c.spd > 3.2 or c.gap > 18.0):
 		c.blocked = 0.0
@@ -880,10 +1365,10 @@ func _sense(c: RCar, near: bool) -> void:
 			c.shift_target = 0.0
 		elif c.shift_target == 0.0 and absf(c.shift) < 0.15:
 			c.bypass = false
-	elif static_lead and c.blocked > (0.5 if c.duty != "" else 1.2) and dist_line > 8.0 and c.tu < 0.0:
+	elif static_lead and c.blocked > (0.5 if c.duty != "" else 1.2) and dist_line > 8.0 and (c.tu < 0.0 or not net.junctions.has(c.b)):
 		var ds := -(c.lead_hw + c.half_w + 1.0) - maxf(c.shift, 0.0)
-		var side := _scan(c, ds, 60.0)
-		if wants_bypass(true, c.blocked, dist_line, false, float(side[0]), float(side[1]), c.gap, c.duty != ""):
+		var side := _scan(c, ds, 110.0)
+		if wants_bypass(true, c.blocked, dist_line, false, float(side[0]), float(side[1]), c.gap, c.duty != "") and _rear_clear(c, ds, 1.0):
 			c.shift_target = ds
 			c.bypass = true
 			c.blocked = 0.0
@@ -933,6 +1418,10 @@ func _sense(c: RCar, near: bool) -> void:
 
 
 func _lane_change(c: RCar, dist_line: float) -> void:
+	# Na emenda a geometria depende da faixa ocupada. Termine a transição
+	# entre os dois canteiros antes de decidir trocar de faixa.
+	if _entry(c) or (c.s < 14.0 and _outbound.has(Vector2i(c.a, c.lane))):
+		return
 	var nl := net.lanes(c.a, c.b)
 	if nl < 2:
 		c.lane = 0
@@ -1025,15 +1514,16 @@ func _beside_clear(c: RCar) -> bool:
 	var r := Vector3(-f.z, 0, f.x)
 	var back := -c.shift          # para onde fica a faixa (metros para a direita)
 	for i in _ob_pos.size():
-		if i == c.oi or _ob_kind[i] > K_PLAYER_CAR:
+		if i == c.oi:
 			continue
 		var rel := _ob_pos[i] - p
-		if absf(rel.x) > 30.0 or absf(rel.z) > 30.0:
+		if absf(rel.y) > 2.5 or absf(rel.x) > 30.0 or absf(rel.z) > 30.0:
 			continue
 		var along := rel.dot(f)
-		if along < -(c.v.length * 0.5 + _ob_hl[i] + 1.5) or along > 10.0:
+		if along < -(c.v.length * 0.5 + _ob_hl[i] + 1.5) or along > 16.0:
 			continue
-		if absf(rel.dot(r) - back) < c.half_w + _ob_hw[i] + 0.4:
+		var gap := 1.4 if _ob_kind[i] == K_CHILD else 0.65 if _ob_kind[i] >= K_PED else 0.4
+		if absf(rel.dot(r) - back) < c.half_w + _ob_hw[i] + gap:
 			return false
 	return true
 
@@ -1061,12 +1551,8 @@ func _may_enter(c: RCar, j: LaneNet.Junction, dist_line: float) -> bool:
 	if j.ctrl == "semaforo":
 		var st := net.light(j, c.nj_in, time)
 		if st == LaneNet.RED:
-			# de madrugada, parte dos motoristas para, olha e passa; viatura e ambulância em
-			# chamado diminuem, olham e passam a qualquer hora
-			if c.duty != "":
-				if c.spd > 3.0:
-					return false
-			elif not (_dawn and c.run_red and c.wait > 1.5):
+			# Só o socorro em serviço pode passar, devagar e com a via livre.
+			if c.duty == "" or c.spd > 3.0:
 				return false
 			for o: RCar in coming:
 				if o.nj_in != c.nj_in and _eta(o, j.node) < gap_t + 2.0 and not _held_by(o, c):
@@ -1074,8 +1560,9 @@ func _may_enter(c: RCar, j: LaneNet.Junction, dist_line: float) -> bool:
 			if not inside.is_empty():
 				return false
 		elif st == LaneNet.YELLOW:
-			var can_stop := dist_line > c.spd * c.spd / (2.0 * 3.2) + 1.5
-			if can_stop and not c.run_yellow:
+			var free := dist_line - c.v.length * 0.5 - 0.3
+			var braking := 3.2 * (1.0 - _rain * 0.2)
+			if c.spd < 0.5 or free >= c.spd * 0.25 + c.spd * c.spd / (2.0 * braking):
 				return false
 	elif j.ctrl == "preferencial":
 		var my := int(j.rank.get(c.nj_in, 0))
@@ -1172,7 +1659,28 @@ func _advance(c: RCar, dist: float) -> void:
 				_end_turn(c)
 			continue
 		var L := net.length(c.a, c.b)
+		var entry := _entry(c)
+		if entry:
+			c.s = minf(L, c.s + dist)
+			if c.s >= L:
+				_arrivals.append(c)
+			return
 		var edge_end := L - minf(net.radius(c.b), L * 0.45)
+		# Reconfere o sinal no passo em que o para-choque alcança a linha,
+		# mesmo entre duas sondagens dos carros distantes. Em trechos muito
+		# curtos, o carro pode sair da curva anterior já além do limite do
+		# para-choque. Nesse caso segura onde está, sem recuar ou avançar.
+		var front_limit := edge_end - c.v.length * 0.5
+		if c.s + dist >= front_limit - 0.3 and c.duty == "":
+			var j: LaneNet.Junction = net.junctions.get(c.b)
+			if j and j.ctrl == "semaforo" and net.light(j, c.a, time) == LaneNet.RED:
+				c.s = maxf(c.s, front_limit - 0.3)
+				c.spd = 0.0
+				c.acc = 0.0
+				c.v.speed = 0.0
+				c.v.braking = true
+				c.scan_t = 0.0
+				return
 		if c.s + dist < edge_end:
 			c.s += dist
 			return
@@ -1203,6 +1711,7 @@ func _start_turn(c: RCar) -> void:
 	var keep := c.shift if j == null and n != a else 0.0     # curva de rua: o desvio continua
 	c.t0 = net.point(a, b, L - r_in, c.lat + c.shift)
 	c.t2 = net.point(b, n, c.r_out, net.lane_off(b, n, c.lane_out) + keep)
+	c.turn_shift = keep
 	var d1 := net.dir(a, b)
 	var d2 := net.dir(b, n)
 	if n == a:
@@ -1217,12 +1726,15 @@ func _start_turn(c: RCar) -> void:
 			var t := (w.x * d2.z - w.z * d2.x) / den
 			c.t1 = c.t0 + d1 * clampf(t, 0.0, r_in + c.r_out + 12.0)
 	c.t1.y = (c.t0.y + c.t2.y) * 0.5
-	# comprimento aproximado da curva
+	# A derivada de uma Bézier não é constante. Guarde os comprimentos
+	# acumulados para que o velocímetro corresponda ao avanço na curva.
 	var len := 0.0
 	var prev := c.t0
-	for i in range(1, 7):
-		var q := _bez(c, float(i) / 6.0)
+	c.turn_marks.resize(9)
+	for i in range(1, 9):
+		var q := _bez(c, float(i) / 8.0)
 		len += prev.distance_to(q)
+		c.turn_marks[i] = len
 		prev = q
 	c.tlen = maxf(len, 0.5)
 	c.tu = 0.0
@@ -1239,7 +1751,7 @@ func _start_turn(c: RCar) -> void:
 			_inside[b] = []
 		(_inside[b] as Array).append(c)
 		if j.ctrl == "semaforo" and net.light(j, a, time) == LaneNet.RED and net.light(j, a, time - 1.5) == LaneNet.RED:
-			stats["chamado" if c.duty != "" else ("madrugada" if _dawn and c.run_red else "vermelho")] += 1
+			stats["chamado" if c.duty != "" else "vermelho"] += 1
 			if OS.has_environment("CV_DEBUG_TRANSITO"):
 				print("  [vermelho] #%d %s vel %.1f nj %d (este %d) nj_dist %.1f stop_gap %.1f perto %s rota %d/%d espera %.1f acc %.1f fase %.1f" % [c.id, c.prof_id, c.spd, c.nj, b, c.nj_dist, c.stop_gap, c.v.global_position.distance_to(region.focus) < FAR, c.ri, c.route.size(), c.wait, c.acc, fposmod(time + j.offset, net.cycle())])
 
@@ -1262,18 +1774,33 @@ func _bez(c: RCar, t: float) -> Vector3:
 	return c.t0 * (u * u) + c.t1 * (2.0 * u * t) + c.t2 * (t * t)
 
 
+func _curve_time(c: RCar, meters: float) -> float:
+	if c.turn_marks.is_empty():
+		return clampf(meters / maxf(c.tlen, 0.001), 0.0, 1.0)
+	var i := clampi(c.turn_marks.bsearch(meters), 1, 8)
+	var k := (meters - c.turn_marks[i - 1]) / maxf(c.turn_marks[i] - c.turn_marks[i - 1], 0.0001)
+	return (i - 1 + clampf(k, 0.0, 1.0)) / 8.0
+
+
 func _place(c: RCar, delta: float, near: bool) -> void:
 	var at: Vector3
 	var d: Vector3
 	if c.tu >= 0.0:
-		var t := clampf(c.tu / c.tlen, 0.0, 1.0)
+		var t := _curve_time(c, c.tu)
 		at = _bez(c, t)
 		d = (c.t1 - c.t0) * (1.0 - t) + (c.t2 - c.t1) * t
+		if not net.junctions.has(c.b) and c.nxt != c.a:
+			# curva de rua (sem cruzamento): o desvio pedido (contorno, sirene) vale aqui também
+			c.shift = move_toward(c.shift, c.shift_target, 1.6 * delta)
+			var dn := Vector3(d.x, 0.0, d.z)
+			if dn.length_squared() > 1e-6 and absf(c.shift - c.turn_shift) > 0.001:
+				at += LaneNet.right_of(dn.normalized()) * (c.shift - c.turn_shift)
 	else:
 		# desliza até o centro da faixa e até o desvio pedido
 		var want := net.lane_off(c.a, c.b, c.lane)
-		c.lat = move_toward(c.lat, want, 1.3 * delta)
-		c.shift = move_toward(c.shift, c.shift_target, 1.6 * delta)
+		c.lat = move_toward(c.lat, want, minf(1.3, c.spd * 0.45) * delta)
+		var steer_rate := minf(1.6, c.spd * (1.2 if c.bypass else 0.6))
+		c.shift = move_toward(c.shift, c.shift_target, steer_rate * delta)
 		at = net.point(c.a, c.b, c.s, c.lat + c.shift)
 		d = net.dir(c.a, c.b)
 		# enquanto muda de lado o carro aponta um pouco para onde vai
@@ -1284,7 +1811,23 @@ func _place(c: RCar, delta: float, near: bool) -> void:
 	if d.length_squared() < 1e-6:
 		d = c.v.global_transform.basis.z
 	d = d.normalized()
-	var y := region._ground(Vector3(at.x, at.y + 1.0, at.z), near)
+	# Os canteiros têm larguras diferentes. Ajuste os últimos metros da
+	# própria pista em vez de trocar a posição lateral ao passar a divisa.
+	var blend := 0.0
+	if c.tu < 0.0 and not _inbound.is_empty():
+		var lane := _entry(c)
+		var outgoing := false
+		if not lane:
+			lane = _outbound.get(Vector2i(c.a, c.lane))
+			outgoing = true
+		if lane:
+			var dist := c.s if outgoing else net.length(c.a, c.b) - c.s
+			blend = 1.0 - smoothstep(0.0, 13.0, dist)
+			var tangent := lane.tangent_at(0.0)
+			var end := lane.pts[-1] + tangent * dist if outgoing else lane.pts[0] - tangent * dist
+			at = at.lerp(end, blend)
+			d = d.lerp(tangent, blend)
+	var y := region._ground(Vector3(at.x, at.y + 1.0, at.z), near) * (1.0 - blend)
 	var yaw := atan2(d.x, d.z)
 	var cur := c.v.rotation.y
 	c.v.global_position = Vector3(at.x, y, at.z)

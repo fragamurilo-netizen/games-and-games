@@ -2,7 +2,7 @@
 // chão do mapa inteiro e pelos pisos "grama", "areia" e "terra" do surface. Cada tipo tem uma
 // função de altura (barata, para o parallax e a normal) e uma de cor. Medidas em metros.
 //
-// - grama: touceiras (Voronoi de ~18 cm) com folhas finas viradas cada uma para um lado, terra
+// - grama: touceiras com folhas curvas em camadas, terra
 //   aparecendo entre as touceiras, manchas secas, trevo e florzinhas;
 // - terra: torrões, pedrinhas soltas e rachaduras de terra seca;
 // - areia: ondulação do vento e grão;
@@ -87,6 +87,26 @@ float g_detail(float fw, float size) {
 
 // ------------------------------------------------------------------ grama
 
+global uniform vec4 cv_breeze;
+global uniform float cv_wind;
+
+// Folhas deitadas no chão. O pé tem sombra de contato e a ponta acompanha a
+// rajada. O perfil termina dentro da célula para não cortar a folha na emenda.
+float g_blades(vec2 p, float fw, float angle, vec2 sway) {
+	vec2 cell = g_rot(p, angle) * vec2(10.0, 4.0);
+	vec2 seed = g_hash22(floor(cell));
+	vec2 local = fract(cell);
+	float t = (local.y - 0.04 - 0.19 * seed.x) / (0.44 + 0.30 * seed.y);
+	float bend = (seed.y - 0.5) * 0.34 + dot(sway, vec2(cos(angle), -sin(angle)));
+	float center = 0.5 + (seed.x - 0.5) * 0.22 + t * t * bend;
+	float w = (0.11 + 0.04 * seed.y) * (1.0 - t * t);
+	float edge = abs(local.x - center);
+	float aa = max(0.016, fw * 4.0);
+	float leaf = (1.0 - smoothstep(w - aa, w + aa, edge)) * min(1.0, 0.14 / aa);
+	float profile = smoothstep(0.0, 0.18, t) * (1.0 - smoothstep(0.76, 1.0, t));
+	return leaf * profile * (smoothstep(0.15, 0.75, t) - 0.46 + 0.30 * (seed.x - 0.5));
+}
+
 // folhas em três escalas, todas alongadas: folha fina (~1,5 cm, só de perto), tufo (~6 cm, que
 // ainda se vê no zoom normal) e moita (~20 cm). Cada escala tem dois ângulos fixos misturados por
 // um ruído suave, assim a grama "deita" para lados diferentes sem desenhar célula nenhuma.
@@ -96,16 +116,27 @@ float g_streak(vec2 q, float ang, vec2 sc, float off) {
 
 float g_grass_h(vec2 p, float fw, float len) {
 	vec2 q = p / len;
-	float wsel = smoothstep(0.3, 0.7, g_vn(q * 0.7 + 2.0));
 	float df = g_detail(fw, 0.015 * len);
 	float dm = g_detail(fw, 0.055 * len);
-	float fine = mix(g_streak(q, 0.4, vec2(75.0, 6.0), 0.0), g_streak(q, 2.2, vec2(75.0, 6.0), 4.0), wsel);
-	fine = max(fine, g_streak(q, 1.3, vec2(110.0, 9.0), 7.0) * 0.9);
-	float tuft = mix(g_streak(q, 0.9, vec2(20.0, 4.0), 1.0), g_streak(q, 2.6, vec2(20.0, 4.0), 5.0), wsel);
-	tuft = tuft * 0.7 + g_vn(q * 26.0 + 3.0) * 0.3;
+	// A altura entra em cada passo do parallax. Evitar as estrias já
+	// menores que o pixel conserva o mesmo tom médio sem recalcular o ruído.
+	float fine = 0.5;
+	float tuft = 0.5;
+	if (dm > 0.0) {
+		float wsel = g_vn(q * 0.7 + 2.0);
+		// Curvar o domínio aos poucos quebra a grade sem alternar de
+		// repente entre duas direções nas bordas das manchas.
+		q += vec2(0.38, -0.29) * (wsel - 0.5);
+		if (df > 0.0) {
+			fine = mix(g_streak(q, 0.4, vec2(75.0, 6.0), 0.0), g_streak(q, 2.2, vec2(75.0, 6.0), 4.0), wsel);
+			fine = max(fine, g_streak(q, 1.3, vec2(110.0, 9.0), 7.0) * 0.9);
+		}
+		tuft = mix(g_streak(q, 0.16, vec2(15.0, 5.0), 1.0), g_streak(q, 1.84, vec2(15.0, 5.0), 5.0), wsel);
+		tuft = tuft * 0.7 + g_vn(q * 26.0 + 3.0) * 0.3;
+	}
 	float body = g_fbm(q * 2.2);
 	float h = body * 0.25 + mix(0.5, tuft, dm) * 0.4 + mix(0.5, fine, df) * 0.35;
-	h = clamp((h - 0.5) * 1.7 + 0.5, 0.0, 1.0);
+	h = clamp((h - 0.5) * 1.42 + 0.5, 0.0, 1.0);
 	// pisoteio e falhas: grama baixa
 	float worn = smoothstep(0.62, 0.85, g_fbm(p * 0.22 + 4.0));
 	return clamp(h - worn * 0.35, 0.0, 1.0);
@@ -118,33 +149,48 @@ vec4 g_grass(vec2 p, float fw, vec3 ca, vec3 cb, float dry, float len, out float
 	float small = g_fbm(p * 2.2 - 1.0);
 	// tom em três escalas: manchas grandes, médias e cada touceira
 	vec3 c = mix(ca, cb, smoothstep(0.2, 0.8, big * 0.65 + small * 0.35));
-	float hj = g_vn(p * 3.0 / len + 11.0);
-	float hk = g_vn(p * 5.0 / len - 4.0);
-	c *= vec3(0.92 + 0.16 * hj, 0.95 + 0.1 * hk, 0.9 + 0.16 * (1.0 - hj));
+	// O mesmo pulso percorre as pontas das touceiras em grass_blade.gdshader.
+	float pulse = sin(cv_breeze.z * 0.50 - dot(p, cv_breeze.xy) * 0.50);
+	float breeze = min(1.0, cv_wind * 0.07) * pulse;
+	float detail = g_detail(fw, 0.042 * len);
+	float blades = 0.0;
+	if (detail > 0.0) {
+		vec2 q = p / len + vec2(midn * 0.42, small * 0.082);
+		vec2 sway = cv_breeze.xy * (breeze * 0.084);
+		blades = g_blades(q, fw / len, -0.22, sway) + g_blades(q + 3.7, fw / len, 1.38, sway);
+		blades *= detail;
+		h = clamp(h + 0.32 * blades, 0.0, 1.0);
+	}
+	c *= vec3(0.89 + 0.19 * midn, 0.97 + 0.07 * small, 1.11 - 0.21 * midn);
+	c *= 1.0 + 0.33 * blades + 0.06 * breeze * h;
 	// manchas secas: palha
 	float lum = dot(cb, vec3(0.333));
 	vec3 straw = vec3(lum) * vec3(1.5, 1.25, 0.55);
 	float dr = clamp(smoothstep(0.55, 0.8, midn) * 0.6 + dry, 0.0, 1.0);
 	c = mix(c, straw * (0.85 + 0.3 * small), dr * (0.45 + 0.55 * h));
+	c *= mix(vec3(1.0), vec3(0.88, 1.0, 0.95), cv_wet * (1.0 - dr));
 	// ponta da folha clara, pé mais escuro
 	c *= mix(0.5, 1.22, h);
 	// terra nas falhas (pisoteio)
 	vec3 soil = ca * vec3(1.1, 0.72, 0.45) * 0.8;
 	float worn = smoothstep(0.62, 0.85, g_fbm(p * 0.22 + 4.0));
-	c = mix(c, soil * (0.85 + 0.3 * small), worn * smoothstep(0.35, 0.1, h) * 0.8);
+	c = mix(c, soil * (0.85 + 0.3 * small), worn * (1.0 - smoothstep(0.1, 0.35, h)) * 0.8);
 	// trevo e mato rasteiro de folha redonda
-	float clov = smoothstep(0.7, 0.8, g_fbm(p * 0.8 - 7.0));
-	vec3 vc = g_vor(p * 26.0);
-	vec3 cl = ca * (0.75 + 0.45 * smoothstep(0.0, 0.3, vc.x)) * vec3(0.85, 1.08, 0.9);
-	c = mix(c, cl, clov * 0.75 * g_detail(fw, 0.04));
-	// florzinhas brancas e amarelas
-	vec2 fc = floor(p * 3.0);
-	vec2 fo = g_hash22(fc) * 0.7 + 0.15;
-	float fd = length(fract(p * 3.0) - fo);
-	float fl = step(0.955 - clov * 0.08, g_hash12(fc + 13.0)) * smoothstep(0.05, 0.025, fd) * g_detail(fw, 0.03);
-	vec3 fcol = mix(vec3(0.92, 0.9, 0.82), vec3(0.95, 0.75, 0.12), step(0.55, g_hash12(fc + 5.0)));
-	c = mix(c, fcol, fl);
-	h = max(h, fl * 0.9);
+	float clover_detail = g_detail(fw, 0.04);
+	if (clover_detail > 0.0) {
+		float clov = smoothstep(0.7, 0.8, g_fbm(p * 0.8 - 7.0));
+		vec3 vc = g_vor(p * 26.0);
+		vec3 cl = ca * (0.75 + 0.45 * smoothstep(0.0, 0.3, vc.x)) * vec3(0.85, 1.08, 0.9);
+		c = mix(c, cl, clov * 0.75 * clover_detail);
+		// florzinhas brancas e amarelas
+		vec2 fc = floor(p * 3.0);
+		vec2 fo = g_hash22(fc) * 0.7 + 0.15;
+		float fd = length(fract(p * 3.0) - fo);
+		float fl = step(0.955 - clov * 0.08, g_hash12(fc + 13.0)) * (1.0 - smoothstep(0.025, 0.05, fd)) * g_detail(fw, 0.03);
+		vec3 fcol = mix(vec3(0.92, 0.9, 0.82), vec3(0.95, 0.75, 0.12), step(0.55, g_hash12(fc + 5.0)));
+		c = mix(c, fcol, fl);
+		h = max(h, fl * 0.9);
+	}
 	rgh = 0.8 + 0.12 * (1.0 - h);
 	return vec4(c, h);
 }
@@ -280,7 +326,10 @@ vec4 g_litter(vec2 p, float fw, vec3 ca, vec3 cb, out float rgh) {
 // ------------------------------------------------------------------ parallax e normal
 
 float g_depth(int kind) {
-	if (kind == G_GRASS) return 0.075;
+	// O relevo fino representa só a base da forração. As folhas altas já
+	// têm geometria e uma normal própria. Repetir a altura nos dois níveis
+	// gerava manchas quase pretas a cada par de pixels.
+	if (kind == G_GRASS) return 0.021;
 	if (kind == G_DIRT) return 0.035;
 	if (kind == G_SAND) return 0.025;
 	if (kind == G_ROCK) return 0.07;

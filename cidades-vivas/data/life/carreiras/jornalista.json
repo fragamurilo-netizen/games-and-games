@@ -1,0 +1,13 @@
+{
+  "ocorrencia":"A redação recebeu informações de um chamado na região.",
+  "visita":"A pauta acompanha os serviços públicos do bairro.",
+  "memoria":"Falou com a reportagem perto da entrada.",
+  "resposta":"Todo dia passo por aqui nesse horário.",
+  "manchete":"Serviços do bairro · A reportagem esteve em {local}. {pauta} A apuração começou às {hora}.",
+  "tarefas":[
+    {"acao":"Preparar a pauta","pergunta":"{pauta} Chegou um vídeo de {local} sem data. Qual a primeira tarefa?","opcoes":["Identificar a origem e ir ao local","Publicar como transmissão ao vivo","Usar a data do encaminhamento"],"retorno":"Confirme a origem e o horário da imagem.","min":30},
+    {"acao":"Checar informações na rua","pergunta":"Você chegou a {local}. Uma mensagem de autoria desconhecida circula no bairro. Como verificar o relato?","opcoes":["Observar a cena e buscar outra fonte","Repetir a frase mais compartilhada","Aceitar a primeira versão"],"efeito":"entrevista","rua":true,"retorno":"A matéria precisa de verificação no local.","min":45},
+    {"acao":"Selecionar o material","pergunta":"Uma das fotos mostra em primeiro plano o documento de um morador. O que enviar à edição?","opcoes":["Um enquadramento sem dados pessoais","A imagem com o número legível","Só uma ampliação do documento"],"rua":true,"retorno":"Proteja os dados de quem aparece na matéria.","min":20},
+    {"acao":"Fechar a edição","pergunta":"A redação recebeu uma estimativa sem fonte. Como fechar a matéria de {local}?","opcoes":["Publicar apenas o que foi verificado","Usar a estimativa no título","Inventar um número aproximado"],"efeito":"publicar","retorno":"A editoria reteve a matéria para revisão.","min":45}
+  ]
+}
