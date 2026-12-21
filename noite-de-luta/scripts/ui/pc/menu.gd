@@ -73,6 +73,8 @@ func refresh() -> void:
 	_item(column, I18n.t("Boxe"), I18n.t("Assuma o córner de um boxeador."), UIManager.push.bind("boxing"), Kit.BOXING)
 	if Promotions.licensed():
 		_item(column, I18n.t("Editor"), I18n.t("Edite atletas, equipes e organizações."), UIManager.push.bind("world_editor"), Kit.KAYLA)
+	if saved or Promotions.licensed():
+		_item(column, I18n.t("Pesquisar lutadores"), I18n.t("Nome, apelido, país ou equipe"), _search_athletes, Kit.ILIA)
 	_item(column, I18n.t("Opções"), I18n.t("Mundo, imagem, áudio e controles."), UIManager.push.bind("settings"), Kit.ILIA)
 	_item(column, I18n.t("Créditos"), I18n.t("Equipe e licenças."), UIManager.push.bind("credits"), Kit.BELTS)
 	_item(column, I18n.t("Sair"), I18n.t("Fechar o jogo e voltar à área de trabalho."), _exit_game, DesktopPhoto.ART[1] if AppSettings.world_real else Kit.ALEX)

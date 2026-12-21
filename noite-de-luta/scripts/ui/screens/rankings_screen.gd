@@ -10,6 +10,8 @@ var _wide := false
 var _full_table := false
 var _broadcast := true
 var _radar := false
+var _worldwide := false
+const Watch := preload("res://scripts/systems/form_watch.gd")
 var _scope := "league"
 var _mode := "form"
 var _ready_only := false
@@ -24,6 +26,7 @@ const ProgressiveRoster := preload("res://scripts/ui/components/progressive_rost
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = "Rankings"
+	_worldwide = bool(p.get("worldwide",false))
 	_radar = bool(p.get("radar", false))
 	if p.has("div"):
 		_div = String(p["div"])
@@ -97,7 +100,7 @@ func _filters(c: VBoxContainer, w: GameWorld, compact := false) -> void:
 		if d.sex == _sex:
 			items.append([String(d.id), String(d.name)])
 	var options := [["p4p", "Peso por peso"]]
-	if _sex == "m":
+	if _sex == "m" and not _worldwide:
 		options.append(["bmf", "BMF"])
 	if not compact and content_width() >= 990:
 		options.append_array(items)
@@ -130,9 +133,43 @@ func _columns(c: VBoxContainer) -> Array:
 	return [story, table]
 
 
+func _switch_ranking(key: String) -> void:
+	_worldwide = key == "world"
+	_set_division("p4p" if _div == "bmf" else _div)
+
+
+func _world_list(w: GameWorld, c: VBoxContainer) -> void:
+	var rows := Rankings.worldwide(w,_sex,_div)
+	c.add_child(UIKit.section_header("Ranking mundial"))
+	var table := UIKit.vbox(2)
+	c.add_child(table)
+	var offset := 0
+	for row: Dictionary in rows.slice(0, _shown):
+		var f := w.fighter(row.id)
+		offset += 1
+		var detail := Watch.league(w,f)
+		var record := UIKit.colored(f.record_text(),UIColors.MUTED,"Small")
+		if _div == "p4p":
+			detail = Matchmaker.division_short(f.division) + " · " + detail
+		var rank := UIKit.colored(str(offset),UIColors.GOLD if offset == 1 else UIColors.TEXT,"H3")
+		rank.custom_minimum_size.x = 46
+		table.add_child(FightKit.fighter_row(w,f,UIManager.push.bind("fighter",{"id":f.id}),
+			detail,UIColors.MUTED,"",record,"Campeão" if row.belt and f.sex == "m" else ("Campeã" if row.belt else ""),UIColors.GOLD,rank))
+	if rows.size() > _shown:
+		c.add_child(Index.action("Mostrar mais", func():
+			_shown += 50
+			refresh()))
+
+
 func refresh() -> void:
 	var w := world()
 	if w == null:
+		return
+	if params.get("spotlight",false):
+		screen_title = I18n.t("Destaques")
+		screen_subtitle = w.league_name()
+		UIManager.refresh_chrome()
+		preload("res://scripts/ui/components/spotlight.gd").build(w,reset(),self)
 		return
 	var challenger := w.fighter(int(params.get("challenger", -1)))
 	if challenger != null and _div in ["p4p", "bmf"]:
@@ -147,11 +184,16 @@ func refresh() -> void:
 	var tv := challenger == null and ufc and _div != "bmf" and Promotions.has_division(w, _div)
 	var regular := challenger == null and _div not in ["bmf", "p4p"]
 	var radar := regular and _radar
-	var side := tv and not radar and _broadcast and content_width() >= 1280
+	var side := tv and not _worldwide and not radar and _broadcast and content_width() >= 1280
 	var panels := _columns(c) if side else [c,c]
 	var filters: VBoxContainer = panels[0]
 	if challenger == null:
+		filters.add_child(Index.choices([["league",w.league_short()],["world","Mundial"]],
+			"world" if _worldwide else "league", _switch_ranking, 23))
 		_filters(filters, w, side)
+		if _worldwide:
+			_world_list(w,c)
+			return
 	filters.add_child(Index.rule())
 	if tv:
 		var points := _div == "p4p"

@@ -34,6 +34,7 @@ static func bout_row(w: GameWorld, b: Bout, cb: Callable = Callable(), with_resu
 		cap.add_child(UIKit.colored(String(tag[0]), tag[1], "Caps"))
 	v.add_child(cap)
 	var h := UIKit.hbox(UITokens.S1)
+	var photos := []
 	var wid := int(b.result.get("winner_id", -1)) if b.status == "feita" else -2
 	for i in 2:
 		var f := w.fighter(b.a if i == 0 else b.b)
@@ -44,6 +45,7 @@ static func bout_row(w: GameWorld, b: Bout, cb: Callable = Callable(), with_resu
 		bar.custom_minimum_size = Vector2(4, 56)
 		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var p := FightKit.portrait(w, f, 56)
+		photos.append(p)
 		var tv := UIKit.vbox(0)
 		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -119,6 +121,8 @@ static func bout_row(w: GameWorld, b: Bout, cb: Callable = Callable(), with_resu
 		if m == "DEC" or b.result.has("ballots") or (wid < 0 and not (b.result.get("cards", []) as Array).is_empty()):
 			v.add_child(UIKit.label("Juízes: %s" % FightKit.cards_text(b), "Small", true))
 	var row := UIKit.tap_row(v, cb)
+	FightKit.profile_target(photos[0],w.fighter(b.a))
+	FightKit.profile_target(photos[1],w.fighter(b.b))
 	return row
 
 

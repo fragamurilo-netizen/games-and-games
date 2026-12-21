@@ -10,6 +10,23 @@ var _rolls := 0
 var _travels := 0
 var _last := {}
 var _calls := 0
+var _peak_fill := 0.0
+
+
+func _check_framing(f: Dictionary) -> void:
+	var viewport := Rect2(Vector2.ZERO,Vector2(arena._vp.size))
+	var top := INF
+	var bottom := -INF
+	for key: String in FightView3D.FRAME_RADII:
+		var point: Vector3 = f[key]
+		var screen := arena._cam.unproject_position(point)
+		if arena._cam.is_position_behind(point) or not viewport.has_point(screen):
+			errors += 1
+		if key == "frame_head":
+			top = screen.y
+		if key.ends_with("_foot"):
+			bottom = maxf(bottom,screen.y)
+	_peak_fill = maxf(_peak_fill,(bottom-top)/viewport.size.y)
 
 
 func _check_light(f: Dictionary) -> void:
@@ -96,13 +113,15 @@ func _run() -> void:
 		if stage.motion_cue().get("type") == "golpe":
 			for actor: Dictionary in arena._figs:
 				_check_light(actor)
+				_check_framing(actor)
 			if gallery != "":
 				await RenderingServer.frame_post_draw
 				_write_pair()
 			_frames += 1
 		if stage.idle():
 			break
-	if w.rng.state != rng or _resting == 0 or _rolls == 0 or _travels == 0:
+	print("Altura máxima do centro da cabeça ao apoio = %.1f%%" % (_peak_fill*100.0))
+	if _peak_fill < 0.65 or w.rng.state != rng or _resting == 0 or _rolls == 0 or _travels == 0:
 		errors += 1
 	print("quadros=%d sola=%d pivô=%d guarda=%d chamadas_máx=%d falhas=%d" % [_frames,_resting,_rolls,_travels,_calls,errors])
 	arena.free()

@@ -314,6 +314,8 @@ func _actions() -> VBoxContainer:
 		roster.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sports.add_child(roster)
 	box.add_child(sports)
+	if has_save or Promotions.licensed():
+		box.add_child(UIKit.button("Pesquisar lutadores", "GhostButton", _search_athletes, "search"))
 	var row := UIKit.hbox(UITokens.S2)
 	var shortcuts := [["Opções", "settings", "gear"], ["Créditos", "credits", "info"]]
 	if has_save and Promotions.licensed():
@@ -374,7 +376,14 @@ func _action_style(b: Button) -> void:
 
 
 ## Abre a carreira de um espaço e vai para o Início.
-func _open_slot(n: int) -> void:
+func _search_athletes() -> void:
+	if GameManager.has_save():
+		_open_slot(GameManager.slot, true)
+	else:
+		UIManager.push("world_editor", {"search": true})
+
+
+func _open_slot(n: int, search := false) -> void:
 	GameManager.use_slot(n)
 	# Carreira longa leva um instante para abrir em celular fraco: o aviso aparece antes.
 	await UIManager.busy("Abrindo a carreira…")
@@ -382,6 +391,8 @@ func _open_slot(n: int) -> void:
 		await UIManager.screens_ready()
 		UIManager.goto("hub")
 		UIManager.busy_done()
+		if search:
+			UIManager.push("secoes", {"athletes": true})
 	else:
 		UIManager.busy_done()
 		UIManager.toast("Não foi possível abrir o save.", UIColors.RED)

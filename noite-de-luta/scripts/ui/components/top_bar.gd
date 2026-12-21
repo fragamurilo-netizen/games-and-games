@@ -18,6 +18,7 @@ var money_lbl: Label
 var mail_btn: Button
 ## Três tracinhos no canto direito (1.72): abre o Menu com a busca e todas as seções.
 var menu_btn: Button
+var search_btn: Button
 var _mail_badge: CountBadge
 var _money_box: PanelContainer
 var _coin: TextureRect
@@ -109,6 +110,22 @@ func _ready() -> void:
 	mr.add_child(money_lbl)
 	_money_box.add_child(mr)
 	row.add_child(_money_box)
+	search_btn = Button.new()
+	search_btn.theme_type_variation = "IconButton"
+	search_btn.custom_minimum_size = Vector2(52, 64)
+	search_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	search_btn.tooltip_text = I18n.t("Pesquisar lutadores")
+	search_btn.accessibility_name = search_btn.tooltip_text
+	search_btn.expand_icon = true
+	search_btn.icon = UIKit.icon("search")
+	search_btn.visible = false
+	search_btn.pressed.connect(func():
+		var screen := UIManager.current()
+		if screen != null and screen.has_method("focus_athletes"):
+			screen.focus_athletes()
+		else:
+			UIManager.push("secoes", {"athletes": true}))
+	row.add_child(search_btn)
 	menu_btn = Button.new()
 	menu_btn.theme_type_variation = "IconButton"
 	menu_btn.custom_minimum_size = Vector2(56, 64)
@@ -208,6 +225,7 @@ func set_mail(shown: bool, count: int) -> void:
 
 func set_menu(shown: bool) -> void:
 	menu_btn.visible = shown
+	search_btn.visible = shown
 
 
 ## Bolinha com número no canto de um botão.

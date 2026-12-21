@@ -628,8 +628,12 @@ static func sign_up(w: GameWorld, f: Fighter, how: String, n: int = CONTRACT, an
 	if expanded(w) and how != "inicial":
 		var reason := String({"lenda": "Volta da aposentadoria", "reality": "Vitória no reality", "dwcs": "Contender Series", "substituto": "Substituição de última hora",
 			"estreia": "Vitória na estreia", "cinturao": "Título continental", "presidente": "Escolha da presidência"}.get(how, "Destaque regional"))
-		if how == "olheiro":
+		if how in ["olheiro","presidente"]:
 			reason = String(_candidate(w, f).get("reason", reason))
+		if how == "dwcs" and not f.history.is_empty():
+			var method := String(f.history.back().get("method",""))
+			if method in ["FIN","KO","TKO","DEC"]:
+				reason += " · " + String({"FIN":"finalização","KO":"nocaute","TKO":"nocaute técnico","DEC":"decisão"}[method])
 		if ex_champ != "":
 			reason = "Ex-campeão da %s" % ex_champ
 		var returning := legend or f.promo.has("ex")
@@ -750,7 +754,13 @@ static func after_fight(w: GameWorld, b: Bout, winner_id: int) -> void:
 					var room := openings(w, f.division) > 0
 					p = 0.25 + (0.33 if fin else 0.0) + clampf((pf - 50) * 0.01, -0.22, 0.30)
 					p += clampf(-gap / 500.0, -0.16, 0.16) + (0.12 if room else 0.0)
-					p = clampf(p, 0.08, 0.95)
+					if not fin and b.split_ballots():
+						p -= 0.18
+					if fin and int(b.result.get("round",3)) == 1:
+						p += 0.07
+					if int(f.record.w) <= 4 and pf < 70:
+						p -= 0.10
+					p = clampf(p, 0.05, 0.95)
 				if float(absi(hash([w.seed, b.id, side, "contrato"])) % 100) / 100.0 < p:
 					_offer(w, f, "dwcs")
 				elif w.is_user_fighter(f):
@@ -896,6 +906,8 @@ static func dwcs_eligible(w: GameWorld, f: Fighter) -> bool:
 			return false
 		var wins := int(f.record.w)
 		var defeats := int(f.record.l)
+		if w.age_of(f) < 18 or f.streak < 1 or w.week - f.last_fight_week > 60:
+			return false
 		# Espaço para campeões regionais e veteranos que embalaram mais tarde.
 		return wins >= 3 and wins > defeats and ((f.streak >= 1 and wins - defeats >= 2) or (defeats <= 1 and wins >= 4) or _holds_cont_belt(w, f))
 	return has_division(w, f.division) and f.is_pro() and not on_roster(w, f) and not Leagues.signed(f) and w.age_of(f) <= 31 and int(f.record["l"]) <= 2 and int(f.record["w"]) >= 3
@@ -1266,7 +1278,7 @@ static func _form(w: GameWorld, f: Fighter, inside: bool) -> Dictionary:
 ## Mercado regional. A observação aceita estreantes invictos e campeões de circuito,
 ## mas nunca tira alguém de uma luta já assinada ou de um contrato de outra liga.
 static func _candidate(w: GameWorld, f: Fighter) -> Dictionary:
-	if f == null or f.bout_id >= 0 or not _outside(w, f) or w.age_of(f) > 39:
+	if f == null or f.bout_id >= 0 or not _outside(w, f) or w.age_of(f) < 18 or w.age_of(f) > 39:
 		return {}
 	if f.suspension > 12 or int(f.injury.get("weeks", 0)) > 12 or not Decisions.find(w, "promo", f.id).is_empty():
 		return {}
@@ -1292,8 +1304,29 @@ static func _candidate(w: GameWorld, f: Fighter) -> Dictionary:
 	return {"id": f.id, "div": f.division, "score": roundi(score), "reason": reason}
 
 
-## A nota do olheiro do UFC para quem está fora (a mesma da contratação; 62 ou mais assina quando
-## abre vaga). `form` é o `_form` de fora do UFC ({} para calcular aqui).
+## Critério da contratação automática. A presidência ainda pode apostar
+## em um prospecto do radar antes que ele cumpra todos os requisitos.
+static func direct_path(w: GameWorld, f: Fighter, score: float) -> String:
+	if w.age_of(f) < 18 or w.week - f.last_fight_week > 52 or f.streak < 1:
+		return "vitória nos últimos 12 meses"
+	if _holds_cont_belt(w,f):
+		return ""
+	var wins := int(f.record.w)
+	var losses := int(f.record.l)
+	if f.promo.has("ex"):
+		return "" if wins_needed(w,f) == 0 and f.streak >= 2 and score >= 66 else "embalar duas vitórias de qualidade fora do UFC"
+	var stops := int(f.record.ko_w) + int(f.record.sub_w)
+	var breakout := losses == 0 and wins >= 4 and stops >= wins-1 and f.streak >= 3
+	if not breakout and (wins < 6 or wins < losses*2):
+		return "mais experiência ou destaque na seletiva"
+	if f.streak < 2:
+		return "duas vitórias seguidas"
+	if w.age_of(f) >= 35 and (f.streak < 3 or wins < 10):
+		return "sequência de destaque entre os veteranos"
+	return "" if score >= 68 else "vencer adversários mais fortes"
+
+
+## A mesma nota orienta o mercado e o relatório do olheiro.
 static func prospect_score(w: GameWorld, f: Fighter, form: Dictionary = {}) -> float:
 	if form.is_empty():
 		form = _form(w, f, false)
@@ -1304,12 +1337,12 @@ static func prospect_score(w: GameWorld, f: Fighter, form: Dictionary = {}) -> f
 	score += float(form.score) * 4.0 + clampi(f.streak, -2, 5) * 2.0
 	score += (15.0 if _holds_cont_belt(w, f) else 0.0) + (3.0 if w.age_of(f) <= 26 else 0.0)
 	score -= maxf(0.0, float(idle - 26) / 3.0) + maxi(0, w.age_of(f) - 33)
-	# No mundo real, finalização e sequência pesam como na contratação de verdade.
-	if f.vida.has("real") or f.vida.has("liga_real") or f.vida.has("promessa"):
-		var stops := int(f.record.get("ko_w", 0)) + int(f.record.get("sub_w", 0))
-		score += minf(5.0, float(stops) * 0.25)
-		if f.streak >= 4:
-			score += 2.0
+	# Mesma régua para o elenco inicial e a geração que vem da base.
+	var stops := int(f.record.get("ko_w", 0)) + int(f.record.get("sub_w", 0))
+	score += 5.0 * minf(1.0,float(stops)/maxi(5,wins))
+	score -= 3.0 * int(form.get("misses",0)) + 2.0 * int(form.get("decisive",0))
+	if f.streak >= 4:
+		score += 2.0
 	return score
 
 
@@ -1395,7 +1428,7 @@ static func _scout_month(w: GameWorld) -> void:
 		# Quem deve participar da seletiva não assina direto na véspera do torneio.
 		if w.month() in [6, 7, 8] and not w.is_president() and dwcs_eligible(w, f) and not _holds_cont_belt(w, f):
 			continue
-		if not _holds_cont_belt(w, f) and f.streak < 2 and int(entry.score) < 62:
+		if direct_path(w,f,entry.score) != "":
 			continue
 		_offer(w, f, "cinturao" if _holds_cont_belt(w, f) else "olheiro")
 		demand[div] -= 1

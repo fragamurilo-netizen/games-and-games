@@ -16,3 +16,5 @@ As imagens `arena.png`, `academia.png` e `encarada.png` são capturas da arena 3
 As pranchas `bastidores.png`, `../profile/octogono.png` e `../eventos/noites.png` contêm nove cenários originais criados com geração de imagens para o CagePulse. São ambientações fictícias de arena, academia, estúdio, cinturão, túnel e octógono. As fotos dos atletas, a marca e os dados da carreira são camadas independentes.
 
 A prancha `estrelas.png` reúne três ilustrações estáticas de Charles Oliveira, Islam Makhachev e Valentina Shevchenko criadas por geração de imagens para o menu do CagePulse. São interpretações artísticas sem vínculo ou endosso dos atletas. O jogo usa uma região da prancha por capa.
+
+Em 3.59, `campeoes.png` substitui os quatro fundos fotográficos padrão por ilustrações estáticas de Alex Pereira, Kayla Harrison e Ilia Topuria, incluindo uma segunda composição de Pereira com cinturão. Prancha original criada por geração de imagens, sem endosso dos atletas. Os JPEG de acervo permanecem disponíveis para os testes de retratos.

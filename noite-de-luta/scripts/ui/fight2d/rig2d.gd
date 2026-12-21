@@ -1773,6 +1773,23 @@ func joints(origin_x: float, ground_y: float, U: float) -> Dictionary:
 				if pitch > 0.0:
 					fx += dir * (0.55 - sqrt(0.55 * 0.55 - pitch * pitch)) * Uh
 				var tgtp := an.lerp(Vector2(fx, ground_y - (clearance + maxf(0.0, pitch)) * Uh), wp)
+				# Se o avanço do quadril esticar a perna inteira, elevar
+				# o calcanhar no arco do pé antes de soltar o antepé.
+				# Interseção da circunferência da sola com o alcance da perna.
+				var span := (l1p + l2p) * 0.999
+				if wp > 0.999 and clearance < 0.006 and pitch > 0.0 and hipj.distance_to(tgtp) > span:
+					var sole := 0.55 * Uh
+					var anchor := Vector2(origin_x + float(feet[side]) * U + dir * sole, ground_y - clearance * Uh)
+					var length := anchor.distance_to(hipj)
+					if length < span + sole and length > span - sole:
+						var reach_axis := anchor.direction_to(hipj)
+						var arc := (length * length + sole * sole - span * span) / (2.0 * length)
+						var side_len := sqrt(maxf(0.0, sole * sole - arc * arc))
+						var pivot_ankle := anchor + reach_axis * arc + reach_axis.orthogonal() * dir * side_len
+						var raised := (anchor.y - pivot_ankle.y) / Uh
+						if raised >= pitch and raised < 0.49 and (anchor.x - pivot_ankle.x) * dir > 0.0:
+							pitch = raised
+							tgtp = pivot_ankle
 				_support_leg(j, side, tgtp, Uh)
 				kn = j[side+"_kn"]
 				an = j[side+"_an"]

@@ -170,9 +170,15 @@ func _duel(w: GameWorld, b: Bout, result := false, compact := false) -> Control:
 	var detail := Index.line(foot.to_upper(), 19, Color("#ECEEF2"), "headline")
 	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	middle.add_child(detail)
-	row.add_child(FightKit.cutout(w, a, side))
+	var left := FightKit.cutout(w, a, side)
+	var right := FightKit.cutout(w, z, side, true)
+	# A caixa de progresso usa o modo compacto sem resultado.
+	if result or not compact:
+		FightKit.profile_target(left,a)
+		FightKit.profile_target(right,z)
+	row.add_child(left)
 	row.add_child(middle)
-	row.add_child(FightKit.cutout(w, z, side, true))
+	row.add_child(right)
 	ArenaArt.rail(row, UIColors.CORNER_RED, UIColors.CORNER_BLUE)
 	return row
 

@@ -5611,7 +5611,12 @@ func _camera(delta: float, snap: bool = false) -> void:
 			if st.get("g", "") in ["lateral", "meia"]:
 				lens += 0.68
 		else:
-			lens = [13.1, 10.1, 8.02, 6.15][_plan]
+			lens = [11.8, 8.8, 7.27, 6.15][_plan]
+			if not ring:
+				# Travelling curto na direção do clinch, com paralaxe da grade.
+				var push := 0.0 if snap else smoothstep(0.2, 4.8, _plan_t)
+				distance -= push * (1.35 if _plan == 0 else 2.3)
+				lens -= push * 0.32
 			if ring:
 				lens = lerpf(lens, 10.55, 0.56)
 			if st.pos == "clinch":
@@ -5645,7 +5650,17 @@ func _camera(delta: float, snap: bool = false) -> void:
 		drop = 0.0
 		# No fim o quadro desce um pouco mais: cabem as luvas de quem comemora e quem está deitado.
 		slack = 0.06 if (_ended and replay.is_empty() and _ann > 0.0) else 0.0
-	var z := minf(float(shot[0]) * tall, (w / u0) / maxf(4.0, x1 - x0 + 3.4))
+	var octagon := not ring and _live_cam() and not _walk_on() and not AppSettings.reduce_motion and not _iv_cam and not _loc_cam
+	var standing: bool = octagon and not down and st.pos != "chao"
+	if standing:
+		var tight := _plan >= 2 and _rt >= _wide_until
+		var fill := 0.834 if _plan == 0 else (0.96 if tight else 0.909)
+		if _rt < _wide_until:
+			fill = 0.84
+		shot = [fill * 9.6 / maxf(6.6, top), maxf(0.0, fill - 0.84)]
+		drop = float(shot[1])
+	var space_x := 2.24 if standing else 3.4
+	var z := minf(float(shot[0]) * tall, (w / u0) / maxf(4.0, x1 - x0 + space_x))
 	if ritual > 0.0:
 		drop = lerpf(drop, 0.015, ritual)
 		z = lerpf(z, (1.18 if _signature == 2 else 1.04) * tall, ritual)
@@ -5669,7 +5684,7 @@ func _camera(delta: float, snap: bool = false) -> void:
 	if (_ann > 0.0 and not _iv_cam) or entering:
 		zmin = minf(zmin, 0.72)
 	z = clampf(minf(z, (0.84 + drop) * hk / maxf(1.0, top)), zmin, 1.6 * tall)
-	if _live_cam() and not down and _plan == 0:
+	if _live_cam() and not down and _plan == 0 and not standing:
 		# Reserva teto para a guarda alta e alguns centímetros de lona abaixo dos pés.
 		z = minf(z, maxf(0.92, 0.775 * hk / maxf(1.0, top)))
 	if AppSettings.reduce_motion:
@@ -5735,6 +5750,11 @@ func _camera(delta: float, snap: bool = false) -> void:
 		var pan_floor := smoothstep(0.05, 0.33, foremost)
 		var clearance := 0.092 if bug.is_empty() else 0.116
 		vy = lerpf(vy, minf(vy, clearance - (foremost + 0.099) * _vz / hk), pan_floor)
+	if standing:
+		# Manter a mesma folga sobre a cabeça com ou sem o placar.
+		var floor_ratio := 0.88 if bug.is_empty() else (0.792 if bug.get("title", "") != "" or (_broadcast.style == CompetitionTV.TICKET and not _ufc()) else 0.834)
+		var margin := 0.084 if _plan == 0 else 0.055
+		vy = clampf(top * _vz / hk + margin - floor_ratio, 0.0, maxf(0.0, 0.965 - floor_ratio - foremost * _vz / hk))
 	_vy = vy if snap else lerpf(_vy, vy, 1.0 - exp(-8.0 * delta))
 	if (_ended and _winner >= 0 and not _iv_cam and replay.is_empty()) or entering:
 		# A abertura da lente leva alguns quadros. Protege a borda superior
@@ -5742,7 +5762,7 @@ func _camera(delta: float, snap: bool = false) -> void:
 		_vz = minf(_vz, (0.835 + _vy) * hk / maxf(top, 1.0))
 	if tracking:
 		# Enquadramento de segurança durante uma queda ou um chute de grande alcance.
-		var safe := minf(w / u0 / maxf(1.0, x1 - x0 + 1.18), 0.905 * hk / maxf(top, 1.0))
+		var safe := minf(w / u0 / maxf(1.0, x1 - x0 + 1.18), (0.94 if standing else 0.905) * hk / maxf(top, 1.0))
 		_vz = minf(_vz, maxf(0.74, safe))
 	var half := w / u0 * 0.5 / _vz
 	# 1.60: com alguém na lona perto da grade, a câmera pode ir além da borda do octógono (o corpo
@@ -10718,9 +10738,9 @@ func _floor_contact(rig: Rig2D, lens: Vector3, project: bool, visual: Dictionary
 		rig.project_feet(j, lens.x, lens.z, Vector3(_cam, _lens_height, _lens_distance))
 	var u := float(j.U)
 	var angle := clampf(_lens_height / _lens_distance, 0.21, 0.62)
-	var key := Vector2(0.42, 0.58).rotated(_azimuth)
+	var key := Vector2(0.31, 0.43).rotated(_azimuth)
 	key.y *= -angle
-	var ink := Color("#050912")
+	var ink := Color("#101D2B")
 	var hip: Vector2 = j.hip
 	var low := 1.0 - smoothstep(0.48, 1.95, (lens.y - hip.y) / u)
 	for side: String in ["nl", "fl"]:
@@ -10760,7 +10780,7 @@ func _floor_contact(rig: Rig2D, lens: Vector3, project: bool, visual: Dictionary
 	var b := point + key * maxf(0.0, lens.y - neck.y)
 	var across := Vector2.RIGHT * u * (1.68 + 0.41 * low)
 	var back := Vector2.DOWN * u * angle * 2.3
-	_light_spot(a.lerp(b, 0.51), across + (b-a) * 0.28 * signf(b.x-a.x), back, Color(ink, 0.18 + 0.11 * low))
+	_light_spot(a.lerp(b, 0.51), across + (b-a) * 0.28 * signf(b.x-a.x), back, Color(ink, 0.215 + 0.11 * low))
 	_light_spot(seat.lerp(point, 0.58), across, back * 0.64, Color(ink, 0.27 * low))
 	_light_spot(point, across * 0.77, back * 0.33, Color(ink, 0.54 * low))
 
@@ -12201,8 +12221,8 @@ func _venue_colors(ident: Dictionary) -> void:
 		_pad_leather = Color("#101113")
 		_rope_ink = PackedColorArray([Color("#161719"),Color("#EFECE7"),Color("#141619"),Color("#18191B")])
 	elif key in ["lgc","ufc",""]:
-		_mat_face = Color("#E6E6DE")
-		_mat_edge = Color("#748596")
+		_mat_face = Color("#B6D1E3")
+		_mat_edge = Color("#6B849B")
 		_light_a = Color("#B7DAFD")
 	elif key in ["UEFA", "CONCACAF","vfl"]:
 		_mat_face = Color("#C8DDF1")

@@ -635,3 +635,29 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 			names.add_child(v)
 	box.add_child(names)
 	return box
+
+
+static func link_portraits(row: Control, athletes: Array) -> void:
+	var photos := row.find_children("*", "Portrait", true, false)
+	if photos.size() != athletes.size():
+		return
+	for i in photos.size():
+		profile_target(photos[i], athletes[i])
+
+
+## A foto recebe seu próprio alvo depois de UIKit.tap_row preparar o restante
+## do card. O centro continua abrindo o confronto e suas opções.
+static func profile_target(photo: Control, f: Fighter) -> Control:
+	var button := Button.new()
+	button.name = "Profile%d" % f.id
+	button.accessibility_name = I18n.t("Abrir perfil de %s") % f.display_name()
+	button.tooltip_text = button.accessibility_name
+	button.theme_type_variation = "RowOverlay"
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.pressed.connect(func():
+		Sfx.click()
+		UIManager.close_all_modals()
+		UIManager.push("fighter", {"id": f.id}))
+	photo.add_child(button)
+	button.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return photo

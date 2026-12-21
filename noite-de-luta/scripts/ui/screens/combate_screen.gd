@@ -5,7 +5,7 @@ const ArchiveRoutes := preload("res://scripts/ui/components/archive_routes.gd")
 ## aposentados e os bastidores. Os dois papéis abrem pelo Início.
 
 const Reel := preload("res://scripts/systems/fight_reel.gd")
-const HATS := {"coletiva": "Coletiva", "perfil": "Perfil", "cinturao": "Cinturão", "resultado": "Resultado", "equipe": "Academia", "organizacao": "Liga", "aposentadoria": "Aposentadoria",
+const HATS := {"carreira": "Perfil da semana", "coletiva": "Coletiva", "perfil": "Perfil", "cinturao": "Cinturão", "resultado": "Resultado", "equipe": "Academia", "organizacao": "Liga", "aposentadoria": "Aposentadoria",
 	"marco": "Marco", "olheiro": "Olheiro", "mercado": "Mercado", "rivalidade": "Rivalidade", "tv": "Contrato de TV", "premio": "Prêmios",
 	"hall": "Hall da Fama", "categoria": "Categoria", "visual": "Visual", "meta": "Temporada", "apoio": "Cidade", "conquista": "Conquista",
 	"noite": "A noite", "circuito": "Pelo mundo", "anuncio": "Luta marcada", "ranking": "Ranking", "baixa": "Fora da luta", "vida": "Vida", "liga": "Outras ligas", "dinheiro": "Dinheiro", "contrato": "Contrato",
@@ -130,6 +130,10 @@ func _front(w: GameWorld, c: VBoxContainer) -> void:
 				lst.append(a)
 		if not lst.is_empty():
 			c.add_child(_top_list(w, lst))
+	c.add_child(UIKit.section_header("Perfis", "Destaques do mundo", UIManager.push.bind("rankings", {"spotlight": true})))
+	var profiles := _news_rows(w, 2, true)
+	if not profiles.is_empty():
+		c.add_child(UIKit.menu_group(profiles))
 	var news := _news_rows(w, 4)
 	if not news.is_empty():
 		c.add_child(UIKit.section_header("Últimas notícias", "Ver todas", func():
@@ -312,12 +316,15 @@ func _reader(w: GameWorld, c: VBoxContainer, a: Dictionary) -> void:
 
 # --- Notícias --------------------------------------------------------------------------------
 
-func _news_rows(w: GameWorld, limit: int) -> Array:
+func _news_rows(w: GameWorld, limit: int, profiles := false) -> Array:
 	var rows: Array = []
 	for i in range(w.news.size() - 1, -1, -1):
 		if rows.size() >= limit:
 			break
-		rows.append(DashKit._news_row(w, w.news[i], HATS, true))
+		var item: Dictionary = w.news[i]
+		if (item.get("kind", "") == "carreira") != profiles or (profiles and w.week - int(item.week) > 12):
+			continue
+		rows.append(DashKit._news_row(w, item, HATS, true))
 	return rows
 
 

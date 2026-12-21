@@ -231,7 +231,9 @@ vec4 shoulders(vec4 head, vec2 p) {
 	// O filete especular da foto de corpo inteiro é mais largo do que
 	// um pixel na ficha. Recupera a luz difusa antes de mapear o tom.
 	vec3 diffuse = textureLod(torso_map, uv, 2.05).rgb;
-	float highlight = smoothstep(0.63, 0.91, luma(sample_body.rgb)) * smoothstep(0.20, 0.34, x);
+	float highlight = smoothstep(0.59, 0.86, luma(sample_body.rgb)) * smoothstep(0.18, 0.285, x);
+	// Neutraliza o reflexo branco da prancha, mantendo os contornos da clavícula.
+	highlight = max(highlight, smoothstep(0.18, 0.31, x) * smoothstep(0.51, 0.74, sample_body.b));
 	vec3 material_skin = mix(sample_body.rgb, diffuse, 0.65 * highlight);
 	// O topo da placa já traz o próprio recorte de luz. Trocar apenas
 	// essa faixa pela pele adjacente evita uma segunda linha clara
@@ -241,14 +243,15 @@ vec4 shoulders(vec4 head, vec2 p) {
 		* (1.0 - smoothstep(17.0, 38.0, py));
 	vec2 inset = uv - vec2(sign(p.x) * 7.0 / 1254.0, 0.0);
 	material_skin = mix(material_skin, textureLod(torso_map, inset, 0.8).rgb, 0.88 * lateral);
+	material_skin = mix(material_skin, reference * (0.95 + 0.16 * luma(diffuse)), highlight * 0.78);
 	vec3 body = transfer(material_skin, reference, target);
 	// Com o busto ampliado, comprimir o reflexo branco dos ombros sem
 	// apagar a textura da pele nem alterar a cor de referência.
-	body = mix(body, target * 1.17 + 0.15 * (body - target), highlight);
+	body = mix(body, target * 1.025 + 0.23 * (body - target), highlight);
 	// A luz tangente recorta o esternocleidomastoideo. A sombra sob o
 	// queixo acompanha o pescoço em vez de pintar um semicírculo fixo.
 	float shadow = spot(vec2(x, y - chin + 0.018), vec2(neck * 0.96, 0.121));
-	float falloff = 0.935 - 0.34 * shadow - 0.089 * p.x;
+	float falloff = 0.901 - 0.39 * shadow - 0.089 * p.x;
 	float softbox = spot(vec2(p.x + 0.297, y - chin - 0.32), vec2(0.67, 0.45));
 	falloff += 0.080 * softbox - 0.053 * smoothstep(0.37, 0.74, x);
 	falloff -= 0.07 * spot(vec2(x - neck * 0.77, y - chin), vec2(0.058, 0.071));
@@ -269,7 +272,7 @@ vec4 shoulders(vec4 head, vec2 p) {
 	float strip = smoothstep(0.30, 0.67, x) * (1.0 - smoothstep(142.0, 260.0, py));
 	body += (1.0 - body) * glint * (vec3(0.174, 0.154, 0.141) * softbox
 		+ vec3(0.164, 0.231, 0.302) * strip);
-	body += vec3(0.067, 0.086, 0.118) * strip * smoothstep(0.21, 0.58, luma(material_skin));
+	body += vec3(0.032, 0.050, 0.070) * strip * smoothstep(0.21, 0.58, luma(material_skin));
 	// A mesma tinta do corpo inteiro acompanha a curvatura do peito
 	// antes de sobrepor o tecido. Os motivos vêm da ficha do atleta.
 	if (has_ink && width < 251.0 && py > 0.0) {
@@ -709,10 +712,10 @@ void fragment() {
 	float level = luma(c);
 	float sheen = (0.88 + 0.23 * skin_optics.x) * (1.08 - 0.32 * skin_optics.z);
 	float reflectance = smoothstep(0.48, 1.05, level / max(0.12, luma(pigment)));
-	float diffuse = 0.963 + soft * 0.127 - 0.15 * wrap + (0.39 * light.x - 0.205) * dx;
+	float diffuse = 0.946 + soft * 0.099 - 0.15 * wrap + (0.39 * light.x - 0.205) * dx;
 	diffuse += 0.072 * malar - 0.185 * socket_shade - 0.048 * lower_face;
 	c *= mix(1.0, diffuse, head);
-	float flash = (0.19 * front + 0.178 * malar + 0.204 * nose_glow) * (0.9 + 0.1 * light.y);
+	float flash = (0.147 * front + 0.133 * malar + 0.185 * nose_glow) * (0.9 + 0.1 * light.y);
 	c += (1.0 - c) * vec3(1.0, 0.943, 0.907) * flash * sheen * reflectance * head * (1.0 - scalp);
 	float rim = smoothstep(0.183, 0.254, abs(dx)) * (1.0 - smoothstep(0.56, chin, y));
 	float strip = spot(vec2(abs(dx) - 0.212, y - eyes - 0.069), vec2(0.029, 0.212));

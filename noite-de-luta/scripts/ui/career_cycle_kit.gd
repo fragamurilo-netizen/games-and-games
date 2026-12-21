@@ -107,7 +107,7 @@ static func impact_rows(w: GameWorld,b: Bout) -> VBoxContainer:
 			var cur := UIKit.label(w.rank_text(f),"Small")
 			cur.add_theme_color_override(&"font_color",UIColors.MUTED)
 			row.add_child(cur)
-		v.add_child(row)
+		v.add_child(UIKit.tap_row(row,_push.bind("fighter",{"id":f.id})))
 	return v
 
 
@@ -163,7 +163,7 @@ static func show(w: GameWorld, ev: FightEvent, b: Bout) -> void:
 			line = "%s → %s" % [_label(snapshot.before[side],f),_label(snapshot.after[side],f)]
 			if _label(snapshot.after[side],f) != _label(current,f):
 				line += " · " + I18n.t("Atual: %s") % _label(current,f)
-		v.add_child(UIKit.label("%s · %s" % [f.display_name(),line],"Small",true))
+		v.add_child(FightKit.fighter_row(w, f, _push.bind("fighter",{"id":f.id}), line, UIColors.MUTED, "›"))
 	v.add_child(UIKit.menu_row("belt","Ver classificação atual",Matchmaker.division_title(b.division),_push.bind("rankings",{"div":b.division})))
 	if w.is_president():
 		var defense := Impact.next_defense(w,b.division)
