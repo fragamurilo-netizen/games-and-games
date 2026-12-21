@@ -1,6 +1,6 @@
 extends SceneTree
-## Torcida da luta 3D: 16 pessoas em 4 poses (sentada, sentada atenta, de pé com os braços no alto e
-## de pé batendo palma), fotografadas do próprio corpo humano do jogo em assets/corpo3d/torcida.png.
+## Torcida da luta 3D: 16 pessoas em 4 poses (sentada, sentada atenta, de pé vibrando e de pé
+## batendo palma ou filmando com o celular), fotografadas do próprio corpo humano do jogo em assets/corpo3d/torcida.png.
 ## xvfb-run -a -s "-screen 0 700x500x24" godot --path . --script res://tools/corpo3d/assar_torcida.gd
 
 const COLS := 16
@@ -33,9 +33,9 @@ func _initialize() -> void:
 		vp.add_child(sun)
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = 8.0
+	cam.size = 9.0
 	vp.add_child(cam)
-	cam.look_at_from_position(Vector3(20, 5.75, 0), Vector3(0, 3.75, 0))
+	cam.look_at_from_position(Vector3(20, 6.25, 0), Vector3(0, 4.25, 0))
 	var sheet := Image.create(CELL.x * COLS, CELL.y * 4, false, Image.FORMAT_RGBA8)
 	var w := GameWorld.new()
 	w.rng.seed = 77
@@ -113,10 +113,27 @@ func _pose(b: Human3D, r: Rig2D, row: int, seed_: int) -> void:
 			1:
 				wr = neck + base * Vector3(0.75, -1.25 + (0.75 if seed_ % 3 == 0 else 0.0), z * (0.12 if seed_ % 2 == 0 else 0.7))
 			2:
-				wr = neck + base * Vector3(0.25, 1.35 + rng.randf_range(-0.35, 0.2), z * rng.randf_range(0.6, 1.1))
-				pole = Vector3(0.2, 0, z)
+				# Braços em V, punho no alto, os dois punhos na altura da cabeça ou apontando.
+				var high := base * Vector3(0.25, 2.15, z * rng.randf_range(0.95, 1.5))
+				var rest := base * Vector3(0.25, -2.1, z * 1.35)
+				match seed_ % 4:
+					0:
+						wr = neck + high
+					1:
+						wr = neck + (base * Vector3(0.3, 2.2, z * 1.05) if s == 0 else rest)
+					2:
+						wr = neck + base * Vector3(0.55, 1.0, z * 1.75)
+					3:
+						wr = neck + (base * Vector3(0.9, 1.75, z * 1.0) if s == 1 else rest)
+				pole = Vector3(-0.1, -0.4, z)
 			3:
-				wr = neck + base * Vector3(1.0, 0.05 + rng.randf_range(-0.2, 0.5), z * (0.12 if seed_ % 2 == 0 else 0.6))
+				match seed_ % 4:
+					0, 2:
+						wr = neck + base * Vector3(1.0, -0.75, z * 0.14)
+					1:
+						wr = neck + (base * Vector3(1.25, 0.75, z * 0.75) if s == 0 else base * Vector3(0.2, -2.1, z * 1.3))
+					3:
+						wr = neck + base * Vector3(0.6, -0.95, z * 0.75)
 		var d := wr - sh
 		var ua := r.upper_arm
 		var fa := r.forearm
@@ -128,6 +145,16 @@ func _pose(b: Human3D, r: Rig2D, row: int, seed_: int) -> void:
 		var el := sh + n * along + pole * sqrt(maxf(0.0, ua * ua - along * along))
 		b.pose_limb(Body3D.side_bone(s, 0), sh, el, (sh + wr) * 0.5 - el + Vector3(0.1, 0, 0))
 		b.pose_limb(Body3D.side_bone(s, 1), el, wr, (sh + wr) * 0.5 - el + Vector3(0.1, 0, 0))
-		b.pose_hand(s, Vector3(0.2, 0.2, z), 0.2 if row == 2 and seed_ % 2 == 0 else 0.75)
+		b.pose_hand(s, Vector3(0.2, 0.2, z), 0.1 if row == 2 and seed_ % 4 != 0 else 0.75)
+		if row == 3 and seed_ % 4 == 1 and s == 0:
+			var phone := MeshInstance3D.new()
+			var box := BoxMesh.new()
+			box.size = Vector3(0.05, 0.62, 0.34)
+			phone.mesh = box
+			var glass := StandardMaterial3D.new()
+			glass.albedo_color = Color("#0B0C10")
+			phone.material_override = glass
+			phone.position = wr + Vector3(0.25, 0.45, 0)
+			b.skel.get_parent().add_child(phone)
 	b.settle(Vector3.INF, Vector3(40, 3, 0))
 	b.mood(0.0, [0.0, 0.1, 0.8, 0.4][row], 0.0, 0.0, 0.1, [0.0, 0.2, 0.6, 0.6][row])

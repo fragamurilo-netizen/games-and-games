@@ -6,6 +6,11 @@ render_mode unshaded, cull_disabled, depth_prepass_alpha;
 uniform sampler2D people : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec2 reaction; // tempo, intensidade
 uniform float still = 0.;
+uniform float gap = 0.; // meia largura do corredor aberto na arquibancada
+uniform float turn = 0.; // 1: a pessoa acompanha a câmera (corredor visto de frente)
+uniform vec4 star; // refletor que segue o atleta: posição e alcance
+uniform vec3 star_tint = vec3(1.);
+uniform float house = 1.; // luz da plateia
 varying flat vec2 cell;
 varying flat vec3 tint;
 varying flat float lit;
@@ -23,8 +28,17 @@ void vertex() {
 	VERTEX.x += (sway * .05 + beat * .05 * up) * (VERTEX.y + .5) * (1. - still);
 	VERTEX.y += up * max(0., beat) * .22 * (1. - still) + .03 * sway * (1. - still);
 	if (fract(INSTANCE_CUSTOM.y * 13.7) > .5) VERTEX.x *= -1.;
-	tint = COLOR.rgb;
+	vec3 seat = MODEL_MATRIX[3].xyz;
+	tint = COLOR.rgb * house;
+	if (star.w > 0.) tint += COLOR.rgb * star_tint * exp(-pow(distance(seat.xz, star.xz) / star.w, 2.));
 	lit = up;
+	if (gap > 0. && seat.x < -17. && abs(seat.z) < gap) VERTEX = vec3(0., -400., 0.);
+	if (turn > .5) {
+		vec3 to = CAMERA_POSITION_WORLD - seat;
+		vec3 dir = normalize(normalize(vec3(to.x, 0., to.z)) * 1.6 + normalize(vec3(MODEL_MATRIX[2].x, 0., MODEL_MATRIX[2].z)));
+		float k = length(MODEL_MATRIX[1].xyz);
+		MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(normalize(cross(vec3(0., 1., 0.), dir)) * k, 0.), vec4(0., k, 0., 0.), vec4(dir * k, 0.), vec4(seat, 1.));
+	}
 }
 
 void fragment() {

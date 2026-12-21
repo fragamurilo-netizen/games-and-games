@@ -271,6 +271,9 @@ func _surface(d: HumanData, key: String, p: PackedVector3Array, ns: PackedVector
 			c0[t + 1] = c.y
 			c0[t + 2] = c.z
 			c0[t + 3] = c.w
+			# Distância até o pescoço, vista de cima: desenha a gola sem depender dos triângulos.
+			var g := d.pos[q]
+			cs[i].b = Vector2((g.x - 0.12) * (1.0 if g.x > 0.12 else 1.3), g.z).length() if g.y > 4.3 else 4.0
 		else:
 			var g := d.pos[q]
 			c0[t] = g.x
@@ -293,6 +296,83 @@ func _surface(d: HumanData, key: String, p: PackedVector3Array, ns: PackedVector
 	arr[Mesh.ARRAY_WEIGHTS] = ws
 	arr[Mesh.ARRAY_INDEX] = idx
 	return arr
+
+
+## Camisa solta: o pano passa por cima dos vãos do peito e das costas e cai reto da parte mais
+## larga até a barra (`hem`, na altura marcada na roupa), em vez de copiar cada músculo.
+func _hang(d: HumanData, p: PackedVector3Array, fall: float, hem: float) -> PackedVector3Array:
+	const ROWS := 26
+	const RAYS := 32
+	const TOP := -1.0
+	_tags(d)
+	var out := p.duplicate()
+	var used := {}
+	for i in d.tris["cloth"]:
+		used[d.rpos[i]] = true
+	var ids := []
+	var sum := []
+	var count := []
+	sum.resize(ROWS)
+	sum.fill(Vector2.ZERO)
+	count.resize(ROWS)
+	count.fill(0)
+	var span := hem + 0.02 - TOP
+	for q: int in used:
+		var c := d.cloth[q]
+		if c.x > 0.02 or c.y < TOP or c.y > hem + 0.16:
+			continue
+		ids.append(q)
+		var h := clampi(int((c.y - TOP) / span * ROWS), 0, ROWS - 1)
+		sum[h] += Vector2(p[q].x, p[q].z)
+		count[h] += 1
+	var mid := []
+	for h in ROWS:
+		mid.append(sum[h] / maxf(1.0, count[h]) if count[h] > 0 else (mid[h - 1] if h > 0 else Vector2.ZERO))
+	var ring := []
+	for h in ROWS:
+		var line := PackedFloat32Array()
+		line.resize(RAYS)
+		ring.append(line)
+	for q: int in ids:
+		var h := clampi(int((d.cloth[q].y - TOP) / span * ROWS), 0, ROWS - 1)
+		var at := Vector2(p[q].x, p[q].z) - (mid[h] as Vector2)
+		# Projeção em cada direção: o contorno convexo da fatia.
+		for a in RAYS:
+			ring[h][a] = maxf(ring[h][a], at.dot(Vector2.from_angle(TAU * a / RAYS)))
+	var hull := []
+	for h in ROWS:
+		var line := PackedFloat32Array()
+		line.resize(RAYS)
+		for a in RAYS:
+			var best := INF
+			for k in range(-6, 7):
+				best = minf(best, ring[h][posmod(a + k, RAYS)] / cos(TAU * k / RAYS))
+			line[a] = best
+		hull.append(line)
+	for h in range(1, ROWS):
+		var y := TOP + span * (h + 0.5) / ROWS
+		var keep := (0.955 + 0.03 * smoothstep(-0.55, -0.2, y)) * fall
+		for a in RAYS:
+			var above: float = hull[h - 1][a]
+			if y > -0.72:
+				hull[h][a] = maxf(hull[h][a], above * keep)
+	for q: int in ids:
+		var y := d.cloth[q].y
+		var fh := clampf((y - TOP) / span * ROWS - 0.5, 0.0, ROWS - 1.001)
+		var h := int(fh)
+		var center: Vector2 = (mid[h] as Vector2).lerp(mid[h + 1], fh - h)
+		var at := Vector2(p[q].x, p[q].z) - center
+		var fa := fposmod(at.angle(), TAU) / TAU * RAYS
+		var a0 := int(fa) % RAYS
+		var a1 := (a0 + 1) % RAYS
+		var w := fa - floorf(fa)
+		var r0 := lerpf(hull[h][a0], hull[h][a1], w)
+		var r1 := lerpf(hull[h + 1][a0], hull[h + 1][a1], w)
+		var to := lerpf(r0, r1, fh - h)
+		var k := (1.0 - smoothstep(0.05, 0.45, _tag_cache[q].r)) * smoothstep(-0.93, -0.70, y) * (1.0 - smoothstep(hem, hem + 0.12, y))
+		var grown := at.normalized() * maxf(at.length(), lerpf(at.length(), to, k))
+		out[q] = Vector3(center.x + grown.x, p[q].y, center.y + grown.y)
+	return out
 
 
 ## Deslocamento das expressões para os vértices de uma parte.
@@ -364,7 +444,10 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	eye_mat = dress.eyes()
 	_instance(globes, eye_mat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var coat := ArrayMesh.new()
-	coat.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface(d, "cloth", p, ns), [], {}, FMT)
+	var loose := p
+	if r.outfit in ["walk", "polo", "ref", "suit"]:
+		loose = _hang(d, p, 1.0 if r.outfit == "walk" else 0.6, 0.0 if r.outfit == "walk" else -0.20)
+	coat.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface(d, "cloth", loose, _normals_of(d, loose, ["cloth"])), [], {}, FMT)
 	cloth_mat = dress.cloth()
 	cloth_mesh = _instance(coat, cloth_mat)
 	for beard: bool in [false, true]:

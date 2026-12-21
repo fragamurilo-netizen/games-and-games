@@ -33,10 +33,13 @@ var _venue := Node3D.new()
 const VenueDesign := preload("res://scripts/ui/fight2d/venue_design.gd")
 var _house: VenueDesign
 var _fans := ShaderMaterial.new()
-var _aisle: Node3D
-var _walk_lights: StandardMaterial3D
-var _walk_name: Label3D
-var _walk_rim: OmniLight3D
+var _aisle: WalkSet3D
+var _shell: Array[ShaderMaterial] = []
+var _env: Environment
+var _sun: DirectionalLight3D
+var _rim: DirectionalLight3D
+var _dimmed := false
+var _walk_hidden: Array[Node3D] = []
 var _walk_last := -1
 const WalkoutFlag := preload("res://scripts/ui/fight2d/walkout_flag_3d.gd")
 var _flags := {}
@@ -280,6 +283,8 @@ func _light_rig(rng: RandomNumberGenerator) -> void:
 	for i in roundi(FightQuality.PHONES[_quality.level] * minf(_house.depth, 1.0)):
 		var a := rng.randf() * TAU
 		var r := R_OCT + 6.0 + rng.randf_range(0.8, 10.7)*_house.depth
+		if sin(a) < 0.0 and absf(cos(a)) * r < WalkSet3D.GAP:
+			a += PI
 		var y := (r - R_OCT - 6) * 0.63 * _house.rise / _house.depth + rng.randf_range(0.9, 2.2)
 		var tint := Color("#B7D5FF").lerp(Color.WHITE, rng.randf())
 		spots.append([Vector3(sin(a) * r, y, cos(a) * r), tint * rng.randf_range(0.25, 0.95), a])
@@ -302,6 +307,8 @@ func _light_rig(rng: RandomNumberGenerator) -> void:
 	for k in banks:
 		var angle := TAU * (k+0.5) / banks
 		var radial := Vector3(sin(angle),0,cos(angle))
+		if radial.x < 0.0 and absf(radial.z) * (22.0 + 9.6 * _house.depth) < WalkSet3D.GAP:
+			continue
 		var tangent := Vector3(radial.z,0,-radial.x)
 		var point := radial*(22.0 + 9.6 * _house.depth) + Vector3.UP * ((7.67 if k%3!=1 else 5.95) * _house.rise + (1.2 if _house.low_roof() else 0.0))
 		var color := _house.light if k%3!=1 else _org.lerp(Color.WHITE,0.14)
@@ -347,67 +354,53 @@ static func _halo() -> ImageTexture:
 	return _halo_map
 
 
-## O corredor de acesso é separado da arena. A luz de recorte segue o atleta
-## e as barras da entrada pulsam na batida da música escolhida para ele.
-func _runway(data: Dictionary, who: int) -> void:
+## O corredor nasce na primeira entrada da noite e abre o vão por baixo da arquibancada.
+func _runway(data: Dictionary, who: int, lt: float) -> void:
+	var pace := float(data.v)
 	if _aisle == null:
-		_aisle = Node3D.new()
+		_aisle = WalkSet3D.new()
 		_vp.add_child(_aisle)
-		_walk_lights = _lit(Color.WHITE)
-		_walk_rim = OmniLight3D.new()
-		_walk_rim.omni_range = 10.5
-		_aisle.add_child(_walk_rim)
-		var floor_mesh := BoxMesh.new()
-		floor_mesh.size = Vector3(65, 0.35, 15)
-		_building = _aisle
-		_part(floor_mesh, _mat(Color("#12141A"), 0.44)).position = Vector3(10, -0.18, 0)
-		var panel := BoxMesh.new()
-		panel.size = Vector3(65, 3.6, 0.5)
-		_part(panel, _mat(Color("#10131D"))).position = Vector3(10, 1.8, -4.9)
-		var strip := BoxMesh.new()
-		strip.size = Vector3(65, 0.15, 0.28)
-		for z: float in [-4.9, 4.9]:
-			_part(strip, _walk_lights).position = Vector3(10, 0.08, z)
-		_part(strip, _walk_lights).position = Vector3(10, 3.61, -4.72)
-		var bar := BoxMesh.new()
-		bar.size = Vector3(0.18, 10.0, 0.2)
-		var leds := []
-		for k in 21:
-			var x := float(k) * 2.8 - 20.0
-			leds.append([Vector3(x, 5.0, -6.4), Color.WHITE, 0.0])
-			leds.append([Vector3(x + 0.36, 5.0, -6.4), Color("#6D7282"), 0.0])
-		_cluster(_aisle, bar, _walk_lights, leds)
-		var deck := BoxMesh.new()
-		deck.size = Vector3(62.0,0.045,1.3)
-		_part(deck, _mat(Color("#282A32"),0.53)).position = Vector3(8,0,3.2)
-		var lamps := BoxMesh.new()
-		lamps.size = Vector3(0.13,0.06,0.7)
-		var runway := []
-		for i in 58:
-			runway.append([Vector3(i - 18,0.053,3.21),Color("#D5DDE9"),0.0])
-		_cluster(_aisle, lamps, _walk_lights,runway)
-		var rail := BoxMesh.new()
-		rail.size = Vector3(65,0.12,0.24)
-		_part(rail,_mat(Color("#343D4F"),0.3)).position = Vector3(10,3.72,-4.89)
-		_walk_name = _print("", Vector3(-18, 7.0, 0), Color.WHITE, 9.5, 2.1, _aisle)
-		_walk_name.rotation.y = PI * 0.5
-		var tunnel := BoxMesh.new()
-		tunnel.size = Vector3(0.52, 13, 15)
-		_part(tunnel, _mat(Color("#070B14"))).position = Vector3(-18.5, 6, 0)
-		for k in 7:
-			_print(_logo.to_upper(), Vector3(k * 7.5 - 13, 1.84, -4.62), Color.WHITE, 5.2, 1.68, _aisle)
-		_building = null
-	var color := UIColors.CORNER_RED if who == 0 else UIColors.CORNER_BLUE
-	var beat := 0.25 if AppSettings.reduce_motion else brain._wk._pulse()
-	_walk_lights.albedo_color = color.lightened(0.075).lerp(Color.WHITE, beat * 0.28)
-	_walk_rim.light_color = color.lightened(0.35)
-	_walk_rim.light_energy = 2.5 + beat * 1.8
+		_aisle.setup(self, pace)
 	if _walk_last != who:
 		_walk_last = who
 		_snap = true
-	if _walk_name.text != data.screen_name:
-		_walk_name.text = data.screen_name
-		_walk_name.pixel_size = minf(0.021, 10.7 / maxf(1.0, _walk_name.font.get_string_size(_walk_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x))
+	_aisle.dress(who, data)
+	var beat := 0.25 if AppSettings.reduce_motion else brain._wk._pulse()
+	_aisle.frame(lt, pace, beat, brain.audience_cue(), bool(data.champ))
+
+
+## A plateia escurece na entrada e a jaula fica acesa no fim do corredor.
+func _dim_house(on: bool) -> void:
+	if _dimmed == on:
+		return
+	_dimmed = on
+	_sun.light_energy = (0.16 if _quality.level > FightQuality.PERFORMANCE else 0.6) if on else 0.95
+	_rim.light_energy = 0.25 if on else 0.9
+	_env.ambient_light_energy = (0.24 if _quality.level > FightQuality.PERFORMANCE else 0.75) if on else 0.42
+	_env.fog_enabled = not on and AppSettings.cinema and _quality.level >= FightQuality.BALANCED
+	var gap := WalkSet3D.GAP if on else 0.0
+	_fans.set_shader_parameter("gap", gap)
+	_fans.set_shader_parameter("house", 0.38 if on else 1.0)
+	for node in _walk_hidden:
+		node.visible = not on
+	for m in _shell:
+		m.set_shader_parameter("gap", gap * 1.9)
+
+
+## O telão do lado do corredor sai de cena na entrada: a câmera passa por trás dele.
+func _side_board(from: int, angle: float) -> void:
+	if sin(angle) > -0.5:
+		return
+	for i in range(from, _venue.get_child_count()):
+		_walk_hidden.append(_venue.get_child(i))
+
+
+func _shell_material(tint: Color) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://scripts/ui/fight2d/arena_shell.gdshader")
+	m.set_shader_parameter("tint", tint.srgb_to_linear())
+	_shell.append(m)
+	return m
 
 
 func _build_world() -> void:
@@ -427,7 +420,9 @@ func _build_world() -> void:
 		env.fog_light_color = Color("#203B67").lerp(_house.seats, 0.54)
 	var we := WorldEnvironment.new()
 	we.environment = env
+	_env = env
 	_vp.add_child(we)
+	(_venue.get_node("Arquibancada") as GeometryInstance3D).material_override = _shell_material(Color.WHITE)
 	# A grade de luz fica acima e um pouco atrás da câmera. O contraluz frio vem da galeria
 	# oposta e recorta ombro, cabeça e suor contra o fundo escuro.
 	var rim := DirectionalLight3D.new()
@@ -436,6 +431,7 @@ func _build_world() -> void:
 	rim.light_color = Color("#CFE2FF")
 	rim.light_cull_mask = 2
 	rim.shadow_enabled = false
+	_rim = rim
 	_vp.add_child(rim)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-61, 27, 0)
@@ -456,6 +452,7 @@ func _build_world() -> void:
 	sun.shadow_opacity = 0.86
 	sun.shadow_bias = 0.03
 	sun.shadow_normal_bias = 1.1
+	_sun = sun
 	_vp.add_child(sun)
 	# A distância até a grade fica constante para todas as geometrias.
 	var ropes := brain.ring
@@ -548,9 +545,7 @@ func _build_world() -> void:
 	bowl.radial_segments = 32
 	bowl.cap_top = false
 	bowl.cap_bottom = false
-	var bowl_m := _mat(Color("#0C0D11"), 1.0)
-	bowl_m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_add(bowl, bowl_m, Vector3(0, bowl.height * 0.5 - 0.6, 0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_add(bowl, _shell_material(Color("#08090C")), Vector3(0, bowl.height * 0.5 - 0.6, 0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 42
 	_crowd(rng)
@@ -565,6 +560,7 @@ func _build_world() -> void:
 		var scale_k := 0.69 if _house.low_roof() else 1.0
 		sq.size = Vector2(11.0, 4.6) * scale_k
 		var sp0 := Vector3(sin(sa) * sr, 6.0 * _house.rise + 4.0, cos(sa) * sr)
+		var before := _venue.get_child_count()
 		var smi := _add(sq, screen_m, sp0, sa + PI)
 		smi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var frame := BoxMesh.new()
@@ -587,6 +583,7 @@ func _build_world() -> void:
 			screen.position = sp0 + inward * 0.08 + Vector3(0,0.25,0)
 			screen.rotation.y = sa + PI
 			_venue.add_child(screen)
+			_side_board(before, sa)
 			continue
 		var sl := Label3D.new()
 		sl.text = (_logo if _logo != "" else "CagePulse MMA").to_upper()
@@ -600,6 +597,7 @@ func _build_world() -> void:
 		sl.position = sp0 + inward * 0.08 + Vector3(0, 0.35, 0)
 		sl.rotation.y = sa + PI
 		_venue.add_child(sl)
+		_side_board(before, sa)
 	_light_rig(rng)
 	# Grid de luz em cima: treliça, refletores acesos, fachos no ar e dois spots no octógono.
 	var truss := _mat(Color("#1B1C20"), 0.6)
@@ -681,8 +679,8 @@ func _crowd(rng: RandomNumberGenerator) -> void:
 	# De trás para a frente, para o recorte suave não apagar quem está atrás.
 	spots.reverse()
 	var quad := QuadMesh.new()
-	quad.size = Vector2(8.0 * 112.0 / 152.0, 8.0)
-	quad.center_offset = Vector3(0, 3.75, 0)
+	quad.size = Vector2(9.0 * 112.0 / 152.0, 9.0)
+	quad.center_offset = Vector3(0, 4.25, 0)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
@@ -1392,10 +1390,10 @@ func _walk_pose(fig: Dictionary, gait: Dictionary, lt: float, entry: String, z: 
 		brain._wk._team_pose(r.pose, gait.role, lt, brain._wk.cast[brain._wk.who()].pole)
 	r.dir = 1.0
 	r.plant = false
-	r.px = -10.8 + float(gait.k) * (brain._wk._gx(gait, ph) - float(gait.x0)) + float(gait.off)
+	var team: Dictionary = brain._wk.cast[brain._wk.who()]
+	r.px = _aisle.begin + float(gait.k) * (brain._wk._gx(gait, ph) - float(gait.x0)) + float(gait.off)
 	_pose_fighter(fig, z)
 	var who := brain._wk.who()
-	var team: Dictionary = brain._wk.cast[who]
 	var own := entry == "bandeira"
 	if (own or (gait.get("role","") == "aide" and team.pole)) and team.f.nation != "":
 		if not _flags.has(who):
@@ -1484,7 +1482,7 @@ func _stage_cast() -> void:
 	if _board != null:
 		_board.visible = false
 	var walk := brain._walk_on()
-	_venue.visible = not walk
+	_dim_house(walk)
 	if _aisle != null:
 		_aisle.visible = walk
 	var live := not brain.in_replay()
@@ -1506,14 +1504,13 @@ func _stage_cast() -> void:
 		for pole: WalkoutFlag in _flags.values():
 			pole.visible = false
 		var data: Dictionary = brain._wk.cast[who]
-		_runway(data, who)
+		var lt := brain._wk.local_t()
+		_runway(data, who, lt)
 		_scene = "entrada"
 		_figs[1 - who].root.visible = false
 		_figs[who].root.visible = true
-		var lt := brain._wk.local_t()
 		_walk_pose(_figs[who], data.walker, lt, data.ent, 0.0)
 		_subjects = [_figs[who]]
-		_walk_rim.position = Vector3(float(_figs[who].joints.hip.x) - 2.3, 7.3, -3.0)
 		for g: Dictionary in data.crew:
 			var fig := _guest(g.rig, -2.0, true)
 			var lane := -2.0-float(g.lift)*3.0
@@ -1744,10 +1741,21 @@ func _direct(delta: float) -> void:
 	var cut := _snap or _scene != _last_scene
 	_last_scene = _scene
 	_snap = false
+	if _scene == "entrada":
+		var star: Dictionary = _subjects[0]
+		var flag: WalkoutFlag = _flags.get(_walk_last)
+		var own_flag := flag != null and flag.visible and String(brain._wk.cast[_walk_last].ent) == "bandeira"
+		var plan := _aisle.shot(brain._wk.local_t(), 0.45 - float((star.joints.head as Vector2).y), _vp.size.x / maxf(1.0, _vp.size.y), own_flag)
+		var ease := 1.0 if cut or plan[3] else 1.0 - exp(-14.0 * delta)
+		_cam_pos = _cam_pos.lerp(plan[0], ease)
+		_cam_look = _cam_look.lerp(plan[1], ease)
+		_cam.fov = plan[2]
+		_live_distance = 0.0
+		return
 	var rep := brain.in_replay()
 	var box := _bbox()
 	var want := _shot
-	if _scene in ["entrada","azul","vermelho","vitoria","medico","round"]:
+	if _scene in ["azul","vermelho","vitoria","medico","round"]:
 		want = "fechado"
 	elif _scene in ["locutor", "entrevista", "intervalo", "revista", "leitura", "instrucoes"]:
 		want = "lateral"
@@ -1786,17 +1794,14 @@ func _direct(delta: float) -> void:
 	var pitch := deg_to_rad(float(sp["pitch"]))
 	# O locutor, a entrada e o anúncio de cada canto têm planos separados.
 	# Afastar na passagem do nome para a ficha mostra a arena antes do toque.
-	var portrait := _scene in ["entrada","azul","vermelho","locutor","vitoria"]
+	var portrait := _scene in ["azul","vermelho","locutor","vitoria"]
 	var framed_height := 0.0
 	if portrait:
 		var star: Dictionary = _subjects[0]
 		var r: Rig2D = star.rig
 		var hp := _v(star.joints.head,float(star.depth)+float(r.pose.get("zz",0.0))+float(r.pose.get("orbit",0.0)))
 		var movement := 0.0 if AppSettings.reduce_motion else smoothstep(0.2,3.4,_shot_age)
-		if _scene == "entrada":
-			yaw = 1.15 - 0.27 * movement
-			framed_height = (8.9 - 3.9*movement) * r.height_k
-		elif _scene == "locutor":
+		if _scene == "locutor":
 			yaw = 1.94 + 0.27*movement
 			framed_height = (7.46-0.33*movement) * r.height_k
 		elif _scene == "vitoria":
@@ -1812,11 +1817,6 @@ func _direct(delta: float) -> void:
 		var headroom := 0.105 if _scene in ["locutor","vitoria"] else 0.207
 		if _scene == "vitoria" and brain._ann_belt:
 			headroom = 0.152
-		if _scene == "entrada" and _walk_last in _flags:
-			var carrier: WalkoutFlag = _flags[_walk_last]
-			if carrier.visible:
-				headroom = 0.035
-				framed_height = maxf(framed_height,9.8*r.height_k)
 		c = hp + Vector3(0.12*r.dir,-framed_height*headroom,0.0)
 	elif _scene == "round":
 		# A placa acompanha o eixo das palmas. A câmera respeita o topo
@@ -1881,8 +1881,7 @@ func _direct(delta: float) -> void:
 	dist = clampf(dist, 5.5, 52.0)
 	var tgt := c + dirv * dist
 	tgt.y = maxf(tgt.y, 0.8)
-	var speed := 12.0 if _scene == "entrada" else 6.2
-	var k := 1.0 if cut else 1.0 - exp(-speed * delta)
+	var k := 1.0 if cut else 1.0 - exp(-6.2 * delta)
 	_cam_pos = _cam_pos.lerp(tgt, k)
 	_cam_look = _cam_look.lerp(c, k)
 

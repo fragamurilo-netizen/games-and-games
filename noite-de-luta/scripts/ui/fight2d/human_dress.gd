@@ -64,6 +64,7 @@ func skin() -> ShaderMaterial:
 	m.set_shader_parameter("skin_phase", float(int(f.get("texture_seed", 0)) % 89) / 89.0)
 	m.set_shader_parameter("fine_skin", Quality.current() >= Quality.BALANCED)
 	m.set_shader_parameter("shoes", staff)
+	m.set_shader_parameter("coat", 0.09 if r.outfit in ["walk", "ref", "polo", "suit"] else 0.0)
 	head_fields(m)
 	var span := clampf(float(f.get("brow_len", 0.46)) * 0.258, 0.093, 0.12)
 	var rise := clampf(float(f.get("brow_arch", 0.028)) * 0.429, 0.008, 0.027)
@@ -293,8 +294,9 @@ func cloth() -> ShaderMaterial:
 			main = r.shirt
 			stripe = 0.0
 		"walk":
-			cut = Vector4(maxf(cut.x, 0.76), 0.27, 0.0, -0.24)
-			upper = Vector4(2.0, 0.62 if r.walk_top % 2 == 0 else 1.9, 0.20, 0.0)
+			# Camisa ou moletom por fora do calção, com a barra no quadril.
+			cut = Vector4(maxf(cut.x, 0.76), 0.27, 0.0, -0.04)
+			upper = Vector4(2.0, 0.62 if r.walk_top % 2 == 0 else 1.9, 0.24, 0.0)
 	if r.boxing and not staff:
 		cut = Vector4(0.86, 0.40, 0.0, -0.32)
 	m.set_shader_parameter("cut", cut)
@@ -302,7 +304,7 @@ func cloth() -> ShaderMaterial:
 	m.set_shader_parameter("shoes", staff or r.boxing or r.outfit == "walk")
 	m.set_shader_parameter("main_c", main)
 	m.set_shader_parameter("trim_c", trim if not staff or r.outfit == "ring" else main.lightened(0.06))
-	m.set_shader_parameter("band_c", Color("#0C0C0E") if staff else (trim if r.kit_band else main.lightened(0.05)))
+	m.set_shader_parameter("band_c", Color("#0C0C0E") if staff else (main if r.outfit == "walk" else trim if r.kit_band else main.lightened(0.05)))
 	m.set_shader_parameter("top_c", (r.shirt if staff or r.outfit == "walk" else r.shorts.darkened(0.1)))
 	if r.boxing:
 		m.set_shader_parameter("shoe_c", r.boxing_boot)

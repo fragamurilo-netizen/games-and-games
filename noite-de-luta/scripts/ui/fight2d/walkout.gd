@@ -186,6 +186,8 @@ func _strike_up(c: Dictionary, fade: float) -> void:
 	var clip := EntranceMusic.clip(c["music"])
 	_playing = clip != null
 	if _playing:
+		if String((c["music"] as Dictionary).get("file", "")) == "":
+			c["song"] = "♪ %s  ·  Deezer" % song_line(c["night"])
 		Sfx.music_stream(clip, "entrada:%s" % String(c["song"]), fade)
 	else:
 		Sfx.music(String(c["track"]), fade, true)

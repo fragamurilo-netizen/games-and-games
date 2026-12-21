@@ -19,6 +19,7 @@ uniform bool inked = false;
 uniform bool fine_skin = true;
 uniform bool shoes = false;
 uniform float bust_cover = 0.;
+uniform float coat = 0.; // camisa por cima: o corpo encolhe e não fura o pano
 uniform float dm = .44; // unidades da luta por decímetro do molde
 uniform float skin_phase = 0.;
 
@@ -42,6 +43,13 @@ float spot(vec2 q, vec2 radius) {
 
 void vertex() {
 	tp = CUSTOM0.xyz;
+	if (coat > 0. && COLOR.g < .5) {
+		float neck = length(vec2((tp.x - .12) * (tp.x > .12 ? 1. : 1.3), tp.z));
+		float under = smoothstep(.2, .8, tp.y) * (tp.y > 4.3 && COLOR.r < .5 ? smoothstep(1.0, 1.3, neck) : 1.);
+		// No braço vale até a manga curta: ombro em 1,68 e cotovelo em 3,13 para o lado.
+		under *= COLOR.r > .02 ? 1. - smoothstep(2.15, 2.45, abs(tp.z)) : 1.;
+		VERTEX -= NORMAL * under * coat * dm;
+	}
 	if (abs(pressure_at.w) > .001) {
 		vec3 d = tp - pressure_at.xyz;
 		float wave = exp2(-2.4 * dot(d, d)) * pressure_at.w;

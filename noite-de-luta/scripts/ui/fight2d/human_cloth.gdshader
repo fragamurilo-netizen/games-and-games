@@ -121,15 +121,19 @@ void fragment() {
 				if (y < .51) col = trim_c.rgb;
 				h = .25 * sin(ang_z * 9. + t * 30.);
 			} else {
-				float gola = .985 - upper.w * .16 * exp(-7. * ang_z * ang_z);
-				if (y > gola) discard;
+				float gola = .86 + upper.w * .5 * exp(-7. * ang_z * ang_z);
+				if (COLOR.b < gola) discard;
 				col = top_c.rgb;
-				if (y > gola - .028) col = trim_c.rgb;
+				if (COLOR.b < gola + mix(.05, .10, step(0., around.x))) { col = trim_c.rgb; seam = 1. - smoothstep(.0, .015, abs(COLOR.b - gola - mix(.045, .09, step(0., around.x)))); }
+				rough = .9;
+				if (t > cut.w - .03) { seam = 1. - smoothstep(.0, .006, abs(t - cut.w + .026)); col *= .82 + .18 * smoothstep(cut.w, cut.w - .008, t); }
 				h = folds(t * 1.4, ang_z, 1.) * .8 + .5 * sin(rest.y / dm * 5. + 3. * sin(ang_z * 2.));
 			}
 		} else {
 			float band = join ? 0. : 1. - smoothstep(cut.w + .072, cut.w + .072 + aa, t);
 			col = mix(col, band_c.rgb, band);
+			// A sombra da camisa caindo por cima do calção.
+			if (cut.w > -.1 && !join) col *= mix(.45, 1., smoothstep(cut.w, cut.w + .05, t));
 			seam = join ? 0. : 1. - smoothstep(.0, .005, abs(t - cut.w - .078));
 			rough = mix(rough, .75, band);
 			h = band * sin(ang_z * 90.) * .12 + (1. - band) * folds(t, ang_z, sign(rest.z)) * .7;
@@ -139,6 +143,7 @@ void fragment() {
 		if (upper.x < 1.5 || cc.y > upper.y) discard;
 		col = top_c.rgb;
 		if (t > upper.y - .05) col = trim_c.rgb;
+		rough = .9;
 		h = .7 * sin(t * 26. + 2. * sin(t * 9.)) * smoothstep(.0, .4, t);
 	}
 	// Trama e dobras: relevo por derivada, sem textura.
