@@ -655,7 +655,7 @@ func hair_move(fw: Vector3, up: Vector3, r: Rig2D) -> void:
 		m.set_shader_parameter("up", up)
 		m.set_shader_parameter("fwd", fw)
 		m.set_shader_parameter("damp_k", clampf(r.sheen, 0.0, 1.0) * 0.8)
-		var beard: bool = m.get_shader_parameter("beard")
+		var beard: bool = m.get_shader_parameter("beard") == true
 		m.set_shader_parameter("sway", fw * chin * 1.5 if beard else (fw * bend * 0.8 + up * lift * 0.6) * float(not r.hair_shape.get("buzz", false)))
 
 

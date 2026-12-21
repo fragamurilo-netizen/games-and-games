@@ -1,5 +1,17 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 191 de 21/12/2026 — CagePulse MMA 3.73.0 (versionCode 220) — Atletas fiéis nas três vistas e a luta 3D nova
+
+Pedido do dono: juntar a 3.70.0 com os atletas "ainda mais fiéis, com rostos, corpos, calções reais", refletidos no corpo da ficha, no boneco 2D e no 3D, com altura, peso, envergadura, cabelo e barba. "Desenvolva tecnologia pra isso". Inclui a 3.70.0 (Rodada 188, abaixo) e a frente da luta 3D nova (`claude/project-thread-gkazk2`): corpo humano em malha única, arena, torcida, entradas e música.
+
+- **Medida em vez de tradução.** `HumanFit` resolve as formas da malha 3D até ela bater com o atleta. No corpo, peso (volume da malha vezes a densidade pela gordura) e larguras de `AthleteAnatomy.measure`. No rosto, as proporções do `PhotoModel`, lidas na malha pelos mesmos marcos do `FacePoints` (`MARKS`, gerados por `tools/rosto3d_marcos.gd`).
+- **Resultado.** Peso: erro médio de 0,9% em 60 atletas (pior 8,7%, nos muito pesados). Rosto: de 1,49 para 0,41 desvio-padrão em 24 atletas. Conferir com `tools/corpo_medidas_probe.gd` e `tools/rosto_medidas_probe.gd`. A primeira mede a malha em repouso e lê a altura uns 5 cm a menos; a pose de luta usa o esqueleto da ficha.
+- **Cabelo.** `HairShape.like_portrait` leva o volume e o tipo de fio do retrato ao 2D e ao 3D. `HumanLocks` desenha rabo, coque, tranças, puffs, dreads e cabelo solto no 3D. Linha da testa, entradas e coroa rala seguem o rosto. Máquina zero é só sombra na pele.
+- **Rosto.** Boca, barba e bigode 3D estavam 1,5 cm acima do lugar. A sobrancelha usa a altura medida.
+- **Calções.** Fora das 30 peças de coleção (`"colecao": 1` em `indumentaria_ufc.json`), a estampa sai tom sobre tom (`Wardrobe.tonal`). `KitLabel` põe sobrenome e bandeira na coxa em todas as vistas. O vale-tudo encurtou e a barra 3D sai de `Wardrobe.BLOCKS`. Uma estampa escolhida pelo jogador continua valendo.
+- **Provas adaptadas à luta 3D nova:** `exchange_motion`, `impact_sequence`, `strike_chain`, `drape_motion`, `fight_light` e `fight_quality` liam peças do corpo antigo (luva solta, coque, torcida em duas malhas). Leem agora os ossos e os materiais do corpo novo, com os mesmos limites. A sombra dos punhos na pele deixou de existir no 3D.
+- **Limites.** Nenhuma foto nova foi consultada: a rede do ambiente bloqueia os sites. A posição do nome e da bandeira segue uma descrição, sem foto. Tatuagens no 3D são menos nítidas que no 2D. Sem teste em aparelho Android físico. `Portraits.VERSION` 93.
+
 ## Rodada 188 de 21/12/2026 — CagePulse MMA 3.70.0 (versionCode 217) — Atletas iguais à vida real
 
 Pedido do dono: "modelar/caprichar em todos os atletas do jogo para parecer mais os atletas na vida real, em todos os aspectos, no 2d/3d" e "Corpos muito mais variados e realistas tbm, no atual é tudo maromba e parece IA". Começou na 3.60.0 e foi junto com a 3.67.0 (luta 2D e dados dos atletas). Os comentários do código citam 3.64, o número reservado no começo. 3.68, 3.69, 3.71 e 3.72 estão reservados às frentes paralelas do mesmo dia.
