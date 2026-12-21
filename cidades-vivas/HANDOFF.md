@@ -1498,5 +1498,16 @@ Pedido do Murilo (21/12/2026): refazer o minimapa "com ícones e tal com funçã
   cartão ao passar o mouse (nome, tipo, distância, horário); clique no ícone marca o lugar e o
   botão direito traça o GPS com o nome (`hud.set_waypoint_named`).
 - Teste: `-- --tool=map_icons_test` (com `--out=` tira fotos).
-- Falta: ícone do carro do jogador, das lojas do mapa grande (quando a frente dos prédios
-  com função der um `uso` para elas) e ícones de missão.
+- Lojas do mapa grande: categorias com `comercio` (tipos do CommercePlan, PR 260) e horário
+  por tipo em `horario_comercio`. O código acha o plano por `game.interiors.commerce` sem citar
+  a classe, então funciona antes e depois da PR 260 entrar (com ela: ~33,8 mil lugares).
+- Prédios em pé (2.5D) no mapa M e no minimapa: `StateMap.draw_building` (fachadas com janelas
+  por andar, telhado deslocado por `LIFT * altura`, de trás para a frente). Camadas do mapa: chão,
+  asfalto, pintura, sombras, prédios (`TILE_LAYERS = 5`).
+- A cidade inicial sai em vetor no mesmo desenho (`StateMap.slice_tile`, guardada em
+  `minimap.slice_tile`); a imagem da fatia só existe sem o mapa do estado.
+- Fotos do mapa M: `-- --tool=map_roads_shots --out=DIR [--zoom=1.6] [--so=inicio,jogador]`.
+- No mundo (frente do mapa): a cidade inicial fica num parque e só a rua de cima e a avenida
+  da orla ligam com as ruas do mapa grande; várias ruas do mapa grande terminam em toco.
+- Falta: ícone do carro do jogador, ícones de missão, viadutos e túneis novos quando a frente
+  do mapa criar (ponte e túnel já saem pelos flags da via).
