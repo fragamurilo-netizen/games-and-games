@@ -324,6 +324,8 @@ void fragment() {
 			float open_k = (1. - 0.62 * screen_k) * (1. - 0.42 * shade) * mix(0.72, 1., lit) * mix(0.8, 1., cavity);
 			// Manchas de sangue sob a pele e sulcos mais quentes que a crista.
 			vec3 alb = pow(max(albedo, vec3(0.)), vec3(2.2));
+			// O contraste da luz afasta os extremos: a exposição devolve a pele ao tom cadastrado do atleta.
+			alb *= clamp(pow(max(dot(alb, vec3(0.30, 0.59, 0.11)), 0.02) / 0.24, -0.26), 0.86, 1.50);
 			alb *= 1. + vec3(0.05, 0.15, 0.16) * patches.x * 0.8 + pores.x * 0.10;
 			alb *= mix(vec3(0.70, 0.46, 0.40), vec3(1.), smoothstep(0.25, 0.95, cavity));
 			alb *= 1. - vec3(0.18, 0.285, 0.271) * compression;
