@@ -343,7 +343,7 @@ func _surf_tests() -> void:
 
 ## Rema para fora, espera a série, rema para a praia na frente da onda e levanta; em pé segue
 ## `angle` graus da direção da onda (0 = reto para a praia). 3 minutos de mar.
-func _auto_surf(oc: Ocean, bv: Vehicle, s: SurfRide, dt: float, angle: float, stop_at_first: bool) -> Dictionary:
+func _auto_surf(oc: Ocean, bv: Vehicle, s: SurfRide, dt: float, angle: float, stop_at_first: bool, record: Callable = Callable()) -> Dictionary:
 	var x0 := -40.0     # Pico do Canto (water.json "picos")
 	# acha a arrebentação: primeiro ponto (vindo do fundo) onde a onda quebra
 	var zb := 200.0
@@ -385,6 +385,8 @@ func _auto_surf(oc: Ocean, bv: Vehicle, s: SurfRide, dt: float, angle: float, st
 				if s.face_push < -0.1 and catching and s.vel.dot(shore) < 1.0:
 					catching = false
 		s.step(dt, wish, turn, 0.0, jump, catching, low)
+		if record.is_valid():
+			record.call(oc, s)
 		if _verbose and stop_at_first and i % 90 == 0:
 			print("  reto: t %.0f pos %.1f,%.1f state %d catching %s push %.2f" % [i * dt, s.pos.x, s.pos.z, s.state, catching, s.face_push])
 		if _verbose and not stop_at_first and catching and i % 3 == 0 and s.state == SurfRide.PADDLE:

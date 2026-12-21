@@ -7,6 +7,7 @@ extends RefCounted
 ## de terra. Roda na thread da célula: só escreve nos buffers da WorldCell.
 
 const C = preload("res://scripts/world/costa_verde/world_cell.gd")
+const CRAFT = preload("res://scripts/world/costa_verde/field_craft.gd")
 
 
 static func build(c: WorldCell) -> void:
@@ -46,6 +47,7 @@ static func build(c: WorldCell) -> void:
 				_paddock(c, s, r)
 			"marco":
 				LandmarkBuilder.build(c, s, r)
+	preload("res://scripts/world/costa_verde/shore_details.gd").build(c)
 
 
 static func _reserve(c: WorldCell, s: Dictionary) -> void:
@@ -190,6 +192,7 @@ static func _cabin(c: WorldCell, s: Dictionary, r: RandomNumberGenerator) -> voi
 		c.structs.cyl(pp, 0.1, 2.6, 6, wood.darkened(0.3), Vector2(C.S_WOOD, 30.0 + seed_v))
 	c.facades.box(Transform3D(b * Basis(Vector3.RIGHT, -0.18), o + b * Vector3(0, 2.55, d * 0.5 + 1.0)), Vector3(w + 0.4, 0.08, 2.3), roof, C.S_ZINCO, C.S_ZINCO, seed_v)
 	c.facades.box(Transform3D(b, o + b * Vector3(w * 0.25, 0.25, d * 0.5 + 1.6)), Vector3(1.6, 0.08, 0.4), wood.lightened(0.1), C.S_WOOD, C.S_WOOD, seed_v)
+	CRAFT.supports(c, Transform3D(b, o + b * Vector3(w * 0.25, -0.11, d * 0.5 + 1.6)), 0.58, 0.33, 0.34, wood)
 	# chaminé de fogão a lenha
 	if not old or r.randf() < 0.5:
 		c.facades.box(Transform3D(b, o + b * Vector3(-w * 0.5 - 0.35, 1.9, -d * 0.2)), Vector3(0.7, 3.8, 0.8), Color("#857a6c"), C.S_STONE, C.S_STONE, seed_v, y)
@@ -237,7 +240,7 @@ static func _farmhouse(c: WorldCell, s: Dictionary, r: RandomNumberGenerator) ->
 			_wire_fence(c, a, mid - dir * 1.8, seed_v)
 			_wire_fence(c, mid + dir * 1.8, e, seed_v)
 			var gq := _g(c, mid)
-			c.facades.box(Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.z)), gq + Vector3(0, 0.6, 0)), Vector3(0.08, 1.1, 3.4), Color("#8a6a48"), C.S_WOOD, C.S_WOOD, seed_v)
+			CRAFT.gate(c, b, gq)
 			c.trails_buf_strip(gq, _g(c, Vector3(s["estrada"][0], 0, s["estrada"][1])), 3.0, Color("#86704f"))
 			c.trails_buf_strip(gq, _g(c, ctr + b * Vector3(0, 0, d * 0.5 + 0.5)), 1.6, Color("#8f7a5a"))
 		else:
@@ -269,6 +272,7 @@ static func _farmhouse(c: WorldCell, s: Dictionary, r: RandomNumberGenerator) ->
 	var vp := ctr + b * Vector3(-w * 0.25, 0, -d * 0.5 - 3.0)
 	for sx: float in [-2.5, 2.5]:
 		c.structs.cyl(_g(c, vp + b * Vector3(sx, 0, 0)), 0.04, 1.8, 5, Color("#cfcac0"), Vector2(C.S_PLAIN, 30.0))
+	CRAFT.laundry(c, Transform3D(b, vp), int(s.semente))
 	var dp := _g(c, ctr + b * Vector3(w * 0.5 + 1.5, 0, d * 0.5 + 2.5))
 	c.facades.box(Transform3D(b, dp + Vector3(0, 0.4, 0)), Vector3(0.9, 0.8, 1.1), Color("#9c6b3f"), C.S_WOOD, C.S_WOOD, seed_v, dp.y)
 	c.facades.gable(Transform3D(b, dp + Vector3(0, 0.8, 0)), 0.9, 1.1, 0.35, 0.1, Color("#8f4a2f"), C.S_TELHA, seed_v)
@@ -338,6 +342,7 @@ static func _camp(c: WorldCell, s: Dictionary, r: RandomNumberGenerator) -> void
 	c.facades.box(Transform3D(lb * Basis(Vector3.RIGHT, 0.15), lq + Vector3(0, 1.95, 0)), Vector3(3.4, 0.03, 2.8), Color(TENT[(r.randi() + 3) % TENT.size()]).darkened(0.2), C.S_PLAIN, C.S_PLAIN, seed_v)
 	c.facades.box(Transform3D(lb, lq + Vector3(0, 0.72, 0)), Vector3(1.2, 0.05, 0.7), Color("#d9d4c8"), C.S_PLAIN, C.S_PLAIN, seed_v)
 	c.facades.box(Transform3D(lb, lq + lb * Vector3(1.0, 0.22, 0.6)), Vector3(0.6, 0.42, 0.4), Color("#2e86c1"), C.S_PLAIN, C.S_PLAIN, seed_v)
+	CRAFT.camp(c, Transform3D(lb, lq), int(s.semente))
 	for k in 2:
 		var cq := lq + lb * Vector3(-0.9 + k * 1.8, 0, -0.9)
 		c.facades.box(Transform3D(lb, cq + Vector3(0, 0.4, 0)), Vector3(0.5, 0.05, 0.5), Color("#1f5f3f"), C.S_PLAIN, C.S_PLAIN, seed_v)
@@ -349,8 +354,7 @@ static func _camp(c: WorldCell, s: Dictionary, r: RandomNumberGenerator) -> void
 		h1 = _g(c, h1)
 		c._plant("mata_media", h0, 0.8)
 		c._plant("mata_media", h1, 0.8)
-		var hm := (h0 + h1) * 0.5
-		c.facades.box(Transform3D(Basis(Vector3.UP, atan2(h1.x - h0.x, h1.z - h0.z)), hm + Vector3(0, 0.75, 0)), Vector3(0.9, 0.06, 2.6), Color("#d35400"), C.S_PLAIN, C.S_PLAIN, seed_v)
+		CRAFT.hammock(c, h0, h1, int(s.semente))
 
 
 static func _tent(c: WorldCell, q: Vector3, yaw: float, col: Color, L: float, r: RandomNumberGenerator) -> void:
@@ -440,7 +444,7 @@ static func _lookout(c: WorldCell, s: Dictionary, r: RandomNumberGenerator) -> v
 		var a := Vector3(-2.4, 1.0, 1.9) if k == 0 else (Vector3(2.4, 1.0, 1.9) if k == 1 else Vector3(-2.4, 1.0, -1.9))
 		var e := Vector3(2.4, 1.0, 1.9) if k == 0 else (Vector3(2.4, 1.0, -1.9) if k == 1 else Vector3(-2.4, 1.0, 1.9))
 		var m := p + b * ((a + e) * 0.5)
-		c.facades.box(Transform3D(b * Basis(Vector3.UP, 0.0 if k == 0 else PI * 0.5), m), Vector3(0.08, 0.08, (e - a).length()) if k != 0 else Vector3((e - a).length(), 0.08, 0.08), wood, C.S_WOOD, C.S_WOOD, seed_v)
+		c.facades.box(Transform3D(b, m), Vector3(0.08, 0.08, (e - a).length()) if k != 0 else Vector3((e - a).length(), 0.08, 0.08), wood, C.S_WOOD, C.S_WOOD, seed_v)
 	c.boxes.append([Transform3D(b, p + Vector3(0, 0.3, 0)), Vector3(5.0, 0.3, 4.0)])
 	# cruzeiro de madeira e banco
 	var cq := p + b * Vector3(0, 0, -3.5)
@@ -449,6 +453,7 @@ static func _lookout(c: WorldCell, s: Dictionary, r: RandomNumberGenerator) -> v
 	c.facades.box(Transform3D(b, cq + Vector3(0, 3.0, 0)), Vector3(1.8, 0.2, 0.2), Color("#5e4632"), C.S_WOOD, C.S_WOOD, seed_v)
 	c.boxes.append([Transform3D(b, cq + Vector3(0, 2.0, 0)), Vector3(0.3, 4.0, 0.3)])
 	c.facades.box(Transform3D(b, p + b * Vector3(0, 0.75, 1.2)), Vector3(2.0, 0.08, 0.45), wood.lightened(0.1), C.S_WOOD, C.S_WOOD, seed_v)
+	CRAFT.supports(c, Transform3D(b, p + b * Vector3(0, 0.425, 1.2)), 0.78, 0.30, 0.42, wood)
 	# pedras em volta do pico
 	for k in 6:
 		var a := r.randf() * TAU
@@ -661,3 +666,44 @@ static func scree(c: WorldCell) -> void:
 			var q := Vector3(x + r.randf_range(-4, 4), 0, z + r.randf_range(-4, 4))
 			q.y = c.grid_h(q.x, q.z) - 0.1
 			_rock(c, q, Vector3(0.6, 0.35, 0.5) * r.randf_range(0.6, 1.4), r.randf() * TAU, false)
+
+
+static func scatter(c: WorldCell, sp: String, x: float, z: float, scale_v: float, sink: float) -> void:
+	# A dispersão muda X/Z. No barranco ou na borda do talhão a altura e a reserva
+	# daquele ponto podem ser diferentes das que a amostra original encontrou.
+	if not c._occ_free(x, z) or c.data.flags_at(x, z) & WorldData.F_AGUA:
+		c.rng.randf()  # mantém o sorteio da orientação das plantas seguintes
+		return
+	var y := c.grid_h(x, z)
+	if y < c.data.sea_level + 0.15:
+		c.rng.randf()
+		return
+	c._plant(sp, Vector3(x, y - sink, z), scale_v)
+
+
+static func finish_plants(c: WorldCell) -> void:
+	# A grade deixa a busca local. O tronco e a copa saem juntos, inclusive nas
+	# cabeceiras das pontes. A lista de colisões também contém postes e placas.
+	if c._road_grid.is_empty() or c.trunks.is_empty():
+		return
+	var removed := {}
+	var keep: Array = []
+	for tk: Array in c.trunks:
+		var p: Vector3 = tk[0]
+		if c._road_hw_at(Vector2(p.x, p.z), -1, float(tk[1]) + 0.7, p.y) >= 0.0:
+			removed[p] = true
+		else:
+			keep.append(tk)
+	if removed.is_empty():
+		return
+	c.trunks = keep
+	for id: String in c.plants:
+		if c.veg.collision_radius(id) <= 0.0:
+			continue
+		var list: Array = c.plants[id]
+		var write := 0
+		for xf: Transform3D in list:
+			if not removed.has(xf.origin):
+				list[write] = xf
+				write += 1
+		list.resize(write)

@@ -1,0 +1,25 @@
+{
+  "praca": {
+    "raio": 68,
+    "bando": {"quantidade": 7, "horario": [5.7, 18.5], "chuva_maxima": 0.42, "espera": 18.0, "susto": 2.05},
+    "ave": {"cor": "#8c97a7", "cor_b": "#435062", "ventre": "#c3c2ba", "bico": "#cb825d", "comp": 0.36,
+      "alt": 0.31, "perna": 0.062, "pescoco": 0.09, "envergadura": 0.7, "rabo": 0.11},
+    "chafariz": {"horario": [6.0, 21.5], "vento_maximo": 13.0, "chuva_maxima": 0.7},
+    "vagalumes": {"horario": [18.6, 23.1], "vento_maximo": 7.2, "chuva_maxima": 0.11, "umidade_minima": 0.13}
+  },
+  "comercio": {
+    "raio": 2.0, "chuva_maxima": 0.55, "pausa_min": 6.0, "fome": 0.64,
+    "bancas": [
+      {"produto": "cafe", "cor": "#bf492b", "modelo": "garrafa", "pregao": ["Café passado agora!", "Olha o cafezinho!"]},
+      {"produto": "agua_coco", "cor": "#139894", "modelo": "coco", "pregao": ["Água de coco gelada!", "Coco geladinho!"]},
+      {"produto": "coxinha", "cor": "#ed9135", "modelo": "salgado", "pregao": ["Coxinha quentinha!", "Olha a coxinha de frango!"]}
+    ],
+    "agradecimento": ["Bom proveito!", "Aqui, ó. Obrigado!", "Vai com Deus!"],
+    "pedido": ["Me vê um, por favor.", "Aceita no dinheiro?", "Vou levar um."],
+    "memoria": "Comprei %s de %s na rua.",
+    "venda": "Vendi %s na rua.",
+    "prompt": "E  Comprar e consumir · %s · R$ %d",
+    "saldo": "Você precisa de R$ %d.",
+    "recibo": "%s · −R$ %d"
+  }
+}

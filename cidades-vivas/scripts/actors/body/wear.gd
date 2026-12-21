@@ -20,6 +20,11 @@ const M_RUBBER := 11
 const M_FLEECE := 13
 const M_LYCRA := 14
 
+# UV.y reserva os cinco bits baixos à estampa.
+const PLACKET := 32
+const POCKETS := 64
+const TROUSERS := 128
+const PRESSED := 256
 const CUT := 512          # UV.y: a peça é cortada por CUSTOM0.a
 const MARGIN := 0.014     # quanto da casca passa da borda (o corte por pixel acontece aí)
 const HIDE := 0.022       # o que está mais fundo que isso embaixo de uma peça some
@@ -125,9 +130,12 @@ static func cover_top(spec: Dictionary, j: Dictionary, V: PackedVector3Array) ->
 					"alta":
 						t = minf(lo, (11.6 - s) * ut)
 					"regata":
-						var body2 := minf(lo, (lerpf(6.6, 7.15, smoothstep(0.4, 0.9, a)) - s) * ut)
-						var ax4 := absf(V[i].x)
-						var strap4 := minf(minf(ax4 - 0.04 * H, 0.074 * H - ax4), minf((10.25 - s) * ut, (s - 6.0) * ut))
+						# Decote arredondado com as alças mais largas junto à cava.
+						var ax4 := absf(V[i].x) / H
+						var width := smoothstep(7.05, 8.9, s)
+						var yoke := 7.18 + 0.95 * smoothstep(0.0, 0.055, ax4)
+						var body2 := minf(lo, (yoke - s) * ut)
+						var strap4 := minf(minf(ax4 - 0.041 * width, 0.092 - 0.02 * width - ax4) * H, minf((10.25 - s) * ut, (s - 6.0) * ut))
 						t = maxf(body2, strap4)
 					"alca":
 						var body3 := minf(lo, (lerpf(7.25, 7.0, smoothstep(0.2, 1.2, a)) + 0.25 * fdev * exp(-pow((a - 0.44) / 0.3, 2.0)) - s) * ut)
@@ -205,7 +213,7 @@ static func cover_bottom(spec: Dictionary, j: Dictionary) -> PackedFloat32Array:
 ## superfície vestida; `lift` = quanto a casca sobe além dela (m), por vértice ou vazio.
 ## `style` = {col, col2, mat, pattern, scale}. Devolve {map: índice do corpo -> índice em `o`}.
 static func shell(o: MO, j: Dictionary, Vc: PackedVector3Array, Nc: PackedVector3Array, dist: PackedFloat32Array,
-		lift: PackedFloat32Array, style: Dictionary) -> Dictionary:
+		lift: PackedFloat32Array, style: Dictionary, spec: Dictionary) -> Dictionary:
 	var T := Cage.topo()
 	var nv2: int = T["nv2"]
 	var keep := PackedByteArray()
@@ -215,18 +223,21 @@ static func shell(o: MO, j: Dictionary, Vc: PackedVector3Array, Nc: PackedVector
 	# vértices usados: os cantos de todo quadrado com algum canto dentro da peça
 	var need := PackedByteArray()
 	need.resize(nv2)
-	var q: PackedInt32Array = T["quads"]
-	var nq := q.size() / 4
-	for f in nq:
-		var a := q[f * 4]
-		var b := q[f * 4 + 1]
-		var c := q[f * 4 + 2]
-		var d := q[f * 4 + 3]
-		if keep[a] + keep[b] + keep[c] + keep[d] > 0:
-			need[a] = 1
-			need[b] = 1
-			need[c] = 1
-			need[d] = 1
+	# Um quadrado distante é mais largo e pode usar cantos ausentes da peça de perto.
+	# Inclui os três níveis para que nenhuma manga ou barra acabe com índice -1.
+	for level: String in ["quads", "quads1", "quads0"]:
+		var q: PackedInt32Array = T[level]
+		var nq := q.size() / 4
+		for f in nq:
+			var a := q[f * 4]
+			var b := q[f * 4 + 1]
+			var c := q[f * 4 + 2]
+			var d := q[f * 4 + 3]
+			if keep[a] + keep[b] + keep[c] + keep[d] > 0:
+				need[a] = 1
+				need[b] = 1
+				need[c] = 1
+				need[d] = 1
 	var H: float = j["H"]
 	var uvk: PackedFloat32Array = T["uvk"]
 	var tb: PackedInt32Array = T["bones"]
@@ -234,7 +245,18 @@ static func shell(o: MO, j: Dictionary, Vc: PackedVector3Array, Nc: PackedVector
 	var col: Color = style["col"]
 	var col2: Color = style.get("col2", col)
 	var mat: int = style["mat"]
-	var code := float(CUT + int(style.get("pattern", 0)))
+	var code := CUT | int(style.get("pattern", 0))
+	if int(spec.get("botoes", 0)) >= 4 or spec.get("braguilha", false):
+		code |= PLACKET
+	if spec.get("bolsos", false):
+		code |= POCKETS
+	if spec.get("camada", "") == "baixo":
+		code |= TROUSERS
+	if spec.get("vinco", false):
+		code |= PRESSED
+	var cut: PackedVector3Array = T["cut"]
+	var scale := float(style.get("scale", 1.0))
+	var lb := PackedFloat32Array()
 	var has_lift := lift.size() == nv2
 	var base := o.verts.size()
 	var map := PackedInt32Array()
@@ -273,6 +295,11 @@ static func shell(o: MO, j: Dictionary, Vc: PackedVector3Array, Nc: PackedVector
 		pl.append(col2.g)
 		pl.append(col2.b)
 		pl.append(dist[i])
+		# CUSTOM1.r mantém a escala da estampa; gba acompanha a pose da roupa.
+		lb.append(scale)
+		lb.append(cut[i].x)
+		lb.append(cut[i].y)
+		lb.append(cut[i].z)
 	o.verts.append_array(pv)
 	o.norms.append_array(pn)
 	o.uvs.append_array(pu)
@@ -288,9 +315,6 @@ static func shell(o: MO, j: Dictionary, Vc: PackedVector3Array, Nc: PackedVector
 	sm.resize(n)
 	sm.fill(0)
 	o.smooth.append_array(sm)
-	var lb := PackedFloat32Array()
-	lb.resize(n * 4)
-	lb.fill(float(style.get("scale", 1.0)))
 	o.lay_bot.append_array(lb)
 	o.add_tris(Cage.tris(0, keep, 0, map), Cage.tris(1, keep, 0, map), Cage.tris(2, keep, 0, map))
 	return {"map": map}
@@ -309,7 +333,7 @@ static func mark_hidden(hidden: PackedByteArray, dist: PackedFloat32Array) -> vo
 ## coxas até a fileira `ate` da perna, com `roda` de abertura. Pesos: quadril em cima, coxas (e
 ## canelas nas compridas) embaixo. `Vc` = superfície vestida.
 static func skirt(o: MO, j: Dictionary, g: Array, Vc: PackedVector3Array, waist_s: float, to_s: float, flare: float,
-		style: Dictionary) -> void:
+		style: Dictionary, hidden: PackedByteArray) -> void:
 	var T := Cage.topo()
 	var H: float = j["H"]
 	var ring: PackedInt32Array = Cage.row(Cage.FAM_T, 0, roundf(waist_s * 4.0) / 4.0)
@@ -339,6 +363,10 @@ static func skirt(o: MO, j: Dictionary, g: Array, Vc: PackedVector3Array, waist_
 		var p := Vc[i]
 		if p.y > y0 + dy or p.y < y_end - dy:
 			continue
+		# A coxa coberta pode atravessar a saia quando a passada abre. Mantém
+		# uma faixa junto à barra e ao cós para não abrir fendas nos LODs.
+		if p.y < y0 - 0.016 * H and p.y > y_end + 0.021 * H:
+			hidden[i] = 1
 		var r := Vector2(p.x, p.z - zc).length()
 		var ai := int(floorf(fposmod(atan2(p.x, p.z - zc), TAU) / TAU * NA)) % NA
 		var ri := clampi(roundi((y0 - p.y) / dy), 0, NR)
@@ -372,9 +400,11 @@ static func skirt(o: MO, j: Dictionary, g: Array, Vc: PackedVector3Array, waist_
 			prev[k] = r
 			var p := Vector3(sin(th) * r, y, zc + cos(th) * r)
 			var nrm := Vector3(sin(th), 0.15 * flare, cos(th)).normalized()
-			# pesos
-			var w := smoothstep(crotch + 0.03 * H, crotch - 0.16 * H, y) * 0.8
-			var side := clampf(0.5 + p.x / (0.09 * H), 0.0, 1.0)
+			# A barra acompanha o joelho do seu lado. A parte central do
+			# tecido ainda interpola entre as duas pernas.
+			var w := smoothstep(crotch + 0.05 * H, crotch - 0.08 * H, y)
+			var side := smoothstep(-0.033 * H, 0.033 * H, p.x)
+			p.z += cos(th) * w * 0.016 * H
 			var wk := smoothstep(knee.y + 0.03 * H, knee.y - 0.12 * H, y) * 0.7
 			var bw := [[Bn.RAIZ, 1.0 - w], [Bn.COXA_E, w * side * (1.0 - wk)], [Bn.COXA_D, w * (1.0 - side) * (1.0 - wk)]]
 			if wk > 0.01:

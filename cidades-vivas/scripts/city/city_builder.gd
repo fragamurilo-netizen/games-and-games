@@ -23,7 +23,7 @@ class Result:
 	var parking: Array = []          # [{pos: Vector3, yaw: float, road: String}]
 	var bus_stops: Array = []        # [{pos, yaw, name, line, uid, curb: Vector3}]
 	var bus_lines: Array = []        # [{id, nome, cor, intervalo, path: Array[int], stops: Array}]
-	var signal_heads: Array = []     # [{inter, axis, lamps: [MeshInstance3D x3]}]
+	var signal_heads: Array = []     # [{inter, axis, lens: MeshInstance3D}]
 	var spawn := Vector3.ZERO
 	var walk_rects: Array = []       # Rect2 por onde se anda (calçadas, quarteirões, praia)
 	var crosswalks: Array = []       # Rect2 das faixas de pedestre
@@ -42,7 +42,9 @@ static func build(def: Dictionary, parent: Node3D) -> Result:
 	var t0 := Time.get_ticks_msec()
 	var r := _begin(def, parent)
 	var t1 := Time.get_ticks_msec()
-	_build_terrain(r)
+	_build_surface(r, _prepare_surface(r))
+	_build_coast(r)
+	_build_forest(r)
 	var t2 := Time.get_ticks_msec()
 	_build_roads(r)
 	_build_quadras(r)
@@ -61,7 +63,21 @@ static func build_staged(def: Dictionary, parent: Node3D, pause: Callable) -> Re
 	var t0 := Time.get_ticks_msec()
 	var r := _begin(def, parent)
 	var t1 := Time.get_ticks_msec()
-	_build_terrain(r)
+	# Ler duas texturas por vez permite atualizar a tela de carregamento
+	# sem disputar a fila de trabalho com a preparação do mapa estadual.
+	var flats := _prepare_surface(r)
+	await pause.call()
+	var maps := Terrain.sand_maps()
+	var loaded := {}
+	for key: String in maps:
+		loaded[key] = load(maps[key])
+		if loaded.size() % 2 == 0:
+			await pause.call()
+	_build_surface(r, flats, loaded)
+	await pause.call()
+	_build_coast(r)
+	await pause.call()
+	_build_forest(r)
 	await pause.call()
 	var t2 := Time.get_ticks_msec()
 	_build_roads(r)
@@ -116,7 +132,7 @@ static func _report(r: Result, t: Array) -> void:
 
 # ------------------------------------------------------------------ relevo e mar
 
-static func _build_terrain(r: Result) -> void:
+static func _prepare_surface(r: Result) -> Array:
 	var flats: Array = []
 	for rd: RoadNet.Road in r.net.roads.values():
 		flats.append(r.net.road_rect(rd))
@@ -124,9 +140,13 @@ static func _build_terrain(r: Result) -> void:
 		flats.append(q["rect"])
 	r.terrain = Terrain.new()
 	r.terrain.setup(r.def.get("relevo", {}), flats)
+	return flats
+
+
+static func _build_surface(r: Result, flats: Array, sand: Dictionary = {}) -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "relevo"
-	mi.mesh = r.terrain.build_mesh(flats)
+	mi.mesh = r.terrain.build_mesh(flats, sand)
 	r.root.add_child(mi)
 	var body := StaticBody3D.new()
 	body.name = "relevo_colisao"
@@ -134,8 +154,14 @@ static func _build_terrain(r: Result) -> void:
 	body.collision_mask = 0
 	body.add_child(r.terrain.build_collision())
 	r.root.add_child(body)
+
+
+static func _build_coast(r: Result) -> void:
 	# mar com física (ondas, quebra, maré, correntes, empuxo): scripts/world/ocean.gd
 	r.ocean = Ocean.build(r.terrain, r.root, r.def)
+
+
+static func _build_forest(r: Result) -> void:
 	# mata nos morros (MultiMesh)
 	var pts := r.terrain.forest_points(int(DB.cfg("semente", 2026)), 0.012)
 	var kinds := ["arvore_copa", "arvore_ipe", "arvore_copa", "palmeira"]
@@ -477,7 +503,12 @@ static func _build_lot(r: Result, holder: Node3D, generated: Dictionary, li: int
 		push_warning("lote com prédio desconhecido: " + str(lot["predio"]))
 		return
 	var bid := r.index.buildings.size()
-	var b := BuildingBuilder.build(bdef, lot, bid, r.index)
+	var ground := func(x: float, z: float) -> float:
+		for block: Dictionary in r.quadras:
+			if (block.rect as Rect2).has_point(Vector2(x, z)):
+				return CURB_H
+		return r.terrain.height(x, z)
+	var b := BuildingBuilder.build(bdef, lot, bid, r.index, ground)
 	holder.add_child(b)
 	r.index.buildings.append(b)
 	r.buildings.append(b)
@@ -507,6 +538,12 @@ static func _generate_interiors(r: Result) -> Dictionary:
 			"uso": gen.get("uso", "casa"), "classe": lot.get("classe", classes[seed % classes.size()]),
 			"clima": r.def.get("clima", "quente"), "regiao": r.def.get("regiao", "litoral"),
 			"fachada": base.get("fachada", {}), "id": "%s_%d" % [lot["predio"], li], "nome": lot.get("nome", base.get("nome", ""))}
+		# A fatia usa os mesmos acabamentos do bairro do mapa aberto.
+		if r.def.has("perfil"):
+			spec["perfil"] = r.def["perfil"]
+			spec["cidade"] = r.def["nome"]
+			spec["bairro"] = lot.get("bairro", r.def.get("bairro", ""))
+			spec["estilo"] = lot.get("estilo", r.def.get("estilo", ""))
 		if spec["uso"] == "apartamentos":
 			var pos: Array = lot.get("pos", [0, 0])
 			var dd := Vector2(float(pos[0]), float(pos[1])).distance_to(Vector2(float(spawn[0]), float(spawn[1])))
@@ -864,9 +901,6 @@ static func _build_signals(r: Result) -> void:
 	var holder := Node3D.new()
 	holder.name = "semaforos"
 	r.root.add_child(holder)
-	var m_pole := Mats.surface("metal_escuro")
-	var m_box := Mats.painted(Color(0.08, 0.08, 0.09), 0.6)
-	var m_off := Mats.painted(Color(0.12, 0.12, 0.12), 0.3)
 	var placa := load("res://assets/fonts/BarlowCondensed-SemiBold.ttf")
 	for it: RoadNet.Inter in r.net.inters:
 		# placas com os nomes das ruas numa esquina
@@ -894,39 +928,9 @@ static func _build_signals(r: Result) -> void:
 							_stop_sign(holder, Vector3(pos.x, CURB_H, pos.z), atan2(-tan.x, -tan.z), placa)
 					continue
 				var pos2 := center_end - tan * 0.5 + right * (rd.half + 0.9)
-				var head := _signal_head(holder, Vector3(pos2.x, CURB_H, pos2.z), atan2(-tan.x, -tan.z), m_pole, m_box, m_off)
-				r.signal_heads.append({"inter": it.id, "axis": inc.axis, "lamps": head})
-
-
-static func _signal_head(parent: Node3D, base: Vector3, yaw: float, m_pole: Material, m_box: Material, m_off: Material) -> Array:
-	var node := Node3D.new()
-	node.position = base
-	node.rotation.y = yaw
-	parent.add_child(node)
-	var b := MeshBatch.new()
-	b.cyl(Transform3D(Basis.IDENTITY, Vector3.ZERO), 0.09, 0.07, 4.6, m_pole, Color.WHITE, 10)
-	b.rbox(Transform3D(Basis.IDENTITY, Vector3(0, 3.7, 0.16)), Vector3(0.36, 1.05, 0.24), 0.04, m_box)
-	# pala de cada lâmpada
-	for i in 3:
-		b.box_at(Vector3(0, 4.05 - i * 0.33, 0.33), Vector3(0.3, 0.025, 0.14), m_box)
-	var mi := MeshInstance3D.new()
-	mi.mesh = b.commit()
-	node.add_child(mi)
-	var lamps: Array = []
-	for i in 3:
-		var lm := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.11
-		sm.height = 0.1
-		sm.radial_segments = 12
-		sm.rings = 4
-		lm.mesh = sm
-		lm.position = Vector3(0, 4.03 - i * 0.33, 0.29)
-		lm.material_override = m_off
-		lm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		node.add_child(lm)
-		lamps.append(lm)
-	return lamps
+				var lens := SignalPoles.make_head(holder, Vector3(pos2.x, CURB_H, pos2.z), atan2(-tan.x, -tan.z))
+				SignalPoles.set_light(lens, r.net.signal_state(it, inc.axis, 0.0))
+				r.signal_heads.append({"inter": it.id, "axis": inc.axis, "lens": lens})
 
 
 static func _stop_sign(parent: Node3D, base: Vector3, yaw: float, font: Font) -> void:

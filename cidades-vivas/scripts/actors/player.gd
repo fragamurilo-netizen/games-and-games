@@ -19,7 +19,10 @@ signal taxi_menu(open: bool, options: Array)
 
 var _walk_shape: CapsuleShape3D
 
-enum { FOOT, DRIVE, TAXI, USE, SLEEP, SURF, FALLEN, RIDE, FISH }
+enum { FOOT, DRIVE, TAXI, USE, SLEEP, SURF, FALLEN, RIDE, FISH, BOARDING }
+
+const CarAccess := preload("res://scripts/actors/car_access.gd")
+var _access: CarAccess
 
 const WALK := 1.55
 const RUN := 4.4
@@ -34,6 +37,7 @@ var anim: HumanAnimator
 var looks: Dictionary = {}
 var vehicle: Vehicle
 var health := 100.0
+var fighter := preload("res://scripts/combat/fighter.gd").new()
 var weapon := "punhos"            # id da arma na mão (DB.weapons) ou "punhos"
 var weapons: Array = []           # ids na ordem dos atalhos (1 a 9, Tab passa para a próxima)
 var arsenal: Dictionary = {}      # id -> Weapon (estado de cada arma: carregador, modo, desgaste)
@@ -48,6 +52,8 @@ var aim_point := Vector3.ZERO
 var _tab_ms := 0
 var aim_lock := false             # ferramentas de foto e cenas: o cursor não mexe na mira
 var prompt := ""
+var _prompt_delay := 0.0
+var _prompt_mode := -1
 var _act: Callable
 var _cool := 0.0
 var _use_obj := -1
@@ -60,7 +66,10 @@ var _taxi_options: Array = []
 var _taxi_pick := 0               # destino marcado no controle (direcional ↑↓, ✕ confirma)
 var _crash_ms := 0
 var _crash_v := 0.0               # velocidade do veículo no quadro anterior (vibração de batida)
+const BREAK_TIME := 1.4
 var _break_t := 0.0
+var _door_option: Door
+var _held_door: Door
 var _speed := 0.0
 var _crouch := false
 var _footstep_noise := 0.0
@@ -91,7 +100,7 @@ func is_player_actor() -> bool:
 func setup(g: Node, lk: Dictionary) -> void:
 	age = maxi(int(lk.get("idade", 31)), ActionGate.ADULT_MIN)
 	game = g
-	looks = lk
+	looks = lk.duplicate(true)
 	name = "Jogador"
 	add_to_group("jogador")
 	collision_layer = LAYER_ACTOR
@@ -115,6 +124,28 @@ func setup(g: Node, lk: Dictionary) -> void:
 	g.world.add_child(fishing)
 
 
+## O guarda-roupa e as mudanças graduais de físico usam a mesma ficha.
+## Mantém pose, objeto na mão e a transformação do corpo, inclusive deitado.
+func refresh_body() -> void:
+	if not is_instance_valid(body):
+		return
+	var previous := body
+	var updated := HumanBuilder.instantiate(looks)
+	updated.transform = previous.transform
+	updated.visible = previous.visible
+	remove_child(previous)
+	body = updated
+	add_child(body)
+	anim.setup(body.get_node("esqueleto"), body.get_meta("j"), 1)
+	anim.update(0.0)
+	refresh_weapon()
+	if game.get("camera") and game.camera.target == self:
+		game.camera.refresh_silhouette()
+	previous.queue_free()
+	if "profile" in game:
+		game.profile["aparencia"] = looks.duplicate(true)
+
+
 func _collide(on: bool) -> void:
 	for c in get_children():
 		if c is CollisionShape3D:
@@ -128,6 +159,8 @@ func has_key_for(building: Node, unit: String) -> bool:
 	var home: Dictionary = game.sim.player_home
 	if CivicService.has_key(b, unit):
 		return true
+	if game.get("consequences") and game.consequences.has_key(b, unit):
+		return true
 	return b.bid == int(home.get("bid", -2)) and (unit == home.get("unit", "") or unit == "" or unit == "comum")
 
 
@@ -140,6 +173,10 @@ func _physics_process(delta: float) -> void:
 	if _hurt_t > 6.0 and health < 100.0:
 		health = minf(health + delta * 4.0, 100.0)
 	match mode:
+		BOARDING:
+			_access_tick(delta)
+			anim.update(delta)
+			return
 		FOOT:
 			_foot(delta)
 			_weapon_tick(delta)
@@ -158,9 +195,49 @@ func _physics_process(delta: float) -> void:
 		USE, SLEEP:
 			pass
 	_jump_q = false
+	if mode != FOOT and binoculars:
+		binoculars = false
+		binoculars_changed.emit(false)
 	_ride_body()
-	_update_prompt()
+	# A dica é visual. O comando em si sempre consulta o alcance no instante do uso.
+	_prompt_delay -= delta
+	if mode != _prompt_mode or _prompt_delay <= 0.0:
+		_prompt_delay = 0.10
+		_prompt_mode = mode
+		_update_prompt()
+	if _held_door != null or _break_t > 0.0:
+		_hold_step(delta)
+	_update_fight(delta)
 	anim.update(delta)
+	if fighter.move != "" and not fighter.finished:
+		_strike()
+
+
+func has_hold_prompt() -> bool:
+	return is_instance_valid(_door_option)
+
+
+func hold_progress() -> float:
+	return clampf(_break_t / BREAK_TIME, 0.0, 1.0)
+
+
+func _hold_step(delta: float) -> void:
+	# Se o alvo mudar durante a espera, a outra porta exige uma nova pressão.
+	if mode != FOOT or not is_instance_valid(_held_door) or _held_door != _door_option \
+			or weapon != "pe_de_cabra" or not Input.is_action_pressed("interagir") \
+			or global_position.distance_squared_to(_held_door.global_position) > 2.25:
+		_held_door = null
+		_break_t = 0.0
+		return
+	_break_t += delta
+	if _break_t >= BREAK_TIME:
+		_update_prompt()
+		if _held_door == _door_option and _act.is_valid():
+			_act.call()
+			Pad.rumble(0.4, 0.7, 0.15)
+			_prompt_delay = 0.0
+		_held_door = null
+		_break_t = 0.0
 
 
 var _body_rest: Transform3D
@@ -169,6 +246,8 @@ var _riding := false
 
 func _ride_body() -> void:
 	## Dirigindo ou de táxi, o protagonista aparece no banco (vidro de verdade: dá para ver).
+	if held and (mode in [DRIVE, TAXI] or _riding):
+		held.visible = mode not in [DRIVE, TAXI]
 	if mode == RIDE and is_instance_valid(horse):
 		if not _riding:
 			_riding = true
@@ -187,14 +266,7 @@ func _ride_body() -> void:
 		_riding = true
 		_body_rest = body.transform
 	var seats: Array = v.parts.seats
-	var si := 0
-	if mode == TAXI:
-		# de táxi vai atrás, do lado do passageiro
-		si = seats.size() - 1
-		for i in seats.size():
-			if String(seats[i]["papel"]) == "passageiro" and (seats[i]["p"] as Vector3).x < 0.0 and i > 1:
-				si = i
-				break
+	var si := _passenger_seat(v) if mode == TAXI else 0
 	var st: Dictionary = seats[si]
 	body.visible = true
 	body.global_transform = v.parts.root.global_transform * Transform3D(Basis(Vector3.UP, float(st.get("yaw", 0.0))), st["p"])
@@ -226,10 +298,17 @@ func _foot(delta: float) -> void:
 		anim.set_pose("escovar", 0.25)
 		return
 	var cam: CameraRig = game.camera
-	var inp := Input.get_vector("mover_esq", "mover_dir", "mover_frente", "mover_tras")
+	var inp := Input.get_vector("mover_esq", "mover_dir", "mover_frente", "mover_tras", Pad.DEAD)
 	var wish := cam.right_flat() * inp.x - cam.forward_flat() * inp.y
 	_crouch = Input.is_action_pressed("agachar")
-	var spd := (SNEAK if _crouch else (RUN if _run_held() and not (aim and _firearm()) else WALK)) * _ground_walk(delta)
+	var sprint := _run_held() and not _crouch and not (aim and _firearm())
+	var spd := (SNEAK if _crouch else (RUN if sprint else WALK)) * _ground_walk(delta)
+	if sprint and game.get("daily"):
+		spd *= game.daily.run_factor()
+	if fighter.move != "" or fighter.stagger > 0.0:
+		spd = minf(spd, 0.47 if fighter.move != "" else 0.18)
+	elif aim and weapon == "punhos":
+		spd = minf(spd, 1.25)
 	if binoculars:
 		spd = 0.0
 	var hv := wish * spd
@@ -241,14 +320,22 @@ func _foot(delta: float) -> void:
 		_swim_frame(wish, water, delta)
 		return
 	hv = hv * float(water["slow"]) + (water["push"] as Vector3)
-	velocity.x = move_toward(velocity.x, hv.x, delta * 18.0)
-	velocity.z = move_toward(velocity.z, hv.z, delta * 18.0)
+	# Um único limite de aceleração, inclusive na diagonal. Correndo na lama
+	# a passada cede mais e uma mudança brusca de direção leva mais tempo.
+	var next := Vector2(velocity.x, velocity.z).move_toward(Vector2(hv.x, hv.z), delta * _foot_accel)
+	var shove := fighter.take_step(delta) / maxf(0.001, delta)
+	velocity.x = next.x + shove.x
+	velocity.z = next.y + shove.z
 	if is_on_floor():
 		velocity.y = -0.5
 	else:
 		velocity.y -= GRAV * delta
 	var vel_before := velocity
 	move_and_slide()
+	if shove != Vector3.ZERO:
+		# O impulso já foi consumido neste quadro.
+		velocity.x = next.x
+		velocity.z = next.y
 	_bump(vel_before)
 	_carry_tick()
 	_board_tick()
@@ -279,25 +366,17 @@ func _foot(delta: float) -> void:
 	if contact.pushing and _speed > 0.05:
 		pose = "empurrar"
 	# parado perto de um apoio: debruça, encosta ou olha a beirada
-	var still := pose == "em_pe" and wish.length() < 0.1 and carrying == null and _speed < 0.15
+	var still := fighter.active <= 0.0 and pose == "em_pe" and wish.length() < 0.1 and carrying == null and _speed < 0.15
 	var lp := contact.idle(self, still, delta)
 	if lp != "":
 		pose = lp
 		anim.lean_h = float(contact.lean.get("h", 1.0))
 		anim.lean_off = float(contact.lean.get("off", 0.0))
 		rotation.y = lerp_angle(rotation.y, float(contact.lean["yaw"]), clampf(delta * 6.0, 0.0, 1.0))
+	if game.get("careers") and game.careers.get("duty") and game.careers.duty.active():
+		pose = game.careers.duty.pose()
 	anim.set_pose(pose, 0.35 if lp != "" else 0.2)
 	anim.speed = _speed
-	# segurando E para arrombar
-	if _break_t > 0.0:
-		if Input.is_action_pressed("interagir"):
-			_break_t += delta
-			if _break_t > 1.4:
-				_break_t = 0.0
-				if _act.is_valid():
-					_act.call()
-		else:
-			_break_t = 0.0
 	# barulho de passos correndo assusta pouco; agachado não faz barulho
 	if _speed > 3.0:
 		_footstep_noise += delta
@@ -321,13 +400,17 @@ func _swim_frame(wish: Vector3, water: Dictionary, delta: float) -> void:
 ## Areia fofa, lama e terra deixam o passo mais lento (data/config.json, "chao").
 var _ground_t := 0.0
 var _ground_k := 1.0
+var _foot_accel := 18.0
 
 
 func _ground_walk(delta: float) -> float:
 	_ground_t -= delta
 	if _ground_t <= 0.0:
-		_ground_t = 0.25
-		_ground_k = float(Terrain.ground_at(global_position).get("andar", 1.0))
+		_ground_t = 0.15
+		var indoors := game != null and game.get("camera") is CameraRig and bool(game.camera.indoor)
+		var floor_info := Terrain.ground_at(global_position, indoors)
+		_ground_k = float(floor_info.get("andar", 1.0))
+		_foot_accel = 18.0 * sqrt(clampf(float(floor_info.get("atrito", 1.0)), 0.3, 1.0))
 	return _ground_k
 
 
@@ -335,12 +418,9 @@ func _drive(delta: float) -> void:
 	if not is_instance_valid(vehicle):
 		_exit_vehicle(true)
 		return
-	var thr := Input.get_action_strength("acelerar")
-	var brk := Input.get_action_strength("frear")
-	if not Pad.active:
-		# no controle o analógico só esterça; acelera e freia nos gatilhos
-		thr = maxf(thr, Input.get_action_strength("mover_frente"))
-		brk = maxf(brk, Input.get_action_strength("mover_tras"))
+	# Mexer no mouse ou trocar de dispositivo nunca transforma o eixo Y em pedal.
+	var thr := maxf(Input.get_action_strength("acelerar"), Input.get_action_strength("pedal_frente"))
+	var brk := maxf(Input.get_action_strength("frear"), Input.get_action_strength("pedal_re"))
 	var st := Input.get_action_strength("mover_esq") - Input.get_action_strength("mover_dir")
 	_crash_rumble(delta)
 	if vehicle.ride:
@@ -353,7 +433,7 @@ func _drive(delta: float) -> void:
 # ------------------------------------------------------------------ entrada
 
 func _unhandled_input(ev: InputEvent) -> void:
-	if ev.is_action_pressed("pausar"):
+	if ev.is_action_pressed("pausar") or mode == BOARDING:
 		return
 	if ev.is_action_pressed("celular") and game and game.phone:
 		game.phone.toggle()
@@ -366,10 +446,28 @@ func _unhandled_input(ev: InputEvent) -> void:
 		return
 	if game and game.phone and game.phone.visible:
 		return
+	if ev.is_action_pressed("interagir") and game and mode == FOOT and not carrying:
+		if game.get("careers") and game.careers.prompt() != "":
+			game.careers.interact()
+			get_viewport().set_input_as_handled()
+			return
+		if game.get("college") and game.college.prompt() != "":
+			game.college.interact()
+			get_viewport().set_input_as_handled()
+			return
+	if ev.is_action_pressed("interagir") and game and mode == FOOT and game.get("daily") and game.daily.prompt() != "":
+		game.daily.interact()
+		get_viewport().set_input_as_handled()
+		return
+	if ev.is_action_pressed("interagir") and game and game.get("ferry") and game.ferry.prompt() != "":
+		game.ferry.board()
+		get_viewport().set_input_as_handled()
+		return
 	if ev.is_action_pressed("interagir") and game and game.missions and mode == FOOT:
 		var said: String = game.missions.talk()
 		if said != "":
-			game.hud.toast(said, "missao")
+			if not game.hud.dialogue or not game.hud.dialogue.visible:
+				game.hud.toast(said, "missao")
 			get_viewport().set_input_as_handled()
 			return
 	if mode == FISH:
@@ -434,11 +532,14 @@ func _unhandled_input(ev: InputEvent) -> void:
 	elif ev.is_action_pressed("interagir") and carrying and mode == FOOT:
 		_drop()
 	elif ev.is_action_pressed("interagir"):
+		if mode == FOOT:
+			_update_prompt()
 		if mode == USE or mode == SLEEP:
 			_stop_use()
 		elif mode == FOOT and _act.is_valid():
-			if prompt.contains("segure"):
-				_break_t = 0.01
+			if has_hold_prompt():
+				_held_door = _door_option
+				_break_t = 0.0
 			else:
 				_act.call()
 	elif ev.is_action_pressed("taxi") and mode == FOOT:
@@ -459,6 +560,11 @@ func _unhandled_input(ev: InputEvent) -> void:
 		if Time.get_ticks_msec() - _tab_ms < 180:
 			var i := weapons.find(weapon)
 			_set_weapon(weapons[(i + 1) % weapons.size()])
+	elif ev.is_action_pressed("modo_tiro") and _hands_free():
+		if fighter.next_style():
+			game.hud.toast(fighter.style_name() + "  ·  Nível " + str(fighter.level()), "info")
+	elif ev.is_action_pressed("recarregar") and _hands_free():
+		_attack(true)
 	elif ev.is_action_pressed("recarregar") and mode == FOOT:
 		_reload()
 	elif ev.is_action_pressed("modo_tiro") and mode == FOOT and arsenal.has(weapon):
@@ -471,7 +577,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 			_set_weapon(weapons[k])
 	elif ev.is_action_pressed("atacar") and mode == FOOT and not binoculars:
 		_attack()
-	elif ev.is_action_pressed("mirar"):
+	elif ev.is_action_pressed("mirar") and mode == FOOT:
 		aim = true
 	elif ev.is_action_released("mirar"):
 		aim = false
@@ -507,12 +613,17 @@ func _set_weapon(w: String) -> void:
 		return
 	weapon = w
 	_reload_w = null
+	refresh_weapon()
+	game.hud.toast(weapon_label(), "arma")
+
+
+func refresh_weapon() -> void:
+	var w := weapon
 	var def: Dictionary = DB.weapons.get(w, {})
 	anim.hold = String(def.get("empunhadura", "")) if def.size() > 0 and w != "punhos" else ""
 	anim.recoil = float(def.get("recuo", 1.0))
 	held = HeldWeapon.equip(body, def if w != "punhos" else {})
 	ammo = (arsenal[w] as Weapon).mag if arsenal.has(w) else 0
-	game.hud.toast(weapon_label(), "arma")
 
 
 ## Armas e munição do começo (data/config.json, "jogador"); "pistola" antiga vira a T9.
@@ -680,6 +791,8 @@ func _aim_body() -> NpcBody:
 	var best: NpcBody = null
 	var bd := 0.9
 	for nb: NpcBody in game.npcs.bodies.values():
+		if nb.hidden_by_cut:
+			continue
 		var d := Vector2(nb.global_position.x - aim_point.x, nb.global_position.z - aim_point.z).length()
 		if d < bd:
 			bd = d
@@ -774,12 +887,98 @@ func _shoot(w: Weapon) -> void:
 
 # ------------------------------------------------------------------ combate
 
-func _attack() -> void:
+func _hands_free() -> bool:
+	return weapon == "punhos" and mode == FOOT and _thrown_t <= 0.0 and _groom_t <= 0.0 \
+		and not binoculars and not carrying and not board and swim.state < Swimmer.SWIM
+
+
+func fight_info() -> Dictionary:
+	return fighter.info() if _hands_free() else {}
+
+
+func _update_fight(delta: float) -> void:
+	if not _hands_free():
+		if fighter.active > 0.0:
+			fighter.cancel()
+			fighter.pose(anim)
+		if fighter.stamina < 1.0:
+			fighter.tick(delta, "")
+		return
+	if not aim and fighter.active <= 0.0 and fighter.stamina >= 1.0:
+		return
+	var stance := ("baixa" if _crouch else "alta") if aim else ""
+	if game and game.get("daily"):
+		var body_data: Dictionary = game.daily.metabolism.body
+		fighter.weight = float(body_data.get("peso", 74.0))
+		fighter.strength = float(body_data.get("forca", 0.35))
+		fighter.condition = float(body_data.get("folego", 0.35))
+	fighter.tick(delta, stance)
+	var kcal := fighter.spent()
+	if kcal > 0.0 and game and game.get("daily"):
+		game.daily.metabolism.exert(kcal)
+	if fighter.move != "" and anim.action.begins_with("reacao_"):
+		fighter.interrupt(0.11)
+	fighter.pose(anim)
+
+
+func _strike() -> void:
+	var candidates := []
+	# No preparo só precisamos acompanhar a posição do membro. Adia a
+	# consulta de vizinhos até o primeiro quadro da janela de impacto.
+	if fighter.elapsed >= fighter.length * 0.33:
+		for nb: NpcBody in game.npcs.bodies.values():
+			if nb.global_position.distance_squared_to(global_position) < 3.24 and nb.can_fight(self):
+				candidates.append(nb)
+		for c: Cop in game.crime.cops:
+			if is_instance_valid(c) and c.alive() and ActionGate.allows("soco", self, c):
+				candidates.append(c)
+	var impact := fighter.sweep(self, candidates)
+	if impact.is_empty():
+		if fighter.elapsed >= fighter.length * 0.59 and not fighter.struck:
+			fighter.finished = true
+			if anim.action != "":
+				return
+			var attack: Dictionary = fighter.catalog.golpes[fighter.move]
+			_strike_object({"alcance":0.79, "dano":attack.dano}, "soco", global_basis.z)
+		return
+	var target: Node3D = impact.alvo
+	if target is Cop:
+		var result := fighter.resolve(null, impact.regiao, true)
+		target.hit(result.dano, global_position)
+		game.crime.commit("ataque_policial", global_position)
+	elif target is NpcBody:
+		target.exchange(self, impact.regiao)
+		game.crime.commit("agressao", global_position, target.person.id)
+	Pad.rumble(0.17, 0.35, 0.09)
+	game.camera.shake = maxf(game.camera.shake, 0.11)
+
+
+func receive_blow(damage: float, from: Vector3, fall: bool, region: String) -> void:
+	if _thrown_t > 0.0 or mode != FOOT or damage <= 0.0:
+		return
+	var down := damage >= health - 1.0
+	hurt(minf(maxf(health - 1.0, 0.0), damage), from)
+	if down or fall:
+		fighter.cancel()
+		fighter.pose(anim)
+		_thrown_t = 4.5 if down else 2.6
+		if down:
+			game.hud.toast("Nocaute", "info")
+	elif damage >= 6.0:
+		anim.play_action(fighter.reaction(region), 1.0, 0.23)
+
+
+func _attack(heavy := false) -> void:
 	if _cool > 0.0:
 		return
 	if carrying:
 		_throw()
 		_cool = 0.5
+		return
+	if weapon == "punhos":
+		if _hands_free():
+			if fighter.request(heavy) and not anim.action.begins_with("reacao_"):
+				anim.action = ""
 		return
 	if _firearm():
 		return       # o gatilho é lido a cada quadro (_weapon_tick): semi, rajada e automático
@@ -810,7 +1009,7 @@ func _attack() -> void:
 		game.crime.commit("ataque_policial", global_position)
 		return
 	if w:
-		var cands: Array = game.npcs.bodies.values()
+		var cands: Array = game.npcs.bodies.values().filter(func(nb: NpcBody) -> bool: return not nb.hidden_by_cut)
 		var r := Ballistics.melee(w, self, self, _shot_rng, cands)
 		if not r.is_empty() and not r.get("bloqueado", false):
 			var p = (r["alvo"] as Node).get("person")
@@ -820,20 +1019,10 @@ func _attack() -> void:
 			return
 		if game.get("wildlife") and game.wildlife and game.wildlife.melee(self, w.reach() + 0.3, float(it.get("dano", 10))):
 			return
-	else:
-		# punhos: briga sem arma (o ActionGate deixa adolescente brigar, nunca morrer)
-		var best: NpcBody = null
-		var bd := float(it.get("alcance", 1.4)) + 0.4
-		for nb: NpcBody in game.npcs.bodies.values():
-			var d := nb.global_position - global_position
-			d.y = 0
-			if d.length() < bd and d.normalized().dot(fwd) > 0.35 and nb.person.alive() and ActionGate.allows(act, self, nb.person):
-				bd = d.length()
-				best = nb
-		if best:
-			best.hit(float(it.get("dano", 10)), global_position, act)
-			game.crime.commit("homicidio" if not best.person.alive() else "agressao", global_position, best.person.id)
-			return
+	_strike_object(it, act, fwd)
+
+
+func _strike_object(it: Dictionary, act: String, fwd: Vector3) -> void:
 	# soco ou golpe num objeto solto: empurra, derruba, faz voar se for leve
 	var reach := float(it.get("alcance", 1.4))
 	var xf := Transform3D(global_transform.basis, global_position + fwd * (reach * 0.5 + 0.3) + Vector3(0, 0.9, 0))
@@ -843,6 +1032,8 @@ func _attack() -> void:
 	var rh := get_world_3d().direct_space_state.intersect_ray(rq)
 	if rh and rh["collider"] is Breakable:
 		(rh["collider"] as Breakable).hit(float(it.get("dano", 10)) * (1.6 if act != "soco" else 1.0), global_position)
+		return
+	if rh:
 		return
 	for p: PhysProp in PhysProp.overlapping(get_world_3d(), xf, Vector3(0.45, 0.9, reach * 0.5 + 0.3)):
 		var force := float(it.get("dano", 10)) * (3.2 if p.kind == "leve" else 2.2)
@@ -916,8 +1107,15 @@ func _throw_weapon(w: Weapon) -> void:
 
 # ------------------------------------------------------------------ pegar e arremessar
 
+func carry_limit() -> float:
+	if not game or not game.get("daily"):
+		return CARRY_MAX_KG
+	var strength := clampf(float(game.daily.metabolism.body.get("forca", 0.3)), 0.0, 1.0)
+	return CARRY_MAX_KG * (0.85 + 0.5 * strength)
+
+
 func _pick(p: PhysProp) -> void:
-	if carrying or not is_instance_valid(p):
+	if carrying or not is_instance_valid(p) or not p.pickable or p.mass > carry_limit():
 		return
 	carrying = p
 	p.knock(Vector3.ZERO)
@@ -968,7 +1166,7 @@ func _throw() -> void:
 	dir = dir.normalized()
 	rotation.y = atan2(dir.x, dir.z)
 	anim.play_action("soco")
-	var spd := THROW_SPEED * clampf(sqrt(8.0 / maxf(carrying.mass, 1.0)), 0.55, 1.3)
+	var spd := THROW_SPEED * clampf(sqrt(8.0 * carry_limit() / (CARRY_MAX_KG * maxf(carrying.mass, 1.0))), 0.55, 1.3)
 	_drop(dir * spd + Vector3.UP * spd * 0.22)
 
 
@@ -1026,6 +1224,7 @@ func hurt(dmg: float, _from: Vector3) -> void:
 func _update_prompt() -> void:
 	var txt := ""
 	_act = Callable()
+	_door_option = null
 	match mode:
 		DRIVE:
 			if vehicle and vehicle.ride is BikeRide:
@@ -1064,42 +1263,85 @@ func _update_prompt() -> void:
 				var h := _nearest_horse(2.6)
 				var ftxt := "F  Montar %s" % (h.display_name if h.owner_kind == "jogador" else "o cavalo")
 				txt = ftxt if txt == "" else txt + "     " + ftxt
-			var v := _nearest_vehicle(3.2)
-			if v and txt == "" and not _horse_first():
-				txt = "F  " + _vehicle_prompt(v)
-			elif board and txt == "":
-				txt = "F  Largar a prancha     Entre no mar para remar"
+			else:
+				var v := _nearest_vehicle(3.2, board != null)
+				var secondary := ""
+				if v:
+					secondary = "F  " + _vehicle_prompt(v)
+				elif board:
+					secondary = "F  Largar a prancha     Entre no mar para remar"
+				if secondary != "":
+					txt = secondary if txt == "" else txt + "     " + secondary
+	if mode in [DRIVE, FOOT] and game.get("ferry"):
+		var passage: String = game.ferry.prompt()
+		if passage != "" and (not game.get("daily") or game.daily.prompt() == "") and (not game.get("careers") or game.careers.prompt() == ""):
+			_door_option = null
+			txt = passage
 	if txt != prompt:
 		prompt = txt
 		prompt_changed.emit(txt)
 
 
 func _find_interaction() -> Array:
+	if carrying:
+		return _pick_prompt(global_position)
+	if game.get("careers"):
+		var task: String = game.careers.prompt()
+		if task != "":
+			return [task, game.careers.interact]
+	if game.get("college"):
+		var lesson: String = game.college.prompt()
+		if lesson != "":
+			return [lesson, game.college.interact]
+	if game.get("outings"):
+		var invitation: String = game.outings.prompt()
+		if invitation != "":
+			return [invitation, game.outings.join]
+	if game.get("daily"):
+		var service: String = game.daily.prompt()
+		if service != "":
+			return [service, func() -> void: game.daily.interact()]
 	var pos := global_position
 	var fwd := global_transform.basis.z
 	var idx: WorldIndex = game.city.index
 	var armed := _armed()
 	# pessoa na frente
 	var npc: NpcBody = null
-	var nd := 2.0
+	var nd := INF
 	for nb: NpcBody in game.npcs.bodies.values():
-		var d := nb.global_position.distance_to(pos)
-		if d < nd and nb.person.alive() and absf(nb.global_position.y - pos.y) < 1.0:
-			nd = d
+		if nb.hidden_by_cut:
+			continue
+		var to := nb.global_position - pos
+		if to.length_squared() >= 4.0 or absf(to.y) >= 1.0 or not nb.person.alive():
+			continue
+		# Virar para alguém dá preferência a essa pessoa em uma roda de conversa.
+		var score := to.length() - 0.5 * fwd.dot(to.normalized())
+		if score >= nd:
+			continue
+		var ray := PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 1.25,
+			nb.global_position + Vector3.UP * 1.25, 1 | Door.LAYER_DOOR)
+		if get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+			nd = score
 			npc = nb
 	if npc:
 		var p := npc.person
 		if armed and ActionGate.allows("assalto", self, p):
 			return ["E  Assaltar %s" % p.display_name(), func() -> void: _rob_person(p)]
 		return ["E  Conversar com %s" % p.display_name(), func() -> void: _talk(p)]
-	# porta trancada perto
+	var closest: Door
+	var distance := 1.5
 	for d: Door in game.doors:
-		if not is_instance_valid(d) or d.global_position.distance_to(pos) > 1.5 or absf(d.global_position.y - pos.y) > 1.5:
+		if not is_instance_valid(d) or not d.locked:
 			continue
-		if d.locked and not d.allowed(self):
-			if weapon == "pe_de_cabra":
-				return ["E  Arrombar a porta (segure)", func() -> void: _break_door(d)]
-			return ["Trancada  ·  2 pé de cabra", Callable()]
+		var dist := d.global_position.distance_to(pos)
+		if dist <= distance and not d.allowed(self):
+			closest = d
+			distance = dist
+	if closest:
+		if weapon == "pe_de_cabra":
+			_door_option = closest
+			return ["E  Arrombar a porta (segure)", _break_door.bind(closest)]
+		return ["Porta trancada · Requer pé de cabra", Callable()]
 	# bicho morto do lado: carnear (a carne vai para a caixa de isopor)
 	if game.get("wildlife") and game.wildlife:
 		var dead: Animal = game.wildlife.dead_near(pos, 2.4)
@@ -1115,12 +1357,18 @@ func _find_interaction() -> Array:
 	# objetos com uso perto
 	var best := {}
 	var bd := 1.6
+	var here := {}
 	for o: Dictionary in idx.near(pos, 3.0):
 		var op: Vector3 = o["pos"]
 		if absf(op.y - pos.y) > 1.2:
 			continue
 		var d := Vector2(op.x - pos.x, op.z - pos.z).length()
 		if d < bd:
+			# A posição do jogador decide o acesso, inclusive em hotéis e lojas.
+			if here.is_empty():
+				here = idx.building_at(pos + Vector3.UP * 0.3)
+			if not _can_reach_object(idx.building(int(o["building"])), o, here):
+				continue
 			bd = d
 			best = o
 	if best.is_empty():
@@ -1135,6 +1383,14 @@ func _find_interaction() -> Array:
 	var mine: bool = int(best["building"]) == int(game.sim.player_home.get("bid", -2)) and best["unit"] == game.sim.player_home.get("unit", "")
 	var cont: String = best.get("container", "")
 	var tags: Array = best["tags"]
+	if "guarda_roupa" in tags and game.get("closet"):
+		var building := idx.building(int(best["building"]))
+		if mine or (building and has_key_for(building, String(best["unit"]))):
+			return ["E  Trocar de roupa", game.open_closet]
+	if mine and game.get("household"):
+		var kitchen: Array = game.household.kitchen_prompt(tags)
+		if not kitchen.is_empty():
+			return kitchen
 	if armed and ("caixa" in tags) and _worker_at(best):
 		return ["E  Anunciar assalto ao caixa", func() -> void: _rob_register(best)]
 	if fishing and not fishing.cooler.is_empty() and _buys_fish(tags) and _worker_at(best):
@@ -1153,13 +1409,25 @@ func _find_interaction() -> Array:
 		var verb := "Usar"
 		match String(s["pose"]):
 			"deitado":
-				verb = "Dormir" if mine else "Deitar"
+				var unit := String(best["unit"])
+				var rented := unit.begins_with("quarto_") and CivicService.has_key(idx.building(int(best["building"])), unit)
+				verb = "Dormir" if mine or rented else "Deitar"
 			"sentado", "sentado_mesa", "sentado_alto", "reclinado":
 				verb = "Sentar"
 			"banho":
 				verb = "Tomar banho"
 		return ["E  %s · %s" % [verb, nome.to_lower()], func() -> void: _use(best, si, verb == "Dormir")]
 	return _pick_prompt(pos)
+
+
+func _can_reach_object(b: Building, obj: Dictionary, here: Dictionary) -> bool:
+	if b == null:
+		return not here["inside"]
+	var room: Dictionary = b.rooms.get("%d:%s" % [obj["floor"], obj["room"]], {})
+	if room.get("externo", false):
+		return not here["inside"]
+	return here["building"] == b and here["inside"] and here["floor"] == obj["floor"] \
+			and here["unit"] == obj["unit"] and here["room"] == obj["room"]
 
 
 func _pick_prompt(pos: Vector3) -> Array:
@@ -1170,11 +1438,15 @@ func _pick_prompt(pos: Vector3) -> Array:
 	var bd := 1.6
 	for p: PhysProp in PhysProp.overlapping(get_world_3d(), xf, Vector3(0.9, 0.8, 0.9)):
 		var d := p.global_position.distance_to(pos)
-		if p.pickable and p.mass <= CARRY_MAX_KG and d < bd and p != carrying:
+		if p.pickable and d < bd and p != carrying:
+			if not game.npcs.can_see(p.global_position):
+				continue
 			bd = d
 			best = p
 	if best == null:
 		return ["", Callable()]
+	if best.mass > carry_limit():
+		return ["Pesado demais  ·  %.1f kg  ·  Limite %.1f kg" % [best.mass, carry_limit()], Callable()]
 	return ["E  Pegar %s" % best.display_name().to_lower(), func() -> void: _pick(best)]
 
 
@@ -1207,6 +1479,8 @@ func _buy(o: Dictionary) -> void:
 		game.hud.toast("Dinheiro insuficiente", "info")
 		return
 	Game.add_money(-price)
+	if DB.items.has(it.get("id", "")):
+		bag.append(String(it.id))
 	game.hud.toast("Comprou %s  −R$ %d" % [it.get("nome", "?"), price], "dinheiro")
 
 
@@ -1231,6 +1505,8 @@ func _loot(o: Dictionary, mine: bool) -> void:
 
 
 func _talk(p: Person) -> void:
+	if game.get("consequences") and game.consequences.talk(p):
+		return
 	var lines := "cumprimento_noite" if Clock.hour_f() > 19.0 or Clock.hour_f() < 5.0 else "cumprimento"
 	if p.fear > 0.4 or p.relation_to(-1) == "inimigo":
 		lines = "panico"
@@ -1270,6 +1546,8 @@ func _break_door(d: Door) -> void:
 	var home := b != null and (b.kind == "residencia" or b.kind == "apartamentos")
 	game.crime.commit("arrombamento" if not home else "invasao", global_position)
 	game.sim.scare(global_position, 12.0, "arrombamento", true)
+	if home and game.get("consequences"):
+		game.consequences.break_in(d)
 
 
 func _use(o: Dictionary, si: int, sleep: bool) -> void:
@@ -1369,8 +1647,100 @@ func _nearest_vehicle(r: float, rideable := false) -> Vehicle:
 	return best
 
 
+func _passenger_seat(v: Vehicle) -> int:
+	for i in v.parts.seats.size():
+		var seat: Dictionary = v.parts.seats[i]
+		if seat.papel == "passageiro" and (seat.p as Vector3).x < 0.0:
+			return i
+	return v.parts.seats.size() - 1
+
+
+func _start_access(v: Vehicle, feet: Vector3, entering: bool, taxi := false) -> void:
+	var index := _passenger_seat(v) if taxi else 0
+	_access = CarAccess.new(v, feet, rotation.y, entering, taxi, index)
+	if not _riding:
+		_body_rest = body.transform
+	mode = BOARDING
+	velocity = Vector3.ZERO
+	_speed = 0.0
+	aim = false
+	anim.aiming = false
+	anim.action = ""
+	fighter.cancel()
+	if binoculars:
+		binoculars = false
+		binoculars_changed.emit(false)
+	if held:
+		held.visible = false
+	body.visible = true
+	_collide(false)
+	_update_prompt()
+	_prompt_delay = 0.0
+	if taxi and not entering:
+		taxi_menu.emit(false, [])
+
+
+func _clear_access() -> void:
+	_access.clear()
+	_access = null
+	_riding = false
+	body.transform = _body_rest
+	if held:
+		held.visible = true
+
+
+func _cancel_access() -> void:
+	if not _access:
+		return
+	global_position = _access.outside
+	_clear_access()
+	mode = DRIVE if is_instance_valid(vehicle) else (TAXI if is_instance_valid(_taxi) else FOOT)
+	if mode == FOOT:
+		_collide(true)
+		anim.set_pose("em_pe", 0.15)
+		game.camera.set_target(self)
+
+
+func _access_tick(delta: float) -> void:
+	var seq := _access
+	if not is_instance_valid(seq.car) or seq.car.is_queued_for_deletion():
+		_cancel_access()
+		return
+	if not seq.step(self, delta):
+		return
+	if not seq.entering:
+		# Um pedestre pode ter chegado à porta enquanto o jogador descia.
+		var safe := _car_exit(seq.car, seq.side < 0.0)
+		if not safe.is_finite() or safe.distance_to(seq.outside) > 0.45:
+			game.hud.toast("A passagem ficou bloqueada. Tente sair de novo.", "info")
+			_clear_access()
+			mode = TAXI if seq.taxi else DRIVE
+			global_position = seq.car.global_position
+			_ride_body()
+			if seq.taxi and _taxi_dest == Vector3.ZERO:
+				taxi_menu.emit(true, _taxi_options)
+			return
+		seq.outside = safe
+	_clear_access()
+	if seq.entering:
+		if seq.taxi:
+			_board_taxi(seq.car)
+		else:
+			_take_vehicle(seq.car)
+		global_position = seq.car.global_position
+		_ride_body()
+	elif seq.taxi:
+		_finish_taxi_leave(seq.outside)
+	else:
+		_finish_exit(seq.outside)
+	if mode == FOOT:
+		anim.set_pose("em_pe", 0.12)
+
+
 func _try_enter_vehicle() -> void:
-	var v := _nearest_vehicle(3.2)
+	if mode != FOOT:
+		return
+	var v := _nearest_vehicle(3.2, board != null)
 	if v == null:
 		return
 	if carrying:
@@ -1387,17 +1757,30 @@ func _try_enter_vehicle() -> void:
 		game.crime.commit("furto", v.global_position)
 		game.hud.toast("Cadeado cortado. Você levou a %s." % String(v.def.get("nome", "bicicleta")).to_lower() if v.def.get("classe", "") == "bicicleta" else "Você pegou o skate de alguém.", "crime")
 		v.locked = false
-	if v.is_taxi and v.mode == Vehicle.AI:
+	var taxi: bool = v.is_taxi and v.mode == Vehicle.AI and game.traffic.car_of(v) != null
+	if v.def.get("classe") == "carro" and not v.parts.seats.is_empty():
+		if v.mode == Vehicle.AI and (v.to_local(global_position).x > 0.0) == taxi:
+			game.hud.toast("Entre pelo lado do passageiro." if taxi else "Vá até a porta do motorista.", "info")
+			return
+		_start_access(v, global_position, true, taxi)
+		return
+	if taxi:
 		_board_taxi(v)
 		return
+	_take_vehicle(v)
+
+
+func _take_vehicle(v: Vehicle) -> void:
 	if v.mode == Vehicle.AI:
 		# tira o motorista e leva o carro
 		game.traffic.release(v)
+		if v not in game.loose_vehicles:
+			game.loose_vehicles.append(v)
 		game.crime.commit("roubo_veiculo", v.global_position)
 		game.hud.toast("Você tomou o carro do motorista!", "crime")
 	elif v.locked:
 		game.crime.commit("roubo_veiculo", v.global_position)
-		game.hud.toast("Vidro quebrado, ligação direta feita.", "crime")
+		game.hud.toast("Você forçou a porta e levou o veículo.", "crime")
 		v.locked = false
 	vehicle = v
 	v.set_mode(Vehicle.PLAYER)
@@ -1417,6 +1800,12 @@ func _try_enter_vehicle() -> void:
 
 
 func _exit_vehicle(force := false) -> void:
+	if mode == BOARDING:
+		if not force:
+			return
+		_cancel_access()
+		if mode != DRIVE:
+			return
 	var out := global_position + Vector3(2.0, 0, 0)
 	if is_instance_valid(vehicle):
 		out = vehicle.exit_point() + Vector3.UP * 0.3
@@ -1427,9 +1816,17 @@ func _exit_vehicle(force := false) -> void:
 			var safe := _car_exit(vehicle)
 			if safe.is_finite():
 				out = safe
+				if not force and not vehicle.parts.seats.is_empty():
+					_start_access(vehicle, out, false)
+					return
 			elif not force:
 				game.hud.toast("Portas bloqueadas. Estacione em outro lugar.", "info")
 				return
+	_finish_exit(out)
+
+
+func _finish_exit(out: Vector3) -> void:
+	if is_instance_valid(vehicle):
 		vehicle.set_mode(Vehicle.PARKED)
 		vehicle.velocity = Vector3.ZERO
 		vehicle.speed = 0.0
@@ -1540,6 +1937,8 @@ func _taxi_skip() -> void:
 
 
 func _taxi_leave() -> void:
+	if mode != TAXI:
+		return
 	if is_instance_valid(_taxi):
 		if not _taxi.can_board():
 			game.hud.toast("Espere o táxi parar.", "info")
@@ -1548,8 +1947,17 @@ func _taxi_leave() -> void:
 		if not safe.is_finite():
 			game.hud.toast("As duas portas estão bloqueadas.", "info")
 			return
-		game.traffic.free_taxi(_taxi)
+		if _taxi.def.get("classe") == "carro" and not _taxi.parts.seats.is_empty():
+			_start_access(_taxi, safe, false, true)
+			return
 		global_position = safe
+	_finish_taxi_leave(global_position)
+
+
+func _finish_taxi_leave(feet: Vector3) -> void:
+	if is_instance_valid(_taxi):
+		game.traffic.free_taxi(_taxi)
+	global_position = feet
 	if _arrival_fare > 0:
 		Game.add_money(-mini(_arrival_fare, Game.money))
 		game.hud.toast("Corrida: R$ %d" % _arrival_fare, "dinheiro")
@@ -1566,8 +1974,8 @@ func _taxi_leave() -> void:
 # ------------------------------------------------------------------ bicicleta, skate e prancha
 
 func _vehicle_prompt(v: Vehicle) -> String:
-	if v.is_taxi and v.mode == Vehicle.AI:
-		return "Pegar o táxi"
+	if v.is_taxi and v.mode == Vehicle.AI and game.traffic.car_of(v):
+		return "Pegar o táxi" if v.to_local(global_position).x < 0.0 else "Táxi · use a porta do passageiro"
 	if v.is_light():
 		var price := int(v.get_meta("aluguel", 0))
 		var nm := String(v.def.get("nome", "")).to_lower()
@@ -1578,7 +1986,11 @@ func _vehicle_prompt(v: Vehicle) -> String:
 		if v.locked:
 			return "Cortar o cadeado e levar" if v.def.get("classe", "") == "bicicleta" else "Levar o skate de alguém"
 		return "Subir na " + nm if v.def.get("classe", "") == "bicicleta" else "Subir no " + nm
-	return "Entrar" if not v.locked else "Roubar o veículo"
+	if v.mode == Vehicle.AI:
+		if v.def.get("classe") == "carro" and v.to_local(global_position).x < 0.0:
+			return "Use a porta do motorista"
+		return "Tomar o veículo do motorista"
+	return "Entrar no veículo" if not v.locked else "Roubar o veículo"
 
 
 ## Aluguel (bicicleta compartilhada, barraca de pranchas): paga ao pegar; depois é do jogador
@@ -1954,8 +2366,13 @@ func _sell_fish() -> void:
 ## Sai de carro, táxi, cavalo, prancha, pesca ou de dentro de um móvel antes de um teleporte.
 ## O mapa chama isto e em seguida coloca o jogador no destino.
 func release_for_teleport() -> void:
+	_cancel_access()
+	if held:
+		held.visible = true
 	binoculars = false
 	aim = false
+	fighter.cancel()
+	fighter.pose(anim)
 	_thrown_t = 0.0
 	_groom_t = 0.0
 	if carrying:

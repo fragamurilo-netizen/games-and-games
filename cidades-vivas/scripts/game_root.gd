@@ -3,6 +3,7 @@ extends Node
 ## polícia e a interface, e cuida do que é do mundo inteiro (dia e noite, postes acesos, luz das
 ## janelas, recorte do prédio onde o jogador entra, nomes de lugares, morrer e ser preso).
 
+var profile := {}
 var world: Node3D
 var sky: SkyRig
 var city: CityBuilder.Result
@@ -10,6 +11,7 @@ var costa: CostaVerde              ## o resto do estado em volta da fatia feita 
 var interiors: InteriorStreamer    ## prédios do mapa grande montados por dentro ao chegar perto
 var crew: VehicleCrew              ## gente de verdade dentro de todo veículo em movimento
 var state_map: StateMap
+var ferry: Control
 var region: RegionSim              ## moradores do mapa gerado (fora da fatia)
 var region_traffic: RegionTraffic  ## carros nas ruas geradas
 var life: LifeSystem               ## percepção, emoção, memória, reação e conversa dos moradores
@@ -18,7 +20,17 @@ var traffic: Traffic
 var sim: SimWorld
 var missions: Missions
 var phone: Phone
+var closet: CanvasLayer
+var consequences: Node
+var outings: Node
+var college: Node
+var family: Node
+var careers: Node
+var grooming: Node
 var minigames: Minigames
+var daily: Node
+var director: Node3D
+var household: Node
 var npcs: NpcManager
 var crime: CrimeSystem
 var fx: Fx
@@ -35,6 +47,7 @@ var loose_vehicles: Array = []
 var rides: RideSpots               ## bicicletas, skates e pranchas soltos no mundo; pistas de skate
 var _lamp_pool: Array = []
 var _light_t := 0.0
+var _shader_focus := Vector3.INF
 var _cut: Building
 var _land_frames := 0              ## quadros ajustando o pé no chão depois de um teleporte
 var _night := false
@@ -42,6 +55,7 @@ var _down := false
 var _wanted := 0                   ## nível de procurado (luz do DualSense)
 var _pad_dir := Vector3.FORWARD    ## mira do controle: direção no chão
 var _pad_dist := 3.0
+var _pad_adjusted := false
 var _pad_bino := Vector3.ZERO      ## binóculo no controle: quanto o ponto de vista andou
 
 signal progress(frac: float, label: String)   ## em etapas: quanto da abertura já foi e o que vem
@@ -65,6 +79,8 @@ const STAGE_LABELS := {
 
 
 func _ready() -> void:
+	# Os parâmetros globais sobrevivem à troca de partida pelo menu.
+	RenderingServer.global_shader_parameter_set("cv_cut_building", -1.0)
 	if staged:
 		# nada roda até a partida estar inteira; a tela de carregamento continua desenhando
 		process_mode = Node.PROCESS_MODE_DISABLED
@@ -97,6 +113,11 @@ func _build() -> void:
 	_st_t = Time.get_ticks_msec()
 	_inputs()
 	Game.reset()
+	var start_opts: Dictionary = get_meta("opcoes_inicio", {})
+	var saved := SaveGame.read() if start_opts.get("continuar", false) else {}
+	if int(saved.get("versao", 0)) != SaveGame.VERSION:
+		saved = {}
+	profile = saved.get("perfil", start_opts.get("perfil", {}))
 	rng.seed = int(DB.cfg("semente", 2026)) + 5
 	world = Node3D.new()
 	world.name = "Mundo"
@@ -106,6 +127,10 @@ func _build() -> void:
 	var cid: String = DB.cfg("cidade_inicial", "porto_aurora")
 	await _stage("inicio", "cidade")
 	if staged:
+		# Os dados do estado não dependem da cidade, só as malhas finais dependem dela.
+		costa = CostaVerde.new()
+		world.add_child(costa)
+		costa.preload_data()
 		city = await CityBuilder.build_staged(DB.cities[cid], world, _frame)
 	else:
 		city = CityBuilder.build(DB.cities[cid], world)
@@ -113,12 +138,21 @@ func _build() -> void:
 		for d in b.doors:
 			doors.append(d)
 	await _stage("cidade", "mapa")
-	costa = CostaVerde.new()
-	world.add_child(costa)
+	if staged:
+		while not costa.data_ready():
+			await _frame()
+	else:
+		costa = CostaVerde.new()
+		world.add_child(costa)
 	var costa_ok := costa.setup(city.terrain, city.root)
 	await _stage("mapa", "celulas")
+	var start := city.spawn
 	if costa_ok:
-		costa.preload_around(city.spawn, 1)
+		start = _start_point()
+		if staged:
+			await costa.preload_around(start, 1, _frame)
+		else:
+			costa.preload_around(start, 1)
 		await _stage("celulas", "interiores")
 		interiors = InteriorStreamer.new()
 		world.add_child(interiors)
@@ -138,7 +172,10 @@ func _build() -> void:
 	traffic = Traffic.new()
 	traffic.name = "Transito"
 	world.add_child(traffic)
-	traffic.setup(city)
+	if staged:
+		await traffic.setup(city, _frame)
+	else:
+		traffic.setup(city)
 	await _stage("transito", "moradores")
 	sim = SimWorld.new()
 	sim.name = "Moradores"
@@ -162,7 +199,9 @@ func _build() -> void:
 		region_traffic = RegionTraffic.new()
 		add_child(region_traffic)
 		region_traffic.setup(self, region)
-		region.prime(city.spawn, 250.0)    # famílias de perto já prontas; o resto entra aos poucos
+		# A praça inicial pode ficar várias células longe da fatia. A tela de carregamento
+		# espera as famílias próximas enquanto a fila roda em pequenos lotes.
+		region.prime(start, 250.0 if start == city.spawn else 0.0)
 	life = LifeSystem.new()
 	add_child(life)
 	life.setup(self)
@@ -195,7 +234,15 @@ func _build() -> void:
 	player = Player.new()
 	world.add_child(player)
 	player.setup(self, _player_looks())
-	player.global_position = _start_point() + Vector3(0, 0.2, 0)
+	var tracks := preload("res://scripts/world/sand_tracks.gd").new()
+	world.add_child(tracks)
+	tracks.setup(self)
+	if costa and start != city.spawn:
+		var hit := world.get_world_3d().direct_space_state.intersect_ray(
+			PhysicsRayQueryParameters3D.create(start + Vector3(0, 40, 0), start - Vector3(0, 40, 0), 1))
+		if hit:
+			start.y = (hit["position"] as Vector3).y
+	player.global_position = start + Vector3(0, 0.2, 0)
 	camera.set_target(player)
 	horses = HorseHerds.new()
 	world.add_child(horses)
@@ -211,8 +258,15 @@ func _build() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	hud.setup(self)
+	hud.dialogue.set_profile(profile)
 	player.prompt_changed.connect(hud.set_prompt)
 	if costa:
+		var passage := CanvasLayer.new()
+		passage.layer = 125
+		add_child(passage)
+		ferry = preload("res://scripts/play/ferry.gd").new()
+		passage.add_child(ferry)
+		ferry.setup(self)
 		state_map = StateMap.new()
 		hud.add_child(state_map)
 		state_map.setup(self, costa)
@@ -247,13 +301,54 @@ func _build() -> void:
 	minigames.name = "Minijogos"
 	add_child(minigames)
 	minigames.setup(self)
+	daily = preload("res://scripts/play/daily_life.gd").new()
+	daily.name = "Cotidiano"
+	add_child(daily)
+	daily.setup(self)
+	director = preload("res://scripts/world/city_director.gd").new()
+	world.add_child(director)
+	director.setup(self)
+	daily.market = director.market
 	phone = Phone.new()
 	phone.name = "Celular"
 	hud.add_child(phone)
 	phone.setup(self)
-	var start_opts: Dictionary = get_meta("opcoes_inicio", {})
+	closet = preload("res://scripts/ui/closet.gd").new()
+	closet.name = "Armario"
+	add_child(closet)
+	closet.setup(self)
+	closet.changed.connect(_change_clothes)
+	household = preload("res://scripts/play/household.gd").new()
+	household.name = "Patrimonio"
+	add_child(household)
+	household.setup(self)
+	consequences = preload("res://scripts/life/consequences.gd").new()
+	consequences.name = "Consequencias"
+	add_child(consequences)
+	consequences.setup(self)
+	outings = preload("res://scripts/life/outings.gd").new()
+	outings.name = "Encontros"
+	add_child(outings)
+	outings.setup(self)
+	family = preload("res://scripts/life/family.gd").new()
+	family.name = "Familia"
+	add_child(family)
+	family.setup(self)
+	college = preload("res://scripts/play/college.gd").new()
+	college.name = "Faculdade"
+	add_child(college)
+	college.setup(self)
+	grooming = preload("res://scripts/play/grooming.gd").new()
+	grooming.name = "Cuidados"
+	add_child(grooming)
+	grooming.setup(self)
+	careers = preload("res://scripts/play/careers.gd").new()
+	careers.name = "Carreiras"
+	add_child(careers)
+	careers.setup(self)
 	if start_opts.get("continuar", false):
-		if SaveGame.restore(self):
+		if not saved.is_empty():
+			SaveGame.apply(self, saved)
 			hud.toast("Partida carregada.", "info")
 		else:
 			hud.toast("Não achei um save válido. Começando do zero.", "info")
@@ -291,33 +386,30 @@ func _start_point() -> Vector3:
 			best = q
 	if best == Vector3.INF:
 		return city.spawn
-	costa.preload_around(best, 1)
 	best.y = costa.ground_height(best.x, best.z) + 0.5
-	var hit := world.get_world_3d().direct_space_state.intersect_ray(
-		PhysicsRayQueryParameters3D.create(best + Vector3(0, 40, 0), best - Vector3(0, 40, 0), 1))
-	if hit:
-		best.y = (hit["position"] as Vector3).y
 	return best
 
 
 func _player_looks() -> Dictionary:
+	if profile.has("aparencia") and profile.aparencia is Dictionary and not profile.aparencia.is_empty():
+		return profile.aparencia.duplicate(true)
 	var lk: Dictionary = DB.cfg("jogador.aparencia", {})
 	if lk.is_empty():
-		lk = {"sexo": "m", "idade": 31, "altura": 1.8, "peso": 0.42, "musculo": 0.58, "pele": "#c4865c",
-			"cabelo": "curto", "cabelo_cor": "#1a120e", "barba": "rala", "blusa": "camisa_curta", "cor_blusa": "#243044",
-			"calca": "calca_jeans", "cor_calca": "#2c3a4a", "cor_calcado": "#d8d4cc", "cinto": true}
+		lk = DB.characters["protagonista"]["aparencia"].duplicate(true)
 	return lk
 
 
 func _inputs() -> void:
 	var keys := {
 		"mover_frente": [KEY_W, KEY_UP], "mover_tras": [KEY_S, KEY_DOWN], "mover_esq": [KEY_A, KEY_LEFT], "mover_dir": [KEY_D, KEY_RIGHT],
+		"pedal_frente": [KEY_W, KEY_UP], "pedal_re": [KEY_S, KEY_DOWN],
 		"correr": [KEY_SHIFT], "agachar": [KEY_C], "interagir": [KEY_E], "veiculo": [KEY_F], "taxi": [KEY_T], "binoculo": [KEY_B],
-		"girar_esq": [KEY_Q], "girar_dir": [KEY_R], "camera_vista": [KEY_V], "freio_mao": [KEY_SPACE], "buzina": [KEY_H], "sirene": [KEY_G],
+		"girar_esq": [KEY_Q], "girar_dir": [KEY_R], "freio_mao": [KEY_SPACE], "buzina": [KEY_H], "sirene": [KEY_G],
 		"mapa": [KEY_M], "arma_1": [KEY_1], "arma_2": [KEY_2], "arma_3": [KEY_3], "arma_4": [KEY_4], "arma_5": [KEY_5],
 		"arma_6": [KEY_6], "arma_7": [KEY_7], "arma_8": [KEY_8], "arma_9": [KEY_9],
 		"recarregar": [KEY_X], "modo_tiro": [KEY_N], "pausar": [KEY_ESCAPE], "sair": [KEY_F10],
-		"celular": [KEY_J], "salvar": [KEY_F5],
+		"celular": [KEY_J], "salvar": [KEY_F5], "armario": [KEY_O],
+		"camera_aproximar": [KEY_PLUS, KEY_EQUAL, KEY_KP_ADD], "camera_afastar": [KEY_MINUS, KEY_KP_SUBTRACT],
 		"roda_armas": [KEY_TAB], "camera_cima": [KEY_PAGEUP], "camera_baixo": [KEY_PAGEDOWN], "camera_padrao": [KEY_HOME],
 	}
 	for a in keys:
@@ -341,36 +433,51 @@ func _inputs() -> void:
 func _input(ev: InputEvent) -> void:
 	if Pad.note(ev) and hud:
 		hud.on_pad_switched()
-	# R1 + R3 alterna a câmera isométrica/aberta (para controles sem touchpad)
-	if ev is InputEventJoypadButton and ev.pressed and (ev as InputEventJoypadButton).button_index == JOY_BUTTON_RIGHT_STICK \
-			and Pad.button(JOY_BUTTON_RIGHT_SHOULDER) and not get_tree().paused:
-		camera.toggle_view()
-		get_viewport().set_input_as_handled()
+
+
+func open_closet() -> void:
+	if not closet or not player or get_tree().paused or closet.visible:
+		return
+	if careers and int(careers.shift.get("etapa", -1)) >= 0:
+		hud.toast("Termine o turno para tirar o uniforme.", "info")
+		return
+	if player.mode != Player.FOOT or player.carrying or player.swim.state != Swimmer.DRY or player.binoculars:
+		hud.toast("Fique a pé, fora da água e com as mãos livres para trocar de roupa.", "info")
+		return
+	closet.open()
+
+
+func _change_clothes(outfit: Dictionary) -> void:
+	player.looks = outfit.duplicate(true)
+	player.refresh_body()
 
 
 func _unhandled_input(ev: InputEvent) -> void:
-	if ev.is_action_pressed("mapa") and state_map and not get_tree().paused:
+	if ev.is_action_pressed("armario") and not get_tree().paused:
+		open_closet()
+		get_viewport().set_input_as_handled()
+	elif ev.is_action_pressed("mapa") and state_map and not get_tree().paused:
 		state_map.open()
 		get_viewport().set_input_as_handled()
 	elif ev.is_action_pressed("camera_padrao"):
-		camera.reset_view()
+		if ev is InputEventJoypadButton:
+			_pad_adjusted = false
+		else:
+			camera.reset_view()
+	elif ev is InputEventJoypadButton and ev.is_action_released("camera_padrao"):
+		if not _pad_adjusted:
+			camera.reset_view(true)
 	elif ev is InputEventMouseMotion and (ev as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_MIDDLE:
 		# botão do meio arrastando: gira para os lados e inclina para cima e para baixo
 		camera.orbit((ev as InputEventMouseMotion).relative)
-	elif ev.is_action_pressed("camera_vista"):
-		camera.toggle_view()
 	elif ev is InputEventMouseButton and ev.pressed:
 		var mb := ev as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_MIDDLE and mb.double_click:
 			camera.reset_view()
-		elif mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.ctrl_pressed:
-			camera.tilt(-4.0)
-		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.ctrl_pressed:
-			camera.tilt(4.0)
-		elif mb.button_index == MOUSE_BUTTON_WHEEL_UP:
-			camera.zoom_by(0.88)
-		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			camera.zoom_by(1.14)
+		elif mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			# Alguns touchpads mandam frações de um passo da roda.
+			var factor := mb.factor if mb.factor > 0.0 else 1.0
+			camera.scroll(factor if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -factor, mb.ctrl_pressed)
 
 
 func _physics_process(_delta: float) -> void:
@@ -415,18 +522,17 @@ func _process(delta: float) -> void:
 	if player.binoculars:
 		var off := player.aim_point - player.global_position
 		off.y = 0
-		camera.offset = camera.offset.lerp(off.limit_length(75.0), clampf(delta * 3.0, 0.0, 1.0))
-		camera.zoom = 11.0
+		camera.offset = camera.offset.lerp(off.limit_length(75.0), 1.0 - exp(-3.0 * delta))
 		hud.show_person(_person_under_mouse(mouse))
 	elif player.aim and player.mode == Player.FOOT and player.call("_firearm"):
 		# mirando com arma de fogo: a câmera adianta um pouco para o lado do alvo
 		var off2 := player.aim_point - player.global_position
 		off2.y = 0
-		camera.offset = camera.offset.lerp((off2 * 0.35).limit_length(7.0), clampf(delta * 4.0, 0.0, 1.0))
+		camera.offset = camera.offset.lerp((off2 * 0.35).limit_length(7.0), 1.0 - exp(-4.0 * delta))
 		if hud.dossier.visible:
 			hud.show_person(null)
 	else:
-		camera.offset = camera.offset.lerp(Vector3.ZERO, clampf(delta * 5.0, 0.0, 1.0))
+		camera.offset = camera.offset.lerp(Vector3.ZERO, 1.0 - exp(-5.0 * delta))
 		if hud.dossier.visible:
 			hud.show_person(null)
 	var focus := camera.focus
@@ -437,7 +543,9 @@ func _process(delta: float) -> void:
 	if interiors:
 		interiors.focus = player.global_position
 		interiors.night = is_night()
-	RenderingServer.global_shader_parameter_set("cv_focus", player.global_position)
+	if _shader_focus != player.global_position:
+		_shader_focus = player.global_position
+		RenderingServer.global_shader_parameter_set("cv_focus", _shader_focus)
 	_update_cut()
 	_light_t -= delta
 	if _light_t <= 0.0:
@@ -445,18 +553,23 @@ func _process(delta: float) -> void:
 		_update_lights(focus)
 
 
-## Controle: o analógico direito mira (a pé), espia (binóculo) ou gira a câmera (no veículo e no
-## cavalo, ou a pé segurando R1). Também cuida da luz do DualSense.
+## A pé e dirigindo, o direito gira e aproxima. Mirar empresta o analógico à arma.
 func _pad_frame(delta: float) -> void:
-	var rs := Pad.stick(true)
 	Pad.update_light(delta, player.health, _wanted)
-	var cam_mode := player.mode != Player.FOOT or Pad.button(JOY_BUTTON_RIGHT_SHOULDER)
-	if hud.wheel and hud.wheel.is_open:
+	if hud and hud.wheel and hud.wheel.is_open:
 		return
-	if cam_mode and not player.binoculars:
-		if rs != Vector2.ZERO:
-			camera.yaw_deg -= rs.x * CameraRig.KEY_YAW_SPEED * 1.2 * delta
-			camera.tilt(rs.y * CameraRig.KEY_PITCH_SPEED * delta * (-1.0 if camera.invert_y else 1.0))
+	var rs := Input.get_vector("olhar_esq", "olhar_dir", "olhar_cima", "olhar_baixo", Pad.DEAD)
+	var held := Input.is_action_pressed("camera_padrao")
+	var aiming := player.mode == Player.FOOT and (player.aim or Input.is_action_pressed("atacar"))
+	if player.binoculars and held:
+		if absf(rs.y) > 0.06:
+			camera.zoom_by(exp(rs.y * 1.45 * delta))
+			_pad_adjusted = true
+		return
+	if not player.binoculars and (not aiming or held):
+		var tilt := held or (player.mode == Player.FOOT and Pad.button(JOY_BUTTON_RIGHT_SHOULDER))
+		if camera.control_stick(rs, delta, tilt) and held:
+			_pad_adjusted = true
 		if player.mode != Player.FOOT:
 			return
 		rs = Vector2.ZERO
@@ -470,7 +583,6 @@ func _pad_frame(delta: float) -> void:
 		player.aim_point = pos + _pad_bino
 		return
 	_pad_bino = Vector3.ZERO
-	var aiming: bool = player.aim or Input.is_action_pressed("atacar")
 	if world.length() > 0.05:
 		_pad_dir = world.normalized()
 		_pad_dist = lerpf(3.0, 18.0, rs.length())
@@ -482,7 +594,7 @@ func _pad_frame(delta: float) -> void:
 			_pad_dir = f.normalized()
 		_pad_dist = 3.0
 	var aim_p := pos + _pad_dir * _pad_dist
-	if aiming:
+	if aiming and npcs:
 		aim_p = _pad_assist(pos, aim_p)
 	player.aim_point = aim_p
 
@@ -516,7 +628,7 @@ func _person_under_mouse(mouse: Vector2) -> Person:
 	var q := PhysicsRayQueryParameters3D.create(from, from + dir * 600.0, 2)
 	q.exclude = [player.get_rid()]
 	var hit := get_viewport().get_world_3d().direct_space_state.intersect_ray(q)
-	if hit and hit["collider"] is NpcBody:
+	if hit and hit["collider"] is NpcBody and (hit["collider"] as NpcBody).visible:
 		return (hit["collider"] as NpcBody).person
 	# perdoa a mira: pega quem estiver mais perto do ponto no chão
 	var gp := camera.ground_point(mouse, 0.0)
@@ -533,29 +645,25 @@ func _person_under_mouse(mouse: Vector2) -> Person:
 func _update_cut() -> void:
 	var info := city.index.building_at(player.global_position + Vector3(0, 0.3, 0))
 	var b: Building = info["building"]
-	# sentado, deitado ou usando um móvel o jogador continua dentro: o recorte não pode sumir
-	var inside: bool = b != null and bool(info["inside"]) and player.mode in [Player.FOOT, Player.USE, Player.SLEEP]
+	# A posição física do jogador decide a unidade, mesmo com o binóculo ou sentado.
+	var on_foot := player.mode in [Player.FOOT, Player.USE, Player.SLEEP]
+	var inside := b != null and bool(info["inside"]) and on_foot
 	camera.indoor = inside
-	# câmera aberta (V) dentro de casa é uma câmera comum: paredes e teto ficam, nada de raio-x
-	var persp := camera.is_perspective()
-	var xray := player.mode in [Player.FOOT, Player.USE, Player.SLEEP] and not (persp and inside)
-	RenderingServer.global_shader_parameter_set("cv_xray", 3.2 if xray else 0.0)
-	if inside and not persp:
-		var fi: int = info["floor"]
-		if _cut != b:
-			if _cut:
-				_cut.set_cut(-1)
-			_cut = b
-		b.set_cut(fi)
-		RenderingServer.global_shader_parameter_set("cv_cut_building", float(b.bid))
-		RenderingServer.global_shader_parameter_set("cv_cut_height", b.world_xf().origin.y + b.plan.floor_y(fi) + 1.0)
-		npcs.cut_bid = b.bid
-		npcs.cut_floor = fi
-	elif _cut:
-		_cut.set_cut(-1)
-		_cut = null
-		RenderingServer.global_shader_parameter_set("cv_cut_building", -1.0)
-		npcs.cut_bid = -1
+	camera.set_silhouette(on_foot)
+	if inside:
+		npcs.set_observer(b.bid, info["floor"], info["unit"])
+	else:
+		npcs.set_observer()
+	var active: Building = b if inside else null
+	if consequences:
+		consequences.observe(active, String(info["unit"]))
+	if active != _cut:
+		if is_instance_valid(_cut):
+			_cut.set_cut(-1)
+		_cut = active
+		RenderingServer.global_shader_parameter_set("cv_cut_building", float(active.bid) if active else -1.0)
+	if active:
+		active.set_cut(info["floor"], info["unit"])
 
 
 func is_night() -> bool:
@@ -564,9 +672,12 @@ func is_night() -> bool:
 
 func _update_lights(focus: Vector3) -> void:
 	var night := is_night()
+	var wx := Weather.current
+	var poor_visibility := wx != null and (wx.rain > 0.36 or wx.fog > 0.48)
+	if traffic.night != (night or poor_visibility):
+		traffic.set_night(night or poor_visibility)
 	if night != _night:
 		_night = night
-		traffic.set_night(night)
 		for b: Building in city.buildings:
 			for g in b.glass_meshes:
 				(g as GeometryInstance3D).set_instance_shader_parameter("lit", 1.0 if night else 0.0)
@@ -575,23 +686,7 @@ func _update_lights(focus: Vector3) -> void:
 		var near := night and b.entrance_world.distance_to(focus) < 55.0
 		for l in b.room_lights:
 			(l["light"] as OmniLight3D).visible = near
-	if not night:
-		for l: OmniLight3D in _lamp_pool:
-			l.visible = false
-		return
-	var lamps: Array = city.lamps.duplicate()
-	if costa:
-		lamps.append_array(costa.lights_near(focus, 120.0))
-	lamps.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(focus) < b.distance_squared_to(focus))
-	for i in _lamp_pool.size():
-		var l: OmniLight3D = _lamp_pool[i]
-		if i < lamps.size():
-			l.global_position = (lamps[i] as Vector3) + Vector3(0, -0.3, 0)
-			l.visible = true
-			# os postes mais perto da câmera projetam sombra (gente e carro sob a luz)
-			l.shadow_enabled = i < (int(Atmosphere.current.q("postes_com_sombra", 4)) if Atmosphere.current else 0)
-		else:
-			l.visible = false
+	preload("res://scripts/world/street_lights.gd").apply(_lamp_pool, focus, city.lamps, costa, sky.night)
 
 
 # ------------------------------------------------------------------ serviços para os outros
@@ -609,6 +704,10 @@ func all_vehicles() -> Array:
 			out.append(v)
 	if region_traffic:
 		out.append_array(region_traffic.vehicles())
+	# Um carro tomado sai da fila da IA, mas continua acessível quando estacionado.
+	for v: Variant in loose_vehicles:
+		if is_instance_valid(v) and v not in out:
+			out.append(v)
 	if rides:
 		for v: Vehicle in rides.vehicles:
 			if is_instance_valid(v):
@@ -641,6 +740,11 @@ func teleport_player(xz: Vector2) -> Vector3:
 	player.release_for_teleport()
 	if costa and costa.ready_ok:
 		costa.preload_around(land, 1)
+	return place_at(land, player)
+
+
+func place_at(land: Vector3, target: Node3D) -> Vector3:
+	if costa:
 		costa.focus = land
 	if interiors:
 		interiors.focus = land
@@ -649,13 +753,14 @@ func teleport_player(xz: Vector2) -> Vector3:
 	_clear_cut()
 	camera.indoor = false
 	camera.offset = Vector3.ZERO
-	camera.set_target(player)
+	camera.set_target(target)
 	camera._apply(true)
 	npcs.focus = land
 	traffic.focus = land
 	if region:
 		region.focus = land
-	RenderingServer.global_shader_parameter_set("cv_focus", player.global_position)
+	_shader_focus = player.global_position
+	RenderingServer.global_shader_parameter_set("cv_focus", _shader_focus)
 	_land_frames = 12
 	return player.global_position
 
@@ -685,12 +790,13 @@ func _land_in_city(xz: Vector2) -> Vector3:
 
 func _clear_cut() -> void:
 	camera.indoor = false
-	if _cut:
+	camera.set_silhouette(false)
+	if is_instance_valid(_cut):
 		_cut.set_cut(-1)
-		_cut = null
+	_cut = null
 	RenderingServer.global_shader_parameter_set("cv_cut_building", -1.0)
 	if npcs:
-		npcs.cut_bid = -1
+		npcs.set_observer()
 
 
 func sidewalk_near(p: Vector3) -> Vector3:
@@ -768,7 +874,9 @@ func on_player_down(kind: String) -> void:
 	if kind == "afogado" and BeachSafety.current and BeachSafety.current.revive_player():
 		return
 	_down = true
-	if player.mode == Player.DRIVE:
+	if player.mode == Player.BOARDING:
+		player.release_for_teleport()
+	elif player.mode == Player.DRIVE:
 		player._exit_vehicle(true)
 	var where: Vector3
 	var msg := ""

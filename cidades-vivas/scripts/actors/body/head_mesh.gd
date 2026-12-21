@@ -16,6 +16,7 @@ extends RefCounted
 ## sai nítida de perto.
 
 const Bn = preload("res://scripts/actors/body/bones.gd")
+const MakeHuman = preload("res://scripts/actors/body/makehuman.gd")
 const MO = preload("res://scripts/actors/body/mesh_out.gd")
 
 const NC := 64          # colunas: as mesmas do anel do topo do pescoço
@@ -158,8 +159,8 @@ static func params(j: Dictionary) -> Dictionary:
 	q["eye_am"] = -al * (1.0 - 0.07 * maxf(pal, 0.0))
 	q["eye_bm"] = -3.0
 	q["eye_tilt"] = 5.5 + 6.0 * _gene(j, "olhos_incl") + 2.0 * maxf(pal, 0.0) + 1.5 * fdev
-	q["eye_hu"] = (17.0 + 3.0 * ot - 4.0 * maxf(pal, 0.0) + 1.5 * fdev) * lerpf(1.12, 1.0, mat) * (1.0 - 0.2 * old)
-	q["eye_hl"] = (18.5 + 2.0 * ot) * lerpf(1.05, 1.0, mat)
+	q["eye_hu"] = (15.0 + 3.0 * ot - 4.0 * maxf(pal, 0.0) + 1.5 * fdev) * lerpf(1.12, 1.0, mat) * (1.0 - 0.2 * old)
+	q["eye_hl"] = (14.0 + 2.0 * ot) * lerpf(1.05, 1.0, mat)
 	q["eye_crease"] = maxf(8.0 - 9.0 * maxf(pal, 0.0) + 3.0 * maxf(-pal, 0.0), 0.0) * (1.0 - 0.3 * old)
 	q["pal"] = pal
 	q["ear_h"] = 0.265 * (1.0 + 0.1 * _gene(j, "orelhas")) * (1.0 + 0.12 * old) * lerpf(0.78, 1.0, mat)
@@ -286,7 +287,8 @@ static func hairline_at(pts: PackedVector2Array, a: float) -> float:
 ## Entradas do cabelo (0 a 0,8): homem adulto, com a idade.
 static func receding_of(j: Dictionary) -> float:
 	if float(j["mdev"]) > 0.85:
-		return clampf(float(j["age"]) / 60.0 - 0.35, 0.0, 1.0) * 0.8
+		var progression := clampf(float(j["age"]) / 60.0 - 0.35, 0.0, 1.0)
+		return progression * clampf(0.64 + 0.47 * _gene(j, "testa"), 0.23, 0.92)
 	return 0.0
 
 
@@ -295,7 +297,7 @@ static func receding_of(j: Dictionary) -> float:
 ## Escreve a cabeça em `o`. `ring` = índices do anel do topo do pescoço (64, pela volta, de trás pela
 ## direita até a frente e de volta); `V` = posições do corpo. Devolve dados para o cabelo, os
 ## parâmetros de pintura do rosto (`face`) e a emenda com o pescoço (`seam`, para igualar as normais).
-static func build(o: MO, j: Dictionary, lk: Dictionary, ring: PackedInt32Array, V: PackedVector3Array) -> Dictionary:
+static func build(o: MO, j: Dictionary, lk: Dictionary, ring: PackedInt32Array, V: PackedVector3Array, driver_only := false) -> Dictionary:
 	var q := params(j)
 	var hh: float = q["hh"]
 	var nk: int = KEYS.size()
@@ -368,6 +370,7 @@ static func build(o: MO, j: Dictionary, lk: Dictionary, ring: PackedInt32Array, 
 	for i in K_MOUTH:
 		row_m += int((KEYS[i] as Array)[8])
 	var P := _sculpt(q, G, N, nr, row_m)
+	MakeHuman.face(P, j)
 	# daqui em diante em medida real (x e z já com a largura e o comprimento da pessoa)
 	var sx: float = q["sx"]
 	var sz: float = q["sz"]
@@ -383,6 +386,11 @@ static func build(o: MO, j: Dictionary, lk: Dictionary, ring: PackedInt32Array, 
 	for i in range(NC, n_all):
 		var pm := M[i]
 		P[i] = Vector3(pm.x / sx, pm.y, pm.z / sz)
+	if driver_only:
+		var org: Vector3 = q["origin"]
+		for pt in M:
+			o.verts.append(org + pt * hh)
+		return {"q": q, "grid": P, "rows": nr, "face": _face_params(q, j, lk)}
 	var N2 := _grid_normals(M, nr)
 	# --- vértices
 	var org: Vector3 = q["origin"]
@@ -850,6 +858,12 @@ static func _face_params(q: Dictionary, j: Dictionary, lk: Dictionary) -> Dictio
 	var stubble := 0.0
 	if male_adult:
 		stubble = 0.16 if beard == "nenhuma" else (0.55 if beard == "rala" else 0.0)
+		var mm := float(lk.get("beard_mm", -1.0))
+		if mm >= 0.0 and beard in ["nenhuma", "rala"]:
+			stubble = clampf(mm / 2.25, 0.0, 1.0)
+		elif mm >= 0.0:
+			# Com barba definida, o mesmo canal informa o volume do corte.
+			stubble = clampf(mm / 25.0, 0.0, 1.0)
 	var beard_id := 0.0
 	match beard:
 		"cheia": beard_id = 1.0
@@ -858,7 +872,7 @@ static func _face_params(q: Dictionary, j: Dictionary, lk: Dictionary) -> Dictio
 	var scalp := 0.0
 	match style:
 		"careca": scalp = 2.0 if float(j["age"]) > 45.0 else 0.0
-		"raspado": scalp = 0.6
+		"raspado": scalp = 0.6 + 0.4 * clampf(float(lk.get("hair_growth_mm", 0.0)) / 2.0, 0.0, 1.0)
 		_: scalp = 1.0
 	var fdev: float = j["fdev"]
 	var mat: float = q["mat"]
@@ -879,7 +893,8 @@ static func _face_params(q: Dictionary, j: Dictionary, lk: Dictionary) -> Dictio
 		"face_h": Vector4(q["nw"], q["fsv"], mel, float(q["kid"])),
 		"face_i": Vector4(float(q["ez"]) * float(q["sz"]), q["eye_al"], q["eye_am"], q["eye_tilt"]),
 		"face_j": Vector4(q["eye_hu"], q["eye_hl"], q["eye_crease"], lash),
-		"face_k": Vector4(q["rl"], q["dm"], 0.0, 0.0),
+		"face_k": Vector4(q["rl"], q["dm"], _gene(j, "sobrancelha_osso"), _gene(j, "olhos_incl")),
+		"face_l": lk.get("details", Vector4.ZERO),
 	}
 
 
@@ -919,7 +934,7 @@ static func _eye(o: MO, q: Dictionary, j: Dictionary, lk: Dictionary, s: int) ->
 	var hh: float = q["hh"]
 	var org: Vector3 = q["origin"]
 	var c := eye_center_m(q, s)
-	# --- globo: esfera com o polo na frente (a córnea sobe um pouco sobre a íris, de 5,9 mm de raio)
+	# O raio da íris é independente da estatura.
 	var iris_ang := asin(clampf(0.0059 / (re * hh), 0.1, 0.9))
 	var uvk := 0.47 / sin(iris_ang)
 	var gams := [0.0, 6.0, 12.0, 17.0, 21.0, 25.0, 31.0, 40.0, 52.0, 66.0, 82.0, 100.0]
@@ -1002,7 +1017,7 @@ static func _ear(o: MO, q: Dictionary, lk: Dictionary, s: int, P: PackedVector3A
 	var ew := eh * 0.56
 	var y_e := (float(q["y_br"]) + float(q["y_sn"])) * 0.5 - 0.015
 	var side := _side_x(P, nr, y_e)
-	var oc := Vector3((side - 0.014) * s, y_e, -0.035)
+	var oc := Vector3((side - 0.022) * s, y_e, -0.009)
 	var prot: float = q["ear_open"]
 	var tilt := deg_to_rad(14.0)
 	var nrm := Vector3(cos(prot) * s, 0, sin(prot))

@@ -3,11 +3,136 @@
 Prompt para o próximo agente. Leia tudo antes de começar. Responda à Marcia sempre em
 português do Brasil.
 
-## Gráfico no PC da dona (RTX 3060)
+## Revisão de 20/12/2026 · Mundo e surfe
+
+Base em `d9828b4`, PR #245. O [guia de partida](docs/COMO-JOGAR.md) explica como marcar o aluguel no GPS e pegar a primeira onda. O botão em Achar consulta os veículos disponíveis em `RideSpots`. A cobrança continua em `Player._pay_rental`. O teste `integracao_test` usa o botão do celular, posiciona o jogador junto à prancha, pega o veículo e o posiciona no pico para conferir o painel e a saída.
+
+O deslocamento lateral da água entra em `Ocean.surf_sample`. As curvas de fase também estão nos materiais da água. Altere os dois lados em conjunto e rode `surf_wave_test`, `ride_test --so=surf`, `water_test`, `wake_test` e `storm_test`. O erro de inversão do primeiro teste compara os cálculos na CPU. A verificação visual usa `--tool=surf_shots --out=/tmp/surfe --serie`, com uma sequência a 15 quadros por segundo da melhor onda do piloto automático. A geometria da água é uma superfície deslocada, com espuma simulando a quebra.
+
+Para reproduzir os ensaios de imagem da rua, rode `--tool=preview_world --local --climas=sol --ponto=faixa:1050:-1092:8:20:15:v --ponto=lontra:-10120:-9615:20:192:15.5 --out=/tmp/rua`. A opção `v` posiciona dois pedestres e um sedã com motorista na faixa para avaliar escala, materiais e sombras. Os controles do jogador mantêm a projeção isométrica.
+
+Os testes `frota_fauna_test`, `anatomia_fauna_test`, `acabamento_veiculos_test`, `gestos_test`, `figurino_test` e `natureza_test` cobrem as peças e a movimentação. A variante distante das rodas e os movimentos de articulação nos animais dependem da distância. Confira os pares de modelos em `preview_catalogo` e os tecidos em `preview_figurino`.
+
+## Revisão de 20/12/2026 · Vida em Costa Verde
+
+Base em `548e4d4`, PR #245. O [guia de partida](docs/COMO-JOGAR.md) reúne os controles, a localização do arquivo de partida e um roteiro de primeiro dia. O [progresso do GDD](docs/gdd/PROGRESSO.md) diferencia os sistemas jogáveis dos trechos que ainda faltam.
+
+### Cenário e simulação
+
+- A iluminação usa a posição do sol e o clima regional. O sensor dos postes reage à neblina e à chuva. Até seis das 22 luzes próximas iluminam vitrines. A luz interna simulada de fachadas distantes segue horários por uso. Janelas e coberturas preservam a privacidade. A mudança de aparência do personagem também reaplica a silhueta atrás das paredes.
+- Em `preview_world`, use `--local --climas=sol,temporal --ponto=manha:1050:-1092:49:45:9 --ponto=tarde:1050:-1092:49:45:17.8 --ponto=noite:1050:-1092:49:45:21`. O sufixo de `--ponto=atores:1050:-1092:5.5:45:21:a` põe dois modelos adultos de teste no mesmo ponto para conferir os tons de pele e a roupa sob as luzes.
+- As janelas das plantas próximas recebem floreiras, persianas, roupa no varal e barrados de vitrine conforme o uso. Para conferir as duas distâncias, rode `vaos_test` e `peitoris_test`. No campo, `caminhos_test` cobre sinalização, trilhas e vegetação. `dunas_test`, `storm_test`, `water_test` e `wake_test` cobrem areia, chuva, água e esteiras.
+- As ruas Enseada e Concha voltaram a atravessar os dois lotes obstruídos na orla. As torres ficam na Av. Kamilly Araújo, com as entradas verificadas. Os ajustes locais em `data/world/ajustes_viarios.json` incluem também a Travessa 130 em Nova Paulânia. O gerador preserva os becos onde prolongar a rua atingiria construções ou água.
+- No mapa desta revisão, `rede_test --orla` contou 43.721 trechos ativos, 30.207 emendas e 8.249 ligações, 8.169 em T. Em 68 células, `estradas_test` verificou 32.037 amostras no eixo e 106.508 triângulos de calçada. Não houve asfalto encoberto nem calçada sobre o leito. Restam 88 pontas livres entre 619 examinadas, incluindo becos. A inspeção visual do mapa é amostral.
+- Depois de alterar o mapa, faça o preparo em uma cópia do projeto. Para ajustes em ligações, rode `python3 tools/world/ligar_pontas.py` e `python3 tools/world/bake_world.py --so-mapa`. Confira as diferenças em `ligacoes.json`, `trechos.dat`, `gps.dat` e `mapa.dat`. Mudanças estruturais em lotes ou terreno podem exigir o preparo completo.
+
+### Personagens e vida no mapa
+
+O corpo HM08 serve ao criador e ao mundo. O peso em kg, a altura, os controles de volume e os oito grupos musculares afetam a malha e as roupas. O criador oferece 80 controles e quatro espaços de modelo. `criacao_test --partida`, `escultura_test`, `figurino_test`, `armario_test`, `academia_test --todas` e `cuidados_test` verificam a ficha, o guarda-roupa e a evolução. As medidas de gordura e força são do jogo. O estúdio usa fundo transparente e o Vulkan desliga a difusão da pele nessa prévia. Alguns penteados têm irregularidades nas bordas.
+
+Os bairros têm 175 academias e 15 campi. As cinco redações do Correio da Costa têm endereço e letreiro próprios. Os turnos de polícia, bombeiros, medicina e jornalismo incluem uma visita externa. A escala usa chamados da central quando disponíveis nas proximidades ou uma visita de rotina. O editor só publica matérias checadas. Caixa e hotelaria usam problemas interativos na unidade. As tarefas do turno usam escolhas no celular depois de E no endereço. Extintor e primeiros socorros têm alcance, tempo de execução e interrupção física.
+
+Os testes `integracao_test`, `carreiras_test`, `faculdade_test`, `familia_mundo_test` e `plantao_ativo_test` cobrem os fluxos. A ferramenta de carreiras posiciona o jogador nas plantas reais para acionar E e verificar as transições. Os percursos são testados separadamente. Para trânsito e ocorrências use `tracao_test`, `plantao_test`, `emergencias_test` e `responders_test`. O percurso completo do auto-bomba ainda requer conferência no mapa. O encontro para jantar com o cônjuge está implementado na simulação da área inicial. Moradores regionais mantêm suas rotinas.
+
+### Desempenho da revisão de vida e carreiras
+
+Medianas de três execuções por versão em Linux, sem GPU, quatro núcleos e 38 interiores em cache. Todas usaram Godot 4.7.2 com `--headless --fixed-fps 60 --path . -- --tool=perf_test --hora=8 --quadros=240 --etapas`. Houve 5.985 moradores ativos em cada ensaio. A posição de cada morador e a quantidade de carros próximos variam entre as execuções. O intervalo máximo da abertura e o pior quadro do percurso diminuíram. O início da partida e a média em deslocamento ficaram mais lentos com o novo conteúdo.
+
+| Métrica | 548e4d4 | Revisão |
+|---|---:|---:|
+| Abertura (s) | 18,73 | 21,16 |
+| Maior intervalo sem desenhar na abertura (ms) | 1365,0 | 994,0 |
+| Tempo médio antes de mover o jogador (ms) | 19,9 | 19,6 |
+| Tempo médio em deslocamento (ms) | 19,7 | 20,4 |
+| Percentil 95 em deslocamento (ms) | 35,4 | 36,1 |
+| Pior quadro em deslocamento (ms) | 84,9 | 58,3 |
+| Tempo médio após o deslocamento (ms) | 18,9 | 21,0 |
+
+## Revisão de 19/12/2026 · Costa Verde e personagens
+
+Base do trabalho em `01615da`. Os materiais de rua são compartilhados entre a área inicial de Porto Aurora e o mapa gerado. O asfalto usa coordenadas do mundo. O eixo e as faixas usam a distância acumulada e as tangentes nas divisas. As ligações novas mantêm 7.819 encontros, incluindo 7.743 em T. Existem também becos e acessos com fim livre. Em caso de dúvida, confira o relevo, a ponte e as construções antes de prolongar uma rua.
+
+- Para atualizar ligações, tangentes e a imagem do mapa após mudar as vias, rode `python3 tools/world/ligar_pontas.py` e depois `python3 tools/world/bake_world.py --so-mapa`. Versione `ligacoes.json`, `trechos.dat` e `mapa.dat` juntos.
+- Para conferir o visual de um ponto com tela, use `--tool=preview_world --local --out=/tmp/cv --ponto=centro:948:-966:65:45:13.5 --ponto=rodovia:3048:-18004:59:25:14`. Sem `--local` também roda a carga contínua da vizinhança. A prévia monta o cenário sem os moradores e o tráfego da partida.
+- A arquitetura local fica em `data/world/cidades/` e `scripts/world/costa_verde/cities/`. O gerador aplica acabamentos por bairro. Blocos estreitos compridos agora admitem interiores. A lista de camas usa os móveis colocados na planta.
+- `HumanBuilder` usa a malha HM08 do MakeHuman, com roupas, cabelo e materiais do jogo. A procedência e a preparação dos recursos estão em `docs/ESTILO.md`. Para recriar as ilustrações de diálogo, use `node tools/content/retratos.cjs` com `sharp` instalado.
+- O menu permite escolher a qualidade gráfica. As anotações do celular duram a partida atual.
+- Em Godot 4.7.2, rode `godot --headless --path . --import` e depois `godot --headless --path . -- --tool=NOME`. Para o mapa use `rede_test`, `estradas_test`, `rodovias_test`, `obstaculos_test`, `bridge_test`, `cidades_test`, `blocos_test`, `detalhes_test` e `natureza_test`. Para os moradores use `check_makehuman`, `elenco_test`, `family_queue_test`, `passos_test`, `rodas_test` e `region_test`.
+
+### Verificação de vias
+
+A verificação de rede percorreu 43.721 trechos ativos e 30.207 emendas. A revisão das rodovias comparou a superfície da pista com o relevo interpolado em 227.689 pontos dos 528 trechos. A amostragem inclui as bordas nas curvas e os acessos às pontes. Os 272 segmentos internos de túneis ficam fora da comparação com o terreno externo. A saída da rampa da Rodovia dos Tropeiros, onde o perfil seguinte erguia um platô sobre o asfalto, faz parte desse percurso.
+
+O ensaio separado de ruas e calçadas cobre 68 células. Encontrou 89 pontas livres em 620 amostradas, inclusive fins de rua e becos. A inspeção visual cobre pontos das cinco cidades, da mata, da rodovia e do litoral. Ainda vale procurar irregularidades fora dos pontos de amostra e na passagem por portais de túneis.
+
+### Desempenho da simulação
+
+Amostra de CPU em Linux, quatro núcleos disponíveis, Godot 4.7.2 sem renderização e 38 interiores em cache. Cada versão rodou sozinha, com `--tool=perf_test --quadros=240 --etapas`. O teste mede 235 quadros por fase e ignora os cinco iniciais. As duas execuções terminaram com 5.985 moradores ativos. Como o relógio acompanha o tempo real, a cena final tinha 19 moradores próximos na base e zero na revisão. Interprete os valores como o custo da sequência completa. Falta verificar FPS com GPU no Windows.
+
+| Etapa | 01615da | Revisão |
+|---|---:|---:|
+| Abertura | 18,45 s | 18,41 s |
+| Maior intervalo sem desenhar na abertura | 3,38 s | 1,34 s |
+| Média no início | 105,2 ms | 17,3 ms |
+| Média em deslocamento | 81,1 ms | 16,0 ms |
+| Percentil 95 em deslocamento | 148,0 ms | 29,6 ms |
+| Média após o deslocamento | 71,8 ms | 16,3 ms |
+
+Para repetir a medição com mais pedestres, rode `godot --headless --fixed-fps 60 --path . -- --tool=perf_test --hora=8 --quadros=240 --etapas`. A opção de hora avança o relógio do jogo antes da primeira amostra. `--fixed-fps` controla o passo da simulação. Cada quadro é cronometrado pelo tempo real que leva para processar.
+
+Nesse segundo ensaio, com as duas cópias avançadas até 8h, a média no percurso passou de 40,8 para 19,1 ms e o percentil 95 de 61,3 para 35,0 ms. Havia, respectivamente, 20 e 18 moradores próximos ao fim. Outras verificações breves ocorreram em paralelo nas duas execuções. Os resultados variam com a carga da máquina e o número de personagens visíveis. No teste separado `region_test`, a cena chegou a 35 corpos próximos às 21h.
+
+A tela de carregamento pausa o desenho 3D enquanto o cenário está totalmente coberto. Ela restaura o estado anterior antes da transição e também se sair da árvore durante a carga.
+
+## Histórico · Gráfico no PC da dona (RTX 3060)
 
 O padrão "alta" estava com grão de filme, nitidez que realçava o ruído, SSIL, névoa volumétrica em resolução baixa, SSR de 48 passos, sombra 8192 em 4 cascatas e MSAA 2x. Isso granulava a imagem e comia o quadro.
 
 Agora o padrão "alta" (o do `config.json`) fica limpo: grão zero, sem SSIL, sem névoa volumétrica, SSAO mais firme e com menos detalhe ruidoso, reflexo com 16 passos, sombra 4096 em 2 cascatas, TAA em vez de MSAA, e o relevo do chão com no máximo 5 passos de parallax. Ultra continua mais caro, também sem grão. O filtro de lente só aplica grão se o número for maior que zero.
+
+## Entrega de 18/12/2026 · ruas inteiras, jogo leve e torres (branch `claude/cv-estradas-leveza`)
+
+Pedido do dono: corrigir as estradas do mapa que ficavam incompletas e com textura errada, deixar o jogo bem leve no PC, refinar os gráficos e retomar a construção dos prédios das cidades.
+
+- **Ruas inteiras.** Antes só a célula do primeiro ponto montava a via toda: o pedaço que passava na célula vizinha sumia quando aquela não estava carregada, e fora da célula a altura vinha do relevo bruto (o chão furava o asfalto). Agora cada trecho é cortado em pedaços e cada pedaço sai na célula onde fica o meio dele, com o relevo dela. Pedaços em linha reta (chão plano ou rampa) viram um só, para não gastar triângulo.
+- **Cruzamento limpo.** A calçada é feita em pedaços de ~1 m e o pedaço que cai no leito de outra via (cruzamento, boca de rua em T, viela) fica de fora, com a ponta do meio-fio fechada. Sumiram os quadrados de ladrilho no meio do asfalto. A faixa de pedestre fica logo depois do asfalto da rua de cruzamento, dos dois lados (antes ficava dentro do cruzamento). As vias das 8 células vizinhas entram numa grade de baldes de 16 m (`_build_road_grid`) para essas perguntas.
+- **Faixas alinhadas.** A ponta puxada até a outra rua (`_join_dangling`) não desloca mais a textura: o comprimento conta do primeiro ponto original (`arc0`).
+- **Teste novo:** `estradas_test` (no CI depois do `fachadas_test`). Em 64 células: eixo sem asfalto 26,5% → 0; chão por cima do asfalto 52 → 0; calçada dentro do leito 6.257 → 559 (sobra em curva fechada da própria via). Montar a célula: ~195 → ~230 ms; triângulos das vias ~3.000 → ~3.900 por célula.
+- **Leve.** Padrão do `config.json` passou para "media". Cada nível em `atmosphere.json` ganhou `escala_3d` (3D desenhado a 67% na baixa e 85% na média, FSR sobe para a tela), `sombra_distancia` (110/180/300 m), `plantas_distancia` (capim, arbusto e árvore somem a 220/380 m) e `plantas_sombra` (desligado na baixa). Para voltar ao visual cheio: `"qualidade": "alta"` no `config.json`.
+- **Torres.** `_tower`: embasamento de lojas em pedra de dois andares (lote ≥ 14 m e 6+ andares), recuo no terço de cima das torres de 14+ andares com laje marcando a virada, coroa com platibanda e casa de máquinas, mastro em algumas. Paleta `TOWER` com bronze, verde e concreto além do azul. Prédio residencial de 4+ andares ganhou marquise na portaria (o `InteriorStreamer` esconde 1,6 m a mais na frente).
+
+Fica para depois: medir o quadro no PC de verdade (aqui só dá para rodar com renderização por software); trocar a qualidade dentro do jogo, sem editar o `config.json`.
+
+### Segunda rodada (mesma branch): asfalto, ruas sem saída e acabamento
+
+O dono achou o asfalto ainda ruim, viu ligações e partes do mapa incompletas e detalhes mal feitos.
+
+- **Asfalto** (`road.gdshader`). A idade do asfalto mudava em quadrados de 200 m (emenda reta de cor no meio da rua); agora muda devagar por ruído (`vnoise(p / 260)`). Buraco e remendo bem mais leves, trinca fina e só no asfalto velho, manchas suaves. O pedrisco e o grão some quando fica menor que o pixel (`fwidth`), o que tira o chiado de longe. Calçada: o material muda por lote de 8 m ao longo da rua, de cada lado (antes cortava em diagonal no meio da calçada). Meio-fio: troca a cada 48 m ao longo da rua.
+- **Pintura no cruzamento.** A faixa some onde outra via cruza este leito, pela geometria (`_crossing_at`; a continuação quase paralela da mesma rua não conta). Antes vinha da marca de junção do vértice e a linha da rua atravessava o cruzamento.
+- **Ruas que acabavam no vazio.** Rua e avenida que param de frente para outra via a até 60 m seguem em linha reta até ela (`_ray_end`; viela e terra até 34 m), sem passar por prédio, água, ponte ou túnel. A margem do `_join_dangling` subiu para RAY_MAX + 15 m, para toda célula onde o pedaço novo cai esticar igual. No mapa inteiro há ~4.300 pontas de rua soltas: ~600 têm outra via livre na frente; quase todo o resto é fim de rua de verdade (nada na frente em 60 m).
+- **Rua sem saída.** Vira balão de retorno (`_turnaround`): asfalto mais largo que a rua, meio-fio de pé e calçada em anel; avenida ganha ilha de concreto no meio. Se o balão bater em prédio, fecha em meia-lua como antes.
+- **Fachada** (`facade.gdshader`). Peitoril de concreto embaixo da janela, sombra do recuo no alto e de um lado do vidro, reboco mais liso (a parede parecia empelotada de perto) e grão que some de longe.
+- `estradas_test`: sem leito 0, chão por cima 0, calçada no leito ~900 de 57 mil (sobra em curva fechada e em volta do balão). Triângulos das vias ~4.400 por célula.
+
+Ficou de fora: os lotes vazios grandes entre os prédios (zoneamento do mapa assado).
+
+### Terceira rodada: fins de rua emendados
+
+O dono pediu para arrumar os fins de rua (os balões no meio do quarteirão e a avenida cortada por prédio).
+
+- `tools/world/ligar_pontas.py` lê `vias.dat`, `predios.dat` e `relevo.dat` e grava `data/world/ligacoes.json` (roda sozinho em ~3 s e também no fim do `bake_world.py`). Pega pontas soltas de rua, avenida e viela da mesma classe. Pontas que se olham (até 35° cada) ligam em linha reta até 80 m (avenida 130, viela 40). Pontas lado a lado ou em L (o gerador às vezes deixa as duas mãos de uma avenida terminarem juntas) ligam numa curva até 50 m (avenida 70, viela 25), nunca mais fechada que a largura da via. Não liga por cima de água ou de outra via. Só tira prédio comum (casa, sobrado, prédio baixo, comércio, barraco, bloco, até 45 m de lado), até 4 (2 na curva); igreja, torre, palácio, posto e o resto barram a ligação, e viela não tira prédio nenhum. Hoje: 81 ligações (43 retas, 38 em curva) e 17 prédios tirados.
+- `WorldData._load_links`: `road(id)` já devolve a via com os pontos da ligação, a ponta emendada leva a marca nova `V_LINK` (8) e o `world_cell` não faz balão nem puxa raio nela. `roads_in_cell` inclui a via nas células por onde só a ligação passa. Os prédios tirados somem do índice de células (`_cell_ids`) e ficam com distrito 0 no buffer, então o plano cívico, o campo, a rotina e o mapa passam reto.
+- Árvore de rua e poste não nascem no leito de nenhuma via (nem da outra mão da própria via, na curva em U), e a calçada da via emendada corta onde cairia no asfalto da outra mão.
+- O resto das pontas soltas (~6.200) é fim de rua de verdade: nada da mesma classe na frente, ou só do outro lado de água ou de outra via. Continuam com balão de retorno.
+
+### Quarta rodada: pedaços de rua soltos
+
+O dono viu nas fotos ruas mal acabadas e pedaços de rua sem começo nem fim.
+
+- `ligar_pontas.py` ganhou uma segunda fase: junta as vias em grupos (encostam ou se cruzam, contando as ligações) e acha os grupos pequenos (até 300 m no total, só rua, avenida e viela) que não chegam na rede. Cada ponta solta do grupo procura a via mais perto de outro grupo, até 55 m, para a frente (até 65°), sem subir ou descer demais e sem passar por água, outra via ou prédio especial. Liga em T (até 2 por grupo; no JSON a ligação tem `via_b = -1` e um ponto só). Grupo que não liga sai do mapa inteiro (`sem_via` no JSON; `WorldData.roads_in_cell` pula essas vias). Hoje: 229 grupos soltos, 84 ligados, 211 vias tiradas (~17 km). No total são 183 ligações e 70 prédios tirados.
+- A curva das ligações tem ponto a cada ~2,5 m (antes 6 m) e a calçada da via emendada mede "longe" pelo caminho na via (4 meias larguras) em vez de pelo número do ponto. Isso tirou os cacos de meio-fio e as manchas da calçada por fora da curva em U; ainda sobram uns pedacinhos de meio-fio claro em algumas curvas.
+- O mapa do celular (`mapa.dat`) ainda desenha as vias tiradas até o próximo `bake_world.py`.
+- Defeito antigo achado pelo `drive_test`: a ponte da via 9610 cruza a ponte da via 9292 (perto de x 540, z -2530) com 1,3 m de diferença de altura; o carro bate no tabuleiro da outra. Com as vias tiradas o sorteio do teste passou a pegar essa ponte, então o `drive_test` falha nela até as pontes que se cruzam ficarem na mesma altura.
 
 ## Entrega seguinte · save, celular, Maré Alta, minijogos
 

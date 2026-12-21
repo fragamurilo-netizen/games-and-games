@@ -1,16 +1,12 @@
 shader_type spatial;
 // Superfície procedural do Cidades Vivas: um único shader desenha reboco, tijolo, piso, madeira,
 // asfalto, calçada, areia, grama, telha, tecido, metal e pedra portuguesa, em coordenadas de mundo
-// (sem UV), com relevo (bump) e filtro contra serrilhado de longe. Também faz:
-// - recorte de paredes (cutaway) do prédio onde o jogador está, como nos simuladores de vida;
-// - "raio-x": abre um círculo pontilhado em tudo o que fica entre a câmera e o jogador.
+// (sem UV), com relevo (bump) e filtro contra serrilhado de longe. Também recorta as paredes do andar ativo.
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
-global uniform vec3 cv_focus;
-global uniform float cv_xray;
-global uniform float cv_cut_building;
-global uniform float cv_cut_height;
 global uniform float cv_wet;
+
+#include "res://assets/shaders/indoor_cut.gdshaderinc"
 
 instance uniform float building_id = -1.0;
 instance uniform float base_y = 0.0;
@@ -25,15 +21,18 @@ uniform float rough = 0.85;
 uniform float metal = 0.0;
 uniform float bump = 1.0;
 uniform float variation = 1.0;
-uniform int cut_mode = 0; // 0 nada, 1 parede (cutaway + raio-x), 2 só raio-x
+uniform int cut_mode = 0; // 0 nada, 1 parede do andar ativo, 2 fachada opaca
 uniform bool two_sided = false;
+uniform bool outer_wall = false;
 uniform float emission_strength = 0.0;
 uniform vec4 emission_color : source_color = vec4(1.0, 0.85, 0.6, 1.0);
 
 varying vec3 wpos;
-// recortes (raio-x, parede cortada) valem só para a câmera: na passada de sombra o telhado e a
-// parede continuam fazendo sombra, senão a sombra ganha um buraco sem sentido
 #include "res://assets/shaders/ground.gdshaderinc"
+#include "res://assets/shaders/rain.gdshaderinc"
+#include "res://assets/shaders/masonry.gdshaderinc"
+#include "res://assets/shaders/regional.gdshaderinc"
+#include "res://assets/shaders/paving.gdshaderinc"
 
 varying vec3 main_fwd;
 varying float shadow_pass;
@@ -104,7 +103,7 @@ vec2 voronoi(vec2 p) {
 }
 
 // Devolve albedo (rgb) e altura (a). rough_out e ao_out por inout.
-vec4 surf(vec2 uv, float fw, float vert, inout float rough_out, inout float ao_out) {
+vec4 surf(vec2 uv, float fw, vec2 px, float vert, inout float rough_out, inout float ao_out) {
 	vec3 ca = color_a.rgb;
 	vec3 cb = color_b.rgb;
 	float h = 0.5;
@@ -116,10 +115,8 @@ vec4 surf(vec2 uv, float fw, float vert, inout float rough_out, inout float ao_o
 		col = ca * (0.95 + 0.1 * n * var);
 		h = n * 0.2;
 	} else if (pattern == 1) { // reboco pintado
-		float n = fbm(uv * 6.0 / scale);
-		float big = fbm(uv * 0.35);
-		col = ca * (0.93 + 0.1 * n * var) * (0.96 + 0.08 * big * var);
-		h = n;
+		float big = vnoise(uv * 0.4);
+		col = ca * (1.0 + (big - 0.5) * 0.12 * var);
 	} else if (pattern == 2) { // tijolo à vista
 		vec2 bs = vec2(0.24, 0.075) * scale;
 		vec2 q = uv / bs;
@@ -128,18 +125,22 @@ vec4 surf(vec2 uv, float fw, float vert, inout float rough_out, inout float ao_o
 		vec2 cell = floor(q);
 		vec2 f = fract(q);
 		vec2 dd = min(f, 1.0 - f) * bs;
-		float m = 0.008 * scale;
-		float mortar = max(seam(dd.x, m, fw), seam(dd.y, m, fw));
+		float mortar = cv_joint(dd, bs, 0.009 * scale, px);
+		float detail = 1.0 - smoothstep(0.032, 0.085, fw / scale);
 		float r = hash12(cell);
-		vec3 brick = ca * (0.8 + 0.35 * r * var) * (0.9 + 0.15 * fbm(uv * 25.0));
-		col = mix(brick, cb, mortar);
-		h = (1.0 - mortar) * 0.8 + fbm(uv * 40.0) * 0.2;
+		float grain = 0.5;
+		if (detail > 0.0) grain = mix(0.5, vnoise(uv * 25.0), detail);
+		vec3 brick = ca * (0.98 + (r - 0.5) * 0.33 * var * detail) * (0.9 + 0.20 * grain);
+		col = mix(brick, cb * 0.78, mortar);
+		h = (1.0 - mortar) * 0.6 + grain * 0.17;
+		ao_out = 1.0 - mortar * 0.32;
+		rough_out = mix(rough, 0.97, mortar);
 	} else if (pattern == 3) { // cerâmica / azulejo
 		vec2 q = uv / scale;
 		vec2 cell = floor(q);
 		vec2 f = fract(q);
 		vec2 dd = min(f, 1.0 - f) * scale;
-		float g = max(seam(dd.x, 0.003, fw), seam(dd.y, 0.003, fw));
+		float g = cv_joint(dd, vec2(scale), 0.004, px);
 		float r = hash12(cell);
 		vec3 tile = ca * (0.95 + 0.08 * r * var) + vec3(0.02) * fbm(uv * 8.0);
 		col = mix(tile, cb, g);
@@ -154,7 +155,7 @@ vec4 surf(vec2 uv, float fw, float vert, inout float rough_out, inout float ao_o
 		float plank = floor(u / len);
 		float fy = fract(uv.y / pw) * pw;
 		float fx = fract(u / len) * len;
-		float edge = max(seam(min(fy, pw - fy), 0.0015, fw), seam(min(fx, len - fx), 0.0015, fw));
+		float edge = cv_joint(vec2(min(fx, len - fx), min(fy, pw - fy)), vec2(len, pw), 0.003, px);
 		float r = hash12(vec2(plank, row));
 		float grain = fbm(vec2(u * 3.0, uv.y * 60.0) + r * 10.0);
 		float rings = sin((uv.y * 90.0 + grain * 6.0 + r * 20.0)) * 0.5 + 0.5;
@@ -173,7 +174,7 @@ vec4 surf(vec2 uv, float fw, float vert, inout float rough_out, inout float ao_o
 		vec2 cell = floor(q);
 		vec2 f = fract(q);
 		vec2 dd = min(f, 1.0 - f) * scale;
-		float j = max(seam(dd.x, 0.006, fw), seam(dd.y, 0.006, fw));
+		float j = cv_joint(dd, vec2(scale), 0.012, px);
 		float r = hash12(cell);
 		float sp = hash12(floor(uv * 120.0));
 		float detail = clamp(1.0 - fw * 25.0, 0.0, 1.0);
@@ -245,12 +246,10 @@ vec4 surf(vec2 uv, float fw, float vert, inout float rough_out, inout float ao_o
 	} else if (pattern == 12) { // pedra portuguesa em ondas
 		vec2 v = voronoi(uv / 0.07);
 		float stone = smoothstep(0.02, 0.08 + fw * 8.0, v.x);
-		vec2 q = uv * (4.3 / scale);
-		float wave = sin(q.x * 0.9 + sin(q.y * 0.55) * 2.2);
-		float band = smoothstep(0.28 - fw * 20.0, 0.42 + fw * 20.0, sin(q.y * 0.42 + wave * 1.4));
-		band *= 0.85;
-		vec3 sc = mix(ca, cb, band) * (0.86 + 0.24 * v.y);
-		vec3 sand = vec3(0.42, 0.38, 0.31);
+		float wave = cv_wave(uv / scale);
+		float band = paving_stripe(wave, 0.56, 1.86, max(fw, 0.008));
+		vec3 sc = mix(ca * 0.53, cb * 1.7, band) * (0.86 + 0.24 * v.y);
+		vec3 sand = vec3(0.24, 0.21, 0.18);
 		col = mix(mix(sc * 0.6, sand, 0.35), sc, stone);
 		// pedra solta ou afundada aqui e ali
 		col *= 1.0 - 0.18 * smoothstep(0.7, 0.9, fbm(uv * 0.8)) * var;
@@ -265,16 +264,24 @@ vec4 surf(vec2 uv, float fw, float vert, inout float rough_out, inout float ao_o
 		col = ca * (0.95 + 0.08 * n);
 		h = n * 0.5;
 	} else if (pattern == 15) { // lajota de cimento queimado / piso industrial
-		float n = fbm(uv * 1.2);
-		float n2 = fbm(uv * 12.0);
-		col = ca * (0.9 + 0.15 * n * var) * (0.97 + 0.06 * n2);
-		h = n2 * 0.4;
+		float stains = vnoise(uv * 0.62);
+		col = ca * (1.0 + (stains - 0.5) * 0.16 * var);
+		// Nas coberturas as faixas da manta acompanham o prédio inclusive
+		// em lajes com recortes e volumes de escada.
+		if (cut_mode == 2 && vert < 0.5) {
+			vec2 pitch = vec2(1.0, 7.5);
+			vec2 gap = abs(fract(uv / pitch + 0.5) - 0.5) * pitch;
+			float joint = cv_joint(gap, pitch, 0.034, px);
+			float sheet = hash12(floor(uv / pitch));
+			col *= 1.0 - 0.24 * joint + 0.11 * (sheet - 0.5);
+			h += 0.22 * joint;
+		}
 	} else if (pattern == 16) { // ladrilho hidráulico: quatro ladrilhos formam a flor
 		vec2 q = uv / scale;
 		vec2 cell = floor(q);
 		vec2 f = fract(q);
 		vec2 dd = min(f, 1.0 - f) * scale;
-		float grout = max(seam(dd.x, 0.002, fw), seam(dd.y, 0.002, fw));
+		float grout = cv_joint(dd, vec2(scale), 0.004, px);
 		float detail = clamp(1.0 - fw / scale * 2.5, 0.0, 1.0);
 		vec2 cf = f - round(f);
 		float rc = length(cf);
@@ -301,7 +308,7 @@ vec4 surf(vec2 uv, float fw, float vert, inout float rough_out, inout float ao_o
 		vec2 gf = fract(g);
 		vec2 bsz = hor ? vec2(0.2, 0.1) : vec2(0.1, 0.2);
 		vec2 dd = min(gf, 1.0 - gf) * bsz;
-		float j = max(seam(dd.x, 0.004, fw), seam(dd.y, 0.004, fw));
+		float j = cv_joint(dd, bsz, 0.008, px);
 		float r = hash12(bid);
 		float detail = clamp(1.0 - fw * 14.0, 0.0, 1.0);
 		vec3 paver = mix(ca, cb, r * var) * (0.88 + 0.16 * fbm(uv * 6.0 + r * 9.0));
@@ -395,31 +402,9 @@ void vertex() {
 }
 
 void fragment() {
-	// Recorte de paredes do prédio onde está o foco (jogador ou binóculo).
-	if (cut_mode == 1 && shadow_pass < 0.5 && abs(building_id - cv_cut_building) < 0.5) {
-		vec3 fwd = normalize(main_fwd);
-		vec2 f2 = normalize(fwd.xz);
-		float side = dot(wpos.xz - cv_focus.xz, f2);
-		if (side < 0.6 && wpos.y > base_y + cv_cut_height) {
-			discard;
-		}
-	}
-	// Raio-x pontilhado entre a câmera e o foco.
-	if (cut_mode >= 1 && cv_xray > 0.0 && shadow_pass < 0.5 && wpos.y > cv_focus.y + 0.25) {
-		vec3 fwd = normalize(main_fwd);
-		vec3 v = wpos - cv_focus;
-		float t = dot(v, fwd);
-		if (t < -0.4) {
-			float r = length(v - fwd * t);
-			if (r < cv_xray) {
-				float a = smoothstep(cv_xray, cv_xray * 0.55, r);
-				vec2 px = floor(FRAGCOORD.xy);
-				float bayer = fract(dot(px, vec2(0.5, 0.25)) + 0.125 * mod(px.y, 2.0) + 0.0625 * mod(px.x + px.y, 4.0));
-				if (a > bayer) {
-					discard;
-				}
-			}
-		}
+	if (cut_mode == 1 && shadow_pass < 0.5 && cv_active_floor(building_id, MODEL_MATRIX[3].y + base_y)
+			&& cv_cut_wall(wpos, main_fwd)) {
+		discard;
 	}
 
 	vec3 n = normalize(wnrm);
@@ -443,7 +428,26 @@ void fragment() {
 		T = vec3(1.0, 0.0, 0.0);
 		B = vec3(0.0, 1.0, 0.0);
 	}
-	float fw = max(length(fwidth(uv)), 1e-5);
+	// Em fachadas giradas, projetar no eixo da própria alvenaria. Antes
+	// o comprimento do tijolo crescia até 41% nas casas em diagonal.
+	if (building_id >= 0.0 && (pattern == 1 || pattern == 2 || pattern == 3 || pattern == 4 || pattern == 9 || pattern == 15)) {
+		vec3 point = wpos - MODEL_MATRIX[3].xyz;
+		if (an.y < 0.02) {
+			T = normalize(vec3(n.z, 0.0, -n.x));
+			B = vec3(0.0, 1.0, 0.0);
+			uv = vec2(dot(point, T), point.y);
+		} else if (an.y > 0.999) {
+			T = normalize(MODEL_MATRIX[0].xyz);
+			B = normalize(MODEL_MATRIX[2].xyz);
+			uv = vec2(dot(point, T), dot(point, B));
+		} else if (an.y > 0.6 && pattern == 9) {
+			T = normalize(vec3(n.z, 0.0, -n.x));
+			B = cross(n, T);
+			uv = vec2(dot(point, T), dot(point, B));
+		}
+	}
+	vec2 px = max(fwidth(uv), vec2(1e-5));
+	float fw = length(px);
 	float vert = an.y > 0.6 ? 0.0 : 1.0;
 	if (pattern == 21 && leaf_cover(uv, fw, UV) < 0.5) {
 		discard;
@@ -459,32 +463,82 @@ void fragment() {
 	}
 	float r0 = rough;
 	float ao = 1.0;
-	vec4 s0 = surf(uv, fw, vert, r0, ao);
+	vec4 s0 = surf(uv, fw, px, vert, r0, ao);
 	vec3 albedo = s0.rgb;
-	if (bump > 0.0) {
+	// A distância e nos perfis econômicos usamos o gradiente da própria
+	// amostra. Poupa duas avaliações completas do material por fragmento.
+	if (pattern == 1 || pattern == 15) {
+		bool slab = pattern == 15;
+		float amount = slab && cut_mode != 2 ? 0.43 : 1.0;
+		// A fotografia já traz os poros e a aspereza. Basta uma leitura
+		// por canal, mesmo nos níveis mais altos de qualidade.
+		vec2 gr = cv_masonry(slab, uv, max(px.x, px.y), amount, albedo, r0, ao);
+		n = normalize(n + (T * gr.x + B * gr.y) * bump);
+	} else if (bump > 0.0 && (cv_weather.z < 1.5 || fw > 0.08)) {
+		vec3 dx = dFdx(wpos);
+		vec3 dy = dFdy(wpos);
+		vec3 r1 = cross(dy, n);
+		vec3 r2 = cross(n, dx);
+		float det = dot(dx, r1);
+		vec3 grad = dFdx(s0.a) * r1 + dFdy(s0.a) * r2;
+		float k = bump * 0.012 * clamp(1.0 - fw * 30.0, 0.15, 1.0);
+		n = normalize(n - grad * (k * sign(det) / max(abs(det), 1e-10)));
+	} else if (bump > 0.0) {
 		float e = max(fw * 0.6, 0.004);
 		float rx = r0;
 		float ry = r0;
 		float a1 = 1.0;
-		float hx = surf(uv + vec2(e, 0.0), fw, vert, rx, a1).a;
-		float hy = surf(uv + vec2(0.0, e), fw, vert, ry, a1).a;
+		float hx = surf(uv + vec2(e, 0.0), fw, px, vert, rx, a1).a;
+		float hy = surf(uv + vec2(0.0, e), fw, px, vert, ry, a1).a;
 		float k = bump * 0.012 / e;
 		k *= clamp(1.0 - fw * 30.0, 0.15, 1.0);
 		vec3 nb = normalize(n - (T * (hx - s0.a) + B * (hy - s0.a)) * k);
 		n = nb;
 	}
+	// Oclusão curta e contínua no pé da parede, inclusive quando a
+	// oclusão em espaço de tela perde a borda no zoom mais aberto.
+	if (cut_mode == 1 && an.y < 0.02) {
+		float above = wpos.y - (MODEL_MATRIX[3].y + base_y);
+		ao *= mix(0.66, 1.0, smoothstep(0.0, 0.28, above));
+	}
 	albedo *= COLOR.rgb * tint.rgb;
-	float wet = cv_wet * clamp(n.y, 0.0, 1.0);
+	// Pisos e acabamentos identificados por prédio são protegidos pela
+	// cobertura. Calçadas, asfalto, piso tátil e terra acumulam chuva.
+	bool exposed = building_id < 0.0 || cut_mode == 2;
+	if (outer_wall && an.y < 0.5) {
+		// A umidade sobe do solo, sem recomeçar em cada pavimento.
+		float above = wpos.y - MODEL_MATRIX[3].y;
+		float stain = vnoise(vec2(uv.x, above) * 0.6);
+		float grain = mix(0.5, vnoise(uv * 7.0), 1.0 - smoothstep(0.04, 0.12, fw));
+		cv_wall_weather(wpos.xz, above, stain, grain, cv_wet, albedo, r0, ao);
+	} else if (exposed && an.y > 0.6 && (pattern == 5 || pattern == 6 || pattern == 9 ||
+			pattern == 12 || pattern == 15 || pattern == 16 || pattern == 17 || pattern == 20 || pattern == 22)) {
+		cv_weathering(cv_region(wpos.xz, 0.0), 0.42 + 0.39 * s0.a, cv_wet, albedo, r0);
+	}
+	if (exposed && an.y > 0.6 && (pattern == 6 || pattern == 12)) {
+		vec2 slope;
+		float paving_roughness;
+		vec3 cement = cv_paving(wpos.xz, fw * 0.7, slope, paving_roughness);
+		albedo *= clamp(cement * (pattern == 6 ? 3.51 : 5.54), vec3(0.49), vec3(1.45));
+		r0 = mix(r0, paving_roughness, 0.47);
+		n = normalize(n + vec3(slope.x, 0.0, -slope.y) * bump);
+	}
+	float wet = exposed ? cv_wet * clamp(n.y, 0.0, 1.0) : 0.0;
 	albedo *= 1.0 - 0.35 * wet;
+	r0 = mix(r0, 0.30, wet);
+	NORMAL = normalize(mat3(VIEW_MATRIX) * n);
+	if (exposed && cv_weather.y > 0.001 && (pattern == 5 || pattern == 6 || pattern == 12 ||
+			pattern == 15 || pattern == 16 || pattern == 17 || pattern == 18 || pattern == 22)) {
+		cv_puddle(wpos.xz, fw, -0.055, wnrm.y, mat3(VIEW_MATRIX), NORMAL, albedo, r0);
+	}
 	ALBEDO = albedo;
 	AO = ao;
 	AO_LIGHT_AFFECT = 0.5;
 	if (pattern == 8) {
 		BACKLIGHT = albedo * 0.3 * s0.a;
 	}
-	ROUGHNESS = mix(r0, 0.12, wet);
+	ROUGHNESS = r0;
 	METALLIC = metal;
-	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	if (emission_strength > 0.0) {
 		EMISSION = emission_color.rgb * emission_strength;
 	}

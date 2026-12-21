@@ -14,6 +14,18 @@
   "lamina": 6.4
  },
  "grupos": {
+  "redacao": {
+   "tipos": ["comercio", "galpao", "predio"],
+   "lado": [15, 32],
+   "menor": 13,
+   "andares": [2, 4]
+  },
+  "ginasio": {
+   "tipos": ["comercio", "galpao"],
+   "lado": [11, 32],
+   "menor": 9,
+   "andares": [1, 1]
+  },
   "loja_media": {
    "tipos": [
     "comercio"
@@ -396,14 +408,41 @@
    "uso": "faculdade",
    "escopo": "cidade",
    "por": 150000,
-   "min": 0,
-   "pop_cidade_min": 100000,
+   "min": 1,
+   "pop_cidade_min": 30000,
    "grupos": [
     "campus_alto"
    ]
+  },
+  {
+   "uso": "academia",
+   "escopo": "bairro",
+   "por": 12000,
+   "grupos": ["ginasio"],
+   "rede": "particular"
+  },
+  {
+   "uso": "redacao",
+   "escopo": "cidade",
+   "por": 750000,
+   "min": 1,
+   "max": 1,
+   "pop_cidade_min": 30000,
+   "prefere_estilo": ["centro_historico", "centro_alto", "eixo"],
+   "grupos": ["redacao", "predio_largo", "loja_grande"],
+   "rede": "particular"
   }
  ],
  "nomes": {
+  "redacao": ["Correio da Costa · {cidade}"],
+  "academia": [
+   "Academia {bairro}",
+   "Academia {sobrenome}",
+   "Centro de Treino {bairro}",
+   "Academia Vértice · {bairro}",
+   "Estação do Corpo · {bairro}",
+   "Clube de Força {sobrenome}"
+  ],
   "posto_saude": [
    "UBS {bairro}",
    "Unidade Básica de Saúde {bairro}",

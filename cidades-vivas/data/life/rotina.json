@@ -16,6 +16,15 @@
 
   "visivel_passando": 0.22,
   "chuva_fica_em_casa": 0.3,
+  "chuva_recolher": 0.8,
+  "abrigo": {"alcance": 80, "chance": 0.32, "rotulo": "Esperando a chuva passar na entrada", "ida": "Procurando abrigo"},
+  "_ronda": "Durante o expediente local, minutos conferindo a entrada a cada ciclo. A fase é própria de cada funcionário.",
+  "ronda": {
+    "segurança": {"ciclo": 62, "minutos": 18, "rotulo": "Fazendo a ronda da entrada"},
+    "porteiro": {"ciclo": 90, "minutos": 11, "rotulo": "Conferindo a portaria"},
+    "frentista": {"ciclo": 48, "minutos": 30, "rotulo": "Atendendo no posto"},
+    "policial militar": {"ciclo": 80, "minutos": 17, "rotulo": "De guarda na entrada"}
+  },
   "raio_familia": 900,
 
   "rotulos": {
@@ -65,6 +74,7 @@
   },
 
   "familia": {
+    "piquenique": {"dias": [0], "janela": [10.3, 13.0], "dura": [85, 125], "chance": 0.12, "habito": true, "destino": ["praca"], "faz": {"praca": "piquenique"}, "rotulo": {"praca": "Dividindo o lanche em família"}, "ida": "Indo ao piquenique de domingo"},
     "_comentario": "Saídas que a casa faz junta: quem estiver livre vai, o mais velho puxa e os outros acompanham lado a lado.",
     "passeio": {"dias": [0, 6], "janela": [9.0, 16.5], "dura": [80, 180], "chance": 0.32, "precisa": "crianca", "destino": ["praia", "praca"], "faz": {"praia": "praia", "praca": "praca"}, "rotulo": {"praia": "Na praia com a família", "praca": "Passeando com a família"}, "ida": "Saindo com a família"},
     "casal": {"janela": [16.2, 18.0], "dura": [35, 70], "chance": 0.3, "precisa": "casal_idoso", "destino": ["praca"], "faz": {"praca": "caminhada"}, "rotulo": {"praca": "Caminhando com quem mora junto"}, "ida": "Saindo para caminhar"},
@@ -102,11 +112,12 @@
   },
 
   "lugares": {
+    "piquenique": {"posturas": [["em_pe", 2], ["em_pe_falando", 2], ["agachado", 1], ["escutar", 1]], "crianca": [["brincar", 2], ["pular", 1], ["em_pe", 1]], "troca": [6, 16], "volta": 0.17, "raio": 3, "olha": "centro", "necessidades": {"fome": 0.24, "social": 0.22, "diversao": 0.15}},
     "_comentario": "O que se faz em cada lugar: posturas com peso (adulto e criança), de quanto em quanto tempo troca (segundos reais), chance de dar uma volta curta, raio da volta, para onde olha (centro da roda, rua, à vontade).",
     "praca": {"posturas": [["em_pe", 3], ["celular", 2], ["encostado", 1], ["em_pe_vigia", 1]], "crianca": [["brincar", 3], ["pular", 2], ["em_pe", 1]], "troca": [8, 24], "volta": 0.35, "raio": 9, "olha": "livre"},
-    "roda": {"posturas": [["conversar", 4], ["em_pe", 2], ["em_pe_falando", 2], ["encostado", 1], ["celular", 1]], "troca": [7, 20], "volta": 0.06, "raio": 3, "olha": "centro"},
-    "turma": {"posturas": [["conversar", 3], ["celular", 3], ["em_pe_falando", 2], ["encostado", 2], ["pular", 0.4]], "troca": [6, 16], "volta": 0.1, "raio": 4, "olha": "centro"},
-    "bar": {"posturas": [["conversar", 4], ["em_pe_falando", 3], ["em_pe", 2], ["encostado", 2], ["celular", 1]], "troca": [8, 22], "volta": 0.04, "raio": 3, "olha": "centro"},
+    "roda": {"posturas": [["em_pe", 3], ["em_pe_vigia", 1], ["encostado", 1], ["celular", 1]], "troca": [7, 20], "volta": 0.06, "raio": 3, "olha": "centro"},
+    "turma": {"posturas": [["em_pe", 3], ["celular", 3], ["encostado", 2], ["pular", 0.4]], "troca": [6, 16], "volta": 0.1, "raio": 4, "olha": "centro"},
+    "bar": {"posturas": [["em_pe_vigia", 1], ["em_pe", 2], ["encostado", 2], ["celular", 1]], "troca": [8, 22], "volta": 0.04, "raio": 3, "olha": "centro"},
     "porta": {"posturas": [["em_pe_vigia", 3], ["encostado", 3], ["celular", 2], ["em_pe", 1]], "troca": [10, 28], "volta": 0.05, "raio": 2, "olha": "rua"},
     "brincar": {"posturas": [["brincar", 3], ["pular", 2], ["agachado", 2], ["em_pe", 1]], "crianca": [["brincar", 3], ["pular", 2], ["agachado", 2], ["em_pe", 1]], "troca": [4, 11], "volta": 0.45, "corre": true, "raio": 4.5, "olha": "centro"},
     "praia": {"posturas": [["reclinado", 3], ["em_pe", 2], ["celular", 1], ["agachado", 0.6]], "crianca": [["brincar", 3], ["agachado", 3], ["pular", 2], ["em_pe", 1]], "troca": [12, 32], "volta": 0.28, "raio": 14, "olha": "livre", "chao": ["reclinado"]},

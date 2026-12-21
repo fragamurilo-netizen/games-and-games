@@ -10,9 +10,10 @@ signal weapon_chosen(id: String)
 
 const HOLD := 0.18          # segundos segurando Tab até abrir
 const SLOW := 0.25          # escala de tempo com a roda aberta
-const ACCENT := Color("ff6b4a")
-const TXT := Color(0.96, 0.96, 0.94)
-const DIM := Color(0.70, 0.72, 0.75)
+const UI := preload("res://scripts/ui/aurora.gd")
+const ACCENT := UI.ACCENT
+const TXT := UI.TXT
+const DIM := UI.DIM
 ## As oito fatias, no sentido do relógio a partir de cima. Cada uma junta categorias de
 ## data/weapons.json.
 const SLICES := [
@@ -155,6 +156,7 @@ func _process(delta: float) -> void:
 			close(can)
 		_hold_t = -1.0
 	if is_open:
+		var previous := _hover
 		var c := size * 0.5
 		var m := get_local_mouse_position() - c
 		if Pad.active:
@@ -166,7 +168,8 @@ func _process(delta: float) -> void:
 		elif m.length() > 60.0:
 			var a := fposmod(atan2(m.y, m.x) + PI * 0.5 + PI / SLICES.size(), TAU)
 			_hover = int(a / (TAU / SLICES.size())) % SLICES.size()
-		queue_redraw()
+		if previous != _hover:
+			queue_redraw()
 
 
 ## Controle: direcional ← → troca a arma dentro da fatia; soltar L1 confirma.
@@ -190,6 +193,7 @@ func _gui_input(ev: InputEvent) -> void:
 		var n: int = (_buckets[_hover] as Array).size()
 		if n > 1 and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			_pick[_hover] = posmod(_pick[_hover] + (1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1), n)
+			queue_redraw()
 		elif mb.button_index == MOUSE_BUTTON_LEFT:
 			close(true)
 	accept_event()
@@ -223,39 +227,45 @@ func _draw() -> void:
 		for k in range(seg, -1, -1):
 			var a := lerpf(a0, a1, float(k) / seg)
 			pts.append(c + Vector2(cos(a), sin(a)) * r_in)
-		var fill := Color(0.08, 0.09, 0.11, 0.80)
-		if hov and has:
-			fill = Color(0.95, 0.95, 0.93, 0.92)
-		elif hov:
-			fill = Color(0.25, 0.26, 0.28, 0.85)
+		var fill := UI.PANEL if has else Color(UI.INK, 0.77)
+		if hov:
+			fill = UI.ACCENT if has else UI.TILE
 		draw_colored_polygon(pts, fill)
 		var outline := pts.duplicate()
 		outline.append(pts[0])
 		draw_polyline(outline, Color(ACCENT, 0.9) if has_cur else Color(1, 1, 1, 0.12), 2.0 if has_cur else 1.0, true)
 		# texto da fatia
 		var lp := c + Vector2(cos(mid), sin(mid)) * (r_in + R) * 0.5
-		var ink := Color(0.08, 0.09, 0.11) if hov and has else (TXT if has else Color(1, 1, 1, 0.25))
+		var ink := UI.INK if hov and has else (TXT if has else DIM)
+		if has_cur:
+			draw_arc(c, R - 10, a0 + 0.06, a1 - 0.06, 28, UI.INK if hov else UI.TEAL, 5.0, true)
 		if has:
 			var s: Dictionary = b[_pick[i]]
-			_center_text(lp + Vector2(0, -6), String(s["nome"]).to_upper(), f_med, 19, ink, R * 0.55)
+			_center_text(lp + Vector2(0, -6), String(s["nome"]).to_upper(), f_big, 23, ink, R * 0.52)
 			var ammo := _ammo_text(s)
 			if ammo != "":
 				_center_text(lp + Vector2(0, 16), ammo, f_body, 15, Color(ink, 0.75), R * 0.55)
 			if b.size() > 1:
 				_center_text(lp + Vector2(0, 34), "%d/%d" % [_pick[i] + 1, b.size()], f_body, 13, Color(ink, 0.6), R * 0.5)
 		else:
-			_center_text(lp, "—", f_med, 22, ink, 60)
+			_center_text(lp, SLICES[i].nome, f_med, 19, Color(DIM, 0.72), R * 0.48)
 	# miolo: categoria e arma escolhida
-	draw_circle(c, r_in - 8.0, Color(0.04, 0.05, 0.07, 0.9))
+	draw_circle(c, r_in - 8.0, UI.INK)
 	draw_arc(c, r_in - 8.0, 0, TAU, 64, Color(1, 1, 1, 0.10), 1.0, true)
 	var title := "ARMAS"
-	var sub := "Mouse escolhe · rodinha troca · solte o Tab"
+	var sub := "Selecione uma categoria"
+	var hint := "Mova o mouse para escolher   ·   Use a roda para trocar   ·   Solte Tab para equipar"
+	if Pad.active:
+		hint = "Analógico direito para escolher   ·   Direcional para trocar   ·   Solte %s para equipar" % Pad.label("lb")
+	var p := c + Vector2(0, R + 69)
+	draw_style_box(UI.tile(UI.PANEL), Rect2(p - Vector2(440, 29), Vector2(880, 58)))
+	_center_text(p + Vector2(0, 6), hint, f_body, 21, TXT, 850)
 	if _hover >= 0:
 		title = String(SLICES[_hover]["nome"]).to_upper()
 		var b: Array = _buckets[_hover]
 		sub = String(b[_pick[_hover]]["nome"]) if not b.is_empty() else "Nada aqui"
 	_center_text(c + Vector2(0, -6), title, f_big, 28, TXT, r_in * 1.7)
-	_center_text(c + Vector2(0, 22), sub, f_body, 15, DIM, r_in * 1.7)
+	_center_text(c + Vector2(0, 22), sub, f_body, 18, DIM, r_in * 1.7)
 	var bar := Rect2(c + Vector2(-22, -40), Vector2(44, 3))
 	draw_rect(bar, ACCENT)
 

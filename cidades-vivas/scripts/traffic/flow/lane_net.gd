@@ -35,6 +35,8 @@ var _park_cls: Dictionary = {}       # classe da via -> true se pode ter estacio
 
 func build(g: StreetGraph, c: Dictionary) -> void:
 	graph = g
+	junctions.clear()
+	signals.clear()
 	cfg = c
 	var sg: Dictionary = c.get("semaforo", {})
 	g_main = float(sg.get("verde_principal", 24.0))
@@ -68,15 +70,19 @@ func build(g: StreetGraph, c: Dictionary) -> void:
 		j.stop_sign = j.top >= 3 and int(ranks[0]) < j.top
 		_axes(j)
 		junctions[n] = j
-		# candidato a semáforo: avenida cruzando outra via em cruz, ou encontro de avenidas
+		# Prioriza encontro de avenidas e cruzamentos completos. Uma rua
+		# chegando em T também merece sinal quando cruza uma avenida larga.
 		var av := 0
+		var urban := 0
 		for m: int in nb:
-			if g.cls_of(n, m) == 1:
-				av += 1
-		if (av >= 2 and nb.size() >= 4) or av >= 3:
-			var score := av * 10 + nb.size()
-			cand.append([score, n])
-	cand.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0] or (a[0] == b[0] and a[1] < b[1]))
+			var cls := g.cls_of(n, m)
+			av += int(cls == WorldData.AVENIDA)
+			urban += int(cls == WorldData.AVENIDA or cls == WorldData.RUA)
+		if av >= 2 and urban >= 3 and _two_phases(j):
+			cand.append([av * 10 + nb.size(), n])
+	# A numeração muda ao carregar outro grupo de células. A posição
+	# desempata de modo estável para evitar a alternância entre esquinas.
+	cand.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0] or (a[0] == b[0] and g.pos[a[1]] < g.pos[b[1]]))
 	var min_d := float(sg.get("distancia_min", 70.0))
 	var wave := float(sg.get("onda_verde", 13.0))
 	for e: Array in cand:
@@ -94,12 +100,33 @@ func build(g: StreetGraph, c: Dictionary) -> void:
 		signals.append(j)
 
 
+## Duas fases só são seguras se as entradas simultâneas forem opostas.
+## Bifurcações oblíquas mantêm a regra de preferência do cruzamento.
+func _two_phases(j: Junction) -> bool:
+	var first := {}
+	for m: int in j.arms:
+		var axis: int = j.axis[m]
+		var d := dir(j.node, m)
+		if first.has(axis):
+			if d.dot(first[axis]) > -0.70:
+				return false
+			first[axis] = Vector3.ZERO  # uma terceira entrada exigiria outra fase
+		else:
+			first[axis] = d
+	return first.size() == 2
+
+
 func _axes(j: Junction) -> void:
 	## Eixo 0 = a via de maior hierarquia (e quem segue na mesma direção); eixo 1 = o resto.
 	var best := -1
 	for m: int in j.arms:
-		if best < 0 or int(j.rank[m]) > int(j.rank[best]) or (int(j.rank[m]) == int(j.rank[best]) and graph.hw_of(j.node, m) > graph.hw_of(j.node, best)):
+		if best < 0 or int(j.rank[m]) > int(j.rank[best]):
 			best = m
+		elif j.rank[m] == j.rank[best]:
+			var width := graph.hw_of(j.node, m)
+			var previous := graph.hw_of(j.node, best)
+			if width > previous or (width == previous and absf(dir(j.node, m).x) > absf(dir(j.node, best).x)):
+				best = m
 	var d0 := dir(j.node, best)
 	for m: int in j.arms:
 		j.axis[m] = 0 if absf(dir(j.node, m).dot(d0)) > 0.72 else 1
@@ -125,6 +152,17 @@ func light(j: Junction, from: int, t: float) -> int:
 	if ph < b_end:
 		return GREEN
 	return YELLOW if ph < b_end + t_yellow else RED
+
+
+## Para atravessar uma pista, é necessário o verde da via paralela ao pedestre.
+## O amarelo e os dois segundos de limpeza não iniciam outra travessia.
+func pedestrian_green(j: Junction, arm: int, t: float, margin: float) -> bool:
+	if j.ctrl != "semaforo":
+		return true
+	for m: int in j.arms:
+		if j.axis[m] != j.axis[arm]:
+			return light(j, m, t) == GREEN and light(j, m, t + margin) == GREEN
+	return false
 
 
 func cls_cfg(cls: int) -> Dictionary:
@@ -235,3 +273,35 @@ func turn_angle(a: int, b: int, c: int) -> float:
 	var d1 := dir(a, b)
 	var d2 := dir(b, c)
 	return atan2(d1.z * d2.x - d1.x * d2.z, d1.dot(d2))
+
+
+## Localiza o braço que o pedestre vai cortar. Nem todo caminho perto
+## de um semáforo exige espera: quem dobra pela calçada continua livre.
+func crossing_arm(at: Vector3, target: Vector3) -> Vector2i:
+	var step := target - at
+	step.y = 0.0
+	var meters := step.length()
+	if meters < 2.0:
+		return Vector2i(-1, -1)
+	var fwd := step / meters
+	var best := Vector2i(-1, -1)
+	var nearest := INF
+	for node in graph.nodes_near(at, 21.0):
+		var j: Junction = junctions.get(node)
+		if not j or absf(graph.pos[node].y - at.y) > 2.5:
+			continue
+		var rel := at - graph.pos[node]
+		for arm in j.arms:
+			var d := dir(node, arm)
+			var normal := right_of(d)
+			var alignment := fwd.dot(normal)
+			if absf(alignment) < 0.70:
+				continue
+			var dist := -rel.dot(normal) / alignment
+			if dist < graph.hw_of(node, arm) - 0.3 or dist > meters or dist >= nearest:
+				continue
+			var along := (rel + fwd * dist).dot(d)
+			if along > 0.1 and along < minf(j.radius + 3.5, length(node, arm)):
+				nearest = dist
+				best = Vector2i(node, arm)
+	return best

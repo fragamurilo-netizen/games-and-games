@@ -13,6 +13,8 @@ const SLOTS := 8            ## caixas escondidas ao mesmo tempo (uniformes cv_hi
 const MAX_FLOORS := 40
 const MAX_SIDE := 48.0
 const MAX_SIDE_CIVIC := 70.0     ## escola, mercado, quartel: prédios maiores que uma casa
+const MAX_WIDE := 96.0     ## lâminas residenciais de 78 m e edifícios públicos de 95 m
+const SEARCH_MARGIN := 16.0
 const MAX_JOBS := 2
 const TICK := 0.2
 const BUDGET_US := 5000     ## tempo de montagem por quadro (o prédio sai em fatias)
@@ -21,7 +23,7 @@ const BUDGET_US := 5000     ## tempo de montagem por quadro (o prédio sai em fa
 const USES := {
 	0: "casa", 1: "sobrado", 2: "apartamentos", 3: "apartamentos", 4: "loja", 5: "barraco", 6: "apartamentos",
 	7: "galpao", 9: "mansao", 10: "chale", 11: "chale", 12: "igreja", 13: "escola", 14: "apartamentos",
-	20: "sitio", 23: "palafita",
+	15: "escritorio", 18: "galpao", 20: "sitio", 21: "galpao", 23: "palafita",
 }
 ## cidade -> região e clima (para mobília, time do coração, fogão a lenha...)
 const REGIONS := {
@@ -48,6 +50,8 @@ var _slots: Array = []
 var _t := 0.0
 var _job: Dictionary = {}           # montagem em andamento: {id, bd, c, t, us}
 var _night_set := false
+var _search_origin := Vector2.INF
+var _nearby: Array = []
 
 
 func setup(c: CostaVerde, idx: WorldIndex) -> void:
@@ -120,6 +124,11 @@ func supported(bd: Dictionary) -> bool:
 	if not USES.has(int(bd["kind"])):
 		return false
 	var side := MAX_SIDE_CIVIC if civic != null and civic.by_id.has(int(bd["id"])) else MAX_SIDE
+	# Evita excluir um bairro inteiro por testar uma torre e um bloco comprido
+	# com a mesma largura. A montagem continua sujeita ao orçamento de cada quadro.
+	if int(bd["kind"]) in [WorldCell.K_LAMINA, WorldCell.K_MINISTERIO, WorldCell.K_CAMPUS,
+			WorldCell.K_GALPAO, WorldCell.K_HANGAR, WorldCell.K_COMERCIO]:
+		side = MAX_WIDE
 	if int(bd["floors"]) > MAX_FLOORS or float(bd["w"]) > side or float(bd["d"]) > side:
 		return false
 	if float(bd["w"]) < 3.5 or float(bd["d"]) < 3.5:
@@ -129,15 +138,17 @@ func supported(bd: Dictionary) -> bool:
 
 func _candidates() -> Array:
 	var out: Array = []
-	var c0 := CostaVerde.cell_of(focus)
-	for dz in range(-1, 2):
-		for dx in range(-1, 2):
-			for bd: Dictionary in costa.data.buildings_in_cell(c0.x + dx, c0.y + dz):
-				if not supported(bd):
-					continue
-				var d := _dist_to(bd)
-				if d <= R_PREP:
-					out.append([d, bd])
+	var here := Vector2(focus.x, focus.z)
+	if here.distance_squared_to(_search_origin) >= SEARCH_MARGIN * SEARCH_MARGIN:
+		_search_origin = here
+		_nearby.clear()
+		for bd: Dictionary in costa.data.nearby_buildings(focus, R_PREP + SEARCH_MARGIN, MAX_WIDE):
+			if supported(bd):
+				_nearby.append(bd)
+	for bd: Dictionary in _nearby:
+		var d := _dist_to(bd)
+		if d <= R_PREP:
+			out.append([d, bd])
 	out.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	return out
 
@@ -166,13 +177,29 @@ func spec_for(bd: Dictionary) -> Dictionary:
 		uso = "escritorio"
 	elif kind == WorldCell.K_PREDIO and pal % 3 == 0:
 		uso = "apartamentos"
-	var di: Dictionary = costa.data.district_info(float(bd["x"]), float(bd["z"]))
+	var di := costa.data.building_district(bd)
 	var cls := _class_of(String(di.get("classe", "C")), id)
-	var reg: Array = REGIONS.get(_city_id(di), ["litoral", "quente"])
-	# a planta tem uma célula de folga em volta: as paredes passam no meio das células
+	var region := String(di.get("perfil", ""))
+	if region == "vilas":
+		region = WorldCell.ARCHITECTURE.VILLAGES.region(di.cidade)
+	var reg: Array = REGIONS.get(region, ["litoral", "quente"])
+	# A parede de 16 cm fica no eixo da última célula. O retângulo
+	# útil começa em (1,1), sem a segunda margem que invadia a calçada.
+	# Nas plantas estreitas, preserve o vão mínimo para a escada existente.
+	var width := maxi(5, roundi(float(bd.w) + 0.84))
+	var depth := maxi(5, roundi(float(bd.d) + 0.84))
+	if floors > 1:
+		var min_w := 9 if uso == "sobrado" else 6
+		var min_d := 11 if uso == "sobrado" else 9
+		if uso in ["apartamentos", "escritorio"]:
+			min_w = 12
+		width = mini(roundi(float(bd.w) + 2.84), maxi(min_w, width))
+		depth = mini(roundi(float(bd.d) + 2.84), maxi(min_d, depth))
 	var spec := {
 		"semente": id + 1, "id": "mapa_%d" % id,
-		"w": maxi(5, int(round(float(bd["w"]) + 2.84))), "d": maxi(5, int(round(float(bd["d"]) + 2.84))),
+		"perfil": di.get("perfil", ""), "cidade": di.get("cidade", ""),
+		"bairro": di.get("nome", ""), "estilo": di.get("estilo", ""),
+		"w": width, "d": depth,
 		"andares": floors, "uso": uso, "classe": cls, "regiao": reg[0], "clima": reg[1],
 		"quintal": false, "fachada": _facade(kind, pal),
 	}
@@ -230,20 +257,6 @@ func _class_of(c: String, id: int) -> String:
 	return parts[id % parts.size()]
 
 
-func _city_id(di: Dictionary) -> String:
-	var nm := String(di.get("cidade", ""))
-	match nm:
-		"Nova Paulânia":
-			return "nova_paulania"
-		"Serra Azul":
-			return "serra_azul"
-		"Ribeira do Norte":
-			return "ribeira_do_norte"
-		"Planalto Central":
-			return "planalto_central"
-	return "porto_aurora"
-
-
 func _facade(kind: int, pal: int) -> Dictionary:
 	## A cor e o telhado que o mapa já mostra de longe, para o prédio não mudar ao chegar perto.
 	var wall: String
@@ -287,13 +300,23 @@ func _facade(kind: int, pal: int) -> Dictionary:
 			wall = _pick(["#f4f0e6", "#efe3c8", "#e9eef0"], pal)
 			flat = false
 			roof = _pick(WorldCell.ROOF, pal)
-		WorldCell.K_GALPAO:
+		WorldCell.K_CAMPUS:
+			wall = _pick(["#e8e2d6", "#d6d0c4", "#c9b79c", "#e2d6c0"], pal)
+		WorldCell.K_LAMINA:
+			wall = _pick(["#e9e4d8", "#d9d3c4", "#cfd6d8", "#e6dcc4"], pal)
+		WorldCell.K_MINISTERIO:
+			wall = _pick(WorldCell.TOWER, pal)
+		WorldCell.K_CELEIRO:
+			wall = _pick(["#9b3b2e", "#8a5a3a", "#b0704a", "#7a6a5a"], pal)
+			flat = false
+			roof = "#8e9396"
+		WorldCell.K_GALPAO, WorldCell.K_HANGAR:
 			wall = _pick(["#c9c5bb", "#b7bcc0", "#d1c2a3", "#9fb0b8", "#c4b8a8"], pal)
 			flat = false
 			roof = "#9ea3a6"
 		_:
 			wall = _pick(WorldCell.PASTEL, pal)
-	var base := "madeira_ripada" if kind in [WorldCell.K_CHALE, WorldCell.K_PALAFITA] else "reboco_creme"
+	var base := "madeira_ripada" if kind in [WorldCell.K_CHALE, WorldCell.K_PALAFITA, WorldCell.K_CELEIRO] else "reboco_creme"
 	var fac := {"parede": {"base": base, "a": wall}, "tipo_telhado": "laje" if flat else "telha"}
 	if roof != "":
 		fac["telhado"] = {"base": "telha_ceramica", "a": roof}
@@ -345,6 +368,14 @@ func wait_all() -> void:
 
 # ------------------------------------------------------------------ montar / desmontar
 
+func _floor_sample(x: float, z: float) -> float:
+	var cell: CostaVerde.Cell = costa.cells.get(CostaVerde.cell_of(Vector3(x, 0, z)))
+	if cell == null or cell.heights.is_empty():
+		return costa.data.height(x, z)
+	var local := (Vector2(x, z) - Vector2(cell.key) * WorldCell.CELL) / cell.step
+	return WorldCell.sample_grid(cell.heights, cell.side, local.x, local.y)
+
+
 func floor_y_of(bd: Dictionary) -> float:
 	## Mesmo nível que o mapa usa para o prédio (ponto mais alto do terreno + 12 cm).
 	var x: float = bd["x"]
@@ -355,7 +386,7 @@ func floor_y_of(bd: Dictionary) -> float:
 	var gmax := -1e9
 	for c: Vector3 in [Vector3(-w, 0, -d), Vector3(w, 0, -d), Vector3(w, 0, d), Vector3(-w, 0, d), Vector3.ZERO]:
 		var wp := basis * (c * 0.5)
-		gmax = maxf(gmax, costa.data.height(x + wp.x, z + wp.z))
+		gmax = maxf(gmax, _floor_sample(x + wp.x, z + wp.z))
 	var fy := gmax + 0.12
 	if (int(bd["flags"]) & WorldCell.FL_STILTS) != 0 and float(bd["base"]) > -9000.0:
 		fy = maxf(float(bd["base"]), gmax + 0.3)
@@ -388,6 +419,12 @@ func _begin_build(bd: Dictionary, def: Dictionary) -> void:
 	index.buildings.append(null)        # reserva o número; entra no índice quando ficar pronto
 	index.sim_off[bid] = true
 	var c := BuildingBuilder.build_begin(def, lot, bid, index)
+	c.ground = _floor_sample
+	if not (int(bd.flags) & WorldCell.FL_STILTS):
+		var side := Vector3(float(bd.w), 0, float(bd.d)) * 0.5
+		for corner in [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]:
+			var point: Vector3 = c.b.transform * (corner * side)
+			c.depth = maxf(c.depth, fy - _floor_sample(point.x, point.z) + 0.35)
 	_job = {"id": int(bd["id"]), "bd": bd, "c": c, "fy": fy, "us": Time.get_ticks_usec() - t}
 
 
@@ -446,6 +483,8 @@ func _finish_build() -> Building:
 		hw = float(bd["w"]) * 0.66 + 0.75
 	if int(bd["kind"]) == WorldCell.K_COMERCIO:
 		hd += 1.0          # toldo
+	if int(bd["kind"]) == WorldCell.K_PREDIO:
+		hd += 1.6          # marquise da portaria
 	var r: float = bd["rot"]
 	_set_hide(slot, Vector4(bd["x"], bd["z"], cos(r), sin(r)), Vector4(hw, hd, float(_job["fy"]) - 0.03, 0.0))
 	live[id] = {"b": b, "slot": slot, "owner": [], "bid": b.bid}

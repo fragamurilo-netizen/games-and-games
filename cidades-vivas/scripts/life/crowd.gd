@@ -55,7 +55,7 @@ static func can_shift(p: Person) -> bool:
 		return false
 	if p.seat > 0.0 or int(p.goal.get("obj", -1)) >= 0 or not p.swim.is_empty():
 		return false
-	return p.pose in ["em_pe", "celular", "conversar", "em_pe_conversar", "em_pe_falando", "andar"]
+	return p.pose in ["em_pe", "celular", "escutar", "conversar", "em_pe_conversar", "em_pe_falando", "andar"]
 
 
 static func _speed(p: Person) -> float:
@@ -64,6 +64,41 @@ static func _speed(p: Person) -> float:
 
 static func _fwd(p: Person) -> Vector3:
 	return Vector3(sin(p.yaw), 0, cos(p.yaw))
+
+
+## Na saída em família, o passo inicial é o mesmo. Se uma travessia ou um desvio
+## separou o grupo, quem abriu distância reduz o ritmo e quem ficou atrás aperta
+## um pouco o passo. Não muda o caminho, a preferência do carro nem a reação ao perigo.
+## Chamado junto com os encontros (duas vezes por segundo, só na tela).
+func regroup(people: Array) -> void:
+	var parties: Dictionary = {}
+	for p: Person in people:
+		if p.state != Person.WALK or p.goal.get("act") != "ir":
+			continue
+		var place: Dictionary = p.goal.get("place", {})
+		if not place.get("junto", false) or not place.has("grupo") or not place.has("passo"):
+			continue
+		p.gait = float(place.passo)
+		if p.running or p.fear > 0.25 or Intent.in_crossing(p):
+			continue
+		var key := int(place.grupo)
+		if not parties.has(key):
+			parties[key] = []
+		(parties[key] as Array).append(p)
+	for party: Array in parties.values():
+		if party.size() < 2:
+			continue
+		var center := Vector3.ZERO
+		for p: Person in party:
+			center += p.pos
+		center /= float(party.size())
+		for p: Person in party:
+			var offset := p.pos - center
+			if p.halt or offset.length_squared() > 64.0:
+				continue
+			var lead := offset.dot(_fwd(p))
+			var strength := clampf((absf(lead) - 0.45) / 1.2, 0.0, 1.0)
+			p.gait *= 1.0 + strength * (-0.27 if lead > 0.0 else 0.10)
 
 
 ## `people`: quem está na tela. `player_pos`: Vector3.INF se o jogador não está a pé.
@@ -142,6 +177,11 @@ func step(delta: float, people: Array, player_pos: Vector3, life: Node) -> void:
 						continue
 					var same_way := q_moving and facing > 0.6
 					if same_way:
+						if q.halt and Intent.in_crossing(q) and absf(lat) < rsum + 0.12:
+							# Preserva espaço na fila e arranca gradualmente quando o da frente sai.
+							pace = minf(pace, smoothstep(rsum + 0.15, rsum + 1.3, ahead))
+							yielding = true
+							continue
 						# vai atrás: ultrapassa se está mais rápido e tem espaço, senão acompanha
 						var qs := _speed(q)
 						if qs >= spd * p.pace - 0.05 and not (p.running and not q.running):
@@ -167,6 +207,10 @@ func step(delta: float, people: Array, player_pos: Vector3, life: Node) -> void:
 				var lat := rel.dot(right)
 				if ahead > 0.0 and ahead < look and absf(lat) < rp + 0.6:
 					steer += (1.0 if lat <= 0.12 else -1.0) * (1.0 - ahead / look)
+		if p.halt:
+			# A fila pode se abrir para os lados, sem empurrar quem aguarda para a rua.
+			steer = 0.0
+			push -= fwd * maxf(0.0, push.dot(fwd))
 		steer = clampf(steer, -1.0, 1.0)
 		p.dodge = steer if moving and not held else 0.0
 		p.pace = move_toward(p.pace, pace, PACE_RATE * delta) if not held else 0.0

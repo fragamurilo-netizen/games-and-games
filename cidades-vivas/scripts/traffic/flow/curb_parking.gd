@@ -53,6 +53,31 @@ func clear() -> void:
 	_ranges.clear()
 
 
+## O número dos nós muda entre células. Mantém o veículo da vaga física
+## e recalcula apenas os índices do trecho no grafo novo.
+func rebind(previous: StreetGraph) -> void:
+	_ranges.clear()
+	_seen_edges.clear()
+	_t = 0.0
+	if not previous:
+		return
+	var mapped := {}
+	for key: Vector3i in spots:
+		if not is_instance_valid(spots[key]):
+			continue
+		var v: Vehicle = spots[key]
+		var a := traffic._map_node(previous, key.x)
+		var b := traffic._map_node(previous, key.y)
+		var next := Vector3i(a, b, key.z)
+		if a >= 0 and b >= 0 and a != b and traffic._graph.astar.are_points_connected(a, b) \
+				and traffic.net.parks(a, b) and not mapped.has(next):
+			mapped[next] = v
+			_seen_edges[Vector2i(a, b)] = true
+		else:
+			traffic.retire(v)
+	spots = mapped
+
+
 ## Lotação agora (0..1) para a classe de via.
 func occupancy(cls: int) -> float:
 	var by: Dictionary = cfg.get("lotacao", {})
@@ -89,7 +114,7 @@ func update(delta: float, focus: Vector3) -> void:
 			if not veh in traffic.game.loose_vehicles:
 				traffic.game.loose_vehicles.append(veh)
 			continue
-		if Vector2(veh.global_position.x - focus.x, veh.global_position.z - focus.z).length() > r_out:
+		if not veh.has_meta("boarding") and veh.global_position.distance_squared_to(focus) > r_out * r_out and not traffic._in_view(veh.global_position):
 			veh.queue_free()
 			spots.erase(k)
 	# vagas perto
@@ -122,27 +147,35 @@ func update(delta: float, focus: Vector3) -> void:
 				continue
 			seen += 1
 			var r := RandomNumberGenerator.new()
-			r.seed = hash(Vector3i(a, b, i)) ^ _seed
+			r.seed = hash(Vector3i(at.round())) ^ _seed
 			var want := r.randf() < occ
 			var has := spots.has(key)
 			if has:
 				filled += 1
-			if want == has:
+			if want == has or (want and budget <= 0):
 				continue
-			# muda só fora da vista (menos na primeira vez em que a vaga aparece)
+			# Na primeira visita também protege as margens da câmera.
 			if d < hide_r and (has or _seen_edges.has(e)):
 				continue
-			if want and budget > 0:
-				budget -= 1
+			if traffic._in_view(at):
+				continue
+			if want:
 				var v := _park(r, at, net.dir(a, b))
 				if v:
+					budget -= 1
 					spots[key] = v
 					filled += 1
-			elif not want:
-				(spots[key] as Vehicle).queue_free()
+			else:
+				var parked: Vehicle = spots[key]
+				if parked.has_meta("boarding") or traffic._in_view(parked.global_position):
+					continue
+				parked.queue_free()
 				spots.erase(key)
 				filled -= 1
-		_seen_edges[e] = true
+		# Se o orçamento acabou antes de chegar a esta rua, tentamos de novo
+		# na próxima revisão, sempre com a proteção da câmera.
+		if budget > 0:
+			_seen_edges[e] = true
 	stats["vagas"] = seen
 	stats["ocupadas"] = filled
 
@@ -185,6 +218,16 @@ func _edges_near(graph: StreetGraph, focus: Vector3, r: float) -> Array:
 
 
 func _park(r: RandomNumberGenerator, at: Vector3, d: Vector3) -> Vehicle:
+	# Uma vaga remapeada pode já estar ocupada pelo jogador ou por um
+	# veículo preservado no ponto em que o trecho mudou de numeração.
+	for other: Variant in traffic.game.loose_vehicles:
+		if is_instance_valid(other) and (other as Vehicle).global_position.distance_squared_to(at) < 5.5 * 5.5:
+			return null
+	for other: Variant in spots.values():
+		if is_instance_valid(other) and (other as Vehicle).global_position.distance_squared_to(at) < 5.5 * 5.5:
+			return null
+	if traffic.game.get("household") and traffic.game.household.market.occupied(at):
+		return null
 	if _weights.is_empty():
 		return null
 	var x := r.randf() * _wsum

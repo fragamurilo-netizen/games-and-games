@@ -65,7 +65,7 @@ func hit(at: Vector3, normal: Vector3, impact: float) -> void:
 
 ## Afunda os vértices da carroceria em volta de `lp` (espaço da malha), na direção `dent`.
 func deform(lp: Vector3, dent: Vector3, depth: float, radius: float) -> void:
-	var mesh := v.parts.body.mesh as ArrayMesh
+	var mesh := v._doors.closed if v._doors else v.parts.body.mesh as ArrayMesh
 	if mesh == null:
 		return
 	var out := ArrayMesh.new()
@@ -101,7 +101,10 @@ func deform(lp: Vector3, dent: Vector3, depth: float, radius: float) -> void:
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		out.surface_set_material(si, mesh.surface_get_material(si))
 	if moved > 0:
-		v.parts.body.mesh = out
+		if v._doors:
+			v._doors.replace_body(v.parts, out)
+		else:
+			v.parts.body.mesh = out
 		dents += 1
 
 

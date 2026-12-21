@@ -1,0 +1,12 @@
+{
+  "ocorrencia":"A central recebeu um chamado de polícia.",
+  "visita":"A equipe vai acompanhar a circulação na entrada do estabelecimento.",
+  "memoria":"Deu informações à equipe em patrulha.",
+  "resposta":"O movimento aumentou bastante agora.",
+  "tarefas":[
+    {"acao":"Receber a escala","pergunta":"{pauta} A patrulha começa em {local}. O que precisa constar na saída?","opcoes":["Endereço, equipe e horário","Apenas o nome do motorista","Só a placa da viatura"],"retorno":"A central precisa conseguir localizar a equipe.","min":20},
+    {"acao":"Organizar o acesso","pergunta":"Há pedestres esperando na esquina. Como organizar o espaço para a equipe de apoio?","opcoes":["Manter livre o acesso de emergência","Fechar a calçada inteira","Mandar a fila para a pista"],"retorno":"Reserve passagem segura para pedestres e equipes.","rua":true,"efeito":"apoio","min":35},
+    {"acao":"Ouvir os moradores","pergunta":"Dois relatos sobre um carro estacionado divergem. Como registrar a informação?","opcoes":["Separar as versões e os horários","Descartar o relato mais curto","Registrar a versão mais recente"],"retorno":"Preserve cada relato até verificar os fatos.","rua":true,"min":35},
+    {"acao":"Entregar o relatório","pergunta":"A supervisão precisa conferir o horário em que você assumiu a patrulha. O que vai no registro?","opcoes":["{hora} e o local da visita","A hora de entrega do relatório","O início da escala anterior"],"retorno":"O registro começa na saída da equipe.","min":30}
+  ]
+}

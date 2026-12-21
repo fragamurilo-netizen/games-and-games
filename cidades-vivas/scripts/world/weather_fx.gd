@@ -9,6 +9,8 @@ var sky: SkyRig
 var rain_ps: GPUParticles3D
 var cloud := 0.0               # 0..1, segue o estado do tempo devagar
 var _cfg: Dictionary = {}
+var _last_rain := -1.0
+var _tilt := -1.0
 
 
 static func build(parent: Node3D, s: SkyRig) -> WeatherFx:
@@ -24,36 +26,36 @@ func _ready() -> void:
 	if Weather.current:
 		_cfg = Weather.current.cfg.get("visual", {})
 	if DisplayServer.get_name() != "headless":
-		_build_rain()
+		# A Atmosphere aplica a qualidade depois de montar WeatherFx.
+		_build_rain.call_deferred()
 
 
 func _build_rain() -> void:
 	rain_ps = GPUParticles3D.new()
 	rain_ps.name = "chuva"
-	rain_ps.amount = int(_cfg.get("gotas", 6000))
-	rain_ps.lifetime = 1.1
-	rain_ps.preprocess = 1.0
-	rain_ps.visibility_aabb = AABB(Vector3(-40, -30, -40), Vector3(80, 60, 80))
+	var factor := float(Atmosphere.current.q("chuva_escala", 1.0)) if Atmosphere.current else 1.0
+	rain_ps.amount = maxi(roundi(float(_cfg.get("gotas", 6000)) * factor), 1)
+	rain_ps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rain_ps.fixed_fps = 30 if factor < 1.0 else 60
+	rain_ps.lifetime = 1.35
+	rain_ps.preprocess = 1.25
+	rain_ps.visibility_aabb = AABB(Vector3(-53, -36, -53), Vector3(106, 40, 106))
 	rain_ps.local_coords = false
 	var pm := ParticleProcessMaterial.new()
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	pm.emission_box_extents = Vector3(32, 1, 32)
-	pm.direction = Vector3(0.12, -1, 0.05)
-	pm.spread = 3.0
+	pm.direction = Vector3.DOWN
+	pm.spread = 2.5
 	pm.initial_velocity_min = 17.0
 	pm.initial_velocity_max = 21.0
-	pm.gravity = Vector3(0, -9.8, 0)
+	pm.gravity = Vector3(0, -1.4, 0)
 	pm.collision_mode = ParticleProcessMaterial.COLLISION_DISABLED
 	rain_ps.process_material = pm
 	# gota = risco fino e alongado na direção da queda
 	var qm := QuadMesh.new()
-	qm.size = Vector2(0.018, 0.55)
-	var sm := StandardMaterial3D.new()
-	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	sm.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	sm.albedo_color = Color(0.78, 0.84, 0.9, 0.35)
-	sm.disable_receive_shadows = true
+	qm.size = Vector2(0.038, 0.73)
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://assets/shaders/rain_streak.gdshader")
 	qm.material = sm
 	rain_ps.draw_pass_1 = qm
 	rain_ps.emitting = false
@@ -76,26 +78,40 @@ func step(delta: float) -> void:
 	var wx := Weather.current
 	if wx == null:
 		return
-	cloud = move_toward(cloud, target_cloud(), delta * 0.02)
 	var rain := wx.rain
-	if Ocean.current and Ocean.current.mat_near:
-		Ocean.current.mat_near.set_shader_parameter("rain", rain)
-	Water.set_rain(rain)
+	if rain != _last_rain:
+		_last_rain = rain
+		if Ocean.current and Ocean.current.mat_near:
+			Ocean.current.mat_near.set_shader_parameter("rain", rain)
+		# A água do mapa e as piscinas leem cv_weather diretamente.
 	if sky and sky.atmos == null:
-		_grade(rain)      # com a Atmosphere, céu, nuvem e neblina são dela
-	if rain_ps:
-		var cam := get_viewport().get_camera_3d()
-		if cam:
-			var f := cam.global_position
-			var fw := -cam.global_transform.basis.z
-			if fw.y < -0.05:
-				f += fw * ((0.0 - f.y) / fw.y)        # onde a câmera olha, no chão
-			rain_ps.global_position = f + Vector3(0, 22, 0)
-		rain_ps.emitting = rain > 0.05
-		rain_ps.amount_ratio = clampf(rain, 0.05, 1.0)
+		cloud = move_toward(cloud, target_cloud(), delta * 0.02)
+		_grade(rain)
+	if rain_ps == null:
+		return
+	var cam := get_viewport().get_camera_3d()
+	var rig := cam.get_parent() as CameraRig if cam else null
+	if rain < 0.015 or cam == null or (rig and rig.indoor):
+		if rain_ps.visible:
+			rain_ps.emitting = false
+			rain_ps.visible = false
+		return
+	# A câmera pode estar na serra, a centenas de metros do plano y = 0.
+	var focus := rig.focus if rig else cam.global_position - cam.global_basis.z * 12.0
+	var tilt := minf(wx.gust_wind * 0.032, 0.66)
+	var drift := Vector3(wx.wind_dir.x, 0, wx.wind_dir.y) * tilt
+	var emitter := focus + Vector3.UP * 19.0 - drift * 15.0
+	var restart := not rain_ps.visible or rain_ps.global_position.distance_squared_to(emitter) > 900.0
+	rain_ps.global_position = emitter
+	if absf(tilt - _tilt) > 0.006:
+		_tilt = tilt
 		var pm := rain_ps.process_material as ParticleProcessMaterial
-		var w := wx.wind
-		pm.direction = Vector3(0.012 * w, -1, 0.006 * w)
+		pm.direction = (Vector3.DOWN + drift).normalized()
+	rain_ps.amount_ratio = clampf(rain, 0.05, 1.0)
+	rain_ps.visible = true
+	rain_ps.emitting = true
+	if restart:
+		rain_ps.restart()
 
 
 func _grade(rain: float) -> void:
