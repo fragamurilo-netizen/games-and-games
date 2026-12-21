@@ -107,6 +107,7 @@ var _beach_cache: Dictionary = {}         # célula -> ponto de praia mais perto
 var cost_ms := 0.0                        ## tempo médio do _process (para medir)
 var routine: Routine                      ## agenda do dia de cada um (data/life/rotina.json)
 var place_life: PlaceLife                 ## o que se faz no lugar ao ar livre, na tela
+var home_life: HomeLife                   ## quem está dentro de um interior montado usa a mobília (HomeLife)
 var lod_count := [0, 0]                   ## moradores no passo a passo (perto) e só na agenda (longe)
 
 
@@ -160,6 +161,11 @@ func _process(delta: float) -> void:
 		_finish_bodies()
 	if not _jobs.is_empty():
 		_drain(float(cfg.get("orcamento_familias_ms", 4.0)) * 1000.0)
+	if home_life == null and game and game.get("interiors") is InteriorStreamer:
+		home_life = HomeLife.new()
+		home_life.setup(self, game.interiors)
+	if home_life:
+		home_life.update(delta)
 	var now := Clock.minutes
 	var dmin := clampf(now - _last_min, 0.0, 600.0)
 	_last_min = now
@@ -243,6 +249,11 @@ func _tick(p: Person, dt: float, dm: float, now: float, mult: float, frame: int)
 		if p.line_t <= 0.0:
 			p.line = ""
 	p.fear = maxf(p.fear - dt * 0.05, 0.0)
+	if home_life and HomeLife.busy_inside(p):
+		# com corpo dentro de um interior: HomeLife move e escolhe; aqui só o fim do compromisso
+		if now >= p.act_until:
+			_leave_inside(p)
+		return
 	match p.state:
 		Person.WALK, Person.FLEE:
 			_step(p, dt * mult, dm)
@@ -254,6 +265,44 @@ func _tick(p: Person, dt: float, dm: float, now: float, mult: float, frame: int)
 					p.act_until = now
 				elif p.on_screen or p.line_t > 0.0:
 					place_life.tick(p, dt)
+
+
+## O compromisso seguinte (ou o de agora, se o fim já passou) é no mesmo prédio em que a pessoa
+## está com corpo (HomeLife)? Então estica o fim e ela continua lá dentro.
+func stays_inside(p: Person) -> bool:
+	var at := maxf(Clock.minutes, p.act_until) + 0.01
+	var np := _rain_check(p, _now_place(p, at))
+	var place: Dictionary = np[0]
+	if float(np[1]) <= Clock.minutes or not place.get("dentro", true) or _place_building(p, place) != int(p.goal.get("site", -2)):
+		return false
+	var nm := String(place.get("nome", ""))
+	home_life.stay(p, float(np[1]), String(place.get("rotulo", "Em casa" if nm == "casa" else p.label)))
+	return true
+
+
+## Até quando a pessoa fica no prédio em que está, somando os compromissos seguidos lá dentro
+## (em casa das 18h à meia-noite e de novo da meia-noite às 6h é uma noite só).
+func inside_until(p: Person) -> float:
+	var site := int(p.goal.get("site", -2))
+	var until := p.act_until
+	for i in 6:
+		var np := _now_place(p, until + 0.01)
+		var place: Dictionary = np[0]
+		if float(np[1]) <= until or not place.get("dentro", true) or place.get("longe", false) or _place_building(p, place) != site:
+			break
+		until = float(np[1])
+	return until
+
+
+## Fim do compromisso de quem está com corpo dentro de um prédio (HomeLife). Se o próximo é no
+## mesmo prédio, continua lá dentro; senão espera chegar na porta e segue a agenda dali.
+func _leave_inside(p: Person) -> void:
+	if stays_inside(p):
+		return
+	if not home_life.ready_to_leave(p):
+		return
+	home_life.release(p)
+	_next(p)
 
 
 # ------------------------------------------------------------------ células: ativas e preparadas
@@ -1397,7 +1446,7 @@ func _finish_bodies() -> void:
 				p.on_screen = false
 			job.drop()
 			continue
-		if not _on_steps(p):
+		if not _on_steps(p) and p.bid < 0:
 			p.pos.y = _ground(p.pos, true)
 		var nb := NpcBody.new()
 		holder.add_child(nb)
@@ -1495,5 +1544,7 @@ func scare_region(pos: Vector3, radius: float, kind: String, by_player := true) 
 		p.fear = minf(p.fear + (0.5 if brave else 1.0), 1.0)
 		if by_player:
 			p.remember(Clock.minutes, "Viu um(a) %s" % kind)
+		if HomeLife.busy_inside(p):
+			continue        # dentro de casa: encolhe onde está (o corpo mostra o medo), não sai correndo pela parede
 		if not brave or p.pos.distance_to(pos) < 6.0:
 			flee(p, pos)

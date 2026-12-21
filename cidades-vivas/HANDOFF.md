@@ -913,7 +913,63 @@ Feito:
 
 Estado: pronto para revisão; `check`, `life_test` e `crowd_test` passam.
 
-Falta (por ordem de ganho):
+### Rodada de 21/12/2026: gente que usa a casa e o trabalho de verdade (`HomeLife`)
+
+Pedido do dono: "pessoas que moram e usam casas de vdd", "npcs com IA, interação, empregos, vida".
+Antes, no mapa gerado, quem estava em casa, no trabalho ou na loja ficava `Person.AWAY` (sem
+corpo) mesmo com o interior montado na frente do jogador.
+
+Feito:
+- `scripts/life/home_life.gd` (`HomeLife`, criado pelo `RegionSim` quando existe
+  `game.interiors`) + `data/life/casa.json` (horários, pesos, durações, falas e rótulos).
+  Quando o `InteriorStreamer` monta um prédio (`built`), quem está nele pela agenda
+  (`predio_atual`) ganha corpo lá dentro e usa a mobília: `goal.act = "dentro"`,
+  `goal.site` = id do prédio no mapa, `goal.sub` = atividade de `data/activities.json`,
+  `slot.user` marcado. No `dropped` todos voltam a ser só agenda.
+- Casa: cada família usa só a própria unidade (apartamento 101+i da família ↔ i-ésima moradia
+  do interior, em ordem de número; "casa", "casa_2" contam como uma). Dorme sempre na mesma
+  cama (`site.beds`): casal na de casal, bebê no berço; **berço só até 2 anos e menor nunca
+  divide cama com adulto** (casa cheia: sofá). Café, almoço e jantar na mesa (uma vez por
+  refeição por dia); um adulto da casa, em rodízio por dia, cozinha antes; criança de 6 a 17
+  faz lição em dia de semana; o resto por pesos por idade (TV só se a unidade tem TV,
+  computador, leitura, brincar, lanche, louça, troca de roupa). Bebê fica no berço.
+- Banheiro é privado: a pessoa anda até a porta e some (`AWAY`) até sair. Ninguém aparece no
+  banho ou no vaso, de nenhuma idade.
+- Trabalho: o funcionário do turno (`trabalho.bid`) ocupa vaga `funcionario` de móvel com
+  atividade `"trabalho": true`, trocando de posto a cada 40 a 90 min; o cliente escolhe e paga
+  (ou senta em bar, restaurante, café). `Player._worker_at` agora acha o funcionário do mapa
+  (`game.life.find`, antes lia `game.sim.people[id]` e quebraria com id ≥ `RegionSim.ID0`).
+- Caminho por dentro: grade por andar da planta (`Nav.walkable_kind`, móveis com `tam` e
+  `bloqueia` ocupam células), escadas do `def.escadas`. Prédio com 4 andares ou mais tem
+  elevador: anda até o hall da escada, some e sai no andar certo. Fora da vista o passo anda
+  6x. Andando, o estado é `WALK` (o `Crowd` desvia e cede no corredor); parado, `ACT`.
+- Saída: 10 min antes do próximo compromisso (`saida_antes`) a pessoa anda até a porta; só aí o
+  `RegionSim._leave_inside` solta para a agenda (`_next` leva pela escada da entrada). Se o
+  próximo compromisso é no mesmo prédio (em casa até meia-noite e de novo depois), continua lá
+  dentro (`RegionSim.stays_inside`, `inside_until`).
+- Interação: conversa na mesa, no café e na TV (um de cada vez por casa), funcionário no balcão;
+  criança tem falas próprias (`*_crianca`). A invasão de domicílio agora é vista por quem está
+  em casa com corpo (`Consequences._intrusion` usa `sees`); `HomeLife.is_in` substitui as
+  checagens antigas de `AWAY` + `predio_atual`. Susto dentro de casa não faz fugir pela parede
+  (`scare_region` pula quem está dentro; o corpo encolhe pelo medo).
+- Teste `home_test` (no CI, ~80 s sem tela): jantar (32 moradores de um prédio na mesa do
+  próprio apartamento, ninguém na mesma vaga), madrugada (cada um numa cama, regras de idade),
+  manhã (alguém sai pela porta), loja (funcionário em vaga de funcionário). Com `--out=pasta` e
+  tela tira fotos com o jogador como visita (sem disparar a invasão).
+
+Cuidados e falta (por ordem de ganho):
+1. Quando outra regra toma a pessoa que está dentro (reação, conversa com o jogador, briga), o
+   `HomeLife` solta a vaga e esquece, mas a pessoa continua no andar de cima; se depois ela
+   seguir a agenda pela rua, o caminho sai do ponto onde está. Fazer as reações de dentro de
+   casa ficarem dentro (fugir para outro cômodo, trancar a porta, ligar da janela).
+2. Visita entre famílias (vizinho que janta na casa do outro) e festa de aniversário em casa.
+3. Família do mapa (`_family`) e família da planta (`HouseholdPlan`, que escolhe as camas) são
+   sorteios diferentes; a planta pode ter menos camas do que moradores (aí alguém dorme no
+   sofá). Juntar as duas sementes resolve.
+4. Luz do cômodo apagando quando todos dormem (`Building.room_lights`).
+5. Funcionário que atende o jogador com fala e animação de entregar o produto.
+
+Falta da rodada anterior (por ordem de ganho):
 1. Pedestre distraído no celular andando (não desvia, esbarra mais) e grupos que andam juntos
    (casal, família de mãos dadas) desviando como um bloco.
 2. Desvio em volta de obstáculos fixos (poste, banca, mesa de bar) e de carro parado na

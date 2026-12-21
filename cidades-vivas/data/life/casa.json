@@ -1,0 +1,47 @@
+{
+ "_doc": "Vida dentro dos prédios do mapa gerado (HomeLife). Quem está em casa, no trabalho ou fazendo compras num prédio cujo interior foi montado ganha corpo lá dentro e usa a mobília de verdade. Horas em horas do dia; minutos em minutos de jogo.",
+ "passo": 1.05,
+ "saida_antes": 10,
+ "sono": {
+  "crianca": [20.5, 6.5],
+  "jovem": [23.5, 6.75],
+  "adulto": [22.75, 6.0],
+  "idoso": [21.5, 5.75]
+ },
+ "refeicoes": [
+  {"nome": "cafe", "de": 6.0, "ate": 8.5, "act": "tomar_cafe", "min": 15, "cozinha": 0},
+  {"nome": "almoco", "de": 11.75, "ate": 13.5, "act": "comer", "min": 25, "cozinha": 35},
+  {"nome": "jantar", "de": 19.0, "ate": 20.75, "act": "comer", "min": 30, "cozinha": 40}
+ ],
+ "estudo": [[14.0, 17.0], [19.75, 21.0]],
+ "lazer": {
+  "crianca": {"brincar": 5, "assistir_tv": 3, "lanchar": 0.8, "descansar": 0.6, "banheiro": 0.5, "lavar_maos": 0.4},
+  "jovem": {"usar_computador": 4, "assistir_tv": 2, "ler": 0.8, "lanchar": 1, "descansar": 1, "trocar_roupa": 0.6, "banheiro": 0.8},
+  "adulto": {"assistir_tv": 4, "descansar": 1.6, "ler": 1, "usar_computador": 1, "lanchar": 0.8, "lavar_louca": 0.9, "trocar_roupa": 0.5, "banheiro": 0.8, "lavar_maos": 0.3},
+  "idoso": {"assistir_tv": 4, "descansar": 2.5, "ler": 2, "cochilar": 1, "lanchar": 0.6, "banheiro": 0.9}
+ },
+ "duracao": {"assistir_tv": [25, 70], "descansar": [10, 25], "ler": [20, 45], "usar_computador": [25, 60], "brincar": [15, 35], "estudar": [30, 60], "cochilar": [25, 50], "banheiro": [5, 14], "lanchar": [5, 10], "lavar_louca": [8, 15], "trocar_roupa": [3, 6], "lavar_maos": [2, 3], "cozinhar": [20, 40]},
+ "trabalho": {
+  "troca": [40, 90],
+  "cliente": ["fazer_compras", "pagar"],
+  "cliente_min": {"fazer_compras": [4, 9], "pagar": [2, 3], "esperar": [3, 8], "comer_fora": [15, 30], "tomar_cafe": [8, 15], "beber": [20, 45], "comprar_pao": [2, 4], "comprar_bebida": [2, 4]}
+ },
+ "falas": {
+  "jantar": ["Passa o arroz, por favor.", "Como foi o seu dia?", "Ficou bom esse feijão.", "Amanhã eu chego mais tarde.", "Desliga esse celular na mesa.", "Tem mais salada na geladeira.", "A conta de luz chegou hoje.", "Come direito, que depois dá fome."],
+  "jantar_crianca": ["Posso repetir?", "Hoje na escola teve apresentação.", "Já terminei, posso sair da mesa?", "Não gosto de chuchu."],
+  "tv_crianca": ["Muda pro desenho?", "Deixa eu ver mais um pouco.", "Esse episódio eu já vi."],
+  "deitar_crianca": ["Boa noite.", "Deixa a luz do corredor acesa?"],
+  "chegar_crianca": ["Cheguei!", "Tô com fome."],
+  "cafe": ["Bom dia.", "O café já passou?", "Tô atrasado hoje.", "Leva o guarda-chuva, que vai chover.", "Pega o pão em cima da mesa."],
+  "cozinha": ["Já, já fica pronto.", "Alguém põe a mesa?", "Acabou o óleo de novo."],
+  "tv": ["Aumenta um pouco.", "Esse jornal só dá notícia ruim.", "Deixa nesse canal.", "Já vi esse filme."],
+  "chegar": ["Cheguei.", "Oi, gente.", "Que dia comprido.", "Alguém deixou a luz acesa."],
+  "deitar": ["Boa noite.", "Vou deitar, amanhã eu acordo cedo.", "Apaga a luz da sala?"],
+  "acordar": ["Já é de manhã?", "Mais cinco minutos.", "Bom dia."],
+  "estudar": ["Mãe, me ajuda nessa conta?", "Amanhã tem prova.", "Quase terminando a lição."],
+  "balcao": ["Pois não?", "Próximo.", "Vai querer mais alguma coisa?", "Débito ou crédito?"],
+  "cliente": ["Quanto é esse?", "Tem troco pra cinquenta?", "Só isso, obrigado.", "Bom dia."]
+ },
+ "conversa_cada": [25, 60],
+ "rotulos": {"sofa": "Dormindo no sofá", "banheiro": "No banheiro", "indo_banheiro": "Indo ao banheiro", "saindo": "Saindo", "em_casa": "Em casa", "a_toa": "À toa", "indo": "Indo: "}
+}
