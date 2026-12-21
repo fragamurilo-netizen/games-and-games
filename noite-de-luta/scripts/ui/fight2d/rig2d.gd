@@ -331,12 +331,12 @@ static func physique_row(features: Dictionary) -> int:
 	return 2 * roundi(definition * 4.0) + int(bool(features.get("fem", false)))
 
 
-static func from_fighter(w: GameWorld, f: Fighter, facing: float, static_pose := false) -> Rig2D:
+static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose := false) -> Rig2D:
 	var r := Rig2D.new()
-	# O acervo de retratos serve para poses estáticas. Nas animações
-	# o modelo nasce da ficha e dos ajustes locais aceitos no editor,
-	# sem transportar os rostos baixados ou o estudo do catálogo.
-	var model := RealPhotos.model_look(f, w) if static_pose else f.look
+	# 3.64: a luta usa o mesmo rosto e o mesmo corpo do retrato. Da 3.49 à 3.63 só a pose parada
+	# usava o estudo do atleta, e na luta ele entrava com o rosto sorteado da ficha. As fotos
+	# baixadas continuam fora do boneco: aqui entram só traços, proporções e tatuagens.
+	var model := RealPhotos.model_look(f, w)
 	r.face = FaceGen.features(int(model.get("semente", f.face_seed)), int(model.get("base_visual", f.eth)), w.age_of(f), model)
 	r.skin = PortraitView.exposed_skin(r.face.skin)
 	r._head_scale = AthleteAnatomy.cranial_scale(r.face)
@@ -354,8 +354,8 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, static_pose :=
 		r.bust = float(r.face.get("bust", 0.5))
 		r.waist = float(r.face.get("waist", 0.4))
 		r.hips = float(r.face.get("hips", 0.5))
-	var ms := float(f.look.get("ms", 0.5))
-	var bf := float(f.look.get("bf", 0.15))
+	var ms := float(model.get("ms", 0.5))
+	var bf := float(model.get("bf", 0.15))
 	var build := float(r.face.get("build", 0.5))
 	r.reach_k = arm_ratio(f.height_cm, f.reach_cm)
 	r.inertia = clampf(pow(maxf(45.0, f.natural_kg) / 78.0, 0.36), 0.84, 1.22) if f.natural_kg > 0 else 1.0
@@ -7375,11 +7375,14 @@ func _torso_ink(open: float) -> void:
 				if fem:
 					continue
 				t0 = 2.08
-				ht = 0.227 if String(pc["m"]) in ["wings", "eagle", "pine_wings"] else 0.12
+				ht = 0.227 if String(pc["m"]) in InkStudio.TALL else 0.12
 			"clav":
 				th = -0.62 if near else 0.62
 				t0 = 2.42
 				ht = 0.05
+			"belly":
+				t0 = 1.02
+				ht = 0.12 if String(pc["m"]) in ["script", "blackletter", "roman"] else 0.25
 			"flank":
 				th = -1.27 if near else 1.27
 				t0 = 0.97

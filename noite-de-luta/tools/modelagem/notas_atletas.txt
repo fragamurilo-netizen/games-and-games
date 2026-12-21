@@ -1,0 +1,1852 @@
+aaron-aby;0 0 0;raspado;s;?
+aaron-canarte;4 1 0;curto;n;pr=mural pl=mural dr=mural
+aaron-jeffery;4 1 0;mullet;m;-
+aaron-mcdonald;4 2 0;curto castanho;c;C=wings dr=mural fr=mural dl=mural fl=mural
+aaron-mckenzie;2 2 0;medio castanho;s;C=eagle
+aaron-pico;5 1 0;curto;c;-
+abbas-abasov;4 1 0;raspado;c;-
+abdelkrim-zouad;5 1 1;curto;c;-
+abdelrahman-essam;0 0 0;careca;c;?
+abdelrahman-mohamed;4 2 1;careca;c;-
+abderrahman-errachidy;4 1 0;curto;n;-
+abdi-iniestra;3 2 0;cacheado;n;-
+abdisalam-kubanychbek;4 1 0;raspado;c;-
+abdul-hussein;4 1 1;curto;s;-
+abdul-kamara;3 2 0;curto;c;-
+abdul-kareem-al-selwady;4 1 1;moicano;c;-
+abdul-karim-badakhshi;3 1 1;raspado;c;-
+abdul-rakhman-temirov;4 1 1;curto;C;-
+abdul-rakhman-yakhyaev;3 2 0;curto;q;-
+abdullah-sultani;3 1 0;medio;c;-
+abdurahman-nasrutdinov;3 1 1;curto;C;-
+aboubakar-tounkara;4 1 0;raspado;c;-
+aboubakar-younousov;4 1 0;curto;c;-
+abubakar-vagaev;4 1 1;curto;C;-
+adam-bogatyrev;3 3 2;curto;s;-
+adam-cullen;5 1 0;raspado;C;-
+adam-darby;3 2 0;curto;n;-
+adam-havran;3 1 0;raspado;c;C=mural b=mandala n=script dl=mural fl=mural dr=mural fr=mural
+adam-livingston;3 2 0;maquina;s;C=wings
+adam-masaev;3 1 0;curto;q;-
+adam-niedzwiedz;4 1 0;curto;s;C=lion dl=mural n=mural
+adam-palasz;4 3 1;curto castanho;C;pl=shield
+adam-soldaev;0 0 0;curto;C;?
+adama-diop;4 3 0;maquina;s;-
+adil-boranbayev;4 2 0;curto;n;-
+adlan-bataev;3 1 0;curto;q;-
+adlan-ibragimov;4 3 0;careca;C;-
+adrian-bartosinski;4 1 1;curto;s;-
+adrian-hamerski;3 1 0;topete;n;dl=mural fl=mural fr=script
+adrian-luna-martinetti;3 1 0;medio;n;-
+adrian-sanchez;4 1 1;topete;c;-
+adrian-yanez;3 2 0;topete;c;-
+adrian-zielinski;5 1 0;topete;C;dr=mural fr=mural dl=mural fl=mural
+agy-sardari;4 2 2;curto;c;-
+ahmad-halimson;4 1 1;raspado;C;-
+ahmed-albrahim;3 3 0;curto;C;-
+ahmed-tarek;3 1 0;topete;s;-
+aiemann-zahabi;3 2 2;raspado;c;-
+aieza-bertolso;2 1 0;rabo;n;fl=rose
+ailin-perez;3 2 0;longo;n;dl=rose fr=script
+aitana-alvarez;3 2 0;trancas_longas;n;dl=mural fl=mural dr=mural s=mural
+aj-mckee;4 1 1;trancas;c;-
+akbar-abdullaev;4 1 0;curto;n;-
+akbarjon-islomboev;4 1 0;curto;c;-
+akhmad-gasanov;4 2 2;raspado;c;-
+akhmed-aliev;4 1 1;curto;s;-
+akhmed-khamzaev;2 1 0;curto;q;-
+akhmed-musakaev;4 1 2;curto;c;-
+alain-majorique;4 1 0;careca;c;C=mural dr=mural
+alain-van-de-merckt;4 1 0;curto;c;pl=tribal dl=tribal
+alan-gomes-de-castro;4 1 0;topete;c;-
+alan-omer;4 1 3;raspado;c;-
+alateng-heili;4 1 0;curto;n;-
+albert-misikov;3 2 0;curto;n;-
+albert-odzimkowski;4 2 0;curto castanho;n;-
+alberto-montes;4 1 0;topete;c;pr=rose dl=mural fl=mural n=rose fr=geo
+alden-coria;4 1 0;topete;g;-
+aldin-bates;4 1 0;curto;C;-
+alejandro-cerquera;3 2 0;curto;n;-
+alejandro-corrales;3 1 0;raspado;n;pl=script fl=rose
+alejandro-flores;2 2 0;curto;s;pl=script
+aleksandar-rakic;4 1 0;curto;c;dr=mural fr=mural pl=script k_r=script fl=script
+aleksandr-chizov;3 1 0;curto;c;kr=blackletter
+aleksandra-toncheva;0 0 0;preso;n;?
+aleksandre-topuria;4 1 0;curto;c;dr=mural fr=mural
+alessandro-costa;5 1 0;curto;n;dl=mural fl=mural k_r=script
+alex-apodaca;2 1 0;trancinhas;n;-
+alex-hutyra;3 1 0;raspado loiro;n;pl=script dl=mural
+alex-pereira;4 2 0;maquina;c;dr=tribal fr=tribal pr=storm_dragon pl=storm_dragon kr=snake dl=leaves fl=tribal b=script
+alex-perez;4 2 0;maquina;s;dr=geo fr=mural dl=geo fl=mural kl=mural
+alexa-grasso;3 1 0;longo;n;-
+alexander-hernandez;5 1 0;medio;n;-
+alexander-loof;0 0 0;medio castanho;c;?
+alexander-matmuratov;4 2 0;raspado ruivo;s;-
+alexander-poppeck;4 2 0;raspado loiro;C;dl=mural fl=mural fr=mural kr=storm_dragon n=script
+alexander-sarnavskiy;3 1 0;raspado;s;-
+alexander-volkanovski;4 1 1;careca;c;dr=mural fr=mural fl=geo
+alexander-volkov;3 2 0;topete ruivo;s;dr=tribal pr=tribal kl=red_bolt
+alexandr-romanov;3 5 0;curto castanho;c;fr=tribal
+alexandr-udovyko;3 2 0;raspado loiro;n;-
+alexandre-pantoja;5 1 0;maquina;c;dl=mural fl=mural
+alexey-efremov;4 2 0;medio castanho;s;-
+alexey-makhno;4 2 2;raspado;s;-
+alexey-polpudnikov;4 3 1;curto;c;-
+alexia-thainara;4 1 0;afro;n;-
+alexis-nicolas;4 1 0;raspado;c;fl=script
+alexsandro-praia;3 1 0;medio;n;fr=script fl=geo
+alfonso-leyva;3 3 0;curto;n;pl=mural dl=mural fl=mural
+ali-abdulkhalikov;3 1 1;curto;q;-
+ali-bagov;4 2 0;curto;q;-
+ali-gunduz;3 1 1;curto;s;-
+ali-mashrapov;4 2 0;curto;n;-
+ali-suleymanov;4 1 1;curto;c;-
+ali-yazbeck;4 1 0;curto;s;-
+alibeg-rasulov;4 1 0;raspado;c;-
+alibek-gadzhammatov;0 0 0;curto;q;?
+alibi-idiris;4 1 0;curto;s;-
+alice-ardelean;3 2 0;longo;n;-
+alice-pereira;2 1 0;longo;n;dl=snake kl=script
+alik-albogachiev;3 1 1;curto;c;-
+alik-lorenz;4 2 0;raspado loiro;s;-
+alikhan-vakhaev;4 4 0;curto;C;-
+alina-dalaslan;0 0 0;rabo castanho;n;?
+alioune-nahaye;4 1 0;careca;g;-
+aljamain-sterling;5 1 0;curto;C;-
+allen-frye-jr;4 1 2;topete;c;dr=mural fr=mural v=script
+allen-sugino;4 1 0;topete loiro;n;-
+alonzo-menifield;5 1 0;flattop;g;-
+altin-zenuni;3 2 0;raspado;n;-
+alvi-dasuyev;3 1 0;curto;q;-
+alvin-hines;3 4 0;careca;n;dl=mural
+amanda-lemos;4 1 0;curto loiro;n;dr=mural fr=mural dl=mural fl=mural
+amanda-lino;3 1 0;moicano loiro;n;-
+amanda-nunes;4 2 0;longo;n;dr=geo fr=script dl=compass fl=script
+amanda-ribas;3 1 0;longo castanho;n;-
+amaury-wako-zabo;5 1 0;dreads_curto;c;-
+amazasp-martirosyan;4 2 2;raspado;c;-
+amir-albazi;4 1 1;curto;c;-
+amir-elzhurkaev;4 1 1;curto;c;-
+amiran-gogoladze;3 2 0;curto;n;-
+amirkhan-adaev;4 2 3;curto;c;-
+ammari-diedrick;5 1 0;curto;C;-
+ana-martinez;3 3 0;trancas_longas castanho;n;-
+anastasia-nikolakakos;3 1 0;coque;n;-
+anatoly-boyko;3 2 0;raspado;c;-
+anderson-dos-santos;4 1 0;moicano;n;pl=rose
+anderson-xavier;4 1 0;topete;n;C=tribal fr=script
+andi-vrtacic;3 2 0;raspado loiro;s;-
+andre-fili;4 1 0;curto;m;C=mural s=skull b=mural n=mural dr=muralc fr=mural dl=muralc fl=tribal kr=mural kl=mural
+andre-langen;4 1 0;raspado loiro;c;pl=tribal dl=tribal
+andre-lima;4 1 0;maquina;s;pr=lion dr=mural fr=rose pl=compass n=script dl=script
+andre-petroski;4 2 1;curto;C;dr=mural fr=mural kl=dagger
+andreas-michailidis;4 1 1;curto;n;-
+andreas-stahl;0 0 0;curto castanho;c;?
+andreeas-binder;0 0 0;curto;c;?
+andrei-koshkin;0 0 0;curto;c;?
+andrej-kalasnik;4 1 0;curto;s;-
+andrew-sanchez;3 2 1;medio;c;-
+andrew-valdina;0 0 0;mullet;c;?
+andrey-goncharov;4 2 0;curto;C;fl=mural
+andrey-kalechits;4 1 0;careca;C;-
+andrey-pulyaev;3 1 1;curto ruivo;C;-
+andrii-misiuk;3 2 0;tigela castanho;n;-
+andrzej-grzebyk;4 1 2;curto;s;-
+angel-alvarez;5 1 0;maquina;s;dr=mural fl=mural
+angel-pacheco;4 1 2;curto;s;-
+angela-hill;4 1 0;trancas_longas;n;-
+anis-ekubov;3 1 0;curto;c;-
+anna-melisano;3 1 0;cacheado castanho;n;fl=rose
+ansar-khamzaev;4 2 0;medio castanho;n;-
+anshul-jubli;4 1 1;curto;c;-
+ante-delija;4 2 1;raspado;n;-
+anthony-hernandez;4 1 0;curto;c;C=eagle dr=mural fr=script dl=clock fl=mural
+anthony-ramirez;3 1 0;medio;n;-
+anthony-romero;3 2 0;curto;n;-
+anthony-wint;5 1 0;maquina;c;-
+anton-vyazigin;4 2 0;raspado ruivo;n;-
+anton-yanchev;4 1 0;curto;c;-
+antonino-amodeo;4 1 0;curto;c;-
+antonio-cesar;4 1 0;cacheado castanho;s;fl=tribal
+anvarbek-daniyalbekov;2 2 0;maquina;q;-
+apti-bimarzaev;4 1 0;curto;q;-
+arash-sadeghi;2 4 0;curto;s;-
+aren-akopyan;4 2 1;curto;c;-
+arian-sadikovic;4 2 0;raspado;c;-
+ariane-da-silva;0 0 0;preso;n;?
+arianni-rodriguez;4 1 0;rabo;n;dr=mural fr=mural dl=lotus
+arijan-topallaj;3 1 1;topete;c;-
+arisa-matsuda;0 0 0;coque;n;?
+arkadiusz-wrzosek;5 2 0;curto;n;kl=script
+arman-tsarukyan;4 1 1;topete;c;-
+arnold-allen;4 1 0;medio loiro;m;-
+arsen-shibzukhov;4 2 0;curto;c;-
+arslan-bilalov;0 0 0;curto;C;?
+artem-bachun;2 1 0;medio castanho;s;-
+artem-damkovsky;4 2 0;curto castanho;n;-
+artem-dushenko;3 3 0;raspado ruivo;C;-
+artem-frolov;4 1 1;curto ruivo;C;-
+artem-reznikov;4 2 0;raspado;c;pl=skull
+artur-astakhov;4 2 0;curto;s;-
+artur-krawczyk;3 1 0;raspado;c;v=stars dr=script fl=script
+artur-minev;3 1 0;maquina;s;-
+artur-szczepaniak;4 1 1;raspado;n;-
+artur-szpilka;4 2 0;careca;n;C=mural n=mural dr=mural fr=mural dl=mural kl=portrait
+asa-ten-pow;4 1 0;curto;n;-
+asaf-chopurov;4 1 0;curto;s;-
+asiashu-tshitamba;4 1 0;careca;n;-
+aslan-utegaliev;3 2 0;curto;n;-
+assadbek-ermatov;3 2 0;curto;n;-
+assane-sall;5 1 0;raspado;n;-
+assem-ghanem;3 1 0;cacheado;c;-
+astemir-nagoev;4 2 0;curto;C;-
+asu-almabayev;4 1 0;maquina;n;-
+asyljan-tasket;4 2 0;curto;n;-
+ateba-gautier;5 1 0;twists loiro;n;-
+attila-vegh;4 2 1;curto platinado;c;dr=mural
+augusto-sakai;3 4 0;curto;c;dr=muralc dl=muralc
+aurel-pirtea;4 2 0;raspado;c;-
+austin-bashi;4 1 0;cacheado;n;-
+austin-vanderford;4 1 0;curto;c;C=muralc s=panther n=rose dr=mural fr=mural dl=muralc fl=mural
+avazbek-kholmirzaev;4 1 0;curto;n;-
+axel-sola;4 1 1;curto;s;-
+ayaka-hamasaki;0 0 0;medio loiro;n;?
+ayaka-miura;4 2 0;medio;n;-
+ayk-kazaryan;4 1 3;curto;C;-
+aymard-guih;5 1 0;curto;C;-
+ayton-de-paepe;3 1 0;topete;C;s=dagger b=mural dl=script
+azam-gaforov;4 2 0;curto;s;-
+azamat-bekoev;4 1 1;curto;c;-
+azamat-kerefov;0 0 0;careca;C;?
+azamat-murzakanov;4 3 2;careca;c;-
+azamat-pshukov;4 1 3;raspado;c;-
+azizbek-kakhramonbekov;4 1 0;curto;n;-
+babuli-tsoloev;4 1 0;cacheado_medio;c;-
+badreddine-diani;4 1 1;raspado;c;-
+bagashar-koralasov;0 0 0;curto;n;?
+bagdos-olzhabay;4 2 0;curto;n;-
+baisangur-susurkaev;3 2 0;curto;s;-
+baissangour-chamsoudinov;4 1 0;raspado;C;-
+bartlomiej-kopera;4 1 0;curto;c;-
+bartosz-kurek;4 2 0;careca;C;pl=tribal
+bartosz-lesko;3 1 0;raspado;s;-
+bartosz-szewczyk;4 1 1;curto;g;fr=mural
+bartosz-wojcikiewicz;4 2 3;topete;C;v=script dl=script
+basel-shalaan;4 1 0;curto;c;-
+basir-saraliev;4 1 0;curto;C;-
+bassil-hafez;5 1 0;raspado;s;pl=red_bolt dl=mural fl=mural kl=mural
+bayzet-khatkhokhu;4 1 3;curto;c;-
+bekbolot-abdylda-uulu;4 2 0;medio;n;-
+belal-muhammad;4 1 3;curto;C;-
+ben-fehr;0 0 0;curto castanho;C;?
+ben-johnston;4 1 0;careca;s;-
+ben-tynan;3 3 0;mullet loiro;m;pl=pine
+beneil-dariush;4 2 1;curto;s;-
+benny-bajrami;3 2 0;cacheado castanho;n;dr=rose pl=script
+beno-adamia;3 1 2;curto;m;-
+benoit-saint-denis;4 1 1;curto;c;pl=mandala dr=geo
+bibert-tumenov;5 1 1;curto;C;-
+bidzina-gavashelishvili;3 2 0;curto;c;C=eagle
+bilal-hasan;4 1 0;topete;n;-
+billy-adams;3 2 0;curto ruivo;c;-
+billy-elekana;4 1 0;longo_preso;s;-
+billy-quarantillo;4 1 1;curto;s;-
+billy-ray-goff;4 1 3;curto;s;dr=heart fr=mural s=script kr=script
+bo-nickal;4 1 1;curto ruivo;c;-
+bobby-poulter;4 1 0;curto castanho;c;pl=script
+bogdan-grad;5 1 0;topete loiro;n;-
+bogdan-guskov;4 2 0;careca;n;-
+bokang-masunyane;4 1 0;raspado;n;-
+bolaji-oki;5 1 0;maquina;n;pl=lion
+borena-tsertsvadze;3 2 0;coque castanho;n;-
+borislav-nikolic;4 1 0;curto;s;-
+borys-dzikowski;0 0 0;raspado;C;?
+boule-godogo;5 1 0;afro;c;C=mural dr=mural fr=mural dl=mural fl=mural
+brad-tavares;4 1 0;topete;s;pl=tribal dl=tribal kl=tribal kr=mural
+brady-hiestand;4 1 0;medio castanho;c;pl=script
+brajan-przysiwek;4 3 0;raspado loiro;n;-
+brando-pericic;4 3 1;curto;c;-
+brandon-gonzalez;2 1 0;afro_grande;n;fr=script
+brandon-moreno;4 1 0;curto;n;dr=cross fr=mural pl=kraken pr=palm fl=mural
+brandon-royval;4 1 0;topete;g;dr=mural fr=mural dl=mural fl=mural
+brena-cardozo;0 0 0;longo;n;?
+brendan-allen;4 1 0;medio castanho;n;pr=tribal dr=tribal pl=script s=script fr=geo
+brendson-ribeiro;4 1 0;maquina;C;dl=mural fl=mural kl=script
+brian-ortega;4 1 0;curto_tras;n;-
+brittney-cloudy;4 1 0;twists;n;-
+bruce-whitehead;4 1 1;careca;c;dl=mural fl=mural pl=script kl=blackletter
+brunno-ferreira;5 2 0;maquina;n;dr=mural fr=mural
+bruno-azevedo;4 1 0;topete;c;v=script
+bruno-fernando-da-fonseca;5 1 0;curto;n;-
+bruno-souza;3 1 0;curto;c;-
+bryan-battle;4 1 0;raspado loiro;n;dr=muralc fr=mural kr=script dl=muralc fl=mural
+bryan-martinez;3 2 0;curto;n;pl=mural dl=mural fr=tribal
+bryce-mitchell;4 1 0;medio castanho;c;-
+busurman-zhumagul;4 2 0;curto;n;-
+caio-bittencourt;4 1 0;raspado;n;-
+caio-borralho;4 1 0;curto;n;n=blackletter dr=blackletter fr=blackletter pl=script pr=script kr=script dl=blackletter
+caio-machado;3 3 0;curto;s;pl=lion dr=sun fr=mural fl=mural
+callum-connor;3 1 0;curto;s;-
+callum-mullen;3 1 0;topete ruivo;s;-
+calvin-kattar;4 2 3;curto castanho;c;-
+cam-nelson;4 2 0;medio castanho;n;-
+cam-rowston;4 1 0;maquina;n;-
+cameron-saaiman;4 1 0;curto castanho;n;-
+canon-swanson;4 1 0;topete loiro;s;v=script
+caolan-loughran;4 2 0;medio castanho;n;fl=rose
+cara-greenwell;4 1 0;medio castanho;n;dr=rose
+carli-judice;3 1 0;longo loiro;n;-
+carlos-augusto;3 2 0;curto;n;-
+carlos-calderon;4 1 0;topete loiro;c;dl=muralc fr=mural
+carlos-felipe;3 5 0;raspado platinado;c;pr=tribal dr=tribal fr=tribal dl=lion fl=tribal
+carlos-leal;4 1 0;maquina;c;-
+carlos-prates;4 1 0;curto;m;C=script fr=mural dl=rose fl=mural
+carlos-ulberg;4 1 0;curto;n;pr=tribal fr=mural fl=mural
+carlos-vera;4 1 0;curto;s;fl=compass dl=rosary
+carol-foro;3 1 0;preso;n;fr=mural fl=mural s=script
+casey-norton;2 1 0;topete ruivo;n;-
+casey-oneill;3 1 0;longo;n;fl=snake
+cassio-junior;3 1 0;cacheado;n;-
+cecilie-bolander;0 0 0;coque loiro;n;?
+cedric-doumbe;5 1 0;raspado;C;-
+cedric-lushima;5 2 0;raspado;C;-
+cesar-almeida;5 1 0;raspado;s;dl=mural fl=mural
+cesar-vazquez;4 1 0;preso;n;-
+cezary-oleksiejczuk;4 1 0;curto castanho;c;pr=muralc dr=mural fr=mural dl=star
+chad-anheliger;4 1 0;curto;c;dr=mural
+chance-ikei;4 1 0;topete;n;-
+changho-lee;4 1 0;medio;n;-
+charles-henrique;4 2 0;raspado;C;pl=tribal dl=tribal
+charles-johnson;4 1 0;dreads_curto;c;n=script pr=script v=script dl=mural fr=script
+charles-jourdain;4 1 0;curto;C;C=mural n=rose dl=mural fl=mural fr=mural s=script
+charles-oliveira;4 1 0;raspado platinado;s;C=mural pr=lion pl=skull n=rose dr=mural fr=mural dl=mural fl=mural
+charles-radtke;4 1 0;curto castanho;c;C=blackletter dl=muralc fl=mural
+charlie-campbell;4 1 0;curto ruivo;s;pr=wolf pl=skull fr=script
+chase-hooper;3 1 0;cacheado castanho;n;-
+chase-mann;5 1 0;curto;C;C=mural dl=mural
+chelsea-chandler;3 3 0;rabo castanho;n;-
+chepe-mariscal;4 1 0;maquina;s;pl=geo dl=mural fl=mural
+chersi-dudaev;0 0 0;medio;C;?
+cheyden-leialoha;4 2 0;curto;c;dl=script
+chidi-njokuani;4 1 0;curto;c;-
+chihiro-sawada;0 0 0;coque;n;?
+chihiro-suzuki;0 0 0;medio platinado;n;?
+chris-curtis;4 2 1;flattop;C;dl=geo
+chris-duncan;4 1 0;curto loiro;s;C=eagle dr=muralc fr=mural dl=mural fl=mural
+chris-ewert;3 2 0;curto;n;pr=script dr=snake fr=mural
+chris-gutierrez;4 1 0;curto;c;pr=mandala fr=mural
+chris-honeycutt;4 2 0;raspado;c;-
+chris-mecate;0 0 0;trancas castanho;C;?
+chris-padilla;4 1 0;cacheado_medio;g;pl=wolf dr=mural fr=mural
+christian-eckerlin;4 1 0;raspado;c;C=wings b=blackletter dr=mural fr=mural dl=mural fl=mural v=script
+christian-edwards;4 2 0;raspado;c;pl=script pr=script dl=lion
+christian-jungwirth;4 1 0;careca;c;C=tribal dr=tribal fr=mural dl=tribal fl=tribal b=mural
+christian-lee;4 1 0;curto;n;-
+christian-leroy-duncan;4 1 0;careca;s;-
+christian-natividad;4 1 0;longo_preso;g;pr=tribal dr=tribal fr=tribal
+christian-rodriguez;4 1 0;curto;s;dl=mural fl=mural kl=script
+christopher-alvidrez;4 1 0;topete;n;-
+cihad-akipa;4 1 0;topete;c;-
+ciryl-gane;5 1 0;raspado;c;pl=sun
+claire-lopez;4 1 0;rabo castanho;n;dl=muralc fl=muralc
+clara-ricignuolo;3 1 0;coque castanho;n;dl=feather
+claudio-puelles;4 1 0;medio;n;dr=mural fr=mural
+clayton-carpenter;4 1 0;topete castanho;n;-
+cleverson-silva;5 1 0;raspado;s;pr=tribal dr=tribal
+clyde-brunswijk;4 1 0;twists;c;-
+cody-brundage;4 2 0;curto;c;C=mural dr=mural fr=mural fl=mural
+cody-chovancek;4 1 0;curto;s;pl=raven dr=geo
+cody-durden;4 1 0;curto;n;pr=koi fl=mural
+cody-freeman;4 2 1;careca;C;kl=script
+cody-garbrandt;4 1 0;topete;c;n=mandala C=mural b=wings dr=muralc fr=muralc dl=mural fl=mural
+cody-haddon;4 1 0;curto castanho;s;-
+colby-covington;4 1 0;curto;s;dr=mural pl=eagle dl=mural
+colby-thicknesse;4 1 0;curto castanho;n;dr=geo fl=mural
+cong-wang;4 1 0;curto;n;-
+conor-mcgregor;4 1 0;topete castanho;C;C=wings s=tiger b=script fl=rose n=cross
+coopar-royal;4 1 0;trancas loiro;n;v=script dl=mural fl=mural
+corey-anderson;5 1 0;raspado;C;-
+corey-fry;3 1 0;raspado ruivo;C;C=mural n=mural dr=mural fr=mural dl=mural fl=mural kl=script
+cornel-thompson;4 1 0;raspado;n;-
+cory-sandhagen;4 1 0;topete ruivo;c;dr=mandala
+cristian-brinzan;0 0 0;topete;C;?
+cristian-perez;4 1 0;curto;n;-
+cristian-quinonez;4 1 0;curto;g;n=mural C=muralc dr=geo dl=muralc fl=mural b=blackletter
+curtis-blaydes;4 3 1;maquina;C;dr=tribal
+daeri-alderman;3 2 0;medio castanho;C;C=script
+daichi-abe;3 1 0;curto platinado;n;-
+daichi-kitakata;4 2 0;curto;g;dl=storm_dragon
+dakota-bush;4 2 1;curto;c;kr=script
+dakota-hope;5 1 0;maquina;n;-
+damian-janikowski;4 1 1;raspado;s;pr=warrior_crest pl=portrait kr=mural b=mural
+damian-mieczkowski;4 2 0;careca;s;-
+damian-pinas;5 1 0;dreads_curto;s;C=lion
+damian-piwowarczyk;4 1 0;curto;n;C=wings dr=mural fr=mural s=script
+damian-rzepecki;4 1 0;medio castanho;n;-
+damien-anderson;5 1 0;curto;s;pl=tribal dl=mural
+damien-lapilus;4 1 0;dreads_curto;c;pr=script pl=script
+damir-hadzovic;4 1 0;raspado;n;-
+damon-blackshear;5 1 0;dreads_curto;s;pl=lion
+dan-hooker;4 1 0;curto loiro;c;C=moth b=mural dr=mural fr=mural dl=mural fl=mural
+dan-ige;4 1 0;curto;c;pl=koi dl=mural fl=mural
+daniel-konrad;4 1 0;curto loiro;C;-
+daniel-ligocki;4 1 0;raspado;C;dl=muralc fl=mural fr=mural
+daniel-makin;3 1 0;curto;s;dr=mural kr=lion kl=script
+daniel-marcos;4 1 0;curto vermelho;c;dl=mural fl=mural
+daniel-oliveira;4 1 0;curto;c;-
+daniel-rodriguez;4 1 0;curto;s;n=scales C=blackletter s=mural b=mural dr=mural fr=mural dl=mural fl=mural
+daniel-rutkowski;4 1 0;raspado loiro;n;kr=eagle
+daniel-santos;4 1 0;curto;s;pr=skull pl=lion dr=mandala fl=mural
+daniel-schordje;4 1 0;moicano castanho;C;C=mural dr=mural fr=mural dl=mural fl=mural
+daniel-schwindt;4 2 0;careca;C;C=wings v=script dr=mural dl=mural fl=mural
+daniel-skibinski;4 1 0;curto loiro;n;-
+daniel-solaja;4 1 0;raspado;c;s=cross dr=mural fr=mural dl=tribal fl=mural
+daniel-tarchila;3 1 0;topete castanho;n;pl=crown
+daniel-zellhuber;4 1 0;curto;n;pl=muralc pr=script dl=muralc fl=mural
+daniele-miceli;4 1 0;curto;c;pr=script dr=mural fr=mural
+danielle-misteli;3 1 0;medio loiro;n;dr=mural fr=mural dl=mural fl=mural s=mural b=mural
+daniil-donchenko;4 1 0;coque castanho;C;dr=wings
+danna-cortes;0 0 0;medio vermelho;n;?
+danny-hartwell;4 3 0;curto;s;-
+danny-roberts;5 1 0;curto;c;pl=tribal dl=tribal kl=script
+danny-silva;4 1 1;topete;g;s=script fl=mural
+darcy-vendy;4 2 0;medio castanho;n;-
+daria-zhelezniakova;3 1 0;longo loiro;n;-
+darian-weeks;4 1 0;coque;c;C=script kr=script
+dario-bellandi;4 1 2;curto;C;-
+darrius-flowers;5 1 0;maquina;c;C=tribal n=script pr=wings
+dastan-amangeldy;4 1 0;curto;n;-
+daud-shaikhaev;4 3 1;careca;C;-
+dauda-rajabu;4 2 0;raspado;s;-
+davey-grant;4 1 0;curto castanho;c;-
+davi-bittencourt;4 2 1;afro_grande;s;-
+davi-brandao;3 2 0;medio;n;-
+davi-ramos;5 1 0;raspado;c;-
+david-dvorak;4 1 0;curto castanho;n;pl=wolf dl=mural
+david-hosek;4 1 0;curto;n;dr=script
+david-kozma;0 0 0;topete castanho;c;?
+david-onama;5 1 0;maquina;s;-
+david-piechaczek;4 1 0;raspado;n;s=dagger kr=wolf
+david-tonatiuh-crol;4 1 0;topete;m;pl=roman dl=muralc fl=mural
+david-zawada;4 1 0;curto castanho;c;-
+davlatmand-chuponov;4 1 0;curto;C;-
+davyd-titorenko;4 2 0;topete loiro;n;-
+dawid-kareta;3 2 0;raspado castanho;C;-
+dawid-kasperski;4 2 2;raspado loiro;s;-
+dawid-kuczmarski;4 2 0;raspado;n;pl=skull fl=mural
+deiveson-figueiredo;5 1 0;raspado platinado;c;dr=script fr=lion
+delphine-benouaich;3 1 0;cacheado;n;-
+demarte-pena;4 2 0;maquina;c;-
+denice-zamboanga;0 0 0;longo;n;?
+denis-maher;4 2 1;curto;c;-
+denis-silva;4 1 0;careca;C;dr=tribal fr=tribal dl=tribal
+denis-smoldarev;0 0 0;raspado;n;?
+denise-gomes;3 1 0;longo;n;n=script v=rose dl=mural fl=rose
+deniz-ilbay;4 1 0;raspado;C;C=wings kl=script dl=mural fl=mural fr=script
+denzel-freeman;4 3 0;maquina;s;-
+derrick-lewis;4 4 1;careca;c;dr=mural dl=mural C=script
+devon-lozej;3 2 1;mullet;s;-
+dias-yerengaipov;4 2 0;raspado;s;-
+diego-bandu;5 1 0;raspado;n;C=mural dr=tribal fr=tribal dl=tribal fl=tribal
+diego-barroso;3 2 0;topete;n;pr=mural dr=mural kl=script
+diego-ferreira;4 1 0;curto;c;C=mural dr=muralc fr=mural dl=muralc fl=mural
+diego-garcia;4 1 0;raspado;n;-
+diego-lopes;4 1 0;mullet;m;C=blackletter fr=mural kr=script
+dimps-gillies;4 1 0;mullet castanho;s;dr=tribal fr=mural dl=tribal
+ding-meng;4 1 0;maquina;n;-
+dione-barbosa;4 1 0;trancinhas;n;-
+diyar-nurgozhay;3 3 1;curto;n;-
+djorden-santos;4 1 0;raspado;g;-
+dmitry-bikrev;4 2 3;raspado;C;-
+dmitry-kireev;4 2 0;curto castanho;n;-
+dmitry-klimov;0 0 0;topete ruivo;c;fr=mural
+dmitry-orlov;3 2 0;medio castanho;s;-
+dom-mar-fan;4 1 0;raspado;n;dl=mural fl=mural
+dominick-reyes;4 2 1;curto;c;-
+dominik-humburger;4 1 0;raspado loiro;c;C=mural dr=mural fr=mural dl=mural fl=mural
+dominique-wooding;4 1 0;raspado;n;-
+donghun-choi;3 1 0;tigela;n;fr=mural
+dontale-mayes;3 5 0;raspado;c;C=script b=blackletter dr=mural fr=mural dl=mural fl=mural
+donte-johnson;5 1 0;cacheado_longo;c;pr=script s=blackletter fl=geo
+dooho-choi;4 1 0;tigela;n;-
+douglas-henrique-rodrigues;5 1 0;raspado;n;-
+douglas-silva;4 2 2;raspado;C;dl=tribal
+drakkar-klose;4 1 0;curto;g;pl=palm dl=mural dr=geo
+drew-dober;5 1 1;curto castanho;n;-
+dricus-du-plessis;4 2 1;topete castanho;c;-
+dusko-todorovic;4 2 0;raspado castanho;n;-
+dustin-jacoby;4 2 0;curto castanho;c;-
+dustin-stoltzfus;4 1 3;medio castanho;c;-
+dzhabir-dzhabrailov;4 1 0;curto;c;-
+dzhaddal-alibekov;4 1 1;curto;q;-
+edgar-chairez;4 1 0;curto;n;s=mural dr=mural fr=skull dl=muralc fl=mural
+edgar-oliveira;3 3 0;cacheado;n;-
+edil-esengulov;4 2 0;curto;n;-
+edmen-shahbazyan;4 1 0;curto ruivo;c;-
+edson-dos-anjos;4 1 0;moicano;g;-
+edson-machavane;4 1 0;flattop;s;C=script kl=tribal
+eduard-folayang;4 2 0;medio;n;-
+eduarda-moura;4 1 0;curto platinado;n;dr=mural fr=mural v=script
+eduardo-chapolin;3 2 0;maquina;n;-
+eduardo-neves;3 4 0;curto;c;dl=mural
+eemil-kurhela;3 1 0;topete loiro;n;-
+egor-kostyuchenko;4 1 0;raspado loiro;n;dl=script
+el-hadji-ndiaye;5 1 0;careca;n;-
+elbek-alyshov;4 1 1;raspado;c;-
+elias-boudegzdame;4 1 0;raspado;C;-
+elias-jakobi;4 1 0;raspado;C;-
+elias-rodriguez;4 1 0;topete;c;-
+elias-silverio;4 1 0;curto;s;-
+elicarlos-paraense-pinheiro;4 1 0;careca;n;pr=mandala dr=mural dl=mural
+eliel-mota;4 1 0;topete;n;pr=script b=blackletter pl=tribal fr=script
+eliezer-kubanza;5 1 0;maquina;n;-
+elijah-smith;4 1 0;maquina;g;C=mural dr=mural fr=mural dl=mural
+elise-reed;3 1 0;preso ruivo;n;-
+elisha-ellison;5 2 0;maquina;c;-
+elismar-lima;0 0 0;raspado;c;?
+elkhan-musaev;4 3 2;raspado;q;-
+elton-armindo;4 1 0;twists;n;-
+elves-brener;4 1 0;curto;n;-
+emilia-czerwinska;3 1 0;trancas_longas loiro;n;fr=mural fl=mural
+emilio-quissua;4 2 1;raspado;s;-
+emilios-dassi;5 1 0;dreads_curto;s;-
+emily-martins;4 1 0;longo loiro;n;-
+emomakhdi-orzuzoda;4 1 0;raspado;c;-
+emre-han-hekimoglu;4 1 0;raspado;C;-
+endrit-brajshori;4 2 1;cacheado;c;-
+enkh-orgil-baatarkhuu;4 2 0;curto;c;fr=mural fl=mural
+enrique-pacheco;4 1 0;topete;n;pl=mandala dl=mural
+enzzo-bastos;4 2 0;curto;g;dl=mural fl=mural
+eric-mcconico;5 1 0;careca;c;pr=script pl=lion dl=mural
+eric-nolan;4 1 0;medio;c;C=cross_wings dr=script kl=blackletter
+erick-visconde;4 1 0;medio;c;v=script
+eriglent-prizreni;0 0 0;topete;c;?
+erin-blanchfield;3 2 0;longo castanho;n;-
+erko-jun;5 1 0;topete;c;pr=mural dr=tribal fr=tribal pl=mural dl=mural
+ernane-pimenta;4 2 0;medio platinado;g;pl=lion
+ernesta-kareckaite;3 1 0;preso;n;-
+erson-yamamoto;0 0 0;curto;n;?
+eslam-mostafa;5 1 0;cacheado;c;-
+esteban-ribovics;4 1 0;curto castanho;s;dl=mural fl=mural
+ethyn-ewing;4 1 2;medio castanho;c;-
+eugen-black-dell;3 2 0;curto castanho;n;-
+evan-elder;4 1 0;curto castanho;n;pr=muralc dr=muralc fr=mural
+evgeniy-galochkin;4 1 0;curto loiro;s;-
+evgeniy-goncharov;4 3 0;curto castanho;c;dl=tribal fl=tribal
+evgeniy-ignatiev;3 2 0;curto castanho;n;-
+evgeniy-morozov;4 2 0;raspado loiro;C;-
+evgeny-erokhin;3 4 0;raspado;n;-
+ewelina-wozniak;3 1 0;medio castanho;n;-
+ewerton-polaquini;4 2 0;curto;C;-
+ezra-elliot;4 1 0;longo loiro;n;pl=clock
+fabia-sintes;4 1 0;curto;c;dr=mural fr=mural dl=muralc
+fabio-moraes;4 1 0;curto;n;dl=mural
+fabricio-andrade;4 1 0;topete loiro;n;-
+fabricio-jonas-da-silva-martins;0 0 0;raspado;c;?
+faeez-jacobs;5 1 0;raspado;n;pl=panther
+farbod-iran-nezhad;4 1 1;topete ruivo;c;-
+fares-ziam;4 1 0;curto;s;-
+farid-basharat;4 1 1;topete;C;-
+farida-abdueva;0 0 0;trancas_longas;n;?
+faridun-odilov;5 3 0;curto;C;-
+farkhod-kudratov;4 2 1;topete;C;-
+farman-hasanov;4 1 1;curto;c;-
+farshad-nazarnia;4 1 3;curto;C;-
+fatima-kline;3 1 0;trancinhas;n;-
+fedor-duric;4 1 0;curto castanho;n;-
+felipe-franco;5 1 0;maquina;n;-
+felipe-froes;4 1 0;curto platinado;n;-
+felipe-lima;4 1 0;maquina;n;C=mural
+felix-klinkhammer;3 2 1;careca;C;-
+fernanda-barbosa;4 1 0;coque loiro;n;dl=mural fl=mural fr=script
+fernando-padilla;3 1 0;mullet;n;fr=muralc kr=mural
+filip-stawowy;4 3 0;raspado loiro;C;dr=tribal
+firas-daud;4 1 1;curto;C;-
+flor-hernandez;4 1 0;longo;n;fl=mural
+francesco-nuzzi;4 1 0;curto;n;pl=swallow fl=mural
+francis-marshall;4 1 0;curto castanho;n;kr=script kl=dagger
+francisco-maciel;0 0 0;curto;m;?
+francisco-prado;4 1 0;curto;n;pl=lion dl=mural fl=mural kl=script
+franklin-esoe;0 0 0;raspado;c;?
+frans-mlambo;0 0 0;raspado;n;?
+frantisek-fodor;4 1 0;raspado;n;-
+frederic-vosgrone;4 3 0;longo loiro;n;-
+frederik-dupras;4 2 0;raspado;C;-
+gabor-boraros;4 1 0;raspado;n;n=mural pl=mural dl=skull fl=mural pr=tribal
+gabriel-bonfim;4 1 0;curto;c;-
+gabriel-brown;3 1 0;curto loiro;n;-
+gabriel-lorenco;5 1 0;maquina;c;pl=lion
+gabriel-ramos;0 0 0;raspado;C;?
+gabriel-roque;5 1 0;curto;s;pr=rose C=script b=blackletter
+gabriel-santos;4 1 0;curto;s;fr=mural fl=mural
+gabriel-urbino;4 1 0;curto;n;s=storm_dragon dr=mural fr=mural
+gabriel-vinicius;4 1 0;curto ruivo;c;fl=mural fr=script
+gabriela-fujimoto;3 1 0;longo;n;-
+gabriella-fernandes;4 1 0;trancas;n;dr=mandala fr=script
+gadzhimurad-khiramagomedov;4 1 2;raspado;C;-
+gaetano-pirrello;4 1 0;curto;c;-
+gaku-sakamoto;3 2 0;curto;n;-
+gamid-khizriev;0 0 0;medio;C;?
+gaston-bolanos;4 1 1;curto;c;dr=mural fr=mural pl=roman fl=mural
+gauge-young;4 1 0;medio castanho;s;fl=muralc
+genadi-jorjoliani;4 3 1;raspado;c;-
+geoff-neal;5 1 0;curto;c;-
+georg-bilogrevic;4 2 0;topete;c;-
+george-hardwick;4 1 0;curto;s;-
+george-staines;3 1 0;medio;n;-
+geraldo-neto;4 1 1;raspado;C;fl=mural
+gianni-vazquez;4 1 0;topete;m;dr=mural fr=mural
+giga-chikadze;4 1 2;careca;c;-
+gigi-canuto;3 2 0;cacheado;n;-
+gilbert-burns;5 1 0;flattop;n;C=script dr=lion fr=mural
+gilbert-nakatani;3 2 0;curto;s;pl=lion dr=rose fr=mural
+gilbert-urbina;4 1 0;mullet;s;-
+gillian-robertson;4 1 0;longo vermelho;n;-
+gjoni-palokaj;4 1 0;curto;C;-
+goga-shamatava;4 1 1;raspado;C;-
+gokhan-aksu;5 1 0;curto castanho;c;-
+gokhan-saricam;4 3 0;curto;c;-
+grant-dawson;4 1 0;curto castanho;n;fr=mural
+gregory-rodrigues;5 1 0;raspado;s;-
+grigor-matevosyan;4 3 2;curto;C;v=script dr=mural
+grigory-popov;4 1 0;curto;n;-
+guilherme-pat;4 2 0;curto;c;fl=mural
+guilherme-uriel;4 3 0;curto;c;pl=mural dl=mural fl=mural
+gunnar-nelson;3 2 1;raspado loiro;c;-
+gustavo-pintos;4 1 0;topete;c;pl=lion fr=script
+gustavo-sousa;4 1 1;raspado loiro;s;-
+hacran-dias;4 1 0;raspado;n;-
+hafeni-nafuka;5 1 0;raspado;n;-
+hamdy-abdelwahab;3 5 3;curto;c;-
+hamza-kooheji;4 1 0;topete;C;-
+hans-kruger;4 1 0;raspado loiro;n;-
+harlysson-nunes-souza;4 1 0;cacheado;n;-
+harry-hardwick;4 1 0;curto castanho;c;-
+harun-kurt;4 1 0;raspado;C;-
+harun-uzun;4 2 0;curto;C;-
+hasan-mezhiev;5 1 0;topete castanho;C;-
+hascen-neri-gelezi;4 1 0;curto;s;-
+hassan-kayani;3 4 0;topete;c;-
+hassan-shaaban;4 1 0;raspado;s;-
+hazem-kayyali;4 3 0;cacheado_medio;m;-
+hecher-sosa;4 1 0;curto;c;dl=mural fl=mural
+hector-saenz;5 1 0;curto;n;-
+hector-santiago;4 1 1;curto;c;-
+henrique-madureira;4 2 0;curto;s;-
+henry-fadipe;5 1 0;careca;C;-
+herbert-batista;5 1 0;raspado;n;-
+herdeson-batista;5 1 0;curto;n;-
+hideo-tokoro;0 0 0;raspado;s;?
+hilarie-rose;3 1 0;coque;n;-
+hiroaki-suzuki;3 2 0;topete platinado;n;-
+hiromasa-ougikubo;0 0 0;raspado castanho;c;?
+hiroya-kondo;4 1 0;topete;n;-
+hiroyuki-tetsuka;5 1 0;raspado;c;-
+hisashi-ezaki;0 0 0;tigela;s;?
+hojat-khajevand;4 2 0;curto;s;-
+holly-holm;4 1 0;longo loiro;n;-
+hoshi-friedrich;4 1 0;careca;s;pr=mandala kl=tribal
+hu-yong;3 2 0;curto;n;-
+hugo-deux;0 0 0;raspado;m;?
+hugo-paiva;4 1 0;raspado;n;-
+hugo-rubio;4 2 0;raspado;c;dr=band fl=mural
+hugo-vach;4 1 0;cacheado_longo castanho;s;-
+humberto-bandenay;4 1 0;curto;n;-
+hunter-lee;4 2 1;medio castanho;m;-
+hussein-salem;4 1 0;topete;c;-
+hyder-amil;4 1 0;curto;s;dl=lion fl=mural
+hyuma-yasui;0 0 0;medio;n;?
+hyunsung-park;4 1 0;curto;n;-
+ian-escuza;3 1 2;curto;s;-
+ian-machado-garry;4 1 0;raspado loiro;s;pl=rose pr=rose s=script dr=script kr=script b=script
+iasmin-lucindo;3 1 0;curto;n;n=mandala v=script dl=script fl=mural
+ibo-aslan;5 2 0;curto;C;-
+ibragim-chuzhigaev;0 0 0;curto ruivo;C;?
+ibragim-magomedov;4 2 2;curto;q;-
+ibuki-shimada;4 2 0;medio;n;-
+ieuan-davies;4 1 0;topete castanho;n;C=mural fl=mural
+ignacio-bahamondes;4 1 0;medio;n;dl=muralc fl=mural fr=blackletter
+igor-michaliszyn;5 1 0;curto;c;-
+igor-olchonov;3 1 0;curto;n;-
+igor-severino;4 1 0;curto;m;-
+igor-wlodarczyk;0 0 0;curto castanho;n;?
+igor-zhirkov;4 2 0;curto castanho;s;-
+ihor-potieria;4 2 0;curto ruivo;c;C=mural s=skull b=mural dr=script fr=mural fl=mural
+ikram-aliskerov;4 1 0;maquina;c;-
+ilia-topuria;4 1 0;topete;c;C=mural s=crowned_t dl=mural fl=mural
+ilias-bulaid;4 1 0;curto;c;-
+ilimbek-akylbek;4 1 0;curto;n;-
+ilkhom-nazimov;4 1 0;curto;s;-
+ilmadi-israilov;4 1 0;curto;c;-
+imam-vitakhanov;3 1 0;curto;n;-
+imanol-rodriguez;4 1 0;cacheado_medio;n;pr=mural dr=mural fr=mural
+impa-kasanganay;5 1 0;curto;c;pr=script pl=wings
+imran-bukuev;0 0 0;curto;q;?
+ingrid-silva;3 1 0;trancas_longas;n;-
+ion-cutelaba;5 1 1;curto castanho;c;-
+ion-surdu;4 1 0;cacheado castanho;c;C=mural dr=mural fr=mural
+ion-taburceanu;4 1 0;topete;c;dl=mural
+irene-aldana;3 2 0;longo;n;-
+irvin-amaya;3 1 0;curto;s;-
+irwing-romero-machado;4 1 0;curto;C;-
+isaac-moreno;4 2 1;raspado;C;-
+isaac-muluh;4 2 0;raspado;c;-
+isaac-thomson;4 1 2;curto castanho;s;-
+isabella-araujo;4 1 0;coque;n;-
+isi-fitikefu;5 1 0;raspado;c;pr=script
+islam-dulatov;4 1 0;curto;n;-
+islam-isaev;3 1 0;raspado;q;-
+islam-makhachev;3 2 1;curto;C;-
+islam-meshev;4 3 1;raspado;s;-
+islam-omarov;4 1 0;medio;C;-
+islam-youssef;4 1 0;curto;m;-
+islam-yunusov;0 0 0;cacheado castanho;n;?
+ismail-naurdiev;4 1 0;cacheado_longo;c;v=script
+israel-adesanya;4 1 0;curto;n;C=blackletter s=storm_dragon dl=geo
+israel-galvan;0 0 0;raspado;m;?
+itsuki-hirata;3 2 0;trancas;n;fr=rose
+ivan-bogdanov;4 2 2;raspado ruivo;s;-
+ivan-buchinger;4 1 0;curto;s;-
+ivan-gnizditskiy;4 1 0;curto castanho;n;-
+ivan-klevets;4 1 0;raspado loiro;n;kl=script
+ivan-shtyrkov;5 3 0;raspado;s;-
+ivan-soloviev;4 2 1;curto castanho;C;-
+iwo-baraniewski;4 2 0;curto loiro;n;dl=mural fl=mural
+jack-della-maddalena;4 1 0;curto ruivo;c;-
+jack-foote;3 1 0;raspado castanho;n;C=mural
+jack-hermansson;4 1 0;curto;s;pr=tribal dr=tribal dl=koi
+jack-james;0 0 0;medio castanho;s;?
+jack-jenkins;4 1 0;mullet_curto castanho;m;-
+jackson-mcvey;3 2 0;longo castanho;s;dr=mural dl=geo
+jackson-weir-white;4 2 2;careca;C;-
+jacob-malkoun;4 2 3;maquina;C;-
+jacob-rosales;4 1 0;topete;c;dr=mural fr=mural
+jacobe-smith;5 1 0;flattop;C;C=script dl=geo
+jacobi-jones;4 2 0;raspado;c;C=tiger dr=geo dl=geo
+jacqueline-cavalcanti;3 1 0;cacheado;n;dl=script s=lotus
+jady-menezes;4 1 0;coque;n;fr=mural fl=mural
+jaeleen-robledo;3 1 0;trancas;n;-
+jafel-filho;4 1 0;curto;n;-
+jai-herbert;4 1 1;curto;c;-
+jailton-almeida;5 2 0;curto;s;pr=script dr=mural fr=geo dl=mural
+jairzinho-rozenstruik;4 3 0;careca;C;-
+jake-matthews;4 1 0;topete castanho;c;dr=mural fr=mural dl=tribal fl=tribal b=tribal
+jake-mchugh;2 1 0;topete;n;-
+jake-woodley;4 1 0;curto castanho;n;fl=rose
+jakub-bahnik;3 1 0;raspado;C;b=script pl=tribal dl=mural fr=mural
+jakub-batfalsky;3 1 0;medio castanho;n;-
+jakub-dohnal;4 1 0;curto castanho;n;-
+jakub-tichota;5 1 0;topete castanho;n;dl=mural fl=mural
+jakub-wiklacz;4 1 0;curto loiro;s;-
+jalin-turner;4 1 0;raspado;g;-
+jamahal-hill;4 2 0;maquina;s;C=script dl=geo
+jamall-emmers;4 1 0;careca;c;pl=lion pr=skull dr=mural fr=mural dl=mural fl=mural b=wings
+james-hendin;3 1 0;curto loiro;C;C=wings kl=script
+james-nakashima;4 2 0;trancas_longas castanho;C;b=tiger
+james-webb;4 1 0;topete castanho;C;C=mural dr=mural fr=mural dl=mural
+jamey-lyn-horth;3 1 0;rabo castanho;n;fr=mural dl=rose fl=mural
+jamie-siraj;4 1 0;curto;c;-
+jan-blachowicz;4 2 0;curto loiro;C;-
+jan-malach;4 2 0;careca;c;-
+jan-siroky;5 1 0;topete castanho;C;pl=portrait dr=mural fr=mural dl=mural kl=skull
+jan-stanovsky;4 1 0;raspado;s;-
+janderson-silva;4 1 0;curto platinado;n;pl=sun fr=mural kr=script
+jaqueline-amorim;3 1 0;longo castanho;n;dr=lion fr=script
+jared-cannonier;5 1 0;afro;c;-
+jared-gordon;4 2 2;careca;c;-
+jarno-errens;4 1 0;curto_tras castanho;s;C=wings s=blackletter kl=script fl=mural
+jarred-brooks;4 1 0;topete castanho;c;C=mural dl=mural
+jasmine-jasudavicius;3 1 0;longo castanho;n;-
+jason-mackay;0 0 0;raspado loiro;n;?
+jaures-dea-gomez;5 1 0;curto;s;-
+javad-mahjoub;4 2 2;careca;c;-
+javid-basharat;4 1 2;curto;C;-
+javier-reyes;4 1 0;medio;c;pr=lion
+jawany-scott;5 1 0;afro;c;-
+jay-alderete;3 2 0;topete;n;pl=crown
+jean-alexander-romano;3 2 0;topete castanho;C;pl=script
+jean-do-santos;5 1 0;curto;n;-
+jean-matsumoto;5 1 0;curto;n;-
+jean-paul-lebosnoyani;5 2 1;medio;m;-
+jean-silva;4 1 0;raspado;C;s=blackletter pl=geo dl=mural fl=mural
+jefferson-nascimento;4 1 0;flattop;s;-
+jeisla-chaves;3 1 0;cacheado castanho;n;v=script dl=script
+jennifer-maia;3 2 0;longo castanho;n;fr=script kl=rose fl=script
+jeongyeong-lee;4 1 0;medio;n;-
+jeremiah-wells;5 1 0;raspado;g;-
+jeremy-pacatiw;4 1 0;topete;n;-
+jeremy-stephens;4 1 1;curto castanho;c;dl=script b=blackletter
+jesse-medina;4 1 0;curto;n;-
+jessica-andrade;4 1 0;curto azul;n;dr=mural fr=mural dl=mural fl=mural
+jessie-rosas;4 1 0;curto;n;-
+jessin-ayari;4 3 0;careca;C;-
+jesus-pinedo;3 1 0;curto;n;-
+jesus-ru;4 1 0;topete loiro;n;dr=mural fr=mural b=script
+jesus-samuel-chavarria;5 1 0;curto;c;-
+jhanlo-mark-sangiao;4 1 0;topete;n;-
+jhonata-diniz;4 3 0;curto;n;pr=mandala dr=mural fl=script b=tribal
+jihin-radzuan;3 1 0;longo;n;-
+jim-miller;4 2 1;curto castanho;c;pl=dagger dl=web fr=mural fl=geo
+jimmy-crute;4 2 0;curto castanho;n;C=wings s=dagger dl=mural fl=mural
+jinnosuke-kashimura;3 2 0;topete;n;dr=rose fr=mural
+jiri-prochazka;4 1 1;curto castanho;c;-
+jixie-molapo;5 1 0;raspado;c;pl=mural
+jj-aldrich;3 2 0;coque ruivo;n;-
+jo-arai;0 0 0;curto;n;?
+joanderson-brito;5 1 0;curto;g;n=mandala C=mural s=mural b=mural dr=mural fr=mural dl=mural fl=mural
+joao-paulo-silva-santos;4 2 0;raspado;c;-
+joaquim-silva;5 1 0;curto;s;dr=mural fr=mural kr=mural dl=mural fl=mural kl=script
+joaquin-buckley;5 1 0;maquina;s;-
+joe-fields;3 1 3;medio castanho;C;-
+joe-hiramoto;0 0 0;medio platinado;n;?
+joe-kropschot;4 1 2;topete;C;pl=leaves dl=mural fl=mural fr=script
+joe-pyfer;4 1 0;curto ruivo;c;-
+joel-alvarez;4 1 0;curto;m;pr=mandala dr=mural fr=geo
+joel-batobo;5 1 0;raspado;c;-
+joel-faglier;3 5 0;curto;m;-
+joel-kouadja;5 1 0;raspado;C;-
+john-castaneda;4 2 0;curto;g;pr=wolf pl=script kr=script fr=muralc
+john-garza;4 1 0;cacheado;n;-
+john-mitchell;4 1 0;curto;c;kl=script
+john-simon;4 1 0;mullet;s;v=script
+john-yannis;4 1 0;raspado;s;C=mural dl=tribal dr=mural
+johnny-campbell;3 1 0;curto castanho;C;-
+johnny-walker;5 1 0;longo_preso;c;-
+jonas-magard;4 1 0;cacheado loiro;n;-
+jonatan-kujawa;4 1 0;raspado;C;dl=mural
+jonathan-astudillo;4 1 0;curto;n;-
+jonathan-micallef;4 1 0;curto;m;-
+jonathan-piersma;3 1 0;raspado ruivo;C;-
+jonathan-ramsay;4 1 0;raspado;s;C=wings n=mural dr=mural fr=mural dl=mural fl=mural b=mural
+jonny-parsons;4 2 1;longo;C;-
+joosang-yoo;4 1 0;curto;n;dr=mural fr=mural
+jordan-fongno;5 1 0;raspado;n;-
+jordan-leavitt;4 2 2;raspado;s;-
+jordan-molinari;3 1 0;topete castanho;c;pr=swallow pl=swallow s=heart fl=mural fr=mural
+jordan-vucenic;4 1 0;curto castanho;s;n=mural C=mural s=mural b=mural dr=mural fr=mural dl=mural fl=mural
+jordan-zebo;5 1 1;raspado;C;-
+jorge-gonzalez;5 1 0;moicano;c;fl=mural dl=mural
+jorge-masvidal;4 2 2;medio;c;pl=geo
+jorick-montagnac;5 1 0;dreads_curto;c;-
+jose-delano;4 1 1;curto;m;-
+jose-miguel-delgado;4 1 0;curto;s;v=script fr=mural fl=script
+jose-montanha;4 3 1;raspado;m;-
+jose-ochoa;4 1 0;curto;s;C=mural
+jose-souza;4 1 0;maquina;m;-
+josef-stummer;4 1 0;topete castanho;c;-
+josefine-lindgren-knutsson;3 1 0;trancas_longas loiro;n;-
+joselyne-edwards;4 1 0;trancas_longas;n;b=script
+joseph-larcinese;4 1 0;raspado;C;-
+joseph-morales;4 1 0;topete;c;v=script dl=script
+josh-emmett;5 1 0;careca ruivo;c;pr=muralc dr=muralc fr=mural pl=script kl=blackletter
+josh-fremd;4 1 0;topete castanho;c;dl=mural fl=mural
+josh-oconnor;3 1 0;topete castanho;c;-
+joshua-abraham;4 2 0;topete castanho;c;dl=muralc fl=mural
+joshua-pacio;4 1 0;topete;n;-
+joshua-van;4 1 0;curto;g;C=mural s=dagger dr=mural dl=mural
+joshuah-magalhaes;4 1 0;curto;n;-
+josiah-harrell;4 2 2;curto;c;fr=mural dl=mural fl=mural
+josiane-nunes;4 2 0;curto;n;dr=mural
+josias-musasa;5 1 0;afro;n;-
+josiel-silva;4 1 0;curto;s;-
+jovan-leka;3 5 0;raspado;c;pl=tribal dl=mural fl=mural kl=script
+jozef-wittner;4 1 0;curto castanho;n;-
+juan-diaz;4 1 0;topete;s;C=wings dl=lion fr=script
+julia-polastri;3 1 0;longo castanho;n;-
+juliana-miller;3 1 0;longo castanho;n;dr=mural fr=mural dl=script
+julianna-pena;3 1 0;longo castanho;n;-
+juliano-prescendo;4 2 0;curto;c;v=script b=script dr=palm dl=muralc fl=mural
+julien-leblanc;4 1 0;careca;c;-
+julio-arce;4 1 0;topete;c;-
+julio-cesar-neves;5 1 0;curto;n;-
+julio-cesar-spadaccini;4 2 0;raspado;C;-
+julius-walker;4 2 0;curto;C;-
+junior-tafa;4 2 0;curto;m;fr=tribal dl=tribal
+juntaro-ushiku;0 0 0;topete;m;?
+junya-hibino;0 0 0;curto castanho;n;?
+juri-ohara;0 0 0;medio vermelho;n;?
+justin-burlinson;4 2 0;curto castanho;n;-
+justin-clarke;4 2 0;careca;c;C=muralc dr=muralc fr=mural dl=muralc fl=mural
+justin-gaethje;4 1 0;curto ruivo;c;dr=cross kr=warrior_crest b=mural
+justin-robinson;4 1 0;trancas_longas;c;pl=script dl=mural fl=mural dr=mural
+justin-vazquez;4 1 0;topete;n;dr=mural dl=mural
+kaan-ofli;5 1 0;topete;C;dr=storm_dragon fr=mural
+kacper-formela;4 1 0;topete;c;pl=mural
+kacper-fornalski;3 1 0;curto ruivo;n;-
+kacper-fratczak;5 1 0;topete;c;pl=mural
+kacper-koziorzebski;4 1 0;coque castanho;c;dr=mural fr=mural
+kacper-matyszewski;4 1 0;curto castanho;n;-
+kacper-paczoski;4 4 0;raspado;c;fr=script
+kacper-pakeltys;5 1 0;raspado;s;-
+kacper-sochacki;4 1 0;raspado;g;dl=mural kr=script
+kade-ruotolo;4 1 0;trancas;n;-
+kai-asakura;4 1 0;medio loiro;n;-
+kai-kara-france;4 1 0;maquina;n;fr=tribal
+kaik-brito;4 1 0;topete;s;pl=script
+kalandar-tabarov;4 1 0;cacheado;c;-
+kam-arnold;3 1 0;curto castanho;C;C=blackletter pr=mural dr=mural dl=mural
+kamaru-usman;5 1 0;careca;s;-
+kamil-gawryjolek;4 3 1;raspado;C;pl=script
+kamil-magomedov;5 1 3;curto;C;-
+kamil-szkaradek;4 1 0;raspado loiro;s;-
+karen-ghazaryan;3 2 1;curto;c;dl=cross
+karim-henniene;4 2 0;topete;c;-
+karine-silva;4 2 0;afro;n;n=rose dl=mural fl=mural
+karla-pastrana;3 2 0;preso;n;fr=mural fl=rose C=mural
+karla-torres;0 0 0;coque;n;?
+karol-rosa;3 1 0;longo castanho;n;v=script dr=script fr=rose dl=mural fl=mural
+karol-rysavy;5 1 0;raspado loiro;C;fr=mural
+karolina-kowalkiewicz;3 1 0;longo castanho;n;-
+karshyga-dautbek;0 0 0;medio;n;?
+karson-koe;5 1 0;topete;n;-
+kasib-murdoch;4 2 0;topete castanho;c;-
+kate-bacik;3 1 0;longo loiro;n;-
+katharina-lehner;4 1 0;cacheado_longo castanho;n;fr=rose fl=lotus v=script
+katlyn-cerminara;3 1 0;rabo loiro;n;-
+kaue-fernandes;4 1 0;curto;c;-
+kayla-harrison;5 1 0;longo loiro;n;-
+kazuki-aimoto;0 0 0;trancas platinado;n;?
+kazumasa-majima;0 0 0;curto;c;?
+keiichiro-nakamura;4 1 0;raspado loiro;n;-
+keita-nakamura;4 2 0;medio;g;-
+keito-yamakita;4 1 0;raspado;n;-
+kelvin-gastelum;3 3 0;topete;c;-
+kenji-bortoluzzi;5 1 0;curto castanho;c;-
+kennedy-nzechukwu;4 2 0;afro;C;-
+kenneth-thomas;4 1 0;curto castanho;n;-
+kenshiro-yamamoto;0 0 0;medio;n;?
+kenta-takizawa;4 2 0;medio;n;-
+kerim-engizek;4 1 0;curto castanho;s;-
+ketlen-souza;3 1 0;curto;n;n=mural dr=mural fr=mural dl=mural fl=mural b=blackletter
+ketlen-vieira;4 2 0;longo;n;dr=mural fr=mural
+kevin-borjas;4 1 0;curto;n;-
+kevin-christian;4 1 0;maquina;c;-
+kevin-cordero;4 1 0;topete castanho;s;fl=mural kl=script
+kevin-enz;4 1 0;raspado castanho;g;C=mural dr=mural dl=mural fr=mural fl=mural
+kevin-holland;4 1 0;dreads_curto;c;C=mural dr=mural fr=mural dl=mural fl=mural
+kevin-jousset;4 1 0;raspado ruivo;s;-
+kevin-munje;4 4 1;raspado;C;-
+kevin-pease;5 1 0;afro;m;-
+kevin-rosas;3 1 0;curto;n;v=script
+kevin-vallejos;4 1 0;curto;n;-
+khadis-ibragimov;3 2 1;curto;s;-
+khalid-taha;0 0 0;raspado;s;?
+khalil-rountree-jr;5 1 0;careca;c;C=mural s=cross b=mural dr=mural fr=mural dl=mural fl=mural
+khalim-nazruloev;5 2 2;curto;C;-
+khamzat-akhmadov;4 2 1;raspado;C;-
+khamzat-chimaev;4 1 1;careca;q;-
+khamzat-sakalov;4 1 0;raspado castanho;C;-
+khanyo-maqam;5 1 0;raspado;s;-
+khaos-williams;5 1 0;trancas;c;C=script dl=script fl=mural
+khasan-dadalov;4 1 0;curto;n;-
+kholmurod-nurmatov;4 2 0;curto;C;-
+khotam-boynazarov;4 2 0;curto;n;-
+khurshed-kakhorov;4 1 1;raspado;C;-
+khusein-kushagov;4 2 1;topete;C;-
+kian-mccarton;0 0 0;curto loiro;n;?
+kieran-joblin;4 1 0;topete;n;pr=script pl=swallow
+kim-kyung-pyo;0 0 0;topete;c;?
+kim-tran;4 2 0;preso;n;-
+king-edokpolo;4 1 0;curto loiro;n;-
+king-green;4 1 0;raspado;c;pr=mural C=mural dr=mural dl=geo fl=script kl=snake
+kirill-grishenko;4 2 1;raspado castanho;s;pl=rose
+kirill-kornilov;4 3 2;raspado castanho;c;-
+klaudia-sygula;3 1 0;coque castanho;n;-
+kleber-koike-erbst;0 0 0;curto;c;?
+klidson-abreu;4 3 0;curto;C;dl=mural fl=mural
+kody-steele;5 1 0;curto;n;fr=mural
+koji-takeda;0 0 0;curto loiro;C;?
+kolton-englund;3 1 0;longo loiro;g;kl=script
+konrad-dyrschka;5 1 0;curto;n;-
+kota-miura;4 1 0;topete;n;-
+kousei-sugino;4 1 0;topete;n;-
+kouta-abe;4 1 0;raspado;n;-
+kristopher-ustijanovski;3 1 0;curto castanho;c;-
+krystian-blezien;4 1 0;topete castanho;n;C=mural b=mural n=tribal dr=mural fr=mural dl=mural fl=mural kr=mural kl=mural
+krystian-kaszubowski;4 1 0;curto castanho;n;-
+krzysztof-jotko;4 1 0;curto castanho;s;dl=mural
+kunle-lawal;5 1 0;dreads_curto;C;-
+kurban-gadzhiev;4 1 3;curto;C;-
+kurban-taygibov;0 0 0;cacheado;C;?
+kurban-zainukov;4 1 0;curto;c;-
+kurtis-campbell;3 1 0;medio ruivo;c;b=warrior_crest fr=mural
+kushi-ishizaka;4 1 0;topete loiro;n;-
+kuya-ito;4 2 0;topete ruivo;n;-
+kyle-daukaus;3 1 0;curto loiro;s;fr=mural fl=script
+kyle-nelson;4 2 2;careca;m;pl=cross fl=orbit
+kyle-prepolec;4 1 1;curto castanho;s;-
+kyle-todrank;4 1 0;curto ruivo;C;pr=pine b=script dr=mural fr=mural
+kyler-phillips;4 1 0;longo;s;-
+kyohei-hagiwara;0 0 0;topete;n;?
+kyoji-horiguchi;4 1 0;maquina;n;-
+kyoma-akimoto;0 0 0;medio platinado;n;?
+laid-zerhouni;5 2 0;raspado;c;-
+lance-gibson-jr;5 1 2;trancas;C;dl=honeycomb pr=geo
+landry-ward;4 1 0;curto castanho;s;fl=script
+lasha-abramishvili;4 2 1;raspado;c;-
+laura-grzyb;4 1 0;longo;n;dl=muralc fl=mural
+laura-vasconcelos;3 1 0;cacheado_longo;n;-
+lawrence-lui;4 1 0;curto;n;-
+lazar-todev;5 2 0;topete;C;dr=script fr=mural dl=mural fl=mural
+leandro-solano;3 1 0;cacheado;C;pr=script pl=script dr=mural
+lee-seung-chul;4 1 0;topete;n;-
+leidiane-fernandes;4 1 0;curto_tras;n;dr=mural
+leo-brichta;4 1 0;curto castanho;n;-
+leon-edwards;5 1 0;curto;c;pr=lion pl=script dr=mural fl=mural kl=script
+leon-hill;0 0 0;topete castanho;c;?
+leon-shahbazyan;3 1 0;topete;C;-
+leonardo-de-oliveira-barbosa;4 3 0;raspado;C;-
+leonardo-silva;5 2 0;raspado;C;pl=script dr=mural fr=mural
+lerone-murphy;4 1 0;curto;g;pl=mural dl=mural kl=rose
+lerryan-douglas;4 1 0;curto;m;C=blackletter dl=mural fl=mural
+levan-chokheli;4 1 1;curto;c;-
+levan-khabalaev;0 0 0;raspado;c;?
+levan-makashvili;5 1 0;raspado;c;-
+levi-rigters;4 1 0;careca;n;-
+levi-rodrigues-jr;4 3 0;curto;n;-
+liam-pitts;4 1 0;topete castanho;c;-
+lincoln-puig;3 2 0;careca;s;dl=mural fl=mural
+lito-adiwang;0 0 0;topete;n;?
+liu-ce;4 1 0;curto;n;-
+livia-castro;3 1 0;trancas;n;-
+liz-carmouche;4 1 0;preso castanho;n;v=leaves dl=mural fl=muralc kl=muralc kr=lotus
+loma-lookboonmee;3 2 0;curto platinado;n;v=script dl=geo fl=geo kr=lotus dr=geo
+loneer-kavanagh;4 1 0;topete;n;dr=mural fr=mural
+loopy-godinez;3 1 0;cacheado castanho;n;-
+losene-keita;5 1 0;maquina;n;-
+louie-sutherland;3 5 0;curto;c;C=script kl=mural pl=mandala fl=mural
+louis-jourdain;4 1 0;curto;s;n=crown pr=lion pl=swallow fl=geo dr=script
+louis-lee-scott;3 1 1;medio;c;kl=mural fr=mural
+luana-pinheiro;3 1 0;longo loiro;n;dr=leaves fr=script fl=script
+luana-santos;3 1 0;longo castanho;n;dl=mural fl=mural fr=script
+lucas-armand;3 4 0;maquina;c;C=eagle fr=geo
+lucas-brennan;3 1 0;curto castanho;c;fr=mural
+lucas-fernando;4 1 0;curto;m;-
+lucas-rafael;4 2 0;raspado azul;c;-
+lucas-rocha;4 1 0;raspado platinado;n;-
+lucas-seibert;0 0 0;topete castanho;c;?
+lucero-acosta;3 1 0;longo;n;-
+lucia-szabova;3 1 0;longo loiro;n;-
+luciano-palhano;5 2 0;raspado;n;C=wings b=mural dr=mural dl=mural fl=mural
+lucie-pudilova;3 1 0;longo castanho;n;-
+ludovit-klein;4 1 0;curto castanho;c;-
+luis-felipe-dias;4 1 0;curto;s;kr=lion v=script dl=script
+luis-francischinelli;4 1 0;curto;s;-
+luis-gurule;4 2 0;careca;C;C=mural dr=mural fr=skull dl=mural fl=mural s=blackletter
+luis-hernandez;4 2 0;mullet;m;-
+luis-rey-gallegos;3 1 0;careca;C;pl=script kl=tribal
+luiz-gustavo;4 1 0;raspado;s;n=mural fl=mural fr=mural
+lukas-chotenovsky;3 1 0;curto castanho;c;fr=mural
+lukas-elias;4 1 0;curto castanho;c;-
+lukas-zavicak;4 1 0;curto castanho;C;-
+lukasz-charzewski;4 1 0;curto;n;kr=script
+lukasz-kopera;4 1 0;raspado;s;fr=lion
+lukasz-olech;4 2 0;topete loiro;C;-
+lukasz-rajewski;4 1 0;topete castanho;c;-
+luke-catubig;3 2 0;curto;s;-
+luke-dally;3 1 1;topete loiro;C;kr=script dl=lion
+luke-fernandez;4 1 1;curto castanho;c;fl=mural
+luke-riley;3 1 1;medio castanho;n;-
+lunar-nicodem;4 1 0;preso castanho;n;-
+machi-fukuda;3 2 0;trancas_longas loiro;n;-
+maciej-kazieczko;4 1 1;curto castanho;c;-
+mackenzie-dern;4 1 0;longo castanho;n;-
+mackenzie-stiller;4 1 0;preso castanho;n;fr=sunflower dl=geo
+macksom-lee;4 1 0;curto;s;-
+macy-chiasson;4 1 0;curto castanho;n;v=wings fl=muralc dl=rose
+mafalda-carmona;3 1 0;coque castanho;n;-
+magdalena-czaban;4 1 0;longo castanho;n;-
+magerram-gasanzade;5 1 0;curto;C;-
+magomed-ankalaev;4 1 0;curto;q;-
+magomed-idrisov;4 3 3;raspado;c;-
+magomed-tuchalov;4 1 0;maquina;q;-
+magomed-zaynukov;4 1 1;curto;q;-
+magomedrasul-gasanov;4 1 1;curto;C;-
+maheshate-hayisaer;4 1 0;topete;n;-
+mahio-campanella;4 1 0;raspado;s;pl=script
+mahsun-beylyarov;4 1 0;cacheado;C;-
+mairon-santos;4 1 0;curto;n;dr=mural
+makharbek-karginov;4 2 3;cacheado;C;-
+makhmud-muradov;4 1 0;curto;c;-
+makoto-takahashi;0 0 0;medio;n;?
+malcolm-wellmaker;4 1 0;curto;s;C=mural s=mural dr=mural fr=mural dl=mural
+mallory-martin;3 1 0;longo;n;dr=mural fr=mural v=script
+mamed-khalidov;4 1 3;curto;C;-
+mamoru-uoi;3 2 0;curto castanho;n;-
+mandel-nallo;5 1 0;curto;m;-
+manel-kape;5 1 0;trancas;c;-
+manoel-sousa;5 1 0;curto;s;-
+manolo-zecchini;4 1 0;curto;n;b=wings fr=mural
+manon-fiorot;4 1 0;longo loiro;n;-
+mansher-khera;4 1 1;cacheado;c;-
+mansur-abdul-malik;5 1 0;trancas;c;-
+mansur-khatuev;0 0 0;curto;q;?
+mansur-malachiev;4 1 1;curto;C;-
+mantas-kondratavicius;4 1 0;medio loiro;n;-
+manuel-torres;4 1 0;curto;n;-
+marat-gafurov;4 2 3;curto;C;-
+marc-andre-barriault;4 1 0;maquina;n;pl=muralc dl=mural fl=mural
+marc-doussis;5 1 0;topete castanho;c;-
+marcel-adur;0 0 0;raspado;C;?
+marcel-mohamed-grabinski;4 1 0;cacheado ruivo;c;-
+marcelo-medeiros;5 1 0;raspado;s;-
+marcelo-morelli;4 1 0;cacheado;n;-
+marciano-ferreira;4 1 0;topete;n;C=mural b=mural dl=mural fl=mural fr=mural
+marcin-filipczak;5 1 0;careca;c;pl=lion b=script v=script dr=mural kl=dagger
+marcin-krakowiak;4 1 0;careca;C;pr=rose kr=script dr=mural
+marcin-tybura;3 4 1;curto castanho;C;-
+marcin-wojcik;4 1 0;raspado loiro;s;C=mural b=eagle
+marcio-barbosa;4 1 0;curto;n;pr=lion pl=script s=script dl=tribal fl=tribal
+marco-novak;4 1 1;raspado castanho;s;-
+marco-tulio;4 1 0;curto;s;pr=script dl=mural fl=mural
+marcos-degli;4 1 0;careca;C;n=mural C=mural dr=mural fr=mural dl=mural fl=mural b=mural
+marcos-rodrigues;4 1 0;raspado;c;pl=script dl=tribal
+marcos-rogerio-de-lima;4 4 0;careca;s;-
+marcus-buchecha;4 3 0;topete;c;-
+marcus-mcghee;5 1 0;trancas;s;C=script dr=mural fr=mural dl=mural fl=mural
+marek-bartl;4 1 0;topete castanho;c;C=muralc b=muralc dr=muralc fr=muralc dl=muralc fl=muralc
+marek-mazuch;4 2 0;cacheado;s;pr=lion dr=mural fr=mural dl=mural kl=mural
+marek-samociuk;0 0 0;raspado loiro;c;?
+marian-ziolkowski;4 1 0;topete;c;-
+marina-rodriguez;3 1 0;longo;n;-
+marina-spasic;3 1 0;preso castanho;n;-
+mario-bautista;4 1 0;curto;n;C=script fr=mural
+mario-piazzon;3 4 0;curto;m;C=mural dr=mural fr=mural
+mario-pinto;4 3 0;curto;C;-
+mariusz-joniak;4 1 0;raspado castanho;C;dr=muralc fr=mural dl=mural
+mariusz-ksiazkiewicz;4 2 0;medio loiro;C;dr=tribal
+mark-choinski;4 1 1;curto castanho;g;pl=tiger
+mark-vologdin;4 1 0;curto ruivo;n;-
+marlon-vera;3 1 0;medio castanho;C;n=mural C=mural b=virgin dr=mural fr=mural dl=mural fl=mural
+marouane-bellagouit;4 1 0;raspado;s;-
+marquel-mederos;4 1 0;curto;c;-
+marta-sos;2 1 0;medio castanho;n;-
+martin-buday;3 4 3;maquina castanho;c;-
+martin-gonzalez;4 2 1;raspado;c;pl=script
+martin-kozak;3 1 0;curto castanho;s;dr=mural fl=mural
+marvin-vettori;4 1 0;curto castanho;n;pl=muralc dl=muralc fl=muralc s=cross fr=mural
+marwan-rahiki;4 1 0;cacheado;g;-
+mason-jones;4 1 0;curto loiro;n;dr=mural fr=mural dl=mural fl=mural v=script kr=script
+masud-zamonov;4 1 1;curto;C;-
+mate-kertesz;4 1 0;topete castanho;c;-
+mate-sanikidze;3 1 0;curto;n;-
+matej-kuznik;0 0 0;raspado;c;?
+matej-penaz;4 1 0;topete castanho;n;-
+mateus-gloria;4 1 0;curto;n;-
+mateus-soares;4 2 0;curto;m;pr=mural fr=geo
+mateusz-duczmal;4 1 0;curto castanho;c;-
+mateusz-gamrot;5 1 1;maquina castanho;c;-
+mateusz-gola;4 2 0;raspado loiro;n;kr=script
+mateusz-janur;4 1 0;raspado;c;dl=mural
+mateusz-legierski;0 0 0;topete castanho;C;?
+mateusz-makarowski;4 2 0;curto castanho;n;pl=virgin
+mateusz-pawlik;4 1 0;raspado loiro;n;C=muralc dl=mural kl=script fr=mural
+mateusz-rebecki;5 1 1;maquina castanho;c;-
+mateusz-strzelczyk;4 1 1;raspado;C;-
+matheus-camilo;4 1 0;maquina;n;-
+matheus-nicolau;4 1 0;topete;c;pl=mural dl=mural fl=mural fr=mural
+matheus-rocha;4 1 0;curto platinado;n;C=wings v=script dr=mural fr=mural dl=mural fl=mural
+matheus-scheffel;3 3 0;careca;c;dr=mural fl=mural
+matheus-severino;3 1 0;topete;m;-
+matous-kohout;5 1 0;topete castanho;c;dl=mural pl=mural kl=leaves
+matt-frevola;4 1 1;curto ruivo;c;fr=script
+matthew-elliott;4 1 2;raspado castanho;s;-
+matthieu-duclos;4 2 3;curto;C;-
+maurice-abevi;5 1 0;curto;c;-
+maurice-adorf;3 1 0;topete loiro;C;pl=plume fl=script
+mauricio-ruffy;4 1 0;curto_tras castanho;c;C=mural dl=mural fl=mural
+max-coga;4 2 0;raspado;c;dl=mural fl=mural
+max-gimenis;4 4 0;careca;C;pl=mural dl=mural
+max-handanagic;4 1 0;topete castanho;c;pr=roman dl=roman fl=script
+max-holloway;4 1 0;curto;s;C=mural b=blackletter dr=mural fr=mural dl=mural fl=mural
+max-holzer;4 1 0;raspado loiro;n;-
+maxim-grishin;4 1 0;curto castanho;n;-
+maycee-barber;4 1 0;longo castanho;n;-
+maycon-silvan;0 0 0;curto;C;?
+mayra-bueno-silva;3 2 0;longo castanho;n;dr=mural fr=mural
+mayton-perea;4 1 0;trancas;s;-
+megan-morris;3 2 0;longo castanho;n;-
+mehdi-baydulaev;0 0 0;medio;C;?
+mehdi-saadi;3 2 0;raspado;C;-
+melany-gomez;3 1 0;preso;n;-
+melissa-amaya;3 1 0;longo castanho;n;-
+melissa-croden;3 1 0;longo loiro;n;n=rose
+melissa-gatto;3 1 0;longo;n;-
+melissa-mullins;3 1 0;preso castanho;n;v=script s=mandala fr=mural fl=script
+melquizael-costa;3 1 0;curto vermelho;n;pl=portrait
+melsik-baghdasaryan;4 1 0;medio castanho;s;dl=mural fl=mural
+melvin-van-suijdam;4 1 0;topete castanho;s;-
+merab-dvalishvili;4 1 1;curto castanho;c;pl=cross
+mia-grawe;4 1 0;trancas_longas;n;-
+michael-aljarouj;4 1 0;maquina;c;-
+michael-aswell-jr;3 1 1;curto;C;-
+michael-barber;4 1 0;raspado castanho;n;C=mural pr=storm_dragon n=script
+michael-boylan;4 2 2;curto castanho;c;-
+michael-chandler;5 1 1;curto_tras castanho;s;pl=script kr=script
+michael-deiga-scheck;4 1 2;careca;c;C=mural dr=mural fr=mural dl=mural fl=mural
+michael-johnson;4 1 0;dreads_curto;c;dr=mural dl=mural kl=script v=script
+michael-morales;4 1 0;maquina;n;C=mural pl=script kr=mural dr=mural fr=mural dl=mural fl=mural
+michael-oliveira;5 1 0;maquina;c;-
+michal-borowski;4 1 0;curto;c;-
+michal-domin;4 1 0;curto castanho;n;-
+michal-dreczkowski;4 1 0;raspado;C;dl=mural dr=mural fr=mural fl=mural
+michal-hawro;4 2 0;raspado castanho;n;pr=swallow pl=tiger
+michal-hir;4 1 0;raspado loiro;n;-
+michal-martinek;3 4 0;careca;C;pl=mural dl=mural fl=mural fr=mural
+michal-michalski;4 2 1;curto castanho;C;dr=mural fr=mural dl=mural fl=mural
+michal-oleksiejczuk;3 2 0;curto castanho;c;pr=mural dr=mural kl=virgin
+michal-piwowarski;5 1 0;raspado;n;C=blackletter dr=mural fr=mural dl=mural fl=mural
+michel-pereira;5 1 0;maquina;C;-
+michel-prazeres;4 2 0;maquina;s;pl=portrait dr=mural fr=mural v=script
+michel-silva;4 1 0;topete;n;pr=script dl=heart
+michele-clemente;3 1 2;cacheado castanho;c;-
+michele-dos-santos-oliveira;4 1 0;longo;n;-
+michele-oliveira;4 1 0;longo;n;-
+michelle-montague;4 1 0;longo loiro;n;-
+mick-parkin;3 4 1;curto castanho;s;-
+mick-stanton;4 1 0;raspado castanho;s;kr=lion dl=mural
+mickey-gall;4 1 2;topete castanho;n;-
+miesha-tate;4 1 0;rabo castanho;n;-
+miguel-haro;4 1 0;careca;C;C=mural dr=mural fr=mural dl=mural fl=mural
+miguel-sevasin;4 3 2;topete;c;pl=sun
+mike-davis;4 1 0;curto;s;pr=script pl=orbit dl=mural kr=mural fr=mural
+mike-malott;4 1 0;topete castanho;n;-
+mike-perry;4 1 0;curto;c;pl=mural dr=mural fr=mural dl=mural fl=mural b=blackletter
+mikhail-dolgov;4 2 0;curto castanho;s;-
+mikhail-doroshenko;5 1 0;medio castanho;n;-
+mikhail-egorov;4 2 0;careca;s;-
+mikhail-kolobegov;4 2 0;curto;s;-
+mikhail-odintsov;4 2 0;raspado castanho;C;dl=mural dr=mural
+mikio-ueda;0 0 0;curto;n;?
+mikuru-asakura;0 0 0;curto;s;?
+milan-datelinka;4 1 0;curto castanho;n;b=script
+mileide-simplicio;4 1 0;coque;n;-
+miles-johns;5 1 0;careca;c;C=mural dr=mural kr=geo
+milos-janicic;4 1 1;topete;c;kr=portrait
+milosz-kruk;0 0 0;topete castanho;n;?
+mingyang-zhang;4 1 0;curto;n;-
+miranda-maverick;4 1 0;longo loiro;n;-
+mirza-hopovac;4 3 0;careca castanho;C;pr=mural dr=mural fr=mural pl=script dl=mural
+mitch-mckee;5 1 0;topete castanho;n;v=script
+mitch-ramirez;4 1 0;curto;c;C=blackletter b=compass
+mitch-raposo;4 1 0;topete;s;fl=mural
+mizuki-inoue;0 0 0;trancas;n;?
+mkhitar-barseghyan;4 1 1;raspado;C;-
+mochamed-machaev;4 1 0;curto;n;-
+modestas-bukauskas;4 1 0;curto castanho;s;dl=mural fl=mural
+modestino-rodrigues;4 1 0;maquina;n;-
+mohamed-alsameea;3 1 0;curto;m;-
+mohamed-said-maalem;5 1 0;topete;C;dl=stars
+mohammad-fahmi;5 1 0;raspado;c;-
+mohammad-jano;0 0 0;medio;s;?
+mohammad-yahya;3 1 1;curto castanho;c;-
+mohammed-sadok-trabelsi;4 1 0;raspado;s;-
+mohammed-usman;5 2 0;maquina;n;C=mural dr=mural fr=mural dl=mural fl=mural b=mural
+mohammed-walid;4 1 0;topete;c;fl=script
+monika-chochlikova;2 1 0;rabo ruivo;n;kl=rose
+monique-adriane;4 1 0;medio loiro;n;dr=mural fr=mural
+montana-de-la-rosa;3 1 0;longo castanho;n;-
+montel-jackson;4 1 0;curto;c;C=script
+montserrat-conejo-ruiz;3 2 0;medio;n;n=mural dr=mural fr=muralc dl=muralc
+morgan-charriere;5 1 0;dreads_curto vermelho;c;C=mural
+morgann-gbolou;5 1 0;curto;c;-
+moritz-merten;3 1 0;curto loiro;n;-
+morteza-rashvandi;4 1 0;raspado;c;fr=tiger
+moses-deng;3 1 0;twists;n;-
+moshe-aladi;4 2 0;curto;m;C=wings dl=mural fl=mural
+moustapha-diakhate;5 1 0;curto platinado;c;-
+movsar-evloev;4 1 1;curto castanho;q;-
+muhammad-mokaev;4 1 1;raspado;q;-
+muin-gafurov;4 1 3;curto;q;-
+mukhamad-vakhaev;0 0 0;raspado;C;?
+mukhamed-kokov;5 1 0;curto;C;-
+mukharem-yakubov;3 1 0;medio;n;-
+murad-abdulaev;0 0 0;curto;C;?
+murad-guseinov;4 1 1;raspado;C;-
+murad-kalamov;0 0 0;curto;q;?
+murad-mirzaev;4 2 0;curto;q;-
+murat-tuysuz;4 2 2;curto;C;-
+murtazali-magomedov;4 1 1;curto castanho;q;-
+muslim-magomedov;4 2 0;medio;C;-
+muslim-salikhov;4 1 0;maquina;q;-
+muslim-tulshaev;3 1 0;curto castanho;s;-
+muso-vistokadamov;0 0 0;curto;C;?
+myktybek-orolbai;4 1 0;curto;g;-
+myron-dennis;4 2 0;raspado;c;dr=mural fr=mural dl=mural fl=mural
+nacim-belhouachi;4 1 0;curto;n;-
+nagila-bruna;3 1 0;trancas;n;-
+namo-fazil;4 2 0;raspado;C;pr=compass pl=compass b=mandala s=compass
+namsrai-batbayar;4 1 0;curto;n;-
+nashkho-galaev;4 1 1;curto;C;-
+nasrat-haqparast;4 1 1;curto;C;-
+nassourdine-imavov;4 1 1;curto;C;-
+natalia-alves;4 1 0;cacheado_longo castanho;n;-
+natalia-silva;3 1 0;cacheado_medio;n;-
+natalie-salcedo;3 2 0;trancas_longas;n;v=script
+natan-niewiadomski;4 1 0;careca;C;C=script dr=mural fr=mural dl=muralc fl=mural
+nate-landwehr;4 1 0;curto loiro;n;pl=script b=blackletter
+nathan-haywood;4 1 0;curto castanho;n;dl=mural fl=mural
+nathan-jones;4 1 0;careca;c;-
+nathaniel-wood;4 1 1;curto castanho;g;-
+navajo-stirling;4 1 0;raspado platinado;n;dr=mural fr=mural dl=mural fl=mural
+nawras-abzakh;4 1 0;topete;c;-
+nazareth-lalthazuala;5 1 0;topete;n;-
+nazim-sadykhov;4 1 1;curto;c;-
+neil-magny;4 1 0;dreads_curto;c;-
+nell-ariano;4 1 0;careca;c;-
+niamh-kinehan;4 1 0;preso loiro;n;fl=script
+nicholas-hwende;5 1 0;raspado;n;-
+nick-galanti;4 1 1;topete;C;-
+nick-hrabec;3 1 0;topete castanho;C;C=script dr=mural
+nick-klein;4 1 0;medio castanho;c;C=muralc fr=geo
+nick-maximov;4 2 0;raspado castanho;s;C=mural kr=mural kl=mural dr=mural dl=mural
+nicolaj-wagner;4 2 3;careca;C;dr=mural fr=mural dl=mural
+nicolas-dalby;4 2 0;trancinhas castanho;C;dr=wings dl=wings fl=mural
+nicolas-leblond;4 1 1;curto castanho;C;fr=script
+nicolle-caliari;3 1 0;longo castanho;n;fr=mural
+nik-bagley;4 1 1;medio castanho;c;dl=tribal
+nikita-krylov;4 1 3;medio castanho;c;pl=norse dr=wings
+nikita-prikhodko;4 1 0;curto castanho;n;-
+niklas-stolze;4 1 2;curto loiro;C;dl=mural fl=mural
+niko-samsonidse;4 1 0;topete castanho;c;-
+nikola-dipchikov;4 2 1;raspado;c;-
+nikolaos-serbezis;4 1 0;topete;s;-
+nikolas-motta;4 1 0;curto;n;C=mural dr=mural fr=mural dl=mural fl=mural
+nikolay-veretennikov;4 1 0;curto castanho;n;dl=geo
+nilson-rojas;4 1 0;curto;n;b=tiger fl=script
+nina-milosevic;3 1 0;trancas_longas castanho;n;-
+nizambek-abdrashitov;4 2 0;curto;n;-
+nkosi-ndebele;4 1 0;raspado;n;-
+noah-gugnon;4 1 0;raspado castanho;n;-
+noah-hermosillo;5 1 0;topete;s;v=script dr=band fl=mural dl=geo
+noah-kiszka;4 2 0;topete castanho;n;fl=mural
+nonoka-sakamoto;0 0 0;preso;n;?
+nora-cornolle;4 1 0;coque ruivo;n;n=script dr=tribal fr=tribal fl=tribal
+norma-dumont;4 1 0;rabo;n;dr=mural fr=mural kl=wings
+nueraji-taiyilake;4 1 0;maquina;n;-
+nurbek-kabdrakhmanov;3 1 0;medio;n;-
+nursulton-ruziboev;4 1 0;curto;q;-
+nurullo-aliev;4 1 1;topete castanho;q;-
+nyamjargal-tumendemberel;4 1 0;curto;g;C=tiger dr=mural fr=mural dl=muralc fl=mural
+oban-elliott;4 1 0;curto castanho;c;C=script dr=mural fr=mural fl=script
+ok-rae-yoon;4 1 0;topete;g;-
+oleg-borisov;0 0 0;curto;c;?
+oleg-olenichev;4 2 1;topete castanho;c;-
+ollie-sarwa;3 1 0;topete ruivo;c;pr=mural pl=skull b=script dr=mural fr=mural dl=mural fl=mural
+ollie-schmid;4 1 0;curto castanho;n;dl=script fl=mural
+omar-amasha;3 3 2;raspado;c;-
+omar-hussein;4 1 0;curto castanho;c;-
+omar-solomanov;3 1 2;medio;c;-
+omar-tugarev;4 2 0;raspado;C;-
+omiel-brown;5 1 0;raspado;c;-
+ondrej-raska;4 1 1;curto castanho;c;-
+oscar-jurado-sanchez;4 1 1;curto;c;-
+osimkhon-rakhmonov;4 1 0;curto;n;-
+oskar-buga;4 2 0;raspado loiro;n;-
+oskar-staszczak;4 1 0;raspado;c;pl=portrait pr=geo dl=mural fl=mural
+oskar-szczepaniak;4 1 0;topete ruivo;n;-
+otari-tanzilovi;4 1 2;curto;q;-
+ottman-azaitar;4 1 0;maquina;C;-
+oumar-sy;5 1 1;curto;c;-
+owais-yaqoob;4 2 3;topete;C;-
+oyatullo-muminov;0 0 0;curto;c;?
+ozan-aslaner;3 1 1;topete;s;-
+ozodbek-murodov;4 2 0;curto;n;-
+ozzy-diaz;4 2 3;maquina;c;C=blackletter fl=mural
+paddy-mccorry;3 2 0;curto castanho;c;-
+paddy-pimblett;3 1 1;tigela loiro;n;-
+paris-moran;3 1 0;curto;C;-
+pascal-hintzen;0 0 0;topete loiro;s;?
+pat-sabatini;4 1 0;curto castanho;c;-
+patricio-pitbull;4 1 0;curto;C;-
+patrick-spirk;4 1 0;careca;c;C=mural b=blackletter dr=mural fr=mural dl=mural
+patrick-vespaziani;5 2 0;curto;c;dr=mandala kl=cross
+patrik-kincl;5 1 1;topete castanho;C;pl=lion dl=script
+patrik-sebek;3 2 0;curto castanho;n;-
+patryk-kaczmarczyk;4 1 0;topete castanho;n;dl=mural
+patryk-surdyn;4 1 0;raspado loiro;n;-
+paul-elliott;5 2 0;careca;C;-
+paulino-siller;4 3 0;careca;s;pl=lion dl=mural
+paulo-costa;5 1 0;topete;n;-
+paulo-oliveira;4 1 0;topete;n;-
+paulo-victor-santos-silva;0 0 0;medio;n;?
+pavel-andrusca;4 1 0;curto castanho;n;-
+pavel-dailidko;4 1 0;raspado;C;C=tribal b=tribal dr=tribal fr=mural dl=mural fl=mural
+pavel-gordeev;4 1 0;raspado;c;-
+pavel-vitruk;4 2 0;raspado castanho;s;-
+pavel-vladev;4 1 0;raspado;C;-
+pavol-langer;4 1 0;careca;n;-
+payton-talbott;4 1 0;cacheado;n;s=dagger kl=mural
+peace-nguphane;4 1 0;raspado;c;fl=rose
+peter-danesoe;4 2 0;raspado;n;-
+peter-gabal;4 1 0;curto ruivo;C;dl=mural fl=mural
+petr-bartonek;3 2 0;curto loiro;c;-
+petr-yan;4 1 1;curto castanho;s;-
+petru-buzdugan;5 1 0;raspado loiro;n;-
+piera-rodriguez;4 1 0;preso vermelho;n;-
+piero-guaylupo;4 2 0;curto;n;n=script pl=scorpion dl=mural fl=mural fr=cross
+piotr-kacprzak;4 1 0;raspado;c;-
+piotr-kuberski;4 2 0;raspado castanho;C;-
+piotr-wawrzyniak;4 2 0;curto castanho;n;-
+polyana-viana;3 1 0;longo;n;b=orbit dl=mural fl=mural
+priscila-cachoeira;4 1 0;longo loiro;n;dr=mural fr=mural dl=mural fl=mural
+puja-tomar;3 1 0;medio;n;dl=mural fl=mural
+punahele-soriano;5 1 0;curto_tras;n;dl=tribal
+qihui-yan;3 3 0;curto;n;-
+quentin-pasley;4 1 2;afro;c;pl=script fl=script
+quillan-salkilld;4 1 0;cacheado castanho;m;fr=mural
+quincy-evans;4 2 0;twists;C;v=mural
+radek-rousal;4 1 0;topete loiro;c;C=mural n=mural dr=mural fr=mural dl=mural fl=mural
+radoslaw-paczuski;5 1 0;careca;c;-
+radovan-uskrt;4 2 1;raspado castanho;c;-
+rafa-garcia;4 1 0;maquina;g;-
+rafael-do-nascimento;4 1 0;topete;n;pr=mandala dr=tribal
+rafael-dos-anjos;4 1 0;curto;n;dl=tribal
+rafael-estevam;4 1 0;curto;m;pl=script dl=mural fl=mural
+rafael-fiziev;5 1 1;cacheado_longo castanho;C;-
+rafael-pereira;4 1 0;raspado loiro;n;dr=tribal
+rafael-tobias;4 1 0;raspado;n;b=blackletter fr=mural
+rafal-haratyk;4 2 1;careca;C;-
+raiane-vinuto;3 2 0;coque;n;dl=mural fl=mural
+ramazan-emeev;0 0 0;curto;s;?
+ramazan-gitinov;4 1 3;raspado;C;-
+ramazan-kishev;4 2 2;curto;C;-
+ramazan-ragimov;5 1 0;topete;C;-
+ramazan-temirov;4 1 0;curto;n;-
+ramiro-jimenez;4 2 0;curto;n;-
+ramiz-brahimaj;4 1 1;curto;c;-
+ramon-taveras;4 2 0;curto;c;C=mural s=mural kr=geo fr=mural dr=mural dl=mural fl=mural
+ramzan-jembiev;4 1 0;raspado;c;-
+ramzan-suleymanov;3 2 1;curto;C;-
+randy-brown;4 1 0;curto;s;C=mural dr=mural dl=mural
+raoni-barcelos;5 1 0;maquina;s;C=script pl=tribal dl=tribal fl=mural
+raphael-federico;4 1 0;topete;n;-
+raquel-pennington;4 2 0;preso castanho;n;dr=tribal fr=mural fl=mural kl=tribal v=tribal
+rashid-vagabov;4 1 1;careca;q;-
+rasul-albaskhanov;4 1 0;curto;C;-
+rauan-bekbolat;4 1 0;curto;n;-
+raul-lemberanskij;4 1 0;topete;c;-
+raul-rosas-jr;4 1 0;cacheado;n;-
+raul-tutarauli;5 1 0;raspado;s;-
+rayan-atmani;4 1 3;curto;C;-
+rayanne-dos-santos;3 1 0;longo vermelho;n;fl=mural v=script
+raymart-quintana;3 2 0;curto;c;dr=mural
+reece-mclaren;4 1 0;topete;n;-
+reese-watkins;4 3 0;afro platinado;c;C=mural dr=mural fr=mural dl=mural
+regina-tarin;3 2 0;longo castanho;n;fr=rose
+rei-tsuruya;3 1 0;medio;n;-
+reinier-de-ridder;4 1 1;curto castanho;s;-
+ren-hiramoto;0 0 0;medio platinado;n;n=mural
+rena-kubota;3 1 0;preso castanho;n;-
+renat-ondar;4 2 0;curto;n;-
+renata-mascena;0 0 0;preso;n;?
+renato-moicano;4 1 0;curto castanho;m;C=mural n=mural dr=mural fr=mural dl=mural fl=mural
+rhys-mckee;3 1 0;curto castanho;s;C=mural b=lion kr=rose dr=mural fr=mural dl=mural fl=mural
+ricardo-prasel;4 3 0;topete;C;-
+richard-muzaan;5 1 0;raspado loiro;n;-
+richie-miranda;4 1 0;afro;c;pl=wings dl=mural fl=mural
+ricky-simon;4 1 0;curto;n;dl=mural fl=mural kr=mandala
+rikuto-shirakawa;0 0 0;topete;n;?
+rinya-nakamura;4 1 0;curto;n;-
+rivaldo-pereira;5 1 0;raspado;n;-
+rizvan-abuev;3 1 1;raspado;C;-
+rizvan-kuniev;3 4 2;curto;q;-
+rj-harris;3 4 0;careca;c;pl=mural dl=mural fl=mural dr=mural
+rob-font;4 1 2;curto_tras;C;dr=geo fl=geo
+robbie-ring;3 1 0;curto castanho;n;dr=mural dl=mural kl=mandala
+robelis-despaigne;5 2 0;curto platinado;n;-
+robert-bryczek;5 1 0;curto castanho;c;-
+robert-pukac;4 1 0;raspado castanho;s;C=wings n=mural dr=mural fr=mural dl=mural fl=mural
+robert-ruchala;3 1 0;raspado loiro;n;dl=muralc fl=muralc
+robert-valentin;4 1 0;medio loiro;c;C=norse b=sun dr=band dl=band
+robert-whittaker;4 1 1;maquina castanho;g;dr=tribal pr=tribal pl=stars
+roberto-romero;4 1 0;coque;n;fl=mural
+roberto-satoshi-souza;0 0 0;curto;c;?
+roberto-soldic;5 1 0;curto castanho;s;dr=mural fr=mural fl=mural
+roberto-villalobos;4 2 1;topete;c;-
+robin-frank;4 1 1;curto castanho;n;-
+robin-roos;4 1 0;raspado loiro;n;C=mandala dr=mural fr=mural dl=mural kr=mural
+rodolfo-bellato;5 1 0;curto castanho;c;C=muralc dr=muralc fr=muralc dl=muralc fl=mural
+rodolfo-dos-santos;4 3 0;raspado;g;pl=koi
+rodolfo-vieira;5 1 0;curto;c;pl=tribal dl=tribal fl=geo
+rodrigo-praia;4 1 0;topete;c;pr=script pl=tribal kl=mural
+rodrigo-sezinando;4 1 0;curto loiro;n;fl=script
+rodrigo-vera;4 1 0;topete;m;dl=tribal
+rogerio-bontorin;4 2 0;curto;c;pl=script dl=tribal fr=tribal
+roland-dunlap;5 1 0;raspado;c;fr=mural
+roman-dolidze;5 1 3;curto;c;dl=mural
+roman-gusev;4 1 3;raspado;s;-
+roman-kopylov;4 1 0;cacheado castanho;n;-
+roman-ogulchansky;4 1 0;curto;s;-
+roman-paulus;3 1 0;raspado castanho;n;-
+roman-puga;4 1 0;cacheado;n;-
+roman-szymanski;5 1 0;topete castanho;s;-
+ronald-paradeiser;4 1 0;curto castanho;s;-
+ronaldo-rodriguez;4 1 0;curto;n;dr=mural fr=muralc
+rong-zhu;4 2 0;curto;n;fr=script
+rony-henrique;4 1 0;curto;n;C=blackletter dl=mural fl=mural fr=script
+roque-conceicao;4 1 0;maquina;n;pr=script
+rose-namajunas;3 1 0;raspado loiro;n;-
+rostislav-ponomarenko;4 2 0;topete castanho;g;-
+roy-meyer;4 2 0;raspado;c;-
+roza-gumienna;3 1 0;longo castanho;n;-
+ruan-miqueias;5 1 0;cacheado;C;-
+ruben-wolf;0 0 0;moicano loiro;C;?
+ruslan-abiltarov;4 1 0;curto castanho;c;-
+ruslan-belkharoev;4 2 2;curto;c;-
+ruslan-gabaraev;4 1 3;raspado;C;-
+ruslan-kolodko;4 1 1;topete;c;fl=script fr=script
+ruslan-mammadov;4 2 3;curto;c;-
+ruslan-medzhidov;0 0 0;curto;s;?
+ruslan-satiev;4 1 0;curto;C;-
+rustam-asuev;3 2 0;medio castanho;q;-
+rustam-kerimov;4 1 0;raspado;C;-
+rustem-kudaibergenov;4 2 1;raspado;c;-
+ryan-gandra;4 2 0;curto platinado;c;dl=mural fl=mural
+ryan-kuse;4 1 0;medio;g;C=mural dl=muralc
+ryan-loder;4 1 2;curto castanho;c;-
+ryan-spann;4 3 0;trancinhas;C;pr=script pl=shield dr=mural
+ryo-takagi;4 2 0;topete castanho;c;-
+ryogo-takahashi;5 1 0;topete;n;kl=mural
+ryohei-kurosawa;4 1 0;medio;n;-
+ryoto-nishiyama;3 1 0;medio castanho;n;-
+ryskulbek-ibraimov;4 2 0;raspado;s;-
+ryugo-takeuchi;4 4 0;curto;n;-
+ryusei-ashizawa;0 0 0;topete vermelho;s;?
+ryuya-fukuda;0 0 0;cacheado castanho;g;?
+said-nurmagomedov;4 1 0;topete castanho;q;-
+saifulla-dzhabrailov;0 0 0;curto;q;?
+saimon-oliveira;4 1 0;curto;m;pr=tribal dr=tribal fl=mural dl=band
+sajid-raihan;3 2 1;curto;c;-
+sakhi-qambari;4 2 0;raspado;s;-
+salah-eddine-hamli;5 1 1;topete;C;-
+salahdine-parnasse;5 1 0;maquina;c;-
+salimgerey-rasulov;0 0 0;raspado;C;?
+sam-creasey;4 1 0;trancas_longas;n;dl=tribal pr=mural
+sam-hughes;4 1 0;rabo castanho;n;-
+sam-marles;4 1 0;raspado castanho;s;pr=mural pl=palm
+sam-patterson;3 1 0;curto loiro;s;dl=mural fl=mural fr=mural
+samuel-bark;4 1 0;curto loiro;c;fl=mural
+samuel-kristofic;4 1 0;raspado castanho;C;C=mural n=mural dr=mural fr=mural dl=mural fl=mural kl=mural
+samuel-sanches;4 1 0;curto;s;C=mural fr=mural
+samuel-silva;4 1 0;careca;n;fr=mural dl=mural
+sang-won-kim;4 1 0;raspado;n;v=script b=script
+santiago-luna;4 1 0;topete;n;-
+santiago-ponzinibbio;4 1 0;maquina;s;pl=tribal dr=tribal fr=tribal
+santiago-prieto;3 1 0;medio;n;-
+saori-oshima;3 1 0;medio;n;-
+saul-tijerina;4 1 0;topete;n;-
+saygid-abdulaev;4 1 1;curto castanho;C;-
+saygid-guseyn-arslanaliev;4 1 1;raspado;c;-
+saygid-izagakhmaev;4 1 1;curto castanho;c;-
+sean-brady;4 1 0;curto castanho;C;n=mural C=mural s=mural b=portrait dr=muralc fr=muralc dl=muralc fl=muralc
+sean-clancy-jr;3 1 0;topete castanho;n;-
+sean-gauci;4 1 0;curto;n;-
+sean-king-iii;4 1 0;topete castanho;c;kr=script dl=mural fl=mural
+sean-omalley;3 1 0;cacheado_medio vermelho;s;C=muralc b=portrait kr=mural dl=muralc fl=muralc fr=mural
+sean-sharaf;3 4 0;careca;C;C=mural dr=mural fr=mural dl=mural fl=mural
+sean-strickland;4 1 2;maquina castanho;n;-
+sean-woodson;2 1 0;maquina;c;b=blackletter pl=script dr=mural fr=script
+sebastian-decowski;5 1 0;topete castanho;c;pl=script dr=script
+sebastian-heil;4 3 1;raspado castanho;C;-
+sebastian-herzberg;4 3 0;medio castanho;s;-
+sebastian-przybysz;4 1 0;curto castanho;n;dl=muralc fl=mural kl=storm_dragon fr=script
+sedriques-dumas;4 1 0;dreads_curto;n;C=mural s=script b=script dr=mural fr=mural dl=mural fl=mural n=stars
+seiichiro-ito;4 1 0;topete loiro;n;-
+seika-izawa;0 0 0;trancas_longas castanho;n;?
+seokhyeon-ko;4 1 0;curto;n;dl=mural fl=mural
+sergei-pavlovich;5 3 0;curto loiro;n;-
+sergey-kalinin;4 1 0;raspado castanho;C;C=wings dl=mural
+sergey-romanov;4 1 1;curto castanho;c;-
+sergey-starodub;4 2 1;curto castanho;C;-
+serghei-spivac;4 3 0;maquina loiro;n;pr=lion dr=mural
+sergio-pettis;4 1 0;curto;g;pl=portrait pr=script dr=mural fr=mural
+sergiusz-zajac;4 1 3;raspado castanho;c;fr=mural kr=mural fl=mural
+serhiy-sidey;4 1 0;curto castanho;c;dr=mural fr=mural
+shadi-kabbani;4 1 0;topete;c;-
+shamil-abdulaev;5 1 3;curto;C;-
+shamil-erdogan;4 2 3;raspado;c;-
+shamil-gasanov;5 1 3;medio;C;-
+shamil-gaziev;3 5 2;careca;q;-
+shamil-magomedov;4 2 1;medio;s;-
+shamil-shikhshabekov;4 2 1;curto;C;-
+shane-collins;4 1 0;topete loiro;n;-
+shanelle-dyer;4 1 0;trancinhas;n;-
+shanna-young;4 1 0;longo castanho;n;dr=script
+shannon-clark;4 2 0;longo castanho;n;-
+shannon-van-tonder;4 1 0;topete castanho;n;dl=mural fl=mural
+shauna-bannon;3 1 0;medio platinado;n;-
+shavkat-rakhmonov;4 1 1;curto;n;-
+shawn-marcos-da-silva;0 0 0;afro_grande castanho;c;?
+shawn-tillman;4 1 0;twists;s;-
+shealor-ladd;3 3 1;curto castanho;s;-
+shi-ming;3 2 0;preso;n;-
+shido-boris-esperanca;5 1 0;raspado;c;dr=mural
+shim-yu-ri;3 1 0;trancas_longas;n;dr=wolf dl=rose
+shinobu-ota;0 0 0;topete azul;s;?
+sho-patrick-usami;0 0 0;curto loiro;s;?
+shoaib-yousaf;4 1 0;maquina;c;-
+shohei-nose;4 1 0;raspado;n;-
+shoko-sato;0 0 0;curto;s;?
+shoma-shibisai;0 0 0;medio;m;?
+shozo-isojima;4 1 0;medio;n;-
+shuhei-sakano;4 1 0;medio;n;-
+shunki-mitsui;0 0 0;topete;n;?
+shunta-nomura;0 0 0;curto;n;?
+shuya-kimura;4 1 0;topete;n;-
+silvestre-sanchez;4 2 0;curto;n;dl=muralc fl=muralc
+simbarashe-hokonya;5 1 0;raspado;n;-
+smilla-sundell;3 1 0;rabo castanho;n;-
+so-yul-kim;0 0 0;coque;n;?
+sodiq-yusuff;5 1 0;curto;c;-
+sofia-montenegro;3 1 0;longo loiro;n;dl=mural fl=mural dr=script
+sofian-bougamoun;0 0 0;topete;c;?
+solomon-simon;5 1 1;curto;C;-
+song-yadong;5 1 0;curto;n;-
+sora-yamamoto;4 2 0;topete;n;-
+souheil-kaouchen;4 1 0;cacheado;c;-
+spartak-mikayelyan;3 2 1;cacheado_medio castanho;C;-
+spike-carlyle;4 1 0;curto_tras ruivo;c;-
+stamp-fairtex;3 2 0;trancas_longas;n;b=script
+stan-dorsainvil;4 1 0;curto;s;C=script
+stanislav-vlasenko;4 3 0;curto;s;-
+stefan-vojcak;4 4 0;careca loiro;n;-
+stepan-gorshechnikov;4 3 2;raspado castanho;C;dr=mural
+stephanie-egger;4 1 0;longo;n;-
+stephanie-luciano;3 1 0;longo castanho;n;-
+stephen-thompson;3 1 0;topete castanho;n;-
+steve-collins;4 1 0;curto;c;-
+steve-erceg;3 1 0;curto;c;-
+steve-garcia;4 1 0;curto castanho;s;-
+steven-asplund;3 5 3;curto loiro;s;n=mural pl=lion dr=mural fr=mural dl=mural fl=mural v=script
+steven-koslow;3 1 0;medio castanho;c;C=mural s=blackletter dr=mural fr=mural dl=mural fl=mural
+steven-krt;4 1 0;topete castanho;c;pr=crown kl=mural
+steven-nguyen;4 1 0;curto;n;-
+styve-ngono;5 1 0;twists;s;-
+suguru-nii;4 1 0;topete;n;-
+sulim-batalov;4 2 0;medio;C;-
+sundet-aytkul;4 2 0;curto;n;-
+suyoung-you;4 1 0;topete;g;-
+szymon-bajor;4 3 0;raspado castanho;s;-
+szymon-karolczyk;4 1 0;raspado castanho;c;dl=mural fl=mural
+tabatha-ricci;4 1 0;longo castanho;n;-
+tae-young-yoon;4 1 0;tigela;n;-
+tagir-ulanbekov;4 1 1;curto castanho;q;-
+tahir-abdullayev;4 2 3;curto;C;-
+tai-tuivasa;3 5 1;curto;c;kr=tribal kl=tribal
+taichi-nakajima;3 2 0;topete ruivo;n;-
+taiga-orii;4 1 0;trancas;g;-
+taila-santos;4 1 0;preso;n;-
+tainara-lisboa;3 1 0;longo loiro;n;dr=mural fr=mural fl=script
+taisei-nishitani;4 1 0;topete;n;-
+taisei-sakuraba;0 0 0;medio;n;?
+taisei-sekino;0 0 0;curto;n;?
+taiyo-nakatsukasa;0 0 0;medio loiro;n;?
+takahiro-ashida;4 2 0;topete;g;-
+takaki-soya;0 0 0;medio;n;?
+takeji-yokoyama;4 1 0;raspado;n;-
+takeshi-taniguchi;4 1 0;topete;m;-
+talita-alencar;3 1 0;longo castanho;n;-
+tallison-teixeira;3 3 0;maquina;c;s=orbit C=script b=mural kl=mural dl=mural fl=mural
+tamerlan-dulatov;4 1 0;curto;C;-
+tamerlan-kulaev;4 1 1;curto;s;-
+taner-trembley;4 1 0;topete castanho;C;dr=mandala fl=mural
+tang-kai;4 1 0;curto;n;-
+tanner-boser;3 4 3;curto castanho;C;-
+tasar-malone;4 1 0;curto;c;dr=mural
+tatiana-suarez;4 1 0;longo castanho;n;-
+tatsumitsu-wada;4 1 0;topete;m;-
+tatsuro-taira;4 1 0;medio;n;-
+tawan-regis-ribeiro;4 1 0;curto;C;C=mural b=mural dl=mural fl=mural dr=mural
+taylor-lapilus;5 1 0;maquina;g;dr=mural
+teddy-adlington-stringer;4 1 0;medio ruivo;m;-
+temerlan-azizov;3 1 0;topete;C;-
+temirkhan-temirkhanov;0 0 0;curto;c;?
+teo-saldana-smith;5 1 0;curto;n;-
+tereza-bleda;3 1 0;preso castanho;n;dl=mural fl=mural
+terrance-chatman;3 4 0;curto_tras;s;C=blackletter s=mandala dl=mural fl=mural
+terrance-mckinney;4 1 0;curto;n;C=mural s=mural b=mural dr=mural dl=mural
+terrence-born;4 4 0;trancas;s;-
+tetsuya-seki;3 1 0;medio castanho;n;-
+thalita-soares;3 1 0;preso;n;-
+theodor-berggren;4 1 0;curto;n;-
+thimna-mhlauli;4 1 0;curto;c;fr=script
+thomas-petersen;3 5 0;curto castanho;n;-
+tibor-balazs;3 2 0;curto castanho;n;-
+tim-elliott;4 1 0;mullet castanho;c;pl=feather b=wings dl=mural fl=mural
+timmy-cuamba;4 1 0;curto;s;-
+timo-feucht;5 1 0;curto castanho;s;pr=mural kr=script pl=script dr=mural fr=mural dl=mural
+timur-valiev;4 1 1;curto;q;-
+tina-black;4 1 0;curto platinado;n;dl=mural
+tobiasz-le;3 1 0;topete;n;pl=storm_dragon
+tofiq-musayev;4 1 1;topete;c;dr=mural fr=mural
+tokitaka-nakanishi;0 0 0;topete loiro;n;?
+tom-aspinall;4 3 0;curto castanho;g;C=mural dr=mural fr=mural dl=mural fl=mural
+tom-mullen;4 1 0;topete castanho;C;C=geo n=mural dr=mural fr=mural dl=mural fl=mural
+tom-nolan;3 1 0;curto loiro;c;C=mural kl=mural dr=mural fr=mural dl=mural fl=mural
+tomas-ciganik;4 1 0;raspado castanho;s;-
+tomas-deak;4 1 0;curto castanho;C;kl=script dr=mural fr=mural dl=mural fl=mural
+tomas-mudroch;3 2 0;medio castanho;s;fl=script
+tomasz-narkun;4 1 0;raspado castanho;s;-
+tomasz-romanowski;4 2 0;raspado castanho;c;C=muralc dr=muralc fr=muralc dl=muralc fl=mural
+tommy-gantt;5 1 0;maquina;c;-
+tommy-mcmillen;4 1 0;medio;n;C=mural dr=mural fr=mural dl=mural fl=mural
+tony-johnson;3 1 0;topete;n;C=script kr=mural dr=mural fl=mural
+tony-laramie;0 0 0;mullet;s;?
+tony-rojas;3 1 0;medio;n;dr=mural fr=mural b=mural
+torpal-merjoev;4 2 0;medio;n;-
+torrez-finney;5 3 0;curto;c;-
+toshiomi-kazama;4 1 0;curto_tras;n;-
+tracy-cortez;4 1 0;longo castanho;n;dl=muralc fl=muralc
+tracy-reeder;4 1 0;topete castanho;C;pl=script b=script fr=geo
+trent-miller;4 1 2;curto castanho;c;-
+tresean-gore;5 1 0;maquina;n;-
+treston-vines;4 1 0;afro;c;-
+trevor-makengo;0 0 0;curto;c;?
+trevor-peek;3 1 0;topete castanho;m;dr=tribal fr=mural dl=mural fl=mural
+trey-ogden;4 1 1;curto castanho;C;v=script
+trey-waters;4 1 0;maquina;C;C=mural fr=mural
+trukon-carson;4 1 0;coque;g;-
+tshilomba-mikixi;5 1 0;raspado;c;-
+tumelo-manyamala;4 1 0;curto;n;-
+tural-ragimov;4 2 3;raspado;c;-
+ty-flores;4 3 0;topete;c;-
+ty-miller;4 1 0;topete;n;-
+tye-ruotolo;4 1 0;curto;n;-
+tyjani-beztati;4 1 0;curto;c;dl=mural fl=mural
+tyler-berger;4 1 0;topete castanho;c;pl=cross
+tyler-ybarra;4 2 2;raspado castanho;C;pr=mural dr=mural dl=mural
+tymoteusz-lopaczyk;4 1 2;topete castanho;c;-
+tyrell-fortune;4 3 0;careca;c;pr=mandala dl=mural
+tyrone-pfeifer;5 1 0;careca;c;-
+ubaidulla-tagirov;0 0 0;curto;n;?
+umalat-israpilov;3 2 1;curto;q;-
+umar-nurmagomedov;4 1 0;curto castanho;q;-
+umut-birdal;5 1 0;topete;c;fl=mural
+uran-satybaldiev;4 1 0;curto;n;-
+uriel-cossio;4 1 0;topete;n;-
+uros-medic;4 1 0;careca;s;-
+uzair-abdurakov;5 2 1;curto;C;-
+vaclav-stepan;4 1 0;topete castanho;n;dl=mural
+valentina-shevchenko;4 1 0;preso loiro;n;kl=dagger dl=orbit
+valeriu-mircea;4 1 1;raspado;c;-
+valter-walker;4 2 0;maquina castanho;C;-
+vanessa-demopoulos;4 1 0;longo castanho;n;kr=lotus
+vartan-asatryan;3 1 1;raspado;C;-
+vasek-klimsa;4 1 0;curto loiro;n;-
+vazha-tsiptauri;4 1 0;topete;c;pl=portrait dr=mural fr=script
+vener-galiev;4 1 0;curto;n;-
+veronica-hardy;3 1 0;longo;n;-
+veronika-smolkova;4 1 0;trancas_longas castanho;n;dr=script
+vicente-luque;4 2 0;maquina;s;-
+victor-henry;4 1 1;longo castanho;c;fr=geo dl=wings
+victor-valenzuela;4 1 0;topete;c;pl=script
+victoria-alba;4 1 0;longo castanho;n;-
+victoria-souza;3 1 0;longo castanho;n;-
+viet-anh-do;4 1 0;medio;n;-
+viktor-azatyan;4 2 0;topete;n;-
+viktor-cervinsky;4 1 0;topete castanho;s;-
+viktor-kolesnik;0 0 0;curto castanho;s;?
+viktor-kovac;4 2 0;raspado;s;-
+viktor-makarenko;4 1 0;raspado castanho;C;-
+vince-morales;4 1 0;curto vermelho;s;dl=mural fl=mural
+vinicius-cruz;5 1 0;raspado;n;-
+vinicius-moreira;4 1 0;curto;c;pl=dagger dr=muralc fr=muralc dl=muralc fl=mural
+vinicius-oliveira;4 1 0;flattop;s;C=mural s=script b=mural kl=mural dr=mural fr=mural dl=mural fl=mural
+vinicius-pires;4 2 0;raspado;g;dr=mural
+virgil-augen;4 1 0;longo_preso;s;-
+virna-jandiroba;4 1 0;cacheado;n;dr=mural fr=mural dl=mural fl=mural
+vitaly-bigdash;5 1 0;raspado castanho;c;pl=mural dl=mural
+vitaly-slipenko;5 2 0;raspado castanho;c;-
+vitezslav-rajnoch;4 1 0;topete castanho;C;C=mural dr=mural dl=mural fl=mural fr=mural
+vitor-petrino;5 1 0;maquina;c;dr=mural fr=mural dl=mural fl=mural
+vitor-resende;4 2 0;topete;c;-
+viviane-araujo;4 1 0;cacheado_medio;n;kr=script dl=mural fl=mural
+vladimir-lengal;4 1 0;topete castanho;s;dl=mural pl=mural fl=script
+vladimir-palchenkov;4 2 0;curto loiro;s;-
+vladimir-vasilyev;4 1 0;curto;s;dl=mural fl=mural fr=mural
+vladislav-kovalev;4 1 0;raspado;s;-
+vladislav-yankovsky;5 1 0;curto castanho;n;-
+vladyslav-rudniev;4 1 0;topete castanho;n;-
+vlasto-cepo;5 1 0;curto castanho;s;C=mural s=mural b=mural dr=mural fr=mural dl=mural fl=mural
+vojtech-garba;4 1 0;raspado castanho;n;-
+vojtech-khol;4 1 0;raspado castanho;n;v=script dr=mural fr=mural
+vojto-barborik;4 1 0;curto;n;C=muralc dl=portrait dr=muralc
+volkan-oezdemir;4 1 1;careca;c;-
+vugar-karamov;0 0 0;cacheado;C;?
+wagner-prado;4 3 0;topete;c;-
+wagner-reis;0 0 0;raspado;C;?
+wahed-nazhand;4 1 0;topete;c;pl=script dl=script fl=script
+waldo-cortes-acosta;4 3 0;curto;C;-
+walid-masmoudi;4 1 2;raspado;c;-
+wasi-adeshina;5 1 1;raspado;c;-
+wawrzyniec-bartnik;4 1 0;careca loiro;s;C=script kl=shield
+weili-zhang;5 1 0;curto;n;-
+welisson-paiva;0 0 0;raspado;c;?
+werlleson-martins;4 1 0;curto;n;pl=star
+wes-schultz;4 1 2;longo castanho;s;-
+weslley-alec;4 3 0;curto;c;s=script
+weslley-maia;3 1 0;topete;n;pr=mural
+wiktor-zalewski;4 1 0;topete castanho;s;-
+wiktoria-czyzewska;3 2 0;longo loiro;n;-
+wildemar-souza-santos;0 0 0;raspado;c;?
+willer-alves-borges-junior;4 1 0;topete;n;C=mural dr=tribal dl=mural fl=mural
+willians-nogueira;5 1 0;twists;n;-
+willie-van-rooyen;4 1 0;topete;s;-
+wissame-akhmouch;4 1 0;curto;C;-
+wojciech-janusz;0 0 0;raspado castanho;c;?
+wojciech-kawa;4 1 0;raspado loiro;n;-
+xavier-lessou;5 2 0;raspado;c;-
+xhelal-lleshi;4 1 0;topete;n;-
+xiao-long;4 1 0;curto;n;-
+xiaocan-feng;3 1 0;curto;n;-
+xiaonan-yan;4 1 0;coque;n;fl=rose
+xiomara-piriz;4 1 0;curto_tras;n;dr=mural
+xiong-jingnan;4 1 0;topete;n;fl=script
+yadier-del-valle;5 1 0;curto;c;pl=compass fl=mural
+yahaya-yahuza;5 1 0;maquina;c;-
+yair-rodriguez;3 1 0;topete;c;-
+yakub-sulimanov;4 1 1;curto;C;-
+yan-teixeira;5 1 0;curto;s;dr=mural
+yana-santos;4 1 0;longo loiro;n;-
+yanis-ghemmouri;4 1 1;curto;n;-
+yaroslav-amosov;4 1 0;topete castanho;C;fr=mural
+yasubey-enomoto;5 1 0;raspado;n;-
+yazmin-jauregui;4 1 0;longo castanho;n;-
+yevhenii-orlov;4 4 0;raspado;s;-
+yi-zha;4 1 0;topete;n;-
+yilizhati-maimaitijiang;4 1 0;topete;n;-
+yoshiki-nakahara;0 0 0;topete;c;?
+yoshinori-horie;4 1 0;topete;n;-
+yousef-adel;5 2 0;raspado;c;-
+yousri-belgaroui;4 1 0;maquina;c;pl=tiger
+youssef-boughanem;4 1 0;cacheado;c;-
+youssef-zalal;4 1 0;curto;C;-
+yryskeldi-duisheev;5 1 0;tigela;n;-
+yuki-ito;0 0 0;trancas;n;?
+yuki-motoya;0 0 0;curto;s;?
+yuma-kurooka;4 1 0;medio castanho;n;-
+yuneisy-duben;3 2 0;longo castanho;n;kl=script
+yuriy-fedorov;4 3 3;raspado castanho;c;-
+yusaku-inoue;4 1 0;medio;s;-
+yusaku-nakamura;4 1 0;medio castanho;s;-
+yusuke-yachi;0 0 0;curto;c;?
+yusup-umarov;3 2 0;curto;n;-
+yuta-kubo;0 0 0;topete loiro;n;?
+yutaka-saito;0 0 0;curto;s;?
+yutaro-muramoto;4 1 0;topete castanho;c;-
+yuto-hokamura;0 0 0;medio;n;?
+yuya-shibata;4 1 0;topete ruivo;n;-
+yuya-wakamatsu;4 1 0;topete;n;-
+zaakir-badat;5 1 0;raspado;s;-
+zachary-borrego;4 3 0;topete castanho;n;kr=mural pl=rose dr=mural
+zachary-reese;4 1 0;topete castanho;c;kl=wolf fl=mural
+zayne-havener;4 2 0;curto castanho;n;dl=script
+zdenek-polivka;4 2 0;topete castanho;c;C=blackletter dr=mandala kl=star
+zebaztian-kadestam;5 1 0;raspado castanho;c;dr=snake pl=script fr=script fl=mural
+zelimkhan-amirov;4 1 0;curto;C;-
+zhalgas-zhumagulov;4 1 0;medio;n;-
+zhu-kangjie;5 1 0;curto;n;-
+zokirjon-khoshimov;3 3 0;curto;s;-
+zoran-solaja;4 1 0;raspado;c;dr=mural fr=mural dl=mural fl=mural
+zumso-zuraev;3 4 0;raspado castanho;C;-

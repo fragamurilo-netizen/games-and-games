@@ -3,7 +3,7 @@ extends RefCounted
 ## O campo opcional "visual" do elenco só admite controles do editor. A semente do desenho
 ## fica em look porque face_seed também determina eventos, reputação e passado da carreira.
 
-const FRACTIONS := ["bt", "ms", "tr", "wt", "bu", "hp", "ws", "cauliflower", "chest_hair"]
+const FRACTIONS := ["bt", "ms", "tr", "wt", "bu", "hp", "ws", "cauliflower", "chest_hair", "gris"]
 const SIGNED := ["fm", "deviation", "sc", "sl", "portrait_turn", "portrait_roll", "portrait_pitch"]
 ## Ordem persistida no visual. O zero preserva o gesto da personalidade.
 const VICTORIES := ["Automática", "Subir na grade", "Ajoelhar", "Ao céu", "Salto", "Rugido", "No peito", "Ouvir a torcida"]
@@ -109,7 +109,7 @@ static func apply(row: Dictionary, f: Fighter) -> void:
 			var profile := f.look
 			f.look = {"dna": VisualIdentity.genome(edits.semente)}
 			# A ficha continua responsável pelos ajustes finos e pelo grisalho.
-			for key: String in ["fx", "gr"]:
+			for key: String in ["fx", "gr", "gris"]:
 				if profile.has(key):
 					f.look[key] = profile[key]
 			if fem:

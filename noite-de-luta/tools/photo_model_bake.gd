@@ -95,6 +95,13 @@ func _initialize() -> void:
 			entry[k] = keys[k]
 			if base.has(k):
 				forced.append(k)
+		# 3.64: a parte do rosto escolhida junto com os eixos (formato, olhos, nariz...).
+		for k: String in PhotoModel.PARTS:
+			if not result.model.has(k) or key in REVIEWED:
+				continue
+			entry[k] = result.model[k]
+			if base.has(k):
+				forced.append(k)
 		if not forced.is_empty():
 			entry["forca"] = forced
 		entry["fotos"] = int(result.combined.count)

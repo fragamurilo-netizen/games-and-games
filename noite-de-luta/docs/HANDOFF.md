@@ -1,5 +1,19 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 179 de 21/12/2026 — CagePulse MMA 3.64.0 (versionCode 211) — Atletas iguais à vida real
+
+Pedido do dono: "modelar/caprichar em todos os atletas do jogo para parecer mais os atletas na vida real, em todos os aspectos, no 2d/3d" e "Corpos muito mais variados e realistas tbm, no atual é tudo maromba e parece IA". Base 3.60.0. Os números 3.61 a 3.67 estão reservados às frentes paralelas do mesmo dia. Quem integrar por último renumera.
+
+- **Camada nova `data/world/atletas_reais.json`.** Aparência de 1.852 atletas conferida na foto: corte, altura do cabelo, barba, cor, músculo, gordura, pelos no peito, proporções (ombro, cintura, pescoço, tronco) e tatuagens por lugar do corpo. Sai de `tools/modelagem/atletas_reais.py`, que lê `notas_atletas.txt` (uma linha por atleta, fácil de corrigir), `origens.txt`, `mulheres.txt`, `silhueta_atletas.json` e `altura_cabelo.json`. Só números e escolhas do editor entram no jogo. As fotos de referência ficaram fora do repositório, do save e do APK.
+- **Ordem das camadas:** ficha do elenco, depois `modelos_foto.json` ou `retratos_reais.json`, depois `atletas_reais.json`, depois a medição no celular e por cima a edição do jogador. Os oito revisados com o dono (`REVISADOS`) não mudam.
+- **Origem e pele.** Os 1.365 atletas regionais e parte do UFC não tinham "etnia" e o rosto saía de um sorteio do país. `RealPhotos.seen_origin` corrige na criação do mundo e `RealPhotos.migrate` nas carreiras antigas. Quem foi editado pelo jogador fica como está. A luz de estúdio clareava a pele escura (Derrick Lewis saía pardo): tom visto a olho em `origens.txt` (`~tom`) e piso por origem.
+- **Rosto.** O `PhotoModel` escolhia formato, olhos, nariz, boca, sobrancelha e queixo junto com os eixos, mas a gravação descartava as escolhas (`PhotoModel.PARTS`). Em 25 atletas o erro médio das proporções era 29,3 sem medida, 10,0 sem as partes e 5,6 com elas. `modelos_foto.json` passou de 704 para 1.766 atletas e 1.755 foram medidos de novo.
+- **Grisalho.** `gris` substitui o sorteio pela idade. Os fios brancos voltam a aparecer depois dos 40, com a carreira. Cabelo pintado não deixa mais a barba branca.
+- **Corpo.** `ms` e `bf` da ficha valem no boneco 2D, no 3D e no corpo da ficha (`fis` = 1 quando vieram da foto). `FighterGenerator.physique` abre a faixa também para os atletas inventados.
+- **Tatuagens.** Zona `belly`, desenhos altos no tronco (`InkStudio.TALL`), fechamentos de braço e peito (`mural`, `muralc`), retrato, santa e faixa.
+- **Conferir:** `tools/atletas_reais_sheet.gd` põe lado a lado foto (pasta externa), retrato, boneco 2D, corpo da ficha e 3D. `tools/fisico_probe.gd` mede a distribuição dos corpos.
+- **Limites.** Cerca de 290 atletas do elenco não têm foto pública legível e seguem com o rosto da origem deles. As tatuagens usam os motivos do catálogo no lugar e no tamanho certos, sem copiar o desenho. Cachos compridos ainda saem presos ou curtos no desenho. Sem teste em aparelho Android físico.
+
 ## Rodada 178 de 21/12/2026 — CagePulse MMA 3.60.0 (versionCode 207) — Transmissão e ranking mundial
 
 - **Rankings → Mundial.** `Rankings.worldwide` reúne profissionais ativos pelo peso ou peso por peso, separado por sexo. Soma mérito recente, sequência, atividade e títulos ao rating. Na lista geral desconta a mediana de cada peso. A classificação da liga e a fila do cinturão permanecem independentes.
