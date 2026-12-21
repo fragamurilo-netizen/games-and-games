@@ -20,7 +20,11 @@ func _check_measures(reals: Array, back: GameWorld) -> void:
 	var weights := 0
 	var bad := []
 	for fighter: Fighter in reals:
-		var row := RealWorld.entry_of(fighter)
+		var row := RealWorld.entry_of(fighter).duplicate()
+		# 3.67: a altura que faltava no elenco vem da ficha de refino.
+		var fine := RealRefino.row(row)
+		if not row.has("altura") and fine.has("alt"):
+			row["altura"] = int(fine["alt"])
 		var saved := back.fighter(fighter.id)
 		var flags := int(saved.vida.get("medidas", 0))
 		var kg := RealWorld.profile_kg(saved)
@@ -92,7 +96,14 @@ func _check_league_careers(w: GameWorld, people: Array) -> void:
 			full += 1
 		if f.vida.has("rep"):
 			reps += 1
-		if it.has("traco"):
+		# 3.67: os traços vêm da ficha de refino (carreira inteira); sem ela, da lista da ESPN.
+		var fine: Dictionary = RealRefino._doc().get(RealBouts.key_of(f), {})
+		if fine.has("t"):
+			hinted += 1
+			var own: Variant = RealWorld.entry_of(f).get("tracos")
+			if f.traits == Array(own if own is Array and (own as Array).size() >= 2 else fine["t"]):
+				temper += 1
+		elif it.has("traco"):
 			hinted += 1
 			if f.traits.has(String(it["traco"])):
 				temper += 1

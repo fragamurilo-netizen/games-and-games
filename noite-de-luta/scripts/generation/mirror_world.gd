@@ -13,6 +13,9 @@ static var _phrases := {}
 static var _width := {}
 static var _last := {}
 static var _words: RegEx
+static var _givens := {}
+static var _given_names: Array = []
+static var _surnames: Array = []
 
 
 static func active() -> bool:
@@ -68,6 +71,42 @@ static func athlete(full_name: String) -> String:
 	if _reverse.has(name):
 		return name
 	return String(_phrases.get(name.to_lower(), name))
+
+
+## Adversário das carreiras completas (3.67). São milhares de nomes que só aparecem numa luta: quem
+## não está no dicionário recebe sempre o mesmo nome de personagem, montado com os nomes dos outros
+## (o prenome vira o que já vira nos demais, e o sobrenome, um da mesma terminação).
+static func rival(full_name: String) -> String:
+	var known := athlete(full_name)
+	var name := full_name.strip_edges()
+	if known != name or _reverse.has(name) or name == "" or name == "Adversário não identificado":
+		return known
+	if _given_names.is_empty():
+		var ends := {}
+		for src: String in _people:
+			var target := String(_people[src])
+			var given := target.get_slice(" ", 0)
+			var last := target.rsplit(" ", true, 1)[-1]
+			_givens[src.get_slice(" ", 0).to_lower()] = given
+			if not ends.has(last):
+				ends[last] = true
+				_surnames.append(last)
+			if not ends.has("·" + given):
+				ends["·" + given] = true
+				_given_names.append(given)
+	var words := name.split(" ", false)
+	var seed_value := absi(hash([name, "rival"]))
+	var first := String(_givens.get(words[0].to_lower(), _given_names[seed_value % _given_names.size()]))
+	var tail := words[words.size() - 1].to_lower().right(2)
+	var alias := ""
+	for i in _surnames.size():
+		var last := String(_surnames[(seed_value / 7 + i) % _surnames.size()])
+		if i < _surnames.size() / 2 and not last.to_lower().ends_with(tail):
+			continue
+		alias = first + " " + last
+		if not _people.has(alias) and alias.to_lower() != name.to_lower() and last.to_lower() != words[words.size() - 1].to_lower():
+			break
+	return alias
 
 
 static func original(full_name: String) -> String:

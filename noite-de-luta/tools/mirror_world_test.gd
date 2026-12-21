@@ -63,6 +63,16 @@ func _run() -> void:
 	_assert(w.events.values().all(func(e: FightEvent): return MirrorBrands.mask(e.name) == e.name), "eventos")
 	var al := w.fighter(names.get("Alan Peres",-1))
 	_assert(al != null and RealBouts.has(al) and al.nickname == "Pedreira", "histórico e apelido")
+	# 3.67: milhares de adversários só aparecem nas carreiras completas. Nenhum passa com o nome de origem.
+	var leaked := []
+	var shown := 0
+	for f: Fighter in w.fighters.values():
+		for b: Array in RealBouts.raw(f):
+			shown += 1
+			var alias := String(RealBouts.shown_bout(b)[2])
+			if alias == String(b[2]).strip_edges() and alias != "Adversário não identificado" and not MirrorWorld._reverse.has(alias):
+				leaked.append(alias)
+	_assert(shown > 30000 and leaked.is_empty(), "%d lutas sem adversário de origem %s" % [shown, str(leaked.slice(0, 5))])
 	var rows := Scout.find("Alan Peres")
 	_assert(not rows.is_empty() and rows[0].name == "Alan Peres" and Scout.find("Alex Pereira").is_empty(), "busca espelhada")
 	var profile := Scout.for_fighter(al)
