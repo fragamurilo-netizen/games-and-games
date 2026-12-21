@@ -1,15 +1,17 @@
 extends Node
-## Fotos da interface: abertura, HUD a pé com destino marcado e avisos, dirigindo com o
+## Fotos da interface: abertura, HUD a pé com destino marcado, pausa, celular, dirigindo com o
 ## velocímetro e a rota do GPS, roda de armas aberta, câmera inclinada e a mira das armas (chão
 ## vazio, mirando, pessoa, espingarda, recarga, parede no caminho, carro no caminho, granada perto e
 ## além do alcance). Sem --out só confere que nada quebra (velocímetro marca, rota existe, roda
 ## abre e fecha, câmera inclina, mira aparece, parede vira X, granada tem arco).
 ##   xvfb-run godot --path . --rendering-driver vulkan --resolution 1600x900 -- --tool=hud_shots --out=/tmp/hud
-## Com --so_mira pula direto para as fotos da mira.
+## Com --so_mira pula direto para as fotos da mira. --so_menus captura a pausa e os serviços.
 
 var _out := ""
 var _only_aim := false
+var _only_menus := false
 var g: Node
+var _failures := 0
 
 
 func _ready() -> void:
@@ -18,6 +20,8 @@ func _ready() -> void:
 			_out = a.substr(6)
 		elif a == "--so_mira":
 			_only_aim = true
+		elif a == "--so_menus":
+			_only_menus = true
 	if _out != "":
 		DirAccess.make_dir_recursive_absolute(_out)
 	_run.call_deferred()
@@ -37,18 +41,62 @@ func _shot(nm: String) -> void:
 
 
 func _fail(msg: String) -> void:
+	_failures += 1
 	printerr("ERROR: " + msg)
 
 
+func _menus(hud: Hud, phone: Phone) -> void:
+	hud.toggle_pause()
+	await _shot("01b_pausa")
+	if not get_tree().paused or not hud._resume.has_focus():
+		_fail("pausa sem foco em Continuar")
+	hud._phone_from_pause()
+	await _shot("01c_celular")
+	if not phone.visible or not get_tree().paused or hud.pause.visible:
+		_fail("abertura do celular pelo menu de pausa")
+	var saldo := Game.money
+	var inicial := phone.snapshot()
+	for id in ["camera", "ajustes", "rango", "bico", "saude"]:
+		phone._open(id)
+		if id in Phone.DAILY_APPS:
+			await _shot("01d_" + id)
+			if "daily" in g and g.daily:
+				if phone._body.text.is_empty() or phone._action.text != g.daily.action_for(id):
+					_fail("serviço incorreto em " + id)
+		phone._back()
+	if Game.money != saldo or phone.snapshot() != inicial:
+		_fail("apenas consultar um aplicativo alterou a partida")
+	phone._open("notas")
+	phone._notes.insert_text_at_caret("Passeio pelo litoral.")
+	await _frames(2)
+	if not String(phone.snapshot().notas).ends_with("Passeio pelo litoral."):
+		_fail("o texto das notas não foi para o salvamento")
+	phone.restore(inicial)
+	phone.hide_phone()
+	if get_tree().paused:
+		_fail("o jogo continuou em pausa ao fechar o celular")
+	var options: Array = g.destinations()
+	hud.show_taxi_menu(true, options)
+	await _shot("01e_taxi")
+	if hud._taxi_buttons.size() != options.size() or not get_viewport().get_visible_rect().encloses(hud.taxi_panel.get_global_rect()):
+		_fail("destinos do táxi fora da tela")
+	hud.show_taxi_menu(false, [])
+
+
 func _run() -> void:
-	if _only_aim:
+	if _only_aim or _only_menus:
 		g = load("res://scripts/game_root.gd").new()
 		g.name = "Jogo"
 		add_child(g)
+		if _only_menus:
+			g.hud.intro.visible = false
+			await _frames(6)
+			await _menus(g.hud, g.phone)
+			_finish("pausa e serviços")
+			return
 		await _frames(40)
 		await _crosshair(g.player, g.hud)
-		print("fotos da mira ok")
-		get_tree().quit()
+		_finish("mira")
 		return
 	# abertura sozinha
 	var title := TitleScreen.new()
@@ -89,9 +137,11 @@ func _run() -> void:
 		_fail("rota do GPS vazia")
 	print("rota: %d pontos, %.0f m" % [hud.route.size(), hud.route_len])
 	g.crime.wanted = 0
+	await _menus(hud, g.phone)
 	# roda de armas
 	Input.action_press("roda_armas")
-	await _frames(12)
+	# A roda usa segundos sem dilatação. Doze quadros duram menos que HOLD acima de 66 FPS.
+	await get_tree().create_timer(WeaponWheel.HOLD + 0.04, true, false, true).timeout
 	if not hud.wheel.is_open:
 		_fail("segurar Tab não abriu a roda de armas")
 	hud.wheel.warp_hover(2)
@@ -111,6 +161,10 @@ func _run() -> void:
 		pl.global_position = car.exit_point()
 		await _frames(5)
 		pl._try_enter_vehicle()
+		for frame in 180:
+			if pl.mode != Player.BOARDING:
+				break
+			await get_tree().physics_frame
 		car.set_lights(true)
 		# põe o carro numa faixa comprida e livre, apontado para frente (+Z é a frente)
 		for e: RoadNet.Edge in g.traffic.net.edges:
@@ -125,14 +179,14 @@ func _run() -> void:
 		await _frames(5)
 		var top := 0.0
 		# acelera de verdade (o Player lê a entrada e dirige o carro)
-		Input.action_press("mover_frente")
+		Input.action_press("pedal_frente")
 		for i in 240:
 			top = maxf(top, hud.speedo.kmh)
 			await get_tree().process_frame
 			if hud.speedo.kmh > 45.0:
 				break
 		await _shot("03_dirigindo")
-		Input.action_release("mover_frente")
+		Input.action_release("pedal_frente")
 		print("velocímetro: máx %d km/h; agora %d km/h, marcha %s, giro %.2f" % [int(top), int(hud.speedo.kmh), hud.speedo.gear, hud.speedo.rpm])
 		if not hud.speedo.visible or top < 5.0:
 			_fail("velocímetro não apareceu ou não marcou")
@@ -143,6 +197,10 @@ func _run() -> void:
 			await get_tree().physics_frame
 		Input.action_release("freio_mao")
 		pl._exit_vehicle()
+		for frame in 120:
+			if pl.mode != Player.BOARDING:
+				break
+			await get_tree().physics_frame
 		await _frames(5)
 	# câmera inclinada e girada com o mouse
 	g.camera.orbit(Vector2(-160, -60))
@@ -166,20 +224,24 @@ func _run() -> void:
 		g.state_map.close()
 		await _frames(3)
 	await _crosshair(pl, hud)
-	print("fotos da interface ok")
-	get_tree().quit()
+	_finish("interface")
+
+
+func _finish(area: String) -> void:
+	print("fotos da %s ok" % area if _failures == 0 else "%s com %d falha(s)" % [area, _failures])
+	get_tree().quit(0 if _failures == 0 else 1)
 
 
 # ------------------------------------------------------------------ mira das armas
 
-## Primeira coisa num raio horizontal (a 1,2 m do chão) a partir de `o`, em 24 direções, que
+## Primeira superfície larga a 1,2 m do chão a partir de `o`, em 48 direções, que
 ## satisfaz `ok(colisor, material)` entre 3 e `max_d` metros. [ponto, direção] ou [].
 func _find_cover(o: Vector3, max_d: float, ok: Callable) -> Array:
 	var space: PhysicsDirectSpaceState3D = (g.player as Player).get_world_3d().direct_space_state
 	var best: Array = []
 	var bd := INF
-	for i in 24:
-		var a := TAU * i / 24.0
+	for i in 48:
+		var a := TAU * i / 48.0
 		var d := Vector3(sin(a), 0, cos(a))
 		var from := o + Vector3(0, 1.2, 0)
 		var q := PhysicsRayQueryParameters3D.create(from, from + d * max_d, Ballistics.MASK_SHOT & ~2)
@@ -191,7 +253,20 @@ func _find_cover(o: Vector3, max_d: float, ok: Callable) -> Array:
 		var dist := from.distance_to(p)
 		if dist < 3.0 or dist >= bd:
 			continue
-		if ok.call(hit["collider"], Ballistics.material_of(hit["collider"], p, d)):
+		if not ok.call(hit["collider"], Ballistics.material_of(hit["collider"], p, d)):
+			continue
+		# O ponto de origem visual é a mão do personagem. Uma quina tangente
+		# ao eixo do corpo ou um poste estreito não serve de parede para a foto.
+		var side := d.cross(Vector3.UP) * 0.55
+		var wide := true
+		for offset: Vector3 in [side, -side, Vector3.UP * 0.32]:
+			q.from = from + offset
+			q.to = p + offset + d * 1.0
+			var edge := space.intersect_ray(q)
+			if edge.is_empty() or edge.collider != hit.collider or (edge.position as Vector3).distance_to(p) > 1.2:
+				wide = false
+				break
+		if wide:
 			bd = dist
 			best = [p, d]
 	return best
@@ -248,6 +323,9 @@ func _crosshair(pl: Player, hud: Hud) -> void:
 	var nd := INF
 	for i in 40:
 		for b: NpcBody in g.npcs.bodies.values():
+			# A carona pode reposicionar o corpo enquanto a câmera enquadra a foto.
+			if b.person.state == Person.RIDE or not b.person.ride.is_empty() or not b.person.swim.is_empty() or b.person.fear >= 0.3 or b.ragdoll != null:
+				continue
 			var dd := b.global_position.distance_to(o)
 			if b.is_visible_in_tree() and b.person.is_adult() and b.person.alive() and b.person.bid < 0 and dd < nd:
 				nd = dd

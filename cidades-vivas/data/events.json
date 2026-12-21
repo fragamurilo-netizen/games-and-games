@@ -1,0 +1,20 @@
+{
+  "_nota": "Uma edição municipal por mês em cada cidade. O calendário reserva a praça mais central de cada sede. Os espetáculos têm um setor pago e uma área pública.",
+  "cidades": {
+    "porto_aurora": ["Verão na Orla", "Festa de Iemanjá", "Circuito de Surfe", "Encontro de Surfistas", "Festa da Colônia Z-3", "Festa Junina do Marapé", "Festival das Pipas", "Semana da Vela", "Regata da Ilha", "Aniversário de Porto Aurora", "Festival de Música da Orla", "Réveillon na Orla"],
+    "nova_paulania": ["Aniversário de Nova Paulânia", "Bloco do Sambódromo", "Grande Prêmio Paulano", "Marcha da Paz", "Parada da Diversidade", "Quermesse de Vila Hikari", "Noite Cultural", "Festival das Lanternas", "Primavera nos Parques", "Bienal do Livro", "Festa do Estadual", "Corrida da Virada"],
+    "serra_azul": ["Caminhos da Serra", "Carnaval de Salão", "Festa do Vinho", "Feira de Páscoa", "Sabores da Serra", "Festa do Pinhão", "Festival de Inverno", "Encontro da Colônia", "Festa das Flores", "Oktoberfest da Colônia", "Abertura do Natal Luz", "Coral do Natal Luz"],
+    "ribeira_do_norte": ["Encontro das Águas", "Carnaval de Rua", "Feira dos Barqueiros", "Festival de Ópera", "Festa da Cheia", "Festival dos Bois", "Festa da Vazante", "Festival das Praias de Rio", "Cantos do Jaraqui", "Círio Fluvial", "Feira dos Pescadores", "Natal no Rio"],
+    "planalto_central": ["Verão no Lago", "Bloco do Eixo", "Feira do Cerrado", "Aniversário da Capital", "Festival do Lago", "Arraial das Satélites", "Festival de Férias", "Circuito dos Ipês", "Desfile Cívico", "Encontro de Corais", "Festa das Águas", "Natal da Capital"]
+  },
+  "datas": {"porto_aurora":{"2":2,"10":12,"12":31},"nova_paulania":{"1":25,"12":31},"planalto_central":{"4":21,"9":7},"ribeira_do_norte":{"6":26}},
+  "feriados": {"01-01":"Ano-Novo","04-21":"Tiradentes","05-01":"Dia do Trabalho","09-07":"Independência","10-12":"Dia das Crianças","11-02":"Finados","11-20":"Consciência Negra","12-25":"Natal","12-31":"Réveillon"},
+  "moveis": {"-47":"Carnaval","-2":"Sexta-feira Santa","0":"Páscoa","60":"Corpus Christi"},
+  "eleicoes": "Eleições",
+  "inicio": 18, "fim": 22, "precos": [18,25,35,28,22,18,30,24,18,25,38,45],
+  "raio_publico": 390, "adesao": 0.13, "comida": "coxinha", "bebida": "agua_coco",
+  "estadual": {
+    "times": ["Aurora F.C.", "Paulânia E.C.", "Ferroviário Paulano", "Serrano", "Jaraqui E.C.", "Planalto Capital", "Estivadores", "Marapé", "Atlético do Lago", "Ribeira Náutico", "União da Serra", "Expresso de Buriti"],
+    "inicio_mes": 3, "hora_domingo": 16, "hora_quarta": 20, "duracao_min": 105
+  }
+}

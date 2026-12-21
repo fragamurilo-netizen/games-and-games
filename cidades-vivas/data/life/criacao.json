@@ -1,0 +1,74 @@
+{
+  "_nota": "O índice de gordura no jogo vai de 4 a 100. Não é uma porcentagem clínica. A idade de Maré Alta segue a ficha do elenco.",
+  "modos": ["Maré Alta", "Vida Livre"],
+  "descricao": ["Encontre Rô na rodoviária e investigue a morte do tio Ciro.", "Escolha sua rotina sem os objetivos da campanha."],
+  "idades": [[25, 38, 1], [18, 80, 1]],
+  "limites": {
+    "altura": [1.50, 1.99, 0.01], "peso_kg": [45, 145, 0.1], "gordura": [0.04, 1, 0.01],
+    "musculo": [0, 1, 0.01], "androide": [0, 1, 0.01], "postura": [0, 1, 0.01],
+    "sardas": [0, 1, 0.01], "olheiras": [0, 1, 0.01], "maquiagem": [0, 1, 0.01]
+  },
+  "opcoes": {
+    "sexo": {"m": "Masculino", "f": "Feminino"},
+    "cabelo": {"careca": "Sem cabelo", "raspado": "Raspado", "militar": "Militar", "curto": "Curto", "topete": "Topete", "medio": "Médio", "chanel": "Chanel", "longo": "Longo", "cacheado_curto": "Cachos curtos", "cacheado": "Cacheado", "black": "Black power", "trancas": "Tranças", "coque": "Coque", "rabo": "Rabo de cavalo"},
+    "textura": {"liso": "Liso", "ondulado": "Ondulado", "cacheado": "Cacheado", "crespo": "Crespo"},
+    "barba": {"nenhuma": "Sem barba", "rala": "Rala", "cheia": "Cheia", "bigode": "Bigode", "cavanhaque": "Cavanhaque"},
+    "marca": {"nenhuma": "Sem marca", "pinta": "Pinta", "cicatriz": "Cicatriz", "covinhas": "Covinhas", "acne": "Acne", "falha": "Falha na sobrancelha"}
+  },
+  "secoes": {
+    "Corpo": {
+      "Medidas": {
+        "dica": "Peso, altura, gordura e músculos se influenciam. As escalas de volume vão até 100.",
+        "campos": {"sexo": "Corpo", "idade": "Idade", "altura": "Altura", "peso_kg": "Peso", "gordura": "Gordura", "musculo": "Musculatura", "pele": "Tom de pele"}
+      },
+      "Silhueta": {
+        "dica": "Ajuste a distribuição de gordura dos quadris, à esquerda, para o abdômen, à direita.",
+        "campos": {"androide": "Distribuição", "ombros": "Ombros", "caixa": "Caixa torácica", "busto": "Busto", "cintura": "Cintura", "barriga": "Barriga", "quadril": "Quadris", "gluteo": "Glúteos"}
+      },
+      "Proporções": {
+        "dica": "Gire o personagem de perfil para ver a postura e o comprimento dos membros.",
+        "campos": {"postura": "Curvatura das costas", "cabeca": "Cabeça", "pescoco": "Pescoço", "braco": "Braços", "maos": "Mãos", "perna": "Pernas", "pes": "Pés"}
+      },
+      "Músculos": {
+        "dica": "Defina o volume por região. O treino na academia muda o corpo ao longo da partida.",
+        "campos": {"m_ombros": "Ombros", "m_peito": "Peito", "m_costas": "Costas", "m_bracos": "Braços", "m_abdomen": "Abdômen", "m_gluteos": "Glúteos", "m_coxas": "Coxas", "m_panturrilhas": "Panturrilhas"}
+      }
+    },
+    "Rosto": {
+      "Contorno": {
+        "dica": "Arraste o retrato para girar. Clique duas vezes para alternar entre corpo e rosto.",
+        "campos": {"cabeca_larg": "Largura", "cabeca_comp": "Profundidade", "rosto_comp": "Comprimento", "testa": "Testa", "macas": "Maçãs do rosto", "bochechas": "Bochechas", "orelhas": "Orelhas", "orelhas_abertas": "Abertura das orelhas"}
+      },
+      "Olhos": {
+        "dica": "Para escolher cores diferentes, ative a heterocromia em Detalhes.",
+        "campos": {"olhos_cor": "Cor da íris", "olhos_tam": "Tamanho dos olhos", "olhos_dist": "Distância", "olhos_incl": "Inclinação", "olhos_fundo": "Profundidade", "palpebra": "Pálpebras", "sobrancelha_osso": "Arco das sobrancelhas", "sobrancelha_grossa": "Espessura"}
+      },
+      "Perfil": {
+        "dica": "O desvio desloca o nariz para um lado ou para o outro. Zero mantém a simetria.",
+        "campos": {"nariz_larg": "Largura do nariz", "nariz_comp": "Comprimento", "nariz_ponte": "Ponte", "nariz_ponta": "Ponta", "desvio_nariz": "Desvio do nariz", "mandibula": "Mandíbula", "queixo": "Queixo", "queixo_proj": "Projeção do queixo"}
+      },
+      "Boca": {
+        "dica": "A inclinação da boca e o desvio do queixo são independentes.",
+        "campos": {"boca_larg": "Largura da boca", "labios": "Volume dos lábios", "labio_sup": "Lábio superior", "desvio_boca": "Inclinação da boca", "desvio_queixo": "Desvio do queixo"}
+      },
+      "Detalhes": {
+        "dica": "Com a heterocromia ativa, a cor escolhida em Olhos vale só para o olho esquerdo.",
+        "campos": {"marca": "Marca facial", "sardas": "Sardas", "olheiras": "Olheiras", "maquiagem": "Maquiagem", "heterocromia": "Heterocromia", "olho_direito": "Íris direita"}
+      }
+    },
+    "Estilo": {
+      "Cabelo e barba": {
+        "dica": "O corte e a barba evoluem com os dias. Você poderá apará-los na partida.",
+        "campos": {"cabelo": "Penteado", "textura": "Textura", "cabelo_cor": "Cor dos fios", "barba": "Barba"}
+      },
+      "Roupa": {
+        "dica": "Este será o seu conjunto de dia a dia. Você poderá trocá-lo no guarda-roupa.",
+        "campos": {"blusa": "Parte de cima", "estampa_blusa": "Estampa", "cor_blusa": "Cor", "calca": "Parte de baixo", "estampa_calca": "Estampa", "cor_calca": "Cor"}
+      },
+      "Acessórios": {
+        "dica": "Use o seletor de cor no fim de cada paleta para criar um tom personalizado.",
+        "campos": {"calcado": "Calçados", "cor_calcado": "Cor do calçado", "chapeu": "Chapéu", "oculos": "Óculos", "cor_oculos": "Cor da armação"}
+      }
+    }
+  }
+}

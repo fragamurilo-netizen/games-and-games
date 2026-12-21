@@ -4,18 +4,28 @@ extends Node
 ## parado e andando de carro pelo mapa gerado (teleporta em linha reta, célula a célula):
 ##   godot --headless --path . -- --tool=perf_test [--quadros=400] [--etapas] [--limite=50]
 ## --etapas monta a partida em etapas (como a tela de carregamento faz).
+## --hora=8 leva a simulação até as oito antes de medir. Para comparar percursos
+## com o mesmo avanço de relógio, passe --fixed-fps 60 antes do separador --.
 ## Sai com erro se a média passar do limite de ms (padrão 50) ou se a abertura passar de 60 s.
 
 var g: Node
 var _frames := 400
 var _staged := false
 var _limit := 50.0
+var _hour := -1.0
 
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--quadros="):
 			_frames = int(a.substr(10))
+		elif a.begins_with("--hora="):
+			var value := a.trim_prefix("--hora=")
+			if not value.is_valid_float() or value.to_float() < 0.0 or value.to_float() >= 24.0:
+				push_error("Hora inválida. Use um número entre 0 e 24, excluindo 24.")
+				get_tree().quit(2)
+				return
+			_hour = value.to_float()
 		elif a == "--etapas":
 			_staged = true
 		elif a.begins_with("--limite="):
@@ -44,9 +54,12 @@ func _run() -> void:
 			print("  %-22s %6d ms" % [k, int(g.stage_ms[k])])
 	if _staged:
 		print("  maior bloco sem desenhar: %d ms" % int(g.stage_max_block_ms))
+	if _hour >= 0.0:
+		Clock.advance(fposmod(_hour * 60.0 - Clock.minute_of_day(), 1440.0))
+		print("Início da medição às ", Clock.hhmm())
 	var still: Dictionary = await _measure(_frames, Vector3.ZERO)
 	if g.region:
-		print("  fila de famílias: %d prédios" % g.region._jobs.size())
+		print("  fila de famílias: %d prédios" % g.region.queued())
 	_report("parado", still)
 	var moving := {}
 	if g.costa:

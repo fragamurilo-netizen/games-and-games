@@ -7,6 +7,10 @@ extends RefCounted
 
 const PATH := "user://save/partida.json"
 const VERSION := 1
+const SYSTEMS := {
+	"crime": "emergencias", "consequences": "consequencias", "outings": "role",
+	"family": "familia", "college": "faculdade", "careers": "carreira", "grooming": "cuidados"
+}
 
 
 static func write(game: Node) -> bool:
@@ -37,6 +41,7 @@ static func capture(game: Node) -> Dictionary:
 	var p: Player = game.player if "player" in game else null
 	var data := {
 		"versao": VERSION,
+		"perfil": game.profile.duplicate(true) if "profile" in game else {},
 		"relogio": Clock.minutes,
 		"dinheiro": Game.money,
 		"estrelas": Game.wanted,
@@ -51,10 +56,17 @@ static func capture(game: Node) -> Dictionary:
 		for wid: String in p.weapons:
 			var w: Weapon = p.arsenal.get(wid)
 			armas[wid] = w.mag if w else 0
+		var feet := p.global_position
+		# Na recarga o veículo volta à vaga. O personagem reaparece do lado
+		# da porta, fora da colisão da carroceria.
+		if p.mode == Player.DRIVE and p.vehicle and game.get("household") and p.vehicle in game.household.market.fleet:
+			var step := p._car_exit(p.vehicle) if p.vehicle.def.classe == "carro" else Vector3.INF
+			feet = step if step.is_finite() else p.vehicle.exit_point() + Vector3.UP * 0.3
 		data["jogador"] = {
-			"x": p.global_position.x, "y": p.global_position.y, "z": p.global_position.z,
+			"x": feet.x, "y": feet.y, "z": feet.z,
 			"yaw": p.rotation.y, "vida": p.health, "arma": p.weapon,
-			"armas": armas, "reserva": p.reserve.duplicate(),
+			"luta": p.fighter.snapshot(),
+			"armas": armas, "reserva": p.reserve.duplicate(), "bolsa": p.bag.duplicate(),
 		}
 	if "missions" in game and game.missions:
 		data["missoes"] = game.missions.snapshot()
@@ -62,6 +74,16 @@ static func capture(game: Node) -> Dictionary:
 		data["celular"] = game.phone.snapshot()
 	if "minigames" in game and game.minigames:
 		data["minijogos"] = game.minigames.snapshot()
+	if game.get("daily"):
+		data["cotidiano"] = game.daily.snapshot()
+	if game.get("household"):
+		data["patrimonio"] = game.household.snapshot()
+	for key in SYSTEMS:
+		var service = game.get(key)
+		if service and service.has_method("snapshot"):
+			data[SYSTEMS[key]] = service.snapshot()
+	if Weather.current:
+		data["clima"] = Weather.current.snapshot()
 	_world(game, data["mundo"])
 	return data
 
@@ -77,15 +99,21 @@ static func restore(game: Node) -> bool:
 static func apply(game: Node, data: Dictionary) -> void:
 	Clock.minutes = float(data.get("relogio", Clock.minutes))
 	Game.money = int(data.get("dinheiro", Game.money))
-	Game.wanted = int(data.get("estrelas", Game.wanted))
+	Game.wanted = clampi(int(data.get("estrelas", Game.wanted)), 0, 5)
+	if game.get("crime"):
+		game.crime.wanted = Game.wanted
 	Bus.money_changed.emit(Game.money)
 	Bus.wanted_changed.emit(Game.wanted)
 	var jp: Dictionary = data.get("jogador", {})
 	var p: Player = game.player if "player" in game else null
 	if p and jp.has("x"):
+		p.fighter.restore(jp.get("luta", {}))
+		if p.mode == Player.DRIVE and p.vehicle and game.get("household") and p.vehicle in game.household.market.fleet:
+			p.release_for_teleport()
 		p.global_position = Vector3(float(jp["x"]), float(jp["y"]), float(jp["z"]))
 		p.rotation.y = float(jp.get("yaw", p.rotation.y))
 		p.health = float(jp.get("vida", p.health))
+		p.bag = (jp.get("bolsa", []) as Array).duplicate()
 		var armas: Dictionary = jp.get("armas", {})
 		for wid: String in armas:
 			p.give_weapon(wid, false)
@@ -93,9 +121,16 @@ static func apply(game: Node, data: Dictionary) -> void:
 			if w:
 				w.mag = int(armas[wid])
 		p.reserve = (jp.get("reserva", {}) as Dictionary).duplicate()
-		if String(jp.get("arma", "")) != "":
+		if String(jp.get("arma", "")) in p.weapons:
 			p.weapon = String(jp["arma"])
-			p.ammo = int(armas.get(p.weapon, p.ammo))
+			p.refresh_weapon()
+		if "profile" in game and data.has("perfil") and game.profile != data.perfil:
+			game.profile = data.perfil.duplicate(true)
+			if game.profile.has("aparencia") and not game.profile.aparencia.is_empty():
+				p.looks = game.profile.aparencia.duplicate(true)
+				p.refresh_body()
+			if game.get("hud") and game.hud.dialogue:
+				game.hud.dialogue.set_profile(game.profile)
 	if "missions" in game and game.missions:
 		game.missions.restore(data.get("missoes", {}))
 	if "phone" in game and game.phone:
@@ -103,6 +138,16 @@ static func apply(game: Node, data: Dictionary) -> void:
 	if "minigames" in game and game.minigames:
 		game.minigames.restore(data.get("minijogos", {}))
 	_restore_world(game, data.get("mundo", {}))
+	if game.get("daily"):
+		game.daily.restore(data.get("cotidiano", {}))
+	if game.get("household"):
+		game.household.restore(data.get("patrimonio", {}))
+	if Weather.current:
+		Weather.current.restore(data.get("clima", {}))
+	for key in SYSTEMS:
+		var service = game.get(key)
+		if service and service.has_method("restore"):
+			service.restore(data.get(SYSTEMS[key], {}))
 
 
 static func _world(game: Node, into: Dictionary) -> void:

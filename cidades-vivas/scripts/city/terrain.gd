@@ -27,6 +27,7 @@ var _last_hl := 0.0
 ## Tipos de chão (índice na grade). A física de cada um mora em data/config.json, "chao".
 const SURFACES := ["pavimento", "terra", "rocha", "areia", "areia_molhada", "lama"]
 static var current: Terrain       # o relevo da cidade carregada (para quem pisa e quem dirige)
+var region: CostaVerde            # mapa gerado fora da área feita à mão
 
 
 func setup(relevo: Dictionary, flat_rects: Array) -> void:
@@ -96,18 +97,38 @@ func surface_at(x: float, z: float) -> String:
 
 
 ## Física do chão num ponto: {"atrito", "andar", "rolamento", "afunda", "poeira"}.
-static func ground_at(p: Vector3) -> Dictionary:
+static func ground_at(p: Vector3, indoors := false) -> Dictionary:
 	var kind := "pavimento"
-	if current:
+	if indoors:
+		return conditions(kind, 0.0)
+	if current and current.limits.has_point(Vector2(p.x, p.z)):
 		kind = current.surface_at(p.x, p.z)
 		# em cima de laje, calçada ou piso de prédio, é pavimento mesmo sobre o morro
 		if p.y > current.height(p.x, p.z) + 0.12:
 			kind = "pavimento"
+	elif current and is_instance_valid(current.region):
+		kind = current.region.surface_at(p)
+	return conditions(kind, Weather.current.wet if Weather.current else 0.0)
+
+
+## A umidade fica no piso depois que a chuva para. Areia compacta, terra
+## vira barro e o asfalto fica liso. Não altera o dicionário compartilhado.
+static func conditions(kind: String, moisture: float) -> Dictionary:
 	var all: Dictionary = DB.cfg("chao", {})
-	var d: Dictionary = all.get(kind, {})
-	if d.is_empty():
-		d = {"atrito": 1.0, "andar": 1.0, "rolamento": 0.0, "afunda": 0.0}
-	d = d.duplicate()
+	var dry: Dictionary = all.get(kind, all.get("pavimento", {}))
+	if dry.is_empty():
+		return {"tipo": "pavimento", "atrito": 1.0, "andar": 1.0, "rolamento": 0.0, "afunda": 0.0}
+	var d := dry.duplicate()
+	var wet := clampf(moisture, 0.0, 1.0)
+	if wet > 0.0:
+		var saturated: Dictionary = all.get(dry.get("saturado", ""), dry)
+		var mu := float(dry.get("atrito_molhado", saturated.atrito))
+		d["atrito"] = lerpf(dry.atrito, mu, wet)
+		if dry.has("saturado"):
+			for key: String in ["rolamento", "afunda", "andar"]:
+				d[key] = lerpf(dry[key], saturated[key], wet)
+			if wet > 0.72:
+				kind = dry.saturado
 	d["tipo"] = kind
 	return d
 
@@ -208,7 +229,7 @@ func _normal(ix: int, iz: int) -> Vector3:
 	return Vector3(hl - hr, 2.0 * STEP, hd - hu).normalized()
 
 
-func build_mesh(skip: Array) -> ArrayMesh:
+func build_mesh(skip: Array, textures: Dictionary = {}) -> ArrayMesh:
 	## skip: retângulos (Rect2) totalmente cobertos pelo chão urbano — sem triângulos ali.
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -268,9 +289,26 @@ func build_mesh(skip: Array) -> ArrayMesh:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://assets/shaders/terrain.gdshader")
+	bind_sand(mat, textures)
 	mat.set_shader_parameter("sea_level", sea_level)
 	mesh.surface_set_material(0, mat)
 	return mesh
+
+
+static func sand_maps() -> Dictionary:
+	const BEACH := {"loose": "sand_03", "shore": "damp_beach_sand_02"}
+	const CHANNELS := {"": "diff", "_n": "nor_gl", "_arm": "arm", "_h": "disp"}
+	var maps := {}
+	for layer: String in BEACH:
+		for suffix: String in CHANNELS:
+			maps["sand_" + layer + suffix] = "res://assets/textures/litoral/%s_%s_2k.jpg" % [BEACH[layer], CHANNELS[suffix]]
+	return maps
+
+
+static func bind_sand(mat: ShaderMaterial, loaded: Dictionary = {}) -> void:
+	var maps := sand_maps()
+	for key: String in maps:
+		mat.set_shader_parameter(key, loaded[key] if loaded.has(key) else load(maps[key]))
 
 
 func build_collision() -> CollisionShape3D:

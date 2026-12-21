@@ -2,7 +2,34 @@
 
 Jogo só para um jogador, sem modo online e sem suporte a mods (decisão do dono).
 
+### Atalhos da partida em Costa Verde
+
+Em **Novo jogo**, escolha **Maré Alta** para a campanha ou **Vida Livre** para começar sem objetivos da história. Arraste o modelo para girar. O clique duplo alterna entre corpo e rosto. Salve até quatro combinações na aba **Modelos**. O **F5** salva a partida.
+
+| Comando | Ação |
+|---|---|
+| **M** | Escolher destino e marcar a rota do GPS |
+| **E** | Usar a ação indicada no mundo, entrar, conversar, bater ponto ou atender o chamado |
+| **J → Bico → Faculdade** | Localizar o campus. Na recepção, use **E** para se matricular. Compareça às aulas e avaliações nos ambientes indicados |
+| **J → Bico → Carreiras** | Reservar uma escala. Entre no térreo da unidade e use **E**. Nas etapas externas, siga o GPS e use **E** no endereço. Volte à unidade para concluir |
+| **J → Match → Família** | Planejamento familiar, casa, escola e convívio |
+| **J → Saúde** | Conferir necessidades, localizar academia, trocar de roupa ou abrir os cuidados pessoais |
+| **J → Telefone** | Chamar polícia, SAMU ou bombeiros no local do jogador |
+| **O** | Editar e vestir um conjunto a pé, com as mãos livres e fora do expediente |
+| **N**, **X**, botões esquerdo e direito | Com os punhos selecionados, alternar estilo, golpe forte, golpe rápido e guarda |
+
+Caixa e hotelaria aceitam candidatos sem curso. Nos demais cargos, a matrícula ativa libera o estágio e o diploma permite assumir o cargo. A tarefa da vez fica em **Carreiras**. Para interromper um atendimento em campo como médico ou bombeiro, aperte **E** outra vez. Sair do alcance também interrompe a intervenção.
+
 ## 13.1 Câmera
+
+A partida usa a vista isométrica a pé, em veículos, a cavalo e dentro das construções.
+Gire com **Q** e **R** ou arraste com o botão do meio. A roda ajusta o zoom.
+Use **PgUp** e **PgDn** ou **Ctrl** com a roda para inclinar. **Home** e o clique duplo
+do botão do meio restauram o ângulo isométrico mais próximo. As cenas dirigidas da
+campanha podem mudar o enquadramento enquanto a simulação está pausada. Ao devolver
+o controle, o jogo recupera o ângulo e o zoom anteriores.
+
+### Diretrizes visuais
 
 - **Isométrica ortográfica** (38°, base atual), gira de 90 em 90° e também livre (com tecla
   segurada), zoom contínuo de **"maquete da cidade" (~400 m de vista)** até **meio metro do
@@ -16,7 +43,7 @@ Jogo só para um jogador, sem modo online e sem suporte a mods (decisão do dono
 - **Modo foto**: câmera livre, profundidade de campo, filtros, hora do dia, esconder HUD.
 - **Cinemáticas** da história usam a mesma câmera com cortes, para não trocar de linguagem.
 
-### Primeira pessoa (opção)
+### Primeira pessoa (proposta futura)
 
 - Tecla (ou menu) alterna entre a câmera isométrica e a **primeira pessoa**, a pé, dentro
   de veículos, em interiores e em conversas.
@@ -29,7 +56,7 @@ Jogo só para um jogador, sem modo online e sem suporte a mods (decisão do dono
   continua valendo, porque na primeira pessoa só se vê o que os olhos veem.
 - Mira com retícula discreta, campo de visão ajustável (70°–100°), opção para reduzir
   enjoo (menos balanço de cabeça).
-- Cenas de intimidade e cinemáticas voltam para a câmera de terceira pessoa.
+- Ao fim de uma cinemática, o jogo restaura o enquadramento anterior.
 
 ## 13.2 Interface
 
@@ -53,7 +80,7 @@ correndo, olhar do NPC). Opção de acessibilidade liga indicadores extras.
 ## 13.3 Controles
 
 - **Teclado e mouse** (principal): WASD anda, mouse aponta e mira, clique interage, roda dá
-  zoom, Q/E giram câmera, teclas de atalho para celular, mapa, inventário, agachar, correr.
+  zoom, Q/R giram a câmera, teclas de atalho para celular, mapa, inventário, agachar, correr.
 - **Controle** (suporte completo): analógico esquerdo anda, direito mira e gira câmera,
   gatilhos atiram e aceleram, roda de interação no botão de ação. O **DualSense** (controle
   do PS5) é controle de primeira classe, com tudo o que ele tem de especial (13.3.1).
@@ -82,8 +109,8 @@ aproveitar o controle em vez de tratá-lo como um controle genérico.
 |---|---|
 | Analógico esquerdo | andar (inclinação define andar, trotar) |
 | L3 | correr (alterna) |
-| Analógico direito | girar a câmera; com L2, mirar |
-| R3 | centralizar a câmera atrás do personagem |
+| Analógico direito | mirar ou, com R1, girar e inclinar a câmera |
+| R3 | restaurar o ângulo isométrico |
 | Xis | interagir / confirmar (segurar abre a roda de interação) |
 | Círculo | agachar / cancelar / voltar |
 | Quadrado | golpe, empurrar, pegar do chão |
@@ -94,10 +121,10 @@ aproveitar o controle em vez de tratá-lo como um controle genérico.
 | Direcional | atalhos: ↑ celular, ↓ inventário, ← binóculo, → lanterna |
 | Touchpad | toque: mapa; deslizar para os lados: troca de aba no mapa e no celular |
 | Options | pausa e menu |
-| Create | foto (modo foto) |
+| Create | abrir o mapa |
 
 **Mapa padrão (dirigindo)**: R2 acelera, L2 freia e dá ré, Quadrado é o freio de mão,
-L3 buzina (segurar: sirene em viatura), R3 olha para trás, direcional liga farol e pisca,
+L3 buzina (segurar: sirene em viatura), R3 restaura o ângulo isométrico, direcional liga farol e pisca,
 Triângulo sai do veículo, touchpad abre o mapa com a rota.
 
 **Gatilhos adaptáveis** (resistência e vibração do L2 e do R2), com dados por arma e por

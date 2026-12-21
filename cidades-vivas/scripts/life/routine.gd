@@ -18,10 +18,12 @@ var reg: RegionSim
 var cfg: Dictionary = {}
 var _fam: Dictionary = {}                # "família:dia" -> {id: {"escola": [...], "extra": [...]}}
 var _fam_day := -1
+var _breaks: Array = []
 
 
 func setup(r: RegionSim) -> void:
 	reg = r
+	_breaks = r.cfg.get("intervalos_bairro", [])
 	var f := FileAccess.open("res://data/life/rotina.json", FileAccess.READ)
 	if f:
 		cfg = JSON.parse_string(f.get_as_text())
@@ -78,6 +80,15 @@ func _build(p: Person, day: int) -> Array:
 	else:
 		out = _base(p, day)
 	out.append_array(fx.get("extra", []))
+	# A programação do município respeita o expediente e as saídas da família.
+	if reg.game and reg.game.get("household"):
+		var event: Dictionary = reg.game.household.calendar.outing(p, day, home.pos)
+		if not event.is_empty():
+			var start := float(event.inicio) - _travel(home.pos, event.pos)
+			var end := float(event.inicio) + float(event.duracao)
+			if _free(out, start, end, []):
+				out.append([start, event])
+				out.append([end, home])
 	# acontecimento do dia: uma saída a mais (comemorar, espairecer)
 	var hd: Dictionary = (cfg.get("humor_do_dia", {}) as Dictionary).get(mood, {})
 	var budget := 2
@@ -93,6 +104,22 @@ func _build(p: Person, day: int) -> Array:
 	out.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 	if reg.life:
 		reg.life.extend_plan(p, day, out, reg)
+	# No máximo uma pausa curta perto de casa ou do serviço.
+	# Os compromissos da família, o plantão, o trabalho e os eventos do dia têm precedência.
+	if p.is_adult() and not p.has_meta("ambulante") and not p.has_meta("noturno"):
+		var roll := posmod(hash(p.id * 1753 + day * 3761), 1000)
+		for i in _breaks.size():
+			var spec: Dictionary = _breaks[i]
+			roll -= int(spec["peso"])
+			if roll < 0:
+				if not _try_outing(p, day, spec, 256 + i, out, home, mood):
+					# Quando não há praça por perto ou a agenda já está ocupada,
+					# tenta outro horário no comércio da própria quadra.
+					var alternatives: Array = reg.cfg.get("pausas_alternativas", [])
+					if not alternatives.is_empty():
+						var alt := posmod(hash(p.id * 139 + day * 211), alternatives.size())
+						_try_outing(p, day, alternatives[alt], 512 + alt, out, home, mood)
+				break
 	out.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 	return out
 
@@ -150,6 +177,55 @@ func _base(p: Person, day: int) -> Array:
 	return out
 
 
+func duty(p: Person, place: Dictionary, now: float, until: float) -> Array:
+	## Cada funcionário alterna a parte interna do serviço com a portaria.
+	## Os intervalos nunca estendem o expediente, a folga ou a troca de turno.
+	var post: Dictionary = cfg.ronda[p.job]
+	var period := int(post.ciclo)
+	var phase := fposmod(now + posmod(hash(p.id * 739), period), period)
+	if phase >= float(post.minutos):
+		return [place, minf(until, now + period - phase)]
+	var end := minf(until, now + float(post.minutos) - phase)
+	var b := reg.data.building(int(place.bid))
+	if b.is_empty():
+		return [place, end]
+	var door: Vector3 = place.pos
+	var outward := _out_dir(b, door)
+	var offset := clampf(float(b.w) * 0.29, 1.1, 2.3)
+	if hash(p.id * 37) & 1:
+		offset *= -1.0
+	var pos := door + outward * 0.35 + LaneNet.right_of(outward) * offset
+	pos.y = reg.data.height(pos.x, pos.z)
+	return [{"pos": pos, "nome": place.nome, "rotulo": post.rotulo, "ida": post.rotulo,
+		"dentro": false, "faz": "porta", "fachada": place.bid, "plantao": true,
+		"olhar": atan2(outward.x, outward.z)}, end]
+
+
+func shelter(p: Person, place: Dictionary) -> Dictionary:
+	## Só espera na entrada quem já estava no comércio ou trabalhando na rua.
+	## A decisão não muda a cada consulta à agenda.
+	var spec: Dictionary = cfg.get("abrigo", {})
+	if not p.is_adult() or not (place.has("fachada") or place.get("faz") == "vender"):
+		return {}
+	var key := hash(p.id * 5051 + Clock.day())
+	if posmod(key, 1000) >= 1000.0 * float(spec.get("chance", 0.0)):
+		return {}
+	var front: Dictionary
+	if place.has("fachada"):
+		front = place.duplicate()
+	else:
+		var r := RandomNumberGenerator.new()
+		r.seed = key
+		front = _dest(p, {"destino": "calcada", "alcance": spec.alcance}, r, place, {}, Clock.day(), 0)
+		if front.is_empty():
+			return {}
+	front["abrigo"] = true
+	front["faz"] = "esperar"
+	front["ida"] = spec.ida
+	front["rotulo"] = spec.rotulo
+	return front
+
+
 func _shift(p: Person, nt: Dictionary, day: int) -> bool:
 	if String(nt.get("escala", "")) == "6x1":
 		return (day + 1) % 7 != 0
@@ -201,7 +277,7 @@ func _try_outing(p: Person, day: int, s: Dictionary, idx: int, out: Array, home:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(p.id * 17 + day * 1031 + idx * 7 + 1)
 	var roll := r.randf()
-	var chance := float(s.get("chance", 0.2))
+	var chance := float(s.get("chance", 1.0 if s.has("peso") else 0.2))
 	if weekend and s.has("chance_fim_de_semana"):
 		chance = float(s["chance_fim_de_semana"])
 	if p.age >= 60 and s.has("chance_idoso"):
@@ -216,7 +292,8 @@ func _try_outing(p: Person, day: int, s: Dictionary, idx: int, out: Array, home:
 	var t1 := t0 + r.randf_range(float(dur[0]), float(dur[1]))
 	var cur := _where(out, t0)
 	var at := String(cur.get("nome", ""))
-	if String(s.get("onde", "casa")) == "trabalho":
+	var from_work: bool = s.get("onde") == "trabalho" or (s.get("onde") == "ambos" and at != "casa")
+	if from_work:
 		if cur != p.get_meta("trabalho", {}) or cur.get("longe", false):
 			return false
 	elif at != "casa":
@@ -226,9 +303,11 @@ func _try_outing(p: Person, day: int, s: Dictionary, idx: int, out: Array, home:
 	for e: Array in out:
 		if float(e[0]) > t0 - 15.0 and float(e[0]) < t1 + 15.0:
 			return false
-	var place := _dest(p, s, r, home, p.get_meta("trabalho", {}), day, idx)
+	var place := _dest(p, s, r, cur if from_work else home, p.get_meta("trabalho", {}), day, idx)
 	if place.is_empty():
 		return false
+	if from_work:
+		place["pausa_trabalho"] = true
 	out.append([t0, place])
 	out.append([t1, cur])
 	return true
@@ -298,7 +377,10 @@ func _dest(p: Person, s: Dictionary, r: RandomNumberGenerator, home: Dictionary,
 			if e.is_empty():
 				return {}
 			if faz == "vender":
-				center = _front_of(e["pos"], from, 3.0)
+				var b := reg.data.building(int(e["bid"]))
+				var od := _out_dir(b, e["pos"])
+				place["fachada"] = int(e["bid"])
+				center = e["pos"] + od * 0.85 + LaneNet.right_of(od) * minf(2.2, float(b.w) * 0.35)
 			else:
 				e["rotulo"] = lbl
 				e["ida"] = place["ida"]
@@ -309,7 +391,7 @@ func _dest(p: Person, s: Dictionary, r: RandomNumberGenerator, home: Dictionary,
 				return {}
 			return {"pos": reg._door(b), "nome": lbl, "rotulo": lbl, "ida": place["ida"], "dentro": true}
 		"praca", "campo":
-			var a := reg._nearest_area(hp, kind, 900.0 if kind == "praca" else 1200.0)
+			var a := reg._nearest_area(hp, kind, float(s.get("alcance", 900.0 if kind == "praca" else 1200.0)))
 			if a.is_empty():
 				return {}
 			var ar: Dictionary = a["area"]
@@ -319,8 +401,26 @@ func _dest(p: Person, s: Dictionary, r: RandomNumberGenerator, home: Dictionary,
 			if faz == "pelada" or faz == "caminhada":
 				center = a["pos"]
 				place["raio_volta"] = clampf(minf(float(ar["w"]), float(ar["d"])) * 0.35, 5.0, 14.0)
+				if faz == "caminhada":
+					# Cada pessoa já entra na volta em seu trecho. Não atravessam o
+					# centro da praça juntas para alcançar a pista.
+					var pair := int(s.get("dupla", p.id))
+					var lane := posmod(hash(pair * 7 + day), 5)
+					place["raio_volta"] *= 0.78 + lane * 0.105
+					if pair != p.id:
+						place["raio_volta"] -= 0.85
+					place["sentido"] = -1 if lane < 2 else 1
+					place["fase"] = float(posmod(hash(pair + day * 239), 6283)) / 1000.0
+					place["centro"] = center
+					center += Vector3(cos(place.fase), 0, sin(place.fase)) * float(place.raio_volta)
 			elif bool(s.get("roda", false)):
-				center = _group_point(a["pos"], ar, day * 31 + idx)
+				# A mesma turma se encontra no mesmo banco. Espalha as outras
+				# pela praça. Uma família conserva a referência de todos os membros.
+				var salt := day * 31 + idx
+				if faz == "roda" or faz == "turma":
+					var count := clampi(int(float(ar["w"]) * float(ar["d"]) / 330.0), 3, 16)
+					salt += posmod(hash(p.id * 19), mini(count, int(s.get("rodas", count)))) * 101
+				center = _group_point(a["pos"], ar, salt)
 				ring = 1.25
 			else:
 				var sp := reg._spot(a, r, lbl)
@@ -342,12 +442,25 @@ func _dest(p: Person, s: Dictionary, r: RandomNumberGenerator, home: Dictionary,
 			ring = 1.4 if kind == "frente" else 0.0
 			if kind == "porta":
 				center += LaneNet.right_of(out_dir) * r.randf_range(-0.8, 0.8)
-		"bar_porta":
-			var door := _nearest_shop(hp)
-			if door == Vector3.INF:
+		"bar_porta", "calcada":
+			var bid := reg.shop_front(hp)
+			if bid < 0:
 				return {}
-			center = _front_of(door, hp, 2.6)
-			ring = 1.15
+			var door := reg._door_by_id(bid)
+			if door.distance_squared_to(hp) > pow(float(s.get("alcance", 900.0)), 2.0):
+				return {}
+			# Encontro ao lado da entrada. A fachada dá a direção da calçada:
+			# usar a direção da casa do cliente o colocava atrás da parede.
+			var b := reg.data.building(bid)
+			var od := _out_dir(b, door)
+			var side := LaneNet.right_of(od)
+			var hand := -1.0 if hash(p.id * 37) & 1 else 1.0
+			var spread := clampf(float(b.w) * 0.31, 1.15, 2.1)
+			center = door + od * 0.8 + side * hand * spread
+			place["centro"] = center
+			place["fachada"] = bid
+			var reach := minf(0.87, spread - 0.95)
+			center += side * r.randf_range(-reach, reach) + od * r.randf_range(-0.45, 0.45)
 		"porta_trabalho":
 			if work.is_empty() or work.get("longe", false) or not work.has("bid"):
 				return {}
@@ -366,7 +479,8 @@ func _dest(p: Person, s: Dictionary, r: RandomNumberGenerator, home: Dictionary,
 	pos.y = reg.data.height(pos.x, pos.z)
 	center.y = reg.data.height(center.x, center.z)
 	place["pos"] = pos
-	place["centro"] = center
+	if not place.has("centro"):
+		place["centro"] = center
 	place["faz"] = faz if faz != "" else "praca"
 	return place
 
@@ -382,30 +496,6 @@ func _out_dir(b: Dictionary, door: Vector3) -> Vector3:
 	var d := door - Vector3(float(b.get("x", door.x)), door.y, float(b.get("z", door.z)))
 	d.y = 0.0
 	return d.normalized() if d.length() > 0.1 else Vector3(0, 0, 1)
-
-
-func _front_of(door: Vector3, from: Vector3, dist: float) -> Vector3:
-	## Um ponto na calçada em frente à porta (para o lado de onde a pessoa vem).
-	var d := from - door
-	d.y = 0.0
-	return door + (d.normalized() if d.length() > 0.5 else Vector3(0, 0, 1)) * dist
-
-
-func _nearest_shop(from: Vector3) -> Vector3:
-	var c := CostaVerde.cell_of(from)
-	var best := Vector3.INF
-	var bd := INF
-	for dz in range(-1, 2):
-		for dx in range(-1, 2):
-			for o: Array in reg._work_in(c + Vector2i(dx, dz)):
-				if o[1] != "comercio":
-					continue
-				var door := reg._door(reg.data.building(int(o[0])))
-				var d := door.distance_to(from)
-				if d < bd:
-					bd = d
-					best = door
-	return best
 
 
 func _relative(p: Person, r: RandomNumberGenerator) -> Dictionary:
@@ -510,13 +600,16 @@ func _family_day(ids: Array, day: int) -> Dictionary:
 				var bt := end if pick else end + r.randf_range(0, 15)
 				res[k.id]["escola"] = [[gt, school_go], [bt, home_back]]
 	# um passeio junto (no máximo um por dia)
-	for kind: String in ["passeio", "casal", "casal_fim_de_semana"]:
+	for kind: String in ["piquenique", "passeio", "casal", "casal_fim_de_semana"]:
 		var spec: Dictionary = fc.get(kind, {})
 		if spec.is_empty():
 			continue
 		if spec.has("dias") and not SimWorld._has_day(spec["dias"], wd):
 			continue
-		var roll := r.randf()
+		# O hábito é da casa. Quem vai, a que horas e por quanto tempo ainda
+		# dependem da agenda daquele domingo. O sorteio das outras saídas fica igual.
+		var habit := bool(spec.get("habito", false))
+		var roll := posmod(hash(int(ids[0]) * 631), 1000) / 1000.0 if habit else r.randf()
 		if not _family_fits(members, String(spec.get("precisa", ""))) or roll > float(spec.get("chance", 0.2)):
 			continue
 		var win: Array = spec.get("janela", [10, 16])
@@ -529,11 +622,17 @@ func _family_day(ids: Array, day: int) -> Dictionary:
 				go_list.append(q)
 		if go_list.size() < 2 or go_list.filter(func(q: Person) -> bool: return q.age >= 18).is_empty():
 			continue
+		# Não levar todos os responsáveis se uma criança pequena precisa ficar em casa.
+		if go_list.size() < members.size() and go_list.filter(func(q: Person) -> bool: return q.is_adult()).size() == adults.size():
+			if members.any(func(kid: Person) -> bool: return kid.age < 11 and not kid in go_list):
+				continue
 		var dests: Array = spec.get("destino", ["praca"])
 		var dk := String(dests[r.randi() % dests.size()])
 		var fz: Dictionary = spec.get("faz", {})
 		var rt: Dictionary = spec.get("rotulo", {})
 		var s := {"destino": dk, "faz": String(fz.get(dk, "")), "rotulo": String(rt.get(dk, "Passeando")), "ida": String(spec.get("ida", "Saindo")), "roda": true}
+		if s["faz"] == "caminhada":
+			s["dupla"] = (go_list[0] as Person).id
 		var o_pace := _group_gait(go_list)
 		var back: Dictionary = home.duplicate()
 		back["junto"] = true
@@ -542,7 +641,7 @@ func _family_day(ids: Array, day: int) -> Dictionary:
 		var ok := true
 		var spots: Dictionary = {}
 		for q: Person in go_list:
-			var pl := _dest(q, s, r, home, {}, day, 50 + int(ids[0]) % 1000)
+			var pl := _dest(q, s, r, home, {}, 0 if habit else day, 50 + int(ids[0]) % 1000)
 			if pl.is_empty():
 				ok = false
 				break

@@ -1,0 +1,15 @@
+{
+  "perfis": {
+    "Itaúna":              ["porto_aurora", "varanda", "#2c7679", "#e4aa57", "tinta_verde_agua", "azulejo_hidraulico", "ceramica_bege"],
+    "Capim-Santo":         ["serra_azul", "beiral", "#3a6556", "#b25239", "tinta_menta", "azulejo_verde", "taco_mel"],
+    "Santa Edwiges":       ["planalto_central", "beiral", "#996236", "#49605e", "tinta_pessego", "azulejo_amarelo", "cimento_vermelho"],
+    "Usina Santa Edwiges": ["planalto_central", "industrial", "#37566b", "#d99d23", "tinta_cinza_claro", "azulejo_metro", "cimento_queimado"],
+    "Buriti Alto":         ["planalto_central", "varanda", "#a15433", "#5d753b", "tinta_areia", "azulejo_decorado", "ceramica_rustica"],
+    "Terra Nova":          ["planalto_central", "beiral", "#915a34", "#997738", "tinta_terracota", "azulejo_branco", "ceramica_vermelha"],
+    "Porto da Balsa":      ["ribeira_do_norte", "ribeirinha", "#377e7c", "#a64432", "tinta_menta", "azulejo_azul", "assoalho_largo"],
+    "Prainha do Sossego":  ["porto_aurora", "varanda", "#4887a0", "#b86542", "tinta_azul_claro", "pastilha_azul", "ceramica_rustica"],
+    "Vila do Farol Sul":   ["porto_aurora", "varanda", "#285471", "#bd4939", "tinta_off_white", "azulejo_azul", "ceramica_floral"],
+    "Santa Rita":          ["ribeira_do_norte", "ribeirinha", "#116c78", "#d89938", "tinta_verde_agua", "pastilha_verde", "assoalho_largo"],
+    "Boa Esperança":       ["ribeira_do_norte", "ribeirinha", "#296384", "#d96a45", "tinta_azul_claro", "azulejo_hidraulico", "taco_claro"]
+  }
+}

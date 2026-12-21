@@ -158,7 +158,15 @@ func _check_use(defs: Dictionary, cv: CostaVerde, plan: CivicPlan) -> void:
 	if made.has("hotel"):
 		var b: Building = made["hotel"]
 		CivicService.on_built(b)
-		var qdoors: Array = b.doors.filter(func(d: Door) -> bool: return d.unit.begins_with("quarto_"))
+		# A fechadura fica entre o corredor e a suíte. As portas da sala
+		# e do banheiro já estão atrás dessa única barreira.
+		var qdoors: Array = b.doors.filter(func(d: Door) -> bool: return d.lockable and d.unit.begins_with("quarto_"))
+		var protected := {}
+		for d: Door in qdoors:
+			protected[d.unit] = true
+		for u: String in b.units:
+			if u.begins_with("quarto_") and not protected.has(u):
+				fails.append("hotel: sem fechadura para %s" % u)
 		if qdoors.is_empty() or not qdoors.all(func(d: Door) -> bool: return d.locked):
 			fails.append("hotel: quartos sem porta trancada (%d portas de quarto)" % qdoors.size())
 		var rec := _first(b, idx, "recepcao_hotel")

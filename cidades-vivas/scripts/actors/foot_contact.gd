@@ -71,12 +71,14 @@ func end_frame() -> void:
 func idle(body: CharacterBody3D, still: bool, dt: float) -> String:
 	if not still:
 		_idle_t = 0.0
-		lean = {}
+		if not lean.is_empty():
+			lean.clear()
 		return ""
+	var previous := _idle_t
 	_idle_t += dt
 	if _idle_t < LEAN_DELAY:
 		return ""
-	if lean.is_empty() and absf(_idle_t - LEAN_DELAY) < dt * 1.5:
+	if previous < LEAN_DELAY:
 		lean = find_lean(body)
 	return String(lean.get("pose", ""))
 

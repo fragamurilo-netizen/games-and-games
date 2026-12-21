@@ -16,6 +16,7 @@ var traits: Dictionary = {}
 var names: Dictionary = {}
 var looks: Dictionary = {}
 var anatomy: Dictionary = {}        # crescimento, corpo e ancestralidade (data/anatomy.json)
+var wardrobe: Dictionary = {}       # combinações para a rotina, por profissão e lugar
 var clothes: Dictionary = {}        # peças de roupa, roupa de baixo e calçados (data/clothes.json)
 var vehicles: Dictionary = {}
 var lines: Dictionary = {}
@@ -60,6 +61,7 @@ func load_all() -> void:
 	looks = _read("appearance.json", {})
 	anatomy = _read("anatomy.json", {})
 	clothes = _read("clothes.json", {})
+	wardrobe = _read("life/figurino.json", {})
 	vehicles = _by_id(_read("vehicles.json", []))
 	lines = _read("lines.json", {})
 	crimes = _by_id(_read("crimes.json", []))

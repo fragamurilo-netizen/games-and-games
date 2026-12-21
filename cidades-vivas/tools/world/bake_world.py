@@ -9,9 +9,10 @@ Lê data/world/costa_verde.json (o mapa desenhado à mão, em km) e gera o que o
                            ~160 m, com altura e bandeiras por ponto) + índice por célula
   data/world/predios.dat   prédios gerados (posição, tamanho, giro, andares, tipo) + índice por célula
   data/world/mundo.json    metadados: limites, bairros, cidades, rios, lagos, nomes, marcos
+  data/world/gps.dat       grafo do GPS de carro e a pé com índice espacial
   data/world/mapa.dat      PNG do mapa do estado (tela de mapa e minimapa)
 
-Uso:  python3 tools/world/bake_world.py [--preview /tmp/mapa.png] [--rapido]
+Uso:  python3 tools/world/bake_world.py [--preview /tmp/mapa.png] [--rapido | --so-mapa]
 Precisa de numpy, scipy e pillow (pip install numpy scipy pillow).
 """
 import argparse
@@ -21,6 +22,7 @@ import struct
 import sys
 import time
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 from PIL import Image
@@ -31,9 +33,10 @@ from scipy.spatial import cKDTree
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from geo import Grid, km, catmull, resample, fractal, meander, FieldAcc  # noqa: E402
 from noise import Noise, smoothstep  # noqa: E402
-import cityplan  # noqa: E402
-import terra  # noqa: E402
 import maprender  # noqa: E402
+import ligar_pontas  # noqa: E402
+import gps  # noqa: E402
+import revestimentos  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "data" / "world"
@@ -77,10 +80,7 @@ def pa_height(X, Z, pa_relevo):
     return base + hl
 
 
-def build_terrain(src, g, nz, rng, pa_def):
-    sea = src["nivel_mar"]
-    X, Z = g.mesh()
-
+def build_outlines(src, g, nz, rng):
     # --- litoral e ilhas
     def fixed(m):
         return abs(m[0]) < 900 and m[1] > -400 and m[1] < 400
@@ -103,6 +103,21 @@ def build_terrain(src, g, nz, rng, pa_def):
     d_land = ndimage.distance_transform_edt(land) * g.res
     d_sea = ndimage.distance_transform_edt(ocean) * g.res
     log("litoral: %.0f km² de terra" % (land.sum() * g.res * g.res / 1e6))
+
+    border = fractal(km(src["fronteira"]["pontos"]), rng, depth=5, rough=0.12)
+    state_poly = np.vstack([border, km([[lim[2] + 5, src["fronteira"]["pontos"][-1][1]], [lim[2] + 5, lim[3] + 5], [src["fronteira"]["pontos"][0][0], lim[3] + 5]])])
+    state = g.mask_array([state_poly], scale=1) > 0.5
+    return {"border": border, "state": state, "coast": coast, "islands": islands,
+            "ocean": ocean, "land": land, "d_land": d_land, "d_sea": d_sea}
+
+
+def build_terrain(src, g, nz, rng, pa_def):
+    sea = src["nivel_mar"]
+    X, Z = g.mesh()
+
+    info = build_outlines(src, g, nz, rng)
+    land, ocean, islands = info["land"], info["ocean"], info["islands"]
+    d_land, d_sea = info["d_land"], info["d_sea"]
 
     # --- relevo grande (pontos de altura)
     anc = np.array(src["relevo"]["ancoras"], dtype=np.float64)
@@ -179,11 +194,7 @@ def build_terrain(src, g, nz, rng, pa_def):
         bump = m["h"] * np.exp(-t * t * 2.2) * (0.85 + 0.3 * ridge)
         h = h + np.where(land, bump * smoothstep(0.0, 120.0, d_land), 0.0)
 
-    border = fractal(km(src["fronteira"]["pontos"]), rng, depth=5, rough=0.12)
-    state_poly = np.vstack([border, km([[lim[2] + 5, src["fronteira"]["pontos"][-1][1]], [lim[2] + 5, lim[3] + 5], [src["fronteira"]["pontos"][0][0], lim[3] + 5]])])
-    state = g.mask_array([state_poly], scale=1) > 0.5
-    info = {"border": border, "state": state, "coast": coast, "islands": islands, "ocean": ocean, "land": land, "d_land": d_land,
-            "d_sea": d_sea, "mtn": mtn, "ridge": ridge, "X": X, "Z": Z, "wpa": wpa}
+    info.update(mtn=mtn, ridge=ridge, X=X, Z=Z, wpa=wpa)
     return h, info
 
 
@@ -315,6 +326,7 @@ def erode_terrain(src, g, nz, h, info, rng):
     reg = np.hypot(gx_, gz_)
     X, Z = info["X"], info["Z"]
     h0 = h0 + (nz.fbm(X / 650.0 + 5.0, Z / 650.0 - 9.0, 4) * (5.0 + 110.0 * reg) + nz.fbm(X / 210.0 - 2.0, Z / 210.0 + 4.0, 3) * (1.5 + 25.0 * reg)) * w
+    import terra
     out = terra.erode(h0, sink, w, g.res, iters=int(__import__("os").environ.get("IT","24")), relax=0.25, kdt=float(__import__("os").environ.get("KDT","0.1")), m=0.5, log=log)
     log("erosão fluvial")
     return out
@@ -344,6 +356,7 @@ def build_creeks(src, g, nz, h, info, rivers, river_acc, lakes, water_big, plan,
         lake_lv[m] = lk["nivel"]
     pa = info["wpa"] > 0.02
     sink = info["ocean"] | water_big | lake_m
+    import terra
     f, order, rcv, dist, acc = terra.flow(h, sink, seed=11)
     cell_km2 = g.res * g.res / 1e6
     # nascentes: precisa de mais área no plano que na serra (onde chove mais e a água aparece cedo)
@@ -721,6 +734,7 @@ def build_links(src, g, h, info, plan, water_any, highways, rng):
     extra[plan.city_mask] = 1.8
     extra[info["wpa"] > 0.3] = 1e4
 
+    import terra
     def go(c, goal, gmax, city_ok=False, margin=2500.0):
         jj, ii = np.nonzero(goal)
         if len(jj) == 0:
@@ -1044,10 +1058,74 @@ def write_index(f, idx):
     f.write(ids.astype("<u4").tobytes())
 
 
+def align_frontages(buildings):
+    """Libera os eixos que atravessam a quadra. A ordem dos lotes é a
+    mesma no índice espacial, nos interiores e nos jogos salvos.
+    """
+    tweaks = json.loads((OUT / 'ajustes_viarios.json').read_text())
+    origins = {(round(lot['origem'][0], 1), round(lot['origem'][1], 1)): lot for lot in tweaks['lotes']}
+    for b in buildings:
+        lot = origins.get((round(b['x'], 1), round(b['z'], 1)))
+        if not lot or b['kind'] != 2 or math.dist(lot['origem'], (b['x'], b['z'])) > .05:
+            continue
+        x, z = lot['destino']
+        assert (x // CELL, z // CELL) == (b['x'] // CELL, b['z'] // CELL)
+        b.update(x=x, z=z, rot=math.radians(lot['frente_graus']))
+
+
+def render_saved_map(g, info, src, meta, preview):
+    """Usa os mesmos trechos e ligações que WorldData carrega, inclusive após corrigir só vias."""
+    with Image.open(OUT / "relevo.dat") as relief:
+        if relief.size != (g.w, g.h) or g.res != meta["res"]:
+            raise ValueError("O relevo salvo e a grade de costa_verde.json divergem")
+        rgba = np.asarray(relief.convert("RGBA"))
+    hq = rgba[..., 0].astype(np.float32) * 256 + rgba[..., 1]
+    h = H_MIN + hq * ((H_MAX - H_MIN) / 65535.0)
+    links = json.loads((OUT / "ligacoes.json").read_text())
+    hidden = set(links.get("sem_predio", []))
+    dropped = set(links.get("sem_via", []))
+    additions = {}
+    for rid, end, _, _, flat in links["ligacoes"]:
+        additions[rid, end] = list(zip(flat[::3], flat[2::3]))
+
+    names = {v["id"]: k for k, v in meta["classes_via"].items()}
+    roads, streets = [], []
+    for rid, (cls, pts) in enumerate(ligar_pontas.load_roads()):
+        if rid in dropped:
+            continue
+        path = list(reversed(additions.get((rid, 0), [])))
+        path.extend((x, z) for x, z, _, _ in pts)
+        path.extend(additions.get((rid, 1), []))
+        group = streets if cls in (0, 1, 2, 9) else roads
+        if group and group[-1]["cls"] == names[cls] and group[-1]["pts"][-1] == path[0]:
+            group[-1]["pts"].extend(path[1:])
+        else:
+            group.append({"cls": names[cls], "pts": path})
+
+    buildings = (dict(x=x, z=z, w=w, d=d, rot=rot, kind=kind)
+                 for i, (x, z, w, d, rot, kind) in enumerate(ligar_pontas.load_buildings()) if i not in hidden)
+    img = maprender.render(g, h, rgba[..., 2] & 31, rgba[..., 2] & 224, info,
+                           None, None, roads, streets, buildings, None, src, meta)
+    # Uma partida pode carregar o mapa enquanto o PNG ainda está sendo
+    # comprimido. O arquivo visível só muda quando a imagem está completa.
+    with TemporaryDirectory(dir=OUT) as scratch:
+        tmp = Path(scratch) / "mapa.dat"
+        img.save(tmp, format="PNG", optimize=True)
+        tmp.replace(OUT / "mapa.dat")
+    if preview:
+        img.save(preview)
+        maprender.render_labeled(img, g, None, src, meta).save(preview.replace(".png", "_nomes.png"))
+    log("mapa atualizado com %d ligações" % len(links["ligacoes"]))
+    gps.main()
+    revestimentos.OUT.write_bytes(revestimentos.build())
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--preview", default="")
-    ap.add_argument("--rapido", action="store_true", help="resolução 40 m, para testar")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--so-mapa", action="store_true", help="redesenha mapa.dat com os dados e ligações já gravados")
+    mode.add_argument("--rapido", action="store_true", help="resolução 40 m, para testar")
     ap.add_argument("--despejo", default="", help="salva ruas, prédios e áreas num pickle (para tools/world/zoom.py)")
     ap.add_argument("--so-relevo", default="", help="para depois do relevo e salva um sombreado (teste)")
     args = ap.parse_args()
@@ -1062,6 +1140,11 @@ def main():
     g = Grid(lim[0], lim[1], lim[2], lim[3], res)
     log("grade %d x %d (%.0f m)" % (g.w, g.h, res))
 
+    if args.so_mapa:
+        meta = json.loads((OUT / "mundo.json").read_text())
+        render_saved_map(g, build_outlines(src, g, nz, rng), src, meta, args.preview)
+        return
+    import cityplan
     h, info = build_terrain(src, g, nz, rng, pa_def)
     log("relevo base")
     h = erode_terrain(src, g, nz, h, info, rng)
@@ -1250,6 +1333,7 @@ def main():
 
         # ---- prédios (ordenados por célula)
         buildings.sort(key=lambda b: (int(math.floor(b["z"] / CELL)), int(math.floor(b["x"] / CELL))))
+        align_frontages(buildings)
         with open(OUT / "predios.dat", "wb") as f:
             f.write(b"CVP1")
             f.write(struct.pack("<I", len(buildings)))
@@ -1292,14 +1376,16 @@ def main():
     if not args.rapido:
         (OUT / "mundo.json").write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")))
 
-    # ---- mapa
-    img = maprender.render(g, h, biome, flags, info, rivers, lakes, profiled, streets, buildings, plan, src, meta)
+    # O mapa definitivo usa os dados já gravados com as emendas e exclusões aplicadas.
     if not args.rapido:
-        img.save(OUT / "mapa.dat", format="PNG", optimize=True)
-    if args.preview:
+        ligar_pontas.main()
+        import dunas
+        (dunas.WORLD / "dunas.dat").write_bytes(dunas.bake(2026))
+        render_saved_map(g, info, src, meta, args.preview)
+    elif args.preview:
+        img = maprender.render(g, h, biome, flags, info, rivers, lakes, profiled, streets, buildings, plan, src, meta)
         img.save(args.preview)
-        big = maprender.render_labeled(img, g, plan, src, meta)
-        big.save(args.preview.replace(".png", "_nomes.png"))
+        maprender.render_labeled(img, g, plan, src, meta).save(args.preview.replace(".png", "_nomes.png"))
     log("pronto")
 
 

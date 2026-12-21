@@ -19,6 +19,7 @@ const SKIP_ACTS := ["dormir", "conversar", "intimidade", "abrir_cofre", "patrulh
 
 var res: CityBuilder.Result
 var nav: Nav
+var street_traffic: Traffic
 var people: Array = []                 # Array[Person]
 var households: Array = []             # [{id, bid, unit, members: Array[int], name}]
 var school_bid := -1
@@ -27,6 +28,7 @@ var rng := RandomNumberGenerator.new()
 var focus := Vector3.ZERO
 var _last_min := -1.0
 var _cursor := 0
+var _need_phase := 0
 var _body_nicks: Dictionary = {}       # apelido de jeito -> quantas pessoas já têm
 var _waiting: Dictionary = {}          # uid do ponto -> Array[id]
 var life: Node                         # LifeSystem: quem decide como cada um reage (null nas ferramentas sem ele)
@@ -450,11 +452,16 @@ func _process(delta: float) -> void:
 	var now := Clock.minutes
 	var dm := clampf(now - _last_min, 0.0, 60.0)
 	_last_min = now
+	_need_phase = (_need_phase + 1) % 8
 	var mult := Clock.boost
 	for p: Person in people:
 		if p.state == Person.DEAD:
 			continue
-		_update_needs(p, dm)
+		# Fora da tela, distribuir a atualização sem perder os minutos decorridos.
+		p.need_minutes += dm
+		if p.on_screen or (p.id & 7) == _need_phase or p.need_minutes >= 0.5 or p.state == Person.IDLE or (p.state == Person.ACT and now >= p.act_until):
+			_update_needs(p, p.need_minutes)
+			p.need_minutes = 0.0
 		if p.line_t > 0.0:
 			p.line_t -= delta
 			if p.line_t <= 0.0:
@@ -492,13 +499,19 @@ func _update_needs(p: Person, dm: float) -> void:
 	var eff: Dictionary = {}
 	if p.state == Person.ACT:
 		eff = (DB.activities.get(p.goal.get("act", ""), {}) as Dictionary).get("efeitos", {})
-	for nd: Dictionary in DB.needs:
+	if p.decay.size() != DB.needs.size():
+		p.decay.clear()
+		for nd: Dictionary in DB.needs:
+			var base := float(nd["decai"])
+			for t in p.traits:
+				base *= float(((DB.traits.get(t, {}) as Dictionary).get("decai", {}) as Dictionary).get(nd["id"], 1.0))
+			p.decay.append(base)
+	for i in DB.needs.size():
+		var nd: Dictionary = DB.needs[i]
 		var k: String = nd["id"]
-		var rate := float(nd["decai"])
+		var rate := p.decay[i]
 		if sleeping:
 			rate *= float(nd.get("sono", 1.0))
-		for t in p.traits:
-			rate *= float(((DB.traits.get(t, {}) as Dictionary).get("decai", {}) as Dictionary).get(k, 1.0))
 		var v := float(p.needs[k]) - rate * dm / 60.0 + float(eff.get(k, 0.0)) * dm / 60.0
 		p.needs[k] = clampf(v, 0.0, 1.0)
 
@@ -512,6 +525,20 @@ func _need_done(p: Person) -> bool:
 
 
 func _walk(p: Person, delta: float) -> void:
+	var visible_walk := p.on_screen and p.state == Person.WALK and street_traffic != null
+	p.halt = false
+	if visible_walk:
+		while p.path_i < p.path.size() and p.pos.distance_squared_to(p.path[p.path_i]) <= 0.0025:
+			p.path_i += 1
+		# Durante o trajeto entre dois prédios, bid ainda aponta para o primeiro.
+		var cell := nav.cell_of(p.pos) if nav else Vector2i.ZERO
+		var inside := nav != null and nav.in_grid(cell) and nav.bid_map[cell.y * nav.size.x + cell.x] >= 0
+		if not inside and p.path_i < p.path.size():
+			var driver: Player = life.game.player if life and life.game else null
+			p.halt = Intent.local_wait(p, street_traffic, driver.vehicle if driver else null)
+			if p.halt:
+				p.pace = 0.0
+				return
 	var spd := (RUN if p.running else WALK) * (p.pace if p.on_screen else FAR_MULT)
 	if p.on_screen and p.bid < 0:
 		# na rua: areia fofa e lama deixam o passo mais lento (como o do jogador)
@@ -527,6 +554,8 @@ func _walk(p: Person, delta: float) -> void:
 			p.pos = t
 			p.path_i += 1
 			rem -= dist
+			if visible_walk and Clock.boost <= 1.0:
+				break  # Confere o próximo trecho antes de virar para a pista.
 		else:
 			p.pos += d / dist * rem
 			rem = 0.0
@@ -790,6 +819,15 @@ func _idle_wait(p: Person, mins: float) -> void:
 
 func _set_goal(p: Person, g: Dictionary) -> void:
 	p.goal = g
+	p.halt = false
+	if p.has_meta("travessia"):
+		p.remove_meta("travessia")
+	# Passo estável de cada morador, sem sortear outra velocidade a cada quadro.
+	p.gait = 0.91 + float(absi(p.id * 17) % 23) * 0.01
+	if p.age >= 65 or p.age < 9:
+		p.gait *= 0.86
+	if float(p.needs.get("energia", 1.0)) < 0.25:
+		p.gait *= 0.91
 	var tb := int(g.get("bid", -1))
 	var tf := int(g.get("floor", 0))
 	p.path = nav.path(p.pos, p.bid, p.floor_i, g["pos"], tb, tf)
@@ -1021,15 +1059,21 @@ func _try_couple_night(p: Person) -> bool:
 
 func on_bus_at_stop(_bus: Vehicle, stop: Dictionary) -> void:
 	var su: int = stop.get("uid", -1)
+	var boarding := 0
+	var leaving := 0
 	for pid in _waiting.get(su, []):
 		var p: Person = people[pid]
 		if p.state == Person.WAIT:
 			_board(p)
+			boarding += 1
 	_waiting[su] = []
 	# quem volta do trabalho desce aqui
 	for p: Person in people:
 		if p.state == Person.AWAY and Clock.minutes >= p.away_until:
 			_come_back(p, stop["pos"])
+			leaving += 1
+	stop["embarques"] = boarding
+	stop["desembarques"] = leaving
 
 
 func _board(p: Person) -> void:
@@ -1212,6 +1256,9 @@ func kill(p: Person, by_player := true) -> void:
 	p.killed_by_player = by_player
 	p.line = ""
 	for oid in p.rel:
+		# -1 identifica o jogador. A família da região usa by_id no RegionSim.
+		if oid < 0 or oid >= people.size() or p.has_meta("regiao"):
+			continue
 		var o: Person = people[oid]
 		if o.state != Person.DEAD and p.rel[oid]["tipo"] in ["conjuge", "filho", "filha", "pai", "mae", "irmao", "irma"]:
 			o.needs["diversao"] = 0.0

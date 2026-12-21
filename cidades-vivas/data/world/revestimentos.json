@@ -1,0 +1,47 @@
+{
+  "_nota": "As quatro intensidades indicam poeira de terra vermelha, umidade retida, maresia e fuligem. O acabamento dos bairros herda a tinta da fachada local.",
+  "padroes": ["cimento", "ondas", "roseta", "faixas", "basalto", "tijoleira", "portico", "oficina", "reparos", "espinha"],
+  "regioes": {
+    "porto_aurora": {
+      "intensidade": [0.11, 0.43, 0.4, 0.13],
+      "padrao": "tijoleira",
+      "estilos": {"orla_alta": "ondas", "centro_historico": "roseta", "mansoes": "ondas", "residencial_medio": "ondas", "condominio": "roseta", "vila": "ondas"}
+    },
+    "nova_paulania": {
+      "intensidade": [0.06, 0.42, 0.0, 0.63],
+      "padrao": "cimento",
+      "estilos": {"centro_historico": "roseta", "centro_alto": "faixas", "casas_nobres": "faixas", "torres": "faixas", "parque": "basalto", "mansoes": "tijoleira", "residencial_medio": "faixas"}
+    },
+    "serra_azul": {
+      "intensidade": [0.08, 0.79, 0.0, 0.09],
+      "padrao": "basalto",
+      "estilos": {"vila": "tijoleira", "mansoes": "roseta"}
+    },
+    "planalto_central": {
+      "intensidade": [0.83, 0.07, 0.0, 0.06],
+      "padrao": "tijoleira",
+      "estilos": {"superquadra": "portico", "eixo": "portico", "campus": "portico", "mansoes": "portico", "centro_alto": "portico", "conjunto": "portico"}
+    },
+    "ribeira_do_norte": {
+      "intensidade": [0.34, 0.93, 0.0, 0.07],
+      "padrao": "espinha",
+      "estilos": {"centro_historico": "roseta", "orla_alta": "ondas", "porto": "espinha", "palafitas": "espinha"}
+    }
+  },
+  "estilos": {
+    "favela": "reparos",
+    "industrial": "oficina",
+    "aeroporto": "oficina",
+    "porto": "oficina",
+    "palafitas": "espinha"
+  },
+  "acrescimos": {
+    "favela": [0.11, 0.11, 0.0, 0.0],
+    "industrial": [0.0, 0.0, 0.0, 0.49],
+    "porto": [0.0, 0.03, 0.08, 0.38],
+    "palafitas": [0.0, 0.16, 0.0, 0.0],
+    "orla_alta": [0.0, 0.0, 0.15, 0.0],
+    "centro_alto": [0.0, 0.0, 0.0, 0.17],
+    "parque": [0.0, 0.06, 0.0, -0.3]
+  }
+}

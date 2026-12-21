@@ -7,6 +7,8 @@ extends RefCounted
 const CELL := 8.0
 
 var objects: Array = []               # Array[Dictionary]
+var _building_grid: Dictionary = {}
+var _indexed := 0
 var buildings: Array = []             # Array[Building]
 var pois: Dictionary = {}             # tipo -> Array[Vector3]
 var by_tag: Dictionary = {}           # tag -> Array[int]
@@ -93,21 +95,44 @@ func building(bid: int) -> Building:
 	return buildings[bid]
 
 
+func _building_cells(b: Building) -> Rect2i:
+	var xf := b.world_xf()
+	var half := (xf.basis.x.abs() * b.plan.w + xf.basis.z.abs() * b.plan.d) * 0.5
+	var first := _key(xf.origin - half)
+	return Rect2i(first, _key(xf.origin + half) - first + Vector2i.ONE)
+
+
+func _index_buildings() -> void:
+	# O streamer reserva a última vaga antes de montar cada interior.
+	while _indexed < buildings.size():
+		var b: Building = buildings[_indexed]
+		if b == null and _indexed == buildings.size() - 1:
+			break
+		if b:
+			var cells := _building_cells(b)
+			for z in range(cells.position.y, cells.end.y):
+				for x in range(cells.position.x, cells.end.x):
+					var cell := Vector2i(x, z)
+					if not _building_grid.has(cell):
+						_building_grid[cell] = []
+					_building_grid[cell].append(_indexed)
+		_indexed += 1
+
+
 func building_at(pos: Vector3) -> Dictionary:
-	## {building, floor, room, unit, inside} do prédio que contém o ponto (ou building = null).
-	for b in buildings:
-		if b == null:
-			continue
-		var bb: Building = b
-		var half := Vector2(bb.plan.w, bb.plan.d) * 0.5 + Vector2(0.6, 0.6)
-		var local := bb.world_xf().affine_inverse() * pos
-		if absf(local.x) > half.x or absf(local.z) > half.y:
-			continue
-		var info := bb.locate(pos)
+	## O jogador e os moradores consultam só os lotes da célula atual.
+	if _indexed < buildings.size():
+		_index_buildings()
+	var outside := {"building": null, "inside": false, "floor": -1, "room": "", "unit": ""}
+	for bid: int in _building_grid.get(_key(pos), []):
+		var b: Building = buildings[bid]
+		var info := b.locate(pos)
 		if info["floor"] >= 0:
-			info["building"] = bb
-			return info
-	return {"building": null, "inside": false, "floor": -1, "room": "", "unit": ""}
+			info["building"] = b
+			if info["inside"]:
+				return info
+			outside = info
+	return outside
 
 
 func free_slot(o: Dictionary, role := "") -> int:
@@ -132,6 +157,14 @@ func remove_building(bid: int) -> void:
 	## um uid antigo só encontra um objeto com todas as vagas tomadas.
 	if bid < 0 or bid >= buildings.size():
 		return
+	if bid < _indexed and buildings[bid] != null:
+		var cells := _building_cells(buildings[bid])
+		for z in range(cells.position.y, cells.end.y):
+			for x in range(cells.position.x, cells.end.x):
+				var cell := Vector2i(x, z)
+				_building_grid[cell].erase(bid)
+				if _building_grid[cell].is_empty():
+					_building_grid.erase(cell)
 	buildings[bid] = null
 	var gone := {}
 	for o: Dictionary in objects:

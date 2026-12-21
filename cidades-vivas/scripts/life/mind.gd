@@ -17,6 +17,7 @@ var react := ""                    # resposta em andamento
 var react_pri := 0
 var react_until := 0.0             # minuto de jogo em que a reação acaba
 var chat_cd := 0.0                 # minuto de jogo a partir do qual aceita conversar de novo
+var last_topic := ""               # evita repetir o mesmo assunto em duas rodas seguidas
 var met: Dictionary = {}           # id -> minuto da última conversa ou cumprimento
 var day_rolled := -1               # último dia em que os acontecimentos do dia foram sorteados
 var pending: Dictionary = {}       # chamado a fazer quando a reação acabar

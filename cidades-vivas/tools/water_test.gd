@@ -302,10 +302,20 @@ func _test_boat_and_car(world: Node3D) -> void:
 	_ok(oc.boat_step(boat, Vector3(0, 0, -3), 1.0 / 30.0)["stop"], "lancha não encalha na areia")
 	var car := Node3D.new()
 	world.add_child(car)
+	# A profundidade média pode cair abaixo da admissão na maré baixa
+	# quando o carro está num vale entre ondas. Medir a coluna deste quadro.
 	var dp := _deep_point(1.5)
-	car.global_position = Vector3(dp.x, oc.terrain.height(dp.x, dp.z), dp.z)
+	while dp.z < oc.area.end.y and oc.water_depth_at(dp.x, dp.z) < 1.5:
+		dp.z += 1.0
+	var surface := oc.height_at(dp.x, dp.z)
+	car.global_position = Vector3(dp.x, surface - 0.89, dp.z)
 	var f := oc.car_step(car, 1.0 / 60.0)
-	_ok(f == 0.0, "carro no fundo não afoga o motor")
+	_ok(f > 0.0 and f < 1.0, "carro não sofre arrasto ou motor afogou antes de 0,90 m")
+	car.global_position.y = surface - 0.91
+	_ok(oc.car_step(car, 1.0 / 60.0) == 0.0, "motor ligado além do limite de 0,90 m")
+	car.remove_meta("motor_afogado")
+	car.global_position.y = oc.terrain.height(dp.x, dp.z)
+	_ok(oc.car_step(car, 1.0 / 60.0) == 0.0, "carro no fundo não afoga o motor")
 	boat.queue_free()
 	car.queue_free()
 
