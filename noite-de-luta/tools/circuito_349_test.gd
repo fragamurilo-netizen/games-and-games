@@ -42,12 +42,40 @@ func _run() -> void:
 	ev.bouts.append(fight.id)
 	_check(RealOrgs.title_of(w, ev) == "UFC Fight Night · Recife", "sem principal definida, usa cidade")
 	fight.main_event = true
-	_check(RealOrgs.title_of(w, ev) == "UFC Fight Night: Mota vs Paz", "Fight Night usa os sobrenomes")
+	_check(RealOrgs.history_title(w, {"week":102,"event":ev.name,"bout":fight.id}) == "UFC Fight Night: Mota vs. Paz", "histórico de carreira anterior")
+	_check(RealOrgs.crew(w, ev).contains("Joe Martinez") and not RealOrgs.crew(w, ev).contains("Rogan"), "equipe de Fight Night")
+	ev.ppv = true
+	ev.nation = "USA"
+	_check("Bruce Buffer" in RealOrgs.crew(w, ev) and "Joe Rogan" in RealOrgs.crew(w, ev), "transmissão numerada nos EUA")
+	ev.nation = "BRA"
+	_check("Joe Rogan" not in RealOrgs.crew(w, ev), "transmissão no exterior")
+	ev.ppv = false
+	a.team_id = 11
+	b.team_id = 11
+	w.champions[a.division] = a.id
+	w.rankings[a.division] = [b.id]
+	w.role = "presidente"
+	var future := Calendar._new_event(w, 116, 2, "UFC 340", "Las Vegas", "USA", 9)
+	_check(Org.division_date_reason(w, future, a, b, "title") == "", "data da defesa entre colegas")
+	_check(Org.offer_block(w, future, a, b, false, false, 1.0) != "", "não dá para retirar o cinturão")
+	_check(MatchIdeas._board_pair_ok(w, a, b, 0, 1, true, -1) and not MatchIdeas._board_pair_ok(w, a, b, 0, 1, false, -1), "sugestão de luta só com vaga de cinturão")
+	w.role = "empresario"
+	_check(not Matchmaker.can_face(w,a,b) and Matchmaker.can_face(w,a,b,true), "líder da fila encara colega só pelo título")
+	w.rankings[a.division] = [33, 34, 35, b.id]
+	_check(not Matchmaker.can_face(w,a,b,true), "fora do top 3 sem prioridade")
+	w.rankings[a.division] = [33, b.id]
+	b.streak = 2
+	_check(Matchmaker.can_face(w,a,b,true), "duas vitórias no top 3")
+	a.team_id = -1
+	b.team_id = -1
+	w.rankings.clear()
+	w.champions.clear()
+	_check(RealOrgs.title_of(w, ev) == "UFC Fight Night: Mota vs. Paz", "Fight Night usa os sobrenomes")
 	a.history.append({"opp": b.id, "week": 58, "method": "SR"})
 	a.history.append({"opp": b.id, "week": 84, "method": "FIN"})
 	a.history.append({"opp": b.id, "week": 102, "method": "KO"})
 	ev.name = "UFC 339"
-	_check(RealOrgs.title_of(w, ev) == "UFC 339: Mota vs Paz 2" and ev.name == "UFC 339", "revanche sem SR nem a própria luta")
+	_check(RealOrgs.title_of(w, ev) == "UFC 339: Mota vs. Paz 2" and ev.name == "UFC 339", "revanche sem SR nem a própria luta")
 	fight.status = "cancelada"
 	_check(RealOrgs.title_of(w, ev) == "UFC 339", "principal cancelada sai da chamada")
 	fight.status = "feita"
@@ -65,6 +93,14 @@ func _run() -> void:
 		Calendar._tour(w, wk)
 		for night: FightEvent in Calendar.events_in_week(w, wk):
 			stops[Promotions._series(night)] = true
+	var extra := 0
+	for wk in range(1, 52, 2):
+		var original := Calendar.events_in_week(w, wk)
+		if Calendar._tour(w, wk, true):
+			var nights := Calendar.events_in_week(w, wk)
+			if nights.size() == original.size() + 1 and Promotions._series(original[0]) != Promotions._series(nights.back()):
+				extra += 1
+	_check(extra == 26, "26 datas regionais extras sem repetir a organização da semana")
 	var missing := []
 	for nat: String in DataDB.mma().national_promos:
 		if nat.begins_with("_"):

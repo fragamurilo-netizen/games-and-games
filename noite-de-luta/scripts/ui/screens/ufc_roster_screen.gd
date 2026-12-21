@@ -282,7 +282,7 @@ func _open(r: Dictionary) -> void:
 func _text(txt: String, px: int, tint: Color, expand: bool, heavy: bool = false) -> Label:
 	var l := UIKit.label(txt)
 	if heavy:
-		l.add_theme_font_override(&"font", BrandLogo.font(870, 76))
+		l.add_theme_font_override(&"font", Fonts.display() if px >= 40 else Fonts.condensed(600))
 		l.uppercase = true
 	l.add_theme_font_size_override(&"font_size", px)
 	l.add_theme_color_override(&"font_color", tint)
@@ -387,7 +387,7 @@ func _row(r: Dictionary) -> Control:
 		trend.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		left.add_child(trend)
 	h.add_child(left)
-	h.add_child(BrandBackdrop.backlight(_portrait(r,82,1.14)))
+	h.add_child(BrandBackdrop.portrait_panel(_portrait(r,82,1.14)))
 	var lines := UIKit.vbox(1)
 	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lines.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -505,7 +505,7 @@ func _tile(r: Dictionary) -> Control:
 	lines.add_child(header)
 	var face := _portrait(r,154,1.08)
 	face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	lines.add_child(BrandBackdrop.backlight(face))
+	lines.add_child(BrandBackdrop.portrait_panel(face))
 	var name_line := _text(r.title,29,Color.WHITE,true,true)
 	name_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lines.add_child(name_line)

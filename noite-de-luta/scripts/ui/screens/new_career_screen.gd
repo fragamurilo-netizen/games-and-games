@@ -29,6 +29,7 @@ var _funds := 1
 var _tutorial := true
 ## Presidente: assumir o próprio UFC (licenciado) em vez de uma liga inventada (1.50).
 var _ufc := true
+var _dana := true
 ## "livre" (montar a academia ou a liga do zero) ou "cenario" (um início pronto com objetivo).
 var _mode := "livre"
 ## Mundo real (1.77): os lutadores, as academias e as organizações de verdade (RealWorld).
@@ -336,6 +337,10 @@ func _ufc_block(c: VBoxContainer) -> void:
 	ph.add_child(pv)
 	prev.add_child(ph)
 	c.add_child(UIKit.card_panel(prev))
+	if _real:
+		c.add_child(UIKit.section_header(I18n.t("Presidente")))
+		c.add_child(UIKit.segment([["dana","Dana White"], ["player",I18n.t("Eu mesmo")]], "dana" if _dana else "player", func(k: String):
+			_dana = k == "dana"))
 	c.add_child(UIKit.section_header("Caixa inicial"))
 	c.add_child(UIKit.segment([["0", "US$ 25 mi"], ["1", "US$ 50 mi"], ["2", "US$ 100 mi"]], str(_funds), func(k: String):
 		_funds = int(k)))
@@ -495,7 +500,7 @@ static func _make_world(config: Dictionary) -> GameWorld:
 		var org_name := "UFC" if config.real else "AFC"
 		return Org.new_career(org_name, org_name, "USA", Color("#D20A0A" if config.real else "#18D9D0"),
 			Color("#0B0B0D" if config.real else "#07172F"), Org.UFC_FUNDS[config.funds], config.seed,
-			"Las Vegas", "UFC APEX" if config.real else "AFC Forum", true)
+			"Las Vegas", "UFC APEX" if config.real else "AFC Forum", true, bool(config.get("dana", true)))
 	if config.role == "presidente":
 		return Org.new_career(config.name, config.short, config.nation, config.c1, config.c2,
 			Org.START_FUNDS[config.funds], config.seed, config.city, config.arena)
@@ -515,7 +520,7 @@ func _start() -> void:
 		return
 	if _arena.length() < 3:
 		_arena = IdentityGen.default_arena(_city)
-	var config := {"role": _role, "real": _real, "top": top, "name": _name, "short": _short, "nation": _nation,
+	var config := {"dana": _dana, "role": _role, "real": _real, "top": top, "name": _name, "short": _short, "nation": _nation,
 		"city": _city, "arena": _arena, "c1": _c1, "c2": _c2, "funds": _funds, "seed": int(Time.get_unix_time_from_system()) % 100000}
 	_creating = true
 	await UIManager.busy("Criando o mundo do MMA…", "Montando elencos, categorias e calendários.")

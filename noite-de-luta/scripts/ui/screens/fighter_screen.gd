@@ -119,6 +119,12 @@ func _header(w: GameWorld, f: Fighter) -> Control:
 		data.add_child(form)
 	var st := FightKit.status_text(w, f)
 	data.add_child(UIKit.colored(String(st[0]), st[1], "Small", true))
+	if _tab == "ficha":
+		var past := f.history if not f.history.is_empty() else PastFights.of(w, f)
+		if not past.is_empty():
+			data.add_child(UIKit.separator())
+			data.add_child(UIKit.section_header(I18n.t("Última luta"), I18n.t("Histórico completo"), _open_history))
+			data.add_child(_fight_row(w, past.back()))
 	data.add_child(UIKit.separator())
 	if AthleteRoutes.LegendSheet.Return.candidate(w, f):
 		data.add_child(AthleteRoutes.LegendSheet.invitation(w, f, refresh))
@@ -977,7 +983,23 @@ static func _big_stat(value: String, caption: String, color: Color) -> Control:
 	return v
 
 
+func _open_history() -> void:
+	_tab = "carreira"
+	_all_fights = true
+	refresh()
+	# Aguarda o novo tamanho do cabeçalho e das colunas no PC.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_inside_tree() or _tab != "carreira":
+		return
+	var list := content().find_child("FightHistory", true, false) as Control
+	if list != null:
+		var sc := scroll()
+		sc.scroll_vertical += roundi(list.global_position.y - sc.global_position.y)
+
+
 func _carreira(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
+	c.add_child(_fights_block(w, f))
 	var r := f.record
 	var sum := UIKit.card("Card", UITokens.S1)
 	sum.add_child(UIKit.label("Cartel profissional", "Section"))
@@ -1033,7 +1055,6 @@ func _carreira(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 	var bonds := _bonds_card(w, f)
 	if bonds != null:
 		c.add_child(bonds)
-	c.add_child(_fights_block(w, f))
 	if f.is_pro():
 		c.add_child(AthleteKit.stats_card(w, f))
 	c.add_child(_evolution_card(w, f))
@@ -1124,6 +1145,7 @@ var _all_fights := false
 ## As lutas dele, da mais nova para a mais antiga: as do jogo e, depois, as de antes (PastFights).
 func _fights_block(w: GameWorld, f: Fighter) -> Control:
 	var box := UIKit.vbox(0)
+	box.name = "FightHistory"
 	var archive := Archive.documented(w, f)
 	var past := PastFights.of(w, f)
 	var all: Array = []
@@ -1195,16 +1217,15 @@ func _fight_row(w: GameWorld, hst: Dictionary) -> Control:
 	var t := UIKit.label(who, "H3")
 	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(t)
-	var ev := String(hst.get("event", ""))
+	var ev := RealOrgs.history_title(w, hst)
 	if ev != "":
 		# O evento com a marca da organização na frente (UFC, circuito ou promoção do país).
 		var eh := UIKit.hbox(UITokens.S1)
 		var ident := Promotions.ident_of_name(w, ev)
 		if not ident.is_empty():
 			eh.add_child(OrgBadge.make(ident, 22.0))
-		var el := UIKit.label(ev, "Small")
-		el.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		el.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var el := UIKit.label(ev, "Small", true)
+		el.name = "FightEventTitle"
 		eh.add_child(el)
 		v.add_child(eh)
 	var line := AthleteKit.rtm_line(hst)

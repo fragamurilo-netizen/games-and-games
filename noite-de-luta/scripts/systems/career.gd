@@ -285,6 +285,7 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 	b.result["rb"] = rb
 	b.result["edge"] = snappedf(fa.rating - fb.rating, 1.0)
 	Rankings.apply_result(w, b)
+	var bill := RealOrgs.title_of(w, ev) if ev != null and ev.tier == 2 and ev.name.begins_with("UFC ") else ""
 	for i in 2:
 		var f := fa if i == 0 else fb
 		var o := fb if i == 0 else fa
@@ -307,6 +308,8 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 			"detail": String(res.get("detail", "")), "round": int(res.get("round", b.rounds)), "time": float(res.get("time", 300.0)),
 			"event": ev.name if ev != null else "", "title": b.title, "tier": ev.tier if ev != null else 0, "bout": b.id,
 			"pf": Evolution.fight_score(e, i, won, method)})
+		if bill != "" and bill != ev.name:
+			(f.history.back() as Dictionary)["bill"] = bill
 		if wide:
 			(f.history.back() as Dictionary)["wide"] = true
 		if dethroned:
@@ -360,7 +363,7 @@ static func resolve(w: GameWorld, b: Bout, res: Dictionary, e: FightEngine) -> v
 	ScaleDesk.close(w, b, winner_id, method)
 	_pay(w, b, winner_id)
 	_reputation(w, b, winner_id, ra, rb)
-	_news(w, b, winner_id, method, champ_before, ra, rb)
+	_news(w, b, winner_id, method, champ_before, ra, rb, bill)
 	Rivalry.after_fight(w, b, winner_id, champ_before, ra, rb)
 	Vida.after_fight(w, b, winner_id, champ_before)
 	# Exame antidoping dos dois (pode anular o resultado e devolver o cinturão).
@@ -440,16 +443,17 @@ static func _reputation(w: GameWorld, b: Bout, winner_id: int, ra: int, rb: int)
 		team.reputation = clampf(team.reputation + gain, 1.0, 100.0)
 
 
-static func _news(w: GameWorld, b: Bout, winner_id: int, method: String, champ_before: int, ra: int, rb: int) -> void:
+static func _news(w: GameWorld, b: Bout, winner_id: int, method: String, champ_before: int, ra: int, rb: int, bill := "") -> void:
 	var fa := w.fighter(b.a)
 	var fb := w.fighter(b.b)
 	var ev := w.event(b.event_id)
+	var event_name := bill if bill != "" else (ev.name if ev != null else "")
 	var mine := w.is_user_fighter(fa) or w.is_user_fighter(fb)
 	var detail := String(b.result.get("detail", ""))
 	var how := "%s no %dº round" % [detail, int(b.result.get("round", 1))] if method != "DEC" and method != "EMP" else detail
 	if winner_id < 0:
 		if mine or b.title:
-			w.add_news("resultado", "%s e %s empatam na %s." % [fa.display_name(), fb.display_name(), ev.name], [fa.id, fb.id], b.title)
+			w.add_news("resultado", "%s e %s empatam na %s." % [fa.display_name(), fb.display_name(), event_name], [fa.id, fb.id], b.title)
 		return
 	var wf := w.fighter(winner_id)
 	var lf := w.fighter(b.other(winner_id))
@@ -466,11 +470,11 @@ static func _news(w: GameWorld, b: Bout, winner_id: int, method: String, champ_b
 	var rl := rb if winner_id == b.a else ra
 	var upset := rl >= 1 and (rw < 0 or rw - rl >= 8)
 	if mine:
-		w.add_news("resultado", "%s vence %s por %s na %s." % [wf.display_name(), lf.display_name(), how, ev.name], [wf.id, lf.id], true)
+		w.add_news("resultado", "%s vence %s por %s na %s." % [wf.display_name(), lf.display_name(), how, event_name], [wf.id, lf.id], true)
 	elif upset and rl <= 15:
-		w.add_news("resultado", "Zebra na %s: %s (%s) derruba %s (#%d) por %s." % [ev.name, wf.display_name(), "sem ranking" if rw < 0 else "#%d" % rw, lf.display_name(), rl, how], [wf.id, lf.id])
+		w.add_news("resultado", "Zebra na %s: %s (%s) derruba %s (#%d) por %s." % [event_name, wf.display_name(), "sem ranking" if rw < 0 else "#%d" % rw, lf.display_name(), rl, how], [wf.id, lf.id])
 	elif ev != null and ev.tier == 2 and b.main_event:
-		w.add_news("resultado", "Luta principal da %s: %s vence %s por %s." % [ev.name, wf.display_name(), lf.display_name(), how], [wf.id, lf.id])
+		w.add_news("resultado", "Luta principal da %s: %s vence %s por %s." % [event_name, wf.display_name(), lf.display_name(), how], [wf.id, lf.id])
 
 
 static func cancel_bout(w: GameWorld, b: Bout, reason: String, out_id: int = -1) -> void:

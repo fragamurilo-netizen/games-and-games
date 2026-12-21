@@ -1,13 +1,7 @@
 class_name Fonts
 extends RefCounted
-## As letras do jogo. Desde a 3.26 a interface usa a Barlow (Medium, SemiBold, Bold, ExtraBold;
-## larga, semicondensada e condensada), a letra livre mais perto da sans condensada do
-## ufc.com.br: títulos em caixa alta condensados, texto corrido em largura normal. A Saira fica
-## para a marca (o "CAGEPULSE", as siglas das ligas, os brasões), que é desenho próprio.
-##
-## Reservas para as letras que a Barlow não tem: setas e símbolos (a Saira de mesmo peso),
-## cirílico (Noto Sans) e chinês (Noto Sans SC, só com os caracteres que as traduções usam;
-## tools/i18n_fonts.py refaz). O título em russo continua pesado e comprimido.
+## Anton nas manchetes, Oswald nos títulos e placares, Barlow na leitura.
+## A marca usa Saira. As famílias compartilham as reservas de idioma.
 
 const CYRILLIC := "res://assets/fonts/NotoSans-Cyrillic.ttf"
 const CHINESE := "res://assets/fonts/NotoSansSC-Jogo.ttf"
@@ -15,6 +9,33 @@ const SAIRA := "res://assets/fonts/Saira-Variable.ttf"
 const BARLOW_DIR := "res://assets/fonts/"
 
 static var _files := {}
+static var _heads := {}
+
+
+## Fontes compartilhadas. A métrica vertical da Oswald inclui muito espaço
+## acima das maiúsculas. Ajustar o respiro mantém os acentos dentro da linha.
+static func condensed(weight: int = 600, tracking: int = 0) -> FontVariation:
+	var key := Vector2i(weight, tracking)
+	if not _heads.has(key):
+		var f := FontVariation.new()
+		f.base_font = load("res://assets/fonts/Oswald-Variable.ttf")
+		f.variation_opentype = {"weight": weight}
+		f.spacing_top = -3
+		f.spacing_bottom = -2
+		f.spacing_glyph = tracking
+		f.opentype_features = {"tnum": 1}
+		f.fallbacks = [ui(860 if weight >= 600 else 620, 74)]
+		_heads[key] = f
+	return _heads[key]
+
+
+static func display() -> FontVariation:
+	if not _heads.has("display"):
+		var f := FontVariation.new()
+		f.base_font = load("res://assets/fonts/Anton-Regular.ttf")
+		f.fallbacks = [ui(900, 72)]
+		_heads["display"] = f
+	return _heads["display"]
 
 
 ## O arquivo da Barlow para um peso (100 a 900, na escala da Saira) e uma largura (% da Saira).

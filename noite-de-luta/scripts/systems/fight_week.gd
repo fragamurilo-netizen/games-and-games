@@ -451,7 +451,7 @@ static func presser_options(w: GameWorld, ev: FightEvent) -> Array:
 		var champ := w.fighter(wid2)
 		var nxt := _next_ppv(w, ev)
 		var opp := _contender(w, champ, nxt)
-		if nxt != null and opp != null and Org.book_reason(w, nxt, champ, opp) == "" and Org.title_reason(w, champ, opp) == "":
+		if nxt != null and opp != null and Org.book_reason(w, nxt, champ, opp, true) == "" and Org.title_reason(w, champ, opp) == "":
 			out.append({"key": "anuncia", "fighter": champ.id, "opp": opp.id, "event": nxt.id, "cost": 0.0, "title": "Anunciar %s vs %s" % [champ.short_name(), opp.short_name()],
 				"text": "Anunciar na coletiva a próxima defesa de %s contra %s, na %s. Se as equipes não toparem, fica feio." % [champ.short_name(), opp.display_name(), nxt.name]})
 	# Veterano em fase ruim: mandar pendurar as luvas.
@@ -506,7 +506,7 @@ static func _contender(w: GameWorld, champ: Fighter, ev: FightEvent) -> Fighter:
 	for o: Fighter in Org.roster(w, champ.division):
 		if o.id == champ.id or w.rank_of(o) < 1 or w.rank_of(o) > 5:
 			continue
-		if o.bout_id < 0 and o.injury.is_empty() and Matchmaker.can_face(w, champ, o) and Matchmaker.ready_to_book(w, o, ev.week - w.week):
+		if o.bout_id < 0 and o.injury.is_empty() and Matchmaker.can_face(w, champ, o, true) and Matchmaker.ready_to_book(w, o, ev.week - w.week):
 			return o
 	return null
 

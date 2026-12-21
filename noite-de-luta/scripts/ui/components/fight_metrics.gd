@@ -5,8 +5,8 @@ static func number(value: String, title: String, ink: Color = UIColors.TEXT) -> 
 	var v := UIKit.vbox(0)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var n := UIKit.colored(value, ink, "Value")
-	n.add_theme_font_size_override(&"font_size", 36)
-	n.add_theme_font_override(&"font", Fonts.ui(810, 76))
+	n.add_theme_font_size_override(&"font_size", 32)
+	n.add_theme_font_override(&"font", Fonts.condensed(600))
 	var caption := UIKit.colored(title, UIColors.MUTED, "Caps")
 	caption.uppercase = true
 	for label: Label in [n, caption]:
@@ -26,7 +26,7 @@ static func line(icon: String, text: String, ink: Color = UIColors.MUTED) -> HBo
 
 ## Uma marca por luta nos cards comuns. Eventos muito grandes usam barra contínua.
 static func slots(n: int, total: int) -> Control:
-	var color := UIColors.GREEN if n >= total else UIColors.ACCENT
+	var color := UIColors.GREEN if n >= total else UIColors.TEXT
 	if total > 20 or total <= 0:
 		return UIKit.bar(n, maxi(1, total), color, 7)
 	var rail := UIKit.hbox(4)
@@ -47,8 +47,8 @@ static func date(week: int) -> Control:
 	v.custom_minimum_size.x = 58
 	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var day := UIKit.label("%02d" % int(d.day), "Value")
-	day.add_theme_font_override(&"font", Fonts.ui(880, 74))
-	day.add_theme_font_size_override(&"font_size", 38)
+	day.add_theme_font_override(&"font", Fonts.condensed(700))
+	day.add_theme_font_size_override(&"font_size", 34)
 	var month := UIKit.colored(Fmt.month(d.month), UIColors.ACCENT, "Caps")
 	month.uppercase = true
 	for label: Label in [day, month]:

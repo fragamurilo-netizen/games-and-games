@@ -292,7 +292,8 @@ static func event_summary(w: GameWorld, m: Dictionary, go: Callable) -> Control:
 		var dot := UnreadDot.new()
 		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		head.add_child(dot)
-	var title := UIKit.fit_font(UIKit.label(ev.name, "Section"), 19)
+	var event_title := RealOrgs.title_of(w, ev).trim_suffix(" · " + ev.city)
+	var title := UIKit.label(event_title, "Section", true)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	var left := ev.week - w.week

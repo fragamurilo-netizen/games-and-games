@@ -421,6 +421,12 @@ func _broadcast_strip(w: GameWorld) -> Control:
 	_tv_tag = ll
 	live.add_child(ll)
 	h.add_child(live)
+	var crew := RealOrgs.crew(w, ev)
+	if crew != "":
+		var strip := UIKit.vbox(0)
+		strip.add_child(h)
+		strip.add_child(UIKit.fit_font(UIKit.label(crew, "Caps"), 16))
+		return strip
 	return h
 
 

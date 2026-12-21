@@ -12,11 +12,11 @@ const Flag := preload("res://scripts/ui/components/nation_flag.gd")
 const LINE := Color("#3A3732")
 
 
-## Fonte dos nomes: Saira bem pesada e estreita, quadrada como as letras das páginas oficiais
+## Fonte dos nomes: Oswald condensada, quadrada como as letras das páginas oficiais
 ## (a fonte do logo fica para os títulos grandes: em nome pequeno ela não se lê).
 static func name_font(_w: GameWorld) -> Font:
 	if _name_font == null:
-		_name_font = BrandLogo.font(860.0, 74.0)
+		_name_font = Fonts.condensed(600)
 	return _name_font
 
 
@@ -206,7 +206,7 @@ static func bout_card(w: GameWorld, b: Bout, cb: Callable, hype: float = -1.0) -
 		bust_box.clip_contents = true
 		var bust := FightKit.cutout(w, f, 124, i == 1, 1.3)
 		if not UIColors.light:
-			BrandBackdrop.corner_light(bust, i == 1)
+			BrandBackdrop.portrait_panel(bust, UIColors.D_SURFACE_3.lerp(UIColors.CORNER_BLUE if i == 1 else UIColors.CORNER_RED, 0.25))
 		bust.position = Vector2(-6, 6)
 		bust.size = Vector2(124, 124)
 		bust_box.add_child(bust)
@@ -335,7 +335,7 @@ static func _last_fight_body(w: GameWorld, f: Fighter, o: Fighter, hst: Dictiona
 	tl.add_theme_color_override(&"font_color", UIColors.MUTED)
 	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(tl)
-	var evn := String(hst.get("event", ""))
+	var evn := RealOrgs.history_title(w, hst)
 	if MirrorWorld.is_mirror(w):
 		evn = MirrorBrands.mask(evn)
 	if evn.begins_with(Promotions.top_short() + " ") and OrgMarks.ufc(true) != null:
@@ -356,6 +356,7 @@ static func _last_fight_body(w: GameWorld, f: Fighter, o: Fighter, hst: Dictiona
 		box.custom_minimum_size = Vector2(px, px - 16)
 		box.clip_contents = true
 		var bust := FightKit.cutout(w, who, px, i == 1, 1.25)
+		BrandBackdrop.corner_light(bust, i == 1)
 		bust.position = Vector2(0, 4)
 		bust.size = Vector2(px, px)
 		box.add_child(bust)

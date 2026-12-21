@@ -34,7 +34,7 @@ func refresh() -> void:
 	title.add_child(crest)
 	var name_box := UIKit.vbox(-3)
 	name_box.size_flags_horizontal = Kit.WIDE
-	var role := I18n.t("PRESIDENTE") if president else I18n.t("EMPRESÁRIO")
+	var role := Org.president(w).to_upper() if president else I18n.t("EMPRESÁRIO")
 	name_box.add_child(Kit.line(role + "   /   " + t.city.to_upper(), 18, Kit.MUTED, false, 1))
 	name_box.add_child(Kit.fitted(t.name.to_upper(), 42 if compact else 50))
 	title.add_child(name_box)

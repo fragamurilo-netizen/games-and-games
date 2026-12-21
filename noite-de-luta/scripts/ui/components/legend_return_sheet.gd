@@ -22,7 +22,7 @@ static func _panel(w: GameWorld, f: Fighter, speech: String) -> VBoxContainer:
 	v.custom_minimum_size.x = 530
 	var header := UIKit.hbox(12)
 	var portrait := FightKit.cutout(w,f,120)
-	header.add_child(portrait if UIColors.light else BrandBackdrop.backlight(portrait))
+	header.add_child(portrait if UIColors.light else BrandBackdrop.portrait_panel(portrait))
 	var text := UIKit.vbox(4)
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text.alignment = BoxContainer.ALIGNMENT_CENTER

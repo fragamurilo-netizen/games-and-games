@@ -145,8 +145,10 @@ static func show(w: GameWorld, ev: FightEvent, b: Bout) -> void:
 	UIManager.close_all_modals()
 	var v := UIKit.vbox(UITokens.S2)
 	v.custom_minimum_size.x = 520
-	v.add_child(UIKit.kicker("%s · %s" % [ev.name,GameWorld.fight_date_text(b.week)]))
-	v.add_child(UIKit.label("Consequências da luta","Section",true))
+	v.add_child(UIKit.kicker("%s · %s" % [RealOrgs.title_of(w, ev),GameWorld.fight_date_text(b.week)]))
+	var caller := RealOrgs.announcer(w, ev)
+	var heading := I18n.t("Resultado oficial · %s") % caller if caller != "" else I18n.t("Consequências da luta")
+	v.add_child(UIKit.label(heading, "Section", true))
 	v.add_child(UIKit.label(result_line(w,b),"Small",true))
 	var snapshot: Dictionary = b.result.get("career_impact",{})
 	var has_history := snapshot.has("before") and snapshot.has("after")
@@ -187,4 +189,10 @@ static func show(w: GameWorld, ev: FightEvent, b: Bout) -> void:
 			var athlete := w.fighter(id)
 			if w.is_user_fighter(athlete):
 				v.add_child(UIKit.menu_row("clock","Ver situação do atleta",athlete.display_name(),_push.bind("fighter",{"id":id})))
+	var totals := FightHud.totals_panel(b)
+	if totals != null:
+		var desk := RealOrgs.analyst(w, ev)
+		v.add_child(UIKit.kicker(I18n.t("Análise · %s") % desk if desk != "" else I18n.t("Estatísticas")))
+		v.add_child(UIKit.label("%s × %s" % [w.fighter(b.a).short_name(), w.fighter(b.b).short_name()], "H3", true))
+		v.add_child(totals)
 	UIManager.show_modal(v,true)

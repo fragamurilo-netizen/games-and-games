@@ -60,8 +60,8 @@ func set_role(r: String) -> void:
 		var b := Button.new()
 		b.theme_type_variation = "NavButton"
 		b.text = I18n.t(t[1]).to_upper()
-		b.add_theme_font_override(&"font", BrandLogo.font(800, 66))
-		b.add_theme_font_size_override(&"font_size", 21)
+		b.add_theme_font_override(&"font", Fonts.condensed(500))
+		b.add_theme_font_size_override(&"font_size", 18)
 		b.icon = UIKit.icon(t[2])
 		b.expand_icon = true
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER

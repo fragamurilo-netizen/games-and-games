@@ -8,20 +8,11 @@ const HOME := "res://assets/ui/eventos/confronto.jpg"
 const AGENDA := "res://assets/ui/eventos/agenda.jpg"
 const TITLES := "res://assets/ui/eventos/campeoes.jpg"
 const HOME_CHAMPION := "res://assets/ui/eventos/campeoes-home-vermelho.jpg"
-const ANTON := "res://assets/fonts/Anton-Regular.ttf"
-static var _headline: Font
+
 
 static func headline() -> Font:
-	if _headline == null:
-		var reserve := Fonts.ui(900.0, 72.0)
-		if ResourceLoader.exists(ANTON):
-			var f := FontVariation.new()
-			f.base_font = load(ANTON)
-			f.fallbacks = [reserve]
-			_headline = f
-		else:
-			_headline = reserve
-	return _headline
+	return Fonts.display()
+
 
 static func _background(st: Control, path: String) -> void:
 	var fill := ColorRect.new()

@@ -390,7 +390,7 @@ func _label(txt: String, px: int, color: Color, fill := false) -> Label:
 	var label := UIKit.colored(txt,color)
 	label.add_theme_font_size_override(&"font_size",px)
 	if px >= 25:
-		label.add_theme_font_override(&"font",BrandLogo.font(870,76))
+		label.add_theme_font_override(&"font",Fonts.display() if px >= 40 else Fonts.condensed(600))
 		label.uppercase = true
 	if fill:
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -456,7 +456,7 @@ func _row(row: Dictionary) -> Control:
 	var h := UIKit.hbox(14)
 	var market := view == "ufc"
 	var legends := market and focus == "legends"
-	h.add_child(BrandBackdrop.backlight(FightKit.cutout(w, f, 113 if market else 99, false, 1.13)))
+	h.add_child(BrandBackdrop.portrait_panel(FightKit.cutout(w, f, 113 if market else 99, false, 1.13)))
 	var lines := UIKit.vbox(3)
 	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lines.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -498,7 +498,7 @@ func _open(id: int) -> void:
 
 func _profile(c: VBoxContainer,w: GameWorld,f: Fighter) -> void:
 	var head := UIKit.hbox(16)
-	head.add_child(BrandBackdrop.backlight(FightKit.cutout(w,f,166,false,1.08)))
+	head.add_child(BrandBackdrop.portrait_panel(FightKit.cutout(w,f,166,false,1.08)))
 	var bio := UIKit.vbox(3)
 	bio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bio.alignment = BoxContainer.ALIGNMENT_CENTER

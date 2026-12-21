@@ -260,7 +260,7 @@ static func _fight(w: GameWorld, ev: FightEvent, b: Bout, look: Dictionary, cb: 
 		var align := HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT
 		var face := FightKit.cutout(w, f, 70 if bracket else (112 if east else 90), right, 1.22)
 		if not UIColors.light:
-			BrandBackdrop.backlight(face)
+			BrandBackdrop.portrait_panel(face)
 		var label := _caption((f.display_name() if bracket else f.short_name()).to_upper(), RosterKit.name_font(w), UITokens.F_SECTION, tone, align)
 		var corner := UIKit.hbox(UITokens.S1)
 		corner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -382,8 +382,8 @@ static func tv_card(w: GameWorld, cb: Callable) -> PanelContainer:
 	card.add_child(head)
 	var values := UIKit.hbox(6)
 	var left := TVDeal.weeks_left(w)
-	values.add_child(Metrics.number(Fmt.money(float(w.tv.get("fee", 0.0))), I18n.t("Fight Night"), UIColors.GREEN))
-	values.add_child(Metrics.number(Fmt.money(float(w.tv.get("fee_ppv", 0.0))), I18n.t("Numerado"), UIColors.GREEN))
+	values.add_child(Metrics.number(Fmt.money(float(w.tv.get("fee", 0.0))), I18n.t("Fight Night")))
+	values.add_child(Metrics.number(Fmt.money(float(w.tv.get("fee_ppv", 0.0))), I18n.t("Numerado")))
 	values.add_child(Metrics.number(I18n.t("%d sem.") % left, I18n.t("Restam"), UIColors.ORANGE if left <= TVDeal.NOTICE else UIColors.TEXT))
 	card.add_child(values)
 	card.add_child(Metrics.line("play", I18n.t("PPV da organização") if float(p["ppv_k"]) > 0.0 else I18n.t("PPV no contrato")))

@@ -87,7 +87,7 @@ static func roles(selected: String, choose: Callable) -> Control:
 		b.toggle_mode = true
 		b.button_group = group
 		b.button_pressed = active
-		b.add_theme_font_override(&"font", Fonts.ui(800, 69))
+		b.add_theme_font_override(&"font", Fonts.condensed(600))
 		b.add_theme_font_size_override(&"font_size", 24)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT

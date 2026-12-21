@@ -1,7 +1,30 @@
 extends "res://tools/ranking_event_layout_runner.gd"
+## Para --night, use XDG_DATA_HOME=$(mktemp -d /tmp/cage-test.XXXXXX).
 ## godot --resolution 390x844 -s res://tools/design_shots.gd -- --runner=visual_career_runner --out=DIR
 
+func _themes() -> void:
+	for path: String in ["res://assets/theme/main_theme.tres", "res://assets/theme/dark_theme.tres"]:
+		var th: Theme = load(path)
+		var paper := (th.get_stylebox(&"panel", &"Card") as StyleBoxFlat).bg_color
+		for role: String in ["Small", "Section", "Caps", "Kicker", "Value"]:
+			var ink := th.get_color(&"font_color", role)
+			_check(UIColors.contrast(ink, paper) >= 4.5, path + " · contraste em " + role)
+		for role: String in ["PrimaryButton", "InkButton", "GhostButton"]:
+			var bg := (th.get_stylebox(&"normal", role) as StyleBoxFlat).bg_color
+			_check(UIColors.contrast(th.get_color(&"font_color", role), bg) >= 4.5, path + " · contraste de " + role)
+		for role: String in ["Title", "Screen", "TabButton", "PrimaryButton"]:
+			var font := th.get_font(&"font", role)
+			for glyph: String in "ORGANIZAÇÃO · MÉDIO · PÔR · SAÍDA":
+				_check(font.has_char(glyph.unicode_at(0)), path + " · caractere " + str(glyph) + " em " + role)
+
+
 func _ready() -> void:
+	_themes()
+	var night := "--night" in OS.get_cmdline_user_args()
+	if night and (GameManager.any_save() or not OS.get_user_data_dir().contains("/cage-test.")):
+		push_error("Use XDG_DATA_HOME temporário e vazio em cage-test.XXXXXX")
+		get_tree().quit(1)
+		return
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child(main)
 	await _frames(5)
@@ -12,6 +35,7 @@ func _ready() -> void:
 	Tutorial.skip(w)
 	GameManager.world = w
 	RealWorld.sync(w)
+	_check(Org.president(w) == "Dana White", "Presidência padrão")
 	var state := w.rng.state
 	var ev: FightEvent = Org.upcoming_events(w).front()
 	var f := History.fighter_of(w, "jones")
@@ -50,6 +74,40 @@ func _ready() -> void:
 	await _capture("proposta")
 	await _tap("Cancelar")
 	_check(w.rng.state == state and f.retired, "Consulta sem alterar carreira")
+	if night:
+		UIManager.goto("org")
+		await _frames(6)
+		await _tap("Eu mesmo")
+		_check(Org.president(w) != "Dana White", "Mandato pessoal")
+		await _tap("Dana White")
+		_check(Org.president(w) == "Dana White", "Volta à presidência padrão")
+		w.week = ev.week
+		UIManager.goto("night", {"id":ev.id})
+		await _frames(6)
+		await _capture("simular")
+		var queue := Org.event_bouts(w, ev)
+		var first: Bout = queue.front()
+		await _tap("Simular próxima")
+		await _frames(10)
+		_check(first.status == "feita" and not UIManager.has_modal(), "Resultado direto no card")
+		await _capture("resultado")
+		await _tap("Detalhes")
+		_check(UIManager.has_modal(), "Detalhes opcionais da luta")
+		await _capture("detalhes")
+		UIManager.close_modal()
+		await _frames()
+		var athlete := w.fighter(first.a)
+		_check(" vs. " in RealOrgs.history_title(w, athlete.history.back()), "Histórico com a principal")
+		UIManager.push("fighter", {"id":athlete.id})
+		await _frames(8)
+		await _capture("ultima")
+		var label := UIManager.current().find_child("FightEventTitle", true, false) as Label
+		_check(label != null and " vs. " in label.text and label.get_visible_line_count() > 0, "Nome do evento na ficha")
+		var loaded := Fighter.from_dict(athlete.to_dict())
+		_check(loaded.history.back().get("bill", "") == RealOrgs.title_of(w, ev), "Nome gravado no histórico")
+		await _tap("Histórico completo")
+		_check(UIManager.current().scroll().scroll_vertical > 0, "Acesso direto à lista")
+		await _capture("historico")
 	UIManager.goto("menu")
 	await _frames()
 	UIManager.close_all_modals()

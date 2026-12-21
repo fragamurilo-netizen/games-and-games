@@ -1,5 +1,23 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 174 de 21/12/2026 — CagePulse MMA 3.56.0 (versionCode 203) — Histórico, noite de luta e presidência
+
+Na Ficha, a última luta fica logo depois da forma e da condição, antes dos botões de edição. **Histórico completo** abre a Carreira com a lista expandida e a rolagem no início das lutas. A lista também é a primeira seção para quem escolhe a aba Carreira. A contraluz separa as silhuetas do fundo. A chamada do evento quebra linha ao lado da marca.
+
+Os Fight Nights usam os sobrenomes da principal e os numerados conservam a edição. O número do reencontro desconsidera lutas sem resultado. A cidade identifica o Fight Night antes da definição da principal. `RealOrgs.title_of` mantém o nome interno para contadores e buscas. `Career.resolve` grava a chamada no campo opcional `bill` do histórico dos dois atletas, inclusive nas preliminares. O formato compacto já guarda campos extras. Em saves anteriores, `history_title` reconstrói a chamada quando ainda há luta e evento correspondentes e preserva o texto original se faltarem dados.
+
+Na noite da organização, **Simular próxima**, **Antes da principal** e **Até o fim** ficam no card. A luta recém-concluída aparece uma vez, com resultado, método, cartões quando aplicáveis e mudanças de ranking. Detalhes abre as consequências e os números por round quando disponíveis. É possível parar entre lutas. A noite fica aberta para escolher e pagar os bônus.
+
+No mundo real, quem comanda o UFC começa como Dana White e pode escolher **Eu mesmo** na criação ou em Organização. A escolha fica em `support.dana`. A transmissão e o resultado oficial identificam Bruce Buffer nos numerados e Joe Martinez nos Fight Nights. Nos numerados dos EUA, Joe Rogan aparece nos créditos de comentários e na análise estatística. São créditos de texto na simulação, sem imitação de voz ou imagem.
+
+Na disputa de cinturão, inclusive interino, colegas podem negociar se houver mérito. Entram campeão, interino, primeiro colocado, segundo ou terceiro com pelo menos duas vitórias seguidas e atletas do top 15 com prioridade conquistada. Valem as demais regras da categoria, parentesco, descanso e revanche. A chance de recusa aumenta em especial com menos de oito semanas de preparo. Um adversário marcado deixa de servir de parceiro de treino. Lutas comuns, eliminatórias e preenchimento automático de vagas comuns mantêm a restrição.
+
+O calendário reserva mais uma noite regional em cada semana ímpar. A turnê do mundo real evita repetir a organização na mesma semana. As semanas já criadas de um save permanecem intactas. Essa mudança altera a sequência simulada. A referência de 26 semanas passou de 626 para 629 lutas.
+
+Os temas claro e escuro usam Oswald em títulos e controles, Anton em destaques e Barlow nos textos. A licença da nova fonte está em `assets/fonts/OFL-Oswald.txt`. O gerador dos temas é `tools/build_theme_runner.gd`.
+
+Verificação em Godot 4.7.2 com capturas em 320 × 720, 390 × 844 e 1280 × 720. `visual_career_runner.gd` verifica contraste, acentos, navegação, troca de presidente, resultado no card e acesso ao histórico. A opção `--night` exige um diretório temporário vazio, conforme o exemplo no script. `night_sim_probe.gd` cobre interrupção, retomada, parada antes da principal e bônus. `circuito_349_test.gd` cobre nomes, datas, escala da transmissão e critérios de disputa. A impressão digital sequencial e a paralela coincidem. Saves de presidente 3.48 e empresário 2.1 avançaram quatro semanas e foram regravados sem falhas. Algumas sondas gráficas avisam sobre ObjectDB e CanvasItem ao sair. Sem teste em aparelho Android físico.
+
 ## Rodada 173 de 20/12/2026 — CagePulse MMA 3.55.0 (versionCode 202) — Carreira mais visual
 
 Na presidência, o Início e a caixa de entrada mostram o dia, a cidade, as vagas preenchidas no card e o prazo para mudar a sede. As ações de completar e montar o card continuam na mensagem. O nome e a descrição completos ficam disponíveis para o leitor de tela. O Início dá acesso ao Mercado UFC e às Lendas nas carreiras habilitadas. Na tela do evento, Horários abre a programação e o fuso da transmissão.

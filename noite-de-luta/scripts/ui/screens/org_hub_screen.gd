@@ -38,7 +38,7 @@ func refresh() -> void:
 		return
 	TutorialKit.sync(w)
 	Inbox.scan(w)
-	screen_subtitle = "Semana de " + GameWorld.week_short(w.week)
+	screen_subtitle = (Org.president(w) + " · " if Org.real_presidency(w) else I18n.t("Semana de ")) + GameWorld.week_short(w.week)
 	UIManager.refresh_chrome()
 	var c := reset()
 	_gen += 1
@@ -130,7 +130,7 @@ func _lower(w: GameWorld, t: Team, c: VBoxContainer, ups_all: Array, ups: Array,
 	var scn := DashKit.scenario_card(w)
 	if scn != null:
 		c.add_child(scn)
-	c.add_child(DashKit.identity(w, t, "Presidente · sede em %s" % DataDB.nation_name(t.nation), "Prestígio", [
+	c.add_child(DashKit.identity(w, t, Org.president(w) + " · " + DataDB.nation_name(t.nation), "Prestígio", [
 		[str(ups_all.size()), "Noites marcadas"], ["%d/%d" % [champs, w.champions.size()], "Campeões"], [tv, "TV"]], intro_pending))
 	var season := SeasonKit.hub_card(w, intro_pending)
 	if season != null:

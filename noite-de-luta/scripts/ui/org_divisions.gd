@@ -212,12 +212,14 @@ static func detail(screen, w: GameWorld, c: VBoxContainer, div: String) -> void:
 		var reason := Org.division_reason(w, fa, fb, mode)
 		var dates := _dates(w, fa, fb, mode)
 		if reason.is_empty() and dates.is_empty():
-			reason = Matchmaker.face_reason(w, fa, fb)
+			reason = Matchmaker.face_reason(w, fa, fb, mode in ["title", "interim"])
 			if reason.is_empty():
 				reason = "Nenhuma data disponível para os dois no calendário atual."
 		if not reason.is_empty():
 			c.add_child(UIKit.colored(reason, UIColors.ORANGE, "Small", true))
 		else:
+			if Matchmaker.teammates(fa, fb):
+				c.add_child(UIKit.label(I18n.t("Mesma academia · preparação em separado"), "Small", true))
 			screen.footer().add_child(UIKit.button("Negociar · %s vs %s" % [fa.short_name(), fb.short_name()], "PrimaryButton", func(): offer(screen, w, fa, fb, mode, dates)))
 	var context := "Fila de desafiantes" if ids.size() == 0 else ("Escolha o adversário" if ids.size() == 1 else "Dupla selecionada")
 	if locked != null and ids.size() == 2:

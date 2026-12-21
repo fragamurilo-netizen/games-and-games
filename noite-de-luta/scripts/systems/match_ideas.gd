@@ -225,7 +225,10 @@ static func free_for(w: GameWorld, ev: FightEvent, f: Fighter, reserve: int = -1
 ## Cache local à consulta: ler o ranking e saber se já existe luta de
 ## cinturão uma vez por categoria, não varrer a temporada para cada par.
 static func _board_pair_ok(w: GameWorld, a: Fighter, b: Fighter, ra: int, rb: int, title_open: bool, interim_id: int) -> bool:
-	if Matchmaker.face_reason(w, a, b) != "":
+	# Só as sugestões de título podem reunir colegas. O preenchimento automático
+	# e os pares comuns continuam fora dessa exceção.
+	var belt := title_open and Matchmaker.teammates(a, b) and title_ok(w, a, b)
+	if Matchmaker.face_reason(w, a, b, belt) != "":
 		return false
 	if ra != 0 and rb != 0:
 		return true
@@ -285,7 +288,7 @@ static func board(w: GameWorld, ev: FightEvent, limit: int = 10, div: String = "
 	# A nota inteira só para as melhores pela conta rápida (é ela que custa).
 	cands.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) > float(y[0]))
 	for c: Array in cands.slice(0, maxi(40, limit * 6)):
-		if Org.book_reason(w, ev, c[1], c[2]) != "":
+		if Org.book_reason(w, ev, c[1], c[2], allows_title and Matchmaker.teammates(c[1], c[2])) != "":
 			continue
 		var full := rate(w, ev, c[1], c[2], allows_title)
 		if (w.rank_of(c[1]) == 0 or w.rank_of(c[2]) == 0) and not bool(full.title):

@@ -27,15 +27,12 @@ static func lv(light_v: Variant, dark_v: Variant) -> Variant:
 
 func _build(dark: bool, out: String) -> void:
 	UIColors.set_dark(dark)
-	# Desde a 3.26 a letra é a Barlow (Fonts.ui), parente livre da sans condensada do
-	# ufc.com.br: texto em largura normal, títulos e botões condensados em caixa alta.
+	# A hierarquia e as métricas não mudam ao alternar a aparência.
 	f_reg = Fonts.ui(430, 100)
 	f_semi = Fonts.ui(620, 100)
 	f_cond = Fonts.ui(680, 87.5)
 	f_bold = Fonts.ui(860, 87.5)
-	# Títulos: condensada (a "Condensed Medium" do site do UFC, aqui a SemiBold, que no
-	# celular lê melhor); na noite, a semicondensada, um pouco mais larga.
-	f_head = Fonts.ui(820, 72) if not dark else Fonts.ui(820, 84)
+	f_head = Fonts.condensed(600)
 	var th := Theme.new()
 	th.default_font = f_reg
 	th.default_font_size = 24
@@ -67,16 +64,6 @@ static func sb(bg: Color, cut: int = 0, border: Color = Color(0, 0, 0, 0), bw: i
 	return s
 
 
-## Canto chanfrado só do lado direito (cartão de menu de jogo, não de site): o corte de cima é o
-## maior; o de baixo, quando há, é menor. Os da esquerda ficam retos (é onde mora a régua).
-static func notch(s: StyleBoxFlat, top: int, bottom: int = 0) -> StyleBoxFlat:
-	s.corner_radius_top_right = top
-	s.corner_radius_bottom_right = bottom
-	s.corner_detail = 1
-	s.anti_aliasing = true
-	return s
-
-
 func _label_var(th: Theme, name: String, font: Font, size: int, color: Color) -> void:
 	th.add_type(name)
 	th.set_type_variation(name, "Label")
@@ -88,36 +75,19 @@ func _label_var(th: Theme, name: String, font: Font, size: int, color: Color) ->
 		th.set_constant(&"line_spacing", name, -roundi(size * 0.1))
 
 
-## Fonte com espaço extra entre as letras. Parte do arquivo da fonte de novo: uma variação em
-## cima de outra perdia o peso.
-func _spaced(base: Font, px: int) -> FontVariation:
-	var fv := FontVariation.new()
-	var src := base as FontVariation
-	fv.base_font = src.base_font if src != null else base
-	if src != null:
-		fv.variation_opentype = src.variation_opentype
-		fv.spacing_top = src.spacing_top
-		fv.spacing_bottom = src.spacing_bottom
-	fv.spacing_glyph = px
-	if src != null:
-		fv.fallbacks = src.fallbacks
-	return fv
-
-
-## Títulos em Barlow condensada e em caixa alta (cartaz de luta; quem liga a caixa alta é
-## UIKit.label); leitura em largura normal.
+## Manchetes de cartaz em Anton. Oswald separa as seções do texto em Barlow.
 func _labels(th: Theme) -> void:
 	th.set_color(&"font_color", "Label", UIColors.TEXT)
 	th.set_font_size(&"font_size", "Label", UITokens.F_BODY)
-	_label_var(th, "Score", f_head, UITokens.F_SCORE, UIColors.TEXT)
-	_label_var(th, "Display", f_head, UITokens.F_SCORE, UIColors.TEXT)
-	_label_var(th, "Title", f_head, UITokens.F_ENTITY, UIColors.TEXT)
-	_label_var(th, "Screen", f_head, UITokens.F_SCREEN, UIColors.TEXT)
-	_label_var(th, "Section", f_head, 30, UIColors.TEXT)
-	_label_var(th, "H2", f_head, 30, UIColors.TEXT)
+	_label_var(th, "Score", Fonts.display(), UITokens.F_SCORE, UIColors.TEXT)
+	_label_var(th, "Display", Fonts.display(), UITokens.F_SCORE, UIColors.TEXT)
+	_label_var(th, "Title", Fonts.display(), UITokens.F_ENTITY, UIColors.TEXT)
+	_label_var(th, "Screen", f_head, 32, UIColors.TEXT)
+	_label_var(th, "Section", f_head, 26, UIColors.TEXT)
+	_label_var(th, "H2", f_head, 26, UIColors.TEXT)
 	_label_var(th, "H3", f_semi, UITokens.F_BODY, UIColors.TEXT)
-	_label_var(th, "Big", f_head, 58, UIColors.TEXT)
-	_label_var(th, "Huge", f_head, 92, UIColors.TEXT)
+	_label_var(th, "Big", Fonts.display(), 58, UIColors.TEXT)
+	_label_var(th, "Huge", Fonts.display(), 92, UIColors.TEXT)
 	_label_var(th, "Muted", f_reg, UITokens.F_BODY_SMALL, UIColors.MUTED)
 	_label_var(th, "Small", f_reg, UITokens.F_BODY_SMALL, UIColors.MUTED)
 	_label_var(th, "Meta", f_reg, UITokens.F_META, UIColors.DIM)
@@ -125,11 +95,11 @@ func _labels(th: Theme) -> void:
 	_label_var(th, "Eyebrow", f_bold, 21, UIColors.MUTED)
 	_label_var(th, "Kicker", f_bold, 19, UIColors.ACCENT)
 	_label_var(th, "Accent", f_semi, UITokens.F_BODY, UIColors.ACCENT)
-	_label_var(th, "Stat", f_head, 40, UIColors.TEXT)
-	_label_var(th, "Value", f_head, 27, UIColors.TEXT)
+	_label_var(th, "Stat", f_head, 36, UIColors.TEXT)
+	_label_var(th, "Value", Fonts.condensed(500), 24, UIColors.TEXT)
 	_label_var(th, "StatBig", f_head, UITokens.F_ENTITY, UIColors.TEXT)
 	_label_var(th, "Mono", f_reg, UITokens.F_BODY, UIColors.TEXT)
-	_label_var(th, "Logo", f_head, 76, UIColors.ACCENT)
+	_label_var(th, "Logo", Fonts.display(), 76, UIColors.ACCENT)
 	_label_var(th, "Chip", f_bold, 18, UIColors.TEXT)
 
 
@@ -142,16 +112,15 @@ func _button_states(th: Theme, name: String, normal: StyleBox, hover: StyleBox, 
 	th.set_stylebox(&"focus", name, _focus_ring())
 
 
-## Contorno de foco (teclado/controle): filete de 3 px na cor do papel, afastado do botão. O toque
+## Contorno reto de foco para teclado e controle, afastado do botão. O toque
 ## não deixa foco em botão (main.gd solta o foco depois do clique).
 func _focus_ring() -> StyleBoxFlat:
 	var f := StyleBoxFlat.new()
 	f.draw_center = false
 	f.border_color = UIColors.TEXT
 	f.set_border_width_all(3)
-	f.set_corner_radius_all(UITokens.CUT + 3)
-	f.corner_detail = 1
-	f.set_expand_margin_all(4)
+	f.set_corner_radius_all(0)
+	f.set_expand_margin_all(3)
 	return f
 
 
@@ -177,18 +146,18 @@ func _buttons(th: Theme) -> void:
 		# Claro: botão secundário de contorno preto, reto, como nos sites das ligas.
 		_button_states(th, "Button",
 			sb(UIColors.SURFACE, 0, UIColors.TEXT, 2, 20, 14),
-			sb(Color("#F1F1F1"), 0, UIColors.TEXT, 2, 20, 14),
+			sb(UIColors.SURFACE_2, 0, UIColors.TEXT, 2, 20, 14),
 			sb(UIColors.TEXT, 0, UIColors.TEXT, 2, 20, 14),
 			sb(UIColors.SURFACE_2, 0, UIColors.LINE, 2, 20, 14))
 		_button_colors(th, "Button", UIColors.TEXT, Color.WHITE)
 	else:
 		_button_states(th, "Button",
 			sb(UIColors.SURFACE_3, c, clear, 0, 20, 14),
-			sb(Color("#3A3632"), c, clear, 0, 20, 14),
-			sb(Color("#4A4540"), c, clear, 0, 20, 14),
+			sb(UIColors.D_LINE, c, clear, 0, 20, 14),
+			sb(Color("#464B55"), c, clear, 0, 20, 14),
 			sb(UIColors.SURFACE, c, clear, 0, 20, 14))
 		_button_colors(th, "Button", UIColors.TEXT, UIColors.TEXT)
-	th.set_font(&"font", "Button", f_cond if UIColors.light else f_semi)
+	th.set_font(&"font", "Button", f_cond)
 	th.set_font_size(&"font_size", "Button", UITokens.F_BODY)
 	th.set_constant(&"h_separation", "Button", 12)
 	th.set_constant(&"icon_max_width", "Button", 34)
@@ -206,11 +175,11 @@ func _buttons(th: Theme) -> void:
 	_button_colors(th, "PrimaryButton", UIColors.ON_GOLD, UIColors.ON_GOLD)
 	th.set_color(&"font_disabled_color", "PrimaryButton", UIColors.DIM)
 	th.set_color(&"icon_disabled_color", "PrimaryButton", UIColors.DIM)
-	th.set_font(&"font", "PrimaryButton", _spaced(f_head, 1))
-	th.set_font_size(&"font_size", "PrimaryButton", lv(28, 30))
+	th.set_font(&"font", "PrimaryButton", Fonts.condensed(600, 1))
+	th.set_font_size(&"font_size", "PrimaryButton", 25)
 	# Ação dentro de um cartão (a pendência, o passo do guia): chapa preta reta de letra branca,
 	# como os botões dos cartões de evento dos sites de liga. O vermelho fica só no botão
-	# principal da tela (o do rodapé). Nas telas de noite e nas faixas pretas vira o vermelho.
+	# principal da tela (o do rodapé). Nas faixas pretas, a chapa clara inverte o contraste.
 	th.add_type("InkButton")
 	th.set_type_variation("InkButton", "Button")
 	var ink_flat := func(bg: Color, down: bool) -> StyleBoxFlat:
@@ -224,31 +193,31 @@ func _buttons(th: Theme) -> void:
 			ink_flat.call(Color("#000000"), true), sb(UIColors.SURFACE_3, 0, clear, 0, 22, 14))
 		_button_colors(th, "InkButton", Color.WHITE, Color.WHITE)
 	else:
-		_button_states(th, "InkButton", ink_flat.call(Color("#404650"), false), ink_flat.call(Color("#4D5561"), false),
-			ink_flat.call(Color("#1E1E20"), true), sb(UIColors.SURFACE_3, 0, clear, 0, 22, 14))
-		_button_colors(th, "InkButton", Color.WHITE, Color.WHITE)
+		_button_states(th, "InkButton", ink_flat.call(UIColors.D_TEXT, false), ink_flat.call(UIColors.D_MUTED, false),
+			ink_flat.call(UIColors.D_DIM, true), sb(UIColors.SURFACE_3, 0, clear, 0, 22, 14))
+		_button_colors(th, "InkButton", UIColors.INK, UIColors.INK)
 	th.set_color(&"font_disabled_color", "InkButton", UIColors.DIM)
 	th.set_color(&"icon_disabled_color", "InkButton", UIColors.DIM)
-	th.set_font(&"font", "InkButton", _spaced(f_head, 1))
-	th.set_font_size(&"font_size", "InkButton", lv(25, 27))
+	th.set_font(&"font", "InkButton", Fonts.condensed(600, 1))
+	th.set_font_size(&"font_size", "InkButton", 23)
 	# Secundário explícito: igual ao padrão, um pouco mais justo.
 	th.add_type("GhostButton")
 	th.set_type_variation("GhostButton", "Button")
 	if UIColors.light:
 		_button_states(th, "GhostButton",
 			sb(UIColors.SURFACE, 0, UIColors.LINE, 2, 18, 12),
-			sb(Color("#F1F1F1"), 0, UIColors.TEXT, 2, 18, 12),
+			sb(UIColors.SURFACE_2, 0, UIColors.TEXT, 2, 18, 12),
 			sb(UIColors.TEXT, 0, UIColors.TEXT, 2, 18, 12),
 			sb(UIColors.SURFACE_2, 0, UIColors.LINE, 2, 18, 12))
 		_button_colors(th, "GhostButton", UIColors.TEXT, Color.WHITE)
 	else:
 		_button_states(th, "GhostButton",
 			sb(UIColors.SURFACE_3, c, clear, 0, 18, 12),
-			sb(Color("#3A3632"), c, clear, 0, 18, 12),
-			sb(Color("#4A4540"), c, clear, 0, 18, 12),
+			sb(UIColors.D_LINE, c, clear, 0, 18, 12),
+			sb(Color("#464B55"), c, clear, 0, 18, 12),
 			sb(UIColors.SURFACE, c, clear, 0, 18, 12))
 		_button_colors(th, "GhostButton", UIColors.TEXT, UIColors.TEXT)
-	th.set_font(&"font", "GhostButton", f_cond if UIColors.light else f_semi)
+	th.set_font(&"font", "GhostButton", f_cond)
 	th.set_font_size(&"font_size", "GhostButton", UITokens.F_BODY)
 	# Texto (links "ver tudo" nos cabeçalhos de seção): amarelo, sem fundo.
 	th.add_type("TextButton")
@@ -283,7 +252,7 @@ func _buttons(th: Theme) -> void:
 	_button_colors(th, "ChipButton", UIColors.TEXT, Color.WHITE)
 	th.set_font(&"font", "ChipButton", f_cond)
 	th.set_font_size(&"font_size", "ChipButton", 22)
-	# Abas (seções de uma tela): caixa alta pesada, barra amarela grossa embaixo da ativa.
+	# Abas (seções de uma tela): caixa alta pesada, barra vermelha embaixo da ativa.
 	th.add_type("TabButton")
 	th.set_type_variation("TabButton", "Button")
 	var tn := sb(clear, 0, clear, 0, 12, 10)
@@ -293,18 +262,18 @@ func _buttons(th: Theme) -> void:
 	th_.border_color = UIColors.LINE
 	th_.border_width_bottom = 2
 	var tp := sb(clear, 0, clear, 0, 12, 10)
-	tp.border_color = UIColors.ACCENT
-	tp.border_width_bottom = 5
-	tp.content_margin_bottom = 7
+	tp.border_color = UIColors.L_RED
+	tp.border_width_bottom = 4
+	tp.content_margin_bottom = 8
 	_button_states(th, "TabButton", tn, th_, tp, tn)
 	_button_colors(th, "TabButton", UIColors.DIM, UIColors.TEXT)
-	th.set_font(&"font", "TabButton", f_head)
-	th.set_font_size(&"font_size", "TabButton", 26)
+	th.set_font(&"font", "TabButton", Fonts.condensed(500))
+	th.set_font_size(&"font_size", "TabButton", 23)
 	# Segmento (seletor compacto dentro de uma caixa "Segment"): o escolhido é a chapa clara.
 	th.add_type("SegmentButton")
 	th.set_type_variation("SegmentButton", "Button")
 	# 3.35: cada opção é uma plaquinha cinza (a marcada, preta), como os filtros de jogo.
-	var seg_off: Color = lv(Color("#E1E1E1"), UIColors.D_SURFACE_2)
+	var seg_off: Color = lv(UIColors.L_SURFACE_3, UIColors.D_SURFACE_2)
 	_button_states(th, "SegmentButton", sb(seg_off, 0, clear, 0, 10, 6), sb(seg_off.darkened(0.06), 0, clear, 0, 10, 6),
 		sb(lv(UIColors.TEXT, UIColors.L_RED), 0, clear, 0, 10, 6), sb(seg_off, 0, clear, 0, 10, 6))
 	_button_colors(th, "SegmentButton", UIColors.MUTED, Color.WHITE)
@@ -364,42 +333,21 @@ func _panel_var(th: Theme, name: String, box: StyleBox) -> void:
 
 func _panels(th: Theme) -> void:
 	var clear := Color(0, 0, 0, 0)
-	var hair: Color = lv(Color("#E3E3E3"), UITokens.HAIRLINE)
+	var hair: Color = UIColors.LINE
 	th.set_stylebox(&"panel", "PanelContainer", StyleBoxEmpty.new())
 	th.set_stylebox(&"panel", "Panel", sb(UIColors.SURFACE, 0))
-	# Bloco: chapa lisa, sem contorno e sem canto redondo. Quem separa um bloco do outro é o espaço
-	# e o título pesado, não uma moldura. Desde a 1.68 nenhum bloco tem degradê nem brilho.
-	if UIColors.light:
-		# Claro: papel branco liso com uma sombra curta embaixo, como os cartões de notícia.
-		# 3.35: filete cinza de 1 px e o canto direito chanfrado, como nas telas de jogo de luta.
-		# 3.44: canto reto, filete de 1 px e nada de sombra, como os blocos do ufc.com. O chanfro
-		# da 3.35 e a sombra deixavam o cartão com cara de modelo pronto.
-		var card := sb(UIColors.SURFACE, 0, Color("#E2E2E2"), 1, 20, 18)
-		_panel_var(th, "Card", card)
-		var flat := sb(UIColors.SURFACE_2, 0, clear, 0, 16, 12)
-		flat.border_color = Color("#E6E6E6")
-		flat.set_border_width_all(1)
-		_panel_var(th, "CardFlat", flat)
-	else:
-		# Escuro: chapa grafite lisa, sem degradê nem filete de luz (como os blocos escuros do site).
-		# 3.36: chapa com luz de cima (filete claro no topo, escuro nas laterais e embaixo), para o
-		# bloco ganhar volume sem degradê.
-		# 3.44: reto, filete de 1 px em volta (sem o filete de luz nem o chanfro).
-		var card_d := sb(Color("#161618"), 0, Color("#26262A"), 1, 20, 18)
-		_panel_var(th, "Card", card_d)
-		var flat_d := sb(UIColors.D_SURFACE_2, 0, clear, 0, 16, 12)
-		flat_d.border_color = UIColors.D_LINE
-		flat_d.set_border_width_all(1)
-		_panel_var(th, "CardFlat", flat_d)
+	# A diferença de tom separa o papel dos painéis vizinhos.
+	_panel_var(th, "Card", sb(UIColors.SURFACE, 0, clear, 0, 20, 18))
+	_panel_var(th, "CardFlat", sb(UIColors.SURFACE_2, 0, UIColors.LINE, 1, 16, 12))
 	# O destaque usa a cor de fundo. As margens mantêm a posição dos controles.
-	_panel_var(th, "CardHighlight", sb(lv(Color("#EFF2F7"), Color("#1B1C20")), 0, clear, 0, 20, 18))
-	_panel_var(th, "CardInset", sb(lv(UIColors.SURFACE_2, Color("#0F0F0F")), 0, clear, 0, 16, 12))
+	_panel_var(th, "CardHighlight", sb(UIColors.SURFACE_2, 0, clear, 0, 20, 18))
+	_panel_var(th, "CardInset", sb(lv(UIColors.SURFACE_2, UIColors.BG), 0, clear, 0, 16, 12))
 	# Faixa preta (a próxima luta, o cartaz da semana): no claro é o bloco de peso da tela.
 	_panel_var(th, "InkBand", sb(UIColors.INK, 0, clear, 0, 20, 18))
 	# Linha de lista: sem fundo, um filete fino embaixo separa da próxima.
 	var row := sb(clear, 0, clear, 0, 4, 10)
 	row.border_color = hair
-	row.border_width_bottom = 2
+	row.border_width_bottom = 1
 	_panel_var(th, "RowPanel", row)
 	_panel_var(th, "Pill", sb(UIColors.SURFACE_3, 0, clear, 0, 10, 2))
 	# Caixa que agrupa SegmentButtons
@@ -415,7 +363,7 @@ func _panels(th: Theme) -> void:
 		top.shadow_offset = Vector2(0, 2)
 	_panel_var(th, "TopBar", top)
 	var nav := sb(lv(UIColors.SURFACE, UITokens.BAR), 0, clear, 0, 8, 4)
-	nav.border_color = lv(Color("#DADADA"), UIColors.LINE)
+	nav.border_color = UIColors.LINE
 	nav.border_width_top = 2
 	_panel_var(th, "BottomBar", nav)
 	_panel_var(th, "Sheet", sb(UIColors.SURFACE, 0, clear, 0, 24, 22))

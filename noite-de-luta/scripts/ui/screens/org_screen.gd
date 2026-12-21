@@ -76,6 +76,11 @@ func refresh() -> void:
 		return
 	var past := Org.past_events(w)
 	c.add_child(UIKit.ink_card(_identity.bind(w, t), 12))
+	if Org.real_presidency(w):
+		c.add_child(UIKit.segment([["dana","Dana White"],["player",I18n.t("Eu mesmo")]], "dana" if w.support.get("dana", true) else "player", func(k: String):
+			w.support["dana"] = k == "dana"
+			GameManager.save_now()
+			refresh()))
 	var fin := UIKit.card("Card", UITokens.S2)
 	fin.add_child(UIKit.section_header(I18n.t("Finanças"), I18n.t("Extrato"), _select.bind("extrato")))
 	var figures := UIKit.hbox(6)
@@ -136,14 +141,14 @@ func _identity(card: VBoxContainer, w: GameWorld, t: Team) -> void:
 	head.add_child(bio)
 	var prestige := UIKit.vbox(0)
 	prestige.alignment = BoxContainer.ALIGNMENT_CENTER
-	var score := UIKit.colored(str(roundi(t.reputation)), UIColors.GOLD, "Stat")
+	var score := UIKit.colored(str(roundi(t.reputation)), UIColors.TEXT, "Stat")
 	score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	prestige.add_child(score)
 	prestige.add_child(UIKit.label(I18n.t("Prestígio"), "Caps"))
 	head.add_child(prestige)
 	head.add_child(UIKit.help(I18n.t("Prestígio"), I18n.t("A escala vai até 100. Estrelas e finalizações ajudam a atrair público, patrocínio e TV. Cancelamentos e cards vazios reduzem o prestígio.")))
 	card.add_child(head)
-	card.add_child(UIKit.bar(t.reputation, 100, UIColors.GOLD, 6))
+	card.add_child(UIKit.bar(t.reputation, 100, UIColors.L_RED, 6))
 	var actions := UIKit.hbox(8)
 	var routes := [
 		["belt", I18n.t("Divisões"), _select.bind("divisoes")],
@@ -191,8 +196,8 @@ func _reality_card(w: GameWorld) -> Control:
 			var red := FightKit.cutout(w, ca, 88)
 			var blue := FightKit.cutout(w, cb, 88, true)
 			if not UIColors.light:
-				BrandBackdrop.corner_light(red, false)
-				BrandBackdrop.corner_light(blue, true)
+				BrandBackdrop.portrait_panel(red)
+				BrandBackdrop.portrait_panel(blue)
 			teams.add_child(red)
 			teams.add_child(Metrics.number(str(int(s.score[0])), ca.short_name()))
 			teams.add_child(UIKit.label("×", "Section"))
