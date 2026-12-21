@@ -39,6 +39,10 @@ var _nav_card: StyleBoxFlat
 var _fit_pending := false
 var _occupied: Array[Rect2] = []
 var _cursor_keys := false
+var _legend: PanelContainer
+var _legend_rows: Dictionary = {}    # categoria -> Button
+var _drawn_places: Array = []        # [Vector2 tela, lugar] desenhados neste quadro
+var _hover_place: Dictionary = {}
 const FOOTER := 104.0
 var _labels: Array = []          # [texto, Vector2 mundo, tipo]
 
@@ -59,6 +63,7 @@ func setup(g: Node, cv: CostaVerde) -> void:
 	tex = cv.map_texture()
 	_collect_labels()
 	_build_button()
+	_build_legend()
 
 
 func _collect_labels() -> void:
@@ -257,6 +262,7 @@ func _gui_input(ev: InputEvent) -> void:
 			center -= mm.relative / zoom
 		var w := _to_world(mm.position)
 		_hover = costa.place_name(Vector3(w.x, 0, w.y))
+		_hover_place = place_at(mm.position)
 		queue_redraw()
 
 
@@ -312,6 +318,7 @@ func _draw() -> void:
 	if zoom > 1.1:
 		_draw_streets()
 	game.hud.gps.draw_path(self, _to_screen, false)
+	_draw_places()
 	_draw_waypoint()
 	_draw_pin()
 	_draw_player()
@@ -335,6 +342,7 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 0, size.x, 84), Color("0c1421ef"))
 	draw_rect(Rect2(36, 21, 5, 42), Color("ff7958"))
 	draw_string(f_title, Vector2(58, 56), "COSTA VERDE", HORIZONTAL_ALIGNMENT_LEFT, -1, 39, Color.WHITE)
+	_draw_place_card()
 	if _hover != "":
 		draw_string(f_body, Vector2(280, 51), _hover, HORIZONTAL_ALIGNMENT_LEFT, maxf(0, size.x - _controls.size.x - 550.0), 23, Color("ccdae7"))
 	_draw_scale()
@@ -391,6 +399,11 @@ func _toggle_waypoint(sp: Vector2) -> void:
 	if cur != Vector3.INF and _to_screen(Vector2(cur.x, cur.z)).distance_to(sp) < 14.0:
 		hud.call("set_waypoint", Vector3.INF)
 	else:
+		var pl := place_at(sp)
+		if not pl.is_empty():
+			go_to_place(pl)
+			queue_redraw()
+			return
 		var w := _snap_label(sp)
 		if not w.is_finite():
 			w = _to_world(sp)
@@ -550,6 +563,9 @@ func _layout_chrome() -> void:
 	_gps_btn.size = Vector2(200, 56)
 	_btn.position = Vector2(size.x - 234.0, size.y - 80.0)
 	_btn.size = Vector2(200.0, 56.0)
+	if _legend:
+		_legend.reset_size()
+		_legend.position = Vector2(size.x - _legend.size.x - 34.0, 100.0)
 
 
 func _style_of(bg: Color) -> StyleBoxFlat:
@@ -613,6 +629,8 @@ func _ui_blocks(sp: Vector2) -> bool:
 		return true
 	if sp.y > size.y - FOOTER or sp.y < 84.0:
 		return true
+	if _legend and _legend.visible and Rect2(_legend.position, _legend.size).has_point(sp):
+		return true
 	return _btn != null and Rect2(_btn.position, _btn.size).has_point(sp)
 
 
@@ -635,6 +653,10 @@ func _snap_label(sp: Vector2) -> Vector2:
 
 func _map_click(sp: Vector2) -> void:
 	if _ui_blocks(sp):
+		return
+	var pl := place_at(sp)
+	if not pl.is_empty():
+		click_world(pl["pos"], String(pl["nome"]))
 		return
 	var snapped := _snap_label(sp)
 	if snapped != Vector2.INF:
@@ -1374,13 +1396,6 @@ func _draw_streets() -> void:
 				draw_string_outline(f_body, pos, road, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color("0a1422db"))
 				draw_string(f_body, pos, road, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("fff5e4"))
 				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-			for poi: Array in data.pois:
-				var at := _to_screen(poi[1])
-				if not rect.has_point(at) or not _reserve(Rect2(at-Vector2(15,15), Vector2(30,30))):
-					continue
-				draw_circle(at, 12, Color("0a1422ef"))
-				draw_circle(at, 10, local.POI[poi[0]][1])
-				draw_string(f_title, at + Vector2(-9, 6), String(poi[0]).left(1).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 18, 17)
 
 
 func _mark_gps() -> void:
@@ -1438,6 +1453,199 @@ func _draw_navigation() -> void:
 		draw_string(f_title, x0 + Vector2(180,34), gps.distance_text(gps.remaining), HORIZONTAL_ALIGNMENT_RIGHT, 154, 26, Color("fff5e4"))
 	draw_string(f_title, x0 + Vector2(18,74), gps.instruction, HORIZONTAL_ALIGNMENT_LEFT, 318, 32, Color("fff5e4"))
 	var name_road: String = game.hud.gps_road()
+	if game.hud.waypoint.is_finite() and String(game.hud.waypoint_name) != "":
+		name_road = "Para: " + String(game.hud.waypoint_name)
 	if name_road == "":
 		name_road = costa.place_name(gps.target)
 	draw_string(f_body, x0 + Vector2(18,108), name_road, HORIZONTAL_ALIGNMENT_LEFT, 318, 19, Color("c6d4de"))
+
+
+# ------------------------------------------------------------------ lugares (ícones com função)
+
+## Lugar cujo ícone está embaixo do ponto da tela (o mais perto, até 14 px).
+func place_at(sp: Vector2) -> Dictionary:
+	var best: Dictionary = {}
+	var bd := 14.0
+	for e: Array in _drawn_places:
+		var d: float = (e[0] as Vector2).distance_to(sp)
+		if d < bd:
+			bd = d
+			best = e[1]
+	return best
+
+
+## Marca o GPS até o lugar, com o nome dele no cartão da rota.
+func go_to_place(pl: Dictionary) -> void:
+	var at: Vector2 = pl["pos"]
+	var hud: Node = game.hud
+	if hud.has_method("set_waypoint_named"):
+		hud.call("set_waypoint_named", Vector3(at.x, float(pl["y"]), at.y), String(pl["nome"]))
+	else:
+		hud.call("set_waypoint", Vector3(at.x, float(pl["y"]), at.y))
+	_pin = Vector2.INF
+	_refresh_ui()
+
+
+func _draw_places() -> void:
+	_drawn_places.clear()
+	var mp := MapPlaces.of(game)
+	var a := _to_world(Vector2(0, 84))
+	var b := _to_world(size - Vector2(0, FOOTER))
+	var r := clampf(6.0 + zoom * 6.0, 7.0, 11.0)
+	var taken: Array[Rect2] = []
+	for pl: Dictionary in mp.in_rect(Rect2(a, b - a)):
+		var c: Dictionary = mp.cat_by_id[pl["cat"]]
+		if zoom < float(c.get("zoom", 0.0)):
+			continue
+		var sp := _to_screen(pl["pos"])
+		var box := Rect2(sp - Vector2(r + 2, r + 2), Vector2(r + 2, r + 2) * 2.0)
+		var clash := false
+		for t in taken:
+			if t.intersects(box):
+				clash = true
+				break
+		if clash or _ui_blocks(sp):
+			continue
+		taken.append(box)
+		var hov := not _hover_place.is_empty() and _hover_place == pl
+		MapPlaces.draw_icon(self, sp, c, r * (1.3 if hov else 1.0), mp.is_open(pl) == 0)
+		_drawn_places.append([sp, pl])
+		if _drawn_places.size() >= 400:
+			break
+
+
+## Cartão do lugar embaixo do mouse: nome, tipo, aberto/fechado, distância e o que o clique faz.
+func _draw_place_card() -> void:
+	if _hover_place.is_empty() or _mouse == Vector2.INF:
+		return
+	var mp := MapPlaces.of(game)
+	var pl := _hover_place
+	var c: Dictionary = mp.cat_by_id[pl["cat"]]
+	var p: Vector3 = game.player.global_position
+	var dist := MapPlaces.distance_text((pl["pos"] as Vector2).distance_to(Vector2(p.x, p.z)))
+	var st := mp.status(pl)
+	var lines := [String(pl["nome"]), "%s  ·  %s" % [String(c["nome"]), dist], st, "Clique marca  ·  Botão direito traça o GPS"]
+	var w := 0.0
+	for i in lines.size():
+		var f := f_title if i == 0 else f_body
+		w = maxf(w, f.get_string_size(lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 24 if i == 0 else 17).x)
+	var box := Rect2(_mouse + Vector2(18, 14), Vector2(w + 32, 112))
+	if box.end.x > size.x - 10:
+		box.position.x = _mouse.x - box.size.x - 18
+	if box.end.y > size.y - FOOTER:
+		box.position.y = _mouse.y - box.size.y - 14
+	draw_style_box(_nav_card, box)
+	draw_rect(Rect2(box.position + Vector2(0, 10), Vector2(4, box.size.y - 20)), c["col"])
+	var x := box.position.x + 16
+	draw_string(f_title, Vector2(x, box.position.y + 32), lines[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("fff5e4"))
+	draw_string(f_body, Vector2(x, box.position.y + 56), lines[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("c6d4de"))
+	var oc := Color("6de4ce") if mp.is_open(pl) != 0 else Color("ff8a80")
+	draw_string(f_body, Vector2(x, box.position.y + 79), lines[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, oc)
+	draw_string(f_body, Vector2(x, box.position.y + 101), lines[3], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 1, 1, 0.55))
+
+
+## Legenda à direita: liga e desliga cada tipo de ícone e traça o GPS até o mais perto aberto.
+func _build_legend() -> void:
+	var mp := MapPlaces.of(game)
+	_legend = PanelContainer.new()
+	var st := _style_of(Color("0c1421e8"))
+	st.set_corner_radius_all(12)
+	st.content_margin_left = 14
+	st.content_margin_right = 10
+	st.content_margin_top = 10
+	st.content_margin_bottom = 10
+	_legend.add_theme_stylebox_override("panel", st)
+	_legend.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_legend)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2)
+	_legend.add_child(v)
+	var t := Label.new()
+	t.text = "LUGARES"
+	t.add_theme_font_override("font", f_title)
+	t.add_theme_font_size_override("font_size", 24)
+	t.add_theme_color_override("font_color", Color("fff5e4"))
+	v.add_child(t)
+	var sub := Label.new()
+	sub.text = "Clique liga/desliga  ·  ➜ GPS no mais perto"
+	sub.add_theme_font_override("font", f_body)
+	sub.add_theme_font_size_override("font_size", 13)
+	sub.add_theme_color_override("font_color", Color("8fa3b3"))
+	v.add_child(sub)
+	for c: Dictionary in mp.cats:
+		var id := String(c["id"])
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		v.add_child(row)
+		var tog := Button.new()
+		tog.flat = true
+		tog.focus_mode = Control.FOCUS_NONE
+		tog.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		tog.custom_minimum_size = Vector2(200, 30)
+		tog.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		tog.add_theme_font_override("font", f_body)
+		tog.add_theme_font_size_override("font_size", 17)
+		tog.text = "       " + String(c["nome"])
+		tog.tooltip_text = "Mostrar ou esconder %s no mapa" % String(c["nome"]).to_lower()
+		var ic := LegendIcon.new()
+		ic.cat = c
+		ic.position = Vector2(4, 4)
+		ic.size = Vector2(22, 22)
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tog.add_child(ic)
+		tog.pressed.connect(_toggle_cat.bind(id))
+		row.add_child(tog)
+		_legend_rows[id] = tog
+		var go := Button.new()
+		go.text = "➜"
+		go.focus_mode = Control.FOCUS_NONE
+		go.custom_minimum_size = Vector2(34, 30)
+		go.tooltip_text = "GPS até %s mais perto" % String(c["nome"]).to_lower()
+		go.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		go.add_theme_stylebox_override("normal", _style_of(Color("202d3c")))
+		go.add_theme_stylebox_override("hover", _style_of(Color("ff5d8f")))
+		go.pressed.connect(nearest_of.bind(id))
+		row.add_child(go)
+	_refresh_legend()
+
+
+func _toggle_cat(id: String) -> void:
+	var mp := MapPlaces.of(game)
+	if mp.hidden.has(id):
+		mp.hidden.erase(id)
+	else:
+		mp.hidden[id] = true
+	_refresh_legend()
+	queue_redraw()
+
+
+func _refresh_legend() -> void:
+	var mp := MapPlaces.of(game)
+	for id: String in _legend_rows:
+		var b: Button = _legend_rows[id]
+		var off := mp.hidden.has(id)
+		b.modulate = Color(1, 1, 1, 0.38) if off else Color.WHITE
+		b.add_theme_color_override("font_color", Color("c6d4de"))
+
+
+## GPS até o lugar mais perto daquela categoria (aberto, se houver) e enquadra a rota.
+func nearest_of(id: String) -> void:
+	var mp := MapPlaces.of(game)
+	var pl := mp.nearest(id, game.player.global_position)
+	if pl.is_empty():
+		game.hud.toast("Nenhum lugar desse tipo no mapa.", "info")
+		return
+	mp.hidden.erase(id)
+	_refresh_legend()
+	go_to_place(pl)
+	center = pl["pos"]
+	fit_route()
+	queue_redraw()
+
+
+class LegendIcon:
+	extends Control
+	var cat: Dictionary
+
+	func _draw() -> void:
+		MapPlaces.draw_icon(self, size * 0.5, cat, 9.0)

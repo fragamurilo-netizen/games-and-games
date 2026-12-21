@@ -1483,3 +1483,20 @@ melhoram. Feito em cima da main, sem depender da #221.
 2. Juntar as peças soltas (portas, capô) que não se mexem na carroceria; rodas numa malha só.
 3. HUD (~5 ms no raio-x): minimapa redesenha todo quadro e `place_name` varre as ruas.
 4. Bichos e cavalos com o mesmo nível de detalhe dos bonecos.
+
+## Minimapa e mapa com ícones que funcionam · branch `claude/project-thread-fzzode`
+
+Pedido do Murilo (21/12/2026): refazer o minimapa "com ícones e tal com função de verdade".
+- `scripts/ui/map_places.gd` (`MapPlaces.of(game)`): junta os lugares reais. Serviços vêm do
+  CivicPlan, posto/igreja/rodoviária/estádio vêm do tipo de prédio do mapa grande, padaria/bar/
+  lojas vêm dos prédios montados da cidade (com o horário deles) e os pontos de ônibus vêm da
+  cidade. Categorias, ícones, cores, horários padrão e zoom mínimo ficam em
+  `data/world/mapa_icones.json`. Quando surgir um uso novo de prédio, ponha o id em `usos`.
+- Minimapa: ícones com prioridade quando encostam, apagados se o lugar estiver fechado, e o
+  lugar mais perto (até 25 m) mostra o nome e o "Aberto até 22h"/"Fechado · abre às 7h".
+- Mapa M: legenda à direita (liga/desliga cada tipo e ➜ traça o GPS até o mais perto aberto),
+  cartão ao passar o mouse (nome, tipo, distância, horário); clique no ícone marca o lugar e o
+  botão direito traça o GPS com o nome (`hud.set_waypoint_named`).
+- Teste: `-- --tool=map_icons_test` (com `--out=` tira fotos).
+- Falta: ícone do carro do jogador, das lojas do mapa grande (quando a frente dos prédios
+  com função der um `uso` para elas) e ícones de missão.

@@ -1,0 +1,19 @@
+{
+ "_doc": "Ícones do minimapa e do mapa (M). Cada categoria junta lugares que existem no jogo: 'usos' vêm do CivicPlan (servicos.json), 'tipos' são os tipos de prédio do mapa grande (mundo.json, tipos_predio), 'predios' são os prédios montados da cidade (data/buildings). 'horario' [abre, fecha] e 'dias' (0 = domingo) valem quando o prédio não traz o próprio. 'zoom' é o zoom mínimo do mapa M para aparecer (px por metro); 'mini' false tira do minimapa. A ordem da lista é a prioridade quando os ícones se encostam. Uso novo de prédio: ponha o id em 'usos' da categoria certa.",
+ "categorias": [
+  {"id": "saude", "nome": "Saúde", "icone": "cruz", "cor": "#d64545", "usos": ["hospital", "upa", "posto_saude"], "horario_uso": {"posto_saude": [7, 17]}, "dias_uso": {"posto_saude": [1, 2, 3, 4, 5]}, "zoom": 0.02},
+  {"id": "policia", "nome": "Polícia", "icone": "estrela", "cor": "#2f5fb3", "usos": ["delegacia", "batalhao", "base_policia"], "predios": ["delegacia"], "zoom": 0.02},
+  {"id": "bombeiros", "nome": "Bombeiros", "icone": "chama", "cor": "#e0612f", "usos": ["bombeiros"], "zoom": 0.02},
+  {"id": "posto", "nome": "Combustível", "icone": "bomba", "cor": "#c9862a", "tipos": ["posto"], "zoom": 0.05},
+  {"id": "mercado", "nome": "Mercado", "icone": "carrinho", "cor": "#2e9e6a", "usos": ["supermercado", "atacarejo"], "predios": ["mercado"], "horario": [7, 22], "zoom": 0.05},
+  {"id": "padaria", "nome": "Padaria", "icone": "pao", "cor": "#b5793a", "predios": ["padaria"], "horario": [5.5, 21], "zoom": 0.12},
+  {"id": "bar", "nome": "Bar e quiosque", "icone": "copo", "cor": "#a8456f", "predios": ["bar", "quiosque"], "horario": [11, 2], "zoom": 0.12},
+  {"id": "loja", "nome": "Lojas", "icone": "sacola", "cor": "#6b7fb8", "predios": ["loja_sobreloja"], "horario": [9, 19], "dias": [1, 2, 3, 4, 5, 6], "zoom": 0.2},
+  {"id": "hotel", "nome": "Hotel e pousada", "icone": "cama", "cor": "#8a5fb0", "usos": ["hotel", "pousada"], "zoom": 0.05},
+  {"id": "escola", "nome": "Escola", "icone": "livro", "cor": "#d39a22", "usos": ["escola", "creche", "faculdade"], "predios": ["escola"], "horario": [7, 18], "dias": [1, 2, 3, 4, 5], "horario_uso": {"faculdade": [7, 22.5]}, "zoom": 0.08},
+  {"id": "academia", "nome": "Academia", "icone": "haltere", "cor": "#3a8f9c", "usos": ["academia"], "horario": [6, 23], "zoom": 0.12},
+  {"id": "igreja", "nome": "Igreja", "icone": "igreja", "cor": "#7a6a58", "tipos": ["igreja"], "horario": [7, 20], "zoom": 0.12},
+  {"id": "onibus", "nome": "Ônibus", "icone": "onibus", "cor": "#2aa89f", "tipos": ["terminal"], "pontos_onibus": true, "zoom": 0.3, "mini_zoom": 1.6},
+  {"id": "estadio", "nome": "Estádio", "icone": "bola", "cor": "#4c8b3a", "tipos": ["estadio"], "zoom": 0.012}
+ ]
+}

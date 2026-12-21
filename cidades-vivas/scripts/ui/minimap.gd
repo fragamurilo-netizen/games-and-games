@@ -200,7 +200,7 @@ func _draw() -> void:
 	# nomes de rua e ícones dos serviços (sempre em pé, na tela)
 	if costa and costa.ready_ok:
 		_draw_street_names(costa, ppos, to_screen)
-		_draw_pois(costa, ppos, to_screen)
+	_draw_pois(costa, ppos, to_screen)
 	# casa e destino: no mapa ou presos na borda apontando para onde estão
 	var home: Building = game.city.index.building(int(game.sim.player_home.get("bid", -1)))
 	if home:
@@ -355,46 +355,56 @@ static func _clip(a: Vector2, b: Vector2, r: Rect2) -> PackedVector2Array:
 		return PackedVector2Array()
 	return PackedVector2Array([a + d * t0, a + d * t1])
 
-func _draw_pois(cv: CostaVerde, ppos: Vector3, to_screen: Callable) -> void:
-	var k0 := CostaVerde.cell_of(ppos)
+func _draw_pois(_cv: CostaVerde, ppos: Vector3, to_screen: Callable) -> void:
+	## Ícones dos lugares de verdade (MapPlaces): os de mais prioridade ganham quando encostam.
+	var mp := MapPlaces.of(game)
 	var view := Rect2(Vector2(10, 10), size - Vector2(20, 20))
-	for dz in range(-1, 2):
-		for dx in range(-1, 2):
-			for e: Array in _cell_info(cv, k0 + Vector2i(dx, dz))["pois"]:
-				var sp: Vector2 = to_screen.call(e[1])
-				if view.has_point(sp):
-					_poi_icon(sp, POI[e[0]][0], POI[e[0]][1])
+	var reach := size.length() * 0.6 / maxf(scale_px, 0.1)
+	var taken: Array[Rect2] = []
+	var shown := 0
+	for pl: Dictionary in mp.in_rect(Rect2(Vector2(ppos.x, ppos.z) - Vector2(reach, reach), Vector2(reach, reach) * 2.0)):
+		var c: Dictionary = mp.cat_by_id[pl["cat"]]
+		if not c.get("mini", true) or scale_px < float(c.get("mini_zoom", 0.0)):
+			continue
+		var sp: Vector2 = to_screen.call(pl["pos"])
+		if not view.has_point(sp):
+			continue
+		var box := Rect2(sp - Vector2(9, 9), Vector2(18, 18))
+		var clash := false
+		for t in taken:
+			if t.intersects(box):
+				clash = true
+				break
+		if clash:
+			continue
+		taken.append(box)
+		MapPlaces.draw_icon(self, sp, c, 7.5, mp.is_open(pl) == 0)
+		shown += 1
+		if shown >= 40:
+			break
+	_draw_focus_place(ppos, to_screen)
 
-func _poi_icon(p: Vector2, kind: String, col: Color) -> void:
-	var w := Color(1, 1, 1, 0.96)
-	draw_circle(p + Vector2(0.8, 1.2), 8.0, Color(0, 0, 0, 0.4))
-	draw_circle(p, 7.5, col)
-	draw_arc(p, 7.5, 0, TAU, 24, Color(1, 1, 1, 0.85), 1.3, true)
-	match kind:
-		"saude":
-			draw_rect(Rect2(p - Vector2(1.3, 4.2), Vector2(2.6, 8.4)), w)
-			draw_rect(Rect2(p - Vector2(4.2, 1.3), Vector2(8.4, 2.6)), w)
-		"policia":
-			var star := PackedVector2Array()
-			for i in 10:
-				var r := 4.6 if i % 2 == 0 else 1.9
-				star.append(p + Vector2(0, -r).rotated(i * PI / 5.0))
-			draw_colored_polygon(star, w)
-		"fogo":
-			draw_colored_polygon(PackedVector2Array([p + Vector2(0, -4.8), p + Vector2(3.4, 0.2), p + Vector2(2.4, 3.6),
-				p + Vector2(-2.4, 3.6), p + Vector2(-3.4, 0.2), p + Vector2(-1.2, -1.6)]), w)
-		"escola":
-			draw_rect(Rect2(p + Vector2(-4.4, -3.0), Vector2(4.0, 6.0)), w)
-			draw_rect(Rect2(p + Vector2(0.4, -3.0), Vector2(4.0, 6.0)), w)
-		"cama":
-			draw_rect(Rect2(p + Vector2(-4.6, -0.4), Vector2(9.2, 2.6)), w)
-			draw_rect(Rect2(p + Vector2(-4.6, -2.8), Vector2(3.0, 2.2)), w)
-			draw_rect(Rect2(p + Vector2(-4.6, 2.2), Vector2(1.2, 1.6)), w)
-			draw_rect(Rect2(p + Vector2(3.4, 2.2), Vector2(1.2, 1.6)), w)
-		"carrinho":
-			draw_colored_polygon(PackedVector2Array([p + Vector2(-4.4, -3.2), p + Vector2(4.4, -3.2), p + Vector2(3.2, 1.2), p + Vector2(-3.0, 1.2)]), w)
-			draw_circle(p + Vector2(-2.2, 3.0), 1.1, w)
-			draw_circle(p + Vector2(2.2, 3.0), 1.1, w)
+
+## O lugar mais perto do jogador (a menos de 25 m) ganha o nome embaixo do minimapa.
+func _draw_focus_place(ppos: Vector3, to_screen: Callable) -> void:
+	var mp := MapPlaces.of(game)
+	var best: Dictionary = {}
+	var bd := 25.0
+	for pl: Dictionary in mp.in_rect(Rect2(Vector2(ppos.x, ppos.z) - Vector2(25, 25), Vector2(50, 50))):
+		var d: float = (pl["pos"] as Vector2).distance_to(Vector2(ppos.x, ppos.z))
+		if d < bd and pl["cat"] != "onibus":
+			bd = d
+			best = pl
+	if best.is_empty():
+		return
+	var font: Font = game.hud.f_cond
+	var sp: Vector2 = to_screen.call(best["pos"])
+	var txt := "%s  ·  %s" % [best["nome"], mp.status(best)]
+	var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	var at := Vector2(clampf(sp.x - w * 0.5, 8.0, size.x - w - 8.0), clampf(sp.y + 22.0, 20.0, size.y - 8.0))
+	draw_rect(Rect2(at + Vector2(-6, -14), Vector2(w + 12, 19)), Color(0.04, 0.06, 0.09, 0.82))
+	draw_string(font, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.95))
+
 
 func _clamp_to_frame(sp: Vector2, inset: float) -> Vector2:
 	var ctr := size * 0.5
