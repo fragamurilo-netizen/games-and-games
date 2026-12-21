@@ -1489,6 +1489,14 @@ func _skin_map(r: Rig2D, left_end: int) -> Texture2D:
 			continue
 		q.x = (q.x - 0.5 + (1.0 if i >= left_end else 0.0)) * 0.5
 		_uv[i] = q
+	paint_ink(image,r,pieces)
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
+
+
+## Pinta as peças de tatuagem nas faixas de tronco, braço e perna. Devolve se pintou alguma.
+static func paint_ink(image: Image, r: Rig2D, pieces: Array) -> bool:
+	var painted := false
 	var dark := clampf(float(r.face.get("skin_i",3.0))/9.0,0.0,1.0)
 	for pc: Dictionary in pieces:
 		var zone := String(pc.z)
@@ -1530,10 +1538,10 @@ func _skin_map(r: Rig2D, left_end: int) -> Texture2D:
 		var colors: PackedColorArray = art.m
 		for i in points.size():
 			points[i] = anchor + points[i]*size
+		painted = true
 		for i in range(2,points.size()):
 			RigInk.paint_triangle(image,slot*2,points[i-2],points[i-1],points[i],colors[i-2],colors[i-1],colors[i])
-	image.generate_mipmaps()
-	return ImageTexture.create_from_image(image)
+	return painted
 
 
 # --- Textura de músculos -----------------------------------------------------------------

@@ -894,7 +894,7 @@ func _build_fighter(r: Rig2D) -> Dictionary:
 	_vp.add_child(_building)
 	var f := {"rig": r, "root": _building}
 	var is_ref := r.outfit in ["ref", "polo", "suit", "ring"]
-	f["body"] = Body3D.build(r, _building)
+	f["body"] = Human3D.make(r, _building)
 	f["walking"] = r.outfit == "walk"
 	var skin := _mat(Body3D.skin_tone(r.skin), 0.55)
 	var glove := _mat(r.glove, 0.4)
@@ -903,11 +903,6 @@ func _build_fighter(r: Rig2D) -> Dictionary:
 	hair.vertex_color_use_as_albedo = true
 	hair.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var detail := AthleteDetail.new()
-	var face_mat := _mat(Color.WHITE, 0.74)
-	face_mat.vertex_color_use_as_albedo = true
-	face_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	# O traço fino da íris conserva a cor também contra a grade.
-	face_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var dark := _mat(Color(0.06, 0.05, 0.05), 0.3)
 	skin.rim_enabled = true
 	skin.rim = 0.3
@@ -920,31 +915,23 @@ func _build_fighter(r: Rig2D) -> Dictionary:
 	f.nl_contact = _shadow()
 	f.fl_contact = _shadow()
 	if not is_ref:
-		var mitt_mat := ShaderMaterial.new()
-		mitt_mat.shader = KnuckleShader
-		mitt_mat.set_shader_parameter("boxing", r.boxing)
-		mitt_mat.set_shader_parameter("base", r.glove)
-		f["mitt_m"] = mitt_mat
-		for sd: String in ["na", "fa"]:
-			if r.boxing:
+		if r.boxing:
+			var mitt_mat := ShaderMaterial.new()
+			mitt_mat.shader = KnuckleShader
+			mitt_mat.set_shader_parameter("boxing", true)
+			mitt_mat.set_shader_parameter("base", r.glove)
+			f["mitt_m"] = mitt_mat
+			for sd: String in ["na", "fa"]:
 				f[sd + "_g"] = _part(_padded(), mitt_mat)
 				f[sd + "_th"] = _part(sph, glove)
-			else:
-				f[sd + "_g"] = _part(detail.mitt(r,(-1.0 if sd == "na" else 1.0) * r.dir), mitt_mat)
-			f[sd + "_tape"] = _part(_taper(0.97), tape)
-			f[sd + "_cuff"] = _part(_taper(1.09), glove)
-			f[sd + "_logo"] = _part(box, tape)
-			f[sd + "_band"] = _part(_taper(1.0), band)
+				f[sd + "_cuff"] = _part(_taper(1.09), glove)
+				f[sd + "_logo"] = _part(box, tape)
+				f[sd + "_band"] = _part(_taper(1.0), band)
 	else:
 		var patch := _mat(Color.WHITE,0.72)
 		patch.albedo_texture = _staff_insignia()
 		f["badge"] = _part(box, patch)
 		f.badge.visible = r.duty in ["arbitro","medico"]
-	f["lips"] = _part(detail.mouth(r), face_mat.duplicate())
-	for key: String in ["n","f"]:
-		var mirror := r.dir * (1.0 if key == "n" else -1.0)
-		f["eye_"+key] = _part(detail.eye(r,mirror),AthleteDetail.cornea(r,mirror))
-		f["nostril_"+key] = _part(sph,_mat(Body3D.skin_tone(r.skin).darkened(0.54),0.8))
 	# Cabelo pelo volume do penteado (HairShape): calota, parte que cai na nuca, coque/rabo.
 	var hs: Dictionary = r.hair_shape
 	var bun := int(hs.get("bun", 0))
@@ -1057,24 +1044,18 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	if bool(f.walking) != (r.outfit == "walk"):
 		f.body.skel.visible = false
 		f.body.skel.queue_free()
-		f.body = Body3D.build(r, f.root)
+		f.body = Human3D.make(r, f.root)
 		f.walking = r.outfit == "walk"
-	var body: Body3D = f["body"]
+	var body: Human3D = f["body"]
 	var j: Dictionary = r.joints(0.0, 0.0, 1.0) if pair.is_empty() else pair.joints
 	# A câmera mede exatamente o esqueleto que acabou de ser desenhado.
 	f["joints"] = j
 	var Uh: float = j["U"]
 	f["depth"] = zoff
 	var is_ref := r.outfit in ["ref", "polo", "suit", "ring"]
-	if body.mesh_i.material_override == body.mat:
-		f["surface"] = ArenaEffects.dress(body,r)
+	f["surface"] = body.surface
 	if not is_ref and not f.walking:
-		ArenaEffects.skin(f.surface,r,brain._fx,brain.rigs.find(r))
-	var tint := Color.WHITE.lerp(Color(1.0, 0.5, 0.45), r.flash * 0.45 * AppSettings.damage_scale())
-	body.mat.albedo_color = tint
-	body.mat.roughness = 0.58 - 0.16 * clampf(r.sheen,0.0,1.0)
-	var skin: StandardMaterial3D = f["skin"]
-	skin.albedo_color = Body3D.skin_tone(r.skin) * tint
+		body.damage(brain._fx, brain.rigs.find(r))
 	var motion: Motion = pair.get("motion")
 	var zz := zoff + float(r.pose.get("zz", 0.0)) + float(r.pose.get("orbit", 0.0))
 	if motion != null:
@@ -1141,7 +1122,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		var sd := "na" if near else "fa"
 		# Braço: o ombro acompanha o giro do peito; o soco esticado fecha no centro.
 		var z := (sw if near else -sw) * az * cos(phi)
-		var s0 := sh + bc * Vector3(0,-0.144 * Uh,zl * sw)
+		var s0 := neck + bc * body.shoulder_offset(s, Uh)
 		# A omoplata sobe e avança junto com a guarda.
 		var socket := _v(j[sd + "_sh"],s0.z)
 		s0 = s0.lerp(socket,0.39)
@@ -1211,34 +1192,36 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		var tension := clampf(float(r.pose.get("flex_"+sd,0.0)),0.0,1.0)
 		body.pose_limb(Body3D.side_bone(s, Body3D.P_UARM), s0, el, hint, 1.0 + 0.075 * flex + 0.063 * tension + effort*0.046)
 		body.pose_limb(Body3D.side_bone(s, Body3D.P_FARM), el, wr, hint, 1.0+0.051*effort)
-		if not is_ref:
-			# Luva de MMA: almofada nos nós dos dedos, dedos dobrados por baixo, polegar e punho.
-			var gd := (wr - el).normalized()
+		var gd := (wr - el).normalized()
+		var hand := r.hand_near if near else r.hand_far
+		var impact := clampf(hand.z, 0.0, 1.0)
+		var spread := clampf(hand.x, 0.0, 1.0) if hand.x >= 0.0 else 0.09 * (1.0 - reach)
+		var open := clampf(maxf(spread,0.65*hand.y) * (1.0 - impact), 0.0, 1.0)
+		if is_ref or f.walking:
+			open = maxf(open, 0.55)
+			if f.has("mic") and sd == "fa":
+				open = 0.12
+		var fore := _frame(gd, r.dir)
+		if is_ref or f.walking:
+			# Braço solto: o dorso fica para fora, com o polegar à frente.
+			var hang := smoothstep(0.2, -0.6, gd.y)
+			body.pose_hand(s, (side * zl).lerp(Vector3(fore[0]), 1.0 - hang), open)
+		else:
+			# Na guarda o dorso aponta para fora e para a frente; o direto gira o punho até a palma
+			# ficar para baixo.
+			var roll := reach * (1.0 - open)
+			var back: Vector3 = Vector3(fore[0]) * (0.75 * (1.0 - roll)) + side * zl * (0.85 - 0.6 * roll) + Vector3.UP * roll * 1.3
+			body.pose_hand(s, back, open, 0.10 * (1.0 - impact))
 			f[sd + "_glove"] = wr + gd * 0.22 * Uh
-			var gf := _frame(gd, r.dir)
-			var knuckle: Vector3 = gf[0]
-			var kit := Uh * clampf(r.hand_size,0.93,1.12) * (1.34 if r.boxing else 1.0)
-			var crown := wr + gd * kit * 0.214 + knuckle * kit * 0.034
-			f.surface.set_shader_parameter(&"fist_a" if near else &"fist_b",crown)
 			if r.boxing:
+				var knuckle: Vector3 = fore[0]
+				var kit := Uh * clampf(r.hand_size,0.93,1.12) * 1.34
+				var crown := wr + gd * kit * 0.214 + knuckle * kit * 0.034
 				_ell(f[sd + "_g"], crown, knuckle, gd, side, Vector3(0.423,0.52,0.455) * kit)
 				_ell(f[sd + "_th"], wr + gd * kit * 0.131 - knuckle * kit * 0.145 + side * kit * (0.155 if near else -0.155),knuckle,gd,side, Vector3(0.182,0.285,0.202) * kit)
-			else:
-				var hand := r.hand_near if near else r.hand_far
-				var impact := clampf(hand.z, 0.0, 1.0)
-				var spread := clampf(hand.x, 0.0, 1.0) if hand.x >= 0.0 else 0.09 * (1.0 - reach)
-				var open := clampf(maxf(spread,0.65*hand.y) * (1.0 - impact), 0.0, 1.0)
-				# A palma gira para baixo no direto e volta para o rosto na guarda.
-				var twist := (0.649 + 0.248 * open) * (1.0 - reach) * (-r.dir if near else r.dir)
-				knuckle = knuckle.rotated(gd, twist)
-				var mitt: MeshInstance3D = f[sd + "_g"]
-				mitt.set_blend_shape_value(0,open)
-				_ell(mitt,wr,knuckle,gd,side,Vector3(1.0 + 0.061 * impact,1.0 - 0.093 * impact,1.0)*kit)
-				crown = wr + (gd * 0.146 - knuckle * 0.065) * kit
-			_ell(f[sd + "_logo"], crown + knuckle * kit * 0.212,knuckle,gd,side,Vector3(0.012,0.042,0.112)*kit)
-			_seg(f[sd + "_cuff"], wr - gd * kit * 0.26, wr + gd * kit * 0.047, kit * 0.347)
-			_seg(f[sd + "_band"], wr - gd * kit * 0.227, wr - gd * kit * 0.068, kit * 0.39)
-			_seg(f[sd + "_tape"], wr - gd * kit * 0.314, wr - gd * kit * 0.236, kit * 0.347)
+				_ell(f[sd + "_logo"], crown + knuckle * kit * 0.212,knuckle,gd,side,Vector3(0.012,0.042,0.112)*kit)
+				_seg(f[sd + "_cuff"], wr - gd * kit * 0.26, wr + gd * kit * 0.047, kit * 0.347)
+				_seg(f[sd + "_band"], wr - gd * kit * 0.227, wr - gd * kit * 0.068, kit * 0.39)
 		# Perna: o quadril gira menos; a perna que sobe (chute, joelhada) fecha para o centro.
 		var ld := "nl" if near else "fl"
 		var lsg := 1.0 if ld.begins_with(rear) else -1.0
@@ -1306,7 +1289,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			if s==0:
 				thigh_a = axis
 			else:
-				Rig2D.DrapeMotion.bind_panels(f.surface,r,Uh,thigh_a,axis,up)
+				Rig2D.DrapeMotion.bind_panels(body.cloth_mat,r,Uh,thigh_a,axis,up)
 		body.pose_limb(Body3D.side_bone(s, Body3D.P_THIGH), h0, kn, lhint,1.0+0.048*float(r.pose.get("quad_"+ld,0.0)))
 		body.pose_limb(Body3D.side_bone(s, Body3D.P_SHIN), kn, an, lhint)
 		body.pose_limb(Body3D.side_bone(s, Body3D.P_FOOT), an, toe, kn - an)
@@ -1360,53 +1343,27 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	var head_scale := AthleteAnatomy.cranial_scale(r.face)
 	var hr := Uh * head_scale
 	body.pose_block(Body3D.B_HEAD, head, Basis(hf, hu, hf.cross(hu).normalized()),Vector3.ONE * head_scale)
-	if not is_ref and not f.walking:
-		Rig2D.DrapeMotion.crown(f.surface,r,hr,body.rest_pos[Body3D.B_HEAD].y,hf,hu)
-	# A direção da pupila vem do eixo local da cabeça e da posição
-	# amostrada do adversário, inclusive quando se volta no replay.
-	var aim: Vector3 = pair.get("head",head+hf*3.0*hr)
-	var eye_side := lateral*r.dir
+	body.settle(waist_pt, pair.get("head",head+hf*30.0*hr))
+	# Expressão: esforço, dor e fôlego movem pálpebra, testa, boca e dentes.
 	var strain := clampf(.64*r.effort+.59*effort+.53*acting.x,0.,1.)
 	var recoil := clampf(maxf(r.wince,acting.w),0.,1.)
 	var blink := 1.0 if r.ko else clampf(maxf(r.blink,recoil*.974)+strain*.136+r.winded*.071,0.,1.)
 	blink = maxf(blink,acting.w*0.96)
-	var edema := 0.0 if is_ref else ArenaEffects.edema(r)
-	for ek: String in ["n","f"]:
-		var facing := 1.0 if ek == "n" else -1.0
-		var out := lateral * facing
-		var separation := clampf(float(r.face.get("eye_dx",0.434)) * 0.355,0.137,0.176) * body.skull
-		var ep := head + (hf * 0.359 + hu * (body.eyes-0.003) + out * separation) * hr
-		var look := (hf+out*.393).normalized()
-		var eye: MeshInstance3D = f["eye_"+ek]
-		var swell := edema * (0.611 if ek == "n" else 0.048)
-		ep += (look*0.019 + hu*0.004)*swell*hr
-		var close_lid := lerpf(blink,1.0,swell)
-		var target := (aim-ep).normalized()
-		var focus := clampf(target.dot(eye_side)*.048,-.018,.018)
-		var elevation := clampf(target.dot(hu)*.038,-.007,.011)
-		var pupil := Vector4(focus-r.dir*facing*.003,elevation+.0027,close_lid,swell)
-		(eye.material_override as ShaderMaterial).set_shader_parameter("focus",pupil)
-		eye.set_blend_shape_value(0,close_lid)
-		_ell(eye,ep,look,hu,lateral, Vector3.ONE*hr)
-		var nostril := head + (hf * (0.45) + hu * (body.nose.y-0.026) + out * body.nose.z*0.578)*hr
-		_ell(f["nostril_"+ek],nostril,hf,hu,lateral,Vector3(0.023,0.014,0.028)*hr)
 	var opening := clampf(maxf(r.talk,r.gasp)+r.winded*0.26+r.effort*0.23,0.0,1.0)
 	opening = clampf(maxf(opening,0.56*exhale+0.39*acting.z)*(1.0-0.37*acting.y),0.0,1.0)
-	var mouth_y := clampf(float(r.face.get("mouth_y",0.575)) * 0.494,0.266,0.314)
-	var lip := head+(hf*.438-hu*(mouth_y+exhale*.005))*hr
+	if r.ko:
+		opening = maxf(opening, 0.35)
+	var grit := clampf(0.75*strain*(1.0-opening)+0.5*recoil,0.0,1.0)
+	var resolve := 0.0 if is_ref or f.walking else 0.28
+	body.mood(blink,opening,grit,clampf(resolve+0.6*strain+0.55*recoil,0.0,1.0),clampf(resolve*0.5+0.5*strain+0.5*recoil,0.0,1.0),clampf(r.smirk,0.0,1.0))
+	body.hair_move(hf,hu,r)
 	if not is_ref:
-		(f.surface as ShaderMaterial).set_shader_parameter("expression",Vector4(strain,recoil,opening,r.winded))
-	var snarl := clampf(.141*r.smirk+.049*recoil+.02*strain,-.11,.11)
-	var labial_axis := hu.rotated(hf,r.dir*snarl*.62)
-	var lips: MeshInstance3D = f.lips
-	lips.set_blend_shape_value(0,opening)
-	var lip_load := 0.0 if is_ref else maxf(r.face_marks.w,0.0)*AppSettings.damage_scale()
-	_ell(lips,lip+hf*lip_load*0.009*hr,hf,labial_axis,lateral,Vector3(1.+lip_load*.18,1.+lip_load*.46-strain*.079,1.+strain*.051-opening*.06)*hr)
-	if not is_ref:
+		body.surface.set_shader_parameter("expression",Vector4(strain,recoil,opening,r.winded))
 		var mark := clampf(r.glove_blood,0.0,0.82) if AppSettings.injuries == 0 else 0.0
-		(f.mitt_m as ShaderMaterial).set_shader_parameter("transfer",mark)
-		var wet := r.local_flow(3) if AppSettings.injuries == 0 and r.sites.size() == 4 else 0.0
-		(lips.material_override as StandardMaterial3D).albedo_color = Color.WHITE.lerp(Color("#923453"),lip_load).lerp(Color("#A30919"),wet)
+		if r.boxing:
+			(f.mitt_m as ShaderMaterial).set_shader_parameter("transfer",mark)
+		elif body.glove_mat != null:
+			body.glove_mat.set_shader_parameter("transfer",mark)
 	# A base do penteado é presa ao crânio. O comprimento solto responde à inércia.
 	var hs: Dictionary = r.hair_shape
 	if not r.bald and not hs.is_empty():

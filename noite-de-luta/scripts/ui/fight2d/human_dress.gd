@@ -1,0 +1,427 @@
+class_name HumanDress
+extends RefCounted
+## Materiais e peças do corpo humano da luta 3D: pele com a ficha do atleta, tatuagem, olhos,
+## cabelo e barba em camadas de fio, roupa e luva de MMA.
+
+const SKIN := preload("res://scripts/ui/fight2d/human_skin.gdshader")
+const EYE := preload("res://scripts/ui/fight2d/human_eye.gdshader")
+const HAIR := preload("res://scripts/ui/fight2d/human_hair.gdshader")
+const CLOTH := preload("res://scripts/ui/fight2d/human_cloth.gdshader")
+const GLOVE := preload("res://scripts/ui/fight2d/human_glove.gdshader")
+const Quality := preload("res://scripts/ui/fight2d/fight_quality.gd")
+const KitPrint := preload("res://scripts/ui/fight2d/kit_print.gd")
+
+## Altura da barra na coxa (0 no quadril, 1 no joelho), folga do pano (dm) e abertura lateral.
+const CUTS := {
+	"board": [0.94, 0.30, 0.0], "medio": [0.76, 0.27, 0.0], "duplo": [0.72, 0.30, 0.10],
+	"curto": [0.54, 0.24, 0.0], "fenda": [0.62, 0.26, 0.30], "thai": [0.46, 0.34, 0.24],
+	"vale": [0.40, 0.03, 0.0], "sunga": [0.17, 0.02, 0.0],
+}
+## Camadas de fio por nível de qualidade.
+const LAYERS := [5, 8, 14, 18]
+
+var body: Human3D
+var r: Rig2D
+var staff: bool
+static var _maps := {}
+static var _ink_cache := {}
+
+
+func _init(b: Human3D, rig: Rig2D) -> void:
+	body = b
+	r = rig
+	staff = r.outfit in ["ref", "polo", "suit", "ring"]
+
+
+## Mapa em memória, pela metade da medida nos níveis de celular.
+static func _map(name: String) -> Texture2D:
+	var small := Quality.current() < Quality.HIGH
+	var key := name + ("-m" if small else "")
+	if not _maps.has(key):
+		var tex: Texture2D = load("res://assets/corpo3d/%s.png" % name)
+		if small:
+			var img := tex.get_image()
+			if img.is_compressed():
+				img.decompress()
+			img.clear_mipmaps()
+			img.resize(1024, 1024, Image.INTERPOLATE_BILINEAR)
+			img.generate_mipmaps()
+			tex = ImageTexture.create_from_image(img)
+		_maps[key] = tex
+	return _maps[key]
+
+
+func skin() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = SKIN
+	var f := r.face
+	m.set_shader_parameter("detail", _map("pele"))
+	m.set_shader_parameter("relief", _map("relevo_female" if r.fem else "relevo_male"))
+	m.set_shader_parameter("tone", tone(r.skin))
+	m.set_shader_parameter("dm", body.unit)
+	var cut := clampf(AthleteAnatomy.definition(f) if not staff else 0.1, 0.0, 1.0)
+	m.set_shader_parameter("body_look", Vector4(cut, clampf(r.veins, 0.0, 1.0) * 0.8, clampf(r.body_hair, 0.0, 1.0), float(f.get("age", 28))))
+	m.set_shader_parameter("skin_phase", float(int(f.get("texture_seed", 0)) % 89) / 89.0)
+	m.set_shader_parameter("fine_skin", Quality.current() >= Quality.BALANCED)
+	m.set_shader_parameter("shoes", staff)
+	head_fields(m)
+	var span := clampf(float(f.get("brow_len", 0.46)) * 0.258, 0.093, 0.12)
+	var rise := clampf(float(f.get("brow_arch", 0.028)) * 0.429, 0.008, 0.027)
+	var slope := clampf(float(f.get("brow_tilt", 0.014)) * 0.33, -0.011, 0.017)
+	var width := clampf(float(f.get("brow_t", 0.062)) * 0.237, 0.012, 0.022) * (0.75 if r.fem else 1.0)
+	var slit := int(f.get("brow_slit", 0))
+	m.set_shader_parameter("brow_style", Vector4(span, rise, slope, width))
+	m.set_shader_parameter("brow_trim", Vector3(0.0, float(slit % 10 > 0), float(slit >= 10)))
+	m.set_shader_parameter("brow_tint", (f.get("brow_col", r.hair) as Color).darkened(0.1))
+	if not staff and r.outfit == "" and not f.is_empty():
+		var ink := ink_layer(r)
+		if ink != null:
+			m.set_shader_parameter("ink_map", ink)
+			m.set_shader_parameter("inked", true)
+	return m
+
+
+## A cor da ficha foi escolhida para o desenho 2D. Sob a luz real a pele precisa de menos brilho.
+static func tone(c: Color) -> Color:
+	return Color.from_hsv(c.h, clampf(c.s * 1.02 + 0.02, 0.0, 0.85), c.v * lerpf(0.98, 0.90, smoothstep(0.5, 0.95, c.v)))
+
+
+func head_fields(m: ShaderMaterial) -> void:
+	var hs := r.hair_shape
+	if not r.bald and not hs.is_empty():
+		var top := float(hs.get("top", 0.1))
+		var side := float(hs.get("side", 0.06))
+		var buzz: bool = hs.get("buzz", false)
+		var tied := int(hs.get("bun", 0)) != HairShape.BUN_NONE or bool(hs.get("strands", false))
+		if tied:
+			top = minf(top, 0.09)
+			side = minf(side, 0.06)
+		var k := 1.05
+		if buzz:
+			top = minf(top, 0.05)
+			side = minf(side, 0.04)
+		m.set_shader_parameter("hair_a", Vector4(top * k, side * k, float(hs.get("front", 0.1)), float(hs.get("lift", 0.0))))
+		m.set_shader_parameter("hair_b", Vector4(float(hs.get("fd", 0)), float(bool(hs.get("ridge", false))), float(bool(hs.get("flat", false))), float(hs.get("part", 0))))
+		var rows := int(hs.get("rows", 0))
+		if rows == 0 and bool(hs.get("strands", false)):
+			rows = 9
+		m.set_shader_parameter("hair_c", Vector4(float(bool(hs.get("curly", false))), rows, clampf(float(hs.get("op", 1.0)), 0.35, 1.0), float(bool(hs.get("lu", false)))))
+	var p := r.beard_recipe
+	if r.beard_kind != HairShape.BD_NONE and not p.is_empty():
+		m.set_shader_parameter("beard_a", Vector4(float(p.get("ch", 0.2)), float(p.get("sd", 0.0)), float(p.get("jw", 0.0)), float(p.get("cn", 0.0))))
+		m.set_shader_parameter("beard_b", Vector4(float(p.get("mu", 0)), float(p.get("so", 0.0)), float(p.get("nk", 0.0)), float(p.get("ln", 0.0))))
+		m.set_shader_parameter("beard_c", Vector4(float(p.get("op", 0.9)), float(p.get("pt", 0.0)), float(p.get("sh", 0.0)), 0.0))
+	m.set_shader_parameter("hair_tint", hair_tone(r.hair))
+	m.set_shader_parameter("beard_tint", hair_tone(r.beard))
+
+
+static func hair_tone(c: Color) -> Color:
+	return Color.from_hsv(c.h, c.s * 0.95, c.v * 0.92)
+
+
+func eyes() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = EYE
+	m.set_shader_parameter("iris_l", r.eye_col)
+	m.set_shader_parameter("iris_r", r._other_iris if r._other_iris_side != 0.0 else r.eye_col)
+	return m
+
+
+## Protetor bucal na cor do corner durante a luta, dentes na entrada e na equipe.
+func teeth() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.roughness = 0.25
+	var guard := not staff and r.outfit == ""
+	m.albedo_color = r.corner.lerp(Color.WHITE, 0.12) if guard else Color("#D8CDBA")
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
+
+func tongue() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color("#8A3F3F")
+	m.roughness = 0.35
+	return m
+
+
+func hair(beard: bool) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = HAIR
+	head_fields(m)
+	m.set_shader_parameter("beard", beard)
+	m.set_shader_parameter("dm", body.unit)
+	m.set_shader_parameter("tint", hair_tone(r.beard if beard else r.hair))
+	if not beard:
+		var flow := int(r.hair_shape.get("flow", -1))
+		m.set_shader_parameter("comb", 1.0 if flow == 0 else (-0.6 if float(r.hair_shape.get("front", 0.0)) > 0.4 else 0.15))
+		if int(r.hair_shape.get("dz", 0)) > 0:
+			var dye: Color = r.hair_shape.get("dc", r.hair)
+			m.set_shader_parameter("tips", Color(dye, 0.95))
+	return m
+
+
+## Camadas do cabelo ou da barba, só com os triângulos da região. Vazio quando não há fio com volume.
+func fibers(head: Array, beard: bool) -> Array:
+	if beard:
+		if r.beard_kind == HairShape.BD_NONE or r.beard_kind == HairShape.BD_STUBBLE:
+			return []
+	elif r.bald or r.hair_shape.is_empty():
+		return []
+	var c0: PackedFloat32Array = head[Mesh.ARRAY_CUSTOM0]
+	var idx: PackedInt32Array = head[Mesh.ARRAY_INDEX]
+	var tags: PackedColorArray = head[Mesh.ARRAY_COLOR]
+	var n := c0.size() / 4
+	var use := PackedByteArray()
+	use.resize(n)
+	for i in n:
+		var x := c0[i * 4]
+		var y := c0[i * 4 + 1]
+		if tags[i].b > 0.6:
+			continue
+		if beard:
+			use[i] = int(x > 0.5 and y < 7.4 and y > 5.75)
+		else:
+			use[i] = int(y > 6.45 and (x < 1.05 or y > 7.7) and (y > 7.0 or x < 0.95))
+	var map := PackedInt32Array()
+	map.resize(n)
+	map.fill(-1)
+	var keep := PackedInt32Array()
+	var tri := PackedInt32Array()
+	for i in range(0, idx.size(), 3):
+		if use[idx[i]] and use[idx[i + 1]] and use[idx[i + 2]]:
+			for k in 3:
+				var q := idx[i + k]
+				if map[q] < 0:
+					map[q] = keep.size()
+					keep.append(q)
+				tri.append(map[q])
+	if tri.is_empty():
+		return []
+	var layers: int = LAYERS[Quality.current()]
+	if staff:
+		layers = mini(layers, 6)
+	if not beard and bool(r.hair_shape.get("buzz", false)):
+		layers = mini(layers, 5)
+	if beard and r.beard_length < 0.05:
+		layers = mini(layers, 7)
+	var v0: PackedVector3Array = head[Mesh.ARRAY_VERTEX]
+	var n0: PackedVector3Array = head[Mesh.ARRAY_NORMAL]
+	var b0: PackedInt32Array = head[Mesh.ARRAY_BONES]
+	var w0: PackedFloat32Array = head[Mesh.ARRAY_WEIGHTS]
+	var v := PackedVector3Array()
+	var nn := PackedVector3Array()
+	var cs := PackedColorArray()
+	var cc := PackedFloat32Array()
+	var bs := PackedInt32Array()
+	var ws := PackedFloat32Array()
+	for q in keep:
+		v.append(v0[q])
+		nn.append(n0[q])
+		cs.append(tags[q])
+		cc.append_array([c0[q * 4], c0[q * 4 + 1], c0[q * 4 + 2], 0.0])
+		bs.append_array(b0.slice(q * 4, q * 4 + 4))
+		ws.append_array(w0.slice(q * 4, q * 4 + 4))
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	var av := PackedVector3Array()
+	var an := PackedVector3Array()
+	var ac := PackedColorArray()
+	var a0 := PackedFloat32Array()
+	var ab := PackedInt32Array()
+	var aw := PackedFloat32Array()
+	var ai := PackedInt32Array()
+	for l in layers:
+		var base := av.size()
+		av.append_array(v)
+		an.append_array(nn)
+		ac.append_array(cs)
+		ab.append_array(bs)
+		aw.append_array(ws)
+		var h := float(l + 1) / layers
+		var c := cc.duplicate()
+		for i in keep.size():
+			c[i * 4 + 3] = h
+		a0.append_array(c)
+		var t := tri.duplicate()
+		for i in t.size():
+			t[i] += base
+		ai.append_array(t)
+	arr[Mesh.ARRAY_VERTEX] = av
+	arr[Mesh.ARRAY_NORMAL] = an
+	arr[Mesh.ARRAY_COLOR] = ac
+	arr[Mesh.ARRAY_CUSTOM0] = a0
+	arr[Mesh.ARRAY_BONES] = ab
+	arr[Mesh.ARRAY_WEIGHTS] = aw
+	arr[Mesh.ARRAY_INDEX] = ai
+	return arr
+
+
+func cloth() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = CLOTH
+	m.set_shader_parameter("dm", body.unit)
+	var kit: Array = CUTS.get(r.kit_cut, CUTS.medio)
+	var cut := Vector4(kit[0], kit[1] * clampf(r.kit_width, 0.85, 1.2), kit[2], -0.27)
+	var upper := Vector4.ZERO
+	var main := r.shorts
+	var trim := r.trim
+	var stripe := 1.0 if r.kit_stripe else 0.0
+	var rough := 0.62
+	if r.fem:
+		upper = Vector4(1.0, 0.0, 0.0, 0.0)
+	match r.outfit:
+		"ref", "polo":
+			cut = Vector4(2.02, 0.22, 0.0, -0.24)
+			upper = Vector4(2.0, 0.62, 0.16, 0.0)
+			main = Color("#17181C")
+			stripe = 0.0
+		"suit":
+			cut = Vector4(2.04, 0.20, 0.0, -0.24)
+			upper = Vector4(2.0, 1.93, 0.17, 1.0)
+			main = r.shirt.darkened(0.1)
+			stripe = 0.0
+		"ring":
+			cut = Vector4(0.20, 0.03, 0.0, -0.18)
+			upper = Vector4(1.0, 0.0, 0.0, 0.0)
+			main = r.shirt
+			stripe = 0.0
+		"walk":
+			cut = Vector4(maxf(cut.x, 0.76), 0.27, 0.0, -0.24)
+			upper = Vector4(2.0, 0.62 if r.walk_top % 2 == 0 else 1.9, 0.20, 0.0)
+	if r.boxing and not staff:
+		cut = Vector4(0.86, 0.40, 0.0, -0.32)
+	m.set_shader_parameter("cut", cut)
+	m.set_shader_parameter("upper", upper)
+	m.set_shader_parameter("shoes", staff or r.boxing or r.outfit == "walk")
+	m.set_shader_parameter("main_c", main)
+	m.set_shader_parameter("trim_c", trim)
+	m.set_shader_parameter("band_c", trim if r.kit_band else main.lightened(0.05))
+	m.set_shader_parameter("top_c", (r.shirt if staff or r.outfit == "walk" else r.shorts.darkened(0.1)))
+	if r.boxing:
+		m.set_shader_parameter("shoe_c", r.boxing_boot)
+	var print := KitPrint.get_pattern(r.kit_pattern, r.kit_width) if not staff else null
+	if print != null:
+		m.set_shader_parameter("print_map", print)
+		m.set_shader_parameter("thread", r.kit_thread if r.kit_thread.a > 0.0 else r.trim)
+	m.set_shader_parameter("fabric", Vector4(rough, 0.32, stripe, float(print != null)))
+	return m
+
+
+func glove() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = GLOVE
+	m.set_shader_parameter("dm", body.unit)
+	m.set_shader_parameter("leather", r.glove)
+	m.set_shader_parameter("strap_c", r.corner)
+	return m
+
+
+## A luva nasce da própria mão: dedos de fora, almofada nos nós e tira no punho.
+func mitts(src: Array, d: HumanData) -> Array:
+	var c0: PackedFloat32Array = src[Mesh.ARRAY_CUSTOM0]
+	var v0: PackedVector3Array = src[Mesh.ARRAY_VERTEX]
+	var n0: PackedVector3Array = src[Mesh.ARRAY_NORMAL]
+	var b0: PackedInt32Array = src[Mesh.ARRAY_BONES]
+	var w0: PackedFloat32Array = src[Mesh.ARRAY_WEIGHTS]
+	var idx: PackedInt32Array = src[Mesh.ARRAY_INDEX]
+	var count := v0.size()
+	var inside := PackedByteArray()
+	inside.resize(count)
+	var push := PackedFloat32Array()
+	push.resize(count)
+	var shade := PackedColorArray()
+	shade.resize(count)
+	var j := d.joints
+	var id := d.joint_id
+	for s in 2:
+		var k := "l-" if s == 0 else "r-"
+		var wr: Vector3 = j[id[k + "hand"]]
+		var el: Vector3 = j[id[k + "elbow"]]
+		var mid: Vector3 = j[id[k + "finger-3-1"]]
+		var across: Vector3 = j[id[k + "finger-2-1"]] - j[id[k + "finger-5-1"]]
+		var axis := (mid - wr).normalized()
+		var fore := (wr - el).normalized()
+		var back := (mid - wr).cross(across).normalized() * (1.0 if s == 0 else -1.0)
+		var ends := []
+		for f in 5:
+			ends.append([j[id["%sfinger-%d-1" % [k, f + 1]]], j[id["%sfinger-%d-2" % [k, f + 1]]]])
+		for i in count:
+			var p := Vector3(c0[i * 4], c0[i * 4 + 1], c0[i * 4 + 2])
+			if p.z * (1.0 if s == 0 else -1.0) < 3.4:
+				continue
+			var along := (p - wr).dot(fore)
+			if along < -0.62:
+				continue
+			# Até a metade da primeira falange de cada dedo; o polegar fica quase todo de fora.
+			var limit := true
+			var best := 9.0
+			for f in 5:
+				var a: Vector3 = ends[f][0]
+				var b: Vector3 = ends[f][1]
+				var t := (p - a).dot(b - a) / (b - a).length_squared()
+				var dist := (p - a - (b - a) * clampf(t, 0.0, 2.5)).length()
+				if dist < best:
+					best = dist
+					limit = t < (0.62 if f > 0 else 0.30)
+			if not limit:
+				continue
+			inside[i] = 1
+			var side := (p - wr).dot(back)
+			var reach := (p - wr).dot(axis) / wr.distance_to(mid)
+			var pad := smoothstep(-0.02, 0.10, side) * smoothstep(0.42, 0.78, reach) * (1.0 - smoothstep(1.42, 1.62, reach))
+			var wrist := smoothstep(0.02, -0.10, along)
+			push[i] = 0.045 + 0.19 * pad + 0.05 * wrist + 0.03 * smoothstep(0.0, 0.1, side) * smoothstep(0.1, 0.4, reach)
+			shade[i] = Color(pad, wrist, smoothstep(0.02, -0.06, side), 0.0)
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	var map := PackedInt32Array()
+	map.resize(count)
+	map.fill(-1)
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var cc := PackedFloat32Array()
+	var bs := PackedInt32Array()
+	var ws := PackedFloat32Array()
+	var tri := PackedInt32Array()
+	for i in range(0, idx.size(), 3):
+		if not (inside[idx[i]] and inside[idx[i + 1]] and inside[idx[i + 2]]):
+			continue
+		for q in 3:
+			var o := idx[i + q]
+			if map[o] < 0:
+				map[o] = v.size()
+				v.append(v0[o] + n0[o] * push[o] * body.unit)
+				n.append(n0[o])
+				c.append(shade[o])
+				cc.append_array(c0.slice(o * 4, o * 4 + 4))
+				bs.append_array(b0.slice(o * 4, o * 4 + 4))
+				ws.append_array(w0.slice(o * 4, o * 4 + 4))
+			tri.append(map[o])
+	out[Mesh.ARRAY_VERTEX] = v
+	out[Mesh.ARRAY_NORMAL] = n
+	out[Mesh.ARRAY_COLOR] = c
+	out[Mesh.ARRAY_CUSTOM0] = cc
+	out[Mesh.ARRAY_BONES] = bs
+	out[Mesh.ARRAY_WEIGHTS] = ws
+	out[Mesh.ARRAY_INDEX] = tri
+	return out
+
+
+## Tatuagens da ficha abertas em faixas (tronco, braço e perna), as mesmas da vista 2D.
+static func ink_layer(rig: Rig2D) -> Texture2D:
+	var pieces := RigInk.for_face(rig.face)
+	if pieces.is_empty():
+		return null
+	var key := hash([pieces, rig.fem, int(rig.face.get("skin_i", 3))])
+	if _ink_cache.has(key):
+		return _ink_cache[key]
+	var image := Image.create(1024, 1024, false, Image.FORMAT_L8)
+	image.fill(Color.WHITE)
+	if not Body3D.paint_ink(image, rig, pieces):
+		return null
+	image.generate_mipmaps()
+	if _ink_cache.size() > 12:
+		_ink_cache.clear()
+	_ink_cache[key] = ImageTexture.create_from_image(image)
+	return _ink_cache[key]
