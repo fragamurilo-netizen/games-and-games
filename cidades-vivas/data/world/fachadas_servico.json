@@ -1,6 +1,20 @@
 {
  "_doc": "Cara de fora dos prédios de serviço do mapa grande (quem é hospital, delegacia, escola... sai do CivicPlan). 'parede': cores possíveis (a escolha vai pela paleta do prédio; vale de longe e de perto, no prédio montado). 'frente': fachada da frente de longe (reboco, loja, vidro, metal = portões, grade). 'letreiro': [fundo, texto]; 'letreiro_alto' põe a placa grande com o nome no alto da frente (nas casas vira placa em pé no recuo ou placa pequena na parede). 'marquise': cobertura da entrada {prof em metros, cor, altura}; com pilares só se couber no lote, fora da calçada. 'mastros': bandeiras fictícias [cor de cima, cor de baixo], no recuo da frente. 'patio': pátio de saída na frente {cor do piso, cor da faixa}. Usos que não aparecem aqui ficam com a cara normal do tipo.",
  "usos": {
+  "redacao": {
+   "parede": ["#e6ded0", "#dddacf", "#e8e3d8"],
+   "frente": "vidro",
+   "letreiro": ["#123851", "#fff2d8"],
+   "letreiro_alto": true,
+   "marquise": {"prof": 1.6, "cor": "#155465", "altura": 2.9}
+  },
+  "academia": {
+   "parede": ["#efede9", "#c8d4d5", "#e4dfcd"],
+   "frente": "loja",
+   "letreiro": ["#16303e", "#74ebc5"],
+   "letreiro_alto": true,
+   "marquise": {"prof": 1.4, "cor": "#146459", "altura": 2.7}
+  },
   "hospital": {
    "parede": ["#f1f3f2", "#e9eef0", "#eef0ea"],
    "frente": "vidro",

@@ -35,6 +35,12 @@ window/size/window_height_override=900
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[importer_defaults]
+
+texture={
+"mipmaps/generate": true
+}
+
 [layer_names]
 
 3d_physics/layer_1="mundo"
@@ -151,6 +157,14 @@ cv_night={
 "type": "float",
 "value": 0.0
 }
+cv_lamp_sensor={
+"type": "float",
+"value": 0.0
+}
+cv_window_lights={
+"type": "vec3",
+"value": Vector3(0.5, 0.45, 1)
+}
 cv_wind={
 "type": "float",
 "value": 3.0
@@ -158,4 +172,12 @@ cv_wind={
 cv_wet={
 "type": "float",
 "value": 0.0
+}
+cv_weather={
+"type": "vec4",
+"value": Vector4(0, 0, 2, 0)
+}
+cv_breeze={
+"type": "vec4",
+"value": Vector4(-0.342, -0.94, 0, 0)
 }

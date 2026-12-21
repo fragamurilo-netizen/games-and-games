@@ -1,0 +1,35 @@
+{
+  "estilos": {
+    "rua": {"nome":"Briga de rua", "serie":["cruzado","empurrao","direto"], "forte":"gancho", "ritmo":1.03, "guarda":0.58, "queda":0.38, "esquiva":0.08},
+    "boxe": {"nome":"Boxe", "serie":["jab","direto","cruzado"], "forte":"uppercut", "ritmo":0.85, "guarda":0.81, "queda":0.27, "esquiva":0.16},
+    "muay_thai": {"nome":"Muay thai", "serie":["jab","cotovelo","joelho"], "forte":"chute_baixo", "ritmo":0.97, "guarda":0.75, "queda":0.51, "esquiva":0.1},
+    "jiu_jitsu": {"nome":"Jiu-jítsu", "serie":["empurrao","puxada","rasteira"], "forte":"queda", "ritmo":1.0, "guarda":0.62, "queda":0.9, "esquiva":0.1},
+    "capoeira": {"nome":"Capoeira", "serie":["bencao","rasteira","martelo"], "forte":"armada", "ritmo":1.04, "guarda":0.62, "queda":0.63, "esquiva":0.17},
+    "mma": {"nome":"MMA", "serie":["direto","chute_baixo","joelho"], "forte":"queda", "ritmo":0.96, "guarda":0.7, "queda":0.75, "esquiva":0.13},
+    "policial": {"nome":"Defesa policial", "serie":["empurrao","direto","puxada"], "forte":"imobilizar", "ritmo":0.96, "guarda":0.76, "queda":0.83, "esquiva":0.11},
+    "krav_maga": {"nome":"Krav maga", "serie":["direto","cotovelo","bencao"], "forte":"joelho", "ritmo":0.9, "guarda":0.71, "queda":0.55, "esquiva":0.14}
+  },
+  "perfis": {
+    "policial":"policial","policial_noite":"policial","delegado":"policial","guarda":"policial",
+    "seguranca":"muay_thai","vigilante":"krav_maga","seguranca_noite":"krav_maga","militar":"krav_maga",
+    "professor_educacao_fisica":"jiu_jitsu","personal":"mma","lutador":"mma","boxeador":"boxe","capoeirista":"capoeira"
+  },
+  "golpes": {
+    "jab":         {"nome":"Jab",           "tempo":0.34,"custo":7, "dano":8, "zona":"alta", "membro":"mao_e"},
+    "direto":      {"nome":"Direto",        "tempo":0.43,"custo":11,"dano":12,"zona":"alta", "membro":"mao_d"},
+    "gancho":      {"nome":"Gancho",        "tempo":0.69,"custo":22,"dano":20,"zona":"alta", "membro":"mao_d"},
+    "cruzado":     {"nome":"Cruzado",       "tempo":0.51,"custo":13,"dano":14,"zona":"alta", "membro":"mao_e"},
+    "uppercut":    {"nome":"Uppercut",      "tempo":0.59,"custo":18,"dano":18,"zona":"alta", "membro":"mao_d"},
+    "cotovelo":    {"nome":"Cotovelada",    "tempo":0.47,"custo":12,"dano":15,"zona":"alta", "membro":"antebraco_d"},
+    "joelho":      {"nome":"Joelhada",      "tempo":0.59,"custo":16,"dano":18,"zona":"media","membro":"canela_d"},
+    "chute_baixo": {"nome":"Chute baixo",   "tempo":0.64,"custo":17,"dano":16,"zona":"baixa","membro":"pe_d"},
+    "martelo":     {"nome":"Martelo",       "tempo":0.69,"custo":19,"dano":17,"zona":"media","membro":"pe_d"},
+    "bencao":      {"nome":"Bênção",        "tempo":0.54,"custo":14,"dano":13,"zona":"media","membro":"pe_e"},
+    "armada":      {"nome":"Armada",        "tempo":0.86,"custo":25,"dano":23,"zona":"alta", "membro":"pe_d"},
+    "empurrao":    {"nome":"Empurrão",      "tempo":0.49,"custo":9, "dano":7, "zona":"media","membro":"mao_e"},
+    "puxada":      {"nome":"Puxada",        "tempo":0.53,"custo":12,"dano":7, "zona":"alta", "membro":"mao_d","agarra":true},
+    "rasteira":    {"nome":"Rasteira",      "tempo":0.67,"custo":19,"dano":9, "zona":"baixa","membro":"pe_e","derruba":true},
+    "queda":       {"nome":"Queda de pernas","tempo":0.74,"custo":23,"dano":11,"zona":"baixa","membro":"mao_d","derruba":true,"agarra":true},
+    "imobilizar":  {"nome":"Contenção",     "tempo":0.79,"custo":24,"dano":6, "zona":"media","membro":"mao_e","derruba":true,"agarra":true}
+  }
+}

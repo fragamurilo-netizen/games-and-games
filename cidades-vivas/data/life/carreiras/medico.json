@@ -1,0 +1,12 @@
+{
+  "ocorrencia":"Há um pedido de apoio ao SAMU.",
+  "visita":"Hoje há visita à equipe de referência do bairro.",
+  "memoria":"Conversou com a equipe de saúde durante o plantão.",
+  "resposta":"Obrigada pela atenção da equipe.",
+  "tarefas":[
+    {"acao":"Assumir o plantão","pergunta":"{pauta} A equipe de {local} vai receber você. Como organizar a fila antes de sair?","opcoes":["Rever prioridades com a triagem","Atender por ordem alfabética","Começar pelas fichas mais curtas"],"retorno":"O risco clínico orienta a fila.","min":35},
+    {"acao":"Fazer a triagem em campo","pergunta":"A equipe precisa levantar os dados do atendimento. O que transmitir à central primeiro?","opcoes":["Local, número de pacientes e gravidade","Apenas o nome de quem ligou","Histórico completo de cada família"],"efeito":"apoio","rua":true,"retorno":"A central dimensiona os recursos pelas condições encontradas.","min":40},
+    {"acao":"Conferir prontuários","pergunta":"De volta à unidade, dois pacientes com nomes iguais esperam os exames. Como identificar cada prontuário?","opcoes":["Conferir nome e data de nascimento","Usar apenas o número do leito","Perguntar quem chegou antes"],"retorno":"Confira dois identificadores do paciente.","min":40},
+    {"acao":"Passar o plantão","pergunta":"Um resultado ainda está pendente. Como manter o acompanhamento depois da troca de equipe?","opcoes":["Registrar a pendência e o responsável","Dar o caso como encerrado","Deixar o pedido sem identificação"],"retorno":"Indique a próxima ação e quem vai acompanhá-la.","min":25}
+  ]
+}

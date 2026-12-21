@@ -28,24 +28,47 @@
  ],
  "comodos": {
   "a": {
-   "tipo": "sala_aula"
+   "tipo": "sala_aula",
+   "piso": "granilite",
+   "parede": "tinta_off_white",
+   "barrado": {
+    "sup": "tinta_azul_claro",
+    "altura": 1.05
+   }
   },
   "u": {
    "tipo": "sala_aula",
-   "parede": "tinta_verde_agua"
+   "parede": "tinta_verde_agua",
+   "piso": "granilite",
+   "barrado": {
+    "sup": "tinta_menta",
+    "altura": 1.05
+   }
   },
   "d": {
    "tipo": "escritorio",
-   "unidade": "restrito"
+   "unidade": "restrito",
+   "piso": "laminado_claro",
+   "parede": "tinta_off_white"
   },
   "h": {
    "tipo": "patio",
    "piso": "granilite",
    "externo": false,
-   "parede": "tinta_branca"
+   "parede": "tinta_branca",
+   "barrado": {
+    "sup": "pastilha_azul",
+    "altura": 1.05
+   }
   },
   "b": {
-   "tipo": "banheiro"
+   "tipo": "banheiro",
+   "piso": "ceramica_branca",
+   "parede": "tinta_off_white",
+   "barrado": {
+    "sup": "azulejo_verde",
+    "altura": 1.6
+   }
   }
  },
  "mobilia": {

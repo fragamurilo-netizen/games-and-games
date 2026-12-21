@@ -1,6 +1,9 @@
 {
  "id": "porto_aurora",
  "nome": "Porto Aurora",
+ "perfil": "porto_aurora",
+ "bairro": "Orla da Aurora",
+ "estilo": "orla_alta",
  "ordem": 1,
  "_sobre": "Cidade litorânea inspirada nas orlas de Santos e do Rio: avenida beira-mar com canteiro de palmeiras, calçadão de pedra portuguesa, grade de quarteirões entre dois morros, farol no costão.",
  "spawn_jogador": [
@@ -579,12 +582,9 @@
    ],
    "rot": 180,
    "fachada": {
-    "parede": "reboco_salmao",
-    "letreiro": "ED. MIRANTE DA MARÉ",
-    "letreiro_fundo": "#2b2b2b",
-    "letreiro_cor": "#e8e0c8"
+    "parede": "pastilha_bege"
    },
-   "nome": "Edifício Mirante da Maré"
+   "nome": "Residencial Praia do Sol"
   },
   {
    "predio": "predio_apartamentos",
@@ -867,8 +867,13 @@
    "rot": 270,
    "_denso": true,
    "fachada": {
-    "parede": "pastilha_bege"
-   }
+    "parede": "reboco_salmao",
+    "letreiro": "ED. MIRANTE DA MARÉ",
+    "letreiro_fundo": "#2b2b2b",
+    "letreiro_cor": "#e8e0c8"
+   },
+   "nome": "Edifício Mirante da Maré",
+   "numero_porta": "1104"
   },
   {
    "predio": "casa_estreita",

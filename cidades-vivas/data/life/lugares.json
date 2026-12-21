@@ -1,0 +1,112 @@
+{
+ "_doc": "Detalhes ao longo do dia. As medidas do tampo indicam grupo e altura de apoio em metros. As peças incluem só a malha e respeitam o andar, a cobertura do apartamento e o expediente. O deslocamento em X e Z é local ao tampo.",
+ "aberto": "ABERTO",
+ "fechado": "FECHADO",
+ "sempre": "24 HORAS",
+ "tapetes": ["#55473a", "#433936", "#536156", "#75402c", "#665332"],
+ "tampos": {
+  "aparador": ["lembrancas", 0.78],
+  "mesa_cozinha_formica": ["refeicao", 0.7775],
+  "mesa_plastico": ["cafe", 0.74],
+  "mesa_lanchonete": ["cafe", 0.755],
+  "mesa_restaurante": ["refeicao", 0.76],
+  "mesa_refeitorio": ["refeitorio", 0.7575],
+  "mesa_biblioteca": ["consulta", 0.76],
+  "escrivaninha_estudo": ["estudo", 0.755],
+  "escrivaninha_hotel": ["hospedagem", 0.78],
+  "mesa_jantar_4": ["refeicao", 0.77],
+  "mesa_jantar_6": ["refeicao", 0.7775],
+  "mesa_redonda_2": ["refeicao", 0.7775],
+  "mesa_centro": ["sala", 0.42],
+  "mesa_centro_vidro": ["sala", 0.416],
+  "mesa_cafe": ["cafe", 0.77],
+  "mesa_bar": ["bar", 0.735],
+  "mesa_professor": ["escola", 0.77],
+  "mesa_reuniao": ["reuniao", 0.76],
+  "mesa_escritorio": ["trabalho", 0.7575],
+  "bancada_pia": ["pia", 0.91]
+ },
+ "variantes": {
+  "refeicao": ["refeicao", "frutas"],
+  "sala": ["sala", "televisao"],
+  "cafe": ["cafe", "conversa"],
+  "estudo": ["estudo", "pesquisa"],
+  "lembrancas": ["lembrancas", "familia"],
+  "hospedagem": ["hospedagem", "viagem"]
+ },
+ "grupos": {
+  "lembrancas": [
+   [0, 24, [["vaso_flores", -0.34, 0], ["porta_retrato", 0.28, 0]]]
+  ],
+  "familia": [
+   [0, 24, [["porta_retrato", -0.27, 0.02], ["porta_retrato", -0.05, -0.03], ["livro_aberto", 0.30, 0]]]
+  ],
+  "frutas": [
+   [0, 6, [["fruteira", 0, 0]]],
+   [6, 10, [["fruteira", -0.11, 0], ["caneca_cafe", 0.19, 0.06]]],
+   [10, 24, [["fruteira", 0, 0]]]
+  ],
+  "televisao": [
+   [0, 18, [["controle_remoto", -0.14, 0], ["porta_retrato", 0.24, -0.08]]],
+   [18, 24, [["controle_remoto", 0.17, 0.08], ["caneca_cafe", -0.16, 0.08]]]
+  ],
+  "conversa": [
+   [5, 12, [["jornal", -0.08, 0], ["caneca_cafe", 0.19, 0]]],
+   [12, 17, [["caneca_cafe", 0.12, 0.08], ["caneca_cafe", -0.12, -0.08]]],
+   [17, 23, [["vaso_flores", 0, 0]]]
+  ],
+  "estudo": [
+   [6, 23, [["livro_aberto", -0.05, 0.08], ["porta_retrato", 0.35, -0.15]]]
+  ],
+  "pesquisa": [
+   [8, 23, [["notebook", -0.10, 0.03], ["caneca_cafe", 0.32, -0.07]]]
+  ],
+  "hospedagem": [
+   [0, 24, [["vaso_flores", 0.44, 0], ["caneca_cafe", 0.18, 0.07]]]
+  ],
+  "viagem": [
+   [0, 24, [["abajur", -0.42, -0.02], ["livro_aberto", 0.14, 0.04]]]
+  ],
+  "consulta": [
+   [7, 20, [["livro_aberto", -0.41, 0.19], ["notebook", 0.37, 0.16]]]
+  ],
+  "refeitorio": [
+   [6, 10, [["garrafa_termica", -0.13, 0], ["caneca_cafe", 0.11, 0.08]]],
+   [11, 14, [["louca_suja", -0.55, -0.07], ["louca_suja", 0.54, 0.08]]],
+   [18, 21, [["louca_suja", 0.38, 0.08]]]
+  ],
+  "refeicao": [
+   [5, 10, [["garrafa_termica", -0.12, -0.04], ["caneca_cafe", 0.11, 0.10]]],
+   [10, 19, [["vaso_flores", 0.04, 0]]],
+   [19, 22, [["louca_suja", 0, -0.06]]]
+  ],
+  "sala": [
+   [6, 13, [["jornal", -0.12, 0], ["caneca_cafe", 0.14, 0.06]]],
+   [13, 19, [["livro_aberto", 0, 0]]],
+   [19, 24, [["livro_aberto", 0.14, 0], ["caneca_cafe", -0.17, 0]]]
+  ],
+  "cafe": [
+   [5, 11, [["caneca_cafe", -0.05, 0.07]]],
+   [11, 15, [["vaso_flores", 0, 0]]],
+   [15, 22, [["caneca_cafe", 0.07, -0.09], ["caneca_cafe", -0.09, 0.1]]]
+  ],
+  "bar": [
+   [10, 18, [["vaso_flores", 0, 0]]],
+   [18, 2, [["garrafas_vazias", 0.04, -0.12]]]
+  ],
+  "escola": [
+   [7, 18, [["livro_aberto", -0.05, 0.06], ["caneca_cafe", 0.4, -0.02]]]
+  ],
+  "reuniao": [
+   [8, 19, [["garrafa_termica", -0.3, 0], ["caneca_cafe", 0, 0.26], ["caneca_cafe", 0.26, -0.26]]]
+  ],
+  "trabalho": [
+   [8, 19, [["caneca_cafe", -0.51, 0.08]]]
+  ],
+  "pia": [
+   [6, 10, [["garrafa_termica", 0.56, 0], ["caneca_cafe", 0.3, 0.09]]],
+   [12, 14, [["louca_suja", 0.36, 0]]],
+   [19, 23, [["louca_suja", 0.36, 0]]]
+  ]
+ }
+}

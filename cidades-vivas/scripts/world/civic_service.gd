@@ -5,6 +5,7 @@ extends RefCounted
 ## no caixa ou no autoatendimento do mercado; registrar ocorrência ou se entregar na delegacia.
 ## Valores e textos vêm de data/world/servicos_uso.json.
 
+const FurnishingActions := preload("res://scripts/play/furnishing_actions.gd")
 const CFG := "res://data/world/servicos_uso.json"
 
 static var _cfg: Dictionary = {}
@@ -23,8 +24,8 @@ static func on_built(b: Building) -> void:
 	if b == null or not (b.def.get("tags", []) as Array).has("hotel"):
 		return
 	for d: Door in b.doors:
-		if d.unit.begins_with("quarto_"):
-			d.lockable = true
+		# A porta interna do banheiro não é uma segunda fechadura.
+		if d.lockable and d.unit.begins_with("quarto_"):
 			d.set_locked(true)
 
 
@@ -60,7 +61,7 @@ static func prompt(player: Node, o: Dictionary, idx: WorldIndex) -> Array:
 		var diaria := int(def.get("diaria", 150))
 		return ["E  Alugar um quarto · R$ %d a diária" % diaria, func() -> void: _rent(player, b, diaria)]
 	if "mercado" in tags and ("caixa" in tags):
-		if not _open(def):
+		if not b.is_open_at(Clock.hour_f(), Clock.weekday()):
 			return ["Fechado agora", Callable()]
 		var self_service := "autoatendimento" in tags
 		if not self_service and not player._worker_at(o):
@@ -79,17 +80,7 @@ static func prompt(player: Node, o: Dictionary, idx: WorldIndex) -> Array:
 		if player.game.crime and int(player.game.crime.wanted) > 0:
 			return ["E  Entregar-se", func() -> void: player.game.on_player_down("preso")]
 		return ["E  Registrar ocorrência", func() -> void: _report(player)]
-	return []
-
-
-static func _open(def: Dictionary) -> bool:
-	var h: Array = def.get("horario", [])
-	if h.size() < 2:
-		return true
-	var hf := Clock.hour_f()
-	var a := float(h[0])
-	var z := float(h[1])
-	return hf >= a and hf < z if a < z else (hf >= a or hf < z)
+	return FurnishingActions.prompt(player, b, o) if player is Node3D else []
 
 
 static func _price_saude(def: Dictionary) -> int:

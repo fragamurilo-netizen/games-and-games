@@ -1,0 +1,10 @@
+{
+ "folhas": ["#628942", "#89ad58", "#4d8650", "#45926b", "#5c9f62", "#7ca049"],
+ "flores": ["#f8d071", "#f28572", "#fff4db", "#fa859f", "#d46992", "#eea442"],
+ "vasos": ["#be6342", "#f2e3c7", "#97614c", "#248e91", "#e2a357", "#837e68"],
+ "tecidos": ["#c8dfe3", "#d7997c", "#a4b5d0", "#f0daa6", "#8dc8b2", "#d8909d", "#538ea1"],
+ "venezianas": ["#729d9d", "#74928c", "#9c6149", "#8092a5", "#b39968", "#628588"],
+ "barra": ["#bb6e49", "#066363", "#ac4752", "#1b5190", "#447449", "#724583"],
+ "azulejos": ["padaria", "bar", "restaurante", "lanchonete", "mercado", "supermercado", "atacarejo", "hotel", "pousada", "farmacia"],
+ "persianas": ["escritorio", "salas_comerciais", "faculdade", "escola", "delegacia", "batalhao", "posto_saude", "upa", "hospital", "creche"]
+}

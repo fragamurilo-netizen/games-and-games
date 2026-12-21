@@ -1,0 +1,32 @@
+{
+  "tarefas": [
+    {
+      "acao": "Conferir o fundo de caixa",
+      "pergunta": "O envelope indica R$ 100 para o troco. Você contou R$ 90. A fila já começou a crescer. Como abrir o caixa?",
+      "opcoes": ["Recontar e avisar a supervisão", "Assinar pelo valor do envelope", "Completar com dinheiro pessoal"],
+      "min": 20,
+      "retorno": "A conferência com a supervisão registra a diferença antes da primeira venda."
+    },
+    {
+      "acao": "Verificar o preço da oferta",
+      "pergunta": "O pacote de café passou por R$ 24, mas a etiqueta da oferta válida para o mesmo café marca R$ 19. Quanto cobrar?",
+      "opcoes": ["R$ 19 e registrar a correção", "R$ 24 conforme o leitor", "R$ 21,50 pela média dos preços"],
+      "min": 35,
+      "retorno": "Vale o menor preço anunciado. Registrar o erro permite corrigir o sistema para as próximas compras."
+    },
+    {
+      "acao": "Receber o pagamento",
+      "pergunta": "A compra deu R$ {total}. A cliente entregou uma nota de R$ 50. Quanto você devolve?",
+      "opcoes": ["R$ {troco}", "R$ {mais}", "R$ {menos}"],
+      "min": 40,
+      "retorno": "Antes de guardar a nota, confira se o valor da compra somado ao troco fecha os R$ 50."
+    },
+    {
+      "acao": "Fechar o caixa",
+      "pergunta": "O fundo inicial foi de R$ 100. Entraram R$ 380 em dinheiro e R$ 210 no cartão. A supervisão já recolheu R$ 200. Quanto deve sobrar na gaveta?",
+      "opcoes": ["R$ 280", "R$ 490", "R$ 180"],
+      "min": 25,
+      "retorno": "Some o fundo às vendas em espécie e desconte a retirada. Os pagamentos em cartão vão para outra conferência."
+    }
+  ]
+}

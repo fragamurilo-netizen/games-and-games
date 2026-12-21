@@ -15,6 +15,7 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
 global uniform float cv_wet;
+#include "res://assets/shaders/asphalt.gdshaderinc"
 
 uniform int mode = 0;
 uniform vec4 paint_color : source_color = vec4(0.92, 0.92, 0.88, 1.0);
@@ -77,7 +78,7 @@ float voro_edge(vec2 p) {
 
 // Linha fina com antisserrilhado (largura w em metros, fw = tamanho do pixel em metros).
 float thin(float d, float w, float fw) {
-	return 1.0 - smoothstep(w * 0.5, w * 0.5 + fw * 1.2, abs(d));
+	return clamp((0.5 * (w + fw) - abs(d)) / fw, 0.0, min(w / fw, 1.0));
 }
 
 void vertex() {
@@ -92,6 +93,7 @@ void fragment() {
 	float h = 0.0;
 	vec3 col;
 	float rough = 0.9;
+	vec2 relief = vec2(0.0);
 	float wet_boost = 0.0;
 
 	if (mode == 1) {
@@ -106,7 +108,7 @@ void fragment() {
 		col = paint_color.rgb * (0.78 + 0.22 * vnoise(p * 30.0) * near) * (1.0 - 0.25 * smoothstep(0.45, 0.8, grime));
 		// tinta termoplástica tem microesferas: brilha um pouco mais
 		rough = 0.55;
-		h = 0.6 + 0.4 * vnoise(p * 40.0);
+		h = 0.6 + 0.4 * near * vnoise(p * 40.0);
 	} else {
 		// ---------------------------------------------------------------- asfalto
 		float lat = UV.x;
@@ -119,14 +121,14 @@ void fragment() {
 		float from_curb = half_w - abs(lat);
 
 		// agregado: pedrinhas claras e escuras sobre o ligante
-		float agg = vnoise(p * 26.0);
+		float agg = near > 0.0 ? mix(0.5, vnoise(p * 26.0), near) : 0.5;
 		float spark = step(0.86, hash12(floor(p * 70.0))) * near;
 		// cores em espaço linear (sRGB ~0,19 no asfalto novo e ~0,33 no velho e desbotado)
 		vec3 fresh = vec3(0.030, 0.031, 0.034);
-		vec3 old = vec3(0.088, 0.086, 0.081);
 		float region = fbm(p * 0.045 + 7.0);
 		float ag = clamp(age * 0.75 + (region - 0.5) * 0.5, 0.0, 1.0);
-		col = mix(fresh, old, ag) * (0.9 + 0.18 * agg * mix(0.4, 1.0, near)) + spark * 0.018;
+		col = asphalt_at(p, ag, relief, rough) + spark * 0.012;
+		relief *= 0.6 - 0.35 * cv_wet;
 		col *= 0.92 + 0.14 * fbm(p * 0.35);
 		h = agg * 0.35 + spark * 0.2;
 
@@ -143,8 +145,9 @@ void fragment() {
 				float oil = smoothstep(0.38, 0.0, abs(lx - lw * 0.5)) * (0.55 + 0.45 * fbm(vec2(s * 0.4, lx)));
 				col *= 1.0 - oil * 0.22;
 				// couro de jacaré na trilha da roda (rua velha)
-				float gator = smoothstep(0.55, 0.85, ag) * track * smoothstep(0.45, 0.7, fbm(vec2(s * 0.08, lx * 0.3) + 11.0));
-				if (gator > 0.01) {
+				float gator = smoothstep(0.55, 0.85, ag) * track;
+				if (near > 0.0 && gator > 0.01) {
+					gator *= smoothstep(0.45, 0.7, fbm(vec2(s * 0.08, lx * 0.3) + 11.0));
 					float e = voro_edge(vec2(lat, s) * 3.2);
 					float cr = (1.0 - smoothstep(0.0, 0.06 + fw * 3.0, e)) * gator * near;
 					col *= 1.0 - cr * 0.55;
@@ -165,8 +168,7 @@ void fragment() {
 			// sarjeta de concreto junto ao meio-fio
 			float gut_w = 0.38;
 			if (from_curb < gut_w) {
-				float joint = thin(fract(s / 1.0) - 0.5, 0.012, fw) ;
-				joint = thin(mod(s, 1.0) - 0.0, 0.015, fw) + thin(mod(s, 1.0) - 1.0, 0.015, fw);
+				float joint = thin(fract(s + 0.5) - 0.5, 0.015, fw);
 				vec3 conc = vec3(0.23, 0.22, 0.20) * (0.85 + 0.2 * vnoise(p * 9.0)) * (0.8 + 0.25 * fbm(p * 0.6));
 				// encontro com o asfalto: junta escura
 				float seam = thin(from_curb - gut_w, 0.03, fw);
@@ -180,7 +182,7 @@ void fragment() {
 				conc = mix(conc, vec3(0.035, 0.05, 0.025), algae * 0.5);
 				col = mix(conc, vec3(0.012), seam * 0.6);
 				rough = 0.85;
-				wet_boost = smoothstep(0.25, 0.0, from_curb) * 0.8;
+				wet_boost = (1.0 - smoothstep(0.0, 0.36, from_curb)) * 0.34;
 				h = 0.3 + 0.3 * vnoise(p * 9.0) - joint * 0.4;
 			} else {
 				// remendos: retângulos de asfalto mais novo, cortados na serra, com a junta selada
@@ -216,20 +218,19 @@ void fragment() {
 			}
 
 			// trincas: longitudinal na emenda das faixas e de retração atravessando a pista
-			if (from_curb > 0.4) {
+			if (from_curb > 0.4 && fw < 0.24) {
 				float lane_edge = mod(from_curb - park + 0.12 * sin(s * 0.7), lw);
-				float lcrack = thin(min(lane_edge, lw - lane_edge) + (fbm(vec2(s * 1.3, 1.0)) - 0.5) * 0.12, 0.012 + 0.01 * ag, fw)
-					* smoothstep(0.45, 0.65, fbm(vec2(s * 0.06, floor((from_curb - park) / lw))));
+				float lon = min(lane_edge, lw - lane_edge) + (fbm(vec2(s * 1.3, 1.0)) - 0.5) * 0.12;
+				float lon_mask = smoothstep(0.45, 0.65, fbm(vec2(s * 0.06, floor((from_curb - park) / lw))));
 				float tc_cell = floor(s / 11.0);
 				float tpos = tc_cell * 11.0 + hash12(vec2(tc_cell, 2.0)) * 6.0;
-				float tcrack = thin(s - tpos + (fbm(vec2(lat * 1.4, tc_cell)) - 0.5) * 0.5, 0.012 + 0.01 * ag, fw)
-					* step(0.35, hash12(vec2(tc_cell, 8.0))) * smoothstep(0.3, 0.6, fbm(vec2(lat * 0.25, tc_cell * 3.0)));
-				float crack = max(lcrack, tcrack) * smoothstep(0.15, 0.5, ag + 0.2);
-				// trinca selada: piche largo e brilhante por cima
+				float trans = s - tpos + (fbm(vec2(lat * 1.4, tc_cell)) - 0.5) * 0.5;
+				float trans_mask = step(0.35, hash12(vec2(tc_cell, 8.0))) * smoothstep(0.3, 0.6, fbm(vec2(lat * 0.25, tc_cell * 3.0)));
+				float width = 0.012 + 0.01 * ag;
+				float crack = max(thin(lon, width, fw) * lon_mask, thin(trans, width, fw) * trans_mask) * smoothstep(0.15, 0.5, ag + 0.2);
+				// A faixa de piche segue exatamente o mesmo traçado da trinca.
 				float sealed = step(0.5, hash12(vec2(floor(s / 60.0), 13.0))) * step(0.3, ag);
-				float tar = max(thin(min(lane_edge, lw - lane_edge) + (fbm(vec2(s * 1.3, 1.0)) - 0.5) * 0.12, 0.06, fw)
-					* smoothstep(0.45, 0.65, fbm(vec2(s * 0.06, floor((from_curb - park) / lw)))),
-					thin(s - tpos + (fbm(vec2(lat * 1.4, tc_cell)) - 0.5) * 0.5, 0.07, fw) * step(0.35, hash12(vec2(tc_cell, 8.0))) * smoothstep(0.3, 0.6, fbm(vec2(lat * 0.25, tc_cell * 3.0)))) * sealed;
+				float tar = max(thin(lon, 0.06, fw) * lon_mask, thin(trans, 0.07, fw) * trans_mask) * sealed * (1.0 - smoothstep(0.1, 0.24, fw));
 				col = mix(col, vec3(0.006), crack * 0.8 * near);
 				col = mix(col, vec3(0.005, 0.005, 0.006), tar * 0.9);
 				rough = mix(rough, 0.18, tar);
@@ -242,21 +243,18 @@ void fragment() {
 			col *= 1.0 - stain * 0.18;
 			float skid = smoothstep(0.62, 0.8, fbm(vec2(p.x * 0.08, p.y * 1.5))) * smoothstep(0.62, 0.8, fbm(vec2(p.x * 1.5, p.y * 0.08) + 4.0));
 			col *= 1.0 - skid * 0.15;
-			float e = voro_edge(p * 0.9);
-			float cr = (1.0 - smoothstep(0.0, 0.025 + fw * 2.0, e)) * smoothstep(0.55, 0.75, fbm(p * 0.2 + 9.0)) * near;
-			col *= 1.0 - cr * 0.5;
+			if (near > 0.0) {
+				float e = voro_edge(p * 0.9);
+				float cr = (1.0 - smoothstep(0.0, 0.025 + fw * 2.0, e)) * smoothstep(0.55, 0.75, fbm(p * 0.2 + 9.0)) * near;
+				col *= 1.0 - cr * 0.5;
+			}
 		}
-		// poças nas partes baixas quando chove
-		float low = smoothstep(0.6, 0.72, fbm(p * 0.22 + 31.0)) + wet_boost;
-		float puddle = clamp(low, 0.0, 1.0) * smoothstep(0.15, 0.6, cv_wet);
-		col = mix(col, col * 0.45, puddle * 0.8);
-		rough = mix(rough, 0.04, puddle);
-		h = mix(h, 0.5, puddle);
 	}
 	rough = mix(rough, rough * 0.35, cv_wet);
 	col *= 1.0 - cv_wet * 0.25;
 
 	// relevo pelo gradiente da altura (barato: sem reamostrar)
+	float up = dot(NORMAL, VIEW_MATRIX[1].xyz);
 	vec3 dpdx = dFdx(VERTEX);
 	vec3 dpdy = dFdy(VERTEX);
 	float dhx = dFdx(h);
@@ -265,13 +263,17 @@ void fragment() {
 	vec3 r2 = cross(NORMAL, dpdx);
 	float det = dot(dpdx, r1);
 	vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
-	vec3 nb = abs(det) * NORMAL - grad * 0.03;
+	vec3 nb = abs(det) * NORMAL - grad * 0.008;
 	float l2 = dot(nb, nb);
 	if (l2 > 1e-24) {
 		vec3 bn = nb * inversesqrt(l2);
 		if (dot(bn, NORMAL) > 0.3) {
 			NORMAL = bn;
 		}
+	}
+	NORMAL = road_normal(NORMAL, relief, mat3(VIEW_MATRIX));
+	if (cv_weather.y > 0.001) {
+		cv_puddle(p, fw, wet_boost, up, mat3(VIEW_MATRIX), NORMAL, col, rough);
 	}
 	ALBEDO = col;
 	ROUGHNESS = clamp(rough, 0.03, 1.0);

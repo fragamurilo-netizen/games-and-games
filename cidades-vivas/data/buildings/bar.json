@@ -24,17 +24,31 @@
  ],
  "comodos": {
   "k": {
-   "tipo": "cozinha_industrial"
+   "tipo": "cozinha_industrial",
+   "piso": "piso_industrial",
+   "parede": "tinta_branca",
+   "barrado": {
+    "sup": "azulejo_metro",
+    "altura": 2.3
+   }
   },
   "b": {
    "tipo": "banheiro",
    "barrado": {
     "sup": "azulejo_azul",
     "altura": 1.6
-   }
+   },
+   "piso": "ceramica_cinza",
+   "parede": "tinta_off_white"
   },
   "s": {
-   "tipo": "bar"
+   "tipo": "bar",
+   "piso": "ladrilho_hidraulico_cinza",
+   "parede": "tinta_areia",
+   "barrado": {
+    "sup": "lambri",
+    "altura": 1.01
+   }
   }
  },
  "mobilia": {

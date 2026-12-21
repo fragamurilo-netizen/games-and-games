@@ -19,7 +19,7 @@ static func at(x: float, z: float) -> Object:
 		if is_instance_valid(b) and b.contains(x, z):
 			return b
 	var oc := Ocean.current
-	if oc and oc.area.has_point(Vector2(x, z)):
+	if oc and oc.covers(x, z):
 		return oc
 	return null
 
@@ -30,6 +30,8 @@ static func at_p(p: Vector3) -> Object:
 
 static func register(b: WaterBody) -> void:
 	if not bodies.has(b):
+		if b.mat:
+			b.mat.set_shader_parameter("pool", b.kind == WaterBody.POOL)
 		bodies.append(b)
 
 

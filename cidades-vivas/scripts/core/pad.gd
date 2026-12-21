@@ -26,9 +26,10 @@ const BUTTONS := {
 	"binoculo": [JOY_BUTTON_DPAD_UP], "modo_tiro": [JOY_BUTTON_DPAD_DOWN], "sirene": [JOY_BUTTON_DPAD_DOWN],
 	"taxi": [JOY_BUTTON_DPAD_LEFT], "buzina": [JOY_BUTTON_DPAD_RIGHT],
 	"pausar": [JOY_BUTTON_START], "mapa": [JOY_BUTTON_BACK, JOY_BUTTON_TOUCHPAD],
-	"camera_vista": [JOY_BUTTON_TOUCHPAD],
 }
 const AXES := {
+	"olhar_cima": [JOY_AXIS_RIGHT_Y, -1.0], "olhar_baixo": [JOY_AXIS_RIGHT_Y, 1.0],
+	"olhar_esq": [JOY_AXIS_RIGHT_X, -1.0], "olhar_dir": [JOY_AXIS_RIGHT_X, 1.0],
 	"mover_frente": [JOY_AXIS_LEFT_Y, -1.0], "mover_tras": [JOY_AXIS_LEFT_Y, 1.0],
 	"mover_esq": [JOY_AXIS_LEFT_X, -1.0], "mover_dir": [JOY_AXIS_LEFT_X, 1.0],
 	"atacar": [JOY_AXIS_TRIGGER_RIGHT, 1.0], "mirar": [JOY_AXIS_TRIGGER_LEFT, 1.0],
@@ -57,6 +58,10 @@ static func bind_actions() -> void:
 			ev.button_index = b as JoyButton
 			InputMap.action_add_event(a, ev)
 	for a: String in AXES:
+		if a.begins_with("olhar_") and not InputMap.has_action(a):
+			InputMap.add_action(a, DEAD)
+		if a.begins_with("mover_") and InputMap.has_action(a):
+			InputMap.action_set_deadzone(a, DEAD)
 		if not InputMap.has_action(a) or _has_pad_event(a):
 			continue
 		var m := InputEventJoypadMotion.new()
@@ -79,7 +84,9 @@ static func _has_pad_event(a: String) -> bool:
 ## Anota de onde veio o comando. Devolve true quando trocou entre teclado/mouse e controle.
 static func note(ev: InputEvent) -> bool:
 	var was := active
-	if ev is InputEventJoypadButton or ev is InputEventJoypadMotion and absf((ev as InputEventJoypadMotion).axis_value) > 0.4:
+	var motion := ev as InputEventJoypadMotion
+	var engaged := motion != null and (motion.axis_value > 0.08 if motion.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT] else absf(motion.axis_value) > DEAD)
+	if ev is InputEventJoypadButton and ev.pressed or engaged:
 		if device != ev.device:
 			device = ev.device
 			style = style_for(device)

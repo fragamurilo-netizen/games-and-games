@@ -1,0 +1,33 @@
+{
+  "raio_m": 650,
+  "limite_horas": 6,
+  "antecedencia_cancelar": 12,
+  "tempo_junto": 5,
+  "confianca": {"presenca": 0.16, "falta": -0.14, "avisou_tarde": -0.04},
+  "atividades": {
+    "caminhada": {"titulo": "Caminhada na praça", "acao": "Caminhar com {nome}", "post": "Vou dar umas voltas na praça. Quem vem comigo?", "fala": "Acompanha meu passo. A gente vai conversando.", "sucesso": "Amanhã minhas pernas vão reclamar. Valeu pela companhia!", "movimento": true},
+    "pelada": {"titulo": "Pelada", "acao": "Torcer com {nome}", "post": "Tem bola no campo. Aparece por lá pra dar uma força!", "fala": "Fica por perto, hoje a gente vira esse jogo!", "sucesso": "Com uma torcida dessas até dá gosto de jogar.", "movimento": true},
+    "roda": {"titulo": "Roda de conversa", "acao": "Conversar com {nome}", "post": "Vou encontrar o pessoal na praça. Cabe mais um na roda.", "fala": "Chega mais. Já te contei como era isso aqui antes?", "sucesso": "Lembrei de tanta coisa boa. Vamos repetir."},
+    "turma": {"titulo": "Encontro da turma", "acao": "Encontrar {nome}", "post": "A turma vai se juntar hoje. Vem conhecer o pessoal!", "fala": "Ainda bem que chegou! Deixa eu te apresentar.", "sucesso": "A turma gostou de você. Na próxima vem de novo."},
+    "praia": {"titulo": "Pé na areia", "acao": "Ficar com {nome} na orla", "post": "Levo canga e água. Quem anima uma conversa na areia?", "fala": "Tem um canto livre aqui do lado.", "sucesso": "O tempo passa voando à beira do mar."},
+    "praca": {"titulo": "Passeio na praça", "acao": "Fazer companhia a {nome}", "post": "Vou descansar um pouco na praça. Alguém por perto?", "fala": "Que bom que você conseguiu vir.", "sucesso": "Esse tempinho fora de casa fez bem!"},
+    "bar": {"titulo": "Depois do expediente", "acao": "Bater papo com {nome}", "post": "O pessoal vai se encontrar depois do trabalho. Passa aqui!", "fala": "Hoje o dia foi puxado. E o seu?", "sucesso": "Até esqueci do cansaço. Valeu pelo papo."},
+    "piquenique": {"titulo": "Piquenique de domingo", "acao": "Visitar {nome} no piquenique", "post": "Domingo a gente leva o lanche pra praça. Vai ter lugar na toalha.", "fala": "Prova esse bolo, a gente fez em casa.", "sucesso": "Domingo que vem a gente traz outra receita."}
+  },
+  "avisos": {
+    "confirmado": "Combinado! Marquei nosso ponto no mapa. Quando chegar, vem falar comigo.",
+    "chuva": "O tempo virou. Melhor deixar pra outro dia.",
+    "indisponivel": "Encontro cancelado por imprevisto.",
+    "cancelado": "Encontro desmarcado com antecedência.",
+    "avisou_tarde": "Poxa, da próxima me avisa um pouco antes.",
+    "falta": "Esperei você, mas precisei ir embora.",
+    "inicio": "Fique junto por alguns minutos, de mãos livres.",
+    "volte": "Você se afastou. Ainda dá tempo de voltar.",
+    "chegou": "Já cheguei. Venha me encontrar."
+  },
+  "memorias": {
+    "presenca": "Passamos um tempo juntos. {atividade}.",
+    "avisou_tarde": "Desmarcou o encontro em cima da hora.",
+    "falta": "Confirmou que vinha e me deixou esperando."
+  }
+}
