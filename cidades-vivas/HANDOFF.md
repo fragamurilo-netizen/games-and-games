@@ -857,6 +857,7 @@ Próximos passos:
 1. Sala grande de mansão ainda fica vazia (só a mesa no meio): pôr um segundo conjunto de estar, ou dividir em ambientes.
 2. Guardar o id do estilo no def exportado, para o morador comentar a casa ou a UI mostrar.
 3. Mais variações por objeto nos `cores` (muitos têm só 3 ou 4), para os estilos terem por onde escolher.
+4. `enter_test --n=3` na main de 21/12 (depois da PR 254): casa e loja falham porque a porta fica 2 a 5 m acima do chão onde o jogador para (planta e relevo desencontrados). Não vem da mobília. A chamada a `_floor_sample`, que não existe mais, foi trocada por `cv.data.height`.
 
 ## Vida dos moradores e trânsito (branch `claude/project-thread-a69srh`; 1ª parte na main pela PR 179/190)
 

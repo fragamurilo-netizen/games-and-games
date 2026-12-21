@@ -197,7 +197,7 @@ func _run() -> void:
 			outside = path[0] + outward.normalized() * 0.75
 		else:
 			path.append(b.entrance_world)
-		outside.y = st._floor_sample(outside.x, outside.z) + 0.3
+		outside.y = cv.data.height(outside.x, outside.z) + 0.3
 		pl.global_position = outside
 		pl.velocity = Vector3.ZERO
 		await _phys(20)
