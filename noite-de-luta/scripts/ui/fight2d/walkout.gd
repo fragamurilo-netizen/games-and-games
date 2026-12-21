@@ -7,7 +7,7 @@ extends RefCounted
 ## técnico e um da equipe atrás, o segurança na frente, o facho de luz em cima; na frente da
 ## câmera passam as cabeças da torcida. No fim aparece a escada do octógono.
 ##
-## Cada um entra do jeito dele (Signature.night): a música (gênero, título e artista inventados),
+## Cada um entra do jeito dele (Signature.night): a música de verdade (EntranceMusic),
 ## a entrada (concentrado, festa, bandeira na mão, capuz, oração...) e a roupa (camiseta ou
 ## moletom da equipe). As passadas são de verdade: o pé de apoio fica parado no chão enquanto o
 ## corpo passa por cima dele (nada de pé deslizando).
@@ -15,9 +15,9 @@ extends RefCounted
 ## Só desenho: nada aqui mexe no sorteio da carreira nem no do palco (as sementes vêm do lutador).
 
 ## Segundos de cada um no corredor.
-const WALK_S := 6.6
-const SLOW_AT := 4.85
-const STOP_AT := 5.85
+const WALK_S := 10.4
+const SLOW_AT := 8.55
+const STOP_AT := 9.6
 const BPM := {"entrada_rock": 136, "entrada_rua": 92, "entrada_latina": 104, "entrada_pista": 128,
 	"entrada_cordas": 112, "entrada": 120}
 ## Onde ele aparece (U do corredor), ainda dentro do túnel, e a boca do túnel.
@@ -55,6 +55,7 @@ var order := [1, 0]
 ## passadas de cada um.
 var cast: Array = [{}, {}]
 var _seg := -1
+var _playing := false
 var _said := [false, false]
 var _cheer := [false, false]
 var _wiped := [false, false]
@@ -116,6 +117,11 @@ func local_t() -> float:
 	return t - float(clampi(int(t / WALK_S), 0, 1)) * WALK_S
 
 
+static func song_line(night: Dictionary) -> String:
+	var who := String(night["artist"])
+	return String(night["song"]) if who == "" else "%s   /   %s" % [String(night["song"]), who]
+
+
 static func song(genre: String) -> String:
 	match genre:
 		"rock", "rock latino", "rock russo", "metal", "punk":
@@ -139,7 +145,7 @@ static func stride_time(lt: float) -> float:
 
 func _pulse() -> float:
 	var c: Dictionary = cast[who()]
-	return pow(0.5 + 0.5 * cos(TAU * local_t() * float(BPM[c["track"]]) / 60.0), 4.0)
+	return pow(0.5 + 0.5 * cos(TAU * local_t() * float(c["bpm"]) / 60.0), 4.0)
 
 
 func tick(dt: float) -> void:
@@ -157,8 +163,12 @@ func tick(dt: float) -> void:
 	drape.secondary(dt)
 	if seg != _seg:
 		_seg = seg
+		_playing = false
 		if st._audible():
-			Sfx.music(String(c["track"]), 0.24, true)
+			_strike_up(c, 0.24)
+	elif not _playing and lt < WALK_S - 2.0 and EntranceMusic.clip(c["music"]) != null and st._audible():
+		# O trecho chegou no meio do caminho: entra por cima da faixa do jogo.
+		_strike_up(c, 0.7)
 	if not _said[seg] and lt > 0.3:
 		_said[seg] = true
 		st._say(String(c["line"]), 2.3)
@@ -169,6 +179,16 @@ func tick(dt: float) -> void:
 	if not _wiped[seg] and lt > WALK_S - FightStage2D.WIPE_S * 0.5:
 		_wiped[seg] = true
 		st._wipe = FightStage2D.WIPE_S
+
+
+## A música dele de verdade, ou a faixa do jogo com o clima do gênero enquanto ela não vem.
+func _strike_up(c: Dictionary, fade: float) -> void:
+	var clip := EntranceMusic.clip(c["music"])
+	_playing = clip != null
+	if _playing:
+		Sfx.music_stream(clip, "entrada:%s" % String(c["song"]), fade)
+	else:
+		Sfx.music(String(c["track"]), fade, true)
 
 
 # --- Quem anda e como ------------------------------------------------------------------------
@@ -190,7 +210,9 @@ func _cast_of(i: int) -> Dictionary:
 		top = chosen
 	var c := {"f": f, "night": night, "ent": ent, "top": top, "shirt": shirt, "trim": trim}
 	c["track"] = song(String(night["genre"]))
-	c["song"] = "“%s”   /   %s" % [String(night["song"]), String(night["artist"])]
+	c["music"] = night["music"]
+	c["song"] = "♪ %s" % song_line(night)
+	EntranceMusic.prepare(night["music"])
 	c["screen_name"] = f.short_name().to_upper()
 	c["profile"] = f.record_text() + "   ·   " + f.style_label()
 	var info: Dictionary = st._info[i]
@@ -204,6 +226,11 @@ func _cast_of(i: int) -> Dictionary:
 	# A frequência das pernas continua mandando na velocidade e no pé de apoio.
 	var sty: Dictionary = STYLES.get(ent, STYLES["equipe"]).duplicate()
 	var bpm := float(BPM[c["track"]])
+	var real := float((night["music"] as Dictionary).get("bpm", 0))
+	if real > 40.0:
+		# Fora da faixa de caminhada, conta a metade ou o dobro do tempo.
+		bpm = real * 0.5 if real > 150.0 else (real * 2.0 if real < 76.0 else real)
+	c["bpm"] = bpm
 	var beat := 60.0 / bpm
 	var pace := float(sty["f"]) * (0.94 + 0.12 * r.randf())
 	var rhythm := 1.0 / beat
