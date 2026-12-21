@@ -1,0 +1,69 @@
+extends Control
+## Nó do retrato realista: corpo atrás, malha da cabeça na frente. Vive só
+## dentro do SubViewport que fotografa o retrato, ou na prévia de estúdio.
+
+const Bank := preload("res://scripts/generation/face_bank.gd")
+const Bodies := preload("res://scripts/generation/body_bank.gd")
+const SHADER := preload("res://assets/portrait/studio/rosto.gdshader")
+
+var framing := Vector2(0.827, 0.049)
+var params: Dictionary
+var pages: Dictionary
+var _points := PackedVector2Array()
+var _uv := PackedVector2Array()
+
+
+func build(px: int) -> void:
+	# A mesma pessoa pode servir a mais de uma região: uma textura só.
+	var shared := {}
+	var textures := {}
+	for key: String in pages:
+		var img: Image = pages[key]
+		if img == null:
+			continue
+		if not shared.has(img):
+			shared[img] = ImageTexture.create_from_image(img)
+		textures[key] = shared[img]
+	var shape: PackedVector2Array = params.mesh if params.has("mesh") else Bank.mesh_of(params)
+	params["chin"] = shape[152] / Bank.LADO
+	params["neck"] = (shape[487].x - shape[486].x) * 0.5 / Bank.LADO
+	var body: Control = Bodies.draw_at(px, params, pages, textures)
+	if body != null:
+		body.show_behind_parent = true
+		add_child(body)
+	var m := ShaderMaterial.new()
+	m.shader = SHADER
+	var masks := Bank.masks()
+	m.set_shader_parameter(&"parts_mask", masks[0])
+	m.set_shader_parameter(&"detail_mask", masks[1])
+	m.set_shader_parameter(&"relief_mask", masks[2])
+	for key: String in ["base_map", "eyes_map", "nose_map", "mouth_map", "age_map", "hair_map", "beard_map"]:
+		if textures.has(key):
+			m.set_shader_parameter(key, textures[key])
+	var base: Image = pages.base_map
+	m.set_shader_parameter(&"low_lod", Bank.low_level(base.get_width()))
+	m.set_shader_parameter(&"has_hair", pages.get("hair_map") != null)
+	m.set_shader_parameter(&"has_beard", pages.get("beard_map") != null)
+	if params.cap >= 0:
+		m.set_shader_parameter(&"hair_rect", Bank.rect_of(Bank.people[params.cap].cabelo))
+	if params.whiskers >= 0:
+		m.set_shader_parameter(&"beard_rect", Bank.rect_of(Bank.people[params.whiskers].barba))
+	var p: Vector4i = params.parts
+	m.set_shader_parameter(&"tint_base", Bank.tone_of(p.x))
+	m.set_shader_parameter(&"tint_eyes", Bank.tone_of(p.y))
+	m.set_shader_parameter(&"tint_nose", Bank.tone_of(p.z))
+	m.set_shader_parameter(&"tint_lips", Bank.tone_of(p.w))
+	for key: String in ["pigment", "iris", "hair", "hair_mean", "beard", "brow_tone", "lip_color", "fuzz", "marks", "scar_track", "optics", "key_light", "lids", "healing"]:
+		m.set_shader_parameter(key, params[key])
+	material = m
+	_points.resize(shape.size())
+	_uv.resize(shape.size())
+	for i in shape.size():
+		var q := shape[i] / Bank.LADO
+		_points[i] = Vector2(0.5 + (q.x - 0.5) * framing.x, framing.y + q.y * framing.x) * px
+		_uv[i] = Bank.canon[i] / Bank.LADO
+
+
+func _draw() -> void:
+	if not _points.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), Bank.triangles, _points, PackedColorArray([Color.WHITE]), _uv)

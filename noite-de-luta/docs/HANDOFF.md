@@ -1,5 +1,15 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 184 de 21/12/2026 — CagePulse MMA 3.72.0 (versionCode 219) — Tecnologia nova dos retratos realistas
+
+- **O que mudou para quem joga.** O retrato **Realista** ganhou pele, íris, fios e orelhas em definição de foto, sem emenda entre olhos, nariz e boca. Os corpos deixam de sair do mesmo molde musculoso: há gente magra, comum, comprida, atarracada, forte, com barriga, pesada e veterana, homem e mulher, e o porte segue peso, altura, massa muscular e gordura da ficha. Ensaio de estúdio (Meio corpo, Rosto e Cinturão) usa o mesmo corpo do retrato.
+- **Rosto como malha.** `FaceBank` guarda pessoas de referência já alinhadas na mesma cabeça média de 702 pontos (`data/retratos/molde.bin`). Contorno, olhos, nariz e boca podem vir de quatro pessoas: a luz larga e o tom se misturam, o detalhe fino vem inteiro de cada uma (`rosto.gdshader`). As medidas do genoma movem a malha por 45 campos (`StudioPortrait._measures`), em vez de deformar a foto por zonas. Cabelo e barba são camadas à parte: qualquer rosto aceita qualquer corte, e trocar o corte não troca mais os olhos.
+- **Corpo de verdade.** `BodyBank` escolhe entre os corpos de `data/retratos/corpos.json` por IMC, músculo, gordura e tom, com preferência fixa por pessoa e espelho. A régua é a altura da cabeça a partir do queixo, igual no rosto e no corpo. `corpo.gdshader` ajusta a largura do pescoço, leva a pele ao tom do atleta e tinge o uniforme com as cores da ficha. Tatuagens seguem as juntas de cada corpo.
+- **Ensaio.** `studio_pose.gd` foi reescrito: prepara corpo e tatuagens em `WorkerThreadPool`, guarda os três últimos e desenha a cabeça de `Portraits` por cima. Aberto em tela cheia ou exportado em PNG pede a cabeça em 1024 px (`Portraits.SIZES[3]`). O caminho 2D não mudou. Saíram `studio_ink.gd`, `composite.gdshader`, `studio_pose.gdshader` e as pranchas antigas (44 MB de PNG).
+- **Saves.** Nada do save muda. `studio_cast` antigo, de seis e de sete bits, continua válido e aponta para a mesma pessoa. Os novos usam nove bits por região. `Portraits.VERSION` vai para **100** e os retratos são refeitos no aparelho aos poucos. Foto do aparelho e silhueta de atleta real sem foto seguem as mesmas regras.
+- **Banco.** Como refazer ou aumentar: `tools/retratos_hd/LEIAME.md`. Origem e licenças: `assets/portrait/studio/FONTES.md`. `data/retratos/*.bin` entrou no `include_filter` da exportação: sem isso o APK sai sem rosto.
+- **Verificação.** @@VERIF@@ Não foi testado em aparelho Android físico.
+
 ## Rodada 178 de 21/12/2026 — CagePulse MMA 3.60.0 (versionCode 207) — Transmissão e ranking mundial
 
 - **Rankings → Mundial.** `Rankings.worldwide` reúne profissionais ativos pelo peso ou peso por peso, separado por sexo. Soma mérito recente, sequência, atividade e títulos ao rating. Na lista geral desconta a mediana de cada peso. A classificação da liga e a fila do cinturão permanecem independentes.
