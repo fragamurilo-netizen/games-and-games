@@ -19,6 +19,10 @@ extends RefCounted
 
 const PATH := "res://data/world/lutas_ufc.json"
 const LEAGUES_PATH := "res://data/world/lutas_ligas.json"
+## 3.67: a carreira inteira de cada atleta real, da estreia à última luta (UFCStats, Sherdog e ESPN
+## juntos por `tools/carreiras_montar.py`). Um texto por atleta, aberto só quando alguém o consulta.
+const CAREERS_PATH := "res://data/world/carreiras.json"
+const CAREER_METHODS := {"K": "KO", "T": "TKO", "F": "FIN", "D": "DEC", "E": "EMP", "S": "SR", "Q": "DQ"}
 ## Eventos que contam como circuito grande (o resto é regional). UFC é a liga (2).
 const MAJOR := ["PFL", "Bellator", "ONE", "RIZIN", "Rizin", "KSW", "OKTAGON", "Oktagon", "ACA", "ACB", "Cage Warriors",
 	"M-1", "LFA", "Strikeforce", "WEC", "PRIDE", "Pride", "DREAM", "BRAVE", "Brave", "UAE Warriors", "Invicta",
@@ -27,6 +31,9 @@ const MAJOR := ["PFL", "Bellator", "ONE", "RIZIN", "Rizin", "KSW", "OKTAGON", "O
 
 static var _data: Dictionary = {}
 static var _leagues: Dictionary = {}
+static var _careers: Dictionary = {}
+static var _opened: Dictionary = {}
+static var _items: Dictionary = {}
 static var _index_key := ""
 static var _index: Dictionary = {}
 
@@ -45,22 +52,107 @@ static func _ligas() -> Dictionary:
 	return _leagues
 
 
+static func _career_doc() -> Dictionary:
+	if _careers.is_empty():
+		var path := DataDB.WorldMod.path_for(CAREERS_PATH)
+		var raw_doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+		_careers = raw_doc if raw_doc is Dictionary else {"a": {}, "ev": [], "de": []}
+	return _careers
+
+
+## A carreira de uma chave (`ufcstats` ou a chave das ligas), da estreia à última luta, no formato de
+## `lutas_ufc.json`. A lista aberta fica guardada (quem lê não pode mudar as linhas).
+static func career(key: String) -> Array:
+	if key == "":
+		return []
+	if _opened.has(key):
+		return _opened[key]
+	var d := _career_doc()
+	var text := String((d.get("a", {}) as Dictionary).get(key, ""))
+	if text == "":
+		return []
+	var events: Array = d["ev"]
+	var details: Array = d["de"]
+	var out: Array = []
+	for line: String in text.split(";", false):
+		var c := line.split("~")
+		if c.size() < 8:
+			continue
+		var day := c[0]
+		out.append(["%s-%s-%s" % [day.left(4), day.substr(4, 2), day.substr(6, 2)], "SR" if c[1] == "S" else c[1], c[2],
+			String(CAREER_METHODS.get(c[3], "DEC")), String(details[int(c[4])]), int(c[5]), c[6], String(events[int(c[7])]),
+			int(c[8]) if c.size() > 8 else 0, c[10] if c.size() > 10 else "", c[9] if c.size() > 9 else ""])
+	_opened[key] = out
+	return out
+
+
+## A carreira de `key` veio inteira do arquivo do Sherdog, da estreia à última luta (`p` guarda as
+## que só têm o recorte do UFC ou da ESPN).
+static func full(key: String) -> bool:
+	var d := _career_doc()
+	return (d.get("a", {}) as Dictionary).has(key) and not (d.get("p", []) as Array).has(key)
+
+
+## A chave do atleta nas carreiras ("" para quem não é real).
+static func key_of(f: Fighter) -> String:
+	return String(f.vida.get("ufcstats", f.vida.get("ligas", "")))
+
+
+## Há ficha das outras ligas para `key`? Sem abrir a lista de lutas.
+static func has_league_item(key: String) -> bool:
+	return _ligas().has(key) or (_career_doc().get("a", {}) as Dictionary).has(key) or not FightHistoryWeb.item(key).is_empty()
+
+
+## Quantas lutas há na ficha das outras ligas, sem abrir a lista (a pesquisa mostra só o número).
+static func league_count(key: String) -> int:
+	var text := String((_career_doc().get("a", {}) as Dictionary).get(key, ""))
+	var n := text.count(";") + 1 if text != "" else 0
+	for it: Variant in [_ligas().get(key), FightHistoryWeb.item(key)]:
+		if it is Dictionary:
+			n = maxi(n, ((it as Dictionary).get("lutas", []) as Array).size())
+	return n
+
+
+static func league_nickname(key: String) -> String:
+	var it: Variant = _ligas().get(key)
+	return String((it as Dictionary).get("apelido", "")) if it is Dictionary else ""
+
+
+## Solta as listas abertas na montagem do mundo (cada uma volta a abrir quando alguém a consulta).
+static func release() -> void:
+	_opened.clear()
+	_items.clear()
+
+
 ## Índice offline. Fichas baixadas depois continuam acessíveis pelo atleta.
 static func league_keys() -> Array:
-	return _ligas().keys()
+	var keys := _ligas().duplicate()
+	for k: String in (_career_doc().get("a", {}) as Dictionary):
+		if k.contains("|"):
+			keys[k] = true
+	return keys.keys()
 
 
 ## A ficha da ESPN de quem é das outras ligas, pela chave "Nome|Sobrenome" do elenco ({} se não houver).
 ## 3.48: o histórico baixado no aparelho (`FightHistoryWeb`, botão "Buscar na internet") vale
 ## quando o arquivo do jogo não tem a pessoa ou tem menos lutas dela.
 static func league_item(key: String) -> Dictionary:
-	var v: Variant = _ligas().get(key, {})
+	var v: Variant = _items.get(key)
+	if not v is Dictionary:
+		v = _ligas().get(key, {})
+		if not v is Dictionary:
+			v = {}
+		var whole := career(key)
+		if full(key) or whole.size() > ((v as Dictionary).get("lutas", []) as Array).size():
+			v = (v as Dictionary).duplicate()
+			v["lutas"] = whole
+		_items[key] = v
 	if MirrorWorld.active():
-		return v if v is Dictionary else {}
+		return v
 	var web := FightHistoryWeb.item(key)
-	if not web.is_empty() and (not v is Dictionary or (web.get("lutas", []) as Array).size() > ((v as Dictionary).get("lutas", []) as Array).size()):
+	if not web.is_empty() and (web.get("lutas", []) as Array).size() > ((v as Dictionary).get("lutas", []) as Array).size():
 		return web
-	return v if v is Dictionary else {}
+	return v
 
 
 ## Depois de gravar um histórico da internet: o índice de adversários é refeito.
@@ -75,6 +167,9 @@ static func raw(f: Fighter) -> Array:
 		return []
 	var uid := String(f.vida.get("ufcstats", ""))
 	if uid != "":
+		var full := career(uid)
+		if not full.is_empty():
+			return full
 		var v: Variant = _doc().get(uid, [])
 		if v is Array and not (v as Array).is_empty():
 			return v
@@ -86,12 +181,9 @@ static func raw(f: Fighter) -> Array:
 	return []
 
 
-## A lista da ESPN cobre a carreira inteira (o cartel do elenco tem no máximo uma luta a mais).
+## A lista cobre a carreira inteira (o cartel do elenco tem no máximo uma luta a mais).
 static func complete(f: Fighter) -> bool:
-	var lk := String(f.vida.get("ligas", ""))
-	if lk == "" or String(f.vida.get("ufcstats", "")) != "":
-		return false
-	var n := (league_item(lk).get("lutas", []) as Array).size()
+	var n := raw(f).size()
 	return n > 0 and n >= f.fights() - f.history.size() - 1
 
 
@@ -201,7 +293,7 @@ static func opponent_name(name: String) -> String:
 
 static func shown_bout(b: Array) -> Array:
 	var view := b.duplicate()
-	view[2] = opponent_name(MirrorWorld.athlete(String(b[2])))
+	view[2] = opponent_name(MirrorWorld.rival(String(b[2])))
 	view[7] = shown_event(String(b[7]))
 	return view
 
@@ -225,7 +317,7 @@ static func entry(w: GameWorld, f: Fighter, b: Array) -> Dictionary:
 		"event_date": String(b[0]), "event_clock": String(b[6]), "opp_uid": String(b[9]) if b.size() > 9 else ""}
 	if MirrorWorld.ready() and MirrorWorld.is_mirror(w):
 		if o == null:
-			out["opp_name"] = opponent_name(MirrorWorld.athlete(String(b[2])))
+			out["opp_name"] = opponent_name(MirrorWorld.rival(String(b[2])))
 		out["event"] = shown_event(String(b[7]))
 	if kind == 2:
 		out["interim"] = true
@@ -259,7 +351,13 @@ static func fit_record(f: Fighter) -> void:
 		real[k] = int(real[k]) + 1
 	var r := f.record.duplicate()
 	# A lista é a carreira inteira (o elenco tem no máximo uma luta a mais): vale o cartel dela.
-	if f.history.is_empty() and l.size() >= f.fights() - 1:
+	# A do Sherdog começa na estreia: vale mesmo quando o elenco conta uma ou outra a mais.
+	# O cartel publicado pelo UFC que cobre a lista inteira continua valendo: o site às vezes conta
+	# uma luta antiga que o arquivo não tem. Onde a lista passa dele, o site ficou para trás.
+	var whole := full(key_of(f))
+	var covered := f.vida.has("ufcstats") and int(r.w) >= int(real["ko_w"]) + int(real["sub_w"]) + int(real["dec_w"]) \
+		and int(r.l) >= int(real["ko_l"]) + int(real["sub_l"]) + int(real["dec_l"]) and int(r.d) >= int(real["d"])
+	if f.history.is_empty() and not covered and l.size() >= f.fights() - (4 if whole else 1):
 		r = real.duplicate()
 		r["w"] = int(real["ko_w"]) + int(real["sub_w"]) + int(real["dec_w"])
 		r["l"] = int(real["ko_l"]) + int(real["sub_l"]) + int(real["dec_l"])
@@ -285,7 +383,7 @@ static func fit_record(f: Fighter) -> void:
 	r["d"] = maxi(int(r.get("d", 0)), int(real["d"]))
 	r["nc"] = maxi(int(r.get("nc", 0)), int(real["nc"]))
 	f.record = r
-	if complete(f) and f.history.is_empty():
+	if (whole or complete(f)) and f.history.is_empty():
 		var run := 0
 		var want := ""
 		for i in range(l.size() - 1, -1, -1):
