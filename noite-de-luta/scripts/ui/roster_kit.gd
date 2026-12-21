@@ -329,6 +329,9 @@ static func last_fight_card(w: GameWorld, f: Fighter, hst: Dictionary) -> Contro
 
 
 static func _last_fight_body(w: GameWorld, f: Fighter, o: Fighter, hst: Dictionary, v: VBoxContainer) -> void:
+	var gold := bool(hst.get("title", false)) or bool(hst.get("interim", false))
+	ArenaArt.mount(v.get_parent(), ArenaArt.Scene.TITLE if gold else ArenaArt.Scene.DUEL, 0.92)
+	ArenaArt.shade(v.get_parent(), 0.19, 0.92, true)
 	var res := String(hst.get("res", ""))
 	var top := UIKit.hbox(8)
 	var tl := UIKit.label(I18n.t("ÚLTIMA LUTA"), "Caps")
@@ -356,7 +359,8 @@ static func _last_fight_body(w: GameWorld, f: Fighter, o: Fighter, hst: Dictiona
 		box.custom_minimum_size = Vector2(px, px - 16)
 		box.clip_contents = true
 		var bust := FightKit.cutout(w, who, px, i == 1, 1.25)
-		BrandBackdrop.corner_light(bust, i == 1)
+		if not gold:
+			BrandBackdrop.corner_light(bust, i == 1)
 		bust.position = Vector2(0, 4)
 		bust.size = Vector2(px, px)
 		box.add_child(bust)

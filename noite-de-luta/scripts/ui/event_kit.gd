@@ -373,7 +373,11 @@ static func tv_card(w: GameWorld, cb: Callable) -> PanelContainer:
 	TVDeal.ensure(w)
 	var p := TVDeal.partner_of(w)
 	var card := UIKit.card("CardHighlight" if TVDeal.pending(w) else "Card", UITokens.S1)
-	card.add_child(UIKit.section_header("Contrato de TV", "Propostas" if TVDeal.pending(w) else "Ver", cb))
+	var studio := UIKit.ink_card(func(v: VBoxContainer):
+		v.add_child(UIKit.section_header("Contrato de TV", "Propostas" if TVDeal.pending(w) else "Ver", cb)))
+	ArenaArt.mount(studio, ArenaArt.Scene.TV, 0.86)
+	ArenaArt.shade(studio, 0.87, 0.40)
+	card.add_child(studio)
 	var head := UIKit.hbox(8)
 	var nm := UIKit.label(String(p["name"]), "H3")
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL

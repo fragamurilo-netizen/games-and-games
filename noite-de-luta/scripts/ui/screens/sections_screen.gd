@@ -291,6 +291,7 @@ func _build_sections(w: GameWorld) -> void:
 			break
 	if not recent.is_empty():
 		_below.add_child(UIKit.ink_card(func(v: VBoxContainer):
+			ArenaArt.mount(v.get_parent(), ArenaArt.Scene.TUNNEL, 0.43)
 			v.add_child(UIKit.kicker(I18n.t("Vistos por último"), UIColors.ON_INK_MUTED))
 			v.add_child(MenuKit.faces(w, recent, content_width() - 40, "recent"))
 		, UITokens.S1))

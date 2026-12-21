@@ -26,7 +26,8 @@ func setup(p: Dictionary) -> void:
 	arena.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	arena.color = Color.BLACK
 	arena.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	MenuArt.photo(arena, MenuArt.ARENA, Color(0.23, 0.24, 0.28) if UILayout.is_landscape() else Color(0.09, 0.10, 0.12))
+	ArenaArt.mount(arena, ArenaArt.Scene.ARENA, 0.62)
+	ArenaArt.shade(arena, 0.24, 0.81, true)
 	add_child(arena)
 	move_child(arena, 0)
 	max_content_width = 1620.0
@@ -139,6 +140,7 @@ func _fill_cover(stage: Control) -> void:
 			var b := s.y * (0.30 if top else 0.53)
 			pic.draw_polygon(PackedVector2Array([Vector2(0, a), Vector2(s.x, a), Vector2(s.x, b), Vector2(0, b)]),
 				PackedColorArray([Color(0,0,0,0.89), Color(0,0,0,0.28 if top else 0.80), Color(0,0,0,0), Color(0,0,0,0)])))
+	ArenaArt.rail(pic, Color("#F21B2F"), Color("#FFFFFF"))
 	var logo := BrandLogo.new(116, 118, true)
 	logo.word_a.add_theme_color_override(&"font_color", UIColors.ON_INK)
 	pic.add_child(logo)
@@ -154,7 +156,7 @@ func _fill_cover(stage: Control) -> void:
 	nameplate.add_child(meta)
 	var caption := UIKit.colored(athlete[1], Color.WHITE)
 	caption.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	caption.add_theme_font_override(&"font", BrandLogo.font(900, 67))
+	caption.add_theme_font_override(&"font", Fonts.display())
 	caption.add_theme_font_size_override(&"font_size", 66)
 	nameplate.add_child(caption)
 	pic.add_child(nameplate)
@@ -215,7 +217,7 @@ func _faceoff(px: int) -> Control:
 	var art := Control.new()
 	art.clip_contents = true
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	MenuArt.photo(art, MenuArt.ARENA, Color(0.55, 0.56, 0.62))
+	ArenaArt.mount(art, ArenaArt.Scene.DUEL)
 	art.custom_minimum_size.y = px
 	art.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	art.add_child(st)

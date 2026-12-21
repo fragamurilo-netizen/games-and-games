@@ -316,11 +316,9 @@ func _hero(v: VBoxContainer, r: Dictionary) -> void:
 	stage.custom_minimum_size.y = 209
 	var art := Control.new()
 	art.clip_contents = true
-	var plate := UfcArt.gold() if r.rank == 0 else UfcArt.red()
-	if plate != null:
-		art.draw.connect(func(): UfcArt.stage_plate(art, plate))
-	else:
-		Ringside.backdrop(art, accent, 244)
+	var scene := ArenaArt.Scene.BELT if r.rank == 0 else (ArenaArt.Scene.RED if r.rank in range(1, 16) else ArenaArt.Scene.BLUE)
+	ArenaArt.mount(art, scene)
+	ArenaArt.shade(art, 0.94, 0.12)
 	var face := _portrait(r, 238, 1.1)
 	face.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	face.offset_left = -224

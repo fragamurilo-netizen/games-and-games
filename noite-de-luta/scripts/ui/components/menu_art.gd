@@ -16,6 +16,10 @@ static func photo(panel: Control, path: String, tint := Color.WHITE, focus := Ve
 	if path == PLAYER:
 		_player(panel)
 		return
+	if path in [ARENA, GYM, FACEOFF]:
+		var scene := ArenaArt.Scene.ARENA if path == ARENA else (ArenaArt.Scene.GYM if path == GYM else ArenaArt.Scene.TUNNEL)
+		ArenaArt.mount(panel, scene, tint.r)
+		return
 	var texture := load(path) as Texture2D
 	if texture == null:
 		return

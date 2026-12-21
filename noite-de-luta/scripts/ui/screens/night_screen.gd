@@ -113,8 +113,23 @@ func _matchup(w: GameWorld, b: Bout) -> String:
 func _simulation_bar(w: GameWorld, ev: FightEvent, queue: Array) -> Control:
 	var panel := UIKit.card("Card", UITokens.S1)
 	panel.name = "NightQueue"
-	panel.add_child(UIKit.kicker(I18n.t("A seguir")))
-	panel.add_child(UIKit.label(_matchup(w, queue[0]), "Section", true))
+	var next: Bout = queue[0]
+	var duel := UIKit.hbox(4)
+	duel.alignment = BoxContainer.ALIGNMENT_CENTER
+	ArenaArt.mount(duel, ArenaArt.fight(next))
+	duel.add_child(FightKit.cutout(w, w.fighter(next.a), 107))
+	var names := UIKit.vbox(0)
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	names.alignment = BoxContainer.ALIGNMENT_CENTER
+	var caption := UIKit.kicker(I18n.t("A seguir"), Color("#F5C377"))
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	names.add_child(caption)
+	var match_title := UIKit.fit_font(UIKit.colored(_matchup(w, next), Color.WHITE, "Section"), 17)
+	match_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	names.add_child(match_title)
+	duel.add_child(names)
+	duel.add_child(FightKit.cutout(w, w.fighter(next.b), 107, true))
+	panel.add_child(duel)
 	var before_main := simulation_queue(w, ev, true)
 	if queue.size() > 1:
 		var choices := UIKit.hbox(8)

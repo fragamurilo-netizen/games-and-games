@@ -148,6 +148,7 @@ static func detail(screen, w: GameWorld, c: VBoxContainer, div: String) -> void:
 	var it := Titles.interim_of(w, div)
 	c.add_theme_constant_override(&"separation", UITokens.S2)
 	c.add_child(_hero(w, div, champ, belt))
+	c.add_child(UIKit.button("Radar da divisão", "GhostButton", UIManager.push.bind("rankings", {"div": div, "radar": true})))
 	if belt != null:
 		c.add_child(_booked(w, belt, "Disputa de cinturão"))
 	if qual != null and qual.status == "marcada":
@@ -282,7 +283,7 @@ static func offer(screen, w: GameWorld, fa: Fighter, fb: Fighter, mode: String, 
 	var state := {"event": dates[0], "mult":1.0}
 	var details := UIKit.vbox(7)
 	box.add_child(UIKit.eyebrow({"title":"Cinturão", "interim":"Interino", "qualifier":"Eliminatória"}[mode]))
-	box.add_child(FightKit.faceoff(w, fa, fb, 126))
+	box.add_child(FightKit.faceoff(w, fa, fb, 126, true, false, mode != "qualifier"))
 	box.add_child(UIKit.scroll_tabs(items, str(dates[0].id), func(key: String):
 		state.event = w.event(int(key))
 		_cost(details, w, fa, fb, mode, state)))

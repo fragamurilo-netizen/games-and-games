@@ -75,7 +75,9 @@ func refresh() -> void:
 		columnize(c, 1, 2)
 		return
 	var past := Org.past_events(w)
-	c.add_child(UIKit.ink_card(_identity.bind(w, t), 12))
+	var identity := UIKit.ink_card(_identity.bind(w, t), 12)
+	ArenaArt.house(identity, t)
+	c.add_child(identity)
 	if Org.real_presidency(w):
 		c.add_child(UIKit.segment([["dana","Dana White"],["player",I18n.t("Eu mesmo")]], "dana" if w.support.get("dana", true) else "player", func(k: String):
 			w.support["dana"] = k == "dana"
@@ -123,6 +125,7 @@ func refresh() -> void:
 
 func _identity(card: VBoxContainer, w: GameWorld, t: Team) -> void:
 	var head := UIKit.hbox(16)
+	head.custom_minimum_size.y = 146
 	var badge := TeamBadge.new()
 	badge.team = t
 	badge.custom_minimum_size = Vector2(104, 104)

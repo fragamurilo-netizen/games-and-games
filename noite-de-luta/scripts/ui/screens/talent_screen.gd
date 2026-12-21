@@ -403,11 +403,8 @@ func _hero(v: VBoxContainer,f: Fighter,r: Dictionary) -> void:
 	band.custom_minimum_size.y = 200
 	var art := Control.new()
 	art.clip_contents = true
-	var plate := UfcArt.gold() if view == "ufc" else null
-	if plate != null:
-		art.draw.connect(UfcArt.stage_plate.bind(art, plate))
-	else:
-		Ringside.backdrop(art, UIColors.D_ACCENT, 230)
+	ArenaArt.mount(art, ArenaArt.profile(world(), f))
+	ArenaArt.shade(art, 0.94, 0.15)
 	var pic := FightKit.cutout(world(),f,220,false,1.06)
 	pic.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	pic.offset_left = -209
@@ -498,7 +495,9 @@ func _open(id: int) -> void:
 
 func _profile(c: VBoxContainer,w: GameWorld,f: Fighter) -> void:
 	var head := UIKit.hbox(16)
-	head.add_child(BrandBackdrop.portrait_panel(FightKit.cutout(w,f,166,false,1.08)))
+	ArenaArt.mount(head, ArenaArt.profile(w, f), 0.82)
+	ArenaArt.shade(head, 0.08, 0.94)
+	head.add_child(FightKit.cutout(w,f,166,false,1.08))
 	var bio := UIKit.vbox(3)
 	bio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bio.alignment = BoxContainer.ALIGNMENT_CENTER

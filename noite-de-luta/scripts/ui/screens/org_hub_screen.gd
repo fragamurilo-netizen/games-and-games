@@ -181,7 +181,7 @@ func _night_body(w: GameWorld, ev: FightEvent, card: VBoxContainer) -> void:
 		card.add_child(UIKit.kicker(I18n.t("%d de %d lutas feitas") % [done, lst.size()], UIColors.ON_INK_MUTED))
 	if not lst.is_empty():
 		var main: Bout = lst.back()
-		card.add_child(FightKit.faceoff(w, w.fighter(main.a), w.fighter(main.b), 200 if UILayout.viewport.y >= 1200 else 128))
+		card.add_child(FightKit.faceoff(w, w.fighter(main.a), w.fighter(main.b), 200 if UILayout.viewport.y >= 1200 else 128, true, false, ArenaArt.fight(main) == ArenaArt.Scene.TITLE))
 		if main.title:
 			card.add_child(UIKit.colored("Valendo o cinturão dos %s" % Matchmaker.division_name(main.division, true), UIColors.GOLD, "Small"))
 		elif main.interim:

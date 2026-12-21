@@ -146,14 +146,16 @@ func _profile_hero(w: GameWorld, f: Fighter) -> Control:
 	solid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(solid)
 	solid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var key := "ficha-dourado" if champ else "ficha-vermelho"
-	var background := Raster.layer("res://assets/ui/profile/%s.jpg" % key)
-	if background != null:
-		background.name = "AthleteHeroRaster"
-		stage.add_child(background)
-		background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
-	# Retrato dinâmico do jogo; não usa nenhum pixel das referências de UI.
+	var scene := ArenaArt.profile(w, f)
+	var background := Control.new()
+	background.name = "AthleteHeroRaster"
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage.add_child(background)
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ArenaArt.mount(background, scene)
+	ArenaArt.shade(background, 0.48, 0.02)
+	var edge := Color("#EFC67A") if scene == ArenaArt.Scene.BELT else (Color("#3F96F3") if scene == ArenaArt.Scene.BLUE else Color("#E31D32"))
+	ArenaArt.rail(background, edge, edge.darkened(0.47))
 	var portrait_size := clampi(roundi(content_width() * 0.53), 180, 410)
 	# A ficha usa o mesmo busto recortado das listas. Os corpos de meio
 	# quadro e o ensaio com o cinturão ficam no seletor de poses.

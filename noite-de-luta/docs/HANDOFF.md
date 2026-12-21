@@ -1,5 +1,13 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 175 de 21/12/2026 — CagePulse MMA 3.57.0 (versionCode 204) — Radar das divisões e arte de arena
+
+**Rankings → categoria de peso → Radar** e **Organização → Divisões → categoria → Radar da divisão**. Em alta, Em baixa e Mais hype mostram até cinco profissionais ativos por lista. O filtro permite consultar o elenco da liga, o mundo todo ou quem está fora da liga. Sem divisão ativa na liga, a busca cobre o mundo. Tocar na linha abre a ficha. A escolha da visualização do elenco é preservada.
+
+`scripts/systems/division_radar.gd` lê as cinco últimas lutas válidas em 104 semanas. Sem resultado e lutas em outros pesos identificados ficam de fora. Registros antigos sem peso usam a categoria atual. São necessárias pelo menos duas vitórias ou derrotas consecutivas e uma luta nas últimas 52 semanas para entrar nas séries. O placar individual de hype combina a curva de fama de bilheteria com fase e cinturão. Não altera fama, ranking, save nem simulação. A lista anterior ao jogo usa o arquivo sem calcular os cartéis dos adversários. `tools/division_radar_probe.gd` testa filtros, sequências, desempate esportivo, estrela em má fase e leitura sem consumo de sorteios.
+
+`ArenaArt` usa nove cenários em três pranchas para menus, equipes, organização, talentos, atletas, confrontos e resultados. Campeões recebem a luz dourada do cinturão, ranqueados do top 15 a grade vermelha, outros profissionais a arena azul, amadores a academia e aposentados o túnel. As capas escolhidas pelo jogador e as silhuetas de atletas reais sem foto continuam disponíveis. `tools/visual_career_runner.gd` percorre o Radar, alterna liga e gênero, valida o tamanho da pontuação e registra as telas.
+
 ## Rodada 174 de 21/12/2026 — CagePulse MMA 3.56.0 (versionCode 203) — Histórico, noite de luta e presidência
 
 Na Ficha, a última luta fica logo depois da forma e da condição, antes dos botões de edição. **Histórico completo** abre a Carreira com a lista expandida e a rolagem no início das lutas. A lista também é a primeira seção para quem escolhe a aba Carreira. A contraluz separa as silhuetas do fundo. A chamada do evento quebra linha ao lado da marca.
