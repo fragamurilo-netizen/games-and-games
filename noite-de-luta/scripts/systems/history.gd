@@ -80,7 +80,83 @@ static func _mirror(w: GameWorld) -> bool:
 
 static func eras(w: GameWorld = null) -> Array:
 	var source: Array = doc().get("eras", [])
-	return Mirror.periods(source) if _mirror(w) else source
+	var result: Array = Mirror.periods(source) if _mirror(w) else source.duplicate()
+	if w == null or w.week <= 0:
+		return result
+	# O fim de um reinado longo ou a troca de metade dos campeões fecha
+	# um ciclo. Reconstituir pela linhagem também funciona em saves antigos.
+	var shifts := {}
+	var leaders := {}
+	for div: String in w.title_history:
+		for reign: Dictionary in reigns(w,div):
+			if reign.interim or int(reign.id) < 0:
+				continue
+			if int(reign.start) >= 0 and int(reign.start) <= w.week and not reign.hist:
+				var year := int(GameWorld.date_of(reign.start).year)
+				if not shifts.has(year):
+					shifts[year] = []
+				shifts[year].append(div)
+			var last := int(reign.end)
+			if last == END_NOW:
+				last = w.week
+			if last < 0 or last > w.week or int(reign.def) < 3 or last - maxi(0,int(reign.start)) < 52:
+				continue
+			var end_year := int(GameWorld.date_of(last).year)
+			if int(reign.def) > int(leaders.get(end_year,{}).get("def",0)):
+				leaders[end_year] = reign
+	var start := int(GameWorld.START.year)
+	var changed := {}
+	var total := 0
+	var leader := {}
+	for year in range(start,w.year()+1):
+		for div: String in shifts.get(year,[]):
+			changed[div] = true
+			total += 1
+		var recent: Dictionary = leaders.get(year,{})
+		if int(recent.get("def",0)) > int(leader.get("def",0)):
+			leader = recent
+		var turnover := changed.size() >= maxi(3,ceili(w.title_history.size()*0.5))
+		var dynasty := not leader.is_empty() and int(leader.end) != END_NOW
+		if year < w.year() and (year == start or not (turnover or dynasty or year-start >= 4)):
+			continue
+		if total == 0 and leader.is_empty():
+			continue
+		var title := "Troca de guarda" if turnover else "Estabilidade no topo"
+		var summary := "%s em %s." % [Fmt.plural(total,"novo reinado","novos reinados"),Fmt.plural(changed.size(),"divisão","divisões")]
+		if total == 0:
+			summary = "Nenhum novo reinado começou no período."
+		if not leader.is_empty():
+			title = "A era de " + String(leader.name)
+			summary = "%s somou %d defesas no reinado. " % [leader.name, leader.def] + summary
+		result.append({"de":start,"ate":year,"nome":title,"texto":summary,"live":true})
+		start = year + 1
+		changed = {}
+		leader = {}
+		total = 0
+	return result
+
+
+static func classics(w: GameWorld) -> Array:
+	var out := []
+	for rows: Array in w.site.get("classics",{}).values():
+		out.append_array(rows.duplicate(true))
+	# Os prêmios de anos encerrados recuperam também a memória de saves
+	# anteriores, que não registravam knockdowns no acervo.
+	for season: Dictionary in w.awards:
+		for award: Dictionary in season.get("items",[]):
+			if award.get("key") != "luta" or int(season.year) < int(GameWorld.START.year) or int(award.get("week",-1)) < 0 or not award.has_all(["a","b","text","event"]):
+				continue
+			var existing := out.filter(func(r: Dictionary) -> bool:
+				return int(r.week) == int(award.week) and int(r.a) == int(award.a) and int(r.b) == int(award.b))
+			var label := "Luta do ano · %d" % int(season.year)
+			if existing.is_empty():
+				var row := award.duplicate()
+				row.note = label
+				out.append(row)
+			else:
+				existing[0].note = label + " · " + String(existing[0].note)
+	out.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return int(a.week) > int(b.week))
+	return out
 
 
 static func org(w: GameWorld = null) -> Dictionary:

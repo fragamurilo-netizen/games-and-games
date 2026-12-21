@@ -1,5 +1,14 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 178 de 21/12/2026 — CagePulse MMA 3.60.0 (versionCode 207) — Transmissão e ranking mundial
+
+- **Rankings → Mundial.** `Rankings.worldwide` reúne profissionais ativos pelo peso ou peso por peso, separado por sexo. Soma mérito recente, sequência, atividade e títulos ao rating. Na lista geral desconta a mediana de cada peso. A classificação da liga e a fila do cinturão permanecem independentes.
+- **História.** Até dois destaques por ano em `site.classics`, selecionados por desempenho, importância e desfecho. Inclui as Lutas do Ano disponíveis nos prêmios antigos. As eras usam os reinados do save, as trocas de titulares e as defesas. O perfil mostra a turma de entrada no Hall da Fama e abre Legado.
+- **UFC.** A seleção automática e o relatório consideram sequência, inatividade, idade, nível de oposição, cartel, interrupções e retornos. A seletiva diferencia um nocaute rápido de uma decisão dividida. A presidência pode antecipar uma aposta elegível.
+- **Arena.** A câmera 3D acompanha as posições animadas das cabeças, luvas e apoios. Nova escala, panorâmica, luz, sombra e contraste no 2D e 3D. Pivô de apoio corrigido sem mudar os limites do teste de golpes.
+- **Retratos e edição.** Cache v92, ajuste de luz, enquadramento e redução de reflexos nos ombros. Abrir Gemini salva o PNG via MediaStore no Android 10+ ou solicita o local de gravação. O anexo continua manual. Geral e potencial têm controles próprios de 1, 5 e 10 pontos na ficha e no editor.
+- **Verificação.** Comparação de 58 quadros 2D e 3D no Linux, teste de 240 pontos de câmera, 36.450 quadros de apoio, 71 verificações do editor e referência de 26 semanas. `spotlight_runner` verifica o ranking, perfil e histórico em 320×720 e 390×844. O Godot registra avisos de recursos ao encerrar a interface. Sem aparelho Android físico para validar a galeria e a troca de aplicativo.
+
 ## Rodada 177 de 21/12/2026 — CagePulse MMA 3.59.0 (versionCode 206) — Carreiras, cinturões e montagem de cards
 
 - **Cinturões e perfil.** A linhagem da categoria mostra os últimos campeões e abre o histórico completo. A ficha separa as passagens como campeão e interino em cada divisão. `History.reign_duration` conta os dias a partir das semanas guardadas, até hoje para o campeão atual. Omite a duração sem data de término e mostra menos de uma semana para um reinado recém-iniciado.

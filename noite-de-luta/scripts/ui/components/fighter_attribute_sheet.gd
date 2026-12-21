@@ -12,6 +12,7 @@ var _edit: Dictionary
 var _raw := {}
 var _step := 1
 var _overall: Label
+const Desk := preload("res://scripts/ui/components/editor_ui.gd")
 var _errors := {}
 var _rows: VBoxContainer
 var _status: Label
@@ -38,7 +39,6 @@ func setup(source: BaseScreen, w: GameWorld, f: Fighter) -> bool:
 	name = "FighterAttributesSheet"
 	add_theme_constant_override(&"separation", 12)
 	add_child(_heading(w, f))
-	add_child(UIKit.segment([["1","± 1"],["5","± 5"],["10","± 10"]], "1", func(k: String): _step = int(k)))
 	var groups: Array = []
 	for i in Fighter.GROUPS.size():
 		groups.append([str(i), Fighter.GROUPS[i][0]])
@@ -93,11 +93,11 @@ func _current() -> bool:
 		and available(_world, _actor)
 
 
-func _shift(key: String, direction: int, group: int) -> void:
+func _shift(key: String, amount: int, group: int) -> void:
 	if not _errors.is_empty():
 		_reply(I18n.t("Corrija os números destacados."))
 		return
-	Edit.shift_rating(_edit.draft,key,direction * _step)
+	Edit.shift_rating(_edit.draft, key, amount)
 	for attr: String in Fighter.ATTRS:
 		if key == "overall" or key == attr:
 			_raw[attr] = Edit.display(attr, _edit.draft[attr])
@@ -105,19 +105,20 @@ func _shift(key: String, direction: int, group: int) -> void:
 
 
 func _buttons(row: HBoxContainer, key: String, group: int) -> void:
-	var title := "Geral" if key == "overall" else Edit.label(key)
-	row.add_child(UIKit.icon_button("minus", _shift.bind(key,-1,group), I18n.t("Diminuir") + " · " + title))
-	row.add_child(UIKit.icon_button("plus", _shift.bind(key,1,group), I18n.t("Aumentar") + " · " + title))
+	var title := Edit.label(key)
+	row.add_child(UIKit.icon_button("minus", func(): _shift(key, -_step, group), I18n.t("Diminuir") + " · " + title))
+	row.add_child(UIKit.icon_button("plus", func(): _shift(key, _step, group), I18n.t("Aumentar") + " · " + title))
 
 
 func _render(group: int) -> void:
 	UIKit.clear(_rows)
-	var level := UIKit.hbox(8)
 	_overall = UIKit.label("", "Section")
-	_overall.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	level.add_child(_overall)
-	_buttons(level, "overall", group)
-	_rows.add_child(level)
+	_rows.add_child(_overall)
+	_rows.add_child(Desk.rating_steps(I18n.t("Geral"), func(amount: int): _shift("overall", amount, group)))
+	var potential := Edit.label("potential")
+	_rows.add_child(UIKit.label("%s   %d → %d" % [potential, roundi(_actor.potential), roundi(_edit.draft.potential)], "Section"))
+	_rows.add_child(Desk.rating_steps(potential, func(amount: int): _shift("potential", amount, group)))
+	_rows.add_child(UIKit.segment([["1","± 1"],["5","± 5"],["10","± 10"]], str(_step), func(k: String): _step = int(k)))
 	for key: String in Fighter.GROUPS[group][1]:
 		if not _edit.original.has(key):
 			continue
@@ -173,13 +174,13 @@ func _capture(key: String, value: String) -> void:
 
 func _summary() -> void:
 	_overall.text = I18n.t("Geral") + "   %d → %d" % [_actor.level(),Edit.draft_level(_edit.draft)]
-	var count := 0
+	var count := int(_edit.original.potential != _edit.draft.potential)
 	for key: String in Fighter.ATTRS:
 		if _edit.original.get(key) != _edit.draft.get(key):
 			count += 1
 	_review_button.disabled = count == 0 or not _errors.is_empty()
 	_status.text = I18n.t("Corrija os números destacados.") if not _errors.is_empty() \
-		else (I18n.t("%d atributos no rascunho") % count if count else I18n.t("Nenhum atributo alterado."))
+		else (I18n.t("%d alterações no rascunho") % count if count else I18n.t("Nenhum atributo alterado."))
 
 
 func _fingerprint() -> String:
@@ -193,7 +194,7 @@ func _check() -> Dictionary:
 		return {"error": I18n.t("Corrija os números destacados."), "changes": {}}
 	var result := Edit.preview(_world, _edit)
 	for key: String in result.changes:
-		if key not in Fighter.ATTRS:
+		if key != "potential" and key not in Fighter.ATTRS:
 			return {"error": I18n.t("Campo indisponível para esta ficha."), "changes": {}}
 	return result
 

@@ -165,21 +165,28 @@ func _reign_card(w: GameWorld, r: Dictionary) -> Control:
 # --- Eras ------------------------------------------------------------------------------------
 
 func _eras(w: GameWorld, c: VBoxContainer) -> void:
-	c.add_child(_org_card(w))
 	var cards: Array = []
 	var eras := History.eras(w)
 	for i in range(eras.size() - 1, -1, -1):
 		cards.append(_era_card(w, eras[i]))
 	for k: Control in cards:
 		c.add_child(k)
+	c.add_child(_org_card(w))
 	columnize(c, 1, 2, 1)
+
+
+func _paper(w: GameWorld) -> Dictionary:
+	var palette: Dictionary = _studio().scope(OrgLook.top(w).ident).duplicate()
+	palette.ink = UIColors.TEXT
+	palette.accent_text = UIColors.ink(UIColors.RED)
+	return palette
 
 
 func _org_card(w: GameWorld) -> Control:
 	var o := History.org(w)
 	var card := UIKit.card("Card", UITokens.S1)
 	var f0: Array = String(o.get("fundacao", "1993-11")).split("-")
-	_studio().header(card, _studio().scope(OrgLook.top(w).ident), w.league_short(), Fmt.month_year(int(f0[1]), int(f0[0])))
+	_studio().header(card, _paper(w), w.league_short(), Fmt.month_year(int(f0[1]), int(f0[0])))
 	card.add_child(UIKit.label(String(o.get("texto", "")), "Small", true))
 	card.add_child(UIKit.kv("Fundador", String(o.get("fundador", ""))))
 	card.add_child(UIKit.kv("Donos", String(o.get("donos", "")).substr(0, 1).to_upper() + String(o.get("donos", "")).substr(1)))
@@ -195,7 +202,7 @@ func _era_card(w: GameWorld, e: Dictionary) -> Control:
 	var y0 := int(e.get("de", 1993))
 	var y1 := int(e.get("ate", y0))
 	var card := UIKit.card("Card", UITokens.S1)
-	_studio().header(card, _studio().scope(OrgLook.top(w).ident), "%d a %d" % [y0, y1], String(e.get("nome", "")))
+	_studio().header(card, _paper(w), str(y0) if y0 == y1 else "%d a %d" % [y0, y1], String(e.get("nome", "")))
 	card.add_child(UIKit.label(String(e.get("texto", "")), "Small", true))
 	if y0 <= 1996:
 		var names: Array = []
@@ -216,6 +223,12 @@ func _era_card(w: GameWorld, e: Dictionary) -> Control:
 			var rid := int(r["id"])
 			var l := UIKit.label(line, "Small", true)
 			card.add_child(UIKit.tap_row(l, _open.bind(w, rid, r.name, line)))
+	if e.get("live",false):
+		for row: Dictionary in History.classics(w):
+			if int(GameWorld.date_of(int(row.week)).year) in range(y0,y1+1):
+				card.add_child(UIKit.menu_row("history","Luta marcante",row.text,UIManager.push.bind("history",{"tab":"lutas"})))
+				break
+		return UIKit.card_panel(card)
 	for e2: Array in History.memorable(w):
 		var d := GameWorld.date_of(int(e2[0]))
 		if int(d["year"]) < y0 or int(d["year"]) > y1:
@@ -261,6 +274,19 @@ func _legend_row(w: GameWorld, f: Fighter) -> Control:
 # --- Lutas -----------------------------------------------------------------------------------
 
 func _fights(w: GameWorld, c: VBoxContainer) -> void:
+	var saved := History.classics(w)
+	if not saved.is_empty():
+		c.add_child(UIKit.section_header("Lutas que todo fã lembra"))
+		for row: Dictionary in saved:
+			var card := UIKit.card("Card",UITokens.S1)
+			card.add_child(UIKit.kicker("%s · %s" % [row.event,GameWorld.week_short(int(row.week))], UIColors.GOLD))
+			var a := w.fighter(int(row.a))
+			var b := w.fighter(int(row.b))
+			if a != null and b != null:
+				card.add_child(FightKit.faceoff(w,a,b,96,false,true))
+			card.add_child(UIKit.label(row.text,"H3",true))
+			card.add_child(UIKit.colored(row.note,UIColors.MUTED,"Small",true))
+			c.add_child(UIKit.card_panel(card))
 	var tours := History.tournaments(w)
 	if not tours.is_empty():
 		c.add_child(UIKit.section_header("Torneios de uma noite"))

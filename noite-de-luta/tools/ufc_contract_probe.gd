@@ -14,6 +14,22 @@ func _initialize() -> void:
 	AppSettings.real_ufc = true
 	RealWorld.pending = true
 	var w := Org.new_career("UFC", "UFC", "USA", Color.RED, Color.BLACK, 50000000., 2027, "Las Vegas", "UFC APEX", true)
+	var trial := Fighter.new()
+	trial.id = w.next_id
+	trial.birth_year = w.year() - 24
+	trial.last_fight_week = w.week
+	trial.streak = 4
+	trial.record.w = 4
+	_check(Promotions.direct_path(w,trial,82) != "", "Quatro decisões pedem mais experiência")
+	trial.record.ko_w = 3
+	_check(Promotions.direct_path(w,trial,82) == "", "Invicto com três nocautes pode assinar")
+	trial.last_fight_week = w.week - 54
+	_check(Promotions.direct_path(w,trial,82) != "", "Inatividade adia a entrada")
+	trial.last_fight_week = w.week
+	trial.birth_year -= 13
+	_check(Promotions.direct_path(w,trial,82) != "", "Veterano precisa de cartel")
+	trial.record.w = 12
+	_check(Promotions.direct_path(w,trial,82) == "", "Veterano em alta")
 	var state := w.rng.state
 	var next := w.next_id
 	var pool := Promotions.prospects(w)

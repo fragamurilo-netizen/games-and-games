@@ -64,7 +64,7 @@ void fragment() {
 	float shadow = 1.-smoothstep(.11,.421,light);
 	float specular = smoothstep(.537,.86,light);
 	float skin = flesh*subject_weight;
-	vec3 warm = vec3(.041,.013,-.003)*(1.-specular);
+	vec3 warm = vec3(.028,.009,-.005)*(1.-specular);
 	vec3 reflected = vec3(.019,.029,.046)*shadow;
 	rgb += skin*(warm+reflected)*(1.-.39*light);
 	rgb += face * flesh * (.086+.16*shadow)*(1.-light)*sqrt(max(rgb,vec3(0.)));
@@ -78,9 +78,13 @@ void fragment() {
 	// recebem luz fria rebatida da grade. A pele segue com contraste.
 	rgb = mix(vec3(dot(rgb,y)),rgb,1.011+.082*skin-.15*shadow*(1.-subject_weight));
 	rgb *= vec3(1.) - vec3(.072,.052,.016)*(1.-subject_weight)*(1.-specular);
-	rgb += vec3(.019,.029,.052)*(1.-subject_weight)*smoothstep(.01,.17,light)*shadow;
+	rgb += vec3(.010,.016,.026)*(1.-subject_weight)*smoothstep(.01,.17,light)*shadow;
+	// Plateia em penumbra e meios-tons mais neutros na pele.
+	float seats = (1.-subject_weight) * (1.-smoothstep(.1,.52,light));
+	rgb *= 1.-.28*seats;
+	rgb = mix(vec3(dot(rgb,y)),rgb,1.-.09*skin);
 	vec2 v = (UV - focus) * vec2(1.17,1.);
-	rgb *= 1. - 0.405*smoothstep(0.32,0.94,length(v))*(1.-0.74*subject_weight);
+	rgb *= 1. - 0.29*smoothstep(0.32,0.94,length(v))*(1.-0.74*subject_weight);
 	float peak = max(rgb.r,max(rgb.g,rgb.b));
 	float hot = max(0.,peak-0.82);
 	rgb *= (peak-hot + hot/(1.+2.2*hot))/max(peak,0.0001);

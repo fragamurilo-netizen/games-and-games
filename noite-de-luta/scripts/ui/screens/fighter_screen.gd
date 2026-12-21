@@ -154,6 +154,13 @@ func _header(w: GameWorld, f: Fighter) -> Control:
 	paper.content_margin_top = 14
 	paper.content_margin_bottom = 14
 	panel.add_theme_stylebox_override(&"panel", paper)
+	for award: Dictionary in w.hall:
+		if int(award.get("id",-1)) == f.id:
+			var honor := UIKit.menu_row("trophy", "Hall da Fama · %d" % int(award.year),
+				String(award.get("text","")), UIManager.push.bind("legacy", {"tab":"hall"}))
+			honor.name = "HallOfFame"
+			data.add_child(honor)
+			break
 	data.add_child(_ratings(f))
 	_belts(w,f,data)
 	if f.is_pro() and int(f.record["w"]) > 0:

@@ -37,6 +37,10 @@ static func league(w: GameWorld, f: Fighter) -> String:
 		return Rival.name(w)
 	if home(w, f):
 		return w.league_short()
+	if RealOrgs.active():
+		var regional := RealOrgs.name_of_roster(RealOrgs.roster_code(w,f))
+		if regional != "":
+			return regional
 	return I18n.t("Circuito regional")
 
 

@@ -34,6 +34,12 @@ func _ready() -> void:
 		var draft: Dictionary = Edit.begin(w,"fighter",champ.id).draft
 		Edit.shift_rating(draft,"overall",step)
 		_check(Edit.draft_level(draft) == clampi(level+step,1,100), "Geral %+d" % step)
+		var cap := float(champ.potential)
+		_check(draft.potential == cap, "Geral preserva potencial")
+		var before_attrs := Edit.draft_level(draft)
+		Edit.shift_rating(draft, "potential", step)
+		_check(is_equal_approx(draft.potential, clampf(cap + step, 1, 100)), "Potencial %+d" % step)
+		_check(Edit.draft_level(draft) == before_attrs, "Potencial preserva geral")
 		var from := float(draft.maos)
 		Edit.shift_rating(draft,"maos",step)
 		_check(is_equal_approx(draft.maos,clampf(from + step,1,100)), "Mãos %+d" % step)
@@ -66,6 +72,14 @@ func _ready() -> void:
 	await _frames()
 	await _capture("perfil")
 	await _tap("Editar atributos")
+	var sheet := UIManager._modals.back().find_child("FighterAttributesSheet", true, false) as Control
+	await _tap("Potencial -5")
+	if sheet != null:
+		var review: Dictionary = sheet._check()
+		_check(review.error.is_empty() and review.changes.size() == 1 and review.changes.has("potential"), "Revisão exclusiva de potencial")
+	else:
+		_check(false, "Ficha de atributos")
+	await _tap("Geral -1")
 	await _capture("atributos")
 	UIManager.close_all_modals()
 	await _frames()
@@ -76,6 +90,8 @@ func _ready() -> void:
 	UIManager.goto("career_editor",{"fighter":champ.id,"tab":"atributos"})
 	await _frames()
 	await _capture("editor")
+	await _tap("Potencial -10")
+	_check(is_equal_approx(UIManager.current().get("_edit").draft.potential, champ.potential - 10), "Prévia do potencial")
 	await _tap("Geral -5")
 	await _frames()
 	_check(Edit.draft_level(UIManager.current().get("_edit").draft) == level - 5,"Prévia de geral")
@@ -150,5 +166,47 @@ func _ready() -> void:
 	_check(data.size() > 100 and img.load_png_from_buffer(data) == OK, "PNG gerado")
 	print("PNG do retrato ",img.get_size())
 	_check((await Export.png({"photo_only":true})).is_empty(), "Não exporta silhueta")
+	await _world_tests(w,first)
 	print("Destaques · %d falhas" % fails)
 	get_tree().quit(1 if fails else 0)
+
+
+func _world_tests(w: GameWorld, first: Bout) -> void:
+	var state := w.rng.state
+	var saved_ranks := w.rankings.duplicate(true)
+	var rows := Rankings.worldwide(w,"m","M70")
+	var external := false
+	for row: Dictionary in rows:
+		var f := w.fighter(row.id)
+		_check(f.division == "M70" and f.is_pro() and not f.retired, "Elegível no peso")
+		external = external or not Promotions.on_roster(w,f)
+	_check(external, "Atletas de fora do UFC")
+	UIManager.goto("rankings",{"div":"M70","worldwide":true})
+	await _frames()
+	await _capture("mundial")
+	await _tap("Peso por peso")
+	await _tap("Feminino")
+	await _capture("mundial-f")
+	_check(w.rng.state == state and w.rankings == saved_ranks, "Mundial preserva a classificação e o sorteio")
+	var winner := w.fighter(first.a)
+	w.hall.append({"id":winner.id,"year":w.year(),"text":"Campeão de teste"})
+	UIManager.goto("fighter",{"id":winner.id})
+	await _frames()
+	_check(UIManager.current().find_child("HallOfFame",true,false) != null,"Hall na ficha")
+	await _capture("hall")
+	first.title = true
+	first.result = {"method":"KO","winner_id":first.a,"detail":"Nocaute (socos)","time":289.0,"round":first.rounds,"edge":-150.0}
+	Legacy.on_bout(w,first,null)
+	_check(not History.classics(w).is_empty(),"Virada no último minuto")
+	var archive := w.site.duplicate(true)
+	UIManager.goto("history",{"tab":"lutas"})
+	await _frames()
+	await _capture("classicos")
+	w.week += 135
+	w.title_history[first.division].append({"id":first.a,"name":winner.display_name(),"week":first.week,"def":4})
+	w.champions[first.division] = first.a
+	_check(History.eras(w).any(func(era: Dictionary) -> bool: return String(era.nome).contains(winner.display_name())),"Era do campeão")
+	UIManager.goto("history",{"tab":"eras"})
+	await _frames()
+	await _capture("eras")
+	_check(w.site.get("classics") == archive.get("classics"),"Consulta preserva os clássicos")

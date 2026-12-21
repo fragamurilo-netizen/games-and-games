@@ -737,6 +737,8 @@ func _fighter_fields(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 				_redraw()))
 			if _style_area == "forma":
 				_tuning(c, FORM, _form_key)
+				if _form_key == "potential":
+					_steps(c, "potential")
 			elif _style_area == "personalidade":
 				if d.has("trait_a"):
 					_cycle(c, "trait_a", Persona.TRAITS.keys())
@@ -756,9 +758,10 @@ func _fighter_fields(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 				_stat_key = Fighter.GROUPS[int(k)][1][0]
 				_focus_after = _stat_key
 				_redraw()))
+			_steps(c, "overall")
+			_steps(c, "potential")
 			_tuning(c, Fighter.GROUPS[int(_group)][1], _stat_key)
 			_steps(c, _stat_key)
-			_steps(c, "overall")
 		"valor":
 			var rows := []
 			for k: String in ["cash", "cut", "fights", "fee", "pay", "rate"]:
@@ -871,17 +874,12 @@ func _steps(c: VBoxContainer, key: String) -> void:
 	if key == "overall":
 		caption.name = "DraftOverall"
 		caption.text = "%s · %d" % [label, Edit.draft_level(_edit.draft)]
+	elif key == "potential":
+		caption.text = "%s · %d" % [label, roundi(_edit.draft.potential)]
 	c.add_child(caption)
-	var row := UIKit.hbox(4)
-	for amount: int in [-10,-5,-1,1,5,10]:
-		var btn := UIKit.button("%+d" % amount, "GhostButton", func():
-			Edit.shift_rating(_edit.draft,key,amount)
-			refresh.call_deferred())
-		btn.accessibility_name = "%s %+d" % [label,amount]
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		UIKit.shrink_button(btn)
-		row.add_child(btn)
-	c.add_child(row)
+	c.add_child(Desk.rating_steps(label, func(amount: int):
+		Edit.shift_rating(_edit.draft, key, amount)
+		refresh.call_deferred()))
 
 
 func _tuning(c: VBoxContainer, keys: Array, selected: String) -> void:

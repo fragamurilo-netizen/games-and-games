@@ -361,7 +361,7 @@ static func draft_level(draft: Dictionary) -> int:
 static func shift_rating(draft: Dictionary, key: String, amount: int) -> void:
 	if amount == 0:
 		return
-	if key in Fighter.ATTRS:
+	if key in Fighter.ATTRS or key == "potential":
 		draft[key] = clampf(float(draft[key]) + amount, 1.0, 100.0)
 		return
 	if key != "overall":
