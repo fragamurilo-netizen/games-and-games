@@ -179,6 +179,16 @@ class CityPlan:
 
     # ------------------------------------------------------------------ bairros
 
+    def _playable(self):
+        """Onde pode haver cidade: dentro da divisa jogável, a 250 m dela (a borda vira serra)."""
+        if getattr(self, "_play", None) is None:
+            st = self.info.get("state")
+            if st is None:
+                self._play = np.ones(self.g.shape(), bool)
+            else:
+                self._play = ndimage.distance_transform_edt(st) * self.g.res > 250.0
+        return self._play
+
     def build_districts(self, h=None, roads=None):
         """Mancha urbana e bairros. O contorno desenhado é só o ponto de partida: a cidade real
         tem borda rasgada, estica ao longo das rodovias, não sobe encosta forte (só a favela
@@ -207,7 +217,7 @@ class CityPlan:
                 + nz.fbm(X / 240.0 + ci, Z / 240.0, 2) * 90.0
             if road_d is not None:
                 grow = grow + 850.0 * np.exp(-road_d / 300.0)
-            m = ((sd + grow) > 0) & land & (sd > -2200.0)
+            m = ((sd + grow) > 0) & land & (sd > -2200.0) & self._playable()
             ids = []
             seeds = []
             for b in c["bairros"]:
@@ -256,7 +266,7 @@ class CityPlan:
             ang = np.linspace(0, 2 * math.pi, 14, endpoint=False)
             circ = np.stack([c[0] + np.cos(ang) * r, c[1] + np.sin(ang) * r], axis=1)
             poly = fractal(circ, rng, depth=4, rough=0.25, closed=True)
-            m = (g.mask_array([poly], scale=1) > 0.5) & land
+            m = (g.mask_array([poly], scale=1) > 0.5) & land & self._playable()
             if road_d is not None:
                 near = np.hypot(X - c[0], Z - c[1]) < r * 2.6
                 m |= near & land & (road_d < 90.0 + 60.0 * nz.fbm(X / 300.0, Z / 300.0, 2))

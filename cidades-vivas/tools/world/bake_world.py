@@ -194,6 +194,14 @@ def build_terrain(src, g, nz, rng, pa_def):
         bump = m["h"] * np.exp(-t * t * 2.2) * (0.85 + 0.3 * ridge)
         h = h + np.where(land, bump * smoothstep(0.0, 120.0, d_land), 0.0)
 
+    # borda do recorte jogável: o chão sobe em serra fora da divisa (fecha o mapa como uma bacia
+    # entre a serra e o mar; rodovia que sai passa em túnel). Sem recorte, a divisa é a do estado
+    # e a serra de oeste já está lá.
+    if src.get("recorte"):
+        d_out = ndimage.distance_transform_edt(~info["state"]) * g.res
+        wall = smoothstep(0.0, 1400.0, d_out) * (420.0 + ridge * 380.0) + smoothstep(0.0, 300.0, d_out) * 40.0
+        h = h + np.where(land, wall * smoothstep(0.0, 400.0, d_land), 0.0)
+
     info.update(mtn=mtn, ridge=ridge, X=X, Z=Z, wpa=wpa)
     return h, info
 
@@ -1120,6 +1128,36 @@ def render_saved_map(g, info, src, meta, preview):
     revestimentos.OUT.write_bytes(revestimentos.build())
 
 
+def apply_crop(src):
+    """Recorte jogável (bloco "recorte" da fonte): o mapa vira o retângulo + margem, com a
+    resolução do recorte; a divisa jogável passa a ser o retângulo (a margem é só paisagem);
+    cidades, vilas, marcos, lagos e ilhas de fora saem. Rios, rodovias e ferrovias ficam: são
+    linhas que atravessam a borda e somem na paisagem."""
+    rec = src.get("recorte")
+    if not rec:
+        return
+    x0, z0, x1, z1 = rec["retangulo_km"]
+    m = float(rec.get("margem_km", 2.0))
+    src["limites_km"] = [x0 - m, z0 - m, x1 + m, z1 + m]
+    src["metros_por_pixel"] = float(rec.get("metros_por_pixel", src["metros_por_pixel"]))
+
+    def inside(c, pad=0.0):
+        return x0 - pad <= c[0] <= x1 + pad and z0 - pad <= c[1] <= z1 + pad
+
+    def centre(pts):
+        a = np.asarray(pts, np.float64)
+        return a.mean(axis=0)
+
+    src["cidades"] = [c for c in src["cidades"] if inside(centre(c["contornos"][0] if isinstance(c["contornos"][0][0], list) else c["contornos"]))]
+    src["vilas"] = [v for v in src["vilas"] if inside(v["c"])]
+    src["marcos"] = [mk for mk in src["marcos"] if inside(mk["c"])]
+    src["lagos"] = [lk for lk in src["lagos"] if inside(centre(lk["pontos"]), m)]
+    src["ilhas"] = [il for il in src["ilhas"] if inside(centre(il["pontos"] if isinstance(il, dict) else il), m)]
+    src["balsas"] = [b for b in src["balsas"] if inside(b["de"]) and inside(b["ate"])]
+    # divisa: oeste, norte e leste do retângulo; o sul é o mar
+    src["fronteira"] = dict(src["fronteira"], pontos=[[x0, z1 + m + 1.0], [x0, z0], [x1, z0], [x1, z1 + m + 1.0]])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--preview", default="")
@@ -1135,6 +1173,7 @@ def main():
     seed = int(src.get("semente", 2026))
     rng = np.random.default_rng(seed)
     nz = Noise(seed)
+    apply_crop(src)
     lim = km(src["limites_km"][:2]).tolist() + km(src["limites_km"][2:]).tolist()
     res = float(src["metros_por_pixel"]) * (2 if args.rapido else 1)
     g = Grid(lim[0], lim[1], lim[2], lim[3], res)

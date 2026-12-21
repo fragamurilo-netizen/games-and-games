@@ -10,6 +10,17 @@
  "metros_por_pixel": 20.0,
  "nivel_mar": -0.6,
  "semente": 2026,
+ "recorte": {
+  "_sobre": "Pedaço jogável (escolha do Murilo em 21/12/2026: o mapa menor e caprichado, do tamanho do GTA 5). O gerador monta só o que cai aqui dentro, com a resolução daqui; a margem em volta é paisagem que se vê de longe, sem cidade nem estrada nova. Tire este bloco para voltar ao estado inteiro.",
+  "retangulo_km": [
+   -5.0,
+   -7.0,
+   6.5,
+   3.0
+  ],
+  "margem_km": 2.5,
+  "metros_por_pixel": 10.0
+ },
  "litoral": [
   [
    -18.0,

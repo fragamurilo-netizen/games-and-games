@@ -602,6 +602,23 @@ Estado do `drive_test` (16/12, 22:30 UTC): passa inteiro (fatia 590 m sem batida
 Melhoria futura: fazer a rampa já no `bake_world.py` (perfil das pontes de vias sem perfil),
 para o mapa 2D e o jogo baterem.
 
+### Mapa menor e caprichado: recorte A (21/12, branch `claude/project-thread-mphh09`, base main 44c7b443)
+
+Pedido do Murilo: reduzir o mapa e caprichar muito mais, com jogos de mundo aberto como régua.
+Ele escolheu o recorte A (GTA 5 ~80 km²): Porto Aurora, Capim-Santo, orla e serra.
+- `data/world/costa_verde.json` ganhou o bloco `recorte` (`retangulo_km` [-5, -7, 6.5, 3],
+  `margem_km` 2.5, `metros_por_pixel` 10). Tirar o bloco volta ao estado inteiro.
+- `bake_world.py` `apply_crop()`: limites = retângulo + margem; divisa jogável = retângulo; saem
+  cidades, vilas, marcos, lagos, ilhas e balsas de fora. Fora da divisa o chão sobe em serra
+  (`build_terrain`, "borda do recorte"): o mapa vira uma bacia entre serra e mar e as rodovias
+  saem em túnel. `cityplan._playable()`: cidade e vila só a 250 m para dentro da divisa.
+- `dunas.py` aceitava só grade de 20 m; agora qualquer `res`.
+- Assado: ~2 min, 83 mil prédios (Porto Aurora + Capim-Santo), 3.075 ruas, 16 praias.
+  `--tool=check` e `--tool=region_test` passam.
+Falta (em ordem): impedir o jogador de sair da divisa no jogo; tirar estradas vicinais e
+ligações na margem; subir o detalhe dentro do recorte (marcos únicos, centro com torres,
+orla, porto, morros com favela, serra com mirantes e trilhas); `drive_test` no mapa novo.
+
 ### Próximos passos (na ordem)
 
 1. Rodar o jogo de verdade (`play_test` ou `godot --path .`) e sair da fatia a pé e de carro:
