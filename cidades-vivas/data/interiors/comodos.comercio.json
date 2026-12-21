@@ -1,0 +1,16 @@
+{
+ "_doc": "Cômodos dos fundos dos comércios de rua (tools/content/comercio.py).",
+ "banho_tosa": {
+  "min": 4,
+  "janela": "basculante",
+  "molhado": true,
+  "privado": 1,
+  "luz": "#f2f6ff"
+ },
+ "bancada_conserto": {
+  "min": 2,
+  "janela": "nao",
+  "privado": 2,
+  "luz": "#f2f6ff"
+ }
+}
