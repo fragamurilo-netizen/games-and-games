@@ -10535,6 +10535,8 @@ func _build_layers() -> void:
 	_lay_actors = _add_layer(PaintLayer.new())
 	(_lay_actors as PaintLayer).paint = _paint_actors
 	_lay_actors.material = StageFX.actors()
+	for r: Rig2D in rigs:
+		r.sculpt = AppSettings.cinema
 	# A textura dos corpos termina nas bordas do atlas. O arame em
 	# primeiro plano precisa repetir sem alterar a amostragem do corpo.
 	_lay_rail = _add_layer(PaintLayer.new())
@@ -11038,7 +11040,7 @@ func _fx_params(ox: float) -> void:
 		m.set_shader_parameter("yaw", _azimuth)
 		m.set_shader_parameter("sheen", Vector2(0.2 + 0.58 * left.sheen, 0.2 + 0.58 * right.sheen))
 		m.set_shader_parameter("contrast", (0.78 if boxing else 0.836) + 0.13 * production)
-		m.set_shader_parameter("relief_k", StageFX.RELIEF_K if boxing else 0.963)
+		m.set_shader_parameter("relief_k", StageFX.RELIEF_K)
 		m.set_shader_parameter("lift", 1.025 if boxing else 1.046)
 		m.set_shader_parameter("direct_fill", not boxing and _lay_grade == null and AppSettings.cinema)
 		m.set_shader_parameter("ground_y", _ground)

@@ -81,6 +81,11 @@ var leg_k := 1.0
 var chest_k := 1.0
 var belly := 0.0
 var surface_row := 4
+## Ligado pelo palco com a imagem de cinema: a pele leva só a cor e o ângulo, e o relevo e a luz
+## saem do StageFX (mapa `sculpt.png`). Desligado, valem o atlas e as sombras desenhadas aqui.
+var sculpt := false
+var _skin_turn := 0.0
+var _mute := false
 var tattoo := 0
 var height_k := 1.0
 var reach_k := 1.0
@@ -2847,6 +2852,8 @@ static func _head_shade(fem_row: bool) -> Image:
 ## vistas vizinhas do torso. A película de suor reflete a luz da arena
 ## sem clarear as sombras nem trocar a cor da tatuagem por tinta branca.
 func _wet_skin(surface: float, unit: float, dim: float) -> void:
+	if _mute:
+		return
 	if sheen <= 0.045 or outfit != "" or unit < 12.0:
 		return
 	var part := floori(surface)
@@ -2909,6 +2916,8 @@ func _wet_skin(surface: float, unit: float, dim: float) -> void:
 ## normal divide o ângulo entre a câmera e o refletor. A água se
 ## concentra numa parte menor do relevo conforme aumenta o esforço.
 func _skin_glint(t: float, u: float, length: float, width: float, unit: float, intensity: float) -> void:
+	if _mute:
+		return
 	if sheen < 0.18 or unit < 18.0:
 		return
 	var along := (_at(t + 0.12,u) - _at(t - 0.12,u)).normalized()
@@ -2951,6 +2960,8 @@ func _skin_glint(t: float, u: float, length: float, width: float, unit: float, i
 ## gravidade no sentido longitudinal e transversal permite que a água
 ## desça em direção ao ombro quando a guarda está alta.
 func _runoff(t: float, u: float, phase: float, unit: float, width: float, amount: float) -> void:
+	if _mute:
+		return
 	var wet := amount * smoothstep(0.29, 0.91, sheen)
 	if wet < 0.04 or unit < 20.0:
 		return
@@ -3053,6 +3064,8 @@ func _emit(key: String, dim: float, edge: float = 0.0, ew: float = 1.0, tail: in
 	# fileiras de vértices, por isso cada material mantém seus próprios UVs.
 	if surface >= 0.0:
 		var first := floori(surface)
+		var carved := sculpt and outfit == "" and key in ["na","nl","tronco","fa","fl"]
+		var spin := _turn_code() if carved else 0.0
 		var volume := outfit == "" and key in ["na","nl","tronco","fa","fl"]
 		var body_color := skin.lerp(Color(0.8, 0.22, 0.18), flash * 0.106 * _damage_alpha)
 		var shoulder_fade := lerpf(0.213, -0.167, smoothstep(0.125, 0.284, beard_length))
@@ -3106,6 +3119,8 @@ func _emit(key: String, dim: float, edge: float = 0.0, ew: float = 1.0, tail: in
 				tint.g *= 1.0 + minf(key_light, 0.0) * 0.25
 				tint.b *= 1.0 - minf(key_light, 0.0) * 0.13
 				tint.a = cols[k].a
+				if sculpt and outfit == "":
+					tint = cols[k]
 				if key == "na" and outfit == "":
 					# A transição entre peito e deltoide é curta sob a
 					# barba longa para a ponta não transparecer pelo braço.
@@ -3118,7 +3133,13 @@ func _emit(key: String, dim: float, edge: float = 0.0, ew: float = 1.0, tail: in
 				if blend > 0.001:
 					next_uv[k] = uvs[k] + Vector2(128.0 / ATLAS_W, 0.0)
 					next_cols[k] = Color(tint, blend * tint.a)
-		if volume:
+		if carved:
+			for i in n:
+				if uvs[2 * i].y > 24.0 / SHADE_H:
+					uvs[2 * i].y += spin
+					uvs[2 * i + 1].y += spin
+			_push(pts, cols, uvs)
+		elif volume:
 			_skin_volume(pts, cols, uvs, first, turn, dim >= 1.0)
 		else:
 			_push(pts, cols, uvs)
@@ -3126,6 +3147,12 @@ func _emit(key: String, dim: float, edge: float = 0.0, ew: float = 1.0, tail: in
 			_push(pts, next_cols, next_uv)
 		return
 	_push(pts, cols, uvs)
+
+
+## Ângulo da pele que está de frente para a câmera (`_skin_turn`, em voltas), somado à altura do
+## atlas em passos de 2: o shader separa os dois (StageFX.ACTORS, `turn_a`).
+func _turn_code() -> float:
+	return 2.0 * (1.0 + roundf(fposmod(_skin_turn, 1.0) * 1000.0))
 
 
 ## A pele, a película de suor e a normal acompanham a mesma
@@ -3530,11 +3557,15 @@ func draw(ci: CanvasItem, origin_x: float, ground_y: float, U: float, layer: int
 	_ol = maxf(0.26, Uh * 0.0065) if layer == 0 else maxf(0.4, Uh * 0.009)
 	if live:
 		_ol = maxf(0.45, Uh * 0.012)
+	var filmed := sculpt and outfit == ""
+	if filmed:
+		# A luz de recorte do StageFX já separa os corpos: resta só a sombra fina entre eles.
+		_ol = maxf(0.4, Uh * 0.005)
 	_pass(j, layer)
 	_ol = 0.0
 	var ol_rows := _mp.size() >> 1
 	_pass(j, layer)
-	if rim_light.a > 0.0 and layer in [0, 1, 5]:
+	if rim_light.a > 0.0 and layer in [0, 1, 5] and not filmed:
 		var gleam := Vector2(0.021, -0.035) if live else Vector2(0.012, -0.019)
 		_rim_pass(ci, ol_rows, gleam * Uh, (j["hip"] as Vector2).y, (j["neck"] as Vector2).y)
 	_flush(ci)
@@ -3978,7 +4009,11 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 		if outfit == "":
 			_soften_flesh(0.04,2.36,0.63)
 			_joint_fold(L_UARM,humerus,(wr-el).normalized(),Uh)
+	# De cá aparece o lado de fora do braço, de lá o de dentro. O soco gira o antebraço junto.
+	var reach := (el - sh).normalized().dot((wr - el).normalized())
+	_skin_turn = (0.25 + 0.05 * reach) if near else (0.75 - 0.05 * reach)
 	_emit(side, dim, 0.087 if near else 0.0, maxf(0.6, Uh * 0.024), 0, -1.0 if is_ref or (outfit == "walk" and walk_top >= 2) else 4.0)
+	_mute = sculpt and outfit == ""
 	if _ol <= 0.0 and near and outfit == "":
 		var cap := (el - sh).normalized()
 		var across := Vector2(cap.y, -cap.x) * dir
@@ -4016,6 +4051,7 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 		# Na guarda o antebraço oculta parte da luz sobre a inserção.
 		_glow(pit,bone * Uh * 0.182,elbow_axis * Uh * 0.084,Color(shadow,0.433*close))
 		_soft(PackedVector2Array([_at(1.179,0.819),pit,insert,_at(1.49,0.092)]),Color(shadow,0.12+0.348*close),Uh*0.092,_at(1.55,0.77))
+	_mute = false
 	if _ol <= 0.0 and veins > 0.05 and outfit == "":
 		_arm_veins(dim, Uh, sk)
 	if _ol <= 0.0 and not _inks.is_empty() and (outfit == "" or (outfit == "walk" and walk_top == 1)):
@@ -4025,6 +4061,7 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 	if _ol <= 0.0 and outfit == "walk":
 		_walk_sleeve(dim, Uh)
 	if _ol <= 0.0 and not is_ref and (outfit != "walk" or walk_top == 1):
+		_mute = sculpt and outfit == ""
 		# Volume do braço em sombra e luz suaves: capa do deltoide, bíceps, tríceps e o antebraço.
 		var df := _def() * (1.0 if near else 0.6)
 		var mc := Color(sk.r * 0.36, sk.g * 0.27, sk.b * 0.3, 0.52 * df)
@@ -4062,6 +4099,7 @@ func _arm(j: Dictionary, side: String, sk: Color, dim: float, Uh: float) -> void
 		_glow(_at(1.36,-0.463), ua*0.164, ux*0.105, Color(sk.lerp(Color("#A14C39"),0.58), 0.34 * dim),8)
 		_rim(0.05 if bare_up else 0.9, 1.22, ra, Uh * 0.11)
 		_rim(1.45, 2.35, ra, Uh * 0.09)
+		_mute = false
 	if is_ref:
 		if _ol <= 0.0:
 			_staff_sleeve(near, dim, Uh)
@@ -4468,6 +4506,8 @@ const FASCICLE := [
 ## se apagam sobre o contorno, inclusive quando a dobra do cotovelo
 ## encurta o braço. A incidência de luz é local em cada fileira.
 func _muscle_plane(sk: Color, t: float, u: float, length: float, width: float, slope: float, strength: float) -> void:
+	if _mute:
+		return
 	if strength < 0.024:
 		return
 	var along := _at(t + length, u) - _at(t - length, u)
@@ -4546,6 +4586,8 @@ func _muscle_plane(sk: Color, t: float, u: float, length: float, width: float, s
 ## a sombra de contato afunda a inserção. Os dois usam a mancha suave
 ## já no atlas da pele e entram no mesmo lote de vértices do lutador.
 func _muscle_relief(root: Vector2, tip: Vector2, radius: float, tone: Color, depth: float) -> void:
+	if _mute:
+		return
 	var tangent := tip - root
 	var length := tangent.length()
 	if length < 4.0 or radius < 1.4 or depth < 0.04:
@@ -5041,6 +5083,7 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 			if not ring:
 				_soften_flesh(1.04,3.02,0.69)
 				_joint_fold(L_THIGH,(kn-hip).normalized(),-kw,Uh)
+	_skin_turn = 0.22 if near else 0.78
 	_emit(side, dim, 0.32 if near else 0.0, maxf(0.6, Uh * 0.009), 0 if is_ref else 13, -1.0 if is_ref else 5.0)
 	if not is_ref and _ol <= 0.0:
 		for i in _inks.size():
@@ -5052,6 +5095,7 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 			elif pc.z == "thigh":
 				_ink_put(i, 1.25, 0.08, 0.26, 0.75, 0.6, 1.0, dim, 5)
 	if _ol <= 0.0 and not is_ref:
+		_mute = sculpt and outfit == ""
 		# Volume da perna em sombra e luz suaves: quadríceps, posterior, rótula, panturrilha e canela.
 		var df := _def() * (1.0 if near else 0.6)
 		var mc := Color(sk.r * 0.36, sk.g * 0.27, sk.b * 0.3, 0.48 * df)
@@ -5123,6 +5167,7 @@ func _leg(j: Dictionary, side: String, off: Vector2, sk: Color, dim: float, Uh: 
 		_glow(_at(1.86, 0.55), ta * 0.14, tx * 0.13, Color(0.85, 0.32, 0.26, 0.14 * dim), 8)
 		_rim(0.95, 1.72, ra, Uh * 0.11)
 		_rim(2.0, 3.45, ra, Uh * 0.1)
+		_mute = false
 	if _ol <= 0.0 and is_ref:
 		# Calça social: o vinco da frente pegando luz, as dobras atrás do joelho (mais fundas com
 		# ele dobrado), a sombra do pano atrás da coxa e a barra caindo por cima do sapato.
@@ -6561,6 +6606,8 @@ func _arm_occlusion(j: Dictionary, unit: float, sk: Color) -> void:
 # Faixa de relevo na malha atual. Cada amostra recebe meia-luz, crista e
 # cavidade. Os dois lados se apagam antes de tocar a silhueta.
 func _fascicle(a: Vector2, bend: Vector2, b: Vector2, width: float, shade: Color, opacity: float) -> void:
+	if _mute:
+		return
 	var points := PackedVector2Array()
 	var tone := PackedColorArray()
 	var warm := shade.lerp(Color("#FFE7CA"), 0.56)
@@ -6762,9 +6809,10 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 			_row(center, tn, fr * Uh, bk * Uh, zc[int(row[3])], y)
 		if athlete:
 			_soften_flesh(0.651,2.443,0.67)
+	_skin_turn = 0.25 - 1.3 * asin(clampf(open, -1.0, 1.0)) / TAU
 	_emit("tronco", 1.0, 0.0, 1.0, 0, -1.0 if is_ref else clampf(1.48 - open * 1.35, 0.0, 3.0))
 	if _ol <= 0.0 and outfit == "":
-		if Uh >= 21.0:
+		if Uh >= 21.0 and not sculpt:
 			_lateral_relief(sk,open,arm_reach,raise_arm,brace_k)
 		if not _inks.is_empty():
 			_torso_ink(open)
@@ -6935,6 +6983,7 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 			_fabric_grain(1.50, 2.19, 0.48)
 	# Musculatura em sombra e luz suaves (nada de risco): cada divisa escurece para o lado de baixo
 	# do músculo e a barriga dele pega luz.
+	_mute = sculpt and outfit == ""
 	var mc := Color(sk.r * 0.36, sk.g * 0.27, sk.b * 0.3, 0.46 * def)
 	var soft := Color(mc, mc.a * 0.55)
 	var hl := Color(_tone(sk, 1.3), 0.2 + 0.12 * def + 0.16 * sheen)
@@ -7048,6 +7097,7 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 	_glow(_at(1.039,ou), flank * 0.68, mx * 0.162, Color(soft,soft.a * 0.88))
 	if outfit == "" and uc < 0.97 and belly < 0.3 and not fem:
 		_muscle_plane(sk,1.411+0.034*inhale,ou-0.175,0.234,0.302,0.129,def*0.46)
+	_mute = false
 	if body_hair > 0.05 and uc < 1.0 and not fem:
 		# 1.60: pelo no peito e a trilha até o umbigo em quem tem (o mesmo sorteio do retrato): os
 		# corpos deixam de ser todos lisos.
@@ -7057,6 +7107,7 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 		_glow(_at(1.9, clampf(hu - 0.3, -0.8, 0.8)), tn * Uh * 0.14, tdir * Uh * 0.14, Color(hcol, hcol.a * 0.7), 8)
 		_soft(PackedVector2Array([_at(1.72, hu), _at(1.25, hu), _at(0.72, hu)]), Color(hcol, hcol.a * 0.9), Uh * (0.05 + 0.04 * body_hair), _at(1.2, hu))
 	if outfit == "" and sheen > 0.045:
+		_mute = sculpt
 		_wet_skin(clampf(1.48 - open * 1.35, 0.0, 3.0), Uh, 1.0)
 		if not fem:
 			_skin_glint(2.078,clampf(uc-0.44,-0.33,0.43),0.127,0.46,Uh,0.817)
@@ -7069,6 +7120,7 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 		_runoff(1.16, -0.32, 0.72, Uh, 0.012, 0.85)
 		_runoff(1.12, 0.52, 0.11, Uh, 0.015, 0.75)
 		_runoff(0.82, 0.11, 0.9, Uh, 0.01, 0.63)
+		_mute = false
 	if outfit == "" and Uh > 17.0:
 		_arm_occlusion(j,Uh,sk)
 	if body_dmg > 0.047 and _damage_alpha > 0.0:
@@ -7089,7 +7141,7 @@ func _torso(j: Dictionary, sk: Color, tdir: Vector2, tn: Vector2, open: float, U
 			_glow(_at(1.35, sb), tn * Uh * 0.12, tdir * Uh * 0.17, Color(0.36, 0.025, 0.04, 0.45 * sa), 8)
 		if smear > 0.6:
 			_glow(_at(0.85, clampf(uc - 0.2, -0.8, 0.8)), tn * Uh * 0.1, tdir * Uh * 0.07, Color(0.33, 0.02, 0.035, 0.4 * sa), 8)
-	if uc > 1.05:
+	if uc > 1.05 and not (sculpt and outfit == ""):
 		# De costas para a câmera: dorsal, escápula, trapézio e o sulco da coluna.
 		var back_view := smoothstep(1.05,1.573,uc)
 		var spine := -0.904 + 0.36 * back_view
@@ -7213,6 +7265,8 @@ func _ink_put(i: int, t0: float, u0: float, ht: float, fit: float, smin: float, 
 		var v0 := t0 / length if surf >= 4 else (2.56 - t0) / 2.08
 		uv = Transform2D(Vector2(dudx * 63.5 / ATLAS_W, 0.0), Vector2(0.0, ydir * s / ly * dv * 191.0 / SHADE_H),
 			Vector2((128.0 * surf + 0.5 + (u0 + 1.0) * 63.5) / ATLAS_W, (24.5 + surface_row * 192.0 + clampf(v0, 0.0, 1.0) * 191.0) / SHADE_H))
+	if sculpt and outfit == "" and surf >= 0:
+		uv.origin.y += _turn_code()
 	var pts: PackedVector2Array = bk["p"]
 	var frame := Transform2D(ax, ay, c)
 	if surf >= 4 and s > 5.0 and absf(frame.determinant()) > 0.1:
@@ -12302,6 +12356,8 @@ func _pl(p: PackedVector2Array, col: Color, w: float) -> void:
 ## `toward` em `w` pixels (do outro lado some logo), com as pontas afinando. Passa em curva pelos
 ## pontos. A transparência vem da textura (V_FADE), então a cor é uma só.
 func _soft(p: PackedVector2Array, col: Color, w: float, toward: Vector2) -> void:
+	if _mute:
+		return
 	var m := p.size()
 	if m < 2 or col.a <= 0.004:
 		return
@@ -12380,6 +12436,8 @@ const RIM_COL := Color(1.0, 0.92, 0.82)
 ## os refletores, sumindo para dentro do volume. Em cada osso a beirada é escolhida de novo (o braço
 ## dobrado acende por cima no braço e por baixo no antebraço, se for o caso).
 func _rim(t0: float, t1: float, a: float, w: float) -> void:
+	if _mute:
+		return
 	if a <= 0.01 or _tt.size() < 2:
 		return
 	var n := 9
@@ -12422,6 +12480,8 @@ func _rim(t0: float, t1: float, a: float, w: float) -> void:
 
 ## Mancha suave (luz num músculo, sombra numa cava): cheia no centro e sumindo até a borda.
 func _glow(c: Vector2, ax: Vector2, ay: Vector2, col: Color, _n: int = 10) -> void:
+	if _mute:
+		return
 	if col.a <= 0.004:
 		return
 	# O contorno da mancha vem do atlas. Em qualquer escala bastam
