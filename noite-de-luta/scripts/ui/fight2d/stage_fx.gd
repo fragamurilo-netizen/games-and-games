@@ -89,7 +89,8 @@ void fragment() {
 		float gate = 1. - smoothstep(y_base - 0.05, y_base + 0.04, UV.y);
 		float seats = 1. - smoothstep(y_top - 0.12, y_top + 0.13, UV.y);
 		lod += gate * (0.25 + 1.38 * portrait_lens);
-		lod = mix(lod, max_lod + 1.8 * portrait_lens, seats);
+		// A plateia já nasce com o desfoque da lente: aqui só entra o que muda com a abertura.
+		lod = mix(lod, (max_lod + 1.8 * portrait_lens) * 0.5, seats);
 	}
 	vec3 c;
 	if (lod < 0.105) {
@@ -115,7 +116,7 @@ void fragment() {
 	}
 	if (floor_view.z > 0.) {
 		float above = 1.0 - smoothstep(y_top - 0.14, y_base, UV.y);
-		c *= mix(vec3(1.), vec3(0.78, 0.89, 1.075), above * house);
+		c *= mix(vec3(1.), vec3(1.10, 1.14, 1.22), above * house);
 		if (UV.y > y_base - 0.04) {
 			c = canvas_light(c, UV * viewport_size);
 		}

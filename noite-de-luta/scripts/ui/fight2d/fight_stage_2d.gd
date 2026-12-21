@@ -11065,6 +11065,7 @@ func _fx_params(ox: float) -> void:
 				var hip := (_vo + Vector2(axis.z, axis.w) * _vzd) / size
 				g.set_shader_parameter("red_axis" if i == 0 else "blue_axis", Vector4(head.x,head.y,hip.x,hip.y))
 			g.set_shader_parameter("body_radius", 1.66 * _U * _vzd / h)
+			g.set_shader_parameter("stage_aspect", w / h)
 		var mid := 0.0
 		for r: Rig2D in rigs:
 			mid += r.px * 0.5
