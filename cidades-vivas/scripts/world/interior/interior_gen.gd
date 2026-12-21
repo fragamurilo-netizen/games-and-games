@@ -121,6 +121,7 @@ class Ctx:
 	var cond_extra: Dictionary = {}   # condições do prédio para as regras de mobília (predio, rede, porte)
 	var vehicles: Array = []          # viaturas paradas na frente (bombeiros, batalhão)
 	var extras_meta: Dictionary = {}  # dados de serviço (diária do hotel...)
+	var looks: Dictionary = {}        # unidade -> {estilo, vars: {objeto: variação}} (mobília com a cara da família)
 
 	func grid(fi: int) -> Grid:
 		return grids[fi]

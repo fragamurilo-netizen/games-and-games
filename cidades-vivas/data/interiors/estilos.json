@@ -1,0 +1,54 @@
+{
+  "_doc": "Estilo de mobília de cada casa. Cada unidade (família ou loja) sorteia um estilo pelo peso, e cada móvel escolhe a variação de cores cujos materiais o estilo prefere. 'peso.base' é o peso inicial; as outras chaves multiplicam o peso quando a condição da casa bate (classe, epoca, regiao, clima ou fatos da família como idoso, crianca, sozinho, estudante). 'mat' dá a nota de cada material; materiais fora da lista valem 0. 'mistura' é a chance de um móvel fugir do estilo (casa real tem peça herdada, ganhada ou comprada usada). 'mesmo_movel' faz móveis iguais na mesma casa saírem iguais (jogo de cadeiras).",
+  "mesmo_movel": true,
+  "estilos": {
+    "classico_da_vo": {
+      "nome": "Clássico de família",
+      "peso": {"base": 1.0, "idoso": 3.0, "epoca": {"anos_50_70": 2.5, "anos_70": 2.0, "vila_operaria": 1.8, "imigrante": 2.0, "colonial": 2.0, "recente": 0.3}, "classe": {"B": 1.3, "C": 1.2}},
+      "mistura": 0.12,
+      "mat": {"madeira_escura": 4, "madeira_movel": 2, "tecido_vinho": 3, "tecido_bege": 2, "tecido_mostarda": 1, "couro_marrom": 2, "lencol_estampado": 3, "lencol_branco": 2, "lencol_rosa": 1, "marmore_branco": 2, "granito_preto": 1, "loucas": 1, "metal_escuro": 1}
+    },
+    "moderno_claro": {
+      "nome": "Moderno claro",
+      "peso": {"base": 1.0, "epoca": {"recente": 2.5, "anos_2000": 2.0, "anos_50_70": 0.4}, "classe": {"A": 2.0, "B": 1.6, "D": 0.3, "E": 0.2}, "idoso": 0.5, "regiao": {"litoral": 1.3}},
+      "mistura": 0.06,
+      "mat": {"madeira_branca": 4, "madeira_clara": 3, "mdf_cinza": 2, "tecido_bege": 3, "tecido_cinza": 3, "tecido_azul": 1, "lencol_branco": 3, "lencol_azul": 1, "marmore_branco": 3, "granito_cinza": 2, "porcelanato": 2, "inox": 2, "plastico_branco": 2, "#f2f2f2": 2}
+    },
+    "moderno_escuro": {
+      "nome": "Moderno escuro",
+      "peso": {"base": 0.8, "epoca": {"recente": 2.0, "anos_2000": 1.8}, "classe": {"A": 2.0, "B": 1.4, "D": 0.4, "E": 0.2}, "sozinho": 1.8, "estudante": 1.3, "crianca": 0.6, "idoso": 0.4},
+      "mistura": 0.06,
+      "mat": {"mdf_preto": 4, "madeira_escura": 2, "mdf_cinza": 3, "tecido_grafite": 4, "tecido_cinza": 2, "couro_preto": 3, "lencol_branco": 1, "lencol_azul": 2, "granito_preto": 3, "inox": 2, "metal_escuro": 2, "plastico_preto": 2, "#1b1b1b": 2, "#2a2a2a": 2, "#1f1f1f": 2}
+    },
+    "praiano": {
+      "nome": "Casa de praia",
+      "peso": {"base": 0.6, "regiao": {"litoral": 3.0, "serra": 0.2}, "clima": {"quente": 1.5}, "epoca": {"ribeirinha": 1.5}},
+      "mistura": 0.15,
+      "mat": {"madeira_clara": 4, "madeira_branca": 3, "palha": 3, "tecido_azul": 4, "tecido_bege": 3, "tecido_verde": 1, "lencol_azul": 3, "lencol_branco": 2, "plastico_branco": 2, "plastico_azul": 2, "tinta_verde_agua": 2, "pastilha_azul": 2, "#2f4f8c": 1, "#1e4fa0": 1}
+    },
+    "rustico_serra": {
+      "nome": "Rústico",
+      "peso": {"base": 0.5, "regiao": {"serra": 3.5, "rural": 3.0, "litoral": 0.5}, "clima": {"frio": 2.0}, "epoca": {"rural": 3.0, "colonial": 1.5}},
+      "mistura": 0.12,
+      "mat": {"madeira_escura": 3, "madeira_movel": 4, "tecido_terracota": 4, "tecido_verde": 2, "tecido_mostarda": 2, "couro_marrom": 3, "lencol_estampado": 3, "tijolo_aparente": 2, "telha_ceramica": 1, "palha": 2, "tinta_terracota": 2, "metal_escuro": 1, "cimento_liso": 1}
+    },
+    "colorido_popular": {
+      "nome": "Colorido",
+      "peso": {"base": 1.0, "classe": {"C": 1.5, "D": 2.2, "E": 1.6, "A": 0.3}, "crianca": 1.6, "epoca": {"autoconstrucao": 2.0, "conjunto": 1.5}},
+      "mistura": 0.25,
+      "mat": {"madeira_movel": 2, "madeira_clara": 1, "tecido_mostarda": 3, "tecido_vinho": 2, "tecido_terracota": 2, "tecido_verde": 2, "tecido_azul": 2, "lencol_rosa": 3, "lencol_estampado": 3, "lencol_verde": 2, "plastico_vermelho": 3, "plastico_azul": 3, "plastico_amarelo": 3, "plastico_verde": 3, "metal_vermelho": 1, "metal_verde": 1, "metal_amarelo": 1, "#c94a3a": 2, "#e8c547": 2, "#1e7a3a": 1, "#e8c21e": 1}
+    },
+    "economico": {
+      "nome": "Simples, do que deu para comprar",
+      "peso": {"base": 1.0, "classe": {"D": 2.5, "E": 3.0, "C": 1.2, "A": 0.05, "B": 0.4}, "divida": 2.0, "estudante": 1.5, "mudanca": 1.5},
+      "mistura": 0.35,
+      "mat": {"mdf_cinza": 3, "madeira_movel": 3, "madeira_clara": 1, "plastico_branco": 4, "plastico_preto": 2, "tecido_cinza": 3, "tecido_grafite": 2, "tecido_azul": 1, "lencol_azul": 2, "lencol_estampado": 2, "cimento_liso": 2, "metal_escuro": 1}
+    },
+    "aconchegante": {
+      "nome": "Aconchegante",
+      "peso": {"base": 1.0, "crianca": 1.4, "classe": {"B": 1.4, "C": 1.4}, "epoca": {"anos_90": 1.6, "anos_2000": 1.4}},
+      "mistura": 0.12,
+      "mat": {"madeira_clara": 3, "madeira_movel": 3, "tecido_terracota": 3, "tecido_mostarda": 3, "tecido_bege": 2, "tecido_verde": 2, "couro_marrom": 2, "lencol_estampado": 2, "lencol_verde": 2, "lencol_rosa": 1, "granito_cinza": 1, "pastilha_bege": 2, "loucas": 1}
+    }
+  }
+}

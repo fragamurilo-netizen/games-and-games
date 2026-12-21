@@ -845,6 +845,20 @@ Próximos passos:
 4. Torre (3) e lâmina (14) entram na tabela `USES` pelo fio "interiores dos prédios essenciais"; MAX_SIDE para campus também fica com ele.
 5. Entrar de carro, garagem e elevador ainda não existem.
 
+
+### Casas por dentro mais distintas (2026-12-21, mesmo branch, base main)
+
+**Feito**
+- Cada unidade (família ou loja) sorteia um estilo de mobília em `data/interiors/estilos.json` (8 estilos: clássico de família, moderno claro, moderno escuro, casa de praia, rústico, colorido, simples e aconchegante). O peso de cada estilo muda com classe, época, região, clima e fatos da família (idoso, criança, sozinho, estudante, dívida, mudança). Cada móvel escolhe a variação de cores (`Furnisher._variant`) cujos materiais o estilo prefere. A chance `mistura` deixa algumas peças fugirem do estilo, e móveis iguais na mesma casa saem iguais. O estilo e as variações ficam em `Ctx.looks`.
+- Mais tapetes (sala, quartos, sala de jantar, inclusive em casa simples), plantas, luminárias e capacho em `arranjos.json`.
+- Combinado com o fio dos moradores (`scripts/life/home_life.gd`): tanque, varal de chão e máquina de lavar ganharam a atividade `lavar_roupa` com vaga `em_pe_usando`. Esse fio lê `atividades`, `slots`, `unit` e `andar` de cada móvel; o `chegar` precisa cair na faixa livre da frente (`Item.clear`).
+
+**Próximos passos**
+1. Sala grande de mansão ainda fica vazia (só a mesa no meio): pôr um segundo conjunto de estar, ou dividir em ambientes.
+2. Guardar o id do estilo no def exportado, para o morador comentar a casa ou a UI mostrar.
+3. Mais variações por objeto nos `cores` (muitos têm só 3 ou 4), para os estilos terem por onde escolher.
+4. `enter_test --n=3` na main de 21/12 (depois da PR 254): casa e loja falham porque a porta fica 2 a 5 m acima do chão onde o jogador para (planta e relevo desencontrados). Não vem da mobília. A chamada a `_floor_sample`, que não existe mais, foi trocada por `cv.data.height`.
+
 ## Vida dos moradores e trânsito (branch `claude/project-thread-a69srh`; 1ª parte na main pela PR 179/190)
 
 Pedido do dono: "toda a base do amplo sistema de vida e IA dos NPCs + tráfego realista". Leia as
