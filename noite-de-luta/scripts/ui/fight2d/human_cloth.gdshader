@@ -9,7 +9,7 @@ uniform vec4 thread : source_color = vec4(.9, .9, .9, 1.);
 uniform vec4 top_c : source_color = vec4(.05, .05, .06, 1.);
 uniform vec4 shoe_c : source_color = vec4(.012, .012, .014, 1.);
 uniform sampler2D print_map : hint_default_black, filter_linear_mipmap, repeat_disable;
-uniform sampler2D badge : hint_default_transparent, filter_linear_mipmap, repeat_disable;
+uniform sampler2D badge : source_color, hint_default_transparent, filter_linear_mipmap, repeat_disable;
 uniform vec4 cut = vec4(.72, .30, .0, -.27); // barra na perna, folga, fenda, alto do cós
 uniform vec4 upper = vec4(0.); // 0 nada, 1 top, 2 camisa; comprimento da manga; folga; abertura
 uniform vec4 fabric = vec4(.6, .3, 1., 0.); // aspereza, brilho, faixa lateral, estampa
@@ -100,10 +100,11 @@ void fragment() {
 			col = mix(col, trim_c.rgb, (1. - smoothstep(.028, .028 + aa, edge)) * step(.02, cut.y));
 			seam = max(seam, 1. - smoothstep(.0, .006, abs(edge - .036)));
 			h = folds(t, ang_z, cc.w);
-			vec2 bp = vec2((ang_z - .95) / .55, (t - cut.x + .17) / .11);
-			if (cc.w < 0. && abs(bp.x) < 1. && abs(bp.y) < 1.) {
+			// Bandeira e sobrenome na frente da coxa.
+			vec2 bp = vec2((ang_z + .14) / .62, (t - cut.x + .125) / .075);
+			if (cc.w > 0. && abs(bp.x) < 1. && abs(bp.y) < 1.) {
 				vec4 b = texture(badge, vec2(.5 - .5 * bp.x, .5 + .5 * bp.y));
-				col = mix(col, thread.rgb, b.a * b.r);
+				col = mix(col, b.rgb, b.a);
 			}
 		}
 	} else if (part == 0) {

@@ -292,7 +292,9 @@ func cloth() -> ShaderMaterial:
 	m.shader = CLOTH
 	m.set_shader_parameter("dm", body.unit)
 	var kit: Array = CUTS.get(r.kit_cut, CUTS.medio)
-	var cut := Vector4(kit[0], kit[1] * clampf(r.kit_width, 0.85, 1.2), kit[2], -0.27)
+	# A barra fica na mesma altura da coxa que no boneco 2D.
+	var hem := Wardrobe.block(maxi(0, Wardrobe.CUT_IDS.find(r.kit_cut)), r.fem).x * 0.68
+	var cut := Vector4(hem, kit[1] * clampf(r.kit_width, 0.85, 1.2), kit[2], -0.27)
 	var upper := Vector4.ZERO
 	var main := r.shorts
 	var trim := r.trim
@@ -335,6 +337,8 @@ func cloth() -> ShaderMaterial:
 	if print != null:
 		m.set_shader_parameter("print_map", print)
 		m.set_shader_parameter("thread", r.kit_thread if r.kit_thread.a > 0.0 else r.trim)
+	if r.outfit == "" and not r.boxing and r.kit_label != "":
+		m.set_shader_parameter("badge", KitLabel.texture(r.kit_label, r.kit_nation, KitLabel.ink(r.shorts)))
 	m.set_shader_parameter("fabric", Vector4(rough, 0.32, stripe, float(print != null)))
 	return m
 
