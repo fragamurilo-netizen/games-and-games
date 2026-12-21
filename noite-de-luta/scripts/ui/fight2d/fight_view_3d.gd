@@ -290,9 +290,7 @@ func _light_rig(rng: RandomNumberGenerator) -> void:
 	phone.size = Vector2(0.105, 0.16)
 	var glow := _lit(Color.WHITE)
 	glow.cull_mode = BaseMaterial3D.CULL_DISABLED
-	# Em alta qualidade, as telas se movem com as mãos do público.
-	if _quality.level < FightQuality.HIGH:
-		_cluster(_venue, phone, glow, spots)
+	_cluster(_venue, phone, glow, spots)
 	# O conjunto de refletores da galeria compartilha textura e material.
 	# A luz difusa é desenhada também no renderizador móvel, sem pós-processar
 	# a transmissão, os rostos ou a tipografia do placar.
@@ -419,17 +417,7 @@ func _build_world() -> void:
 	_vp.add_child(_venue)
 	_house = brain.building
 	_house.build(_venue, _quality.level)
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("#040812")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#C0CBDF")
-	env.ambient_light_energy = 0.30
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_white = 1.87
-	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.112
-	env.adjustment_saturation = 0.947
+	var env := ArenaLight.environment(_quality.level, _house.light, brain._mat_face)
 	if AppSettings.cinema and _quality.level >= FightQuality.BALANCED:
 		# A névoa se concentra na arquibancada. Na distância da lona e
 		# dos lutadores não altera as cores dos uniformes.
@@ -443,18 +431,20 @@ func _build_world() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	_vp.add_child(we)
-	# O recorte frio separa os ombros da grade. A fonte principal,
-	# mais quente e oblíqua, é a única que projeta sombra em tempo real.
+	# A grade de luz fica acima e um pouco atrás da câmera. O contraluz frio vem da galeria
+	# oposta e recorta ombro, cabeça e suor contra o fundo escuro.
 	var rim := DirectionalLight3D.new()
-	rim.rotation_degrees = Vector3(-13, 197, 0)
-	rim.light_energy = 0.87
-	rim.light_color = Color("#C2DEFF")
+	rim.rotation_degrees = Vector3(-34, 163, 0)
+	rim.light_energy = 0.9
+	rim.light_color = Color("#CFE2FF")
+	rim.light_cull_mask = 2
 	rim.shadow_enabled = false
 	_vp.add_child(rim)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-63, 29, 0)
-	sun.light_energy = 0.705
-	sun.light_color = Color("#FFF1E4")
+	sun.rotation_degrees = Vector3(-61, 27, 0)
+	sun.light_energy = 0.95
+	sun.light_color = Color("#FFF3E6")
+	sun.light_angular_distance = 1.2
 	sun.shadow_enabled = _quality.level >= FightQuality.BALANCED
 	# Nos aparelhos mais simples ficam as sombras de contato dos pés,
 	# do corpo e do árbitro. O sol mantém a iluminação sobre a lona.
@@ -466,19 +456,10 @@ func _build_world() -> void:
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 		sun.directional_shadow_blend_splits = _quality.level == FightQuality.ULTRA
 	sun.directional_shadow_max_distance = 46.0
-	sun.shadow_opacity = 0.55
-	sun.shadow_bias = 0.046
-	sun.shadow_normal_bias = 0.52
+	sun.shadow_opacity = 0.86
+	sun.shadow_bias = 0.03
+	sun.shadow_normal_bias = 1.1
 	_vp.add_child(sun)
-	# Luz baixa de preenchimento para a expressão e o interior da guarda.
-	# Só os atletas recebem esta luz, sem clarear a lona ou a torcida.
-	var fill := DirectionalLight3D.new()
-	fill.rotation_degrees = Vector3(-8,-49,0)
-	fill.light_energy = 0.22
-	fill.light_color = Color("#FFF3EC")
-	fill.light_specular = 0.42
-	fill.light_cull_mask = 2
-	_vp.add_child(fill)
 	# A distância até a grade fica constante para todas as geometrias.
 	var ropes := brain.ring
 	var segments := 4 if ropes else (24 if brain._circle else brain.cage_sides)
@@ -575,58 +556,7 @@ func _build_world() -> void:
 	_add(bowl, bowl_m, Vector3(0, bowl.height * 0.5 - 0.6, 0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 42
-	var spots: Array = []
-	var rows := _house.rows(FightQuality.CROWD_ROWS[_quality.level])
-	for row in rows:
-		var depth := 6.0 * row / (rows - 1)
-		var r := R_OCT + 6.0 + depth * 1.6 * _house.depth
-		var cnt := int(TAU * r / 1.15)
-		for i in cnt:
-			var a := TAU * float(i) / float(cnt) + rng.randf() * 0.02
-			if row > 0 and posmod(i, 14) == 0:
-				continue
-			spots.append([Vector3(sin(a) * r, 0.2 + depth * 0.9 * _house.rise + rng.randf() * 0.46, cos(a) * r), a + rng.randf_range(-0.47,0.47), rng.randf_range(0.83,1.11), rng.randf_range(-0.14,0.14)])
-	var n := spots.size()
-	_fans.shader = preload("res://scripts/ui/fight2d/stands_3d.gdshader")
-	var reactions := PackedColorArray()
-	var fans_rng := RandomNumberGenerator.new()
-	fans_rng.seed = hash([_house.key, "arquibancada"])
-	for spot: Array in spots:
-		var row_depth := (Vector3(spot[0]).length() - R_OCT - 6.0) / (10.0 * _house.depth)
-		reactions.append(Color(fans_rng.randf(), fans_rng.randf(), fans_rng.randf(), clampf(row_depth, 0.0, 1.0)))
-	var person := _house.spectator(false, _quality.level >= FightQuality.HIGH)
-	var head_m := _house.spectator(true, _quality.level >= FightQuality.HIGH)
-	var skins := [Color("#C99E7C"), Color("#8E6243"), Color("#E0B896"), Color("#5E3D28"), Color("#B5825C")]
-	var shirts := [Color("#3A3F4C"), Color("#2B2E38"), Color("#6A2A32"), Color("#27384F"), Color("#8A8D96"), Color("#3E4A3A"), Color("#B5B2AA"), Color("#4A3A52")]
-	for part in 2:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.use_custom_data = true
-		mm.mesh = person if part == 0 else head_m
-		mm.instance_count = n
-		for i in n:
-			var s: Array = spots[i]
-			var pos: Vector3 = s[0]
-			var rot := Basis(Vector3.UP, float(s[1])) * Basis(Vector3.FORWARD, float(s[3]))
-			var dim := float(s[2])
-			if part == 1:
-				pos += rot.y * (0.93 * dim)
-			mm.set_instance_transform(i, Transform3D(rot.scaled_local(Vector3.ONE * dim), pos))
-			var lum := rng.randf_range(0.13, 0.39) if part == 0 else rng.randf_range(0.18, 0.45)
-			lum *= 0.82 + smoothstep(0.68,1.0,sin(float(s[1])*18.0))*0.63
-			var c: Color = (shirts[rng.randi() % shirts.size()] if part == 0 else skins[rng.randi() % skins.size()])
-			mm.set_instance_custom_data(i, reactions[i])
-			# A primeira fila recebe luz refletida da lona. Assentos ao
-			# fundo permanecem na tonalidade fria do ginásio.
-			var apron := (1.0-reactions[i].a) * (1.0 if part == 1 else 0.5)
-			mm.set_instance_color(i, Color(c.r * lum * (0.71+0.32*apron), c.g * lum * (0.88+0.17*apron), c.b * lum * 1.23))
-		var mmi := MultiMeshInstance3D.new()
-		mmi.multimesh = mm
-		mmi.material_override = _fans
-		mmi.extra_cull_margin = 2.5
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_venue.add_child(mmi)
+	_crowd(rng)
 	# Telões em cima da arquibancada, com o nome do evento e as cores dos dois corners.
 	var screen_m := StandardMaterial3D.new()
 	screen_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -721,7 +651,7 @@ func _build_world() -> void:
 		sp.spot_range = 32.0
 		sp.spot_angle = 35.5
 		sp.spot_angle_attenuation = 0.81
-		sp.light_energy = 0.57
+		sp.light_energy = 1.3
 		sp.light_color = Color("#E2ECFF") if k == 0 else Color("#FFF2E2")
 		_vp.add_child(sp)
 		sp.look_at_from_position(sp.position, Vector3(-2.8+5.6*k, 0.0, 0.0))
@@ -731,6 +661,54 @@ func _build_world() -> void:
 	_cam.far = 400.0
 	_cam.current = true
 	_vp.add_child(_cam)
+
+
+## Público em volta do octógono: uma única malha de placas com as pessoas fotografadas do corpo do
+## jogo, viradas para o centro. A primeira fila recebe a luz que volta da lona.
+func _crowd(rng: RandomNumberGenerator) -> void:
+	_fans.shader = preload("res://scripts/ui/fight2d/stands_3d.gdshader")
+	_fans.set_shader_parameter("people", preload("res://assets/corpo3d/torcida.png"))
+	_fans.set_shader_parameter("still", float(AppSettings.reduce_motion))
+	var seat_rng := RandomNumberGenerator.new()
+	seat_rng.seed = hash([_house.key, "arquibancada"])
+	var spots: Array = []
+	var rows := _house.rows(FightQuality.CROWD_ROWS[_quality.level])
+	for row in rows:
+		var depth := 6.0 * row / (rows - 1)
+		var r := R_OCT + 6.0 + depth * 1.6 * _house.depth
+		var cnt := int(TAU * r / 1.42)
+		for i in cnt:
+			var a := TAU * float(i) / float(cnt) + rng.randf() * 0.02 + row * 0.03
+			if row > 0 and posmod(i, 16) == 0:
+				continue
+			var y := -1.35 + depth * 0.9 * _house.rise + rng.randf() * 0.22
+			spots.append([Vector3(sin(a) * r, y, cos(a) * r), a + rng.randf_range(-0.2, 0.2), rng.randf_range(0.70, 0.80), depth / 6.0])
+	# De trás para a frente, para o recorte suave não apagar quem está atrás.
+	spots.reverse()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(8.0 * 112.0 / 152.0, 8.0)
+	quad.center_offset = Vector3(0, 3.75, 0)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.use_custom_data = true
+	mm.mesh = quad
+	mm.instance_count = spots.size()
+	for i in spots.size():
+		var s: Array = spots[i]
+		var k := float(s[2])
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, float(s[1]) + PI).scaled_local(Vector3.ONE * k), s[0]))
+		var far := float(s[3])
+		var lum := lerpf(0.52, 0.10, pow(far, 0.6)) * seat_rng.randf_range(0.75, 1.15)
+		var c := Color.WHITE.lerp(_house.light, 0.25 + 0.3 * far).lerp(Color("#5F7DB8"), 0.35 * far) * lum
+		mm.set_instance_color(i, c)
+		mm.set_instance_custom_data(i, Color(seat_rng.randf(), seat_rng.randf(), seat_rng.randf(), far))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = _fans
+	mmi.extra_cull_margin = 2.5
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_venue.add_child(mmi)
 
 
 ## Os dois padrões independem da organização e dos atletas. Trocar de
