@@ -26,6 +26,30 @@ static func car_glass(tint := Color(0.16, 0.2, 0.24), alpha := 0.48) -> Material
 	return m
 
 
+## Lentes que o VehicleFold acende por instância: seta esquerda (-3), seta direita (-4) e ré (-5).
+static var _lamps: Dictionary = {}
+
+
+static func lamp(code: int) -> StandardMaterial3D:
+	if not _lamps.has(code):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.86, 0.87, 0.87) if code == -5 else Color(0.9, 0.42, 0.08)
+		m.roughness = 0.17
+		_lamps[code] = m
+	return _lamps[code]
+
+
+static func blinker(side: float) -> StandardMaterial3D:
+	return lamp(-3 if side > 0.0 else -4)
+
+
+static func lamp_code(mat: Material) -> float:
+	for code: int in _lamps:
+		if _lamps[code] == mat:
+			return float(code)
+	return 0.0
+
+
 static func _seat(p: Parts, pos: Vector3, h: float, pose: String, role: String, yaw := 0.0) -> void:
 	p.seats.append({"p": pos, "h": h, "pose": pose, "papel": role, "yaw": yaw})
 
@@ -65,6 +89,12 @@ class Parts:
 			if is_instance_valid(n):
 				(n as GeometryInstance3D).set_instance_shader_parameter("head_energy", head_e)
 				(n as GeometryInstance3D).set_instance_shader_parameter("brake_energy", brake_e)
+
+	## Setas (0 ou 1 de cada lado), ré e a defasagem do pisca. O shader pisca sozinho.
+	func set_signals(left: float, right: float, reverse: float, phase: float) -> void:
+		for n: Variant in light_nodes:
+			if is_instance_valid(n):
+				(n as GeometryInstance3D).set_instance_shader_parameter("signals", Vector4(left, right, reverse, phase))
 
 	## Pó e barro deste veículo (0 = limpo, 1 = bem sujo): parâmetro por instância do material
 	## dobrado em todas as malhas, menos as rodas (que giram).
@@ -650,7 +680,7 @@ static func _car(p: Parts, b: MeshBatch, def: Dictionary, prof: String, color: C
 		mb.sphere(shell, Vector3(w * 0.44, 0.007, 0.045), chrome, Color.WHITE, 2, 12, -1.0, 0.0)
 		if def.get("led", false):
 			var indicator := Transform3D(turn, center + turn * Vector3(side * 0.012, -0.01, 0.061))
-			mb.box(indicator, Vector3(w * 0.45, 0.01, 0.015), Mats.painted(Color("edab46"), 0.2))
+			mb.box(indicator, Vector3(w * 0.45, 0.012, 0.015), blinker(side))
 		_loose_piece(p, "esquerda" if side > 0.0 else "direita", "retrovisor", mb)
 	_bumpers(p, sh, def, color, under)
 	_front_rear(p, b, sh, def, base, chrome, black)
@@ -933,8 +963,7 @@ static func _front_rear(p: Parts, b: MeshBatch, sh: CarShape, def: Dictionary, b
 			var cy := lerpf(hy0, hy1, 0.49 if f < 0.5 else 0.43)
 			var radius := minf(minf(0.051, hl_w * 0.155), (hy1 - hy0) * (0.365 if f < 0.5 else 0.32))
 			_projector(hb, sh, cx, cy, radius, chrome, p.head_mat)
-		var amber := Mats.painted(Color("ed922b"), 0.17, 0.15, 0.8)
-		_end_patch(hb, sh, 1.0, xa, lerpf(xa, xb, 0.12), lerpf(hy0, hy1, 0.38), lerpf(hy0, hy1, 0.73), 0.016, amber, Color.WHITE, 3, 1)
+		_end_patch(hb, sh, 1.0, xa, lerpf(xa, xb, 0.15), lerpf(hy0, hy1, 0.3), lerpf(hy0, hy1, 0.8), 0.016, blinker(s), Color.WHITE, 3, 1)
 		var strip := Mats.emissive(Color(0.82, 0.93, 1.0), 1.2) if def.get("led", false) else chrome
 		_lamp_band(hb, sh, xa, xb, hy0, hy1, 0.88, 1.0, 0.014, strip)
 		_loose_piece(p, "frente", "farol", hb)
@@ -946,7 +975,8 @@ static func _front_rear(p: Parts, b: MeshBatch, sh: CarShape, def: Dictionary, b
 			var pb := MeshBatch.new()
 			pb.rbox(Transform3D(Basis.IDENTITY, Vector3(s * (bwb - 0.05), ytb + 0.1, zb - 0.034)), Vector3(0.09, 0.26, 0.014), 0.006, gloss)
 			pb.box_at(Vector3(s * (bwb - 0.05), ytb + 0.14, zb - 0.042), Vector3(0.07, 0.15, 0.008), p.brake_mat)
-			pb.box_at(Vector3(s * (bwb - 0.05), ytb + 0.03, zb - 0.042), Vector3(0.07, 0.06, 0.008), Mats.painted(Color(0.92, 0.92, 0.9), 0.1, 0.2))
+			pb.box_at(Vector3(s * (bwb - 0.05), ytb + 0.045, zb - 0.042), Vector3(0.07, 0.034, 0.008), blinker(s))
+			pb.box_at(Vector3(s * (bwb - 0.05), ytb + 0.008, zb - 0.042), Vector3(0.07, 0.034, 0.008), lamp(-5))
 			_loose_piece(p, "tras", "lanterna", pb)
 			continue
 		# lanterna: caixa, luz de freio e luz de ré branca na ponta de dentro
@@ -957,7 +987,9 @@ static func _front_rear(p: Parts, b: MeshBatch, sh: CarShape, def: Dictionary, b
 		_end_patch(tb, sh, -1.0, xa + s * 0.01, xa - s * (tw + 0.01), ty0 - 0.01, tail_top + 0.01, 0.004, gloss)
 		_end_patch(tb, sh, -1.0, xa, xa - s * tw * 0.72, ty0, tail_top, 0.008, p.brake_mat)
 		var band := lerpf(ty0, tail_top, 0.69)
-		_end_patch(tb, sh, -1.0, xa - s * tw * 0.74, xa - s * tw, ty0, band, 0.008, Mats.painted(Color(0.8, 0.82, 0.83), 0.1, 0.32), Color.WHITE, 3, 2)
+		_end_patch(tb, sh, -1.0, xa - s * tw * 0.74, xa - s * tw, ty0, band, 0.008, lamp(-5), Color.WHITE, 3, 2)
+		# seta: faixa âmbar na quina, por baixo da luz de freio
+		_end_patch(tb, sh, -1.0, xa, xa - s * tw * 0.42, ty0, lerpf(ty0, tail_top, 0.34), 0.013, blinker(s), Color.WHITE, 5, 1)
 		_end_patch(tb, sh, -1.0, xa - s * tw * 0.72, xa - s * tw, band + 0.005, tail_top, 0.008, p.brake_mat, Color.WHITE, 3, 1)
 		_end_patch(tb, sh, -1.0, xa, xa - s * tw * 0.72, band, band + 0.005, 0.012, gloss, Color.WHITE, 8, 1)
 		_loose_piece(p, "tras", "lanterna", tb)
@@ -1559,6 +1591,7 @@ static func _truck(p: Parts, b: MeshBatch, def: Dictionary, color: Color, L: flo
 		p.root.add_child(tl)
 		# para-lama da frente
 		b.rbox(Transform3D(Basis.IDENTITY, Vector3(s * (W * 0.5 - 0.15), wr * 2.0 + 0.06, zf - 0.9)), Vector3(0.36, 0.06, wr * 2.4), 0.03, black)
+	_box_lamps(b, W * 0.5 - 0.06, Vector2(wr + 0.42, zf + 0.045), Vector2(wr + 0.4, -L * 0.5 - 0.012), Vector3(0.09, 0.14, 0.05))
 	# interior da cabine
 	var tc := Mats.painted(DB.col(def.get("interior", "#3a3c40")), 0.9)
 	b.box_at(Vector3(0, sill + 0.005, zf - cab_l * 0.5), Vector3(W - 0.2, 0.012, cab_l - 0.25), Mats.painted(Color(0.18, 0.18, 0.19), 0.95))
@@ -1882,6 +1915,7 @@ static func _bus(p: Parts, b: MeshBatch, def: Dictionary, color: Color, L: float
 		tl.material_override = p.brake_mat
 		tl.position = Vector3(s * (fw * 0.5 - 0.16), 0.95, zr - 0.01)
 		p.root.add_child(tl)
+	_box_lamps(b, fw * 0.5 - 0.1, Vector2(0.98, zf + 0.012), Vector2(1.2, zr - 0.012), Vector3(0.14, 0.09, 0.05))
 	var chrome := Mats.painted(Color(0.7, 0.7, 0.72), 0.2, 0.8)
 	for wz: float in sh.axles:
 		for s: float in [-1.0, 1.0]:
@@ -2025,6 +2059,7 @@ static func _moto(p: Parts, b: MeshBatch, def: Dictionary, color: Color, L: floa
 	tl.material_override = p.brake_mat
 	tl.position = Vector3(0, 0.8, -0.6)
 	p.root.add_child(tl)
+	_box_lamps(b, 0.17, Vector2(0.94, 0.66), Vector2(0.77, -0.6), Vector3(0.05, 0.045, 0.05), false)
 	p.wheel_r = 0.3
 	for wz: float in [0.68, -0.62]:
 		var w := _wheel(0.3, 0.1, chrome)
@@ -2286,6 +2321,15 @@ static func _surfboard(p: Parts, b: MeshBatch, color: Color, L: float, W: float,
 	p.seat_driver = Vector3(0, T + 0.02, 0)
 	p.exit_left = Vector3(0.7, 0, 0)
 	_seat(p, Vector3(0, T + 0.02, 0), 0.0, "surf_em_pe", "motorista", -PI * 0.5)
+
+
+## Setas e luz de ré em caixinhas, para ônibus, caminhão e moto. Frente e trás no mesmo lado.
+static func _box_lamps(b: MeshBatch, x: float, front: Vector2, back: Vector2, size: Vector3, reverse := true) -> void:
+	for s: float in [-1.0, 1.0]:
+		b.box_at(Vector3(s * x, front.x, front.y), size, blinker(s))
+		b.box_at(Vector3(s * x, back.x, back.y), size, blinker(s))
+		if reverse:
+			b.box_at(Vector3(s * (x - size.x - 0.03), back.x, back.y), size, lamp(-5))
 
 
 static func _boat(p: Parts, b: MeshBatch, color: Color, L: float, W: float, H: float) -> void:

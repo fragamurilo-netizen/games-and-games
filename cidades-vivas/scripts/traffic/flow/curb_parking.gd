@@ -148,7 +148,7 @@ func update(delta: float, focus: Vector3) -> void:
 			seen += 1
 			var r := RandomNumberGenerator.new()
 			r.seed = hash(Vector3i(at.round())) ^ _seed
-			var want := r.randf() < occ
+			var want := r.randf() < occ and not traffic.service.at_stop(at)
 			var has := spots.has(key)
 			if has:
 				filled += 1

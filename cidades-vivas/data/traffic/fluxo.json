@@ -276,6 +276,54 @@
   "dois_lados_meia_largura": 5.0,
   "faixa_m": 3.0
  },
+ "onibus": {
+  "_doc": "Ônibus nas ruas geradas (RoadService). Param nos abrigos da calçada. por_ponto: ônibus por abrigo em volta do jogador na hora cheia. chance_morador: parte de quem trabalha longe, sem carro, que vai de ônibus.",
+  "modelos": [
+   "onibus",
+   "onibus",
+   "micro_onibus"
+  ],
+  "por_ponto": 0.34,
+  "max": 3,
+  "horario": [
+   4.5,
+   24.0
+  ],
+  "chance_morador": 0.7,
+  "a_pe_ate_ponto": 320,
+  "fila_max": 6
+ },
+ "taxi": {
+  "_doc": "Táxis livres rodando em volta do jogador e a parte dos moradores que chama um para ir longe.",
+  "max": 3,
+  "chance_morador": 0.08
+ },
+ "entregas": {
+  "_doc": "Furgões, utilitários e motos que encostam na frente do comércio. Sem vaga, param em fila dupla com o pisca-alerta.",
+  "modelos": [
+   "furgao",
+   "utilitario",
+   "caminhao_bau",
+   "refrigerado",
+   "hortifruti",
+   "gas",
+   "agua",
+   "pescado",
+   "moto_entrega"
+  ],
+  "cada_s": 4.0,
+  "rodando": 3,
+  "max": 3,
+  "horario": [
+   6.5,
+   20.0
+  ],
+  "ate_porta_m": 38,
+  "parado_s": [
+   22,
+   45
+  ]
+ },
  "carro_proprio": {
   "_doc": "Morador que vai de carro (Commuters): chance de ter carro, distância que ainda faz a pé, quantos dirigindo ao mesmo tempo perto do jogador.",
   "chance": 0.45,

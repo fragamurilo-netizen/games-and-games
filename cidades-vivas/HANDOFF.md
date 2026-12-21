@@ -3,6 +3,50 @@
 Prompt para o próximo agente. Leia tudo antes de começar. Responda à Marcia sempre em
 português do Brasil.
 
+## Carros, direção e tráfego · branch `claude/project-thread-ljyz6t` (base main com a PR 254)
+
+Pedido do dono (2026-12-21): "criar carros e melhorar dirigibilidade e tráfego". Este fio cuida só
+disso; mapa, moradores, interiores, minimapa e personagens são de outros.
+
+### Direção (feito)
+
+- `scripts/vehicles/powertrain.gd` (`Powertrain`) + `data/mecanica.json`: cada modelo tem potência,
+  curva de torque pela aspiração, marchas com troca automática, tração (dianteira, traseira,
+  integral), peso na frente, pneu, suspensão, ABS e controle de estabilidade. A conta soma classe,
+  perfil, carroceria e modelo. Modelo novo sem linha em `mecanica.json` usa a da classe.
+- `chassis.gd`: a tração divide a aderência com a curva só no eixo que empurra, freio de mão trava
+  a traseira, a volta do volante fica mais lenta com a velocidade, a carroceria mergulha e inclina.
+- `skid_marks.gd` (borracha no asfalto), fumaça de pneu e `engine_audio.gd` (motor pelo giro e pelo
+  número de cilindros, cantada de pneu, vento, tique da seta). **O som nunca foi ouvido por gente:**
+  foi escrito num ambiente sem áudio. Volume e timbre precisam de ouvido.
+- Setas, luz de ré e pisca-alerta em toda a frota (`Vehicle.set_signal`, `signals` no
+  `vehicle.gdshaderinc`, lentes no `VehicleBuilder`). Teclas: `,` `.` setas, `K` alerta, `L` farol.
+- `tools/direcao_test.gd` mede cada modelo: 0 a 100, freada de 80 km/h, curva e saída de traseira.
+
+### Tráfego (feito)
+
+- Todo motorista dá seta antes de virar, mudar de faixa, contornar e encostar.
+- `RegionTraffic.dock` / `undock`: encostar no meio-fio e sair dele com seta, esperando brecha. Quem
+  usa: `RoadService` e `Commuters`. A rua é uma corrente de trechos de ~8 m: a distância até a vaga
+  é medida pela rota (`_measure_dock`), nunca por um trecho só.
+- `scripts/traffic/flow/road_service.gd` (`RoadService`, `region_traffic.service`): ônibus que param
+  nos abrigos da calçada (`WorldCell.bus_stops`), morador que trabalha longe e espera, embarca e na
+  volta desce perto de casa; táxi que atende o jogador (T) e moradores fora da área inicial;
+  furgão, caminhão-baú e moto de entrega que encostam, o motorista leva até a porta e volta. Sem
+  vaga, param em fila dupla com o pisca-alerta. Números em `fluxo.json`: "onibus", "taxi", "entregas".
+- `tools/servicos_rua_test.gd` (`--so=onibus`, `taxi` ou `entrega` roda uma parte).
+
+### Falta
+
+1. Carona e família no carro do morador; ultrapassagem em rodovia; guincho para o carro batido.
+2. Ouvir e ajustar o som.
+3. Linhas de ônibus fixas com itinerário (cap. 46 do GDD). Hoje o ônibus escolhe o próximo abrigo.
+
+### Cuidados
+
+- `responders_test` e `commute_test` contam segundos de relógio de parede: rodados junto com outros
+  testes pesados falham por falta de tempo. Rode sozinhos antes de procurar defeito.
+
 ## Revisão de 20/12/2026 · Mundo e surfe
 
 Base em `d9828b4`, PR #245. O [guia de partida](docs/COMO-JOGAR.md) explica como marcar o aluguel no GPS e pegar a primeira onda. O botão em Achar consulta os veículos disponíveis em `RideSpots`. A cobrança continua em `Player._pay_rental`. O teste `integracao_test` usa o botão do celular, posiciona o jogador junto à prancha, pega o veículo e o posiciona no pico para conferir o painel e a saída.

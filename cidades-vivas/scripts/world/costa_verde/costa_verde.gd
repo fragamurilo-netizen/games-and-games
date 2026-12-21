@@ -68,6 +68,7 @@ class Cell:
 	var step: float
 	var lights: Array = []
 	var storefronts: PackedVector4Array
+	var bus_stops: Array = []    ## Transform3D dos abrigos de ônibus (RoadService)
 	var sign_bids: Array = []   ## prédios com letreiro de parede nesta célula
 	var outdoor_gym: Array = []  ## aparelhos realmente instalados nas praças
 
@@ -715,6 +716,7 @@ func _instantiate(k: Vector2i, wc: WorldCell, mm: Dictionary) -> void:
 		in_holder += 1
 	c.lights = wc.lights
 	c.storefronts = wc.storefronts
+	c.bus_stops = wc.bus_stops
 	# Entra na árvore já com os corpos completos. O motor de física não precisa
 	# reconstruir cada composto a cada caixa ou tronco acrescentado.
 	add_child(c.root)

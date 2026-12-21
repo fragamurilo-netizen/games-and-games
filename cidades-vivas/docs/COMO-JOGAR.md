@@ -30,6 +30,9 @@ Arraste a prévia para examinar o rosto de perfil. Dê dois cliques para alterna
 - Clique no analógico direito para restaurar o ângulo isométrico e o zoom. Segure o clique e mova para cima ou para baixo para inclinar a câmera. Com o binóculo, o mesmo gesto ajusta a ampliação da lente.
 - A pé, segure LT ou L2 para mirar e aponte com o analógico direito. No carro, RT ou R2 acelera, LT ou L2 freia e, depois de parar, engata a ré. RB ou R1 aciona o freio de mão.
 - Aperte Y no Xbox, triângulo no PlayStation ou F no teclado perto da porta. Para tomar um carro ocupado, aproxime-se pelo lado do motorista quando ele parar. Para pegar um táxi, use a porta do passageiro. Forçar uma porta trancada ou tirar o motorista do carro conta como crime.
+- No teclado, vírgula e ponto ligam as setas, K liga o pisca-alerta e L acende os faróis. A seta desarma sozinha depois da curva.
+- Cada modelo acelera, freia e faz curva de um jeito. Carro de tração traseira solta a traseira com o freio de mão (espaço). Pneu travado canta, solta fumaça e deixa marca no asfalto.
+- Fora do bairro inicial, T também chama táxi. Marque o destino no mapa antes de entrar e escolha a primeira opção.
 - Pare onde haja espaço para descer. Se houver uma parede de um lado, o personagem procura a outra saída. Aguarde a porta fechar antes de dirigir.
 
 ## Surfe em Porto Aurora

@@ -738,6 +738,26 @@ func _drive(c: Car, delta: float) -> void:
 			c.in_inter = e.inter
 			(net.inters[e.inter] as RoadNet.Inter).occupants[c.v.get_instance_id()] = e.id
 	_place(c)
+	_signal(c, nx)
+
+
+## Seta antes da conversão, na troca de faixa e ao encostar no ponto ou para o passageiro.
+func _signal(c: Car, nx: int) -> void:
+	var e: RoadNet.Edge = net.edges[c.edge]
+	if e.kind == 1:
+		return                                  # dentro do cruzamento: fica a seta com que entrou
+	var side := 0
+	if c.reason == "ponto" or c.reason == "passageiro":
+		side = -1
+	elif c.lc_t < 1.0 and c.lc_from >= 0:
+		var from: RoadNet.Edge = net.edges[c.lc_from]
+		var left := c.v.global_transform.basis.x
+		side = 1 if (e.point_at(c.s) - from.point_at(minf(c.s, from.length))).dot(left) > 0.0 else -1
+	elif nx >= 0 and e.length - c.s < maxf(24.0, c.spd * 3.2):
+		var ahead: RoadNet.Edge = net.edges[nx]
+		if ahead.kind == 1 and ahead.turn != "reto":
+			side = 1 if ahead.turn == "esquerda" else -1
+	c.v.set_signal(side)
 
 
 func _may_enter(c: Car, lane: RoadNet.Edge, conn: RoadNet.Edge, stop_d: float) -> String:
@@ -863,6 +883,7 @@ func wreck(v: Vehicle) -> void:
 	v.locked = false
 	v.set_brake(false)
 	v.siren_on = false
+	v.set_signal(Vehicle.HAZARD if rng.randf() < 0.7 else 0)
 	v._coast += v.global_transform.basis.z * spd
 	v.speed = 0.0
 	wrecks.append([v, time])
@@ -954,6 +975,12 @@ func send_taxi_to(taxi: Vehicle, dest: Vector3) -> bool:
 	c.path = path
 	c.taxi_job = {"busy": true, "edge": r[0], "s": clampf(float(r[1]), 4.0, (net.edges[r[0]] as RoadNet.Edge).length - 6.0)}
 	return true
+
+
+func hold_taxi(taxi: Vehicle) -> void:
+	## O passageiro entrou e ainda escolhe o destino.
+	free_taxi(taxi)
+	car_of(taxi).taxi_job = {"busy": true}
 
 
 func free_taxi(taxi: Vehicle) -> void:

@@ -88,6 +88,19 @@ class RCar:
 	var resident := -1           # morador dono do carro (viagem de casa para o trabalho), se houver
 	var duty := ""               # "policia" ou "socorro": indo atender um chamado (Responders)
 	var halt := false            # encostou e parou no local do chamado
+	var job := ""                # serviço em curso (RoadService): "onibus", "taxi", "entrega", "morador"
+	var dock_a := -1             # trecho onde vai encostar (dock_a -> dock_b); -1 = nenhum
+	var dock_b := -1
+	var dock_s := 0.0            # metros de dock_a até o ponto de parada (meio do carro)
+	var dock_lat := 0.0          # distância do eixo até o meio do carro encostado
+	var dock_hazard := false     # parou em fila dupla: pisca-alerta em vez de seta
+	var dock_left := 1e9         # metros até ele pela rota
+	var dock_slide := 24.0       # a quantos metros dele começa a deslizar para o meio-fio
+	var dock_wait := 0.0         # preso antes de encostar (s)
+	var dock_free := false       # nenhum cruzamento no meio
+	var docked := false
+	var pull_out := false        # vai sair da vaga: seta para a esquerda e espera brecha
+	var pull_t := 0.0
 
 var game: Node
 var region: RegionSim
@@ -129,6 +142,7 @@ var _sirens: Array = []
 var responders: Responders          ## viatura e ambulância que atendem os chamados dos moradores
 var parking: CurbParking            ## carros estacionados no meio-fio
 var commuters: Commuters            ## moradores que vão de carro (o carro deles)
+var service: RoadService            ## ônibus com ponto, táxi e entregas
 var _weights: Dictionary = {}       # classe da via -> [[id, peso], ...]
 var _rain := 0.0
 var _night := false
@@ -160,6 +174,9 @@ func setup(g: Node, r: RegionSim) -> void:
 	commuters = Commuters.new()
 	add_child(commuters)
 	commuters.setup(self)
+	service = RoadService.new()
+	add_child(service)
+	service.setup(self)
 
 
 func vehicles() -> Array:
@@ -339,6 +356,7 @@ func _physics_process(delta: float) -> void:
 	poles.update(time, focus)
 	parking.update(delta, focus)
 	commuters.update(delta)
+	service.update(delta)
 	cost_ms = lerpf(cost_ms, (Time.get_ticks_usec() - t_us) / 1000.0, 0.05)
 
 
@@ -391,7 +409,7 @@ func receive_from_city(v: Vehicle, link: Vector3i, spd: float) -> void:
 
 
 func _entry(c: RCar) -> RoadNet.Edge:
-	if c.nxt != c.a or c.duty != "" or c.halt or c.resident >= 0 or c.tu >= 0.0:
+	if c.nxt != c.a or c.duty != "" or c.job != "" or c.halt or c.resident >= 0 or c.tu >= 0.0:
 		return null
 	return _inbound.get(Vector2i(c.b, c.lane))
 
@@ -412,7 +430,7 @@ func _slow_tick(focus: Vector3) -> void:
 		var d := Vector2(c.v.global_position.x - focus.x, c.v.global_position.z - focus.z).length()
 		if d < 140.0:
 			_local_left -= 1
-		if c.duty != "" or c.v.has_meta("boarding"):
+		if c.duty != "" or c.v.has_meta("boarding") or service.keeps(c):
 			continue
 		var excess := d > 230.0 and cars.size() > want + 2 and rng.randf() < 0.15
 		var stuck := c.wait > 45.0 and d > 130.0
@@ -454,6 +472,7 @@ func _crashed(c: RCar) -> void:
 	c.v.wrecked = true
 	c.v.locked = false
 	c.v.set_brake(false)
+	c.v.set_signal(Vehicle.HAZARD if rng.randf() < 0.7 else 0)
 	c.v._coast += c.v.global_transform.basis.z * c.spd
 	wrecks.append([c.v, time])
 	stats["batidas"] += 1
@@ -619,7 +638,7 @@ func _local_edge(focus: Vector3, local := true) -> Vector2i:
 	return e if inbound == (rng.randf() < 0.67) else Vector2i(e.y, e.x)
 
 
-func _spawn(focus: Vector3, local: bool) -> bool:
+func _spawn(focus: Vector3, local: bool, kind := "", extra := {}) -> RCar:
 	# Tentativas baratas de achar espaço na faixa real, sem criar carro,
 	# tripulação ou rota até reservar um trecho livre e fora da vista.
 	for attempt in 12:
@@ -640,11 +659,14 @@ func _spawn(focus: Vector3, local: bool) -> bool:
 		var d2 := Vector2(at.x - focus.x, at.z - focus.z).length_squared()
 		if d2 < 32.0 * 32.0 or d2 > limit * limit or _in_view(at) or not _clear_for_car(at):
 			continue
-		var c := add_car(_kind(_graph.cls_of(e.x, e.y)), e.x, e.y, s, null, lane)
+		var cls := _graph.cls_of(e.x, e.y)
+		if kind != "" and not cls in [WorldData.RUA, WorldData.AVENIDA]:
+			continue
+		var c := add_car(_kind(cls) if kind == "" else kind, e.x, e.y, s, null if kind == "" else game.traffic.make_vehicle(kind, Color(-1, 0, 0), extra), lane)
 		_find_junction(c)
 		c.spd = c.v0 * 0.6 if c.nj_dist > 35.0 else 0.0
-		return true
-	return false
+		return c
+	return null
 
 
 func _clear_for_car(at: Vector3) -> bool:
@@ -790,7 +812,7 @@ func _pick_next(c: RCar) -> void:
 	var here := _graph.pos[c.b]
 	# As pontas isoladas do A* quase nunca seriam destino. Parte das viagens
 	# da vizinhança segue normalmente para a área inicial pela ligação mais próxima.
-	if c.id % 5 == 0 and not _inbound.is_empty() and c.duty == "" and c.resident < 0:
+	if c.id % 5 == 0 and not _inbound.is_empty() and c.duty == "" and c.job == "" and c.resident < 0:
 		var dest := -1
 		var best_d := 240.0 * 240.0
 		for key: Vector2i in _inbound:
@@ -923,7 +945,7 @@ func _index() -> void:
 	for c: RCar in cars:
 		var fwd := c.v.global_transform.basis.z
 		# parado no local do chamado conta como obstáculo fixo: os outros contornam
-		c.oi = _add_ob(c.v.global_position, fwd * c.spd, fwd, c.half_w, c.v.length * 0.5, K_STATIC if c.halt else K_CAR, c.id)
+		c.oi = _add_ob(c.v.global_position, fwd * c.spd, fwd, c.half_w, c.v.length * 0.5, K_STATIC if c.halt or c.docked else K_CAR, c.id)
 		if c.nj >= 0:
 			if not _toward.has(c.nj):
 				_toward[c.nj] = []
@@ -1223,6 +1245,9 @@ func _drive(c: RCar, dt: float, near: bool) -> void:
 		c.gap -= (c.spd - c.lead_v) * dt
 		c.stop_gap -= c.spd * dt
 		c.nj_dist -= c.spd * dt
+	if c.docked:
+		_hold(c, dt)
+		return
 	if c.halt:
 		# encostou no local do chamado: freia até parar e fica
 		c.spd = maxf(c.spd - 4.5 * dt, 0.0)
@@ -1230,6 +1255,8 @@ func _drive(c: RCar, dt: float, near: bool) -> void:
 		c.v.speed = c.spd
 		c.v.spin_wheels(c.spd * dt)
 		c.wait = 0.0
+		if c.duty == "":
+			c.v.set_signal(-1)                  # vai estacionar à direita
 		_advance(c, c.spd * dt)
 		_place(c, dt, near)
 		return
@@ -1249,6 +1276,8 @@ func _drive(c: RCar, dt: float, near: bool) -> void:
 		v0 = minf(v0, float(cfg.get("corredor_moto", {}).get("vel_max", 7.0)))
 	if c.yielding:
 		v0 = minf(v0, 1.5)
+	if c.dock_a >= 0:
+		v0 = minf(v0, _approach_dock(c))
 	v0 = maxf(v0, 0.5)
 	# IDM: acelera até v0, guarda distância em segundos, freia suave para o que vier primeiro
 	var amax := float(c.prof.get("acel", 2.0)) * c.k_acc
@@ -1294,6 +1323,255 @@ func _drive(c: RCar, dt: float, near: bool) -> void:
 		c.wait = 0.0
 	_advance(c, step)
 	_place(c, dt, near)
+	_signal(c)
+
+
+## A seta avisa o que o carro vai fazer: virar, mudar de faixa, contornar ou encostar. Liga uns
+## três segundos antes da esquina. Motorista apressado (pouca cortesia) às vezes não dá seta para
+## mudar de faixa, mas na conversão todos avisam.
+func _signal(c: RCar) -> void:
+	if c.tu >= 0.0 and net.junctions.has(c.b):
+		return                                  # no meio da curva: fica a seta com que entrou
+	var side := 0
+	if c.bypass:
+		side = 1 if c.shift_target < 0.0 else -1
+	elif c.pull_out:
+		side = 1
+		if absf(c.shift) < 0.25:
+			c.pull_out = false
+	elif c.yielding or _docking(c):
+		side = -1
+	elif c.nj >= 0 and c.nj_dist < maxf(22.0, c.spd * 3.2):
+		var ang := net.turn_angle(c.nj_in, c.nj, c.nj_out)
+		if absf(ang) > 0.6:
+			side = 1 if ang > 0.0 else -1
+	if side == 0 and c.tu < 0.0:
+		var off := net.lane_off(c.a, c.b, c.lane) - c.lat
+		if absf(off) > 0.4 and (c.id % 4 != 0 or float(c.prof.get("cortesia", 0.3)) > 0.25):
+			side = -1 if off > 0.0 else 1
+	c.v.set_signal(side)
+
+
+# ------------------------------------------------------------------ encostar e sair da vaga
+
+## Marca onde o carro vai encostar. `lat` é a distância do eixo até o meio do carro parado.
+func dock(c: RCar, a: int, b: int, s: float, lat: float, hazard := false) -> void:
+	c.dock_a = a
+	c.dock_b = b
+	c.dock_s = s
+	c.dock_lat = lat
+	c.dock_hazard = hazard
+	c.dock_left = 1e9
+	c.dock_wait = 0.0
+	c.docked = false
+	c.pull_out = false
+	# com carro parado antes da vaga, só entra depois de passar por ele
+	c.dock_slide = 24.0
+	if lat > net.lane_off(a, b, 0) + 0.5:
+		var back := 0.0
+		while back < 18.0 and curb_clear(a, b, s - back, c.v.length + 0.6, c.half_w, c.oi):
+			back += 1.5
+		c.dock_slide = clampf(back + 4.5, 6.5, 24.0)
+
+
+## Volta para a faixa (já parado, espera ninguém vir por trás) ou desiste de encostar.
+func undock(c: RCar) -> void:
+	if c.docked:
+		c.pull_out = true
+		c.pull_t = 0.0
+		return
+	c.dock_a = -1
+	c.dock_b = -1
+	c.shift_target = 0.0
+
+
+## Distância do eixo até o meio de um carro encostado no meio-fio deste trecho.
+func curb_lat(a: int, b: int, half_w: float) -> float:
+	return maxf(_graph.hw_of(a, b) * 0.98 - half_w - 0.12, net.lane_off(a, b, 0))
+
+
+## Últimos metros antes de encostar: já fora da fila, sem contorno nem troca de faixa.
+func _docking(c: RCar) -> bool:
+	return c.dock_a >= 0 and c.dock_left < c.dock_slide and c.dock_free and not c.bypass
+
+
+## Metros que faltam pela rota até o ponto de parada (a rua é uma corrente de trechos curtos) e se
+## há cruzamento no meio. Guarda em dock_left e dock_free.
+func _measure_dock(c: RCar) -> void:
+	var before := c.dock_left
+	c.dock_left = 1e9
+	c.dock_free = true
+	var a := c.a
+	var d := 0.0
+	var k := 0
+	if c.tu < 0.0:
+		if a == c.dock_a and c.b == c.dock_b:
+			c.dock_left = c.dock_s - c.s
+			return
+		d = net.length(a, c.b) - c.s
+	else:
+		d = c.tlen - c.tu - c.r_out
+	a = c.b
+	while d < 95.0 and k < 24:
+		k += 1
+		var n := _route_node(c, k)
+		if n < 0:
+			break
+		if net.is_junction(a):
+			c.dock_free = false
+		if a == c.dock_a and n == c.dock_b:
+			c.dock_left = d + c.dock_s
+			return
+		d += net.length(a, n)
+		a = n
+	if before < 12.0:
+		undock(c)                               # o ponto ficou para trás ou a rota mudou
+
+
+## Vem chegando no ponto de parada: diminui, desliza para o meio-fio e para rente. Devolve a
+## velocidade permitida agora.
+func _approach_dock(c: RCar) -> float:
+	_measure_dock(c)
+	var left := c.dock_left
+	if left < -2.5:
+		undock(c)                               # passou do ponto (contornava alguém): segue
+	if c.dock_a < 0 or left > 95.0:
+		return 99.0
+	if _docking(c):
+		c.yielding = false
+		c.filtering = false
+		c.shift_target = c.dock_lat - net.lane_off(c.a, c.b, c.lane)
+	c.stop_gap = minf(c.stop_gap, maxf(left, 0.0))
+	# o carro da frente andou para trás, alguém largou um veículo ali: para onde está, em fila dupla
+	c.dock_wait = c.dock_wait + 1.0 / Engine.physics_ticks_per_second if c.spd < 0.3 and left < 32.0 and c.dock_free else 0.0
+	if c.dock_wait > 14.0:
+		c.dock_hazard = true
+		c.shift_target = c.shift
+	if left < 1.0 and c.spd < 0.5 or c.dock_wait > 14.0:
+		c.docked = true
+		c.spd = 0.0
+		c.acc = 0.0
+	return 2.0 + maxf(left, 0.0) * 0.4
+
+
+## Encostado: fica até o serviço mandar sair, e só entra na faixa quando ninguém vem por trás.
+func _hold(c: RCar, dt: float) -> void:
+	c.spd = 0.0
+	c.v.speed = 0.0
+	c.v.braking = c.pull_out
+	c.wait = 0.0
+	c.blocked = 0.0
+	c.v.set_signal(1 if c.pull_out else (Vehicle.HAZARD if c.dock_hazard else 0))
+	if not c.pull_out:
+		return
+	c.pull_t += dt
+	if c.pull_t < 1.2 or not (_rear_clear(c, -c.shift, 0.8) or c.pull_t > 25.0):
+		return
+	c.docked = false
+	c.dock_a = -1
+	c.dock_b = -1
+	c.shift_target = 0.0
+	c.scan_t = 0.0
+
+
+## Lugar `meters` à frente pela rota, sem passar do próximo cruzamento: {a, b, s} ou vazio.
+func ahead(c: RCar, meters: float) -> Dictionary:
+	var a := c.a
+	var b := c.b
+	var s := c.s + meters
+	for k in range(1, 24):
+		var length := net.length(a, b)
+		if s <= length:
+			return {"a": a, "b": b, "s": s}
+		if net.is_junction(b):
+			return {}
+		s -= length
+		var n := _route_node(c, k)
+		if n < 0:
+			return {}
+		a = b
+		b = n
+	return {}
+
+
+## Trecho útil do meio-fio de a->b, longe das esquinas e das emendas: Vector2(início, fim).
+func curb_span(a: int, b: int, car_length: float) -> Vector2:
+	var length := net.length(a, b)
+	var half := car_length * 0.5
+	return Vector2(maxf(parking._corner_clear(_graph, net, a, b, 3.5 + half), minf(2.8, length * 0.46)),
+		length - maxf(parking._corner_clear(_graph, net, b, a, 5.0 + half), minf(2.8, length * 0.46)))
+
+
+## Primeira vaga livre no meio-fio à frente, até o próximo cruzamento: {a, b, s} ou vazio.
+func free_curb(c: RCar, from: float, reach := 60.0, room := 3.4) -> Dictionary:
+	var m := from
+	while m < from + reach:
+		var at := ahead(c, m)
+		if at.is_empty():
+			return {}
+		var span := curb_span(at.a, at.b, c.v.length)
+		if at.s >= span.x and at.s <= span.y and curb_clear(at.a, at.b, at.s, c.v.length + room, c.half_w, c.oi):
+			return at
+		m += 1.5
+	return {}
+
+
+## Nenhum carro parado, destroço ou poste de gente ocupa o meio-fio neste ponto?
+func curb_clear(a: int, b: int, s: float, room: float, half_w: float, skip := -1) -> bool:
+	var d := net.dir(a, b)
+	var r := LaneNet.right_of(d)
+	var at := _graph.pos[a] + d * s + r * curb_lat(a, b, half_w)
+	at.y = lerpf(_graph.pos[a].y, _graph.pos[b].y, clampf(s / maxf(net.length(a, b), 0.01), 0.0, 1.0))
+	for z in range(floori((at.z - 14.0) / 40.0), floori((at.z + 14.0) / 40.0) + 1):
+		for x in range(floori((at.x - 14.0) / 40.0), floori((at.x + 14.0) / 40.0) + 1):
+			for i: int in _ob_bucket.get(Vector2i(x, z), PackedInt32Array()):
+				if i == skip or _ob_kind[i] != K_STATIC and _ob_kind[i] != K_PLAYER_CAR:
+					continue
+				var rel := _ob_pos[i] - at
+				if absf(rel.y) < 3.0 and absf(rel.dot(d)) < room * 0.5 + _ob_hl[i] and absf(rel.dot(r)) < half_w + _ob_hw[i] + 0.15:
+					return false
+	return true
+
+
+## O trecho de rua mais perto de `at`, na mão que tem `at` do lado direito (ou na mão `fwd`).
+## {a, b, s, d} ou vazio.
+func locate(at: Vector3, reach := 45.0, fwd := Vector3.ZERO) -> Dictionary:
+	var best := {}
+	var score := reach
+	for a: int in _graph.nodes_near(at, reach + 120.0):
+		for b: int in _graph.car_neighbors(a):
+			var d := net.dir(a, b)
+			if fwd != Vector3.ZERO and d.dot(fwd) < 0.8:
+				continue
+			var rel := at - _graph.pos[a]
+			if fwd == Vector3.ZERO and rel.dot(LaneNet.right_of(d)) < 0.0:
+				continue
+			var length := net.length(a, b)
+			var s := clampf(rel.dot(d), 0.0, length)
+			var p := net.point(a, b, s, 0.0)
+			var dist := Vector2(p.x - at.x, p.z - at.z).length() + absf(p.y - at.y) * 2.0
+			if dist < score:
+				score = dist
+				best = {"a": a, "b": b, "s": s, "d": dist}
+	return best
+
+
+## Manda o carro até o trecho a->b, entrando por `a`. Sem retorno na contramão.
+func route_through(c: RCar, a: int, b: int) -> bool:
+	if c.a == a and c.b == b:
+		return true
+	var path := _graph.astar.get_id_path(c.b, a)
+	if path.is_empty():
+		return false
+	path.append(b)
+	if path.size() >= 3 and path[path.size() - 3] == b:
+		return false                            # só chegaria lá fazendo meia-volta
+	if c.tu >= 0.0 and path[1] != c.nxt or path[1] == c.a and _graph.car_neighbors(c.b).size() > 1:
+		return false
+	c.route = path
+	c.ri = 0
+	c.nxt = int(path[1])
+	return true
 
 
 func _curve_speed(a: int, b: int, n: int, r_in: float) -> float:
@@ -1324,6 +1602,9 @@ func _sense(c: RCar, near: bool, sdt: float) -> void:
 	c.lead_kind = res[2]
 	c.lead_hw = res[3]
 	c.lead_id = res[4]
+	# encostando: o carro parado depois da vaga não é fila, o ponto de parada já o respeita
+	if _docking(c) and c.lead_kind == K_STATIC and c.gap > c.dock_left - 1.5:
+		c.gap = 1e9
 	c.stop_gap = 1e9
 	var city_lane := _entry(c)
 	if city_lane:
@@ -1339,7 +1620,7 @@ func _sense(c: RCar, near: bool, sdt: float) -> void:
 		var j: LaneNet.Junction = net.junctions[c.nj]
 		if not _may_enter(c, j, dist_line):
 			c.stop_gap = maxf(dist_line - c.v.length * 0.5 - 0.3, 0.0)
-	if not near:
+	if not near or _docking(c):
 		return
 	# parado atrás de algo que não vai andar
 	var static_lead: bool = c.lead_kind == K_STATIC or (c.lead_kind == K_PLAYER_CAR and absf(c.lead_v) < 0.5)
@@ -1429,7 +1710,10 @@ func _lane_change(c: RCar, dist_line: float) -> void:
 	c.lane = mini(c.lane, nl - 1)
 	var want := c.lane
 	var mandatory := false
-	if c.nj >= 0 and dist_line < 90.0:
+	if c.dock_a >= 0 and c.dock_left < 90.0 and c.dock_free:
+		want = 0
+		mandatory = true
+	elif c.nj >= 0 and dist_line < 90.0:
 		var ang := net.turn_angle(c.nj_in, c.nj, c.nj_out)
 		if ang > 0.6:
 			want = nl - 1
@@ -1799,7 +2083,7 @@ func _place(c: RCar, delta: float, near: bool) -> void:
 		# desliza até o centro da faixa e até o desvio pedido
 		var want := net.lane_off(c.a, c.b, c.lane)
 		c.lat = move_toward(c.lat, want, minf(1.3, c.spd * 0.45) * delta)
-		var steer_rate := minf(1.6, c.spd * (1.2 if c.bypass else 0.6))
+		var steer_rate := minf(1.6, c.spd * (1.2 if c.bypass else (0.75 if c.dock_a >= 0 else 0.6)))
 		c.shift = move_toward(c.shift, c.shift_target, steer_rate * delta)
 		at = net.point(c.a, c.b, c.s, c.lat + c.shift)
 		d = net.dir(c.a, c.b)

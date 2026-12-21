@@ -221,6 +221,9 @@ func _build() -> void:
 	var city_audio := CityAudio.new()
 	city_audio.name = "SomDaCidade"
 	add_child(city_audio)
+	var engine_audio := EngineAudio.new()
+	engine_audio.setup(self)
+	add_child(engine_audio)
 	BeachSafety.build(world, city, sim, self)
 	rides = RideSpots.new()
 	rides.name = "BicicletasSkatesPranchas"
@@ -273,6 +276,8 @@ func _build() -> void:
 		state_map.setup(self, costa)
 	player.taxi_menu.connect(hud.show_taxi_menu)
 	traffic.taxi_arrived.connect(player.on_taxi_arrived)
+	if region_traffic:
+		region_traffic.service.taxi_arrived.connect(player.on_taxi_arrived)
 	await _stage("interface", "luzes")
 	# luzes de poste de verdade perto da câmera (o resto da rua usa a poça de luz do CostaVerde)
 	for i in 22:
@@ -409,6 +414,7 @@ func _inputs() -> void:
 		"mapa": [KEY_M], "arma_1": [KEY_1], "arma_2": [KEY_2], "arma_3": [KEY_3], "arma_4": [KEY_4], "arma_5": [KEY_5],
 		"arma_6": [KEY_6], "arma_7": [KEY_7], "arma_8": [KEY_8], "arma_9": [KEY_9],
 		"recarregar": [KEY_X], "modo_tiro": [KEY_N], "pausar": [KEY_ESCAPE], "sair": [KEY_F10],
+		"seta_esq": [KEY_COMMA], "seta_dir": [KEY_PERIOD], "alerta": [KEY_K], "farol": [KEY_L],
 		"celular": [KEY_J], "salvar": [KEY_F5], "armario": [KEY_O],
 		"camera_aproximar": [KEY_PLUS, KEY_EQUAL, KEY_KP_ADD], "camera_afastar": [KEY_MINUS, KEY_KP_SUBTRACT],
 		"roda_armas": [KEY_TAB], "camera_cima": [KEY_PAGEUP], "camera_baixo": [KEY_PAGEDOWN], "camera_padrao": [KEY_HOME],
@@ -718,6 +724,8 @@ func all_vehicles() -> Array:
 
 func destinations() -> Array:
 	var out: Array = []
+	if hud and hud.waypoint.is_finite():
+		out.append({"nome": "Destino marcado no mapa", "pos": hud.waypoint})
 	var home: Building = city.index.building(int(sim.player_home.get("bid", -1)))
 	if home:
 		out.append({"nome": "Casa (%s)" % home.display_name, "pos": home.entrance_world})

@@ -169,6 +169,23 @@ Player ◄──► CrimeSystem (testemunhas, estrelas, Cop)          Hud (minim
   Chamados a menos de 90 m viram um só. Números em `fluxo.json`, "atendimento". Teste:
   `tools/responders_test.gd` (CI).
 
+- `flow/road_service.gd` (`RoadService`, `region_traffic.service`): ônibus, táxis e entregas nas
+  ruas geradas. Os pontos são os abrigos que a `WorldCell` montou. `RegionSim._next` pergunta
+  `try_ride` a quem trabalha longe e não tem carro: ele anda até o abrigo, espera em fila e
+  embarca (`riders`), ou chama um táxi. O `Player` fala com o serviço pela `_cab_desk`, com as mesmas
+  funções do `Traffic` da área inicial. Teste: `tools/servicos_rua_test.gd` (CI).
+- Encostar: `RegionTraffic.dock(carro, a, b, s, lateral, alerta)`; quando `RCar.docked` fica
+  verdadeiro o carro parou; `undock` liga a seta, espera a brecha (`_rear_clear`) e volta à faixa.
+
+## Direção
+
+- `vehicles/powertrain.gd` (`Powertrain`, `Vehicle.power`): ficha mecânica do modelo
+  (`data/mecanica.json`: classe, perfil, carroceria e modelo, nesta ordem), força do motor pela
+  rotação, marchas, freio-motor. O `Speedometer` mostra a marcha e o giro dele.
+- `vehicles/chassis.gd`: pneus com limite de aderência por eixo, transferência de peso, ABS e
+  controle de estabilidade conforme a ficha. `skid_marks.gd` e `engine_audio.gd` leem o resultado.
+- Teste: `tools/direcao_test.gd` (CI).
+
 ## Regras por idade (`ActionGate`)
 
 - `core/action_gate.gd`: ponto único que decide se uma ação (catálogo em `data/actions.json`)

@@ -189,6 +189,7 @@ static func _spec(mat: Material, head: Material, brake: Material) -> Dictionary:
 		return {}
 	var m := mat as StandardMaterial3D
 	var paint := mat == Mats.car_paint()
+	var lamp := VehicleBuilder.lamp_code(mat)
 	if m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or m.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
 		return {}
 	if m.cull_mode == BaseMaterial3D.CULL_FRONT or m.billboard_mode != BaseMaterial3D.BILLBOARD_DISABLED:
@@ -207,7 +208,9 @@ static func _spec(mat: Material, head: Material, brake: Material) -> Dictionary:
 		if m.albedo_texture or m.roughness_texture or m.metallic_texture or m.emission_texture or m.uv1_triplanar:
 			return {}
 	var e := 0.0
-	if m.emission_enabled:
+	if lamp < 0.0:
+		e = lamp
+	elif m.emission_enabled:
 		if mat == head:
 			e = -1.0
 		elif mat == brake:

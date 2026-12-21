@@ -21,6 +21,9 @@ const HIT_MIN_DV := 1.5          ## variação de velocidade (m/s) abaixo da qua
 const DAMAGE_K := 0.24           ## lataria perdida por (m/s)² de variação de velocidade
 const COAST_FRICTION := 6.5      ## m/s² que um carro empurrado sem motorista perde (pneu de lado)
 
+const BLINK_HZ := 1.45           ## igual ao do vehicle.gdshaderinc
+const HAZARD := 2                ## pisca-alerta em set_signal
+
 signal crashed(impact: float, other: Object)
 signal pushed_person(nb: Node, fell: bool)   # encostou devagar numa pessoa e a derrubou
 
@@ -45,6 +48,9 @@ var service := ""
 var siren_on := false
 var lights_on := false
 var braking := false
+var signal_side := 0           # seta: 1 esquerda, -1 direita, HAZARD os dois lados, 0 desligada
+var reversing := false
+var _turned := 0.0             # quanto já virou para o lado da seta (rad)
 var _wheel_angle := 0.0
 var _siren_t := 0.0
 var _water_check := 0.0
@@ -52,7 +58,11 @@ var terrain: Terrain           # para lancha
 var mass := 1300.0             # kg (data/vehicles.json, "massa")
 var _pitch := 0.0              # balanço da carroceria (frente baixa ao frear, traseira ao acelerar)
 var _roll := 0.0               # inclinação para fora da curva
+var _pitch_v := 0.0
+var _roll_v := 0.0
 var _last_speed := 0.0
+var power: Powertrain          # motor, câmbio e tração (data/mecanica.json)
+var skid: SkidMarks.Trail      # marcas de pneu que este veículo está deixando
 var chassis: Chassis           # suspensão, pneus e chão (só quando alguém dirige)
 var damage: BodyDamage         # lataria amassando por região e peças que soltam
 var clearance := 0.26          # vão livre: o que for mais baixo que isso a roda sobe (meio-fio)
@@ -183,6 +193,8 @@ func setup(vdef: Dictionary, col: Color, extra := {}) -> void:
 	_shape = cs
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	wall_min_slide_angle = 0.0
+	power = Powertrain.new()
+	power.setup(def, mass)
 	chassis = Chassis.new()
 	chassis.setup(self)
 	damage = BodyDamage.new()
@@ -203,6 +215,8 @@ func setup(vdef: Dictionary, col: Color, extra := {}) -> void:
 func set_mode(m: int) -> void:
 	if mode == PLAYER and m != PLAYER and chassis:
 		chassis.stop_spray()
+		if skid:
+			skid.stop()
 	if m == PLAYER and mode != PLAYER and chassis:
 		_reverse_delay = 0.0
 		_engine_load = 0.0
@@ -210,6 +224,10 @@ func set_mode(m: int) -> void:
 		chassis.yaw_rate = 0.0
 		chassis.v_lat = 0.0
 		chassis._sample_t = 0.0
+	if m == PARKED and mode != PARKED:
+		if signal_side != HAZARD:
+			set_signal(0)
+		set_reverse_light(false)
 	mode = m
 	if m == AI:
 		collision_layer = LAYER_TRAFFIC
@@ -277,6 +295,38 @@ func set_brake(on: bool) -> void:
 func set_lights(on: bool) -> void:
 	lights_on = on
 	parts.set_lights(3.0 if on else 0.0, 2.5 if braking else (0.9 if on else 0.3))
+
+
+## Liga a seta (1 esquerda, -1 direita), o pisca-alerta (HAZARD) ou desliga (0).
+func set_signal(side: int) -> void:
+	if side == signal_side:
+		return
+	signal_side = side
+	_send_signals()
+
+
+func set_reverse_light(on: bool) -> void:
+	if on == reversing:
+		return
+	reversing = on
+	_send_signals()
+
+
+## Quem dirige à mão liga a seta e ela desarma sozinha depois da curva, como no carro de verdade.
+func _cancel_signal(yaw_step: float) -> void:
+	if signal_side != 1 and signal_side != -1:
+		_turned = 0.0
+		return
+	_turned += yaw_step * signal_side
+	if _turned > 0.75 and absf(steer) < 0.06:
+		_turned = 0.0
+		set_signal(0)
+
+
+func _send_signals() -> void:
+	var left := 1.0 if signal_side == 1 or signal_side == HAZARD else 0.0
+	var right := 1.0 if signal_side == -1 or signal_side == HAZARD else 0.0
+	parts.set_signals(left, right, 1.0 if reversing else 0.0, float(get_instance_id() % 97) / 97.0)
 
 
 func spin_wheels(dist: float) -> void:
@@ -384,6 +434,7 @@ func drive(delta: float, throttle: float, brake: float, steer_in: float, handbra
 		throttle = 0.0
 	var s_in := speed
 	var holding := false
+	var driven := false          # o Powertrain já andou neste passo
 	if brake <= 0.0 or throttle > 0.0:
 		_reverse_delay = 0.0
 	# Os dois pedais juntos acionam o freio, sem engatar a ré nem
@@ -395,8 +446,11 @@ func drive(delta: float, throttle: float, brake: float, steer_in: float, handbra
 		if speed < -0.05:
 			holding = true
 			speed = move_toward(speed, 0.0, brk * throttle * delta)
-		else:
+		elif boat:
 			speed = _powered_speed(speed, vmax, accel, throttle, delta)
+		else:
+			speed = power.push(speed, throttle, accel, delta)
+			driven = true
 	elif brake > 0.0:
 		if speed > 0.05:
 			_reverse_delay = 0.25
@@ -407,13 +461,19 @@ func drive(delta: float, throttle: float, brake: float, steer_in: float, handbra
 			speed = move_toward(speed, 0.0, brk * brake * delta)
 		else:
 			speed = -_powered_speed(-speed, vmax * 0.25, accel * 0.6, brake, delta)
-	else:
+	elif boat:
 		speed = move_toward(speed, 0.0, (1.5 + absf(speed) * 0.05) * delta)
+	elif not air:
+		speed = power.coast(speed, delta)
+		driven = true
+	if not driven and not boat:
+		power.follow(speed, throttle if air else (brake if speed < 0.0 else 0.0), delta)
 	if handbrake:
 		speed = move_toward(speed, 0.0, brk * 0.6 * delta)
 	if holding or handbrake or air or (throttle <= 0.0 and brake <= 0.0):
 		_engine_load = 0.0
 	set_brake(holding or handbrake)
+	set_reverse_light(speed < -0.1 or (_reverse_delay > 0.0 and brake > 0.0 and absf(speed) < 0.1 and throttle <= 0.0))
 	_squeal = maxf(_squeal - delta, 0.0)
 	if not air and not boat and _squeal <= 0.0 and absf(s_in) > 8.0 and (brake > 0.65 or handbrake):
 		_squeal = 1.6
@@ -423,9 +483,13 @@ func drive(delta: float, throttle: float, brake: float, steer_in: float, handbra
 		speed = s_in
 	elif not boat:
 		speed = chassis.traction(s_in, speed, throttle, delta, holding or handbrake)
-	# esterço: menos ângulo em alta velocidade
-	var steer_target := steer_in * lerpf(0.6, 0.18, clampf(absf(speed) / vmax, 0.0, 1.0))
-	steer = move_toward(steer, steer_target, delta * 2.5)
+	if not boat:
+		var hard := brake if holding and brake > 0.85 and not power.abs_brakes else 0.0
+		chassis.locked = 0.0 if air else maxf(hard, 0.8 if handbrake else 0.0)
+		# freada funda não trava com ABS, mas canta e marca de leve
+		if holding and brake > 0.95 and power.abs_brakes and not air:
+			chassis.locked = maxf(chassis.locked, 0.35)
+	_turn_wheel(steer_in, turn_rate / 2.2, vmax, handbrake, boat, delta)
 	var yaw_kin := speed * tan(steer) / maxf(length * 0.62, 0.5) * (turn_rate / 2.2)
 	if handbrake and absf(speed) > 4.0:
 		yaw_kin *= 1.6
@@ -434,7 +498,7 @@ func drive(delta: float, throttle: float, brake: float, steer_in: float, handbra
 	var yaw_rate := yaw_kin
 	var v_lat := chassis.v_lat
 	var budget := Vector2(speed, v_lat).length()
-	var side_limit := (chassis.grip * G if not boat else 5.0) * delta
+	var side_limit := (chassis.grip * power.tire * G if not boat else 5.0) * delta
 	if handbrake:
 		side_limit *= 0.55
 	if air:
@@ -444,7 +508,8 @@ func drive(delta: float, throttle: float, brake: float, steer_in: float, handbra
 		v_lat = move_toward(side, 0.0, side_limit)
 	if k_dyn > 0.0:
 		var acc := (speed - s_in) / maxf(delta, 0.0001)
-		var dyn := chassis.lateral(speed, steer * (turn_rate / 2.2), acc, handbrake, delta)
+		var pull := 1 if throttle > 0.0 and not holding else (-1 if holding else 0)
+		var dyn := chassis.lateral(speed, steer * (turn_rate / 2.2), acc, handbrake, delta, pull)
 		yaw_rate = lerpf(yaw_kin, float(dyn[1]), k_dyn)
 		v_lat = lerpf(v_lat, float(dyn[0]), k_dyn)
 		speed = lerpf(speed, float(dyn[2]), k_dyn)
@@ -459,6 +524,7 @@ func drive(delta: float, throttle: float, brake: float, steer_in: float, handbra
 	chassis.v_lat = v_lat
 	chassis.yaw_rate = yaw_rate
 	rotate_y((yaw_rate + _spin) * delta)
+	_cancel_signal(yaw_rate * delta)
 	_spin = move_toward(_spin, 0.0, (2.5 + absf(_spin) * 2.0) * delta)
 	var fwd := global_transform.basis.z
 	var lateral := global_transform.basis.x
@@ -487,6 +553,34 @@ func drive(delta: float, throttle: float, brake: float, steer_in: float, handbra
 	spin_wheels(moved + signf(speed + 0.01) * chassis.wheelspin * 0.5)
 	if not is_boat():
 		_body_motion(delta)
+		SkidMarks.track(self)
+
+
+## Volante. O ângulo vai só até onde o pneu responde nesta velocidade (Chassis.steer_limit), gira
+## mais devagar em veículo pesado e volta ao centro mais rápido do que vira. Quando a traseira
+## escapa, a roda da frente acompanha o rumo do carro e o jogador ganha ângulo para corrigir.
+func _turn_wheel(steer_in: float, lock: float, vmax: float, handbrake: bool, boat: bool, delta: float) -> void:
+	if boat:
+		var old := steer_in * lerpf(0.6, 0.18, clampf(absf(speed) / vmax, 0.0, 1.0))
+		steer = move_toward(steer, old, delta * 2.5)
+		return
+	var cap := chassis.steer_limit(absf(speed)) / maxf(lock, 0.2)
+	var drift := chassis.drift_angle(speed)
+	var target := steer_in * cap
+	if absf(drift) > 0.06 and not air_borne():
+		if steer_in * drift > 0.0:
+			target = steer_in * minf(cap + absf(drift), 0.7)
+		target += drift * (0.3 if handbrake else 0.35 + 0.3 * power.stability)
+	target = clampf(target, -0.7, 0.7)
+	var heavy := pow(clampf(1300.0 / mass, 0.08, 1.4), 0.3)
+	var rate := maxf(cap * 4.2, 0.7) * heavy
+	if absf(target) < absf(steer) or target * steer < 0.0:
+		rate *= 1.7
+	steer = move_toward(steer, target, rate * delta)
+
+
+func air_borne() -> bool:
+	return _vy != 0.0 or not chassis.has_ground
 
 
 # ------------------------------------------------------------------ batidas
@@ -686,7 +780,7 @@ func damage_at(at: Vector3, normal: Vector3, impact: float) -> void:
 func _body_motion(delta: float) -> void:
 	var acc := (speed - _last_speed) / maxf(delta, 0.0001)
 	_last_speed = speed
-	var lat := speed * absf(speed) * tan(steer) / maxf(length * 0.62, 0.5) * 0.1
+	var lat := speed * chassis.yaw_rate
 	if two_wheels():
 		chassis.spring(delta)
 		parts.root.position.y = chassis.heave
@@ -694,9 +788,17 @@ func _body_motion(delta: float) -> void:
 		parts.root.rotation.z = lerpf(parts.root.rotation.z, -steer * clampf(speed / 10.0, 0.0, 1.0) * 0.6, delta * 6.0)
 		parts.root.rotation.x = -chassis.pitch
 		return
-	var soft := 1.0 if kind != "onibus" else 0.6
-	_pitch = lerpf(_pitch, clampf(acc * 0.006, -0.06, 0.045) * soft, clampf(delta * 6.0, 0.0, 1.0))
-	_roll = lerpf(_roll, clampf(lat * 0.01, -0.07, 0.07) * soft, clampf(delta * 5.0, 0.0, 1.0))
+	# mola de verdade: mergulha na freada, senta na arrancada, deita na curva e balança ao parar
+	var firm := power.suspension
+	var tall := clampf(float(def.get("alt", 1.45)) / 1.5, 0.85, 1.6)
+	var pitch_to := clampf(acc * 0.0055, -0.06, 0.045) * tall / firm
+	var roll_to := clampf(lat * 0.0065, -0.075, 0.075) * tall / firm
+	var h := delta / 3.0
+	for k in 3:
+		_pitch_v += (70.0 * firm * (pitch_to - _pitch) - 7.0 * sqrt(firm) * _pitch_v) * h
+		_pitch += _pitch_v * h
+		_roll_v += (60.0 * firm * (roll_to - _roll) - 7.0 * sqrt(firm) * _roll_v) * h
+		_roll += _roll_v * h
 	# suspensão: cada roda no seu chão, carroceria na mola (meio-fio, lombada, rampa)
 	chassis.spring(delta)
 	parts.root.position.y = chassis.heave
