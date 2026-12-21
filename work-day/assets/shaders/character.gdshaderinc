@@ -153,8 +153,8 @@ void surf(int m, vec2 uv, float fw, vec2 dx, vec2 dy, inout vec3 c, out float ro
 		c *= 0.92 + 0.16 * s3;
 		apply_tx(tx, 0.7, 0.34, 0.22, c, dn);
 		// Mechas com brilho largo; cavidades não esmagam cabelos castanhos em preto.
-		rough = 0.50 + 0.14 * (1.0 - tx.b);
-		spec = 0.34;
+		rough = 0.62 + 0.12 * (1.0 - tx.b);
+		spec = 0.24;
 		h = s3 * 0.3;
 	} else if (m == 15) {
 		// cabelo cacheado ou crespo: cachos miúdos em vez de fios corridos
@@ -800,18 +800,11 @@ void fragment() {
 			// UV degenerada não pode produzir normalize(0) e faíscas na silhueta.
 			TANGENT = normalize(tt);
 			BINORMAL = normalize(bb);
-			ANISOTROPY = 0.5;
+			ANISOTROPY = 0.28;
 		}
 	}
 	if (m == 0) {
-		// Pele clara sob luz de escritório virava gesso: devolve sangue e melanina conforme o quanto
-		// ela é clara, e avermelha onde a superfície vira de lado (luz que atravessa a borda).
-		float pale = smoothstep(0.30, 0.78, dot(c, vec3(0.30, 0.59, 0.11)));
-		float turn = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-		c *= mix(vec3(1.0), vec3(0.93, 0.775, 0.66), pale);
-		c *= mix(vec3(1.0), vec3(1.0, 0.80, 0.72), turn * turn * 0.55);
-		rough = mix(rough, rough * 0.86, 1.0 - pale);
-		SSS_STRENGTH = 0.42 * (1.0 - clamp(lt.r, 0.0, 1.0) * float((lay & 4096) != 0));
+		SSS_STRENGTH = 0.31 * (1.0 - clamp(lt.r, 0.0, 1.0) * float((lay & 4096) != 0));
 	}
 	ALBEDO = c;
 	ROUGHNESS = clamp(rough, 0.08, 1.0);
