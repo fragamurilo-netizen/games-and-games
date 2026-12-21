@@ -409,7 +409,7 @@ static func suggestions(w: GameWorld, ev: FightEvent, f: Fighter, limit: int = 1
 	for o: Fighter in roster(w, f.division):
 		if o.id == f.id or selection_reason(w, ev, f, o) != "":
 			continue
-		var sc := float(MatchIdeas.rate(w, ev, f, o)["score"])
+		var sc := MatchIdeas.promoter_score(w, f, o, MatchIdeas.rate(w, ev, f, o))
 		var ro := w.rank_of(o)
 		if rf == 0 and ro >= 1:
 			sc += float(Rankings.claim(w, o).priority) * 3.0

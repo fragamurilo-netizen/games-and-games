@@ -283,6 +283,8 @@ static func bout_card(w: GameWorld, b: Bout, cb: Callable, hype: float = -1.0) -
 		var t := 300.0 if m in ["DEC", "EMP"] else float(b.result.get("time", 300.0))
 		v.add_child(UIKit.margin(AthleteKit.rtm(int(b.result.get("round", b.rounds)), t, FightKit.method_line(b.result)), 10, 8, 10, 10))
 	var p := UIKit.tap_row(v, cb, "RowPanel")
+	FightKit.profile_target(row.get_child(0), fa)
+	FightKit.profile_target(row.get_child(-1), fb)
 	return p
 
 

@@ -737,6 +737,8 @@ func _fighter_fields(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 				_redraw()))
 			if _style_area == "forma":
 				_tuning(c, FORM, _form_key)
+				if _form_key == "potential":
+					_steps(c, "potential")
 			elif _style_area == "personalidade":
 				if d.has("trait_a"):
 					_cycle(c, "trait_a", Persona.TRAITS.keys())
@@ -756,7 +758,10 @@ func _fighter_fields(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 				_stat_key = Fighter.GROUPS[int(k)][1][0]
 				_focus_after = _stat_key
 				_redraw()))
+			_steps(c, "overall")
+			_steps(c, "potential")
 			_tuning(c, Fighter.GROUPS[int(_group)][1], _stat_key)
+			_steps(c, _stat_key)
 		"valor":
 			var rows := []
 			for k: String in ["cash", "cut", "fights", "fee", "pay", "rate"]:
@@ -863,6 +868,20 @@ func _value_text(key: String, val: float) -> String:
 	return str(roundi(val))
 
 
+func _steps(c: VBoxContainer, key: String) -> void:
+	var label := I18n.t("Geral") if key == "overall" else Edit.label(key)
+	var caption := UIKit.label(label, "Caps")
+	if key == "overall":
+		caption.name = "DraftOverall"
+		caption.text = "%s · %d" % [label, Edit.draft_level(_edit.draft)]
+	elif key == "potential":
+		caption.text = "%s · %d" % [label, roundi(_edit.draft.potential)]
+	c.add_child(caption)
+	c.add_child(Desk.rating_steps(label, func(amount: int):
+		Edit.shift_rating(_edit.draft, key, amount)
+		refresh.call_deferred()))
+
+
 func _tuning(c: VBoxContainer, keys: Array, selected: String) -> void:
 	var grid := GridContainer.new()
 	grid.columns = 3 if keys.size() == 6 else 4
@@ -946,6 +965,10 @@ func _tuning(c: VBoxContainer, keys: Array, selected: String) -> void:
 		elif selected not in METRICS:
 			labels[selected].get_parent().get_child(2).value = val
 		_preview.adjust(selected, val)
+		if selected in Fighter.ATTRS:
+			var caption := c.get_node_or_null("DraftOverall") as Label
+			if caption != null:
+				caption.text = "%s · %d" % [I18n.t("Geral"), Edit.draft_level(_edit.draft)]
 		update_text.call(val)
 		_update())
 	row.add_child(UIKit.icon_button("minus", func(): slider.value -= slider.step, I18n.t("Diminuir")))

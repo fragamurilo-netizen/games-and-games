@@ -240,10 +240,60 @@ static func _board_pair_ok(w: GameWorld, a: Fighter, b: Fighter, ra: int, rb: in
 	return contender >= 1 and contender <= 15 and Org.Eliminators.blocking(w, a, b) == ""
 
 
+## Critérios compartilhados pelas sugestões e pela escolha de cada corner.
+static func fits(w: GameWorld, ev: FightEvent, f: Fighter, focus: String) -> bool:
+	match focus:
+		"local": return ev.nation != "" and f.nation == ev.nation
+		"idle": return _idle(w, f) >= 26
+		"hot": return f.streak >= 3
+		"young": return w.age_of(f) <= 25 and f.streak >= 1
+		"ranked": return 0 <= w.rank_of(f) and w.rank_of(f) <= 15
+		"follow": return w.is_followed(f)
+	return true
+
+
+## Filtrar antes do corte das melhores duplas. O bônus vale só para a busca
+## do promotor e não muda a probabilidade de vitória ou o aceite da oferta.
+static func focus_score(w: GameWorld, ev: FightEvent, a: Fighter, b: Fighter, focus: String) -> float:
+	if focus == "balanced":
+		var diff := absf(odds(a, b) - 0.5)
+		return (0.15 - diff) * 120.0 if diff <= 0.15 else -1.0
+	if focus == "fresh":
+		return 0.0 if Rivalry.meetings(a, b.id) == 0 else -1.0
+	var first := fits(w, ev, a, focus)
+	var second := fits(w, ev, b, focus)
+	if not (first or second):
+		return -1.0
+	if focus == "idle":
+		return minf(80, maxi(_idle(w, a), _idle(w, b))) * 0.4
+	if focus == "ranked" and not (first and second):
+		return -1.0
+	return 8.0 if first and second and focus != "" else 0.0
+
+
+static func promoter_score(w: GameWorld, a: Fighter, b: Fighter, r: Dictionary) -> float:
+	var score := float(r.score)
+	if Rivalry.meetings(a, b.id) > 0 and not Rivalry.rematch_ok(w, a, b):
+		score -= 10.0
+	if not r.title:
+		# Comparar experiência com favoritismo. Um veterano parelho é bom
+		# teste para um estreante, um favorito absoluto fica no fim da fila.
+		var rookie := a if a.fights() < b.fights() else b
+		var p := float(r.p) if rookie == a else 1.0 - float(r.p)
+		if rookie.fights() <= 6 and maxi(a.fights(), b.fights()) >= 15 and p < 0.4:
+			score -= 60.0 * (0.4 - p)
+		if r.bal >= 0.7:
+			score += 5.0 if mini(a.streak, b.streak) >= 2 else 0.0
+			score += 4.0 if maxi(_idle(w, a), _idle(w, b)) >= 26 else 0.0
+		elif r.bal < 0.5:
+			score -= (0.5 - float(r.bal)) * 40.0
+	return score
+
+
 ## As lutas que o público quer nesta noite, da melhor para a pior, sem repetir lutador:
 ## [{a, b, div, rate}]. `div` limita a uma categoria; `champs` falso deixa os campeões de fora
 ## (o "Completar" não marca cinturão sozinho); `ufc` segue a regra de distância do UFC.
-static func board(w: GameWorld, ev: FightEvent, limit: int = 10, div: String = "", champs: bool = true, ufc: bool = false) -> Array:
+static func board(w: GameWorld, ev: FightEvent, limit: int = 10, div: String = "", champs: bool = true, ufc: bool = false, focus := "") -> Array:
 	var all: Array = []
 	var cands: Array = []
 	if ev == null or ev != w.event(ev.id) or ev.closed or ev.done or ev.week < w.week 			or ev.tier != 2 or ev.kind != "" or ev.report.has("sales") or Org.event_bouts(w, ev).size() >= ev.slots:
@@ -285,6 +335,15 @@ static func board(w: GameWorld, ev: FightEvent, limit: int = 10, div: String = "
 					var rc := int(ranks[fc.id])
 					if rc > 0 and rc <= 15 and _board_pair_ok(w, fa, fc, ra, rc, title_open, interim_id):
 						cands.append([quick(w, fa, fc, ra, rc) + 20.0, fa, fc, dv])
+	if focus != "":
+		var selected := []
+		for pair: Array in cands:
+			var bonus := focus_score(w, ev, pair[1], pair[2], focus)
+			if bonus >= 0.0:
+				pair[0] += bonus
+				pair.append(bonus)
+				selected.append(pair)
+		cands = selected
 	# A nota inteira só para as melhores pela conta rápida (é ela que custa).
 	cands.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) > float(y[0]))
 	for c: Array in cands.slice(0, maxi(40, limit * 6)):
@@ -293,6 +352,8 @@ static func board(w: GameWorld, ev: FightEvent, limit: int = 10, div: String = "
 		var full := rate(w, ev, c[1], c[2], allows_title)
 		if (w.rank_of(c[1]) == 0 or w.rank_of(c[2]) == 0) and not bool(full.title):
 			continue
+		if focus != "":
+			full.score = promoter_score(w, c[1], c[2], full) + float(c[4])
 		all.append({"a": c[1], "b": c[2], "div": c[3], "rate": full})
 	all.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["rate"]["score"]) > float(y["rate"]["score"]))
 	var used := {}

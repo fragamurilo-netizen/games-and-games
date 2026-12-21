@@ -210,6 +210,13 @@ static func _overturn(w: GameWorld, f: Fighter, b: Bout) -> void:
 		o.challenge_lock = mini(o.challenge_lock, w.week)
 		_mark_nc(o, b.id)
 	b.result["overturned"] = true
+	var archive: Dictionary = w.site.get("classics",{})
+	var year := str(GameWorld.date_of(b.week).year)
+	if archive.has(year):
+		archive[year] = archive[year].filter(func(item: Dictionary) -> bool: return int(item.bout) != b.id)
+	var candidate: Dictionary = w.season.get("luta", {})
+	if int(candidate.get("week",-1)) == b.week and int(candidate.get("a",-1)) == b.a and int(candidate.get("b",-1)) == b.b:
+		w.season.erase("luta")
 	# Cinturão: quem perdeu o título volta a ser campeão; vencedor de cinturão vago devolve.
 	if b.title and int(w.champions.get(b.division, -1)) == f.id:
 		var back := o != null and not o.retired and o.division == b.division and bool(_hist(o, b.id).get("dethroned", false))

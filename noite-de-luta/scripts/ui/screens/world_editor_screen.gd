@@ -171,6 +171,8 @@ func _home(c: VBoxContainer) -> void:
 		_limit = PAGE
 		_update(), _open_hit)
 	search_row.add_child(_search)
+	if params.get("search", false):
+		_search.grab_focus.call_deferred()
 	if Desk.wide():
 		search_row.add_child(UIKit.button(I18n.t("Buscar") + "    Ctrl + F", "GhostButton", func(): _search.grab_focus(), "search"))
 	c.add_child(search_row)

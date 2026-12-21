@@ -684,6 +684,12 @@ static func torso_row(r: Rig2D, y: float) -> Array:
 	w *= lerpf(1.0, ck, chest_t) * lerpf(1.0, hipk, hip_t) * (1.0 + 0.16 * bel * waist_t)
 	f *= lerpf(1.0, dk, chest_t) * (1.0 + 0.55 * bel * waist_t) * (1.0 + 0.2 * bel * smoothstep(1.0, 1.4, y) * (1.0 - smoothstep(1.4, 1.8, y)))
 	bk *= lerpf(1.0, dk, chest_t) * (1.0 + 0.1 * bel * waist_t)
+	if not r._clothed() and not r.boxing:
+		# Dorsal e peitoral em perfil. O ajuste termina antes do pescoço
+		# e do cós, mantendo as junções da roupa e os pontos de impacto.
+		var depth := chest_t * (0.045 if r.fem else 0.079)
+		f *= 1.0 + depth
+		bk *= 1.0 + depth * 0.72
 	if y > 2.5:
 		w *= 0.86 + 0.14 * ck
 		bk *= 0.86 + 0.14 * ck
@@ -704,11 +710,13 @@ static func torso_row(r: Rig2D, y: float) -> Array:
 
 ## Escala de grossura do braço e da perna pelo físico (a mesma no 2D e no 3D).
 static func arm_scale(r: Rig2D) -> float:
-	return (1.1 + 0.5 * (r.arm_k - 0.85)) * (0.83 if r.fem else 1.0)
+	var volume := 1.0 if r._clothed() or r.boxing else 1.05
+	return (1.1 + 0.5 * (r.arm_k - 0.85)) * (0.83 if r.fem else 1.0) * volume
 
 
 static func leg_scale(r: Rig2D) -> float:
-	return 0.97 + 0.5 * (r.leg_k - 0.9)
+	var volume := 1.0 if r._clothed() or r.boxing else 1.075
+	return (0.97 + 0.5 * (r.leg_k - 0.9)) * volume
 
 
 ## Largura da face e do queixo vêm das medidas da ficha. O osso da cabeça

@@ -11,6 +11,11 @@ var _a := -1
 var _all := false
 var _mode := "ideias"
 var _idiv := ""
+const Sections := preload("res://scripts/ui/screens/sections_screen.gd")
+const Fields := preload("res://scripts/ui/components/editor_ui.gd")
+var _focus := "best"
+var _scope := "all"
+var _query := ""
 
 
 func setup(p: Dictionary) -> void:
@@ -29,7 +34,7 @@ func refresh() -> void:
 	if ev == null:
 		c.add_child(UIKit.state_block("empty", "Evento não encontrado"))
 		return
-	screen_title = "Marcar luta"
+	screen_title = "Marcar luta  ·  %d/%d" % [Org.event_bouts(w, ev).size(), ev.slots]
 	screen_subtitle = "%s · %s" % [RealOrgs.title_of(w, ev), GameWorld.fight_date_text(ev.week)]
 	UIManager.refresh_chrome()
 	var fa := w.fighter(_a)
@@ -72,7 +77,18 @@ func _ideas(w: GameWorld, ev: FightEvent, c: VBoxContainer) -> void:
 	if Org.event_bouts(w, ev).size() >= ev.slots:
 		c.add_child(UIKit.state_block("empty", "Card cheio", "Tire uma luta do card para abrir vaga."))
 		return
-	var lst := MatchIdeas.board(w, ev, 10 if _idiv == "" else 8, _idiv)
+	var filters := [["best","Destaques"], ["balanced","Equilíbrio"], ["fresh","Inéditas"], ["hot","Embalados"],
+		["idle","Sem lutar"], ["young","Promessas"], ["local","Da casa"], ["ranked","Top 15"], ["follow","Seguindo"]]
+	c.add_child(UIKit.scroll_tabs(filters, _focus, func(k: String):
+		_focus = k
+		refresh()))
+	var lst := MatchIdeas.board(w, ev, 10 if _idiv == "" else 8, _idiv, true, false, _focus)
+	if lst.is_empty() and (_idiv != "" or _focus != "best"):
+		c.add_child(UIKit.state_block("empty", "Nenhuma dupla disponível", "", "Limpar filtros", func():
+			_focus = "best"
+			_idiv = ""
+			refresh()))
+		return
 	if lst.is_empty():
 		c.add_child(UIKit.state_block("empty", "Ninguém disponível para essa data", "Quem tem luta marcada, está machucado ou descansando não entra. Tente outra noite."))
 		return
@@ -86,6 +102,42 @@ func _ideas(w: GameWorld, ev: FightEvent, c: VBoxContainer) -> void:
 		var aid := fa.id
 		var bid := fb.id
 		c.add_child(MatchKit.idea_card(w, idea, acc, func(): _offer_sheet(w, ev, w.fighter(aid), w.fighter(bid)), n))
+
+
+func _filter_box(c: VBoxContainer, fill: Callable) -> void:
+	var filters := [["all","Todos"], ["ready","Disponíveis"], ["ranked","Top 15"], ["idle","Sem lutar"],
+		["hot","Embalados"], ["young","Promessas"], ["local","Da casa"], ["follow","Seguindo"]]
+	c.add_child(UIKit.scroll_tabs(filters, _scope, func(k: String):
+		_scope = k
+		refresh()))
+	var rows := UIKit.vbox(UITokens.S1)
+	var update := func(q: String):
+		_query = q
+		UIKit.clear(rows)
+		fill.call(rows)
+		if rows.get_child_count() == 0:
+			rows.add_child(UIKit.state_block("empty", "Nenhum lutador encontrado", "", "Limpar filtros", _clear_filters))
+	c.add_child(Fields.search("Nome, apelido ou país", _query, update, func(): pass))
+	c.add_child(rows)
+	update.call(_query)
+
+
+func _clear_filters() -> void:
+	_query = ""
+	_scope = "all"
+	refresh()
+
+
+func _matches(w: GameWorld, ev: FightEvent, f: Fighter, why: String) -> bool:
+	if _scope != "all" and (why != "" or not MatchIdeas.fits(w, ev, f, _scope)):
+		return false
+	if _query.strip_edges() == "":
+		return true
+	var terms := Sections.search_key(" ".join([f.display_name(), f.nickname, f.nation, DataDB.nation_name(f.nation)]))
+	for word: String in Sections.search_key(_query).split(" ", false):
+		if word not in terms:
+			return false
+	return true
 
 
 ## Passo 1: quem entra no card (os da liga na categoria, o campeão primeiro).
@@ -104,19 +156,30 @@ func _pick_first(w: GameWorld, ev: FightEvent, c: VBoxContainer) -> void:
 			c.add_child(UIKit.colored("%s é o campeão interino: a próxima disputa de cinturão é a unificação contra o campeão." % it.display_name(), UIColors.GOLD, "Small", true))
 		elif out != "":
 			c.add_child(UIKit.colored("%s. Dá para marcar uma disputa de cinturão interino entre dois dos oito primeiros." % (out.substr(0, 1).to_upper() + out.substr(1)), UIColors.GOLD, "Small", true))
-	c.add_child(UIKit.label("Escolha o primeiro lutador.", "Muted"))
-	for f: Fighter in Org.roster(w, _div):
+	_filter_box(c, _first_rows.bind(w, ev))
+
+
+func _first_rows(c: VBoxContainer, w: GameWorld, ev: FightEvent) -> void:
+	var roster := Org.roster(w, _div)
+	if _scope == "idle":
+		roster.sort_custom(func(a: Fighter, b: Fighter): return a.last_fight_week < b.last_fight_week)
+	for f: Fighter in roster:
 		var why := _status(w, ev, f)
+		if not _matches(w, ev, f, why):
+			continue
 		var col := UIColors.RED if why != "" else Color(0, 0, 0, 0)
 		var fid := f.id
 		var mo := MatchIdeas.moment(w, f) if why == "" else ["", Color(0, 0, 0, 0)]
+		if _scope == "idle":
+			mo = ["%d semanas sem lutar" % (w.week - f.last_fight_week), UIColors.ORANGE]
 		var row := FightKit.fighter_row(w, f, func():
 			if why != "":
 				UIManager.toast(why, UIColors.RED)
 				return
 			_a = fid
 			_all = false
-			refresh(), why if why != "" else "%s · %s" % [f.record_text(), _last(w, f)], col, "", null, String(mo[0]), mo[1])
+			_clear_filters(), why if why != "" else "%s · %s" % [f.record_text(), _last(w, f)], col, "", null, String(mo[0]), mo[1])
+		FightKit.link_portraits(row, [f])
 		var tap := row.find_child("Tap", true, false) as Button
 		if tap != null:
 			tap.accessibility_name = f.display_name()
@@ -130,19 +193,26 @@ func _pick_first(w: GameWorld, ev: FightEvent, c: VBoxContainer) -> void:
 func _pick_second(w: GameWorld, ev: FightEvent, fa: Fighter, c: VBoxContainer) -> void:
 	c.add_child(UIKit.section_header("Corner vermelho", "Trocar", func():
 		_a = -1
-		refresh()))
+		_clear_filters()))
 	c.add_child(FightKit.fighter_row(w, fa, func(): UIManager.push("fighter", {"id": fa.id}), "%s · %s" % [fa.record_text(), _last(w, fa)]))
-	var sugg := Org.suggestions(w, ev, fa, 10)
 	c.add_child(UIKit.section_header("Adversários sugeridos" if not _all else "Todos da categoria", "Ver todos" if not _all else "Só sugestões", func():
 		_all = not _all
-		refresh()))
-	var lst: Array = sugg
+		_clear_filters()))
+	_filter_box(c, _second_rows.bind(w, ev, fa))
+
+
+func _second_rows(c: VBoxContainer, w: GameWorld, ev: FightEvent, fa: Fighter) -> void:
+	var lst: Array
 	if _all:
 		lst = Org.roster(w, fa.division).filter(func(o: Fighter) -> bool: return o.id != fa.id)
-	if lst.is_empty():
-		c.add_child(UIKit.state_block("empty", "Ninguém disponível para essa data", "Quem tem luta marcada, está machucado ou descansando não entra. Tente outra noite."))
+	else:
+		lst = Org.suggestions(w, ev, fa, 10 if _scope == "all" and _query.strip_edges() == "" else w.fighters.size())
+	if _scope == "idle":
+		lst.sort_custom(func(a: Fighter, b: Fighter): return a.last_fight_week < b.last_fight_week)
 	for o: Fighter in lst:
 		var why := Org.selection_reason(w, ev, fa, o)
+		if not _matches(w, ev, o, why):
+			continue
 		var line := why
 		var col := UIColors.RED
 		var tag := ""
@@ -159,12 +229,16 @@ func _pick_second(w: GameWorld, ev: FightEvent, fa: Fighter, c: VBoxContainer) -
 			if not tl.is_empty():
 				tag = String(tl[ti][0])
 				tag_col = MatchIdeas.tag_color(String(tl[ti][1]))
+		if why == "" and _scope == "idle":
+			tag = "%d semanas sem lutar" % (w.week - o.last_fight_week)
+			tag_col = UIColors.ORANGE
 		var oid := o.id
 		var row := FightKit.fighter_row(w, o, func():
 			if why != "":
 				UIManager.toast(why, UIColors.RED)
 				return
 			_offer_sheet(w, ev, fa, w.fighter(oid)), line, col, "", null, tag, tag_col)
+		FightKit.link_portraits(row, [o])
 		var tap := row.find_child("Tap", true, false) as Button
 		if tap != null:
 			tap.accessibility_name = o.display_name()

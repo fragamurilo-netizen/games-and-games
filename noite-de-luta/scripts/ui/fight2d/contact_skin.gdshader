@@ -556,10 +556,20 @@ void fragment() {
 		paint -= flesh * (excess - excess/(1.+excess*1.8));
 	}
 	// A parcela direta mantém a sombra do adversário e da grade.
+	// Luz de arena. Preserva a cor da ficha sob os refletores e usa a
+	// normal deformada para o brilho da pele em movimento.
+	float bounce = .917;
+	if (!studio && !staff) {
+		float above = clamp(dot(NORMAL, normalize(vec3(.23,.91,.33))),0.,1.);
+		float clearcoat = pow(max(dot(NORMAL, normalize(VIEW+vec3(.23,.91,.33))),0.),32.);
+		paint *= mix(vec3(1.),vec3(.94,.90,.89)+vec3(.094,.091,.082)*above,flesh);
+		paint += vec3(.081,.077,.069)*clearcoat*flesh;
+		bounce = .806;
+	}
 	ALBEDO = paint;
-	EMISSION = paint*.917;
+	EMISSION = paint*bounce;
 }
 
 void light() {
-	DIFFUSE_LIGHT += LIGHT_COLOR*ATTENUATION*(.139/PI)*max(dot(NORMAL,LIGHT),0.);
+	DIFFUSE_LIGHT += LIGHT_COLOR*ATTENUATION*((studio || staff ? .139 : .296)/PI)*max(dot(NORMAL,LIGHT),0.);
 }

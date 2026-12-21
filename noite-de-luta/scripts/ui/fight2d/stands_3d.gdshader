@@ -77,5 +77,5 @@ void fragment() {
 		profile += 0.16 * (1.0 - smoothstep(0.0, 1.0, dot(nose,nose)));
 		tint *= profile;
 	}
-	ALBEDO = tint;
+	ALBEDO = tint * vec3(.72, .70, .68);
 }

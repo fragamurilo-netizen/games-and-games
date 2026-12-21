@@ -21,9 +21,14 @@ vec3 studio_lighting(vec3 c, vec2 uv, float eyes, float chin) {
 	float rim = studio_panel(vec2(ax - 0.192, y + 0.048), vec2(0.046, 0.22));
 	vec3 light_color = vec3(1.0, 0.94, 0.89);
 	float softbox = 0.155 * forehead + 0.10 * nose + 0.092 * cheek;
-	c *= 1.045 - 0.12 * orbit - 0.23 * neck - 0.096 * side - 0.047 * x;
+	c *= 1.009 - 0.159 * orbit - 0.24 * neck - 0.137 * side - 0.047 * x;
 	c += skin * (1.0 - c) * (light_color * softbox + vec3(0.074,0.09,0.119) * rim);
-	c += vec3(0.025, 0.001, -0.009) * skin;
-	c += 0.096 * (l - 0.395) * skin;
+	c += vec3(0.039, -0.007, -0.017) * skin;
+	// Preserve o relevo da pele sob o flash sem estourar a testa.
+	float roll = smoothstep(0.57, 0.98, l);
+	c += 0.115 * (l - 0.426) * skin;
+	c *= 1.0 - roll * vec3(0.051, 0.083, 0.088);
+	float ridge = studio_panel(vec2(x + 0.009, y - 0.032), vec2(0.014, 0.079));
+	c += (1.0 - c) * (0.112 * ridge + 0.055 * cheek) * skin;
 	return clamp(c, 0.0, 1.0);
 }

@@ -9,6 +9,7 @@ extends BaseScreen
 
 const MenuKit := preload("res://scripts/ui/career_menu.gd")
 const MAX_HITS := 30
+const Watch := preload("res://scripts/systems/form_watch.gd")
 const ProgressiveRoster := preload("res://scripts/ui/components/progressive_roster.gd")
 var _debounce: Timer
 ## Atletas que o jogador abriu nesta sessão, do mais recente para o mais antigo (UIManager anota).
@@ -27,7 +28,7 @@ var _index_week := -1
 
 func setup(p: Dictionary) -> void:
 	super.setup(p)
-	screen_title = I18n.t("Menu")
+	screen_title = I18n.t("Pesquisar" if p.get("athletes", false) else "Menu")
 	max_content_width = 1510
 	_query = String(p.get("q", ""))
 
@@ -48,8 +49,28 @@ func refresh() -> void:
 	c.add_child(_below)
 	_links.clear()
 	_org_names.clear()
-	_build_sections(w)
+	if params.get("athletes", false):
+		var tabs := [["all", "Todos"], ["home", w.league_short()], ["away", "Outras ligas"], ["hot", "Embalados"], ["follow", "Seguindo"], ["retired", "Aposentados"]]
+		var filters := UIKit.scroll_tabs(tabs, String(params.get("scope", "all")), func(k: String):
+			params.scope = k
+			set_meta(&"scroll_y", 0)
+			scroll_to_top()
+			refresh())
+		c.add_child(filters)
+		c.move_child(filters, 1)
+		if not params.has("scope") and _query == "":
+			_field.grab_focus.call_deferred()
+	else:
+		_build_sections(w)
 	_run_query()
+
+
+func focus_athletes() -> void:
+	if params.get("athletes", false):
+		scroll_to_top()
+		_field.grab_focus()
+	else:
+		UIManager.push("secoes", {"athletes": true, "q": _query})
 
 
 ## Campo de busca numa faixa preta, como a barra de busca do menu do site.
@@ -65,7 +86,7 @@ func _search_box() -> Control:
 	var h := UIKit.hbox(UITokens.S2)
 	h.add_child(UIKit.icon_rect("search", 32, UIColors.ON_INK))
 	_field = LineEdit.new()
-	_field.placeholder_text = I18n.t("Atleta, equipe, organização ou seção")
+	_field.placeholder_text = I18n.t("Nome, apelido, país ou equipe" if params.get("athletes", false) else "Atleta, equipe, organização ou seção")
 	_field.accessibility_name = I18n.t("Buscar atleta, apelido, equipe, país, organização ou seção")
 	_field.text = _query
 	_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -124,11 +145,11 @@ func _run_query() -> void:
 	_results.show()
 	UIKit.clear(_results)
 	var q := search_key(_query).strip_edges()
-	_below.visible = q == ""
-	if q == "":
+	_below.visible = q == "" and not params.get("athletes", false)
+	if _below.visible:
 		_results.hide()
 		return
-	if q.length() >= 2:
+	if q.length() >= 2 and not params.get("athletes", false):
 		_directions(q)
 	var hits := _search(q)
 	if hits.is_empty():
@@ -209,6 +230,8 @@ func _row(w: GameWorld, f: Fighter) -> Control:
 	var bits: Array = [Matchmaker.division_short(f.division), f.record_text()]
 	if f.retired:
 		bits.append("Aposentado")
+	elif params.get("athletes", false) and f.is_pro():
+		bits.append(Watch.league(w, f))
 	elif t != null:
 		bits.append(t.name)
 	return FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": fid}), " · ".join(bits),
@@ -235,6 +258,23 @@ func _search(q: String) -> Array:
 		if not ok:
 			continue
 		var f: Fighter = w.fighters[id]
+		match params.get("scope", "all"):
+			"home":
+				if not Watch.home(w, f):
+					continue
+			"away":
+				if f.retired or not f.is_pro() or Watch.home(w, f):
+					continue
+			"hot":
+				if not Watch.hot(w, f):
+					continue
+				score += minf(f.streak, 8) * 0.2
+			"follow":
+				if not w.is_followed(f):
+					continue
+			"retired":
+				if not f.retired:
+					continue
 		if not f.retired:
 			score += 2.0
 		var rk := w.rank_of(f)
@@ -258,6 +298,10 @@ func _build_index(w: GameWorld) -> void:
 		var f: Fighter = w.fighters[id]
 		var t := w.team(f.team_id)
 		var s := " %s %s %s | %s %s %s" % [f.first, f.last, f.nickname, t.name if t != null else "", DataDB.nation_name(f.nation), f.nation]
+		if not f.retired and f.is_pro():
+			s += " " + Watch.league(w, f)
+			if Leagues.signed(f):
+				s += " " + Leagues.short_of(Leagues.org_of(f))
 		_index[id] = search_key(s)
 
 

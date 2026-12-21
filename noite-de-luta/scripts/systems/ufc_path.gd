@@ -8,7 +8,7 @@ extends RefCounted
 ## categoria fica guardado no começo do mês (`w.scouting.radar`) para mostrar quem subiu ou caiu;
 ## quem o jogador segue (ou é da equipe dele) e fica pronto vira notícia.
 
-## Nota da contratação sem precisar de sequência ou cinturão (ver Promotions._scout_month).
+## Nota do modo clássico. No elenco completo vale Promotions.direct_path.
 const READY_SCORE := 62
 const BOARD_N := 30
 
@@ -74,13 +74,17 @@ static func status(w: GameWorld, f: Fighter) -> Dictionary:
 	var finishes := int(f.record.get("ko_w", 0)) + int(f.record.get("sub_w", 0))
 	if wins >= 4 and finishes * 2 >= wins:
 		route.append("Finaliza com frequência: isso abre os olhos do UFC")
+	if Promotions.expanded(w) and missing.is_empty():
+		var hurdle := Promotions.direct_path(w,f,out.score)
+		if hurdle != "":
+			missing.append(hurdle)
 	if belt and missing.is_empty():
-		route.append("Campeão do %s: entra na próxima vaga" % Promotions.circuit_name(Promotions.circuit_of(f)))
+		route.append("Campeão do %s · prioridade na seleção" % Promotions.circuit_name(Promotions.circuit_of(f)))
 	if not missing.is_empty():
 		out.stage = "longe" if missing.size() >= 2 or score < 45 else "perto"
-	elif belt or f.streak >= 2 or score >= READY_SCORE:
+	elif Promotions.expanded(w) or belt or f.streak >= 2 or score >= READY_SCORE:
 		out.stage = "pronto"
-		route.push_front("Contrato direto quando abrir vaga")
+		route.push_front("Disputa uma vaga por contratação direta")
 	else:
 		out.stage = "perto"
 		missing.append("mais uma vitória seguida ou um adversário de nome no cartel")

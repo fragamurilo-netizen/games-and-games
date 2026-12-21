@@ -178,12 +178,12 @@ func _canvas(radius: float, segments: int, half: float) -> void:
 	var edge := brain._mat_edge.darkened(0.65)
 	var base := brain._mat_face.darkened(0.35)
 	if brain._ufc():
-		base = Color("#798693")
+		base = Color("#617C91")
 	var accent := _org.lerp(edge, 0.48)
 	var ap := radius * cos(half)
 	# Queda da luz na lona calculada uma só vez. O centro recebe a
 	# reflexão quente do alto e o perímetro entra na luz fria da grade.
-	var pool := base * Color(1.086,1.051,1.012)
+	var pool := base * Color(1.025,1.036,1.054)
 	var shade := base * Color(0.802,0.867,0.951)
 	var rail := base * Color(0.57,0.635,0.741)
 	var layers := [
@@ -424,12 +424,12 @@ func _build_world() -> void:
 	env.background_color = Color("#040812")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("#C0CBDF")
-	env.ambient_light_energy = 0.344
+	env.ambient_light_energy = 0.30
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_white = 1.87
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.085
-	env.adjustment_saturation = 0.985
+	env.adjustment_contrast = 1.112
+	env.adjustment_saturation = 0.947
 	if AppSettings.cinema and _quality.level >= FightQuality.BALANCED:
 		# A névoa se concentra na arquibancada. Na distância da lona e
 		# dos lutadores não altera as cores dos uniformes.
@@ -447,14 +447,14 @@ func _build_world() -> void:
 	# mais quente e oblíqua, é a única que projeta sombra em tempo real.
 	var rim := DirectionalLight3D.new()
 	rim.rotation_degrees = Vector3(-13, 197, 0)
-	rim.light_energy = 1.11
-	rim.light_color = Color("#A1C9FF")
+	rim.light_energy = 0.87
+	rim.light_color = Color("#C2DEFF")
 	rim.shadow_enabled = false
 	_vp.add_child(rim)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-51, 33, 0)
-	sun.light_energy = 0.54
-	sun.light_color = Color("#FFEAD5")
+	sun.rotation_degrees = Vector3(-63, 29, 0)
+	sun.light_energy = 0.705
+	sun.light_color = Color("#FFF1E4")
 	sun.shadow_enabled = _quality.level >= FightQuality.BALANCED
 	# Nos aparelhos mais simples ficam as sombras de contato dos pés,
 	# do corpo e do árbitro. O sol mantém a iluminação sobre a lona.
@@ -466,7 +466,7 @@ func _build_world() -> void:
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 		sun.directional_shadow_blend_splits = _quality.level == FightQuality.ULTRA
 	sun.directional_shadow_max_distance = 46.0
-	sun.shadow_opacity = 0.81
+	sun.shadow_opacity = 0.55
 	sun.shadow_bias = 0.046
 	sun.shadow_normal_bias = 0.52
 	_vp.add_child(sun)
@@ -1088,10 +1088,12 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 	var neck := _v(j["neck"],float(pair.get("neck_z",zz + 0.526*slip)))
 	var sh := _v(j["sh"], neck.z)
 	var waist_pt := _v(j.waist,zz + 0.29*slip*float(pair.get("lean",0.0)))
+	if not is_ref:
+		f.frame_hip = hip
 	var tf := _frame(neck - waist_pt, r.dir)
 	var lower := _frame(waist_pt - hip, r.dir)
 	var close := 1.0 - smoothstep(0.5,3.7,hip.y)
-	_contact(f.shadow, hip.lerp(neck,0.31), 4.3+1.2*close,2.29+0.29*close,0.285+0.26*close)
+	_contact(f.shadow, hip.lerp(neck,0.31), 4.66+1.2*close,2.54+0.29*close,0.36+0.23*close)
 	var fw: Vector3 = tf[0]
 	var up: Vector3 = tf[1]
 	var side: Vector3 = Vector3.BACK
@@ -1212,6 +1214,7 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		if not is_ref:
 			# Luva de MMA: almofada nos nós dos dedos, dedos dobrados por baixo, polegar e punho.
 			var gd := (wr - el).normalized()
+			f[sd + "_glove"] = wr + gd * 0.22 * Uh
 			var gf := _frame(gd, r.dir)
 			var knuckle: Vector3 = gf[0]
 			var kit := Uh * clampf(r.hand_size,0.93,1.12) * (1.34 if r.boxing else 1.0)
@@ -1287,6 +1290,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			toe.y = lerpf(toe.y,0.0,load)
 		# Um único decalque de custo fixo por pé. Encurta no pivô,
 		# acompanha a ponta do pé e gira com a mudança de base.
+		if not is_ref:
+			f[ld + "_foot"] = toe.lerp(an, 0.38)
 		var heel_load := 1.0-smoothstep(0.045,0.38,an.y/Uh)
 		var toe_load := 1.0-smoothstep(0.018,0.28,toe.y/Uh)
 		var pad := an.lerp(toe,0.44+0.45*(toe_load-heel_load))
@@ -1336,6 +1341,8 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			_ell(f.card,note + up * 0.17*Uh,fw,up,side,Vector3(0.42,0.46,0.043)*Uh)
 	# O queixo acompanha o pescoço, com uma pequena correção de guarda:
 	# quem está de pé mantém os olhos no oponente enquanto o peito gira.
+	if not is_ref:
+		f.frame_head = head
 	var hfr := _frame(head-neck,r.dir)
 	var hu: Vector3 = hfr[1]
 	var turn := clampf(phi * 0.13,-0.13,0.13)
@@ -1693,6 +1700,7 @@ const SHOTS := {
 	"replay1": {"yaw": -0.7, "pitch": 4.0, "pad": 1.25},
 	"replay2": {"yaw": 1.0, "pitch": 10.0, "pad": 1.05},
 }
+var _live_distance := 0.0
 var _shot := "aberto"
 var _shot_left := 6.0
 var _shot_n := 0
@@ -1725,6 +1733,67 @@ func _bbox() -> AABB:
 	return box.grow(0.66)
 
 
+# Projeta os apoios, a cabeça e as luvas já corrigidos pela animação. Os
+# cantos vazios da caixa dos dois atletas não devem afastar a câmera.
+const FRAME_RADII := {"frame_head": 0.66, "frame_hip": 0.74, "na_glove": 0.43,
+	"fa_glove": 0.43, "nl_foot": 0.34, "fl_foot": 0.34}
+
+
+func _follow_pair(delta: float, cut: bool, yaw: float, aspect: float) -> void:
+	var wide := _shot == "aberto"
+	var close := _shot == "fechado"
+	var still := AppSettings.reduce_motion
+	var travel := 0.0 if still else smoothstep(0.15, 3.7, _shot_age)
+	var safe: bool = brain._rt < brain._wide_until or brain.st.pos == "chao" or _last_kd
+	# Tripé alto no plano geral. A lateral acompanha a entrada na curta
+	# distância com uma panorâmica e uma aproximação lenta.
+	var pitch := deg_to_rad(10.0 if wide else (4.7 if close else 6.8))
+	if still:
+		pitch = deg_to_rad(7.0)
+		yaw = 0.0
+	else:
+		yaw += (0.102 if wide else -0.078) * travel
+		yaw += clampf(brain._pan_lead * 0.062, -0.06, 0.06)
+	var axis := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+	var right := Vector3(cos(yaw), 0, -sin(yaw))
+	var up := axis.cross(right)
+	var aim: Vector3 = (_figs[0].frame_hip + _figs[1].frame_hip) * 0.5
+	var crown := 0.0
+	var floor_y := INF
+	for f: Dictionary in _figs:
+		var h := float(f.rig.height_k)
+		crown = maxf(crown, float(f.frame_head.y) + 0.64*h)
+		floor_y = minf(floor_y, minf(f.nl_foot.y, f.fl_foot.y))
+	aim.y = (crown + floor_y) * 0.5
+	if brain._score_visible():
+		aim.y -= (crown - floor_y) * 0.028
+	if not still:
+		aim.x += brain._pan_lead * 0.69
+	var blend := 1.0 if cut else 1.0 - exp(-7.4 * delta)
+	_cam_look = _cam_look.lerp(aim, blend)
+	var fill := 0.82 if wide else (0.945 if close else 0.903)
+	if still or safe:
+		fill = 0.84
+	elif not wide:
+		fill += 0.022 * travel
+	var tv := tan(deg_to_rad(_cam.fov * 0.5))
+	var distance := 0.0
+	for f: Dictionary in _figs:
+		for key: String in FRAME_RADII:
+			var p: Vector3 = f[key] - _cam_look
+			var radius := float(FRAME_RADII[key]) * float(f.rig.height_k)
+			var height := (absf(p.dot(up)) + radius) / fill
+			var width := (absf(p.dot(right)) + radius) / (aspect * 0.91)
+			distance = maxf(distance, p.dot(axis) + maxf(height, width) / tv)
+	# Só abre o necessário para proteger a silhueta. A volta é bem
+	# mais lenta, para que o zoom não pulse a cada jab.
+	if cut or _live_distance <= 0.0:
+		_live_distance = distance
+	else:
+		_live_distance = maxf(distance, lerpf(_live_distance, distance, 1.0 - exp(-2.45 * delta)))
+	_cam_pos = _cam_look + axis * _live_distance
+
+
 func _direct(delta: float) -> void:
 	var cut := _snap or _scene != _last_scene
 	_last_scene = _scene
@@ -1751,7 +1820,7 @@ func _direct(delta: float) -> void:
 		if ground and not _last_ground and not kd and box.size.y < 7.0:
 			want = "cima"
 			_shot_left = 3.55
-		elif _shot_left <= 0.0 or (_shot == "cima" and not ground) or _shot.begins_with("replay"):
+		elif (_shot_left <= 0.0 and (brain._act.is_empty() or float(brain._act.get("p", 0)) > 0.94)) or (_shot == "cima" and not ground) or _shot.begins_with("replay"):
 			want = _pick_shot()
 			_shot_left = 4.5 + float(_shot_n % 3) * 1.5
 		_last_ground = ground and box.size.y < 7.0
@@ -1826,6 +1895,18 @@ func _direct(delta: float) -> void:
 		yaw += sin(_shot_age * 0.34) * 0.053
 	var pad := maxf(float(sp["pad"]), 1.16)
 	var aspect := maxf(0.5, float(_vp.size.x) / maxf(1.0, float(_vp.size.y)))
+	var live := _scene == "luta" and not brain.boxing and not rep and not brain._ended
+	if live and _shot != "cima" and not _last_ground and box.size.y > 5.5:
+		_cam.fov = 25.0
+		_follow_pair(delta, cut or _live_distance <= 0.0, yaw, aspect)
+		return
+	# No retorno à lente aberta, preserve a escala aparente antes de
+	# interpolar a posição. Assim o início da queda não salta de zoom.
+	if _live_distance > 0.0:
+		var ratio := tan(deg_to_rad(_cam.fov * 0.5)) / tan(deg_to_rad(16.0))
+		_cam_pos = _cam_look.lerp(_cam_pos, ratio)
+	_cam.fov = 32.0
+	_live_distance = 0.0
 	var tv := tan(deg_to_rad(_cam.fov * 0.5))
 	var dirv := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 	# Tamanho da dupla visto deste ângulo.

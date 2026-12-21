@@ -118,6 +118,45 @@ static func score(w: GameWorld, f: Fighter) -> float:
 	return f.rating + clampi(f.streak, -3, 5) * 4.0 + resume_score(w, f) - minf(180.0, maxf(0.0, idle - 40.0) * 2.5)
 
 
+## Lista independente da fila de desafiante de cada organização. Na comparação
+## entre pesos usamos a diferença para a mediana de cada divisão.
+static func worldwide(w: GameWorld, sex: String, division: String = "p4p") -> Array:
+	var rows := []
+	var levels := {}
+	var regional := {}
+	for holder in w.cont_belts.values():
+		regional[int(holder)] = true
+	for f: Fighter in w.fighters.values():
+		if f.retired or not f.is_pro() or f.sex != sex or (division != "p4p" and f.division != division):
+			continue
+		if int(f.record.w) + int(f.record.l) + int(f.record.d) == 0:
+			continue
+		var points := score(w, f)
+		var belt := int(w.champions.get(f.division, -1)) == f.id
+		if not levels.has(f.division):
+			levels[f.division] = []
+		levels[f.division].append(f.rating)
+		if belt:
+			points += 40.0
+		elif Leagues.signed(f) and int(w.leagues.get(Leagues.org_of(f),{}).get("champ",{}).get(f.division,-1)) == f.id:
+			points += 25.0
+			belt = true
+		elif regional.has(f.id):
+			points += 15.0
+			belt = true
+		rows.append({"id":f.id,"div":f.division,"belt":belt,"points":points})
+	if division == "p4p":
+		for ratings: Array in levels.values():
+			ratings.sort()
+		for row: Dictionary in rows:
+			var ratings: Array = levels[row.div]
+			var middle := floori(ratings.size()*0.5)
+			row.points -= (float(ratings[middle]) + float(ratings[ratings.size()-1-middle]))*0.5
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return a.id < b.id if a.points == b.points else a.points > b.points)
+	return rows
+
+
 ## Posição depois da noite, gravada na luta quando o ranking da semana sai (Career.advance_week):
 ## "ra2" e "rb2", na mesma escala de "ra"/"rb" (0 = campeão, posição na lista, -1 = fora dela).
 ## Saves antigos não têm: `bout_move` usa o ranking de agora enquanto a luta for a última dele.

@@ -11,6 +11,19 @@ const WHITE := Color("#F9FAFC")
 const MUTED := Color("#C0C7D3")
 
 
+## O rótulo acessível identifica o destino mesmo quando as seis teclas
+## de outra linha têm os mesmos números.
+static func rating_steps(label: String, shift: Callable) -> HBoxContainer:
+	var row := UIKit.hbox(4)
+	for amount: int in [-10, -5, -1, 1, 5, 10]:
+		var btn := UIKit.button("%+d" % amount, "GhostButton", shift.bind(amount))
+		btn.accessibility_name = "%s %+d" % [label, amount]
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UIKit.shrink_button(btn)
+		row.add_child(btn)
+	return row
+
+
 static func wide() -> bool:
 	return UILayout.viewport.x >= 1230 and UILayout.viewport.x > UILayout.viewport.y
 

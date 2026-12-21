@@ -64,6 +64,7 @@ static func texture(kind: String) -> Texture2D:
 static func style(kind: String) -> Array:
 	match kind:
 		"won": return [Color("#321E17"), Color("#A77748"), WARM, "NOVO REINADO"]
+		"past": return [Color("#172A3D"), Color("#7297B8"), ICE, "HISTÓRICO DE TÍTULOS"]
 		"defended": return [Color("#172A3D"), Color("#7297B8"), ICE, "NOVA DEFESA"]
 		"retained": return [Color("#172A3D"), Color("#577C9C"), ICE, "REINADO MANTIDO"]
 		"lost": return [Color("#2E242C"), Color("#84636D"), ROSE, "FIM DO REINADO"]
@@ -93,7 +94,7 @@ static func band(kind: String, headline: String, subtitle: String = "", compact 
 	p.add_child(row)
 	var emblem := TextureRect.new()
 	emblem.name = "Emblema"
-	var photo := UfcArt.plate() if kind in ["current", "won", "defended", "retained"] else null
+	var photo := UfcArt.plate() if kind in ["current", "past", "won", "defended", "retained"] else null
 	emblem.texture = photo if photo != null else texture(kind)
 	emblem.custom_minimum_size = (Vector2(78, 70) if compact else Vector2(96, 88)) if photo != null else (Vector2(42,42) if compact else Vector2(64,64))
 	emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
