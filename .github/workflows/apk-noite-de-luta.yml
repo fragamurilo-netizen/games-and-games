@@ -91,7 +91,12 @@ jobs:
             echo "fixa=true" >> "$GITHUB_OUTPUT"
           else
             echo "::warning title=Chave de debug::Os segredos NDL_KEYSTORE_BASE64, NDL_KEYSTORE_PASSWORD e NDL_KEY_ALIAS não estão no repositório. O APK sai com uma chave de debug nova: para instalar é preciso desinstalar a versão anterior (a carreira do aparelho se perde)."
-            "$HOME/.local/bin/godot" --headless --path . --export-debug Android "$apk"
+            # Mesmo sem a chave fixa o jogo sai na versão final do motor (mais rápida que a de depuração).
+            # O dono pode assinar este arquivo de novo com a chave permanente no próprio computador.
+            sed -i 's/^package\/signed=true$/package\/signed=false/' export_presets.cfg
+            "$HOME/.local/bin/godot" --headless --path . --export-release Android "$RUNNER_TEMP/sem-assinatura.apk"
+            "$ANDROID_HOME/build-tools/34.0.0/zipalign" -p -f 4 "$RUNNER_TEMP/sem-assinatura.apk" "$apk"
+            "$ANDROID_HOME/build-tools/34.0.0/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --ks-key-alias androiddebugkey "$apk"
             echo "fixa=false" >> "$GITHUB_OUTPUT"
           fi
           bt="$ANDROID_HOME/build-tools/34.0.0"
