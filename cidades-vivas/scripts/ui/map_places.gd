@@ -50,7 +50,10 @@ func build(game: Node) -> void:
 	var by_uso := {}
 	var by_tipo := {}
 	var by_predio := {}
+	var by_comercio := {}
 	for c: Dictionary in cats:
+		for t in c.get("comercio", []):
+			by_comercio[String(t)] = c
 		for u in c.get("usos", []):
 			by_uso[String(u)] = c
 		for t in c.get("tipos", []):
@@ -114,8 +117,43 @@ func build(game: Node) -> void:
 				var bairro := String(costa.place_name(Vector3(at.x, 0.0, at.y))) if costa.has_method("place_name") else ""
 				var nome := String(c["nome"]) if bairro == "" else "%s · %s" % [_singular(c), bairro]
 				_add(c, nome, at, float(bd["base"]), c.get("horario", []), c.get("dias", []), null)
+		# comércio do mapa grande (CommercePlan, da frente dos prédios com função): padarias,
+		# farmácias, bares, oficinas, bancos e lojas com nome próprio
+		var com: Object = _commerce(game)
+		if com == null and _commerce_class() != "":
+			_built = false
+		elif com and not by_comercio.is_empty():
+			var all: Dictionary = com.get("by_id")
+			for id: int in all:
+				var inf: Dictionary = all[id]
+				var tipo := String(inf.get("tipo", ""))
+				var c: Dictionary = by_comercio.get(tipo, {})
+				if c.is_empty():
+					continue
+				var bd := data.building(id)
+				var nome := String(inf.get("nome", ""))
+				if nome == "":
+					nome = "%s · %s" % [_singular(c), String(inf.get("bairro", ""))]
+				var hr: Array = (c.get("horario_comercio", {}) as Dictionary).get(tipo, c.get("horario", []))
+				var dy: Array = (c.get("dias_comercio", {}) as Dictionary).get(tipo, c.get("dias", []))
+				_add(c, nome, Vector2(float(bd["x"]), float(bd["z"])), float(bd["base"]), hr, dy, null)
 	elif city and costa == null:
 		_built = true
+
+
+## Caminho do script CommercePlan, se o projeto tiver (vem com a frente dos prédios com função).
+static func _commerce_class() -> String:
+	for g: Dictionary in ProjectSettings.get_global_class_list():
+		if String(g["class"]) == "CommercePlan":
+			return String(g["path"])
+	return ""
+
+
+static func _commerce(game: Node) -> Object:
+	var it = game.get("interiors")
+	if it and is_instance_valid(it) and "commerce" in it and it.get("commerce") != null:
+		return it.get("commerce")
+	return null
 
 
 func _singular(c: Dictionary) -> String:
@@ -296,5 +334,21 @@ static func draw_icon(ci: CanvasItem, p: Vector2, c: Dictionary, r := 7.5, dim :
 			for i in 5:
 				pent.append(p + Vector2(0, -2.0 * k).rotated(i * TAU / 5.0))
 			ci.draw_colored_polygon(pent, w)
+		"talher":
+			# garfo e faca
+			ci.draw_rect(Rect2(s.call(Vector2(-2.9, -0.8)), Vector2(1.2, 5.4) * k), w)
+			for x in [-3.9, -2.9, -1.9]:
+				ci.draw_rect(Rect2(s.call(Vector2(x - 0.15, -4.6)), Vector2(0.5, 3.0) * k), w)
+			ci.draw_rect(Rect2(s.call(Vector2(-3.9, -1.9)), Vector2(2.5, 1.2) * k), w)
+			ci.draw_colored_polygon(PackedVector2Array([s.call(Vector2(1.6, -4.6)), s.call(Vector2(3.6, -2.0)), s.call(Vector2(3.0, 0.2)),
+				s.call(Vector2(2.9, 4.6)), s.call(Vector2(1.7, 4.6)), s.call(Vector2(1.7, 0.2))]), w)
+		"chave":
+			# chave de boca
+			ci.draw_line(s.call(Vector2(-3.4, 3.4)), s.call(Vector2(1.6, -1.6)), w, 1.8 * k)
+			ci.draw_arc(s.call(Vector2(2.4, -2.4)), 2.1 * k, PI * 0.95, PI * 2.55, 10, w, 1.5 * k)
+		"cifrao":
+			ci.draw_arc(s.call(Vector2(0, -1.5)), 2.0 * k, PI * 0.1, PI * 1.5, 10, w, 1.3 * k)
+			ci.draw_arc(s.call(Vector2(0, 1.5)), 2.0 * k, -PI * 0.5, PI * 0.9, 10, w, 1.3 * k)
+			ci.draw_line(s.call(Vector2(0, -4.8)), s.call(Vector2(0, 4.8)), w, 1.1 * k)
 		_:
 			ci.draw_circle(p, 2.4 * k, w)

@@ -304,13 +304,19 @@ func _draw() -> void:
 						got = cell_mesh(costa, k)
 					if got:
 						tiles.append(got)
+			var local = game.hud.map
+			if local and local.tex:
+				draw_texture(local.tex, local.origin)
+			if local and local.slice_tile:
+				tiles.append(local.slice_tile)
 			_draw_tiles(self, tiles, Transform2D.IDENTITY)
 			if pending:
 				queue_redraw.call_deferred()
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		var local = game.hud.map
-		if local and local.tex:
-			draw_texture_rect(local.tex, Rect2(_to_screen(local.origin), local.tex.get_size() * zoom), false)
+		else:
+			var local = game.hud.map
+			if local and local.tex:
+				draw_texture_rect(local.tex, Rect2(_to_screen(local.origin), local.tex.get_size() * zoom), false)
 	_occupied.clear()
 	if game.hud.gps.target.is_finite():
 		_occupied.append(Rect2(24, 94, 370, 146))
@@ -846,7 +852,7 @@ static func _rnd(i: int, j: int, s: int) -> float:
 # que a câmera vê mesmo quando o centro desse pedaço fica fora da tela.
 const MAP_MARGIN := 50.0
 const STRIP_LENGTH := 32.0
-const TILE_LAYERS := 4
+const TILE_LAYERS := 5
 
 
 class MapTile:
@@ -903,9 +909,10 @@ static func cell_mesh(cv: CostaVerde, k: Vector2i) -> MapTile:
 		tile.append(ground)
 		tile.append(asphalt)
 		tile.append(paint)
+		# sombras de todas as células antes dos prédios: a sombra da vizinha não cobre telhado
 		deck.add(shade)
-		deck.add(roofs)
 		tile.append(deck)
+		tile.append(roofs)
 	_cell_meshes[k] = tile
 	if _cell_meshes.size() > MAX_CELL_MESHES:
 		_cell_meshes.erase(_cell_meshes.keys()[0])
@@ -1255,10 +1262,16 @@ static func _cell_buildings(d: WorldData, k: Vector2i, shade: Tris, roofs: Tris)
 	var kinds: Array = d.meta.get("tipos_predio", [])
 	# o plano de serviços só é lido se já foi feito (quem faz é o InteriorStreamer, com as regiões)
 	var civic: CivicPlan = CivicPlan._shared if CivicPlan._shared_for == d else null
+	var list: Array = []
 	for bd: Dictionary in d.buildings_in_cell(k.x, k.y):
 		var c := Vector2(float(bd["x"]), float(bd["z"]))
 		if CostaVerde.cell_of(Vector3(c.x, 0, c.y)) != k:
 			continue
+		list.append(bd)
+	# de trás para a frente: o telhado alto de quem está na frente cobre quem está atrás
+	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["z"]) < float(b["z"]))
+	for bd: Dictionary in list:
+		var c := Vector2(float(bd["x"]), float(bd["z"]))
 		var id := int(bd["id"])
 		var ki := int(bd["kind"])
 		var kind: String = kinds[ki] if ki < kinds.size() else "casa"
@@ -1266,78 +1279,264 @@ static func _cell_buildings(d: WorldData, k: Vector2i, shade: Tris, roofs: Tris)
 		# Basis(UP, rot): X local vai para (cos, -sin) e Z local para (sin, cos) no plano x,z
 		var ax := Vector2(cos(rot), -sin(rot))
 		var az := Vector2(sin(rot), cos(rot))
-		var hw := float(bd["w"]) * 0.5
-		var hd := float(bd["d"]) * 0.5
-		var floors := int(bd["floors"])
-		var jit := _rnd(id, 0, 7) - 0.5
 		var uso := ""
 		if civic:
 			uso = String(civic.info(id).get("uso", ""))
-		var col: Color
-		if CIVIC_ROOF.has(uso):
-			col = CIVIC_ROOF[uso]
-		else:
-			col = ROOF.get(kind, BUILDING_COL)
-			col = col.lightened(jit * 0.14) if jit > 0.0 else col.darkened(-jit * 0.14)
-			col = col.lightened(clampf(floors * 0.012, 0.0, 0.16))
-		# sombra: mais comprida nos prédios altos
-		var so := SHADOW_OFF * (1.0 + minf(float(floors), 25.0) * 0.22)
-		shade.box(c + so, ax * hw, az * hd, SHADOW)
-		if (int(bd["flags"]) & 1) != 0:
-			# piscina no fundo do lote (mesmo lugar da piscina 3D do WorldCell)
-			var pc := c - az * (hd + 3.5)
-			roofs.box(pc, ax * (hw * 0.55 * 0.5 + 0.5), az * 2.5, Color("e3e7e6"))
-			roofs.box(pc, ax * (hw * 0.55 * 0.5), az * 2.0, Color("3aa6c9"))
-		roofs.box(c, ax * hw, az * hd, col.darkened(0.32))
-		var ins := clampf(minf(hw, hd) * 0.12, 0.25, 0.9)
-		var iw := maxf(hw - ins, 0.2)
-		var idp := maxf(hd - ins, 0.2)
-		if kind in PITCHED:
-			# duas águas: cumeeira no lado comprido, uma metade no sol e a outra na sombra
-			var lx := ax * iw if hw >= hd else az * idp
-			var sx := az * idp if hw >= hd else ax * iw
-			roofs.box(c - sx * 0.5, lx, sx * 0.5, col.lightened(0.10))
-			roofs.box(c + sx * 0.5, lx, sx * 0.5, col.darkened(0.10))
-			roofs.seg(c - lx, c + lx, 0.16, col.lightened(0.28))
-		elif kind in RIBBED:
-			roofs.box(c, ax * iw, az * idp, col)
-			# telha ondulada: frisos ao longo do lado curto
-			var long_ax := ax if hw >= hd else az
-			var short_ax := az if hw >= hd else ax
-			var lh := maxf(hw, hd) - ins
-			var sh := minf(hw, hd) - ins
-			var nr := mini(int(lh / 1.4), 40)
-			for r in range(-nr, nr + 1):
-				var o := c + long_ax * (r * lh / maxf(nr, 1))
-				roofs.seg(o - short_ax * sh, o + short_ax * sh, 0.1, col.darkened(0.12))
-		else:
-			roofs.box(c, ax * iw, az * idp, col)
-			if kind in FLAT_TOP and minf(hw, hd) > 4.0:
-				# laje com mureta, casa de máquinas e aparelhos de ar
-				roofs.frame(c, ax * (iw - 0.4), az * (idp - 0.4), 0.12, col.darkened(0.12))
-				var m := c + ax * (iw * 0.35 * signf(jit + 0.001)) - az * (idp * 0.3)
-				var ms := minf(hw, hd) * 0.22
-				roofs.box(m + Vector2(0.6, 0.8), ax * ms, az * ms * 0.8, Color(0, 0, 0, 0.18))
-				roofs.box(m, ax * ms, az * ms * 0.8, col.lightened(0.16))
-				for u in 3:
-					var up := c - ax * (iw * 0.5) + ax * (u * 1.6) + az * (idp * 0.45)
-					roofs.box(up, ax * 0.5, az * 0.5, col.lightened(0.3))
-		match uso:
-			"hospital", "upa", "posto_saude":
-				var cs := minf(hw, hd) * 0.4
-				roofs.box(c, ax * cs, az * cs * 0.3, Color("d23b3b"))
-				roofs.box(c, ax * cs * 0.3, az * cs, Color("d23b3b"))
-			"delegacia", "batalhao", "base_policia", "bombeiros":
-				roofs.frame(c, ax * (iw - 0.5), az * (idp - 0.5), 0.25, Color(1, 1, 1, 0.7))
+		draw_building(shade, roofs, c, ax, az, float(bd["w"]) * 0.5, float(bd["d"]) * 0.5, int(bd["floors"]), kind, uso, id,
+			(int(bd["flags"]) & 1) != 0)
 
 
-static func draw_world(ci: CanvasItem, cv: CostaVerde, origin: Vector2, center: Vector3, radius := 1) -> void:
+## Para cada metro de altura, o telhado anda isto no mapa (vista um pouco inclinada, de quem
+## olha do sul): aparecem as fachadas da frente com as janelas de cada andar.
+const LIFT := Vector2(-0.06, -0.24)
+const PLASTER := [Color("ece3d2"), Color("e6d6bd"), Color("dfe3e1"), Color("efdcc4"), Color("d9e0e6"), Color("e8cfc0")]
+const GLASS := Color(0.26, 0.34, 0.43, 0.8)
+## fachada de prédio (concreto, pastilha, reboco pintado, tijolo à vista, pele de vidro)
+const FACADE := [Color("c9c6bf"), Color("d8cfbf"), Color("b9bec4"), Color("e2d7c4"), Color("c7b39a"),
+	Color("a9b6bf"), Color("d2c2b0"), Color("b8735a")]
+
+
+## Um prédio do mapa: sombra, fachadas que aparecem (com faixa de janelas por andar) e o
+## telhado por tipo (duas águas, laje com casa de máquinas, telha ondulada), mais a marca do
+## serviço. Serve para o mapa grande e para os prédios montados da cidade.
+static func draw_building(shade: Tris, roofs: Tris, c: Vector2, ax: Vector2, az: Vector2, hw: float, hd: float, floors: int,
+		kind: String, uso: String, id: int, pool := false) -> void:
+	floors = maxi(floors, 1)
+	var jit := _rnd(id, 0, 7) - 0.5
+	var col: Color
+	if CIVIC_ROOF.has(uso):
+		col = CIVIC_ROOF[uso]
+	else:
+		col = ROOF.get(kind, BUILDING_COL)
+		col = col.lightened(jit * 0.14) if jit > 0.0 else col.darkened(-jit * 0.14)
+		col = col.lightened(clampf(floors * 0.012, 0.0, 0.16))
+	var height := float(mini(floors, 30)) * 3.0 + (1.6 if kind in PITCHED else 0.0)
+	if kind in RIBBED:
+		height = 7.0
+	var lift := LIFT * height
+	# sombra no chão: mais comprida nos prédios altos
+	var so := SHADOW_OFF * (1.0 + minf(float(floors), 25.0) * 0.22)
+	shade.box(c + so, ax * hw, az * hd, SHADOW)
+	if pool:
+		# piscina no fundo do lote (mesmo lugar da piscina 3D do WorldCell)
+		var pc := c - az * (hd + 3.5)
+		roofs.box(pc, ax * (hw * 0.55 * 0.5 + 0.5), az * 2.5, Color("e3e7e6"))
+		roofs.box(pc, ax * (hw * 0.55 * 0.5), az * 2.0, Color("3aa6c9"))
+	# fachadas: só as viradas para quem olha (contrárias ao deslocamento do telhado)
+	var wall: Color
+	if kind in PITCHED:
+		wall = PLASTER[int(_rnd(id, 3, 11) * PLASTER.size()) % PLASTER.size()]
+	elif CIVIC_ROOF.has(uso):
+		wall = Color("e4e2dc").lerp(col, 0.25)
+	else:
+		wall = FACADE[int(_rnd(id, 4, 13) * FACADE.size()) % FACADE.size()].lightened(jit * 0.1)
+	var k := [c - ax * hw - az * hd, c + ax * hw - az * hd, c + ax * hw + az * hd, c - ax * hw + az * hd]
+	var view := -lift.normalized()
+	for i in 4:
+		var a: Vector2 = k[i]
+		var b: Vector2 = k[(i + 1) % 4]
+		var n := ((a + b) * 0.5 - c).normalized()
+		if n.dot(view) <= 0.02:
+			continue
+		# lado do sol (leste) mais claro
+		var fc := wall.lightened(0.08) if n.x > 0.3 else wall.darkened(0.12 + maxf(n.y, 0.0) * 0.1)
+		roofs.quad(a, b, b + lift, a + lift, fc)
+		roofs.seg(a, b, 0.12, fc.darkened(0.35))
+		if kind in RIBBED:
+			# galpão: uma faixa de portões e venezianas
+			roofs.seg(a + (b - a) * 0.08 + lift * 0.4, b - (b - a) * 0.08 + lift * 0.4, lift.length() * 0.18, fc.darkened(0.25))
+			continue
+		# janelas por andar: uma a cada 2,6 m da fachada; prédio muito alto vira faixa contínua
+		var rows := mini(floors, 22)
+		var thick := clampf(lift.length() / float(rows) * 0.2, 0.1, 0.36)
+		var span := (b - a).length()
+		var along := (b - a) / maxf(span, 0.01)
+		var cols := int(span / 2.6)
+		var glass := GLASS.lerp(Color("8fb4cc"), 0.35) if n.x > 0.3 else GLASS
+		for f in rows:
+			var t := (float(f) + 0.5) / float(rows) * (height - (1.6 if kind in PITCHED else 0.0)) / height
+			var base := lift * t
+			if cols < 1 or rows * cols > 160:
+				roofs.seg(a + along * 0.6 + base, b - along * 0.6 + base, thick, glass)
+				continue
+			var step := span / cols
+			for q in cols:
+				var mid := a + along * (step * (q + 0.5)) + base
+				roofs.seg(mid - along * step * 0.28, mid + along * step * 0.28, thick, glass)
+	# telhado no alto
+	var r := c + lift
+	roofs.box(r, ax * hw, az * hd, col.darkened(0.32))
+	var ins := clampf(minf(hw, hd) * 0.12, 0.25, 0.9)
+	var iw := maxf(hw - ins, 0.2)
+	var idp := maxf(hd - ins, 0.2)
+	if kind in PITCHED:
+		# duas águas: cumeeira no lado comprido, uma metade no sol e a outra na sombra
+		var lx := ax * iw if hw >= hd else az * idp
+		var sx := az * idp if hw >= hd else ax * iw
+		roofs.box(r - sx * 0.5, lx, sx * 0.5, col.lightened(0.10))
+		roofs.box(r + sx * 0.5, lx, sx * 0.5, col.darkened(0.10))
+		roofs.seg(r - lx, r + lx, 0.16, col.lightened(0.28))
+	elif kind in RIBBED:
+		roofs.box(r, ax * iw, az * idp, col)
+		# telha ondulada: frisos ao longo do lado curto
+		var long_ax := ax if hw >= hd else az
+		var short_ax := az if hw >= hd else ax
+		var lh := maxf(hw, hd) - ins
+		var sh := minf(hw, hd) - ins
+		var nr := mini(int(lh / 1.4), 40)
+		for q in range(-nr, nr + 1):
+			var o := r + long_ax * (q * lh / maxf(nr, 1))
+			roofs.seg(o - short_ax * sh, o + short_ax * sh, 0.1, col.darkened(0.12))
+	else:
+		roofs.box(r, ax * iw, az * idp, col)
+		if kind in FLAT_TOP and minf(hw, hd) > 4.0:
+			# laje com mureta, casa de máquinas e aparelhos de ar
+			roofs.frame(r, ax * (iw - 0.4), az * (idp - 0.4), 0.12, col.darkened(0.12))
+			var m := r + ax * (iw * 0.35 * signf(jit + 0.001)) - az * (idp * 0.3)
+			var ms := minf(hw, hd) * 0.22
+			roofs.box(m + Vector2(0.6, 0.8), ax * ms, az * ms * 0.8, Color(0, 0, 0, 0.18))
+			roofs.box(m, ax * ms, az * ms * 0.8, col.lightened(0.16))
+			for u in 3:
+				var up := r - ax * (iw * 0.5) + ax * (u * 1.6) + az * (idp * 0.45)
+				roofs.box(up, ax * 0.5, az * 0.5, col.lightened(0.3))
+	match uso:
+		"hospital", "upa", "posto_saude":
+			var cs := minf(hw, hd) * 0.4
+			roofs.box(r, ax * cs, az * cs * 0.3, Color("d23b3b"))
+			roofs.box(r, ax * cs * 0.3, az * cs, Color("d23b3b"))
+		"delegacia", "batalhao", "base_policia", "bombeiros":
+			roofs.frame(r, ax * (iw - 0.5), az * (idp - 0.5), 0.25, Color(1, 1, 1, 0.7))
+
+
+## Tipo de prédio do mapa para um prédio montado da cidade inicial (tipo da definição + andares).
+static func _slice_kind(b: Building, floors: int) -> String:
+	match b.kind:
+		"residencia":
+			return "casa" if floors <= 1 else ("sobrado" if floors == 2 else "predio")
+		"apartamentos":
+			return "predio" if floors < 9 else "torre"
+		"publico":
+			return "ministerio"
+		"industria", "deposito", "galpao":
+			return "galpao"
+	return "comercio" if floors <= 3 else "predio"
+
+
+const SLICE_USO := {"delegacia": "delegacia", "escola": "escola", "mercado": "supermercado", "hospital": "hospital",
+	"upa": "upa", "posto_saude": "posto_saude", "bombeiros": "bombeiros", "hotel": "hotel", "pousada": "pousada"}
+const LOT := Color("e6e0d4")
+
+
+## A cidade inicial (montada à mão) no mesmo desenho do mapa do estado: quadras com calçada,
+## ruas com meio-fio, faixas e canteiros, faixas de pedestre e os prédios em pé com fachada e
+## telhado. Antes era uma imagem pixelada por cima do mapa, com outro estilo de rua.
+static func slice_tile(city: CityBuilder.Result) -> MapTile:
+	var ground := Tris.new()
+	var casing := Tris.new()
+	var curb := Tris.new()
+	var asphalt := Tris.new()
+	var paint := Tris.new()
+	var shade := Tris.new()
+	var roofs := Tris.new()
+	for q: Dictionary in city.quadras:
+		var rc: Rect2 = q["rect"]
+		ground.box(rc.get_center(), Vector2(rc.size.x * 0.5, 0), Vector2(0, rc.size.y * 0.5), LOT)
+	var net := city.net
+	for rd: RoadNet.Road in net.roads.values():
+		var dir := rd.dir()
+		var avenue := rd.median > 0.0 or rd.fwd + rd.back >= 4
+		var col: Color = ASPHALT[WorldData.AVENIDA if avenue else WorldData.RUA]
+		var sw := maxf(rd.sidewalk, 1.5)
+		casing.seg(rd.a - dir * sw, rd.b + dir * sw, rd.half + sw, SIDEWALK)
+		curb.seg(rd.a - dir * 0.35, rd.b + dir * 0.35, rd.half + 0.35, CURB)
+		asphalt.seg(rd.a, rd.b, rd.half, col)
+		for sg: Dictionary in CityBuilder._segments(net, rd):
+			var margin := CityBuilder.CROSS_W + 1.6
+			var t0 := float(sg.t0) + (margin if int(sg.i0) >= 0 else 0.0)
+			var t1 := float(sg.t1) - (margin if int(sg.i1) >= 0 else 0.0)
+			if t1 - t0 < 1.0:
+				continue
+			var seg := [[CityBuilder._road_pt(rd, t0, 0.0), CityBuilder._road_pt(rd, t1, 0.0), t0]]
+			if rd.median > 0.0:
+				_stripe(paint, seg, 0.0, rd.median * 0.5, 1.0, 0.0, Color("869664"), [])
+				_stripe(paint, seg, rd.median * 0.5 + 0.2, 0.1, 1.0, 0.0, PAINT_Y, [])
+				_stripe(paint, seg, -rd.median * 0.5 - 0.2, 0.1, 1.0, 0.0, PAINT_Y, [])
+			elif rd.fwd > 0 and rd.back > 0:
+				if avenue:
+					_stripe(paint, seg, 0.3, 0.1, 1.0, 0.0, PAINT_Y, [])
+					_stripe(paint, seg, -0.3, 0.1, 1.0, 0.0, PAINT_Y, [])
+				else:
+					_stripe(paint, seg, 0.0, 0.13, 3.0, 5.0, PAINT_Y, [])
+			# divisão entre faixas do mesmo sentido
+			for side: int in [1, -1]:
+				var n := rd.fwd if side > 0 else rd.back
+				for i in n - 1:
+					var off := rd.lane_offset(side, i) + rd.lw * 0.5
+					_stripe(paint, seg, off * side, 0.1, 3.0, 4.0, PAINT_W, [])
+	for it: RoadNet.Inter in net.inters:
+		var r := it.rect()
+		asphalt.box(r.get_center(), Vector2(r.size.x * 0.5, 0), Vector2(0, r.size.y * 0.5), ASPHALT[WorldData.RUA])
+	for cw: Rect2 in city.crosswalks:
+		var across_x := cw.size.x > cw.size.y
+		var length := cw.size.x if across_x else cw.size.y
+		var n := int(length / 1.2)
+		for i in n:
+			var t := (i + 0.5) * length / n
+			if across_x:
+				paint.box(Vector2(cw.position.x + t, cw.get_center().y), Vector2(0.3, 0), Vector2(0, cw.size.y * 0.5), PAINT_W)
+			else:
+				paint.box(Vector2(cw.get_center().x, cw.position.y + t), Vector2(cw.size.x * 0.5, 0), Vector2(0, 0.3), PAINT_W)
+	# prédios: a planta do térreo (sem muro e portão) vira a caixa do prédio, de trás para a frente
+	var list: Array = []
+	for b: Building in city.buildings:
+		if b.plan == null or b.plan.kinds.is_empty():
+			continue
+		var lo := Vector2i(b.plan.w, b.plan.d)
+		var hi := Vector2i(-1, -1)
+		for z in b.plan.d:
+			for x in b.plan.w:
+				var k := b.plan.kind(0, x, z)
+				if k == Plan.VOID or k == Plan.MURO or k == Plan.GATE or k == Plan.GRADE:
+					continue
+				lo = Vector2i(mini(lo.x, x), mini(lo.y, z))
+				hi = Vector2i(maxi(hi.x, x), maxi(hi.y, z))
+		if hi.x < lo.x:
+			continue
+		var xf := b.world_xf()
+		var cl := Vector3((lo.x + hi.x + 1) * 0.5 - b.plan.w * 0.5, 0, (lo.y + hi.y + 1) * 0.5 - b.plan.d * 0.5)
+		var wc := xf * cl
+		list.append([Vector2(wc.x, wc.z), b, Vector2((hi.x - lo.x + 1) * 0.5, (hi.y - lo.y + 1) * 0.5)])
+	list.sort_custom(func(a: Array, b: Array) -> bool: return a[0].y < b[0].y)
+	for e: Array in list:
+		var b: Building = e[1]
+		var bs := b.world_xf().basis
+		var ax := Vector2(bs.x.x, bs.x.z)
+		var az := Vector2(bs.z.x, bs.z.z)
+		var floors := maxi(b.plan.floors.size(), 1)
+		var predio := String(b.lot.get("predio", b.def.get("id", "")))
+		draw_building(shade, roofs, e[0], ax, az, e[2].x, e[2].y, floors, _slice_kind(b, floors),
+			String(SLICE_USO.get(predio, "")), b.bid + 100000)
+	var tile := MapTile.new()
+	ground.add(casing)
+	ground.add(curb)
+	tile.append(ground)
+	tile.append(asphalt)
+	tile.append(paint)
+	tile.append(shade)
+	tile.append(roofs)
+	return tile
+
+
+static func draw_world(ci: CanvasItem, cv: CostaVerde, origin: Vector2, center: Vector3, radius := 1,
+		under: Texture2D = null, under_at := Vector2.ZERO, extra: MapTile = null) -> void:
 	## Para o minimapa (que já desenha em metros, relativo a "origin"): fundo do mapa do estado e
 	## as ruas, prédios, praças e matas das células em volta de "center".
 	if cv == null or not cv.ready_ok:
 		return
 	var d := cv.data
 	ci.draw_texture_rect(cv.map_texture(), Rect2(Vector2(d.x0, d.z0) - origin, Vector2(d.w, d.h) * d.res), false)
+	if under:
+		ci.draw_texture(under, under_at - origin)
 	var c0 := CostaVerde.cell_of(center)
 	var budget := 2
 	var tiles: Array[MapTile] = []
@@ -1353,6 +1552,8 @@ static func draw_world(ci: CanvasItem, cv: CostaVerde, origin: Vector2, center: 
 				got = cell_mesh(cv, k)
 			if got:
 				tiles.append(got)
+	if extra:
+		tiles.append(extra)
 	_draw_tiles(ci, tiles, Transform2D(0.0, -origin))
 
 
