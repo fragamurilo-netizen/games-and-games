@@ -35,15 +35,14 @@ static func photo(key: String) -> Texture2D:
 			if img != null and not img.is_empty():
 				_images[key] = ImageTexture.create_from_image(img)
 		if not _images.has(key):
-			if key in ART:
-				var poster := AtlasTexture.new()
-				poster.atlas = load(ROOT + "estrelas.png")
-				var width := poster.atlas.get_width() / 3.0
-				poster.region = Rect2(width * ART.find(key) + 2, 0, width - 4, poster.atlas.get_height())
-				poster.filter_clip = true
-				_images[key] = poster
-			else:
-				_images[key] = load(ROOT + key + ".jpg")
+			var poster := AtlasTexture.new()
+			var first := key in ART
+			poster.atlas = load(ROOT + ("estrelas.png" if first else "campeoes.png"))
+			var width := poster.atlas.get_width() / (3.0 if first else 4.0)
+			var slot := ART.find(key) if first else KEYS.find(key)
+			poster.region = Rect2(width * slot + 2, 0, width - 4, poster.atlas.get_height())
+			poster.filter_clip = true
+			_images[key] = poster
 	return _images[key]
 
 
@@ -127,20 +126,10 @@ static func draw(panel: Control, key: String, mobile := false) -> void:
 	if picture == null:
 		return
 	var ts := picture.get_size()
-	var alex := key == "alex-pereira"
-	var zoom := 1.33 if alex else (1.24 if key == "ilia-topuria" else 1.08)
-	var k := maxf(s.y * zoom / ts.y, (s.x if mobile else s.x * 0.56) / ts.x)
+	var k := maxf(s.y / ts.y, s.x * (1.0 if mobile else 0.56) / ts.x)
 	var extent := ts * k
-	var center := 0.5 if mobile else 0.73
-	var focus := Vector2(0.51, 0.43) if alex else Vector2(0.5, 0.33)
-	var x := clampf(s.x * center - extent.x * focus.x, s.x - extent.x, maxf(0, s.x - 1))
-	var y := clampf(s.y * 0.42 - extent.y * focus.y, s.y - extent.y, 0.0) if alex else 0.0
-	if key in ART and not custom(key):
-		# O olhar fica acima do centro em cada uma das três artes verticais.
-		k = maxf(s.y / ts.y, s.x * (1.0 if mobile else 0.56) / ts.x)
-		extent = ts * k
-		x = (s.x - extent.x) * 0.5 if mobile else s.x - extent.x
-		y = clampf(s.y * 0.37 - extent.y * 0.34, s.y - extent.y, 0.0)
+	var x := (s.x - extent.x) * 0.5 if mobile else s.x - extent.x
+	var y := clampf(s.y * 0.37 - extent.y * 0.34, s.y - extent.y, 0.0)
 	if custom(key):
 		var frame := framing(key)
 		extent = ts * maxf(s.y / ts.y, s.x * (1.0 if mobile else .58) / ts.x) * frame.z

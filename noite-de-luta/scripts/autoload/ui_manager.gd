@@ -301,7 +301,7 @@ func push(name: String, params: Dictionary = {}) -> void:
 		if recent_fighters.size() > 12:
 			recent_fighters.resize(12)
 	# O Menu aberto por cima do Menu não empilha outro.
-	if name == "secoes" and current() != null and current().screen_name == "secoes":
+	if name == "secoes" and current() != null and current().screen_name == "secoes" and current().params.get("athletes", false) == params.get("athletes", false):
 		return
 	close_all_modals()
 	var cur := current()

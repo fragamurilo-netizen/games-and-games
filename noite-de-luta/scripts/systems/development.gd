@@ -26,6 +26,8 @@ static func week(w: GameWorld) -> void:
 	for f: Fighter in w.fighters.values():
 		if f.retired:
 			continue
+		if w.week % 4 == 0 or not f.vida.has("ovr26"):
+			preload("res://scripts/systems/form_watch.gd").sample(w, f)
 		var team := w.team(f.team_id)
 		_recover(w, f, team)
 		var bout := w.bout(f.bout_id)
@@ -92,6 +94,17 @@ static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float
 	var age_k := 1.5 if age < 21 else (1.25 if age < 25 else (1.0 if age < 29 else (0.55 if age < 32 else 0.2)))
 	var gap := clampf((f.potential - f.level()) / 8.0, 0.0, 1.6)
 	var base: float = 0.16 * age_k * gap * [0.6, 1.0, 1.4][intensity] * camp_k * Morale.train_k(w, f)
+	# O ritmo de aprendizado varia com a experiência no cage. Evita disparar
+	# a nota de um novato sem competir ou após um longo afastamento.
+	var idle := w.week - f.last_fight_week
+	if f.is_pro():
+		var rhythm := 1.0 - 0.28 * smoothstep(26.0, 65.0, float(idle))
+		if age <= 25:
+			var tested := smoothstep(1.0, 9.0, float(f.fights()))
+			rhythm *= lerpf(0.83, 1.08, tested)
+			if f.streak >= 3 and idle <= 20:
+				rhythm *= 1.06
+		base *= rhythm
 	# O que não muda de um atributo para o outro sai do laço (são mil lutadores por semana).
 	var persona_k := Persona.train_k(f) * WeightPlan.train_k(f) * Crew.train_k(w, f) * Persona.team_k(w, f)
 	# Estrutura da academia do jogador: ringue para o técnico, preparação física para o físico.
@@ -196,17 +209,20 @@ static func _age(w: GameWorld, f: Fighter, age: int) -> void:
 	var over := age - f.peak_age - 1
 	if over <= -2:
 		return
+	# O declínio físico é mais sensível ao desgaste do que a técnica.
+	var mileage := clampf((f.fights() - 24.0) / 32.0, 0.0, 1.0)
+	var wear := 0.9 + mileage * 0.25 + mini(2, Health.recent_kos(w, f)) * 0.09
 	for k: String in AGE_DROP:
 		var o2 := over - int(AGE_DROP[k])
-		if o2 > 0 and w.rng.randf() < o2 * 0.012:
+		if o2 > 0 and w.rng.randf() < minf(0.14, o2 * 0.012 * wear):
 			var b0 := f.a(k)
-			f.attrs[k] = maxf(15.0, b0 - 1.0)
+			f.attrs[k] = maxf(minf(15.0, b0), b0 - 1.0)
 			Evolution.note(w, f, k, f.a(k) - b0, "idade")
 	if over > 3:
 		for k: String in ["maos", "chutes", "defesa", "def_queda", "queda"]:
 			if w.rng.randf() < (over - 3) * 0.004:
 				var b1 := f.a(k)
-				f.attrs[k] = maxf(15.0, b1 - 1.0)
+				f.attrs[k] = maxf(minf(15.0, b1), b1 - 1.0)
 				Evolution.note(w, f, k, f.a(k) - b1, "idade")
 
 

@@ -904,6 +904,20 @@ static func reigns(w: GameWorld, div: String) -> Array:
 	return out
 
 
+## A carreira registra semanas, inclusive antes da semana zero. Não inventar uma
+## data de vacância para saves antigos que não têm o fim do reinado.
+static func reign_duration(w: GameWorld, r: Dictionary) -> String:
+	var end := int(r.end)
+	if end == END_OPEN:
+		return ""
+	var weeks := (w.week if end == END_NOW else end) - int(r.start)
+	if weeks < 0:
+		return ""
+	if weeks == 0:
+		return "Menos de 1 semana"
+	return Fmt.plural(weeks * 7, "dia", "dias")
+
+
 ## Defesas de um reinado (lutas de cinturão vencidas depois da conquista, dentro do reinado).
 static func _defenses(w: GameWorld, id: int, start: int, end: int) -> int:
 	var f := w.fighter(id)

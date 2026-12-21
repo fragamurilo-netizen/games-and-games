@@ -42,11 +42,6 @@ func refresh() -> void:
 	c.add_child(_header(w, f))
 	if AttributeSheet.available(w, f):
 		c.add_child(UIKit.button(I18n.t("Editar atributos"), "GhostButton", _open_attributes.bind(w, f), "tactics"))
-	if not f.retired and int(w.champions.get(f.division, -1)) == f.id:
-		var standing := "Campeã de " if f.is_female() else "Campeão de "
-		standing += Matchmaker.division_name(f.division)
-		var record := w.league_name() + " · " + Fmt.plural(f.title_defenses, "defesa", "defesas")
-		c.add_child(ReignArt.band("current", standing, record, true))
 	var tabs := [["ficha", "Ficha"], ["tecnicas", I18n.t("Técnicas")], ["carreira", "Carreira"]]
 	var mine := w.is_user_fighter(f)
 	if mine:
@@ -94,6 +89,54 @@ func _open_career_editor(w: GameWorld, id: int) -> void:
 	UIManager.push("career_editor", {"fighter": id})
 
 
+func _belts(w: GameWorld, f: Fighter, data: Container) -> void:
+	# Contar separadamente os reinados lineares, interinos e as defesas.
+	var divs := w.title_history.keys()
+	for div: String in w.champions:
+		if not divs.has(div) and int(w.champions[div]) == f.id:
+			divs.append(div)
+	for div: String in divs:
+		var count := 0
+		var temporary := 0
+		for h: Dictionary in w.title_history.get(div,[]):
+			if int(h.get("id",-1)) != f.id:
+				continue
+			if String(h.get("how","")).begins_with("interino,"):
+				temporary += 1
+			else:
+				count += 1
+		var current := int(w.champions.get(div,-1)) == f.id
+		if current:
+			count = maxi(1,count)
+		if count + temporary == 0:
+			continue
+		var status := "Campeã" if f.is_female() else "Campeão"
+		if not current:
+			status = "Ex-campeã" if f.is_female() else "Ex-campeão"
+		if count == 0:
+			status = "Interino" if int(w.interim.get(div,-1)) == f.id else "Ex-interino"
+		var desc := Fmt.plural(count,"reinado","reinados") if count else ""
+		if temporary > 0:
+			desc += (" · " if count else "") + Fmt.plural(temporary,"interino","interinos")
+		if current and div == f.division:
+			desc += " · " + Fmt.plural(f.title_defenses,"defesa","defesas")
+		var periods := PackedStringArray()
+		for reign: Dictionary in History.reigns(w, div):
+			if int(reign.id) != f.id:
+				continue
+			var duration := History.reign_duration(w, reign)
+			if duration.is_empty():
+				continue
+			var prefix := "Interino" if reign.interim else GameWorld.week_short(int(reign.start))
+			if int(reign.end) == History.END_NOW:
+				prefix = "Atual" if not reign.interim else "Interino atual"
+			periods.insert(0, prefix + " · " + duration)
+		if not periods.is_empty():
+			desc += "\n" + "\n".join(periods)
+		var badge := ReignArt.band("current" if current else "past", status + " · " + Matchmaker.division_short(div),desc + "  ›",true,true)
+		data.add_child(UIKit.tap_row(badge,UIManager.push.bind("history",{"tab":"campeoes","div":div})))
+
+
 func _header(w: GameWorld, f: Fighter) -> Control:
 	var root := UIKit.vbox(UITokens.S2)
 	root.name = "AthleteProfileHeader"
@@ -112,11 +155,13 @@ func _header(w: GameWorld, f: Fighter) -> Control:
 	paper.content_margin_bottom = 14
 	panel.add_theme_stylebox_override(&"panel", paper)
 	data.add_child(_ratings(f))
+	_belts(w,f,data)
 	if f.is_pro() and int(f.record["w"]) > 0:
 		data.add_child(AthleteKit.counters(w, f))
 	var form := _form(w, f)
 	if form != null:
 		data.add_child(form)
+	preload("res://scripts/ui/components/spotlight.gd").profile(w,f,data)
 	var st := FightKit.status_text(w, f)
 	data.add_child(UIKit.colored(String(st[0]), st[1], "Small", true))
 	if _tab == "ficha":
@@ -460,6 +505,7 @@ func _photo_menu(f: Fighter) -> void:
 	]
 	if not RealPhotos.eligible(f, world()):
 		opts = opts.slice(2)
+	opts.push_front({"text":"Retrato com Gemini", "style":"GhostButton", "cb":preload("res://scripts/ui/components/portrait_export.gd").menu.bind(world(), f)})
 	if has:
 		opts.append({"text": I18n.t("Ajustar recorte"), "style": "GhostButton", "cb": func(): _adjust_crop(f)})
 		var drawn := int(f.look.get("drawn_portrait", 0)) == 1

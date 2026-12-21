@@ -279,6 +279,8 @@ static func _apply_athlete(w: GameWorld, f: Fighter, changes: Dictionary) -> voi
 	for k: String in changes:
 		var v: Variant = changes[k]
 		if k in Fighter.ATTRS:
+			# Uma edição manual não é evolução esportiva nem rende matéria.
+			f.vida.erase("ovr26")
 			f.attrs[k] = float(v)
 			continue
 		match k:
@@ -346,3 +348,29 @@ static func apply(w: GameWorld, edit: Dictionary) -> Dictionary:
 	else:
 		_apply_team(w, w.team(int(edit.id)), result.changes)
 	return result
+
+
+## A nota é uma média ponderada não linear. Sempre calcular com a mesma
+## função da ficha, sem gravar um segundo geral ou alterar o potencial.
+static func draft_level(draft: Dictionary) -> int:
+	var sample := Fighter.new()
+	sample.attrs = draft
+	return sample.level()
+
+
+static func shift_rating(draft: Dictionary, key: String, amount: int) -> void:
+	if amount == 0:
+		return
+	if key in Fighter.ATTRS:
+		draft[key] = clampf(float(draft[key]) + amount, 1.0, 100.0)
+		return
+	if key != "overall":
+		return
+	var target := clampi(draft_level(draft) + amount, 1, 100)
+	var step := signi(amount)
+	# Nas extremidades, continue deslocando quem ainda tiver espaço.
+	for i in 100:
+		if draft_level(draft) == target:
+			break
+		for attr: String in Fighter.ATTRS:
+			draft[attr] = clampf(float(draft[attr]) + step, 1.0, 100.0)

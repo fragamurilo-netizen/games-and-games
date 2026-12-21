@@ -15,6 +15,7 @@ static func build(screen, c: VBoxContainer, w: GameWorld, div: String, scope: St
 	filters.add_child(UIKit.help("Radar da divisão",
 		"Últimas cinco lutas no peso em dois anos, da mais recente à esquerda. Duas ou mais vitórias ou derrotas seguidas com luta no último ano formam as séries. Interrupções, data e adversários do top 15 pesam na ordem.\n\nHype de 0 a 100 estima o interesse do público pela fama, resultados e cinturão.\n\nAs semanas contam desde a última luta em qualquer peso. As sugestões consideram atletas disponíveis com vitórias seguidas ou vitória sobre um top 15. Não garantem disputa de título."))
 	c.add_child(filters)
+	c.add_child(UIKit.section_header("Radar", "Destaques do mundo", UIManager.push.bind("rankings",{"spotlight":true,"div":div})))
 	c.add_child(Index.choices([["form","Fase e hype"],["idle","Sem lutar"],["chance","Merecem chance"]], mode, screen._set_mode, 21))
 	if mode != "form":
 		agenda(screen, c, w, div, scope, mode, free, filters)

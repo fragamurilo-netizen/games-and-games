@@ -66,7 +66,7 @@ func _division_head(w: GameWorld, div: String, rs: Array) -> Control:
 	var d0 := GameWorld.date_of(int(first["start"]))
 	card.add_child(UIKit.kicker("%s · %s" % [Matchmaker.division_title(div), Fmt.kg(float(DataDB.division(div).get("limit_kg", 0.0)))], UIColors.GOLD))
 	var n := rs.filter(func(r: Dictionary) -> bool: return int(r["n"]) > 0).size()
-	card.add_child(UIKit.label("Cinturão criado em %s · %s" % [Fmt.month_year(int(d0["month"]), int(d0["year"])), Fmt.plural(n, "campeão", "campeões")], "Small", true))
+	card.add_child(UIKit.label("Cinturão criado em %s · %s" % [Fmt.month_year(int(d0["month"]), int(d0["year"])), Fmt.plural(n, "reinado", "reinados")], "Small", true))
 	var most: Dictionary = {}
 	var longest: Dictionary = {}
 	var longest_w := 0
@@ -93,6 +93,8 @@ static func _span(weeks: int) -> String:
 	var months := int(round(weeks / 4.345))
 	var y := months / 12
 	var m := months % 12
+	if weeks < 5:
+		return Fmt.plural(weeks * 7, "dia", "dias")
 	if y <= 0:
 		return Fmt.plural(maxi(1, m), "mês", "meses")
 	if m == 0:
@@ -122,7 +124,8 @@ func _reign_card(w: GameWorld, r: Dictionary) -> Control:
 		when += " até hoje"
 	elif end != History.END_OPEN and _month(end) != _month(start):
 		when += " a " + _month(end)
-	var label := ("Interino · " if bool(r["interim"]) else "%dº campeão · " % int(r["n"])) + when
+	var label := ("Interino · " if bool(r["interim"]) else "%dº reinado · " % int(r["n"])) + when
+	var duration := History.reign_duration(w, r)
 	var defs := int(r["def"])
 	var right := Fmt.plural(defs, "defesa", "defesas") if defs > 0 else ""
 	var accent := UIColors.GOLD if end == History.END_NOW and not bool(r["interim"]) else Color(0, 0, 0, 0)
@@ -131,6 +134,20 @@ func _reign_card(w: GameWorld, r: Dictionary) -> Control:
 		card.add_child(FightKit.fighter_row(w, f, func(): UIManager.push("fighter", {"id": fid}), label, accent, right))
 	else:
 		card.add_child(UIKit.menu_row("user", r.name, label, ArchiveRoutes.named.bind(r.name, label)))
+	if duration != "":
+		card.add_child(UIKit.kv("Tempo com o cinturão", duration))
+	var strip := UIKit.hbox(4)
+	var rail := ColorRect.new()
+	rail.custom_minimum_size = Vector2(0,5)
+	rail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rail.color = UIColors.GOLD if not r.interim else UIColors.MUTED
+	strip.add_child(rail)
+	for i in mini(15,defs):
+		var pip := ColorRect.new()
+		pip.custom_minimum_size = Vector2(12,5)
+		pip.color = UIColors.GOLD
+		strip.add_child(pip)
+	card.add_child(strip)
 	var how := String(r["how"])
 	if how != "":
 		var line := how.substr(0, 1).to_upper() + how.substr(1)

@@ -687,6 +687,7 @@ static func advance_week(w: GameWorld, auto: bool = false) -> void:
 	_contracts(w)
 	t = _lap("contratos", t)
 	w.week += 1
+	preload("res://scripts/systems/form_watch.gd").publish(w)
 	w.played_this_week = []
 	# Virada do ano: prêmios, Hall da Fama e o visual de todo mundo.
 	var y_now := w.year()

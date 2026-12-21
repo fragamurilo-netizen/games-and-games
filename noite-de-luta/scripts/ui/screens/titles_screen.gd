@@ -17,11 +17,26 @@ func refresh() -> void:
 	screen_subtitle = w.league_name()
 	UIManager.refresh_chrome()
 	var c := reset()
-	c.add_child(UIKit.menu_group([UIKit.menu_row("book", "História da liga", "Campeões de cada categoria desde 1993", func(): UIManager.push("history")),
-		UIKit.menu_row("trophy", "Legado da liga", "", func(): UIManager.push("legacy")),
-		UIKit.menu_row("bolt", "Rivalidades", "Quem não se suporta, e por quê", func(): UIManager.push("rivalidade")),
-		UIKit.menu_row("globe", "Organizações do mundo", "Circuitos, promoções e os cinturões de cada casa", func(): UIManager.push("competicao"))]))
 	var divs := Promotions.divisions(w)
+	var filters := [["","Todas"]]
+	for div: Dictionary in divs:
+		filters.append([div.id, Matchmaker.division_short(div.id)])
+	var current := String(params.get("division",""))
+	c.add_child(UIKit.scroll_tabs(filters, current,func(id: String):
+		params["division"] = id
+		refresh()))
+	var links := UIKit.hbox(5)
+	for item: Array in [["Histórico","history"],["Legado","legacy"],["Rivais","rivalidade"],["Mundo","competicao"]]:
+		var target := String(item[1])
+		var args := {"tab":"campeoes","div":current} if target == "history" else {}
+		var button := UIKit.button(item[0],"GhostButton",UIManager.push.bind(target,args))
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UIKit.shrink_button(button)
+		links.add_child(button)
+	c.add_child(links)
+	if current != "":
+		c.add_child(_division(w,current))
+		return
 	if UILayout.columns_for(content_width(), 2) <= 1:
 		# No celular (uma coluna) as três primeiras categorias saem na hora e o resto chega nos
 		# quadros seguintes: a tela abria em 70 a 85 ms montando as 13 de uma vez (3.35).
@@ -30,7 +45,7 @@ func refresh() -> void:
 		return
 	for d: Dictionary in divs:
 		c.add_child(_division(w, String(d["id"])))
-	columnize(c, 1, 2)
+	columnize(c, 2, 2)
 
 
 func _division(w: GameWorld, div: String) -> Control:
@@ -39,12 +54,14 @@ func _division(w: GameWorld, div: String) -> Control:
 	# o interino, os cinturões continentais e a linhagem em linhas curtas com o ano na frente.
 	var box := UIKit.vbox(UITokens.S2)
 	# 3.44: o mesmo título de seção do resto do jogo (a barrinha vermelha à esquerda saiu).
-	var head := UIKit.section_header(Matchmaker.division_title(div))
+	var head := UIKit.section_header(Matchmaker.division_title(div), "Histórico ›", UIManager.push.bind("history",{"tab":"campeoes","div":div}))
 	var kg := UIKit.label(Fmt.kg(float(DataDB.division(div).get("limit_kg", 0.0))), "Caps")
 	kg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(kg)
+	head.move_child(kg,1)
 	box.add_child(head)
 	var champ := w.fighter(int(w.champions.get(div, -1)))
+	var runs := History.reigns(w, div)
 	var it := Titles.interim_of(w, div)
 	if champ == null:
 		box.add_child(_vacant(w, div))
@@ -60,7 +77,18 @@ func _division(w: GameWorld, div: String) -> Control:
 			if out != "":
 				note = out.substr(0, 1).to_upper() + out.substr(1)
 		var cid := champ.id
-		box.add_child(ChampionBand.make(w, champ, "Campeão" if champ.sex != "F" else "Campeã", func(): UIManager.push("fighter", {"id": cid}), note))
+		var count := 0
+		var since := ""
+		for reign: Dictionary in runs:
+			if int(reign.id) != cid or reign.interim:
+				continue
+			count += 1
+			if int(reign.end) == History.END_NOW:
+				since = "  /  " + History.reign_duration(w, reign) + "  ·  " + GameWorld.week_short(int(reign.start))
+		var label := "Campeã" if champ.is_female() else "Campeão"
+		if count > 1:
+			label += "  ·  %dº reinado" % count
+		box.add_child(ChampionBand.make(w, champ, label + since, func(): UIManager.push("fighter", {"id": cid}), note))
 	var card := UIKit.card("Card", UITokens.S1)
 	var used := false
 	if champ != null and it != null:
@@ -73,6 +101,22 @@ func _division(w: GameWorld, div: String) -> Control:
 			var iev := w.event(ib.event_id)
 			card.add_child(UIKit.colored("Cinturão interino em jogo: %s vs %s na %s, %s." % [w.fighter(ib.a).short_name(), w.fighter(ib.b).short_name(), iev.name if iev != null else "", w.weeks_from_now(ib.week)], UIColors.GOLD, "Small", true))
 			used = true
+	var hist: Array = w.title_history.get(div, [])
+	var shown := 0
+	var skip := champ != null
+	for i in range(hist.size() - 1, -1, -1):
+		var h: Dictionary = hist[i]
+		if skip and not String(h.get("how","")).begins_with("interino,"):
+			skip = false
+			if int(h.get("id",-1)) == champ.id:
+				continue
+		if shown == 0:
+			card.add_child(UIKit.section_header("Linhagem","Ver todos",UIManager.push.bind("history",{"tab":"campeoes","div":div})))
+		card.add_child(_lineage_row(w, h, runs[i]))
+		shown += 1
+		used = true
+		if shown >= 3:
+			break
 	# Fora do UFC: os cinturões dos circuitos continentais (o campeão de lá entra na fila do UFC).
 	if Promotions.ready(w):
 		var cont: Array = []
@@ -88,52 +132,25 @@ func _division(w: GameWorld, div: String) -> Control:
 				var kv := UIKit.kv(Promotions.circuit_name(String(c2[0])), "%s · %s" % [cf.short_name(), cf.record_text()], UIColors.GOLD if w.is_user_fighter(cf) else UIColors.TEXT)
 				kv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				var row := UIKit.hbox(8)
-				var eb := BeltArt.make(OrgLook.of(Promotions.circuit_ident(String(c2[0]))), 64.0)
+				var eb := FightKit.portrait(w,cf,58)
 				eb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 				row.add_child(eb)
 				row.add_child(kv)
 				card.add_child(UIKit.tap_row(row, func(): UIManager.push("fighter", {"id": cfid})))
 			used = true
-	var hist: Array = w.title_history.get(div, [])
-	if hist.size() > 1 or (hist.size() == 1 and champ == null):
-		var lh := UIKit.hbox(8)
-		var ll := UIKit.label("Linhagem", "Caps")
-		ll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lh.add_child(ll)
-		if hist.size() > 4:
-			var reigns := 0
-			for h: Dictionary in hist:
-				if not String(h.get("how", "")).begins_with("interino,"):
-					reigns += 1
-			var all := Button.new()
-			all.theme_type_variation = "TextButton"
-			all.text = "Todos os %d" % reigns
-			all.focus_mode = Control.FOCUS_ALL
-			all.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-			all.pressed.connect(func():
-				Sfx.click()
-				UIManager.push("history", {"tab": "campeoes", "div": div}))
-			lh.add_child(all)
-		card.add_child(lh)
-		var shown := 0
-		for i in range(hist.size() - 1, -1, -1):
-			if shown >= 4:
-				break
-			var h: Dictionary = hist[i]
-			# A linha de hoje já está na faixa preta.
-			if champ != null and i == hist.size() - 1 and int(h.get("id", -1)) == champ.id:
-				continue
-			card.add_child(_lineage_row(w, h))
-			shown += 1
-		used = used or shown > 0
 	if used:
 		box.add_child(UIKit.card_panel(card))
 	return box
 
 
 ## Uma linha da linhagem: o ano grande em cinza na frente, o nome e como ganhou o cinturão.
-func _lineage_row(w: GameWorld, h: Dictionary) -> Control:
+func _lineage_row(w: GameWorld, h: Dictionary, reign: Dictionary) -> Control:
 	var row := UIKit.hbox(12)
+	var who := w.fighter(int(h.get("id",-1)))
+	if who != null:
+		row.add_child(FightKit.portrait(w,who,74))
+	else:
+		row.add_child(BeltArt.make(OrgLook.top(w),74.0))
 	var d := GameWorld.date_of(int(h.get("week", 0)))
 	var year_text := str(int(d.get("year", 0))) if h.has("week") else ""
 	var yr := UIKit.label(year_text, "H3")
@@ -142,10 +159,13 @@ func _lineage_row(w: GameWorld, h: Dictionary) -> Control:
 	row.add_child(yr)
 	var v := UIKit.vbox(-2)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var n := UIKit.label(String(h.get("name", "")), "H3")
+	var n := UIKit.label(who.display_name() if who != null else String(h.get("name", "")), "H3")
 	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	n.add_theme_font_size_override(&"font_size", 20)
 	v.add_child(n)
+	var duration := History.reign_duration(w, reign)
+	if duration != "":
+		v.add_child(UIKit.colored(duration + "  ·  " + Fmt.plural(int(reign.def), "defesa", "defesas"), UIColors.RED, "Small", true))
 	var how := String(h.get("how", ""))
 	if how != "":
 		var hl := UIKit.label(how.substr(0, 1).to_upper() + how.substr(1), "Small")

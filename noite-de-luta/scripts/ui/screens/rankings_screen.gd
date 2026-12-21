@@ -134,6 +134,12 @@ func refresh() -> void:
 	var w := world()
 	if w == null:
 		return
+	if params.get("spotlight",false):
+		screen_title = I18n.t("Destaques")
+		screen_subtitle = w.league_name()
+		UIManager.refresh_chrome()
+		preload("res://scripts/ui/components/spotlight.gd").build(w,reset(),self)
+		return
 	var challenger := w.fighter(int(params.get("challenger", -1)))
 	if challenger != null and _div in ["p4p", "bmf"]:
 		_div = challenger.division

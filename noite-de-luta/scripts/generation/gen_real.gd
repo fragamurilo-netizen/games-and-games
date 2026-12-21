@@ -171,7 +171,11 @@ static func career(f: Fighter, rng: RandomNumberGenerator, level: float, age: in
 		if tail >= 4 and rng.randf() < 0.55:
 			break
 		var per_year := (3.4 if t < 3.0 else 2.3) * pace_k
-		t += maxf(0.12, 1.0 / per_year + rng.randfn(0.0, 0.08))
+		var interval := maxf(0.12, 1.0 / per_year + rng.randfn(0.0, 0.08))
+		if generated and debut + t < 25.0:
+			# Preparação mais longa depois de derrota, sobretudo em sequência.
+			interval = maxf(interval, (10.0 if tail == 0 else 15.0 + mini(3,tail) * 2.0) / 52.0)
+		t += interval
 		if rng.randf() < 0.07:
 			t += rng.randf_range(0.5, 1.6) # a pausa: lesão, contrato, a vida
 	if out.is_empty():

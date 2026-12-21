@@ -10,6 +10,8 @@ var _actor: Fighter
 var _slot: int
 var _edit: Dictionary
 var _raw := {}
+var _step := 1
+var _overall: Label
 var _errors := {}
 var _rows: VBoxContainer
 var _status: Label
@@ -36,6 +38,7 @@ func setup(source: BaseScreen, w: GameWorld, f: Fighter) -> bool:
 	name = "FighterAttributesSheet"
 	add_theme_constant_override(&"separation", 12)
 	add_child(_heading(w, f))
+	add_child(UIKit.segment([["1","± 1"],["5","± 5"],["10","± 10"]], "1", func(k: String): _step = int(k)))
 	var groups: Array = []
 	for i in Fighter.GROUPS.size():
 		groups.append([str(i), Fighter.GROUPS[i][0]])
@@ -90,8 +93,31 @@ func _current() -> bool:
 		and available(_world, _actor)
 
 
+func _shift(key: String, direction: int, group: int) -> void:
+	if not _errors.is_empty():
+		_reply(I18n.t("Corrija os números destacados."))
+		return
+	Edit.shift_rating(_edit.draft,key,direction * _step)
+	for attr: String in Fighter.ATTRS:
+		if key == "overall" or key == attr:
+			_raw[attr] = Edit.display(attr, _edit.draft[attr])
+	_render(group)
+
+
+func _buttons(row: HBoxContainer, key: String, group: int) -> void:
+	var title := "Geral" if key == "overall" else Edit.label(key)
+	row.add_child(UIKit.icon_button("minus", _shift.bind(key,-1,group), I18n.t("Diminuir") + " · " + title))
+	row.add_child(UIKit.icon_button("plus", _shift.bind(key,1,group), I18n.t("Aumentar") + " · " + title))
+
+
 func _render(group: int) -> void:
 	UIKit.clear(_rows)
+	var level := UIKit.hbox(8)
+	_overall = UIKit.label("", "Section")
+	_overall.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	level.add_child(_overall)
+	_buttons(level, "overall", group)
+	_rows.add_child(level)
 	for key: String in Fighter.GROUPS[group][1]:
 		if not _edit.original.has(key):
 			continue
@@ -126,6 +152,7 @@ func _render(group: int) -> void:
 		input.text_changed.connect(func(value: String):
 			_capture(key, value)
 			update.call())
+		_buttons(row,key,group)
 		_rows.add_child(row)
 		_rows.add_child(UIKit.separator())
 	_summary()
@@ -145,6 +172,7 @@ func _capture(key: String, value: String) -> void:
 
 
 func _summary() -> void:
+	_overall.text = I18n.t("Geral") + "   %d → %d" % [_actor.level(),Edit.draft_level(_edit.draft)]
 	var count := 0
 	for key: String in Fighter.ATTRS:
 		if _edit.original.get(key) != _edit.draft.get(key):

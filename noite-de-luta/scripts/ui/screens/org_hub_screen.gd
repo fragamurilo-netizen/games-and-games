@@ -11,7 +11,7 @@ const Secretary := preload("res://scripts/ui/assistant_link.gd")
 ## caixa de entrada), a agenda, os campeões numa faixa e as notícias. O botão principal leva à
 ## noite de luta (se ela é nesta semana) ou fecha a semana.
 
-const HATS := {"cinturao": "Cinturão", "resultado": "Resultado", "organizacao": "Sua organização", "aposentadoria": "Aposentadoria",
+const HATS := {"carreira":"Perfil da semana", "cinturao": "Cinturão", "resultado": "Resultado", "organizacao": "Sua organização", "aposentadoria": "Aposentadoria",
 	"marco": "Marco", "olheiro": "Olheiros", "mercado": "Mercado", "rivalidade": "Rivalidade", "tv": "Contrato de TV", "premio": "Prêmios",
 	"hall": "Hall da Fama", "categoria": "Categoria", "visual": "Visual", "meta": "Temporada", "apoio": "Sócios", "conquista": "Conquista",
 	"noite": "A noite", "circuito": "Pelo mundo", "anuncio": "Luta marcada", "ranking": "Ranking", "baixa": "Fora da luta", "vida": "Vida", "contrato": "Contrato"}
@@ -143,6 +143,7 @@ func refresh() -> void:
 
 ## A parte de baixo do Início (ver refresh).
 func _lower(w: GameWorld, t: Team, c: VBoxContainer, ups_all: Array, ups: Array, hero: int, night: FightEvent, champs: int, tv: String) -> void:
+	preload("res://scripts/ui/components/spotlight.gd").hub(w,c)
 	var scn := DashKit.scenario_card(w)
 	if scn != null:
 		c.add_child(scn)

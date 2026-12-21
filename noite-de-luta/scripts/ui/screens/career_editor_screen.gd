@@ -757,6 +757,8 @@ func _fighter_fields(w: GameWorld, f: Fighter, c: VBoxContainer) -> void:
 				_focus_after = _stat_key
 				_redraw()))
 			_tuning(c, Fighter.GROUPS[int(_group)][1], _stat_key)
+			_steps(c, _stat_key)
+			_steps(c, "overall")
 		"valor":
 			var rows := []
 			for k: String in ["cash", "cut", "fights", "fee", "pay", "rate"]:
@@ -863,6 +865,25 @@ func _value_text(key: String, val: float) -> String:
 	return str(roundi(val))
 
 
+func _steps(c: VBoxContainer, key: String) -> void:
+	var label := I18n.t("Geral") if key == "overall" else Edit.label(key)
+	var caption := UIKit.label(label, "Caps")
+	if key == "overall":
+		caption.name = "DraftOverall"
+		caption.text = "%s · %d" % [label, Edit.draft_level(_edit.draft)]
+	c.add_child(caption)
+	var row := UIKit.hbox(4)
+	for amount: int in [-10,-5,-1,1,5,10]:
+		var btn := UIKit.button("%+d" % amount, "GhostButton", func():
+			Edit.shift_rating(_edit.draft,key,amount)
+			refresh.call_deferred())
+		btn.accessibility_name = "%s %+d" % [label,amount]
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UIKit.shrink_button(btn)
+		row.add_child(btn)
+	c.add_child(row)
+
+
 func _tuning(c: VBoxContainer, keys: Array, selected: String) -> void:
 	var grid := GridContainer.new()
 	grid.columns = 3 if keys.size() == 6 else 4
@@ -946,6 +967,10 @@ func _tuning(c: VBoxContainer, keys: Array, selected: String) -> void:
 		elif selected not in METRICS:
 			labels[selected].get_parent().get_child(2).value = val
 		_preview.adjust(selected, val)
+		if selected in Fighter.ATTRS:
+			var caption := c.get_node_or_null("DraftOverall") as Label
+			if caption != null:
+				caption.text = "%s · %d" % [I18n.t("Geral"), Edit.draft_level(_edit.draft)]
 		update_text.call(val)
 		_update())
 	row.add_child(UIKit.icon_button("minus", func(): slider.value -= slider.step, I18n.t("Diminuir")))

@@ -205,7 +205,13 @@ static func camp_gap(w: GameWorld, f: Fighter) -> int:
 	# quem luta fora dele, onde se lutava mais de quatro vezes por ano.
 	if Promotions.on_roster(w, f):
 		return 0
-	return 11 + _gap_roll(f)
+	var gap := 11 + _gap_roll(f)
+	if f.is_pro() and w.age_of(f) <= 25:
+		if f.streak < 0 or (not f.ko_log.is_empty() and w.week - int(f.ko_log.back()) < 18):
+			return maxi(15, gap + 2)
+		if f.fights() < 10:
+			return maxi(10, gap - 2)
+	return gap
 
 
 ## A parte sorteada do intervalo, guardada por lutador enquanto a última luta for a mesma (o
