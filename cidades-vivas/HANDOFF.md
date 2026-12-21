@@ -1538,3 +1538,31 @@ melhoram. Feito em cima da main, sem depender da #221.
 2. Juntar as peças soltas (portas, capô) que não se mexem na carroceria; rodas numa malha só.
 3. HUD (~5 ms no raio-x): minimapa redesenha todo quadro e `place_name` varre as ruas.
 4. Bichos e cavalos com o mesmo nível de detalhe dos bonecos.
+
+## Minimapa e mapa com ícones que funcionam · branch `claude/project-thread-fzzode`
+
+Pedido do Murilo (21/12/2026): refazer o minimapa "com ícones e tal com função de verdade".
+- `scripts/ui/map_places.gd` (`MapPlaces.of(game)`): junta os lugares reais. Serviços vêm do
+  CivicPlan, posto/igreja/rodoviária/estádio vêm do tipo de prédio do mapa grande, padaria/bar/
+  lojas vêm dos prédios montados da cidade (com o horário deles) e os pontos de ônibus vêm da
+  cidade. Categorias, ícones, cores, horários padrão e zoom mínimo ficam em
+  `data/world/mapa_icones.json`. Quando surgir um uso novo de prédio, ponha o id em `usos`.
+- Minimapa: ícones com prioridade quando encostam, apagados se o lugar estiver fechado, e o
+  lugar mais perto (até 25 m) mostra o nome e o "Aberto até 22h"/"Fechado · abre às 7h".
+- Mapa M: legenda à direita (liga/desliga cada tipo e ➜ traça o GPS até o mais perto aberto),
+  cartão ao passar o mouse (nome, tipo, distância, horário); clique no ícone marca o lugar e o
+  botão direito traça o GPS com o nome (`hud.set_waypoint_named`).
+- Teste: `-- --tool=map_icons_test` (com `--out=` tira fotos).
+- Lojas do mapa grande: categorias com `comercio` (tipos do CommercePlan, PR 260) e horário
+  por tipo em `horario_comercio`. O código acha o plano por `game.interiors.commerce` sem citar
+  a classe, então funciona antes e depois da PR 260 entrar (com ela: ~33,8 mil lugares).
+- Prédios em pé (2.5D) no mapa M e no minimapa: `StateMap.draw_building` (fachadas com janelas
+  por andar, telhado deslocado por `LIFT * altura`, de trás para a frente). Camadas do mapa: chão,
+  asfalto, pintura, sombras, prédios (`TILE_LAYERS = 5`).
+- A cidade inicial sai em vetor no mesmo desenho (`StateMap.slice_tile`, guardada em
+  `minimap.slice_tile`); a imagem da fatia só existe sem o mapa do estado.
+- Fotos do mapa M: `-- --tool=map_roads_shots --out=DIR [--zoom=1.6] [--so=inicio,jogador]`.
+- No mundo (frente do mapa): a cidade inicial fica num parque e só a rua de cima e a avenida
+  da orla ligam com as ruas do mapa grande; várias ruas do mapa grande terminam em toco.
+- Falta: ícone do carro do jogador, ícones de missão, viadutos e túneis novos quando a frente
+  do mapa criar (ponte e túnel já saem pelos flags da via).
