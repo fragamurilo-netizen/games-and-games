@@ -29,6 +29,7 @@ void vertex() {
 	} else {
 		float top = smoothstep(7.7, 8.2, tp.y);
 		vec3 lay = mix(-up * .9, -fwd * comb + side * .25 * sign(tp.z), top);
+		lay += up * 1.1 * top;
 		lay += up * .8 * hair_a.w * smoothstep(.5, 1.3, tp.x) * top;
 		dir = normalize(NORMAL + lay * mix(.35, .8, long_k) * (1. - hair_b.z) * (1. - .7 * step(.5, hair_c.x)));
 	}
@@ -48,14 +49,16 @@ void fragment() {
 	// Mecha larga e fio fino. De longe só a mecha sobrevive, sem cintilar.
 	float px = length(fwidth(tp));
 	float close_k = 1. - smoothstep(.012, .045, px);
-	float lock = hn(p * mix(vec3(17., 8., 17.), vec3(10.), wave));
-	float fine = hn(p * mix(vec3(64., 34., 64.), vec3(38.), wave));
+	// No alto o fio corre da testa para trás; dos lados e na barba, para baixo.
+	float crown = beard ? 0. : smoothstep(7.75, 8.05, tp.y);
+	float lock = mix(hn(p * mix(vec3(24., 7., 24.), vec3(11.), wave)), hn(p * mix(vec3(6., 9., 22.), vec3(11.), wave)), crown);
+	float fine = mix(hn(p * mix(vec3(120., 26., 120.), vec3(64.), wave)), hn(p * mix(vec3(22., 40., 110.), vec3(64.), wave)), crown);
 	float height = mix(lock * .3 + .68, lock * .24 + fine * .58 + .24, close_k);
 	float k = height * (.35 + .75 * cover);
 	float keep = smoothstep(-.08, .08, k - layer * .92);
 	float edge = mix(.5, .35, layer);
 	if (keep < edge) discard;
-	vec3 c = tint.rgb * (.62 + .6 * fine) * mix(mix(.95, .42, smoothstep(.03, .12, len)), 1.1, smoothstep(0., .8, layer + .15 * close_k));
+	vec3 c = tint.rgb * (.30 + .50 * fine + .55 * lock) * mix(mix(.95, .42, smoothstep(.03, .12, len)), 1.1, smoothstep(0., .8, layer + .15 * close_k));
 	c = mix(c, tips.rgb, tips.a * smoothstep(.3, .8, layer));
 	ALBEDO = c * (1. - .35 * damp_k);
 	gloss = fine * close_k + .5 * (1. - close_k);

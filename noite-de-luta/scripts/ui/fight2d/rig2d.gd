@@ -581,7 +581,7 @@ static func tie_of(seed_value: int, is_fem: bool, hs: Dictionary) -> int:
 func _read_face() -> void:
 	var haircut := clampi(int(face.get("style", 1)), 0, PortraitView.STYLE_P.size() - 1)
 	_hair_style = HairShape.cut_for(face)
-	hair_shape = HairShape.shape_for(haircut, _hair_style)
+	hair_shape = HairShape.like_portrait(HairShape.shape_for(haircut, _hair_style), _hair_style, face)
 	beard_kind = HairShape.beard(int(face.get("beard", 0))) if not bool(face.get("fem", false)) else HairShape.BD_NONE
 	has_beard = beard_kind >= HairShape.BD_GOATEE
 	beard_recipe = FaceGen.beard_parts(face) if beard_kind != HairShape.BD_NONE else {}

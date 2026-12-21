@@ -65,8 +65,21 @@ func _make(r: Rig2D, parent: Node) -> void:
 	for k: String in mac:
 		d.apply(p, j, k, mac[k])
 	var mor := HumanShape.morphs(r)
+	var own := {}
+	if not r.face.is_empty() and PhotoModel.ready():
+		# O ajuste medido manda nas formas dele; as outras seguem a tradução da ficha.
+		var extra: Dictionary = r.face.get("m3d", {})
+		for k: String in HumanFit.FACE:
+			mor.erase(k)
+			own[k] = float(extra.get(k, 0.0))
 	for k: String in mor:
 		d.morph(p, j, k, mor[k])
+	if not own.is_empty():
+		var solved := HumanFit.face(r, d, p, j)
+		for tag: String in solved:
+			d.apply(p, j, tag, solved[tag])
+		for k: String in own:
+			d.morph(p, j, k, own[k])
 	if r.outfit in ["", "walk"]:
 		HumanFit.body(r, d, p, j)
 	_place(r, d, p, j)
@@ -437,6 +450,7 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 	var dress := HumanDress.new(self, r)
 	mat = StandardMaterial3D.new()
 	surface = dress.skin()
+	surface.set_shader_parameter("brow_drop", HumanFit.brow_drop(r, d, p))
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface(d, "body", p, ns), [], {}, FMT)
 	mesh_i = _instance(m, surface)
@@ -470,6 +484,13 @@ func _meshes(r: Rig2D, d: HumanData, p: PackedVector3Array) -> void:
 		var hmat := dress.hair(beard)
 		hair_mats.append(hmat)
 		_instance(hm, hmat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var locks := HumanLocks.build(r, d, p, unit)
+	if not locks.is_empty():
+		var lm := ArrayMesh.new()
+		lm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, locks)
+		var lmat := dress.locks()
+		hair_mats.append(lmat)
+		_instance(lm, lmat)
 	if not staff and r.outfit != "walk" and not r.boxing:
 		var arr := dress.mitts(_surface(d, "body", p, ns), d)
 		var gm := ArrayMesh.new()

@@ -13,6 +13,7 @@ uniform vec4 hair_tint : source_color = vec4(.1, .07, .05, 1.);
 uniform vec4 beard_tint : source_color = vec4(.1, .07, .05, 1.);
 uniform vec4 brow_tint : source_color = vec4(.1, .07, .05, 1.);
 uniform vec4 body_look = vec4(.5, .3, 0., 28.); // definição, veias, pelos, idade
+uniform float brow_drop = 0.; // altura medida da sobrancelha
 uniform vec4 brow_style = vec4(.10, .018, .009, .016);
 uniform vec3 brow_trim = vec3(0.);
 uniform bool inked = false;
@@ -126,6 +127,8 @@ void fragment() {
 	float near = 1. - smoothstep(.012, .06, px);
 	float face = smoothstep(6.0, 6.35, tp.y) * smoothstep(.55, .95, tp.x);
 	float ear = COLOR.b;
+	// A pele de origem traz sombra de barba e batom próprios, que puxavam para o verde e o rosa.
+	det = mix(det, vec3(dot(det, vec3(.35, .5, .15))) * vec3(1.02, 1., .97), .85 * face);
 	vec3 base = tone.rgb * det;
 	float lum = dot(tone.rgb, vec3(.3, .6, .1));
 	float light_skin = smoothstep(.06, .38, lum);
@@ -140,11 +143,11 @@ void fragment() {
 	base *= 1. + .10 * pore * near;
 	float mole = hh(floor(tp * 5.) + skin_phase * 91.);
 	vec3 mc = (fract(tp * 5.) - .5 - .3 * vec3(fract(mole * 71.), fract(mole * 37.), 0.));
-	base *= 1. - .45 * step(.965, mole) * (1. - smoothstep(.05, .11, length(mc.xy))) * light_skin;
+	base *= 1. - .45 * step(.982, mole) * (1. - smoothstep(.05, .11, length(mc.xy))) * light_skin;
 
 	// O vermelho dos lábios da pele de origem é forte demais sob o refletor.
-	float mouth = face * (1. - smoothstep(.7, 1.25, length(vec2(tp.z / .27, (tp.y - 6.735) / .11))));
-	base = mix(base, vec3(dot(base, vec3(.35, .5, .15))) * vec3(1.42, .82, .78), .55 * mouth);
+	float mouth = face * (1. - smoothstep(.72, 1.08, length(vec2(tp.z / .27, (tp.y - 6.583 + .12 * tp.z * tp.z) / .108))));
+	base = mix(base, tone.rgb * mix(vec3(.70, .56, .58), vec3(.82, .57, .55), light_skin) * (.8 + .2 * det), .8 * mouth);
 
 	// Relevo: músculo e veia do molde, com a força da definição do atleta.
 	vec2 bump = (rel.rg - .502) * 2. * mix(.55, 1.45, body_look.x);
@@ -202,10 +205,10 @@ void fragment() {
 
 	// Sobrancelhas: fios inclinados sobre o arco, que desce com a contração.
 	vec3 q = (tp - vec3(.7, 7.283, 0.)) * .5;
-	if (q.x > .2 && abs(q.y - .11) < .1 && abs(q.z) < .33) {
+	if (q.x > .2 && abs(q.y - .11 - brow_drop) < .1 && abs(q.z) < .33) {
 		float u = (abs(q.z) - .154 - .012) / (brow_style.x * 1.12);
 		float rise = brow_style.y * (1. - .63 * u * u);
-		float d = q.y - (.108 + rise + brow_style.z * u - .020 * smoothstep(.3, 1., u));
+		float d = q.y - (.108 + brow_drop + rise + brow_style.z * u - .020 * smoothstep(.3, 1., u));
 		float span = brow_style.w * .92 * (1. - .30 * u) * (1. - .8 * pow(abs(u), 5.));
 		float fib = hn(vec3(u * 26. - d * 190. , d * 60. + u * 5., q.z > 0. ? 3. : 9.));
 		float cut = q.z > 0. ? brow_trim.y : brow_trim.z;

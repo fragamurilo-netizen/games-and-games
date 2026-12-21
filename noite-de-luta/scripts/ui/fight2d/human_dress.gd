@@ -67,12 +67,8 @@ func skin() -> ShaderMaterial:
 	m.set_shader_parameter("shoes", staff)
 	m.set_shader_parameter("coat", 0.09 if r.outfit in ["walk", "ref", "polo", "suit"] else 0.0)
 	head_fields(m)
-	var span := clampf(float(f.get("brow_len", 0.46)) * 0.258, 0.093, 0.12)
-	var rise := clampf(float(f.get("brow_arch", 0.028)) * 0.429, 0.008, 0.027)
-	var slope := clampf(float(f.get("brow_tilt", 0.014)) * 0.33, -0.011, 0.017)
-	var width := clampf(float(f.get("brow_t", 0.062)) * 0.237, 0.012, 0.022) * (0.75 if r.fem else 1.0)
 	var slit := int(f.get("brow_slit", 0))
-	m.set_shader_parameter("brow_style", Vector4(span, rise, slope, width))
+	m.set_shader_parameter("brow_style", brow_style(r))
 	m.set_shader_parameter("brow_trim", Vector3(0.0, float(slit % 10 > 0), float(slit >= 10)))
 	m.set_shader_parameter("brow_tint", (f.get("brow_col", r.hair) as Color).darkened(0.1))
 	if not staff and r.outfit == "" and not f.is_empty():
@@ -81,6 +77,15 @@ func skin() -> ShaderMaterial:
 			m.set_shader_parameter("ink_map", ink)
 			m.set_shader_parameter("inked", true)
 	return m
+
+
+## Comprimento, arco, inclinação e espessura da sobrancelha no espaço da pele.
+static func brow_style(r: Rig2D) -> Vector4:
+	var f := r.face
+	return Vector4(clampf(float(f.get("brow_len", 0.46)) * 0.258, 0.093, 0.12),
+		clampf(float(f.get("brow_arch", 0.028)) * 0.429, 0.008, 0.027),
+		clampf(float(f.get("brow_tilt", 0.014)) * 0.33, -0.011, 0.017),
+		clampf(float(f.get("brow_t", 0.062)) * 0.237, 0.012, 0.022) * (0.75 if r.fem else 1.0))
 
 
 ## A cor da ficha foi escolhida para o desenho 2D. Sob a luz real a pele precisa de menos brilho.
@@ -96,20 +101,25 @@ func head_fields(m: ShaderMaterial) -> void:
 		var top := float(hs.get("top", 0.1))
 		var side := float(hs.get("side", 0.06))
 		var buzz: bool = hs.get("buzz", false)
-		var tied := int(hs.get("bun", 0)) != HairShape.BUN_NONE or bool(hs.get("strands", false))
+		var tied := r.tie > 0 or int(hs.get("bun", 0)) != HairShape.BUN_NONE or bool(hs.get("strands", false))
 		if tied:
 			top = minf(top, 0.09)
 			side = minf(side, 0.06)
-		var k := 1.05
+		# `top` está em raios da cabeça; no molde, do olho ao cocuruto são 1.15 dm.
+		var k := 1.15 if buzz or tied else 1.15 * float(r.face.get("hair_volume", 1.0))
 		if buzz:
 			top = minf(top, 0.05)
 			side = minf(side, 0.04)
 		m.set_shader_parameter("hair_a", Vector4(top * k, side * k, float(hs.get("front", 0.1)), float(hs.get("lift", 0.0))))
+		# Linha da testa, entradas e coroa rala: as mesmas medidas do retrato.
+		m.set_shader_parameter("hair_d", Vector4(clampf(7.36 - float(r.face.get("hairline", -0.58)) * 1.15, 7.84, 8.26),
+			clampf(float(r.face.get("recession", 0.0)), 0.0, 1.0),
+			clampf(float(r.face.get("crown", 0.0)), 0.0, 1.0) * float(bool(r.face.get("balding", false))), 0.0))
 		m.set_shader_parameter("hair_b", Vector4(float(hs.get("fd", 0)), float(bool(hs.get("ridge", false))), float(bool(hs.get("flat", false))), float(hs.get("part", 0))))
 		var rows := int(hs.get("rows", 0))
 		if rows == 0 and bool(hs.get("strands", false)):
 			rows = 9
-		m.set_shader_parameter("hair_c", Vector4(float(bool(hs.get("curly", false))), rows, clampf(float(hs.get("op", 1.0)), 0.35, 1.0), float(bool(hs.get("lu", false)))))
+		m.set_shader_parameter("hair_c", Vector4(float(bool(hs.get("curly", false))), rows, clampf(float(hs.get("op", 1.0)), 0.25, 1.0), float(bool(hs.get("lu", false)))))
 	var p := r.beard_recipe
 	if r.beard_kind != HairShape.BD_NONE and not p.is_empty():
 		m.set_shader_parameter("beard_a", Vector4(float(p.get("ch", 0.2)), float(p.get("sd", 0.0)), float(p.get("jw", 0.0)), float(p.get("cn", 0.0))))
@@ -121,7 +131,7 @@ func head_fields(m: ShaderMaterial) -> void:
 
 static func hair_tone(c: Color) -> Color:
 	# Nem o cabelo preto é preto puro: o fio devolve um pouco de castanho.
-	return Color.from_hsv(c.h, c.s * 0.9, clampf(c.v * 0.92, 0.15, 0.70))
+	return Color.from_hsv(c.h, c.s * 0.9, clampf(c.v * lerpf(0.92, 0.66, smoothstep(0.55, 0.85, c.s) * smoothstep(0.35, 0.6, c.v)), 0.15, 0.70))
 
 
 func eyes() -> ShaderMaterial:
@@ -168,12 +178,24 @@ func hair(beard: bool) -> ShaderMaterial:
 	return m
 
 
+## Rabo, tranças, coque e cabelo solto.
+func locks() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = HumanLocks.LOCK
+	var fiber := hair_tone(r.hair)
+	m.set_shader_parameter("tint", Color(fiber * minf(1.0, 0.42 / maxf(fiber.get_luminance(), 0.01)), 1.0))
+	if int(r.hair_shape.get("dz", 0)) > 0:
+		m.set_shader_parameter("tips", Color(r.hair_shape.get("dc", r.hair), 0.95))
+	return m
+
+
 ## Camadas do cabelo ou da barba, só com os triângulos da região. Vazio quando não há fio com volume.
 func fibers(head: Array, beard: bool) -> Array:
 	if beard:
 		if r.beard_kind == HairShape.BD_NONE or r.beard_kind == HairShape.BD_STUBBLE:
 			return []
-	elif r.bald or r.hair_shape.is_empty():
+	elif r.bald or r.hair_shape.is_empty() or (bool(r.hair_shape.get("buzz", false)) and float(r.hair_shape.get("op", 1.0)) < 0.5):
+		# A máquina zero é só a sombra da raiz na pele.
 		return []
 	var c0: PackedFloat32Array = head[Mesh.ARRAY_CUSTOM0]
 	var idx: PackedInt32Array = head[Mesh.ARRAY_INDEX]
