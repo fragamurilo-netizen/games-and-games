@@ -584,7 +584,82 @@ static func _variant(c: InteriorGen.Ctx, o: Occ, obj: String) -> int:
 		var ti := int(o.cond.get("_time", -1))
 		if ti >= 0:
 			return ti
-	return c.rng.randi() % 61
+	var look := _look(c, o)
+	var vars: Dictionary = look["vars"]
+	var same := bool((DB.interiors.get("estilos", {}) as Dictionary).get("mesmo_movel", true))
+	if same and vars.has(obj):
+		return int(vars[obj])
+	var style: Dictionary = look["estilo"]
+	var def: Dictionary = DB.objects.get(obj, {})
+	var cores: Dictionary = def.get("cores", {})
+	var vi := c.rng.randi() % VARIANTS
+	if not style.is_empty() and not cores.is_empty() and c.rng.randf() >= float(style.get("mistura", 0.1)):
+		var mat: Dictionary = style.get("mat", {})
+		var best := -1.0
+		var ties := 0
+		for v in VARIANTS:
+			var score := 0.0
+			for k in cores:
+				var opts: Array = cores[k]
+				if not opts.is_empty():
+					score += float(mat.get(str(opts[v % opts.size()]), 0.0))
+			if score > best:
+				best = score
+				vi = v
+				ties = 1
+			elif score == best:
+				# empate: troca com chance 1/n, todos os empatados ficam igualmente prováveis
+				ties += 1
+				if c.rng.randi() % ties == 0:
+					vi = v
+	vars[obj] = vi
+	return vi
+
+
+## Combinações de cores testadas: 60 cobre listas de 2, 3, 4, 5 e 6 opções por parte.
+const VARIANTS := 60
+
+
+static func _look(c: InteriorGen.Ctx, o: Occ) -> Dictionary:
+	## Estilo da unidade (família ou loja), sorteado uma vez pelo perfil dela.
+	var u := o.rm.unit
+	if c.looks.has(u):
+		return c.looks[u]
+	var styles: Dictionary = (DB.interiors.get("estilos", {}) as Dictionary).get("estilos", {})
+	var ids: Array = styles.keys()
+	ids.sort()
+	var ws: Array = []
+	for id in ids:
+		ws.append(_style_weight(styles[id].get("peso", {}), o.cond))
+	var pick: Dictionary = {}
+	var total := 0.0
+	for w in ws:
+		total += float(w)
+	if total > 0.0:
+		var x := c.rng.randf() * total
+		for i in ids.size():
+			x -= float(ws[i])
+			if x <= 0.0:
+				pick = styles[ids[i]]
+				pick = pick.duplicate()
+				pick["id"] = ids[i]
+				break
+	var look := {"estilo": pick, "vars": {}}
+	c.looks[u] = look
+	return look
+
+
+static func _style_weight(peso: Dictionary, cond: Dictionary) -> float:
+	var w := float(peso.get("base", 1.0))
+	for k in peso:
+		if k == "base":
+			continue
+		var f: Variant = peso[k]
+		if f is Dictionary:
+			w *= float((f as Dictionary).get(str(cond.get(k, "")), 1.0))
+		elif cond.get(k, false) is bool and bool(cond.get(k, false)):
+			w *= float(f)
+	return w
 
 
 # =================================================================== condições

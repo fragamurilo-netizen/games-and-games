@@ -280,6 +280,29 @@
   }
  },
  {
+  "id": "lavar_roupa",
+  "nome": "Lavando roupa",
+  "pose": "em_pe_usando",
+  "efeitos": {
+   "higiene": -0.05
+  },
+  "duracao": [
+   15,
+   35
+  ],
+  "contexto": "casa",
+  "alvo": "tanque",
+  "adulto": true,
+  "horario": [
+   7.0,
+   11.0
+  ],
+  "bonus_horario": 0.2,
+  "precisa": {
+   "higiene": 0.7
+  }
+ },
+ {
   "id": "trocar_roupa",
   "nome": "Trocando de roupa",
   "pose": "em_pe_usando",

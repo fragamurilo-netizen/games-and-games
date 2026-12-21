@@ -929,7 +929,7 @@ CAT = "servico"
 add("tanque", "Tanque de lavar roupa", (0.65, 0.55, 0.9), [rbox((0, 0.8, 0), (0.65, 0.2, 0.55), "$cor", 0.03), rbox((0, 0.84, 0.04), (0.52, 0.14, 0.38), "$cor", 0.03, "#d0d0c8"),
     box((0, 0.4, -0.05), (0.15, 0.8, 0.15), "$cor"), cyl((0, 0.92, -0.22), 0.015, 0.2, "inox", None, 8), box((0, 1.08, -0.15), (0.02, 0.02, 0.12), "inox"),
     box((0.15, 0.91, 0.18), (0.16, 0.012, 0.18), "$cor", None, (8, 0, 0)), rbox((0.2, 0.92, 0.08), (0.08, 0.04, 0.06), "plastico_azul", 0.02)],
-    FIXO(60), ["pia", "tanque"], ["lavar_maos"], [slot((0, 0, 0.6), (0, 0, 0.65), 180, "em_pe_usando")], {"$cor": ["cimento_liso", "loucas", "plastico_branco"]}, 180, monta="chao")
+    FIXO(60), ["pia", "tanque"], ["lavar_roupa", "lavar_maos"], [slot((0, 0, 0.6), (0, 0, 0.65), 180, "em_pe_usando")], {"$cor": ["cimento_liso", "loucas", "plastico_branco"]}, 180, monta="chao")
 
 add("tanquinho", "Tanquinho", (0.5, 0.55, 0.9), [rbox((0, 0.45, 0), (0.5, 0.88, 0.55), "plastico_branco", 0.06), cyl((0, 0.89, 0), 0.2, 0.02, "plastico_azul", None, 16)],
     FIXO(12), ["maquina_lavar"], [], [], None, 400, monta="chao")
@@ -938,7 +938,7 @@ add("varal_chao", "Varal de chão com roupa", (1.4, 0.6, 1.1), [tube([(-0.65, 0,
     tube([(-0.65, 0, 0.25), (0, 1.0, 0), (0.65, 0, 0.25)], [0.01], "aluminio")] +
     [tube([(-0.6, 0.95 - 0.12 * k, 0.04 * k - 0.1), (0.6, 0.95 - 0.12 * k, 0.04 * k - 0.1)], [0.004], "aluminio") for k in range(3)] +
     [box((-0.45 + 0.3 * k, 0.75, 0.0), (0.26, 0.4, 0.015), "tecido_cinza", c) for k, c in enumerate(["#3a5f8c", "#f2f2f2", "#c94a3a", "#e8c547"])],
-    MEDIO(3), ["varal", "roupa"], [], [], None, 80, monta="chao")
+    MEDIO(3), ["varal", "roupa"], ["lavar_roupa"], [slot((0, 0, 0.55), (0, 0, 0.7), 180, "em_pe_usando")], None, 80, monta="chao")
 
 add("varal_teto", "Varal de teto com roupa", (1.2, 0.6, 0.6), [box((0, 2.6, sz * 0.25), (1.2, 0.04, 0.04), "aluminio") for sz in (-1, 1)] +
     [tube([(-0.55, 2.5, 0.25 - 0.1 * k), (0.55, 2.5, 0.25 - 0.1 * k)], [0.004], "aluminio") for k in range(6)] +
