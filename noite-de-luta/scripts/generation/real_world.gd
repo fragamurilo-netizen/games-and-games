@@ -513,7 +513,9 @@ static func apply(w: GameWorld) -> void:
 				var profile: Dictionary = lst[i].get("_profile", {}) if official else {}
 				if w.event_counters.has("_ufc_full") and profile.get("status") == "ativo":
 					nf.vida["ufc_start"] = 1
-				_recent_form(nf, profile.get("ultimas", []))
+				# A carreira inteira já deu a sequência de verdade, com as lutas de fora do UFC.
+				if not RealBouts.full(RealBouts.key_of(nf)):
+					_recent_form(nf, profile.get("ultimas", []))
 				if profile.get("status") == "aposentado":
 					nf.retired = true
 					nf.retired_week = -1
