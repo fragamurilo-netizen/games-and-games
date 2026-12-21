@@ -120,8 +120,7 @@ static func _hero(w: GameWorld, div: String, champ: Fighter, belt: Bout) -> Cont
 			elif clock == "":
 				clock = "%d sem. desde a última luta" % idle
 	else:
-		var vac: Dictionary = w.support.get("vac", {})
-		clock = "%d sem. sem campeão" % maxi(0, w.week - int(vac.get(div, w.week)))
+		clock = Org.vacancy_text(w, div)
 	var copy := UIKit.vbox(3)
 	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	copy.size_flags_vertical = Control.SIZE_SHRINK_CENTER

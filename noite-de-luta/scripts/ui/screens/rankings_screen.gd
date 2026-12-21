@@ -11,6 +11,8 @@ var _full_table := false
 var _broadcast := true
 var _radar := false
 var _scope := "league"
+var _mode := "form"
+var _ready_only := false
 const Radar := preload("res://scripts/ui/components/division_radar.gd")
 const Board := preload("res://scripts/ui/components/ufc_rank_board.gd")
 const Index := preload("res://scripts/ui/components/league_index.gd")
@@ -172,6 +174,8 @@ func refresh() -> void:
 			var board := Board.new()
 			panels[1].add_child(board.setup(w, _div, holder, ids, content_width(), _from_board.bind(w)))
 			if not points:
+				if holder == null:
+					filters.add_child(UIKit.label(Org.vacancy_text(w, _div), "Small", true))
 				filters.add_child(DivisionDesk.title_race(w, _div))
 			elif not w.site.get("p4p0", {}).get(_sex, []).is_empty():
 				filters.add_child(UIKit.label(I18n.t("As setas comparam com a edição mensal anterior."), "Small", true))
@@ -180,7 +184,7 @@ func refresh() -> void:
 	elif regular:
 		filters.add_child(Index.choices([["rank", "Ranking"], ["radar", "Radar"]], "radar" if radar else "rank", _change_view))
 	if radar:
-		Radar.build(c, w, _div, _scope, _set_scope, content_width() >= 1340)
+		Radar.build(self, c, w, _div, _scope, _set_scope, content_width() >= 1340, _mode, _ready_only)
 		return
 	var columns := _columns(c)
 	var story: VBoxContainer = columns[0]
@@ -209,7 +213,7 @@ func refresh() -> void:
 		var title := I18n.t("Campeã" if champ.is_female() else "Campeão")
 		_leader(story, w, champ, title + "   /   " + Fmt.kg(limit), challenger)
 	else:
-		story.add_child(UIKit.state_block("empty", "Cinturão vago", I18n.t("A liga procura dois desafiantes disponíveis para a disputa.")))
+		story.add_child(UIKit.state_block("empty", "Cinturão vago", Org.vacancy_text(w, _div)))
 	var counts := "%d %s" % [lst.size(), I18n.t("no ranking")]
 	if not no_belt:
 		counts += "   ·   %s  %d" % [metric, in_league]
@@ -249,6 +253,16 @@ func refresh() -> void:
 
 func _from_board(f: Fighter, w: GameWorld) -> void:
 	_open(w, f, null)
+
+
+func _set_mode(key: String) -> void:
+	_mode = key
+	_switch_view()
+
+
+func _set_ready(key: String) -> void:
+	_ready_only = key == "free"
+	_switch_view()
 
 
 func _set_scope(key: String) -> void:

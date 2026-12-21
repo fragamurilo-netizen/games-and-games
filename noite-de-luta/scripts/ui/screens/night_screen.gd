@@ -1,5 +1,7 @@
 extends BaseScreen
 
+const Index := preload("res://scripts/ui/components/league_index.gd")
+const PostReport := preload("res://scripts/systems/post_fight_report.gd")
 const Cycle := preload("res://scripts/ui/career_cycle_kit.gd")
 const Diary := preload("res://scripts/ui/card_diary_kit.gd")
 ## A noite de luta da organização, ao lado do octógono: o card na ordem em que as lutas
@@ -46,6 +48,25 @@ func refresh() -> void:
 		return
 	var pending := simulation_queue(w, ev)
 	var crew := RealOrgs.crew(w, ev)
+	var total := lst.size()
+	var done := total - pending.size()
+	var status := UIKit.hbox(5)
+	var counter := Index.line(I18n.t("CARD") + "  %02d / %02d" % [done, total], 24, UIColors.TEXT, "headline")
+	counter.custom_minimum_size.x = 146
+	status.add_child(counter)
+	for b: Bout in lst:
+		var mark := ColorRect.new()
+		mark.color = UIColors.RED if b.status == "feita" else (UIColors.GOLD if b.main_event else UIColors.LINE)
+		mark.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mark.custom_minimum_size.y = 9
+		status.add_child(mark)
+	var fighters := []
+	for b: Bout in lst:
+		fighters.append(w.fighter(b.a))
+		fighters.append(w.fighter(b.b))
+	Portrait.add_group_button(status, w, fighters)
+	c.add_child(status)
 	if crew != "":
 		c.add_child(UIKit.label(crew, "Small", true))
 	if not pending.is_empty():
@@ -62,6 +83,8 @@ func refresh() -> void:
 			if b != latest:
 				c.add_child(_result(w, ev, b))
 			continue
+		if not pending.is_empty() and b == pending[0]:
+			continue # O destaque e os dois botões fixos já cobrem essa luta.
 		var box := UIKit.vbox(UITokens.S1)
 		var label := "Luta principal" if b.main_event else ("Co-principal" if i == lst.size() - 2 else "Luta %d" % (i + 1))
 		box.add_child(UIKit.label(label, "Caps"))
@@ -106,30 +129,59 @@ static func simulation_queue(w: GameWorld, ev: FightEvent, stop_before_main := f
 	return queue
 
 
-func _matchup(w: GameWorld, b: Bout) -> String:
-	return "%s × %s" % [w.fighter(b.a).short_name(), w.fighter(b.b).short_name()]
+func _duel(w: GameWorld, b: Bout, result := false, compact := false) -> Control:
+	var row := UIKit.hbox(2)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	ArenaArt.mount(row, ArenaArt.fight(b))
+	ArenaArt.shade(row, 0.06, 0.42, true)
+	var side := 106 if compact else 148
+	var middle := UIKit.vbox(0)
+	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	middle.alignment = BoxContainer.ALIGNMENT_CENTER
+	var a := w.fighter(b.a)
+	var z := w.fighter(b.b)
+	var winner := int(b.result.get("winner_id",-1)) if result and not PostReport.voided(b) else -1
+	var title := I18n.t("Principal" if b.main_event else "A seguir")
+	if result:
+		title = I18n.t("Resultado")
+	elif b.title or b.interim or b.bmf:
+		title = I18n.t("Cinturão")
+	var label := Index.line(title.to_upper(), 19, Color("#FFCF7C"), "headline")
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	middle.add_child(label)
+	for f: Fighter in [a, z]:
+		var name_line := UIKit.hbox(6)
+		var flag := UIKit.flag(f.nation, 26)
+		flag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var corner := ColorRect.new()
+		corner.custom_minimum_size = Vector2(5, 22)
+		corner.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		corner.color = UIColors.CORNER_RED if f == a else UIColors.CORNER_BLUE
+		name_line.add_child(corner)
+		name_line.add_child(flag)
+		var line := Index.line(f.short_name().to_upper(), 28 if compact else 33, Color("#7AF2AE") if f.id == winner else Color.WHITE, "poster")
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		line.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		name_line.add_child(line)
+		middle.add_child(name_line)
+	var foot := Matchmaker.division_short(b.division) + " · %d R" % b.rounds
+	if result:
+		foot = "R%d · %s" % [int(b.result.get("round", b.rounds)), b.result.get("method","")]
+	var detail := Index.line(foot.to_upper(), 19, Color("#ECEEF2"), "headline")
+	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	middle.add_child(detail)
+	row.add_child(FightKit.cutout(w, a, side))
+	row.add_child(middle)
+	row.add_child(FightKit.cutout(w, z, side, true))
+	ArenaArt.rail(row, UIColors.CORNER_RED, UIColors.CORNER_BLUE)
+	return row
 
 
 func _simulation_bar(w: GameWorld, ev: FightEvent, queue: Array) -> Control:
 	var panel := UIKit.card("Card", UITokens.S1)
 	panel.name = "NightQueue"
 	var next: Bout = queue[0]
-	var duel := UIKit.hbox(4)
-	duel.alignment = BoxContainer.ALIGNMENT_CENTER
-	ArenaArt.mount(duel, ArenaArt.fight(next))
-	duel.add_child(FightKit.cutout(w, w.fighter(next.a), 107))
-	var names := UIKit.vbox(0)
-	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	names.alignment = BoxContainer.ALIGNMENT_CENTER
-	var caption := UIKit.kicker(I18n.t("A seguir"), Color("#F5C377"))
-	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	names.add_child(caption)
-	var match_title := UIKit.fit_font(UIKit.colored(_matchup(w, next), Color.WHITE, "Section"), 17)
-	match_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	names.add_child(match_title)
-	duel.add_child(names)
-	duel.add_child(FightKit.cutout(w, w.fighter(next.b), 107, true))
-	panel.add_child(duel)
+	panel.add_child(_duel(w, next))
 	var before_main := simulation_queue(w, ev, true)
 	if queue.size() > 1:
 		var choices := UIKit.hbox(8)
@@ -151,7 +203,7 @@ func _simulation_bar(w: GameWorld, ev: FightEvent, queue: Array) -> Control:
 func _result(w: GameWorld, ev: FightEvent, b: Bout) -> Control:
 	var panel := UIKit.card("Card", 6)
 	panel.name = "Result%d" % b.id
-	panel.add_child(UIKit.kicker(_matchup(w, b)))
+	panel.add_child(_duel(w, b, true, true))
 	panel.add_child(UIKit.label(Cycle.result_line(w, b), "Section", true))
 	panel.add_child(UIKit.label(AthleteKit.rtm_line(b.result, b.rounds), "Small", true))
 	if b.result.get("method", "") == "DEC" or b.result.has("ballots") or (int(b.result.get("winner_id", -1)) < 0 and not b.result.get("cards", []).is_empty()):
@@ -167,9 +219,11 @@ func _simulate(w: GameWorld, ev: FightEvent, queue: Array) -> void:
 	var progress := UIKit.vbox(UITokens.S2)
 	progress.custom_minimum_size.x = 480
 	var count := UIKit.label("Simular", "Section", true)
-	var pair := UIKit.label("", "Small", true)
+	var pair := UIKit.vbox(0)
+	var meter := UIKit.bar(0, maxi(queue.size(),1), UIColors.RED, 9)
 	progress.add_child(count)
 	progress.add_child(pair)
+	progress.add_child(meter)
 	if queue.size() > 1:
 		progress.add_child(UIKit.button("Parar simulação", "GhostButton", UIManager.close_modal))
 	UIManager.show_modal(progress, false, false)
@@ -178,7 +232,9 @@ func _simulate(w: GameWorld, ev: FightEvent, queue: Array) -> void:
 		if b not in simulation_queue(w, ev):
 			continue
 		count.text = "Simulando luta %d de %d" % [done.size() + 1, queue.size()]
-		pair.text = _matchup(w, b)
+		UIKit.clear(pair)
+		pair.add_child(_duel(w, b, false, true))
+		meter.value = done.size() + 1
 		await get_tree().process_frame
 		# Voltar no Android equivale a parar entre lutas.
 		if not UIManager.has_modal():

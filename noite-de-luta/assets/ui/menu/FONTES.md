@@ -14,3 +14,5 @@ O jogo aplica o enquadramento e as opções Original, Arena e Preto e branco em 
 As imagens `arena.png`, `academia.png` e `encarada.png` são capturas da arena 3D do próprio CagePulse, com câmeras e luzes diferentes. O jogo desenha os títulos, a marca e os controles sobre os fundos.
 
 As pranchas `bastidores.png`, `../profile/octogono.png` e `../eventos/noites.png` contêm nove cenários originais criados com geração de imagens para o CagePulse. São ambientações fictícias de arena, academia, estúdio, cinturão, túnel e octógono. As fotos dos atletas, a marca e os dados da carreira são camadas independentes.
+
+A prancha `estrelas.png` reúne três ilustrações estáticas de Charles Oliveira, Islam Makhachev e Valentina Shevchenko criadas por geração de imagens para o menu do CagePulse. São interpretações artísticas sem vínculo ou endosso dos atletas. O jogo usa uma região da prancha por capa.

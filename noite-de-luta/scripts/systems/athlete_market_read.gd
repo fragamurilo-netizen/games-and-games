@@ -30,7 +30,14 @@ static func proposal_reason(w: GameWorld, f: Fighter) -> String:
 	if not Decisions.find(w, "promo", f.id).is_empty():
 		return "Já há uma proposta da organização em aberto."
 	if Promotions._waiting(w, f):
-		return "Em intervalo de negociação. Aguarde a carência e, se saiu da liga, as vitórias fora."
+		var due := maxi(int(f.promo.get("decl", -99)) + 12, int(f.promo.get("ex", -99)) + 26)
+		var needs := Promotions.wins_needed(w, f)
+		var parts := PackedStringArray()
+		if due > w.week:
+			parts.append(I18n.t("Carência até %s") % GameWorld.week_short(due))
+		if needs > 0:
+			parts.append(Fmt.plural(needs, "vitória fora", "vitórias fora") + " " + I18n.t("para voltar"))
+		return " · ".join(parts)
 	var reason := Promotions.recruit_block(w, f)
 	if reason == "O atleta não está disponível para assinar.":
 		var road := UfcPath.status(w, f)

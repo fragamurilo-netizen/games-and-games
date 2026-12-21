@@ -1048,9 +1048,10 @@ static func _vacate_idle_champions(w: GameWorld) -> void:
 	for div: String in w.champions:
 		var c := w.fighter(int(w.champions[div]))
 		if c != null and (c.retired or w.week - c.last_fight_week > 60) and c.bout_id < 0:
-			Org.record_vacate(w, div, c, "se aposentou campeão" if c.retired else "ficou mais de um ano parado e perdeu o cinturão")
+			var why := "aposentadoria" if c.retired else "%d semanas sem lutar e sem luta marcada" % (w.week - c.last_fight_week)
+			Org.record_vacate(w, div, c, why)
 			w.champions[div] = -1
-			w.add_news("cinturao", "%s fica longe do octógono e perde o cinturão dos %s." % [c.display_name(), Matchmaker.division_name(div, true)], [c.id], true)
+			w.add_news("cinturao", "Cinturão vago · %s · %s · %s" % [Matchmaker.division_short(div), c.display_name(), why], [c.id], true)
 
 
 ## Tira do save o que não serve mais: eventos e lutas antigas sem a equipe do jogador.

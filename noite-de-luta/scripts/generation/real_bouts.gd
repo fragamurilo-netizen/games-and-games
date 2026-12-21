@@ -123,6 +123,14 @@ static func last_week(f: Fighter) -> int:
 	return -99999 if l.is_empty() else week_of(String((l.back() as Array)[0]))
 
 
+## Passagem registrada no arquivo publicado, mesmo antes do início da carreira.
+static func ufc_passage(w: GameWorld, f: Fighter) -> bool:
+	for b: Array in before_game(w, f):
+		if tier_of(String(b[7])) == 2:
+			return true
+	return false
+
+
 ## As lutas de antes do jogo (semana negativa e antes da primeira luta dentro do jogo).
 static func before_game(w: GameWorld, f: Fighter) -> Array:
 	var cut := 0

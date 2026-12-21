@@ -1,5 +1,19 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 176 de 21/12/2026 — CagePulse MMA 3.58.0 (versionCode 205) — Mercado UFC, rivalidades e noite de luta
+
+**Mercado UFC** na presidência. Assinar já consulta os mesmos impedimentos da proposta. Podem voltar inclui ex-atletas identificados pelo histórico do UFC anterior à carreira e lendas que aceitam conversar. De saída? sinaliza proposta rival, despedida, sequência negativa sem proteção ou contrato no fim. O alerta não garante dispensa. Saíram mostra o último desligamento registrado por atleta. Promessas reais usa o catálogo do jogo e a estrela agrupa os atletas em Seguindo. O painel lê os contratos da carreira. Não acompanha transferências em tempo real.
+
+**Rankings → categoria → Radar**. Sem lutar ordena o tempo desde a última luta conhecida em qualquer categoria. Só disponíveis exclui quem não pode ser escalado. Merecem chance exige disponibilidade, vitória recente e sequência ou vitória sobre ranqueado. Oponentes, interrupções, atividade e o título interino influenciam a ordem. As recomendações são sugestões de confronto.
+
+**Cinturões**. O painel da presidência avisa o risco a partir de 53 semanas de inatividade sem luta marcada. A perda por inatividade continua depois de 60 semanas. A linhagem e a última vacância em `event_counters._vacated` guardam nome, semana e causa quando disponíveis. Carreiras antigas sem registro exibem a ausência da informação.
+
+**Rivalidades → Séries** mostra o confronto direto e a próxima etapa. Duas vitórias sem derrota indicam nêmesis e três ou mais indicam freguesia. O arquivo real é conciliado por par e data, inclusive quando o mesmo evento tem nomes diferentes. Empates são separados e lutas anuladas ficam fora do placar.
+
+**Simular** exibe os dois retratos, bandeiras, progresso do card e resultado no painel da noite. Fotos no card, nas listas do mercado, no Radar e nas séries consulta só os atletas selecionados após confirmação e preserva os retratos locais. Atletas reais sem foto continuam em silhueta. No menu há três capas ilustradas adicionais.
+
+`tools/market_visual_runner.gd` usa uma carreira descartável para verificar filtros, propostas, carência, atletas seguidos, séries, vacância sem linhagem e retratos. Rodar com `XDG_DATA_HOME=$(mktemp -d /tmp/cage-test.XXXXXX)` e `godot --resolution 390x844 --script res://tools/design_shots.gd -- --runner=market_visual_runner --out=DIR`. As verificações gráficas usam renderização por software e ainda emitem avisos de recursos ao encerrar. Sem teste em Android físico.
+
 ## Rodada 175 de 21/12/2026 — CagePulse MMA 3.57.0 (versionCode 204) — Radar das divisões e arte de arena
 
 **Rankings → categoria de peso → Radar** e **Organização → Divisões → categoria → Radar da divisão**. Em alta, Em baixa e Mais hype mostram até cinco profissionais ativos por lista. O filtro permite consultar o elenco da liga, o mundo todo ou quem está fora da liga. Sem divisão ativa na liga, a busca cobre o mundo. Tocar na linha abre a ficha. A escolha da visualização do elenco é preservada.

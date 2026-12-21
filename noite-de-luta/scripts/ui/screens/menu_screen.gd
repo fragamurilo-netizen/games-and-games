@@ -7,13 +7,8 @@ static var opened := false
 
 const MenuArt := preload("res://scripts/ui/components/menu_art.gd")
 const Photos := preload("res://scripts/ui/components/cover_photo.gd")
-const COVERS := [
-	["alex-pereira", "ALEX PEREIRA", "BRA", "PESO-PESADO"],
-	["kayla-harrison", "KAYLA HARRISON", "USA", "PESO-GALO FEMININO"],
-	["ilia-topuria", "ILIA TOPURIA", "GEO", "PESO-LEVE"],
-	["alex-cinturoes", "ALEX PEREIRA", "BRA", "PESO-PESADO"],
-]
-var _cover := 0
+const COVERS := Photos.COVERS
+var _cover := Photos.ART.size() if Photos.custom("alex-pereira") else 0
 static var _poster_index := 0
 var _poster_pair := -1
 
@@ -95,9 +90,10 @@ func _gallery() -> Control:
 	indicators.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	indicators.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	indicators.draw.connect(func():
+		var step := minf(46.0, indicators.size.x / (COVERS.size() + 1))
 		for i in COVERS.size() + 1:
-			var at := indicators.size * 0.5 + Vector2(46 * (i - COVERS.size() * 0.5) - 19, -2)
-			indicators.draw_rect(Rect2(at, Vector2(38, 5)), UIColors.L_RED if _cover == i else UIColors.ON_INK_MUTED.darkened(0.43)))
+			var at := indicators.size * 0.5 + Vector2(step * (i - COVERS.size() * 0.5) - step * 0.4, -2)
+			indicators.draw_rect(Rect2(at, Vector2(step * 0.8, 5)), UIColors.L_RED if _cover == i else UIColors.ON_INK_MUTED.darkened(0.43)))
 	for dir: int in [-1, 1]:
 		var arrow := UIKit.button("", "GhostButton", func():
 			_cover = posmod(_cover + dir, COVERS.size() + 1)

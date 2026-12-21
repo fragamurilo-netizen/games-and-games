@@ -832,6 +832,11 @@ static func weekly(w: GameWorld) -> void:
 ## Registra um campeão novo na história do cinturão.
 ## O cinturão ficou vago sem luta: a linhagem guarda quando e por quê (`fim`, `fim_w`).
 static func record_vacate(w: GameWorld, div: String, f: Fighter, why: String) -> void:
+	# A abertura de uma carreira pode não ter a ficha completa do reinado.
+	# Registra a saída sem inventar a data em que o atleta ganhou o título.
+	var last: Dictionary = w.event_counters.get("_vacated", {})
+	last[div] = {"id": f.id, "name": f.display_name(), "fim": why, "fim_w": w.week}
+	w.event_counters["_vacated"] = last
 	var hist: Array = w.title_history.get(div, [])
 	for i in range(hist.size() - 1, -1, -1):
 		var h: Dictionary = hist[i]
@@ -843,7 +848,32 @@ static func record_vacate(w: GameWorld, div: String, f: Fighter, why: String) ->
 		return
 
 
+## Só descreve o reinado que encerrou a vaga atual. O histórico serve
+## para as carreiras anteriores à criação do registro de vacância.
+static func vacancy(w: GameWorld, div: String) -> Dictionary:
+	if int(w.champions.get(div, -1)) >= 0:
+		return {}
+	var last: Dictionary = w.event_counters.get("_vacated", {}).get(div, {})
+	if not last.is_empty():
+		return last
+	var hist: Array = w.title_history.get(div, [])
+	for i in range(hist.size() - 1, -1, -1):
+		var h: Dictionary = hist[i]
+		if not String(h.get("how","")).begins_with("interino,"):
+			return h if h.has("fim_w") and h.has("fim") else {}
+	return {}
+
+
+static func vacancy_text(w: GameWorld, div: String) -> String:
+	var h := vacancy(w, div)
+	if h.is_empty():
+		return I18n.t("Sem motivo registrado nesta carreira.")
+	return "%s · %s · %s" % [GameWorld.week_short(int(h.fim_w)), h.get("name",""), I18n.t(h.fim)]
+
+
 static func record_title(w: GameWorld, div: String, f: Fighter, how: String, ev_name: String) -> void:
+	if not how.begins_with("interino,") and w.event_counters.has("_vacated"):
+		w.event_counters["_vacated"].erase(div)
 	if not w.title_history.has(div):
 		w.title_history[div] = []
 	(w.title_history[div] as Array).append({"week": w.week, "id": f.id, "name": f.display_name(), "how": how, "event": ev_name})

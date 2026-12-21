@@ -80,11 +80,27 @@ func refresh() -> void:
 	var queue := Fmt.plural(reserved, "desafiante à espera", "desafiantes à espera") if reserved > 0 else "Eliminatórias e títulos"
 	# As pendências mantêm a prioridade da caixa de entrada.
 	c.add_child(InboxKit.todo_block(w, refresh, 3))
+	for div: String in w.champions:
+		if not Promotions.has_division(w, div):
+			continue
+		var vacancy := Org.vacancy(w, div)
+		var holder := w.fighter(int(w.champions[div]))
+		var alert := ""
+		var reason := ""
+		if not vacancy.is_empty() and w.week - int(vacancy.fim_w) <= 4:
+			alert = I18n.t("Cinturão vago")
+			reason = Org.vacancy_text(w, div)
+		elif holder != null and holder.bout_id < 0 and w.week - holder.last_fight_week >= 53:
+			alert = I18n.t("Risco de perder o cinturão")
+			reason = "%s · %s" % [holder.display_name(), I18n.t("Marque uma luta antes de %s") % GameWorld.week_short(holder.last_fight_week + 61)]
+		if alert != "":
+			c.add_child(UIKit.menu_row("belt", "%s · %s" % [Matchmaker.division_short(div), alert], reason, UIManager.push.bind("org", {"div":div})))
 	var links := [["belt", I18n.t("Divisões"), UIManager.push.bind("org", {"tab":"divisoes"}), queue, reserved]]
 	if w.plays_ufc():
 		links.append(["users", I18n.t("Elenco UFC"), UIManager.push.bind("ufc_roster", {"career":true})])
 		if Promotions.expanded(w):
 			links.append(["search", I18n.t("Mercado UFC"), UIManager.push.bind("talentos", {"ufc":true})])
+			links.append(["star", I18n.t("Promessas reais"), UIManager.push.bind("talentos", {"view":"ufc", "focus":"real"})])
 			links.append(["medal", I18n.t("Lendas"), UIManager.push.bind("talentos", {"view":"ufc", "focus":"legends"})])
 	links.append(["globe", I18n.t("Circuito mundial"), UIManager.push.bind("circuito")])
 	links.append(["play", I18n.t("CagePulse TV"), UIManager.push.bind("highlights")])
