@@ -12,7 +12,7 @@ Os números 3.61, 3.62 e 3.64 a 3.67 estão reservados para frentes paralelas (3
 - **Durante o round.** O atleta pode não ouvir o grito (balançado, no calor da briga, excesso de ordens, sem gás, contrariado) e a narração diz por quê. O córner vê aberturas no rival, uma vez por tipo e round. A toalha da equipe do jogador só é jogada por ele; a moral depende de quanto o atleta já tinha apanhado.
 - **Palco.** Os lances `falta` e `lesao` são novos. A falta que para o relógio traz o árbitro para o meio; a advertência corre com a luta. Nada mais mudou no desenho.
 - **Zebra.** A forma do dia passou de 6,0 para 7,6 de desvio: com o fôlego novo o favorito ganhava mais do que as cotações diziam. `odds_calib_probe --weeks=0` fecha a no máximo 9 pontos da cotação em todas as faixas.
-@@VERIF@@
+- **Verificação.** `check_scripts` 841 scripts, 0 erros. `incident_probe` (1.440 lutas, semente 21): 4,04 golpes por minuto e atleta (UFC 3,93), quedas 2,16 de 5,34 por luta (2,04 de 5,63), fins em três rounds 49/30/21 (51/33/16), dedo no olho em 7,0% (7,5%). Ficam acima do UFC as tentativas de finalização (0,73 contra 0,59) e os golpes no corpo (25% contra 21%); abaixo, o tempo de controle (32% contra 37%). `style_dna_probe` 54 de 54. `plan_read_probe` lê tudo 64%, técnico médio 54%, plano oposto 38%, com `FightTells.gain_k` 1,3 e `general` 5,6. Um ano nos dois papéis, os 12 saves de `tests/saves`, impressão digital sequencial igual à paralela (referência regravada). A luta simulada custa 33 ms contra 27 ms na 3.60 nesta máquina. `corner_minute_runner` percorre intervalo, gritos, abertura, falta e toalha. Sem aparelho Android físico.
 
 ## Rodada 178 de 21/12/2026 — CagePulse MMA 3.60.0 (versionCode 207) — Transmissão e ranking mundial
 

@@ -543,7 +543,7 @@ const SUB_VOLUME := 0.52
 const LINK_VOLUME := 0.44
 ## Quanto do golpe chega ao outro em pé e no chão. Baixou junto com o gasto de fôlego: com o tanque
 ## cheio por mais tempo, a mão continua pesada nos rounds do fim.
-const HIT_FORCE := 0.76
+const HIT_FORCE := 0.745
 const MAT_FORCE := 0.50
 ## Fôlego de luta de verdade: no UFC o atleta médio solta mais golpes no terceiro round do que no
 ## primeiro (43 contra 39 tentativas por lado), porque estuda no começo e mira mais a cabeça no
@@ -2784,7 +2784,7 @@ func _head_hit(att: int, kind: String, dmg: float, counter: bool, quality: float
 ## O primeiro round é o mais perigoso: os dois chegam inteiros, com a potência toda e sem ainda
 ## ter lido o outro. No UFC metade dos fins sai no primeiro round, um terço no segundo e o resto
 ## no terceiro; em cinco rounds, 35/30/18/10/7. O dano acumulado já pesa nos rounds de depois.
-const ROUND_DANGER := [2.80, 1.00, 0.40, 0.34, 0.32]
+const ROUND_DANGER := [2.80, 0.92, 0.38, 0.34, 0.32]
 
 
 func _round_danger() -> float:

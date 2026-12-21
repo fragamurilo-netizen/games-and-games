@@ -89,6 +89,7 @@ func _ready() -> void:
 	if fs._stage != null:
 		fs._stage.skip()
 	fs._corner()
+	await _frames(40)
 	await _shot("01_minuto")
 	var rows := _rows(fs)
 	_check(rows.size() == 5, "cinco cuidados com corte e perna machucados (%d)" % rows.size())
@@ -150,7 +151,7 @@ func _ready() -> void:
 			fs._skip = true
 			await get_tree().process_frame
 		_check(fs._state == "done" and b.result.has("towel"), "o resultado guarda a toalha")
-		await _frames(40)
+		await _frames(90)
 		await _shot("08_resultado")
 	await _end()
 

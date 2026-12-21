@@ -113,7 +113,7 @@ static func movement(row: Array, annulled: bool = false) -> Dictionary:
 	var a: int = int(row[0][0])
 	var d: int = int(row[1][0])
 	if annulled:
-		return {"key":"void", "text":"Resultado revisto; sem atribuir movimento"}
+		return {"key":"void", "text":"Luta sem resultado não mexe no ranking"}
 	if a == d and bool(row[0][1]) == bool(row[1][1]):
 		return {"key":"same", "text":"Sem mudança" if a >= 0 or bool(row[1][1]) else "Sem ranking nos dois momentos"}
 	if d == 0 or (bool(row[1][1]) and not bool(row[0][1])):
