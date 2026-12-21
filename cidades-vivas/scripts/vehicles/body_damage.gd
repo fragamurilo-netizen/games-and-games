@@ -65,7 +65,7 @@ func hit(at: Vector3, normal: Vector3, impact: float) -> void:
 
 ## Afunda os vértices da carroceria em volta de `lp` (espaço da malha), na direção `dent`.
 func deform(lp: Vector3, dent: Vector3, depth: float, radius: float) -> void:
-	var mesh := v._doors.closed if v._doors else v.parts.body.mesh as ArrayMesh
+	var mesh := v.parts.body.mesh as ArrayMesh
 	if mesh == null:
 		return
 	var out := ArrayMesh.new()
@@ -101,10 +101,7 @@ func deform(lp: Vector3, dent: Vector3, depth: float, radius: float) -> void:
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		out.surface_set_material(si, mesh.surface_get_material(si))
 	if moved > 0:
-		if v._doors:
-			v._doors.replace_body(v.parts, out)
-		else:
-			v.parts.body.mesh = out
+		v.parts.body.mesh = out
 		dents += 1
 
 
@@ -145,6 +142,10 @@ func _detach(rg: String, dent: Vector3) -> void:
 		rb.linear_velocity = v.velocity * 0.5 + out_dir * 2.0 + Vector3.UP * 1.8
 		rb.angular_velocity = Vector3(randf_range(-5, 5), randf_range(-5, 5), randf_range(-5, 5))
 		dropped.append(String(n.name))
-		# ligado ao próprio corpo: se ele sumir antes (mundo trocado), a ligação some junto. Uma
-		# função anônima que guardasse o corpo dava erro ao ser chamada com ele já apagado.
-		world.get_tree().create_timer(60.0).timeout.connect(rb.queue_free)
+		# guarda só o id: se a peça sumir antes (célula descarregada, cena trocada), capturar o
+		# nó direto dava "Lambda capture at index 0 was freed" ao disparar o timer
+		var rb_id := rb.get_instance_id()
+		world.get_tree().create_timer(60.0).timeout.connect(func() -> void:
+			var o := instance_from_id(rb_id)
+			if o is Node:
+				(o as Node).queue_free())

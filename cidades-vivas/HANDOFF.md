@@ -1367,11 +1367,9 @@ Feito depois (postes e ruas largas, mesma PR 208):
 
 Falta (em ordem):
 1. Postes em viela de favela (hoje só rua e avenida têm), com gambiarra de fio.
-2. `drive_test` (parte Costa Verde) falha também na main antes desta mudança: via 10187 (rua
-   íngreme, 27% antes de uma ponte, perto de x 1183 z -2160) e, depois do reassado, via 9973
-   (x 2313 z -3940, 35% numa lombada): o carro a 36 km/h decola e "bate" ao pousar. Não é poste
-   nem caixa; é o relevo das ruas de morro. Suavizar o relevo embaixo das ruas íngremes no
-   assador (ou rampa máxima para rua) resolve.
+2. ~~`drive_test` em rua de morro~~ (feito em 17/12): `smooth_street_ground()` no `bake_world.py`
+   tira a curvatura do relevo até ~30 m das ruas (média só pela terra, sigma 30 m), logo depois de
+   gerar as ruas. Rampa reta continua reta; a via 9973 e as pontes passam, `drive_test` código 0.
 3. `life_test` falhou uma vez ("a raiva não caiu pela metade na meia-vida", 0.48): não tem
    relação com mapa; conferir se é instável.
 4. Conferir numa GPU de verdade a força da poça de luz (`strength` no shader) junto com as
