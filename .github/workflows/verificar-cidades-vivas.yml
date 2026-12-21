@@ -82,6 +82,8 @@ jobs:
         run: bash tools/ci_run.sh rotina_test
       - name: Chamados atendidos (viatura e ambulância com sirene pelo trânsito)
         run: bash tools/ci_run.sh responders_test
+      - name: Morador vai de carro (anda até o carro, dirige, estaciona no destino)
+        run: bash tools/ci_run.sh commute_test
       - name: Bicicleta, skate (grind e pista) e surf
         run: bash tools/ci_run.sh ride_test
       - name: Controle (DualSense, Xbox, 8BitDo)

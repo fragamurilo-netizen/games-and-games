@@ -275,5 +275,14 @@
   "faixa_com_vaga": 0.18,
   "dois_lados_meia_largura": 5.0,
   "faixa_m": 3.0
+ },
+ "carro_proprio": {
+  "_doc": "Morador que vai de carro (Commuters): chance de ter carro, distância que ainda faz a pé, quantos dirigindo ao mesmo tempo perto do jogador.",
+  "chance": 0.45,
+  "a_pe_ate_m": 450,
+  "max": 8,
+  "raio_inicio": 260,
+  "raio_limpa": 420,
+  "desiste_s": 240
  }
 }

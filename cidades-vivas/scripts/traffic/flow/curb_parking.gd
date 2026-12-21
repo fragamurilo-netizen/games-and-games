@@ -228,6 +228,12 @@ func _park(r: RandomNumberGenerator, at: Vector3, d: Vector3) -> Vehicle:
 			return null
 	if traffic.game.get("household") and traffic.game.household.market.occupied(at):
 		return null
+	return make_parked(r, at, d)
+
+
+## Um carro comum parado em `at`, de frente para `d` (modelo e cor pela sorte `r`). Também usado
+## pelo Commuters para o carro do morador.
+func make_parked(r: RandomNumberGenerator, at: Vector3, d: Vector3) -> Vehicle:
 	if _weights.is_empty():
 		return null
 	var x := r.randf() * _wsum
