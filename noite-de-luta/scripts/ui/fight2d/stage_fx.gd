@@ -330,7 +330,7 @@ void fragment() {
 			alb *= 1. + vec3(0.23, 0.036, 0.021) * exposed;
 			float k_l = dot(n, key_l);
 			float t_l = dot(n, top_l);
-			vec3 light = flesh(k_l) * vec3(1.0, 0.955, 0.89) * 1.42 * open_k;
+			vec3 light = flesh(k_l) * vec3(1.0, 0.955, 0.89) * 1.33 * open_k;
 			light += flesh(t_l) * vec3(0.84, 0.92, 1.0) * 0.34 * open_k;
 			float ba = max(dot(n, back_a), 0.);
 			float bb = max(dot(n, back_b), 0.);
@@ -375,12 +375,26 @@ void fragment() {
 			vec2 yarn = textureLod(dermis, cloth_pos * vec2(0.0051, 0.0037), max(0., log2(max(0.01, span)) - 0.91)).rg - 0.5;
 			vec2 along = vec2(uvx.y, uvy.y);
 			along *= inversesqrt(max(dot(along, along), 0.0000000001));
-			float light = dot(along, vec2(-0.42, -0.88));
-			float bias = sin(cloth_pos.y * 0.035 + cloth_pos.x * 0.022);
-			float ridge = sin(cloth_pos.y * 0.102 + cloth_pos.x * 0.021 + bias * 2.74);
-			float thread = dot(yarn, vec2(0.126, 0.26));
-			float lobe = ridge * (0.071 - 0.044 * light) + bias * 0.055;
-			float value = lobe + thread;
+			vec2 across = vec2(along.y, -along.x);
+			if (dot(across, vec2(uvx.x, uvy.x)) < 0.0) { across = -across; }
+			// O pano cai em volta da coxa: um cilindro com pregas que nascem no cós e abrem na barra,
+			// mais as dobras de tração na virilha. Recebe os mesmos refletores da pele.
+			float u = cloth_pos.x / 64. - 1.;
+			float v = cloth_pos.y / 256.;
+			float drift = sin(cloth_pos.y * 0.021 + 1.7 * u);
+			float pleat = cos(5.6 * u + 1.9 * drift + 0.8) * smoothstep(0.04, 0.62, v);
+			float pull = cos(cloth_pos.y * 0.075 - 3.4 * u + 1.3 * drift) * (1. - 0.6 * smoothstep(0.2, 0.9, v));
+			float arc = clamp(u, -0.97, 0.97);
+			vec3 slope = vec3(across * (arc + 0.42 * pleat) + along * (0.30 * pull), sqrt(1. - arc * arc) + 0.12);
+			vec3 n = normalize(slope);
+			float lane = clamp((wpos.x - stage_mid) / max(unit, 0.01) / 13.0, -1.0, 1.0) * ring_light;
+			vec3 key_l = normalize(vec3(-0.34 - 0.52 * lane - 0.5 * yaw * ring_light, -0.80, 0.50));
+			float lamp = 1.16 * max(dot(n, key_l) + 0.12, 0.) + 0.26 * max(-n.y, 0.) + 0.16 + 0.12 * n.z;
+			// Contraluz rasante na borda, mais forte no cetim que no tecido fosco.
+			float edge = pow(1. - max(n.z, 0.), 3.) * 0.42 * step(0.4, abs(u));
+			float thread = dot(yarn, vec2(0.10, 0.20));
+			float value = (lamp - 0.94) * 0.92 + edge + thread;
+			value = value > 0. ? value * 0.42 : value * 1.05;
 			// A trama original tem fios de um texel. Na distância de
 			// transmissão prevalecem apenas as pregas maiores.
 			float fine = COLOR.a * (1. - smoothstep(0.91, 2.8, span));

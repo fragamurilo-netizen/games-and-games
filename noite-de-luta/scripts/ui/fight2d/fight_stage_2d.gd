@@ -3927,7 +3927,7 @@ func _animate(dt: float) -> void:
 	var orbit := _track_space(dt)
 	var stepping := measuring and _eng < 0.14
 	for r: Rig2D in rigs:
-		r.walk_ahead = stepping
+		r.walk_ahead = stepping or String(st.pos) == "clinch"
 	var tg := _targets()
 	var poses: Array = tg[0]
 	var pxs: Array = tg[1]
@@ -4083,6 +4083,11 @@ func _animate(dt: float) -> void:
 		var was := r.px
 		# Ninguém desliza mais rápido do que um passo largo (as idas ao canto são caminhadas).
 		var vmax := (18.0 if fast else 9.0) * dt
+		var doing := String(_act.get("type", ""))
+		if doing == "solta" or (String(s_now.pos) == "clinch" and doing in ["", "move", "pausa", "clinch", "estudo", "golpe"]):
+			# Empurrar alguém agarrado até a grade é trabalho de perna: a base acompanha em passos
+			# curtos. Mais rápido que isso o quadril caía e o joelho da frente raspava na lona.
+			vmax = (4.2 if fast else 3.4) * dt
 		var want := float(pxs[i]) + float(_push[i])
 		if absf(want) > ARENA - 0.6 and float(_push_v[i]) * want > 0.0:
 			# A grade cede, absorve a maior parte do impulso e devolve só uma fração.
@@ -10536,7 +10541,7 @@ func _build_layers() -> void:
 	(_lay_actors as PaintLayer).paint = _paint_actors
 	_lay_actors.material = StageFX.actors()
 	for r: Rig2D in rigs:
-		r.sculpt = AppSettings.cinema
+		r.sculpt = true
 	# A textura dos corpos termina nas bordas do atlas. O arame em
 	# primeiro plano precisa repetir sem alterar a amostragem do corpo.
 	_lay_rail = _add_layer(PaintLayer.new())

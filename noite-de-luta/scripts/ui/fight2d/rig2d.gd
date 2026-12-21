@@ -81,8 +81,8 @@ var leg_k := 1.0
 var chest_k := 1.0
 var belly := 0.0
 var surface_row := 4
-## Ligado pelo palco com a imagem de cinema: a pele leva só a cor e o ângulo, e o relevo e a luz
-## saem do StageFX (mapa `sculpt.png`). Desligado, valem o atlas e as sombras desenhadas aqui.
+## Ligado por quem pinta com o material do StageFX: a pele leva só a cor e o ângulo, e o relevo e a
+## luz saem do shader (mapa `sculpt.png`). Desligado, valem o atlas e as sombras desenhadas aqui.
 var sculpt := false
 var _skin_turn := 0.0
 var _mute := false
