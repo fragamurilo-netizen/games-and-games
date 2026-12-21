@@ -625,7 +625,7 @@ static func _regional(w: GameWorld, free: Dictionary, gyms: Dictionary, rng: Ran
 		for item: Array in listed:
 			var r: Dictionary = item[2]
 			var org := String(r.get("org", ""))
-			var pri := 0 if bool(r.get("campeao", false)) else (1 if org == "one" else 2 + int(item[0]))
+			var pri := 0 if bool(r.get("campeao", false)) or bool(r.get("interino", false)) else (1 if org == "one" else 2 + int(item[0]))
 			var k := 0
 			if pri >= 2:
 				# 3.43: primeiro uma volta pelas casas com quem tem a carreira de verdade, depois
@@ -681,6 +681,8 @@ static func _regional(w: GameWorld, free: Dictionary, gyms: Dictionary, rng: Ran
 					var base := 52.0 + 22.0 * (share - 0.5) + minf(8.0, wins * 0.48)
 					if bool(e.get("campeao", false)):
 						base += 7.0
+					elif bool(e.get("interino", false)):
+						base += 5.0
 					elif bool(e.get("promessa", false)):
 						base += 2.0
 					if pfl:
@@ -699,6 +701,9 @@ static func _regional(w: GameWorld, free: Dictionary, gyms: Dictionary, rng: Ran
 					var key := RealOrgs.belt_key(String(e.org), div)
 					if not w.cont_belts.has(key):
 						w.cont_belts[key] = f.id
+			elif bool(e.get("interino", false)):
+				# Cinturão interino (ou linear vago com interino): Houses.ensure abre o reinado.
+				f.vida["liga_real_i"] = 1
 			if bool(e.get("promessa", false)):
 				# Prospecto da casa que a imprensa aponta para o UFC: entra no radar da contratação.
 				f.vida["promessa"] = 1
