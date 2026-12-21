@@ -1450,6 +1450,7 @@ func _foot(r: Rig2D, s: int, is_ref: bool) -> void:
 
 
 ## Origem na altura do corpo, meia altura, posição angular e meia largura.
+const TALL_INK := ["wings", "eagle", "pine_wings", "mural", "muralc", "tribal"]
 const INK_ZONES := {
 	"delt": Vector4(0.31,0.28,39,53),
 	"sleeve": Vector4(0.68,0.6,36,64),
@@ -1460,6 +1461,7 @@ const INK_ZONES := {
 	"chest": Vector4(1.93,0.41,0,49),
 	"pec": Vector4(1.94,0.31,24,21),
 	"sternum": Vector4(1.95,0.38,0,18),
+	"belly": Vector4(1.06,0.34,0,36),
 	"flank": Vector4(1.03,0.48,55,19),
 	"back": Vector4(1.82,0.60,128,48),
 	"neck": Vector4(2.58,0.13,64,20)
@@ -1509,6 +1511,9 @@ static func paint_ink(image: Image, r: Rig2D, pieces: Array) -> bool:
 		if not INK_ZONES.has(zone):
 			continue
 		var spec: Vector4 = INK_ZONES[zone]
+		if zone == "chest" and String(pc.get("m", "")) in TALL_INK:
+			# Asas, águia e murais cobrem o peito inteiro, até o esterno.
+			spec = Vector4(1.80, 0.64, 0, 52)
 		var row := spec.x
 		var span := spec.y
 		var anchor := Vector2(spec.z,0.0)

@@ -118,7 +118,7 @@ void fragment() {
 				float z = abs(rest.z) / dm;
 				float neckline = .74 + .06 * smoothstep(.2, .7, z);
 				float strap = smoothstep(.50, .56, z) * (1. - smoothstep(1.02, 1.08, z));
-				if (y < .475 || (y > neckline && strap < .5)) discard;
+				if (y < .475 || (y > neckline && strap < .5) || COLOR.b < .96) discard;
 				col = top_c.rgb;
 				if (y < .51) col = trim_c.rgb;
 				h = .25 * sin(ang_z * 9. + t * 30.);

@@ -9,12 +9,12 @@ static func macros(r: Rig2D) -> Dictionary:
 	var face := r.face
 	var sx := "female" if r.fem else "male"
 	var muscle := clampf(float(face.get("muscle", 0.55)), 0.0, 1.0)
-	var fat := clampf(float(face.get("body_fat", 0.16)), 0.04, 0.6)
+	var fat := clampf(float(face.get("body_fat", 0.16)), 0.04, 0.7)
 	var kg := float(face.get("weight_kg", 60.0 if r.fem else 77.0))
 	var cm := float(face.get("stature_cm", 178.0))
 	var bmi := kg / pow(maxf(1.4, cm * 0.01), 2.0)
 	var mid := 22.3 if r.fem else 25.0
-	var m := clampf((0.44 if r.fem else 0.66) + 0.45 * muscle + (bmi - mid) * 0.02 - maxf(0.0, fat - 0.2) * 0.8, 0.12, 1.0)
+	var m := clampf((0.44 if r.fem else 0.66) + 0.45 * muscle + (bmi - mid) * 0.02 - maxf(0.0, fat - 0.2) * 1.1, 0.12, 1.0)
 	var w := clampf(0.38 + (fat - (0.17 if r.fem else 0.12)) * 2.4 + (bmi - mid) * 0.035, 0.06, 1.0)
 	if not (r.outfit in ["", "walk"]):
 		m = 0.35
@@ -62,6 +62,18 @@ static func morphs(r: Rig2D) -> Dictionary:
 		"neck-circ": h.call("neck_width", 3.0) + 0.3 * clampf(float(f.get("trap", 0.3)), 0.0, 1.0),
 		"hand-scale": h.call("hands", 3.0), "foot-scale": h.call("feet", 3.0),
 	}
+	# Gordura alta vira barriga, cintura cheia e pescoço grosso, e não só um corpo maior.
+	var soft := smoothstep(0.24, 0.62, float(f.get("body_fat", 0.16)))
+	if soft > 0.0:
+		o["stomach-pregnant"] = 0.95 * soft
+		o["torso-scale-horiz"] = 0.4 * soft
+		o["hip-waist"] = 0.5 * soft
+		o["stomach-tone"] = lerpf(float(o["stomach-tone"]), -0.8, soft)
+		o["torso-scale-depth"] = 0.35 * soft
+		o["torso-vshape"] = float(o["torso-vshape"]) - 0.5 * soft
+		o["upperarm-fat"] = 0.5 * soft
+		o["upperleg-fat"] = 0.35 * soft
+		o["neck-double"] = 0.55 * soft
 	if not (r.outfit in ["", "walk"]):
 		for k: String in o:
 			o[k] = clampf(float(o[k]) * 0.4, -0.4, 0.4)

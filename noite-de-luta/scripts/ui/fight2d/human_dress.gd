@@ -60,6 +60,7 @@ func skin() -> ShaderMaterial:
 	m.set_shader_parameter("tone", tone(r.skin))
 	m.set_shader_parameter("dm", body.unit)
 	var cut := clampf(AthleteAnatomy.definition(f) if not staff else 0.1, 0.0, 1.0)
+	cut *= 1.0 - 0.85 * smoothstep(0.24, 0.62, float(f.get("body_fat", 0.16)))
 	m.set_shader_parameter("body_look", Vector4(cut, clampf(r.veins, 0.0, 1.0) * 0.8, clampf(r.body_hair, 0.0, 1.0), float(f.get("age", 28))))
 	m.set_shader_parameter("skin_phase", float(int(f.get("texture_seed", 0)) % 89) / 89.0)
 	m.set_shader_parameter("fine_skin", Quality.current() >= Quality.BALANCED)
@@ -429,6 +430,8 @@ static func ink_layer(rig: Rig2D) -> Texture2D:
 	image.fill(Color.WHITE)
 	if not Body3D.paint_ink(image, rig, pieces):
 		return null
+	# O tronco dá a volta no meio da faixa. A cópia do outro lado deixa a frente contínua.
+	image.blit_rect(image.get_region(Rect2i(256, 0, 256, 540)), Rect2i(0, 0, 256, 540), Vector2i(768, 0))
 	image.generate_mipmaps()
 	if _ink_cache.size() > 12:
 		_ink_cache.clear()

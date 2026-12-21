@@ -5,6 +5,8 @@ extends SceneTree
 func _initialize() -> void:
 	var out := "/tmp/humanos.png"
 	var face := false
+	var ink := ""
+	var fats := []
 	var seed := 21
 	var divs := ["M61", "M77", "M120", "F57"]
 	var nats := ["BRA", "USA", "NGA", "JPN"]
@@ -13,6 +15,10 @@ func _initialize() -> void:
 			out = a.substr(6)
 		elif a == "--rosto":
 			face = true
+		elif a.begins_with("--ink="):
+			ink = a.substr(6)
+		elif a.begins_with("--gordura="):
+			fats = Array(a.substr(10).split(","))
 		elif a.begins_with("--seed="):
 			seed = int(a.substr(7))
 		elif a.begins_with("--div="):
@@ -47,13 +53,23 @@ func _initialize() -> void:
 	var w := GameWorld.new()
 	w.rng.seed = seed
 	var angs := [-90.0, -40.0, 90.0] if not face else [-90.0, -35.0, 0.0]
+	if "--lado" in OS.get_cmdline_user_args():
+		angs = [-90.0, 0.0, 90.0]
 	var x := -7.0
 	if face:
 		cam.fov = 9.0 if divs.size() > 1 else 4.2
 		x = -3.3 if divs.size() > 1 else -0.55
 	for i in divs.size():
 		var f := FighterGenerator.make(w, String(divs[i]), 72.0, 28, false, String(nats[i % nats.size()]))
+		if ink != "":
+			# --ink=belly:rose,chest:wings
+			var set_ := {}
+			for part in ink.split(","):
+				set_[part.get_slice(":", 0)] = {"m": part.get_slice(":", 1)}
+			f.look.merge({"tt": 0, "ink": set_}, true)
 		var r := Rig2D.from_fighter(w, f, 1.0)
+		if not fats.is_empty():
+			r.face["body_fat"] = float(fats[i % fats.size()])
 		var t0 := Time.get_ticks_usec()
 		var rows: Array = [[0, x]]
 		for k in angs.size():
