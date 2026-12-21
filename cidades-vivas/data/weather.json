@@ -56,6 +56,17 @@
   }
  },
  "inicial": "sol",
+ "regional": {
+  "_doc": "Clima por cidade e arredores, a partir dos centros gravados no mapa. Raio em metros, temperatura média de verão em ºC, amplitude de meio dia e queda no inverno. Pancada indica chance no verão e inverno, horas mínima e máxima do pico, meia duração e intensidade. Luz é o brilho urbano no céu.",
+  "campo": {"nome":"Interior", "temperatura":25.0, "inverno":5.0, "amplitude":6.0},
+  "regioes": {
+   "porto_aurora": {"raio":6700, "temperatura":26.5, "amplitude":4.2, "inverno":4.5, "luz":0.66, "pancada":[0.36,0.03,16.1,18.5,1.15,0.76]},
+   "nova_paulania": {"raio":5300, "temperatura":25.7, "amplitude":6.7, "inverno":6.2, "luz":0.94},
+   "serra_azul": {"raio":7000, "temperatura":18.7, "amplitude":5.7, "inverno":8.8, "luz":0.31, "nevoa":0.64},
+   "ribeira_do_norte": {"raio":9200, "temperatura":28.7, "amplitude":4.3, "inverno":1.8, "luz":0.43, "pancada":[1.0,1.0,14.4,17.8,1.42,0.98]},
+   "planalto_central": {"raio":7800, "temperatura":24.0, "amplitude":7.3, "inverno":3.2, "luz":0.72, "seca":0.83, "pancada":[0.25,0.0,15.0,18.0,1.5,0.62]}
+  }
+ },
  "troca_horas": [
   3.0,
   8.0
@@ -87,6 +98,10 @@
  },
  "transicao_mar_s": 90.0,
  "secar_chao_s": 240.0,
+ "encher_pocas_s": 28.0,
+ "escoar_pocas_s": 105.0,
+ "vento_chuva_mar": 2.8,
+ "_vento_chuva_mar": "A ventania de uma frente chuvosa favorece o mar picado. Soma equivalente em m/s na escolha da condição do mar. As rajadas curtas não trocam a bandeira do posto.",
  "visual": {
   "_doc": "WeatherFx: quanto o céu fecha em cada tempo (0..1), gotas em volta da câmera e neblina na chuva",
   "nuvens": {

@@ -10,6 +10,7 @@ extends RefCounted
 ## cima) e as pernas se dividem no gancho: cada perna pega meio anel do quadril e o ponto do períneo.
 
 const Bn = preload("res://scripts/actors/body/bones.gd")
+const MakeHuman = preload("res://scripts/actors/body/makehuman.gd")
 const Rig = preload("res://scripts/actors/body/rig.gd")
 
 const K := 16      # pontos por anel do tronco e do pescoço
@@ -265,6 +266,10 @@ static func _build_topo() -> Dictionary:
 	var vl := PackedInt32Array()
 	var uvk := PackedFloat32Array()
 	uvk.resize(nv2)
+	# Coordenadas das costuras, compartilhadas por todas as roupas e LODs.
+	# Ângulo desde a frente, anel do molde, peso do braço (+) ou da perna (-).
+	var cut := PackedVector3Array()
+	cut.resize(nv2)
 	for i in nv2:
 		if famv[i * 9] > 0.001:
 			vt.append(i)
@@ -278,6 +283,13 @@ static func _build_topo() -> Dictionary:
 			uvk[i] = absf(wrapf(famv[i * 9 + 8] - 1.57, -PI, PI)) * 0.05
 		else:
 			uvk[i] = absf(famv[i * 9 + 2]) * 0.09
+		var k := i * 9
+		var arm := famv[k + 3]
+		var leg := famv[k + 6]
+		var angle := lerpf(absf(famv[k + 2]), absf(famv[k + 8]), leg)
+		var ring := lerpf(famv[k + 1], -famv[k + 7], leg)
+		cut[i] = Vector3(lerpf(angle, absf(famv[k + 5]), arm), lerpf(ring, famv[k + 4], arm), arm - leg)
+	topo_d["cut"] = cut
 	var vtop := PackedInt32Array()
 	var vbot := PackedInt32Array()
 	for i in nv2:
@@ -658,6 +670,17 @@ static func _targets(ids: Dictionary, nv: int, j: Dictionary, g: Array, fit: Dic
 	var kyph: float = j["kyph"]
 	var mu_ref := lerpf(0.12, lerpf(0.44, 0.3, float(j["fem"])), dev)
 	var mr: float = float(j["mu"]) - mu_ref
+	# O desvio regional soma volume dos dois lados do valor de referência.
+	# Multiplicar pelo desvio geral invertia o sentido do controle nos corpos
+	# menos musculosos e anulava os oito ajustes no corpo de referência.
+	var volume := dev * (0.19 + 0.12 * float(j["mu"]))
+	var chest := mr + volume * float(b["m_peito"])
+	var back := mr + volume * float(b["m_costas"])
+	var arms := mr + volume * float(b["m_bracos"])
+	var thighs := mr + volume * float(b["m_coxas"])
+	var calves := mr + volume * float(b["m_panturrilhas"])
+	var glutes := mr + volume * float(b["m_gluteos"])
+	var abs_volume := mr + volume * float(b["m_abdomen"])
 	var fat := func(mult: float) -> float: return Rig.fat(H, gf, mult)
 	var ease_top := float(fit.get("ease_top", 0.0)) * H
 	var drape := float(fit.get("drape", 0.0))
@@ -744,14 +767,14 @@ static func _targets(ids: Dictionary, nv: int, j: Dictionary, g: Array, fit: Dic
 			var off: float = fat.call((wf * mf + wb * mb + ws * ms) / tot)
 			# músculo: glúteo, abdômen, peitoral, dorsal
 			if r <= 1:
-				off += wb * mr * 0.014 * H * (1.0 + 0.5 * float(b["m_gluteos"]))
+				off += wb * glutes * 0.014 * H
 			if r >= 3 and r <= 4:
-				off += wf * mr * 0.004 * H * (1.0 + 0.5 * float(b["m_abdomen"]))
+				off += wf * abs_volume * 0.004 * H
 			if r >= 5:
 				var pec := exp(-pow((absf(wrapf(th, -PI, PI)) - 0.5) / 0.4, 2.0)) * (1.0 - fdev * 0.6)
-				off += pec * mr * (0.012 if r == 5 else 0.022) * H * (1.0 + 0.5 * float(b["m_peito"]))
+				off += pec * chest * (0.012 if r == 5 else 0.022) * H
 				var lat := exp(-pow((absf(wrapf(th, -PI, PI)) - 1.95) / 0.45, 2.0))
-				off += lat * mr * 0.016 * H * (1.0 + 0.5 * float(b["m_costas"]))
+				off += lat * back * 0.016 * H
 			if ease_bot > 0.0 and r <= 2:
 				off += ease_bot * [1.0, 0.85, 0.4][r]
 			var p := Vector3(x, y, z + zc) + dirv * off
@@ -795,10 +818,10 @@ static func _targets(ids: Dictionary, nv: int, j: Dictionary, g: Array, fit: Dic
 	var db6: float = float(dims[6][2]) + Rig.fat(H, gf, 0.4) / H + kyph * 0.01
 	var wsc: float = float(dims[6][0]) / 0.096
 	var fat_sh: float = Rig.fat(H, gf, 0.35) / H
-	var delt: float = maxf(mr, -0.2) * 0.014 * (1.0 + 0.5 * float(b["m_ombros"]))
-	var trap: float = maxf(mr, -0.1) * 0.012 * (1.0 + 0.5 * float(b["m_costas"]))
-	var pec7: float = mr * 0.014 * (1.0 + 0.5 * float(b["m_peito"])) * (1.0 - fdev * 0.6)
-	var lat7: float = mr * 0.014 * (1.0 + 0.5 * float(b["m_costas"]))
+	var delt: float = (maxf(mr, -0.2) + volume * float(b["m_ombros"])) * 0.014
+	var trap: float = (maxf(mr, -0.1) + volume * float(b["m_costas"])) * 0.012
+	var pec7: float = chest * 0.014 * (1.0 - fdev * 0.6)
+	var lat7: float = back * 0.014
 	var bust7: float = bust_amp / H * maxf(0.32 - sag * 0.2, 0.05)
 	var shoulder_rows := {
 		7: [j["armpit"], [[0, 0, df6 * 0.93 + bust7 * 0.3], [0.042 * wsc, 0, df6 * 0.9 + pec7 + bust7], [0.074 * wsc, 0.002, df6 * 0.72 + pec7 * 0.6 + bust7 * 0.6],
@@ -904,7 +927,7 @@ static func _targets(ids: Dictionary, nv: int, j: Dictionary, g: Array, fit: Dic
 			# músculo e gordura do braço
 			var up := int(spec[1]) == 0
 			if ri <= 3:
-				var bic := mr * (1.0 + 0.5 * float(b["m_bracos"])) * (1.0 - fdev * 0.4)
+				var bic := arms * (1.0 - fdev * 0.4)
 				rF += bic * 0.012 * H * (1.0 if ri == 2 else 0.5)
 				rB += bic * 0.009 * H
 				rL += (delt * H * 0.8 if ri == 1 else bic * 0.004 * H)
@@ -921,7 +944,7 @@ static func _targets(ids: Dictionary, nv: int, j: Dictionary, g: Array, fit: Dic
 				rM += fa
 			else:
 				var fo: float = arm_fat.call(0.28 if ri < 7 else 0.14)
-				var fm := mr * (1.0 + 0.4 * float(b["m_bracos"])) * (0.006 if ri == 5 else 0.003) * H
+				var fm := arms * (0.006 if ri == 5 else 0.003) * H
 				rF += fo + fm
 				rL += fo + fm
 				rB += fo + fm * 0.6
@@ -977,7 +1000,7 @@ static func _targets(ids: Dictionary, nv: int, j: Dictionary, g: Array, fit: Dic
 				rL += ft
 				rB += ft * 1.15
 				rM += ft * 1.25
-				var q := mr * (1.0 + 0.5 * float(b["m_coxas"]))
+				var q := thighs
 				rF += q * 0.014 * H
 				rL += q * 0.012 * H
 				rB += q * 0.008 * H
@@ -990,7 +1013,7 @@ static func _targets(ids: Dictionary, nv: int, j: Dictionary, g: Array, fit: Dic
 				rM += fk * 1.3
 			else:
 				var fc: float = fat.call(0.4 if ri < 7 else 0.16)
-				var cv := mr * (1.0 + 0.5 * float(b["m_panturrilhas"])) * (0.01 if ri == 5 else 0.004) * H
+				var cv := calves * (0.01 if ri == 5 else 0.004) * H
 				rF += fc
 				rL += fc + cv * 0.5
 				rB += fc + cv
@@ -1017,7 +1040,37 @@ static func _targets(ids: Dictionary, nv: int, j: Dictionary, g: Array, fit: Dic
 				if ri <= 2:
 					p.x = s * maxf(p.x * s, 0.006 * H)
 				P[row[m]] = p
+	MakeHuman.body(P, j)
+	if leg_s >= 1.0:
+		_drape_thighs(P, TT, LL, leg_s)
 	return P
+
+
+## Na passagem do tronco para as duas pernas o molde muda de eixo.
+## O tecido acompanha o volume da coxa desde o quadril, sem um ressalto
+## no primeiro anel. Mantém o gancho central e a abertura dos shorts.
+static func _drape_thighs(points: PackedVector3Array, torso: Array, legs: Array, hem: float) -> void:
+	var cover := smoothstep(1.0, 2.5, hem)
+	for side in 2:
+		var rows: Array = legs[side]
+		for k in range(1, 8):
+			var col := k if side == 0 else K - k
+			var id: int = torso[0][col]
+			var hip := points[torso[1][col]]
+			var upper := points[rows[0][k]].lerp(points[rows[1][k]], 0.2)
+			var seat := points[id]
+			var curve := hip.lerp(upper, 0.72)
+			curve.y = seat.y
+			seat = seat.lerp(curve, 0.89)
+			points[id] = seat
+			var thigh := points[rows[2][k]]
+			for r in 2:
+				var vi: int = rows[r][k]
+				var p := points[vi]
+				var t := (seat.y - p.y) / maxf(seat.y - thigh.y, 0.001)
+				var draped := seat.lerp(thigh, smoothstep(0.0, 1.13, t))
+				draped.y = p.y
+				points[vi] = p.lerp(draped, 0.94 * cover)
 
 
 # ------------------------------------------------------------------ montagem por pessoa
@@ -1025,11 +1078,17 @@ static func _targets(ids: Dictionary, nv: int, j: Dictionary, g: Array, fit: Dic
 ## Superfície do corpo de uma pessoa no nível final: posições e normais. `fit` vazio = corpo nu;
 ## com folgas (ver HumanBuilder / Wear) = a superfície por onde passa a roupa.
 static func surface(j: Dictionary, g: Array, fit: Dictionary) -> Dictionary:
+	var V := positions(j, g, fit)
+	return {"pos": V, "nrm": normals(V)}
+
+
+## O molde que controla a pele HM08 precisa só das posições. A casca das
+## roupas também pede normais, que são calculadas por surface.
+static func positions(j: Dictionary, g: Array, fit: Dictionary) -> PackedVector3Array:
 	var T := topo()
 	var P := _targets(T["ids"], int(T["nv"]), j, g, fit)
 	var C := _fit(T["lim"], P)
-	var V := _apply_v(T["s2"], _apply_v(T["s1"], C))
-	return {"pos": V, "nrm": normals(V)}
+	return _apply_v(T["s2"], _apply_v(T["s1"], C))
 
 
 ## Normais do nível final pelas faces (quadrados).

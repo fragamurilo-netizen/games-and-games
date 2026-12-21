@@ -1,0 +1,147 @@
+{
+  "_nota": "O morador repete peças próprias. A paleta de cada bairro se mistura à preferência pessoal. Os cortes opcionais em feminino substituem a lista comum. A escala da estampa é relativa ao tecido da peça.",
+  "paletas": {
+    "mare": ["#1E485A", "#377E86", "#71AEB8", "#EAD8BB", "#CD6548", "#F3EDE0"],
+    "coral": ["#A0433C", "#DD8161", "#F1B699", "#EADDCC", "#232F4B", "#508896"],
+    "cais": ["#204675", "#4583A8", "#98C0C8", "#EBE4D6", "#BB3B31", "#CE953E"],
+    "argila": ["#83382E", "#AC563B", "#D6A176", "#DAB787", "#424D41", "#F4E8D3"],
+    "folha": ["#284D41", "#567153", "#A1A980", "#CFAD70", "#FAF3DD", "#903835"],
+    "ouro": ["#A26029", "#C58725", "#F0C159", "#F5E5B8", "#67452E", "#30434A"],
+    "azeitona": ["#2C362D", "#545C3A", "#928C56", "#B8AD8A", "#E8DBB4", "#454C58"],
+    "cidade": ["#2F3A4B", "#6E7788", "#A2B1BE", "#F1EAE3", "#7F394C", "#323130"],
+    "vidro": ["#233349", "#576C83", "#B6CFE1", "#E9EFF2", "#C2AD93", "#666B70"],
+    "grafite": ["#20242D", "#3B434F", "#665D5A", "#B2A99B", "#DEDCD1", "#993F44"],
+    "vinho": ["#572338", "#883D54", "#BE7C7C", "#DFC0BF", "#EEE1CE", "#3C4056"],
+    "hortensia": ["#56465F", "#78688F", "#A899B2", "#D3CEDC", "#66959A", "#F3E8DC"],
+    "mata": ["#215957", "#20786C", "#87A64B", "#DBC14E", "#E88748", "#ECDFBB"],
+    "pitanga": ["#A6383F", "#DF5252", "#F3945F", "#FACB76", "#286A66", "#224457"],
+    "jabuticaba": ["#302938", "#533951", "#844875", "#D77D9E", "#E4B9C7", "#EDE5DB"],
+    "luz": ["#7199BF", "#8BB8A2", "#CE91A4", "#D3B197", "#F4ECDB", "#F1F3EF"]
+  },
+  "cidades": {
+    "porto_aurora": ["mare", "cais", "coral", "luz"],
+    "nova_paulania": ["grafite", "cidade", "vinho", "vidro"],
+    "planalto_central": ["argila", "vidro", "ouro", "azeitona"],
+    "serra_azul": ["hortensia", "folha", "vinho", "grafite"],
+    "ribeira_do_norte": ["mata", "pitanga", "cais", "ouro"],
+    "vilas": ["argila", "folha", "azeitona", "cais"]
+  },
+  "bairros": {
+    "favela": ["pitanga", "cais", "jabuticaba"], "conjunto": ["mare", "pitanga", "vinho"],
+    "palafitas": ["cais", "mata"], "porto": ["cais", "mare"], "orla_alta": ["mare", "coral"],
+    "centro_historico": ["argila", "vinho"], "industrial": ["grafite", "azeitona"],
+    "alpino": ["folha", "hortensia"], "chales": ["vinho", "folha"], "campus": ["mata", "jabuticaba"],
+    "superquadra": ["vidro", "luz"], "eixo": ["ouro", "vidro"], "casas_nobres": ["luz", "cidade"]
+  },
+  "bases": {
+    "jeans": ["#21334A", "#394F69", "#577794", "#748CA1", "#2C3441", "#333233"],
+    "sarja": ["#41402F", "#686744", "#5A412F", "#B5956C", "#D2BE9D", "#323643", "#5D6471", "#293848"],
+    "neutro": ["#21232C", "#2F3745", "#3D4154", "#484B51", "#464139", "#684C40", "#BAA59C", "#DAD0B9"],
+    "esporte": ["#1B232B", "#263247", "#522C41", "#2E4643", "#4D545F", "#1E5176", "#725879"]
+  },
+  "sapatos": {
+    "pele": ["#241F1C", "#3C2B21", "#924F2A", "#724731", "#20242A", "#372830", "#B98958"],
+    "leve": ["#DEDCD6", "#F5F2E8", "#1F282D", "#323843", "#314867", "#6D333B", "#9E7855", "#53655E"]
+  },
+  "armacoes": ["#28262A", "#6E432D", "#493329", "#814B52", "#916E44", "#524951", "#25443D", "#24334B"],
+  "regra": {
+    "praia": ["praia", "tomar_sol", "nadar"],
+    "esporte": ["caminhada", "pelada", "malhar", "jogar_volei", "jogar_bola", "jogar_basquete"],
+    "noite": ["bar", "beber", "jogar_sinuca", "comprar_bebida"],
+    "formal": ["igreja", "culto", "missa", "audiencia", "casamento", "velorio"],
+    "campo": ["trilha", "sitio", "pescar", "campo"]
+  },
+  "ocasioes": {
+    "casual": {
+      "cima": ["camiseta", "camisa_polo", "camiseta", "camisa_curta", "linho", "raglan", "camiseta_longa"],
+      "feminino": ["camiseta", "baby_look", "blusa_tres_quartos", "linho", "vestido", "vestido_midi", "camisa_polo"],
+      "baixo": ["calca_jeans", "sarja", "bermuda", "bermuda_jeans", "calca_cargo"],
+      "saia": ["calca_jeans", "sarja", "bermuda_jeans", "pescador", "saia_rodada", "saia_longa"],
+      "pes": ["tenis", "sapatenis", "sandalia", "tenis"], "estampas": ["liso", "liso", "liso", "listras", "listras_finas", "xadrez", "risca", "poa", "floral"], "bone": 12, "sol": 16
+    },
+    "classico": {
+      "cima": ["camisa", "linho", "camisa_curta", "camisa_polo"],
+      "feminino": ["blusa_social", "blusa_tres_quartos", "vestido_midi", "camisa_curta", "camisa_polo"],
+      "baixo": ["calca_social", "sarja", "calca_jeans"], "saia": ["saia_longa", "saia_social", "sarja", "pescador"],
+      "pes": ["sapato", "sapatenis", "sandalia"], "estampas": ["liso", "liso", "listras_finas", "xadrez", "poa", "floral"], "sol": 10
+    },
+    "praia": {
+      "cima": ["camisa_sol", "camiseta", "regata", "camisa_curta"],
+      "feminino": ["camisa_sol", "camiseta", "regata", "vestido_alca", "vestido_longo"],
+      "baixo": ["short", "bermuda", "bermuda_corrida"], "pes": ["chinelo", "sandalia"],
+      "estampas": ["liso", "liso", "listras", "floral", "poa"], "paletas": ["pitanga", "mare", "cais", "coral", "mata"], "bone": 42, "sol": 58
+    },
+    "esporte": {
+      "cima": ["malha_corrida", "regata", "camiseta", "camisa_sol"], "baixo": ["bermuda_corrida", "short", "bermuda", "calca_moletom"],
+      "saia": ["legging", "bermuda_corrida", "short", "calca_moletom"], "pes": ["tenis"],
+      "estampas": ["liso", "liso", "listras", "listras_finas"], "paletas": ["grafite", "cais", "pitanga", "mata", "jabuticaba"], "bone": 28, "sol": 19
+    },
+    "noite": {
+      "cima": ["camisa", "linho", "camisa_polo", "camisa_curta", "jaqueta_jeans"],
+      "feminino": ["vestido_longo", "vestido_midi", "vestido", "blusa_tres_quartos", "blusa_social", "jaqueta_jeans"],
+      "baixo": ["calca_social", "sarja", "calca_jeans"], "saia": ["saia_rodada", "saia_social", "calca_jeans", "sarja"],
+      "pes": ["sapatenis", "sapato", "tenis"], "pes_f": ["sapatilha", "sandalia", "bota", "tenis"],
+      "estampas": ["liso", "liso", "liso", "listras_finas", "risca", "floral", "poa"], "paletas": ["jabuticaba", "grafite", "vinho", "cidade", "hortensia", "vidro"]
+    },
+    "formal": {
+      "cima": ["camisa", "camisa_curta"], "feminino": ["camisa", "blusa_social", "vestido_midi", "blusa_tres_quartos"],
+      "baixo": ["calca_social", "sarja"], "saia": ["calca_social", "saia_social", "saia_longa"],
+      "pes": ["sapato"], "pes_f": ["sapatilha", "sapato", "salto"],
+      "estampas": ["liso", "liso", "liso", "risca", "listras_finas"], "paletas": ["vidro", "cidade", "luz"]
+    },
+    "chuva": {
+      "cima": ["corta_vento", "corta_vento", "jaqueta_jeans", "moletom"], "baixo": ["calca_jeans", "sarja", "calca_cargo"],
+      "pes": ["coturno", "bota", "tenis"], "estampas": ["liso", "liso", "liso", "listras"], "bone": 18
+    },
+    "serra": {
+      "cima": ["pulover", "flanela", "moletom", "jaqueta_jeans", "camiseta_longa"], "baixo": ["calca_jeans", "calca_cargo", "sarja"],
+      "pes": ["coturno", "bota", "sapatenis"], "estampas": ["liso", "liso", "listras", "xadrez"], "paletas": ["folha", "hortensia", "grafite", "vinho"]
+    },
+    "campo": {
+      "cima": ["flanela", "camisa_curta", "linho", "camisa_sol"], "baixo": ["calca_jeans", "calca_cargo", "sarja"],
+      "pes": ["bota", "coturno"], "estampas": ["xadrez", "xadrez", "listras", "liso"], "bone": 63, "sol": 26
+    },
+    "pijama": {
+      "cima": ["pijama", "pijama_curto"], "baixo": ["calca_pijama", "short_pijama"],
+      "pes": ["descalco"], "estampas": ["liso", "listras_finas", "risca", "poa", "liso"],
+      "paletas": ["luz", "vidro", "hortensia", "vinho", "mare"]
+    },
+    "banho": {
+      "cima": ["camisa_banho", "camisa_sol"], "baixo": ["bermuda_banho", "short_banho"],
+      "pes": ["descalco"], "estampas": ["liso", "listras", "faixa_peito"],
+      "paletas": ["pitanga", "mare", "cais", "coral", "mata"]
+    },
+    "casa": {
+      "cima": ["camiseta", "camiseta_longa", "raglan", "moletom"], "baixo": ["calca_moletom", "bermuda"],
+      "pes": ["chinelo", "sandalia"], "estampas": ["liso", "listras", "poa", "liso"]
+    },
+    "juvenil": {
+      "cima": ["camiseta", "camiseta_longa", "camisa_polo", "raglan"], "baixo": ["calca_jeans", "bermuda_jeans", "bermuda", "calca_moletom"],
+      "pes": ["tenis", "sapatenis"], "estampas": ["liso", "liso", "listras", "xadrez", "poa"], "bone": 21
+    }
+  },
+  "uniformes": {
+    "campo": ["caseiro", "lavrador", "tratorista"],
+    "praia_trab": ["quiosqueiro", "vendedor ambulante", "marinheiro"],
+    "gari": ["gari"],
+    "bar": ["barbeiro", "cabeleireiro", "manicure", "esteticista", "garçom"],
+    "mercado": ["caixa", "atendente", "balconista", "frentista", "operador de caixa", "gerente de supermercado"],
+    "padeiro": ["açougueiro"],
+    "creche": ["educador infantil"],
+    "hotel": ["recepcionista de hotel", "recepcionista de pousada"],
+    "limpeza": ["diarista", "zelador", "servente", "faxineiro", "auxiliar de limpeza", "copeiro"],
+    "policia": ["policial militar", "sargento PM", "comandante de batalhão"],
+    "policia_civil": ["investigador de polícia", "escrivão de polícia", "agente de polícia"],
+    "bombeiro": ["bombeiro militar", "cabo bombeiro"],
+    "vigilante": ["segurança"],
+    "enfermagem": ["técnico de enfermagem"],
+    "saude": ["médico", "médico plantonista", "técnico de laboratório"],
+    "agente_saude": ["agente comunitário de saúde"],
+    "rodoviario": ["rodoviário", "bilheteiro", "motorista de entrega", "motorista de aplicativo", "taxista", "entregador", "caminhoneiro", "motorista_caminhao"],
+    "oficina": ["estoquista", "pedreiro", "técnico de manutenção", "estivador", "operador de empilhadeira", "conferente", "operador de guindaste", "mecânico de aviação", "operador de usina", "eletricista"],
+    "social": ["dono do comércio", "auxiliar de escritório", "servidor público", "secretário paroquial", "bibliotecário", "inspetor de alunos", "secretário escolar", "diretor", "professor universitário", "secretário acadêmico", "telefonista do 193", "gerente de hotel", "psicólogo", "corretor de imóveis", "sacristao", "motorista_particular"]
+  },
+  "oficina": {"blusa": ["camisa_curta", "camiseta_longa", "camisa_polo"], "calca": ["calca_cargo", "calca_jeans"], "cores_blusa": ["#3E5363","#59615B","#325D84","#818B98","#D1793F"], "cores_calca": ["#262F35","#434844","#2F3A48"], "calcado": ["#302721","#322D25","#232326"], "chapeu": "bone"},
+  "botas": ["oficina", "policia", "vigilante", "campo", "gari", "bombeiro", "socorrista"],
+  "servico_externo": ["oficina", "gari", "praia_trab", "campo", "agente_saude"]
+}

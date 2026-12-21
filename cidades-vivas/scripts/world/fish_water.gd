@@ -7,14 +7,26 @@ extends RefCounted
 
 static var costa: CostaVerde
 static var _river_idx: Dictionary = {}    # Vector2i (célula de 250 m) -> [[rio, ponto], ...]
+static var _lakes: Array = []
 static var _rules: Dictionary = {}
 
 
 static func bind(cv: CostaVerde) -> void:
 	costa = cv
 	_river_idx.clear()
+	_lakes.clear()
 	if cv == null:
 		return
+	for lake: Dictionary in cv.data.meta.get("lagos", []):
+		var poly := PackedVector2Array()
+		for point: Array in lake["pts"]:
+			poly.append(Vector2(float(point[0]), float(point[1])))
+		if poly.is_empty():
+			continue
+		var rect := Rect2(poly[0], Vector2.ZERO)
+		for q in poly:
+			rect = rect.expand(q)
+		_lakes.append([rect.grow(0.1), poly, float(lake["nivel"]) + 0.02])
 	var rivers: Array = cv.data.meta.get("rios", [])
 	for ri in rivers.size():
 		var pts: Array = rivers[ri]["pts"]
@@ -58,12 +70,10 @@ static func sample(x: float, z: float) -> Dictionary:
 	var data := costa.data
 	var h := data.base_height(x, z)
 	# lagos
-	for l: Dictionary in data.meta.get("lagos", []):
-		var poly := PackedVector2Array()
-		for p: Array in l["pts"]:
-			poly.append(Vector2(float(p[0]), float(p[1])))
-		if Geometry2D.is_point_in_polygon(Vector2(x, z), poly):
-			var lv := float(l["nivel"]) + 0.02
+	var pt := Vector2(x, z)
+	for lake: Array in _lakes:
+		if (lake[0] as Rect2).has_point(pt) and Geometry2D.is_point_in_polygon(pt, lake[1]):
+			var lv: float = lake[2]
 			return _finish({"tipo": "lago", "fundo": maxf(lv - h, 1.2), "nivel": lv}, x, z)
 	# lagoas do campo (Wilds)
 	if data.wilds:

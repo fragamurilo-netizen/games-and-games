@@ -30,9 +30,19 @@ var _pin_name := ""
 var _caption := ""
 var teleport_armed := false      # o botão foi apertado: o próximo clique teleporta
 var _btn: Button
+var _controls: HBoxContainer
+var _gps_btn: Button
+var _mode_btn: Button
+var _fit_btn: Button
+var _clear_btn: Button
+var _nav_card: StyleBoxFlat
+var _fit_pending := false
+var _occupied: Array[Rect2] = []
+var _cursor_keys := false
+const FOOTER := 104.0
 var _labels: Array = []          # [texto, Vector2 mundo, tipo]
 
-static var _cell_meshes: Dictionary = {}   # Vector2i -> ArrayMesh 2D (ruas e prédios)
+static var _cell_meshes: Dictionary = {}   # Vector2i -> MapTile ou null
 
 
 func setup(g: Node, cv: CostaVerde) -> void:
@@ -72,6 +82,9 @@ func _collect_labels() -> void:
 		_labels.append([String(i["nome"]), _v2(i["c"]), "ilha"])
 	for k: Dictionary in m.get("marcos", []):
 		_labels.append([String(k["nome"]), _v2(k["c"]), "marco"])
+	if game.get("ferry"):
+		for stop: Dictionary in game.ferry.stops:
+			_labels.append([stop.name, Vector2(stop.from.x, stop.from.z), "balsa"])
 	for r: Dictionary in m.get("rodovias", []):
 		if String(r.get("id", "")) != "":
 			_labels.append([String(r["id"]), _v2(r["c"]), "rodovia"])
@@ -89,7 +102,13 @@ func open() -> void:
 	size = get_viewport_rect().size
 	var p: Vector3 = game.player.global_position
 	center = Vector2(p.x, p.z)
-	zoom = 0.08
+	zoom = 0.26
+	_fit_pending = false
+	_cursor_keys = false
+	_hover = ""
+	_mouse = Vector2.INF
+	_rpress = Vector2.INF
+	_lpress = Vector2.INF
 	teleport_armed = false
 	get_tree().paused = true
 	_layout_chrome()
@@ -122,15 +141,62 @@ func _input(ev: InputEvent) -> void:
 		shortcut_teleport()
 		get_viewport().set_input_as_handled()
 	elif ev is InputEventJoypadButton and ev.pressed and (ev as InputEventJoypadButton).button_index == JOY_BUTTON_RIGHT_STICK:
-		var p: Vector3 = game.player.global_position
-		center = Vector2(p.x, p.z)
-		queue_redraw()
+		_recenter()
 		get_viewport().set_input_as_handled()
+	elif ev is InputEventKey and ev.pressed:
+		var key := ev as InputEventKey
+		match key.keycode:
+			KEY_R:
+				fit_route()
+			KEY_DELETE:
+				_clear_gps()
+			KEY_HOME:
+				_recenter()
+			KEY_PLUS, KEY_EQUAL, KEY_KP_ADD:
+				_zoom(1.25)
+			KEY_MINUS, KEY_KP_SUBTRACT:
+				_zoom(0.8)
+			KEY_SPACE:
+				if not key.echo:
+					_toggle_waypoint(size * 0.5)
+			KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN:
+				_cursor_keys = true
+				var dir := Vector2.RIGHT if key.keycode == KEY_RIGHT else Vector2.LEFT
+				if key.keycode == KEY_UP or key.keycode == KEY_DOWN:
+					dir = Vector2.UP if key.keycode == KEY_UP else Vector2.DOWN
+				center += dir * (110.0 if key.shift_pressed else 45.0) / zoom
+				_hover = costa.place_name(Vector3(center.x, 0, center.y))
+				queue_redraw()
+			_:
+				return
+		get_viewport().set_input_as_handled()
+
+
+func _recenter() -> void:
+	var p: Vector3 = game.player.global_position
+	center = Vector2(p.x, p.z)
+	_hover = costa.place_name(p)
+	queue_redraw()
+
+
+func _zoom(factor: float) -> void:
+	zoom = clampf(zoom * factor, MIN_ZOOM, MAX_ZOOM)
+	queue_redraw()
 
 
 ## Controle: analógico esquerdo anda pelo mapa, gatilhos dão zoom (R2 aproxima, L2 afasta).
 func _process(delta: float) -> void:
-	if not visible or not Pad.active:
+	if not visible:
+		return
+	# A simulação está pausada. O cálculo em segundo plano pode terminar
+	# enquanto o jogador consulta o mapa.
+	if game.hud.gps.network.task != -1:
+		game.hud._update_route()
+		if game.hud.gps.network.task == -1:
+			if _fit_pending:
+				fit_route()
+			queue_redraw()
+	if not Pad.active:
 		return
 	var ls := Pad.stick(false)
 	var d := Pad.dev()
@@ -186,6 +252,7 @@ func _gui_input(ev: InputEvent) -> void:
 	elif ev is InputEventMouseMotion:
 		var mm := ev as InputEventMouseMotion
 		_mouse = mm.position
+		_cursor_keys = false
 		if mm.button_mask & (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT):
 			center -= mm.relative / zoom
 		var w := _to_world(mm.position)
@@ -209,15 +276,16 @@ func _draw() -> void:
 	var x0 := _to_screen(Vector2(d.x0, d.z0))
 	draw_texture_rect(tex, Rect2(x0, Vector2(d.w, d.h) * d.res * zoom), false)
 	if zoom >= DETAIL_ZOOM:
-		var a := _to_world(Vector2.ZERO)
-		var b := _to_world(size)
+		var a := _to_world(Vector2.ZERO) - Vector2.ONE * MAP_MARGIN
+		var b := _to_world(size) + Vector2.ONE * MAP_MARGIN
 		var c0 := CostaVerde.cell_of(Vector3(a.x, 0, a.y))
 		var c1 := CostaVerde.cell_of(Vector3(b.x, 0, b.y))
-		if (c1.x - c0.x + 1) * (c1.y - c0.y + 1) <= 120:
+		if (c1.x - c0.x + 1) * (c1.y - c0.y + 1) <= 420:
 			draw_set_transform(size * 0.5 - center * zoom, 0.0, Vector2(zoom, zoom))
 			# no máximo algumas células novas por quadro (cada uma leva alguns ms para montar)
-			var budget := 6
+			var budget := 4
 			var pending := false
+			var tiles: Array[MapTile] = []
 			for cz in range(c0.y, c1.y + 1):
 				for cx in range(c0.x, c1.x + 1):
 					var k := Vector2i(cx, cz)
@@ -229,33 +297,46 @@ func _draw() -> void:
 						budget -= 1
 						got = cell_mesh(costa, k)
 					if got:
-						draw_mesh(got, null)
+						tiles.append(got)
+			_draw_tiles(self, tiles, Transform2D.IDENTITY)
 			if pending:
 				queue_redraw.call_deferred()
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var local = game.hud.map
+		if local and local.tex:
+			draw_texture_rect(local.tex, Rect2(_to_screen(local.origin), local.tex.get_size() * zoom), false)
+	_occupied.clear()
+	if game.hud.gps.target.is_finite():
+		_occupied.append(Rect2(24, 94, 370, 146))
 	_draw_labels()
+	if zoom > 1.1:
+		_draw_streets()
+	game.hud.gps.draw_path(self, _to_screen, false)
 	_draw_waypoint()
 	_draw_pin()
 	_draw_player()
-	if Pad.active:
+	_draw_navigation()
+	if Pad.active or _cursor_keys:
 		_draw_pad_cross()
 	if teleport_armed and _mouse != Vector2.INF and not _ui_blocks(_mouse):
 		draw_arc(_mouse, 13.0, 0.0, TAU, 24, Color("3cc8c0"), 2.0, true)
 	# barra de baixo: indicação do destino e o botão Teleportar (filho, à direita)
 	_layout_chrome()
-	draw_rect(Rect2(0, size.y - 88, size.x, 88), Color(0.03, 0.04, 0.05, 0.86))
+	draw_rect(Rect2(0, size.y - FOOTER, size.x, FOOTER), Color("0c1421f5"))
+	draw_rect(Rect2(0, size.y - FOOTER, size.x, 2), Color("354657"))
 	var cap_col := Color("9ef0ea") if _pin != Vector2.INF or teleport_armed else Color(0.85, 0.86, 0.86)
-	draw_string(f_body, Vector2(28, size.y - 52), _caption, HORIZONTAL_ALIGNMENT_LEFT, size.x - 260.0, 18, cap_col)
-	var hint := "Arraste para mover  ·  Roda aproxima  ·  Clique marca o destino  ·  Botão direito marca o GPS  ·  Enter teleporta  ·  M ou Esc fecha"
+	draw_string(f_body, Vector2(36, size.y - 61), _caption, HORIZONTAL_ALIGNMENT_LEFT, size.x - 520.0, 24, cap_col)
+	var hint := "Arraste ou setas   ·   + / −  Zoom   ·   Espaço ou botão direito  GPS   ·   R  Rota inteira   ·   Enter  Teleportar   ·   M  Fechar"
 	if Pad.active:
 		hint = "Analógico move  ·  %s aproxima, %s afasta  ·  %s marca o GPS  ·  %s teleporta  ·  %s volta para você  ·  %s fecha" % [
 			Pad.label("rt"), Pad.label("lt"), Pad.label("a"), Pad.label("y"), Pad.label("rs"), Pad.label("b")]
-	draw_string(f_body, Vector2(28, size.y - 16), hint, HORIZONTAL_ALIGNMENT_LEFT, size.x - 56.0, 16, Color(0.78, 0.8, 0.8))
+	draw_string(f_body, Vector2(36, size.y - 23), hint, HORIZONTAL_ALIGNMENT_LEFT, size.x - 510.0, 19, Color("c6d4de"))
+	# A faixa protege os nomes da cidade e da posição do ponteiro sobre as áreas claras.
+	draw_rect(Rect2(0, 0, size.x, 84), Color("0c1421ef"))
+	draw_rect(Rect2(36, 21, 5, 42), Color("ff7958"))
+	draw_string(f_title, Vector2(58, 56), "COSTA VERDE", HORIZONTAL_ALIGNMENT_LEFT, -1, 39, Color.WHITE)
 	if _hover != "":
-		draw_string(f_title, Vector2(size.x - 28, 88), _hover, HORIZONTAL_ALIGNMENT_RIGHT, size.x * 0.45, 20, Color(1, 1, 1))
-	draw_string(f_title, Vector2(28, 52), "ESTADO DE COSTA VERDE", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(1, 1, 1))
-	if teleport_armed and _pin == Vector2.INF:
-		draw_string(f_body, Vector2(28, 84), "Modo teleporte: clique em qualquer ponto do mapa", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("3cc8c0"))
+		draw_string(f_body, Vector2(280, 51), _hover, HORIZONTAL_ALIGNMENT_LEFT, maxf(0, size.x - _controls.size.x - 550.0), 23, Color("ccdae7"))
 	_draw_scale()
 
 
@@ -274,6 +355,8 @@ func _draw_labels() -> void:
 				col = Color(0.62, 0.84, 1.0)
 			"ilha":
 				col = Color(0.9, 0.95, 0.85)
+			"balsa":
+				col = Color("6de4ce")
 			"marco":
 				col = Color(1.0, 0.86, 0.6)
 		if size_px == 0:
@@ -285,10 +368,12 @@ func _draw_labels() -> void:
 		var text: String = (l[0] as String).to_upper() if kind == "cidade" else l[0]
 		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
 		var at := sp - Vector2(w * 0.5, -size_px * 0.35)
+		if not _reserve(Rect2(at - Vector2(7, size_px+5), Vector2(w+14, size_px+12))):
+			continue
 		if kind == "rodovia":
 			draw_rect(Rect2(at - Vector2(5, size_px * 0.95), Vector2(w + 10, size_px * 1.3)), Color("1d6b3a"))
 			draw_rect(Rect2(at - Vector2(5, size_px * 0.95), Vector2(w + 10, size_px * 1.3)), Color(1, 1, 1, 0.9), false, 1.5)
-		elif kind == "marco":
+		elif kind in ["marco", "balsa"]:
 			draw_circle(sp, 3.5, col)
 			at.y -= 10
 		draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, 5, Color(0, 0, 0, 0.6))
@@ -297,6 +382,8 @@ func _draw_labels() -> void:
 
 ## Botão direito sem arrastar: marca o destino do GPS ali (ou tira, se clicar perto dele).
 func _toggle_waypoint(sp: Vector2) -> void:
+	if _ui_blocks(sp):
+		return
 	var hud: Node = game.get("hud")
 	if hud == null or not hud.has_method("set_waypoint"):
 		return
@@ -304,7 +391,9 @@ func _toggle_waypoint(sp: Vector2) -> void:
 	if cur != Vector3.INF and _to_screen(Vector2(cur.x, cur.z)).distance_to(sp) < 14.0:
 		hud.call("set_waypoint", Vector3.INF)
 	else:
-		var w := _to_world(sp)
+		var w := _snap_label(sp)
+		if not w.is_finite():
+			w = _to_world(sp)
 		hud.call("set_waypoint", Vector3(w.x, 0.0, w.y))
 	queue_redraw()
 
@@ -329,8 +418,10 @@ func _label_px(kind: String) -> int:
 			return 15 if zoom > 0.03 else 0
 		"ilha":
 			return 14 if zoom > 0.025 else 0
+		"balsa":
+			return 17 if zoom > 0.045 else 0
 		"marco":
-			return 13 if zoom > 0.09 else 0
+			return 16 if zoom > 0.09 else 0
 		"rodovia":
 			return 13 if zoom > 0.04 else 0
 	return 0
@@ -340,7 +431,7 @@ func _draw_waypoint() -> void:
 	var hud: Node = game.get("hud")
 	if hud == null:
 		return
-	var wp: Vector3 = hud.get("waypoint")
+	var wp: Vector3 = hud.gps_target()
 	if wp == Vector3.INF:
 		return
 	var sp := _to_screen(Vector2(wp.x, wp.z))
@@ -383,12 +474,12 @@ func _draw_player() -> void:
 
 func _draw_scale() -> void:
 	var m := 1000.0
-	for cand: float in [100.0, 250.0, 500.0, 1000.0, 2000.0, 5000.0, 10000.0]:
+	for cand: float in [25.0, 50.0, 100.0, 250.0, 500.0, 1000.0, 2000.0, 5000.0, 10000.0]:
 		if cand * zoom >= 80.0:
 			m = cand
 			break
 	var px := m * zoom
-	var at := Vector2(size.x - 28 - px, 60)
+	var at := Vector2(_controls.position.x - 40 - px, 59)
 	draw_line(at, at + Vector2(px, 0), Color(1, 1, 1), 3.0)
 	var txt := ("%d km" % int(m / 1000.0)) if m >= 1000.0 else ("%d m" % int(m))
 	draw_string(f_body, at + Vector2(0, -8), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1))
@@ -397,6 +488,24 @@ func _draw_scale() -> void:
 # ------------------------------------------------------------------ teleporte
 
 func _build_button() -> void:
+	_controls = HBoxContainer.new()
+	_controls.add_theme_constant_override("separation", 8)
+	add_child(_controls)
+	_nav_card = _style_of(Color("101e2ef5"))
+	_nav_card.set_corner_radius_all(14)
+	_nav_card.border_color = Color("345064")
+	_mode_btn = _map_button("Automático", "Alternar entre automático, a pé e carro", _switch_mode)
+	_fit_btn = _map_button("Rota inteira", "Enquadrar o percurso (R)", fit_route)
+	_clear_btn = _map_button("Limpar", "Apagar destino do GPS (Delete)", _clear_gps)
+	_map_button("−", "Afastar", _zoom.bind(0.8))
+	_map_button("+", "Aproximar", _zoom.bind(1.25))
+	_map_button("Centralizar", "Voltar ao jogador", _recenter)
+	_gps_btn = _map_button("Marcar GPS", "Traçar rota até o ponto escolhido ou o centro", _mark_gps)
+	_gps_btn.reparent(self)
+	_gps_btn.add_theme_stylebox_override("normal", _style_of(Color("ff5d8f")))
+	_gps_btn.add_theme_stylebox_override("hover", _style_of(Color("ff93b4")))
+	_gps_btn.add_theme_color_override("font_color", Color("180c1e"))
+	_gps_btn.add_theme_color_override("font_hover_color", Color("180c1e"))
 	_btn = Button.new()
 	_btn.name = "Teleportar"
 	_btn.text = "Teleportar"
@@ -414,11 +523,33 @@ func _build_button() -> void:
 	_refresh_ui()
 
 
+func _map_button(caption: String, hint: String, action: Callable) -> Button:
+	var b := Button.new()
+	b.text = caption
+	b.tooltip_text = hint
+	b.custom_minimum_size = Vector2(50, 48)
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.add_theme_font_override("font", f_title)
+	b.add_theme_font_size_override("font_size", 23 if caption.length() > 1 else 30)
+	b.add_theme_stylebox_override("normal", _style_of(Color("202d3c")))
+	b.add_theme_stylebox_override("hover", _style_of(Color("224d58")))
+	b.pressed.connect(action)
+	_controls.add_child(b)
+	return b
+
+
 func _layout_chrome() -> void:
 	if _btn == null:
 		return
-	_btn.position = Vector2(size.x - 224.0, size.y - 80.0)
-	_btn.size = Vector2(196.0, 42.0)
+	_fit_btn.disabled = not game.hud.gps.target.is_finite()
+	_clear_btn.disabled = not game.hud.waypoint.is_finite()
+	_controls.reset_size()
+	_controls.position = Vector2(size.x - _controls.size.x - 34, 18)
+	_gps_btn.position = Vector2(size.x - 450, size.y - 80)
+	_gps_btn.size = Vector2(200, 56)
+	_btn.position = Vector2(size.x - 234.0, size.y - 80.0)
+	_btn.size = Vector2(200.0, 56.0)
 
 
 func _style_of(bg: Color) -> StyleBoxFlat:
@@ -447,15 +578,18 @@ func _refresh_ui() -> void:
 	elif _pin != Vector2.INF:
 		var p: Vector3 = game.player.global_position
 		var d := Vector2(p.x - _pin.x, p.z - _pin.y).length()
-		var dist := ("%d m" % int(round(d))) if d < 950.0 else ("%.1f km" % (d / 1000.0))
+		var dist := ("%d m" % int(round(d))) if d < 950.0 else ("%.1f km" % (d / 1000.0)).replace(".", ",")
 		var nome := _pin_name if _pin_name != "" else "ponto marcado"
 		_caption = "Destino: %s  ·  %s" % [nome, dist]
 		_btn.text = "Teleportar"
 		bg = Color("ff6b4a")
 		hover = Color("ff8668")
 	else:
-		_caption = "Clique no mapa para marcar o destino  ·  ou em Teleportar e depois no mapa"
+		_caption = "Clique no mapa para escolher um destino e traçar a rota." if not Pad.active else "Mire no destino para teleportar ou marcar o GPS."
 		_btn.text = "Teleportar"
+	var text_color := Color("17101b") if _pin != Vector2.INF else Color.WHITE
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		_btn.add_theme_color_override(state, text_color)
 	var normal := _style_of(bg)
 	var hot := _style_of(hover)
 	var down := _style_of(bg.darkened(0.08))
@@ -475,7 +609,9 @@ func pin_world() -> Vector2:
 
 
 func _ui_blocks(sp: Vector2) -> bool:
-	if sp.y > size.y - 88.0:
+	if game.hud.gps.target.is_finite() and Rect2(30, 100, 354, 134).has_point(sp):
+		return true
+	if sp.y > size.y - FOOTER or sp.y < 84.0:
 		return true
 	return _btn != null and Rect2(_btn.position, _btn.size).has_point(sp)
 
@@ -607,6 +743,7 @@ const RIBBED := ["galpao", "hangar", "terminal", "usina"]
 const FLAT_TOP := ["predio", "torre", "bloco", "lamina", "comercio", "ministerio", "campus"]
 ## telhado dos prédios de serviço (CivicPlan), forte para achar de longe
 const CIVIC_ROOF := {
+	"academia": Color("138d7c"),
 	"hospital": Color("eceae6"), "upa": Color("eceae6"), "posto_saude": Color("e6e3de"),
 	"delegacia": Color("3f5a86"), "batalhao": Color("3a5079"), "base_policia": Color("466394"),
 	"bombeiros": Color("b8453a"), "creche": Color("d9b44a"), "faculdade": Color("c9a24a"), "escola": Color("d4ad48"),
@@ -683,14 +820,44 @@ static func _rnd(i: int, j: int, s: int) -> float:
 	return float(hash(Vector3i(i, j, s)) & 0xFFFF) / 65535.0
 
 
+# Um pedaço tem no máximo 32 m de eixo. Inclui as pontas e acostamentos
+# que a câmera vê mesmo quando o centro desse pedaço fica fora da tela.
+const MAP_MARGIN := 50.0
+const STRIP_LENGTH := 32.0
+const TILE_LAYERS := 4
+
+
+class MapTile:
+	var layers: Array[ArrayMesh] = []
+
+	func append(tris: Tris) -> void:
+		if tris.v.is_empty():
+			layers.append(null)
+			return
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = tris.v
+		arr[Mesh.ARRAY_COLOR] = tris.c
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		layers.append(mesh)
+
+
+static func _draw_tiles(ci: CanvasItem, tiles: Array[MapTile], xf: Transform2D) -> void:
+	# Desenha a mesma camada em TODAS as células antes de passar à seguinte.
+	# Uma calçada da vizinha jamais recobre uma pista no limite da célula.
+	for i in TILE_LAYERS:
+		for tile in tiles:
+			if tile.layers[i]:
+				ci.draw_mesh(tile.layers[i], null, xf)
+
+
 static func cached_cell_mesh(k: Vector2i) -> Variant:
-	## A malha da célula se já foi feita (pode ser null: célula vazia); false se ainda não.
+	## null indica célula vazia. false indica célula ainda sem leitura.
 	return _cell_meshes[k] if _cell_meshes.has(k) else false
 
 
-static func cell_mesh(cv: CostaVerde, k: Vector2i) -> ArrayMesh:
-	## Malha 2D (metros x, z) com o que tem na célula, em camadas: chão (copas, praças, campos),
-	## calçada, meio-fio, asfalto, pintura, sombra e telhados. Feita uma vez e guardada.
+static func cell_mesh(cv: CostaVerde, k: Vector2i) -> MapTile:
 	if _cell_meshes.has(k):
 		return _cell_meshes[k]
 	var d := cv.data
@@ -699,29 +866,28 @@ static func cell_mesh(cv: CostaVerde, k: Vector2i) -> ArrayMesh:
 	var curb := Tris.new()
 	var asphalt := Tris.new()
 	var paint := Tris.new()
+	var deck := Tris.new()
 	var shade := Tris.new()
 	var roofs := Tris.new()
 	_cell_trees(d, k, ground)
 	_cell_areas(d, k, ground)
-	_cell_roads(d, k, casing, curb, asphalt, paint)
+	_cell_roads(d, k, casing, curb, asphalt, paint, deck)
 	_cell_buildings(d, k, shade, roofs)
-	var all := Tris.new()
-	for t: Tris in [ground, casing, curb, asphalt, paint, shade, roofs]:
-		all.add(t)
-	var verts := all.v
-	var cols := all.c
-	var mesh: ArrayMesh = null
-	if not verts.is_empty():
-		var arr := []
-		arr.resize(Mesh.ARRAY_MAX)
-		arr[Mesh.ARRAY_VERTEX] = verts
-		arr[Mesh.ARRAY_COLOR] = cols
-		mesh = ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	_cell_meshes[k] = mesh
+	var tile: MapTile = null
+	if not (ground.v.is_empty() and casing.v.is_empty() and asphalt.v.is_empty() and deck.v.is_empty() and roofs.v.is_empty()):
+		tile = MapTile.new()
+		ground.add(casing)
+		ground.add(curb)
+		tile.append(ground)
+		tile.append(asphalt)
+		tile.append(paint)
+		deck.add(shade)
+		deck.add(roofs)
+		tile.append(deck)
+	_cell_meshes[k] = tile
 	if _cell_meshes.size() > MAX_CELL_MESHES:
 		_cell_meshes.erase(_cell_meshes.keys()[0])
-	return mesh
+	return tile
 
 
 static func _cell_trees(d: WorldData, k: Vector2i, out: Tris) -> void:
@@ -829,23 +995,75 @@ static func _cell_areas(d: WorldData, k: Vector2i, out: Tris) -> void:
 				out.box(c, ax * hw, az * hd, Color("b9b3a5"))
 
 
-static func _jkey(p: Vector3) -> Vector2i:
-	return Vector2i(roundi(p.x * 2.0), roundi(p.z * 2.0))
-
-
-static func _cell_roads(d: WorldData, k: Vector2i, casing: Tris, curb: Tris, asphalt: Tris, paint: Tris) -> void:
-	var roads := d.roads_in_cell(k.x, k.y)
-	# em cada cruzamento: meia largura (com calçada) das vias que chegam nele, por via
-	var junc := {}
+static func _junctions(roads: Array, bounds: Rect2) -> Dictionary:
+	# V_JUNCTION marca uma região. Os dois eixos raramente têm um vértice
+	# exatamente no encontro. A interseção usa a mesma tolerância de StreetGraph.
+	var grid := {}
+	var cuts := {}
+	var area := bounds.grow(18.0)
 	for rd: Dictionary in roads:
-		var pts: PackedVector3Array = rd["pts"]
-		var fl: PackedByteArray = rd["flags"]
-		for i in pts.size():
-			if (fl[i] & WorldData.V_JUNCTION) != 0:
-				var key := _jkey(pts[i])
-				if not junc.has(key):
-					junc[key] = []
-				(junc[key] as Array).append([int(rd["id"]), float(rd["hw"])])
+		var id := int(rd.id)
+		if int(rd.cls) not in StreetGraph.CAR_CLASSES:
+			continue
+		var pts: PackedVector3Array = rd.pts
+		var flags: PackedByteArray = rd.flags
+		for i in pts.size() - 1:
+			if flags[i] & flags[i + 1] & WorldData.V_TUNNEL:
+				continue
+			var a := Vector2(pts[i].x, pts[i].z)
+			var b := Vector2(pts[i + 1].x, pts[i + 1].z)
+			var box := Rect2(a, b - a).abs()
+			if not area.intersects(box, true):
+				continue
+			var span := b - a
+			var length := span.length()
+			if length < 0.01:
+				continue
+			var dir := span / length
+			var entry := [id, a, b, dir, pts[i].y, pts[i + 1].y, float(rd.hw)]
+			var lo := Vector2i((box.position / 24.0).floor())
+			var hi := Vector2i((box.end / 24.0).floor())
+			for y in range(lo.y, hi.y + 1):
+				for x in range(lo.x, hi.x + 1):
+					var key := Vector2i(x, y)
+					if not grid.has(key):
+						grid[key] = []
+					var bucket: Array = grid[key]
+					for other: Array in bucket:
+						if int(other[0]) == id or absf(dir.dot(other[3])) > 0.94:
+							continue
+						var hit: Variant = Geometry2D.segment_intersects_segment(a, b, other[1], other[2])
+						if hit == null:
+							continue
+						var p: Vector2 = hit
+						if Vector2i((p / 24.0).floor()) != key:
+							continue
+						var c: Vector2 = other[1]
+						var h := lerpf(pts[i].y, pts[i+1].y, a.distance_to(p) / length)
+						var h2 := lerpf(other[4], other[5], c.distance_to(p) / c.distance_to(other[2]))
+						if absf(h - h2) > 2.5:
+							continue
+						var sine := absf(dir.cross(other[3]))
+						_record_cross(cuts, id, p, float(other[6]) / sine, dir)
+						_record_cross(cuts, int(other[0]), p, float(rd.hw) / sine, other[3])
+					bucket.append(entry)
+	return cuts
+
+
+static func _record_cross(cuts: Dictionary, id: int, p: Vector2, width: float, dir: Vector2) -> void:
+	if not cuts.has(id):
+		cuts[id] = []
+	for cross_at: Array in cuts[id]:
+		if p.distance_squared_to(cross_at[0]) < 1.0:
+			cross_at[1] = maxf(float(cross_at[1]), width + 4.0)
+			return
+	cuts[id].append([p, width + 4.0, dir])
+
+
+static func _cell_roads(d: WorldData, k: Vector2i, casing: Tris, curb: Tris, asphalt: Tris, paint: Tris, deck: Tris) -> void:
+	var roads := d.roads_in_cell(k.x, k.y)
+	var rect := Rect2(Vector2(k) * WorldData.CELL, Vector2.ONE * WorldData.CELL)
+	var cuts := _junctions(roads, rect)
 	for rd: Dictionary in roads:
 		var cls := int(rd["cls"])
 		var hw: float = rd["hw"]
@@ -872,53 +1090,57 @@ static func _cell_roads(d: WorldData, k: Vector2i, casing: Tris, curb: Tris, asp
 			WorldData.PASSARELA:
 				edge = 0.3
 				edge_col = Color("8f8a80")
-		var segs: Array = []      # [a, b] sem túnel
+		var segs: Array = []
+		var arc := float(rd.arc)
+		var was_owned := false
 		for i in pts.size() - 1:
-			if (fl[i] & fl[i + 1] & WorldData.V_TUNNEL) != 0:
-				continue
-			var a := Vector2(pts[i].x, pts[i].z)
-			var b := Vector2(pts[i + 1].x, pts[i + 1].z)
-			segs.append([a, b])
+			var p0 := Vector2(pts[i].x, pts[i].z)
+			var p1 := Vector2(pts[i+1].x, pts[i+1].z)
+			var length := p0.distance_to(p1)
+			var count := maxi(1, ceili(length / STRIP_LENGTH))
 			var bridge := (fl[i] & fl[i + 1] & WorldData.V_BRIDGE) != 0
-			var ec := BRIDGE if bridge else edge_col
-			var ew := edge + (0.9 if bridge else 0.0)
-			casing.seg(a, b, hw + ew, ec)
-			casing.disc(b, hw + ew, ec)
-			if i == 0 or (fl[i] & WorldData.V_TUNNEL) != 0:
-				casing.disc(a, hw + ew, ec)
-			if cls == WorldData.RUA or cls == WorldData.AVENIDA:
-				curb.seg(a, b, hw + 0.35, CURB)
-				curb.disc(b, hw + 0.35, CURB)
-				curb.disc(a, hw + 0.35, CURB)
-			asphalt.seg(a, b, hw, col)
-			asphalt.disc(b, hw, col)
-			asphalt.disc(a, hw, col)
+			var tunnel := (fl[i] & fl[i + 1] & WorldData.V_TUNNEL) != 0
+			for n in count:
+				# O índice espacial guarda a mesma via em várias células.
+				# Cada pedaço pertence a uma só, a do seu ponto médio.
+				var a := p0.lerp(p1, float(n) / count)
+				var b := p0.lerp(p1, float(n + 1) / count)
+				if not rect.has_point((a + b) * 0.5):
+					was_owned = false
+					continue
+				var start := arc + length * n / count
+				if tunnel:
+					# O traçado subterrâneo continua visível sobre o relevo.
+					_stripe(casing, [[a, b, start]], 0.0, hw * 0.47, 6.0, 3.0, Color("5d6371b8"), [])
+					was_owned = false
+					continue
+				segs.append([a, b, start])
+				var ec := BRIDGE if bridge else edge_col
+				var ew := edge + (0.9 if bridge else 0.0)
+				casing.seg(a, b, hw + ew, ec)
+				casing.disc(b, hw + ew, ec)
+				if not was_owned:
+					casing.disc(a, hw + ew, ec)
+				if cls == WorldData.RUA or cls == WorldData.AVENIDA:
+					curb.seg(a, b, hw + 0.35, CURB)
+					curb.disc(b, hw + 0.35, CURB)
+					if not was_owned:
+						curb.disc(a, hw + 0.35, CURB)
+				# A viela de cimento e a passarela terminam na beira do asfalto.
+				var surface := curb if cls in [WorldData.VIELA, WorldData.PASSARELA] else asphalt
+				surface.seg(a, b, hw, col)
+				surface.disc(b, hw, col)
+				if not was_owned:
+					surface.disc(a, hw, col)
+				if bridge:
+					var normal := (b-a).orthogonal().normalized() * (hw + 0.45)
+					deck.seg(a + normal, b + normal, 0.42, BRIDGE)
+					deck.seg(a - normal, b - normal, 0.42, BRIDGE)
+				was_owned = true
+			arc += length
 		if segs.is_empty():
 			continue
-		# onde a pintura para: perto dos cruzamentos (raio = via mais larga que cruza + calçada)
-		var stops: Array = []
-		var cross_at: Array = []
-		for i in pts.size():
-			if (fl[i] & WorldData.V_JUNCTION) == 0:
-				continue
-			var other := 0.0
-			for e: Array in junc.get(_jkey(pts[i]), []):
-				if int(e[0]) != int(rd["id"]):
-					other = maxf(other, float(e[1]))
-			if other <= 0.0:
-				continue
-			var p := Vector2(pts[i].x, pts[i].z)
-			stops.append([p, other + 3.0])
-			# faixa de pedestre logo antes do cruzamento, nas duas pontas de rua e avenida
-			if cls == WorldData.RUA or cls == WorldData.AVENIDA:
-				for nb in [i - 1, i + 1]:
-					if nb < 0 or nb >= pts.size():
-						continue
-					var q := Vector2(pts[nb].x, pts[nb].z)
-					var t := q - p
-					var dist: float = other + float(WorldData.SIDEWALK[cls]) + 1.8
-					if t.length() > dist + 2.0:
-						cross_at.append([p + t.normalized() * dist, t.normalized()])
+		var stops: Array = cuts.get(int(rd.id), [])
 		match cls:
 			WorldData.RUA:
 				_stripe(paint, segs, 0.0, 0.14, 3.0, 5.0, PAINT_Y, stops)
@@ -948,21 +1170,33 @@ static func _cell_roads(d: WorldData, k: Vector2i, casing: Tris, curb: Tris, asp
 				_stripe(paint, segs, 0.0, 1.3, 0.2, 1.0, Color("5b4a3c"), [], true)
 				_stripe(paint, segs, 0.72, 0.09, 1.0, 0.0, Color("3a3a3c"), [])
 				_stripe(paint, segs, -0.72, 0.09, 1.0, 0.0, Color("3a3a3c"), [])
-		for cw: Array in cross_at:
-			var p: Vector2 = cw[0]
-			var t: Vector2 = cw[1]
-			var n := Vector2(-t.y, t.x)
-			var s := -hw + 0.7
-			while s <= hw - 0.7:
-				paint.box(p + n * s, t * 1.5, n * 0.28, PAINT_W)
-				s += 1.0
+		if cls != WorldData.RUA and cls != WorldData.AVENIDA:
+			continue
+		# Só pinta uma zebra se houver um braço da via para recebê-la.
+		# Em uma esquina em T o lado oposto pode já ser uma calçada.
+		for stop: Array in stops:
+			for side: float in [-1.0, 1.0]:
+				var t: Vector2 = stop[2] * side
+				var p: Vector2 = stop[0] + t * (float(stop[1]) - 1.9)
+				for sg: Array in segs:
+					var along: Vector2 = sg[1] - sg[0]
+					var u := (p - Vector2(sg[0])).dot(along) / maxf(along.length_squared(), 0.0001)
+					if u < 0.0 or u >= 1.0:
+						continue
+					var mid: Vector2 = sg[0] + along * u
+					if mid.distance_squared_to(p) > 1.0:
+						continue
+					var normal := along.orthogonal().normalized()
+					var stripes := floori((hw - 0.6) / 1.3)
+					for n in range(-stripes, stripes + 1):
+						paint.box(mid + normal * (n * 1.3), t * 1.18, normal * 0.32, PAINT_W)
+					break
 
 
 static func _stripe(out: Tris, segs: Array, off: float, hw: float, on: float, gap: float, col: Color, stops: Array, across := false) -> void:
 	## Pinta ao longo da via, deslocado "off" para a direita do eixo: traços de "on" metros com
 	## "gap" de intervalo (gap 0 = linha contínua, feita em pedaços). Não pinta dentro dos "stops"
 	## ([centro, raio], os cruzamentos). across = barrinhas de través (dormentes).
-	var acc := 0.0
 	var period := on + gap
 	for sg: Array in segs:
 		var a: Vector2 = sg[0]
@@ -972,12 +1206,14 @@ static func _stripe(out: Tris, segs: Array, off: float, hw: float, on: float, ga
 			continue
 		var t := (b - a) / l
 		var n := Vector2(-t.y, t.x)
-		var s := fposmod(-acc, period) if gap > 0.0 else 0.0
-		var len_on := on if gap > 0.0 else minf(3.0, l)
+		var s := -fposmod(float(sg[2]), period) if gap > 0.0 else 0.0
+		if s + on <= 0.0:
+			s += period
+		var len_on := on if gap > 0.0 else (l if stops.is_empty() else minf(3.0, l))
 		var step := period if gap > 0.0 else len_on
 		while s < l:
 			var e := minf(s + len_on, l)
-			var pa := a + t * s + n * off
+			var pa := a + t * maxf(0.0, s) + n * off
 			var pb := a + t * e + n * off
 			var mid := (pa + pb) * 0.5
 			var blocked := false
@@ -991,7 +1227,6 @@ static func _stripe(out: Tris, segs: Array, off: float, hw: float, on: float, ga
 				else:
 					out.seg(pa, pb, hw, col)
 			s += step
-		acc += l
 
 
 static func _cell_buildings(d: WorldData, k: Vector2i, shade: Tris, roofs: Tris) -> void:
@@ -1083,6 +1318,7 @@ static func draw_world(ci: CanvasItem, cv: CostaVerde, origin: Vector2, center: 
 	ci.draw_texture_rect(cv.map_texture(), Rect2(Vector2(d.x0, d.z0) - origin, Vector2(d.w, d.h) * d.res), false)
 	var c0 := CostaVerde.cell_of(center)
 	var budget := 2
+	var tiles: Array[MapTile] = []
 	for dz in range(-radius, radius + 1):
 		for dx in range(-radius, radius + 1):
 			var k := c0 + Vector2i(dx, dz)
@@ -1094,4 +1330,114 @@ static func draw_world(ci: CanvasItem, cv: CostaVerde, origin: Vector2, center: 
 				budget -= 1
 				got = cell_mesh(cv, k)
 			if got:
-				ci.draw_mesh(got, null, Transform2D(0.0, -origin))
+				tiles.append(got)
+	_draw_tiles(ci, tiles, Transform2D(0.0, -origin))
+
+
+func _reserve(rect: Rect2) -> bool:
+	for item in _occupied:
+		if item.intersects(rect):
+			return false
+	_occupied.append(rect)
+	return true
+
+
+func _draw_streets() -> void:
+	var local = game.hud.map
+	var a := _to_world(Vector2.ZERO)
+	var b := _to_world(size)
+	var lo := CostaVerde.cell_of(Vector3(a.x, 0, a.y))
+	var hi := CostaVerde.cell_of(Vector3(b.x, 0, b.y))
+	var rect := Rect2(28, 102, size.x - 56, size.y - FOOTER - 122)
+	var used := {}
+	for y in range(lo.y, hi.y+1):
+		for x in range(lo.x, hi.x+1):
+			var data: Dictionary = local._cell_info(costa, Vector2i(x,y))
+			for street: Array in data.names:
+				var road: String = street[0]
+				if used.has(road):
+					continue
+				var clip: PackedVector2Array = local._clip(_to_screen(street[1]), _to_screen(street[2]), rect)
+				if clip.is_empty():
+					continue
+				var len_px := f_body.get_string_size(road, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+				if clip[0].distance_to(clip[1]) < len_px + 12:
+					continue
+				var mid := (clip[0] + clip[1]) * 0.5
+				var dir := clip[0].direction_to(clip[1])
+				var bounds := dir.abs() * len_px + Vector2(28,28)
+				if not _reserve(Rect2(mid - bounds*0.5, bounds)):
+					continue
+				used[road] = true
+				draw_set_transform(mid, dir.angle() if dir.x >= 0 else (-dir).angle(), Vector2.ONE)
+				var pos := Vector2(-len_px*0.5, 5)
+				draw_string_outline(f_body, pos, road, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color("0a1422db"))
+				draw_string(f_body, pos, road, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("fff5e4"))
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			for poi: Array in data.pois:
+				var at := _to_screen(poi[1])
+				if not rect.has_point(at) or not _reserve(Rect2(at-Vector2(15,15), Vector2(30,30))):
+					continue
+				draw_circle(at, 12, Color("0a1422ef"))
+				draw_circle(at, 10, local.POI[poi[0]][1])
+				draw_string(f_title, at + Vector2(-9, 6), String(poi[0]).left(1).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 18, 17)
+
+
+func _mark_gps() -> void:
+	var w := _pin if _pin.is_finite() else center
+	_pin = Vector2.INF
+	teleport_armed = false
+	game.hud.set_waypoint(Vector3(w.x, 0, w.y))
+	_refresh_ui()
+	queue_redraw()
+
+
+func _clear_gps() -> void:
+	game.hud.set_waypoint(Vector3.INF)
+	_fit_pending = false
+	queue_redraw()
+
+
+func _switch_mode() -> void:
+	var gps = game.hud.gps
+	gps.mode = (gps.mode + 1) % 3
+	_mode_btn.text = ["Automático", "A pé", "Carro"][gps.mode]
+	game.hud._update_route()
+	queue_redraw()
+
+
+func fit_route() -> void:
+	var gps = game.hud.gps
+	if not gps.target.is_finite():
+		return
+	_fit_pending = gps.network.task != -1
+	var p: Vector3 = game.player.global_position
+	var area := Rect2(Vector2(p.x,p.z), Vector2.ZERO).expand(Vector2(gps.target.x,gps.target.z))
+	for i in range(gps.cursor+1, gps.line.size()):
+		area = area.expand(Vector2(gps.line[i].x, gps.line[i].z))
+	var usable := Rect2(430, 158, size.x - 522, size.y - FOOTER - 226)
+	if usable.size.x < 300:
+		usable = Rect2(56, 268, size.x - 112, size.y - FOOTER - 330)
+	zoom = clampf(minf(usable.size.x / maxf(1, area.size.x), usable.size.y / maxf(1, area.size.y)), MIN_ZOOM, MAX_ZOOM)
+	center = area.get_center() - (usable.get_center() - size * 0.5) / zoom
+	queue_redraw()
+
+
+func _draw_navigation() -> void:
+	var gps = game.hud.gps
+	if not gps.target.is_finite():
+		return
+	var x0 := Vector2(30, 100)
+	draw_style_box(_nav_card, Rect2(x0, Vector2(354,134)))
+	var mode := "A PÉ" if gps.foot else "CARRO"
+	if gps.has_ferry:
+		mode += "  +  BALSA"
+	draw_circle(x0 + Vector2(24,25), 6, Color("ff5d8f"))
+	draw_string(f_body, x0 + Vector2(40,31), mode, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("6de4ce"))
+	if gps.remaining > 0:
+		draw_string(f_title, x0 + Vector2(180,34), gps.distance_text(gps.remaining), HORIZONTAL_ALIGNMENT_RIGHT, 154, 26, Color("fff5e4"))
+	draw_string(f_title, x0 + Vector2(18,74), gps.instruction, HORIZONTAL_ALIGNMENT_LEFT, 318, 32, Color("fff5e4"))
+	var name_road: String = game.hud.gps_road()
+	if name_road == "":
+		name_road = costa.place_name(gps.target)
+	draw_string(f_body, x0 + Vector2(18,108), name_road, HORIZONTAL_ALIGNMENT_LEFT, 318, 19, Color("c6d4de"))

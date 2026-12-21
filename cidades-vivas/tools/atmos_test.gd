@@ -1,9 +1,9 @@
 extends Node
 ## Teste do céu, luz, névoa e clima (cap. 22). Sem tela confere as contas (sol na posição certa
 ## pela data, lua com fase, neblina fechando a visão, raio com trovão atrasado, filtro de cor).
-## Com --out abre a partida e tira fotos em vários horários e tempos, nas duas câmeras:
+## Com --out abre a partida e tira fotos na vista isométrica em vários horários e tempos.
 ##   xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver vulkan \
-##     --resolution 1600x900 -- --tool=atmos_test --out=/tmp/atmos [--so=persp_14h_sol,...]
+##     --resolution 1600x900 -- --tool=atmos_test --out=/tmp/atmos [--so=iso_13h_sol,...]
 
 var _out := ""
 var _only: Array = []
@@ -159,23 +159,26 @@ func _test_in_game() -> void:
 		await _frames(1)
 		lit = lit or at.flash > 0.0
 	_ok(lit, "raio sem clarão")
-	# neblina fecha a névoa (perspectiva)
-	g.camera.view = 1
-	g.camera._apply(true)
+	# O nevoeiro precisa afetar a distância visível sem mudar de projeção.
 	wx.force("sol")
 	at.cloud = 0.1
 	wx.force_fog(0.0)
 	await _frames(3)
 	var d_clear: float = g.sky.env.fog_density
+	var lens: ShaderMaterial = g.camera.outline.material_override
+	var clear_haze: Vector4 = lens.get_shader_parameter("haze")
+	_ok(is_equal_approx(clear_haze.w, d_clear), "lente sem a densidade do céu limpo")
 	wx.force_fog(1.0, 120.0)
 	await _frames(3)
 	var d_fog: float = g.sky.env.fog_density
-	print("névoa (perspectiva): limpo %.5f, neblina %.5f" % [d_clear, d_fog])
-	_ok(d_fog > d_clear * 20.0, "neblina não fecha a névoa")
-	_ok(g.camera.cam.projection == Camera3D.PROJECTION_PERSPECTIVE and g.camera.cam.far > 5000.0, "câmera aberta não abre")
+	var fog_haze: Vector4 = lens.get_shader_parameter("haze")
+	_ok(is_equal_approx(fog_haze.w, d_fog) and not g.sky.env.fog_enabled, "neblina duplicada ou ausente da lente")
+	print("névoa isométrica · limpo %.5f, neblina %.5f" % [d_clear, d_fog])
+	_ok(d_fog > d_clear and g.sky.env.fog_mode == Environment.FOG_MODE_DEPTH, "neblina sem efeito em profundidade")
+	_ok(g.camera.cam.projection == Camera3D.PROJECTION_ORTHOGONAL, "projeção alterada pelo clima")
 	wx.force_fog(0.0)
-	g.camera.view = 0
-	g.camera._apply(true)
+	await _frames(3)
+	_ok(g.sky.env.fog_density < d_fog, "neblina permanente depois de voltar ao sol")
 
 
 # ------------------------------------------------------------------ fotos
@@ -189,22 +192,16 @@ func _photos() -> void:
 	var at := Atmosphere.current
 	var wx := Weather.current
 	var shots := [
-		["iso_07h_sol", 0, 7.0, "sol", 0.0, 26.0],
-		["iso_13h_sol", 0, 13.0, "sol", 0.0, 26.0],
-		["iso_13h_nublado", 0, 13.0, "nublado", 0.0, 26.0],
-		["iso_17h40_sol", 0, 17.7, "sol", 0.0, 40.0],
-		["iso_21h_noite", 0, 21.0, "sol", 0.0, 26.0],
-		["iso_15h_temporal", 0, 15.0, "temporal", 0.0, 26.0],
-		["iso_06h30_neblina", 0, 6.5, "nublado", 1.0, 40.0],
-		["persp_10h_sol", 1, 10.0, "sol", 0.0, 30.0],
-		["persp_13h_nublado", 1, 13.0, "nublado", 0.0, 30.0],
-		["persp_17h50_por", 1, 17.85, "sol", 0.0, 30.0],
-		["persp_18h20_hora_azul", 1, 18.35, "sol", 0.0, 30.0],
-		["persp_22h_noite", 1, 22.0, "sol", 0.0, 30.0],
-		["persp_15h_temporal", 1, 15.0, "temporal", 0.0, 30.0],
-		["persp_07h_neblina", 1, 7.0, "nublado", 1.0, 30.0],
-		["persp_16h_garoa", 1, 16.0, "garoa", 0.0, 30.0],
-		["persp_zoom_longe", 1, 9.0, "sol", 0.0, 70.0],
+		["iso_07h_sol", 45, 7.0, "sol", 0.0, 26.0],
+		["iso_13h_sol", 45, 13.0, "sol", 0.0, 26.0],
+		["iso_13h_nublado", 45, 13.0, "nublado", 0.0, 26.0],
+		["iso_17h40_sol", 45, 17.7, "sol", 0.0, 40.0],
+		["iso_21h_noite", 45, 21.0, "sol", 0.0, 26.0],
+		["iso_15h_temporal", 45, 15.0, "temporal", 0.0, 26.0],
+		["iso_06h30_neblina", 45, 6.5, "nublado", 1.0, 40.0],
+		["iso_18h20_hora_azul", 200, 18.35, "sol", 0.0, 30.0],
+		["iso_16h_garoa", 200, 16.0, "garoa", 0.0, 30.0],
+		["iso_zoom_longe", 200, 9.0, "sol", 0.0, 70.0],
 	]
 	var base_cfg: Dictionary = at.cfg.duplicate(true)
 	if _variants.is_empty():
@@ -223,9 +220,8 @@ func _shots(shots: Array, at: Atmosphere, wx: Weather, tag: String) -> void:
 		var nm: String = s[0]
 		if not _only.is_empty() and not _only.has(nm):
 			continue
-		g.camera.view = int(s[1])
 		g.camera.zoom = float(s[5])
-		g.camera.yaw_deg = 45.0 if int(s[1]) == 0 else 200.0
+		g.camera.yaw_deg = float(s[1])
 		g.camera._apply(true)
 		g.sky.fixed_hour = float(s[2])
 		wx.force(String(s[3]))

@@ -1,7 +1,6 @@
 extends Node
-## Câmera aberta (tecla V) dentro de casa: sem recorte, sem raio-x, e a câmera nunca fica do outro
-## lado de uma parede ou da porta fechada. Gira a câmera em volta do jogador em dois lugares (no
-## meio de um cômodo e logo atrás da porta da frente, fechada) e confere cada ângulo.
+## Gira no cômodo e junto à porta. Nos dois pontos, o controle do jogador
+## mantém a projeção ortográfica e só o andar ocupado admite recorte.
 ##   godot --headless --path . -- --tool=indoor_cam_shots                    (só confere)
 ##   xvfb-run godot --path . --rendering-driver vulkan -- --tool=indoor_cam_shots --out=/tmp/cam
 
@@ -48,14 +47,11 @@ func _run() -> void:
 		_fail("nenhuma casa térrea com porta achada")
 	for s: Dictionary in spots:
 		await _check_spot(s["name"], s["pos"], s["building"])
-	# volta para a isométrica: o recorte tem de voltar
-	var pl: Player = g.player
-	if not spots.is_empty():
-		pl.global_position = spots[0]["pos"]
-	g.camera.view = 0
-	await _frames(90)
-	if g._cut == null:
-		_fail("isométrica dentro de casa sem recorte")
+	var rig: CameraRig = g.camera
+	rig.reset_view()
+	rig._apply(true)
+	if rig.pitch_deg != CameraRig.PITCH or rig.cam.projection != Camera3D.PROJECTION_ORTHOGONAL:
+		_fail("o comando de restaurar alterou a projeção")
 	await _shot("isometrica")
 	print("indoor_cam_shots: %d falha(s)" % fails)
 	get_tree().quit(1 if fails > 0 else 0)
@@ -93,28 +89,27 @@ func _check_spot(nm: String, pos: Vector3, b: Building) -> void:
 	var pl: Player = g.player
 	pl.global_position = pos
 	pl.velocity = Vector3.ZERO
-	g.camera.view = 1
-	g.camera.zoom = 14.0
-	g.camera.set_target(pl)
-	await _frames(90)
-	var space: PhysicsDirectSpaceState3D = pl.get_world_3d().direct_space_state
+	var rig: CameraRig = g.camera
+	rig.zoom = 14.0
+	rig.set_target(pl)
+	await _frames(30)
 	for i in YAWS:
-		g.camera.yaw_deg = 360.0 * i / YAWS
-		await _frames(45)
-		var eye: Vector3 = pl.global_position + Vector3(0, 1.55, 0)
-		var cam: Vector3 = g.camera.cam.global_position
-		var tag := "%s_%03d" % [nm, int(g.camera.yaw_deg)]
-		if g._cut != null:
-			_fail("%s: recorte ligado na câmera aberta" % tag)
-		var xr: Variant = RenderingServer.global_shader_parameter_get("cv_xray")
-		if xr != null and float(xr) > 0.0:
-			_fail("%s: raio-x ligado na câmera aberta" % tag)
-		var q := PhysicsRayQueryParameters3D.create(eye, cam, 1 | Door.LAYER_CAMERA)
-		var hit := space.intersect_ray(q)
-		if not hit.is_empty():
-			_fail("%s: parede entre o jogador e a câmera (%s)" % [tag, hit["collider"]])
-		var info: Dictionary = g.city.index.building_at(cam)
-		if info["building"] != b or not bool(info["inside"]):
-			_fail("%s: a câmera saiu da casa (%.1f m do jogador)" % [tag, eye.distance_to(cam)])
-		print("%s: câmera a %.2f m" % [tag, eye.distance_to(cam)])
+		rig.yaw_deg = 360.0 * i / YAWS
+		rig.pitch_deg = CameraRig.PITCH if i % 2 == 0 else -52.0
+		rig.zoom = 14.0 if i % 2 == 0 else rig.zoom_min
+		rig._apply(true)
+		await _frames(3)
+		var tag := "%s_%03d" % [nm, int(rig.yaw_deg)]
+		if rig.cam.projection != Camera3D.PROJECTION_ORTHOGONAL or not is_equal_approx(rig.cam.size, rig.zoom):
+			_fail("%s perdeu a projeção ou o zoom" % tag)
+		if not rig.indoor or g._cut != b or b.cut_level != 0 or (b.roof and b.roof.visible):
+			_fail("%s não revelou o térreo ocupado" % tag)
+		for neighbor: Building in g.city.buildings:
+			if neighbor != b and neighbor.cut_level >= 0:
+				_fail("%s revelou outra casa" % tag)
+		var center := get_viewport().get_visible_rect().get_center()
+		var viewed := rig.ground_point(center, rig.focus.y)
+		if viewed.distance_to(rig.focus) > 0.02:
+			_fail("%s perdeu o centro do enquadramento" % tag)
+		print("%s · zoom %.1f m, inclinação %.1f°" % [tag, rig.zoom, -rig.pitch_deg])
 		await _shot(tag)

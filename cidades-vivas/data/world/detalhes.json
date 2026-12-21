@@ -1,0 +1,25 @@
+{
+  "percentual": {
+    "casa": 26, "sobrado": 46, "predio": 48, "torre": 54, "comercio": 48,
+    "barraco": 7, "bloco": 42, "galpao": 60, "mansao": 51, "chale": 58,
+    "enxaimel": 68, "igreja": 100, "campus": 68, "lamina": 57, "ministerio": 74,
+    "hangar": 67, "sitio": 66, "celeiro": 83, "palafita": 16, "usina": 100
+  },
+  "paletas": {
+    "costa":   ["#20596c", "#267f89", "#b56039", "#4c7186", "#e3a53b"],
+    "serra":   ["#74483c", "#365840", "#4a525a", "#7d2e2c", "#b38543"],
+    "centro":  ["#233f58", "#387068", "#854640", "#627582", "#424a55"],
+    "rio":     ["#117871", "#bf6148", "#406a96", "#deb948", "#689547"],
+    "antiga":  ["#244f7b", "#3d7a67", "#957143", "#944230", "#6094a7"],
+    "bairro":  ["#567650", "#395a86", "#ba5042", "#2a7778", "#d79647"],
+    "interior":["#407373", "#7e4230", "#4a6741", "#4e6779", "#bb8a4b"]
+  },
+  "por_estilo": {
+    "orla_alta": "costa", "porto": "costa", "chales": "serra", "alpino": "serra",
+    "centro_alto": "centro", "torres": "centro", "campus": "centro", "eixo": "centro",
+    "industrial": "centro", "aeroporto": "centro", "superquadra": "centro", "mansoes": "costa",
+    "palafitas": "rio", "centro_historico": "antiga", "vila": "interior"
+  },
+  "flores": ["#d74156", "#f4c64f", "#fff3e0", "#c36fa9", "#ff7352"],
+  "limite_triangulos_predios": 1200
+}

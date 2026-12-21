@@ -1,25 +1,22 @@
 shader_type spatial;
-// Vidro de janela e vitrine: reflete o céu de leve (fresnel), deixa ver o interior de dia e
+// Vidro de janela e vitrine. Reflete o céu de leve (fresnel) e
 // acende em tom quente à noite quando o cômodo tem gente (instance uniform "lit").
 render_mode blend_mix, depth_draw_opaque, cull_disabled, specular_schlick_ggx;
 
 global uniform float cv_night;
-global uniform vec3 cv_focus;
-global uniform float cv_cut_building;
-global uniform float cv_cut_height;
-global uniform float cv_xray;
+
+#include "res://assets/shaders/indoor_cut.gdshaderinc"
 
 instance uniform float building_id = -1.0;
 instance uniform float base_y = 0.0;
 instance uniform vec4 tint_i : source_color = vec4(1.0);
 instance uniform float lit = 0.0;
+instance uniform float blinds = 0.0;
 uniform vec4 tint : source_color = vec4(0.55, 0.7, 0.78, 1.0);
 uniform vec4 glow : source_color = vec4(1.0, 0.78, 0.48, 1.0);
 uniform float opacity = 0.38;
 
 varying vec3 wpos;
-// recortes (raio-x, parede cortada) valem só para a câmera: na passada de sombra o telhado e a
-// parede continuam fazendo sombra, senão a sombra ganha um buraco sem sentido
 varying vec3 main_fwd;
 varying float shadow_pass;
 
@@ -30,12 +27,9 @@ void vertex() {
 }
 
 void fragment() {
-	if (abs(building_id - cv_cut_building) < 0.5) {
-		vec3 fwd = normalize(main_fwd);
-		float side = dot(wpos.xz - cv_focus.xz, normalize(fwd.xz));
-		if (side < 0.6 && wpos.y > base_y + cv_cut_height) {
-			discard;
-		}
+	bool active_floor = cv_active_floor(building_id, MODEL_MATRIX[3].y + base_y);
+	if (active_floor && shadow_pass < 0.5 && cv_cut_wall(wpos, main_fwd)) {
+		discard;
 	}
 	float fres = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.0);
 	float band = smoothstep(0.45, 0.55, fract((wpos.x + wpos.z) * 0.35 + wpos.y * 0.6));
@@ -46,4 +40,11 @@ void fragment() {
 	float night_glow = cv_night * lit;
 	EMISSION = glow.rgb * night_glow * 1.6;
 	ALPHA = clamp(opacity + fres * 0.45 + night_glow * 0.45, 0.0, 0.97);
+	// Persianas nas residências. Vitrines e janelas de comércio mantêm o vidro.
+	if (blinds > 0.5 && !active_floor) {
+		float shade = 0.91 + 0.09 * cos(wpos.y * 49.0) * (1.0 - smoothstep(0.02, 0.08, fwidth(wpos.y)));
+		ALBEDO *= shade * (0.56 + fres * 0.38);
+		EMISSION *= shade * 0.58;
+		ALPHA = 1.0;
+	}
 }

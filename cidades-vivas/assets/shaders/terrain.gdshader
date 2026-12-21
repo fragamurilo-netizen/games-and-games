@@ -1,7 +1,7 @@
 shader_type spatial;
 // Terreno: grama, areia (seca e molhada), rocha e terra, misturados pela cor do vértice
 // (r = areia, g = rocha, b = terra) e pela inclinação. Detalhe procedural em várias escalas e
-// relevo por derivadas (bump), sem texturas.
+// relevo por derivadas (bump) com areia escaneada na praia.
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
 global uniform float cv_wet;
@@ -19,6 +19,7 @@ uniform float sea_level = -0.6;
 uniform float bump_strength = 1.0;
 
 #include "res://assets/shaders/ground.gdshaderinc"
+#include "res://assets/shaders/coast_sand.gdshaderinc"
 
 varying vec3 wpos;
 varying vec3 wnrm;
@@ -111,9 +112,11 @@ void fragment() {
 
 	vec3 nw = g_normal(kind, p, g_height(kind, p, fw, wpos.y, 1.0), fw, wpos.y, 1.0, normalize(wnrm), bump_strength * (0.6 + 0.4 * wmax));
 	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
+	float occlusion = g_ao(kind, h);
+	cv_sand(p, fw, max(wet, 0.73 * cv_wet), ws, h * 0.7 + mid0 * 0.3, mat3(VIEW_MATRIX), NORMAL, col, rough, occlusion);
 	ALBEDO = col;
 	ROUGHNESS = rough;
-	AO = g_ao(kind, h);
+	AO = occlusion;
 	AO_LIGHT_AFFECT = 0.5;
 	if (kind == G_GRASS) {
 		BACKLIGHT = col * 0.35 * h;

@@ -61,6 +61,9 @@ var _shape: CollisionShape3D
 var _shape_center := Vector3.ZERO
 var _tilt := Vector2.ZERO      # inclinação do chão sob as rodas (x = frente, y = lado)
 var _vy := 0.0                 # velocidade de queda (saiu de uma beirada)
+var _engine_load := 0.0        # resposta do motor ao pressionar o pedal
+var _reverse_delay := 0.0      # parada curta entre freada e ré com o mesmo gatilho
+var _sample_on_entry := true
 var _spin := 0.0               # giro extra de uma batida fora do centro (rad/s)
 var _coast := Vector3.ZERO     # sem motorista e empurrado: desliza até parar
 var _smoke: GPUParticles3D     # fumaça do motor quando a lataria está ruim
@@ -70,6 +73,22 @@ var _smoke_h := 100.0
 var ride: RefCounted
 var ride_jump := false
 var ride_sprint := false
+
+
+const FrontDoors := preload("res://scripts/vehicles/front_doors.gd")
+var _doors: FrontDoors
+
+
+## +X é o motorista. Abertura de 0 a 1, já temporizada pela animação de embarque.
+func set_front_door(side: float, amount: float) -> void:
+	if not parts or def.get("classe") != "carro" or is_zero_approx(side):
+		return
+	if not _doors:
+		if amount <= 0.0:
+			return
+		_doors = FrontDoors.new()
+	if _doors.move(parts, signf(side), clampf(amount, 0.0, 1.0)):
+		_doors = null
 
 
 static var _serial := 0
@@ -123,13 +142,18 @@ func setup(vdef: Dictionary, col: Color, extra := {}) -> void:
 	is_police = kind == "viatura" or service == "policia"
 	mass = float(vdef.get("massa", 1300.0))
 	name = "%s_%d" % [kind, get_instance_id()]
+	# A placa pertence ao carro. Não armazenar um molde visual por registro.
+	var registration := String(extra.get("placa", ""))
+	if extra.has("placa"):
+		extra = extra.duplicate()
+		extra.erase("placa")
 	parts = VehicleCache.build(vdef, col, extra)   # molde reaproveitado (ver vehicle_cache.gd)
 	add_child(parts.root)
 	var dirt := _pick_dirt()
 	if dirt > 0.0:
 		parts.set_dirt(dirt)
 	if def.get("classe") == "carro":
-		plate = _next_plate()
+		plate = registration if not registration.is_empty() else _next_plate()
 		for region in ["frente", "tras"]:
 			for piece: Node3D in parts.loose.get(region, []):
 				var label := piece.get_node_or_null("placa") as Label3D
@@ -177,6 +201,15 @@ func setup(vdef: Dictionary, col: Color, extra := {}) -> void:
 
 
 func set_mode(m: int) -> void:
+	if mode == PLAYER and m != PLAYER and chassis:
+		chassis.stop_spray()
+	if m == PLAYER and mode != PLAYER and chassis:
+		_reverse_delay = 0.0
+		_engine_load = 0.0
+		_sample_on_entry = true
+		chassis.yaw_rate = 0.0
+		chassis.v_lat = 0.0
+		chassis._sample_t = 0.0
 	mode = m
 	if m == AI:
 		collision_layer = LAYER_TRAFFIC
@@ -314,65 +347,115 @@ func _update_smoke() -> void:
 
 # ------------------------------------------------------------------ direção do jogador
 
+## Velocidade no sentido da marcha escolhida, antes do atrito e da gravidade.
+## Só o motor respeita a máxima. Uma pancada ou descida ainda pode superá-la
+## e nesse caso o carro perde o excesso aos poucos, sem saltar para o limite.
+func _powered_speed(current: float, limit: float, force: float, pedal: float, delta: float) -> float:
+	_engine_load = minf(pedal, _engine_load + delta * 6.0)
+	var drag := 1.5 + absf(current) * 0.05
+	if current >= limit:
+		return move_toward(current, limit * _engine_load, drag * delta)
+	var ratio := clampf(current / limit, 0.0, 1.0)
+	var pull := force * _engine_load * (1.0 - 0.85 * ratio)
+	# Um toque leve no gatilho não sustenta velocidade de rodovia.
+	pull -= drag * (1.0 - _engine_load) * smoothstep(0.0, 2.0, current)
+	return current + minf(pull, (limit - current) * 1.5) * delta
+
+
 func drive(delta: float, throttle: float, brake: float, steer_in: float, handbrake: bool) -> void:
-	## Física de arcade. throttle/brake 0..1, steer_in -1..1 (positivo = esquerda).
+	## throttle/brake 0..1, steer_in -1..1 (positivo = esquerda).
 	if ride:
 		ride.drive(delta, throttle, brake, steer_in, ride_jump, ride_sprint)
 		ride_jump = false
 		return
-	var vmax := max_speed()
+	throttle = clampf(throttle, 0.0, 1.0)
+	brake = clampf(brake, 0.0, 1.0)
+	steer_in = clampf(steer_in, -1.0, 1.0)
+	var vmax := maxf(0.1, max_speed())
 	var accel := float(def.get("acel", 7.0))
 	var brk := float(def.get("freio", 14.0))
 	var turn_rate := float(def.get("giro", 2.2))
+	var boat := is_boat()
+	if _sample_on_entry and not boat:
+		chassis.sample(0.0)
+		_sample_on_entry = false
+	var air := not boat and (_vy != 0.0 or not chassis.has_ground)
 	if health <= 0.0:
 		throttle = 0.0
 	var s_in := speed
-	# aceleração / freio / ré
-	if throttle > 0.0:
-		if speed < -0.5:
-			speed = move_toward(speed, 0.0, brk * delta)
+	var holding := false
+	if brake <= 0.0 or throttle > 0.0:
+		_reverse_delay = 0.0
+	# Os dois pedais juntos acionam o freio, sem engatar a ré nem
+	# disparar para frente. O freio de mão também corta a tração.
+	if throttle > 0.0 and brake > 0.0:
+		holding = true
+		speed = move_toward(speed, 0.0, brk * brake * delta)
+	elif throttle > 0.0 and not handbrake:
+		if speed < -0.05:
+			holding = true
+			speed = move_toward(speed, 0.0, brk * throttle * delta)
 		else:
-			speed += accel * throttle * (1.0 - clampf(speed / vmax, 0.0, 1.0) * 0.85) * delta
+			speed = _powered_speed(speed, vmax, accel, throttle, delta)
 	elif brake > 0.0:
-		if speed > 0.5:
+		if speed > 0.05:
+			_reverse_delay = 0.25
+		elif not air:
+			_reverse_delay = maxf(0.0, _reverse_delay - delta)
+		if speed > 0.05 or _reverse_delay > 0.0 or health <= 0.0 or handbrake:
+			holding = true
 			speed = move_toward(speed, 0.0, brk * brake * delta)
 		else:
-			speed = move_toward(speed, -vmax * 0.25, accel * 0.6 * delta)
+			speed = -_powered_speed(-speed, vmax * 0.25, accel * 0.6, brake, delta)
 	else:
 		speed = move_toward(speed, 0.0, (1.5 + absf(speed) * 0.05) * delta)
 	if handbrake:
 		speed = move_toward(speed, 0.0, brk * 0.6 * delta)
-	set_brake(brake > 0.0 and speed > 0.3 or handbrake)
+	if holding or handbrake or air or (throttle <= 0.0 and brake <= 0.0):
+		_engine_load = 0.0
+	set_brake(holding or handbrake)
 	_squeal = maxf(_squeal - delta, 0.0)
-	if _squeal <= 0.0 and absf(s_in) > 8.0 and (brake > 0.65 or handbrake):
+	if not air and not boat and _squeal <= 0.0 and absf(s_in) > 8.0 and (brake > 0.65 or handbrake):
 		_squeal = 1.6
 		Bus.noise.emit(global_position, 24.0, "freada", self)
 	# o chão limita tração e freio (asfalto quase nada; areia e lama patinam e seguram)
-	if not is_boat():
-		if _vy < -0.5:
-			speed = s_in   # no ar a roda não traciona nem freia
-		else:
-			speed = chassis.traction(s_in, speed, throttle, delta)
+	if air:
+		speed = s_in
+	elif not boat:
+		speed = chassis.traction(s_in, speed, throttle, delta, holding or handbrake)
 	# esterço: menos ângulo em alta velocidade
 	var steer_target := steer_in * lerpf(0.6, 0.18, clampf(absf(speed) / vmax, 0.0, 1.0))
 	steer = move_toward(steer, steer_target, delta * 2.5)
 	var yaw_kin := speed * tan(steer) / maxf(length * 0.62, 0.5) * (turn_rate / 2.2)
 	if handbrake and absf(speed) > 4.0:
 		yaw_kin *= 1.6
-	var lat0 := global_transform.basis.x
-	var grip := 0.25 if handbrake else 0.06
 	# devagar: geometria pura (manobra, ré). Rápido: pneus de verdade, que saturam e derrapam
-	var k_dyn := 0.0 if is_boat() or speed < 0.0 else smoothstep(4.0, 8.0, speed)
+	var k_dyn := 0.0 if boat or air else smoothstep(4.0, 8.0, speed)
 	var yaw_rate := yaw_kin
-	var dyn: Array = []
+	var v_lat := chassis.v_lat
+	var budget := Vector2(speed, v_lat).length()
+	var side_limit := (chassis.grip * G if not boat else 5.0) * delta
+	if handbrake:
+		side_limit *= 0.55
+	if air:
+		yaw_rate = chassis.yaw_rate
+	else:
+		var side := v_lat * cos(yaw_kin * delta) - speed * sin(yaw_kin * delta)
+		v_lat = move_toward(side, 0.0, side_limit)
 	if k_dyn > 0.0:
 		var acc := (speed - s_in) / maxf(delta, 0.0001)
-		dyn = chassis.lateral(speed, steer * (turn_rate / 2.2), acc, handbrake, delta)
+		var dyn := chassis.lateral(speed, steer * (turn_rate / 2.2), acc, handbrake, delta)
 		yaw_rate = lerpf(yaw_kin, float(dyn[1]), k_dyn)
-	# arcade: a velocidade lateral vem do giro da carroceria e morre pela aderência
-	var v_lat := velocity.dot(lat0.rotated(Vector3.UP, yaw_rate * delta)) * pow(grip, delta * 6.0)
-	if k_dyn > 0.0:
 		v_lat = lerpf(v_lat, float(dyn[0]), k_dyn)
+		speed = lerpf(speed, float(dyn[2]), k_dyn)
+	elif not air:
+		chassis.sliding = clampf((absf(v_lat) - 1.0) / 5.0, 0.0, 1.0)
+	# Virar o volante não acelera o carro. No ar conserva a trajetória
+	# inercial. Na pancada a lataria gira sem levar o impulso inteiro junto.
+	var local := Vector2(speed, v_lat).limit_length(budget)
+	local = local.rotated(-(_spin + (yaw_rate if air else 0.0)) * delta)
+	speed = local.x
+	v_lat = local.y
 	chassis.v_lat = v_lat
 	chassis.yaw_rate = yaw_rate
 	rotate_y((yaw_rate + _spin) * delta)
@@ -382,7 +465,7 @@ func drive(delta: float, throttle: float, brake: float, steer_in: float, handbra
 	velocity = fwd * speed + lateral * v_lat
 	velocity.y = 0.0
 	var before := global_position
-	if is_boat():
+	if boat:
 		_boat_move(delta)
 	else:
 		var pre := velocity
@@ -397,6 +480,9 @@ func drive(delta: float, throttle: float, brake: float, steer_in: float, handbra
 			# água: freia pela profundidade, afoga o motor no fundo (cap. 12.5)
 			speed *= Ocean.current.car_step(self, delta)
 	_push_loose_props(delta, fwd)
+	if not boat:
+		# Objetos soltos e água freiam o carro depois da resolução dos contatos.
+		velocity = fwd * speed + lateral * chassis.v_lat
 	var moved := (global_position - before).dot(fwd)
 	spin_wheels(moved + signf(speed + 0.01) * chassis.wheelspin * 0.5)
 	if not is_boat():
@@ -523,6 +609,7 @@ func knock(dv: Vector3, at: Vector3, by: Object) -> void:
 	var amount := dv.length()
 	if mode == PLAYER:
 		var fwd := global_transform.basis.z
+		velocity += dv
 		speed += dv.dot(fwd)
 		chassis.v_lat += dv.dot(global_transform.basis.x)
 		_spin_from(at, dv)
@@ -559,7 +646,7 @@ func _physics_process(delta: float) -> void:
 	velocity = _coast
 	var pre := velocity
 	move_and_slide()
-	_coast = _resolve_hits(pre).move_toward(Vector3.ZERO, COAST_FRICTION * delta)
+	_coast = _resolve_hits(pre).move_toward(Vector3.ZERO, COAST_FRICTION * chassis.grip * delta)
 	rotate_y(_spin * delta)
 	_spin = move_toward(_spin, 0.0, (3.0 + absf(_spin) * 2.0) * delta)
 	speed = 0.0
@@ -605,7 +692,7 @@ func _body_motion(delta: float) -> void:
 		parts.root.position.y = chassis.heave
 		_pitch = lerpf(_pitch, 0.0, clampf(delta * 8.0, 0.0, 1.0))
 		parts.root.rotation.z = lerpf(parts.root.rotation.z, -steer * clampf(speed / 10.0, 0.0, 1.0) * 0.6, delta * 6.0)
-		parts.root.rotation.x = 0.0
+		parts.root.rotation.x = -chassis.pitch
 		return
 	var soft := 1.0 if kind != "onibus" else 0.6
 	_pitch = lerpf(_pitch, clampf(acc * 0.006, -0.06, 0.045) * soft, clampf(delta * 6.0, 0.0, 1.0))
@@ -622,17 +709,21 @@ func _body_motion(delta: float) -> void:
 ## chão some (beirada, fim da ponte), o carro cai com gravidade e sente a aterrissagem.
 func _follow_ground(delta: float) -> void:
 	var gy: float = chassis.ground_y
-	if not chassis.has_ground:
-		# nenhuma roda achou chão por perto: raio longo no centro
+	var falling := not chassis.has_ground
+	if falling or (gy < global_position.y - 0.065 and not is_light()):
+		# Um pneu pode afundar na vala de uma cabeceira, mas a carroceria
+		# continua apoiada no tabuleiro. Sem apoio, o raio longo mede a queda.
 		var space := get_world_3d().direct_space_state
 		var from := global_position + Vector3(0, clearance, 0)
-		var q := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, -60.0, 0), 1)
+		var q := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, -60.0 if falling else -1.0, 0), 1)
 		q.exclude = [get_rid()]
 		var hit := space.intersect_ray(q)
-		if hit.is_empty():
+		if hit.is_empty() and falling:
 			_vy = 0.0
 			return    # nada embaixo (célula ainda carregando): fica onde está
-		gy = (hit["position"] as Vector3).y
+		if not hit.is_empty():
+			var center := (hit["position"] as Vector3).y
+			gy = center if falling else maxf(gy, center - 0.035)
 	var y := global_position.y
 	var hs := Vector2(velocity.x, velocity.z).length()
 	if gy < y - (0.06 + hs * delta * 0.4) or _vy < -0.5 or _vy > 0.0:

@@ -9,14 +9,16 @@ uniform float length_m = 0.95;
 instance uniform float flag_wind = 6.0;      // m/s
 instance uniform float flag_phase = 0.0;
 
+global uniform vec4 cv_breeze;
+global uniform float cv_wind;
 varying vec2 cuv;
 
 float disp(float z, float y, float t) {
 	float u = clamp(z / length_m, 0.0, 1.0);
-	float w = clamp(flag_wind / 10.0, 0.15, 1.6);
+	float w = clamp(mix(flag_wind, cv_wind, cv_breeze.w) / 10.0, 0.15, 2.1);
 	float k = 7.5;
-	float sp = 4.0 + 5.0 * w;
-	return (sin(z * k - t * sp + flag_phase) * 0.07 + sin(z * k * 1.9 - t * sp * 1.4 + y * 4.0 + flag_phase) * 0.025)
+	float phase = mix(t * (4.0 + 5.0 * w), t * 4.0 + cv_breeze.z * 0.5, cv_breeze.w);
+	return (sin(z * k - phase + flag_phase) * 0.07 + sin(z * k * 1.9 - phase * 1.4 + y * 4.0 + flag_phase) * 0.025)
 		* u * (0.35 + 0.65 * w);
 }
 

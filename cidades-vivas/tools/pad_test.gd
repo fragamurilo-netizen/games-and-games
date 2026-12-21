@@ -37,6 +37,14 @@ func _press(b: JoyButton, down := true) -> void:
 	Input.parse_input_event(ev)
 
 
+func _axis(axis: JoyAxis, value: float) -> void:
+	var ev := InputEventJoypadMotion.new()
+	ev.device = 0
+	ev.axis = axis
+	ev.axis_value = value
+	Input.parse_input_event(ev)
+
+
 func _run() -> void:
 	g = load("res://scripts/game_root.gd").new()
 	g.name = "Jogo"
@@ -47,6 +55,30 @@ func _run() -> void:
 	for a: String in Pad.BUTTONS.keys() + Pad.AXES.keys():
 		assert(InputMap.has_action(a), "ação sem InputMap: " + a)
 		assert(Pad._has_pad_event(a), "ação sem controle: " + a)
+	# O clique no analógico restaura a vista em todas as formas de locomoção.
+	assert(not InputMap.has_action("camera_vista"), "troca de vista ainda vinculada")
+	var yaw: float = g.camera.yaw_deg
+	var zoom: float = g.camera.zoom
+	_axis(JOY_AXIS_RIGHT_X, 0.12)
+	await _frames(3)
+	assert(is_equal_approx(g.camera.yaw_deg, yaw), "deriva no analógico")
+	_axis(JOY_AXIS_RIGHT_X, 0.85)
+	await _frames(4)
+	_axis(JOY_AXIS_RIGHT_X, 0.0)
+	assert(g.camera.yaw_deg < yaw and is_equal_approx(g.camera.zoom, zoom), "giro sem botão adicional")
+	_axis(JOY_AXIS_RIGHT_Y, -0.8)
+	await _frames(4)
+	_axis(JOY_AXIS_RIGHT_Y, 0.0)
+	await _frames(2)
+	assert(g.camera.zoom < zoom, "zoom sem botão adicional")
+	g.camera.tilt(8.0)
+	_press(JOY_BUTTON_RIGHT_SHOULDER)
+	_press(JOY_BUTTON_RIGHT_STICK)
+	_press(JOY_BUTTON_RIGHT_STICK, false)
+	_press(JOY_BUTTON_RIGHT_SHOULDER, false)
+	await _frames(2)
+	assert(g.camera.pitch_deg == CameraRig.PITCH, "R3 não restaurou a inclinação")
+	assert(g.camera.cam.projection == Camera3D.PROJECTION_ORTHOGONAL, "R3 trocou a projeção")
 	# 2. um botão do controle liga o modo controle; o mouse volta para teclado
 	_press(JOY_BUTTON_DPAD_RIGHT)
 	_press(JOY_BUTTON_DPAD_RIGHT, false)
@@ -83,11 +115,17 @@ func _run() -> void:
 		assert(pl._taxi_pick == 1 % pl._taxi_options.size(), "direcional não andou no táxi")
 		await _shot("taxi_ps")
 		pl._taxi_leave()
+		for i in 120:
+			if pl.mode != Player.BOARDING:
+				break
+			await get_tree().physics_frame
 		await _frames(5)
 	# 5. mapa: abre, marca destino no centro com ✕, fecha com ○
 	if g.state_map:
-		g.state_map.open()
+		_press(JOY_BUTTON_TOUCHPAD)
+		_press(JOY_BUTTON_TOUCHPAD, false)
 		await _frames(3)
+		assert(g.state_map.visible and g.camera.cam.projection == Camera3D.PROJECTION_ORTHOGONAL, "touchpad sem mapa isométrico")
 		# longe do jogador, senão o GPS considera que já chegou e apaga o destino
 		g.state_map.center += Vector2(400, 0)
 		g.hud.set_waypoint(Vector3.INF)

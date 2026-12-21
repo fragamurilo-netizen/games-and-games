@@ -96,6 +96,10 @@ func _run() -> void:
 		pl.global_position = car.exit_point()
 		await _frames(5)
 		pl._try_enter_vehicle()
+		for frame in 180:
+			if pl.mode != Player.BOARDING:
+				break
+			await get_tree().physics_frame
 		for i in 90:
 			car.drive(1.0 / 30.0, 1.0, 0.0, 0.0 if i < 60 else 0.6, false)
 			pl.global_position = car.global_position
@@ -108,6 +112,10 @@ func _run() -> void:
 			await get_tree().physics_frame
 		Input.action_release("freio_mao")
 		pl._exit_vehicle()
+		for frame in 120:
+			if pl.mode != Player.BOARDING:
+				break
+			await get_tree().physics_frame
 	# crime e polícia
 	await _frames(5)
 	g.crime.commit("disparo", pl.global_position)

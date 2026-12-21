@@ -803,6 +803,11 @@
    "E aí, como vai?",
    "Fala, vizinho."
   ],
+  "cumprimento_tarde": [
+   "Boa tarde!",
+   "Boa tarde, tudo bem?",
+   "Opa, como vai?"
+  ],
   "cumprimento_noite": [
    "Boa noite!",
    "Boa noite, tudo certo?"
@@ -839,6 +844,53 @@
    "Bom te ver. Abraço.",
    "Depois a gente se fala."
   ]
+ },
+ "rodas": {
+  "_comentario": "Conversas no mesmo ponto de encontro. Uma fala por vez, do primeiro ao terceiro participante e de volta ao primeiro se forem só dois. Intervalo individual em minutos da cidade. Horário em horas.",
+  "raio": 3.8,
+  "intervalo": 25,
+  "simultaneas": 3,
+  "assuntos": {
+   "roda": [
+    {"horario": [5, 12], "falas": ["Já tomou café?", "Lá em casa ainda estavam passando.", "Depois a gente vai na padaria."]},
+    {"horario": [12, 19], "falas": ["Daqui a pouco vou esquentar o jantar.", "O que vai ter de bom?", "Hoje é sopa. Fiz bastante."]},
+    {"tempo": "nublado", "falas": ["Será que chove?", "Eu trouxe guarda-chuva.", "Deixei roupa no varal."]},
+    {"humor": "tristeza", "falas": ["Hoje foi difícil sair de casa.", "Que bom que você veio.", "É bom ter companhia."]},
+    {"falas": ["Faz tempo que eu não venho aqui.", "A gente veio ontem também.", "Amanhã tem mais."]},
+    {"falas": ["Quantas voltas você deu hoje?", "Umas três, perdi a conta.", "Vamos dar mais uma daqui a pouco."]}
+   ],
+   "turma": [
+    {"falas": ["Deu pra ver o jogo de ontem?", "Só o segundo tempo.", "Eu perdi o último gol."]},
+    {"falas": ["Me manda aquela foto?", "Te mando quando chegar em casa.", "Manda no grupo!"]},
+    {"horario": [17.5, 23], "falas": ["Ainda dá tempo de comer alguma coisa?", "Dá sim. Vamos dividir um lanche?", "Por mim, fechado."]},
+    {"humor": "tristeza", "falas": ["Hoje eu só queria sair um pouco.", "Que bom que você veio.", "Na volta vamos juntos?"]}
+   ],
+   "bar": [
+    {"falas": ["Vamos pedir alguma coisa pra comer?", "Eu topo uma porção de fritas.", "Vou chamar o garçom."]},
+    {"falas": ["Amanhã eu acordo cedo.", "Então hoje vai embora cedo?", "Só mais um pouco."]},
+    {"humor": "alegria", "falas": ["Hoje eu vim comemorar!", "Até que enfim uma notícia boa!", "Vamos brindar!"]},
+    {"falas": ["E aquele cachorro que você achou?", "Apareceu o dono ontem.", "Ah, que alívio!"]}
+   ],
+   "brincar": [
+    {"falas": ["Vamos brincar de esconde-esconde?", "Eu conto!", "Só vale aqui na frente, tá?"]},
+    {"falas": ["Você sabe pular num pé só?", "Sei, olha!", "Agora com o outro!"]},
+    {"falas": ["Quem quer desenhar no chão?", "Eu faço a amarelinha!", "Vou buscar uma pedrinha."]}
+   ],
+   "esperar": [
+    {"falas": ["A reunião ficou pra quando?", "Acho que é na semana que vem.", "Vou olhar no caderno."]},
+    {"falas": ["Mandaram o aviso do passeio?", "Chegou ontem no grupo.", "Ah, vou procurar."]}
+   ],
+   "praca": [
+    {"falas": ["Vamos dar uma volta antes de ir?", "Vamos sim.", "Deixa eu beber água primeiro."]},
+    {"falas": ["Dá pra tirar uma foto aqui?", "Peraí, vou pegar o celular.", "Todo mundo junto!"]},
+    {"horario": [15, 19], "falas": ["Já bateu uma fome.", "A gente podia fazer um lanche.", "Que tal pão de queijo?"]}
+   ],
+   "praia": [
+    {"falas": ["Cadê o protetor?", "Na bolsa, do lado da toalha.", "Ah, achei."]},
+    {"falas": ["Vamos juntar umas conchinhas?", "Vamos, mas fica aqui perto.", "Olha essa pequenininha!"]},
+    {"tempo": "sol", "falas": ["A areia tá quente!", "Pega o chinelo.", "Vamos ficar na sombra um pouco?"]}
+   ]
+  }
  },
  "conversa": {
   "raio": 2.4,

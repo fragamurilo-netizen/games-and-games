@@ -6,10 +6,11 @@ extends Control
 ## fino por dentro, marcha no centro e luzes de aviso embaixo (farol, freio de mão, sirene,
 ## lataria). Câmbio e giro do motor são simulados a partir da velocidade.
 
-const ACCENT := Color("ff6b4a")
+const UI := preload("res://scripts/ui/aurora.gd")
+const ACCENT := UI.ACCENT
 const HOT := Color("ff3b5c")
-const TXT := Color(0.96, 0.96, 0.94)
-const DIM := Color(0.70, 0.72, 0.75)
+const TXT := UI.TXT
+const DIM := UI.DIM
 const START := deg_to_rad(150.0)       # 0 km/h (embaixo à esquerda)
 const SWEEP := deg_to_rad(240.0)
 
@@ -70,7 +71,7 @@ func feed(v: Vehicle, delta: float) -> void:
 		var t := (frac - lo) / maxf(edges[gi] - lo, 0.001)
 		g = str(gi + 1)
 		r = lerpf(0.30, 0.92, clampf(t, 0.0, 1.0))
-	if (Input.is_action_pressed("mover_frente") or Input.is_action_pressed("acelerar")) and real < 2.0:
+	if (Input.is_action_pressed("pedal_frente") or Input.is_action_pressed("acelerar")) and real < 2.0:
 		r = maxf(r, 0.45)
 	if g != _last_gear and g != "N" and _last_gear != "N":
 		_shift_t = 0.18
@@ -92,7 +93,7 @@ func _draw() -> void:
 	var c := size * 0.5
 	var R := minf(size.x, size.y) * 0.5 - 6.0
 	# fundo: disco escuro com borda fina
-	draw_circle(c, R + 4.0, Color(0.03, 0.04, 0.06, 0.62))
+	draw_circle(c, R + 4.0, UI.PANEL)
 	draw_arc(c, R + 4.0, 0.0, TAU, 96, Color(1, 1, 1, 0.08), 1.5, true)
 	# trilho do mostrador
 	draw_arc(c, R - 10.0, START, START + SWEEP, 96, Color(1, 1, 1, 0.10), 8.0, true)
@@ -132,7 +133,7 @@ func _draw() -> void:
 	var r0 := deg_to_rad(205.0)
 	var rs := deg_to_rad(130.0)
 	draw_arc(c, rr, r0, r0 + rs, 48, Color(1, 1, 1, 0.08), 4.0, true)
-	var rcol := Color("3cc8c0") if rpm < 0.82 else HOT
+	var rcol := UI.TEAL if rpm < 0.82 else HOT
 	draw_arc(c, rr, r0, r0 + rs * rpm, 48, rcol, 4.0, true)
 	# ponteiro
 	var nd := Vector2(cos(a_now), sin(a_now))
@@ -150,10 +151,9 @@ func _draw() -> void:
 	draw_string(f_small, c + Vector2(-uw * 0.5, 40.0), unit, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, DIM)
 	# marcha numa caixinha
 	var gb := Rect2(c + Vector2(-17, 52), Vector2(34, 32))
-	draw_rect(gb, Color(1, 1, 1, 0.10) if gear != "R" else Color(HOT, 0.35))
-	draw_rect(gb, Color(1, 1, 1, 0.35), false, 1.0)
+	draw_rect(gb, UI.TEAL if gear != "R" else HOT)
 	var gw := f_big.get_string_size(gear, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
-	draw_string(f_big, gb.position + Vector2(17 - gw * 0.5, 26), gear, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, TXT)
+	draw_string(f_big, gb.position + Vector2(17 - gw * 0.5, 26), gear, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UI.INK)
 	# luzes de aviso embaixo
 	var y := c.y + R - 18.0
 	_lamp(Vector2(c.x - 54, y), "FAROL", lights, Color("5dade2"))
@@ -164,7 +164,7 @@ func _draw() -> void:
 
 
 func _lamp(p: Vector2, txt: String, on: bool, col: Color) -> void:
-	var fs := 11 if txt.length() > 2 else 14
+	var fs := 12 if txt.length() > 2 else 15
 	var w := f_small.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var cc := col if on else Color(1, 1, 1, 0.22)
+	var cc := col if on else Color(DIM, 0.55)
 	draw_string(f_small, p + Vector2(-w * 0.5, fs * 0.35), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, cc)

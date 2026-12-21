@@ -218,6 +218,13 @@
   "Você tem conversa, hein.",
   "Me passa seu número."
  ],
+ "susto_travessia": [
+  "Olha a faixa!",
+  "Cuidado aí, motorista!",
+  "Vai devagar, rapaz!"
+ ],
+ "agradecer_travessia": ["Valeu!", "Muito gentil!", "Agradeço!"],
+ "lembranca_travessia": ["Um carro passou raspando quando fui atravessar a rua."],
  "vizinho": [
   "Bom dia, vizinho.",
   "O cachorro do 102 não para de latir.",

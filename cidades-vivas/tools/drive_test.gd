@@ -500,6 +500,13 @@ func _drive_road(v: Vehicle, costa: CostaVerde, rd: Dictionary) -> Dictionary:
 	for i in pts.size() - 1:
 		L += Vector2(pts[i + 1].x - pts[i].x, pts[i + 1].z - pts[i].z).length()
 	var lane := minf(hw * 0.45, hw - 1.2) if hw > 2.5 else 0.0
+	# O mesmo carro é transferido de uma via para outra. Como no teleporte
+	# da partida, a câmera precisa acompanhar a transferência antes de
+	# liberar o primeiro quadro. Senão o streaming descarta a pista nova
+	# e o raio de partida pode colocar o carro por baixo da ponte.
+	v.global_position = pts[0]
+	if g:
+		g.camera.set_target(v)
 	costa.preload_around(pts[0], 1)
 	await _frames(2)
 	var d0 := pts[1] - pts[0]
@@ -513,12 +520,20 @@ func _drive_road(v: Vehicle, costa: CostaVerde, rd: Dictionary) -> Dictionary:
 	var q := PhysicsRayQueryParameters3D.create(start + Vector3(0, from_h, 0), start + Vector3(0, -80, 0), 1)
 	q.exclude = [v.get_rid()]
 	var hit := space.intersect_ray(q)
+	if hit.is_empty():
+		_fail("via %d sem colisão no ponto de partida" % rd.id)
 	start.y = (hit["position"] as Vector3).y if hit else pts[0].y
 	v.global_position = start
 	v.rotation = Vector3(0, atan2(d0.x, d0.z), 0)
 	v.speed = 0.0
 	v.velocity = Vector3.ZERO
 	v.health = 100.0
+	v._vy = 0.0
+	v._spin = 0.0
+	v._tilt = Vector2.ZERO
+	v.chassis.v_lat = 0.0
+	v.chassis.yaw_rate = 0.0
+	v.chassis.sample(0.0)
 	var hits := [0]
 	var cb := func(_i: float, o: Object) -> void:
 		hits[0] += 1
@@ -578,6 +593,8 @@ func _drive_road(v: Vehicle, costa: CostaVerde, rd: Dictionary) -> Dictionary:
 		if absf(v.speed) < 0.5:
 			stuck += 1.0 / 60.0
 			if stuck > 5.0:
+				if _verbose:
+					print("    imobilizado em %s, velocidade %.2f, queda %.2f, rodas no chão %s, chão %.2f (%s), inclinação %.3f, célula %s carregada %s, foco %s" % [v.global_position, v.speed, v._vy, v.chassis.has_ground, v.chassis.ground_y, v.chassis.surface, v.chassis.ground_pitch, CostaVerde.cell_of(v.global_position), costa.cells.has(CostaVerde.cell_of(v.global_position)), costa.focus])
 				break
 		else:
 			stuck = 0.0

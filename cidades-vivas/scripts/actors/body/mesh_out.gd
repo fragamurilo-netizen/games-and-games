@@ -141,7 +141,7 @@ func tri_ccw(a: int, b: int, c: int, lod := 3) -> void:
 
 ## Grade de anéis (linhas de vértices, a última coluna pode repetir a primeira); `closed` fecha a volta.
 ## Monta também os LODs pulando linhas/colunas.
-func grid(rows: Array, closed: bool, lod_ok := true) -> void:
+func grid(rows: Array, closed: bool, lod_ok := true, lod_mask := 3) -> void:
 	var nr := rows.size()
 	if nr < 2:
 		return
@@ -154,11 +154,15 @@ func grid(rows: Array, closed: bool, lod_ok := true) -> void:
 			var c1 := (c + 1) % nc
 			tri(a[c], b[c], a[c1], 0)
 			tri(a[c1], b[c], b[c1], 0)
-	if not lod_ok:
-		_grid_lod(rows, closed, 1, 1, 3)
+	if lod_mask == 0:
 		return
-	_grid_lod(rows, closed, 2, 2, 1)
-	_grid_lod(rows, closed, 4, 4, 2)
+	if not lod_ok:
+		_grid_lod(rows, closed, 1, 1, lod_mask)
+		return
+	if lod_mask & 1:
+		_grid_lod(rows, closed, 2, 2, 1)
+	if lod_mask & 2:
+		_grid_lod(rows, closed, 4, 4, 2)
 
 
 ## Grade grande com o mesmo sentido em todos os triângulos (decidido uma vez pelo primeiro
@@ -270,11 +274,11 @@ func _tri_lod(a: int, b: int, c: int, mask: int) -> void:
 
 
 ## Leque fechando um anel num ponto (ponta de dedo, topo de tubo).
-func fan(ring: PackedInt32Array, tip: int, closed := true) -> void:
+func fan(ring: PackedInt32Array, tip: int, closed := true, lod_mask := 3) -> void:
 	var n := ring.size()
 	var m := n if closed else n - 1
 	for k in m:
-		tri(ring[k], tip, ring[(k + 1) % n], 3)
+		tri(ring[k], tip, ring[(k + 1) % n], lod_mask)
 
 
 ## Normais das partes lisas pela média das faces em volta (pesadas pela área).

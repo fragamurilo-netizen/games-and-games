@@ -84,7 +84,7 @@ def render(g, h, biome, flags, info, rivers, lakes, roads, streets, buildings, p
     for st in streets:
         cls = st["cls"]
         if cls == "rua":
-            d.line(P(st["pts"]), fill=(250, 248, 244, 150), width=1)
+            d.line(P(st["pts"]), fill=(250, 248, 244, 185), width=max(1, SS // 2))
     for st in streets:
         if st["cls"] == "avenida":
             d.line(P(st["pts"]), fill=(255, 255, 255, 255), width=SS + 1)

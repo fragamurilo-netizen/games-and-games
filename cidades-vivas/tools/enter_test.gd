@@ -2,7 +2,7 @@ extends Node
 ## Interiores acessíveis: abre a partida e faz o jogador ANDAR (com os comandos de movimento,
 ## como quem joga) da calçada até dentro de prédios do mapa grande de vários tipos: chega perto,
 ## o prédio vira prédio de verdade, a porta abre (ou, trancada, é arrombada como o jogador faria),
-## entra, o jogo reconhece que está lá dentro (recorte da câmera) e depois sai de novo.
+## entra, caminha até um cômodo da unidade e depois sai pela mesma porta.
 ##   godot --headless --path . -- --tool=enter_test [--n=9]
 ##   xvfb-run -a godot --path . --rendering-driver vulkan -- --tool=enter_test --out=/tmp/entrar
 
@@ -79,10 +79,14 @@ func _steer(pl: Player, target: Vector3) -> void:
 
 
 func _walk(pl: Player, target: Vector3, timeout: float, near := 0.45) -> bool:
-	var t0 := Time.get_ticks_msec()
+	# A projeção do movimento e o peso para baixo deixam a subida da
+	# escada mais lenta do que o trecho plano de mesmo comprimento.
+	var dh := maxf(0.0, target.y - pl.global_position.y)
+	timeout += dh * 1.8
+	var t0 := Engine.get_physics_frames()
 	var last := pl.global_position
 	var still := 0.0
-	while Time.get_ticks_msec() - t0 < timeout * 1000.0:
+	while Engine.get_physics_frames() - t0 < timeout * Engine.physics_ticks_per_second:
 		var d := target - pl.global_position
 		d.y = 0.0
 		if d.length() < near:
@@ -184,7 +188,16 @@ func _run() -> void:
 			_fail("%s: prédio sem entrada" % tag)
 			continue
 		var outside := b.entrance_world + (b.entrance_world - b.entrance_inside).normalized() * 2.5
-		outside.y = cv.data.height(outside.x, outside.z) + 0.3
+		# Nas encostas a escada pode mudar de direção. Partir da calçada
+		# na base e fazer cada curva, sem pular degraus nem andar sob a laje.
+		var path := b.entry_path.duplicate()
+		if path.size() >= 2:
+			var outward := path[0] - path[1]
+			outward.y = 0
+			outside = path[0] + outward.normalized() * 0.75
+		else:
+			path.append(b.entrance_world)
+		outside.y = st._floor_sample(outside.x, outside.z) + 0.3
 		pl.global_position = outside
 		pl.velocity = Vector3.ZERO
 		await _phys(20)
@@ -192,8 +205,14 @@ func _run() -> void:
 		# anda até a porta e passa por ela
 		_trail.clear()
 		var broke := false
-		var at_door := await _walk(pl, b.entrance_world, 8.0, 0.5)
-		var in_ok := await _walk(pl, b.entrance_inside, 5.0, 0.4)
+		var at_door := true
+		for step: Vector3 in path:
+			if not await _walk(pl, step, 8.0, 0.095) or absf(pl.global_position.y - step.y) > 0.24:
+				print("   patamar inacessível ", step, " de ", path, " em ", pl.global_position)
+				at_door = false
+				break
+		_trail.clear()
+		var in_ok := at_door and await _walk(pl, b.entrance_inside, 5.0, 0.4)
 		if not in_ok:
 			var d := _main_door(b)
 			if d and d.locked:
@@ -201,11 +220,20 @@ func _run() -> void:
 				broke = true
 				await _phys(30)
 				in_ok = await _walk(pl, b.entrance_inside, 5.0, 0.4)
-		var room := _room_point(b)
-		var deep_ok := in_ok and await _walk(pl, room, 10.0, 0.8)
+		var route := _room_path(b, pl) if in_ok else PackedVector3Array()
+		var deep_ok := not route.is_empty()
+		for step: Vector3 in route:
+			if not await _walk(pl, step, 10.0, 0.1):
+				print("   trecho interno bloqueado em ", pl.global_position, " rumo a ", step)
+				deep_ok = false
+				break
 		await _phys(10)
 		var info: Dictionary = g.city.index.building_at(pl.global_position + Vector3(0, 0.3, 0))
 		var inside: bool = info["building"] == b and bool(info["inside"])
+		if deep_ok:
+			var reached := b.locate(pl.global_position)
+			var goal := b.locate(route[-1])
+			deep_ok = reached["room"] == goal["room"] and reached["unit"] == goal["unit"] and reached["floor"] == 0
 		await _shot("%s_2_dentro" % tag)
 		# sai de novo pela mesma porta
 		# volta pelo mesmo caminho até a porta e sai
@@ -219,7 +247,13 @@ func _run() -> void:
 				if not await _walk(pl, q, 4.0, 0.35):
 					out_ok = false
 					break
-			out_ok = out_ok and await _walk(pl, b.entrance_world, 5.0, 0.5) and await _walk(pl, outside, 5.0, 0.6)
+			path.reverse()
+			for step: Vector3 in path:
+				if not await _walk(pl, step, 8.0, 0.095) or absf(pl.global_position.y - step.y) > 0.24:
+					print("   saída inacessível ", step, " em ", pl.global_position)
+					out_ok = false
+					break
+			out_ok = out_ok and await _walk(pl, outside, 5.0, 0.45)
 		var info2: Dictionary = g.city.index.building_at(pl.global_position + Vector3(0, 0.3, 0))
 		var outside_ok: bool = not (info2["building"] == b and bool(info2["inside"]))
 		var res := "chegou na porta %s, entrou %s%s, foi ao cômodo %s, lá dentro %s, saiu %s" % [at_door, in_ok, " (arrombou)" if broke else "", deep_ok, inside, out_ok and outside_ok]
@@ -292,6 +326,8 @@ func _run() -> void:
 			_fail("%s: não conseguiu entrar andando (%s); jogador em %s, porta em %s" % [tag, res, pl.global_position, b.entrance_world])
 		elif not (out_ok and outside_ok):
 			_fail("%s: entrou mas não conseguiu sair andando (%s)" % [tag, res])
+		elif not deep_ok:
+			_fail("%s: não alcançou o cômodo (%s)" % [tag, res])
 		else:
 			ok += 1
 	print("entrou e saiu andando de %d de %d prédios" % [ok, targets.size()])
@@ -307,17 +343,75 @@ func _run() -> void:
 	get_tree().quit(0 if fails.is_empty() else 1)
 
 
-func _room_point(b: Building) -> Vector3:
-	var best := b.entrance_inside
-	var bn := -1
-	for k in b.rooms:
-		var r: Dictionary = b.rooms[k]
-		if int(r.get("floor", 0)) != 0 or bool(r.get("externo", false)):
+func _room_path(b: Building, pl: Player) -> PackedVector3Array:
+	## O centro geométrico pode cair em uma mesa ou até em outro apartamento.
+	## Escolhe um cômodo da unidade de entrada e procura um lugar para ficar
+	## em pé perto do centro, contornando a mobília com a cápsula de quem joga.
+	var unit: String = b.locate(b.entrance_inside)["unit"]
+	var target := ""
+	var rank := -1
+	for key: String in b.rooms:
+		var room: Dictionary = b.rooms[key]
+		if room.floor != 0 or room.externo or room.unit != unit:
 			continue
-		var n := (r.get("cells", []) as Array).size()
-		if String(r.get("tipo", "")) in ["sala", "cozinha", "loja", "salao", "nave", "galpao", "hall", "corredor"]:
+		var n := (room.cells as Array).size()
+		if room.tipo in InteriorGen.PUBLIC or room.tipo == "cozinha":
 			n += 1000
-		if n > bn:
-			bn = n
-			best = r.get("center", best)
-	return Vector3(best.x, b.entrance_inside.y, best.z)
+		if n > rank:
+			rank = n
+			target = key
+	if target.is_empty():
+		return PackedVector3Array()
+	var center: Vector3 = b.rooms[target].center
+	var origin := b.entrance_inside
+	var xf := b.world_xf()
+	var local := xf.affine_inverse() * origin
+	var space := pl.get_world_3d().direct_space_state
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = pl._walk_shape
+	query.collision_mask = pl.collision_mask
+	query.exclude = [pl.get_rid()]
+	query.margin = 0.04
+	var queue: Array[Vector2i] = [Vector2i.ZERO]
+	var previous := {Vector2i.ZERO: Vector2i.ZERO}
+	var seen := {Vector2i.ZERO: true}
+	var best := Vector2i.ZERO
+	var distance := INF
+	var i := 0
+	while i < queue.size():
+		var here := queue[i]
+		i += 1
+		for dir: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			var next := here + dir
+			if seen.has(next):
+				continue
+			seen[next] = true
+			var offset := Vector3(next.x, 0, next.y) * 0.25
+			var cell := b.plan.local_to_cell(local + offset)
+			var k := b.plan.kind(0, cell.x, cell.y)
+			if not Nav.walkable_kind(k):
+				continue
+			var key := "0:" + b.plan.room(0, cell.x, cell.y)
+			if k == Plan.ROOM and (not b.rooms.has(key) or b.rooms[key].unit != unit or b.rooms[key].externo):
+				continue
+			var feet := origin + xf.basis * offset
+			query.transform.origin = feet + Vector3.UP * (pl._walk_shape.height * 0.5 + 0.06)
+			if not space.intersect_shape(query, 1).is_empty():
+				continue
+			queue.append(next)
+			previous[next] = here
+			if key == target and offset.length() >= 1.0 and feet.distance_to(center) < distance:
+				best = next
+				distance = feet.distance_to(center)
+	var route := PackedVector3Array()
+	var direction := Vector2i.ZERO
+	while best != Vector2i.ZERO:
+		var prev: Vector2i = previous[best]
+		if best - prev != direction:
+			route.append(origin + xf.basis * Vector3(best.x, 0, best.y) * 0.25)
+			direction = best - prev
+		best = prev
+	route.append(origin)
+	route.reverse()
+	print("   ", b.rooms[target].tipo, " (", unit, "): ", route.size(), " pontos, distância ao centro ", distance)
+	return route if distance < INF else PackedVector3Array()

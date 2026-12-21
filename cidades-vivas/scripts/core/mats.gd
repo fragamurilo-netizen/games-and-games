@@ -16,18 +16,71 @@ static var _cache: Dictionary = {}
 static var _surface_shader: Shader
 static var _glass_shader: Shader
 static var _foliage_shader: Shader
+static var _regions: ImageTexture
+static var _region_grid := Vector4.ZERO
 
 
-static func surface(spec: Variant, cut_mode := 0) -> Material:
+## O mesmo atlas linear serve ao relevo, às vias e às duas versões dos edifícios.
+## Evita criar uma textura por bairro ou por célula carregada.
+static func bind_regions(mat: ShaderMaterial) -> void:
+	if _regions == null:
+		var raw := FileAccess.get_file_as_bytes("res://data/world/revestimentos.dat")
+		if raw.size() < 24 or raw.slice(0, 4).get_string_from_ascii() != "COL1":
+			push_error("Atlas de revestimentos ausente ou inválido.")
+			return
+		var w := raw.decode_u32(4)
+		var h := raw.decode_u32(8)
+		var step := raw.decode_float(20)
+		var pixels := raw.slice(24).decompress(w * h * 8, FileAccess.COMPRESSION_DEFLATE)
+		if w <= 0 or h <= 0 or step <= 0.0 or pixels.size() != w * h * 8:
+			push_error("Dimensões inválidas no atlas de revestimentos.")
+			return
+		_region_grid = Vector4(0.5 * step - raw.decode_float(12), 0.5 * step - raw.decode_float(16),
+				1.0 / (step * w), 1.0 / (step * h))
+		_regions = ImageTexture.create_from_image(Image.create_from_data(w, h * 2, false, Image.FORMAT_RGBA8, pixels))
+	mat.set_shader_parameter("region_atlas", _regions)
+	mat.set_shader_parameter("region_grid", _region_grid)
+
+
+static func bind_paving(mat: ShaderMaterial) -> void:
+	const PREFIX := "res://assets/textures/vias/concrete_pavement_02"
+	mat.set_shader_parameter("paving_base", load(PREFIX + "_diff_1k.jpg"))
+	mat.set_shader_parameter("paving_normal", load(PREFIX + "_nor_gl_1k.jpg"))
+	mat.set_shader_parameter("paving_rough", load(PREFIX + "_rough_1k.jpg"))
+
+
+## A malha de célula usa os dois acabamentos. Cada material de um prédio
+## com interior carrega só o conjunto necessário e reaproveita as texturas.
+static func bind_masonry(mat: ShaderMaterial, plaster: bool, slab: bool) -> void:
+	const ROOT := "res://assets/textures/construcao/"
+	const MAPS := {"color": "diff", "arm": "arm", "normal": "nor_gl"}
+	for kind: String in ["plaster", "slab"]:
+		if (kind == "plaster" and not plaster) or (kind == "slab" and not slab):
+			continue
+		var photo := "plastered_wall_03" if kind == "plaster" else "dirty_concrete"
+		for channel: String in MAPS:
+			mat.set_shader_parameter(kind + "_" + channel, load(ROOT + photo + "_" + MAPS[channel] + "_2k.jpg"))
+
+
+static func surface(spec: Variant, cut_mode := 0, outer_wall := false) -> Material:
 	var d: Dictionary = _resolve(spec)
-	var key := "s|%s|%d" % [JSON.stringify(d), cut_mode]
+	var key := "s|%s|%d|%d" % [JSON.stringify(d), cut_mode, int(outer_wall)]
 	if _cache.has(key):
 		return _cache[key]
 	if _surface_shader == null:
 		_surface_shader = load("res://assets/shaders/surface.gdshader")
 	var m := ShaderMaterial.new()
 	m.shader = _surface_shader
-	m.set_shader_parameter("pattern", PATTERNS.get(d.get("p", "liso"), 0))
+	var pattern: int = PATTERNS.get(d.get("p", "liso"), 0)
+	m.set_shader_parameter("pattern", pattern)
+	if outer_wall or pattern in [5, 6, 9, 12, 15, 16, 17, 20, 22]:
+		bind_regions(m)
+	if outer_wall:
+		m.set_shader_parameter("outer_wall", true)
+	if pattern == 6 or pattern == 12:
+		bind_paving(m)
+	if pattern == 1 or pattern == 15:
+		bind_masonry(m, pattern == 1, pattern == 15)
 	m.set_shader_parameter("color_a", DB.col(d.get("a", "#cccccc")))
 	m.set_shader_parameter("color_b", DB.col(d.get("b", d.get("a", "#888888")), Color(0.5, 0.5, 0.5)))
 	m.set_shader_parameter("scale", float(d.get("s", 1.0)))

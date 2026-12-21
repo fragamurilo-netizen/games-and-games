@@ -15,14 +15,18 @@ extends CanvasLayer
 ##   · mira no lugar do cursor com arma de fogo ou de arremesso (hud_crosshair.gd)
 ##   · roda de armas (segurar Tab), dossiê do binóculo, menu do táxi e pausa com os comandos
 
-const ACCENT := Color("ff6b4a")
-const ROUTE := Color("ff5d8f")
-const TEAL := Color("3cc8c0")
-const PANEL := Color(0.05, 0.06, 0.08, 0.78)
-const TXT := Color(0.95, 0.95, 0.93)
-const DIM := Color(0.72, 0.74, 0.76)
+const UI := preload("res://scripts/ui/aurora.gd")
+const Preferences := preload("res://scripts/ui/preferences.gd")
+# Separado para que o HUD não retenha o grafo de scripts do trânsito ao encerrar.
+const MiniMap := preload("res://scripts/ui/minimap.gd")
+const ACCENT := UI.ACCENT
+const ROUTE := MiniMap.ROUTE
+const TEAL := UI.TEAL
+const PANEL := UI.PANEL
+const TXT := UI.TXT
+const DIM := UI.DIM
 const KIND_COL := {"crime": Color("ff4d5a"), "dinheiro": Color("58d68d"), "info": Color(0.9, 0.9, 0.9), "arma": Color("f5b041"), "missao": ACCENT}
-const MAP_SIZE := Vector2(360, 214)
+const MAP_SIZE := Vector2(398, 246)
 const MARGIN := 34.0
 
 var game: Node
@@ -45,6 +49,7 @@ var compass: Compass
 var toasts: VBoxContainer
 var ledger: VBoxContainer           # entradas e saídas de dinheiro (direita)
 var prompt_box: VBoxContainer
+var _hold_bar: ProgressBar
 var weapon_box: VBoxContainer
 var lbl_weapon: Label
 var lbl_ammo: Label
@@ -59,9 +64,23 @@ var dossier_body: VBoxContainer
 var taxi_panel: PanelContainer
 var taxi_list: VBoxContainer
 var _taxi_pick := 0
+var _taxi_buttons: Array[Button] = []
 var _prompt_text := ""
 var _pause_grid: GridContainer
 var _pause_hint: Label
+var _resume: Button
+var _preferences: Preferences
+var _pause_body: HBoxContainer
+var _pause_detail: Label
+var _pause_tabs: Array[Button] = []
+var _pause_section := 0
+var _settings_button: Button
+var _exit_button: Button
+var _exit_prompt: PanelContainer
+var _exit_cancel: Button
+var _reduce_motion := false
+var _map_tick := 0.0
+var _clock_tick := 0.0
 var pause: Control
 var intro: Control
 var bubbles: Control
@@ -69,8 +88,7 @@ var dialogue: DialogueBox             # retrato + fala dos personagens da histó
 var waypoint := Vector3.INF           # destino marcado no mapa (botão direito no mapa M)
 var route := PackedVector3Array()     # rota do GPS (mundo)
 var route_len := 0.0
-var _route_t := 0.0
-var _route_from := Vector3.INF
+var gps := preload("res://scripts/ui/gps_navigation.gd").new()
 var _bubble_pool: Array = []
 var _money_shown := -1
 var _dossier_id := -1
@@ -116,35 +134,12 @@ func setup(g: Node) -> void:
 
 # ------------------------------------------------------------------ peças
 
-static func panel_style(radius := 10, col := PANEL, border := Color(1, 1, 1, 0.07)) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = col
-	s.set_corner_radius_all(radius)
-	s.border_color = border
-	s.set_border_width_all(1)
-	s.content_margin_left = 16
-	s.content_margin_right = 16
-	s.content_margin_top = 10
-	s.content_margin_bottom = 10
-	s.shadow_color = Color(0, 0, 0, 0.35)
-	s.shadow_size = 8
-	s.anti_aliasing = true
-	return s
+static func panel_style(radius := 12, col := PANEL, border := UI.EDGE) -> StyleBoxFlat:
+	return UI.panel(radius, col, border)
 
 
 func label(text: String, font: Font, size: int, col := TXT, shadow := true) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_override("font", font)
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", col)
-	if shadow:
-		l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
-		l.add_theme_constant_override("shadow_offset_x", 0)
-		l.add_theme_constant_override("shadow_offset_y", 2)
-		l.add_theme_constant_override("shadow_outline_size", 5)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return l
+	return UI.label(text, font, size, col, shadow)
 
 
 ## Põe um Control preso a um canto da tela, com deslocamento em pixels a partir dele.
@@ -164,7 +159,7 @@ func _build_map() -> void:
 	map_view = SubViewport.new()
 	map_view.size = Vector2i(MAP_SIZE)
 	map_view.transparent_bg = true
-	map_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	map_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	map_holder.add_child(map_view)
 	map = MiniMap.new()
 	map.size = MAP_SIZE
@@ -201,19 +196,32 @@ void fragment() {
 	map_mat = m
 	map_holder.add_child(tr)
 	# distância até o destino (em cima, à esquerda, dentro do mapa)
-	lbl_dist = label("", f_cond, 26, TXT)
-	lbl_dist.position = Vector2(14, 6)
-	lbl_dist.size = Vector2(200, 30)
+	lbl_dist = label("", f_cond, 21, TXT, false)
+	var distance_style := panel_style(5, Color("101926ed"), ROUTE)
+	distance_style.content_margin_left = 10
+	distance_style.content_margin_right = 10
+	distance_style.content_margin_top = 2
+	distance_style.content_margin_bottom = 3
+	distance_style.border_width_left = 4
+	distance_style.shadow_size = 3
+	lbl_dist.add_theme_stylebox_override("normal", distance_style)
+	lbl_dist.position = Vector2(10, 9)
+	lbl_dist.visible = false
 	map_holder.add_child(lbl_dist)
 	# rua / lugar numa faixa escura embaixo do mapa
-	lbl_place = label("", f_med, 19, TXT)
-	lbl_place.position = Vector2(0, MAP_SIZE.y + 4)
-	lbl_place.size = Vector2(MAP_SIZE.x, 24)
+	lbl_place = label("", f_med, 21, TXT, false)
+	var place_style := panel_style(6, Color("101926eb"))
+	place_style.content_margin_top = 4
+	place_style.content_margin_bottom = 5
+	place_style.shadow_size = 2
+	lbl_place.add_theme_stylebox_override("normal", place_style)
+	lbl_place.position = Vector2(0, MAP_SIZE.y + 5)
+	lbl_place.size = Vector2(MAP_SIZE.x, 36)
 	lbl_place.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	lbl_place.clip_text = true
 	map_holder.add_child(lbl_place)
-	map_holder.offset_top -= 26
-	map_holder.offset_bottom -= 26
+	map_holder.offset_top -= 40
+	map_holder.offset_bottom -= 40
 	# ficha do veículo, logo acima do mapa (só dirigindo)
 	car_card = PanelContainer.new()
 	var cs := panel_style(6, Color(0.05, 0.06, 0.08, 0.82))
@@ -255,30 +263,45 @@ func _build_status() -> void:
 	var box := VBoxContainer.new()
 	_pin(box, Control.PRESET_TOP_RIGHT, Vector2(-MARGIN - 420, MARGIN - 10), Vector2(420, 200))
 	box.alignment = BoxContainer.ALIGNMENT_BEGIN
-	box.add_theme_constant_override("separation", -4)
+	box.add_theme_constant_override("separation", 5)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(box)
 	var top := HBoxContainer.new()
 	top.alignment = BoxContainer.ALIGNMENT_END
 	top.add_theme_constant_override("separation", 12)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(top)
-	lbl_date = label("", f_med, 19, DIM)
+	var clock_panel := PanelContainer.new()
+	clock_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
+	clock_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var clock_style := panel_style(12, UI.PANEL)
+	clock_style.content_margin_top = 4
+	clock_style.content_margin_bottom = 5
+	clock_style.shadow_size = 3
+	clock_panel.add_theme_stylebox_override("panel", clock_style)
+	box.add_child(clock_panel)
+	clock_panel.add_child(top)
+	lbl_date = label("", f_med, 22, DIM, false)
 	lbl_date.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(lbl_date)
-	lbl_time = label("07:00", f_cond, 30)
+	lbl_time = label("07:00", f_cond, 34, TEAL, false)
 	top.add_child(lbl_time)
 	stars = Stars.new()
+	stars.visible = false
 	stars.custom_minimum_size = Vector2(420, 34)
 	box.add_child(stars)
 	var mrow := HBoxContainer.new()
 	mrow.alignment = BoxContainer.ALIGNMENT_END
 	mrow.add_theme_constant_override("separation", 10)
 	mrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(mrow)
-	lbl_money = label("R$ 0", f_cond, 38, TXT)
+	var balance := PanelContainer.new()
+	balance.size_flags_horizontal = Control.SIZE_SHRINK_END
+	balance.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	balance.add_theme_stylebox_override("panel", UI.tile(UI.PANEL, UI.EDGE, 16, 4))
+	box.add_child(balance)
+	balance.add_child(mrow)
+	lbl_money = label("R$ 0", f_cond, 34, TXT, false)
 	lbl_money.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	lbl_money.pivot_offset = Vector2(200, 20)
+	lbl_money.pivot_offset = Vector2(32, 20)
 	mrow.add_child(lbl_money)
 	var wallet := Badge.new()
 	wallet.kind = "carteira"
@@ -286,7 +309,7 @@ func _build_status() -> void:
 	wallet.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mrow.add_child(wallet)
 	ledger = VBoxContainer.new()
-	_pin(ledger, Control.PRESET_CENTER_RIGHT, Vector2(-MARGIN - 420, -170), Vector2(420, 200))
+	_pin(ledger, Control.PRESET_TOP_RIGHT, Vector2(-MARGIN - 420, MARGIN + 152), Vector2(420, 200))
 	ledger.add_theme_constant_override("separation", 2)
 	ledger.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(ledger)
@@ -331,10 +354,10 @@ func _build_weapon() -> void:
 
 func _build_dossier() -> void:
 	dossier = PanelContainer.new()
-	dossier.add_theme_stylebox_override("panel", panel_style(14))
-	dossier.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-	dossier.position = Vector2(-446, -250)
-	dossier.custom_minimum_size = Vector2(410, 0)
+	dossier.add_theme_stylebox_override("panel", UI.panel(16, UI.PANEL, UI.EDGE, 22, 18))
+	_pin(dossier, Control.PRESET_CENTER_RIGHT, Vector2(-608, 0), Vector2(570, 0))
+	dossier.grow_vertical = Control.GROW_DIRECTION_BOTH
+	dossier.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	dossier.visible = false
 	dossier.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(dossier)
@@ -345,55 +368,178 @@ func _build_dossier() -> void:
 
 func _build_taxi() -> void:
 	taxi_panel = PanelContainer.new()
-	taxi_panel.add_theme_stylebox_override("panel", panel_style(14))
-	taxi_panel.set_anchors_preset(Control.PRESET_CENTER_LEFT)
-	taxi_panel.position = Vector2(36, -220)
-	taxi_panel.custom_minimum_size = Vector2(430, 0)
+	taxi_panel.add_theme_stylebox_override("panel", UI.panel(18, UI.PANEL, UI.EDGE, 22, 22))
+	_pin(taxi_panel, Control.PRESET_CENTER_LEFT, Vector2(62, 0), Vector2(584, 0))
+	taxi_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	taxi_panel.visible = false
 	root.add_child(taxi_panel)
 	taxi_list = VBoxContainer.new()
-	taxi_list.add_theme_constant_override("separation", 2)
+	taxi_list.add_theme_constant_override("separation", 9)
 	taxi_panel.add_child(taxi_list)
 
 
 func _build_pause() -> void:
 	pause = Control.new()
-	pause.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pause.theme = UI.theme()
+	pause.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	pause.visible = false
 	root.add_child(pause)
 	var bg := ColorRect.new()
-	bg.color = Color(0.02, 0.03, 0.05, 0.78)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(UI.INK, 0.74)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	pause.add_child(bg)
-	var col := VBoxContainer.new()
-	col.set_anchors_preset(Control.PRESET_CENTER)
-	col.position = Vector2(-520, -380)
-	col.size = Vector2(1040, 760)
-	col.add_theme_constant_override("separation", 6)
-	pause.add_child(col)
-	var title := label("CIDADES VIVAS", f_cond, 92, TXT)
-	col.add_child(title)
-	var bar := ColorRect.new()
-	bar.color = ACCENT
-	bar.custom_minimum_size = Vector2(120, 6)
-	bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	col.add_child(bar)
-	var sub := label("Porto Aurora  ·  cidade 1 de 5", f_med, 30, DIM)
-	col.add_child(sub)
-	var sp := Control.new()
-	sp.custom_minimum_size = Vector2(0, 26)
-	col.add_child(sp)
+	_pause_body = HBoxContainer.new()
+	_pin(_pause_body, Control.PRESET_CENTER, Vector2(-760, -422), Vector2(1520, 844))
+	_pause_body.add_theme_constant_override("separation", 26)
+	pause.add_child(_pause_body)
+	var actions := _pause_column(430)
+	actions.add_child(UI.brand("CIDADES VIVAS"))
+	actions.add_child(UI.label("PAUSA", f_cond, 72))
+	_pause_detail = UI.label("", f_body, 22, UI.TEAL)
+	_pause_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_pause_detail.custom_minimum_size.y = 64
+	actions.add_child(_pause_detail)
+	_resume = _pause_action("Continuar", actions, toggle_pause, true)
+	_pause_action("Salvar partida", actions, _save_from_pause)
+	_pause_action("Celular", actions, _phone_from_pause)
+	_pause_action("Mapa", actions, _map_from_pause)
+	_settings_button = _pause_action("Opções", actions, _show_settings)
+	actions.add_spacer(false)
+	_exit_button = _pause_action("Sair do jogo", actions, _confirm_exit)
+	var col := _pause_column(0)
+	col.add_child(UI.label("CONTROLES", f_cond, 46))
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 12)
+	col.add_child(tabs)
+	for title in ["Geral", "Câmera e armas", "Veículos e lazer"]:
+		var b := UI.button(title, _switch_section.bind(_pause_tabs.size()))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tabs.add_child(b)
+		_pause_tabs.append(b)
+	col.add_child(UI.rule())
 	_pause_grid = GridContainer.new()
-	_pause_grid.columns = 4
-	_pause_grid.add_theme_constant_override("h_separation", 22)
-	_pause_grid.add_theme_constant_override("v_separation", 10)
+	_pause_grid.columns = 2
+	_pause_grid.add_theme_constant_override("h_separation", 26)
+	_pause_grid.add_theme_constant_override("v_separation", 13)
 	col.add_child(_pause_grid)
-	var sp2 := Control.new()
-	sp2.custom_minimum_size = Vector2(0, 30)
-	col.add_child(sp2)
-	_pause_hint = label("", f_med, 26, TXT)
+	col.add_spacer(false)
+	col.add_child(UI.rule())
+	_pause_hint = UI.label("", f_body, 21, DIM)
 	col.add_child(_pause_hint)
+	_preferences = Preferences.new()
+	_preferences.in_game = true
+	_preferences.visible = false
+	_preferences.closed.connect(_hide_settings)
+	_preferences.changed.connect(_apply_settings)
+	pause.add_child(_preferences)
+	_reduce_motion = bool(TitleScreen.load_options().reduzir_movimento)
+	_build_exit_prompt()
 	_fill_pause_keys()
+	_switch_section(0)
+
+
+func _pause_column(width: int) -> VBoxContainer:
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UI.panel(18, UI.PANEL, UI.EDGE, 32, 30))
+	if width == 0:
+		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	else:
+		panel.custom_minimum_size.x = width
+	_pause_body.add_child(panel)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 15)
+	panel.add_child(col)
+	return col
+
+
+func _pause_action(text: String, parent: VBoxContainer, callback: Callable, primary := false) -> Button:
+	var b := UI.button(text, callback, primary)
+	b.custom_minimum_size.y = 62
+	b.add_theme_font_size_override("font_size", 24)
+	parent.add_child(b)
+	return b
+
+
+func _show_settings() -> void:
+	_pause_body.hide()
+	_preferences.open()
+
+
+func _hide_settings() -> void:
+	_pause_body.show()
+	_settings_button.grab_focus()
+
+
+func _apply_settings(o: Dictionary) -> void:
+	_reduce_motion = bool(o.reduzir_movimento)
+	if is_instance_valid(crosshair):
+		crosshair.apply_options(o)
+	if is_instance_valid(dialogue):
+		dialogue.apply_options(o)
+	if game and game.camera:
+		game.camera.mouse_sens = float(o.sens_camera)
+		game.camera.invert_y = bool(o.inverter_y)
+
+
+func _build_exit_prompt() -> void:
+	_exit_prompt = PanelContainer.new()
+	_exit_prompt.add_theme_stylebox_override("panel", UI.panel(18, UI.INK, UI.EDGE, 30, 30))
+	_pin(_exit_prompt, Control.PRESET_CENTER, Vector2(-347, -126), Vector2(694, 252))
+	_exit_prompt.visible = false
+	pause.add_child(_exit_prompt)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 20)
+	_exit_prompt.add_child(col)
+	col.add_child(UI.label("SAIR DO JOGO?", f_cond, 44))
+	col.add_child(UI.label("O progresso desde o último salvamento será perdido.", f_body, 23, DIM))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	_exit_cancel = UI.button("Voltar", _cancel_exit, true)
+	_exit_cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(_exit_cancel)
+	var confirm := UI.button("Sair sem salvar", get_tree().quit)
+	confirm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(confirm)
+	col.add_child(row)
+
+
+func _confirm_exit() -> void:
+	_pause_body.hide()
+	_exit_prompt.show()
+	_exit_cancel.grab_focus()
+
+
+func _cancel_exit() -> void:
+	_exit_prompt.hide()
+	_pause_body.show()
+	_exit_button.grab_focus()
+
+
+func _switch_section(index: int) -> void:
+	_pause_section = index
+	for i in _pause_tabs.size():
+		var active := i == index
+		var b := _pause_tabs[i]
+		b.add_theme_stylebox_override("normal", UI.tile(Color("154143"), TEAL) if active else UI.tile(UI.TILE))
+		b.add_theme_color_override("font_color", TEAL if active else TXT)
+	for control in _pause_grid.get_children():
+		control.visible = control.get_meta("section") == index
+
+
+func _save_from_pause() -> void:
+	_pause_hint.text = "Partida salva." if SaveGame.write(game) else "Não foi possível salvar a partida."
+
+
+func _phone_from_pause() -> void:
+	if game.phone:
+		toggle_pause()
+		game.phone.show_phone()
+
+
+func _map_from_pause() -> void:
+	if game.state_map:
+		toggle_pause()
+		game.state_map.open()
 
 
 ## Lista de comandos da pausa: do teclado ou do controle, conforme o que está sendo usado.
@@ -404,16 +550,16 @@ func _fill_pause_keys() -> void:
 	var keys: Array
 	if Pad.active:
 		keys = [
-			["pad:lstick", "Andar / esterçar"], ["pad:rstick", "Mirar (no carro e no cavalo: girar a câmera)"],
+			["pad:lstick", "Andar / esterçar"], ["pad:rstick", "Girar ↔  ·  Zoom ↕  ·  Com a mira, apontar"],
 			["pad:ls", "Correr (toque liga até soltar o analógico)"], ["pad:b", "Agachar (sem barulho)"],
 			["pad:a", "Interagir / segure para arrombar"], ["pad:y", "Entrar, roubar ou sair do veículo / montar e desmontar"],
-			["pad:rt", "Bater / atirar / acelerar"], ["pad:lt", "Mirar / frear e ré"],
+			["pad:rt", "Golpe rápido / atirar / acelerar"], ["pad:lt", "Guarda / mirar / frear e ré"],
 			["pad:rb", "Freio de mão / pular / saltar"], ["pad:rb+pad:rstick", "A pé: girar e inclinar a câmera"],
-			["pad:x", "Recarregar"], ["pad:lb", "Toque: próxima arma  ·  segure: roda de armas"],
-			["pad:du", "Binóculo (analógico direito espia)"], ["pad:dd", "Modo de tiro / sirene (viatura)"],
+			["pad:x", "Golpe forte / recarregar"], ["pad:lb", "Toque: próxima arma  ·  segure: roda de armas"],
+			["pad:du", "Binóculo (analógico direito espia)"], ["pad:dd", "Estilo de luta / modo de tiro / sirene"],
 			["pad:dl", "Chamar táxi"], ["pad:dr", "Buzina / assobiar para o cavalo"],
-			["pad:rs", "Câmera de volta ao padrão"], ["pad:touch", "Câmera isométrica ou aberta (R1 + R3 também)"],
-			["pad:back", "Mapa (△ teleporta, ✕ marca o GPS)"], ["pad:start", "Pausa"],
+			["pad:rs", "Toque para restaurar  ·  Segure e mova ↕ para inclinar"], ["pad:a", "No mapa, marcar ou limpar o destino no GPS"],
+			["pad:back", "Mapa e GPS" + ("  ·  Ou pressione o touchpad" if Pad.style == "ps" else "")], ["pad:start", "Pausa"],
 			["pad:ls+pad:b", "A cavalo: sobe e desce o andamento"], ["pad:dh", "Pescando: troca a isca"],
 		]
 		_pause_hint.text = "%s ou %s para voltar  ·  F10 para sair do jogo" % [Pad.label("start"), Pad.label("b")]
@@ -421,21 +567,33 @@ func _fill_pause_keys() -> void:
 		keys = [
 			["WASD", "Andar / dirigir"], ["Shift", "Correr"], ["C", "Agachar (sem barulho)"], ["E", "Interagir / segure para arrombar"],
 			["F", "Entrar, roubar ou sair do veículo / montar e desmontar do cavalo"], ["T", "Chamar táxi"], ["B", "Binóculo (espiar e ver o dossiê)"], ["Q / R", "Girar a câmera (segure)"],
-			["Roda", "Zoom"], ["Botão do meio", "Arrastar: girar e inclinar a câmera"], ["PgUp / PgDn", "Inclinar a câmera"], ["Home", "Câmera de volta ao padrão"], ["V", "Câmera isométrica ou aberta (vê o horizonte)"],
-			["1 a 9", "Atalhos de arma"], ["Tab (segure)", "Roda de armas"], ["X", "Recarregar"], ["N", "Modo de tiro"], ["Clique", "Bater / atirar"], ["Botão dir.", "Mirar"],
+			["Roda ou +/−", "Zoom (o binóculo guarda uma ampliação própria)"], ["Botão do meio", "Arrastar: girar e inclinar a câmera"], ["PgUp / PgDn", "Inclinar a câmera"], ["Home", "Restaurar o ângulo isométrico"], ["Ctrl + roda", "Inclinar a câmera"],
+			["1 a 9", "Atalhos de arma"], ["Tab (segure)", "Roda de armas"], ["X", "Golpe forte / recarregar"], ["N", "Estilo de luta / modo de tiro"], ["Clique", "Golpe rápido / atirar"], ["Botão dir.", "Guarda / mirar"],
 			["Espaço", "Freio de mão / pular corrida"], ["H", "Buzina / assobiar para o cavalo"], ["G", "Sirene (viatura)"], ["M", "Mapa (clique marca, Enter teleporta)"],
-			["Esc", "Pausa"], ["Shift / C", "A cavalo: sobe e desce o andamento"], ["E", "Na beira da água: pescar (1-4 isca)"],
+			["Esc", "Pausa"], ["J", "Celular"], ["F5", "Salvar partida"], ["Shift / C", "A cavalo: sobe e desce o andamento"], ["E", "Na beira da água: pescar (1-4 isca)"],
+			["O", "Trocar de roupa"],
 		]
 		_pause_hint.text = "Esc para voltar  ·  F10 para sair do jogo"
-	for k: Array in keys:
-		_pause_grid.add_child(_keycap(k[0]))
-		var l := label(k[1], f_body, 22, DIM, false)
-		l.custom_minimum_size = Vector2(320, 0)
-		_pause_grid.add_child(l)
+	# Os índices apontam para a lista do dispositivo ativo, sem perder comandos.
+	var groups := [[0, 2, 3, 4, 12, 18, 17, 19], [1, 9, 10, 11, 13, 16], [5, 6, 7, 8, 14, 15, 20, 21]] if Pad.active else [[0, 1, 2, 3, 6, 22, 23, 24, 25, 28], [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], [4, 5, 19, 20, 21, 26, 27]]
+	for group in groups.size():
+		for i: int in groups[group]:
+			var k: Array = keys[i]
+			var cap := _keycap(k[0])
+			var l := label(k[1], f_body, 23, TXT, false)
+			l.custom_minimum_size = Vector2(780, 32)
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			for control: Control in [cap, l]:
+				control.set_meta("section", group)
+				control.visible = group == _pause_section
+				_pause_grid.add_child(control)
 
 
 ## O jogador trocou entre teclado e controle: refaz os ícones que estão na tela.
 func on_pad_switched() -> void:
+	if dialogue and dialogue.visible:
+		dialogue._update_hint()
 	set_prompt(_prompt_text)
 	if pause.visible:
 		_fill_pause_keys()
@@ -446,9 +604,8 @@ func on_pad_switched() -> void:
 ## Destaca a linha escolhida no menu do táxi (controle: direcional ↑↓ e ✕).
 func taxi_highlight(i: int) -> void:
 	_taxi_pick = i
-	var rows := taxi_list.get_children().slice(2)
-	for r in rows.size():
-		(rows[r] as CanvasItem).modulate = Color(1, 0.86, 0.35) if Pad.active and r == i else Color.WHITE
+	if i >= 0 and i < _taxi_buttons.size():
+		_taxi_buttons[i].grab_focus()
 
 
 func _build_intro() -> void:
@@ -520,16 +677,16 @@ func toast(text: String, kind := "info") -> void:
 		_ledger_line(text)
 		return
 	var pc := PanelContainer.new()
-	var s := panel_style(4, Color(0.06, 0.07, 0.09, 0.84), Color(1, 1, 1, 0.10))
+	var s := panel_style(9, UI.PANEL, UI.EDGE)
 	s.content_margin_left = 14
 	s.content_margin_right = 14
 	s.content_margin_top = 8
 	s.content_margin_bottom = 9
 	s.shadow_size = 4
-	if kind != "info":
-		s.border_color = KIND_COL.get(kind, TXT)
-		s.border_width_left = 4
-		s.content_margin_left = 16
+	s.set_border_width_all(0)
+	s.border_color = TEAL if kind == "info" else KIND_COL.get(kind, TXT)
+	s.border_width_left = 5
+	s.content_margin_left = 16
 	pc.add_theme_stylebox_override("panel", s)
 	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var l := label(text, f_body, 21, TXT, false)
@@ -575,6 +732,7 @@ func _ledger_line(text: String) -> void:
 ## Formato: "F  Sair do veículo     E  Interagir" (dois espaços entre tecla e texto, cinco entre ações).
 func set_prompt(text: String) -> void:
 	_prompt_text = text
+	_hold_bar = null
 	for c in prompt_box.get_children():
 		prompt_box.remove_child(c)
 		c.queue_free()
@@ -589,32 +747,56 @@ func set_prompt(text: String) -> void:
 		hb.add_theme_constant_override("separation", 12)
 		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if kv.size() == 2:
-			hb.add_child(label(kv[1].to_upper(), f_med, 23, TXT))
+			var hint := label(kv[1], f_body, 21, TXT, false)
+			if hint.get_combined_minimum_size().x > 415:
+				hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				hint.custom_minimum_size.x = 415
+			hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			hb.add_child(hint)
 			hb.add_child(_keycap(Pad.prompt_key(kv[0])))
 		else:
 			hb.add_child(label(part, f_med, 22, DIM))
-		prompt_box.add_child(hb)
-		if i < parts.size() - 1:
-			var sep := ColorRect.new()
-			sep.color = Color(1, 1, 1, 0.14)
-			sep.custom_minimum_size = Vector2(160, 1)
-			sep.size_flags_horizontal = Control.SIZE_SHRINK_END
-			prompt_box.add_child(sep)
+		var action := PanelContainer.new()
+		action.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var hold: bool = i == 0 and game and game.player and game.player.has_hold_prompt()
+		var skin := UI.tile(Color(UI.INK, 0.92), UI.EDGE, 13, 7)
+		if kv.size() == 2 and kv[0] in ["E", "F"]:
+			skin.border_color = Color(ACCENT if hold else (TEAL if kv[0] == "E" else UI.GOLD), 0.85)
+			skin.border_width_left = 4
+			skin.border_width_right = 0
+			skin.border_width_top = 0
+			skin.border_width_bottom = 0
+		action.add_theme_stylebox_override("panel", skin)
+		action.size_flags_horizontal = Control.SIZE_SHRINK_END
+		if hold:
+			var stack := VBoxContainer.new()
+			stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			stack.add_child(hb)
+			_hold_bar = ProgressBar.new()
+			_hold_bar.custom_minimum_size.y = 5.0
+			_hold_bar.max_value = 1.0
+			_hold_bar.step = 0.0
+			_hold_bar.show_percentage = false
+			_hold_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_hold_bar.add_theme_stylebox_override("background", UI.tile(UI.EDGE, UI.EDGE, 0, 0))
+			_hold_bar.add_theme_stylebox_override("fill", UI.tile(ACCENT, ACCENT, 0, 0))
+			stack.add_child(_hold_bar)
+			action.add_child(stack)
+		else:
+			action.add_child(hb)
+		prompt_box.add_child(action)
 
 
 ## Marca (ou tira, com Vector3.INF) o destino do GPS.
 func set_waypoint(p: Vector3) -> void:
 	waypoint = p
-	route = PackedVector3Array()
-	route_len = 0.0
-	_route_t = 0.0
-	_route_from = Vector3.INF
-	if p != Vector3.INF:
+	_update_route()
+	if p.is_finite():
 		toast("Destino marcado no GPS", "missao")
 
 
 func gps_target() -> Vector3:
-	if waypoint != Vector3.INF:
+	if waypoint.is_finite():
 		return waypoint
 	var p: Player = game.player
 	if p.mode == Player.TAXI and p._taxi_dest != Vector3.ZERO:
@@ -622,64 +804,40 @@ func gps_target() -> Vector3:
 	return Vector3.INF
 
 
-func _update_route(delta: float) -> void:
+func gps_road() -> String:
+	var meta := gps.next_road
+	if meta < 0 or not game.get("costa"):
+		return ""
+	var id := meta >> 8
+	if (meta & 15) == gps.Network.FERRY:
+		return game.costa.data.meta.balsas[id].nome
+	var names: Array = game.costa.data.road_names
+	if id < names.size():
+		return names[id]
+	id -= names.size()
+	var roads: Array = game.city.def.get("ruas", [])
+	return roads[id].nome if id < roads.size() else ""
+
+
+func _exit_tree() -> void:
+	gps.network.finish()
+
+
+func _update_route() -> void:
+	if not game or not game.player:
+		return
 	var dest := gps_target()
-	if dest == Vector3.INF:
-		route = PackedVector3Array()
-		route_len = 0.0
-		return
 	var pp: Vector3 = game.player.global_position
-	if Vector2(pp.x - dest.x, pp.z - dest.z).length() < 12.0 and waypoint != Vector3.INF:
-		set_waypoint(Vector3.INF)
-		toast("Você chegou ao destino.", "missao")
-		return
-	_route_t -= delta
-	if _route_t > 0.0 and _route_from != Vector3.INF and pp.distance_to(_route_from) < 18.0:
-		_trim_route(pp, dest)
-		return
-	_route_t = 2.0
-	_route_from = pp
-	route = PackedVector3Array()
-	var net: RoadNet = game.traffic.net if game.get("traffic") and game.traffic.get("net") else null
-	if net:
-		var hint := Vector3.ZERO
-		var p: Player = game.player
-		if p.mode == Player.DRIVE and is_instance_valid(p.vehicle):
-			hint = p.vehicle.global_transform.basis.z
-		var a := net.nearest_lane(pp, 90.0, hint)
-		var b := net.nearest_lane(dest, 80.0)
-		if int(a[0]) >= 0 and int(b[0]) >= 0:
-			var path := net.find_path(int(a[0]), int(b[0]))
-			if not path.is_empty():
-				route.append(pp)
-				for eid in path:
-					var e: RoadNet.Edge = net.edges[eid]
-					for q in e.pts:
-						route.append(q)
-				route.append(dest)
-	if route.is_empty():
-		route = PackedVector3Array([pp, dest])
-	_trim_route(pp, dest)
-
-
-## Corta o começo da rota que já ficou para trás e recalcula o que falta.
-func _trim_route(pp: Vector3, dest: Vector3) -> void:
-	if route.size() >= 3:
-		var best := 0
-		var bd := INF
-		for i in mini(route.size(), 120):
-			var d := Vector2(route[i].x - pp.x, route[i].z - pp.z).length_squared()
-			if d < bd:
-				bd = d
-				best = i
-		if best > 0:
-			route = route.slice(best)
-		route[0] = pp
-	else:
-		route = PackedVector3Array([pp, dest])
-	route_len = 0.0
-	for i in range(1, route.size()):
-		route_len += Vector2(route[i].x - route[i - 1].x, route[i].z - route[i - 1].z).length()
+	if waypoint.is_finite() and Vector2(pp.x - dest.x, pp.z - dest.z).length() < 10.0:
+		# O trabalho mantém a marca até a interação de retirada ou entrega.
+		var daily: Variant = game.get("daily")
+		if not daily or not dest.is_equal_approx(daily.marker()):
+			waypoint = Vector3.INF
+			dest = gps_target()
+			toast("Você chegou ao destino.", "missao")
+	gps.update(pp, dest, game.player.mode == Player.FOOT)
+	route = gps.line
+	route_len = gps.remaining
 
 
 func mark_taxi(t: Vehicle) -> void:
@@ -688,35 +846,67 @@ func mark_taxi(t: Vehicle) -> void:
 
 func show_taxi_menu(open: bool, options: Array) -> void:
 	taxi_panel.visible = open
+	_taxi_buttons.clear()
 	for c in taxi_list.get_children():
 		taxi_list.remove_child(c)
 		c.queue_free()
 	if not open:
 		return
 	_taxi_pick = 0
-	taxi_list.add_child(label("TÁXI  ·  para onde?", f_cond, 34, TXT, false))
-	var bar := ColorRect.new()
-	bar.color = Color("f4d03f")
-	bar.custom_minimum_size = Vector2(70, 4)
-	bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	taxi_list.add_child(bar)
+	taxi_list.add_child(UI.label("TÁXI", f_cond, 42, UI.GOLD))
+	taxi_list.add_child(UI.label("Escolha o destino   ·   Tarifa estimada", f_body, 22, DIM))
+	taxi_list.add_child(UI.rule())
 	var p: Player = game.player
 	for i in options.size():
 		var o: Dictionary = options[i]
-		var hb := HBoxContainer.new()
-		hb.add_theme_constant_override("separation", 12)
-		hb.add_child(_keycap(str(i + 1)))
-		hb.modulate = Color(1, 0.86, 0.35) if Pad.active and i == _taxi_pick else Color.WHITE
-		hb.add_child(label(o["nome"], f_body, 24, TXT, false))
 		var fare := 6 + int(p.global_position.distance_to(o["pos"]) * 0.035)
-		var lf := label("R$ %d" % fare, f_med, 22, DIM, false)
-		lf.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lf.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		hb.add_child(lf)
-		taxi_list.add_child(hb)
+		var b := UI.button("%d    %s" % [i + 1, o.nome], p._taxi_go.bind(o))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		b.clip_text = true
+		b.add_theme_constant_override("outline_size", 0)
+		b.accessibility_name = "%s, cerca de %d reais" % [o.nome, fare]
+		for state in ["normal", "hover", "pressed", "hover_pressed"]:
+			var s := b.get_theme_stylebox(state).duplicate() as StyleBoxFlat
+			s.content_margin_right = 108
+			b.add_theme_stylebox_override(state, s)
+		var amount := UI.label("R$ %d" % fare, f_cond, 25, TEAL)
+		amount.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+		amount.offset_left = -103
+		amount.offset_right = -18
+		amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		amount.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		b.add_child(amount)
+		b.focus_entered.connect(func() -> void:
+			_taxi_pick = i
+			p._taxi_pick = i)
+		taxi_list.add_child(b)
+		_taxi_buttons.append(b)
+	taxi_list.add_child(UI.button("Sair do táxi", p._taxi_leave))
+	taxi_highlight(0)
 
 
 func _input(ev: InputEvent) -> void:
+	if pause and pause.visible:
+		if Pad.note(ev):
+			_fill_pause_keys()
+		if _preferences.visible:
+			return
+		if _exit_prompt.visible:
+			if ev.is_action_pressed("ui_cancel") or ev.is_action_pressed("pausar"):
+				_cancel_exit()
+				get_viewport().set_input_as_handled()
+			return
+		if ev.is_action_pressed("salvar"):
+			_save_from_pause()
+			get_viewport().set_input_as_handled()
+		return
+	if get_tree().paused:
+		return
+	if taxi_panel.visible and ev is InputEventJoypadButton and ev.pressed and ev.button_index == JOY_BUTTON_B:
+		game.player._taxi_leave()
+		get_viewport().set_input_as_handled()
+		return
 	# com a caixa de fala aberta, interagir avança a fala (e não abre porta nem pega objeto)
 	if dialogue and dialogue.visible and ev.is_action_pressed("interagir"):
 		dialogue.advance()
@@ -724,6 +914,15 @@ func _input(ev: InputEvent) -> void:
 
 
 func _unhandled_input(ev: InputEvent) -> void:
+	if get_tree().paused and not pause.visible:
+		return
+	if _preferences.visible:
+		if ev.is_action_pressed("pausar"):
+			_preferences.close()
+			get_viewport().set_input_as_handled()
+		return
+	if _exit_prompt.visible:
+		return
 	if ev.is_action_pressed("pausar"):
 		if taxi_panel.visible and game.player.mode == Player.TAXI:
 			game.player._taxi_leave()
@@ -733,14 +932,22 @@ func _unhandled_input(ev: InputEvent) -> void:
 	elif pause.visible and ev is InputEventJoypadButton and ev.pressed and (ev as InputEventJoypadButton).button_index == JOY_BUTTON_B:
 		toggle_pause()
 		get_viewport().set_input_as_handled()
-	elif ev.is_action_pressed("sair") and get_tree().paused:
-		get_tree().quit()
+	elif ev.is_action_pressed("sair") and pause.visible:
+		_confirm_exit()
+		get_viewport().set_input_as_handled()
 
 
 func toggle_pause() -> void:
 	pause.visible = not pause.visible
 	if pause.visible:
+		pause.move_to_front()
+		_pause_detail.text = "%s  ·  %s\nR$ %s" % [Clock.date_label(), Clock.hhmm(), _fmt(Game.money)]
 		_fill_pause_keys()
+		_resume.grab_focus()
+	else:
+		_exit_prompt.hide()
+		_preferences.hide()
+		_pause_body.show()
 	get_tree().paused = pause.visible
 
 
@@ -754,9 +961,12 @@ func show_person(p: Person) -> void:
 		return
 	_dossier_id = p.id
 	for c in dossier_body.get_children():
+		dossier_body.remove_child(c)
 		c.queue_free()
 	var sim: SimWorld = game.sim
-	var name_l := label(p.full_name().to_upper(), f_cond, 38, TXT, false)
+	dossier_body.add_child(UI.label("PERFIL DO MORADOR", f_med, 21, TEAL))
+	var name_l := label(p.full_name().to_upper(), f_cond, 39, TXT, false)
+	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dossier_body.add_child(name_l)
 	var job_name := "Sem emprego" if p.age >= 18 else ("Estudante" if p.age >= 6 else "Criança")
 	var jd: Dictionary = DB.jobs.get(p.job, {})
@@ -770,7 +980,9 @@ func show_person(p: Person) -> void:
 	var sub := "%d anos  ·  %s  ·  %.2f m" % [p.age, job_name, float(p.looks.get("altura", 1.7))]
 	if p.nick != "":
 		sub = "\"%s\"  ·  " % p.nick + sub
-	dossier_body.add_child(label(sub, f_med, 22, ACCENT, false))
+	var profile := label(sub, f_med, 23, ACCENT, false)
+	profile.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dossier_body.add_child(profile)
 	var bar := ColorRect.new()
 	bar.color = Color(1, 1, 1, 0.1)
 	bar.custom_minimum_size = Vector2(0, 1)
@@ -814,15 +1026,18 @@ func show_person(p: Person) -> void:
 	var sp := Control.new()
 	sp.custom_minimum_size = Vector2(0, 6)
 	dossier_body.add_child(sp)
+	dossier_body.add_child(UI.rule())
+	dossier_body.add_child(UI.label("NECESSIDADES", f_med, 21, TEAL))
 	var grid := GridContainer.new()
-	grid.columns = 2
+	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 3)
 	for nd: Dictionary in DB.needs:
 		grid.add_child(label(String(nd["nome"]), f_body, 18, DIM, false))
 		var pb := ProgressBar.new()
 		pb.show_percentage = false
-		pb.custom_minimum_size = Vector2(240, 8)
+		pb.custom_minimum_size = Vector2(240, 10)
+		pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		pb.max_value = 1.0
 		pb.value = float(p.needs.get(nd["id"], 0.5))
@@ -835,6 +1050,7 @@ func show_person(p: Person) -> void:
 		pb.add_theme_stylebox_override("background", bg)
 		pb.add_theme_stylebox_override("fill", fg)
 		grid.add_child(pb)
+		grid.add_child(UI.label("%d%%" % roundi(pb.value * 100), f_med, 20, TXT))
 	dossier_body.add_child(grid)
 	if not p.memory.is_empty():
 		_row("Lembra", String(p.memory[-1]["texto"]))
@@ -848,12 +1064,15 @@ func _row(k: String, v: String) -> void:
 	hb.add_child(kl)
 	var vl := label(v, f_body, 20, TXT, false)
 	vl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vl.custom_minimum_size = Vector2(280, 0)
+	vl.custom_minimum_size = Vector2(360, 0)
+	vl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hb.add_child(vl)
 	dossier_body.add_child(hb)
 
 
 func _bump_money() -> void:
+	if _reduce_motion:
+		return
 	var tw := lbl_money.create_tween()
 	lbl_money.scale = Vector2(1.08, 1.08)
 	tw.tween_property(lbl_money, "scale", Vector2.ONE, 0.25)
@@ -862,22 +1081,32 @@ func _bump_money() -> void:
 # ------------------------------------------------------------------ quadro a quadro
 
 func _process(delta: float) -> void:
-	if game == null or game.player == null:
+	if game == null or game.player == null or get_tree().paused:
 		return
 	var p: Player = game.player
-	lbl_time.text = Clock.hhmm()
-	lbl_date.text = Clock.date_label() + ("  ·  " + Weather.current.label() if Weather.current else "")
+	if _hold_bar:
+		_hold_bar.value = p.hold_progress()
+	_clock_tick -= delta
+	if _clock_tick <= 0.0:
+		_clock_tick = 0.15
+		lbl_time.text = Clock.hhmm()
+		lbl_date.text = Clock.date_label() + ("  ·  " + Weather.current.label() if Weather.current else "")
 	if Game.money != _money_shown:
 		_money_shown = Game.money
 		lbl_money.text = "R$ " + _fmt(Game.money)
-	stars.level = game.crime.wanted
-	stars.searching = game.crime.searching
+	if stars.level != game.crime.wanted or stars.searching != game.crime.searching:
+		stars.level = game.crime.wanted
+		stars.searching = game.crime.searching
+		stars.visible = stars.level > 0
+		stars.queue_redraw()
 	# vida e fôlego
-	vitals.health = p.health / 100.0
-	vitals.stamina = p.swim.stamina
-	vitals.diving = p.swim.state == Swimmer.DIVE
-	vitals.breath = p.swim.breath
-	vitals.queue_redraw()
+	var diving := p.swim.state == Swimmer.DIVE
+	if vitals.health != p.health / 100.0 or vitals.health < 0.3 or vitals.stamina != p.swim.stamina or vitals.diving != diving or vitals.breath != p.swim.breath:
+		vitals.health = p.health / 100.0
+		vitals.stamina = p.swim.stamina
+		vitals.diving = diving
+		vitals.breath = p.swim.breath
+		vitals.queue_redraw()
 	var driving := p.mode == Player.DRIVE and is_instance_valid(p.vehicle)
 	speedo.visible = driving
 	weapon_box.visible = not driving and (p.mode == Player.FOOT or p.mode == Player.SURF)
@@ -906,11 +1135,28 @@ func _process(delta: float) -> void:
 		lbl_weapon.text = "%s  ·  %d KM/H" % [(String(p.board.def.get("nome", "")).to_upper() if p.board else "PRANCHA"), int(p.surf.vel.length() * 3.6)]
 		var info: Dictionary = p.surf.ride_info()
 		if p.surf.state == SurfRide.STAND and not info.is_empty():
-			lbl_ammo.text = "%.0f s em pé  ·  %d manobras%s" % [float(info["t"]), int(info["turns"]), ("  ·  TUBO" if p.surf.in_tube else "")]
+			var turns := int(info["turns"])
+			var detail := "TUBO" if p.surf.in_tube else ("%d manobra%s" % [turns, "" if turns == 1 else "s"])
+			lbl_ammo.text = "%.1f s  ·  %.0f m  ·  %s" % [float(info["t"]), float(info["dist"]), detail]
+		elif p.surf.state == SurfRide.WIPEOUT or p.surf.duck:
+			lbl_ammo.text = "Ar  ·  %d%%" % roundi(100.0 * clampf(p.surf.breath, 0.0, 1.0))
+		elif p.surf.takeoff_ready():
+			lbl_ammo.text = "%s  ·  Levante agora" % (Pad.label("rb") if Pad.active else "Espaço")
+		elif p.surf.face_push > 0.15:
+			lbl_ammo.text = "Reme forte para a praia"
 		else:
 			lbl_ammo.text = "Onda a %.1f m/s" % p.surf.wave_speed
 	else:
-		if p.has_method("weapon_label"):
+		var fight := p.fight_info() if p.weapon == "punhos" and p.fighter.active > 0.0 else {}
+		if not fight.is_empty():
+			lbl_weapon.text = "%s   ·   NV. %d" % [String(fight.estilo).to_upper(), fight.nivel]
+			var status := String(fight.golpe) if fight.golpe else String(fight.defesa)
+			if status.is_empty():
+				status = "Segure %s para defender" % (Pad.label("lt") if Pad.active else "o botão direito")
+			if int(fight.combo) > 1:
+				status += " ×%d" % fight.combo
+			lbl_ammo.text = "%s   ·   Fôlego %d%%" % [status, roundi(100.0 * float(fight.folego))]
+		elif p.has_method("weapon_label"):
 			lbl_weapon.text = String(p.call("weapon_label")).to_upper()
 			lbl_ammo.text = String(p.call("ammo_label"))
 		else:
@@ -920,19 +1166,28 @@ func _process(delta: float) -> void:
 	var bottom := -MARGIN - (284.0 if driving else 100.0)
 	prompt_box.offset_bottom = bottom
 	prompt_box.offset_top = bottom - 240.0
-	lbl_place.text = game.place_name(p.global_position)
-	_update_route(delta)
-	map.route = route
-	if route_len > 0.0:
-		lbl_dist.text = ("%.1f km" % (route_len / 1000.0)).replace(".", ",") if route_len >= 1000.0 else "%d m" % (int(route_len / 10.0) * 10)
-	else:
-		lbl_dist.text = ""
-	map.queue_redraw()
-	if map_mat:
-		var alert := Color(0, 0, 0, 0)
-		if int(game.crime.wanted) > 0:
-			alert = Color(1.0, 0.23, 0.29, 0.85) if (Time.get_ticks_msec() / 400) % 2 == 0 else Color(0.23, 0.48, 1.0, 0.85)
-		map_mat.set_shader_parameter("alert", alert)
+	# O minimapa tem seu próprio viewport. Limitar tanto a lista de desenhos
+	# quanto a renderização evita redesenhar o bairro inteiro em todo quadro.
+	_map_tick -= delta
+	if _map_tick <= 0.0:
+		_map_tick = 1.0 / (30.0 if driving else 18.0)
+		lbl_place.text = game.place_name(p.global_position)
+		_update_route()
+		lbl_dist.visible = gps.target.is_finite()
+		if lbl_dist.visible:
+			var label_text := gps.instruction
+			if route_len > 0.0:
+				label_text += "   ·   " + gps.distance_text(route_len)
+			if label_text != lbl_dist.text:
+				lbl_dist.text = label_text
+				lbl_dist.reset_size()
+		map.queue_redraw()
+		map_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		if map_mat:
+			var alert := Color(0, 0, 0, 0)
+			if int(game.crime.wanted) > 0:
+				alert = Color(1.0, 0.23, 0.29, 0.85) if (Time.get_ticks_msec() / 400) % 2 == 0 else Color(0.23, 0.48, 1.0, 0.85)
+			map_mat.set_shader_parameter("alert", alert)
 	compass.queue_redraw()
 	_update_bubbles()
 
@@ -975,6 +1230,10 @@ func _update_bubbles() -> void:
 		(pc.get_child(0) as Label).text = pr.line
 		pc.reset_size()
 		pc.position = sp - Vector2(pc.size.x * 0.5, pc.size.y)
+		pc.position.x = clampf(pc.position.x, 12.0, maxf(root.size.x - pc.size.x - 12, 12))
+		if not root.get_rect().has_point(sp):
+			pc.hide()
+			continue
 		pc.visible = true
 		n += 1
 	for i in range(n, _bubble_pool.size()):
@@ -982,418 +1241,7 @@ func _update_bubbles() -> void:
 
 
 static func _fmt(v: int) -> String:
-	var s := str(absi(v))
-	var out := ""
-	while s.length() > 3:
-		out = "." + s.substr(s.length() - 3) + out
-		s = s.substr(0, s.length() - 3)
-	return ("-" if v < 0 else "") + s + out
-
-
-# ------------------------------------------------------------------ minimapa
-
-class MiniMap:
-	extends Control
-	## Minimapa que gira com a câmera. Por baixo, o mapa do estado com as ruas, calçadas, prédios,
-	## praças e matas desenhadas de perto (StateMap); por cima, carros, ônibus, polícia, ícones dos
-	## serviços (hospital, delegacia, escola, mercado, hotel, bombeiros), nomes das ruas, rota do
-	## GPS e marcas na borda para o destino e a casa quando ficam fora do quadro. Afasta o zoom
-	## dirigindo rápido.
-	const ZOOM_FOOT := 2.1
-	const ZOOM_FAST := 1.0
-	const POI := {
-		"hospital": ["saude", Color("d64545")], "upa": ["saude", Color("d64545")], "posto_saude": ["saude", Color("e06767")],
-		"delegacia": ["policia", Color("2f5fb3")], "batalhao": ["policia", Color("2f5fb3")], "base_policia": ["policia", Color("3d6fc4")],
-		"bombeiros": ["fogo", Color("e0612f")], "escola": ["escola", Color("d39a22")], "creche": ["escola", Color("d39a22")],
-		"faculdade": ["escola", Color("b9861c")], "hotel": ["cama", Color("8a5fb0")], "pousada": ["cama", Color("8a5fb0")],
-		"supermercado": ["carrinho", Color("2e9e6a")], "atacarejo": ["carrinho", Color("2e9e6a")],
-	}
-	var game: Node
-	var tex: ImageTexture
-	var origin := Vector2.ZERO
-	var scale_px := ZOOM_FOOT
-	var taxi: Vehicle
-	var route := PackedVector3Array()
-	var _cells: Dictionary = {}       # Vector2i -> {"names": [[nome, a, b]], "pois": [[uso, pos]]}
-
-	func build_image() -> void:
-		var nav: Nav = game.nav
-		var city: CityBuilder.Result = game.city
-		var img := Image.create(nav.size.x, nav.size.y, false, Image.FORMAT_RGBA8)
-		origin = nav.origin
-		var c_land := Color("27302a")
-		var c_hill := Color("2f3b2f")
-		var c_sand := Color("8a7d5f")
-		var c_water := Color("1d4a66")
-		var c_block := Color("3b434d")
-		var c_road := Color("858d98")
-		var c_bld := Color("5b6573")
-		var c_yard := Color("46505c")
-		var c_cross := Color("c9cdd2")
-		var tr := city.terrain
-		for z in nav.size.y:
-			for x in nav.size.x:
-				var cc := Vector2i(x, z)
-				var wp := nav.cell_pos(cc)
-				var col := c_land
-				var h := tr.height(wp.x, wp.z)
-				if h < tr.sea_level - 0.05:
-					col = c_water.lerp(Color("133447"), clampf((tr.sea_level - h) / 6.0, 0.0, 1.0))
-				elif wp.z > tr.sand_z - 1.0:
-					col = c_sand
-				elif h > 2.5:
-					col = c_hill
-				var w := nav.grid.get_point_weight_scale(cc)
-				if w > 5.0:
-					col = c_road
-				var bid := nav.bid_map[z * nav.size.x + x]
-				if bid >= 0:
-					col = c_bld if nav.grid.is_point_solid(cc) else c_yard
-				img.set_pixel(x, z, col)
-		for q in city.quadras:
-			var rc: Rect2 = q["rect"]
-			for z in range(int(rc.position.y - origin.y), int(rc.end.y - origin.y)):
-				for x in range(int(rc.position.x - origin.x), int(rc.end.x - origin.x)):
-					if x >= 0 and z >= 0 and x < nav.size.x and z < nav.size.y and nav.bid_map[z * nav.size.x + x] < 0:
-						img.set_pixel(x, z, c_block)
-		for cw: Rect2 in city.crosswalks:
-			for z in range(int(cw.position.y - origin.y), int(cw.end.y - origin.y)):
-				for x in range(int(cw.position.x - origin.x), int(cw.end.x - origin.x)):
-					if x >= 0 and z >= 0 and x < nav.size.x and z < nav.size.y and nav.grid.get_point_weight_scale(Vector2i(x, z)) < 5.0 and nav.bid_map[z * nav.size.x + x] < 0:
-						var on_road: bool = city.net.on_road(nav.cell_pos(Vector2i(x, z)))
-						if on_road:
-							img.set_pixel(x, z, c_cross)
-		img.generate_mipmaps()
-		tex = ImageTexture.create_from_image(img)
-
-	func _to_map(p: Vector3) -> Vector2:
-		return Vector2(p.x - origin.x, p.z - origin.y)
-
-	## Nomes de rua (trechos retos compridos) e serviços de uma célula do mapa grande; guardado.
-	func _cell_info(cv: CostaVerde, k: Vector2i) -> Dictionary:
-		if _cells.has(k):
-			return _cells[k]
-		var names: Array = []
-		for rd: Dictionary in cv.data.roads_in_cell(k.x, k.y):
-			var nm := String(rd["name"])
-			if nm == "":
-				continue
-			var pts: PackedVector3Array = rd["pts"]
-			var fl: PackedByteArray = rd["flags"]
-			# junta pontos seguidos enquanto a via segue quase reta
-			var i := 0
-			while i < pts.size() - 1:
-				if (fl[i] & fl[i + 1] & WorldData.V_TUNNEL) != 0:
-					i += 1
-					continue
-				var a := Vector2(pts[i].x, pts[i].z)
-				var j := i + 1
-				var dir := (Vector2(pts[j].x, pts[j].z) - a).normalized()
-				while j + 1 < pts.size():
-					var nd := (Vector2(pts[j + 1].x, pts[j + 1].z) - Vector2(pts[j].x, pts[j].z)).normalized()
-					if nd.dot(dir) < 0.985:
-						break
-					j += 1
-				var b := Vector2(pts[j].x, pts[j].z)
-				if a.distance_to(b) > 24.0:
-					names.append([nm, a, b])
-				i = j
-		var pois: Array = []
-		var civic: CivicPlan = CivicPlan._shared if CivicPlan._shared_for == cv.data else null
-		if civic:
-			for bd: Dictionary in cv.data.buildings_in_cell(k.x, k.y):
-				var uso := String(civic.info(int(bd["id"])).get("uso", ""))
-				if POI.has(uso):
-					pois.append([uso, Vector2(float(bd["x"]), float(bd["z"]))])
-		var info := {"names": names, "pois": pois}
-		_cells[k] = info
-		if _cells.size() > 80:
-			_cells.erase(_cells.keys()[0])
-		return info
-
-	func _draw() -> void:
-		if tex == null or game.player == null:
-			return
-		draw_rect(Rect2(Vector2.ZERO, size), Color("1b2026"))
-		var cam: CameraRig = game.camera
-		var f := cam.forward_flat()
-		var ang := -PI * 0.5 - atan2(f.z, f.x)
-		# zoom abre com a velocidade (dirigindo rápido dá para ver o próximo cruzamento)
-		var kmh := 0.0
-		var my_car: Vehicle = null
-		if game.player.mode == Player.DRIVE and is_instance_valid(game.player.vehicle):
-			my_car = game.player.vehicle
-			kmh = absf(my_car.speed) * 3.6
-		var zt := lerpf(ZOOM_FOOT, ZOOM_FAST, clampf((kmh - 25.0) / 70.0, 0.0, 1.0))
-		scale_px = lerpf(scale_px, zt, 0.04)
-		var c := size * 0.5 + Vector2(0, 26)
-		var ppos: Vector3 = game.player.global_position
-		var pp: Vector2 = _to_map(ppos)
-		draw_set_transform(c, ang, Vector2(scale_px, scale_px))
-		# o estado inteiro por baixo (mapa de Costa Verde + ruas, prédios e matas das células de perto)
-		var costa: CostaVerde = game.get("costa")
-		if costa:
-			StateMap.draw_world(self, costa, Vector2(ppos.x, ppos.z), ppos)
-		draw_texture(tex, -pp)
-		# carros (na cor de cada um), estacionados e andando
-		_draw_cars(pp, ppos, my_car)
-		# pontos de ônibus
-		for st: Dictionary in game.city.bus_stops:
-			var sp := _to_map(st["pos"]) - pp
-			draw_circle(sp, 2.4, Color(0, 0, 0, 0.45))
-			draw_circle(sp, 1.8, Color("3cc8c0"))
-		# polícia
-		for car: Vehicle in game.crime.cars:
-			if is_instance_valid(car):
-				draw_circle(_to_map(car.global_position) - pp, 3.0, Color("2e86ff") if Engine.get_process_frames() % 30 < 15 else Color("ff4d5a"))
-		for cop in game.crime.cops:
-			if is_instance_valid(cop) and cop.alive():
-				draw_circle(_to_map(cop.global_position) - pp, 1.8, Color("4d8dff"))
-		if is_instance_valid(taxi):
-			draw_circle(_to_map(taxi.global_position) - pp, 3.2, Color("f4d03f"))
-		# rota do GPS: contorno escuro e linha rosa por cima, e o alfinete do destino
-		if route.size() >= 2:
-			var rp := PackedVector2Array()
-			for q in route:
-				rp.append(_to_map(q) - pp)
-			draw_polyline(rp, Color(0.1, 0.02, 0.06, 0.55), 7.0 / scale_px, true)
-			draw_polyline(rp, Hud.ROUTE, 4.6 / scale_px, true)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		var to_screen := func(w: Vector2) -> Vector2: return c + (w - Vector2(ppos.x, ppos.z)).rotated(ang) * scale_px
-		# nomes de rua e ícones dos serviços (sempre em pé, na tela)
-		if costa and costa.ready_ok:
-			_draw_street_names(costa, ppos, to_screen)
-			_draw_pois(costa, ppos, to_screen)
-		# casa e destino: no mapa ou presos na borda apontando para onde estão
-		var home: Building = game.city.index.building(int(game.sim.player_home.get("bid", -1)))
-		if home:
-			_edge_marker(to_screen.call(Vector2(home.entrance_world.x, home.entrance_world.z)), "casa", Color("ff6b4a"))
-		if route.size() >= 2:
-			var dq: Vector3 = route[route.size() - 1]
-			_edge_marker(to_screen.call(Vector2(dq.x, dq.z)), "destino", Hud.ROUTE)
-		# jogador: seta na direção em que olha
-		var yaw: float = game.player.rotation.y
-		if my_car:
-			yaw = my_car.rotation.y
-		var wd := Vector2(sin(yaw), cos(yaw)).rotated(ang)
-		var side := Vector2(-wd.y, wd.x)
-		var tip := c + wd * 11.0
-		var pts := PackedVector2Array([tip, c - wd * 7.0 + side * 7.0, c - wd * 3.0, c - wd * 7.0 - side * 7.0])
-		draw_circle(c, 15.0, Color(1, 1, 1, 0.10))
-		draw_colored_polygon(pts, Color.WHITE)
-		draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color(0, 0, 0, 0.6), 1.5, true)
-		# pontos cardeais na borda (N em destaque)
-		var rad := minf(size.x, size.y) * 0.5 - 16.0
-		var font: Font = game.hud.f_cond
-		for i in 4:
-			var nm: String = ["N", "L", "S", "O"][i]
-			var dirv := Vector2(0, -1).rotated(ang + i * PI * 0.5)
-			var at := _clamp_to_frame(size * 0.5 + dirv * 400.0, 16.0)
-			if i == 0:
-				at = dirv * rad + size * 0.5
-				draw_circle(at, 11.0, Color(0, 0, 0, 0.55))
-				draw_string(font, at + Vector2(-5, 7), nm, HORIZONTAL_ALIGNMENT_CENTER, -1, 18, Color.WHITE)
-			else:
-				draw_circle(at, 8.0, Color(0, 0, 0, 0.35))
-				var w := font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-				draw_string(font, at + Vector2(-w * 0.5, 5), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, 0.75))
-		# escala
-		var m := 50.0 if scale_px > 1.5 else 100.0
-		var bar := m * scale_px
-		var b0 := Vector2(size.x - 18.0 - bar, 24.0)
-		draw_line(b0, b0 + Vector2(bar, 0), Color(0, 0, 0, 0.5), 4.0)
-		draw_line(b0, b0 + Vector2(bar, 0), Color(1, 1, 1, 0.85), 2.0)
-		draw_line(b0 + Vector2(0, -4), b0 + Vector2(0, 2), Color(1, 1, 1, 0.85), 2.0)
-		draw_line(b0 + Vector2(bar, -4), b0 + Vector2(bar, 2), Color(1, 1, 1, 0.85), 2.0)
-		var mt := "%d m" % int(m)
-		var mw := font.get_string_size(mt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-		draw_string_outline(font, b0 + Vector2(bar - mw, -6), mt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 3, Color(0, 0, 0, 0.6))
-		draw_string(font, b0 + Vector2(bar - mw, -6), mt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, 0.9))
-
-	func _car_poly(v: Vehicle, pp: Vector2, grow: float) -> PackedVector2Array:
-		var p := _to_map(v.global_position) - pp
-		var bz := v.global_transform.basis.z
-		var fw := Vector2(bz.x, bz.z).normalized()
-		var sd := Vector2(-fw.y, fw.x)
-		var hl := v.length * 0.5 + grow
-		var hw := v.width * 0.5 + grow
-		return PackedVector2Array([p + fw * hl + sd * hw, p + fw * hl - sd * hw, p - fw * hl - sd * hw, p - fw * hl + sd * hw])
-
-	func _draw_cars(pp: Vector2, ppos: Vector3, mine: Vehicle) -> void:
-		var list: Array = []
-		var tr: Traffic = game.get("traffic")
-		if tr:
-			for v: Vehicle in tr.parked:
-				list.append(v)
-			for cr: Traffic.Car in tr.cars:
-				list.append(cr.v)
-		var rt: RegionTraffic = game.get("region_traffic")
-		if rt:
-			for rc: RegionTraffic.RCar in rt.cars:
-				list.append(rc.v)
-		var reach := 260.0 / scale_px * 2.1
-		for v: Vehicle in list:
-			if not is_instance_valid(v) or v == mine or v.is_police or v == taxi:
-				continue
-			var gp := v.global_position
-			if absf(gp.x - ppos.x) > reach or absf(gp.z - ppos.z) > reach:
-				continue
-			draw_colored_polygon(_car_poly(v, pp, 0.35), Color(0, 0, 0, 0.5))
-			var col := v.color
-			if v.is_bus:
-				col = Color("2f9e8f")
-			elif v.is_taxi:
-				col = Color("f4d03f")
-			draw_colored_polygon(_car_poly(v, pp, 0.0), col)
-
-	func _draw_street_names(cv: CostaVerde, ppos: Vector3, to_screen: Callable) -> void:
-		var k0 := CostaVerde.cell_of(ppos)
-		var here := Vector2(ppos.x, ppos.z)
-		var cands: Array = []
-		for dz in range(-1, 2):
-			for dx in range(-1, 2):
-				for e: Array in _cell_info(cv, k0 + Vector2i(dx, dz))["names"]:
-					var a: Vector2 = e[1]
-					var b: Vector2 = e[2]
-					var q := Geometry2D.get_closest_point_to_segment(here, a, b)
-					cands.append([q.distance_to(here), e[0], a, b])
-		cands.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
-		var font: Font = game.hud.f_med
-		var used := {}
-		var placed: Array = []
-		var view := Rect2(Vector2(18, 18), size - Vector2(36, 36))
-		for cd: Array in cands:
-			if used.size() >= 4:
-				break
-			var nm: String = cd[1]
-			if used.has(nm):
-				continue
-			var sa: Vector2 = to_screen.call(cd[2])
-			var sb: Vector2 = to_screen.call(cd[3])
-			# o pedaço do trecho que aparece no quadro
-			var cut := _clip(sa, sb, view)
-			if cut.is_empty():
-				continue
-			sa = cut[0]
-			sb = cut[1]
-			var w := font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-			if sa.distance_to(sb) < w + 12.0:
-				continue
-			var mid := (sa + sb) * 0.5
-			var clash := false
-			for pq: Vector2 in placed:
-				if pq.distance_to(mid) < 60.0:
-					clash = true
-					break
-			if clash or mid.distance_to(size * 0.5 + Vector2(0, 26)) < 22.0:
-				continue
-			var a := (sb - sa).angle()
-			if a > PI * 0.5:
-				a -= PI
-			elif a < -PI * 0.5:
-				a += PI
-			draw_set_transform(mid, a, Vector2.ONE)
-			draw_string_outline(font, Vector2(-w * 0.5, 5), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0.05, 0.06, 0.08, 0.75))
-			draw_string(font, Vector2(-w * 0.5, 5), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.95))
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-			used[nm] = true
-			placed.append(mid)
-
-	static func _clip(a: Vector2, b: Vector2, r: Rect2) -> PackedVector2Array:
-		## Recorta o segmento a-b no retângulo r (Liang-Barsky); vazio se fica todo fora.
-		var t0 := 0.0
-		var t1 := 1.0
-		var d := b - a
-		var p := [-d.x, d.x, -d.y, d.y]
-		var q := [a.x - r.position.x, r.end.x - a.x, a.y - r.position.y, r.end.y - a.y]
-		for i in 4:
-			if absf(p[i]) < 1e-6:
-				if q[i] < 0.0:
-					return PackedVector2Array()
-				continue
-			var t: float = q[i] / p[i]
-			if p[i] < 0.0:
-				t0 = maxf(t0, t)
-			else:
-				t1 = minf(t1, t)
-		if t0 > t1:
-			return PackedVector2Array()
-		return PackedVector2Array([a + d * t0, a + d * t1])
-
-	func _draw_pois(cv: CostaVerde, ppos: Vector3, to_screen: Callable) -> void:
-		var k0 := CostaVerde.cell_of(ppos)
-		var view := Rect2(Vector2(10, 10), size - Vector2(20, 20))
-		for dz in range(-1, 2):
-			for dx in range(-1, 2):
-				for e: Array in _cell_info(cv, k0 + Vector2i(dx, dz))["pois"]:
-					var sp: Vector2 = to_screen.call(e[1])
-					if view.has_point(sp):
-						_poi_icon(sp, POI[e[0]][0], POI[e[0]][1])
-
-	func _poi_icon(p: Vector2, kind: String, col: Color) -> void:
-		var w := Color(1, 1, 1, 0.96)
-		draw_circle(p + Vector2(0.8, 1.2), 8.0, Color(0, 0, 0, 0.4))
-		draw_circle(p, 7.5, col)
-		draw_arc(p, 7.5, 0, TAU, 24, Color(1, 1, 1, 0.85), 1.3, true)
-		match kind:
-			"saude":
-				draw_rect(Rect2(p - Vector2(1.3, 4.2), Vector2(2.6, 8.4)), w)
-				draw_rect(Rect2(p - Vector2(4.2, 1.3), Vector2(8.4, 2.6)), w)
-			"policia":
-				var star := PackedVector2Array()
-				for i in 10:
-					var r := 4.6 if i % 2 == 0 else 1.9
-					star.append(p + Vector2(0, -r).rotated(i * PI / 5.0))
-				draw_colored_polygon(star, w)
-			"fogo":
-				draw_colored_polygon(PackedVector2Array([p + Vector2(0, -4.8), p + Vector2(3.4, 0.2), p + Vector2(2.4, 3.6),
-					p + Vector2(-2.4, 3.6), p + Vector2(-3.4, 0.2), p + Vector2(-1.2, -1.6)]), w)
-			"escola":
-				draw_rect(Rect2(p + Vector2(-4.4, -3.0), Vector2(4.0, 6.0)), w)
-				draw_rect(Rect2(p + Vector2(0.4, -3.0), Vector2(4.0, 6.0)), w)
-			"cama":
-				draw_rect(Rect2(p + Vector2(-4.6, -0.4), Vector2(9.2, 2.6)), w)
-				draw_rect(Rect2(p + Vector2(-4.6, -2.8), Vector2(3.0, 2.2)), w)
-				draw_rect(Rect2(p + Vector2(-4.6, 2.2), Vector2(1.2, 1.6)), w)
-				draw_rect(Rect2(p + Vector2(3.4, 2.2), Vector2(1.2, 1.6)), w)
-			"carrinho":
-				draw_colored_polygon(PackedVector2Array([p + Vector2(-4.4, -3.2), p + Vector2(4.4, -3.2), p + Vector2(3.2, 1.2), p + Vector2(-3.0, 1.2)]), w)
-				draw_circle(p + Vector2(-2.2, 3.0), 1.1, w)
-				draw_circle(p + Vector2(2.2, 3.0), 1.1, w)
-
-	func _clamp_to_frame(sp: Vector2, inset: float) -> Vector2:
-		var ctr := size * 0.5
-		var d := sp - ctr
-		var half := ctr - Vector2(inset, inset)
-		var t := 1.0
-		if absf(d.x) > 0.001:
-			t = minf(t, half.x / absf(d.x))
-		if absf(d.y) > 0.001:
-			t = minf(t, half.y / absf(d.y))
-		return ctr + d * t
-
-	func _edge_marker(sp: Vector2, kind: String, col: Color) -> void:
-		## Dentro do quadro: o alfinete (destino) ou a casinha (casa). Fora: preso na borda, com
-		## uma ponta virada para onde está.
-		var inside := Rect2(Vector2(12, 12), size - Vector2(24, 24)).has_point(sp)
-		var at := sp if inside else _clamp_to_frame(sp, 14.0)
-		if not inside:
-			var dir := (sp - at).normalized()
-			var sd := Vector2(-dir.y, dir.x)
-			draw_colored_polygon(PackedVector2Array([at + dir * 13.0, at + dir * 5.0 + sd * 6.0, at + dir * 5.0 - sd * 6.0]), col)
-		if kind == "destino":
-			if inside:
-				draw_colored_polygon(PackedVector2Array([at, at + Vector2(-5, -9), at + Vector2(5, -9)]), col)
-				at += Vector2(0, -12)
-			draw_circle(at, 7.6, Color(0, 0, 0, 0.5))
-			draw_circle(at, 6.4, col)
-			draw_circle(at, 2.4, Color.WHITE)
-		else:
-			draw_circle(at, 7.6, Color(0, 0, 0, 0.5))
-			draw_circle(at, 6.6, col)
-			var wc := Color(1, 1, 1, 0.96)
-			draw_colored_polygon(PackedVector2Array([at + Vector2(0, -4.4), at + Vector2(4.4, -0.4), at + Vector2(-4.4, -0.4)]), wc)
-			draw_rect(Rect2(at + Vector2(-3.0, -0.6), Vector2(6.0, 4.2)), wc)
+	return UI.amount(v)
 
 
 class Stars:
@@ -1401,12 +1249,17 @@ class Stars:
 	var level := 0
 	var searching := false
 
+	var _blink := false
+
 	func _process(_d: float) -> void:
-		queue_redraw()
+		var phase := searching and (Time.get_ticks_msec() / 350) % 2 == 0
+		if phase != _blink:
+			_blink = phase
+			queue_redraw()
 
 	func _draw() -> void:
 		var r := 15.0
-		var blink := searching and int(Time.get_ticks_msec() / 350) % 2 == 0
+		var blink := searching and _blink
 		for i in 5:
 			var c := Vector2(size.x - r - i * (r * 2.3), size.y * 0.5)
 			var pts := PackedVector2Array()
@@ -1430,24 +1283,30 @@ class Vitals:
 	var stamina := 1.0
 	var breath := 1.0
 	var diving := false
+	var _base := UI.tile(UI.PANEL)
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
+		draw_style_box(_base, Rect2(0, -5, 312, 77))
 		var low := health < 0.3
-		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008) if low else 1.0
-		_row(Vector2(0, 8), "vida", health, Color("e8899b").lerp(Color("ff3b5c"), 1.0 if low else 0.0), pulse, 150.0)
+		var pulse := 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.008) if low else 1.0
+		_row(Vector2(0, 8), "vida", health, Color("e8899b").lerp(Color("ff3b5c"), 1.0 if low else 0.0), pulse, 151.0)
 		if diving:
-			_row(Vector2(0, 34), "ar", breath, Color("a9dcf5") if breath > 0.25 else Color("ff4d5a"), 1.0, 110.0)
+			_row(Vector2(0, 34), "ar", breath, Color("a9dcf5") if breath > 0.25 else Color("ff4d5a"), 1.0, 151.0)
 		else:
-			_row(Vector2(0, 34), "folego", stamina, Color("9fd8e6") if stamina > 0.25 else Color("f5b041"), 1.0, 110.0)
+			_row(Vector2(0, 34), "folego", stamina, Color("9fd8e6") if stamina > 0.25 else Color("f5b041"), 1.0, 151.0)
 
 	func _row(o: Vector2, kind: String, v: float, col: Color, alpha: float, w: float) -> void:
+		o += Vector2(14, 0 if kind == "vida" else 6)
 		var c := o + Vector2(10, 9)
 		draw_circle(c, 10.0, Color(0, 0, 0, 0.55))
 		_icon(c, kind, Color(1, 1, 1, 0.92))
-		var r := Rect2(o + Vector2(28, 5), Vector2(w, 8))
+		var caption := "VIDA" if kind == "vida" else ("AR" if kind == "ar" else "FÔLEGO")
+		draw_string(font, o + Vector2(29, 16), caption, HORIZONTAL_ALIGNMENT_LEFT, 66, 19, TXT)
+		var r := Rect2(o + Vector2(94, 4), Vector2(w, 10))
+		draw_string(font, o + Vector2(245, 16), "%d" % roundi(clampf(v, 0.0, 1.0) * 100.0), HORIZONTAL_ALIGNMENT_RIGHT, 39, 21, col)
 		draw_rect(r.grow(1.0), Color(0, 0, 0, 0.45))
 		draw_rect(r, Color(col, 0.28))
 		draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(v, 0.0, 1.0), r.size.y)), Color(col, alpha))
@@ -1511,11 +1370,12 @@ class Compass:
 			var t := absf(x - cx) / (size.x * 0.5)
 			var a := 1.0 - t * t
 			var nm: String = NAMES[i]
-			var fs := 20 if nm.length() == 1 else 15
+			var fs := 23 if nm.length() == 1 else 19
 			var col := Color(1, 1, 1, a * (1.0 if nm.length() == 1 else 0.7))
 			if nm == "N":
 				col = Color(Hud.ACCENT, a)
 			var w := f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			draw_string_outline(f, Vector2(x - w * 0.5, 20.0), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0, 0, 0, 0.78 * a))
 			draw_string(f, Vector2(x - w * 0.5, 20.0), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 		for i in 24:
 			var x := _x_of(i * PI / 12.0, head)

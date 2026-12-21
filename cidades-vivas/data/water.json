@@ -111,14 +111,16 @@
    "x": -40,
    "profundidade": 2.4,
    "raio": 24,
-   "ganho": 0.4
+   "ganho": 0.4,
+   "abertura_ms": 8.5
   },
   {
    "nome": "Pico da Laje",
    "x": 40,
    "profundidade": 3.0,
    "raio": 20,
-   "ganho": 0.3
+   "ganho": 0.3,
+   "abertura_ms": -7.0
   }
  ]
 }
