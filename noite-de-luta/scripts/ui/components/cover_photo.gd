@@ -3,7 +3,17 @@ extends RefCounted
 ## degradês. Os JPEG de origem não foram retocados. Créditos em FONTES.md.
 
 const ROOT := "res://assets/ui/menu/"
-const KEYS := ["alex-pereira", "kayla-harrison", "ilia-topuria", "alex-cinturoes"]
+const ART := ["charles-oliveira", "islam-makhachev", "valentina-shevchenko"]
+const KEYS := ["alex-pereira", "kayla-harrison", "ilia-topuria", "alex-cinturoes"] + ART
+const COVERS := [
+	["charles-oliveira", "CHARLES OLIVEIRA", "BRA", "PESO-LEVE"],
+	["islam-makhachev", "ISLAM MAKHACHEV", "RUS", "PESO-MEIO-MÉDIO"],
+	["valentina-shevchenko", "VALENTINA SHEVCHENKO", "KGZ", "PESO-MOSCA FEMININO"],
+	["alex-pereira", "ALEX PEREIRA", "BRA", "PESO-PESADO"],
+	["kayla-harrison", "KAYLA HARRISON", "USA", "PESO-GALO FEMININO"],
+	["ilia-topuria", "ILIA TOPURIA", "GEO", "PESO-LEVE"],
+	["alex-cinturoes", "ALEX PEREIRA", "BRA", "PESO-PESADO"],
+]
 const INK := Color("#06080B")
 const CLEAR := Color(0.0235, 0.0314, 0.0431, 0.0)
 static var _images := {}
@@ -25,7 +35,15 @@ static func photo(key: String) -> Texture2D:
 			if img != null and not img.is_empty():
 				_images[key] = ImageTexture.create_from_image(img)
 		if not _images.has(key):
-			_images[key] = load(ROOT + key + ".jpg")
+			if key in ART:
+				var poster := AtlasTexture.new()
+				poster.atlas = load(ROOT + "estrelas.png")
+				var width := poster.atlas.get_width() / 3.0
+				poster.region = Rect2(width * ART.find(key) + 2, 0, width - 4, poster.atlas.get_height())
+				poster.filter_clip = true
+				_images[key] = poster
+			else:
+				_images[key] = load(ROOT + key + ".jpg")
 	return _images[key]
 
 
@@ -117,6 +135,12 @@ static func draw(panel: Control, key: String, mobile := false) -> void:
 	var focus := Vector2(0.51, 0.43) if alex else Vector2(0.5, 0.33)
 	var x := clampf(s.x * center - extent.x * focus.x, s.x - extent.x, maxf(0, s.x - 1))
 	var y := clampf(s.y * 0.42 - extent.y * focus.y, s.y - extent.y, 0.0) if alex else 0.0
+	if key in ART and not custom(key):
+		# O olhar fica acima do centro em cada uma das três artes verticais.
+		k = maxf(s.y / ts.y, s.x * (1.0 if mobile else 0.56) / ts.x)
+		extent = ts * k
+		x = (s.x - extent.x) * 0.5 if mobile else s.x - extent.x
+		y = clampf(s.y * 0.37 - extent.y * 0.34, s.y - extent.y, 0.0)
 	if custom(key):
 		var frame := framing(key)
 		extent = ts * maxf(s.y / ts.y, s.x * (1.0 if mobile else .58) / ts.x) * frame.z

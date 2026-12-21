@@ -12,7 +12,7 @@ func _init() -> void:
 	add_child(UIKit.section("Capas do menu"))
 	var list := OptionButton.new()
 	list.custom_minimum_size.y = 64
-	for title: String in ["Alex Pereira", "Kayla Harrison", "Ilia Topuria", "Alex Pereira · Cinturões"]:
+	for title: String in ["Alex Pereira", "Kayla Harrison", "Ilia Topuria", "Alex Pereira · Cinturões", "Charles Oliveira", "Islam Makhachev", "Valentina Shevchenko"]:
 		list.add_item(title)
 	list.item_selected.connect(func(i: int):
 		key = Photo.KEYS[i]

@@ -112,6 +112,7 @@ static func stage(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Cont
 				bust.anchor_right = 1.0
 				bust.offset_left = -px * 0.70
 				bust.offset_right = px * 0.30
+			BrandBackdrop.corner_light(bust, i == 1)
 			st.add_child(bust)
 		# Sombra: o meio e o pé do cartaz escurecem para os nomes lerem bem por cima dos corpos.
 		st.add_child(_shade(h))
@@ -220,6 +221,7 @@ static func strip(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Cont
 				bust.anchor_right = 1.0
 				bust.offset_left = -px * 0.66
 				bust.offset_right = px * 0.34
+			BrandBackdrop.corner_light(bust, i == 1)
 			st.add_child(bust)
 		st.add_child(_shade(h))
 	var mid := UIKit.vbox(0)

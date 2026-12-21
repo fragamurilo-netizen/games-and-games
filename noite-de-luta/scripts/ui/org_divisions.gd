@@ -120,8 +120,7 @@ static func _hero(w: GameWorld, div: String, champ: Fighter, belt: Bout) -> Cont
 			elif clock == "":
 				clock = "%d sem. desde a última luta" % idle
 	else:
-		var vac: Dictionary = w.support.get("vac", {})
-		clock = "%d sem. sem campeão" % maxi(0, w.week - int(vac.get(div, w.week)))
+		clock = Org.vacancy_text(w, div)
 	var copy := UIKit.vbox(3)
 	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	copy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -148,6 +147,7 @@ static func detail(screen, w: GameWorld, c: VBoxContainer, div: String) -> void:
 	var it := Titles.interim_of(w, div)
 	c.add_theme_constant_override(&"separation", UITokens.S2)
 	c.add_child(_hero(w, div, champ, belt))
+	c.add_child(UIKit.button("Radar da divisão", "GhostButton", UIManager.push.bind("rankings", {"div": div, "radar": true})))
 	if belt != null:
 		c.add_child(_booked(w, belt, "Disputa de cinturão"))
 	if qual != null and qual.status == "marcada":
@@ -212,12 +212,14 @@ static func detail(screen, w: GameWorld, c: VBoxContainer, div: String) -> void:
 		var reason := Org.division_reason(w, fa, fb, mode)
 		var dates := _dates(w, fa, fb, mode)
 		if reason.is_empty() and dates.is_empty():
-			reason = Matchmaker.face_reason(w, fa, fb)
+			reason = Matchmaker.face_reason(w, fa, fb, mode in ["title", "interim"])
 			if reason.is_empty():
 				reason = "Nenhuma data disponível para os dois no calendário atual."
 		if not reason.is_empty():
 			c.add_child(UIKit.colored(reason, UIColors.ORANGE, "Small", true))
 		else:
+			if Matchmaker.teammates(fa, fb):
+				c.add_child(UIKit.label(I18n.t("Mesma academia · preparação em separado"), "Small", true))
 			screen.footer().add_child(UIKit.button("Negociar · %s vs %s" % [fa.short_name(), fb.short_name()], "PrimaryButton", func(): offer(screen, w, fa, fb, mode, dates)))
 	var context := "Fila de desafiantes" if ids.size() == 0 else ("Escolha o adversário" if ids.size() == 1 else "Dupla selecionada")
 	if locked != null and ids.size() == 2:
@@ -280,7 +282,7 @@ static func offer(screen, w: GameWorld, fa: Fighter, fb: Fighter, mode: String, 
 	var state := {"event": dates[0], "mult":1.0}
 	var details := UIKit.vbox(7)
 	box.add_child(UIKit.eyebrow({"title":"Cinturão", "interim":"Interino", "qualifier":"Eliminatória"}[mode]))
-	box.add_child(FightKit.faceoff(w, fa, fb, 126))
+	box.add_child(FightKit.faceoff(w, fa, fb, 126, true, false, mode != "qualifier"))
 	box.add_child(UIKit.scroll_tabs(items, str(dates[0].id), func(key: String):
 		state.event = w.event(int(key))
 		_cost(details, w, fa, fb, mode, state)))

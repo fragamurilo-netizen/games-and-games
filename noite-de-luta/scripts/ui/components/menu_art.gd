@@ -1,4 +1,5 @@
 extends RefCounted
+const Flag := preload("res://scripts/ui/components/nation_flag.gd")
 ## Cenas dos menus. Carrega somente a capa visível. Os textos ficam fora da imagem
 ## para conservar tradução, foco e legibilidade em layouts de celular e desktop.
 
@@ -14,6 +15,10 @@ const FACEOFF := "res://assets/ui/menu/encarada.png"
 static func photo(panel: Control, path: String, tint := Color.WHITE, focus := Vector2(0.5, 0.5)) -> void:
 	if path == PLAYER:
 		_player(panel)
+		return
+	if path in [ARENA, GYM, FACEOFF]:
+		var scene := ArenaArt.Scene.ARENA if path == ARENA else (ArenaArt.Scene.GYM if path == GYM else ArenaArt.Scene.TUNNEL)
+		ArenaArt.mount(panel, scene, tint.r)
 		return
 	var texture := load(path) as Texture2D
 	if texture == null:
@@ -86,7 +91,7 @@ static func roles(selected: String, choose: Callable) -> Control:
 		b.toggle_mode = true
 		b.button_group = group
 		b.button_pressed = active
-		b.add_theme_font_override(&"font", Fonts.ui(800, 69))
+		b.add_theme_font_override(&"font", Fonts.condensed(600))
 		b.add_theme_font_size_override(&"font_size", 24)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -131,6 +136,7 @@ static func duel(w: GameWorld, b: Bout, height: int) -> Control:
 		var col := UIKit.vbox(0)
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var face := FightKit.cutout(w, f, height, i == 1, 1.12)
+		BrandBackdrop.corner_light(face, i == 1)
 		face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		col.add_child(face)
 		var corner := ColorRect.new()
@@ -145,7 +151,7 @@ static func duel(w: GameWorld, b: Bout, height: int) -> Control:
 			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			col.add_child(label)
 		var info := UIKit.hbox(UITokens.S1)
-		var flag := UIKit.flag(f.nation, 26)
+		var flag := Flag.make(f.nation, 31)
 		flag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		info.alignment = BoxContainer.ALIGNMENT_CENTER
 		info.add_child(flag)

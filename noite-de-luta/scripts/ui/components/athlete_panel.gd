@@ -2,7 +2,6 @@ extends RefCounted
 ## Ficha reutilizada na escolha e no início da semana. A foto do ringue é
 ## estática. A identidade do retrato vem do mesmo save usado na luta.
 const Desk := preload("res://scripts/ui/components/editor_ui.gd")
-const Art := preload("res://scripts/ui/components/menu_art.gd")
 
 
 static func organization(w: GameWorld, f: Fighter) -> String:
@@ -19,7 +18,8 @@ static func identity(w: GameWorld, f: Fighter) -> Control:
 	var bg := Control.new()
 	bg.clip_contents = true
 	bg.custom_minimum_size.y = 252 if Desk.wide() else 224
-	Art.photo(bg, Art.ARENA, Color(0.36,0.39,0.49), Vector2(0.5,0.48))
+	ArenaArt.mount(bg, ArenaArt.profile(w, f))
+	ArenaArt.shade(bg, 0.94, 0.18)
 	bg.draw.connect(func():
 		bg.draw_rect(Rect2(0,0,7,bg.size.y), Desk.RED))
 	var row := UIKit.hbox(0)

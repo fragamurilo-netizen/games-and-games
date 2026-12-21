@@ -204,7 +204,7 @@ static func _book_interim(w: GameWorld, div: String) -> void:
 	var fb: Fighter = null
 	for i in range(1, cands.size()):
 		var o: Fighter = cands[i]
-		if Matchmaker.can_face(w, fa, o):
+		if Matchmaker.can_face(w, fa, o, true):
 			fb = o
 			break
 	if fb == null:

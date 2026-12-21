@@ -82,7 +82,7 @@ func _build(w: GameWorld, ev: FightEvent) -> void:
 	var tall := UILayout.viewport.y >= 1200
 	var hero := NightHero.stage(w, ev, main, 400 if tall else 330, top, not lockup)
 	Editorial.refine_stage(hero, ident)
-	FeaturedArt.opening_background(hero, FeaturedArt.event_backdrop(w, ev))
+	FeaturedArt.opening_background(hero, ev, main)
 	v.add_child(hero)
 	v.add_child(Editorial.details(w, ev, ident))
 	add_child(v)
@@ -140,7 +140,7 @@ func _house_bill(w: GameWorld, ev: FightEvent) -> void:
 			stage.draw.connect(func(): stage.draw_rect(Rect2(Vector2.ZERO, stage.size), surface))
 			# PFL/ONE têm fundos próprios; esta arena abre as outras noites sem a textura de Fight Night.
 			if not season and not east:
-				FeaturedArt.opening_background(stage, FeaturedArt.event_backdrop(w, ev))
+				FeaturedArt.opening_background(stage, ev, b)
 			grid.add_child(stage)
 	grid.add_child(Editorial.details(w, ev, ident))
 	add_child(grid)

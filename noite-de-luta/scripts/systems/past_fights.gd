@@ -73,7 +73,7 @@ static func of(w: GameWorld, f: Fighter) -> Array:
 
 
 ## A mesma lista sem o cartel dos adversários da liga (é dela que esse cartel sai).
-static func _raw(w: GameWorld, f: Fighter) -> Array:
+static func without_opponent_records(w: GameWorld, f: Fighter) -> Array:
 	if f == null or f.fights() <= f.history.size():
 		return []
 	var c := counts(f)
@@ -307,7 +307,7 @@ static func _build(w: GameWorld, f: Fighter, c0: Dictionary, rec: bool) -> Array
 static func _rec_before(w: GameWorld, o: Fighter, wk: int) -> String:
 	var vw := 0
 	var vl := 0
-	for h: Dictionary in _raw(w, o):
+	for h: Dictionary in without_opponent_records(w, o):
 		if int(h["week"]) >= wk:
 			break
 		if String(h["res"]) == "V":

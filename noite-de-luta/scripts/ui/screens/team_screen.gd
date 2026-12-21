@@ -30,7 +30,7 @@ func refresh() -> void:
 		var banner := Control.new()
 		banner.clip_contents = true
 		banner.custom_minimum_size.y = room.custom_minimum_size.y
-		banner.draw.connect(func(): Ringside.poster(banner, club.color1, club.color2.darkened(0.35)))
+		ArenaArt.house(banner, club, true)
 		banner.add_child(room)
 		room.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		card.add_child(banner)

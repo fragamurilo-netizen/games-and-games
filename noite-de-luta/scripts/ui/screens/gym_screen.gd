@@ -77,6 +77,7 @@ func _home(w: GameWorld, t: Team, c: VBoxContainer) -> void:
 			params.erase(key)
 			hall.visit.call_deferred(key, target)
 	c.add_child(UIKit.ink_card(func(id: VBoxContainer):
+		ArenaArt.house(id.get_parent(), t, true)
 		_identity(t, id)
 		id.add_child(UIKit.separator())
 		var strip := UIKit.hbox(8)

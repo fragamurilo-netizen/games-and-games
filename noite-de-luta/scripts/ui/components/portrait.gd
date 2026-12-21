@@ -48,12 +48,46 @@ static func request_photos(tree: SceneTree, f: Fighter = null, key := "") -> voi
 		_download(tree, [record])
 
 
+## Busca só os atletas da seleção, mesmo quando a lista tem várias páginas.
+static func add_group_button(row: Container, w: GameWorld, fighters: Array) -> void:
+	if not fighters.any(func(f: Fighter): return RealPhotos.eligible(f, w)):
+		return
+	var btn := UIKit.button("Fotos", "TextButton", _ask_group.bind(row, w, fighters), "down")
+	btn.accessibility_name = I18n.t("Baixar fotos que faltam nesta seleção")
+	row.add_child(btn)
+
+
+static func missing_group(w: GameWorld, fighters: Array) -> Array:
+	var missing := {}
+	for f: Fighter in fighters:
+		if not RealPhotos.eligible(f, w):
+			continue
+		var key := RealPhotos.slug(f.first, f.last)
+		if key.is_empty() or missing.has(key) or FileAccess.file_exists(RealPhotos.path_for(f.first, f.last)):
+			continue
+		missing[key] = [f.first, f.last, String(RealWorld.entry_of(f).get("ufc", key))]
+	return missing.values()
+
+
+static func _ask_group(row: Container, w: GameWorld, fighters: Array) -> void:
+	if RealPhotoFetcher.running():
+		PhotoProgress.open(RealPhotoFetcher.current)
+		return
+	var missing := missing_group(w, fighters)
+	if missing.is_empty():
+		UIManager.toast(I18n.t("Todas as fotos disponíveis já estão no aparelho."))
+		return
+	UIManager.confirm(I18n.t("Baixar %d retratos?") % missing.size(),
+		I18n.t("A busca usa internet e mantém as fotos salvas."),
+		I18n.t("Baixar"), _download.bind(row.get_tree(), missing))
+
+
 static func _download(tree: SceneTree, selected: Array) -> void:
 	if RealPhotoFetcher.running():
 		UIManager.toast(I18n.t("Já há fotos baixando. Espere terminar."))
 		return
 	var job := RealPhotoFetcher.start(tree, false, selected)
-	if selected.is_empty():
+	if selected.size() != 1:
 		PhotoProgress.open(job)
 		return
 	UIManager.toast(I18n.t("Baixando a foto..."))

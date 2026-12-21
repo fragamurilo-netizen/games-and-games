@@ -66,15 +66,16 @@ func refresh() -> void:
 	if saved:
 		var meta := GameManager.save_summary()
 		_resume = "%s   /   %s   /   %s" % [_save_role(meta), meta.get("team", ""), GameWorld.week_short(int(meta.get("week", 0)))]
-		_item(column, I18n.t("Continuar"), _resume, _open_slot.bind(GameManager.slot))
-		_item(column, I18n.t("Carreiras salvas"), I18n.t("Escolha uma carreira para continuar."), _slots_sheet)
-	_item(column, I18n.t("Nova carreira") if saved else I18n.t("Carreira MMA"), I18n.t("Jogue como atleta, empresário ou presidente."), _new)
+		_item(column, I18n.t("Continuar"), _resume, _open_slot.bind(GameManager.slot), DesktopPhoto.ART[1] if AppSettings.world_real else Kit.ALEX)
+		_item(column, I18n.t("Carreiras salvas"), I18n.t("Escolha uma carreira para continuar."), _slots_sheet, DesktopPhoto.ART[2] if AppSettings.world_real else Kit.ALEX)
+	var cover := Kit.ALEX if DesktopPhoto.custom(Kit.ALEX) or not AppSettings.world_real else DesktopPhoto.ART[0]
+	_item(column, I18n.t("Nova carreira") if saved else I18n.t("Carreira MMA"), I18n.t("Jogue como atleta, empresário ou presidente."), _new, cover)
 	_item(column, I18n.t("Boxe"), I18n.t("Assuma o córner de um boxeador."), UIManager.push.bind("boxing"), Kit.BOXING)
 	if Promotions.licensed():
 		_item(column, I18n.t("Editor"), I18n.t("Edite atletas, equipes e organizações."), UIManager.push.bind("world_editor"), Kit.KAYLA)
 	_item(column, I18n.t("Opções"), I18n.t("Mundo, imagem, áudio e controles."), UIManager.push.bind("settings"), Kit.ILIA)
 	_item(column, I18n.t("Créditos"), I18n.t("Equipe e licenças."), UIManager.push.bind("credits"), Kit.BELTS)
-	_item(column, I18n.t("Sair"), I18n.t("Fechar o jogo e voltar à área de trabalho."), _exit_game)
+	_item(column, I18n.t("Sair"), I18n.t("Fechar o jogo e voltar à área de trabalho."), _exit_game, DesktopPhoto.ART[1] if AppSettings.world_real else Kit.ALEX)
 	column.add_child(UIKit.gap(10))
 	column.add_child(_tip)
 	var body := UIKit.margin(column, x, 16, 0, 16)
@@ -179,17 +180,14 @@ func _set_cover(path: String) -> void:
 ## Identificação editorial independente da fotografia. Os dados da capa são
 ## estáticos, sem projetar na capa o ranking dinâmico de uma carreira salva.
 func _credit(cover: Control, key: String) -> void:
-	var name_text := "ALEX PEREIRA"
-	var nation := "BRA"
-	var weight := I18n.t("PESO-PESADO")
-	if key == Kit.ILIA:
-		name_text = "ILIA TOPURIA"
-		nation = "GEO"
-		weight = I18n.t("PESO-LEVE")
-	elif key == Kit.KAYLA:
-		name_text = "KAYLA HARRISON"
-		nation = "USA"
-		weight = I18n.t("PESO-GALO FEMININO")
+	var athlete_data: Array = COVERS[0]
+	for entry: Array in COVERS:
+		if entry[0] == key:
+			athlete_data = entry
+			break
+	var name_text := String(athlete_data[1])
+	var nation := String(athlete_data[2])
+	var weight := I18n.t(athlete_data[3])
 	var box := UIKit.vbox(1)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)

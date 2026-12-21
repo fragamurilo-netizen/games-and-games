@@ -34,7 +34,7 @@ func refresh() -> void:
 	title.add_child(crest)
 	var name_box := UIKit.vbox(-3)
 	name_box.size_flags_horizontal = Kit.WIDE
-	var role := I18n.t("PRESIDENTE") if president else I18n.t("EMPRESÁRIO")
+	var role := Org.president(w).to_upper() if president else I18n.t("EMPRESÁRIO")
 	name_box.add_child(Kit.line(role + "   /   " + t.city.to_upper(), 18, Kit.MUTED, false, 1))
 	name_box.add_child(Kit.fitted(t.name.to_upper(), 42 if compact else 50))
 	title.add_child(name_box)
@@ -59,6 +59,9 @@ func refresh() -> void:
 	var links := UIKit.hbox(3)
 	if president:
 		links.add_child(_link_pc(I18n.t("Eventos"), Fmt.plural(events.size(), "evento agendado", "eventos agendados"), "clock", UIManager.switch_area.bind("events")))
+		if w.plays_ufc() and Promotions.expanded(w):
+			links.add_child(_link_pc(I18n.t("Mercado UFC"), I18n.t("Buscar talentos"), "search", UIManager.push.bind("talentos", {"ufc":true})))
+			links.add_child(_link_pc(I18n.t("Lendas"), I18n.t("Conversar sobre retorno"), "medal", UIManager.push.bind("talentos", {"view":"ufc", "focus":"legends"})))
 	else:
 		links.add_child(_link_pc(I18n.t("Mercado"), I18n.t("Procurar reforços"), "users", UIManager.switch_area.bind("market")))
 	links.add_child(_link_pc(I18n.t("Circuito mundial"), I18n.t("Ligas e competições"), "globe", UIManager.push.bind("circuito")))
@@ -77,7 +80,7 @@ func _link_pc(title: String, detail: String, icon: String, go: Callable) -> Butt
 	b.accessibility_name = title
 	b.accessibility_description = detail
 	b.size_flags_horizontal = Kit.WIDE
-	b.custom_minimum_size.y = 86 if UILayout.viewport.y < 820 else 114
+	b.custom_minimum_size.y = 72 if UILayout.viewport.y < 820 else 86
 	var body := UIKit.hbox(16)
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -92,7 +95,7 @@ func _link_pc(title: String, detail: String, icon: String, go: Callable) -> Butt
 	lines.alignment = BoxContainer.ALIGNMENT_CENTER
 	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lines.add_child(Kit.fitted(title.to_upper(), 28))
-	lines.add_child(Kit.fitted(detail, 18, Kit.MUTED, false))
+	b.tooltip_text = detail
 	body.add_child(lines)
 	b.add_child(body)
 	return b
@@ -231,6 +234,10 @@ func _tasks(w: GameWorld, compact: bool) -> Control:
 		body.add_child(Kit.fitted(I18n.t("Nenhuma decisão pendente."), 22, Kit.MUTED, false))
 	for message: Dictionary in inbox.slice(0, limit):
 		var cb := InboxKit.run.bind(w, message, refresh) if String(message["act"]) != "none" else UIManager.push.bind("inbox")
+		var summary := InboxKit.event_summary(w, message, cb)
+		if summary != null:
+			body.add_child(summary)
+			continue
 		var row := Kit.button("", cb)
 		row.accessibility_name = I18n.t(String(message["t"]))
 		var subject := Kit.fitted(row.accessibility_name, 19, Kit.WHITE, false)

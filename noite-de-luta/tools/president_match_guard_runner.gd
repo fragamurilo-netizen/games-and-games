@@ -82,6 +82,38 @@ func _run() -> void:
 	var restored := await _save(w,1)
 	_check(restored!=null and restored.event(ev.id).bouts.count(id)==1 and restored.bout(id).week==ev.week,"Continuar retém semana, dois atletas e uma única reserva")
 
+	if restored != null:
+		_team_title(restored, ch.id)
+
+
+func _team_title(w: GameWorld, holder_id: int) -> void:
+	var champ := w.fighter(holder_id)
+	var rival := _sport(w, 79.0)
+	var ev := _arena(w, "Defesa QA", w.week + 12)
+	var team: Team = w.teams.values().filter(func(t: Team) -> bool: return not t.is_user).front()
+	champ.team_id = team.id
+	rival.team_id = team.id
+	var existing := Org.title_booked(w, champ.division)
+	if existing != null:
+		_check(Org.division_date_reason(w, ev, champ, rival, "title") != "", "Respeita a defesa já marcada")
+		Career.cancel_bout(w, existing, "Teste de nova defesa")
+	w.champions[champ.division] = champ.id
+	w.rankings[champ.division] = [rival.id]
+	var before := _booking_signature(w, ev)
+	var block := Org.offer_block(w, ev, champ, rival, false, true, 1.0)
+	_check("academia" in block and _booking_signature(w, ev) == before, "Dupla da mesma equipe barrada na luta comum")
+	var why := Org.division_date_reason(w, ev, champ, rival, "title")
+	if not _check(why == "", "Defesa disponível para o número um " + why):
+		return
+	_set_happy_rng(w, [Org.acceptance(w, ev, champ, rival, true, 1.0)[0], Org.acceptance(w, ev, rival, champ, true, 1.0)[0]])
+	var reply := Org.division_offer(w, ev, champ, rival, "title", 1.0)
+	if not _check(reply.ok, "Colegas aceitaram a disputa " + reply.text):
+		return
+	var bout := w.bout(reply.bout)
+	_check(bout.title and bout.rounds == 5 and champ.bout_id == rival.bout_id, "Defesa em cinco rounds")
+	champ.camp["partner"] = rival.id
+	_check(Camp.partner(w, champ) == null, "Os adversários não fazem sparring juntos")
+
 
 func _ready() -> void:
 	if not OS.get_user_data_dir().contains("CagePulse-QA-MatchPrez") or GameManager.any_save():

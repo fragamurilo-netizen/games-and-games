@@ -98,6 +98,8 @@ static func partner(w: GameWorld, f: Fighter) -> Fighter:
 	var p := w.fighter(int(f.camp.get("partner", -1)))
 	if not contact_ok(f) or p == null or p.retired or p.team_id != f.team_id or p.id == f.id or not contact_ok(p):
 		return null
+	if f.bout_id >= 0 and p.bout_id == f.bout_id:
+		return null
 	return p
 
 
@@ -110,7 +112,7 @@ static func partner_options(w: GameWorld, f: Fighter, opp: Fighter) -> Array:
 	var di := DataDB.divisions().map(func(d: Dictionary) -> String: return String(d["id"]))
 	var my := di.find(f.division)
 	for m: Fighter in w.user_fighters():
-		if m.id == f.id or not contact_ok(m) or m.retired:
+		if m.id == f.id or m == opp or not contact_ok(m) or m.retired:
 			continue
 		if absi(di.find(m.division) - my) > 1 or m.division.substr(0, 1) != f.division.substr(0, 1):
 			continue

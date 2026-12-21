@@ -102,6 +102,8 @@ static func purse(w: GameWorld, f: Fighter, tier: int, title: bool) -> Dictionar
 	if tier == 2:
 		mult *= float(f.promo.get("k", 1.0))
 	var show := maxf(1000.0, snappedf(base * mult, 500.0))
+	if tier == 2:
+		show = maxf(show, float(f.promo.get("legend_fee", 0.0)))
 	return {"show": show, "win": show}
 
 
@@ -147,17 +149,35 @@ static func _last_opp(f: Fighter) -> int:
 	return int((f.history.back() as Dictionary).get("opp", -1))
 
 
-## Pode lutar contra? Mesma categoria, equipes diferentes, sem revanche imediata.
-static func can_face(w: GameWorld, fa: Fighter, fb: Fighter) -> bool:
-	return face_reason(w, fa, fb) == ""
+## Só a disputa de cinturão justifica separar o camp da mesma academia.
+static func teammates(a: Fighter, b: Fighter) -> bool:
+	return a.team_id >= 0 and a.team_id == b.team_id
+
+
+static func _earned_shot(w: GameWorld, f: Fighter) -> bool:
+	var rank := w.rank_of(f)
+	if rank in [0, 1] or w.is_interim(f) or (rank in [2, 3] and f.streak >= 2):
+		return true
+	if rank < 1 or rank > 15:
+		return false
+	if shot_promised(w, f):
+		return true
+	return w.is_president() and w.support.has(Org.Eliminators.KEY) and Org.Eliminators.priority(w, f.division) == f.id
+
+
+static func can_face(w: GameWorld, fa: Fighter, fb: Fighter, belt := false) -> bool:
+	return face_reason(w, fa, fb, belt) == ""
 
 
 ## Por que os dois não podem se enfrentar ("" = podem).
-static func face_reason(w: GameWorld, fa: Fighter, fb: Fighter) -> String:
+static func face_reason(w: GameWorld, fa: Fighter, fb: Fighter, belt := false) -> String:
 	if fa.id == fb.id or fa.division != fb.division:
 		return "Os dois precisam ser da mesma categoria."
-	if fa.team_id >= 0 and fa.team_id == fb.team_id:
-		return "Os dois são da mesma academia."
+	if teammates(fa, fb):
+		if not belt:
+			return I18n.t("Mesma academia · só pelo cinturão.")
+		if not _earned_shot(w, fa) or not _earned_shot(w, fb):
+			return I18n.t("A equipe só aceita o líder da fila ou um top 3 com duas vitórias seguidas.")
 	if Vida.are_siblings(fa, fb):
 		return "Os dois são irmãos."
 	if Leagues.org_of(fa) != Leagues.org_of(fb):
@@ -580,7 +600,7 @@ static func user_shot(w: GameWorld, champ: Fighter) -> Fighter:
 	if champ == null:
 		return null
 	for c: Fighter in Rankings.title_queue(w, champ.division):
-		if shot_promised(w, c) and ready_to_book(w, c, 4) and can_face(w, champ, c):
+		if shot_promised(w, c) and ready_to_book(w, c, 4) and can_face(w, champ, c, true):
 			return c
 	return null
 
@@ -623,7 +643,7 @@ static func _title_fights(w: GameWorld) -> void:
 		if user_shot(w, champ) != null:
 			continue
 		for c: Fighter in contenders:
-			if not can_face(w, champ, c):
+			if not can_face(w, champ, c, true):
 				continue
 			var event := _title_date(w, evs, champ, c)
 			if event == null:
@@ -642,7 +662,7 @@ static func _vacant_pair(w: GameWorld, div: String, candidates: Array, events: A
 		var a: Fighter = candidates[i]
 		for j in range(i + 1, candidates.size()):
 			var b: Fighter = candidates[j]
-			if not can_face(w, a, b):
+			if not can_face(w, a, b, true):
 				continue
 			var ev := _title_date(w, events, a, b)
 			if ev == null:
@@ -697,7 +717,7 @@ static func waiting_shot(w: GameWorld, f: Fighter) -> bool:
 	var queue := Rankings.title_queue(w, f.division)
 	if queue.is_empty() or queue[0] != f:
 		return false
-	return free_from(w, holder) <= w.week + 16 and can_face(w, f, holder)
+	return free_from(w, holder) <= w.week + 16 and can_face(w, f, holder, true)
 
 
 static func _title_booked(w: GameWorld, div: String) -> bool:
@@ -835,14 +855,14 @@ static func _belt_offer(w: GameWorld, f: Fighter) -> Dictionary:
 			opp = _contender_for(w, f, 6)
 	elif r >= 1 and r <= SHOT_ODDS.size() and it == null:
 		# A chance contra o campeão.
-		if not w.is_user_fighter(champ) and ready_to_book(w, champ, 4) and w.week - champ.last_fight_week >= 12 and can_face(w, f, champ):
+		if not w.is_user_fighter(champ) and ready_to_book(w, champ, 4) and w.week - champ.last_fight_week >= 12 and can_face(w, f, champ, true):
 			title = true
 			opp = champ
 			chance = 0.8 if shot_promised(w, f) else [0.0, 0.1, 0.08, 0.05, 0.03, 0.015][r] + Rivalry.heat(w, f, champ) * 0.004
 	if opp == null:
 		return {}
 	var from := maxi(w.week + 5, maxi(free_from(w, f), free_from(w, opp)))
-	var evs := Calendar.open_events(w, 2, from, w.week + 10).filter(func(e: FightEvent) -> bool: return e.kind == "" and not Card.has_belt(w, e) and slot_reason(w, e, f, opp) == "")
+	var evs := Calendar.open_events(w, 2, from, w.week + 10).filter(func(e: FightEvent) -> bool: return e.kind == "" and not Card.has_belt(w, e) and slot_reason(w, e, f, opp, true) == "")
 	if evs.is_empty() or w.rng.randf() >= chance:
 		return {}
 	var ev: FightEvent = evs[0]
@@ -856,7 +876,7 @@ static func _belt_offer(w: GameWorld, f: Fighter) -> Dictionary:
 ## Melhor adversário disponível entre os `top` primeiros do ranking (fora a equipe do jogador).
 static func _contender_for(w: GameWorld, f: Fighter, top: int) -> Fighter:
 	for c: Fighter in Rankings.title_queue(w, f.division, top):
-		if c.id != f.id and not w.is_user_fighter(c) and ready_to_book(w, c, 4) and can_face(w, f, c):
+		if c.id != f.id and not w.is_user_fighter(c) and ready_to_book(w, c, 4) and can_face(w, f, c, true):
 			return c
 	return null
 
@@ -1008,7 +1028,7 @@ static func _cands(w: GameWorld, f: Fighter, ev: FightEvent, tier: int, extra: f
 
 
 ## A data e a disponibilidade são regras, não pesos do ranking ou do hype.
-static func slot_reason(w: GameWorld, ev: FightEvent, f: Fighter, o: Fighter) -> String:
+static func slot_reason(w: GameWorld, ev: FightEvent, f: Fighter, o: Fighter, belt := false) -> String:
 	if ev == null or ev != w.event(ev.id) or ev.closed or ev.done or ev.week < w.week:
 		return "Essa data não está mais aberta."
 	if ev.bouts.size() >= ev.slots:
@@ -1026,7 +1046,7 @@ static func slot_reason(w: GameWorld, ev: FightEvent, f: Fighter, o: Fighter) ->
 			return "%s já tem luta marcada." % athlete.short_name()
 		if not can_fight_on(w, athlete, ev.week) or (not athlete.injury.is_empty() and (athlete == o or int(athlete.injury.get("weeks", 0)) > 2)):
 			return "%s não tem liberação ou descanso suficiente para essa data." % athlete.short_name()
-	return face_reason(w, f, o)
+	return face_reason(w, f, o, belt)
 
 ## Validação sem gastar proposta ou salvamento; a confirmação repete a consulta.
 static func offer_reason(w: GameWorld, offer: Dictionary) -> String:
@@ -1037,7 +1057,7 @@ static func offer_reason(w: GameWorld, offer: Dictionary) -> String:
 		return "A proposta não vale mais para sua equipe."
 	if ev.week != int(offer.get("week", ev.week)) or int(offer.get("expires", ev.week)) < w.week:
 		return "A data ou o prazo da proposta mudou."
-	var slot := slot_reason(w, ev, f, o)
+	var slot := slot_reason(w, ev, f, o, bool(offer.get("title", false)) or bool(offer.get("interim", false)))
 	if slot != "":
 		return slot
 	if Leagues.is_league_event(ev) or (ev.kind != "" and ev.kind != "dwcs"):

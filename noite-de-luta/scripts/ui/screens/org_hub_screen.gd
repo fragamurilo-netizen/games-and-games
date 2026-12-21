@@ -1,4 +1,5 @@
 extends BaseScreen
+const MenuKit := preload("res://scripts/ui/career_menu.gd")
 const Desk := preload("res://scripts/ui/season_desk.gd")
 var _desk_open := false
 var _desk_goal := ""
@@ -37,7 +38,7 @@ func refresh() -> void:
 		return
 	TutorialKit.sync(w)
 	Inbox.scan(w)
-	screen_subtitle = "Semana de " + GameWorld.week_short(w.week)
+	screen_subtitle = (Org.president(w) + " · " if Org.real_presidency(w) else I18n.t("Semana de ")) + GameWorld.week_short(w.week)
 	UIManager.refresh_chrome()
 	var c := reset()
 	_gen += 1
@@ -77,14 +78,33 @@ func refresh() -> void:
 		if Org.Eliminators.priority(w, div) >= 0 and Org.title_booked(w, div) == null:
 			reserved += 1
 	var queue := Fmt.plural(reserved, "desafiante à espera", "desafiantes à espera") if reserved > 0 else "Eliminatórias e títulos"
-	# 3.42: primeiro as três pendências mais urgentes, depois os atalhos em ladrilhos 2×2.
+	# As pendências mantêm a prioridade da caixa de entrada.
 	c.add_child(InboxKit.todo_block(w, refresh, 3))
-	var tiles: Array = [UIKit.shortcut_tile("belt", "Divisões", queue, UIManager.push.bind("org", {"tab": "divisoes"}))]
+	for div: String in w.champions:
+		if not Promotions.has_division(w, div):
+			continue
+		var vacancy := Org.vacancy(w, div)
+		var holder := w.fighter(int(w.champions[div]))
+		var alert := ""
+		var reason := ""
+		if not vacancy.is_empty() and w.week - int(vacancy.fim_w) <= 4:
+			alert = I18n.t("Cinturão vago")
+			reason = Org.vacancy_text(w, div)
+		elif holder != null and holder.bout_id < 0 and w.week - holder.last_fight_week >= 53:
+			alert = I18n.t("Risco de perder o cinturão")
+			reason = "%s · %s" % [holder.display_name(), I18n.t("Marque uma luta antes de %s") % GameWorld.week_short(holder.last_fight_week + 61)]
+		if alert != "":
+			c.add_child(UIKit.menu_row("belt", "%s · %s" % [Matchmaker.division_short(div), alert], reason, UIManager.push.bind("org", {"div":div})))
+	var links := [["belt", I18n.t("Divisões"), UIManager.push.bind("org", {"tab":"divisoes"}), queue, reserved]]
 	if w.plays_ufc():
-		tiles.append(UIKit.shortcut_tile("users", "Elenco UFC", I18n.t("Contratos e médico") if Promotions.ready(w) else I18n.t("Elegíveis e médico"), UIManager.push.bind("ufc_roster", {"career":true})))
-	tiles.append(UIKit.shortcut_tile("globe", "Circuito mundial", "Outras ligas", UIManager.push.bind("circuito")))
-	tiles.append(UIKit.shortcut_tile("play", "CagePulse TV", "Lutas e especiais", UIManager.push.bind("highlights")))
-	c.add_child(UIKit.shortcut_grid(tiles))
+		links.append(["users", I18n.t("Elenco UFC"), UIManager.push.bind("ufc_roster", {"career":true})])
+		if Promotions.expanded(w):
+			links.append(["search", I18n.t("Mercado UFC"), UIManager.push.bind("talentos", {"ufc":true})])
+			links.append(["star", I18n.t("Promessas reais"), UIManager.push.bind("talentos", {"view":"ufc", "focus":"real"})])
+			links.append(["medal", I18n.t("Lendas"), UIManager.push.bind("talentos", {"view":"ufc", "focus":"legends"})])
+	links.append(["globe", I18n.t("Circuito mundial"), UIManager.push.bind("circuito")])
+	links.append(["play", I18n.t("CagePulse TV"), UIManager.push.bind("highlights")])
+	c.add_child(MenuKit.grid(links, content_width()))
 	c.add_child(Secretary.make(w))
 	# 3.35: no celular o que fica abaixo da dobra (cenário, identidade, temporada, agenda, campeões,
 	# notícias) chega no quadro seguinte; o toque que abriu o Início responde com metade da montagem.
@@ -126,7 +146,7 @@ func _lower(w: GameWorld, t: Team, c: VBoxContainer, ups_all: Array, ups: Array,
 	var scn := DashKit.scenario_card(w)
 	if scn != null:
 		c.add_child(scn)
-	c.add_child(DashKit.identity(w, t, "Presidente · sede em %s" % DataDB.nation_name(t.nation), "Prestígio", [
+	c.add_child(DashKit.identity(w, t, Org.president(w) + " · " + DataDB.nation_name(t.nation), "Prestígio", [
 		[str(ups_all.size()), "Noites marcadas"], ["%d/%d" % [champs, w.champions.size()], "Campeões"], [tv, "TV"]], intro_pending))
 	var season := SeasonKit.hub_card(w, intro_pending)
 	if season != null:
@@ -177,7 +197,7 @@ func _night_body(w: GameWorld, ev: FightEvent, card: VBoxContainer) -> void:
 		card.add_child(UIKit.kicker(I18n.t("%d de %d lutas feitas") % [done, lst.size()], UIColors.ON_INK_MUTED))
 	if not lst.is_empty():
 		var main: Bout = lst.back()
-		card.add_child(FightKit.faceoff(w, w.fighter(main.a), w.fighter(main.b), 200 if UILayout.viewport.y >= 1200 else 128))
+		card.add_child(FightKit.faceoff(w, w.fighter(main.a), w.fighter(main.b), 200 if UILayout.viewport.y >= 1200 else 128, true, false, ArenaArt.fight(main) == ArenaArt.Scene.TITLE))
 		if main.title:
 			card.add_child(UIKit.colored("Valendo o cinturão dos %s" % Matchmaker.division_name(main.division, true), UIColors.GOLD, "Small"))
 		elif main.interim:

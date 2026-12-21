@@ -83,6 +83,7 @@ func _bulletin(w: GameWorld, b: Bout, _s: Dictionary) -> Control:
 	var panel: PanelContainer
 	if title:
 		panel = UIKit.ink_card(build, 8)
+		ArenaArt.mount(panel, ArenaArt.Scene.TITLE, 0.42)
 	else:
 		var card := UIKit.card("Card", 8)
 		build.call(card)

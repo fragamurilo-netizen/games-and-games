@@ -525,36 +525,21 @@ static func physique_text(f: Fighter, age: int = 27) -> String:
 	return t.substr(0, 1).to_upper() + t.substr(1) + "."
 
 
-## Frente a frente em forma de cartaz: os dois recortados sobre o campo do seu corner (vermelho à
-## esquerda, azul à direita, esmaecendo até o preto no meio), o "VS" no meio e, embaixo, o sobrenome em
-## letra de cartaz, o apelido ou o primeiro nome, a bandeira e o cartel. `px` é a altura do palco.
-## `corners` falso: antes de a luta ser marcada ainda não há corner (campos neutros).
-static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corners: bool = true, links: bool = false) -> VBoxContainer:
+## Encarada com a arte da disputa e retratos ancorados na base do cartaz.
+static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corners: bool = true, links: bool = false, belt := false) -> VBoxContainer:
 	var big := px >= 100
 	# Cartaz grande só usa os bonecos quando os dois estão sem foto e a opção de boneco está ligada.
 	# Com retrato oficial, ou no modo sem bonecos, os dois saem no recorte (foto ou busto).
-	var banner := UfcArt.versus()
-	# O banner metálico já traz o VS. Com ele, os dois saem no retrato (foto ou busto), sem boneco.
-	var dolls := banner == null and px >= 200 and not AppSettings.no_rigs and not RealPhotos.show_photo(fa, w) and not RealPhotos.show_photo(fb, w)
+	var dolls := UfcArt.versus() == null and px >= 200 and not AppSettings.no_rigs and not RealPhotos.show_photo(fa, w) and not RealPhotos.show_photo(fb, w)
 	var box := UIKit.vbox(6)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var stage := Control.new()
 	stage.custom_minimum_size = Vector2(0, px)
 	stage.clip_contents = true
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ca := UIColors.CORNER_RED if corners else UIColors.SURFACE_3
-	var cb := UIColors.CORNER_BLUE if corners else UIColors.SURFACE_3
-	if banner != null:
-		stage.draw.connect(func():
-			var bw := stage.size.x
-			var bh := bw * float(banner.get_height()) / maxf(1.0, float(banner.get_width()))
-			if bh > stage.size.y:
-				bh = stage.size.y
-				bw = bh * float(banner.get_width()) / maxf(1.0, float(banner.get_height()))
-			var origin := Vector2((stage.size.x - bw) * 0.5, (stage.size.y - bh) * 0.5)
-			stage.draw_texture_rect(banner, Rect2(origin, Vector2(bw, bh)), false))
-	else:
-		stage.draw.connect(func(): Ringside.poster(stage, ca, cb))
+	ArenaArt.mount(stage, ArenaArt.Scene.TITLE if belt else (ArenaArt.Scene.DUEL if corners else ArenaArt.Scene.ARENA))
+	if corners:
+		ArenaArt.rail(stage, UIColors.CORNER_RED, UIColors.CORNER_BLUE)
 	if dolls:
 		# Cartaz grande (a luta da semana, a noite de luta): os dois de corpo, na guarda de cada um,
 		# frente a frente e vivos, do joelho para cima, com o calção na cor do córner.
@@ -581,44 +566,31 @@ static func faceoff(w: GameWorld, fa: Fighter, fb: Fighter, px: int = 150, corne
 			pair.append(p)
 		# Os dois ficam perto do meio mesmo em tela larga (deitado, tablet): frente a frente.
 		var place := func():
-			if banner != null:
-				var bw := stage.size.x
-				var bh := bw * float(banner.get_height()) / maxf(1.0, float(banner.get_width()))
-				if bh > stage.size.y:
-					bh = stage.size.y
-					bw = bh * float(banner.get_width()) / maxf(1.0, float(banner.get_height()))
-				var origin := Vector2((stage.size.x - bw) * 0.5, (stage.size.y - bh) * 0.5)
-				var face := minf(bh * 0.70, bw * 0.24)
-				for i in 2:
-					var cx := origin.x + bw * (0.25 if i == 0 else 0.75)
-					var cy := origin.y + bh * 0.50
-					(pair[i] as Control).position = Vector2(cx - face * 0.5, cy - face * 0.5)
-					(pair[i] as Control).size = Vector2(face, face)
-				return
-			var off := minf(stage.size.x * 0.25, px * 1.15)
+			var width := minf(stage.size.x * 0.43, px * 1.02)
+			var off := minf(stage.size.x * 0.25, px * 0.86)
 			for i in 2:
-				(pair[i] as Control).position = Vector2(stage.size.x * 0.5 + (-off if i == 0 else off) - side * 0.5, stage.size.y - side + px * 0.04)
+				(pair[i] as Control).size = Vector2(width, width)
+				(pair[i] as Control).position = Vector2(stage.size.x * 0.5 + (-off if i == 0 else off) - width * 0.5, stage.size.y - width)
 		stage.resized.connect(place)
 		place.call()
-	if banner == null:
-		var vs := UIKit.label("VS", "Section" if not big else "Title")
-		vs.add_theme_color_override(&"font_color", UIColors.ON_INK)
-		vs.add_theme_color_override(&"font_outline_color", UIColors.INK)
-		vs.add_theme_constant_override(&"outline_size", 10)
-		vs.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		vs.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		vs.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		if dolls:
-			# Com os dois de corpo as luvas se encontram no meio: o VS desce para a altura da cintura.
-			vs.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-			vs.offset_bottom = -px * 0.05
-			vs.add_theme_font_size_override(&"font_size", int(px * 0.2))
-		stage.add_child(vs)
-		if Anim.on():
-			vs.modulate.a = 0.0
-			var tw := vs.create_tween()
-			tw.tween_interval(0.38)
-			tw.tween_property(vs, "modulate:a", 1.0, 0.12)
+	var vs := UIKit.label("VS", "Section" if not big else "Title")
+	vs.add_theme_color_override(&"font_color", UIColors.ON_INK)
+	vs.add_theme_color_override(&"font_outline_color", UIColors.INK)
+	vs.add_theme_constant_override(&"outline_size", 10)
+	vs.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vs.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	vs.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if dolls:
+		# Com os dois de corpo as luvas se encontram no meio: o VS desce para a altura da cintura.
+		vs.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		vs.offset_bottom = -px * 0.05
+		vs.add_theme_font_size_override(&"font_size", int(px * 0.2))
+	stage.add_child(vs)
+	if Anim.on():
+		vs.modulate.a = 0.0
+		var tw := vs.create_tween()
+		tw.tween_interval(0.38)
+		tw.tween_property(vs, "modulate:a", 1.0, 0.12)
 	box.add_child(stage)
 	var names := UIKit.hbox(UITokens.S2)
 	for i in 2:

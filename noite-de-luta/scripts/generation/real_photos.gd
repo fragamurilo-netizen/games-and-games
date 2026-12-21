@@ -107,7 +107,7 @@ static func eligible(f: Fighter, w: GameWorld = null) -> bool:
 		return false
 	if RealWorld.is_real_fighter(f):
 		return true
-	return w != null and f != null and f.retired and RealWorld.is_real(w) and w.fighter(f.id) == f and History.is_legend(w, f)
+	return w != null and f != null and (f.retired or f.vida.has("back")) and RealWorld.is_real(w) and w.fighter(f.id) == f and History.is_legend(w, f)
 
 
 ## Alguns homônimos têm ficha real, mas não podem compartilhar uma foto por nome.

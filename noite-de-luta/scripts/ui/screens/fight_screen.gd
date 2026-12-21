@@ -421,6 +421,12 @@ func _broadcast_strip(w: GameWorld) -> Control:
 	_tv_tag = ll
 	live.add_child(ll)
 	h.add_child(live)
+	var crew := RealOrgs.crew(w, ev)
+	if crew != "":
+		var strip := UIKit.vbox(0)
+		strip.add_child(h)
+		strip.add_child(UIKit.fit_font(UIKit.label(crew, "Caps"), 16))
+		return strip
 	return h
 
 
@@ -1422,11 +1428,13 @@ func _show_result(fresh: bool = false) -> void:
 	# categoria em cima ("PESO-LEVE · LUTA"), o nome e "VS" o outro, e embaixo Round, Tempo e
 	# Método lado a lado.
 	var hrow := UIKit.hbox(UITokens.S3)
+	ArenaArt.mount(hrow, ArenaArt.fight(_b))
+	ArenaArt.shade(hrow, 0.08 if wid >= 0 else 0.64, 0.82)
 	if wid >= 0:
 		var wf := w.fighter(wid)
 		var pcol := UIKit.vbox(0)
 		pcol.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var pr := FightKit.portrait(w, wf, 112, FightKit.tone_of(w, wf))
+		var pr := FightKit.cutout(w, wf, 132)
 		pcol.add_child(pr)
 		pcol.add_child(FightKit.win_tag())
 		hrow.add_child(pcol)
@@ -1434,23 +1442,24 @@ func _show_result(fresh: bool = false) -> void:
 	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var mine_won := me != null and wid == me.id
-	var bout_kind := ("Luta pelo cinturão" if _b.title else "Luta")
+	var bout_kind := "Luta pelo cinturão" if ArenaArt.fight(_b) == ArenaArt.Scene.TITLE else "Luta"
 	var kick := "%s · %s" % [Matchmaker.division_name(_b.division), I18n.t(bout_kind)]
 	if reviewed:
 		kick = "Decisão da comissão"
 	elif me != null:
 		kick = "Vitória da sua equipe" if mine_won else ("Empate" if wid < 0 else "Derrota da sua equipe")
-	hv.add_child(UIKit.kicker(kick, Color("#3FC380") if mine_won else (UIColors.RED if me != null and wid >= 0 else Color(0, 0, 0, 0))))
+	hv.add_child(UIKit.kicker(kick, Color("#69E3AB") if mine_won else (Color("#FF9595") if me != null and wid >= 0 else Color("#F6CD86"))))
 	var official := ("Resultado anulado" if bool(res.get("overturned", false)) else "Sem resultado") if reviewed else ("Empate" if wid < 0 else w.fighter(wid).display_name())
 	var hl := UIKit.label(official, "Title", true)
 	hl.uppercase = true
+	hl.add_theme_color_override(&"font_color", Color.WHITE)
 	hl.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED if wid >= 0 else Node.AUTO_TRANSLATE_MODE_INHERIT
 	hv.add_child(hl)
 	var other := w.fighter(_b.b if wid == _b.a else _b.a) if wid >= 0 else null
 	var vs := UIKit.label(("VS " + other.display_name()) if other != null else ("%s VS %s" % [fa.display_name(), fb.display_name()]), "Caps", true)
 	vs.uppercase = true
 	vs.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	vs.add_theme_color_override(&"font_color", UIColors.MUTED)
+	vs.add_theme_color_override(&"font_color", Color("#DFE2E9"))
 	hv.add_child(vs)
 	hrow.add_child(hv)
 	card.add_child(hrow)

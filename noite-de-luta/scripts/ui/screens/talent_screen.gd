@@ -1,4 +1,7 @@
 extends BaseScreen
+const Board := preload("res://scripts/systems/ufc_market.gd")
+const Flag := preload("res://scripts/ui/components/nation_flag.gd")
+const LegendReturn := preload("res://scripts/systems/legend_return.gd")
 const ArchiveRoutes := preload("res://scripts/ui/components/archive_routes.gd")
 ## O empresário busca novos atletas para a equipe. Só a presidência do UFC pode
 ## alterar os contratos da organização. Viagens e relatórios usam Scouting; a aba Olheiros, o
@@ -78,7 +81,21 @@ func refresh() -> void:
 	if view == "moves":
 		filters = [["all","Tudo"],["entrada","Contratações"],["saida","Saídas"],["volta","Retornos"],["renovacao","Renovações"]]
 	elif view == "ufc":
+		if w.plays_ufc():
+			var grid := GridContainer.new()
+			grid.columns = 2
+			grid.add_theme_constant_override(&"h_separation", 6)
+			grid.add_theme_constant_override(&"v_separation", 5)
+			for k: String in Board.TABS:
+				var button := UIKit.button(Board.TABS[k], "PrimaryButton" if focus == k else "InkButton", _filter.bind(k))
+				button.custom_minimum_size.y = 64
+				button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				UIKit.shrink_button(button)
+				grid.add_child(button)
+			controls.add_child(grid)
 		filters = [["all","Candidatos"],["renew","Fim de contrato"],["comeback","Ex-UFC"],["roster","Elenco"]]
+		if w.plays_ufc():
+			filters.insert(1, ["legends", I18n.t("Lendas")])
 	elif view == "reports":
 		filters = [["all","Todos"],["finds","Indicações"],["visit","Viagens"],["seen","Observados"],["watch","Em estudo"],["follow","Seguindo"]]
 	elif view == "rumo":
@@ -228,9 +245,17 @@ func _renewal_note(w: GameWorld, f: Fighter) -> String:
 	return record
 
 
+func _market_board() -> bool:
+	return view == "ufc" and world().plays_ufc() and (focus in Board.TABS or focus == "comeback")
+
+
 func _build(w: GameWorld) -> void:
 	source.clear()
-	if view == "moves":
+	if _market_board():
+		var tones := {"alert":UIColors.D_ORANGE, "ready":UIColors.D_GREEN, "wait":GOLD, "exit":UIColors.D_RED, "legend":GOLD}
+		for row: Dictionary in Board.rows(w, focus, weight):
+			_entry(w, w.fighter(int(row.id)), row.info, row.tag, tones[row.tone])
+	elif view == "moves":
 		for m: Dictionary in Promotions.movements(w):
 			if (focus != "all" and m.kind != focus) or (weight != "" and weight != m.div):
 				continue
@@ -243,7 +268,15 @@ func _build(w: GameWorld) -> void:
 				details += "  ·  " + Fmt.plural(int(m.fights),"luta","lutas")
 			_entry(w,f,details,label,UIColors.D_RED if m.kind == "saida" else UIColors.D_GREEN)
 	elif view == "ufc":
-		if focus in ["renew","roster"]:
+		if focus == "legends":
+			for f: Fighter in History.legend_fighters(w):
+				if not LegendReturn.block(w,f).is_empty():
+					continue
+				if weight != "" and weight not in LegendReturn.divisions(w,f):
+					continue
+				var months := maxi(1, roundi((w.week - f.retired_week) / 4.35))
+				_entry(w, f, I18n.t("Fora há %s") % Fmt.plural(months,"mês","meses"), I18n.t("Retorno"))
+		elif focus in ["renew","roster"]:
 			var roster := []
 			for f: Fighter in w.fighters.values():
 				if (weight == "" or f.division == weight) and Promotions.on_roster(w,f) and (focus == "roster" or int(f.promo.get("n",0)) <= 1):
@@ -257,9 +290,9 @@ func _build(w: GameWorld) -> void:
 		else:
 			for row: Dictionary in Promotions.prospects(w,weight):
 				var f := w.fighter(int(row.id))
-				if focus == "comeback" and not f.promo.has("ex"):
+				if focus == "comeback" and not Board.former(w, f):
 					continue
-				var origin := I18n.t("Retorno") if f.promo.has("ex") else Promotions.circuit_name(Promotions.circuit_of(f))
+				var origin := I18n.t("Retorno") if Board.former(w,f) else Promotions.circuit_name(Promotions.circuit_of(f))
 				_entry(w,f,row.reason,origin)
 	elif view == "reports":
 		_reports(w)
@@ -346,7 +379,13 @@ func _redraw() -> void:
 				return false
 		return true)
 	if hits.is_empty():
+		if _market_board() and source.is_empty():
+			var reasons := {"left":"Nenhuma saída registrada na carreira.", "back":"Nenhum ex-UFC disponível para voltar.", "watch":"Nenhum contrato em alerta.", "tracked":"Use a estrela para acompanhar contratos e liberações.", "real":"Sem promessas do catálogo real nesta seleção.", "open":"Nenhum contrato disponível agora."}
+			listing.add_child(UIKit.state_block("empty", I18n.t(Board.TABS.get(focus,"Ex-UFC")), I18n.t(reasons.get(focus, "Sem ex-atletas nesta seleção."))))
+			return
 		var msg := I18n.t("Tente outra categoria ou outro filtro.")
+		if view == "ufc" and focus == "legends" and source.is_empty():
+			msg = I18n.t("Nenhuma lenda disponível para conversar sobre retorno nesta seleção.")
 		if source.is_empty() and focus == "all" and weight == "":
 			if view == "moves":
 				msg = I18n.t("A primeira contratação, renovação ou saída aparecerá aqui.")
@@ -356,11 +395,16 @@ func _redraw() -> void:
 		listing.add_child(UIKit.state_block("empty",I18n.t("Sem resultados"),msg,I18n.t("Limpar filtros"),_section.bind(view)))
 		return
 	var caption := "%d   /   %s" % [hits.size(),I18n.t({"moves":"Movimentações","reports":"Registros"}.get(view,"Atletas"))]
-	if view == "ufc" and weight != "":
+	if _market_board():
+		caption = "%s   /   %d" % [I18n.t(Board.TABS.get(focus,"Ex-UFC")), hits.size()]
+	elif view == "ufc" and focus != "legends" and weight != "":
 		caption += "     •     " + Fmt.plural(Promotions.openings(world(),weight),"vaga em aberto","vagas em aberto")
-	listing.add_child(UIKit.section_header(caption))
+	var header := UIKit.section_header(caption)
+	if _market_board():
+		Portrait.add_group_button(header, w, hits.map(func(r: Dictionary): return w.fighter(int(r.id))))
+	listing.add_child(header)
 	var entries := hits
-	if view in ["radar","ufc"] and not hits.is_empty():
+	if view in ["radar","ufc"] and not _market_board() and not hits.is_empty():
 		var lead: Dictionary = hits[0]
 		listing.add_child(UIKit.ink_link(func(v: VBoxContainer): _hero(v,w.fighter(int(lead.id)),lead), _open.bind(int(lead.id)), 0))
 		entries = hits.slice(1)
@@ -376,7 +420,7 @@ func _label(txt: String, px: int, color: Color, fill := false) -> Label:
 	var label := UIKit.colored(txt,color)
 	label.add_theme_font_size_override(&"font_size",px)
 	if px >= 25:
-		label.add_theme_font_override(&"font",BrandLogo.font(870,76))
+		label.add_theme_font_override(&"font",Fonts.display() if px >= 40 else Fonts.condensed(600))
 		label.uppercase = true
 	if fill:
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -389,7 +433,8 @@ func _hero(v: VBoxContainer,f: Fighter,r: Dictionary) -> void:
 	band.custom_minimum_size.y = 200
 	var art := Control.new()
 	art.clip_contents = true
-	Ringside.backdrop(art,GOLD if view == "ufc" else UIColors.D_ACCENT,230)
+	ArenaArt.mount(art, ArenaArt.profile(world(), f))
+	ArenaArt.shade(art, 0.94, 0.15)
 	var pic := FightKit.cutout(world(),f,220,false,1.06)
 	pic.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	pic.offset_left = -209
@@ -401,7 +446,7 @@ func _hero(v: VBoxContainer,f: Fighter,r: Dictionary) -> void:
 	var text := UIKit.vbox(0)
 	text.alignment = BoxContainer.ALIGNMENT_CENTER
 	var header := UIKit.hbox(10)
-	header.add_child(UIKit.flag(f.nation,32))
+	header.add_child(Flag.make(f.nation,38))
 	header.add_child(_label(r.tag,24,GOLD,true))
 	text.add_child(header)
 	var title := f.display_name()
@@ -411,59 +456,105 @@ func _hero(v: VBoxContainer,f: Fighter,r: Dictionary) -> void:
 	text.add_child(_label(title.substr(cut+1),48,UIColors.D_TEXT,true))
 	var detail := Matchmaker.division_short(f.division) + "  ·  " + Styles.short(f.base) + "  ·  " + I18n.t("%d anos") % world().age_of(f)
 	text.add_child(_label(detail,21,UIColors.D_MUTED,true))
-	text.add_child(_label(FightKit.record_detail(f).split(" · ")[0] + "   /   " + String(r.info),20,UIColors.D_TEXT,true))
+	var score := FightKit.record_detail(f).split(" · ")[0]
+	if view == "ufc":
+		var form := UIKit.hbox(10)
+		form.add_child(_label(score, 25, GOLD, true))
+		form.add_child(_form(world(), f))
+		text.add_child(form)
+		text.add_child(_label(r.info, 20, UIColors.D_TEXT, true))
+	else:
+		text.add_child(_label(score + "   /   " + String(r.info), 20, UIColors.D_TEXT, true))
 	band.add_child(UIKit.margin(text,0,2,195,4))
 	v.add_child(band)
+
+
+## No mercado, o mesmo dado da ficha em vez de uma frase para cada sequência.
+func _form(w: GameWorld, f: Fighter) -> HBoxContainer:
+	var recent := UIKit.hbox(4)
+	for result in AthleteKit.recent_results(w, f):
+		recent.add_child(AthleteKit.result_square(result, 25))
+	return recent
 
 
 func _row(row: Dictionary) -> Control:
 	var w := world()
 	var f := w.fighter(int(row.id))
 	var h := UIKit.hbox(14)
-	h.add_child(FightKit.cutout(w,f,99,false,1.13))
-	var lines := UIKit.vbox(2)
+	var market := view == "ufc"
+	var legends := market and focus == "legends"
+	h.add_child(BrandBackdrop.portrait_panel(FightKit.cutout(w, f, 113 if market else 99, false, 1.13)))
+	var lines := UIKit.vbox(3)
 	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var tag := UIKit.hbox(9)
-	tag.add_child(UIKit.flag(f.nation,26))
-	tag.add_child(_label(String(row.tag).to_upper(),18,row.tone,true))
-	lines.add_child(tag)
-	var title := UIKit.hbox(8)
-	title.add_child(_label(f.display_name(),30,UIColors.D_TEXT,true))
+	lines.alignment = BoxContainer.ALIGNMENT_CENTER
+	var title := UIKit.hbox(10)
+	title.add_child(Flag.make(f.nation, 34))
+	title.add_child(_label(f.display_name(), 30, UIColors.D_TEXT, true))
 	var score := f.record_text() if f.is_pro() else "%d-%d AM" % [int(f.amateur.w),int(f.amateur.l)]
-	title.add_child(_label(score,24,UIColors.D_TEXT))
+	title.add_child(_label(score, 24, GOLD if market else UIColors.D_TEXT))
 	lines.add_child(title)
 	var sub := Matchmaker.division_short(f.division) + "   ·   " + I18n.t("%d anos") % w.age_of(f)
-	if view == "moves":
+	if not legends and not String(row.tag).is_empty():
+		lines.add_child(_label(String(row.tag).to_upper(), 18, row.tone, true))
+	if _market_board():
+		lines.add_child(_label(sub, 19, UIColors.D_MUTED, true))
+		lines.add_child(UIKit.colored(row.info, UIColors.D_TEXT, "Small", true))
+	elif view == "moves":
 		lines.add_child(UIKit.colored(row.info,UIColors.D_MUTED,"Small",true))
 	else:
 		lines.add_child(_label(sub + "   ·   " + Styles.short(f.base),20,UIColors.D_MUTED,true))
-		lines.add_child(_label(row.info,19,UIColors.D_MUTED,true))
+		var bottom := UIKit.hbox(10)
+		if market:
+			bottom.add_child(_form(w, f))
+		bottom.add_child(_label(row.info,19, GOLD if legends else UIColors.D_MUTED,true))
+		lines.add_child(bottom)
 	h.add_child(lines)
 	var g := ScoutDesk.row_grade(w,f) if not view in ["moves","ufc"] else ""
 	if g != "":
 		h.add_child(ScoutDesk.grade_tile(g,24))
+	if legends:
+		h.add_child(UIKit.icon_rect("chat", 26, GOLD))
 	var tap := UIKit.tap_row(h,_open.bind(f.id))
-	tap.find_child("Tap",true,false).accessibility_name = " ".join([f.display_name(),score,sub,row.info,(I18n.t("Nota %s") % g) if g != "" else ""])
+	tap.find_child("Tap",true,false).accessibility_name = " ".join([f.display_name(),score,sub,row.tag,row.info,(I18n.t("Nota %s") % g) if g != "" else ""])
+	if _market_board() and not f.retired:
+		var wrap := UIKit.hbox(3)
+		tap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		wrap.add_child(tap)
+		var follow := UIKit.button("", "GhostButton", _follow.bind(f), "star")
+		follow.custom_minimum_size = Vector2(64, 74)
+		follow.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		follow.accessibility_name = (I18n.t("Deixar de seguir") if w.is_followed(f) else I18n.t("Seguir")) + " " + f.display_name()
+		follow.add_theme_color_override(&"icon_normal_color", UIColors.ORANGE if w.is_followed(f) else UIColors.DIM)
+		wrap.add_child(follow)
+		return wrap
 	return tap
 
 
 func _open(id: int) -> void:
-	UIManager.push("talentos",{"id":id})
+	if view == "ufc" and (focus == "legends" or world().fighter(id).retired):
+		_open_fighter(id)
+		return
+	UIManager.push("talentos",{"id":id, "from_market":_market_board()})
 
 
 func _profile(c: VBoxContainer,w: GameWorld,f: Fighter) -> void:
 	var head := UIKit.hbox(16)
+	ArenaArt.mount(head, ArenaArt.profile(w, f), 0.82)
+	ArenaArt.shade(head, 0.08, 0.94)
 	head.add_child(FightKit.cutout(w,f,166,false,1.08))
 	var bio := UIKit.vbox(3)
 	bio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bio.alignment = BoxContainer.ALIGNMENT_CENTER
 	var place := UIKit.hbox(9)
-	place.add_child(UIKit.flag(f.nation,32))
+	place.add_child(Flag.make(f.nation,32))
 	place.add_child(_label((f.city if f.city != "" else DataDB.nation_name(f.nation)).to_upper(),19,GOLD,true))
 	bio.add_child(place)
 	bio.add_child(_label(f.display_name(),41,UIColors.D_TEXT,true))
 	bio.add_child(_label(Matchmaker.division_short(f.division) + "   /   " + I18n.t("%d anos") % w.age_of(f),22,UIColors.D_MUTED,true))
-	bio.add_child(_label(FighterGenerator.formation(f),22,UIColors.D_TEXT,true))
+	var form := UIKit.hbox(10)
+	form.add_child(_label(FightKit.record_detail(f).split(" · ")[0], 25, GOLD, true))
+	form.add_child(_form(w, f))
+	bio.add_child(form)
 	head.add_child(bio)
 	c.add_child(head)
 	var line := UIKit.hbox(10)
@@ -473,12 +564,20 @@ func _profile(c: VBoxContainer,w: GameWorld,f: Fighter) -> void:
 		ctrl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		UIKit.shrink_button(ctrl as Button)
 	c.add_child(line)
+	var direct := bool(params.get("from_market", false))
+	if direct:
+		c.add_child(AthleteRoutes.card(w,f,refresh))
 	# 3.36: o relatório do olheiro vem logo abaixo do nome: é o motivo de abrir a avaliação.
 	if not f.retired:
 		_report(c,w,f)
-	c.add_child(AthleteRoutes.card(w,f,refresh))
+	if not direct:
+		c.add_child(AthleteRoutes.card(w,f,refresh))
 	var facts := UIKit.card("Card",5)
-	facts.add_child(UIKit.kv(I18n.t("Cartel"),FightKit.record_detail(f)))
+	if f.is_pro():
+		facts.add_child(UIKit.kv(I18n.t("Vitórias"), FightKit.record_detail(f).get_slice(" · ", 1)))
+	var formation := FighterGenerator.formation(f)
+	if formation != Styles.describe(f):
+		facts.add_child(UIKit.kv(I18n.t("Formação"), formation))
 	if f.is_pro() and int(f.amateur.w) + int(f.amateur.l) > 0:
 		facts.add_child(UIKit.kv(I18n.t("Amador"),"%d-%d" % [int(f.amateur.w),int(f.amateur.l)]))
 	var team := w.team(f.team_id)

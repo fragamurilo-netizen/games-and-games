@@ -1,44 +1,13 @@
 extends RefCounted
 ## Capas editoriais usadas pelo Início da Organização e pela agenda. Fotos são o fundo;
 ## nomes, cartéis, tipo de evento e situação vêm do estado da carreira.
-const MenuArt := preload("res://scripts/ui/components/menu_art.gd")
+const Flag := preload("res://scripts/ui/components/nation_flag.gd")
 const Type := preload("res://scripts/ui/event_type_kit.gd")
-const HOME := "res://assets/ui/eventos/confronto.jpg"
-const AGENDA := "res://assets/ui/eventos/agenda.jpg"
-const TITLES := "res://assets/ui/eventos/campeoes.jpg"
-const HOME_CHAMPION := "res://assets/ui/eventos/campeoes-home-vermelho.jpg"
-const ANTON := "res://assets/fonts/Anton-Regular.ttf"
-static var _headline: Font
+
 
 static func headline() -> Font:
-	if _headline == null:
-		var reserve := Fonts.ui(900.0, 72.0)
-		if ResourceLoader.exists(ANTON):
-			var f := FontVariation.new()
-			f.base_font = load(ANTON)
-			f.fallbacks = [reserve]
-			_headline = f
-		else:
-			_headline = reserve
-	return _headline
+	return Fonts.display()
 
-static func _background(st: Control, path: String) -> void:
-	var fill := ColorRect.new()
-	fill.color = Color("#15191F")
-	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fill.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	st.add_child(fill)
-	if not ResourceLoader.exists(path, "Texture2D"):
-		return
-	var art := TextureRect.new()
-	art.name = "UserRaster"
-	art.texture = load(path)
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	st.add_child(art)
 
 static func _label(value: String, role: String, px: int, min_px: int, ink: Color) -> Label:
 	var f := Type.type_label(value, role, px, ink)
@@ -82,25 +51,22 @@ static func _portrait(st: Control, w: GameWorld, f: Fighter, right: bool, h: int
 	bust.anchor_bottom = 1.0
 	bust.offset_top = -px
 	bust.offset_bottom = 0
+	BrandBackdrop.corner_light(bust, right)
 	st.add_child(bust)
 
-## O arquivo 211011(1) era byte a byte igual ao 211011 já importado. Fundo
-## dividido é exclusivo de Fight Night; placa dourada continua nos numerados/PPV.
-static func event_backdrop(w: GameWorld, ev: FightEvent) -> String:
-	if ev.ppv:
-		return TITLES
-	if Broadcast.night_kind(w, ev) == "Fight Night":
-		return HOME
-	return AGENDA
+static func opening_background(st: Control, ev: FightEvent, main: Bout) -> void:
+	var art := Control.new()
+	art.name = "UserRaster"
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	st.add_child(art)
+	st.move_child(art, 0)
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var scene := ArenaArt.fight(main) if main != null else ArenaArt.Scene.ARENA
+	ArenaArt.mount(art, scene)
+	ArenaArt.shade(art, 0.28, 0.04, true)
+	var gold := Color("#E6BD70")
+	ArenaArt.rail(art, gold if ev.ppv else UIColors.CORNER_RED, gold if ev.ppv else UIColors.CORNER_BLUE)
 
-## Para a rota de abertura, insere por trás dos portraits existentes. Não
-## substitui dados de faixa, navegação ou outros elementos do EventPoster.
-static func opening_background(st: Control, path: String) -> void:
-	var before := st.get_child_count()
-	_background(st, path)
-	if st.get_child_count() > before + 1:
-		st.move_child(st.get_child(-1), 0)
-	st.move_child(st.get_child(-1), 0)
 
 static func art(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Control, compact: bool) -> Control:
 	var st := Control.new()
@@ -109,17 +75,14 @@ static func art(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Contro
 	st.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	st.custom_minimum_size.y = h
 	st.set_meta("event_id", ev.id)
-	var backdrop := event_backdrop(w, ev) if compact or ev.ppv else MenuArt.ARENA
-	_background(st, backdrop)
-	if backdrop == MenuArt.ARENA:
-		st.get_child(-1).modulate = Color(0.56, 0.57, 0.62)
+	opening_background(st, ev, main)
 	var fa: Fighter = w.fighter(main.a) if main != null else null
 	var fb: Fighter = w.fighter(main.b) if main != null else null
 	if fa != null and fb != null:
 		_portrait(st, w, fa, false, h)
 		_portrait(st, w, fb, true, h)
 	st.add_child(_fade())
-	var body := UIKit.vbox(2 if compact else 1)
+	var body := UIKit.vbox(2 if compact else -2)
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body.alignment = BoxContainer.ALIGNMENT_END
 	body.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -146,7 +109,7 @@ static func art(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Contro
 			for fighter: Fighter in [fa, fb]:
 				if fighter == fb:
 					body.add_child(_label("VS", "headline", 20, 16, Color("#D8DDE5")))
-				var face_name := _label(fighter.short_name(), "headline", 54, 22, Color.WHITE)
+				var face_name := _label(fighter.short_name(), "headline", 49, 22, Color.WHITE)
 				# O nome de cartaz encolhe antes de alcançar os olhos dos atletas.
 				var band := UIKit.hbox(0)
 				band.add_child(UIKit.spacer())
@@ -155,8 +118,23 @@ static func art(w: GameWorld, ev: FightEvent, main: Bout, h: int, header: Contro
 				band.add_child(UIKit.spacer())
 				body.add_child(band)
 			var corners := UIKit.hbox(0)
-			corners.add_child(_label(I18n.t("Canto vermelho") + "  ·  " + fa.record_text(), "body", 18, 14, Color("#FFC4C4")))
-			corners.add_child(_label(I18n.t("Canto azul") + "  ·  " + fb.record_text(), "body", 18, 14, Color("#C3E4FF")))
+			for fighter: Fighter in [fa, fb]:
+				var side := UIKit.hbox(8)
+				side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				side.alignment = BoxContainer.ALIGNMENT_CENTER
+				var red := fighter == fa
+				var flag := Flag.make(fighter.nation, 34)
+				var record := _label(fighter.record_text(), "number", 23, 16, Color.WHITE)
+				record.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+				record.clip_text = false
+				record.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+				var stripe := ColorRect.new()
+				stripe.color = UIColors.CORNER_RED if red else UIColors.CORNER_BLUE
+				stripe.custom_minimum_size = Vector2(6, 22)
+				stripe.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				for part: Control in ([stripe, flag, record] if red else [record, flag, stripe]):
+					side.add_child(part)
+				corners.add_child(side)
 			body.add_child(corners)
 	else:
 		body.add_child(_label(I18n.t("Sem luta principal"), "headline", 34, 17, Color.WHITE))
@@ -183,7 +161,7 @@ static func champion(w: GameWorld, f: Fighter, div: String, status: String, ink:
 	pic.custom_minimum_size = Vector2(156, 156)
 	pic.clip_contents = true
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_background(pic, HOME_CHAMPION)
+	ArenaArt.mount(pic, ArenaArt.Scene.BELT, 0.88, 0.64)
 	var bust := FightKit.cutout(w, f, 156, false, 1.08)
 	bust.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bust.mouse_filter = Control.MOUSE_FILTER_IGNORE

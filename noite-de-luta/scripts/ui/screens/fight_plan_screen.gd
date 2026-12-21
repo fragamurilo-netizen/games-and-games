@@ -50,7 +50,7 @@ func refresh() -> void:
 		top.add_child(UIKit.fit_font(en, 32))
 		top.add_child(UIKit.label("%s · %d rounds" % [Matchmaker.division_name(b.division), b.rounds], "Small"))
 		top.add_child(UIKit.gap(4))
-		top.add_child(FightKit.faceoff(w, w.fighter(b.a), w.fighter(b.b), 220))
+		top.add_child(FightKit.faceoff(w, w.fighter(b.a), w.fighter(b.b), 220, true, false, ArenaArt.fight(b) == ArenaArt.Scene.TITLE))
 		# Momento para mostrar: o cartaz vira imagem (Moment).
 		var share := UIKit.button("Salvar o cartaz", "GhostButton", func(): Moment.save(func() -> Control: return Moment.fight_poster(w, b), "cartaz-" + ev.name), "save")
 		share.size_flags_horizontal = Control.SIZE_SHRINK_END

@@ -9,6 +9,11 @@ var _block := -1
 var _wide := false
 var _full_table := false
 var _broadcast := true
+var _radar := false
+var _scope := "league"
+var _mode := "form"
+var _ready_only := false
+const Radar := preload("res://scripts/ui/components/division_radar.gd")
 const Board := preload("res://scripts/ui/components/ufc_rank_board.gd")
 const Index := preload("res://scripts/ui/components/league_index.gd")
 const OpeningRanks := preload("res://scripts/systems/opening_ranks.gd")
@@ -19,6 +24,7 @@ const ProgressiveRoster := preload("res://scripts/ui/components/progressive_rost
 func setup(p: Dictionary) -> void:
 	super.setup(p)
 	screen_title = "Rankings"
+	_radar = bool(p.get("radar", false))
 	if p.has("div"):
 		_div = String(p["div"])
 	elif GameManager.world != null:
@@ -139,7 +145,9 @@ func refresh() -> void:
 	c.add_theme_constant_override(&"separation", 4)
 	var ufc := w.plays_ufc() or (Promotions.licensed() and Promotions.ready(w))
 	var tv := challenger == null and ufc and _div != "bmf" and Promotions.has_division(w, _div)
-	var side := tv and _broadcast and content_width() >= 1280
+	var regular := challenger == null and _div not in ["bmf", "p4p"]
+	var radar := regular and _radar
+	var side := tv and not radar and _broadcast and content_width() >= 1280
 	var panels := _columns(c) if side else [c,c]
 	var filters: VBoxContainer = panels[0]
 	if challenger == null:
@@ -152,22 +160,32 @@ func refresh() -> void:
 		var views := [["tv", "TV"], ["lista", "Lista"]]
 		if not points:
 			views.append(["cards", "Cards"])
+			views.append(["radar", "Radar"])
+			if radar:
+				view = "radar"
 		var options := Index.choices(views, "lista" if points and view != "tv" else view, _change_view, 20)
 		if not points:
 			options.add_child(Index.action("Critérios", _rank_guide, false, 20))
 		elif _broadcast and not ids.is_empty():
 			options.add_child(Index.action("Ver pontos", _p4p_guide.bind(w, ids), false, 20))
 		filters.add_child(options)
-		if _broadcast and (not points or not ids.is_empty()):
+		if not radar and _broadcast and (not points or not ids.is_empty()):
 			var holder := w.fighter(int(w.champions.get(_div, -1)))
 			var board := Board.new()
 			panels[1].add_child(board.setup(w, _div, holder, ids, content_width(), _from_board.bind(w)))
 			if not points:
+				if holder == null:
+					filters.add_child(UIKit.label(Org.vacancy_text(w, _div), "Small", true))
 				filters.add_child(DivisionDesk.title_race(w, _div))
 			elif not w.site.get("p4p0", {}).get(_sex, []).is_empty():
 				filters.add_child(UIKit.label(I18n.t("As setas comparam com a edição mensal anterior."), "Small", true))
 			TutorialKit.tip(self, "rankings")
 			return
+	elif regular:
+		filters.add_child(Index.choices([["rank", "Ranking"], ["radar", "Radar"]], "radar" if radar else "rank", _change_view))
+	if radar:
+		Radar.build(self, c, w, _div, _scope, _set_scope, content_width() >= 1340, _mode, _ready_only)
+		return
 	var columns := _columns(c)
 	var story: VBoxContainer = columns[0]
 	var table: VBoxContainer = columns[1]
@@ -195,7 +213,7 @@ func refresh() -> void:
 		var title := I18n.t("Campeã" if champ.is_female() else "Campeão")
 		_leader(story, w, champ, title + "   /   " + Fmt.kg(limit), challenger)
 	else:
-		story.add_child(UIKit.state_block("empty", "Cinturão vago", I18n.t("A liga procura dois desafiantes disponíveis para a disputa.")))
+		story.add_child(UIKit.state_block("empty", "Cinturão vago", Org.vacancy_text(w, _div)))
 	var counts := "%d %s" % [lst.size(), I18n.t("no ranking")]
 	if not no_belt:
 		counts += "   ·   %s  %d" % [metric, in_league]
@@ -237,12 +255,32 @@ func _from_board(f: Fighter, w: GameWorld) -> void:
 	_open(w, f, null)
 
 
+func _set_mode(key: String) -> void:
+	_mode = key
+	_switch_view()
+
+
+func _set_ready(key: String) -> void:
+	_ready_only = key == "free"
+	_switch_view()
+
+
+func _set_scope(key: String) -> void:
+	_scope = key
+	_switch_view()
+
+
 func _change_view(key: String) -> void:
+	var was_radar := _radar
+	_radar = key == "radar"
+	if key in ["radar", "rank"]:
+		_switch_view()
+		return
 	if key == "tv":
 		_broadcast = true
 		_switch_view()
 		return
-	var changed := _broadcast or key != AppSettings.roster_view
+	var changed := was_radar or _broadcast or key != AppSettings.roster_view
 	_broadcast = false
 	if _div != "p4p" and key != AppSettings.roster_view:
 		AppSettings.roster_view = key

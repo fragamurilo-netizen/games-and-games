@@ -10,11 +10,11 @@ const BELTS := "alex-cinturoes"
 const BOXING := "boxe"
 const RED := Color("#EF1934")
 const ACTIVE := Color("#DA0A25")
-const INK := Color("#0C0D11")
-const PANEL := Color("#181B22")
-const MUTED := Color("#ADB2BD")
-const RULE := Color("#363944")
-const WHITE := Color("#F9F9FA")
+const INK := UIColors.D_BG
+const PANEL := UIColors.D_SURFACE
+const MUTED := UIColors.D_MUTED
+const RULE := UIColors.D_LINE
+const WHITE := UIColors.D_TEXT
 const WIDE := Control.SIZE_EXPAND_FILL
 
 static var _faces := {}
@@ -23,7 +23,7 @@ static var _faces := {}
 static func face(heavy: bool = true, spacing: int = 0) -> Font:
 	var key := Vector2i(int(heavy), spacing)
 	if not _faces.has(key):
-		_faces[key] = Fonts.ui(920 if heavy else 650, 69 if heavy else 95, spacing)
+		_faces[key] = Fonts.condensed(650, spacing) if heavy else Fonts.ui(650, 95, spacing)
 	return _faces[key]
 
 

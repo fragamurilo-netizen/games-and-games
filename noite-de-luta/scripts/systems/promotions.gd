@@ -617,22 +617,23 @@ static func ensure(w: GameWorld, official_start: bool = false) -> void:
 static func sign_up(w: GameWorld, f: Fighter, how: String, n: int = CONTRACT, announce: bool = true) -> void:
 	if f == null or f.retired or not has_division(w, f.division) or (expanded(w) and Rival.signed(f)):
 		return
+	var legend := how == "lenda" and History.is_legend(w, f)
 	if expanded(w) and how != "inicial":
-		if on_roster(w, f) or Leagues.signed(f) or f.bout_id >= 0 or Doping.suspended(f) or _waiting(w, f):
+		if on_roster(w, f) or Leagues.signed(f) or f.bout_id >= 0 or Doping.suspended(f) or (not legend and _waiting(w, f)):
 			return
 	# Quem vem de uma liga rival (contrato acabado) deixa a ficha dela para trás.
 	var ex_champ := Leagues.former_champ(w, f) if announce else ""
 	if Leagues.signed(f):
 		Leagues.let_go(w, f, "assinou com o %s" % top_name())
 	if expanded(w) and how != "inicial":
-		var reason := String({"reality": "Vitória no reality", "dwcs": "Contender Series", "substituto": "Substituição de última hora",
+		var reason := String({"lenda": "Volta da aposentadoria", "reality": "Vitória no reality", "dwcs": "Contender Series", "substituto": "Substituição de última hora",
 			"estreia": "Vitória na estreia", "cinturao": "Título continental", "presidente": "Escolha da presidência"}.get(how, "Destaque regional"))
 		if how == "olheiro":
 			reason = String(_candidate(w, f).get("reason", reason))
 		if ex_champ != "":
 			reason = "Ex-campeão da %s" % ex_champ
-		var returning := f.promo.has("ex")
-		_log(w, f, "volta" if returning else "entrada", reason, n)
+		var returning := legend or f.promo.has("ex")
+		_log(w, f, "volta" if returning or RealBouts.ufc_passage(w, f) else "entrada", reason, n)
 		if returning:
 			how = "retorno"
 	f.promo = {"org": "ufc", "n": n, "s": w.week, "how": how, "k": 1.0, "l": 0}
@@ -675,7 +676,7 @@ static func release(w: GameWorld, f: Fighter, why: String) -> void:
 		f.promo = {"ex": w.week, "why": why}
 	var mine := w.is_user_fighter(f)
 	if was_champ:
-		Org.record_vacate(w, f.division, f, "saiu da organização e deixou o cinturão vago")
+		Org.record_vacate(w, f.division, f, "saiu da organização · " + why)
 		w.champions[f.division] = -1
 		Titles.promote(w, f.division)
 	# Luta marcada no UFC cai junto.
@@ -716,6 +717,17 @@ static func after_fight(w: GameWorld, b: Bout, winner_id: int) -> void:
 		if ev.tier == 2 and on_roster(w, f):
 			f.promo["n"] = int(f.promo.get("n", 1)) - 1
 			f.promo["l"] = ufc_losses(f) + 1 if winner_id >= 0 and not won else 0
+			if f.promo.has("legend_fee") and int(f.promo.n) <= 0:
+				# Uma despedida termina aqui. Num acordo de duas lutas,
+				# duas vitórias podem abrir uma renovação normal.
+				var stay := _protected(w, f) or (int(f.promo.legend_n) == 2 and won and f.streak >= 2 and w.age_of(f) <= 40)
+				if not stay:
+					f.vida["noback"] = w.week
+					Development.retire(w, f)
+					continue
+				f.promo.erase("legend_fee")
+				f.promo.erase("legend_n")
+				f.promo.erase("legend_alert")
 			_review(w, f)
 		elif won and not on_roster(w, f) and f.is_pro():
 			if expanded(w) and (Reality.busy(f) or f.id in b.weigh.get("missed", [])):
@@ -1173,13 +1185,14 @@ static func openings(w: GameWorld, div: String) -> int:
 
 ## Um retorno exige atividade depois da saída, inclusive quando a passagem anterior foi breve.
 static func _waiting(w: GameWorld, f: Fighter) -> bool:
-	if w.week - int(f.promo.get("decl", -99)) < 12:
-		return true
+	return w.week - int(f.promo.get("decl", -99)) < 12 or (f.promo.has("ex") and (
+		w.week - int(f.promo.ex) < 26 or wins_needed(w, f) > 0))
+
+
+static func wins_needed(w: GameWorld, f: Fighter) -> int:
 	if not f.promo.has("ex"):
-		return false
+		return 0
 	var since := int(f.promo.ex)
-	if w.week - since < 26:
-		return true
 	var wins := 0
 	for idx in range(f.history.size() - 1, -1, -1):
 		var h: Dictionary = f.history[idx]
@@ -1188,8 +1201,8 @@ static func _waiting(w: GameWorld, f: Fighter) -> bool:
 		if h.get("res") == "V" and int(h.get("tier", 0)) < 2:
 			wins += 1
 			if wins >= 2 or _holds_cont_belt(w, f):
-				return false
-	return true
+				return 0
+	return 2 - wins
 
 
 static func _outside(w: GameWorld, f: Fighter) -> bool:

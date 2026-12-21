@@ -311,6 +311,43 @@ static func main_line(w: GameWorld, ev: FightEvent) -> String:
 	return ""
 
 
+## No histórico, a chamada gravada na noite prevalece sobre alterações futuras.
+static func history_title(w: GameWorld, entry: Dictionary) -> String:
+	var name := String(entry.get("event", ""))
+	if entry.has("bill"):
+		return String(entry.bill)
+	var bout := w.bout(int(entry.get("bout", -1)))
+	if bout != null and bout.week == int(entry.get("week", -1)):
+		var ev := w.event(bout.event_id)
+		if ev != null and name == ev.name:
+			return title_of(w, ev)
+	return name
+
+
+## Créditos da simulação, restritos à transmissão real do UFC.
+static func announcer(w: GameWorld, ev: FightEvent) -> String:
+	if ev == null or MirrorWorld.is_mirror(w) or not RealWorld.is_real(w) or Promotions.org_key(w, ev) != "ufc":
+		return ""
+	return "Bruce Buffer" if ev.ppv else "Joe Martinez"
+
+
+static func analyst(w: GameWorld, ev: FightEvent) -> String:
+	if ev != null and ev.ppv and ev.nation == "USA" and announcer(w, ev) != "":
+		return "Joe Rogan"
+	return ""
+
+
+static func crew(w: GameWorld, ev: FightEvent) -> String:
+	var caller := announcer(w, ev)
+	if caller == "":
+		return ""
+	var names := I18n.t("Octógono · %s") % caller
+	var desk := analyst(w, ev)
+	if desk != "":
+		names += "    /    " + I18n.t("Comentários · %s") % desk
+	return names
+
+
 ## Nos cartazes que já têm os dois nomes em destaque, exibe apenas a série.
 static func title_of(w: GameWorld, ev: FightEvent, with_main := true) -> String:
 	var title := _title_of(w, ev, with_main)
@@ -343,6 +380,7 @@ static func _title_of(w: GameWorld, ev: FightEvent, with_main: bool) -> String:
 	var main := main_line(w, ev) if with_main else ""
 	match id:
 		"ufc":
+			main = main.replace(" vs ", " vs. ")
 			if series.begins_with("UFC Fight Night "):
 				if main != "":
 					return "UFC Fight Night: " + main

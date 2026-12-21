@@ -231,6 +231,8 @@ func _legend_row(w: GameWorld, f: Fighter) -> Control:
 		line = "%s · amador %d-%d" % [Matchmaker.division_short(f.division), int(f.amateur.get("w", 0)), int(f.amateur.get("l", 0))]
 	if f.titles_won > 0:
 		line += " · " + Fmt.plural(f.titles_won, "cinturão", "cinturões")
+	if f.retired and w.plays_ufc() and preload("res://scripts/systems/legend_return.gd").block(w, f) == "":
+		line += " · " + I18n.t("Pode negociar retorno")
 	var tag := ""
 	for h: Dictionary in w.hall:
 		if int(h["id"]) == f.id:

@@ -1,7 +1,7 @@
 class_name Calendar
 extends RefCounted
 ## Calendário: a Liga Global faz uma noite a cada duas semanas; o circuito continental, uma
-## por semana, girando entre os continentes; os eventos regionais, três por semana, nos
+## por semana, girando entre os continentes; os eventos regionais, três por semana e mais um a cada duas, nos
 ## países que mais formam lutadores. Montado com dez semanas de antecedência.
 
 const AHEAD := 11
@@ -27,6 +27,10 @@ static func ensure_events(w: GameWorld) -> void:
 			_regional(w, wk, i == 0)
 		# As ligas rivais (Leagues): a Zenith a cada quatro semanas e a temporada da VFL.
 		Leagues.calendar(w, wk)
+		# Uma quarta praça quinzenal. A turnê pula marcas já presentes na semana.
+		if wk % 2 == 1:
+			if not RealWorld.is_real(w) or not _tour(w, wk, true):
+				_regional(w, wk)
 	# Semanas antigas saem da lista (o calendário só precisa do que vem pela frente).
 	w.calendar_weeks = w.calendar_weeks.filter(func(x: int) -> bool: return x >= w.week - 1)
 
@@ -225,7 +229,7 @@ static func _continental(w: GameWorld, wk: int) -> void:
 ## Uma das três datas visita as casas que a distribuição por país quase
 ## nunca sorteava. As grandes praças ganham datas extras. As outras duas
 ## seguem a população e a cidade do empresário.
-static func _tour(w: GameWorld, wk: int) -> bool:
+static func _tour(w: GameWorld, wk: int, extra := false) -> bool:
 	var stops: Array = []
 	var promos: Dictionary = DataDB.mma().get("national_promos", {})
 	for nat: String in promos:
@@ -241,7 +245,10 @@ static func _tour(w: GameWorld, wk: int) -> bool:
 		return false
 	var index := posmod(wk - floori((wk + 1) / 3.0) + w.seed, stops.size())
 	var slot: Array = stops[index]
-	if wk % 3 == 1:
+	if extra:
+		index = posmod(index + int(stops.size() / 2), stops.size())
+		slot = stops[index]
+	elif wk % 3 == 1:
 		var featured := ["KSW", "Oktagon MMA", "ACA", "RIZIN"]
 		var wanted: String = featured[posmod(floori(wk / 3.0), featured.size())]
 		for stop: Array in stops:
@@ -266,7 +273,7 @@ static func _tour(w: GameWorld, wk: int) -> bool:
 	return false
 
 
-## Três noites regionais por semana. Uma delas, metade das vezes, é no país da academia do
+## Uma das noites regionais, metade das vezes, é no país da academia do
 ## jogador: o regional é onde o amador da casa estreia.
 static func _regional(w: GameWorld, wk: int, local: bool = false) -> void:
 	var nat := FighterGenerator.pick_nation(w.rng, false)

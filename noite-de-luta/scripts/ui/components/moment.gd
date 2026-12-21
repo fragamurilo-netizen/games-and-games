@@ -29,7 +29,7 @@ static func fight_poster(w: GameWorld, b: Bout) -> Control:
 	en.uppercase = true
 	v.add_child(en)
 	v.add_child(UIKit.label("%s · %d rounds" % [Matchmaker.division_name(b.division), b.rounds], "Small"))
-	v.add_child(FightKit.faceoff(w, w.fighter(b.a), w.fighter(b.b), 330))
+	v.add_child(FightKit.faceoff(w, w.fighter(b.a), w.fighter(b.b), 330, true, false, ArenaArt.fight(b) == ArenaArt.Scene.TITLE))
 	return v
 
 

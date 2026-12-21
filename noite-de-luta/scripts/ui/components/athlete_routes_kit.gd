@@ -1,6 +1,8 @@
 extends RefCounted
 ## Próximos passos da ficha. Representar o atleta e marcar uma luta usam
 ## permissões independentes. As leituras não enviam proposta nem mudam a agenda.
+const LegendSheet := preload("res://scripts/ui/components/legend_return_sheet.gd")
+const Metrics := preload("res://scripts/ui/components/fight_metrics.gd")
 const Market := preload("res://scripts/systems/athlete_market_read.gd")
 
 
@@ -37,10 +39,10 @@ static func agenda(w: GameWorld, f: Fighter) -> Dictionary:
 			var lot := OfferRead.siblings(w,o).filter(func(x: Dictionary) -> bool: return Matchmaker.offer_reason(w,x) == "")
 			if lot.size() >= 2 and OfferRead.set_of(o) >= 0:
 				return _route("Comparar caminhos (%d)" % lot.size(), "Convites de luta aguardam decisão.", "offer_set", {"set":OfferRead.set_of(o)})
-			return _route("Ver proposta de luta", "Convite disponível; confira os termos.", "offer", {"id":int(o.id)})
+			return _route("Ver proposta de luta", I18n.t("Convite disponível"), "offer", {"id":int(o.id)})
 		if f.is_pro() and Matchmaker.bookable(w,f):
-			return _route("Consultar adversários", "Sem convite em aberto. Consulte o ranking da categoria.", "rankings", {"challenger":f.id,"div":f.division})
-		return _unavailable("Sem convite ou desafio disponível para este atleta agora.")
+			return _route("Consultar adversários", I18n.t("Sem convite em aberto"), "rankings", {"challenger":f.id,"div":f.division})
+		return _unavailable(I18n.t("Sem convite ou desafio"))
 	var eligible: Array[int] = []
 	var first := ""
 	var near: FightEvent = null
@@ -70,7 +72,7 @@ static func agenda(w: GameWorld, f: Fighter) -> Dictionary:
 
 static func _president_agenda(w: GameWorld, f: Fighter) -> Dictionary:
 	if Rival.signed(f) or Leagues.signed(f) or not Org.eligible(w,f):
-		return _unavailable("Não está no elenco elegível para os cards da sua organização.")
+		return _unavailable(I18n.t("Fora do elenco elegível"))
 	if Promotions.expanded(w) and Promotions.on_roster(w,f) and f.promo.has("n") and int(f.promo.n) <= 0:
 		return _unavailable("Renove o contrato antes de marcar outra luta.")
 	if not f.injury.is_empty() or Reality.busy(f):
@@ -91,8 +93,8 @@ static func _president_agenda(w: GameWorld, f: Fighter) -> Dictionary:
 			if not eligible and not title:
 				eligible = Org.offer_block(w,ev,f,opponent,false,true,1.0,true) == ""
 			if eligible:
-				return _route("Selecionar adversário", "Primeiro card elegível: " + _night(ev), "book", {"event":ev.id,"a":f.id})
-	return _unavailable("Nenhum card com descanso e adversário disponíveis agora.")
+				return _route("Selecionar adversário", _night(ev), "book", {"event":ev.id,"a":f.id})
+	return _unavailable(I18n.t("Sem confronto disponível"))
 
 
 static func _current(w: GameWorld, f: Fighter) -> bool:
@@ -158,20 +160,26 @@ static func agenda_button(w: GameWorld, f: Fighter, route: Dictionary, done: Cal
 
 
 static func card(w: GameWorld, f: Fighter, done: Callable) -> Control:
+	if LegendSheet.Return.candidate(w, f):
+		return LegendSheet.invitation(w, f, done)
 	var v := UIKit.card("Card",UITokens.S1)
 	v.add_child(UIKit.label("Contrato e agenda", "Section"))
-	v.add_child(UIKit.label("Contrato", "Caps"))
 	var why := Market.proposal_reason(w,f)
-	if why.is_empty():
-		var type := "com a organização" if w.is_president() else "de representação"
-		v.add_child(UIKit.label("Pode propor contrato %s. Confira os termos antes de enviar; isso não marca luta." % type,"Small",true))
+	if f.promo.has("legend_fee") and Promotions.on_roster(w,f):
+		v.add_child(UIKit.kicker(I18n.t("Despedida") if int(f.promo.legend_n) == 1 else I18n.t("Volta ao UFC"), UIColors.GOLD))
+		v.add_child(UIKit.kv(I18n.t("Contrato"), Fmt.plural(int(f.promo.n),"luta restante","lutas restantes")))
+		v.add_child(UIKit.kv(I18n.t("Bolsa mínima"), Fmt.money(float(f.promo.legend_fee))))
+		if f.bout_id < 0 and f.rest_until > w.week:
+			v.add_child(UIKit.kv(I18n.t("Pode lutar a partir de"), GameWorld.week_short(Matchmaker.free_from(w,f))))
+	elif why.is_empty():
+		if not w.is_president():
+			v.add_child(Metrics.line("book", I18n.t("Pode propor contrato de representação"), UIColors.GREEN))
 		v.add_child(contract_button(w,f,done))
 	else:
-		v.add_child(UIKit.label(why,"Small",true))
+		v.add_child(Metrics.line("book", why))
 	v.add_child(UIKit.separator())
-	v.add_child(UIKit.label("Agenda de lutas", "Caps"))
 	var route := agenda(w,f)
-	v.add_child(UIKit.label(String(route.text),"Small",true))
+	v.add_child(Metrics.line("clock", String(route.text)))
 	if route.has("screen"):
 		v.add_child(agenda_button(w,f,route,done))
 	var panel := UIKit.card_panel(v)

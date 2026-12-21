@@ -31,7 +31,7 @@ const Eliminators := preload("res://scripts/systems/org_eliminators.gd")
 
 # --- Começo ------------------------------------------------------------------------------
 
-static func new_career(org_name: String, short: String, nation: String, c1: Color, c2: Color, funds: float, seed_v: int, city: String = "", arena: String = "", ufc: bool = false) -> GameWorld:
+static func new_career(org_name: String, short: String, nation: String, c1: Color, c2: Color, funds: float, seed_v: int, city: String = "", arena: String = "", ufc: bool = false, dana := true) -> GameWorld:
 	var w := WorldGenerator.generate(seed_v, ufc)
 	w.role = "presidente"
 	var t := Team.new()
@@ -74,14 +74,25 @@ static func new_career(org_name: String, short: String, nation: String, c1: Colo
 	for e: FightEvent in upcoming_events(w):
 		if e.week - w.week < 4:
 			auto_fill(w, e)
-	if ufc and not MirrorWorld.is_mirror(w):
-		w.add_news("organizacao", "Você assume a presidência do UFC. Os primeiros cards já estão anunciados; os próximos são seus.", [], true)
+	if real_presidency(w):
+		var start := I18n.t("Dana White · Presidente do UFC") if dana else I18n.t("Você assume a presidência do UFC")
+		w.add_news("organizacao", start, [], true)
 	else:
 		w.add_news("organizacao", "Você assume a presidência da %s. Os primeiros cards já estão anunciados; os próximos são seus." % t.name, [], true)
 	Tutorial.start(w, true)
 	Season.ensure(w)
+	if real_presidency(w):
+		w.support["dana"] = dana
 	History.post_briefing(w)
 	return w
+
+
+static func real_presidency(w: GameWorld) -> bool:
+	return w.plays_ufc() and RealWorld.is_real(w) and not MirrorWorld.is_mirror(w)
+
+
+static func president(w: GameWorld) -> String:
+	return "Dana White" if real_presidency(w) and w.support.get("dana", true) else I18n.t("Presidente")
 
 
 static func is_ppv_week(wk: int) -> bool:
@@ -196,7 +207,7 @@ static func title_reason(w: GameWorld, fa: Fighter, fb: Fighter) -> String:
 
 
 ## Por que a luta não pode ser oferecida (vazio = pode).
-static func book_reason(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter) -> String:
+static func book_reason(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter, belt := false) -> String:
 	if w == null or fa == null or fb == null or fa.id == fb.id or w.fighter(fa.id) != fa or w.fighter(fb.id) != fb:
 		return "Escolha dois atletas do elenco."
 	if ev == null or ev.closed or ev.done or ev.week < w.week or w.event(ev.id) != ev:
@@ -222,7 +233,19 @@ static func book_reason(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter) 
 			return "%s está machucado ou suspenso." % f.display_name()
 		if not Matchmaker.ready_to_book(w, f, ev.week - w.week):
 			return "%s precisa de mais tempo de descanso até essa data." % f.display_name()
-	return Matchmaker.face_reason(w, fa, fb)
+	return Matchmaker.face_reason(w, fa, fb, belt)
+
+
+## A lista de adversários antecede a escolha do tipo de disputa.
+static func selection_reason(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter) -> String:
+	if fa == null or fb == null or not Matchmaker.teammates(fa, fb):
+		return book_reason(w, ev, fa, fb)
+	var why := book_reason(w, ev, fa, fb, true)
+	if why != "":
+		return why
+	if title_reason(w, fa, fb) != "" and Titles.interim_reason(w, fa, fb) != "":
+		return I18n.t("Mesma academia · sem disputa de cinturão disponível.")
+	return ""
 
 
 ## Bolsa da tabela da liga para o lutador (antes do multiplicador do presidente).
@@ -267,6 +290,9 @@ static func acceptance(w: GameWorld, ev: FightEvent, f: Fighter, opp: Fighter, t
 	# Rival ninguém recusa: os dois querem resolver.
 	p += Rivalry.heat(w, f, opp) / 100.0 * 0.3
 	p += Persona.accept_mod(f, gap, mult, notice < 3)
+	if title and Matchmaker.teammates(f, opp):
+		p -= 0.12 if notice >= 8 else 0.27
+		why = I18n.t("%s recusou dividir a equipe para esta luta.") % f.short_name()
 	if why == "":
 		why = "A equipe de %s pediu mais dinheiro e um adversário melhor." % f.short_name()
 	return [clampf(p, 0.03, 0.97), why]
@@ -280,7 +306,7 @@ static func offer_block(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter, 
 		return "A noite já começou e o card está fechado para ofertas."
 	if mult not in PURSE_STEPS or (title and interim):
 		return "A oferta não está mais disponível."
-	var why := book_reason(w, ev, fa, fb)
+	var why := book_reason(w, ev, fa, fb, title or interim)
 	if why != "":
 		return why
 	if main and not title and not interim and Calendar.ufc_calendar(w) and Card.has_belt(w, ev):
@@ -381,7 +407,7 @@ static func suggestions(w: GameWorld, ev: FightEvent, f: Fighter, limit: int = 1
 	var rf := w.rank_of(f)
 	var out: Array = []
 	for o: Fighter in roster(w, f.division):
-		if o.id == f.id or book_reason(w, ev, f, o) != "":
+		if o.id == f.id or selection_reason(w, ev, f, o) != "":
 			continue
 		var sc := float(MatchIdeas.rate(w, ev, f, o)["score"])
 		var ro := w.rank_of(o)
@@ -486,7 +512,7 @@ static func _fill_vacant_belts(w: GameWorld, now: bool = false) -> int:
 			var done := false
 			for i in pool.size():
 				for j in range(i + 1, pool.size()):
-					if done or book_reason(w, ev, pool[i], pool[j]) != "" or title_reason(w, pool[i], pool[j]) != "":
+					if done or book_reason(w, ev, pool[i], pool[j], true) != "" or title_reason(w, pool[i], pool[j]) != "":
 						continue
 					book(w, ev, pool[i], pool[j], true, true, 1.0)
 					w.add_news("cinturao", "Cinturão vago dos %s: o matchmaker fechou %s vs %s na %s." % [Matchmaker.division_name(div, true), (pool[i] as Fighter).display_name(), (pool[j] as Fighter).display_name(), ev.name], [(pool[i] as Fighter).id, (pool[j] as Fighter).id], true)
@@ -806,6 +832,11 @@ static func weekly(w: GameWorld) -> void:
 ## Registra um campeão novo na história do cinturão.
 ## O cinturão ficou vago sem luta: a linhagem guarda quando e por quê (`fim`, `fim_w`).
 static func record_vacate(w: GameWorld, div: String, f: Fighter, why: String) -> void:
+	# A abertura de uma carreira pode não ter a ficha completa do reinado.
+	# Registra a saída sem inventar a data em que o atleta ganhou o título.
+	var last: Dictionary = w.event_counters.get("_vacated", {})
+	last[div] = {"id": f.id, "name": f.display_name(), "fim": why, "fim_w": w.week}
+	w.event_counters["_vacated"] = last
 	var hist: Array = w.title_history.get(div, [])
 	for i in range(hist.size() - 1, -1, -1):
 		var h: Dictionary = hist[i]
@@ -817,7 +848,32 @@ static func record_vacate(w: GameWorld, div: String, f: Fighter, why: String) ->
 		return
 
 
+## Só descreve o reinado que encerrou a vaga atual. O histórico serve
+## para as carreiras anteriores à criação do registro de vacância.
+static func vacancy(w: GameWorld, div: String) -> Dictionary:
+	if int(w.champions.get(div, -1)) >= 0:
+		return {}
+	var last: Dictionary = w.event_counters.get("_vacated", {}).get(div, {})
+	if not last.is_empty():
+		return last
+	var hist: Array = w.title_history.get(div, [])
+	for i in range(hist.size() - 1, -1, -1):
+		var h: Dictionary = hist[i]
+		if not String(h.get("how","")).begins_with("interino,"):
+			return h if h.has("fim_w") and h.has("fim") else {}
+	return {}
+
+
+static func vacancy_text(w: GameWorld, div: String) -> String:
+	var h := vacancy(w, div)
+	if h.is_empty():
+		return I18n.t("Sem motivo registrado nesta carreira.")
+	return "%s · %s · %s" % [GameWorld.week_short(int(h.fim_w)), h.get("name",""), I18n.t(h.fim)]
+
+
 static func record_title(w: GameWorld, div: String, f: Fighter, how: String, ev_name: String) -> void:
+	if not how.begins_with("interino,") and w.event_counters.has("_vacated"):
+		w.event_counters["_vacated"].erase(div)
 	if not w.title_history.has(div):
 		w.title_history[div] = []
 	(w.title_history[div] as Array).append({"week": w.week, "id": f.id, "name": f.display_name(), "how": how, "event": ev_name})
@@ -848,7 +904,7 @@ static func division_date_reason(w: GameWorld, ev: FightEvent, fa: Fighter, fb: 
 	if ev == null or w.event(ev.id) != ev or ev.week <= w.week or ev.tier != 2 or ev.report.has("sales"):
 		return "A data não está mais disponível."
 	var why := division_reason(w,fa,fb,kind)
-	return why if not why.is_empty() else book_reason(w,ev,fa,fb)
+	return why if not why.is_empty() else book_reason(w, ev, fa, fb, kind in ["title", "interim"])
 
 
 static func division_offer(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter, kind: String, mult: float) -> Dictionary:

@@ -30,7 +30,14 @@ static func proposal_reason(w: GameWorld, f: Fighter) -> String:
 	if not Decisions.find(w, "promo", f.id).is_empty():
 		return "Já há uma proposta da organização em aberto."
 	if Promotions._waiting(w, f):
-		return "Em intervalo de negociação. Aguarde a carência e, se saiu da liga, as vitórias fora."
+		var due := maxi(int(f.promo.get("decl", -99)) + 12, int(f.promo.get("ex", -99)) + 26)
+		var needs := Promotions.wins_needed(w, f)
+		var parts := PackedStringArray()
+		if due > w.week:
+			parts.append(I18n.t("Carência até %s") % GameWorld.week_short(due))
+		if needs > 0:
+			parts.append(Fmt.plural(needs, "vitória fora", "vitórias fora") + " " + I18n.t("para voltar"))
+		return " · ".join(parts)
 	var reason := Promotions.recruit_block(w, f)
 	if reason == "O atleta não está disponível para assinar.":
 		var road := UfcPath.status(w, f)
@@ -73,14 +80,14 @@ static func _signals(w: GameWorld, f: Fighter) -> Array[String]:
 		rows.append("Volta a ouvir propostas em %s." % GameWorld.week_text(int(w.sign_block[f.id])))
 	var idle := maxi(0, w.week - f.last_fight_week)
 	if f.streak >= 2 and idle <= 32 and f.popularity >= 30.0 and f.fights() > 0:
-		rows.append("Em alta · %s; popularidade %d/100." % [Fmt.plural(f.streak, "vitória seguida", "vitórias seguidas"), roundi(f.popularity)])
+		rows.append(I18n.t("Em alta · %s") % Fmt.plural(f.streak, "vitória seguida", "vitórias seguidas"))
 	elif f.popularity >= 65.0:
-		rows.append("Nome conhecido · popularidade %d/100; não indica que esteja em alta agora." % roundi(f.popularity))
+		rows.append(I18n.t("Nome conhecido"))
 	if f.is_pro() and f.fights() > 0 and f.bout_id < 0 and w.age_of(f) >= 34 and (f.streak <= -3 or idle > 52):
 		var form := "sem lutar há %s" % Fmt.plural(idle, "semana", "semanas") if idle > 52 else "%s" % Fmt.plural(-f.streak, "derrota seguida", "derrotas seguidas")
-		rows.append("Sinais de fim de carreira · %d anos, %s; sem aposentadoria confirmada." % [w.age_of(f), form])
+		rows.append(I18n.t("Possível fim de carreira · %d anos, %s") % [w.age_of(f), form])
 	if Promotions.on_roster(w, f) and int(f.promo.get("n", 0)) <= 2:
-		rows.append("Contrato com %s perto do fim · renovação ou saída ainda em aberto." % Promotions.top_name())
+		rows.append(I18n.t("Contrato com %s perto do fim") % Promotions.top_name())
 	if Promotions.on_roster(w, f) and (w.is_user_fighter(f) or w.is_president()):
 		var incoming := Decisions.find(w, "liga", f.id)
 		var raid := Rival.raid(w) if w.is_president() else {}
@@ -89,7 +96,7 @@ static func _signals(w: GameWorld, f: Fighter) -> Array[String]:
 		if (not incoming.is_empty() and int(incoming.get("due", -1)) >= w.week) \
 				or (int(raid.get("f", -1)) == f.id and int(raid.get("until", -1)) >= w.week) \
 				or (int(data.get("t", -1)) == f.id and int(president_offer.get("due", -1)) >= w.week):
-			rows.append("Proposta de outra promoção nesta carreira · nenhuma saída foi assinada.")
+			rows.append(I18n.t("Proposta de outra liga em análise"))
 	return rows
 
 
@@ -102,16 +109,16 @@ static func profile(w: GameWorld, f: Fighter) -> Dictionary:
 	var potential := ""
 	if not f.retired:
 		if bool(e.get("none", false)):
-			potential = "Potencial ainda sem avaliação suficiente."
+			potential = I18n.t("Potencial ainda desconhecido")
 		else:
 			var lo := roundi(float(e.lo))
 			var hi := roundi(float(e.hi))
-			potential = "Potencial estimado · %s/100; não é previsão de resultados." % (
+			potential = I18n.t("Potencial estimado · %s/100") % (
 				str(lo) if lo == hi else "%d–%d" % [lo, hi])
 	return {"reason":reason, "can_propose":reason == "", "rows":_signals(w, f),
 		"potential":potential, "league":_league_line(w, f),
-		"proposal":"Pode propor contrato de representação; não troca a promoção."
-			if not w.is_president() else "Pode propor contrato com a organização. Confira os termos antes de confirmar."}
+		"proposal":I18n.t("Pode propor contrato de representação")
+			if not w.is_president() else I18n.t("Pode propor contrato com a organização")}
 
 ## Observa quem o jogador segue sem mexer na proposta, na agenda ou no sorteio da carreira.
 static func snapshot(w: GameWorld) -> Dictionary:

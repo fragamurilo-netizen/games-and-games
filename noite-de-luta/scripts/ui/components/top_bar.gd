@@ -27,7 +27,7 @@ var _cash_team := -1
 ## claros ou escuros, ela é a faixa preta.
 var night := false
 
-const TITLE_MAX := 37
+const TITLE_MAX := 33
 const TITLE_MIN := 20
 
 

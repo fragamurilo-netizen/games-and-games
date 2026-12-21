@@ -346,7 +346,6 @@ static func ink_card(build: Callable, sep: int = 10) -> PanelContainer:
 	# 3.44: canto reto (o chanfro da 3.35 saiu de todos os blocos).
 	p.add_theme_stylebox_override(&"panel", sb)
 	ink_bg = sb.bg_color
-	backdrop(p, JAULA)
 	build.call(v)
 	if was_light:
 		UIColors.set_dark(false)
@@ -815,7 +814,7 @@ static func segment(items: Array, selected: String, cb: Callable) -> PanelContai
 		var b := Button.new()
 		b.theme_type_variation = "SegmentButton"
 		b.text = I18n.t(String(it[1])).to_upper()
-		b.add_theme_font_override(&"font", BrandLogo.font(800, 69))
+		b.add_theme_font_override(&"font", Fonts.condensed(600))
 		b.add_theme_font_size_override(&"font_size", 22)
 		b.draw.connect(func():
 			if b.button_pressed:

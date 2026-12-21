@@ -1,5 +1,65 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 176 de 21/12/2026 — CagePulse MMA 3.58.0 (versionCode 205) — Mercado UFC, rivalidades e noite de luta
+
+**Mercado UFC** na presidência. Assinar já consulta os mesmos impedimentos da proposta. Podem voltar inclui ex-atletas identificados pelo histórico do UFC anterior à carreira e lendas que aceitam conversar. De saída? sinaliza proposta rival, despedida, sequência negativa sem proteção ou contrato no fim. O alerta não garante dispensa. Saíram mostra o último desligamento registrado por atleta. Promessas reais usa o catálogo do jogo e a estrela agrupa os atletas em Seguindo. O painel lê os contratos da carreira. Não acompanha transferências em tempo real.
+
+**Rankings → categoria → Radar**. Sem lutar ordena o tempo desde a última luta conhecida em qualquer categoria. Só disponíveis exclui quem não pode ser escalado. Merecem chance exige disponibilidade, vitória recente e sequência ou vitória sobre ranqueado. Oponentes, interrupções, atividade e o título interino influenciam a ordem. As recomendações são sugestões de confronto.
+
+**Cinturões**. O painel da presidência avisa o risco a partir de 53 semanas de inatividade sem luta marcada. A perda por inatividade continua depois de 60 semanas. A linhagem e a última vacância em `event_counters._vacated` guardam nome, semana e causa quando disponíveis. Carreiras antigas sem registro exibem a ausência da informação.
+
+**Rivalidades → Séries** mostra o confronto direto e a próxima etapa. Duas vitórias sem derrota indicam nêmesis e três ou mais indicam freguesia. O arquivo real é conciliado por par e data, inclusive quando o mesmo evento tem nomes diferentes. Empates são separados e lutas anuladas ficam fora do placar.
+
+**Simular** exibe os dois retratos, bandeiras, progresso do card e resultado no painel da noite. Fotos no card, nas listas do mercado, no Radar e nas séries consulta só os atletas selecionados após confirmação e preserva os retratos locais. Atletas reais sem foto continuam em silhueta. No menu há três capas ilustradas adicionais.
+
+`tools/market_visual_runner.gd` usa uma carreira descartável para verificar filtros, propostas, carência, atletas seguidos, séries, vacância sem linhagem e retratos. Rodar com `XDG_DATA_HOME=$(mktemp -d /tmp/cage-test.XXXXXX)` e `godot --resolution 390x844 --script res://tools/design_shots.gd -- --runner=market_visual_runner --out=DIR`. As verificações gráficas usam renderização por software e ainda emitem avisos de recursos ao encerrar. Sem teste em Android físico.
+
+## Rodada 175 de 21/12/2026 — CagePulse MMA 3.57.0 (versionCode 204) — Radar das divisões e arte de arena
+
+**Rankings → categoria de peso → Radar** e **Organização → Divisões → categoria → Radar da divisão**. Em alta, Em baixa e Mais hype mostram até cinco profissionais ativos por lista. O filtro permite consultar o elenco da liga, o mundo todo ou quem está fora da liga. Sem divisão ativa na liga, a busca cobre o mundo. Tocar na linha abre a ficha. A escolha da visualização do elenco é preservada.
+
+`scripts/systems/division_radar.gd` lê as cinco últimas lutas válidas em 104 semanas. Sem resultado e lutas em outros pesos identificados ficam de fora. Registros antigos sem peso usam a categoria atual. São necessárias pelo menos duas vitórias ou derrotas consecutivas e uma luta nas últimas 52 semanas para entrar nas séries. O placar individual de hype combina a curva de fama de bilheteria com fase e cinturão. Não altera fama, ranking, save nem simulação. A lista anterior ao jogo usa o arquivo sem calcular os cartéis dos adversários. `tools/division_radar_probe.gd` testa filtros, sequências, desempate esportivo, estrela em má fase e leitura sem consumo de sorteios.
+
+`ArenaArt` usa nove cenários em três pranchas para menus, equipes, organização, talentos, atletas, confrontos e resultados. Campeões recebem a luz dourada do cinturão, ranqueados do top 15 a grade vermelha, outros profissionais a arena azul, amadores a academia e aposentados o túnel. As capas escolhidas pelo jogador e as silhuetas de atletas reais sem foto continuam disponíveis. `tools/visual_career_runner.gd` percorre o Radar, alterna liga e gênero, valida o tamanho da pontuação e registra as telas.
+
+## Rodada 174 de 21/12/2026 — CagePulse MMA 3.56.0 (versionCode 203) — Histórico, noite de luta e presidência
+
+Na Ficha, a última luta fica logo depois da forma e da condição, antes dos botões de edição. **Histórico completo** abre a Carreira com a lista expandida e a rolagem no início das lutas. A lista também é a primeira seção para quem escolhe a aba Carreira. A contraluz separa as silhuetas do fundo. A chamada do evento quebra linha ao lado da marca.
+
+Os Fight Nights usam os sobrenomes da principal e os numerados conservam a edição. O número do reencontro desconsidera lutas sem resultado. A cidade identifica o Fight Night antes da definição da principal. `RealOrgs.title_of` mantém o nome interno para contadores e buscas. `Career.resolve` grava a chamada no campo opcional `bill` do histórico dos dois atletas, inclusive nas preliminares. O formato compacto já guarda campos extras. Em saves anteriores, `history_title` reconstrói a chamada quando ainda há luta e evento correspondentes e preserva o texto original se faltarem dados.
+
+Na noite da organização, **Simular próxima**, **Antes da principal** e **Até o fim** ficam no card. A luta recém-concluída aparece uma vez, com resultado, método, cartões quando aplicáveis e mudanças de ranking. Detalhes abre as consequências e os números por round quando disponíveis. É possível parar entre lutas. A noite fica aberta para escolher e pagar os bônus.
+
+No mundo real, quem comanda o UFC começa como Dana White e pode escolher **Eu mesmo** na criação ou em Organização. A escolha fica em `support.dana`. A transmissão e o resultado oficial identificam Bruce Buffer nos numerados e Joe Martinez nos Fight Nights. Nos numerados dos EUA, Joe Rogan aparece nos créditos de comentários e na análise estatística. São créditos de texto na simulação, sem imitação de voz ou imagem.
+
+Na disputa de cinturão, inclusive interino, colegas podem negociar se houver mérito. Entram campeão, interino, primeiro colocado, segundo ou terceiro com pelo menos duas vitórias seguidas e atletas do top 15 com prioridade conquistada. Valem as demais regras da categoria, parentesco, descanso e revanche. A chance de recusa aumenta em especial com menos de oito semanas de preparo. Um adversário marcado deixa de servir de parceiro de treino. Lutas comuns, eliminatórias e preenchimento automático de vagas comuns mantêm a restrição.
+
+O calendário reserva mais uma noite regional em cada semana ímpar. A turnê do mundo real evita repetir a organização na mesma semana. As semanas já criadas de um save permanecem intactas. Essa mudança altera a sequência simulada. A referência de 26 semanas passou de 626 para 629 lutas.
+
+Os temas claro e escuro usam Oswald em títulos e controles, Anton em destaques e Barlow nos textos. A licença da nova fonte está em `assets/fonts/OFL-Oswald.txt`. O gerador dos temas é `tools/build_theme_runner.gd`.
+
+Verificação em Godot 4.7.2 com capturas em 320 × 720, 390 × 844 e 1280 × 720. `visual_career_runner.gd` verifica contraste, acentos, navegação, troca de presidente, resultado no card e acesso ao histórico. A opção `--night` exige um diretório temporário vazio, conforme o exemplo no script. `night_sim_probe.gd` cobre interrupção, retomada, parada antes da principal e bônus. `circuito_349_test.gd` cobre nomes, datas, escala da transmissão e critérios de disputa. A impressão digital sequencial e a paralela coincidem. Saves de presidente 3.48 e empresário 2.1 avançaram quatro semanas e foram regravados sem falhas. Algumas sondas gráficas avisam sobre ObjectDB e CanvasItem ao sair. Sem teste em aparelho Android físico.
+
+## Rodada 173 de 20/12/2026 — CagePulse MMA 3.55.0 (versionCode 202) — Carreira mais visual
+
+Na presidência, o Início e a caixa de entrada mostram o dia, a cidade, as vagas preenchidas no card e o prazo para mudar a sede. As ações de completar e montar o card continuam na mensagem. O nome e a descrição completos ficam disponíveis para o leitor de tela. O Início dá acesso ao Mercado UFC e às Lendas nas carreiras habilitadas. Na tela do evento, Horários abre a programação e o fuso da transmissão.
+
+Organização destaca prestígio, caixa, custos, reserva e contrato de TV. Os botões de ajuda explicam as regras. O placar do reality inclui os técnicos. As fichas de avaliação e as listas de atletas destacam bandeiras, cartel e resultados recentes. A proposta de retorno mostra a data de estreia, as luvas, a bolsa por luta e o saldo projetado antes da assinatura.
+
+`scripts/ui/components/fight_metrics.gd` reúne os indicadores, a data e a barra de vagas. `nation_flag.gd` compartilha a prancha de bandeiras dos rankings. A contraluz em `BrandBackdrop` preserva as silhuetas pretas de atletas reais sem foto. As mudanças em `athlete_market_read.gd` são de texto. As regras de contratação, a simulação e o formato dos saves permanecem iguais.
+
+Teste local com Godot 4.7.2 e perfil descartável. `tools/visual_career_runner.gd` cobre o Início, o atalho de Lendas, a ajuda de prestígio, a agenda, o mercado e o cancelamento da proposta. Conferência em 320 × 720, 390 × 844 e 1280 × 720, nos temas claro e escuro. O Godot ainda avisa sobre instâncias ObjectDB ao encerrar os testes. Sem teste em aparelho físico.
+
+## Rodada 172 de 20/12/2026 — CagePulse MMA 3.54.0 (versionCode 201) — Conversas com lendas
+
+Na presidência do UFC, Buscar talentos → Mercado UFC → Lendas reúne os nomes disponíveis para conversar. O filtro de peso também encontra quem já conquistou o cinturão da categoria imediatamente acima. A ficha mostra a ação antes de Editar atleta ou explica o impedimento. A conversa oferece despedida ou duas lutas, permite rever a proposta e mostra a data da estreia, a bolsa mínima, o bônus e o saldo projetado. Quem está de volta mantém a foto ou a silhueta.
+
+As condições de `scripts/systems/legend_return.gd` são regras da simulação. Há uma janela de 12 semanas a 5 anos da aposentadoria, até 43 anos nos meio-pesados e pesados e 41 nas demais categorias. Desgaste, inatividade e sequência recente pesam na aceitação e no prazo de preparação. Aposentadorias definitivas e memoriais ficam de fora. Só a confirmação valida de novo e altera a carreira. O cartel fica intacto e a assinatura não dá cinturão nem reserva vaga no ranking.
+
+`promo` guarda a duração original, o piso da bolsa e a última quantidade de lutas avisada. A caixa de entrada aponta para a ficha quando reabre a janela de marcação. Na última luta o atleta para de novo, salvo proteção por título ou disputa prometida, ou possibilidade de renovação após duas vitórias até os 40 anos. O acordo não requer mudança no formato do save.
+
+Verificação com `tools/legend_return_probe.gd` e `tools/legend_return_runner.gd` (Godot 4.7.2, diretório de dados descartável e argumento `--assinar` para a confirmação). Fluxo visual em 390 × 844 e 1280 × 720. Portões de dez anos aprovados nos dois papéis. O Godot avisa sobre instâncias ObjectDB ao fechar os testes gráficos. Sem teste em celular físico.
+
 ## Rodada 171 de 20/12/2026 — CagePulse MMA 3.53.0 (versionCode 200) — Rankings de TV e saídas do UFC
 
 No UFC, a aba TV de Rankings usa a publicação da carreira. Na categoria, o campeão e os quinze primeiros ficam ao lado do destaque da rodada. A melhor entrada tem preferência, seguida pela maior subida e pelo campeão. A consulta completa permanece em Lista e Cards. No peso por peso, o líder ocupa uma faixa própria e as duas colunas seguintes mostram o restante da lista mensal. A pontuação continua em Ver pontos. O modo de escolha de adversário preserva a lista antiga.

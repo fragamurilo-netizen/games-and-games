@@ -153,6 +153,9 @@ func _lineage_row(w: GameWorld, h: Dictionary) -> Control:
 		hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hl.add_theme_font_size_override(&"font_size", 17)
 		v.add_child(hl)
+	if h.has("fim_w") and h.has("fim"):
+		var end := "%s · %s" % [GameWorld.week_short(int(h.fim_w)), I18n.t(h.fim)]
+		v.add_child(UIKit.colored(end, UIColors.MUTED, "Small", true))
 	row.add_child(v)
 	var hid := int(h.get("id", -1))
 	return UIKit.tap_row(row, func(): if w.fighter(hid) != null: UIManager.push("fighter", {"id": hid}))
@@ -180,6 +183,9 @@ func _vacant(w: GameWorld, div: String) -> Control:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.add_theme_color_override(&"font_color", ChampBelt.GOLD)
 	v.add_child(l)
+	var why := UIKit.colored(Org.vacancy_text(w, div), Color.WHITE, "Small", true)
+	why.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(why)
 	var ib := Titles.booked(w, div)
 	var sub := "A liga procura dois desafiantes para a disputa."
 	if ib != null:

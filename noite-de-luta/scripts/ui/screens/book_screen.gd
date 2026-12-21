@@ -30,7 +30,7 @@ func refresh() -> void:
 		c.add_child(UIKit.state_block("empty", "Evento não encontrado"))
 		return
 	screen_title = "Marcar luta"
-	screen_subtitle = "%s · %s" % [ev.name, GameWorld.fight_date_text(ev.week)]
+	screen_subtitle = "%s · %s" % [RealOrgs.title_of(w, ev), GameWorld.fight_date_text(ev.week)]
 	UIManager.refresh_chrome()
 	var fa := w.fighter(_a)
 	if fa != null and _div == "":
@@ -142,7 +142,7 @@ func _pick_second(w: GameWorld, ev: FightEvent, fa: Fighter, c: VBoxContainer) -
 	if lst.is_empty():
 		c.add_child(UIKit.state_block("empty", "Ninguém disponível para essa data", "Quem tem luta marcada, está machucado ou descansando não entra. Tente outra noite."))
 	for o: Fighter in lst:
-		var why := Org.book_reason(w, ev, fa, o)
+		var why := Org.selection_reason(w, ev, fa, o)
 		var line := why
 		var col := UIColors.RED
 		var tag := ""
@@ -203,7 +203,7 @@ func _last(w: GameWorld, f: Fighter) -> String:
 ## A oferta: cinturão ou interino (quando pode), luta principal e a bolsa, com o hype que a
 ## luta traz para a noite, o lugar dela no card e a chance de aceite.
 func _offer_sheet(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter) -> void:
-	var basic := Org.book_reason(w, ev, fa, fb)
+	var basic := Org.selection_reason(w, ev, fa, fb)
 	if not basic.is_empty():
 		UIManager.toast(basic, UIColors.RED)
 		return
@@ -215,6 +215,8 @@ func _offer_sheet(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter) -> voi
 	var v := UIKit.vbox(UITokens.S2)
 	v.custom_minimum_size.x = 560
 	v.add_child(FightKit.faceoff(w, fa, fb, 84))
+	if Matchmaker.teammates(fa, fb):
+		v.add_child(UIKit.label(I18n.t("Mesma academia · camps separados. Prefira 8 semanas de preparo."), "Small", true))
 	v.add_child(UIKit.kv(Matchmaker.division_title(fa.division), "%s  ×  %s" % [w.rank_text(fa), w.rank_text(fb)]))
 	var rate := MatchIdeas.rate(w, ev, fa, fb)
 	v.add_child(UIKit.label("Estimativa esportiva pelo rating · não é o resultado", "Small", true))
@@ -258,6 +260,7 @@ func _offer_sheet(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter) -> voi
 		var tb := CheckButton.new()
 		tb.text = "Unificação do cinturão (5 rounds)" if unify else "Valendo o cinturão (5 rounds)"
 		tb.button_pressed = bool(state["title"])
+		tb.disabled = Matchmaker.teammates(fa, fb)
 		tb.custom_minimum_size.y = UITokens.H_BUTTON_SM
 		tb.toggled.connect(func(on: bool):
 			state["title"] = on
@@ -267,6 +270,7 @@ func _offer_sheet(w: GameWorld, ev: FightEvent, fa: Fighter, fb: Fighter) -> voi
 		var ib := CheckButton.new()
 		ib.text = "Valendo o cinturão interino (5 rounds)"
 		ib.button_pressed = true
+		ib.disabled = Matchmaker.teammates(fa, fb)
 		ib.custom_minimum_size.y = UITokens.H_BUTTON_SM
 		ib.toggled.connect(func(on: bool):
 			state["interim"] = on
