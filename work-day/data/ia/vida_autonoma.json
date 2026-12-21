@@ -1,0 +1,903 @@
+{
+  "settings": {
+    "goal_weight": "0.75 + t_disciplina * 0.32 + t_ambicao * 0.20 + apoio * 0.84 + pendencia * 0.35",
+    "friend_weight": "0.32 + t_sociabilidade * 0.42 + social * 0.38 + afinidade * 0.42 - estresse * 0.18",
+    "rest": "fadiga * 1.22 + estresse * 0.27 + extra * 0.27",
+    "home": "saudade * 0.95 + filhos * 0.12 + companhia * 0.08 + t_lealdade * 0.10",
+    "pursue": "pendencia * 0.82 + t_disciplina * 0.23 + energia * 0.24 - extra * 0.25",
+    "meet": "social * 0.40 + t_sociabilidade * 0.24 + afinidade * 0.32 + companhia * 0.10 - extra * 0.5",
+    "hobby": "0.12 + t_excessos * 0.18 + fadiga * 0.13 + energia * 0.22",
+    "outside": "0.10 + social * 0.60 + t_sociabilidade * 0.22 - extra * 0.2",
+    "minutes": {
+      "trabalhar": 16,
+      "imprimir": 2,
+      "reuniao_rapida": 4,
+      "agua": 1,
+      "almocar": 6,
+      "descansar": 5,
+      "cafe": 3
+    },
+    "phone_weight": "0.70 + saudade * 0.65 + t_sociabilidade * 0.5",
+    "phone_min": 3
+  },
+  "night": {
+    "rest": [
+      "Eu precisava desligar. Jantei e fui dormir cedo.",
+      "Deixei o celular de lado e consegui descansar."
+    ],
+    "support": [
+      "Depois do que aconteceu aqui, procurei uma pessoa de confiança.",
+      "Passei a noite tentando me recompor. Ainda preciso de tempo."
+    ],
+    "child": [
+      "Separei a noite pra ficar com a família. A gente jantou junto.",
+      "Passei um tempo em família e organizei as coisas de casa."
+    ],
+    "couple": [
+      "Passei a noite com a pessoa que está comigo. Cozinhamos juntos.",
+      "Separei um tempo pra nossa relação e deixei o trabalho de lado."
+    ],
+    "relative": [
+      "Conversei com {relative} por telefone. Estava com saudade.",
+      "Passei um tempo colocando o papo em dia com {relative}."
+    ],
+    "pet": [
+      "Reservei um tempo pra cuidar de {pet} antes de dormir.",
+      "Fiquei em casa e dei atenção a {pet}."
+    ],
+    "outside": [
+      "Encontrei {friend} no caminho de casa. A gente se conhece de fora daqui.",
+      "Conversei com {friend}, uma amizade antiga de fora do escritório."
+    ],
+    "meet": [
+      "Eu e {peer} tomamos um café depois do trabalho.",
+      "Depois do expediente fui caminhar com {peer}."
+    ],
+    "pursue": [
+      "Separei um tempo em casa pra pensar no próximo passo da minha meta.",
+      "Fiz anotações pra não perder o que aprendi hoje."
+    ],
+    "extra": [
+      "Cheguei tarde por causa do trabalho e precisei adiar meus planos.",
+      "Depois das horas extras só deu tempo de jantar e deitar."
+    ],
+    "commitment": [
+      "Eu tinha um encontro combinado com você depois do trabalho.",
+      "Deixei a noite livre pro nosso encontro."
+    ],
+    "hosting": [
+      "Deixei a mesa pronta para receber uma visita em casa."
+    ]
+  },
+  "modes": {
+    "rest": "Descanso",
+    "support": "Tempo para se recompor",
+    "child": "Noite em família",
+    "couple": "Tempo a dois",
+    "relative": "Ligação para a família",
+    "pet": "Cuidados em casa",
+    "outside": "Amizade antiga",
+    "meet": "Encontro entre colegas",
+    "pursue": "Projeto pessoal",
+    "hobby": "Tempo livre",
+    "extra": "Planos adiados",
+    "commitment": "Encontro combinado",
+    "hosting": "Jantar em casa"
+  },
+  "plans": {
+    "trabalhar": "Bloco de trabalho",
+    "imprimir": "Conferência em papel",
+    "reuniao_rapida": "Reunião curta",
+    "agua": "Pausa para água",
+    "almocar": "Almoço na copa",
+    "descansar": "Pausa para descansar",
+    "cafe": "Pausa para café",
+    "conversar": "Conversa com um colega"
+  },
+  "activity": {
+    "trabalhar": [
+      "Vou usar esse tempo pra adiantar minha meta.",
+      "Se eu terminar esta parte, já consigo planejar a próxima."
+    ],
+    "imprimir": [
+      "Vou conferir a cópia antes de levar pra mesa.",
+      "Era essa página que faltava pra eu seguir."
+    ],
+    "reuniao_rapida": [
+      "Quero aproveitar a reunião pra tirar uma ideia do papel.",
+      "Posso mostrar uma coisa que estou preparando?"
+    ],
+    "agua": [
+      "Parei pra beber água antes de voltar.",
+      "Um minuto de pausa já ajuda."
+    ],
+    "almocar": [
+      "Hoje eu vou conseguir almoçar sem olhar o relógio.",
+      "Consegui separar um tempo pra comer com calma."
+    ],
+    "descansar": [
+      "Preciso respirar um pouco antes de continuar.",
+      "Vou descansar uns minutos aqui."
+    ],
+    "cafe": [
+      "Consegui parar pra um café.",
+      "Vou aproveitar estes minutos pra planejar o resto do dia."
+    ],
+    "conversar": [
+      "Valeu pela troca. Me ajudou com o que eu estava planejando.",
+      "Obrigado(a) por ouvir. Agora sei como seguir."
+    ]
+  },
+  "ask": {
+    "goal": [
+      "qual e sua meta",
+      "qual sua meta",
+      "qual a sua meta",
+      "qual e a sua meta",
+      "qual seu objetivo",
+      "qual e o seu objetivo",
+      "como esta sua meta",
+      "como vai sua meta",
+      "e a sua meta",
+      "como ta sua meta",
+      "o que quer conquistar",
+      "quais seus planos",
+      "tem algum plano pessoal"
+    ],
+    "night": [
+      "como foi sua noite",
+      "como foi a sua noite",
+      "o que fez ontem a noite",
+      "o que voce fez ontem a noite",
+      "o que fez depois do trabalho",
+      "como foi ontem a noite",
+      "dormiu bem",
+      "o que fez fora daqui",
+      "como foi depois do expediente",
+      "e fora do trabalho"
+    ],
+    "family": [
+      "como vai a familia",
+      "como esta a familia",
+      "como estao as coisas em casa",
+      "e a familia",
+      "e em casa",
+      "quem faz parte da sua familia",
+      "com quem voce mora"
+    ],
+    "friend": [
+      "quem e seu amigo",
+      "com quem voce anda",
+      "com quem voce sai",
+      "quem sao seus amigos",
+      "com quem voce conversa",
+      "e seus amigos",
+      "tem amigos aqui",
+      "quem e seu melhor amigo"
+    ],
+    "next": [
+      "qual o proximo passo",
+      "e o proximo passo",
+      "quais os proximos passos",
+      "como posso apoiar sua meta",
+      "como eu posso ajudar nisso",
+      "do que voce precisa",
+      "e como posso ajudar",
+      "qual seu plano para hoje",
+      "o que voce vai fazer hoje"
+    ],
+    "need": [
+      "o que esta te faltando",
+      "como esta sua rotina",
+      "anda cansado",
+      "anda cansada",
+      "do que voce sente falta",
+      "como anda sua vida"
+    ],
+    "yes": [
+      "sim",
+      "pode",
+      "pode sim",
+      "combinado",
+      "claro",
+      "vai em frente",
+      "pode contar comigo",
+      "fechado"
+    ],
+    "no": [
+      "nao",
+      "nao posso",
+      "agora nao",
+      "hoje nao",
+      "deixa pra la",
+      "prefiro nao"
+    ],
+    "help": [
+      "como posso ajudar",
+      "e agora",
+      "como posso te ajudar"
+    ]
+  },
+  "dialogue": {
+    "goal": [
+      "Quero {goal}. Já cumpri {steps} de {total} etapas.",
+      "Minha meta é {goal}. Até aqui completei {steps} de {total} etapas."
+    ],
+    "start": [
+      "Quero {goal}. Ainda estou começando.",
+      "Eu me propus a {goal}. Quero dar o primeiro passo logo."
+    ],
+    "personal": [
+      "Quero {goal}. Faço isso no meu tempo livre.",
+      "Quando saio daqui tento separar um tempo pra {goal}."
+    ],
+    "next": [
+      "Queria um tempo pra {step}. Você consegue reservar esse espaço pra mim?",
+      "O próximo passo é {step}. Posso reservar um tempo pra isso?"
+    ],
+    "done": [
+      "Já fiz a parte de hoje. Amanhã continuo.",
+      "Por hoje consegui o que precisava. Vou deixar a próxima etapa pra amanhã."
+    ],
+    "finish": [
+      "Consegui {goal}. Agora estou pensando no que fazer depois.",
+      "Terminei o que tinha planejado. Consegui {goal}."
+    ],
+    "yes": [
+      "Obrigado(a). Vou encaixar isso assim que puder.",
+      "Combinado. Vou aproveitar esse espaço hoje."
+    ],
+    "no": [
+      "Certo. Vou tentar encontrar outro horário.",
+      "Entendi. Hoje eu me organizo como puder."
+    ],
+    "quiet": [
+      "Prefiro guardar essa parte da minha vida pra mim.",
+      "Minha vida fora daqui é pessoal. Podemos falar do trabalho?"
+    ],
+    "new": [
+      "Estou me organizando pra ter uma noite mais tranquila. Amanhã te conto.",
+      "Hoje ainda estou organizando meus planos. Me pergunta amanhã?"
+    ],
+    "home": [
+      "Gosto de manter contato com {relative}. Tem dia que faz falta.",
+      "Mesmo na correria eu tento encontrar tempo pra conversar com {relative}."
+    ],
+    "kids": [
+      "Tenho compromisso com a família depois do expediente. Quero conseguir estar presente.",
+      "Eu tento chegar em casa com energia pra passar tempo com a família."
+    ],
+    "peer": [
+      "Aqui eu tenho bastante contato com {peer}. Fora daqui, com {friend}.",
+      "Eu e {peer} nos damos bem. Também tenho uma amizade antiga com {friend}."
+    ],
+    "friend": [
+      "Tenho uma amizade antiga com {friend}. A gente se conhece de fora daqui.",
+      "Fora do trabalho eu sempre tento arrumar tempo pra falar com {friend}."
+    ],
+    "message": [
+      "Vim te contar uma coisa boa. Consegui {goal}!",
+      "Deu certo! Finalmente consegui {goal}."
+    ],
+    "thanks": [
+      "Deu pra fazer o que combinamos hoje. Obrigado(a) pelo tempo.",
+      "Aquele horário que você reservou fez diferença. Consegui avançar."
+    ],
+    "fatigue": [
+      "Estou precisando descansar. Quero tentar sair no horário hoje.",
+      "Estou com pouca energia pra fazer planos depois daqui."
+    ],
+    "distance": [
+      "Ando sentindo falta de quem ficou em casa.",
+      "Faz tempo que eu não tiro uma noite só pra família."
+    ],
+    "focus": [
+      "Estou com vontade de resolver uma coisa minha. Quero {goal}.",
+      "Eu queria avançar um pouco mais na minha meta de {goal}."
+    ],
+    "social": [
+      "Estou sentindo falta de conversar com alguém sem falar de prazo.",
+      "Queria encontrar um amigo depois do expediente."
+    ],
+    "unsafe": [
+      "Depois do que aconteceu, preciso de espaço. Prefiro falar com alguém de confiança.",
+      "Ainda estou tentando me recompor. Prefiro não conversar sobre a minha vida agora."
+    ],
+    "work": [
+      "Separei um tempo pra {goal}.",
+      "Estou avançando no plano de {goal}."
+    ],
+    "booked": [
+      "Você já me deu esse tempo. Estou esperando a hora certa pra usar.",
+      "Já combinamos um horário. Estou me organizando pra aproveitar."
+    ],
+    "later": [
+      "Hoje vou ter que procurar outro horário.",
+      "Vou ver se consigo encaixar isso outro dia."
+    ],
+    "sent": [
+      "Pronto, respondi. Agora consigo me concentrar.",
+      "Deu tempo de mandar uma mensagem na pausa."
+    ],
+    "sent_family": [
+      "Consegui dar notícias pra {relative} na pausa. Estava fazendo falta.",
+      "Hoje troquei mensagens com {relative}. Foi bom ter um tempo pra isso."
+    ],
+    "sent_friend": [
+      "Falei com {friend} na pausa. Fazia tempo que a gente não se falava.",
+      "Mandei uma mensagem pra {friend}. Estou tentando manter contato."
+    ]
+  },
+  "steps": {
+    "trabalhar": "me concentrar na minha mesa",
+    "imprimir": "conferir uma cópia impressa",
+    "reuniao_rapida": "reunir a equipe",
+    "agua": "parar e beber água",
+    "almocar": "almoçar com calma",
+    "descansar": "descansar alguns minutos",
+    "cafe": "parar pra um café",
+    "conversar": "trocar uma ideia com alguém da equipe"
+  },
+  "friends": [
+    "Alex",
+    "Bia",
+    "Carol",
+    "Davi",
+    "Duda",
+    "Felipe",
+    "Gui",
+    "Isa",
+    "Leo",
+    "Lia",
+    "Mauro",
+    "Nina",
+    "Olga",
+    "Rafa",
+    "Sami",
+    "Tati",
+    "Vivi",
+    "Zeca"
+  ],
+  "relatives": [
+    "minha prima Lúcia",
+    "meu primo Luiz",
+    "minha tia Cida",
+    "meu primo Paulo",
+    "minha tia Regina",
+    "minha prima Jana",
+    "meu tio André",
+    "minha prima Tais"
+  ],
+  "styles": {
+    "influence": [
+      "montar minha primeira pauta de equipe",
+      "reuniao_rapida"
+    ],
+    "study": [
+      "preparar um caderno de exemplos da minha função",
+      "trabalhar"
+    ],
+    "credit": [
+      "reunir minhas melhores entregas num portfólio",
+      "imprimir"
+    ],
+    "listen": [
+      "formar uma rede de ajuda entre colegas",
+      "conversar"
+    ],
+    "independence": [
+      "dominar uma etapa que hoje preciso delegar",
+      "trabalhar"
+    ],
+    "respect": [
+      "preparar um roteiro para conversas difíceis",
+      "conversar"
+    ],
+    "pay": [
+      "aprender a estimar o custo de uma entrega",
+      "trabalhar"
+    ],
+    "pace": [
+      "organizar uma semana sem levar trabalho pra casa",
+      "trabalhar"
+    ],
+    "clarity": [
+      "criar uma lista de conferência para a equipe",
+      "imprimir"
+    ]
+  },
+  "career": {
+    "agencia": {
+      "renata": [
+        "juntar criação e vendas num calendário de clientes",
+        "reuniao_rapida"
+      ],
+      "diego": [
+        "automatizar o teste que mais trava as entregas",
+        "trabalhar"
+      ],
+      "camila": [
+        "organizar uma troca de rascunhos entre setores",
+        "conversar"
+      ],
+      "thiago": [
+        "montar uma lista de novos contatos comerciais",
+        "almocar"
+      ],
+      "sergio": [
+        "adiantar o fechamento das despesas da agência",
+        "trabalhar"
+      ],
+      "patricia": [
+        "abrir um horário de escuta no RH",
+        "conversar"
+      ],
+      "lucas": [
+        "apresentar um projeto próprio à supervisão",
+        "reuniao_rapida"
+      ],
+      "bruna": [
+        "criar uma pausa de recuperação após as ligações difíceis",
+        "agua"
+      ],
+      "marcio": [
+        "testar uma rota de reserva para a rede",
+        "trabalhar"
+      ],
+      "juliana": [
+        "conferir todos os horários de visita da diretoria",
+        "imprimir"
+      ],
+      "joana_0": [
+        "fazer um relatório de mídia sem precisar de revisão",
+        "trabalhar"
+      ],
+      "sandro_1": [
+        "reunir perguntas de clientes para a próxima pauta",
+        "conversar"
+      ],
+      "priscila_2": [
+        "apresentar as versões do texto com os créditos da redação",
+        "reuniao_rapida"
+      ],
+      "elaine_3": [
+        "imprimir uma seleção de comentários que rendem pauta",
+        "imprimir"
+      ],
+      "henrique_4": [
+        "reservar um bloco só pra revisão final",
+        "trabalhar"
+      ],
+      "wesley_5": [
+        "montar uma demonstração da melhoria do produto",
+        "trabalhar"
+      ],
+      "paula_6": [
+        "preparar o calendário de publicações do próximo mês",
+        "imprimir"
+      ],
+      "fabio_7": [
+        "testar um roteiro para reclamações urgentes",
+        "conversar"
+      ],
+      "luana_8": [
+        "documentar minhas entregas antes da avaliação",
+        "imprimir"
+      ],
+      "beatriz_9": [
+        "conduzir uma reunião de pauta por conta própria",
+        "reuniao_rapida"
+      ],
+      "luana_10": [
+        "comparar três formatos de publicação",
+        "trabalhar"
+      ],
+      "giovana_11": [
+        "testar uma linguagem visual diferente numa campanha",
+        "trabalhar"
+      ]
+    },
+    "advocacia": {
+      "heloisa": [
+        "orientar a próxima geração da banca em uma audiência simulada",
+        "reuniao_rapida"
+      ],
+      "otavio": [
+        "preparar uma rodada de contatos com os clientes antigos",
+        "conversar"
+      ],
+      "rui": [
+        "refazer um cálculo tributário por dois métodos",
+        "trabalhar"
+      ],
+      "marta": [
+        "montar um guia de encaminhamento dos visitantes",
+        "imprimir"
+      ],
+      "jorge_0": [
+        "montar uma revisão de peças em duas leituras",
+        "trabalhar"
+      ],
+      "gabriela_1": [
+        "ensaiar minha primeira sustentação para a sociedade",
+        "reuniao_rapida"
+      ],
+      "michele_2": [
+        "fazer o orçamento completo de um caso",
+        "trabalhar"
+      ],
+      "olivia_3": [
+        "testar uma rotina de pausas entre processos",
+        "descansar"
+      ],
+      "caio_4": [
+        "conhecer a rotina de três especialidades",
+        "conversar"
+      ],
+      "rodrigo_5": [
+        "adiantar os protocolos da semana",
+        "trabalhar"
+      ],
+      "joana_6": [
+        "estudar uma decisão de uma área nova",
+        "trabalhar"
+      ],
+      "nelson_7": [
+        "organizar a conferência por ordem de vencimento",
+        "imprimir"
+      ],
+      "helena_8": [
+        "preparar uma pauta de audiências com a equipe",
+        "reuniao_rapida"
+      ],
+      "rodrigo_9": [
+        "conversar com associados sobre a primeira audiência deles",
+        "conversar"
+      ],
+      "simone_10": [
+        "rever os lançamentos de horas do mês",
+        "trabalhar"
+      ],
+      "luana_11": [
+        "separar os custos de cada fase de um processo",
+        "imprimir"
+      ],
+      "vitor_12": [
+        "treinar o protocolo digital de uma petição",
+        "trabalhar"
+      ],
+      "marcos_13": [
+        "registrar as dicas que recebi dos profissionais mais antigos",
+        "conversar"
+      ],
+      "wesley_14": [
+        "conciliar o calendário de provas com os turnos",
+        "imprimir"
+      ],
+      "andre_15": [
+        "padronizar a organização dos anexos",
+        "imprimir"
+      ]
+    },
+    "atendimento": {
+      "rosana": [
+        "reorganizar as pausas sem desfalcar a fila",
+        "reuniao_rapida"
+      ],
+      "dona_lurdes": [
+        "apresentar o pessoal dos turnos que nunca se encontram",
+        "conversar"
+      ],
+      "kaique": [
+        "entender como uma chamada chega ao meu ramal",
+        "trabalhar"
+      ],
+      "jairo": [
+        "testar a recuperação do discador após uma queda",
+        "trabalhar"
+      ],
+      "joana_0": [
+        "preparar a passagem de turno em uma página",
+        "imprimir"
+      ],
+      "karina_1": [
+        "conduzir a abertura do turno sem ajuda",
+        "reuniao_rapida"
+      ],
+      "fernanda_2": [
+        "treinar uma negociação de cancelamento",
+        "conversar"
+      ],
+      "kelly_3": [
+        "preparar uma devolutiva de qualidade em particular",
+        "conversar"
+      ],
+      "tiago_4": [
+        "aprender um jeito novo de apresentar uma oferta",
+        "conversar"
+      ],
+      "fabio_5": [
+        "reunir exemplos de ligações difíceis que resolvi",
+        "imprimir"
+      ],
+      "priscila_6": [
+        "montar meu próprio roteiro de perguntas frequentes",
+        "trabalhar"
+      ],
+      "felipe_7": [
+        "organizar uma lista de retornos com instruções curtas",
+        "imprimir"
+      ],
+      "fabio_8": [
+        "fechar as pendências de chamados antigos",
+        "trabalhar"
+      ],
+      "luana_9": [
+        "conferir as metas por bloco de ligações",
+        "trabalhar"
+      ],
+      "jessica_10": [
+        "descobrir como funciona a área de treinamento",
+        "conversar"
+      ],
+      "daniela_11": [
+        "comparar o jeito de atender de duas pessoas experientes",
+        "conversar"
+      ],
+      "caio_12": [
+        "ensaiar uma orientação de turno mais curta",
+        "reuniao_rapida"
+      ],
+      "ivan_13": [
+        "recuperar o fôlego entre chamadas difíceis",
+        "descansar"
+      ],
+      "rodrigo_14": [
+        "organizar os retornos antes do fim do turno",
+        "trabalhar"
+      ],
+      "jefferson_15": [
+        "comparar atendimentos de três tipos de cliente",
+        "trabalhar"
+      ],
+      "gabriela_16": [
+        "treinar uma conversa de mediação em particular",
+        "conversar"
+      ],
+      "hugo_17": [
+        "rever o orçamento dos estudos para o próximo semestre",
+        "trabalhar"
+      ],
+      "claudia_18": [
+        "apresentar um plano de cobertura de pausas",
+        "reuniao_rapida"
+      ],
+      "douglas_19": [
+        "medir quanto tempo cada tipo de contato leva",
+        "trabalhar"
+      ],
+      "caio_20": [
+        "terminar o modelo do relatório de qualidade",
+        "imprimir"
+      ],
+      "paula_21": [
+        "praticar uma abordagem de vendas que aprendi com a equipe",
+        "conversar"
+      ],
+      "debora_22": [
+        "testar uma sequência de respostas para as horas de pico",
+        "trabalhar"
+      ],
+      "pedro_23": [
+        "adotar pausas regulares para cuidar da voz",
+        "agua"
+      ],
+      "ingrid_24": [
+        "conhecer o trabalho de quem recebe meus encaminhamentos",
+        "conversar"
+      ],
+      "rafael_25": [
+        "levar uma proposta de redução da fila à supervisão",
+        "reuniao_rapida"
+      ]
+    }
+  },
+  "hobbies": {
+    "corrida": [
+      "completar uma prova de rua",
+      "Fiz um treino leve no parque.",
+      "agua"
+    ],
+    "academia": [
+      "terminar minha série de treinos do mês",
+      "Fui treinar e alonguei com calma.",
+      "agua"
+    ],
+    "futebol": [
+      "organizar uma partida com a turma",
+      "Combinei os times pra próxima partida.",
+      "conversar"
+    ],
+    "games": [
+      "terminar uma campanha cooperativa",
+      "Joguei uma partida com o pessoal de casa.",
+      "descansar"
+    ],
+    "leitura": [
+      "terminar o livro do clube de leitura",
+      "Li mais um capítulo antes de dormir.",
+      "descansar"
+    ],
+    "series": [
+      "terminar uma temporada que deixei pela metade",
+      "Assisti a um episódio antes de dormir.",
+      "descansar"
+    ],
+    "culinaria": [
+      "montar meu próprio caderno de receitas",
+      "Testei uma receita e separei uma porção pra levar.",
+      "almocar"
+    ],
+    "musica": [
+      "tirar uma música nova no violão",
+      "Ensaiei a parte mais difícil da música.",
+      "descansar"
+    ],
+    "viagem": [
+      "planejar minha próxima viagem",
+      "Comparei trajetos e preços de hospedagem.",
+      "almocar"
+    ],
+    "plantas": [
+      "preparar uma horta na janela",
+      "Cuidei das mudas que estão na janela.",
+      "agua"
+    ],
+    "fotografia": [
+      "montar um ensaio fotográfico do bairro",
+      "Escolhi as melhores fotos do passeio.",
+      "descansar"
+    ],
+    "religiao": [
+      "organizar uma atividade na minha comunidade",
+      "Passei um tempo com o pessoal da comunidade.",
+      "conversar"
+    ],
+    "balada": [
+      "organizar uma saída com amigos",
+      "Conversei com o pessoal sobre o fim de semana.",
+      "conversar"
+    ],
+    "cachorros": [
+      "ajudar uma feira de adoção",
+      "Separei mantas pra levar à feira de adoção.",
+      "descansar"
+    ],
+    "investimentos": [
+      "fechar meu planejamento financeiro",
+      "Conferi quanto consegui guardar este mês.",
+      "almocar"
+    ],
+    "artesanato": [
+      "terminar uma peça feita à mão",
+      "Adiantei mais um pedaço da peça que estou fazendo.",
+      "descansar"
+    ],
+    "carros": [
+      "conhecer um encontro de carros antigos",
+      "Vi umas fotos do último encontro de carros antigos.",
+      "descansar"
+    ],
+    "politica": [
+      "preparar uma proposta para a associação de bairro",
+      "Conversei com a vizinhança sobre uma proposta.",
+      "conversar"
+    ],
+    "default": [
+      "separar mais tempo pra mim",
+      "Fiz uma caminhada sem pressa.",
+      "descansar"
+    ]
+  },
+  "morning": {
+    "rest": {
+      "energia": 8,
+      "estresse": -4
+    },
+    "support": {
+      "estresse": 3,
+      "motivacao": -2
+    },
+    "home": {
+      "humor": 3,
+      "estresse": -2
+    },
+    "outside": {
+      "social": -10,
+      "humor": 4
+    },
+    "meet": {
+      "social": -12,
+      "humor": 4
+    },
+    "extra": {
+      "energia": -9,
+      "estresse": 4
+    },
+    "pursue": {
+      "motivacao": 4,
+      "energia": -2
+    },
+    "hobby": {
+      "humor": 5,
+      "estresse": -3
+    },
+    "hosting": {
+      "humor": 2,
+      "social": -3
+    }
+  },
+  "suggest": {
+    "grant": [
+      "Pode sim",
+      "Hoje não"
+    ],
+    "goal": [
+      "Qual o próximo passo?",
+      "Como está sua rotina?"
+    ],
+    "night": [
+      "Como vai a família?",
+      "Com quem você anda?"
+    ],
+    "morning": [
+      "Como foi sua noite?",
+      "Qual é sua meta?"
+    ],
+    "welcome": [
+      "Como você está?",
+      "Qual é sua meta?"
+    ]
+  },
+  "exchanges": {
+    "meet": {
+      "open": [
+        "Foi bom sair um pouco ontem, {peer}. Hoje acordei mais leve.",
+        "Gostei de te encontrar ontem, {peer}. Me fez bem."
+      ],
+      "answer": [
+        "Também gostei de conversar sem pensar em prazo.",
+        "Eu estava precisando tirar a cabeça daqui."
+      ],
+      "close": [
+        "Na próxima a gente combina com mais calma.",
+        "Bom saber que deu certo pros dois."
+      ]
+    },
+    "goal": {
+      "open": [
+        "Minha meta é {goal}. Você tem uma ideia de como começar?",
+        "Quero {goal}. Teve alguma coisa que funcionou com você?"
+      ],
+      "answer": [
+        "Eu começaria com um teste pequeno. Depois a gente olha o resultado.",
+        "Tenta colocar no papel o que dá pra fazer hoje. Me ajudou bastante."
+      ],
+      "close": [
+        "Gostei. Assim fica mais fácil medir o que deu certo.",
+        "Obrigado(a) pela ideia. Vou tentar desse jeito."
+      ]
+    }
+  },
+  "profile": {
+    "title": "Planos pessoais",
+    "private": "Está reservando tempo para uma meta pessoal.",
+    "reserved": "Tempo reservado",
+    "plan": "Plano de hoje",
+    "done": "Etapa cumprida",
+    "pause": "Pausa feita",
+    "known": "O que me contou",
+    "chat": "Na conversa, pergunte “%s”",
+    "progress": "%d de %d etapas"
+  }
+}

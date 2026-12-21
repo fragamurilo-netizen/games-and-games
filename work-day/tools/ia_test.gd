@@ -12,6 +12,9 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--") and "=" in a:
 			args[a.substr(2).get_slice("=", 0)] = a.get_slice("=", 1)
+	# O roteiro também escolhe colegas e respostas. Repetir uma semente precisa
+	# reproduzir esses gestos, não só o sorteio interno do escritório.
+	seed(int(args["seed"]))
 	sim = OfficeSim.new()
 	sim.setup(args["empresa"], "m", int(args["seed"]))
 	_run_until(10.5)
@@ -25,6 +28,7 @@ func _ready() -> void:
 		_parser_cases()
 	if args["parte"] in ["tudo", "dia"]:
 		_day_with_boss()
+		_supervision(args["empresa"])
 	if not DB.errors.is_empty():
 		print("ERROS DB: ", DB.errors)
 		fails += 1
@@ -232,6 +236,27 @@ func _day_with_boss() -> void:
 	print("   feed (últimos 14):")
 	for i in mini(14, sim.log.size()):
 		print("      ", sim.log[i]["hora"], " ", sim.log[i]["texto"])
-	if int(sim.ai.stats["disfarces"]) == 0 and int(sim.ai.stats["nervosos"]) == 0:
+	if int(sim.ai.stats["disfarces"]) == 0 and int(sim.ai.stats["nervosos"]) == 0 and int(sim.ai.stats["vigiados"]) == 0:
 		print("   !! ninguém reagiu ao chefe")
+		fails += 1
+
+
+func _supervision(company: String) -> void:
+	# O turno pode não coincidir com uma pausa. Exigimos o disfarce e o efeito
+	# de produção em um encontro controlado com alguém que teme a chefia.
+	var office := OfficeSim.new()
+	office.setup(company, "m", 54)
+	var e := office.staff[0]
+	office._release(e)
+	e.act = DB.activities.enrolar
+	e.phase = "fazendo"
+	e.moving = false
+	e.estado.medo = 100
+	e.tracos.orgulho = 0.0
+	e.tracos.etica = 0.0
+	e.mente.chefe_perto = false
+	office.boss.pos = e.pos
+	office.ai._presence(e, 0.5)
+	if office.ai.stats.disfarces != 1 or not e.doing("trabalhar") or not is_equal_approx(office.ai.on_work(e, 1.0), 0.35):
+		print("   !! não disfarçou ao ser visto na pausa")
 		fails += 1

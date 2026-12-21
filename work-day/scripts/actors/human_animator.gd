@@ -41,6 +41,8 @@ const ACTION_LEN := {"soco": 0.6, "cambalear": 0.6, "aceno": 0.6, "disparo": 0.1
 	"arremessar": 0.7, "serrar": 0.3, "reacao_cabeca": 0.5, "reacao_peito": 0.55, "reacao_barriga": 0.8,
 	"reacao_costas": 0.55, "reacao_braco": 0.5, "reacao_perna": 0.7, "destravar": 0.9}
 var t := 0.0
+const OBJECT_POSES := ["pull_drawer", "open_door", "write_board", "pool_shot", "read_book", "remote", "inspect", "tend_plant", "wash_hands", "brew"]
+var hand_contacts := {}
 var pose_t := 0.0              # tempo desde que a pose atual começou (levantar, debruçar)
 var lean_h := 1.0              # altura do apoio ao debruçar (parapeito, balcão)
 var lean_off := 0.0            # quanto o quadril vai para a frente (+) ou para trás (-) até o apoio
@@ -72,6 +74,14 @@ var office_cup := false
 var office_cup_sip := 0.0
 var social_cue := ""
 var social_cue_weight := 0.0
+var social_cue_time := 0.0
+var encounter := preload("res://scripts/actors/social_motion.gd").new()
+var support_motion := preload("res://scripts/actors/support_motion.gd").new()
+var break_motion := preload("res://scripts/actors/break_motion.gd").new()
+var meal := preload("res://scripts/actors/meal_motion.gd").new()
+var glance := preload("res://scripts/actors/office_glance.gd").new()
+var confront := preload("res://scripts/actors/confrontation_motion.gd").new()
+var improv := preload("res://scripts/actors/improv_motion.gd").new()
 var smile := 0.0               # -1 (bravo/triste) .. 1 (sorriso)
 ## Expressão e linguagem corporal (NpcExpression.params): rosto, postura e jeito de andar.
 var emo: Dictionary = {}
@@ -89,7 +99,7 @@ var lod := 0
 const LOD_EVERY := [1, 1, 2, 3, 8]
 ## Sem rosto, a camada do rosto e das mãos ainda roda quando a mão fecha (arma, soco, volante,
 ## guidão) ou o corpo está caído (olho fechado).
-const HAND_POSES := ["brigar", "guarda", "car_driver", "dirigir", "pedalar", "pedalar_em_pe", "bike_parado",
+const HAND_POSES := ["break_time", "brigar", "guarda", "car_driver", "dirigir", "pedalar", "pedalar_em_pe", "bike_parado",
 	"morto", "morto_brucos", "desmaiado", "dormir", "deitado_dormindo", "agonia"]
 var _lod_acc := 0.0
 var _lod_n := 0
@@ -107,6 +117,15 @@ var stress := 0.0
 var prop := ""
 var finger_tap := 0.0          # 0..1, dedos batendo no teclado
 var _prop_grip := 0.0
+# Camada pessoal do expediente. Ciclo próprio, sem reiniciar a digitação
+# quando muda a pressão de uma tarefa ou alguém passa pela mesa.
+var _work_clock := 0.0
+var _pause_index := -1
+var _pause_kind := ""
+var _pause_weight := 0.0
+var _mouse := 0.0
+var _eye_lead := Vector2.ZERO
+var _accent := 0.0
 var _hand_a: Array = [Vector3.BACK, Vector3.BACK]
 var _thumb_a: Array = [Vector3.BACK, Vector3.BACK]
 var _face_rest: Dictionary = {}
@@ -124,8 +143,10 @@ func setup(skeleton: Skeleton3D, proportions: Dictionary, seed_v: int) -> void:
 	j = proportions
 	H = float(j.get("H", 1.72))
 	_rest_root = sk.get_bone_rest(B.RAIZ).origin
-	_var = float(seed_v % 1000) / 1000.0
+	_var = float(posmod(hash(str(seed_v)), 1000)) / 1000.0
 	t = _var * 10.0
+	support_motion.setup(_var)
+	_work_clock = t
 	_cur_rot.resize(B.BONE_NAMES.size())
 	_from_rot.resize(B.BONE_NAMES.size())
 	for i in _cur_rot.size():
@@ -250,6 +271,10 @@ func play_action(a: String, side := 1.0, length := -1.0) -> void:
 
 func update(delta: float) -> void:
 	var every: int = LOD_EVERY[clampi(lod, 0, LOD_EVERY.size() - 1)]
+	# A descida do quadril é muito maior que o balanço de repouso.
+	# Durante essa transição, mesmo longe, atualiza ao menos a cada dois quadros.
+	if every > 2 and _blend < 1.0 and is_seated_pose(_from_pose) != is_seated_pose(pose):
+		every = 2
 	_lod_acc += delta
 	_lod_n += 1
 	if _lod_n < every:
@@ -259,12 +284,15 @@ func update(delta: float) -> void:
 	_lod_n = 0
 	t += delta
 	pose_t += delta
+	support_motion.advance(self, delta)
+	if pose == "digitar":
+		_work_clock += delta * (0.78 + 0.26 * _e("focus", 0.5) + 0.31 * _e("tension") + 0.18 * _var)
 	# inclinação para dentro da curva, proporcional a velocidade x giro
 	var lean_to := clampf(-yaw_rate * speed * 4.0, -7.0, 7.0)
 	_turn_lean = lerpf(_turn_lean, lean_to, 1.0 - exp(-6.0 * delta))
 	var stride := 0.0
 	var hip_h := float(j.get("hip", 0.9))
-	if speed > 2.6:
+	if pose == "correr" or speed > 2.6:
 		stride = hip_h * 2.7
 	else:
 		# passada cresce com a velocidade (quem anda devagar dá passos curtos) e com o ânimo
@@ -289,13 +317,11 @@ func update(delta: float) -> void:
 			rots[i] = (_from_rot[i] as Quaternion).slerp(rots[i], k)
 		root = _from_root.lerp(root, k)
 		if is_seated_pose(_from_pose) != is_seated_pose(pose):
-			# Antecipação: o tronco leva o peso à frente durante sentar/levantar.
-			# A envoltória zera nos dois extremos, sem mudar a posição na simulação.
-			var shift := sin(_blend * PI)
-			rots[B.COLUNA] = (rots[B.COLUNA] as Quaternion) * qx(14.0 * shift)
-			rots[B.PEITO] = (rots[B.PEITO] as Quaternion) * qx(4.0 * shift)
-			rots[B.CABECA] = (rots[B.CABECA] as Quaternion) * qx(-8.0 * shift)
-			root.z += 0.035 * H * shift
+			root = _chair_transition(rots, _from_root, tgt[1], _blend, is_seated_pose(pose))
+	if pose in ["pull_drawer", "open_door"]:
+		var contact := smoothstep(0.04, 0.31, pose_t) * (1.0 - smoothstep(1.12, 1.59, pose_t))
+		for side: int in hand_contacts:
+			_reach_handle(rots, root, side, hand_contacts[side], contact)
 	_cur_rot = rots
 	_cur_root = root
 	for i in rots.size():
@@ -307,11 +333,40 @@ func update(delta: float) -> void:
 			_face_rested = false
 		elif not _face_rested:
 			_face_rest_pose()
+	elif not _face_rested:
+		_face_rest_pose()
 
 
-## Rosto neutro (pálpebra aberta, olhar à frente, boca fechada) quando a camada do rosto desliga
-## longe da câmera: a pose refaz o corpo a cada atualização, mas os ossos do rosto ficariam
-## parados no meio de uma piscada ou de uma sílaba.
+## Transferência de peso. Primeiro o tronco dobra, depois o quadril muda de
+## altura e por último os ombros voltam. Avaliação por fase, sem integrar por FPS.
+func _chair_transition(r: Array, start: Vector3, finish: Vector3, phase: float, sitting: bool) -> Vector3:
+	var lean := smoothstep(0.0, 0.42, phase) * (1.0 - smoothstep(0.48, 1.0, phase))
+	var lift := smoothstep(0.13 if sitting else 0.22, 0.83 if sitting else 0.94, phase)
+	var root := start.lerp(finish, lift)
+	root.z += H * (0.018 if sitting else 0.046) * lean
+	if sitting:
+		# Pequeno assentamento no estofado, sem alterar a altura final.
+		root.y -= H * 0.006 * smoothstep(0.66, 0.83, phase) * (1.0 - smoothstep(0.83, 1.0, phase))
+	r[B.COLUNA] *= qx((14.0 if sitting else 21.0) * lean)
+	r[B.PEITO] *= qx(5.0 * lean)
+	r[B.CABECA] *= qx(-12.0 * lean)
+	# A interpolação simples entre ângulos enterra os tornozelos durante a flexão.
+	# Resolve as duas pernas contra o piso, deixando entrar e sair o passo original.
+	var weight := smoothstep(0.0, 0.18, phase) * (1.0 - smoothstep(0.82, 1.0, phase))
+	if weight > 0.0 and pose != "sentado_alto" and _from_pose != "sentado_alto":
+		var stance := lift if sitting else 1.0 - lift
+		var thigh := float(j.get("hip", 0.9)) - float(j.get("knee", 0.5))
+		var reach := thigh * 0.9 * smoothstep(0.0, 1.0, stance)
+		var contact := r.duplicate()
+		_seated_feet(contact, root, thigh, reach)
+		for i in range(B.COXA_E, B.PE_D + 1):
+			r[i] = (r[i] as Quaternion).slerp(contact[i], weight)
+		if action.is_empty() and hold.is_empty():
+			support_motion.brace(self, r, root, phase, sitting)
+	return root
+
+
+## Rosto neutro de longe, sem congelar no meio de uma piscada ou de uma sílaba.
 func _face_rest_pose() -> void:
 	var Bn = B.Bn
 	_face_rested = true
@@ -332,7 +387,7 @@ func _face_rest_pose() -> void:
 ## humor e os dedos fecham para socar ou segurar.
 func _face_layer(delta: float) -> void:
 	var Bn = B.Bn
-	var dead := pose in ["morto", "desmaiado", "dormir", "deitado_dormindo", "agonia"]
+	var dead := (confront.fallen and confront.relative > 0.47) or pose in ["morto", "desmaiado", "dormir", "deitado_dormindo", "agonia"]
 	# piscar: a cada 2 a 6 s, 0,16 s fechando e abrindo; às vezes duas seguidas
 	var lid := 0.0
 	if dead:
@@ -341,7 +396,7 @@ func _face_layer(delta: float) -> void:
 		_blink_in -= delta
 		if _blink_in <= 0.0 and _blink_t < 0.0:
 			_blink_t = 0.0
-			_blink_in = 2.0 + fposmod(t * 7.31 + _var * 13.0, 4.0)
+			_blink_in = (2.0 + fposmod(t * 7.31 + _var * 13.0, 4.0)) * (1.0 - 0.42 * _e("tension"))
 			if fposmod(t * 3.7, 1.0) < 0.15:
 				_blink_in = 0.3
 		if _blink_t >= 0.0:
@@ -366,14 +421,20 @@ func _face_layer(delta: float) -> void:
 		var r := fposmod(t * 4.1414, 1.0)
 		_gaze_to = Vector2(cos(a) * 11.0 * r, sin(a) * 5.0 * r - 1.5)
 	var tgt := _gaze_to * clampf(_e("olhar_vaga", 1.0), 0.4, 1.6) + Vector2(rad_to_deg(look) * 0.35, -_e("olhar_baixo") - rad_to_deg(look_pitch) * 0.3)
-	_gaze = _gaze.lerp(tgt, minf(delta * 22.0, 1.0))
+	var eye_target := (tgt + _eye_lead).lerp(encounter.eyes + _gaze_to * 0.11, encounter.weight)
+	_gaze = _gaze.lerp(eye_target, minf(delta * 22.0, 1.0))
 	if dead:
 		_gaze = Vector2.ZERO
 	var eq := qy(_gaze.x) * qx(-_gaze.y + lid * 0.12)
 	sk.set_bone_pose_rotation(Bn.OLHO_E, eq)
 	sk.set_bone_pose_rotation(Bn.OLHO_D, eq)
 	# boca: mandíbula abre e fecha nas sílabas, com pausas entre as palavras
-	var speak := talking or pose in ["em_pe_falando", "sentar_falando", "telefone"]
+	# Uma pessoa à escuta pode usar a mesma pose de quem fala.
+	var speak := talking or pose == "telefone" or (pose in ["em_pe_falando", "sentar_falando"] and social_listen < 0.04 and not emo.has("office"))
+	if encounter.weight > 0.01:
+		speak = encounter.speaking
+	elif improv.weight > 0.01 or confront.weight > 0.01:
+		speak = talking
 	var jaw := 0.0
 	if speak and not dead:
 		var word := smoothstep(-0.2, 0.4, sin(t * 2.1 + _var * 6.0) + 0.35 * sin(t * 3.7))
@@ -382,11 +443,17 @@ func _face_layer(delta: float) -> void:
 		jaw = 9.0
 	else:
 		jaw = maxf(_e("boca_abre"), 0.0)
+	if pose == "comer" and (meal.jaw > 0.01 or not speak):
+		jaw = meal.jaw
+	elif pose == "break_time":
+		jaw = break_motion.jaw
 	sk.set_bone_pose_rotation(Bn.MANDIBULA, qx(jaw))
 	# cantos da boca e sobrancelhas pelo humor (posição, em metros da cabeça)
 	var hh: float = float(j.get("head_h", 0.23))
 	var sm := clampf(_e("sorriso") + smile * (0.35 if not emo.is_empty() else 1.0), -1.0, 1.0)
-	var wide := _e("boca_larga")
+	var wide := _e("boca_larga") - _e("tension") * 0.12
+	if pose == "break_time":
+		wide -= 0.53 * maxf(break_motion.inhale, break_motion.exhale)
 	var brow := _e("sobrancelha")
 	var furrow := _e("franze")
 	var tilt := _e("inclina_sob")
@@ -402,6 +469,8 @@ func _face_layer(delta: float) -> void:
 		if _face_rest.has(sb):
 			var lift := 0.006 * sin(t * 1.3 + _var * 4.0) * (1.0 if speak else 0.3) - 0.008 * maxf(-sm, 0.0) * (0.0 if not emo.is_empty() else 1.0)
 			lift += 0.034 * brow - 0.012 * furrow
+			# Uma sobrancelha acompanha a ênfase, a outra reage menos.
+			lift += _accent * (0.016 if (side == 1) == (_var < 0.5) else 0.006)
 			# franzir: as duas sobrancelhas se aproximam; inclinar: a ponta de dentro sobe (preocupação)
 			# ou desce (raiva)
 			var inward := -float(side) * 0.02 * furrow
@@ -411,6 +480,8 @@ func _face_layer(delta: float) -> void:
 	var grip := 0.0
 	if action == "soco" or pose in ["brigar", "guarda"]:
 		grip = 1.0
+	elif pose in ["pull_drawer", "open_door"]:
+		grip = 0.65 * smoothstep(0.19, 0.42, pose_t) * (1.0 - smoothstep(1.06, 1.5, pose_t))
 	elif hold != "" or aiming:
 		grip = 0.75
 	elif dead:
@@ -421,21 +492,53 @@ func _face_layer(delta: float) -> void:
 		var s := 1 if k == 0 else -1
 		var ax: Vector3 = _hand_a[k]
 		var g := _grip if s == 1 else maxf(_grip, _prop_grip)
+		var gesture := encounter.weight if not (s == -1 and office_cup) else 0.0
+		if gesture > 0.0:
+			g = lerpf(g, encounter.curl[k], gesture)
+		if improv.weight > 0.0 and not (s == -1 and office_cup):
+			gesture = improv.weight
+			g = lerpf(g, improv.grip[k], gesture)
+		if confront.weight > 0.0:
+			gesture = confront.weight
+			g = lerpf(g,confront.grip,gesture)
+		if pose == "comer":
+			gesture = 0.62
+			g = meal.grip if s == -1 else 0.18
+		if pose == "break_time" and s == -1:
+			gesture = 1.0
+			g = break_motion.grip
+		if pose == "digitar" and emo.has("office"):
+			g = maxf(g, 0.12 + _pause_weight * 0.11)
 		for f in range(1, 5):
 			# digitando: cada dedo bate no seu tempo, curvado sobre as teclas
 			var tap := 0.0
 			if finger_tap > 0.01:
-				tap = finger_tap * (0.28 + 0.16 * maxf(sin(t * (13.0 + f * 2.3) + f * 1.7 + k * 0.9), 0.0))
+				var clock := _work_clock if emo.has("office") else t
+				tap = finger_tap * (0.17 + 0.19 * maxf(sin(clock * (13.0 + f * 2.3) + f * 1.7 + k * 0.9), 0.0))
+			if pose == "digitar" and s == -1 and _mouse > 0.1 and f == 1:
+				tap += 0.13 * _mouse * pow(maxf(sin(_work_clock * 7.5), 0.0), 6.0) * (1.0 - _pause_weight)
+			# O indicador abre primeiro e o mínimo continua um pouco dobrado.
+			var flex := g * (1.0 + gesture * (f - 2.5) * 0.16)
+			if pose == "break_time" and break_motion.kind == "smoke" and s == -1 and f <= 2:
+				flex = 0.04
 			for sg in 3:
-				var ang := deg_to_rad([62.0, 78.0, 48.0][sg]) * maxf(g, tap)
-				sk.set_bone_pose_rotation(Bn.finger(s, f, sg), Quaternion(ax, -float(s) * ang))
+				var ang := deg_to_rad([62.0, 78.0, 48.0][sg]) * maxf(flex, tap)
+				var finger_rotation := Quaternion(ax, -float(s) * ang)
+				if sg == 0 and gesture > 0.0:
+					# Aproxima os dedos na mão em repouso e abre a palma ao gesticular.
+					var close := smoothstep(0.02, 0.17, g)
+					finger_rotation = qx((2.5 - f) * (1.5 + 3.7 * close) * gesture) * finger_rotation
+				sk.set_bone_pose_rotation(Bn.finger(s, f, sg), finger_rotation)
 		# polegar dobra por cima dos dedos
 		var tax: Vector3 = _thumb_a[k]
-		sk.set_bone_pose_rotation(Bn.finger(s, 0, 0), Quaternion(tax, 0.5 * _grip))
-		sk.set_bone_pose_rotation(Bn.finger(s, 0, 1), Quaternion(tax, 0.5 * _grip))
-		sk.set_bone_pose_rotation(Bn.finger(s, 0, 2), Quaternion(tax, 0.45 * _grip))
+		var thumb := lerpf(_grip, g, gesture)
+		if improv.kind == "game" and improv.role == "boss":
+			thumb += 0.27 * sin(improv.time * 18.7 + k * 2.8) * gesture
+		sk.set_bone_pose_rotation(Bn.finger(s, 0, 0), Quaternion(tax, 0.5 * thumb))
+		sk.set_bone_pose_rotation(Bn.finger(s, 0, 1), Quaternion(tax, 0.5 * thumb))
+		sk.set_bone_pose_rotation(Bn.finger(s, 0, 2), Quaternion(tax, 0.45 * thumb))
 	# Uma digitação nunca deixa todos os dedos rígidos e sincronizados.
-	if pose == "sentado_mesa" or pose == "sentar_celular":
+	if encounter.weight < 0.01 and pose in ["sentado_mesa", "sentar_celular"]:
 		for side: int in [1, -1]:
 			var index := 0 if side == 1 else 1
 			var axis: Vector3 = _hand_a[index]
@@ -512,29 +615,70 @@ func _head(r: Array, pitch := 0.0) -> void:
 # ------------------------------------------------------------------ poses
 
 func _office_reaction(r: Array, cue: String, w: float) -> void:
-	# Cues são leitura do evento ativo. Não associam afeto, contato ou posição à animação.
-	var pulse := 0.5 + 0.5 * sin(t * 2.1 + _var * TAU)
+	# A cabeça antecede os ombros, que conduzem a mão. A ênfase termina
+	# uma vez e dá lugar à espera, mesmo com o relógio da simulação parado.
+	var elapsed := maxf(0.0, social_cue_time) * lerpf(0.90, 1.12, _var)
+	var accent := smoothstep(0.0, 0.18, elapsed) * (1.0 - smoothstep(0.46, 1.48, elapsed))
+	var reach := smoothstep(0.08, 0.42, elapsed) * (1.0 - smoothstep(0.95, 1.73, elapsed))
+	var pulse := sin(elapsed * 2.7)
+	var nod := smoothstep(0.0, 0.28, elapsed) * (1.0 - smoothstep(0.28, 0.56, elapsed))
+	var free := pose in ["em_pe", "conversar", "em_pe_falando", "sentar_falando", "sentado", "sentado_mesa", "sentado_reuniao", "digitar"]
 	match cue:
 		"atento":
-			r[B.CABECA] = r[B.CABECA] * qx(4.0 * pulse * w)
-		"apreensivo":
-			r[B.COLUNA] = r[B.COLUNA] * qx(4.5 * w)
-			r[B.CABECA] = r[B.CABECA] * qx(9.0 * w)
+			r[B.CABECA] *= qx((2.0 + 7.0 * nod + pulse) * w)
+			r[B.PEITO] *= qx(3.0 * w)
+		"apreensivo", "hesitate":
+			r[B.COLUNA] *= qx((4.0 + 3.0 * accent) * w)
+			r[B.CABECA] *= qx((6.0 + 7.0 * accent) * w) * qz((4.0 + pulse) * w)
+			r[B.OMBRO_E] *= qz(6.0 * reach * w)
+			r[B.OMBRO_D] *= qz(-5.0 * reach * w)
+			if free and cue == "hesitate":
+				r[B.BRACO_E] = r[B.BRACO_E].slerp(qy(-32) * qx(-28), reach * w)
+				r[B.ANTEBRACO_E] = r[B.ANTEBRACO_E].slerp(qx(-115), reach * w)
 		"aliviado":
-			r[B.PEITO] = r[B.PEITO] * qx(-4.0 * w)
-			r[B.CABECA] = r[B.CABECA] * qx(-3.0 * pulse * w)
+			r[B.PEITO] *= qx((-3.0 - 4.0 * accent + pulse) * w)
+			r[B.CABECA] *= qx((-4.0 * accent + 3.0 * reach) * w)
+			r[B.OMBRO_E] *= qz(-4.0 * reach * w)
+			r[B.OMBRO_D] *= qz(4.0 * reach * w)
 		"discorda":
-			r[B.CABECA] = r[B.CABECA] * qy((pulse - 0.5) * 16.0 * w)
+			r[B.CABECA] *= qy((2.0 * pulse + sin(elapsed * 11.0) * 12.0 * accent) * w)
+			r[B.PEITO] *= qy(-4.0 * reach * w)
 		"surpreso":
-			r[B.CABECA] = r[B.CABECA] * qx(-10.0 * w)
-			r[B.PEITO] = r[B.PEITO] * qx(-2.5 * w)
-		"explica":
-			r[B.ANTEBRACO_E] = r[B.ANTEBRACO_E] * qx((-4.0 - 13.0 * pulse) * w)
+			r[B.CABECA] *= qx((-3.0 - 9.0 * accent) * w)
+			r[B.PEITO] *= qx(-5.0 * accent * w)
+			r[B.OMBRO_E] *= qz(7.0 * accent * w)
+			r[B.OMBRO_D] *= qz(-7.0 * accent * w)
+		"explica", "idea", "stop":
+			var stop := cue == "stop"
+			r[B.CABECA] *= qx((4.0 * nod - 5.0 * accent + pulse) * w)
+			r[B.PEITO] *= qy(-7.0 * reach * w) * qx((-4.0 if stop else 3.0) * reach * w)
+			if free:
+				var upper := 69.0 if stop else (48.0 if cue == "idea" else 38.0)
+				var elbow := 33.0 if stop else (108.0 if cue == "idea" else 72.0)
+				r[B.BRACO_E] = r[B.BRACO_E].slerp(qz(13) * qx(-upper - 4.0 * pulse), reach * w)
+				r[B.ANTEBRACO_E] = r[B.ANTEBRACO_E].slerp(qx(-elbow), reach * w)
+				r[B.MAO_E] *= qx((-52.0 if stop else -12.0) * reach * w)
+		"weigh":
+			var side := sin((elapsed - 0.18) * 5.4)
+			r[B.CABECA] *= qz((2.0 + 6.5 * side * reach) * w)
+			r[B.PEITO] *= qy(5.0 * side * reach * w)
+			if free:
+				for signum: int in [1, -1]:
+					if signum == -1 and office_cup:
+						continue
+					var b := B.BRACO_E if signum == 1 else B.BRACO_D
+					r[b] = r[b].slerp(qz(18 * signum) * qx(-37), reach * w)
+					r[b + 1] = r[b + 1].slerp(qx(-74 - 15 * signum * side), reach * w)
+					r[b + 2] *= qy(-44.0 * signum * reach * w)
 
 
 func _compute(p: String) -> Array:
 	prop = ""
 	finger_tap = 0.0
+	_eye_lead = Vector2.ZERO
+	_accent = 0.0
+	_pause_weight = 0.0
+	_mouse = 0.0
 	_stand_off = Vector3.ZERO
 	var r := _base()
 	var root := Vector3.ZERO
@@ -585,6 +729,8 @@ func _compute(p: String) -> Array:
 			_arm(r, -1, 50, 10, 70)
 			root = Vector3(0, -hip * 0.42, -0.06 * H)
 			_head(r, -20)
+		"pull_drawer", "open_door", "write_board", "pool_shot", "read_book", "remote", "inspect", "tend_plant", "wash_hands", "brew":
+			root = _use_object(r, p)
 		"imprimir":
 			_stand(r)
 			var reach := smoothstep(0.1, 0.4, fposmod(t * 0.22 + _var, 1.0)) * (1.0 - smoothstep(0.6, 0.9, fposmod(t * 0.22 + _var, 1.0)))
@@ -592,6 +738,8 @@ func _compute(p: String) -> Array:
 			_arm(r, 1, 14, 8, 45)
 			r[B.COLUNA] = r[B.COLUNA] * qx(5 * reach)
 			_head(r, 14 + 8 * reach)
+		"break_time":
+			_stand(r)
 		"beber", "fumar":
 			_stand(r)
 			_sip(r, p)
@@ -779,6 +927,8 @@ func _compute(p: String) -> Array:
 		_:
 			_stand(r)
 			_head(r)
+	if emo.has("office") and p in ["em_pe_falando", "conversar", "sentar_falando", "sentado_reuniao"]:
+		_conversation_style(r)
 	if absf(social_yaw) > 0.0001 or social_listen > 0.003 or social_speak > 0.003:
 		var gaze_deg := rad_to_deg(social_yaw)
 		var n := maxf(0.0, sin(t * 2.7 + _var * TAU))
@@ -846,6 +996,24 @@ func _compute(p: String) -> Array:
 		var inner := 1 if dodge > 0.0 else -1
 		_arm(r, inner, 6, 2, 25)                   # o braço de dentro vem junto ao corpo
 	_body_language(r, p)
+	if p in ["em_pe", "em_pe_falando", "conversar"] and action.is_empty() and hold.is_empty() and sk.get_bone_count() >= B.Bn.TOTAL:
+		support_motion.standing(self, r)
+	if glance.weight > 0.0 and encounter.weight < 0.001:
+		glance.pose(self, r)
+	if p == "break_time" and not break_motion.kind.is_empty():
+		break_motion.apply(self, r, root + _stand_off)
+	elif p == "comer":
+		meal.eat(self, r, root + _stand_off)
+	elif p in ["beber", "brew"] and prop != "" and not office_cup:
+		meal.drink(self, r, root + _stand_off, prop == "caneca")
+	if p == "digitar" and emo.has("office") and action == "" and hold == "":
+		_desk_hands(r, root)
+	if encounter.weight > 0.001 and p in ["em_pe", "em_pe_falando", "conversar", "sentar_falando", "sentado", "sentado_mesa", "sentado_reuniao", "digitar"]:
+		encounter.pose(self, r, root + _stand_off)
+	if improv.weight > 0.001 and p in ["em_pe", "em_pe_falando", "sentar_falando"]:
+		improv.pose(self, r, root + _stand_off)
+	if confront.weight > 0.001 and (p in ["em_pe","sentar_falando"] or (p == "andar" and confront.role == "audience")):
+		return [r,confront.pose(self,r,root + _stand_off)]
 	return [r, root + _stand_off]
 
 
@@ -901,6 +1069,9 @@ func _fidget(period: float, dur: float, kinds: int) -> Array:
 ## Trabalhando sentado: digita em rajadas, vai ao mouse, e de tempo em tempo toma um gole, coça a
 ## cabeça, apoia o queixo, se espreguiça (cansado) ou esfrega os olhos (estressado).
 func _type(r: Array) -> void:
+	if emo.has("office"):
+		_work_rhythm(r, emo.office)
+		return
 	var burst := smoothstep(-0.2, 0.3, sin(t * 0.55 + _var * 9.0) + 0.4 * sin(t * 1.7))
 	var mouse := 1.0 - burst
 	var tapl := sin(t * 17.0 + _var * 3.0) * burst
@@ -952,6 +1123,166 @@ func _type(r: Array) -> void:
 	_head(r, lerpf(12.0, hp, w) + 1.5 * sin(t * 0.8))
 
 
+## Decide no começo da pausa e mantém a escolha até o fim do movimento.
+func _work_pause(profile: Dictionary, cycle: int) -> String:
+	var turn := (cycle + floori(_var * 11.0)) % 4
+	if profile.disguise or (profile.watched and _e("tension") > 0.36):
+		return "check"
+	if energy < 0.3 and turn % 2 == 0:
+		return "stretch"
+	if profile.headset and (turn == 0 or turn == 2 or profile.role == "phone" and turn == 3):
+		return "headset"
+	if profile.watch and (turn == 1 or profile.punctual and turn == 3):
+		return "watch"
+	if profile.glasses and turn == 2:
+		return "glasses"
+	if profile.coffee and turn % 2 == 1:
+		return "coffee"
+	if _e("tension") > 0.62:
+		return "check" if turn % 2 else "temple"
+	if profile.curious and turn == 0:
+		return "check"
+	if turn == 3:
+		return "review" if _e("focus") > 0.6 else "stretch"
+	match profile.role:
+		"design": return "frame"
+		"read": return "review"
+		"lead", "phone": return "check" if not profile.quiet else "review"
+		"keyboard": return "stretch" if turn == 1 else "review"
+	return "temple" if turn == 2 else "review"
+
+
+func _work_rhythm(r: Array, profile: Dictionary) -> void:
+	var focus := _e("focus", 0.5)
+	var nerves := _e("tension")
+	var clock := _work_clock
+	var phase := (clock + 26.0 * _var) / lerpf(8.6, 12.2, _var)
+	var cycle := floori(phase)
+	if cycle != _pause_index:
+		_pause_index = cycle
+		_pause_kind = _work_pause(profile, cycle)
+	var u := phase - cycle
+	var available := 1.0 - maxf(social_cue_weight, maxf(social_speak, social_listen))
+	if office_cup:
+		available = 0.0
+	var glance := smoothstep(0.0, 0.036, u) * (1.0 - smoothstep(0.166, 0.256, u)) * available
+	_pause_weight = smoothstep(0.012, 0.083, u) * (1.0 - smoothstep(0.18, 0.266, u)) * available
+	var w := _pause_weight
+	var role_offset := 0.38 if profile.role == "keyboard" else (-0.42 if profile.role in ["design", "read"] else 0.0)
+	var rhythm := sin(clock * 0.98 + _var * 9.0) + 0.48 * sin(clock * 2.1) + focus * 0.43 + role_offset
+	var burst := smoothstep(-0.28, 0.35, rhythm)
+	_mouse = 1.0 - burst
+	finger_tap = burst * (1.0 - w)
+	_arm(r, 1, 28, 6, 72, 0, 19)
+	_arm(r, -1, 28, 6, 72, 0, 18)
+	var pitch := 3.0 + 4.5 * burst
+	var lean := 5.5 + 4.0 * focus + 2.4 * burst
+	var yaw := sin(clock * 0.85 + _var * TAU) * (7.0 if profile.role == "design" else 3.0)
+	var tilt := 0.0
+	# Os olhos vão primeiro, depois a cabeça. O olhar do Worker para o chefe
+	# continua válido e não é sobrescrito no fim de cada quadro.
+	var side := 1.0 if _var > 0.5 else -1.0
+	match _pause_kind:
+		"headset", "glasses", "temple":
+			tilt = -7.0 * w
+			pitch += (8.0 if _pause_kind == "temple" else 3.5) * glance
+			_accent = 0.47 * glance
+		"watch":
+			pitch += 24.0 * glance
+			yaw += 12.0 * w
+			_eye_lead = Vector2(6, -8) * glance
+		"coffee":
+			prop = "caneca" if w > 0.05 else ""
+			_arm_mix(r, -1, [28, 6, 72, 0, 18], [62, 10, 142, 0, 28], w)
+			pitch -= 12.0 * w
+		"check":
+			yaw += side * 34.0 * w
+			pitch -= 8.0 * w
+			_eye_lead = Vector2(12.0 * side, 3.0) * glance
+			r[B.PEITO] *= qy(side * 9.0 * w)
+			_accent = (0.25 + nerves * 0.64) * glance
+		"stretch":
+			lean -= 16.0 * w
+			pitch -= 10.0 * w
+			r[B.OMBRO_E] *= qz(9.0 * w)
+			r[B.OMBRO_D] *= qz(-9.0 * w)
+		"frame":
+			lean -= 10.0 * w
+			tilt += 13.0 * side * w
+			yaw += 8.0 * sin(clock * 2.6) * glance
+		"review":
+			var scan := sin(clock * 4.7 + _var * TAU)
+			lean += 7.0 * w
+			yaw += 7.0 * scan * w
+			_eye_lead = Vector2(6.0 * scan, -2.0) * glance
+	r[B.COLUNA] = qx(lean)
+	r[B.CABECA] = qy(yaw) * qz(tilt)
+	_head(r, pitch - 0.46 * lean)
+
+
+## O posto padrão tem tampo a 75 cm e o teclado a 52 cm do assento.
+## Mãos alcançam as teclas e o mouse em espaço do corpo. O círculo do
+## cotovelo é o mesmo usado para puxadores, sem alongar as mãos.
+func _desk_hands(r: Array, root: Vector3) -> void:
+	var w := _pause_weight
+	var mouse := _mouse
+	var clock := _work_clock
+	var free := 1.0 - maxf(social_cue_weight, maxf(social_speak, social_listen))
+	for s: int in [1, -1]:
+		if s < 0 and office_cup:
+			continue
+		var use_mouse := mouse if s < 0 else 0.0
+		var tap := sin(clock * (14.0 if s == 1 else 17.0) + s) * finger_tap
+		var lateral := (0.101 + 0.015 * sin(clock * 2.3 + s) + use_mouse * 0.19) * s
+		var at := Vector3(lateral, 0.817 + tap * 0.004 - use_mouse * 0.009, 0.52 - H * 0.074 + 0.012 * cos(clock * 2.6 + s))
+		var hand := qy(-s * (13.0 - 12.0 * use_mouse)) * qx(1.0 + tap * 1.7) * qz(90.0 * s) * qx(-90.0)
+		var contact := free
+		var to_head := 0.0
+		if w > 0.0 and _pause_kind == "coffee" and s < 0:
+			contact *= 1.0 - w
+		elif w > 0.0 and _pause_kind == "watch" and s == 1:
+			at = at.lerp(Vector3(0.045, seat_h + 0.48, 0.31), w)
+			hand = hand.slerp(qy(-60) * qz(72) * qx(-90), w)
+		elif w > 0.0 and _pause_kind in ["headset", "glasses", "temple"] and s == 1:
+			var head := _rest_root + root
+			var orientation: Quaternion = r[B.RAIZ]
+			for bone: int in [B.COLUNA, B.PEITO, B.PESCOCO, B.CABECA]:
+				head += orientation * sk.get_bone_rest(bone).origin
+				orientation *= r[bone]
+			var ear := _pause_kind == "headset"
+			to_head = w
+			var target := Vector3(0.074, -0.049, 0.037) if ear else Vector3(0.057, -0.039, 0.079)
+			at = at.lerp(head + orientation * target * H, w)
+			at.z += sin(PI * w) * 0.061
+			hand = hand.slerp(orientation * qz(16) * qx(148 if ear else 163), w)
+		_reach_handle(r, root, s, at, contact, hand, to_head)
+
+
+func _conversation_style(r: Array) -> void:
+	var free := 1.0 - social_cue_weight
+	var outgoing := _e("openness")
+	var nerves := _e("tension")
+	var confident := _e("confidence") * (1.0 - nerves)
+	var pulse := 0.5 + 0.5 * sin(t * (3.3 + 0.75 * _var) + _var * 12.0)
+	var speaking := social_speak * free
+	var listening := social_listen * _e("listen") * free
+	var beat := pulse * pulse * speaking
+	_accent = beat * outgoing + listening * 0.42 * pulse
+	r[B.COLUNA] *= qx(6.0 * listening - 4.0 * confident * speaking)
+	r[B.CABECA] *= qz((6.0 if _var > 0.5 else -6.0) * listening) * qx(5.0 * pulse * listening)
+	_eye_lead = Vector2(sin(t * 3.4) * 7.0, -6.0) * nerves * (1.0 - pulse) * free
+	# Gestos de ênfase assimétricos. A caneca e as reações de evento têm prioridade.
+	for s: int in [1, -1]:
+		if s < 0 and office_cup:
+			continue
+		var upper := B.BRACO_E if s == 1 else B.BRACO_D
+		var lead := 1.0 if (s == 1) == (_var < 0.5) else 0.48
+		var lift := lead * beat * (0.4 + outgoing * 0.6)
+		r[upper] *= qz(s * lift * (8.0 + 13.0 * confident)) * qx(-17.0 * lift)
+		r[upper + 1] *= qx(-16.0 * lift)
+		r[upper + 2] *= qy(s * 28.0 * lift) * qz(s * 12.0 * lift)
+
+
 ## De pé com copo ou cigarro: segura na altura do peito e leva à boca de tempo em tempo.
 func _sip(r: Array, p: String) -> void:
 	var per := 6.5 if p == "fumar" else 5.0
@@ -970,7 +1301,7 @@ func _sip(r: Array, p: String) -> void:
 ## Ouvindo numa conversa: braços cruzados ou soltos, balança a cabeça de vez em quando.
 func _listen(r: Array) -> void:
 	var cross := float(fposmod(_var * 17.0, 1.0) < 0.5)
-	var arms: Array = [22, 10, 100, -70, 12] if cross > 0.5 else [4, 6, 14, 0, 0]
+	var arms: Array = [30, 12, 105, -67, 11] if cross > 0.5 else [4, 6, 14, 0, 0]
 	_arm(r, 1, arms[0], arms[1], arms[2], arms[3], arms[4])
 	_arm(r, -1, float(arms[0]) - 4.0, arms[1], float(arms[2]) + 4.0, arms[3], arms[4])
 	var nod := maxf(sin(t * 0.8 + _var * 3.0), 0.0)
@@ -993,8 +1324,8 @@ func _idle_arms(r: Array) -> void:
 		var tmp := r.duplicate()
 		match kind:
 			0:
-				_arm(tmp, 1, 22, 10, 100, -70, 12)
-				_arm(tmp, -1, 18, 10, 104, -70, 12)
+				_arm(tmp, 1, 30, 12, 105, -67, 11)
+				_arm(tmp, -1, 23, 11, 99, -69, 11)
 			1:
 				_arm(tmp, 1, -24, 8, 40, 0, -20)
 				_arm(tmp, -1, -24, 8, 40, 0, -20)
@@ -1011,8 +1342,8 @@ func _idle_arms(r: Array) -> void:
 		return
 	match kind:
 		0:
-			_arm_mix(r, 1, rest, [22, 10, 100, -70, 12], w)
-			_arm_mix(r, -1, rest, [18, 10, 104, -70, 12], w)
+			_arm_mix(r, 1, rest, [30, 12, 105, -67, 11], w)
+			_arm_mix(r, -1, rest, [23, 11, 99, -69, 11], w)
 		1:
 			_arm_mix(r, 1, rest, [-24, 8, 40, 0, -20], w)
 			_arm_mix(r, -1, rest, [-24, 8, 40, 0, -20], w)
@@ -1031,9 +1362,7 @@ func _stand(r: Array) -> void:
 	# o pé sai um pouco), o quadril cai do lado livre e o tronco compensa. A troca de apoio vem a
 	# cada 6 a 14 s, mais rápida em quem está inquieto, com um pequeno ajuste de equilíbrio.
 	var restless := _e("inquieto")
-	var per := lerpf(14.0, 6.0, _var) / (1.0 + restless * 1.5)
-	var tri := fposmod(t / per + _var * 3.1, 2.0)
-	var side := smoothstep(0.0, 0.22, tri) * (1.0 - smoothstep(1.0, 1.22, tri)) * 2.0 - 1.0
+	var side := support_motion.side
 	_support = side
 	var sway := sin(t * 0.7 + _var * 3.0) * 0.6 + sin(t * 1.9 + _var * 5.0) * 0.2 * (1.0 + restless * 2.0)
 	var free_l := maxf(-side, 0.0)        # perna esquerda livre quando o apoio é na direita
@@ -1063,6 +1392,13 @@ func _mocap_ok() -> bool:
 func _mocap_upper(r: Array, clip: String) -> void:
 	var rate := 0.85 + 0.3 * _var
 	mocap.sample(clip, t * rate + _var * 17.0, r, 1.0, UPPER)
+	# O clipe de pé foi gravado com o quadril dele. Ao usar o apoio próprio
+	# do personagem, a inclinação de repouso desse quadril não acompanha o
+	# tronco. Limita a extensão de cada vértebra, mantendo giro e balanço.
+	for bone: int in [B.COLUNA, B.PEITO, B.PESCOCO, B.CABECA]:
+		var pitch := (r[bone] as Quaternion).get_euler().x
+		var range_rad := 0.11 if bone == B.CABECA else 0.067
+		r[bone] *= Quaternion(Vector3.RIGHT, range_rad * tanh(pitch / range_rad) - pitch)
 
 
 ## Andar do clipe, no compasso da passada (o pé não escorrega). Parando, mistura com o parado.
@@ -1216,11 +1552,8 @@ func _sit(r: Array, p: String, hip: float) -> Vector3:
 			r[B.PEITO] = qx(6 + 2.5 * sob)
 			_head(r, 30)
 		"comer":
-			var c := 0.5 + 0.5 * sin(t * 1.9)
-			_arm(r, -1, 35 + 30 * c, 12, 80 + 60 * c)
-			_arm(r, 1, 40, 8, 80)
-			r[B.COLUNA] = qx(8)
-			_head(r, 8 - 8 * c)
+			# Os braços encontram o prato após aplicar olhar e postura.
+			_head(r, 1.0)
 		"dirigir":
 			_arm(r, 1, 52, 10, 48)
 			_arm(r, -1, 52, 10, 48)
@@ -1237,6 +1570,8 @@ func _sit(r: Array, p: String, hip: float) -> Vector3:
 			_arm(r, -1, 24, 10, 52)
 			r[B.COLUNA] = qx(-4)
 			_head(r)
+	if p in ["sentado_mesa", "sentado", "sentado_reuniao", "sentar_falando", "digitar", "sentar_celular"]:
+		root = support_motion.seated(self, r, root)
 	if is_seated_pose(p) and p != "sentado_alto":
 		_seated_feet(r, root, thigh)
 	_breath(r)
@@ -1248,11 +1583,11 @@ func _typing_weight() -> float:
 	return smoothstep(0.15, 0.6, phase) * (1.0 - smoothstep(5.2, 6.1, phase))
 
 
-func _seated_feet(r: Array, root: Vector3, thigh: float) -> void:
+func _seated_feet(r: Array, root: Vector3, thigh: float, reach := -1.0) -> void:
 	# A perna se adapta à altura real da cadeira e à estatura, sem alongar ossos.
 	var shin := float(j.get("knee", 0.5)) - float(j.get("ankle", 0.07))
 	var dy := float(j.get("ankle", 0.07)) - float(j.get("hip", 0.9)) - root.y
-	var dz := thigh * 0.9 - root.z
+	var dz := (thigh * 0.9 if reach < 0.0 else reach) - root.z
 	var d := clampf(sqrt(dy * dy + dz * dz), 0.08, thigh + shin - 0.002)
 	var hip_angle := atan2(dz, -dy) + acos(clampf((thigh * thigh + d * d - shin * shin) / (2.0 * thigh * d), -1.0, 1.0))
 	var knee_angle := PI - acos(clampf((thigh * thigh + shin * shin - d * d) / (2.0 * thigh * shin), -1.0, 1.0))
@@ -1762,3 +2097,121 @@ func _surf(r: Array, p: String) -> Vector3:
 			look = deg_to_rad(70.0)
 			_head(r, 6)
 			return Vector3(0, -hip * (0.05 + 0.22 * c), 0)
+
+
+## O alvo é a posição do puxador já transformada pelo giro da porta ou curso da gaveta.
+## Resolve cotovelo e punho em espaço local, sem esticar o braço de pessoas mais baixas.
+func _reach_handle(r: Array, root: Vector3, side: int, at: Vector3, weight: float, hand: Variant = null, to_head := 0.0) -> void:
+	if weight <= 0.0:
+		return
+	var arm := B.BRACO_E if side == 1 else B.BRACO_D
+	var shoulder := _rest_root + root
+	var parent: Quaternion = r[B.RAIZ]
+	for bone: int in [B.COLUNA, B.PEITO, arm - 1, arm]:
+		shoulder += parent * sk.get_bone_rest(bone).origin
+		if bone != arm:
+			parent *= r[bone]
+	var upper := sk.get_bone_rest(arm + 1).origin
+	var lower := sk.get_bone_rest(arm + 2).origin
+	var a := upper.length()
+	var b := lower.length() + (H * 0.052 if hand == null else 0.0)
+	var axis := shoulder.direction_to(at)
+	if axis.is_zero_approx():
+		return
+	var d := clampf(shoulder.distance_to(at), absf(a - b) + 0.01, a + b - 0.001)
+	var along := (a * a - b * b + d * d) / (2.0 * d)
+	# O cotovelo fica à frente da pessoa quando a mão sobe junto ao
+	# rosto. O polo de um puxador levaria o antebraço para trás da cabeça.
+	var pole := Vector3(side * 0.58, -1, lerpf(-0.55, 1.55, to_head)).slide(axis).normalized()
+	var elbow := axis * along + pole * sqrt(maxf(0, a * a - along * along))
+	var rot := Quaternion(upper.normalized(), parent.inverse() * elbow.normalized())
+	var fore := Quaternion(lower.normalized(), (parent * rot).inverse() * (axis * d - elbow).normalized())
+	r[arm] = (r[arm] as Quaternion).slerp(rot, weight)
+	r[arm + 1] = (r[arm + 1] as Quaternion).slerp(fore, weight)
+	if hand is Quaternion:
+		# 'at' já é a posição do pulso. Compensa a rotação do braço para a
+		# palma continuar paralela às teclas, mesmo quando a coluna se inclina.
+		var wrist: Quaternion = (parent * rot * fore).inverse() * hand
+		r[arm + 2] = (r[arm + 2] as Quaternion).slerp(wrist, weight)
+
+
+func _use_object(r: Array, p: String) -> Vector3:
+	_stand(r)
+	var root := Vector3.ZERO
+	var reach := smoothstep(0.0, 0.36, pose_t)
+	var scan := sin(pose_t * 3.4)
+	match p:
+		"pull_drawer", "open_door":
+			var low := false
+			for point: Vector3 in hand_contacts.values():
+				low = low or point.y < 0.75
+			var pull := smoothstep(0.32, 1.08, pose_t)
+			var lean := (14.0 if p == "pull_drawer" else 8.0) + (20.0 if low else 0.0)
+			r[B.COLUNA] *= qx(lean - 6.0 * pull)
+			r[B.PEITO] *= qy(scan * 4.0)
+			_arm(r, -1, 45 - 26 * pull, 12, 29 + 45 * pull, 0, 12)
+			_arm(r, 1, 8 + 18 * pull, 14, 33 + 21 * pull)
+			root.z = -(0.13 if p == "pull_drawer" else 0.08) * pull
+			if low:
+				root.y = -0.16
+				for side: int in [-1, 1]:
+					_leg_ik(r, side, root, Vector3(side * 0.1, j.get("ankle", 0.08), 0.0))
+			_head(r, 13 + scan * 3)
+		"write_board":
+			prop = "marker"
+			var line := sin(pose_t * 7.3)
+			r[B.PEITO] *= qy(scan * 7.0)
+			_arm(r, -1, 71 + 8 * line, 9, 36 + 5 * line, 0, 14 + 16 * scan)
+			r[B.MAO_D] = qz(14 * sin(pose_t * 12.0))
+			_head(r, -5 + line * 2)
+		"pool_shot":
+			prop = "cue"
+			var hit := smoothstep(0.64, 0.85, pose_t) - 0.65 * smoothstep(1.1, 1.65, pose_t)
+			var aim := 1.0 - smoothstep(1.7, 2.45, pose_t)
+			r[B.COLUNA] *= qx(34 * aim) * qy(-13 * aim)
+			r[B.PEITO] *= qx(14 * aim)
+			_arm(r, 1, 75 + 29 * aim, 8, 13, 0, 13)
+			_arm(r, -1, 14 + 28 * hit, 12, 78 - 32 * hit)
+			_head(r, -27 * aim)
+		"read_book":
+			prop = "book"
+			var turn := pow(maxf(0.0, sin(2.5 * pose_t)), 6.0)
+			_arm(r, 1, 21 + 6 * turn, 8, 76 + 13 * turn, 0, 14 + 23 * turn)
+			_arm(r, -1, 22, 8, 76, 0, 13)
+			_head(r, 27 + scan)
+			r[B.CABECA] *= qy(4 * scan)
+		"remote":
+			prop = "remote"
+			var press := reach * (1.0 - smoothstep(1.0, 1.7, pose_t))
+			_arm(r, -1, 19 + 42 * press, 7, 64 - 32 * press, 0, 9)
+			r[B.MAO_D] *= qx(8 * sin(pose_t * 9.0) * press)
+			_head(r, -7.0)
+		"inspect":
+			_arm(r, -1, 34, 11, 129, 0, 35)
+			_arm(r, 1, 19, 9, 89, 0, 49)
+			r[B.CABECA] *= qy(scan * 9)
+			_head(r, -4 + 6 * sin(pose_t * 1.5))
+		"tend_plant":
+			r[B.COLUNA] *= qx(14 + scan * 3.0)
+			_arm(r, -1, 47 + scan * 12, 19, 42, 0, 10)
+			_arm(r, 1, 36 - scan * 8, 9, 51 + scan * 8)
+			_head(r, 15.0)
+		"brew":
+			var lift := smoothstep(1.75, 2.35, pose_t)
+			var sip := smoothstep(2.38, 3.04, pose_t) * (1.0 - smoothstep(3.61, 4.12, pose_t))
+			_arm(r, 1, 19, 12, 24)
+			_arm_mix(r, -1, [46, 6, 34, 0, 19], [25, 10, 92, 0, 18], lift)
+			if sip > 0:
+				_arm_mix(r, -1, [25, 10, 92, 0, 18], [58, 10, 146, 0, 30], sip)
+			if pose_t >= 1.8:
+				prop = "caneca"
+			r[B.COLUNA] *= qx(8 * (1 - lift))
+			_head(r, 14 * (1 - lift) - 5 * sip)
+		"wash_hands":
+			r[B.COLUNA] *= qx(10)
+			for side: int in [-1, 1]:
+				var rub := side * sin(pose_t * 11.0)
+				_arm(r, side, 38 + 4 * rub, 4, 52 - 3 * rub, 0, 25)
+				r[B.MAO_E if side == 1 else B.MAO_D] = qz(rub * 16)
+			_head(r, 25)
+	return root

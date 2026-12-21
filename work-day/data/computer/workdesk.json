@@ -1,0 +1,45 @@
+{
+  "agencia": {
+    "portal": "Estúdio Meridiano",
+    "category": "Criação e mídia",
+    "app": "Estúdio",
+    "document": "Plano de campanha",
+    "brief": "Uma ideia, duas peças. A marca precisa aparecer tanto na tela do celular quanto no cartaz de rua. Reserve uma área para a assinatura e confirme a chamada antes de fechar os arquivos.",
+    "checks": ["Comparar os cortes vertical e horizontal", "Validar assinatura e chamada", "Conferir verba e calendário de mídia"],
+    "sample": "Propus uma frase curta na primeira peça e uma demonstração na segunda. A versão vertical leva o nome da marca no alto. A versão horizontal deixa a chamada à direita. As duas usam a mesma assinatura.",
+    "revision": "Ajustei o corte vertical e levei a assinatura para a área segura. Reorganizei a sequência para abrir com a demonstração.",
+    "manual": "Aprovação em duas etapas. A direção revisa a proposta. A produção fecha as artes depois de conferir formatos, direitos de imagem e verba."
+  },
+  "advocacia": {
+    "portal": "Arquivo Vasconcellos & Brandão",
+    "category": "Protocolos e prazos",
+    "app": "Minutas",
+    "document": "Memória de conferência",
+    "brief": "Prepare uma cronologia curta do caso. Liste os documentos disponíveis, separe as pendências e assinale quem confere a minuta antes do protocolo.",
+    "checks": ["Conferir partes e identificação da pasta", "Cruzar datas da minuta com os anexos", "Reservar a revisão do responsável"],
+    "sample": "Separei a minuta, a correspondência com o cliente e o índice de anexos em ordem cronológica. Marquei as referências que precisam de conferência do responsável antes de fechar a pasta.",
+    "revision": "Reordenei os anexos por data e acrescentei referências no índice. A minuta continua interna até a revisão final.",
+    "manual": "O arquivo é interno. A revisão de cada pasta passa pela conferência de nomes, datas e anexos. O jogo não envia documentos a tribunais."
+  },
+  "atendimento": {
+    "portal": "Central Conecta",
+    "category": "Operação e qualidade",
+    "app": "Atendimentos",
+    "document": "Roteiro de atendimento",
+    "brief": "Prepare um roteiro curto para a próxima rodada de atendimento. Separe o que a equipe resolve no primeiro contato das exceções encaminhadas à supervisão.",
+    "checks": ["Explicar o próximo passo ao cliente", "Separar retornos de casos encerrados", "Registrar exceções para a supervisão"],
+    "sample": "O roteiro abre com a confirmação do motivo da ligação. O atendente informa a próxima etapa e registra se o cliente precisa de retorno. As exceções seguem para a supervisão com um resumo do caso.",
+    "revision": "Separei as situações de retorno das solicitações encerradas e acrescentei uma pergunta de confirmação antes de fechar cada contato.",
+    "manual": "Os casos são fictícios. A supervisão confere por amostra se a orientação foi clara e se os retornos ficaram registrados."
+  },
+  "responses": {
+    "regular": "Recebi o recado. Vou conferir na próxima pausa.",
+    "focused": "Vi a mensagem. Estou fechando uma parte do trabalho e já volto a isso.",
+    "busy": "Li seu recado. Hoje estou com a fila cheia, então pode demorar um pouco.",
+    "file": "Abri a cópia de {file}. Se você mudar o original, me envie a versão nova.",
+    "submitted": "Deixei a versão {version} de {project} para sua revisão.",
+    "requested": "Prepare uma entrega de {project}. {instruction}",
+    "approved": "Versão {version} de {project} aprovada. Pode seguir com a produção.",
+    "revision": "Revise a versão {version} de {project}. {instruction}"
+  }
+}

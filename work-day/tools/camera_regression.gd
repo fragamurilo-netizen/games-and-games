@@ -152,6 +152,9 @@ func _run() -> void:
 			break
 	game._process(0.01)
 	_check(not game.hud.modal_open() and not rig.is_mouse_look_active() and rig._port.visible, "fechamento não recaptura sem pedido")
+	# O clique real de mira ou de cursor acima pode ter acertado um móvel.
+	if game.sim.boss.task.has("object_index"):
+		_cancel_by_key(CameraRig.Mode.PRIMEIRA)
 	_key(KEY_ESCAPE)
 	_check(rig.is_management() and CameraRig.cutaway_enabled and rig.cam.get_cull_mask_value(CameraRig.PLAYER_LAYER), "Esc recupera gerencial, recorte e corpo")
 	_check(rig.cam.global_transform.is_equal_approx(original_rig), "enquadramento gerencial regressa ao mesmo ponto")
@@ -174,7 +177,29 @@ func _run() -> void:
 	start = float(game.sim.abs_min)
 	game._process(0.2)
 	_check(is_equal_approx(float(game.sim.abs_min), start), "relógio pausado continua pausado")
+	_test_object_cancel()
 	_finish()
+
+
+func _cancel_by_key(view: int) -> void:
+	var event := InputEventKey.new()
+	event.keycode = KEY_ESCAPE
+	event.pressed = true
+	get_viewport().push_input(event, true)
+	_check(game.sim.boss.task.is_empty() and rig.mode == view, "Esc cancela móvel sem trocar a câmera %d" % view)
+
+
+func _test_object_cancel() -> void:
+	var objects: OfficeObjects = game.builder.objects
+	for view: int in [CameraRig.Mode.TERCEIRA, CameraRig.Mode.PRIMEIRA]:
+		rig.set_mode(view)
+		for item: Dictionary in objects.targets:
+			if item.recipe == "planta_alta" and objects.use(game.sim, item.index).is_empty():
+				break
+		_check(game.sim.boss.task.has("object_index"), "ação iniciada para testar Esc na câmera %d" % view)
+		_cancel_by_key(view)
+		_key(KEY_ESCAPE)
+		_check(rig.is_management(), "segundo Esc volta para a gerência")
 
 
 func _finish() -> void:

@@ -275,6 +275,11 @@ def service_wing(d):
     z_bath = next(i for i, row in enumerate(rows) if row[-1] == "O")
     z_hr = next(i for i in range(z_bath, len(rows)) if rows[i][-1] != "O")
     assert z_bath >= 5 and len(rows) - z_hr >= 6
+    # A fachada leste agora fica 5 m adiante. Os televisores seguem a parede,
+    # mantendo o corredor livre e a seleção sobre a tela.
+    for item in d["moveis"]:
+        if item["m"] == "tv_parede" and item["p"][0] == x - 0.08:
+            item["p"][0] += 5
     d["planta"] = [r + ("J" if i < z_bath else "O" if i < z_hr else "H") * 5 for i, r in enumerate(rows)]
     bathroom = d["salas"]["B"]
     bathroom["navegacao"] = "banheiro"
@@ -313,6 +318,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     for name, fn in (("agencia", agencia), ("advocacia", advocacia), ("atendimento", atendimento)):
         d = service_wing(fn())
+        d["identidade"] = name
         with open(os.path.join(out, name + ".json"), "w", encoding="utf-8") as f:
             json.dump(d, f, ensure_ascii=False, indent=1)
         n_desks = sum(1 for m in d["moveis"] if m.get("id", "").startswith(("mesa_", "baia_")))

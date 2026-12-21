@@ -7,6 +7,8 @@ extends RefCounted
 ## escritório parecer habitado. Os detalhes variam por móvel com uma semente da posição.
 
 const UP := Vector3.UP
+const Identity = preload("res://scripts/office/office_identity.gd")
+const WALL_FORMS := ["quadro_parede", "tv_parede", "logo_parede", "quadro_branco"]
 
 static var _leaf_cache: Dictionary = {}
 
@@ -17,6 +19,17 @@ static func build(mb: MeshBatch, f: Dictionary, ctx: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("%s|%.2f|%.2f" % [forma, xf.origin.x, xf.origin.z])
 	var c := {"mb": mb, "f": f, "xf": xf, "rng": rng, "h": float(ctx.get("altura", 3.0)), "ctx": ctx}
+	if f.get("recipe", "") == "carro":
+		var car := preload("res://scripts/home/home_car.gd").new()
+		car.build(xf)
+		var parent: Node3D = ctx.get("home_car_parent")
+		if parent != null:
+			parent.add_child(car)
+			ctx["home_car"] = car
+		else:
+			car.bake_into(mb)
+			car.free()
+		return
 	match forma:
 		"estacao": _estacao(c, false)
 		"baia": _estacao(c, true)
@@ -60,6 +73,12 @@ static func build(mb: MeshBatch, f: Dictionary, ctx: Dictionary) -> void:
 # ------------------------------------------------------------------ móvel feito só de dados
 
 static func _caixas(c: Dictionary) -> void:
+	if c.f.get("recipe") == "chuveiro":
+		# A cabine completa, com fechamento opaco, vem de HomeShower.
+		return
+	if c.f.get("recipe") == "vaso_sanitario":
+		_vaso_casa(c)
+		return
 	## Móvel simples descrito na receita: "caixas" = [[x, y, z, larg, alt, prof, papel], ...].
 	## Serve para pôr objetos novos (casa, carro, cama) no jogo sem código; a frente de arte pode
 	## trocar depois por uma forma desenhada.
@@ -85,7 +104,7 @@ static func _t(c: Dictionary, x: float, y: float, z: float, yaw := 0.0, pitch :=
 
 static func _m(c: Dictionary, role: String, fallback := "mesa_branca") -> Material:
 	var mats: Dictionary = (c["f"] as Dictionary).get("mat", {})
-	return Mats.surface(mats.get(role, fallback))
+	return Mats.surface(mats.get(role, fallback), 1 if c.f.get("forma", "") in WALL_FORMS else 0)
 
 
 static func _s(name: Variant) -> Material:
@@ -124,6 +143,12 @@ static func _tint(rng: RandomNumberGenerator, base: Color, amount := 0.08) -> Co
 
 
 # ------------------------------------------------------------------ cadeiras
+
+static func _seat_part(c: Dictionary, v: Dictionary) -> Dictionary:
+	var pos := Vector3(v.p[0], 0, v.p[1])
+	var away := Basis(Vector3.UP, _yaw_for(v)) * Vector3.FORWARD * 0.14
+	return _part(c, "chair", pos, away, 0.12)
+
 
 static func _office_chair(c: Dictionary, x: float, z: float, yaw: float, fab: Material, exec := false) -> void:
 	## Cadeira giratória. Pessoa olhando para -z local (encosto em +z). yaw gira no espaço do móvel.
@@ -183,7 +208,17 @@ static func _monitor(c: Dictionary, x: float, z: float, y: float, yaw := 0.0, w 
 	var sh := (hh - 0.03) * 0.5
 	var center := Vector3(0, 0.12 + hh * 0.5 + 0.065, -0.0044)
 	register_interaction(c, "", b * center, b.basis, Vector2(sw, sh))
-	var style := posmod(hash(str((c["f"] as Dictionary).get("id", "mesa"))), 3)
+	var style := int(c.ctx.get("identity", {}).get("display", 0))
+	# O monitor auxiliar recebe indicadores. Na mesa dupla o principal continua
+	# com o aplicativo da empresa, inclusive ao interagir com a segunda tela.
+	var desk := str(c.f.get("id", ""))
+	var auxiliary := x > 0.0 if c.get("dual_monitor", false) else posmod(hash(desk), 4) == 0
+	if auxiliary or desk in ["mesa_ti", "recepcao"]:
+		style = 3
+	_display(mb, b, center, sw, sh, style)
+
+
+static func _display(mb: MeshBatch, b: Transform3D, center: Vector3, sw: float, sh: float, style: int) -> void:
 	mb.quad(b * (center + Vector3(-sw, -sh, 0)), b * (center + Vector3(sw, -sh, 0)),
 		b * (center + Vector3(sw, sh, 0)), b * (center + Vector3(-sw, sh, 0)),
 		b.basis * Vector3.BACK, Mats.office_display(style), Color.WHITE,
@@ -198,7 +233,7 @@ static func _laptop(c: Dictionary, x: float, z: float, y: float, yaw := 0.0) -> 
 	mb.box(b * Transform3D(Basis.IDENTITY, Vector3(0, 0.017, 0.02)), Vector3(0.29, 0.002, 0.1), _s("metal_preto"))
 	var lid := b * Transform3D(Basis(Vector3.RIGHT, -0.25), Vector3(0, 0.016, -0.11))
 	mb.rbox(lid * Transform3D(Basis.IDENTITY, Vector3(0, 0.11, 0)), Vector3(0.33, 0.22, 0.008), 0.004, al)
-	mb.box(lid * Transform3D(Basis.IDENTITY, Vector3(0, 0.11, 0.0045)), Vector3(0.3, 0.19, 0.002), _s("tela_monitor"))
+	_display(mb, lid, Vector3(0, 0.11, 0.005), 0.15, 0.095, 3)
 
 
 static func register_interaction(c: Dictionary, item: String, position: Vector3, orientation := Basis.IDENTITY, radii := Vector2.ZERO) -> void:
@@ -209,10 +244,31 @@ static func register_interaction(c: Dictionary, item: String, position: Vector3,
 		targets.append({"desk": desk, "item": item, "position": position, "basis": orientation, "radii": radii})
 
 
+static func _part(c: Dictionary, motion: String, pivot: Vector3, travel := Vector3.ZERO, angle := 0.0) -> Dictionary:
+	# O editor e as salas fora do escritório também usam estas receitas.
+	var objects: OfficeObjects = c.ctx.get("objects")
+	return objects.part(c, motion, pivot, travel, angle) if objects != null else c
+
+
+static func _handle(c: Dictionary, at: Vector3, side := -1) -> void:
+	if c.has("part_data"):
+		c.ctx.objects.register_handle(c, at, side)
+
+
 static func _keyboard(c: Dictionary, x: float, z: float, y: float, yaw := 0.0) -> void:
 	var dark := _s("metal_preto")
 	_rbox(c, x, y + 0.01, z, Vector3(0.42, 0.02, 0.13), 0.006, dark, Color.WHITE, yaw)
-	_box(c, x, y + 0.021, z, Vector3(0.39, 0.004, 0.1), _s("plastico_branco_fosco"), Color(0.25, 0.26, 0.28), yaw)
+	var keys := _s("plastico_branco_fosco")
+	var base := _t(c, x, y + 0.023, z, yaw)
+	for row in 5:
+		for col in 16:
+			if row == 4 and col in [5, 6, 7, 8, 9]:
+				continue
+			var wide := row == 4 and col == 4
+			var pt := Vector3((col - 7.5 + (2.5 if wide else 0.0)) * 0.0245, 0, (row - 2) * 0.022)
+			var cap := Vector3(0.144 if wide else 0.022, 0.008, 0.019)
+			(c.mb as MeshBatch).box(base.translated_local(pt), cap, keys, Color(0.24, 0.26, 0.29) if col < 13 else Color(0.34, 0.36, 0.39))
+	(c.mb as MeshBatch).tube(PackedVector3Array([base * Vector3(0, 0, -0.06), base * Vector3(0, -0.019, -0.12), base * Vector3(0.12, -0.018, -0.21), base * Vector3(0.13, -0.02, -0.35)]), PackedFloat32Array([0.002, 0.002, 0.002, 0.002]), dark, Color.WHITE, 6)
 	var mx := x + cos(yaw) * 0.3
 	var mz := z - sin(yaw) * 0.3
 	(c["mb"] as MeshBatch).sphere(_t(c, mx, y + 0.005, mz, yaw), Vector3(0.032, 0.02, 0.055), dark, Color.WHITE, 4, 10, 0.0, 1.0)
@@ -292,11 +348,13 @@ static func _estacao(c: Dictionary, baia: bool) -> void:
 	_rbox(c, 0, 0.75 + bh * 0.5, -0.41, Vector3(w, bh, 0.035), 0.012, biombo)
 	_box(c, 0, 0.75 + bh + 0.005, -0.41, Vector3(w, 0.012, 0.04), _s("aluminio"))
 	if baia:
+		Identity.end_caps(c.mb, c.f, c.ctx.get("identity", {}))
 		for sx: float in [-1.0, 1.0]:
 			_rbox(c, sx * (w * 0.5 + 0.015), 0.62, -0.06, Vector3(0.035, 1.24, 0.74), 0.012, biombo)
 			_box(c, sx * (w * 0.5 + 0.015), 1.245, -0.06, Vector3(0.04, 0.012, 0.74), _s("aluminio"))
 	# monitor(es), teclado, objetos pessoais
 	var two := not baia and rng.randf() < 0.45
+	c["dual_monitor"] = two
 	if two:
 		_monitor(c, -0.3, -0.25, 0.75, 0.15, 0.52)
 		_monitor(c, 0.3, -0.25, 0.75, -0.15, 0.52)
@@ -311,11 +369,13 @@ static func _estacao(c: Dictionary, baia: bool) -> void:
 		_papers(c, 0.36, 0.1, 0.75, 2, rng)
 	var donos: Dictionary = (c["ctx"] as Dictionary).get("donos", {})
 	var fid := str((c["f"] as Dictionary).get("id", ""))
-	if donos.has(fid):
+	if c.ctx.has("stations") and fid != "":
+		# Guarde só o necessário para redesenhar os objetos dessa pessoa.
+		# A cadeira, as telas e a mesa continuam na geometria fixa.
+		c.ctx.stations[fid] = {"f": c.f, "dual_monitor": two, "state": rng.state, "baia": baia}
+	elif donos.has(fid):
 		# mesa de alguém: as coisas dela (gostos, manias, bicho, filhos)
 		DeskProps.draw(c, donos[fid], baia)
-		if not baia and rng.randf() < 0.4:
-			_box(c, 0.45, 0.76, 0.15, Vector3(0.075, 0.012, 0.15), _s("metal_preto"), Color.WHITE, 0.3)   # celular
 	elif not donos.is_empty():
 		DeskProps.vacant(c, baia)
 	elif not baia:
@@ -333,7 +393,7 @@ static func _estacao(c: Dictionary, baia: bool) -> void:
 	# cadeira
 	for v: Dictionary in _vagas(c, "trabalhar"):
 		var p: Array = v["p"]
-		_office_chair(c, float(p[0]), float(p[1]), _yaw_for(v), _m(c, "cadeira", "tecido_cadeira"))
+		_office_chair(_seat_part(c, v), float(p[0]), float(p[1]), _yaw_for(v), _m(c, "cadeira", "tecido_cadeira"))
 
 
 static func _mesa_diretor(c: Dictionary) -> void:
@@ -365,11 +425,14 @@ static func _mesa_diretor(c: Dictionary) -> void:
 	for k in 3:
 		_cyl(c, -0.8 + (k - 1) * 0.012, 0.8, -0.3, 0.004, 0.004, 0.12, _s("metal_preto"), [Color(0.1, 0.2, 0.6), Color.WHITE, Color(0.7, 0.1, 0.1)][k], 6)
 	_papers(c, 0.1, -0.25, 0.77, 3, rng)
-	_box(c, -0.75, 0.86, -0.35, Vector3(0.18, 0.15, 0.012), _s("moldura_preta"), Color.WHITE, 0.5)
-	_mug(c, 0.25, 0.25, 0.77, Color(0.95, 0.95, 0.93))
+	if c.ctx.has("stations") and str(c.f.id).begins_with("mesa_socio_"):
+		c.ctx.stations[c.f.id] = {"f": c.f, "dual_monitor": false, "state": rng.state, "baia": false, "executive": true}
+	else:
+		_box(c, -0.75, 0.86, -0.35, Vector3(0.18, 0.15, 0.012), _s("moldura_preta"), Color.WHITE, 0.5)
+		_mug(c, 0.25, 0.25, 0.77, Color(0.95, 0.95, 0.93))
 	for v: Dictionary in _vagas(c, "chefe"):
 		var p: Array = v["p"]
-		_office_chair(c, float(p[0]), float(p[1]), _yaw_for(v), _m(c, "cadeira", "couro_preto"), true)
+		_office_chair(_seat_part(c, v), float(p[0]), float(p[1]), _yaw_for(v), _m(c, "cadeira", "couro_preto"), true)
 	for v: Dictionary in _vagas(c, "visita_chefe"):
 		var p: Array = v["p"]
 		_side_chair(c, float(p[0]), float(p[1]), _yaw_for(v), _m(c, "visita", "couro_caramelo"), _s("metal_preto"))
@@ -392,7 +455,7 @@ static func _mesa_reuniao(c: Dictionary) -> void:
 		_cyl(c, gx, 0.99, 0.1, 0.018, 0.018, 0.03, _s("metal_preto"))
 	for v: Dictionary in _vagas(c, "reuniao"):
 		var p: Array = v["p"]
-		_office_chair(c, float(p[0]), float(p[1]), _yaw_for(v), _m(c, "cadeira", "tecido_cadeira"))
+		_office_chair(_seat_part(c, v), float(p[0]), float(p[1]), _yaw_for(v), _m(c, "cadeira", "tecido_cadeira"))
 		if rng.randf() < 0.4:
 			var zz := float(p[1]) * 0.55
 			_papers(c, float(p[0]), zz, 0.77, rng.randi_range(1, 3), rng)
@@ -509,8 +572,14 @@ static func _armario_baixo(c: Dictionary) -> void:
 	_box(c, 0, 0.02, 0.01, Vector3(1.76, 0.04, 0.42), _s("metal_preto"))
 	for k in 4:
 		var x := -0.675 + k * 0.45
-		_box(c, x, 0.4, 0.232, Vector3(0.44, 0.66, 0.006), body, Color(0.95, 0.95, 0.95))
-		_box(c, x + (0.18 if k % 2 == 0 else -0.18), 0.55, 0.24, Vector3(0.012, 0.16, 0.012), pux)
+		var front := _part(c, "drawer", Vector3.ZERO, Vector3(0, 0, 0.27)) if k == 1 else c
+		if k == 1:
+			_handle(front, Vector3(x - 0.18, 0.55, 0.24), 1)
+			_box(front, x, 0.12, 0.06, Vector3(0.425, 0.02, 0.34), body)
+			for j in 4:
+				_box(front, x, 0.15 + j * 0.055, 0.06, Vector3(0.31, 0.05, 0.26), _s("papelada"))
+		_box(front, x, 0.4, 0.232, Vector3(0.44, 0.66, 0.006), body, Color(0.95, 0.95, 0.95))
+		_box(front, x + (0.18 if k % 2 == 0 else -0.18), 0.55, 0.24, Vector3(0.012, 0.16, 0.012), pux)
 	_binder_row(c, -0.8, 0.0, 0.75, rng.randi_range(4, 8), rng)
 	_small_plant(c, 0.6, 0.0, 0.75, rng)
 
@@ -534,35 +603,85 @@ static func _aparador(c: Dictionary) -> void:
 
 static func _arquivo(c: Dictionary) -> void:
 	var body := _m(c, "corpo", "metal_grafite")
-	_rbox(c, 0, 0.66, 0, Vector3(0.5, 1.32, 0.64), 0.006, body)
+	for side: float in [-1.0, 1.0]:
+		_rbox(c, side * 0.24, 0.66, 0, Vector3(0.02, 1.32, 0.64), 0.004, body)
+	_rbox(c, 0, 1.31, 0, Vector3(0.50, 0.02, 0.64), 0.004, body)
+	_box(c, 0, 0.66, -0.31, Vector3(0.48, 1.32, 0.02), body)
 	for k in 4:
 		var y := 0.18 + k * 0.32
-		_box(c, 0, y, 0.322, Vector3(0.46, 0.3, 0.005), body, Color(0.93, 0.93, 0.93))
-		_box(c, 0, y + 0.08, 0.33, Vector3(0.16, 0.02, 0.02), _s("aluminio"))
-		_box(c, 0, y + 0.03, 0.326, Vector3(0.08, 0.04, 0.003), _s("papelada"))
+		var drawer := _part(c, "drawer", Vector3.ZERO, Vector3(0, 0, 0.32)) if k == 2 else c
+		_rbox(drawer, 0, y, 0.31, Vector3(0.456, 0.307, 0.023), 0.005, body)
+		_rbox(drawer, 0, y + 0.08, 0.348, Vector3(0.16, 0.017, 0.02), 0.004, _s("aluminio"))
+		for side: float in [-1.0, 1.0]:
+			_box(drawer, side * 0.074, y + 0.08, 0.334, Vector3(0.012, 0.014, 0.03), _s("aluminio"))
+		_box(drawer, 0, y + 0.03, 0.323, Vector3(0.08, 0.04, 0.003), _s("papelada"))
+		if k == 2:
+			_handle(drawer, Vector3(0, y + 0.08, 0.348))
+			_box(drawer, 0, y - 0.138, 0, Vector3(0.43, 0.02, 0.6), body)
+			for side: float in [-1.0, 1.0]:
+				_box(drawer, side * 0.21, y - 0.044, 0, Vector3(0.012, 0.19, 0.6), body)
+			for n in 12:
+				var tint := Color("e7be74") if n % 3 else Color("77acb4")
+				_box(drawer, 0, y, 0.27 - 0.038 * n, Vector3(0.39, 0.25, 0.025), _s("papelada"), tint)
+				_box(drawer, (n % 3 - 1) * 0.11, y + 0.125, 0.27 - 0.038 * n, Vector3(0.1, 0.022, 0.02), _s("papelada"), tint)
+
+
+static func _cold_storage(c: Dictionary, width: float, height: float, depth: float, body: Material) -> void:
+	var lining := _s("plastico_branco_fosco")
+	var half := width * 0.5
+	var front := depth * 0.5
+	for s: float in [-1.0, 1.0]:
+		_rbox(c, s * (half - 0.017), height * 0.5, -0.02, Vector3(0.034, height, depth - 0.04), 0.008, body)
+		_rbox(c, 0, height * 0.5 + s * (height * 0.5 - 0.018), -0.02, Vector3(width, 0.036, depth - 0.04), 0.008, body)
+	_box(c, 0, height * 0.5, -front + 0.025, Vector3(width - 0.06, height - 0.05, 0.05), lining)
+	var levels := 5 if height > 1.0 else 2
+	for k in levels:
+		var y := 0.1 + k * (height - 0.12) / levels
+		_box(c, 0, y, -0.02, Vector3(width - 0.06, 0.014, depth - 0.11), lining)
+		for j in 3:
+			var x := (j - 1) * width * 0.22
+			var color := [Color("3b8270"), Color("d8873d"), Color("78a5c2")][(j+k)%3] as Color
+			_cyl(c, x, y + 0.01, 0.04, 0.039, 0.039, 0.145, lining, color)
+			_cyl(c, x, y + 0.155, 0.04, 0.04, 0.014, 0.033, lining, color)
+			_cyl(c, x, y + 0.188, 0.04, 0.016, 0.016, 0.022, _s("inox"))
+			_cyl(c, x, y + 0.052, 0.04, 0.04, 0.04, 0.065, _s("papelada"))
+	var doors := 2 if height > 1.0 else 1
+	var w := width / doors
+	for k in doors:
+		var s := 1.0 if k == 0 else -1.0
+		var x := s * (w * 0.5 - half)
+		var door := _part(c, "door", Vector3(-s * half, 0, front - 0.02), Vector3.ZERO, -s * 1.24)
+		var hx := x + s * (w * 0.5 - 0.05)
+		_handle(door, Vector3(hx, height * 0.55, front + 0.058), 1 if doors == 2 and k == 0 else -1)
+		_rbox(door, x, height * 0.5, front - 0.015, Vector3(w - 0.005, height - 0.012, 0.046), 0.012, body)
+		_rbox(door, x, height * 0.5, front - 0.042, Vector3(w - 0.056, height - 0.09, 0.02), 0.008, lining)
+		var grip := _s("metal_preto")
+		_cyl(door, hx, height * 0.4, front + 0.058, 0.015, 0.015, height * 0.30, grip)
+		for u: float in [0.41, 0.69]:
+			_hcyl(door, hx, height * u, front + 0.034, 0.01, 0.056, grip, false)
+		for v in 4:
+			_box(door, x, 0.06 + v * 0.014, front + 0.01, Vector3(w * 0.54, 0.005, 0.004), grip)
+		if height > 1.0 and k == 0:
+			_cyl(door, x, 1.46, front + 0.02, 0.016, 0.016, 0.012, _s("metal_preto"))
+			_box(door, x, 1.4, front + 0.012, Vector3(0.1, 0.13, 0.003), _s("papelada"), Color(1, 0.95, 0.6))
+			for row in 5:
+				_box(door, x, 1.426 - 0.014 * row, front + 0.015, Vector3(0.058 if row == 4 else 0.077, 0.002, 0.001), grip)
+		elif height > 1.0:
+			_rbox(door, x, 1.37, front + 0.017, Vector3(0.145, 0.087, 0.012), 0.004, grip)
+			for dot in 4:
+				_box(door, x - 0.042 + dot * 0.028, 1.365, front + 0.024, Vector3(0.012, 0.006, 0.002), Mats.emissive(Color("86dbf5"), 1.7))
 
 
 static func _frigobar(c: Dictionary) -> void:
-	var body := _m(c, "corpo", "metal_grafite")
-	_rbox(c, 0, 0.43, 0, Vector3(0.52, 0.84, 0.52), 0.02, body)
-	_box(c, 0, 0.45, 0.262, Vector3(0.5, 0.78, 0.006), body, Color(0.9, 0.9, 0.9))
-	_box(c, 0.2, 0.55, 0.275, Vector3(0.018, 0.3, 0.02), _s("aluminio"))
-	# máquina de café e garrafas em cima
-	_rbox(c, -0.08, 0.98, 0, Vector3(0.22, 0.28, 0.32), 0.02, _s("metal_preto"))
+	_cold_storage(c, 0.52, 0.86, 0.52, _m(c, "corpo", "metal_grafite"))
+	_rbox(c, -0.08, 1.0, 0, Vector3(0.22, 0.28, 0.32), 0.02, _s("metal_preto"))
 	_box(c, -0.08, 0.92, 0.12, Vector3(0.12, 0.02, 0.1), _s("inox"))
 	for k in 2:
 		_cyl(c, 0.12 + k * 0.08, 0.86, -0.05, 0.035, 0.03, 0.3, Mats.glass(Color(0.35, 0.22, 0.1), 0.7))
 
 
 static func _geladeira(c: Dictionary) -> void:
-	var body := _m(c, "corpo", "inox")
-	_rbox(c, 0, 0.93, 0, Vector3(0.76, 1.86, 0.7), 0.02, body)
-	_box(c, 0, 1.25, 0.352, Vector3(0.74, 0.006, 0.01), _s("metal_preto"))
-	_box(c, 0, 0.93, 0.352, Vector3(0.006, 1.82, 0.01), _s("metal_preto"))
-	for sx: float in [-0.05, 0.05]:
-		_box(c, sx, 1.0, 0.38, Vector3(0.02, 0.6, 0.025), _s("aluminio"))
-	# ímãs e um bilhete
-	_box(c, -0.2, 1.4, 0.356, Vector3(0.1, 0.13, 0.002), _s("papelada"), Color(1.0, 0.95, 0.6))
+	_cold_storage(c, 0.76, 1.86, 0.7, _m(c, "corpo", "inox"))
 
 
 static func _rack_servidor(c: Dictionary) -> void:
@@ -580,7 +699,10 @@ static func _rack_servidor(c: Dictionary) -> void:
 			var m: Material = green if r < 0.6 else (blue if r < 0.85 else amber)
 			_box(c, -0.24 + j * 0.018, y + 0.02, 0.457, Vector3(0.008, 0.008, 0.004), m)
 		_box(c, 0.12, y, 0.456, Vector3(0.25, 0.06, 0.003), _s("metal_preto"), Color(0.6, 0.6, 0.6))
-	_box(c, 0, 1.0, 0.465, Vector3(0.6, 1.96, 0.01), Mats.glass(Color(0.2, 0.25, 0.3), 0.25))
+	var door := _part(c, "door", Vector3(-0.3, 0, 0.465), Vector3.ZERO, -1.12)
+	_handle(door, Vector3(0.25, 1.12, 0.486))
+	_rbox(door, 0.25, 1.12, 0.486, Vector3(0.024, 0.22, 0.03), 0.006, _s("inox"))
+	_box(door, 0, 1.0, 0.465, Vector3(0.6, 1.96, 0.01), Mats.glass(Color(0.2, 0.25, 0.3), 0.25))
 
 
 static func _impressora(c: Dictionary) -> void:
@@ -591,7 +713,12 @@ static func _impressora(c: Dictionary) -> void:
 		_box(c, 0, 0.1 + k * 0.17, 0.282, Vector3(0.6, 0.004, 0.004), dark)
 	_rbox(c, 0, 0.78, 0, Vector3(0.62, 0.32, 0.54), 0.02, body)
 	_box(c, 0.05, 0.95, 0, Vector3(0.5, 0.03, 0.4), dark)
-	_box(c, 0, 0.88, 0.12, Vector3(0.4, 0.012, 0.25), _s("papelada"))
+	_box(c, -0.04, 0.85, 0.275, Vector3(0.37, 0.036, 0.03), dark)
+	_rbox(c, -0.04, 0.827, 0.365, Vector3(0.34, 0.012, 0.19), 0.004, dark)
+	var page := _part(c, "paper", Vector3.ZERO, Vector3(0, 0.0, 0.225))
+	_box(page, -0.04, 0.85, 0.134, Vector3(0.21, 0.002, 0.297), _s("papelada"))
+	for k in 10:
+		_box(page, -0.04, 0.852, 0.25 - k * 0.013, Vector3(0.15 if k > 0 else 0.09, 0.001, 0.003), dark)
 	_rbox(c, 0.2, 1.0, 0.25, Vector3(0.2, 0.03, 0.12), 0.006, dark, Color.WHITE, 0.0, 0.5)
 	_box(c, 0.2, 1.01, 0.26, Vector3(0.14, 0.002, 0.08), _s("tela_monitor"))
 
@@ -605,11 +732,55 @@ static func _bebedouro(c: Dictionary) -> void:
 	var water := Mats.glass(Color(0.5, 0.72, 0.95), 0.35)
 	_cyl(c, 0, 1.0, 0, 0.13, 0.13, 0.36, water, Color.WHITE, 18)
 	_cyl(c, 0, 1.36, 0, 0.13, 0.04, 0.06, water, Color.WHITE, 18)
+	_box(c, 0, 0.54, 0.203, Vector3(0.25, 0.018, 0.13), _s("metal_grafite"))
+	_cyl(c, -0.04, 0.55, 0.207, 0.027, 0.036, 0.084, _s("loucas"))
+	_cyl(_part(c, "water", Vector3.ZERO), -0.04, 0.62, 0.206, 0.005, 0.008, 0.13, water)
 	# copos descartáveis
 	_cyl(c, 0.19, 0.6, 0, 0.035, 0.035, 0.3, _s("loucas"), Color(0.95, 0.95, 0.95), 10)
 
 
 # ------------------------------------------------------------------ banheiro e copa
+
+static func _vaso_casa(c: Dictionary) -> void:
+	# As seções vão do pé ao aro. O tampo fechado respeita a altura do assento da planta.
+	var mb: MeshBatch = c.mb
+	var xf: Transform3D = c.xf
+	var louca := _m(c, "loucas", "porcelana")
+	var metal := _s("inox")
+	var junta := _s("metal_preto")
+	var perfil := [
+		# altura, largura / 2, profundidade / 2, centro longitudinal
+		Vector4(0.003,0.133,0.194,-0.047),Vector4(0.019,0.136,0.199,-0.046),
+		Vector4(0.042,0.124,0.191,-0.048),Vector4(0.149,0.108,0.181,-0.059),
+		Vector4(0.201,0.123,0.221,-0.014),Vector4(0.258,0.169,0.253,0.027),
+		Vector4(0.302,0.183,0.264,0.039),Vector4(0.359,0.186,0.265,0.043),
+		Vector4(0.372,0.181,0.261,0.043)]
+	var rings := []
+	for v: Vector4 in perfil:
+		var ring := PackedVector3Array()
+		for i in 32:
+			var a := TAU * i/32.0
+			ring.append(xf * Vector3(v.y*cos(a),v.x,v.w+v.z*sin(a)))
+		rings.append(ring)
+	mb.loft(rings, louca, true, true)
+	mb.sphere(_t(c,0,0.001,-0.047),Vector3(0.137,0.008,0.199),louca,Color(0.38,0.42,0.41),4,32)
+	_rbox(c,0.0,0.337,-0.175,Vector3(0.267,0.079,0.196),0.034,louca)
+	_rbox(c,0.0,0.567,-0.217,Vector3(0.375,0.397,0.166),0.045,louca)
+	_rbox(c,0.0,0.759,-0.217,Vector3(0.369,0.009,0.156),0.004,junta)
+	_rbox(c,0.0,0.772,-0.217,Vector3(0.393,0.024,0.181),0.011,louca)
+	_cyl(c,0.0,0.782,-0.217,0.035,0.031,0.008,metal,Color.WHITE,24)
+	_cyl(c,0.0,0.790,-0.217,0.023,0.023,0.002,metal,Color(0.65,0.69,0.72),24)
+	for x in [-0.072,0.072]:
+		_hcyl(c,x,0.392,-0.091,0.015,0.053,metal)
+	mb.sphere(_t(c,0,0.384,0.091),Vector3(0.179,0.013,0.218),louca,Color(0.88,0.91,0.93),6,32)
+	mb.sphere(_t(c,0,0.397,0.091),Vector3(0.174,0.005,0.217),junta,Color.WHITE,4,32)
+	mb.sphere(_t(c,0,0.409,0.091),Vector3(0.184,0.014,0.223),louca,Color.WHITE,6,32)
+	# Suporte de papel na parede à esquerda, no alcance de quem usa o banheiro.
+	_hcyl(c,-0.484,0.627,0.044,0.009,0.127,metal)
+	_hcyl(c,-0.423,0.627,0.114,0.009,0.149,metal,false)
+	_hcyl(c,-0.423,0.627,0.115,0.058,0.107,_s("papelada"),false)
+	_box(c,-0.366,0.563,0.115,Vector3(0.002,0.128,0.106),_s("papelada"))
+
 
 static func _bancada_pia(c: Dictionary) -> void:
 	var pedra := _m(c, "pedra", "pedra_bancada")
@@ -627,6 +798,8 @@ static func _bancada_pia(c: Dictionary) -> void:
 		_cyl(c, sx, 0.924, 0.04, 0.022, 0.022, 0.003, met, Color.WHITE, 10)
 		_cyl(c, sx, 0.88, -0.17, 0.018, 0.018, 0.24, met, Color.WHITE, 10)
 		_hcyl(c, sx, 1.11, -0.09, 0.014, 0.16, met, false)
+		var stream := _part(c, "tap", Vector3(sx, 1.11, -0.01))
+		_cyl(stream, sx, 0.925, -0.01, 0.007, 0.005, 0.185, Mats.glass(Color(0.55, 0.83, 0.97), 0.65))
 		_cyl(c, sx + 0.25, 0.88, -0.17, 0.03, 0.03, 0.16, _s("metal_preto"))   # saboneteira
 	# espelho
 	_box(c, 0, 1.55, -0.27, Vector3(2.2, 0.9, 0.012), _s({"p": "metal", "a": "#cfd6dc", "r": 0.04, "m": 1.0}))
@@ -670,10 +843,15 @@ static func _bancada_copa(c: Dictionary) -> void:
 	_box(c, 0.4, 0.92, 0.0, Vector3(0.6, 0.004, 0.42), met)
 	_box(c, 0.4, 0.85, 0.0, Vector3(0.55, 0.14, 0.38), _s("metal_grafite"))
 	(c["mb"] as MeshBatch).tube(PackedVector3Array([_t(c, 0.4, 0.92, -0.24).origin, _t(c, 0.4, 1.3, -0.24).origin, _t(c, 0.4, 1.35, -0.12).origin, _t(c, 0.4, 1.2, -0.05).origin]), PackedFloat32Array([0.016, 0.016, 0.016, 0.014]), met, Color.WHITE, 8)
+	var tap := _part(c, "tap", Vector3(0.4, 1.2, -0.05))
+	_cyl(tap, 0.4, 0.925, -0.05, 0.007, 0.005, 0.275, Mats.glass(Color(0.55, 0.83, 0.97), 0.65))
 	# cafeteira expresso, garrafa térmica, chaleira, micro-ondas, frutas
 	_rbox(c, -1.0, 1.12, -0.08, Vector3(0.32, 0.4, 0.38), 0.02, _s("metal_preto"))
 	_box(c, -1.0, 1.0, 0.1, Vector3(0.2, 0.02, 0.12), met)
-	_mug(c, -1.0, 0.1, 0.92, Color.WHITE)
+	_rbox(c, -1, 1.23, 0.135, Vector3(0.22, 0.08, 0.13), 0.012, met)
+	_cyl(c, -1, 1.16, 0.15, 0.014, 0.024, 0.035, met)
+	_cyl(_part(c, "coffee", Vector3(-1, 1.16, 0.15)), -1, 1.08, 0.15, 0.004, 0.005, 0.08, _s("madeira_escura"), Color(0.36, 0.2, 0.09))
+	_mug(_part(c, "mug", Vector3.ZERO), -1.0, 0.15, 1.01, Color.WHITE)
 	_cyl(c, -0.4, 0.92, -0.1, 0.07, 0.07, 0.32, met)
 	_cyl(c, -0.25, 0.92, -0.12, 0.08, 0.06, 0.2, _s("metal_preto"))
 	_rbox(c, 1.15, 1.08, -0.08, Vector3(0.5, 0.3, 0.38), 0.015, _s("metal_grafite"))
@@ -690,6 +868,7 @@ static func _rack_tv(c: Dictionary) -> void:
 	for sx: float in [-0.8, 0.8]:
 		_cyl(c, sx, 0, 0, 0.02, 0.015, 0.08, _s("metal_preto"), Color.WHITE, 8)
 	_box(c, 0.0, 0.28, 0.2, Vector3(0.6, 0.3, 0.006), _s("metal_grafite"))
+	_box(_part(c, "screen", Vector3.ZERO), 0.45, 0.52, 0.127, Vector3(0.23, 0.007, 0.004), Mats.emissive(Color.CYAN, 2.0))
 	_rbox(c, 0.45, 0.52, 0, Vector3(0.3, 0.07, 0.25), 0.01, _s("metal_preto"))   # videogame
 	_rbox(c, -0.5, 0.53, 0, Vector3(0.9, 0.08, 0.1), 0.02, _s("metal_preto"))    # soundbar
 
@@ -717,8 +896,8 @@ static func _sinuca(c: Dictionary) -> void:
 	var cols := [Color(0.95, 0.8, 0.1), Color(0.1, 0.2, 0.7), Color(0.85, 0.1, 0.1), Color(0.4, 0.1, 0.5), Color(0.95, 0.45, 0.1), Color(0.1, 0.45, 0.2), Color(0.5, 0.1, 0.1), Color(0.05, 0.05, 0.05)]
 	for k in 8:
 		(c["mb"] as MeshBatch).sphere(_t(c, rng.randf_range(-0.9, 0.9), 0.773, rng.randf_range(-0.45, 0.45)), Vector3.ONE * 0.028, ball, cols[k], 5, 10)
-	(c["mb"] as MeshBatch).sphere(_t(c, -0.6, 0.773, 0.1), Vector3.ONE * 0.028, ball, Color(0.97, 0.96, 0.92), 5, 10)
-	(c["mb"] as MeshBatch).tube(PackedVector3Array([_t(c, -0.3, 0.8, 0.3).origin, _t(c, 1.1, 0.79, 0.55).origin]), PackedFloat32Array([0.006, 0.013]), wood, Color.WHITE, 6)
+	var cue := _part(c, "ball", Vector3.ZERO, Vector3(1.32, 0, -0.31))
+	(cue.mb as MeshBatch).sphere(_t(cue, -0.6, 0.773, 0.1), Vector3.ONE * 0.028, ball, Color(0.97, 0.96, 0.92), 5, 10)
 
 
 # ------------------------------------------------------------------ recepção
@@ -727,6 +906,7 @@ static func _balcao_recepcao(c: Dictionary) -> void:
 	var rng: RandomNumberGenerator = c["rng"]
 	var body := _m(c, "corpo", "ripado_madeira")
 	var top := _m(c, "tampo", "pedra_bancada")
+	Identity.reception(c.mb, c.xf, c.ctx.get("identity", {}))
 	# frente alta (lado de quem chega, -z), mesa baixa atrás
 	_box(c, 0, 0.55, -0.32, Vector3(2.5, 1.1, 0.08), body)
 	_rbox(c, 0, 1.12, -0.25, Vector3(2.56, 0.04, 0.32), 0.008, top)
@@ -738,6 +918,8 @@ static func _balcao_recepcao(c: Dictionary) -> void:
 	_box(c, 0, 1.095, -0.39, Vector3(2.4, 0.012, 0.01), Mats.emissive(Color(1.0, 0.85, 0.6), 2.5))
 	_monitor(c, 0.3, -0.12, 0.76, 0.0, 0.55)
 	_keyboard(c, 0.3, 0.2, 0.76)
+	if c.ctx.has("stations") and str(c.f.id) == "recepcao":
+		c.ctx.stations[c.f.id] = {"f": c.f, "dual_monitor": false, "state": rng.state, "baia": false, "executive": true}
 	# telefone, livro de visitas, flores, campainha
 	_rbox(c, -0.4, 0.79, 0.05, Vector3(0.22, 0.06, 0.2), 0.02, _s("metal_preto"))
 	_box(c, 0.6, 1.15, -0.25, Vector3(0.3, 0.02, 0.22), _s("couro_preto"))
@@ -748,7 +930,7 @@ static func _balcao_recepcao(c: Dictionary) -> void:
 	_leaves(c, -0.8, 1.32, -0.25, 0.14, 6, rng, 0.05)
 	for v: Dictionary in _vagas(c, "trabalhar"):
 		var p: Array = v["p"]
-		_office_chair(c, float(p[0]), float(p[1]), _yaw_for(v), _m(c, "cadeira", "tecido_cadeira"))
+		_office_chair(_seat_part(c, v), float(p[0]), float(p[1]), _yaw_for(v), _m(c, "cadeira", "tecido_cadeira"))
 
 
 # ------------------------------------------------------------------ parede
@@ -757,10 +939,11 @@ static func _quadro_parede(c: Dictionary) -> void:
 	## Quadro abstrato colado na parede (frente +z).
 	var rng: RandomNumberGenerator = c["rng"]
 	var frame := _m(c, "moldura", "moldura_preta")
-	var canvas := _s({"p": "tecido", "a": "#ffffff", "b": "#ece8e0", "s": 0.4, "r": 0.8})
+	var canvas := Mats.surface({"p": "tecido", "a": "#ffffff", "b": "#ece8e0", "s": 0.4, "r": 0.8}, 1)
 	var w := rng.randf_range(0.9, 1.3)
 	var h := w * rng.randf_range(0.6, 0.8)
 	_box(c, 0, 1.6, 0.02, Vector3(w + 0.06, h + 0.06, 0.035), frame)
+	_box(c, 0, 1.6, -0.008, Vector3(w * 0.6, h * 0.6, 0.024), frame)
 	_box(c, 0, 1.6, 0.04, Vector3(w, h, 0.004), canvas, Color(0.95, 0.93, 0.9))
 	var palette := [Color(0.85, 0.45, 0.25), Color(0.15, 0.25, 0.35), Color(0.9, 0.75, 0.35), Color(0.55, 0.65, 0.6), Color(0.65, 0.25, 0.25)]
 	for k in rng.randi_range(3, 6):
@@ -771,8 +954,12 @@ static func _quadro_parede(c: Dictionary) -> void:
 
 static func _tv_parede(c: Dictionary) -> void:
 	_rbox(c, 0, 1.5, 0.03, Vector3(1.64, 0.94, 0.04), 0.008, _m(c, "moldura", "metal_preto"))
-	_box(c, 0, 1.51, 0.052, Vector3(1.58, 0.88, 0.003), _m(c, "tela", "tela_tv"))
-	_box(c, 0, 1.51, 0.054, Vector3(1.4, 0.7, 0.002), _s({"p": "liso", "a": "#1e3550", "r": 0.1, "e": 0.35, "ec": "#7fa9d8"}))
+	var black := Mats.surface({"p":"liso", "a":"#10161e", "r":0.16}, 1)
+	_box(c, 0, 1.51, 0.052, Vector3(1.58, 0.88, 0.003), black)
+	for side: float in [-0.45, 0.45]:
+		_box(c, side, 1.5, -0.036, Vector3(0.075, 0.48, 0.095), black)
+	var screen := _part(c, "screen", Vector3.ZERO)
+	_display(screen.mb, screen.xf, Vector3(0, 1.51, 0.056), 0.78, 0.43, 3)
 
 
 static func _logo_parede(c: Dictionary) -> void:
@@ -781,10 +968,13 @@ static func _logo_parede(c: Dictionary) -> void:
 	var mb: MeshBatch = c["mb"]
 	for k in 12:
 		var a := TAU * k / 12.0
-		mb.box(_t(c, sin(a) * 0.32, 1.85 + cos(a) * 0.32, 0.03, 0.0, 0.0, -a), Vector3(0.05, 0.16, 0.03), logo)
-	_box(c, 0, 1.85, 0.03, Vector3(0.18, 0.18, 0.03), logo, Color.WHITE, 0.0)
-	_box(c, 0, 1.85, 0.005, Vector3(2.4, 0.9, 0.01), _s("ripado_madeira"), Color(0.85, 0.85, 0.85))
-	_box(c, 0, 1.35, 0.025, Vector3(2.2, 0.01, 0.02), Mats.emissive(Color(1.0, 0.8, 0.55), 2.0))
+		mb.box(_t(c, sin(a) * 0.225, 1.976 + cos(a) * 0.225, 0.03, 0.0, 0.0, -a), Vector3(0.038, 0.107, 0.03), logo)
+	_box(c, 0, 1.976, 0.03, Vector3(0.16, 0.16, 0.03), logo)
+	var palette: Array = c.ctx.get("identity", {}).get("colors", ["#21393d"])
+	var accent := Color(palette[0]).srgb_to_linear()
+	_box(c, 0, 1.85, 0.013, Vector3(2.28, 0.845, 0.006), Mats.surface("pintura_painel", 1), accent)
+	_box(c, 0, 1.85, -0.007, Vector3(2.4, 0.9, 0.034), Mats.surface("ripado_madeira", 1), Color(0.85, 0.85, 0.85))
+	_box(c, 0, 1.415, 0.012, Vector3(2.2, 0.01, 0.012), Mats.surface({"p":"liso", "a":"#ffd5a0", "ec":"#ffd5a0", "e":2.0}, 1))
 
 
 static func _quadro_branco(c: Dictionary, standing: bool) -> void:
@@ -801,23 +991,26 @@ static func _quadro_branco(c: Dictionary, standing: bool) -> void:
 			_box(c, sx, 0.04, 0, Vector3(0.06, 0.04, 0.5), frame)
 			for sz: float in [-0.22, 0.22]:
 				(c["mb"] as MeshBatch).sphere(_t(c, sx, 0.025, sz), Vector3.ONE * 0.025, _s("metal_preto"), Color.WHITE, 4, 8)
+	else:
+		_box(c, 0, y, -0.008, Vector3(1.52, 0.84, 0.047), frame)
 	var w := 1.2 if standing else 1.8
 	var h := 0.9 if standing else 1.1
 	_box(c, 0, y, zf, Vector3(w + 0.04, h + 0.04, 0.025), frame)
 	_box(c, 0, y, zf + 0.014, Vector3(w, h, 0.004), lousa)
 	_box(c, 0, y - h * 0.5 - 0.03, zf + 0.04, Vector3(w * 0.6, 0.02, 0.06), frame)
+	var board := _part(c, "ink", Vector3(-w * 0.45, 0, 0))
 	# rabiscos de reunião: linhas, caixas e setas
 	var ink := [Color(0.1, 0.2, 0.6), Color(0.1, 0.1, 0.1), Color(0.75, 0.12, 0.12), Color(0.1, 0.5, 0.2)]
-	var ink_m := _s({"p": "liso", "a": "#ffffff", "r": 0.5})
+	var ink_m := Mats.surface({"p": "liso", "a": "#ffffff", "r": 0.5}, 0 if standing else 1)
 	for k in rng.randi_range(6, 12):
 		var lw := rng.randf_range(0.08, w * 0.35)
-		_box(c, rng.randf_range(-w * 0.4, w * 0.4 - lw * 0.5), y + rng.randf_range(-h * 0.4, h * 0.4), zf + 0.017, Vector3(lw, 0.008, 0.001), ink_m, ink[rng.randi() % ink.size()])
+		_box(board, rng.randf_range(-w * 0.4, w * 0.4 - lw * 0.5), y + rng.randf_range(-h * 0.4, h * 0.4), zf + 0.017, Vector3(lw, 0.008, 0.001), ink_m, ink[rng.randi() % ink.size()])
 	for k in 3:
 		var bx := rng.randf_range(-w * 0.35, w * 0.35)
 		var by := y + rng.randf_range(-h * 0.3, h * 0.3)
 		var col: Color = ink[rng.randi() % ink.size()]
 		for e: Array in [[0, 0.06, 0.2, 0.006], [0, -0.06, 0.2, 0.006], [0.1, 0, 0.006, 0.12], [-0.1, 0, 0.006, 0.12]]:
-			_box(c, bx + float(e[0]), by + float(e[1]), zf + 0.017, Vector3(float(e[2]), float(e[3]), 0.001), ink_m, col)
+			_box(board, bx + float(e[0]), by + float(e[1]), zf + 0.017, Vector3(float(e[2]), float(e[3]), 0.001), ink_m, col)
 	for k in 4:
 		_box(c, -w * 0.3 + k * 0.05, y - h * 0.5 - 0.01, zf + 0.04, Vector3(0.012, 0.012, 0.12), ink_m, ink[k], PI * 0.5)
 	for k in rng.randi_range(2, 5):
@@ -856,7 +1049,7 @@ static func _tapete(c: Dictionary) -> void:
 
 static func _coluna(c: Dictionary) -> void:
 	var h: float = c["h"]
-	_box(c, 0, h * 0.5, 0, Vector3(0.5, h, 0.5), _m(c, "corpo", "tinta_gelo"))
+	_box(c, 0, h * 0.5, 0, Vector3(0.5, h, 0.5), Mats.surface(c.f.mat.get("corpo", "tinta_gelo"), 2))
 	_box(c, 0, 0.05, 0, Vector3(0.52, 0.1, 0.52), _s("rodape"))
 
 
@@ -865,7 +1058,7 @@ static func _pendente(c: Dictionary) -> void:
 	var y := h - 0.75
 	var body := _m(c, "corpo", "metal_preto")
 	_rbox(c, 0, y, 0, Vector3(2.6, 0.06, 0.22), 0.015, body)
-	_box(c, 0, y - 0.032, 0, Vector3(2.5, 0.006, 0.17), _m(c, "luz", "luz_painel"))
+	_box(_part(c, "lamp", Vector3(0, y, 0)), 0, y - 0.032, 0, Vector3(2.5, 0.006, 0.17), _m(c, "luz", "luz_painel"))
 	for sx: float in [-1.0, 1.0]:
 		_cyl(c, sx, y + 0.03, 0, 0.003, 0.003, 0.72, body, Color.WHITE, 4)
 		_cyl(c, sx, h - 0.02, 0, 0.04, 0.04, 0.02, body, Color.WHITE, 10)

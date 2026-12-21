@@ -1,0 +1,191 @@
+{
+  "title":"O piano do salão",
+  "cast":{"a":"marta", "b":"heloisa"},
+  "handoff":"O arquivo passou pra minha mesa. Li a ata do salão duas vezes.",
+  "chapters":[
+    {
+      "title":"O bem de número oito",
+      "stamp":"ESPÓLIO   /   LOTE 08",
+      "lines":[
+        ["a","hesitate","insert","Puseram o piano no inventário do seu Agenor. Eu lembro dele chegando ao salão. Foi preciso tirar a porta."],
+        ["b","atento","pair","Pra incluir um piano basta uma linha, pelo visto. Pra tirar eu preciso de um recibo."],
+        ["a","explica","a","Tenho quarenta e três. As mensalidades do clube. Cada recibo diz “prestação do piano”."],
+        ["b","weigh","b","O caminhão chega amanhã às oito. Posso suspender a retirada inteira ou separar só o instrumento."]
+      ],
+      "choices":[
+        {"label":"Pagar a remarcação da mudança","hint":"R$ 1.400 de custo    ·    +1 dia de prazo",
+         "line":"Segura a mudança. A gente paga a diária e confere o resto da lista.",
+         "reply":["a","aliviado","a","Vou avisar o porteiro. Ele já tinha ido buscar a chave de fenda."],
+         "memory":"A mudança do salão esperou pela revisão do inventário.",
+         "effects":[{"dinheiro":-1400},{"prazo":1},{"alvo":"a","estado":{"respeito":6}}]},
+        {"label":"Isolar o piano na vistoria","hint":"+3 de progresso    ·    +5 de estresse na revisão",
+         "line":"O resto segue. Quero o número de série do piano na ressalva assinada pelas partes.",
+         "reply":["b","atento","b","Muito bem. Se alguém pedir a chave, mande falar comigo."],
+         "memory":"A retirada prosseguiu com uma ressalva escrita para o piano.",
+         "effects":[{"progresso":3},{"alvo":"a","estado":{"estresse":5}}]}
+      ]
+    },
+    {
+      "title":"Uma cadeira a menos",
+      "stamp":"ATA   /   17 DE MAIO",
+      "echo":{
+        "0":{"line":["a","idea","pair","A pausa valeu a pena. Encontraram o livro de atas dentro do banco do piano."],"effects":[{"progresso":2}]},
+        "1":{"line":["b","hesitate","b","Ficou só o piano. Levaram o banco com os papéis dentro. Uma pessoa do depósito fotografou a ata."],"effects":[{"progresso":-1}]}
+      },
+      "lines":[
+        ["a","explica","insert","Aqui embaixo. O clube comprou o piano, o Agenor só emprestou o salão. Reconhece o papel timbrado?"],
+        ["b","hesitate","b","É nosso. E aquela assinatura é do fundador. Eu conheço até a falha do segundo traço."],
+        ["a","atento","a","A família quer que a gente continue cuidando do inventário. O clube também pediu ajuda."]
+      ],
+      "choices":[
+        {"label":"Custear parecer independente","hint":"R$ 850 de custo    ·    +2 de reputação",
+         "line":"Antes de aceitar qualquer pedido, quero uma análise independente do conflito.",
+         "reply":["b","aliviado","b","Encaminho com autorização das partes. E sem a minha opinião na capa."],
+         "memory":"O escritório submeteu a atuação anterior do fundador a uma revisão independente.",
+         "effects":[{"dinheiro":-850},{"reputacao":2},{"alvo":"b","estado":{"estresse":-5}}]},
+        {"label":"Passar o caso a outra banca","hint":"−4 de progresso    ·    +4 de respeito da equipe",
+         "line":"Vamos transferir o caso com cuidado. Os dois lados merecem representação própria.",
+         "reply":["a","atento","a","Faço cópias separadas. A original do clube volta pro clube."],
+         "memory":"A equipe organizou a entrega do caso a representantes independentes.",
+         "effects":[{"progresso":-4},{"alvo":"todos","estado":{"respeito":4}}]}
+      ]
+    },
+    {
+      "title":"A chave branca",
+      "stamp":"RECIBO   /   DEVOLUÇÃO",
+      "echo":{
+        "00":{"line":["b","atento","b","O parecer confirmou a compra pelo clube. A família conferiu a ata original e liberou o instrumento."],"effects":[{"reputacao":2}]},
+        "01":{"line":["a","idea","a","As duas bancas compararam as assinaturas no original. Fecharam um termo em vinte minutos."],"effects":[{"alvo":"a","estado":{"humor":5}}]},
+        "10":{"line":["a","aliviado","pair","A revisão achou o banco no depósito. Os herdeiros assinaram a devolução do piano e do banco."],"effects":[{"progresso":1}]},
+        "11":{"line":["b","atento","b","A outra banca localizou os papéis e conseguiu a liberação. É estranho receber notícia do nosso papel timbrado por terceiros."],"effects":[{"alvo":"b","estado":{"estresse":4}}]}
+      },
+      "lines":[
+        ["a","hesitate","insert","O clube devolveu uma coisa nossa. Uma tecla branca com o endereço antigo do escritório escrito a lápis."],
+        ["b","aliviado","b","O fundador usava de peso de papel. Todo mês de maio ele sumia uma tarde pra tocar no baile."],
+        ["a","idea","a","O baile é sábado. Falta pagar o transporte do piano. Também aceitam ajuda na bilheteria."]
+      ],
+      "choices":[
+        {"label":"Oferecer a mudança ao clube","hint":"R$ 750 de custo    ·    +3 de reputação",
+         "line":"Com o caso encerrado, oferece o frete como doação. A tecla vai junto.",
+         "reply":["b","idea","b","Mande o caminhão menor. O grande não faz a curva da rua de trás."],
+         "memory":"O escritório doou ao clube o transporte do piano para o baile.",
+         "effects":[{"dinheiro":-750},{"reputacao":3}]},
+        {"label":"Assumir a bilheteria pessoalmente","hint":"+4 de humor para a equipe    ·    +5 de amizade na dupla",
+         "line":"Eu fico na porta. Cada ingresso vai ter o desenho dessa tecla.",
+         "reply":["a","aliviado","a","Se sobrar ingresso, guarde dois pra mim. Desta vez eu quero dançar."],
+         "memory":"A diretoria assumiu a bilheteria do baile do clube.",
+         "effects":[{"alvo":"todos","estado":{"humor":4}},{"relacao":["a","b"],"amizade":5}]}
+      ]
+    },
+    {
+      "title":"A segunda porta", "stamp":"CLUBE   /   PASSAGEM",
+      "topics":{"passagem":1,"baia":1,"clube":1,"obras":1,"terminal":1,"servidao":1},
+      "hint":"Antes da reunião, visite o Clube do Salão ou confira a baia 3 no térreo.",
+      "map_label":"Clube do Salão",
+      "visits":{"music":{"line":["boss","atento","boss","Ouvi o ensaio no clube. A professora ficou do lado de fora com a partitura na mão, marcando o tempo."],"effects":[{"progresso":2},{"alvo":"a","estado":{"respeito":3}}]},"bus":{"line":["boss","explica","boss","Vi o aviso na baia três. O ponto provisório fica na Rua das Oficinas. Já marquei o trecho no mapa."],"effects":[{"alvo":"todos","estado":{"estresse":-2}}]}},
+      "echo_from":0,
+      "echo":{
+        "000":{"line":["a","atento","pair","Mediram a porta de novo. O piano passou. A maca dos bombeiros também. Querem a nossa cópia da planta."],"effects":[{"progresso":2}]},
+        "001":{"line":["b","surpreso","b","Quarenta e três convidados, quarenta e três recibos. Faltou assento pra fiscal que veio medir o corredor."],"effects":[{"alvo":"b","estado":{"estresse":3}}]},
+        "010":{"line":["a","hesitate","a","O afinador voltou pra buscar um diapasão e encontrou a passagem do clube fechada com corrente."],"effects":[{"alvo":"a","estado":{"estresse":3}}]},
+        "011":{"line":["b","explica","pair","As duas bancas dividiram uma mesa no baile. Agora querem cópias do mesmo croqui. Com protocolo, por favor."],"effects":[{"reputacao":1}]},
+        "100":{"line":["b","atento","b","O motorista que salvou o banco do piano também fotografou a saída de carga. Olhe a data no canto."],"effects":[{"progresso":1}]},
+        "101":{"line":["a","idea","pair","O pessoal do depósito veio com os ingressos e um mapa. A saída que desenharam já não existe."],"effects":[{"alvo":"a","estado":{"motivacao":3}}]},
+        "110":{"line":["a","atento","a","A filha do Agenor refez a pé o caminho do piano. Agora tem um tapume no meio."],"effects":[{"alvo":"a","estado":{"estresse":2}}]},
+        "111":{"line":["b","weigh","b","Atrás da moldura do ingresso tinha um desenho da antiga saída do salão. Passei a noite medindo a escala."],"effects":[{"alvo":"b","estado":{"energia":-3}}]}
+      },
+      "lines":[
+        ["a","explica","map","As obras da baia três empurraram a fila do ônibus pra Rua das Oficinas. O tapume bloqueou uma das saídas do clube."],
+        ["b","stop","b","O salão está fechado ao público até a vistoria. O clube pediu nossa cópia da planta. A via original sumiu."],
+        ["a","hesitate","reaction","No nosso arquivo tem um desenho sem assinatura. Se a gente mandar isso como planta, amanhã vai ter baile com uma porta só."],
+        ["b","weigh","pair","Vamos entregar o que temos, com a ressalva. A pergunta é quem vai bancar o levantamento de verdade."]
+      ],
+      "context":{
+        "deadline":{"line":["a","weigh","a","O protocolo de {client} também vence hoje. Se eu for ao arquivo municipal, alguém precisa cobrir a recepção."],"effects":[{"alvo":"a","estado":{"estresse":4}}]},
+        "delivered":{"line":["b","aliviado","b","A equipe fechou uma entrega hoje. Posso liberar um turno pra consulta do arquivo municipal."],"effects":[{"progresso":2}]},
+        "steady":{"line":["a","atento","a","O arquivo municipal fecha cedo. Ainda dá pra pedir uma busca com o número antigo do imóvel."],"effects":[]}
+      },
+      "choices":[
+        {
+          "label":"Custear a medição independente",
+          "hint":"R$ 980 de custo    ·    +2 de reputação",
+          "line":"O clube escolhe o profissional. A gente doa o valor e recebe uma cópia do laudo, se autorizarem.",
+          "reply":["b","explica","b","Vou registrar a doação fora da pasta do inventário. A família não tem despesa com isso."],
+          "memory":"O clube recebeu uma doação para contratar a medição das saídas.",
+          "effects":[{"dinheiro":-980,"reputacao":2},{"alvo":"b","estado":{"respeito":4}}],
+          "chat":[["A primeira trena ficou curta. Fui buscar a segunda com uma vizinha do salão.","No desenho da nossa pasta o corredor terminava três metros antes. Alguém dobrou a folha pra caber na gaveta."],["A minha vontade era contratar uma colega. Foi melhor deixar o clube escolher.","Um laudo serve pouco se o primeiro comentário for sobre quem é amigo de quem."]]
+        },
+        {
+          "label":"Pesquisar o projeto aprovado",
+          "hint":"−4 de progresso    ·    +3 de respeito na equipe",
+          "line":"Eu cubro a recepção. Pede a certidão e entrega direto ao responsável pela vistoria. O salão fica fechado.",
+          "reply":["a","atento","a","Achei o número do imóvel num carnê antigo. Às vezes compensa guardar papel por vinte anos."],
+          "memory":"A equipe pediu uma cópia certificada da planta ao arquivo municipal.",
+          "effects":[{"progresso":-4},{"alvo":"todos","estado":{"respeito":3}}],
+          "chat":[["Você ia rir do tamanho do livro. Trouxeram num carrinho de feira.","Fui pelo número do carnê. Se procurasse pelo nome da rua de hoje, ainda tava na fila."],["Eu não tinha certeza de que o município guardava processos tão antigos.","O carimbo da certidão ficou no mesmo lugar que o meu pai usava pra anotar o número do cliente."]]
+        }
+      ]
+    },
+    {
+      "title":"Cinco centímetros", "stamp":"CLUBE   /   VISTORIA",
+      "topics":{"clube":1,"vistoria":1,"tapume":1,"passagem":1,"desvio":1},
+      "hint":"Antes da reunião, visite o Clube do Salão ou confira a baia 3 no térreo.",
+      "map_label":"Clube do Salão",
+      "visits":{"music":{"line":["boss","atento","boss","Ouvi o piano quando passei pelo clube. Até lá fora dá pra acompanhar o ensaio. Que falta faz aquela sala."],"effects":[{"progresso":2},{"alvo":"a","estado":{"respeito":3}}]},"bus":{"line":["boss","explica","boss","Passei no Terminal da Praça. A baia três continua fechada. A gente precisa manter o aviso."],"effects":[{"alvo":"todos","estado":{"estresse":-2}}]}},
+      "echo_from":2,
+      "echo":{
+        "00":{"line":["a","explica","a","A medição bateu com a largura do caminhão do piano. O tapume é que avançou na calçada."],"effects":[{"progresso":2}]},
+        "01":{"line":["b","atento","b","A cópia do arquivo mostra uma saída de carga. Foi por ali que o caminhão do piano passou."],"effects":[{"reputacao":1}]},
+        "10":{"line":["b","hesitate","b","A medição achou a marca dos pés da bilheteria. Quase em cima da faixa de saída. A gente devia ter visto."],"effects":[{"alvo":"b","estado":{"estresse":3}}]},
+        "11":{"line":["a","atento","pair","A certidão mostra uma passagem atrás da bilheteria. Fui olhar. Tem um armário de programas de baile na frente."],"effects":[{"alvo":"a","estado":{"motivacao":2}}]}
+      },
+      "lines":[
+        ["b","explica","map","A equipe da obra recuou o tapume. O clube tirou os móveis. Agora falta corrigir um degrau de cinco centímetros."],
+        ["a","hesitate","reaction","Adiaram o próximo baile. A Iolanda, professora de piano, perdeu duas turmas. Tá ensaiando com os alunos na cozinha de casa."],
+        ["b","weigh","b","A obra aceitou pagar a correção na semana que vem. O clube pediu ajuda com a sala de ensaio e os estornos de hoje."]
+      ],
+      "context":{
+        "friction":{"line":["a","discorda","a","Vou precisar de um segundo par de olhos nos recibos. Ontem a gente se desentendeu por causa de uma vírgula."],"effects":[{"alvo":"a","estado":{"estresse":3}}]},
+        "allies":{"line":["b","aliviado","pair","Conferimos a lista de pagamentos. Achamos uma cobrança em duplicidade e já pedimos o estorno."],"effects":[{"reputacao":1}]},
+        "steady":{"line":["a","atento","a","Quem já pagou tem direito ao reembolso em qualquer caso. A gente pode ajudar a conferir os pedidos."],"effects":[]}
+      },
+      "choices":[
+        {
+          "label":"Alugar uma sala por uma semana",
+          "hint":"R$ 1.260 de custo    ·    +3 de reputação",
+          "line":"Paga a semana no centro cultural. Professora e alunos entram pelo térreo. O clube cuida dos estornos.",
+          "reply":["a","aliviado","a","Tem piano lá. E a porta dá na mesma praça. Vou escrever o caminho no quadro de avisos."],
+          "memory":"A escola de música ganhou uma sala acessível até a nova vistoria.",
+          "effects":[{"dinheiro":-1260,"reputacao":3},{"alvo":"a","estado":{"satisfacao":5}}],
+          "chat":[["A professora levou a panela de pressão pra primeira aula. Queria mostrar o metrônomo da cozinha.","Quando os alunos riram, ela bateu o tempo com a colher e todo mundo acompanhou."],["Uma semana de aluguel saiu mais barata que uma mudança de piano. Fiz a conta duas vezes.","Na segunda eu incluí o preço de desmontar e montar a porta. Aí a diferença ficou indecente."]]
+        },
+        {
+          "label":"Montar o plantão de estornos",
+          "hint":"−5 de progresso    ·    +6 de amizade na dupla",
+          "line":"Eu assumo o plantão com vocês. O clube usa a sala emprestada da associação até a liberação.",
+          "reply":["b","atento","b","Vou atender quem comprou em dinheiro. A professora sabe onde fica o teclado da associação."],
+          "memory":"A diretoria ajudou a devolver os ingressos enquanto o salão ficou fechado.",
+          "effects":[{"progresso":-5},{"relacao":["a","b"],"amizade":6},{"alvo":"todos","estado":{"respeito":3}}],
+          "chat":[["A fila andou melhor quando passei a chamar as pessoas pelo nome. Quase todas eu já conhecia.","Uma senhora quis deixar o dinheiro pra escola. A gente devolveu e indicou onde ela podia doar."],["Fiz uma coisa que não fazia há anos. Fechei um caixa de moedas.","Faltavam cinquenta centavos. Achei na dobra do programa do baile. Ainda sei fechar um caixa."]]
+        }
+      ],
+      "ending_from":3,
+      "endings":{
+        "00":["a","idea","pair","O novo laudo veio com uma foto da professora entrando com o carrinho de partituras. As rodinhas passaram lisas."],
+        "01":["b","aliviado","b","A vistoria liberou o salão. O primeiro recibo da nova bilheteria tem um mapa das duas saídas no verso."],
+        "10":["b","aliviado","pair","A professora levou a planta certificada pra aula. Mandou cada aluno desenhar o caminho de casa até o piano."],
+        "11":["a","idea","a","O clube abriu as duas portas depois da vistoria. A plateia da cozinha ficou com a primeira fila."]
+      }
+    }
+  ],
+  "endings":{
+    "000":["a","aliviado","pair","A porta nova é larga. O piano passou com dois dedos de sobra."],
+    "001":["b","idea","b","Na lista de convidados tem quarenta e três lugares reservados. Um pra cada recibo."],
+    "010":["b","aliviado","pair","A outra banca mandou flores. Mandei afinar o piano antes que alguém pedisse discurso."],
+    "011":["a","idea","a","As duas bancas compraram uma mesa só. Isso eu queria ter visto no inventário."],
+    "100":["b","explica","b","O banco foi no banco da frente. O motorista se recusou a perder aquele livro de novo."],
+    "101":["a","aliviado","a","O pessoal do depósito pediu cinco ingressos. A foto da ata virou o convite do baile."],
+    "110":["a","idea","pair","A filha do Agenor acompanhou o caminhão a pé, até a porta do salão."],
+    "111":["b","hesitate","b","Pode guardar o primeiro ingresso? Quero pôr dentro de uma moldura que ficou vazia."]
+  }
+}

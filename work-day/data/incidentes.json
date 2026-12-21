@@ -1,0 +1,28 @@
+{
+  "actions": {"punch": "agressão física", "shoot": "disparo no escritório", "prank": "humilhação pública"},
+  "outcomes": {
+    "miss": {"loss": 3, "cost": 350, "label": "Ninguém se feriu"},
+    "humiliated": {"loss": 8, "cost": 1800, "label": "Denúncia de constrangimento"},
+    "hurt": {"loss": 12, "cost": 3200, "label": "Ferimento e afastamento"},
+    "critical": {"loss": 23, "cost": 12000, "label": "Internação de emergência"},
+    "fatal": {"loss": 48, "cost": 48000, "label": "Óbito confirmado"}
+  },
+  "alarms": {"punch": "A segurança recebeu a denúncia.", "shoot": "Disparo ouvido no andar. A portaria chamou a polícia.", "prank": "Chegou uma denúncia ao RH."},
+  "dispatch": {"punch": 5.0, "shoot": 3.5, "prank": 7.0},
+  "medical": 3.0,
+  "team": [
+    {"role":"officer", "medical":false, "pose":"em_pe_falando", "label":"POLÍCIA", "color":"#9addff", "offset":0.55,
+      "appearance":{"nome":"Marcos", "sexo":"m", "idade":39, "pele":"#9b6851", "cabelo":"curto", "blusa":"farda", "cor_blusa":"#203964", "calca":"calca_social", "cor_calca":"#182139", "calcado":"bota", "cinto":true, "acessorios":["cracha"], "cor_cracha":"#edc368"}},
+    {"role":"support", "medical":false, "pose":"celular", "label":"POLÍCIA", "color":"#9addff", "offset":-0.55,
+      "appearance":{"nome":"Dalva", "sexo":"f", "idade":33, "pele":"#bf815c", "cabelo":"coque", "blusa":"farda", "cor_blusa":"#203964", "calca":"calca_social", "cor_calca":"#182139", "calcado":"bota", "cinto":true, "acessorios":["cracha"], "cor_cracha":"#edc368"}},
+    {"role":"medic", "medical":true, "pose":"agachado", "label":"SOCORRO", "color":"#ffb6a4", "offset":1.55,
+      "appearance":{"nome":"Luciana", "sexo":"f", "idade":46, "pele":"#e0bfa4", "cabelo":"rabo", "blusa":"farda", "coldre":false, "cor_blusa":"#e7f6f7", "calca":"calca_social", "cor_calca":"#11656b", "calcado":"bota", "acessorios":["cracha"], "cor_cracha":"#d9302a"}}
+  ],
+  "call": "Estou ligando pra polícia! É aqui no escritório.",
+  "aid": "Chamem o socorro! A gente precisa de ajuda.",
+  "flee": ["Saia daqui comigo.", "Vamos pro elevador!", "Eu vou descer. Agora."],
+  "loss": "Uma pessoa da equipe morreu. A polícia isolou o andar.",
+  "warning": "A segurança recolheu os relatos. O processo segue aberto.",
+  "detention": "A polícia deteve a chefia. O expediente foi encerrado.",
+  "investigation": "Depoimentos e documentos foram encaminhados à investigação."
+}

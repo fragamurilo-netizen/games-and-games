@@ -34,6 +34,8 @@ window/stretch/aspect="expand"
 
 [rendering]
 
+; O salão usa uma sonda estática de 256 px. Evita reservar 64 camadas por mundo.
+reflections/reflection_atlas/reflection_count=2
 anti_aliasing/quality/msaa_3d=0
 anti_aliasing/quality/use_taa=true
 lights_and_shadows/directional_shadow/size=4096

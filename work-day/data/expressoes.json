@@ -41,5 +41,22 @@
     {"emocao": "confiante", "peso": "max(0.0, t_orgulho - 0.5) * 1.1 + max(0.0, motivacao - 0.6) * 0.9 + max(0.0, respeito - 0.65) * 0.5"},
     {"emocao": "desinteressado", "peso": "max(0.0, 0.42 - motivacao) * 2.0 + (1.0 - trabalhando) * max(0.0, 0.5 - t_disciplina) * 0.4"}
   ],
+  "gestures": {
+    "_doc": "Complementam a emoção dominante. O cargo dá o tipo de pausa de trabalho. As fórmulas combinam o estado atual com a memória da IA e o perfil de cada pessoa.",
+    "roles": {
+      "read": ["advogad", "sóci", "paralegal", "direito", "redator", "contador", "jurídic"],
+      "design": ["design", "mídia", "social media"],
+      "phone": ["operador", "atendimento", "qualidade", "vendas"],
+      "keyboard": ["desenvolvedor", "infraestrutura", "técnico", "backoffice"],
+      "lead": ["gerente", "supervis", "executivo", "secretári", "rh"]
+    },
+    "weights": {
+      "tension": "clamp(estresse * 0.7 + medo * 0.45 + bronca * 0.35 + atrasada * 0.26 + observado * (medo * 0.4 + autonomia * 0.22) + disfarce * 0.4 + novato * 0.14 - 0.20, 0.0, 1.0)",
+      "confidence": "clamp(t_orgulho * 0.33 + t_ambicao * 0.24 + motivacao * 0.28 + eloquente * 0.26 + elogio * 0.23 + concluida * 0.12 - medo * 0.46 - novato * 0.15, 0.0, 1.0)",
+      "openness": "clamp(t_sociabilidade * 0.65 + t_empatia * 0.15 + eloquente * 0.21 + reunioes * 0.16 - silencioso * 0.17, 0.0, 1.0)",
+      "listen": "clamp(t_empatia * 0.74 + escuta * 0.24 + apoio * 0.28 + novato * 0.16, 0.0, 1.0)",
+      "focus": "clamp(t_disciplina * 0.53 + motivacao * 0.24 + meticuloso * 0.22 + tarefa * 0.16 - distraido * 0.21, 0.0, 1.0)"
+    }
+  },
   "chefe": {"emocao": "confiante", "intensidade": 0.55}
 }

@@ -1,0 +1,35 @@
+# empresa=agencia
+# escolhas=3
+# memorias
+wdx_v3_ag_rain|abre|projetos > 0|t_disciplina + habilidade - 0.8|t_ambicao - 0.33|weigh:a:b:idea|Chuva no dia da diária|O caminhão da produção já está na rua. A praça alagou. {a} achou um estúdio livre até meio-dia e {b} quer filmar da janela da padaria, com a chuva no fundo.
+Alugar o estúdio até o almoço|A equipe secou os equipamentos e entregou a diária num cenário coberto.|G.dinheiro=-1800 G.progresso=4 a.estresse=-6
+Pedir autorização à padaria e mudar o roteiro|O reflexo na vitrine virou a abertura. {a} e {b} passaram a manhã adaptando o resto.|a.energia=-5 b.motivacao=9 ab.amizade=5 G.progresso=-1
+Negociar outra data para a praça|A marca manteve a ideia da praça e cedeu um dia. Perdeu a reserva de lançamento.|G.prazo=1 G.reputacao=-1 a.estresse=-4
+wdx_v3_ag_voice|manha|projetos > 0|t_etica - 0.35|t_orgulho - 0.4|stop:a:b:hesitate|A voz que ficou na guia|A cliente adorou a voz do comercial. {a} lembra que era só um teste de {b}, gravado no celular. A proposta que chegou não prevê cachê de voz.
+Oferecer a {b} cachê e contrato de uso|{b} aceitou a nova gravação e recebeu pelo uso da voz. {a} levou o contrato para a produção.|G.dinheiro=-950 a.respeito=6 b.satisfacao=10 G.estilo=1
+Gravar com o elenco que já foi contratado|O elenco retomou o texto. O segundo teste tirou o comercial da fila de hoje.|G.progresso=-3 b.estresse=-5 a.respeito=4
+Testar uma versão sem locução|{b} tirou a voz da guia e propôs uma cartela final. O cliente quer ver outra montagem.|G.progresso=-1 b.motivacao=5 a.energia=-3
+wdx_v3_ag_colour|dia|projetos > 0|habilidade - 0.38|t_disciplina - 0.3|stop:a:b:atento|O verde saiu marrom|{a} abriu a primeira caixa de cartazes. A cor da marca sumiu na impressão. {b} ainda consegue segurar a saída das outras caixas, mas a equipe de rua está esperando.
+Pagar a tiragem expressa com prova de cor|A prova foi aprovada na gráfica e a equipe distribuiu os cartazes novos a tempo.|G.dinheiro=-1320 G.progresso=3 b.estresse=-4
+Ficar só com as peças digitais nesta etapa|O cliente aceitou estrear sem cartaz. A marca perdeu espaço nos pontos de venda.|G.progresso=2 G.reputacao=-2 a.energia=3
+Montar uma peça em preto e branco com a gráfica|{a} e {b} viraram a tarde ajustando contraste e fecharam uma peça que a marca aprovou.|G.progresso=-2 a.energia=-6 b.energia=-4 ab.amizade=6 G.reputacao=1
+wdx_v3_ag_alttxt|tarde|projetos > 0|t_empatia - 0.3|habilidade + t_disciplina - 0.75|idea:a:b:atento|O leitor só diz “imagem”|{a} testou a promoção com um leitor de tela. O cupom e a validade só aparecem na arte. {b} já separou todas as peças com o mesmo problema.
+Contratar revisão de acessibilidade do lote|O lote voltou com descrições e cupons em texto. {a} incluiu o teste na entrega.|G.dinheiro=-780 G.reputacao=2 a.satisfacao=6
+Colocar os dados na legenda de cada publicação|{b} revisou as legendas uma a uma e manteve o lançamento da promoção.|G.progresso=2 b.energia=-7 a.respeito=3
+Pedir mais um dia para testar a navegação completa|O cliente adiou o disparo. {a} e {b} conseguiram usar o cupom até o fim da compra.|G.prazo=1 G.progresso=-3 ab.amizade=5
+wdx_v3_ag_gig|fecha|projetos > 0|t_ambicao - 0.3|t_lealdade - 0.3|hesitate:a:b:weigh|O freela que apareceu na reunião|O cliente mostrou uma referência. {a} reconheceu uma arte que fez por fora, meses antes de entrar na agência. {b} quer levar a ideia adiante, mas os direitos ficaram com o primeiro contratante.
+Comprar licença com o titular da arte|A agência negociou a licença e registrou o crédito de {a} no projeto.|G.dinheiro=-1450 G.progresso=3 a.motivacao=6
+Dar a {a} a direção de uma ideia inédita|{a} voltou à prancheta e {b} teve de refazer o cronograma da campanha.|G.progresso=-3 a.motivacao=10 b.estresse=4
+Seguir com a segunda proposta de {b}|A peça antiga ficou fora da entrega. {a} queria ter participado da decisão.|G.progresso=2 b.satisfacao=5 a.simpatia=-4 ab.amizade=-2
+wdx_v3_ag_billboard|dia|projetos > 0|t_disciplina - 0.38|t_sociabilidade - 0.35|weigh:b:a:discorda|De dentro do ônibus|{b} mandou uma foto do painel recém-instalado. O abrigo do ponto esconde a data do show. {a} diz que o único espaço livre fica do outro lado do bairro.
+Pagar a troca por um painel mais alto|A data ficou à vista de quem espera o ônibus. A produtora aprovou a nova foto.|G.dinheiro=-1200 G.reputacao=2 b.humor=5
+Usar o espaço livre do pacote|A data ficou legível. {a} teve de explicar por que o painel saiu da rua do show.|G.progresso=1 a.estresse=5 G.reputacao=-1
+Pedir ao veículo uma faixa de correção|O veículo cobriu a impressão da faixa. {a} e {b} refizeram a montagem para caber no alto.|G.progresso=-2 b.energia=-3 ab.amizade=5
+wdx_v3_ag_live|tarde|projetos > 0|habilidade - 0.4|t_sociabilidade - 0.4|stop:b:a:surpreso|O ensaio saiu ao vivo|{a} achou que a transmissão era privada. Quarenta pessoas viram o ensaio antes de {b} cortar o sinal. Uma delas perguntou se o preço no quadro já está valendo.
+Abrir um plantão para explicar a oferta|O plantão esclareceu a data de abertura e avisou a marca sobre o ensaio público.|G.dinheiro=-640 G.reputacao=1 a.estresse=-5
+Pedir que a marca responda agora em seu perfil|A marca publicou a data correta, mas cobrou a agência pela confusão.|G.reputacao=-2 a.estresse=6 b.respeito=3
+Antecipar a apresentação com a aprovação da marca|A marca topou. {a} e {b} tiveram menos tempo para ensaiar e fechar o material.|G.prazo=-1 G.reputacao=2 b.energia=-6 a.medo=3
+wdx_v3_ag_pitch|manha|n >= 2|t_orgulho - 0.3|t_ambicao - 0.3|idea:b:a:hesitate|O desenho no verso da conta|A ideia que ganhou a concorrência nasceu no almoço. {a} desenhou o conceito no verso de uma conta. {b} montou a apresentação e recebeu o convite para contar a história num festival.
+Mandar a dupla ao festival|Os dois nomes entraram na programação. {a} levou a conta original para o palco.|G.dinheiro=-2100 a.satisfacao=8 b.satisfacao=6 ab.amizade=7 G.reputacao=1
+Manter {b} e incluir o desenho nos créditos|O desenho abriu a apresentação de {b}. {a} ainda queria contar a própria parte.|b.motivacao=7 a.satisfacao=-3 G.reputacao=1
+Recusar o palco e gravar uma conversa interna|A agência ouviu a dupla no almoço. {b} sentiu falta da chance de falar no festival.|todos.motivacao=3 b.simpatia=-7 a.respeito=4

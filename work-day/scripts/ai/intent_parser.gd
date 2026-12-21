@@ -8,6 +8,7 @@ extends RefCounted
 const DATA := "res://data/ia/intencoes.json"
 
 static var _data: Dictionary = {}
+static var _chat: Dictionary = {}
 static var _clock: RegEx
 static var _hour: RegEx
 
@@ -23,8 +24,18 @@ static func data() -> Dictionary:
 	return _data
 
 
+static func chat_data() -> Dictionary:
+	if _chat.is_empty():
+		_chat = DB._read("ia/conversa_livre.json", {})
+	return _chat
+
+
 static func normalize(text: String) -> String:
 	var t := text.to_lower()
+	var rules := chat_data()
+	if not t.is_empty() and not t.is_valid_ascii_identifier():
+		for symbol: String in rules.symbols:
+			t = t.replace(symbol, rules.symbols[symbol])
 	const PAIRS := [["á", "a"], ["â", "a"], ["ã", "a"], ["à", "a"], ["é", "e"], ["ê", "e"], ["í", "i"], ["ó", "o"],
 		["ô", "o"], ["õ", "o"], ["ú", "u"], ["ü", "u"], ["ç", "c"]]
 	for p: Array in PAIRS:
@@ -44,8 +55,18 @@ static func normalize(text: String) -> String:
 		"tds": "todos", "mto": "muito", "mt": "muito", "pra": "pra", "pro": "pro", "cmg": "comigo", "ctg": "contigo",
 		"dps": "depois", "agr": "agora", "nd": "nada", "n": "nao", "s": "sim", "eh": "e", "to": "to", "tá": "ta"}
 	for i in words.size():
-		if ABBR.has(words[i]):
-			words[i] = ABBR[words[i]]
+		var word: String = words[i]
+		if word.length() > 2 and not word.is_valid_int():
+			var reduced := ""
+			var run := 0
+			for c: String in word:
+				run = run + 1 if reduced.ends_with(c) else 1
+				if run <= 2 or c.is_valid_int() or (c == "k" and run == 3):
+					reduced += c
+				elif run == 3 and c != "k":
+					reduced = reduced.left(-1)
+			word = reduced
+		words[i] = ABBR.get(word, rules.shortcuts.get(word, word))
 	return " ".join(words)
 
 
@@ -166,18 +187,21 @@ static func _shout(text: String) -> bool:
 static func _deadline(norm: String) -> float:
 	## Hora do prazo citado ("até as 15h", "15:30", "amanhã"). Amanhã = 24 + 12.
 	data()
-	if norm.contains("amanha"):
-		return 36.0
+	var tomorrow := norm.contains("amanha")
+	var extra := 24.0 if tomorrow else 0.0
 	var m := _clock.search(norm)
 	if m != null:
 		var h := int(m.get_string(1))
 		var mi := int(m.get_string(2)) if m.get_string(2) != "" else 0
-		if h <= 23:
-			return h + mi / 60.0
+		if h <= 23 and mi < 60:
+			return extra + h + mi / 60.0
+		return -1.0
 	m = _hour.search(norm)
 	if m != null and int(m.get_string(1)) <= 23:
 		var h2 := int(m.get_string(1))
-		return float(h2 + 12 if h2 < 7 else h2)
+		return extra + float(h2 + 12 if h2 < 7 else h2)
+	if tomorrow:
+		return 36.0
 	if norm.contains("fim do dia") or norm.contains("hoje"):
 		return 17.5
 	return -1.0

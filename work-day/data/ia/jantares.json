@@ -1,0 +1,84 @@
+{
+  "rules": {
+    "opens":9.35, "closes":16.7, "recheck_min":24.0, "gap":2, "personal_gap":5,
+    "initiative":"confianca * 0.50 + simpatia * 0.40 + humor * 0.20 + t_sociabilidade * 0.35 + energia * 0.12 + amizade * 0.28 + cozinhar * 0.12 + apoio * 0.08 - estresse * 0.3 - cansaco * 0.10 - saudade * 0.1",
+    "threshold":0.58
+  },
+  "streets":["Rua das Amoreiras","Alameda do Mirante","Rua da Praça Nova","Travessa do Ipê","Rua das Quintas","Rua do Solar","Alameda da Estação","Rua do Lago"],
+  "address":"{street}, {number}",
+  "food":{
+    "lasanha da mãe":["lasanha","Posso repetir essa lasanha? De quem é a receita?","Da minha mãe. Ela fala que é pra provar o molho até esquecer quanto sal já pôs. Pode pegar, tem mais.","Repeti pra minha mãe o que você disse da lasanha. Agora ela quer saber se você pegou a parte do cantinho."],
+    "pizza de calabresa":["pizza de calabresa","Essa massa fininha é boa demais. Você fez?","Eu? Meu talento é saber qual pizzaria não economiza na calabresa. É a da esquina.","Se for pedir daquela pizza, pede direto na pizzaria. Chega bem mais quente."],
+    "feijoada":["feijoada","Você começou a fazer essa feijoada que horas?","Ontem. Se eu contasse só o tempo que passei cortando a couve, já dava pra cobrar hora extra.","Trouxe feijoada pra almoçar. Depois de uma noite na geladeira ela fica ainda melhor."],
+    "sushi":["sushi","Esse sushi veio de onde?","Do japonês da esquina. A primeira vez que pedi, achei que o potinho verde fosse de abacate. Foi uma noite longa.","Quando eu pedir sushi de novo, vou lembrar da sua cara na hora em que contei do potinho verde."],
+    "hambúrguer":["hambúrguer","O que você pôs nesse molho do hambúrguer?","Mostarda e mel. Um dia errei a mão no mel e ficou melhor. Tô tentando errar igual desde então.","Ainda não acertei a medida daquele molho. Vou ter que continuar testando."],
+    "moqueca":["moqueca","Como é que você faz pra esse peixe não desmanchar?","Minha vontade é cutucar o tempo todo. Aí eu tampo a panela e vou arrumar outra coisa pra fazer.","Te contei o truque da moqueca, né? Esconder a colher de mim também funciona."],
+    "tapioca":["tapioca","Queijo, tomate… Acertei o recheio?","Faltou o orégano. Na primeira vez eu chamei isso de pizza e perdi a confiança de muita gente.","Adorei que você tentou adivinhar o recheio da tapioca. O orégano engana mesmo."],
+    "pastel de feira":["pastel","Esse pastel é de feira mesmo?","É da barraca que fica do lado do caldo de cana. Agora eles entregam. Um perigo pra quem mora aqui perto.","Se passar na feira, procura a barraca do pastel que eu te falei. Vai pela fila."],
+    "strogonoff":["strogonoff","Você sempre faz esse strogonoff?","Quando vem gente aqui. Só tem uma conta que nunca fecha. Eu compro o dobro de batata palha e acaba do mesmo jeito.","O strogonoff rendeu até hoje. A batata palha, como sempre, ficou pelo caminho."],
+    "comida árabe":["quibe","Que tempero é esse no quibe?","Hortelã. Plantei ali na janela e agora tenho que fazer quibe pra ela não tomar conta da casa.","A hortelã do quibe já tá querendo sair do vaso de novo."],
+    "salada, jura":["salada","Você me passa a receita desse molho?","Limão, azeite e uma colher de mostarda. A receita que eu passo é essa. Na prática, vai no susto.","Se testar o molho da salada, começa com pouca mostarda. Ela toma conta de tudo."],
+    "churrasco":["churrasco","Você sempre acerta esse ponto da carne?","Não. Quando passa do ponto eu corto bem miudinho e anuncio que hoje tem arroz de carreteiro.","Pelo menos dessa vez a carne chegou à mesa sem virar arroz de carreteiro."],
+    "default":["macarrão","O que tem nesse molho?","Tomate, alho e o manjericão que consegui salvar da última leva. Foi por pouco.","Ainda sobrou um pouco daquele molho. Já sei o que vou jantar."]
+  },
+  "voices":{
+    "independence":["Tô com vontade de conversar longe daqui. Vai ter {dish} lá em casa hoje. Topa jantar comigo?","Pode se servir. Aqui em casa até quem cozinha senta pra comer junto."],
+    "influence":["A gente nunca consegue terminar um papo aqui. Quer ir jantar lá em casa? Hoje tem {dish}.","Até que enfim uma mesa em que ninguém vai pedir a palavra."],
+    "credit":["Hoje tem {dish} lá em casa. Topa ir jantar? Quero uma opinião sincera.","Prova antes de elogiar, hein? Eu percebo quando é só educação."],
+    "listen":["Que tal continuar a conversa lá em casa depois do trabalho? Hoje tem {dish}.","Que bom que você veio. Hoje dá pra ouvir uma história até o fim."],
+    "clarity":["Já resolvi o jantar de hoje. Vai ter {dish} lá em casa. Quer vir depois do trabalho?","A água tá aí, a comida tá na mesa e o que sobrar vira almoço."],
+    "study":["Descobri o que tava faltando no jantar de hoje. Companhia! Tem {dish} lá em casa. Você vem?","Olha, eu prometo passar pelo menos cinco minutos sem falar de comida. Depois não garanto."],
+    "respect":["Se você estiver livre hoje, vem jantar lá em casa. Vai ter {dish}.","Que bom ter você aqui. Agora pode esquecer que sou da sua equipe."],
+    "pay":["Fiz as contas e vai sobrar {dish} lá em casa hoje. Vem jantar comigo?","Come sem cerimônia. Eu tenho uma dificuldade séria de calcular porção."],
+    "pace":["Hoje eu vou sair no horário. Quer jantar lá em casa depois? Vai ter {dish}.","Celular no silencioso. Hoje eu quero lembrar até do gosto da comida."]
+  },
+  "another":[
+    ["Lembra daquele jantar? Hoje tem {dish} de novo. Quer vir lá em casa depois do trabalho?","Olha quem voltou. Já sabe onde ficam os copos, né?"],
+    ["Hoje tem {dish} lá em casa. Guardo seu lugar na mesa?","Pode sentar no seu lugar de sempre. Ainda bem que a gente conseguiu repetir a dose."]
+  ],
+  "topics":{
+    "music":["Que música combina com esse jantar?","Eu colocaria {music}. Se vier aqui num dia de faxina, vai ouvir o mesmo som. Só que umas dez vezes mais alto.","Quase pus {music} pra tocar hoje cedo. Aí lembrei que aqui a gente tem vizinho de mesa."],
+    "pet":["E {pet}, como tá?","Se tem uma coisa que {pet} sabe de cor é a hora de comer. Podia dar aula pra mim.","Achei graça de você perguntar por {pet} ontem. Aqui a gente quase nunca fala dessas coisas."],
+    "friend":["Quem te ensinou a receber tão bem?","Aprendi com {friend}. A gente se conhece há anos. Se eu passo lá só pra devolver uma coisa, saio de barriga cheia.","Contei pra {friend} que eu citei aquela mania de dar comida pra visita. Ganhei outro convite."],
+    "hobby":["Quando sobra tempo pra você, o que você faz?","Ando tentando {hobby}. Agora eu até marco na agenda. Se deixar pra quando sobrar tempo, nunca sobra.","Foi bom falar dos meus planos no jantar. Às vezes eu até esqueço que tenho vida lá fora."],
+    "relative":["Sua família também se reúne pra jantar?","Quando dá. Eu e {relative} temos um acordo. Se não der pra juntar todo mundo, a gente liga e come junto por vídeo.","Lembra que eu te falei de jantar por vídeo com {relative}? O mais difícil é achar um lugar pra apoiar o celular."]
+  },
+  "pets":{
+    "cachorro":"Acho que {pet} conhece o barulho da minha chave. Nem abri a porta e já ouço as patas no corredor.",
+    "gato":"Comprei uma caminha pra {pet}. Até agora a caixa da entrega tá ganhando de goleada.",
+    "calopsita":"Agora {pet} imita o toque do meu celular. Já atendi duas chamadas que nunca existiram.",
+    "peixe":"Acho que {pet} me reconhece. É só eu passar na frente do aquário que vem até o vidro. Ou é a ração, né?"
+  },
+  "work":["E aquela meta do trabalho, como tá?","Tive uma ideia pra {goal}. Amanhã te mostro. Se eu abrir o computador agora, o jantar esfria.","Hoje eu queria conseguir terminar uma refeição sem pensar em meta. A gente fala amanhã?"],
+  "feed":"{name} chamou você pra jantar em casa depois do expediente.",
+  "confirm":"Te espero depois do trabalho. É na {address}.",
+  "decline":"Tudo bem. Valeu por avisar!",
+  "expired":"Hoje não vou conseguir te receber. Vamos deixar pra outra hora.",
+  "none":"Jantar? Acho que você me confundiu com alguém.",
+  "profile":{"pending":"Convite para jantar hoje  ·  Em aberto","accepted":"Jantar confirmado para hoje","recall":"Para retomar a visita, pergunte “E o jantar de ontem?”"},
+  "solo":"Jantei em casa e guardei o que sobrou pro almoço.",
+  "memory":"Recebeu a chefia em casa e serviu {dish}.",
+  "recall":[
+    "Que bom que você gostou do jantar. Ainda sobrou um pouco de {dish}.",
+    "Foi bom conversar com você longe da correria daqui.",
+    "Lembra da ideia que eu ia te mostrar? Agora a gente pode falar dela sem deixar a comida esfriar.",
+    "Valeu por deixar a conversa das metas pra hoje. Ontem eu precisava desligar um pouco."
+  ],
+  "ask":{
+    "invite":["e o jantar","qual e o convite","sobre o jantar","que horas e o jantar","o que vai ter no jantar","voce me convidou para jantar","qual o endereco do jantar","como foi o jantar","lembra do jantar","e o jantar de ontem"],
+    "yes":["aceito o convite para jantar","aceito o jantar","vou ao jantar","eu vou ao jantar","aceito jantar na sua casa","aceito o convite pro jantar","vou jantar na sua casa"],
+    "no":["hoje nao vou ao jantar","nao vou ao jantar","nao posso ir ao jantar","nao vou conseguir ir ao jantar","cancela o jantar","vou cancelar o jantar","recuso o jantar"],
+    "short_yes":["sim","vou","eu vou","aceito","topo","pode ser","combinado"],
+    "short_no":["nao","nao posso","hoje nao","prefiro nao","agora nao"]
+  },
+  "suggest":{
+    "pending":["Aceito o jantar","Hoje não vou ao jantar"],
+    "accepted":["Qual o endereço do jantar?","Cancela o jantar"],
+    "recall":["E o jantar de ontem?","Como você está?"]
+  },
+  "effects":{
+    "warm":{"humor":5,"simpatia":4,"estresse":-4,"social":-10},
+    "calm":{"humor":2,"simpatia":2,"motivacao":3,"social":-6},
+    "boundary":{"estresse":3,"social":-3}
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "tabs": ["Conversa","Pedidos","Projetos","Agenda","Pessoal"],
+  "topics": [
+    [],
+    ["Como está sua carga?","Venha à minha sala","Pode buscar um café?","Pode sair mais cedo hoje"],
+    ["Projetos","Delegar entrega","Como vai a entrega?","Atualize o projeto"],
+    ["Agenda","Me lembre daqui a 15 minutos","O que combinamos?","Me lembre amanhã às 10h"],
+    ["Como você está?","O que rolou hoje?","Como foi sua noite?","Como posso ajudar?"]
+  ],
+  "deadline":"Prazo dia %02d",
+  "intro": "Escolha um assunto ou escreva a primeira frase.",
+  "placeholder": "Escreva para {name}…",
+  "shortcut":"Tab muda o assunto    ·    Alt + número seleciona    ·    Enter envia",
+  "pickup": "Inserir a frase para revisar antes de enviar",
+  "archive": "Últimas conversas",
+  "back": "Voltar à conversa",
+  "hint":"Use as setas para cima e para baixo para rever suas frases.",
+  "choice":"Rever opções",
+  "restore":"Retomar rascunho",
+  "send":"Enviar",
+  "close":"Voltar   Esc",
+  "alone":"A sós",
+  "near":"Colegas por perto",
+  "day":"DIA %02d    %s   /   PAUSA",
+  "when":"DIA %02d",
+  "you":"Você",
+  "signed_off":"Conversa encerrada",
+  "gone":"Conversa interrompida",
+  "states":["Energia","Estresse"],
+  "due":"Prazo %s",
+  "late":"Em atraso",
+  "finished":"Entregue",
+  "tone":{
+    "tense":["insulto","ameaca","briga","ameacar","humilhar","xingar","demitir","confrontar","cortar_salario"],
+    "support":["consolar","pedir_desculpa","perguntar_estado","ajuda"],
+    "warm":["elogiar","elogiar_publico","agradecer","promover","dar_bonus","piada"],
+    "hesitant":["nao_entendi","ambiguo","horario_invalido","falta_projeto"],
+    "boundary":["negado","pessoal","recusa","limite","indisponivel","recusar"]
+  },
+  "labels":{"xingar":"Ofensa","cumprimentar":"Saudação","elogiar":"Elogio","consolar":"Apoio","perguntar_estado":"Bem-estar","perguntar_vida":"Vida pessoal","work_style":"Rotina","dar_tarefa":"Tarefa","entrega_delegada":"Entrega","entrega_aprovada":"Aprovação","entrega_ajustes":"Revisão","entrega_cancelada":"Cancelamento","visita":"Sala da direção","saida":"Saída antecipada","ocupacao":"Carga","agenda":"Agenda","retomar":"Retomada","cafe":"Café","enredo":"Reunião","projeto":"Projeto","tarefa":"Tarefa","supervisao":"Supervisão","encerrado":"Despedida","jantar":"Jantar","dinner":"Jantar","personal":"Vida pessoal","story":"Reunião","elogio":"Elogio","desculpa":"Desculpas","saudacao":"Saudação","insulto":"Insulto","prazo":"Prazo","ajuda":"Ajuda","humor":"Humor","conversa":"Conversa","pausa":"Pausa","trabalho":"Trabalho","agradecimento":"Agradecimento","mundo":"Escritório","world":"Escritório","inicio":"Início","promessa":"Compromisso","abordagem":"Iniciativa"}
+}

@@ -1,0 +1,191 @@
+{
+  "title":"Às cinco e dezessete",
+  "cast":{"a":"dona_lurdes", "b":"rosana"},
+  "handoff":"Peguei o turno e a pasta azul. Ouvi a última ligação no fone.",
+  "chapters":[
+    {
+      "title":"O apito",
+      "stamp":"LINHA AZUL   /   17:17",
+      "lines":[
+        ["a","atento","insert","Cinco e dezessete. Todo santo dia o seu Dito me liga, apita um trem e a chamada cai."],
+        ["b","weigh","pair","Sete dias, sete chamadas de onze segundos. Meu bem, já gastei mais tempo lendo o relatório."],
+        ["a","hesitate","a","Hoje deu tempo de ouvir duas palavras. “Plataforma três.” Ele tá tentando avisar alguma coisa."],
+        ["b","explica","b","A estação é cliente nossa. Posso tirar uma pessoa da fila pra investigar ou abrir uma visita técnica."]
+      ],
+      "choices":[
+        {"label":"Mandar uma equipe à estação","hint":"R$ 520 de custo    ·    +2 de reputação",
+         "line":"Aciona o plantão da estação. Pede pra chegarem antes do trem.",
+         "reply":["a","aliviado","a","Fala que ele usa boné amarelo. Vive me dizendo que é pra neta achar ele na multidão."],
+         "memory":"Uma equipe foi à plataforma três antes da chamada das 17h17.",
+         "effects":[{"dinheiro":-520},{"reputacao":2},{"alvo":"a","estado":{"estresse":-6}}]},
+        {"label":"Reservar um turno de escuta","hint":"−2 de progresso    ·    +6 de motivação na operação",
+         "line":"Deixa a linha com quem já conhece a voz dele. Eu cubro a fila.",
+         "reply":["b","atento","b","A senha do seu ramal tá no envelope. Se travar, levanta a mão. Sem vergonha."],
+         "memory":"A chefia assumiu a fila para investigar a chamada curta.",
+         "effects":[{"progresso":-2},{"alvo":"a","estado":{"motivacao":6}},{"alvo":"b","estado":{"respeito":4}}]}
+      ]
+    },
+    {
+      "title":"A placa de metal",
+      "stamp":"OCORRÊNCIA   /   003",
+      "echo":{
+        "0":{"line":["a","surpreso","pair","O técnico chegou junto com o trem. Vibrou o chão, soltou o fio do interfone e caiu a chamada."],"effects":[{"progresso":3}]},
+        "1":{"line":["b","idea","b","A gente ligou pra estação às cinco e dezesseis. Deu pra ouvir o interfone estalar quando o trem encostou."],"effects":[{"alvo":"b","estado":{"motivacao":6}}]}
+      },
+      "lines":[
+        ["a","explica","insert","Arrumaram o fio. Aí o seu Dito terminou a frase. A placa manda quem usa cadeira de rodas pra uma escada."],
+        ["b","stop","b","Avisei o plantão. Tem gente na plataforma orientando o caminho. Agora olha o que a nossa gravação manda fazer."],
+        ["a","discorda","a","“Siga a placa de metal.” Gravei isso faz tanto tempo que até a minha voz mudou."]
+      ],
+      "choices":[
+        {"label":"Gravar o caminho correto hoje","hint":"R$ 680 de custo    ·    +3 de reputação",
+         "line":"Confere cada curva com o pessoal da estação. Reserva o estúdio.",
+         "reply":["a","idea","a","Vou falar devagar. Quem tá andando com a mala numa mão só não tem como anotar."],
+         "memory":"A equipe gravou instruções com a rota acessível conferida na estação.",
+         "effects":[{"dinheiro":-680},{"reputacao":3}]},
+        {"label":"Passar os pedidos à equipe ao vivo","hint":"+5 de estresse na equipe    ·    +2 no estilo de gestão",
+         "line":"Tira a gravação do ar. Até a placa mudar, a gente acompanha cada pessoa no trajeto.",
+         "reply":["b","weigh","b","Vou juntar os ramais da tarde. E suspender a meta de duração dessas chamadas."],
+         "memory":"As ligações da estação passaram a ter acompanhamento ao vivo.",
+         "effects":[{"alvo":"todos","estado":{"estresse":5}},{"estilo":2}]}
+      ]
+    },
+    {
+      "title":"Do outro lado",
+      "stamp":"RETORNO   /   17:18",
+      "echo":{
+        "00":{"line":["a","aliviado","a","O técnico ligou só pra me mostrar a gravação tocando no interfone novo. Deu pra ouvir até a minha respiração."],"effects":[{"alvo":"a","estado":{"humor":6}}]},
+        "01":{"line":["b","atento","pair","O interfone consertado dobrou os pedidos. O primeiro turno guiou nove pessoas até o elevador."],"effects":[{"reputacao":2}]},
+        "10":{"line":["b","idea","b","A gravação nova liberou a fila. Seu ramal ficou tão quieto que quase mandei testar a linha."],"effects":[{"progresso":4}]},
+        "11":{"line":["a","explica","a","Quem cobriu a fila ontem aprendeu o trajeto de cor. Nem quem trabalha na estação descreve tão bem."],"effects":[{"alvo":"todos","estado":{"motivacao":4}}]}
+      },
+      "lines":[
+        ["a","atento","insert","O seu Dito voltou a ligar. Passou um minuto inteirinho. Do outro lado, a neta dele falou “cheguei”."],
+        ["b","aliviado","b","Trocaram a placa de madrugada. Agora a concessionária quer saber quantas estações têm o mesmo problema."],
+        ["a","idea","pair","Tem dezenove nomes no meu caderno. Posso ligar pra cada um ou levar a lista pro pessoal da vistoria."]
+      ],
+      "choices":[
+        {"label":"Contratar a vistoria da linha","hint":"R$ 1.900 de custo    ·    +4 de reputação",
+         "line":"Pede uma vistoria com os passageiros. Quero que façam o caminho inteiro.",
+         "reply":["b","idea","b","Vou cobrar o prazo de cada estação. São dezenove alarmes no meu celular."],
+         "memory":"A empresa financiou a vistoria da linha com os passageiros.",
+         "effects":[{"dinheiro":-1900},{"reputacao":4}]},
+        {"label":"Criar uma escala de retornos","hint":"−3 de progresso    ·    +5 de satisfação na equipe",
+         "line":"Reserva uma hora por dia pra ouvir quem usa a linha. Começa com o meu ramal.",
+         "reply":["a","aliviado","a","Deixa o primeiro comigo. Ainda quero saber se a neta gostou do boné."],
+         "memory":"A diretoria entrou na escala de retorno aos passageiros.",
+         "effects":[{"progresso":-3},{"alvo":"todos","estado":{"satisfacao":5}}]}
+      ]
+    },
+    {
+      "title":"Um ponto depois", "stamp":"LINHA AZUL   /   BAIA 3",
+      "topics":{"terminal":1,"baia":1,"desvio":1,"onibus":1,"acesso":1,"parada":1},
+      "hint":"Antes da reunião, visite a Estação Praça ou confira a baia 3 no térreo.",
+      "map_label":"Estação Praça",
+      "visits":{"station":{"line":["boss","atento","boss","Já conferi o desvio na estação e avisei a equipe. Quero a Rua das Oficinas na primeira linha da tela."],"effects":[{"progresso":2},{"alvo":"a","estado":{"respeito":3}}]},"bus":{"line":["boss","explica","boss","Vi o aviso na baia três. O ponto provisório fica na Rua das Oficinas. Já marquei o trecho no mapa."],"effects":[{"alvo":"todos","estado":{"estresse":-2}}]}},
+      "echo_from":0,
+      "echo":{
+        "000":{"line":["a","atento","a","O técnico do interfone ouviu nossa gravação na vistoria. Marcou um trecho que o passageiro já não consegue seguir."],"effects":[{"progresso":1}]},
+        "001":{"line":["b","weigh","b","Seu Dito gravou os nomes pra treinar a escala de retorno. Parou no terceiro. “Ué, mudou de novo?”"],"effects":[{"alvo":"b","estado":{"estresse":2}}]},
+        "010":{"line":["a","explica","pair","Na vistoria, quem guiou as nove pessoas levou um cronômetro. A troca de linha passou de quatro pra dezesseis minutos."],"effects":[{"reputacao":1}]},
+        "011":{"line":["b","atento","b","Caiu no seu ramal de reserva. A moça seguiu a orientação ao vivo e perdeu o ônibus por uma quadra."],"effects":[{"alvo":"b","estado":{"estresse":2}}]},
+        "100":{"line":["b","surpreso","b","Tocou às cinco e dezessete mesmo. O pessoal da vistoria queria saber quem autorizou a nova parada."],"effects":[{"progresso":1}]},
+        "101":{"line":["a","hesitate","a","A neta do seu Dito pediu pra falar com “quem mora no telefone”. Ela ouviu a gravação e estranhou o final."],"effects":[{"alvo":"a","estado":{"estresse":2}}]},
+        "110":{"line":["a","atento","pair","O caderno voltou da vistoria com uma seta vermelha. O ponto de ônibus agora fica fora da estação."],"effects":[{"alvo":"a","estado":{"motivacao":3}}]},
+        "111":{"line":["b","explica","b","A escala de retorno pegou outra chamada curta ontem. Dessa vez o sinal caiu no meio da rua."],"effects":[{"alvo":"b","estado":{"energia":-2}}]}
+      },
+      "lines":[
+        ["a","explica","map","A baia três do terminal fechou pra obra. Pra chegar no ônibus agora tem que atravessar a praça até a Rua das Oficinas."],
+        ["b","stop","b","O plantão já mudou o aviso na estação. Na nossa tela continua aparecendo o mapa de ontem. Tirei a página do ar."],
+        ["a","hesitate","reaction","A Neide trabalha na costura. Sai tarde. Ontem o último ônibus passou enquanto ela ainda procurava o ponto."],
+        ["b","weigh","pair","O pessoal da rua vai ficar até o último carro hoje. Preciso escolher quem cobre as chamadas enquanto corrigem o sistema."]
+      ],
+      "context":{
+        "deadline":{"line":["b","weigh","b","O prazo de {client} também vence hoje. Se eu tirar dois ramais daqui, a fila vai crescer."],"effects":[{"alvo":"b","estado":{"estresse":4}}]},
+        "delivered":{"line":["a","aliviado","a","A gente fechou uma entrega hoje. Tem uma hora livre num dos ramais de apoio."],"effects":[{"progresso":2}]},
+        "steady":{"line":["a","atento","a","Tem uma baixada perto da oficina onde o sinal some. Eu avisaria disso logo no início da chamada."],"effects":[]}
+      },
+      "choices":[
+        {
+          "label":"Contratar o plantão de reforço",
+          "hint":"R$ 860 de custo    ·    −5 de estresse na equipe",
+          "line":"Chama dois atendentes do plantão treinado. Passa o trajeto conferido e garante a pausa de quem vai cobrir.",
+          "reply":["b","atento","b","Vou fazer a primeira chamada com eles. Tem duas oficinas com portão verde na mesma rua."],
+          "memory":"A central contratou duas pessoas para cobrir o desvio até o último ônibus.",
+          "effects":[{"dinheiro":-860},{"alvo":"todos","estado":{"estresse":-5}}],
+          "chat":[["Na primeira ligação o rapaz falou “siga em frente”. A passageira tava de costas pra praça.","Na segunda ele já perguntou o que ela via pela frente. A gente aprende depressa ouvindo os outros."],["Escolhi gente que já conhece a linha. Uma pessoa nova ficaria procurando a rua junto com o passageiro.","E fiz a escala com os horários das pausas escritos a caneta. Pra ninguém passar uma borracha."]]
+        },
+        {
+          "label":"Deslocar dois ramais internos",
+          "hint":"−5 de progresso    ·    +4 de respeito na equipe",
+          "line":"Eu cubro a fila comum. Põe dois ramais daqui no desvio e suspende a meta de duração até confirmarem o mapa.",
+          "reply":["a","idea","a","Deixa um papel do lado do seu telefone. O endereço da parada tem um nome comprido."],
+          "memory":"A chefia entrou na fila comum e liberou dois ramais para orientar passageiros.",
+          "effects":[{"progresso":-5},{"alvo":"todos","estado":{"respeito":4}},{"relacao":["a","b"],"amizade":3}],
+          "chat":[["Quem trabalha aqui reconhece a hora pelo barulho do ônibus freando. Ajudou no desvio.","Quando ouvi o freio, pedi pra moça olhar pro outro lado da rua. O ônibus tava ali."],["Te vi cobrindo a fila. Pensei em pegar o fone de volta umas três vezes.","É difícil largar o costume de conferir o tempo de todo mundo. E o meu também."]]
+        }
+      ]
+    },
+    {
+      "title":"A última conexão", "stamp":"RETORNO   /   23:40",
+      "topics":{"neide":1,"ultimo onibus":1,"espera":1,"conexao":1,"terminal":1,"baia":1},
+      "hint":"Antes da reunião, visite a Estação Praça ou confira a baia 3 no térreo.",
+      "map_label":"Estação Praça",
+      "visits":{"station":{"line":["boss","atento","boss","Conferi o percurso e passei o desvio pra equipe. Se a gente esperar na praça, o último carro já foi."],"effects":[{"progresso":2},{"alvo":"a","estado":{"respeito":3}}]},"bus":{"line":["boss","explica","boss","Passei no Terminal da Praça. A baia três continua fechada. A gente precisa manter o aviso."],"effects":[{"alvo":"todos","estado":{"estresse":-2}}]}},
+      "echo_from":2,
+      "echo":{
+        "00":{"line":["b","atento","pair","O reforço cruzou a planilha da vistoria com os horários do ônibus. Tem um intervalo de sete minutos sem cobertura."],"effects":[{"progresso":2}]},
+        "01":{"line":["a","idea","a","A dupla que saiu da fila leu as anotações da vistoria. Descobriu que o último carro sai antes do trem chegar."],"effects":[{"alvo":"a","estado":{"motivacao":3}}]},
+        "10":{"line":["a","explica","a","O reforço ligou de volta pra Neide. A ligação durou onze minutos. Ela passou sete sozinha no ponto."],"effects":[{"alvo":"a","estado":{"estresse":2}}]},
+        "11":{"line":["b","weigh","b","Quem cobriu os ramais ligou pros passageiros da nossa lista. Três já pagaram duas conduções pra voltar pra casa."],"effects":[{"alvo":"b","estado":{"estresse":2}}]}
+      },
+      "lines":[
+        ["a","hesitate","map","O trem chega às onze e quarenta. O ônibus sai às onze e trinta e oito. A pé, com a obra, dá mais cinco minutos."],
+        ["b","atento","b","A concessionária aprovou um teste de sete dias. Ou segura o último ônibus, ou manda uma van acessível pra conexão."],
+        ["a","weigh","reaction","No ônibus já vai gente que precisa de outra linha lá na frente. Segurar um aqui pode fazer perder o próximo."]
+      ],
+      "context":{
+        "friction":{"line":["b","discorda","b","A gente discutiu por causa dos sete minutos. Eu quero registrar também quem ficou esperando no outro ponto."],"effects":[{"alvo":"b","estado":{"estresse":3}}]},
+        "allies":{"line":["a","aliviado","pair","A gente ligou em dupla pras duas pontas. Tem motorista disposto a avisar o próximo carro pelo rádio."],"effects":[{"reputacao":1}]},
+        "steady":{"line":["b","atento","b","O custo da van entra no nosso contrato de contingência. A mudança de horário exige acompanhamento da central."],"effects":[]}
+      },
+      "choices":[
+        {
+          "label":"Financiar a van por sete noites",
+          "hint":"R$ 2.100 de custo    ·    +4 de reputação",
+          "line":"Confirma a van e reserva espaço pra cadeira de rodas. A central vai conferir se alguém ficou pra trás.",
+          "reply":["b","explica","b","O embarque vai ser em frente à estação. Não faz sentido mandar o pessoal atravessar a praça duas vezes."],
+          "memory":"A operação reservou uma van acessível durante a última conexão por sete noites.",
+          "effects":[{"dinheiro":-2100,"reputacao":4},{"alvo":"a","estado":{"satisfacao":5}}],
+          "chat":[["Na primeira noite a Neide foi a única passageira. Perguntou se a van ia sair mesmo assim.","Eu ouvi a porta fechar e ela agradecer ao motorista. Deu vontade de agradecer também."],["Sete noites. Na oitava, se ninguém cobrar uma solução, a despesa vira nossa de novo.","Já marquei a reunião do sexto dia. Quando chega o último, ninguém acha o contrato."]]
+        },
+        {
+          "label":"Testar a espera monitorada",
+          "hint":"−6 de progresso    ·    +5 de motivação na equipe",
+          "line":"Pede pra concessionária segurar os dois carros em sequência. Vamos acompanhar as conexões e registrar cada perda.",
+          "reply":["a","atento","a","Vou ligar pra Neide antes do turno. Quero saber a hora em que ela chega em casa, não só a hora do embarque."],
+          "memory":"A central acompanhou a mudança de horário nas duas pontas da linha.",
+          "effects":[{"progresso":-6},{"alvo":"todos","estado":{"motivacao":5}},{"relacao":["a","b"],"amizade":4}],
+          "chat":[["O motorista esperou o sinal do colega e só aí abriu a porta. Deu pra ouvir tudo pelo telefone.","Achei que a Neide ia desligar. Ela ficou na linha até o último passageiro subir."],["Pedi uma coluna a mais no relatório. Quantas pessoas ficaram no segundo ponto?","Se melhorasse nossa fila e piorasse a de lá, eu ia ter que refazer a escala inteira."]]
+        }
+      ],
+      "ending_from":3,
+      "endings":{
+        "00":["a","idea","pair","O pessoal da vistoria contou os lugares. Na última fileira da van tinha um boné amarelo."],
+        "01":["b","aliviado","b","A vistoria mandou a foto dos dois ônibus juntos. Meu bem, eu vou emoldurar um horário de ônibus."],
+        "10":["b","idea","pair","A Neide ligou de casa pra confirmar a chegada. Dessa vez quem pediu pra ficar mais um pouco na linha fui eu."],
+        "11":["a","aliviado","a","No retorno de hoje, a Neide já tava em casa. Deu pra ouvir uma máquina de costura no fundo."]
+      }
+    }
+  ],
+  "endings":{
+    "000":["b","aliviado","pair","O técnico mandou a primeira foto. Tem um boné amarelo no meio dos capacetes."],
+    "001":["a","idea","a","Agora o seu Dito quer gravar o nome das estações. Disse que já tem experiência com microfone."],
+    "010":["a","atento","a","O técnico pediu companhia pra vistoria. Quer levar quem guiou os nove passageiros pelo telefone."],
+    "011":["b","idea","b","Dezenove estações, vinte pessoas na escala. Adivinha quem ficou com o ramal de reserva, meu bem."],
+    "100":["b","aliviado","b","Puseram seu ramal na ordem de serviço. Se tocar às cinco e dezessete, já sabe."],
+    "101":["a","aliviado","pair","A neta ouviu a gravação, virou pro avô e disse “é ela que mora no telefone?”"],
+    "110":["a","idea","a","O pessoal da linha pediu emprestado o meu caderno. Tirei a página da receita de bolo antes de mandar."],
+    "111":["b","atento","pair","Cinco e dezoito. É a primeira vez em uma semana que a gente ouve o trem ir embora."]
+  }
+}

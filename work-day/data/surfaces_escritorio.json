@@ -1,5 +1,10 @@
 {
  "_doc": "Materiais do escritório (somam aos de surfaces.json e surfaces_interiores.json, herdados do Cidades Vivas).",
+ "persiana_aluminio": {"p":"metal", "a":"#e1dfd5", "b":"#ccc9c0", "m":0.18, "r":0.54, "bump":0.09},
+ "pintura_painel": {"p": "liso", "a": "#ffffff", "r": 0.57, "bump": 0.0},
+ "latao_escovado": {"p": "metal", "a": "#d9ad65", "b": "#c5914d", "r": 0.32, "m": 0.62, "bump": 0.12},
+ "feltro_painel": {"p": "tecido", "a": "#ffffff", "b": "#dedbd2", "r": 0.89, "bump": 0.32},
+ "tapete_ilhado": {"p": "carpete", "a": "#ffffff", "b": "#d4d1ce", "s": 0.45, "r": 0.93, "bump": 0.25},
  "taco_nogueira": {
   "p": "madeira",
   "a": "#7b5235",

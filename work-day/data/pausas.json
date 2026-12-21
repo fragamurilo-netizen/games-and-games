@@ -1,0 +1,119 @@
+{
+  "voices":{
+    "boss":{
+      "joke":["A impressora aceitou meu pedido. Disse que vai pensar.", "Gente, a impressora pediu férias. Eu neguei e ela travou.", "A impressora tá pedindo papel. Falei pra ela pedir por escrito."],
+      "listen":["Se vocês pudessem tirar uma coisa da rotina, qual seria?", "O que tá tomando mais tempo do que devia?", "Me contem uma coisa que dá pra melhorar aqui."],
+      "toast":["Essa vai pra quem segura a ponta quando aperta.", "Um brinde a quem resolve antes que eu descubra o problema.", "Pra vocês. Eu sei o trabalho que dá."],
+      "pressure":["Antes de voltar, me digam o que falta pra entregar.", "Quem me dá uma previsão de entrega?", "Alguém consegue fechar isso ainda hoje?"],
+      "gossip":["Dizem que vão pagar o vale em banana. Quem inventou essa?", "Tá rolando uma história de trocar o vale por banana.", "Vocês ouviram o papo da cesta de banana no lugar do vale?"]
+    },
+    "good":{
+      "coffee":["Esse cheiro vai me fazer levantar.", "Ainda tem café ou cheguei tarde?", "Um gole desse e eu acordo."],
+      "water":["Eu e essa garrafa vazia aqui…", "Boa ideia. Nem lembro quando bebi água.", "Já esqueci de encher meu copo duas vezes."],
+      "snack":["Onde você comprou esse sanduíche?", "Eu tava bem até sentir esse cheiro.", "Minha barriga acabou de responder."],
+      "beer":["Essa latinha fez um barulho conhecido.", "Hoje eu fico na água, viu?", "Uma dessas eu guardo pro fim do expediente."],
+      "joke":["A impressora sempre ganha da gente.", "Ela trabalha quando quer. Meu sonho.", "Devia colocar a impressora na folha de pagamento."],
+      "listen":["Posso começar? Tenho uma ideia.", "Tem uma coisa que eu queria mostrar.", "Eu queria ouvir o pessoal do outro turno também."],
+      "pressure":["Te dou a previsão assim que eu voltar pra mesa.", "Falta revisar. Eu prefiro conferir antes de prometer.", "Vou separar o que já dá pra fechar."],
+      "toast":["Até que enfim um brinde pra gente!", "Essa eu aceito. A gente ralou.", "Vou guardar esse elogio pra um dia difícil."],
+      "gossip":["Se vier com aveia, já temos o café.", "Alguém tá testando até onde esse boato vai.", "Vou acreditar quando a banana cair na conta."]
+    },
+    "bad":{
+      "quiet":["Eu preferia que você fizesse isso em outro lugar.", "Aqui não é uma boa ideia.", "Agora ficou difícil me concentrar."],
+      "smoke":["Apaga, por favor. A fumaça tá vindo pra cá.", "Preciso respirar. Pode fumar lá fora?", "Não dá pra trabalhar com essa fumaça."],
+      "beer":["Cerveja aqui dentro? Sério?", "Eu não acho legal beber no expediente.", "Pode guardar a cerveja pra depois do trabalho?"],
+      "joke":["Hoje eu tô sem cabeça pra piada.", "Pra quem precisa imprimir não tem muita graça.", "Eu só queria que ela funcionasse."],
+      "listen":["Aqui na frente de todo mundo eu prefiro não falar.", "Hoje não. Tô sem cabeça.", "Você me chama em particular depois?"],
+      "pressure":["Posso terminar meu intervalo primeiro?", "Até na pausa eu tenho que dar prazo?", "Agora eu preciso de uns minutos, só isso."],
+      "toast":["Queria ter motivo pra comemorar também.", "Prefiro ficar de fora.", "Agora não consigo entrar no clima."],
+      "gossip":["Espera. Vão mexer no vale mesmo?", "Eu conto com esse dinheiro.", "Por favor, confirma antes de espalhar isso."],
+      "complaint":["Registrei isso no RH.", "Fiz uma queixa no RH sobre o que aconteceu.", "Já deixei minha reclamação com o RH."]
+    },
+    "profiles":{
+      "outgoing":["Essa conversa vai render.", "Acho que tem mais gente querendo falar.", "Eu já ia chamar o pessoal."],
+      "strict":["Só não vamos esquecer as regras daqui.", "É bom combinar essas coisas antes.", "Da próxima vez, avisa com antecedência."],
+      "reserved":["Prefiro ficar ouvindo.", "Vou deixar o pessoal falar.", "Falo melhor com pouca gente por perto."],
+      "overloaded":["Minha cabeça tá cheia hoje.", "Eu tava precisando de uma pausa.", "Hoje eu tô correndo desde cedo."],
+      "friend":["Se quiser trocar uma ideia depois, me chama.", "Eu te conto melhor na volta.", "Pode falar comigo, viu?"]
+    },
+    "local":{
+      "agencia":["Eu cortaria metade das reuniões de aprovação.", "Tem ajuste que chega por três lugares diferentes.", "Toda vez que muda o pedido, volta tudo pro começo."],
+      "advocacia":["Dá pra numerar os anexos antes de mandar pra revisão?", "Eu queria os prazos num lugar só.", "O que me toma tempo é achar a versão assinada."],
+      "atendimento":["A gente precisa de um respiro entre as chamadas.", "O histórico some quando a gente transfere a ligação.", "Eu perco tempo copiando o mesmo protocolo duas vezes."]
+    }
+  },
+  "items": {
+    "coffee": {"name":"Café curto","price":4,"minutes":4,"needs":{"energia":0.15,"bexiga":0.10,"sede":0.04},"note":"Dá energia. A terceira xícara já pode dar tremedeira.","risk":0,"memory":"tomou um café","opinion":"O cheiro desse café chegou aqui."},
+    "snack": {"name":"Sanduíche","price":13,"minutes":6,"needs":{"energia":0.06,"fome":-0.43,"sede":0.09},"note":"Mata a fome. Cuidado com as migalhas perto dos equipamentos.","risk":0,"memory":"abriu um sanduíche","opinion":"Agora também fiquei com fome."},
+    "water": {"name":"Água","price":0,"minutes":4,"needs":{"sede":-0.43,"bexiga":0.15},"note":"Ajuda a matar a sede. Não corta o efeito da bebida.","risk":0,"memory":"fez uma pausa pra beber água","opinion":"Verdade, eu também devia beber água."},
+    "beer": {"name":"Cerveja","price":9,"minutes":6,"needs":{"humor":0.06,"energia":-0.10,"bexiga":0.2,"sede":0.08},"note":"Reduz o ritmo e pode gerar queixa. A volta é de táxi.","risk":4,"memory":"abriu uma cerveja","opinion":"Ouvi o barulho da latinha. Já é happy hour?"},
+    "smoke": {"name":"Cigarro","price":2,"minutes":5,"needs":{"higiene":-0.18,"energia":-0.06,"sede":0.09},"note":"Fumar no prédio deixa cheiro e pode gerar queixa e multa.","risk":6,"memory":"acendeu um cigarro","opinion":"Pode apagar? A fumaça veio toda pra cá."}
+  },
+  "tones": {
+    "quiet":{"name":"Na minha","line":"","note":"Uma pausa em silêncio. Ainda dá pra ver o que você faz.","effects":{"humor":1},"memory":"ficou em silêncio"},
+    "joke":{"name":"Fazer piada","line":"Quem desligou a impressora na tomada é o novo gerente de sustentabilidade.","note":"Quem gosta de brincar pode entrar na onda.","effects":{"humor":5,"simpatia":2},"memory":"fez piada com a impressora"},
+    "toast":{"name":"Celebrar a equipe","line":"À equipe! Principalmente a quem tirou o celular do viva-voz.","note":"Dá moral à equipe, especialmente após uma entrega.","effects":{"respeito":2,"satisfacao":4},"memory":"brindou à equipe"},
+    "listen":{"name":"Abrir a roda","line":"Qual é a parte mais chata do dia de vocês? Eu começo ou vocês começam?","note":"Um colega sob pressão pode se abrir e lembrar disso depois.","effects":{"estresse":-6,"simpatia":3},"memory":"perguntou como a equipe estava"},
+    "pressure":{"name":"Cobrar o prazo","line":"Aproveitando que a gente tá aqui… quem vai fechar aquela entrega?","note":"Pode acelerar a produção hoje, com mais estresse.","effects":{"estresse":7,"simpatia":-3},"memory":"cobrou a entrega na pausa"},
+    "gossip":{"name":"Soltar um boato","line":"Me contaram que vão trocar o vale-refeição por uma cesta de banana. Espalha não.","note":"A notícia pode circular. Talvez você precise desmentir.","effects":{"respeito":-4,"humor":-2},"memory":"espalhou um boato sobre o vale"}
+  },
+  "places": {
+    "O":{"weight":2,"effects":{"satisfacao":1},"risk":"Todo mundo vê. Uma cobrança aqui tem mais alcance.","line":"No meio do salão?"},
+    "K":{"weight":0,"effects":{"fome":-2},"risk":"O pessoal da copa dá atenção à comida e ao cheiro.","line":"Isso na hora de comer?"},
+    "C":{"weight":1,"effects":{"respeito":1},"risk":"A conversa fica perto da chefia. Portas e paredes contam.","line":"Nem na sala da chefia a gente tem sossego."},
+    "R":{"weight":4,"effects":{"respeito":-2},"risk":"Aqui é a entrada de clientes. Exageros atingem a reputação.","line":"Bem na frente de quem chega?"},
+    "M":{"weight":3,"effects":{"estresse":2},"risk":"Interromper a reunião custa a atenção de quem está na sala.","line":"Achei que essa reunião ia ser curta."},
+    "L":{"weight":0,"effects":{"estresse":-2},"risk":"É hora de descansar. As cobranças caem mal.","line":"Até no intervalo?"},
+    "T":{"weight":5,"effects":{"estresse":4},"risk":"Área técnica. Comida e líquidos podem gerar manutenção.","line":"Longe dos cabos, pelo amor de Deus."},
+    "A":{"weight":5,"effects":{"estresse":3},"risk":"Perto dos processos. Um acidente aqui pode sair caro.","line":"Os originais estão aqui na mesa."},
+    "other":{"weight":1,"effects":{"humor":-1},"risk":"Os colegas reagem ao que virem ou ouvirem.","line":"Logo aqui?"}
+  },
+  "periods":{
+    "morning":{"effects":{"energia":2},"risk":2,"line":"O dia mal começou."},
+    "lunch":{"effects":{"humor":2},"risk":0,"line":"Só queria almoçar em paz."},
+    "afternoon":{"effects":{"estresse":1},"risk":1,"line":"Falta tanto pra ir embora?"},
+    "late":{"effects":{"energia":-2},"risk":-1,"line":"Bem na hora de bater o ponto."}
+  },
+  "profiles":{
+    "overloaded":{"effects":{"estresse":3},"risk":2,"line":"Tenho coisa demais pra fazer agora."},
+    "strict":{"effects":{"respeito":-1},"risk":3,"line":"Tem regra até pra usar a copa, lembra?"},
+    "outgoing":{"effects":{"humor":3},"risk":-1,"line":"Vou chamar o pessoal da outra sala."},
+    "friend":{"effects":{"simpatia":2},"risk":-2,"line":"Depois a gente conversa com calma."},
+    "reserved":{"effects":{"simpatia":-1},"risk":1,"line":"Vou voltar pra minha mesa."}
+  },
+  "positive":{"quiet":"Boa hora pra respirar.","joke":"Promoção merecida! Vou indicar o grampeador também.","toast":"Essa eu aceito. A gente ralou.","listen":"Tenho uma sugestão. Vamos conversar?","pressure":"Me dá uns minutos. Faço uma última revisão.","gossip":"Banana no lugar do vale? Essa eu só acredito vendo."},
+  "negative":{"quiet":"Difícil fingir que eu não vi.","joke":"Você viu a fila que ficou na impressora?","toast":"Vamos comemorar o quê exatamente?","listen":"Prefiro falar em particular.","pressure":"Deu nem tempo de respirar.","gossip":"Isso é sério? Eu conto com esse dinheiro."},
+  "complaint":"Registrei uma queixa no RH sobre a pausa de hoje.",
+  "alone":"Você estava a sós. Ninguém entrou na conversa.",
+  "feedback":"{name}   /   {people} por perto   /   {reports} queixa(s) no RH",
+  "report":"A chefia {item} e {tone}.",
+  "spill":"O incidente perto dos equipamentos custou R$ {cost} em manutenção.",
+  "clean":"O prédio cobrou R$ {cost} pela fumaça no andar.",
+  "taxi":"Volta de táxi após beber   ·   R$ {cost}",
+  "expense":"Lanches e pausas no trabalho",
+  "taxi_title":"Táxi após o expediente",
+  "alert":"Aguarde terminar a ação atual.",
+  "privacy":"Escolha um lugar fora do banheiro ou do atendimento de RH.",
+  "hours":"Não há tempo antes de o prédio fechar.",
+  "unavailable":"O intervalo está indisponível agora.",
+  "menu":"Fazer uma pausa    X",
+  "hint":"{name}    /    {progress}%    ·    Esc  Parar",
+  "rumor":"A chefia falou que o vale vai virar uma cesta de banana. Você também ouviu isso?",
+  "chat":{
+    "ask":["o que achou da pausa","sobre a pausa","viu o que aconteceu na pausa","voce viu a pausa","e a pausa","e o boato do vale"],
+    "apology":["foi mal pela pausa","desculpa pela pausa","desculpe pela pausa"],
+    "dismiss":["era so uma brincadeira","era brincadeira na pausa"],
+    "correct":["o boato e falso","nao vao mudar o vale"],
+    "none":"Não sei de qual pausa você está falando.",
+    "ask_prompt":"O que achou da pausa?",
+    "sorry":"Desculpa pela pausa",
+    "ignore":"Era brincadeira na pausa",
+    "deny":"O boato é falso",
+    "accepted":"Agradeço por ter vindo falar. Da próxima vez, vamos fazer diferente.",
+    "shrug":"Pra você foi engraçado. Eu não achei graça.",
+    "fixed":"Ainda bem. Vou avisar quem ouviu isso também.",
+    "past":"A gente já conversou sobre isso.",
+    "no_rumor":"Não ouvi nada sobre o vale.",
+    "effect":"Lembrança atualizada"
+  }
+}

@@ -15,7 +15,7 @@ PERSON = GLOBAL | STATE | {"t_" + x for x in TRAITS} | set(
 )
 PAIR = {"amizade_ab", "atracao_ab", "atracao_ba"}
 COMPANIES = {"agencia", "advocacia", "atendimento"}
-CUES = {"atento", "apreensivo", "aliviado", "discorda", "surpreso", "explica"}
+CUES = {"atento", "apreensivo", "aliviado", "discorda", "surpreso", "explica", "idea", "weigh", "stop", "hesitate"}
 EFFECT_LIMITS = {"dinheiro": 6000, "reputacao": 5, "estilo": 5, "prazo": 2, "progresso": 8}
 
 
@@ -92,9 +92,15 @@ def from_packs():
             raise ValueError(f"{path.name}: filtro de empresa inválido")
         lines = [(n, s.strip()) for n, s in enumerate(source, 1)
                  if s.strip() and not s.lstrip().startswith("#")]
-        if len(lines) % 3:
-            raise ValueError(f"{path.name}: cada evento precisa de três linhas")
-        for i in range(0, len(lines), 3):
+        # O cabeçalho de pacote preserva a gramática de duas escolhas dos volumes anteriores.
+        counts = [line.split("=", 1)[1].strip() for line in source if line.startswith("# escolhas=")]
+        if len(counts) > 1 or any(n not in {"2", "3"} for n in counts):
+            raise ValueError(f"{path.name}: número de escolhas inválido")
+        count = int(counts[0]) if counts else 2
+        record = "# memorias" in source
+        if len(lines) % (count + 1):
+            raise ValueError(f"{path.name}: cada evento precisa de cabeçalho e {count} escolhas")
+        for i in range(0, len(lines), count + 1):
             line, header = lines[i]
             try:
                 eid, turn, gate, a, b, cue, title, text = _fields(header, 8)
@@ -114,21 +120,27 @@ def from_packs():
                 _check_placeholders(title, roles)
                 _check_placeholders(text, roles)
                 choices = []
-                for ii in (1, 2):
+                for ii in range(1, count + 1):
                     option, response, fx = _fields(lines[i+ii][1], 3)
                     _check_placeholders(option, roles)
                     _check_placeholders(response, roles)
                     effects = _effects(fx, roles)
+                    if record:
+                        effects.extend({"alvo": role, "lembrar": response} for role in roles)
                     choice = {"texto": option, "resultado": response, "efeitos": effects}
                     cost = -sum(min(e.get("dinheiro", 0), 0) for e in effects)
                     if cost > 0:
-                        if ii == 2:
+                        if ii == count:
                             raise ValueError("opção final deve ser disponível sem caixa")
                         choice["requer"] = f"dinheiro >= {cost / 1000:g}"
+                        if count == 3:
+                            choice["texto"] += " (R$ " + f"{cost:,}".replace(",", ".") + ")"
+                    for other in choices:
+                        prior = [f for f in other["efeitos"] if "lembrar" not in f]
+                        if (choice["texto"] == other["texto"] or response == other["resultado"]
+                                or [f for f in effects if "lembrar" not in f] == prior):
+                            raise ValueError("opções não têm consequências distintas")
                     choices.append(choice)
-                if (choices[0]["texto"] == choices[1]["texto"] or choices[0]["resultado"] == choices[1]["resultado"]
-                        or choices[0]["efeitos"] == choices[1]["efeitos"]):
-                    raise ValueError("opções não têm consequências distintas")
                 if any("prazo" in f or "progresso" in f for c in choices for f in c["efeitos"]):
                     gate += " and projetos > 0" if "projetos" not in gate else ""
                 e = {"id": eid, "titulo": title, "texto": text, "tipo": "evento", "chance": 0.0021,
@@ -137,11 +149,15 @@ def from_packs():
                 if scopes:
                     e["empresa"] = scopes
                 if cue != "-":
-                    kind, actor, toward = cue.split(":")
+                    kind, actor, toward, *reply = cue.split(":")
                     allowed = set(roles) | {"chefe"}
                     if kind not in CUES or actor not in allowed or toward not in (allowed | {"-"}) or actor == toward:
                         raise ValueError("cue ou papel inválido")
                     e["cue"] = {"actor": actor, "kind": kind}
+                    if reply:
+                        if len(reply) != 1 or toward == "-" or reply[0] not in CUES:
+                            raise ValueError("resposta ou interlocutor inválido")
+                        e["cue"]["reply"] = reply[0]
                     if toward != "-":
                         e["cue"]["toward"] = toward
                 ids.add(eid)

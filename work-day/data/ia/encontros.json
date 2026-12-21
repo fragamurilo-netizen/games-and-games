@@ -1,0 +1,92 @@
+{
+  "address": "Bistrô do Largo   ·   Praça das Oficinas, 18",
+  "dish": "Lasanha",
+  "welcome": [
+    ["Pedi a mesa da janela. Se a conversa der errado, pelo menos a vista é boa.", "Então olha pra mim um pouquinho. Quero ver se eu ganho da vista."],
+    ["Eu ia te perguntar como foi seu dia. Aí lembrei que passei quase todo ele com você.", "Pois é. E só agora tive tempo de perguntar como você tá."],
+    ["Sabe que eu ensaiei o que ia dizer quando te visse aqui?", "Eu também. Esqueci tudo assim que você sorriu."],
+    ["Confesso que olhei o cardápio na internet antes de vir. Pra poder prestar atenção em você.", "Boa ideia. Eu já li a mesma linha umas três vezes."]
+  ],
+  "returning": [
+    ["Olha a nossa mesa aí. Quando foi que a gente começou a chamar de nossa?", "Pra mim foi na primeira vez. Só fiquei com vergonha de falar."],
+    ["Pensei em sugerir outro lugar. Aí me deu saudade dessa janela.", "Eu gosto daqui. Ainda mais desse lado da mesa, olhando pra você."],
+    ["A lasanha chegou e eu nem precisei olhar o cardápio. Tô ficando previsível?", "Um pouquinho. Aposto que vai sobrar espaço pra sobremesa."]
+  ],
+  "joke": {
+    "agencia": [
+      "O garçom perguntou se eu queria uma entrada. Quase falei que mandava três opções até sexta.",
+      "Se eu pegar uma caneta pra rabiscar campanha nesse guardanapo, tira da minha mão.",
+      "A luz tá tão bonita que eu pensei em fotografar a lasanha. Mas ela já tá perdendo uma das pontas.",
+      "Passei o dia escolhendo um tom de vermelho. Agora eu olho pra esse céu e penso que era bem esse."
+    ],
+    "advocacia": [
+      "Antes que eu esqueça, a gente divide a conta. A última garfada eu ainda quero negociar.",
+      "Li o cardápio até o fim procurando as letras miúdas. Acho que preciso de férias.",
+      "Se eu disser que só vim pela lasanha, você tem todo o direito de duvidar.",
+      "Dividir a sobremesa é fácil. Quero ver o que vai acontecer quando sobrar uma colherada só."
+    ],
+    "atendimento": [
+      "O garçom falou meu nome e eu quase agradeci o contato. Se eu fizer isso de novo, me dá um toque.",
+      "Eu podia ficar ouvindo essa música a noite toda. E olha que eu tenho meus problemas com música de espera.",
+      "Passei o dia inteiro falando. Achei que ia chegar aqui sem voz. Aí você chegou e olha eu aqui.",
+      "Agora eu posso demorar o quanto quiser pra responder. Tava com saudade desse luxo."
+    ]
+  },
+  "choices": ["Se você escolhesse a música, o que ia tocar?", "Tem alguma história boa da sua família?", "Dá pra falar das metas de amanhã?"],
+  "answers": {
+    "music":[
+      ["Eu colocaria {music}. Mas me promete uma coisa? Se eu errar a letra, canta mais alto que eu.", "Ainda bem que a gente falou de música. Fiquei com vontade de te mostrar uma das minhas favoritas."],
+      ["Hoje eu tô a fim de ouvir {music}. Da próxima vez eu cuido da trilha e você escolhe o lugar.", "Já comecei a separar umas músicas. Alguma ideia de lugar pra ouvir?"],
+      ["Eu ia de {music}. Quando gosto de uma música, ouço até enjoar. Quem mora perto de mim enjoa primeiro.", "Lembra da minha mania de ouvir a mesma música sem parar? Pois é, aconteceu de novo."]
+    ],
+    "quiet":[
+      ["Eu até abaixaria um pouco o som. Tô gostando de ouvir a sua voz.", "Gostei daquele cantinho da janela. Deu pra conversar sem pressa."],
+      ["Pode deixar essa aí. Sabe aquele silêncio que a gente fica tentando preencher? Com você eu nem sinto isso.", "Foi bom poder ficar em silêncio com você sem achar que tinha alguma coisa errada."]
+    ],
+    "family":[
+      ["Uma vez vim aqui com {relative}. A gente perdeu o último ônibus de tanto rir. Hoje eu trouxe dinheiro pro táxi.", "Ainda bem que eu te contei a história do ônibus. Pelo menos agora você sabe por que eu ando com dinheiro trocado."],
+      ["Eu e {relative} temos uma tradição. Quem chega por último no almoço de domingo lava a louça. Já estraguei dois relógios de pulso.", "Contei pra {relative} que você já sabe da história da louça. Agora o desafio é chegar cedo no domingo."],
+      ["Tem uma foto minha com {relative} em que a gente tá chorando de rir. Ninguém lembra da piada. Só de olhar a foto, eu começo de novo.", "Achei aquela foto de família que te contei. E continuo sem lembrar qual era a piada."]
+    ],
+    "private":[
+      ["Tenho umas boas, mas ainda fico meio sem jeito de falar da família. Vamos dividir uma sobremesa?", "Valeu por deixar o assunto da família pra outra hora. Fiquei mais à vontade."],
+      ["Essa eu vou ficar te devendo. Hoje eu queria um pouco de sossego e uma sobremesa com duas colheres.", "Foi bom você não insistir quando eu mudei de assunto."]
+    ],
+    "work":[
+      ["Poxa. Eu tirei a noite pra sair com você e acabei numa reunião de metas. Vamos pedir a conta?", "Eu queria te conhecer fora do trabalho. Quando a conversa virou cobrança, perdi a vontade de ficar."],
+      ["Hoje não. Até aqui eu fico com a sensação de que tenho que te dar uma resposta certa. Prefiro ir embora.", "Quando você puxou aquele assunto no bistrô, eu me senti de volta na minha mesa."]
+    ],
+    "patient":[
+      ["Eu tenho uma ideia, mas te mostro amanhã. Agora me ajuda com uma decisão difícil? A sobremesa.", "Quando você falou das metas, achei que a noite ia virar reunião. Ainda bem que a gente mudou de assunto."],
+      ["Se eu começar, a gente fica até fechar. Hoje a única meta que eu tenho é dividir uma sobremesa com você.", "Gostei que a gente deixou a conversa das metas pra cá. Quero separar bem as duas coisas."]
+    ]
+  },
+  "memories": {
+    "cancel": "A gente desmarcou. Acabei fazendo outros planos praquela noite.",
+    "expired": "A gente nem chegou a se encontrar. Acabou ficando pra outra hora."
+  },
+  "effects": {
+    "warm": {"simpatia": 4, "humor": 7, "estresse": -7},
+    "calm": {"humor": 3, "estresse": -2},
+    "boundary": {"simpatia": -7, "estresse": 8, "respeito": -3}
+  },
+  "ask": ["e o nosso encontro", "e nosso encontro", "e o encontro", "voce gostou do encontro", "como foi nosso encontro", "onde vamos hoje", "o encontro esta de pe", "como foi o encontro"],
+  "cancel": ["desmarcar encontro", "desmarcar o encontro", "cancela o encontro", "cancelar o encontro", "nao vou ao encontro", "preciso desmarcar nosso encontro"],
+  "later": "Tá de pé, sim. Te encontro depois do trabalho no {address}.",
+  "none": "Não temos nada marcado.",
+  "changed": "Tá bom. Vou me organizar por aqui. Valeu por avisar.",
+  "button": "Encontrar {name} no bistrô",
+  "return": "Desmarcar e ir para casa",
+  "note": "Encontro com {name}   ·   {address}",
+  "personal": {
+    "intro":"Estou a fim de você",
+    "ask":"Quer sair comigo?",
+    "dated":"Quer namorar comigo?",
+    "couple":"Como está nosso namoro?",
+    "respect":"Vou respeitar seu limite",
+    "clarify":"Era um flerte",
+    "friend":"Obrigado pela parceria"
+  },
+  "check": "E o nosso encontro?",
+  "dismiss": "Desmarcar o encontro"
+}

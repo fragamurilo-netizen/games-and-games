@@ -22,6 +22,8 @@ var events: Dictionary = {}         # eventos do escritório (eventos.json)
 var lines: Dictionary = {}          # falas por contexto (falas.json)
 var details: Dictionary = {}        # gostos, manias, vida pessoal e acessórios (detalhes.json)
 var expressions: Dictionary = {}    # rosto, postura e jeito de andar por emoção (expressoes.json)
+var pbr: Dictionary = {}
+var objects: Dictionary = {}
 var graphics: Dictionary = {}       # níveis de qualidade gráfica e luz do dia (graficos.json)
 var errors: PackedStringArray = []
 
@@ -33,6 +35,8 @@ func _init() -> void:
 func load_all() -> void:
 	errors.clear()
 	config = _read("config.json", {})
+	pbr = _read("materiais_pbr.json", {})
+	objects = _read("objetos.json", {})
 	looks = _read("appearance.json", {})
 	anatomy = _read("anatomy.json", {})
 	clothes = _read("clothes.json", {})

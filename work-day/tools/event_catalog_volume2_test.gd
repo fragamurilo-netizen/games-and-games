@@ -27,6 +27,8 @@ func _ready() -> void:
 	var original := 0
 	var v2: Array[Dictionary] = []
 	for e: Dictionary in DB.events.values():
+		if str(e["id"]).begins_with("wdx_v3_"):
+			continue
 		if str(e["id"]).begins_with("wdx_v2_"):
 			v2.append(e)
 		elif e.get("lote", "") == "social_v1":
@@ -116,7 +118,7 @@ func _ready() -> void:
 			var ids: Array = first["ids2"]
 			for id: String in ids:
 				natural_unique[id] = true
-			reports[cid]["natural"] = {"days": DAYS, "volume1": first["volume1"], "volume2": first["volume2"],
+			reports[cid]["natural"] = {"days": DAYS, "volume1": first["volume1"], "volume2": first["volume2"], "volume3": first["volume3"],
 				"legacy": first["legacy"], "peak_combined": first["peak"]}
 	_check(DB.errors.is_empty() and JSON.stringify(NpcStore.load_all()) == saves_before, "sem DB errors e sem alterar save")
 	print("EVENT_VOLUME2_REPORT ", JSON.stringify({"new_events": v2.size(), "new_choices": v2.size() * 2,
@@ -224,7 +226,7 @@ func _natural(cid: String, event_seed: int, global_noise: int) -> Dictionary:
 	seed(global_noise)
 	var sim := OfficeSim.new()
 	sim.setup(cid, "m", event_seed)
-	var r := {"volume1": 0, "volume2": 0, "legacy": 0, "peak": 0, "invalid_company": 0, "repeat_within_window": 0,
+	var r := {"volume1": 0, "volume2": 0, "volume3": 0, "legacy": 0, "peak": 0, "invalid_company": 0, "repeat_within_window": 0,
 		"ids2": [], "order": []}
 	var when: Dictionary = {}
 	for day_idx in DAYS:
@@ -248,6 +250,8 @@ func _natural(cid: String, event_seed: int, global_noise: int) -> Dictionary:
 				if id.begins_with("wdx_v2_"):
 					r["volume2"] += 1
 					r["ids2"].append(id)
+				elif id.begins_with("wdx_v3_"):
+					r["volume3"] += 1
 				else:
 					r["volume1"] += 1
 				today += 1

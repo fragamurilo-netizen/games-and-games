@@ -43,6 +43,26 @@ func _button(root: Node, label: String) -> Button:
 	return null
 
 
+func _select_contract(desktop: DeskOverlay, project: String) -> bool:
+	# Em até quatro contratos, cada botão de cliente abre o ID correspondente.
+	# Em carteiras maiores a seleção passa para o menu compacto do quadro.
+	for item: Node in desktop.find_children("*", "Button", true, false):
+		var button := item as Button
+		if not button.is_visible_in_tree() or button.disabled:
+			continue
+		if button.get_meta("project_id","") == project:
+			button.pressed.emit()
+			return true
+		if button is OptionButton and button.name == "ProjectPicker":
+			var picker := button as OptionButton
+			for i in picker.item_count:
+				if picker.get_item_metadata(i) == project:
+					picker.select(i)
+					picker.item_selected.emit(i)
+					return true
+	return false
+
+
 func _label_contains(root: Node, snippet: String) -> bool:
 	for n: Node in root.find_children("*", "Label", true, false):
 		if n is Label and n.text.contains(snippet):
@@ -55,9 +75,14 @@ func _company(cid: String) -> void:
 	add_child(g)
 	await get_tree().process_frame
 	var menu := g.get("_menu") as Node
+	var selection: Button = menu.find_child("Empresa_" + cid, true, false)
+	if not _check(selection != null and selection.is_visible_in_tree(), "Empresa presente na seleção"):
+		g.free()
+		return
+	selection.pressed.emit()
 	var chosen: Button
 	for card: Node in menu.find_children("*", "PanelContainer", true, false):
-		if _label_contains(card, str(DB.companies[cid]["nome"])):
+		if card.is_visible_in_tree() and _label_contains(card, str(DB.companies[cid]["nome"])):
 			chosen = _button(card, "Assumir esta empresa")
 			break
 	if not _check(chosen != null, "Cartão da empresa presente"):
@@ -104,7 +129,11 @@ func _company(cid: String) -> void:
 	_check(not replies.is_empty() and replies[-1]["project"] == second and replies[-1]["state"] == "confirmed", "Chat usa ID estável e registra resposta real")
 	chat._input_line.text_submitted.emit("Me lembre às 10:30")
 	_check(pc.store.data["agenda"].size() == 1, "Mesmo armazenamento de agenda")
-	_button(chat, "Fechar  [Esc]").pressed.emit()
+	var close_chat := _button(chat, "Voltar   Esc")
+	if not _check(close_chat != null, "O botão de voltar está disponível no chat"):
+		g.free()
+		return
+	close_chat.pressed.emit()
 	_check(g._chat_overlay == null and g.hud.speed_i == 2, "Chat devolve velocidade original")
 	await get_tree().process_frame
 	s.boss["pos"] = workstation
@@ -119,25 +148,20 @@ func _company(cid: String) -> void:
 	_check(_label_contains(desktop, "10:30"), "Lembrete do chat aparece no PC")
 	_button(desktop, "Projetos").pressed.emit()
 	await get_tree().process_frame
-	var selected := false
-	for n: Node in desktop.find_children("*", "OptionButton", true, false):
-		var ob := n as OptionButton
-		for i in ob.item_count:
-			if ob.get_item_metadata(i) == second:
-				selected = true
-				ob.select(i)
-				ob.item_selected.emit(i)
-				break
-		if selected:
-			break
+	var selected := _select_contract(desktop,original_first)
 	await get_tree().process_frame
-	if not _check(selected and desktop._project == second, "Mesmo ID selecionável no PC após reordenação"):
+	selected = selected and desktop._project == original_first and _select_contract(desktop,second)
+	await get_tree().process_frame
+	if not _check(selected and desktop._project == second and _label_contains(desktop,s.project_by_id(second).nome), "Mesmo ID selecionável no PC após reordenação"):
 		g.free()
 		return
-	for n: Node in desktop.find_children("*", "LineEdit", true, false):
-		if n is LineEdit and n.placeholder_text == "Nova tarefa":
-			n.text = "Checagem ponta a ponta"
-	_button(desktop, "Adicionar").pressed.emit()
+	var entry := desktop.find_child("TaskTitle",true,false) as LineEdit
+	var add := desktop.find_child("AddTask",true,false) as Button
+	if not _check(entry != null and entry.is_visible_in_tree() and add != null and add.is_visible_in_tree() and not add.disabled, "Quadro oferece inclusão de tarefa"):
+		g.free()
+		return
+	entry.text = "Checagem ponta a ponta"
+	add.pressed.emit()
 	await get_tree().process_frame
 	_check(pc.read(BOSS, DESK, "tasks", second).size() == 1 and pc.read(BOSS, DESK, "tasks", original_first).is_empty(), "Ação no PC altera só o projeto selecionado")
 	_button(desktop, "Mensagens").pressed.emit()
