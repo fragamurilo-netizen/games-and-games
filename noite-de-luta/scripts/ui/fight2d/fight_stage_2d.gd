@@ -11243,11 +11243,11 @@ func _draw_wipe(w: float, h: float) -> void:
 ## Vinheta desenhada (sem a imagem de cinema, que faz a dela no shader): bordas do quadro mais
 ## escuras, como na transmissão; o olho vai para o meio, onde estão os dois.
 func _draw_vignette(w: float, h: float) -> void:
-	var vg := Color(0.01, 0.01, 0.03, 0.5)
+	var vg := Color(0.01, 0.01, 0.03, 0.30)
 	var v0 := Color(0.01, 0.01, 0.03, 0.0)
 	_quad(PackedVector2Array([Vector2(0, 0), Vector2(w * 0.2, 0), Vector2(w * 0.2, h), Vector2(0, h)]), PackedColorArray([vg, v0, v0, vg]))
 	_quad(PackedVector2Array([Vector2(w, 0), Vector2(w * 0.8, 0), Vector2(w * 0.8, h), Vector2(w, h)]), PackedColorArray([vg, v0, v0, vg]))
-	var vt := Color(0.01, 0.01, 0.03, 0.5)
+	var vt := Color(0.01, 0.01, 0.03, 0.34)
 	_quad(PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, h * 0.2), Vector2(0, h * 0.2)]), PackedColorArray([vt, vt, v0, v0]))
 	var vb := Color(0.01, 0.01, 0.03, 0.22)
 	_quad(PackedVector2Array([Vector2(0, h * 0.9), Vector2(w, h * 0.9), Vector2(w, h), Vector2(0, h)]), PackedColorArray([v0, v0, vb, vb]))
@@ -11951,7 +11951,7 @@ func _quad(pts: PackedVector2Array, cols: PackedColorArray) -> void:
 func _bake_arena(w: float, h: float, apex: bool) -> void:
 	var rows := 2 if apex else 3 + production * 2
 	if not apex and production > 0:
-		rows += [-2, -1, 0, 1][_quality_level]
+		rows += [-1, 0, 0, 1][_quality_level]
 	rows = building.rows(rows)
 	if _bake_key == Vector2(w, h) and _crowd_layers.size() == rows:
 		return
@@ -11967,7 +11967,7 @@ func _bake_arena(w: float, h: float, apex: bool) -> void:
 		var rad := _U * lerpf(0.17, 0.325, d)
 		var row := Stands.new()
 		row.build(hash([_org_key, event_key, j, "plateia"]), w + _U * 4.0, y, rad,
-			lerpf(0.29, 0.82, d), _org.lerp(building.seats, 0.65), d > 0.48, false)
+			lerpf(0.42, 0.95, d), _org.lerp(building.seats, 0.65), d > 0.48, false)
 		_crowd_layers.append(row)
 
 
@@ -12107,7 +12107,7 @@ func _draw_arena(w: float, h: float) -> void:
 	var right := maxf(w, (w - _vo.x) / _vzd + _U)
 	_ci.draw_rect(Rect2(left, -h, right-left, h), Color(0.02, 0.03, 0.05, 0.75))
 	_quad(PackedVector2Array([Vector2(left, 0), Vector2(right, 0), Vector2(right, fence_top), Vector2(left, fence_top)]),
-		PackedColorArray([Color(0.02, 0.03, 0.05, 0.62), Color(0.02, 0.03, 0.05, 0.62), Color(0.1, 0.12, 0.18, 0.0), Color(0.1, 0.12, 0.18, 0.0)]))
+		PackedColorArray([Color(0.02, 0.03, 0.05, 0.46), Color(0.02, 0.03, 0.05, 0.46), Color(0.1, 0.12, 0.18, 0.0), Color(0.1, 0.12, 0.18, 0.0)]))
 	var spill := Color(0.93, 0.83, 0.66, 0.09)
 	var spill0 := Color(1.0, 0.86, 0.66, 0.0)
 	var sp_top := fence_bot - (fence_bot - fence_top) * 0.55
@@ -12841,9 +12841,9 @@ func _draw_panel(a: Vector2, b: Vector2, w: float, ads: bool) -> void:
 		_ci.draw_polyline(PackedVector2Array([gate[0], gate[1], gate[3], gate[2]]), Color("#131720"), frame)
 		for f: float in [0.19, 0.75]:
 			var hinge := gate[0].lerp(gate[1], f)
-			_ci.draw_line(hinge, hinge.lerp(gate[1], 0.16), Color("#474E57"), frame * 1.78)
+			_ci.draw_line(hinge, hinge.lerp(gate[1], 0.07), Color("#232932"), frame * 1.35)
 		var latch := gate[2].lerp(gate[3], 0.44)
-		_ci.draw_line(latch, latch + Vector2(frame * 1.75, 0), Color("#343D48"), frame * 1.56)
+		_ci.draw_line(latch, latch + Vector2(frame * 1.5, 0), Color("#262D37"), frame * 0.8)
 	# Rodapé acolchoado (preto, com o filete da casa em cima) e as placas no painel do fundo.
 	_pad(a1, b1, bb0, ab0)
 	var ra := _tube_radius(a)

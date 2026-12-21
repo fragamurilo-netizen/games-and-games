@@ -338,7 +338,7 @@ void fragment() {
 			// Luz que sobra: teto frio, lona clara devolvendo por baixo e o ginásio de frente.
 			float below = max(n.y, 0.);
 			vec3 amb = mix(vec3(0.10, 0.115, 0.14), vec3(0.24, 0.245, 0.26) * mix(1.25, 0.72, lit), 0.5 + 0.5 * n.y);
-			amb += vec3(0.075, 0.07, 0.066) * n.z;
+			amb += (head ? vec3(0.17, 0.155, 0.14) : vec3(0.075, 0.07, 0.066)) * n.z;
 			light += amb * cavity * (1. - 0.35 * shade) * mix(0.45, 1., grounded) * (1. - 0.28 * screen_k);
 			vec3 c = alb * light * mix(1., 0.9 + 0.1 * contrast, ring_light);
 			// Brilho: a oleosidade da pele espalha, o suor em ilhas concentra.
