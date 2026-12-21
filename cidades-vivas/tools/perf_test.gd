@@ -59,7 +59,7 @@ func _run() -> void:
 		print("Início da medição às ", Clock.hhmm())
 	var still: Dictionary = await _measure(_frames, Vector3.ZERO)
 	if g.region:
-		print("  fila de famílias: %d prédios" % g.region._jobs.size())
+		print("  fila de famílias: %d prédios" % g.region.queued())
 	_report("parado", still)
 	var moving := {}
 	if g.costa:
