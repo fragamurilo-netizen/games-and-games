@@ -17,7 +17,8 @@ func setup(s: OfficeSim, access_gate: Object, persist: bool) -> void:
 	_checked_minute = -1
 	_gate = weakref(access_gate)
 	store.open_company(str(s.company["id"]), persist)
-	_offset = int(store.data["day"])
+	# Numa campanha retomada o dia do computador já foi contado; numa nova, segue do último.
+	_offset = maxi(0, int(store.data["day"]) - sim.day) if sim.restored else int(store.data["day"])
 	work.setup(s, store)
 
 
@@ -151,13 +152,41 @@ func chat_review_delivery(target: String, snapshot: Dictionary, action: String, 
 	return false
 
 
+## Etapas do contrato (agência e central): a pessoa aceita ou explica por que não assume.
+func chat_delegate(target: String, project: String) -> Dictionary:
+	if not talkable(target):
+		return {"ok": false, "reply": "Chegue mais perto para combinar isso."}
+	var declined := sim.offer_stage_delegation(sim.by_id[target], project)
+	if declined != "":
+		return {"ok": false, "reply": declined}
+	var p := sim.project_by_id(project)
+	return {"ok": true, "reply": "Pode deixar, assumo a etapa: %s. O prazo continua no dia %d." % [sim.agency_flow.phase(p).label, int(p.prazo_dia)]}
+
+
+func chat_delegation_status(target: String, project: String) -> String:
+	if not talkable(target):
+		return "Chegue mais perto para conversar."
+	var p := sim.project_by_id(project)
+	if p.is_empty():
+		return "Escolha primeiro um projeto da lista."
+	var row := sim.agency_flow.delegation(p)
+	if row.is_empty():
+		return "Ninguém assumiu esta etapa ainda."
+	if row.actor == target:
+		return "Fui eu que assumi esta etapa."
+	var owner: Employee = sim.by_id.get(row.actor)
+	if owner != null and target in row.briefed:
+		return owner.apelido + " me contou que assumiu esta etapa."
+	return "Não me avisaram quem assumiu esta etapa."
+
+
 func chat_project_update(target: String, project: String) -> String:
 	if not talkable(target):
 		return "A pessoa não está disponível para conversar agora."
-	return _resolve_project_update(target, project)
+	return _resolve_project_update(target, project, target)
 
 
-func _resolve_project_update(target: String, project: String) -> String:
+func _resolve_project_update(target: String, project: String, viewer := "") -> String:
 	var p := sim.project_by_id(project)
 	if p.is_empty():
 		return "Este projeto não está mais ativo."
@@ -168,7 +197,7 @@ func _resolve_project_update(target: String, project: String) -> String:
 	if e.vezes(key, sim.abs_min, 60.0) > 0:
 		return "Você já pediu uma atualização recente deste projeto."
 	var status := "confirmed"
-	var reply := "%s confirmou o andamento de %s." % [e.apelido, p["nome"]]
+	var reply := "%s — devolutiva do painel da equipe (dia %d, %s):\n%s" % [e.apelido, sim.day, sim.clock_text(), project_brief(project, viewer)]
 	if e.v("simpatia") < 0.25:
 		status = "refused"
 		reply = "%s recusou preparar a devolutiva de %s." % [e.apelido, p["nome"]]
@@ -189,6 +218,25 @@ func _resolve_project_update(target: String, project: String) -> String:
 	sim._feed(reply, "info", e.id)
 	return reply
 
+
+
+## Situação do contrato agora. Mensagens guardadas continuam com a data em que foram escritas.
+func project_brief(project: String, viewer := "") -> String:
+	for row: Dictionary in ProjectsModule.rows(sim):
+		if row.id != project:
+			continue
+		var text := "%s · %s · %d%% entregue." % [row.title, row.due, roundi(float(row.progress) * 100.0)]
+		var flow: Dictionary = row.get("workflow", {})
+		if flow.is_empty():
+			return text
+		var given := sim.agency_flow.delegation(sim.project_by_id(project))
+		if viewer != "" and not given.is_empty() and viewer != given.actor and viewer not in given.briefed:
+			return text + "\nEtapa %d/%d: %s. Não me avisaram quem assumiu." % [flow.stage, flow.total, flow.label]
+		text += "\nEtapa %d/%d: %s. %s." % [flow.stage, flow.total, flow.label, flow.note]
+		if str(flow.assignee) != "":
+			text += " Com %s." % flow.assignee
+		return text
+	return "Esse projeto não está mais ativo."
 
 
 func minute_index() -> int:

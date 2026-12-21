@@ -275,6 +275,11 @@ func tick(delta: float, real_delta: float) -> void:
 		improv = sim.improv.visual("boss" if is_boss else emp.id)
 		if not improv.is_empty() and pose != "andar":
 			pose = "sentar_falando" if HumanAnimator.is_seated_pose(pose) else ("em_pe_falando" if is_boss else "em_pe")
+	var antic := {}
+	if shot.is_empty() and rescue.is_empty() and improv.is_empty() and chat_performance.is_empty():
+		antic = sim.free.visual(sim.free.BOSS if is_boss else emp.id)
+		if not antic.is_empty() and not st.moving and pose != "andar":
+			pose = "sentar_falando" if HumanAnimator.is_seated_pose(pose) else "em_pe"
 	if is_boss and sim.boss.task.get("acao") == "break_time" and pose == "em_pe" and not st.moving and chat_performance.is_empty() and shot.is_empty() and improv.is_empty():
 		var kind := str(sim.boss.task.get("kind", ""))
 		if kind in anim.break_motion.KINDS:
@@ -319,6 +324,8 @@ func tick(delta: float, real_delta: float) -> void:
 	anim.glance.update(self, delta)
 	if not improv.is_empty() or not anim.improv.kind.is_empty():
 		anim.improv.read(self, improv)
+	if not antic.is_empty() or not anim.free.kind.is_empty():
+		anim.free.read(self, antic, pose)
 	if not shot.is_empty() or not rescue.is_empty() or not anim.confront.kind.is_empty():
 		anim.confront.read(self,shot,rescue)
 	if is_boss:

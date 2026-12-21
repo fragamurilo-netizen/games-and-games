@@ -36,7 +36,7 @@ func _ready() -> void:
 		e.ocupado_chefe = false
 		e.estado["simpatia"] = 80
 		e.estado["estresse"] = 20
-		assert(pc.request_project_update(BOSS,DESK,e.id,second).contains("confirmou"))
+		assert(pc.request_project_update(BOSS,DESK,e.id,second).contains("devolutiva do painel"))
 		assert(pc.read(BOSS,DESK,"messages")[-1]["project"] == second)
 		assert(pc.read(BOSS,DESK,"messages")[-1]["state"] == "confirmed")
 		assert(pc.read(e.id,e.mesa,"messages").size() == 2)
@@ -44,7 +44,7 @@ func _ready() -> void:
 		assert(not pc.may_use(BOSS,e.mesa)) # nenhum acesso à mesa do colega
 		sim.projects.reverse()
 		assert(pc.read(BOSS,DESK,"projects")[1]["id"] == first)
-		assert(pc.request_project_update(BOSS,DESK,e.id,first).contains("confirmou"))
+		assert(pc.request_project_update(BOSS,DESK,e.id,first).contains("devolutiva do painel"))
 		assert(pc.read(BOSS,DESK,"messages")[-1]["project"] == first)
 		sim.abs_min += 61
 		sim.boss["offsite"] = true

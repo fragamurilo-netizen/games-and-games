@@ -163,6 +163,7 @@ static func vacant(c: Dictionary, baia: bool) -> void:
 static func _cables(c: Dictionary, hw: float, baia: bool, rng: RandomNumberGenerator) -> void:
 	## Cabos de verdade: do monitor e do teclado descem pela calha atrás do tampo até a régua no chão,
 	## que vai à tomada de piso. A régua tem os plugues e o LED aceso.
+	var previous_state := rng.state
 	var mb: MeshBatch = c["mb"]
 	var black := _mat("#151515", 0.55)
 	var grey := _mat("#d9d9d4", 0.45)
@@ -185,6 +186,7 @@ static func _cables(c: Dictionary, hw: float, baia: bool, rng: RandomNumberGener
 			Vector3(0.2, 0.35, zb - 0.01), Vector3(strip.x - 0.02, 0.05, strip.y)], 0.0032, black)
 	# amarra-cabos sob o tampo
 	mb.box(Furniture._t(c, 0.14, TOP - 0.06, zb - 0.04), Vector3(0.03, 0.012, 0.03), _mat("#202020", 0.6))
+	rng.state = previous_state
 
 
 static func _wire(c: Dictionary, pts: Array, r: float, m: Material) -> void:

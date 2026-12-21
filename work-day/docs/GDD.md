@@ -101,6 +101,23 @@ energia e estresse. Entregar no prazo paga tudo e dá fama; atrasar desconta 15%
 terceiro dia de atraso o cliente cancela.
 
 ## Expediente e vida pessoal
+Na Agência, é possível propor que uma pessoa assuma a **etapa atual** de um projeto: conversar
+presencialmente, selecionar o projeto e digitar “assuma este projeto”. A pessoa pode dizer não por
+cargo, cansaço, carga ou horário. Quando aceita, prioriza a produção daquele projeto e passa a ser
+a pessoa autorizada a validar a etapa no posto. Isso não altera o prazo nem entrega o trabalho.
+Colegas só confirmam quem assumiu após conversar com a pessoa em área comum. A decisão e o repasse
+são gravados no fechamento. Uma delegação sem validação volta à equipe se a pessoa sair ou se a
+delegação vencer após o expediente seguinte.
+
+Na Central, o chefe também pode selecionar um projeto na conversa e dizer “assuma esta etapa”.
+A pessoa só aceita se o cargo, a carga e o horário permitirem. Triagem e resolução exigem
+baia própria no salão; a escalada acontece na sala de treinamento, com a supervisão. Quem assinou a etapa
+anterior não pode assumir a seguinte. Aceitar redistribui prioridade, não altera o prazo
+nem paga, assina ou entrega automaticamente. Uma baia ocupada não fica reservada duas vezes.
+O painel Projetos do PC mostra a última etapa efetivamente validada, com nome e dia,
+mesmo depois de fechar e reabrir o expediente.
+
+## O que falta (próximos passos)
 
 O [guia para jogar](ESCRITORIOS_INTERATIVOS.md) cobre os objetos, a rede de relações, as pausas, as ocorrências e o trabalho nos computadores. A chefia pode delegar e revisar pelo [chat](QA_CHAT.md). Os colegas decidem se ajudam uns aos outros. Ao fechar o expediente, pode haver jantar, encontro ou uma volta direta para casa. Despesas e recados da equipe acompanham a chefia.
 

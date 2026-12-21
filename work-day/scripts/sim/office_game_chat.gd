@@ -55,6 +55,16 @@ func respond(typed: String) -> Dictionary:
 	if _requests.pending != "" and delivery:
 		_requests.pending = ""
 	var separate: bool = others > 0 or _requests.matches(text, _requests.data.agenda) or _requests.matches(text, _requests.data.visit) or _requests.matches(text, _requests.data.early)
+	if text in ["quem assumiu", "quem assumiu a etapa", "quem assumiu esta etapa"]:
+		return _result("consulta_delegacao", _pc.chat_delegation_status(_target, _project), false)
+	if s.agency_flow.allows_delegation() and text in ["assuma este projeto", "assuma esta etapa", "assume este projeto", "assume esta etapa"]:
+		if _project == "":
+			return _result("falta_projeto", "De qual projeto? Digite ‘projetos’ e depois ‘projeto 1’ ou outro número da lista.", false)
+		var outcome := _pc.chat_delegate(_target, _project)
+		return _result("delegado" if outcome.ok else "delegacao_recusada", outcome.reply, false)
+	if (_word(text, "rh") or text.contains("recursos humanos")) and _has(text, ["va ao", "va no", "va para", "vai ao", "vai no", "pode ir", "ir ao", "procure o", "procura o"]):
+		var why := s.boss_act(_target, "mandar_rh")
+		return _remember("rh", "Certo. Feche o chat e eu sigo para o RH." if why == "" else "Agora não vai dar. " + why, false, "Encaminhamento ao RH" if why == "" else "")
 	var local := _requests.respond(_pc, target, text, others + int(delivery and separate))
 	if not local.is_empty():
 		_work.cancel()

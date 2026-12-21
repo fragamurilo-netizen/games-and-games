@@ -43,7 +43,7 @@ func _run() -> void:
 		assert(chat._project == second)
 		s.projects.reverse()
 		assert(chat.respond("Quanto falta?")["reply"].contains(s.project_by_id(second)["nome"]))
-		assert(chat.respond("Atualize o projeto")["reply"].contains("confirmou"))
+		assert(chat.respond("Atualize o projeto")["reply"].contains("devolutiva do painel"))
 		var message: Dictionary = pc.store.data["messages"][-1]
 		assert(message["project"] == second and message["state"] == "confirmed" and message["to"] == ComputerSystem.BOSS)
 		assert(chat.respond("Me lembre às 10:30")["reply"].contains("agendado"))

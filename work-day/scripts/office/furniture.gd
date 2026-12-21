@@ -64,6 +64,10 @@ static func build(mb: MeshBatch, f: Dictionary, ctx: Dictionary) -> void:
 		"impressora": _impressora(c)
 		"armario_baixo": _armario_baixo(c)
 		"coluna": _coluna(c)
+		"arvore": _arvore(c)
+		"jardineira": _jardineira(c)
+		"fliperama": _fliperama(c)
+		"cesta": _cesta(c)
 		"luminaria_pendente": _pendente(c)
 		"caixas": _caixas(c)
 		_:
@@ -1045,6 +1049,104 @@ static func _tapete(c: Dictionary) -> void:
 		tam = [2.0, 1.4]
 	var m := _m(c, "tapete", "tapete_chefe")
 	_rbox(c, 0, 0.007, 0, Vector3(float(tam[0]), 0.014, float(tam[1])), 0.005, m)
+
+
+## Árvore de interior num canteiro redondo com banco de madeira em volta.
+static func _arvore(c: Dictionary) -> void:
+	var rng: RandomNumberGenerator = c["rng"]
+	var mb: MeshBatch = c["mb"]
+	var wood := _m(c, "banco", "mesa_carvalho")
+	_cyl(c, 0, 0, 0, 0.62, 0.62, 0.40, _m(c, "vaso", "vaso_ceramica"), Color.WHITE, 32)
+	_cyl(c, 0, 0.40, 0, 0.72, 0.72, 0.055, wood, Color.WHITE, 32)
+	_cyl(c, 0, 0.44, 0, 0.43, 0.43, 0.03, _m(c, "terra", "terra_vaso_escura"), Color.WHITE, 24)
+	var bark := _s("ripado_madeira")
+	var fork := Vector3(0.03, 1.35, -0.02)
+	mb.tube(PackedVector3Array([_t(c, 0, 0.4, 0).origin, _t(c, 0.05, 0.9, 0.03).origin, _t(c, fork.x, fork.y, fork.z).origin]), PackedFloat32Array([0.075, 0.055, 0.045]), bark, Color(0.55, 0.42, 0.32), 9)
+	for k in 6:
+		var a := TAU * k / 6.0 + rng.randf() * 0.5
+		var tip := fork + Vector3(sin(a) * rng.randf_range(0.28, 0.5), rng.randf_range(0.25, 0.72), cos(a) * rng.randf_range(0.28, 0.5))
+		mb.tube(PackedVector3Array([_t(c, fork.x, fork.y - 0.05, fork.z).origin, _t(c, tip.x, tip.y, tip.z).origin]), PackedFloat32Array([0.03, 0.01]), bark, Color(0.55, 0.42, 0.32), 6)
+		_foliage(c, tip, 0.40, 34, rng)
+	_foliage(c, fork + Vector3(0, 0.78, 0), 0.44, 40, rng)
+
+
+## Copa: folhas pequenas de dupla face em volta de um ponto, mais escuras embaixo.
+static func _foliage(c: Dictionary, center: Vector3, radius: float, count: int, rng: RandomNumberGenerator) -> void:
+	var mb: MeshBatch = c["mb"]
+	var mat := _s("pintura_painel")
+	for i in count:
+		var dir := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.75, 1), rng.randf_range(-1, 1)).normalized()
+		var root := center + dir * radius * rng.randf_range(0.35, 0.85)
+		var tip := root + (dir + Vector3(0, -0.35, 0)) * rng.randf_range(0.13, 0.2)
+		var side := dir.cross(Vector3(rng.randf(), 1, rng.randf())).normalized() * 0.045
+		var mid := (root + tip) * 0.5 + Vector3.UP * 0.015
+		var xf := _t(c, 0, 0, 0)
+		var n := xf.basis * side.cross(tip - root).normalized()
+		if n.y < 0.0:
+			n = -n
+		var shade := Color("2c5a32").lerp(Color("86ad4f"), clampf((dir.y + 0.7) * 0.5 + rng.randf_range(-0.15, 0.2), 0, 1))
+		mb.quad(xf * root, xf * (mid + side), xf * tip, xf * (mid - side), n, mat, shade)
+		mb.quad(xf * (mid - side), xf * tip, xf * (mid + side), xf * root, -n, mat, shade.darkened(0.2))
+
+
+## Canteiro comprido e baixo, para dividir áreas sem parede.
+static func _jardineira(c: Dictionary) -> void:
+	var rng: RandomNumberGenerator = c["rng"]
+	_rbox(c, 0, 0.24, 0, Vector3(1.8, 0.48, 0.4), 0.02, _m(c, "corpo", "mesa_carvalho"))
+	_box(c, 0, 0.03, 0, Vector3(1.72, 0.06, 0.34), _s("metal_preto"))
+	_box(c, 0, 0.482, 0, Vector3(1.7, 0.012, 0.31), _s("terra_vaso_escura"))
+	for i in 7:
+		_leaves(c, -0.75 + i * 0.25, 0.48, rng.randf_range(-0.05, 0.05), rng.randf_range(0.34, 0.6), 7, rng, 0.05)
+
+
+static func _fliperama(c: Dictionary) -> void:
+	var paint := _s("pintura_painel")
+	var main: Color = [Color("c23b32"), Color("2d5fa6"), Color("6a3fa0")][int(absf(c.f.xf.origin.x * 10.0)) % 3]
+	var dark := Color("17191d")
+	for sx: float in [-0.33, 0.33]:
+		_rbox(c, sx, 0.86, -0.06, Vector3(0.03, 1.72, 0.62), 0.012, paint, main)
+	_rbox(c, 0, 0.42, -0.06, Vector3(0.64, 0.84, 0.54), 0.015, paint, dark)
+	_box(c, 0, 0.45, 0.213, Vector3(0.3, 0.36, 0.01), paint, main.darkened(0.35))
+	for sx: float in [-0.07, 0.07]:
+		_box(c, sx, 0.52, 0.222, Vector3(0.045, 0.07, 0.01), _s({"p": "liso", "a": "#ff9d3a", "e": 1.8, "ec": "#ff8a2a"}))
+	_rbox(c, 0, 0.93, 0.13, Vector3(0.63, 0.05, 0.34), 0.012, paint, dark, 0.0, 0.16)
+	_box(c, 0, 1.2, -0.02, Vector3(0.63, 0.56, 0.1), paint, dark)
+	_box(c, 0, 1.22, 0.034, Vector3(0.5, 0.40, 0.01), _s({"p": "liso", "a": "#10253f", "r": 0.08, "e": 0.9, "ec": "#1d5fae"}))
+	# Um jogo de nave em blocos grandes, visível de longe.
+	var bright := ["#ffd84a", "#ff5a4a", "#7dffb0"]
+	for row in 3:
+		for k in 5:
+			_box(c, -0.17 + k * 0.085, 1.36 - row * 0.06, 0.041, Vector3(0.045, 0.028, 0.004), _s({"p": "liso", "a": bright[row], "e": 2.0, "ec": bright[row]}))
+	_box(c, 0.05, 1.09, 0.041, Vector3(0.07, 0.03, 0.004), _s({"p": "liso", "a": "#ffffff", "e": 2.0, "ec": "#ffffff"}))
+	_rbox(c, 0, 1.62, 0.09, Vector3(0.63, 0.19, 0.2), 0.012, _s({"p": "liso", "a": "#ffcf5a", "e": 1.5, "ec": "#ffb52e"}))
+	_box(c, 0, 1.62, 0.193, Vector3(0.44, 0.07, 0.006), paint, main)
+	_cyl(c, -0.17, 0.95, 0.15, 0.007, 0.007, 0.09, _s("metal_preto"), Color.WHITE, 8)
+	(c["mb"] as MeshBatch).sphere(_t(c, -0.17, 1.055, 0.15), Vector3(0.022, 0.022, 0.022), paint, Color("e02d2d"))
+	for k in 4:
+		_cyl(c, 0.04 + (k % 2) * 0.075, 0.95, 0.11 + k / 2 * 0.07, 0.019, 0.019, 0.018, paint, [Color("ffd84a"), Color("45c46b"), Color("e02d2d"), Color("3f86e8")][k], 12)
+
+
+static func _cesta(c: Dictionary) -> void:
+	var paint := _s("pintura_painel")
+	_rbox(c, 0, 0.07, -0.25, Vector3(0.7, 0.14, 0.5), 0.03, paint, Color("25292e"))
+	_cyl(c, 0, 0.12, -0.25, 0.035, 0.035, 2.2, _s("metal_preto"), Color.WHITE, 12)
+	_box(c, 0, 2.08, -0.13, Vector3(0.05, 0.05, 0.22), _s("metal_preto"))
+	_rbox(c, 0, 2.2, 0.0, Vector3(0.94, 0.64, 0.03), 0.01, paint, Color("f6f3ea"))
+	for v: Array in [[0.0, 2.31, 0.32, 0.02], [0.0, 2.09, 0.32, 0.02], [-0.16, 2.2, 0.02, 0.24], [0.16, 2.2, 0.02, 0.24]]:
+		_box(c, v[0], v[1], 0.018, Vector3(v[2], v[3], 0.006), paint, Color("d8472f"))
+	var ring := PackedVector3Array()
+	var radii := PackedFloat32Array()
+	for k in 21:
+		var a := TAU * k / 20.0
+		ring.append(_t(c, sin(a) * 0.19, 2.02, 0.23 + cos(a) * 0.19).origin)
+		radii.append(0.01)
+	(c["mb"] as MeshBatch).tube(ring, radii, paint, Color("e8592c"), 6)
+	for k in 12:
+		for s: float in [-1.0, 1.0]:
+			var a := TAU * k / 12.0
+			var b := a + s * 0.5
+			(c["mb"] as MeshBatch).tube(PackedVector3Array([_t(c, sin(a) * 0.19, 2.02, 0.23 + cos(a) * 0.19).origin, _t(c, sin(b) * 0.11, 1.7, 0.23 + cos(b) * 0.11).origin]), PackedFloat32Array([0.004, 0.004]), paint, Color("f2efe6"), 4)
+	(c["mb"] as MeshBatch).sphere(_t(c, 0.42, 0.12, 0.35), Vector3(0.12, 0.12, 0.12), _s("couro_caramelo"), Color(1.25, 0.78, 0.5), 12, 18)
 
 
 static func _coluna(c: Dictionary) -> void:

@@ -28,6 +28,8 @@ var sim: OfficeSim
 var improv: CanvasLayer
 var breaks: CanvasLayer
 var agenda: CanvasLayer
+var play: Control
+var coach: Control
 var selected_id := ""
 var speed_i := 1
 var _resume_speed := 1
@@ -1285,6 +1287,8 @@ func show_report(r: Dictionary) -> void:
 		var title: String = {"entregues": "Entregues", "atrasados": "Atrasados", "saidas": "Quem saiu", "fatos": "Depois do expediente"}[k]
 		_modal_box.add_child(_label(title, 18, UI.RED if k in ["atrasados", "saidas"] else UI.MINT))
 		_modal_box.add_child(_label("\n".join(PackedStringArray(arr)), 17))
+	_day_goals(r)
+	_performance(r.get("staff_performance", []))
 	if int(r.get("queixas", 0)) > 0:
 		_modal_box.add_child(_label("Queixas no RH hoje: %d" % int(r["queixas"]), 15, Color(1, 0.55, 0.5)))
 	if r.dinheiro < 0:
@@ -1330,6 +1334,38 @@ func show_report(r: Dictionary) -> void:
 	_open_modal()
 
 
+## As três metas do dia, com o que foi cumprido.
+func _day_goals(r: Dictionary) -> void:
+	if r.get("metas", []).is_empty():
+		return
+	_modal_box.add_child(_label("Metas do dia   ·   %d de 3" % int(r.estrelas), 18, UI.GOLD))
+	for g: Dictionary in r.metas:
+		_modal_box.add_child(_label(("✓   " if g.ok else "–   ") + str(g.texto), 17, UI.MINT if g.ok else UI.SOFT))
+
+
+## Quem produziu o quê hoje. Fechado por padrão para o relatório caber na tela.
+func _performance(rows: Array) -> void:
+	if rows.is_empty():
+		return
+	var toggle := Button.new()
+	toggle.name = "Desempenho"
+	toggle.toggle_mode = true
+	toggle.text = "Ver desempenho por pessoa"
+	_modal_box.add_child(toggle)
+	var list := VBoxContainer.new()
+	list.hide()
+	_modal_box.add_child(list)
+	var sorted := rows.duplicate()
+	sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.applied_points > b.applied_points)
+	for row: Dictionary in sorted:
+		var note := "   ·   saiu mais cedo" if row.get("left_early", false) else ("   ·   fez hora extra" if row.get("overtime", false) else "")
+		list.add_child(_label("%s   ·   %d pontos   ·   %dh%02d de trabalho%s" % [row.name, roundi(row.applied_points),
+			int(row.work_minutes) / 60, int(row.work_minutes) % 60, note], 16, UI.SOFT))
+	toggle.toggled.connect(func(on: bool) -> void:
+		list.visible = on
+		toggle.text = "Fechar desempenho" if on else "Ver desempenho por pessoa")
+
+
 func show_action(text: String) -> void:
 	if text == _action_hint:
 		return
@@ -1345,12 +1381,18 @@ func show_action(text: String) -> void:
 
 
 func modal_open() -> bool:
-	return _modal.visible or (is_instance_valid(breaks) and breaks.panel.visible) or _root.has_node("TeamNetwork") or (is_instance_valid(agenda) and agenda.page.visible) or (is_instance_valid(improv) and improv.panel.visible)
+	return _modal.visible or (is_instance_valid(coach) and coach.sheet.visible) or (is_instance_valid(breaks) and breaks.panel.visible) or _root.has_node("TeamNetwork") or (is_instance_valid(agenda) and agenda.page.visible) or (is_instance_valid(improv) and improv.panel.visible)
 
 
 func over_ui(p: Vector2) -> bool:
 	if _root.has_node("TeamNetwork"):
 		return true
+	if is_instance_valid(coach) and ((coach.card.is_visible_in_tree() and coach.card.get_global_rect().has_point(p)) or coach.sheet.is_visible_in_tree()):
+		return true
+	if is_instance_valid(play):
+		for c: Control in play.rects():
+			if c.is_visible_in_tree() and c.get_global_rect().has_point(p):
+				return true
 	if is_instance_valid(agenda) and agenda.ticket.is_visible_in_tree() and agenda.ticket.get_global_rect().has_point(p):
 		return true
 	if is_instance_valid(improv) and improv.ticket.is_visible_in_tree() and improv.ticket.get_global_rect().has_point(p):

@@ -24,6 +24,8 @@ var _diffuser: ShaderMaterial
 var _ceiling_lamps: MeshInstance3D
 var _ceiling_trim: MeshInstance3D
 var _overhead := false
+var _slab: MeshInstance3D
+var _hour := 12.0
 var _pendants: MeshInstance3D
 var _furniture_mesh: MeshInstance3D
 var _shadow_mesh: MeshInstance3D
@@ -53,6 +55,9 @@ func _process(dt: float) -> void:
 			if _pendants:
 				_pendants.visible = not overhead
 			objects.set_overhead(overhead)
+			if _slab:
+				_slab.visible = not overhead
+			set_daylight(_hour)
 	if _lights_on and _shadow_budget > 0:
 		_shadow_timer -= dt
 		if _shadow_timer <= 0.0:
@@ -627,11 +632,12 @@ func _ceiling() -> void:
 			var h := y - 0.004
 			ceiling.quad(Vector3(x0, h, z0), Vector3(x1, h, z0), Vector3(x1, h, z1), Vector3(x0, h, z1), Vector3.DOWN, panel)
 	_mi(ceiling.commit(), "Forro").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# A laje permanece no mapa de sombra em todos os modos de câmera, inclusive
-	# ao remover o forro para a vista da gestão. Só dois triângulos por face.
+	# De perto a laje segura o sol e só entra a luz da janela. Na vista de gestão, que olha a
+	# planta sem teto, ela sai do mapa de sombra e o sol desenha os móveis no piso.
 	var slab := MeshBatch.new()
 	slab.box_at(Vector3(w * 0.5, y + 0.1, d * 0.5), Vector3(w, 0.2, d), StandardMaterial3D.new())
-	_mi(slab.commit(), "LajeSuperior").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	_slab = _mi(slab.commit(), "LajeSuperior")
+	_slab.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
 
 ## Teto de escritório de verdade: sprinklers numa grade de 3 m, detector de fumaça por sala e
@@ -738,7 +744,7 @@ func _environment() -> void:
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	# AgX: realces suaves e cores que não estouram (luz de janela, monitores, luminárias)
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.24
+	env.tonemap_exposure = 1.3
 	env.tonemap_white = 6.0
 	env.ssao_enabled = true
 	env.ssao_radius = 0.57
@@ -771,8 +777,8 @@ func _environment() -> void:
 	env.volumetric_fog_ambient_inject = 0.1
 	env.volumetric_fog_sky_affect = 0.0
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.06
-	env.adjustment_contrast = 1.078
+	env.adjustment_saturation = 1.14
+	env.adjustment_contrast = 1.1
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -863,6 +869,7 @@ func set_daylight(t: float) -> void:
 	## t em horas (0..24). Sol (altura, direção, cor e força), céu, ambiente, luminárias (força e
 	## temperatura de cor) e as janelas da cidade seguem as chaves do dia em graficos.json: manhã
 	## fria e clara, tarde dourada, fim de tarde alaranjado e noite azulada com a luz de dentro quente.
+	_hour = t
 	var d := day_key(t)
 	if d.is_empty():
 		return
@@ -872,6 +879,10 @@ func set_daylight(t: float) -> void:
 	sun.light_color = (d["sol_cor"] as Color).lerp(Color("ffdbad"), 0.54 * day)
 	# o sol nasce a leste e se põe a oeste; baixo de manhã e no fim da tarde (sombra comprida)
 	sun.rotation_degrees = Vector3(-5.0 - 13.0 * day, -104.0 + 208.0 * smoothstep(9.25, 15.6, t), 0)
+	if _overhead:
+		# Maquete ao sol: mais alto, para a sombra de cada mesa cair perto dela.
+		sun.rotation_degrees = Vector3(-20.0 - 26.0 * day, -72.0 + 108.0 * smoothstep(7.5, 18.0, t), 0)
+		sun.light_energy = float(d["sol"]) * 1.55
 	_bounce.light_color = (d["luminaria_cor"] as Color).lerp(Color("fff0d3"), 0.32)
 	_bounce.light_energy = 0.13 + 0.26 * day
 	for light in _window_lights:
@@ -922,39 +933,8 @@ func _reflections() -> void:
 # ------------------------------------------------------------------ cidade lá fora
 
 func _city() -> void:
-	## Andar alto: lá embaixo uma cidade simples (quadras, ruas) e prédios vizinhos com janelas.
-	var andar := int(layout.data.get("andar", 10))
-	var drop := andar * 3.4 + 0.6
-	var mb := MeshBatch.new()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 2024 + andar
-	var ground := Mats.surface({"p": "asfalto", "a": "#4a4c50", "b": "#3c3e42", "s": 0.3})
-	var block_m := Mats.surface({"p": "concreto", "a": "#9b968e", "b": "#837e76", "s": 0.4})
-	mb.box(Transform3D(Basis.IDENTITY, Vector3(layout.W * 0.5, -drop - 0.5, layout.D * 0.5)), Vector3(900, 1, 900), ground)
-	# o próprio prédio abaixo do andar
-	mb.box(Transform3D(Basis.IDENTITY, Vector3(layout.W * 0.5, -drop * 0.5 - 0.6, layout.D * 0.5)), Vector3(layout.W + 0.4, drop, layout.D + 0.4), Mats.surface({"p": "concreto", "a": "#8e959c", "b": "#7a8188", "s": 0.4}))
-	var facade := ShaderMaterial.new()
-	facade.shader = preload("res://assets/shaders/skyline.gdshader")
-	facade.set_shader_parameter("street_y", -drop - 0.5)
-	var cx := layout.W * 0.5
-	var cz := layout.D * 0.5
-	for i in range(-6, 7):
-		for j in range(-6, 7):
-			if absi(i) <= 1 and absi(j) <= 1:
-				continue
-			var bx := cx + i * 38.0 + rng.randf_range(-6, 6)
-			var bz := cz + j * 38.0 + rng.randf_range(-6, 6)
-			var dist := Vector2(i, j).length()
-			var bw := rng.randf_range(14, 26)
-			var bd := rng.randf_range(14, 26)
-			var bh := roundf(rng.randf_range(12, 78) * (1.0 if dist < 4 else 0.8) / 3.4) * 3.4
-			var y0 := -drop - 0.5
-			mb.box(Transform3D(Basis.IDENTITY, Vector3(bx, y0 + bh * 0.5, bz)), Vector3(bw, bh, bd), facade, _city_tint(rng), true)
-			mb.box(Transform3D(Basis.IDENTITY, Vector3(bx, y0 + bh + 0.6, bz)), Vector3(bw * 0.4, 1.2, bd * 0.4), block_m, Color(0.8, 0.8, 0.8))
-	var mi := _mi(mb.commit(), "Cidade")
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
-
-func _city_tint(rng: RandomNumberGenerator) -> Color:
-	var opts := [Color(1, 1, 1), Color(0.95, 0.9, 0.82), Color(0.82, 0.86, 0.9), Color(0.9, 0.82, 0.78), Color(0.75, 0.75, 0.78)]
-	return opts[rng.randi() % opts.size()]
+	## Andar alto: ruas com trânsito, praças e prédios vizinhos (scripts/world/city_view.gd).
+	var floor_n := int(layout.data.get("andar", 10))
+	var city := preload("res://scripts/world/city_view.gd").new()
+	add_child(city)
+	city.build(layout.W, layout.D, floor_n * 3.4 + 0.6, 2024 + floor_n, 3)

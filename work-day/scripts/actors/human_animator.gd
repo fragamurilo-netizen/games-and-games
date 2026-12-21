@@ -82,6 +82,7 @@ var meal := preload("res://scripts/actors/meal_motion.gd").new()
 var glance := preload("res://scripts/actors/office_glance.gd").new()
 var confront := preload("res://scripts/actors/confrontation_motion.gd").new()
 var improv := preload("res://scripts/actors/improv_motion.gd").new()
+var free := preload("res://scripts/actors/free_motion.gd").new()
 var smile := 0.0               # -1 (bravo/triste) .. 1 (sorriso)
 ## Expressão e linguagem corporal (NpcExpression.params): rosto, postura e jeito de andar.
 var emo: Dictionary = {}
@@ -498,6 +499,9 @@ func _face_layer(delta: float) -> void:
 		if improv.weight > 0.0 and not (s == -1 and office_cup):
 			gesture = improv.weight
 			g = lerpf(g, improv.grip[k], gesture)
+		if free.weight > 0.0:
+			gesture = free.weight
+			g = lerpf(g, free.grip[k], gesture)
 		if confront.weight > 0.0:
 			gesture = confront.weight
 			g = lerpf(g,confront.grip,gesture)
@@ -1012,6 +1016,8 @@ func _compute(p: String) -> Array:
 		encounter.pose(self, r, root + _stand_off)
 	if improv.weight > 0.001 and p in ["em_pe", "em_pe_falando", "sentar_falando"]:
 		improv.pose(self, r, root + _stand_off)
+	if free.weight > 0.001 and confront.weight <= 0.001:
+		return [r, free.pose(self, r, root + _stand_off)]
 	if confront.weight > 0.001 and (p in ["em_pe","sentar_falando"] or (p == "andar" and confront.role == "audience")):
 		return [r,confront.pose(self,r,root + _stand_off)]
 	return [r, root + _stand_off]

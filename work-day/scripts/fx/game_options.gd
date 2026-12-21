@@ -4,7 +4,7 @@ extends RefCounted
 ## censura: liga o mosaico nos momentos íntimos e na piada do chefe de janela fechada. Começa ligada.
 
 const PATH := "user://work_day_opcoes.cfg"
-const DEFAULTS := {"censura": true, "qualidade": ""}
+const DEFAULTS := {"censura": true, "qualidade": "", "som": true, "volume": 0.8, "tutorial_ok": false, "dicas": ""}
 
 static var _cfg: ConfigFile
 
@@ -30,6 +30,11 @@ static func set_value(key: String, value: Variant) -> void:
 
 ## Avisa os nós (CensorMosaic escuta) que uma opção mudou.
 const NOTIFICATION_OPTIONS_CHANGED := 9101
+
+
+## Efeitos sonoros das ações e da interface.
+static func som() -> bool:
+	return bool(get_value("som"))
 
 
 static func censura() -> bool:

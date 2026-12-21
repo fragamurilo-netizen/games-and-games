@@ -1,0 +1,22 @@
+{
+ "_doc": "Três metas por dia, sorteadas por perfil: uma do negócio, uma da equipe e uma de zoeira. 'conta' é o contador (DailyGoals.count) e 'fim' indica meta conferida só quando o expediente fecha.",
+ "premio": {"dinheiro": 900, "reputacao": 1.0, "moral": 2.0},
+ "completo": {"dinheiro": 2500, "reputacao": 2.0, "texto": "Três estrelas! A equipe comentou o dia no elevador."},
+ "metas": [
+  {"id": "pontos", "tipo": "negocio", "texto": "Produzir {n} pontos nos projetos", "conta": "pontos", "n": [35, 60]},
+  {"id": "sem_atraso", "tipo": "negocio", "texto": "Fechar o dia sem projeto atrasado", "fim": "atrasados", "max": 0},
+  {"id": "caixa", "tipo": "negocio", "texto": "Terminar o dia com o caixa positivo", "fim": "dinheiro", "min": 0},
+  {"id": "elogios", "tipo": "equipe", "texto": "Elogiar {n} pessoas", "conta": "elogiar", "n": [2, 4]},
+  {"id": "conversas", "tipo": "equipe", "texto": "Falar com {n} pessoas diferentes", "conta": "pessoas", "n": [3, 6]},
+  {"id": "humor", "tipo": "equipe", "texto": "Fechar o dia com o humor em 60% ou mais", "fim": "humor", "min": 0.6},
+  {"id": "sem_queixa", "tipo": "equipe", "texto": "Nenhuma queixa no RH hoje", "fim": "queixas", "max": 0},
+  {"id": "toques", "tipo": "equipe", "texto": "Ganhar {n} toca-aqui de volta", "conta": "toca_aqui", "n": [2, 4]},
+  {"id": "risos", "tipo": "zoeira", "texto": "Fazer a equipe rir {n} vezes", "conta": "riu", "n": [8, 16]},
+  {"id": "pista", "tipo": "zoeira", "texto": "Botar {n} pessoas para dançar", "conta": "dancou", "n": [4, 9]},
+  {"id": "mira", "tipo": "zoeira", "texto": "Acertar {n} arremessos", "conta": "arremesso", "n": [4, 8]},
+  {"id": "combo", "tipo": "zoeira", "texto": "Fazer um combo de {n} ações diferentes", "conta": "combo", "n": [3, 5], "maximo": true},
+  {"id": "guerra", "tipo": "zoeira", "texto": "Começar uma guerra de papel (caos em 100)", "conta": "guerra", "n": [1, 1]},
+  {"id": "revide", "tipo": "zoeira", "texto": "Levar {n} revides e continuar de pé", "conta": "revidou", "n": [2, 4]},
+  {"id": "torta", "tipo": "zoeira", "texto": "Dar uma torta na cara de {n} pessoas", "conta": "torta", "n": [1, 3]}
+ ]
+}

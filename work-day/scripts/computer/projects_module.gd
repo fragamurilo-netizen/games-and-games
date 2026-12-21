@@ -10,8 +10,11 @@ static func rows(sim: OfficeSim) -> Array[Dictionary]:
 	for p: Dictionary in sim.projects:
 		var due := int(p.get("prazo_dia", sim.day)) - sim.day
 		var ratio := clampf(float(p.get("feito", 0)) / maxf(1.0, float(p.get("pontos", 1))), 0.0, 1.0)
-		out.append({"id": p["id"], "title": "%s · %s" % [p["nome"], p["cliente"]],
-			"due": "Atrasado há %d dia(s)" % -due if due < 0 else ("Vence hoje" if due == 0 else "Prazo em %d dia(s)" % due), "progress": ratio})
+		var row:={"id":p["id"],"title":"%s · %s" % [p["nome"],p["cliente"]],
+			"due":"Atrasado há %d dia(s)" % -due if due<0 else ("Vence hoje" if due==0 else "Prazo em %d dia(s)" % due),"progress":ratio}
+		var flow:=sim.agency_flow.pc_row(p,sim.by_id)
+		if not flow.is_empty():row["workflow"]=flow
+		out.append(row)
 	return out
 
 

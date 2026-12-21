@@ -16,7 +16,7 @@ static func thread(store: ComputerStore, actor: String, other := "") -> Array[Di
 
 
 static func append(store: ComputerStore, from: String, to: String, text: String, day: int, clock: String, project := "", state := "") -> bool:
-	text = text.strip_edges().substr(0, 300)
+	text = text.strip_edges().substr(0, 900 if state == "confirmed" and not project.is_empty() else 300)
 	if from == "" or to == "" or from == to or text == "":
 		return false
 	return store.put("messages", {"id": store.new_id("msg"), "from": from, "to": to, "body": text,

@@ -1,0 +1,26 @@
+{
+ "_doc": "Tutorial da primeira partida (scripts/ui/coach.gd). 'quando' é a condição que conclui o passo. 'dicas' aparecem uma única vez, na hora em que a situação acontece.",
+ "passos": [
+  {"id": "andar", "titulo": "Você é o chefe", "texto": "Clique no chão para andar pelo escritório. Segure o botão direito para girar a câmera e use a roda do mouse para aproximar.", "quando": "andou"},
+  {"id": "pessoa", "titulo": "Conheça a equipe", "texto": "Clique em alguém. A ficha mostra humor, ações e o que você já sabe da pessoa.", "quando": "ficha"},
+  {"id": "falar", "titulo": "Fale com alguém", "texto": "Na ficha, escolha uma ação de conversa, como “Elogiar o trabalho”. Cada pessoa reage do seu jeito.", "quando": "falou"},
+  {"id": "zoeira", "titulo": "Agora a parte divertida", "texto": "Aperte G para abrir as ações livres: pular, dançar, gritar, jogar coisas e bem pior.", "quando": "paleta"},
+  {"id": "arremesso", "titulo": "Fogo!", "texto": "Fique perto de alguém e aperte R para jogar uma bolinha de papel. Pode ter troco.", "quando": "arremesso"},
+  {"id": "projetos", "titulo": "É daqui que vem o dinheiro", "texto": "Aperte P para abrir os projetos. Entregar no prazo paga as contas; bagunça demais tira o foco da equipe.", "quando": "projetos"},
+  {"id": "metas", "titulo": "Três metas por dia", "texto": "Elas ficam no canto direito, com o nível de caos. Cada uma dá uma estrela e um bônus. Use 1 a 4 para acelerar o tempo e Espaço para pausar.", "quando": "ok"}
+ ],
+ "dicas": {
+  "rancor": {"titulo": "Isso vai ter volta", "texto": "Quem fica com raiva guarda rancor e procura uma chance de revidar. Um tapinha nas costas ou um elogio ajudam a acalmar."},
+  "guerra": {"titulo": "Guerra de papel!", "texto": "O caos chegou a 100. Por alguns minutos todo mundo joga papel em todo mundo. A equipe adora, os projetos param."},
+  "combo": {"titulo": "Combo!", "texto": "Ações diferentes em sequência multiplicam o caos e animam quem está perto. Repetir a mesma não conta."},
+  "queixa": {"titulo": "Queixa no RH", "texto": "Agressões seguidas viram queixa. Duas queixas da mesma pessoa podem virar processo trabalhista."},
+  "bagunca": {"titulo": "O foco caiu", "texto": "Com o caos alto a equipe produz menos. Ele baixa sozinho se você der um tempo."},
+  "sujeira": {"titulo": "Escritório sujo", "texto": "Papel, café e creme ficam no chão até a limpeza da noite."}
+ },
+ "ajuda": [
+  ["Andar e olhar", [["Clique no chão", "andar"], ["Shift + clique", "correr"], ["Botão direito", "girar a câmera"], ["Roda do mouse", "aproximar"], ["W A S D", "mover a câmera ou andar"], ["V", "trocar a câmera (gerencial, terceira e primeira pessoa)"], ["C  /  O", "cinema e observar"]]],
+  ["Ações livres", [["G", "abrir a paleta de ações"], ["J", "pular"], ["N", "dançar"], ["R", "jogar o objeto escolhido"], ["Y", "gritar"], ["Clique na pessoa", "escolher o alvo"], ["I", "improvisos com a equipe toda"]]],
+  ["Trabalho", [["E", "usar o que está perto"], ["P", "projetos"], ["L", "elevador"], ["T", "ar-condicionado"], ["X", "pausa do chefe"], ["H", "história"]]],
+  ["Tempo e tela", [["Espaço", "pausar"], ["1 a 4", "velocidade"], ["F8", "qualidade gráfica"], ["F1", "esta ajuda"], ["Esc", "fechar ou cancelar"]]]
+ ]
+}

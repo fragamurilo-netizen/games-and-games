@@ -267,6 +267,7 @@
   "bump": 0.16,
   "v": 0.45
  },
+ "tapete_quadra": {"p": "carpete", "a": "#b5542f", "b": "#8d3d20", "s": 0.4, "bump": 0.16, "v": 0.45},
  "tapete_lounge": {
   "p": "carpete",
   "a": "#8b6b4a",

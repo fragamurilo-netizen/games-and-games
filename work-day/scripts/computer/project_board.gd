@@ -60,6 +60,9 @@ func build(state: DeskInteractions, desk: String, project: String, draft: Dictio
 	_contacts(state)
 	_header(header,rows,reviews)
 	_summary(_pc.sim.project_by_id(project))
+	for row: Dictionary in rows:
+		if row.id == project and row.has("workflow"):
+			_stage(row.workflow)
 	_handoff()
 	_organize()
 	if _focus != null:
@@ -204,6 +207,23 @@ func _summary(p: Dictionary) -> void:
 	var due := "Hoje" if remaining == 0 else ("Atrasado" if remaining < 0 else "Dia %02d" % int(p.prazo_dia))
 	_stat(bar,"PRAZO",due,Color("a33a25") if remaining <= 1 else UI.INK)
 	_stat(bar,"CONTRATO","R$ "+OfficeSim._money(p.valor),UI.INK)
+
+
+## A etapa do contrato (agência e central). Delegar aqui usa a mesma regra do chat.
+func _stage(flow: Dictionary) -> void:
+	var bar := _row(_panel(self, Color("dfe9dc"), 20, 8), 14)
+	_text(bar, "ETAPA %d DE %d" % [int(flow.stage), int(flow.total)], 16, GREEN, UI.NUMBERS)
+	var info := _stack(bar, 0)
+	_text(info, flow.label, 21, UI.INK, UI.FACE, true)
+	_text(info, str(flow.note) + ("   ·   " + str(flow.last_handoff) if flow.last_handoff != "" else ""), 16, MUTED, UI.FACE, true)
+	if flow.assignee != "":
+		_text(bar, "Com " + str(flow.assignee), 18, GREEN)
+	elif _pc.sim.agency_flow.allows_delegation() and _person != null and _desk == DeskInteractions.OWN_DESK:
+		var give := _button(bar, "Passar a etapa para " + _person.apelido, func() -> void:
+			var why := _pc.sim.offer_stage_delegation(_person, _project) if _pc.may_use(BOSS, _desk) else "Volte ao computador."
+			changed.emit(why if why != "" else _person.apelido + " assumiu a etapa."))
+		give.name = "DelegateStage"
+		give.tooltip_text = "Além da entrega: quem assume a etapa valida o trabalho para o contrato avançar."
 
 
 func _stat(parent: Control, title: String, value: String, color: Color) -> void:

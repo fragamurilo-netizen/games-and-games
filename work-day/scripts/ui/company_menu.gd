@@ -1,6 +1,7 @@
 extends Control
 ## Seleção de empresa. A ficha de contratação e a vista do andar mudam juntas.
 signal start_requested(company: String)
+signal continue_requested(company: String)
 signal edit_requested(company: String)
 signal profile_changed(sex: String)
 
@@ -22,6 +23,9 @@ var _sheet := Control.new()
 var _photo := TextureRect.new()
 var _companies: Array = []
 var _names: Array[Button] = []
+var _plays: Array[Button] = []       # continuar (se há campanha) ou assumir
+var _fresh: Array[Button] = []       # começar de novo, em dois cliques
+var _saved: Array[Dictionary] = []
 var _offers: Array[PanelContainer] = []
 var _images: Array[Texture2D] = []
 var _options := PanelContainer.new()
@@ -67,6 +71,7 @@ func _ready() -> void:
 		_offer(company, i)
 	_controls()
 	_preferences()
+	refresh_saves()
 	_select(0, false)
 
 
@@ -278,11 +283,53 @@ func _offer(company: Dictionary, i: int) -> void:
 		over.bg_color = Color("205353") if state != "pressed" else Color("0d1d20")
 		play.add_theme_stylebox_override(state, over)
 	play.draw.connect(func() -> void:
+		if not _saved[i].is_empty():
+			return
 		var x := 630 if play.is_hovered() else 622
 		play.draw_line(Vector2(x-27, 36), Vector2(x+6, 36), GOLD, 4, true)
 		play.draw_polyline(PackedVector2Array([Vector2(x-6, 24), Vector2(x+6, 36), Vector2(x-6, 48)]), GOLD, 4, true))
-	play.pressed.connect(func() -> void: start_requested.emit(company.id))
+	play.name = "Jogar"
+	play.pressed.connect(_play.bind(i))
+	var fresh := _button(paper, "Começar de novo", Rect2(482, 302, 258, 72), 25, HEAD)
+	fresh.name = "Recomecar"
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		var edge := StyleBoxFlat.new()
+		edge.bg_color = Color("e3d9bd") if state == "normal" else Color("f0b9a4")
+		edge.border_color = INK
+		edge.set_border_width_all(2)
+		fresh.add_theme_stylebox_override(state, edge)
+		fresh.add_theme_color_override("font_" + (state + "_" if state != "normal" else "") + "color", INK)
+	fresh.pressed.connect(func() -> void:
+		if fresh.has_meta("armed"):
+			start_requested.emit(company.id)
+			return
+		fresh.set_meta("armed", true)
+		fresh.text = "Confirmar: apagar"
+		get_tree().create_timer(3.0).timeout.connect(func() -> void:
+			if is_instance_valid(fresh):
+				fresh.remove_meta("armed")
+				fresh.text = "Começar de novo"))
+	_plays.append(play)
+	_fresh.append(fresh)
+	_saved.append({})
 	_offers.append(panel)
+
+
+## Com campanha gravada o botão principal continua; sem ela, assume a empresa.
+func _play(i: int) -> void:
+	if _saved[i].is_empty():
+		start_requested.emit(_companies[i].id)
+	else:
+		continue_requested.emit(_companies[i].id)
+
+
+func refresh_saves() -> void:
+	for i in _companies.size():
+		_saved[i] = CampaignSave.summary(_companies[i].id, _sex)
+		var old: bool = not _saved[i].is_empty()
+		_fresh[i].visible = old
+		_plays[i].size.x = 410 if old else 680
+		_plays[i].text = "Continuar  ·  %s %d" % ["dia" if _saved[i].phase == "manha" else "noite do dia", _saved[i].day] if old else "Assumir esta empresa"
 
 
 func _select(index: int, animate := true) -> void:
@@ -318,6 +365,7 @@ func _controls() -> void:
 		b.button_pressed = _sex == ("m" if i == 0 else "f")
 		b.pressed.connect(func() -> void:
 			_sex = "m" if i == 0 else "f"
+			refresh_saves()
 			profile_changed.emit(_sex))
 		b.draw.connect(func() -> void:
 			b.draw_arc(Vector2(19, 32), 10, 0, TAU, 24, GOLD if b.button_pressed else MUTED, 2.5, true)
@@ -437,7 +485,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		KEY_ENTER, KEY_KP_ENTER:
 			if _options.visible:
 				return
-			start_requested.emit(_companies[_choice].id)
+			_play(_choice)
 		_:
 			return
 	get_viewport().set_input_as_handled()

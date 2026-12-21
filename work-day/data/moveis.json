@@ -935,6 +935,10 @@
   ],
   "vagas": []
  },
+  "arvore": {"forma": "arvore", "mat": {"vaso": "vaso_ceramica", "terra": "terra_vaso_escura", "banco": "mesa_carvalho"}, "bloqueia": [[-0.72, -0.72, 0.72, 0.72]], "vagas": []},
+  "jardineira": {"forma": "jardineira", "mat": {"corpo": "mesa_carvalho"}, "bloqueia": [[-0.9, -0.2, 0.9, 0.2]], "vagas": []},
+  "fliperama": {"forma": "fliperama", "mat": {}, "bloqueia": [[-0.35, -0.38, 0.35, 0.3]], "vagas": []},
+  "cesta": {"forma": "cesta", "mat": {}, "bloqueia": [[-0.47, -0.5, 0.47, 0.1]], "vagas": []},
  "coluna": {
   "forma": "coluna",
   "mat": {

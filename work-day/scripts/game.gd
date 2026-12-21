@@ -45,6 +45,9 @@ var story: Story
 var improv: CanvasLayer
 var breaks: CanvasLayer
 var agenda: CanvasLayer
+var play: Control            # ações livres, metas e caos
+var coach: Control           # tutorial, dicas e ajuda
+var free_fx: Node3D
 var dinner_visit: CanvasLayer
 var _previous_view := false
 const Team := preload("res://scripts/actors/incident_team.gd")
@@ -66,21 +69,22 @@ func _show_menu() -> void:
 	_menu.profile_changed.connect(func(sex: String) -> void: _boss_sex = sex)
 	_menu.edit_requested.connect(_open_cast_editor)
 	_menu.start_requested.connect(_enter_company)
+	_menu.continue_requested.connect(_enter_company.bind(true))
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--empresa="):
 			_start.call_deferred(a.substr(10))
 
 
-func _enter_company(id: String) -> void:
+func _enter_company(id: String, resume := false) -> void:
 	if _menu == null or _menu.busy or _editor != null:
 		return
 	if DisplayServer.get_name() == "headless":
-		_start(id)
+		_start(id, resume)
 		return
 	_menu.begin_loading(id)
 	await RenderingServer.frame_post_draw
 	await get_tree().process_frame
-	_start(id)
+	_start(id, resume)
 
 
 func _finish_loading() -> void:
@@ -88,13 +92,16 @@ func _finish_loading() -> void:
 	_menu = null
 
 
-func _start(company_id: String) -> void:
+func _start(company_id: String, resume := false) -> void:
 	if sim != null:
 		return # já começou (o atalho de linha de comando e quem chamou direto)
 	if _menu and not _menu.busy:
 		_finish_loading()
 	sim = OfficeSim.new()
-	sim.setup(company_id, _boss_sex, 0, true, Profile.load_look(_boss_sex))
+	sim.setup(company_id, _boss_sex, 0, true, Profile.load_look(_boss_sex), true)
+	var saved := CampaignSave.load_for(company_id, _boss_sex) if resume else {}
+	if not saved.is_empty():
+		CampaignSave.restore(sim, saved)
 	builder = OfficeBuilder.new()
 	add_child(builder)
 	var donos := {}
@@ -170,9 +177,37 @@ func _start(company_id: String) -> void:
 	add_child(agenda)
 	agenda.bind(self)
 	hud.agenda = agenda
+	free_fx = preload("res://scripts/actors/free_fx.gd").new()
+	add_child(free_fx)
+	free_fx.bind(self)
+	play = preload("res://scripts/ui/play_panel.gd").new()
+	play.bind(self)
+	coach = preload("res://scripts/ui/coach.gd").new()
+	coach.bind(self)
+	hud.play = play
+	hud.coach = coach
 	work_signals = preload("res://scripts/ui/work_signals.gd").new()
 	work_signals.bind(self)
 	hud.project_request.connect(_projects)
+	if not saved.is_empty():
+		_resume_campaign(saved)
+
+
+## O marco da manhã abre o expediente; o da noite volta para casa, de onde o dia seguinte começa.
+func _resume_campaign(saved: Dictionary) -> void:
+	hud.roster_changed()
+	if saved.systems.get("sistemas", {}).has("casa"):
+		_open_home()
+	Campanha.restore(saved.systems)
+	if sim.day_over:
+		_arrive_home(0.0, saved.systems.get("sistemas", {}).has("casa"))
+	else:
+		sim._feed("Campanha retomada no dia %d." % sim.day)
+
+
+func _save_campaign(phase: String) -> void:
+	if not CampaignSave.store(sim, phase):
+		sim._feed("Não deu para gravar a campanha. O último marco continua valendo.", "ruim")
 
 
 # ------------------------------------------------------------------ estrutura: sala, RH, casa
@@ -277,17 +312,25 @@ func _finish_dinner(dating: bool) -> void:
 	_arrive_home(1.4)
 
 
-func _arrive_home(extra: float) -> void:
-	if home == null:
-		home = HomeSim.new()
-		home.setup(_boss_sex, sim.rng.randi())
-		Campanha.register("casa", home)
-		home_screen = HomeScreen.new()
-		add_child(home_screen)
-		home_screen.bind(home, scene_cut)
-		home_screen.done.connect(_back_to_work)
-	home.after_work(sim)
-	home.arrive_home(maxf(sim.hour, 18.0) + 0.6 + extra, sim.day)
+func _open_home() -> void:
+	if home != null:
+		return
+	home = HomeSim.new()
+	home.setup(_boss_sex, sim.rng.randi())
+	Campanha.register("casa", home)
+	home_screen = HomeScreen.new()
+	add_child(home_screen)
+	home_screen.bind(home, scene_cut)
+	home_screen.done.connect(_back_to_work)
+
+
+func _arrive_home(extra: float, resumed := false) -> void:
+	_open_home()
+	# Retomando de casa, a noite já foi contada antes de gravar.
+	if not resumed:
+		home.after_work(sim)
+		home.arrive_home(maxf(sim.hour, 18.0) + 0.6 + extra, sim.day)
+		_save_campaign("noite")
 	Campanha.set_scene("casa")
 	rig.set_world_input_blocked(true)
 	home_screen.visible = true
@@ -302,6 +345,7 @@ func _back_to_work() -> void:
 	Campanha.set_scene("escritorio")
 	sim.next_day()
 	structure.on_next_day() # hired cria cada corpo uma única vez
+	_save_campaign("manha")
 	hud.set_speed(1)
 
 
@@ -691,9 +735,20 @@ func _on_click(p: Vector2) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if dinner_visit != null or (story and story.active):
 		return
+	if coach != null and coach.sheet.visible and e is InputEventKey and e.pressed and e.keycode in [KEY_F1, KEY_ESCAPE]:
+		coach.toggle_help()
+		get_viewport().set_input_as_handled()
+		return
 	if _menu != null or (hud != null and hud.modal_open()) or _desk_overlay != null or _editor != null or _chat_overlay != null or (home_screen != null and home_screen.visible):
 		return
 	if e is InputEventKey and e.pressed and not e.echo and hud != null:
+		if (e as InputEventKey).keycode == KEY_F1:
+			coach.toggle_help()
+			get_viewport().set_input_as_handled()
+			return
+		if play.key((e as InputEventKey).keycode):
+			get_viewport().set_input_as_handled()
+			return
 		match (e as InputEventKey).keycode:
 			KEY_E:
 				if lift.is_offsite() and not lift.blocks_world() and lift.use_street():
@@ -832,7 +887,10 @@ func _process(delta: float) -> void:
 	if not lift.is_offsite():
 		for w: Worker in workers.values():
 			w.tick(anim_dt if w.chat_performance.is_empty() else delta, delta)
+	play.step(delta)
+	coach.step(delta)
 	boss_w.tick(delta if lift.is_offsite() or not boss_w.chat_performance.is_empty() else anim_dt, delta)
+	free_fx.sync(delta)
 	rig.conversation.prepare(rig, self, world_blocked or lift.blocks_world() or lift.is_offsite())
 	if _chat_overlay != null or rig.conversation.active:
 		for w: Worker in workers.values() + [boss_w]:
