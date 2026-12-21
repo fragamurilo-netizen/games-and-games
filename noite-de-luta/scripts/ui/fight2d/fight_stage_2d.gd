@@ -11953,6 +11953,9 @@ func _bake_arena(w: float, h: float, apex: bool) -> void:
 	if not apex and production > 0:
 		rows += [-1, 0, 0, 1][_quality_level]
 	rows = building.rows(rows)
+	if not apex and production > 0:
+		# No celular em pé sobra ginásio acima da grade: mais degraus, sem vão entre as fileiras.
+		rows = maxi(rows, mini(11, ceili(h / _U * 0.42)))
 	if _bake_key == Vector2(w, h) and _crowd_layers.size() == rows:
 		return
 	_bake_key = Vector2(w, h)
@@ -12075,7 +12078,7 @@ func _draw_arena(w: float, h: float) -> void:
 	var center := w * 0.5 - (_cam * 0.16 + _yaw_s * 14.0) * _U
 	var cornice := fence_top + _U * (1.65 if building.low_roof() else 1.08)
 	for l in _crowd_layers.size():
-		if l == mini(2, _crowd_layers.size() - 1):
+		if l == mini(maxi(2, _crowd_layers.size() / 3), _crowd_layers.size() - 1):
 			_view()
 			building.paint(_ci, near_edge, far_edge, center, cornice, _U)
 		var d := float(l) / maxi(1, _crowd_layers.size() - 1)
@@ -12087,7 +12090,7 @@ func _draw_arena(w: float, h: float) -> void:
 		var bob := (apron_y - _seats_base) * d
 		if not calm:
 			bob += _U * (sin(time * 1.7) * 0.018 - _shake * 0.12 - stands.y * absf(sin(time * (4.3 + d))) * 0.21)
-		if l == 3 and production == 2 and not apex:
+		if l == maxi(3, _crowd_layers.size() / 2) and production == 2 and not apex:
 			_view()
 			var apron := _ground - _U * _lens_height * OCT_R / (_lens_distance + OCT_R)
 			_balcony(w, lerpf(-0.025 * h, apron - _U * 0.87, 0.416))
@@ -12434,6 +12437,33 @@ func _oct_ring(a: float, b: float, ca: Color, cb: Color) -> void:
 		if i >= 8:
 			colors[i] = cb
 	RenderingServer.canvas_item_add_triangle_array(_ci.get_canvas_item(), RING_IDX, pts, colors)
+	if absf(b - a) < 0.05 and ca.a > 0.0:
+		_soft_ring(pts, ca, cb)
+
+
+## O celular desenha o 2D sem MSAA. Cada filete pintado ganha uma franja de um pixel dos dois
+## lados, que some no tecido, e as linhas compridas da lona deixam de virar escada.
+func _soft_ring(ring_pts: PackedVector2Array, inner: Color, outer: Color) -> void:
+	var fringe := PackedVector2Array()
+	var tones := PackedColorArray()
+	var idx := PackedInt32Array()
+	fringe.resize(32)
+	tones.resize(32)
+	var px := 1.1 / _vzd
+	for i in 8:
+		var out := (ring_pts[i + 8] - ring_pts[i]).normalized() * px
+		fringe[i] = ring_pts[i] - out
+		fringe[i + 8] = ring_pts[i]
+		fringe[i + 16] = ring_pts[i + 8]
+		fringe[i + 24] = ring_pts[i + 8] + out
+		tones[i] = Color(inner, 0.0)
+		tones[i + 8] = inner
+		tones[i + 16] = outer
+		tones[i + 24] = Color(outer, 0.0)
+		var j := (i + 1) % 8
+		for band: int in [0, 16]:
+			idx.append_array([band + i, band + j, band + i + 8, band + j, band + j + 8, band + i + 8])
+	RenderingServer.canvas_item_add_triangle_array(_ci.get_canvas_item(), idx, fringe, tones)
 
 
 ## Lona: o chão escuro do ginásio, o octógono claro com a luz forte no meio, a faixa escura junto

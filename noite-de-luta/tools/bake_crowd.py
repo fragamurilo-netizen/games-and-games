@@ -120,7 +120,7 @@ def person(i, pose, rng):
         if i % 4 == 1:               # braços cruzados
             for s in (-1, 1):
                 limb((CX + s * wide * .82, sh_y + 1.5 * U), (CX - s * .5 * U, sh_y + (1.75 + .16 * s) * U), .34 * U, .24 * U, arm_c)
-        elif i % 4 == 2:             # mão no queixo
+        elif i % 4 == 2 and pose:    # mão no queixo
             limb((CX + wide * .8, sh_y + 1.9 * U), (hx + .38 * U, hy + 1.12 * U), .32 * U, .22 * U, skin)
     elif pose == 2:                  # de pé, punho ou dois braços para o alto
         for s in ((-1, 1) if i % 3 else (1 if i % 2 else -1,)):
