@@ -302,7 +302,8 @@ def estilo(e, c, armas, fins, num, wk, ufc_estilo, curado):
     votos = Counter()
     escrito = e.get("estilo", "")
     manual = bool(e.get("tracos"))
-    if manual and escrito and escrito != "mma":
+    # A dupla escrita à mão no elenco vale inteira, com ou sem os traços.
+    if escrito and (e.get("estilo2") or (manual and escrito != "mma")):
         return escrito, e.get("estilo2", "")
     if curado and curado[0] != "-":
         return curado[0], "" if curado[1] == "-" else curado[1]

@@ -352,7 +352,12 @@ static func fit_record(f: Fighter) -> void:
 	var r := f.record.duplicate()
 	# A lista é a carreira inteira (o elenco tem no máximo uma luta a mais): vale o cartel dela.
 	# A do Sherdog começa na estreia: vale mesmo quando o elenco conta uma ou outra a mais.
-	if f.history.is_empty() and l.size() >= f.fights() - (4 if full(key_of(f)) else 1):
+	# O cartel publicado pelo UFC que cobre a lista inteira continua valendo: o site às vezes conta
+	# uma luta antiga que o arquivo não tem. Onde a lista passa dele, o site ficou para trás.
+	var whole := full(key_of(f))
+	var covered := f.vida.has("ufcstats") and int(r.w) >= int(real["ko_w"]) + int(real["sub_w"]) + int(real["dec_w"]) \
+		and int(r.l) >= int(real["ko_l"]) + int(real["sub_l"]) + int(real["dec_l"]) and int(r.d) >= int(real["d"])
+	if f.history.is_empty() and not covered and l.size() >= f.fights() - (4 if whole else 1):
 		r = real.duplicate()
 		r["w"] = int(real["ko_w"]) + int(real["sub_w"]) + int(real["dec_w"])
 		r["l"] = int(real["ko_l"]) + int(real["sub_l"]) + int(real["dec_l"])
@@ -378,7 +383,7 @@ static func fit_record(f: Fighter) -> void:
 	r["d"] = maxi(int(r.get("d", 0)), int(real["d"]))
 	r["nc"] = maxi(int(r.get("nc", 0)), int(real["nc"]))
 	f.record = r
-	if complete(f) and f.history.is_empty():
+	if (whole or complete(f)) and f.history.is_empty():
 		var run := 0
 		var want := ""
 		for i in range(l.size() - 1, -1, -1):

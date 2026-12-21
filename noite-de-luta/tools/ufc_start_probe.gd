@@ -11,12 +11,29 @@ func _check(ok: bool, what: String) -> void:
 		failures += 1
 
 
+## O cartel que a lista de lutas soma.
+func _listed(f: Fighter) -> String:
+	var n := {"V": 0, "D": 0, "E": 0}
+	for b: Array in RealBouts.before_game(null, f):
+		if n.has(String(b[1])):
+			n[String(b[1])] += 1
+	return "%d-%d-%d" % [n["V"], n["D"], n["E"]]
+
+
+## O cartel publicado tem pelo menos tudo o que a lista mostra (e então tinha de prevalecer).
+func _covers(official: String, line: String) -> bool:
+	var a := official.split("-")
+	var b := line.split("-")
+	return int(a[0]) >= int(b[0]) and int(a[1]) >= int(b[1]) and int(a[2]) >= int(b[2])
+
+
 func _audit(w: GameWorld, rankings: Dictionary, profiles: Dictionary) -> void:
 	_check(not w.champions.has("F66") and Promotions.roster(w,"F66").is_empty(), "pena feminino só nos circuitos")
 	_check(Promotions.divisions(w).size() == 11, "categorias vigentes")
 	var checked := {}
 	var top := 0
 	var contracts := 0
+	var ahead := 0
 	for div: String in rankings:
 		var ids: Array = [w.champions[div]]
 		ids.append_array(Opening.ids(w, div))
@@ -60,7 +77,11 @@ func _audit(w: GameWorld, rankings: Dictionary, profiles: Dictionary) -> void:
 			_check(info.get("liga") == "PFL" and bio.status == "inativo" and not Promotions.on_roster(w, f), "transferência " + key)
 			_check(info.has("cartel") and line == "%d-%d-%d" % info.cartel.slice(0, 3), "cartel da nova liga " + key)
 			continue
-		_check(bio.cartel == line, "%s %s ≠ %s" % [key, line, bio.cartel])
+		if bio.cartel != line:
+			# 3.67: a carreira inteira, luta a luta, passa do número do site (estreante com o cartel só do
+			# UFC, derrota recente ainda fora da ficha). Aí vale a soma das lutas, e nada além dela.
+			_check(RealBouts.full(RealBouts.key_of(f)) and line == _listed(f) and not _covers(bio.cartel, line), "%s %s ≠ %s" % [key, line, bio.cartel])
+			ahead += 1
 		# Estreante sem luta no UFC ainda (3.43): sem "ultimas", a sequência vem da carreira de fora.
 		if not (bio.ultimas as Array).is_empty():
 			var expected := int({"V": 1, "D": -1}.get(bio.ultimas[0].res, 0))
@@ -72,6 +93,8 @@ func _audit(w: GameWorld, rankings: Dictionary, profiles: Dictionary) -> void:
 		if bio.status != "ativo":
 			_check(not Org.eligible(w, f), "inativo elegível no presidente " + key)
 	_check(top == 176 and checked.size() == profiles.size() and contracts == 685, "faltam fichas ou posições")
+	_check(ahead <= 60, "%d cartéis passam do publicado" % ahead)
+	print("%d cartéis com lutas que o site ainda não conta" % ahead)
 	print("%s · %d fichas · %d posições · %d contratos nas %d categorias" % [w.role, checked.size(), top, contracts, rankings.size()])
 
 

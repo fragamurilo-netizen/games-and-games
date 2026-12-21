@@ -1,5 +1,16 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 185 de 21/12/2026 — CagePulse MMA 3.67.0 (versionCode 214) — Os dados de todos os atletas reais
+
+- **Históricos.** `data/world/carreiras.json` traz a carreira inteira de 2.133 atletas reais (38.123 lutas), do UFC e das outras ligas, com data, adversário, golpe, round, tempo e evento. `RealBouts.career` abre só a lista pedida. As lutas reais passaram de 43% para 97% dos cartéis (UFC de 41% para 99%, ACA de 8% para 91%). `fit_record`: no UFC vale o cartel publicado no site quando ele cobre a lista inteira. Em 44 atletas a lista passa do site (estreante com o cartel só do UFC, luta recente fora da ficha) e vale a soma das lutas. `ufc_start_probe` confere as duas situações. Nas outras ligas vale a lista. Os 10.097 elos entre atletas do elenco contam a mesma noite nos dois lados.
+- **Nível.** `tools/carreiras_forca.py` mede cada um pela força de quem enfrentou, com todas as ligas na mesma régua. Prevê cerca de 63% das lutas do UFC de 2025 e 2026 usando só o que veio antes. No UFC a escada de níveis por categoria é a mesma e muda quem está em cada degrau.
+- **Atributos, artes e traços.** `RealRefino` aplica `data/world/atletas_refino.json` em `RealWorld._put`: 18 atributos com prova própria, arte de formação, segunda arte, dois traços, potencial e base. Sem arte definida eram 64% e são 15%. Com segunda arte eram 25% e são 61%. O par de traços mais comum saiu de quase metade do elenco para 6%.
+- **Prioridade.** O que está escrito à mão no elenco vence. Num elenco importado, só recebe a ficha quem continua igual ao do jogo na parte esportiva. `Evidence`, `_tune_form` e `_align` seguem valendo para quem não tem ficha.
+- **Academias.** A equipe do perfil do Sherdog entra em `academias_reais.json` para quem não tinha fonte (819 academias, 1.563 bases). Não entram academias novas de um atleta só.
+- **Mundo fictício.** `MirrorWorld.rival` dá sempre o mesmo nome de personagem aos adversários que só aparecem nas carreiras. `mirror_world_test` cobre isso.
+- **Saves.** Carreira aberta mantém nível, atributos e traços. O histórico de antes do jogo passa a mostrar as lutas de verdade.
+- Dados, contas e como refazer em [ATLETAS_REFINO.md](ATLETAS_REFINO.md). Sem teste em aparelho Android físico.
+
 ## Rodada 178 de 21/12/2026 — CagePulse MMA 3.60.0 (versionCode 207) — Transmissão e ranking mundial
 
 - **Rankings → Mundial.** `Rankings.worldwide` reúne profissionais ativos pelo peso ou peso por peso, separado por sexo. Soma mérito recente, sequência, atividade e títulos ao rating. Na lista geral desconta a mediana de cada peso. A classificação da liga e a fila do cinturão permanecem independentes.
