@@ -253,13 +253,14 @@ static func _weights(f: Fighter, e: Dictionary, x: Dictionary, facts: Dictionary
 	return delta
 
 
-static func _apply(f: Fighter, e: Dictionary, x: Dictionary, facts: Dictionary) -> void:
+static func _apply(f: Fighter, e: Dictionary, x: Dictionary, facts: Dictionary, weigh: bool = true) -> void:
 	var rep := RealRep.of(f)
 	_technical(x, rep, f, e)
 	if not rep.is_empty():
 		f.vida.rep = rep
 	var locked: Dictionary = e.get("atributos", {}) if e.get("atributos") is Dictionary else {}
-	var delta := _weights(f, e, x, facts)
+	# A ficha refinada (RealRefino) já contou estas provas nos atributos.
+	var delta := _weights(f, e, x, facts) if weigh else {}
 	for key: String in delta:
 		if not locked.has(key):
 			f.attrs[key] = clampf(f.a(key) + clampf(delta[key], -4.0, 4.0), 15.0, 98.0)
@@ -280,9 +281,10 @@ static func _apply(f: Fighter, e: Dictionary, x: Dictionary, facts: Dictionary) 
 	f.vida["amostra_mma"] = summary
 
 
-static func opening(f: Fighter, e: Dictionary, lg: Dictionary, fights: Array) -> void:
+static func opening(f: Fighter, e: Dictionary, lg: Dictionary, fights: Array, weigh: bool = true) -> void:
 	var rows := fights
-	var src := 1 if f.vida.has("ufcstats") else (3 if lg.has("sherdog") else 2)
+	var full := RealBouts.full(RealBouts.key_of(f))
+	var src := 3 if full or lg.has("sherdog") else (1 if f.vida.has("ufcstats") else 2)
 	if rows.is_empty():
 		rows = _recent(e) if e.get("_profile") is Dictionary else []
 		src = 0 if rows.is_empty() else 4
@@ -293,7 +295,7 @@ static func opening(f: Fighter, e: Dictionary, lg: Dictionary, fights: Array) ->
 			facts = record
 		elif e.get("org") == "one" and record.get("liga") == "ONE" and record.get("modalidade") == "MMA":
 			facts = record
-	_apply(f, e, count(rows, src), facts)
+	_apply(f, e, count(rows, src), facts, weigh)
 
 
 static func historic(f: Fighter, key: String) -> void:

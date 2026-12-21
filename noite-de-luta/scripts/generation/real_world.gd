@@ -575,6 +575,8 @@ static func apply(w: GameWorld) -> void:
 		w.event_counters["_circuitos_reais"] = 1
 		_regional(w, free, gyms, rng)
 		_prospects(w, free, gyms, rng)
+	RealRefino.release()
+	RealBouts.release()
 	# Quem ainda luta na história e não está no elenco entra gerado pela ficha, numa equipe inventada.
 	w.lore = {"v": 0, "ids": ids}
 	History.add_active(w)
@@ -619,7 +621,7 @@ static func _regional(w: GameWorld, free: Dictionary, gyms: Dictionary, rng: Ran
 		var listed: Array = []
 		for i in (cats[div] as Array).size():
 			var r: Dictionary = cats[div][i]
-			var has_c := not RealBouts.league_item(_league_key(r)).is_empty()
+			var has_c := RealBouts.has_league_item(_league_key(r))
 			listed.append([0 if has_c else 1, i, r])
 		listed.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
 		for item: Array in listed:
@@ -826,11 +828,17 @@ static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rn
 	var dd := DataDB.division(div)
 	# Das outras ligas (PFL do elenco, ONE, regionais): a ficha da ESPN completa o que a linha não diz.
 	var lkey := _league_key(e)
-	var lg: Dictionary = RealBouts.league_item(lkey) if not e.has("ufcstats") and (e.has("pfl") or e.has("org")) else {}
+	var lg: Dictionary = RealBouts.league_item(lkey) if not e.has("ufcstats") else {}
 	if not lg.is_empty():
 		e = _with_league(e, lg, gyms)
+	# 3.67: a ficha refinada (nível, atributos, artes e traços pela carreira inteira dele).
+	var fine := RealRefino.row(e)
+	if not fine.is_empty():
+		e = RealRefino.fill(e, fine, gyms)
 	var level := lvl if lvl >= 0.0 else float(old.level())
-	if pfl_rank >= 0:
+	if not fine.is_empty():
+		level = float(fine["n"])
+	elif pfl_rank >= 0:
 		level = maxf(level, 78.0 - 1.6 * pfl_rank)
 	var by := int(e.get("nascimento", 0))
 	var age := clampi(w.year() - by, 18, 46) if by > 1900 else 0
@@ -892,31 +900,42 @@ static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rn
 	if not e.has("estilo"):
 		f.base = _league_style(lg.get("lutas", []))
 	# "mma" genérico vira a escola que a amostra de lutas mostra, antes de montar os números.
-	_sharpen_base(f, e, sample)
+	if fine.is_empty():
+		_sharpen_base(f, e, sample)
 	# Uma segunda arte escrita no elenco prevalece inclusive quando vazia.
 	# Amostra fraca deixa só a base em vez de atribuir uma escola por sorteio.
 	f.base2 = String(e.estilo2) if e.has("estilo2") else UfcSample.complement(f.base, sample)
 	if f.base2 == f.base or not Styles.bases().has(f.base2):
 		f.base2 = ""
 	FighterGenerator._make_attrs(f, local, level, f.age(w.year(), w.month()), dd)
+	if not fine.is_empty():
+		RealRefino.attributes(f, e, fine)
 	_profile(f, e, level)
-	UfcSample.calibrate(f, sample)
-	RealRep.apply(f, e)
+	if fine.is_empty():
+		UfcSample.calibrate(f, sample)
+	else:
+		# Os pontos fortes escritos no elenco já estão na conta da ficha.
+		RealRefino.attributes(f, e, fine)
+	RealRep.apply(f, e, fine.is_empty())
 	if e.get("atributos") is Dictionary:
 		for key: String in Fighter.ATTRS:
 			var value: Variant = e.atributos.get(key)
 			if value is int or value is float:
 				f.attrs[key] = clampf(float(value), 1.0, 100.0)
+	if not fine.is_empty():
+		f.potential = float(fine["p"])
 	f.potential = maxf(f.potential, float(f.level()))
 	_record(f, e, sample)
-	if not lg.is_empty():
-		RealBouts.fit_record(f)
-		_temper(f, String(e.get("_traco", "")), e.has("tracos"))
-	# Cartel, escola e jeito têm de contar a mesma história. O que está escrito no arquivo fica.
 	var observed := RealBouts.raw(f)
-	Evidence.opening(f, e, lg, observed)
-	_tune_form(f, e, observed)
-	_align(f, e)
+	if not observed.is_empty():
+		RealBouts.fit_record(f)
+	# Cartel, escola e jeito têm de contar a mesma história. O que está escrito no arquivo fica.
+	Evidence.opening(f, e, lg, observed, fine.is_empty())
+	if fine.is_empty():
+		if not lg.is_empty():
+			_temper(f, String(e.get("_traco", "")), e.has("tracos"))
+		_tune_form(f, e, observed)
+		_align(f, e)
 	f.potential = maxf(f.potential, float(f.level()))
 	f.wear = f.fights() * 0.03 + float(f.record.ko_l) * 0.12
 	# O arquivo traz a ficha descritiva e os controles opcionais do editor.
@@ -926,6 +945,9 @@ static func _put(w: GameWorld, old: Fighter, e: Dictionary, gyms: Dictionary, rn
 	f.titles_won = 0
 	f.title_defenses = 0
 	f.rating = old.rating
+	if not fine.is_empty() and not e.has("_profile"):
+		# Fora do UFC a vaga não diz quem ele é. No UFC a fila do ranking oficial acerta (_order).
+		f.rating = 1000.0 + (level - 44.0) * 17.0 + local.randfn(0.0, 12.0)
 	f.popularity = clampf(maxf(old.popularity, f.popularity) + maxf(0.0, 12.0 - rank) * 1.5, 1.0, 100.0)
 	f.last_fight_week = old.last_fight_week
 	# Quem segue no UFC chega com a última luta na data de verdade (RealBouts).
