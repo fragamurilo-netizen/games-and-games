@@ -15,6 +15,8 @@ static var sfx_volume: int = 90
 ## Música dos menus e das telas da noite de luta (1.56.0). Na luta em si toca só a torcida.
 static var music: bool = true
 static var music_volume: int = 60
+## Trecho oficial da música de cada atleta na entrada, pela internet.
+static var real_music: bool = true
 static var fight_speed: int = 0
 ## Texto ou a mesma transmissão em 2D e 3D. O identificador legado "3d" continua migrando para 2D.
 const FIGHT_VIEWS: Array[String] = ["2d", "texto", "octagon3d"]
@@ -80,6 +82,7 @@ static func _read() -> void:
 	sfx_volume = int(cfg.get_value("audio", "sfx_volume", sfx_volume))
 	music = bool(cfg.get_value("audio", "music", music))
 	music_volume = clampi(int(cfg.get_value("audio", "music_volume", music_volume)), 0, 100)
+	real_music = bool(cfg.get_value("audio", "real_music", real_music))
 	fight_speed = clampi(int(cfg.get_value("jogo", "fight_speed", fight_speed)), 0, FIGHT_SPEEDS.size() - 1)
 	injuries = clampi(int(cfg.get_value("jogo", "injuries", injuries)), 0, 2)
 	reduce_motion = bool(cfg.get_value("jogo", "reduce_motion", reduce_motion))
@@ -127,6 +130,7 @@ static func save_settings() -> void:
 	cfg.set_value("audio", "sfx_volume", sfx_volume)
 	cfg.set_value("audio", "music", music)
 	cfg.set_value("audio", "music_volume", music_volume)
+	cfg.set_value("audio", "real_music", real_music)
 	cfg.set_value("jogo", "fight_speed", fight_speed)
 	cfg.set_value("jogo", "injuries", injuries)
 	cfg.set_value("jogo", "reduce_motion", reduce_motion)
