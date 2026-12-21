@@ -417,6 +417,7 @@ func _build_world() -> void:
 		env.fog_depth_end = 57.0
 		env.fog_depth_curve = 1.64
 		env.fog_density = 0.35
+		env.fog_sky_affect = 0.12
 		env.fog_light_color = Color("#203B67").lerp(_house.seats, 0.54)
 	var we := WorldEnvironment.new()
 	we.environment = env
@@ -1682,6 +1683,14 @@ const FRAME_RADII := {"frame_head": 0.66, "frame_hip": 0.74, "na_glove": 0.43,
 	"fa_glove": 0.43, "nl_foot": 0.34, "fl_foot": 0.34}
 
 
+## Fora da primeira fila a câmera sobe com a arquibancada, por cima de quem está de pé.
+func _above_crowd(at: Vector3) -> Vector3:
+	var beyond := Vector2(at.x, at.z).length() - (R_OCT + 4.4)
+	if beyond > 0.0:
+		at.y = maxf(at.y, lerpf(at.y, 6.6 + beyond * 0.52 * _house.rise / _house.depth, smoothstep(0.0, 1.5, beyond)))
+	return at
+
+
 func _follow_pair(delta: float, cut: bool, yaw: float, aspect: float) -> void:
 	var wide := _shot == "aberto"
 	var close := _shot == "fechado"
@@ -1734,7 +1743,7 @@ func _follow_pair(delta: float, cut: bool, yaw: float, aspect: float) -> void:
 		_live_distance = distance
 	else:
 		_live_distance = maxf(distance, lerpf(_live_distance, distance, 1.0 - exp(-2.45 * delta)))
-	_cam_pos = _cam_look + axis * _live_distance
+	_cam_pos = _above_crowd(_cam_look + axis * _live_distance)
 
 
 func _direct(delta: float) -> void:
@@ -1881,6 +1890,7 @@ func _direct(delta: float) -> void:
 	dist = clampf(dist, 5.5, 52.0)
 	var tgt := c + dirv * dist
 	tgt.y = maxf(tgt.y, 0.8)
+	tgt = _above_crowd(tgt)
 	var k := 1.0 if cut else 1.0 - exp(-6.2 * delta)
 	_cam_pos = _cam_pos.lerp(tgt, k)
 	_cam_look = _cam_look.lerp(c, k)

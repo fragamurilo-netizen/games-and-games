@@ -120,7 +120,7 @@ func head_fields(m: ShaderMaterial) -> void:
 
 static func hair_tone(c: Color) -> Color:
 	# Nem o cabelo preto é preto puro: o fio devolve um pouco de castanho.
-	return Color.from_hsv(c.h, c.s * 0.9, maxf(c.v * 0.92, 0.15))
+	return Color.from_hsv(c.h, c.s * 0.9, clampf(c.v * 0.92, 0.15, 0.70))
 
 
 func eyes() -> ShaderMaterial:
@@ -156,7 +156,7 @@ func hair(beard: bool) -> ShaderMaterial:
 	m.set_shader_parameter("dm", body.unit)
 	var fiber := hair_tone(r.beard if beard else r.hair)
 	# Fio branco devolve no máximo dois terços da luz; acima disso vira gesso sob os refletores.
-	fiber = fiber * minf(1.0, 0.62/maxf(fiber.get_luminance(),0.01))
+	fiber = fiber * minf(1.0, 0.42/maxf(fiber.get_luminance(),0.01))
 	m.set_shader_parameter("tint", Color(fiber, 1.0))
 	if not beard:
 		var flow := int(r.hair_shape.get("flow", -1))

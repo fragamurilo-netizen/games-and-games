@@ -273,7 +273,11 @@ func _surface(d: HumanData, key: String, p: PackedVector3Array, ns: PackedVector
 			c0[t + 3] = c.w
 			# Distância até o pescoço, vista de cima: desenha a gola sem depender dos triângulos.
 			var g := d.pos[q]
-			cs[i].b = Vector2((g.x - 0.12) * (1.0 if g.x > 0.12 else 1.3), g.z).length() if g.y > 4.3 else 4.0
+			var back := g.x < 0.12
+			cs[i].a = clampf(absf(g.z) * 0.5, 0.0, 1.0)
+			cs[i].b = 4.0
+			if g.y > 4.3:
+				cs[i].b = Vector2((g.x - 0.12) * (1.3 if back else 1.0), g.z).length() + (maxf(0.0, 5.45 - g.y) * 0.9 if back else 0.0)
 		else:
 			var g := d.pos[q]
 			c0[t] = g.x

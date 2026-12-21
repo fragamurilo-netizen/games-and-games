@@ -22,6 +22,7 @@ varying vec4 cc;
 varying vec3 rest;
 varying vec2 around;
 varying float arm;
+varying float rest_side;
 
 float ch(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float cn(vec2 p) {
@@ -44,6 +45,7 @@ void vertex() {
 	if (arm > .5) cc.x = 0.;
 	around = vec2(cos(cc.z), sin(cc.z));
 	rest = VERTEX;
+	rest_side = COLOR.a * 2.;
 	float push = .035;
 	if (cc.x > .5 && cc.x < 1.5) {
 		vec4 m = cc.w > 0. ? cloth_a : cloth_b;
@@ -121,11 +123,19 @@ void fragment() {
 				if (y < .51) col = trim_c.rgb;
 				h = .25 * sin(ang_z * 9. + t * 30.);
 			} else {
-				float gola = .86 + upper.w * .5 * exp(-7. * ang_z * ang_z);
+				float gola = .86;
 				if (COLOR.b < gola) discard;
 				col = top_c.rgb;
 				if (COLOR.b < gola + mix(.05, .10, step(0., around.x))) { col = trim_c.rgb; seam = 1. - smoothstep(.0, .015, abs(COLOR.b - gola - mix(.045, .09, step(0., around.x)))); }
 				rough = .9;
+				if (upper.w > .5 && around.x > 0.) {
+					// Paletó aberto no peito: camisa branca, gravata e a dobra da lapela.
+					float side = abs(rest_side);
+					float open = .62 * smoothstep(.30, .92, y);
+					col = side < open ? vec3(.62, .63, .65) : col;
+					if (side < min(open, .10 + .07 * smoothstep(.9, .35, y))) col = trim_c.rgb * .8 + vec3(.012);
+					seam = max(1. - smoothstep(.0, .025, abs(side - open)), 1. - smoothstep(.0, .02, abs(side - open - .24 * smoothstep(.3, .6, y))));
+				}
 				if (t > cut.w - .03) { seam = 1. - smoothstep(.0, .006, abs(t - cut.w + .026)); col *= .82 + .18 * smoothstep(cut.w, cut.w - .008, t); }
 				h = folds(t * 1.4, ang_z, 1.) * .8 + .5 * sin(rest.y / dm * 5. + 3. * sin(ang_z * 2.));
 			}
@@ -154,6 +164,8 @@ void fragment() {
 	col *= 1. - .35 * seam;
 	col *= 1. + .16 * h * step(.5, float(part <= 1));
 	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
+	// Onde o ângulo dá a volta no meio de um triângulo a dobra perde o sentido.
+	h *= smoothstep(.55, .9, length(around));
 	float hh2 = h * .10 + weave * .012;
 	vec3 dpx = dFdx(VERTEX);
 	vec3 dpy = dFdy(VERTEX);
