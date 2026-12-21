@@ -25,6 +25,9 @@ var body_mesh: MeshInstance3D
 var rests: Array[Transform3D] = []
 var sole := 0.0
 var joint_pos := {}
+## Vértices já com as formas e a escala do atleta (medidas em `HumanFit`).
+var shape_pos := PackedVector3Array()
+var shape_joints := PackedVector3Array()
 var parts := {}
 var surface: ShaderMaterial
 var eye_mat: ShaderMaterial
@@ -64,7 +67,11 @@ func _make(r: Rig2D, parent: Node) -> void:
 	var mor := HumanShape.morphs(r)
 	for k: String in mor:
 		d.morph(p, j, k, mor[k])
+	if r.outfit in ["", "walk"]:
+		HumanFit.body(r, d, p, j)
 	_place(r, d, p, j)
+	shape_pos = p
+	shape_joints = j
 	_skeleton(parent, d)
 	_meshes(r, d, p)
 
