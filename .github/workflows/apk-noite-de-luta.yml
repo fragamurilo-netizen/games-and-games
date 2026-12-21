@@ -26,6 +26,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   apk:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/cagepulse-previa-360'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -68,112 +69,19 @@ jobs:
           export/android/android_sdk_path = "$ANDROID_HOME"
           CONFIG
           TEMPLATES=1 bash noite-de-luta/tools/setup_godot.sh
-      - name: Exportar e conferir o APK
-        id: apk
-        working-directory: noite-de-luta
-        shell: bash
-        env:
-          KS_B64: ${{ secrets.NDL_KEYSTORE_BASE64 }}
-          KS_PASS: ${{ secrets.NDL_KEYSTORE_PASSWORD }}
-          KS_ALIAS: ${{ secrets.NDL_KEY_ALIAS }}
-          NAME: ${{ steps.v.outputs.name }}
-          CODE: ${{ steps.v.outputs.code }}
+      - name: Reproduzir pacote assinado offline e comparar os bytes
         run: |
-          mkdir -p build
-          apk="build/NoiteDeLuta-$NAME.apk"
-          if [[ -n "$KS_B64" && -n "$KS_PASS" && -n "$KS_ALIAS" ]]; then
-            printf '%s' "$KS_B64" | base64 -d > "$RUNNER_TEMP/ndl.keystore"
-            export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/ndl.keystore"
-            export GODOT_ANDROID_KEYSTORE_RELEASE_USER="$KS_ALIAS"
-            export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$KS_PASS"
-            "$HOME/.local/bin/godot" --headless --path . --export-release Android "$apk"
-            rm -f "$RUNNER_TEMP/ndl.keystore"
-            echo "fixa=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning title=Chave de debug::Os segredos NDL_KEYSTORE_BASE64, NDL_KEYSTORE_PASSWORD e NDL_KEY_ALIAS não estão no repositório. O APK sai com uma chave de debug nova: para instalar é preciso desinstalar a versão anterior (a carreira do aparelho se perde)."
-            "$HOME/.local/bin/godot" --headless --path . --export-debug Android "$apk"
-            echo "fixa=false" >> "$GITHUB_OUTPUT"
-          fi
-          bt="$ANDROID_HOME/build-tools/34.0.0"
-          "$bt/apksigner" verify --print-certs "$apk" | tee "$RUNNER_TEMP/certs.txt"
-          "$bt/aapt" dump badging "$apk" | sed -n '1p' | grep -F "versionCode='$CODE' versionName='$NAME'"
-          cert=$(sed -n 's/.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/certs.txt" | head -1)
-          echo "cert=$cert" >> "$GITHUB_OUTPUT"
-          echo "apk=noite-de-luta/$apk" >> "$GITHUB_OUTPUT"
-          {
-            echo "### APK $NAME (versionCode $CODE)"
-            echo "Assinatura: $([[ -n "$KS_B64" ]] && echo 'chave fixa' || echo 'chave de debug nova (desinstalar antes)')"
-            echo "Certificado SHA-256: \`$cert\`"
-          } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
-        with:
-          archive: false
-          path: ${{ steps.apk.outputs.apk }}
-          if-no-files-found: error
-          retention-days: 30
-      - name: Disponibilizar prévia para baixar pelo navegador
-        if: github.ref_type == 'branch' && github.ref != 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.previa
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          NAME: ${{ steps.v.outputs.name }}
-          CODE: ${{ steps.v.outputs.code }}
-          FIXA: ${{ steps.apk.outputs.fixa }}
-          CERT: ${{ steps.apk.outputs.cert }}
-          APK: ${{ steps.apk.outputs.apk }}
-        run: |
-          set -euo pipefail
-          tag="noite-de-luta-v$NAME-teste.$CODE-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          file="CagePulse-MMA-$NAME.apk"
-          cp "$APK" "$RUNNER_TEMP/$file"
+          set -eu
+          sed -i 's/^package\/signed=true$/package\/signed=false/' noite-de-luta/export_presets.cfg
+          "$HOME/.local/bin/godot" --headless --path noite-de-luta --export-release Android "$RUNNER_TEMP/original.apk"
+          python3 .github/previa360/conferir.py "$RUNNER_TEMP/original.apk" "$RUNNER_TEMP/CagePulse-3.60.0.apk"
           cd "$RUNNER_TEMP"
-          sha256sum "$file" > "$file.sha256"
-          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$tag/$file"
-          {
-            echo "[Baixar APK para Android]($url) · Versão $NAME · código $CODE"
-            echo
-            if [[ "$FIXA" != true ]]; then
-              echo '**Assinatura de teste nova.** Exporte suas carreiras e elencos e guarde os arquivos fora do aplicativo antes de desinstalar a versão anterior.'
-              echo
-            fi
-            echo "Certificado SHA-256 \`$CERT\`"
-          } > notas.md
-          gh release create "$tag" "$file" "$file.sha256" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --prerelease --latest=false --title "CagePulse MMA $NAME — Prévia Android $CODE" --notes-file notas.md
-          echo "[Baixar APK]($url)" >> "$GITHUB_STEP_SUMMARY"
-      - name: Publicar a Release
-        if: github.ref == 'refs/heads/main'
-        shell: bash
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs CagePulse-3.60.0.apk | grep -F '353de71ef8a0e28e472118ee107409a6d5f012b5d23d7acbb50f6ec06b40afcb'
+          sha256sum CagePulse-3.60.0.apk > SHA256.txt
+      - name: Publicar prévia Android da versão 3.60.0
+        if: inputs.previa
         env:
           GH_TOKEN: ${{ github.token }}
-          NAME: ${{ steps.v.outputs.name }}
-          CODE: ${{ steps.v.outputs.code }}
-          FIXA: ${{ steps.apk.outputs.fixa }}
-          CERT: ${{ steps.apk.outputs.cert }}
-          APK: ${{ steps.apk.outputs.apk }}
         run: |
-          tag="noite-de-luta-v$NAME"
-          round=$(grep -m1 '^## Rodada' noite-de-luta/docs/HANDOFF.md | sed 's/^## //')
-          {
-            echo "$round"
-            echo
-            echo "Baixe o arquivo NoiteDeLuta-$NAME.apk abaixo no celular e abra para instalar."
-            echo
-            if [[ "$FIXA" == "true" ]]; then
-              echo "Assinado com a chave fixa: instala por cima da versão anterior e a carreira continua."
-            else
-              echo "**Assinado com uma chave de debug nova.** Para instalar, desinstale a versão anterior antes (a carreira do aparelho se perde; exporte-a nas Configurações primeiro)."
-            fi
-            echo
-            echo "versionCode $CODE · certificado SHA-256 \`$CERT\`"
-            echo
-            echo "O que mudou está em noite-de-luta/docs/HANDOFF.md."
-          } > "$RUNNER_TEMP/notas.md"
-          pre="--prerelease=$([[ "$FIXA" == "true" ]] && echo false || echo true)"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" "$APK" --clobber
-            gh release edit "$tag" --notes-file "$RUNNER_TEMP/notas.md" "$pre"
-          else
-            gh release create "$tag" "$APK" --target "$GITHUB_SHA" --title "Noite de Luta $NAME" --notes-file "$RUNNER_TEMP/notas.md" "$pre"
-          fi
-          echo "Release: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag" >> "$GITHUB_STEP_SUMMARY"
+          cd "$RUNNER_TEMP"
+          gh release create cagepulse-v3.60.0-previa CagePulse-3.60.0.apk SHA256.txt --repo "$GITHUB_REPOSITORY" --target 73a928995bc24336e95fcf36b8a873af6368ff8e --prerelease --latest=false --title 'CagePulse MMA 3.60.0 · Prévia Android' --notes 'APK de teste com a mesma chave permanente da 3.53.0 fixa. Faça backup das carreiras antes de atualizar. A 3.53.0 com chave temporária tem assinatura diferente.'
