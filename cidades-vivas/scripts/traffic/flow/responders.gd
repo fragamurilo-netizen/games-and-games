@@ -35,6 +35,7 @@ var rng := RandomNumberGenerator.new()
 var stats := {"chamados": 0, "juntados": 0, "despachados": 0, "chegaram": 0, "atendidos": 0, "hospital": 0, "obitos": 0, "desistiu": 0, "tempo_medio": 0.0}
 var _clock := 0.0                # tempo de jogo: anda no passo da física, o mesmo dos carros
 var _hooked := false
+var _graph: StreetGraph
 
 
 func setup(g: Node, t: RegionTraffic) -> void:
@@ -97,6 +98,14 @@ func _process(_delta: float) -> void:
 		_hooked = true
 	if traffic.net == null:
 		return
+	if traffic._graph != _graph:
+		# mapa em volta remontado: nós novos, destino e rota de novo
+		_graph = traffic._graph
+		for j: Job in jobs:
+			if j.state == DRIVE and j.car and j.car in traffic.cars:
+				j.dest = _graph.nearest(j.pos, true, 160.0)
+				if j.dest >= 0:
+					traffic.route_to(j.car, j.dest)
 	for j: Job in jobs.duplicate():
 		match j.state:
 			WAIT:

@@ -172,6 +172,8 @@ func _run() -> void:
 	var mp: Dictionary = hh._player_paddock
 	if not mp.is_empty() and g.costa:
 		var mc := Vector3(float(mp["x"]), 0, float(mp["z"]))
+		# Reposiciona os dois antes do próximo quadro. Se o jogador continuar no
+		# pasto distante, o mapa pode descarregar o piquete durante a espera.
 		g.costa.preload_around(mc, 1)
 		var out := HorseHerds.paddock_gate(mp, 25.0)
 		var my: float = await _ground_wait(mc)

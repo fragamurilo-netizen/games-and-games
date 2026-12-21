@@ -6,20 +6,8 @@ extends RefCounted
 ## pernas (no quadril e no ombro), cabeça com pescoço, rabo e asas. A animação (Animal) só gira
 ## esses nós. Cor por vértice: pelagem, ventre mais claro, pintas, rosetas, manchas e placas.
 
-static var _mat: Material
+const Coats = preload("res://scripts/actors/animal_textures.gd")
 static var _cache: Dictionary = {}     # espécie + variante -> Dictionary de malhas
-
-
-static func material() -> Material:
-	if _mat == null:
-		var m := StandardMaterial3D.new()
-		m.vertex_color_use_as_albedo = true
-		m.roughness = 0.88
-		m.rim_enabled = true
-		m.rim = 0.25
-		m.rim_tint = 0.6
-		_mat = m
-	return _mat
 
 
 static func instantiate(sp_id: String, variant: int) -> Node3D:
@@ -81,7 +69,7 @@ static func _h(v: Vector3, seed_v: int) -> float:
 # ------------------------------------------------------------------ quadrúpede
 
 static func _quad(s: Dictionary) -> Dictionary:
-	var m := material()
+	var m := Coats.material(s["textura"])
 	var comp: float = s.get("comp", 1.0)
 	var alt: float = s.get("alt", 0.6)
 	var perna: float = s.get("perna", alt * 0.45)
@@ -90,8 +78,6 @@ static func _quad(s: Dictionary) -> Dictionary:
 	var col_b := _c(s, "cor_b")
 	var belly := _c(s, "ventre")
 	var pat := String(s.get("padrao", "liso"))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(String(s.get("nome", "")) + col.to_html())
 	var ry := maxf(alt - perna, alt * 0.3) * 0.5 * gordo
 	var rx := ry * 0.92
 	var rz := comp * 0.5
@@ -101,11 +87,13 @@ static func _quad(s: Dictionary) -> Dictionary:
 	var b := MeshBatch.new()
 	var rings: Array = []
 	var cols: Array = []
-	var ns := 12
-	for k in 9:
-		var t := float(k) / 8.0
+	var ns := 24
+	for k in 17:
+		var t := float(k) / 16.0
 		var z := lerpf(-rz, rz, t)
-		var prof := sin(lerpf(0.12, PI - 0.12, t)) * (0.9 + 0.1 * cos(t * TAU * 1.5))
+		# Garupa e peito arredondados sustentam as juntas das pernas.
+		var prof := sqrt(maxf(0.015, 1.0 - pow(absf(2.0 * t - 1.0), 3.6)))
+		prof *= 1.0 - 0.1 * exp(-pow((t - 0.37) / 0.15, 2.0))
 		var rr := PackedVector3Array()
 		var cc := PackedColorArray()
 		for i in ns:
@@ -129,21 +117,15 @@ static func _quad(s: Dictionary) -> Dictionary:
 		b.sphere(Transform3D(Basis.IDENTITY, Vector3(0, cy + ry * 0.85, rz * 0.55)), Vector3(rx * 0.45, ry * 0.42, rz * 0.2), m, col.darkened(0.08), 6, 10)
 	if s.get("crina", false):
 		b.sphere(Transform3D(Basis.IDENTITY, Vector3(0, cy + ry * 0.92, rz * 0.2)), Vector3(rx * 0.18, ry * 0.25, rz * 0.7), m, col_b, 5, 8)
-	if pat == "rosetas":
-		for k in 70:
-			var a := rng.randf_range(-0.2, PI + 0.2)
-			var z := rng.randf_range(-rz * 0.85, rz * 0.85)
-			var prof := sin(lerpf(0.12, PI - 0.12, (z + rz) / (2.0 * rz)))
-			var p := Vector3(cos(a) * rx * prof * 1.01, sin(a) * ry * prof * 1.01 + cy, z)
-			var nrm := Vector3(cos(a) * ry, sin(a) * rx, 0).normalized()
-			var bas := Basis(Quaternion(Vector3.UP, nrm))
-			b.sphere(Transform3D(bas, p), Vector3(0.045, 0.008, 0.045) * rng.randf_range(0.8, 1.4), m, col_b, 3, 6)
-	elif pat == "placas":
+	if pat == "placas":
 		# carapaça do tatu: faixas
 		for k in 7:
 			var z := lerpf(-rz * 0.6, rz * 0.6, k / 6.0)
 			b.tube(PackedVector3Array([Vector3(-rx * 1.0, cy - ry * 0.3, z), Vector3(0, cy + ry * 1.02, z), Vector3(rx * 1.0, cy - ry * 0.3, z)]), PackedFloat32Array([0.012, 0.015, 0.012]), m, col_b, 4)
 	out["corpo"] = b.commit()
+	# A carapaça termina nos ombros. A cabeça e os membros têm pelo curto.
+	if pat == "placas":
+		m = Coats.material("pelo")
 	# cabeça e pescoço (pivô na base do pescoço)
 	var pesc: float = s.get("pescoco", 0.15)
 	var cab: float = s.get("cabeca", 0.25)
@@ -151,23 +133,23 @@ static func _quad(s: Dictionary) -> Dictionary:
 	var neck0 := Vector3(0, cy + ry * 0.35, rz * 0.78)
 	var hb := MeshBatch.new()
 	var head_c := Vector3(0, pesc * 0.85 + cab * 0.15, pesc * 0.55 + cab * 0.4 + rz * 0.12)
-	if pesc > 0.04:
+	if pesc > 0.0:
 		hb.tube(PackedVector3Array([Vector3(0, -ry * 0.15, -rz * 0.1), Vector3(0, pesc * 0.4, pesc * 0.25 + rz * 0.05), head_c - Vector3(0, cab * 0.1, cab * 0.25)]),
 			PackedFloat32Array([ry * 0.62, ry * 0.42, cab * 0.32]), m, col, 10)
 	var felino: bool = s.get("felino", false)
-	hb.sphere(Transform3D(Basis.IDENTITY, head_c), Vector3(cab * 0.4, cab * (0.44 if felino else 0.38), cab * (0.45 if felino else 0.55)), m, col, 7, 12)
+	hb.sphere(Transform3D(Basis.IDENTITY, head_c), Vector3(cab * (0.49 if felino else 0.4), cab * (0.48 if felino else 0.38), cab * 0.55), m, col, 12, 20)
 	hb.sphere(Transform3D(Basis(Vector3.RIGHT, 0.2), head_c + Vector3(0, -cab * 0.1, cab * 0.42 + foc * 0.4)), Vector3(cab * 0.24, cab * 0.2, foc * 0.6 + 0.02), m, belly.lerp(col, 0.4), 6, 10)
-	hb.sphere(Transform3D(Basis.IDENTITY, head_c + Vector3(0, -cab * 0.06, cab * 0.42 + foc * 0.95)), Vector3(cab * 0.12, cab * 0.08, 0.02), m, Color(0.1, 0.08, 0.07), 4, 8)
+	hb.sphere(Transform3D(Basis.IDENTITY, head_c + Vector3(0, -cab * 0.06, cab * 0.42 + foc * 0.95)), Vector3(cab * 0.12, cab * 0.08, 0.02), Coats.smooth(), Color(0.1, 0.08, 0.07), 4, 8)
 	for sx: float in [-1.0, 1.0]:
-		hb.sphere(Transform3D(Basis.IDENTITY, head_c + Vector3(sx * cab * 0.3, cab * 0.12, cab * 0.28)), Vector3(0.018, 0.018, 0.018) * (1.0 + cab), m, Color(0.05, 0.04, 0.03), 4, 6)
+		hb.sphere(Transform3D(Basis.IDENTITY, head_c + Vector3(sx * cab * (0.31 if felino else 0.29), cab * 0.08, cab * (0.4 if felino else 0.35))), Vector3.ONE * clampf(cab * 0.082, 0.009, 0.023), Coats.smooth(), Color(0.05, 0.04, 0.03), 4, 6)
 		var ear: float = s.get("orelha", 0.06)
 		hb.sphere(Transform3D(Basis(Vector3.FORWARD, sx * 0.5), head_c + Vector3(sx * cab * 0.3, cab * 0.38, -cab * 0.05)), Vector3(ear * 0.45, ear, ear * 0.25), m, col.darkened(0.1), 4, 8)
 		if s.has("chifre"):
 			var ch: float = s["chifre"]
 			hb.tube(PackedVector3Array([head_c + Vector3(sx * cab * 0.18, cab * 0.32, -cab * 0.1), head_c + Vector3(sx * (cab * 0.3 + ch * 0.4), cab * 0.32 + ch * 0.8, -cab * 0.15 - ch * 0.2)]),
-				PackedFloat32Array([0.02 + ch * 0.1, 0.006]), m, Color("#d9cfb8") if s.has("cupim") else Color("#6a5238"), 5)
+				PackedFloat32Array([0.02 + ch * 0.1, 0.006]), Coats.smooth(), Color("#d9cfb8") if s.has("cupim") else Color("#6a5238"), 5)
 		if s.get("presa_dente", false):
-			hb.tube(PackedVector3Array([head_c + Vector3(sx * cab * 0.16, -cab * 0.15, cab * 0.6), head_c + Vector3(sx * cab * 0.22, -cab * 0.02, cab * 0.72)]), PackedFloat32Array([0.012, 0.004]), m, Color("#eee8d8"), 4)
+			hb.tube(PackedVector3Array([head_c + Vector3(sx * cab * 0.16, -cab * 0.15, cab * 0.6), head_c + Vector3(sx * cab * 0.22, -cab * 0.02, cab * 0.72)]), PackedFloat32Array([0.012, 0.004]), Coats.smooth(), Color("#eee8d8"), 4)
 	out["cabeca"] = [neck0, hb.commit()]
 	# rabo (pivô na garupa)
 	var rab: float = s.get("rabo", 0.2)
@@ -184,19 +166,22 @@ static func _quad(s: Dictionary) -> Dictionary:
 		tb.tube(tp, tr, m, col, 6, tc)
 	else:
 		tb.sphere(Transform3D.IDENTITY, Vector3(0.03, 0.03, 0.03), m, col, 3, 6)
-	out["rabo"] = [Vector3(0, cy + ry * 0.35, -rz * 0.95), tb.commit()]
+	out["rabo"] = [Vector3(0, cy + ry * 0.32, -rz * 0.9), tb.commit()]
 	# pernas (pivô no quadril / ombro); casco ou pata mais escuro
 	var legs: Array = []
-	var lr := maxf(ry * 0.2, 0.025)
+	var lr := maxf(ry * (0.26 if felino else 0.22), 0.025)
 	for zi: float in [1.0, -1.0]:
 		for xi: float in [-1.0, 1.0]:
 			var hip := Vector3(xi * rx * 0.6, cy - ry * 0.35, zi * rz * 0.62)
 			var L := hip.y
 			var lb := MeshBatch.new()
+			var muscle := 1.0 if zi > 0.0 else 1.18
+			lb.sphere(Transform3D(Basis.IDENTITY, Vector3(0, ry * 0.12, 0)),
+				Vector3(ry * 0.37, ry * 0.86, minf(ry * 0.65, rz * 0.26) * muscle), m, col, 10, 16)
 			var knee := Vector3(0, -L * 0.5, (-0.06 if zi > 0 else 0.07) * L)
 			lb.tube(PackedVector3Array([Vector3(0, ry * 0.25, 0), Vector3(0, -L * 0.15, 0), knee, Vector3(0, -L + lr * 0.6, 0)]),
-				PackedFloat32Array([lr * 1.7, lr * 1.25, lr * 0.85, lr * 0.75]), m, col, 7)
-			lb.sphere(Transform3D(Basis.IDENTITY, Vector3(0, -L + lr * 0.5, lr * 0.3)), Vector3(lr * 0.95, lr * 0.6, lr * 1.25), m, col_b.darkened(0.35), 4, 8)
+				PackedFloat32Array([lr * 1.7, lr * 1.35, lr * 0.95, lr * 0.83]), m, col, 7)
+			lb.sphere(Transform3D(Basis.IDENTITY, Vector3(0, -L + lr * 0.5, lr * 0.3)), Vector3(lr * 0.95, lr * 0.6, lr * 1.25), Coats.smooth(), col_b.darkened(0.35), 4, 8)
 			legs.append([hip, lb.commit()])
 	out["pernas"] = legs
 	return out
@@ -205,7 +190,7 @@ static func _quad(s: Dictionary) -> Dictionary:
 # ------------------------------------------------------------------ jacaré
 
 static func _croc(s: Dictionary) -> Dictionary:
-	var m := material()
+	var m := Coats.material(s["textura"])
 	var comp: float = s.get("comp", 2.2)
 	var alt: float = s.get("alt", 0.3)
 	var col := _c(s, "cor")
@@ -236,10 +221,10 @@ static func _croc(s: Dictionary) -> Dictionary:
 	var out := {"corpo": b.commit(), "altura": alt, "raio": comp * 0.5}
 	var cab: float = s.get("cabeca", 0.45)
 	var hb := MeshBatch.new()
-	hb.sphere(Transform3D(Basis.IDENTITY, Vector3(0, 0, cab * 0.3)), Vector3(rx * 0.55, ry * 0.55, cab * 0.4), m, col, 6, 10)
+	hb.sphere(Transform3D(Basis.IDENTITY, Vector3(0, 0, cab * 0.3)), Vector3(rx * 0.55, ry * 0.55, cab * 0.4), m, col, 9, 16)
 	hb.sphere(Transform3D(Basis.IDENTITY, Vector3(0, -ry * 0.12, cab * 0.85)), Vector3(rx * 0.32, ry * 0.32, cab * 0.5), m, col.lerp(col_b, 0.3), 6, 10)
 	for sx: float in [-1.0, 1.0]:
-		hb.sphere(Transform3D(Basis.IDENTITY, Vector3(sx * rx * 0.3, ry * 0.4, cab * 0.4)), Vector3(0.04, 0.035, 0.04), m, Color("#b8a040"), 4, 6)
+		hb.sphere(Transform3D(Basis.IDENTITY, Vector3(sx * rx * 0.3, ry * 0.4, cab * 0.4)), Vector3(0.04, 0.035, 0.04), Coats.smooth(), Color("#b8a040"), 4, 6)
 	out["cabeca"] = [Vector3(0, cy, rz * 0.95), hb.commit()]
 	var rab: float = s.get("rabo", 1.0)
 	var tb := MeshBatch.new()
@@ -269,7 +254,7 @@ static func _croc(s: Dictionary) -> Dictionary:
 # ------------------------------------------------------------------ ave
 
 static func _bird(s: Dictionary) -> Dictionary:
-	var m := material()
+	var m := Coats.material(s["textura"])
 	var comp: float = s.get("comp", 0.4)
 	var alt: float = s.get("alt", 0.4)
 	var col := _c(s, "cor")
@@ -284,7 +269,7 @@ static func _bird(s: Dictionary) -> Dictionary:
 	var rx := comp * 0.24
 	var cy := perna + ry * 0.9
 	var b := MeshBatch.new()
-	b.sphere(Transform3D(Basis(Vector3.RIGHT, -0.25), Vector3(0, cy, 0)), Vector3(rx, ry, rz), m, col, 7, 12)
+	b.sphere(Transform3D(Basis(Vector3.RIGHT, -0.25), Vector3(0, cy, 0)), Vector3(rx, ry, rz), m, col, 12, 20)
 	b.sphere(Transform3D(Basis(Vector3.RIGHT, -0.25), Vector3(0, cy - ry * 0.25, rz * 0.1)), Vector3(rx * 0.85, ry * 0.75, rz * 0.8), m, belly, 6, 10)
 	# cauda
 	var tail: float = s.get("rabo", comp * 0.3)
@@ -295,13 +280,13 @@ static func _bird(s: Dictionary) -> Dictionary:
 	var head := Vector3(0, pesc, pesc * 0.35 + rz * 0.15)
 	hb.tube(PackedVector3Array([Vector3.ZERO, Vector3(0, pesc * 0.55, pesc * 0.05), head]), PackedFloat32Array([rx * 0.55, rx * 0.35, rx * 0.4]), m, col, 7)
 	var hr := maxf(rx * 0.55, 0.04)
-	hb.sphere(Transform3D(Basis.IDENTITY, head), Vector3(hr, hr, hr * 1.1), m, col, 6, 10)
-	hb.tube(PackedVector3Array([head + Vector3(0, 0, hr * 0.7), head + Vector3(0, -hr * 0.2, hr * 0.7 + comp * (0.35 if pesc > 0.3 else 0.18))]), PackedFloat32Array([hr * 0.35, 0.004]), m, beak, 5)
+	hb.sphere(Transform3D(Basis.IDENTITY, head), Vector3(hr, hr, hr * 1.1), m, col, 9, 16)
+	hb.tube(PackedVector3Array([head + Vector3(0, 0, hr * 0.7), head + Vector3(0, -hr * 0.2, hr * 0.7 + comp * (0.35 if pesc > 0.3 else 0.18))]), PackedFloat32Array([hr * 0.35, 0.004]), Coats.smooth(), beak, 5)
 	if String(s.get("nome", "")) == "Galinha":
-		hb.sphere(Transform3D(Basis.IDENTITY, head + Vector3(0, hr * 0.9, 0)), Vector3(0.015, hr * 0.45, hr * 0.6), m, Color("#d02a20"), 4, 6)
-		hb.sphere(Transform3D(Basis.IDENTITY, head + Vector3(0, -hr * 0.8, hr * 0.5)), Vector3(0.012, hr * 0.3, hr * 0.25), m, Color("#d02a20"), 4, 6)
+		hb.sphere(Transform3D(Basis.IDENTITY, head + Vector3(0, hr * 0.9, 0)), Vector3(0.015, hr * 0.45, hr * 0.6), Coats.smooth(), Color("#d02a20"), 4, 6)
+		hb.sphere(Transform3D(Basis.IDENTITY, head + Vector3(0, -hr * 0.8, hr * 0.5)), Vector3(0.012, hr * 0.3, hr * 0.25), Coats.smooth(), Color("#d02a20"), 4, 6)
 	for sx: float in [-1.0, 1.0]:
-		hb.sphere(Transform3D(Basis.IDENTITY, head + Vector3(sx * hr * 0.75, hr * 0.15, hr * 0.3)), Vector3(0.012, 0.012, 0.012), m, Color(0.05, 0.04, 0.03), 3, 5)
+		hb.sphere(Transform3D(Basis.IDENTITY, head + Vector3(sx * hr * 0.75, hr * 0.15, hr * 0.3)), Vector3(0.012, 0.012, 0.012), Coats.smooth(), Color(0.05, 0.04, 0.03), 3, 5)
 	out["cabeca"] = [Vector3(0, cy + ry * 0.4, rz * 0.7), hb.commit()]
 	# asas (pivô no ombro; abertas no eixo X)
 	for nm: String in ["asa_e", "asa_d"]:
@@ -315,9 +300,9 @@ static func _bird(s: Dictionary) -> Dictionary:
 	var legs: Array = []
 	for sx: float in [-1.0, 1.0]:
 		var lb := MeshBatch.new()
-		lb.tube(PackedVector3Array([Vector3.ZERO, Vector3(0, -perna * 0.5, -0.01), Vector3(0, -perna + 0.01, 0.01)]), PackedFloat32Array([0.012 + comp * 0.02, 0.008 + comp * 0.01, 0.008]), m, beak.darkened(0.2), 4)
+		lb.tube(PackedVector3Array([Vector3.ZERO, Vector3(0, -perna * 0.5, -0.01), Vector3(0, -perna + 0.01, 0.01)]), PackedFloat32Array([0.012 + comp * 0.02, 0.008 + comp * 0.01, 0.008]), Coats.smooth(), beak.darkened(0.2), 4)
 		for k in 3:
-			lb.tube(PackedVector3Array([Vector3(0, -perna + 0.01, 0), Vector3((k - 1) * 0.03, -perna + 0.005, 0.05 + comp * 0.05)]), PackedFloat32Array([0.006, 0.003]), m, beak.darkened(0.2), 3)
+			lb.tube(PackedVector3Array([Vector3(0, -perna + 0.01, 0), Vector3((k - 1) * 0.03, -perna + 0.005, 0.05 + comp * 0.05)]), PackedFloat32Array([0.006, 0.003]), Coats.smooth(), beak.darkened(0.2), 3)
 		legs.append([Vector3(sx * rx * 0.4, perna, 0), lb.commit()])
 	out["pernas"] = legs
 	return out

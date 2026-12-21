@@ -27,6 +27,8 @@ var rng := RandomNumberGenerator.new()
 var focus := Vector3.ZERO
 var _last_min := -1.0
 var _cursor := 0
+var _needs_i := 0
+const NEEDS_EVERY := 8          ## necessidades de cada morador atualizadas a cada tantos quadros
 var _body_nicks: Dictionary = {}       # apelido de jeito -> quantas pessoas já têm
 var _waiting: Dictionary = {}          # uid do ponto -> Array[id]
 var life: Node                         # LifeSystem: quem decide como cada um reage (null nas ferramentas sem ele)
@@ -451,10 +453,22 @@ func _process(delta: float) -> void:
 	var dm := clampf(now - _last_min, 0.0, 60.0)
 	_last_min = now
 	var mult := Clock.boost
+	# necessidades: um oitavo da cidade por quadro, cada um com o tempo acumulado desde a última
+	# vez (custava ~8 ms por quadro para ~500 moradores quando o minuto virava)
+	var n_all := people.size()
+	if n_all > 0:
+		var slice := mini(ceili(n_all / float(NEEDS_EVERY)), n_all)
+		for i in slice:
+			_needs_i = (_needs_i + 1) % n_all
+			var q: Person = people[_needs_i]
+			if q.state == Person.DEAD:
+				continue
+			var dq := clampf(now - q.sim_t, 0.0, 60.0) if q.sim_t > 0.0 else dm
+			q.sim_t = now
+			_update_needs(q, dq)
 	for p: Person in people:
 		if p.state == Person.DEAD:
 			continue
-		_update_needs(p, dm)
 		if p.line_t > 0.0:
 			p.line_t -= delta
 			if p.line_t <= 0.0:

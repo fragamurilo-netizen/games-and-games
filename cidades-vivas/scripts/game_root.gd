@@ -53,14 +53,14 @@ var stage_max_block_ms := 0.0                  ## maior tempo sem desenhar um qu
 var _st_t := 0
 var _st_i := 0
 var _blk_t := 0
-const STAGE_COUNT := 16
+const STAGE_COUNT := 17
 const STAGE_LABELS := {
 	"cidade": "Erguendo Porto Aurora", "mapa": "Abrindo o mapa da Costa Verde",
 	"celulas": "Montando as ruas em volta", "interiores": "Preparando os interiores",
 	"navegacao": "Traçando as calçadas", "transito": "Colocando os carros na rua",
 	"moradores": "Acordando os moradores", "tripulacao": "Gente nos veículos",
 	"pessoas": "Gente na rua", "regiao": "Moradores do estado", "policia": "Polícia e efeitos",
-	"clima": "Tempo e mar", "jogador": "Você", "interface": "Interface", "luzes": "Luzes da rua",
+	"clima": "Tempo e mar", "jogador": "Você", "cavalos": "Cavalos e haras", "interface": "Interface", "luzes": "Luzes da rua",
 }
 
 
@@ -197,6 +197,7 @@ func _build() -> void:
 	player.setup(self, _player_looks())
 	player.global_position = _start_point() + Vector3(0, 0.2, 0)
 	camera.set_target(player)
+	await _stage("jogador", "cavalos")
 	horses = HorseHerds.new()
 	world.add_child(horses)
 	horses.setup(self, costa)
@@ -207,7 +208,7 @@ func _build() -> void:
 		wildlife.setup(self, costa)
 	camera.zoom = 22.0
 	camera._apply(true)
-	await _stage("jogador", "interface")
+	await _stage("cavalos", "interface")
 	hud = Hud.new()
 	add_child(hud)
 	hud.setup(self)

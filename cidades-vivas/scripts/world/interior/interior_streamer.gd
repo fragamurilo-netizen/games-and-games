@@ -492,9 +492,10 @@ func _retry_collision(id: int) -> void:
 				continue
 			# a célula reparte as caixas em vários corpos de até 48 formas: procura em todos
 			var bodies: Array = [cell.body]
-			for ch in (cell.root as Node).get_children():
-				if ch is StaticBody3D and ch != cell.body:
-					bodies.append(ch)
+			if cell.root:
+				for ch in cell.root.get_children():
+					if ch is StaticBody3D and ch != cell.body:
+						bodies.append(ch)
 			for body: StaticBody3D in bodies:
 				for oid in body.get_shape_owners():
 					if body.shape_owner_get_shape_count(oid) != 1 or not (body.shape_owner_get_shape(oid, 0) is BoxShape3D):
