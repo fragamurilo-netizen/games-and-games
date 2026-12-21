@@ -15,6 +15,7 @@ varying vec3 tp;
 varying float layer;
 varying float len;
 varying vec3 strand;
+varying float gloss;
 
 void vertex() {
 	tp = CUSTOM0.xyz;
@@ -39,7 +40,7 @@ void vertex() {
 
 void fragment() {
 	float cover = beard ? beard_cover(tp, COLOR.b) : hair_cover(tp, COLOR.b);
-	if (cover < .04 || len < .008) discard;
+	if (cover < .06 || len < .0015) discard;
 	float wave = hair_c.x * (beard ? .25 : 1.);
 	vec3 p = tp;
 	float phase = hn(tp * 5.) * 6.28;
@@ -49,17 +50,18 @@ void fragment() {
 	float close_k = 1. - smoothstep(.012, .045, px);
 	float lock = hn(p * mix(vec3(17., 8., 17.), vec3(10.), wave));
 	float fine = hn(p * mix(vec3(64., 34., 64.), vec3(38.), wave));
-	float height = mix(lock * .4 + .6, lock * .38 + fine * .5 + .22, close_k);
+	float height = mix(lock * .3 + .68, lock * .24 + fine * .58 + .24, close_k);
 	float k = height * (.35 + .75 * cover);
 	float keep = smoothstep(-.08, .08, k - layer * .92);
 	float edge = mix(.5, .35, layer);
 	if (keep < edge) discard;
-	vec3 c = tint.rgb * (.62 + .6 * fine) * mix(.42, 1.1, smoothstep(0., .8, layer + .15 * close_k));
+	vec3 c = tint.rgb * (.62 + .6 * fine) * mix(mix(.95, .42, smoothstep(.03, .12, len)), 1.1, smoothstep(0., .8, layer + .15 * close_k));
 	c = mix(c, tips.rgb, tips.a * smoothstep(.3, .8, layer));
 	ALBEDO = c * (1. - .35 * damp_k);
+	gloss = fine * close_k + .5 * (1. - close_k);
 	ROUGHNESS = mix(.62, .34, damp_k);
 	SPECULAR = .3;
-	AO = mix(.45, 1., layer);
+	AO = mix(mix(1., .45, smoothstep(.03, .12, len)), 1., layer);
 	AO_LIGHT_AFFECT = .5;
 }
 
@@ -72,5 +74,5 @@ void light() {
 	float nl = clamp(dot(NORMAL, LIGHT) * .7 + .3, 0., 1.);
 	DIFFUSE_LIGHT += (nl * .75 + .25 * sl * nl) * ATTENUATION * LIGHT_COLOR / PI;
 	float s1 = pow(max(0., sl * sv - tl * tv), mix(26., 60., damp_k));
-	SPECULAR_LIGHT += (vec3(.012) + ALBEDO * .20) * s1 * nl * ATTENUATION * LIGHT_COLOR * (1. + 1.6 * damp_k);
+	SPECULAR_LIGHT += (vec3(.030) + ALBEDO * .24) * (.45 + 1.1 * gloss) * s1 * nl * ATTENUATION * LIGHT_COLOR * (1. + 1.6 * damp_k);
 }

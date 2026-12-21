@@ -134,6 +134,10 @@ void fragment() {
 	vec3 mc = (fract(tp * 5.) - .5 - .3 * vec3(fract(mole * 71.), fract(mole * 37.), 0.));
 	base *= 1. - .45 * step(.965, mole) * (1. - smoothstep(.05, .11, length(mc.xy))) * light_skin;
 
+	// O vermelho dos lábios da pele de origem é forte demais sob o refletor.
+	float mouth = face * (1. - smoothstep(.7, 1.25, length(vec2(tp.z / .27, (tp.y - 6.735) / .11))));
+	base = mix(base, vec3(dot(base, vec3(.35, .5, .15))) * vec3(1.42, .82, .78), .55 * mouth);
+
 	// Relevo: músculo e veia do molde, com a força da definição do atleta.
 	vec2 bump = (rel.rg - .502) * 2. * mix(.55, 1.45, body_look.x);
 	float vein = max(0., .5 - (1. - rel.a)) * 0.;
@@ -177,10 +181,10 @@ void fragment() {
 	// Cabelo raspado, raiz do cabelo, barba por fazer e pelo do corpo.
 	float hair = hair_cover(tp, ear);
 	float beard = beard_cover(tp, ear);
-	float grit = hn(tp * vec3(70., 55., 70.));
+	float grit = hn(tp * vec3(150., 110., 150.));
 	float strands = mix(.75, smoothstep(.25, .75, grit), near);
 	base = mix(base, hair_tint.rgb * .9, clamp(hair * mix(.80, .94, step(.05, hair_a.x)), 0., 1.) * mix(1., strands, .45));
-	base = mix(base, beard_tint.rgb * .9, clamp(beard * .82, 0., 1.) * mix(1., strands, .5));
+	base = mix(base, beard_tint.rgb * .9, clamp(beard * mix(.52, .86, smoothstep(.01, .05, beard_b.w)), 0., 1.) * mix(1., strands, .5));
 	if (body_look.z > .02 && COLOR.r < .5) {
 		float chest = spot(vec2(tp.z, tp.y - 4.35), vec2(1.0, .75)) + .75 * spot(vec2(tp.z, tp.y - 2.6), vec2(.16, 1.3));
 		chest *= smoothstep(.4, .9, tp.x) * step(tp.y, 5.7) * body_look.z;

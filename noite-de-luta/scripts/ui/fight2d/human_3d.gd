@@ -230,15 +230,12 @@ func _tags(d: HumanData) -> PackedColorArray:
 			elif b in LEG_BONES:
 				leg += w
 		out[i] = Color(arm, leg, 0.0, 0.0)
-	var ear := d.delta("+ear-scale")
-	var ids: PackedInt32Array = ear[0]
-	var off: PackedVector3Array = ear[1]
-	var top := 0.0
-	for o in off:
-		top = maxf(top, o.length())
-	for i in ids.size():
-		if absf(d.pos[ids[i]].z) > 0.6:
-			out[ids[i]].b = smoothstep(0.12, 0.45, off[i].length() / top)
+	# Orelha: a concha em volta de (0.47, 7.10), com folga curta para o cabelo encostar nela.
+	for i in out.size():
+		var q := d.pos[i]
+		if absf(q.z) > 0.5 and q.y > 6.6 and q.y < 7.7:
+			var e := Vector2((q.x - 0.47 + 0.10 * (q.y - 7.1)) / 0.25, (q.y - 7.10) / 0.37).length()
+			out[i].b = 1.0 - smoothstep(0.92, 1.25, e)
 	_tag_cache = out
 	return out
 

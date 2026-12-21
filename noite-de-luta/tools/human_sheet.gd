@@ -40,6 +40,10 @@ func _initialize() -> void:
 	cam.fov = 20.0
 	cam.position = Vector3(0, 0.0, 26.0)
 	root.add_child(cam)
+	# A mesma luz da arena, para conferir a pele como ela aparece na luta.
+	we.environment = ArenaLight.environment(2, Color("#23262E"), Color("#617C91"))
+	we.environment.background_mode = Environment.BG_COLOR
+	we.environment.background_color = Color("#23262E")
 	var w := GameWorld.new()
 	w.rng.seed = seed
 	var angs := [-90.0, -40.0, 90.0] if not face else [-90.0, -35.0, 0.0]

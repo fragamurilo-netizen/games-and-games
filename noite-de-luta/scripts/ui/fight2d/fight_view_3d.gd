@@ -178,7 +178,10 @@ func _canvas(radius: float, segments: int, half: float) -> void:
 	var edge := brain._mat_edge.darkened(0.65)
 	var base := brain._mat_face.darkened(0.35)
 	if brain._ufc():
-		base = Color("#617C91")
+		base = Color("#76808A")
+	# Lona de verdade é pano claro e fosco: a cor da liga entra desbotada.
+	var gray := base.get_luminance()
+	base = base.lerp(Color(gray,gray,gray), 0.42)
 	var accent := _org.lerp(edge, 0.48)
 	var ap := radius * cos(half)
 	# Queda da luz na lona calculada uma só vez. O centro recebe a
@@ -207,13 +210,7 @@ func _canvas(radius: float, segments: int, half: float) -> void:
 				geom.set_normal(Vector3.UP)
 				geom.set_uv(Vector2(point.x, point.z) * 0.4)
 				geom.add_vertex(point)
-	var canvas := _mat(Color.WHITE, 0.93)
-	canvas.vertex_color_use_as_albedo = true
-	canvas.vertex_color_is_srgb = true
-	canvas.cull_mode = BaseMaterial3D.CULL_DISABLED
-	canvas.albedo_texture = _canvas_texture()
-	if _quality.level >= FightQuality.HIGH:
-		canvas.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	var canvas := ArenaSet.canvas_material(_quality.level)
 	_add(geom.commit(), canvas, Vector3.ZERO).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var mark := brain._brand_mat
 	var tint := brain._brand_mat_tint
@@ -615,12 +612,7 @@ func _build_world() -> void:
 	var lamp := StandardMaterial3D.new()
 	lamp.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	lamp.albedo_color = Color(1.0, 0.97, 0.88)
-	var beam := StandardMaterial3D.new()
-	beam.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	beam.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	beam.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	beam.cull_mode = BaseMaterial3D.CULL_DISABLED
-	beam.albedo_color = Color(1.0, 0.95, 0.85, 0.016)
+	var beam := ArenaSet.beam_material(Color("#FFF1DA"))
 	var cone := CylinderMesh.new()
 	cone.top_radius = 0.35
 	cone.bottom_radius = 4.0
@@ -683,6 +675,9 @@ func _crowd(rng: RandomNumberGenerator) -> void:
 				continue
 			var y := -1.35 + depth * 0.9 * _house.rise + rng.randf() * 0.22
 			spots.append([Vector3(sin(a) * r, y, cos(a) * r), a + rng.randf_range(-0.2, 0.2), rng.randf_range(0.70, 0.80), depth / 6.0])
+	if not _house.low_roof() or _quality.level > FightQuality.PERFORMANCE:
+		for place: Array in ArenaSet.ringside(self, R_OCT, _org, _quality.level):
+			spots.push_front(place)
 	# De trás para a frente, para o recorte suave não apagar quem está atrás.
 	spots.reverse()
 	var quad := QuadMesh.new()
@@ -699,7 +694,7 @@ func _crowd(rng: RandomNumberGenerator) -> void:
 		var k := float(s[2])
 		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, float(s[1]) + PI).scaled_local(Vector3.ONE * k), s[0]))
 		var far := float(s[3])
-		var lum := lerpf(0.52, 0.10, pow(far, 0.6)) * seat_rng.randf_range(0.75, 1.15)
+		var lum := lerpf(0.60, 0.13, pow(far, 0.7)) * seat_rng.randf_range(0.75, 1.15)
 		var c := Color.WHITE.lerp(_house.light, 0.25 + 0.3 * far).lerp(Color("#5F7DB8"), 0.35 * far) * lum
 		mm.set_instance_color(i, c)
 		mm.set_instance_custom_data(i, Color(seat_rng.randf(), seat_rng.randf(), seat_rng.randf(), far))
@@ -713,31 +708,8 @@ func _crowd(rng: RandomNumberGenerator) -> void:
 
 ## Os dois padrões independem da organização e dos atletas. Trocar de
 ## câmera ou avançar para o duelo seguinte não exige um novo upload.
-static var _canvas_map: ImageTexture
 static var _chain_map: ImageTexture
 static var _staff_patch: ImageTexture
-
-
-static func _canvas_texture() -> ImageTexture:
-	if _canvas_map != null:
-		return _canvas_map
-	var weave := Image.new()
-	var grain := RandomNumberGenerator.new()
-	grain.seed = 2108
-	var pixels := PackedByteArray()
-	pixels.resize(128 * 128)
-	for i in pixels.size():
-		var x := i%128
-		var y := i/128
-		# Sarja cruzada: os fios se alternam e as marcas largas de uso
-		# continuam à distância quando a filtragem remove a trama fina.
-		var warp := ((x+2*y)%4)/2
-		var nap := sin(TAU*((x+y)/128.0))*cos(TAU*((2*x-y)/128.0))
-		pixels[i] = clampi(226 + warp*8 + int(nap*5.0) + grain.randi()%24,0,255)
-	weave.set_data(128, 128, false, Image.FORMAT_L8, pixels)
-	weave.generate_mipmaps()
-	_canvas_map = ImageTexture.create_from_image(weave)
-	return _canvas_map
 
 
 ## Distintivo de arbitragem. O mesmo desenho segue visível em espelho.
@@ -1011,6 +983,41 @@ static func _joint_ik(start: Vector3, hinge: Vector3, end: Vector3, arm: float, 
 	return hinge.lerp(start + axis*h + pole.normalized()*radius,0.73*weight)
 
 
+## Na guarda o cotovelo aponta para baixo e protege as costelas, com o punho na altura do
+## queixo. O desenho de perfil ergue os braços para mostrar as mãos; no corpo inteiro isso
+## viraria um par de braços na horizontal. O gesto que acerta, bloqueia ou agarra não muda.
+static func _tucked(r: Rig2D, motion: Motion, sd: String, s0: Vector3, el: Vector3, wr: Vector3, head: Vector3, flank: float, unit: float) -> Array:
+	var state := r.hand_near if sd == "na" else r.hand_far
+	var weight := (1.0 - smoothstep(0.1,0.5,state.z)) * (1.0 - smoothstep(0.1,0.5,state.y))
+	weight *= smoothstep(0.35,0.8,(head-s0).normalized().y)
+	weight *= 1.0 - smoothstep(1.9,3.1,wr.distance_to(head)/unit)
+	if motion != null:
+		weight *= 1.0 - clampf(maxf(maxf(motion.shoot,motion.sprawl),motion.block),0.0,1.0)
+		if motion.strike_side == sd.left(1) and motion.part in ["a","e"]:
+			weight *= 1.0 - smoothstep(0.0,0.35,maxf(maxf(motion.windup*0.7,motion.drive),motion.contact))
+	if weight < 0.01:
+		return [el,wr]
+	var forward := Vector3.RIGHT * r.dir
+	var arm := s0.distance_to(el)
+	var fore := el.distance_to(wr)
+	# O punho desce até a linha da boca; a mão da frente fica um palmo adiante da de trás.
+	var low := minf(wr.y,head.y - unit*(0.52 if sd.left(1) == r.lead() else 0.62))
+	var ahead := (wr - head).dot(forward)/unit
+	var goal := Vector3(wr.x,low,wr.z) + forward*unit*(clampf(ahead,0.42,1.25) - ahead)*0.7
+	goal.z = lerpf(goal.z,head.z + flank*unit*0.46,0.6)
+	wr = wr.lerp(goal,weight*0.88)
+	var delta := wr - s0
+	var span := clampf(delta.length(),absf(arm-fore)+0.001,(arm+fore)*0.998)
+	var axis := delta.normalized()
+	wr = s0 + axis*span
+	var h := (arm*arm - fore*fore + span*span)/(2.0*span)
+	var pole := Vector3.DOWN + Vector3.BACK*flank*0.42 - forward*0.25
+	pole = (pole - axis*axis.dot(pole)).normalized()
+	var before := el - s0 - axis*axis.dot(el - s0)
+	pole = before.normalized().slerp(pole,weight*0.95) if before.length() > 0.001 else pole
+	return [s0 + axis*h + pole.normalized()*sqrt(maxf(0.0,arm*arm-h*h)),wr]
+
+
 const Contact := preload("res://scripts/ui/fight2d/close_contact_3d.gd")
 const StrikeContact := preload("res://scripts/ui/fight2d/strike_contact_3d.gd")
 const ShinContact := preload("res://scripts/ui/fight2d/shin_contact.gd")
@@ -1145,6 +1152,10 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 				s0 = chain[0]
 				el = chain[1]
 				wr = chain[2]
+		if not is_ref and not f.walking and not r.ko and not bool(pair.get("grapple",false)):
+			var guard := _tucked(r,motion,sd,s0,el,wr,head,(1.0 if near else -1.0),Uh)
+			el = guard[0]
+			wr = guard[1]
 		if pair.has("receive") and sd.begins_with(r.lead()):
 			pair.receive.shoulder = s0
 			pair.receive.elbow = el

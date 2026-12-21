@@ -84,10 +84,11 @@ void fragment() {
 		} else {
 			float hem = cut.x - cut.z * .35 * (1. - smoothstep(.0, .55, out_a)) + .012 * sin(ang_z * 2.);
 			if (t > hem) discard;
-			if (cut.z > .1 && out_a < .10 * smoothstep(hem - cut.z * .5, hem, t)) discard;
+			if (cut.z > .1 && cc.x > .996 && out_a < .10 * smoothstep(hem - cut.z * .5, hem, t)) discard;
 			float stripe = 1. - smoothstep(.16, .16 + fwidth(around.x) + fwidth(around.y), out_a);
 			col = mix(col, trim_c.rgb, stripe * fabric.z);
 			seam = 1. - smoothstep(.0, .02, abs(out_a - .17));
+			if (cc.x < .996) seam = 0.;
 			if (fabric.w > .5) {
 				float ang = abs(ang_z) / 1.9;
 				float k = texture(print_map, vec2(clamp(1. - abs(ang - .5) , 0., 1.), clamp((t + .16) / (cut.x + .16), 0., 1.))).r;
@@ -104,7 +105,9 @@ void fragment() {
 			}
 		}
 	} else if (part == 0) {
-		bool lower = t > cut.w;
+		// Na virilha o triângulo mistura tronco e coxa: ali só existe o pano liso.
+		bool join = cc.x > .004;
+		bool lower = t > cut.w || join;
 		if (!lower) {
 			if (upper.x < .5) discard;
 			float y = -t;
@@ -125,12 +128,12 @@ void fragment() {
 				h = folds(t * 1.4, ang_z, 1.) * .8 + .5 * sin(rest.y / dm * 5. + 3. * sin(ang_z * 2.));
 			}
 		} else {
-			float band = 1. - smoothstep(cut.w + .072, cut.w + .072 + aa, t);
+			float band = join ? 0. : 1. - smoothstep(cut.w + .072, cut.w + .072 + aa, t);
 			col = mix(col, band_c.rgb, band);
-			seam = 1. - smoothstep(.0, .005, abs(t - cut.w - .078));
+			seam = join ? 0. : 1. - smoothstep(.0, .005, abs(t - cut.w - .078));
 			rough = mix(rough, .75, band);
 			h = band * sin(ang_z * 90.) * .12 + (1. - band) * folds(t, ang_z, sign(rest.z)) * .7;
-			if (abs(rest.z) < .02 * dm && t > cut.w + .08) seam = 1.;
+			if (!join && abs(rest.z) < .02 * dm && t > cut.w + .08) seam = 1.;
 		}
 	} else {
 		if (upper.x < 1.5 || cc.y > upper.y) discard;

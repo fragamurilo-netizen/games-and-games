@@ -83,7 +83,9 @@ func skin() -> ShaderMaterial:
 
 ## A cor da ficha foi escolhida para o desenho 2D. Sob a luz real a pele precisa de menos brilho.
 static func tone(c: Color) -> Color:
-	return Color.from_hsv(c.h, clampf(c.s * 1.02 + 0.02, 0.0, 0.85), c.v * lerpf(0.98, 0.90, smoothstep(0.5, 0.95, c.v)))
+	# O matiz se mantém entre o rosado e o dourado de pele; o amarelo puro das fichas vira oliva claro.
+	var hue := c.h if c.h < 0.06 or c.h > 0.5 else 0.06 + minf(c.h - 0.06, 0.05) * 0.55
+	return Color.from_hsv(hue, clampf(c.s * 0.98 + 0.05, 0.0, 0.70), c.v * lerpf(0.98, 0.83, smoothstep(0.55, 0.95, c.v)))
 
 
 func head_fields(m: ShaderMaterial) -> void:
@@ -116,7 +118,8 @@ func head_fields(m: ShaderMaterial) -> void:
 
 
 static func hair_tone(c: Color) -> Color:
-	return Color.from_hsv(c.h, c.s * 0.95, c.v * 0.92)
+	# Nem o cabelo preto é preto puro: o fio devolve um pouco de castanho.
+	return Color.from_hsv(c.h, c.s * 0.9, maxf(c.v * 0.92, 0.15))
 
 
 func eyes() -> ShaderMaterial:
@@ -150,7 +153,10 @@ func hair(beard: bool) -> ShaderMaterial:
 	head_fields(m)
 	m.set_shader_parameter("beard", beard)
 	m.set_shader_parameter("dm", body.unit)
-	m.set_shader_parameter("tint", hair_tone(r.beard if beard else r.hair))
+	var fiber := hair_tone(r.beard if beard else r.hair)
+	# Fio branco devolve no máximo dois terços da luz; acima disso vira gesso sob os refletores.
+	fiber = fiber * minf(1.0, 0.62/maxf(fiber.get_luminance(),0.01))
+	m.set_shader_parameter("tint", Color(fiber, 1.0))
 	if not beard:
 		var flow := int(r.hair_shape.get("flow", -1))
 		m.set_shader_parameter("comb", 1.0 if flow == 0 else (-0.6 if float(r.hair_shape.get("front", 0.0)) > 0.4 else 0.15))
@@ -237,7 +243,8 @@ func fibers(head: Array, beard: bool) -> Array:
 		ac.append_array(cs)
 		ab.append_array(bs)
 		aw.append_array(ws)
-		var h := float(l + 1) / layers
+		# As camadas se juntam perto da ponta, onde o vão entre elas apareceria no contorno.
+		var h := 1.0 - pow(1.0 - float(l + 1) / layers, 1.5)
 		var c := cc.duplicate()
 		for i in keep.size():
 			c[i * 4 + 3] = h
@@ -294,8 +301,8 @@ func cloth() -> ShaderMaterial:
 	m.set_shader_parameter("upper", upper)
 	m.set_shader_parameter("shoes", staff or r.boxing or r.outfit == "walk")
 	m.set_shader_parameter("main_c", main)
-	m.set_shader_parameter("trim_c", trim)
-	m.set_shader_parameter("band_c", trim if r.kit_band else main.lightened(0.05))
+	m.set_shader_parameter("trim_c", trim if not staff or r.outfit == "ring" else main.lightened(0.06))
+	m.set_shader_parameter("band_c", Color("#0C0C0E") if staff else (trim if r.kit_band else main.lightened(0.05)))
 	m.set_shader_parameter("top_c", (r.shirt if staff or r.outfit == "walk" else r.shorts.darkened(0.1)))
 	if r.boxing:
 		m.set_shader_parameter("shoe_c", r.boxing_boot)
