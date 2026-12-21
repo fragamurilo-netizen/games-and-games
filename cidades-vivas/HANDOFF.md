@@ -1137,6 +1137,47 @@ comum e o `has_key_for` aceita a chave do hotel; o `game_root` liga `interiors.b
 4. (feito, ver "Funcional") Falta: viaturas e ambulâncias estacionadas a partir de `veiculos` do
    def; camareira com chave dos quartos (NPC); internação de NPC ferido no leito (`internado`).
 5. Parques (praças do mapa) com parquinho, ATI, mesas e bancos — os móveis já estão no catálogo.
+
+**Comércio de bairro com função** (3ª etapa, 21/12/2026, mesma branch, PR nova sobre a `main` da #254).
+Pedido: "prédios com função" no mapa reduzido (Porto Aurora, Capim-Santo, orla e serra).
+- `scripts/world/costa_verde/commerce_plan.gd` (`CommercePlan.of(data, civic)`, ~2 s ao abrir):
+  decide o negócio de cada comércio, galpão e térreo de prédio do mapa (os ids mudam a cada
+  bake, então é em tempo de execução), bairro por bairro, com `data/world/comercio.json`:
+  cotas por moradores (padaria 1/2.600, farmácia 1/3.500, igreja de salão 1/3.200, oficina
+  1/9.000, agência 1/60 mil…), espaçadas; galpão que sobra vira oficina, serralheria,
+  distribuidora ou templo; o resto sorteado por peso (bar, mercadinho, lanchonete, salão…) sem
+  repetir o vizinho colado; cidade com 30+ lojas sempre tem o básico (`minimo_cidade`). Nomes
+  brasileiros únicos no bairro ("Mercadinho do Alê", "Padaria Nossa Senhora de Fátima").
+  Hoje: 30.877 comércios de 35 tipos. API: `info(id)` → {tipo, nome, cidade, bairro, classe,
+  em} e `kind_of(id)`. Sobrado com loja vira o comércio inteiro com a casa do dono em cima.
+- Streamer: `_civic_spec` põe `spec.loja`, letreiro e cores (`letreiros`); loja inteira ganha
+  `uso = loja` e o nome; loja no térreo de prédio de apartamentos fica no 1º salão.
+  `InteriorGen` (VERSION 4): `_pick_shop` usa `spec.loja` uma vez, `_shop_building` usa os
+  `fundos` do programa e os `dias`; o cômodo de venda leva `loja` no def (`comodos[ch].loja`).
+- Conteúdo: `tools/content/objetos_comercio.py` → `data/objects/comercio.json` (30 móveis:
+  forno de pizza, buffet, guichê e caixa eletrônico, elevador de oficina, banheira de pet,
+  vitrines de ótica/joias/celular/perfume…); `tools/content/comercio.py` →
+  `data/interiors/{programas,comodos,arranjos}.comercio.json` (27 programas novos), o
+  `comercio.json` e anexos em jobs (27), items (26), activities (`trabalhar_servico`, trabalho),
+  cotidiano (12 alimentos, 3 entregas) e `vida.json` → empregos (35 tipos).
+- Uso: `scripts/world/business_service.gd` (`BusinessService.prompt`, chamado no `player.gd`
+  logo depois do `CivicService`). Cada tipo lista em `comercio.json` → `vendas` o móvel (tag)
+  e o que vende: comer na hora (vai para o metabolismo), comprar para a sacola, curativo na
+  farmácia, cortar cabelo, consertar o carro na oficina/borracharia (carro do jogador perto da
+  porta), consertar celular molhado, aposta na lotérica, pagar fatura/aplicar/resgatar na
+  agência, lavanderia, dentista, autoescola. Fora do horário do programa: "Fechado agora".
+  Cobra pelo extrato da casa (`household.move`). Não exige funcionário visível: o fio dos
+  moradores (`home_life.gd`) põe o funcionário do turno nas vagas `funcionario` dos móveis com
+  atividade de trabalho; o `region_sim._work_in` já dá o emprego pelo tipo da loja.
+- `local_orders._shop_type` usa o `CommercePlan` (entrega de restaurante, pizzaria, açaí).
+- Teste: `-- --tool=commerce_test [--v]` (na verificação): plano igual em duas rodadas, básico
+  por cidade, nomes, um interior de cada tipo montado e o móvel que atende de cada um.
+
+**Próximos passos do comércio**
+1. Ícones no minimapa (fio do minimapa, `data/world/mapa_icones.json`): usar `kind_of(id)`.
+2. Posto de combustível (kind 22) com loja de conveniência por dentro; igreja e serralheria
+   ainda sem balcão de serviço (o uso é o culto e o trabalho de quem está lá).
+3. Fotos por dentro de uma padaria, oficina e agência (`preview_building`).
 ## Carregamento por partes e desempenho (branch `claude/project-thread-muq5th`)
 
 Pedido do Murilo (2026-12-16): rodar liso com o mapa inteiro (~343 mil prédios, milhares de

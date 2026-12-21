@@ -19,6 +19,10 @@ func _shop_type(bd: Dictionary) -> String:
 	var civic := streamer.civic.info(int(bd.id))
 	if not civic.is_empty():
 		return String(civic.uso)
+	if streamer.commerce:
+		var shop := streamer.commerce.kind_of(int(bd.id))
+		if shop != "":
+			return shop
 	if bd.kind != WorldCell.K_COMERCIO:
 		return ""
 	# Reproduz a mesma escolha do salão comercial sem gerar nem mobiliar a loja.

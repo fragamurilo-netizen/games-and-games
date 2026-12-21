@@ -1,0 +1,1221 @@
+{
+ "_doc": "Comércio de rua do mapa (gerado por tools/content/comercio.py). O CommercePlan dá a cada loja, sobreloja e galpão um tipo de negócio, por bairro: primeiro as cotas ('por' moradores, com multiplicadores por estilo e classe), depois o resto pelos pesos, sem repetir o mesmo tipo colado. O BusinessService usa 'vendas'.",
+ "tipos": {
+  "padaria": {
+   "por": 2600,
+   "area": [
+    40,
+    400
+   ],
+   "classe": {
+    "A": 0.7
+   }
+  },
+  "farmacia": {
+   "por": 3500,
+   "area": [
+    35,
+    500
+   ],
+   "estilo": {
+    "centro_historico": 1.6
+   }
+  },
+  "acougue": {
+   "por": 6000,
+   "area": [
+    30,
+    250
+   ],
+   "classe": {
+    "A": 0.4
+   }
+  },
+  "hortifruti": {
+   "por": 9000,
+   "area": [
+    60,
+    500
+   ],
+   "estilo": {
+    "favela": 0.4
+   }
+  },
+  "loterica": {
+   "por": 12000,
+   "area": [
+    30,
+    200
+   ],
+   "estilo": {
+    "centro_historico": 2.0,
+    "favela": 0.5
+   }
+  },
+  "agencia_banco": {
+   "por": 22000,
+   "area": [
+    120,
+    900
+   ],
+   "estilo": {
+    "centro_historico": 3.0,
+    "favela": 0,
+    "palafitas": 0,
+    "vila": 0.5
+   },
+   "classe": {
+    "E": 0
+   }
+  },
+  "restaurante": {
+   "por": 4500,
+   "area": [
+    70,
+    700
+   ],
+   "estilo": {
+    "centro_historico": 2.5,
+    "industrial": 2.0,
+    "porto": 2.0,
+    "orla_alta": 1.5
+   }
+  },
+  "pizzaria": {
+   "por": 6000,
+   "area": [
+    60,
+    500
+   ]
+  },
+  "acaiteria": {
+   "por": 9000,
+   "area": [
+    30,
+    250
+   ],
+   "estilo": {
+    "orla_alta": 2.0
+   }
+  },
+  "pet_shop": {
+   "por": 11000,
+   "area": [
+    40,
+    300
+   ],
+   "classe": {
+    "A": 2.0,
+    "B": 1.5,
+    "D": 0.4,
+    "E": 0
+   }
+  },
+  "papelaria": {
+   "por": 11000,
+   "area": [
+    30,
+    250
+   ],
+   "estilo": {
+    "centro_historico": 1.5
+   }
+  },
+  "otica": {
+   "por": 16000,
+   "area": [
+    30,
+    250
+   ],
+   "estilo": {
+    "centro_historico": 3.0,
+    "favela": 0
+   }
+  },
+  "material_construcao": {
+   "por": 12000,
+   "area": [
+    100,
+    1500
+   ],
+   "estilo": {
+    "favela": 1.6,
+    "orla_alta": 0.2,
+    "condominio": 0
+   }
+  },
+  "autopecas": {
+   "por": 18000,
+   "area": [
+    50,
+    400
+   ],
+   "estilo": {
+    "industrial": 2.5,
+    "orla_alta": 0,
+    "condominio": 0
+   }
+  },
+  "oficina_mecanica": {
+   "por": 9000,
+   "area": [
+    90,
+    3000
+   ],
+   "em": [
+    "loja",
+    "galpao"
+   ],
+   "estilo": {
+    "industrial": 3.0,
+    "orla_alta": 0,
+    "condominio": 0,
+    "mansoes": 0
+   }
+  },
+  "borracharia": {
+   "por": 14000,
+   "area": [
+    25,
+    200
+   ],
+   "classe": {
+    "A": 0,
+    "B": 0.4
+   }
+  },
+  "igreja_evangelica": {
+   "por": 3200,
+   "area": [
+    40,
+    2000
+   ],
+   "em": [
+    "loja",
+    "galpao"
+   ],
+   "estilo": {
+    "favela": 2.2,
+    "palafitas": 2.0,
+    "conjunto": 1.6,
+    "orla_alta": 0.2,
+    "condominio": 0,
+    "mansoes": 0
+   },
+   "classe": {
+    "A": 0.2,
+    "B": 0.6
+   }
+  },
+  "distribuidora_bebidas": {
+   "por": 10000,
+   "area": [
+    60,
+    3000
+   ],
+   "em": [
+    "loja",
+    "galpao"
+   ],
+   "estilo": {
+    "favela": 1.6,
+    "porto": 1.5
+   }
+  },
+  "lavanderia": {
+   "por": 18000,
+   "area": [
+    40,
+    300
+   ],
+   "classe": {
+    "A": 2.5,
+    "B": 1.5,
+    "D": 0.3,
+    "E": 0
+   }
+  },
+  "floricultura": {
+   "por": 25000,
+   "area": [
+    30,
+    250
+   ],
+   "classe": {
+    "A": 2.0,
+    "D": 0.4,
+    "E": 0
+   }
+  },
+  "clinica_odonto": {
+   "por": 9000,
+   "area": [
+    50,
+    400
+   ],
+   "classe": {
+    "A": 1.8,
+    "E": 0.3
+   }
+  },
+  "assistencia_celular": {
+   "por": 9000,
+   "area": [
+    20,
+    200
+   ],
+   "estilo": {
+    "centro_historico": 2.5,
+    "favela": 1.4
+   }
+  },
+  "loja_calcados": {
+   "por": 14000,
+   "area": [
+    40,
+    400
+   ],
+   "estilo": {
+    "centro_historico": 3.0
+   }
+  },
+  "loja_moveis": {
+   "por": 28000,
+   "area": [
+    180,
+    2000
+   ],
+   "estilo": {
+    "centro_historico": 2.0,
+    "favela": 0.3
+   }
+  },
+  "perfumaria": {
+   "por": 20000,
+   "area": [
+    30,
+    250
+   ],
+   "estilo": {
+    "centro_historico": 2.5,
+    "orla_alta": 1.5
+   }
+  },
+  "joalheria": {
+   "por": 45000,
+   "area": [
+    25,
+    200
+   ],
+   "estilo": {
+    "centro_historico": 4.0,
+    "orla_alta": 2.0,
+    "favela": 0,
+    "palafitas": 0,
+    "conjunto": 0
+   },
+   "classe": {
+    "D": 0,
+    "E": 0
+   }
+  },
+  "autoescola": {
+   "por": 30000,
+   "area": [
+    70,
+    400
+   ],
+   "estilo": {
+    "centro_historico": 2.0,
+    "favela": 0.3
+   }
+  },
+  "serralheria": {
+   "por": 30000,
+   "area": [
+    90,
+    3000
+   ],
+   "em": [
+    "galpao",
+    "loja"
+   ],
+   "estilo": {
+    "industrial": 3.0,
+    "favela": 1.4,
+    "orla_alta": 0,
+    "condominio": 0
+   }
+  },
+  "bar": {
+   "peso": 30,
+   "area": [
+    20,
+    400
+   ],
+   "estilo": {
+    "favela": 1.6,
+    "palafitas": 1.6,
+    "orla_alta": 0.6,
+    "condominio": 0.3
+   },
+   "classe": {
+    "A": 0.5
+   }
+  },
+  "mercadinho": {
+   "peso": 18,
+   "area": [
+    40,
+    600
+   ],
+   "estilo": {
+    "favela": 1.3
+   }
+  },
+  "lanchonete": {
+   "peso": 16,
+   "area": [
+    25,
+    300
+   ],
+   "estilo": {
+    "centro_historico": 1.6,
+    "orla_alta": 1.3
+   }
+  },
+  "salao": {
+   "peso": 14,
+   "area": [
+    25,
+    250
+   ]
+  },
+  "barbearia": {
+   "peso": 10,
+   "area": [
+    20,
+    150
+   ],
+   "estilo": {
+    "favela": 1.4
+   }
+  },
+  "loja_roupa": {
+   "peso": 12,
+   "area": [
+    30,
+    600
+   ],
+   "estilo": {
+    "centro_historico": 3.0,
+    "favela": 0.6
+   }
+  },
+  "variedades": {
+   "peso": 7,
+   "area": [
+    40,
+    800
+   ],
+   "estilo": {
+    "centro_historico": 2.0
+   }
+  }
+ },
+ "galpao_livre": 0.45,
+ "vizinho_m": 28.0,
+ "minimo_cidade": {
+  "lojas": 30,
+  "tipos": [
+   "mercadinho",
+   "padaria",
+   "farmacia",
+   "bar",
+   "oficina_mecanica",
+   "igreja_evangelica"
+  ]
+ },
+ "nomes": {
+  "padaria": [
+   "Panificadora {santo}",
+   "Padaria {bairro}",
+   "Padaria e Confeitaria {sobrenome}",
+   "Panificadora Nova {bairro}",
+   "Padaria {sobrenome}",
+   "Panificadora Estrela",
+   "Padaria Real",
+   "Padaria Primavera",
+   "Panificadora Ideal"
+  ],
+  "farmacia": [
+   "Drogaria {santo}",
+   "Farmácia {sobrenome}",
+   "Drogaria {bairro}",
+   "Farmácia Popular {bairro}",
+   "Drogaria Nova Aurora",
+   "Farmácia Central",
+   "Drogaria Bem-Estar",
+   "Farmácia {nome_f}"
+  ],
+  "acougue": [
+   "Açougue {sobrenome}",
+   "Casa de Carnes {sobrenome}",
+   "Açougue do {apelido}",
+   "Casa de Carnes {bairro}",
+   "Açougue Boi de Ouro"
+  ],
+  "hortifruti": [
+   "Hortifrúti {bairro}",
+   "Sacolão {sobrenome}",
+   "Hortifrúti Colheita",
+   "Sacolão da Feira",
+   "Frutas e Verduras {sobrenome}"
+  ],
+  "loterica": [
+   "Lotérica {bairro}",
+   "Casa Lotérica {santo}",
+   "Lotérica Trevo",
+   "Lotérica Sorte Grande",
+   "Lotérica {sobrenome}"
+  ],
+  "agencia_banco": [
+   "Banco Atlântico · Agência {bairro}",
+   "Caixa Popular · Agência {bairro}",
+   "Banco Costa Verde · Agência {bairro}",
+   "Banco do Litoral · Agência {bairro}"
+  ],
+  "restaurante": [
+   "Restaurante {sobrenome}",
+   "Restaurante e Lanchonete {santo}",
+   "Comida Caseira da {nome_f}",
+   "Restaurante {bairro}",
+   "Cantina {sobrenome}",
+   "Restaurante Sabor de Casa",
+   "Restaurante do {apelido}"
+  ],
+  "pizzaria": [
+   "Pizzaria {sobrenome}",
+   "Pizzaria {bairro}",
+   "Pizzaria Forno a Lenha",
+   "Pizzaria Napolitana",
+   "Pizzaria e Esfiharia {sobrenome}",
+   "Pizzaria Bella Massa"
+  ],
+  "acaiteria": [
+   "Açaí {bairro}",
+   "Açaí e Sorvetes {sobrenome}",
+   "Sorveteria {santo}",
+   "Açaí da Praia",
+   "Sorveteria Gelato"
+  ],
+  "pet_shop": [
+   "Pet Shop {bairro}",
+   "Casa de Rações {sobrenome}",
+   "Pet Center {bairro}",
+   "Rações e Pet {sobrenome}",
+   "Clínica e Pet Amigo Fiel"
+  ],
+  "papelaria": [
+   "Papelaria {bairro}",
+   "Papelaria e Copiadora {sobrenome}",
+   "Papelaria Central",
+   "Copiadora {santo}",
+   "Papelaria Estudante"
+  ],
+  "otica": [
+   "Ótica {sobrenome}",
+   "Ótica {bairro}",
+   "Ótica Visão",
+   "Ótica Central",
+   "Ótica {santo}"
+  ],
+  "material_construcao": [
+   "Depósito {sobrenome}",
+   "Materiais de Construção {bairro}",
+   "Casa do Construtor {sobrenome}",
+   "Depósito {santo}",
+   "Madeireira e Materiais {sobrenome}"
+  ],
+  "autopecas": [
+   "Autopeças {sobrenome}",
+   "Autopeças {bairro}",
+   "Distribuidora de Peças {sobrenome}",
+   "Autopeças Estrada"
+  ],
+  "oficina_mecanica": [
+   "Oficina do {apelido}",
+   "Auto Mecânica {sobrenome}",
+   "Centro Automotivo {bairro}",
+   "Oficina {sobrenome}",
+   "Mecânica {santo}",
+   "Auto Center {sobrenome}"
+  ],
+  "borracharia": [
+   "Borracharia do {apelido}",
+   "Borracharia {sobrenome}",
+   "Borracharia {bairro}"
+  ],
+  "igreja_evangelica": [
+   "{lista:denominacao} {lista:igreja}",
+   "{lista:denominacao} {lista:igreja} · {bairro}",
+   "{lista:denominacao} · {bairro}",
+   "{lista:denominacao} {lista:igreja}"
+  ],
+  "distribuidora_bebidas": [
+   "Distribuidora {sobrenome}",
+   "Depósito de Bebidas {bairro}",
+   "Distribuidora do {apelido}",
+   "Adega {sobrenome}"
+  ],
+  "lavanderia": [
+   "Lavanderia {bairro}",
+   "Lavanderia {sobrenome}",
+   "Lavanderia Bolha de Sabão",
+   "Lavanderia Express {bairro}"
+  ],
+  "floricultura": [
+   "Floricultura {santo}",
+   "Floricultura {sobrenome}",
+   "Flores {bairro}",
+   "Floricultura Jardim"
+  ],
+  "clinica_odonto": [
+   "Clínica Odontológica {sobrenome}",
+   "Consultório Dr. {sobrenome}",
+   "Consultório Dra. {sobrenome}",
+   "Odonto {bairro}",
+   "Clínica Sorriso {bairro}"
+  ],
+  "assistencia_celular": [
+   "Celulares {bairro}",
+   "Assistência Técnica {sobrenome}",
+   "Cell {bairro}",
+   "Conserto de Celulares do {apelido}",
+   "Mundo Celular"
+  ],
+  "loja_calcados": [
+   "Calçados {sobrenome}",
+   "Calçados {bairro}",
+   "Sapataria {santo}",
+   "Calçados Passo Firme",
+   "Casa dos Calçados"
+  ],
+  "loja_moveis": [
+   "Móveis {sobrenome}",
+   "Móveis e Eletro {bairro}",
+   "Casa {sobrenome} Móveis",
+   "Lojas Lar Feliz",
+   "Móveis Bom Preço"
+  ],
+  "perfumaria": [
+   "Perfumaria {bairro}",
+   "Cosméticos {sobrenome}",
+   "Perfumaria Essência",
+   "Beleza {bairro}"
+  ],
+  "joalheria": [
+   "Joalheria {sobrenome}",
+   "Joias {sobrenome}",
+   "Relojoaria e Joalheria {sobrenome}"
+  ],
+  "autoescola": [
+   "Autoescola {bairro}",
+   "Centro de Formação de Condutores {sobrenome}",
+   "Autoescola {santo}",
+   "Autoescola Direção"
+  ],
+  "serralheria": [
+   "Serralheria {sobrenome}",
+   "Serralheria {bairro}",
+   "Serralheria do {apelido}"
+  ],
+  "bar": [
+   "Bar do {apelido}",
+   "Bar da {nome_f}",
+   "Bar {bairro}",
+   "Bar e Mercearia {sobrenome}",
+   "Boteco do {apelido}",
+   "Bar {sobrenome}",
+   "Bar do {nome_m}",
+   "Bar e Petiscaria {santo}"
+  ],
+  "mercadinho": [
+   "Mercadinho {sobrenome}",
+   "Mercearia {santo}",
+   "Minimercado {bairro}",
+   "Mercadinho do {apelido}",
+   "Mercearia {sobrenome}"
+  ],
+  "lanchonete": [
+   "Lanchonete {sobrenome}",
+   "Lanchonete {bairro}",
+   "Pastelaria {sobrenome}",
+   "Lanchonete do {apelido}",
+   "Lanches {santo}"
+  ],
+  "salao": [
+   "Salão da {nome_f}",
+   "Studio {nome_f}",
+   "Salão de Beleza {bairro}",
+   "Cabeleireiros {sobrenome}",
+   "Espaço {nome_f}"
+  ],
+  "barbearia": [
+   "Barbearia do {apelido}",
+   "Barbearia {sobrenome}",
+   "Barbearia {bairro}",
+   "Barbearia Navalha"
+  ],
+  "loja_roupa": [
+   "Modas {nome_f}",
+   "Confecções {sobrenome}",
+   "Boutique {nome_f}",
+   "Moda {bairro}",
+   "Loja {sobrenome}"
+  ],
+  "variedades": [
+   "Bazar {sobrenome}",
+   "Utilidades {bairro}",
+   "Bazar e Presentes {santo}",
+   "Casa {sobrenome} Utilidades"
+  ]
+ },
+ "listas": {
+  "denominacao": [
+   "Igreja Evangélica Assembleia de Deus",
+   "Igreja Pentecostal",
+   "Igreja Batista",
+   "Comunidade Evangélica",
+   "Ministério",
+   "Igreja Cristã Evangélica",
+   "Igreja Evangélica Pentecostal",
+   "Igreja do Evangelho Pleno",
+   "Igreja Missionária",
+   "Igreja Presbiteriana",
+   "Igreja Metodista Livre",
+   "Assembleia Cristã"
+  ],
+  "igreja": [
+   "Fonte da Vida",
+   "Monte Sião",
+   "Chama Viva",
+   "Novo Tempo",
+   "Ágape",
+   "Rocha Eterna",
+   "Shalom",
+   "Betel",
+   "Monte das Oliveiras",
+   "Vale de Bênçãos",
+   "Nova Aliança",
+   "Peniel",
+   "Maranata",
+   "Getsêmani",
+   "Rio de Águas Vivas",
+   "Porta Estreita",
+   "Luz do Mundo",
+   "Videira",
+   "Sal da Terra",
+   "Filadélfia",
+   "Jerusalém",
+   "Monte Horebe",
+   "Árvore da Vida",
+   "Bom Pastor",
+   "Cordeiro de Deus",
+   "Nova Jerusalém",
+   "Pão da Vida",
+   "Templo da Graça",
+   "Seara",
+   "Boas Novas"
+  ]
+ },
+ "letreiros": {
+  "padaria": [
+   "#7a3a1a",
+   "#f8e8c0"
+  ],
+  "farmacia": [
+   "#1f7a3a",
+   "#ffffff"
+  ],
+  "acougue": [
+   "#8a1a1a",
+   "#ffffff"
+  ],
+  "hortifruti": [
+   "#2f7a2a",
+   "#f8f0a0"
+  ],
+  "loterica": [
+   "#1a4a8a",
+   "#f8d020"
+  ],
+  "agencia_banco": [
+   "#123a6a",
+   "#ffffff"
+  ],
+  "restaurante": [
+   "#5a2a1a",
+   "#f8e8c0"
+  ],
+  "pizzaria": [
+   "#1a5a2a",
+   "#ffffff"
+  ],
+  "acaiteria": [
+   "#4a1a5a",
+   "#ffffff"
+  ],
+  "pet_shop": [
+   "#2a7ac0",
+   "#ffffff"
+  ],
+  "papelaria": [
+   "#e8e8e2",
+   "#1a3a8a"
+  ],
+  "otica": [
+   "#1a1a1a",
+   "#ffffff"
+  ],
+  "material_construcao": [
+   "#e86a1a",
+   "#1a1a1a"
+  ],
+  "autopecas": [
+   "#1a1a1a",
+   "#f8d020"
+  ],
+  "oficina_mecanica": [
+   "#2a2a2a",
+   "#f8f8f8"
+  ],
+  "borracharia": [
+   "#f8d020",
+   "#1a1a1a"
+  ],
+  "igreja_evangelica": [
+   "#f2f2ee",
+   "#1a2a5a"
+  ],
+  "distribuidora_bebidas": [
+   "#c8302a",
+   "#ffffff"
+  ],
+  "lavanderia": [
+   "#2a8ad8",
+   "#ffffff"
+  ],
+  "floricultura": [
+   "#f2f2ee",
+   "#2a6a3a"
+  ],
+  "clinica_odonto": [
+   "#f2f6f8",
+   "#1a6a8a"
+  ],
+  "assistencia_celular": [
+   "#1a1a1a",
+   "#5ac8f8"
+  ],
+  "loja_calcados": [
+   "#3a2a1a",
+   "#f8e8c0"
+  ],
+  "loja_moveis": [
+   "#1a3a6a",
+   "#f8d020"
+  ],
+  "perfumaria": [
+   "#f2e2ea",
+   "#6a1a4a"
+  ],
+  "joalheria": [
+   "#1a1a1a",
+   "#e8c870"
+  ],
+  "autoescola": [
+   "#f8d020",
+   "#1a3a8a"
+  ],
+  "serralheria": [
+   "#3a3a3a",
+   "#f8f8f8"
+  ],
+  "bar": [
+   "#2a1a1a",
+   "#f8c040"
+  ],
+  "mercadinho": [
+   "#c8302a",
+   "#ffffff"
+  ],
+  "lanchonete": [
+   "#e86a1a",
+   "#ffffff"
+  ],
+  "salao": [
+   "#f2e2ea",
+   "#8a1a4a"
+  ],
+  "barbearia": [
+   "#1a1a1a",
+   "#f2f2ee"
+  ],
+  "loja_roupa": [
+   "#f2f2ee",
+   "#2a2a2a"
+  ],
+  "variedades": [
+   "#f8d020",
+   "#c8302a"
+  ]
+ },
+ "vendas": {
+  "padaria": [
+   {
+    "objeto": "balcao_padaria",
+    "ate": 10.5,
+    "item": "cafe_com_pao",
+    "na_hora": true
+   },
+   {
+    "objeto": "balcao_padaria",
+    "item": "coxinha",
+    "na_hora": true
+   },
+   {
+    "objeto": "caixa",
+    "item": "pao_frances"
+   }
+  ],
+  "lanchonete": [
+   {
+    "objeto": "caixa",
+    "item": "pastel",
+    "na_hora": true
+   },
+   {
+    "objeto": "balcao_padaria",
+    "item": "coxinha",
+    "na_hora": true
+   },
+   {
+    "objeto": "balcao_bar",
+    "item": "refrigerante",
+    "na_hora": true
+   }
+  ],
+  "bar": [
+   {
+    "objeto": "balcao_bar",
+    "item": "cerveja",
+    "na_hora": true
+   },
+   {
+    "objeto": "mesa_bar",
+    "item": "porcao_calabresa",
+    "na_hora": true
+   },
+   {
+    "objeto": "caixa",
+    "item": "cerveja"
+   }
+  ],
+  "restaurante": [
+   {
+    "objeto": "buffet",
+    "item": "refeicao_quilo",
+    "na_hora": true
+   },
+   {
+    "objeto": "caixa",
+    "item": "marmita"
+   }
+  ],
+  "pizzaria": [
+   {
+    "objeto": "balcao_bar",
+    "item": "pizza_grande"
+   },
+   {
+    "objeto": "balcao_padaria",
+    "item": "pizza_grande"
+   },
+   {
+    "objeto": "caixa",
+    "item": "pizza_grande"
+   },
+   {
+    "objeto": "mesa_refeicao",
+    "item": "pizza_media",
+    "na_hora": true
+   }
+  ],
+  "acaiteria": [
+   {
+    "objeto": "sorveteria",
+    "item": "acai_tigela",
+    "na_hora": true
+   },
+   {
+    "objeto": "caixa",
+    "item": "sorvete_casquinha",
+    "na_hora": true
+   }
+  ],
+  "mercadinho": [
+   {
+    "objeto": "caixa",
+    "item": "compras_rapidas"
+   }
+  ],
+  "hortifruti": [
+   {
+    "objeto": "caixa",
+    "item": "sacola_frutas"
+   }
+  ],
+  "acougue": [
+   {
+    "objeto": "acougue",
+    "item": "carne_churrasco"
+   },
+   {
+    "objeto": "caixa",
+    "item": "carne_churrasco"
+   }
+  ],
+  "distribuidora_bebidas": [
+   {
+    "objeto": "caixa",
+    "item": "engradado_cerveja"
+   }
+  ],
+  "farmacia": [
+   {
+    "objeto": "caixa",
+    "ferido": true,
+    "item": "kit_curativo",
+    "servico": "curar",
+    "cura": 25
+   },
+   {
+    "objeto": "caixa",
+    "item": "analgesico"
+   }
+  ],
+  "pet_shop": [
+   {
+    "objeto": "caixa",
+    "item": "racao"
+   }
+  ],
+  "papelaria": [
+   {
+    "objeto": "caixa",
+    "item": "material_escolar"
+   },
+   {
+    "objeto": "eletronico",
+    "servico": "copias",
+    "rotulo": "Tirar cópias",
+    "preco": 4,
+    "min": 5
+   }
+  ],
+  "otica": [
+   {
+    "objeto": "otica",
+    "item": "oculos_sol"
+   },
+   {
+    "objeto": "caixa",
+    "item": "oculos_sol"
+   }
+  ],
+  "material_construcao": [
+   {
+    "objeto": "caixa",
+    "item": "saco_cimento_compra"
+   }
+  ],
+  "autopecas": [
+   {
+    "objeto": "caixa",
+    "item": "oleo_motor"
+   }
+  ],
+  "oficina_mecanica": [
+   {
+    "objeto": "recepcao",
+    "servico": "consertar_carro"
+   },
+   {
+    "objeto": "elevador",
+    "servico": "consertar_carro"
+   }
+  ],
+  "borracharia": [
+   {
+    "objeto": "oficina",
+    "servico": "consertar_carro",
+    "fator": 0.35
+   }
+  ],
+  "serralheria": [],
+  "igreja_evangelica": [],
+  "lavanderia": [
+   {
+    "objeto": "recepcao",
+    "servico": "lavar_roupa",
+    "rotulo": "Deixar roupa para lavar",
+    "preco": 45,
+    "min": 10
+   }
+  ],
+  "floricultura": [
+   {
+    "objeto": "caixa",
+    "item": "buque_flores"
+   }
+  ],
+  "clinica_odonto": [
+   {
+    "objeto": "recepcao",
+    "servico": "consulta_dentista",
+    "rotulo": "Marcar consulta com o dentista",
+    "preco": 180,
+    "min": 50
+   }
+  ],
+  "assistencia_celular": [
+   {
+    "objeto": "caixa",
+    "tem": "celular_molhado",
+    "servico": "consertar_celular",
+    "rotulo": "Consertar o celular molhado",
+    "preco": 220,
+    "min": 40
+   },
+   {
+    "objeto": "caixa",
+    "item": "capinha_celular"
+   }
+  ],
+  "loja_calcados": [
+   {
+    "objeto": "caixa",
+    "item": "tenis"
+   }
+  ],
+  "loja_roupa": [
+   {
+    "objeto": "caixa",
+    "item": "roupa_nova"
+   }
+  ],
+  "loja_moveis": [
+   {
+    "objeto": "atendimento",
+    "servico": "olhar_vitrine"
+   }
+  ],
+  "perfumaria": [
+   {
+    "objeto": "caixa",
+    "item": "perfume"
+   }
+  ],
+  "joalheria": [
+   {
+    "objeto": "caixa",
+    "item": "relogio_pulso"
+   }
+  ],
+  "autoescola": [
+   {
+    "objeto": "recepcao",
+    "servico": "matricula_cnh",
+    "rotulo": "Matricular no curso de habilitação",
+    "preco": 2800,
+    "min": 20
+   }
+  ],
+  "variedades": [
+   {
+    "objeto": "caixa",
+    "item": "utilidades"
+   }
+  ],
+  "salao": [
+   {
+    "objeto": "salao",
+    "servico": "corte_cabelo",
+    "rotulo": "Cortar o cabelo",
+    "preco": 70,
+    "min": 50
+   }
+  ],
+  "barbearia": [
+   {
+    "objeto": "barbearia",
+    "servico": "corte_cabelo",
+    "rotulo": "Cortar o cabelo",
+    "preco": 40,
+    "min": 30
+   }
+  ],
+  "loterica": [
+   {
+    "objeto": "caixa",
+    "servico": "aposta",
+    "preco": 6,
+    "min": 2
+   }
+  ],
+  "agencia_banco": [
+   {
+    "objeto": "atendimento_banco",
+    "servico": "banco"
+   },
+   {
+    "objeto": "caixa_eletronico",
+    "servico": "banco"
+   }
+  ]
+ },
+ "loteria": {
+  "chance_pequena": 0.06,
+  "premio_pequeno": [
+   20,
+   120
+  ],
+  "chance_grande": 0.0008,
+  "premio_grande": [
+   8000,
+   40000
+  ]
+ },
+ "conserto": {
+  "por_ponto": 9,
+  "minimo": 120,
+  "min_por_ponto": 1.2,
+  "raio": 18.0
+ },
+ "textos": {
+  "fechado": "Fechado agora · abre às %02dh",
+  "sem_dinheiro": "Saldo insuficiente.",
+  "sem_carro": "Traga o carro até a porta da oficina.",
+  "carro_bom": "O mecânico olha o carro e não acha nada para fazer.",
+  "copias": "Cópias e impressão prontas.",
+  "lavar_roupa": "Roupa deixada para lavar e passar. Fica pronta em dois dias.",
+  "consulta_dentista": "Consulta e limpeza feitas. Retorno em seis meses.",
+  "matricula_cnh": "Matrícula feita no curso de habilitação. Aulas teóricas às terças e quintas.",
+  "consertar_celular": "Celular desmontado, seco e com a placa limpa. Voltou a ligar.",
+  "corte_cabelo": "Cabelo cortado e acertado na navalha.",
+  "olhar_vitrine": "O vendedor mostra os sofás e as geladeiras e oferece o carnê em doze vezes.",
+  "aposta_perdeu": "Aposta registrada. Resultado conferido: nenhum acerto desta vez.",
+  "aposta_ganhou": "Aposta premiada: R$ %d na conta."
+ }
+}
