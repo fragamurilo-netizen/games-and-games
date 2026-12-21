@@ -7,7 +7,6 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--n="): n = int(a.substr(4))
 		if a.begins_with("--nomes="): names = a.substr(8).split(",")
-	for k in HumanFit.bands(HumanData.get_one()): print(k, HumanFit.bands(HumanData.get_one())[k].size())
 	RealWorld.pending = true
 	var w := WorldGenerator.generate(2027)
 	var list := []
