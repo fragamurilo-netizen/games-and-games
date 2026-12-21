@@ -10,6 +10,7 @@ const CFG := "res://data/world/servicos.json"
 
 var by_id: Dictionary = {}      ## id do prédio -> {uso, nome, rede, cidade, bairro}
 var count: Dictionary = {}      ## uso -> quantos no mapa
+var pop_by_dist := PackedFloat32Array()  ## moradores estimados por bairro (índice = bairro, 0 = sem bairro)
 var ms := 0
 
 var _cfg: Dictionary = {}
@@ -115,6 +116,7 @@ func _run(data: WorldData, regions: Dictionary) -> void:
 			var an: Array = g["andares"]
 			if big >= float(ls[0]) and big <= float(ls[1]) and small >= float(g.get("menor", 0)) and fl >= int(an[0]) and fl <= int(an[1]):
 				(cand[dist][gi] as Array).append(i)
+	pop_by_dist = pop
 	# cidades
 	var city_pop := {}
 	var city_dists := {}

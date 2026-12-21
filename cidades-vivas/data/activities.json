@@ -964,5 +964,6 @@
   "ate": "energia",
   "contexto": "hospital",
   "alvo": "leito_hospitalar"
- }
+ },
+ {"id": "trabalhar_servico", "nome": "Trabalhando no serviço", "pose": "em_pe_usando", "efeitos": {"diversao": -0.04, "social": 0.06}, "duracao": [60, 60], "contexto": "trabalho", "alvo": "servico", "trabalho": true}
 ]
