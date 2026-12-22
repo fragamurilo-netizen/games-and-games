@@ -543,9 +543,22 @@ func _hide_head(on: bool) -> void:
 		var r := float(_pl.anim.j.get("head_h", 0.23)) * 0.86
 		RenderingServer.global_shader_parameter_set("cv_fp_head", Vector4(c.x, c.y, c.z, r))
 		_head_hidden = true
+		_hide_helmet(true)
 	elif _head_hidden:
 		_head_hidden = false
+		_hide_helmet(false)
 		RenderingServer.global_shader_parameter_set("cv_fp_head", Vector4.ZERO)
+
+
+## Capacete da moto: peça presa ao osso, fora do shader do corpo. Some da lente, fica na sombra.
+func _hide_helmet(on: bool) -> void:
+	if _pl == null or _pl.anim == null or not is_instance_valid(_pl.anim.sk):
+		return
+	var helmet := _pl.anim.sk.get_node_or_null("capacete")
+	if helmet == null:
+		return
+	for m: GeometryInstance3D in helmet.find_children("*", "GeometryInstance3D", true, false):
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if on else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
 func _vehicle_size(v: Vehicle) -> Vector3:
