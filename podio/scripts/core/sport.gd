@@ -156,6 +156,12 @@ func start_play() -> void:
 	_play()
 
 
+## Anota o instante de um lance no teste (RASTRO=1), para escolher as fotos.
+func note(m: String) -> void:
+	if OS.has_environment("RASTRO"):
+		print("  t=%.2f %s" % [t, m])
+
+
 func after(sec: float, f: Callable) -> void:
 	_timers.append([sec, f])
 

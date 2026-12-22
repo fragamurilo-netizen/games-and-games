@@ -140,11 +140,11 @@ static func helmet(a: Athlete, kind: String, c := Color.WHITE) -> Node3D:
 					var y := -r * (0.45 + k * 0.22)
 					b.tube([o + Vector3(-r * 0.95, y, r * 0.55), o + Vector3(-r * 0.5, y, r * 1.4), o + Vector3(r * 0.5, y, r * 1.4), o + Vector3(r * 0.95, y, r * 0.55)], 0.004, 5)
 		"boxe":
-			b.color(c, 0.4)
-			b.ring(o + Vector3(0, r * 0.28, 0), r * 0.98, r * 0.24, Vector3(0, 1, 0.12).normalized(), 24, 8)
+			b.color(c, 0.45)
+			b.ball(o + Vector3(0, r * 0.16, -r * 0.30), r * 1.20, 20, Vector3(0.86, 0.98, 0.98))
 			for s: float in [-1.0, 1.0]:
-				b.tube([o + Vector3(s * r * 0.92, r * 0.2, -r * 0.05), o + Vector3(s * r * 0.92, -r * 0.5, 0), o + Vector3(s * r * 0.6, -r * 1.0, r * 0.45)], r * 0.2, 7)
-			b.tube([o + Vector3(0, r * 0.3, -r * 1.05), o + Vector3(0, r * 1.05, -r * 0.3), o + Vector3(0, r * 0.75, r * 0.75)], r * 0.16, 7)
+				b.tube([o + Vector3(s * r * 0.86, r * 0.35, r * 0.1), o + Vector3(s * r * 0.90, -r * 0.35, r * 0.12), o + Vector3(s * r * 0.62, -r * 0.98, r * 0.42), o + Vector3(0, -r * 1.12, r * 0.62)], r * 0.2, 7)
+			b.tube([o + Vector3(-r * 0.80, r * 0.62, r * 0.35), o + Vector3(0, r * 0.66, r * 0.88), o + Vector3(r * 0.80, r * 0.62, r * 0.35)], r * 0.19, 7)
 		"esgrima":
 			b.color(Color("#2c2f38"), 0.45)
 			b.ball(o + Vector3(0, -r * 0.28, r * 0.2), r * 1.2, 20, Vector3(0.88, 1.18, 1.02))
@@ -156,6 +156,22 @@ static func helmet(a: Athlete, kind: String, c := Color.WHITE) -> Node3D:
 	var n := b.node()
 	a.attach(4, n)
 	return n
+
+
+## Colete rígido do taekwondo.
+static func vest(a: Athlete, c: Color) -> void:
+	var b := Build.new()
+	var hip: Vector3 = a.gp[0]
+	var ch: Vector3 = a.gp[2]
+	var w := absf((a.gp[6] as Vector3).x) * 1.02
+	var top := (a.gp[6] as Vector3).y - 0.05
+	var o := Vector3(0, hip.y - 0.02 - ch.y, 0.01)
+	var h := top - hip.y
+	b.color(c, 0.5)
+	b.lathe(o, [[w * 0.80, 0.0], [w * 0.95, 0.03], [w * 0.98, h * 0.45], [w * 1.04, h * 0.72], [w * 0.92, h * 0.95], [w * 0.80, h * 1.0]], 22, Vector3(1, 1, 0.80))
+	b.color(Color("#f4f4f4"), 0.5)
+	b.lathe(o + Vector3(0, h * 0.40, 0), [[w * 0.985, 0.0], [w * 1.0, 0.0], [w * 1.02, h * 0.10], [w * 0.99, h * 0.10]], 22, Vector3(1, 1, 0.81))
+	a.attach(2, b.node())
 
 
 ## Óculos de natação ou de sol.

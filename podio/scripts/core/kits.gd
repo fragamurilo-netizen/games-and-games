@@ -96,7 +96,7 @@ static func make(kind: String, p: Dictionary, away := false) -> Array:
 		"boxe", "boxe_azul":
 			sp["folga_baixo"] = 1.5
 			var bc := Color("#c8182c") if kind == "boxe" else Color("#1c54c0")
-			k.merge({"top_sleeve": -1.0, "top_hem": -0.2, "top_col": bc, "top_pattern": 0, "bot_leg": 0.4, "bot_col": bc, "bot_waist": 0.32, "glove": 1.0, "glove_col": bc, "trim_col": Color.WHITE, "text_col": Color.WHITE,
+			k.merge({"top_sleeve": -1.0, "top_hem": 0.0, "top_col": bc, "top_pattern": 0, "bot_leg": 0.4, "bot_col": bc, "bot_waist": 0.32, "glove": 1.0, "glove_col": bc, "trim_col": Color.WHITE, "text_col": Color.WHITE,
 				"shoe_col": Color("#f4f4f4"), "code": code(cod, 2)}, true)
 		"esgrima":
 			sp.merge({"folga_cima": 0.9, "folga_baixo": 0.6}, true)

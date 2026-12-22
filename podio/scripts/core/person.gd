@@ -60,6 +60,11 @@ static func create(cod: String, sexo: String, tipo: String, rng: RandomNumberGen
 	var last: Array = nm["s"]
 	var nome := str(first[rng.randi() % first.size()])
 	var sobre := str(last[rng.randi() % last.size()])
+	if sexo == "f":
+		for e: Array in [["ov", "ova"], ["ev", "eva"], ["skyi", "ska"], ["sky", "skaya"], ["ski", "ska"], ["cki", "cka"]]:
+			if sobre.ends_with(e[0]):
+				sobre = sobre.trim_suffix(e[0]) + str(e[1])
+				break
 	var lk: Array = LOOKS[g]
 	var bt: Array = BODIES[tipo][0 if sexo == "m" else 1]
 	var tone := Color.html(lk[0][0]).lerp(Color.html(lk[0][1]), rng.randf())
