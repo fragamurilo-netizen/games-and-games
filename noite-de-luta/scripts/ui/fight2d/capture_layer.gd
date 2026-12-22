@@ -100,6 +100,7 @@ var _left := [Vector2.ZERO, Vector2.ZERO]
 ## Onde estavam no último quadro a bacia, o pescoço, a cabeça e as duas mãos, e o que sobrou da
 ## posição delas quando o lance trocou. A sobra some em décimos de segundo.
 var _shown: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
+var _pace: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 var _gap: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 var _fresh := [false, false]
 ## Quanto o meio dos pés está à frente do quadril, já amaciado: o quadril não dá um tranco a cada passo.
@@ -250,7 +251,8 @@ static func kick(i: int, r: Rig2D, cue: Dictionary, turn: float) -> Dictionary:
 	# O pé está de volta na lona antes de o lance acabar, ou antes do próximo golpe já engatilhado.
 	var room := maxf(0.10, ((0.74 if bool(cue.get("linked", false)) else 0.97) - at) * seconds)
 	out = Vector2(minf(out.x, room * 0.36), minf(out.y, room))
-	var w := smoothstep(0.03, at * 0.55, p) * (1.0 - smoothstep(out.x, out.y, past))
+	var left := 1.0 - smoothstep(out.x, out.y, past)
+	var w := smoothstep(0.03, at * 0.55, p) * left
 	if w <= 0.001:
 		return {}
 	# A perna gravada leva 21 quadros da lona ao alvo. O lance mais curto acelera a armação.
@@ -272,7 +274,7 @@ static func kick(i: int, r: Rig2D, cue: Dictionary, turn: float) -> Dictionary:
 			upper[L_UP + n] = arm
 	var side := func(v: Vector3) -> Vector3: return world(v, r.dir, flip, turn)
 	var ball := now[L_ANKLE] + now[L_FOOT] * 0.15
-	return {"w": w, "leg": (r.lead() if lead else r.rear()) + "l", "brace": (r.rear() if lead else r.lead()) + "l", "lead": lead, "zone": String(cue.zone),
+	return {"w": w, "seat": smoothstep(0.0, at * 0.85, p) * left, "leg": (r.lead() if lead else r.rear()) + "l", "brace": (r.rear() if lead else r.lead()) + "l", "lead": lead, "zone": String(cue.zone),
 		"straight": kick_of(String(cue.k), String(cue.code)) != "circular", "upper": upper,
 		"thigh": side.call(now[R_THIGH]), "shin": side.call(now[R_SHIN]), "foot": side.call(now[R_FOOT]),
 		"brace_thigh": side.call(now[L_THIGH]), "sole": side.call(now[L_FOOT]),
@@ -386,7 +388,8 @@ static func _style_of(r: Rig2D) -> Dictionary:
 
 func _sheet(i: int, r: Rig2D, hands: Vector2, name: String, cue: Dictionary, style: Dictionary) -> Dictionary:
 	var shot := kick(i, r, cue, float(_turn[i]))
-	return {"w": float(_w[i]), "strike": maxf(maxf(hands.x, hands.y), float(shot.get("w", 0.0))), "hands": hands, "kick": shot, "arm": ("L" if String(cue.get("code", "")).begins_with("L") else "R") if name != "" else "",
+	var filmed := String(cue.get("type", "")) == "golpe" and int(cue.get("side", -1)) == i and kick_of(String(cue.k), String(cue.code)) != ""
+	return {"w": float(_w[i]), "filmed": filmed, "strike": maxf(maxf(hands.x, hands.y), float(shot.get("w", 0.0))), "hands": hands, "kick": shot, "arm": ("L" if String(cue.get("code", "")).begins_with("L") else "R") if name != "" else "",
 		"low": name != "" and cue.zone != "head", "pose": _out[i], "hit": _ends(i, name, cue), "style": style, "mean": _mean(String((style.idle as Array)[0])), "mid": float(_mid[i]),
 		"firm": float(_firm[i]), "feet": _feet[i], "turn": float(_turn[i])}
 
@@ -408,6 +411,9 @@ func join(i: int, part: int, to: Vector3, u: float) -> Vector3:
 		if _gap[i].size() != 5:
 			_gap[i].resize(5)
 		var off := _shown[i][part] - to
+		if _pace[i].size() == 5:
+			# Continua com a velocidade que tinha, em vez de parar um quadro e sair correndo.
+			off += _pace[i][part].limit_length((0.22 if part > 2 else 0.12) * u)
 		_gap[i][part] = off if off.length() < 1.6 * u else Vector3.ZERO
 	return to + _gap[i][part] if _gap[i].size() == 5 else to
 
@@ -425,6 +431,10 @@ func swapped(i: int) -> bool:
 func keep(i: int, part: int, at: Vector3) -> void:
 	if _shown[i].size() != 5:
 		_shown[i].resize(5)
+	if _pace[i].size() != 5:
+		_pace[i].resize(5)
+	var before := _shown[i][part]
+	_pace[i][part] = at - before if before != Vector3.ZERO else Vector3.ZERO
 	_shown[i][part] = at
 
 
@@ -774,9 +784,9 @@ static func torso(r: Rig2D, j: Dictionary, cap: Dictionary) -> void:
 		# Quem chuta gira sobre o pé de apoio: a bacia fica onde a gravação a deixou em relação à bola do pé.
 		var ball: Vector2 = j[String(shot.brace) + "_toe"]
 		var over: Vector3 = (shot.hip as Vector3) * legs
-		hip += (Vector2(ball.x + over.x, ball.y - over.y) - hip).limit_length(1.1 * u) * float(shot.w) * w
+		hip += (Vector2(ball.x + over.x, ball.y - over.y) - hip).limit_length(1.1 * u) * float(shot.seat) * w
 		var lane := float(r.feet_depth[shot.brace]) - float(r.pose.get("orbit", 0.0)) + (0.12 if shot.brace == "nl" else -0.12) * u
-		hip3.z = lerpf(hip3.z, clampf(lane + over.z, -0.9 * u, 0.9 * u), float(shot.w) * w)
+		hip3.z = lerpf(hip3.z, clampf(lane + over.z, -0.9 * u, 0.9 * u), float(shot.seat) * w)
 	var span := (j.neck as Vector2).distance_to(j.hip)
 	var spine := world(bow * pose[NECK], r.dir, south, turn)
 	var neck := hip + Vector2(spine.x, -spine.y) * span

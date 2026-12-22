@@ -9508,7 +9508,7 @@ func _step_into_kick(rig: Rig2D, p: float, at: float, lead: bool) -> void:
 			# Longe o bastante para a perna chegar quase esticada.
 			var room: float = {"circular": 0.90, "frontal": 1.06, "lateral": 1.06}[filmed] * (rig.thigh_length + rig.shin_length) * rig.height_k
 			var foe: Rig2D = rigs[1 - int(_act.side)]
-			var hip := minf((rig.px - step.x) * rig.dir + lunge * rig.height_k, (foe.px - step.x) * rig.dir - room)
+			var hip := minf((rig.px - step.x) * rig.dir + (lunge + 0.45) * rig.height_k, (foe.px - step.x) * rig.dir - room)
 			step.y = clampf(hip + place * rig.height_k, (-0.8 if _act.b.get("z") in ["leg", "legs"] else 0.0) * rig.height_k, 3.4 * rig.height_k)
 			_act["kick_step"] = step
 		elif p > at:

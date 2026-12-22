@@ -4,13 +4,16 @@ extends SceneTree
 ## `--out` grava um quadro por linha (tempo, atleta, lance, fase e 17 pontos) para comparar com a
 ## captura de movimento em tools/captura/comparar.py.
 ## Com tela (xvfb), `--fotos=inicio,fim,cada` e `--tira=arquivo.png` montam a tira daquele trecho, em
-## segundos e quadros; `--perto` põe a câmera de lado, na altura do quadril.
+## segundos e quadros; `--perto` põe a câmera de lado, na altura do quadril. `--golpes=a:zona,b:zona` troca os
+## golpes em pé da luta por esses, em ordem, para ver um golpe raro sem esperar por ele.
 
 const W := 480
 const H := 320
 
 var _snaps := PackedFloat64Array()
 var _near := false
+var _swap := PackedStringArray()
+var _turn := 0
 var _shots: Array[Image] = []
 
 const PAIRS := [["boxe", "muay_thai"], ["wrestling", "karate"]]
@@ -36,6 +39,8 @@ func _initialize() -> void:
 			secs = _snaps[1]
 		elif a.begins_with("--tira="):
 			strip = a.get_slice("=", 1)
+		elif a.begins_with("--golpes="):
+			_swap = a.get_slice("=", 1).split(",")
 		elif a == "--perto":
 			_near = true
 		elif a.begins_with("--out="):
@@ -54,6 +59,17 @@ func _initialize() -> void:
 			sheet.blit_rect(_shots[n], Rect2i(0, 0, W, H), Vector2i((n % cols) * (W + 4), (n / cols) * (H + 4)))
 		sheet.save_png(strip)
 	quit()
+
+
+func _dress(beat: Dictionary) -> Dictionary:
+	if _swap.is_empty() or beat.get("type", "") != "golpe" or beat.get("pos", "solto") != "solto":
+		return beat
+	var pick := _swap[_turn % _swap.size()].split(":")
+	_turn += 1
+	var out := beat.duplicate(true)
+	out.k = pick[0]
+	out.z = pick[1] if pick.size() > 1 else "body"
+	return out
 
 
 func _run(ba: String, bb: String, seed_v: int, secs: float, out: FileAccess) -> void:
@@ -90,7 +106,7 @@ func _run(ba: String, bb: String, seed_v: int, secs: float, out: FileAccess) -> 
 		while e.round_live and e.t <= clock:
 			e.step_round()
 		while bi < e.beats.size() and float((e.beats[bi] as Dictionary)["t"]) <= clock:
-			st.add_beat(e.beats[bi])
+			st.add_beat(_dress(e.beats[bi]))
 			bi += 1
 		st._process(dt)
 		view._process(dt)

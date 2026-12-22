@@ -1022,7 +1022,9 @@ static func _capture_arm(r: Rig2D, m: Motion, cap: Dictionary, sd: String) -> fl
 	free *= 1.0 - 0.55 * clampf(m.reaction, 0.0, 1.0)
 	var stance: Dictionary = r.stance()
 	var gone := absf(float(r.pose.get(sd + "_s", 0.0)) - float(stance.get(sd + "_s", 0.0))) + 0.6 * absf(float(r.pose.get(sd + "_e", 0.0)) - float(stance.get(sd + "_e", 0.0)))
-	free *= 1.0 - smoothstep(38.0, 95.0, gone)
+	# No chute gravado o braço do desenho abre longe; quem fecha a guarda de volta é a gravação.
+	if not bool(cap.get("filmed", false)):
+		free *= 1.0 - smoothstep(38.0, 95.0, gone)
 	# Enquanto uma mão bate, a outra volta para o queixo: na gravação ela desce demais para o MMA.
 	free = lerpf(free, minf(free, 0.18), smoothstep(0.0, 0.7, other))
 	return lerpf(free, lerpf(1.0, 0.55, clampf(m.answer, 0.0, 1.0)), smoothstep(0.0, 0.35, own))
