@@ -13,6 +13,8 @@ func _ready() -> void:
 	for id in ids:
 		if not await _run(id, a):
 			bad += 1
+	if a.has("fotos"):
+		OS.kill(OS.get_process_id())   # sair da placa de vídeo por software às vezes trava
 	get_tree().quit(1 if bad > 0 else 0)
 
 

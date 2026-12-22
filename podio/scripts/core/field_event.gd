@@ -14,6 +14,8 @@ var span := [7.6, 8.6]             # marca do mais fraco e do mais forte
 var foul_chance := 0.14
 var wait_t := 0.0
 var lowest := false
+var wait_len := 3.0                # pausa entre tentativas
+var quiet := false                 # sem aviso grande a cada marca (tiros)
 
 
 func _play() -> void:
@@ -42,6 +44,8 @@ func done(m: float, note := "") -> void:
 	if m < 0.0:
 		hud.say("QUEIMOU" if note == "" else note, "Tentativa %d de %d" % [attempt + 1, tries], Hud.CORAL, 2.0)
 		Sfx.aww(0.6)
+	elif quiet:
+		pass
 	else:
 		var sub := note
 		if not sum_mode and m > b4 and attempt > 0:
@@ -50,7 +54,7 @@ func done(m: float, note := "") -> void:
 		cheer(clampf(inverse_lerp(float(span[0]) * 0.9, float(span[1]), m), 0.2, 1.0))
 	_rivals_try()
 	attempt += 1
-	after(3.0, _advance)
+	after(wait_len, _advance)
 
 
 func _rivals_try() -> void:

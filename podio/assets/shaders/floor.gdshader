@@ -1,4 +1,5 @@
 shader_type spatial;
+render_mode cull_disabled;
 #include "toon.gdshaderinc"
 // Pisos: 0 liso, 1 tartan, 2 grama listrada, 3 madeira de quadra, 4 areia, 5 concreto, 6 terra, 7 tatame, 8 lona, 9 grama alta
 uniform int kind = 0;
@@ -17,6 +18,7 @@ float fb(vec2 p) { return 0.55 * n(p) + 0.3 * n(p * 2.1 + 3.0) + 0.15 * n(p * 4.
 void fragment() {
 	vec2 p = wp.xz;
 	float px = length(fwidth(p));
+	if (!FRONT_FACING) { NORMAL = -NORMAL; }
 	float near = clamp(1.4 - px * 60.0, 0.0, 1.0);
 	float mid = clamp(1.4 - px * 6.0, 0.0, 1.0);
 	vec3 c = col;

@@ -1,0 +1,53 @@
+class_name Save
+extends RefCounted
+## Progresso, recordes e opções em user://podio.json.
+
+const PATH := "user://podio.json"
+static var d := {"opcoes": {"dif": 1, "quality": 2, "fx": 0.9, "music": 0.6, "crowd": 0.8, "full": false, "mouse": 1.0}, "recordes": {}, "jogos": {}, "total": {}}
+
+
+static func read() -> void:
+	if FileAccess.file_exists(PATH):
+		var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+		if v is Dictionary:
+			for k: String in v:
+				if d.has(k) and d[k] is Dictionary and v[k] is Dictionary:
+					(d[k] as Dictionary).merge(v[k], true)
+	apply()
+
+
+static func write() -> void:
+	var f := FileAccess.open(PATH, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(d))
+
+
+static func opt(k: String) -> Variant:
+	return d["opcoes"][k]
+
+
+static func apply() -> void:
+	Stage.quality = int(opt("quality"))
+	Sfx.vol_fx = float(opt("fx"))
+	Sfx.vol_music = float(opt("music"))
+	Sfx.vol_crowd = float(opt("crowd"))
+	Ctl.mouse_sens = float(opt("mouse"))
+	if DisplayServer.get_name() != "headless":
+		var want := DisplayServer.WINDOW_MODE_FULLSCREEN if bool(opt("full")) else DisplayServer.WINDOW_MODE_WINDOWED
+		if (DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN) != bool(opt("full")):
+			DisplayServer.window_set_mode(want)
+
+
+## Guarda a marca do jogador se for a melhor dele. Devolve true se bateu.
+static func record(ev: Dictionary, row: Dictionary) -> bool:
+	if not ev.has("rm"):
+		return false
+	var v := float(row["valor"])
+	if v <= 0.0 or str(row["txt"]) == "" or str(row["txt"]) == "sem marca":
+		return false
+	var old: Dictionary = d["recordes"].get(ev["id"], {})
+	var low := bool(ev.get("menor", false))
+	if old.is_empty() or (v < float(old["v"]) if low else v > float(old["v"])):
+		d["recordes"][ev["id"]] = {"v": v, "txt": row["txt"], "nome": Person.full(row["p"]), "pais": row["p"]["pais"]}
+		return true
+	return false

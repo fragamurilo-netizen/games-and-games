@@ -51,6 +51,8 @@ func _setup() -> void:
 		n.add_child(ath[i])
 		if kind == "remo":
 			ath[i].rotation.y = PI       # remador de costas para a proa
+		else:
+			ath[i].position.y = -0.07
 		var tt := lerpf(float(r[0]), float(r[1]), clampf((power(i) - 0.35) / 0.65, 0, 1.05)) + rng.randfn(0.0, 0.25)
 		d["avg"] = L * K / tt
 		run.append(d)
@@ -170,7 +172,7 @@ func _me(r: Dictionary, dt: float) -> void:
 	rh.freq = (float(ev["p"]["ritmo"]) + 0.55 * rush + 0.5 * start)
 	rh.step(dt)
 	energy = clampf(energy - dt * (0.052 * rush + 0.0035) * (1.25 - 0.4 * my_q) + dt * 0.006 * (1.0 - rush), 0, 1)
-	var top := vbase * (0.79 + 0.2 * my_q) * (0.98 + 0.035 * float(P()["forca"])) * (1.0 + 0.085 * rush) * byd(1.03, 1.0, 0.985)
+	var top := vbase * (0.775 + 0.2 * my_q) * (0.98 + 0.035 * float(P()["forca"])) * (1.0 + 0.085 * rush) * byd(1.03, 1.0, 0.985)
 	if energy < 0.03:
 		top *= 0.94
 	r["v"] = lerpf(float(r["v"]), top, 1.0 - exp(-dt * 0.55))
