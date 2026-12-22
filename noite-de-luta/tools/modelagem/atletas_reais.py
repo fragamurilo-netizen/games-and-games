@@ -205,6 +205,9 @@ def main():
     baked = json.loads((MUNDO / "modelos_foto.json").read_text())["atletas"]
     sil = json.loads((AQUI / "silhueta_atletas.json").read_text())
     tall = json.loads((AQUI / "altura_cabelo.json").read_text())
+    likeness = json.loads((AQUI / "cortes_fotos.json").read_text())
+    traits = json.loads((AQUI / "rosto_fotos.json").read_text())
+    widths = json.loads((AQUI / "corpo_fotos.json").read_text())
     rows = {}
     women = set((AQUI / "mulheres.txt").read_text().split())
     for line in (AQUI / "notas_atletas.txt").read_text().splitlines():
@@ -303,10 +306,22 @@ def main():
         if not ok:
             e["hs"] = hair_names.index(pick(HAIR[word][1 if dark else 0], slug, "cabelo"))
             stats["hs"] += 1
+        # Entre os cortes do mesmo tipo, fica o de silhueta mais parecida com a da foto (cortes.py).
+        crespo = re.compile("Crespo|Waves|Afro|Esponja|Locs|Twists|Dreads|[Nn]agô|Black power|High top|Freeform")
+        straight = re.compile("Liso|Ivy|Social|[Ff]ranja|French|César|Repartido|Topete|Pompadour|desarrumado|Para trás")
+        braided = word in ("trancas", "trancinhas", "trancas_longas", "dreads_curto", "twists", "afro", "afro_grande", "flattop")
+        fits = [(i, k) for i, k in zip(*likeness.get(slug, ([], []))) if re.search(SAME[word], hair_names[i]) and not FANCY.search(hair_names[i])
+                and (braided or not (straight if dark else crespo).search(hair_names[i]))
+                and not (word == "curto_tras" and re.search("[Ll]ong", hair_names[i]))]
+        if fits and word != "careca" and "semente" not in vis:
+            # Empate técnico na silhueta: um dos quatro primeiros, para o elenco não repetir o mesmo desenho.
+            near = [i for i, k in fits if k >= fits[0][1] - 3][:4]
+            e["hs"] = pick(near, slug, "silhueta")
+            stats["hs"] += 1
         # Altura do cabelo na foto: "curto" vai do quase raspado ao de dois dedos.
         high = tall.get(slug)
         if high is not None and word in ("curto", "topete", "maquina", "curto_tras") and not fem:
-            if word == "curto" and high < 1.65:
+            if word == "curto" and high < 1.65 and not fits:
                 e["hs"] = hair_names.index(pick(LOW[1 if dark else 0], slug, "rente"))
             e["an_volume"] = clip((high - 1.95) / 0.9, -0.95, 0.6)
         if have.get("hc") not in HC_SAME[color] and not (word == "careca" and not color):
@@ -360,6 +375,30 @@ def main():
         if not fem:
             e["chest_hair"] = [0.0, 0.3, 0.6, 0.92][h]
         out[slug] = e
+    # Larguras do corpo na foto de corpo inteiro (corpo_medidas.py), inclusive dos revisados: nelas
+    # não há escolha de desenho, só medida.
+    for slug, row in widths.items():
+        out.setdefault(slug, {})["mc"] = row
+    # Acertos feitos olhando a foto, por cima de tudo.
+    fixed = set()
+    for line in (AQUI / "acertos_atletas.txt").read_text().splitlines():
+        if line and line[0] != "#":
+            slug, _, fix = line.partition(" ")
+            fix = json.loads(fix)
+            out.setdefault(slug, {}).update(fix)
+            fixed |= {(slug, k) for k in fix}
+    # Cor dos olhos, expressão e tons do rosto na foto (rosto_medidas.py).
+    for slug, row in traits.items():
+        if slug in REVISADOS:
+            row = {k: v for k, v in row.items() if k in ("tm", "pm", "ps")}
+        out.setdefault(slug, {}).update({k: v for k, v in row.items() if (slug, k) not in fixed})
+    # Visual completo de fábrica: a semente diz ao jogo que o jogador não trocou o rosto (RealPhotos._factory_look).
+    for slug, row in sheet.items():
+        if "semente" in row.get("visual", {}):
+            for k in ("hs", "bd"):
+                if (slug, k) not in fixed:
+                    out.get(slug, {}).pop(k, None)
+            out.setdefault(slug, {})["fab"] = row["visual"]["semente"]
     for slug, kin in wrote.items():
         out.setdefault(slug, {})["eth"] = kin
     # Ninguém do elenco aparece grisalho nas fotos: sem isto o jogo sorteava fio branco pela idade.

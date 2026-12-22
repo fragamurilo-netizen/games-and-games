@@ -384,7 +384,7 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 	r.arm_k = float(volumes.arm)/0.25
 	r.leg_k = float(volumes.thigh)/0.36
 	r.chest_k = float(volumes.chest)/0.85
-	r.belly = clampf((float(volumes.waist)-0.64)*1.7,0.0,0.8)
+	r.belly = clampf((float(volumes.waist)-0.675)*1.7,0.0,0.8)
 	if r.fem:
 		# Lutadora: ombro e caixa torácica mais estreitos que os do homem do mesmo peso.
 		r.chest_k *= 0.95
