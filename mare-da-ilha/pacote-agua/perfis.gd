@@ -89,6 +89,45 @@ static func ponto(cam: float, p: float, col: float) -> Vector4:
 	return r
 
 
+## Alturas em que o perfil passa pela posição `x`, em ordem crescente (três ou mais = lábio por cima).
+static func cortes(cam: float, p: float, x: float, passo := 3) -> PackedFloat32Array:
+	var l := linha(p)
+	var l0 := mini(int(l), LIN - 2)
+	var fl := l - l0
+	var k0 := clampi(int(cam), 0, CAM - 2)
+	var fk := clampf(cam - k0, 0.0, 1.0)
+	var a := (k0 * LIN + l0) * COL * 4
+	var b := a + COL * 4
+	var c := a + LIN * COL * 4
+	var e := c + COL * 4
+	var wa := (1.0 - fk) * (1.0 - fl)
+	var wb := (1.0 - fk) * fl
+	var wc := fk * (1.0 - fl)
+	var we := fk * fl
+	var r := PackedFloat32Array()
+	var x0 := 0.0
+	var i0 := 0
+	var i := 0
+	while true:
+		var o := i * 4
+		var x1 := d[a + o] * wa + d[b + o] * wb + d[c + o] * wc + d[e + o] * we - x
+		if i > 0 and x0 * x1 <= 0.0 and absf(x1 - x0) > 1e-5:
+			var q := i0 * 4 + 1
+			var y0 := d[a + q] * wa + d[b + q] * wb + d[c + q] * wc + d[e + q] * we
+			q = o + 1
+			var y1 := d[a + q] * wa + d[b + q] * wb + d[c + q] * wc + d[e + q] * we
+			var y := lerpf(y0, y1, x0 / (x0 - x1))
+			if r.is_empty() or absf(r[-1] - y) > 0.004:
+				r.append(y)
+		if i == COL - 1:
+			break
+		x0 = x1
+		i0 = i
+		i = mini(i + passo, COL - 1)
+	r.sort()
+	return r
+
+
 static func por_camada(t: PackedFloat32Array, cam: float) -> float:
 	var k := clampi(int(cam), 0, CAM - 2)
 	return lerpf(t[k], t[k + 1], clampf(cam - k, 0.0, 1.0))

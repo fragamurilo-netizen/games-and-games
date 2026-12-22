@@ -589,6 +589,38 @@ func altura_em(x: float, z: float) -> float:
 	return maxf(melhor * e.H * e.A + swell_fundo(x, z) * 0.6 + mare, _varrido(x, z))
 
 
+## Ar em volta do ponto: x = água logo abaixo, y = lábio logo acima (INF quando o céu está livre).
+## Dentro do tubo a conta de `altura_em` daria o alto do lábio; aqui vale a parede.
+func vao(p: Vector3) -> Vector2:
+	var o := onda_em(p.x, p.z)
+	if o == null:
+		return Vector2(altura_em(p.x, p.z), INF)
+	var e := estado(o, p.x)
+	var ha := e.H * e.A
+	var ys := Perfis.cortes(e.cam, e.p, (p.z - o.zc) / (e.H * e.st))
+	if ys.is_empty():
+		return Vector2(altura_em(p.x, p.z), INF)
+	var base := swell_fundo(p.x, p.z) * 0.6 + mare
+	var y0 := (p.y - base) / maxf(ha, 0.02)
+	var i := 0
+	while i + 2 < ys.size():
+		if y0 <= (ys[i + 1] + ys[i + 2]) * 0.5:
+			return Vector2(maxf(ys[i] * ha + base, _varrido(p.x, p.z)), ys[i + 1] * ha + base)
+		i += 2
+	return Vector2(maxf(ys[i] * ha + base, _varrido(p.x, p.z)), INF)
+
+
+## Dá para ver `b` a partir de `a` sem atravessar água nem areia? Confere mais pontos perto de `b`,
+## onde o lábio, que é fino, passa por cima.
+func livre_entre(a: Vector3, b: Vector3, n := 9) -> bool:
+	for i in n:
+		var p := b.lerp(a, pow(float(i + 1) / float(n), 1.7))
+		var v := vao(p)
+		if p.y < v.x - 0.04 or p.y > v.y + 0.04 or p.y < chao(p.x, p.z):
+			return false
+	return true
+
+
 ## Coluna do perfil mais próxima do ponto (z, y), procurando perto de `col0` (ou em tudo se < 0).
 func coluna_perto(o: Onda, x: float, z: float, y: float, col0 := -1.0, e: Est = null) -> float:
 	if e == null:

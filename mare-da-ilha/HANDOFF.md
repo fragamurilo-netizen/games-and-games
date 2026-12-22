@@ -99,6 +99,17 @@ molhado, debaixo d'água e na onda.
 **Falta conferir:** no replay e em câmera lenta, e o custo numa placa de verdade. Para desligar e comparar:
 `Vento.ligado = false`. Ao fechar, o Godot avisa de alguns recursos não liberados; é inofensivo.
 
+## Câmeras
+
+`scripts/jogo/cinegrafista.gd`. Cada modo tem uma lista de lugares em ordem de preferência; `_escolhe` usa o
+primeiro de onde se vê o surfista sem água no meio (`Mar.livre_entre`), então no tubo a câmera entra ou vai
+para a frente da boca. `Mar.vao` diz a água de baixo e o lábio de cima num ponto; `altura_em` só enxerga o
+alto do lábio e não serve dentro do tubo. Para medir quantos quadros cada câmera perde numa onda:
+
+```bash
+godot --headless --fixed-fps 20 --path . -- --tool=video_surf --so_mede=1 --eu=simmers --pico=teahupoo --semente=9
+```
+
 ## Prévia de Windows
 
 `bash tools/exportar.sh /tmp/saida windows` gera `Swellborn.exe` e `Swellborn.pck` com o LEIA-ME (cerca de um minuto). A 0.9.0

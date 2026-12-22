@@ -355,7 +355,8 @@ void fragment() {
 	float cav = mix(0.72 + 0.28 * bol, 0.16 + 0.84 * fundo_t, rolo);
 	ALBEDO = mix(vec3(0.66, 0.70, 0.72), vec3(0.80, 0.83, 0.845), rolo) * F * cav;
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(mix(n, nesp, F)), 0.0)).xyz);
-	float micro = clamp(ruga * 0.12 + perdido * 0.34 + 0.07 + 0.13 * curva + smoothstep(2.0, 24.0, dist) * 0.15 + smoothstep(20.0, 500.0, dist) * 0.12, 0.03, 0.46);
+	float micro = clamp(ruga * 0.12 + perdido * 0.34 + 0.07 + 0.13 * curva + smoothstep(2.0, 24.0, dist) * 0.15 + smoothstep(20.0, 500.0, dist) * 0.12
+		+ parede * 0.11, 0.03, 0.46);   // na parede as estrias finas espalham o sol: sem fileira de risquinhos brancos
 	ROUGHNESS = mix(micro, 0.92, F);
 	ROUGHNESS = min(ROUGHNESS + chuva * 0.16 * smoothstep(6.0, 40.0, dist), 0.95);
 	SPECULAR = mix(0.255, 0.15, F);

@@ -52,6 +52,8 @@ var rng := RandomNumberGenerator.new()
 var _prox_id := 0
 var _prox_t := 0.0
 var _serie_resta := 0
+var so_serie := false         # escola: toda onda é boa, sem espera
+var cavado := 0.0             # soma ao tipo das próximas ondas (mais tubo)
 var _pausa := 0
 var _img := PackedFloat32Array()
 var _tex_linhas: ImageTexture
@@ -74,6 +76,7 @@ func montar(p: Dictionary, cond := {}) -> void:
 	z_pico = float(p.get("z_pico", -120.0))
 	t_co = float(p.get("tubo_dura", 2.4))
 	rng.seed = int(cond.get("semente", 11))
+	so_serie = bool(cond.get("so_serie", false))
 	cb = 1.06 * sqrt(G * altura)
 	prof_quebra = altura / float(p.get("gama", 0.95))
 	declive_fora = float(p.get("declive", 0.05))
@@ -207,7 +210,10 @@ func _nova_onda() -> void:
 	o.id = _prox_id
 	_prox_id += 1
 	o.chegada = _prox_t
-	if _serie_resta > 0:
+	if so_serie:
+		o.serie = true
+		o.forca = rng.randf_range(0.95, 1.05)
+	elif _serie_resta > 0:
 		_serie_resta -= 1
 		o.serie = true
 		o.forca = rng.randf_range(0.9, 1.12)
@@ -228,7 +234,7 @@ func _preenche(o: Onda) -> void:
 	ru.seed = o.id * 31 + int(pico.get("semente", 3))
 	ru.frequency = 0.02
 	var var_s := float(pico.get("variacao", 0.5))
-	var base_cam := float(pico.get("tipo", 1.6))
+	var base_cam := float(pico.get("tipo", 1.6)) + cavado
 	var alc := float(pico.get("alcance", 160.0))
 	var alc2 := float(pico.get("alcance_tras", 60.0))
 	var sec_h: Array = pico.get("tubos", [])    # [[x, largura, camada], ...] trechos mais cavados
@@ -581,6 +587,38 @@ func altura_em(x: float, z: float) -> float:
 	if melhor < -1e8:
 		melhor = 0.0
 	return maxf(melhor * e.H * e.A + swell_fundo(x, z) * 0.6 + mare, _varrido(x, z))
+
+
+## Ar em volta do ponto: x = água logo abaixo, y = lábio logo acima (INF quando o céu está livre).
+## Dentro do tubo a conta de `altura_em` daria o alto do lábio; aqui vale a parede.
+func vao(p: Vector3) -> Vector2:
+	var o := onda_em(p.x, p.z)
+	if o == null:
+		return Vector2(altura_em(p.x, p.z), INF)
+	var e := estado(o, p.x)
+	var ha := e.H * e.A
+	var ys := AguaPerfis.cortes(e.cam, e.p, (p.z - o.zc) / (e.H * e.st))
+	if ys.is_empty():
+		return Vector2(altura_em(p.x, p.z), INF)
+	var base := swell_fundo(p.x, p.z) * 0.6 + mare
+	var y0 := (p.y - base) / maxf(ha, 0.02)
+	var i := 0
+	while i + 2 < ys.size():
+		if y0 <= (ys[i + 1] + ys[i + 2]) * 0.5:
+			return Vector2(maxf(ys[i] * ha + base, _varrido(p.x, p.z)), ys[i + 1] * ha + base)
+		i += 2
+	return Vector2(maxf(ys[i] * ha + base, _varrido(p.x, p.z)), INF)
+
+
+## Dá para ver `b` a partir de `a` sem atravessar água nem areia? Confere mais pontos perto de `b`,
+## onde o lábio, que é fino, passa por cima.
+func livre_entre(a: Vector3, b: Vector3, n := 9) -> bool:
+	for i in n:
+		var p := b.lerp(a, pow(float(i + 1) / float(n), 1.7))
+		var v := vao(p)
+		if p.y < v.x - 0.04 or p.y > v.y + 0.04 or p.y < chao(p.x, p.z):
+			return false
+	return true
 
 
 ## Coluna do perfil mais próxima do ponto (z, y), procurando perto de `col0` (ou em tudo se < 0).

@@ -14,12 +14,17 @@ var giro := Vector2.ZERO          # ajuste do jogador (analógico direito ou mou
 var tremor := 0.0
 var zoom := 1.0
 var submersa := 0.0
+var tapado := false               # a água está na frente do surfista
 var _off := Vector3(0, 1.8, 4.0)
 var _olha := Vector3.ZERO
 var _fov := 55.0
 var _corte := true
 var _fixo := Vector3.ZERO
 var _t := 0.0
+var _junto := false
+var _cand := 0
+var _t_cand := 0.0
+var _cego := 0.0                  # há quanto tempo a água tapa o surfista
 var _t_corte := 0.0
 var _dir := Vector3(0, 0, -1)
 var _rng := RandomNumberGenerator.new()
@@ -61,12 +66,36 @@ func _centro() -> Vector3:
 	return c.global_transform * c._p[2]
 
 
-## Ponto de vista ao lado da onda que não fica dentro da água nem atrás do lábio.
+## Ponto de vista que não fica dentro da água. Debaixo do lábio, fica entre a parede e o teto do tubo.
 func _livra(p: Vector3, folga := 0.45) -> Vector3:
-	var y := mundo.mar.altura_em(p.x, p.z)
-	var ch := mundo.mar.chao(p.x, p.z)
-	p.y = maxf(p.y, maxf(y, ch) + folga)
+	var v := mundo.mar.vao(p)
+	var piso := maxf(v.x, mundo.mar.chao(p.x, p.z))
+	if v.y == INF:
+		p.y = maxf(p.y, piso + folga)
+	else:
+		var g := maxf(v.y - piso, 0.0)
+		p.y = clampf(p.y, piso + minf(folga, g * 0.45), v.y - minf(0.35, g * 0.45))
 	return p
+
+
+## Primeiro lugar da lista de onde dá para ver o surfista. Só troca quando a água tapa a vista, e
+## volta para o preferido assim que ele abre.
+func _escolhe(lista: Array[Vector3], c: Vector3, dt: float) -> Vector3:
+	var rosto := c + Vector3(0, 0.25, 0)
+	_t_cand += dt
+	_cand = mini(_cand, lista.size() - 1)
+	if _corte or _t_cand > 0.12:
+		var fim := lista.size()
+		if not _corte and mundo.mar.livre_entre(_livra(lista[_cand], 0.3), rosto):
+			fim = _cand if _t_cand > 0.5 else 0
+		else:
+			_t_cand = 0.0
+		for i in fim:
+			if mundo.mar.livre_entre(_livra(lista[i], 0.3), rosto):
+				_cand = i
+				_t_cand = 0.0
+				break
+	return lista[_cand]
 
 
 func passo(dt: float) -> void:
@@ -95,21 +124,19 @@ func passo(dt: float) -> void:
 				# anda na mesma linha da onda, alguns metros atrás; no tubo chega mais perto e fica lá dentro
 				var sent := signf(s.vel.x) if absf(s.vel.x) > 1.0 else l
 				var d := lerpf(4.8, 2.5, s.no_tubo)
-				for i in 6:
-					var e2 := mar.estado(s.onda, c.x - sent * d)
-					if e2.p < 1.12 or sent != l:
-						break
-					d *= 0.8
-				var xx := c.x - sent * d
-				var col := clampf(s.col + lerpf(6.0, 0.0, s.no_tubo), 60.0, 210.0)
-				var q := mar.ponto(s.onda, xx, col)
 				var alto := lerpf(1.75, 0.95, s.no_tubo)
-				pos = q + s.normal.lerp(Vector3.UP, 0.55).normalized() * alto + Vector3(0, 0, lerpf(1.7, 0.25, s.no_tubo))
+				var fora := lerpf(1.7, 0.25, s.no_tubo)
+				var col := s.col + lerpf(6.0, 0.0, s.no_tubo)
+				var cima := s.normal.lerp(Vector3.UP, 0.55).normalized()
+				var lista: Array[Vector3] = []
+				for q: Array in [[1.0, 1.0, 0.0], [0.7, 0.8, 0.3], [0.5, 0.7, 0.7], [0.7, 0.45, 0.0], [0.5, 0.45, 0.0], [0.35, 0.5, 0.3], [0.55, 0.6, 2.0]]:
+					var pe := mar.ponto(s.onda, c.x - sent * d * float(q[0]), clampf(col + float(q[2]) * 14.0, 60.0, 210.0))
+					lista.append(pe + cima * alto * float(q[1]) + Vector3(0, 0, fora * float(q[1])))
+				pos = _escolhe(lista, c, dt)
 				if s.estado == Surfista.VOANDO:
 					pos.y = maxf(pos.y, c.y - 0.3)
 				olha = c + Vector3(sent * 1.6, 0.05, 0.1)
 				fv = lerpf(62.0, 82.0, s.no_tubo) + clampf(s.vel_rel - 8.0, 0.0, 8.0) * 1.2
-				livra = s.no_tubo < 0.3
 				k = 7.0
 			elif s.estado == Surfista.MERGULHO:
 				pos = c - fr * 3.0 + Vector3(0, 0.7, 0)
@@ -126,8 +153,10 @@ func passo(dt: float) -> void:
 					k = 3.5
 		CANAL:
 			var sent := l
-			pos = Vector3(c.x + sent * 7.5, 0.0, c.z + 7.0)
-			pos = _livra(pos, 1.15)
+			var lista: Array[Vector3] = []
+			for q: Vector3 in [Vector3(7.5, 1.15, 7.0), Vector3(9.5, 0.85, 4.8), Vector3(10.0, 0.6, 2.8), Vector3(10.0, 0.45, 1.7), Vector3(8.0, 0.4, 0.8), Vector3(6.0, 0.35, 0.3), Vector3(4.0, 0.35, 0.2)]:
+				lista.append(_livra(Vector3(c.x + sent * q.x, -50.0, c.z + q.z), q.y))
+			pos = _escolhe(lista, c, dt)
 			olha = c + Vector3(-sent * 0.8, 0.15, -0.6)
 			fv = 48.0
 			k = 4.0
@@ -139,10 +168,13 @@ func passo(dt: float) -> void:
 			fv = clampf(rad_to_deg(2.0 * atan(3.6 / maxf(c.distance_to(pos), 6.0))), 3.5, 40.0)
 			k = 2.0
 		DRONE:
-			pos = c + Vector3(l * 9.0, 9.5, 11.0)
+			var lista: Array[Vector3] = []
+			for q: Vector3 in [Vector3(9.0, 9.5, 11.0), Vector3(11.0, 6.0, 12.0), Vector3(13.0, 3.6, 9.5), Vector3(12.0, 2.2, 5.0), Vector3(14.0, 1.4, 3.2), Vector3(12.0, 0.8, 1.5), Vector3(8.0, 0.4, 0.5)]:
+				lista.append(c + Vector3(l * q.x, q.y, q.z))
+			pos = _escolhe(lista, c, dt)
 			olha = c + Vector3(l * 1.5, 0, -1.0)
 			fv = 52.0
-			k = 2.2
+			k = 2.2 if _cand < 3 else 4.0
 		PRIMEIRA:
 			var co := alvo.corpo
 			var g := co.global_transform.basis * Basis(co._g[4]) if not co.solto else co.global_transform.basis * Basis(co._g[4])
@@ -161,11 +193,32 @@ func passo(dt: float) -> void:
 			livra = false
 			k = 40.0
 		AGUA:
-			if _corte or _fixo.distance_to(c) > 22.0:
-				_fixo = c + Vector3(signf(s.vel.x) * 11.0 if surf else l * 5.0, 0, 3.2)
+			# boia onde o surfista vai passar daqui a dois segundos; quando ele passa, espera mais à frente
+			# e, quando o tubo fecha, nada na frente dele, olhando para dentro
+			var vh := Vector3(s.vel.x, 0.0, s.vel.z)
+			var antes := _junto
+			_junto = surf and s.no_tubo > (0.05 if _junto else 0.35)
+			if antes != _junto:
+				_corte = true
+			var passou := surf and vh.length() > 1.0 and (c - _fixo).dot(vh.normalized()) > 1.2
+			if _corte or passou or _cego > 0.2 or _fixo.distance_to(c) > 30.0:
+				_fixo = c + Vector3(l * 5.0, 0, 3.2)
+				if surf:
+					var lista: Array[Vector3] = []
+					for q: Vector2 in [Vector2(2.0, 3.0), Vector2(1.6, 1.8), Vector2(1.2, 1.0), Vector2(0.8, 2.0), Vector2(0.5, 1.0)]:
+						lista.append(_livra(c + vh * q.x + Vector3(0, -50.0, q.y), 0.28))
+					_cand = 0
+					_t_cand = 9.0
+					_fixo = _escolhe(lista, c, dt)
+				_cego = 0.0
 			pos = _livra(_fixo, 0.28)
+			if _junto:
+				var lista: Array[Vector3] = []
+				for q: Vector3 in [Vector3(6.0, 0.35, 1.6), Vector3(5.5, 0.35, 0.7), Vector3(4.0, 0.35, 0.3), Vector3(2.8, 0.35, 0.2)]:
+					lista.append(_livra(Vector3(c.x + signf(s.vel.x) * q.x, -50.0, c.z + q.z), q.y))
+				pos = _escolhe(lista, c, dt)
 			olha = c
-			fv = clampf(rad_to_deg(2.0 * atan(2.6 / maxf(c.distance_to(pos), 1.5))), 22.0, 78.0)
+			fv = clampf(rad_to_deg(2.0 * atan(2.4 / maxf(c.distance_to(pos), 1.5))), 13.0, 78.0)
 			k = 9.0
 		LIVRE:
 			return
@@ -176,7 +229,7 @@ func passo(dt: float) -> void:
 		var ex := Vector3.UP.cross(v).normalized()
 		v = v.rotated(ex, clampf(giro.y, -0.7, 0.9))
 		pos = olha + v
-		livra = livra or s.no_tubo < 0.3
+		livra = true
 	if modo == PRIMEIRA:
 		var b := Basis.looking_at(olha - pos, Vector3.UP).rotated(Vector3.UP, giro.x)
 		olha = pos - b.z * 4.0 + Vector3(0, -giro.y * 3.0, 0)
@@ -194,7 +247,7 @@ func passo(dt: float) -> void:
 		_olha = _olha.lerp(olha - c, 1.0 - exp(-dt * k * 1.4))
 		_fov = lerpf(_fov, fv, 1.0 - exp(-dt * 3.0))
 	var p := c + _off
-	if modo in [PRAIA, AGUA]:
+	if modo == PRAIA or (modo == AGUA and not _junto):
 		p = pos                       # tripé: a câmera fica, só o olhar acompanha
 	if livra:
 		p = _livra(p, 0.30)
@@ -212,7 +265,10 @@ func passo(dt: float) -> void:
 			up = Vector3.UP.lerp(alvo.corpo.global_transform.basis * (Basis(alvo.corpo._g[4]) * Vector3.UP), 0.55).normalized()
 		look_at(o, up)
 	fov = clampf(_fov / zoom, 3.0, 120.0)
-	var ag := mar.altura_em(p.x, p.z)
+	if Engine.get_process_frames() % 3 == 0 or not is_inside_tree():
+		tapado = surf and not (modo in [PRIMEIRA, PRANCHA]) and not mar.livre_entre(p, c + Vector3(0, 0.25, 0))
+	_cego = _cego + dt if tapado else 0.0
+	var ag := mar.vao(p).x
 	submersa = 1.0 if p.y < ag - 0.02 and s.no_tubo < 0.2 and not (surf and modo == ATRAS) else 0.0
 
 
@@ -221,15 +277,17 @@ func _dirigir() -> void:
 	var s := alvo.s
 	var surf := s.estado in [Surfista.SURFANDO, Surfista.VOANDO, Surfista.SUBINDO]
 	var minimo := 2.6 if surf else 4.5
-	if _t_corte < minimo:
+	if _t_corte < minimo and not (_cego > 0.25 and _t_corte > 0.5):
 		return
 	var quer := modo
 	if s.no_tubo > 0.6:
-		quer = [CANAL, ATRAS, PRIMEIRA][_rng.randi() % 3]
+		quer = [CANAL, ATRAS, PRIMEIRA, AGUA][_rng.randi() % 4]
 	elif surf:
 		quer = [CANAL, PRAIA, ATRAS, DRONE, AGUA, CANAL][_rng.randi() % 6]
 	else:
 		quer = [ATRAS, DRONE, AGUA, PRAIA][_rng.randi() % 4]
+	if _cego > 0.25 and quer == modo:
+		quer = CANAL if modo != CANAL else DRONE
 	if quer != modo or _t_corte > minimo * 1.6:
 		cortar(quer)
 
