@@ -724,12 +724,18 @@ func _work_in(c: Vector2i) -> Array:
 	var out: Array = []
 	var emp: Dictionary = cfg.get("empregos", {})
 	var civic := CivicPlan.of(data, InteriorStreamer.REGIONS)
+	var commerce := CommercePlan.of(data, civic)
 	for b: Dictionary in data.buildings_in_cell(c.x, c.y):
 		var kind: String = kinds[int(b["kind"])] if int(b["kind"]) < kinds.size() else ""
 		# prédio de serviço (hospital, escola, delegacia...): emprego pelo uso, não pela caixa do mapa
 		var ci := civic.info(int(b["id"]))
 		if not ci.is_empty():
 			kind = String(ci["uso"])
+		else:
+			# comércio de bairro (padaria, bar, oficina...): emprego pelo tipo da loja
+			var shop := commerce.kind_of(int(b["id"]))
+			if shop != "":
+				kind = shop
 		if emp.has(kind) and CostaVerde.cell_of(Vector3(float(b["x"]), 0, float(b["z"]))) == c:
 			out.append([int(b["id"]), kind])
 	_work_cache[c] = out

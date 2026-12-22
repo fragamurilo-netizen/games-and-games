@@ -3933,8 +3933,8 @@
    0.9
   ],
   "tags": [],
-  "atividades": [],
-  "slots": [],
+  "atividades": ["lavar_roupa"],
+  "slots": [{"usar": [0, 0, 0.7], "chegar": [0, 0, 0.75], "rot": 180, "pose": "em_pe_usando"}],
   "partes": [
    {
     "f": "rbox",

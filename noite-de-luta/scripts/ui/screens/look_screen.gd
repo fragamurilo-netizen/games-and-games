@@ -53,6 +53,7 @@ class RigPreview extends Control:
 	var kit_detail := false
 
 	func _lighting(ground: float, unit: float) -> void:
+		rig.sculpt = AppSettings.cinema
 		if not AppSettings.cinema:
 			material = null
 			return

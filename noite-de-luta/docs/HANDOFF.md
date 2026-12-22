@@ -1,5 +1,28 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 185 de 21/12/2026 — CagePulse MMA 3.67.0 (versionCode 214) — Os dados de todos os atletas reais
+
+- **Históricos.** `data/world/carreiras.json` traz a carreira inteira de 2.133 atletas reais (38.123 lutas), do UFC e das outras ligas, com data, adversário, golpe, round, tempo e evento. `RealBouts.career` abre só a lista pedida. As lutas reais passaram de 43% para 97% dos cartéis (UFC de 41% para 99%, ACA de 8% para 91%). `fit_record`: no UFC vale o cartel publicado no site quando ele cobre a lista inteira. Em 42 atletas a lista passa do site (estreante com o cartel só do UFC, luta recente fora da ficha) e vale a soma das lutas. `ufc_start_probe` confere as duas situações. Nas outras ligas vale a lista. Os 10.097 elos entre atletas do elenco contam a mesma noite nos dois lados.
+- **Nível.** `tools/carreiras_forca.py` mede cada um pela força de quem enfrentou, com todas as ligas na mesma régua. Prevê cerca de 63% das lutas do UFC de 2025 e 2026 usando só o que veio antes. No UFC a escada de níveis por categoria é a mesma e muda quem está em cada degrau.
+- **Atributos, artes e traços.** `RealRefino` aplica `data/world/atletas_refino.json` em `RealWorld._put`: 18 atributos com prova própria, arte de formação, segunda arte, dois traços, potencial e base. Sem arte definida eram 64% e são 15%. Com segunda arte eram 25% e são 61%. O par de traços mais comum saiu de quase metade do elenco para 6%.
+- **Prioridade.** O que está escrito à mão no elenco vence. Num elenco importado, só recebe a ficha quem continua igual ao do jogo na parte esportiva. `Evidence`, `_tune_form` e `_align` seguem valendo para quem não tem ficha.
+- **Academias.** A equipe do perfil do Sherdog entra em `academias_reais.json` para quem não tinha fonte (819 academias, 1.563 bases). Não entram academias novas de um atleta só.
+- **Mundo fictício.** `MirrorWorld.rival` dá sempre o mesmo nome de personagem aos adversários que só aparecem nas carreiras. `mirror_world_test` cobre isso.
+- **Saves.** Carreira aberta mantém nível, atributos e traços. O histórico de antes do jogo passa a mostrar as lutas de verdade.
+- **Integração.** Inclui a 3.62.0 (luta 2D, Rodada 179).
+- Dados, contas e como refazer em [ATLETAS_REFINO.md](ATLETAS_REFINO.md). Sem teste em aparelho Android físico.
+
+## Rodada 179 de 21/12/2026 — CagePulse MMA 3.62.0 (versionCode 209) — Luta 2D com corpo, luz e arena de transmissão
+
+- **Corpo.** `assets/anatomy/sculpt.png` guarda o relevo dos músculos em toda a volta do corpo e o `Rig2D` grava em UV.y o quanto cada peça girou (`_turn_code`), então peito, costas, dorsal, coxa e panturrilha acompanham o giro. O shader ACTORS de `StageFX` ilumina esse relevo com refletor principal, teto e dois contraluzes, com sulcos, suor em ilhas e brilho seco ou molhado. A exposição devolve a pele ao tom cadastrado do atleta. Contorno mais fino e sem o halo claro do recorte. O mapa sai de `tools/bake_sculpt.py`.
+- **Calção e equipe.** O tecido recebe a mesma luz, como cilindro com pregas. O rosto do árbitro ganhou luz de frente.
+- **Arena.** `scripts/ui/fight2d/stands.gd` desenha a plateia com pessoas de `assets/arena/plateia.png` (oito pessoas em quatro poses, `tools/bake_crowd.py`), em mais fileiras, até o alto do ginásio. A torcida levanta nos aplausos e os celulares piscam. Vinheta mais leve, dobradiças menores no portão e filetes da lona sem serrilhado.
+- **Luz dos lutadores no celular.** `mat_grade_2d.gdshader` media a posição pela tela inteira, enquanto os eixos dos atletas vêm em fração do palco. No celular, com o palco menor que a tela, o reforço de luz e nitidez caía fora dos corpos. Agora usa o retângulo do palco (`stage_aspect`) e alcança os dois. A plateia deixou de ser desfocada duas vezes e escurecida.
+- **Clinch.** Empurrar na grade agora é feito em passos, com deslocamento limitado, sem o joelho raspando na lona. Vale também para os golpes no clinch e a separação.
+- **Outras telas.** A ficha (`FighterStage`) e o editor de visual usam a mesma pele quando a luz de cinema está ligada.
+- **Integração.** Feita sobre a 3.60.0, com o número reservado entre as frentes de 21/12. Quem juntar por último renumera. Não mexe em rosto, cabelo, tatuagem, retratos (`Portraits.VERSION`), simulação nem save.
+- **Verificação.** 37 provas de movimento, contato, apoio, colisão, quedas, quadris, tecido, luz, arena e telas passaram. No mesmo teste de 180 quadros, em renderização por software, o quadro caiu de 93,7 para 87,2 ms no perfil Equilibrado e de 92,6 para 78,7 ms no Ultra, com 22% menos primitivas. Comparação lado a lado com a 3.60.0 em troca, clinch, chão e nocaute. Sem teste em aparelho Android físico.
+
 ## Rodada 178 de 21/12/2026 — CagePulse MMA 3.60.0 (versionCode 207) — Transmissão e ranking mundial
 
 - **Rankings → Mundial.** `Rankings.worldwide` reúne profissionais ativos pelo peso ou peso por peso, separado por sexo. Soma mérito recente, sequência, atividade e títulos ao rating. Na lista geral desconta a mediana de cada peso. A classificação da liga e a fila do cinturão permanecem independentes.
