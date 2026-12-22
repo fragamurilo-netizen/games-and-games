@@ -554,6 +554,13 @@ func _apply_settings(o: Dictionary) -> void:
 	if game and game.camera:
 		game.camera.mouse_sens = float(o.sens_camera)
 		game.camera.invert_y = bool(o.inverter_y)
+		game.camera.fov_first = float(o.campo_visao)
+		game.camera.head_bob = float(o.balanco)
+		game.camera.pad_sens = float(o.sens_controle)
+		game.camera.aim_sens = float(o.sens_mira)
+		game.camera.set_view(CameraRig.VIEWS.find(String(o.visao)))
+	if game and is_instance_valid(game.player):
+		game.player.apply_options(o)
 
 
 func _build_exit_prompt() -> void:
@@ -676,17 +683,18 @@ func _fill_pause_keys() -> void:
 			["F", "Entrar, roubar ou sair do veículo / montar e desmontar do cavalo"], ["T", "Chamar táxi"], ["B", "Binóculo (espiar e ver o dossiê)"], ["Q / R", "Girar a câmera (segure)"],
 			["Roda ou +/−", "Zoom (o binóculo guarda uma ampliação própria)"], ["Botão do meio", "Arrastar: girar e inclinar a câmera"], ["PgUp / PgDn", "Inclinar a câmera"], ["Home", "Restaurar o ângulo isométrico"], ["Ctrl + roda", "Inclinar a câmera"],
 			["1 a 9", "Atalhos de arma"], ["Tab (segure)", "Roda de armas"], ["X", "Golpe forte / recarregar"], ["N", "Estilo de luta / modo de tiro"], ["Clique", "Golpe rápido / atirar"], ["Botão dir.", "Guarda / mirar"],
-			["Espaço", "Freio de mão / pular corrida"], ["H", "Buzina / assobiar para o cavalo"], ["G", "Sirene (viatura)"], ["M", "Mapa (clique marca, Enter teleporta)"],
+			["Espaço", "Pular, transpor e escalar / freio de mão / pular corrida"], ["H", "Buzina / assobiar para o cavalo"], ["G", "Sirene (viatura)"], ["M", "Mapa (clique marca, Enter teleporta)"],
 			["Esc", "Pausa"], ["J", "Celular"], ["F5", "Salvar partida"], ["Shift / C", "A cavalo: sobe e desce o andamento"], ["E", "Na beira da água: pescar (1-4 isca)"],
-			["O", "Trocar de roupa"],
+			["O", "Trocar de roupa"], ["V", "Trocar a câmera: isométrica, 3ª pessoa, 1ª pessoa"],
+			["Z", "Trocar a ação sugerida"], ["K", "Trocar de ombro na 3ª pessoa (ou botão do meio)"],
 		]
 		_pause_hint.text = "Esc para voltar  ·  F10 para sair do jogo"
 	# Os índices apontam para a lista do dispositivo ativo, sem perder comandos.
-	var groups := [[0, 2, 3, 4, 12, 18, 17, 19], [1, 9, 10, 11, 13, 16], [5, 6, 7, 8, 14, 15, 20, 21]] if Pad.active else [[0, 1, 2, 3, 6, 22, 23, 24, 25, 28], [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], [4, 5, 19, 20, 21, 26, 27]]
+	var groups := [[0, 2, 3, 4, 12, 18, 17, 19], [1, 9, 10, 11, 13, 16], [5, 6, 7, 8, 14, 15, 20, 21]] if Pad.active else [[0, 1, 2, 3, 30, 19, 6, 22, 23, 24, 25, 28], [29, 31, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], [4, 5, 20, 21, 26, 27]]
 	for group in groups.size():
 		for i: int in groups[group]:
 			var k: Array = keys[i]
-			var cap := _keycap(k[0])
+			var cap := _keycap(k[0] if Pad.active else Keymap.shown(k[0]))
 			var l := label(k[1], f_body, 23, TXT, false)
 			l.custom_minimum_size = Vector2(780, 32)
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1414,7 +1422,7 @@ func _process(delta: float) -> void:
 		elif p.surf.state == SurfRide.WIPEOUT or p.surf.duck:
 			lbl_ammo.text = "Ar  ·  %d%%" % roundi(100.0 * clampf(p.surf.breath, 0.0, 1.0))
 		elif p.surf.takeoff_ready():
-			lbl_ammo.text = "%s  ·  Levante agora" % (Pad.label("rb") if Pad.active else "Espaço")
+			lbl_ammo.text = "%s  ·  Levante agora" % (Pad.label("rb") if Pad.active else Keymap.label("freio_mao"))
 		elif p.surf.face_push > 0.15:
 			lbl_ammo.text = "Reme forte para a praia"
 		else:

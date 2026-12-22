@@ -42,6 +42,10 @@ jobs:
         run: bash tools/ci_run.sh sim_test --horas=24
       - name: Partida (sem tela)
         run: bash tools/ci_run.sh play_test
+      - name: 1ª e 3ª pessoa (troca de vista, mira no centro, paredes, dentro de casa, carro)
+        run: bash tools/ci_run.sh view_test
+      - name: Movimentação e controles (pular, transpor, escalar, degrau, queda, troca de teclas)
+        run: bash tools/ci_run.sh movement_test
       - name: Teleporte pelo mapa (chão, célula e estado do jogador)
         run: bash tools/ci_run.sh teleport_test
       - name: Física (Jolt, objetos soltos, batidas)

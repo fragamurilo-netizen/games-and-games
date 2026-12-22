@@ -34,6 +34,38 @@ Pedido da dona: melhorar muito os personagens que já estão no jogo. A base con
 Testes rodados nesta rodada: `check`, `check_makehuman`, `anatomy_test`, `elenco_test`, `family_queue_test`, `passos_test`, `rodas_test`, `region_test`, `criacao_test --partida`, `escultura_test`, `figurino_test`, `armario_test`, `academia_test --todas`, `cuidados_test`, `gestos_test`, `combat_test`, `play_test`, `story_test`, `crowd_test`. Fotos: `--tool=preview_anatomy --so=rosto|corpo|jogo [--expr=falando]`.
 
 O que falta, em ordem: (1) os dentes de cima quase não aparecem ao falar e o sorriso não abre os lábios; (2) rosto de criança ainda parece adulto pequeno (sobrancelha franzida, traços marcados); (3) barba e bigode continuam pintados, sem fios; (4) cabelo sem balanço ao andar; (5) terno, gravata e tailleur como peças por cima, pedidos pela frente dos moradores para o estilo "executivo" (PR 263); (6) a camiseta de baixo das crianças aparece escura na gola.
+## 1ª e 3ª pessoa · 22/12/2026 · branch `claude/project-thread-ipenw5`
+
+Pedido do Murilo: jogar em 1ª e em 3ª pessoa, com gráfico bonito. A isométrica continua. A vista em
+perspectiva tinha saído em `d9828b4`; esta volta é nova e vale para tudo (a pé, veículo, cavalo, água).
+
+- `CameraRig.view` = `ISO`, `THIRD` ou `FIRST`. Tecla V (`camera_vista`) ou Opções; a escolha fica em
+  `user://opcoes.cfg` (`visao`, `campo_visao`, `balanco`). Ferramentas de `tools/` sempre começam em ISO.
+- `LookInput` prende o mouse e solta quando a partida para ou a roda de armas abre. O cursor é decidido
+  só em `Pad._apply_cursor()`; não mexa em `Input.mouse_mode` em outro lugar.
+- Mira: `GameRoot._center_aim()` lança um raio do centro da tela e preenche `Player.aim_point`,
+  `aim_body` e `aim_sky` com `free_aim` ligado. Na isométrica continua o cursor no chão.
+- 1ª pessoa: os olhos vêm do osso da cabeça na pose atual. O corpo é o de sempre; o shader dos
+  personagens recolhe a cabeça pelo parâmetro global `cv_fp_head` (só na lente, a sombra mantém a cabeça).
+  No veículo a lente segue `parts.root` e usa `Vehicle.driver_eye()` quando existir (PR 264).
+- Dentro de prédio não há recorte nem silhueta nessas vistas (`_update_cut`).
+- Gráficos: `Atmosphere.set_street_view()` aplica a tabela `perspectiva` de `data/atmosphere.json`
+  por cima do nível de qualidade.
+- Teste: `view_test` (no CI). Com `--out` tira fotos; `--so=custo` mede o tempo das três vistas.
+
+### Movimentação, interação e controles (mesma branch)
+
+- `scripts/actors/traversal.gd`: Espaço (✕/A sem nada para usar) lê a colisão à frente e decide entre
+  transpor (até 1,25 m e fino), escalar (até 2,15 m) e pular. Move o jogador por curva, põe as mãos na
+  beira com o IK do `GripPose` e desenha a pose por cima do `HumanAnimator`, sem mexer nele. Também
+  guarda `step` (degrau sem tranco no corpo e na câmera) e a velocidade da queda (`fall_damage`).
+- Interação: a distância desconta o quanto o alvo está na frente do olhar (`Player._attention`). Quem
+  está atrás não rouba a tecla E. Com pessoa e objeto ao alcance, Z alterna. E apertado até 0,3 s antes
+  de chegar vale ao chegar.
+- `scripts/core/keymap.gd` + `scripts/ui/controls_panel.gd`: troca de teclas em `user://controles.cfg`.
+  Texto de tecla na tela: escreva a tecla padrão e passe por `Pad.prompt_key` ou `Keymap.shown`, ou use
+  `Keymap.label("acao")`. Ação nova que o jogador possa trocar entra em `Keymap.GROUPS`.
+- Teste: `movement_test` (com `--out` tira fotos das passagens).
 
 ## Revisão de 20/12/2026 · Mundo e surfe
 

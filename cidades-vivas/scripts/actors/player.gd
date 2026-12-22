@@ -1,7 +1,7 @@
 class_name Player
 extends CharacterBody3D
 ## O jogador. A pé: anda relativo à câmera (WASD), corre (Shift), anda agachado (C), sobe meio-fio
-## e escada; interage (E) com portas, móveis, gavetas, balcões e pessoas; entra, rouba e dirige
+## e escada; pula, transpõe mureta e escala muro (Espaço, Traversal); interage (E) com portas, móveis, gavetas, balcões e pessoas; entra, rouba e dirige
 ## veículos (F); chama táxi (T); espia com binóculo (B); bate, atira, assalta (botões do mouse,
 ## 1-3 trocam a arma). Dirigindo: W/S acelera e freia/ré, A/D esterça, Espaço freio de mão,
 ## H buzina, G sirene (viatura). No táxi: escolhe o destino (1-9) e paga a corrida.
@@ -51,6 +51,9 @@ var aim := false
 var aim_point := Vector3.ZERO
 var _tab_ms := 0
 var aim_lock := false             # ferramentas de foto e cenas: o cursor não mexe na mira
+var free_aim := false             # 1ª e 3ª pessoa: aim_point é o ponto exato no centro da tela
+var aim_body: NpcBody             # quem está no centro da tela (free_aim)
+var aim_sky := false              # o centro da tela aponta para o céu (free_aim)
 var prompt := ""
 var _prompt_delay := 0.0
 var _prompt_mode := -1
@@ -74,6 +77,15 @@ var _door_option: Door
 var _held_door: Door
 var _speed := 0.0
 var _crouch := false
+var traversal := Traversal.new()  # pular, transpor, escalar e o peso da queda
+var run_toggle := false           # Opções: um toque liga e desliga a corrida e o agachar
+var crouch_toggle := false
+var _run_on := false
+var _crouch_on := false
+var _still_t := 0.0
+var _want_act := 0.0              # apertou E um instante antes de chegar: vale quando chegar
+var _choice := 0                  # qual das ações ao alcance a tecla E faz (Z troca)
+var _choices := PackedStringArray()
 var _footstep_noise := 0.0
 var bag: Array = []               # itens de valor no bolso
 var _hurt_t := 99.0
@@ -148,6 +160,14 @@ func refresh_body() -> void:
 		game.profile["aparencia"] = looks.duplicate(true)
 
 
+## Opções que mudam o jeito de andar.
+func apply_options(o: Dictionary) -> void:
+	run_toggle = bool(o.get("correr_alterna", false))
+	crouch_toggle = bool(o.get("agachar_alterna", false))
+	_run_on = false
+	_crouch_on = false
+
+
 func _collide(on: bool) -> void:
 	for c in get_children():
 		if c is CollisionShape3D:
@@ -212,10 +232,18 @@ func _physics_process(delta: float) -> void:
 		_prompt_delay = 0.10
 		_prompt_mode = mode
 		_update_prompt()
+	if _want_act > 0.0:
+		_want_act -= delta
+		if mode == FOOT and _act.is_valid() and not has_hold_prompt() and not carrying:
+			_want_act = 0.0
+			_act.call()
 	if _held_door != null or _break_t > 0.0:
 		_hold_step(delta)
 	_update_fight(delta)
 	anim.update(delta)
+	if mode == FOOT:
+		body.position.y = traversal.step
+		traversal.pose(anim)
 	if fighter.move != "" and not fighter.finished:
 		_strike()
 
@@ -312,7 +340,13 @@ func _foot(delta: float) -> void:
 	var cam: CameraRig = game.camera
 	var inp := Input.get_vector("mover_esq", "mover_dir", "mover_frente", "mover_tras", Pad.DEAD)
 	var wish := cam.right_flat() * inp.x - cam.forward_flat() * inp.y
-	_crouch = Input.is_action_pressed("agachar")
+	if traversal.busy():
+		traversal.advance(self, delta)
+		_speed = 0.0
+		anim.set_pose("em_pe", 0.12)
+		return
+	_crouch = _crouch_held()
+	_run_latch(wish, delta)
 	var sprint := _run_held() and not _crouch and not (aim and _firearm())
 	var spd := (SNEAK if _crouch else (RUN if sprint else WALK)) * _ground_walk(delta)
 	if sprint and game.get("daily"):
@@ -334,15 +368,21 @@ func _foot(delta: float) -> void:
 	hv = hv * float(water["slow"]) + (water["push"] as Vector3)
 	# Um único limite de aceleração, inclusive na diagonal. Correndo na lama
 	# a passada cede mais e uma mudança brusca de direção leva mais tempo.
-	var next := Vector2(velocity.x, velocity.z).move_toward(Vector2(hv.x, hv.z), delta * _foot_accel)
+	# Parar é mais rápido do que arrancar; no ar quase não se muda de rumo.
+	var grip := _foot_accel * (1.35 if wish.length() < 0.1 else 1.0)
+	if traversal.state == Traversal.AIR:
+		grip = 3.5
+	var next := Vector2(velocity.x, velocity.z).move_toward(Vector2(hv.x, hv.z), delta * grip)
 	var shove := fighter.take_step(delta) / maxf(0.001, delta)
 	velocity.x = next.x + shove.x
 	velocity.z = next.y + shove.z
-	if is_on_floor():
+	var grounded := is_on_floor()
+	if grounded and traversal.state != Traversal.AIR:
 		velocity.y = -0.5
 	else:
 		velocity.y -= GRAV * delta
 	var vel_before := velocity
+	var y_before := global_position.y
 	move_and_slide()
 	if shove != Vector3.ZERO:
 		# O impulso já foi consumido neste quadro.
@@ -359,15 +399,27 @@ func _foot(delta: float) -> void:
 			var fwd := wish.normalized() * 0.18
 			if not test_move(t2, fwd):
 				global_position += up + fwd
+	if grounded and is_on_floor() and absf(global_position.y - y_before) > 0.09:
+		# o corpo e a câmera sobem ou descem o degrau aos poucos, sem tranco
+		traversal.step = clampf(traversal.step + y_before - global_position.y, -0.4, 0.4)
+	_landed(traversal.after_move(self, delta))
 	_speed = Vector2(velocity.x, velocity.z).length()
 	var face := Vector3.ZERO
 	if aim or binoculars or _firearm() and Input.is_action_pressed("atacar"):
 		face = aim_point - global_position
+		if cam.is_perspective():
+			face = cam.forward_flat()
+	elif cam.is_perspective() and (Input.is_action_pressed("atacar") or fighter.move != ""):
+		face = cam.forward_flat()
 	elif wish.length() > 0.1:
 		face = wish
 	face.y = 0
 	if face.length() > 0.05:
 		rotation.y = lerp_angle(rotation.y, atan2(face.x, face.z), clampf(delta * 12.0, 0.0, 1.0))
+	if cam.is_first():
+		# nos olhos do jogador o corpo acompanha o olhar na hora
+		var ahead := cam.forward_flat()
+		rotation.y = atan2(ahead.x, ahead.z)
 	var pose := "em_pe"
 	if binoculars:
 		pose = "binoculo"
@@ -378,7 +430,7 @@ func _foot(delta: float) -> void:
 	if contact.pushing and _speed > 0.05:
 		pose = "empurrar"
 	# parado perto de um apoio: debruça, encosta ou olha a beirada
-	var still := fighter.active <= 0.0 and pose == "em_pe" and wish.length() < 0.1 and carrying == null and _speed < 0.15
+	var still := fighter.active <= 0.0 and pose == "em_pe" and wish.length() < 0.1 and carrying == null and _speed < 0.15 and not cam.is_first()
 	var lp := contact.idle(self, still, delta)
 	if lp != "":
 		pose = lp
@@ -416,6 +468,48 @@ func _swim_frame(wish: Vector3, water: Dictionary, delta: float) -> void:
 		if health <= 0.0:
 			swim.stamina = 1.0
 			game.on_player_down("afogado")
+
+
+func _crouch_held() -> bool:
+	return _crouch_on if crouch_toggle else Input.is_action_pressed("agachar")
+
+
+## Com a corrida por toque, ficar parado um instante volta ao passo normal.
+func _run_latch(wish: Vector3, delta: float) -> void:
+	if not _run_on:
+		return
+	_still_t = 0.0 if wish.length() > 0.1 else _still_t + delta
+	if _still_t > 0.35 or not run_toggle:
+		_run_on = false
+
+
+## Espaço (✕ ou A no controle, quando não há nada para usar): transpõe, escala ou pula.
+func try_jump() -> void:
+	if mode != FOOT or _thrown_t > 0.0 or _groom_t > 0.0 or binoculars or carrying or board \
+			or swim.state != Swimmer.DRY or fighter.move != "" or fighter.stagger > 0.0:
+		return
+	var inp := Input.get_vector("mover_esq", "mover_dir", "mover_frente", "mover_tras", Pad.DEAD)
+	var cam: CameraRig = game.camera
+	var dir := cam.right_flat() * inp.x - cam.forward_flat() * inp.y
+	if traversal.start(self, dir) != "":
+		_crouch_on = false
+		aim = false
+
+
+func _landed(speed: float) -> void:
+	if speed < 5.5:
+		return
+	Pad.rumble(0.2, clampf(speed / 16.0, 0.2, 1.0), 0.12)
+	if game.get("camera"):
+		game.camera.shake = maxf(game.camera.shake, clampf(speed / 40.0, 0.05, 0.4))
+	velocity.x *= 0.55
+	velocity.z *= 0.55
+	var dmg := Traversal.fall_damage(speed)
+	if dmg > 1.0:
+		_thrown_t = 1.5 if dmg > 12.0 else 0.0
+		hurt(dmg, global_position)
+
+
 ## Areia fofa, lama e terra deixam o passo mais lento (data/config.json, "chao").
 var _ground_t := 0.0
 var _ground_k := 1.0
@@ -561,6 +655,22 @@ func _unhandled_input(ev: InputEvent) -> void:
 				_break_t = 0.0
 			else:
 				_act.call()
+		elif mode == FOOT and ev is InputEventJoypadButton:
+			try_jump()
+		elif mode == FOOT:
+			_want_act = 0.3
+	elif ev.is_action_pressed("freio_mao") and mode == FOOT and not ev is InputEventJoypadButton:
+		if not ev.is_echo():
+			try_jump()
+	elif ev.is_action_pressed("trocar_acao") and mode == FOOT:
+		_choice += 1
+		_update_prompt()
+	elif ev.is_action_pressed("correr") and mode == FOOT and run_toggle and not ev is InputEventJoypadButton:
+		_run_on = not _run_on
+		_crouch_on = false
+	elif ev.is_action_pressed("agachar") and mode == FOOT and crouch_toggle:
+		_crouch_on = not _crouch_on
+		_run_on = false
 	elif ev.is_action_pressed("taxi") and mode == FOOT:
 		_call_taxi()
 	elif ev.is_action_pressed("binoculo") and mode == FOOT:
@@ -604,6 +714,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 
 ## Shift no teclado; no controle, L3 segurado ou tocado (fica correndo até soltar o analógico).
 func _run_held() -> bool:
+	if run_toggle:
+		return _run_on or Pad.running()
 	return Input.is_action_pressed("correr") or Pad.running()
 
 
@@ -742,7 +854,7 @@ func ammo_label() -> String:
 	if w.reloading():
 		extra = "  ·  recarregando"
 	elif w.jammed:
-		extra = "  ·  TRAVOU (X)"
+		extra = "  ·  TRAVOU (%s)" % (Pad.label("x") if Pad.active else Keymap.label("recarregar"))
 	elif w.modes().size() > 1:
 		extra = "  ·  " + {"semi": "semi", "auto": "auto", "rajada3": "rajada"}.get(w.mode(), w.mode())
 	return "%d / %d%s" % [w.mag, int(reserve.get(w.calibre(), 0)), extra]
@@ -781,9 +893,9 @@ func _weapon_tick(delta: float) -> void:
 	var w: Weapon = arsenal[weapon]
 	var n := w.pull(Input.is_action_pressed("atacar") and not game.get_tree().paused, _shot_rng)
 	if n == -1 and Input.is_action_just_pressed("atacar"):
-		game.hud.toast("A arma travou. %s para destravar." % (Pad.label("x") if Pad.active else "X"), "arma")
+		game.hud.toast("A arma travou. %s para destravar." % (Pad.label("x") if Pad.active else Keymap.label("recarregar")), "arma")
 	elif n == -2 and Input.is_action_just_pressed("atacar"):
-		game.hud.toast("Clique. Sem bala." if int(reserve.get(w.calibre(), 0)) <= 0 else "Carregador vazio. %s recarrega." % (Pad.label("x") if Pad.active else "X"), "arma")
+		game.hud.toast("Clique. Sem bala." if int(reserve.get(w.calibre(), 0)) <= 0 else "Carregador vazio. %s recarrega." % (Pad.label("x") if Pad.active else Keymap.label("recarregar")), "arma")
 	if n == 1:
 		if swim.gun_misfires(game.rng):
 			game.hud.toast("Clique. A arma molhada falhou.", "arma")
@@ -795,6 +907,8 @@ func _weapon_tick(delta: float) -> void:
 ## Onde o tiro vai: o ponto do cursor, na altura do peito de quem estiver ali (mirando com calma,
 ## na cabeça), ou na altura do peito no chão vazio.
 func _aim_target() -> Vector3:
+	if free_aim:
+		return aim_point
 	var t := aim_point + Vector3(0, 1.15, 0)
 	var best := _aim_body()
 	if best:
@@ -807,6 +921,8 @@ func _aim_target() -> Vector3:
 
 ## Quem está sob a mira (a pessoa mais perto do ponto do cursor, até 0,9 m), ou null.
 func _aim_body() -> NpcBody:
+	if free_aim:
+		return aim_body if is_instance_valid(aim_body) else null
 	var best: NpcBody = null
 	var bd := 0.9
 	for nb: NpcBody in game.npcs.bodies.values():
@@ -1061,11 +1177,16 @@ func _strike_object(it: Dictionary, act: String, fwd: Vector3) -> void:
 		break
 
 
+## Olhando para o céu, o arremesso vai longe naquela direção e cai na altura do chão.
+func _throw_goal() -> Vector3:
+	return Vector3(aim_point.x, global_position.y, aim_point.z) if free_aim and aim_sky else aim_point
+
+
 ## De onde sai e com que velocidade sai o arremesso: [from, vel]. Usado pelo arremesso de
 ## verdade e pela prévia da mira (`aim_info`), para os dois darem o mesmo arco.
 func _throw_launch(w: Weapon) -> Array:
 	var from := global_position + Vector3(0, 1.7, 0) + global_transform.basis.z * 0.3
-	var to := aim_point
+	var to := _throw_goal()
 	var flat := Vector3(to.x - from.x, 0, to.z - from.z)
 	var dist := clampf(flat.length(), 1.0, w.reach())
 	var ang := deg_to_rad(32.0)
@@ -1086,7 +1207,7 @@ func _throw_arc(w: Weapon) -> Dictionary:
 	var g := float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 	var space := get_world_3d().direct_space_state
 	var pts := PackedVector3Array([p])
-	var floor_y := aim_point.y
+	var floor_y := _throw_goal().y
 	var dt := 0.04
 	for i in 120:
 		var nv := v + Vector3.DOWN * g * dt
@@ -1281,7 +1402,7 @@ func _update_prompt() -> void:
 		SLEEP:
 			txt = "E  Acordar"
 		FOOT:
-			var r := _find_interaction()
+			var r := _pick_interaction()
 			txt = r[0]
 			_act = r[1]
 			if _horse_first():
@@ -1307,7 +1428,38 @@ func _update_prompt() -> void:
 		prompt_changed.emit(txt)
 
 
+## Quando uma pessoa e outra coisa estão ao alcance, E faz a primeira e Z passa para a outra.
+func _pick_interaction() -> Array:
+	var first := _find_interaction()
+	if carrying or _near_person == null:
+		_choice = 0
+		_choices = PackedStringArray()
+		return first
+	var other := _object_interaction()
+	if not (other[1] as Callable).is_valid():
+		_choice = 0
+		_choices = PackedStringArray()
+		return first
+	var now := PackedStringArray([first[0], other[0]])
+	if now != _choices:
+		_choices = now
+		_choice = 0
+	var pick: Array = first if _choice % 2 == 0 else other
+	# no controle a escolha é pelo olhar: não há botão livre
+	return [String(pick[0]) + ("" if Pad.active else "     Z  Outra ação"), pick[1]]
+
+
+## Para onde a pessoa está prestando atenção: o olhar em 1ª e 3ª pessoa, o corpo na isométrica.
+func _attention() -> Vector3:
+	var cam := game.get("camera") as CameraRig
+	return cam.forward_flat() if cam and cam.is_perspective() else global_transform.basis.z
+
+
+var _near_person: NpcBody
+
+
 func _find_interaction() -> Array:
+	_near_person = null
 	if carrying:
 		return _pick_prompt(global_position)
 	if game.get("careers"):
@@ -1327,8 +1479,7 @@ func _find_interaction() -> Array:
 		if service != "":
 			return [service, func() -> void: game.daily.interact()]
 	var pos := global_position
-	var fwd := global_transform.basis.z
-	var idx: WorldIndex = game.city.index
+	var fwd := _attention()
 	var armed := _armed()
 	# pessoa na frente
 	var npc: NpcBody = null
@@ -1340,7 +1491,10 @@ func _find_interaction() -> Array:
 		if to.length_squared() >= 4.0 or absf(to.y) >= 1.0 or not nb.person.alive():
 			continue
 		# Virar para alguém dá preferência a essa pessoa em uma roda de conversa.
-		var score := to.length() - 0.5 * fwd.dot(to.normalized())
+		var facing := fwd.dot(to.normalized())
+		if facing < -0.35 and to.length_squared() > 1.0:
+			continue   # está atrás: não rouba a ação do que está à frente
+		var score := to.length() - 0.5 * facing
 		if score >= nd:
 			continue
 		var ray := PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 1.25,
@@ -1349,10 +1503,21 @@ func _find_interaction() -> Array:
 			nd = score
 			npc = nb
 	if npc:
+		_near_person = npc
 		var p := npc.person
 		if armed and ActionGate.allows("assalto", self, p):
 			return ["E  Assaltar %s" % p.display_name(), func() -> void: _rob_person(p)]
 		return ["E  Conversar com %s" % p.display_name(), func() -> void: _talk(p)]
+	return _object_interaction()
+
+
+## Tudo que não é gente: porta trancada, bicho, móvel, balcão, objeto solto.
+func _object_interaction() -> Array:
+	var pos := global_position
+	var fwd := _attention()
+	var idx: WorldIndex = game.city.index
+	var armed := _armed()
+	_door_option = null
 	var closest: Door
 	var distance := 1.5
 	for d: Door in game.doors:
@@ -1381,13 +1546,17 @@ func _find_interaction() -> Array:
 		return ["E  Escovar %s" % hz.display_name, func() -> void: _groom(hz)]
 	# objetos com uso perto
 	var best := {}
-	var bd := 1.6
+	var bd := INF
 	var here := {}
 	for o: Dictionary in idx.near(pos, 3.0):
 		var op: Vector3 = o["pos"]
 		if absf(op.y - pos.y) > 1.2:
 			continue
-		var d := Vector2(op.x - pos.x, op.z - pos.z).length()
+		var flat := Vector3(op.x - pos.x, 0.0, op.z - pos.z)
+		if flat.length_squared() >= 2.56:
+			continue
+		# entre dois móveis vizinhos ganha aquele para onde se olha
+		var d := flat.length() - 0.55 * fwd.dot(flat.normalized())
 		if d < bd:
 			# A posição do jogador decide o acesso, inclusive em hotéis e lojas.
 			if here.is_empty():
@@ -1474,11 +1643,16 @@ func _can_reach_object(b: Building, obj: Dictionary, here: Dictionary) -> bool:
 func _pick_prompt(pos: Vector3) -> Array:
 	if carrying:
 		return ["Clique  Arremessar     E  Largar", Callable()]
-	var xf := Transform3D(Basis.IDENTITY, pos + global_transform.basis.z * 0.6 + Vector3(0, 0.6, 0))
+	var fwd := _attention()
+	var xf := Transform3D(Basis.IDENTITY, pos + fwd * 0.6 + Vector3(0, 0.6, 0))
 	var best: PhysProp = null
-	var bd := 1.6
+	var bd := INF
 	for p: PhysProp in PhysProp.overlapping(get_world_3d(), xf, Vector3(0.9, 0.8, 0.9)):
-		var d := p.global_position.distance_to(pos)
+		var to := p.global_position - pos
+		if to.length_squared() >= 2.56:
+			continue
+		to.y = 0.0
+		var d := to.length() - 0.55 * fwd.dot(to.normalized())
 		if p.pickable and d < bd and p != carrying:
 			if not game.npcs.can_see(p.global_position):
 				continue
@@ -2420,6 +2594,7 @@ func _sell_fish() -> void:
 ## Sai de carro, táxi, cavalo, prancha, pesca ou de dentro de um móvel antes de um teleporte.
 ## O mapa chama isto e em seguida coloca o jogador no destino.
 func release_for_teleport() -> void:
+	traversal.cancel()
 	_cancel_access()
 	if held:
 		held.visible = true
