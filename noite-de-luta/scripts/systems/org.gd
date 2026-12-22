@@ -84,6 +84,7 @@ static func new_career(org_name: String, short: String, nation: String, c1: Colo
 	if real_presidency(w):
 		w.support["dana"] = dana
 	History.post_briefing(w)
+	Career.open_houses(w)
 	return w
 
 
