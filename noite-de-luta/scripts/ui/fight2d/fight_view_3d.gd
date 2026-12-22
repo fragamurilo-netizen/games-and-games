@@ -2221,6 +2221,9 @@ var _shot_n := 0
 var _last_kd := false
 var _shot_age := 0.0
 var _last_ground := false
+## Há quanto tempo a dupla parou na lona, e quanto a câmera de lado espera antes de dar lugar à de cima.
+var _down_for := 0.0
+const DOWN_HOLD := 0.9
 var _struck := 1 ## quem recebeu o golpe do replay
 
 
@@ -2402,7 +2405,10 @@ func _direct(delta: float) -> void:
 			_shot_left = 3.0
 		_last_kd = kd
 		_shot_left -= delta
-		var ground := String(brain.st.get("pos", "solto")) == "chao"
+		# A queda inteira e a chegada na lona ficam no plano de lado. A câmera de cima entra depois.
+		var falling := String(brain._act.get("type", "")) in ["queda", "puxa_guarda", "mat_return"] and float(brain._act.get("p", 1.0)) < 0.98
+		_down_for = 0.0 if falling or String(brain.st.get("pos", "solto")) != "chao" else _down_for + delta
+		var ground := String(brain.st.get("pos", "solto")) == "chao" and (_down_for > DOWN_HOLD or _last_ground)
 		if ground and not _last_ground and not kd and box.size.y < 7.0:
 			want = "cima"
 			_shot_left = 3.55
