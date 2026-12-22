@@ -1,0 +1,380 @@
+class_name Garment
+extends RefCounted
+## Malha das roupas. Sai do molde justo do MakeHuman, recortado por peça, com a barra puxada para
+## baixo (camisa por fora, quimono, saia) e uma subdivisão lisa. O que é igual para todo mundo
+## (triângulos, pesos, vizinhos) fica pronto em _topo; build() só muda posições.
+##
+## Peças: "cima_j" e "baixo_j" coladas, "cima_s" e "baixo_s" soltas, "saia".
+
+const RINGS := 7
+static var _topo: Dictionary = {}
+static var _mutex := Mutex.new()
+
+
+## Prepara as peças a partir de um corpo de referência (t e arm por índice do molde).
+static func warm_up(tq: PackedFloat32Array, arm: PackedFloat32Array, head: PackedFloat32Array, foot: PackedFloat32Array, xs: PackedFloat32Array) -> void:
+	var pd: Dictionary = MhBase._parts["justa"]
+	var v: PackedInt32Array = pd["v"]
+	var idx: PackedInt32Array = pd["idx"]
+	for kind: String in ["cima_j", "cima_s", "baixo_j", "baixo_s", "saia"]:
+		var tris := PackedInt32Array()
+		for t in range(0, idx.size(), 3):
+			var keep := true
+			for k in 3:
+				var i := v[idx[t + k]]
+				var limb := arm[i] > 0.5
+				match kind:
+					"cima_j": keep = keep and head[i] < 0.6 and (limb or tq[i] > -0.42)
+					"cima_s": keep = keep and head[i] < 0.6 and (limb or tq[i] > 0.10)
+					"saia": keep = keep and not limb and tq[i] > 0.27 and tq[i] < 0.52
+					_: keep = keep and not limb and tq[i] < 0.66 and foot[i] < 0.6
+			if keep:
+				tris.append_array([v[idx[t]], v[idx[t + 1]], v[idx[t + 2]]])
+		_topo[kind] = _make(tris, tq, arm, xs, kind == "cima_s" or kind == "saia")
+
+
+static func _make(tris: PackedInt32Array, tq: PackedFloat32Array, arm: PackedFloat32Array, xs: PackedFloat32Array, extrude: bool) -> Dictionary:
+	# gaiola: vértices do molde usados e, se for o caso, anéis abaixo da borda
+	var id := {}
+	var cage := PackedInt32Array()       # índice no molde
+	var ring := PackedInt32Array()       # 0 no molde, 1..RINGS puxados
+	var T := PackedInt32Array()
+	for i in tris:
+		if not id.has(i):
+			id[i] = cage.size()
+			cage.append(i)
+			ring.append(0)
+		T.append(int(id[i]))
+	if extrude:
+		var seen := {}
+		for t in range(0, T.size(), 3):
+			for k in 3:
+				seen[Vector2i(T[t + k], T[t + (k + 1) % 3])] = true
+		var low := {}
+		var mid := 0.40                  # a borda de cima da saia não desce
+		var edges: Array = []
+		for e: Vector2i in seen:
+			if not seen.has(Vector2i(e.y, e.x)) and arm[cage[e.x]] < 0.5 and arm[cage[e.y]] < 0.5 and tq[cage[e.x]] < mid and tq[cage[e.y]] < mid:
+				edges.append(e)
+				low[e.x] = 0
+				low[e.y] = 0
+		var at := {}
+		for a: int in low:
+			at[Vector2i(a, 0)] = a
+			for r in RINGS:
+				at[Vector2i(a, r + 1)] = cage.size()
+				cage.append(cage[a])
+				ring.append(r + 1)
+		for e: Vector2i in edges:
+			for r in RINGS:
+				var a0: int = at[Vector2i(e.x, r)]
+				var b0: int = at[Vector2i(e.y, r)]
+				var a1: int = at[Vector2i(e.x, r + 1)]
+				var b1: int = at[Vector2i(e.y, r + 1)]
+				T.append_array([b0, a0, a1, b0, a1, b1])
+	# subdivisão de Loop: cada vértice novo é uma mistura fixa dos da gaiola
+	var nc := cage.size()
+	var opp := {}
+	for t in range(0, T.size(), 3):
+		for k in 3:
+			var a := T[t + k]
+			var b := T[t + (k + 1) % 3]
+			var key := Vector2i(mini(a, b), maxi(a, b))
+			if not opp.has(key):
+				opp[key] = []
+			(opp[key] as Array).append(T[t + (k + 2) % 3])
+	var nb: Array = []
+	var bnb: Array = []
+	for i in nc:
+		nb.append([])
+		bnb.append([])
+	var eid := {}
+	var ne := nc
+	for e: Vector2i in opp:
+		(nb[e.x] as Array).append(e.y)
+		(nb[e.y] as Array).append(e.x)
+		if (opp[e] as Array).size() == 1:
+			(bnb[e.x] as Array).append(e.y)
+			(bnb[e.y] as Array).append(e.x)
+		eid[e] = ne
+		ne += 1
+	var start := PackedInt32Array([0])
+	var ri := PackedInt32Array()
+	var rw := PackedFloat32Array()
+	for i in nc:
+		if (bnb[i] as Array).size() == 2:
+			ri.append_array([i, bnb[i][0], bnb[i][1]])
+			rw.append_array([0.75, 0.125, 0.125])
+		elif not (bnb[i] as Array).is_empty() or (nb[i] as Array).size() < 3:
+			ri.append(i)
+			rw.append(1.0)
+		else:
+			var n := (nb[i] as Array).size()
+			var be := 3.0 / 16.0 if n == 3 else 3.0 / (8.0 * n)
+			ri.append(i)
+			rw.append(1.0 - be * n)
+			for j: int in nb[i]:
+				ri.append(j)
+				rw.append(be)
+		start.append(ri.size())
+	for e: Vector2i in opp:
+		var o: Array = opp[e]
+		if o.size() == 2:
+			ri.append_array([e.x, e.y, o[0], o[1]])
+			rw.append_array([0.375, 0.375, 0.125, 0.125])
+		else:
+			ri.append_array([e.x, e.y])
+			rw.append_array([0.5, 0.5])
+		start.append(ri.size())
+	var F := PackedInt32Array()
+	for t in range(0, T.size(), 3):
+		var m: Array = []
+		for k in 3:
+			var a := T[t + k]
+			var b := T[t + (k + 1) % 3]
+			m.append(eid[Vector2i(mini(a, b), maxi(a, b))])
+		F.append_array([T[t], m[0], m[2], m[0], T[t + 1], m[1], m[2], m[1], T[t + 2], m[0], m[1], m[2]])
+	# ossos e pesos, vizinhos em bytes para a placa de vídeo
+	var bo := PackedInt32Array()
+	var we := PackedFloat32Array()
+	var sk := PackedByteArray()
+	sk.resize(ne * 8)
+	for i in ne:
+		var acc := {}
+		for r in range(start[i], start[i + 1]):
+			var c := cage[ri[r]]
+			# a barra puxada acompanha um pouco a coxa do seu lado
+			var side := 0.0
+			if ring[ri[r]] > 0:
+				side = 0.62 * smoothstep(0.0, 1.0, float(ring[ri[r]]) / RINGS) * smoothstep(0.02, 0.12, absf(xs[c]))
+				var th := AthleteBody.Bn.COXA_E if xs[c] > 0.0 else AthleteBody.Bn.COXA_D
+				acc[th] = float(acc.get(th, 0.0)) + side * rw[r]
+			for k in 4:
+				var w := MhBase._weights[c * 4 + k] * rw[r] * (1.0 - side)
+				if w > 0.0:
+					var b := MhBase._bones[c * 4 + k]
+					while b >= 19:
+						b = int(AthleteBody.Bn.PARENTS[b])
+					acc[b] = float(acc.get(b, 0.0)) + w
+		var ks := acc.keys()
+		ks.sort_custom(func(x: int, y: int) -> bool: return acc[x] > acc[y])
+		var tot := 0.0
+		for k in mini(4, ks.size()):
+			tot += float(acc[ks[k]])
+		for k in 4:
+			var b := int(ks[k]) if k < ks.size() else 0
+			var w := float(acc[b]) / tot if k < ks.size() else 0.0
+			bo.append(b)
+			we.append(w)
+			sk[i * 8 + k] = b
+			sk[i * 8 + 4 + k] = int(round(w * 255.0))
+	var adj := PackedInt32Array()
+	adj.resize(ne * 16)
+	adj.fill(-1)
+	var cnt := PackedInt32Array()
+	cnt.resize(ne)
+	for t in range(0, F.size(), 3):
+		for k in 3:
+			var a := F[t + k]
+			if cnt[a] < 8:
+				adj[a * 16 + cnt[a] * 2] = F[t + (k + 1) % 3]
+				adj[a * 16 + cnt[a] * 2 + 1] = F[t + (k + 2) % 3]
+				cnt[a] += 1
+	return {"cage": cage, "ring": ring, "start": start, "ri": ri, "rw": rw, "idx": F, "bones": bo, "weights": we, "n": ne,
+		"skin": sk, "adj": adj.to_byte_array()}
+
+
+## Uma peça vestida em alguém. P e N: molde do corpo e normais. o: folga, barra, manga, perna, cinto.
+static func build(kind: String, P: PackedVector3Array, N: PackedVector3Array, L: Dictionary, o: Dictionary) -> Dictionary:
+	var tp: Dictionary = _topo[kind]
+	var cage: PackedInt32Array = tp["cage"]
+	var ring: PackedInt32Array = tp["ring"]
+	var nc := cage.size()
+	var slack := float(o.get("folga", 0.0))
+	var hem := float(o.get("barra", 0.0))
+	var sleeve := float(o.get("manga", 0.3))
+	var leg := float(o.get("perna", 0.3))
+	var belt := bool(o.get("cinto", false))
+	var part := 0 if kind.begins_with("cima") else (1 if kind.begins_with("baixo") else 2)
+	var arm: PackedFloat32Array = AthleteBody._topo["arm"]
+	var torso := float(L["torso"])
+	var crotch := float(L["crotch"])
+	var u := float(L["H"]) / 1.75
+	var pr := _profile(P, L, cage, ring) if slack > 0.0 and part != 1 else {}
+	var cz := float(pr.get("cz", 0.0))
+	var C := PackedVector3Array()
+	var c0 := PackedVector4Array()
+	var c1 := PackedVector4Array()
+	var ex := PackedVector2Array()       # distância livre, folga até a pele
+	C.resize(nc)
+	c0.resize(nc)
+	c1.resize(nc)
+	ex.resize(nc)
+	var off := (0.0016 if part == 1 else (0.0022 if part == 0 else 0.004)) * u
+	var hem_y := crotch + (minf(hem, 0.02) - 0.03) * torso
+	for r in nc:
+		var i := cage[r]
+		var p := P[i]
+		if ring[r] > 0:
+			# anel puxado: desce reto da borda, seguindo o contorno do quadril, um pouco aberto
+			var k := float(ring[r]) / RINGS
+			var y := lerpf(p.y, hem_y, k)
+			var d := Vector2(p.x, p.z - cz)
+			var th := atan2(d.y, d.x)
+			var body := _radius(pr["quadril"], th)
+			var rad := lerpf(maxf(_radius(pr["borda"], th), d.length() + 0.004), body + 0.010 * u, smoothstep(0.0, 0.35, k)) + 0.012 * u * slack * k
+			if part == 2:
+				rad = body + (0.006 + 0.075 * k) * u + 0.012 * u * sin(th * 14.0) * smoothstep(0.1, 0.8, k)
+			elif belt:
+				rad = maxf(d.length() + 0.008, body + 0.012) + (0.045 * k) * u
+			C[r] = Vector3(cos(th) * rad, y, cz + sin(th) * rad)
+			c0[r] = Vector4(C[r].x / float(L["sh_x"]), C[r].z - float(L["neck_z"]), 0, 0)
+			c1[r] = Vector4(0, 0, (y - crotch) / torso, 0)
+			ex[r] = Vector2((0.035 + 0.10 * k * clampf(slack, 0.6, 1.4)) * u, 1.0 + 8.0 * k)
+			continue
+		var cc := AthleteBody.customs(i, p, L)
+		c0[r] = cc[0]
+		c1[r] = cc[1]
+		var t: float = c1[r].z
+		var s := "l" if p.x > 0.0 else "r"
+		var q := p + N[i] * (off + slack * 0.007 * u)
+		var free := 0.0
+		if slack > 0.0 or part == 2:
+			if arm[i] > 0.5:
+				var al: float = c1[r].x
+				var on := AthleteBody._axis_point(p, L["sh_" + s], L["el_" + s], L["wr_" + s])
+				var dv := p - on
+				var rr := dv.length()
+				# manga: abre até a boca; as compridas afinam um pouco no punho
+				var want := lerpf(0.060, 0.070, smoothstep(0.02, maxf(minf(sleeve, 0.5), 0.1), al)) * u * (0.72 + 0.38 * slack) * (1.0 - 0.14 * smoothstep(0.55, 1.0, al))
+				if rr > 1e-4 and rr < want:
+					q = on + dv / rr * lerpf(rr + 0.004, want, smoothstep(0.0, 0.16, al))
+				free = smoothstep(0.0, maxf(minf(sleeve, 0.7), 0.12), al) * (0.012 + 0.026 * slack)
+			elif part == 0:
+				var d := Vector2(p.x, p.z - cz)
+				var rr2 := d.length()
+				var th := atan2(d.y, d.x)
+				if t < 0.68 and rr2 > 1e-4:
+					var want2 := _radius(pr["peito"], th) * lerpf(1.0, 0.985, smoothstep(0.68, 0.2, t)) + 0.006 * u * slack
+					want2 = maxf(want2, rr2 + 0.004)
+					if belt:
+						want2 = lerpf(rr2 + 0.006, want2, smoothstep(0.02, 0.22, absf(t - 0.24)))
+					q = q.lerp(Vector3(d.x / rr2 * want2, p.y, cz + d.y / rr2 * want2), smoothstep(0.68, 0.50, t) * clampf(slack, 0.0, 1.0) * 0.9)
+				free = smoothstep(0.80, 0.25, t) * (0.012 + 0.032 * slack) + 0.004 * smoothstep(0.95, 0.8, t)
+				if belt:
+					free *= smoothstep(0.03, 0.20, absf(t - 0.24))
+			elif part == 2:
+				free = smoothstep(0.36, 0.27, t) * 0.03
+			else:
+				var al2: float = c1[r].y
+				if t < 0.06:
+					var on2 := AthleteBody._axis_point(p, L["hp_" + s], L["kn_" + s], L["an_" + s])
+					var dv2 := p - on2
+					dv2.y = 0.0
+					var rr3 := dv2.length()
+					var open := smoothstep(0.05, clampf(leg, 0.2, 0.5), al2)
+					var want3 := lerpf(0.100, 0.106, open) * u * (0.84 + 0.20 * slack)
+					if al2 > 0.45:
+						want3 = lerpf(want3, 0.082 * u * (0.8 + 0.3 * slack), smoothstep(0.45, 0.95, al2))
+					if rr3 > 1e-4 and rr3 < want3:
+						var pq := on2 + dv2 / rr3 * lerpf(rr3 + 0.004, want3, smoothstep(0.0, 0.2, al2))
+						pq.y = p.y
+						# por dentro as duas pernas do calção não se atravessam
+						if signf(pq.x) != signf(p.x) or absf(pq.x) < 0.004:
+							pq.x = signf(p.x) * 0.004
+						q = pq
+				free = smoothstep(0.0, clampf(leg, 0.15, 0.6), al2) * (0.018 + 0.034 * slack) + 0.006 * smoothstep(0.35, 0.0, t)
+		C[r] = q
+		ex[r] = Vector2(free * u, maxf((q - p).dot(N[i]) - 0.003, 0.0))
+	# mistura fixa: gaiola para malha lisa
+	var n: int = tp["n"]
+	var start: PackedInt32Array = tp["start"]
+	var ri: PackedInt32Array = tp["ri"]
+	var rw: PackedFloat32Array = tp["rw"]
+	var idx: PackedInt32Array = tp["idx"]
+	var pos := PackedVector3Array()
+	var nrm := PackedVector3Array()
+	var uv2 := PackedVector2Array()
+	var a0 := PackedVector4Array()
+	var a1 := PackedVector4Array()
+	pos.resize(n)
+	nrm.resize(n)
+	uv2.resize(n)
+	uv2.fill(Vector2(part, clampf(slack, 0.0, 1.0) if part != 2 else 1.0))
+	a0.resize(n)
+	a1.resize(n)
+	var sim := PackedVector4Array()
+	sim.resize(n * 2)
+	for i in n:
+		var p := Vector3.ZERO
+		var q0 := Vector4.ZERO
+		var q1 := Vector4.ZERO
+		var e := Vector2.ZERO
+		for r in range(start[i], start[i + 1]):
+			var w := rw[r]
+			var c := ri[r]
+			p += C[c] * w
+			q0 += c0[c] * w
+			q1 += c1[c] * w
+			e += ex[c] * w
+		pos[i] = p
+		a0[i] = q0
+		a1[i] = q1
+		sim[i * 2] = Vector4(p.x, p.y, p.z, e.x)
+		sim[i * 2 + 1] = Vector4(0, 0, 0, e.y)
+	for t in range(0, idx.size(), 3):
+		var f := (pos[idx[t + 2]] - pos[idx[t]]).cross(pos[idx[t + 1]] - pos[idx[t]])
+		nrm[idx[t]] += f
+		nrm[idx[t + 1]] += f
+		nrm[idx[t + 2]] += f
+	for i in n:
+		var m := nrm[i].normalized()
+		nrm[i] = m
+		sim[i * 2 + 1] = Vector4(m.x, m.y, m.z, sim[i * 2 + 1].w)
+	var uv := PackedVector2Array()
+	uv.resize(n)
+	var a := AthleteBody._arrays(pos, nrm, uv, idx, tp["bones"], tp["weights"])
+	a[Mesh.ARRAY_TEX_UV2] = uv2
+	a[Mesh.ARRAY_CUSTOM0] = a0.to_byte_array().to_float32_array()
+	a[Mesh.ARRAY_CUSTOM1] = a1.to_byte_array().to_float32_array()
+	return {"arrays": a, "lods": AthleteBody._lod(kind, a), "mat": "kit%d" % part, "fmt": AthleteBody.FMT,
+		"sim": sim.to_byte_array() if slack > 0.0 or part == 2 else PackedByteArray(), "topo": kind}
+
+
+## Contorno do tronco por ângulo: no peito, na borda do recorte e no quadril (com as pernas).
+static func _profile(P: PackedVector3Array, L: Dictionary, _cage: PackedInt32Array, _ring: PackedInt32Array) -> Dictionary:
+	var arm: PackedFloat32Array = AthleteBody._topo["arm"]
+	var v: PackedInt32Array = MhBase._parts["justa"]["v"]
+	var crotch := float(L["crotch"])
+	var torso := float(L["torso"])
+	var cz := 0.0
+	var cn := 0
+	for i in v:
+		if arm[i] < 0.3 and absf((P[i].y - crotch) / torso - 0.45) < 0.3:
+			cz += P[i].z
+			cn += 1
+	cz /= maxf(cn, 1.0)
+	var out := {"cz": cz}
+	for q: Array in [["peito", 0.62, 0.78], ["borda", 0.10, 0.22], ["quadril", -0.06, 0.20]]:
+		var b := PackedFloat32Array()
+		b.resize(32)
+		for i in v:
+			var t := (P[i].y - crotch) / torso
+			if arm[i] < 0.3 and t > float(q[1]) and t < float(q[2]):
+				var d := Vector2(P[i].x, P[i].z - cz)
+				var k := int(fposmod(atan2(d.y, d.x) / TAU * 32.0, 32.0))
+				b[k] = maxf(b[k], d.length())
+		for z in 2:                         # fecha buracos e alisa
+			var s := b.duplicate()
+			for k in 32:
+				var m := maxf(b[k], 0.5 * (b[(k + 31) % 32] + b[(k + 1) % 32]))
+				s[k] = m * 0.5 + 0.25 * (b[(k + 31) % 32] + b[(k + 1) % 32]) if b[k] > 0.0 else maxf(b[(k + 31) % 32], b[(k + 1) % 32])
+			b = s
+		out[q[0]] = b
+	return out
+
+
+static func _radius(b: PackedFloat32Array, th: float) -> float:
+	var f := fposmod(th / TAU * 32.0 - 0.5, 32.0)
+	var k := int(f)
+	return lerpf(b[k % 32], b[(k + 1) % 32], f - k)

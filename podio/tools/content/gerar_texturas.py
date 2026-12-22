@@ -39,12 +39,20 @@ def save(name, h, strength):
 
 
 N = 512
-# dobras: cristas longas e tortas, que se juntam e se dividem
-d1, d2 = band(N, 1, 3, 1) * 26, band(N, 1, 3, 2) * 26
-f = np.zeros((N, N))
-for i, (lo, hi, st, w) in enumerate([(3, 6, 0.33, 1.0), (6, 12, 0.36, 0.45), (13, 26, 0.45, 0.16)]):
-    b = band(N, lo, hi, 10 + i, 1.0, 1.0 / st)
-    f += w * (1 - np.abs(np.tanh(warp(b, d1, d2) * 0.9))) ** 1.4
+# dobras: vincos soltos, compridos, curvos, que somem nas pontas; um lado mais íngreme que o outro
+f = 0.35 * band(N, 1.5, 4, 1, 1.0, 1.8)
+r = np.random.default_rng(12)
+yy, xx = np.mgrid[0:N, 0:N].astype(np.float32)
+for i in range(58):
+    cx, cy = r.random(2) * N
+    a = r.normal(0, 0.55) + (np.pi / 2 if r.random() < 0.12 else 0)
+    L, w, k = r.uniform(45, 150), r.uniform(9, 24), r.normal(0, 0.0022)
+    dx, dy = (xx - cx + N / 2) % N - N / 2, (yy - cy + N / 2) % N - N / 2
+    u, v = dx * np.sin(a) + dy * np.cos(a), dx * np.cos(a) - dy * np.sin(a)
+    v = v + k * u * u
+    e = np.clip(1 - (u / L) ** 2, 0, 1) ** 1.5
+    ww = w * (0.55 + 0.45 * e) * np.where(v > 0, 1.35, 0.75)
+    f = f + r.uniform(0.6, 1.3) * (w / 16) * e * np.exp(-(v / ww) ** 2)
 save('dobras', f, 26)
 # malha esportiva
 y, x = np.mgrid[0:256, 0:256] / 256.0

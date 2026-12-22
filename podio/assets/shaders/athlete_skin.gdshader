@@ -53,7 +53,7 @@ void fragment() {
 		c *= 0.92 + 0.16 * noise2(suv * 38.0);
 		vec4 po = texture(poros, suv * 9.0);
 		c *= 0.94 + 0.12 * po.a;
-		NORMAL = relief(NORMAL, VERTEX, suv, po.rgb, 0.30);
+		NORMAL = relief(NORMAL, VERTEX, suv, po.rgb, 0.18);
 		rough = mix(rough, 0.36, 0.55 * noise2(suv * 90.0) * smoothstep(-0.2, 0.6, -cv + 0.2));
 	}
 	ALBEDO = c;

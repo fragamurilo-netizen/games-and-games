@@ -34,6 +34,7 @@ uniform float bot_cut = 0.0;     // cava da perna (sunga e maiô)
 uniform vec3 bot_col : source_color = vec3(0.1, 0.2, 0.5);
 uniform vec3 bot_col2 : source_color = vec3(1.0);
 uniform int bot_pattern = 0;
+uniform float skirt_hem = -0.25;  // barra da saia, na altura do tronco
 uniform vec3 trim_col : source_color = vec3(1.0);
 uniform float trim_w = 0.012;
 uniform float belt = 0.0;        // faixa de luta
@@ -133,7 +134,7 @@ vec3 kit_pattern(int id, vec3 a, vec3 b, vec3 c) {
 	float at = max(fwidth(t), 0.002) * 1.2;
 	bool arm = c0.z > 0.5;
 	if (id == 1) { // laterais
-		float s = arm ? 0.0 : smoothstep(0.78 - aa, 0.78 + aa, ax - 0.12 * smoothstep(0.9, 0.2, t));
+		float s = arm ? 0.0 : smoothstep(0.78 - aa, 0.78 + aa, ax - 0.12 * smoothstep(0.9, 0.2, t) - 0.10 * smoothstep(0.25, -0.05, t));
 		return mix(a, b, s);
 	}
 	if (id == 2) { // faixa no peito
@@ -232,7 +233,31 @@ vec3 kit_text(vec3 c, float gate) {
 	return c;
 }
 
+#ifdef CLOTH
+uniform sampler2D cloth_tex : filter_nearest, repeat_disable;
+uniform int cloth_rows = 0;
+uniform float cloth_on = 0.0;
+#endif
+
 void vertex() {
+#ifdef CLOTH
+	if (cloth_on > 0.5) {
+		ivec2 vc = ivec2(VERTEX_ID % 128, VERTEX_ID / 128);
+		VERTEX = texelFetch(cloth_tex, vc, 0).xyz;
+		NORMAL = texelFetch(cloth_tex, vc + ivec2(0, cloth_rows), 0).xyz;
+	}
+#endif
+#ifdef CLOTH
+	// a barra da camisa e a saia ficam por fora do calção: um tiquinho mais perto da câmera
+	float over = UV2.y * (UV2.x > 1.5 ? 1.0 : (UV2.x < 0.5 ? smoothstep(0.30, 0.10, CUSTOM1.z) * step(CUSTOM0.z, 0.5) : 0.0));
+	if (over > 0.0) {
+		vec4 vp = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+		vp.xyz *= 1.0 - 0.035 * over / max(length(vp.xyz), 0.5);
+		POSITION = PROJECTION_MATRIX * vp;
+	} else {
+		POSITION = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0));
+	}
+#endif
 	c0 = CUSTOM0;
 	c1 = CUSTOM1;
 	suv = UV;

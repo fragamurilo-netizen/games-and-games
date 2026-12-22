@@ -61,6 +61,8 @@ func _run(id: String, a: Dictionary) -> bool:
 		s.step(1.0 / 60.0)
 		hud._process(1.0 / 60.0)
 		tt += 1.0 / 60.0
+		if photo and k < shots.size() and s.t + (s.pt if s.phase == "fim" else 0.0) > shots[k] - 0.5:
+			Cloth.tick()     # o tecido já chega balançando na foto
 		if photo and k < shots.size() and s.phase != "intro" and s.t + (s.pt if s.phase == "fim" else 0.0) >= shots[k]:
 			await _snap("%s_%s_%d.jpg" % [a.get("out", "/tmp/s"), id, k])
 			k += 1

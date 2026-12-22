@@ -87,7 +87,7 @@ func _gear() -> void:
 			for s in 2:
 				var b := Build.new()
 				b.color(Color("#d8303a") if i == 0 else Color("#2a5ad0"), 0.3)
-				b.ball(Vector3(0, 0, 0), 0.075, 14, Vector3(0.95, 1.12, 1.25))
+				b.ball(Vector3(0, 0, 0), 0.075, 28, Vector3(0.95, 1.12, 1.25))
 				b.color(Color("#f4f4f4"), 0.5)
 				b.cyl(Vector3(0, 0, -0.05), Vector3(0, 0, -0.13), 0.048, 12)
 				var n := b.node()
@@ -118,7 +118,7 @@ func _gear_one(a: Athlete) -> void:
 	for s in 2:
 		var b := Build.new()
 		b.color(Color("#2a5ad0"), 0.3)
-		b.ball(Vector3(0, 0, 0), 0.075, 14, Vector3(0.95, 1.12, 1.25))
+		b.ball(Vector3(0, 0, 0), 0.075, 28, Vector3(0.95, 1.12, 1.25))
 		b.color(Color("#f4f4f4"), 0.5)
 		b.cyl(Vector3(0, 0, -0.05), Vector3(0, 0, -0.13), 0.048, 12)
 		var f := (a.palm_local(s)).normalized()

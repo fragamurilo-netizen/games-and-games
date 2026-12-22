@@ -60,6 +60,7 @@ var overlay_mirror := false
 var _grip := [-1.0, -1.0]
 var grip := [0.3, 0.3]             # dedos: 0 abertos, 1 fechados (esquerda, direita)
 var _blink := 0.0
+var cloth: Dictionary = {}         # física das roupas soltas (Cloth)
 
 
 ## Monta o atleta já com malha (rápido se `built` veio de AthleteBody.build em outra thread).
@@ -76,11 +77,17 @@ static func create(p_spec: Dictionary, p_kit: Dictionary, built: Dictionary = {}
 	a.gp = a.body["bones"]
 	a.hip_h = (a.gp[0] as Vector3).y
 	a.dress(p_kit)
+	Cloth.dress(a, a.body["pieces"])
 	a._blink = randf() * 4.0
 	Clips.sample("parado", randf() * 2.0, a.pose)
 	a.clip_t = randf() * 2.0
 	a._apply()
 	return a
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and not cloth.is_empty():
+		Cloth.release(self)
 
 
 func dress(k: Dictionary) -> void:
@@ -192,6 +199,8 @@ func advance(dt: float) -> void:
 	if not paused:
 		_step(dt)
 	_apply()
+	if not cloth.is_empty():
+		cloth["dt"] = float(cloth["dt"]) + dt
 
 
 func _step(dt: float) -> void:

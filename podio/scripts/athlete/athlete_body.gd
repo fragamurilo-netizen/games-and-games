@@ -96,6 +96,16 @@ static func warm_up() -> void:
 	_topo["ea"] = ea
 	_topo["eb"] = eb
 	_topo["cnt"] = cnt
+	# peças de roupa, recortadas num corpo de referência
+	var sh := _shape({"altura": 1.75})
+	var tq := PackedFloat32Array()
+	tq.resize(n)
+	for i in n:
+		tq[i] = ((sh[0] as PackedVector3Array)[i].y - float(sh[3]["crotch"])) / float(sh[3]["torso"])
+	var xs := PackedFloat32Array()
+	for q in (sh[0] as PackedVector3Array):
+		xs.append(q.x)
+	Garment.warm_up(tq, arm, head, foot, xs)
 	skin_detail()
 	glyphs()
 
@@ -178,6 +188,44 @@ static func _normals(P: PackedVector3Array, part: String) -> PackedVector3Array:
 
 ## Vetores da malha (pode rodar fora da thread principal, depois de warm_up).
 static func build(spec: Dictionary) -> Dictionary:
+	var sh := _shape(spec)
+	var P: PackedVector3Array = sh[0]
+	var J: Dictionary = sh[1]
+	var g: Array = sh[2]
+	var L: Dictionary = sh[3]
+	var fem := 1.0 if str(spec.get("sexo", "m")) == "f" else 0.0
+	var N := _normals(P, "pele")
+	var out := {"bones": g, "L": L, "surfaces": []}
+	var surf: Array = out["surfaces"]
+	surf.append(_skin_surface(P, N, J, L, spec))
+	var fc := float(spec.get("folga_cima", 0.0))
+	var fb := float(spec.get("folga_baixo", 0.0))
+	var NJ := _normals(P, "justa")
+	var o := {"barra": spec.get("barra", 0.0), "manga": spec.get("manga", 0.3), "perna": spec.get("perna", 0.3), "cinto": spec.get("cinto", false)}
+	for q: Array in [["cima", fc], ["baixo", fb]]:
+		if bool(spec.get("tem_" + str(q[0]), true)):
+			o["folga"] = q[1]
+			surf.append(Garment.build(str(q[0]) + ("_s" if float(q[1]) > 0.0 else "_j"), P, NJ, L, o))
+	if spec.has("saia"):
+		o["folga"] = 1.0
+		o["barra"] = spec["saia"]
+		surf.append(Garment.build("saia", P, NJ, L, o))
+	surf.append(_eyes(P, J))
+	var hair := str(spec.get("cabelo", "curto2"))
+	var hc: Color = _c(spec.get("cabelo_cor", "#1a120d"))
+	if HAIRS.has(hair) and MhBase._cards.has(HAIRS[hair]):
+		surf.append(_proxy(P, J, MhBase._cards[HAIRS[hair]], hc, [], true, "cartao_" + str(HAIRS[hair])))
+	var bc := hc.darkened(0.15).lerp(_c(spec.get("pele", "#c98")), 0.12)
+	var brow := "sobrancelha_fina" if fem > 0.5 else "sobrancelha"
+	surf.append(_proxy(P, J, MhBase._cards[brow], bc, [], true, "cartao_" + brow))
+	surf.append(_proxy(P, J, MhBase._cards["cilios"], Color(0.05, 0.04, 0.035), [], true, "cartao_cilios"))
+	if bool(spec.get("tenis", true)):
+		surf.append(_proxy(P, J, MhBase._clothes["shoes05"], Color.WHITE, [2, 3], false, "tenis"))
+	return out
+
+
+## Forma do corpo: pontos, juntas, ossos e medidas.
+static func _shape(spec: Dictionary) -> Array:
 	var fem := 1.0 if str(spec.get("sexo", "m")) == "f" else 0.0
 	var H := float(spec.get("altura", 1.75))
 	var q := {"fem": fem, "idade": float(spec.get("idade", 25)), "altura": H, "musculo": float(spec.get("musculo", 0.7)),
@@ -201,27 +249,7 @@ static func build(spec: Dictionary) -> Dictionary:
 		J[nm] = MhBase._joint(P, nm)
 	MhBase._repose(P, J)
 	var g := MhBase._skeleton(J, P)
-	var L := _landmarks(P, J, H)
-	var N := _normals(P, "pele")
-	var out := {"bones": g, "L": L, "surfaces": []}
-	var surf: Array = out["surfaces"]
-	surf.append(_skin_surface(P, N, J, L, spec))
-	var fc := float(spec.get("folga_cima", 0.0))
-	var fb := float(spec.get("folga_baixo", 0.0))
-	surf.append(_kit_surface(P, J, L, 0, fc))
-	surf.append(_kit_surface(P, J, L, 1, fb))
-	surf.append(_eyes(P, J))
-	var hair := str(spec.get("cabelo", "curto2"))
-	var hc: Color = _c(spec.get("cabelo_cor", "#1a120d"))
-	if HAIRS.has(hair) and MhBase._cards.has(HAIRS[hair]):
-		surf.append(_proxy(P, J, MhBase._cards[HAIRS[hair]], hc, [], true, "cartao_" + str(HAIRS[hair])))
-	var bc := hc.darkened(0.15).lerp(_c(spec.get("pele", "#c98")), 0.12)
-	var brow := "sobrancelha_fina" if fem > 0.5 else "sobrancelha"
-	surf.append(_proxy(P, J, MhBase._cards[brow], bc, [], true, "cartao_" + brow))
-	surf.append(_proxy(P, J, MhBase._cards["cilios"], Color(0.05, 0.04, 0.035), [], true, "cartao_cilios"))
-	if bool(spec.get("tenis", true)):
-		surf.append(_proxy(P, J, MhBase._clothes["shoes05"], Color.WHITE, [2, 3], false, "tenis"))
-	return out
+	return [P, J, g, _landmarks(P, J, H)]
 
 
 static func _c(v: Variant) -> Color:
@@ -276,6 +304,13 @@ static func _customs(i: int, p: Vector3, L: Dictionary, c0: PackedFloat32Array, 
 	c1[r * 4 + 1] = _along(p, L["hp_" + s], L["kn_" + s], L["an_" + s])
 	c1[r * 4 + 2] = (p.y - float(L["crotch"])) / float(L["torso"])
 	c1[r * 4 + 3] = (_topo["hand"] as PackedFloat32Array)[i] - (_topo["foot"] as PackedFloat32Array)[i]
+
+
+static func customs(i: int, p: Vector3, L: Dictionary) -> Array:
+	var s := "l" if p.x > 0.0 else "r"
+	return [Vector4(p.x / float(L["sh_x"]), p.z - float(L["neck_z"]), (_topo["arm"] as PackedFloat32Array)[i], (_topo["head"] as PackedFloat32Array)[i]),
+		Vector4(_along(p, L["sh_" + s], L["el_" + s], L["wr_" + s]), _along(p, L["hp_" + s], L["kn_" + s], L["an_" + s]),
+			(p.y - float(L["crotch"])) / float(L["torso"]), (_topo["hand"] as PackedFloat32Array)[i] - (_topo["foot"] as PackedFloat32Array)[i])]
 
 
 static func _arrays(pos: PackedVector3Array, nrm: PackedVector3Array, uv: PackedVector2Array, idx: PackedInt32Array, bo: PackedInt32Array, we: PackedFloat32Array) -> Array:
@@ -365,108 +400,6 @@ static func _skin_surface(P: PackedVector3Array, N: PackedVector3Array, J: Dicti
 	a[Mesh.ARRAY_CUSTOM0] = c0
 	a[Mesh.ARRAY_CUSTOM1] = c1
 	return {"arrays": a, "lods": _lod("pele", a), "mat": "skin", "fmt": FMT}
-
-
-## Casca do uniforme sobre a malha justa. part 0 = cima, 1 = baixo. slack 0 = colado; 1 = solto.
-static func _kit_surface(P: PackedVector3Array, J: Dictionary, L: Dictionary, part: int, slack: float) -> Dictionary:
-	var pd: Dictionary = MhBase._parts["justa"]
-	var v: PackedInt32Array = pd["v"]
-	var n := v.size()
-	var N := _normals(P, "justa")
-	var arm: PackedFloat32Array = _topo["arm"]
-	var torso := float(L["torso"])
-	var crotch := float(L["crotch"])
-	var u := float(L["H"]) / 1.75
-	var Q := {}
-	# perfil do peito por ângulo: a camisa solta cai reta dali
-	var bins := PackedFloat32Array()
-	bins.resize(24)
-	var ref := 0.68 if part == 0 else 0.02
-	var cz := 0.0
-	var cn := 0
-	for i in v:
-		if arm[i] < 0.3 and absf((P[i].y - crotch) / torso - ref) < 0.08:
-			cz += P[i].z
-			cn += 1
-	cz /= maxf(cn, 1.0)
-	if slack > 0.0 and part == 0:
-		for i in v:
-			var t := (P[i].y - crotch) / torso
-			if arm[i] < 0.3 and absf(t - ref) < 0.09:
-				var d := Vector2(P[i].x, P[i].z - cz)
-				var b := int(fposmod(atan2(d.y, d.x) / TAU * 24.0, 24.0))
-				bins[b] = maxf(bins[b], d.length())
-	var pos := PackedVector3Array()
-	var nrm := PackedVector3Array()
-	var uv2 := PackedVector2Array()
-	var c0 := PackedFloat32Array()
-	var c1 := PackedFloat32Array()
-	pos.resize(n)
-	nrm.resize(n)
-	uv2.resize(n)
-	c0.resize(n * 4)
-	c1.resize(n * 4)
-	var base_off := (0.0016 if part == 1 else 0.0022) * u
-	for r in n:
-		var i := v[r]
-		var p := P[i]
-		_customs(i, p, L, c0, c1, r)
-		var o := p + N[i] * (base_off + slack * 0.007 * u)
-		if slack > 0.0:
-			var s := "l" if p.x > 0.0 else "r"
-			var t := c1[r * 4 + 2]
-			if arm[i] > 0.5:
-				if part == 0:
-					var al := c1[r * 4]
-					var on := _axis_point(p, L["sh_" + s], L["el_" + s], L["wr_" + s])
-					var dv := p - on
-					var rr := dv.length()
-					var want := lerpf(0.058, 0.066, smoothstep(0.05, 0.35, al)) * u * (0.75 + 0.35 * slack) * (1.0 - 0.18 * smoothstep(0.5, 1.0, al))
-					if rr > 1e-4 and rr < want:
-						o = on + dv / rr * lerpf(rr + 0.004, want, smoothstep(0.02, 0.2, al))
-			elif part == 0:
-				if t < ref and bins.size() > 0:
-					var d := Vector2(p.x, p.z - cz)
-					var f := fposmod(atan2(d.y, d.x) / TAU * 24.0 - 0.5, 24.0)
-					var b0 := int(f)
-					var rb := lerpf(bins[b0], bins[(b0 + 1) % 24], f - b0)
-					var rr2 := d.length()
-					var want2 := rb * lerpf(1.0, 0.97, smoothstep(ref, 0.2, t)) + 0.008 * u * slack
-					if rr2 > 1e-4 and rr2 < want2:
-						var d2 := d / rr2 * lerpf(rr2, want2, smoothstep(ref, ref - 0.18, t) * clampf(slack, 0.0, 1.0) * 0.8)
-						o = Vector3(d2.x, p.y, cz + d2.y) + N[i] * 0.006 * u
-			if part == 1 and arm[i] < 0.5:
-				var al2 := c1[r * 4 + 1]
-				if t < 0.06:
-					var on2 := _axis_point(p, L["hp_" + s], L["kn_" + s], L["an_" + s])
-					var dv2 := p - on2
-					dv2.y = 0.0
-					var rr3 := dv2.length()
-					var want3 := lerpf(0.105, 0.098, smoothstep(0.1, 0.4, al2)) * u * (0.85 + 0.2 * slack)
-					if al2 > 0.45:
-						want3 = lerpf(want3, 0.082 * u * (0.8 + 0.3 * slack), smoothstep(0.45, 0.95, al2))
-					if rr3 > 1e-4 and rr3 < want3:
-						var pq := on2 + dv2 / rr3 * lerpf(rr3 + 0.004, want3, smoothstep(0.0, 0.2, al2))
-						pq.y = p.y
-						# por dentro as duas pernas do calção não se atravessam
-						if signf(pq.x) != signf(p.x) or absf(pq.x) < 0.004:
-							pq.x = signf(p.x) * 0.004
-						o = pq
-		Q[i] = o
-		pos[r] = o
-		uv2[r] = Vector2(part, clampf(slack, 0.0, 1.0))
-	# normais da casca
-	var P2 := P.duplicate()
-	for i: int in Q:
-		P2[i] = Q[i]
-	var N2 := _normals(P2, "justa")
-	for r in n:
-		nrm[r] = N2[v[r]]
-	var a := _arrays(pos, nrm, pd["uv"], pd["idx"], pd["bones"], pd["weights"])
-	a[Mesh.ARRAY_TEX_UV2] = uv2
-	a[Mesh.ARRAY_CUSTOM0] = c0
-	a[Mesh.ARRAY_CUSTOM1] = c1
-	return {"arrays": a, "lods": _lod("justa", a), "mat": "kit", "fmt": FMT}
 
 
 static func _axis_point(p: Vector3, a: Vector3, b: Vector3, c: Vector3) -> Vector3:
@@ -648,20 +581,24 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	var L: Dictionary = r["L"]
 	var skin := ShaderMaterial.new()
 	skin.shader = load("res://assets/shaders/athlete_skin.gdshader")
-	var kit := ShaderMaterial.new()
-	kit.shader = load("res://assets/shaders/athlete_kit.gdshader")
+	var kits: Array[ShaderMaterial] = []
+	for i in 3:
+		var km := ShaderMaterial.new()
+		km.shader = load("res://assets/shaders/athlete_kit.gdshader")
+		kits.append(km)
 	var shoe := ShaderMaterial.new()
 	shoe.shader = load("res://assets/shaders/shoe.gdshader")
 	shoe.set_shader_parameter("tex", texture("roupa_shoes05"))
 	var fem := str(spec.get("sexo", "m")) == "f"
-	for m: ShaderMaterial in [skin, kit]:
+	for m: ShaderMaterial in [skin] + kits:
 		m.set_shader_parameter("limbs_m", L["leg"])
 		m.set_shader_parameter("torso_m", L["torso"])
 		m.set_shader_parameter("arm_m", L["arm"])
 		m.set_shader_parameter("glyphs", glyphs())
-	kit.set_shader_parameter("dobras", Build.relief("dobras"))
-	kit.set_shader_parameter("malha", Build.relief("malha"))
-	kit.set_shader_parameter("seed", fmod(float(spec.get("altura", 1.75)) * 37.7, 1.0))
+	for kit in kits:
+		kit.set_shader_parameter("dobras", Build.relief("dobras"))
+		kit.set_shader_parameter("malha", Build.relief("malha"))
+		kit.set_shader_parameter("seed", fmod(float(spec.get("altura", 1.75)) * 37.7, 1.0))
 	skin.set_shader_parameter("poros", Build.relief("poros"))
 	var sc := _c(spec.get("pele", "#c98f64"))
 	skin.set_shader_parameter("skin_col", sc)
@@ -672,6 +609,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	skin.set_shader_parameter("skin_detail", skin_detail())
 	skin.set_shader_parameter("skin_layer", (0.0 if int(spec.get("idade", 25)) < 34 else 2.0) + (0.0 if fem else 1.0))
 	var mesh := ArrayMesh.new()
+	var pieces: Array = []
 	var k := 0
 	for sf: Dictionary in r["surfaces"]:
 		var a: Array = sf["arrays"]
@@ -681,7 +619,10 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 		var m: Material
 		match str(sf["mat"]):
 			"skin": m = skin
-			"kit": m = kit
+			"kit0", "kit1", "kit2":
+				m = kits[int(str(sf["mat"]).right(1))]
+				if not (sf["sim"] as PackedByteArray).is_empty():
+					pieces.append({"topo": sf["topo"], "sim": sf["sim"], "mat": m})
 			"tenis": m = shoe
 			"eye":
 				var em := ShaderMaterial.new()
@@ -697,7 +638,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	sk.add_child(mi)
 	mi.skeleton = NodePath("..")
 	mi.skin = sk.create_skin_from_rest_transforms()
-	return {"skeleton": sk, "mesh": mi, "skin": skin, "kit": kit, "shoe": shoe, "L": L, "bones": gp}
+	return {"skeleton": sk, "mesh": mi, "skin": skin, "kits": kits, "pieces": pieces, "shoe": shoe, "L": L, "bones": gp}
 
 
 static func _hair_mat(n: String) -> ShaderMaterial:
@@ -717,5 +658,5 @@ static func dress(b: Dictionary, kit: Dictionary) -> void:
 		if key.begins_with("shoe_"):
 			(b["shoe"] as ShaderMaterial).set_shader_parameter(key.substr(5), kit[key])
 			continue
-		for m: ShaderMaterial in [b["skin"], b["kit"]]:
+		for m: ShaderMaterial in [b["skin"]] + (b["kits"] as Array):
 			m.set_shader_parameter(key, kit[key])
