@@ -1,0 +1,23 @@
+{
+  "_sobre": "Traçado do autódromo (modelo 'autodromo' do marcos.json, montado por scripts/world/costa_verde/big_places.gd). Pontos de controle em metros no sistema do marco: x para o lado, z ao longo do eixo (a reta dos boxes corre em +z). A curva passa por eles (Catmull-Rom) e é refeita a cada 'passo' m. 'largura' da pista; zebras onde o raio é menor que 'zebra_raio'; caixa de brita do lado de fora onde é menor que 'brita_raio'. A linha de chegada fica em 'largada_z' na reta. Boxes, arquibancadas e torre em coordenadas do mesmo sistema.",
+  "pontos": [[-300, -480], [-300, -300], [-300, 0], [-300, 300], [-300, 450], [-296, 535], [-278, 598], [-235, 640], [-150, 640], [-115, 560], [-90, 440], [-20, 360], [50, 390], [120, 450], [260, 560], [360, 640], [440, 630], [470, 550], [430, 380], [415, 200], [445, 40], [410, -110], [335, -175], [290, -160], [240, -200], [215, -360], [250, -520], [200, -640], [100, -680], [20, -630], [-20, -530], [-130, -560], [-230, -650], [-288, -620]],
+  "passo": 4.0,
+  "largura": 14.0,
+  "zebra_raio": 160.0,
+  "zebra_largura": 1.4,
+  "brita_raio": 120.0,
+  "brita_largura": 28.0,
+  "barreira_folga": 12.0,
+  "largada_z": 0.0,
+  "nomes_curvas": ["Curva do Lago", "Esse da Mata", "Curva da Usina", "Retão dos Eucaliptos", "Laço do Pinhal", "Chicane da Torre", "Curva do Bico", "Junção"],
+  "boxes": {"x": -262.0, "z0": -420.0, "z1": 400.0, "garagem_x": -238.0, "garagens": 28, "garagem_largura": 15.0, "garagem_fundo": 22.0},
+  "arquibancadas": [
+    {"x": -345.0, "z": 0.0, "comprimento": 420.0, "fileiras": 22, "lado": -1, "coberta": true},
+    {"x": -345.0, "z": 520.0, "comprimento": 140.0, "fileiras": 14, "lado": -1, "coberta": false},
+    {"x": -245.0, "z": 700.0, "comprimento": 150.0, "fileiras": 14, "lado": 0, "coberta": false},
+    {"x": 505.0, "z": 470.0, "comprimento": 160.0, "fileiras": 12, "lado": 1, "coberta": false},
+    {"x": 150.0, "z": -720.0, "comprimento": 160.0, "fileiras": 12, "lado": 2, "coberta": false}
+  ],
+  "torre": {"x": -200.0, "z": 8.0, "andares": 6},
+  "estacionamento": {"x": -150.0, "z": 0.0, "largura": 130.0, "comprimento": 520.0}
+}

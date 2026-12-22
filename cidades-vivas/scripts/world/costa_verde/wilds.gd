@@ -120,6 +120,8 @@ func carve(x: float, z: float, hh: float) -> float:
 			hh = _fall_carve(m, x, z, hh)
 		elif m[0] == 3:
 			hh = _strip_carve(m, x, z, hh)
+		elif m[0] == 4:
+			hh = _plane_carve(m, x, z, hh)
 		else:
 			# platô: [1, x, z, r, y]
 			var dx: float = x - float(m[1])
@@ -172,6 +174,37 @@ static func _strip_carve(m: Array, x: float, z: float, hh: float) -> float:
 		return hh
 	var y := lerpf(float(m[8]), float(m[9]), clampf(along / hl * 0.5 + 0.5, 0.0, 1.0))
 	return lerpf(y, hh, smoothstep(0.0, 24.0, d))
+
+
+## Terreno grande aplainado (autódromo, aeroporto, zoológico): retângulo girado com o chão num
+## plano de pouca inclinação e emenda com o relevo em volta.
+## [4, meio x, meio z, -, dir x, dir z, meio comprimento, meia largura, y no meio, rampa ao longo,
+##  rampa para o lado, emenda]
+static func _plane_carve(m: Array, x: float, z: float, hh: float) -> float:
+	var rx: float = x - float(m[1])
+	var rz: float = z - float(m[2])
+	var ux: float = m[4]
+	var uz: float = m[5]
+	var along := rx * ux + rz * uz
+	var lat := rx * uz - rz * ux
+	var blend: float = m[11]
+	var ex := maxf(absf(along) - float(m[6]), 0.0)
+	var ey := maxf(absf(lat) - float(m[7]), 0.0)
+	var d := sqrt(ex * ex + ey * ey)
+	if d >= blend:
+		return hh
+	var y := float(m[8]) + clampf(along, -float(m[6]), float(m[6])) * float(m[9]) + clampf(lat, -float(m[7]), float(m[7])) * float(m[10])
+	return lerpf(y, hh, smoothstep(0.0, blend, d))
+
+
+static func plane_y(s: Dictionary, x: float, z: float) -> float:
+	## Altura do plano aplainado de um marco grande no ponto (sem a emenda).
+	var rx: float = x - float(s["x"])
+	var rz: float = z - float(s["z"])
+	var u: Array = s["eixo"]
+	var along := rx * float(u[0]) + rz * float(u[1])
+	var lat := rx * float(u[1]) - rz * float(u[0])
+	return float(s["y"]) + along * float(s["rampa"][0]) + lat * float(s["rampa"][1])
 
 
 static func fall_level(m: Array, t: float) -> float:
@@ -925,6 +958,290 @@ func _landmarks() -> void:
 			continue
 		_add(s)
 		marcos.append(s)
+	BigPlaces.prepare()
+	_big_places(JSON.parse_string(FileAccess.get_file_as_string("res://data/world/marcos.json")).get("grandes", []))
+
+
+# ------------------------------------------------------------------ lugares grandes
+
+## Lugares grandes que não vêm do assador (autódromo, terminal do aeroporto, zoológico, camping):
+## a lista "grandes" do marcos.json diz o nome, o modelo, o ponto de referência e o tamanho; aqui se
+## acha o chão (um retângulo girado que dá para aplainar num plano de pouca rampa, sem prédio, via
+## nem água) e o lugar entra como marco comum (mapa, minimapa, nome do lugar). O chão é aplainado
+## pelo ajuste [4, ...] da carve.
+func _big_places(list: Array) -> void:
+	for sp: Dictionary in list:
+		var nome := String(sp.get("nome", ""))
+		var c: Array = sp.get("c", [0, 0])
+		var at := Vector2(float(c[0]), float(c[1]))
+		var s := {"tipo": "marco", "grande": true, "modelo": String(sp.get("modelo", "")), "nome": nome,
+			"rot": 0.0, "x": at.x, "z": at.y, "semente": absi(hash(nome)) % 10000,
+			"comprimento": float(sp.get("comprimento", 400.0)), "largura": float(sp.get("largura", 300.0))}
+		var ok := false
+		match String(sp.get("onde", "plano")):
+			"plano":
+				ok = _lm_plane(s, at, sp)
+			"aeroporto":
+				ok = _lm_airport(s, at, sp)
+		if not ok:
+			dbg["grande_sem_lugar"] = (dbg.get("grande_sem_lugar", []) as Array) + [nome]
+			continue
+		s["r"] = Vector2(float(s["meio"]), float(s["meia_largura"])).length()
+		var blend := float(sp.get("emenda", 70.0))
+		var u: Array = s["eixo"]
+		_add_mod([4, s["x"], s["z"], 0.0, u[0], u[1], s["meio"], s["meia_largura"], s["y"], s["rampa"][0], s["rampa"][1], blend],
+			float(s["r"]) + blend + 10.0)
+		_add_big(s)
+		marcos.append(s)
+		(data.meta["marcos"] as Array).append({"nome": nome, "tipo": "grande", "c": [s["x"], s["z"]]})
+		var pg: Array = sp.get("portao", [0.0, float(s["meio"])])
+		s["portao"] = [float(pg[0]), float(pg[1])]
+		var gl := Vector2(float(pg[0]), float(pg[1]))
+		var gate := Vector2(s["x"], s["z"]) + _rot2(s, gl + gl.normalized() * 8.0)
+		var re := _road_end_near(gate, float(sp.get("acesso", 900.0)))
+		if not re.is_empty() and bool(sp.get("caminho", true)):
+			var e: Vector3 = re["p"]
+			_lm_access(Vector2(e.x, e.z), gate, 8.0)
+
+
+func _add_big(s: Dictionary) -> void:
+	## Como _add, mas o lugar entra em todas as células que o retângulo cobre.
+	s["id"] = sites.size()
+	sites.append(s)
+	counts[s["tipo"]] = int(counts.get(s["tipo"], 0)) + 1
+	var R: float = float(s["r"]) + 40.0
+	var x: float = s["x"]
+	var z: float = s["z"]
+	for cz in range(int(floor((z - R) / CELL)), int(floor((z + R) / CELL)) + 1):
+		for cx in range(int(floor((x - R) / CELL)), int(floor((x + R) / CELL)) + 1):
+			var k := Vector2i(cx, cz)
+			if not _site_cells.has(k):
+				_site_cells[k] = []
+			(_site_cells[k] as Array).append(s["id"])
+
+
+static func _rot2(s: Dictionary, local: Vector2) -> Vector2:
+	## Ponto local (x de lado, y ao longo do eixo) do marco grande para o deslocamento no mundo.
+	var u: Array = s["eixo"]
+	var ux := float(u[0])
+	var uz := float(u[1])
+	return Vector2(uz, -ux) * local.x + Vector2(ux, uz) * local.y
+
+
+func _plane_fit(c: Vector2, u: Vector2, hl: float, hw: float, step_m: float, allow_via: bool, allow_urb := false) -> Dictionary:
+	## Ajusta um plano ao relevo do retângulo; vazio se cai em água, cidade, prédio ou via.
+	var side := Vector2(u.y, -u.x)
+	var nz := int(ceil(hl * 2.0 / step_m))
+	var nx := int(ceil(hw * 2.0 / step_m))
+	var sy := 0.0
+	var sya := 0.0
+	var syl := 0.0
+	var saa := 0.0
+	var sll := 0.0
+	var cnt := 0
+	var town := 0
+	var hs: Array = []
+	for j in nz + 1:
+		var a := -hl + hl * 2.0 * j / nz
+		for i in nx + 1:
+			var l := -hw + hw * 2.0 * i / nx
+			var p := c + u * a + side * l
+			var fl := data.flags_at(p.x, p.y)
+			if fl & WorldData.F_AGUA or (not allow_urb and fl & WorldData.F_URB) or (not allow_via and fl & WorldData.F_VIA):
+				return {}
+			if fl & (WorldData.F_URB | WorldData.F_VIA):
+				town += 1
+			var b := data.biome_at(p.x, p.y)
+			if b == WorldData.OCEANO or b == WorldData.LEITO:
+				return {}
+			var h := data.raster_height(p.x, p.y)
+			if h < data.sea_level + 2.0:
+				return {}
+			hs.append([a, l, h])
+			sy += h
+			sya += h * a
+			syl += h * l
+			saa += a * a
+			sll += l * l
+			cnt += 1
+	var y := sy / cnt
+	var ga := clampf(sya / maxf(saa, 1.0), -0.02, 0.02)
+	var gl := clampf(syl / maxf(sll, 1.0), -0.015, 0.015)
+	var dev := 0.0
+	var cut := 0.0
+	for e: Array in hs:
+		var d: float = absf(float(e[2]) - (y + float(e[0]) * ga + float(e[1]) * gl))
+		dev = maxf(dev, d)
+		cut += d
+	return {"y": y, "ga": ga, "gl": gl, "dev": dev, "cut": cut / cnt, "cidade": float(town) / cnt}
+
+
+func _lm_plane(s: Dictionary, at: Vector2, sp: Dictionary) -> bool:
+	## Retângulo comprimento × largura no chão mais fácil de aplainar perto do ponto. Com "fixo" no
+	## marcos.json usa o lugar e o ângulo dados (achados uma vez com a busca, que custa na abertura).
+	var hl := float(sp.get("comprimento", 400.0)) * 0.5
+	var hw := float(sp.get("largura", 300.0)) * 0.5
+	var allow_via := bool(sp.get("aceita_via", false))
+	var best := {}
+	var best_sc := 1e9
+	if sp.has("fixo"):
+		var fx: Array = sp["fixo"]
+		var u := Vector2(sin(float(fx[2])), cos(float(fx[2])))
+		var c := Vector2(float(fx[0]), float(fx[1]))
+		var f := _plane_fit(c, u, hl, hw, 50.0, true, true)
+		if f.is_empty():
+			return false
+		best = f
+		best["c"] = c
+		best["u"] = u
+	else:
+		var reach := float(sp.get("busca", 3000.0))
+		var stp := float(sp.get("passo", 250.0))
+		var n := int(reach / stp)
+		for j in range(-n, n + 1):
+			for i in range(-n, n + 1):
+				var c := at + Vector2(i, j) * stp
+				if c.distance_to(at) > reach or not _dry(c.x, c.y):
+					continue
+				for ak in 6:
+					var ang := ak * PI / 6.0
+					var u := Vector2(sin(ang), cos(ang))
+					var f := _plane_fit(c, u, hl, hw, maxf(hw / 4.0, 40.0), allow_via)
+					if f.is_empty():
+						continue
+					var sc: float = float(f["cut"]) * 3.0 + float(f["dev"]) + c.distance_to(at) / 400.0
+					if sc < best_sc and _clear_of_buildings_rect(c, u, hl + 20.0, hw + 20.0):
+						best_sc = sc
+						best = f
+						best["c"] = c
+						best["u"] = u
+		if best.is_empty():
+			return false
+		dbg["lugar_" + String(s["nome"])] = [snappedf(best["c"].x, 1.0), snappedf(best["c"].y, 1.0),
+			snappedf(atan2(best["u"].x, best["u"].y), 0.001), snappedf(best["dev"], 0.1), snappedf(best["cut"], 0.1)]
+	var c: Vector2 = best["c"]
+	var u: Vector2 = best["u"]
+	s["x"] = c.x
+	s["z"] = c.y
+	s["rot"] = atan2(u.x, u.y)
+	s["eixo"] = [u.x, u.y]
+	s["meio"] = hl
+	s["meia_largura"] = hw
+	s["y"] = best["y"]
+	s["rampa"] = [best["ga"], best["gl"]]
+	s["desvio"] = [snappedf(best["dev"], 0.1), snappedf(best["cut"], 0.1)]
+	return true
+
+
+func _buildings_in_rect(c: Vector2, u: Vector2, hl: float, hw: float) -> Array:
+	var side := Vector2(u.y, -u.x)
+	var R := Vector2(hl, hw).length()
+	var out: Array = []
+	for cz in range(int(floor((c.y - R) / CELL)), int(floor((c.y + R) / CELL)) + 1):
+		for cx in range(int(floor((c.x - R) / CELL)), int(floor((c.x + R) / CELL)) + 1):
+			for id in data._cell_ids(data._pred_idx, cx, cz):
+				var b := data.building(id)
+				var d := Vector2(float(b["x"]), float(b["z"])) - c
+				var m := maxf(float(b["w"]), float(b["d"])) * 0.5
+				if absf(d.dot(u)) < hl + m and absf(d.dot(side)) < hw + m and not out.has(id):
+					out.append(id)
+	return out
+
+
+func _clear_of_buildings_rect(c: Vector2, u: Vector2, hl: float, hw: float) -> bool:
+	var side := Vector2(u.y, -u.x)
+	var R := Vector2(hl, hw).length()
+	var c0 := Vector2i(int(floor((c.x - R) / CELL)), int(floor((c.y - R) / CELL)))
+	var c1 := Vector2i(int(floor((c.x + R) / CELL)), int(floor((c.y + R) / CELL)))
+	for cz in range(c0.y, c1.y + 1):
+		for cx in range(c0.x, c1.x + 1):
+			for id in data._cell_ids(data._pred_idx, cx, cz):
+				var b := data.building(id)
+				var d := Vector2(float(b["x"]), float(b["z"])) - c
+				var m := maxf(float(b["w"]), float(b["d"])) * 0.5
+				if absf(d.dot(u)) < hl + m and absf(d.dot(side)) < hw + m:
+					return false
+	return true
+
+
+func _lm_airport(s: Dictionary, at: Vector2, sp: Dictionary) -> bool:
+	## Terminal de passageiros ao lado da pista de pouso que o assador já desenhou: acha a pista
+	## (via classe 7) perto do ponto e põe o pátio, o terminal e a torre do lado que tem chão livre.
+	var rws := _roads_near(at, float(sp.get("busca", 2500.0)), [WorldData.PISTA_AVIAO])
+	if rws.is_empty():
+		return false
+	# a pista vem picada em pedaços: pega o mais perto do ponto e junta os que seguem a mesma reta
+	var rd: Dictionary = rws[0]
+	var bd := 1e18
+	for q: Dictionary in rws:
+		for pp: Vector3 in q["pts"]:
+			var dd := Vector2(pp.x, pp.z).distance_squared_to(at)
+			if dd < bd:
+				bd = dd
+				rd = q
+	var pts: PackedVector3Array = rd["pts"]
+	var a := Vector2(pts[0].x, pts[0].z)
+	var b := Vector2(pts[pts.size() - 1].x, pts[pts.size() - 1].z)
+	var u := (b - a).normalized()
+	var lo := 1e18
+	var hi := -1e18
+	for q: Dictionary in rws:
+		for pp: Vector3 in q["pts"]:
+			var d := Vector2(pp.x, pp.z) - a
+			if absf(d.dot(Vector2(u.y, -u.x))) < 25.0:
+				lo = minf(lo, d.dot(u))
+				hi = maxf(hi, d.dot(u))
+	b = a + u * hi
+	a = a + u * lo
+	var mid := (a + b) * 0.5
+	var run_hl := (hi - lo) * 0.5
+	var side := Vector2(u.y, -u.x)
+	var hl := float(sp.get("comprimento", 640.0)) * 0.5
+	var hw := float(sp.get("largura", 300.0)) * 0.5
+	var best := {}
+	var best_sc := 1e9
+	for sd: float in [1.0, -1.0]:
+		for off: float in [hw + 90.0, hw + 120.0, hw + 160.0]:
+			for slide: float in [0.0, -200.0, 200.0, -400.0, 400.0, -600.0, 600.0, -800.0, 800.0]:
+				if absf(slide) + hl > run_hl + 150.0:
+					continue
+				var c := mid + side * sd * off + u * slide
+				# o terminal olha para a pista: o eixo do marco (+Z local) aponta para longe dela
+				var uu := side * sd
+				var f := _plane_fit(c, uu, hw, hl, 40.0, true, true)
+				if f.is_empty():
+					continue
+				# chão livre ao lado da pista: rua, bairro e prédio dentro do pátio contam muito
+				var inside := _buildings_in_rect(c, uu, hw + 10.0, hl + 10.0)
+				var sc: float = float(f["dev"]) + absf(slide) / 100.0 + off / 200.0 + float(f["cidade"]) * 120.0 + inside.size() * 3.0
+				if sc < best_sc:
+					best_sc = sc
+					best = f
+					best["c"] = c
+					best["u"] = uu
+					best["off"] = off
+					best["tirar"] = inside
+	if best.is_empty():
+		return false
+	# os prédios que sobraram no terreno do aeroporto saem do mapa (o pátio passa por cima)
+	for id: int in best["tirar"]:
+		data.hidden_buildings[id] = true
+	var c: Vector2 = best["c"]
+	var uu: Vector2 = best["u"]
+	s["x"] = c.x
+	s["z"] = c.y
+	s["rot"] = atan2(uu.x, uu.y)
+	s["eixo"] = [uu.x, uu.y]
+	s["meio"] = hw
+	s["meia_largura"] = hl
+	s["y"] = best["y"]
+	s["rampa"] = [best["ga"], best["gl"]]
+	s["desvio"] = [snappedf(best["dev"], 0.1), snappedf(best["cut"], 0.1)]
+	# a pista em coordenadas do marco: distância do centro até o eixo dela (para o lado de -Z local)
+	s["pista_dist"] = float(best["off"])
+	s["pista"] = [snappedf(a.x, 1.0), snappedf(a.y, 1.0), snappedf(b.x, 1.0), snappedf(b.y, 1.0), rws.size(), int(rd["cls"])]
+	s["pista_y"] = data.height(mid.x, mid.y)
+	return true
 
 
 func _near_marco(x: float, z: float, margin: float) -> bool:

@@ -28,6 +28,7 @@ var carved := false                 # já foi carneado
 var provoked := 0.0                 # segundos de raiva (ferido ou encurralado)
 var killed_by_player := false
 var group_id := 0
+var captive := false                ## bicho de zoológico: não foge nem caça e não sai do recinto (home, home_r)
 var _goal := Vector3.ZERO
 var _think := 0.0
 var _threat := Vector3.INF
@@ -117,7 +118,8 @@ func tick(delta: float, player_pos: Vector3, player_fast: bool) -> void:
 		_fly(delta)
 		_animate(delta)
 		return
-	_sense(player_pos, player_fast)
+	if not captive:
+		_sense(player_pos, player_fast)
 	match state:
 		IDLE, GRAZE, REST:
 			_idle(delta)
@@ -141,6 +143,11 @@ func tick(delta: float, player_pos: Vector3, player_fast: bool) -> void:
 			_think -= delta
 			if _think <= 0.0:
 				state = IDLE
+	if captive:
+		var off := _flat(position - home)
+		if off.length() > home_r:
+			position = home + off.normalized() * home_r + Vector3(0, position.y - home.y, 0)
+			state = IDLE
 	_animate(delta)
 
 
@@ -193,7 +200,7 @@ func _idle(delta: float) -> void:
 	if _think > 0.0:
 		return
 	# predador com fome procura presa perto
-	if jeito() == "predador" and _rng.randf() < 0.35:
+	if jeito() == "predador" and not captive and _rng.randf() < 0.35:
 		var prey := wild.prey_near(self, 60.0)
 		if prey:
 			_hunt(prey)

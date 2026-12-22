@@ -18,6 +18,11 @@ static func build(c: WorldCell) -> void:
 	for t: Dictionary in w.trails_in_cell(c.cx, c.cz):
 		_trail(c, t["pts"])
 	for s: Dictionary in w.sites_in_cell(c.cx, c.cz):
+		if s.get("grande", false):
+			# lugar grande (autódromo, aeroporto, zoológico, camping): cada célula monta a parte dela
+			BigPlaces.reserve(c, s)
+			BigPlaces.build(c, s)
+			continue
 		_reserve(c, s)
 		if String(s["tipo"]) == "marco":
 			LandmarkBuilder.per_cell(c, s)

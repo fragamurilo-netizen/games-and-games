@@ -114,6 +114,47 @@ void fragment() {
 		float sleeper = step(fract(s / 0.62), 0.36) * step(abs(x), 1.35);
 		col = mix(col, vec3(0.30, 0.24, 0.18) * (0.8 + 0.3 * fine), sleeper);
 		h = gravel * 0.6 + sleeper * 0.4;
+	} else if (cls == 23) { // pista de corrida: asfalto novo e fechado, linha branca na borda, borracha na trajetória
+		float agg = vnoise(p * 26.0);
+		col = vec3(0.13, 0.13, 0.14) * (0.88 + 0.24 * agg);
+		float rubber = smoothstep(0.35, 0.75, fbm(vec2(x * 0.18 + 3.0, s * 0.004))) * (1.0 - smoothstep(3.0, 6.5, abs(x - sin(s * 0.011) * 2.5)));
+		col = mix(col, vec3(0.07, 0.07, 0.075), rubber * 0.6);
+		col = mix(col, vec3(0.93, 0.93, 0.9), line(abs(x), 6.6, 0.2));
+		rough = mix(mix(0.78, 0.55, rubber), 0.22, cv_wet);
+		col *= 1.0 - cv_wet * 0.2;
+		h = agg * 0.3;
+	} else if (cls == 24) { // zebra: blocos vermelhos e brancos de 1,5 m com relevo
+		float blk = step(0.5, fract(s / 3.0));
+		col = mix(vec3(0.82, 0.13, 0.11), vec3(0.94, 0.93, 0.9), blk) * (0.9 + 0.15 * fine);
+		float ridge = abs(fract(x / 0.35) - 0.5);
+		h = ridge + fine * 0.2;
+		rough = mix(0.6, 0.3, cv_wet);
+	} else if (cls == 25) { // caixa de brita
+		float g1 = vnoise(p * 30.0);
+		float g2 = vnoise(p * 9.0 + 7.0);
+		col = mix(vec3(0.62, 0.58, 0.52), vec3(0.78, 0.75, 0.70), g1) * (0.85 + 0.25 * g2);
+		col = mix(col, vec3(0.45, 0.42, 0.38), step(0.82, vnoise(p * 55.0)) * 0.5);
+		h = g1 * 0.8 + g2 * 0.4;
+		rough = 0.97;
+	} else if (cls == 26) { // quadriculado da linha de chegada (e marcas do grid)
+		vec2 q = floor(vec2(x, s) / 0.45);
+		float chk = mod(q.x + q.y, 2.0);
+		col = mix(vec3(0.08), vec3(0.94, 0.94, 0.91), chk) * (0.92 + 0.1 * fine);
+		h = fine * 0.2;
+		rough = 0.7;
+	} else if (cls == 27 || cls == 28) { // pista de táxi e pátio do aeroporto: placas de concreto
+		vec2 g = fract(vec2(x, s) / vec2(7.5, 7.5));
+		float joint = 1.0 - smoothstep(0.0, 0.012, min(min(g.x, 1.0 - g.x), min(g.y, 1.0 - g.y)));
+		float slab = hash12(floor(vec2(x, s) / 7.5) + 3.1);
+		col = vec3(0.64, 0.63, 0.6) * (0.9 + 0.12 * slab) * (0.9 + 0.15 * fine);
+		col = mix(col, col * 0.78, smoothstep(0.55, 0.85, mid) * 0.5); // manchas de óleo e borracha
+		col -= joint * 0.12;
+		if (cls == 27) {
+			col = mix(col, vec3(0.95, 0.72, 0.12) * worn, line(x, 0.0, 0.3));
+			col = mix(col, vec3(0.95, 0.72, 0.12) * worn, line(abs(x), 10.8, 0.25) * 0.8);
+		}
+		h = (1.0 - joint) * 0.6 + fine * 0.2;
+		rough = mix(0.9, 0.3, cv_wet);
 	} else if (cls == 2 || cls == 9) { // viela cimentada e passarela de madeira
 		if (cls == 9) {
 			float plank = abs(fract(s / 0.25) - 0.5);

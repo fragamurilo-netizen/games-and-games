@@ -15,5 +15,14 @@
     "Motel Estrela da Serra": {"modelo": "motel", "onde": "beira_rodovia", "r": 30, "classes": [3, 4], "busca": 900},
     "Curva do Diabo": {"modelo": "curva", "onde": "na_via", "r": 70, "classes": [3, 4], "busca": 600, "curva": true},
     "Pedágio do Túnel": {"modelo": "pedagio", "onde": "na_via", "r": 30, "classes": [4, 3], "busca": 4000, "perto_tunel": 380}
-  }
+  },
+  "_grandes": "Lugares grandes que o jogo põe sozinho (não vêm do assador), em Wilds._big_places: 'c' é o ponto de referência, 'comprimento' (ao longo do eixo) e 'largura' o retângulo aplainado; 'onde' = 'plano' (o chão mais fácil de aplainar a até 'busca' m, sem prédio, via, água nem cidade) ou 'aeroporto' (do lado da pista de pouso que o assador já desenhou). 'fixo' = [x, z, ângulo] pula a busca (achado com --tool=big_places_test). 'emenda' é a largura da rampa até o relevo em volta.",
+  "grandes": [
+    {"nome": "Autódromo Internacional de Nova Paulânia", "modelo": "autodromo", "onde": "plano", "c": [-1600, -16400], "comprimento": 1480, "largura": 1040, "busca": 6000, "passo": 400, "emenda": 90, "portao": [-520, -560], "fixo": [-1900, -16250, 2.094]},
+    {"nome": "Aeroporto Internacional de Nova Paulânia", "modelo": "aeroporto", "onde": "aeroporto", "c": [9100, -8300], "comprimento": 560, "largura": 280, "busca": 2000, "caminho": false, "emenda": 50, "porte": "grande"},
+    {"nome": "Aeroporto do Planalto", "modelo": "aeroporto", "onde": "aeroporto", "c": [500, -25050], "comprimento": 420, "largura": 240, "busca": 2000, "caminho": false, "emenda": 50, "porte": "medio"},
+    {"nome": "Parque Zoológico de Porto Aurora", "modelo": "zoologico", "onde": "plano", "c": [2600, -4200], "comprimento": 420, "largura": 300, "busca": 3500, "passo": 250, "emenda": 50, "portao": [0, 210], "fixo": [5350, -5450, 0.0]},
+    {"nome": "Camping Recanto da Serra", "modelo": "camping", "onde": "plano", "c": [-8200, -9200], "comprimento": 170, "largura": 120, "busca": 2500, "passo": 150, "emenda": 30, "fixo": [-9550, -10100, 2.094]},
+    {"nome": "Camping Pedra do Sol", "modelo": "camping", "onde": "plano", "c": [-7600, 600], "comprimento": 150, "largura": 110, "busca": 2500, "passo": 150, "emenda": 30, "fixo": [-7600, 300, 0.0]}
+  ]
 }

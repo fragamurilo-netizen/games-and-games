@@ -118,10 +118,25 @@ func _spawn_cell(k: Vector2i) -> Array:
 			if c == Vector3.INF:
 				continue
 			out.append_array(_group(r, id, sd, c, 24.0 if String(sd.get("jeito", "")) != "pastador" else 40.0))
+	# zoológico: cada recinto com a espécie dele, presa no cercado
+	if data.wilds:
+		for s: Dictionary in data.wilds.sites_in_cell(k.x, k.y):
+			if String(s.get("modelo", "")) != "zoologico" or not s.has("eixo"):
+				continue
+			for pen: Array in BigPlaces.zoo_pens(s):
+				var cw := BigPlaces.to_world(s, float(pen[0]), float(pen[1]))
+				if CostaVerde.cell_of(Vector3(cw.x, 0, cw.y)) != k or not specs.has(String(pen[4])):
+					continue
+				var keep := minf(float(pen[2]), float(pen[3])) * 0.5 - 4.0
+				var got := _group(r, String(pen[4]), specs[String(pen[4])], Vector3(cw.x, 0, cw.y), keep * 0.5)
+				for a: Animal in got:
+					a.captive = true
+					a.home_r = keep
+				out.append_array(got)
 	# em volta dos lugares do campo: criação
 	if data.wilds:
 		for s: Dictionary in data.wilds.sites_in_cell(k.x, k.y):
-			if data.wilds.home_cell(s) != k:
+			if data.wilds.home_cell(s) != k or s.get("grande", false):
 				continue
 			for id: String in specs:
 				var lug: Dictionary = (specs[id] as Dictionary).get("lugares", {})

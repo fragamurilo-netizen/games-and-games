@@ -19,6 +19,27 @@ Agora o padrão "alta" (o do `config.json`) fica limpo: grão zero, sem SSIL, se
 
 Ainda não é o GDD inteiro: cada missão ainda não tem a encenação própria (perseguição, caverna, invasão, baile). Facções, presídio jogável, os 10 mil acontecimentos e a economia doméstica completa continuam no papel.
 
+## Entrega de 21/12/2026 · lugares grandes no mapa (branch `claude/cv-costa-capricho`)
+
+- **O que é**: lista `"grandes"` no `data/world/marcos.json`, posta em tempo de abertura pela
+  `Wilds._big_places` (não mexe no mapa assado). Cada lugar é um retângulo aplainado (mod de chão
+  tipo 4, `Wilds.plane_y`); `"fixo": [x, z, ângulo]` pula a busca (que custa segundos na abertura).
+  Para achar lugar novo: tire o `"fixo"`, rode `--tool=big_places_test` e copie o `lugar_*` do dbg.
+- **Montagem**: `scripts/world/costa_verde/big_places.gd`, chamada pela `WildBuilder` em toda
+  célula que o lugar cobre; cada peça sai só na célula do meio dela. Pisos novos no
+  `road.gdshader`: 23 asfalto de corrida, 24 zebra, 25 brita, 26 quadriculado, 27 pista de táxi,
+  28 pátio de concreto.
+- **Autódromo**: traçado em `data/world/autodromo.json` (pontos de controle, Catmull-Rom a 4 m;
+  reta dos boxes em x = −300 indo para +z). `scripts/world/race_timer.gd` marca a volta dirigindo
+  (linha em `largada_z`, 3 setores na ordem).
+- **Aeroportos**: juntam os pedaços da pista de pouso (classe 7) e põem o terminal do lado com menos
+  cidade; prédios assados que caem no pátio somem (`WorldData.hidden_buildings`).
+- **Zoológico**: `BigPlaces.zoo_pens` dá os recintos; a `Wildlife` solta os bichos neles com
+  `Animal.captive` (não foge, não caça, não sai do cercado).
+- **Falta** (pedido da dona em 21/12): nuances por bairro (prédios, comércio, gente), orla e praias
+  mais caprichadas, centro com arranha-céus de trabalho de verdade, fazendas e cidadezinhas, aviões
+  decolando, corrida contra IA no autódromo, visitantes andando no zoológico.
+
 ## Entrega de 18/12/2026 · rotina e vida dos moradores (branch `claude/cv-vida-npcs`)
 
 Pedido do dono: simulação, comportamento e vida dos NPCs muito melhores, e o mundo acontecendo com naturalidade.

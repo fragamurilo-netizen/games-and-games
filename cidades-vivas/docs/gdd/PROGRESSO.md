@@ -3,7 +3,7 @@
 Checklist vivo do GDD, por marco (cap. 8.2) e por sistema. **Atualizado a cada entrega**:
 quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda não completo.
 
-Última atualização: 18/12/2026.
+Última atualização: 21/12/2026.
 
 ## Resumo
 
@@ -152,7 +152,8 @@ estava pela metade (ver o `HANDOFF.md`).
 - [x] 14 lugares marcantes no mapa (`data/world/marcos.json`): plataforma de petróleo, farol, cachoeira grande, mosteiro, observatório, mirante no encontro dos rios, ponte inacabada, aldeia, garimpo, pista clandestina, posto de rodovia, motel, curva perigosa e pedágio na boca do túnel; cada um acha lugar no relevo e ganha clareira
 - [x] Mobília da rua no mapa gerado (`data/rua.json` "mapa_gerado"): ponto de ônibus (com banca ao lado em parte deles), orelhão e placa de velocidade depois do cruzamento nas calçadas; nas praças grandes, parquinho no areião, academia ao ar livre, mesas de xadrez com pergolado, quiosque, bicicletário e placa na entrada. Tudo com colisão, fora do leito, das portas e dos postes
 - [x] Prédios de serviço com cara própria no mapa (`data/world/fachadas_servico.json`): hospital, UPA, posto de saúde, bombeiros, delegacia, batalhão, base da PM, escola, creche, faculdade, hotel, pousada, supermercado e atacarejo com cor de parede, fachada da frente, letreiro com o nome (em pé no recuo nas casas), marquise com pilar só dentro do lote, mastros com bandeiras fictícias e pátio de saída pintado. De perto, o prédio montado usa a mesma cor e o mesmo letreiro
-- [ ] Mapa 100%: transporte (terminais, trem), porto com cais, viadutos, escadarias e quadras na favela, lugares especiais (estádio, shopping, presídio, aeroporto completo), túnel por dentro, vista ao longe
+- [x] Lugares grandes no mapa (`data/world/marcos.json` "grandes", `big_places.gd`): Autódromo Internacional de Nova Paulânia (pista de 4,3 km em `data/world/autodromo.json` com zebras, brita, guard-rail, 28 boxes com carros, torre, pódio, 5 arquibancadas, pórtico de largada, estacionamento e cronômetro de volta com setores); terminais de passageiros nos aeroportos de Nova Paulânia e do Planalto (pátio, pista de táxi, fingers, aviões estacionados, torre de controle, tanques, estacionamento); Parque Zoológico de Porto Aurora (10 recintos com bichos presos, lagos, lanchonete, sanitários); campings Recanto da Serra e Pedra do Sol (barracas, mesas, churrasqueiras, fogueiras, banheiros)
+- [ ] Mapa 100%: transporte (terminais, trem), porto com cais, viadutos, escadarias e quadras na favela, lugares especiais (estádio, shopping, presídio, aeroporto com voos), túnel por dentro, vista ao longe
 - [~] Raiz de árvore levantando a calçada e buraco no asfalto velho (no shader da via); lixo e entulho ainda não mudam com o dia
 - [~] Painel pintado na lateral de parte dos barracos; falta pichação que acumula, ambulante e carrinho de pipoca
 

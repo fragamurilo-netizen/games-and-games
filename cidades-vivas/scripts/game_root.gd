@@ -205,6 +205,9 @@ func _build() -> void:
 		wildlife = Wildlife.new()
 		world.add_child(wildlife)
 		wildlife.setup(self, costa)
+		var race := RaceTimer.new()
+		add_child(race)
+		race.setup(self)
 	camera.zoom = 22.0
 	camera._apply(true)
 	await _stage("jogador", "interface")

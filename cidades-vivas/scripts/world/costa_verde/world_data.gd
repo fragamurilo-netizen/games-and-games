@@ -393,10 +393,15 @@ func road(id: int) -> Dictionary:
 	return {"id": id, "cls": cls, "name": road_names[name_i] if name_i < road_names.size() else "", "pts": pts, "flags": fl, "hw": hw}
 
 
+## prédios do mapa assado que um lugar grande (aeroporto) cobriu: não saem nas células
+var hidden_buildings := {}
+
+
 func buildings_in_cell(cx: int, cz: int) -> Array:
 	var out: Array = []
 	for id in _cell_ids(_pred_idx, cx, cz):
-		out.append(building(id))
+		if not hidden_buildings.has(id):
+			out.append(building(id))
 	return out
 
 
