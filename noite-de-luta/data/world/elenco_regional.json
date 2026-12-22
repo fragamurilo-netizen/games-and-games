@@ -2,21 +2,21 @@
 	"_doc": "Elenco atual das ligas regionais e do ONE (MMA) para o Mundo real: nome, país, apelido, cartel de MMA, nascimento e altura quando a lista traz. KSW, Oktagon, ACA, RIZIN e ONE vêm das listas 'List of current ... fighters' da Wikipedia em inglês, conferidas em 15/12/2026 e montadas por tools/elenco_regional.py. Cage Warriors, LFA, Brave CF, UAE Warriors, Ares, Jungle Fight, Road FC, Lux, Levels, Alash Pride, CFFC e DEEP entraram em 18/12/2026, e EFC, Eternal, Hex, RCC, Fight Nights, FEN, Superior, Caged Steel, Clan Wars, We Love MMA, FightStar, WWFC, Fury FC, Tuff-N-Uff, Cage Titans, UWC Mexico, Unified, Shooto Brasil, Thunder Fight, Future FC e SFT na segunda leva do mesmo dia, com cartel até 17/12/2026 conferido nas fichas do Sherdog e da Wikipedia, nos sites das ligas e na imprensa especializada; essas fichas trazem também estilo, perfil, nocautes e finalizações quando as lutas sustentam, e 'promessa' para quem a imprensa aponta como candidato ao UFC. O jogo põe cada um no lugar de um gerado do mesmo país e categoria; os do ONE assinam com a liga 'zen'. O campo 'org' é o 'elenco' (ou o 'id') da casa em competicoes_reais.json. A revisão de 19/12 acrescenta profissionais dos cards regionais de 2026 no Sherdog e participantes dos circuitos da PFL. Consulte docs/ELENCOS_349.md para as fontes, critérios e lacunas.",
 	"consulta": "2026-12-19",
 	"ligas": {
-		"ksw": 121,
+		"ksw": 123,
 		"aca": 216,
 		"one": 71,
-		"oktagon": 234,
-		"rizin": 86,
+		"oktagon": 235,
+		"rizin": 87,
 		"lfa": 31,
-		"brave": 25,
+		"brave": 26,
 		"jungle": 9,
 		"ares": 11,
 		"tuffnuff": 9,
-		"cffc": 9,
+		"cffc": 10,
 		"unified": 21,
 		"superior": 6,
 		"levels": 15,
-		"efc": 10,
+		"efc": 11,
 		"hex": 16,
 		"deep": 17,
 		"thunder": 6,
@@ -64,7 +64,7 @@
 				"sem_resultado": 1,
 				"nascimento": 1986,
 				"mes": 8,
-				"campeao": true
+				"campeao": false
 			},
 			{
 				"nome": "Shamil",
@@ -165,7 +165,8 @@
 				"cartel": "16-3-0",
 				"org": "aca",
 				"nascimento": 1993,
-				"mes": 4
+				"mes": 4,
+				"campeao": true
 			},
 			{
 				"nome": "Augusto",
@@ -522,7 +523,8 @@
 				"apelido": "Szpila",
 				"pais": "POL",
 				"cartel": "5-1-0",
-				"org": "ksw"
+				"org": "ksw",
+				"interino": true
 			},
 			{
 				"nome": "Sebastian",
@@ -948,6 +950,35 @@
 				"cartel": "5-1-0",
 				"altura": 191,
 				"circuito": "Africa"
+			},
+			{
+				"nome": "Will",
+				"sobrenome": "Fleury",
+				"apelido": "",
+				"pais": "IRL",
+				"cartel": "17-4-0",
+				"org": "oktagon",
+				"sem_resultado": 1,
+				"nascimento": 1989,
+				"mes": 3,
+				"altura": 191,
+				"nocautes": 5,
+				"finalizacoes": 4,
+				"campeao": true
+			},
+			{
+				"nome": "Bevon",
+				"sobrenome": "Lewis",
+				"apelido": "",
+				"pais": "USA",
+				"cartel": "9-6-0",
+				"org": "cffc",
+				"nascimento": 1991,
+				"mes": 5,
+				"altura": 191,
+				"nocautes": 4,
+				"finalizacoes": 0,
+				"interino": true
 			}
 		],
 		"M93": [
@@ -958,7 +989,7 @@
 				"pais": "POL",
 				"cartel": "21-5-2",
 				"org": "ksw",
-				"campeao": true
+				"campeao": false
 			},
 			{
 				"nome": "Muslim",
@@ -1107,7 +1138,8 @@
 				"apelido": "",
 				"pais": "POL",
 				"cartel": "15-6-2",
-				"org": "ksw"
+				"org": "ksw",
+				"campeao": true
 			},
 			{
 				"nome": "Vitaly",
@@ -1439,7 +1471,7 @@
 				"cartel": "5-1-0",
 				"org": "lfa",
 				"altura": 191,
-				"campeao": false,
+				"campeao": true,
 				"perfil": "potencia+",
 				"nocautes": 4,
 				"finalizacoes": 1,
@@ -1849,6 +1881,19 @@
 				"mes": 4,
 				"altura": 191,
 				"circuito": "Africa"
+			},
+			{
+				"nome": "Makhmud",
+				"sobrenome": "Muradov",
+				"apelido": "Mach",
+				"pais": "UZB",
+				"cartel": "29-8-0",
+				"org": "oktagon",
+				"sem_resultado": 1,
+				"nascimento": 1990,
+				"mes": 2,
+				"altura": 183,
+				"campeao": true
 			}
 		],
 		"M84": [
@@ -1859,7 +1904,7 @@
 				"pais": "POL",
 				"cartel": "25-4-1",
 				"org": "ksw",
-				"campeao": true
+				"campeao": false
 			},
 			{
 				"nome": "Kerim",
@@ -1871,7 +1916,7 @@
 				"nascimento": 1991,
 				"mes": 5,
 				"altura": 183,
-				"campeao": true
+				"campeao": false
 			},
 			{
 				"nome": "Magomedrasul",
@@ -1882,7 +1927,7 @@
 				"org": "aca",
 				"nascimento": 1994,
 				"mes": 11,
-				"campeao": true
+				"campeao": false
 			},
 			{
 				"nome": "Mamed",
@@ -1902,19 +1947,8 @@
 				"sem_resultado": 1,
 				"nascimento": 1989,
 				"mes": 8,
-				"altura": 185
-			},
-			{
-				"nome": "Makhmud",
-				"sobrenome": "Muradov",
-				"apelido": "Mach",
-				"pais": "UZB",
-				"cartel": "29-8-0",
-				"org": "oktagon",
-				"sem_resultado": 1,
-				"nascimento": 1990,
-				"mes": 2,
-				"altura": 183
+				"altura": 185,
+				"campeao": true
 			},
 			{
 				"nome": "Patrik",
@@ -1996,7 +2030,8 @@
 				"apelido": "Qbear",
 				"pais": "POL",
 				"cartel": "16-1-0",
-				"org": "ksw"
+				"org": "ksw",
+				"campeao": true
 			},
 			{
 				"nome": "Shamil",
@@ -2626,7 +2661,7 @@
 				"nascimento": 1998,
 				"mes": 3,
 				"altura": 188,
-				"campeao": false,
+				"campeao": true,
 				"perfil": "potencia+ finalizacao+",
 				"nocautes": 4,
 				"finalizacoes": 4,
@@ -3245,6 +3280,22 @@
 				"mes": 12,
 				"altura": 178,
 				"circuito": "MENA"
+			},
+			{
+				"nome": "Mohammad",
+				"sobrenome": "Fakhreddine",
+				"apelido": "The Latest",
+				"pais": "LBN",
+				"cartel": "18-6-0",
+				"org": "brave",
+				"sem_resultado": 2,
+				"nascimento": 1984,
+				"mes": 7,
+				"altura": 183,
+				"perfil": "potencia++",
+				"nocautes": 16,
+				"finalizacoes": 0,
+				"campeao": true
 			}
 		],
 		"M77": [
@@ -3267,7 +3318,7 @@
 				"nascimento": 1997,
 				"mes": 3,
 				"altura": 180,
-				"campeao": true
+				"campeao": false
 			},
 			{
 				"nome": "Christian",
@@ -3480,7 +3531,8 @@
 				"org": "oktagon",
 				"nascimento": 1991,
 				"mes": 12,
-				"altura": 185
+				"altura": 185,
+				"campeao": true
 			},
 			{
 				"nome": "Andrei",
@@ -4587,7 +4639,7 @@
 				"pais": "KGZ",
 				"cartel": "5-0-0",
 				"org": "cffc",
-				"campeao": true,
+				"campeao": false,
 				"perfil": "finalizacao+",
 				"bio": [
 					"Quirguiz de 21 anos radicado na Filadélfia, invicto em cinco lutas no CFFC, ganhou o cinturão vago dos meio-médios com um estrangulamento anaconda no CFFC 150."
@@ -4603,7 +4655,7 @@
 				"nascimento": 1998,
 				"mes": 7,
 				"altura": 188,
-				"campeao": false,
+				"campeao": true,
 				"perfil": "cardio+",
 				"nocautes": 1,
 				"finalizacoes": 2,
@@ -5472,7 +5524,7 @@
 				"org": "aca",
 				"nascimento": 1989,
 				"mes": 1,
-				"campeao": true
+				"campeao": false
 			},
 			{
 				"nome": "Roberto",
@@ -5481,7 +5533,7 @@
 				"pais": "BRA",
 				"cartel": "18-3-0",
 				"org": "rizin",
-				"campeao": true
+				"campeao": false
 			},
 			{
 				"nome": "Mateusz",
@@ -5668,7 +5720,8 @@
 				"apelido": "",
 				"pais": "POL",
 				"cartel": "31-10-0",
-				"org": "ksw"
+				"org": "ksw",
+				"campeao": true
 			},
 			{
 				"nome": "Alan",
@@ -5836,7 +5889,8 @@
 				"apelido": "",
 				"pais": "RUS",
 				"cartel": "17-5-0",
-				"org": "aca"
+				"org": "aca",
+				"campeao": true
 			},
 			{
 				"nome": "Ramazan",
@@ -5942,7 +5996,8 @@
 				"apelido": "Killer",
 				"pais": "BRA",
 				"cartel": "14-4-0",
-				"org": "rizin"
+				"org": "rizin",
+				"campeao": true
 			},
 			{
 				"nome": "Ali",
@@ -6659,7 +6714,7 @@
 				"nascimento": 1996,
 				"mes": 3,
 				"altura": 175,
-				"campeao": false,
+				"campeao": true,
 				"perfil": "finalizacao+",
 				"nocautes": 4,
 				"finalizacoes": 7,
@@ -7056,13 +7111,14 @@
 				"nascimento": 1992,
 				"mes": 5,
 				"altura": 168,
-				"campeao": true,
+				"campeao": false,
 				"perfil": "potencia+ cardio+",
 				"nocautes": 22,
 				"finalizacoes": 5,
 				"bio": [
 					"Georgiano de Tbilisi, ganhou o cinturão interino dos leves do Brave CF em outubro de 2025 ao vencer Pieter Buist por decisão unânime em casa."
-				]
+				],
+				"interino": true
 			},
 			{
 				"nome": "Ramazan",
@@ -7509,13 +7565,14 @@
 				"nascimento": 1992,
 				"mes": 1,
 				"altura": 180,
-				"campeao": true,
+				"campeao": false,
 				"perfil": "potencia+",
 				"nocautes": 7,
 				"finalizacoes": 1,
 				"bio": [
 					"Da Cidade do Cabo, ganhou o cinturão interino dos leves do EFC contra Jeferson Pereira Santana em fevereiro de 2026 e o defendeu em agosto com nocaute técnico sobre Bradley Swanepoel no 1º round."
-				]
+				],
+				"interino": true
 			},
 			{
 				"nome": "Khanyo",
@@ -8331,7 +8388,7 @@
 				"nascimento": 1999,
 				"mes": 12,
 				"altura": 170,
-				"campeao": true
+				"campeao": false
 			},
 			{
 				"nome": "Islam",
@@ -8800,7 +8857,8 @@
 				"apelido": "Prince of Radom",
 				"pais": "POL",
 				"cartel": "13-3-0",
-				"org": "ksw"
+				"org": "ksw",
+				"campeao": true
 			},
 			{
 				"nome": "Gjoni",
@@ -9527,7 +9585,7 @@
 				"cartel": "11-3-0",
 				"org": "brave",
 				"altura": 170,
-				"campeao": false,
+				"campeao": true,
 				"estilo": "mma",
 				"estilo2": "boxe",
 				"perfil": "cardio+",
@@ -10062,13 +10120,14 @@
 				"cartel": "6-1-0",
 				"org": "fen",
 				"altura": 178,
-				"campeao": true,
+				"campeao": false,
 				"perfil": "cardio+ def_queda+",
 				"nocautes": 0,
 				"finalizacoes": 1,
 				"bio": [
 					"Venceu Gracjan Miś por decisão unânime em cinco rounds no FEN 63, em setembro de 2026, em luta valendo o cinturão dos penas."
-				]
+				],
+				"interino": true
 			},
 			{
 				"nome": "Oskar",
@@ -11161,6 +11220,20 @@
 				"mes": 1,
 				"altura": 170,
 				"circuito": "MENA"
+			},
+			{
+				"nome": "Igeu",
+				"sobrenome": "Kabesa",
+				"apelido": "Smiley",
+				"pais": "RSA",
+				"cartel": "19-3-0",
+				"org": "efc",
+				"nascimento": 1992,
+				"mes": 12,
+				"altura": 173,
+				"nocautes": 6,
+				"finalizacoes": 7,
+				"campeao": true
 			}
 		],
 		"M61": [
@@ -11183,7 +11256,7 @@
 				"pais": "JPN",
 				"cartel": "19-4-0",
 				"org": "rizin",
-				"campeao": true
+				"campeao": false
 			},
 			{
 				"nome": "Pavel",
@@ -11192,7 +11265,7 @@
 				"pais": "RUS",
 				"cartel": "19-6-1",
 				"org": "aca",
-				"campeao": true
+				"campeao": false
 			},
 			{
 				"nome": "Sebastian",
@@ -11201,7 +11274,7 @@
 				"pais": "POL",
 				"cartel": "13-4-1",
 				"org": "ksw",
-				"campeao": true
+				"campeao": false
 			},
 			{
 				"nome": "Igor",
@@ -11363,7 +11436,8 @@
 				"apelido": "Sobrinho",
 				"pais": "BRA",
 				"cartel": "21-7-0",
-				"org": "aca"
+				"org": "aca",
+				"campeao": true
 			},
 			{
 				"nome": "Mehdi",
@@ -12247,13 +12321,14 @@
 				"nascimento": 2000,
 				"mes": 3,
 				"altura": 175,
-				"campeao": true,
+				"campeao": false,
 				"estilo": "wrestling",
 				"nocautes": 3,
 				"finalizacoes": 1,
 				"bio": [
 					"Ex-wrestler da West Virginia University, invicto, ganhou o título interino dos galos ao finalizar Sebastian Ruiz no CFFC 153 e foi promovido a campeão linear."
-				]
+				],
+				"interino": true
 			},
 			{
 				"nome": "Santiago",
@@ -13133,6 +13208,36 @@
 				"cartel": "5-1-1",
 				"altura": 175,
 				"circuito": "MENA"
+			},
+			{
+				"nome": "Danny",
+				"sobrenome": "Sabatello",
+				"apelido": "",
+				"pais": "USA",
+				"cartel": "19-4-1",
+				"org": "rizin",
+				"nascimento": 1993,
+				"mes": 3,
+				"altura": 178,
+				"estilo": "wrestling",
+				"perfil": "quedas+ cardio+",
+				"nocautes": 5,
+				"finalizacoes": 5,
+				"campeao": true
+			},
+			{
+				"nome": "Vitalii",
+				"sobrenome": "Yakymenko",
+				"apelido": "",
+				"pais": "UKR",
+				"cartel": "12-2-0",
+				"org": "ksw",
+				"nascimento": 1996,
+				"mes": 8,
+				"altura": 165,
+				"nocautes": 4,
+				"finalizacoes": 5,
+				"campeao": true
 			}
 		],
 		"M57": [
@@ -13146,7 +13251,7 @@
 				"nascimento": 1996,
 				"mes": 1,
 				"altura": 163,
-				"campeao": true
+				"campeao": false
 			},
 			{
 				"nome": "Avazbek",
@@ -13167,7 +13272,7 @@
 				"pais": "RUS",
 				"cartel": "20-3-0",
 				"org": "aca",
-				"campeao": true
+				"campeao": false
 			},
 			{
 				"nome": "Zhalgas",
@@ -13179,7 +13284,7 @@
 				"nascimento": 1988,
 				"mes": 8,
 				"altura": 163,
-				"campeao": true
+				"campeao": false
 			},
 			{
 				"nome": "Jarred",
@@ -13674,7 +13779,8 @@
 				"apelido": "",
 				"pais": "RUS",
 				"cartel": "12-4-0",
-				"org": "aca"
+				"org": "aca",
+				"campeao": true
 			},
 			{
 				"nome": "Oyatullo",
@@ -13714,7 +13820,8 @@
 				"apelido": "",
 				"pais": "CAN",
 				"cartel": "10-3-0",
-				"org": "rizin"
+				"org": "rizin",
+				"campeao": true
 			},
 			{
 				"nome": "Astemir",
@@ -13922,14 +14029,15 @@
 				"nascimento": 1997,
 				"mes": 2,
 				"altura": 165,
-				"campeao": true,
+				"campeao": false,
 				"perfil": "cardio+",
 				"nocautes": 2,
 				"finalizacoes": 2,
 				"promessa": true,
 				"bio": [
 					"Londrino da Great Britain Top Team, campeão interino peso-mosca do Cage Warriors desde novembro de 2026."
-				]
+				],
+				"interino": true
 			},
 			{
 				"nome": "Muhammad",
@@ -14050,7 +14158,7 @@
 				"nascimento": 1994,
 				"mes": 10,
 				"altura": 165,
-				"campeao": false,
+				"campeao": true,
 				"perfil": "finalizacao+ potencia+",
 				"nocautes": 7,
 				"finalizacoes": 7,
@@ -14346,7 +14454,8 @@
 				"campeao": false,
 				"bio": [
 					"Ex-campeão do CFFC NextGen, fez toda a carreira profissional no CFFC e ganhou o cinturão interino dos moscas ao nocautear Erik Calvert no terceiro round do CFFC 161."
-				]
+				],
+				"interino": true
 			},
 			{
 				"nome": "Enrique",
@@ -14940,6 +15049,20 @@
 				"cartel": "8-4-0",
 				"org": "uaew",
 				"altura": 168
+			},
+			{
+				"nome": "Sara",
+				"sobrenome": "Luzar-Smajić",
+				"apelido": "Guerreira",
+				"pais": "CRO",
+				"cartel": "7-3-0",
+				"org": "ksw",
+				"nascimento": 1995,
+				"mes": 5,
+				"altura": 170,
+				"nocautes": 1,
+				"finalizacoes": 0,
+				"campeao": true
 			}
 		],
 		"F57": [

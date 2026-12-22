@@ -26,9 +26,9 @@ func _measure(cue: Dictionary) -> void:
 	var attack := actor.lead() if String(cue.code).begins_with("L") else actor.rear()
 	var guard := "n" if attack=="f" else "f"
 	var glove2: Vector2 = j[guard+"a_wr"]
-	var glove3: Vector3 = f[guard+"a_g"].position
+	var glove3: Vector3 = _hand(0,guard)
 	var shot2: Vector2 = j[attack+"a_wr"]
-	var shot3: Vector3 = f[attack+"a_g"].position
+	var shot3: Vector3 = _hand(0,attack)
 	var phase := float(cue.p)-float(cue.at)
 	var kick := String(cue.code).ends_with("l")
 	# O lado que gira é diferente no jab e no gancho da frente.
@@ -85,7 +85,7 @@ func _evades(dt: float) -> void:
 					var j := Mat.pose(actor,stage.rigs[0],Vector3(0,0,1),1,cue,stage._time)
 					var h: Vector3 = f.body.skel.get_bone_pose_position(Body3D.B_HEAD)
 					var wrist: Vector2 = j[actor.lead()+"a_wr"]
-					var mitt: Vector3 = f[actor.lead()+"a_g"].position
+					var mitt: Vector3 = _hand(1,actor.lead())
 					room += Vector2(wrist.distance_to(j.head),mitt.distance_to(h))/float(j.U)
 					count += 1
 				if is_zero_approx(t):

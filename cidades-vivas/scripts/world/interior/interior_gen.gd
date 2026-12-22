@@ -12,7 +12,7 @@ extends RefCounted
 ## Nada de interior repetido: a semente é única por prédio e cada apartamento usa a sua; a
 ## estrutura (pilares, hall, escada, prumada) se repete andar a andar, a vida não.
 
-const VERSION := 3               # mude quando o algoritmo mudar: invalida as plantas guardadas
+const VERSION := 4               # mude quando o algoritmo mudar: invalida as plantas guardadas
 const CACHE_DIR := "user://cache/interiores"
 const RC_BASE := 0x4E00          # caracteres dos cômodos na planta em texto (fora do ASCII reservado)
 
@@ -121,6 +121,7 @@ class Ctx:
 	var cond_extra: Dictionary = {}   # condições do prédio para as regras de mobília (predio, rede, porte)
 	var vehicles: Array = []          # viaturas paradas na frente (bombeiros, batalhão)
 	var extras_meta: Dictionary = {}  # dados de serviço (diária do hotel...)
+	var looks: Dictionary = {}        # unidade -> {estilo, vars: {objeto: variação}} (mobília com a cara da família)
 
 	func grid(fi: int) -> Grid:
 		return grids[fi]
@@ -1643,7 +1644,9 @@ static func _apartments(c: Ctx) -> void:
 
 static func _pick_shop(c: Ctx) -> String:
 	var shops := ["mercadinho", "farmacia", "salao", "barbearia", "lanchonete", "loja_roupa", "acougue", "loterica"]
-	if c.spec.has("loja"):
+	# o negócio do CommercePlan fica com a primeira loja do prédio; as outras salas do térreo sorteiam
+	if c.spec.has("loja") and not c.has_meta("loja_usada"):
+		c.set_meta("loja_usada", true)
 		return String(c.spec["loja"])
 	return shops[c.rng.randi() % shops.size()]
 
@@ -1671,7 +1674,15 @@ static func _shop_building(c: Ctx) -> void:
 		var items: Array = [{"tipo": "estoque", "area": 6.0}, {"tipo": "banheiro_publico", "area": 3.0}]
 		if body.size.x >= 9:
 			items.append({"tipo": "copa", "area": 4.0})
-		var stair_room := c.nfl > 1
+		# os fundos do programa (cozinha do restaurante, banho e tosa, consultório...), do mais importante
+		# para o menos: o que não couber na largura fica de fora
+		var fundos: Array = Furnisher._ints.get("programas", {}).get(shop, {}).get("fundos", [])
+		if not fundos.is_empty():
+			items = []
+			for f: Dictionary in fundos:
+				items.append(f.duplicate())
+			while items.size() > 1 and float(body.size.x) < float(items.size()) * 2.0 + float(items.size() - 1):
+				items.pop_back()
 		var wants: Array = []
 		var mins: Array = []
 		for it in items:
@@ -1701,7 +1712,9 @@ static func _shop_building(c: Ctx) -> void:
 	g0.put(dx, body.end.y, C_MAIN)
 	_windows_all(c, 0, made.slice(1))
 	c.jobs = _shop_jobs(shop, body.size.x * body.size.y)
-	c.hours = Furnisher._ints.get("programas", {}).get(shop, {}).get("horario", [8, 19])
+	var prog: Dictionary = Furnisher._ints.get("programas", {}).get(shop, {})
+	c.hours = prog.get("horario", [8, 19])
+	c.days = prog.get("dias", [])
 	c.tags = ["comercio", shop]
 	# casa do dono no andar de cima (escada pelo fundo)
 	if c.nfl > 1:
@@ -1953,6 +1966,8 @@ static func _to_def(c: Ctx) -> Dictionary:
 		var rd := {"tipo": rm.tipo, "unidade": rm.unit}
 		if rm.ext:
 			rd["externo"] = true
+		if rm.shop != "":
+			rd["loja"] = rm.shop
 		for key in rm.finish:
 			rd[key] = rm.finish[key]
 		var cr := _rd(c, rm.tipo)

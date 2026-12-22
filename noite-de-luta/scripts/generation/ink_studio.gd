@@ -4,9 +4,9 @@ extends RefCounted
 ## A ausência de escolha conserva a peça gerada. "none" remove só aquela região.
 
 const ZONES := {"delt":"Braço", "forearm":"Antebraço", "neck":"Pescoço", "clav":"Clavícula",
-	"pec":"Peitoral", "chest":"Peito inteiro", "sternum":"Esterno", "flank":"Costelas",
+	"pec":"Peitoral", "chest":"Peito inteiro", "sternum":"Esterno", "belly":"Barriga", "flank":"Costelas",
 	"back":"Costas", "thigh":"Coxa", "calf":"Panturrilha"}
-const CENTRAL := ["chest", "sternum", "back"]
+const CENTRAL := ["chest", "sternum", "belly", "back"]
 const COVERED := ["pec", "chest", "sternum", "back"]
 const FLASH := ["fox","scarab","sunflower","orca","hourglass","ginkgo","lighthouse","balloon","cards","crescent","pulse","orbit"]
 const NAMES := {
@@ -27,9 +27,13 @@ const NAMES := {
 	"crown":"Coroa", "roman":"Romanos", "snake":"Serpente", "rosary":"Terço", "anchor":"Âncora",
 	"dagger":"Adaga", "wings":"Asas", "eagle":"Águia", "blackletter":"Gótica",
 	"crowned_t":"T coroado", "pine_wings":"Asas e pinheiros", "red_bolt":"Raio carmim",
-	"storm_dragon":"Dragão oriental", "warrior_crest":"Brasão", "neck_rosary":"Rosário e arabescos"}
-const WRAPS := ["scales", "meander", "tribal", "waves", "geo", "barbed", "honeycomb", "tide"]
-const WIDE := ["pulse","orbit","sierra","moons", "pine", "sunburst", "wings", "eagle", "script", "blackletter", "roman", "mountain", "meander", "leaves", "pine_wings"]
+	"storm_dragon":"Dragão oriental", "warrior_crest":"Brasão", "neck_rosary":"Rosário e arabescos",
+	"mural":"Fechada", "muralc":"Fechada colorida", "portrait":"Rosto", "virgin":"Santa", "band":"Faixa preta"}
+const WRAPS := ["scales", "meander", "tribal", "waves", "geo", "barbed", "honeycomb", "tide", "mural", "muralc", "band"]
+const WIDE := ["pulse","orbit","sierra","moons", "pine", "sunburst", "wings", "eagle", "script", "blackletter", "roman", "mountain", "meander", "leaves", "pine_wings",
+	"mural", "muralc", "tribal"]
+## No peito inteiro, estas ocupam a altura do peitoral. As outras são uma linha.
+const TALL := ["wings", "eagle", "pine_wings", "mural", "muralc", "tribal"]
 const TONES := ["Original", "Preta", "Carmim", "Jade", "Ocre", "Índigo", "Violeta", "Aço"]
 const SIZES := [0.55, 0.78, 1.0]
 
@@ -38,6 +42,8 @@ static func available(zone: String) -> Array:
 	if zone in ["chest", "clav"]:
 		return WIDE
 	var out := NAMES.keys()
+	if zone == "belly":
+		return out
 	for wide: String in ["wings", "eagle", "blackletter", "pine_wings"]:
 		out.erase(wide)
 	return out

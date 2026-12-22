@@ -685,7 +685,7 @@ static func model_for(f: Fighter, measures: Array, w: GameWorld = null, lead: Di
 	# formato do rosto e com ganho grande.
 	var parts := {}
 	var loose := RealPhotos.provisional(key)
-	for part: String in ["fs", "cn", "ns", "es", "mt", "bw"]:
+	for part: String in PARTS:
 		if part in loose or not look.has(part):
 			parts[part] = PART_MARGIN
 		elif part == "fs":
@@ -819,11 +819,16 @@ static func count() -> int:
 
 
 ## Medidas por foto e modelo, prontos para a tela. Baixa as fotos pelo mesmo transporte da galeria.
+## As partes do rosto que a medição escolhe junto com os eixos (3.64). Sem elas os eixos ficavam
+## ajustados para um desenho que não era o mostrado e o erro das proporções quase dobrava.
+const PARTS := ["fs", "cn", "ns", "es", "mt", "bw"]
+
+
 static func applicable_keys(entry: Dictionary) -> Dictionary:
 	var out := {}
 	for k: String in entry:
-		if k.begins_with("an_") or k in ["sk", "hc", "bd", "ey", "ink", "hs", "fxf", "gr", "scan", "scanh", "scanb", "geo"]:
-			out[k] = entry[k]
+		if k.begins_with("an_") or k in PARTS or k in ["sk", "hc", "bd", "ey", "ink", "hs", "fxf", "gr", "scan", "scanh", "scanb", "geo"]:
+			out[k] = int(entry[k]) if k in PARTS else entry[k]
 	return out
 
 

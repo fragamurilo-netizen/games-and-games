@@ -1249,6 +1249,9 @@ var rigs: Array = []
 ## tempo acabou.
 var _ko_kind := 0
 const FallDynamics := preload("res://scripts/ui/fight2d/fall_dynamics.gd")
+const HitReaction := preload("res://scripts/ui/fight2d/hit_reaction.gd")
+## O que o corpo de cada um ainda está cedendo ao último golpe.
+var _yield: Array = [HitReaction.new(), HitReaction.new()]
 ## Há um único corpo por queda. Os contatos sonoros são consumidos
 ## uma vez, mesmo que a câmera peça a pose várias vezes no quadro.
 var _fall := {}
@@ -2853,6 +2856,11 @@ static func _flight(v: Vector2, t: float, drag: float) -> Vector2:
 	return v * travel + Vector2.DOWN * ((t - travel) * GRAVITY / drag)
 
 
+## Um corte aberto solta um leque de gotas. Um raspão solta duas ou três.
+static func _drop_count(f: Dictionary) -> int:
+	return 3 + floori(13.0 * float(f.pw))
+
+
 static func _drop_drag(sd: int, i: int) -> float:
 	return 1.9 - float((sd + i * 3) % 5) * 0.28
 
@@ -2921,7 +2929,7 @@ func _liquid_pos(f: Dictionary, dx: float, height: float, depth: float) -> Vecto
 
 
 func _spot(x: float, width: float, seed_v: int, speed: float, depth_at: float = INF) -> void:
-	if stains.size() >= 48:
+	if stains.size() >= STAIN_LIMIT:
 		stains.pop_front()
 	var yaw := 0.0 if AppSettings.reduce_motion or ring else _azimuth
 	# Coordenadas no chão no instante do pouso. A câmera pode girar depois.
@@ -2939,6 +2947,7 @@ func _tick_fx(delta: float) -> void:
 		r.bleed = maxf(0.0, r.bleed - delta * (0.13 if _between else 0.006))
 		if not r.pressure_2d.is_empty():
 			r.age_pressure(delta * (3.0 if _between else 1.0))
+		r.wear.tick(delta, r.bleed * smoothstep(0.05, 0.4, r.cut), _between)
 		if AppSettings.injuries == 0:
 			r.advance_tracks(delta, _between)
 	if AppSettings.injuries == 0 and not _between and not _ended:
@@ -2947,7 +2956,7 @@ func _tick_fx(delta: float) -> void:
 		var old := float(f["t"])
 		f["t"] = old + delta
 		if f["kind"] == "blood":
-			for n in 2 + floori(5.0 * float(f["pw"])):
+			for n in _drop_count(f):
 				var v := _drop_velocity(f, n)
 				var drag := _drop_drag(int(f.seed), n)
 				var delay := _drop_delay(f, n)
@@ -3053,19 +3062,22 @@ func _pool(x: float, add: float, depth: float = 0.0) -> void:
 ## Desfoque enquanto o membro se desloca em direção ao alvo.
 func _tick_trail(dt: float) -> void:
 	for pt: Dictionary in _trail:
-		pt["a"] = float(pt["a"]) - dt * 14.0
+		pt["a"] = float(pt["a"]) - dt * 12.5
 	_trail = _trail.filter(func(pt: Dictionary) -> bool: return float(pt["a"]) > 0.0)
-	if _act.is_empty() or AppSettings.reduce_motion:
+	if _act.is_empty() or AppSettings.reduce_motion or dt <= 0.0:
 		return
 	var type := String(_act["type"])
 	var p := float(_act["p"])
-	if type not in ["golpe", "gnp"] or p < 0.15 or p > 0.5 or bool(_act.get("hit", false)):
+	if type not in ["golpe", "gnp"] or p < 0.08 or p > 0.62 or bool(_act.get("hit", false)) and bool(_act.b.get("hit", false)):
 		return
 	var a := clampi(int(_act["side"]), 0, 1)
 	var r: Rig2D = rigs[a]
+	# `key` é a ponta que bate e `root` a articulação de onde ela sai.
 	var key := ""
-	var wd := 0.42
+	var root := ""
+	var wd := 0.56
 	if type == "gnp" or String(st["pos"]) == "chao":
+		root = String(_act.get("arm", "na")) + "_el"
 		key = String(_act.get("arm", "na")) + "_wr"
 	else:
 		var k := String((_act["b"] as Dictionary).get("k", "jab"))
@@ -3073,16 +3085,32 @@ func _tick_trail(dt: float) -> void:
 			if sk.begins_with("L") or sk.begins_with("R"):
 				var side := (r.lead() if sk.begins_with("L") else r.rear())
 				if sk[1] == "l":
-					key = side + ("l_kn" if k.begins_with("joelhada") else "l_an")
-					wd = 0.5
+					var knee := k.begins_with("joelhada")
+					key = side + ("l_kn" if knee else "l_an")
+					root = "hip" if knee else side + "l_kn"
+					wd = 0.62
 				else:
-					key = side + ("a_el" if k.begins_with("cotovelada") else "a_wr")
+					var elbow := k.begins_with("cotovelada")
+					key = side + ("a_el" if elbow else "a_wr")
+					root = side + ("a_sh" if elbow else "a_el")
 				break
 	if key == "":
 		return
 	var j := r.joints(0.0, 0.0, 1.0)
 	var q: Vector2 = j[key]
-	_trail.append({"x": q.x, "y": -q.y, "a": 1.0, "w": wd, "n": _act_n, "c": r.corner.lerp(Color.WHITE, 0.62)})
+	var o: Vector2 = j[root]
+	if key.ends_with("_wr"):
+		# O punho fechado segue além do osso.
+		q += (q - o).normalized() * 0.24
+	var speed := 0.0
+	if not _trail.is_empty() and int(_trail[-1]["n"]) == _act_n:
+		var last: Dictionary = _trail[-1]
+		speed = q.distance_to(Vector2(float(last["x"]), -float(last["y"]))) / dt
+	var tint: Color = r.skin.lightened(0.12)
+	if key.ends_with("_wr") and r.outfit == "":
+		tint = Color("2b2c33").lerp(r.corner, 0.3)
+	_trail.append({"x": q.x, "y": -q.y, "a": 1.0, "w": wd, "n": _act_n, "c": tint,
+		"rx": o.x, "ry": -o.y, "s": smoothstep(3.5, 13.0, speed)})
 	if _trail.size() > 16:
 		_trail.pop_front()
 
@@ -3173,7 +3201,7 @@ func _frame(dt: float) -> Dictionary:
 			float(r.hold["nl"]), float(r.hold["fl"]), float(r.foot_pitch.nl), float(r.foot_pitch.fl), float(r.feet_tap.nl), float(r.feet_tap.fl),
 			float(r.feet_depth.nl), float(r.feet_depth.fl), float(r.swing.nl), float(r.swing.fl), float(int(r.plant))])
 	for r: Rig2D in rigs:
-		fr["damage"].append([r.cut, r.bleed, r.wound, r.bruise, r.body_dmg, r.leg_dmg, r.glove_blood, r.ko, r.sheen, r.blink, r.smear, r.wince, r.effort, r.smirk, r.talk, r.gasp, r.sites, r.calf_dmg, r.swelling, r.thigh_dmg, r.flows, r.residual, r.guard_load, r.tracks.duplicate(), r.sweat_phase, r.traces.duplicate(), r.face_marks, r.winded, r.sting, r.pressure_2d.duplicate()])
+		fr["damage"].append([r.cut, r.bleed, r.wound, r.bruise, r.body_dmg, r.leg_dmg, r.glove_blood, r.ko, r.sheen, r.blink, r.smear, r.wince, r.effort, r.smirk, r.talk, r.gasp, r.sites, r.calf_dmg, r.swelling, r.thigh_dmg, r.flows, r.residual, r.guard_load, r.tracks.duplicate(), r.sweat_phase, r.traces.duplicate(), r.face_marks, r.winded, r.sting, r.pressure_2d.duplicate(), r.face_push, r.wear.snapshot()])
 	return fr
 
 
@@ -3246,6 +3274,8 @@ func _restore_damage(frame: Dictionary) -> void:
 		r.winded = float(state[27]) if state.size() > 27 else 0.0
 		r.sting = float(state[28]) if state.size() > 28 else 0.0
 		r.pressure_2d = state[29].duplicate() if state.size() > 29 else PackedVector4Array()
+		r.face_push = state[30] if state.size() > 30 else Vector2.ZERO
+		r.wear.restore(state[31] if state.size() > 31 else [])
 		if state.size() > 25:
 			r.traces = state[25].duplicate()
 		else:
@@ -3373,6 +3403,8 @@ func _apply_frame(fr: Dictionary, nxt: Dictionary = {}, f: float = 0.0, mirror: 
 					fxd[key] = -float(fxd[key])
 		for tp: Dictionary in _trail:
 			tp["x"] = 2.0 * mc - float(tp["x"])
+			if tp.has("rx"):
+				tp["rx"] = 2.0 * mc - float(tp["rx"])
 		for stn: Dictionary in stains:
 			stn["x"] = 2.0 * mc - float(stn["x"])
 			stn["yaw"] = -float(stn.get("yaw", 0.0))
@@ -3761,6 +3793,8 @@ func _advance_rhythm(dt: float) -> void:
 func _reset_stride() -> void:
 	_duel.reset()
 	_response.reset()
+	for body: HitReaction in _yield:
+		body.reset()
 	_stride_speed.fill(0.0)
 	_side_speed.fill(0.0)
 	_brake_load.fill(Vector2.ZERO)
@@ -3927,7 +3961,7 @@ func _animate(dt: float) -> void:
 	var orbit := _track_space(dt)
 	var stepping := measuring and _eng < 0.14
 	for r: Rig2D in rigs:
-		r.walk_ahead = stepping
+		r.walk_ahead = stepping or String(st.pos) == "clinch"
 	var tg := _targets()
 	var poses: Array = tg[0]
 	var pxs: Array = tg[1]
@@ -4053,7 +4087,8 @@ func _animate(dt: float) -> void:
 		elif kd:
 			r.pose.merge(tg_pose, true)
 			_pv[i] = {}
-			_fall_contacts(_act.fall, float(_act.p) * float(_act.dur))
+			if String(_act.b.get("z", "")) not in ["body", "leg", "legs"]:
+				_fall_contacts(_act.fall, float(_act.p) * float(_act.dur))
 		else:
 			_spring(i, poses[i], dt, fast, 1.0 if falling else 0.0)
 			if falling:
@@ -4083,6 +4118,11 @@ func _animate(dt: float) -> void:
 		var was := r.px
 		# Ninguém desliza mais rápido do que um passo largo (as idas ao canto são caminhadas).
 		var vmax := (18.0 if fast else 9.0) * dt
+		var doing := String(_act.get("type", ""))
+		if doing == "solta" or (String(s_now.pos) == "clinch" and doing in ["", "move", "pausa", "clinch", "estudo", "golpe"]):
+			# Empurrar alguém agarrado até a grade é trabalho de perna: a base acompanha em passos
+			# curtos. Mais rápido que isso o quadril caía e o joelho da frente raspava na lona.
+			vmax = (4.2 if fast else 3.4) * dt
 		var want := float(pxs[i]) + float(_push[i])
 		if absf(want) > ARENA - 0.6 and float(_push_v[i]) * want > 0.0:
 			# A grade cede, absorve a maior parte do impulso e devolve só uma fração.
@@ -4101,12 +4141,14 @@ func _animate(dt: float) -> void:
 			_vel[i] = lerpf(float(_vel[i]), (r.px - was) / dt, 1.0 - exp(-14.0 * dt))
 			var length := r.style_motion.gait.y if standing else 1.0
 			_step[i] = float(_step[i]) + absf(r.px - was) * TAU / (3.0 * length)
+		r.lunge = move_toward(r.lunge, _lunge_weight(i), dt * 9.0)
 		r.step_feet(dt)
 		if stepping:
 			_balance_taps(r)
 		r.flash = maxf(0.0, r.flash - dt * 3.0)
 		r.wince = maxf(0.0, r.wince - dt * 2.4)
 		r.smirk = maxf(0.0, r.smirk - dt * 0.9)
+	_yield_to_blows(dt)
 	_apply_ik(dt)
 	_settle_grips(dt, floor_on or String(s_now.pos) == "clinch")
 	_pose_hands(dt, String(s_now.pos))
@@ -4115,6 +4157,50 @@ func _animate(dt: float) -> void:
 	for athlete: Rig2D in rigs:
 		athlete.scalp_contact = athlete.hair_pressure(rigs[1] if athlete == rigs[0] else rigs[0]) if s_now.pos == "clinch" else 0.0
 		athlete.secondary(dt)
+
+
+## A queda começa do corpo como ele está na tela, já dobrado ou jogado para
+## trás. Voltar antes à guarda faria o atleta se levantar para depois cair.
+func _keep_yield(i: int) -> void:
+	var body: HitReaction = _yield[i]
+	if body.resting():
+		return
+	if (_raw[i] as Dictionary).is_empty():
+		body.apply((rigs[i] as Rig2D).pose)
+	else:
+		_raw[i] = {}
+	body.reset()
+
+
+## O soco em pé leva a base junto. No chute a perna de apoio fica onde pisou.
+func _lunge_weight(i: int) -> float:
+	if _act.is_empty() or _act.type != "golpe" or int(_act.side) != i or String(st.pos) != "solto":
+		return 0.0
+	var k := String(_act.b.get("k", ""))
+	if k in LEG_FREE or k in SPINS or not CONTACT.has(k):
+		return 0.0
+	return 1.0 - smoothstep(0.62, 0.86, float(_act.p))
+
+
+## Soma à pose o que o corpo cedeu ao golpe. A pose limpa fica em `_raw` e
+## volta no quadro seguinte, antes das molas. O 3D tem a própria reação.
+func _yield_to_blows(dt: float) -> void:
+	for i in 2:
+		var body: HitReaction = _yield[i]
+		if spatial_view or AppSettings.reduce_motion or not _live_cam():
+			body.reset()
+			(rigs[i] as Rig2D).face_push = Vector2.ZERO
+			continue
+		var swinging: bool = not _act.is_empty() and String(_act.type) in ["golpe", "gnp", "queda"] and int(_act.side) == i
+		var falling: bool = _falling() == i or (_act.has("fall") and int(_act.fall.i) == i)
+		body.tick(dt, swinging, falling)
+		var r: Rig2D = rigs[i]
+		r.face_push = body.skin()
+		if body.resting():
+			continue
+		if (_raw[i] as Dictionary).is_empty():
+			_raw[i] = r.pose.duplicate()
+		body.apply(r.pose)
 
 
 ## Velocidade em U/s. A perna de apoio acelera o quadril. Ao inverter
@@ -4308,7 +4394,8 @@ func _apply_ik(dt: float) -> void:
 	if next.is_empty() and not sup:
 		return
 	for i in 2:
-		_raw[i] = (rigs[i] as Rig2D).pose.duplicate()
+		if (_raw[i] as Dictionary).is_empty():
+			_raw[i] = (rigs[i] as Rig2D).pose.duplicate()
 	# Primeiro o corpo assenta no outro, depois as mãos e as pernas agarram, e o apoio é conferido
 	# de novo (a pegada pode ter mexido em quem apoia).
 	var ref := {}
@@ -4999,6 +5086,43 @@ func _free_legs(dirs: Array, poses: Array) -> void:
 			var feint: Rig2D = rigs[i]
 			if float(poses[i].get("knee_feint", 0.0)) > 0.46:
 				feint.free[feint.lead() + "l"] = true
+
+
+## O vergão fica onde a luva ou a canela encostou, na mesma régua da pele.
+func _mark_skin(r: Rig2D, surface: String, local: Vector2, load: float) -> void:
+	var amount := clampf(0.10 + load * 0.34, 0.0, 0.62) * (0.75 + 0.45 * r.residual)
+	var side := clampf(0.87 * local.x, -0.40, 0.42)
+	match surface:
+		"body":
+			r.wear.mark(Rig2D.BodyWear.TRUNK, clampf(1.315 + local.y, 0.72, 1.24 if r.fem else 1.98), side, amount)
+		"leg":
+			r.wear.mark(Rig2D.BodyWear.THIGH, clampf(1.161 - local.y, 0.92, 1.70), side, amount)
+		"calf":
+			r.wear.mark(Rig2D.BodyWear.CALF, clampf(2.637 - local.y, 2.10, 3.06), side, amount)
+
+
+## Entrega o choque ao corpo conforme o lugar atingido. Agarrado, o rival
+## segura o tronco e sobra pouco curso. Um desvio perde força no caminho.
+func _yield_hit(d: int, b: Dictionary, z: String, type: String, load: float, salt: int) -> void:
+	var rd: Rig2D = rigs[d]
+	var body: HitReaction = _yield[d]
+	var power := load / lerpf(1.0, rd.inertia, 0.5) * (1.0 + 0.24 * float(_strain[d]))
+	if b.get("impact_kind", "") == "glance":
+		power *= 0.62
+	if type == "gnp" or String(st.pos) == "chao":
+		if z == "head":
+			body.ground_hit(power, 1.0 if b.get("gk") == "martelo" else -1.0, salt)
+		return
+	if String(st.pos) == "clinch":
+		power *= 0.42
+	var axis: Vector2 = _act.get("head_axis", Vector2(0.8, 0.0))
+	match z:
+		"head":
+			body.head_hit(power, axis, rd.lead(), salt)
+		"body":
+			body.body_hit(power, -1.0 if String(b.get("k", "")).ends_with("_tras") else 1.0, rd.lead(), salt)
+		_:
+			body.leg_hit(power, rd.lead(), salt)
 
 
 ## Técnicos: fora da grade durante o round; no intervalo entram, param na frente do lutador
@@ -7547,6 +7671,7 @@ static func _fall_script(kind: int) -> Array:
 ## Lesão localizada mantém o gesto de proteção. Quando apaga ou perde
 ## o equilíbrio em pé, a reação parte das articulações no último golpe.
 func _loose_body(i: int, kind: int) -> Dictionary:
+	_keep_yield(i)
 	var r: Rig2D = rigs[i]
 	var beat: Dictionary = _act.get("b", {}).duplicate()
 	var hit: Dictionary = _last_contact[i]
@@ -7587,6 +7712,7 @@ func _fall_begin(i: int) -> void:
 	if _ko_kind in [0, 1, 2, 3, 7]:
 		_fall = _loose_body(i, _ko_kind)
 		return
+	_keep_yield(i)
 	var r: Rig2D = rigs[i]
 	var from := r.pose.duplicate()
 	var ph := _fall_script(_ko_kind)
@@ -8573,13 +8699,63 @@ func _body_collision(pa: Dictionary, pd: Dictionary, beat: Dictionary, phase: fl
 
 ## O knockdown tem duas saídas. O motor distingue a perseguição
 ## da recuperação em pé. Em gravações antigas procura o próximo lance.
+## Desaba pelo corpo ou pela perna. Usa a mesma sequência do nocaute no lugar
+## atingido, a partir da pose do último golpe.
+func _give_way(r: Rig2D, data: Dictionary, zone: String, t: float) -> Dictionary:
+	if not data.has("from"):
+		# Com o pé plantado a perna já saiu dos ângulos da pose. O FallDynamics
+		# mediu as juntas de verdade no início da queda.
+		data["from"] = (data.body as FallDynamics)._start.duplicate()
+	var out := {}
+	for key: String in FallDynamics.BODY:
+		out[key] = float((data.from as Dictionary).get(key, 0.0))
+	out["y"] = 0.0
+	var at := 0.0
+	var phases := _fall_script(5 if zone == "body" else 6)
+	for n in phases.size():
+		var phase: Dictionary = phases[n]
+		var q := clampf((t - at) / float(phase.dur), 0.0, 1.0)
+		if q <= 0.0:
+			break
+		var k := q * q if phase.ease == "in" else smoothstep(0.0, 1.0, q)
+		var to: Dictionary = _resolve_front(r, phase.to)
+		for key: String in to:
+			out[key] = lerpf(float(out.get(key, 0.0)), float(to[key]), k)
+		at += float(phase.dur)
+		if n == phases.size() - 1 and t >= at and int(data.done) < 0:
+			data.done = 0
+			_shake = maxf(_shake, float(phase.imp.shake))
+			r.secondary_impact(0.55, "mat")
+			_sound(String(phase.imp.s), float(phase.imp.db), "lona", 0.2, 0.04)
+	return out
+
+
+## As sequências de queda foram escritas com a perna da frente no lado de cá.
+func _resolve_front(r: Rig2D, pose: Dictionary) -> Dictionary:
+	if r.lead() == "n":
+		return pose
+	var out := {}
+	for key: String in pose:
+		var swapped := key
+		if key.begins_with("n") and key.contains("_"):
+			swapped = "f" + key.substr(1)
+		elif key.begins_with("f") and key.contains("_"):
+			swapped = "n" + key.substr(1)
+		out[swapped] = pose[key]
+	return out
+
+
 func _knockdown(out: Array, a: int, d: int, p: float) -> void:
 	if not _act.has("fall"):
 		_act["fall"] = _loose_body(d, -1)
 	var data: Dictionary = _act.fall
 	var body: FallDynamics = data.body
-	var frame := body.sample(p * float(_act.dur))
 	var rd: Rig2D = rigs[d]
+	# No fígado e na perna ele continua acordado: dobra e protege o lugar
+	# atingido, sem o corpo solto de quem levou na cabeça.
+	var local := String(_act.b.get("z", ""))
+	var sore := local in ["body", "leg", "legs"]
+	var frame := _give_way(rd, data, local, p * float(_act.dur)) if sore else body.sample(p * float(_act.dur))
 	var pa: Dictionary = out[0][a]
 	var pd: Dictionary = out[0][d]
 	var pxs: Array = out[1]
@@ -8598,8 +8774,9 @@ func _knockdown(out: Array, a: int, d: int, p: float) -> void:
 		pxs[a] = lerpf(float(pxs[a]), corner, retreat)
 		_mix(pa, _relaxed(rigs[a]), retreat * 0.87)
 		p = 0.38 * smoothstep(0.13, 0.36, p) + 0.62 * smoothstep(0.36, 0.89, p)
-	pd.fall_height = frame.fall_height
-	pd.fall_mix = 1.0 - smoothstep(0.34, 0.53, p)
+	if not sore:
+		pd.fall_height = frame.fall_height
+		pd.fall_mix = 1.0 - smoothstep(0.34, 0.53, p)
 	var step := smoothstep(0.03, 0.36, p)
 	_add(pa, {"x":0.52, "torso":8.0, "head":10.0}, step * (1.0 - smoothstep(0.40, 0.85, p)))
 	if follow:
@@ -8623,7 +8800,7 @@ func _knockdown(out: Array, a: int, d: int, p: float) -> void:
 		return
 	# Queixo recolhido, palma de trás no piso, um joelho por baixo
 	# e extensão da perna da frente. A mão de cima continua cobrindo.
-	var recover := smoothstep(0.33, 0.57, p)
+	var recover := 0.0 if local == "body" else smoothstep(0.33, 0.57, p)
 	var gather := smoothstep(0.49, 0.60, p)
 	var half := smoothstep(0.60, 0.79, p)
 	var rise := smoothstep(0.77, 0.99, p)
@@ -10263,6 +10440,7 @@ func _impact() -> void:
 				var load := stopped * (0.48 if deflect else 1.0)
 				_jolt(d, _resolve(rd, rd.dir, {"La_e": 195.0 * load, "Ra_e": 54.0 * load,
 					"La_s": 84.0 * load, "x": -1.18 * load, "torso": -53.0 * load, "head": -32.0 * load}))
+				(_yield[d] as HitReaction).guard_hit(load, rd.lead(), z == "head")
 			var block_sound := "defesa_luva"
 			match _defense(b, rd):
 				"check":
@@ -10348,6 +10526,7 @@ func _impact() -> void:
 	# A zona comprimida acompanha a anatomia. Já as gotas ficam no
 	# espaço da arena a partir do instante em que se soltam.
 	var hit_seed := _rng.randi() % 1000
+	_yield_hit(d, b, z, type, response, hit_seed)
 	var wet := rd.sheen * clampf(0.18 + dmg * impulse, 0.0, 1.0)
 	var water_seed := _rng.randi() % 1000 if wet > 0.095 and z != "leg" else hit_seed
 	var contact := Vector2(fx, -fy)
@@ -10362,6 +10541,7 @@ func _impact() -> void:
 	var glanced := String(b.get("impact_kind", "")) == "glance"
 	if tip_contact:
 		rd.register_pressure(surface, local, transferred * (0.47 if glanced else 1.0))
+		_mark_skin(rd, surface, local, transferred * (0.5 if glanced else 1.0))
 		_fx.append({"t": 0.0, "kind": "hit", "x": fx, "y": fy, "pw": transferred, "z": surface,
 			"v": away, "seed": hit_seed, "side": d, "local": local, "slope": motion.y})
 		_emit_sweat(d, contact, z, transferred, motion.y, wet, water_seed, false)
@@ -10381,10 +10561,12 @@ func _impact() -> void:
 			var load := minf(1.0, active * (0.62 + 0.67 * transferred) * (0.58 if glanced else 1.0))
 			var glove := kind not in KICKS and kind not in SPINS and not kind.begins_with("cotovel") and not kind.begins_with("joelh")
 			if glove:
-				attacker.glove_blood = minf(0.85, attacker.glove_blood + load * 0.11)
+				attacker.glove_blood = minf(0.85, attacker.glove_blood + load * 0.17)
 			if type == "gnp" or String(st["pos"]) == "clinch":
 				attacker.smear = minf(1.0, attacker.smear + load * 0.07)
 			var flow := clampf(load * (0.28 + 0.61 * transferred), 0.033, 1.0)
+			rd.wear.splash(0.035 + 0.16 * flow)
+			attacker.wear.splash(0.012 + (0.10 if String(st.pos) != "solto" else 0.05) * flow)
 			var angle := -0.18
 			if kind.contains("uppercut") or kind.contains("ascendente"):
 				angle = -0.75
@@ -10399,7 +10581,7 @@ func _impact() -> void:
 	_hype = minf(1.0, _hype + 0.1 + dmg * 0.22)
 	_punch = maxf(_punch, clampf(dmg * 0.7, 0.0, 1.0))
 	if quality > 0.54 and dmg > 0.55 and time_scale < 2.0 and _queue.size() < 4 and not AppSettings.reduce_motion:
-		_hitstop = clampf(0.007 + dmg * 0.027 * impulse, 0.021, 0.05)
+		_hitstop = clampf(0.007 + dmg * 0.030 * impulse, 0.021, 0.066)
 	elif quality > 0.25 and dmg > 0.12 and time_scale < 2.0 and _queue.size() < 3 and not AppSettings.reduce_motion:
 		# Até o golpe médio "trava" um instante no contato: o olho vê que entrou.
 		_hitstop = maxf(_hitstop, 0.007 + dmg * 0.015)
@@ -10463,7 +10645,7 @@ func _frame_setup() -> bool:
 		_sh = Vector2.ZERO
 	_sh += _handheld() * _U
 	# O tranco do golpe forte fecha um pouco o quadro (e dá folga para o tremor nas bordas).
-	_vzd = _vz if AppSettings.reduce_motion else _vz * (1.0 + 0.008 * _punch) + 0.005 * minf(1.0, _shake)
+	_vzd = _vz if AppSettings.reduce_motion else _vz * (1.0 + 0.008 * _punch + 0.022 * _punch * _punch * _punch) + 0.005 * minf(1.0, _shake)
 	_vo = Vector2(w * 0.5, _ground) * (1.0 - _vzd) + Vector2(0.0, _vy * h) + _sh
 	if not replay.is_empty() and replay.get("pend", "") != "start":
 		_fit_replay_camera()
@@ -10535,6 +10717,8 @@ func _build_layers() -> void:
 	_lay_actors = _add_layer(PaintLayer.new())
 	(_lay_actors as PaintLayer).paint = _paint_actors
 	_lay_actors.material = StageFX.actors()
+	for r: Rig2D in rigs:
+		r.sculpt = true
 	# A textura dos corpos termina nas bordas do atlas. O arame em
 	# primeiro plano precisa repetir sem alterar a amostragem do corpo.
 	_lay_rail = _add_layer(PaintLayer.new())
@@ -10800,6 +10984,91 @@ func _pose_doctor() -> void:
 	SubScenes.apply_grab(who, ["T", "fa", "B", "chin", 0.28, -0.06, -1.0], patient.dir, 1.0)
 
 
+## Polígonos de sangue juntados numa única chamada de desenho.
+var _stain_pts := PackedVector2Array()
+var _stain_cols := PackedColorArray()
+var _stain_idx := PackedInt32Array()
+const STAIN_LIMIT := 72
+const RING := [Vector2(1, 0), Vector2(0.766, 0.643), Vector2(0.174, 0.985), Vector2(-0.5, 0.866), Vector2(-0.940, 0.342),
+	Vector2(-0.940, -0.342), Vector2(-0.5, -0.866), Vector2(0.174, -0.985), Vector2(0.766, -0.643)]
+
+
+## `step` 1 usa os nove lados do contorno e 3 só um triângulo, que basta para
+## o respingo menor que dois pixels.
+func _blot(center: Vector2, ax: Vector2, ay: Vector2, col: Color, step: int = 1) -> void:
+	var first := _stain_pts.size()
+	var count := 0
+	for i in range(0, 9, step):
+		var u: Vector2 = RING[i]
+		_stain_pts.append(center + ax * u.x + ay * u.y)
+		_stain_cols.append(col)
+		count += 1
+	for i in range(1, count - 1):
+		_stain_idx.append(first)
+		_stain_idx.append(first + i)
+		_stain_idx.append(first + i + 1)
+
+
+## Sangue na lona. A gota que caiu inclinada fica comprida e aponta para onde
+## ia. A mancha seca escurece e perde o brilho.
+func _draw_stains() -> void:
+	if stains.is_empty() or AppSettings.injuries != 0:
+		return
+	_stain_pts.clear()
+	_stain_cols.clear()
+	_stain_idx.clear()
+	for stn: Dictionary in stains:
+		var yaw := float(stn.get("yaw", 0.0))
+		var floor_pt := Vector2(float(stn.x), float(stn.get("depth", 0.0))).rotated(-yaw)
+		var sp := _proj(floor_pt.x, 0.0, floor_pt.y)
+		var plane_depth := floor_pt.y * _yaw_c + floor_pt.x * _yaw_s
+		var sw := maxf(0.55, float(stn.w) * _U * _lens_distance / (_lens_distance + plane_depth))
+		if sp.x < -_U * 2.0 or sp.x > size.x + _U * 2.0:
+			continue
+		var age := float(stn.get("age", 0.0))
+		if stn.get("drop", false):
+			# Ao tocar a lona, alarga depressa, recua e seca de fora para dentro.
+			sw *= 0.46 + 0.54 * smoothstep(0.0, 0.063, age) + 0.29 * sin(PI * minf(1.0, age / 0.17))
+		var wet := exp(-age * 0.145)
+		var stain := Color(0.215, 0.061, 0.049, 0.61).lerp(Color(0.45, 0.014, 0.024, 0.9), wet)
+		if bool(stn.get("pool", false)):
+			# Poça: mais escura no meio, borda irregular e um brilho molhado de refletor.
+			_blot(sp, Vector2(sw * 1.15, 0), Vector2(0, sw * 0.34), Color(stain, 0.53))
+			_blot(sp + Vector2(-sw * 0.62, sw * 0.10), Vector2(sw * 0.44, 0), Vector2(0, sw * 0.17), Color(stain, 0.50))
+			_blot(sp + Vector2(sw * 0.70, -sw * 0.07), Vector2(sw * 0.38, 0), Vector2(0, sw * 0.13), Color(stain, 0.50))
+			_blot(sp + Vector2(-sw * 0.1, 0), Vector2(sw * 0.75, 0), Vector2(0, sw * 0.22), Color(0.3, 0.01, 0.02, 0.7))
+			_blot(sp + Vector2(-sw * 0.25, -sw * 0.06), Vector2(sw * 0.22, 0), Vector2(0, sw * 0.04), Color(1.0, 0.75, 0.7, 0.18 * wet))
+			continue
+		var speed := float(stn.get("speed", 0.0))
+		var fall_dir := Vector2.RIGHT.rotated(-yaw)
+		var edge := _proj(floor_pt.x + fall_dir.x, 0.0, floor_pt.y + fall_dir.y)
+		var axis := (edge - sp).normalized() * sw * (1.0 + minf(absf(speed), 4.0) * 0.17)
+		var across := -axis.normalized().orthogonal() * maxf(0.43, sw * clampf(_lens_height / (_lens_distance + plane_depth), 0.15, 0.53))
+		var sd := int(stn.get("seed", 0))
+		if stn.get("drop", false) and sw > 1.1:
+			var advance := smoothstep(0.013, 0.18, age)
+			for idx in 5:
+				var angle := (float(idx) + _hash01(sd, idx) * 0.71) * TAU / 5.0
+				var radial := axis * cos(angle) + across * sin(angle)
+				var where := sp + radial * (1.0 + advance * (0.35 + 1.36 * _hash01(idx, sd)))
+				where.y -= sw * 0.85 * sin(PI * advance)
+				var speck := maxf(0.39, sw * (0.06 + 0.14 * _hash01(idx + 1, sd)))
+				_blot(where, Vector2(speck, 0), Vector2(0, speck), Color(stain, stain.a * 0.79), 3)
+			_blot(sp, axis * 1.31, across * 1.28, Color(0.34, 0.032, 0.04, 0.17))
+		_blot(sp, axis, across, stain)
+		if sw > 1.5:
+			var sgn := -1.0 if speed < 0 else 1.0
+			_blot(sp + axis * sgn * 0.82, axis * 0.58, across * 0.63, Color(stain, stain.a * 0.68))
+			for k in 3:
+				var offset := axis * sgn * (0.58 + 1.83 * _hash01(sd, k)) + across * (4.0 * _hash01(sd, k + 4) - 2.0)
+				var speck := maxf(0.5, sw * (0.08 + 0.12 * _hash01(sd, k + 7)))
+				_blot(sp + offset, axis.normalized() * speck * 1.5, across.normalized() * speck * 0.8, stain, 3)
+			if wet > 0.1:
+				_blot(sp - across * 0.42 - axis * 0.2, axis * 0.24, across * 0.10, Color(0.92, 0.68, 0.62, 0.40 * wet), 3)
+	if not _stain_idx.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(_ci.get_canvas_item(), _stain_idx, _stain_pts, _stain_cols)
+
+
 func _paint_actors(ci: CanvasItem) -> void:
 	if not _frame_setup():
 		return
@@ -10810,52 +11079,7 @@ func _paint_actors(ci: CanvasItem) -> void:
 	_ci = ci
 	_view()
 	var ox := _origin_x()
-	# Sangue na lona.
-	for stn: Dictionary in stains:
-		if AppSettings.injuries != 0:
-			break
-		var yaw := float(stn.get("yaw", 0.0))
-		var floor_pt := Vector2(float(stn.x), float(stn.get("depth", 0.0))).rotated(-yaw)
-		var sp := _proj(floor_pt.x, 0.0, floor_pt.y)
-		var plane_depth := floor_pt.y * _yaw_c + floor_pt.x * _yaw_s
-		var sw := maxf(0.55, float(stn.w) * _U * _lens_distance / (_lens_distance + plane_depth))
-		var age := float(stn.get("age", 0.0))
-		if stn.get("drop", false):
-			# Ao tocar a lona, alarga depressa, recua e seca de fora para dentro.
-			sw *= 0.46 + 0.54 * smoothstep(0.0, 0.063, age) + 0.29 * sin(PI * minf(1.0, age / 0.17))
-		var wet := exp(-float(stn.get("age", 0.0)) * 0.145)
-		var stain := Color(0.215, 0.061, 0.049, 0.61).lerp(Color(0.45, 0.014, 0.024, 0.9), wet)
-		if bool(stn.get("pool", false)):
-			# Poça: mais escura no meio, borda irregular e um brilho molhado de refletor.
-			_ci.draw_colored_polygon(Rig2D._oval(sp, Vector2(sw * 1.15, 0), Vector2(0, sw * 0.34), 16), Color(stain, 0.53))
-			_ci.draw_colored_polygon(Rig2D._oval(sp + Vector2(-sw * 0.1, 0), Vector2(sw * 0.75, 0), Vector2(0, sw * 0.22), 14), Color(0.3, 0.01, 0.02, 0.7))
-			_ci.draw_colored_polygon(Rig2D._oval(sp + Vector2(-sw * 0.25, -sw * 0.06), Vector2(sw * 0.22, 0), Vector2(0, sw * 0.04), 8), Color(1.0, 0.75, 0.7, 0.18 * wet))
-			continue
-		var speed := float(stn.get("speed", 0.0))
-		var fall_dir := Vector2.RIGHT.rotated(-yaw)
-		var edge := _proj(floor_pt.x + fall_dir.x, 0.0, floor_pt.y + fall_dir.y)
-		var axis := (edge - sp).normalized() * sw * (1.0 + minf(absf(speed), 4.0) * 0.17)
-		var across := -axis.normalized().orthogonal() * maxf(0.43, sw * clampf(_lens_height / (_lens_distance + plane_depth), 0.15, 0.53))
-		if stn.get("drop", false) and sw > 1.1:
-			var seed_v := int(stn.seed)
-			var advance := smoothstep(0.013, 0.18, age)
-			for idx in 5:
-				var angle := (float(idx) + _hash01(seed_v, idx) * 0.71) * TAU / 5.0
-				var radial := axis * cos(angle) + across * sin(angle)
-				var where := sp + radial * (1.0 + advance * (0.35 + 1.36 * _hash01(idx, seed_v)))
-				where.y -= sw * 0.85 * sin(PI * advance)
-				_ci.draw_circle(where, maxf(0.39, sw * (0.06 + 0.14 * _hash01(idx+1, seed_v))), Color(stain, stain.a * 0.79))
-			_ci.draw_colored_polygon(Rig2D._oval(sp, axis * 1.31, across * 1.28, 10), Color(0.34, 0.032, 0.04, 0.17))
-		_ci.draw_colored_polygon(Rig2D._oval(sp, axis, across, 10), stain)
-		if sw > 1.5:
-			var sd := int(stn.get("seed", 0))
-			var sgn := -1.0 if speed < 0 else 1.0
-			_ci.draw_colored_polygon(Rig2D._oval(sp + axis * sgn * 0.82, axis * 0.58, across * 0.63, 8), Color(stain, stain.a * 0.68))
-			for k in 3:
-				var offset := axis * sgn * (0.58 + 1.83 * _hash01(sd, k)) + across * (4.0 * _hash01(sd, k + 4) - 2.0)
-				_ci.draw_circle(sp + offset, maxf(0.33, sw * (0.08 + 0.12 * _hash01(sd, k + 7))), stain)
-			if wet > 0.1:
-				_ci.draw_line(sp - across * 0.5 - axis * 0.38, sp - across * 0.5, Color(0.92, 0.68, 0.62, 0.47 * wet), 0.68, true)
+	_draw_stains()
 	_presentation_light(ox)
 	var layered_floor := replay.is_empty() and (not _sub_draw.is_empty() or not _hold_draw.is_empty())
 	var action := motion_cue()
@@ -11038,7 +11262,7 @@ func _fx_params(ox: float) -> void:
 		m.set_shader_parameter("yaw", _azimuth)
 		m.set_shader_parameter("sheen", Vector2(0.2 + 0.58 * left.sheen, 0.2 + 0.58 * right.sheen))
 		m.set_shader_parameter("contrast", (0.78 if boxing else 0.836) + 0.13 * production)
-		m.set_shader_parameter("relief_k", StageFX.RELIEF_K if boxing else 0.963)
+		m.set_shader_parameter("relief_k", StageFX.RELIEF_K)
 		m.set_shader_parameter("lift", 1.025 if boxing else 1.046)
 		m.set_shader_parameter("direct_fill", not boxing and _lay_grade == null and AppSettings.cinema)
 		m.set_shader_parameter("ground_y", _ground)
@@ -11058,6 +11282,7 @@ func _fx_params(ox: float) -> void:
 				var hip := (_vo + Vector2(axis.z, axis.w) * _vzd) / size
 				g.set_shader_parameter("red_axis" if i == 0 else "blue_axis", Vector4(head.x,head.y,hip.x,hip.y))
 			g.set_shader_parameter("body_radius", 1.66 * _U * _vzd / h)
+			g.set_shader_parameter("stage_aspect", w / h)
 		var mid := 0.0
 		for r: Rig2D in rigs:
 			mid += r.px * 0.5
@@ -11241,11 +11466,11 @@ func _draw_wipe(w: float, h: float) -> void:
 ## Vinheta desenhada (sem a imagem de cinema, que faz a dela no shader): bordas do quadro mais
 ## escuras, como na transmissão; o olho vai para o meio, onde estão os dois.
 func _draw_vignette(w: float, h: float) -> void:
-	var vg := Color(0.01, 0.01, 0.03, 0.5)
+	var vg := Color(0.01, 0.01, 0.03, 0.30)
 	var v0 := Color(0.01, 0.01, 0.03, 0.0)
 	_quad(PackedVector2Array([Vector2(0, 0), Vector2(w * 0.2, 0), Vector2(w * 0.2, h), Vector2(0, h)]), PackedColorArray([vg, v0, v0, vg]))
 	_quad(PackedVector2Array([Vector2(w, 0), Vector2(w * 0.8, 0), Vector2(w * 0.8, h), Vector2(w, h)]), PackedColorArray([vg, v0, v0, vg]))
-	var vt := Color(0.01, 0.01, 0.03, 0.5)
+	var vt := Color(0.01, 0.01, 0.03, 0.34)
 	_quad(PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, h * 0.2), Vector2(0, h * 0.2)]), PackedColorArray([vt, vt, v0, v0]))
 	var vb := Color(0.01, 0.01, 0.03, 0.22)
 	_quad(PackedVector2Array([Vector2(0, h * 0.9), Vector2(w, h * 0.9), Vector2(w, h), Vector2(0, h)]), PackedColorArray([v0, v0, vb, vb]))
@@ -11949,8 +12174,11 @@ func _quad(pts: PackedVector2Array, cols: PackedColorArray) -> void:
 func _bake_arena(w: float, h: float, apex: bool) -> void:
 	var rows := 2 if apex else 3 + production * 2
 	if not apex and production > 0:
-		rows += [-2, -1, 0, 1][_quality_level]
+		rows += [-1, 0, 0, 1][_quality_level]
 	rows = building.rows(rows)
+	if not apex and production > 0:
+		# No celular em pé sobra ginásio acima da grade: mais degraus, sem vão entre as fileiras.
+		rows = maxi(rows, mini(11, ceili(h / _U * 0.42)))
 	if _bake_key == Vector2(w, h) and _crowd_layers.size() == rows:
 		return
 	_bake_key = Vector2(w, h)
@@ -11965,7 +12193,7 @@ func _bake_arena(w: float, h: float, apex: bool) -> void:
 		var rad := _U * lerpf(0.17, 0.325, d)
 		var row := Stands.new()
 		row.build(hash([_org_key, event_key, j, "plateia"]), w + _U * 4.0, y, rad,
-			lerpf(0.29, 0.82, d), _org.lerp(building.seats, 0.65), d > 0.48, false)
+			lerpf(0.42, 0.95, d), _org.lerp(building.seats, 0.65), d > 0.48, false)
 		_crowd_layers.append(row)
 
 
@@ -12073,7 +12301,7 @@ func _draw_arena(w: float, h: float) -> void:
 	var center := w * 0.5 - (_cam * 0.16 + _yaw_s * 14.0) * _U
 	var cornice := fence_top + _U * (1.65 if building.low_roof() else 1.08)
 	for l in _crowd_layers.size():
-		if l == mini(2, _crowd_layers.size() - 1):
+		if l == mini(maxi(2, _crowd_layers.size() / 3), _crowd_layers.size() - 1):
 			_view()
 			building.paint(_ci, near_edge, far_edge, center, cornice, _U)
 		var d := float(l) / maxi(1, _crowd_layers.size() - 1)
@@ -12085,7 +12313,7 @@ func _draw_arena(w: float, h: float) -> void:
 		var bob := (apron_y - _seats_base) * d
 		if not calm:
 			bob += _U * (sin(time * 1.7) * 0.018 - _shake * 0.12 - stands.y * absf(sin(time * (4.3 + d))) * 0.21)
-		if l == 3 and production == 2 and not apex:
+		if l == maxi(3, _crowd_layers.size() / 2) and production == 2 and not apex:
 			_view()
 			var apron := _ground - _U * _lens_height * OCT_R / (_lens_distance + OCT_R)
 			_balcony(w, lerpf(-0.025 * h, apron - _U * 0.87, 0.416))
@@ -12105,7 +12333,7 @@ func _draw_arena(w: float, h: float) -> void:
 	var right := maxf(w, (w - _vo.x) / _vzd + _U)
 	_ci.draw_rect(Rect2(left, -h, right-left, h), Color(0.02, 0.03, 0.05, 0.75))
 	_quad(PackedVector2Array([Vector2(left, 0), Vector2(right, 0), Vector2(right, fence_top), Vector2(left, fence_top)]),
-		PackedColorArray([Color(0.02, 0.03, 0.05, 0.62), Color(0.02, 0.03, 0.05, 0.62), Color(0.1, 0.12, 0.18, 0.0), Color(0.1, 0.12, 0.18, 0.0)]))
+		PackedColorArray([Color(0.02, 0.03, 0.05, 0.46), Color(0.02, 0.03, 0.05, 0.46), Color(0.1, 0.12, 0.18, 0.0), Color(0.1, 0.12, 0.18, 0.0)]))
 	var spill := Color(0.93, 0.83, 0.66, 0.09)
 	var spill0 := Color(1.0, 0.86, 0.66, 0.0)
 	var sp_top := fence_bot - (fence_bot - fence_top) * 0.55
@@ -12432,6 +12660,33 @@ func _oct_ring(a: float, b: float, ca: Color, cb: Color) -> void:
 		if i >= 8:
 			colors[i] = cb
 	RenderingServer.canvas_item_add_triangle_array(_ci.get_canvas_item(), RING_IDX, pts, colors)
+	if absf(b - a) < 0.05 and ca.a > 0.0:
+		_soft_ring(pts, ca, cb)
+
+
+## O celular desenha o 2D sem MSAA. Cada filete pintado ganha uma franja de um pixel dos dois
+## lados, que some no tecido, e as linhas compridas da lona deixam de virar escada.
+func _soft_ring(ring_pts: PackedVector2Array, inner: Color, outer: Color) -> void:
+	var fringe := PackedVector2Array()
+	var tones := PackedColorArray()
+	var idx := PackedInt32Array()
+	fringe.resize(32)
+	tones.resize(32)
+	var px := 1.1 / _vzd
+	for i in 8:
+		var out := (ring_pts[i + 8] - ring_pts[i]).normalized() * px
+		fringe[i] = ring_pts[i] - out
+		fringe[i + 8] = ring_pts[i]
+		fringe[i + 16] = ring_pts[i + 8]
+		fringe[i + 24] = ring_pts[i + 8] + out
+		tones[i] = Color(inner, 0.0)
+		tones[i + 8] = inner
+		tones[i + 16] = outer
+		tones[i + 24] = Color(outer, 0.0)
+		var j := (i + 1) % 8
+		for band: int in [0, 16]:
+			idx.append_array([band + i, band + j, band + i + 8, band + j, band + j + 8, band + i + 8])
+	RenderingServer.canvas_item_add_triangle_array(_ci.get_canvas_item(), idx, fringe, tones)
 
 
 ## Lona: o chão escuro do ginásio, o octógono claro com a luz forte no meio, a faixa escura junto
@@ -12839,9 +13094,9 @@ func _draw_panel(a: Vector2, b: Vector2, w: float, ads: bool) -> void:
 		_ci.draw_polyline(PackedVector2Array([gate[0], gate[1], gate[3], gate[2]]), Color("#131720"), frame)
 		for f: float in [0.19, 0.75]:
 			var hinge := gate[0].lerp(gate[1], f)
-			_ci.draw_line(hinge, hinge.lerp(gate[1], 0.16), Color("#474E57"), frame * 1.78)
+			_ci.draw_line(hinge, hinge.lerp(gate[1], 0.07), Color("#232932"), frame * 1.35)
 		var latch := gate[2].lerp(gate[3], 0.44)
-		_ci.draw_line(latch, latch + Vector2(frame * 1.75, 0), Color("#343D48"), frame * 1.56)
+		_ci.draw_line(latch, latch + Vector2(frame * 1.5, 0), Color("#262D37"), frame * 0.8)
 	# Rodapé acolchoado (preto, com o filete da casa em cima) e as placas no painel do fundo.
 	_pad(a1, b1, bb0, ab0)
 	var ra := _tube_radius(a)
@@ -13516,7 +13771,7 @@ func _draw_trail(ox: float) -> void:
 		var same_next := i < n - 1 and int((_trail[i + 1] as Dictionary)["n"]) == int((_trail[i] as Dictionary)["n"])
 		var dv := (pts[i + 1] if same_next else pts[i]) - (pts[i - 1] if same_prev else pts[i])
 		var nn := Vector2(-dv.y, dv.x).normalized() if dv.length() > 0.01 else Vector2.ZERO
-		var hw := float((_trail[i] as Dictionary)["w"]) * _U * 0.5 * float((_trail[i] as Dictionary)["a"])
+		var hw := float((_trail[i] as Dictionary)["w"]) * _U * 0.5 * (0.55 + 0.45 * float((_trail[i] as Dictionary)["a"]))
 		left.append(pts[i] + nn * hw)
 		right.append(pts[i] - nn * hw)
 	for i in range(1, n):
@@ -13524,12 +13779,23 @@ func _draw_trail(ox: float) -> void:
 		var b: Dictionary = _trail[i]
 		if int(a["n"]) != int(b["n"]):
 			continue
-		# Desfoque de movimento com bordas que somem. No fim da
-		# trajetória não fica uma faixa sólida por cima dos rostos.
-		var ca := Color(a.get("c", Color.WHITE) as Color, 0.151 * float(a["a"]) * float(a["a"]))
-		var cb := Color(b.get("c", Color.WHITE) as Color, 0.151 * float(b["a"]) * float(b["a"]))
+		# Desfoque de movimento na cor da própria luva ou canela. Só existe
+		# em velocidade de golpe e some antes de cobrir um rosto.
+		var speed := float(b.get("s", 0.5))
+		if speed <= 0.01:
+			continue
+		var ka := float(a["a"]) * float(a["a"]) * speed
+		var kb := float(b["a"]) * float(b["a"]) * speed
+		var ca := Color(a.get("c", Color.WHITE) as Color, 0.58 * ka)
+		var cb := Color(b.get("c", Color.WHITE) as Color, 0.58 * kb)
 		for edge: PackedVector2Array in [left, right]:
 			_quad(PackedVector2Array([pts[i - 1], pts[i], edge[i], edge[i - 1]]), PackedColorArray([ca, cb, Color(cb, 0.0), Color(ca, 0.0)]))
+		if not (a.has("rx") and b.has("rx")):
+			continue
+		# O antebraço ou a canela varre uma área mais rala, que nasce no cotovelo.
+		var ra := Vector2(ox + float(a["rx"]) * _U, _ground - float(a["ry"]) * _U)
+		var rb := Vector2(ox + float(b["rx"]) * _U, _ground - float(b["ry"]) * _U)
+		_quad(PackedVector2Array([ra, rb, pts[i], pts[i - 1]]), PackedColorArray([Color(ca, 0.0), Color(cb, 0.0), Color(cb, 0.24 * kb), Color(ca, 0.24 * ka)]))
 
 
 ## Primeiro o filme de líquido, depois os satélites menores. O mesmo
@@ -13547,7 +13813,7 @@ func _blood_in_air(f: Dictionary, age: float, pw: float) -> void:
 	var sd := int(f.seed)
 	var origin_y := float(f.y)
 	var depth := float(f.get("depth", 0.0))
-	for i in (1 if drip else 2 + floori(5.0 * pw)):
+	for i in (1 if drip else _drop_count(f)):
 		var t := age - _drop_delay(f, i)
 		if t <= 0.0:
 			continue

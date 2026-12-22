@@ -1014,8 +1014,8 @@ func _night_card(f: Fighter) -> Control:
 	var n := Signature.night(f)
 	var card := UIKit.card("Card", UITokens.S1)
 	card.add_child(UIKit.label("Noite de luta", "Section"))
-	var song := UIKit.kv("Música de entrada", "“%s”, de %s (%s)" % [String(n["song"]), String(n["artist"]), String(n["genre"])])
-	card.add_child(song)
+	card.add_child(UIKit.kv("Música de entrada", Walkout.song_line(n)))
+	card.add_child(UIKit.button("Trocar música", "", func(): SongPicker.open(f, refresh)))
 	var ph := UIKit.label("“%s”" % String(n["phrase"]), "H3", true)
 	ph.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	card.add_child(ph)

@@ -436,11 +436,12 @@ static func host_code(ev: FightEvent) -> String:
 ## As casas regionais usam uma chave própria no livro de cinturões do save.
 ## Mantém isolados os títulos do UFC, das ligas e dos circuitos continentais.
 const BELT_PREFIX := "regional/"
+## As seis casas que guardam o cinturão na chave do circuito continental (saves anteriores).
+const CONFED_BELT := {"cw": "UEFA", "lfa": "CONCACAF", "jungle": "CONMEBOL", "efc": "CAF", "brave": "AFC", "eternal": "OFC"}
 
 
 static func belt_key(code: String, div: String) -> String:
-	var confed := String({"cw":"UEFA", "lfa":"CONCACAF", "jungle":"CONMEBOL", "efc":"CAF", "brave":"AFC", "eternal":"OFC"}.get(code, BELT_PREFIX + code))
-	return Promotions.cont_key(confed, div)
+	return Promotions.cont_key(String(CONFED_BELT.get(code, BELT_PREFIX + code)), div)
 
 
 static func champion(w: GameWorld, code: String, div: String) -> Fighter:

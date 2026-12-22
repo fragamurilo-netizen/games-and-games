@@ -85,6 +85,7 @@ var pause: Control
 var intro: Control
 var bubbles: Control
 var dialogue: DialogueBox             # retrato + fala dos personagens da história
+var waypoint_name := ""               # nome do lugar, quando o destino veio de um ícone do mapa
 var waypoint := Vector3.INF           # destino marcado no mapa (botão direito no mapa M)
 var route := PackedVector3Array()     # rota do GPS (mundo)
 var route_len := 0.0
@@ -96,6 +97,7 @@ var _dossier_id := -1
 
 func setup(g: Node) -> void:
 	game = g
+	gps.probe = _gps_probe
 	layer = 10
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	f_cond = load("res://assets/fonts/BarlowCondensed-Bold.ttf")
@@ -790,9 +792,18 @@ func set_prompt(text: String) -> void:
 ## Marca (ou tira, com Vector3.INF) o destino do GPS.
 func set_waypoint(p: Vector3) -> void:
 	waypoint = p
+	waypoint_name = ""
 	_update_route()
 	if p.is_finite():
 		toast("Destino marcado no GPS", "missao")
+
+
+## Destino que é um lugar do mapa (ícone): guarda o nome para o cartão da rota.
+func set_waypoint_named(p: Vector3, nome: String) -> void:
+	waypoint = p
+	waypoint_name = nome
+	_update_route()
+	toast("GPS: %s" % nome, "missao")
 
 
 func gps_target() -> Vector3:
@@ -819,6 +830,41 @@ func gps_road() -> String:
 	return roads[id].nome if id < roads.size() else ""
 
 
+## Para o GPS: para onde o carro anda e onde o trânsito está parado agora (até 2 km), em
+## células de 24 m. Um carro só parado é sinal fechado; fila de 2 ou mais é lentidão.
+func _gps_probe() -> Array:
+	var p: Player = game.player
+	var heading := Vector2.ZERO
+	if p.mode == Player.DRIVE and is_instance_valid(p.vehicle):
+		var z := p.vehicle.global_transform.basis.z
+		heading = Vector2(z.x, z.z).normalized() * (signf(p.vehicle.speed) if absf(p.vehicle.speed) > 2.0 else 1.0)
+	var me := p.global_position
+	var count := {}
+	var cars: Array = []
+	var rt = game.get("region_traffic")
+	if rt:
+		for rc in rt.cars:
+			cars.append([rc.v, rc.spd, rc.v0])
+	var tr = game.get("traffic")
+	if tr:
+		for cr in tr.cars:
+			cars.append([cr.v, cr.spd, cr.v0])
+	for c: Array in cars:
+		var v: Vehicle = c[0]
+		if not is_instance_valid(v) or float(c[1]) > 0.35 * maxf(float(c[2]), 4.0):
+			continue
+		var at := v.global_position
+		if absf(at.x - me.x) > 2000.0 or absf(at.z - me.z) > 2000.0:
+			continue
+		var k := Vector2i(floori(at.x / 24.0), floori(at.z / 24.0))
+		count[k] = int(count.get(k, 0)) + 1
+	var jam: Array = []
+	for k: Vector2i in count:
+		if count[k] >= 2:
+			jam.append([(Vector2(k) + Vector2(0.5, 0.5)) * 24.0, clampf((count[k] - 1) / 3.0, 0.0, 1.0)])
+	return [heading, jam]
+
+
 func _exit_tree() -> void:
 	gps.network.finish()
 
@@ -838,6 +884,9 @@ func _update_route() -> void:
 	gps.update(pp, dest, game.player.mode == Player.FOOT)
 	route = gps.line
 	route_len = gps.remaining
+	if gps.notice != "":
+		toast(gps.notice, "missao")
+		gps.notice = ""
 
 
 func mark_taxi(t: Vehicle) -> void:
@@ -1178,6 +1227,8 @@ func _process(delta: float) -> void:
 			var label_text := gps.instruction
 			if route_len > 0.0:
 				label_text += "   ·   " + gps.distance_text(route_len)
+				if gps.eta_left > 0.0:
+					label_text += " · " + gps.arrival_text()
 			if label_text != lbl_dist.text:
 				lbl_dist.text = label_text
 				lbl_dist.reset_size()

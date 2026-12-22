@@ -53,6 +53,14 @@ cd noite-de-luta
 - O mercado do UFC e a busca de talentos da 3.10.0 já simulam contratações,
   saídas e retornos. Verifique as duas carreiras ao mudar contratos ou ranking.
 
+## O que entrou na 3.67.0 (código 214)
+
+Rodada 185 do HANDOFF, detalhes em [ATLETAS_REFINO.md](docs/ATLETAS_REFINO.md). A carreira
+inteira de cada atleta real está em `data/world/carreiras.json` (`RealBouts.career`) e a ficha
+esportiva (nível, atributos, artes, traços, potencial) em `data/world/atletas_refino.json`
+(`RealRefino`, aplicada em `RealWorld._put`). Para mudar um atleta, escreva no elenco ou em
+`tools/atletas_curadoria.tsv` e rode `tools/atletas_refino.py`. Não edite o JSON gerado à mão.
+
 ## O que entrou na 3.50.0 (código 197, `Portraits.VERSION` 90)
 
 Rodada 168 do HANDOFF. Cabeça desenhada sempre sobre o corpo desenhado (`StudioPose` usa o

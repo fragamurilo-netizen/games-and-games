@@ -933,6 +933,20 @@ Próximos passos:
 4. Torre (3) e lâmina (14) entram na tabela `USES` pelo fio "interiores dos prédios essenciais"; MAX_SIDE para campus também fica com ele.
 5. Entrar de carro, garagem e elevador ainda não existem.
 
+
+### Casas por dentro mais distintas (2026-12-21, mesmo branch, base main)
+
+**Feito**
+- Cada unidade (família ou loja) sorteia um estilo de mobília em `data/interiors/estilos.json` (8 estilos: clássico de família, moderno claro, moderno escuro, casa de praia, rústico, colorido, simples e aconchegante). O peso de cada estilo muda com classe, época, região, clima e fatos da família (idoso, criança, sozinho, estudante, dívida, mudança). Cada móvel escolhe a variação de cores (`Furnisher._variant`) cujos materiais o estilo prefere. A chance `mistura` deixa algumas peças fugirem do estilo, e móveis iguais na mesma casa saem iguais. O estilo e as variações ficam em `Ctx.looks`.
+- Mais tapetes (sala, quartos, sala de jantar, inclusive em casa simples), plantas, luminárias e capacho em `arranjos.json`.
+- Combinado com o fio dos moradores (`scripts/life/home_life.gd`): tanque, varal de chão e máquina de lavar ganharam a atividade `lavar_roupa` com vaga `em_pe_usando`. Esse fio lê `atividades`, `slots`, `unit` e `andar` de cada móvel; o `chegar` precisa cair na faixa livre da frente (`Item.clear`).
+
+**Próximos passos**
+1. Sala grande de mansão ainda fica vazia (só a mesa no meio): pôr um segundo conjunto de estar, ou dividir em ambientes.
+2. Guardar o id do estilo no def exportado, para o morador comentar a casa ou a UI mostrar.
+3. Mais variações por objeto nos `cores` (muitos têm só 3 ou 4), para os estilos terem por onde escolher.
+4. `enter_test --n=3` na main de 21/12 (depois da PR 254): casa e loja falham porque a porta fica 2 a 5 m acima do chão onde o jogador para (planta e relevo desencontrados). Não vem da mobília. A chamada a `_floor_sample`, que não existe mais, foi trocada por `cv.data.height`.
+
 ## Vida dos moradores e trânsito (branch `claude/project-thread-a69srh`; 1ª parte na main pela PR 179/190)
 
 Pedido do dono: "toda a base do amplo sistema de vida e IA dos NPCs + tráfego realista". Leia as
@@ -1001,7 +1015,90 @@ Feito:
 
 Estado: pronto para revisão; `check`, `life_test` e `crowd_test` passam.
 
-Falta (por ordem de ganho):
+### Rodada de 21/12/2026: gente que usa a casa e o trabalho de verdade (`HomeLife`)
+
+Pedido do dono: "pessoas que moram e usam casas de vdd", "npcs com IA, interação, empregos, vida".
+Antes, no mapa gerado, quem estava em casa, no trabalho ou na loja ficava `Person.AWAY` (sem
+corpo) mesmo com o interior montado na frente do jogador.
+
+Feito:
+- `scripts/life/home_life.gd` (`HomeLife`, criado pelo `RegionSim` quando existe
+  `game.interiors`) + `data/life/casa.json` (horários, pesos, durações, falas e rótulos).
+  Quando o `InteriorStreamer` monta um prédio (`built`), quem está nele pela agenda
+  (`predio_atual`) ganha corpo lá dentro e usa a mobília: `goal.act = "dentro"`,
+  `goal.site` = id do prédio no mapa, `goal.sub` = atividade de `data/activities.json`,
+  `slot.user` marcado. No `dropped` todos voltam a ser só agenda.
+- Casa: cada família usa só a própria unidade (apartamento 101+i da família ↔ i-ésima moradia
+  do interior, em ordem de número; "casa", "casa_2" contam como uma). Dorme sempre na mesma
+  cama (`site.beds`): casal na de casal, bebê no berço; **berço só até 2 anos e menor nunca
+  divide cama com adulto** (casa cheia: sofá). Café, almoço e jantar na mesa (uma vez por
+  refeição por dia); um adulto da casa, em rodízio por dia, cozinha antes; criança de 6 a 17
+  faz lição em dia de semana; o resto por pesos por idade (TV só se a unidade tem TV,
+  computador, leitura, brincar, lanche, louça, troca de roupa). Bebê fica no berço.
+- Banheiro é privado: a pessoa anda até a porta e some (`AWAY`) até sair. Ninguém aparece no
+  banho ou no vaso, de nenhuma idade.
+- Trabalho: o funcionário do turno (`trabalho.bid`) ocupa vaga `funcionario` de móvel com
+  atividade `"trabalho": true`, trocando de posto a cada 40 a 90 min; o cliente escolhe e paga
+  (ou senta em bar, restaurante, café). `Player._worker_at` agora acha o funcionário do mapa
+  (`game.life.find`, antes lia `game.sim.people[id]` e quebraria com id ≥ `RegionSim.ID0`).
+- Caminho por dentro: grade por andar da planta (`Nav.walkable_kind`, móveis com `tam` e
+  `bloqueia` ocupam células), escadas do `def.escadas`. Prédio com 4 andares ou mais tem
+  elevador: anda até o hall da escada, some e sai no andar certo. Fora da vista o passo anda
+  6x. Andando, o estado é `WALK` (o `Crowd` desvia e cede no corredor); parado, `ACT`.
+- Saída: 10 min antes do próximo compromisso (`saida_antes`) a pessoa anda até a porta; só aí o
+  `RegionSim._leave_inside` solta para a agenda (`_next` leva pela escada da entrada). Se o
+  próximo compromisso é no mesmo prédio (em casa até meia-noite e de novo depois), continua lá
+  dentro (`RegionSim.stays_inside`, `inside_until`).
+- Interação: conversa na mesa, no café e na TV (um de cada vez por casa), funcionário no balcão;
+  criança tem falas próprias (`*_crianca`). A invasão de domicílio agora é vista por quem está
+  em casa com corpo (`Consequences._intrusion` usa `sees`); `HomeLife.is_in` substitui as
+  checagens antigas de `AWAY` + `predio_atual`. Susto dentro de casa não faz fugir pela parede
+  (`scare_region` pula quem está dentro; o corpo encolhe pelo medo).
+- Teste `home_test` (no CI, ~80 s sem tela): jantar (32 moradores de um prédio na mesa do
+  próprio apartamento, ninguém na mesma vaga), madrugada (cada um numa cama, regras de idade),
+  manhã (alguém sai pela porta), loja (funcionário em vaga de funcionário). Com `--out=pasta` e
+  tela tira fotos com o jogador como visita (sem disparar a invasão).
+
+Rodada de 22/12/2026 (pedido do dono: "caprichar em cada bairro... pessoas", "centro com
+arranha-céus funcionais, com trabalho, pessoas de terno trabalhando de vdd"):
+- `data/world/vida.json`: `perfis_bairro` por estilo de bairro (`mundo.json bairros[].estilo`):
+  arranjo da casa, filhos, idade, avô morando junto, renda, desemprego, chance de trabalhar
+  perto e ofícios de quem trabalha longe; `campo` para sítio e celeiro. `RegionSim.profile_of`,
+  `_family(r, perfil)`, `_give_work` lê o perfil (`meta perfil` em cada morador).
+- `escritorios` (mesmo arquivo): fração de torre, lâmina e prédio que vira escritório por estilo
+  de bairro (`RegionSim.is_office`). Escritório não tem morador; no `_work_in` vira o tipo
+  `escritorio` (empregos em `empregos.escritorio`) e a vaga pesa pelos andares
+  (`_pick_workplace`). Horário comercial de segunda a sexta (`entrada`, `horas`).
+- Roupa: estilo `executivo` em `appearance.json estilos` e `figurino.json uniformes` (camisa,
+  calça ou saia social, sapato, cinto). Paletó e gravata ainda não existem como peça: são do
+  fio dos personagens; quando entrarem, basta pôr no `executivo`.
+- Regra única com o fio dos prédios: se existe `scripts/world/costa_verde/office_plan.gd`
+  (`OfficePlan`, PR 266) com prédios, `RegionSim.is_office` usa o plano dele (a mesma regra do
+  `vida.json` mais os prédios de vidro); senão usa a regra do `vida.json`. Com o plano dele, o
+  teste deu 89 escritórios e 695 pessoas trabalhando neles. Falta dar setor ao funcionário
+  (`OfficePlan.company(id, andar)`, rótulos `escritorio_<setor>`).
+- `HomeLife`: no trabalho, pausa do café ou conversa (`casa.json trabalho.pausa`) e, sem posto
+  de funcionário na planta, trabalha na mesa ou no computador (`sem_posto`). O interior dos
+  escritórios (baias, sala de reunião, copa) é do fio dos prédios: hoje a planta dessas torres
+  ainda sai como apartamento.
+- Teste `bairro_test` (no CI, ~2 min): visita favela, centro e mansões de Porto Aurora; na
+  rodada local, favela com 1,8 filho por casa, R$ 80 na mão e 24% sem emprego; mansões com 0,4
+  filho, R$ 1.771 e 4%; 33 escritórios no Centro Velho, 187 pessoas trabalhando neles, 168 lá
+  ao meio-dia, 122 de roupa social.
+
+Cuidados e falta (por ordem de ganho):
+1. Quando outra regra toma a pessoa que está dentro (reação, conversa com o jogador, briga), o
+   `HomeLife` solta a vaga e esquece, mas a pessoa continua no andar de cima; se depois ela
+   seguir a agenda pela rua, o caminho sai do ponto onde está. Fazer as reações de dentro de
+   casa ficarem dentro (fugir para outro cômodo, trancar a porta, ligar da janela).
+2. Visita entre famílias (vizinho que janta na casa do outro) e festa de aniversário em casa.
+3. Família do mapa (`_family`) e família da planta (`HouseholdPlan`, que escolhe as camas) são
+   sorteios diferentes; a planta pode ter menos camas do que moradores (aí alguém dorme no
+   sofá). Juntar as duas sementes resolve.
+4. Luz do cômodo apagando quando todos dormem (`Building.room_lights`).
+5. Funcionário que atende o jogador com fala e animação de entregar o produto.
+
+Falta da rodada anterior (por ordem de ganho):
 1. Pedestre distraído no celular andando (não desvia, esbarra mais) e grupos que andam juntos
    (casal, família de mãos dadas) desviando como um bloco.
 2. Desvio em volta de obstáculos fixos (poste, banca, mesa de bar) e de carro parado na
@@ -1225,6 +1322,47 @@ comum e o `has_key_for` aceita a chave do hotel; o `game_root` liga `interiors.b
 4. (feito, ver "Funcional") Falta: viaturas e ambulâncias estacionadas a partir de `veiculos` do
    def; camareira com chave dos quartos (NPC); internação de NPC ferido no leito (`internado`).
 5. Parques (praças do mapa) com parquinho, ATI, mesas e bancos — os móveis já estão no catálogo.
+
+**Comércio de bairro com função** (3ª etapa, 21/12/2026, mesma branch, PR nova sobre a `main` da #254).
+Pedido: "prédios com função" no mapa reduzido (Porto Aurora, Capim-Santo, orla e serra).
+- `scripts/world/costa_verde/commerce_plan.gd` (`CommercePlan.of(data, civic)`, ~2 s ao abrir):
+  decide o negócio de cada comércio, galpão e térreo de prédio do mapa (os ids mudam a cada
+  bake, então é em tempo de execução), bairro por bairro, com `data/world/comercio.json`:
+  cotas por moradores (padaria 1/2.600, farmácia 1/3.500, igreja de salão 1/3.200, oficina
+  1/9.000, agência 1/60 mil…), espaçadas; galpão que sobra vira oficina, serralheria,
+  distribuidora ou templo; o resto sorteado por peso (bar, mercadinho, lanchonete, salão…) sem
+  repetir o vizinho colado; cidade com 30+ lojas sempre tem o básico (`minimo_cidade`). Nomes
+  brasileiros únicos no bairro ("Mercadinho do Alê", "Padaria Nossa Senhora de Fátima").
+  Hoje: 30.877 comércios de 35 tipos. API: `info(id)` → {tipo, nome, cidade, bairro, classe,
+  em} e `kind_of(id)`. Sobrado com loja vira o comércio inteiro com a casa do dono em cima.
+- Streamer: `_civic_spec` põe `spec.loja`, letreiro e cores (`letreiros`); loja inteira ganha
+  `uso = loja` e o nome; loja no térreo de prédio de apartamentos fica no 1º salão.
+  `InteriorGen` (VERSION 4): `_pick_shop` usa `spec.loja` uma vez, `_shop_building` usa os
+  `fundos` do programa e os `dias`; o cômodo de venda leva `loja` no def (`comodos[ch].loja`).
+- Conteúdo: `tools/content/objetos_comercio.py` → `data/objects/comercio.json` (30 móveis:
+  forno de pizza, buffet, guichê e caixa eletrônico, elevador de oficina, banheira de pet,
+  vitrines de ótica/joias/celular/perfume…); `tools/content/comercio.py` →
+  `data/interiors/{programas,comodos,arranjos}.comercio.json` (27 programas novos), o
+  `comercio.json` e anexos em jobs (27), items (26), activities (`trabalhar_servico`, trabalho),
+  cotidiano (12 alimentos, 3 entregas) e `vida.json` → empregos (35 tipos).
+- Uso: `scripts/world/business_service.gd` (`BusinessService.prompt`, chamado no `player.gd`
+  logo depois do `CivicService`). Cada tipo lista em `comercio.json` → `vendas` o móvel (tag)
+  e o que vende: comer na hora (vai para o metabolismo), comprar para a sacola, curativo na
+  farmácia, cortar cabelo, consertar o carro na oficina/borracharia (carro do jogador perto da
+  porta), consertar celular molhado, aposta na lotérica, pagar fatura/aplicar/resgatar na
+  agência, lavanderia, dentista, autoescola. Fora do horário do programa: "Fechado agora".
+  Cobra pelo extrato da casa (`household.move`). Não exige funcionário visível: o fio dos
+  moradores (`home_life.gd`) põe o funcionário do turno nas vagas `funcionario` dos móveis com
+  atividade de trabalho; o `region_sim._work_in` já dá o emprego pelo tipo da loja.
+- `local_orders._shop_type` usa o `CommercePlan` (entrega de restaurante, pizzaria, açaí).
+- Teste: `-- --tool=commerce_test [--v]` (na verificação): plano igual em duas rodadas, básico
+  por cidade, nomes, um interior de cada tipo montado e o móvel que atende de cada um.
+
+**Próximos passos do comércio**
+1. Ícones no minimapa (fio do minimapa, `data/world/mapa_icones.json`): usar `kind_of(id)`.
+2. Posto de combustível (kind 22) com loja de conveniência por dentro; igreja e serralheria
+   ainda sem balcão de serviço (o uso é o culto e o trabalho de quem está lá).
+3. Fotos por dentro de uma padaria, oficina e agência (`preview_building`).
 ## Carregamento por partes e desempenho (branch `claude/project-thread-muq5th`)
 
 Pedido do Murilo (2026-12-16): rodar liso com o mapa inteiro (~343 mil prédios, milhares de
@@ -1571,3 +1709,51 @@ melhoram. Feito em cima da main, sem depender da #221.
 2. Juntar as peças soltas (portas, capô) que não se mexem na carroceria; rodas numa malha só.
 3. HUD (~5 ms no raio-x): minimapa redesenha todo quadro e `place_name` varre as ruas.
 4. Bichos e cavalos com o mesmo nível de detalhe dos bonecos.
+
+## Minimapa e mapa com ícones que funcionam · branch `claude/project-thread-fzzode`
+
+Pedido do Murilo (21/12/2026): refazer o minimapa "com ícones e tal com função de verdade".
+- `scripts/ui/map_places.gd` (`MapPlaces.of(game)`): junta os lugares reais. Serviços vêm do
+  CivicPlan, posto/igreja/rodoviária/estádio vêm do tipo de prédio do mapa grande, padaria/bar/
+  lojas vêm dos prédios montados da cidade (com o horário deles) e os pontos de ônibus vêm da
+  cidade. Categorias, ícones, cores, horários padrão e zoom mínimo ficam em
+  `data/world/mapa_icones.json`. Quando surgir um uso novo de prédio, ponha o id em `usos`.
+- Minimapa: ícones com prioridade quando encostam, apagados se o lugar estiver fechado, e o
+  lugar mais perto (até 25 m) mostra o nome e o "Aberto até 22h"/"Fechado · abre às 7h".
+- Mapa M: legenda à direita (liga/desliga cada tipo e ➜ traça o GPS até o mais perto aberto),
+  cartão ao passar o mouse (nome, tipo, distância, horário); clique no ícone marca o lugar e o
+  botão direito traça o GPS com o nome (`hud.set_waypoint_named`).
+- Teste: `-- --tool=map_icons_test` (com `--out=` tira fotos).
+- Lojas do mapa grande: categorias com `comercio` (tipos do CommercePlan, PR 260) e horário
+  por tipo em `horario_comercio`. O código acha o plano por `game.interiors.commerce` sem citar
+  a classe, então funciona antes e depois da PR 260 entrar (com ela: ~33,8 mil lugares).
+- Prédios em pé (2.5D) no mapa M e no minimapa: `StateMap.draw_building` (fachadas com janelas
+  por andar, telhado deslocado por `LIFT * altura`, de trás para a frente). Camadas do mapa: chão,
+  asfalto, pintura, sombras, prédios (`TILE_LAYERS = 5`).
+- A cidade inicial sai em vetor no mesmo desenho (`StateMap.slice_tile`, guardada em
+  `minimap.slice_tile`); a imagem da fatia só existe sem o mapa do estado.
+- Fotos do mapa M: `-- --tool=map_roads_shots --out=DIR [--zoom=1.6] [--so=inicio,jogador]`.
+- No mundo (frente do mapa): a cidade inicial fica num parque e só a rua de cima e a avenida
+  da orla ligam com as ruas do mapa grande; várias ruas do mapa grande terminam em toco.
+- Falta: ícone do carro do jogador, ícones de missão, viadutos e túneis novos quando a frente
+  do mapa criar (ponte e túnel já saem pelos flags da via).
+
+## GPS mais inteligente · branch `claude/project-thread-fzzode`
+
+Pedido do Murilo (22/12/2026): "gps mais inteligente".
+- `scripts/ui/gps_network.gd`: de carro a rota é a mais **rápida** (A* com `TimedGraph._compute_cost`):
+  tempo por classe de via (`SPEED`), espera média em cruzamento de 3+ braços (`JUNCTION_WAIT`),
+  balsa (`FERRY_WAIT`), meia-volta logo na saída (`UTURN_WAIT`, usa a direção do carro) e
+  trânsito parado (células de 24 m, retrato tirado pela HUD em `_gps_probe`: fila de 2+ carros
+  lentos em até 2 km). A pé continua a distância. A resposta traz `eta` (s até o fim em cada
+  ponto) e marca `JUNCTION` (bit 128) no `info` de quem termina em cruzamento.
+- `scripts/ui/gps_navigation.gd`: manobras pela direção média de 22 m antes e depois do ponto
+  (vire, mantenha-se, retorno, entre na rodovia, pegue a saída, "siga por X" quando a próxima
+  está a mais de 900 m), `eta_left` e `arrival_text()` (relógio do jogo); de carro, revê a rota a
+  cada 40 s e só troca se a nova chegar 20 s antes (`notice` vira aviso na HUD).
+- Teste: `-- --tool=gps_test` (rota rápida, chegada, meia-volta, fila, manobras faladas).
+- Com a PR 255 (mapa reduzido, gps.dat novo) o código funciona, mas os pontos fixos antigos do
+  gps_test (transversal em z −381,9 e −293, Travessa 130) não existem mais: a frente do mapa deve
+  trocar esses pontos por outros do mapa novo (falham igual com o GPS antigo).
+- Falta: faixa certa para a manobra (precisa das faixas no gps.dat), voz, evitar pedágio/terra
+  como opção do mapa, e o trânsito de longe (hoje só o que está simulado perto do jogador).

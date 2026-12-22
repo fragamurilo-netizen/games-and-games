@@ -58,6 +58,8 @@ jobs:
         run: bash tools/ci_run.sh civic_test
       - name: Prédios de serviço no mapa (cotas, nomes, amostra montável)
         run: bash tools/ci_run.sh civic_map_test
+      - name: Comércio de bairro no mapa (padaria, bar, oficina, banco; nomes e atendimento)
+        run: bash tools/ci_run.sh commerce_test
       - name: Lugares marcantes do mapa (cada um acha lugar no relevo e a obra fica de pé)
         run: bash tools/ci_run.sh marcos_test
       - name: Mobília da rua e das praças no mapa (ponto de ônibus, orelhão, placa, parquinho)
@@ -84,6 +86,10 @@ jobs:
         run: bash tools/ci_run.sh responders_test
       - name: Morador vai de carro (anda até o carro, dirige, estaciona no destino)
         run: bash tools/ci_run.sh commute_test
+      - name: Vida dentro de casa e no trabalho (mesa, cama, posto de funcionário)
+        run: bash tools/ci_run.sh home_test
+      - name: Moradores pelo bairro e escritórios do centro
+        run: bash tools/ci_run.sh bairro_test
       - name: Bicicleta, skate (grind e pista) e surf
         run: bash tools/ci_run.sh ride_test
       - name: Controle (DualSense, Xbox, 8BitDo)
