@@ -31,6 +31,8 @@ var _off_floor := 0.0
 var _air := 0.0                ## 0..1 pose de salto
 var _land := 0.0               ## 0..1 joelhos amortecendo
 var _fall := 0.0               ## maior velocidade de queda desde que saiu do chão
+var _last := Vector3.INF
+var _placed := true            ## acabou de ser posto ali (teleporte, porta): o chão ainda pode estar carregando
 
 
 func busy() -> bool:
@@ -43,6 +45,7 @@ func cancel() -> void:
 	_air = 0.0
 	_land = 0.0
 	_fall = 0.0
+	_placed = true
 
 
 ## O comando de pular. Devolve o que fez ("transpor", "escalar", "pular" ou "").
@@ -188,8 +191,13 @@ func advance(pl: CharacterBody3D, delta: float) -> void:
 func after_move(pl: CharacterBody3D, delta: float) -> float:
 	step = move_toward(step * exp(-13.0 * delta), 0.0, delta * 0.05)
 	_land = move_toward(_land, 0.0, delta * 3.2)
+	if _last.distance_squared_to(pl.global_position) > 4.0:
+		_placed = true
+	_last = pl.global_position
 	if pl.is_on_floor() and pl.velocity.y <= 0.5:
-		var hit := _fall
+		# quem foi posto no lugar cai até o chão chegar: essa queda não conta
+		var hit := 0.0 if _placed else _fall
+		_placed = false
 		_fall = 0.0
 		_off_floor = 0.0
 		_air = move_toward(_air, 0.0, delta * 9.0)
@@ -208,8 +216,6 @@ func after_move(pl: CharacterBody3D, delta: float) -> float:
 
 ## Dano da queda: nada até uns 3,4 m, sério a partir de um andar e meio.
 static func fall_damage(speed: float) -> float:
-	if speed > 45.0:
-		return 0.0   # caiu do mundo que ainda carregava: não é queda de verdade
 	return maxf(speed - HURT_SPEED, 0.0) * 13.0
 
 

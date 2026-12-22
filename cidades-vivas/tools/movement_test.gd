@@ -196,9 +196,16 @@ func _run() -> void:
 
 	# queda: 1,9 m não machuca, 7 m machuca
 	_check(Traversal.fall_damage(sqrt(2.0 * Player.GRAV * 1.9)) == 0.0, "pular do muro não machuca")
-	await _put(Vector3(36, 7.02, 1.3))
-	pl.global_position.z = 2.2
+	await _put(Vector3(36, 6.0, 4.0))
 	await _ticks(90)
+	_check(pl.health == 100.0, "posto no ar por teleporte, a queda não machuca")
+	await _put(Vector3(36, 7.02, 1.0))
+	rig.yaw_deg = 180.0
+	rig._apply(true)
+	Input.action_press("mover_frente")
+	await _ticks(100)
+	Input.action_release("mover_frente")
+	await _ticks(30)
 	_check(pl.health < 85.0 and pl.health > 0.0, "cair de 7 m machuca (vida %d)" % roundi(pl.health))
 
 	# corrida e agachar por toque
