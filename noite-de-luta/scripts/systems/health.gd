@@ -43,6 +43,8 @@ const INJURIES := {
 	"nariz": ["Nariz quebrado", "rosto", 3, 6, 0],
 	"orbita": ["Fratura na órbita", "rosto", 8, 12, 1],
 	"mao": ["Mão fraturada", "mao", 6, 10, 1],
+	"mao_leve": ["Mão machucada", "mao", 2, 5, 0],
+	"joelho_leve": ["Joelho torcido", "joelho", 3, 7, 0],
 	"costela": ["Costela trincada", "costela", 4, 8, 1],
 	"ombro": ["Lesão no ombro", "ombro", 6, 14, 1],
 	"joelho": ["Lesão no joelho", "joelho", 8, 20, 1],
@@ -406,6 +408,8 @@ static func after_fight(w: GameWorld, f: Fighter, b: Bout, st: Dictionary, res_c
 	if seen != "" and sub_injury == "":
 		f.relapse = {}
 		var key0 := "lca" if seen == "joelho" and grade >= 3 else seen
+		if grade < 2 and INJURIES.has(seen + "_leve"):
+			key0 = seen + "_leve"
 		var span: Array = INJURIES[key0]
 		injure(w, f, key0, "na luta", clampi(r.randi_range(int(span[2]), int(span[3])) + (2 if grade >= 2 else 0), 1, 40))
 		f.rest_until = w.week + rest_weeks(w, f, b, dmg, res_code, method, rounds_done, last_time)

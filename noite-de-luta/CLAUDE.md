@@ -55,7 +55,7 @@ cd noite-de-luta
 
 ## O que entrou na 3.80.0 (código 227)
 
-Rodada 187 do HANDOFF. Fôlego, volume, alvos e fins por round calibrados pelo UFCStats
+Rodada 198 do HANDOFF. Fôlego, volume, alvos e fins por round calibrados pelo UFCStats
 (`tools/incident_probe.gd` compara os dois lado a lado). Faltas e lesões dentro da luta
 (`FightEngine.Incidents`), córner com duas escolhas por intervalo (`FightEngine.Corner`), toalha do
 jogador e gritos que o atleta pode não ouvir. `method` "SR" é luta sem resultado; para saber se a
