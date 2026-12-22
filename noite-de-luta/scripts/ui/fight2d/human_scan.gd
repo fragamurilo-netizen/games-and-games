@@ -207,6 +207,10 @@ static func _shift(d: HumanData, p: PackedVector3Array, part: String, move: Vect
 const SKINS := "res://data/world/peles3d.bin"
 ## Quantos rostos prontos ficam na memória (os dois da luta, os da ficha e os de ida e volta).
 const KEEP := 10
+## Quanto da sombra larga da foto sai da pele, quanto do matiz medido fica e o alcance dessa conta.
+const EVEN := 0.75
+const HUE := 0.6
+const BLUR := 3
 ## Contorno do rosto no detector: abaixo dele a foto mostra o pescoço, não a mandíbula.
 const JAW := [454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234]
 static var _jaw := PackedFloat32Array()
@@ -292,6 +296,48 @@ static func _mix_of(q: Dictionary, row: int) -> PackedFloat32Array:
 	return out
 
 
+## Tira da medida a sombra larga da luz do estúdio (bochecha e queixo escuros sob a testa clara): a
+## arena já faz a sombra dela. Marcas, sobrancelha, lábio e pelo, que são desenho fino, ficam.
+static func _even(light: PackedFloat32Array, fur: PackedFloat32Array, wide: int, h: int, half: int) -> void:
+	var cw := wide / 4
+	var ch := h / 4
+	var sum := PackedFloat32Array()
+	var tot := PackedFloat32Array()
+	sum.resize(cw * ch)
+	tot.resize(cw * ch)
+	for y in ch * 4:
+		for x in cw * 4:
+			var v := light[y * wide + x]
+			var at := ((y / 2) * half + x / 2) * 2
+			var wt := clampf(1.0 - 1.6 * fur[at] - fur[at + 1], 0.02, 1.0) * clampf(1.0 + v * 0.8, 0.05, 1.0)
+			sum[(y / 4) * cw + x / 4] += v * wt
+			tot[(y / 4) * cw + x / 4] += wt
+	for pass_i in 2:
+		for step: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
+			var a := sum.duplicate()
+			var b := tot.duplicate()
+			for y in ch:
+				for x in cw:
+					var sa := 0.0
+					var sb := 0.0
+					for q in range(-BLUR, BLUR + 1):
+						var at := clampi(y + step.y * q, 0, ch - 1) * cw + clampi(x + step.x * q, 0, cw - 1)
+						sa += a[at]
+						sb += b[at]
+					sum[y * cw + x] = sa
+					tot[y * cw + x] = sb
+	for y in h:
+		var fy := clampf((y - 1.5) / 4.0, 0.0, ch - 1.001)
+		var y0 := int(fy)
+		for x in wide:
+			var fx := clampf((x - 1.5) / 4.0, 0.0, cw - 1.001)
+			var i := y0 * cw + int(fx)
+			var tx := fx - int(fx)
+			var top := lerpf(sum[i] / tot[i], sum[i + 1] / tot[i + 1], tx)
+			var low := lerpf(sum[i + cw] / tot[i + cw], sum[i + cw + 1] / tot[i + cw + 1], tx)
+			light[y * wide + x] -= EVEN * lerpf(top, low, fy - y0)
+
+
 ## A pele medida do atleta: {tom, mapa (cor e alcance), pelo (barba e cabelo), barba, cabelo}. Vazio
 ## quando ele não foi medido. O mapa sai de umas 130 medidas; nenhuma foto vai no jogo.
 static func skin(slug: String) -> Dictionary:
@@ -316,6 +362,7 @@ static func skin(slug: String) -> Dictionary:
 	var tones: PackedByteArray = s.tons
 	var tone := Color8(tones[row * 9], tones[row * 9 + 1], tones[row * 9 + 2])
 	var half := (wide + 1) / 2
+	_even(light, fur, wide, h, half)
 	var jaw := _jaw_line(w)
 	var face := PackedByteArray()
 	face.resize(w * h * 4)
@@ -325,9 +372,9 @@ static func skin(slug: String) -> Dictionary:
 			var cx := clampi(x - x0, 0, wide - 1)
 			var at := (y / 2) * half + cx / 2
 			var k := exp(light[y * wide + cx])
-			face[o] = clampi(int(255.0 * tone.r * k * exp(tint[at * 3])), 0, 255)
-			face[o + 1] = clampi(int(255.0 * tone.g * k * exp(tint[at * 3 + 1])), 0, 255)
-			face[o + 2] = clampi(int(255.0 * tone.b * k * exp(tint[at * 3 + 2])), 0, 255)
+			face[o] = clampi(int(255.0 * tone.r * k * exp(tint[at * 3] * HUE)), 0, 255)
+			face[o + 1] = clampi(int(255.0 * tone.g * k * exp(tint[at * 3 + 1] * HUE)), 0, 255)
+			face[o + 2] = clampi(int(255.0 * tone.b * k * exp(tint[at * 3 + 2] * HUE)), 0, 255)
 			# Some na linha da mandíbula: dali para baixo a foto mostra a sombra do pescoço.
 			var low := 1.0 - smoothstep(-0.035, 0.012, (y + 0.5) / h - jaw[x])
 			var side := absf((x + 0.5) / w - 0.5)

@@ -43,7 +43,7 @@ var _env: Environment
 var _sun: DirectionalLight3D
 var _rim: DirectionalLight3D
 var _fill: Array[DirectionalLight3D] = []
-const FILL := 0.62
+const FILL := 0.80
 var _dimmed := false
 var _walk_hidden: Array[Node3D] = []
 var _walk_last := -1
@@ -390,11 +390,11 @@ func _dim_house(on: bool) -> void:
 	if _dimmed == on:
 		return
 	_dimmed = on
-	_sun.light_energy = (0.16 if _quality.level > FightQuality.PERFORMANCE else 0.6) if on else 0.95
+	_sun.light_energy = (0.16 if _quality.level > FightQuality.PERFORMANCE else 0.6) if on else 0.82
 	_rim.light_energy = 0.25 if on else 0.75
 	for fill in _fill:
 		fill.light_energy = 0.10 if on else FILL
-	_env.ambient_light_energy = (0.40 if _quality.level > FightQuality.PERFORMANCE else 0.75) if on else 0.42
+	_env.ambient_light_energy = (0.40 if _quality.level > FightQuality.PERFORMANCE else 0.75) if on else 0.50
 	_env.fog_enabled = not on and AppSettings.cinema and _quality.level >= FightQuality.BALANCED
 	var gap := WalkSet3D.GAP if on else 0.0
 	var span := Vector2(_bowl.ground + 0.4, _bowl.ground + WalkSet3D.LINTEL)
@@ -464,16 +464,16 @@ func _build_world() -> void:
 	# Uma de cada lado, para que os dois rostos apareçam quando um encara o outro.
 	for yaw: float in [-58.0, 58.0]:
 		var fill := DirectionalLight3D.new()
-		fill.rotation_degrees = Vector3(-26, yaw, 0)
+		fill.rotation_degrees = Vector3(-15, yaw, 0)
 		fill.light_energy = FILL
-		fill.light_color = Color("#FFF1E2")
+		fill.light_color = Color("#FFF6EE")
 		fill.light_cull_mask = 2
 		fill.shadow_enabled = false
 		_fill.append(fill)
 		_vp.add_child(fill)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-61, 27, 0)
-	sun.light_energy = 0.95
+	sun.light_energy = 0.82
 	sun.light_color = Color("#FFF3E6")
 	sun.light_angular_distance = 1.2
 	sun.shadow_enabled = _quality.level >= FightQuality.BALANCED

@@ -215,7 +215,7 @@ void fragment() {
 	if (fine_skin && near > .01) {
 		float h = pore * .55 * mix(1., 1.6 - 1.1 * lash_k, face) + hn(tp * 24.) * .25;
 		vec3 g = (p2 * dFdx(h) + p1 * dFdy(h)) / max(abs(dot(dpx, p2)), 1e-9);
-		n = normalize(n - g * .0085 * dm * near * sign(dot(dpx, p2)));
+		n = normalize(n - g * mix(.0065, .0036, face) * dm * near * sign(dot(dpx, p2)));
 	}
 	float ao = rel.b;
 	ao = mix(ao, 1., .55 * socket + .25 * face);
@@ -454,7 +454,7 @@ void fragment() {
 // Luz que atravessa a pele: o vermelho avança para a sombra antes do verde e do azul.
 void light() {
 	float ndl = dot(NORMAL, LIGHT);
-	vec3 wrap = vec3(.34, .15, .09) * gore;
+	vec3 wrap = vec3(.30, .19, .15) * gore;
 	vec3 soft = clamp((ndl + wrap) / ((1. + wrap) * (1. + wrap)), 0., 1.);
 	DIFFUSE_LIGHT += soft * ATTENUATION * LIGHT_COLOR / PI;
 	float nl = clamp(ndl, 0., 1.);

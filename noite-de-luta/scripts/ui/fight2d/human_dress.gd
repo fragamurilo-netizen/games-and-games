@@ -38,7 +38,7 @@ func _init(b: Human3D, rig: Rig2D) -> void:
 		# A foto de estúdio mostra a pele iluminada; o que vai no material é a cor sem a luz.
 		scan.tom = _unlit(scan.tom)
 		if scan.has("barba"):
-			scan.barba = _unlit(scan.barba)
+			scan.barba = hair_tone(_unlit(scan.barba))
 	if scan.has("cabelo"):
 		# A cor do cabelo é a da ficha, conferida em várias fotos. A medida só entra quando a ficha
 		# diz claro e a foto diz escuro (atleta sem estudo próprio).
@@ -198,7 +198,13 @@ static func hair_tone(c: Color) -> Color:
 	# Nem o cabelo preto é preto puro: o fio devolve um pouco de castanho.
 	# O loiro da ficha é amarelo; sob o refletor azulado ele ficaria verde, então puxa para o dourado.
 	var h := lerpf(c.h, 0.095, 0.75) if c.h > 0.095 and c.h < 0.2 else c.h
-	return Color.from_hsv(h, c.s * 0.9, clampf(c.v * lerpf(0.95, 0.68, smoothstep(0.55, 0.85, c.s) * smoothstep(0.35, 0.6, c.v)), 0.19, 0.70))
+	# A cor da ficha vem do retrato, com o flash atravessando o fio. No ginásio o cabelo escuro volta
+	# a ser quase preto; o ruivo e o loiro, que já nascem claros, ficam como estão.
+	# A cor é misturada pronta (não pelo matiz): num preto quase puro o matiz não quer dizer nada.
+	var v := c.v * lerpf(0.95, 0.68, smoothstep(0.55, 0.85, c.s) * smoothstep(0.35, 0.6, c.v))
+	var lit := Color.from_hsv(h, c.s * 0.9, clampf(v, 0.19, 0.70))
+	var night := Color.from_hsv(0.07, 0.30, 0.12 + 0.22 * v).lerp(lit, 0.18)
+	return lit.lerp(night, 1.0 - smoothstep(0.36, 0.56, c.v))
 
 
 func eyes() -> ShaderMaterial:
