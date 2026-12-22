@@ -16,7 +16,7 @@ var _pulso_pos := Vector3.ZERO
 func montar(m: Mar) -> void:
 	mar = m
 	folha = _emissor(420, 0.62, 0, 0.62, 2.4)
-	gotas = _emissor(900, 0.85, 2, 0.95, 0.0)
+	gotas = _emissor(3200, 0.85, 2, 0.85, 0.0)
 
 
 func _emissor(n: int, vida: float, tipo: int, opaco: float, cresce: float) -> GPUParticles3D:

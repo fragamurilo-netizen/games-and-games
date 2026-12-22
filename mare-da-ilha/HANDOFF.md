@@ -6,7 +6,7 @@ antigo "Maré da Ilha", por isso a pasta ainda se chama `mare-da-ilha/`.
 - **Branch:** `claude/project-thread-0ego41` (ainda sem PR; o PR vai para `main`)
 - **Abrir:** `mare-da-ilha/project.godot` no Godot 4.7.2. Na primeira vez o editor importa tudo (os
   `.import` não vão para o git).
-- **Atualizado em:** 22/12/2026, durante a física do vento.
+- **Atualizado em:** 22/12/2026, depois da prévia de Windows 0.9.0.
 
 ## O que o dono pediu
 
@@ -18,16 +18,16 @@ quando estiver **superior a Virtual Surfing e Barton Lynch Pro Surfing**. Pedido
 |---|---|
 | Lugares reais em escala 1:1 | feito: 10 picos com relevo real |
 | Ondas de tipos e tamanhos diferentes, com física | feito |
-| Surfistas reais com aparência e estilo | 22 atletas (14 homens, 8 mulheres); faltam 6 mulheres |
+| Surfistas reais com aparência e estilo | feito: 28 atletas (14 homens, 14 mulheres) |
 | Criar surfista e customizar prancha | feito |
 | Tubarão, dano, ragdoll ao cair | feito |
 | Câmeras 1ª e 3ª pessoa, câmera lenta, melhores momentos, controle, comemoração, pular na água | feito |
 | Mergulhar e fazer tudo que um surfista faz | feito, falta conferir em imagem |
 | Chuva realista, dia e noite, céu | feito |
-| Personagem se molha e sua | feito; a altura da água na pele foi corrigida hoje, falta conferir em imagem |
+| Personagem se molha e sua | feito |
 | Músicas boas de surf e som forte | 6 músicas originais e efeitos; falta regerar a trilha com o EQ novo |
 | Interface profissional, nome comercial, logo e menu com cenas do jogo | feito |
-| **Vento no cabelo e no calção** | em andamento (ver abaixo) |
+| **Vento no cabelo e no calção** | feito; falta medir o custo numa placa de verdade |
 
 Preferências dele: respostas curtas em português, ver fotos e vídeos do resultado, nada "fraquinho".
 
@@ -58,8 +58,8 @@ bash tools/exportar.sh /tmp/saida windows                       # ou linux; prec
 `--tool=NOME` roda `testes/NOME.gd`; o cabeçalho de cada arquivo lista as opções. Os testes sem tela
 não passam pelo vento nem pela água da placa de vídeo, então mudança visual precisa de foto.
 
-Última rodada do `teste_fluxo` inteiro (antes do vento): todas as partes sem erro. Depois do vento, só
-`livre` foi repetida: 6 conferidos, 0 erros.
+Última rodada, com o vento e as 28 fichas: `telas` 201, `circuito` 4 e `livre` 6 conferidos, 0 erros. As partes
+`ilha`, `tubarao` e `bateria` não foram repetidas depois do vento.
 
 ## Onde está cada coisa
 
@@ -80,7 +80,7 @@ não passam pelo vento nem pela água da placa de vídeo, então mudança visual
 Eixos: X ao longo da praia, **+Z para a areia**, Y para cima. `lado` +1 é esquerda, −1 é direita. Fase da
 onda: −1 a 0 armando, 0 a 1 lábio caindo, 1 a 2 tubo, 2 a 3 espumeiro. `mar.vento` positivo é terral.
 
-## Em andamento: vento no cabelo e no calção
+## Vento no cabelo e no calção
 
 Partículas na placa de vídeo, a partir do tecido do Pódio.
 
@@ -92,26 +92,31 @@ Partículas na placa de vídeo, a partir do tecido do Pódio.
 4. `corpo.ar` recebe vento, superfície da água, corrente e quanto está molhado, em `atleta.gd` `_em_volta()`.
 5. O material lê a forma pronta (`solto_tex`) em `character_cards*.gdshader` e `character.gdshaderinc`.
 
-**Conferido:** compila, monta e desenha sem erro. Parado, o calção ficou largo e reto e o cabelo comprido
-cai nos ombros.
-**Falta conferir:** vento forte, surfando, molhado, debaixo d'água, no replay e em câmera lenta, e o custo
-numa placa de verdade. Para desligar e comparar: `Vento.ligado = false`.
+**Conferido em foto** (`testes/foto_vento.gd`, `testes/foto_surfista.gd`): parado, vento forte, de frente,
+molhado, debaixo d'água e na onda.
+**Falta conferir:** no replay e em câmera lenta, e o custo numa placa de verdade. Para desligar e comparar:
+`Vento.ligado = false`. Ao fechar, o Godot avisa de alguns recursos não liberados; é inofensivo.
+
+## Prévia de Windows
+
+`bash tools/exportar.sh /tmp/saida windows` gera `Swellborn.exe` e `Swellborn.pck` (cerca de um minuto). A 0.9.0
+foi entregue ao dono em 22/12/2026 para ele testar no PC. O mesmo pacote para Linux abre até o menu; o .exe
+ainda não rodou em Windows por aqui (o Wine deste ambiente fecha sozinho).
+
+O jogo mede os quadros por segundo e desce a qualidade sozinho abaixo de 42 (`jogo.gd` `_process`,
+`perfil.gd` `DEGRAUS`). Mexer na qualidade em Ajustes desliga isso.
 
 ## O que falta, em ordem
 
-1. Terminar e ajustar o vento (acima).
-2. Seis surfistas mulheres em `data/surfistas.json`: Sawyer Lindblad, Lakey Peterson, Isabella Nichols,
-   Nadia Erostarbe, Bettylou Sakura Johnson e Tyler Wright (as próximas do ranking de 2026). Copie uma
-   ficha feminina existente e troque medidas, rosto, estilo e cores.
-3. Gerar os retratos: `foto_elenco --modo=rosto` e salvar como `assets/telas/rosto_<id>.jpg`.
-4. Exportar para Windows, abrir e conferir o menu. O Linux já exportou e abriu; o Windows ainda não foi
-   gerado nenhuma vez.
-5. Conferir em imagem: mergulho, nado, aéreo, 1ª pessoa, ragdoll, melhores momentos, resultado da bateria
+1. Ouvir o retorno do dono sobre a prévia (abriu, rodou liso, qual placa) e corrigir o que ele apontar.
+2. Gerar os retratos: `foto_elenco --modo=rosto` e salvar como `assets/telas/rosto_<id>.jpg`.
+3. Conferir em imagem: mergulho, nado, aéreo, 1ª pessoa, ragdoll, melhores momentos, resultado da bateria
    e do circuito, oficina de prancha, ajustes, tela de controles.
-6. Regerar a trilha (`tools/som/trilha.py`) com a equalização nova e ouvir.
-7. Mandar ao dono as fotos do menu e do criador de surfista e um vídeo com o surfista na onda (prometidos).
-8. Medir a velocidade numa placa de vídeo de verdade: até aqui tudo rodou por software.
-9. Comparar lado a lado com Virtual Surfing e Barton Lynch Pro Surfing e abrir o PR para `main`.
+4. Regerar a trilha (`tools/som/trilha.py`) com a equalização nova e ouvir.
+5. Mandar ao dono as fotos do menu e do criador de surfista e um vídeo com o surfista na onda (prometidos).
+6. Comparar lado a lado com Virtual Surfing e Barton Lynch Pro Surfing e abrir o PR para `main`.
+7. Confirmar os números de lycra de Lindblad, Peterson, Nichols e Erostarbe e a altura e o peso da Erostarbe
+   (estimados; ver `_doc` em `data/surfistas.json`).
 
 ## Problemas conhecidos
 

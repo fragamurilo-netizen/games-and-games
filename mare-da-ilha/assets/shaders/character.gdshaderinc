@@ -669,7 +669,7 @@ void fragment() {
 		vec2 bq = puv * vec2(900.0, 420.0) + vec2(vnoise(puv * 160.0) * 1.2, 0.0);
 		float fio = smoothstep(0.32, 0.78, vnoise(bq) * 0.65 + vnoise(bq * 2.1 + 9.0) * 0.35 + (barba - 0.5) * 0.62);
 		fio = mix(barba * 0.75, fio, fd(1500.0, fw));
-		c *= mix(1.0, 0.24, fio * smoothstep(0.0, 0.35, barba));
+		c *= mix(vec3(1.0), vec3(0.46, 0.41, 0.38), fio * smoothstep(0.0, 0.45, barba));
 		rough = mix(rough, 0.80, barba);
 		spec = mix(spec, 0.15, barba);
 		h += fio * barba * 0.07 * fade;

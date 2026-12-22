@@ -208,7 +208,9 @@ void fragment() {
 	float lisa = mix(1.0, vento >= 0.0 ? 0.62 : 0.95, curva);   // terral alisa a parede
 	vec2 incl = ((a.rg - 0.5) * 1.6 * 0.9 + (b.gr - 0.5) * 1.6 * 0.55 * smoothstep(260.0, 40.0, dist) + (c.rg - 0.5) * 1.6 * 0.42 * smoothstep(90.0, 10.0, dist)) * forca * lisa;
 	vec4 c2 = marola_em(m.yx / 0.83 + vec2(0.21, 0.73), t * 2.6);
-	incl += (c2.gr - 0.5) * 1.6 * 0.30 * smoothstep(26.0, 3.0, dist) * forca * mix(1.0, lisa, 0.5);
+	incl += (c2.gr - 0.5) * 1.6 * 0.36 * smoothstep(30.0, 3.0, dist) * forca * mix(1.0, lisa, 0.5);
+	vec4 c3 = marola_em(m / 0.31 + vec2(0.43, 0.09), t * 3.4);
+	incl += (c3.rg - 0.5) * 1.6 * 0.30 * smoothstep(12.0, 1.5, dist) * forca * mix(1.0, lisa, 0.4);
 	// estrias da água puxada para cima na parede
 	float parede = curva * smoothstep(C_A - 2.0, C_A + 10.0, col) * smoothstep(C_B + 8.0, C_B - 24.0, col);
 	vec2 uve = vec2(m.x / 5.0, m.y / 22.0);
@@ -352,7 +354,7 @@ void fragment() {
 	float cav = mix(0.72 + 0.28 * bol, 0.16 + 0.84 * fundo_t, rolo);
 	ALBEDO = mix(vec3(0.66, 0.70, 0.72), vec3(0.80, 0.83, 0.845), rolo) * F * cav;
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(mix(n, nesp, F)), 0.0)).xyz);
-	float micro = clamp(ruga * 0.12 + perdido * 0.34 + 0.045 + 0.13 * curva + smoothstep(20.0, 500.0, dist) * 0.16, 0.03, 0.42);
+	float micro = clamp(ruga * 0.12 + perdido * 0.34 + 0.07 + 0.13 * curva + smoothstep(2.0, 24.0, dist) * 0.15 + smoothstep(20.0, 500.0, dist) * 0.12, 0.03, 0.46);
 	ROUGHNESS = mix(micro, 0.92, F);
 	ROUGHNESS = min(ROUGHNESS + chuva * 0.16 * smoothstep(6.0, 40.0, dist), 0.95);
 	SPECULAR = mix(0.255, 0.15, F);

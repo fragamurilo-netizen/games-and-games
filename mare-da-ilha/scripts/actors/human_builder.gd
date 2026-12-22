@@ -655,11 +655,11 @@ static func _blob(o: MO, center: Vector3, radii: Vector3, col: Color, mat: int, 
 
 static func _glasses_of(p: Dictionary) -> String:
 	## Óculos explícito, ou um sorteio estável: grau em quem é mais velho, sol em adulto.
-	## Criança pequena não usa sol. Sem id (o protagonista, por exemplo) não ganha óculos sozinho.
+	## Criança pequena não usa sol. Sem id (o protagonista, por exemplo) e surfista não ganham óculos sozinho.
 	var asked := str(p.get("oculos", ""))
 	if asked != "":
 		return asked
-	if not p.has("id"):
+	if not p.has("id") or p.has("prancha"):
 		return ""
 	var age := int(p.get("idade", 30))
 	var n := int(p.get("id", 0))

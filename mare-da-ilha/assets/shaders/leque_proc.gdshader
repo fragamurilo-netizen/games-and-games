@@ -27,8 +27,8 @@ void start() {
 		float br = a < 0.5 ? 0.0 : 0.5; float f = fract(bracada + br); float ld = br < 0.25 ? 1.0 : -1.0;
 		if (f < 0.10 || (f > 0.48 && f < 0.60)) { P = O + X * ld * 0.33 + Z * (f < 0.2 ? 0.95 : -0.15); V = vec3((c - 0.5) * 0.9, 0.5 + 1.0 * d, (a - 0.5) * 0.9) + vel * 0.5; tam = 0.08 + 0.13 * c; ok = true; }
 	}
-	if (gota) tam = 0.005 + 0.013 * c * c;
-	if (gota) V *= 0.85 + 0.55 * a;
+	if (gota) { float g = r1(s); tam = 0.0022 + 0.0045 * g + 0.010 * pow(g, 9.0); }   // quase tudo miúdo, uma ou outra gota grande
+	if (gota) V *= 0.55 + 0.95 * r1(s);
 	TRANSFORM = mat4(vec4(1.0, 0.0, 0.0, 0.0), vec4(0.0, 1.0, 0.0, 0.0), vec4(0.0, 0.0, 1.0, 0.0), vec4(P, 1.0));
 	VELOCITY = V; ACTIVE = ok;
 	CUSTOM = vec4(floor(r1(s) * 15.99), 0.0, ok ? tam : 0.0, r1(s) * 6.283);
