@@ -28,6 +28,9 @@ var _done_sent := false
 var _timers: Array = []
 var _shk := 0.0
 var _fid := false
+var _dq_manual := false
+const TELE := {"race_track": 3.0, "fight": 1.25, "swim": 1.5, "sail": 1.25, "surf": 1.35, "skate": 1.35, "dirt": 1.4, "shooting": 1.0, "golf": 1.4}
+const TRIPOD := ["race_track"]
 var destaque := 0                      # atleta em destaque na apresentação (índice em people): a ficha na tela é a dele
 var destaque_cam := false              # o jogador passou pelos atletas: a câmera vai até quem está em destaque
 
@@ -71,6 +74,11 @@ func build() -> void:
 		add_child(a)
 		ath.append(a)
 	_setup()
+	# câmeras de transmissão: mais longe e com lente longa; nas corridas de pista, de pontos fixos com corte
+	var sc := str(ev.get("script", ""))
+	cam.tele = float(TELE.get(sc, 1.5))
+	cam.tripod = sc in TRIPOD
+	cam.live = false
 	_intro_cam(0.0)
 	cam.cut(cam.pos, cam.at, cam.zoom)
 
@@ -145,16 +153,24 @@ func step(dt: float) -> void:
 				if a.mode == 0 and Athlete.STAND.has(a.clip) and not a.reacting():
 					a.fidget()
 		var dsp := int(Ctl.hit("right")) - int(Ctl.hit("left"))
+		var was := destaque if destaque_cam else -1
 		if dsp != 0 and people.size() > 1 and not Ctl.bot_on:
 			destaque = wrapi(destaque + dsp, 0, people.size())
 			destaque_cam = true
+			_dq_manual = true
 			Sfx.play("ui_move")
+		elif not _dq_manual and not Ctl.bot_on and people.size() > 1 and pt > intro_len + 0.6:
+			# como na TV: depois da vista geral, a apresentação passa por cada atleta
+			destaque = int((pt - intro_len - 0.6) / 3.6) % people.size()
+			destaque_cam = true
 		var sa := athlete_of(destaque) if destaque_cam else null
 		if sa != null and sa.visible and sa.is_inside_tree():
 			# de perto, de frente, na altura do rosto
 			var x := sa.global_transform
 			var hp := sa.bone_pos(4)
 			cam.to(hp + x.basis.z * 3.0 + x.basis.x * 0.8 + Vector3(0, 0.05, 0), hp + Vector3(0, -0.20, 0) - x.basis.x * 0.10, 27, 4.5)
+			if was != destaque:
+				cam.cut(cam.pos, cam.at, cam.zoom)
 		else:
 			_intro_cam(clampf(pt / intro_len, 0, 1))
 		if (pt > 0.4 and (Ctl.hit("a") or Ctl.hit("ok"))) or (Ctl.bot_on and pt > 0.5):
@@ -198,6 +214,7 @@ func start_play() -> void:
 	pt = 0.0
 	t = 0.0
 	destaque_cam = false
+	cam.live = true
 	for a in ath:
 		a.emote_stop()
 	Ctl.poll()

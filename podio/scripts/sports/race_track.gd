@@ -511,14 +511,22 @@ func _cams(_dt: float) -> void:
 		cam.to(c.origin + f * 5.2 - side * 3.4 + Vector3(0, 1.5, 0), c.origin + Vector3(0, 0.6, 0) + side * 0.8, 40, 2.5)
 		return
 	if float(r["done"]) > 0.0:
-		cam.to(_pos(me, maxf(dist + 17.0, s + 7.5)).origin - side * 3.0 + Vector3(0, 1.8, 0), c.origin + Vector3(0, 1.15, 0), 34, 4.0)
+		# de frente, com lente longa, recuando junto com quem chegou (do lado do campo, que está sempre livre)
+		cam.tripod = false
+		cam.to(_pos(me, s + 6.5).origin + side * 1.0 + Vector3(0, 1.75, 0), c.origin + Vector3(0, 1.15, 0), 34, 4.0)
 		return
 	var u := smoothstep(0.0, 14.0, s)
+	if TvCam.mode != 0:
+		# nas outras vistas, a câmera de jogo vai atrás do corredor, mostrando o que vem pela frente
+		if relay:
+			cam.to(c.origin - f * 6.5 - side * 2.6 + Vector3(0, 3.6, 0), c.origin + f * 7.0 + Vector3(0, 0.8, 0), 52, 6.0)
+			return
+		if hurdles > 0:
+			cam.to(c.origin - f * 5.4 - side * 2.4 + Vector3(0, 2.7, 0), c.origin + f * 5.0 + Vector3(0, 0.9, 0), 50, 7.0)
+			return
 	if relay:
-		cam.to(c.origin - f * 6.5 - side * 2.6 + Vector3(0, 3.6, 0), c.origin + f * 7.0 + Vector3(0, 0.8, 0), 52, 6.0)
-		return
-	if hurdles > 0:
-		cam.to(c.origin - f * 5.4 - side * 2.4 + Vector3(0, 2.7, 0), c.origin + f * 5.0 + Vector3(0, 0.9, 0), 50, 7.0)
+		# a volta inteira é vista de dentro do campo, com a arquibancada ao fundo: nas curvas, o lado de fora é parede
+		cam.to(c.origin + f * 5.6 + side * 7.4 + Vector3(0, 2.7, 0), c.origin + f * 1.2 + Vector3(0, 0.95, 0) - side * 0.6, 42, 6.0)
 		return
 	cam.to(c.origin + f * lerpf(5.0, 6.4, u) - side * lerpf(4.0, 7.6, u) + Vector3(0, lerpf(1.5, 2.9, u), 0), c.origin + f * lerpf(0.0, 1.6, u) + Vector3(0, 0.95, 0) + side * 0.8, 42, 6.0)
 
