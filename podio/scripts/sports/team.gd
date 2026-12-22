@@ -104,6 +104,7 @@ var pen := {}                      # disputa de pênaltis: {s, n: [chutes, chute
 var pairs := {}                    # marcação: defensor -> atacante
 var pairs_t := 0.0
 var gold_txt := "GOL DE OURO"
+var missed := false                # a bola solta vem de um arremesso errado
 var charge := -1.0
 var charge_rate := 1.5
 var stand_shot := false            # para de andar enquanto prepara o chute
@@ -361,7 +362,7 @@ func _movers() -> void:
 		var l: Array = home if s == 0 else away
 		for i in l.size():
 			var m := Mover.new(l[i], W(s, F[i]), PI if s == 0 else 0.0)
-			m.data = {"s": s, "i": i, "gk": i == 0 and has_gk, "base": F[i], "dec": rng.randf(), "cool": 0.0, "stun": 0.0, "burst": 0.0, "ph": rng.randf() * TAU, "run": 0.0, "blk": 0.0, "roll": -1, "sw": -1.0, "nado": rng.randf()}
+			m.data = {"s": s, "i": i, "gk": i == 0 and has_gk, "base": F[i], "dec": rng.randf(), "cool": 0.0, "stun": 0.0, "burst": 0.0, "scr": 0.0, "ph": rng.randf() * TAU, "run": 0.0, "blk": 0.0, "roll": -1, "sw": -1.0, "nado": rng.randf()}
 			m.stance = "goleiro" if i == 0 and has_gk else "base"
 			m.acc = 13.0 if kind != "polo" else 2.6
 			if kind != "polo":
@@ -577,6 +578,9 @@ func _nearest(s: int, p: Vector3, skip: Mover = null) -> Mover:
 
 func gain(m: Mover) -> void:
 	var before := own
+	if last != null and last.data["s"] != m.data["s"] and st == "jogo":
+		_stat("rebotes" if missed or not shot.is_empty() else "roubos", m.data["s"])
+	missed = false
 	own = m
 	own_t = 0.0
 	rcv = null
@@ -701,7 +705,7 @@ func _live(dt: float) -> void:
 	if _interval():
 		return
 	for m: Mover in all:
-		for k: String in ["cool", "stun", "burst", "run", "blk"]:
+		for k: String in ["cool", "stun", "burst", "run", "blk", "scr"]:
 			m.data[k] = maxf(0.0, float(m.data[k]) - dt)
 	if OS.has_environment("DBG") and tm > T_all + 60.0 and int(tm * 60.0) % 600 == 0:
 		print("TRAVA %s own=%s ctl=%s rcv=%s bp=%s bv=%s chase=%s pend=%s shot=%s last=%s" % [st, _id(own), _id(ctl), _id(rcv), bp, bv, [_id(chase[0]), _id(chase[1])], pend.size(), shot, _id(last)])
@@ -989,10 +993,17 @@ func _net_hit(_p: Vector3, _v: Vector3) -> void:
 	pass
 
 
+## Conta um lance por time, para as médias de tools/medias.sh.
+func _stat(k: String, s: int) -> void:
+	if not stats.has(k):
+		stats[k] = [0, 0]
+	stats[k][s] += 1
+
+
 func _end() -> void:
 	st = "fim"
 	if OS.has_environment("DBG"):
-		print("PLACAR %d x %d  tm %.0f  %s" % [pts[0], pts[1], tm, stats])
+		print("PLACAR %d x %d  tm %.0f  %s" % [pts[0], pts[1], tm, JSON.stringify(stats)])
 	Sfx.play("apito")
 	own = null
 	bv = Vector3.ZERO
@@ -1152,7 +1163,9 @@ func _free_ball(dt: float) -> void:
 	# domínio
 	var spd := bv.length()
 	var base_y := Y_POOL if kind == "polo" else 0.0
-	for m: Mover in all:
+	var of := all.size() / 2 if rng.randf() < 0.5 else 0      # nenhum time leva vantagem na bola dividida
+	for j in all.size():
+		var m: Mover = all[(j + of) % all.size()]
 		if (m == last and lock > 0.0) or float(m.data["stun"]) > 0.0:
 			continue
 		var d := m.dist(bp)
@@ -1172,7 +1185,7 @@ func _free_ball(dt: float) -> void:
 		if m.data["s"] == last.data["s"]:
 			continue
 		# cortar passe ou bloquear chute
-		var ch := (0.30 if not shot.is_empty() else 0.55) * (0.75 + 0.35 * skill(m))
+		var ch := (0.30 if not shot.is_empty() else (0.55 if not kind in ["basquete", "3x3"] else 0.26)) * (0.75 + 0.35 * skill(m))
 		if rng.randf() < ch:
 			if spd > 17.0:
 				last = m
@@ -1351,6 +1364,9 @@ func _release(m: Mover, to: Vector3, tipo: String, f: Callable) -> void:
 				m.leap(0.42, 0.26)
 				m.act(Plays.SPIKE, 0.06, 0.85, null, 0.35, 1.1)
 				tt = 0.29
+			elif kind in ["basquete", "3x3"]:
+				m.act(Basket.CHEST, 0.0, -1.0, null, 0.35, 1.15)
+				tt = 0.15
 			else:
 				m.act(Plays.SPIKE, 0.18, 0.62, null, 0.35, 1.25)
 				tt = 0.15
@@ -1376,6 +1392,7 @@ func _release(m: Mover, to: Vector3, tipo: String, f: Callable) -> void:
 
 func _pass(m: Mover, r: Mover, lob := false) -> void:
 	var gk: bool = m.data["gk"]
+	_stat("passes", m.data["s"])
 	_release(m, r.p, "passe", func() -> void:
 		var d := m.dist(r.p)
 		var spd := float(C["passe"]) * (0.80 + 0.25 * clampf(d / 25.0, 0.0, 1.0))
@@ -2468,10 +2485,20 @@ func _bot(dt: float) -> void:
 		return
 	var m := ctl
 	_bq["t"] = float(_bq.get("t", 0.0)) - dt
+	if own != m or not pend.is_empty():
+		_bq["seg"] = 0
+	if own == m and not pend.is_empty():
+		return
 	if own == m:
 		if charge >= 0.0:
 			Ctl.bot_dir = Vector2(float(_bq.get("cx", 0.7)), 0.3)
 			Ctl.bot_btn["x"] = charge < float(_bq.get("cp", 0.45))
+			_bq["seg"] = 0
+			return
+		# o aperto só é lido no quadro seguinte: segura até a barra começar a subir
+		if int(_bq.get("seg", 0)) > 0:
+			_bq["seg"] = int(_bq["seg"]) - 1
+			Ctl.bot_btn["x"] = true
 			return
 		if fixo > 0.0:
 			Ctl.bot_dir = Vector2(0.8, 0.5)
@@ -2480,7 +2507,8 @@ func _bot(dt: float) -> void:
 				if tp == "penalti" or tp == "falta" and kind == "futebol" and m.dist(goal_of(0)) < 24.0:
 					_bq["cx"] = rng.randf_range(0.5, 0.9) * (1.0 if rng.randf() < 0.5 else -1.0)
 					_bq["cp"] = 0.45 if tp == "penalti" else 0.6
-					Ctl.bot_btn["x"] = fmod(own_t, 0.4) < 0.2
+					_bq["seg"] = 2
+					Ctl.bot_btn["x"] = true
 				else:
 					var o: Mover = _cross_to(0) if tp == "escanteio" else null
 					if o == null:
@@ -2509,6 +2537,7 @@ func _bot(dt: float) -> void:
 			if rng.randf() < _quality(m) * 1.0:
 				_bq["cx"] = _corner(0)
 				_bq["cp"] = _bot_charge()
+				_bq["seg"] = 2
 				Ctl.bot_btn["x"] = true
 			elif (_pressure(m) > 0.55 and rng.randf() < 0.6) or own_t > 3.0:
 				var o := _option(m)
