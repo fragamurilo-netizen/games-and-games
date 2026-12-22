@@ -180,4 +180,4 @@ static func caiaque(a: Athlete, ph: float, amp := 1.0) -> Dictionary:
 
 ## Mistura dois rigs com as mesmas chaves.
 static func mix(a: Dictionary, b: Dictionary, w: float) -> Dictionary:
-	return Athlete.sample_keys([[0.0, a], [1.0, b]], w) if w > 0.0 and w < 1.0 else (a if w <= 0.0 else b)
+	return Athlete.sample_keys([[0.0, a], [1.0, b]], w) if w > 0.0 and w < 1.0 else (a if w <= 0.0 else b).duplicate()
