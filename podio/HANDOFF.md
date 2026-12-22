@@ -1,7 +1,8 @@
 # Pódio: passagem de trabalho
 
-Atualizado em 22/12/2026. Branch: `claude/project-thread-u9rf15` (continua a `claude/project-thread-ddmyl1`).
-Ainda **sem PR**. A prévia para Windows (0.2) é anterior a esta etapa.
+Atualizado em 22/12/2026. Branch: `claude/project-thread-v75wob` (junta `claude/project-thread-hsdpmn`, dos esportes de time e
+skate, e continua `claude/project-thread-u9rf15`). Versão **0.3.0**. O jogo **não está completo**: o dono pediu para fechar esta
+versão como estava, com exe e esta passagem. Ver "O que falta".
 Quem pegar daqui não precisa da conversa original: está tudo neste arquivo, no [AGENTS.md](AGENTS.md) e no código.
 
 ## O pedido do dono
@@ -35,6 +36,7 @@ bash tools/provas.sh "fut_m 100m" "1 2 3"      # o robô joga sem tela; DBG=1 mo
 G=3 bash tools/fotos.sh "fut_m 9,16,24"        # fotos nos segundos pedidos e uma grade
 bash tools/run.sh flow_test --dias=2  # menu, campanha, provas, resultado, pódio e final, com teclas de verdade
 bash tools/exportar.sh                # gera o .zip para Windows
+bash tools/run.sh --foto gear_shot --peca=cricket --kit=cricket   # capacete ou chapéu de perto
 bash tools/run.sh pad_test            # controles (eventos simulados)
 bash tools/run.sh --foto menu_shot    # telas do menu
 bash tools/run.sh --foto body_shot --kits=futebol,raquete:f   # uniformes
@@ -63,9 +65,14 @@ Depois de clonar, rode `tools/chk.sh` uma vez: ele cria as classes e importa os 
 ## Estado
 
 <!-- estado -->
-**104 provas no jogo.** Todas começam, jogam com o robô e terminam sozinhas (semente 1, sem tela, em 22/12/2026).
+**106 provas no jogo.** Todas começam, jogam com o robô e terminam sozinhas (semente 1, sem tela, em 22/12/2026).
 No mesmo dia, `flow_test --dias=2` passou com 19 provas e `pad_test` passou inteiro.
 
+- Críquete T20 masculino e feminino (`cricket.gd`, sobre `bat_game.gd`): rápidos e efeito com quatro bolas cada, rebatida por
+  direção e tempo (rasteira, alta e defesa), bowled, LBW, pegada, run out, wide, no-ball com free hit e super over.
+  Encurtado para 1, 2 ou 3 overs por lado, conforme a opção de duração. Em 12 torneios do robô: 5 ouros, 3 pratas, 1 bronze
+  e 3 quartos lugares, com 12 a 13 corridas por entrada e 3,5 a 7 minutos por torneio.
+<!-- outro-topico -->
 - Esportes de time (`team.gd`, `basket.gd`, `rugby.gd`): tempos oficiais encurtados (dicionário `REG`), prorrogação, gol de
   ouro e pênaltis conforme o esporte, marcação individual, colisão entre corpos, bola com arrasto e efeito, trave de verdade
   e rede de pano (`scripts/venue/net_cloth.gd`).
@@ -92,16 +99,23 @@ imprime placar, chutes e posse; sem isso, nada aparece.
 ## O que falta, na ordem
 
 <!-- falta -->
-1. **Críquete T20** (masculino e feminino). Já existem: `bat_game.gd`, golpe `Strokes.CRICKET`, uniforme `cricket`,
-   `Gear.bat("cricket")`, `Gear.mitt(a, s, "guarda")`, `Gear.leg_pads`, `Gear.wicket` e o capacete com grade. As três
-   últimas peças e o taco de críquete nunca foram vistos em foto. Falta o script (estender `BatGame`: `_edge` para a corda,
-   `_choose`, `_arrived`, `_picked`), o gesto do boleador com braço esticado, o campo oval e as provas. Plano: dois a três
-   overs por lado, a segunda equipe persegue o alvo, corridas de 1 a 6, bowled, caught, run out e super over no empate.
-2. **Hipismo** (saltos, adestramento e concurso completo). Precisa de um cavalo com corpo e andaduras.
-3. **Pentatlo moderno** no formato de 2028: esgrima, natação, pista de obstáculos e corrida com tiro a laser.
+1. **Hipismo** (saltos, adestramento e concurso completo). O cavalo existe, mas **nenhuma prova usa**:
+   - Pronto: `tools/content/gerar_cavalo.py` esculpe corpo, crina, cauda e arreios em `assets/animais/cavalo.bin` e `.json`;
+     shaders `cavalo`, `crina` e `arreio`; `scripts/athlete/horse.gd` com seis pelagens, andaduras (`GAITS`), pose de salto
+     (`ju` de 0 a 1, `jh` altura) e cavaleiro na sela (`ride`).
+   - Conferido em foto: só o trote, de lado (`bash tools/run.sh --foto horse_shot --gait=trote --v=3.6`, sai em
+     `/tmp/cavalo_trote.jpg`). Passo, galope, passage, piaffe, salto (`--salto`) e troca de andadura nunca foram vistos.
+   - Falta: conferir essas andaduras, `venue` da pista de areia, obstáculos com varas que caem, o script das provas, os
+     eventos em `data/esportes.json`, som dos cascos (`steps` conta as batidas; o som "galope" existe). Para o adestramento,
+     `scripts/core/rhythm.gd` serve de base.
+2. **Pentatlo moderno** no formato de 2028: esgrima, natação, pista de obstáculos e corrida com tiro a laser. Não começou.
+   Reaproveitar `fencing.gd`, `swim.gd`, `shooting.gd` e `race_*.gd`; só a pista de obstáculos é nova.
+3. **Revisão geral** de física, diversão, luz e IA dos rivais. Só os esportes citados em "Estado" passaram por ela. Os itens
+   4 a 11 são o que já se sabe.
 4. Beisebol e softbol: rever o equilíbrio. Em 4 sementes por prova o robô ficou com 2 pratas e 2 quartos lugares em cada
    uma, sem ouro, e houve um jogo com 11 corridas numa entrada. Cada torneio leva de 7 a 9 minutos e meio. Todo rebatedor é
-   destro. Alguns cabelos ainda atravessam o capacete.
+   destro. Os capacetes foram refeitos e o cabelo
+   não atravessa mais nas fotos feitas.
 5. Encurtar o tênis de mesa (`mesa_m`). Sugestão: ganhar em 7.
 6. Água nova também em águas abertas e triatlo (`race_pace.gd` ainda usa `Stage.water`).
 7. Raquetes: falta chamar `NetCloth.ball` para a rede reagir à bola (no vôlei já reage).
@@ -112,11 +126,13 @@ imprime placar, chutes e posse; sem isso, nada aparece.
 11. Rodar `flow_test` com a campanha inteira.
 12. Workflow de verificação no GitHub, como `verificar-cidades-vivas.yml`.
 13. Licenças e créditos num arquivo e na tela do jogo, e entrada do Pódio no `AGENTS.md` da raiz.
-14. Versão final para Windows (`tools/exportar.sh`, precisa dos modelos de exportação do Godot 4.7.2), fotos, vídeo e PR
-    para a `main`.
+14. PR para a `main`, fotos e vídeo. O exe sai com `bash tools/exportar.sh` e não vai para o git. Precisa de
+    `version.txt` e `windows_release_x86_64.exe`, do `Godot_v4.7.2-stable_export_templates.tpz` (GitHub do Godot), em
+    `~/.local/share/godot/export_templates/4.7.2.stable/`.
 
 ## Não verificado
 
+- Críquete jogado por uma pessoa: só o robô jogou.
 - Beisebol e softbol jogados por uma pessoa: só o robô jogou, e as fotos cobrem rebatida, arremesso e defesa, não o home run
   nem a escorregada na base.
 - Os cristais dos collants depois do último acerto de posição não foram fotografados de novo.
