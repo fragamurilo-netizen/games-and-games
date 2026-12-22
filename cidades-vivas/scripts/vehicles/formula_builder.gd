@@ -122,6 +122,7 @@ static func _tub(b: MeshBatch, k: Look) -> void:
 	b.loft(bottom, k.matte, false, false, Color.WHITE, [], Vector3.UP)
 	# frente da abertura: painel e defletor de ar
 	b.rbox(Transform3D(Basis(Vector3.RIGHT, 0.35), Vector3(0, 0.60, 0.565)), Vector3(0.44, 0.10, 0.10), 0.03, k.matte)
+	b.box_at(Vector3(0, 0.38, 0.62), Vector3(0.54, 0.46, 0.012), k.matte)
 	var lip: Array = []
 	for i in 13:
 		var a := lerpf(-1.15, 1.15, i / 12.0)
@@ -166,7 +167,7 @@ static func _cover(b: MeshBatch, k: Look) -> void:
 static func _pods(b: MeshBatch, k: Look) -> void:
 	var rows := [[0.30, 0.475, 0.225, 0.125, 0.150, 0, 3.6], [0.22, 0.465, 0.245, 0.150, 0.215, 0, 3.6], [-0.15, 0.435, 0.262, 0.170, 0.265, 0, 3.3],
 		[-0.65, 0.375, 0.235, 0.165, 0.235, 0, 3.0], [-1.10, 0.305, 0.165, 0.125, 0.180, 0, 2.7], [-1.50, 0.240, 0.090, 0.080, 0.125, 0, 2.5], [-1.72, 0.215, 0.045, 0.050, 0.095, 0, 2.4]]
-	var xs := [0.545, 0.545, 0.530, 0.470, 0.365, 0.265, 0.205]
+	var xs := [0.600, 0.602, 0.590, 0.515, 0.385, 0.265, 0.205]
 	for s: float in [-1.0, 1.0]:
 		var rings: Array = []
 		for i in rows.size() - 1:
@@ -174,8 +175,8 @@ static func _pods(b: MeshBatch, k: Look) -> void:
 				rings.append(MB._shell_ring(rows, i, j / 4.0, s * lerpf(xs[i], xs[i + 1], j / 4.0), 26))
 		rings.append(MB._shell_ring(rows, rows.size() - 2, 1.0, s * float(xs[-1]), 26))
 		b.loft(rings, k.paint, true, true)
-		var mouth := MB._ring(Vector3(s * 0.555, 0.485, 0.304), 0.200, 0.100, 0.118, 0.0, 3.8, 26)
-		var deep := MB._ring(Vector3(s * 0.555, 0.485, 0.309), 0.185, 0.086, 0.104, 0.0, 3.8, 26)
+		var mouth := MB._ring(Vector3(s * 0.605, 0.485, 0.304), 0.200, 0.100, 0.118, 0.0, 3.8, 26)
+		var deep := MB._ring(Vector3(s * 0.605, 0.485, 0.309), 0.185, 0.086, 0.104, 0.0, 3.8, 26)
 		b.loft([mouth, deep], k.matte, true, true)
 		mouth.append(mouth[0])
 		var rr := PackedFloat32Array()
@@ -183,8 +184,8 @@ static func _pods(b: MeshBatch, k: Look) -> void:
 		rr.fill(0.012)
 		b.tube(mouth, rr, k.carbon, Color.WHITE, 8)
 		# defletores ao lado da boca e arco lateral
-		_plate(b, s * 0.80, [[0.62, 0.10], [0.62, 0.30], [0.30, 0.40], [0.12, 0.34], [0.12, 0.10]], 0.010, k.carbon)
-		MB._rod(b, Vector3(s * 0.79, 0.37, 0.28), Vector3(s * 0.60, 0.60, 0.20), 0.010, k.carbon, 8)
+		_plate(b, s * 0.845, [[0.62, 0.10], [0.62, 0.30], [0.30, 0.40], [0.12, 0.34], [0.12, 0.10]], 0.010, k.carbon)
+		MB._rod(b, Vector3(s * 0.842, 0.37, 0.28), Vector3(s * 0.60, 0.60, 0.20), 0.010, k.carbon, 8)
 		# retrovisor na haste
 		MB._pipe(b, [Vector3(s * 0.300, 0.640, 0.38), Vector3(s * 0.42, 0.715, 0.41), Vector3(s * 0.50, 0.735, 0.42)], 0.009, k.carbon, 8, 4)
 		b.rbox(Transform3D(Basis(Vector3.UP, s * 0.10), Vector3(s * 0.565, 0.745, 0.42)), Vector3(0.165, 0.062, 0.055), 0.020, k.accent)
@@ -216,11 +217,11 @@ static func _floor(b: MeshBatch, k: Look) -> void:
 
 ## Arco de proteção da cabeça: um tubo que contorna a abertura e o pilar do meio.
 static func _halo(b: MeshBatch, k: Look) -> void:
-	var pts := [Vector3(0.300, 0.715, -0.43), Vector3(0.300, 0.830, -0.28), Vector3(0.292, 0.915, 0.00), Vector3(0.225, 0.962, 0.30), Vector3(0.105, 0.975, 0.455), Vector3(0, 0.977, 0.485)]
+	var pts := [Vector3(0.300, 0.715, -0.43), Vector3(0.300, 0.862, -0.28), Vector3(0.292, 0.965, 0.00), Vector3(0.225, 1.022, 0.30), Vector3(0.105, 1.036, 0.455), Vector3(0, 1.038, 0.485)]
 	for i in range(pts.size() - 2, -1, -1):
 		pts.append(Vector3(-pts[i].x, pts[i].y, pts[i].z))
 	MB._pipe(b, pts, 0.026, k.carbon, 12, 5)
-	var pillar := PackedVector3Array([Vector3(0, 0.970, 0.480), Vector3(0, 0.80, 0.600), Vector3(0, 0.635, 0.720)])
+	var pillar := PackedVector3Array([Vector3(0, 1.030, 0.480), Vector3(0, 0.84, 0.600), Vector3(0, 0.635, 0.720)])
 	b.tube(pillar, PackedFloat32Array([0.022, 0.019, 0.027]), k.carbon, Color.WHITE, 12)
 	# carenagem fina por cima do arco, na cor da equipe
 	var top: Array = []
@@ -419,13 +420,13 @@ static func _cockpit(p: VehicleBuilder.Parts, k: Look) -> void:
 	var d: Dictionary = p.seats[0]
 	d["ceiling"] = 0.90
 	d["foot_z"] = 0.80
-	var wc := Vector3(0, 0.625, 0.445)
+	var wc := Vector3(0, 0.672, 0.465)
 	d["wheel_center"] = wc - seat
 	d["wheel_r"] = 0.125
 	d["capacete"] = true
 	p.seat_driver = seat + Vector3(0, 0.13, 0)
 	p.exit_left = Vector3(1.35, 0, 0.1)
-	p.eye = Vector3(0, 0.885, -0.02)
+	p.eye = Vector3(0, 0.940, 0.07)
 	p.cabin = Vector2(-0.40, 0.56)
 	var hold := Node3D.new()
 	hold.name = "volante"
@@ -475,7 +476,7 @@ static func _text(p: VehicleBuilder.Parts, nm: String, text: String, px: float, 
 static func _marks(p: VehicleBuilder.Parts, k: Look, team: Dictionary) -> void:
 	var brand := String(team["marca"]).to_upper()
 	for s: float in [-1.0, 1.0]:
-		_text(p, "marca_%d" % int(s), brand, 0.0017, k.ink, Transform3D(Basis(Vector3.UP, s * (PI * 0.5 + 0.10)) * Basis(Vector3.RIGHT, -0.10), Vector3(s * 0.808, 0.44, -0.14)))
+		_text(p, "marca_%d" % int(s), brand, 0.0017, k.ink, Transform3D(Basis(Vector3.UP, s * (PI * 0.5 + 0.10)) * Basis(Vector3.RIGHT, -0.10), Vector3(s * 0.868, 0.44, -0.14)))
 		_text(p, "numero_%d" % int(s), "0", 0.0021, k.ink, Transform3D(Basis(Vector3.UP, s * (PI * 0.5 + 0.12)) * Basis(Vector3.RIGHT, -0.05), Vector3(s * 0.148, 0.855, -0.66)))
 	_text(p, "numero", "0", 0.0022, Color(0.05, 0.05, 0.06) if Color(String(team["cor2"])).get_luminance() > 0.35 else Color.WHITE, Transform3D(Basis(Vector3.RIGHT, -PI * 0.5 + 0.165), Vector3(0, 0.574, 1.34)))
 	_text(p, "marca_asa", brand, 0.0013, k.ink, Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -0.62), Vector3(0, 0.915, -2.560)))

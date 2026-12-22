@@ -61,6 +61,24 @@ func _floor() -> void:
 	add_child(body)
 
 
+## Asfalto, faixas e grama só para as fotos.
+func _paint(t: RaceTrack) -> void:
+	var b := MeshBatch.new()
+	var road := Mats.surface("asfalto")
+	var white := Mats.painted(Color(0.9, 0.9, 0.88), 0.6)
+	b.quad(Vector3(-1100, HIGH - 0.06, -900), Vector3(1100, HIGH - 0.06, -900), Vector3(1100, HIGH - 0.06, 1400), Vector3(-1100, HIGH - 0.06, 1400), Vector3.UP, Mats.surface("grama"))
+	var m := t.pts.size()
+	for i in m:
+		var j := (i + 1) % m
+		b.quad(t.pts[i] - t.left[i] * 7.2, t.pts[j] - t.left[j] * 7.2, t.pts[j] + t.left[j] * 7.2, t.pts[i] + t.left[i] * 7.2, Vector3.UP, road)
+		for s: float in [-6.9, 6.9]:
+			var up := Vector3.UP * 0.01
+			b.quad(t.pts[i] + t.left[i] * (s - 0.1) + up, t.pts[j] + t.left[j] * (s - 0.1) + up, t.pts[j] + t.left[j] * (s + 0.1) + up, t.pts[i] + t.left[i] * (s + 0.1) + up, Vector3.UP, white)
+	var mi := MeshInstance3D.new()
+	mi.mesh = b.commit()
+	add_child(mi)
+
+
 func _paved(v: Vehicle) -> void:
 	v.chassis.fixed_ground = {"tipo": "pavimento", "atrito": 1.0}
 
@@ -69,6 +87,9 @@ func _run() -> void:
 	var t := _track()
 	_shape(t)
 	_floor()
+	if output != "":
+		_paint(t)
+		get_viewport().disable_3d = true
 	await get_tree().physics_frame
 	await _solo(t)
 	if only != "pista":
@@ -193,11 +214,13 @@ func _event(t: RaceTrack) -> void:
 			_check(r.person != null and r.person.is_adult() and r.person.ride.get("v") == r.v, "Piloto de verdade no carro %d" % r.number)
 	_check(names.size() == 12, "Números diferentes")
 	race.laps = 2
+	var lit := false
 	var secs := 0.0
 	while race.state < RaceDay.RACING and secs < 20.0:
 		await get_tree().physics_frame
 		secs += 1.0 / 60.0
-		if race.lamps == 5 and output != "":
+		if race.lamps == 4 and output != "" and not lit:
+			lit = true
 			await _shot("largada")
 	_check(race.state == RaceDay.RACING and secs > 7.0, "Cinco luzes e largada (%.1f s)" % secs)
 	# o jogador corre pelo mesmo piloto automático dos adversários, um pouco mais rápido
@@ -267,7 +290,9 @@ func _shape_map(t: RaceTrack) -> void:
 func _shot(label: String) -> void:
 	if output == "":
 		return
+	get_viewport().disable_3d = false
 	for i in 3:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(output.path_join(label + ".png"))
+	get_viewport().disable_3d = true

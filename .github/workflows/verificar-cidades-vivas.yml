@@ -92,6 +92,12 @@ jobs:
         run: bash tools/ci_run.sh servicos_rua_test
       - name: Direção de cada modelo (arrancada, freada, curva e saída de traseira)
         run: bash tools/ci_run.sh direcao_test
+      - name: Entrar, sair e roubar carro e moto (porta, vidro, chave falsa, motorista)
+        run: bash tools/ci_run.sh car_access_test
+      - name: Concessionárias e aplicativo Carros (catálogo, compra, financiamento, test-drive)
+        run: bash tools/ci_run.sh concessionaria_test
+      - name: Corrida de fórmula (traçado, dirigibilidade, largada, voltas e classificação)
+        run: bash tools/ci_run.sh corrida_test
       - name: Vida dentro de casa e no trabalho (mesa, cama, posto de funcionário)
         run: bash tools/ci_run.sh home_test
       - name: Moradores pelo bairro e escritórios do centro

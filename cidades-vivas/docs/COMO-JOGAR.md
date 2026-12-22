@@ -32,6 +32,8 @@ Arraste a prévia para examinar o rosto de perfil. Dê dois cliques para alterna
 - Aperte Y no Xbox, triângulo no PlayStation ou F no teclado perto da porta. Para tomar um carro ocupado, aproxime-se pelo lado do motorista quando ele parar. Para pegar um táxi, use a porta do passageiro. Forçar uma porta trancada ou tirar o motorista do carro conta como crime.
 - No teclado, vírgula e ponto ligam as setas, K liga o pisca-alerta e L acende os faróis. A seta desarma sozinha depois da curva.
 - Cada modelo acelera, freia e faz curva de um jeito. Carro de tração traseira solta a traseira com o freio de mão (espaço). Pneu travado canta, solta fumaça e deixa marca no asfalto.
+- Para comprar um carro, abra o aplicativo Carros no celular (J) ou vá a uma concessionária, marcada no mapa. Escolha a cor e pague à vista ou em parcelas, que entram na fatura do mês. O carro chega em casa em uma hora e meia de jogo ou pode ser retirado na loja. Na loja, E perto do carro exposto abre a ficha e libera o test-drive.
+- No autódromo, fale com a mesa de inscrição (E) para treinar sozinho ou correr contra onze pilotos. Espere as cinco luzes apagarem: quem sai antes leva cinco segundos de punição. Para desistir, pare e saia do carro. Aos domingos, às 15h, as equipes correm sozinhas e você pode assistir.
 - Fora do bairro inicial, T também chama táxi. Marque o destino no mapa antes de entrar e escolha a primeira opção.
 - Pare onde haja espaço para descer. Se houver uma parede de um lado, o personagem procura a outra saída. Aguarde a porta fechar antes de dirigir.
 

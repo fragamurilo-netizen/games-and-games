@@ -36,8 +36,46 @@ disso; mapa, moradores, interiores, minimapa e personagens são de outros.
   vaga, param em fila dupla com o pisca-alerta. Números em `fluxo.json`: "onibus", "taxi", "entregas".
 - `tools/servicos_rua_test.gd` (`--so=onibus`, `taxi` ou `entrega` roda uma parte).
 
+### Morador de carro, movimento por horário e frota nova (feito)
+
+- `Commuters`: o morador anda até o carro estacionado, abre a porta, dirige, estaciona e segue a pé.
+- `fluxo.json` "ritmos": quantos carros andam e quantos ficam parados em cada hora, por tipo de
+  bairro (moradia, comércio, orla, rodovia) e dia da semana. `tools/bench_fluxo.gd` mede o custo.
+- 18 carros novos (`data/vehicles/novos.json`), motos refeitas (`moto_builder.gd`, `motos.json`) e
+  caminhões com cabine própria (`BoxCab`, `_truck_cab`, duas frentes, `"frente": "classica"`).
+- Interiores por modelo: `cabin_builder.gd` + `data/cabines.json` (estilo + diferenças do modelo).
+- Entrada, saída e roubo: `scripts/actors/car_access.gd` e `moto_access.gd` (porta, vidro quebrado,
+  chave falsa, motorista rendido ou arrancado), sons em `car_sounds.gd`. Fotos: `preview_access`.
+- `Vehicle.driver_eye()`: olhos de quem dirige, usados pela câmera em primeira pessoa (outro fio).
+
+### Concessionárias e aplicativo Carros (feito)
+
+- `data/traffic/concessionarias.json`: cinco lojas, 82 modelos com preço, cor e texto, financiamento.
+  `CarCatalog` lê tudo. Modelo novo na frota precisa de anúncio aqui e de foto:
+  `--tool=foto_catalogo --modelos=id` grava três `.webp` em `assets/catalogo/`.
+- `DealershipPlan` acha os terrenos sozinho (avenida, plano, sem prédio nem água) e o `WorldData`
+  aplana e tira o mato. Mapa novo = lotes novos, sem coordenada fixa. Confira com `--tool=lojas_mapa`.
+- `Dealership` (prédio), `Dealerships` (carros expostos, vendedor, test-drive), `CarStore` (vitrine
+  do celular e da mesa), `CarOrders` (compra, parcelas na fatura do mês, entrega em 90 minutos).
+- `tools/concessionaria_test.gd`; com Vulkan, `--out=pasta` fotografa o celular e a loja.
+
+### Fórmula e corrida no autódromo (feito, falta a pista do mapa)
+
+- `FormulaBuilder` + `data/vehicles/corrida.json` (id `formula`) e as oito equipes em
+  `data/traffic/corrida.json`. As asas soltam na batida. `pressao` e `pneu_tras` em `mecanica.json`:
+  aderência que cresce com a velocidade e pneu traseiro mais largo.
+- `RaceTrack` lê a via "Autódromo Internacional de Porto Aurora" (classe PISTA_AVIAO, criada pelo
+  fio do mapa) e calcula linha de corrida e velocidade por ponto. **Sem a via no mapa a corrida não
+  aparece no jogo**, e o teste usa uma pista própria suspensa.
+- `RaceDay` (`game.race`): inscrição a pé em `pista.inscricao`, grid, luzes, onze adversários, voltas,
+  classificação, prêmio, recorde na partida salva e a prova das equipes aos domingos às 15h. Até
+  150 m do jogador o adversário usa `Vehicle.drive` (modo `Vehicle.RACE`); longe, anda no traçado.
+- `tools/corrida_test.gd` (`--so=pista` testa só o carro e o traçado).
+
 ### Falta
 
+0. Quando a PR do mapa entrar: rodar `corrida_test` (confere a pista do mapa), ver o lugar da
+   inscrição (`pista.inscricao`) e se o trânsito usa a altura da via elevada CV-101E.
 1. Carona e família no carro do morador; ultrapassagem em rodovia; guincho para o carro batido.
 2. Ouvir e ajustar o som.
 3. Linhas de ônibus fixas com itinerário (cap. 46 do GDD). Hoje o ônibus escolhe o próximo abrigo.
