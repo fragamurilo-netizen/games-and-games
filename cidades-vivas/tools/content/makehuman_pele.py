@@ -98,6 +98,67 @@ def fill(image, hole, valid):
     return image * (1 - hole[..., None]) + big * hole[..., None]
 
 
+def segment(points, a, b):
+    """Distância de cada ponto ao osso a-b e a posição ao longo dele (0 em a, 1 em b)."""
+    way = b - a
+    along = np.clip((points - a) @ way / (way @ way), 0, 1)
+    return np.linalg.norm(points - (a + along[:, None] * way), axis=1), along
+
+
+def ramp(x, start, end):
+    return np.clip((x - start) / (end - start), 0, 1)
+
+
+def body_hair(ref, skin, coords, quads, quads_uv, body):
+    """Onde nascem os pelos do corpo, na textura do corpo: R = braços e pernas, G = peito e
+    linha da barriga (o jogo só usa em homem adulto), B = direção em que o pelo deita
+    (ângulo / pi, no espaço da textura). Nada abaixo do umbigo no tronco nem no alto da coxa.
+    """
+    center = skin[quads].mean(axis=1)
+    side = np.abs(center[:, 0])
+    joints = np.array(ref["joints"])
+    limbs = np.zeros(len(quads))
+    mirror = center * [1, 1, 1]
+    mirror[:, 0] = side
+    # ossos do lado esquerdo da referência: ombro 6, cotovelo 7, pulso 8, quadril 13, joelho 14, tornozelo 15
+    near, along = segment(mirror, joints[7], joints[8])
+    limbs = np.maximum(limbs, (near < .055) * ramp(along, .02, .2) * (1 - ramp(along, .68, .96)))
+    near, along = segment(mirror, joints[6], joints[7])
+    limbs = np.maximum(limbs, .22 * (near < .06) * (side > .15) * ramp(along, .35, .6))
+    near, along = segment(mirror, joints[14], joints[15])
+    limbs = np.maximum(limbs, (near < .085) * ramp(along, .03, .16) * (1 - ramp(along, .78, .97)))
+    near, along = segment(mirror, joints[13], joints[14])
+    limbs = np.maximum(limbs, .45 * (near < .11) * ramp(along, .4, .62))
+    front = center[:, 2] > .02
+    chest = front * (1 - ramp(side, .05, .15) ** 2) * ramp(center[:, 1], 1.2, 1.26) * (1 - ramp(center[:, 1], 1.33, 1.38))
+    line = .7 * front * (1 - ramp(side, .008, .035)) * ramp(center[:, 1], .99, 1.03) * (1 - ramp(center[:, 1], 1.18, 1.24))
+    trunk = np.maximum(chest, line)
+    # direção: o pelo deita para baixo ao longo do membro, isto é, contra o gradiente da altura
+    pixels = coords * [1, -1] + [0, 1]
+    angle = np.zeros(len(quads))
+    for k, (face, face_uv) in enumerate(zip(quads, quads_uv)):
+        if limbs[k] + trunk[k] <= 0:
+            continue
+        spread = pixels[face_uv] - pixels[face_uv].mean(axis=0)
+        drop = skin[face][:, 1] - skin[face][:, 1].mean()
+        slope = np.linalg.lstsq(spread, drop, rcond=None)[0]
+        angle[k] = (np.arctan2(slope[1], slope[0]) % np.pi) / np.pi
+    covered = raster(quads_uv, coords, body.astype(float))
+    layers = []
+    for values in (limbs * body, trunk * body):
+        soft = ndimage.gaussian_filter(raster(quads_uv, coords, values), 7)
+        layers.append(soft / np.maximum(ndimage.gaussian_filter(covered, 7), .05))
+    lay = raster(quads_uv, coords, np.maximum(angle, 1 / 255) * ((limbs + trunk) > 0))
+    nearest = ndimage.distance_transform_edt(lay == 0, return_distances=False, return_indices=True)
+    layers.append(lay[tuple(nearest)])
+    out = np.clip(np.dstack(layers), 0, 1)
+    small = Image.fromarray((out * 255 + .5).astype(np.uint8)).resize((SIZE // 4, SIZE // 4), Image.BILINEAR)
+    turn = Image.fromarray((out[..., 2] * 255 + .5).astype(np.uint8)).resize((SIZE // 4, SIZE // 4), Image.NEAREST)
+    bands = list(small.split())
+    bands[2] = turn
+    Image.merge("RGB", bands).save(OUT.parent / "pelos.png")
+
+
 def main():
     ref = json.loads(Path(sys.argv[1]).read_text())
     folder, skins = Path(sys.argv[2]), Path(sys.argv[3])
@@ -119,6 +180,10 @@ def main():
     height = ref["height"]
     groin = ((face_island == torso_id) & (np.abs(center[:, 0]) < .055 * height) & (center[:, 2] > -.02 * height)
              & (center[:, 1] > .44 * height) & (center[:, 1] < .545 * height)).astype(float)
+    OUT.mkdir(parents=True, exist_ok=True)
+    body_hair(ref, skin, coords, quads, quads_uv, face_island != head_id)
+    if "--so-pelos" in sys.argv:
+        return
     head = raster(quads_uv, coords, (face_island == head_id).astype(float))
     torso = raster(quads_uv, coords, (face_island == torso_id).astype(float))
     hole_scalp = ndimage.binary_dilation(raster(quads_uv, coords, scalp) > 0, iterations=14).astype(np.float32)

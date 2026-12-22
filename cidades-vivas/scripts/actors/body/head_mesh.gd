@@ -979,7 +979,7 @@ static func _eye(o: MO, q: Dictionary, j: Dictionary, lk: Dictionary, s: int, we
 	var lash := (lk["hair"] as Color).darkened(0.6).lerp(Color(0.035, 0.03, 0.028), 0.7)
 	var rim := skin.darkened(0.2).lerp(Color(0.62, 0.38, 0.36), 0.22)
 	var lash_layer := float(Parts.PARTS.get_meta("lash_layer"))
-	var lash_len := rl * (0.3 + 0.2 * fem + 0.3 * makeup) * lerpf(0.6, 1.0, float(q["mat"]))
+	var lash_len := rl * (0.26 + 0.16 * fem + 0.3 * makeup) * lerpf(0.6, 1.0, float(q["mat"]))
 	var na := 22
 	var len_k := (0.035 + 0.05 * fem + 0.07 * makeup) * lerpf(0.6, 1.0, float(q["mat"]))
 	for upper: bool in [true, false]:
@@ -1003,11 +1003,12 @@ static func _eye(o: MO, q: Dictionary, j: Dictionary, lk: Dictionary, s: int, we
 			r_out.append(o.add(org + (c + d_out * (rl - 0.0025)) * hh, d_out, col, M_SKIN, Vector2.ZERO, bones))
 			r_in.append(o.add(org + (c + d_in * (re - 0.004)) * hh, d_in, col.darkened(0.25), M_SKIN, Vector2.ZERO, bones))
 			if wear != null:
-				# Cílios: da borda da pálpebra para fora, os de cima curvados para o alto e mais
+				# Cílios: da borda da pálpebra para a frente (de frente parecem curtos, colados
+				# à pálpebra; é de perfil que se vê o comprimento), os de cima virados para o alto e mais
 				# compridos do meio para o canto de fora; os de baixo curtos e ralos.
 				var reach := pow(sin(PI * clampf(u, 0.03, 0.97)), 0.5) * lerpf(0.7, 1.15, u) * (1.0 if upper else 0.45)
 				var root := c + d_out * (rl - 0.0015)
-				var way := (d_out * 0.72 + Vector3(0.12 * s * (u - 0.3), 0.5 * sg, 0.3)).normalized()
+				var way := (d_out * 0.9 + Vector3(0.12 * s * (u - 0.3), 0.26 * sg, 0.22)).normalized()
 				var ir := wear.add(org + root * hh, Vector3(0, 0.3, 0.95), lash, Parts.M_FIBER, Vector2.ZERO, bones)
 				var it := wear.add(org + (root + way * lash_len * reach) * hh, Vector3(0, 0.3, 0.95), lash, Parts.M_FIBER, Vector2.ZERO, bones)
 				wear.set_tex(ir, Vector2(u, 0.5 - 0.004 * sg), lash_layer)

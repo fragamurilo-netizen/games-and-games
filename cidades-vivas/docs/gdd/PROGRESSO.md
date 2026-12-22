@@ -3,7 +3,7 @@
 Checklist vivo do GDD, por marco (cap. 8.2) e por sistema. **Atualizado a cada entrega**:
 quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda não completo.
 
-Última atualização em 21/12/2026.
+Última atualização em 22/12/2026.
 
 ## Personagens: pele, cabelo e boca · branch `claude/project-thread-s5owp6`
 
@@ -11,7 +11,11 @@ quem fecha um item marca `[x]` e põe a PR ao lado. `[~]` = começado, ainda nã
 - [x] Cabelos em mechas no lugar do volume liso: curto, topete, chanel, médio, longo, rabo, coque, tranças e crespo. Crescem com o tempo e assentam debaixo do chapéu.
 - [x] Sobrancelha em fios, cílios, branco do olho neutro e anel na íris.
 - [x] A boca abre ao falar, com dentes e língua.
-- [~] Falta: sorriso que mostra os dentes, rosto de criança próprio, barba em fios, balanço do cabelo, terno e gravata.
+- [x] Segunda rodada (22/12): o desenho dos fios aparece também no cabelo claro, com relevo e brilho por mecha; pele com relevo de poro e ruga; íris com fibras e ponto de luz; cílios junto à pálpebra; raiz do cabelo que rareia.
+- [x] Grisalho aos poucos: cada pessoa começa a embranquecer numa idade própria e a sobrancelha acompanha.
+- [x] Pelos do corpo em adultos (braço, perna e, no homem, peito e linha da barriga), em quantidade própria de cada pessoa.
+- [x] Rosto de criança sem a cara franzida (a malha é alisada em volta dos olhos).
+- [~] Falta: sorriso que mostra os dentes, ponta da sobrancelha das crianças, borda dura das mechas na testa, barba em fios, balanço do cabelo, terno e gravata.
 
 ## Fauna, vegetação, trânsito e surfe · PR #245
 

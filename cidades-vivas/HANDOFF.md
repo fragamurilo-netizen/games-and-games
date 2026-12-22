@@ -3,6 +3,23 @@
 Prompt para o próximo agente. Leia tudo antes de começar. Responda à Marcia sempre em
 português do Brasil.
 
+## Revisão de 22/12/2026 · Personagens: fios, poros, olhos, grisalho e pelos (branch `claude/project-thread-s5owp6`, PR #270)
+
+Segunda rodada sobre a revisão de 21/12 (logo abaixo). Pedido: mais variedade, realismo, textura e microdetalhe.
+
+- **Cabelo.** O desenho dos fios sumia no cabelo claro (a luminância da textura estourava). `makehuman_pecas.py` agora normaliza cada textura pela mediana; o shader usa esse desenho também como relevo e brilho (`strand_l`).
+- **Pele.** O relevo de poro, dobra e ruga sai da própria textura (`skin_l`). Valores altos deixam a pele com cara de casca: os atuais (0,14 na pele, 0,22 no cabelo) já foram dosados em foto.
+- **Olho.** `assets/textures/gente/olho.png` (do acervo, via `makehuman_pecas.py`): RGB = veias do branco, A = fibras da íris, ambos em volta de 0,5. O ponto de luz na córnea é pintado no shader.
+- **Grisalho.** `HumanBuilder._gray_of`: cada pessoa começa entre os 30 e os 55 anos e leva uns 28 até a cabeça quase toda branca; `grisalho` na ficha (0 a 1) manda. Vai em CUSTOM2.w dos fios (1 + parte branca). No shader os fios mais claros do desenho embranquecem primeiro. `Head.brow_color` acompanha. Cabelo que já é cinza na cor (a simulação troca a cor de 70% das pessoas depois dos 58) não ganha fios por cima.
+- **Pelos do corpo.** Só adultos. `HumanBuilder._fur_level` dá de 0 a 7 (`pelos` na ficha manda); vai junto com a camada da pele em CUSTOM2.z (camada + 8 x nível, só na textura do corpo). `assets/textures/gente/pelos.png` diz onde: R = braços e pernas, G = peito e linha da barriga (o shader só usa em homem), B = direção. O mapa para no umbigo e não entra no alto da coxa. Menor de idade tem nível 0 no gerador e o shader ainda ignora o mapa para quem tem a marca de menor: mantenha as duas travas.
+- **Criança.** A pele adulta enrugava entre os olhos no molde infantil. `HM08._soften_face` alisa a malha em volta da linha dos olhos na medida de `kid`; as bordas (pálpebra, lábio por dentro, pescoço) não se mexem. Custa uns 30 ms por criança montada.
+- **Cílios e raiz.** Os cílios apontam para a frente (de frente parecem curtos e colados à pálpebra). A raiz pintada do cabelo rareia em fiapos por uns 7 mm abaixo da linha.
+- Os 16 parâmetros por instância continuam todos ocupados: grisalho e pelos viajam nos vértices por isso.
+
+Testes desta rodada: `check`, `check_makehuman`, `anatomy_test`, `elenco_test`, `cuidados_test`, `armario_test`, `escultura_test`, `criacao_test --partida`, `academia_test --todas`, `gestos_test`, `combat_test`, `crowd_test`, `play_test`, `story_test`. O `figurino_test` já falha na main desta data ("Sem uniforme para ..." em profissões novas), sem ligação com os personagens. Na verificação do GitHub o `commute_test` falhou duas vezes nesta PR e passa na máquina local; preso a um só núcleo ele falha em outro ponto ("ninguém com carro na rua perto do jogador"), ou seja, depende da velocidade da máquina.
+
+O que falta, em ordem: (1) a borda das mechas na testa ainda é um recorte duro; (2) a ponta de fora da sobrancelha das crianças faz um gancho; (3) o coque usa uma textura esticada e o grisalho nele sai em manchas largas; (4) mais peles do acervo (meia-idade, asiática, segunda variante clara) dariam mais variedade de rosto, mas cada camada custa uns 11 MB de memória de vídeo sem compressão; (5) os itens que já estavam na lista de 21/12, abaixo.
+
 ## Revisão de 21/12/2026 · Personagens: pele, cabelo e boca (branch `claude/project-thread-s5owp6`)
 
 Pedido da dona: melhorar muito os personagens que já estão no jogo. A base continua a malha HM08; o que mudou foi o que vai por cima dela. Origem das peças e comandos de conversão em `docs/ESTILO.md`, seção "Personagens e retratos".

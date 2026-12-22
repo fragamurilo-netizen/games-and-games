@@ -77,6 +77,7 @@ por trecho no shader do jogo. As fontes seguem a licença OFL.
 | Pesos da malha HM08 | [default_weights.mhw do MakeHuman](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/rigs/default_weights.mhw) | CC0, Data Collection AB, Joel Palmius, Jonas Hauquier |
 | Pele dos moradores, `assets/textures/gente/pele/` (8 camadas: jovem e idoso, pele clara e escura, mulher e homem) | Pacote oficial `makehuman_system_assets_cc0.zip` do MakeHuman Community (files.makehumancommunity.org), SHA-256 `b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107`: peles `young_` e `old_` `caucasian` e `african`, `female` e `male` | CC0 1.0 (declarada no cabeçalho de cada arquivo do pacote), Data Collection AB, Joel Palmius, Jonas Hauquier |
 | Cabelos em mechas, dentes e língua, `assets/characters/hm08_pecas.tres` e `assets/textures/gente/fios/` | Mesmo pacote: cabelos `afro01`, `bob01`, `bob02`, `braid01`, `long01`, `ponytail01` e `short01` a `short04`; sobrancelhas `eyebrow001`, `005`, `009` e `012`; `teeth_base`; `tongue01` | CC0 1.0, Data Collection AB, Joel Palmius, Jonas Hauquier |
+| Íris e veias do olho, `assets/textures/gente/olho.png` | Mesmo pacote: `eyes/materials/brown_eye.png`, recortado em volta da íris e guardado só como detalhe (a cor do olho é a da ficha) | CC0 1.0, Data Collection AB, Joel Palmius, Jonas Hauquier |
 
 
 ### Personagens e retratos
@@ -117,7 +118,11 @@ o shader ainda deixa o tronco liso, só com a cor da pessoa. Cada cabelo é pres
 pele HM08 do jogo e acompanha a cabeça, a idade e o crescimento do fio de cada pessoa; a
 textura dele guarda só luminância e recorte, e a cor é a do cabelo do morador. As
 sobrancelhas são desenhos aplicados na pele pelo shader do rosto. Os cílios são desenhados
-pelo próprio conversor. Para a boca abrir ao falar, `makehuman_mesh.py` separa os pesos do
+pelo próprio conversor. O olho usa uma só imagem do acervo, `olho.png`: o desenho das fibras
+da íris e as veias do branco, em volta de 0,5; a cor continua sendo a da ficha.
+`pelos.png` não vem do acervo: `makehuman_pele.py` desenha esse mapa (onde nascem os pelos
+do corpo e para que lado deitam) a partir da malha e dos ossos da pessoa de referência; com
+`--so-pelos` ele refaz só esse arquivo. Para a boca abrir ao falar, `makehuman_mesh.py` separa os pesos do
 lábio de cima e do de baixo pela costura entre o rosto e o interior da boca.
 
 ```bash

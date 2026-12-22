@@ -51,6 +51,8 @@ uniform sampler2D tex_cabelo : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_cachos : filter_linear_mipmap_anisotropic, repeat_enable;
 // Olho do acervo: RGB = veias do branco em volta de 0,5; A = fibras da íris em volta de 0,5.
 uniform sampler2D tex_olho : filter_linear_mipmap_anisotropic, repeat_disable;
+// Pelos do corpo, na textura do corpo: R = braços e pernas, G = peito e barriga, B = direção.
+uniform sampler2D tex_pelos : filter_linear_mipmap, repeat_disable;
 uniform bool use_tex = false;
 // Pele (tools/content/makehuman_pele.py): variação em volta da cor da pessoa, 0,5 = a própria cor.
 // Camadas: tom * 2 + sexo, + 4 para a pele idosa. O corpo inteiro e o recorte da cabeça.
@@ -571,6 +573,14 @@ void face_paint(vec3 hp, float px, inout vec3 c, inout float rough, inout float 
 		float jag = (vnoise(vec2(th * 55.0, 1.7)) - 0.5) * 0.018 + (vnoise(vec2(th * 300.0, 4.1)) - 0.5) * 0.012 * det;
 		float yh = hairline_y(th, face_d.xyz) + jag;
 		float k = smoothstep(yh - 0.004 - px, yh + 0.012 + px, y);
+		if (scalp > 0.9) {
+			// Raiz do cabelo: não é um risco. Abaixo da linha os fios vão rareando por uns
+			// 7 mm, em fiapos finos, até sobrar só pele; de longe vira um esfumado.
+			float wide = smoothstep(yh - 0.034 - px, yh + 0.012 + px, y);
+			float wisp = vnoise(vec2(th * 620.0, y * 26.0)) * 0.65 + vnoise(vec2(th * 190.0, y * 9.0)) * 0.35;
+			float thin = smoothstep(0.42, 0.58, wide + (wisp - 0.5) * 1.1 * (1.0 - wide));
+			k = max(k, mix(wide * wide * 0.6, thin * (0.35 + 0.65 * wide), det));
+		}
 		float dens = 1.0;
 		if (scalp > 1.5) {
 			// calvo: sobra a ferradura dos lados e atrás
@@ -754,7 +764,10 @@ void fragment() {
 	}
 #else
 	if (use_tex && stx.w > 0.5 && (mid == 0 || mid == 8 || mid == 10)) {
-		int layer = int(stx.z + 0.5);
+		// z = camada da pele (0 a 7) + 8 x quantidade de pelos do corpo (0 a 7)
+		int code = int(stx.z + 0.5);
+		int layer = code & 7;
+		float fur_amount = float(code >> 3) / 7.0;
 		float age = stx.w - 1.0;
 		bool minor = age > 1.5;
 		if (minor) {
@@ -782,6 +795,27 @@ void fragment() {
 		detail = mix(detail, vec3(1.0), 0.5 * face_h.w);
 		c *= pow(detail, vec3(2.2));
 		skin_l = dot(detail, vec3(0.3, 0.59, 0.11));
+		if (fur_amount > 0.0 && layer < 4 && !minor) {
+			// Pelos do corpo (só adulto): fios curtos deitados ao longo do braço, da perna e,
+			// no homem, do peito e da linha da barriga. De longe viram um sombreado leve.
+			vec3 fur = textureGrad(tex_pelos, stx.xy, sdx, sdy).rgb;
+			float cover = fur_amount * (fur.r + ((layer & 1) == 1 ? fur.g : 0.0));
+			if (cover > 0.01) {
+				float turn = fur.b * 3.14159;
+				vec2 lie = vec2(cos(turn), sin(turn));
+				vec2 at = vec2(dot(stx.xy, vec2(-lie.y, lie.x)), dot(stx.xy, lie));
+				float strands = 0.6 * vnoise(at * vec2(5200.0, 250.0)) + 0.4 * vnoise(at * vec2(7900.0, 410.0) + 7.3);
+				float level = 0.7 - 0.3 * min(cover, 1.0);
+				float hairs = smoothstep(level, level + 0.14, strands);
+				float close = clamp(1.5 - (length(sdx) + length(sdy)) * 2600.0, 0.0, 1.0);
+				float tufts = vnoise(at * vec2(700.0, 60.0));
+				float fur_k = mix(cover * (0.45 + 0.5 * tufts), hairs * min(1.0, cover * 2.0), close);
+				// sempre mais escuro que a pele: cabelo branco ou loiro não vira risco claro na perna
+				vec3 fur_c = min(pow(max(face_g.rgb, vec3(0.0)), vec3(2.2)) * 0.8, c * 0.42);
+				c = mix(c, fur_c, 0.75 * fur_k);
+				skin_l -= 0.25 * fur_k;
+			}
+		}
 	}
 #endif
 	bool shell = (lay & 512) != 0;

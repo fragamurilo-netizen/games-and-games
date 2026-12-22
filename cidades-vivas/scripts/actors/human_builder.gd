@@ -68,7 +68,7 @@ static func material() -> ShaderMaterial:
 	return _mat
 
 
-const TEXTURES := ["pele", "malha", "jeans", "tecido", "moletom", "couro", "cabelo", "cachos", "olho"]
+const TEXTURES := ["pele", "malha", "jeans", "tecido", "moletom", "couro", "cabelo", "cachos", "olho", "pelos"]
 ## Pele do MakeHuman preparada por tools/content/makehuman_pele.py: corpo inteiro e recorte da cabeça.
 const SKIN_SETS := ["corpo", "rosto"]
 const SKIN_LAYERS := 8
@@ -416,6 +416,20 @@ static func assemble(r: Dictionary) -> Node3D:
 
 # ------------------------------------------------------------------ roupa e cores
 
+## Pelos do corpo, de 0 (liso) a 7 (peludo): só adultos. Homem vai do pouco ao muito; a
+## maioria das mulheres se depila e fica entre nada e uma penugem. `pelos` na ficha (0 a 1)
+## manda no valor.
+static func _fur_level(p: Dictionary, j: Dictionary, seed: int) -> int:
+	if float(j["age"]) < 18.0:
+		return 0
+	if p.has("pelos"):
+		return clampi(roundi(float(p["pelos"]) * 7.0), 0, 7)
+	var pick := float(absi(hash([seed, 104729])) % 1000) / 999.0
+	if j["fem"] > 0.5:
+		return 0 if pick < 0.7 else 1
+	return clampi(roundi(lerpf(1.0, 7.0, pick * pick * (3.0 - 2.0 * pick))), 1, 7)
+
+
 ## Parte dos fios que já embranqueceu (0 a 1). Cada pessoa começa numa idade própria, entre
 ## os 30 e os 55, e leva uns 28 anos até a cabeça quase toda branca, devagar no começo. Cabelo que já é cinza ou
 ## branco na cor não ganha fios por cima; `grisalho` na ficha manda no valor.
@@ -468,6 +482,7 @@ static func _look(p: Dictionary, j: Dictionary) -> Dictionary:
 	lk["brow"] = float(features.get("sobrancelha_grossa", 0.0)) + (0.3 if j["mdev"] > 0.5 else -0.15) - 0.5 * float(j["kid"])
 	lk["skin_layer"] = (2.0 if skin.get_luminance() < 0.44 else 0.0) + (0.0 if j["fem"] > 0.5 or age < 13.0 else 1.0)
 	lk["skin_mode"] = 1.0 + 0.99 * smoothstep(27.0, 74.0, age) + (2.0 if age < 18.0 else 0.0)
+	lk["fur_level"] = _fur_level(p, j, seed)
 	if p.has("desvio_nariz") or p.has("desvio_queixo") or p.has("desvio_boca"):
 		lk["assimetria"] = Vector3(p.get("desvio_nariz", 0.0), p.get("desvio_queixo", 0.0), p.get("desvio_boca", 0.0)).clampf(-1.0, 1.0)
 	if p.get("heterocromia", false):

@@ -180,6 +180,7 @@ static func build(src: MO, j: Dictionary, lk: Dictionary, head: Dictionary, join
 	var shade: PackedFloat32Array = SKIN.get_meta("shade")
 	var layer: float = lk.get("skin_layer", 0.0)
 	var mode: float = lk.get("skin_mode", 1.0)
+	var fur := 8.0 * float(lk.get("fur_level", 0))
 	var tex := PackedFloat32Array()
 	tex.resize(SIZE * 4)
 	var src_uv := src.uvs
@@ -199,7 +200,8 @@ static func build(src: MO, j: Dictionary, lk: Dictionary, head: Dictionary, join
 		var k := i * 4
 		tex[k] = skin_uv[i].x
 		tex[k + 1] = skin_uv[i].y
-		tex[k + 2] = layer + 4.0 * atlas[i]
+		# camada da pele; na textura do corpo vai junto a quantidade de pelos (8 x nível)
+		tex[k + 2] = layer + (4.0 if atlas[i] != 0 else fur)
 		tex[k + 3] = mode
 		if atlas[i] == 2:
 			# Interior da boca e fundo das órbitas: carne escura, sem textura nem pintura do rosto.
