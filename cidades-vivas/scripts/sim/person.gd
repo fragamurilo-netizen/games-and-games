@@ -62,6 +62,7 @@ var bump_hard := false              # levou a pancada de alguém correndo: camba
 var pace := 1.0                     # 0..1: passo freado pela multidão (cedendo, na fila, depois do encontrão)
 var gait := 1.0                     # passo próprio (idade, pressa, passeio, cansaço): a multidão parte dele
 var halt := false                   # parado na calçada (esperando o carro, olhando a vitrine): o corpo fica de pé
+var rising := 0.0                   # segundos que ainda leva para sair do assento (NpcBody): a rota espera
 var mind: RefCounted               # a cabeça (Mind): jeito, emoções, memória, opiniões; criada pelo LifeSystem quando precisa
 var mind_t := 0.0                   # minuto de jogo da última atualização das emoções
 var need_minutes := 0.0

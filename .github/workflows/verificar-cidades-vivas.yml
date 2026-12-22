@@ -96,5 +96,9 @@ jobs:
         run: bash tools/ci_run.sh pad_test
       - name: Câmera aberta dentro de casa (sem recorte, não atravessa parede nem porta)
         run: bash tools/ci_run.sh indoor_cam_shots
+      - name: Movimentos gravados (sola no chão, sem tranco, braço contra perna)
+        run: bash tools/ci_run.sh movimentos_test
+      - name: Levantar da cadeira e pegar do chão (jogador e morador, no jogo)
+        run: bash tools/ci_run.sh pegar_test
       - name: Cavalos e pesca (assobio, montar, andamentos, manadas, píer, fisgar, vender)
         run: bash tools/ci_run.sh horse_fish_test

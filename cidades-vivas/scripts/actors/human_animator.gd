@@ -5,7 +5,9 @@ extends RefCounted
 ## suave. O andar e a corrida usam fase ligada à velocidade (o pé não escorrega), com balanço de
 ## quadril, contra-rotação do tronco e braços. Poses de cena (sentar, deitar, banho, comer, mirar,
 ## socar, binóculo, celular...) usam os mesmos ossos. Tudo parametrizado para crescer fácil:
-## uma pose nova é só mais um "match".
+## uma pose nova é só mais um "match". Por cima (ou no lugar) da conta entram os movimentos gravados
+## de MotionClips: data/movimentos.json diz que clipe cada pose, passo e gesto usa. As pernas de
+## quem anda, espera ou senta continuam na conta, porque é ela que prende a sola no chão.
 
 const B = preload("res://scripts/actors/human_builder.gd")
 
@@ -64,6 +66,30 @@ var bars := Vector3(0, 0.94, 0.58)     # pegada do guidão no corpo (y, z); x = 
 var ride_crouch := 0.0         # 0..1 o quanto dobra os joelhos (skate, surf, bike em pé)
 var ride_lean := 0.0           # graus de inclinação do tronco para dentro da curva
 var push_phase := 0.0          # 0..1 ciclo da remada do skate ou da braçada na prancha
+var working := false           # agachado trabalhando (consertar) e não só escondido
+var carrying := false          # segura um objeto com as duas mãos
+var _rule: Dictionary = {}     # regra da pose em data/movimentos.json
+var _mode := ""
+var _clip: MotionClips.Clip
+var _clip_t := 0.0
+var _clip_rate := 1.0
+var _clip_for := INF           # quanto dura antes de escolher outro
+var _picks := 0
+var _spoke := false
+var _by_talk := false          # a regra tem clipes próprios para quem fala
+var _seed := 0
+var _enter: MotionClips.Clip   # sentar-se, antes da pose sentada
+var _act: MotionClips.Clip     # gesto gravado
+var _act_mode := ""
+var _walk_clip: MotionClips.Clip
+var _run_clip: MotionClips.Clip
+var _surge := 0.0              # aceleração suavizada (m/s²): o corpo pende ao arrancar e ao frear
+var _surge_speed := 0.0
+var _wait_n := 0
+var _wait_legs: Array = []
+var _wait_root := Vector3.ZERO
+var _wait_weight := 0.0
+var _hands := Vector2.ZERO     # mão esquerda e direita: 0 solta, 1 punho
 var _phase := 0.0
 var _run := 0.0
 var _stride := 1.3
@@ -78,6 +104,10 @@ var _footprints: Array[Vector3] = [Vector3.INF, Vector3.INF]
 var _offsets: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _planted := false
 var _street_motion := false
+const UPRIGHT := ["em_pe", "andar", "correr", "em_pe_falando", "conversar", "escutar", "celular"]
+const SEATS := ["sentado", "sentado_mesa", "sentar_falando", "comer"]
+const ENTER_RATE := 1.35       # o clipe de sentar roda um pouco mais rápido
+const LEAVE_RATE := 1.25
 const STREET_ACTIONS := ["", "olhar_faixa", "recuo_faixa", "agradecer_faixa"]
 var _speed_scale := 1.0
 var _age := 0.0
@@ -88,6 +118,10 @@ var _ankle_x := 0.08
 var _rest_dx := 0.0
 var _left_hip := Vector3.ZERO
 var _right_hip := Vector3.ZERO
+var _knee_at: Array[Vector3] = []
+var _ankle_at: Array[Vector3] = []
+var _heel := Vector3.ZERO
+var _toe := Vector3.ZERO
 var _thigh := 0.41
 var _a2 := 0.0
 var _b2 := 0.0
@@ -111,6 +145,11 @@ var face_on := true            # longe da câmera dá para desligar
 ## 8. O tempo dos quadros pulados é somado, então passo, fala e ação não atrasam.
 var lod := 0
 const LOD_EVERY := [1, 1, 2, 3, 8]
+const CALM := ["em_pe", "em_pe_falando", "conversar", "escutar", "celular", "telefone", "em_pe_usando", "cozinhar", "trabalhar",
+	"sentado", "sentado_mesa", "sentar_falando", "sentado_alto", "comer", "deitado", "dormir", "reclinado", "encostado", "debrucado"]
+## Tempo mínimo entre duas poses em cada nível: num monitor rápido, quem está longe não precisa
+## de 144 poses por segundo.
+const LOD_WAIT := [0.0, 0.0125, 0.025, 0.04, 0.1]
 ## Sem rosto, a camada do rosto e das mãos ainda roda quando a mão fecha (arma, soco, volante,
 ## guidão) ou o corpo está caído (olho fechado).
 const HAND_POSES := ["brigar", "guarda", "car_transition", "car_driver", "dirigir", "pedalar", "pedalar_em_pe", "bike_parado",
@@ -147,6 +186,10 @@ func setup(skeleton: Skeleton3D, proportions: Dictionary, seed_v: int) -> void:
 	var u := sk.get_bone_rest(B.CANELA_E).origin
 	var v := sk.get_bone_rest(B.PE_E).origin
 	_ankle = (_rest_root + _left_hip + u + v).y
+	_knee_at = [u, sk.get_bone_rest(B.CANELA_D).origin]
+	_ankle_at = [v, sk.get_bone_rest(B.PE_D).origin]
+	_heel = Vector3(0, -_ankle, -0.029 * H)
+	_toe = Vector3(0, -_ankle, 0.11 * H)
 	_rest_dx = u.x + v.x
 	_ankle_x = _left_hip.x + _rest_dx
 	_rest_thigh = atan2(u.z, -u.y)
@@ -166,6 +209,10 @@ func setup(skeleton: Skeleton3D, proportions: Dictionary, seed_v: int) -> void:
 		_cur_rot[i] = Quaternion.IDENTITY
 		_from_rot[i] = Quaternion.IDENTITY
 	_blink_in = 1.0 + _var * 4.0
+	_seed = absi(seed_v)
+	MotionClips.warm()
+	_pick_steps()
+	_pick_clip()
 	_lod_n = seed_v % 8            # espalha quem pula quadro (não todo mundo no mesmo quadro)
 	if j.has("child_w"):
 		var g := B.joint_positions(j)
@@ -254,10 +301,15 @@ func set_pose(p: String, fade := 0.25) -> void:
 		look = 0.0
 	_from_rot.assign(_cur_rot)
 	_from_root = _cur_root
+	var stood := pose in UPRIGHT and fade > 0.05 and lod <= 1
 	pose = p
 	pose_t = 0.0
-	_fade = maxf(fade, 0.01)
+	# agachar e levantar mexem o corpo todo: em 0,2 s pareceria um pulo
+	_fade = maxf(fade, 0.45 if fade > 0.05 and (p == "agachado" or _mode == "corpo") else 0.01)
 	_blend = 0.0
+	_picks = 0
+	_pick_clip()
+	_enter = MotionClips.clip("sentar") if stood and p in SEATS else null
 
 
 ## Troca de pose partindo de uma pose dada de fora (a do ragdoll quando ele desliga), para o
@@ -272,6 +324,9 @@ func set_pose_from(p: String, rots: Array, root: Vector3, fade := 0.4) -> void:
 	_cur_root = root
 	_fade = maxf(fade, 0.01)
 	_blend = 0.0
+	_enter = null
+	_picks = 0
+	_pick_clip()
 
 
 ## O corpo andou `off` no chão sem a pose mudar de lugar (fim do levantar): desconta do quadril.
@@ -282,7 +337,7 @@ func shift_root(off: Vector3) -> void:
 
 ## Duração das poses que acabam sozinhas.
 static func pose_length(p: String) -> float:
-	return {"levantar_costas": 1.7, "levantar_brucos": 1.9}.get(p, 0.0)
+	return {"levantar_costas": 1.7, "levantar_brucos": 1.9, "levantar_assento": 0.86}.get(p, 0.0)
 
 
 ## Onde o quadril termina no chão (frente do corpo) ao fim de uma pose de levantar.
@@ -297,6 +352,14 @@ func play_action(a: String, side := 1.0, length := -1.0) -> void:
 	action_t = 0.0
 	action_side = side
 	action_len = length if length > 0.0 else float(ACTION_LEN.get(a, 0.6))
+	var rules := MotionClips.rules("acoes")
+	var rule: Dictionary = rules.get(a, rules.get(a + ":" + hold, {}))
+	_act = null
+	if not rule.is_empty():
+		_act = MotionClips.clip(rule["clipe"])
+		_act_mode = rule["modo"]
+		if length <= 0.0:
+			action_len = float(rule.get("tempo", _act.length))
 
 
 func update(delta: float) -> void:
@@ -304,13 +367,30 @@ func update(delta: float) -> void:
 	_advance_gait(delta)
 	_lod_acc += delta
 	_lod_n += 1
-	if _lod_n < every:
+	var wait: float = LOD_WAIT[clampi(lod, 0, 4)]
+	if lod == 1 and action == "" and _blend >= 1.0 and pose in CALM:
+		wait = 0.025       # parado ou sentado, pequeno na tela: 30 poses por segundo bastam
+	if _lod_n < every or _lod_acc < wait:
 		return
 	delta = minf(_lod_acc, 0.25)
 	_lod_acc = 0.0
 	_lod_n = 0
 	t += delta
 	pose_t += delta
+	# as braçadas acompanham a velocidade de quem nada
+	_clip_t += delta * (clampf(speed / 1.2, 0.7, 1.6) if _mode == "agua" and _picks > 0 else _clip_rate)
+	# quem luta, está armado ou faz um gesto não muda de postura no meio
+	if _clip_t > _clip_for or (_by_talk and talking != _spoke) or (_mode == "agua" and (speed < 0.35) != (_picks == 0)):
+		if fight_style == "" and hold == "" and action == "":
+			_next_clip()
+	if _enter and pose_t * ENTER_RATE >= _enter.length:
+		_enter = null
+		_from_rot.assign(_cur_rot)
+		_from_root = _cur_root
+		_blend = 0.0
+		_fade = 0.35
+	_surge = lerpf(_surge, clampf((speed - _surge_speed) / maxf(delta, 0.001), -9.0, 9.0), minf(delta * 7.0, 1.0))
+	_surge_speed = speed
 	if action != "":
 		action_t += delta
 		if action_t > action_len:
@@ -450,21 +530,274 @@ func _face_layer(delta: float) -> void:
 		# Dedos em repouso ficam levemente curvos. Na corrida a mão fecha
 		# mais, sem chegar à tensão de um punho de luta.
 		grip = (0.31 if pose == "correr" else 0.14) + 0.09 * _var
-	if grip == _grip:
+	elif lod == 0:
+		grip = 0.10 + 0.08 * _var
+	var want := Vector2(grip, grip)
+	if hold == "" and not aiming and fight_style == "" and action != "soco":
+		# a mão do movimento gravado fecha junto com o gesto
+		if _act and action != "":
+			var g := _act.grip[int(clampf(action_t / action_len, 0.0, 1.0) * (_act.frames - 1))]
+			want = Vector2(want.x if _act_mode == "braco_d" else maxf(g.x, 0.1), maxf(g.y, 0.1))
+		elif _clip:
+			want = _clip.grip[int(_clip.at(_clip_t))].max(Vector2(0.1, 0.1))
+	if _hands.distance_squared_to(want) < 0.0006:
 		return
-	_grip = move_toward(_grip, grip, delta * 6.0)
+	_hands = _hands.move_toward(want, delta * 6.0)
+	_grip = maxf(_hands.x, _hands.y)
 	for k in 2:
 		var s := 1 if k == 0 else -1
+		var closed := _hands.x if k == 0 else _hands.y
 		var ax: Vector3 = _hand_a[k]
 		for f in range(1, 5):
 			for sg in 3:
-				var ang := deg_to_rad(GRIP_ANGLES[sg]) * _grip
+				var ang := deg_to_rad(GRIP_ANGLES[sg]) * closed
 				sk.set_bone_pose_rotation(Bn.finger(s, f, sg), Quaternion(ax, -float(s) * ang))
 		# polegar dobra por cima dos dedos
 		var tax: Vector3 = _thumb_a[k]
-		sk.set_bone_pose_rotation(Bn.finger(s, 0, 0), Quaternion(tax, 0.5 * _grip))
-		sk.set_bone_pose_rotation(Bn.finger(s, 0, 1), Quaternion(tax, 0.5 * _grip))
-		sk.set_bone_pose_rotation(Bn.finger(s, 0, 2), Quaternion(tax, 0.45 * _grip))
+		sk.set_bone_pose_rotation(Bn.finger(s, 0, 0), Quaternion(tax, 0.5 * closed))
+		sk.set_bone_pose_rotation(Bn.finger(s, 0, 1), Quaternion(tax, 0.5 * closed))
+		sk.set_bone_pose_rotation(Bn.finger(s, 0, 2), Quaternion(tax, 0.45 * closed))
+
+
+# ------------------------------------------------------------------ movimentos gravados
+
+## Lê o quadro `f` (fracionário) do clipe para `r` e devolve o quadril. `smooth` mistura os dois
+## quadros vizinhos; longe da câmera o mais próximo basta.
+func _sample(c: MotionClips.Clip, f: float, r: Array, smooth: bool) -> Vector3:
+	var i := int(f)
+	var k := f - i
+	var a := i * 19
+	var q := c.q
+	if not smooth:
+		for b in 19:
+			r[b] = q[a + b]
+		return _ground(r, c.root[i] * _reach, c.sole[i] * _reach)
+	var n := (i + 1) % c.frames if c.loop else mini(i + 1, c.frames - 1)
+	var e := n * 19
+	for b in 19:
+		r[b] = q[a + b].slerp(q[e + b], k)
+	return _ground(r, c.root[i].lerp(c.root[n], k) * _reach, lerpf(c.sole[i], c.sole[n], k) * _reach)
+
+
+## O clipe diz a que altura está a sola mais baixa. O quadril sobe ou desce até a desta pessoa
+## ficar igual, com as pernas que ela tem: ninguém afunda nem flutua.
+func _ground(r: Array, root: Vector3, sole: float) -> Vector3:
+	var pelvis: Quaternion = r[B.RAIZ]
+	var low := INF
+	for s in 2:
+		var b := B.COXA_E if s == 0 else B.COXA_D
+		var g: Quaternion = pelvis * (r[b] as Quaternion)
+		var y := (pelvis * (_left_hip if s == 0 else _right_hip)).y + (g * _knee_at[s]).y
+		g *= r[b + 1]
+		y += (g * _ankle_at[s]).y
+		g *= r[b + 2]
+		low = minf(low, y + minf((g * _heel).y, (g * _toe).y))
+	root.y = sole - low - _rest_root.y
+	return root
+
+
+func _hash(k: int) -> int:
+	return hash(_seed * 7919 + k * 104729) & 0x7fffffff
+
+
+## O jeito de andar e de correr é da pessoa: muda com sexo, idade e um pouco de sorte.
+func _pick_steps() -> void:
+	var steps := MotionClips.rules("passos")
+	var fem := float(j.get("fem", 0.0)) > 0.5
+	var walk: Array = steps["mulher" if fem else "homem"]
+	if float(j.get("age", 30.0)) < 12.0:
+		walk = steps["crianca"]
+	elif _age > 0.5:
+		walk = steps["idoso"]
+	var run: Array = steps["correr_mulher" if fem else "correr_homem"]
+	_walk_clip = MotionClips.clip(walk[_hash(1) % walk.size()])
+	_run_clip = MotionClips.clip(run[_hash(2) % run.size()])
+
+
+## Escolhe o clipe da pose atual. "" na lista fica com a pose calculada.
+func _pick_clip() -> void:
+	_clip = null
+	_clip_t = 0.0
+	_clip_for = INF
+	_mode = ""
+	_by_talk = false
+	var rules := MotionClips.rules("poses")
+	_rule = rules.get(pose + "_trabalho" if working else pose, rules.get(pose, {}))
+	if _rule.is_empty():
+		return
+	_mode = _rule["modo"]
+	_clip_rate = float(_rule.get("ritmo", 1.0))
+	_spoke = talking
+	_by_talk = _rule.has("falando")
+	var list: Array = _rule["clipes"]
+	if _rule.has("criancas") and float(j.get("age", 30.0)) < 18.0:
+		list = _rule["criancas"]
+	elif _rule.has("falando") and talking:
+		list = _rule["falando"]
+	elif _rule.has("bravo") and smile < -0.35:
+		list = _rule["bravo"]
+	elif _rule.has("parado") and speed < 0.35:
+		list = _rule["parado"]
+	var h := _hash(_picks + 11)
+	var name: String = list[(_picks if _rule.get("em_ordem", false) else h) % list.size()]
+	var every := float(_rule.get("troca", 0.0)) * (0.7 + 0.6 * float(h % 97) / 97.0)
+	if name != "":
+		_clip = MotionClips.clip(name, _rule.get("espelho", false) and (h >> 9) % 2 == 1)
+		_mode = String((MotionClips.spec["clipes"][name] as Dictionary).get("modo", _mode))
+		if every > 0.0:
+			_clip_for = _clip.length * ceilf(every / _clip.length)
+		elif _clip.loop:
+			_clip_t = _var * _clip.length
+	elif every > 0.0:
+		_clip_for = every
+
+
+## Passa ao próximo clipe da mesma pose, com transição.
+func _next_clip() -> void:
+	_picks = 0 if _mode == "agua" and speed < 0.35 else _picks + 1
+	var last := _clip
+	_pick_clip()
+	if last == _clip:
+		return
+	_from_rot.assign(_cur_rot)
+	_from_root = _cur_root
+	_blend = 0.0
+	_fade = 0.7
+
+
+## Põe um pedaço do clipe por cima da pose. O tronco conserva a direção que tem no clipe, seja
+## qual for o giro da bacia desta pose; os braços vão presos ao peito.
+func _overlay(r: Array, c: MotionClips.Clip, f: float, mode: String, weight: float) -> void:
+	var i := int(f)
+	var k := f - i
+	var a := i * 19
+	var e := ((i + 1) % c.frames if c.loop else mini(i + 1, c.frames - 1)) * 19
+	var first := 1 if mode == "tronco" else (9 if mode == "braco_d" else 5)
+	if first == 1:
+		var torso := (c.q[a] * c.q[a + 1]).slerp(c.q[e] * c.q[e + 1], k)
+		torso = (r[B.RAIZ] as Quaternion).inverse() * torso
+		r[1] = torso if weight >= 1.0 else (r[1] as Quaternion).slerp(torso, weight)
+		first = 2
+	var q := c.q
+	if weight >= 1.0 and lod > 0:
+		for b in range(first, 13):
+			r[b] = q[a + b]
+	elif weight >= 1.0:
+		for b in range(first, 13):
+			r[b] = q[a + b].slerp(q[e + b], k)
+	else:
+		for b in range(first, 13):
+			r[b] = (r[b] as Quaternion).slerp(c.q[a + b].slerp(c.q[e + b], k), weight)
+
+
+## Bacia, tronco e braços do passo, na mesma fase dos pés. Entre andar e correr mistura os dois
+## clipes; bem devagar o balanço encolhe para a pose média.
+func _gait_upper(r: Array, amplitude: float, sneak: bool) -> void:
+	var c := MotionClips.clip("passo_agachado") if sneak else _walk_clip
+	var run := 0.0 if sneak else _run
+	if run >= 1.0:
+		c = _run_clip
+		run = 0.0
+	var f := _phase * c.frames
+	var i := mini(int(f), c.frames - 1)
+	var a := i * 19
+	var e := ((i + 1) % c.frames) * 19
+	var k := f - i
+	var q := c.q
+	if lod > 0:
+		for b in 13:
+			r[b] = q[a + b]
+	else:
+		for b in 13:
+			r[b] = q[a + b].slerp(q[e + b], k)
+	if run > 0.0:
+		f = _phase * _run_clip.frames
+		i = mini(int(f), _run_clip.frames - 1)
+		a = i * 19
+		for b in 13:
+			r[b] = (r[b] as Quaternion).slerp(_run_clip.q[a + b], run)
+	if amplitude < (0.98 if lod == 0 else 0.72):
+		var still := c.rest()
+		for b in 13:
+			r[b] = still[b].slerp(r[b], amplitude)
+
+
+func _carry(r: Array) -> void:
+	var c := MotionClips.clip("passo_carregando")
+	_overlay(r, c, minf(_phase * c.frames, c.frames - 1.0), "bracos", 1.0)
+
+
+## Sentar-se: o corpo começa de pé na frente do assento e o quadril desce até a altura dele.
+func _sit_down(r: Array, p: String, hip: float) -> Vector3:
+	var seat := _sit(r, p, hip)
+	var c := _enter
+	var f := c.at(pose_t * ENTER_RATE)
+	var root := _sample(c, f, r, true)
+	var last := c.root[c.frames - 1] * _reach
+	var u := smoothstep(0.35, 1.0, f / (c.frames - 1))
+	root.x -= last.x
+	root.z += seat.z - last.z
+	return _feet_down(r, root, lerpf(root.y, seat.y, u))
+
+
+## Levantar-se do assento: os pés ficam, o tronco vai à frente e o quadril sobe da altura dele.
+func _stand_up(r: Array, hip: float) -> Vector3:
+	var seat := _sit(r, "sentado", hip)
+	var c := MotionClips.clip("levantar_assento")
+	var f := c.at(pose_t * LEAVE_RATE)
+	var root := _sample(c, f, r, true)
+	var first := c.root[0] * _reach
+	root.x -= first.x
+	root.z += seat.z - first.z - seat_exit_offset(pose_t)
+	return _feet_down(r, root, lerpf(seat.y, root.y, smoothstep(0.1, 0.7, f / (c.frames - 1))))
+
+
+## O quadril vai para a altura `y` do assento e os joelhos se ajustam: a sola fica onde estava.
+func _feet_down(r: Array, root: Vector3, y: float) -> Vector3:
+	var pelvis: Quaternion = r[B.RAIZ]
+	var inv := pelvis.inverse()
+	for s in 2:
+		var side := 1 if s == 0 else -1
+		var b := B.COXA_E if s == 0 else B.COXA_D
+		var hip := root + pelvis * (_left_hip if s == 0 else _right_hip)
+		var g: Quaternion = pelvis * (r[b] as Quaternion)
+		var foot: Vector3 = hip + g * _knee_at[s]
+		g *= r[b + 1]
+		foot += g * _ankle_at[s]
+		var toe := g * (r[b + 2] as Quaternion) * Vector3.BACK
+		hip.y += y - root.y
+		_plant(r, side, hip, Vector3(atan2(-toe.y, Vector2(toe.x, toe.z).length()), foot.y, foot.z), inv,
+			Vector3(foot.x - _ankle_x * side, atan2(toe.x, toe.z), 0))
+	root.y = y
+	return root
+
+
+## Quanto o corpo já foi para a frente `time` segundos depois de começar a levantar. A pose desconta
+## isto do quadril e quem move o corpo (SeatExit) soma na posição: a câmera acompanha sem pulo.
+func seat_exit_offset(time := INF) -> float:
+	var c := MotionClips.clip("levantar_assento")
+	var hip := float(j.get("hip", 0.9))
+	var whole := (c.root[c.frames - 1].z - c.root[0].z) * _reach - (hip - float(j.get("knee", 0.5))) * 0.1
+	return whole * smoothstep(0.1, 1.0, time / pose_length("levantar_assento"))
+
+
+## Na água: nadando, o corpo fica deitado logo abaixo da superfície; parado, em pé, só com a
+## cabeça e os ombros de fora.
+func _float(r: Array, hip: float) -> Vector3:
+	var c := _clip
+	_sample(c, c.at(_clip_t), r, lod == 0)
+	_head(r)
+	if _picks == 0:
+		return Vector3(0, 0.06 - float(j.get("shoulder", H * 0.81)) + 0.03 * sin(t * 1.7), 0)
+	return Vector3(0, 0.05 - hip + 0.02 * sin(t * 2.6), 0)
+
+
+## Mostra um instante de um clipe, sem transição (ferramentas de conferência).
+func show_clip(c: MotionClips.Clip, time: float) -> void:
+	var root := _sample(c, c.at(time), _cur_rot, true)
+	for i in _cur_rot.size():
+		sk.set_bone_pose_rotation(i, _cur_rot[i])
+	sk.set_bone_pose_position(B.RAIZ, _rest_root + root)
 
 
 # ------------------------------------------------------------------ ajudas
@@ -519,12 +852,22 @@ func _head(r: Array, pitch := 0.0) -> void:
 func _compute(p: String, r: Array) -> Vector3:
 	var root := Vector3.ZERO
 	var hip := float(j.get("hip", 0.9))
+	if _enter:
+		return _sit_down(r, p, hip)
+	if _clip and _mode == "corpo":
+		root = _sample(_clip, _clip.at(_clip_t), r, lod == 0)
+		_head(r, float(_rule.get("cabeca", 0.0)))
+		return _finish(p, r, root)
+	if _clip and _mode == "agua":
+		return _float(r, hip)
+	if p == "levantar_assento":
+		return _stand_up(r, hip)
 	match p:
 		"car_transition":
 			return _through_door(r, hip)
 		"andar", "correr", "esgueirar":
 			root = _locomotion(r, p)
-		"sentado", "sentado_mesa", "sentado_alto", "dirigir", "car_driver", "car_passenger", "comer", "balanco":
+		"sentado", "sentado_mesa", "sentar_falando", "sentado_alto", "dirigir", "car_driver", "car_passenger", "comer", "balanco":
 			root = _sit(r, p, hip)
 		"deitado", "dormir", "intimidade", "morto", "caido":
 			root = _lie(r, p, hip)
@@ -567,15 +910,18 @@ func _compute(p: String, r: Array) -> Vector3:
 			root = Vector3(0, -hip * 0.42, -0.06 * H)
 			_head(r, -20)
 		"em_pe_usando", "cozinhar", "trabalhar":
-			_stand(r)
+			root = _wait(r)
 			var w := sin(t * 3.1 + _var * 5.0)
 			var w2 := sin(t * 2.3 + 1.0)
 			_arm(r, 1, 38 + 8 * w, 8, 70 + 10 * w2)
 			_arm(r, -1, 40 - 8 * w2, 8, 68 + 12 * w)
 			r[B.COLUNA] = r[B.COLUNA] * qx(6)
-			_head(r, 18)
+			_head(r, 18 - 14 * smoothstep(0.72, 0.95, sin(t * 0.7 + _var * 9.0)))
 		"em_pe_falando", "conversar", "escutar":
-			_conversation(r, p == "escutar")
+			if _clip and p != "escutar":
+				root = _wait(r)
+			else:
+				_conversation(r, p == "escutar")
 		"cena_oferecer", "cena_indicar", "cena_baixar", "cena_acolher":
 			_conversation(r, false)
 			var reach := smoothstep(0.08, 0.63, pose_t) * (1.0 - smoothstep(1.65, 2.55, pose_t))
@@ -604,12 +950,8 @@ func _compute(p: String, r: Array) -> Vector3:
 			_arm(r, 1, 120 + 10 * s1, 30, 120)
 			_arm(r, -1, 115 - 10 * s1, 30, 125)
 			_head(r, -15)
-		"celular":
-			_stand(r)
-			_arm(r, -1, 25, 25, 150, 20)
-			_arm(r, 1, 0, 6, 10)
-			look = sin(t * 0.5) * 0.3
-			_head(r, 8)
+		"celular", "telefone":
+			root = _wait(r)
 		"binoculo":
 			_stand(r)
 			_arm(r, 1, 62, 4, 112, 0, 28)
@@ -715,13 +1057,11 @@ func _compute(p: String, r: Array) -> Vector3:
 			_head(r, 14 + 2 * sin(t * 0.7))
 		"pescar_puxar":
 			# brigando com o peixe: corpo para trás, vara alta, mão esquerda girando a manivela
-			_leg(r, 1, 14, 20, -6, 4)
-			_leg(r, -1, -8, 6, 4, 4)
+			root = _wait(r)
 			var crank := t * 9.0
 			_arm(r, -1, 95 + 6 * sin(t * 3.0), 6, 40, 0, 12)
 			_arm(r, 1, 55 + 10 * sin(crank), 14 + 8 * cos(crank), 80, 0, 24)
 			r[B.COLUNA] = qx(-12)
-			root = Vector3(0, -0.02 * H, -0.03 * H)
 			_head(r, 6)
 		"escovar":
 			# escovando o cavalo: braço direito em círculos na altura do lombo
@@ -747,11 +1087,23 @@ func _compute(p: String, r: Array) -> Vector3:
 			_leg(r, -1, 20 + 30 * sin(pose_t * 4.1 + 2.0), 50)
 			root = Vector3(0, -float(j.get("hip", 0.9)) * 0.5, 0)
 		_:
-			if p == "em_pe" and _street_motion and not talking:
+			if p == "em_pe":
 				root = _wait(r)
 			else:
 				_stand(r)
 			_head(r)
+	if _clip:
+		if hold == "" and not aiming:
+			_overlay(r, _clip, _clip.at(_clip_t), _mode, 1.0)
+			if _mode == "tronco":
+				_head(r)
+	elif carrying and p == "em_pe":
+		_carry(r)
+	return _finish(p, r, root)
+
+
+## Arma, perna ferida, luta, gestos e desvio de ombro, por cima de qualquer pose.
+func _finish(p: String, r: Array, root: Vector3) -> Vector3:
 	if hold != "" and p in ["em_pe", "andar", "correr", "esgueirar", "encolhido", "choque"]:
 		_weapon_layer(r)
 	if limp > 0.0 and p in ["andar", "correr", "esgueirar"]:
@@ -971,6 +1323,24 @@ func _stand(r: Array) -> void:
 ## Em pé sem apoio externo. A bacia repousa mais sobre uma perna e só muda
 ## de lado de tempos em tempos. As duas solas permanecem no chão.
 func _wait(r: Array) -> Vector3:
+	# O peso muda de perna devagar. Longe, as pernas valem por quatro atualizações.
+	_wait_n = (_wait_n + 1) % 4 if lod > 0 else 0
+	if _wait_n == 0 or _wait_legs.is_empty():
+		_wait_pelvis(r)
+		if lod > 0:
+			_wait_legs = r.slice(13, 19)
+			_wait_legs.append(r[B.RAIZ])
+	else:
+		for b in 6:
+			r[13 + b] = _wait_legs[b]
+		r[B.RAIZ] = _wait_legs[6]
+	if _clip and _mode == "tronco" and hold == "":
+		return _wait_root      # o clipe cobre da cintura para cima
+	_wait_torso(r)
+	return _wait_root
+
+
+func _wait_pelvis(r: Array) -> void:
 	var habit := _var * 2.0 - 1.0
 	var cycle := t * (0.55 + _var * 0.22)
 	var shift := 2.0 * smoothstep(-0.38, 0.38, sin(cycle)) - 1.0
@@ -980,8 +1350,15 @@ func _wait(r: Array) -> Vector3:
 	var step := _reach * 0.055 * habit
 	var inv := pelvis.inverse()
 	r[B.RAIZ] = pelvis
-	_plant(r, 1, _rest_root + root + pelvis * _left_hip, Vector3(0, _ankle, step), inv)
-	_plant(r, -1, _rest_root + root + pelvis * _right_hip, Vector3(0, _ankle, -step), inv)
+	_plant(r, 1, _rest_root + root + pelvis * _left_hip, Vector3(0, _ankle, step), inv, Vector3(0.012, 0.16, 0))
+	_plant(r, -1, _rest_root + root + pelvis * _right_hip, Vector3(0, _ankle, -step), inv, Vector3(-0.012, -0.16, 0))
+	_wait_root = root
+	_wait_weight = weight
+
+
+func _wait_torso(r: Array) -> void:
+	var habit := _var * 2.0 - 1.0
+	var weight := _wait_weight
 	# Breves olhares alternados, com pausas entre eles. A mão acompanha a
 	# transferência de peso e fica relaxada enquanto a pessoa espera.
 	var glance := sin(t * (0.8 + _var * 0.33) + 1.8) if action == "" else 0.0
@@ -992,7 +1369,6 @@ func _wait(r: Array) -> Vector3:
 	_arm(r, 1, 3.0 - 3.0 * weight, 5.0, 11.0 + 6.0 * habit)
 	_arm(r, -1, 3.0 + 3.0 * weight, 5.0, 11.0 - 6.0 * habit)
 	_breath(r)
-	return root
 
 
 ## Cinemática da passada. A fase representa um ciclo de dois passos. A distância
@@ -1152,13 +1528,10 @@ func _locomotion(r: Array, p: String) -> Vector3:
 	var sneak := p == "esgueirar"
 	var a := _phase * TAU
 	var strength := smoothstep(0.0, 1.10, speed * _speed_scale) * (0.7 if sneak else 1.0)
-	var swing := cos(a - 0.20)
 	var weight := sin(a - 0.14)
 	var amplitude := strength * (1.0 - 0.22 * _age)
-	var twist := swing * lerpf(5.0, 9.0, _run) * amplitude
-	var roll := weight * 2.2 * amplitude
-	var pelvis := qy(-twist) * qz(roll)
-	r[B.RAIZ] = pelvis
+	_gait_upper(r, amplitude, sneak)
+	var pelvis: Quaternion = r[B.RAIZ]
 	var left := _foot_path(_phase, strength)
 	var right_phase := _phase + 0.5 if _phase < 0.5 else _phase - 0.5
 	var right := _foot_path(right_phase, strength)
@@ -1186,16 +1559,13 @@ func _locomotion(r: Array, p: String) -> Vector3:
 	var inv := pelvis.inverse()
 	_plant(r, 1, hip_l + root, left, inv, lock_l)
 	_plant(r, -1, hip_r + root, right, inv, lock_r)
-	# O peito gira contra a bacia. Ombros e braços chegam um pouco depois do pé.
-	var lean := lerpf(4.0, 14.0, _run) * strength + (20.0 if sneak else 0.0) + _age * 3.0
-	r[B.COLUNA] = qx(lean) * qz(-roll * 0.7) * qy(0.7 * twist)
-	r[B.PEITO] = qy(twist)
-	r[B.PESCOCO] = qy(-0.55 * twist)
-	_head(r, -lean * 0.8 + 1.2 * bob)
-	var arm := cos(a - 0.36) * lerpf(17.0, 37.0, _run) * amplitude
-	var elbow := lerpf(15.0, 77.0, _run)
-	var reach := lerpf(2.0, 6.0, _run)
-	var out := 4.0 + 3.0 * _run
+	# Tronco e braços vêm do passo gravado desta pessoa. A idade curva as costas e o corpo pende
+	# para a frente ao arrancar e para trás ao frear.
+	var lean := _age * 5.0 - 11.0 * _run + clampf(_surge * 1.5, -9.0, 8.0) * (1.0 - _age * 0.5)
+	r[B.COLUNA] = r[B.COLUNA] * qx(lean)
+	if carrying:
+		_carry(r)
+	_head(r, -lean * 0.8 - (30.0 if sneak else 0.0))
 	if walking:
 		# A cabeça aponta primeiro para a próxima rua. O peito segue e o
 		# corpo inclina para dentro, sobretudo na corrida. O desvio de ombro
@@ -1204,15 +1574,6 @@ func _locomotion(r: Array, p: String) -> Vector3:
 			var bend := rad_to_deg(turn) * strength * (1.0 - absf(dodge))
 			r[B.PEITO] = r[B.PEITO] * qy(0.23 * bend) * qz(-bend * (0.07 + 0.09 * _run))
 			r[B.CABECA] = r[B.CABECA] * qy(0.65 * bend)
-		var habit := _var * 2.0 - 1.0
-		arm *= 1.0 + habit * 0.17
-		elbow += 6.0 * habit
-		r[B.OMBRO_E] = qz(1.7 * habit) * qx(arm * 0.12)
-		r[B.OMBRO_D] = qz(1.7 * habit) * qx(-arm * 0.12)
-		r[B.MAO_E] = qx(arm * 0.21) * qz(3.0)
-		r[B.MAO_D] = qx(-arm * 0.21) * qz(-3.0)
-	_arm(r, 1, reach - arm, out, elbow + maxf(-arm, 0.0) * 0.48)
-	_arm(r, -1, reach + arm, out, elbow + maxf(arm, 0.0) * 0.48)
 	return root
 
 
@@ -1598,6 +1959,10 @@ func _weapon_layer(r: Array) -> void:
 ## Gestos e ações de combate por cima da pose. Devolve true se tratou.
 func _action_layer(r: Array) -> bool:
 	var u := clampf(action_t / maxf(action_len, 0.01), 0.0, 1.0)
+	if _act:
+		var weight := smoothstep(0.0, 0.16, action_t) * smoothstep(0.0, 0.2, action_len - action_t)
+		_overlay(r, _act, u * (_act.frames - 1), _act_mode, weight)
+		return true
 	var k := sin(u * PI)
 	match action:
 		"olhar_faixa":

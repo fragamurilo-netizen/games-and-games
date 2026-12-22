@@ -1213,6 +1213,9 @@ func _ground_pace(p: Person) -> float:
 
 
 func _step(p: Person, delta: float, dmin := 0.0) -> void:
+	if p.rising > 0.0:
+		p.rising -= delta
+		return
 	if p.state == Person.FLEE and not p.has_meta("fuga_ok"):
 		# Fuga longa usa as calçadas da região. A curta desvia da parede mais próxima.
 		p.set_meta("fuga_ok", true)
