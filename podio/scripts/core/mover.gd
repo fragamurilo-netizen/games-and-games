@@ -35,6 +35,12 @@ var clip_t := 0.0                  # tempo que resta de um movimento capturado
 var freeze := false                # não anda durante a ação
 var turn := 12.0
 var data := {}
+## Corpo com peso (desligado por padrão): arranca devagar, freia, perde velocidade na curva e inclina.
+var inert := false
+var grip_v := 11.0                 # quanto segura na curva (m/s²)
+var pace := 1.0                    # uns correm mais que outros
+var slide := false                 # desloca de lado olhando para `face` (marcação)
+var _ln := Vector2.ZERO
 var _j0 := -1.0
 var _jt := 0.0
 var _jh := 0.0
@@ -114,7 +120,13 @@ func step(dt: float, anim := true) -> void:
 	# andar
 	var d := Vector3(goal.x - p.x, 0, goal.z - p.z)
 	var want := d.normalized() * minf(top, d.length() * 5.0) if d.length() > 0.04 and not freeze else Vector3.ZERO
-	if y <= 0.02:
+	var v0 := v
+	if inert:
+		if y <= 0.02:
+			var L := d.length()
+			want = d.normalized() * minf(top * pace, sqrt(2.0 * acc * 0.75 * L)) if L > 0.06 and not freeze else Vector3.ZERO
+			_push(want, dt)
+	elif y <= 0.02:
 		v = v.move_toward(want, acc * dt)
 	p += v * dt
 	if k >= 0.0:
@@ -128,7 +140,7 @@ func step(dt: float, anim := true) -> void:
 			freeze = false
 	var sp := v.length()
 	var want_yaw := yaw
-	var running := sp > 2.2 and k < 0.0 and clip_t <= 0.0 and y <= 0.02
+	var running := sp > (3.7 if slide and face != null else 2.2) and k < 0.0 and clip_t <= 0.0 and y <= 0.02
 	if running:
 		want_yaw = atan2(v.x, v.z)
 	elif face != null:
@@ -137,7 +149,10 @@ func step(dt: float, anim := true) -> void:
 			want_yaw = atan2(f.x, f.z)
 	yaw = lerp_angle(yaw, want_yaw, 1.0 - exp(-dt * turn))
 	a.position = Vector3(p.x, p.y + y, p.z)
-	a.rotation.y = yaw
+	if inert and dt > 0.0:
+		_tilt((v - v0) / dt, dt)
+	else:
+		a.rotation.y = yaw
 	if not anim:
 		return
 	if k >= 0.0:
@@ -182,10 +197,35 @@ func _pose_keys(dt: float) -> Dictionary:
 func _shuffle(r: Dictionary, dt: float) -> void:
 	var l := Basis(Vector3.UP, yaw).inverse() * v
 	var sp := Vector2(l.x, l.z).length()
-	_ph += dt * (1.2 + sp * 1.4)
+	var fr := 1.2 + sp * (1.4 if not inert else 0.7)
+	_ph += dt * fr
 	var ph := _ph * TAU
 	var am := clampf(sp / 1.8, 0.0, 1.0)
-	var d := Vector3(l.x, 0, l.z).normalized() * 0.17 * am if sp > 0.1 else Vector3.ZERO
+	# com peso, o passo tem o tamanho que o pé precisa para não patinar
+	var amp := 0.17 * am if not inert else minf(sp / (TAU * fr) * 1.15, 0.26)
+	var d := Vector3(l.x, 0, l.z).normalized() * amp if sp > 0.1 else Vector3.ZERO
 	r["fl"] = (r["fl"] as Vector3) + d * cos(ph) + Vector3(0, maxf(0, sin(ph)) * 0.09 * am, 0)
 	r["fr"] = (r["fr"] as Vector3) - d * cos(ph) + Vector3(0, maxf(0, -sin(ph)) * 0.09 * am, 0)
 	r["hip"] = (r["hip"] as Vector3) + Vector3(0, sin(_ph * 5.0) * 0.010 * (1.0 - am), 0)
+
+
+## Muda a velocidade como um corpo de verdade: a arrancada enfraquece perto do máximo e a curva depende do atrito.
+func _push(want: Vector3, dt: float) -> void:
+	var sp := v.length()
+	if sp < 0.6:
+		v = v.move_toward(want, acc * dt)
+		return
+	var f := v / sp
+	var dv := want - v
+	var al := dv.dot(f)
+	var side := dv - f * al
+	al = clampf(al, -acc * 1.1 * dt, acc * lerpf(1.0, 0.45, clampf(sp / 8.0, 0.0, 1.0)) * dt)
+	v += f * al + side.limit_length(grip_v * dt)
+
+
+## O tronco inclina para onde o corpo acelera, com o pé no chão.
+func _tilt(ac: Vector3, dt: float) -> void:
+	var l := Basis(Vector3.UP, yaw).inverse() * ac
+	var w := Vector2(clampf(l.z * 0.016, -0.16, 0.16), clampf(l.x * 0.022, -0.22, 0.22)) if y <= 0.02 and k < 0.0 and clip_t <= 0.0 else Vector2.ZERO
+	_ln = _ln.lerp(w, 1.0 - exp(-dt * 9.0))
+	a.rotation = Vector3(_ln.x, yaw, -_ln.y)
