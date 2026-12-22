@@ -81,7 +81,7 @@ void vertex() {
 		// Só para a lente do jogador: nas sombras a "câmera" é a luz, longe daqui, e a sombra
 		// continua com cabeça. O que fica dentro do raio desce para dentro do pescoço.
 		if (distance(wp, cv_fp_head.xyz) < cv_fp_head.w && distance(CAMERA_POSITION_WORLD, cv_fp_head.xyz) < 0.95) {
-			VERTEX = (inverse(MODEL_MATRIX) * vec4(cv_fp_head.xyz - vec3(0.0, cv_fp_head.w, 0.0), 1.0)).xyz;
+			VERTEX = (inverse(MODEL_MATRIX) * vec4(cv_fp_head.xyz - vec3(0.0, cv_fp_head.w * 1.8, 0.0), 1.0)).xyz;
 		}
 	}
 	body_y = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - NODE_POSITION_WORLD.y;

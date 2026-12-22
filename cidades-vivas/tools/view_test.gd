@@ -64,6 +64,7 @@ func _run() -> void:
 	pl = g.player
 	rig = g.camera
 	g.sky.fixed_hour = _hour
+	Clock.minutes = floorf(Clock.minutes / 1440.0) * 1440.0 + _hour * 60.0
 	await _frames(20)
 	_check(rig.view == CameraRig.ISO and rig.cam.projection == Camera3D.PROJECTION_ORTHOGONAL, "a partida de teste começa isométrica")
 	if _on("rua"):
@@ -205,9 +206,14 @@ func _car() -> void:
 	await _shot("22_carro_painel")
 	rig.look_deg = -7.0
 	var h := car.rotation.y
-	for i in 70:
-		car.drive(1.0 / 60.0, 1.0, 0.0, 0.0 if i < 30 else 0.7, false)
-		await _frames(1)
+	var start := car.global_position
+	Input.action_press("pedal_frente")
+	await _frames(50)
+	Input.action_press("mover_esq", 0.6)
+	await _frames(35)
+	Input.action_release("mover_esq")
+	Input.action_release("pedal_frente")
+	_check(car.global_position.distance_to(start) > 1.0, "o carro andou (%.1f m)" % car.global_position.distance_to(start))
 	_check(absf(wrapf(car.rotation.y - h, -PI, PI)) < 0.02 or car.global_basis.z.dot(rig.forward_flat()) > 0.8, "a vista acompanha a curva")
 	await _shot("23_carro_andando")
 

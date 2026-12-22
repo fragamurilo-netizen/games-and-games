@@ -14,7 +14,7 @@ signal view_changed(view: int)
 
 enum { ISO, THIRD, FIRST }
 const VIEWS := ["isometrica", "terceira", "primeira"]   ## valores salvos nas opções
-const LOOK_MIN := -80.0       ## olhar para o chão
+const LOOK_MIN := -74.0       ## olhar para o chão
 const LOOK_MAX := 72.0        ## olhar para o céu
 const LOOK_REST := -7.0
 const TP_NEAR := 1.6          ## 3ª pessoa: distância mínima e máxima até o jogador
@@ -69,6 +69,8 @@ var _look_idle := 0.0
 var _head_hidden := false
 var _probe := SphereShape3D.new()
 var _pl: Player
+var _grip := GripPose.new()
+var _lift := 0.0              ## sobe a vista do veículo quando outro carro tapa atrás
 
 
 func _ready() -> void:
@@ -446,6 +448,12 @@ func _perspective(delta: float, snap: bool) -> void:
 	cam.far = 16000.0
 	cam.fov = _fov_cur
 	cam.global_transform = xf
+	if is_instance_valid(_pl) and target == _pl and _pl.mode == Player.FOOT and not _pl.binoculars \
+			and _pl._firearm() and is_instance_valid(_pl.held) and _pl.held.firearm:
+		if is_first():
+			_grip.first_person(_pl, xf, delta)
+		else:
+			_grip.third_person(_pl)
 
 
 func _ease_fov(to: float, delta: float, snap: bool) -> void:
@@ -462,7 +470,7 @@ func _third(delta: float, snap: bool, basis: Basis, at: Vector3, veh: Vehicle) -
 		side = 0.0
 		h = size.y * 0.8 + 0.25
 		# velocidade abre a lente e afasta um pouco
-		want = size.z * 0.62 + 1.6 + tp_dist * 0.75 + clampf(absf(veh.speed) / 30.0, 0.0, 1.0) * 1.1
+		want = size.z * 0.55 + 1.2 + tp_dist * 0.6 + clampf(absf(veh.speed) / 30.0, 0.0, 1.0) * 1.1
 	elif target is Player:
 		h = clampf(_head_center(_pl).y - _pl.global_position.y - 0.08, 0.35, 1.75)
 		if aiming:
@@ -480,7 +488,13 @@ func _third(delta: float, snap: bool, basis: Basis, at: Vector3, veh: Vehicle) -
 	_tp_cur = lerpf(_tp_cur, want, k)
 	var speed_fov := clampf(absf(veh.speed) / 34.0, 0.0, 1.0) * 9.0 if veh else 0.0
 	_ease_fov(48.0 if aiming else 64.0 + speed_fov, delta, snap)
-	var eye := at + Vector3.UP * _pivot_h
+	if veh and not snap:
+		# Carro parado logo atrás taparia a vista: a câmera sobe por cima dele.
+		var behind := _free_way(at + Vector3.UP * _pivot_h, basis.z, _tp_cur, 1 | 4 | 32, veh)
+		_lift = lerpf(_lift, 1.0 if behind < _tp_cur * 0.95 else 0.0, 1.0 - exp(-4.0 * delta))
+	else:
+		_lift = 0.0
+	var eye := at + Vector3.UP * (_pivot_h + _lift * 1.15)
 	var right := basis.x
 	# O ombro também respeita a parede; depois a câmera recua a partir dele.
 	eye += right * _free_way(eye, right, _shoulder)
@@ -521,10 +535,12 @@ func _first(delta: float, snap: bool, basis: Basis, at: Vector3, veh: Vehicle) -
 	var off := _eye_off.lerp(raw, clampf(head_bob, 0.0, 1.0) * 0.7)
 	var ahead := -basis.z
 	ahead.y = 0.0
-	ahead = ahead.normalized() * 0.07 if ahead.length_squared() > 0.0001 else Vector3.ZERO
+	# Olhando para baixo a cabeça de verdade avança: a vista passa à frente do peito e do pescoço.
+	var reach := 0.07 + 0.15 * smoothstep(20.0, 70.0, -look_deg)
+	ahead = ahead.normalized() * reach if ahead.length_squared() > 0.0001 else Vector3.ZERO
 	var center := at + off
 	# A testa não atravessa a parede em que o jogador encosta.
-	return Transform3D(basis, center + ahead * (_free_way(center, ahead, 0.07) / 0.07))
+	return Transform3D(basis, center + ahead * (_free_way(center, ahead, reach) / reach))
 
 
 ## Centro dos olhos na pose atual, qualquer que seja ela (de pé, sentado, nadando, deitado).
@@ -569,14 +585,16 @@ func _vehicle_size(v: Vehicle) -> Vector3:
 
 
 ## Quanto dá para andar nessa direção sem entrar em parede, laje, chão ou porta fechada.
-func _free_way(from: Vector3, dir: Vector3, want: float) -> float:
+func _free_way(from: Vector3, dir: Vector3, want: float, mask := 1 | Door.LAYER_CAMERA, skip: CollisionObject3D = null) -> float:
 	if want <= 0.001 or not is_inside_tree():
 		return maxf(want, 0.0)
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = _probe
 	q.transform = Transform3D(Basis.IDENTITY, from)
 	q.motion = dir.normalized() * want
-	q.collision_mask = 1 | Door.LAYER_CAMERA
+	q.collision_mask = mask
+	if skip:
+		q.exclude = [skip.get_rid()]
 	var r := get_world_3d().direct_space_state.cast_motion(q)
 	return want * r[0] if r.size() == 2 else want
 

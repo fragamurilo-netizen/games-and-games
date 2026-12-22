@@ -31,7 +31,7 @@
  "_perspectiva": "O que muda em 1ª e 3ª pessoa, por nível, por cima da tabela qualidade. Da rua se vê o chão de lado e o rosto de perto: sombra em 4 faixas, reflexo no chão molhado e no vidro, luz que rebate entre as paredes (ssil) e raios de sol (volumetrica).",
  "perspectiva": {
   "baixa": {"sombra_distancia": 120, "sombra_cortes": 2},
-  "media": {"sombra_distancia": 200, "sombra_cortes": 4, "sombra_mapa": 4096, "ssr": true, "ssr_passos": 24, "ssil": true, "ssao_forca": 1.5},
+  "media": {"sombra_distancia": 200, "sombra_cortes": 4, "sombra_mapa": 4096, "ssr": true, "ssr_passos": 24, "ssao_forca": 1.5},
   "alta": {"sombra_distancia": 320, "sombra_cortes": 4, "sombra_mapa": 4096, "ssr_passos": 40, "ssil": true, "ssao_forca": 1.6, "volumetrica": true, "volumetrica_res": 80, "volumetrica_prof": 64},
   "ultra": {"sombra_distancia": 450, "sombra_cortes": 4, "ssr_passos": 64, "ssil": true, "ssao_forca": 1.7}
  },
