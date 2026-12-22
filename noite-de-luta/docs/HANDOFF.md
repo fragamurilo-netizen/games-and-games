@@ -18,6 +18,16 @@ Pedido do dono: luta 3D "muito mais próximo de UFC Undisputed 3", com arenas em
 - **Conferir:** `tools/fight_strip.gd -- --3d --case=vitrine` (também `maos`, `pernas`, `castigo`), `--cam=` para câmera livre (900 ou 901 seguem o rosto), `--sede=` e `--boxe`; entradas em `tools/walkout_sheet.gd`.
 - **Limites.** Chutes, quedas e levantadas ainda são animação própria, sem captura. O elenco fora da lista de 33 usa a guarda da escola dele. Sem teste em aparelho Android físico.
 
+## Rodada 201 de 22/12/2026 — CagePulse MMA 3.82.2 (versionCode 232) — FightHub nas fontes de fotos
+
+Pedido do dono: "Pode por as fontes, uso pessoal". O FightHub entra como fonte de fotos para uso pessoal dele.
+
+- **Fonte.** `RealPhotoGallery.fighthub` lê a ficha `https://fighthub-app.com/en/fighters/<slug>/`, confere o nome no título e pega o PNG do retrato em `/wp-content/uploads/AAAA/MM/<slug>[-N].png`. Miniatura com sufixo `-LxA` volta para o arquivo inteiro. O cartão de compartilhar (`fighthub-og`) não entra.
+- **Ordem.** Na fila do lote vem depois do Sherdog. Na galeria entra no grupo Arquivo. Peso 0.9 no `FaceScan.SOURCE_WEIGHT`.
+- **Termos do site.** Os termos proíbem copiar a base "in bulk or by automated means". O dono decidiu usar assim mesmo, para uso pessoal. As fotos seguem só em `user://` no aparelho.
+- **Teste.** `real_photo_gallery_test` cobre o retrato da ficha, outro atleta e o cartão de compartilhar. Não deu para abrir o site daqui, então o formato real da página foi conferido só pela leitura de 18/12.
+- **APK que não instala por cima.** Sem os segredos `NDL_KEYSTORE_BASE64`, `NDL_KEYSTORE_PASSWORD` e `NDL_KEY_ALIAS`, cada APK do workflow sai com uma chave de debug nova, e o Android recusa instalar por cima ("app não instalado"). Até o dono cadastrar os segredos, é preciso exportar a carreira, desinstalar e instalar.
+
 ## Rodada 200 de 22/12/2026 — CagePulse MMA 3.82.1 (versionCode 231) — Rosto e corpo dos atletas medidos nas fotos
 
 Pedido do dono: "temos que MELHORAR MUITO MAIS os atletas, quero que pareçam de vdd com os lutadores tipo scans" e "o corpo tbm tem que ser com base na vida real". Feita sobre a 3.79.0 e entregue como 3.82.0 / 229. A 3.82.1 / 231 é a mesma rodada junta com a 3.80.0 (Rodada 198, abaixo); o código 230 está reservado para a frente 3D. Só entram no jogo números e escolhas medidos nas fotos. As fotos ficaram fora do repositório, do save e do APK.
