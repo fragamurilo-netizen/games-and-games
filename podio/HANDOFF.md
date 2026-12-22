@@ -72,7 +72,19 @@ No mesmo dia, `flow_test --dias=2` passou com 19 provas e `pad_test` passou inte
   direção e tempo (rasteira, alta e defesa), bowled, LBW, pegada, run out, wide, no-ball com free hit e super over.
   Encurtado para 1, 2 ou 3 overs por lado, conforme a opção de duração. Em 12 torneios do robô: 5 ouros, 3 pratas, 1 bronze
   e 3 quartos lugares, com 12 a 13 corridas por entrada e 3,5 a 7 minutos por torneio.
-<!-- outro-topico -->
+- **`core/mover.gd` (compartilhado):** opções novas, desligadas por padrão: `inert` (aceleração, frenagem e limite de
+  curva), inclinação do corpo, passo lateral sem escorregar, `grip_v`, `pace`, `slide`.
+- **`sports/team.gd`** (futebol, handebol, hóquei, polo, lacrosse; base de basquete, rúgbi e flag): corrida com peso
+  (menos no polo), bola tocada à frente e quicada com a mão, faltas, barreira, pênaltis, amarelo e vermelho com
+  expulsão, lateral com as mãos, escanteio com área cheia, tabelas.
+- **`sports/basket.gd`** (5x5 e 3x3): aro e tabela com colisão real, tempo do arremesso decide curto ou longo, rebote
+  com salto, bloqueio de rebote, corta-luz, falta no arremesso e lance livre.
+- **`sports/volley.gd`** (quadra e praia): rodízio, saque com efeito ou flutuante, ataque do fundo, cobertura de
+  bloqueio, bola de graça, bola que quica depois do ponto.
+- **`sports/skate.gd`** (rua, park, BMX): tipo de grind pela direção, barra de equilíbrio, manual ligando combos,
+  bônus de switch, truque repetido vale menos, pés presos ao shape.
+- **Ferramentas:** `tools/medias.sh "provas" "sementes"` (médias por partida; `DIF=0|2`, `PULA=1` pula o chk) e
+  `tools/aro_test.gd`.
 - Esportes de time (`team.gd`, `basket.gd`, `rugby.gd`): tempos oficiais encurtados (dicionário `REG`), prorrogação, gol de
   ouro e pênaltis conforme o esporte, marcação individual, colisão entre corpos, bola com arrasto e efeito, trave de verdade
   e rede de pano (`scripts/venue/net_cloth.gd`).
@@ -111,11 +123,17 @@ imprime placar, chutes e posse; sem isso, nada aparece.
 2. **Pentatlo moderno** no formato de 2028: esgrima, natação, pista de obstáculos e corrida com tiro a laser. Não começou.
    Reaproveitar `fencing.gd`, `swim.gd`, `shooting.gd` e `race_*.gd`; só a pista de obstáculos é nova.
 3. **Revisão geral** de física, diversão, luz e IA dos rivais. Só os esportes citados em "Estado" passaram por ela. Os itens
-   4 a 11 são o que já se sabe.
+   4 a 11 são o que já se sabe, e nos esportes de time, skate e BMX ficou pela metade:
+   - Flag: o robô termina quase sempre em 4º (flag_m 4,4,4; flag_f 2,4,4). Já era difícil antes; pode ter piorado.
+   - Futebol: rivais fracos contra o robô (3,0 a 1,5 e 2,5 a 0,7 gols por jogo), poucos escanteios e laterais.
+   - Rúgbi masculino fácil (robô 1º nas 3 sementes). Hóquei e polo com poucos chutes.
+   - Basquete: rivais quase não acertam de três; a câmera aberta não enquadra bem o lance livre.
+   - Skate: a queda ainda é um escorregão simples. Notas ajustadas só contra o robô, que raramente cai.
+   - BMX não ganhou equilíbrio nem manual, só as mudanças gerais. O surfe do Pódio não foi mexido.
 4. Beisebol e softbol: rever o equilíbrio. Em 4 sementes por prova o robô ficou com 2 pratas e 2 quartos lugares em cada
    uma, sem ouro, e houve um jogo com 11 corridas numa entrada. Cada torneio leva de 7 a 9 minutos e meio. Todo rebatedor é
-   destro. Os capacetes foram refeitos e o cabelo
-   não atravessa mais nas fotos feitas.
+   destro. Os capacetes foram refeitos e o
+   cabelo não atravessa mais nas fotos feitas.
 5. Encurtar o tênis de mesa (`mesa_m`). Sugestão: ganhar em 7.
 6. Água nova também em águas abertas e triatlo (`race_pace.gd` ainda usa `Stage.water`).
 7. Raquetes: falta chamar `NetCloth.ball` para a rede reagir à bola (no vôlei já reage).
@@ -132,13 +150,16 @@ imprime placar, chutes e posse; sem isso, nada aparece.
 
 ## Não verificado
 
+- Pessoa jogando, controle de verdade, desempenho em placa de vídeo real (até aqui só por software).
+- Visual depois das mudanças: futebol, handebol, críquete, rúgbi, flag, vôlei de praia, park e BMX foram vistos só em uma foto
+  cada, sem erro aparente. Hóquei, polo, lacrosse e 3x3 não foram vistos. Barreira, cartões, escanteio, lateral, enterrada e
+  rebote também não.
+- Nenhuma partida foi conferida especificamente com expulsão.
 - Críquete jogado por uma pessoa: só o robô jogou.
 - Beisebol e softbol jogados por uma pessoa: só o robô jogou, e as fotos cobrem rebatida, arremesso e defesa, não o home run
   nem a escorregada na base.
 - Os cristais dos collants depois do último acerto de posição não foram fotografados de novo.
-- Desempenho em placa de vídeo real. Até aqui só houve renderização por software.
-- Controle físico e vibração de verdade.
-- O `.exe` no Windows. O pacote exportado para Linux passou em 8 provas e desenhou certo; o Wine daqui não abre nem o
+- O `.exe` no Windows. O pacote 0.3 exportado para Linux, com o mesmo conteúdo, passou em 11 provas e desenhou os menus; o Wine daqui não abre nem o
   executável oficial do Godot, então o do Windows só pode ser testado num PC.
 
 ## Origem dos materiais
