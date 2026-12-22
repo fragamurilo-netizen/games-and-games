@@ -54,7 +54,7 @@ Depois de clonar, rode `tools/chk.sh` uma vez: ele cria as classes e importa os 
 
 ## Estado
 
-**105 provas jogáveis.** Todas passaram pelo robô do começo ao fim e foram conferidas em foto.
+**107 provas jogáveis.** Todas passaram pelo robô do começo ao fim e foram conferidas em foto.
 
 | Família | Arquivo | Provas |
 |---|---|---|
@@ -65,6 +65,7 @@ Depois de clonar, rode `tools/chk.sh` uma vez: ele cria as classes e importa os 
 | Raquete e vôlei | `racket.gd`, `volley.gd` | tênis, mesa, badminton, squash, vôlei, praia |
 | Times | `team.gd`, `basket.gd`, `rugby.gd`, `flag.gd` | futebol, handebol, hóquei, polo, lacrosse, basquete, 3x3, rugby 7, flag |
 | Taco | `bat.gd` | beisebol, softbol e críquete: a jogada inteira é calculada em `_plan()` e depois encenada |
+| Corredeira | `slalom.gd` | canoagem slalom K1: corrente, remansos, 18 portas, penalidades |
 | Bicicleta na terra | `dirt.gd` | BMX corrida (semifinal e final) e mountain bike: pista em perfil de altura, segurar na descida e soltar na subida |
 | Prancha e pista | `surf.gd`, `park.gd` | surfe (onda do Swellborn), skate park e street, BMX freestyle |
 | Vela | `sail.gd` | dinghy e windsurfe, com vento, rajadas e boias |
@@ -77,7 +78,7 @@ imprime placar, chutes e posse; sem isso, nada aparece. Confrontos (semifinal, f
 
 ## O que falta, na ordem
 
-1. Canoagem slalom e pentatlo moderno.
+1. Pentatlo moderno.
 2. Encurtar o tênis de mesa (`mesa_m`): a partida é longa. Sugestão: ganhar em 7.
 3. Água nova também em águas abertas e triatlo (`race_pace.gd` ainda usa `Stage.water`).
 4. Rodar todas as provas de novo e o `flow_test` com a campanha inteira. Com 2 dias jogados (15 provas) passou sem falhas.
