@@ -166,6 +166,10 @@ jobs:
           bash tools/ci_run.sh retrato-fem res://tools/face_proportion_probe.gd -- --fem
           bash tools/ci_run.sh atelie res://tools/atelier_probe.gd
           bash tools/ci_run.sh tatuagens res://tools/ink_studio_probe.gd
+          bash tools/ci_run.sh musica-entrada res://tools/entrance_music_test.gd
+          bash tools/ci_run.sh arena-3d res://tools/arena_probe.gd
+          bash tools/ci_run.sh corpo-3d res://tools/corpo_medidas_probe.gd
+          bash tools/ci_run.sh rosto-3d res://tools/rosto_medidas_probe.gd
           bash tools/ci_run.sh entradas res://tools/ringside_probe.gd
       - name: Editor de carreira, finanças, comissão e marcas
         run: |

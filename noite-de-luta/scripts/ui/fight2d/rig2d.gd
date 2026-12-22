@@ -282,6 +282,8 @@ var rim_light := Color(0, 0, 0, 0)
 var light_yaw := 0.0
 var view := Transform2D.IDENTITY
 var manner := {"tempo": 1.0, "bounce": 1.0, "sway": 1.0, "hands": 0.0, "habit": "", "every": 6.0, "phase": 0.0, "show": 0.0, "press": 0.0, "cele": ""}
+## Guarda gravada própria deste atleta na luta 3D (vazio: a da escola). Ver `capture_layer.gd`.
+var capture_style := {}
 ## Pé que só encosta na ponta ou bate no chão no ritmo (a perna da frente do tailandês, o pulinho do caratê).
 var feet_tap := {"nl": 0.0, "fl": 0.0}
 var plant := false
@@ -294,6 +296,9 @@ var slide_max := 2.4
 ## Entrada de soco (0 a 1): o pé da frente sai junto com a mão e o de trás vem
 ## arrastando a bola do pé, em vez de o quadril afundar sobre os pés parados.
 var lunge := 0.0
+## Só na luta 3D: o quanto o pé da frente e o de trás pisam além da guarda durante o soco. De lado, o
+## quadril que passa do pé da frente lia como estocada de esgrima.
+var stride_out := Vector2.ZERO
 var feet := {"nl": 0.0, "fl": 0.0}
 var feet_up := {"nl": 0.0, "fl": 0.0}
 # Posição na lona na direção da câmera. O quadril pode mudar de
@@ -353,6 +358,9 @@ static func from_fighter(w: GameWorld, f: Fighter, facing: float, _static_pose :
 	# baixadas continuam fora do boneco: aqui entram só traços, proporções e tatuagens.
 	var model := RealPhotos.model_look(f, w)
 	r.face = FaceGen.features(int(model.get("semente", f.face_seed)), int(model.get("base_visual", f.eth)), w.age_of(f), model)
+	if RealPhotos.eligible(f, w) and (f.look0.get("portrait_keys", []) as Array).is_empty():
+		# Rosto medido na foto (só números): `HumanScan` leva a cabeça 3D até ele. Quem o jogador editou fica como está.
+		r.face["real_key"] = RealPhotos.slug(f.first, f.last)
 	r.skin = PortraitView.exposed_skin(r.face.skin)
 	r._head_scale = AthleteAnatomy.cranial_scale(r.face)
 	r.hair = r.face.get("hair", Color("#2A1D16"))
@@ -1379,6 +1387,9 @@ func _foot_fk() -> Dictionary:
 	for sd: String in ["nl", "fl"]:
 		var an: Vector2 = j[sd + "_an"]
 		out[sd] = [base + clampf(an.x, -FOOT_SPAN * height_k, FOOT_SPAN * height_k), (low - an.y) / height_k]
+	if stride_out != Vector2.ZERO:
+		out[lead() + "l"][0] += stride_out.x * dir * height_k
+		out[rear() + "l"][0] += stride_out.y * dir * height_k
 	return out
 
 

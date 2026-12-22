@@ -49,16 +49,29 @@ void fragment() {
 	// Mecha larga e fio fino. De longe só a mecha sobrevive, sem cintilar.
 	float px = length(fwidth(tp));
 	float close_k = 1. - smoothstep(.012, .045, px);
-	// No alto o fio corre da testa para trás; dos lados e na barba, para baixo.
-	float crown = beard ? 0. : smoothstep(7.75, 8.05, tp.y);
-	float lock = mix(hn(p * mix(vec3(24., 7., 24.), vec3(11.), wave)), hn(p * mix(vec3(6., 9., 22.), vec3(11.), wave)), crown);
-	float fine = mix(hn(p * mix(vec3(120., 26., 120.), vec3(64.), wave)), hn(p * mix(vec3(22., 40., 110.), vec3(64.), wave)), crown);
+	// O fio corre no sentido do penteado: para trás no alto, para baixo dos lados.
+	float crown = beard ? 0. : smoothstep(7.55, 8.05, tp.y);
+	float comb_k = beard ? .5 : smoothstep(.05, .14, len) * (1. - wave);
+	vec3 run = mix(vec3(52., 9., 52.), vec3(7., 14., 62.), crown);
+	p.z += .10 * comb_k * (hn(tp * 3.) - .5) * layer;
+	float lock = hn(p * mix(mix(vec3(17.), run * .30, comb_k), vec3(10.), wave));
+	float fine = hn(p * mix(mix(vec3(64.), run * 1.25, comb_k), vec3(38.), wave));
+	if (tie.w > .0 && !beard) {
+		vec2 t = pulled(tp);
+		lock = mix(lock, hn(vec3(cos(t.x) * 9., sin(t.x) * 9., t.y * 1.2)), tie.w);
+		fine = mix(fine, hn(vec3(cos(t.x) * 34., sin(t.x) * 34., t.y * 2.5)), tie.w);
+	}
 	float height = mix(lock * .3 + .68, lock * .24 + fine * .58 + .24, close_k);
 	float k = height * (.35 + .75 * cover);
 	float keep = smoothstep(-.08, .08, k - layer * .92);
 	float edge = mix(.5, .35, layer);
 	if (keep < edge) discard;
-	vec3 c = tint.rgb * (.30 + .50 * fine + .55 * lock) * mix(mix(.95, .42, smoothstep(.03, .12, len)), 1.1, smoothstep(0., .8, layer + .15 * close_k));
+	// Onde o cabelo rareia (degradê, borda, falha) somem fios inteiros, da raiz à ponta.
+	float thin = hn(tp * mix(vec3(60.), beard ? vec3(120., 46., 120.) : mix(vec3(120., 40., 120.), vec3(26., 60., 130.), crown), close_k));
+	if (thin > cover * mix(.25, 1.25, smoothstep(.0, .035, len)) + .10 - .25 * layer) discard;
+	// Cabelo raspado é um tapete quase liso; a mecha só aparece quando o fio tem comprimento.
+	float body = mix(.30, 1., smoothstep(.05, .22, len));
+	vec3 c = tint.rgb * (.80 + mix(.45, 1.15, body) * (mix(fine, lock, .35) - .5)) * mix(mix(.95, .42, smoothstep(.03, .12, len)), 1.1, smoothstep(0., .8, layer + .15 * close_k));
 	c = mix(c, tips.rgb, tips.a * smoothstep(.3, .8, layer));
 	ALBEDO = c * (1. - .35 * damp_k);
 	gloss = fine * close_k + .5 * (1. - close_k);
@@ -77,5 +90,5 @@ void light() {
 	float nl = clamp(dot(NORMAL, LIGHT) * .7 + .3, 0., 1.);
 	DIFFUSE_LIGHT += (nl * .75 + .25 * sl * nl) * ATTENUATION * LIGHT_COLOR / PI;
 	float s1 = pow(max(0., sl * sv - tl * tv), mix(26., 60., damp_k));
-	SPECULAR_LIGHT += (vec3(.030) + ALBEDO * .24) * (.45 + 1.1 * gloss) * s1 * nl * ATTENUATION * LIGHT_COLOR * (1. + 1.6 * damp_k);
+	SPECULAR_LIGHT += (vec3(.018) + ALBEDO * .22) * (.25 + 1.3 * gloss) * s1 * nl * ATTENUATION * LIGHT_COLOR * (1. + 1.6 * damp_k);
 }

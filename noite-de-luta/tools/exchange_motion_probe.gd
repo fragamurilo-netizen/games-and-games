@@ -74,7 +74,7 @@ func _mean(tag: String, value: float) -> void:
 
 
 func _body(i: int) -> Skeleton3D:
-	return (arena._figs[i].body as Body3D).skel
+	return (arena._figs[i].body as Human3D).skel
 
 
 func _limb(i: int, side: String, part: int) -> Vector3:

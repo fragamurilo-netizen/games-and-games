@@ -1,5 +1,23 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 201 de 22/12/2026 — CagePulse MMA 3.87.0 (versionCode 234) — Luta 3D: arena em tamanho real, captura de movimento e entradas novas
+
+Pedido do dono: luta 3D "muito mais próximo de UFC Undisputed 3", com arenas em tamanho real do UFC, entradas e movimentação realistas, mais dano e sangue, estilos, rostos, cabelos, barbas e tatuagens reais. Inclui a 3.80.0 (Rodada 198) e a 3.82.1 (Rodada 200). Guia da vista 3D em [LUTA_3D.md](LUTA_3D.md).
+
+- **Arena em tamanho real.** `ArenaBowl` (`arena_bowl.gd`): octógono de 30 pés (25 no Apex), plataforma, piso com cadeiras, arquibancada em volta, camarotes, anel de LED, treliça e teto. Apex, ginásio, estádio e ringue de boxe têm medidas próprias. 1 metro são 4,66 U.
+- **Movimento capturado.** Guarda, socos e passada de entrada saem da captura da Universidade Carnegie Mellon (`capture_layer.gd`, `gait_3d.gd`, `data/corpo3d/captura.bin`, assada por `tools/captura/`). A base de destro e canhoto foi corrigida e a dupla guarda a distância real de luta.
+- **Contato e emenda.** O soco gravado sai da guarda já com o caminho corrigido até o alvo (`StrikeContact.punch`), o corpo entra junto quando o braço não alcança (`lunge`), o pé da frente pousa com a mão (`Rig2D.stride_out`) e a outra mão volta ao queixo. A bacia fica no meio da base. Na troca de lance a pose parte de onde estava e cede em décimos (`Capture.join`).
+- **Reprise.** `FightStage2D.capture_tape` grava a pose da captura e o tranco do golpe de cada quadro. A câmera lenta e os melhores momentos repetem exatamente o que foi ao ar, também do outro lado do octógono.
+- **Jeito de cada um.** `OWN` em `capture_layer.gd` dá guarda própria a 33 atletas conhecidos (Topuria, Pereira, Holloway, McGregor, Jones, Makhachev...).
+- **Entradas.** Túnel, corredor no piso com barricada e plateia dos dois lados, cinco planos de câmera, técnico, assistente e segurança, camisa preta com sobrenome e bandeira (`walk_set_3d.gd`, `walkout.gd`). Árbitro a dois metros da dupla.
+- **Dano e sangue.** Corte e filetes maiores, segundo filete, máscara de sangue e olho que fecha pelo inchaço (`human_skin.gdshader`, `arena_effects_3d.gd`).
+- **Rosto.** `HumanScan._even` tira da pele a sombra larga da luz da foto, a luz de frente ficou mais forte e `HumanDress.hair_tone` devolve o cabelo e a barba escuros a quase preto. Quem usava camisa aparecia com a boca branca e os olhos fundos: a dobra da roupa puxava a cabeça e agora para na gola.
+- **Tatuagem.** Motivo `polinesio` (`InkArt._polynesian`) no peito e nos braços do Holloway, no 2D e no 3D. `Portraits.VERSION` 102.
+- **Créditos** com MakeHuman, Toigo, MediaPipe, CMU e Deezer. O Deezer não libera uso comercial dos trechos: resolver antes de publicar em loja.
+- **Peso.** 100 chamadas de desenho e 202 mil primitivas por quadro na qualidade 0; 153 e 584 mil na 2 (caso `vitrine`, 844 × 390). O tempo por quadro só vale num aparelho de verdade.
+- **Conferir:** `tools/fight_strip.gd -- --3d --case=vitrine` (também `maos`, `pernas`, `castigo`), `--cam=` para câmera livre (900 ou 901 seguem o rosto), `--sede=` e `--boxe`; entradas em `tools/walkout_sheet.gd`.
+- **Limites.** Chutes, quedas e levantadas ainda são animação própria, sem captura. O elenco fora da lista de 33 usa a guarda da escola dele. Sem teste em aparelho Android físico.
+
 ## Rodada 201 de 22/12/2026 — CagePulse MMA 3.82.2 (versionCode 232) — FightHub nas fontes de fotos
 
 Pedido do dono: "Pode por as fontes, uso pessoal". O FightHub entra como fonte de fotos para uso pessoal dele.

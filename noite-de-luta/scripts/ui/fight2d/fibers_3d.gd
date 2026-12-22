@@ -10,8 +10,7 @@ static func _direction(bend: float, twist: float, down: Vector3, free: float) ->
 ## Três tangentes unitárias. A origem segue o osso da cabeça e a
 ## gravidade atua no espaço da luta, inclusive quando o corpo cai.
 static func update(mesh: MeshInstance3D, r: Rig2D, hr: float, head: Vector3, fw: Vector3, up: Vector3,
-		neck: Vector3, waist: Vector3) -> void:
-	var tail := int(r.hair_shape.bun)==HairShape.BUN_TAIL
+		neck: Vector3, waist: Vector3, tail: bool) -> void:
 	var back := clampf(float(r.hair_shape.back),0.2,1.0)
 	var p: Dictionary = r.pose
 	var basis := Basis(fw,up,fw.cross(up).normalized())
@@ -32,6 +31,8 @@ static func update(mesh: MeshInstance3D, r: Rig2D, hr: float, head: Vector3, fw:
 	var third := _direction(tip,lag+drift*0.32,down,flexibility*0.213)
 	var mat: ShaderMaterial = mesh.material_override
 	mesh.transform = Transform3D(basis.scaled(Vector3.ONE*hr),pin)
+	mat.set_shader_parameter("own",mesh.transform)
+	mat.set_shader_parameter("damp_k",clampf(r.sheen,0.0,1.0)*0.8)
 	mat.set_shader_parameter("fiber_info",Vector4(-0.02 if tail else 0.185,reach,span,flexibility))
 	mat.set_shader_parameter("start_dir",Vector4(first.x,first.y,first.z,flare))
 	mat.set_shader_parameter("center_dir",Vector4(second.x,second.y,second.z,r.sheen))
