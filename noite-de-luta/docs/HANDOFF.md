@@ -1,5 +1,18 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 202 de 22/12/2026 — CagePulse MMA 3.85.0 (versionCode 232) — Luta em tela cheia, com pouco HUD
+
+Pedido do dono: "poder assistir as lutas 2d e 3d maiores, sem tanto hud tbm". Feita sobre a 3.83.0 (luta 3D), que já traz a 3.80.0 e a 3.82.0. A 3.84.0/231 é da frente dos retratos e não está aqui.
+
+- **O problema medido.** Com o celular deitado (1333 × 600), o palco ficava em 666 × 322: um quarto da tela. Placar largo, abas, números e botões dividiam o resto.
+- **Tela cheia** (`FightTheater`, `scripts/ui/components/fight_theater.gd`). Botão no rodapé da luta, no boxe e nos replays da CagePulse TV. A imagem ocupa tudo, por baixo do recorte da câmera também. Em aparelho de mão o botão deita a tela (`screen_set_orientation`) e virar o aparelho na mão faz o mesmo. A escolha do botão fica salva (`AppSettings.fight_theater`).
+- **Pouco HUD.** `FightStage2D.set_theater` troca o placar largo, a marca d'água, as abas de estatística e as legendas do round por um placar pequeno no alto (nomes, fôlego, relógio e round), que também desliga. Sem o placar de baixo a câmera 2D e a 3D não reservam o rodapé e a dupla fica maior. Apresentação, intervalo e resultado seguem com as placas da transmissão.
+- **Comandos.** Um toque mostra pausar, velocidade, 2D/3D, placar, pular e painéis. Somem em 3,2 s. Quem comanda um atleta vê ali os gritos do corner. A janela que o corner enxerga e a toalha ficam sempre à vista.
+- **Intervalo e fim.** Quem só assiste segue na tela cheia e o próximo round começa sozinho (`NEXT_S`). Quem comanda volta aos painéis para montar o plano. Nocaute e finalização mostram a comemoração com o botão Ver resultado. Decisão abre as papeletas. Voltar sai primeiro da tela cheia.
+- **PC.** O Modo TV (tecla T) usa a mesma camada e guarda a escolha.
+- **Conferir:** `tools/tela_cheia_runner.gd` (nova, também no CI, `--view=2d` e `--view=octagon3d`, `--atleta`). A `boxing_runner` cobre o boxe.
+- **Limites.** Sem teste em aparelho Android físico: a rotação pelo botão só pode ser vista nele. No servidor, a tela cheia foi conferida girando a janela. Regras, resultados e saves não mudam.
+
 ## Rodada 201 de 22/12/2026 — CagePulse MMA 3.83.0 (versionCode 230) — Luta 3D: arena em tamanho real, captura de movimento e entradas novas
 
 Pedido do dono: luta 3D "muito mais próximo de UFC Undisputed 3", com arenas em tamanho real do UFC, entradas e movimentação realistas, mais dano e sangue, estilos, rostos, cabelos, barbas e tatuagens reais. Inclui a 3.80.0 (Rodada 198) e a 3.82.0 (Rodada 200), que ainda estavam em PR. Guia da vista 3D em [LUTA_3D.md](LUTA_3D.md).

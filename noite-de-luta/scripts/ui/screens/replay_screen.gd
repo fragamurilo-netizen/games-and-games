@@ -260,7 +260,7 @@ func _sync_cinema() -> void:
 	if on:
 		_theater.set_buttons([["prev", "", "Anterior"], ["toggle", "", I18n.t("Continuar") if _pause else I18n.t("Pausar")],
 			["next", "", "Próximo"], ["speed", "", SPEED_LABELS[_speed]],
-			["score", "", I18n.t("Sem placar") if AppSettings.theater_score else I18n.t("Placar")], ["exit", "", "Painéis"]])
+			["score", "", "Placar"], ["exit", "", "Painéis"]])
 		_theater.button("prev").disabled = _prev.disabled
 		_theater.button("next").disabled = _next.disabled
 		_theater.pin(_pause)

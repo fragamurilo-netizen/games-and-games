@@ -379,9 +379,9 @@ func _theater_buttons() -> void:
 	match _state:
 		"round":
 			items = [["pause", "", I18n.t("Continuar") if _desk_paused else I18n.t("Pausar")],
-				["speed", "", AppSettings.FIGHT_SPEED_NAMES[clampi(_speed, 0, 2)]],
+				["speed", "", "%d×" % int(AppSettings.FIGHT_SPEEDS[clampi(_speed, 0, 2)])],
 				["view", "", "2D" if _view3d != null else "3D"],
-				["score", "", I18n.t("Sem placar") if AppSettings.theater_score else I18n.t("Placar")],
+				["score", "", "Placar"],
 				["skip", "", "Pular"]]
 		"recap":
 			items = [["recap_pause", "", I18n.t("Continuar") if _recap_pause else I18n.t("Pausar")],

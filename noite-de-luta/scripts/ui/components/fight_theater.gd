@@ -86,7 +86,7 @@ func _init() -> void:
 
 
 ## `items`: [comando, ícone ou "", texto]. Sem texto o botão é só o ícone.
-func set_buttons(items: Array) -> void:
+func set_buttons(items: Array, wide: bool = false) -> void:
 	UIKit.clear(_row)
 	_buttons.clear()
 	for it: Array in items:
@@ -97,8 +97,11 @@ func set_buttons(items: Array) -> void:
 			b = UIKit.icon_button(String(it[1]), fire, String(it[3]) if it.size() > 3 else "")
 		else:
 			b = UIKit.button(String(it[2]), "GhostButton", fire, String(it[1]))
+			# Em pé a bandeja divide a largura; deitado (ou girada, no boxe) sobra espaço.
+			var room := maxf(UILayout.viewport.x, UILayout.viewport.y) if wide else UILayout.viewport.x
 			UIKit.shrink_button(b)
-			b.custom_minimum_size.x = maxf(b.custom_minimum_size.x, minf(132.0, (UILayout.viewport.x - 60.0) / items.size()))
+			b.add_theme_constant_override(&"h_separation", 0)
+			b.custom_minimum_size.x = minf(140.0, (room - 72.0) / items.size())
 		_buttons[key] = b
 		_row.add_child(b)
 

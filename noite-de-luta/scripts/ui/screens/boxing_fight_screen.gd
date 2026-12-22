@@ -541,9 +541,9 @@ func _theater_buttons() -> void:
 	if _theater == null:
 		return
 	_theater.set_buttons([["pause", "", "Continuar" if _paused else "Pausar"],
-		["speed", "", ["Normal", "2×", "6×"][_speed]],
-		["score", "", I18n.t("Sem placar") if AppSettings.theater_score else I18n.t("Placar")],
-		["skip", "", "Pular round"], ["exit", "", "Painéis"]])
+		["speed", "", ["1×", "2×", "6×"][_speed]],
+		["score", "", "Placar"],
+		["skip", "", "Pular"], ["exit", "", "Painéis"]], true)
 	_theater.pin(_paused)
 
 
