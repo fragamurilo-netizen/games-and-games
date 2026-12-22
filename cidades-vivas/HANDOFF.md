@@ -761,7 +761,7 @@ Terceira etapa (22/12, mesma branch, PR 255): lugares grandes e cidade com lógi
   - `revestimentos_test` e `natureza_test` (das texturas) estavam com pontos do mapa antigo:
     o de revestimentos agora procura calçada perto do centro de 5 bairros; o de natureza exige
     mata, pasto, mangue e areia (o recorte não tem amazônia, cerrado, cana nem restinga). Os dois
-    passam. drive_test do último bake não terminou (interrompido no encerramento): rodar de novo.
+    passam. drive_test do último bake (CI em 186c269b): falham a via 2664 (ponte de rua, carro preso) e a 940 (avenida, batida leve); repetir com `drive_test --so=costa --ids=2664,940 --verbose` e corrigir a rampa da ponte.
   - Texturas do PC: o branch `claude/cv-costa-capricho` (a33fc69c) foi enviado ao GitHub em
     22/12 com o aval do Murilo; o fio das texturas decide o que entra (a PR 273 também refez ruas
     e calçadas). O commit 4b24bc35 (autódromo etc. no mapa antigo) não deve entrar.
