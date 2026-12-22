@@ -26,6 +26,7 @@ uniform bool shoes = false;
 uniform float lash_k = 0.;
 uniform float bust_cover = 0.;
 uniform float coat = 0.; // camisa por cima: o corpo encolhe e não fura o pano
+uniform vec2 trunks = vec2(0.); // cós e barra do calção no molde: a pele recua embaixo do pano
 uniform float dm = .44; // unidades da luta por decímetro do molde
 uniform float skin_phase = 0.;
 uniform vec4 lip_look = vec4(1., 1., 1., 0.); // batom ou lábio da ficha e a força
@@ -61,6 +62,10 @@ void vertex() {
 		// No braço vale até a manga curta: ombro em 1,68 e cotovelo em 3,13 para o lado.
 		under *= COLOR.r > .02 ? 1. - smoothstep(2.15, 2.45, abs(tp.z)) : 1.;
 		VERTEX -= NORMAL * under * coat * dm;
+	}
+	if (trunks.x > trunks.y && COLOR.r < .5) {
+		float under = (1. - smoothstep(trunks.x - .12, trunks.x + .10, tp.y)) * smoothstep(trunks.y, trunks.y + .35, tp.y);
+		VERTEX -= NORMAL * under * .075 * dm;
 	}
 	if (abs(pressure_at.w) > .001) {
 		vec3 d = tp - pressure_at.xyz;
@@ -115,7 +120,7 @@ vec3 ink_uv(vec3 p, float arm, float leg) {
 		o *= sign(dot(o, vec3(0., .6, 1.)));
 		vec3 v = q - base;
 		float ang = atan(dot(v, o), dot(v, f));
-		return vec3(ang / TAU * .5 + half_side, mix(.54, .72, (row + .1) / 2.76), 1.);
+		return vec3(ang / TAU * .5 + half_side, mix(.51, .77, (row + .1) / 2.76), 1.);
 	}
 	if (leg > .5) {
 		float k = clamp((.486 - p.y) / 4.18, 0., 1.);
@@ -124,7 +129,7 @@ vec3 ink_uv(vec3 p, float arm, float leg) {
 		c = mix(c, vec2(-.01, 2.195), low);
 		float ang = atan(q.z - c.y, q.x - c.x);
 		float row = (.486 - p.y) / 7.93 * 3.62;
-		return vec3(ang / TAU * .5 + half_side, mix(.76, .94, (row + .1) / 3.84), 1.);
+		return vec3(ang / TAU * .5 + half_side, mix(.79, .955, (row + .1) / 3.84), 1.);
 	}
 	float ang = atan(p.z, p.x - .15);
 	float row = (p.y - .486) / 5.4 * 2.56;
@@ -132,6 +137,8 @@ vec3 ink_uv(vec3 p, float arm, float leg) {
 }
 
 void fragment() {
+	// Pele que o calção sempre cobre: sem ela, o quadril dobrado não atravessa o pano.
+	if (trunks.x > trunks.y && COLOR.r < .5 && tp.y < trunks.x - .03 && tp.y > trunks.y + .5) discard;
 	vec4 rel = texture(relief, UV);
 	vec3 det = texture(detail, UV).rgb * 2.;
 	float px = length(fwidth(tp));
@@ -219,7 +226,9 @@ void fragment() {
 			gx.x -= round(gx.x * 2.) * .5;
 			gy.x -= round(gy.x * 2.) * .5;
 			float k = 1. - textureGrad(ink_map, iuv.xy, gx, gy).r;
-			base = mix(base, base * vec3(.10, .13, .15) + vec3(.006, .009, .011), smoothstep(.04, .8, k) * .93);
+			// Traço cheio, sombreado que deixa a pele aparecer e o pigmento gasto de alguns anos.
+			k *= .90 + .20 * hn(tp * 9.) - .10 * near * abs(pore);
+			base = mix(base, base * vec3(.115, .14, .16) + vec3(.008, .011, .013), smoothstep(.05, .92, k) * .92);
 		}
 	}
 
@@ -371,7 +380,7 @@ void fragment() {
 		// A barba, o queixo e o pescoço ficam lavados; no peito sobra a película esfregada pela guarda.
 		float smearing = smoothstep(.46, .82, hn(tp * vec3(3.5, 5., 6.5) + seed_p) * (.55 + .75 * spill.x)) * smoothstep(5.0 - 1.6 * spill.y, 6.1, tp.y) * smoothstep(6.75, 6.3, tp.y);
 		film = max(film, smearing * .62 * smoothstep(.12, .5, spill.x));
-		float dots = smoothstep(.86 - .16 * spill.w, .90, hn(tp * 15. + seed_p)) * smoothstep(.1, .5, spill.w) * smoothstep(1.4, 3.4, tp.y);
+		float dots = smoothstep(.90 - .13 * spill.w, .93, hn(tp * vec3(17., 12., 17.) + seed_p)) * smoothstep(.1, .5, spill.w) * smoothstep(1.4, 3.4, tp.y);
 		film = max(film * ahead, dots * .85 * ahead);
 		stain = max(stain, film);
 		fresh = max(fresh, film * spill_wet * .55);
@@ -383,7 +392,7 @@ void fragment() {
 		float mask = smoothstep(.72, .40, grain_f + .35 * smoothstep(7.0, 7.9, tp.y) - .42 * spill.x * side_f);
 		mask *= smoothstep(.15, .8, spill.x) * smoothstep(.6, 1., tp.x);
 		mask *= 1. - spot(vec2(abs(tp.z) - .31, tp.y - 7.283), vec2(.17, .075));
-		stain = max(stain, mask * .72);
+		stain = max(stain, mask * .58);
 		fresh = max(fresh, mask * .30 * spill_wet);
 	}
 	float mottled = clamp(bruise * (.75 + .6 * hn(tp * 7.)), 0., 1.);
@@ -417,7 +426,7 @@ void fragment() {
 		vec3 g = (p2 * dFdx(bead) + p1 * dFdy(bead)) / max(abs(dot(dpx, p2)), 1e-9);
 		n = normalize(n - g * .006 * dm * sign(dot(dpx, p2)));
 	}
-	vec3 fluid = mix(vec3(.105, .006, .007), vec3(.32, .006, .008), fresh);
+	vec3 fluid = mix(vec3(.20, .011, .012), vec3(.42, .010, .012), fresh);
 	base = mix(base, fluid, clamp(stain * 1.05, 0., .97));
 
 	float rough = mix(.60, .52, face * smoothstep(1.2, 1.5, tp.x));

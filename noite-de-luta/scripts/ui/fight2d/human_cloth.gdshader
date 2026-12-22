@@ -84,6 +84,8 @@ void fragment() {
 	// O triângulo da axila mistura tronco (0) e braço: o braço vai para o lado negativo.
 	int part = arm > .02 ? 2 : int(cc.x + .5);
 	float t = part == 2 ? max(cc.y, 0.) : cc.y;
+	// Entre o quadril e a coxa o triângulo mistura as duas medidas: ali é só pano, sem barra nem furo.
+	if (part == 1 && cc.x < .996) t = min(t, .08);
 	float ang_z = atan(around.y, around.x);
 	float out_a = abs(ang_z - 1.5708);
 	vec3 col = main_c.rgb;
@@ -111,7 +113,7 @@ void fragment() {
 			float edge = hem - t;
 			col = mix(col, trim_c.rgb, (1. - smoothstep(.028, .028 + aa, edge)) * step(.02, cut.y));
 			seam = max(seam, 1. - smoothstep(.0, .006, abs(edge - .036)));
-			h = folds(t, ang_z, cc.w);
+			h = folds(t, ang_z, cc.w) * smoothstep(.09, .26, t);
 			// Bandeira e sobrenome na frente da coxa.
 			vec2 bp = vec2((ang_z + .14) / .62, (t - cut.x + .125) / .075);
 			if (cc.w > 0. && abs(bp.x) < 1. && abs(bp.y) < 1.) {
@@ -159,7 +161,7 @@ void fragment() {
 			if (cut.w > -.1 && !join) col *= mix(.45, 1., smoothstep(cut.w, cut.w + .05, t));
 			seam = join ? 0. : 1. - smoothstep(.0, .005, abs(t - cut.w - .078));
 			rough = mix(rough, .75, band);
-			h = band * sin(ang_z * 90.) * .12 + (1. - band) * folds(t, ang_z, sign(rest.z)) * .7;
+			h = band * sin(ang_z * 90.) * .12 + (1. - band) * folds(t, ang_z, sign(rest.z)) * .7 * (1. - smoothstep(-.12, -.01, t)) * float(!join);
 			if (!join && abs(rest.z) < .02 * dm && t > cut.w + .08) seam = 1.;
 		}
 	} else {
@@ -180,9 +182,9 @@ void fragment() {
 		vec2 q = vec2(ang_z * 1.6 + cc.w * 3.1, along * 3.) + soak.w;
 		float tongue = .30 * cn(vec2(q.x * 1.9, soak.w)) + .12 * cn(q * 3.);
 		float wetness = smoothstep(.04, -.05, along + .20 - soak.x * (.45 + 1.1 * tongue)) * smoothstep(.02, .2, soak.x);
-		float drops = smoothstep(.90 - .20 * soak.y, .94, cn(q * vec2(7., 9.))) * smoothstep(.05, .4, soak.y);
+		float drops = smoothstep(.92 - .14 * soak.y, .95, cn(q * vec2(7., 9.))) * smoothstep(.05, .4, soak.y);
 		float k = max(wetness * (.72 + .28 * cn(q * 9.)), drops * .9) * ahead;
-		col = mix(col, mix(vec3(.17, .010, .012), col * vec3(.55, .10, .10), .28), k * .88);
+		col = mix(col, mix(vec3(.24, .014, .016), col * vec3(.55, .10, .10), .28), k * .88);
 		rough = mix(rough, .46, k * .5);
 	}
 	col *= .88 + .22 * weave;

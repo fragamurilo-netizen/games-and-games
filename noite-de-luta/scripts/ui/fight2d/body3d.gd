@@ -54,8 +54,8 @@ var H := 1.0
 
 ## Faixas da textura de tatuagem: tronco, braço e perna.
 const V_TORSO := [0.02, 0.50]
-const V_ARM := [0.54, 0.72]
-const V_LEG := [0.76, 0.94]
+const V_ARM := [0.51, 0.77]
+const V_LEG := [0.79, 0.955]
 
 
 static func side_bone(side: int, part: int) -> int:

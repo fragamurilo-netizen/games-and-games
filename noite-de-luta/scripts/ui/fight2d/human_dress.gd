@@ -95,6 +95,9 @@ func skin() -> ShaderMaterial:
 	m.set_shader_parameter("fine_skin", Quality.current() >= Quality.BALANCED)
 	m.set_shader_parameter("shoes", staff)
 	m.set_shader_parameter("coat", 0.09 if r.outfit in ["walk", "ref", "polo", "suit"] else 0.0)
+	if not staff and r.outfit in ["", "walk"]:
+		var shorts := shorts_cut()
+		m.set_shader_parameter("trunks", Vector2(0.5 - shorts.w * 5.35, 0.486 - 2.2 * (shorts.x - shorts.z * 0.35)))
 	head_fields(m)
 	var slit := int(f.get("brow_slit", 0))
 	m.set_shader_parameter("brow_style", brow_style(r))
@@ -340,14 +343,21 @@ func fibers(head: Array, beard: bool) -> Array:
 	return arr
 
 
+## Barra na coxa, folga, fenda e altura do cós do calção do atleta.
+func shorts_cut() -> Vector4:
+	if r.boxing:
+		return Vector4(0.86, 0.40, 0.0, -0.32)
+	var kit: Array = CUTS.get(r.kit_cut, CUTS.medio)
+	# A barra fica na mesma altura da coxa que no boneco 2D.
+	var hem := Wardrobe.block(maxi(0, Wardrobe.CUT_IDS.find(r.kit_cut)), r.fem).x * 0.68
+	return Vector4(hem, kit[1] * clampf(r.kit_width, 0.85, 1.2), kit[2], -0.27)
+
+
 func cloth() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = CLOTH
 	m.set_shader_parameter("dm", body.unit)
-	var kit: Array = CUTS.get(r.kit_cut, CUTS.medio)
-	# A barra fica na mesma altura da coxa que no boneco 2D.
-	var hem := Wardrobe.block(maxi(0, Wardrobe.CUT_IDS.find(r.kit_cut)), r.fem).x * 0.68
-	var cut := Vector4(hem, kit[1] * clampf(r.kit_width, 0.85, 1.2), kit[2], -0.27)
+	var cut := shorts_cut()
 	var upper := Vector4.ZERO
 	var main := r.shorts
 	var trim := r.trim
@@ -375,8 +385,6 @@ func cloth() -> ShaderMaterial:
 			# Camisa ou moletom por fora do calção, com a barra no quadril.
 			cut = Vector4(maxf(cut.x, 0.76), 0.27, 0.0, -0.04)
 			upper = Vector4(2.0, 0.62 if r.walk_top % 2 == 0 else 1.9, 0.24, 0.0)
-	if r.boxing and not staff:
-		cut = Vector4(0.86, 0.40, 0.0, -0.32)
 	m.set_shader_parameter("cut", cut)
 	m.set_shader_parameter("upper", upper)
 	m.set_shader_parameter("shoes", staff or r.boxing or r.outfit == "walk")
