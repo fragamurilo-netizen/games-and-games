@@ -975,7 +975,8 @@ func _finish(p: Person) -> void:
 
 func _release(p: Person) -> void:
 	var uid := int(p.goal.get("obj", -1))
-	if uid >= 0:
+	# RegionSim (mapa gerado) não tem cidade feita à mão: lá não há objeto da cidade a soltar.
+	if uid >= 0 and res != null:
 		var o: Dictionary = res.index.objects[uid]
 		var si := int(p.goal.get("slot", -1))
 		if si >= 0 and o["slots"][si]["user"] == p.id:

@@ -1345,7 +1345,8 @@ Combinado com a frente da IA (PR 179) e da multidão (PR 185): elas ficam com o 
   Com as PRs 264 (carros), 272 (animações) e 273 (chão e plantas) juntas num branch local:
   39–57 ms e abertura 34 s (cidade 14 s em vez de 6 s, trânsito 7,7 s em vez de 3,4 s).
 - `traffic.gd` e `region_traffic.gd` continuam no `_physics_process`, mas andam uma vez só por
-  quadro desenhado, com o tempo dos passos pulados somado (`_held_dt`, teto de 0,2 s). Com a
+  quadro desenhado, com o tempo dos passos pulados somado (`_held_dt`, teto de 0,2 s). Só pula o 2º passo do motor no
+  mesmo quadro (`_held_tick` muda); chamado à mão no mesmo passo, como no `check` dos ônibus, anda sempre. Com a
   física a ~1,8 passos por quadro, o custo caiu de ~6–8 para ~3,5 ms (região) e de ~3–4 para
   ~1,7 ms (cidade). Verdes: traffic_test, traffic_lights_test, region_test, vehicle_test,
   car_transition_test, drive_test.

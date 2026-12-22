@@ -314,6 +314,7 @@ func _spawn_bus(ln: Dictionary, anywhere := false) -> void:
 
 var _held_dt := 0.0
 var _held_frame := -1
+var _held_tick := -1
 
 
 func _physics_process(delta: float) -> void:
@@ -321,9 +322,12 @@ func _physics_process(delta: float) -> void:
 	# por quadro, com o tempo somado: a tela mostra o mesmo e o custo cai pela metade.
 	_held_dt += delta
 	var frame_now := Engine.get_process_frames()
-	if frame_now == _held_frame:
+	# Chamado à mão (testes que avançam o trânsito num laço, no mesmo passo de física) anda sempre.
+	var tick_now := Engine.get_physics_frames()
+	if frame_now == _held_frame and tick_now != _held_tick:
 		return
 	_held_frame = frame_now
+	_held_tick = tick_now
 	delta = minf(_held_dt, 0.2)
 	_held_dt = 0.0
 	time += delta
