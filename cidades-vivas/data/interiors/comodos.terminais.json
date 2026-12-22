@@ -36,6 +36,12 @@
   "privado": 0,
   "luz": "#eef6ff"
  },
+ "saguao_aeroporto_alto": {
+  "min": 5,
+  "janela": "sim",
+  "privado": 0,
+  "luz": "#eef6ff"
+ },
  "checkin": {
   "min": 5,
   "janela": "sim",

@@ -21,7 +21,7 @@ import comercio as cm  # noqa: E402
 
 D, ALL = cm.D, cm.ALL_DAYS
 
-LUZ = [{"obj": ["luminaria_tubo"], "onde": "teto", "grade": 3.0}]
+LUZ = [{"obj": ["luminaria_tubo"], "onde": "teto", "grade": 6.0}]
 BASE = [{"obj": ["extintor"], "onde": "parede_alta"}, {"obj": ["camera_seguranca"], "onde": "parede_alta", "n": [1, 2]},
         {"obj": ["ar_condicionado"], "onde": "parede_alta", "n": [1, 2], "se": {"clima": ["quente"]}}]
 
@@ -44,6 +44,8 @@ ROOMS = {
     "saguao_aeroporto": [{"obj": ["longarina_aeroporto"], "onde": "fileiras", "eixo": "atravessado", "corredor": 2.0, "max": 16},
                          {"obj": ["painel_voos"], "onde": "parede", "n": [2, 4]}, {"obj": ["carrinho_bagagem"], "onde": "parede", "n": [2, 5]},
                          {"obj": ["vaso_planta_grande"], "onde": "canto", "n": [1, 3]}, {"obj": ["bebedouro"], "onde": "canto"}],
+    "saguao_aeroporto_alto": [{"obj": ["painel_voos"], "onde": "parede", "n": [2, 4]},
+                              {"obj": ["vaso_planta_grande"], "onde": "canto", "n": [1, 3]}, {"obj": ["bebedouro"], "onde": "canto"}],
     "checkin": [{"chave": "checkin", "obj": ["balcao_checkin"], "onde": "fileiras", "eixo": "atravessado", "corredor": 2.2, "max": 12},
                 {"obj": ["painel_voos"], "onde": "parede"}, {"obj": ["carrinho_bagagem"], "onde": "parede", "n": [1, 3]}],
     "inspecao_seguranca": [{"chave": "raio", "obj": ["esteira_raio_x"], "onde": "parede", "n": [1, 3]},

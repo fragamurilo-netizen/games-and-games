@@ -1056,44 +1056,82 @@ static func p_cw(c: InteriorGen.Ctx, want: int) -> int:
 	return mini(want, maxi(3, V - 2 - 12))
 
 
+static func _fill_shops(c: InteriorGen.Ctx, items: Array, total: int, kinds: Array, w: int) -> Array:
+	## Completa a faixa com lojas de largura w (cada uma com unidade própria) até ocupar total.
+	var used := 0
+	for it: Dictionary in items:
+		used += int(it.get("w", 4)) + 1
+	var out := items.duplicate()
+	var k := c.rng.randi() % kinds.size()
+	while used + w + 1 <= total:
+		out.append(_shop(c, String(kinds[k % kinds.size()]), w, mini(w, 4)))
+		used += w + 1
+		k += 1
+	return out
+
+
+static func _fill_rooms(items: Array, filler: Array, total: int) -> Array:
+	## Completa a faixa com salas (sem unidade de loja) até ocupar total.
+	var used := 0
+	for it: Dictionary in items:
+		used += int(it.get("w", 4)) + 1
+	var out := items.duplicate()
+	var k := 0
+	while used + int(filler[k % filler.size()]["w"]) + 1 <= total:
+		var f: Dictionary = (filler[k % filler.size()] as Dictionary).duplicate()
+		out.append(f)
+		used += int(f["w"]) + 1
+		k += 1
+	return out
+
+
 static func _aeroporto(c: InteriorGen.Ctx) -> void:
 	## Terminal de passageiros. Térreo: do lado da rua o salão de check-in (com a entrada),
-	## lojas, câmbio, locadoras e a Polícia Federal; do lado do pátio a inspeção de segurança, a
-	## sala de embarque com os portões e a restituição de bagagem. 1º andar: praça de alimentação,
-	## sala VIP e mirante. 2º: administração e centro de operações.
+	## lojas, locadora e a Polícia Federal; do lado do pátio a restituição de bagagem, a inspeção
+	## de segurança e as salas de embarque com os portões. 1º andar: praça de alimentação, sala
+	## VIP, mirante e mais portões. 2º: administração e centro de operações. As faixas são
+	## completadas com lojas e salas de tamanho normal, para nenhum cômodo virar um galpão.
 	c.kind = "servico"
 	var p := _plan(c, clampi(p_cw(c, 10), 4, 12))
 	var air: Dictionary = _travel_cfg().get("aeroporto", {})
 	var empresas: Array = air.get("empresas", ["Atlântica Linhas Aéreas"])
 	var U := p.fr.U
+	var food := ["lanchonete", "restaurante", "acaiteria", "lanchonete", "pizzaria"]
+	var retail := ["farmacia", "perfumaria", "papelaria", "loja_roupa", "joalheria", "otica", "lanchonete", "assistencia_celular", "loja_calcados"]
+	var gate_w := clampi(U / 7, 18, 44)
 	for fi in c.nfl:
 		var fa: Array
 		var fb: Array
 		if fi == 0:
-			var lobby := _it("checkin", maxi(14, U / 5), 8)
-			fa = _front(p, lobby, _shuffle(c, [_shop(c, "lanchonete", 8), _shop(c, "farmacia", 6), _shop(c, "perfumaria", 6), _it("locadora_carros", 8, 4),
-				_shop(c, "agencia_banco", 6), _it("policia_federal", 6, 4, {"unit": "restrito"}), _shop(c, "papelaria", 6), _shop(c, "loja_roupa", 8)]) + _wc_pair(c), c.rng)
-			var sec := _it("inspecao_seguranca", maxi(8, U / 20), 5)
-			sec["fixo"] = true
-			var gates := _it("sala_embarque_aeroporto", maxi(24, U / 3), 10)
-			gates["fixo"] = true
-			var bag := _it("restituicao_bagagem", maxi(14, U / 6), 8)
-			bag["fixo"] = true
-			fb = [bag, sec, gates, _shop(c, "lanchonete", 8), _shop(c, "acaiteria", 5)] + _wc_pair(c)
+			var lobby := _it("checkin", clampi(U / 5, 14, 64), 8)
+			var others := _shuffle(c, [_it("locadora_carros", 8, 4), _shop(c, "agencia_banco", 8), _it("policia_federal", 8, 4, {"unit": "restrito"}),
+				_shop(c, "lanchonete", 10)]) + _wc_pair(c)
+			others = _fill_shops(c, others, U - int(lobby["w"]) - 1 - p.band_range(0).x, retail, 10)
+			fa = _front(p, lobby, others, c.rng)
+			var bag := _it("restituicao_bagagem", clampi(U / 8, 14, 40), 8, {"fixo": true})
+			var sec := _it("inspecao_seguranca", clampi(U / 20, 6, 16), 5, {"fixo": true})
+			fb = [bag, sec]
+			for k in 3 if U >= 200 else 1:
+				fb.append(_it("sala_embarque_aeroporto", gate_w, 10, {"fixo": true}))
+			fb = _fill_shops(c, fb + _wc_pair(c), U - 2, food + retail, 10)
 		elif fi == 1:
-			fa = _fit([_shop(c, "restaurante", 16, 8), _shop(c, "lanchonete", 10, 5), _shop(c, "acaiteria", 6), _it("sala_vip", 18, 8)] + _wc_pair(c),
-				_shop(c, "restaurante", 12, 6), U, 3)
-			fb = [_it("mirante", maxi(16, U / 4), 8), _it("sala_embarque_aeroporto", maxi(20, U / 4), 10), _shop(c, "perfumaria", 6)] + _wc_pair(c)
+			fa = [_it("sala_vip", 24, 8), _shop(c, "restaurante", 16, 8)] + _wc_pair(c)
+			fa = _fill_shops(c, fa, U - 2, food, 12)
+			fb = [_it("mirante", clampi(U / 6, 12, 40), 8)]
+			for k in 2 if U >= 200 else 1:
+				fb.append(_it("sala_embarque_aeroporto", gate_w, 10))
+			fb = _fill_shops(c, fb + _wc_pair(c), U - 2, retail, 10)
 		else:
-			fa = [_it("administracao", 12, 5, {"unit": "restrito"}), _it("sala_reuniao", 6, 3, {"unit": "restrito"}), _it("centro_operacoes", 20, 8, {"unit": "restrito"}),
-				_it("copa", 4, 2, {"unit": "restrito"})] + _wc_pair(c)
-			fb = [_it("mirante", maxi(16, U / 4), 8), _it("vestiario", 8, 3, {"unit": "restrito"}), _it("almoxarifado", 6, 3, {"unit": "restrito"})]
-		var made := _floor(c, fi, p, fa, fb, "saguao_aeroporto")
+			fa = [_it("centro_operacoes", 30, 8, {"unit": "restrito"}), _it("sala_reuniao", 8, 4, {"unit": "restrito"}), _it("copa", 6, 3, {"unit": "restrito"})] + _wc_pair(c)
+			fa = _fill_rooms(fa, [_it("administracao", 12, 5, {"unit": "restrito"}), _it("sala_reuniao", 8, 4, {"unit": "restrito"})], U - 2)
+			fb = [_it("mirante", clampi(U / 6, 12, 40), 8), _it("vestiario", 10, 3, {"unit": "restrito"}), _it("almoxarifado", 8, 3, {"unit": "restrito"})]
+			fb = _fill_rooms(fb, [_it("administracao", 12, 5, {"unit": "restrito"}), _it("almoxarifado", 8, 3, {"unit": "restrito"})], U - 2)
+		var made := _floor(c, fi, p, fa, fb, "saguao_aeroporto" if fi == 0 else "saguao_aeroporto_alto")
 		if fi == 0:
 			var lb := _lobby_of(made["a"], "checkin")
 			if lb:
 				_main_door(c, lb, true)
-				# três portas largas na fachada do check-in (entrada de táxi, de ônibus e do estacionamento)
+				# mais duas portas largas na fachada do check-in (táxi e estacionamento)
 				var g: InteriorGen.Grid = c.grids[0]
 				var cells := InteriorGen._edge_cells(c, 0, lb, p.fr.grid_side("frente"))
 				for k in [cells.size() / 5, cells.size() * 4 / 5]:
@@ -1104,11 +1142,12 @@ static func _aeroporto(c: InteriorGen.Ctx) -> void:
 						g.put(c2.x, c2.y, C_DOOR)
 				lb.extra["empresa"] = String(empresas[0])
 				lb.extra["setor"] = "aeroporto"
-			var gt := _lobby_of(made["b"], "sala_embarque_aeroporto")
-			if gt:
-				_apron_doors(c, 0, p, gt, 12)
-				gt.extra["setor"] = "aeroporto"
-				gt.extra["empresa"] = String(empresas[0])
+		for rm: InteriorGen.Room in made["b"]:
+			if rm.tipo == "sala_embarque_aeroporto":
+				if fi == 0:
+					_apron_doors(c, 0, p, rm, 12)
+				rm.extra["setor"] = "aeroporto"
+				rm.extra["empresa"] = String(empresas[0])
 	c.tags = ["aeroporto", "terminal"]
 	c.hours = [0, 24]
 	c.days = [0, 1, 2, 3, 4, 5, 6]

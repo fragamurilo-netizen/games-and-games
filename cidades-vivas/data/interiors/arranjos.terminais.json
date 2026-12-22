@@ -36,7 +36,7 @@
     "luminaria_tubo"
    ],
    "onde": "teto",
-   "grade": 3.0
+   "grade": 6.0
   },
   {
    "obj": [
@@ -96,7 +96,7 @@
     "luminaria_tubo"
    ],
    "onde": "teto",
-   "grade": 3.0
+   "grade": 6.0
   },
   {
    "obj": [
@@ -171,7 +171,7 @@
     "luminaria_tubo"
    ],
    "onde": "teto",
-   "grade": 3.0
+   "grade": 6.0
   },
   {
    "obj": [
@@ -226,7 +226,7 @@
     "luminaria_tubo"
    ],
    "onde": "teto",
-   "grade": 3.0
+   "grade": 6.0
   },
   {
    "obj": [
@@ -301,7 +301,7 @@
     "luminaria_tubo"
    ],
    "onde": "teto",
-   "grade": 3.0
+   "grade": 6.0
   },
   {
    "obj": [
@@ -380,7 +380,69 @@
     "luminaria_tubo"
    ],
    "onde": "teto",
-   "grade": 3.0
+   "grade": 6.0
+  },
+  {
+   "obj": [
+    "extintor"
+   ],
+   "onde": "parede_alta"
+  },
+  {
+   "obj": [
+    "camera_seguranca"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ]
+  },
+  {
+   "obj": [
+    "ar_condicionado"
+   ],
+   "onde": "parede_alta",
+   "n": [
+    1,
+    2
+   ],
+   "se": {
+    "clima": [
+     "quente"
+    ]
+   }
+  }
+ ],
+ "saguao_aeroporto_alto": [
+  {
+   "obj": [
+    "painel_voos"
+   ],
+   "onde": "parede",
+   "n": "encher",
+   "max": 4
+  },
+  {
+   "obj": [
+    "vaso_planta_grande"
+   ],
+   "onde": "canto",
+   "n": "encher",
+   "max": 3
+  },
+  {
+   "obj": [
+    "bebedouro"
+   ],
+   "onde": "canto"
+  },
+  {
+   "obj": [
+    "luminaria_tubo"
+   ],
+   "onde": "teto",
+   "grade": 6.0
   },
   {
    "obj": [
@@ -444,7 +506,7 @@
     "luminaria_tubo"
    ],
    "onde": "teto",
-   "grade": 3.0
+   "grade": 6.0
   },
   {
    "obj": [
@@ -507,7 +569,7 @@
     "luminaria_tubo"
    ],
    "onde": "teto",
-   "grade": 3.0
+   "grade": 6.0
   },
   {
    "obj": [
@@ -584,7 +646,7 @@
     "luminaria_tubo"
    ],
    "onde": "teto",
-   "grade": 3.0
+   "grade": 6.0
   },
   {
    "obj": [
@@ -647,7 +709,7 @@
     "luminaria_tubo"
    ],
    "onde": "teto",
-   "grade": 3.0
+   "grade": 6.0
   },
   {
    "obj": [
@@ -725,7 +787,7 @@
     "luminaria_tubo"
    ],
    "onde": "teto",
-   "grade": 3.0
+   "grade": 6.0
   },
   {
    "obj": [
@@ -782,7 +844,7 @@
     "luminaria_tubo"
    ],
    "onde": "teto",
-   "grade": 3.0
+   "grade": 6.0
   },
   {
    "obj": [
@@ -864,7 +926,7 @@
     "luminaria_tubo"
    ],
    "onde": "teto",
-   "grade": 3.0
+   "grade": 6.0
   },
   {
    "obj": [
@@ -929,7 +991,7 @@
     "luminaria_tubo"
    ],
    "onde": "teto",
-   "grade": 3.0
+   "grade": 6.0
   },
   {
    "obj": [
@@ -985,7 +1047,7 @@
     "luminaria_tubo"
    ],
    "onde": "teto",
-   "grade": 3.0
+   "grade": 6.0
   },
   {
    "obj": [
