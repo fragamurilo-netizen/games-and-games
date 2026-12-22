@@ -18,6 +18,7 @@ const Tournament := preload("res://scripts/systems/tournament_path.gd")
 const STAGES := ["qf", "sf", "f"]
 const BLUE := Color("#80C5FF")
 const GOLD := Color("#F8D18A")
+const Book := preload("res://scripts/ui/components/house_book.gd")
 const ScaleKit = preload("res://scripts/ui/scale_kit.gd")
 
 var _tab := "home"
@@ -448,6 +449,7 @@ func _choose_tab(key: String) -> void:
 func _choose_div(key: String) -> void:
 	_div = key
 	_stage = ""
+	_all_reigns = false
 	params.erase("edition")
 	refresh()
 
@@ -603,6 +605,16 @@ func _challengers(w: GameWorld, c: VBoxContainer, lead: FightEvent, holder: Figh
 			var clash := w.event(bout.event_id)
 			list.add_child(UIKit.menu_row("belt", clash.name, GameWorld.fight_date_text(clash.week), UIManager.push.bind("event", {"id":clash.id})))
 	c.add_child(list)
+	if Houses.active(w) and not Houses.lineage(w, "one", _div).is_empty():
+		c.add_child(UIKit.section_header("Linhagem"))
+		var past := PanelContainer.new()
+		var back := StyleBoxFlat.new()
+		back.bg_color = Color("#181818")
+		past.add_theme_stylebox_override(&"panel", back)
+		past.add_child(UIKit.margin(Book.lineage(w, "one", _div, Color.WHITE, GOLD, _all_reigns, func():
+			_all_reigns = true
+			refresh()), 16, 4, 16, 8))
+		c.add_child(past)
 
 
 func _playoffs(w: GameWorld, c: VBoxContainer, bracket: Dictionary, year: int, holder: Fighter) -> void:
@@ -864,6 +876,9 @@ class OrgHero:
 
 var _rtab := ""
 var _roster_div := ""
+## Categoria aberta na aba de campeões ("" mostra todas) e a linhagem inteira aberta.
+var _belt_div := ""
+var _all_reigns := false
 const RosterPage := preload("res://scripts/ui/components/progressive_roster.gd")
 var _site_bg: ColorRect = null
 
@@ -1112,6 +1127,10 @@ func _site_events(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Colo
 ## os nomes que mais venceram ali (o ranking da casa).
 func _site_champions(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Color, ident: Dictionary, lk: Dictionary, evs: Dictionary) -> void:
 	var key := String(ident.get("key", ""))
+	var house := String(real.get("elenco", real.get("id", "")))
+	if Houses.active(w) and Houses.data().has(house):
+		_site_belts(w, body, real, ink, lk, house)
+		return
 	var champs: Array = []
 	if OrgEmblems.has(key) and key not in ["dwcs", "lgc"]:
 		for d: Dictionary in DataDB.divisions():
@@ -1137,6 +1156,49 @@ func _site_champions(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: C
 		body.add_child(UIKit.card_panel(cc))
 		return
 	_site_winners(w, body, real, ink, ident, String(ident.get("name", "")), evs, 8)
+
+
+## O destaque do site, ou a tinta quando ele some no fundo.
+func _site_accent(real: Dictionary, ink: Color) -> Color:
+	var accent := RealOrgs.color(real, "destaque", Color.RED)
+	return ink if absf(accent.get_luminance() - RealOrgs.color(real, "fundo").get_luminance()) < 0.18 else accent
+
+
+## Os cinturões da casa: todos os campeões ou uma categoria com dono, fila e linhagem (Houses).
+func _site_belts(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Color, lk: Dictionary, code: String) -> void:
+	var accent := _site_accent(real, ink)
+	var options := [["", I18n.t("Todos")]]
+	for div: String in Houses.divisions(w, code):
+		options.append([div, Matchmaker.division_short(div)])
+	if _belt_div != "" and _belt_div not in Houses.divisions(w, code):
+		_belt_div = ""
+	body.add_child(Book.tabs(options, _belt_div, _choose_belt, ink, accent))
+	if _belt_div == "":
+		var belt := BeltArt.make(lk, 300.0)
+		belt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		body.add_child(belt)
+		body.add_child(Book.champions(w, code, ink, accent, _choose_belt))
+		return
+	var champ := Houses.champion(w, code, _belt_div)
+	body.add_child(_site_head(real, Matchmaker.division_name(_belt_div, true), ink))
+	body.add_child(Book.holder(w, code, _belt_div, champ, false, ink, accent))
+	var second := Houses.interim(w, code, _belt_div)
+	if second != null:
+		body.add_child(Book.holder(w, code, _belt_div, second, true, ink, accent))
+	body.add_child(_site_head(real, "Ranking", ink))
+	body.add_child(Book.ranking(w, code, _belt_div, ink, accent))
+	if not Houses.lineage(w, code, _belt_div).is_empty():
+		body.add_child(_site_head(real, "Linhagem", ink))
+		body.add_child(Book.lineage(w, code, _belt_div, ink, accent, _all_reigns, func():
+			_all_reigns = true
+			refresh()))
+
+
+func _choose_belt(div: String) -> void:
+	_belt_div = div
+	_all_reigns = false
+	scroll_to_top()
+	refresh()
 
 
 func _site_winners(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Color, ident: Dictionary, series: String, evs: Dictionary, n: int) -> Array:
@@ -1231,9 +1293,9 @@ func _site_roster(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Colo
 				choices.append([div, "%s · %d" % [Matchmaker.division_short(div), divisions[div]]])
 		if not divisions.has(_roster_div):
 			_roster_div = ""
-		body.add_child(UIKit.scroll_tabs(choices, _roster_div, func(div: String):
+		body.add_child(Book.tabs(choices, _roster_div, func(div: String):
 			_roster_div = div
-			_choose_rtab("atletas")))
+			_choose_rtab("atletas"), ink, _site_accent(real, ink)))
 		if _roster_div != "":
 			roster = roster.filter(func(f: Fighter) -> bool: return f.division == _roster_div)
 	roster.sort_custom(func(a: Fighter, b: Fighter) -> bool:
@@ -1255,16 +1317,18 @@ func _site_roster(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Colo
 			place = str(i if owners.has(f.division) else i + 1)
 		if code == "pfl" and f.league.has("circuito"):
 			line = Leagues.short_of("vfl") + " " + String(f.league.circuito) + " · " + line
-		# Não duplicar a classificação com o selo do UFC em páginas de outras casas.
-		var badge := UIKit.label(place, "H3") if place != "" else Control.new()
-		rows.add_child(FightKit.fighter_row(w, f, UIManager.push.bind("fighter", {"id": f.id}), line,
-			Color.TRANSPARENT, "", badge, "", Color.TRANSPARENT, null, AthleteKit.form(w, f)))
+		rows.add_child(Book.athlete(w, f, line, place, ink, _site_accent(real, ink)))
 	page.start(scroll(), UIKit.vbox(UITokens.S1), roster.size() if full else mini(n, roster.size()), fill)
 	return true
 
 
 func _site_athletes(w: GameWorld, body: VBoxContainer, real: Dictionary, ink: Color, ident: Dictionary, series: String, evs: Dictionary) -> void:
 	_site_roster(w, body, real, ink, 12)
+	if Houses.active(w):
+		var moves := Book.moves(w, String(real.get("elenco", real.get("id", ""))), ink)
+		if moves != null:
+			body.add_child(_site_head(real, "Chegadas e saídas", ink))
+			body.add_child(moves)
 	body.add_child(_site_head(real, "Quem manda na casa", ink))
 	var grads := _site_winners(w, body, real, ink, ident, String(ident.get("name", series)), evs, 6)
 	if grads.is_empty():

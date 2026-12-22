@@ -88,12 +88,30 @@ static func skill_caps(f: Fighter) -> Dictionary:
 	return f.get_meta(&"skill_caps")
 
 
+## Ritmo de evolução pela idade (3.65). Até a 3.60 o atleta dava um salto de 5 a 15 pontos por ano até
+## os 25 e parava aos 28. No MMA de verdade o pico de resultados vem entre os 27 e os 32: a subida
+## agora é mais lenta no começo e segue, cada vez menor, até perto dos 34.
+const GROWTH := [[20, 1.30], [23, 1.22], [26, 1.12], [28, 1.05], [30, 0.9], [32, 0.62], [34, 0.34], [36, 0.14], [38, 0.05]]
+
+
+static func growth_k(age: int) -> float:
+	for i in GROWTH.size():
+		if age <= int(GROWTH[i][0]):
+			if i == 0:
+				return float(GROWTH[0][1])
+			var t := float(age - int(GROWTH[i - 1][0])) / float(int(GROWTH[i][0]) - int(GROWTH[i - 1][0]))
+			return lerpf(float(GROWTH[i - 1][1]), float(GROWTH[i][1]), t)
+	return 0.05
+
+
 static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float = 1.0) -> void:
 	var intensity := Camp.intensity_for(f) if w.is_user_fighter(f) else 1
 	var focus: Dictionary = (FOCUS.get(String(f.training.get("focus", "equilibrado")), FOCUS["equilibrado"]) as Dictionary)["w"]
-	var age_k := 1.5 if age < 21 else (1.25 if age < 25 else (1.0 if age < 29 else (0.55 if age < 32 else 0.2)))
-	var gap := clampf((f.potential - f.level()) / 8.0, 0.0, 1.6)
-	var base: float = 0.16 * age_k * gap * [0.6, 1.0, 1.4][intensity] * camp_k * Morale.train_k(w, f)
+	# 3.65: quem está longe do teto não dispara mais. O caminho dos 20 aos 29 leva os nove anos.
+	# Os últimos pontos até o teto mantêm o passo antigo: sem isso a elite envelhecia sem reposição.
+	var left := f.potential - f.level()
+	var gap := clampf(maxf(left / 14.0, minf(left / 8.0, 0.4)), 0.0, 1.5)
+	var base: float = 0.13 * growth_k(age) * gap * [0.6, 1.0, 1.4][intensity] * camp_k * Morale.train_k(w, f)
 	# O ritmo de aprendizado varia com a experiência no cage. Evita disparar
 	# a nota de um novato sem competir ou após um longo afastamento.
 	var idle := w.week - f.last_fight_week
@@ -173,7 +191,7 @@ static func _train(w: GameWorld, f: Fighter, team: Team, age: int, camp_k: float
 ## jovem; o preguiçoso que já chegou lá às vezes perde um pouco (o talento desperdiçado).
 ## Sorteio próprio (semente do lutador e da semana): não mexe no `w.rng` do mundo.
 static func _grind(w: GameWorld, f: Fighter, age: int, intensity: int, coach: float, camp_k: float) -> void:
-	if age >= 31 or age < 17 or not f.injury.is_empty():
+	if age >= 33 or age < 17 or not f.injury.is_empty():
 		return
 	var lvl := float(f.level())
 	if lvl < f.potential - 3.0:
@@ -182,7 +200,7 @@ static func _grind(w: GameWorld, f: Fighter, age: int, intensity: int, coach: fl
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([f.id, w.week, "grind-v1"])
 	var roll := r.randf()
-	var youth := 1.35 if age < 24 else (1.0 if age < 28 else 0.6)
+	var youth := 1.35 if age < 24 else (1.0 if age < 28 else (0.8 if age < 31 else 0.4))
 	var chance: float = 0.024 * smoothstep(0.35, 0.85, disc) * [0.6, 1.0, 1.45][clampi(intensity, 0, 2)] * (0.55 + coach / 100.0) * youth
 	if camp_k < 1.0:
 		chance *= 1.2
@@ -206,21 +224,25 @@ static func _age(w: GameWorld, f: Fighter, age: int) -> void:
 		var q0 := f.a("qi")
 		f.attrs["qi"] = q0 + 1.0
 		Evolution.note(w, f, "qi", 1.0, "experiência")
-	var over := age - f.peak_age - 1
+	# O leve perde a velocidade antes; o pesado aguenta mais (3.65).
+	var over := age - f.peak_age - 1 - roundi((float(DataDB.division(f.division).get("wt", 0.5)) - 0.5) * 2.0)
 	if over <= -2:
 		return
 	# O declínio físico é mais sensível ao desgaste do que a técnica.
 	var mileage := clampf((f.fights() - 24.0) / 32.0, 0.0, 1.0)
-	var wear := 0.9 + mileage * 0.25 + mini(2, Health.recent_kos(w, f)) * 0.09
+	var wear := 0.9 + mileage * 0.3 + mini(2, Health.recent_kos(w, f)) * 0.12 + mini(5, f.ko_log.size()) * 0.04
+	# Depois dos 35 a queda acelera: é quando o retrospecto de verdade despenca.
+	if age >= 35:
+		wear *= 1.25 + mini(5, age - 35) * 0.07
 	for k: String in AGE_DROP:
 		var o2 := over - int(AGE_DROP[k])
-		if o2 > 0 and w.rng.randf() < minf(0.14, o2 * 0.012 * wear):
+		if o2 > 0 and w.rng.randf() < minf(0.2, o2 * 0.013 * wear):
 			var b0 := f.a(k)
 			f.attrs[k] = maxf(minf(15.0, b0), b0 - 1.0)
 			Evolution.note(w, f, k, f.a(k) - b0, "idade")
-	if over > 3:
+	if over > 2:
 		for k: String in ["maos", "chutes", "defesa", "def_queda", "queda"]:
-			if w.rng.randf() < (over - 3) * 0.004:
+			if w.rng.randf() < (over - 2) * 0.006 * wear:
 				var b1 := f.a(k)
 				f.attrs[k] = maxf(minf(15.0, b1), b1 - 1.0)
 				Evolution.note(w, f, k, f.a(k) - b1, "idade")
@@ -259,7 +281,12 @@ static func month(w: GameWorld) -> void:
 				p *= 0.22 if f.streak > 0 else (0.38 if f.streak >= -1 else 0.60)
 				# 3.19: no UFC de verdade, uns 30 a 40 por ano se aposentam saindo do elenco; os
 				# veteranos que perdem são mais dispensados do que aposentados.
-				p *= 0.55
+				p *= 0.4
+			elif Houses.active(w) and f.vida.has("casa") and idle <= 52 and age < 42:
+				# Com contrato e lutando, o veterano das outras casas também segue; o campeão, mais ainda.
+				p *= 0.2 if Houses.champion(w, String(f.vida.liga_real), f.division) == f else (0.4 if f.streak > 0 else 0.55)
+			elif Leagues.signed(f) and idle <= 52 and age < 42:
+				p *= 0.4 if f.streak > 0 else 0.55
 		# 1.56.0: quem não chega ao topo larga antes (cartel negativo, derrotas seguidas, cabeça
 		# cansada de nocaute), como no MMA de verdade, onde a maioria para antes dos 30. Dinheiro
 		# pesa: quem fez fortuna para mais cedo, quem está quebrado segue lutando.
@@ -277,6 +304,9 @@ static func month(w: GameWorld) -> void:
 					p += 0.006
 				elif Fortuna.broke(f):
 					p *= 0.6
+		if Promotions.expanded(w) and Promotions.on_roster(w, f) and idle <= 52:
+			# Com contrato e lutando, dinheiro e nocautes pesam menos: a maioria só para depois de sair.
+			p *= 0.5
 		if age >= 42:
 			# Quem ainda tem contrato e luta todo ano (Jim Miller aos 44) segue um pouco mais.
 			p = 0.07 if Promotions.expanded(w) and Promotions.on_roster(w, f) and idle <= 52 and f.streak >= -1 else 0.6
@@ -506,6 +536,8 @@ static func _culture_guess(f: Fighter) -> String:
 
 static func retire(w: GameWorld, f: Fighter) -> void:
 	Promotions.exit_record(w, f, "Aposentadoria")
+	if Houses.active(w):
+		Houses.leave(w, f, "", "aposentou")
 	f.retired = true
 	f.retired_week = w.week
 	Vida.on_retire(w, f)
