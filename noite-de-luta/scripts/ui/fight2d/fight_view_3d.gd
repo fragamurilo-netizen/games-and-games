@@ -1011,6 +1011,13 @@ static func _capture_arm(r: Rig2D, m: Motion, cap: Dictionary, sd: String) -> fl
 	var front := sd.left(1) == r.lead()
 	var own := hands.x if front else hands.y
 	var other := hands.y if front else hands.x
+	var shot: Dictionary = cap.kick
+	if not shot.is_empty():
+		# No chute o braço do mesmo lado desce para o balanço e o outro guarda o queixo.
+		if sd.left(1) == String(shot.leg).left(1):
+			own = maxf(own, float(shot.w))
+		else:
+			other = maxf(other, float(shot.w))
 	var free := 1.0 - clampf(maxf(maxf(m.block, m.evade_cover * 0.75), maxf(m.shoot, m.sprawl)), 0.0, 1.0)
 	free *= 1.0 - 0.55 * clampf(m.reaction, 0.0, 1.0)
 	var stance: Dictionary = r.stance()
@@ -1027,6 +1034,7 @@ const ShinContact := preload("res://scripts/ui/fight2d/shin_contact.gd")
 const HitInertia := preload("res://scripts/ui/fight2d/hit_inertia.gd")
 const Capture := preload("res://scripts/ui/fight2d/capture_layer.gd")
 const LooseBody := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
+const Kick := preload("res://scripts/ui/fight2d/kick_layer_3d.gd")
 var _inertia := HitInertia.new()
 var _capture := Capture.new()
 
@@ -1407,7 +1415,13 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 			toe += (bent[1] as Vector3) - an
 			an = bent[1]
 		if motion != null:
+			var shot: Dictionary = cap.get("kick", {})
+			var planted := [kn, an, toe]
 			var stride := motion.leg(r, pair, ld.left(1), h0, kn, an, toe)
+			if not shot.is_empty():
+				stride = Kick.limb(r, shot, pair, ld, h0, stride if ld == shot.leg else planted, Uh)
+				if shot.straight and ld == shot.leg:
+					Kick.sole(r, shot, pair, h0, stride, motion, Uh)
 			if pair.has("aim"):
 				ShinContact.spatial(r,pair,ld.left(1),h0,stride)
 			if float(pair.get("closure",0.0)) > 0.001:

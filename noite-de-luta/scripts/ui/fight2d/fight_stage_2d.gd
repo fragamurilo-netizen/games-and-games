@@ -2731,6 +2731,8 @@ func _process(delta: float) -> void:
 			_act["last_target"] = _impact_center(defender, defender.joints(0.0, 0.0, 1.0), String(_act.b.get("z", "head")))
 			_animate(dt)
 			posed_at_contact = true
+			# Quem já tem outro golpe engatilhado recolhe a perna do chute mais depressa.
+			_act["linked"] = not _queue.is_empty() and _queue[0].type == "golpe" and int(_queue[0].side) == int(_act.side)
 			_impact()
 		# A projeção machuca na chegada à lona, no mesmo limiar da
 		# batida em _takedown. Pular a cena liquida o contato uma vez.
@@ -3206,7 +3208,7 @@ func motion_cue() -> Dictionary:
 		"defense":defense, "quality":b.get("quality",0.65),
 		"impulse":b.get("impulse",b.get("dmg",0.49)), "recoil":b.get("recoil",0.15),
 		"imbalance":b.get("imbalance",0.16), "impact_kind":b.get("impact_kind",""),
-		"seconds":_act.get("dur",0.42), "cadence":b.get("cadence",100),
+		"seconds":_act.get("dur",0.42), "cadence":b.get("cadence",100), "linked":_act.get("linked",false),
 		"intercept":b.get("intercept",""), "rhythm":Vector2(_rhythm_phase[0],_rhythm_phase[1]),
 		"td":TD_KIND.get(b.get("td",""), ""), "ok":b.get("ok",false)}
 	if not boxing and st.pos == "solto" and cue.type in ["","move","pausa","estudo"]:
@@ -6643,7 +6645,15 @@ func _advance_burst(i: int, r: Rig2D, target: float, dt: float) -> float:
 
 ## No 3D o soco gravado leva o ombro e o quadril junto: alcança de mais longe que o do desenho.
 func _spatial_reach(k: String, zone: String) -> float:
-	if not spatial_view or boxing or not CONTACT.has(k) or not String(CONTACT[k][0]).ends_with("a"):
+	if not spatial_view or boxing or not CONTACT.has(k):
+		return 0.0
+	var filmed := Capture3D.kick_of(k, String(CONTACT[k][0]))
+	if filmed != "":
+		# O chute gravado leva o quadril para cima do pé de apoio: sai de mais longe para a canela chegar esticada.
+		if zone in ["leg", "legs"]:
+			return 0.42 if String(CONTACT[k][0]).begins_with("L") else 0.70
+		return {"circular": 0.30, "frontal": 0.35, "lateral": 0.40}[filmed]
+	if not String(CONTACT[k][0]).ends_with("a"):
 		return 0.0
 	if zone != "head":
 		return 0.55 if _hit_gap(k, zone) < 3.5 else 0.10
@@ -9489,7 +9499,22 @@ func _step_into_kick(rig: Rig2D, p: float, at: float, lead: bool) -> void:
 			stride = width + (0.86 * travel if high else -0.61 * rig.height_k)
 		_act["kick_step"] = Vector2(start, clampf(stride, 0.0, (3.4 if high else 1.62) * rig.height_k))
 	var step: Vector2 = _act["kick_step"]
-	if high:
+	var filmed := Capture3D.kick_of(String(_act.b.k), String(CONTACT[_act.b.k][0])) if spatial_view else ""
+	if filmed != "":
+		# Chute gravado: o pé de apoio vai para onde a bacia vai estar no contato, e é sobre ele que o quadril vira.
+		if p < at * 0.36:
+			var lunge := float((STRIKE.get(String(_act.b.k), {}) as Dictionary).get("x", 0.0))
+			var place: float = {"circular": 0.05, "frontal": -0.55, "lateral": -0.25}[filmed]
+			# Longe o bastante para a perna chegar quase esticada.
+			var room: float = {"circular": 0.90, "frontal": 1.06, "lateral": 1.06}[filmed] * (rig.thigh_length + rig.shin_length) * rig.height_k
+			var foe: Rig2D = rigs[1 - int(_act.side)]
+			var hip := minf((rig.px - step.x) * rig.dir + lunge * rig.height_k, (foe.px - step.x) * rig.dir - room)
+			step.y = clampf(hip + place * rig.height_k, (-0.8 if _act.b.get("z") in ["leg", "legs"] else 0.0) * rig.height_k, 3.4 * rig.height_k)
+			_act["kick_step"] = step
+		elif p > at:
+			# Batida a perna, o pé de apoio volta para a passada gravada sem ser puxado de volta.
+			return
+	elif high:
 		# 3.47: o apoio do chute alto termina sob a bacia de onde ela está
 		# agora. Saindo de um passo para trás da movimentação, o pé
 		# acompanha a entrada em vez de deixar o corpo inclinado para trás.
@@ -9503,11 +9528,11 @@ func _step_into_kick(rig: Rig2D, p: float, at: float, lead: bool) -> void:
 		if under > step.y:
 			step.y = minf(under, 3.0 * rig.height_k)
 			_act["kick_step"] = step
-	if step.y < 0.06:
+	if absf(step.y) < 0.06:
 		return
 	var phase := smoothstep(0.05, at * (0.68 if high else 0.55), p)
 	rig.feet[support] = step.x + rig.dir * step.y * phase
-	rig.feet_up[support] = minf(0.17, 0.105 * step.y) * sin(PI * phase)
+	rig.feet_up[support] = minf(0.17, 0.105 * absf(step.y)) * sin(PI * phase)
 
 
 static func _straight_kick(k: String) -> bool:
