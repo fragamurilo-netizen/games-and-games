@@ -220,7 +220,21 @@ func _run() -> void:
 		s.free()
 		var first := await _walk(false,false)
 		var next := await _walk(true,false)
-		_check(first==next,"Mesma trajetória nas duas vistas")
+		# Na luta 3D os dois guardam mais distância quando ninguém bate: a vista lateral encurta o
+		# desenho. O giro, a guarda e a leitura do lance são os mesmos nas duas vistas.
+		_check(first.size()==next.size(),"Mesma duração nas duas vistas")
+		var wider := 0.0
+		for n in mini(first.size(),next.size()):
+			var flat: Vector2 = first[n][0]
+			var deep: Vector2 = next[n][0]
+			var read_flat: Vector4 = first[n][1]
+			var read_deep: Vector4 = next[n][1]
+			_check(deep.x>flat.x-0.06 and deep.x<flat.x+1.4,"Distância da vista 3D")
+			_check(absf(deep.y-flat.y)<0.06,"Mesmo giro nas duas vistas")
+			_check(Vector3(read_flat.y,read_flat.z,read_flat.w).is_equal_approx(Vector3(read_deep.y,read_deep.z,read_deep.w)),"Mesma leitura do lance")
+			_check(absf(float(first[n][2])-float(next[n][2]))<0.09,"Mesma saída lateral")
+			wider = maxf(wider,deep.x-flat.x)
+		_check(wider>0.5,"A luta 3D precisa de distância real")
 	_check(seed_before==w.rng.state,"A transmissão não sorteia resultados")
 	print("Leitura · %d verificações · %d falhas" % [checks, errors])
 	quit(int(errors>0))

@@ -1,5 +1,18 @@
 # CagePulse MMA — nota de passagem
 
+## Rodada 204 de 22/12/2026 — CagePulse MMA 3.89.0 (versionCode 236) — Retratos mais naturais, cabeça na proporção
+
+Pedido do dono: "Dá para deixar os retratos mais naturais, cabeças mais proporcionais e melhores". Feita sobre a 3.86.0 (Rodada 203) e junta com a 3.88.0 (tela cheia) e a 3.87.0 (luta 3D).
+
+- **O que estava errado.** O contorno do rosto já batia com as fotos. O pescoço saía uns 20% fino e o trapézio baixo, e por isso a cabeça parecia grande. Medido em 411 fotos oficiais de homens e 149 de mulheres.
+- **Proporção.** `BodyBank._proportion` usa o perfil de cada corpo (`perfil`, meia largura a cada 0,02 cabeça, medido em `8_empacota_corpos.py`): leva os ombros à distância real pelo peso, sobe o corpo até o trapézio ficar na altura certa (`rise`) e engrossa o pescoço (`neck`), que ainda responde ao genoma. Corpo sem pescoço na foto desce e recebe a pele do colo espelhada. Ensaio e cinturão seguem a mesma conta (`studio_pose.gd`).
+- **Luz e cor.** `develop()` em `rosto.gdshader` e `corpo.gdshader` revela a pele com o brilho, o contraste e a cor medidos nas fotos. Olho claro menos aceso, branco do olho na sombra da pálpebra, cabelo e barba escuros de volta ao preto neutro, loiro mais areia.
+- **Boca.** `FaceBank._seal` encosta os lábios: nenhum doador tem dentes, e lábio fino com sorriso abria uma fresta esticada.
+- **Corte.** `cabeleira.vazio` (em `rostos.json`) diz quanto do lado da cabeça ficou sem fio na foto do doador. O sorteio foge desses cortes fora do moicano e o couro recebe fio curto. 56 atletas reais que usavam um deles trocaram de corte, conferidos na foto (`CORTES` em `11_scan.py`).
+- **Banco.** Saiu o corpo `w_compacta_1`, com o pescoço torto. As pessoas de rosto mantêm o número. `Portraits.VERSION` **104**. Nada do save muda.
+- **Verificação.** VERIFICA
+- **Limites.** Aspinall, Holloway e Procházka seguem genéricos, e 248 atletas reais não têm medida. Sem teste em aparelho Android físico.
+
 ## Rodada 203 de 22/12/2026 — CagePulse MMA 3.86.0 (versionCode 233) — Retratos realistas medidos nos lutadores de verdade
 
 - **O que mudou para quem joga.** O retrato **Realista** ganhou pele, íris, fios e orelhas em definição de foto, sem emenda entre olhos, nariz e boca. Os corpos deixam de sair do mesmo molde musculoso: há gente magra, comum, comprida, atarracada, forte, com barriga, pesada e veterana, homem e mulher, e o porte segue peso, altura, massa muscular e gordura da ficha. Ensaio de estúdio (Meio corpo, Rosto e Cinturão) usa o mesmo corpo do retrato.
@@ -12,10 +25,9 @@
 - **Banco.** Como refazer ou aumentar: `tools/retratos_hd/LEIAME.md`. Origem e licenças: `assets/portrait/studio/FONTES.md`. `data/retratos/*.bin` entrou no `include_filter` da exportação: sem isso o APK sai sem rosto.
 - **Verificação.** `check_scripts` 893 scripts, 0 erros. `portrait_likeness_test` 14.894 conferências, `portrait_cast_probe` 10.652, `studio_pose_runner` 1.440, `look_studio_runner` 15.665, `studio_identity_probe` 2.943, `face_proportion_probe` 8.800 homens e 8.800 mulheres, além de `portrait_standard_test`, `ink_studio_probe`, `portrait_detail_probe`, `skin_light_probe`, `studio_identity_runner`, `generated_cast_runner`, `headshots_runner`, `body_catalog_runner`, `real_photos_test`, `photo_lock_probe` e `real_photo_gallery_test`: 0 falhas. Saves da 1.91, 2.1 e 3.48 abrem e andam 4 semanas. No servidor, montar um retrato caiu de 803 para 461 ms na thread e 24 retratos com o disco vazio levam 7,4 s (eram 6,9 s). O GitHub roda a verificação completa. Não foi testado em aparelho Android físico.
 
+## Rodada 202 de 22/12/2026 — CagePulse MMA 3.88.0 (versionCode 235) — Luta em tela cheia, com pouco HUD
 
-## Rodada 202 de 22/12/2026 — CagePulse MMA 3.85.0 (versionCode 232) — Luta em tela cheia, com pouco HUD
-
-Pedido do dono: "poder assistir as lutas 2d e 3d maiores, sem tanto hud tbm". Feita sobre a 3.83.0 (luta 3D), que já traz a 3.80.0 e a 3.82.0. A 3.84.0/231 é da frente dos retratos e não está aqui.
+Pedido do dono: "poder assistir as lutas 2d e 3d maiores, sem tanto hud tbm". Feita sobre a 3.87.0 (luta 3D), que já traz a 3.80.0 e a 3.82.1, mais a 3.82.2 da main. A primeira montagem saiu como 3.85.0/232, antes dos consertos do 3D. Os retratos novos (3.86.0/233) são de outra frente e não estão aqui.
 
 - **O problema medido.** Com o celular deitado (1333 × 600), o palco ficava em 666 × 322: um quarto da tela. Placar largo, abas, números e botões dividiam o resto.
 - **Tela cheia** (`FightTheater`, `scripts/ui/components/fight_theater.gd`). Botão no rodapé da luta, no boxe e nos replays da CagePulse TV. A imagem ocupa tudo, por baixo do recorte da câmera também. Em aparelho de mão o botão deita a tela (`screen_set_orientation`) e virar o aparelho na mão faz o mesmo. A escolha do botão fica salva (`AppSettings.fight_theater`).
@@ -26,12 +38,14 @@ Pedido do dono: "poder assistir as lutas 2d e 3d maiores, sem tanto hud tbm". Fe
 - **Conferir:** `tools/tela_cheia_runner.gd` (nova, também no CI, `--view=2d` e `--view=octagon3d`, `--atleta`). A `boxing_runner` cobre o boxe.
 - **Limites.** Sem teste em aparelho Android físico: a rotação pelo botão só pode ser vista nele. No servidor, a tela cheia foi conferida girando a janela. Regras, resultados e saves não mudam.
 
-## Rodada 201 de 22/12/2026 — CagePulse MMA 3.83.0 (versionCode 230) — Luta 3D: arena em tamanho real, captura de movimento e entradas novas
+## Rodada 201 de 22/12/2026 — CagePulse MMA 3.87.0 (versionCode 234) — Luta 3D: arena em tamanho real, captura de movimento e entradas novas
 
-Pedido do dono: luta 3D "muito mais próximo de UFC Undisputed 3", com arenas em tamanho real do UFC, entradas e movimentação realistas, mais dano e sangue, estilos, rostos, cabelos, barbas e tatuagens reais. Inclui a 3.80.0 (Rodada 198) e a 3.82.0 (Rodada 200), que ainda estavam em PR. Guia da vista 3D em [LUTA_3D.md](LUTA_3D.md).
+Pedido do dono: luta 3D "muito mais próximo de UFC Undisputed 3", com arenas em tamanho real do UFC, entradas e movimentação realistas, mais dano e sangue, estilos, rostos, cabelos, barbas e tatuagens reais. Inclui a 3.80.0 (Rodada 198) e a 3.82.1 (Rodada 200). Guia da vista 3D em [LUTA_3D.md](LUTA_3D.md).
 
 - **Arena em tamanho real.** `ArenaBowl` (`arena_bowl.gd`): octógono de 30 pés (25 no Apex), plataforma, piso com cadeiras, arquibancada em volta, camarotes, anel de LED, treliça e teto. Apex, ginásio, estádio e ringue de boxe têm medidas próprias. 1 metro são 4,66 U.
 - **Movimento capturado.** Guarda, socos e passada de entrada saem da captura da Universidade Carnegie Mellon (`capture_layer.gd`, `gait_3d.gd`, `data/corpo3d/captura.bin`, assada por `tools/captura/`). A base de destro e canhoto foi corrigida e a dupla guarda a distância real de luta.
+- **Contato e emenda.** O soco gravado sai da guarda já com o caminho corrigido até o alvo (`StrikeContact.punch`), o corpo entra junto quando o braço não alcança (`lunge`), o pé da frente pousa com a mão (`Rig2D.stride_out`) e a outra mão volta ao queixo. A bacia fica no meio da base. Na troca de lance a pose parte de onde estava e cede em décimos (`Capture.join`).
+- **Reprise.** `FightStage2D.capture_tape` grava a pose da captura e o tranco do golpe de cada quadro. A câmera lenta e os melhores momentos repetem exatamente o que foi ao ar, também do outro lado do octógono.
 - **Jeito de cada um.** `OWN` em `capture_layer.gd` dá guarda própria a 33 atletas conhecidos (Topuria, Pereira, Holloway, McGregor, Jones, Makhachev...).
 - **Entradas.** Túnel, corredor no piso com barricada e plateia dos dois lados, cinco planos de câmera, técnico, assistente e segurança, camisa preta com sobrenome e bandeira (`walk_set_3d.gd`, `walkout.gd`). Árbitro a dois metros da dupla.
 - **Dano e sangue.** Corte e filetes maiores, segundo filete, máscara de sangue e olho que fecha pelo inchaço (`human_skin.gdshader`, `arena_effects_3d.gd`).
@@ -41,6 +55,16 @@ Pedido do dono: luta 3D "muito mais próximo de UFC Undisputed 3", com arenas em
 - **Peso.** 100 chamadas de desenho e 202 mil primitivas por quadro na qualidade 0; 153 e 584 mil na 2 (caso `vitrine`, 844 × 390). O tempo por quadro só vale num aparelho de verdade.
 - **Conferir:** `tools/fight_strip.gd -- --3d --case=vitrine` (também `maos`, `pernas`, `castigo`), `--cam=` para câmera livre (900 ou 901 seguem o rosto), `--sede=` e `--boxe`; entradas em `tools/walkout_sheet.gd`.
 - **Limites.** Chutes, quedas e levantadas ainda são animação própria, sem captura. O elenco fora da lista de 33 usa a guarda da escola dele. Sem teste em aparelho Android físico.
+
+## Rodada 201 de 22/12/2026 — CagePulse MMA 3.82.2 (versionCode 232) — FightHub nas fontes de fotos
+
+Pedido do dono: "Pode por as fontes, uso pessoal". O FightHub entra como fonte de fotos para uso pessoal dele.
+
+- **Fonte.** `RealPhotoGallery.fighthub` lê a ficha `https://fighthub-app.com/en/fighters/<slug>/`, confere o nome no título e pega o PNG do retrato em `/wp-content/uploads/AAAA/MM/<slug>[-N].png`. Miniatura com sufixo `-LxA` volta para o arquivo inteiro. O cartão de compartilhar (`fighthub-og`) não entra.
+- **Ordem.** Na fila do lote vem depois do Sherdog. Na galeria entra no grupo Arquivo. Peso 0.9 no `FaceScan.SOURCE_WEIGHT`.
+- **Termos do site.** Os termos proíbem copiar a base "in bulk or by automated means". O dono decidiu usar assim mesmo, para uso pessoal. As fotos seguem só em `user://` no aparelho.
+- **Teste.** `real_photo_gallery_test` cobre o retrato da ficha, outro atleta e o cartão de compartilhar. Não deu para abrir o site daqui, então o formato real da página foi conferido só pela leitura de 18/12.
+- **APK que não instala por cima.** Sem os segredos `NDL_KEYSTORE_BASE64`, `NDL_KEYSTORE_PASSWORD` e `NDL_KEY_ALIAS`, cada APK do workflow sai com uma chave de debug nova, e o Android recusa instalar por cima ("app não instalado"). Até o dono cadastrar os segredos, é preciso exportar a carreira, desinstalar e instalar.
 
 ## Rodada 200 de 22/12/2026 — CagePulse MMA 3.82.1 (versionCode 231) — Rosto e corpo dos atletas medidos nas fotos
 

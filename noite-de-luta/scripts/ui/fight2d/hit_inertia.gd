@@ -55,6 +55,14 @@ func step(rigs: Array, cue: Dictionary, delta: float, slow: bool) -> void:
 		_relax(i, rigs[i], dt)
 
 
+## Reprise: o tranco que foi ao ar, lido da gravação da luta.
+func play(tape: Array) -> void:
+	for i in 2:
+		head[i] = tape[i][1]
+		trunk[i] = tape[i][2]
+		drift[i] = tape[i][3]
+
+
 func strike(rigs: Array, cue: Dictionary) -> void:
 	var a := int(cue.side)
 	if a < 0 or a > 1:
