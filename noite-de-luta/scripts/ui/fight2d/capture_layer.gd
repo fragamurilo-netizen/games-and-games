@@ -170,6 +170,16 @@ static func read(c: Dictionary, t: float, loop: bool, count := UPPER) -> PackedV
 	return out
 
 
+## Três números seguidos do quadro `t`, para trechos que guardam ali outra coisa.
+static func field(c: Dictionary, t: float, from: int) -> Vector3:
+	t = clampf(t, 0.0, float(int(c.n) - 1))
+	var at := _from + (int(c.at) + int(t)) * _wide * 2 + from * 2
+	var next := at + (_wide * 2 if int(t) + 1 < int(c.n) else 0)
+	var a := Vector3(_raw.decode_s16(at), _raw.decode_s16(at + 2), _raw.decode_s16(at + 4))
+	var b := Vector3(_raw.decode_s16(next), _raw.decode_s16(next + 2), _raw.decode_s16(next + 4))
+	return a.lerp(b, t - floorf(t)) * _scale
+
+
 static func advance(c: Dictionary, t: float) -> float:
 	var n := int(c.n)
 	var a := mini(int(fposmod(t, float(n))), n - 1)

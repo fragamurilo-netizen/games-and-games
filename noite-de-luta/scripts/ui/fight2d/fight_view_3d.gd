@@ -1036,6 +1036,7 @@ const ShinContact := preload("res://scripts/ui/fight2d/shin_contact.gd")
 const HitInertia := preload("res://scripts/ui/fight2d/hit_inertia.gd")
 const Capture := preload("res://scripts/ui/fight2d/capture_layer.gd")
 const LooseBody := preload("res://scripts/ui/fight2d/loose_body_3d.gd")
+const Rise := preload("res://scripts/ui/fight2d/rise_3d.gd")
 const Kick := preload("res://scripts/ui/fight2d/kick_layer_3d.gd")
 var _inertia := HitInertia.new()
 var _capture := Capture.new()
@@ -1568,7 +1569,14 @@ func _pose_fighter(f: Dictionary, zoff: float = 0.0, pair: Dictionary = {}) -> v
 		var level := Capture.frame(gaze.normalized(), hu.lerp(Vector3.UP, 0.4))
 		hf = level.x
 		hu = level.y
-	if not loose.is_empty():
+	if loose.has("gaze"):
+		# Subindo, os olhos já estão no adversário.
+		var sight: Vector3 = loose.gaze
+		var level := Capture.frame(sight.normalized() if sight.length() > 0.01 else hf, (head - neck).normalized())
+		var mine := Capture.frame(hf, hu).get_rotation_quaternion().slerp(level.get_rotation_quaternion(), clampf(sight.length(), 0.0, 1.0))
+		hf = Basis(mine).x
+		hu = Basis(mine).y
+	elif not loose.is_empty():
 		var chest := LooseBody.chest_of(loose.points)
 		hu = (head - neck).normalized()
 		hf = Basis(hu, float(loose.roll)) * (chest.x - hu * hu.dot(chest.x)).normalized()
@@ -1690,10 +1698,13 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float) -> Dic
 	var out := {}
 	if brain.in_replay():
 		_loose[i] = null
+		_rising[i] = null
 		if brain.capture_tape.size() == 2 and (brain.capture_tape[i] as Array).size() > 4:
 			var take: PackedVector3Array = brain.capture_tape[i][4]
 			if take.size() > LooseBody.COUNT:
 				out = {"points": take.slice(0, LooseBody.COUNT), "roll": take[LooseBody.COUNT].x}
+				if take.size() > LooseBody.COUNT + 1:
+					out.gaze = take[LooseBody.COUNT + 1]
 		f.erase("spots")
 		return out
 	var fall := clampf(float(r.pose.get("fall_mix", 0.0)), 0.0, 1.0) if not AppSettings.reduce_motion else 0.0
@@ -1718,10 +1729,32 @@ func _let_go(f: Dictionary, r: Rig2D, goal: PackedVector3Array, u: float) -> Dic
 		out = {"points": LooseBody.blend(goal, body.points, smoothstep(0.0, 0.92, fall)), "roll": body.roll * fall}
 	else:
 		_loose[i] = null
+		out = _get_up(f, r, i, goal, u)
+	_free[i] = out
 	var shown: PackedVector3Array = out.points if not out.is_empty() else goal
 	var last: Array = f.get("spots", [])
 	f.spots = [shown, last[0] if last.size() == 3 and int(last[2]) == _tick - 1 else shown, _tick]
 	return out
+
+
+## Quem estava de costas na lona e volta a ficar em pé sobe com o movimento gravado (`rise_3d.gd`).
+func _get_up(f: Dictionary, r: Rig2D, i: int, goal: PackedVector3Array, u: float) -> Dictionary:
+	var act: Dictionary = brain._act
+	if not act.has("rise_to") or AppSettings.reduce_motion or r.boxing or String(brain.st.get("pos", "")) != "solto" or i == clampi(int(brain._prev.get("top", 0)), 0, 1):
+		_rising[i] = null
+		return {}
+	var known: Array = _rising[i] if _rising[i] != null else []
+	if known.is_empty() or int(known[0]) != brain._act_n:
+		var seen: Array = f.get("spots", [])
+		var from: PackedVector3Array = seen[0] if seen.size() == 3 and int(seen[2]) == _tick - 1 else goal
+		var rise: Rise = Rise.new() if Rise.fits(from, u) and float(act.p) < 0.2 else null
+		if rise != null:
+			rise.start(from)
+		known = [brain._act_n, rise]
+		_rising[i] = known
+	if known[1] == null:
+		return {}
+	return (known[1] as Rise).pose(goal, r, f.body, clampf(float(act.p), 0.0, 1.0), Vector3(float(act.rise_to[0][i]), 0.0, goal[LooseBody.HIP].z), float(act.rise_to[1][i]), u)
 
 
 ## Veste os pontos soltos com a malha: tronco, membros, mãos abertas, sombras e pano.
@@ -1754,7 +1787,14 @@ func _lay(f: Dictionary, r: Rig2D, loose: Dictionary, u: float) -> void:
 		var gd := (wr - el).normalized()
 		# Mão sem força: dedos meio abertos e o dorso para fora do corpo.
 		var back := side * 0.7 + chest.x * 0.35 + Vector3.UP * 0.25
-		body.pose_hand(s, (back - gd * gd.dot(back)).normalized(), 0.55 if r.ko else 0.35, 0.05)
+		back = (back - gd * gd.dot(back)).normalized()
+		if loose.has("gaze"):
+			# Quem levanta fecha a mão de novo quando chega à guarda.
+			var was: Array = body._hand[s]
+			var w := (loose.gaze as Vector3).length()
+			body.pose_hand(s, (was[0] as Vector3).normalized().lerp(back, w), lerpf(was[1], 0.85 if wr.y < 0.5 * u else 0.45, w), lerpf(was[2], 0.05, w))
+		else:
+			body.pose_hand(s, back, 0.55 if r.ko else 0.35, 0.05)
 		f[sd + "_glove"] = wr + gd * 0.22 * u
 		var h0 := p[LooseBody.HP + s]
 		var kn := p[LooseBody.KN + s]
@@ -2051,9 +2091,12 @@ func _stage_cast() -> void:
 	brain.capture_tape = [_capture.tape(0, _inertia), _capture.tape(1, _inertia)]
 	for i in 2:
 		var spot := PackedVector3Array()
-		if _loose[i] != null and _figs[i].has("spots"):
-			spot = (_figs[i].spots[0] as PackedVector3Array).duplicate()
-			spot.append(Vector3((_loose[i] as LooseBody).roll, 0, 0))
+		var free: Dictionary = _free[i]
+		if not free.is_empty():
+			spot = (free.points as PackedVector3Array).duplicate()
+			spot.append(Vector3(float(free.roll), 0, 0))
+			if free.has("gaze"):
+				spot.append(free.gaze)
 		brain.capture_tape[i].append(spot)
 		var swing: Dictionary = _figs[i].get("swing", {})
 		brain.capture_tape[i].append(swing.left if bool(swing.get("kept", false)) else PackedVector3Array())
@@ -2167,6 +2210,9 @@ const SHOTS := {
 var _live_distance := 0.0
 ## Quem apagou ou caiu, o tranco mais recente de cada um e a conta dos quadros mostrados.
 var _loose: Array = [null, null]
+## Quem está se levantando do chão: [lance, `Rise` ou nulo]. E os pontos que mandaram na malha neste quadro.
+var _rising: Array = [null, null]
+var _free: Array = [{}, {}]
 var _twirl: Array = [Vector2.ZERO, Vector2.ZERO]
 var _tick := 0
 var _shot := "aberto"
@@ -2202,7 +2248,7 @@ func _bbox() -> AABB:
 		# O corpo solto não cai exatamente onde a queda da transmissão cairia: a câmera enquadra o que se vê.
 		var i := brain.rigs.find(r)
 		var spots: Array = f.get("spots", [])
-		if i in [0, 1] and _loose[i] != null and spots.size() == 3:
+		if i in [0, 1] and not (_free[i] as Dictionary).is_empty() and spots.size() == 3:
 			for p: Vector3 in spots[0]:
 				box = box.expand(p)
 	return box.grow(0.66)

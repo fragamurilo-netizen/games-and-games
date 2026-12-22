@@ -154,6 +154,8 @@ func _cases() -> Dictionary:
 		],
 		"fins": _fins(subs_arg),
 		"quedas": _tds(tds_arg.split(",")),
+		# Levantar de cada posição do chão, com o de baixo saindo.
+		"levantadas": _rises(["guarda", "meia", "lateral", "montada", "costas"]),
 		# Queda que não entra: o outro sprawla (no meio e na grade), e o clinch na grade.
 		"sprawl": [_b("queda", 0, "solto", {"td": "duas_pernas", "ok": false}), {"wait": 1.0},
 			_b("queda", 0, "solto", {"td": "single", "ok": false}), {"wait": 1.0},
@@ -400,6 +402,18 @@ func _fins(spec: String) -> Array:
 		if how != "fim":
 			out.append(_b("levanta", 1, "solto"))
 			out.append({"wait": 0.5})
+	return out
+
+
+func _rises(from: Array) -> Array:
+	var out: Array = []
+	for g: String in from:
+		out.append(_b("queda", 0, "chao:guarda:0", {"td": "duas_pernas", "ok": true}))
+		if g != "guarda":
+			out.append(_b("passa", 0, "chao:%s:0" % g))
+		out.append({"wait": 0.5})
+		out.append(_b("levanta", 1, "solto"))
+		out.append({"wait": 0.8})
 	return out
 
 

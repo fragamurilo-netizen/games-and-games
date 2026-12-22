@@ -39,6 +39,8 @@ const HIT_GAP := {"maos": 4.05, "chute": 4.75, "baixo": 4.35, "perto": 3.05}
 const DUR := {"finta": 0.46, "medico": 1.8, "falta": 0.05, "lesao": 0.05, "golpe": 0.42, "chute": 0.58, "giro": 0.75, "kd": 1.7, "balanca": 0.9, "clinch": 0.55, "solta": 0.5, "estudo": 0.7,
 	"queda": 1.15, "puxa_guarda": 0.9, "segura_chute": 1.0, "pega_pescoco": 0.9, "gnp": 0.34, "passa": 0.75, "levanta": 0.9,
 	"disputa": 0.76, "mat_return": 1.0, "raspa": 1.0, "repoe": 0.7, "fin": 1.5, "escapa": 0.7, "fim": 2.2, "round": 1.1, "fim_round": 0.6, "aperta": 0.85}
+## Levantar das costas no 3D segue uma gravação, que não cabe no tempo do desenho.
+const RISE_S := 1.9
 ## Apresentação do round 1: duração e onde cada um espera (no seu canto), em U.
 const INTRO_S := 11.2
 ## Na encarada, a distância de cada um até o centro (testa quase na testa).
@@ -2412,6 +2414,8 @@ func _start(b: Dictionary) -> void:
 		d = 0.93 if b.attempt == "sobe" and b.partial else (0.61 if b.attempt == "trava" else 0.74)
 	elif type == "solta" and b.get("exit", "") == "giro":
 		d = 0.74
+	elif type == "levanta" and spatial_view and not boxing and _prev.pos == "chao" and st.pos == "solto" and not AppSettings.reduce_motion:
+		d = RISE_S
 	if type in ["golpe", "gnp"]:
 		# A duração vem do atleta naquele momento. O quadro de contato
 		# permanece na fase da técnica, inclusive na reprodução lenta.
@@ -6072,6 +6076,7 @@ func _floor_motion(out: Array) -> void:
 func _rise_motion(out: Array) -> void:
 	var p := clampf(float(_act.p), 0.0, 1.0)
 	var top := clampi(int(_prev.get("top", 0)), 0, 1)
+	_act.rise_to = [(out[1] as Array).duplicate(), (out[2] as Array).duplicate()]
 	for i in 2:
 		var source: Array = _act.from_rise[i]
 		var initial: Dictionary = source[0]
