@@ -28,12 +28,13 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	var e := Environment.new()
 	we.environment = e
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
-	e.tonemap_exposure = 0.86
-	e.tonemap_white = 6.0
+	e.tonemap_exposure = 0.84
+	e.tonemap_white = 6.5
 	e.ssao_enabled = quality >= 1
-	e.ssao_radius = 0.7
-	e.ssao_intensity = 2.2
-	e.ssao_light_affect = 0.15
+	e.ssao_radius = 0.75
+	e.ssao_intensity = 2.6
+	e.ssao_power = 1.6
+	e.ssao_light_affect = 0.2
 	e.ssil_enabled = quality >= 2
 	e.ssil_radius = 3.0
 	e.ssil_intensity = 0.7
@@ -42,8 +43,8 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	e.glow_bloom = 0.02
 	e.glow_hdr_threshold = 1.1
 	e.adjustment_enabled = true
-	e.adjustment_saturation = 1.04
-	e.adjustment_contrast = 1.03
+	e.adjustment_saturation = 1.03
+	e.adjustment_contrast = 1.07
 	var sun := DirectionalLight3D.new()
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 90.0
@@ -51,10 +52,10 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 	sun.shadow_blur = 1.6
 	RenderingServer.global_shader_parameter_set("crowd_light", 0.42 if kind == "interno" else 1.0)
 	var P := {
-		"dia": [52.0, 1.5, Color(1, 0.965, 0.89), 0.95, {}],
-		"manha": [28.0, 1.4, Color(1, 0.9, 0.76), 0.9, {"top_col": Color("#4d8fd6"), "mid_col": Color("#a9cfee"), "hor_col": Color("#ffe9cf")}],
-		"tarde": [17.0, 1.7, Color(1, 0.75, 0.48), 0.85, {"top_col": Color("#3b5fa8"), "mid_col": Color("#e8a27c"), "hor_col": Color("#ffcf8f"), "cloud_col": Color("#ffd9b8"), "shade_col": Color("#b0708a")}],
-		"noite": [60.0, 1.35, Color(0.93, 0.96, 1.0), 0.75, {"top_col": Color("#050a1e"), "mid_col": Color("#0d1a3e"), "hor_col": Color("#2a3560"), "cloud_col": Color("#27305a"), "shade_col": Color("#141a38"), "cloud_amt": 0.4, "stars": 1.0, "ground_col": Color("#10131f")}],
+		"dia": [50.0, 1.95, Color(1, 0.955, 0.86), 0.66, {}],
+		"manha": [28.0, 1.8, Color(1, 0.89, 0.74), 0.66, {"top_col": Color("#4d8fd6"), "mid_col": Color("#a9cfee"), "hor_col": Color("#ffe9cf")}],
+		"tarde": [17.0, 2.1, Color(1, 0.74, 0.46), 0.62, {"top_col": Color("#3b5fa8"), "mid_col": Color("#e8a27c"), "hor_col": Color("#ffcf8f"), "cloud_col": Color("#ffd9b8"), "shade_col": Color("#b0708a")}],
+		"noite": [58.0, 1.7, Color(0.93, 0.96, 1.0), 0.75, {"top_col": Color("#050a1e"), "mid_col": Color("#0d1a3e"), "hor_col": Color("#2a3560"), "cloud_col": Color("#27305a"), "shade_col": Color("#141a38"), "cloud_amt": 0.4, "stars": 1.0, "ground_col": Color("#10131f")}],
 	}
 	if kind == "interno" or kind == "estudio":
 		e.background_mode = Environment.BG_COLOR
@@ -68,19 +69,26 @@ static func sky(parent: Node3D, kind := "dia", sun_yaw := 35.0) -> Dictionary:
 		e.sky = sk
 		e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 		e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-		e.ambient_light_energy = 0.75
+		e.ambient_light_energy = 0.55
 		e.ssr_enabled = quality >= 2 and kind == "interno"
 		e.ssr_max_steps = 48
 		e.ssr_fade_in = 0.1
 		sun.shadow_blur = 3.5
 		sun.rotation_degrees = Vector3(-62, sun_yaw, 0)
-		sun.light_energy = 1.7
-		sun.light_color = Color(1, 0.97, 0.92)
+		sun.light_energy = 2.0
+		sun.light_color = Color(1, 0.965, 0.90)
 		var fill := DirectionalLight3D.new()
 		fill.rotation_degrees = Vector3(-35, sun_yaw + 160.0, 0)
-		fill.light_energy = 0.55
-		fill.light_color = Color(0.75, 0.85, 1.0)
+		fill.light_energy = 0.5
+		fill.light_color = Color(0.72, 0.83, 1.0)
 		parent.add_child(fill)
+		# contraluz dos refletores do outro lado: recorta os atletas do fundo escuro
+		var rim := DirectionalLight3D.new()
+		rim.rotation_degrees = Vector3(-18, sun_yaw - 115.0, 0)
+		rim.light_energy = 0.55
+		rim.light_color = Color(1.0, 0.93, 0.82)
+		rim.light_specular = 0.6
+		parent.add_child(rim)
 	else:
 		var d: Array = P[kind]
 		sun.rotation_degrees = Vector3(-float(d[0]), sun_yaw, 0)

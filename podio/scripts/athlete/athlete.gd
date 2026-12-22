@@ -158,7 +158,7 @@ func run_at(v: float) -> void:
 	# correr mais rápido é principalmente passada mais longa: o ritmo das pernas sobe pouco (como num velocista
 	# de verdade, de uns 3 para uns 4,7 passos por segundo) e o resto vem da abertura das coxas
 	var cad := minf(ratio, 1.15 + 0.57 * smoothstep(4.0, 10.5, v) if c == "corrida" else 1.0 + 0.25 * smoothstep(2.6, 5.0, v))
-	var k := clampf(ratio / cad, 1.0, 1.85)
+	var k := clampf(ratio / cad, 1.0, 1.55)
 	locomote(c, clampf(ratio / k, 0.4, 2.6))
 	stride_k = k
 
