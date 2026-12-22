@@ -441,6 +441,7 @@ func _limb(a: int, g: Dictionary, w: float, Q: Array[Quaternion], P: PackedVecto
 
 
 ## Marionete -> pose. Chaves (metros e graus, espaço do atleta):
+##  roll: giro no eixo do corpo (natação, parafusos)
 ##  hip: Vector3, rot: Vector3 (inclina p/ frente +, gira p/ esquerda +, tomba p/ direita +)
 ##  spine: Vector3 total do tronco, head: Vector3 (relativo ao tronco)
 ##  hl, hr: palmas; hlp/hrp: polo do cotovelo; hlf/hrf: direção dos dedos; hln/hrn: direção da palma
@@ -451,6 +452,8 @@ func solve_rig(r: Dictionary, p: Pose) -> void:
 		p.q[i] = Quaternion.IDENTITY
 	p.hip = (r.get("hip", Vector3(0, hip_h, 0)) as Vector3) / hip_h
 	p.q[0] = _eul(r.get("rot", Vector3.ZERO))
+	if r.has("roll"):
+		p.q[0] = p.q[0] * Quaternion(Vector3(0, 1, 0), deg_to_rad(float(r["roll"])))
 	var sp: Vector3 = r.get("spine", Vector3.ZERO)
 	p.q[1] = _eul(sp * 0.55)
 	p.q[2] = _eul(sp * 0.45)

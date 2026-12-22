@@ -93,3 +93,82 @@ static func _scoreboard(w: Node3D, p: Vector3, yaw: float) -> void:
 	w.add_child(n)
 	Stage.label(n, "MUNDIAIS 2028", Vector3(0, 1.4, 0.45), 2.9, Color.WHITE)
 	Stage.label(n, "LOS ANGELES", Vector3(0, -1.9, 0.45), 1.9, Stage.GOLD)
+
+
+## Parque aquático: piscina de comprimento L (eixo X) e largura W, borda em y = 0.
+## Devolve o material da água. Superfície em y = -0.12.
+static func pool(w: Node3D, L: float, W: float, depth := 2.4, o: Dictionary = {}) -> ShaderMaterial:
+	Stage.sky(w, "interno", 30.0)
+	var b := Build.new()
+	var tile := Color("#e4eaee")
+	var hx := L * 0.5
+	var hz := W * 0.5
+	var ox := float(o.get("deck_x", 9.0))
+	var oz := float(o.get("deck_z", 8.0))
+	b.color(tile, 0.35)
+	for r: Array in [[-hx - ox, -hz - oz, hx + ox, -hz], [-hx - ox, hz, hx + ox, hz + oz], [-hx - ox, -hz, -hx, hz], [hx, -hz, hx + ox, hz]]:
+		b.quad(Vector3(r[0], 0, r[1]), Vector3(r[2], 0, r[1]), Vector3(r[2], 0, r[3]), Vector3(r[0], 0, r[3]))
+	b.color(Color("#3aa7d8"), 0.4)
+	for r: Array in [[Vector3(-hx, 0, -hz), Vector3(hx, 0, -hz)], [Vector3(hx, 0, -hz), Vector3(hx, 0, hz)], [Vector3(hx, 0, hz), Vector3(-hx, 0, hz)], [Vector3(-hx, 0, hz), Vector3(-hx, 0, -hz)]]:
+		var a: Vector3 = r[0]
+		var c: Vector3 = r[1]
+		b.quad(a, c, c + Vector3.DOWN * depth, a + Vector3.DOWN * depth)
+	b.color(Color("#48b4e0"), 0.4)
+	b.quad(Vector3(-hx, -depth, -hz), Vector3(hx, -depth, -hz), Vector3(hx, -depth, hz), Vector3(-hx, -depth, hz))
+	# borda colorida
+	b.color(Stage.NAVY, 0.4)
+	for r: Array in [[Vector3(-hx, 0.005, -hz - 0.15), Vector3(L + 0.6, 0.03, 0.3)], [Vector3(-hx, 0.005, hz + 0.15), Vector3(L + 0.6, 0.03, 0.3)]]:
+		b.box(Vector3(0, 0.005, r[0].z), r[1])
+	w.add_child(b.node())
+	Stage.arena(w, hx + ox, hz + oz, int(o.get("rows", 13)), {"seat": Color("#1f6fc0"), "seat2": Color("#17c3b2"), "height": 20.0})
+	return Stage.water(w, Vector2(L, W), Vector3(0, -0.12, 0), o.get("agua", {}), 0.35)
+
+
+## Raia de remo e canoagem: água ao longo de X, com 8 raias de w metros, chegada em x = 0.
+static func regatta(w: Node3D, L: float, lane: float, sky := "manha") -> ShaderMaterial:
+	Stage.sky(w, sky, 150.0)
+	var wm := Stage.water(w, Vector2(L + 700, 130), Vector3(-L * 0.5 + 60, 0, 0), {"deep": Color("#0d3f5c"), "shallow": Color("#2a7f94"), "clarity": 0.15, "wave_h": 0.03, "wave_s": 0.9}, 2.0)
+	for sg: float in [-1.0, 1.0]:
+		Stage.ground(w, "mato", Vector2(L + 900, 300), Vector3(-L * 0.5 + 60, 0.35, sg * 206))
+		Stage.ground(w, "concreto", Vector2(L + 300, 5), Vector3(-L * 0.5 + 40, 0.4, sg * 58.5))
+	Stage.ground(w, "mato", Vector2(400, 700), Vector3(490, 0.34, 0))
+	var b := Build.new()
+	b.color(Color("#8f8f88"), 0.95)
+	for sg: float in [-1.0, 1.0]:
+		b.box(Vector3(-L * 0.5 + 60, 0.1, sg * 56), Vector3(L + 700, 0.7, 0.5))
+	b.box(Vector3(290, 0.1, 0), Vector3(0.6, 0.7, 130))
+	# boias
+	for k in 9:
+		var z := (k - 4) * lane
+		var x := 40.0
+		while x > -L - 40:
+			b.color(Color("#ff4a3e") if x > -L * 0.12 else (Color("#ffc83d") if k % 2 else Color("#f4f4f4")), 0.5)
+			b.ball(Vector3(x, 0.05, z), 0.16, 7)
+			x -= 10.0
+	# torre e linha de chegada
+	b.color(Stage.NAVY, 0.6)
+	b.box(Vector3(0, 5.0, -61), Vector3(5, 10, 5))
+	b.color(Stage.CORAL, 0.6)
+	b.box(Vector3(0, 10.3, -61), Vector3(6, 0.7, 6))
+	b.color(Color("#9ad4e8"), 0.15)
+	b.box(Vector3(0, 7.6, -58.45), Vector3(4, 2.4, 0.15))
+	w.add_child(b.node())
+	Stage.stand(w, Vector3(-75, 0.4, -64), Vector3(-6, 0.4, -64), 14, {"base": 1.2, "inv": true})
+	Stage.stand(w, Vector3(8, 0.4, -64), Vector3(60, 0.4, -64), 14, {"base": 1.2, "inv": true, "seed": 9})
+	Stage.boards(w, Vector3(65, 0.45, -57.2), Vector3(-120, 0.45, -57.2), 1.1, 1)
+	var r := RandomNumberGenerator.new()
+	r.seed = 5
+	var t: Array = []
+	for i in 260:
+		var x := r.randf_range(-L - 250, 330)
+		var sg := -1.0 if r.randf() < 0.62 else 1.0
+		var z := sg * r.randf_range(68, 150)
+		if sg < 0 and x > -90 and x < 75:
+			z -= 28
+		t.append(Vector3(x, 0.35, z))
+	Stage.trees(w, t.slice(0, 150), "arvore", 3)
+	Stage.trees(w, t.slice(150), "pinheiro", 4)
+	Stage.hills(w, 520.0, 95.0, Color("#6f8f66"), 8)
+	var cd := ["BRA", "USA", "JPN", "GBR", "GER", "FRA", "AUS", "ITA", "CAN", "CHN"]
+	Stage.flags(w, Vector3(14, 0.4, -57.0), Vector3(4, 0, 0), cd, 8.0)
+	return wm

@@ -196,7 +196,7 @@ static func fmt_time(s: float, dec := 2) -> String:
 	var m := int(s / 60.0)
 	if m >= 60:
 		return "%d:%02d:%02d" % [m / 60, m % 60, int(s) % 60]
-	return ("%d:%0" + str(3 + dec) + "." + str(dec) + "f") % [m, s - m * 60.0] if dec > 0 else "%d:%02d" % [m, int(s) % 60]
+	return (("%d:%0" + str(3 + dec) + "." + str(dec) + "f") % [m, s - m * 60.0]).replace(".", ",") if dec > 0 else "%d:%02d" % [m, int(s) % 60]
 
 
 static func num(v: float, dec := 2) -> String:

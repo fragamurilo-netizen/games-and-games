@@ -31,6 +31,7 @@ var dist := 0.0
 var turn := 0.0
 var rx := 0.0                      # corrida do dardo
 var rv := 0.0
+var trail := Trail.new(0.09, Color(1, 1, 1, 0.7), 40)
 
 
 func _setup() -> void:
@@ -65,6 +66,7 @@ func _setup() -> void:
 		if kind in ["disco", "martelo"]:
 			_cage()
 	_make_item()
+	add_child(trail)
 	for i in ath.size():
 		if i != me:
 			ath[i].position = O + Vector3(-4 - i * 0.9, 0, -8.5 - (i % 2))
@@ -123,6 +125,8 @@ func _intro_cam(u: float) -> void:
 func _begin(_n: int) -> void:
 	st = "gira"
 	st_t = 0.0
+	trail.clear()
+	item.scale = Vector3.ONE
 	beat = 0
 	q = 0.65
 	ang = 0.0
@@ -343,12 +347,15 @@ func _follow(dt: float) -> void:
 	p.y += 4.0 * top * u * (1.0 - u)
 	var prev := item.global_position
 	item.global_position = p
+	trail.push(p, cam.position)
 	var d := (p - prev)
 	if kind == "disco":
 		item.rotation = Vector3(-0.25, fly * 30.0, 0.2)
 	elif kind == "dardo" and d.length() > 0.01:
 		item.look_at(p - d, Vector3.UP)
-	elif kind == "martelo":
+	if kind != "dardo":
+		item.scale = Vector3.ONE * (1.0 + minf(fly, 1.0) * 1.2)
+	if kind == "martelo":
 		var back := -d.normalized() if d.length() > 0.01 else Vector3.LEFT
 		_chain(p + (back + Vector3(sin(fly * 9), cos(fly * 9), 0) * 0.3).normalized() * 1.1, p)
 	if u >= 1.0:
