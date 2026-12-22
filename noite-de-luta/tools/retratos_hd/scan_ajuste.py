@@ -26,7 +26,7 @@ m1=[cv2.resize(cv2.imread(f'{W}/mascara{k}.png',-1),(N,N),interpolation=cv2.INTE
 PELE=B['pel'].astype(np.float32)/255
 LOW=np.stack([cv2.GaussianBlur(p[...,:3],(0,0),N/24*.8) for p in PELE])
 TB=TOM[:,::-1]
-BLUZ=np.array([max(.04,float((b[b[...,3]>140][:,:3]@np.array([.114,.587,.299])).mean()/255)) if (b[...,3]>140).sum()>10 else .22 for b in B['bar']])
+BLUZ=np.array([max(.075,float((b[b[...,3]>140][:,:3]@np.array([.114,.587,.299])).mean()/255)) if (b[...,3]>140).sum()>10 else .22 for b in B['bar']])
 def luma(c): return c@np.array([.114,.587,.299],np.float32)
 def repinta(c,s,g,a):
     s=np.clip(s,.02,.96); k=np.clip(np.log(np.clip(g,.02,.96))/np.log(s),.62,1.55); p=np.clip(np.clip(c,.002,1)**k*g/s**k,0,1)
@@ -41,7 +41,8 @@ def pele(parts,tom):
         o=np.clip(PELE[i][...,:3]*aim/np.maximum(own,.012),0,1); c=c+(o-c)*ss(.12,.62,m)[...,None]
     globo,labio=m1[1][...,0],m1[1][...,2]
     return repinta(c,tb,tom,((1-.93*globo)*(1-.28*labio))[...,None]),PELE[b][...,3]
-def monta(parts,f,tom,cab,ccab,bar,cbar,raspa=0.,olho=None):
+LABIO=(1-ss(.098,.128,np.abs(_yx[...,0]/1024-.501)))*ss(.515,.535,_yx[...,1]/1024)*(1-ss(.612,.634,_yx[...,1]/1024))
+def monta(parts,f,tom,cab,ccab,bar,cbar,raspa=0.,olho=None,labio=0.):
     c,a=pele(parts,tom)
     a=a*(1-ss(.10,.5,m1[0][...,3]*ss(.615,.70,_yx[...,1]/1024)))
     if raspa>0:
@@ -49,7 +50,7 @@ def monta(parts,f,tom,cab,ccab,bar,cbar,raspa=0.,olho=None):
     if olho is not None:
         dd=np.minimum(np.hypot(_yx[...,0]/1024-.3975,_yx[...,1]/1024-.3848),np.hypot(_yx[...,0]/1024-.6025,_yx[...,1]/1024-.3848)); ri=(1-ss(.0175,.0225,dd))*(1-(1-ss(.0062,.0088,dd)))*m1[1][...,0]*.72; y=luma(c)[...,None]; c=c+(olho*(.42+2.1*y)+np.maximum(0,y-.62)*1.4-c)*ri[...,None]
     if bar>=0:
-        x=B['bar'][bar].astype(np.float32)/255; y=np.minimum(.62,luma(x[...,:3])*.22/BLUZ[bar])[...,None]; q=x[...,3:]; c=c*(1-q)+np.clip(cbar*(.5+2.3*y)+.18*y*y,0,1)*q
+        x=B['bar'][bar].astype(np.float32)/255; y=np.minimum(.62,luma(x[...,:3])*.22/BLUZ[bar])[...,None]; q=x[...,3:]*(1-labio*LABIO[...,None]); c=c*(1-q)+np.clip(cbar*(.5+2.3*y)+.18*y*y,0,1)*q
     a=a[...,None]
     if cab>=0:
         x=B['cab'][cab].astype(np.float32)/255; q=x[...,3:]; w=(q[...,0]>.8); y0=luma(x[...,:3])[w].mean() if w.sum()>20 else .2
@@ -94,12 +95,22 @@ BP=np.stack([pelos(B['im'][i],B['seg'][i]) for i in range(len(bIDS))]); TEMB=(B[
 PH=np.where(_yx[...,1]<560,1.,.35).astype(np.float32)
 def cabeleira(im,seg):
     h=(seg==CABELO); h=h&(_yx[...,1]<900); return cv2.GaussianBlur(h.astype(np.float32),(0,0),1.)
-def acha_cabelo(H,tx,cor,fem,n=8,extra=None):
+TEX=[FICHA[i].get('cabeleira',{}).get('tex','') for i in bIDS]
+def fio_ficha(cut):
+    """tipo de fio anotado na ficha do atleta (os mesmos nomes do banco)"""
+    tx,bk,fr=(cut.get(k) or '' for k in('tx','bk','fr'))
+    if bk=='braids' or tx in('braid','braid_zig') or fr in('dutch','braid_locks'): return 'tranca'
+    if tx=='locs' or bk=='dreads' or fr=='locs_top': return 'locs'
+    if bk=='afro' or tx in('coil','waves'): return 'crespo'
+    return {'curl':'cacho','wavy':'ondulado','str':'liso'}.get(tx,'')
+PERTO={('liso','ondulado'):.05,('ondulado','cacho'):.06,('cacho','crespo'):.08,('locs','tranca'):.10,('crespo','locs'):.16,('liso','cacho'):.08,('liso','tranca'):.10,('ondulado','tranca'):.10}
+def longe(a,b): return 0. if not a or not b or a==b else PERTO.get((a,b),PERTO.get((b,a),.28))
+def acha_cabelo(H,tx,cor,fem,n=8,quer=''):
     if (H*(_yx[...,1]<330)).mean()<.006: return [-1],[0]
     inter=(np.minimum(CM,H)*PH).sum((1,2)); uni=(np.maximum(CM,H)*PH).sum((1,2)); s=1-inter/np.maximum(uni,1e-3)
     s=s+.9*np.array([1.0 if t is None or tx is None else 1-float(t@tx) for t in CT])
     lc=np.array([FICHA[i].get('cabeleira',{}).get('cor',[.2,.2,.2]) for i in bIDS]); s=s+.35*np.abs(np.sqrt(lc@[.299,.587,.114])-np.sqrt(luma(cor)))
-    s=np.where(TEMC,s,9)+.10*(FEM!=fem); o=np.argsort(s)[:n]; return list(o),list(s[o])
+    s=s+np.array([longe(quer,t) for t in TEX]); s=np.where(TEMC,s,9)+.10*(FEM!=fem); o=np.argsort(s)[:n]; return list(o),list(s[o])
 def _norma(P): return P/max(.25,np.percentile(P[rb>.5],96))
 BN=np.stack([_norma(b) for b in BP]); BA=(B['bar'][...,3]/255.).astype(np.float32)
 def acha_barba(P,n=6):
@@ -120,12 +131,19 @@ ZON=[(X_<95)&(Y_>572)&(Y_<604),(X_<70)&(Y_>692)&(Y_<770),(X_>118)&(X_<205)&(Y_>6
 PZ=np.array([1.5,1.5,1.7,1.5,.7])
 def zonas(m): return np.array([m[z].mean() for z in ZON])
 DB=np.stack([zonas(b) for b in BA]); DBN=np.clip(DB/np.percentile(DB[TEMB&~FEM],97,axis=0),0,1.1)
-def barba_ficha(e,P):
+def barba_ficha(e,P,clara=True):
     """barba pedida: anotacao do atleta (tipo e densidade) dosada pelo que se ve na foto"""
     op=min(1,e['op']/.92); lip=min(1,e['mu']*.9)*op; chin=min(1,e['cn'])*op; ch=min(1,e.get('sd',0)*.85)*min(1,e['cn'])*op; ln=min(1,e['ln']*3.2)*chin
-    q=np.array([lip,chin,ch,.12*chin+.88*ln,min(1,e.get('sd',0))*op*.8]); f=np.clip(zonas(P)/np.array([.62,.66,.62,.75,.6]),0,1.05); sabe=e.get('sabe',[1,1])[1]; f=np.where(q<.05,0,f) if sabe else f
+    q=np.array([lip,chin,ch,.12*chin+.88*ln,min(1,e.get('sd',0))*op*.8]); f=np.clip(zonas(P)/np.array([.62,.66,.62,.75,.6]),0,1.05); f[3]=np.clip((P[ZON[3]]-.5)/.25,0,1).mean()*np.clip(1.6*f[1],0,1); sabe=e.get('sabe',[1,1])[1]; f=np.where(q<.05,0,f) if sabe else f
     if not sabe: q=f
-    w=np.array([.5,.45,.55,.3,.5]); q=q*(1-w)+f*w; return q,np.where(TEMB&~FEM,(np.abs(DBN-q)*PZ).sum(1),99)
+    w=np.array([.5,.45,.55,.7 if clara else .3,.5]); q0=q.copy(); q=q*(1-w)+f*w; k=np.clip((q[3]-.55)/.25,0,1); q[1:3]=q[1:3]*(1-k)+np.maximum(q[1:3],q0[1:3])*k; pz=PZ.copy(); pz[3]+=1.2*q[3]; pz[0]=0 if sabe and e['mu']==0 else pz[0]; return q,np.where(TEMB&~FEM,((np.abs(DBN-q)*pz).sum(1)+k*2*np.maximum(0,q[3]-DBN[:,3])),99)
+# afinidade de cada origem do jogo com os grupos do banco (StudioPortrait)
+PARENTE=[{'euro': 1.0}, {'euro': 1.0, 'medi': 0.5}, {'medi': 1.0, 'euro': 0.6}, {'medi': 1.0}, {'lati': 1.0, 'medi': 0.6}, {'lati': 1.0, 'ocea': 0.5, 'asia': 0.3}, {'lati': 1.0, 'afro': 0.6, 'medi': 0.5}, {'afro': 1.0}, {'asia': 1.0}, {'suda': 1.0}, {'afro': 1.0, 'suda': 0.7}, {'ocea': 1.0}, {'ocea': 1.0, 'asia': 0.7}, {'euro': 1.0}, {'medi': 0.9, 'euro': 0.9}, {'euro': 1.0}, {'medi': 1.0, 'euro': 0.4}, {'medi': 1.0, 'lati': 0.5}, {'asia': 1.0, 'medi': 0.7}, {'afro': 1.0}, {'afro': 0.9, 'ocea': 0.8}, {'afro': 1.0}]
+PFORA=np.array([.06,.13,.05,.05])   # olho de outra origem engana mais que o resto
+def estranho(eth):
+    k=PARENTE[eth]; v=np.array([max([x*FICHA[i]['origem'].get(g,0.) for g,x in k.items()]) for i in bIDS]); return np.clip(1-v,0,1)
+# escolhas revistas a olho, que o ajuste automatico errava
+MAO={'amanda-nunes':dict(cabelo='w330'),'khamzat-chimaev':dict(barba='m300')}
 def scan(k,fem,passos=1,larg=6):
     a=analisa(alvo(k)); e=ELE.get(k)
     if e:
@@ -135,14 +153,15 @@ def scan(k,fem,passos=1,larg=6):
         a['olho']=np.array(e['olho'])[::-1]; a['olho']=a['olho']+(luma(a['olho'])*.8-a['olho'])*.4; wc=.75 if of else .45; a['ccab']=wc*a['ccab']+(1-wc)*np.array(e['cab'])[::-1]
     T=np.concatenate([a['q'][:,:2],a['ex'],C[488:]]); a['giro']=np.degrees(np.arctan2(a['R'][0,2],a['R'][2,2])); v,f=medidas(T,giro=a['giro']); a['v'],a['f'],a['erro']=v,f,erro(T,f)
     if e and not fem and (e['bd']>0 or not e.get('sabe',[1,1])[1]) and not (not e.get('sabe',[1,1])[1] and zonas(a['P'])[:4].mean()<.16):
-        q,t=barba_ficha(e,a['P']); fio=np.array([sum(np.array(FICHA[i].get('cor'))) for i in bIDS]); t=t+.25*np.abs(np.log((TOM@[.299,.587,.114])/luma(a['tom']))); bb=list(np.argsort(t)[:6]); a['bb']=bb; a['bq']=t[bb]; a['bw']=q
-    cb,sb=acha_cabelo(a['H'],a['tx'],a['ccab'],fem); fr,zero=0,0; bb=a.get('bb',[-1]); barba=a['bb'][0] if 'bb' in a else -1
+        q,t=barba_ficha(e,a['P'],luma(a['tom'])>.36); fio=np.array([sum(np.array(FICHA[i].get('cor'))) for i in bIDS]); t=t+.25*np.abs(np.log((TOM@[.299,.587,.114])/luma(a['tom']))); bb=list(np.argsort(t)[:6]); a['bb']=bb; a['bq']=t[bb]; a['bw']=q
+    cb,sb=acha_cabelo(a['H'],a['tx'],a['ccab'],fem,quer=(fio_ficha(e['cut']) or ('liso' if luma(a['tom'])>.42 else '')) if e and e.get('sabe',[1,1])[0] else ''); fr,zero=0,0; bb=a.get('bb',[-1]); barba=a['bb'][0] if 'bb' in a else -1
+    m=MAO.get(k,{}); cb=[bIDS.index(m['cabelo'])]+cb if 'cabelo' in m else cb; barba=bIDS.index(m['barba']) if 'barba' in m else barba
     a.update(cabs=cb,scab=sb,bars=bb,sbar=a.get('bq',[0]),zero=zero,dens=fr,barba=barba,cabelo=cb[0])
     ok=np.where(FEM==fem)[0]; tt=np.abs(np.sqrt(TOM[ok]@[.299,.587,.114])-np.sqrt(luma(a['tom'])))
-    ok=ok[tt<np.sort(tt)[min(len(ok)-1,34)]+1e-6]; sim=B['emb'][ok]@a['emb']; cand=list(ok[np.argsort(-sim)][:larg+5])
-    pt=[f[CINCO]/Q-.5]
+    ok=ok[tt<np.sort(tt)[min(len(ok)-1,34)]+1e-6]; fora=estranho(e['eth']) if e else np.zeros(len(bIDS)); sim=B['emb'][ok]@a['emb']-.18*fora[ok]; cand=list(ok[np.argsort(-sim)][:larg+5])
+    pt=[f[CINCO]/Q-.5]; a['raspa']=1. if e and e['mu']==0 and e.get('sabe',[1,1])[1] else 0.
     def nota(ps):
-        ims=[monta(p,f,a['tom'],cb[0],a['ccab'],barba,a['cbar'],0.,a.get('olho')) for p in ps]; return embute(ims,pt*len(ims))@a['emb']
+        ims=[monta(p,f,a['tom'],cb[0],a['ccab'],barba,a['cbar'],0.,a.get('olho'),a['raspa']) for p in ps]; return embute(ims,pt*len(ims))@a['emb']-np.array([fora[list(p)]@PFORA for p in ps])
     s=nota([[c]*4 for c in cand]); o=np.argsort(-s); best=[cand[o[0]]]*4; bs=s[o[0]]; cand=[cand[i] for i in o[:larg]]; a['s0']=float(bs)
     for _ in range(passos):
         antes=bs

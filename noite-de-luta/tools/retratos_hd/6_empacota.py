@@ -95,6 +95,28 @@ def corta(im):
     return im[y0:y1, x0:x1], [int(x0), int(y0), int(x1 - x0), int(y1 - y0)]
 
 
+def arredonda_topo(im):
+    """Cabelo alto encosta na borda do quadro e sairia reto: a borda vira uma curva com pontas de fio."""
+    n = im.shape[0]
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32) * 1024 / n
+    im = im.copy()
+    # Cabelo comprido passa do quadro: as mechas acabam em alturas diferentes antes da borda.
+    solto = np.random.default_rng(int(im[..., 3].sum()) % 9973).normal(0, 1, (3, 256))
+    fim = 968 + sum(np.interp(np.arange(n), np.linspace(0, n, k), solto[j, :k]) * f for j, (k, f) in enumerate(((14, 22), (60, 13), (200, 7))))
+    im[..., 3] = (im[..., 3] * np.clip((fim[None] - y) / 46 + .5, 0, 1)).astype(np.uint8)
+    borda = np.nonzero(im[max(1, n // 400), :, 3] > 90)[0]
+    if len(borda) * 1024 / n < 60:
+        return im
+    x0, x1 = borda.min() * 1024 / n, borda.max() * 1024 / n
+    meio, meia = (x0 + x1) / 2, max(60.0, (x1 - x0) / 2)
+    r = np.random.default_rng(int(x0 * 7 + x1))
+    ruido = np.interp(np.arange(n), np.linspace(0, n, 90), r.normal(0, 1, 90)) * 3.2 + np.interp(np.arange(n), np.linspace(0, n, 260), r.normal(0, 1, 260)) * 2.2
+    curva = 9 + .20 * meia * np.abs((x[0] - meio) / meia) ** 2.6 + ruido
+    a = im[..., 3] * np.clip((y - curva[None]) / 15 + .5, 0, 1) ** 1.3
+    im[..., 3] = a.astype(np.uint8)
+    return im
+
+
 def apara_barba(im):
     """Sobra de sombra do pescoço vira um risco: a barba termina no queixo, ou na ponta quando é comprida."""
     y = np.mgrid[0:im.shape[0], 0:im.shape[1]][0] * 1024 / im.shape[0]
@@ -139,6 +161,8 @@ def main():
             f = f"{OBRA}/cam/{i}_{parte}.png"
             if os.path.exists(f) and not d.get("sem_" + parte):
                 im = reduz(f)
+                if parte == "cabelo":
+                    im = arredonda_topo(im)
                 if parte == "barba":
                     im = apara_barba(im)
                     w = im[..., 3] > 140

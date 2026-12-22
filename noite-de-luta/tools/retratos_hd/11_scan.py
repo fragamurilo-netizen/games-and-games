@@ -13,7 +13,7 @@ def banco():
     rb=cv2.resize(cam.regiao_barba(M),(N,N),interpolation=cv2.INTER_AREA)
     for a,i in enumerate(IDS):
         le=lambda s:cv2.resize(cv2.imread(f'{W}/cam/{i}_{s}.png',-1),(N,N),interpolation=cv2.INTER_AREA) if os.path.exists(f'{W}/cam/{i}_{s}.png') else np.zeros((N,N,4),np.uint8)
-        pk=importlib.import_module('6_empacota'); PEL.append(le('pele'));CAB.append(le('cabelo'));BAR.append(pk.apara_barba(le('barba')) if os.path.exists(f'{W}/cam/{i}_barba.png') and i not in ('109','056') else np.zeros((N,N,4),np.uint8))
+        pk=importlib.import_module('6_empacota'); PEL.append(le('pele'));CAB.append(pk.arredonda_topo(le('cabelo')));BAR.append(pk.apara_barba(le('barba')) if os.path.exists(f'{W}/cam/{i}_barba.png') and i not in fontes.SEM_BARBA else np.zeros((N,N,4),np.uint8))
         im=cv2.imread(f'{W}/seg/{i}.png',-1); al=im[...,3:]/255.; im=(im[...,:3]*al+150*(1-al)).astype(np.uint8)
         s=np.load(f'{W}/seg/{i}.npz'); p=s['p']; EMB.append(embute([im],[p[CINCO,:2]])[0])
         LUM.append(desdobra(im,FO[a])); SEG.append(desdobra(s['seg'],FO[a],cv2.INTER_NEAREST))
@@ -46,7 +46,7 @@ def mede(r,m,so):
                     if not sabe[0] and a['cabelo']<0: d['c']=-1
                     if not sabe[1] and not e['fem'] and a['barba']<0: d['b']=-1
                     if a['barba']>=0: d.update(b=int(a['barba']),bd=e['bd'],f=hx(a['cbar']))
-                    cv2.imwrite(SCAN+f'/v/{k}.jpg',np.hstack([cv2.resize(a['im'],(256,256),interpolation=cv2.INTER_AREA),monta(a['parts'],a['f'],a['tom'],a['cabelo'],a['ccab'],a['barba'],a['cbar'],0.,a.get('olho'))]))
+                    cv2.imwrite(SCAN+f'/v/{k}.jpg',np.hstack([cv2.resize(a['im'],(256,256),interpolation=cv2.INTER_AREA),monta(a['parts'],a['f'],a['tom'],a['cabelo'],a['ccab'],a['barba'],a['cbar'],0.,a.get('olho'),a['raspa'])]))
             if d is None and k in IX:
                 i=IX[k]
                 if abs(F2['yaw'][i])<32 and F2['E0'][i]<25:

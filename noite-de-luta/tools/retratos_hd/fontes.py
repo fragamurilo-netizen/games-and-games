@@ -30,3 +30,6 @@ def recorte(i):
     im = cv2.imread(os.path.join(PRANCHAS, nome + ".png"), cv2.IMREAD_UNCHANGED)
     y, x = casa // 3 * LADO, casa % 3 * LADO
     return im[y:y + LADO, x:x + LADO].astype(np.float32) / 255.0
+
+# Camada de barba que é só sombra do rosto, ou com falhas: não serve a ninguém.
+SEM_BARBA = {"056", "075", "109", "m305", "m308", "m309", "m310", "m311", "m318", "m319", "m322", "m327"}

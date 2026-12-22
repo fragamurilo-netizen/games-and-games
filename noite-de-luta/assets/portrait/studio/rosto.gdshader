@@ -28,6 +28,7 @@ uniform vec4 iris_spot = vec4(0.3975, 0.3848, 0.6025, 0.3848);
 uniform vec3 hair = vec3(0.1);
 uniform vec3 hair_mean = vec3(0.1);
 uniform vec4 beard = vec4(0.1, 0.1, 0.1, 1.0);     // cor e densidade
+uniform float lip_shave = 0.0;     // 1: barba sem bigode
 uniform float beard_mean = 0.22;    // claridade média dos fios na foto do doador
 uniform vec4 brow_tone = vec4(0.1, 0.1, 0.1, 0.7);  // cor e densidade
 uniform vec4 lip_color = vec4(0.0);
@@ -226,8 +227,10 @@ void fragment() {
 		if (all(greaterThanEqual(q, vec2(0.0))) && all(lessThanEqual(q, vec2(1.0)))) {
 			vec4 b = texture(beard_map, q);
 			float cover = clamp(b.a * beard.a, 0.0, 1.0);
+			vec2 lip_at = vec2(abs(uv.x - 0.501), uv.y);
+			cover *= 1.0 - lip_shave * (1.0 - smoothstep(0.098, 0.128, lip_at.x)) * smoothstep(0.515, 0.535, lip_at.y) * (1.0 - smoothstep(0.612, 0.634, lip_at.y));
 			// Barba clara ou grisalha do doador não pode embranquecer a do atleta.
-			float y = min(0.62, luma(b.rgb) * 0.22 / max(0.04, beard_mean));
+			float y = min(0.62, luma(b.rgb) * 0.22 / max(0.075, beard_mean));
 			vec3 strand = beard.rgb * (0.50 + 2.3 * y) + vec3(0.18 * y * y);
 			float gray = fuzz.z * smoothstep(0.35, 0.75, noise(floor(uv * vec2(420.0, 90.0))) + 0.25 * spot(vec2(dx, uv.y - 0.77), vec2(0.09, 0.05)));
 			strand = mix(strand, vec3(0.42 + 0.9 * y), gray);

@@ -67,7 +67,7 @@ static func choose(person: int, fem: bool, kg: float, cm: float, muscle: float, 
 		var tone := _tone(b).dot(Vector3(0.299, 0.587, 0.114))
 		var own := float(b.kg) / pow((1.65 if fem else 1.78), 2.0)
 		var score := absf(own - bulk) * 0.20 + absf(float(b.ms) - muscle) * 3.4 + absf(float(b.bf) - fat) * 7.5
-		score += absf(tone - goal) * 2.2
+		score += absf(tone - goal) * 2.2 + maxf(0.0, absf(tone - goal) - 0.2) * 8.0
 		if b.id.contains("veterano"):
 			score += 0.9 if age < 36 else -0.35
 		# Preferência fixa de cada pessoa: dois atletas iguais no papel ainda

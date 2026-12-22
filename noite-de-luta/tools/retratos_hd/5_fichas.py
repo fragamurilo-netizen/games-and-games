@@ -89,7 +89,7 @@ def main():
             bx = lambda x0, x1, y0, y1: round(float(a[y0:y1, x0:x1].mean()), 3)
             d["pelos"] = {"bigode": bx(450, 578, 565, 598), "queixo": bx(450, 578, 700, 775), "lado": round((bx(300, 360, 560, 660) + bx(668, 728, 560, 660)) / 2, 3),
                           "baixo": bx(400, 628, 790, 860), "cavanhaque": round((bx(405, 440, 620, 700) + bx(588, 623, 620, 700)) / 2, 3)}
-            if max(d["pelos"].values()) < .06:
+            if max(d["pelos"].values()) < .06 or i in fontes.SEM_BARBA:
                 d["sem_barba"] = True
         elif d["fem"]:
             d["sem_barba"] = True

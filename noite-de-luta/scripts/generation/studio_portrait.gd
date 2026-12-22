@@ -325,7 +325,8 @@ static func _whiskers(person: int, f: Dictionary) -> int:
 			continue
 		var b: Dictionary = who.pelos
 		var score := rng.randf() * 0.42
-		score += absf(minf(1.0, float(b.bigode) * 1.7) - lip) * 1.9 + absf(minf(1.0, float(b.queixo) * 1.8) - chin) * 1.6
+		# Sem bigode na ficha: o do doador é raspado no shader.
+		score += absf(minf(1.0, float(b.bigode) * 1.7) - lip) * (1.9 if lip > 0.0 else 0.0) + absf(minf(1.0, float(b.queixo) * 1.8) - chin) * 1.6
 		score += absf(minf(1.0, float(b.lado) * 2.2) - cheek) * 1.7 + absf(minf(1.0, float(b.baixo) * 1.25) - (0.25 * chin + 0.75 * length)) * 1.0
 		if score < best:
 			best = score
@@ -467,7 +468,7 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 	pigment += Vector3(0.007 * hues.x, 0.004 * hues.y, -0.007 * hues.x)
 	var iris := _rgb(f.eye)
 	if not scan.is_empty():
-		iris = iris.lerp(Vector3.ONE * _luma(iris) * 0.8, 0.4)
+		iris = iris.lerp(Vector3.ONE * _luma(iris) * 0.78, 0.5)
 	var values := _measures(morphology, f, dna, grooming, mass, fat, 0.92 if roster else 0.66)
 	if not scan.is_empty():
 		for key: String in scan.values:
@@ -483,6 +484,7 @@ static func recipe(spec: Dictionary, current: Dictionary = {}) -> Dictionary:
 		"pose": Vector2(rng.randf_range(-0.085, 0.085), rng.randf_range(-0.022, 0.022)),
 		"pigment": pigment, "iris": iris, "hair": hair_col, "hair_mean": hair_mean,
 		"beard": Vector4(beard_col.x, beard_col.y, beard_col.z, density),
+		"lip_shave": 1.0 if float(bp.get("mu", 1)) <= 0.0 else 0.0,
 		"brow_tone": Vector4(brow_col.x, brow_col.y, brow_col.z, brow_ink),
 		"lip_color": Vector4(lip.x, lip.y, lip.z, float(grooming.get("lip_tint_k", 0.0)) * lerpf(0.42, 0.85, smoothstep(0.2, 0.6, goal)) if fem else 0.0),
 		"fuzz": Vector4(stubble_scalp, five, clampf(float(grooming.gray) + 0.25 * mature, 0.0, 1.0), float(hash([person, "fios"]) % 997) / 997.0),
