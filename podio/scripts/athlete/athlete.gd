@@ -95,6 +95,17 @@ func dress(k: Dictionary) -> void:
 	AthleteBody.dress(body, k)
 
 
+## Esconde o cabelo solto embaixo do capacete; a raiz pintada na pele continua.
+func tuck_hair() -> void:
+	var k := int(body.get("cabelo", -1))
+	if k < 0:
+		return
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.albedo_color = Color(0, 0, 0, 0)
+	(body["mesh"] as MeshInstance3D).set_surface_override_material(k, m)
+
+
 func height() -> float:
 	return float(spec.get("altura", 1.75))
 

@@ -614,6 +614,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	var mesh := ArrayMesh.new()
 	var pieces: Array = []
 	var k := 0
+	var hair_k := -1
 	for sf: Dictionary in r["surfaces"]:
 		var a: Array = sf["arrays"]
 		if (a[Mesh.ARRAY_INDEX] as PackedInt32Array).is_empty():
@@ -632,7 +633,10 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 				em.shader = load("res://assets/shaders/eye.gdshader")
 				em.set_shader_parameter("iris_col", _c(spec.get("olhos", "#4a2c18")))
 				m = em
-			_: m = _hair_mat(str(sf["mat"]))
+			_:
+				m = _hair_mat(str(sf["mat"]))
+				if not str(sf["mat"]).contains("sobrancelha") and not str(sf["mat"]).contains("cilios"):
+					hair_k = k
 		mesh.surface_set_material(k, m)
 		k += 1
 	var mi := MeshInstance3D.new()
@@ -641,7 +645,7 @@ static func assemble(r: Dictionary, spec: Dictionary) -> Dictionary:
 	sk.add_child(mi)
 	mi.skeleton = NodePath("..")
 	mi.skin = sk.create_skin_from_rest_transforms()
-	return {"skeleton": sk, "mesh": mi, "skin": skin, "kits": kits, "pieces": pieces, "shoe": shoe, "L": L, "bones": gp}
+	return {"skeleton": sk, "mesh": mi, "skin": skin, "kits": kits, "pieces": pieces, "shoe": shoe, "L": L, "bones": gp, "cabelo": hair_k}
 
 
 static func _hair_mat(n: String) -> ShaderMaterial:

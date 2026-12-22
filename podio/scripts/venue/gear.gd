@@ -118,14 +118,19 @@ static func helmet(a: Athlete, kind: String, c := Color.WHITE) -> Node3D:
 	var top := a.height() - hd.y
 	var r := top * 0.48
 	var o := Vector3(0, top * 0.62, 0.012)
+	if kind != "arqueiro":
+		a.tuck_hair()
 	match kind:
 		"bike", "skate", "hipismo", "beisebol", "cricket":
 			b.color(c, 0.35)
-			var sc := Vector3(0.86, 0.92, 1.12) if kind != "skate" else Vector3(0.92, 0.98, 1.06)
+			var sc := Vector3(0.86, 0.92, 1.12) if kind != "skate" else Vector3(0.96, 1.02, 1.12)
 			var prof: Array = []
 			for i in 9:
-				var t := deg_to_rad(lerpf(-8 if kind == "bike" else -20, 90, i / 8.0))
-				prof.append([cos(t) * r * 1.13, sin(t) * r * 1.13])
+				var t := deg_to_rad(lerpf(-8 if kind == "bike" else 0, 90, i / 8.0))
+				prof.append([cos(t) * r * 1.16, sin(t) * r * 1.16])
+			if kind != "bike":                  # aba que desce até a orelha
+				prof.push_front([r * 1.12, -r * 0.34])
+				prof.push_front([r * 1.04, -r * 0.36])
 			b.lathe(o, prof, 22, sc)
 			if kind == "bike":
 				b.color(c.darkened(0.75), 0.6)
@@ -415,6 +420,35 @@ static func dinghy(c: Color, L := 4.2, W := 1.36, H := 0.36) -> Node3D:
 	b.color(Color("#22262e"), 0.7)
 	b.box(Vector3(0, 0.22, -0.55), Vector3(0.06, 0.02, 1.5))
 	b.box(Vector3(0, -0.28, 0.30), Vector3(0.035, 0.75, 0.38))
+	return b.node()
+
+
+## Skate com a lixa em y = 0 e o bico em +Z. Rodas ficam em y = -0.115.
+static func skateboard(c: Color) -> Node3D:
+	var b := Build.new()
+	var n := 20
+	var pt := func(i: int, s: float, up: float) -> Vector3:
+		var u := i / float(n) * 2.0 - 1.0
+		var w := 0.103 * pow(maxf(0.0, 1.0 - pow(absf(u), 9.0)), 0.5)
+		return Vector3(w * s, 0.055 * pow(maxf(0.0, (absf(u) - 0.62) / 0.38), 1.5) + up + 0.006 * absf(s), u * 0.405)
+	for i in n:
+		b.color(Color("#1a1b20"), 0.95)
+		for s: float in [-1.0, 0.0]:
+			b.quad(pt.call(i, s, 0.0), pt.call(i, s + 1.0, 0.0), pt.call(i + 1, s + 1.0, 0.0), pt.call(i + 1, s, 0.0))
+			b.color(c if (i / 3) % 2 == 0 else c.lightened(0.5), 0.3)
+			b.quad(pt.call(i, s, -0.012), pt.call(i + 1, s, -0.012), pt.call(i + 1, s + 1.0, -0.012), pt.call(i, s + 1.0, -0.012))
+			b.color(Color("#1a1b20"), 0.95)
+		b.color(Color("#c79a62"), 0.6)
+		for s: float in [-1.0, 1.0]:
+			b.quad(pt.call(i, s, 0.0), pt.call(i + 1, s, 0.0), pt.call(i + 1, s, -0.012), pt.call(i, s, -0.012))
+	for z: float in [-0.215, 0.215]:
+		b.color(Color("#b8bcc6"), 0.25)
+		b.box(Vector3(0, -0.035, z), Vector3(0.05, 0.045, 0.06))
+		b.cyl(Vector3(-0.085, -0.075, z), Vector3(0.085, -0.075, z), 0.012, 8)
+		b.box(Vector3(0, -0.062, z), Vector3(0.12, 0.022, 0.026))
+		b.color(Color("#f2efe4"), 0.4)
+		for s: float in [-1.0, 1.0]:
+			b.cyl(Vector3(0.078 * s, -0.088, z), Vector3(0.112 * s, -0.088, z), 0.027, 12)
 	return b.node()
 
 
